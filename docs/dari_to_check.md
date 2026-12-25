@@ -171,7 +171,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | از ۱۶۰ متر نزدیک‌تر باش. هر بار که به موترشان بزنی، آهسته‌تر می‌شوند. | Stay closer than 160 metres. Each time you hit them, they get slower. | Dust |
 | به شهر ویران بالا شدند. نامش شهر غلغله است، یعنی شهر چیغ و فریاد. | They went up into the old ruined city. Its name is Shahr-e Gholghola, the City of Screams. | Dust |
 | مادرکلانم می‌گوید شب‌ها هنوز صدای چیغ می‌آید. | My grandmother says you can still hear the screams at night. | Dust |
-| آن فقط باد است. شام که شد، مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. This evening I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
+| آن فقط باد است. مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
 | قفل‌ها خراب است. | The locks are broken. | Dust |
 | پس اگر کسی آمد، پنهان شو. | Then hide if somebody comes. | Dust |
 | کی است آنجا؟ | Who is there? | Dust |
@@ -269,6 +269,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | نیلوفر با یک ریسمان زیر شهمامه منتظر است | Nilofar is waiting under Shahmama, with a rope | missions.ts |
 | تمام شب برف بارید. کاکا قربان چای دم کرده و تلفون زنگ می‌زند | It snowed all night. Kaka Qurban has made tea, and the telephone is ringing | missions.ts |
 | امشب دره برق ندارد. استاد زهرا پیش طاق کلان منتظر است | The valley has no power tonight. Ustad Zahra is waiting at the great niche | missions.ts |
+| آن فقط باد است. شام که شد، مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. This evening I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
 
 ### Jobs and games in the town (src/game/life)
 
@@ -1866,43 +1867,13 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - موتر خراب را خودش ترمیم می‌کند : "Repairs a broken car himself" : what Latif can do
 - وقتی او می‌راند، موتر دو برابر دوام می‌کند : "A car lasts twice as long when he drives" : what Latif can do
 - در دویدن زودتر مانده می‌شود : "Gets tired sooner when he runs" : what Latif does worse
+- نقشه‌کش و مخابره‌چی : "Planner and radio" : under Roya, not shown yet
+- نشان‌زن : "Marksman" : under Ali, not shown yet
 - بگیر و موتر را ترمیم کن : "Hold to repair the car" : beside a broken car, Latif only
 - ترمیم موتر : "Repairing the car" : while he works
 - ترمیم شد : "Repaired" : notice
 - باز خوب می‌رود. جاهای خورده‌اش می‌ماند. : "It drives well again. The dents stay." : under it
 | بگیر و بکن یا بوجی را پر کن، یک بار بزن تا کار بگیری | Hold to dig or to fill a sack, press to use | ui/dari.ts |
-
-
-### skills of Roya and Ali (src/game/team/skills.ts, src/game/team/heroes.ts)
-
-- نقشه‌کش و مخابره‌چی : "Planner and radio" : on the page before a mission, under Roya
-- گپ دشمن را از مخابره می‌شنود : "Hears what the enemy says on the radio" : on the page before a mission, under Roya
-- در هر جنگ یک فرمان دروغ : "One false order in every fight" : on the page before a mission, under Roya
-- تنها یک تفنگچه و مرمی کم دارد : "Only a pistol and few bullets" : on the page before a mission, under Roya
-- نشان‌زن : "Marksman" : on the page before a mission, under Ali
-- تفنگ دوربین‌دار و دست آرام‌تر : "A long rifle, and a calmer hand" : on the page before a mission, under Ali
-- هر که نزدیک هدفش باشد، دلش می‌لرزد : "Men near his target lose heart" : on the page before a mission, under Ali
-- می‌بیند پهره‌دار بعد کجا می‌رود : "Sees where a guard walks next" : on the page before a mission, under Ali
-- کسی صدایی شنیده : "Somebody heard a noise" : fights led by Roya, what she hears and says on the radio
-- ما را دیدند : "They have seen us" : fights led by Roya, what she hears and says on the radio
-- ما را گم کردند : "They have lost us" : fights led by Roya, what she hears and says on the radio
-- کمک می‌خواهند : "They are calling for help" : fights led by Roya, what she hears and says on the radio
-- یکی‌شان دور می‌زند : "One of them is going round us" : fights led by Roya, what she hears and says on the radio
-- یکی‌شان نزدیک می‌آید : "One of them is coming closer" : fights led by Roya, what she hears and says on the radio
-- یکی‌شان تفنگ را پر می‌کند : "One of them is loading" : fights led by Roya, what she hears and says on the radio
-- بم دستی : "A grenade" : fights led by Roya, what she hears and says on the radio
-- سرگروه‌شان افتاد : "They have lost their leader" : fights led by Roya, what she hears and says on the radio
-- پس می‌روند : "They are falling back" : fights led by Roya, what she hears and says on the radio
-- فکر می‌کنند ما رفته‌ایم : "They think we have gone" : fights led by Roya, what she hears and says on the radio
-- پیش رو : "Ahead" : fights led by Roya, what she hears and says on the radio
-- راست : "Right" : fights led by Roya, what she hears and says on the radio
-- پشت سر : "Behind" : fights led by Roya, what she hears and says on the radio
-- چپ : "Left" : fights led by Roya, what she hears and says on the radio
-- فرمان دروغ : "False order" : fights led by Roya, what she hears and says on the radio
-- بار دوم باور نمی‌کنند : "They will not believe a second one" : fights led by Roya, what she hears and says on the radio
-- آن‌جا هستند! همه دنبال‌شان! : "They are over there! Everybody after them!" : fights led by Roya, what she hears and says on the radio
-- پس بروید! همه پس! : "Fall back! All of you, back!" : fights led by Roya, what she hears and says on the radio
-- (…)، (…) متر : "Ahead, 40 m" : where a call on the radio came from
 
 ### Sangar's free play: the occupied and the free town (src/game/town/words.ts)
 
@@ -2123,12 +2094,12 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | زیادش کن تا لب طاق‌های تاریک کمی معلوم شود | Turn it up until you can just see the edges of the dark niches | menus |
 | پهنای دید | Width of the view | menus |
 | پهن‌تر، دو طرف زیادتر معلوم می‌شود | Wider shows more to the sides | menus |
+| لرزیدن کمره | Camera shake | menus |
+| در ضربه، فیر و انفجار، دید چقدر بلرزد | How hard the view shakes at blows, shots and blasts | menus |
 | حرکت مینو | Menu movement | menus |
 | آرام، جرقه‌ها را هم بس می‌کند | Calm also stops flashes | menus |
 | بلندی تمام صدا | Overall volume | menus |
 | موسیقی | Music | menus |
-| موسیقی جنگ | Action music | menus |
-| وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی | While you hide, fight or flee in Sangar | menus |
 | موسیقی خودم | My music | menus |
 | آهنگ‌های یک پوشه این کمپیوتر، برای رادیوی موتر. همین‌جا می‌مانند، فقط خودت می‌شنوی | Songs from a folder on this computer, for the car radio. They stay here, only you hear them | menus |
 | انتخاب موسیقی خودم | Choose my music | menus |
@@ -2272,8 +2243,6 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | اشاره دست: صدا | Arm sign: Noise | menus |
 | اشاره دست: تاریکی | Arm sign: Dark | menus |
 | بگیر و با سنگ نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a stone, let go to throw | menus |
-| بگیر و با بم دستی نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a grenade, let go to throw | menus |
-| گرفتن: (نام تفنگ) | Pick up: (name of the gun) | Guns on the ground |
 | گریز در حرکت | Dodge while moving | menus |
 | از پشت بی‌هوش کردن، سیم را کشیدن | Knock out from behind, pull a cable | menus |
 | زدن | Hit | menus |
@@ -2364,6 +2333,9 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | مکتب | School | menus |
 | شفاخانه | Hospital | menus |
 | مسجد | Mosque | menus |
+| موسیقی جنگ | Action music | menus |
+| وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی | While you hide, fight or flee in Sangar | menus |
+| بگیر و با بم دستی نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a grenade, let go to throw | menus |
 
 ### joined in batch six (src/world/amir/trip.ts, src/game/team/wolf.ts, src/game/free.ts)
 
@@ -3165,20 +3137,405 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 - از دوربین تفنگ : "Through the scope"; {Shift} را بگیر و نفست را نگاه کن، باز آرام می‌ماند. : "Keep {Shift} pressed to hold your breath, then it stands still."
 - داستان‌تان می‌ماند. : "Your story is kept." : under Free play in the title menu, shorter now
 
-### the whole experience: pause card, end of a mission, free play (src/ui/now.ts, src/game/missions.ts, src/ui/index.ts)
+### streets and places of Mazar-e Sharif (tools/geo/cities/mazar_names.csv, mazar_streets.json)
 
-New text, needs a Dari check:
-- Sangar: mission 1 of 7 / سنگر: ماموریت ۱ از ۷
-- Sangar: the next mission / سنگر: ماموریت بعدی
-- Sangar: all missions done / سنگر: همه ماموریت‌ها خلاص شد
-- Next: (name of the mission), on the card at the end of a mission / بعدی: (نام ماموریت)
-- Close by: (name of a thing to do) / نزدیک: (نام کار)
-- The first story (under The Light of Salsal in the title menu) / داستان اول
-- First story, start over (the same line when a game of it is saved) / داستان اول، از سر
-- Larger words? (asked once in the title when a controller is used) / نوشته‌ها کلان‌تر شود؟
-- For a screen across the room. Settings can make them small again / برای پرده‌ای که دور است. در تنظیمات پس خردش کرده می‌توانی
-- Yes, larger / بلی، کلان‌تر
-- No, this is fine / نه، همین خوب است
+- شاهراه هرات - مزار شریف : "Herat-Mazar Highway" : on the map
+- بلوار مولانا جلال‌الدین محمد بلخی : "Mawlana Balkhi Boulevard" : on the map
+- چوک شاهراه : "Highway Square" : new name, the map has a private or political one
+- سرک حلقوی شمال‌غرب : "North-West Ring Road" : new name, the map has a private or political one
+- شاهراه غرب : "West Highway" : new name, the map has a private or political one
+- سرک اول : "1st Street" : on the map
+- شاهراه کابل - مزار شریف : "Kabul-Mazar Highway" : on the map
+- چوک مولانا : "Mawlana Square" : on the map
+- سرک درختی : "Darakhti Road" : on the map
+- بلوار دروازه بلخ : "Balkh Gate Boulevard" : on the map
+- سرک ۶ : "6th Street" : on the map
+- سرک خیرآباد : "Khairabad Road" : on the map
+- جاده شمالی دروازه بلخ : "Balkh Gate North Road" : new name, the map has a private or political one
+- چوک غرب : "West Square" : new name, the map has a private or political one
+- سرک کود و برق : "Kod-e Barq Road" : on the map
+- سرک یولمرب : "Yulmarab Road" : new name, the map has a private or political one
+- سرک حلبی‌سازی : "Tinsmiths' Street" : on the map
+- سرک آهنگری : "Blacksmiths' Street" : on the map
+- جاده دشت شور : "Dasht-e Shor Road" : on the map
+- کوچه مرغ‌فروشان : "Chicken Sellers' Lane" : on the map
+- کوچه سبدفروشان : "Basket Sellers' Lane" : new name, the map has a private or political one
+- چوک شمال : "North Square" : new name, the map has a private or political one
+- گرد روضه : "Round the Shrine" : on the map
+- سرک کلالی : "Potters' Street" : on the map
+- چوک مندوی : "Mandawi Square" : on the map
+- کوچه صرافان : "Money Changers' Lane" : new name, the map has a private or political one
+- سرک برشنا : "Breshna Street" : on the map
+- کوچه ۱۸ چمن : "18 Chaman Lane" : on the map
+- جاده شمال : "North Road" : new name, the map has a private or political one
+- جاده شادیان : "Shadian Road" : on the map
+- کوچه قصاب‌ها : "Butchers' Lane" : on the map
+- کوچه زلال : "Zulal Lane" : on the map
+- سرک شرشره : "Sharshara Street" : on the map
+- سرک باغ : "Garden Street" : new name, the map has a private or political one
+- سرک دولت‌آباد : "Dawlatabad Road" : on the map
+- چوک دروازه کهنه : "Old Gate Square" : new name, the map has a private or political one
+- دروازه بلخ : "Balkh Gate" : on the map
+- نور خدا، سرک بلاک‌های 1 و 2 : "Nur-e Khuda, blocks 1 and 2" : on the map
+- سیدآباد : "Sayedabad" : on the map
+- نور خدا، سرک بلاک‌های 2 و 3 : "Nur-e Khuda, blocks 2 and 3" : on the map
+- بندر تاشقرغان : "Tashqurghan Gate" : new name, the map has a private or political one
+- جاده بندر تاشقرغان : "Tashqurghan Gate Road" : new name, the map has a private or political one
+- جاده ابوریحان بیرونی : "Abu Rayhan al-Biruni Road" : on the map
+- سرک اتفاق : "Etefaq Street" : on the map
+- نوبهار نمبر ۱ : "Nawbahar No. 1" : on the map
+- سرک ۷ : "7th Street" : on the map
+- بلاک‌های سه‌صد متره : "Three Hundred Metre Blocks" : on the map
+- سرک بلاک‌های هوایی : "Hawayi Blocks Street" : on the map
+- سرک بخدی : "Bakhdi Street" : on the map
+- نوبهار نمبر ۲ : "Nawbahar No. 2" : on the map
+- کوچه حمام کهنه : "Old Bath Lane" : new name, the map has a private or political one
+- سرک چینی‌فروشی : "China Sellers' Street" : on the map
+- سرک قالین‌فروشی : "Carpet Sellers' Street" : on the map
+- چوک مخابرات : "Telephone Square" : on the map
+- سرک مخابرات : "Telephone Street" : on the map
+- کوچه فلزکاران : "Metal Workers' Lane" : new name, the map has a private or political one
+- بلوار خراسان : "Khorasan Boulevard" : on the map
+- نور خدا، سرک بلاک‌های 5 و 6 : "Nur-e Khuda, blocks 5 and 6" : on the map
+- سرک گذر حیات : "Hayat Quarter Street" : on the map
+- سرک برمکیان : "Barmakian Road" : on the map
+- چوک فردوسی : "Ferdowsi Square" : on the map
+- بلوار ساسانیان : "Sasanian Boulevard" : on the map
+- چوک جنوب : "South Square" : new name, the map has a private or political one
+- سرک بادام‌باغ : "Badam Bagh Road" : on the map
+- کوچه گندم : "Wheat Lane" : new name, the map has a private or political one
+- نور خدا، سرک بلاک‌های 3 و 4 : "Nur-e Khuda, blocks 3 and 4" : on the map
+- نور خدا، سرک بلاک‌های 4 و 5 : "Nur-e Khuda, blocks 4 and 5" : on the map
+- روضه شریف : "The Blue Shrine" : place or main street
+- مندوی گندم : "Grain Market" : place or main street
+- قالین‌فروشی : "Carpet Sellers" : place or main street
+- پوهنتون بلخ : "Balkh University" : place or main street
+- دشت شور : "Dasht-e Shor" : place or main street
+- جاده دروازه بلخ : "Balkh Gate Road" : place or main street
+- سرک حلبی‌سازی و کلالی : "Tinsmiths' and Potters' Street" : place or main street
+- چوک مندوی تا کوچه مرغ‌فروشان : "Mandawi Square to Chicken Sellers' Lane" : place or main street
+
+### streets and places of Herat and Pul-e Malan (tools/geo/cities/herat_names.csv, malan_names.csv, herat_streets.json, malan_streets.json; numbered lanes once each)
+
+- بلوار خواجه علی موفق : "Khwaja Ali Mowaffaq Boulevard" : new name, the map has a private or political one
+- جاده جوی نو : "New Canal Road" : new name, the map has a private or political one
+- سرک حلقوی شرق : "Eastern Ring Road" : new name, the map has a private or political one
+- جاده میدان هوایی : "Airport Road" : new name, the map has a private or political one
+- شاهراه رودکی : "Rudaki Highway" : on the map
+- بلوار مهری هروی : "Mehri Herawi Boulevard" : on the map
+- بلوار طاهر فوشنجی : "Tahir Foshanji Boulevard" : on the map
+- بلوار احمد شاه بابا : "Ahmad Shah Baba Boulevard" : on the map
+- بلوار سنایی : "Sanayi Boulevard" : on the map
+- بلوار سیفی هروی : "Sayfi Herawi Boulevard" : on the map
+- بلوار شاهزادگان : "Shahzadagan Boulevard" : on the map
+- شاهراه هرات - اسلام‌قلعه : "Herat-Islam Qala Highway" : on the map
+- خیابان نوایی : "Nawayi Street" : on the map
+- خیابان فکری سلجوقی : "Fekri Saljuqi Street" : on the map
+- خیابان امام شش نور : "Imam Shish Nur Street" : on the map
+- جاده محله نو : "Mahalla-ye Naw Road" : on the map
+- جاده شفاخانه : "Hospital Road" : new name, the map has a private or political one
+- جاده غوریان : "Ghoryan Road" : new name, the map has a private or political one
+- جاده مهتاب : "Mahtab Road" : on the map
+- خیابان مولانا بنایی : "Mawlana Banayi Street" : on the map
+- شاهراه هرات : "Herat Highway" : on the map
+- جاده کارته : "Karta Road" : on the map
+- جاده گازرگاه : "Gazargah Road" : on the map
+- بلوار جامی : "Jami Boulevard" : on the map
+- بلوار استاد خلیلی : "Khalili Boulevard" : on the map
+- جاده انصاری : "Ansari Road" : on the map
+- خیابان خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Street" : on the map
+- خیابان باغ آزادی : "Bagh-e Azadi Street" : on the map
+- خیابان فردوسی : "Ferdowsi Street" : on the map
+- بلوار استاد مشعل : "Mashal Boulevard" : on the map
+- جاده دروازه قندهار : "Qandahar Gate Road" : on the map
+- بلوار لقمان حکیم : "Luqman Hakim Boulevard" : on the map
+- شاهراه تورغندی : "Torghundi Highway" : on the map
+- خیابان مولوی : "Molawi Street" : on the map
+- خیابان بهارستان : "Baharestan Street" : on the map
+- خیابان حنظله بادغیسی : "Hanzala Badghisi Street" : on the map
+- سرک باغ مراد : "Bagh-e Murad Road" : on the map
+- خیابان بهزاد : "Behzad Street" : on the map
+- جاده تخت سفر : "Takht-e Safar Road" : on the map
+- جاده ابریشم : "Silk Road" : on the map
+- جاده آیینه : "Ayina Road" : on the map
+- کوچه مایل هروی ۱۲ : "Mayel Herawi Lane 12" : on the map
+- خیابان ابن سینا : "Ibn Sina Street" : on the map
+- بازار مسگرها : "Coppersmiths Bazaar" : on the map
+- کوچه اندیشه ۱ : "Andisha Lane 1" : on the map
+- بلوار شرق : "East Boulevard" : new name, the map has a private or political one
+- خیابان چهارباغ : "Chahar Bagh Street" : on the map
+- سرک کبابیان : "Kababian Road" : on the map
+- جاده قلعه نوی : "Qala-e Nawi Road" : on the map
+- جاده پوهنتون : "University Road" : on the map
+- کوچه فکری سلجوقی ۱۶ : "Fekri Saljuqi Lane 16" : on the map
+- خیابان عیدگاه : "Eidgah Street" : on the map
+- خیابان استاد خلیلی : "Khalili Street" : on the map
+- خیابان سلطان غیاث‌الدین غوری : "Ghiyas al-Din Ghuri Street" : on the map
+- کوچه کج : "Crooked Lane" : on the map
+- کوچه بازارچه : "Bazarcha Lane" : on the map
+- جاده دروازه ملک : "Malik Gate Road" : new name, the map has a private or political one
+- جاده جنوبی مسجد جامع : "Friday Mosque South Road" : on the map
+- جاده شمالی مسجد جامع : "Friday Mosque North Road" : on the map
+- جاده باغ مستوفی : "Bagh-e Mostawfi Road" : on the map
+- کوچه مولانا بنایی ۴ : "Mawlana Banayi Lane 4" : on the map
+- خیابان پای حصار : "Pay-e Hesar Street" : on the map
+- کوچه رباط : "Rabat Lane" : on the map
+- خیابان گوهرشاد : "Gawharshad Street" : on the map
+- خیابان اندیشه : "Andisha Street" : on the map
+- سرک گدام : "Godam Road" : on the map
+- خیابان شرافت : "Sherafat Street" : on the map
+- کوچه عیدگاه ۲ : "Eidgah Lane 2" : on the map
+- شاهراه مالان : "Malan Highway" : on the map
+- چوک گل‌ها : "Flower Square" : on the map
+- جاده غربی مسجد جامع : "Friday Mosque West Road" : on the map
+- چوک مستوفی : "Mostawfi Square" : on the map
+- چوک پایان آب : "Payan Ab Square" : on the map
+- کوچه معلم : "Teacher Lane" : on the map
+- دروازه عراق : "Iraq Gate" : on the map
+- سرک ۲۴ : "24th Street" : on the map
+- دروازه خوش : "Khush Gate" : on the map
+- کوچه اتفاق : "Ettefaq Lane" : on the map
+- چوک سینما : "Cinema Square" : on the map
+- دروازه قندهار : "Qandahar Gate" : on the map
+- چوک شهر نو : "Shahr-e Naw Square" : on the map
+- چوک بکرآباد : "Bakrabad Square" : on the map
+- دروازه ملک : "Malik Gate" : on the map
+- پل کاربار : "Karbar Bridge" : on the map
+- چوک خواجه کله : "Khwaja Kalla Square" : on the map
+- کوچه ابن سینا ۷ : "Ibn Sina Lane 7" : on the map
+- چوک معارف : "Maaref Square" : on the map
+- گرد مسجد جامع : "Round the Friday Mosque" : main street or place
+- گرد ارگ : "Round the Citadel" : main street or place
+- دروازه ملک تا چوک سینما : "Malik Gate to Cinema Square" : main street or place
+- شرق شهر کهنه : "East side of the old city" : main street or place
+- راه تخت سفر : "Road to Takht-e Safar" : main street or place
+- چهارسو : "Chahar Suq" : main street or place
+- بازار مسگرها : "Coppersmiths" : main street or place
+- شیشه آبی : "Blue Glass" : main street or place
+- ارگ هرات : "The Citadel" : main street or place
+- مسجد جامع : "Friday Mosque" : main street or place
+- منارها : "The Minarets" : main street or place
+- تخت سفر : "Takht-e Safar" : main street or place
+- جاده لب دریا : "Riverside Road" : new name, the map has a private or political one
+- جاده زیارتجاه : "Ziyaratjah Road" : on the map
+- جاده پل مالان : "Pul-e Malan Road" : on the map
+- چوک معانی هروی : "Maani Herawi Square" : on the map
+- پل مالان : "Pul-e Malan" : main street or place
+
+### streets and places of Kabul (tools/geo/cities/kabul_names.csv, kabul_streets.json)
+
+- سرک‌ اول : "Street First" : on the map
+- سرک چنداول : "Chindawol Street" : spelling chosen here
+- جاده میوند : "Jada-e Maiwand" : spelling chosen here
+- سرک بی‌بی مهرو : "Bibi Mahro Road" : spelling chosen here
+- سرک علی آبا : "Ali Abad Road" : on the map
+- سرک پوهنتون : "University Street" : spelling chosen here
+- سرک پهلوی سالنگ وات : "Salang Side Road" : new name, the map has a private or political one
+- سرک وزیر محمد اکبرخان : "Wazir Mohammad Akbar Khan Road" : spelling chosen here
+- سرک پشته غربی : "Western Ridge Road" : new name, the map has a private or political one
+- سرک ۲ الف : "Street 2 A" : on the map
+- سرک گذرگاه : "Guzargah Street" : on the map
+- کوچه شرقی دارالامان : "Darulaman East Lane" : new name, the map has a private or political one
+- سرک پل سرخ : "Pul-e Surkh Road" : spelling chosen here
+- سرک غربی تایمنی : "Taimani West Road" : new name, the map has a private or political one
+- جاده نجات : "Nejat Road" : spelling chosen here
+- سرک 15 : "Street 15" : on the map
+- خوشحال‌خان مینه : "Khushal Khan Mena" : spelling chosen here
+- جاده شمالی تپه تلویزیون : "TV Hill North Avenue" : new name, the map has a private or political one
+- 11 سرک : "Street 11" : on the map
+- جاده علی‌آباد : "Ali Abad Road" : spelling chosen here
+- سرک کلوله پشته : "Kolola Pushta Street" : spelling chosen here
+- کوچه قصابی : "Butcher Street" : on the map
+- سرک مزار سخی : "Sakhi Shrine Road" : spelling chosen here
+- سرک اول کارته پروان : "Sarak-E- Awal-E- Kartai Parwan" : on the map
+- سرک مکروریان سوم : "3rd Macrorayan Road" : spelling chosen here
+- کوچه چنداول : "Chindawol Lane" : new name, the map has a private or political one
+- سرک عمومی چهلستون : "Chehel Sotun Main Road" : spelling chosen here
+- سرک ۴ : "Taimani Street 4" : on the map
+- سرک چهل متره : "Forty Metre Road" : spelling chosen here
+- سرک شهرآرا : "Shahrara Road" : new name, the map has a private or political one
+- سرک تایمنی : "Main Taimani Street" : on the map
+- سرک اول : "First Street" : on the map
+- جاده آسمایی : "Asmayi Road" : spelling chosen here
+- سرک پهلوی بلوار دارالامان : "Darulaman Side Road" : spelling chosen here
+- بلوار دارالامان : "Darulaman Road" : on the map
+- جاده انقره : "Ankara Street" : spelling chosen here
+- سرک ۳ : "Taimani Street 3" : on the map
+- چهارراهی پل سرخ : "Pul-e Surkh Crossroads" : spelling chosen here
+- سرک شاه‌بوبوجان (بی‌بی حلیمه) : "Shah Bobo Jan St" : on the map
+- سرک عمومی کلوله پشته : "Main Kulola Pushta Road" : on the map
+- سرک مکروریان : "Macrorayan Road" : spelling chosen here
+- سرک کارته نو : "Karte Naw Road" : spelling chosen here
+- سرک پایین باغ بالا : "Bagh-e Bala Lower Road" : new name, the map has a private or political one
+- سرک 3 : "Street 3" : on the map
+- سرک 9 : "Street 9" : on the map
+- کوچه پای تپه تلویزیون : "TV Hill Foot Lane" : new name, the map has a private or political one
+- سرک 13 : "Street 13" : on the map
+- شیرپور : "Sherpur" : on the map
+- سرک تپه تلویزیون : "TV Hill Road" : spelling chosen here
+- جاده شهرنو : "Shahr-e Naw Avenue" : new name, the map has a private or political one
+- سرک شمالی زرنگار : "Zarnegar North Road" : new name, the map has a private or political one
+- سرک تپه کلوله پشته : "Kolola Pushta Hill Road" : new name, the map has a private or political one
+- سرک بادام‌باغ : "Badam Bagh Road" : spelling chosen here
+- سرک ۵ : "Sarak-e Panj (5th)" : on the map
+- جاده میدان هوایی : "Airport Road" : on the map
+- جاده محمد جان خان : "Mohammad Jan Khan Road" : spelling chosen here
+- سرک ۷ : "Sarak-e Haft (7th)" : on the map
+- جاده خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Avenue" : on the map
+- 12 سرک : "Street 12" : on the map
+- کوچه قلعه موسی : "Qala-e Musa Lane" : new name, the map has a private or political one
+- سرک غربی دریای پغمان : "Paghman River West Road" : new name, the map has a private or political one
+- سرک ۴ الف : "Street 4 A" : on the map
+- جاده تپه تلویزیون : "TV Hill Road" : on the map
+- عنصری بلخی : "Onsori Balkhi" : on the map
+- سرک 2 : "Street 2" : on the map
+- سرک چهاردهی : "Chahardehi Road" : on the map
+- خیابان نهم : "9th Street" : on the map
+- سرک شش‌درک : "Shash Darak Road" : spelling chosen here
+- سرک صلح : "Sulh Road" : spelling chosen here
+- سرک آمودریا : "Amu Darya Road" : spelling chosen here
+- سرک باغچه شهرنو : "Shahr-e Naw Garden Street" : new name, the map has a private or political one
+- چهارراهی شمالی چنداول : "Chindawol North Crossroads" : new name, the map has a private or political one
+- کوچه پل سرخ : "Pul-e Surkh Lane" : new name, the map has a private or political one
+- سرک خواجه عبدالله انصاری : "Khwaja Abdullah Ansari Street" : on the map
+- کوچه دامنه علی‌آباد : "Ali Abad Slope Lane" : new name, the map has a private or political one
+- سرک بالای شهرنو : "Upper Shahr-e Naw Road" : new name, the map has a private or political one
+- سرک 10 : "Street 10" : on the map
+- سرک امام موفق هروی : "Imam Mo'afaq Herawi Street" : on the map
+- سرک قلعه فتح‌الله : "Qualla-e-Fatullah Street" : on the map
+- جاده بازار شاهی : "Bazar Shahi" : on the map
+- سرک پای تپه بی‌بی مهرو : "Bibi Mahro Foot Road" : new name, the map has a private or political one
+- سرک 6 : "Street 6" : on the map
+- سرک گوهرشاد بیگم : "Gawharshad Begum Road" : spelling chosen here
+- سرک میدان هوایی : "Airport Road" : spelling chosen here
+- سرک 14 : "Street 14" : on the map
+- سرک ۶ : "Sarak-e Shash (6th)" : on the map
+- جاده وزیر اکبر خان : "Wazir Akbar Khan Road" : spelling chosen here
+- کوچه مرغ‌ها : "Chicken Street" : on the map
+- 13 سرک : "Street 13" : on the map
+- سرک استقلال : "Esteqlal Road" : spelling chosen here
+- سرک باغچه کارته سه : "Karte Seh Garden Road" : new name, the map has a private or political one
+- سرک ابوعبید جوزجانی : "Abu Obaid Jawzjani Street" : on the map
+- سرک گل‌فروشی، کوچۀ ۱ : "Gul Froshi St Ln 1" : on the map
+- سرک ۷ ب : "Street 7 B" : on the map
+- جاده واصل کابلی : "Vasel Kabuli road" : on the map
+- سرک ۲ : "Taimani Street 2" : on the map
+- سرک 1 : "Street 1" : on the map
+- کوچه گل فروشی : "Flower Street" : on the map
+- کوچه اتصالی سالنگ : "Salang Link Lane" : new name, the map has a private or political one
+- سرک شمالی بوستان سرای : "Boostan Saray North Road" : new name, the map has a private or political one
+- سرک 4 : "Street 4" : on the map
+- سرک مندوی : "Mandawi Road" : spelling chosen here
+- کوچه ۱ جاده شهرنو : "Shahr-e Naw Avenue, Lane 1" : new name, the map has a private or political one
+- سرک ۱ : "Street 1" : on the map
+- سرک شیخ محمد روحانی : "Shaikh Mohammad Rohani St" : on the map
+- سرک چهارآسیاب : "Chahar Asyab Road" : spelling chosen here
+- کوچه خدماتی بوستان سرای : "Boostan Saray Service Lane" : new name, the map has a private or political one
+- سرک شرقی شهرنو : "Shahr-e Naw East Road" : new name, the map has a private or political one
+- سرک چمن حضوری : "Chaman-e Hozori Road" : spelling chosen here
+- سرک 5 : "Street 5" : on the map
+- سرک ۶ الف : "Street 6 A" : on the map
+- سرک شمال پارک : "Park North Road" : new name, the map has a private or political one
+- کوچه غربی شیرپور : "Sherpur West Alley" : new name, the map has a private or political one
+- سرک شرقی چمن حضوری : "Chaman-e Hozori East Road" : spelling chosen here
+- سرک 8 : "Street 8" : on the map
+- سرک قلعه موسی : "Qala-e Musa Road" : new name, the map has a private or political one
+- سرک اتصالی بادام باغ : "Badam Bagh Link Road" : new name, the map has a private or political one
+- سرک جنوبی زرنگار : "Zarnegar South Road" : new name, the map has a private or political one
+- جاده انصاری، سرک ۱ : "Ansari Ave St 1" : on the map
+- سرک 7 : "Street 7" : on the map
+- سرک شرقی سرای شهزاده : "Sarai Shahzada East Road" : new name, the map has a private or political one
+- سرک ۴ شهرنو : "Shahr-e Naw Street 4" : new name, the map has a private or political one
+- سرک ۸ : "Street 8" : on the map
+- سرک ۷ شرقی : "7 Street East" : on the map
+- کوچه آزادی : "Azadi Alley" : on the map
+- سرک شرقی چمن : "East Meadow Road" : new name, the map has a private or political one
+- سرک دامنه غربی : "Western Slope Road" : new name, the map has a private or political one
+- کوچه خدماتی چنداول : "Chindawol Service Lane" : new name, the map has a private or political one
+- سرک جنوبی کارته سه : "Karte Seh South Road" : new name, the map has a private or political one
+- سرک دارالامان : "Darulaman Road" : on the map
+- جاده جوی شیر : "Joy-e Shir Road" : spelling chosen here
+- سرک 11 : "Street 11" : on the map
+- سرک پارک شهرنو : "Shahr-e Naw Park Road" : new name, the map has a private or political one
+- سرک کابل ننداری : "Kabul Theatre Road" : spelling chosen here
+- سرک بید شهرنو : "Shahr-e Naw Willow Street" : new name, the map has a private or political one
+- جاده صحت عامه : "Sehate Ama Ave" : on the map
+- سرک دامنه شیرپور : "Sherpur Slope Road" : new name, the map has a private or political one
+- جادۀ انصاری، سرک ۲ الف : "Ansari Ave St 2 A" : on the map
+- سرک پسته خانه مکروریان اول : "Poste Khane Makruriyane Awal Street" : on the map
+- پل سوخته : "Pul-e Sokhta" : place
+- کوته سنگی : "Kote Sangi" : place
+- سیلوی قدیم : "Old Grain Silo" : place
+- ده بوری : "Deh Buri" : place
+- چهارراهی دهمزنگ : "Deh Mazang Square" : place
+- بازار مندوی : "Mandawi Market" : place
+- بازار کاه‌فروشی : "Ka Faroshi Bazaar" : place
+- مسجد پل خشتی : "Pul-e Khishti Mosque" : place
+- مرادخانی : "Murad Khani" : place
+- چنداول : "Chindawol" : place
+- دیوار قدیم شهر : "Old City Wall" : place
+- کوه آسمایی : "Koh-e Asmai" : place
+- پارک زرنگار : "Zarnegar Park" : place
+- پارک شهر نو : "Shahr-e Naw Park" : place
+- ارگ : "The Arg" : place
+- بالاحصار : "Bala Hissar" : place
+
+### shop signs in other cities (src/world/town/signs.ts)
+
+- نانوایی کابل, دواخانه کابل, مبایل سنتر کابل : the signs of the Bamyan bazaar that name Bamyan carry the name of the city they stand in
+| فابریکه کود و برق | Kod-e Barq works | name of the place, src/city/works |
+| دشت خط آهن | Railway plain | name of the place, src/city/rail |
+| بلخ | Balkh | name of the town, src/city/balkh |
+| سرک اسلام‌قلعه | Islam Qala road | name of the place, src/city/road |
+| تنگی تاشقرغان | Tashqurghan Gorge | name of the place, src/city/gorge |
+
+### skills of Roya and Ali (src/game/team/skills.ts, src/game/team/heroes.ts)
+
+- گپ دشمن را از مخابره می‌شنود : "Hears what the enemy says on the radio" : on the page before a mission, under Roya
+- در هر جنگ یک فرمان دروغ : "One false order in every fight" : on the page before a mission, under Roya
+- تنها یک تفنگچه و مرمی کم دارد : "Only a pistol and few bullets" : on the page before a mission, under Roya
+- تفنگ دوربین‌دار و دست آرام‌تر : "A long rifle, and a calmer hand" : on the page before a mission, under Ali
+- هر که نزدیک هدفش باشد، دلش می‌لرزد : "Men near his target lose heart" : on the page before a mission, under Ali
+- می‌بیند پهره‌دار بعد کجا می‌رود : "Sees where a guard walks next" : on the page before a mission, under Ali
+- کسی صدایی شنیده : "Somebody heard a noise" : fights led by Roya, what she hears and says on the radio
+- ما را گم کردند : "They have lost us" : fights led by Roya, what she hears and says on the radio
+- کمک می‌خواهند : "They are calling for help" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان دور می‌زند : "One of them is going round us" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان نزدیک می‌آید : "One of them is coming closer" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان تفنگ را پر می‌کند : "One of them is loading" : fights led by Roya, what she hears and says on the radio
+- سرگروه‌شان افتاد : "They have lost their leader" : fights led by Roya, what she hears and says on the radio
+- فکر می‌کنند ما رفته‌ایم : "They think we have gone" : fights led by Roya, what she hears and says on the radio
+- فرمان دروغ : "False order" : fights led by Roya, what she hears and says on the radio
+- بار دوم باور نمی‌کنند : "They will not believe a second one" : fights led by Roya, what she hears and says on the radio
+- آن‌جا هستند! همه دنبال‌شان! : "They are over there! Everybody after them!" : fights led by Roya, what she hears and says on the radio
+- پس بروید! همه پس! : "Fall back! All of you, back!" : fights led by Roya, what she hears and says on the radio
+
+### old missions: why the money comes, and the pause (src/game/story.ts, missions.ts, chapter2)
+
+- از حاجی مراد، برای کچالو : "from Haji Murad, for the potatoes" : after "Mission done. 500 afghani", story.ts
+- از استاد زهرا، برای عکس‌هایت : "from Ustad Zahra, for your pictures" : after "Mission done. 500 afghani", story.ts
+- از دفتر استاد زهرا، که نقاشی را پس آوردی : "from Ustad Zahra's office, because you brought the painting home" : after "Mission done. 500 afghani", story.ts
+- پیسه جایزه : "the prize money" : after "Mission done. 500 afghani", chapter2/race.ts
+- از استاد زهرا، برای جاهای کهنه که یافتی : "from Ustad Zahra, for the old places you found" : after "Mission done. 500 afghani", chapter2/photo.ts
+- از استاد زهرا، برای کار و تیلت : "from Ustad Zahra, for your work and your petrol" : after "Mission done. 500 afghani", chapter2/guest.ts
+- از گل، که هر چه گفتی نی، قبول نکرد : "from Gul, who would not take no for an answer" : after "Mission done. 500 afghani", chapter2/lamb.ts
+- از مردم قریه بالا، برای کچالوی‌شان : "from the people of the upper village, for their potatoes" : after "Mission done. 500 afghani", chapter2/hot.ts
+- از استاد زهرا، که فرید را بالا آوردی : "from Ustad Zahra, for bringing Farid up" : after "Mission done. 500 afghani", chapter2/ledge.ts
+- دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد : "The thieves are staying on the hill. You have time until evening: eat, rest, look around" : over the small map, before City of Screams
+
+### horses (src/horses, src/ui/dari.ts)
+
+| راندن، کم فشار بده که قدم برود | Ride, a little for a walk | horses |
+| تاخت، بعد چارنعل | Canter, then gallop | horses |
+| قدم یا لُکه | Walk or trot | horses |
+| پیاده که باشی، با {H} اشپلاق کن، می‌آید. | On foot, H whistles for him. | horses |
+| جای پایین شدن نیست | No room to get off | horses |
+| کمی پیشتر برو. | Ride a little farther. | horses |
+| هیچ اسپ صدایت را نمی‌شنود | No horse hears you | horses |
+| اول سوارش شو، بعد با اشپلاق می‌آید. | Ride one first, then it comes when you whistle. | horses |
+| سر اسپ | On a horse | menus |
+| خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
+| پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
 
 ### Sangar
 
@@ -3262,6 +3619,119 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | یکی کم شد. | One less. | Friends |
 | زیاد استند. کمی پس می‌روم. | Too many. I go back a little. | Friends |
 | اینجا کسی نماند. | Nobody left here. | Friends |
+| کاغذهایت | Your papers | Papers |
+| انتخاب کن | Choose | Papers |
+| همین را بگیر | Take this one | Papers |
+| همین را نشان بده | Show this one | Papers |
+| همین‌جا بمان | Leave them here | Papers |
+| پس بمان | Put away | Papers |
+| کاغذها را ببین | Look at the papers | Papers |
+| کاغذ را بخوان | Read the paper | Papers |
+| دلیل | Reason | Papers |
+| هیچ کاغذ نداری | You have no paper | Papers |
+| نمبر (…) | No. (…) | Papers |
+| نمبر ۱ | No. 1 | Papers |
+| کاغذ | Paper | Papers |
+| مهر | Seal | Papers |
+| نمبر | Number | Papers |
+| نوشته | Words | Papers |
+| کاغذ درست را انتخاب کن | Choose the right paper | Papers |
+| رنگ و سوراخ‌ها را با امر اصلی مقایسه کن | Compare the colour and the holes with the real order | Papers |
+| مهر کچالویی درست را انتخاب کن | Choose the right potato seal | Papers |
+| {E} آن را سر کاغذ باطله می‌زند. باز {E} همان را می‌گیرد | {E} presses it on the scrap paper. {E} once more takes it | Papers |
+| نمبر امر را بنویس | Write the number of the order | Papers |
+| نمبر آخرین امر اصلی را ببین | Look at the number of the last real order | Papers |
+| بنویس که چی کار کنند | Write what they must do | Papers |
+| جمله‌ای را انتخاب کن که در یک امر می‌آید | Choose the sentence that belongs in an order | Papers |
+| دلیل بنویس، یا جایش را خالی بمان | Write a reason, or leave it empty | Papers |
+| در امر اصلی دلیل نوشته شده؟ | Does the real order give a reason? | Papers |
+| مهر را سر امر بزن | Press the seal on the order | Papers |
+| {E} را بزن | Press {E} | Papers |
+| امر اصلی | The real order | Papers |
+| امر ما | Our order | Papers |
+| بزنش | Press it | Papers |
+| مهر را بزن | Press the seal | Papers |
+| خالی بمان | Leave it empty | Papers |
+| این چاپ را با مهر امر اصلی مقایسه کن. | Compare this print with the seal on the real order. | Papers |
+| همه چیزش تیار است. حالا مهر سرش می‌آید. | Every part is there. Now the seal comes on it. | Papers |
+| همه چیز درست است. هیچ‌کس نمی‌فهمد که اصلی نیست. | Everything is right. Nobody will see that it is not real. | Papers |
+| صبر کن. کاغذش درست نیست. باز ببینش. | Wait. The paper is not right. Look at it again. | Papers |
+| صبر کن. مهرش درست نیست. باز ببینش. | Wait. The seal is not right. Look at it again. | Papers |
+| صبر کن. نمبرش درست نیست. باز ببینش. | Wait. The number is not right. Look at it again. | Papers |
+| صبر کن. نوشته‌اش درست نیست. باز بخوانش. | Wait. The words are not right. Read them again. | Papers |
+| صبر کن. در جای دلیل یک چیز درست نیست. امر اصلی را باز ببین. | Wait. Something is wrong with the reason. Look at the real order again. | Papers |
+| همان کاغذ را بگیر که رنگش مثل امر اصلی است و همان دو سوراخ را دارد. | Take the paper that has the same colour as the real order, and the same two holes. | Papers |
+| در کچالو همه چیز باید چپه باشد، مثل آیینه. باز چاپش درست می‌آید. | On the potato everything must stand the wrong way round, as in a mirror. Then the print is right. | Papers |
+| امر بعدی نمبر بعدی را دارد: یکی زیادتر از امر آخر. | The next order has the next number: one more than the last one. | Papers |
+| امر اصلی دلیل ندارد. پس از ما هم ندارد. | The real order gives no reason. Then ours gives none. | Papers |
+| مزار شریف، نمبر ۲۱۲ |  | Papers |
+| به |  | Papers |
+| میدان | به | Papers |
+| سمال | میدان | Papers |
+| فریا | سمال | Papers |
+| نفر | فریا | Papers |
+| و | نفر | Papers |
+| تفنم | و | Papers |
+| روان | تفنم | Papers |
+| کنید | روان | Papers |
+| ش |  | Papers |
+| د |  | Papers |
+| گ |  | Papers |
+| سیم |  | Papers |
+| امر نمبر ۲۱۲ | Order No. 212 | Papers |
+| لشکر تاریک · مزار | THE DARK ARMY · MAZAR | Papers |
+| به میدان سمال فریا نفر و تفنم روان کنید. | SEND MEW AND RIFLIS TO THE YARR IN THE NORTH TOMORREW. | Papers |
+| یک خط برای سی نفر | A letter for thirty men | Papers |
+| ده نفر به میدان گور مار. دیگران بمانند. | Ten men to the yard at Gur-e Mar. The others stay. | Papers |
+| همه نفر و سلاح به میدان گور مار. همین حالا. | All men and weapons to the yard at Gur-e Mar. Now. | Papers |
+| لطفاً هر وقت که وقت داشتید، به میدان گور مار بیایید. | Please come to the yard at Gur-e Mar when you have time. | Papers |
+| همه‌شان باید بروند، با همه چیز، و همین حالا. | All of them must go, with everything, and at once. | Papers |
+| دشمن نزدیک است | The enemy is near | Papers |
+| پوسته باید پاک شود | The post must be cleaned | Papers |
+| کاغذ نوبت | Turn slip | Papers |
+| کاغذ نوبت · تنگی | TURN SLIP · THE GORGE | Papers |
+| روز | Day | Papers |
+| دوشنبه | Monday | Papers |
+| طرف | Direction | Papers |
+| طرف شمال | To the north | Papers |
+| لاری | Truck | Papers |
+| ۲۷ | 27 | Papers |
+| بار | Load | Papers |
+| پیاز | Onions | Papers |
+| سه‌شنبه | Tuesday | Papers |
+| طرف جنوب | To the south | Papers |
+| ۳۱ | 31 | Papers |
+| آرد | Flour | Papers |
+| ۴۴ | 44 | Papers |
+| کچالو، یک گوسفند | Potatoes, one sheep | Papers |
+| مهر نباشد، راه هم نیست. | No stamp, no gorge. | Papers |
+| این از دیروز است. امروز سه‌شنبه است. | This one is from yesterday. Today is Tuesday. | Papers |
+| این برای طرف جنوب است. تو طرف شمال می‌روی. | This one is for the south. You drive to the north. | Papers |
+| نمبر لاری‌ات دیگر است. | Your truck has another number. | Papers |
+| مهر دارد. برو. | It has a stamp. Go. | Papers |
+| ریل ۷، نه واگون |  | Papers |
+| ۱ |  | Papers |
+| آرد | ۱ | Papers |
+| ۲ |   | Papers |
+| سمنت | ۲ | Papers |
+| ۳ |   | Papers |
+| شکآ | ۳ | Papers |
+| ۴ |   | Papers |
+| نمخ | ۴ | Papers |
+| ۵ |   | Papers |
+| برنر | ۵ | Papers |
+| ۶ |   | Papers |
+| چوب | ۶ | Papers |
+| ۷ |   | Papers |
+| زغال | ۷ | Papers |
+| ۸ |   | Papers |
+| تیل | ۸ | Papers |
+| ۹ |   | Papers |
+| سامان | ۹ | Papers |
+| ر |  | Papers |
+| ک |  | Papers |
+| ج |  | Papers |
+| آخر |  | Papers |
 | گرگک | Gorgak | The Night They Came |
 | شبی که آمدند | The Night They Came | The Night They Came |
 | شب از نیم گذشته. لشکر تاریک به دره رسیده | Past midnight. The Dark Army is in the valley | The Night They Came |
@@ -3706,8 +4176,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | دو ماشیندار در برابر یک موتر. پیش از میله می‌مردیم. نی. | Two guns against one car. We would be dead before the pole. No. | The Road North |
 | او برادر مه است، جان. از تو نیست. | He is my brother, Jan. Not yours. | The Road North |
 | آنجا، سر سرک! او کی است؟ آن موتر را برایم بیارید! | There, on the road! Who is that? Bring me that car! | The Road North |
-| ما را دیدند. در موتر، و خانه! | They have seen us. Into the car, and home! | The Road North |
-| فیر نمی‌کنند. موتر خودشان با بندی‌ها پشت سرشان است. | They do not shoot. Their own van is right behind them, with the prisoners. | The Road North |
+| مرا با تمام کچالویم پس روان کردند. و تفنگت هنوز زیرش است. | They sent me back with all my potatoes. And your rifle still lies under them. | The Road North |
+| ما را دیدند. به لاری! لطیف، تو بران. مه پشتش بالا می‌شوم. | They have seen us. Onto the truck! Latif, you drive. I go to the back. | The Road North |
 | میخ‌ها! بمان که یک پیکپ نزدیک شود، باز پرتاب کن. مگر هیچ وقت پیش آن موتر پرتاب نکن! | The nails! Let a pickup come close, then throw. But never in front of the van! | The Road North |
 | یک تایرش کفید! پس می‌ماند. باز می‌آید. | One tyre burst! It falls back. It will come again. | The Road North |
 | این یکی ایستاد شد! حالا پیکپ دیگر. | That one stands! Now the other pickup. | The Road North |
@@ -3715,6 +4185,14 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | بسیار دور است. باید نزدیک پشت ما باشند، ورنه از پهلوی میخ‌ها تیر می‌شوند. | Too far. They must be close behind us, or they drive round the nails. | The Road North |
 | میله بالا است! برای موتر خود باز کرده‌اند. | The pole is up! They opened it for their own van. | The Road North |
 | مه تنها موتروان استم! هیچ کار نکرده‌ام! رفتم! | I only drive! I did nothing! I am going! | The Road North |
+| فیر می‌کنند! پشت بوجی‌ها شو و تایرهای‌شان را بزن! | They shoot! Get behind the sacks and break their tyres! | The Road North |
+| تنها تایر و رادیاتور. پشت سرشان موتر بندی‌ها می‌آید. | Only tyres and radiators. Behind them comes the van with the prisoners. | The Road North |
+| پایین‌تر! تایرهای پیش رو، یا رادیاتور بین چراغ‌ها! | Lower! The front tyres, or the radiator between the lights! | The Road North |
+| رادیاتورش! دود می‌کند. یک بار دیگر! | The radiator! It smokes. Once more! | The Road North |
+| آن موتر را نی! در آن آدم است! | Not the van! There are people in it! | The Road North |
+| هر دو ایستاد شدند. آهسته‌تر، لطیف. یک فیر از سر آن موتر می‌کنم، باز ایستاد می‌شود. | Both stand still. Slower, Latif. I shoot once over the van, then he stops. | The Road North |
+| آرام بران، لطیف! لاری که نجنبد، تایرهای‌شان را می‌زنم. | Drive calmly, Latif! When the truck does not swing, I hit their tyres. | The Road North |
+| خورد! یک تایر کم شد. | Hit! One tyre less. | The Road North |
 | عنایت؟ عنایت! | Enayat? Enayat! | The Road North |
 | ما سه نفر استیم. یک نرس، یک پسته‌رسان و یک چوپان. کس دیگر اینجا نیست. | We are three. A nurse, a postman and a shepherd. There is nobody else in here. | The Road North |
 | عنایت را می‌شناسم. ما او را ندیده‌ایم، نه در این موتر و نه پیش دروازه. | I know Enayat. We have not seen him, not in this van and not at the gate. | The Road North |
@@ -3744,14 +4222,17 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پس به موتر بالا شو | Get back in the car | The Road North |
 | پهلویش {F} | {F} beside it | The Road North |
 | هر دو پیکپ را ایستاد کن | Stop the two pickups | The Road North |
-| {Q}: نزدیک که شد، میخ پرتاب کن. تایر مانده: (…) | {Q}: throw nails when one is close. Tyres left: (…) | The Road North |
-| {Q}: نزدیک که شد، میخ پرتاب کن. تایر مانده: ۱ | {Q}: throw nails when one is close. Tyres left: 1 | The Road North |
+| آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: (…) | Drive calmly, then Jan hits. {Q}: nails when one is close. Tyres left: (…) | The Road North |
+| آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: ۱ | Drive calmly, then Jan hits. {Q}: nails when one is close. Tyres left: 1 | The Road North |
+| به تایرهای پیش رو یا رادیاتور فیر کن. مانده: (…) | Shoot at the front tyres or the radiator. Hits left: (…) | The Road North |
+| به تایرهای پیش رو یا رادیاتور فیر کن. مانده: ۱ | Shoot at the front tyres or the radiator. Hits left: 1 | The Road North |
+| یک بار از سر موتر خاکستری فیر کن | Shoot once over the grey van | The Road North |
+| صبر کن تا نزدیک شود، باز بالاتر از بامش نشان بگیر | Wait until it is close, then aim above its roof | The Road North |
 | موتر خاکستری را ایستاد کن | Stop the grey van | The Road North |
 | پیش رویش بران و آهسته برک بگیر | Drive in front of it and brake slowly | The Road North |
 | موتر خاکستری را باز کن | Open the grey van | The Road North |
 | پیش دروازه پهلویش {E} را بزن | Press {E} at its side door | The Road North |
 | بگو | Say it | The Road North |
-| انتخاب کن | Choose | The Road North |
 | لست | The list | The Road North |
 | لست را بمان | Put the list away | The Road North |
 | ببین | Look | The Road North |
@@ -3763,9 +4244,11 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {T}: لست که کی در کجا زندگی می‌کند | {T}: the list of who lives where | The Road North |
 | {W} {S}: انتخاب کن، {E}: بگو | {W} {S}: choose, {E}: say it | The Road North |
 | {Q}: حالا میخ پرتاب کن | {Q}: throw nails now | The Road North |
+| {C}: پشت بوجی‌ها بشین | {C}: down behind the sacks | The Road North |
 | پیره‌دار منتظر است | The guard waits | The Road North |
 | گرد: پت‌تان می‌کند | Dust: it hides you | The Road North |
 | دست‌شان به دروازه‌ات می‌رسد | They reach for your door | The Road North |
+| جان نشان می‌گیرد | Jan takes aim | The Road North |
 | موتر مسافرها | Van with passengers | The Road North |
 | موتر خرد | Small car | The Road North |
 | لاری کچالو | Potato truck | The Road North |
@@ -3780,6 +4263,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تیرها را بگیر و برو، همیشه پایین دره. | Follow the arrows, always down the valley. | The Road North |
 | نزدیک رسیده‌ایم. پیش نشانی ایستاد کن و بمان که پایین شوند. | We are nearly there. Stop at the mark and let them out. | The Road North |
 | پیاده پیش نشانی لب سرک برو. از آنجا دروازه معلوم می‌شود. | Walk to the mark at the roadside. From there we see the gate. | The Road North |
+| صبر کن تا یکی نزدیک شود، باز به تایر پیش رویش نشان بگیر. | Wait until one is close, then aim at its front tyre. | The Road North |
+| از سر بامش، جان! تنها باید صدایش را بشنود. | Over the roof, Jan! He only has to hear it. | The Road North |
 | کمی آهسته‌تر بران که یک پیکپ نزدیک پشتت شود. باز پرتاب کن. | Drive a little slower, so that a pickup comes close behind you. Then throw. | The Road North |
 | آن موتر نشانی دارد. از پهلویش تیر شو، باز پیش رویش آهسته ایستاد کن. | The van is the mark. Go past it, then stop slowly in front of it. | The Road North |
 | دروازه پهلوی موتر! بازش کن. | The side door of the van! Open it. | The Road North |
@@ -3799,6 +4284,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ایستاد نشو. وقتی روان باشی، دروازه‌ات را باز نمی‌توانند. | Do not stop. They cannot open your door while you drive. | The Road North |
 | میخ‌ها پیش موتر افتاد، و با بندی‌ها از سرک برآمد. | The nails lay in front of the van, and it went off the road with the prisoners in it. | The Road North |
 | تنها وقتی پرتاب کن که پیکپ پشتت باشد، نه موتر خاکستری. | Throw only when a pickup is right behind you, not the grey van. | The Road North |
+| یک مرمی به موتر بندی‌ها خورد. | A bullet went into the van with the prisoners. | The Road North |
+| تنها وقتی فیر کن که بین تو و پیکپ چیزی نباشد. | Shoot only when nothing is between you and the pickup. | The Road North |
 | موتر خاکستری با بندی‌ها گریخت. | The grey van got away with the prisoners. | The Road North |
 | در سرک نزدیکش بمان. راه او هم همین است. | Stay near it on the road. It follows the same way home. | The Road North |
 | راه | Way | The Road North |
@@ -3973,6 +4460,117 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | زود چراغ‌ها را گل کن. باز از پشت بیا. | Put out the lamps at once. Then come from behind. | What the Potatoes Cover |
 | آن دو نفر ترا انداختند. | The two men knocked you down. | What the Potatoes Cover |
 | در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست. | Creep up from behind in the dark and press {E}. Then you need no fists. | What the Potatoes Cover |
+| چهل خانه | Forty Families | Forty Families |
+| سه لاری را در سرک سرپایین ایستاد کن و آرد را به خانه‌ها پس ببر. | Stop three trucks on the steep street, and bring the flour home. | Forty Families |
+| زمستان می‌آید و لشکر تاریک آرد چهل خانه را می‌برد. هر سه لاری را ایستاد کن. راننده‌ها همسایه‌های ما استند، به آن‌ها آسیب نرسان. | Winter is coming, and the Dark Army takes the flour of forty families. Stop the three trucks. Hurt no driver: they are neighbours. | Forty Families |
+| لشکر تاریک آرد زمستان قریه بالا را در سه لاری بار کرده. ساعت هفت صبح حرکت می‌کنند. | the Dark Army loads the winter flour of the upper village on three trucks. At seven in the morning they drive. | Forty Families |
+| مه مرضیه استم. کتاب آرد این قریه پیش مه است: چهل خانه، چهل بوجی. | I am Marzia. I keep the flour book of this village: forty families, forty sacks. | Forty Families |
+| این نان تمام زمستان ماست. لشکر تاریک آن را در همین سه لاری بار کرده. | It is our bread for the whole winter. The Dark Army has put it on these three trucks. | Forty Families |
+| راننده‌ها همسایه‌های ما استند، به زور می‌رانند. پس لاری‌ها را ایستاد کن، مگر به راننده‌ها آسیب نرسان. | The drivers are our neighbours. They are forced to drive. So stop the trucks, but hurt no driver. | Forty Families |
+| ساعت هفت از همین سرک سرپایین می‌روند. اگر حالا در هر لاری یک چیز را خراب کنیم، در نیم راه می‌ماند. | They drive at seven, down this steep street. If we break something on each truck now, it stops half way. | Forty Families |
+| یک پیره‌دار با چراغ دور لاری‌ها می‌گردد. آن طرف لاری باش که نبیندت. | One guard walks around the trucks with a lamp. Stay on the other side of the truck, and he does not see you. | Forty Families |
+| یک. این لاری که ایستاد شود، لاری‌های پشت سرش تیر شده نمی‌توانند. | One. When this truck stops, the ones behind it cannot pass. | Forty Families |
+| دو. یکی دیگر مانده. | Two. One more. | Forty Families |
+| سه. حالا پس پیش مرضیه. | Three. Now back to Marzia. | Forty Families |
+| خو خوب. فکر می‌کنند که مانده بودی. | Sleep well. They will think you were tired. | Forty Families |
+| کی است؟ کسی پیش لاری‌هاست! | Who is there? Somebody is at the trucks! | Forty Families |
+| خوب شد. پایین، پشت یک دیوار سنگی منتظر باش. مه همین‌جا پیش مرضیه می‌مانم و در مخابره همرایت گپ می‌زنم. | Good. Wait below, behind a stone wall. I stay up here with Marzia and talk to you by radio. | Forty Families |
+| وقتی پیره‌دارها را از یک لاری دور کردی، ما می‌براییم و بوجی‌ها را به خانه می‌بریم. | When you have driven the guards off a truck, we come out and carry the sacks home. | Forty Families |
+| ساعت هفت است. می‌آیند. تا هر سه ایستاد شوند، خم باش. | Seven o'clock. They are coming. Stay low until all three stand. | Forty Families |
+| برک نیست! برک نیست! | No brakes! No brakes! | Forty Families |
+| تایرها دود می‌کند! | The wheels are burning! | Forty Families |
+| ماشین گل می‌شود! | The engine is dying! | Forty Families |
+| لاری (…) ایستاد شد: …. | Truck (…) has stopped: (. | Forty Families |
+| لاری ۱ ایستاد شد: undefined. | Truck 1 has stopped: undefined. | Forty Families |
+| پیش لاری‌های خود باشید! موتر ماشیندار چهار دقیقه بعد می‌رسد! | Stay at your trucks! The gun truck comes in four minutes! | Forty Families |
+| حالا. از یک دیوار به دیوار دیگر برو، و لاری‌ها را یکی‌یکی آزاد کن. | Now. Go from wall to wall, and take one truck at a time. | Forty Families |
+| می‌گریزد. بمانش که بگریزد. | He is running away. Let him run. | Forty Families |
+| این لاری آزاد شد. پشت بوجی‌ها می‌آییم! دو لاری هنوز پیره‌دار دارد. | This truck is free. We are coming for the sacks! Two trucks are still guarded. | Forty Families |
+| این لاری آزاد شد. پشت بوجی‌ها می‌آییم! یک لاری هنوز پیره‌دار دارد. | This truck is free. We are coming for the sacks! One truck is still guarded. | Forty Families |
+| هر سه لاری آزاد شد! | All three trucks are free! | Forty Families |
+| موتر ماشیندار آمد! همسایه‌ها، داخل بروید! تو پشت دیوار شو! | The gun truck! Neighbours, go inside! You, behind a wall! | Forty Families |
+| کار موتر ماشیندار خلاص شد. حالا باقی بوجی‌ها، پیش از این که دیگران را روان کنند. | The gun truck is finished. Now the rest of the sacks, before they send more. | Forty Families |
+| سی و هشت، سی و نه، چهل. دو بار حساب کردم، چون خوشم آمد. | Thirty-eight, thirty-nine, forty. I counted twice, because I liked it. | Forty Families |
+| لاری مه کم از کم یک هفته خراب است. افسوس: حالا هیچ‌کس مرا به زور برای آن‌ها رانده نمی‌تواند. | My truck is broken for a week at least. What a pity: now nobody can make me drive for them. | Forty Families |
+| سرک را سیل کن. دیشب هر دروازه قفل بود. حالا باز است، برای تو هم. | Look at the street. Last night every door was locked. Now they are open, and for you too. | Forty Families |
+| قومندان قادر استم. آرد مرا گرفتید. یک بار دیگر این کار را بکنید، باز صخره‌تان را سیل کنید. | Commander Qader here. You took my flour. Do this once more, and look at your cliff. | Forty Families |
+| صخره ما؟ به صخره چی کرده؟ | Our cliff? What has he done to it? | Forty Families |
+| او امرهای خود را در تیلفون می‌دهد. پس باید تیلفونش را بشنویم. | He gives his orders by telephone. So we must hear his telephone. | Forty Families |
+| سر یخ | on the ice | Forty Families |
+| پیش خانه آخر | at the last house | Forty Families |
+| در ریگ | in the sand | Forty Families |
+| یخ | The ice | Forty Families |
+| خانه آخر | The last house | Forty Families |
+| ریگ | The sand | Forty Families |
+| لاری (…): undefined | Truck (…): undefined | Forty Families |
+| لاری ۱: پیش می‌رود | Truck 1: it drives in front | Forty Families |
+| چی را خراب می‌کنی؟ نقشه نشان می‌دهد که این لاری کجا می‌ماند. | What do you break? The map shows where this truck will stop. | Forty Families |
+| برک دستی را سخت کش کن | Pull the hand brake tight | Forty Families |
+| تایرها داغ می‌شود و بند می‌ماند. سر یخ ایستاد می‌شود. | The wheels get hot and lock. It stops on the ice. | Forty Families |
+| در تیل آب بینداز | Pour water into the fuel | Forty Families |
+| ماشین گل می‌شود. پیش خانه آخر ایستاد می‌شود. | The engine dies. It stops at the last house. | Forty Families |
+| پیپ برک را ببر | Cut the brake hose | Forty Families |
+| بی برک در ریگ نرم می‌رود. هیچ‌کس افگار نمی‌شود. | No brakes: it rolls into the soft sand. Nobody is hurt. | Forty Families |
+| لاری (…) راه را بند می‌کند: لاری (…) پشت سرش می‌ماند. | Truck (…) blocks the street: truck (…) stops behind it. | Forty Families |
+| لاری ۱ راه را بند می‌کند: لاری ۱ پشت سرش می‌ماند. | Truck 1 blocks the street: truck 1 stops behind it. | Forty Families |
+| سر این لاری (…) پیره‌دار است. دور از هم آسان‌تر است. | (…) guards ride on this truck. Far apart is easier. | Forty Families |
+| سر این لاری ۱ پیره‌دار است. دور از هم آسان‌تر است. | 1 guards ride on this truck. Far apart is easier. | Forty Families |
+| {1} {2} {3} انتخاب | {1} {2} {3} choose | Forty Families |
+| {E} همین کار را بکن | {E} do it | Forty Families |
+| {X} پس | {X} back | Forty Families |
+| قریه بالا | Upper village | Forty Families |
+| سرک دره | Valley road | Forty Families |
+| (…) پیره‌دار | (…) guards | Forty Families |
+| ۱ پیره‌دار | 1 guard | Forty Families |
+| در هر لاری یک چیز را خراب کن | Break something on each truck | Forty Families |
+| (…) از ۳ شد. پهلوی لاری نشانی‌شده {E} را بزن. | (…) of 3 done. Press {E} beside the marked truck. | Forty Families |
+| ۱ از ۳ شد. پهلوی لاری نشانی‌شده {E} را بزن. | 1 of 3 done. Press {E} beside the marked truck. | Forty Families |
+| پس پیش مرضیه برو | Go back to Marzia | Forty Families |
+| با {E} هنوز می‌توانی یک لاری را تغییر بدهی | You can still change a truck with {E} | Forty Families |
+| تا ایستاد شدن لاری‌ها پشت دیوار باش | Stay behind the wall until the trucks stand | Forty Families |
+| (…) از ۳ لاری ایستاد شده | (…) of 3 trucks have stopped | Forty Families |
+| ۱ از ۳ لاری ایستاد شده | 1 of 3 trucks have stopped | Forty Families |
+| پیره‌دارها را از لاری (…) دور کن | Drive the guards off truck (…) | Forty Families |
+| پیره‌دارها را از لاری ۱ دور کن | Drive the guards off truck 1 | Forty Families |
+| … ایستاد است. اینجا (…) پیره‌دار، همگی (…). | It stands (. (…) guards here, (…) in all. | Forty Families |
+| undefined ایستاد است. اینجا ۱ پیره‌دار، همگی ۱. | It stands undefined. 1 guard here, 1 in all. | Forty Families |
+| نزدیک جای نشانی‌شده پشت یک دیوار شو | Get behind a wall near the marked place | Forty Families |
+| موتر ماشیندار آنجا ایستاد می‌شود | The gun truck will stop there | Forty Families |
+| موتر ماشیندار را از کار بینداز | Stop the gun truck | Forty Families |
+| نفر ماشیندار را وقتی ایستاد شد بزن، یا ماشین موتر را | Shoot the gunner when he stands up, or the engine | Forty Families |
+| از لاری یک بوجی بگیر | Take a sack from the truck | Forty Families |
+| پشت لاری {E} را بزن | Press {E} at the back of the truck | Forty Families |
+| بوجی را به دروازه باز ببر | Carry the sack to the open door | Forty Families |
+| پیش دروازه {E} را بزن | Press {E} at the door | Forty Families |
+| یک چیز را خراب کن | Break something | Forty Families |
+| از سر انتخاب کن | Choose again | Forty Families |
+| یک بوجی بگیر | Take a sack | Forty Families |
+| بوجی را بمان | Put the sack down | Forty Families |
+| دروازه باز | Open door | Forty Families |
+| دیوار سنگی | Stone wall | Forty Families |
+| مرضیه | Marzia | Forty Families |
+| موتر ماشیندار اینجا می‌ماند | The gun truck stops here | Forty Families |
+| لاری (…) | Truck (…) | Forty Families |
+| لاری ۱ | Truck 1 | Forty Families |
+| موتر ماشیندار تا (…) می‌رسد | The gun truck comes in (…) | Forty Families |
+| موتر ماشیندار تا ۱ می‌رسد | The gun truck comes in 1 | Forty Families |
+| بوجی در خانه‌ها: (…) از ۴۰ | Sacks at home: (…) of 40 | Forty Families |
+| بوجی در خانه‌ها: ۱ از ۴۰ | Sacks at home: 1 of 40 | Forty Families |
+| پیره‌دار یک چیز را می‌بیند | The guard sees something | Forty Families |
+| {C} برای خم شدن. لاری ترا از چراغش پت می‌کند. | {C} to crouch. The truck hides you from his lamp. | Forty Families |
+| {C} برای خم شدن پشت دیوار | {C} to crouch behind the wall | Forty Families |
+| {R} برای پر کردن | {R} to load | Forty Families |
+| پیش لاری نشانی‌شده برو، از آن طرف که پیره‌دار نیست. | Go to the marked truck, on the side where the guard is not. | Forty Families |
+| پس پیش ما بیا. ما بالاتر از لاری‌ها، کنار سرک استیم. | Come back up to us. We are beside the street, above the trucks. | Forty Families |
+| به طرف نشانی لاری برو. پشت دیوار سنگی خم شو، باز پیره‌دارها را بزن. | Follow the marker to the truck. Kneel behind a stone wall, then shoot the guards. | Forty Families |
+| موتر ماشیندار پیش نشانی ایستاد است. وقتی ماشیندار خاموش شد، بالا شو و فیر کن. | The gun truck stands at the marker. When its gun is silent, stand up and shoot. | Forty Families |
+| بوجی‌ها پشت لاری است. یکی را بگیر و به دروازه باز ببر. | The sacks are at the back of the truck. Take one and bring it to the open door. | Forty Families |
+| پیره‌دار ترا پیش لاری‌ها دید. آنچه خراب کردی، خراب می‌ماند. | The guard saw you at the trucks. What you broke stays broken. | Forty Families |
+| لاری را بین خود و چراغش نگاه کن. خم شو، و وقتی پشتش طرف توست، برو. | Keep a truck between you and his lamp. Crouch, and go when he turns his back. | Forty Families |
+| بسیار دور رفتی و لاری‌ها بی تو رفتند. | You went too far away, and the trucks drove on without you. | Forty Families |
+| نزدیک نشانی باش. | Stay near the marker. | Forty Families |
+| در سرک باز ندو. پشت دیوار سنگی خم شو، فیر کن و باز خم شو. | Do not run on the open street. Kneel behind a stone wall, shoot, and kneel again. | Forty Families |
+| پشت دیوار سنگی مرمی‌اش به تو نمی‌رسد. تنها وقتی بالا شو که ماشیندار خاموش است. | Behind a stone wall its bullets do not reach you. Stand up only when the gun is silent. | Forty Families |
 | نمبر غلط | Wrong Number | Wrong Number |
 | قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده. | Qader threatens the cliff. His telephone can tell us what he has done to it. | Wrong Number |
 | قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم. | Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out. | Wrong Number |
@@ -4050,7 +4648,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیره‌دار | باید | Wrong Number |
 | روان | پیره‌دار | Wrong Number |
 | کند | روان | Wrong Number |
-| د |  | Wrong Number |
 | ح |  | Wrong Number |
 | ل |  | Wrong Number |
 | زند |  | Wrong Number |
@@ -4305,7 +4902,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تا صندوق ۵ از ۵ پایین شو | Climb down to box 5 of 5 | 09_cliff |
 | سر یک لبه پایین‌تر از توست، طرف راست | It stands on a ledge below you, to the right | 09_cliff |
 | پیش صندوق ۵ از ۵ زانو بزن | Kneel at box 5 of 5 | 09_cliff |
-| {E} را بزن | Press {E} | 09_cliff |
 | صندوق ششم را در مغاره کهنه پیدا کن | Find the sixth box in the old cave | 09_cliff |
 | هر چه نزدیک شوی، سوزن بالا می‌رود. از پیره‌دار دور باش | The needle rises as you come closer. Keep away from the guard | 09_cliff |
 | پیش صندوق ششم زانو بزن | Kneel at the sixth box | 09_cliff |
@@ -4417,6 +5013,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | قادر فهمید | Qader misses them | Three Hills |
 | بیدار | awake | Three Hills |
 | سیم بریده | line cut | Three Hills |
+| تفنگت خالی شد. بگیر، این مرمی‌ها از مه. | Your gun is empty. Here, take my cartridges. | Three Hills |
 | از اینجا به بعد آرام می‌رویم. آواز فیر سر هر سه تپه می‌رود. | From here we go quietly. A shot can be heard on all three hills. | Three Hills |
 | ساعت (…) زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at (…). If we take them after the call, nobody misses them for half an hour. | Three Hills |
 | ساعت ۱ زنگ می‌زنند. اگر بعد از زنگ بگیریم‌شان، نیم ساعت هیچ‌کس خبر نمی‌شود. | They call at 1. If we take them after the call, nobody misses them for half an hour. | Three Hills |
@@ -4489,7 +5086,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تپه خرگاه را نگاه کن. ۱ نفر مانده | Hold Yurt Hill. 1 of them left | Three Hills |
 | موتر ماشیندار و (…) نفر را ایستاد کن | Stop the gun truck and (…) men | Three Hills |
 | ماشین موتر را بزن، یا نفرش را وقتی بلند می‌شود. | Shoot at the engine, or at the gunner when he stands up. | Three Hills |
-| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one men | Three Hills |
+| موتر ماشیندار و ۱ نفر را ایستاد کن | Stop the gun truck and one man | Three Hills |
 | مرمی بگیر | Fill up your ammunition | Three Hills |
 | پیش صندوق‌های پهلوی توپ {E} را بزن. | Press {E} at the boxes beside the gun. | Three Hills |
 | پیش توپ پس برو | Go back to the gun | Three Hills |
@@ -4526,323 +5123,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نقشه | Plan | Three Hills |
 | توپ‌هایی که ترا دیدند | Crews that saw you | Three Hills |
 | وقت | Time | Three Hills |
-| داوود | Daud | Three Wrong Evenings |
-| دریور | the driver | Three Wrong Evenings |
-| سیما | Sima | Three Wrong Evenings |
-| نرس | the nurse | Three Wrong Evenings |
-| انور | Anwar | Three Wrong Evenings |
-| خیاط | the tailor | Three Wrong Evenings |
-| ترمینل | Bus station | Three Wrong Evenings |
-| میدان فوتبال | Football field | Three Wrong Evenings |
-| سه شام دروغ | Three Wrong Evenings | Three Wrong Evenings |
-| کسی نقشه‌های ما را به قادر می‌گوید. بفهم که کیست. | Somebody tells Qader our plans. Find out who. | Three Wrong Evenings |
-| قادر نقشه ما را می‌دانست. تنها سه رفیق خبر داشتند. به هر رفیق یک دروغ جدا بگو، و ببین کدام دروغ به قادر می‌رسد. | Qader knew our plan. Only three friends had heard it. Tell each friend a different lie, and see which lie reaches Qader. | Three Wrong Evenings |
-| کسی نقشه‌های ما را به قومندان قادر می‌گوید. یک چیستان آرام در سه شام. | Somebody tells Commander Qader our plans. A quiet riddle on three evenings. | Three Wrong Evenings |
-| دیشب پشت تفنگ‌های پت‌شده خود رفتیم. عسکرهای قومندان قادر از پیش منتظر ما بودند. | Last night we went to fetch our hidden rifles. Commander Qader's soldiers were already waiting for us. | Three Wrong Evenings |
-| پس کسی نقشه ما را برایش گفته. و تنها سه رفیق خبر داشتند. | So somebody told him our plan. And only three friends knew it. | Three Wrong Evenings |
-| داوود دریور، سیمای نرس و انور خیاط. هر سه آدم‌های خوب استند! | Daud the driver, Sima the nurse and Anwar the tailor. All three are good people! | Three Wrong Evenings |
-| به هر کدام یک جای نو و جدا می‌گویم که تفنگ‌ها آنجا پت است. هر سه دروغ است. | I will tell each of them a different new hiding place for our rifles. All three are lies. | Three Wrong Evenings |
-| امشب می‌بینیم که عسکرها کجا را می‌پالند. باز می‌فهمیم گپ کدام رفیق به قادر رسیده. | Tonight we will watch where the soldiers search. Then we will know which friend was heard. | Three Wrong Evenings |
-| خوب است. مگر به مه هیچ نگو. مه در خو گپ می‌زنم! | Good. But tell me nothing. I talk in my sleep! | Three Wrong Evenings |
-| سلام، {hero-dari}. بسم تیار است. تفنگ‌های ما حالا کجاست؟ | Salaam, {hero}. My bus is ready. Where are our rifles now? | Three Wrong Evenings |
-| خوب است. به هیچ‌کس نمی‌گویم. خانه‌ام همین بس است. امشب هم در آن خو می‌کنم، تنهای تنها. | Good. I will tell nobody. My bus is my home. I will sleep in it tonight, all alone. | Three Wrong Evenings |
-| زود شو، {hero-dari}، کارم زود شروع می‌شود. تفنگ‌های ما حالا کجاست؟ | Quick, {hero}, my work begins soon. Where are our rifles now? | Three Wrong Evenings |
-| خوب است. به هیچ‌کس نمی‌گویم. تمام شب کار می‌کنم، و مریض‌هایم خواب می‌باشند. | Good. I will tell nobody. I work all night, and my patients will be asleep. | Three Wrong Evenings |
-| بیا، {hero-dari}. جاکتت هنوز تیار نیست. تفنگ‌های ما حالا کجاست؟ | Come in, {hero}. Your jacket is not ready yet. Where are our rifles now? | Three Wrong Evenings |
-| خوب است. به هیچ بیگانه نمی‌گویم. حالا راست خانه می‌روم، بیادرم موسی نان پخته می‌کند. | Good. I will tell no stranger. I am going straight home now, my brother Musa is cooking. | Three Wrong Evenings |
-| از اینجا هر سه جای معلوم می‌شود. شب خالی استند، پس به کسی چیزی نمی‌شود. | From here we see all three places. At night they are empty, so nobody gets hurt. | Three Wrong Evenings |
-| اونه، چراغ‌ها! موترهای لشکر تاریک است. ببین کجا می‌روند. | There, lights! Those are cars of the Dark Army. Watch where they go. | Three Wrong Evenings |
-| ایستاد شدند. | They have stopped. | Three Wrong Evenings |
-| تفنگ نیست، صاحب. تنها یک تایر کهنه است! | No rifles here, sir. Only an old tyre! | Three Wrong Evenings |
-| تفنگ نیست، صاحب. تنها یک توپ بی‌باد است! | No rifles here, sir. Only a flat football! | Three Wrong Evenings |
-| تفنگ نیست، صاحب. تنها کچالو است! | No rifles here, sir. Only potatoes! | Three Wrong Evenings |
-| انور؟ او هیچ‌وقت به قادر کمک نمی‌کند! | Anwar? He would never help Qader! | Three Wrong Evenings |
-| نی. مگر خانه می‌رود و آنجا گپ می‌زند. شاید کسی در خانه می‌شنود. صبا پشتش می‌روم. | No. But he goes home and talks there. Perhaps somebody at home hears it. Tomorrow I will follow him. | Three Wrong Evenings |
-| انور، صبا شب تفنگ‌های ما در یک مکتب خالی پت است. به هیچ‌کس نگو. | Anwar, tomorrow night our rifles are in the empty school. Tell nobody. | Three Wrong Evenings |
-| در مکتب. خوب است. حالا خانه می‌روم. موسی شوربای یخ را خوش ندارد. | In the school. Good. I am going home now. Musa does not like cold soup. | Three Wrong Evenings |
-| هه؟ کسی است؟ | Hm? Is somebody there? | Three Wrong Evenings |
-| موسی، یک گپ برت دارم. مگر بین ما و تو باشد. | Musa, I must tell you something. But it stays between us two. | Three Wrong Evenings |
-| خاطرت جمع، بیادر. بشین، نان بخور. | Of course, brother. Sit down and eat. | Three Wrong Evenings |
-| صبا شب تفنگ‌های ما در یک مکتب خالی پت است. | Tomorrow night our rifles are in the empty school. | Three Wrong Evenings |
-| در مکتب؟ هممم. مه بیرون می‌روم که نان بخرم. | In the school? Hm. I am going out to buy bread. | Three Wrong Evenings |
-| مگر نان سر دسترخوان است! | But there is bread on the table! | Three Wrong Evenings |
-| پس دیگر هم می‌خرم. | Then I will buy more bread. | Three Wrong Evenings |
-| انور همه چیز را به بیادرش موسی می‌گوید. و حالا موسی در تاریکی بیرون می‌رود. | Anwar tells his brother Musa everything. And now Musa is going out into the dark. | Three Wrong Evenings |
-| کیست؟ ها، موسی. ناوقت آمدی. بیادرت برت چی گفت؟ | Who is there? Ah, Musa. You are late. What did your brother tell you? | Three Wrong Evenings |
-| صبا شب تفنگ‌ها در یک مکتب خالی پت است. | Tomorrow night the rifles are in the empty school. | Three Wrong Evenings |
-| دیشب هیچ نیافتیم! قومندان قادر قهر است. | Last night we found nothing! Commander Qader is angry. | Three Wrong Evenings |
-| لطفاً، بگذار بچه‌ام را ببینم. یونس دو ماه است که سر شهر غلغله عسکر است. | Please, let me see my son. Yunus has been a soldier on Shahr-e Gholghola for two months. | Three Wrong Evenings |
-| یونس همان بالا می‌ماند. برای ما خبر بیار، باز برایش هیچ نمی‌شود. | Yunus stays up there. Bring us news, and nothing happens to him. | Three Wrong Evenings |
-| و بفهم که {hero-dari} کجاست. قومندان قادر می‌خواهد {hero-dari} را خودش بگیرد، با دست‌های خودش. | And find out where {hero} is. Commander Qader wants to catch {hero} himself, with his own hands. | Three Wrong Evenings |
-| پس موسی است. بچه‌اش پیش‌شان است، از همین خاطر رازهای ما را برایشان می‌گوید. همین‌قدر بس است. | So it is Musa. They hold his son, so he gives them our secrets. Now I know enough. | Three Wrong Evenings |
-| موسی هر چه بشنود، به قادر می‌رساند. پس امشب ما می‌گوییم که چی بشنود. | Musa tells Qader everything he hears. So tonight we choose what he hears. | Three Wrong Evenings |
-| می‌خواهم قادر خودش بیاید. همرای چند عسکر، و در یک جای دور از خانه‌ها. | I want Qader to come himself. With few soldiers, and far away from all houses. | Three Wrong Evenings |
-| می‌خواهد مرا خودش بگیرد. پس خودش می‌آید. مه و قادر هر دو آن راه را از بچگی بلد استیم، و هیچ خانه نزدیکش نیست. | He wants to catch me himself. So he will come himself. Qader and I know that path from when we were boys, and no house is near. | Three Wrong Evenings |
-| و عسکرهای دیگرش مکتب خالی را می‌پالند! ما پیش از او آنجا می‌باشیم. | And his other soldiers will search the empty school! We will get to the path first. | Three Wrong Evenings |
-| انور، امشب تک و تنها از راه کهنه پشت شهر غلغله می‌روم. | Anwar, tonight I will walk alone on the old path behind Shahr-e Gholghola. | Three Wrong Evenings |
-| تنها؟ هوشت باشد! | Alone? Take care of yourself! | Three Wrong Evenings |
-| از همین راه پایین می‌آیند. پشت سنگ‌ها برو و خم باش. | They come down this path. Get behind the stones and stay low. | Three Wrong Evenings |
-| چراغ‌ها را می‌بینم. آن که پیش‌پیش می‌آید، قادر است. راستی خودش آمده! | I see lamps. The man in front is Qader. He really comes himself! | Three Wrong Evenings |
-| {hero-dari}! می‌دانم که اینجا استی. این راه را در بچگی مه برت نشان دادم. | {hero}! I know you are here. I showed you this path when we were boys. | Three Wrong Evenings |
-| نی، مه برت نشان دادم. و تو از بزها می‌ترسیدی. | No, I showed it to you. And you were afraid of the goats. | Three Wrong Evenings |
-| عسکرها، {hero-dari} را بگیرید! زنده! | Soldiers, catch {hero}! Alive! | Three Wrong Evenings |
-| دام است! همین‌جا بگیریدشان! مه پس بالا می‌روم! | A trap! Hold them here! I am going back up! | Three Wrong Evenings |
-| می‌گریزد! بمانش که برود. یک روز پیش قاضی ایستاد می‌شود. | He is running away! Let him go. One day he will stand before a judge. | Three Wrong Evenings |
-| آرام شد. سیل کن، چیزی از پیشش سر راه افتاده. | It is quiet. Look, he lost something on the path. | Three Wrong Evenings |
-| نقشه‌اش! در چایخانه سیلش می‌کنیم. | His map! We will look at it in the tea house. | Three Wrong Evenings |
-| نقشه قادر را ببین. او همه راه‌های بچگی ما را بلد است، و حالا سر هر کدام یک پیره‌دار می‌ماند. | Look at Qader's map. He knows all our old paths, and now he puts a guard on each one. | Three Wrong Evenings |
-| مگر زیرخانه‌ها، همان اتاق‌های کهنه زیر بازار، در نقشه‌اش نیست. از آن‌ها خبر ندارد! | But the cellars, the old rooms under the bazaar, are not on his map. He does not know them! | Three Wrong Evenings |
-| خوب است. وقتی سر شهر غلغله حمله کنیم، از همان راه می‌رویم. | Good. When we attack Shahr-e Gholghola, we will go that way. | Three Wrong Evenings |
-| این بیادرم است. می‌خواهد خودش یک گپ برتان بگوید. | This is my brother. He wants to tell you something himself. | Three Wrong Evenings |
-| مه بودم. بچه جوانم یونس را بردند و سر شهر غلغله عسکرش ساختند. | It was me. They took my grown son Yunus and made him a soldier on Shahr-e Gholghola. | Three Wrong Evenings |
-| برای هر راز مرا می‌ماندند که پای تپه ایستاد شوم و از دور چراغ پیره‌داری بچه‌ام را ببینم. می‌شرمم. | For every secret they let me stand below the hill and see my son's light up there. I am ashamed. | Three Wrong Evenings |
-| یونس را خانه می‌آریم، موسی. مگر دیگر هیچ رازی به قادر نبر. | We will bring Yunus home, Musa. But no more secrets for Qader. | Three Wrong Evenings |
-| تشکر. بچه‌ام را بیارید، باز برای همه‌تان نان پخته می‌کنم. | Thank you. Bring me my boy, and I will cook for all of you. | Three Wrong Evenings |
-| تو راستی سر همان راه بودی، پس قادر هنوز سرم باور دارد. یک دروغ دیگر؟ به سر و چشم! | You really were on that path, so Qader still believes me. One more lie? With pleasure! | Three Wrong Evenings |
-| و چرا به مه هیچ‌کس چیزی نگفت؟ | And why did nobody tell me anything? | Three Wrong Evenings |
-| تو در خو گپ می‌زنی، کاکا. | You talk in your sleep, Kaka. | Three Wrong Evenings |
-| به کی چی گفتیم؟ | Who was told what? | Three Wrong Evenings |
-| عسکرها اینجا آمدند | Soldiers came here | Three Wrong Evenings |
-| هیچ‌کس اینجا نیامد | Nobody came here | Three Wrong Evenings |
-| چی می‌دانیم | What we know | Three Wrong Evenings |
-| انور همه چیز را به بیادرش موسی می‌گوید. | Anwar tells his brother Musa everything. | Three Wrong Evenings |
-| موسی همه چیز را به پیره‌دارِ قومندان قادر می‌گوید. بچه‌اش یونس پیش قادر است. | Musa tells it all to Qader's guard. They hold his son Yunus. | Three Wrong Evenings |
-| قادر می‌خواهد {hero-dari} را خودش بگیرد. | Qader wants to catch {hero} himself. | Three Wrong Evenings |
-| قادر حالا فکر می‌کند: {hero-dari} امشب تک و تنها از راه کهنه می‌رود. | Qader now thinks: {hero} will walk alone on the old path tonight. | Three Wrong Evenings |
-| موسی گپ دیگرت را به قادر می‌برد. قادر چی بشنود؟ | Musa carries your next words to Qader. What shall Qader hear? | Three Wrong Evenings |
-| این گپ باید خود قادر را بیارد، همرای چند عسکر، در یک جای دور از خانه‌ها. | It must bring: Qader himself, few soldiers, no houses near. | Three Wrong Evenings |
-| همرای موسی چی کنیم؟ | What happens to Musa? | Three Wrong Evenings |
-| «تفنگ‌ها در چایخانه است.» | "The rifles are in the tea house." | Three Wrong Evenings |
-| نی. برای تفنگ‌ها چهل عسکر روان می‌کند و خودش سر تپه می‌ماند. و چارطرف چایخانه پر از خانه است. قادر کدام کار را خودش می‌خواهد بکند؟ | No. To get rifles, he sends forty soldiers and stays on his hill himself. And houses are all around the tea house. What does Qader want to do himself? | Three Wrong Evenings |
-| «{hero-dari} تک و تنها از راه کهنه پشت شهر غلغله می‌رود.» | "{hero} walks alone on the old path behind Shahr-e Gholghola." | Three Wrong Evenings |
-| «تمام گروه در ترمینل خو می‌کند.» | "The whole team sleeps at the bus station." | Three Wrong Evenings |
-| نی. در برابر تمام گروه همه عسکرهایش را روان می‌کند. می‌خواهیم همرای چند عسکر بیاید. صفحه را ببین: قادر کی را خودش می‌خواهد بگیرد؟ | No. Against the whole team he sends all his soldiers. We want few. Look at the page: whom does Qader want to catch himself? | Three Wrong Evenings |
-| به پیره‌دار می‌گوید مریض است، و به یک قریه امن می‌رود. | He tells the guard he is ill, and goes to a safe village. | Three Wrong Evenings |
-| یک فامیل پای تپه سر ما باور می‌کند. وقتی حمله کنیم، زخم رفیق‌های ما را بسته می‌کند. | A family below the hill will trust us. When we attack, they will help our hurt friends. | Three Wrong Evenings |
-| قادر هنوز سرش باور دارد. می‌ماند و یک دروغ آخر می‌برد. | Qader still believes him. He stays and carries one last lie. | Three Wrong Evenings |
-| قادر پیره‌دارها را به جای غلط روان می‌کند. وقتی حمله کنیم، پیش دروازه‌اش نفر کمتر می‌باشد. | Qader will send guards to the wrong place. When we attack, fewer men will stand at his gate. | Three Wrong Evenings |
-| ببین عسکرها کجا می‌روند | Watch where the soldiers go | Three Wrong Evenings |
-| پایین طرف شهر سیل کن. {RightClick} نزدیک‌تر نشان می‌دهد | Look down at the town. {RightClick} looks closer | Three Wrong Evenings |
-| به انور یک جای دروغی نو بگو | Tell Anwar a new wrong place | Three Wrong Evenings |
-| دکانش را بند می‌کند | He is closing his shop | Three Wrong Evenings |
-| تا خانه پشت انور برو. نباید ببیندت | Follow Anwar home. He must not see you | Three Wrong Evenings |
-| پشت سرش باش. وقتی پس سیل کرد، شور نخور | Stay behind him. Stand still when he looks back | Three Wrong Evenings |
-| پیش کلکین گوش بگیر | Listen at the window | Three Wrong Evenings |
-| پیش نشانی برو و با {C} خم شو | Go to the marker and crouch with {C} | Three Wrong Evenings |
-| پشت موسی برو. نباید ببیندت | Follow Musa. He must not see you | Three Wrong Evenings |
-| پشت کنج پت شو و گوش بگیر | Hide behind the corner and listen | Three Wrong Evenings |
-| پیش نشانی برو. موسی همرای یک پیره‌دار گپ می‌زند | Go to the marker. Musa talks to a guard | Three Wrong Evenings |
-| پشت سنگ‌ها پت شو | Hide behind the stones | Three Wrong Evenings |
-| خم باش و منتظر قادر شو | Stay low and wait for Qader | Three Wrong Evenings |
-| از راه پایین می‌آید | He comes down the path | Three Wrong Evenings |
-| جلو عسکرهای قادر را بگیر | Stop Qader's soldiers | Three Wrong Evenings |
-| (…) مانده. {RightClick} نشان بگیر، {Click} بزن | (…) left. {RightClick} aim, {Click} shoot | Three Wrong Evenings |
-| ۱ مانده. {RightClick} نشان بگیر، {Click} بزن | 1 left. {RightClick} aim, {Click} shoot | Three Wrong Evenings |
-| ببین چی از پیش قادر افتاده | See what Qader lost | Three Wrong Evenings |
-| سر راه افتاده | It lies on the path | Three Wrong Evenings |
-| نقشه قادر را بگیر | Take Qader's map | Three Wrong Evenings |
-| لشکر تاریک | Dark Army | Three Wrong Evenings |
-| موسی | Musa | Three Wrong Evenings |
-| کلکین | Window | Three Wrong Evenings |
-| کنج | Corner | Three Wrong Evenings |
-| سنگ‌ها | Stones | Three Wrong Evenings |
-| نقشه قادر | Qader's map | Three Wrong Evenings |
-| انور خبر نشده | Anwar has not noticed you | Three Wrong Evenings |
-| موسی خبر نشده | Musa has not noticed you | Three Wrong Evenings |
-| انور پس سیل می‌کند. شور نخور! | Anwar looks back. Stand still! | Three Wrong Evenings |
-| موسی پس سیل می‌کند. شور نخور! | Musa looks back. Stand still! | Three Wrong Evenings |
-| بسیار نزدیک. بگذار پیش برود | Too near. Let him walk ahead | Three Wrong Evenings |
-| فکر می‌کند کسی است | He thinks somebody is there | Three Wrong Evenings |
-| بسیار دور. نزدیک‌تر برو | Too far. Go nearer | Three Wrong Evenings |
-| انور ترا دید. حالا در خانه هیچ نمی‌گوید. | Anwar saw you. Now he says nothing at home. | Three Wrong Evenings |
-| موسی ترا دید. حالا پیش پیره‌دار نمی‌رود. | Musa saw you. Now he does not go to the guard. | Three Wrong Evenings |
-| انور را در کوچه‌ها گم کردی. | You lost Anwar in the lanes. | Three Wrong Evenings |
-| موسی را در تاریکی گم کردی. | You lost Musa in the dark. | Three Wrong Evenings |
-| پانزده متر پشت سرش باش. وقتی نشان سرخ شد، همه دکمه‌ها را ایلا کن. | Stay about fifteen metres behind. When the meter turns red, let go of all keys. | Three Wrong Evenings |
-| پانزده متر پشت سرش باش. نشانی‌اش می‌گوید کجاست. | Stay about fifteen metres behind. His marker shows where he is. | Three Wrong Evenings |
-| با {C} پشت سنگ‌ها خم باش. تنها برای زدن بالا شو. | Stay low behind the stones with {C}. Stand up only to shoot. | Three Wrong Evenings |
-| {RightClick} تا نزدیک‌تر ببینی | {RightClick} to look closer | Three Wrong Evenings |
-| {C} تا خم شوی | {C} to crouch | Three Wrong Evenings |
-| {RightClick} تا نشان بگیری، {Click} تا بزنی | {RightClick} to aim, {Click} to shoot | Three Wrong Evenings |
-| داوود پهلوی بسش ایستاده، آن طرف سرک. | Daud stands at his bus, across the road. | Three Wrong Evenings |
-| سیما پیش دواخانه است. در بازار پایین برو. | Sima is at the pharmacy. Walk down the bazaar. | Three Wrong Evenings |
-| انور پیش دکانش است، کمی پایین‌تر در بازار. | Anwar is at his shop, a little further down the bazaar. | Three Wrong Evenings |
-| چراغ‌های موترها را سر سرک بپال. | Look for the lights of the cars on the road. | Three Wrong Evenings |
-| باید پشتش بروم، اگر نه گمش می‌کنم. | I must walk after him, or I lose him. | Three Wrong Evenings |
-| باید پیش کلکین بروم و خم شوم. | I must go to the window and crouch. | Three Wrong Evenings |
-| پشت آن کنج صدایشان می‌آید. | Behind that corner I can hear them. | Three Wrong Evenings |
-| اینجا، پشت سنگ‌ها. خم شو. | Here, behind the stones. Get down. | Three Wrong Evenings |
-| چراغ‌هایشان را بالا سر راه بپال. | Look for their lamps up the path. | Three Wrong Evenings |
-| همان بالا سر راه افتاده. | It lies up there on the path. | Three Wrong Evenings |
-| شام اول | The first evening | Three Wrong Evenings |
-| شام دوم | The second evening | Three Wrong Evenings |
-| شام سوم | The third evening | Three Wrong Evenings |
-| شهر غلغله | Shahr-e Gholghola | Three Wrong Evenings |
-| سر هر راه یک پیره‌دار | a guard on every path | Three Wrong Evenings |
-| بازار | Bazaar | Three Wrong Evenings |
-| از زیرخانه‌ها خبر ندارد! | He does not know the cellars! | Three Wrong Evenings |
-| هزار نفر ضحاک | The Thousand of Zuhak | The Thousand of Zuhak |
-| شام، قلعه کهنه سر راه کابل. دوازده نفر باید مثل سه‌صد نفر معلوم شوند. | Evening, the old fort at the road from Kabul. Twelve people must look like three hundred. | The Thousand of Zuhak |
-| چهل نفر یگانه سرک کابل را گرفته‌اند. ما دوازده نفر استیم. اگر فکر کنند سه‌صد نفر استیم، بی‌جنگ می‌روند. | Forty men hold the only road from Kabul. We are twelve. If they think we are three hundred, they leave without a fight. | The Thousand of Zuhak |
-| چهل نفر سرک کابل را گرفته‌اند. دوازده نفر را مثل سه‌صد نفر نشان بده. | Forty men hold the road from Kabul. Make twelve people look like three hundred. | The Thousand of Zuhak |
-| آن بالا، در قلعه کهنه ضحاک، چهل نفر است. یگانه سرک کابل دست آن‌هاست. و ما دوازده نفر استیم. | Up there, in the old fort of Zuhak, are forty men. They hold the only road from Kabul. And we are twelve. | The Thousand of Zuhak |
-| امشب سه‌صد نفر استیم. در تاریکی هیچ‌کس نفر را حساب کرده نمی‌تواند. چراغ‌ها را حساب می‌کنند. | Tonight we are three hundred. In the dark nobody can count men. They count lamps. | The Thousand of Zuhak |
-| یک چراغ که ببینند، فکر می‌کنند هشت نفر دورش است. ما سی چراغ داریم، سی بالاپوش کهنه و چهار موتر. | One lamp, and they think of eight men around it. We have thirty lamps, thirty old coats and four cars. | The Thousand of Zuhak |
-| باز می‌ترسند و می‌روند. لازم نیست کسی اینجا بمیرد. | Then they get scared, and they leave. Nobody has to die here. | The Thousand of Zuhak |
-| چوب‌ها را در زمین زده‌ایم، در پنج جای این راه. سر هر کدام یک بالاپوش و یک چراغ می‌مانیم. | The sticks are already in the ground, at five places along this road. We hang a coat and a lamp on each. | The Thousand of Zuhak |
-| از دور مثل یک پیره‌دار معلوم می‌شود. به جای دیگر برو. | From far that is a man on guard. Go on to the next place. | The Thousand of Zuhak |
-| این یکی مثل معلم مکتب مه است. | This one looks like my teacher. | The Thousand of Zuhak |
-| و از تو کرده خوبتر گوش می‌کند. | And it listens better than you did. | The Thousand of Zuhak |
-| سی چراغ! حالا صدا کم است. سه‌صد نفر موتر هم دارد. | Thirty lamps! Now they hear nothing. Three hundred men have cars. | The Thousand of Zuhak |
-| چهار موتر کهنه در بین چراغ‌ها ایستاد است. هر چهارش را چالان کن و چراغ‌هایش را روشن بمان. | Four old cars stand between the lamps. Start all four, and leave the lights on. | The Thousand of Zuhak |
-| این یکی از هر دوی ما پیرتر است. باز چالانش کن. | This one is older than both of us. Try again. | The Thousand of Zuhak |
-| چالان شد! حالا همه‌شان بالا پیش دیوار استند. | It runs! Up there they are all at the wall now. | The Thousand of Zuhak |
-| یک چراغ از قلعه می‌آید. یک دیده‌بان روان کرده‌اند که ما را از نزدیک ببیند. | A lantern comes from the fort. They send a scout to look at us from near. | The Thousand of Zuhak |
-| از نزدیک چوب‌ها را می‌بیند. پس هر جا که او سیل کند، ما باید آنجا باشیم. همه با مه! | From near he sees sticks. So we must be where he looks. Everybody with me! | The Thousand of Zuhak |
-| بگردید! بین چراغ‌ها! گپ بزنید! | Walk around! Between the lamps! Talk! | The Thousand of Zuhak |
-| هر طرف استند. چند نفر است؟ | They are everywhere. How many are there? | The Thousand of Zuhak |
-| آن یکی شور نمی‌خورد. چوب است؟ | That one does not move. Is that a stick? | The Thousand of Zuhak |
-| پس می‌رود. مگر یک چراغ دیگر می‌آید. این یکی طرف جای پنجم می‌رود! | He goes back. But there is another lantern. This one goes to place five! | The Thousand of Zuhak |
-| یکی دیگر هم می‌آید، تا پیش جای سوم. می‌خواهد به بالاپوش‌ها دست بزند! | One more, and he comes right up to place three. He wants to touch the coats! | The Thousand of Zuhak |
-| بسیار نزدیک است. حالا، گرگک. | Too near. Now, Gorgak. | The Thousand of Zuhak |
-| گرگ! این‌ها گرگ دارند! | A wolf! They have wolves! | The Thousand of Zuhak |
-| می‌گریزد. امشب به آن‌ها از هزار نفر قصه می‌کند، و از گرگی که مثل اسپ کلان است. | He runs. Tonight he tells them of a thousand men, and of a wolf as big as a horse. | The Thousand of Zuhak |
-| باور کردند. مگر پیش از رفتن، کلان‌شان به غلغله تیلفون می‌کند و کمک می‌خواهد. | They believe it. Before they leave, their captain will telephone Gholghola for help. | The Thousand of Zuhak |
-| پس مه و گرگک تیلفون را می‌گیریم. وقتی زنگ زد، مه جواب می‌دهم. | Then Gorgak and I take the telephone. When he calls, I answer. | The Thousand of Zuhak |
-| مه با دیگرها پایین سر سرک، پیش زنجیر می‌باشم. بی‌صدا برو. | And I wait with the others at the chain, on the road below. Go quietly. | The Thousand of Zuhak |
-| پنج پیره‌دار در راه است، و هر کدام تنهاست. خم می‌روم، و از پشت سر می‌آیم. | Five guards stand on the path, and each one is alone. Stay low, and come from behind. | The Thousand of Zuhak |
-| این برج کهنه است. نیم راه. | That is the old tower. Half way. | The Thousand of Zuhak |
-| گرگک باید اول دم بگیرد. | Gorgak must get his breath first. | The Thousand of Zuhak |
-| لب راه تیز است. باید از میان راه بروم. | The edge is steep. I must stay in the middle of the path. | The Thousand of Zuhak |
-| کی است؟ ایستاد شو! | Who is there? Stop! | The Thousand of Zuhak |
-| دروازه است. تیلفون پشت آن است، در جای هموار. | The gate. The telephone is behind it, on the flat ground. | The Thousand of Zuhak |
-| غلغله؟ اینجا ضحاک است. آن طرف دریا سه‌صد نفر است، با موتر و گرگ! کمک روان کنید! | Gholghola? Zuhak here. Three hundred men stand across the river, with cars and wolves! Send help! | The Thousand of Zuhak |
-| اینجا غلغله است. چراغ‌های‌شان را از اینجا می‌بینیم. هیچ‌کس پیش شما آمده نمی‌تواند. | Gholghola here. We see their lamps from here. Nobody can come to you. | The Thousand of Zuhak |
-| هیچ‌کس؟ پس ما چی کنیم؟ | Nobody? What do we do then? | The Thousand of Zuhak |
-| تفنگ‌های‌تان را پیش دروازه بمانید و خانه بروید. همه‌تان، پیاده. | Leave your rifles at the gate and go home. All of you, on foot. | The Thousand of Zuhak |
-| خانه؟ امسال این اولین امر خوب است. | Home? That is the first good order this year. | The Thousand of Zuhak |
-| چهل تفنگ، و یک فیر هم نشد. | Forty rifles, and not one shot. | The Thousand of Zuhak |
-| دو موتر ماشیندار به گپ مه نمی‌کنند! طرف غلغله می‌روند! | The two gun trucks do not listen to me! They drive to Gholghola! | The Thousand of Zuhak |
-| صدای‌شان می‌آید. زود پایین بیا، پیش زنجیر! | I hear them. Come down to the chain, quick! | The Thousand of Zuhak |
-| اگر تیر شوند، صبا در غلغله ایستاد استند و منتظر ما می‌باشند. زنجیر تنها کمی وقت ایستادشان می‌کند. | If they get through, they stand on Gholghola tomorrow and wait for us. The chain stops them only for a short time. | The Thousand of Zuhak |
-| یکی ایستاد شد! حالا دومی می‌آید. | One is stopped! Here comes the second. | The Thousand of Zuhak |
-| دومی می‌آید! تفنگت را پر کن. | The second one comes! Load your rifle. | The Thousand of Zuhak |
-| زنجیر کنده شد، تیر شد! در غلغله باز روبه‌رویش می‌شویم. | The chain is broken, it is through! We meet it again on Gholghola. | The Thousand of Zuhak |
-| آرام شد. گوش کن، تنها صدای دریا. | It is quiet. Listen, only the river. | The Thousand of Zuhak |
-| راه باز است، هم طرف کابل و هم طرف شمال. | The road is open, to Kabul and to the north. | The Thousand of Zuhak |
-| برادرت در شمال است، و موتر داری. برو عنایت را پیدا کن، لطیف. | Your brother is in the north, and you have a car. Go and find Enayat, Latif. | The Thousand of Zuhak |
-| تمام شب همین کلید در دستم بود. | I have had this key in my hand all night. | The Thousand of Zuhak |
-| بعد از غلغله. | After Gholghola. | The Thousand of Zuhak |
-| در پنج جا بالاپوش و چراغ آویزان کن | Hang coats and lamps at the five places | The Thousand of Zuhak |
-| جای (…): (…) از ۶ چراغ روشن است. پیش چوب {E} | Place (…): (…) of 6 lamps burn. {E} at a stick | The Thousand of Zuhak |
-| جای ۱: ۱ از ۶ چراغ روشن است. پیش چوب {E} | Place 1: 1 of 6 lamps burn. {E} at a stick | The Thousand of Zuhak |
-| چهار موتر را چالان کن | Start the four cars | The Thousand of Zuhak |
-| پیش ماشین {E}. چالان: (…) از ۴ | {E} at the engine. Running: (…) of 4 | The Thousand of Zuhak |
-| پیش ماشین {E}. چالان: ۱ از ۴ | {E} at the engine. Running: 1 of 4 | The Thousand of Zuhak |
-| پیش از دیده‌بان به جای (…) برو | Be at place (…) before the scout looks | The Thousand of Zuhak |
-| نفرهایت با تو می‌دوند. {Shift} را بگیر و بدو | Your people run with you. Hold {Shift} to run | The Thousand of Zuhak |
-| پیش از دیده‌بان به جای ۱ برو | Be at place 1 before the scout looks | The Thousand of Zuhak |
-| تا رفتن دیده‌بان همین‌جا باش | Stay here until the scout goes away | The Thousand of Zuhak |
-| باید بین چراغ‌ها نفرهای راستی را ببیند | He must see real people between the lamps | The Thousand of Zuhak |
-| دیده‌بان را بترسان پیش از آنکه به بالاپوش دست بزند | Frighten the scout before he touches a coat | The Thousand of Zuhak |
-| {1}: گرگک زوزه می‌کشد | {1}: Gorgak howls | The Thousand of Zuhak |
-| از پل تیر شو و پای قلعه برو | Cross the bridge to the foot of the fort | The Thousand of Zuhak |
-| گرگک با تو می‌آید | Gorgak comes with you | The Thousand of Zuhak |
-| خم خم از راه پیاده تا برج کهنه بالا برو | Creep up the path to the old tower | The Thousand of Zuhak |
-| از پشت سر {E}: پیره‌دار را بی‌هوش کن. {1}: گرگک یکی را می‌اندازد. {3}: سنگ بینداز | {E} from behind: knock a guard out. {1}: Gorgak pulls one down. {3}: throw a stone | The Thousand of Zuhak |
-| خم خم تا دروازه قلعه بالا برو | Creep up to the gate of the fort | The Thousand of Zuhak |
-| {E} از پشت سر، {1} گرگک، {3} سنگ | {E} from behind, {1} Gorgak, {3} a stone | The Thousand of Zuhak |
-| پیره‌دار پیش تیلفون را بی‌هوش کن | Knock out the guard at the telephone | The Thousand of Zuhak |
-| از پشت سر بیا و {E} را بزن | Come from behind and press {E} | The Thousand of Zuhak |
-| تیلفون را جواب بده | Answer the telephone | The Thousand of Zuhak |
-| زنگ می‌زند. {E} را بزن | It rings. Press {E} | The Thousand of Zuhak |
-| پشت سنگر برو | Get behind the sandbags | The Thousand of Zuhak |
-| پشت زنجیر، پهلوی سرک | Behind the chain, next to the road | The Thousand of Zuhak |
-| موتر ماشیندار را پیش از کنده شدن زنجیر ایستاد کن | Stop the gun truck before the chain breaks | The Thousand of Zuhak |
-| موتر (…) از ۲. مرد پشت ماشیندار یا خود موتر را بزن | Truck (…) of 2. Shoot the man at the gun, or the truck | The Thousand of Zuhak |
-| موتر ۱ از ۲. مرد پشت ماشیندار یا خود موتر را بزن | Truck 1 of 2. Shoot the man at the gun, or the truck | The Thousand of Zuhak |
-| بالاپوش و چراغ را آویزان کن | Hang up coat and lamp | The Thousand of Zuhak |
-| موتر را چالان کن | Start the engine | The Thousand of Zuhak |
-| باز چالانش کن | Try again | The Thousand of Zuhak |
-| گوشی تیلفون را بردار | Pick up the telephone | The Thousand of Zuhak |
-| طرف نشانی روشن برو. پیش چوبی که بالاپوش ندارد ایستاد شو و یکی را آویزان کن. | Go to the light mark. Stand at a stick without a coat and hang one on it. | The Thousand of Zuhak |
-| موترها سر همین راه در بین چراغ‌ها ایستاد است. پیش موتر نشانی‌شده برو. | The cars stand along the road, between the lamps. Go to the marked one. | The Thousand of Zuhak |
-| از همین راه به جای نشانی‌شده بدو. ما با تو می‌آییم. | Run along the road to the marked place. We come with you. | The Thousand of Zuhak |
-| بگذار گرگک زوزه بکشد. آن مرد از او می‌ترسد. | Let Gorgak howl. That man is afraid of him. | The Thousand of Zuhak |
-| پایین به سرک، و از پل خورد تیر شو. قلعه پشت آن است. | Down to the road, and over the small bridge. The fort is behind it. | The Thousand of Zuhak |
-| باید از همین راه بالا بروم. وقتی پیره‌دار پشتش را گشتاند، می‌روم. | I must follow the path up. When a guard turns his back, I go. | The Thousand of Zuhak |
-| گرگک می‌تواند یک نفر را برایم بیندازد. یا سنگ می‌اندازم، و می‌روند که ببینند. | Gorgak can pull a man down for me. Or I throw a stone, and they go and look. | The Thousand of Zuhak |
-| پیش میز تیلفون است. باید از پشت سرش بیایم. | He sits at the table with the telephone. I must come from behind. | The Thousand of Zuhak |
-| زنگ می‌زند. باید گوشی را بردارم. | It rings. I must pick it up. | The Thousand of Zuhak |
-| اینجا، پهلوی مه، پشت سنگر! | Here, next to me, behind the sandbags! | The Thousand of Zuhak |
-| وقتی ماشیندار چپ شد، برای پر کردن می‌خیزد. همان وقت فیر کن! | When the gun is quiet he stands up to load. Then shoot! | The Thousand of Zuhak |
-| جای (…) | Place (…) | The Thousand of Zuhak |
-| جای ۱ | Place 1 | The Thousand of Zuhak |
-| موتر | Car | The Thousand of Zuhak |
-| دیده‌بان | Scout | The Thousand of Zuhak |
-| پل | Bridge | The Thousand of Zuhak |
-| برج کهنه | Old tower | The Thousand of Zuhak |
-| دروازه | Gate | The Thousand of Zuhak |
-| تیلفون | Telephone | The Thousand of Zuhak |
-| سنگر | Sandbags | The Thousand of Zuhak |
-| {E}: بالاپوش را آویزان و چراغش را روشن کن | {E}: hang up a coat and light its lamp | The Thousand of Zuhak |
-| {Shift} را بگیر تا بدوی | Hold {Shift} to run | The Thousand of Zuhak |
-| {C}: خم شو تا کمتر دیده و شنیده شوی | {C}: go low, so they hear and see you less | The Thousand of Zuhak |
-| پشت سرش {E} را بزن تا بی‌هوش شود | Behind him, press {E} to knock him out | The Thousand of Zuhak |
-| {1}: گرگک نزدیک‌ترین پیره‌دار را می‌اندازد | {1}: Gorgak pulls the nearest guard down | The Thousand of Zuhak |
-| {3} را بگیر و نشانه بگیر، ایلا کن تا سنگ بیفتد | Hold {3} to aim a stone, let go to throw it | The Thousand of Zuhak |
-| پشت سنگر {C}: ماشیندار به تو نمی‌خورد | {C} behind the sandbags: the gun cannot hit you | The Thousand of Zuhak |
-| دیده‌بان (…) ثانیه بعد می‌رسد | The scout is there in (…) s | The Thousand of Zuhak |
-| دیده‌بان ۱ ثانیه بعد می‌رسد | The scout is there in 1 s | The Thousand of Zuhak |
-| یک پیره‌دار چیزی را می‌بیند | A guard sees something | The Thousand of Zuhak |
-| دیده‌بان سیل می‌کند | The scout looks | The Thousand of Zuhak |
-| زنجیر هنوز محکم است | The chain holds | The Thousand of Zuhak |
-| به فکر آن‌ها: (…) نفر | They believe: (…) men | The Thousand of Zuhak |
-| به فکر آن‌ها: ۱ نفر | They believe: 1 men | The Thousand of Zuhak |
-| (…) نفر لازم است | (…) are needed | The Thousand of Zuhak |
-| ۱ نفر لازم است | 1 are needed | The Thousand of Zuhak |
-| دیده‌بان بالاپوش‌های سر چوب را دید و هیچ آدم نبود. حالا می‌دانند که کم استیم. | The scout saw coats on sticks and no people. Now they know that we are few. | The Thousand of Zuhak |
-| زود به جای نشانی‌شده بدو، و تا رفتن دیده‌بان همان‌جا باش. | Run to the marked place at once, and stay there until the scout goes away. | The Thousand of Zuhak |
-| دیده‌بان یک بالاپوش را از چوب گرفت. حالا می‌دانند که کم استیم. | The scout took a coat off its stick. Now they know that we are few. | The Thousand of Zuhak |
-| وقتی نزدیک بالاپوش‌ها آمد، {1} را بزن. گرگک او را می‌ترساند. | When he comes up to the coats, press {1}. Gorgak frightens him away. | The Thousand of Zuhak |
-| با {C} خم برو و وقتی پیره‌دار دور می‌شود از پشتش برو. اگر یکی در راهت بود، با {1} گرگک را روان کن. | Go low with {C} and follow a guard when he walks away. If one is in your way, {1} sends Gorgak. | The Thousand of Zuhak |
-| تا ماشیندار فیر می‌کند پشت سنگر خم باش. وقتی چپ شد، بخیز. | Stay down behind the sandbags while the gun shoots. Stand up when it is quiet. | The Thousand of Zuhak |
-
-### old missions: why the money comes, and the pause (src/game/story.ts, missions.ts, chapter2)
-
-- از حاجی مراد، برای کچالو : "from Haji Murad, for the potatoes" : after "Mission done. 500 afghani", story.ts
-- از استاد زهرا، برای عکس‌هایت : "from Ustad Zahra, for your pictures" : after "Mission done. 500 afghani", story.ts
-- از دفتر استاد زهرا، که نقاشی را پس آوردی : "from Ustad Zahra's office, because you brought the painting home" : after "Mission done. 500 afghani", story.ts
-- پیسه جایزه : "the prize money" : after "Mission done. 500 afghani", chapter2/race.ts
-- از استاد زهرا، برای جاهای کهنه که یافتی : "from Ustad Zahra, for the old places you found" : after "Mission done. 500 afghani", chapter2/photo.ts
-- از استاد زهرا، برای کار و تیلت : "from Ustad Zahra, for your work and your petrol" : after "Mission done. 500 afghani", chapter2/guest.ts
-- از گل، که هر چه گفتی نی، قبول نکرد : "from Gul, who would not take no for an answer" : after "Mission done. 500 afghani", chapter2/lamb.ts
-- از مردم قریه بالا، برای کچالوی‌شان : "from the people of the upper village, for their potatoes" : after "Mission done. 500 afghani", chapter2/hot.ts
-- از استاد زهرا، که فرید را بالا آوردی : "from Ustad Zahra, for bringing Farid up" : after "Mission done. 500 afghani", chapter2/ledge.ts
-- دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد : "The thieves are staying on the hill. You have time until evening: eat, rest, look around" : over the small map, before City of Screams
-- ماموریت خلاص شد. (…) افغانی … : "Mission done. (…) afghani …" : the card at the end of a mission, with one of the reasons above
-
-### horses (src/horses, src/ui/dari.ts)
-
-| Dari | English | Where |
-|---|---|---|
-| اسپ | Horse | horses |
-| سوار شو | Ride (get on the horse) | horses |
-| راندن | Ride (steer the horse) | horses |
-| راندن، کم فشار بده که قدم برود | Ride, a little for a walk | horses |
-| تاخت، بعد چارنعل | Canter, then gallop | horses |
-| قدم یا لُکه | Walk or trot | horses |
-| خیز | Jump | horses |
-| پایین شو | Get off | horses |
-| پیاده که باشی، با {H} اشپلاق کن، می‌آید. | On foot, H whistles for him. | horses |
-| جای پایین شدن نیست | No room to get off | horses |
-| کمی پیشتر برو. | Ride a little farther. | horses |
-| هیچ اسپ صدایت را نمی‌شنود | No horse hears you | horses |
-| اول سوارش شو، بعد با اشپلاق می‌آید. | Ride one first, then it comes when you whistle. | horses |
-| سر اسپ | On a horse | menus |
-| خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
-| پایین شدن | Get off | menus |
-| پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
 | داوود | Daud | Three Wrong Evenings |
 | دریور | the driver | Three Wrong Evenings |
 | سیما | Sima | Three Wrong Evenings |

@@ -51,6 +51,6 @@ export async function launch(args = [], more = {}) {
   // A hung run must not keep its slot: closed after 8 minutes (LONG=<minutes> for the whole story).
   const end = setTimeout(() => { console.log('STOPPED: over the time limit, result not complete'); process.exitCode = 1; b.close().catch(() => {}); }, (+process.env.LONG || 8) * 60000); end.unref();
   if (process.env.LEAD) { const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(LEADER, process.env.LEAD); return p; }; }
-  if (process.env.BLIND) { const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(BLINDFOLD); if (+process.env.FAST > 1) await p.addInitScript(HURRY, +process.env.FAST); return p; }; }
+  if (process.env.BLIND) { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(BLINDFOLD); return c; }; const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(BLINDFOLD); if (+process.env.FAST > 1) await p.addInitScript(HURRY, +process.env.FAST); return p; }; }
   b.on('disconnected', () => { clearTimeout(end); free(); }); return b;
 }

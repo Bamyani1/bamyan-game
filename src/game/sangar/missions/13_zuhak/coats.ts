@@ -15,9 +15,9 @@ export interface Stick { i: number; place: number; p: V3; yaw: number; on: boole
 const DYE = [0x5b5140, 0x6b4a36, 0x3f4a44, 0x4a4456, 0x70604a, 0x54382e], CAPS = [0x6a5a44, 0x4a4038, 0x8a7a60];
 const coat = once(() => {
   const body = new THREE.LatheGeometry([[0.33, 0.42], [0.31, 0.7], [0.25, 1.0], [0.25, 1.25], [0.235, 1.4], [0.14, 1.5], [0.07, 1.54], [0.055, 1.6]].map(([r, y]) => new THREE.Vector2(r, y)), 18).scale(1, 1, 0.58);
-  const p = body.attributes.position; for (let i = 0; i < p.count; i++) { /* folds, deeper at the hem */ const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.09 * Math.max(0, 1.2 - y) * Math.sin(a * 7 + y * 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+  const p = body.attributes.position; for (let i = 0; i < p.count; i++) { /* folds, deeper at the hem */ const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.09 * Math.max(0, 1.2 - y) * Math.sin(a * 7 + y * 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } body.computeVertexNormals();
   const sleeve = (s: number) => new THREE.CylinderGeometry(0.07, 0.085, 0.62, 10).translate(0, -0.31, 0).rotateZ(s * 0.2).translate(s * 0.235, 1.42, 0);
-  const g = mergeGeometries([body, sleeve(-1), sleeve(1)].map((q) => q.toNonIndexed()))!; g.computeVertexNormals(); return g;
+  return mergeGeometries([body, sleeve(-1), sleeve(1)].map((q) => q.toNonIndexed()))!;
 });
 /** A wool cap with a rolled edge. */
 const cap = once(() => mergeGeometries([new THREE.CylinderGeometry(0.105, 0.115, 0.07, 16).translate(0, 1.76, 0), new THREE.TorusGeometry(0.112, 0.026, 8, 18).rotateX(Math.PI / 2).translate(0, 1.72, 0), new THREE.SphereGeometry(0.085, 12, 9).translate(0, 1.66, 0)].map((q) => q.toNonIndexed()))!);

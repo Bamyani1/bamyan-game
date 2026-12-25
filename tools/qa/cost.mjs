@@ -1,15 +1,15 @@
-// What the picture costs, part by part: node tools/qa/cost.mjs [place ...]   about a minute; needs a graphics chip and a computer that does nothing else
+// What the picture costs, part by part: node tools/qa/cost.mjs [place ...] [--build dir]   about a minute; needs a graphics chip and a computer that does nothing else
 // Draws the same view many times with one thing switched off and compares it with the full picture drawn just before and just after, so a warm computer changes nothing.
 import path from 'path'; import { build, preview } from 'vite'; process.env.QUIET_OK = '1';
-const { launch, alone } = await import('./browser.mjs'), ROOT = path.resolve(import.meta.dirname, '../..'), dist = path.join(ROOT, 'work/cost-dist');
+const { launch, alone } = await import('./browser.mjs'), ROOT = path.resolve(import.meta.dirname, '../..'), at = process.argv.indexOf('--build'), made = at > 0 && process.argv[at + 1], dist = path.resolve(ROOT, made || 'work/cost-dist');
 // name: hour:camera x,y,z, looks at x,y,z (y above the ground)
-const PLACES = { bazaar: '10:180,2.2,-226,60,1.5,-212', grove: '10:-300,2.6,-110,-306,2,-220', cliffroad: '10:-350,2.6,-668,-560,8,-640', niche: '15:-985,2.2,-650,-1004,22,-718', gholghola: '17:740,2.4,690,886,30,560', fields: '10:560,2.2,300,700,1,480' };
+const PLACES = { bazaar: '10:180,2.2,-226,60,1.5,-212', grove: '10:-300,2.6,-110,-306,2,-220', cliffroad: '10:-350,2.6,-668,-560,8,-640', niche: '15:-985,2.2,-650,-1004,22,-718', gholghola: '17:740,2.4,690,886,30,560', fields: '10:560,2.2,300,700,1,480', kakrak: '10:1612,2.6,2496,1552,4,2770' };
 const pick = process.argv.slice(2).filter((a) => PLACES[a]), places = pick.length ? pick : Object.keys(PLACES);
-await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } }); const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5311, host: 'localhost' } }), url = server.resolvedUrls.local[0].replace(/\/$/, '');
+if (!made) await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } }); const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5311, host: 'localhost' } }), url = server.resolvedUrls.local[0].replace(/\/$/, '');
 const free = await alone('cost.mjs'); let b; try {
   b = await launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 812 }, deviceScaleFactor: 2 }), p = await ctx.newPage(); await p.goto(`${url}/?qa&t=10&cam=${PLACES[places[0]].split(':')[1]}`); await p.waitForFunction('window.__ready', null, { timeout: 60000 });
   for (const n of places) {
-    const [t, c] = PLACES[n].split(':'), cam = c.split(',').map(Number); await p.evaluate(([t, c]) => { const g = window.__game; g.engine.dynamic = false; g.sky.set(t); g.sky.frozen = true; window.__cam.splice(0, 6, ...c); g.player.teleport(c[0] - 3, c[2] - 3); }, [+t, cam]); await p.waitForTimeout(3500);
+    const [t, c] = PLACES[n].split(':'), cam = c.split(',').map(Number); await p.evaluate(([t, c]) => { const g = window.__game; g.engine.dynamic = false; g.sky.set(t); g.sky.frozen = true; window.__cam.splice(0, 6, ...c); g.player.teleport(c[0] - 3, c[2] - 3); }, [+t, cam]); await p.waitForTimeout(Math.hypot(cam[0], cam[2]) > 2000 ? 12000 : 3500); /* a valley is made while one looks */
     const r = await p.evaluate(() => {
       const g = window.__game, e = g.engine, gl = e.renderer.getContext(), px = new Uint8Array(4), S = g.scene, by = (f) => S.children.filter(f); g.paused = true;
       const time = (k = 8) => { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const a = performance.now(); for (let i = 0; i < k; i++) e.render(0.0167); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - a) / k; };

@@ -1,0 +1,15 @@
+{
+  "note": "The guard, the blows, kicks, blocks, dodges and steps of close fighting come from recordings of one man, moved onto our skeleton with tools/characters/blows.py and read by src/fight/clips.ts.",
+  "sources": [
+    {
+      "name": "Motion capture: Male2 (martial arts)",
+      "author": "Open Motion Project by ACCAD/The Ohio State University",
+      "licence": "CC BY 3.0",
+      "url": "https://accad.osu.edu/research/motion-lab/mocap-system-and-data",
+      "via": "ACCAD",
+      "used": "A1_Stand (rest pose), D1_StandToReady, D4_ReadyToRelax, E8_Bounce, E1_JabLeft, E2_JabRight, E3_CrossLeft, E4_CrossRight, E5_HookLeft, E6_HookRight, E7_UppercutLeft, E8_UppercutRight, E9_BodyHookLeft, E10_BodyHookRight, E11_BackfistLeft, E12_BackfistRight, E13_BodyCrossLeft, E14_BodyCrossRight, E15_BodyJabRight, E16_BodyJabLeft, G2_FrontKick, G17_PushKickLeft, G18_PushKickRight, G14_RoundhouseBodyLeft, G15_RoundhouseBodyRight, G1_SidekickLeadingLeft, G3_SidekickLeadingRight, E11_BlockLeftHigh, E12_BlockLeftLow, E13_BlockRightHigh, E14_BlockRightLow, E15_BlockLeftMiddle, E16_BlockRightMiddle, E17_BlockMiddleHigh, E18_BlockMiddleLow, E19_DodgeLeft, E20_DodgeRight, E21_DuckLeft, E22_DuckRight, E3_Advance, E4_QuickAdvance, E5_Retreat, E6_QuickRetreat, E9_SideStepLeft, E10_SideStepRight",
+      "changes": "moved onto our skeleton and scaled to the length of its legs; takes recorded with the right foot ahead mirrored, so that the left foot always leads; turned so that the other man stands straight ahead; cut to one movement each; beginning and end blended into one common guard; the wait after a blow shortened; the quick steps taken out of a run and brought to a halt; feet held to the ground and brought back to the guard's footprints, with a small step where he had moved them; the way over the ground taken apart from the pose; the guard loop made from the swaying of E8_Bounce; fingers shut from our own clip",
+      "used_in": ["characters/blows.bin", "characters/blows.json"]
+    }
+  ]
+}

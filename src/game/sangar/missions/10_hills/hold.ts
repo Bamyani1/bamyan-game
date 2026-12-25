@@ -34,6 +34,8 @@ export class Hold {
     /* they know where the gun stands, and do not stop to search */ if (n && (this.call -= dt) <= 0) { this.call = 5; if (minds(g).squads.some((q) => q.side === 'them' && q.phase !== 'fight' && q.up.length)) minds(g).alarm(combat(g).me, 'them'); }
     for (const [s, t] of this.ran) { if (t < 0 || !s.alive) continue; const u = t + dt; this.ran.set(s, u); if (u > 14) { this.ran.set(s, -1); this.m.people.delete(s.person.id); s.remove(); s.person.remove(); this.men = this.men.filter((q) => q !== s); } }
   }
+  /** The morning: nobody of them is on the hill any more. */
+  clear() { for (const s of this.men) { this.m.g.ui.unmark(s.person.id); this.m.people.delete(s.person.id); s.remove(); s.person.remove(); } this.men = []; }
   /** The beam goes where he looks. */
   turn() { const g = this.m.g; this.to = g.player.camera.yaw; if (!this.lit) { this.lit = true; g.audio.play('switch', { pos: this.eye, vol: 1 }); g.audio.play('gear', { pos: this.eye, vol: 0.4 }); } else g.audio.play('metal_hit', { pos: this.eye, vol: 0.25, rate: 0.8 }); }
   /** So many come from there. */
