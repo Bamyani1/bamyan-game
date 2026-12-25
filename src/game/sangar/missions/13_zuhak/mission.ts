@@ -15,7 +15,7 @@ import { Belief, Scout, type LookPlan } from '../../pieces/belief';
 import { desk, handset, rifle, samples } from '../../props';
 import { HERO, LEADS, MATE } from '../../words';
 import { BAGS, behind, Breakout, chainSamples, OTHERS } from './chain';
-import { Ascent, DESK, GATE, PATH, TOWER, type P2 } from './climb';
+import { Ascent, dammed, DESK, GATE, PATH, TOWER, type P2 } from './climb';
 import { Coats, coatSamples, PLACE, type Stick } from './coats';
 import { Crew, type Who } from './crew';
 import { BELIEF, CALL, CHAIN, COATS, END, FACTS, GOAL, HANG, HINT, KEY, LAMP, LOOK, LOST, MAN, MARK, ME, METER, MISSION, MOST, MOTOR, NEED, NUDGE, PAL, PATH as SAID, PLACES, PLAN, START, TEACH, TIP, WALKOUT } from './words';
@@ -85,7 +85,7 @@ async function look(m: Run, i: number) {
 }
 const nearest = (m: Run) => PLACE.map((p, i) => [flat(m.g.player.position, at(p)), i]).sort((a, b) => a[0] - b[0])[0][1];
 /** Leaves the camp behind: from here on he is alone with Gorgak, and the lamps burn on by themselves. */
-async function alone(m: Run, from: number, spot: { x: number; z: number; yaw: number }) { const d = await begin(m, PLACES * COATS, 4); if (d.asc) return d; d.belief.show(false); d.crew.folk.forEach((s, i) => { const q = d.coats.sticks[(i * 3) % 30].p; d.crew.spot(s, q.x + 1, q.z + 1, -1.7, null, true); }); put(m, spot); d.wolf.place(spot.x + 1.4, spot.z + 1.1, spot.yaw); d.wolf.heel(); d.asc = new Ascent(m, d.wolf, from, d.foes, (l) => m.remark(line(m, l)), SAID.breath as unknown as Line); d.asc.onSeen = () => m.remark(line(m, SAID.seen)); table(m); return d; }
+async function alone(m: Run, from: number, spot: { x: number; z: number; yaw: number }) { const d = await begin(m, PLACES * COATS, 4); if (d.asc) return d; d.belief.show(false); d.crew.folk.forEach((s, i) => { const q = d.coats.sticks[(i * 3) % 30].p; d.crew.spot(s, q.x + 1, q.z + 1, -1.7, null, true); }); put(m, spot); if (from > 2) { /* the dam of the path loads when somebody is near */ let t = 0; await m.until((dt) => (t += dt) > 25 || dammed(m.g)); put(m, spot); } d.wolf.place(spot.x + 1.4, spot.z + 1.1, spot.yaw); d.wolf.heel(); d.asc = new Ascent(m, d.wolf, from, d.foes, (l) => m.remark(line(m, l)), SAID.breath as unknown as Line, SAID.slip as unknown as Line); d.asc.onSeen = () => m.remark(line(m, SAID.seen)); table(m); return d; }
 /** The field telephone on the plateau, with a lamp beside it. */
 function table(m: Run) { const d = D(m), g = m.g; if (d.desk) return d.desk; const o = (d.desk = desk()), l = lamp(); l.position.set(-0.3, 0.74, -0.12); o.add(l); o.position.set(DESK.x, g.world.floorAt(DESK.x, DESK.z), DESK.z); o.rotation.y = DESK.yaw; g.scene.add(o); g.engine.adopt(o); m.after(() => o.removeFromParent()); return o; }
 const sit = () => ({ x: DESK.x + sin(DESK.yaw) * 0.85, z: DESK.z + cos(DESK.yaw) * 0.85, yaw: DESK.yaw + PI });

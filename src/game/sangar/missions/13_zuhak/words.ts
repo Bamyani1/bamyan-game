@@ -46,6 +46,7 @@ export const PATH = {
   guards: [ME, 'Five guards stand on the path, and each one is alone. Stay low, and come from behind.', 'پنج پیره‌دار در راه است، و هر کدام تنهاست. خم می‌روم، و از پشت سر می‌آیم.'],
   tower: [ME, 'That is the old tower. Half way.', 'این برج کهنه است. نیم راه.'],
   breath: [ME, 'Gorgak must get his breath first.', 'گرگک باید اول دم بگیرد.'],
+  slip: [ME, 'The edge is steep. I must stay in the middle of the path.', 'لب راه تیز است. باید از میان راه بروم.'],
   seen: [MAN, 'Who is there? Stop!', 'کی است؟ ایستاد شو!'],
   gate: [ME, 'The gate. The telephone is behind it, on the flat ground.', 'دروازه است. تیلفون پشت آن است، در جای هموار.'],
 } satisfies Record<string, Said>;
