@@ -113,7 +113,7 @@ export const guest: Mission = {
         { who: Z + ' (phone)', text: 'Both hands? Then he wants ours too! We must find Gul before he does.', dari: 'هر دو دست؟ پس از ما را هم می‌خواهد! باید گل را پیش از او پیدا کنیم.', secs: 5 },
         { cam: s(-0.55, 1.9, 34), who: N, text: 'I will write my number on the wall in the bazaar. Everybody reads that wall.', dari: 'نمبرم را سر دیوار بازار نوشته می‌کنم. آن دیوار را همه می‌خوانند.', secs: 4.6 },
         { who: Z + ' (phone)', text: 'And what else will you write?', dari: 'دیگر چی نوشته می‌کنی؟', secs: 2.6 },
-        { cam: s(0.4, 1.7, 32), who: N, text: '"To Gul, who throws snowballs: Kaka Qurban has forgiven you. Please call."', dari: '«برای گل که برف‌جنگی می‌کرد: کاکا قربان ترا بخشیده. لطفاً زنگ بزن.»', secs: 5.6 }, { secs: 1.4 },
+        { cam: s(0.4, 1.7, 32), who: N, text: '"To the girl who threw snowballs at Qurban: he is not angry any more. Please call."', dari: '«برای دختری که قربان را با برف می‌زد: او دیگر قهر نیست. لطفاً زنگ بزن.»', secs: 5.6 }, { secs: 1.4 },
       ]); ring.down();
     } },
   ],
