@@ -19,7 +19,6 @@ class Plane {
   /** A point of the plane in the world. */
   to(p: THREE.Vector3, out: THREE.Vector3) { return out.copy(p).applyQuaternion(this.f.q).add(this.f.p); }
 }
-const HELP: [string[], string[]][] = [[['W S'], ['RT LT']], [['A D'], ['Stick']]];
 class Pilot {
   planes: Plane[] = []; /** the one he sits in */ cur: Plane | null = null; private near: Plane | null = null; state: 'none' | 'in' | 'fly' | 'out' | 'crash' = 'none'; private u = 0; private t = 0; private air: Air; private dials: Dials | null = null; private sound: Engine; readonly want: Want = { bank: 0, climb: 0, throttle: 0, brake: 0, aim: null };
   private from = V(); private fromQ = new THREE.Quaternion(); private feet: THREE.Vector3[] | null = null; private sits = false; private seat = { p: V(), yaw: 0, off: () => this.leave(true) };
@@ -50,7 +49,9 @@ class Pilot {
     const p = this.cur, P = this.hero, g = this.g; if (!p) return; if (this.state === 'fly' || this.state === 'crash') this.screen(false); this.cur = null; this.state = 'none'; this.sound.stop(); P.aboard = null; P.pose = null; const r = P.rig; if (r) { r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = r.bend = r.elbows = 0; } if (!g.missions.active && P.state !== 'dead') { void P.play(null); P.setControl(true); } g.ui.prompt(null);
     p.body.doorTo = 0; if (gone) { p.body.door = 0; p.park(); } else p.rest(); const w = this.wait; this.wait = null; w?.r();
   }
-  private async crash() {
+  /** what ended the last flight, for the tests */ why = '';
+  private async crash(why: string) {
+    this.why = why;
     const g = this.g, p = this.cur!, P = this.hero; this.state = 'crash'; this.shake = 1.4; g.audio.play('crash_heavy', { pos: p.f.p }); g.ui.prompt(null); this.sound.stop(0.1); await g.ui.fade(1, 0.35); if (this.cur !== p) return void g.ui.fade(0, 0.4);
     this.leave(true); const s = p.to(_a.copy(p.t.seat.stand).setX(4), V()); g.player.teleport(s.x, s.z, p.f.yaw - Math.PI / 2); g.ui.toast('That was the end of the flight', 'Nobody was hurt. The plane stands at the airport again.'); await g.ui.fade(0, 0.7);
   }
@@ -60,7 +61,7 @@ class Pilot {
   private pilot(dt: number) {
     const g = this.g, i = g.input, w = this.want, p = this.cur!, f = p.f, on = g.ui.blocking !== true, pad = i.usingPad, k = (c: string) => (on && i.down(c) ? 1 : 0), inv = g.settings.invertY ? -1 : 1; i.use = 'hands';
     const more = pad ? +i.button(7) : k('KeyW'), less = pad ? +i.button(6) : k('KeyS'); w.throttle = clamp(w.throttle + (on ? more - less : 0) * dt * 0.75, 0, 1); w.brake = less && w.throttle <= 0 && on ? 1 : 0;
-    const bank = !on ? 0 : pad ? i.move.x : k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), climb = !on ? 0 : pad ? -i.move.y : clamp((k('ArrowUp') - k('ArrowDown')) * inv + k('Space') - k('KeyC'), -1, 1); w.bank += clamp(bank - w.bank, -dt * 4, dt * 4); w.climb += clamp(climb - w.climb, -dt * 4, dt * 4);
+    const bank = !on ? 0 : pad ? i.move.x : k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), climb = !on ? 0 : pad ? -i.move.y : clamp((k('ArrowUp') - k('ArrowDown')) * inv + k('Space') - k('KeyC'), -1, 1); w.bank += clamp(bank * 0.9 - w.bank, -dt * 4, dt * 4); w.climb += clamp(climb - w.climb, -dt * 4, dt * 4);
     const m = i.mouse, s = 0.0021 * (g.settings.sens || 1); if (on && (m.dx || m.dy)) { if (pad || m.right || (f.rolling && f.air < 14)) { this.look.yaw = clamp(this.look.yaw - m.dx * s, -2.9, 2.9); this.look.pitch = clamp(this.look.pitch - m.dy * s * (pad ? inv : 1), -1, 0.8); this.look.t = 0; } else { if (!this.mouse) { this.mouse = true; this.aim.yaw = this.heading(f); this.aim.pitch = f.path; } this.aim.yaw = f.yaw + clamp(wrap(this.aim.yaw - m.dx * s - f.yaw), -1.9, 1.9); this.aim.pitch = clamp(this.aim.pitch - m.dy * s * inv, -0.65, 0.5); } }
     if (Math.abs(bank) > 0.05 || Math.abs(climb) > 0.05 || pad) this.mouse = false; if (f.rolling && f.air < 14) this.mouse = false; w.aim = this.mouse ? this.aim : null; if (!m.right && !(m.dx || m.dy)) this.look.t += dt; if (this.look.t > (pad ? 0.9 : 0.5)) { const e = Math.exp(-3.5 * dt); this.look.yaw *= e; this.look.pitch *= e; }
     if (on && i.pressed('KeyV')) { this.view = (this.view + 1) % 3; this.glide = 0; }
@@ -87,8 +88,8 @@ class Pilot {
     if (p && (g.missions.active || P.state === 'dead' || !roams(g))) { this.leave(true); return; }
     if (p && this.state === 'fly') {
       const f = p.f; this.flown += dt; this.pilot(dt); this.air.blow(f, g.time); if (this.flown < 1.6) this.want.throttle = 0; const was = f.rolling, y = f.v.y; f.step(dt, this.want, this.air); if (!f.rolling && f.high > 2) this.aloft += dt; else if (f.rolling && f.air < 2 && this.aloft > 0) this.aloft = Math.min(this.aloft, 1);
-      if (f.hit > 0) { const h = f.hit; f.hit = 0; if (h > 6.2) return void this.crash(); if (!was || h > 1) { if (h > 0.4) { g.audio.play('plane_touch', { pos: f.p, vol: clamp(0.4 + h * 0.2, 0, 1) }); this.shake = Math.max(this.shake, clamp(h * 0.12, 0, 0.6)); } } }
-      if (f.scrape > 0) { const s = f.scrape; f.scrape = 0; if (s > 8 || Math.abs(f.bank) > 1.2) return void this.crash(); this.shake = Math.max(this.shake, 0.3); } if (Math.abs(y) > 0 && this.air.struck(f, p.box)) { if (f.v.length() > 5) return void this.crash(); f.v.multiplyScalar(-0.3); f.throttle = this.want.throttle = 0; }
+      if (f.hit > 0) { const h = f.hit; f.hit = 0; if (h > 6.2) return void this.crash(`hit the ground at ${h.toFixed(1)} m/s`); if (!was || h > 1) { if (h > 0.4) { g.audio.play('plane_touch', { pos: f.p, vol: clamp(0.4 + h * 0.2, 0, 1) }); this.shake = Math.max(this.shake, clamp(h * 0.12, 0, 0.6)); } } }
+      if (f.scrape > 0) { const s = f.scrape; f.scrape = 0; if (s > 8 || Math.abs(f.bank) > 1.2) return void this.crash(`scraped ${s.toFixed(1)}`); this.shake = Math.max(this.shake, 0.3); } if (Math.abs(y) > 0 && this.air.struck(f, p.box)) { if (f.v.length() > 5) return void this.crash(`struck something at ${f.v.length().toFixed(0)} m/s`); f.v.multiplyScalar(-0.3); f.throttle = this.want.throttle = 0; }
       if (f.stalled > 0.2) this.shake = Math.max(this.shake, 0.25); const still = f.rolling && f.v.length() < 1.2 && this.want.throttle < 0.1, on = g.ui.blocking !== true; g.ui.prompt(still && this.flown > 2 ? 'Get out' : null); if (on && still && this.flown > 1 && (g.input.pressed('KeyE') || g.input.pressed('KeyF'))) void this.alight(); if (this.state === 'fly') this.help(); this.carry(); P.velocity.copy(f.v);
     } else if (p && (this.state === 'in' || this.state === 'out')) this.climb(dt); if (this.state === 'in' || this.state === 'out') this.carry();
     for (const o of this.planes) if (o === p || o.body.door > 0 || o.body.rps > 0) o.body.show(o.f, dt, o === p && this.state === 'fly'); this.sound.update(dt, p, this.view === 2 && this.state === 'fly');
@@ -110,11 +111,11 @@ class Pilot {
   late(dt: number) {
     const p = this.cur, g = this.g; if (!p || (this.state !== 'fly' && this.state !== 'crash')) return; const f = p.f, cam = g.camera, C = this.hero.camera, in2 = this.view === 2, e = (k: number) => 1 - Math.exp(-k * dt), V2 = f.v.length(); this.shake *= Math.exp(-2.6 * dt); const r = this.hero.rig; if (r && in2 !== this.bald) headless(r, (this.bald = in2));
     const yaw = this.mouse ? this.aim.yaw : this.heading(f), pit = this.mouse ? this.aim.pitch - 0.06 : f.path * 0.75 - 0.13, fast = this.mouse ? 18 : 2.6; this.yaw += wrap(yaw - this.yaw) * e(fast); this.pitch += (pit - this.pitch) * e(fast * 0.9); this.roll += ((this.mouse ? 0.12 : 0.3) * f.bank - this.roll) * e(3); let to = 62 + ss(V2, 25, 70) * 14;
-    if (in2) { p.to(p.t.seat.eye, cam.position); const h = this.mouse ? clamp(wrap(this.aim.yaw - f.yaw), -0.7, 0.7) : clamp(-f.bank * 0.22, -0.3, 0.3); _e.set(-(this.look.pitch - 0.07), Math.PI + this.look.yaw + h, 0, 'YXZ'); _e.x = this.look.pitch - 0.07; cam.quaternion.copy(f.q).multiply(_q.setFromEuler(_e)); to = 72; C.yaw = f.yaw + this.look.yaw; C.pitch = this.look.pitch; }
+    if (in2) { p.to(p.t.seat.eye, cam.position); const h = this.mouse ? clamp(wrap(this.aim.yaw - f.yaw), -0.7, 0.7) : clamp(-f.bank * 0.22, -0.3, 0.3); _e.set(0, Math.PI + this.look.yaw + h, 0, 'YXZ'); _e.x = this.look.pitch - 0.15; cam.quaternion.copy(f.q).multiply(_q.setFromEuler(_e)); to = 72; C.yaw = f.yaw + this.look.yaw; C.pitch = this.look.pitch; }
     else {
       const far = p.t.back * (this.view ? 1.75 : 1), y = this.yaw + this.look.yaw, x = clamp(this.pitch + this.look.pitch, -1.35, 1.1); this.dist += (far * (0.92 + V2 * 0.0022) - this.dist) * e(2.5); _a.set(Math.sin(y) * Math.cos(x), Math.sin(x), Math.cos(y) * Math.cos(x)); _b.copy(f.p); _b.y += p.t.kind.cg + 0.5; const up = this.dist * 0.13; _c.copy(_b).addScaledVector(_a, -this.dist); _c.y += up;
       if (f.high < 25) { _c.y = Math.max(_c.y, g.world.heightAt(_c.x, _c.z) + 1.1); const d = _a.copy(_c).sub(_b), L = d.length(); d.multiplyScalar(1 / L); const h = g.physics.raycast(_b, d, L, SOLID); if (h && h.dist > 3) _c.copy(_b).addScaledVector(d, h.dist - 0.4); }
-      if (this.glide > 0) { this.glide = Math.max(0, this.glide - dt / 1.1); _c.lerp(this.eye, ss(this.glide, 0, 1)); } cam.position.copy(_c); _b.y += up * 0.62; _a.set(Math.sin(y) * Math.cos(x), Math.sin(x), Math.cos(y) * Math.cos(x)); if (this.glide > 0) _a.multiplyScalar(this.dist); else _a.multiplyScalar(60); _b.add(_a); cam.up.set(0, 1, 0); cam.lookAt(_b); cam.rotateZ(-this.roll); C.yaw = y; C.pitch = x;
+      if (this.glide > 0) { this.glide = Math.max(0, this.glide - dt / 1.1); _c.lerp(this.eye, ss(this.glide, 0, 1)); } cam.position.copy(_c); _b.y += up * 0.45; _a.set(Math.sin(y) * Math.cos(x), Math.sin(x), Math.cos(y) * Math.cos(x)); if (this.glide > 0) _a.multiplyScalar(this.dist); else _a.multiplyScalar(60); _b.add(_a); cam.up.set(0, 1, 0); cam.lookAt(_b); cam.rotateZ(-this.roll); C.yaw = y; C.pitch = x;
     }
     if (this.shake > 0.01) { const s = this.shake * this.shake * 0.03, t = g.time * 31; cam.rotateX(Math.sin(t * 1.3) * s); cam.rotateY(Math.sin(t * 1.7 + 1) * s); cam.rotateZ(Math.sin(t + 2) * s); }
     this.fov += (to + (g.settings.fov ?? 0) - this.fov) * e(3); if (Math.abs(cam.fov - this.fov) > 0.02) { cam.fov = this.fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
@@ -127,7 +128,7 @@ export function create(g: Game): System {
     name: 'planes',
     async init() {
       const C = (x: number, y: number, z: number, a: number, b: number, c: number): Type['skin'][number] => [V(x, y, z), new RAPIER.Cuboid(a, b, c)];
-      const small: Type = { file: 'small', kind: SMALL, blade: 1.2, back: 10.5, seat: { hips: V(0.28, 0.93, 0.14), eye: V(0.28, 1.66, 0.24), stand: V(1.75, 0, -0.72), pedal: V(0.28, 0.76, 1.0), grip: V(0.13, 0, -0.36), sill: V(0.5, 0.72, 0.1) }, solid: [[0, 1.3, 0.4, 0.6, 0.72, 1.9], [0, 1.3, -3.6, 0.28, 0.4, 2.2], [0, 2, -5, 0.08, 0.7, 0.6], [0, 1.2, -4.8, 1.85, 0.06, 0.45], [1.3, 0.25, -0.2, 0.12, 0.25, 0.22], [-1.3, 0.25, -0.2, 0.12, 0.25, 0.22], [0, 0.3, 1.53, 0.12, 0.3, 0.24], [3.6, 2, -0.2, 2.1, 0.1, 0.75], [-3.6, 2, -0.2, 2.1, 0.1, 0.75]], skin: [C(0, 1.3, 0.3, 0.55, 0.55, 2.2), C(0, 1.4, -3.5, 0.2, 0.3, 1.9), C(0, 2, -0.2, 5.4, 0.1, 0.6)] };
+      const small: Type = { file: 'small', kind: SMALL, blade: 1.2, back: 12.5, seat: { hips: V(0.28, 0.93, 0.14), eye: V(0.28, 1.66, 0.24), stand: V(1.75, 0, -0.72), pedal: V(0.28, 0.76, 1.0), grip: V(0.13, 0, -0.36), sill: V(0.5, 0.72, 0.1) }, solid: [[0, 1.3, 0.4, 0.6, 0.72, 1.9], [0, 1.3, -3.6, 0.28, 0.4, 2.2], [0, 2, -5, 0.08, 0.7, 0.6], [0, 1.2, -4.8, 1.85, 0.06, 0.45], [1.3, 0.25, -0.2, 0.12, 0.25, 0.22], [-1.3, 0.25, -0.2, 0.12, 0.25, 0.22], [0, 0.3, 1.53, 0.12, 0.3, 0.24], [3.6, 2, -0.2, 2.1, 0.1, 0.75], [-3.6, 2, -0.2, 2.1, 0.1, 0.75]], skin: [C(0, 1.3, 0.3, 0.55, 0.55, 2.2), C(0, 1.4, -3.5, 0.2, 0.3, 1.9), C(0, 2, -0.2, 5.4, 0.1, 0.6)] };
       for (const [t, x, z, yaw] of [[small, -99, 1117, 0.337]] as [Type, number, number, number][]) { const m = await g.assets.model(`planes/${t.file}.glb`); if (!m) continue; const b = new Body(g, m.scene.clone(), t.solid, t.blade); pilot.add(new Plane(t, b, [x, g.world.heightAt(x, z) + 0.05, z, yaw])); g.scene.add(b.root); g.engine.adopt(b.root); } ready = true;
     },
     update(dt) { if (ready) pilot.update(dt); }, late(dt) { if (ready && dt > 0) pilot.late(dt); },

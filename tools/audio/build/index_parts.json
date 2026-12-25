@@ -892,5 +892,41 @@
 "calm_evening": {},
 "calm_night": {},
 "calm_cliff": {},
-"calm_lakes": {}
+"calm_lakes": {},
+"plane_idle": {
+"rpm": 720,
+"loop": [
+0.12,
+8.992086
+]
+},
+"plane_low": {
+"rpm": 1170,
+"loop": [
+0.12,
+4.185646
+]
+},
+"plane_run": {
+"rpm": 2275,
+"loop": [
+0.12,
+13.977891
+]
+},
+"plane_in": {
+"rpm": 2350,
+"loop": [
+0.12,
+20.000794
+]
+},
+"plane_start": {},
+"plane_touch": {},
+"plane_horn": {
+"loop": [
+0.12,
+2.0
+]
+}
 }
