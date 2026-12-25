@@ -20,7 +20,7 @@ export const looks = (S: Settings) => { still = !!S.still; textSize(S.text); rea
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 const dpr = () => Math.min(2, devicePixelRatio || 1);
 export const at = (p: V3 | (() => V3)) => (typeof p === 'function' ? p() : p);
-interface Banner { title: string; sub?: Words; kind: 'start' | 'pass' | 'fail'; facts?: [string, string][]; tip?: Words; key?: Words; secs?: number; done?: () => void }
+interface Banner { title: string; sub?: Words; kind: 'start' | 'pass' | 'fail'; facts?: [string, string][]; tip?: Words; key?: Words; secs?: number; done?: (picked: boolean) => void; /** he pressed its key, he did not just wait */ picked?: boolean }
 export interface Mark extends MarkerOpts { el: HTMLElement; box: HTMLElement; d: HTMLElement; ar: HTMLElement; side?: number; /** where it would stand, its size, and which of its places it has now */ sx?: number; sy?: number; up?: boolean; far?: number; bw?: number; bh?: number; len?: number; em?: number; alt?: number; altT?: number }
 
 /** The narrow woven edge that all signs and sheets share, as pictures for the style sheet. */
@@ -93,19 +93,19 @@ export class Hud implements UiApi {
   }
   private pump() { if (this.toasts.childElementCount || this.stage.classList.contains('b-lb')) return; const n = this.toastQ.shift(); if (!n) return; const t = el('div', 'b-toast', this.toasts); const [a, b] = n, pad = this.g.input.usingPad, d = this.g.settings.dari, put = (w: string, c = '') => { if (w) keyed(el('span', c, t), w, pad).dataset.t = w; }; t.dataset.k = en(a) + '|' + en(b); el('b', '', t, en(a)); if (d && fa(a)) el('b', 'fa', t, fa(a)); put(en(b)); if (d) put(fa(b), 'fa'); const ms = 2400 + 1000 * readTime(en(b), d ? fa(b) : ''); setTimeout(() => t.classList.add('out'), ms); setTimeout(() => { t.remove(); this.pump(); }, ms + 600); }
   banner(title: string, sub?: Words, kind: 'start' | 'pass' | 'fail' = 'start') { if (kind === 'fail') this.drop(); this.banQ.push({ title, sub, kind }); }
-  card(title: string, sub: Words, kind: 'pass' | 'fail', o: { facts?: [string, string][]; tip?: Words; key?: Words; secs?: number } = {}) { this.drop(); return new Promise<void>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
+  card(title: string, sub: Words, kind: 'pass' | 'fail', o: { facts?: [string, string][]; tip?: Words; key?: Words; secs?: number } = {}) { this.drop(); return new Promise<boolean>((done) => this.banQ.push({ title, sub, kind, ...o, done })); }
   /** Nothing waits for a title that will not be shown. */
-  private drop() { const q = this.banQ; this.banQ = []; this.banT = 0; q.forEach((b) => b.done?.()); }
+  private drop() { const q = this.banQ; this.banQ = []; this.banT = 0; q.forEach((b) => b.done?.(false)); }
   private showBanner(q: Banner) {
     const { title, sub, kind } = q, end = kind !== 'start', b = this.ban; this.cardOver(); this.now = q; b.textContent = ''; b.classList.remove('in'); b.classList.toggle('end', end); const k = Math.round((2.1 * rem() * dpr()) / 7), n = end ? 96 : 72; const c = el('canvas', '', b); c.width = k * n; c.height = k * 7; weave(c.getContext('2d')!, k, n, 0, 7, kind === 'pass' ? strip(n, 'ochre', 'night') : kind === 'fail' ? strip(n, 'madder', 'soot') : strip(n, 'lapis', 'ochre'));
     const [head, dari] = title.split('|'), d = this.g.settings.dari; el('h2', '', b, head); if (dari) el('div', 'fa', b, dari); if (sub) el('p', '', b, en(sub)); if (d && fa(sub)) el('p', 'fa', b, fa(sub)); if (q.tip) { el('p', 'tip', b, en(q.tip)); if (d) el('p', 'fa tip', b, fa(q.tip)); } if (q.facts?.length) { const d = el('dl', '', b); for (const [t, v] of q.facts) { const f = el('div', '', d); el('dt', '', f, t); el('dd', '', f, v); } } if (q.key) { const p = el('div', 'go', b); el('span', 'b-key', p, keyName('Enter', this.g.input.usingPad)); p.append(en(q.key)); if (d && fa(q.key)) el('span', 'fa', p, fa(q.key)); }
     twin(b, d); b.hidden = false; b.style.opacity = '1'; void b.offsetWidth; b.classList.add('in'); this.shown = !end; this.root.classList.add('titled'); this.banT = q.secs ?? (kind === 'fail' ? 3.4 : titleTime(sub)); this.veil.hidden = !end; this.root.classList.toggle('ended', end); this.lost = kind === 'fail';
   }
   private now: Banner | null = null; /** the colours go when something went wrong */ private lost = false; private grey = 0;
-  private cardOver() { const d = this.now?.done; this.now = null; d?.(); }
+  private cardOver() { const q = this.now; this.now = null; q?.done?.(!!q.picked); }
   private title(dt: number) {
     const g = this.g, G = g.engine.grade.uniforms.get('desat'); this.grey += ((this.lost ? 0.85 : 0) - this.grey) * (1 - Math.exp(-dt * (this.lost ? 4 : 9))); if (G) G.value = this.grey < 0.005 ? 0 : this.grey; this.ban.style.visibility = this.menus.open ? 'hidden' : '';
-    if (this.banT > 0) { const q = this.now; if (q?.done && !this.menus.open && this.banT < (q.secs ?? 4) - 0.6 && (g.input.pressed('Enter') || (g.input.usingPad && g.input.pressed('Space')))) this.banT = Math.min(this.banT, 0.5); this.banT -= dt; if (this.banT <= 0.5) { this.ban.style.opacity = '0'; this.veil.hidden = true; this.lost = false; this.root.classList.remove('titled', 'ended'); this.cardOver(); } if (this.banT <= 0) this.ban.hidden = true; } else if (this.banQ.length && dt > 0) this.showBanner(this.banQ.shift()!); else if (this.lost) this.lost = false;
+    if (this.banT > 0) { const q = this.now; if (q?.done && !this.menus.open && this.banT < (q.secs ?? 4) - 0.6 && (g.input.pressed('Enter') || (g.input.usingPad && g.input.pressed('Space')))) { q.picked = true; this.banT = Math.min(this.banT, 0.5); } this.banT -= dt; if (this.banT <= 0.5) { this.ban.style.opacity = '0'; this.veil.hidden = true; this.lost = false; this.root.classList.remove('titled', 'ended'); this.cardOver(); } if (this.banT <= 0) this.ban.hidden = true; } else if (this.banQ.length && dt > 0) this.showBanner(this.banQ.shift()!); else if (this.lost) this.lost = false;
   }
   mark(m: MarkerOpts) {
     this.unmark(m.id); const e = el('div', 'b-mk', this.mk), box = el('div', '', e), c = el('canvas', '', box); c.width = c.height = 64; const x = c.getContext('2d')!; x.translate(32, 32); glyph(x, m.kind ?? 'objective', 22); const ar = el('span', 'ar', e); const d = el('span', '', box); if (m.label) { el('span', '', box, en(m.label)); if (this.g.settings.dari && fa(m.label)) el('span', 'fa', box, fa(m.label)); } this.marks.set(m.id, { ...m, el: e, box, d, ar }); if (m.beam) this.beams.add(m.id, m.pos, m.kind ?? 'objective');

@@ -110,7 +110,7 @@ html{font-size:clamp(14.5px,min(1vw,1.7778vh),48px)}
 .b-print small{display:block;color:#7a6248;font-size:.95rem}.b-print canvas{width:100%;display:block;margin-bottom:.4rem}.b-print.pre{opacity:0;transform:translateY(5rem) rotate(4deg)}
 /* banner */
 .b-banner{position:absolute;left:2rem;bottom:min(23.5rem,100vh - 13.7rem);max-width:34rem;text-align:left;text-shadow:0 .1rem .3rem rgba(18,12,6,.9),0 0 1.6rem rgba(18,12,6,.8);transition:opacity .5s}
-.b-banner::before{content:'';position:absolute;inset:-3rem -9rem -3rem -7rem;z-index:-1;background:radial-gradient(closest-side,rgba(18,12,6,.62),rgba(18,12,6,.4) 50%,rgba(18,12,6,0))}
+.b-banner::before{content:'';position:absolute;inset:-4rem -11rem -3.4rem -7rem;z-index:-1;background:linear-gradient(90deg,rgba(18,12,6,.8),rgba(18,12,6,.66) 52%,rgba(18,12,6,0));-webkit-mask-image:linear-gradient(180deg,transparent,#000 24%,#000 80%,transparent);mask-image:linear-gradient(180deg,transparent,#000 24%,#000 80%,transparent)}
 .b-banner.lb{left:4rem;bottom:calc(11vh + 2.2rem)}
 /* the end of a mission, in the middle, on the dark */
 .b-veil{position:absolute;inset:0;background:radial-gradient(ellipse 62% 46% at 50% 47%,rgba(12,8,4,.72),rgba(12,8,4,.34));animation:b-show .5s}
