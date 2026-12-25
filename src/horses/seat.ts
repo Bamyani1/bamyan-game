@@ -7,13 +7,14 @@ const _a = V(), _b = V(), _c = V(), _h = V(), _q = new THREE.Quaternion(), _q2 =
 /** Hips in the saddle; and on the way there, beside a standing horse: share of the way, place. */
 const HIPS = V(0, 1.565, 0), WAY: [number, THREE.Vector3][] = [[0, V(0.66, 0.96, 0.02)], [0.2, V(0.6, 0.93, 0.02)], [0.46, V(0.4, 1.56, 0.04)], [0.62, V(0.24, 1.78, 0.05)], [0.8, V(0.03, 1.7, 0.02)], [1, HIPS]];
 /** The right foot swings back and over the croup, higher than the back of the saddle. */
-const OVER: [number, THREE.Vector3][] = [[0.24, V(0.6, 0.09, -0.12)], [0.42, V(0.5, 0.75, -0.3)], [0.55, V(0.34, 1.45, -0.62)], [0.66, V(-0.02, 1.78, -0.72)], [0.78, V(-0.36, 1.36, -0.4)], [0.94, V(-0.33, 0.83, 0.1)]];
+const OVER: [number, THREE.Vector3][] = [[0.24, V(0.6, 0.09, -0.12)], [0.42, V(0.68, 0.78, -0.34)], [0.54, V(0.62, 1.42, -0.6)], [0.61, V(0.34, 1.76, -0.7)], [0.68, V(-0.06, 1.8, -0.7)], [0.78, V(-0.36, 1.36, -0.4)], [0.94, V(-0.33, 0.83, 0.1)]];
 const path = (P: [number, THREE.Vector3][], u: number, out: THREE.Vector3) => { let i = 1; while (i < P.length - 1 && P[i][0] < u) i++; const [a, p] = P[i - 1], [b, q] = P[i], t = THREE.MathUtils.clamp((u - a) / (b - a), 0, 1); return out.lerpVectors(p, q, t * t * (3 - 2 * t) * 0.6 + t * 0.4); };
 const soft = (P: [number, THREE.Vector3][], u: number, out: THREE.Vector3) => { out.set(0, 0, 0); for (const d of [-0.05, -0.025, 0, 0.025, 0.05]) out.addScaledVector(path(P, u + d, _h), 0.2); return out; };
 
 /** Whoever sits there: the hero or somebody of the story. */
 export interface Sitter { root: THREE.Object3D }
 export class Seat {
+  /** Both reins in the left hand, the right one free for a gun or a rope. */ one = false; private free = 0;
   h: Horse | null = null; /** 1 he gets on and off on the left of the horse, -1 on the right */ side = 1; yaw = 0; private y0 = 0; private hold = [V(), V()]; private sits = false; private lag = V(); private bob = 0; private vel = 0; private sway = 0; private pitch = 0; private lean = 0; private grip = 0; private P: Sitter | null = null; /** where his hips are, from the middle of the back */ readonly hips: Readonly<THREE.Vector3> = HIPS; private last = 0; private hy = 0.6;
   start(P: Sitter, h: Horse, now: boolean) { this.P = P; this.h = h; this.side = 1; this.y0 = h.position.y; this.sits = false; this.bob = this.vel = this.sway = this.pitch = this.lean = 0; this.last = 0; this.grip = now ? 1 : 0; this.lag.set(0, 0, 0); }
   end(r?: Rig | null) { this.h = null; if (!r) return; r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = r.bend = r.elbows = r.twist = 0; r.palms[0].elbow = r.palms[1].elbow = undefined; r.loose = false; }
@@ -36,18 +37,18 @@ export class Seat {
     // feet: the near one in the stirrup first, the far one over the croup
     for (let i = 0; i < 2; i++) {
       const near = i === (side > 0 ? 0 : 1), T = r.footT[i]; h.stirrup(i, _b); _b.y += 0.095; _a.set(0, 0, -0.07).applyQuaternion(_q2.setFromAxisAngle(UP, h.yaw)); _b.add(_a);
-      if (near) { const k = ss(u, 0.05, 0.22); if (k < 1) { this.at(_h.set(0.62, 0.09, 0.14), _c); T.copy(_c).lerp(_b, k); T.y += sin(PI * k) * 0.22; } else T.copy(_b); } else if (u < 0.24) this.at(_h.set(0.62, 0.09, -0.12), T); else if (u < 0.94) { soft(OVER, u, _a); this.at(_c.copy(_a), T); } else { this.at(_h.copy(OVER[5][1]), _c); T.copy(_c).lerp(_b, ss(u, 0.94, 1)); } R.worldToLocal(T); r.footW[i] = u < 0.05 ? ss(u, 0, 0.05) : 1;
+      if (near) { const k = ss(u, 0.05, 0.22); if (k < 1) { this.at(_h.set(0.62, 0.09, 0.14), _c); T.copy(_c).lerp(_b, k); T.y += sin(PI * k) * 0.22; } else T.copy(_b); } else if (u < 0.24) this.at(_h.set(0.62, 0.09, -0.12), T); else if (u < 0.94) { soft(OVER, u, _a); this.at(_c.copy(_a), T); } else { this.at(_h.copy(OVER[OVER.length - 1][1]), _c); T.copy(_c).lerp(_b, ss(u, 0.94, 1)); } R.worldToLocal(T); r.footW[i] = u < 0.05 ? ss(u, 0, 0.05) : 1;
     }
     // hands: horn and cantle, then the reins
-    const take = ss(u, 0.8, 0.98), w0 = ss(u, 0.02, 0.12); _q2.copy(R.quaternion).invert(); for (let i = 0; i < 2; i++) {
-      const o = r.palms[i], x = i ? -1 : 1, near = i === (side > 0 ? 0 : 1); r.handW[i] = 0; o.w = w0; o.dir = 1; const g = this.hold[i];
+    this.free += ((this.one && u >= 1 ? 1 : 0) - this.free) * e(7); const take = ss(u, 0.8, 0.98), w0 = ss(u, 0.02, 0.12); _q2.copy(R.quaternion).invert(); for (let i = 0; i < 2; i++) {
+      const o = r.palms[i], x = i ? -1 : 1, near = i === (side > 0 ? 0 : 1); r.handW[i] = 0; o.w = i ? w0 * (1 - this.free) : w0; o.dir = 1; const g = this.hold[i];
       if (take < 1) { if (near) { this.at(_h.set(0.03, 1.66, 0.33), g); } else this.at(_h.set(0.06, 1.63, u < 0.6 ? -0.2 : 0.3), g); }
       if (take > 0) { this.rein(i, _b); if (take < 1) g.lerp(_b, take); else g.copy(_b); } R.worldToLocal(o.p.copy(g)); o.f.set(-x * 0.28 * take, -0.18 - 0.4 * (1 - take), 0.94).normalize(); o.n.set(-x * (0.35 + 0.6 * take), -(1 - 0.65 * take), -0.12).normalize(); o.grip = 0.75 + 0.25 * take; (o.elbow ??= V()).set(x * 0.45, -1, -0.45); if (take < 0.5) o.elbow = undefined;
     } void on; void cos;
   }
   /** Where a hand holds its rein: over the horn, giving with the nod of the head, back when he pulls. */
-  private rein(i: number, out: THREE.Vector3) { const h = this.h!, x = i ? -1 : 1, nod = h.joint('head', _c).y - h.position.y - 1.7; return h.at('spine2', _h.set(0.075 * x, 1.68 + 0.05 * h.rein, 0.4 - 0.13 * h.rein + 0.1 * THREE.MathUtils.clamp(-nod, -0.2, 0.5)), out); }
+  private rein(i: number, out: THREE.Vector3) { const h = this.h!, x = i ? -1 : 1, nod = h.joint('head', _c).y - h.position.y - 1.7; return h.at('spine2', _h.set(0.075 * x * (1 - this.free), 1.68 + 0.05 * h.rein, 0.4 - 0.13 * h.rein + 0.1 * THREE.MathUtils.clamp(-nod, -0.2, 0.5)), out); }
   /** The reins go to his fists as soon as he has taken them. */
-  reins(h: Horse, u: number) { h.hands = u > 0.9 ? this.hold as [THREE.Vector3, THREE.Vector3] : null; h.foot(0, u > 0.2 ? 0 : 0, 0); if (u > 0.94) h.foot(1, 0, 0); }
+  reins(h: Horse, u: number) { h.hands = u > 0.9 ? [this.hold[0], this.free > 0.5 ? this.hold[0] : this.hold[1]] : null; h.foot(0, u > 0.2 ? 0 : 0, 0); if (u > 0.94) h.foot(1, 0, 0); }
   after(r: Rig, u: number) { void r; void u; }
 }
