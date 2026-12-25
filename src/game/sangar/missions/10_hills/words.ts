@@ -31,7 +31,7 @@ export const MAP = {
   cliff: ['The cliff', 'کوه'], here: ['You', 'تو'], sun: ['Sunrise', 'آفتاب‌برآمد'],
   one: [['One after the other', 'یکی پشت دیگر'], ['We all go together, quietly. Kaka makes the call for one crew.', 'همه با هم و آرام می‌رویم. کاکا به جای یک توپ گپ می‌زند.']],
   all: [['All three at once', 'هر سه در یک وقت'], ['We cut the telephone lines and strike in three groups. It is faster, but at 4:30 Qader will know, and he will send more men.', 'سیم‌های تیلفون را می‌بریم و در سه گروپ می‌زنیم. زودتر خلاص می‌شود، مگر ساعت ۴:۳۰ قادر خبر می‌شود و نفر زیادتر روان می‌کند.']],
-  calls: (a: string, b: string): Pair => [`calls at ${a} and ${b}`, `ساعت ${n(a)} و ${n(b)} زنگ می‌زند`],
+  calls: (a: string, b: string): Pair => [`Calls at ${a} and ${b}`, `ساعت ${n(a)} و ${n(b)} زنگ می‌زند`],
   walk: (k: number): Pair => [`${k} min`, `${n(k)} دقیقه`],
   arrive: (t: string): Pair => [`You get there at ${t}`, `ساعت ${n(t)} می‌رسی`],
   kaka: (t: string): Pair => [`Kaka calls for them at ${t}`, `ساعت ${n(t)} کاکا به جای‌شان گپ می‌زند`],
