@@ -44,7 +44,7 @@ export async function fight(m: Run, car: Vehicle, road: Road, van: Van, end: num
   const hit = (h: Hunt, all = false) => {
     const p = h.v.position; g.audio.play('tyre_burst', { pos: p }); g.audio.play('skid_asphalt', { pos: p, vol: 0.8 }); g.player.camera.shake(0.06, 0.2); change(12);
     if (!all && --h.tyres > 0) { h.rest = 8; m.remark(CHASE.tyre); return show(); }
-    h.out = true; h.t = 0; h.v.body.applyTorqueImpulse({ x: 0, y: (Math.random() < 0.5 ? -1 : 1) * 1500, z: 0 }, true); const s = road.s(p), e = road.at(s - 48, -6.5), f = road.at(s - 30, -4.5); h.v.setAi({ mode: 'path', points: [[p.x, p.z], [f.x, f.z], [e.x, e.z]], speed: 10 }); g.ui.unmark('pick' + hunts.indexOf(h)); if (left()) { m.chat([CHASE.one]); show(); }
+    h.out = true; h.t = 0; h.v.body.applyTorqueImpulse({ x: 0, y: (Math.random() < 0.5 ? -1 : 1) * 1500, z: 0 }, true); const s = road.s(p), e = road.at(s - 48, -6.5), f = road.at(s - 30, -4.5); h.v.setAi({ mode: 'path', points: [[p.x, p.z], [f.x, f.z], [e.x, e.z]], speed: 10 }); g.ui.unmark('pick' + hunts.indexOf(h)); if (left()) { m.remark(CHASE.one); show(); }
   };
   hunts.forEach((h) => h.v.setAi(h.ai)); await m.until((dt) => {
     t += dt; cool -= dt; at = road.s(car.position, at); nails.update(dt); van.update(dt, car, at, Math.max(66, ...hunts.map((h) => (h.out ? 0 : gap(h.v, car) + 20))));

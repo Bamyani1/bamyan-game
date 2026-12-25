@@ -77,6 +77,10 @@ export const DUST = {
   third: [L, 'That was the last one. Now only the gate.', 'این آخری بود. حالا تنها دروازه مانده.'],
   bump: [TRUCKER, 'Hey! That is my truck, not a wall!', 'او بچه! این لاری مه است، دیوار نیست!'],
   far: [L, 'He gets away from us. Faster!', 'از ما دور می‌شود. تیزتر!'],
+  on: [L, 'We could just drive on. Tomorrow we would be in Mazar.', 'می‌توانیم همین‌طور برویم. صبا در مزار می‌باشیم.'],
+  first: [N, 'And if the gate is shut? First we look.', 'و اگر دروازه بسته باشد؟ اول می‌بینیم.'],
+  hungry: [L, 'A whole truck of potatoes. And I have eaten nothing since morning.', 'یک لاری پر کچالو. و مه از صبح هیچ نخورده‌ام.'],
+  eat: [N, 'When he is free we eat. All three of us.', 'وقتی او آزاد شد، نان می‌خوریم. هر سه ما.'],
 } satisfies Record<string, Line>;
 export const GATE = {
   stop: [N, 'That is the Red City. No further with the car. We look from here.', 'این شهر ضحاک است. با موتر پیشتر نی. از اینجا می‌بینیم.'],
@@ -95,7 +99,7 @@ export const CHASE = {
   both: [N, 'Both stand still. Now the van. Get in front of it and brake slowly. There are people in it.', 'هر دو ایستاد شدند. حالا آن موتر. پیشش شو و آهسته برک بگیر. در آن آدم است.'],
   far: [L, 'Too far. They must be close behind us, or they drive round the nails.', 'بسیار دور است. باید نزدیک پشت ما باشند، ورنه از پهلوی میخ‌ها تیر می‌شوند.'],
   pole: [L, 'The pole is up! They opened it for their own van.', 'میله بالا است! برای موتر خود باز کرده‌اند.'],
-  runs: [MAN, 'I only drive! I did nothing! I am going!', 'مه تنها موتروان استم! هیچ کار نکرده‌ام! رفتم!'],
+  runs: ['Driver', 'I only drive! I did nothing! I am going!', 'مه تنها موتروان استم! هیچ کار نکرده‌ام! رفتم!'],
 } satisfies Record<string, Line>;
 export const FREE = {
   open: [L, `${TAKEN.name}? ${TAKEN.name}!`, `${TAKEN.dari}؟ ${TAKEN.dari}!`],
@@ -113,11 +117,11 @@ export const GOAL = {
   post: (k: number): [Pair, Pair] => [[`Drive to post ${k}`, `تا پوسته ${n(k)} بران`], ['Listen where they live. {T}: the list', 'گوش کن که در کجا زندگی می‌کنند. {T}: لست']],
   answer: [['Say where the passenger lives', 'بگو که مسافر در کجا زندگی می‌کند'], ['{T}: look at the list', '{T}: لست را ببین']],
   drop: (p: Pair): [Pair, Pair] => [[`Stop in ${p[0]}`, `در ${p[1]} ایستاد کن`], ['Somebody gets out here', 'یک نفر اینجا پایین می‌شود']],
-  truck: (k: number): [Pair, Pair] => [[`Follow the truck past post ${k}`, `از پشت لاری از پوسته ${n(k)} تیر شو`], ['Stay in its dust, 8 to 20 m behind it', 'در گردش بمان، ۸ تا ۲۰ متر پشتش']],
+  truck: (k: number): [Pair, Pair] => [[`Follow the truck past post ${k}`, `از پشت لاری از پوسته ${n(k)} تیر شو`], ['Stay in its dust, 14 to 26 m behind it', 'در گردش بمان، ۱۴ تا ۲۶ متر پشتش']],
   gate: [['Stop at the last bend before the gate', 'در گولایی آخر پیش از دروازه ایستاد کن'], ['The gate stands below the Red City', 'دروازه پایین شهر ضحاک است']],
   look: [['Look at the gate from the roadside', 'از لب سرک دروازه را ببین'], ['Press {E} at the mark', 'پیش نشانی {E} را بزن']],
   car: [['Get back in the car', 'پس به موتر بالا شو'], ['{F} beside it', 'پهلویش {F}']],
-  pickups: (k: number): [Pair, Pair] => [['Stop the two pickups', 'هر دو پیکپ را ایستاد کن'], [`{Q}: throw nails when one is close behind you. Tyres left: ${k}`, `{Q}: وقتی یکی نزدیک پشتت است میخ پرتاب کن. تایر مانده: ${n(k)}`]],
+  pickups: (k: number): [Pair, Pair] => [['Stop the two pickups', 'هر دو پیکپ را ایستاد کن'], [`{Q}: throw nails when one is close. Tyres left: ${k}`, `{Q}: نزدیک که شد، میخ پرتاب کن. تایر مانده: ${n(k)}`]],
   van: [['Stop the grey van', 'موتر خاکستری را ایستاد کن'], ['Drive in front of it and brake slowly', 'پیش رویش بران و آهسته برک بگیر']],
   door: [['Open the grey van', 'موتر خاکستری را باز کن'], ['Press {E} at its side door', 'پیش دروازه پهلویش {E} را بزن']],
 } satisfies Record<string, [Pair, Pair] | ((k: never) => [Pair, Pair])>;
@@ -144,9 +148,9 @@ export const NUDGE = {
 export const LOST = {
   wrong: [['Two wrong answers. They took everybody out of the van.', 'دو جواب غلط. همه را از موتر پایین کردند.'], ['They say on the way where they live. Press {T} to read it again.', 'در راه می‌گویند که در کجا زندگی می‌کنند. {T} را بزن و باز بخوان.']],
   ram: [['You drove into the pole.', 'به میله زدی.'], ['Stop before the pole. The guard comes to your window.', 'پیش از میله ایستاد شو. پیره‌دار پیش کلکینت می‌آید.']],
-  seen: [['The guards saw a car without lights.', 'پیره‌دارها یک موتر بی‌چراغ را دیدند.'], ['At a post stay 8 to 20 m behind the truck. There the dust is thick.', 'پیش پوسته ۸ تا ۲۰ متر پشت لاری بمان. آنجا گرد غلیظ است.']],
+  seen: [['The guards saw a car without lights.', 'پیره‌دارها یک موتر بی‌چراغ را دیدند.'], ['At a post stay 14 to 26 m behind the truck. There the dust is thick.', 'پیش پوسته ۱۴ تا ۲۶ متر پشت لاری بمان. آنجا گرد غلیظ است.']],
   lost: [['The truck is gone, and the dust with it.', 'لاری رفت، و گردش هم.'], ['Stay behind it. The bar shows how well the dust hides you.', 'پشتش بمان. خط نشان می‌دهد که گرد چقدر پت‌ات می‌کند.']],
-  bump: [['The truck driver stopped, and the guards came to look.', 'لاری‌وان ایستاد شد، و پیره‌دارها به دیدن آمدند.'], ['Do not touch the truck. Keep 8 m away from it.', 'به لاری نزن. ۸ متر دور بمان.']],
+  bump: [['The truck driver stopped, and the guards came to look.', 'لاری‌وان ایستاد شد، و پیره‌دارها به دیدن آمدند.'], ['Do not touch the truck. Stay at least 14 m behind it.', 'به لاری نزن. حداقل ۱۴ متر پشتش بمان.']],
   wreck: [['Your car is broken, and they were behind you.', 'موترت شکست، و آن‌ها پشتت بودند.'], ['Stay on the road and do not let them push you.', 'سر سرک بمان و نمان که تیله‌ات کنند.']],
   held: [['They pulled you out of the car.', 'از موتر کشیدندت.'], ['Do not stop. They cannot open your door while you drive.', 'ایستاد نشو. وقتی روان باشی، دروازه‌ات را باز نمی‌توانند.']],
   people: [['The nails lay in front of the van, and it went off the road with the prisoners in it.', 'میخ‌ها پیش موتر افتاد، و با بندی‌ها از سرک برآمد.'], ['Throw only when a pickup is right behind you, not the grey van.', 'تنها وقتی پرتاب کن که پیکپ پشتت باشد، نی موتر خاکستری.']],
