@@ -57,9 +57,9 @@
  },
  {
   "what": "audio/foe_run.m4a",
-  "title": "R11-13-Walking Quickly on Sidewalk",
+  "title": "R10-50-Footsteps On Hard Stone",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Footsteps_3",
+  "link": "https://archive.org/details/Red_Library_Footsteps_2",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  },
@@ -132,14 +132,6 @@
   "title": "R10-40-Muffled Running or Jogging",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Footsteps_2",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/foe_step.m4a",
-  "title": "R11-13-Walking Quickly on Sidewalk",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Footsteps_3",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  },

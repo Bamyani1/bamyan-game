@@ -33,7 +33,7 @@ export class Fresh {
     });
     // Steps, shots and calls of the three nearest men come before everything else.
     m.rank = (name, x, z, prio) => {
-      if (/^(call|gun_)/.test(name)) return name.endsWith('_tail') ? 6 : 10;
+      if (/^(call|gun_)/.test(name)) return name.endsWith('_tail') ? 5 : name.endsWith('_far') ? 9 : 10;
       if (!/^(foe_|step_|run_)/.test(name)) return prio;
       const now = g.time,
         d = Math.hypot(x - m.lx, z - m.lz);

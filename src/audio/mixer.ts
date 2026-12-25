@@ -703,7 +703,7 @@ export class Mixer {
   }
   private tails = new Map<string, { h: Channel; src: AudioBufferSourceNode }>();
   /** A long sound of which only the newest rings out: the one before it from the same place fades in `fade` seconds. */
-  private newest(name: string, key: string, vol: number, rate: number, o: { x: number; y: number; z: number }, late: number, fade: number) {
+  private newest(name: string, key: string, vol: number, rate: number, o: { x: number; y: number; z: number }, late: number, fade: number, ref?: number, cut = 0) {
     const k = name + key,
       old = this.tails.get(k),
       t = this.ctx.currentTime + late;
@@ -713,7 +713,7 @@ export class Mixer {
       old.h.end = Math.min(old.h.end, t + fade * 5);
     }
     this.tails.delete(k);
-    if (this.shot(name, vol, rate, true, o.x, o.y, o.z, undefined, late) && this.lastChannel?.src)
+    if (this.shot(name, vol, rate, true, o.x, o.y, o.z, ref, late, cut) && this.lastChannel?.src)
       this.tails.set(k, { h: this.lastChannel, src: this.lastChannel.src });
     if (this.tails.size > 32) this.tails.delete(this.tails.keys().next().value!);
   }
@@ -735,18 +735,18 @@ export class Mixer {
       late = Math.min(3, Math.max(0, d - 8) / 343),
       far = Math.min(1, Math.max(0, (d - 8) / 32)),
       key = Math.round(o.x / 6) + ',' + Math.round(o.z / 6),
-      v = vol * 0.44 * Math.pow(10 / Math.max(5, d), 0.62),
+      v = vol * 0.385 * Math.pow(10 / Math.max(5, d), 0.5),
       top = this.air(d, 12);
     if (d < 25) this.stun(0.35 * (1 - d / 25) * vol, 0.3);
     if (far < 1) this.shot(name, v * Math.sqrt(1 - far), rate, true, o.x, o.y, o.z, d + 1, late, top);
-    if (far > 0) this.shot(name + '_far', v * 2.1 * Math.sqrt(far), rate, true, o.x, o.y, o.z, d + 1, late, top);
+    if (far > 0) this.newest(name + '_far', key, v * 2.1 * Math.sqrt(far), rate, o, late, 0.1, d + 1, top);
     this.newest(name + '_tail', key, v * 0.9, rate, o, late + 0.03, 0.05);
   }
   air = airCut;
   /** The new version keeps 3 dB more free above everything, so that his gun is a blow and not a squeeze. `trim` gives back what the limiter then adds less by itself. */
   tune() {
     this.lim.threshold.value = next.on ? -2 : -5;
-    this.trim.gain.value = next.on ? 0.94 : 0.8;
+    this.trim.gain.value = next.on ? 0.89 : 0.8;
   }
   /** his place among the voices, see fresh.ts */ rank: ((name: string, x: number, z: number, prio: number) => number) | null = null;
   get loud() {

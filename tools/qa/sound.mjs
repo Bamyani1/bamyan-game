@@ -27,7 +27,7 @@ const SPACE = { valley: [0, 0, 0, 0, 0, 0], street: [0, 0, 0, 0, 0, 0.8], room: 
 const P = (d, a = 0.78, y = 1.4) => V(Math.sin(a) * d, y, -Math.cos(a) * d), at = V(0.2, 1.45, -0.6), rnd = (a, b) => a + Math.random() * (b - a);
 const K = { next, g, m, P, at, wait, V, rnd, play: (n, o) => g.audio.play(n, o), mark: null, old: () => !next.on,
   me: () => (next.on ? K.play('own_ak', { pos: at }) : K.play('gun_auto', { pos: at })), tick: (last) => (next.on ? K.play(last ? 'own_hit_last' : 'own_hit') : K.play(last ? 'hit_down' : 'hit_tick', { vol: 0.5 })),
-  man: (i, pos) => { const n = (g.npcs.list[i] ??= { model: 'man', position: V(0, 0, 0), foe: true, down: false }); n.position.copy(pos).setY(0); return n; },
+  man: (i, pos) => { while (g.npcs.list.length < i) K.man(g.npcs.list.length, P(200)); const n = (g.npcs.list[i] ??= { model: 'man', position: V(0, 0, 0), foe: true, down: false }); n.position.copy(pos).setY(0); return n; },
   step: (i, pos, run = true, surface = 'asphalt') => { const n = K.man(i, pos); if (Math.hypot(pos.x, pos.z) < (next.on ? 25.1 : 14)) g.emit('footstep', { pos: n.position.clone(), surface, run, player: false }); },
   gait: (k, surface = 'asphalt') => g.emit('footstep', { pos: V(0, 0, 0), surface, run: k === 'run' || k === 'sprint', player: true, ...(next.on ? { gait: k } : {}) }),
   bed: (d) => (d ? DAY : NIGHT).map(([n, v]) => m.loop(n, { vol: v })) };

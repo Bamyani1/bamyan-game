@@ -21,6 +21,8 @@ _rd = real.rd
 def _get(key, *a, **k): fetch(key); return _rd(key, *a, **k)
 real.rd = L.rd = _get
 STEREO = {}
+_ons = L.onsets
+def onsets(*a, **k): return [t * n(.002) / (.002 * SR) for t in _ons(*a, **k)]  # layers.onsets counts blocks of 88 samples as 2 ms: 2 ms late after one second, 29 ms after thirteen
 
 
 def two(key):
@@ -72,8 +74,8 @@ def press(x, target, ceil):
 
 def put(name, takes, lu, keys, ceil=-1.0, kbps=None, gap=.03):
     """Each take at the same loudness in its loudest tenth of a second, one behind the other."""
-    takes = [press(t, lu, ceil) for t in takes]; W = max(len(t) for t in takes) + n(gap); o = np.zeros((W * len(takes) + n(.03), *takes[0].shape[1:]))
-    for i, t in enumerate(takes): o[i * W:i * W + len(t)] = t
+    takes = [press(t, lu, ceil) for t in takes]; P = n(.012); W = max(len(t) for t in takes) + n(gap) + P; o = np.zeros((W * len(takes) + n(.03), *takes[0].shape[1:]))
+    for i, t in enumerate(takes): o[i * W + P:i * W + P + len(t)] = t
     q = [tenth(t) for t in takes]; print(f'   {len(takes)} takes, loudest tenth {min(q):.1f}..{max(q):.1f} LUFS, <200/120-250/>2k % {np.mean([shares(t) for t in takes], 0).round()}', f'like {np.mean([np.corrcoef(t.T)[0, 1] for t in takes]):.2f}' if takes[0].ndim == 2 else '')
     save(name, o, slot=round(W / SR, 6), takes=len(takes), kbps=kbps); use(name, *keys)
 
@@ -83,11 +85,21 @@ SETS = [('g_C_28', 'g_C_42'), ('g_C_25', 'g_C_39')]
 def shots10(): return [(a, b, t, u) for a, b in SETS for t, u in zip(onsets(a), onsets(b))]
 
 
+def die(y, t): return y * np.exp(-np.arange(len(y)) / SR / t)  # a blow, not a hum: in a burst the low part is gone before the next round
+def squash(y, k, most=14):
+    """Brings what follows the crack nearer to it: the crack alone lasts a thousandth of a second."""
+    w = n(.004); e = np.sqrt(np.convolve((y ** 2).mean(1) if y.ndim == 2 else y ** 2, np.ones(w) / w, 'same')) + 1e-9; g = np.minimum((e / e.max()) ** -k, db(most)); g = np.convolve(g, np.ones(w) / w, 'same'); y = y * (g[:, None] if y.ndim == 2 else g)
+    w = n(.05); return y / np.sqrt(np.convolve((y ** 2).mean(1) if y.ndim == 2 else y ** 2, np.ones(w) / w, 'same').max()) * .1
+def split(o, low=.48, top=.34):
+    """The same part below 235 Hz and above 2 kHz in every take."""
+    f = lambda k, at: sosfiltfilt(butter(2, at, k, fs=SR, output='sos'), o, axis=0); lo, hi = f('low', 235), f('high', 2000); mid = o - lo - hi; e = lambda y: (y ** 2).sum() + 1e-12; m = e(mid) / (1 - low - top)
+    return mid + lo * np.sqrt(low * m / e(lo)) + hi * np.sqrt(top * m / e(hi))
 def own_ak():
     T = []; ex = onsets('ex10')[1:]
     for i, (a, b, t, u) in enumerate(shots10()):
         r = (1, .985, 1.012, .995, 1.02, .975, 1.005, .99, 1.015, .98)[i]
-        T.append(lay(.3, (0, piece(a, t, .07, 1800, 18000, r, 1.15, a=.0004, b=.055)), (0, piece(a, t, .24, 260, 9000, r, .8, a=.0006, b=.19)), (0, piece(b, u, .2, 300, 5000, .92 * r, .3, b=.15)), (0, wide(bit(a, t, .2, 100, 260, .85 * r, .75, a=.001, b=.15))), (.001, wide(bit('ex10', ex[i % len(ex)], .2, 85, 200, 1.4 * r, .95, a=.0015, b=.16)))))
+        T.append(lay(.3, (0, squash(piece(a, t, .12, 1800, 18000, r, 1, a=.0004, b=.09), .55) * 1.0), (0, squash(piece(a, t, .26, 260, 9000, r, .9, a=.0006, b=.18), .45) * .9), (0, squash(piece(b, u, .2, 300, 5000, .92 * r, .3, b=.15), .4) * .35), (.006, wide(die(squash(bit(a, t, .24, 100, 300, .85 * r, .9, a=.001, b=.14), .3) * .9, .06))), (.007, wide(die(bit('ex10', ex[i % len(ex)], .24, 105, 230, 1.4 * r, 1.25, a=.0015, b=.14), .055)))))
+    T = [split(t) for t in T]
     put('own_ak', T, -8.5, ['g_C_28', 'g_C_42', 'g_C_25', 'g_C_39', 'ex10'], ceil=-3, kbps=192)
 def own_ak_work():
     """The bolt beside his cheek: back, and home again."""
@@ -139,9 +151,9 @@ def boots(name, parts, lu, heel, sec, grit=None, lo=80, strap=.12):
             if grit: Z.append((.025, bit('climb', ROLL[i % 9] + (20 if grit > .2 else 0), .22, 900, 13000, 1.1, grit, a=.015, b=.16)))
             T.append(stack(*Z)); i += 1
     put(name, T, lu, K + ['muffled', 'leath'] + (['climb'] if grit else []), -2, 72)
-def foe_run(): boots('foe_run', [('hard1', .5, 14, 6), ('pave1', .5, 16.5, 6)], -19, .75, .27, .12)
+def foe_run(): boots('foe_run', [('hard1', .5, 14, 7), ('stone', .5, 34.5, 4)], -19, .75, .27, .2, strap=.3)
 def foe_run_soft(): boots('foe_run_soft', [('dirtrun', 4.8, 10.3, 5), ('dirtjog', .5, 17, 7)], -19, .8, .27, .32)
-def foe_step(): boots('foe_step', [('boots1', .5, 18.5, 7), ('pave1', .5, 16.5, 5)], -22, .5, .3, .08)
+def foe_step(): boots('foe_step', [('boots1', .5, 18.5, 10)], -22, .5, .3, .08)
 def foe_step_soft(): boots('foe_step_soft', [('dirt1', .5, 24, 8), ('dirt3', .3, 10, 4)], -22, .55, .32, .2)
 
 
