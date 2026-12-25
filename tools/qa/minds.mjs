@@ -1,11 +1,11 @@
 // Fights without pictures: the real minds (src/combat/mind) on real pieces of the town, against a player who does nothing, runs, or shoots back from cover.
 //   node tools/qa/minds.mjs [100]            so many fights of each kind, side by side on all processors
-//     --play still,run,cover  --place post,bazaar,village  --men 6  --friends 0  --tries 0  --level normal (easy, hard)  --secs 90  --calm (they do not know yet that he is there)
+//     --play still,run,cover,hide,slip  --place post,bazaar,village (hide and slip: always corner)  --men 6  --friends 0  --tries 0  --level normal (easy, hard)  --secs 90  --calm (they do not know yet that he is there)
 //     --log <seed>            one fight, line by line: who calls what and when (with one --play and one --place)
 //   node tools/qa/minds.mjs --take x,z <name>    takes a new piece of the town out of the running game (BLIND=1)
 // It ends with an error when somebody gets stuck, too many aim at once, hits follow each other without a pause, or a fight is over too soon.
 import { fork } from 'child_process'; import { availableParallelism } from 'os'; import fs from 'fs'; import path from 'path'; import { gzipSync } from 'zlib'; import { createServer } from 'vite';
-const ROOT = path.resolve(import.meta.dirname, '../..'), DIR = path.join(ROOT, 'tools/qa/minds'), av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf('--' + k); return i < 0 ? d : av[i + 1]; }, has = (k) => av.includes('--' + k);
+/* Latif's Roof: one guard has found a man without a gun, who hides badly or gets away */ const SCENE = new Set(['hide', 'slip']), ROOT = path.resolve(import.meta.dirname, '../..'), DIR = path.join(ROOT, 'tools/qa/minds'), av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf('--' + k); return i < 0 ? d : av[i + 1]; }, has = (k) => av.includes('--' + k);
 
 async function work(jobs) {
   const srv = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
@@ -26,13 +26,18 @@ async function take(at, name) {
 if (process.send) process.on('message', async (jobs) => { await work(jobs); process.exit(0); });
 else if (has('take')) { await take(opt('take'), av.at(-1)); process.exit(0); }
 else {
-  const n = +(av.find((a, i) => /^\d+$/.test(a) && !av[i - 1]?.startsWith('--')) ?? 100), plays = opt('play', 'still,run,cover').split(','), places = opt('place', 'post,bazaar,village').split(','), more = { men: +opt('men', 6), friends: +opt('friends', 0), tries: +opt('tries', 0), level: opt('level', 'normal'), secs: +opt('secs', 90), calm: has('calm') };
+  const n = +(av.find((a, i) => /^\d+$/.test(a) && !av[i - 1]?.startsWith('--')) ?? 100), plays = opt('play', 'still,run,cover,hide,slip').split(','), places = opt('place', 'post,bazaar,village').split(','), more = { men: +opt('men', 6), friends: +opt('friends', 0), tries: +opt('tries', 0), level: opt('level', 'normal'), secs: +opt('secs', 90), calm: has('calm') };
   if (has('log')) { await work([{ seed: +opt('log'), play: plays[0], place: places[0], log: true, ...more }]); process.exit(0); }
-  const jobs = plays.flatMap((play) => Array.from({ length: n }, (_, i) => ({ seed: i + 1, play, place: places[i % places.length], ...more }))), cores = Math.min(jobs.length, availableParallelism()), all = [], t0 = Date.now();
+  const jobs = plays.flatMap((play) => Array.from({ length: n }, (_, i) => ({ seed: i + 1, play, place: SCENE.has(play) ? 'corner' : places[i % places.length], ...more, ...(SCENE.has(play) && { secs: 180 }) }))), cores = Math.min(jobs.length, availableParallelism()), all = [], t0 = Date.now();
   await Promise.all(Array.from({ length: cores }, (_, c) => new Promise((ok, no) => { const k = fork(import.meta.filename, { stdio: 'inherit' }); k.on('message', (r) => all.push(r)); k.on('exit', (e) => (e ? no(new Error('a worker stopped')) : ok())); k.send(jobs.filter((_, i) => i % cores === c)); })));
   const mid = (l, q = 0.5) => { l = l.filter((v) => v !== null).sort((a, b) => a - b); return l.length ? l[Math.min(l.length - 1, Math.floor(l.length * q))] : '-'; }, sum = (l) => l.reduce((a, b) => a + b, 0), faults = [];
   for (const play of plays) {
     const l = all.filter((r) => r.play === play), died = l.filter((r) => r.died !== null), won = l.filter((r) => r.won !== null), stuck = sum(l.map((r) => r.stuck)), cries = {}; for (const r of l) for (const k in r.cries) cries[k] = (cries[k] ?? 0) + r.cries[k];
+    if (SCENE.has(play)) {
+      /* they hit less on easy and after he has lost */ const end = more.level === 'easy' || more.tries > 1 ? 170 : 100, long = l.filter((r) => r.over === null || r.over > end), idle = l.filter((r) => r.idle > 30), at = (q) => q.map((r) => r.seed).slice(0, 8).join(', ');
+      console.log(`\n${play}: ${l.length} times without a gun at the shop corner: beaten in ${died.length}, they give up in ${l.length - died.length - l.filter((r) => r.over === null).length}, over after ${mid(l.map((r) => r.over), 0.1)} / ${mid(l.map((r) => r.over))} / ${mid(l.map((r) => r.over), 0.9)} s, longest ${Math.max(...l.map((r) => r.over ?? 999))} s; without a hit or a step at most ${Math.max(...l.map((r) => r.idle)).toFixed(0)} s`);
+      if (long.length) faults.push(`${play}: no end after ${end} s in ${at(long)}`); if (idle.length) faults.push(`${play}: a stand-off of over 30 s in ${at(idle)}`); if (l.some((r) => r.fast > r.hits * 0.1 + 1)) faults.push(`${play}: hits right after another`); continue;
+    }
     console.log(`\n${play}: ${l.length} fights of ${more.men}${more.friends ? ` with ${more.friends} friends` : ''}`);
     console.log(`  player dies in ${died.length} (after ${mid(l.map((r) => r.died), 0.1)} / ${mid(l.map((r) => r.died))} / ${mid(l.map((r) => r.died), 0.9)} s: quick, middle, slow), wins ${won.length} (middle ${mid(l.map((r) => r.won))} s), enemies left ${(sum(l.map((r) => r.left)) / l.length).toFixed(1)}`);
     console.log(`  first shot after ${mid(l.map((r) => r.first), 0.1)} / ${mid(l.map((r) => r.first))} s, shots ${sum(l.map((r) => r.shots))}, hits ${sum(l.map((r) => r.hits))} (${((100 * sum(l.map((r) => r.hits))) / Math.max(1, sum(l.map((r) => r.shots)))).toFixed(0)} %), from outside the picture ${sum(l.map((r) => r.offscreen))}, bursts ${sum(l.map((r) => r.burnt))}; he shoots ${sum(l.map((r) => r.mine))} and hits ${sum(l.map((r) => r.mineHit))}; he sees ${mid(l.map((r) => r.shown)).toFixed?.(1)} of them`);
