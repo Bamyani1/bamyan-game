@@ -53,8 +53,8 @@ export class Mine {
     if (me !== this.turn) return; if (this.url) URL.revokeObjectURL(this.url); this.url = URL.createObjectURL(f); this.loud = -14; this.now = plain(f.name); this.el.src = this.url; if (this.wanted) void this.el.play().then(() => { this.bad = 0; }).catch(() => {});
     const t = await Promise.race([this.title(f), new Promise<string>((r) => setTimeout(() => r(''), 4000))]); if (me !== this.turn) return; if (t) this.now = t; if (this.wanted) this.tell(this.now);
   }
-  /** A file that cannot be played. When none can, the station falls silent. */
-  private skip() { if (++this.bad > Math.min(12, this.songs.length)) { this.stop(); return; } void this.next(this.wanted); }
+  /** A file that cannot be played leaves the list. After many in a row the folder itself is gone: the station falls silent, and the next press looks again. */
+  private skip() { this.songs.splice(this.i--, 1); if (++this.bad > 12 || !this.songs.length) { this.stop(); this.songs = []; this.state = this.dir ? 'asleep' : 'none'; return; } void this.next(this.wanted); }
   private async title(f: File) { try { const { parseBlob } = await import('music-metadata'), { title, artist } = (await parseBlob(f, { duration: false, skipCovers: true, skipPostHeaders: true })).common; return title ? [title, artist].filter(Boolean).join(' · ') : ''; } catch { return ''; } }
   /** Five times a second. Songs come very loud or very soft: each is slowly brought near the level of the stations. */
   level(v: number) {
