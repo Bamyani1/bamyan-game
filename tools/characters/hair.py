@@ -38,7 +38,7 @@ gap = np.sqrt(hair.n / m * A.sum() / S['n']) * .78
 for q in rest:
     if taken[q]: continue
     i.append(q); taken[hair.query_ball_point(P[q], gap)] = True
-i = np.array(i); p, n = P[i], Nn[i]; k = len(i); f = flow(p.copy(), n); L0 = length(p) * (.75 + .5 * rng.random(k)); back, up, low, front = zone(p); print(k, 'strips, length', np.round(np.percentile(L0, [5, 50, 95]), 3), 'gap', round(float(gap), 4))
+i = np.array(i); p, n = P[i], Nn[i]; k = len(i); f = flow(p.copy(), n); L0 = length(p) * (.75 + .4 * rng.random(k)); back, up, low, front = zone(p); print(k, 'strips, length', np.round(np.percentile(L0, [5, 50, 95]), 3), 'gap', round(float(gap), 4))
 lift = (.16 + .2 * rng.random(k)) + .35 * front * S['up'] + .10 * up; high = (.0016 + .005 * rng.random(k) * sm(.008, .03, L0)) * (1 + .7 * up); rows = 4; line = [p - n * .002]; q = line[0]; dirs = []
 for r in range(1, rows):
     u = r / (rows - 1); _, j = skin.query(q); nn = unit(N[j] + n * .6); fl = flow(q.copy(), nn) * .55 + f * .45; tilt = lift * (1.25 - 1.5 * u); step = unit(fl * np.cos(tilt)[:, None] + nn * np.sin(tilt)[:, None]); q = q + step * (L0 / (rows - 1))[:, None]
@@ -50,19 +50,21 @@ if S['curl']:
     ph = rng.random(k) * 6.28; tw = np.cross(f, n); e = np.arange(rows)[None] * 2.2 + ph[:, None]; k1 = S['curl'] * np.array([0, .8, 1, .9])[None] * (.35 + .65 * sm(.02, .04, L0))[:, None]; line = line + (tw[:, None] * np.cos(e)[..., None] + n[:, None] * np.sin(e)[..., None] * .7 + n[:, None] * .4) * k1[..., None]
 tan = unit(np.gradient(line, axis=1)); roll = (rng.random(k) - .5) * .7; nr = unit(np.stack([N[skin.query(line[:, r])[1]] for r in range(rows)], 1) + n[:, None] * .5); side = unit(np.cross(tan, nr)); side = unit(side * np.cos(roll)[:, None, None] + nr * np.sin(roll)[:, None, None]); wd = S['w'] * (.75 + .5 * rng.random(k)) * (.6 + .4 * sm(.01, .03, L0))
 shape = np.array([.85, 1, .97, .75]); a = line - side * (wd[:, None] * shape)[..., None]; b = line + side * (wd[:, None] * shape)[..., None]; pos = np.stack([a, b], 2); nor = np.stack([unit(nr - side * .32), unit(nr + side * .32)], 2)
-lock = rng.integers(0, 8, k); u0 = (lock / 8 + .004)[:, None, None] + np.array([0, .117])[None, None]; vv = (1 - np.linspace(.01, .99, rows))[None, :, None]; tex = np.stack(np.broadcast_arrays(u0, vv), -1) * np.ones((k, rows, 2, 1))
+rim = edge(p); lock = np.where(rim < .007, rng.integers(5, 8, k), np.where((rim < .018) | (rng.random(k) < .3), rng.integers(3, 7, k), rng.integers(0, 5, k))); u0 = (lock / 8 + .004)[:, None, None] + np.array([0, .117])[None, None]; vv = (1 - np.linspace(.01, .99, rows))[None, :, None]; tex = np.stack(np.broadcast_arrays(u0, vv), -1) * np.ones((k, rows, 2, 1))
 # what lies nearer the crown lies on top
 o = np.argsort(-np.linalg.norm((p - CROWN) * [1, 1.3, 1], axis=1) + .02 * front); pos, nor, tex = pos[o], nor[o], tex[o]; ix = np.concatenate([np.array([[0, 1, 2], [2, 1, 3]]) + 2 * r for r in range(rows - 1)]); ix = (ix[None] + (np.arange(k) * rows * 2)[:, None, None]).ravel()
 json.dump(dict(pos=np.round(pos.reshape(-1, 3), 5).ravel().tolist(), nor=np.round(nor.reshape(-1, 3), 3).ravel().tolist(), uv=np.round(tex.reshape(-1, 2), 4).ravel().tolist(), ix=ix.tolist()), open(f'{DIR}/hair.json', 'w')); print(len(ix) // 3, 'triangles')
 
 def locks(N=8, w=128, h=512):
-    """Eight locks of hair, root below, tips above: colour in the strands, darker at the root."""
+    """Eight strips of hair, root below, tips above, each split into thin locks with gaps between them: the first ones close, the last ones a few loose hairs for the edge at the forehead."""
     al = np.zeros((h, w * N)); li = np.zeros((h, w * N)); yy = np.arange(h); ss = lambda x: x * x * (3 - 2 * x)
     for q in range(N):
-        cnt = [92, 74, 98, 66, 84, 70, 58, 94][q]
-        for s in range(cnt):
-            x0 = w * (.5 + .45 * (rng.random() + rng.random() - 1)); tip = h * (.62 + .37 * rng.random() ** .7); t = yy / tip; bend = (rng.random() - .5) * 34; gather = .05 + .45 * rng.random(); wave = 2.2 * np.sin(yy / h * (4 + 5 * rng.random()) + 6.28 * rng.random()); x = x0 + (w / 2 - x0) * gather * np.clip(t, 0, 1) ** 1.7 + bend * t * t + wave; r = 1.75 * np.clip(1 - t, 0, 1) ** .55 + .3; br = .55 + .75 * rng.random() ** 1.4; shade = br * (.42 + .58 * ss(np.clip(yy / (h * .45), 0, 1)))
-            for dx in range(-4, 5):
-                X = np.round(x).astype(int) + dx; e = np.clip(r - np.abs(X - x) + .5, 0, 1) * np.clip(yy / 26, 0, 1) * (1 - .4 * np.clip(t, 0, 1)) * (t < 1) * (X >= 2) * (X < w - 2); X = np.clip(X, 0, w - 1) + q * w; m = e > al[yy, X] * .98; li[yy[m], X[m]] = shade[m]; al[yy, X] = np.maximum(al[yy, X], e)
-    near = distance_transform_edt(al <= 0, return_distances=False, return_indices=True); li = li[near[0], near[1]]; al = np.clip((al - .1) / .5, 0, 1); col = np.array([31, 23, 18.])[None, None] * li[..., None] * 1.15; return np.dstack([np.clip(col, 0, 255), al * 255]).round().astype(np.uint8)[::-1]
+        parts, cnt, wide = [(7, 13, 1.0), (6, 14, 1.0), (7, 12, 1.0), (6, 12, .95), (6, 9, .9), (5, 9, .9), (6, 4, 1.0), (5, 4, 1.0)][q]; cx = (np.arange(parts) + .5) / parts
+        for g in rng.permutation(parts):
+            c0 = w * (.5 + (cx[g] - .5) * .9 * wide) + rng.normal() * 3; end = h * (.60 + .39 * rng.random()); lean = (rng.random() - .5) * 40; tone = .45 + 1.0 * rng.random(); sp = w / parts * .62
+            for s in range(cnt):
+                o = (rng.random() + rng.random() - 1) * sp; tip = end * (.72 + .28 * rng.random() ** .5); t = yy / tip; x = c0 + o * (1 - .82 * np.clip(t, 0, 1) ** 1.3) + lean * t * t + 1.6 * np.sin(yy / h * (3 + 4 * rng.random()) + 6.28 * rng.random()); r = 1.5 * np.clip(1 - t, 0, 1) ** .5 + .35; br = tone * (.65 + .7 * rng.random()); shade = br * (.35 + .65 * ss(np.clip(yy / (h * .4), 0, 1)))
+                for dx in range(-3, 4):
+                    X = np.round(x).astype(int) + dx; e = np.clip(r - np.abs(X - x) + .5, 0, 1) * np.clip(yy / 20, 0, 1) * (1 - .35 * np.clip(t, 0, 1)) * (t < 1) * (X >= 2) * (X < w - 2); X = np.clip(X, 0, w - 1) + q * w; m = e > al[yy, X] * .98; li[yy[m], X[m]] = shade[m]; al[yy, X] = np.maximum(al[yy, X], e)
+    near = distance_transform_edt(al <= 0, return_distances=False, return_indices=True); li = li[near[0], near[1]]; al = np.clip((al - .1) / .5, 0, 1); col = np.array([26, 20, 17.])[None, None] * li[..., None] * 1.15; return np.dstack([np.clip(col, 0, 255), al * 255]).round().astype(np.uint8)[::-1]
 Image.fromarray(locks()).save(f'{DIR}/hair.webp', quality=86, method=6, alpha_quality=88)

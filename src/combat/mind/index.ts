@@ -4,7 +4,7 @@ import { Fair } from './fair';
 import { COVER, Ground } from './ground';
 import { Mind, type Stop } from './mind';
 import { Squad } from './squad';
-import { RULES, V, flat, type Flying, type Rules, type Sign, type Stage, type V3 } from './stage';
+import { RULES, V, flat, type Rules, type Sign, type Stage, type V3 } from './stage';
 export type { Rules, Sign, Stop, Mind };
 
 export interface Join { /** men with the same word belong together; else those who stand near each other do */ squad?: string; leader?: boolean; /** the round he walks while nothing happens */ round?: Stop[] }
@@ -15,8 +15,8 @@ const mid = V();
 export class Minds implements Stage {
   readonly men: Mind[] = []; readonly squads: Squad[] = []; readonly fair: Fair; rules: Rules = { ...RULES }; ground: Ground; private set0: Partial<Rules> = {}; private cars = new Map<object, { x: number; z: number; moving: boolean }>(); private carT = 0; private seen = new Set<Fighter>(); private place: { x: number; z: number; r: number; till: number } | null = null;
   /** Milliseconds a frame for the map and all ways. */ budget = 0.9;
-  constructor(private world: World, private combat: Combat & { flying?: readonly Flying[] }) { this.ground = world.ground; this.fair = new Fair(this); combat.onNoise((at, loud, by) => { if (by === this.fighters.player) this.follow(); this.hear(at, loud, by); }); }
-  get fighters() { return this.combat.fighters; } time() { return this.world.time(); } wall(a: V3, b: V3) { return this.world.wall(a, b); } camera() { return this.world.camera(); } flying() { return this.combat.flying ?? []; } random() { return this.world.random?.() ?? Math.random(); }
+  constructor(private world: World, private combat: Combat) { this.ground = world.ground; this.fair = new Fair(this); combat.onNoise((at, loud, by) => { if (by === this.fighters.player) this.follow(); this.hear(at, loud, by); }); }
+  get fighters() { return this.combat.fighters; } time() { return this.world.time(); } wall(a: V3, b: V3) { return this.world.wall(a, b); } camera() { return this.world.camera(); } flying() { return this.combat.flying; } random() { return this.world.random?.() ?? Math.random(); }
 
   // ---- for missions ----
   /** Rules of this fight; what is not named stays as it is in RULES. */
