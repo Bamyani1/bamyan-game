@@ -1,7 +1,7 @@
 // Drives every vehicle from the bazaar to the mission places and back, and lists the drives that get stuck. Usage: node tools/qa/drive-reach.mjs [corolla,truck ...] [--dry]   (needs URL_BASE=http://localhost:PORT of a running dev server; snow on the ground unless --dry)
 import { launch } from './browser.mjs';
 process.env.BLIND ??= '1';
-const args = process.argv.slice(2), lie = args.includes('--dry') ? 0 : 1, kinds = (args.find((a) => !a.startsWith('--')) ?? 'corolla,wagon,hilux,jeep,surf,van,minibus,truck,jingle,motorbike,zarang,cargo,tractor,bicycle').split(',');
+const args = process.argv.slice(2), lie = args.includes('--dry') ? 0 : 1, kinds = (args.find((a) => !a.startsWith('--')) ?? 'corolla,wagon,hilux,jeep,surf,buggy,van,minibus,truck,jingle,motorbike,zarang,cargo,tractor,bicycle').split(',');
 // The anchors of the game, copied: the test loads only the vehicles.
 const TO = { home: [-644, -568], teahouse: [-36, -196], 'potato field': [630, 512], depot: [420, -260], garage: [752, -281], 'big Buddha': [-1002, -715], 'small Buddha': [-216, -949], 'Shahr-e Gholghola': [741, 742] };
 const b = await launch(), p = await b.newPage({ viewport: { width: 320, height: 200 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.routeWebSocket(/.*/, () => {});
@@ -9,7 +9,7 @@ await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5311'}/?qa&only=vehicl
 const stuck = await p.evaluate(async ([kinds, TO, lie]) => {
   const g = window.__game, T = window.THREE, P = g.physics, step = P.step.bind(P); let fixed; await new Promise((f) => { P.step = (d, a, x) => { fixed = x; P.step = step; f(); }; }); g.setPaused(true); g.sky.air.lie = lie;
   g.player = { position: new T.Vector3(), velocity: new T.Vector3(), root: new T.Object3D(), yaw: 0, health: 100, maxHealth: 100, state: 'scripted', vehicle: null, camera: { shake() {} }, teleport() {}, damage() {} };
-  const x = g.vehicles.ctx, M = g.player.position, out = [], HUB = [300, -235], BASE = { wagon: 'corolla', jeep: 'hilux', surf: 'hilux', minibus: 'van', jingle: 'truck', cargo: 'zarang', tractor: 'truck', bicycle: 'motorbike' }, turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v) => Math.max(-1, Math.min(1, v));
+  const x = g.vehicles.ctx, M = g.player.position, out = [], HUB = [300, -235], BASE = { wagon: 'corolla', jeep: 'hilux', surf: 'hilux', buggy: 'hilux', minibus: 'van', jingle: 'truck', cargo: 'zarang', tractor: 'truck', bicycle: 'motorbike' }, turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v) => Math.max(-1, Math.min(1, v));
   for (const k of kinds) for (const back of [false, true]) for (const [name, at] of Object.entries(TO)) {
     const r = back ? x.roads.route(...at, ...HUB) : x.roads.route(...HUB, ...at), L = [0]; for (let i = 1; i < r.length; i++) L.push(L[i - 1] + Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1])); const end = L[L.length - 1];
     const on = (d) => { let i = 1; while (i < r.length - 1 && L[i] < d) i++; const q = Math.max(0, Math.min(1, (d - L[i - 1]) / (L[i] - L[i - 1] || 1))); return [r[i - 1][0] + (r[i][0] - r[i - 1][0]) * q, r[i - 1][1] + (r[i][1] - r[i - 1][1]) * q]; };
