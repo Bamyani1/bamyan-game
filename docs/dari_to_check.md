@@ -3615,6 +3615,119 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | یکی کم شد. | One less. | Friends |
 | زیاد استند. کمی پس می‌روم. | Too many. I go back a little. | Friends |
 | اینجا کسی نماند. | Nobody left here. | Friends |
+| کاغذهایت | Your papers | Papers |
+| انتخاب کن | Choose | Papers |
+| همین را بگیر | Take this one | Papers |
+| همین را نشان بده | Show this one | Papers |
+| همین‌جا بمان | Leave them here | Papers |
+| پس بمان | Put away | Papers |
+| کاغذها را ببین | Look at the papers | Papers |
+| کاغذ را بخوان | Read the paper | Papers |
+| دلیل | Reason | Papers |
+| هیچ کاغذ نداری | You have no paper | Papers |
+| نمبر (…) | No. (…) | Papers |
+| نمبر ۱ | No. 1 | Papers |
+| کاغذ | Paper | Papers |
+| مهر | Seal | Papers |
+| نمبر | Number | Papers |
+| نوشته | Words | Papers |
+| کاغذ درست را انتخاب کن | Choose the right paper | Papers |
+| رنگ و سوراخ‌ها را با امر اصلی مقایسه کن | Compare the colour and the holes with the real order | Papers |
+| مهر کچالویی درست را انتخاب کن | Choose the right potato seal | Papers |
+| {E} آن را سر کاغذ باطله می‌زند. باز {E} همان را می‌گیرد | {E} presses it on the scrap paper. {E} once more takes it | Papers |
+| نمبر امر را بنویس | Write the number of the order | Papers |
+| نمبر آخرین امر اصلی را ببین | Look at the number of the last real order | Papers |
+| بنویس که چی کار کنند | Write what they must do | Papers |
+| جمله‌ای را انتخاب کن که در یک امر می‌آید | Choose the sentence that belongs in an order | Papers |
+| دلیل بنویس، یا جایش را خالی بمان | Write a reason, or leave it empty | Papers |
+| در امر اصلی دلیل نوشته شده؟ | Does the real order give a reason? | Papers |
+| مهر را سر امر بزن | Press the seal on the order | Papers |
+| {E} را بزن | Press {E} | Papers |
+| امر اصلی | The real order | Papers |
+| امر ما | Our order | Papers |
+| بزنش | Press it | Papers |
+| مهر را بزن | Press the seal | Papers |
+| خالی بمان | Leave it empty | Papers |
+| این چاپ را با مهر امر اصلی مقایسه کن. | Compare this print with the seal on the real order. | Papers |
+| همه چیزش تیار است. حالا مهر سرش می‌آید. | Every part is there. Now the seal comes on it. | Papers |
+| همه چیز درست است. هیچ‌کس نمی‌فهمد که اصلی نیست. | Everything is right. Nobody will see that it is not real. | Papers |
+| صبر کن. کاغذش درست نیست. باز ببینش. | Wait. The paper is not right. Look at it again. | Papers |
+| صبر کن. مهرش درست نیست. باز ببینش. | Wait. The seal is not right. Look at it again. | Papers |
+| صبر کن. نمبرش درست نیست. باز ببینش. | Wait. The number is not right. Look at it again. | Papers |
+| صبر کن. نوشته‌اش درست نیست. باز بخوانش. | Wait. The words are not right. Read them again. | Papers |
+| صبر کن. در جای دلیل یک چیز درست نیست. امر اصلی را باز ببین. | Wait. Something is wrong with the reason. Look at the real order again. | Papers |
+| همان کاغذ را بگیر که رنگش مثل امر اصلی است و همان دو سوراخ را دارد. | Take the paper that has the same colour as the real order, and the same two holes. | Papers |
+| در کچالو همه چیز باید چپه باشد، مثل آیینه. باز چاپش درست می‌آید. | On the potato everything must stand the wrong way round, as in a mirror. Then the print is right. | Papers |
+| امر بعدی نمبر بعدی را دارد: یکی زیادتر از امر آخر. | The next order has the next number: one more than the last one. | Papers |
+| امر اصلی دلیل ندارد. پس از ما هم ندارد. | The real order gives no reason. Then ours gives none. | Papers |
+| مزار شریف، نمبر ۲۱۲ |  | Papers |
+| به |  | Papers |
+| میدان | به | Papers |
+| سمال | میدان | Papers |
+| فریا | سمال | Papers |
+| نفر | فریا | Papers |
+| و | نفر | Papers |
+| تفنم | و | Papers |
+| روان | تفنم | Papers |
+| کنید | روان | Papers |
+| ش |  | Papers |
+| د |  | Papers |
+| گ |  | Papers |
+| سیم |  | Papers |
+| امر نمبر ۲۱۲ | Order No. 212 | Papers |
+| لشکر تاریک · مزار | THE DARK ARMY · MAZAR | Papers |
+| به میدان سمال فریا نفر و تفنم روان کنید. | SEND MEW AND RIFLIS TO THE YARR IN THE NORTH TOMORREW. | Papers |
+| یک خط برای سی نفر | A letter for thirty men | Papers |
+| ده نفر به میدان گور مار. دیگران بمانند. | Ten men to the yard at Gur-e Mar. The others stay. | Papers |
+| همه نفر و سلاح به میدان گور مار. همین حالا. | All men and weapons to the yard at Gur-e Mar. Now. | Papers |
+| لطفاً هر وقت که وقت داشتید، به میدان گور مار بیایید. | Please come to the yard at Gur-e Mar when you have time. | Papers |
+| همه‌شان باید بروند، با همه چیز، و همین حالا. | All of them must go, with everything, and at once. | Papers |
+| دشمن نزدیک است | The enemy is near | Papers |
+| پوسته باید پاک شود | The post must be cleaned | Papers |
+| کاغذ نوبت | Turn slip | Papers |
+| کاغذ نوبت · تنگی | TURN SLIP · THE GORGE | Papers |
+| روز | Day | Papers |
+| دوشنبه | Monday | Papers |
+| طرف | Direction | Papers |
+| طرف شمال | To the north | Papers |
+| لاری | Truck | Papers |
+| ۲۷ | 27 | Papers |
+| بار | Load | Papers |
+| پیاز | Onions | Papers |
+| سه‌شنبه | Tuesday | Papers |
+| طرف جنوب | To the south | Papers |
+| ۳۱ | 31 | Papers |
+| آرد | Flour | Papers |
+| ۴۴ | 44 | Papers |
+| کچالو، یک گوسفند | Potatoes, one sheep | Papers |
+| مهر نباشد، راه هم نیست. | No stamp, no gorge. | Papers |
+| این از دیروز است. امروز سه‌شنبه است. | This one is from yesterday. Today is Tuesday. | Papers |
+| این برای طرف جنوب است. تو طرف شمال می‌روی. | This one is for the south. You drive to the north. | Papers |
+| نمبر لاری‌ات دیگر است. | Your truck has another number. | Papers |
+| مهر دارد. برو. | It has a stamp. Go. | Papers |
+| ریل ۷، نه واگون |  | Papers |
+| ۱ |  | Papers |
+| آرد | ۱ | Papers |
+| ۲ |   | Papers |
+| سمنت | ۲ | Papers |
+| ۳ |   | Papers |
+| شکآ | ۳ | Papers |
+| ۴ |   | Papers |
+| نمخ | ۴ | Papers |
+| ۵ |   | Papers |
+| برنر | ۵ | Papers |
+| ۶ |   | Papers |
+| چوب | ۶ | Papers |
+| ۷ |   | Papers |
+| زغال | ۷ | Papers |
+| ۸ |   | Papers |
+| تیل | ۸ | Papers |
+| ۹ |   | Papers |
+| سامان | ۹ | Papers |
+| ر |  | Papers |
+| ک |  | Papers |
+| ج |  | Papers |
+| آخر |  | Papers |
 | گرگک | Gorgak | The Night They Came |
 | شبی که آمدند | The Night They Came | The Night They Came |
 | شب از نیم گذشته. لشکر تاریک به دره رسیده | Past midnight. The Dark Army is in the valley | The Night They Came |
@@ -4102,7 +4215,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | موتر خاکستری را باز کن | Open the grey van | The Road North |
 | پیش دروازه پهلویش {E} را بزن | Press {E} at its side door | The Road North |
 | بگو | Say it | The Road North |
-| انتخاب کن | Choose | The Road North |
 | لست | The list | The Road North |
 | لست را بمان | Put the list away | The Road North |
 | ببین | Look | The Road North |
@@ -4384,7 +4496,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {X} پس | {X} back | Forty Families |
 | قریه بالا | Upper village | Forty Families |
 | سرک دره | Valley road | Forty Families |
-| لاری | Truck | Forty Families |
 | (…) پیره‌دار | (…) guards | Forty Families |
 | ۱ پیره‌دار | 1 guard | Forty Families |
 | در هر لاری یک چیز را خراب کن | Break something on each truck | Forty Families |
@@ -4513,7 +4624,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیره‌دار | باید | Wrong Number |
 | روان | پیره‌دار | Wrong Number |
 | کند | روان | Wrong Number |
-| د |  | Wrong Number |
 | ح |  | Wrong Number |
 | ل |  | Wrong Number |
 | زند |  | Wrong Number |
@@ -4767,7 +4877,6 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تا صندوق ۵ از ۵ پایین شو | Climb down to box 5 of 5 | 09_cliff |
 | سر یک لبه پایین‌تر از توست، طرف راست | It stands on a ledge below you, to the right | 09_cliff |
 | پیش صندوق ۵ از ۵ زانو بزن | Kneel at box 5 of 5 | 09_cliff |
-| {E} را بزن | Press {E} | 09_cliff |
 | صندوق ششم را در مغاره کهنه پیدا کن | Find the sixth box in the old cave | 09_cliff |
 | هر چه نزدیک شوی، سوزن بالا می‌رود. از پیره‌دار دور باش | The needle rises as you come closer. Keep away from the guard | 09_cliff |
 | پیش صندوق ششم زانو بزن | Kneel at the sixth box | 09_cliff |
