@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types';
-import { KIND } from './mapdraw';
 import { calm } from './index';
 type P2 = [number, number];
 const MOST = 14;
@@ -14,8 +13,9 @@ export const long = (w: P2[]) => { let d = 0; for (let i = 1; i < w.length; i++)
 export class Way {
   private mesh: THREE.InstancedMesh; private a = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1); private o = new THREE.Object3D();
   constructor(private g: Game) {
-    const s = new THREE.Shape([[-0.8, -0.34], [0, 0.36], [0.8, -0.34], [0.8, 0.02], [0, 0.72], [-0.8, 0.02]].map(([x, y]) => new THREE.Vector2(x, y))), geo = new THREE.ShapeGeometry(s).rotateX(Math.PI / 2); geo.setAttribute('a', this.a); this.a.setUsage(THREE.DynamicDrawUsage);
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { c: { value: new THREE.Color(KIND.objective).multiplyScalar(1.4) } }, vertexShader: 'attribute float a; varying float v; void main(){ v=a; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying float v; uniform vec3 c; void main(){ gl_FragColor=vec4(c,v); }' });
+    /* a dark edge below, the colour on top: it has to be seen on pale dust and on black asphalt */ const chevron = (e: number) => new THREE.Shape([[-0.8 - e, -0.34 - e], [0, 0.36 - e * 1.3], [0.8 + e, -0.34 - e], [0.8 + e, 0.02 + e], [0, 0.72 + e * 1.4], [-0.8 - e, 0.02 + e]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const geo = new THREE.ShapeGeometry([chevron(0.1), chevron(0)]).rotateX(Math.PI / 2); geo.setAttribute('top', new THREE.BufferAttribute(new Float32Array(12).fill(1, 6), 1)); geo.setAttribute('a', this.a); this.a.setUsage(THREE.DynamicDrawUsage);
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, uniforms: { c: { value: new THREE.Color('#ffa81c').multiplyScalar(1.5) } }, vertexShader: 'attribute float a, top; varying vec2 v; void main(){ v=vec2(a,top); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform vec3 c; void main(){ gl_FragColor=vec4(mix(vec3(.05,.03,.02),c,v.y),v.x*mix(.6,1.,v.y)); }' });
     this.mesh = new THREE.InstancedMesh(geo, mat, MOST); this.mesh.name = 'goal-way'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 19; this.mesh.castShadow = this.mesh.receiveShadow = false; this.mesh.visible = false;
   }
   /** Prepared while the game loads. */
@@ -27,7 +27,7 @@ export class Way {
     let i = 1, d = 0; for (let r = Math.floor((all - near) / gap) * gap; r > 1 && n < MOST; r -= gap) {
       const want = all - r; if (want > far) break; let l = Math.hypot(rest[i][0] - rest[i - 1][0], rest[i][1] - rest[i - 1][1]); while (d + l < want && i < rest.length - 1) { d += l; i++; l = Math.hypot(rest[i][0] - rest[i - 1][0], rest[i][1] - rest[i - 1][1]); }
       const k = Math.min(1, (want - d) / (l || 1)), ux = (rest[i][0] - rest[i - 1][0]) / (l || 1), uz = (rest[i][1] - rest[i - 1][1]) / (l || 1), x = rest[i - 1][0] + ux * l * k, z = rest[i - 1][1] + uz * l * k, y0 = g.world.heightAt(x - ux * 0.5, z - uz * 0.5), y1 = g.world.heightAt(x + ux * 0.5, z + uz * 0.5);
-      this.o.position.set(x, (y0 + y1) / 2 + 0.07, z); this.o.rotation.set(-Math.atan2(y1 - y0, 1), Math.atan2(ux, uz), 0, 'YXZ'); /* long, because he sees them from low down */ this.o.scale.set(car ? 1.9 : 0.9, 1, car ? 4 : 1.5); this.o.updateMatrix(); m.setMatrixAt(n, this.o.matrix); this.a.array[n++] = (0.88 - beat + beat * Math.cos(want * 0.16 - g.time * 5)) * Math.min(1, (want - near + 1) / (gap * 0.8)) * Math.min(1, (far - want) / (far * 0.35));
+      this.o.position.set(x, (y0 + y1) / 2 + 0.07, z); this.o.rotation.set(-Math.atan2(y1 - y0, 1), Math.atan2(ux, uz), 0, 'YXZ'); /* long, because he sees them from low down */ this.o.scale.set(car ? 1.9 : 0.9, 1, car ? 4 : 1.5); this.o.updateMatrix(); m.setMatrixAt(n, this.o.matrix); this.a.array[n++] = (0.95 - beat + beat * Math.cos(want * 0.16 - g.time * 5)) * Math.min(1, (want - near + 1) / 2) * Math.min(1, (far - want) / (far * 0.35));
     }
     m.count = n; m.instanceMatrix.needsUpdate = this.a.needsUpdate = true;
   }

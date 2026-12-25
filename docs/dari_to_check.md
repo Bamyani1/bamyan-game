@@ -1802,6 +1802,11 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - در بازار، بدون ماموریت. داستان‌تان می‌ماند. : "In the bazaar, with no mission. Your story is kept." : under it
 - حالی ماموریت نیست. J سفر، کار و بازی را نشان می‌دهد. M نقشه را باز می‌کند. : "No mission now. J shows trips, work and games. M opens the map." : hint when free play begins
 - بیرون شدن از ماموریت : "Leave mission" : line in the pause menu
+- بامیان، پس از ماموریت‌های‌تان. : "Bamyan, after your missions." : under Free play on the page of Sangar
+- حالی ماموریت نیست. ماموریت بعدی در مینو است. : "No mission now. The next one is in the menu." : hint when free play of Sangar begins
+- ماموریت بعدی : "Next mission" : pause menu, under the name of the mission
+- کی سرگروه باشد؟ : "Who leads?" : question before a mission of Sangar
+- جان محسن، لطیف، رویا، علی : "Jan Mohsen, Latif, Roya, Ali" : the answers
 
 ### Guide book (src/ui/guidedari.ts)
 
@@ -2577,7 +2582,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | لشکر تاریک | the Dark Army | names |
 | سردار | Sardar | names |
 | قومندان قادر | Commander Qader | names |
+| جان محسن | Jan Mohsen | names |
 | لطیف | Latif | names |
+| رویا | Roya | names |
+| علی | Ali | names |
 | عنایت | Enayat | names |
 | بام لطیف | Latif's Roof | Latif's Roof |
 | یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Latif's Roof |

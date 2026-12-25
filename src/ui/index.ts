@@ -75,7 +75,7 @@ export class Hud implements UiApi {
   private ground: Way; private path: boolean | [number, number][] | null = null; way(w: boolean | [number, number][] | null) { if (w === this.path) return; this.path = w; this.routeT = 0; if (w !== true) this.route = []; }
   far() { const t = this.target(), p = this.g.player.position; if (!t) return null; const w = this.route, e = w[w.length - 1]; if (w.length < 2 || this.waypoint) return t.distanceTo(p); const { rest, off } = ahead(w, p.x, p.z); return off + long(rest) + Math.hypot(e[0] - t.x, e[1] - t.z); }
   private goalT: Words = ''; /** goal and hint as on screen, for the pause menu */ get aim(): [Words, Words] { if (this.tickT > 0) return [this.then[0] ?? '', this.then[1] ?? '']; return this.obj.hidden ? ['', ''] : [this.goalT, this.det]; }
-  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; return this.talk.say(who, text, dari, secs); }
+  say(who: string, text: string | Pair, dari?: string, secs = 0) { if (typeof text !== 'string') [text, dari] = text; const h = this.g.missions?.hero, name = (s: string) => (h && s.includes('{hero') ? s.replaceAll('{hero}', h[0]).replaceAll('{hero-dari}', h[1]) : s); return this.talk.say(name(who), name(text), dari && name(dari), secs); }
   remark(who: string, line: Pair) { if (!this.talk.busy) void this.say(who, line); }
   /** New words for the line that is on screen now, such as a voice that gets clearer. */
   reword(line: Pair) { this.talk.reword(line); }
