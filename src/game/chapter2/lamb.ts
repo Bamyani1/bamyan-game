@@ -43,7 +43,7 @@ function aback(m: Run) {
   P.pose = pose; P.posed = posed; let on = true; return () => { if (!on) return; on = false; g.heritage.lantern(false); if (P.pose === pose) { P.pose = P.posed = null; const q = P.rig; if (q) { q.palms[0].w = q.palms[1].w = 0; q.bend = 0; } } P.carry(null); pack.removeFromParent(); s.root.removeFromParent(); };
 }
 export const lamb: Mission = {
-  id: 'lamb', title: 'The Lost Lamb', dari: 'برهٔ گم‌شده', sub: ['Call him, then stand still and listen.', 'صدایش کن، باز ایستاد شو و گوش بگیر.'], why: ['Gul\'s grandson Omid went up the mountain for a lost lamb and has not come home. Find him.', 'امید، نواسه گل، پشت یک برهٔ گم‌شده به کوه رفته و پس نیامده. پیدایش کن.'], at: 'teahouse_door', hour: 20.6, traffic: 0.1, ambient: 0.2, heat: false, sky: { season: 'autumn', weather: 'windy' }, pay: 300,
+  id: 'lamb', title: 'The Lost Lamb', dari: 'برهٔ گم‌شده', sub: ['Call him, then stand still and listen.', 'صدایش کن، باز ایستاد شو و گوش بگیر.'], why: ['Gul\'s grandson Omid went up the mountain for a lost lamb and has not come home. Find him.', 'امید، نواسه گل، پشت یک بره گم‌شده به کوه رفته و پس نیامده. پیدایش کن.'], at: 'teahouse_door', hour: 20.6, traffic: 0.1, ambient: 0.2, heat: false, sky: { season: 'autumn', weather: 'windy' }, pay: 300,
   steps: [
     { id: 'call', back: (m) => { m.put(outside(m.g)); }, enter: async (m) => {
       const g = m.g, P = g.player; g.audio.music('explore'); const ring = raise(P, phone()); m.after(() => ring.end()); ring.up(1e9, true); const s = (az: number, d = 2.2, fov = 36) => () => m.shot(() => P.position, P.yaw, { az, d, h: 1.6, look: 1.48, fov }), W = 'A woman (phone)';

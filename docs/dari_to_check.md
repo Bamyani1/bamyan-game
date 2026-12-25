@@ -1513,7 +1513,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | باز ماشین یخ می‌زند. پس زیادتر از ضرورت ایستاد نشو. | Then the engine freezes. So do not stop longer than you must. | White Road |
 | سرک سفید | White road | White Road |
 | در بین پایه‌ها باش. برف‌کوچ خرد تیز رفتن می‌خواهد، کلانش یک طرف پایین‌تر دارد. اگر بند ماندی: کمی پس برو، باز پیش. | Stay between the poles. A low drift needs speed, a high one has a lower side. When you are stuck: back a little, and again. | White Road |
-| از پشت پایه‌ها تا مینی‌بس برو | Follow the poles to the minibus | White Road |
+| از پشت پایه‌ها تا موتر کابل برو | Follow the poles to the bus | White Road |
 | پس به پیکپ بالا شو | Get back in the pickup | White Road |
 | پهلویش {F} را بزن | Press F next to it | White Road |
 | سر چهارراهی دست راست برو. آنجا پایه نیست: آهسته بران. | Turn right at the crossing. No poles stand there: drive slowly. | White Road |
@@ -1532,7 +1532,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | پنجاه متر است. با آن راه پس آمدن را می‌یابی. | It is fifty metres long. With it you find the way back. | White Road |
 | ریسمان را بسته کن | Tie the rope | White Road |
 | تا آخر ریسمان برو و دور پیکپ یک حلقه بگرد. کسی تق‌تق می‌کند. | Go to the end of the rope and walk in a circle round the pickup. Somebody is knocking. | White Road |
-| مینی‌بس را پیدا کن | Find the minibus | White Road |
+| موتر کابل را پیدا کن | Find the bus | White Road |
 | با ریسمان | On the rope | White Road |
 | برو تا ریسمان سخت شود، باز به حلقه بگرد. حلقه روی زمین نشان می‌دهد که تق‌تق از کجا می‌آید. | Walk out until the rope is tight, then round in a circle. The ring shows where the knocking comes from. | White Road |
 | جواب تق‌تق را بده | Knock back | White Road |
@@ -1553,7 +1553,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | آن طرف کی بیل می‌زند؟ | Who is digging on the other side? | White Road |
 | همان نفر شهری. بمانش، خوب می‌زند. | The man from the city. Let him, he does it well. | White Road |
 | هر چهار تایر خلاص شد. حالا شما را کش کرده می‌توانم. | All four wheels are free. Now I can pull you out. | White Road |
-| مینی‌بس را پس به سرک کش کن | Pull the minibus back to the road | White Road |
+| موتر کابل را پس به سرک کش کن | Pull the bus back to the road | White Road |
 | آرام، وقتی تیله می‌کنند. (…) ریسمان مانده | Gently, when they push. (…) (…) left | White Road |
 | ریسمان | The rope | White Road |
 | آهسته سختش کن. وقتی تیله می‌کنند کش کن، در بینش ایلا کن. با تکان تیز کنده می‌شود. | Tighten it slowly. Pull when they push, let go in between. A jerk snaps it. | White Road |
@@ -2592,13 +2592,13 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | (…) ثانیه مانده | (…) seconds left | game/run.ts |
 | حالا ماموریت نیست. ماموریت بعدی در مینو است. | No mission now. The next one is in the menu. | game/missions.ts |
 | بامیان، بعد از ماموریت‌هایت. | Bamyan, after your missions. | ui/menus.ts |
-| یک بیگانه از شهر، از هر کس پشت گل پرسان می‌کند. پشتش برو و بفهم که چی می‌خواهد. | A stranger from the city asks everybody about Gul. Follow him and find out what he wants. | game/chapter2/guest.ts |
+| یک بیگانه از شهر، از هر کس گل را پرسان می‌کند. پشتش برو و بفهم که چی می‌خواهد. | A stranger from the city asks everybody about Gul. Follow him and find out what he wants. | game/chapter2/guest.ts |
 | کچالوی تمام قریه در این لاری است. پیش از یخ‌زدگی امشب پایینش ببر. | The potatoes of the whole village are on this truck. Bring them down before the frost comes tonight. | game/chapter2/hot.ts |
-| امید، نواسه گل، پشت یک برهٔ گم‌شده به کوه رفته و پس نیامده. پیدایش کن. | Gul's grandson Omid went up the mountain for a lost lamb and has not come home. Find him. | game/chapter2/lamb.ts |
-| فرید در کوه لغزیده و بالا شده نمی‌تواند. با ریسمان پایین برو و پس بیارش. | Farid slipped on the cliff and cannot climb up. Go down on the rope and bring him back. | game/chapter2/ledge.ts |
+| امید، نواسه گل، پشت یک بره گم‌شده به کوه رفته و پس نیامده. پیدایش کن. | Gul's grandson Omid went up the mountain for a lost lamb and has not come home. Find him. | game/chapter2/lamb.ts |
+| فرید در کوه لخشیده و بالا شده نمی‌تواند. با ریسمان پایین برو و پس بیارش. | Farid slipped on the cliff and cannot climb up. Go down on the rope and bring him back. | game/chapter2/ledge.ts |
 | شاید عکس‌های کهنه نشان بدهد که دست دوم نقاشی کجا بود. جایی را پیدا کن که عکس‌ها گرفته شده. | Old pictures of the cliff may show where the second painted hand was. Find the places where they were taken. | game/chapter2/photo.ts |
 | پیکپ کاکا تایر نو کار دارد و جایزه تایر است. یک دور، شش موترسایکل. | Kaka's pickup needs new tyres, and tyres are the prize. One round, six motorbikes. | game/chapter2/race.ts |
-| یک مینی‌بس با یازده نفر در برف‌باد گم شده و پولیس رسیده نمی‌تواند. پیدایشان کن. | A minibus with eleven people is lost in the snowstorm, and the police cannot get there. Find them. | game/chapter2/road.ts |
+| موتر کابل با یازده نفر در برف‌باد گم شده و پولیس رسیده نمی‌تواند. پیدایش کن. | The bus to Kabul is lost in the snowstorm with eleven people, and the police cannot get there. Find it. | game/chapter2/road.ts |
 | امشب دره برق ندارد و شهمامه چراغ ندارد. از پیش صلصال پیاده برایش شعله ببر. | The valley has no light tonight, and Shahmama has no lamp. Carry her a flame from Salsal, on foot. | game/chapter2/shahmama.ts |
 
 ### Sangar
@@ -2701,7 +2701,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیش دروازه بیا، باز مه اینجا بالا می‌شوم. | Come to the door, then I climb up here. | Latif's Roof |
 | وقتی نور از طرفت گشت، برو. نزدیک خانه‌ها باش، تا پیش جنراتور. | When the light turns away from you, go. Keep close to the houses, as far as the generator. | Latif's Roof |
 | اگر نور آمد، پشت چیزی خم شو و شور نخور. | If the light comes, get down behind something and do not move. | Latif's Roof |
-| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم. | The police post is at the end of this road. From one cover to the next, and wait when the light comes. | Latif's Roof |
+| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم. | The police post is at the end of this road. I go from one cover to the next, and wait when the light comes. | Latif's Roof |
 | تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است. | Kaka's rifle is in the long wooden crate beside the hut. | Latif's Roof |
 | کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم. | Somebody is still out there. I look over the sandbags and find him. | Latif's Roof |
 | پشت کنج خانه‌ها پت می‌شوند. صبر کن تا یکی بیرون شود. | They hide behind the corners of the houses. Wait until one comes out. | Latif's Roof |
