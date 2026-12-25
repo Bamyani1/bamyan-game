@@ -68,8 +68,8 @@ def cover(g: Frame, raw: Path, H: np.ndarray, R: list[dict], W: list[dict], ring
     out["kind"] = np.where(pid > 0, out["kind"], np.floor(cr / 40 + .5)).astype(np.uint8); out["color"] = colour(g, y, H, top, rd, hd, rv); return out
 
 def colour(g: Frame, y: Year, H: np.ndarray, top: np.ndarray, rd: np.ndarray, hd: np.ndarray, rv: np.ndarray) -> np.ndarray:
-    """light of open ground without the light on the slopes; plants, roads and roofs are filled from around"""
-    sun = np.radians([64., 125.]); Hb = blur(H, 4); wide = [4, 14, 50, 160]; open_ = (maximum_filter(top, 9) < .2) & (rd > 4) & (hd > 5) & (rv > 9); wt = blur(open_.astype(F32), 1.5) * open_ + 1e-5; m = np.clip(blur(open_.astype(F32), 2) * 2 - 1, 0, 1); out = np.empty((*g.shape, 3), F32); den = [Soft(lambda r: wt[r], g.shape, q) for q in wide]; light = np.empty(g.shape, F32)
+    """light of open ground without the light on the slopes; plants, roads and roofs are filled from around, but never with marble or a tin roof: what is much brighter than its surroundings colours only its own place"""
+    sun = np.radians([64., 125.]); Hb = blur(H, 4); wide = [4, 14, 50, 160]; open_ = (maximum_filter(top, 9) < .2) & (rd > 4) & (hd > 5) & (rv > 9); bright = y.up(sum(y.ground(b) for b in ("red", "green", "blue"))); wt = blur(open_.astype(F32), 1.5) * open_ * (bright < 1.25 * blur(bright, 60)) + 1e-5; m = np.clip(blur(open_.astype(F32), 2) * 2 - 1, 0, 1); out = np.empty((*g.shape, 3), F32); den = [Soft(lambda r: wt[r], g.shape, q) for q in wide]; light = np.empty(g.shape, F32)
     for r in strips(g.h): gz, gx = tilt(Hb, r, 2.); k = 1 / np.sqrt(1 + gx**2 + gz**2); light[r] = np.clip(1 + .8 * (k * (math.sin(sun[0]) + math.cos(sun[0]) * (-gx * math.sin(sun[1]) + gz * math.cos(sun[1]))) / math.sin(sun[0]) - 1), .55, 1.4)
     for j, b in enumerate(("red", "green", "blue")):
         a = y.up(y.ground(b)) / light; v_ = [Soft(lambda r: a[r] * wt[r], g.shape, q) for q in wide]
