@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Npc, V3 } from '../../../../core/types';
 import { SOLID } from '../../../../core/physics';
-import type { Run } from '../../../run';
+import type { Run } from '../../../run'; import { rank } from '../../../../actors/people';
 import { GUARD, HEY, NOTE, NOTICED, DO, GOAL, TEACH } from './words';
 /** Men without rifles who walk a round and look about. Whoever is seen too long has to fight them with his fists. */
 export interface Man { n: Npc; way: V3[]; k: number; sus: number; walking: boolean; wait: number }
@@ -12,7 +12,7 @@ export class Watch {
   get alive() { return this.men.filter((c) => !c.n.down); }
   get angry() { return this.men.some((c) => c.n.hostile && !c.n.down); }
   add(id: string, way: V3[], start = 0) {
-    const { m } = this, g = m.g, P = g.player, p = way[start], q = way[(start + 1) % way.length], n = m.person(id, 'looter_a', GUARD, { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(q.x - p.x, q.z - p.z) }, { health: 45, look: 1 + this.men.length }), c: Man = { n, way, k: (start + 1) % way.length, sus: 0, walking: false, wait: 0.4 }; this.men.push(c);
+    const { m } = this, g = m.g, P = g.player, army = rank('raider', this.men.length), p = way[start], q = way[(start + 1) % way.length], n = m.person(id, army.model, GUARD, { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(q.x - p.x, q.z - p.z) }, { health: 45, look: army.look }), c: Man = { n, way, k: (start + 1) % way.length, sus: 0, walking: false, wait: 0.4 }; this.men.push(c);
     g.ui.mark({ id, pos: () => n.position, kind: 'enemy', facing: () => n.yaw, sight: this.eyes.far }); g.interact.add({ id, pos: () => n.position, r: 1.7, label: DO.knock, priority: 6, enabled: () => { if (n.down || n.hostile) return false; const x = P.position.x - n.position.x, z = P.position.z - n.position.z; return Math.cos(n.yaw) * z + Math.sin(n.yaw) * x < 0; }, run: () => { void P.play('punch_r'); n.hit(999, P.position); g.audio.play('thud', { pos: n.position }); g.ui.unmark(id); } }); m.after(() => { g.ui.unmark(id); g.interact.remove(id); }); return c;
   }
   /** Away with all of them. */
