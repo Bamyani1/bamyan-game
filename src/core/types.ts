@@ -175,7 +175,7 @@ export interface UiApi {
   /** Other words for the line that is on the screen now. */
   reword(line: Pair): void;
   /** Empties the subtitle queue; pending lines resolve. */
-  hush(): void; /** somebody speaks, or waits to speak */ readonly talking: boolean;
+  hush(): void; /** somebody speaks, or waits to speak */ readonly talking: boolean; /** the title of a mission stands on the screen, and hides the goal */ readonly titled: boolean;
   /** Something laid over the view, under everything else on the screen. null takes it away. */
   over(e: HTMLElement | null): void;
   /** The map in the corner; off where nobody could read one. A new mission has it back. */
