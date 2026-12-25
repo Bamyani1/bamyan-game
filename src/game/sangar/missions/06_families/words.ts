@@ -39,7 +39,7 @@ export const FIGHT = {
   go: [FRIEND, 'Now. Go from wall to wall, and take one truck at a time.', 'حالا. از یک دیوار به دیوار دیگر برو، و لاری‌ها را یکی‌یکی آزاد کن.', 4],
   runs: [HERO, 'He is running away. Let him run.', 'می‌گریزد. بمانش که بگریزد.', 2.4],
   free: (n: number): Line => [M, n ? `This truck is free. We are coming for the sacks! ${n === 1 ? 'One truck is' : 'Two trucks are'} still guarded.` : 'All three trucks are free!', n ? `این لاری آزاد شد. پشت بوجی‌ها می‌آییم! ${n === 1 ? 'یک لاری' : 'دو لاری'} هنوز پیره‌دار دارد.` : 'هر سه لاری آزاد شد!', 4],
-  engine: [FRIEND, 'I hear an engine from the valley. That is the gun truck. Everybody into the houses! You, behind a wall!', 'از طرف دره صدای ماشین می‌آید. موتر ماشیندار است. همه به خانه‌ها بروید! تو پشت دیوار شو!', 5.4],
+  engine: [FRIEND, 'The gun truck! Neighbours, into the houses! You, behind a wall!', 'موتر ماشیندار آمد! همسایه‌ها، به خانه‌ها! تو پشت دیوار شو!', 4],
   over: [FRIEND, 'The gun truck is finished. Now the rest of the sacks, before they send more.', 'کار موتر ماشیندار خلاص شد. حالا باقی بوجی‌ها، پیش از این که دیگران را روان کنند.', 4.6],
 } satisfies Record<string, Line | ((...a: never[]) => Line) | Record<Fault, Line>>;
 export const END = {

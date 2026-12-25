@@ -6,17 +6,17 @@ import { sack } from '../../../kit';
 import type { Run } from '../../../run';
 import { flat, V, wrap } from '../../noise';
 import type { Flour } from './street';
-import { place } from './street';
+import { doorway, place } from './street';
 import { DO } from './words';
 /** The neighbours: as soon as a truck is free they come out of their houses and carry the flour home, on their shoulders and on donkeys. */
-interface Door { x: number; y: number; z: number; yaw: number; heap: number }
+interface Door { x: number; y: number; z: number; yaw: number; heap: number; /** how wide and high, when it is a real door */ w?: number; h?: number; open?: boolean }
 interface Hand { n: Person; truck: number; door: Door; leg: 'out' | 'take' | 'home' | 'put'; t: number; load: THREE.Object3D[]; ass: Beast | null; v: number; k: number }
 const WHO: [NpcModel, string, number][] = [['man_b', 'Neighbour', 3], ['woman_b', 'Neighbour', 2], ['man_c', 'Neighbour', 6], ['elder_man', 'Old neighbour', 1], ['woman_a', 'Neighbour', 4], ['man_a', 'Neighbour', 8], ['man_b', 'Neighbour', 9], ['woman_b', 'Neighbour', 7], ['man_c', 'Neighbour', 10]];
 const HOLD = new THREE.Matrix4(), OUT = 1.3, LEG = 17;
 export class Porters {
   /** sacks that are safe */ home = 0; hands: Hand[] = []; /** they stay in the houses while the gun truck shoots */ hidden = false; doors: Door[][] = []; mine: THREE.Object3D | null = null; /** the last sacks on each truck wait for him */ own = [2, 2, 2]; onHome: (n: number) => void = () => {}; private serial = 0;
   constructor(private m: Run, private loads: Flour[], at: number[]) {
-    const D = (m.g.world as unknown as { doors?: Float32Array }).doors; this.doors = loads.map((_, i) => { const c = place(m, at[i] - 4.4), l: Door[] = []; for (let k = 0; D && k < D.length; k += 4) { const q = { x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], heap: 0 }, r = flat(q, c); if (r > 7 && r < 62 && Math.abs(q.y - c.y) < 9) l.push(q); } l.sort((a, b) => flat(a, c) - flat(b, c)); while (l.length < 3) { const p = place(m, at[i] - 20 - l.length * 9, l.length % 2 ? 7 : -7); l.push({ ...p, heap: 0 }); } return l.slice(0, 3); });
+    const { doors: D, doorSize: Z } = m.g.world as unknown as { doors?: Float32Array; doorSize?: Float32Array }; this.doors = loads.map((_, i) => { const c = place(m, at[i] - 4.4), l: Door[] = []; for (let k = 0; D && k < D.length; k += 4) { const q = { x: D[k], y: D[k + 1], z: D[k + 2], yaw: D[k + 3], heap: 0, w: Z?.[k / 2], h: Z?.[k / 2 + 1] }, r = flat(q, c); if (r > 7 && r < 62 && Math.abs(q.y - c.y) < 9) l.push(q); } l.sort((a, b) => flat(a, c) - flat(b, c)); while (l.length < 3) { const p = place(m, at[i] - 20 - l.length * 9, l.length % 2 ? 7 : -7); l.push({ ...p, heap: 0 }); } return l.slice(0, 3); });
     m.each((dt) => this.tick(dt), true); m.after(() => { for (const h of this.hands) if (h.ass) crowd(m.g).drop(h.ass); });
   }
   /** Behind the open back of truck `i`. */
@@ -24,9 +24,11 @@ export class Porters {
   left(i: number) { return this.loads[i].on.length; }
   private spare(i: number) { return this.left(i) - this.own[i]; }
   get rest() { return this.loads.reduce((s, l) => s + l.on.length, 0) + this.hands.reduce((s, h) => s + h.load.length, 0) + (this.mine ? 1 : 0); }
+  /** The doors round truck `i` stand open from now on. */
+  unlock(i: number) { const g = this.m.g; for (const d of this.doors[i]) if (!d.open && d.w && d.h) { d.open = true; const o = doorway(d.w, d.h); o.position.set(d.x, d.y, d.z); o.rotation.y = d.yaw; g.scene.add(o); g.engine.adopt(o); g.audio.play('door_open', { pos: o.position, vol: 0.6 }); this.m.after(() => o.removeFromParent()); } }
   /** `n` people for this truck, one of them with a donkey. */
   open(i: number, n = 3) {
-    const g = this.m.g; for (let k = 0; k < n && this.hands.length < WHO.length; k++) { const [model, name, look] = WHO[this.serial % WHO.length], door = this.doors[i][k % 3], p = this.step(door), q = this.m.person('porter' + this.serial++, model, name, { ...p, yaw: door.yaw }, { look }) as unknown as Person; q.through = 1e9; let ass: Beast | null = null; if (k === 1) { ass = crowd(g).add('donkey'); ass.x = p.x + Math.cos(door.yaw) * 1.5; ass.z = p.z - Math.sin(door.yaw) * 1.5; ass.y = g.world.floorAt(ass.x, ass.z); ass.yaw = door.yaw; } this.hands.push({ n: q, truck: i, door, leg: 'put', t: k * 0.7, load: [], ass, v: 0, k }); }
+    this.unlock(i); const g = this.m.g; for (let k = 0; k < n && this.hands.length < WHO.length; k++) { const [model, name, look] = WHO[this.serial % WHO.length], door = this.doors[i][k % 3], p = this.step(door), q = this.m.person('porter' + this.serial++, model, name, { ...p, yaw: door.yaw }, { look }) as unknown as Person; q.through = 1e9; let ass: Beast | null = null; if (k === 1) { ass = crowd(g).add('donkey'); ass.x = p.x + Math.cos(door.yaw) * 1.5; ass.z = p.z - Math.sin(door.yaw) * 1.5; ass.y = g.world.floorAt(ass.x, ass.z); ass.yaw = door.yaw; } this.hands.push({ n: q, truck: i, door, leg: 'put', t: k * 0.7, load: [], ass, v: 0, k }); }
   }
   private step(d: Door, r = OUT) { const x = d.x + Math.sin(d.yaw) * r, z = d.z + Math.cos(d.yaw) * r; return { x, z, y: this.m.g.world.floorAt(x, z, d.y + 1) }; }
   /** Everybody indoors, or out again. */

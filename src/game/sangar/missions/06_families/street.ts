@@ -37,6 +37,12 @@ export function truck(m: Run, i: number, s: number, left = SACKS[i]) { const v =
 const wallGeo = once(() => {
   const o: THREE.BufferGeometry[] = [], r = (k: number) => { const q = Math.sin(k * 127.1) * 43758.5; return q - Math.floor(q); }; let k = 1; for (let row = 0; row < 8; row++) for (const side of [-1, 1]) for (let x = -1.72 + row * 0.02 + r(k) * 0.12; x < 1.6; ) { const w = 0.15 + r(k++) ** 1.6 * 0.3, h = 0.082 + r(k++) * 0.03; o.push(new THREE.DodecahedronGeometry(1, 0).rotateX(r(k++) * 6).rotateY(r(k++) * 6).scale(w / 1.75, h, 0.15 + r(k++) * 0.05).rotateZ((r(k++) - 0.5) * 0.24).translate(x + w / 2, 0.06 + row * 0.135 + r(k++) * 0.02, side * (0.15 - row * 0.008))); x += w * 0.94; } return mergeGeometries(o)!;
 });
+const night = once(() => new THREE.MeshBasicMaterial({ color: 0x120c08 }));
+/** An open front door over the painted shut one: the dark of the house, and the leaves turned out. */
+export function doorway(w = 1, h = 2) {
+  const o = new THREE.Group(), two = w > 1.4, l = two ? w / 2 : w, hole = new THREE.Mesh(new THREE.PlaneGeometry(w, h), night()); hole.position.set(0, h / 2, 0.035); o.add(hole);
+  for (const s of two ? [-1, 1] : [-1]) { const leaf = mesh(mergeGeometries([new THREE.BoxGeometry(l, h * 0.98, 0.045), ...[0.18, 0.5, 0.82].map((k) => new THREE.BoxGeometry(l * 0.9, 0.09, 0.075).translate(0, (k - 0.5) * h, 0))])!.translate((-s * l) / 2, h / 2, 0), mats().wood); leaf.position.set((s * w) / 2, 0, 0.06); leaf.rotation.y = s * 1.85; o.add(leaf); } return o;
+}
 export const wall = () => mesh(wallGeo(), mats().plaster);
 /** No house, no water and no steep ground at this point. */
 const open = (g: Game, x: number, z: number) => { const f = freeSpot(g, x, z, 2.2); return f.x === x && f.z === z; };
