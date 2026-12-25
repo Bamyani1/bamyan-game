@@ -164,10 +164,12 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         diffuseColor.rgb *= mix( vec3( 1.0 ), pTone, pSkin ) * mix( vec3( 1.0 ), pCloth, ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 ) * ( 1.0 - pEyeK ) ) * mix( vec3( 1.0 ), pTrou, k3 );
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.20 * pSkin ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.66, 0.565, 0.54 ), pSkin ); /* a life in mountain sun at 2500 m: browner, less pink */ }
         #ifdef P_BODY
+        diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.86, 0.80, 0.70 ), pSkin ); /* the hands were painted pinker than the faces */
         {
           float cl = ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 );
           if ( pCut > 0.0 && cl > 0.5 ) { if ( vBd.y < pCut ) discard; diffuseColor.rgb *= 1.0 - 0.35 * exp( - pow( ( vBd.y - pCut - 0.02 ) / 0.0018, 2.0 ) ); }
           if ( pCut > 0.0 && k3 > 0.5 ) { diffuseColor.rgb *= 0.92 + 0.16 * step( 0.5, fract( ( vMapUv.x + vMapUv.y ) * 420.0 ) ) * ( 1.0 - smoothstep( 1.0, 3.0, vViewPosition.z ) ); diffuseColor.rgb *= 1.0 + 0.22 * exp( - pow( ( vBd.y - pCut * 0.62 ) / 0.13, 2.0 ) ) * smoothstep( 0.0, 0.06, vBd.z ); diffuseColor.rgb *= 1.0 - 0.45 * smoothstep( pCut - 0.045, pCut, vBd.y ); } /* twill, worn thighs, shade under the shirt */
+          if ( pCut <= 0.0 && pLady < 0.5 ) diffuseColor.rgb *= 1.0 - 0.5 * k3 * smoothstep( 0.44, 0.60, vBd.y ); /* in the shade of the long shirt */
           if ( pPrint > 0.5 && cl > 0.5 ) { vec2 pq = vMapUv * ( pPrint > 3.5 ? 26.0 : pPrint > 2.5 ? 23.0 : pPrint > 1.5 ? 34.0 : 46.0 );
           if ( pLady > 0.5 ) { float pn = pPrint > 3.5 ? 20.0 : pPrint > 2.5 ? 17.0 : pPrint > 1.5 ? 40.0 : 28.0; pq = mix( pq, vec2( atan( vBd.z, vBd.x ) * pn / 6.28318, vBd.y * pn / 1.2 ), step( vBd.y, 1.02 ) * step( abs( vBd.x ), 0.34 ) ); /* round the skirt the print is measured in metres, joined at the side slit: the painted layout is stretched there */ }
           vec2 m = pMotif( pq, pPrint );
@@ -222,7 +224,10 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #endif`)
       .replace('#include <roughnessmap_fragment>', /* glsl */`#include <roughnessmap_fragment>
       #ifdef P_HEAD
-        roughnessFactor = mix( roughnessFactor, clamp( roughnessFactor * 0.94 + 0.10 * ( 1.0 - texture2D( pMap, vMapUv * 13.0 ).g ), 0.38, 0.95 ), pSkin ); pOcc = mix( 1.0, texelRoughness.r, min( 1.0, pSkin + pHairK ) );
+        roughnessFactor = mix( roughnessFactor, clamp( roughnessFactor * 0.94 + 0.10 * ( 1.0 - texture2D( pMap, vMapUv * 13.0 ).g ), 0.38, 0.95 ), pSkin );
+        #ifdef USE_ROUGHNESSMAP
+        pOcc = mix( 1.0, texelRoughness.r, min( 1.0, pSkin + pHairK ) );
+        #endif
         { float oil = exp( - pow( fp.x / 0.034, 2.0 ) ) * smoothstep( - 0.05, - 0.02, fp.y ) + 0.6 * exp( - pow( ( abs( fp.x ) - 0.047 ) / 0.015, 2.0 ) - pow( ( fp.y + 0.036 ) / 0.010, 2.0 ) ) + 0.9 * exp( - pow( fp.x / 0.028, 2.0 ) - pow( ( fp.y + 0.071 ) / 0.008, 2.0 ) ); roughnessFactor -= pSkin * ( 0.05 + 0.15 * min( oil, 1.0 ) ) * ( 0.6 + 0.6 * texture2D( pMap, vMapUv * 13.0 ).g ); } /* nose, forehead and lips shine a little */
         roughnessFactor = mix( roughnessFactor, 0.07, pEyeK ); roughnessFactor = mix( 0.93, roughnessFactor, min( 1.0, pSkin + pEyeK + pHairK ) ); /* a scarf painted on the head is cotton, not leather */
       #elif !defined( P_HAIR )
