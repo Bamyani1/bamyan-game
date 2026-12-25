@@ -10,7 +10,6 @@ const UP = new THREE.Vector3(0, 1, 0),
   _a = new THREE.Vector3(),
   _f = new THREE.Vector3(),
   _n = new THREE.Vector3(),
-  _s = new THREE.Vector3(),
   _m = new THREE.Vector3();
 /** top of his head from the upper edge, share of the picture */ const HEAD = 0.32,
   /** × each second: how fast the view catches up; it stays speed / this behind him */ PULL = 41,
@@ -24,6 +23,7 @@ const tan = (deg: number) => Math.tan((deg * Math.PI) / 360);
 export class Behind {
   /** where the view stands and its angle, before he looks out of his own eyes */ readonly pos = new THREE.Vector3();
   fov: number = VIEW.walk[0];
+  /** where the way to the view begins */ readonly neck = new THREE.Vector3();
   /** the view turned or raised in a small room, radians */ turn = 0;
   lift = 0;
   /** free of him: his head to the view, m */ dist = 3.3;
@@ -94,7 +94,7 @@ export class Behind {
       I = this.inside,
       far = mix(mix(VIEW.walk[1], VIEW.crouch[1], b.low) + (VIEW.sprint[1] - VIEW.walk[1]) * Q, VIEW.ready[1], this.ready),
       f = mix(mix(VIEW.walk[0], VIEW.crouch[0], b.low), VIEW.ready[0], this.ready) + (VIEW.sprint[0] - VIEW.walk[0]) * Q;
-    const back = CLOSE * mix(far, Math.min(far, ROOM[1]), I) + s.aim * 0.55 + (s.far ?? 0) + frame.far;
+    const back = mix(CLOSE, 1, this.ready) * mix(far, Math.min(far, ROOM[1]), I) + s.aim * 0.55 + (s.far ?? 0) + frame.far;
     this.fov = mix(f, ROOM[0], I) - s.aim * 3;
     // what he is ahead of the view does not make him smaller, only his start does
     const sy = Math.sin(yaw),
@@ -116,7 +116,7 @@ export class Behind {
     this.side = cut ? wide : spring(this.side, this.sideV, wide, 0.3, dt);
     _f.set(Math.sin(vy) * cp, Math.sin(vp), Math.cos(vy) * cp);
     // from his neck to the view: a low wall behind him is no wall between them
-    const S = _s.copy(c.pivot).setY(c.pivot.y - h + mix(1.5, 1.2, b.low)),
+    const S = this.neck.copy(c.pivot).setY(c.pivot.y - h + mix(1.5, 1.2, b.low)),
       n = _n
         .copy(c.pivot)
         .addScaledVector(_f, -want0)

@@ -1248,7 +1248,7 @@ export class Hero implements PlayerApi {
             ? 0
             : this.sprinting
               ? Math.min(ts, Math.max(this.jog, this.s + 1.2))
-              : this.pace(ts, this.wish.x * s + this.wish.z * c, this.wish.x * c - this.wish.z * s);
+              : this.pace(Math.min(ts, this.jog), this.wish.x * s + this.wish.z * c, this.wish.x * c - this.wish.z * s);
       this.walk(dt, this.wish.x * v, this.wish.z * v, to, !this.ground ? 0.45 : v ? (this.sprinting ? 0.22 : 0.12) : 0.09, 0.05);
     } else if (own && (this.strafe || this.aimYaw !== null)) {
       // the chest stays on the opponent while the feet go anywhere

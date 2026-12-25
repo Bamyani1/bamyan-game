@@ -86,7 +86,8 @@ const _a = new THREE.Vector3(),
 const HIDES = SOLID | G.COVER,
   ID = { x: 0, y: 0, z: 0, w: 1 },
   _k = new THREE.Vector3(),
-  _kq = new THREE.Quaternion();
+  _kq = new THREE.Quaternion(),
+  _kf = new THREE.Vector3();
 /** Smooth noise between -1 and 1: the same for the same time, so that a shake is the same in every test. */
 const hash = (i: number, s: number) => {
     const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453;
@@ -616,9 +617,14 @@ export class Camera implements CameraRig {
       A.y * (a + 0.6 * b) + eye.y * (e + 0.4 * b),
       A.z * (a + 0.6 * b) + eye.z * (e + 0.4 * b) + s * o * x + c * z,
     );
-    const n = _k.subVectors(out, eye),
+    /* never through a wall: from his neck, which the view behind him sees, and more and more from his eyes */ const from = _kf.lerpVectors(
+        this.back.neck,
+        eye,
+        k,
+      ),
+      n = _k.subVectors(out, from),
       l = n.length();
-    return l < 0.02 ? out : out.copy(eye).addScaledVector(n.multiplyScalar(1 / l), this.sweep(eye, n, l, this.feeler));
+    return l < 0.02 ? out : out.copy(from).addScaledVector(n.multiplyScalar(1 / l), this.sweep(from, n, l, this.feeler));
   }
   private hop = 0;
   private hopP = new THREE.Vector3();
