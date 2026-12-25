@@ -221,11 +221,11 @@
   },
   "h_beard": {
    "file": "h_beard.glb",
-   "triangles": 6313,
+   "triangles": 6209,
    "height": 1.769,
    "rigScale": 1,
    "materials": 3,
-   "sizeKB": 472,
+   "sizeKB": 474,
    "lod1": {
     "file": "h_beard_lod1.glb",
     "triangles": 949,
