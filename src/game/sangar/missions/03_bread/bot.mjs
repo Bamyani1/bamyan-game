@@ -7,12 +7,12 @@ export function bots() {
     's03_bread/fields': trail, 's03_bread/west': trail, 's03_bread/hill': trail,
     's03_bread/sheep': (t) => {
       const { g, B, hold, walk, tap } = t, d = day(B), T = d?.trail, f = d?.flock; if (!T || !f || !B.goal()) return hold(); const p = g.player.position, open = T.signs.filter((_, i) => T.covered(i) < 1); if (!open.length || window.__idle) return hold(); const c = f.middle, S = (B.herd ??= {}); if (S.T !== T) { S.T = T; S.round = false; }
-      if (!S.round) { const q = B.goal(); const wide = { x: -2452, z: -70 }; if (p.x > -2450 && !S.wide) { if (flat(p, wide) < 3) S.wide = true; else return walk(wide, 'wide'); } if (flat(p, q) < 2) S.round = true; return walk(q, 'round', true, 0.8); }
+      if (!S.round) { const q = B.goal(); const wide = { x: -2442, z: -68 }; if (p.x > -2440 && !S.wide) { if (flat(p, wide) < 3) S.wide = true; else return walk(wide, 'wide'); } if (flat(p, q) < 2) S.round = true; return walk(q, 'round', true, 0.8); }
       const to = open.sort((a, b) => flat(a, c) - flat(b, c))[0], a = Math.atan2(to.x - c.x, to.z - c.z), back = { x: c.x - Math.sin(a) * 6, z: c.z - Math.cos(a) * 6 }; if (flat(c, to) > 5) tap('KeyE', 4); walk(back, 'drive', flat(p, back) > 5, 0.7);
     },
     's03_bread/call': (t) => { const { g, B, hold, walk, tap } = t; if (/^Give/.test(label(g))) { hold(); tap('KeyE', 1); return; } const q = B.goal(); if (!q) { hold(); tap('KeyH', 5); return; } walk(q, 'wolf', true, 1.8); },
     's03_bread/men': (t) => {
-      const { g, B, hold, walk, tap } = t, o = B.obj(); if (window.__loud && /^Send|^Get past/.test(o)) { hold(); tap(/^Send/.test(o) ? 'Digit1' : 'Digit3', 3); return; } if (/^Send/.test(o)) { hold(); tap('Digit1', 3); return; } if (/^Get past/.test(o)) { hold(); tap('Digit2', 3); return; }
+      const { g, B, hold, walk, tap } = t, o = B.obj(); if (window.__loud && /^Send|^Choose/.test(o)) { hold(); tap(/^Send/.test(o) ? 'Digit1' : 'Digit3', 3); return; } if (/^Send/.test(o)) { hold(); tap('Digit1', 3); return; } if (/^Choose/.test(o)) { hold(); tap('Digit2', 3); return; }
       if (/^Beat/.test(o)) return false; const q = B.goal(); if (!q) return hold(); walk(q, 'wheels', true, 1);
     },
     's03_bread/crates': (t) => { const { g, B, hold, walk, tap } = t; if (/^Let him/.test(label(g))) { hold(); tap('KeyE', 1); return; } const q = B.goal(); if (!q) return hold(); walk(q, 'crates', true, 1.5); },
