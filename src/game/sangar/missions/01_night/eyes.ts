@@ -3,7 +3,7 @@ import { SOLID } from '../../../../core/physics';
 import type { Run } from '../../../run';
 import { TONES, type Glow } from '../../glow';
 import { flat, V, wrap } from '../../noise';
-import { LABEL, NOTE, W } from './words';
+import { LABEL, NOTE } from './words';
 /** Somebody or something that looks: headlights, a guard, a lamp. `half` is half the width it sees. */
 export interface Eye { at: () => THREE.Vector3 | null; yaw: () => number; half: number; far: number; /** height of the eye */ up?: number }
 const a = V(), b = V(), c = V();
@@ -16,12 +16,12 @@ export class Eyes {
     if (this.m.g.physics.raycast(a, c, Math.max(0.1, l - 0.9), SOLID)) return 0; const v = Math.hypot(P.velocity.x, P.velocity.z); return (1.5 - d / far) * (low ? (v < 0.3 ? 0.25 : 0.7) : v < 0.3 ? 0.9 : 1.5);
   }
   /** Something else has found him: the light on the bridge. */
-  raise() { if (this.hot > 0 || this.busy) return; this.ear = 1; this.hot = 3.2; this.gone = 0; this.found++; this.m.g.audio.play('ui_fail', { vol: 0.3 }); if (!this.told) { this.told = true; this.m.g.ui.toast(W(NOTE.seen[0]), W(NOTE.seen[1])); } this.onFound(); }
+  raise() { if (this.hot > 0 || this.busy) return; this.ear = 1; this.hot = 3.2; this.gone = 0; this.found++; this.m.g.audio.play('ui_fail', { vol: 0.3 }); if (!this.told) { this.told = true; this.m.g.ui.toast(NOTE.seen[0], NOTE.seen[1]); } this.onFound(); }
   update(dt: number) {
     const g = this.m.g, P = g.player; for (const l of this.lines) l.t -= dt; this.lines = this.lines.filter((l) => l.t > 0); if (this.busy || P.state === 'dead') { this.ear = 0; this.hot = 0; return; }
     if ((this.t -= dt) <= 0) { this.t = 0.12; this.rate = 0; let k = 0; for (const e of this.list) { const s = this.sees(e); if (s > k) { k = s; this.best = e; } } this.rate = k; }
     if (this.hot > 0) { if (this.rate > 0) { this.gone = 0; this.hot = 3.2; } else { this.gone += dt; this.hot -= dt * 1.4; } this.fire(dt); if (this.hot <= 0) this.ear = 0.35; return; }
-    this.ear = Math.max(0, Math.min(1, this.ear + (this.rate > 0 ? this.rate : -0.45) * dt)); if (this.ear >= 1) this.raise(); g.ui.meter(this.ear > 0.06 ? W(LABEL.eyes) : null, this.ear, 1);
+    this.ear = Math.max(0, Math.min(1, this.ear + (this.rate > 0 ? this.rate : -0.45) * dt)); if (this.ear >= 1) this.raise(); g.ui.meter(this.ear > 0.06 ? LABEL.eyes : null, this.ear, 1);
   }
   private fire(dt: number) {
     const g = this.m.g, P = g.player, e = this.best ?? this.list[0]; if ((this.shotT -= dt) > 0) return; if (this.left <= 0) { this.left = 3 + Math.floor(Math.random() * 3); this.shotT = 0.55 + Math.random() * 0.5; return; } this.left--; this.shotT = 0.105; const p = e?.at(); if (!p) return; a.copy(p).setY(p.y + 1.45); const s = this.rate > 0 ? 0.5 : 1.3; b.copy(P.position).add(V((Math.random() - 0.5) * 2 * s, 0.4 + Math.random() * 1.3, (Math.random() - 0.5) * 2 * s)); g.audio.play('gun_auto', { pos: a }); this.lines.push({ a: a.clone(), b: b.clone(), t: 0.07 });

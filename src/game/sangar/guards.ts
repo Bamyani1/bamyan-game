@@ -19,7 +19,7 @@ export class Man implements Target {
   constructor(private q: Squad, model: 'looter_a' | 'looter_b', look: number, private round: { x: number; z: number; wait?: number; yaw?: number }[], y?: number) {
     const g = q.m.g, p = round[0], P = q.m.person(this.id, model, THEM.one, { x: p.x, z: p.z, y: y ?? g.world.floorAt(p.x, p.z), yaw: p.yaw ?? 0 }, { look, health: 100 }) as unknown as Person; this.n = P; P.foe = true; P.root.add(this.gun); g.engine.adopt(this.gun);
     P.act = (r: Rig) => { if (P.down) { if (!this.done) letGo(r); return; } hold(r, this.gun, this.s); }; const mark = () => { g.ui.unmark(this.id); g.ui.mark({ id: this.id, pos: () => P.position, kind: 'enemy', facing: q.hot ? undefined : () => P.yaw, sight: SIGHT, near: q.reach(this) } as never); }; mark(); this.mark = mark;
-    g.interact.add({ id: this.id, pos: () => P.position, r: 1.75, label: 'Knock him out', priority: 6, enabled: () => !P.down && (this.mind === 'round' || this.mind === 'look') && this.behind() && g.player.state === 'foot', run: () => this.felled() }); this.off = () => { g.interact.remove(this.id); g.ui.unmark(this.id); }; q.m.after(this.off);
+    g.interact.add({ id: this.id, pos: () => P.position, r: 1.75, label: ['Knock him out', 'بی‌هوشش کن'], priority: 6, enabled: () => !P.down && (this.mind === 'round' || this.mind === 'look') && this.behind() && g.player.state === 'foot', run: () => this.felled() }); this.off = () => { g.interact.remove(this.id); g.ui.unmark(this.id); }; q.m.after(this.off);
   }
   mark: () => void;
   private behind() { a.copy(this.q.m.g.player.position).sub(this.n.position); return Math.cos(this.n.yaw) * a.z + Math.sin(this.n.yaw) * a.x < 0.15 && Math.abs(a.y) < 1.2; }
