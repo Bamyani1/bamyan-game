@@ -1280,5 +1280,31 @@
 0.12,
 3.385556
 ]
+},
+"wolf_howl": {
+"slot": 4.75,
+"takes": 4
+},
+"wolf_growl": {
+"slot": 2.55,
+"takes": 4
+},
+"wolf_bark": {
+"slot": 0.47,
+"takes": 5
+},
+"wolf_yelp": {
+"slot": 0.45,
+"takes": 4
+},
+"wolf_pant": {
+"loop": [
+0.12,
+9.0
+]
+},
+"wolf_paws": {
+"slot": 0.2,
+"takes": 10
 }
 }
