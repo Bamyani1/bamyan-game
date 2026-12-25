@@ -77,7 +77,7 @@ export class Town {
     const { j, tile } = this.m; [...j.roads, ...(tile?.roads ?? [])].forEach((r, i) => { for (let k = 0; k < r.p.length - 3; k += 3) this.addSeg(this.segs, r.p[k], r.p[k + 2], r.p[k + 3], r.p[k + 5], r.w / 2, i); }); [...j.rivers, ...(tile?.rivers ?? [])].forEach((r, i) => { for (let k = 0; k < r.p.length - 2; k += 2) this.addSeg(this.rv, r.p[k], r.p[k + 1], r.p[k + 2], r.p[k + 3], r.w / 2, i); });
   }
   run() {
-    this.lines(); this.axis(); this.reserve(); this.rows(); this.laneRows(); this.market(); this.fitHouses(); nameHouses(this); this.walkIns(); this.compounds(); this.forecourts(); this.mapWalls(); this.poles(); this.fronts2(); this.fields(); this.bridges(); this.story(); buildSites(this); this.lane(); this.colliders(); this.nights(); this.shutBarred(); return this.out;
+    this.lines(); this.axis(); this.reserve(); this.rows(); this.laneRows(); this.market(); this.fitHouses(); nameHouses(this); this.walkIns(); this.compounds(); this.forecourts(); this.mapWalls(); this.poles(); this.offPoles(); this.fronts2(); this.fields(); this.bridges(); this.story(); buildSites(this); this.lane(); this.colliders(); this.nights(); this.shutBarred(); return this.out;
   }
   // ---- bazaar ----
   private bzIds = new Set<number>();
@@ -323,6 +323,15 @@ export class Town {
         else for (let a = 0; a < 2; a++) { const c = this.hg.get(this.k32(x + (r() - 0.5) * 40, z + (r() - 0.5) * 40)); if (c) { const H = this.houses[c[(r() * c.length) | 0]]; if (Math.hypot(H.p[0] - x, H.p[1] - z) < 34) { const q = Math.hypot(H.cx - H.p[0], H.cz - H.p[1]) || 1; this.sag(top[0], [H.p[0] + ((H.cx - H.p[0]) / q) * 0.12, H.y + H.h - 0.12, H.p[1] + ((H.cz - H.p[1]) / q) * 0.12], 0.6); } } }
         prev = top; pp = pl; }
     }); this.out.stats.poles = np;
+  }
+  /** What waits before the shops got its place before the poles did: it moves along the street until no pole stands in it. */
+  private offPoles() {
+    const SIZE: Record<string, [number, number]> = { zarang: [0.65, 1.5], cart: [1, 0.65], stall: [1, 0.65] }, cells = [...this.out.cells.values()], poles = cells.flatMap((c) => c.poles), all = cells.flatMap((c) => c.misc), B = this.out.boxes;
+    for (const o of all) {
+      const z = SIZE[o.t]; if (!z) continue; const c = Math.cos(o.yaw), s = Math.sin(o.yaw), hit = (dx: number, dz: number, pad: number) => poles.find((p) => { const x = p.x - o.x - dx, y = p.z - o.z - dz; return Math.abs(x * c - y * s) < z[0] + pad && Math.abs(x * s + y * c) < z[1] + pad; }), pole = hit(0, 0, 0.15); if (!pole) continue;
+      const tx = Math.sin(pole.yaw), tz = Math.cos(pole.yaw), far = [...Array(24)].flatMap((_, i) => [0.2 + i * 0.2, -0.2 - i * 0.2]), d = far.find((q) => !hit(tx * q, tz * q, 0.35) && !this.solidAt(o.x + tx * q, o.z + tz * q, 0.6) && !all.some((m) => m !== o && Math.hypot(m.x - o.x - tx * q, m.z - o.z - tz * q) < 1.7)); if (d === undefined) continue;
+      const x = o.x, y = o.z, old = this.cellAt(x, y); o.x += tx * d; o.z += tz * d; o.y = this.height(o.x, o.z); for (let i = 0; i < B.length; i += 7) if (Math.abs(B[i] - x) < 1e-6 && Math.abs(B[i + 2] - y) < 1e-6) { B[i] = o.x; B[i + 2] = o.z; } const now = this.cellAt(o.x, o.z); if (now !== old) { old.misc = old.misc.filter((m) => m !== o); now.misc.push(o); }
+    }
   }
   // ---- low walls along fields ----
   /** Bundles along the shop fronts from bay to bay, and a line from every second house to the next one in the lanes. */
