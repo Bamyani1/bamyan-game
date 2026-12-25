@@ -1,4 +1,5 @@
 /** Fights without pictures and without the game: real walls, the real minds, plain bodies. */
+import { LEVELS, type Level } from '../../../src/combat/levels';
 import * as THREE from 'three';
 import { COVER, Ground, LOW, View, type Job, type Spot } from '../../../src/combat/mind/ground';
 import { Minds } from '../../../src/combat/mind';
@@ -24,7 +25,7 @@ class Body implements Fighter {
   meet(o: V3, d: V3, max: number): Hit | null {
     const p = this.position, l = Math.hypot(d.x, d.z) || 1e-6, u = d.x / l, w = d.z / l, x = p.x - o.x, z = p.z - o.z, t = x * u + z * w, gap = Math.abs(x * w - z * u); if (gap > 0.25 || t < 0) return null; const dist = t / l, y = o.y + d.y * dist - p.y; if (dist > max || y < 0 || y > this.tall) return null; const h = y / this.tall; return { dist, zone: h > 0.87 ? 'head' : h > 0.62 ? 'chest' : h > 0.48 ? 'belly' : 'leg', bone: 'Spine1' };
   }
-  take(b: Blow): Struck { if (!this.alive || this.sim.t < this.safe) return null; this.health -= b.damage * (this.side === 'us' ? this.sim.minds.rules.harm : 1); this.onHurt(b); if (!this.alive && b.by) this.sim.kills.set(b.by.id, (this.sim.kills.get(b.by.id) ?? 0) + 1); return this.alive ? 'hurt' : 'down'; }
+  take(b: Blow): Struck { if (!this.alive || this.sim.t < this.safe) return null; this.health -= b.damage * (this.side === 'us' ? this.sim.minds.rules.harm : 1 / LEVELS[this.sim.o.level ?? 'normal'].tough); this.onHurt(b); if (!this.alive && b.by) this.sim.kills.set(b.by.id, (this.sim.kills.get(b.by.id) ?? 0) + 1); return this.alive ? 'hurt' : 'down'; }
   move(dt: number) {
     const p = this.position, s = this.sim, n = this.way[0]; this.velocity.set(0, 0, 0); if (n && this.alive) {
       const l = flat(p, n); if (l < 0.22) this.way.shift(); else { const v = Math.min(this.pace, l / dt), u = (n.x - p.x) / l, w = (n.z - p.z) / l; let mx = u * v, mz = w * v; const ok = (x: number, z: number) => s.place.fits(x, p.y, z);
@@ -52,7 +53,7 @@ class Grunt extends Body implements Soldier {
 }
 
 export type Play = 'still' | 'run' | 'cover';
-export interface Setup { seed: number; play: Play; men?: number; friends?: number; far?: number; secs?: number; rules?: Partial<Rules>; tries?: number; guns?: string[]; log?: boolean; /** they do not know yet that he is there */ calm?: boolean }
+export interface Setup { seed: number; play: Play; men?: number; friends?: number; far?: number; secs?: number; rules?: Partial<Rules>; tries?: number; level?: Level; guns?: string[]; log?: boolean; /** they do not know yet that he is there */ calm?: boolean }
 export interface Report { place: string; seed: number; play: Play; /** seconds until he died, null if he lived */ died: number | null; /** how many of them he could see on average while he looked out */ shown: number; /** seconds until the last enemy was down */ won: number | null; left: number; flanked: number; stuck: number; most: number; first: number | null; hits: number; shots: number; offscreen: number; tossed: number; cries: Record<string, number>; ms: number; worst: number; gone: number; rushed: number; friends: number; /** his own shots and hits, bursts that reached him */ mine: number; mineHit: number; burnt: number; /** men he brought down, and his friends; friends' shots through his place */ kills: number; pals: number; inLine: number; fast: number; early: number; /** metres a friend was from him at most */ away: number }
 
 export class Sim implements Combat {
@@ -61,7 +62,7 @@ export class Sim implements Combat {
     this.rnd = seeded(o.seed); Math.random = this.rnd; const self = this; this.ground = new Ground(place.physics, place.floor, () => (this.tick += 0.0045)); this.me = new Body(this, 'us', place.x, place.z, 'player'); this.list.push(this.me); this.all.push(this.me);
     const near = (of: Fighter, r: number, ok: (f: Fighter) => boolean) => self.list.filter((f) => f !== of && f.alive && ok(f) && flat(f.position, of.position) < r).sort((p, q) => flat(p.position, of.position) - flat(q.position, of.position));
     this.fighters = { list: this.list, player: this.me, add: (f) => { this.list.push(f as Body); return () => {}; }, remove: () => {}, get: (id) => this.list.find((f) => f.id === id), foes: (f, r = 1e9) => near(f, r, (q) => q.side !== f.side), friends: (f, r = 1e9) => near(f, r, (q) => q.side === f.side) };
-    const eye = V(); this.minds = new Minds({ ground: this.ground, time: () => this.t, wall: (a, b) => this.ground.wall(a.x, a.y, a.z, b.x, b.y, b.z), camera: () => { this.me.eyes(eye); eye.addScaledVector(this.look, -2.4); return { p: eye, d: this.look }; }, cars: () => [], random: this.rnd }, this); this.minds.set(o.rules ?? {}, o.tries ?? 0);
+    const eye = V(); this.minds = new Minds({ ground: this.ground, time: () => this.t, wall: (a, b) => this.ground.wall(a.x, a.y, a.z, b.x, b.y, b.z), camera: () => { this.me.eyes(eye); eye.addScaledVector(this.look, -2.4); return { p: eye, d: this.look }; }, cars: () => [], random: this.rnd, level: () => LEVELS[o.level ?? 'normal'] }, this); this.minds.set(o.rules ?? {}, o.tries ?? 0);
   }
   note(s: Grunt, c: string) { if (this.o.log) this.events.push(`${this.t.toFixed(1).padStart(6)} ${s.id.padEnd(7)} ${c}`); }
   onNoise(f: (at: V3, loud: number, by: Fighter | null) => void) { this.ears.add(f); return () => void this.ears.delete(f); }
