@@ -2566,6 +2566,40 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | اسپ را نوازش کن | Stroke the horse | world/animals/index.ts |
 | نقشه اینجا خلاص می‌شود | The map ends here | world/end.ts |
 | دره پیش می‌رود، بازی نی. پس بگرد. | The valley goes on, the game does not. Turn back. | world/end.ts |
+| {W}{A}{S}{D} راه رفتن، {Mouse} سیل کردن | {W}{A}{S}{D} to walk, {Mouse} to look around | game/story.ts |
+| {Shift} را بگیر و بدو | Hold {Shift} to run | game/story.ts |
+| پهلوی خانه‌ات ایستاد است | It stands beside your house | game/story.ts |
+| طرف روشنی زرد برو. موترسایکلت زیرش ایستاد است. | Go to the yellow light. Your motorbike stands under it. | game/story.ts |
+| {H} هارن است. مردم اینجا با هارن سلام می‌دهند | {H} is the horn. People here use it to say hello | game/story.ts |
+| {V} دید را بدل می‌کند، {M} نقشه را باز می‌کند | {V} changes the view, {M} opens the map | game/story.ts |
+| تیرهای زرد سر سرک را بگیر و برو | Follow the yellow arrows on the road | game/story.ts |
+| کجا استی؟ تیرهای زرد سر سرک را بگیر و بیا. تا چایخانه مه می‌رسد. | Where are you? Follow the yellow arrows on the road. They lead to my tea house. | game/story.ts |
+| پیش روی چایخانه نشسته است | He sits in front of the tea house | game/story.ts |
+| جان محسن! مه اینجا استم. بیا پهلویم بشین. | Jan Mohsen! Here I am. Come and sit beside me. | game/story.ts |
+| کچالوی کاکا باید امروز در بازار فروخته شود. بوجی‌ها را بار کن و پیش از نان چاشت حاجی مراد برسان. | Kaka's potatoes must be sold in the bazaar today. Load the sacks and bring them there before Haji Murad goes to lunch. | game/story.ts |
+| بوجی‌ها پهلوی پیکپ است. یکی را بگیر و پشت پیکپ بمان. | The sacks lie beside the pickup. Take one and put it in the back. | game/story.ts |
+| تیرهای زرد را بگیر و به بازار برو. حاجی مراد در گدام منتظر است. | Follow the yellow arrows to the bazaar. Haji Murad is waiting at the depot. | game/story.ts |
+| دیشب کسی در داخل کوه کندن‌کاری کرده. با بصیر بالا برو و برای پولیس عکس بگیر. | Somebody was digging inside the cliff last night. Climb up with Basir and take pictures for the police. | game/story.ts |
+| بیا، زینه‌ها از زیر روشنی زرد شروع می‌شود! | Come, the stairs begin under the yellow light! | game/story.ts |
+| بالا، همیشه بالا! زینه‌ها تا سر صلصال می‌رود. | Up, always up! The stairs go all the way to the head. | game/story.ts |
+| اتاق خاک‌پر پایین‌تر است. از پیشش تیر شدیم. | The room with the dust is further down. We came past it. | game/story.ts |
+| نزدیک یک نشانی زرد برو، {P} را بزن و عکس بگیر. | Go near a yellow mark, press P, and take the picture. | game/story.ts |
+| دزدها یک نقاشی کهنه را از کوه بریده‌اند. پشت پیکپشان برو و گمش نکن. | The thieves have cut an old painting out of the cliff. Follow their pickup and do not lose it. | game/story.ts |
+| از ۱۶۰ متر نزدیک‌تر باش. هر بار که به موترشان بزنی، آهسته‌تر می‌شوند. | Stay closer than 160 metres. Each time you hit them, they get slower. | game/story.ts |
+| تمام قریه پیش طاق کلان منتظر است. نقاشی را پس ببر و نمان که دزدها باز بگیرندش. | The whole village is waiting at the great niche. Bring the painting back, and do not let the thieves take it again. | game/story.ts |
+| ایستاد نشو. وقتی روان باشی، گرفته نمی‌توانند. | Do not stop. They cannot take it while you drive. | game/story.ts |
+| تیرهای زرد را بگیر و برو! تا طاق کلان می‌رسد. | Follow the yellow arrows! They lead to the great niche. | game/story.ts |
+| (…) ثانیه مانده | (…) seconds left | game/run.ts |
+| حالا ماموریت نیست. ماموریت بعدی در مینو است. | No mission now. The next one is in the menu. | game/missions.ts |
+| بامیان، بعد از ماموریت‌هایت. | Bamyan, after your missions. | ui/menus.ts |
+| یک بیگانه از شهر، از هر کس پشت گل پرسان می‌کند. پشتش برو و بفهم که چی می‌خواهد. | A stranger from the city asks everybody about Gul. Follow him and find out what he wants. | game/chapter2/guest.ts |
+| کچالوی تمام قریه در این لاری است. پیش از یخ‌زدگی امشب پایینش ببر. | The potatoes of the whole village are on this truck. Bring them down before the frost comes tonight. | game/chapter2/hot.ts |
+| امید، نواسه گل، پشت یک برهٔ گم‌شده به کوه رفته و پس نیامده. پیدایش کن. | Gul's grandson Omid went up the mountain for a lost lamb and has not come home. Find him. | game/chapter2/lamb.ts |
+| فرید در کوه لغزیده و بالا شده نمی‌تواند. با ریسمان پایین برو و پس بیارش. | Farid slipped on the cliff and cannot climb up. Go down on the rope and bring him back. | game/chapter2/ledge.ts |
+| شاید عکس‌های کهنه نشان بدهد که دست دوم نقاشی کجا بود. جایی را پیدا کن که عکس‌ها گرفته شده. | Old pictures of the cliff may show where the second painted hand was. Find the places where they were taken. | game/chapter2/photo.ts |
+| پیکپ کاکا تایر نو کار دارد و جایزه تایر است. یک دور، شش موترسایکل. | Kaka's pickup needs new tyres, and tyres are the prize. One round, six motorbikes. | game/chapter2/race.ts |
+| یک مینی‌بس با یازده نفر در برف‌باد گم شده و پولیس رسیده نمی‌تواند. پیدایشان کن. | A minibus with eleven people is lost in the snowstorm, and the police cannot get there. Find them. | game/chapter2/road.ts |
+| امشب دره برق ندارد و شهمامه چراغ ندارد. از پیش صلصال پیاده برایش شعله ببر. | The valley has no light tonight, and Shahmama has no lamp. Carry her a flame from Salsal, on foot. | game/chapter2/shahmama.ts |
 
 ### Sangar
 
@@ -2652,7 +2686,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | لطیف را اینجا بالا کن، یا تا خانه بلند برو | Send Latif up here, or go on to the tall house | Latif's Roof |
 | از اینجا نیم راه را می‌بیند. از خانه بلند پوسته پولیس را می‌بیند | From here he sees half of the way. From the tall house he sees the police post | Latif's Roof |
 | از نورافگن اول تیر شو | Get past the first searchlight | Latif's Roof |
-| پشت یک موتر یا دیوار باش تا نور تیر شود، باز پیش جنراتور برو | Wait behind a car or a wall until the light has gone by, then go to the generator | Latif's Roof |
+| از نورش پت شو، باز پیش جنراتور برو | Hide from its light, then go to the generator | Latif's Roof |
 | تفنگ کاکا را پس بگیر | Take back Kaka's rifle | Latif's Roof |
 | در صندوق پهلوی اتاقک است | It lies in the crate beside the hut | Latif's Roof |
 | پشت بوجی‌های ریگ برو | Get behind the sandbags | Latif's Roof |
@@ -2660,20 +2694,21 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از پشت بوجی‌های ریگ پیره‌دارها را شکست بده | Beat the guards from behind the sandbags | Latif's Roof |
 | ساعت بالا نشان می‌دهد موتر ماشیندار چه وقت می‌رسد | The clock above shows when the gun truck comes | Latif's Roof |
 | پیش از رسیدن موتر ماشیندار پشت یک دیوار شو | Get behind a wall before the gun truck comes | Latif's Roof |
-| از شرق می‌آید. ساعت بالا نشان می‌دهد چه وقت | It comes from the east. The clock above shows when | Latif's Roof |
+| از شرق می‌آید. ساعت بالا نشان می‌دهد چه وقت می‌رسد | It comes from the east. The clock above shows when | Latif's Roof |
 | موتر ماشیندار را ایستاد کن | Stop the gun truck | Latif's Roof |
 | تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن | Stay behind a wall while it shoots. While it loads, shoot at the engine in front | Latif's Roof |
 | طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن. | Follow the yellow light. The low roof is on this road, before the searchlight. | Latif's Roof |
 | پیش دروازه بیا، باز مه اینجا بالا می‌شوم. | Come to the door, then I climb up here. | Latif's Roof |
 | وقتی نور از طرفت گشت، برو. نزدیک خانه‌ها باش، تا پیش جنراتور. | When the light turns away from you, go. Keep close to the houses, as far as the generator. | Latif's Roof |
 | اگر نور آمد، پشت چیزی خم شو و شور نخور. | If the light comes, get down behind something and do not move. | Latif's Roof |
-| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر، و وقتی نور آمد صبر. | The police post is at the end of this road. From one cover to the next, and wait when the light comes. | Latif's Roof |
+| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم. | The police post is at the end of this road. From one cover to the next, and wait when the light comes. | Latif's Roof |
 | تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است. | Kaka's rifle is in the long wooden crate beside the hut. | Latif's Roof |
 | کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم. | Somebody is still out there. I look over the sandbags and find him. | Latif's Roof |
 | پشت کنج خانه‌ها پت می‌شوند. صبر کن تا یکی بیرون شود. | They hide behind the corners of the houses. Wait until one comes out. | Latif's Roof |
 | وقتی ماشیندار را پر می‌کنند، به ماشین موتر در پیش رو فیر کن! | Shoot at the engine, in front, while they load the gun! | Latif's Roof |
 | یا نفری را بزن که پشت ماشیندار ایستاد است. | Or shoot the man who stands behind the big gun. | Latif's Roof |
 | {C} خم رفتن. حلقه نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند | {C} to crouch. The ring shows how far the guards hear you | Latif's Roof |
+| در داخل حلقه سبز سر و صدا قدم‌هایت را پت می‌کند. کسی نمی‌شنودت | Inside the green ring the noise covers your steps. Nobody hears you | Latif's Roof |
 | {2}: لطیف چراغ‌های سرک را برای مدتی گل می‌کند | {2}: Latif puts out the street lamps for a while | Latif's Roof |
 | {3} را بگیر، نشان بگیر و ایلا کن: پیره‌دارها به جایی می‌روند که سنگ می‌افتد | Hold {3}, aim and let go: the guards go where the stone falls | Latif's Roof |
 | {C} پشت بوجی‌های ریگ خم شدن | {C} to get down behind the sandbags | Latif's Roof |
@@ -2697,7 +2732,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | دو پیره‌دار آنجا ایستاد استند. از پشت بیا، یا با یک سنگ دورشان کن | Two guards stand there. Come up from behind, or lead them away with a stone | Latif's Roof |
 | از یک پناه تا پناه دیگر برو. وقتی نور آمد، صبر کن | Go from cover to cover. Wait when a light comes | Latif's Roof |
 | پیکپ نورافگن | The pickup with the light | Latif's Roof |
-| سیم پشتش را بکش، باز این نورافگن بیخی گل می‌شود. | Pull the cable behind it, and this light goes out for good. | Latif's Roof |
+| سیم پشتش را بکش، باز این نورافگن برای همیشه گل می‌شود. | Pull the cable behind it, and this light goes out for good. | Latif's Roof |
 | … ترا دید | (: it sees you | Latif's Roof |
 | دو نفر برای دیدن می‌آید. از آنجا دور شو. | Two men come to look. Do not be there. | Latif's Roof |
 | undefined ترا دید | undefined: it sees you | Latif's Roof |
