@@ -56,6 +56,17 @@ export const FOLK = {
   nurse: be(89, 'woman_b', 'The nurse', { m: 'w_mother+c_dress2', shirt: 0x5f8f9a, legs: 0x4a4448, wrap: 0xf0ead8, age: 0.3, build: [1, 0.97] }, lady),
   postman: be(90, 'man_b', 'The postman', { m: 'man_a+c_coat~', shirt: 0xb9b2a2, legs: 0x33343a, over: 0x5f6f80, hat: 0x6d6f74, stubble: 0.4, age: 0.35, build: [1.01, 0.96] }, { idle: 'idle_look' }),
   oldherder: be(91, 'elder_man', 'The old shepherd', { m: 'h_old+c_coat', skin: 0xdcc4a8, shirt: 0x7c735c, legs: 0x7c735c, over: 0x6b5a45, hat: 0x8f8579, stubble: 0.9, age: 1, dust: 0.8, build: [0.95, 0.98] }, { ...old, hands: 1 }),
+  // Mazar-e Sharif, missions 15 to 18 (looks from 1000 on): the long striped coat of the north, the work clothes of Kod-e Barq
+  /** bookseller, sixty: keeps two printers behind the school books; reads over his glasses */
+  kabir: be(1001, 'elder_man', 'Ustad Kabir', { m: 'h_dark+c_chapan+g_dark', shirt: 0xe8e2d4, legs: 0xe8e2d4, over: 0x34486a, hat: 0xd8cfbc, stubble: 0.9, age: 0.9, dust: 0.1, build: [0.97, 0.95] }, { ...old, stoop: 0.12, hands: 5 }),
+  /** follows the team with a small book and writes everything down: no ink on him, he must not be known */
+  writer: be(1002, 'man_b', 'The man with the book', { m: 'h_goatee+c_coat', shirt: 0x8a8272, legs: 0x4a4438, over: 0x5e4630, hat: 0x4a443c, stubble: 0.4, age: 0.35, dust: 0.15, build: [1.01, 0.9] }, { idle: 'idle_look', hands: 2, swing: 0.7, walk: 'walk_b' }),
+  /** Kaka's friend in the grain market: broad, loud, flour on his coat */
+  grain: be(1003, 'man_b', "Kaka's friend", { m: 'man_b+c_chapan', shirt: 0xe4dcc8, legs: 0xe4dcc8, over: 0x8a6a3a, hat: 0xc8b890, age: 0.6, dust: 0.5, build: [1, 1.13] }, { hands: 3, swing: 1 }),
+  /** night shift at Kod-e Barq: shares his bread with the new man */
+  worker: be(1004, 'man_c', 'Worker', { m: 'h_wool+c_plain~', knit: 0x2f3e55, shirt: 0x55524c, legs: 0x3a3c40, stubble: 0.8, age: 0.45, dust: 0.7, build: [1, 1.08] }, { hands: 4 }),
+  /** night shift at Kod-e Barq: his wife lies in the clinic that hangs on the great switch */
+  worker2: be(1005, 'man_a', 'Worker', { m: 'h_curly+c_coat~', shirt: 0x6e7278, legs: 0x33363c, over: 0x4a5560, skin: 0xe6d0be, stubble: 0.6, age: 0.3, dust: 0.6, build: [1.02, 0.97] }, { idle: 'idle_wait', swing: 0.9 }),
 };
 /** The Dark Army by rank, looks 40 to 59 and 92 to 96. No uniform: each man in the clothes he came in, from any province. */
 export const ARMY = {
