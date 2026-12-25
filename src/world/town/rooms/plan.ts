@@ -47,7 +47,7 @@ const FRONT: Record<string, number[]> = { greens: [-0.25, 1.23, 0.5, -0.2], spic
 const STEP: Record<string, number[][]> = { gas: [[0.28, 0.25, 2.32, 1.05, 0.6]], hardware: [[0.3, 0.05, 1.15, 0.65, 1.2], [1.65, 0.55, 2.3, 1.1, 0.5]], moto: [[-1.35, 0.4, -0.06, 1.02, 0.5]], tyres: [[-1.4, 0.36, -0.04, 1.05, 0.5], [0.3, 0.2, 1.25, 1.05, 0.66]], butcher: [[0.9, 0.35, 1.42, 0.92, 0.7]], kebab: [[-0.85, 0.32, -0.12, 0.98, 0.7]], carpenter: [[0.25, 0.62, 3.1, 1, 0.8]], firewood: [[0.28, 0.33, 1.2, 0.85, 0.5], [-1.45, 0.45, -0.05, 0.98, 0.55]], tea: [[0.3, 0.34, 2, 0.66, 0.45], [2.2, 0.3, 2.6, 0.7, 0.4]], barber: [[0.5, 0.34, 2, 0.66, 0.45]], flour: [[-0.95, 0.35, -0.35, 0.85, 1.1]] };
 STEP.hotel = STEP.tea; const LITE: Record<string, number[]> = { solar: [-0.85, 0.1, -0.12, 0.3, 0.66], grocer: [-0.62, 0.88, -0.08, 1.15, 0.7] };
 /** How far the two door leaves stand open (left, right; 1.57 = straight out), null where a shop has none. shop.ts draws them so. */
-export const leaves = (u: Unit): number[] | null => !u.open || glassy(u) || (u.lite ? (u.s * 133) % 1 < 0.3 : (u.s * 57.3) % 1 > 0.55) ? null : [313, 571].map((k) => (u.lite ? 1.5 + ((u.s * k) % 1) * 0.3 : 1.35 + ((u.s * k) % 1) * 0.5));
+export const leaves = (u: Unit): number[] | null => !u.open || u.of /* steel shutters that roll up */ || glassy(u) || (u.lite ? (u.s * 133) % 1 < 0.3 : (u.s * 57.3) % 1 > 0.55) ? null : [313, 571].map((k) => (u.lite ? 1.5 + ((u.s * k) % 1) * 0.3 : 1.35 + ((u.s * k) % 1) * 0.5));
 /** A bench at the edge of the step. */
 export const benched = (u: Unit) => (u.s * 419) % 1 < 0.35;
 /** Open leaves as boxes: x from, x to, reach. The glass door of a glassy front stands open too. */
