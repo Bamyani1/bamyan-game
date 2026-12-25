@@ -706,7 +706,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | آب | Water | game/life/goods |
 | تخم مرغ | Boiled eggs | game/life/goods |
 | چای سبز | Green tea | game/life/goods |
-| خواب در خانه | Sleep at home | game/life/index |
+| خو در خانه | Sleep at home | game/life/index |
 | مهمان‌خانه | The guest room | game/life/index |
 | گدی‌پران‌بازی | Fly a kite | game/life/kite |
 | پشته چوب | The bundle | game/life/meet/bundle |
@@ -2131,6 +2131,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | تمام صفحه‌های کتاب راهنما. هوتل یک کاپی‌اش را می‌خواهد. | Every page of the guide book. The hotel wants a copy. | game/life/guide.ts |
 | (…) از (…) صفحه. هوتل برای یادداشت‌هایت پیسه می‌دهد. | (…) of (…) pages. The hotel pays for your notes. | game/life/guide.ts |
 | عکس (…) از (…) برای کتاب راهنما. | Picture (…) of (…) for the guide book. | game/life/guide.ts |
+| خو در خانه | Sleep at home | game/life/index.ts |
 | یک ساعت دم بگیر یا تا صبح خو شو. | Rest an hour or sleep until morning. | game/life/index.ts |
 | یک توشک و یک شب آرام به ۱۰۰ افغانی. | A mattress and a quiet night for 100 afghani. | game/life/index.ts |
 | ورکشاپ: ترمیم و رنگ | Workshop: repairs and paint | game/life/index.ts |
@@ -2437,6 +2438,11 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | خریطه، ژورنال و کتاب راهنما برای وقت بین ماموریت‌هاست. | Bag, journal and guide book are for the time between missions. | ui/menus.ts |
 | اول این را خلاص کن. | Finish this first. | ui/menus.ts |
 | اول با {X} از این بیرون شو. | Press X to leave this first. | ui/menus.ts |
+| یک خط را انتخاب کن، باز دکمه دلخواهت را بزن. کار Enter، Esc، تیرها و نمبرها بدل نمی‌شود. | Pick a line, then press the key you want for it. Enter, Esc, the arrows and the numbers keep their work. | ui/ownkeys.ts |
+| (…): یک دکمه را بزن. با Esc همان قسم می‌ماند. | (…): press a key. Esc leaves it as it is. | ui/ownkeys.ts |
+| هیچ چیز بدل نشد. | Nothing was changed. | ui/ownkeys.ts |
+| این دکمه نمی‌شود. یک دکمه دیگر یا Esc را بزن. | This key cannot be used. Press another one, or Esc. | ui/ownkeys.ts |
+| (…): حالا (…).(…) | (…) is now (…).(…) | ui/ownkeys.ts |
 | کلینیک لقمان حکیم | Loqman-i Hakim clinic | ui/places.ts |
 | کمپس جدید پوهنتون بامیان | The new campus | ui/places.ts |
 | گوروانا | Gorwana | ui/places.ts |
