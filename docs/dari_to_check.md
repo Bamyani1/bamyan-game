@@ -1412,3 +1412,66 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - در بازار، بدون ماموریت. داستان‌تان می‌ماند. : "In the bazaar, with no mission. Your story is kept." : under it
 - حالی ماموریت نیست. J سفر، کار و بازی را نشان می‌دهد. M نقشه را باز می‌کند. : "No mission now. J shows trips, work and games. M opens the map." : hint when free play begins
 - بیرون شدن از ماموریت : "Leave mission" : line in the pause menu
+
+### Sangar
+
+Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
+
+| Dari | English | Where |
+|---|---|---|
+| بامیان | Bamyan | names |
+| مزار شریف | Mazar-e Sharif | names |
+| هرات | Herat | names |
+| کابل | Kabul | names |
+| سنگر | Sangar | names |
+| گرگ خاکستری | Gorg-e Khakestari | names |
+| لشکر تاریک | the Dark Army | names |
+| سردار | Sardar | names |
+| قومندان قادر | Commander Qader | names |
+| لطیف | Latif | names |
+| عنایت | Enayat | names |
+| بام لطیف | Latif's Roof | Latif's Roof |
+| عنایت را به پوسته بردند. تفنگ‌های شهر هم آنجاست. | They took Enayat to the police post. The town's rifles are there too. | Latif's Roof |
+| یازده شب شد که لشکر تاریک از پشت کوه آمد. سر هر راه ایستاده‌اند. | Eleven nights since the Dark Army came over the pass. A checkpoint on every road, and at the end of the bazaar they sit in our police post. | Latif's Roof |
+| نه موسیقی، نه مکتب، و از هر چیز پیسه می‌گیرند. دیروز از من هم گرفتند. | No music, no school, and a tax on everything. Yesterday they taxed me for an empty teapot. | Latif's Roof |
+| برادرم عنایت پیش‌شان است. تیلفون‌های این وطن را او ساخته. | And they have my brother. Enayat built the telephones of this whole country. Now he must build theirs. | Latif's Roof |
+| کجاست؟ | Where is he? | Latif's Roof |
+| در پوسته بود. آنجا همه چیز را در کتاب می‌نویسند. | They held him at the police post. They write everything in a book there. And every rifle of this town is there too. | Latif's Roof |
+| تفنگ مرا هم بردند. رسید دادند. | Mine as well. They gave me a receipt. | Latif's Roof |
+| پس امشب می‌رویم. | Then we go tonight. | Latif's Roof |
+| از پیش این همه چراغ؟ با چی؟ با چاینک من؟ | Past a checkpoint and three searchlights. With what? My teapot? | Latif's Roof |
+| با من. من هر بام این بازار را می‌شناسم. تو برو، من می‌گویم چه وقت. | With me. I know every roof in this bazaar. I look out, you walk, and I tell you when. | Latif's Roof |
+| رادیو در گوشت باشد. گپ نزن. با دست نشان بده. | Keep my radio in your ear and do not answer. They know a strange voice. Show me with your arm. | Latif's Roof |
+| تمام راه را می‌بینم. چراغ که آمد، برایت می‌گویم. | I see the whole road. When a light comes your way, you hear it from me. | Latif's Roof |
+| تا دکان بقالی تو را می‌بینم. | From here I see you as far as the grocer. After that you are alone. | Latif's Roof |
+| از اینجا پوسته را می‌بینم. | From here I see the post. Nobody comes near you without my word. | Latif's Roof |
+| چراغ! پایین شو. | Light. Get down. | Latif's Roof |
+| چراغ پس می‌آید. | The light comes back. | Latif's Roof |
+| پایین. شور نخور. | Down. Do not move. | Latif's Roof |
+| طرف تو می‌بیند. | He looks your way. | Latif's Roof |
+| احتیاط، روی گرداند. | Careful, he turns round. | Latif's Roof |
+| حالا. برو. | Now. Go. | Latif's Roof |
+| تیر شد. برو. | It has passed. Go. | Latif's Roof |
+| رسید واقعاً است. | "Qurban, tea house. One rifle, old. Receipt given." He was not joking. | Latif's Roof |
+| عنایت، انجنیر. املای مرا هم اصلاح کرد. ساعت شش به شمال برده شد. | "Enayat, engineer. Will not build our telephones. Corrected my spelling. Moved north at six, by order of Sardar." | Latif's Roof |
+| پوستهٔ دو. ساعت ده زنگ نزدی. | Post two. You did not call at ten. | Latif's Roof |
+| اینجا همه خواب هستند. | Everybody here is asleep. | Latif's Roof |
+| تو پهره‌دار من نیستی. گوش کن بچه. این وطن حالا یک صدا دارد، صدای سردار. | You are not my guard. Listen well, boy. This country has one voice now, and it is Sardar's. | Latif's Roof |
+| موتر من در راه است. سه دقیقه | My truck is on its way. It needs three minutes. You will need all of them to | Latif's Roof |
+| نمبر غلط است. | Wrong number. | Latif's Roof |
+| همه به پوسته بیایند. کسی پیش تفنگ‌های من است. | All men to the post. Somebody is at my rifles. | Latif's Roof |
+| موتر را هم روان کنید. | And send the truck. | Latif's Roof |
+| از دو طرف می‌آیند. پشت سنگر شو. | They come from both sides. Get behind the sangar. | Latif's Roof |
+| پشت سنگر. نفس بگیر. | Behind the sangar. Breathe. Then shoot. | Latif's Roof |
+| یک موتر سنگین می‌آید. | All of them are down. But I hear an engine. A heavy one. | Latif's Roof |
+| بامیان؟ | Evening call. Bamyan? | Latif's Roof |
+| همه جا آرام است. | All quiet. | Latif's Roof |
+| عین خودشان گپ می‌زنی. | You sound just like one of them. | Latif's Roof |
+| چهل سال مهمان بی‌پیسه. آدم صدا را یاد می‌گیرد. | Forty years of guests who do not pay. One learns the voice. | Latif's Roof |
+| این تفنگ من است؟ خط انداختی. | Is that my rifle? You scratched it. | Latif's Roof |
+| عنایت را ساعت شش بردند. ما چهار ساعت ناوقت رسیدیم. | They moved Enayat at six. We came four hours late. | Latif's Roof |
+| زنده است، و املای‌شان را اصلاح می‌کند. برادرم است دیگر. | He is alive, and he corrects their spelling. That is my brother. | Latif's Roof |
+| فردا من موتر می‌رانم. سر راه، هر شهر یک قومندان دارد. | Tomorrow I drive. Every town on the road has a post like this one, and a commander like this one. | Latif's Roof |
+| پس پیش هر کدام می‌رویم. | Then we go to every one of them. | Latif's Roof |
+| اگر پرسیدند کی است، چی بگویم؟ | And when they ask me who is calling? | Latif's Roof |
+| گرگ خاکستری. | Gorg-e Khakestari. The Grey Wolf. | Latif's Roof |
