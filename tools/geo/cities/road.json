@@ -4,6 +4,7 @@
   "size": [9, 2],
   "base": 780,
   "far_dem": ["N33_00_E060_00", "N33_00_E061_00", "N34_00_E060_00", "N34_00_E061_00"],
+  "dry_beds": true,
   "embankment": 1.2,
   "canopy": "123012133",
   "above": {"year": 2020, "colour": [8, 9]},

@@ -20,7 +20,7 @@ export function rooms(H: Pick<House, 'p' | 's' | 'cx' | 'cz' | 'dome'>): Room[] 
 /** Outline of a room, for what may not stand on its dome. */
 export const outline = (R: Room) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([e, f]) => [R.x + e * R.a * R.ax - f * R.b * R.az, R.z + e * R.a * R.az + f * R.b * R.ax]);
 /** Height over the flat roof at (s, t), both -1 to 1: round at the top, square at the walls, with a soft foot. Long rooms have a vault with round ends. */
-function lift(R: Room, s: number, t: number) { const k = Math.max(R.a, R.b) / Math.min(R.a, R.b), cut = (q: number) => Math.max(0, (Math.abs(q) - 1 + 1 / k) * k), S = R.a > R.b ? cut(s) : s, T = R.a > R.b ? t : cut(t), m = Math.max(Math.abs(S), Math.abs(T)), d = Math.min(1, Math.hypot(S, T) * (1 - m * m) + m * m * m), q = 1 - d * d; return R.rise * (0.6 * q + 0.4 * q * q); }
+function lift(R: Room, s: number, t: number) { const k = Math.max(R.a, R.b) / Math.min(R.a, R.b), cut = (q: number) => Math.max(0, (Math.abs(q) - 1 + 1 / k) * k), S = R.a > R.b ? cut(s) : s, T = R.a > R.b ? t : cut(t), m = Math.max(Math.abs(S), Math.abs(T)), d = Math.min(1, Math.hypot(S, T) * (1 - m * m) + m * m * m), q = 1 - d * d; return R.rise * (0.85 * q + 0.15 * q * q); }
 /** Domes and wind towers on the roof at height y. */
 export function domes(m: MB, H: House, y: number, tint: RGB, lod: number) {
   const n = lod > 1 ? 2 : lod ? 4 : 10; for (const R of rooms(H)) {

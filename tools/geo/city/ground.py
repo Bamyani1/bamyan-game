@@ -57,6 +57,7 @@ def shape(g: Frame, H: np.ndarray, far: object, R: list[dict], N: list[list[floa
         while "on" in run[-1]: run.append(W[run[-1]["on"]])
         p = np.concatenate([q["p"] for q in run]); hw = np.concatenate([np.full(len(q["p"]), q["w"] / 2) for q in run]); keep = np.r_[True, np.hypot(*np.diff(p, axis=0).T) > .01]; p, hw = p[keep], hw[keep]
         t = np.gradient(p, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]; n = np.c_[-t[:, 1], t[:, 0]]; bank = np.min([at(soft, *(p + s * n * (hw + 5)[:, None]).T) for s in (1, -1)], 0); y = gaussian_filter1d(vg.fall(gaussian_filter1d(bank, 4), np.ones(len(p))), 5, mode="nearest"); y = np.minimum.accumulate(y) - np.where("bed" in r, .8, np.where(hw > 3.5, 3.2, .6)); y = np.minimum.accumulate(y)
+        if "dry" in r: s = np.abs(np.linspace(-1, 1, len(p))); y = np.where(s > .35, y + (np.maximum(bank + .7, y) - y) * ss((s - .35) / .65), y)      # both ends run out on the plain
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; o = 0.
         for q in run: u = np.r_[0, np.cumsum(np.hypot(*np.diff(q["p"], axis=0).T))]; q["y"] = np.interp(o + u, d, y); o += u[-1]
     Q = np.concatenate([np.c_[q, np.interp(u, s, r["y"]), np.full(len(q), r["w"] / 2)] for r in W for q, u, s in [dense(r["p"], 1.5)]] or [np.array([[1e7, 1e7, 0, .1]])]); river = cKDTree(Q[:, :2])
