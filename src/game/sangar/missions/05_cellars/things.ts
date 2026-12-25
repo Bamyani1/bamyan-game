@@ -2,9 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Game } from '../../../../core/types';
 import { sack } from '../../../kit';
-import { canvasTex, heap, mats, mesh, once, std } from '../../../life/things';
+import { canvasTex, mats, mesh, once, share, std } from '../../../life/things';
 import type { Run } from '../../../run';
-import { tuber, tuberM } from '../../pieces/cellar';
 /** Things that only this mission has: two scales, a tinsmith's shelf, the shed over the market cellar. */
 type Geo = THREE.BufferGeometry;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
@@ -45,7 +44,7 @@ export function shed() {
   for (let i = 0; i < 12; i++) g.push(box(0.36, 0.03, 4.3, -W - 0.1 + i * 0.4, 2.62 + rnd(i) * 0.02, 0).rotateX(-0.11)); for (const z of [-D, 0, D]) g.push(pole(V(-W - 0.2, 2.4 + (z + D) * 0.111, z), V(W + 0.2, 2.4 + (z + D) * 0.111, z), 0.05));
   mesh(once2('shed', () => one(...g)), M.wood, 0, 0, 0, o); mesh(once2('hatch', () => one(...[-2, -1, 0, 1, 2].map((i) => box(0.18, 0.045, 1.0, i * 0.19, 0.06, 0)))), M.wood, 0.9, 0, -0.9, o); return o;
 }
-/** A sack of potatoes that stands, with potatoes on top. */
-export function full() { const o = new THREE.Group(), b = sack() as THREE.Mesh; b.rotation.x = -Math.PI / 2; b.scale.set(1.04, 1.44, 0.9); b.position.y = 0.35; o.add(b); const t = heap(tuber(), tuberM(), 0.17, 0.052, 2, [0xb8926a, 0x8d6a49]); t.position.y = 0.64; o.add(t); return o; }
+/** An open sack with potatoes on top. */
+export async function full(m: Run) { const o = await m.guard(m.g.assets.instance('props/sack_potatoes_open.glb')); return o ? share(o) : (sack() as THREE.Object3D); }
 /** Puts something into the world until the picture changes. */
 export function place(m: Run, o: THREE.Object3D, p: { x: number; y: number; z: number; yaw?: number }, turn = 0) { const g: Game = m.g; o.position.set(p.x, p.y, p.z); o.rotation.y = (p.yaw ?? 0) + turn; g.scene.add(o); g.engine.adopt(o); return o; }

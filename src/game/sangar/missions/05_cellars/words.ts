@@ -20,12 +20,12 @@ export const KNOCK = {
   nudge: [K, 'The knocking comes from the wall at the far end. Go there and knock back.', 'تک‌تک از دیوار آخر زیرزمینی می‌آید. آنجا برو و تو هم بزن.', 4],
 } satisfies Record<string, Line>;
 export const WALL = {
-  wait: [FRIEND, 'Wait. When the sign turns green, it thunders. Then dig.', 'صبر کن. وقتی نشان سبز شد، آسمان می‌غرد. باز بکن.', 4],
+  wait: [FRIEND, 'Green sign: it thunders, dig. Red sign: stop at once.', 'نشان سبز: آسمان می‌غرد، بکن. نشان سرخ: زود بس کن.', 4],
   now: [FRIEND, 'Now! Dig!', 'حالا! بکن!', 1.6],
   stop: [FRIEND, 'Stop! It is quiet now. The guard can hear the pick.', 'بس کن! حالا خاموشی است. پیره‌دار صدای کلنگ را می‌شنود.', 3.6],
   luck: [FRIEND, 'The guard stood still and listened. Now he walks on. That was luck.', 'پیره‌دار ایستاد و گوش کرد. حالا پس روان شد. این بار بخت یاری کرد.', 4.4],
   near: [H, 'I hear your pick! Not much earth is left.', 'صدای کلنگت را می‌شنوم! خاک کم مانده.', 3],
-  nudge: [FRIEND, 'Go to the earth at the end of the cellar and hold {E} while the sign is green.', 'پیش خاک آخر زیرزمینی برو و تا نشان سبز است {E} را بگیر.', 4.4],
+  nudge: [FRIEND, 'Go to the earth at the end of the cellar and dig while the sign is green.', 'پیش خاک آخر زیرزمینی برو و تا نشان سبز است بکن.', 4.4],
 } satisfies Record<string, Line>;
 export const MAP = {
   hello: [H, 'Salaam, Qurban. Now we have one big cellar, you and I.', 'سلام، قربان. حالا مه و تو یک زیرزمینی کلان داریم.', 3.8],
@@ -34,7 +34,7 @@ export const MAP = {
   day: [H, 'By day the bazaar is loud, then the families dig. The last piece is for you, at night, when it thunders.', 'روز بازار پرصدا است، باز خانواده‌ها می‌کنند. توته آخر از شما است، شب، وقتی آسمان می‌غرد.', 6],
   which: [H, 'Which cellar first? Each one has its trouble. Look at the map.', 'اول کدام زیرزمینی؟ هر کدام یک مشکل دارد. نقشه را ببین.', 4],
   next: [H, 'Good work. Now the next cellar. Look at the map again.', 'کارتان خوب بود. حالا زیرزمینی دیگر. باز نقشه را ببین.', 4],
-  nudge: [H, 'The two ways begin at the far wall. Go to one of the two marks and press {E}.', 'هر دو راه از دیوار آخر شروع می‌شود. پیش یکی از دو نشان برو و {E} را بزن.', 4.4],
+  nudge: [H, 'The two ways begin at the far wall. Go to the one you want.', 'هر دو راه از دیوار آخر شروع می‌شود. پیش همان که می‌خواهی برو.', 4.4],
 } satisfies Record<string, Line>;
 export type Pick = 'wet' | 'tin' | 'post' | 'road';
 /** The four cellars he may choose from: whose, what is hard, what is good. */
@@ -44,13 +44,13 @@ export const CELLAR: Record<Pick, { name: Pair; hard: Pair; good: Pair; go: Pair
   post: { name: ["The baker's cellar", 'زیرزمینی نانوا'], hard: ['A guard stands right above it', 'یک پیره‌دار درست بالایش می‌ایستد'], good: ['Only a little earth is left', 'خاک کم مانده'], go: ["Dig to the baker's cellar", 'به طرف زیرزمینی نانوا بکن'] },
   road: { name: ["The driver's cellar", 'زیرزمینی دریور'], hard: ['Hard ground: it takes long', 'زمینش سخت است: وقت می‌گیرد'], good: ['Trucks pass above. They hide your noise too', 'از بالایش لاری تیر می‌شود و صدایت را پنهان می‌کند'], go: ["Dig to the driver's cellar", 'به طرف زیرزمینی دریور بکن'] },
 };
-export const CHART = { title: ['Seven cellars under the bazaar', 'هفت زیرزمینی زیر بازار'] as Pair, tea: ['Tea house', 'چایخانه'] as Pair, hawa: [H, 'بی‌بی حوا'] as Pair, market: ['Potato market', 'بازار کچالو'] as Pair, hard: ['Trouble', 'مشکل'] as Pair, good: ['Good', 'خوبی'] as Pair, three: ['Three nights later', 'سه شب بعد'] as Pair, two: ['Two nights later', 'دو شب بعد'] as Pair, last: ['The last night', 'شب آخر'] as Pair, earth: ['The next evening', 'شام دیگر'] as Pair };
+export const CHART = { title: ['Seven cellars under the bazaar', 'هفت زیرزمینی زیر بازار'] as Pair, tea: ['Tea house', 'چایخانه'] as Pair, hawa: [H, 'بی‌بی حوا'] as Pair, market: ['Potato market', 'بازار کچالو'] as Pair, hard: ['Trouble', 'مشکل'] as Pair, good: ['Good', 'خوبی'] as Pair, three: ['Three nights later', 'سه شب بعد'] as Pair, two: ['Two nights later', 'دو شب بعد'] as Pair, last: ['The last night', 'شب آخر'] as Pair, earth: ['The next evening', 'شام روز بعد'] as Pair };
 export const NIGHT = {
   last: [FRIEND, 'The families dug this way in three days. Only this last piece is left, and it is ours.', 'خانواده‌ها این راه را در سه روز کندند. فقط همین توته آخر مانده، و از ما است.', 5],
   wet: [FRIEND, 'Water comes out of the earth. When it reaches your knees, bail it out. Water makes no noise.', 'از خاک آب می‌برآید. وقتی به زانویت رسید، با سطل بیرونش کن. آب صدا ندارد.', 5.4],
   deep: [FRIEND, 'The water is too high. Take the bucket!', 'آب بسیار بالا آمد. سطل را بگیر!', 3],
   dry: [FRIEND, 'That is enough. Dig again.', 'بس است. باز بکن.', 2],
-  yusuf: [YUSUF, 'You came through the water! Welcome to my cellar. Mind the puddles.', 'از بین آب آمدید! به زیرزمینی‌ام خوش آمدید. پای‌تان تر نشود.', 4.4],
+  yusuf: [YUSUF, 'You came through the water! Welcome to my cellar. Mind the puddles.', 'از بین آب آمدید! به زیرزمینی‌ام خوش آمدید. متوجه آب روی زمین باشید.', 4.4],
   afraid: [SATTAR, 'Stop! Go away! If they find a hole in my cellar, they take me.', 'بس کنید! بروید! اگر در زیرزمینی‌ام سوراخ پیدا کنند، مره می‌برند.', 4.6],
   shelf: [ME, 'Nobody will find it. We push your shelf in front of the hole. From your side there is only a shelf.', 'هیچ‌کس پیدایش نمی‌کند. الماری‌ات را پیش سوراخ می‌مانیم. از طرف تو فقط یک الماری است.', 5.4],
   trust: [SATTAR, 'My shelf... Yes. That is good. Then I help you. When I hammer up here, dig down there.', 'الماری‌ام... بلی. این خوب است. پس کمک‌تان می‌کنم. وقتی مه بالا چکش می‌زنم، شما پایین بکنید.', 5.6],
@@ -61,9 +61,9 @@ export const NIGHT = {
   baker: [BAKER, 'So quiet that not even my dough woke up. Come in, there is warm bread.', 'این‌قدر آرام که خمیرم هم بیدار نشد. بیایید، نان گرم است.', 4.6],
   driver: [DRIVER, 'I drive over this ground every day. Today somebody comes up through it! Welcome.', 'هر روز از بالای این زمین تیر می‌شوم. امروز کسی از زیرش می‌برآید! خوش آمدید.', 5],
   through: [FRIEND, 'We are through!', 'رسیدیم!', 1.8],
-  nudge: [FRIEND, 'Go to the end of the tunnel and hold {E} while the sign is green.', 'به آخر تونل برو و تا نشان سبز است {E} را بگیر.', 4.2],
-  bail: [FRIEND, 'The bucket stands behind you in the water. Go to it and press {E}.', 'سطل پشت سرت در آب است. پیشش برو و {E} را بزن.', 4],
-  push: [SATTAR, 'The shelf beside the hole! Press {E} and push it.', 'الماری پهلوی سوراخ! {E} را بزن و تیله‌اش کن.', 3.6],
+  nudge: [FRIEND, 'Go to the end of the tunnel and dig while the sign is green.', 'به آخر تونل برو و تا نشان سبز است بکن.', 4.2],
+  bail: [FRIEND, 'The bucket floats behind you. Take it and bail the water out.', 'سطل پشت سرت سر آب است. بگیرش و آب را بیرون کن.', 4],
+  push: [SATTAR, 'The shelf stands beside the hole. Go to it and push it.', 'الماری پهلوی سوراخ است. پیشش برو و تیله‌اش کن.', 3.6],
 } satisfies Record<string, Line>;
 export const SACKS = {
   heap: [K, 'All this earth has to go. If they see it in the street, they know that we dig.', 'این همه خاک باید برود. اگر در سرک ببینندش، می‌فهمند که ما زمین را می‌کنیم.', 5],
@@ -77,7 +77,7 @@ export const SACKS = {
   poor: [ME, 'It was a good year for potatoes.', 'امسال کچالو خوب شد.', 2.6],
   off: [TAX, 'Go, go. The next one!', 'برو، برو. نفر دیگر!', 2.4],
   river: [H, 'Load it on the cart. Tonight I spread the earth on my field.', 'سر کراچی بارش کن. امشب خاک را در زمین خود هموار می‌کنم.', 4],
-  nfill: [H, 'Go to the empty sack under the scale and hold {E}. Let go when the needle is in the green.', 'پیش بوجی خالی زیر ترازو برو و {E} را بگیر. وقتی عقربه در سبز آمد، ایلایش کن.', 5],
+  nfill: [H, 'Go to the empty sack under the scale and fill it. Stop when the needle is in the green.', 'پیش بوجی خالی زیر ترازو برو و پرش کن. وقتی عقربه در سبز آمد، بس کن.', 5],
   nup: [H, 'The ladder is beside the wall. Go up with the sack.', 'زینه پهلوی دیوار است. با بوجی بالا برو.', 3.4],
   ncart: [H, 'The cart stands behind the taxman, at the side of the road.', 'کراچی پشت مأمور مالیه، در کنار سرک است.', 3.6],
 } satisfies Record<string, Line>;
@@ -89,8 +89,8 @@ export const FIGHT = {
   who: [FIRST, 'Who is there?', 'کی است آنجا؟', 1.6],
   sleep: [FRIEND, 'Both of them sleep. We tie them up and keep them down here.', 'هر دویش بی‌هوش است. بسته‌شان می‌کنیم و همین‌جا نگاه می‌کنیم.', 4.2],
   bread: [H, 'I bring them bread and potatoes. When the valley is free, they can go home.', 'مه برای‌شان نان و کچالو می‌آورم. وقتی دره آزاد شد، خانه رفته می‌توانند.', 5],
-  nlamp: [FRIEND, 'Put out both lamps first. Go to a lamp and press {E}.', 'اول هر دو چراغ را گل کن. پیش چراغ برو و {E} را بزن.', 4],
-  nmen: [FRIEND, 'Go up behind one of them and press {E}. If they see you, fight with {Click}.', 'از پشت نزدیک یکی‌شان برو و {E} را بزن. اگر دیدندت، با {Click} جنگ کن.', 5],
+  nlamp: [FRIEND, 'Put out both lamps first. They hang on the wall, one at each end.', 'اول هر دو چراغ را گل کن. در دیوار آویزان است، یکی در هر سر.', 4],
+  nmen: [FRIEND, 'They look at the sacks. Creep up behind one of them and knock him down.', 'آنها طرف بوجی‌ها می‌بینند. از پشت آهسته نزدیک یکی‌شان برو و بیندازش.', 5],
 } satisfies Record<string, Line>;
 export const END = {
   last: [H, 'Behind this earth is the cellar of the potato market. It is the last piece.', 'پشت این خاک زیرزمینی بازار کچالو است. این توته آخر است.', 4.6],
@@ -101,7 +101,7 @@ export const END = {
   what: [FRIEND, 'A way under the whole bazaar. What do we do with it?', 'یک راه زیر تمام بازار. با این چه کنیم؟', 3.8],
   now: [ME, 'For now we hide. That is enough for today.', 'فعلاً پنهان می‌شویم. برای امروز بس است.', 3.6],
   tea: [K, 'Enough earth for today. My tea is full of it.', 'خاک برای امروز بس است. چایم پر خاک شده.', 3.6],
-  nup: [FRIEND, 'The ladder is at the end of this cellar. Go to it and press {E}.', 'زینه در آخر این زیرزمینی است. پیشش برو و {E} را بزن.', 4],
+  nup: [FRIEND, 'The ladder is at the end of this cellar. Go to it and climb up.', 'زینه در آخر این زیرزمینی است. پیشش برو و بالا شو.', 4],
   nput: [K, 'Put the crate down beside the others.', 'صندوق را پهلوی دیگرها بمان.', 2.8],
 } satisfies Record<string, Line>;
 /** The goals, each with how it is done. */
