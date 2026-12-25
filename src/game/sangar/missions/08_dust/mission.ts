@@ -13,7 +13,7 @@ import { flat, Lead, nest, Way, type Who } from '../../pieces/lead';
 import { samples } from '../../props';
 import { HERO, MATE } from '../../words';
 import { Patrol } from './fight';
-import { Gun, pole, Poles, Storm, Trucks } from './storm';
+import { Gun, pole, Poles, Storm, Trucks, veil } from './storm';
 import { ALL, BELL, CAVE, CLIMB, DOCTOR, FACTS, FIELD, GOAL, HABIB, HINT, KEY, LOST, MARK, ME, METER, MISSION, NUDGE, PAL, PARWIN, PATROL, ROAD, TEACH, TIP, WALK, YARD } from './words';
 type Said = readonly [who: string, en: string, fa: string];
 type P2 = [number, number];
@@ -75,12 +75,12 @@ const climb = (m: Run) => { stride(m, 2.3, 3.2); weather(m); };
 
 const M: TaleMission = {
   id: 's08_dust', ...MISSION, at: [START.x, START.z], hour: 12.4, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0, sky: { season: 'autumn', weather: 'dust' },
-  tale: 'sangar', city: 'bamyan', order: 8, needs: ['s06_families', 's07_exchange'], hint: HINT, heroes: ['jan', 'latif'], keys: [[['C'], 'Sit down, everybody behind you too', ['B']], [['E'], 'Take, tie and pull the rope', ['Y']], ...GUN], warm: () => [...samples(), glowSample(), pole(), ...hideoutKit(), mesh(bell(), mats().steel), new Puffs(1, 0xb9a07a, 1, 1, 1, 0.5).o],
+  tale: 'sangar', city: 'bamyan', order: 8, needs: ['s06_families', 's07_exchange'], hint: HINT, heroes: ['jan', 'latif'], keys: [[['C'], 'Sit down, everybody behind you too', ['B']], [['E'], 'Take, tie and pull the rope', ['Y']], ...GUN], warm: () => [...samples(), glowSample(), pole(), ...hideoutKit(), mesh(bell(), mats().steel), new Puffs(1, 0xb9a07a, 1, 1, 1, 0.5).o, new THREE.Sprite(veil())],
   steps: [
     { id: 'school', back: async (m) => { m.data.keep = { t: 0, shots: 0 }; m.put(start(m)); const d = await begin(m); d.storm.steady(0.62); d.storm.now(0.62); d.lead.follow(() => m.g.player.position, YARD_ROPE); for (const s of d.lead.folk) { const q = d.lead.way.at(s.s), t = d.lead.way.at(s.s + 1); d.lead.put(s, q.x, q.z, Math.atan2(t.x - q.x, t.z - q.z)); } }, enter: async (m) => {
-      const g = m.g, P = g.player, d = D(m), L = d.lead, me = V(START.x, P.position.y, START.z), set = (i: number, x: number, z: number) => { const s = L.folk[i]; s.does = 'stand'; L.put(s, x, z, Math.atan2(me.x - x, me.z - z)); s.n.faceTo(me); return s.n; }; g.audio.music('tense'); for (const s of L.folk) s.s -= 3.5; for (const s of L.folk.filter((q) => q.s > 0)) { const q = L.way.at(s.s); L.put(s, q.x, q.z, START.yaw - 1); } const w = set(0, me.x - 1.7, me.z - 0.4), l = set(LAST, me.x - 1.0, me.z + 1.7); set(1, me.x - 2.6, me.z + 1.0); P.teleport(me.x, me.z, Math.atan2(w.position.x - me.x, w.position.z - me.z), me.y); d.wolf.place(me.x + 1.4, me.z + 0.9, 3.6);
+      const g = m.g, P = g.player, d = D(m), L = d.lead, me = V(START.x, P.position.y, START.z), set = (i: number, x: number, z: number) => { const s = L.folk[i]; s.does = 'stand'; L.put(s, x, z, Math.atan2(me.x - x, me.z - z)); s.n.faceTo(me); return s.n; }; g.audio.music('tense'); L.back = 5.6; for (const s of L.folk) s.s -= 3.9; for (const s of L.folk.filter((q) => q.s > 0)) { const q = L.way.at(s.s); L.put(s, q.x, q.z, START.yaw - 1); } const w = set(0, me.x - 1.7, me.z - 0.4), l = set(LAST, me.x - 1.0, me.z + 1.7); set(1, me.x - 2.6, me.z + 1.0); P.teleport(me.x, me.z, Math.atan2(w.position.x - me.x, w.position.z - me.z), me.y); d.wolf.place(me.x + 1.4, me.z + 0.9, 3.6);
       const c = two(m, () => me, () => w.position), e = two(m, () => me, () => l.position), far = m.shot(me, START.yaw + Math.PI, { az: 2.5, d: 7.5, h: 2.5, look: 1.1, fov: 46, push: 0.8 });
-      await m.scene([{ ...beat(m, YARD.list), cam: c.b }, { ...beat(m, YARD.here), cam: far }, { ...beat(m, YARD.caves), cam: c.a }, { ...beat(m, YARD.gun), cam: e.b }, { ...beat(m, YARD.rope), cam: e.both }]); m.put(start(m));
+      await m.scene([{ ...beat(m, YARD.list), cam: c.b }, { ...beat(m, YARD.here), cam: far }, { ...beat(m, YARD.caves), cam: c.a }, { ...beat(m, YARD.gun), cam: e.b }, { ...beat(m, YARD.rope), cam: e.both }]); m.put(start(m)); L.back = 1.7;
       let s = L.way.length - 1.7; for (const q of L.folk) { q.n.faceTo(null); q.does = 'line'; q.s = s; s -= 1.15; }
     } },
     { id: 'walk', enter: async (m) => {

@@ -2,15 +2,17 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LoopHandle, V3, Vehicle } from '../../../../core/types';
 import { onRoad } from '../../../kit';
-import { mats, mesh, once, Puffs, rod } from '../../../life/things';
+import { mats, mesh, once, Puffs, puffTex, rod } from '../../../life/things';
 import type { Run } from '../../../run';
 import { LOST, METER } from './words';
 const { sin, cos, min, max, exp, random, hypot } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x: number) => min(1, max(0, x));
 /** What the weather 'dust' takes from the sight by itself, see murk() in world/sky.ts. */ const OWN = 75;
+/** Where the wind blows to. */ const WIND = [0.94, -0.34];
+export const veil = once(() => new THREE.SpriteMaterial({ map: puffTex(), color: 0xb79f7c, transparent: true, depthWrite: false, opacity: 0.3 }));
 /** The dust comes in waves. Thick it hides everybody; before it gets thin the wind drops, and there are some seconds to sit down. */
 export class Storm {
-  /** 1 thick, 0 clear */ air = 1; /** how far one sees now, metres */ sight = 18; private want = 1; private t = 0; private at: 'still' | 'thick' | 'drops' | 'thin' | 'end' = 'still'; private span: [number, number, number] = [30, 4, 8]; private loops: LoopHandle[]; private clock = 0; onDrop: () => void = () => {}; onThick: () => void = () => {}; /** seconds of the last wave */ private last = [0, 0];
-  constructor(private m: Run) { const g = m.g; this.loops = [g.audio.loop('gust', { vol: 0 }), g.audio.loop('dust_hiss', { vol: 0 })]; m.each((dt) => this.update(dt), true); m.after(() => { g.sky.dense = 0; for (const l of this.loops) l.stop(0.5); }); }
+  /** 1 thick, 0 clear */ air = 1; /** how far one sees now, metres */ sight = 30; private want = 1; private t = 0; private at: 'still' | 'thick' | 'drops' | 'thin' | 'end' = 'still'; private span: [number, number, number] = [30, 4, 8]; private loops: LoopHandle[]; private clock = 0; onDrop: () => void = () => {}; onThick: () => void = () => {}; /** seconds of the last wave */ private last = [0, 0];
+  private veils: THREE.Sprite[] = []; constructor(private m: Run) { const g = m.g; for (let i = 0; i < 9; i++) { const v = new THREE.Sprite(veil()); v.scale.set(7 + random() * 5, 2.4 + random() * 2, 1); this.fly(v, random()); g.scene.add(v); g.engine.adopt(v); this.veils.push(v); m.after(() => v.removeFromParent()); } this.loops = [g.audio.loop('gust', { vol: 0 }), g.audio.loop('dust_hiss', { vol: 0 })]; m.each((dt) => this.update(dt), true); m.after(() => { g.sky.dense = 0; for (const l of this.loops) l.stop(0.5); }); }
   /** It blows evenly, `air` thick. */
   steady(air = 1) { this.at = 'still'; this.want = air; }
   /** Seconds of thick dust, of warning, of thin air, again and again. */
@@ -23,8 +25,11 @@ export class Storm {
   private update(dt: number) {
     this.clock += dt; if (this.rolling && (this.t -= dt) <= 0) { if (this.at === 'thick') { this.at = 'drops'; this.t = this.span[1]; this.want = 0.5; this.onDrop(); } else if (this.at === 'drops') { this.at = 'thin'; this.t = this.span[2]; this.want = 0.08; } else { this.at = 'thick'; this.t = this.span[0]; this.want = 1; this.onThick(); } }
     if (this.at === 'end') { this.last[0] -= dt; const k = clamp(this.last[0] / this.last[1]); this.want = 0.02 + 0.98 * Math.sqrt(k); }
-    this.air += (this.want - this.air) * (1 - exp(-(this.want > this.air ? 0.9 : 0.75) * dt)); const w = this.gust; this.sight = 16 + 5 * (1 - w) * this.air + 260 * (1 - this.air) ** 2.2; this.m.g.sky.dense = max(0, 50000 / this.sight - OWN); this.loops[0].set({ vol: 0.12 + 0.6 * this.air * (0.6 + 0.4 * w) }); this.loops[1].set({ vol: 0.5 * this.air * (0.4 + 0.6 * w) });
+    this.air += (this.want - this.air) * (1 - exp(-(this.want > this.air ? 0.9 : 0.75) * dt)); const w = this.gust; this.sight = 27 + 9 * (1 - w) * this.air + 260 * (1 - this.air) ** 2.2; this.m.g.sky.dense = max(0, 50000 / this.sight - OWN); this.drift(dt); this.loops[0].set({ vol: 0.12 + 0.6 * this.air * (0.6 + 0.4 * w) }); this.loops[1].set({ vol: 0.5 * this.air * (0.4 + 0.6 * w) });
   }
+  /** Low swathes of dust that the wind drives past, across the way to the cliff. */
+  private fly(v: THREE.Sprite, on = 0) { const c = this.m.g.camera.position, w = 26 * (1 - on) - 6, s = random() * 24 - 8; v.position.set(c.x - w * WIND[0] - s * WIND[1], 0, c.z - w * WIND[1] + s * WIND[0]); v.position.y = this.m.g.world.heightAt(v.position.x, v.position.z) + 0.5 + random() * 1.3; }
+  private drift(dt: number) { const c = this.m.g.camera.position, k = (3 + 7 * this.gust) * dt; veil().opacity = 0.34 * this.air; for (const v of this.veils) { v.visible = this.air > 0.15; v.position.x += WIND[0] * k; v.position.z += WIND[1] * k; if ((v.position.x - c.x) * WIND[0] + (v.position.z - c.z) * WIND[1] > 14 || hypot(v.position.x - c.x, v.position.z - c.z) > 34) this.fly(v); } }
   /** 0..1 how hard it blows just now */
   get gust() { const t = this.clock; return clamp(0.5 + 0.3 * sin(t * 0.9) + 0.25 * sin(t * 0.37 + 1)) * (0.25 + 0.75 * this.air); }
 }
