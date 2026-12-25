@@ -206,6 +206,7 @@ export class Person implements FighterNpc {
   // ---- being hit ----
   get floored() { return this.down || this.downT > 0; }
   stagger(s: number) { this.freeTurn(); this.guard(false); this.stun = Math.max(this.stun, s); this.mode = 'circle'; this.cool = 0.8; this.rig?.play('hit', { upper: true, to: 0.32, fade: s > 0.8 ? 0.13 : 0.08, fadeOut: 0.25, speed: s > 0.8 ? 0.6 : 1 }); }
+  /** Pushed along the ground: metres a second that die away. A kick, a shove (fight/close.ts). */ shove(x: number, z: number) { this.kx += x; this.kz += z; }
   /** The body gives way to a blow that comes from there. */
   private sway(from: THREE.Vector3, power: number, by: 'kick' | 1 | -1 | 0) { const dx = this.position.x - from.x, dz = this.position.z - from.z, l = Math.hypot(dx, dz) || 1, s = Math.sin(this.yaw), c = Math.cos(this.yaw); this.rig?.jolt.hit((dx * c - dz * s) / l, (dx * s + dz * c) / l, power, by === 'kick' ? 'body' : 'head', by === 'kick' ? 0 : by); }
   private turnTo: number | null = null; private thud = 0;

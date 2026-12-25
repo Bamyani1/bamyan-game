@@ -31,7 +31,7 @@ export class Held {
   // where it is
   /** 0 low .. 1 at the shoulder, and 0..1 through the sights */ k = 0; s = 0; /** 0..1 held up before his own eyes, to be loaded */ z = 0; private r = 0; private w = 0; private chest = V(); private had = false;
   private back = new Spring(420, 34); private rise = new Spring(360, 28); private yaw = new Spring(320, 24); private roll = new Spring(260, 20); private lag = [new Spring(130, 19), new Spring(130, 19)];
-  private lo = stand(); private sh = stand(); private ey = stand(); readonly at = stand();
+  private lo = stand(); private sh = stand(); private ey = stand(); readonly at = stand(); /** 0 in his hands .. 1 on its sling, where that is, and where it was */ slung = 0; private sling = stand(); private was = stand();
   private act: { s: Script; t: number; dur: number; told: number; full: boolean; shell: boolean; on?: (e: 'full' | 'shell' | 'end') => void } | null = null; private cross = 0; private last = [grip(), grip()]; private shot = 9; /** nothing left: bolt or slide stands open */ open = false; private tilt = [0, 0, 0, 0, 0, 0]; private tl = [0, 0, 0, 0, 0, 0]; private magAway = [0, 0];
   private butt: THREE.Vector3; private sight: THREE.Vector3; private slope: number; private relief: number; /** the point of the gun 5 cm before his eye */ private under = V(); /** his own fine sights, seen only from right behind them */ readonly fine: ReturnType<typeof sights>; private fore: THREE.Vector3; private well: THREE.Vector3; private charge: THREE.Vector3; private eject: THREE.Vector3; private mouth: THREE.Vector3; private out = [0, 0, 0, 0, 0, 0];
   constructor(readonly gun: Gun, readonly m: Model, private play: (sound: string) => void = () => {}, /** somebody looks through its sights */ own = false) {
@@ -82,8 +82,14 @@ export class Held {
     b.set(0, 0, -push).applyQuaternion(at.q); at.p.add(b);
     const low = eye > 0.5 ? 0.75 : 1; at.p.add(b.set(T[3], T[4] - (load ? 0.02 : 0), T[5]).applyQuaternion(at.q)); at.q.multiply(qa.setFromEuler(E.set(-T[0] * low, T[1] * low, T[2] * low)));
     if (this.drawn < 1) { const x = soft(this.drawn); if (this.short) { b.set(C.x - 0.2, C.y - 0.42, C.z + 0.02); facing(c.set(0.05, -0.98, 0.2).normalize(), 0, qa); } else { b.set(C.x - 0.2, C.y + 0.16, C.z - 0.04); facing(c.set(0.12, 0.92, -0.36).normalize(), 0, qa); } at.p.lerpVectors(b, at.p, x); qa.slerp(at.q, x); at.q.copy(qa); }
-    this.o.position.copy(at.p); this.o.quaternion.copy(at.q); this.hands(r);
+    this.o.position.copy(at.p); this.o.quaternion.copy(at.q); this.hands(r); if (this.slung > 0) { /* let go again before it was over */ this.slung = Math.max(0, this.slung - dt / 0.35); const w = soft(this.slung); this.o.position.lerp(this.sling.p, w); this.o.quaternion.slerp(this.sling.q, w); for (const q of r.palms) q.w *= 1 - w; }
     /* the chest behind it */ const u = Math.max(k, 0) * (1 - eye * 0.5); r.bend = this.short ? 0.05 * u : 0.09 * u; r.twist = (this.short ? -0.1 : -0.3) * u; r.aimPitch = clamp(-Math.asin(clamp(d.y, -1, 1)) * 0.32, -0.3, 0.3) * u;
+  }
+  /** Somebody has an arm round his neck: he lets go of it, and it hangs on its sling across his chest however he sinks. In the space of the body, like `place`. */
+  hang(r: Rig, dt: number) {
+    const { o, was, sling } = this; if (!this.slung) { was.p.copy(o.position); was.q.copy(o.quaternion); } this.slung = Math.min(1, this.slung + dt / 0.35);
+    r.local('L_UpperArm', a); r.local('R_UpperArm', b); near.subVectors(a, b).normalize(); r.local('Neck', up).sub(r.local('Pelvis', a)); c.crossVectors(near, up).normalize(); up.crossVectors(c, near); sling.q.setFromRotationMatrix(M.makeBasis(near, up, c));
+    r.local('Spine2', sling.p).add(a.set(-0.1, -0.06, 0.17).applyQuaternion(sling.q)); sling.q.multiply(facing(c.set(0.64, -0.76, 0.08).normalize(), 0, qa)); const k = soft(this.slung); o.position.lerpVectors(was.p, sling.p, k); o.quaternion.slerpQuaternions(was.q, sling.q, k);
   }
   private where(i: 0 | 1, w: Place, g: Grip) {
     const { at, m } = this; let h = w as string; const p = g.p;

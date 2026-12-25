@@ -7,10 +7,10 @@
 import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { totalmem } from 'os'; import { createServer } from 'vite'; import { FOLDERS } from './folders.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = path.join(ROOT, 'work/replay');
 const ONE = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:ride', 'pad:photo', 'bugs:play', 'bugs:leave', 'bugs:more', 'bugs:lakes', 'bugs:saves', 'bugs:title', 'bugs:first'], TWO = ['flame', 'road', 'guest', 'hot', 'lamb', 'ledge', 'photo', 'race'], LOST = TWO.filter((n) => n !== 'flame' && n !== 'photo').map((n) => 'fail-' + n);
-const EACH = Object.fromEntries(Object.entries(FOLDERS).map(([f, j]) => [f, Object.keys(j)])), LATIF = ['play', 'fight', 'loud', 'title', 'saves', 'free'].map((n) => 'sangar:' + n); /* Latif's Roof has a player of its own, sangar.mjs */
+const EACH = Object.fromEntries(Object.entries(FOLDERS).map(([f, j]) => [f, Object.keys(j)])), LATIF = ['play', 'fight', 'empty', 'loud', 'title', 'saves', 'free'].map((n) => 'sangar:' + n); /* Latif's Roof has a player of its own, sangar.mjs */
 const GROUP = { chapter1: ONE, chapter2: [...TWO, ...TWO.map((n) => 'back-' + n), ...LOST], ...EACH, '02_latif': LATIF, sangar: [...LATIF, ...Object.values(EACH).flat()] }, ALL = [...GROUP.sangar, ...GROUP.chapter2, ...ONE];
 const list = process.argv.includes('--list'), pick = process.argv.slice(2).filter((n) => n !== '--list'), jobs = pick.length ? pick.flatMap((n) => GROUP[n] ?? n) : [...ALL], bad = [];
-if (list) { console.log(JSON.stringify([...new Set(jobs)])); process.exit(0); } // only the names, for GitHub
+if (list) { console.log(JSON.stringify([...new Set(jobs)].filter((n) => !/^pad:(foot|ride)$/.test(n)))); process.exit(0); } // only the names, for GitHub. Its computers cannot keep 60 steps a second, and these two measure by the real clock: a cloud machine of Claude can (BLIND=1 npm run replay -- pad:foot pad:ride)
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5290, hmr: false } }); await server.listen(); const url = server.resolvedUrls.local[0].replace(/\/$/, '');
 const run = (job) => new Promise((done) => {
