@@ -1,0 +1,34 @@
+{
+  "about": "Main streets of the Mazar story (missions 15 to 22), chosen on 25 Dec 2026.",
+  "streets": [
+    {"id": "R1", "show_en": "Round the Shrine", "show_fa": "گرد روضه", "missions": "16 21", "via": [[36.70701, 67.10923], [36.70769, 67.11334], [36.71111, 67.11271], [36.7104, 67.10835], [36.70701, 67.10923]]},
+    {"id": "R2", "show_en": "Balkh Gate Road", "show_fa": "جاده دروازه بلخ", "missions": "17 19", "via": [[36.7086, 67.1082], [36.70785, 67.10296], [36.70568, 67.08895]]},
+    {"id": "R3", "show_en": "Tashqurghan Gate Road", "show_fa": "جاده بندر تاشقرغان", "missions": "15 16", "via": [[36.70953, 67.11312], [36.71074, 67.12045], [36.7126, 67.1328]]},
+    {"id": "R4", "show_en": "North Road to the plain", "show_fa": "جاده دشت شور", "missions": "17 22", "via": [[36.7111, 67.1105], [36.71684, 67.10897], [36.73271, 67.10497], [36.75057, 67.10163], [36.77129, 67.10474]]},
+    {"id": "R5", "show_en": "Shadian Road", "show_fa": "جاده شادیان", "missions": "free play", "via": [[36.70732, 67.11113], [36.69803, 67.11352], [36.68914, 67.11562]]},
+    {"id": "R6", "show_en": "Kabul-Mazar Highway", "show_fa": "شاهراه کابل - مزار شریف", "missions": "15 18 20", "via": [[36.71404, 67.0866], [36.71598, 67.10098], [36.71717, 67.1084], [36.7182, 67.1192], [36.71279, 67.13336]]},
+    {"id": "R7a", "show_en": "Blacksmiths' Street", "show_fa": "سرک آهنگری", "missions": "16", "via": [[36.71376, 67.10169], [36.71464, 67.10714]]},
+    {"id": "R7b", "show_en": "Tinsmiths' and Potters' Street", "show_fa": "سرک حلبی‌سازی و کلالی", "missions": "16", "via": [[36.71227, 67.10206], [36.71318, 67.10753], [36.71359, 67.10984]]},
+    {"id": "R7c", "show_en": "Butchers' Lane", "show_fa": "کوچه قصاب‌ها", "missions": "16", "via": [[36.71519, 67.11052], [36.71218, 67.11133]]},
+    {"id": "R7d", "show_en": "Mandawi Square to Chicken Sellers' Lane", "show_fa": "چوک مندوی تا کوچه مرغ‌فروشان", "missions": "16", "via": [[36.71054, 67.1081], [36.71318, 67.10753], [36.71464, 67.10714], [36.71672, 67.10659]]},
+    {"id": "R8a", "show_en": "Telephone Street", "show_fa": "سرک مخابرات", "missions": "21", "via": [[36.7111, 67.1127], [36.71227, 67.1123], [36.71536, 67.11152]]},
+    {"id": "R8b", "show_en": "Sharshara Street", "show_fa": "سرک شرشره", "missions": "21", "via": [[36.71503, 67.10945], [36.71741, 67.1236]]},
+    {"id": "R9", "show_en": "Balkh Gate to the highway and on to the north", "show_fa": "", "missions": "17 18", "via": [[36.70785, 67.10296], [36.71598, 67.10098], [36.72537, 67.09876]]}
+  ],
+  "places": [
+    {"id": "P1", "tags": {"amenity": "place_of_worship"}, "what": "The Blue Shrine with its court and garden", "at": [36.70896, 67.11089], "radius": 230, "missions": "16 21, seen from everywhere", "rule": "place of peace: no weapon, no fight, no damage", "show_en": "The Blue Shrine", "show_fa": "روضه شریف"},
+    {"id": "P2", "tags": {"place": "square"}, "what": "Mandawi Square and the market beside it", "at": [36.7105, 67.1082], "radius": 150, "missions": "16", "show_en": "Mandawi Square", "show_fa": "چوک مندوی"},
+    {"id": "P3", "tags": {"amenity": "marketplace"}, "what": "Grain market", "at": [36.71378, 67.10643], "radius": 110, "missions": "16", "show_en": "Grain Market", "show_fa": "مندوی گندم"},
+    {"id": "P4", "what": "Lanes of the smiths, tinsmiths and potters", "at": [36.7133, 67.1045], "radius": 230, "missions": "16"},
+    {"id": "P5", "what": "Booksellers by the library, for Roya's printers", "at": [36.7064, 67.1085], "radius": 110, "missions": "16", "sure": "bookshops and library on the map; that the printers stand here is chosen by me", "rule": "no real shop name"},
+    {"id": "P6", "tags": {"amenity": "marketplace"}, "what": "Carpet sellers and china sellers, east side of the shrine", "at": [36.7096, 67.113], "radius": 130, "missions": "16 21", "show_en": "Carpet Sellers", "show_fa": "قالین‌فروشی"},
+    {"id": "P7", "what": "Telephone office, square and street", "at": [36.7115, 67.1125], "radius": 120, "missions": "21", "sure": "square and street named on the map, the building not marked", "rule": "nameless office", "show_en": "Telephone Square", "show_fa": "چوک مخابرات"},
+    {"id": "P8", "what": "Lanes between the shrine and the highway, for the evening from house to house", "at": [36.7139, 67.1148], "radius": 280, "missions": "21", "sure": "map, block chosen by me", "rule": "the streets of 1998 are not told; no real house"},
+    {"id": "P9", "what": "Balkh Gate, roundabout", "at": [36.70782, 67.1033], "radius": 130, "missions": "17 19", "show_en": "Balkh Gate", "show_fa": "دروازه بلخ"},
+    {"id": "P10", "what": "Tashqurghan Gate, crossing with market and bath house", "at": [36.71074, 67.1206], "radius": 160, "missions": "15", "show_en": "Tashqurghan Gate", "show_fa": "بندر تاشقرغان"},
+    {"id": "P11", "tags": {"amenity": "university"}, "what": "Balkh University, park and old halls", "at": [36.7108, 67.1276], "radius": 300, "missions": "free play", "rule": "students: no harm, no fight", "show_en": "Balkh University", "show_fa": "پوهنتون بلخ"},
+    {"id": "P12", "what": "Roundabout on the highway north of the bazaar", "at": [36.71712, 67.1088], "radius": 130, "missions": "17", "rule": "the real name is that of a person: call it North Square", "show_en": "North Square", "show_fa": "چوک شمال"},
+    {"id": "P13", "what": "Last houses before the plain, for the outpost that packs up", "at": [36.757, 67.1025], "radius": 300, "missions": "17 22", "sure": "map, spot chosen by me"},
+    {"id": "P14", "tags": {"natural": "plain"}, "what": "The open plain", "at": [36.7745, 67.108], "radius": 700, "missions": "22", "show_en": "Dasht-e Shor", "show_fa": "دشت شور"}
+  ]
+}

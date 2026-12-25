@@ -6,7 +6,10 @@ import { G, Physics, RAPIER, SOLID, groups } from '../../../src/core/physics';
 interface Piece { m: number; t: number[]; q: number[]; box?: number[]; hull?: number[]; v?: number[]; i?: number[]; rad?: number; hh?: number }
 interface File { x: number; z: number; N: number; S: number; h: number[]; out: Piece[] }
 /** Sandbags as in Latif's Roof: x, z, yaw, bags long. */
-const BAGS: Record<string, [number, number, number, number][]> = { post: [[206, -223.4, 1.5, 4], [229, -231.6, 1.35, 4], [245.4, -233.2, 1.45, 5], [259.6, -232.4, 1.45, 5], [250.6, -230.9, 0.02, 4]] };
+const BAGS: Record<string, [number, number, number, number][]> = { corner: [[96.5, -219.6, 1.5, 4], [95.5, -208.6, 1.62, 3], [139, -222.6, 1.45, 4]], post: [[206, -223.4, 1.5, 4], [229, -231.6, 1.35, 4], [245.4, -233.2, 1.45, 5], [259.6, -232.4, 1.45, 5], [250.6, -230.9, 0.02, 4]] };
+
+/** Cars that stand there in Latif's Roof: x, z, yaw. */
+const CARS: Record<string, [number, number, number][]> = { corner: [[73.2, -212.4, -1.46], [88, -222, -1.45]] };
 
 export class Place {
   physics = new Physics(); x: number; z: number; private f: File;
@@ -20,7 +23,7 @@ export class Place {
     const n = f.N, v = new Float32Array(n * n * 3), ix: number[] = []; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) v.set([f.x + (i - (n >> 1)) * f.S, f.h[k * n + i], f.z + (k - (n >> 1)) * f.S], (k * n + i) * 3);
     for (let k = 0; k < n - 1; k++) for (let i = 0; i < n - 1; i++) { const a = k * n + i; ix.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     w.createCollider(RAPIER.ColliderDesc.trimesh(v, new Uint32Array(ix)).setCollisionGroups(groups(G.TERRAIN, 0xffff)));
-    for (const [x, z, yaw, l] of BAGS[this.name] ?? []) p.staticBox(x, this.height(x, z) + 0.44, z, l * 0.25, 0.46, 0.2, yaw);
+    for (const [x, z, yaw, l] of BAGS[this.name] ?? []) p.staticBox(x, this.height(x, z) + 0.44, z, l * 0.25, 0.46, 0.2, yaw); for (const [x, z, yaw] of CARS[this.name] ?? []) p.staticBox(x, this.height(x, z) + 0.75, z, 0.9, 0.72, 2.2, yaw);
     w.step(); return this;
   }
   height(x: number, z: number) {

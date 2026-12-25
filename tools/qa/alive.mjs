@@ -1,5 +1,5 @@
 // Is he alive? The hero in the real game, from near: face, body and hands as rows of pictures over time, with the clock moved by hand.
-// node tools/qa/alive.mjs [wait blink talk run hurt ...] --out dir [--url http://localhost:5199/] [--query '&quality=high'] [--size 960x540]
+// node tools/qa/alive.mjs [wait blink talk run hurt ... cost] --out dir [--url http://localhost:5199/] [--query '&quality=high'] [--size 960x540]
 //   Each scene gives one sheet for each of its views (face, body, hands, play) and whole-screen pictures at the moments it names.
 //   Only the frames that become pictures are drawn, so it works without a graphics chip: about a second for each picture.
 import fs from 'fs'; import path from 'path'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
@@ -72,6 +72,9 @@ try {
   await p.addInitScript(clock); const t0 = Date.now(); await p.goto(url + '?qa&t=' + opt('--hour', '10') + opt('--query', '')); await p.waitForFunction('window.__ready', null, { timeout: 600000 }); console.log('ready after', Math.round((Date.now() - t0) / 1000), 's');
   await p.evaluate(() => { window.__game.engine.dynamic = false; return window.__clock.take(); }); await p.evaluate(stage);
   for (const n of names.length ? names : await p.evaluate(() => window.__alive.names)) {
+    if (n === 'cost') { /* script time of one frame with his mind and without, nothing drawn; and of the mind alone */
+      console.log('cost, ms per frame:', JSON.stringify(await p.evaluate(async () => { const g = window.__game, P = g.player, C = window.__clock, e = g.engine, draw = e.render, m = P.mind, step = m.step.bind(m); let acc = 0; e.render = () => {}; const run = async (k) => { const t = performance.now(); for (let i = 0; i < k; i++) await C.step(); return +((performance.now() - t) / k).toFixed(3); };
+        await run(60); m.step = (...a) => { const t = performance.now(); step(...a); acc += performance.now() - t; }; const a = await run(600), mind = +(acc / 600).toFixed(4); m.step = () => {}; const b = await run(600); m.step = step; const a2 = await run(600); e.render = draw; return { with: a, without: b, with_again: a2, mind_alone: mind, people: g.npcs.list.length }; }))); continue; }
     const t = Date.now(), N = await p.evaluate((n) => window.__alive.begin(n), n), shots = await p.evaluate((n) => window.__alive.shots(n), n);
     for (const s of shots) { await p.evaluate(([to]) => window.__alive.advance(to, true), [Math.round(s * 60)]); await p.screenshot({ path: path.join(OUT, `${n}_at_${s}.jpg`), quality: 88, timeout: 180000 }); }
     await p.evaluate(([to]) => window.__alive.advance(to, false), [N]); const { log, sheets } = await p.evaluate(() => window.__alive.end());

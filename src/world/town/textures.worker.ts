@@ -1,6 +1,6 @@
 /** Paints every town surface into two texture arrays (colour + tint mask, normal + roughness + AO). Runs once in a worker. */
 import { L, rng, hex } from './mb';
-const S = 512, N = S * S, NL = 50;
+const S = 512, N = S * S, NL = 51;
 const lat = (P: number, seed: number) => { const r = rng(seed); return Float32Array.from({ length: P * P }, () => r()); };
 /** Tileable fractal noise, 0..1, mean about 0.5. */
 function fbm(P: number, oct: number, seed: number, gain = 0.5) {
@@ -160,6 +160,11 @@ function grain(l: number) {
   const o = l * N * 4, M = L.MUD * N * 4; let sum = 0; for (let i = 0; i < N * 4; i += 4) sum += col[M + i] + col[M + i + 1] + col[M + i + 2]; sum /= N;
   for (let i = 0; i < N * 4; i += 4) { const k = 1 + ((col[M + i] + col[M + i + 1] + col[M + i + 2]) / sum - 1) * 0.9; for (let q = 0; q < 3; q++) col[o + i + q] = Math.min(255, col[o + i + q] * k); for (let q = 0; q < 2; q++) nor[o + i + q] = Math.max(8, Math.min(247, nor[o + i + q] + (nor[M + i + q] - 127.5) * 0.6)); }
 }
+/** The yellow-grey burnt brick of Herat: the photographed brick in another clay, the light and the joints as they are. */
+function buff() {
+  const o = L.BUFF * N * 4, b = L.BRICK * N * 4, mean = [0, 0, 0], to = [193, 170, 138]; for (let i = 0; i < N * 4; i += 64) for (let k = 0; k < 3; k++) mean[k] += (col[b + i + k] * 64) / (N * 4); const all = (mean[0] + mean[1] + mean[2]) / 3;
+  for (let i = 0; i < N * 4; i += 4) { const g = (col[b + i] + col[b + i + 1] + col[b + i + 2]) / 3 / all; for (let k = 0; k < 3; k++) { col[o + i + k] = Math.min(255, to[k] * (0.72 * g + (0.28 * col[b + i + k]) / mean[k])); nor[o + i + k] = nor[b + i + k]; } col[o + i + 3] = 255; nor[o + i + 3] = nor[b + i + 3]; }
+}
 const pics = async (base: string, names: Record<string, string>) => Promise.all(USE.map(async ([l, ns, grey]) => {
   const n = ns.find((q) => names[q]), h = SHEET[l]; if (!n) return null;
   const get = async (k: string) => { const f = await fetch(`${base}textures/${n}_${k}.${names[n]}`); if (!f.ok) throw 0; const b = await f.blob(), as = { colorSpaceConversion: 'none', resizeQuality: 'high' } as const; if (!h) return createImageBitmap(b, { ...as, resizeWidth: S, resizeHeight: S }); const w = await createImageBitmap(b, as), q = Math.round((w.width * h.keep * SF) / (h.n * S)); try { return await createImageBitmap(w, 0, 0, q, q, { ...as, resizeWidth: SF, resizeHeight: SF }); } finally { w.close(); } };
@@ -172,4 +177,4 @@ function photos(list: Awaited<ReturnType<typeof pics>>) {
     for (let i = 0; i < N * 4; i += 4) { if (grey) { const g = ((c[i] + c[i + 1] + c[i + 2]) / 3) * gm; for (let k = 0; k < 3; k++) col[o + i + k] = Math.min(255, (g * tgt[k] * 3) / (tgt[0] + tgt[1] + tgt[2])); col[o + i + 3] = 255; } else { for (let k = 0; k < 3; k++) col[o + i + k] = Math.min(255, c[i + k] * (t[k] * 0.75 + gm * 0.25)); col[o + i + 3] = 255; } if (m) { nor[o + i] = m[i]; nor[o + i + 1] = m[i + 1]; } if (a) { nor[o + i + 3] = a[i]; nor[o + i + 2] = a[i + 1]; } }
     if (chip) chips(o, chip); got.push(p.n); } if (got.length) for (const l of [L.PAKHSA, L.DAUB]) grain(l); for (const p of list) if (p) { p.c.close(); p.m?.close(); p.a?.close(); } return got;
 }
-self.onmessage = async (e: MessageEvent<{ base: string; names: Record<string, string> }>) => { const t = performance.now(), list = pics(e.data.base, e.data.names); /* they come in while the rest is painted */ generate(); const t1 = performance.now(); const got = photos(await list); seamless(L.WOOD * N * 4); (self as unknown as Worker).postMessage({ col, nor, S, NL, ms: Math.round(t1 - t), got }, [col.buffer, nor.buffer]); };
+self.onmessage = async (e: MessageEvent<{ base: string; names: Record<string, string> }>) => { const t = performance.now(), list = pics(e.data.base, e.data.names); /* they come in while the rest is painted */ generate(); const t1 = performance.now(); const got = photos(await list); buff(); seamless(L.WOOD * N * 4); (self as unknown as Worker).postMessage({ col, nor, S, NL, ms: Math.round(t1 - t), got }, [col.buffer, nor.buffer]); };

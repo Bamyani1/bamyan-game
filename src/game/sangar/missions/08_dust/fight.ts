@@ -17,7 +17,7 @@ export class Patrol {
   /** Nearest of them, metres. */
   near(p: { x: number; z: number }) { return Math.min(1e9, ...this.squad.alive.map((q) => Math.hypot(q.pos.x - p.x, q.pos.z - p.z))); }
   /** The fight itself; it is over when nobody of them stands any more. */
-  async fight() { this.on = true; this.squad.gloom = 0.16; combat(this.m.g).calm(1.5); this.rifle.take(); this.squad.rally(this.m.g.player.position); await this.m.until(() => !this.left); await this.m.wait(0.8); }
+  async fight() { this.on = true; this.squad.gloom = 0.16; combat(this.m.g).calm(1.5); this.rifle.take(); const F = combat(this.m.g).guns.frag; F.most = F.count = 2; this.squad.rally(this.m.g.player.position); await this.m.until(() => !this.left); await this.m.wait(0.8); }
   private update(dt: number) {
     const P = this.m.g.player; if (!dt) return; this.noise.update(dt); this.squad.update(dt); if (P.health < this.hp - 0.5) this.calm = 0; else this.calm += dt; if (this.calm > 3 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(13 * dt); this.hp = P.health; const l = this.glow; l.begin(); this.squad.draw(l); l.end();
   }

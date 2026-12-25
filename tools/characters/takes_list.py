@@ -10,3 +10,5 @@ TAKES = [
     ('m_run_fast_01', 'rb', 0, None, 6, 'run'), ('m_run_fast_02', 'rb', 0, None, 6, 'run'),
     *((f'Crouched_{n}', 'sty', a, b, 1, 'crouch', p) for n, a, b, p in (('FR', 6.9, 48, 1.12), ('FW', 7.2, 30, 1.25), ('TR1', 8.3, 52, 1.2), ('BR', 6.3, 34, 1.15), ('SR', 6.3, 40, 1.12), ('SW', 8.5, 34, 1.3), ('ID', 9.5, 20.8, 1))),
 ]
+"""Put behind the store later by steps.py --add, when the other sources are not at hand. 100STYLE Neutral_FR and Neutral_TR1 were tried and left out: its running is 1.1 to 1.5 m/s, slower than our walk."""
+MORE = []

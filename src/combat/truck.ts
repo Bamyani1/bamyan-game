@@ -12,6 +12,7 @@ import { bodies } from './bodies';
 import { meet } from './body';
 import { GUNS } from './guns';
 import { combat, type War } from './index';
+import { level } from './levels';
 import { minds } from './mind';
 import { gunModel, type Model } from './models';
 import type { Blow, Fighter, Gun, Hit, Struck } from './types';
@@ -40,7 +41,7 @@ export class GunTruck implements Fighter {
   constructor(private m: Run, private spec: TruckSpec) {
     const g = m.g, w = (this.war = combat(g)), id = (this.id = spec.id ?? 'guntruck'), r = onRoad(g, spec.from.x, spec.from.z, 5, 120), at = spec.known ?? g.player.position; this.known.set(at.x, g.world.floorAt(at.x, at.z), at.z); this.firm = spec.to ?? null; const to = this.firm ?? (spec.chase ? r : this.place(r)), pts = spec.chase ? [] : this.way(r, to); if (pts.length > 1) r.yaw = atan2(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
     this.car = m.car(id, 'hilux', r, { color: 0x5d5646, locked: true, health: spec.health ?? 240 }); this.car.cargo.add(this.o); g.engine.adopt(this.o); this.head = this.o.getObjectByName('head')!; this.yaw0 = r.yaw; this.aim.copy(this.known);
-    /* the last bullet lets it burn */ const v = this.car, hurt = v.damage.bind(v); v.damage = (n) => { if (n < v.health || v.dead) hurt(n); else this.burn(); };
+    /* the last bullet lets it burn */ const v = this.car, hurt = v.damage.bind(v); v.damage = (k) => { const n = k / level(g).tough; if (n < v.health || v.dead) hurt(n); else this.burn(); };
     void gunModel(g, 'dshk').then((q) => { this.gun = q; g.engine.adopt(q.o); this.head.add(q.o); }).catch((e) => console.error('gun of', id, e));
     const who = spec.gunner ?? { model: 'looter_a', look: 52 }, n = (this.gunner = m.person(id + '_gunner', who.model, THEM.one, r, { look: who.look, health: this.health }) as unknown as Person); n.foe = true; n.aboard = (p) => { p.set(0, 0.03, STAND).applyQuaternion(this.head.getWorldQuaternion(Q)).setY(0.03); this.o.getWorldPosition(c); p.add(c); return this.yaw0; }; n.act = (q) => { if (!n.down && !n.limp) this.grip(q); };
     if (spec.name !== null) g.ui.mark({ id, pos: () => v.position, kind: 'enemy', label: spec.name ?? ['Gun truck', 'موتر ماشیندار'], high: true } as never); w.trucks.add(this); const step = (dt: number) => this.update(dt); w.also.add(step); this.off.push(w.fighters.add(this), () => w.also.delete(step), () => w.trucks.delete(this), () => g.ui.unmark(id), w.onNoise((p, loud, by) => { if (by && by.side !== 'them' && by.side !== 'none' && flat(p, v.position) < min(loud, 130) && g.time - this.knownT > 0.6) this.learn(p, 0.06); }));
@@ -54,7 +55,7 @@ export class GunTruck implements Fighter {
     const r = this.gunner.rig, h = r && this.alive ? meet(r, this.position, o, d, far) : null; this.plate = false; if (!h) return null; this.head.updateWorldMatrix(true, false); const M = Q.setFromRotationMatrix(this.head.matrixWorld).invert(), p = a.copy(o).sub(this.head.getWorldPosition(b)).applyQuaternion(M), u = b.copy(d).applyQuaternion(M), t = (PLATE.z - p.z) / u.z; if (t > 0 && t < h.dist && abs(p.x + u.x * t) < PLATE.w && p.y + u.y * t > PLATE.from && p.y + u.y * t < PLATE.to) { this.plate = true; return { ...h, dist: t }; } return h;
   }
   take(w: Blow): Struck {
-    const g = this.war.g, n = this.gunner; if (!this.alive) return null; if (w.by) this.learn(w.by.position, 0); if (this.plate) { this.plate = false; return null; } this.health -= w.damage; if (this.health > 0) { if (n.rig) bodies(g).flinch(n.rig).hit(w); this.rest = max(this.rest, 0.7); this.left = 0; return 'hurt'; }
+    const g = this.war.g, n = this.gunner; if (!this.alive) return null; if (w.by) this.learn(w.by.position, 0); if (this.plate) { this.plate = false; return null; } this.health -= w.damage / level(g).tough; if (this.health > 0) { if (n.rig) bodies(g).flinch(n.rig).hit(w); this.rest = max(this.rest, 0.7); this.left = 0; return 'hurt'; }
     n.aboard = null; n.health = 0; bodies(g).fell(n, w, true); this.end('gunner'); return 'down';
   }
   /** He stands up behind the gun after a burst, to load. */ get open() { return this.mode === 'hold' && this.warn < 0 && this.left <= 0 && this.rest > 0.3; }
@@ -96,7 +97,7 @@ export class GunTruck implements Fighter {
   }
   private muzzle(o: V3) { this.head.updateWorldMatrix(true, false); return o.copy(this.gun?.at('muzzle') ?? o.set(0, 0.1, 0.94)).applyMatrix4(this.head.matrixWorld); }
   private fire(sure: number) {
-    const w = this.war, g = w.g, m = this.muzzle(V()), k = cos(this.pitch), wide = (0.026 + min(0.012, abs(this.car.speed) * 0.0007)) / max(0.4, sure), r = () => (Math.random() - 0.5) * 2 * wide, d = V(sin(this.yaw0) * k + r(), sin(this.pitch) + r() * 0.6, cos(this.yaw0) * k + r()).normalize(); this.kick = 1; w.shoot({ from: m, dir: d, gun: GUN, by: this, skip: this.car.body, mouth: m }); w.flash(m, d, GUN, this); g.audio.play(GUN.sound, { pos: m, rate: 0.98 + Math.random() * 0.04 });
+    const w = this.war, g = w.g, m = this.muzzle(V()), k = cos(this.pitch), wide = (0.026 + min(0.012, abs(this.car.speed) * 0.0007)) / max(0.4, sure), r = () => (Math.random() - 0.5) * 2 * wide, d = V(sin(this.yaw0) * k + r(), sin(this.pitch) + r() * 0.6, cos(this.yaw0) * k + r()).normalize(); this.kick = 1; w.shoot({ from: m, dir: d, gun: GUN, by: this, skip: this.car.body, mouth: m }); w.flash(m, d, GUN, this, V(sin(this.car.yaw), 0, cos(this.car.yaw)).multiplyScalar(this.car.speed)); g.audio.play(GUN.sound, { pos: m, rate: 0.98 + Math.random() * 0.04 });
     const e = this.gun?.at('eject'); if (e && g.camera.position.distanceTo(m) < 45) w.fx.shell(V().copy(e).applyMatrix4(this.head.matrixWorld), V(-cos(this.yaw0) * 1.6, -0.2, sin(this.yaw0) * 1.6), 'machine');
   }
   /** Both hands on the grips; he keeps behind the plate, and stands up to load. */
