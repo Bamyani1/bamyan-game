@@ -14,7 +14,7 @@ const LINES: Line[] = [
   { a: 472, b: 473, s0: -78, s1: -15, side: 1, D: [8.2, 8.8], d: 3.6, face: 1, two: 0, gap: 0.12, tint: 0.6, trades: FOOD },
   { a: 472, b: 473, s0: -96, s1: -17, side: -1, D: [8, 8.6], d: 5, face: 1, two: 0, gap: 0.16, tint: 0.35, trades: TOWN },
   { a: 482, b: 494, s0: 13, s1: 40, side: 1, D: [8.4, 7.6], d: 6, face: 0, two: 0, gap: 0, trades: ['pharmacy', 'photo', 'butcher', 'pharmacy', 'mobile', 'barber'] },
-  { a: 483, b: 495, s0: 11, s1: 50, side: 1, D: [6.2, 5.6], d: 4, face: 1, two: 0, gap: 0.1, tint: 0.6, trades: TOWN },
+  { a: 483, b: 495, s0: 11, s1: 24, side: 1, D: [6.2, 5.6], d: 4, face: 1, two: 0, gap: 0.1, tint: 0.6, trades: TOWN },
   { a: 0, b: 0, p: [-246.5, -84.5, -238.5, -84.3, -227.5, -91.3], s0: 0, s1: 0, side: -1, D: [0, 0], d: 4.2, face: 1, two: 0, gap: 0, tint: 0.1, trades: FOOD },
   { a: 0, b: 0, p: [-299.5, -71.5, -289, -76.3, -279.5, -74], s0: 0, s1: 0, side: 1, D: [0, 0], d: 3.4, face: 1, two: 0, gap: 0, tint: 0.8, trades: FOOD },
 ];
