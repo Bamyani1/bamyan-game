@@ -2,7 +2,7 @@
  {
   "id": "shrine",
   "about": "The Blue Shrine and its garden, built by hand in src/city/mazar/landmarks/shrine; the line is the garden wall, way 140233019 of the open map",
-  "walls": true,
+  "walls": false,
   "plane": {
    "x": -52.5,
    "z": 6166.5,
