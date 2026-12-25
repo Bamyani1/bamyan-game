@@ -97,7 +97,7 @@ export class GunTruck implements Fighter {
   }
   private muzzle(o: V3) { this.head.updateWorldMatrix(true, false); return o.copy(this.gun?.at('muzzle') ?? o.set(0, 0.1, 0.94)).applyMatrix4(this.head.matrixWorld); }
   private fire(sure: number) {
-    const w = this.war, g = w.g, m = this.muzzle(V()), k = cos(this.pitch), wide = (0.026 + min(0.012, abs(this.car.speed) * 0.0007)) / max(0.4, sure), r = () => (Math.random() - 0.5) * 2 * wide, d = V(sin(this.yaw0) * k + r(), sin(this.pitch) + r() * 0.6, cos(this.yaw0) * k + r()).normalize(); this.kick = 1; w.shoot({ from: m, dir: d, gun: GUN, by: this, skip: this.car.body, mouth: m }); w.flash(m, d, GUN, this); g.audio.play(GUN.sound, { pos: m, rate: 0.98 + Math.random() * 0.04 });
+    const w = this.war, g = w.g, m = this.muzzle(V()), k = cos(this.pitch), wide = (0.026 + min(0.012, abs(this.car.speed) * 0.0007)) / max(0.4, sure), r = () => (Math.random() - 0.5) * 2 * wide, d = V(sin(this.yaw0) * k + r(), sin(this.pitch) + r() * 0.6, cos(this.yaw0) * k + r()).normalize(); this.kick = 1; w.shoot({ from: m, dir: d, gun: GUN, by: this, skip: this.car.body, mouth: m }); w.flash(m, d, GUN, this, V(sin(this.car.yaw), 0, cos(this.car.yaw)).multiplyScalar(this.car.speed)); g.audio.play(GUN.sound, { pos: m, rate: 0.98 + Math.random() * 0.04 });
     const e = this.gun?.at('eject'); if (e && g.camera.position.distanceTo(m) < 45) w.fx.shell(V().copy(e).applyMatrix4(this.head.matrixWorld), V(-cos(this.yaw0) * 1.6, -0.2, sin(this.yaw0) * 1.6), 'machine');
   }
   /** Both hands on the grips; he keeps behind the plate, and stands up to load. */
