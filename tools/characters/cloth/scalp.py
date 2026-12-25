@@ -1,0 +1,12 @@
+"""the painted hair of a head stands on a thick cap; this lets it sink towards the skull, more the further it is from the bare skin: scalp.py <head.json> <head picture> <out.json> [metres]"""
+import sys, json, numpy as np; from PIL import Image; from scipy.spatial import cKDTree; from scipy.ndimage import gaussian_filter as G
+D = json.load(open(sys.argv[1])); L = [l for l in D['L'] if l['mat'].endswith('_head')][0]; M = np.array(D['M']); V = np.array(L['pos']).reshape(-1, 3); N = np.array(L['nor']).reshape(-1, 3); U = np.array(L['uv']).reshape(-1, 2); T = np.array(L['ix']).reshape(-1, 3); most = float(sys.argv[4]) if len(sys.argv) > 4 else .012
+im = np.asarray(Image.open(sys.argv[2]).convert('L')).astype(np.float32); S = len(im); im = G(im, S / 300); at = lambda u: im[np.clip((u[:, 1] * S).astype(int), 0, S - 1), np.clip((u[:, 0] * S).astype(int), 0, S - 1)]
+rng = np.random.default_rng(1); t = rng.integers(0, len(T), 60000); a, b = rng.random((2, 60000)); s = a + b > 1; a[s], b[s] = 1 - a[s], 1 - b[s]; g = np.stack([1 - a - b, a, b], -1)[..., None]; P = (V[T[t]] * g).sum(1); u = (U[T[t]] * g).sum(1); bare = cKDTree(P[(at(u) > 75) & (u[:, 1] < .56)])
+hair = (at(U) < 62) & (U[:, 1] < .56) & (V[:, 1] > 1.52); d = bare.query(V)[0] * hair; _, inv = np.unique(np.round(V, 4), axis=0, return_inverse=True); inv = inv.ravel(); n = np.zeros((inv.max() + 1, 3)); np.add.at(n, inv, N); n /= np.maximum(1e-9, np.linalg.norm(n, axis=1, keepdims=True)); low = np.full(inv.max() + 1, 9.); np.minimum.at(low, inv, d); d = low[inv]; k = most * (1 - np.exp(-d / .022)); W = V - n[inv] * k[:, None]
+for _ in range(4):  # the cap has an edge of its own
+    s, c = np.zeros((len(low), 3)), np.zeros(len(low)); w = np.zeros((len(low), 3)); w[inv] = W
+    for e in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)): np.add.at(s, inv[T[:, e[0]]], w[inv[T[:, e[1]]]]); np.add.at(c, inv[T[:, e[0]]], 1)
+    f = np.clip(low / .02, 0, 1)[:, None] * .5; w += (s / np.maximum(c, 1)[:, None] - w) * f; W = w[inv]
+on = np.where(d > 0)[0]; m = np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]]); q = np.zeros_like(n); [np.add.at(q, inv[T[:, k]], m) for k in range(3)]; q /= np.maximum(1e-9, np.linalg.norm(q, axis=1, keepdims=True)); print('sunk', len(on), 'points, most', np.linalg.norm(W - V, axis=1).max().round(4))
+json.dump(dict(on=on.tolist(), pos=((W[on] - M[12:15]) / M[[0, 5, 10]]).ravel().tolist(), nor=q[inv][on].ravel().tolist()), open(sys.argv[3], 'w'))

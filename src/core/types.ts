@@ -47,7 +47,7 @@ export interface CameraShot {
 }
 export interface CameraRig {
   yaw: number; pitch: number;
-  mode: 'follow' | 'cinematic' | 'photo' | 'free';
+  mode: 'follow' | 'cinematic' | 'photo' | 'free';  /** seen from his own eyes */ readonly first?: boolean;
   shake(amp: number, secs: number): void;
   /** Plays shots back to back; resolves after the last one (or when skipped). Returns control to follow mode afterwards. */
   cinematic(shots: CameraShot[], opts?: { hold?: boolean }): Promise<void>;
