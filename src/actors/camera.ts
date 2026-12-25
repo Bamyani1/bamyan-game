@@ -75,6 +75,7 @@ export class Camera implements CameraRig {
   update(dt: number, s: Subject) {
     const g = this.g, inp = g.input, cam = g.camera; inp.photo = this.mode === 'photo'; if (this.mode === 'free') return; this.age += dt;
     if (this.mode === 'cinematic') { this.cine(dt); this.applyShake(dt); return; }
+    this.ride(dt, s);
     const blocked = g.ui.blocking === true || !g.started, ready = this.turned; this.turned = false; if (!ready) this.steer(dt);
     if (s.vehicle !== this.wasV) { this.wasV = s.vehicle; this.idle = 9; this.before = this.view; if (s.vehicle) this.lag = 0; this.glide = this.snap ? 0 : 1; this.want0 = this.want; } else this.glide = this.snap ? 0 : Math.max(0, this.glide - dt * 1.5); const over = this.glide * this.glide * (3 - 2 * this.glide);
     if (this.mode === 'photo') { this.photoCam(dt, s, blocked); this.applyShake(dt); return; }
@@ -139,5 +140,11 @@ export class Camera implements CameraRig {
   private applyShake(dt: number) {
     if (this.off.roll) this.g.camera.rotateZ(this.off.roll); if (this.trauma <= 0) return; this.ph += dt; const c = this.g.camera, a = this.trauma * this.trauma * 0.5 + this.trauma * 0.25, t = performance.now() / 1000; const n = (k: number) => Math.sin(t * 37 * k + k * 5) * 0.6 + Math.sin(t * 61 * k + k * 11) * 0.4;
     c.rotateX(n(1) * 0.035 * a); c.rotateY(n(1.13) * 0.035 * a); c.rotateZ(n(0.87) * 0.03 * a); c.position.y += n(1.31) * 0.05 * a; this.trauma = Math.max(0, this.trauma - this.decay * dt);
+  }
+  /** While he drives and the view follows by itself: in a slide it looks where the car goes, not where the nose points, and it tilts with the road on a climb and a descent. Loose ground at speed trembles a little in the picture, an eighth of a degree at most. */
+  private ride(dt: number, s: Subject) {
+    const c = this.g.player.vehicle as unknown as { slip?: number; fwd?: THREE.Vector3; surface?: string } | null, v = Math.abs(s.speed); if (!c || !s.vehicle || this.mode !== 'follow') return;
+    if (this.idle > (this.mount ? 5 : 2) && v > 1.5) { const rev = this.rear > 1.6; if (!rev && s.speed > 4) this.yaw += 0.6 * Math.max(-0.6, Math.min(0.6, c.slip ?? 0)) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt)); this.pitch += Math.max(-0.3, Math.min(0.3, c.fwd?.y ?? 0)) * (rev ? -0.5 : 0.5) * (1 - Math.exp(-1.6 * dt)); }
+    if (this.view !== 2 && v > 8 && !this.mount && this.scope < 0.01 /* never while he aims */) this.shake(Math.min(1, (v - 8) / 22) * (c.surface !== 'asphalt' && c.surface !== 'wood' ? 0.2 : 0.09), 0.15);
   }
 }
