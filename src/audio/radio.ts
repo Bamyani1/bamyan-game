@@ -54,14 +54,14 @@ export class Radio {
   private wall(x: number, z: number) { const w = this.g.world, r = w.nearestRoad(x, z, 60, 4); if (r) { x = r.road.p[r.k]; z = r.road.p[r.k + 2] - 7; } return { x, y: w.heightAt(x, z), z }; }
   /** Car radio. Each press goes to the next station, starting with the one heard last; after the last one it is off. */
   press() {
-    const n = this.dial.length; if (!n) return; if (this.tuned && this.tried >= n) { this.off(); this.g.ui.toast('Radio off', 'رادیو خاموش'); return; }
+    const n = this.dial.length; if (!n) return; if (this.tuned && this.tried >= n) { this.off(); this.g.ui.toast(['Radio off', 'رادیو خاموش']); return; }
     const s = this.tuned ? this.dial[(this.dial.indexOf(this.tuned) + 1) % n] : this.find(this.last)!; this.tuned = s; this.tried++; this.last = s.id; try { localStorage.setItem(KEY, s.id); } catch { /* not kept */ }
     this.car ??= new Speaker(this.m, this.g.assets.base, this.m.world, 90, 9000, this.lost); this.hiss(); const t = this.car.follow(s, this.clock()); this.tell(s, t ?? this.car.track); this.slow = 1;
   }
   off() { this.tuned = null; this.tried = 0; this.car?.off(); this.slow = 1; }
   duck(on: boolean) { this.quiet = on; this.slow = 1; }
   private clock() { return (this.heldAt >= 0 ? this.heldAt : this.m.ctx.currentTime) - this.held; }
-  private tell(s: Station, t: Track | null) { this.g.ui.toast(`${s.en} · ${s.fa}`, t ? [[t.title, t.titleFa], ...(OWN.test(t.licence) ? [] : [[t.author, t.authorFa]]), ...(t.instrument ? [[t.instrument, t.instrumentFa]] : [])].map((l) => l.filter(Boolean).join(' · ')).join('. ') : undefined); }
+  private tell(s: Station, t: Track | null) { const l = t ? [[t.title, t.titleFa], ...(OWN.test(t.licence) ? [] : [[t.author, t.authorFa]]), ...(t.instrument ? [[t.instrument, t.instrumentFa]] : [])] : [], say = (i: 0 | 1) => l.map((x) => x[i]).filter(Boolean).join('. '); this.g.ui.toast([s.en, s.fa], t ? [say(0), say(1)] : undefined); }
   /** The noise between two stations. */
   private hiss() { const c = this.m.ctx, n = Math.floor(c.sampleRate * 0.35), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n) * 0.09; const s = c.createBufferSource(), f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.7; s.buffer = b; s.connect(f); f.connect(this.m.bus.sfx); s.start(); }
   update(dt: number) {

@@ -1,4 +1,5 @@
 /** The road trip between Bamyan and Band-e Amir: about 75 km (en.wikipedia.org/wiki/Band-e_Amir_National_Park), told with a card while the other place is loaded. Drivers take their car along, walkers ride in a minivan. */
+import type { Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
 import type { Back } from '../../core/lost'; import { atLakes } from './data'; import { lakeStop, lane, townStop, westStop } from './stops';
@@ -14,16 +15,16 @@ export class Trip {
     // the road to Yakawlang where it leaves the town; the lakes' road where it leaves the map; the minivan stop at the lakes
     const w = g.world, town = townStop(w), west = westStop(w), lake = lakeStop(w), pass = lane(w, 5960, 20090, 1300, 18980, 6); this.foot = { town: town.foot, van: lake.foot };
     this.gates = [{ id: 'town', x: town.x, z: town.z, yaw: town.yaw, out: true, car: true, foot: true, r: 45 }, { id: 'west', x: west.x, z: west.z, yaw: west.yaw, out: true, car: true, foot: true, r: 60 }, { id: 'pass', x: pass.x, z: pass.z, yaw: pass.yaw, out: false, car: true, foot: true, r: 30 }, { id: 'van', x: lake.van.x, z: lake.van.z, yaw: lake.yaw, out: false, car: true, foot: true, r: 18 }];
-    const why = () => this.wait(); for (const q of this.gates) { const at = new THREE.Vector3(); g.interact.add({ id: 'trip-' + q.id, r: q.r, get priority() { return why() ? -1 : 1; }, pos: () => at.set(q.x, g.player.position.y, q.z), get label() { const to = q.out ? 'Band-e Amir' : 'Bamyan', no = why(); return no ? `${to}, 75 km: ${no[0]}` : g.player.vehicle ? `Drive to ${to}, 75 km` : `Ride to ${to} in a minivan`; }, enabled: () => !this.busy && !g.player.vehicle?.dead && (!this.held() || Math.hypot(q.x - g.player.position.x, q.z - g.player.position.z) < 14), run: () => { const no = why(); if (no) g.ui.toast('The trip has to wait', no[1]); else void this.go(q.out); } }); }
+    const why = () => this.wait(); for (const q of this.gates) { const at = new THREE.Vector3(); g.interact.add({ id: 'trip-' + q.id, r: q.r, get priority() { return why() ? -1 : 1; }, pos: () => at.set(q.x, g.player.position.y, q.z), get label(): Pair { const to = q.out ? 'Band-e Amir' : 'Bamyan', be = q.out ? 'بند امیر' : 'بامیان', no = why(); return no ? [`${to}, 75 km: ${no[0][0]}`, `${be}، ۷۵ کیلومتر: ${no[0][1]}`] : g.player.vehicle ? [`Drive to ${to}, 75 km`, `با موتر به ${be} برو، ۷۵ کیلومتر`] : [`Ride to ${to} in a minivan`, `با مینی‌بس به ${be} برو`]; }, enabled: () => !this.busy && !g.player.vehicle?.dead && (!this.held() || Math.hypot(q.x - g.player.position.x, q.z - g.player.position.z) < 14), run: () => { const no = why(); if (no) g.ui.toast(['The trip has to wait', 'سفر باید صبر کند'], no[1]); else void this.go(q.out); } }); }
     const c = this.card; c.className = 'b-trip'; c.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;z-index:30;opacity:0;transition:opacity .5s;pointer-events:none;color:#f0e4c8;text-align:center;visibility:hidden';
     (document.getElementById('ui') ?? document.body).append(c);
   }
   /** Between missions only, with nothing else in hand: what keeps him here, in a few words beside the key and in a sentence. */
-  private wait() { return this.held() ?? (Math.abs(this.g.player.vehicle?.speed ?? 0) > 17 ? ['slow down', 'Drive slower to start the trip.'] : null); }
-  private held(): [string, string] | null {
+  private wait(): [Pair, Pair] | null { return this.held() ?? (Math.abs(this.g.player.vehicle?.speed ?? 0) > 17 ? [['slow down', 'آهسته شو'], ['Drive slower to start the trip.', 'برای شروع سفر آهسته‌تر برو.']] : null); }
+  private held(): [Pair, Pair] | null {
     const g = this.g, m = g.missions as unknown as { active: string | null; free?: { fare?: unknown; life?: { cur?: unknown } } }; 
-    if (m.active) return ['not during a mission', 'Finish the mission first, or leave it from the pause menu.']; if (m.free?.fare) return ['not while you drive a taxi', 'Press T to go off duty first.'];
-    if (m.free?.life?.cur) return ['finish your job first', 'Finish what you are doing first.']; if (g.vehicles.wanted > 0) return ['not while the police look for you', 'Get away from the police first.'];
+    if (m.active) return [['not during a mission', 'در وقت ماموریت نی'], ['Finish the mission first, or leave it from the pause menu.', 'اول ماموریت را خلاص کن، یا از لیست ایستاد بمانش.']]; if (m.free?.fare) return [['not while you drive a taxi', 'در وقت تکسی‌رانی نی'], ['Press T to go off duty first.', 'اول با دکمه T کار تکسی را خلاص کن.']];
+    if (m.free?.life?.cur) return [['finish your job first', 'اول کارت را خلاص کن'], ['Finish what you are doing first.', 'اول همین کارت را خلاص کن.']]; if (g.vehicles.wanted > 0) return [['not while the police look for you', 'وقتی پولیس پشتت است، نی'], ['Get away from the police first.', 'اول از دست پولیس خلاص شو.']];
     return null;
   }
   private text(out: boolean) {
@@ -41,8 +42,8 @@ export class Trip {
       const V = (window as unknown as { __valley?: { busy: number } }).__valley, until = performance.now() + 25000; let still = 0; while (performance.now() < until && still < 5) { await nap(100); if (off()) return; if (!g.world.known(q.x, q.z)) put(); still = g.world.known(q.x, q.z) && (V?.busy ?? 0) === 0 ? still + 1 : 0; }
       if (off()) return; put(); await Promise.race([g.engine.gate.all([g.scene], () => {}), nap(12000)]).catch((e) => console.warn('trip', e)); /* also what lies behind him: turning round must not halt */ await nap(Math.max(300, (at ? 0 : 2600) - (performance.now() - from)));
       if (off()) return; put(); P.camera.yaw = q.yaw; this.card.style.opacity = '0'; await nap(450); if (off()) return; this.card.style.visibility = 'hidden'; P.setControl(true); await g.ui.fade(0, 1.2);
-      if (out && this.first && !at) { this.first = false; g.ui.toast('Band-e Amir', car ? 'Follow the road down to the lakes. Come back here to drive home.' : 'The lakes lie behind the wall of rock ahead. The minivan waits here for the way home.'); }
-    } catch (e) { console.error('road trip', e); if (off()) return; if (out && !atLakes(P.position.z)) this.show(false); this.card.style.opacity = '0'; this.card.style.visibility = 'hidden'; P.setControl(true); await g.ui.fade(0, 0.6); g.ui.toast('The road is closed', 'Something could not be loaded. Try again later.'); } finally { if (!off()) this.busy = false; }
+      if (out && this.first && !at) { this.first = false; g.ui.toast(['Band-e Amir', 'بند امیر'], car ? ['Follow the road down to the lakes. Come back here to drive home.', 'از سرک پایین طرف بندها برو. برای خانه رفتن پس اینجا بیا.'] : ['The lakes lie behind the wall of rock ahead. The minivan waits here for the way home.', 'بندها پشت دیوار سنگی پیش رویت است. مینی‌بس اینجا برای راه خانه منتظر است.']); }
+    } catch (e) { console.error('road trip', e); if (off()) return; if (out && !atLakes(P.position.z)) this.show(false); this.card.style.opacity = '0'; this.card.style.visibility = 'hidden'; P.setControl(true); await g.ui.fade(0, 0.6); g.ui.toast(['The road is closed', 'سرک بند است'], ['Something could not be loaded. Try again later.', 'یک چیز بار نشد. پسان باز کوشش کن.']); } finally { if (!off()) this.busy = false; }
   }
   /** A mission has begun, he quit or he went down on the way: that takes him elsewhere, and this trip must not. */
   private get away() { return !roams(this.g) || this.g.player.state === 'dead'; }
