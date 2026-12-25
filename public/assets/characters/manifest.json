@@ -479,15 +479,15 @@
     "sizeKB": 23
    }
   },
-  "g_dark": {
-   "file": "g_dark.glb",
+  "g_old": {
+   "file": "g_old.glb",
    "triangles": 768,
    "height": 0,
    "rigScale": 1,
    "materials": 1,
    "sizeKB": 27,
    "lod1": {
-    "file": "g_dark_lod1.glb",
+    "file": "g_old_lod1.glb",
     "triangles": 0,
     "sizeKB": 17
    }
