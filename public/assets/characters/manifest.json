@@ -260,11 +260,11 @@
   },
   "h_curly": {
    "file": "h_curly.glb",
-   "triangles": 9180,
+   "triangles": 9994,
    "height": 1.758,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 423,
+   "sizeKB": 464,
    "lod1": {
     "file": "h_curly_lod1.glb",
     "triangles": 949,
@@ -286,11 +286,11 @@
   },
   "h_short": {
    "file": "h_short.glb",
-   "triangles": 9528,
+   "triangles": 9568,
    "height": 1.758,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 432,
+   "sizeKB": 472,
    "lod1": {
     "file": "h_short_lod1.glb",
     "triangles": 949,
