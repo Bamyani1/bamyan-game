@@ -1,7 +1,7 @@
-// Two people follow the hero through Bamyan's bazaar (pieces/followers.ts), and soldiers search eight shops (pieces/sweep.ts). BLIND=1 FAST=4 LONG=15 node tools/qa/followers.mjs <outdir> [stops,look,back,lose,crowd,trap,gate,sweep]
+// Two people follow the hero through Bamyan's bazaar (pieces/followers.ts), and soldiers search eight shops (pieces/sweep.ts). BLIND=1 FAST=4 LONG=15 node tools/qa/followers.mjs <outdir> [stops,look,back,lose,crowd,trap,gate,cost,sweep]
 // Checks the rules without drawing; pictures are whole screens. Whether a player notices them, and what they cost, only shows on a real computer. NOPICS=1: no pictures.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
-const [, , out = 'work/followers', want = 'stops,look,back,lose,crowd,trap,gate,sweep'] = process.argv; fs.mkdirSync(out, { recursive: true }); const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), ...a);
+const [, , out = 'work/followers', want = 'stops,look,back,lose,crowd,trap,gate,cost,sweep'] = process.argv; fs.mkdirSync(out, { recursive: true }); const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(4), ...a);
 const srv = await createServer({ root: path.resolve(import.meta.dirname, '../..'), logLevel: 'error', server: { port: 5480 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch(); let bad = 0;
 try {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => { bad++; log('PAGEERROR', (e.stack ?? e.message).slice(0, 500)); }); p.on('console', (m) => { if (m.type() === 'error') log('ERROR', m.text().slice(0, 300)); });
@@ -11,7 +11,7 @@ try {
   const J = {
     /** he walks and stops four times: they stop a moment after him, find something to do, and come on again */
     async stops() {
-      const r = await ev(async () => { await F.start(2); const l = []; for (const q of [[[270, -233.5]], [[240, -230]], [[205, -227.4]], [[170, -224]]]) { await F.walk(q); const go = F.info(), took = await F.wait(6, () => F.f.tails.every((t) => t.n.speed < 0.15 && t.there)); await F.wait(1.5); l.push({ go: go.map((t) => [t.d, t.deed]), took, stand: F.info().map((t) => [t.d, t.deed, t.shop ? 'shop' : '-', t.nose]) }); await F.wait(3); } return { l, ev: F.ev, jumps: F.jumps, wall: F.wall, cost: F.cost(), crowd: F.crowd() }; });
+      const r = await ev(async () => { await F.start(2); const l = []; for (const q of [[[270, -233.5]], [[240, -230]], [[205, -227.4]], [[170, -224]]]) { await F.walk(q); const go = F.info(), took = await F.wait(6, () => F.f.tails.every((t) => t.n.speed < 0.15 && t.there)); await F.wait(1.5); l.push({ go: go.map((t) => [t.d, t.deed]), took, stand: F.info().map((t) => [t.d, t.deed, t.shop ? 'shop' : '-', t.nose]) }); await F.wait(3); } return { l, ev: F.ev, jumps: F.jumps, wall: F.wall, crowd: F.crowd() }; });
       ok('they stop when he stops', r.l.every((q) => q.took < 9 && q.stand.every((t) => t[1] === 'wait' && t[0] > 5 && t[0] < 24)) && !r.ev.some((e) => e[0] === 'lost') && !r.jumps && r.wall < 30, r);
     },
     /** the camera swings round to them: a moment later they look elsewhere */
@@ -38,6 +38,8 @@ try {
     async gate() {
       const r = await ev(async () => { await F.start(3, { patience: 12 }); await F.walk([[215, -228]]); const t = F.f.tails[0]; F.f.bar(t, { x: t.n.position.x - 2.4, z: t.n.position.z + 0.3 }); await F.wait(2.6); await F.look(t.n.position, 0.7); return F.info(); }); await pic('gate'); const q = await ev(async () => { await F.wait(9); return { a: F.info(), ev: F.ev }; }); ok('a gate shuts before him, then he searches', r[0].deed === 'barred' && q.ev.some((e) => e[0] === 'seek' && e[1] === 'tail0'), [r[0], q]);
     },
+    /** 3000 pictures' worth of thinking by the page's real clock (FAST moves the other one) */
+    async cost() { const r = await ev(async () => { await F.start(3); await F.walk([[225, -229]]); const t = Date.now(); for (let k = 0; k < 3000; k++) F.f.update(1 / 60); return { ms: +((Date.now() - t) / 3000).toFixed(4), crowd: F.crowd() }; }); ok('they cost next to nothing', r.ms < 0.3, r); },
     /** eight shops, 40 seconds each */
     async sweep() {
       const r = await ev(async () => { const { S, g } = F; F.clear(); F.P.teleport(250, -231, 0); await F.wait(3); const all = S.shopsNear(g, { x: 262, z: -232 }, 40); let l = []; for (const u of all) for (const d of [1, -1]) { const q = S.row(g, u, 8, d); if (q.length > l.length) l = q; } const [d] = l.map((u) => S.doorOf(g, u)), men = [0, 1, 2].map((k) => F.man('sweep' + k, k & 1 ? 'looter_b' : 'looter_a', 50 + k, d.out.x + 3 + k, d.out.z)); F.l = l; F.at = []; const t = g.time; F.sweep = new S.Sweep(g, men, l, { secs: 40, onShop: (i) => F.at.push([i, +(g.time - t).toFixed(1)]) }); F.in = []; const o = S.doorOf(g, l[1]); F.P.teleport(o.out.x - Math.sin(o.yaw) * 6, o.out.z - Math.cos(o.yaw) * 6, o.yaw); await F.wait(41.5); F.P.camera.yaw = o.yaw; await F.wait(4); return { shops: l.map((u) => [u.trade, u.lite ? 'lite' : 'room']), until: F.sweep.until(6) }; }); await pic('sweep_door');
