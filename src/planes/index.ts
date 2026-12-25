@@ -209,8 +209,8 @@ class Pilot {
       s = p.to(p.t.seat.stand, V());
     if (g.world.end && g.world.end.room(s.x, s.z) <= 5)
       return void g.ui.toast(
-        ['No way on from here', 'از اینجا راه پیش نیست'],
-        ['Nobody can walk away from this place. Take off again.', 'از اینجا پیاده رفته نمی‌شود. دوباره پرواز کن.'],
+        ["You can't get out here", 'از اینجا راه پیش نیست'],
+        ['There is no way out on foot. Take off again.', 'از اینجا پیاده رفته نمی‌شود. دوباره پرواز کن.'],
       );
     this.state = 'out';
     this.u = 1;
@@ -291,8 +291,8 @@ class Pilot {
     const s = p.to(_a.copy(p.t.seat.stand).setX(p.t.seat.stand.x + 2.3), V());
     g.player.teleport(s.x, s.z, p.f.yaw - Math.PI / 2);
     g.ui.toast(
-      ['That was the end of the flight', 'پرواز همینجا خلاص شد'],
-      ['Nobody was hurt. The plane stands at the airport again.', 'هیچ کس افگار نشد. طیاره باز در میدان هوایی ایستاد است.'],
+      ['The flight is over', 'پرواز همینجا خلاص شد'],
+      ['Nobody was hurt. The plane is back at the airport.', 'هیچ کس افگار نشد. طیاره باز در میدان هوایی ایستاد است.'],
     );
     await g.ui.fade(0, 0.7);
   }
@@ -357,7 +357,7 @@ class Pilot {
       far = out > 1100;
     if (far && !this.home) {
       this.home = true;
-      g.ui.toast(['The map ends here', 'نقشه همینجا خلاص می‌شود'], ['The plane turns back to the valley.', 'طیاره پس طرف دره دور می‌خورد.']);
+      g.ui.toast(['The map ends here', 'نقشه همینجا خلاص می‌شود'], ['The plane is turning back to the valley.', 'طیاره پس طرف دره دور می‌خورد.']);
     } else if (this.home && out < 450) {
       this.home = false;
       this.mouse = false;
@@ -437,8 +437,8 @@ class Pilot {
     if (want === 'land')
       keys.push(
         pad
-          ? ['Stick', ['Nose up before you touch', 'پیش از نشستن نولش را بالا بگیر']]
-          : ['Space', ['Nose up before you touch', 'پیش از نشستن نولش را بالا بگیر']],
+          ? ['Stick', ['Nose up before you touch down', 'پیش از نشستن نولش را بالا بگیر']]
+          : ['Space', ['Nose up before you touch down', 'پیش از نشستن نولش را بالا بگیر']],
       );
     keys.push([pad ? b('R3') : 'V', ['View', 'دید']]);
     if (want === 'start' || want === 'stop') keys.push([pad ? b('Y') : 'E', ['Get out', 'پایین شو']]);
@@ -449,7 +449,7 @@ class Pilot {
         want === 'run'
           ? [`Lift the nose at ${this.cur!.t.lift} km/h.`, `در ${this.cur!.t.lift} کیلومتر در ساعت نولش را بالا کن.`]
           : want === 'land'
-            ? ['Little power, wings level, slowly down to the runway.', 'قوت کم، بال‌ها برابر، آهسته طرف جای نشستن طیاره پایین شو.']
+            ? ['Low power, wings level, gently down to the runway.', 'قوت کم، بال‌ها برابر، آهسته طرف جای نشستن طیاره پایین شو.']
             : undefined,
     });
   }

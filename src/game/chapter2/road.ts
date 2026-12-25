@@ -62,7 +62,7 @@ const PHONE: [number, Talk][] = [
     [
       [
         L2 + ' (phone)',
-        'Turn right at the crossing. On the left is the river, and you cannot see it under the snow.',
+        "Turn right at the crossing. The river is on the left, and you can't see it under the snow.",
         'سر چهارراهی دست راست برو. دست چپ دریا است و زیر برف معلوم نمی‌شود.',
       ],
     ],
@@ -72,7 +72,7 @@ const PHONE: [number, Talk][] = [
     [
       [
         L2 + ' (phone)',
-        'The driver is called Rahim. He talks all the time. If you stop and hear somebody talking, that is his bus.',
+        "The driver is called Rahim. He talks all the time. If you stop and hear somebody talking, that's his bus.",
         'نام دریور رحیم است. همیشه گپ می‌زند. اگر ایستاد شدی و صدای گپ شنیدی، همان موتر او است.',
       ],
     ],
@@ -80,10 +80,10 @@ const PHONE: [number, Talk][] = [
   [
     404,
     [
-      [N, 'The snow is coming from the side now.', 'حالا برف از پهلو می‌آید.'],
+      [N, 'The snow is coming sideways now.', 'حالا برف از پهلو می‌آید.'],
       [
         L2 + ' (phone)',
-        'Then look only at the poles, not at the road. And if the phone goes dead, you …',
+        'Then watch the poles, not the road. And if the phone goes dead, you …',
         'پس فقط پایه‌ها را سیل کن، نی سرک را. و اگر تلفون قطع شد، تو …',
       ],
       [N, 'Nilofar? Hello? The phone is dead.', 'نیلوفر؟ بلی؟ تلفون قطع شد.'],
@@ -329,14 +329,14 @@ export const road: Mission = {
           {
             cam: him,
             who: L2 + ' (phone)',
-            text: 'The bus to Kabul left last night at nine. It has not reached the next village. Eleven people are in it, and nobody answers the phone.',
+            text: "The bus to Kabul left last night at nine. It hasn't reached the next village. There are eleven people on it, and nobody's answering the phone.",
             dari: 'موتر کابل دیشب ساعت نه حرکت کرد. به قریه دیگر نرسیده. یازده نفر در آن است و هیچ‌کس تلفون را جواب نمی‌دهد.',
             secs: 7.4,
           },
           { who: N, text: 'But the road is closed.', dari: 'مگر سرک بند است.', secs: 2.2 },
           {
             who: L2 + ' (phone)',
-            text: 'I know. The police cannot get there today. You have a pickup, and you know the road. Please help them!',
+            text: "I know. The police can't get there today. You have a pickup, and you know the road. Please help them!",
             dari: 'می‌فهمم. پولیس امروز رسیده نمی‌تواند. تو پیکپ داری و راه را بلد استی. لطفاً کمکشان کن!',
             secs: 3.4,
           },
@@ -350,25 +350,19 @@ export const road: Mission = {
           { cam: him, ...rings(m) },
           {
             who: Z + ' (phone)',
-            text: "Jan Mohsen? Somebody was in my office last night. The tin with Gul's painted hand is gone! Only our first hand is safe, it was at my home.",
+            text: "Jan Mohsen? Somebody was in my office last night. The tin with Gul's painted hand is gone! Only our first hand is safe. It was at my house.",
             dari: 'جان محسن؟ دیشب کسی در دفترم بود. قطی با دست نقاشی گل نیست! تنها دست اول ما جور است، در خانه‌ام بود.',
             secs: 5,
           },
           { who: N, text: 'Was it the guest from the city?', dari: 'کار همان مهمان شهری است؟', secs: 2 },
           {
             who: Z + ' (phone)',
-            text: 'I think so. He left the hotel at eight and asked for the bus to Kabul. So he is on that bus!',
+            text: "I think so. He left the hotel at eight and asked for the bus to Kabul. So he's on that bus!",
             dari: 'فکر می‌کنم. ساعت هشت از هوتل برآمد و موتر کابل را پرسان کرد. پس او هم در همان موتر است!',
             secs: 5,
           },
           { cam: both, secs: 1.8, do: () => ring.down() },
-          {
-            cam: old,
-            who: K,
-            text: 'First you save the people. After that you ask about the tin.',
-            dari: 'اول آدم‌ها را نجات بده. باز قطی را پرسان کن.',
-            secs: 3.2,
-          },
+          { cam: old, who: K, text: 'First save the people. Then ask about the tin.', dari: 'اول آدم‌ها را نجات بده. باز قطی را پرسان کن.', secs: 3.2 },
           {
             who: K,
             text: 'I put up the poles on that road myself, with red tops, on both sides. When you see a pole, drive. When you see none, stop and wait.',
@@ -379,7 +373,7 @@ export const road: Mission = {
           {
             cam: old,
             who: K,
-            text: 'Then the engine freezes. So do not stop longer than you must.',
+            text: "Then the engine freezes. So don't stop longer than you have to.",
             dari: 'باز ماشین یخ می‌زند. پس زیادتر از ضرورت ایستاد نشو.',
             secs: 5.6,
           },
@@ -423,7 +417,7 @@ export const road: Mission = {
         g.ui.toast(
           ['White road', 'سرک سفید'],
           [
-            'Stay between the poles. A low drift needs speed, a high one has a lower side. When you are stuck: back a little, and again.',
+            'Stay between the poles. A low drift needs speed, a high one is lower on one side. If you get stuck, back up a little and try again.',
             'در بین پایه‌ها باش. تپه خرد برف تیز رفتن می‌خواهد، تپه کلان یک طرف پایین‌تر دارد. اگر بند ماندی: کمی پس برو، باز پیش.',
           ],
         );
@@ -437,9 +431,9 @@ export const road: Mission = {
           m.goal(
             got ? ['Follow the poles to the bus', 'از پشت پایه‌ها تا موتر کابل برو'] : ['Get back in the pickup', 'پس به پیکپ بالا شو'],
             !got
-              ? ['Press F next to it', 'پهلویش {F} را بزن']
+              ? ['Press E next to it', 'پهلویش {F} را بزن']
               : cross
-                ? ['Turn right at the crossing. No poles stand there: drive slowly.', 'سر چهارراهی دست راست برو. آنجا پایه نیست: آهسته بران.']
+                ? ['Turn right at the crossing. There are no poles there: drive slowly.', 'سر چهارراهی دست راست برو. آنجا پایه نیست: آهسته بران.']
                 : ['No pole in sight: stop. But do not let the engine freeze.', 'پایه معلوم نشد، ایستاد شو. مگر نمان که ماشین یخ بزند.'],
           );
         goal();
@@ -465,13 +459,13 @@ export const road: Mission = {
           warm = m.data.warm = Math.max(0, Math.min(1, warm + dt * (V > 2.4 ? 1 / 40 : V > 0.9 ? -1 / 160 : -1 / 58)));
           g.ui.meter(
             stuck
-              ? ['The snow holds the wheels. Back a little, and again', 'برف تایرها را گرفته. کمی پس، باز پیش']
+              ? ['Stuck in the snow. Back up a little and try again', 'برف تایرها را گرفته. کمی پس، باز پیش']
               : field > 0.1
-                ? ['This is not the road any more', 'این دیگر سرک نیست']
+                ? ['You are off the road', 'این دیگر سرک نیست']
                 : warm < 0.35
-                  ? ['The engine gets cold. Keep it moving', 'ماشین سرد می‌شود. حرکتش بده']
+                  ? ['The engine is getting cold. Keep moving', 'ماشین سرد می‌شود. حرکتش بده']
                   : w > 0.6
-                    ? ['White. Slowly, until you see a pole', 'همه جا سفید است. آهسته، تا یک پایه ببینی']
+                    ? ['Nothing but white. Go slowly until you see a pole', 'همه جا سفید است. آهسته، تا یک پایه ببینی']
                     : ['The engine is warm', 'ماشین گرم است'],
             warm,
           );
@@ -531,10 +525,10 @@ export const road: Mission = {
           g.ui.meter(null);
         }, true);
         void g.ui.fade(0, 0.7);
-        m.chat([[N, 'No more poles. From here I must go on foot.', 'دیگر پایه نیست. از اینجا باید پیاده بروم.']]);
+        m.chat([[N, "No more poles. I'll have to go on foot from here.", 'دیگر پایه نیست. از اینجا باید پیاده بروم.']]);
         await m.use(
           ['Tie the rope to the pickup', 'ریسمان را به پیکپ بسته کن'],
-          ['It is fifty metres long. With it you find the way back.', 'پنجاه متر است. با آن راه پس آمدن را می‌یابی.'],
+          ['It is fifty metres long. It will lead you back.', 'پنجاه متر است. با آن راه پس آمدن را می‌یابی.'],
           hook,
           ['Tie the rope', 'ریسمان را بسته کن'],
           2.8,
@@ -606,17 +600,17 @@ export const road: Mission = {
             d > 49
               ? ['The rope is tight. Walk round in a circle', 'ریسمان سخت شد. به حلقه بگرد']
               : d < 4.5 && cold > 0.02
-                ? ['Your hands get warm on the bonnet', 'دست‌هایت سر بانت گرم می‌شود']
+                ? ['Your hands are warming up on the bonnet', 'دست‌هایت سر بانت گرم می‌شود']
                 : cold > 0.7
-                  ? ['You do not feel your fingers. Back along the rope!', 'انگشت‌هایت را حس نمی‌کنی. با ریسمان پس برو!']
+                  ? ['You cannot feel your fingers. Back along the rope!', 'انگشت‌هایت را حس نمی‌کنی. با ریسمان پس برو!']
                   : cold > 0.35
-                    ? ['Your fingers get stiff', 'انگشت‌هایت سخت می‌شود']
+                    ? ['Your fingers are getting stiff', 'انگشت‌هایت سخت می‌شود']
                     : [`${Math.round(Math.min(50, d))} metres of rope`, `${digits(Math.round(Math.min(50, d)))} متر ریسمان`],
             1 - cold,
           );
           if (cold >= 1)
             m.fail([
-              'You were too long in the cold. Go back to the pickup in time to warm your hands.',
+              'You were in the cold too long. Go back to the pickup in time to warm your hands.',
               'زیاد در خنک ماندی. به وقتش پس به پیکپ برو و دست‌هایت را گرم کن.',
             ]);
           return hit && !m.over;
@@ -673,7 +667,7 @@ export const road: Mission = {
           g.ui.meter(null);
         }, true);
         m.chat([
-          [R, 'First the heater stopped, and then the battery was empty. Then I told jokes.', 'اول بخاری ایستاد شد، باز بطری خلاص شد. باز فکاهی گفتم.'],
+          [R, 'First the heater stopped, then the battery died. So I told jokes.', 'اول بخاری ایستاد شد، باز بطری خلاص شد. باز فکاهی گفتم.'],
           [E, 'His jokes are bad. But they kept us awake.', 'فکاهی‌هایش خراب است. مگر بیدار ماندیم.'],
         ]);
         let busy = -1,
@@ -693,7 +687,7 @@ export const road: Mission = {
           m.goal(
             ['Dig the wheels free', 'تایرها را از برف بکش'],
             [
-              `${4 - left().length} of 4. ${busy < 0 ? 'Press E at a wheel' : 'Space, when the needle is at the right end'}`,
+              `${4 - left().length} of 4. ${busy < 0 ? 'Press E at a wheel' : 'Press Space when the needle is at the right-hand end'}`,
               `${digits(4 - left().length)} از ۴. ${busy < 0 ? 'پهلوی تایر {E} را بزن' : '{Space}، وقتی عقربه به آخر طرف راست رسید'}`,
             ],
             { way: false, left: () => left().length },
@@ -766,7 +760,7 @@ export const road: Mission = {
             if (h.k <= 0) {
               const n = 4 - left().length;
               done();
-              if (n === 1) m.chat([[R, 'One wheel is free! I will hold the lamp for you.', 'یک تایر خلاص شد! مه چراغ را برت می‌گیرم.']]);
+              if (n === 1) m.chat([[R, "One wheel is free! I'll hold the lamp for you.", 'یک تایر خلاص شد! مه چراغ را برت می‌گیرم.']]);
             }
           }
           /* nobody asked him */ if (!helped && left().length <= 3 && busy >= 0) {
@@ -785,7 +779,7 @@ export const road: Mission = {
               stop = digs(m, w2, false);
               m.chat([
                 [R, 'Who is digging on the other side?', 'آن طرف کی بیل می‌زند؟'],
-                [E, 'The man from the city. Let him, he does it well.', 'همان نفر شهری. بمانش، خوب می‌زند.'],
+                [E, "The man from the city. Let him. He's good at it.", 'همان نفر شهری. بمانش، خوب می‌زند.'],
               ]);
             });
           }
@@ -880,11 +874,11 @@ export const road: Mission = {
         g.ui.toast(
           ['The rope', 'ریسمان'],
           [
-            'Tighten it slowly. Pull when they push, let go in between. A jerk snaps it.',
+            'Tighten it slowly. Pull when they push, ease off in between. A jerk will snap it.',
             'آهسته سختش کن. وقتی تیله می‌کنند کش کن، در بینش ایلا کن. با تکان تیز کنده می‌شود.',
           ],
         );
-        m.chat([[R, 'I count: one, two, three, and then everybody pushes!', 'مه حساب می‌کنم: یک، دو، سه، باز همه تیله می‌کنند!']]);
+        m.chat([[R, "I'll count: one, two, three, and then everybody pushes!", 'مه حساب می‌کنم: یک، دو، سه، باز همه تیله می‌کنند!']]);
         let t0 = g.time + 1.5,
           was = -1,
           drag = 0;
@@ -956,7 +950,7 @@ export const road: Mission = {
             m.chat([
               ropes === 2
                 ? [R, 'The rope has snapped! That was the best one.', 'ریسمان کنده شد! از همه خوبش همان بود.']
-                : [R, 'We have only one more rope!', 'فقط یک ریسمان دیگر داریم!'],
+                : [R, 'There goes another rope! Gently!', 'فقط یک ریسمان دیگر داریم!'],
             ]);
             if (ropes <= 0) m.fail(['All three ropes have snapped. Pull slowly, without a jerk.', 'هر سه ریسمان کنده شد. آهسته کش کن، بی تکان.']);
             else void g.ui.fade(1, 0.5);
@@ -966,15 +960,15 @@ export const road: Mission = {
             t0 = g.time + 1.2;
             void g.ui.fade(0, 0.5);
           }
-          if (v.dead) m.fail(['The pickup is broken. You cannot pull the bus out.', 'پیکپ شکست. موتر را کشیده نمی‌توانی.']);
+          if (v.dead) m.fail(['The pickup is wrecked. You cannot pull the bus out.', 'پیکپ شکست. موتر را کشیده نمی‌توانی.']);
           return s >= 23.5 && !m.over;
         });
         g.ui.meter(null);
         P.setControl(false);
         /* he lets it roll out and listens */ m.after(() => P.setControl(true), true);
         m.chat([
-          [E, 'Everybody get in. Rahim, count the people. We were eleven.', 'همه بالا شوین. رحیم، نفرها را حساب کن. یازده نفر بودیم.'],
-          [R, 'Twelve. With Jan Mohsen we are twelve.', 'دوازده. همرای جان محسن دوازده نفر استیم.'],
+          [E, 'Everybody get in. Rahim, count the people. There were eleven of us.', 'همه بالا شوین. رحیم، نفرها را حساب کن. یازده نفر بودیم.'],
+          [R, 'Twelve. With Jan Mohsen, there are twelve of us.', 'دوازده. همرای جان محسن دوازده نفر استیم.'],
         ]);
         await heard(m, 17);
       },
@@ -1053,7 +1047,7 @@ export const road: Mission = {
           {
             cam: wide,
             who: K,
-            text: 'Everybody is back, thank God. I have cooked for all of you.',
+            text: "Everybody's back, thank God. I've cooked for all of you.",
             dari: 'خدا را شکر، همه پس آمدند. برای همه‌تان نان پخته کرده‌ام.',
             secs: 5.4,
           },
@@ -1094,7 +1088,7 @@ export const road: Mission = {
           },
           { cam: on(-0.35, 1.45), secs: 2.6 },
           { cam: on(0.4), who: W, text: 'How much is the tea?', dari: 'چای چند است؟', secs: 2.8 },
-          { cam: uncle, who: K, text: 'You dug with us in the snow. Drink, it is free.', dari: 'تو همرای ما در برف بیل زدی. بنوش، پیسه نمی‌گیرم.', secs: 4 },
+          { cam: uncle, who: K, text: "You dug with us in the snow. Drink. It's free.", dari: 'تو همرای ما در برف بیل زدی. بنوش، پیسه نمی‌گیرم.', secs: 4 },
           {
             cam: him,
             ...rings(m, {
@@ -1109,7 +1103,7 @@ export const road: Mission = {
           { who: Z + ' (phone)', text: 'Jan Mohsen! Did you find the tin?', dari: 'جان محسن! قطی را یافتی؟', secs: 2.8 },
           {
             who: N,
-            text: 'Yes, Ustad. The guest gave it back himself. He is drinking tea with us.',
+            text: "Yes, Ustad. The guest gave it back himself. He's drinking tea with us.",
             dari: 'بلی، استاد. مهمان خودش پس داد. حالا همرای ما چای می‌نوشد.',
             secs: 3.6,
           },
@@ -1186,12 +1180,18 @@ async function found(m: Run) {
   await m.wait(0.5);
   void g.ui.fade(0, 0.7);
   await m.scene([
-    { cam: wide, who: R, text: 'Somebody is here! Thank God! We waited for help all night.', dari: 'کسی آمد! خدا را شکر! تمام شب منتظر کمک بودیم.', secs: 5.4 },
+    {
+      cam: wide,
+      who: R,
+      text: "Somebody's here! Thank God! We've been waiting for help all night.",
+      dari: 'کسی آمد! خدا را شکر! تمام شب منتظر کمک بودیم.',
+      secs: 5.4,
+    },
     { cam: him, who: N, text: 'Are you Rahim, the driver?', dari: 'تو رحیم استی، موتروان؟', secs: 3.4 },
     {
       cam: on(r, 0.4),
       who: R,
-      text: 'Yes. The bus slid off the road in the snow. Its wheels are stuck.',
+      text: 'Yes. The bus slid off the road in the snow. The wheels are stuck.',
       dari: 'بلی. موتر در برف از سرک لخشید. تایرهایش بند مانده.',
       secs: 3,
     },
@@ -1206,9 +1206,9 @@ async function found(m: Run) {
     {
       cam: on(r, 0.4),
       who: R,
-      text: 'No, all eleven are alive and well. But it is very cold.',
+      text: "No, all eleven are alive and well. But it's very cold.",
       dari: 'نی، هر یازده نفر زنده و جور است. مگر بسیار خنک است.',
-      secs: 6,
+      secs: 5,
     },
     {
       cam: on(w, 0.35, 1.9),
@@ -1224,16 +1224,16 @@ async function found(m: Run) {
     {
       cam: on(a, 0.35),
       who: A,
-      text: 'The man from the city gave his coat to my boy. Now he only sits there and says nothing.',
+      text: 'The man from the city gave his coat to my boy. Now he just sits there and says nothing.',
       dari: 'مرد شهری بالاپوشش را به بچه‌ام داد. حالا فقط نشسته و هیچ گپ نمی‌زند.',
       secs: 5.2,
     },
     {
       cam: on(w, 0.35, 1.9),
       who: N,
-      text: 'Here, tea. Careful, it is hot.',
+      text: "Here, tea. Careful, it's hot.",
       dari: 'بگیرین، چای. احتیاط، داغ است.',
-      secs: 4.2,
+      secs: 3.4,
       do: () => {
         (m.data.warmth as (() => void)[]).push(blanket(m, w, 1).off);
         const t = raise(w, glass, true);

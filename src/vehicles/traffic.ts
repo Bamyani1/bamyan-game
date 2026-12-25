@@ -454,7 +454,7 @@ export class Police {
     this.busy = true;
     this.hold = 0;
     g.emit('busted', {});
-    g.ui.banner('Busted|دستگیر شدی', ['The police take you to the post', 'پولیس ترا به پوسته می‌برد'], 'fail');
+    g.ui.banner('Busted|دستگیر شدی', ['The police are taking you in', 'پولیس ترا به پوسته می‌برد'], 'fail');
     await g.ui.fade(1, 0.8);
     if (off !== this.off) {
       /* a mission has begun meanwhile, or he went down: that takes him elsewhere */ this.busy = false;

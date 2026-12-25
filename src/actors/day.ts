@@ -81,35 +81,35 @@ const OVERHEARD: [Pair, Pair][] = [
   ],
   [
     ['How much are the potatoes?', 'کچالو چند است؟'],
-    ['The same price as yesterday.', 'همو نرخ دیروز.'],
+    ['Same as yesterday.', 'همو نرخ دیروز.'],
   ],
   [
     ['My cousin is in Kabul now.', 'بچه کاکایم حالا در کابل است.'],
-    ['Mine too. Everybody goes to Kabul.', 'از مه هم. همه کابل می‌روند.'],
+    ["Mine too. Everybody's going to Kabul.", 'از مه هم. همه کابل می‌روند.'],
   ],
   [
     ['The bus was late again.', 'بس باز ناوقت آمد.'],
-    ['It is late every day.', 'هر روز ناوقت می‌آید.'],
+    ["It's late every day.", 'هر روز ناوقت می‌آید.'],
   ],
   [
     ['Is the tea ready?', 'چای تیار است؟'],
-    ['Yes, it is ready. Sit down.', 'بلی، تیار است. بشین.'],
+    ["Yes, it's ready. Sit down.", 'بلی، تیار است. بشین.'],
   ],
   [
     ['Your donkey was in my clover again.', 'خرت باز در رشقه مه بود.'],
-    ['Forgive me. I will tie him up.', 'ببخش. بسته‌اش می‌کنم.'],
+    ["Forgive me. I'll tie him up.", 'ببخش. بسته‌اش می‌کنم.'],
   ],
   [
     ['Shall we go to the river on Friday?', 'روز جمعه لب دریا برویم؟'],
-    ['Good. I will bring the tea.', 'خوب است. چای را مه می‌آورم.'],
+    ["Good. I'll bring the tea.", 'خوب است. چای را مه می‌آورم.'],
   ],
   [
-    ['How is your back?', 'کمرت چطور است؟'],
+    ["How's your back?", 'کمرت چطور است؟'],
     ['Better, thank God.', 'شکر، بهتر است.'],
   ],
   [
     ['Is the road over the pass open?', 'راه کوتل باز است؟'],
-    ['Yes, but it is bad. Drive slowly.', 'باز است، مگر خراب است. آهسته بران.'],
+    ["Yes, but it's bad. Drive slowly.", 'باز است، مگر خراب است. آهسته بران.'],
   ],
 ];
 /** Gates of the real schools (src/ui/places.ts, world/town/places/list.ts). */
@@ -129,12 +129,12 @@ const PARKS: [number, number, number][] = [
 /** Said to somebody who has helped. */
 const THANKS: Record<string, Pair[]> = {
   lift: [
-    ['You helped me with the shutter. I have not forgotten it.', 'با دروازه دکان کمکم کردی. یادم نرفته.'],
+    ["You helped me with the shutter. I haven't forgotten.", 'با دروازه دکان کمکم کردی. یادم نرفته.'],
     ['The shutter still sticks sometimes. Thank you again.', 'دروازه هنوز گاهی بند می‌ماند. باز هم تشکر.'],
   ],
   load: [
     ['You picked up my load that day. Thank you.', 'آن روز بارم را بالا کردی. تشکر.'],
-    ['Look, today I hold it with both hands.', 'ببین، امروز با هر دو دست گرفته‌ام.'],
+    ["Look, today I'm holding it with both hands.", 'ببین، امروز با هر دو دست گرفته‌ام.'],
   ],
 };
 /** A school satchel: a soft sack with a pocket, a flap, a grip and two straps over the shoulders. Its back lies at +z against the child, whose chest is `deep` metres before it. */
@@ -379,7 +379,7 @@ export class Day {
           (f <= -2
             ? deed === 'car' && R() < 0.5
               ? ['You hit me with your car. My leg still hurts.', 'مرا با موتر زدی. پایم هنوز درد می‌کند.']
-              : ['I remember you. Sorry is not enough.', 'تو یادم استی. به یک ببخشید نمی‌شود.']
+              : ["I remember you. Sorry isn't enough.", 'تو یادم استی. به یک ببخشید نمی‌شود.']
             : ['All right. I forgive you.', 'خیر است. بخشیدمت.']),
       ];
     }
@@ -389,7 +389,7 @@ export class Day {
       this.turn(p, 1);
       if (f === 3 && s && s.b >= 0) {
         this.gift?.(who);
-        return [who, ['This is for you, my friend. No, I do not want any money.', 'این از تو، رفیق. نی، پیسه نمی‌گیرم.']];
+        return [who, ["This is for you, my friend. No, I don't want any money.", 'این از تو، رفیق. نی، پیسه نمی‌گیرم.']];
       }
     }
     if (f > 0 && THANKS[deed] && R() < 0.6) return [who, pick(THANKS[deed])];

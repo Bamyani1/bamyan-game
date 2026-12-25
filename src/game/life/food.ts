@@ -22,9 +22,9 @@ const R5 = (n: number) => Math.max(5, Math.round(n / 5) * 5),
   _a = new THREE.Vector3(),
   UP = V(0, 1, 0);
 const NO: Pair[] = [
-  ['It is hard, brother. But all right, a little less.', 'سخت است، برادر. مگر خیر است، کمی کم می‌کنم.'],
+  ["That's hard, brother. But all right, a little less.", 'سخت است، برادر. مگر خیر است، کمی کم می‌کنم.'],
   ['For you, a little less.', 'از خاطر تو، یک کمی ارزانتر.'],
-  ['Good, good. I take a little off.', 'خوب، خوب. کمی کم می‌کنم.'],
+  ["Good, good. I'll take a little off.", 'خوب، خوب. کمی کم می‌کنم.'],
 ];
 /** A trader behind a table: choose with W and S, ask for less with Q, buy with E. The goods and the money change hands. */
 export abstract class Stall extends Act {
@@ -83,10 +83,10 @@ export abstract class Stall extends Act {
     void this.g.ui.say(
       this.who,
       f < 0
-        ? ['You again? For you there is no discount.', 'باز تو آمدی؟ برای تو ارزان نمی‌کنم.']
+        ? ['You again? No discount for you.', 'باز تو آمدی؟ برای تو ارزان نمی‌کنم.']
         : f > 1
           ? ['My friend! Come, come.', 'رفیقم! بیا، بیا.']
-          : ['Come, it is cheap.', 'بیا که ارزان است.'],
+          : ["Come, it's cheap.", 'بیا که ارزان است.'],
       undefined,
       2.4,
     );
@@ -138,7 +138,7 @@ export abstract class Stall extends Act {
           this.g.engine.adopt(cash);
           o.visible = cash.visible = false;
           this.deal = { t: 0, id: w.id, o, cash, got: false, paid: false, price: w.ask };
-        } else void this.g.ui.say(this.who, ['You do not have enough money. Never mind, come again.', 'پیسه‌ات کم است. خیر است، باز بیا.'], undefined, 2.4);
+        } else void this.g.ui.say(this.who, ["You don't have enough money. Never mind, come again.", 'پیسه‌ات کم است. خیر است، باز بیا.'], undefined, 2.4);
       }
     }
     this.panel();
@@ -157,12 +157,12 @@ export abstract class Stall extends Act {
         w.low = w.top;
         this.L.friend(this.who, -1);
         say('Enough! Now you pay the full price.', 'بس است! حالا قیمت پوره می‌دهی.');
-      } else say('That is my last price.', 'قیمت آخر همین است.');
+      } else say("That's my last price.", 'قیمت آخر همین است.');
       return;
     }
     if (w.tries > w.left) {
       w.low = w.ask;
-      say('That is my last price.', 'قیمت آخر همین است.');
+      say("That's my last price.", 'قیمت آخر همین است.');
       return;
     }
     w.ask = Math.max(w.low, R5(w.ask - Math.max(5, (w.ask - w.low) * 0.55)));
@@ -508,7 +508,7 @@ export class Tea extends Act {
   }
   private order() {
     if (!this.L.spend(20)) {
-      void this.g.ui.say(this.host, ['No money? Then today you are my guest.', 'پیسه نداری؟ خیر، امروز مهمان استی.']);
+      void this.g.ui.say(this.host, ["No money? Then today you're my guest.", 'پیسه نداری؟ خیر، امروز مهمان استی.']);
     }
     this.g.audio.play('pour', { vol: 0.9 });
     this.set = 2.4;
@@ -520,9 +520,9 @@ export class Tea extends Act {
       (
         (this.away
           ? [
-              ['Drink it while it is hot. Kaka Qurban is in his field today.', 'گرمش را بخور. کاکا قربان امروز سر زمین خود است.'],
+              ["Drink it while it's hot. Kaka Qurban is in his field today.", 'گرمش را بخور. کاکا قربان امروز سر زمین خود است.'],
               ['Sit as long as you like.', 'هر قدر دلت شد بشین.'],
-              ['Here is your tea.', 'بگیر، این هم چایت.'],
+              ["Here's your tea.", 'بگیر، این هم چایت.'],
             ]
           : [
               ['Drink your tea, my son. You have time.', 'چایت را بخور، بچیم. وقت داری.'],

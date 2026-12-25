@@ -45,7 +45,7 @@ export class Pakhsa extends Act {
     dari: 'ساختن دیوار پخسه',
     icon: 'bricks',
     note: [
-      'Lift the mud, slam it on the wall, pat it flat. One layer is a day of work, 60 afghani.',
+      "Lift the mud, slam it on the wall, pat it flat. One layer is a day's work, 60 afghani.",
       'گل را بالا کن، بر دیوار بزن و هموارش کن. هر پخسه کار یک روز است، ۶۰ افغانی.',
     ],
     hours: [6, 18.5],
@@ -279,7 +279,7 @@ export class Pakhsa extends Act {
     this.L.friend('The builder', 1);
     void this.g.ui.say(
       'The builder',
-      ['Good. Now it must dry. Tomorrow we build the next layer.', 'خوب شد. حالا باید خشک شود. صبا پخسه دیگرش را می‌زنیم.'],
+      ["Good. Now it has to dry. Tomorrow we'll build the next layer.", 'خوب شد. حالا باید خشک شود. صبا پخسه دیگرش را می‌زنیم.'],
       undefined,
       3.6,
     );
@@ -403,7 +403,7 @@ export class Sorting extends Act {
   mode: 'take' | 'look' | 'put' | 'back' = 'take';
   private wrong = 0;
   private n = [0, 0, 0];
-  protected spent: Pair = ['All sorted. The next box comes out of the ground tomorrow', 'همه جدا شد. صندوق دیگر صبا از زمین می‌برآید'];
+  protected spent: Pair = ['All sorted. The next box will be dug up tomorrow', 'همه جدا شد. صندوق دیگر صبا از زمین می‌برآید'];
   private hh = new Hands();
   private bt = 0;
   static X = [0.62, 0, -0.62];
@@ -845,7 +845,7 @@ export class Loom extends Act {
           this.g.audio.play('ui_fail', { vol: 0.4 });
           void this.g.ui.say(
             'The weaver',
-            [`Look at the card. Now comes ${YARN[this.want].n.toLowerCase()}.`, `کارت را ببین. حالا رنگ ${YARN[this.want].fa} است.`],
+            [`Look at the card. Next is ${YARN[this.want].n.toLowerCase()}.`, `کارت را ببین. حالا رنگ ${YARN[this.want].fa} است.`],
             undefined,
             1.8,
           );
@@ -1050,7 +1050,7 @@ export class Tyre extends Act {
     );
     void this.g.ui.say(
       'The mechanic',
-      ['Turn the tube slowly through the water. Bubbles come out where the hole is.', 'تیوب را آهسته در آب دور بده. از سوراخش پوقانه بالا می‌شود.'],
+      ['Turn the tube slowly through the water. Bubbles will come out where the hole is.', 'تیوب را آهسته در آب دور بده. از سوراخش پوقانه بالا می‌شود.'],
       undefined,
       3.2,
     );
@@ -1119,7 +1119,12 @@ export class Tyre extends Act {
             if (this.air > 0.95) {
               this.air = 0.5;
               this.g.audio.play('steam', { pos: this.w(0, 0.6, 0.6), vol: 0.7 });
-              void this.g.ui.say('The mechanic', ['Too much air! I let some out before it bursts.', 'هوایش زیاد شد! یک کمی کشیدم که نترکد.'], undefined, 2.4);
+              void this.g.ui.say(
+                'The mechanic',
+                ["Too much air! I'll let some out before it bursts.", 'هوایش زیاد شد! یک کمی کشیدم که نترکد.'],
+                undefined,
+                2.4,
+              );
             }
           }
         }
@@ -1169,7 +1174,7 @@ export class Tyre extends Act {
     this.L.pay(45, ['One tyre mended', 'یک تایر جور شد']);
     this.L.done('tyre');
     this.L.friend('The mechanic', 1);
-    void this.g.ui.say('The mechanic', ['It holds the air. Good work.', 'هوا را نگاه کرد. کارت خوب بود.'], undefined, 3);
+    void this.g.ui.say('The mechanic', ['It holds air. Good work.', 'هوا را نگاه کرد. کارت خوب بود.'], undefined, 3);
     this.L.stop();
   }
   pose(_r: Rig, h: Hands) {

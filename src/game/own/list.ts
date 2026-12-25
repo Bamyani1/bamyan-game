@@ -257,7 +257,7 @@ export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => Pai
     for: () => true,
     t: (l) => (twoWheels(l) ? ['Saddlebags', 'خورجین'] : ['Stronger springs', 'فنرهای محکم‌تر']),
     price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10),
-    note: ['It carries more bags now, and carries them better.', 'حالا زیادتر بوجی می‌برد، و بهتر می‌برد.'],
+    note: ['Carries more bags, and carries them better.', 'حالا زیادتر بوجی می‌برد، و بهتر می‌برد.'],
   },
   {
     id: 'bar',
@@ -286,7 +286,7 @@ export const EXTRAS: { id: Extra; name: string; dari: string; price: number; not
     name: 'Room for travellers',
     dari: 'اتاق مسافر',
     price: 900,
-    note: ['Travellers sleep in the store room and pay you.', 'مسافرها در گدام خو می‌شوند و پیسه می‌دهند.'],
+    note: ['Travellers sleep in the storeroom and pay you.', 'مسافرها در گدام خو می‌شوند و پیسه می‌دهند.'],
   },
 ];
 /** One round at home, in seconds that he plays: eggs and rent, and how much waits for him at most. */ export const ROUND = 600,

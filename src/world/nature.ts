@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game, System } from '../core/types';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RAPIER, G, groups } from '../core/physics';
+import { swept } from './avenue';
 import { createTrees, undergrowth } from './trees';
 import { KIND, plots } from './plots';
 import { ditchCells, ditchKey } from './ground';
@@ -1373,9 +1374,11 @@ export function create(g: Game): System {
       }
       {
         const t = w().trees,
+          bareAt = swept(w().j.roads),
           low = undergrowth(
             t,
             (x, z) =>
+              !bareAt(x, z) &&
               stands(x, z, 2) &&
               ![
                 [1.4, 0],

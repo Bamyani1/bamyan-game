@@ -763,7 +763,7 @@ export async function createTrees(g: Game) {
           if (d < r) f(i, d);
         }
   };
-  /** How far full and middle detail reach. Shorter in dense stands: about 7 full and 60 middle trees at most. `now` glides to `want`. */
+  /** How far full and middle detail reach. Shorter in dense stands: about 5 full and 44 middle trees at most; low growth costs half as much and counts half. `now` glides to `want`. */
   const now = { near: D.near, mid: D.mid, cast: D.mid },
     want = { near: D.near, mid: D.mid, cast: D.mid },
     V4 = () => new THREE.Vector4(),
@@ -796,9 +796,13 @@ export async function createTrees(g: Game) {
     });
     cast.sort((a, b) => a[0] - b[0]);
     dense = cast.length > 40;
-    want.near = THREE.MathUtils.clamp(cast[7]?.[0] ?? 1e9, Math.min(7, D.near), D.near);
-    want.mid = THREE.MathUtils.clamp(cast[60]?.[0] ?? 1e9, Math.min(18, D.mid), D.mid);
-    const cr = THREE.MathUtils.clamp(Math.ceil((cast[18]?.[0] ?? 1e9) / 6) * 6, 12, want.mid);
+    const upTo = (n: number) => {
+      for (const [d, i] of cast) if ((n -= T[i * 6 + 3] === 3 ? 0.5 : 1) < 0) return d;
+      return 1e9;
+    };
+    want.near = THREE.MathUtils.clamp(upTo(5), Math.min(7, D.near), D.near);
+    want.mid = THREE.MathUtils.clamp(upTo(44), Math.min(18, D.mid), D.mid);
+    const cr = THREE.MathUtils.clamp(Math.ceil(upTo(13) / 6) * 6, 12, want.mid);
     /* leaf shadows beyond the first trees come from flat pictures */ if (cr !== want.cast) {
       want.cast = cr;
       lastFar.set(1e9, 0, 0);

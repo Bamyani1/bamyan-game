@@ -423,7 +423,7 @@ export class Folk {
           f.to = f.k;
           this.g.audio.play('gear', { pos: s.p.position, vol: 0.5 });
           this.cool = 150;
-          this.say(s, ['The shutter is stuck again. Brother, help me!', 'دروازه باز بند مانده. برادر، کمک کن!']);
+          this.say(s, ["The shutter's stuck again. Brother, help me!", 'دروازه باز بند مانده. برادر، کمک کن!']);
           const go = () => {
             freed = true;
             F.shut(f, shut);
@@ -442,8 +442,8 @@ export class Folk {
                   s,
                   'lift',
                   shut
-                    ? ['Now it is down. Thank you, may you live long!', 'حالا پایین شد. تشکر، زنده باشی!']
-                    : ['Now it is up. Thank you, may you live long!', 'حالا بالا شد. تشکر، زنده باشی!'],
+                    ? ["Now it's down. Thank you, may you live long!", 'حالا پایین شد. تشکر، زنده باشی!']
+                    : ["Now it's up. Thank you, may you live long!", 'حالا بالا شد. تشکر، زنده باشی!'],
                 );
               }),
           };
@@ -691,7 +691,7 @@ export class Folk {
     this.cool = 170;
     void p.rig?.play('hit', { upper: true, speed: 1.1, fade: 0.1, fadeOut: 0.3 });
     g.audio.play('sack', { pos: p.position, vol: 0.6 });
-    this.say(s, ['Oh no, my load fell down!', 'وای، بارم افتاد!']);
+    this.say(s, ["Oh no, I've dropped my load!", 'وای، بارم افتاد!']);
     const back = () => {
       g.scene.remove(o);
       p.root.add(o);
@@ -875,7 +875,7 @@ export class Folk {
         f.held = true;
         this.wary.add(f);
         F.shut(f, true);
-        this.say(s, ['Not you! We are closed.', 'تو نی! دکان بسته است.']);
+        this.say(s, ["Not you! We're closed.", 'تو نی! دکان بسته است.']);
       }
     }
     /* down to his chest only: his goods stand outside, and others may still come */ for (const f of this.wary) if (f.to === 1 && f.k > 0.58) f.to = f.k;

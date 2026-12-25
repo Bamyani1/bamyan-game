@@ -82,7 +82,7 @@ export function book(
         ? ['Visit a place to open its page. G closes the book.', 'به جایی برو تا صفحه‌اش باز شود. {G} کتاب را بسته می‌کند.']
         : tab === 'album'
           ? ['The last 60 pictures stay in this browser. Esc closes the album.', '۶۰ عکس آخر در همین براوزر می‌ماند. {Esc} عکس‌ها را بسته می‌کند.']
-          : ['Choose a line and the map shows you the way. J closes the journal.', 'یک خط را انتخاب کن، نقشه راه را نشانت می‌دهد. {J} ژورنال را بسته می‌کند.'];
+          : ['Choose a line to see the way on the map. J closes the journal.', 'یک خط را انتخاب کن، نقشه راه را نشانت می‌دهد. {J} ژورنال را بسته می‌کند.'];
   {
     const f = el('div', 'foot', b);
     keyed(el('span', '', f), foot[0], g.input.usingPad);
@@ -105,7 +105,7 @@ const OUT: [string, string, string, Pair][] = [
     'Band-e Amir, the blue lakes',
     'بند امیر',
     [
-      'Lakes behind dams of natural stone, and swan boats to pedal. By car, or by minivan from the road west.',
+      'Lakes behind dams of natural stone, and swan boats to pedal. Go by car, or take a minivan on the road west.',
       'آب‌ها پشت بندهای سنگ طبیعی، و قایق‌های قو برای پیدل زدن. با موتر، یا با مینی‌بس از سرک غرب.',
     ],
   ],
@@ -378,14 +378,14 @@ function guide(body: HTMLElement, g: Game, L: Life, act: { id?: string; map(p: P
         'p',
         'tx',
         page,
-        `You have not been here yet. ${away(p, g.world) ? `The way there: ${dist(p)}.` : `It is ${dist(p)} from you.`} Go there to open this page.`,
+        `You have not been here yet. ${away(p, g.world) ? `The way there: ${dist(p)}.` : `It is ${dist(p)} away.`} Go there to open this page.`,
       );
       dari(page, 'tx', 'هنوز اینجا نیامده‌ای. اول برو، باز این صفحه باز می‌شود.');
     }
     const w = el('div', 'bt', page),
       a = el('button', '', w, 'Show on the map');
     a.onclick = () => act.map(p);
-    const b = el('button', '', w, on ? 'Set a marker at the view point' : 'Set a marker');
+    const b = el('button', '', w, on ? 'Set a marker at the viewpoint' : 'Set a marker');
     b.onclick = () => {
       const q = wayTo(p, g.world, me);
       if (on && q === p) act.go(v[0], v[1]);

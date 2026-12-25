@@ -34,7 +34,7 @@ declare module '../core/types' {
 }
 /** The clip of each move, in one place. tools/characters/blows.py records more (b_kick_push_l, b_kick_push_r, b_kick_front); a name the body does not know falls back to 'kick'. */
 export const CLIPS = { /** the player's kick with the gun in his hands */ boot: 'kick', /** a soldier's kick at arm's length */ kick: 'kick' };
-/** What the grab from behind is called on the screen. */ export const GRAB: Pair = ['Take him down', 'به زمینش بزن'];
+/** What the grab from behind is called on the screen. */ export const GRAB: Pair = ['Knock him out', 'به زمینش بزن'];
 /** m: a soldier kicks whoever stands this near; a wall this far behind a man stops him; so far a kick with the gun sends a man; from his middle to his back */ const ARM = 1.5,
   WALL = 1.3,
   BACK = 2.4,

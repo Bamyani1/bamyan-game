@@ -129,7 +129,7 @@ async function hang(m: Run, a: Abseil, o: { will: (dt: number) => Will; done: ()
     a.grip = Math.max(0, Math.min(1, a.grip - lose * dt));
     g.ui.meter(
       a.rest
-        ? ['Good foothold. The hands rest', 'پایت محکم است. دست‌ها دم می‌گیرد']
+        ? ['Good foothold. Your hands are resting', 'پایت محکم است. دست‌ها دم می‌گیرد']
         : a.grip > 0.6
           ? ['Your hands are fresh', 'دست‌هایت تازه است']
           : a.grip > 0.3
@@ -195,7 +195,7 @@ export const ledge: Mission = {
           {
             cam: { from: [EDGE.x + 34, 101, -922], to: [EDGE.x + 28, 104, -926], look: [EDGE.x - 1, 108, -962], fov: 46, dur: 8, ease: 'linear' },
             who: G,
-            text: 'Farid was measuring the cliff for the university. This morning he slipped. Now he sits down there on a ledge and cannot climb up.',
+            text: "Farid was measuring the cliff for the university. This morning he slipped. Now he's sitting on a ledge down there and can't climb up.",
             dari: 'فرید صخره را برای پوهنتون اندازه می‌گرفت. امروز صبح لخشید. حالا آن پایین سر یک لبه نشسته و بالا شده نمی‌تواند.',
             secs: 9.4,
           },
@@ -204,7 +204,7 @@ export const ledge: Mission = {
           {
             cam: () => m.shot(() => b.position, b.yaw, { az: 0.45, d: 2, h: 1.2, look: 1.05, fov: 38 }),
             who: B,
-            text: 'And I am the driver! When you shout, I pull you up. Kaka says I may only drive forwards.',
+            text: "And I'm the driver! When you shout, I'll pull you up. Kaka says I'm only allowed to drive forwards.",
             dari: 'مه موتروان استم! وقتی صدا کردی، ترا بالا کش می‌کنم. کاکا گفته که فقط پیش برانم.',
             secs: 5.2,
           },
@@ -212,7 +212,7 @@ export const ledge: Mission = {
           {
             cam: () => m.shot(() => b.position, b.yaw, { az: -0.35, d: 1.8, h: 1.2, look: 1.05, fov: 36 }),
             who: B,
-            text: 'Then I call Kaka.',
+            text: "Then I'll call Kaka.",
             dari: 'باز کاکا را صدا می‌کنم.',
             secs: 2.6,
           },
@@ -227,21 +227,21 @@ export const ledge: Mission = {
               ease: 'linear',
             },
             who: G,
-            text: 'Farid tied red ribbons where the foot finds a hold. Do not step on the dark rock, it breaks.',
+            text: "Farid tied red ribbons where there's a good foothold. Don't step on the dark rock, it breaks.",
             dari: 'فرید هر جا که پای محکم می‌شود، فیته سرخ بسته کرده. سر سنگ سیاه پای نمان، می‌شکند.',
             secs: 6.6,
           },
           {
             cam: c.b,
             who: G,
-            text: 'The rope is fifty metres long, and the cliff is eighty metres high. So do not go past him.',
+            text: "The rope is fifty metres long, and the cliff is eighty metres high. So don't go past him.",
             dari: 'ریسمان پنجاه متر است و کوه هشتاد متر. پس از پیشش پایین‌تر نرو.',
             secs: 5.2,
           },
           {
             cam: c.a,
             who: N,
-            text: 'The painted hand that Gul hid is in this rock too. But first we get Farid.',
+            text: 'The painted hand that Gul hid is in this cliff too. But first we get Farid.',
             dari: 'دست نقاشی که گل پنهان کرده هم در همین صخره است. مگر اول فرید را می‌آوریم.',
             secs: 5,
           },
@@ -251,7 +251,7 @@ export const ledge: Mission = {
         b.faceTo(null);
         await m.use(
           ['Tie yourself to the rope', 'خود را به ریسمان بسته کن'],
-          ['It lies at the edge', 'در لب کوه افتاده'],
+          ['It is at the edge', 'در لب کوه افتاده'],
           () => new THREE.Vector3(EDGE.x, g.world.floorAt(EDGE.x, -964.6), -964.6),
           ['Take the rope', 'ریسمان را بگیر'],
           2.2,
@@ -291,7 +291,7 @@ export const ledge: Mission = {
           m.goal(
             ['Climb down to Farid', 'پیش فرید پایین شو'],
             [
-              `Hold S and press Space to jump down a few metres. W up, A and D sideways. Rope: ${Math.round(Math.min(ROPE, a.l))} of ${ROPE} m`,
+              `S goes down. S and Space together jump down. W up, A and D sideways. Rope: ${Math.round(Math.min(ROPE, a.l))} of ${ROPE} m`,
               `{S} را بگیر و {Space} را بزن تا چند متر پایین بپری. {W} بالا، {A} و {D} به پهلو. ریسمان: ${digits(Math.round(Math.min(ROPE, a.l)))} از ${digits(ROPE)} متر`,
             ],
             { way: false },
@@ -299,10 +299,7 @@ export const ledge: Mission = {
         say();
         g.ui.toast(
           ['Red ribbons', 'فیته‌های سرخ'],
-          [
-            'Stand there and your hands get their strength back. When they give up three times, it is over.',
-            'آنجا ایستاد شو تا دست‌هایت زور بگیرد. اگر سه بار ماندند، خلاص است.',
-          ],
+          ['Rest your hands there. If they give up three times, it is over.', 'آنجا ایستاد شو تا دست‌هایت زور بگیرد. اگر سه بار ماندند، خلاص است.'],
         );
         m.mark('goal', () => far.position, 'objective', [F, 'فرید']);
         let shown = 0,
@@ -323,7 +320,7 @@ export const ledge: Mission = {
             [
               [F, 'Good morning! Are you from the rescue team?', 'صبح بخیر! از تیم نجات استین؟'],
               [N, 'No, I am a driver!', 'نی، مه موتروان استم!'],
-              [F, 'And who is holding the rope?', 'ریسمان را کی گرفته؟'],
+              [F, "And who's holding the rope?", 'ریسمان را کی گرفته؟'],
             ],
           ],
           [
@@ -420,14 +417,14 @@ export const ledge: Mission = {
           {
             cam: c.wide,
             who: F,
-            text: 'I have hurt my foot. But look what I found behind a loose stone: an old tin box!',
+            text: "I've hurt my foot. But look what I found behind a loose stone: an old tin box!",
             dari: 'پایم افگار شده. مگر سیل کن پشت یک سنگ سست چی یافتم: یک قطی کهنه!',
-            secs: 8,
+            secs: 7,
           },
           { cam: c.n, who: N, text: 'Did you open the tin?', dari: 'قطی را باز کردی؟', secs: 2.2 },
-          { cam: c.f, who: F, text: 'No, it is not mine.', dari: 'نی، از مه نیست.', secs: 4.4 },
-          { cam: c.n, who: N, text: 'Then you hold the tin, and I carry you.', dari: 'پس تو قطی را بگیر، مه ترا می‌برم.', secs: 2.8 },
-          { cam: c.f, who: F, text: 'And who pulls us both up?', dari: 'ما هر دو را کی بالا می‌کند؟', secs: 2.2 },
+          { cam: c.f, who: F, text: "No, it isn't mine.", dari: 'نی، از مه نیست.', secs: 4.4 },
+          { cam: c.n, who: N, text: "Then you hold the tin, and I'll carry you.", dari: 'پس تو قطی را بگیر، مه ترا می‌برم.', secs: 2.8 },
+          { cam: c.f, who: F, text: "And who's going to pull us both up?", dari: 'ما هر دو را کی بالا می‌کند؟', secs: 2.2 },
           { cam: c.n, who: N, text: 'Basir, with the pickup.', dari: 'بصیر، با پیکپ.', secs: 2.6 },
           { secs: 0.5 },
         ]);
@@ -492,7 +489,7 @@ export const ledge: Mission = {
           [
             103,
             [
-              [F, 'From here it is seventy-nine metres down.', 'از اینجا تا پایین هفتاد و نه متر است.'],
+              [F, "It's seventy-nine metres down from here.", 'از اینجا تا پایین هفتاد و نه متر است.'],
               [N, 'Farid, please.', 'فرید، لطفاً.'],
               [F, 'Sorry. I measured it.', 'ببخش. خودم اندازه کرده‌ام.'],
             ],
@@ -500,15 +497,15 @@ export const ledge: Mission = {
         ];
         await hang(m, a, {
           loss: 0.0105,
-          lost: ['Your hands gave up. Nilofar let you both down to the ledge again.', 'دست‌هایت ماند. نیلوفر هر دوی‌تان را پس به لبه پایین کرد.'],
+          lost: ['Your hands gave up. Nilofar lowered you both back to the ledge.', 'دست‌هایت ماند. نیلوفر هر دوی‌تان را پس به لبه پایین کرد.'],
           will: (dt) => {
             while (part < TALK.length && a.y > TALK[part][0]) m.chat(TALK[part++][1]);
             if (!wrong && a.y > 94) {
               wrong = true;
               back = 1.5;
               m.chat([
-                [F, 'We are going down!', 'پایین می‌رویم!'],
-                [B, 'Sorry! That was the wrong gear!', 'ببخشین! گیر غلط بود!'],
+                [F, "We're going down!", 'پایین می‌رویم!'],
+                [B, 'Sorry! Wrong gear!', 'ببخشین! گیر غلط بود!'],
               ]);
             }
             back -= dt;
@@ -595,15 +592,15 @@ export const ledge: Mission = {
               ease: 'linear',
             },
             who: F,
-            text: 'I did not open it. I only found it.',
+            text: "I didn't open it. I only found it.",
             dari: 'بازش نکرده‌ام. فقط یافتمش.',
             secs: 3.6,
           },
-          { cam: on(z, 0.45), who: Z, text: 'An old biscuit tin. Let us see what is in it.', dari: 'یک قطی کهنه کلچه. ببینیم در بینش چی است.', secs: 2.6 },
+          { cam: on(z, 0.45), who: Z, text: "An old biscuit tin. Let's see what is in it.", dari: 'یک قطی کهنه کلچه. ببینیم در بینش چی است.', secs: 2.6 },
           {
             cam: close,
             who: N,
-            text: "Something is wrapped in a child's scarf.",
+            text: "There's something wrapped in a child's scarf.",
             dari: 'یک چیز در دستمال یک طفل پیچانده است.',
             secs: 4,
             do: () => g.audio.play('cloth'),
@@ -611,7 +608,7 @@ export const ledge: Mission = {
           {
             cam: on(z, -0.4, 1.5, 1.6),
             who: Z,
-            text: "I know this scarf. It is the one in the photograph! So this is Gul's painted hand.",
+            text: "I know this scarf. It's the one in the photograph! So this is Gul's painted hand.",
             dari: 'این دستمال را می‌شناسم. همان است که در عکس است! پس این همان دست گل است.',
             secs: 3.8,
           },
@@ -627,7 +624,7 @@ export const ledge: Mission = {
           { cam: on(z, 0.3, 1.5, 1.4), secs: 2.8 },
           {
             who: Z,
-            text: 'Yes! The two pieces are one painting. One hand gives the lamp to the other hand.',
+            text: 'Yes! The two pieces are one painting. One hand is giving the lamp to the other.',
             dari: 'بلی! هر دو توته یک نقاشی است. یک دست چراغ را به دست دیگر می‌دهد.',
             secs: 7.2,
           },
@@ -645,7 +642,7 @@ export const ledge: Mission = {
             dari: 'برای پوهنتون از این نوشته کرده می‌توانم؟',
             secs: 2.8,
           },
-          { cam: on(z, 0.4), who: Z, text: 'First you go to the doctor.', dari: 'اول پیش داکتر می‌روی.', secs: 2.8 },
+          { cam: on(z, 0.4), who: Z, text: "First you're going to the doctor.", dari: 'اول پیش داکتر می‌روی.', secs: 2.8 },
           { secs: 1.4 },
         ]);
       },

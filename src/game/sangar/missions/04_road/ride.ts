@@ -335,7 +335,7 @@ export async function shootout(m: Run, bed: Bed, road: Road, van: Van, foes: Gun
       if (!Q.includes(k)) {
         if (t - low > 14) {
           low = t;
-          m.remark(RIDE.lower);
+          m.warn(RIDE.lower);
         }
         return;
       }
@@ -382,7 +382,7 @@ export async function shootout(m: Run, bed: Bed, road: Road, van: Van, foes: Gun
   });
   deaf();
   m.did();
-  m.chat([RIDE.both]);
+  m.warn(RIDE.both);
 }
 /** Has a bullet hit the van with the prisoners? */
 const grey = (v: Vehicle, at: V3) => {

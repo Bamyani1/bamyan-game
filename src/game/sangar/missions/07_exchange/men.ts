@@ -91,7 +91,7 @@ export class Watch {
     if (c.n.down || c.n.hostile) return;
     const g = this.m.g;
     this.m.data.keep.seen = (this.m.data.keep.seen ?? 0) + 1;
-    g.ui.remark(GUARD, HEY[this.men.indexOf(c) % 2]);
+    g.ui.warn(GUARD, HEY[this.men.indexOf(c) % 2]);
     for (const o of this.alive)
       if (o.n.position.distanceTo(c.n.position) < 14) {
         o.sus = 1;
@@ -131,7 +131,7 @@ export class Watch {
       const was = c.sus;
       c.sus = Math.max(0, Math.min(1, c.sus + (see || -0.3) * dt));
       if (was < 0.35 && c.sus >= 0.35) {
-        g.ui.remark(GUARD, NOTICED);
+        g.ui.warn(GUARD, NOTICED);
         if (!this.told) {
           this.told = true;
           g.ui.toast(...NOTE.bar);

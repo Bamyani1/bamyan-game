@@ -89,8 +89,8 @@ export function create(g: Game): System {
   let word = 0;
   const OOPS: Pair[] = [
     ['Careful, brother.', 'احتیاط کن، برادر.'],
-    ['Watch where you are going.', 'پیش پایت را ببین.'],
-    ['Easy, there is room for both of us.', 'آرام، جای برای هر دوی ما است.'],
+    ["Watch where you're going.", 'پیش پایت را ببین.'],
+    ["Easy, there's room for both of us.", 'آرام، جای برای هر دوی ما است.'],
     ['Slowly, slowly.', 'آهسته، آهسته.'],
   ];
   shared.nudge = (n, x, z) => {

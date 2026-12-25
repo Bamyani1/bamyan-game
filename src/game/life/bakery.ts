@@ -140,7 +140,7 @@ export class Bakery extends Act {
     title: 'Bake naan',
     dari: 'نان پختن',
     icon: 'oven',
-    note: ['Shape dough, bake it on the oven wall and sell it hot. Paid by the loaf.', 'خمیر را پهن کن، به دیوار تندور بزن و نان گرم بفروش. پیسه فی نان.'],
+    note: ['Shape the dough, bake it on the oven wall and sell it hot. Paid by the loaf.', 'خمیر را پهن کن، به دیوار تندور بزن و نان گرم بفروش. پیسه فی نان.'],
     hours: [5, 19.5],
   };
   private mode: 'shape' | 'aim' | 'slap' | 'pull' | 'sell' = 'shape';
@@ -570,12 +570,7 @@ export class Bakery extends Act {
         this.loaves.push({ m, mat, slot: this.slot, b: 0, good: this.luck });
         this.g.audio.play('dough_slap', { pos: this.w(MX, 0.35, MZ) });
         if (this.luck < 1)
-          void this.g.ui.say(
-            'The baker',
-            ['That one is crooked! It will bake, but it is not pretty.', 'این کج شد! پخته می‌شود، مگر مقبول نیست.'],
-            undefined,
-            2.6,
-          );
+          void this.g.ui.say('The baker', ["That one's crooked! It'll bake, but it's not pretty.", 'این کج شد! پخته می‌شود، مگر مقبول نیست.'], undefined, 2.6);
       }
       if (this.t > 1.5) {
         this.taps = 0;
@@ -634,7 +629,7 @@ export class Bakery extends Act {
       setTimeout(() => m?.removeFromParent(), 1200);
       void this.g.ui.say(
         'The baker',
-        b < 0.45 ? ['It is still raw. Give it time.', 'هنوز خام است. کمی صبر کن.'] : ['It is burnt! Nobody will buy that.', 'سوخت! این را هیچ کس نمی‌خرد.'],
+        b < 0.45 ? ["It's still raw. Give it time.", 'هنوز خام است. کمی صبر کن.'] : ["It's burnt! Nobody will buy that.", 'سوخت! این را هیچ کس نمی‌خرد.'],
         undefined,
         2.4,
       );
@@ -666,7 +661,7 @@ export class Bakery extends Act {
         if (this.guest !== p) return;
         this.guestAt = true;
         p.faceTo(this.w(-0.1, 0, 0.7));
-        void this.g.ui.say('Customer', 'One hot bread, please.', 'یک نان گرم، لطفاً.', 2.2);
+        void this.g.ui.say('Customer', 'One hot naan, please.', 'یک نان گرم، لطفاً.', 2.2);
       });
     }
   }

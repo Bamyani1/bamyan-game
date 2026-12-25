@@ -53,6 +53,7 @@ const turn = (a: Edge, b: Edge) => {
     d = a.ax * b.ax + a.az * b.az;
   return Math.tan(Math.max(-1.2, Math.min(1.2, Math.atan2(-c, d) / 2)));
 };
+/** Paint of doors and windows seen most in Bamyan. */ const BLUES = [0x2456a0, 0x2d63a8, 0x3470a6, 0x106070].map(hex);
 export function plan(H: House, T: Town): Plan {
   const r = rng(H.s * 0.91 + H.id * 1.37e-5),
     n = H.p.length / 2,
@@ -87,19 +88,20 @@ export function plan(H: House, T: Town): Plan {
       wall = v < 0.09 ? L.BRICKMUD : v < 0.36 ? L.DAUB : L.PAKHSA;
       front = !H.part && (H.s * 53.1) % 1 < 0.45 ? L.MUD : wall;
       ftint = pick(r, EARTH);
-    } else if (v > 0.94 && H.walk === undefined) {
+    } else if (v > (here?.id === 'bamyan' ? 0.82 : 0.94) && H.walk === undefined) {
       front = L.PLASTER;
-      ftint = pick(r, PAINT).map((c, i) => c * 0.2 + [206, 184, 152][i] * 0.8) as unknown as RGB;
+      const lime = v > 0.88 && v < 0.94 ? [226, 215, 194] : [206, 184, 152];
+      ftint = pick(r, PAINT).map((c, i) => c * 0.2 + lime[i] * 0.8) as unknown as RGB;
     }
   } else if (H.k === 'construction') wall = front = L.CONCRETE;
   else {
     win = r() < 0.7 ? L.WINALU : L.WINWOOD;
-    if (v < (here?.buff ? 0.5 : 0.3)) {
+    if (v < (here?.buff ? 0.5 : here?.id === 'bamyan' ? 0.4 : 0.3)) {
       wall = here?.buff && v > 0.1 ? L.BUFF : L.BRICK;
-      tint = wall === L.BUFF ? pick(r, BURNT) : [255, 245, 235];
+      tint = wall === L.BUFF ? pick(r, BURNT) : here?.id === 'bamyan' ? [190, 218, 212] : [255, 245, 235];
       front = r() < 0.5 ? L.PLASTER : wall;
       ftint = front === L.PLASTER ? pick(r, PAINT) : tint;
-    } else if (v < 0.42) {
+    } else if (v < (here?.id === 'bamyan' ? 0.6 : 0.42)) {
       wall = L.CONCRETE;
       tint = [255, 250, 240];
       front = L.PLASTER;
@@ -169,6 +171,14 @@ export function plan(H: House, T: Town): Plan {
       P.dtint = pick(r, CURTAIN);
     }
     if (r() < 0.45) P.frame = pick(r, DOORC);
+    if (here?.id === 'bamyan') {
+      const b = (H.s * 317.9) % 1;
+      if (b < 0.3) {
+        P.door = b < 0.2 ? L.DOORWOOD : L.DOORMETAL;
+        P.dtint = BLUES[(b * 40) & 3];
+      }
+      if (b < 0.2 || b > 0.9) P.frame = BLUES[(b * 60) & 3];
+    }
   }
   const nf = isTall(H) ? floorsOf(H) : 0,
     fl = nf ? Array.from({ length: nf }, (_, q) => H.y + (H.h / nf) * q) : two ? [H.y, H.y + H.h / 2 + 0.05] : [H.y];
@@ -1800,11 +1810,34 @@ function frameBuilding(m: MB, H: House, P: Plan, lod: number) {
           m.rod(x + p, H.y + fl * 3.2, z + q, x + p + (r() - 0.5) * 0.2, H.y + fl * 3.2 + 0.9, z + q + (r() - 0.5) * 0.2, 0.01, 4);
       }
     }
-  for (let a = 0; a < nu; a++)
-    if (r() < 0.6) {
-      const x = u0 + ((u1 - u0) * a) / nu;
-      m.mat(L.BRICK).box(x + 0.17, H.y, v0 - 0.1, x + (u1 - u0) / nu - 0.17, H.y + (r() < 0.5 ? 3 : 1.3), v0 + 0.12);
-    }
+  // bays closed with fired brick from the ground up, holes left for the windows
+  for (let s = 0; s < fl; s++)
+    for (const [n, back, end] of [
+      [nu, v0, 0],
+      [nu, v1, 0],
+      [nv, u0, 1],
+      [nv, u1, 1],
+    ])
+      for (let a = 0; a < n; a++) {
+        if (r() > 0.86 - 0.3 * s * (fl > 1 ? 1 / (fl - 1) : 0)) continue;
+        const o = end ? v0 : u0,
+          st = ((end ? v1 : u1) - o) / n,
+          x0 = o + st * a + 0.17,
+          x1 = x0 + st - 0.34,
+          y = H.y + s * 3.2,
+          c = r() < 0.18,
+          b = (p: number, q: number, e: number, f: number) => (end ? m.box(back - 0.12, q, p, back + 0.12, f, e) : m.box(p, q, back - 0.12, e, f, back + 0.12));
+        m.mat(L.BRICK, [190, 218, 212]);
+        if (c) {
+          b(x0, y, x1, y + 2.98);
+          continue;
+        }
+        const g = Math.min(0.75, st * 0.18);
+        b(x0, y, x1, y + 0.95);
+        b(x0, y + 2.45, x1, y + 2.98);
+        b(x0, y + 0.95, x0 + g, y + 2.45);
+        b(x1 - g, y + 0.95, x1, y + 2.45);
+      }
   if (!lod) {
     m.mat(L.WOOD);
     for (let i = 0; i < 9; i++) {

@@ -48,7 +48,7 @@ const STOPS: { x: number; z: number; name: string; fa: string; asks: Ask[] }[] =
         ],
         k: 0,
         fa: 'چی وقت تراشیده شده بود؟',
-        yes: ['The sixth century. So it is more than 1,400 years old.', 'قرن ششم. پس زیادتر از ۱۴۰۰ سال عمر دارد.'],
+        yes: ["The sixth century. So it's more than 1,400 years old.", 'قرن ششم. پس زیادتر از ۱۴۰۰ سال عمر دارد.'],
         no: ['I read that it was carved in the sixth century.', 'مه خوانده‌ام که در قرن ششم تراشیده شده.'],
       },
     ],
@@ -74,7 +74,7 @@ const STOPS: { x: number; z: number; name: string; fa: string; asks: Ask[] }[] =
       },
       {
         who: 0,
-        q: 'I remember the news as a child. Which year was it destroyed?',
+        q: 'I remember hearing about it as a child. What year was it destroyed?',
         a: [
           ['2001', '۲۰۰۱'],
           ['1978', '۱۹۷۸'],
@@ -95,7 +95,7 @@ const STOPS: { x: number; z: number; name: string; fa: string; asks: Ask[] }[] =
     asks: [
       {
         who: 0,
-        q: 'And the paintings in the caves. What is so special about them?',
+        q: "And the paintings in the caves. What's so special about them?",
         a: [
           ['They glow at night', 'شب روشنی می‌دهد'],
           ['Some are done in oil paint', 'بعضی‌اش رنگ روغنی است'],
@@ -116,7 +116,7 @@ const STOPS: { x: number; z: number; name: string; fa: string; asks: Ask[] }[] =
         ],
         k: 2,
         fa: 'یک سوال دیگر. سنگ‌های سفید لب راه چی معنا دارد؟',
-        yes: ['Good. White means safe, red means danger. I will remember it.', 'خوب. سفید یعنی بی‌خطر، سرخ یعنی خطر. یادم می‌ماند.'],
+        yes: ["Good. White means safe, red means danger. I'll remember that.", 'خوب. سفید یعنی بی‌خطر، سرخ یعنی خطر. یادم می‌ماند.'],
         no: ['White means the path is safe. Red means danger. Please remember that!', 'سفید یعنی راه بی‌خطر است. سرخ یعنی خطر. لطفاً یادت باشد!'],
       },
     ],
@@ -130,7 +130,7 @@ export class Tour extends Act {
     dari: 'رهنمایی دو مهمان',
     icon: 'niche',
     note: [
-      'Walk with them to three places at Shahmama and answer their questions. 60 afghani and a tip for every right answer. You find the answers in the guide book.',
+      "Walk with them to three places at Shahmama and answer their questions. 60 afghani and a tip for every right answer. You'll find the answers in the guide book.",
       'همرای‌شان به سه جای در شهمامه برو و سوال‌هایشان را جواب بده. ۶۰ افغانی و برای هر جواب درست بخششی. جواب‌ها در کتاب راهنماست.',
     ],
     hours: [7, 18.5],
@@ -685,7 +685,7 @@ export class Marbles extends Act {
       if (won) this.g.audio.play('clap', { pos: this.w(-1.2, 1, 2) });
       void this.g.ui.say(
         won ? 'The neighbour' : 'Nabi',
-        won ? ['Well played! You still know how to do it.', 'خوب بازی کردی! هنوز یادت است.'] : ['Four! I won! Did you see it?', 'چار تا! مه بردم! دیدی؟'],
+        won ? ["Well played! You haven't lost your touch.", 'خوب بازی کردی! هنوز یادت است.'] : ['Four! I won! Did you see that?', 'چار تا! مه بردم! دیدی؟'],
         undefined,
         3,
       );
@@ -740,9 +740,9 @@ interface Drop {
   done: boolean;
 }
 const FOLK: [NpcModel, string, Pair][] = [
-  ['man_a', 'The clerk', ['For us? At last! We have waited for weeks.', 'از ماست؟ آخر رسید! چند هفته انتظارش بودیم.']],
+  ['man_a', 'The clerk', ["For us? At last! We've been waiting for weeks!", 'از ماست؟ آخر رسید! چند هفته انتظارش بودیم.']],
   ['woman_c', 'A neighbour', ['Put it here, please. God bless you.', 'همینجا بمان، لطفاً. خیر ببینی.']],
-  ['elder_man', 'The doorman', ['Thank you, my son. I will carry it inside.', 'تشکر، بچیم. مه داخل می‌برمش.']],
+  ['elder_man', 'The doorman', ["Thank you, my son. I'll carry it inside.", 'تشکر، بچیم. مه داخل می‌برمش.']],
   ['man_b', 'The keeper', ['Yes, this is the right place. Thank you.', 'بلی، جایش همینجاست. تشکر.']],
 ];
 /** The trades that belong to a shop on the map. */

@@ -111,7 +111,7 @@ export class Trip {
       ];
     if (g.vehicles.wanted > 0)
       return [
-        ['not while the police look for you', 'وقتی پولیس پشتت است، نی'],
+        ['not while the police are after you', 'وقتی پولیس پشتت است، نی'],
         ['Get away from the police first.', 'اول از دست پولیس خلاص شو.'],
       ];
     if (g.town?.hunted)
@@ -198,7 +198,7 @@ export class Trip {
           car
             ? ['Follow the road down to the lakes. Come back here to drive home.', 'از سرک پایین طرف بندها برو. برای خانه رفتن پس اینجا بیا.']
             : [
-                'The lakes lie behind the wall of rock ahead. The minivan waits here for the way home.',
+                'The lakes lie behind the wall of rock ahead. The minivan will wait here to take you home.',
                 'بندها پشت دیوار سنگی پیش رویت است. مینی‌بس اینجا برای راه خانه منتظر است.',
               ],
         );

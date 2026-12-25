@@ -218,7 +218,7 @@ export const lamb: Mission = {
           {
             cam: s(0.45),
             who: W,
-            text: 'Yes, I am Gul. But that must wait. My grandson Omid has not come home!',
+            text: "Yes, I'm Gul. But that can wait. My grandson Omid hasn't come home!",
             dari: 'بلی، مه گل استم. مگر آن گپ باشد. نواسه‌ام امید خانه نیامده!',
             secs: 7,
           },
@@ -228,11 +228,11 @@ export const lamb: Mission = {
             dari: 'گوسفندها را پایین آورد، حساب کرد و پس به کوه بالا رفت.',
           },
           { cam: s(-0.35, 1.9, 34), who: N, text: 'How many were missing?', dari: 'چند تا کم بود؟', secs: 2.6 },
-          { who: W, text: 'One lamb, the smallest. He is only nine years old.', dari: 'یک بره، از همه خردتر. او فقط نه ساله است.', secs: 4.8 },
+          { who: W, text: "One lamb, the smallest. He's only nine years old.", dari: 'یک بره، از همه خردتر. او فقط نه ساله است.', secs: 4.8 },
           { cam: s(0.5, 2, 34), who: N, text: 'Where are you, Khala?', dari: 'شما کجا استین، خاله؟', secs: 2.4 },
           {
             who: W,
-            text: 'Behind the cliff, where the road ends. Bring a lantern. It is dark, and the mountain is big.',
+            text: "Behind the cliff, where the road ends. Bring a lantern. It's dark, and the mountain is big.",
             dari: 'پشت کوه، جایی که سرک خلاص می‌شود. یک اریکین بیار. تاریک است و کوه کلان است.',
             secs: 6.2,
           },
@@ -288,7 +288,7 @@ export const lamb: Mission = {
               };
             },
             who: H,
-            text: 'You are the man from the wall in the bazaar? Good. We are five. With you we are six.',
+            text: "You're the man from the wall in the bazaar? Good. There are five of us. Six, with you.",
             dari: 'تو نفر دیوار بازار استی؟ خوب شد. ما پنج نفر استیم. همرای تو شش شدیم.',
             secs: 6,
           },
@@ -296,11 +296,11 @@ export const lamb: Mission = {
           {
             cam: c.b,
             who: H,
-            text: 'We do not know. Call his name, then stand still. When you walk, you hear only your own steps.',
+            text: "We don't know. Call his name, then stand still. When you walk, you only hear your own steps.",
             dari: 'نمی‌دانیم. نامش را صدا کن، باز ایستاد شو. وقتی راه می‌روی، فقط صدای پای خودت را می‌شنوی.',
             secs: 6.6,
           },
-          { who: H, text: 'And when the wind blows, do not run, or your lantern goes out.', dari: 'وقتی باد آمد، ندو، که اریکینت گل می‌شود.', secs: 4.6 },
+          { who: H, text: "And when the wind blows, don't run, or your lantern will go out.", dari: 'وقتی باد آمد، ندو، که اریکینت گل می‌شود.', secs: 4.6 },
           { secs: 0.4 },
         ]);
         man.faceTo(null);
@@ -367,7 +367,9 @@ export const lamb: Mission = {
               }
               m.chat([[N, ...say]]);
               heard =
-                id === 'hoofs' ? ['Follow the small prints', 'پشت جای پاهای خرد برو'] : ['You are on the right way. Call again.', 'راهت درست است. باز صدا کن.'];
+                id === 'hoofs'
+                  ? ['Follow the small prints', 'پشت جای پاهای خرد برو']
+                  : ['You are going the right way. Call again.', 'راهت درست است. باز صدا کن.'];
               goal();
             },
           });
@@ -378,11 +380,11 @@ export const lamb: Mission = {
             }
           });
         };
-        clue('scarf', scarf(), on(0.3, 4), ['A small blue scarf. This is his.', 'یک دستمال خرد آبی. از خودش است.']);
-        clue('stick', stick(), on(0.55, -5), ['His stick. Now he is carrying the lamb with both hands.', 'چوبش. حالا بره را با هر دو دست گرفته.']);
+        clue('scarf', scarf(), on(0.3, 4), ["A small blue scarf. It's his.", 'یک دستمال خرد آبی. از خودش است.']);
+        clue('stick', stick(), on(0.55, -5), ['His stick. He must be carrying the lamb in both arms.', 'چوبش. حالا بره را با هر دو دست گرفته.']);
         const h0 = on(0.74, 2);
         m.after(hoofs(g, h0, { x: B.x + ux * 0.4, z: B.z + uz * 0.4 }));
-        clue('hoofs', new THREE.Group(), h0, ['Small hoof prints, and next to them the prints of small shoes.', 'جای پای بره، و پهلویش جای بوت‌های خرد.']);
+        clue('hoofs', new THREE.Group(), h0, ['Small hoof prints, and small shoe prints beside them.', 'جای پای بره، و پهلویش جای بوت‌های خرد.']);
         m.after(() => {
           g.ui.meter(null);
           g.ui.timer(null);
@@ -412,12 +414,12 @@ export const lamb: Mission = {
             if (hard > 0.4 && lose < 0) L.k = Math.min(L.k, 0.72 + 0.12 * Math.sin(g.time * 17));
             g.ui.meter(
               L.k > 0.75
-                ? ['The flame burns quietly', 'شعله آرام می‌سوزد']
+                ? ['The flame is steady', 'شعله آرام می‌سوزد']
                 : hard > 0.4 && lose > 0
-                  ? ['The wind takes the flame. Stand still!', 'باد شعله را می‌برد. ایستاد شو!']
+                  ? ['The wind is taking the flame. Stand still!', 'باد شعله را می‌برد. ایستاد شو!']
                   : hard > 0.4
-                    ? ['You keep the wind off the flame', 'شعله را از باد نگاه می‌کنی']
-                    : ['The flame recovers', 'شعله پس جان می‌گیرد'],
+                    ? ['You are keeping the wind off the flame', 'شعله را از باد نگاه می‌کنی']
+                    : ['The flame is coming back', 'شعله پس جان می‌گیرد'],
               L.k,
               L.k < 0.45 ? 1 : 0,
             );
@@ -434,7 +436,7 @@ export const lamb: Mission = {
               m.chat([
                 [
                   N,
-                  hard > 0.4 ? 'The wind has blown out the match.' : 'I must stand still to light it.',
+                  hard > 0.4 ? 'The wind blew out the match.' : 'I have to stand still to light it.',
                   hard > 0.4 ? 'باد گوگرد را گل کرد.' : 'باید ایستاد باشم تا روشنش کنم.',
                 ],
               ]);
@@ -455,10 +457,10 @@ export const lamb: Mission = {
           if (wait > 0 && (wait -= dt) <= 0) {
             const yaw = Math.atan2(B.x - P.position.x, B.z - P.position.z);
             if (hard > 0.35) {
-              heard = ['The wind was louder than the answer. Wait until it is over.', 'صدای باد از جواب بلندتر بود. صبر کن تا بگذرد.'];
+              heard = ['The wind was too loud. Wait until it drops, then call again.', 'صدای باد از جواب بلندتر بود. صبر کن تا بگذرد.'];
               goal();
             } else if (v > 0.6) {
-              heard = ['You heard only your own steps. Stand still after you call.', 'فقط صدای پای خودت را شنیدی. بعد از صدا کردن ایستاد شو.'];
+              heard = ['You only heard your own steps. Stand still after you call.', 'فقط صدای پای خودت را شنیدی. بعد از صدا کردن ایستاد شو.'];
               goal();
             } else {
               const half = Math.min(0.95, 0.12 + d * 0.0036),
@@ -471,7 +473,7 @@ export const lamb: Mission = {
                 const [e, f] = where(P.camera.yaw, yaw + miss),
                   k = d > 150 ? 0 : d > 70 ? 1 : d > 25 ? 2 : 3;
                 heard = [
-                  `A lamb, ${e}, ${['far away', 'not so far any more', 'near', 'very near'][k]}`,
+                  `A lamb, ${e}, ${['far away', 'not far away', 'near', 'very near'][k]}`,
                   `صدای بره، ${f}، ${['بسیار دور', 'نی چندان دور', 'نزدیک', 'بسیار نزدیک'][k]}`,
                 ];
               }
@@ -495,7 +497,7 @@ export const lamb: Mission = {
           }
           if (told === 2 && cold > NIGHT - 90) {
             told = 3;
-            g.ui.toast(['Hurry', 'زود شو'], ['The neighbours are close to him.', 'همسایه‌ها نزدیکش رسیده‌اند.']);
+            g.ui.toast(['Hurry', 'زود شو'], ['The neighbours will find him before you.', 'همسایه‌ها نزدیکش رسیده‌اند.']);
           }
           if (cold > NIGHT - 90) g.ui.timer(Math.max(0, NIGHT - cold));
           if (cold > NIGHT)
@@ -554,20 +556,20 @@ export const lamb: Mission = {
         bleat(m, s.root.position, 0.6);
         await m.scene([
           { cam: c.b, who: O, text: 'Not so loud! The lamb has only just stopped shaking.', dari: 'آهسته! لرزش بره همین حالا بند شد.', secs: 3.8 },
-          { cam: c.a, who: N, text: 'You are Omid.', dari: 'تو امید استی.', secs: 2 },
+          { cam: c.a, who: N, text: 'You must be Omid.', dari: 'تو امید استی.', secs: 2 },
           {
             cam: c.b,
             who: O,
-            text: 'Yes. I will come home when she can walk. She is only three weeks old.',
+            text: "Yes. I'll come home when she can walk. She's only three weeks old.",
             dari: 'بلی. وقتی راه رفته توانست، خانه می‌آیم. فقط سه هفته عمر دارد.',
             secs: 5.8,
           },
           { cam: c.a, who: N, text: 'And your foot?', dari: 'پایت چی شده؟', secs: 2 },
-          { cam: c.b, who: O, text: 'It hurts. But I will not leave her here.', dari: 'درد می‌کند. مگر بره را اینجا نمی‌مانم.', secs: 4 },
+          { cam: c.b, who: O, text: "It hurts. But I won't leave her here.", dari: 'درد می‌کند. مگر بره را اینجا نمی‌مانم.', secs: 4 },
           {
             cam: c.both,
             who: N,
-            text: 'Nobody stays here. I carry you, and you carry the lamb and the lantern.',
+            text: "Nobody's staying here. I'll carry you, and you carry the lamb and the lantern.",
             dari: 'هیچ‌کس اینجا نمی‌ماند. مه ترا می‌برم، تو بره و اریکین را بگیر.',
             secs: 5.4,
           },
@@ -618,16 +620,16 @@ export const lamb: Mission = {
           ],
           [
             [O, 'The lamb has no name yet.', 'بره هنوز نام ندارد.'],
-            [N, 'We found our way with a light. Call her Roshana, that means light.', 'با روشنی راه را یافتیم. نامش را روشنا بمان.'],
+            [N, 'We found our way with a light. Call her Roshana. It means light.', 'با روشنی راه را یافتیم. نامش را روشنا بمان.'],
             [O, 'Roshana. She likes it.', 'روشنا. خوشش آمد.'],
           ],
           [
             [
               O,
-              'Grandmother hid something in the cliff long ago. But I must not talk about it.',
+              "Grandmother hid something in the cliff long ago. But I'm not supposed to talk about it.",
               'بی‌بی بسیار سال پیش یک چیز را در صخره پنهان کرده. مگر نباید بگویم.',
             ],
-            [N, 'Then do not tell me. I will ask her myself.', 'پس نگو. از خودش پرسان می‌کنم.'],
+            [N, "Then don't tell me. I'll ask her myself.", 'پس نگو. از خودش پرسان می‌کنم.'],
           ],
         ];
         await m.until((dt) => {
@@ -662,7 +664,7 @@ export const lamb: Mission = {
             P.setControl(false);
             g.audio.play('land', { pos: P.position });
             m.goal(['Get your breath back', 'دم بگیر'], ['Omid is heavier than he looks', 'امید از آنکه معلوم می‌شود، سنگین‌تر است']);
-            m.chat([[O, 'Kaka, please go slower. The lamb is afraid.', 'کاکا، لطفاً آهسته‌تر برو. بره می‌ترسد.']]);
+            m.chat([[O, 'Please go slower. The lamb is afraid.', 'کاکا، لطفاً آهسته‌تر برو. بره می‌ترسد.']]);
           }
           if (part < TALK.length && f > 0.05 + part * 0.22) m.chat(TALK[part++]);
           return flat(P.position, home) < 3.6;
@@ -752,7 +754,7 @@ export const lamb: Mission = {
           {
             cam: () => m.shot(() => o.position, o.yaw, { az: -0.4, d: 1.7, h: 0.9, look: 0.65, fov: 38 }),
             who: O,
-            text: 'Her name is Roshana, Bibi. Can she not sleep beside me?',
+            text: "Her name is Roshana, Bibi. Can't she sleep beside me?",
             dari: 'نامش روشنا است، بی‌بی. پهلوی مه خو شده نمی‌تواند؟',
             secs: 4.2,
           },
@@ -768,14 +770,14 @@ export const lamb: Mission = {
           {
             cam: c.b,
             who: G,
-            text: 'You walked all this way in the dark for him. I will not forget that.',
+            text: "You walked all this way in the dark for him. I won't forget that.",
             dari: 'از خاطر او این همه راه را در تاریکی پیاده آمدی. از یادم نمی‌رود.',
             secs: 3,
           },
           {
             cam: c.a,
             who: N,
-            text: 'Khala, I am looking for you because of the old photograph. A man with a clean car is looking for you too.',
+            text: "Khala, I've been looking for you because of the old photograph. A man with a clean car is looking for you too.",
             dari: 'خاله، مه به خاطر آن عکس کهنه شما را می‌پالیدم. یک نفر با موتر پاک هم شما را می‌پالد.',
             secs: 5.8,
           },
@@ -790,7 +792,7 @@ export const lamb: Mission = {
           {
             cam: c.b,
             who: G,
-            text: 'I will tell you about the photograph. But first our potatoes must come down before the frost. Ask me after that.',
+            text: "I'll tell you about the photograph. But first we have to get our potatoes down before the frost. Ask me after that.",
             dari: 'گپ عکس را برایت می‌گویم. مگر اول باید کچالو پیش از یخ‌زدن پایین برسد. بعد از آن پرسان کن.',
             secs: 4.4,
           },

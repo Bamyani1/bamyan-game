@@ -25,7 +25,7 @@ export class Skip extends Meet {
     title: 'Flat stones',
     dari: 'سنگ‌های هموار',
     icon: 'water',
-    note: ['A boy at Band-e Panir lets stones jump over the water.', 'یک بچه در بند پنیر سنگ‌ها را سر آب می‌پراند.'],
+    note: ['A boy at Band-e Panir is skipping stones on the water.', 'یک بچه در بند پنیر سنگ‌ها را سر آب می‌پراند.'],
     hours: [7, 19],
   };
   r = 2.6;
@@ -134,7 +134,7 @@ export class Skip extends Meet {
       !m.n
         ? [`You need flat stones, like this one. My best throw is ${BOY} jumps.`, `سنگ هموار کار است، مثل این. مه تا ${digits(BOY)} خیز رسانده‌ام.`]
         : (m.best ?? 0) > BOY
-          ? [`It is you! You had ${m.best} jumps last time. That is more than me.`, `تو استی! دفعه پیش ${digits(m.best ?? 0)} خیز زدی. از مه زیادتر است.`]
+          ? [`It's you! You had ${m.best} jumps last time. That's more than me.`, `تو استی! دفعه پیش ${digits(m.best ?? 0)} خیز زدی. از مه زیادتر است.`]
           : [`You had ${m.best} jumps last time. I had ${BOY}.`, `دفعه پیش تو ${digits(m.best ?? 0)} خیز زدی. مه ${digits(BOY)} خیز زده بودم.`],
       undefined,
       3.6,
@@ -196,7 +196,7 @@ export class Skip extends Meet {
         title: [this.info.title, this.info.dari],
         note:
           this.mode === 'fly'
-            ? [`${this.jumps} jumps`, `${digits(this.jumps)} خیز`]
+            ? [`Jumps: ${this.jumps}`, `${digits(this.jumps)} خیز`]
             : [
                 `Stone ${STONES - this.left + 1} of ${STONES}${this.best ? `. Best today: ${this.best}` : ''}`,
                 `سنگ ${digits(STONES - this.left + 1)} از ${digits(STONES)}${this.best ? `. بهترین امروز: ${digits(this.best)}` : ''}`,
@@ -262,14 +262,14 @@ export class Skip extends Meet {
       void this.g.ui.say(
         'The boy',
         n <= 1
-          ? ['It sank. Now you have frightened the fish.', 'غرق شد. ماهی‌ها را ترساندی.']
+          ? ["It sank. Now you've frightened the fish.", 'غرق شد. ماهی‌ها را ترساندی.']
           : n <= 3
             ? [`Only ${n}. My little sister can do ${n + 1}.`, `فقط ${digits(n)}. خواهر خردم ${digits(n + 1)} تا می‌زند.`]
             : n < BOY
               ? [`${n}! That was a good one.`, `${digits(n)}! این خوب بود.`]
               : n === BOY
                 ? [`${n}! The same as me.`, `${digits(n)}! برابر مه زدی.`]
-                : [`${n}? I did not see it. Do it again!`, `${digits(n)}؟ مه ندیدم. باز بزن!`],
+                : [`${n}? I didn't see it. Do it again!`, `${digits(n)}؟ مه ندیدم. باز بزن!`],
         undefined,
         2,
       );
@@ -305,13 +305,13 @@ export class Skip extends Meet {
     if (n > BOY && old <= BOY) {
       this.L.put('apricot', 1);
       this.g.ui.toast(['Apricots', 'زردآلو'], [`${n} jumps. The boy gives you his apricots.`, `${digits(n)} خیز. بچه زردآلوهایش را برت می‌دهد.`]);
-      void this.g.ui.say('The boy', [`${n}! You have won. Here, take my apricots.`, `${digits(n)}! تو بردی. بگیر، زردآلوهایم از تو.`], undefined, 3.4);
+      void this.g.ui.say('The boy', [`${n}! You've won. Here, take my apricots.`, `${digits(n)}! تو بردی. بگیر، زردآلوهایم از تو.`], undefined, 3.4);
     } else
       void this.g.ui.say(
         'The boy',
         n > old && !first
-          ? [`${n}! That is better than last time.`, `${digits(n)}! از دفعه پیش بهتر است.`]
-          : ['Come again tomorrow. I will keep some good stones for you.', 'صبا باز بیا. سنگ‌های خوب را برایت نگاه می‌کنم.'],
+          ? [`${n}! That's better than last time.`, `${digits(n)}! از دفعه پیش بهتر است.`]
+          : ["Come again tomorrow. I'll keep some good stones for you.", 'صبا باز بیا. سنگ‌های خوب را برایت نگاه می‌کنم.'],
         undefined,
         3.2,
       );

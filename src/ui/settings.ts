@@ -56,7 +56,7 @@ const STANDARD: Partial<Settings> = {
 function mine(row: (t: string, sub?: string) => HTMLElement, g: Game, redraw: () => void) {
   const M = g.audio.mine;
   if (!M) return;
-  const r = row('My music', 'Songs from a folder on this computer, for the car radio. They stay here, only you hear them'),
+  const r = row('My music', 'Songs from a folder on this computer, for the car radio. They stay here and only you hear them'),
     w = el('div', 'b-mine', r),
     on = M.state === 'ready';
   if (on) el('small', '', w, `${M.name ? `${M.name}: ` : ''}${M.count} ♪`);
@@ -200,7 +200,7 @@ export function settings(
       ],
       () => S.shake ?? 1,
       (v) => (S.shake = v),
-      'How hard the view shakes at blows, shots and blasts',
+      'How hard hits, shots and blasts shake the view',
     );
     seg(
       'Menu movement',
@@ -312,7 +312,7 @@ export function settings(
       ],
       () => S.level ?? 'normal',
       (v) => (S.level = v),
-      'How quick and how sure the enemies are',
+      'How fast and accurate enemies are',
     );
     seg(
       'Text size',
@@ -331,6 +331,7 @@ export function settings(
     seg(
       'Text speed',
       [
+        ['Very slow', 2],
         ['Slow', 1.45],
         ['Normal', 1],
         ['Fast', 0.7],
@@ -400,7 +401,7 @@ export function settings(
       ],
       () => S.season ?? 'auto',
       (v) => (S.season = v),
-      'For free play. The story itself plays in summer',
+      'For free play. The story is always in summer',
     );
   }
   const back = el('button', 'b-btn', s, 'Back to the standard settings');

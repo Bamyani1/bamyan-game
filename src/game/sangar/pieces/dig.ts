@@ -22,8 +22,8 @@ export interface Cover {
 }
 export const SIGN = {
   quiet: ['Quiet. Stop digging', 'خاموشی است، کندن را بس کن'] as Pair,
-  above: ['He stands right above you. Stop digging', 'درست بالای سرت ایستاده، کندن را بس کن'] as Pair,
-  heard: (n: number, of: number): Pair => [`They heard you ${n} of ${of} times`, `${digits(n)} بار از ${digits(of)} بار شنیدند`],
+  above: ['He is right above you. Stop digging', 'درست بالای سرت ایستاده، کندن را بس کن'] as Pair,
+  heard: (n: number, of: number): Pair => [`They heard you: ${n} of ${of}`, `${digits(n)} بار از ${digits(of)} بار شنیدند`],
   none: ['Nobody has heard you', 'هیچ‌کس نشنیده'] as Pair,
 };
 const CSS = `

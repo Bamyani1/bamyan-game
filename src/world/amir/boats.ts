@@ -352,7 +352,7 @@ export class Boats {
         ['S', ['Back', 'پس برو']],
         ['A', ['Left', 'چپ']],
         ['D', ['Right', 'راست']],
-        ['E', ['Get off at a shore', 'لب آب پایین شو']],
+        ['E', ['Get off at the shore', 'لب آب پایین شو']],
       ],
     });
     this.busy = false;
@@ -362,12 +362,9 @@ export class Boats {
       g = this.g,
       d = this.bank(b.x, b.z).d;
     if (d > 9)
-      return void g.ui.toast(
-        ['Too far from the shore', 'از لب آب بسیار دور استی'],
-        ['Pedal closer to the edge of the lake first.', 'اول پیدل بزن و به لب آب نزدیک شو.'],
-      );
+      return void g.ui.toast(['Too far from the shore', 'از لب آب بسیار دور استی'], ['Pedal closer to the shore first.', 'اول پیدل بزن و به لب آب نزدیک شو.']);
     const q = this.berth(b.x, b.z);
-    if (!q) return void g.ui.toast(['The bank is too steep here', 'لب آب اینجا بسیار تیز است'], ['Look for a flat shore.', 'یک جای هموار پیدا کن.']);
+    if (!q) return void g.ui.toast(['The shore is too steep here', 'لب آب اینجا بسیار تیز است'], ['Look for a flat shore.', 'یک جای هموار پیدا کن.']);
     this.busy = true;
     g.ui.prompt(null);
     b.v = b.turn = 0;
@@ -481,7 +478,7 @@ export class Boats {
     this.leave();
     if (!wanders(g)) return void (this.busy = false);
     g.player.teleport(s.x, s.z, s.yaw);
-    g.ui.toast(['The lake freezes', 'بند یخ می‌زند'], ['The boat man has pulled you back to the shore.', 'قایق‌والا ترا پس به لب آب کشید.']);
+    g.ui.toast(['The lake is freezing', 'بند یخ می‌زند'], ['The boatman has pulled you back to shore.', 'قایق‌والا ترا پس به لب آب کشید.']);
     await g.ui.fade(0, 0.5);
     this.busy = false;
   }
@@ -590,7 +587,7 @@ export class Boats {
       this.man =
         g.npcs?.spawn?.({
           model: 'man_b',
-          name: 'The boat man',
+          name: 'The boatman',
           x: s.x + Math.cos(s.yaw) * 1.4,
           z: s.z - Math.sin(s.yaw) * 1.4,
           yaw: s.yaw,

@@ -513,7 +513,7 @@ const M: TaleMission = {
         }, true);
         m.stay(() => V(TOP[0], P.position.y, TOP[1]), 14, GOAL.watch[0], { secs: 1e9 });
         await m.until(() => !g.ui.titled);
-        await m.say(...line(m, HILL.look));
+        chat(m, HILL.look);
         const { cars, there } = await raid(m, p);
         m.mark('cars', () => V(cars[0].position.x, cars[0].position.y + 2, cars[0].position.z), 'enemy', MARK.cars);
         chat(m, HILL.cars);
@@ -874,7 +874,7 @@ const M: TaleMission = {
           }
           if (!told && !g.ui.talking) {
             told = true;
-            chat(m, PATH.run);
+            m.warn(line(m, PATH.run));
           }
         });
         await S.fight();

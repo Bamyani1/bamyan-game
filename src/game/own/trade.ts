@@ -266,7 +266,7 @@ export class Trade extends Bagging {
     if (!this.L.spend(a)) {
       if (first) {
         this.g.ui.hush();
-        void this.g.ui.say(this.post.who, ['You do not have enough money. I do not sell on credit.', 'پیسه‌ات کم است. قرض نمی‌دهم.'], undefined, 2.8);
+        void this.g.ui.say(this.post.who, ["You don't have enough money. I don't give credit.", 'پیسه‌ات کم است. قرض نمی‌دهم.'], undefined, 2.8);
       }
       return;
     }
@@ -278,7 +278,7 @@ export class Trade extends Bagging {
   protected out(id: string, first: boolean) {
     const r = this.ride;
     if (!r?.load?.[id]) {
-      if (first && r) this.g.ui.toast([freight(id).name, freight(id).dari], ['You have none with you.', 'هیچ همرایت نیست.']);
+      if (first && r) this.g.ui.toast([freight(id).name, freight(id).dari], ["You don't have any with you.", 'هیچ همرایت نیست.']);
       return;
     }
     const b = this.mk.bid(this.post, id, this.friend),

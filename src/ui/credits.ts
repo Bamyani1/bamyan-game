@@ -149,7 +149,7 @@ export function creditLines(): [string, string[]][] {
     [
       'For Bamyan',
       [
-        'The statues stood in the niches for fourteen centuries. Since 2001 the niches are empty.',
+        'The statues stood in the niches for fourteen centuries. Since 2001 the niches have been empty.',
         'The story and the people in this game are invented. The valley is real.',
       ],
     ],

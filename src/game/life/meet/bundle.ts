@@ -51,9 +51,9 @@ function shrubs() {
   return g;
 }
 const TALK: Pair[] = [
-  ['The whole village collects its firewood on this hill. Every year there is less.', 'تمام قریه چوبش را از همین تپه جمع می‌کند. هر سال کمتر می‌شود.'],
-  ['When I was a girl, I carried two of these bundles.', 'دختر که بودم، دو تا از این پشته‌ها را می‌بردم.'],
-  ['You walk like somebody from the town. Look where you put your feet.', 'مثل مردم شهر راه می‌روی. پیش پایت را ببین.'],
+  ["The whole village collects its firewood on this hill. Every year there's less.", 'تمام قریه چوبش را از همین تپه جمع می‌کند. هر سال کمتر می‌شود.'],
+  ['When I was a girl, I used to carry two of these.', 'دختر که بودم، دو تا از این پشته‌ها را می‌بردم.'],
+  ['You walk like a townsman. Watch where you put your feet.', 'مثل مردم شهر راه می‌روی. پیش پایت را ببین.'],
 ];
 /** An old woman of Qal'ah-ye Dadar with her winter fuel: carry the bundle home for her. After that her door is open. */
 export class Bundle extends Meet {
@@ -62,7 +62,7 @@ export class Bundle extends Meet {
     title: 'The bundle',
     dari: 'پشته چوب',
     icon: 'bag',
-    note: ["An old woman on the way to Qal'ah-ye Dadar carries a heavy bundle of firewood.", 'یک پیرزن در راه قلعه دادر یک بغچه سنگین چوب سوخت می‌برد.'],
+    note: ["An old woman on the way to Qal'ah-ye Dadar is carrying a heavy bundle of firewood.", 'یک پیرزن در راه قلعه دادر یک بغچه سنگین چوب سوخت می‌برد.'],
     hours: [7, 18.5],
   };
   locks = false;
@@ -205,9 +205,9 @@ export class Bundle extends Meet {
       void this.g.ui.say(
         'The woman with the bundle',
         n > 2
-          ? ['You are like my own son now. Sit, and eat something.', 'تو حالا مثل بچه خودم استی. بشین، یک چیزی بخور.']
+          ? ["You're like my own son now. Sit, and eat something.", 'تو حالا مثل بچه خودم استی. بشین، یک چیزی بخور.']
           : [
-              'You carried my firewood! Look, it is still burning in the stove. Eat something.',
+              "You carried my firewood! Look, it's still burning in the stove. Eat something.",
               'تو چوبم را آورده بودی! ببین، هنوز در بخاری می‌سوزد. یک چیزی بخور.',
             ],
         undefined,
@@ -229,9 +229,9 @@ export class Bundle extends Meet {
     void this.g.ui.say(
       'The woman with the bundle',
       this.mem.n
-        ? ['It is you again! God bless you. My back hurts today.', 'باز تو استی! خیر ببینی. امروز کمرم درد می‌کند.']
+        ? ["It's you again! God bless you. My back hurts today.", 'باز تو استی! خیر ببینی. امروز کمرم درد می‌کند.']
         : [
-            'God bless you. My house is down this road. Not so fast, please, I am coming behind you.',
+            "God bless you. My house is down this road. Not so fast, please. I can't keep up.",
             'خیر ببینی. خانه‌ام پایین همین راه است. تیز نرو، مه از پشتت می‌آیم.',
           ],
       undefined,
@@ -259,7 +259,7 @@ export class Bundle extends Meet {
     if (this.told < TALK.length && this.walk > 18 + this.told * 24 && back < 9) void g.ui.say('The woman with the bundle', TALK[this.told++], undefined, 4.2);
     this.far = Math.hypot(p.x - this.spot.x, p.z - this.spot.z) > 190 ? this.far + dt : 0;
     if (this.far > 2) {
-      g.ui.toast([this.info.title, this.info.dari], ['She calls after you. The bundle stays with her.', 'پشت سرت صدا می‌کند. بغچه پیش او می‌ماند.']);
+      g.ui.toast([this.info.title, this.info.dari], ['She is calling after you. The bundle stays with her.', 'پشت سرت صدا می‌کند. بغچه پیش او می‌ماند.']);
       this.L.stop();
       return;
     }
@@ -287,11 +287,11 @@ export class Bundle extends Meet {
     o.rotation.set(0, 0.5, 0);
     this.g.audio.play('load_down', { pos: p });
     this.L.put('naan', 1);
-    this.g.ui.toast(['Naan', 'نان'], ['She does not let you go without bread.', 'نمی‌ماندت که بی نان بروی.']);
+    this.g.ui.toast(['Naan', 'نان'], ["She won't let you leave without bread.", 'نمی‌ماندت که بی نان بروی.']);
     void this.g.ui.say(
       'The woman with the bundle',
       [
-        'Put it down there, my sons will carry it in. Come and visit me when you pass here.',
+        'Put it down there, my sons will carry it in. Come and see me when you pass by.',
         'همانجا بمانش، بچه‌هایم داخل می‌برند. هر وقت از اینجا تیر شدی، پیشم بیا.',
       ],
       undefined,

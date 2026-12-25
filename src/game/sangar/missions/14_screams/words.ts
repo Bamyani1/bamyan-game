@@ -8,7 +8,7 @@ export const ME = '@me',
   H = 'Bibi Hawa',
   WOMAN = 'A woman of Joy-e Shahr',
   MARZIA = 'Marzia',
-  TEACHER = 'The teacher',
+  TEACHER = 'Ustad Parwin',
   YUNUS = 'Yunus',
   MAN = THEM.one,
   VOICE = 'A voice on the telephone';
@@ -19,7 +19,7 @@ export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   dari: 'شهر غلغله',
   sub: ['Night and the first snow. The whole valley goes up to Shahr-e Gholghola.', 'شب و برف اول. تمام دره طرف شهر غلغله بالا می‌رود.'],
   why: [
-    'The charges are dead, the guns are silent and the road is shut. Tonight nobody can help Qader, and he can threaten nothing. We take his hill and bring him down alive.',
+    'The explosives are harmless, the guns are silent and the road is ours. Tonight Qader is alone on his hill. Take his hill and bring him down alive.',
     'مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم.',
   ],
 };
@@ -31,15 +31,15 @@ export const HINT: Pair = [
 export const FRIENDS: Record<string, Pair> = { yusuf: ['Yusuf', 'یوسف'], sattar: ['Sattar', 'ستار'], daud: ['Daud', 'داوود'], anwar: ['Anwar', 'انور'] };
 
 export const CARPET = {
-  sit: [K, 'Sit down, all of you. I say it once, and then we go.', 'همه بشینید. یک بار می‌گویم، باز می‌رویم.'],
+  sit: [K, "Sit down, all of you. I'll say it once, and then we go.", 'همه بشینید. یک بار می‌گویم، باز می‌رویم.'],
   cliff: [
     K,
-    'The charges in the cliff are dead. He cannot hurt the cliff of the Buddhas any more.',
+    "The explosives in the cliff are harmless. He can't hurt the Buddha cliff any more.",
     'مواد انفجاری صخره از کار افتاده. دیگر به صخره بودا ضرر رسانده نمی‌تواند.',
   ],
-  guns: [K, 'The three guns on the hills are silent. He cannot shoot at the town.', 'سه توپ سر تپه‌ها خاموش است. سر شهر فیر کرده نمی‌تواند.'],
-  road: [K, 'The road from Kabul is shut. Nobody comes to help him.', 'سرک کابل بسته است. هیچ‌کس به کمکش نمی‌آید.'],
-  alone: [ME, 'So tonight he is alone on his hill, and he can threaten nothing.', 'پس امشب سر تپه‌اش تنها است، و هیچ چیز را تهدید کرده نمی‌تواند.'],
+  guns: [K, "The three guns on the hills are silent. He can't shoot at the cliff or at the town.", 'سه توپ سر تپه‌ها خاموش است. سر شهر فیر کرده نمی‌تواند.'],
+  road: [K, 'The road from Kabul is ours. Nobody is coming to help him.', 'سرک کابل بسته است. هیچ‌کس به کمکش نمی‌آید.'],
+  alone: [ME, "So tonight he's alone on his hill, and he has no threats left.", 'پس امشب سر تپه‌اش تنها است، و هیچ چیز را تهدید کرده نمی‌تواند.'],
   paths: [
     PAL,
     'He knows every path up that hill. We played there as boys, the three of us.',
@@ -47,21 +47,21 @@ export const CARPET = {
   ],
   tunnel: [
     H,
-    'He does not know my potatoes. Our tunnel ends under Joy-e Shahr, behind his back.',
+    "But he doesn't know my potatoes. Our tunnel ends under Joy-e Shahr, behind his back.",
     'کچالوی مره نمی‌شناسد. تونل ما زیر جوی شهر تمام می‌شود، پشت سر او.',
   ],
   glasses: [
     K,
-    'Each glass on the carpet is six of us. Three things are still open, and you decide them.',
+    "Each glass on the carpet is six of us. Three things are still open, and you'll decide them.",
     'هر گیلاس سر قالین شش نفر ما است. سه چیز هنوز معلوم نیست، و تو فیصله می‌کنی.',
   ],
-  said: [K, 'Then it is said. At eight we go down into the earth.', 'پس گپ خلاص شد. ساعت هشت زیر زمین می‌رویم.'],
+  said: [K, "Then it's settled. It's eight o'clock. We go into the tunnel.", 'پس گپ خلاص شد. ساعت هشت زیر زمین می‌رویم.'],
   alive: [
     ME,
-    'One thing more. Qader comes down that hill alive. The valley will judge him, not a bullet.',
+    'One more thing. Qader comes down that hill alive. The valley will judge him, not a bullet.',
     'یک گپ دیگر. قادر از آن تپه زنده پایین می‌آید. دره سرش فیصله می‌کند، نه مرمی.',
   ],
-  joke: [LATIF, 'Alive. I only want to ask him where my brother is.', 'زنده. مه فقط می‌خواهم پرسان کنم که برادرم کجاست.'],
+  joke: [LATIF, 'Alive. I have a question for him about my brother.', 'زنده. مه فقط می‌خواهم پرسان کنم که برادرم کجاست.'],
 } satisfies Record<string, Said>;
 
 /** The three open things. Each answer has its good and its bad side written beside it. */
@@ -83,24 +83,24 @@ export const ASK = {
   light: ['2. Who takes the searchlight at the gate?', '۲. نورافگن دروازه را کی از کار می‌اندازد؟'] as Pair,
   with: ['3. Who goes up the path with you?', '۳. کی با تو از راه بالا می‌رود؟'] as Pair,
   goal: [
-    ['Decide the three open things', 'سه چیز را فیصله کن'],
+    ['Make the three decisions', 'سه چیز را فیصله کن'],
     ['Go to a glass on the carpet and press {E}', 'پیش یک گیلاس سر قالین برو و {E} را بزن'],
   ] as [Pair, Pair],
   nudge: [
     K,
-    'Two glasses stand on the carpet. Read what each one costs, go to one and take it.',
+    'Two glasses stand apart from the others. Read what each one costs, then take one.',
     'دو گیلاس سر قالین است. بخوان که هر کدام چه قیمت دارد، پیش یکی برو و بگیرش.',
   ] as Said,
 };
 export const WHERE: Record<Where, Answer> = {
   west: {
     name: ['West, on the Sayedabad road', 'غرب، سر سرک سیدآباد'],
-    good: ['His gun trucks drive there, away from the gate.', 'موترهای ماشیندارش آنجا می‌روند، دور از دروازه.'],
-    bad: ['They pass close to our way, and they come back when the shooting begins.', 'از نزدیک راه ما تیر می‌شوند، و وقتی جنگ شروع شد پس می‌آیند.'],
+    good: ['His gun trucks will go there, away from the gate.', 'موترهای ماشیندارش آنجا می‌روند، دور از دروازه.'],
+    bad: ['They will pass close to us, and they will come back when the shooting begins.', 'از نزدیک راه ما تیر می‌شوند، و وقتی جنگ شروع شد پس می‌آیند.'],
   },
   south: {
     name: ['South, below the car park', 'جنوب، پایین پارکینگ'],
-    good: ['Half of the guards run down from the gate.', 'نیم پیره‌دارها از دروازه پایین می‌دوند.'],
+    good: ['Half of the guards will run down from the gate.', 'نیم پیره‌دارها از دروازه پایین می‌دوند.'],
     bad: ['The gun trucks stay at the car park, a hundred steps from the gate.', 'موترهای ماشیندار در پارکینگ می‌مانند، صد قدم از دروازه.'],
   },
 };
@@ -108,12 +108,12 @@ export const LIGHT: Record<Light, Answer> = {
   wolf: {
     name: ['Gorgak', 'گرگک'],
     good: ['He runs in the beam and it follows him. Nobody hears a shot.', 'در روشنی می‌دود و نور از پشتش می‌رود. هیچ‌کس صدای فیر را نمی‌شنود.'],
-    bad: ['He comes back to you only up on the hill.', 'باز فقط بالای تپه پیشت پس می‌آید.'],
+    bad: ['He will not be back with you until you are on the hill.', 'باز فقط بالای تپه پیشت پس می‌آید.'],
   },
   shot: {
     name: ['Your friend, with the long rifle', 'رفیقت، با تفنگ دراز'],
-    good: ['One shot from far, and it is dark for good.', 'یک فیر از دور، و برای همیشه تاریک می‌شود.'],
-    bad: ['The gate hears the shot and is awake.', 'دروازه صدای فیر را می‌شنود و بیدار می‌شود.'],
+    good: ['One shot from a distance, and it is dark for good.', 'یک فیر از دور، و برای همیشه تاریک می‌شود.'],
+    bad: ['The gate will hear the shot and wake up.', 'دروازه صدای فیر را می‌شنود و بیدار می‌شود.'],
   },
 };
 export const WITH: Record<With, Answer> = {
@@ -136,18 +136,18 @@ export const TUNNEL = {
   later: ['Two hours later, under the fields of Joy-e Shahr', 'دو ساعت بعد، زیر کشتزارهای جوی شهر'] as Pair,
   long: [
     PAL,
-    'Six hundred metres under the potato fields. And every sack of this earth went out past the scale of his taxman.',
+    "Six hundred metres under the potato fields. And every sack of this earth went out past his taxman's scale.",
     'شش‌صد متر زیر زمین کچالو. و هر بوجی این خاک از پیش ترازوی مالیه‌گیر او بیرون رفته.',
   ],
   quiet: [ME, 'Quiet now. His road is over our heads.', 'حالا چپ باشید. سرک او بالای سر ما است.'],
-  scratch: [PAL, 'Something scratches at the hatch.', 'یک چیز سر دریچه را می‌خراشد.'],
+  scratch: [PAL, "Something's scratching at the hatch.", 'یک چیز سر دریچه را می‌خراشد.'],
   wolf: [ME, 'Gorgak. He came over the fields by himself.', 'گرگک است. خودش از سر کشتزارها آمده.'],
-  back: [PAL, 'Not back. The others come behind us.', 'پس نرو. دیگران از پشت ما می‌آیند.'],
+  back: [PAL, "Don't go back. The others are right behind us.", 'پس نرو. دیگران از پشت ما می‌آیند.'],
 } satisfies Record<string, Said | Pair>;
 
 export const JOY = {
   snow: [ME, 'The first snow.', 'برف اول.'],
-  good: [PAL, 'Good. Snow eats every sound.', 'خوب است. برف هر صدا را می‌خورد.'],
+  good: [PAL, 'Good. Snow swallows every sound.', 'خوب است. برف هر صدا را می‌خورد.'],
   lamps: [
     PAL,
     'There! Thirty coats on thirty sticks, and hammers on tin. Tonight Kaka is three hundred men.',
@@ -155,51 +155,47 @@ export const JOY = {
   ],
   roofs: [PAL, 'The roofs pass it on. One lamp after the other.', 'بام‌ها اشاره را تیر می‌کنند. یک چراغ پشت دیگر.'],
   door: [WOMAN, 'You brought Musa to safety. Come in!', 'موسی را به جای امن رساندید. بیایید داخل!'],
-  bandage: [PAL, 'Not tonight. But we take your bandages up the hill with us.', 'امشب نی. مگر پتی‌هایت را با خود سر تپه می‌بریم.'],
-  west: [PAL, 'Look at the road. His trucks drive to the lamps.', 'سرک را سیل کن. موترهایش طرف چراغ‌ها می‌روند.'],
+  bandage: [PAL, "Not tonight. But we'll take your bandages up the hill with us.", 'امشب نی. مگر پتی‌هایت را با خود سر تپه می‌بریم.'],
+  west: [PAL, 'Look at the road. His trucks are driving to the lamps.', 'سرک را سیل کن. موترهایش طرف چراغ‌ها می‌روند.'],
   south: [
     PAL,
-    'Shooting in the south. His guards run down there. But I hear no engine: the trucks stay.',
+    'Shooting in the south. His guards are running down there. But I hear no engine: the trucks are staying.',
     'در جنوب فیر است. پیره‌دارهایش آنجا پایین می‌دوند. مگر صدای ماشین نیست: موترها ایستاد است.',
   ],
 } satisfies Record<string, Said>;
 
 export const FOOT = {
-  trucks: [PAL, 'Lights on the road! Down, and do not move.', 'چراغ سر سرک! خم شو و شور نخور.'],
+  trucks: [PAL, "Lights on the road! Down, and don't move.", 'چراغ سر سرک! خم شو و شور نخور.'],
   passed: [PAL, 'They saw nothing. Go on.', 'هیچ چیز ندیدند. برو.'],
-  seen: [MAN, 'Somebody is in the field! Turn round!', 'کسی در کشتزار است! دور بخور!'],
-  turned: [PAL, 'One of them has seen us. It drives back to the gate.', 'یکی‌شان ما را دید. پس طرف دروازه می‌رود.'],
+  seen: [MAN, "There's someone in the field! Turn round!", 'کسی در کشتزار است! دور بخور!'],
+  turned: [PAL, "One of them has seen us. It's driving back to the gate.", 'یکی‌شان ما را دید. پس طرف دروازه می‌رود.'],
   ditch: [PAL, 'From here the searchlight sees everything. Wait in this ditch.', 'از اینجا به بعد نورافگن همه چیز را می‌بیند. در همین جویچه صبر کن.'],
 } satisfies Record<string, Said>;
 
 export const BEAM = {
   go: [ME, 'Gorgak. Run!', 'گرگک. بدو!'],
-  follows: [PAL, 'The light goes after him. Now, while it looks away!', 'نور از پشتش رفت. حالا، تا طرف دیگر سیل می‌کند!'],
-  still: [PAL, 'I need a quiet hand. Stay behind me.', 'دست آرام کار دارم. پشت سر مه باش.'],
-  out: [PAL, 'Dark. But now they all heard it.', 'تاریک شد. مگر حالا همه‌شان شنیدند.'],
+  follows: [PAL, "The light's following him. Now, while it's off us!", 'نور از پشتش رفت. حالا، تا طرف دیگر سیل می‌کند!'],
+  still: [PAL, 'I need a steady hand. Stay behind me.', 'دست آرام کار دارم. پشت سر مه باش.'],
+  out: [PAL, "It's out. But they all heard that.", 'تاریک شد. مگر حالا همه‌شان شنیدند.'],
   found: [MAN, 'There, at the wall! Everybody out!', 'آنه، پیش دیوار! همه بیرون!'],
   awake: [MAN, 'The light! Everybody to the sandbags!', 'نورافگن! همه پشت سنگر!'],
 } satisfies Record<string, Said>;
 
 export const YARD = {
-  gate: [PAL, 'The gate. They lie behind sandbags, one row behind the other.', 'دروازه. پشت بوجی‌های ریگ استند، یک قطار پشت دیگر.'],
+  gate: [PAL, "The gate. They're behind sandbags, row after row.", 'دروازه. پشت بوجی‌های ریگ استند، یک قطار پشت دیگر.'],
   lie: [
     PAL,
     "Fewer than I thought. Musa's last lie sent some to the wrong side of the hill.",
     'از فکرم کمتر استند. دروغ آخر موسی چند نفر را به طرف غلط تپه روان کرده.',
   ],
-  truck: [PAL, 'An engine! A gun truck comes to the car park.', 'صدای ماشین! یک موتر ماشیندار طرف پارکینگ می‌آید.'],
+  truck: [PAL, 'An engine! A gun truck is coming to the car park.', 'صدای ماشین! یک موتر ماشیندار طرف پارکینگ می‌آید.'],
   more: [PAL, 'And another one behind it.', 'و یکی دیگر از پشتش.'],
   last: [PAL, 'That was his last truck.', 'همین آخرین موترش بود.'],
   ours: [PAL, 'The yard is ours.', 'حویلی از ما شد.'],
-  yunus: [
-    YUNUS,
-    'Do not shoot! I am Yunus, the son of Musa. I never wanted to stand here.',
-    'فیر نکنید! مه یونس استم، بچه موسی. هیچ وقت نمی‌خواستم اینجا باشم.',
-  ],
+  yunus: [YUNUS, "Don't shoot! I'm Yunus, Musa's son. I never wanted to stand here.", 'فیر نکنید! مه یونس استم، بچه موسی. هیچ وقت نمی‌خواستم اینجا باشم.'],
   home: [
     ME,
-    'I promised your father to bring you home. Go down to Joy-e Shahr. He waits.',
+    "We promised your father we'd bring you home. Go down to Joy-e Shahr. He's waiting.",
     'به پدرت وعده داده بودم که خانه می‌برمت. پایین به جوی شهر برو. منتظرت است.',
   ],
 } satisfies Record<string, Said>;
@@ -208,9 +204,9 @@ export const CLIMB = {
   path: [PAL, 'Now the path. Two sangars, and then the top.', 'حالا راه. دو سنگر، و باز سر تپه.'],
   low: [PAL, 'The lower one is empty. Up!', 'سنگر پایین خالی شد. بالا!'],
   back: [PAL, 'Shots behind them. That is Yusuf! They came up the back of the hill.', 'از پشت‌شان فیر است. یوسف است! از پشت تپه بالا شده‌اند.'],
-  high: [PAL, 'The upper one too. Only he is left.', 'سنگر بالا هم. فقط خودش مانده.'],
+  high: [PAL, 'The upper one too. Only Qader is left.', 'سنگر بالا هم. فقط خودش مانده.'],
   wolf: [ME, 'Gorgak! You found us.', 'گرگک! پیدا کردی ما را.'],
-  push: [PAL, 'They sit tight. We go in. Cover us!', 'از جای‌شان نمی‌خیزند. ما پیش می‌رویم. پشت ما را بگیر!'],
+  push: [PAL, "They won't move. We're going in. Cover us!", 'از جای‌شان نمی‌خیزند. ما پیش می‌رویم. پشت ما را بگیر!'],
   bullets: [PAL, 'Take their magazines. You will need them.', 'شاجورهای‌شان را بگیر. به کارت می‌آید.'],
   empty: [PAL, 'Empty? Here, take two of mine!', 'خالی شد؟ بگیر، دو شاجور از مه!'],
 } satisfies Record<string, Said>;
@@ -226,15 +222,15 @@ export const TOP = {
   never: [ME, 'We never asked anybody for help.', 'ما هیچ وقت از کسی کمک نخواستیم.'],
   ask: [
     PAL,
-    'Then ask. Send me to the empty sangar on the right. He cannot look two ways.',
+    "Then ask. Send me to the empty sangar on the left. He can't look both ways.",
     'پس بخواه. مره به سنگر خالی دست راست روان کن. دو طرف را یک‌جا دیده نمی‌تواند.',
   ],
   going: [PAL, 'Going. Keep his eyes on you until I am there.', 'رفتم. تا مه می‌رسم، چشمش را طرف خود نگاه کن.'],
   turns: [B, 'You? On my right? Since when do you two...', 'تو؟ طرف راست مه؟ از کی شما دو نفر...'],
-  safe: [PAL, 'Your bullets stay in his sandbags. And we want him alive.', 'مرمی‌هایت در بوجی‌هایش می‌ماند. و ما او را زنده می‌خواهیم.'],
-  now: [PAL, 'He looks at me. Now, the wolf!', 'طرف مه سیل می‌کند. حالا، گرگ!'],
+  safe: [PAL, 'Your bullets only hit his sandbags. And we want him alive.', 'مرمی‌هایت در بوجی‌هایش می‌ماند. و ما او را زنده می‌خواهیم.'],
+  now: [PAL, "He's looking at me. Now, the wolf!", 'طرف مه سیل می‌کند. حالا، گرگ!'],
   off: [B, 'Take him off! Take the wolf off me!', 'دورش کنید! گرگ را از سرم دور کنید!'],
-  over: [ME, 'It is over, Qader.', 'خلاص شد، قادر.'],
+  over: [ME, "It's over, Qader.", 'خلاص شد، قادر.'],
   clever: [B, 'You were never this clever alone.', 'تو تنها هیچ وقت این‌قدر هوشیار نبودی.'],
   alone: [ME, 'No. And tonight I was not alone.', 'نه. و امشب تنها نبودم.'],
 } satisfies Record<string, Said>;
@@ -242,7 +238,7 @@ export const TOP = {
 export const END = {
   cliff: [
     K,
-    'Qader. You tied explosives to the cliff of the Buddhas and called this valley your hostage.',
+    'Qader. You put explosives in the Buddha cliff and called this valley your hostage.',
     'قادر. تو به صخره بودا مواد انفجاری بسته کردی و گفتی این دره گروگان تو است.',
   ],
   flour: [
@@ -255,23 +251,23 @@ export const END = {
     'You wrote my name on a list because I teach. Twenty-three of us lived in a cave.',
     'نام مره در لست نوشتی، چون معلم استم. بیست و سه نفر ما در مغاره زندگی کردیم.',
   ],
-  brother: [LATIF, 'And my brother? Where is Enayat?', 'و برادرم؟ عنایت کجاست؟'],
+  brother: [LATIF, 'And my brother? Is Enayat still alive?', 'و برادرم؟ عنایت کجاست؟'],
   north: [B, 'In the north. Alive. They need him more than they ever needed me.', 'در شمال. زنده است. او را از مه کرده زیادتر کار دارند.'],
   receipt: [
     MARZIA,
-    'Your men gave us a paper for every sack they took. Here is yours. Received: one commander.',
+    "Your men gave us a paper for every sack they took. Here's yours. Received: one commander.",
     'نفرهایت برای هر بوجی که بردند یک رسید دادند. این هم رسید تو. تسلیم شد: یک قومندان.',
   ],
   judge: [
     K,
-    'Nobody here shoots you. You sit in a cellar and eat our potatoes, until the valley can judge you.',
+    "Nobody here will shoot you. You'll sit in a cellar and eat our potatoes until the valley can judge you.",
     'اینجا هیچ‌کس تو را نمی‌زند. در زیرزمینی می‌شینی و کچالوی ما را می‌خوری، تا دره سرت فیصله کند.',
   ],
   rings: [LATIF, 'His telephone.', 'تیلفون او.'],
   bamyan: [VOICE, 'Bamyan? ... Bamyan, answer!', 'بامیان؟ ... بامیان، جواب بده!'],
   nobody: [ME, 'Nobody answers.', 'هیچ‌کس جواب نمی‌دهد.'],
   roofs: [K, 'Look down. A lamp on every roof.', 'پایین را سیل کن. سر هر بام یک چراغ.'],
-  key: [LATIF, 'After Gholghola, I said. Now I drive.', 'گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم.'],
+  key: [LATIF, "After Gholghola, I said. I have Enayat's glasses. Now I drive.", 'گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم.'],
   where: [JAN, 'North.', 'شمال.'],
 } satisfies Record<string, Said>;
 
@@ -285,7 +281,7 @@ export const GOAL = {
     ['Go to the ladder and press {E}', 'پیش زینه برو و {E} را بزن'],
   ],
   sign: [
-    ['Give Kaka Qurban the sign with your lamp', 'با چراغت به کاکا قربان اشاره بده'],
+    ['Give Kaka Qurban the signal with your lamp', 'با چراغت به کاکا قربان اشاره بده'],
     ['Go to the edge of the houses and press {E}', 'تا لب خانه‌ها برو و {E} را بزن'],
   ],
   foot: [
@@ -332,15 +328,15 @@ export const GOAL = {
   ],
   yunus: [
     ['Go to the man with his hands up', 'پیش مردی برو که دست‌هایش بالا است'],
-    ['He stands in the yard and does not shoot', 'در حویلی ایستاده و فیر نمی‌کند'],
+    ['He is standing in the yard and is not shooting', 'در حویلی ایستاده و فیر نمی‌کند'],
   ],
   qader: [
     ['Get to Qader at the top', 'سر تپه پیش قادر برو'],
-    ['He shoots well. Keep behind the walls', 'خوب فیر می‌کند. پشت دیوارها باش'],
+    ['He shoots well. Stay behind the walls', 'خوب فیر می‌کند. پشت دیوارها باش'],
   ],
   send: [
-    ['Send your friend to the empty sangar on the right', 'رفیقت را به سنگر خالی دست راست روان کن'],
-    ['Hold {Z}, look at the marked sandbags and choose Go there', '{Z} را بگیر، طرف بوجی‌های نشانی‌شده سیل کن و «آنجا بروین» را انتخاب کن'],
+    ['Send your friend to the empty sangar on the left', 'رفیقت را به سنگر خالی دست راست روان کن'],
+    ['Hold {Z}, look at the marked sandbags and choose "Go there"', '{Z} را بگیر، طرف بوجی‌های نشانی‌شده سیل کن و «آنجا بروین» را انتخاب کن'],
   ],
   wolf: [
     ['Send Gorgak at Qader', 'گرگک را سر قادر روان کن'],
@@ -352,7 +348,7 @@ export const GOAL = {
   ],
   phone: [
     ['Answer his telephone', 'تیلفون او را جواب بده'],
-    ['It rings in the sangar. Press {E}', 'در سنگر زنگ می‌زند. {E} را بزن'],
+    ['It is ringing in the sangar. Press {E}', 'در سنگر زنگ می‌زند. {E} را بزن'],
   ],
 } satisfies Record<string, [Pair, Pair] | ((...k: number[]) => [Pair, Pair])>;
 export const KEY = {
@@ -362,41 +358,33 @@ export const KEY = {
   answer: ['Lift the handset', 'گوشی را بردار'],
 } satisfies Record<string, Pair>;
 export const NUDGE = {
-  tunnel: [PAL, 'Straight on. There is only this one way.', 'مستقیم برو. همین یک راه است.'],
+  tunnel: [PAL, "Straight on. There's only one way.", 'مستقیم برو. همین یک راه است.'],
   ladder: [PAL, 'The ladder is in the corner, under the hatch.', 'زینه در کنج است، زیر دریچه.'],
   sign: [
     PAL,
-    'Go past the last house, where the valley sees you, and raise the lamp. Then Kaka begins.',
+    'Go past the last house, where the valley can see you, and raise the lamp. Then Kaka will begin.',
     'از خانه آخر تیر شو، جایی که دره تو را می‌بیند، و چراغ را بالا کن. باز کاکا شروع می‌کند.',
   ],
-  foot: [PAL, 'Keep the hill on your left and go on. The mark shows the ditch.', 'تپه را طرف دست چپ بگیر و برو. نشانی جویچه را نشان می‌دهد.'],
-  cross: [PAL, 'Run to the ticket office now. The light comes back.', 'حالا طرف دفتر تکت بدو. نور پس می‌آید.'],
-  yard: [
-    PAL,
-    'Stay behind something and shoot when they come up to look. I shoot with you.',
-    'پشت یک چیز باش و وقتی سر بالا می‌کنند فیر کن. مه هم با تو فیر می‌کنم.',
-  ],
-  truck: [PAL, 'When the big gun is quiet he stands up to load. Then shoot!', 'وقتی ماشیندار کلان چپ شد، برای پر کردن می‌خیزد. همان وقت فیر کن!'],
+  foot: [PAL, 'Keep the hill on your left and go on. The marker shows the ditch.', 'تپه را طرف دست چپ بگیر و برو. نشانی جویچه را نشان می‌دهد.'],
+  cross: [PAL, "Run to the ticket office now. The light's coming back.", 'حالا طرف دفتر تکت بدو. نور پس می‌آید.'],
+  yard: [PAL, "Stay in cover and shoot when they look out. I'll shoot with you.", 'پشت یک چیز باش و وقتی سر بالا می‌کنند فیر کن. مه هم با تو فیر می‌کنم.'],
+  truck: [PAL, 'When the big gun is quiet he stands up to reload. Then shoot!', 'وقتی ماشیندار کلان چپ شد، برای پر کردن می‌خیزد. همان وقت فیر کن!'],
   yunus: [PAL, 'One of them stands in the yard with his hands up. Go and see who he is.', 'یکی‌شان در حویلی دست‌بالا ایستاده. برو ببین کی است.'],
   path: [
     PAL,
-    'Follow the path up. Send us ahead with the arm sign if they keep you down.',
+    'Follow the path up. Send us ahead with a hand signal if they pin you down.',
     'از راه بالا برو. اگر نگذاشتند سر بالا کنی، با اشاره دست ما را پیش روان کن.',
   ],
-  send: [
-    PAL,
-    'Hold the sign key, look at the sandbags with the mark, and send me there.',
-    'دکمه اشاره را بگیر، طرف بوجی‌های نشانی‌شده سیل کن و مره آنجا روان کن.',
-  ],
-  wolf: [PAL, 'Now! Send Gorgak, he does not look at you!', 'حالا! گرگک را روان کن، طرف تو سیل نمی‌کند!'],
-  take: [PAL, 'He is down. Go and take his rifle.', 'افتاد. برو و تفنگش را بگیر.'],
-  phone: [PAL, 'It rings behind the sandbags, on the crate.', 'پشت بوجی‌ها، سر صندوق زنگ می‌زند.'],
+  send: [PAL, 'Hold the signal key, look at the marked sandbags, and send me there.', 'دکمه اشاره را بگیر، طرف بوجی‌های نشانی‌شده سیل کن و مره آنجا روان کن.'],
+  wolf: [PAL, "Now! Send Gorgak, he isn't looking at you!", 'حالا! گرگک را روان کن، طرف تو سیل نمی‌کند!'],
+  take: [PAL, "He's down. Go and take his rifle.", 'افتاد. برو و تفنگش را بگیر.'],
+  phone: [PAL, "It's ringing behind the sandbags, on the crate.", 'پشت بوجی‌ها، سر صندوق زنگ می‌زند.'],
 } satisfies Record<string, Said>;
 export const MARK = {
   one: ['Glass 1', 'گیلاس ۱'] as Pair,
   two: ['Glass 2', 'گیلاس ۲'] as Pair,
   ladder: ['Ladder', 'زینه'] as Pair,
-  lamp: ['Give the sign here', 'همین‌جا اشاره بده'] as Pair,
+  lamp: ['Give the signal here', 'همین‌جا اشاره بده'] as Pair,
   ditch: ['Last ditch', 'جویچه آخر'] as Pair,
   cellar: ['Cellar under Joy-e Shahr', 'زیرزمینی جوی شهر'] as Pair,
   office: ['Ticket office', 'دفتر تکت'] as Pair,
@@ -411,11 +399,11 @@ export const MARK = {
   guard: [MAN, 'پیره‌دار'] as Pair,
 };
 export const TEACH = {
-  hide: ['{C}: crouch. Whoever does not move in the dark is not seen', '{C}: خم شو. کسی که در تاریکی شور نخورد دیده نمی‌شود'],
-  shoot: ['Hold {RightClick} to aim, {Click} to shoot, {R} to load', '{RightClick} را بگیر تا نشانه بگیری، {Click} فیر، {R} پر کردن'],
+  hide: ['{C} to crouch. If you keep still in the dark, they cannot see you', '{C}: خم شو. کسی که در تاریکی شور نخورد دیده نمی‌شود'],
+  shoot: ['Hold {RightClick} to aim, {Click} to shoot, {R} to reload', '{RightClick} را بگیر تا نشانه بگیری، {Click} فیر، {R} پر کردن'],
   cover: ['{C} behind sandbags or a wall: they cannot hit you there', 'پشت بوجی یا دیوار {C}: آنجا به تو نمی‌خورد'],
   help: ['A friend is down: go to him and press {E} to help him up', 'رفیقت افتاده: پیشش برو و {E} را بزن تا بلند شود'],
-  sign: ['Hold {Z}, look at a place and choose Go there', '{Z} را بگیر، طرف یک جا سیل کن و «آنجا بروین» را انتخاب کن'],
+  sign: ['Hold {Z}, look at a place and choose "Go there"', '{Z} را بگیر، طرف یک جا سیل کن و «آنجا بروین» را انتخاب کن'],
   wolf: ['{1}: Gorgak pulls Qader down', '{1}: گرگک قادر را می‌اندازد'],
   guard: ['{1}: Gorgak pulls the nearest guard down', '{1}: گرگک نزدیک‌ترین پیره‌دار را می‌اندازد'],
 } satisfies Record<string, Pair>;
@@ -435,17 +423,20 @@ export const TIP = {
     'با {Z} رفیق‌هایت را پیش روان کن، و تا پیره‌دارها طرف آن‌ها سیل می‌کنند فیر کن.',
   ] as Pair,
   top: [
-    'Do not go up to Qader alone. Send your friend to the empty sangar on the right with {Z}, then Gorgak with {1}.',
+    'Do not go up to Qader alone. Send your friend to the empty sangar on the left with {Z}, then Gorgak with {1}.',
     'تنها پیش قادر بالا نرو. با {Z} رفیقت را به سنگر خالی دست راست روان کن، باز با {1} گرگک را.',
   ] as Pair,
 };
 /** Why it was lost. */
 export const LOST = {
-  alone: ['Qader was faster. He knows how you come.', 'قادر تیزتر بود. می‌داند که تو چطور می‌آیی.'] as Pair,
+  alone: ['Qader was faster. He knew which way you would come.', 'قادر تیزتر بود. می‌داند که تو چطور می‌آیی.'] as Pair,
   down: ['You fell on the hill.', 'سر تپه افتادی.'] as Pair,
 };
 /** After the end, for the card with the numbers. */
-export const FACTS = { carried: ['Friends carried off', 'رفیق‌هایی که بردند'], help: ['Asked for help', 'چند بار کمک خواستی'] } satisfies Record<string, Pair>;
+export const FACTS = { carried: ['Friends out of the fight', 'رفیق‌هایی که بردند'], help: ['Asked for help', 'چند بار کمک خواستی'] } satisfies Record<
+  string,
+  Pair
+>;
 /** The row of the key help that only this mission has. Its Dari is in src/ui/dari.ts. */
 export const WOLF_KEY = 'Gorgak: pull a guard down';
 export const DAWN: Pair = ['At dawn, on top of Shahr-e Gholghola', 'دم صبح، سر شهر غلغله'];

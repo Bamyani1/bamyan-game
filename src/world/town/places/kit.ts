@@ -2,6 +2,7 @@
 import { L, hex, rng, signBoard, type MB, type RGB } from '../mb';
 import { fill, reveal, wallGrid, type Op } from '../house';
 import type { Misc, Town } from '../layout';
+import { booth, monument } from './square';
 export type Fn = (m: MB, o: Misc, T: Town, lod: number) => void;
 export type Fr = MB['f'];
 export const STEEL: RGB = [176, 180, 182],
@@ -271,6 +272,13 @@ export interface Thing {
   far?: boolean;
   draw: Draw;
 }
+/** Paint of steel containers. */ const BOXC: RGB[] = [
+  [226, 228, 226],
+  [44, 92, 150],
+  [158, 54, 44],
+  [196, 190, 178],
+  [70, 120, 110],
+];
 const wood: RGB = [178, 142, 104],
   legs = (m: MB, hx: number, hz: number, h: number, t = 0.025) => {
     for (const x of [-hx, hx]) for (const z of [-hz, hz]) m.box(x - t, 0, z - t, x + t, h, z + t);
@@ -877,7 +885,7 @@ export const THINGS: Record<string, Thing> = {
     s: [3, 2.6, 1.25],
     far: true,
     draw: (m, _r, lod, a) => {
-      m.mat(a ? L.CORR : L.PLASTER, a ? [226, 228, 226] : [218, 192, 146]).box(-3, -0.4, -1.25, 3, 2.55, 1.25);
+      m.mat(a ? L.CORR : L.PLASTER, a ? BOXC[a - 1] : [218, 192, 146]).box(-3, -0.4, -1.25, 3, 2.55, 1.25);
       m.mat(L.METAL, [236, 236, 230]).box(-3.08, 2.55, -1.33, 3.08, 2.66, 1.33);
       if (lod || a) return;
       m.mat(L.DOORMETAL, [236, 236, 230]).face(-0.4, 0.05, 0.45, 2.1, 1.26);
@@ -885,44 +893,8 @@ export const THINGS: Record<string, Thing> = {
       m.face(1.1, 0.95, 2.3, 1.95, 1.26);
     },
   },
-  /** The big storm lantern of the town square; its place in town is documented, size and colour are a guess. */
-  lantern: {
-    s: [1.2, 6, 1.2],
-    far: true,
-    draw: (m, _r, lod) => {
-      const n = lod ? 8 : 22,
-        G: RGB = [58, 104, 78],
-        q = lod ? 4 : 7;
-      m.mat(L.CONCRETE, [240, 236, 226]).lathe(0, -0.4, 0, [1.7, 0, 1.7, 0.7, 1.25, 0.7, 1.25, 1.9, 1.4, 1.95, 1.4, 2.1, 0, 2.1], 8);
-      m.push().move(0, 1.7, 0);
-      m.mat(L.METAL, G).lathe(0, 0, 0, [1, 0, 1.02, 0.08, 1.02, 0.65, 0.85, 0.85, 0.42, 0.92, 0.42, 1.12, 0.58, 1.16, 0.58, 1.26, 0, 1.26], n);
-      m.mat(L.PLAIN, [255, 226, 160]).glow = 200;
-      m.lathe(0, 1.26, 0, [0.44, 0, 0.72, 0.5, 0.74, 0.8, 0.5, 1.35, 0.4, 1.5], n);
-      m.glow = 0;
-      m.mat(L.METAL, G).lathe(0, 2.76, 0, [0.5, 0, 0.55, 0.08, 0.36, 0.3, 0.42, 0.34, 0.42, 0.62, 0.6, 0.68, 0.2, 0.92, 0, 0.94], n);
-      for (const s of [-1, 1]) {
-        m.rod(s * 0.95, 0.5, 0, s * 1.02, 2.6, 0, 0.075, q);
-        m.rod(s * 1.02, 2.6, 0, s * 0.72, 3.15, 0, 0.075, q);
-        m.rod(s * 0.72, 3.15, 0, s * 0.36, 3.2, 0, 0.075, q);
-      }
-      if (!lod) {
-        m.mat(L.METAL, [160, 162, 158]);
-        for (let i = 0; i < 4; i++) {
-          const a = 0.785 + i * 1.5708,
-            c = Math.cos(a),
-            z = Math.sin(a);
-          m.rod(c * 0.55, 1.3, z * 0.55, c * 0.8, 1.95, z * 0.8, 0.02, 4);
-          m.rod(c * 0.8, 1.95, z * 0.8, c * 0.5, 2.8, z * 0.5, 0.02, 4);
-        }
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI,
-            b = ((i + 1) / 12) * Math.PI;
-          m.rod(Math.cos(a) * 1.02, 2.7 + Math.sin(a) * 1.7, 0, Math.cos(b) * 1.02, 2.7 + Math.sin(b) * 1.7, 0, 0.022, 4);
-        }
-      }
-      m.pop();
-    },
-  },
+  lantern: { s: null, far: true, draw: (m, r, lod) => monument(m, r, lod) },
+  booth: { s: null, far: true, draw: (m, r, lod) => booth(m, r, lod) },
   benchout: {
     s: [0.9, 0.5, 0.25],
     draw: (m) => {

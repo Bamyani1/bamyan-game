@@ -71,7 +71,10 @@ export class End {
       this.held = g.time;
       if (g.time - this.told > 20) {
         this.told = g.time;
-        g.ui.toast(['The map ends here', 'نقشه اینجا خلاص می‌شود'], ['The valley goes on, the game does not. Turn back.', 'دره پیش می‌رود، بازی نی. پس بگرد.']);
+        g.ui.toast(
+          ['The map ends here', 'نقشه اینجا خلاص می‌شود'],
+          ["The valley goes on, but the game doesn't. Turn back.", 'دره پیش می‌رود، بازی نی. پس بگرد.'],
+        );
       }
     }
     return took;

@@ -1,3 +1,4 @@
+import { rows, slabs } from './avenue';
 import type { Surface } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
@@ -14,6 +15,7 @@ export interface Road {
   cls: string;
   w: number;
   paved: boolean;
+  /** what it is made of, where the map says so */ s?: string;
   oneway: boolean;
   name: string;
   a: number;
@@ -283,6 +285,7 @@ export class World {
         .catch(() => null),
     ]);
     this.j = j;
+    slabs(j.roads);
     this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1));
     {
       const old = (q: Building) => {
@@ -294,7 +297,11 @@ export class World {
     }
     this.splatA = a;
     this.splatB = s;
-    this.trees = new Float32Array(t);
+    this.trees = rows(
+      this.j.roads,
+      new Float32Array(t),
+      this.buildings.map((q) => q.p),
+    );
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR };
     this.res = this.j.height.res;
     this.half = this.j.half;

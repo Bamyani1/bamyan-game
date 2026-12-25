@@ -19,8 +19,8 @@ const KEY = 'KeyZ',
   WAVE = 1.15,
   { sin, cos, abs, min, max, hypot, atan2, PI } = Math;
 export const SIGN: Row[] = [
-  [['Z'], 'Arm sign to your friends', ['D-pad down']],
-  [['Hold Z'], 'Choose the sign: come, stay, go there, fire', ['Hold D-pad down']],
+  [['Z'], 'Hand signal to your friends', ['D-pad down']],
+  [['Hold Z'], 'Choose the signal: come, stay, go there, fire', ['Hold D-pad down']],
 ];
 const CSS = `
 .s-hud{position:absolute;inset:0;transition:opacity .25s;text-shadow:var(--sh)}.s-hud.off{opacity:0}

@@ -32,7 +32,7 @@ export const GOAL: Record<Part | 'stamp', [Pair, Pair]> = {
   ],
   seal: [
     ['Choose the right potato seal', 'مهر کچالویی درست را انتخاب کن'],
-    ['{E} presses it on the scrap paper. {E} once more takes it', '{E} آن را سر کاغذ باطله می‌زند. باز {E} همان را می‌گیرد'],
+    ['{E} to try it on the scrap paper. {E} again to take it', '{E} آن را سر کاغذ باطله می‌زند. باز {E} همان را می‌گیرد'],
   ],
   number: [
     ['Write the number of the order', 'نمبر امر را بنویس'],
@@ -58,8 +58,8 @@ export const FORGE = {
   stamp: ['Press the seal', 'مهر را بزن'],
   empty: ['Leave it empty', 'خالی بمان'],
   pressed: ['Compare this print with the seal on the real order.', 'این چاپ را با مهر امر اصلی مقایسه کن.'],
-  ready: ['Every part is there. Now the seal comes on it.', 'همه چیزش تیار است. حالا مهر سرش می‌آید.'],
-  good: ['Everything is right. Nobody will see that it is not real.', 'همه چیز درست است. هیچ‌کس نمی‌فهمد که اصلی نیست.'],
+  ready: ['Every part is there. Now press the seal on it.', 'همه چیزش تیار است. حالا مهر سرش می‌آید.'],
+  good: ['Everything is right. Nobody will see that it is a fake.', 'همه چیز درست است. هیچ‌کس نمی‌فهمد که اصلی نیست.'],
 } satisfies Record<string, Pair>;
 /** The friend finds a wrong part before the order goes out. She says which part it is, not what is wrong with it. */
 export const WRONG: Record<Part, Pair> = {
@@ -76,11 +76,11 @@ export const HELP: Record<Exclude<Part, 'words'>, Pair> = {
     'همان کاغذ را بگیر که رنگش مثل امر اصلی است و همان دو سوراخ را دارد.',
   ],
   seal: [
-    'On the potato everything must stand the wrong way round, as in a mirror. Then the print is right.',
+    'On the potato everything must be the wrong way round, as in a mirror. Then the print is right.',
     'در کچالو همه چیز باید چپه باشد، مثل آیینه. باز چاپش درست می‌آید.',
   ],
   number: ['The next order has the next number: one more than the last one.', 'امر بعدی نمبر بعدی را دارد: یکی زیادتر از امر آخر.'],
-  reason: ['The real order gives no reason. Then ours gives none.', 'امر اصلی دلیل ندارد. پس از ما هم ندارد.'],
+  reason: ['The real order gives no reason. So ours gives none.', 'امر اصلی دلیل ندارد. پس از ما هم ندارد.'],
 };
 
 const HEAD: Pair = ['THE DARK ARMY · MAZAR', 'لشکر تاریک · مزار'],
@@ -168,8 +168,8 @@ const is = (part: string, want: string) => (p: Paper) => p.rows?.find((r) => r[0
 export const ROPE: Ask[] = [
   { part: 'seal', ok: (p) => !!p.seal, bad: ['No stamp, no gorge.', 'مهر نباشد، راه هم نیست.'] },
   { part: 'day', ok: is('day', 'Tuesday'), bad: ['This one is from yesterday. Today is Tuesday.', 'این از دیروز است. امروز سه‌شنبه است.'] },
-  { part: 'way', ok: is('way', 'To the north'), bad: ['This one is for the south. You drive to the north.', 'این برای طرف جنوب است. تو طرف شمال می‌روی.'] },
-  { part: 'truck', ok: is('truck', '44'), bad: ['Your truck has another number.', 'نمبر لاری‌ات دیگر است.'] },
+  { part: 'way', ok: is('way', 'To the north'), bad: ['This one is for the south. You are going north.', 'این برای طرف جنوب است. تو طرف شمال می‌روی.'] },
+  { part: 'truck', ok: is('truck', '44'), bad: ['Your truck has a different number.', 'نمبر لاری‌ات دیگر است.'] },
 ];
 export const ROPE_GOOD: Pair = ['It has a stamp. Go.', 'مهر دارد. برو.'];
 /** Mission 20. The load of the train, carriage by carriage: L A S T, or آ خ ر. A line break ends each carriage. */

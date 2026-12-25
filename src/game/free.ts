@@ -49,8 +49,8 @@ const HIDE: [string | [number, number], number, number, string, string][] = [
   [[845, 306], 0, 0, 'in Joy-e Shahr', 'در جوی شهر'],
 ];
 const LORE: Pair[] = [
-  ['Turquoise glaze, twelfth century. You can still see the thumbprint of the potter.', 'لعاب فیروزه‌ای، قرن دوازدهم. نشان انگشت کلال هنوز معلوم می‌شود.'],
-  ['A piece of the rim of the bowl.', 'توته‌ای از لب کاسه.'],
+  ["Turquoise glaze, twelfth century. You can still see the potter's thumbprint.", 'لعاب فیروزه‌ای، قرن دوازدهم. نشان انگشت کلال هنوز معلوم می‌شود.'],
+  ["A piece of the bowl's rim.", 'توته‌ای از لب کاسه.'],
   ['Blue-green, the colour of the lakes at Band-e Amir.', 'آبی و سبز، رنگ آب بند امیر.'],
   ['A round piece from the side of the bowl.', 'یک توته گرد از پهلوی کاسه.'],
 ];
@@ -72,7 +72,7 @@ const TALK: [Pair, Pair][] = [
     ['Not one egg is broken. Thank you.', 'یک تخم هم نشکست. تشکر.'],
   ],
   [
-    ['My brother drove here so fast that he is now in hospital.', 'برادرم اینجا اینقدر تیز راند که حالا در شفاخانه است.'],
+    ["My brother drove this road so fast that he's in hospital now.", 'برادرم اینجا اینقدر تیز راند که حالا در شفاخانه است.'],
     ['You drive better than my brother. Thank you.', 'تو از برادرم بهتر می‌رانی. تشکر.'],
   ],
   [
@@ -248,10 +248,10 @@ export class Free {
     this.endFare();
     const van = g.world.atLakes ? g.world.amir?.points.find((q) => q.k === 'bus_station') : null;
     /* the tea house is 75 km away */ g.ui.banner(
-      'You are hurt',
+      'You were hurt',
       van
-        ? ['Somebody carries you to the minivan stop.', 'کسی ترا به ایستگاه مینی‌بس می‌برد.']
-        : ['Somebody carries you to the tea house.', 'کسی ترا به چایخانه می‌برد.'],
+        ? ['People carried you to the minivan stop.', 'کسی ترا به ایستگاه مینی‌بس می‌برد.']
+        : ['People carried you to the tea house.', 'کسی ترا به چایخانه می‌برد.'],
       'fail',
     );
     await new Promise((r) => setTimeout(r, 2600));
@@ -451,7 +451,7 @@ export class Free {
       else if (P.vehicle?.look === 'zarang' && count(this.life.wheels.driven?.load))
         g.ui.toast(['Taxi work', 'تکسی‌رانی'], ['Your bags are on the passenger seat. Unload them first.', 'بوجی‌هایت سر چوکی مسافر است. اول خالی‌اش کن.']);
       else if (taxiable(P.vehicle)) void this.taxi();
-      else g.ui.toast(['Taxi work', 'تکسی‌رانی'], ['Sit in a car first, then press T.', 'اول در موتر بشین، باز {T} را بزن.']);
+      else g.ui.toast(['Taxi work', 'تکسی‌رانی'], ['Get in a car first, then press T.', 'اول در موتر بشین، باز {T} را بزن.']);
     }
   }
   private async taxi() {
@@ -502,7 +502,7 @@ export class Free {
         const d = far[Math.floor(Math.random() * far.length)] ?? DEST[0];
         const to = onRoad(g, d[1], d[2], 3.4),
           dist = Math.hypot(to.x - p.x, to.z - p.z);
-        void g.ui.say('Passenger', [`Peace be upon you. To ${d[0]}, please.`, `سلام علیکم. طرف ${d[3]}، لطفاً.`]);
+        void g.ui.say('Passenger', [`Salaam. To ${d[0]}, please.`, `سلام علیکم. طرف ${d[3]}، لطفاً.`]);
         void g.ui.say('Passenger', say[0]);
         let left = 40 + dist / 7.5,
           bumps = 0;

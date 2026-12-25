@@ -9,7 +9,7 @@ export interface Back {
 }
 const KEY = 'bamyan.back',
   AGAIN = 180000 /* ms: dropped a second time within this, the game does not load by itself any more */,
-  READ = 3200;
+  READ = 7000;
 interface Note {
   at: number;
   n: number;
@@ -104,7 +104,7 @@ function card(twice: boolean) {
   line(
     twice
       ? 'Your progress is saved. Close other tabs, or choose a lower picture quality in the settings, then load the game again.'
-      : 'The graphics chip dropped the game. Your progress is saved, and it loads again now.',
+      : "The graphics chip dropped the game. Your progress is saved, and it's loading again now.",
     'max-width:36rem;color:#d8cdb5',
   );
   if (twice) {

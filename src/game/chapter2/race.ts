@@ -338,17 +338,17 @@ const call = (m: Run, text: string, dari?: string) => {
 
 const NAMES: Record<string, string> = { nilofar: 'نیلوفر', karim: 'کریم', yusuf: 'یوسف', taher: 'طاهر', sabir: 'صابر' };
 const FALLS: Pair[] = [
-  ['Jan Mohsen has fallen! Get up, quickly!', 'جان محسن افتاد! زود بخیز!'],
-  ['He has fallen again! Ride more slowly in the bends!', 'باز افتاد! در گولایی آهسته‌تر بران!'],
+  ['Jan Mohsen has fallen! Get up, quick!', 'جان محسن افتاد! زود بخیز!'],
+  ["He's fallen again! Slow down in the bends!", 'باز افتاد! در گولایی آهسته‌تر بران!'],
   ['Another fall! The race is not over yet!', 'یک بار دیگر افتاد! مسابقه هنوز خلاص نشده!'],
 ];
 export const race: Mission = {
   id: 'race',
   title: 'The Valley Race',
   dari: 'مسابقه دره',
-  sub: ['One round. Six motorbikes.', 'یک دور، شش موترسایکل.'],
+  sub: ['One lap. Six motorbikes.', 'یک دور، شش موترسایکل.'],
   why: [
-    "Kaka's pickup needs new tyres, and tyres are the prize. One round, six motorbikes.",
+    "Kaka's pickup needs new tyres, and tyres are the prize. One lap, six motorbikes.",
     'پیکپ کاکا تایر نو کار دارد و جایزه تایر است. یک دور، شش موترسایکل.',
   ],
   at: 'race_start',
@@ -358,7 +358,7 @@ export const race: Mission = {
   heat: false,
   sky: { season: 'autumn', weather: 'clear' },
   pay: 0,
-  paid: ['the prize money', 'پیسه جایزه'],
+  paid: ['in prize money', 'پیسه جایزه'],
   steps: [
     {
       id: 'meet',
@@ -404,7 +404,7 @@ export const race: Mission = {
           {
             cam: { from: up(46, 9, 9), to: up(34, 7, 6.2), look: up(-14, -8, 6), lookTo: up(-14, -4, 3.5), fov: 46, dur: 7, ease: 'inout' },
             who: B + ' (loudspeaker)',
-            text: 'Welcome to the Valley Race! Six motorbikes, one round! Can you hear me at the back?',
+            text: 'Welcome to the Valley Race! Six motorbikes, one lap! Can you hear me at the back?',
             dari: 'به مسابقه دره خوش آمدید! شش موترسایکل، یک دور! نفرهای پشت سر، صدایم را می‌شنوید؟',
             secs: 5.4,
             do: () => {
@@ -433,7 +433,7 @@ export const race: Mission = {
               return cn.b();
             },
             who: G,
-            text: 'So the red motorbike is yours. On the road I am always faster than you.',
+            text: 'So the red motorbike is yours. I overtake you on the road all the time.',
             dari: 'پس موترسایکل سرخ از تو است. سر سرک همیشه مه از تو تیزتر استم.',
             do: () => {
               void k.play(null);
@@ -445,13 +445,13 @@ export const race: Mission = {
           {
             cam: cn.b,
             who: G,
-            text: 'I am Nilofar. My father has the workshop by the bridge. If your motorbike breaks today, he can repair it.',
+            text: "I'm Nilofar. My father runs the workshop by the bridge. If your motorbike breaks down today, he can fix it.",
             dari: 'مه نیلوفر استم. ورکشاپ پهلوی پل از پدرم است. اگر امروز موترسایکلت شکست، او جورش کرده می‌تواند.',
           },
           {
             cam: cn.both,
             who: B + ' (loudspeaker)',
-            text: 'Ride through every gate! Whoever misses one must go back!',
+            text: 'Ride through every gate! If you miss one, go back!',
             dari: 'از هر دروازه تیر شوید! هر کس یکی را ماند، باید پس بیاید!',
             do: () => {
               void n.play(null);
@@ -496,12 +496,12 @@ export const race: Mission = {
         g.ui.hud(true);
         seat(m);
         P.setControl(false);
-        carWatch(m, my, ['The motorbike is broken. You cannot finish the race.', 'موترسایکل شکست. مسابقه را خلاص کرده نمی‌توانی.']);
+        carWatch(m, my, ['The motorbike is wrecked. You cannot finish the race.', 'موترسایکل شکست. مسابقه را خلاص کرده نمی‌توانی.']);
         g.audio.music('tense');
         await m.wait(0.4);
         void g.ui.fade(0, 0.5);
         m.goal(
-          ['Finish among the first three', 'جزو سه نفر اول شو'],
+          ['Finish in the top three', 'جزو سه نفر اول شو'],
           ['Ride through every gate. Brake before the bend, not in it.', 'از هر دروازه تیر شو. پیش از گولایی برک بگیر، نی در گولایی.'],
         );
         let next = 0,
@@ -586,7 +586,7 @@ export const race: Mission = {
           if (seated !== on) {
             on = seated;
             if (on) {
-              m.goal(['Finish among the first three', 'جزو سه نفر اول شو'], ['Ride through every gate', 'از هر دروازه تیر شو']);
+              m.goal(['Finish in the top three', 'جزو سه نفر اول شو'], ['Ride through every gate', 'از هر دروازه تیر شو']);
               mark();
             } else {
               m.goal(['Get back on the motorbike', 'پس بر موترسایکل سوار شو'], ['Press E next to it', 'پهلویش {E} را بزن']);
@@ -657,12 +657,12 @@ export const race: Mission = {
               if (r.id === 'nilofar') {
                 if (ahead) {
                   r.v.horn();
-                  say('nil+' + (seconds & 1), () => m.chat([[G, 'Hello! I am faster than you!', 'سلام! مه از تو تیزتر استم!']]));
+                  say('nil+' + (seconds & 1), () => m.chat([[G, "Hello! I'm faster than you!", 'سلام! مه از تو تیزتر استم!']]));
                 } else
                   say('nil-', () =>
                     m.chat([
-                      [N, 'Now I am faster than you!', 'حالا مه از تو تیزتر استم!'],
-                      [G, 'Wait, the road is still long!', 'صبر کن، راه هنوز دراز است!'],
+                      [N, "Now I'm faster than you!", 'حالا مه از تو تیزتر استم!'],
+                      [G, "Just wait, it's a long way to the finish!", 'صبر کن، راه هنوز دراز است!'],
                     ]),
                   );
               } else if (!ahead) say('past-' + r.id, () => call(m, `Jan Mohsen has passed ${r.name}!`, `جان محسن از ${NAMES[r.id]} تیر شد!`));
@@ -670,11 +670,11 @@ export const race: Mission = {
           }
           place = 1 + home.length + R.riders.filter((r) => !r.flat && !home.includes(r.id) && r.s > mineS).length;
           show();
-          if (R.riders[1].flat) say('flat', () => call(m, 'Karim has stopped! He has a flat tyre!', 'کریم ایستاد شد! تایرش پنچر است!'));
-          if (t > 22) say('dust', () => call(m, 'I can see you from the roof! You are making a lot of dust!', 'از بام می‌بینمت! بسیار خاک‌باد می‌کنی!'));
-          if (share > 0.47) say('bazaar', () => m.chat([['Baker', 'Slowly! You are getting dust on my bread!', 'آهسته! نانم را خاک‌پر می‌کنی!']]));
-          if (share > 0.68) say('bridge', () => call(m, 'Now the west bridge! Careful, it is narrow!', 'حالا پل غربی! احتیاط، تنگ است!'));
-          if (share > 0.88) say('last', () => call(m, 'I can see the first ones! The finish is near!', 'نفرهای اول را می‌بینم! پایان نزدیک است!'));
+          if (R.riders[1].flat) say('flat', () => call(m, "Karim has stopped! He's got a flat tyre!", 'کریم ایستاد شد! تایرش پنچر است!'));
+          if (t > 22) say('dust', () => call(m, "I can see you from the roof! You're making a lot of dust!", 'از بام می‌بینمت! بسیار خاک‌باد می‌کنی!'));
+          if (share > 0.47) say('bazaar', () => m.chat([['Baker', "Slow down! You're getting dust on my bread!", 'آهسته! نانم را خاک‌پر می‌کنی!']]));
+          if (share > 0.68) say('bridge', () => call(m, "Now the west bridge! Careful, it's narrow!", 'حالا پل غربی! احتیاط، تنگ است!'));
+          if (share > 0.88) say('last', () => call(m, 'I can see the leaders! The finish is close!', 'نفرهای اول را می‌بینم! پایان نزدیک است!'));
           return false;
         });
         tries = 0;
@@ -746,29 +746,24 @@ export const race: Mission = {
         const won: { cam: () => ReturnType<typeof cn.a>; who: string; text: string; dari?: string; do?: () => void }[] =
           place === 1
             ? [
-                { cam: cn.b, who: G, text: 'You won. I did not think that anybody is faster than me.', dari: 'تو بردی. فکر نمی‌کردم کسی از مه تیزتر باشد.' },
+                { cam: cn.b, who: G, text: "You won. I didn't think anybody was faster than me.", dari: 'تو بردی. فکر نمی‌کردم کسی از مه تیزتر باشد.' },
                 { cam: cn.a, who: N, text: 'You were very fast too, Nilofar.', dari: 'تو هم بسیار تیز بودی، نیلوفر.' },
-                { cam: cn.b, who: G, text: 'Next year I will beat you.', dari: 'سال دیگر مه از تو می‌برم.' },
+                { cam: cn.b, who: G, text: "Next year I'll beat you.", dari: 'سال دیگر مه از تو می‌برم.' },
                 { cam: ck.b, who: K, text: 'Four new tyres! Thank you, my boy!', dari: 'چهار تایر نو! تشکر، بچیم!' },
               ]
             : place === 2
               ? [
-                  { cam: cn.b, who: G, text: 'You are second. Well done.', dari: 'دوم شدی. شاباش.' },
-                  { cam: cn.a, who: N, text: 'Next year I will win.', dari: 'سال دیگر مه می‌برم.' },
-                  {
-                    cam: ck.b,
-                    who: K,
-                    text: 'The second prize is two tyres. So half of my pickup is new.',
-                    dari: 'جایزه دوم دو تایر است. پس نیم موترم نو می‌شود.',
-                  },
+                  { cam: cn.b, who: G, text: 'Second place. Well done.', dari: 'دوم شدی. شاباش.' },
+                  { cam: cn.a, who: N, text: "Next year I'll win.", dari: 'سال دیگر مه می‌برم.' },
+                  { cam: ck.b, who: K, text: 'Second prize is two tyres. So half my pickup is new.', dari: 'جایزه دوم دو تایر است. پس نیم موترم نو می‌شود.' },
                 ]
               : [
-                  { cam: cn.b, who: G, text: 'You are third. Between the bends you were quite fast.', dari: 'سوم شدی. در راه راست تیز بودی.' },
+                  { cam: cn.b, who: G, text: 'Third place. You were quite fast, between the bends.', dari: 'سوم شدی. در راه راست تیز بودی.' },
                   { cam: cn.a, who: N, text: 'I was looking at the view.', dari: 'منظره را سیل می‌کردم.' },
                   {
                     cam: ck.b,
                     who: K,
-                    text: 'The third prize is one tyre. One! What shall I do with one tyre?',
+                    text: 'Third prize is one tyre. One! What am I supposed to do with one tyre?',
                     dari: 'جایزه سوم یک تایر است. یک تایر را چی کنم؟',
                   },
                 ];
@@ -800,18 +795,18 @@ export const race: Mission = {
               rings(m, ring).do!();
             },
           },
-          { who: Z + ' (phone)', text: 'Jan Mohsen, it is Zahra. What is that noise?', dari: 'جان محسن، مه زهرا استم. این چی غالمغال است؟' },
-          { who: N, text: 'A race, Ustad. What is the matter?', dari: 'مسابقه است، استاد. خیریت است؟' },
+          { who: Z + ' (phone)', text: "Jan Mohsen, it's Zahra. What is that noise?", dari: 'جان محسن، مه زهرا استم. این چی غالمغال است؟' },
+          { who: N, text: "A race, Ustad. What's the matter?", dari: 'مسابقه است، استاد. خیریت است؟' },
           {
             cam: () => m.shot(() => P.position, P.yaw, { az: 0.45, d: 1.7, h: 1.62, look: 1.54, fov: 32, push: 0.2 }),
             who: Z + ' (phone)',
-            text: 'Today I cleaned the painted hand that you took back from Dalal. On one side it was cut straight, on purpose.',
+            text: 'Today I cleaned the painted hand that you took back from Dalal. One side was cut straight, on purpose.',
             dari: 'امروز همان دست نقاشی را که از دلال پس گرفتی پاک کردم. یک طرفش را قصداً راست بریده‌اند.',
             secs: 6.2,
           },
           {
             who: Z + ' (phone)',
-            text: 'So there must be a second piece: another painted hand that fits beside it. Come to my office, we must find it!',
+            text: 'So there must be a second piece: another painted hand that fits beside it. Come to my office. We have to find it!',
             dari: 'پس باید یک توته دیگر باشد: یک دست دیگر که پهلویش جور بیاید. به دفترم بیا، باید پیدایش کنیم!',
             secs: 5.6,
           },

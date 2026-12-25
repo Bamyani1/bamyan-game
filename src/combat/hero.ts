@@ -3,6 +3,7 @@ import type { Hero } from '../actors/player';
 import type { Game, V3 } from '../core/types';
 import { bodies } from './bodies';
 import { meet } from './body';
+import { level } from './levels';
 import { minds } from './mind';
 import { combat } from '.';
 import type { Blow, Fighter, Hit, Struck } from './types';
@@ -63,8 +64,13 @@ export class Me implements Fighter {
   take(b: Blow): Struck {
     const h = this.h;
     if (!this.alive || this.g.time < this.safe) return null;
-    const n = b.damage * (b.by?.side === 'them' ? minds(this.g).rules.harm : 1);
-    this.blows.push({ from: new THREE.Vector3().copy(h.position).addScaledVector(b.dir, -8), t: 0 });
+    const them = b.by?.side === 'them',
+      most = b.zone === 'head' && them ? (h.maxHealth / 2) * level(this.g).harm : 1e9,
+      n = Math.min(most, b.damage * (them ? minds(this.g).rules.harm : 1));
+    /* no single shot in the head ends it for him: he has time to get behind something */ this.blows.push({
+      from: new THREE.Vector3().copy(h.position).addScaledVector(b.dir, -8),
+      t: 0,
+    });
     const from = new THREE.Vector3().copy(h.position).addScaledVector(b.dir, -3);
     if (n >= h.health && this.saved?.(b)) return 'down';
     bodies(this.g).by(b, () => {

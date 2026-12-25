@@ -170,7 +170,7 @@ export class KiteFly extends Act {
     title: 'Fly a kite',
     dari: 'گدی‌پران‌بازی',
     icon: 'kite',
-    note: ['Best with the afternoon wind on the plateau. How high can you get?', 'با باد بعد از چاشت سر تپه خوب است. چقدر بلند برده می‌توانی؟'],
+    note: ['Best in the afternoon wind on the plateau. How high can you fly it?', 'با باد بعد از چاشت سر تپه خوب است. چقدر بلند برده می‌توانی؟'],
     hours: [8, 19],
   };
   r = 2.6;
@@ -291,7 +291,7 @@ export class KiteFly extends Act {
     c.pitch = 0.1;
     void this.g.ui.say(
       'Boy with a kite',
-      ['Pull the string when the wind is weak. Let it out when the wind is strong.', 'باد که کم شد، تار را کش کن. باد که تیز شد، تار بده.'],
+      ['Pull the string when the wind is weak. Let more out when the wind is strong.', 'باد که کم شد، تار را کش کن. باد که تیز شد، تار بده.'],
       undefined,
       4,
     );
@@ -354,10 +354,10 @@ export class KiteFly extends Act {
           void this.g.ui.say(
             'Boy with a kite',
             h === 30
-              ? ['It is higher than the poplars!', 'از سفیدارها هم بالاتر رفت!']
+              ? ["It's higher than the poplars!", 'از سفیدارها هم بالاتر رفت!']
               : h === 50
                 ? ['So high! You can see Kabul from up there!', 'چقدر بالا! از آنجا کابل معلوم می‌شود!']
-                : ['Nobody has ever flown it that high!', 'تا حالی هیچ کس اینقدر بالا نبرده بود!'],
+                : ["Nobody's ever flown it that high!", 'تا حالی هیچ کس اینقدر بالا نبرده بود!'],
             undefined,
             2.6,
           );
@@ -384,7 +384,7 @@ export class KiteFly extends Act {
             ],
             keys: [
               ['W', ['Let the string out', 'تار را ایلا کن']],
-              ['S', ['Pull it in, it climbs', 'تار را کش کن، بالا می‌رود']],
+              ['S', ['Pull it in to climb', 'تار را کش کن، بالا می‌رود']],
               ['A D', ['Steer', 'دور بده']],
               ['X', ['Stop', 'بس کن']],
             ],

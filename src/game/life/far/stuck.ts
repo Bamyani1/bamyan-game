@@ -27,7 +27,7 @@ export class Stuck extends Act {
     title: 'A push for the car',
     dari: 'تیله کردن موتر',
     icon: 'tyre',
-    note: ['A car on the valley road does not start.', 'یک موتر در سرک دره چالان نمی‌شود.'],
+    note: ["A car on the valley road won't start.", 'یک موتر در سرک دره چالان نمی‌شود.'],
     hours: [6, 19],
   };
   small = true;
@@ -247,7 +247,7 @@ export class Stuck extends Act {
             ? ['Let go of E and breathe, then push again', '{E} را ایلا کن و نفس بگیر، باز تیله کن']
             : this.v < 0.3
               ? ['Together, now!', 'حالا، همه یکجا!']
-              : ['It rolls. Faster!', 'می‌رود. تیزتر!'],
+              : ["It's rolling. Faster!", 'می‌رود. تیزتر!'],
         main: ['E', ['Hold to push', 'بگیر و تیله کن']],
         keys: [['X', ['Leave', 'برو']]],
         gauge: { t: ['Speed', 'تیزی'], lo: 0.88, hi: 1 },
@@ -262,7 +262,7 @@ export class Stuck extends Act {
     if (!ok) {
       g.ui.toast(
         [this.info.title, this.info.dari],
-        ['Too slow, the car has stopped. They roll it back so you can try again.', 'بسیار آهسته بود، موتر ایستاد شد. پسش می‌برند که باز کوشش کنی.'],
+        ["Too slow, the car has stopped. They're rolling it back so you can try again.", 'بسیار آهسته بود، موتر ایستاد شد. پسش می‌برند که باز کوشش کنی.'],
       );
       this.s = this.v = 0;
       const q = this.on_(0);
@@ -306,7 +306,7 @@ export class Stuck extends Act {
     void g.ui.say(
       'The driver',
       [
-        'It is running! I cannot stop now. Take the apples on the wall, they are for you!',
+        "It's running! I can't stop now. Take the apples on the wall, they're for you!",
         'چالان شد! حالا ایستاد کرده نمی‌توانم. سیب‌های سر دیوار از تو، بگیرشان!',
       ],
       undefined,

@@ -40,6 +40,8 @@ declare module '../core/types' {
 }
 let still = false;
 export const calm = () => still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** So many seconds a notice may wait behind others while a mission runs. */
+const STALE = 12;
 export const looks = (S: Settings) => {
   still = !!S.still;
   textSize(S.text);
@@ -137,7 +139,7 @@ export class Hud implements UiApi {
   private les = el('div', 'b-teach', this.hudEl);
   private lesT = el('span', '', this.les);
   private lesF = el('span', 'fa', this.les);
-  private look = el('div', 'b-look', this.hudEl, 'Click the game to look around');
+  private look = el('div', 'b-look', this.hudEl, 'Click to look around');
   private ph = el('div', 'b-photo', this.stage);
   private toasts = el('div', 'b-toasts', this.stage);
   private bar1 = el('div', 'b-bar t', this.stage);
@@ -160,6 +162,7 @@ export class Hud implements UiApi {
   private timeLeft: number | null = null;
   private hudOn = true;
   private hurt = 0;
+  private ban0 = 0;
   private banT = 0;
   /** A mission title is up: speech waits for it. */ private shown = false;
   private banQ: Banner[] = [];
@@ -173,7 +176,8 @@ export class Hud implements UiApi {
   private hold = 0;
   private heatN = -1;
   private v = new THREE.Vector3();
-  private toastQ: [Words, Words | undefined][] = [];
+  private toastQ: [Words, Words | undefined, number][] = [];
+  /** seconds the notice on screen still stands */ private toastT = 0;
 
   constructor(private g: Game) {
     this.talk = new Speech(g, {
@@ -374,7 +378,14 @@ export class Hud implements UiApi {
     return this.talk.say(name(who), name(text), dari && name(dari), secs);
   }
   remark(who: string, line: Pair) {
-    if (!this.talk.busy) void this.say(who, line);
+    if (!this.talk.free) return false;
+    void this.say(who, line);
+    this.talk.first();
+    return true;
+  }
+  warn(who: string, line: Pair) {
+    void this.say(who, line);
+    this.talk.first(true);
   }
   /** New words for the line that is on screen now, such as a voice that gets clearer. */
   reword(line: Pair) {
@@ -397,7 +408,7 @@ export class Hud implements UiApi {
       [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))
     )
       return;
-    this.toastQ.push([title, body]);
+    this.toastQ.push([title, body, this.g.time]);
     this.pump();
   }
   /** Something the player should know once, but not now: it waits until nothing else has been on the screen for a while. */
@@ -417,7 +428,9 @@ export class Hud implements UiApi {
   }
   private pump() {
     if (this.toasts.childElementCount || this.stage.classList.contains('b-lb')) return;
-    const n = this.toastQ.shift();
+    let n = this.toastQ.shift();
+    /* in a mission a notice that waited so long is no longer true */ while (n && this.g.missions?.active && this.g.time - n[2] > STALE)
+      n = this.toastQ.shift();
     if (!n) return;
     const t = el('div', 'b-toast', this.toasts);
     const [a, b] = n,
@@ -431,12 +444,19 @@ export class Hud implements UiApi {
     if (d && fa(a)) el('b', 'fa', t, fa(a));
     put(en(b));
     if (d) put(fa(b), 'fa');
-    const ms = 2400 + 1000 * readTime(en(b), d ? fa(b) : '');
-    setTimeout(() => t.classList.add('out'), ms);
-    setTimeout(() => {
-      t.remove();
-      this.pump();
-    }, ms + 600);
+    this.toastT = 0.6 + readTime(en(a) + ' ' + en(b), fa(b));
+  }
+  /** The clock of the notice on screen: it stops in the pause menu and goes slower while his hands are full. */
+  private notice(dt: number) {
+    const t = this.toasts.firstElementChild;
+    if (!t || t.classList.contains('out')) return;
+    if ((this.toastT -= this.talk.full ? 0.8 * dt : dt) <= 0) {
+      t.classList.add('out');
+      setTimeout(() => {
+        t.remove();
+        this.pump();
+      }, 600);
+    }
   }
   banner(title: string, sub?: Words, kind: 'start' | 'pass' | 'fail' = 'start') {
     if (kind === 'fail') this.drop();
@@ -508,7 +528,7 @@ export class Hud implements UiApi {
     b.classList.add('in');
     this.shown = !end;
     this.root.classList.add('titled');
-    this.banT = q.secs ?? (kind === 'fail' ? 3.4 : titleTime(sub));
+    this.ban0 = this.banT = q.secs ?? (kind === 'fail' ? 3.4 : titleTime(sub));
     this.veil.hidden = !end;
     this.root.classList.toggle('ended', end);
     this.lost = kind === 'fail';
@@ -721,8 +741,8 @@ export class Hud implements UiApi {
       el('small', '', p, 'Kept in your book, under Pictures');
       void p.offsetWidth;
       p.classList.remove('pre');
-      setTimeout(() => p.classList.add('pre'), 3000);
-      setTimeout(() => p.remove(), 3700);
+      setTimeout(() => p.classList.add('pre'), 4500);
+      setTimeout(() => p.remove(), 5200);
     });
   }
 
@@ -731,6 +751,7 @@ export class Hud implements UiApi {
       p0 = g.player,
       real = 1 / 60;
     this.ticks(dt);
+    this.notice(dt);
     if (this.lesT0 > 0 && (this.lesT0 -= dt) <= 0) {
       this.les.hidden = true;
       this.lesson = null;
@@ -798,7 +819,7 @@ export class Hud implements UiApi {
     b.textContent = t;
     keyed(
       p as HTMLElement,
-      `Click or E takes the picture. Scroll zooms. ${time ? 'Z and X turn the hours. ' : ''}T changes the blur. P lowers the camera.`,
+      `Click or E takes the picture. Scroll zooms. ${time ? 'Z and X change the time. ' : ''}T changes the blur. P lowers the camera.`,
       this.g.input.usingPad,
     );
   }
@@ -806,7 +827,7 @@ export class Hud implements UiApi {
     this.ph.classList.toggle('good', on);
   }
   private speech(dt: number) {
-    if (this.talk.update(dt, this.shown ? this.banT : 0)) this.banT = Math.min(this.banT, 0.5);
+    if (this.talk.update(dt, this.shown ? this.banT : 0, this.ban0 - this.banT > 1.2)) this.banT = Math.min(this.banT, 0.5);
   }
   private info(ph: boolean) {
     const g = this.g,

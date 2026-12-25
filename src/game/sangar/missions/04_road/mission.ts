@@ -334,7 +334,8 @@ async function withPeople(m: Run, k: number) {
     g.audio.play('van_close', { pos: car.position });
     await m.wait(0.7);
     g.player.setControl(true);
-    await m.until(() => !g.ui.talking);
+    let w = 0;
+    await m.until((dt) => (w += dt) > 3 || !g.ui.talking);
   };
   for (const s of L.stops) if (s[1] < L.gate) await drop(s);
   let shouted = false;
@@ -342,7 +343,7 @@ async function withPeople(m: Run, k: number) {
     if (!shouted && L.gate - at < 46 && L.gate > at) {
       shouted = true;
       g.audio.play('whistle', { pos: gate!.men[0].pos });
-      m.remark(ASK.stop);
+      m.warn(ASK.stop);
     }
     if (!gate!.up && at > L.gate - 1 && at < L.gate + 12) m.fail(...LOST.ram);
   });

@@ -504,7 +504,10 @@ const hands = (m: Run): Way => ({
   loss: m.tries > 1 ? 0.009 : 0.013,
   rope: LONG,
   slip: () => chat(m, ROPE.slip),
-  crack: () => chat(m, ROPE.stone, ROPE.still),
+  crack: () => {
+    m.warn([...ROPE.still]);
+    chat(m, ROPE.stone);
+  },
   seen: () => lose(m, LOST.rock),
   lost: () => lose(m, LOST.hands),
   done: () => false,
@@ -585,7 +588,7 @@ const cliff: TaleMission = {
   hint: HINT,
   heroes: ['jan'],
   keys: [
-    [['C'], 'Creep'],
+    [['C'], 'Crouch'],
     [['E'], 'Hold a man quietly, work on a box'],
     [['A', 'D'], 'Choose a cord'],
     [['S'], 'Step back from a box'],
@@ -961,7 +964,8 @@ const cliff: TaleMission = {
           look = c.spot(-0.9, 0.05, 1.25);
         await m.scene([beat(CAVE.stone[0], { from: [from.x, from.y, from.z], look: [look.x, look.y, look.z], fov: 40, dur: 9, ease: 'linear' })]);
         await take(m, 'last', [], CAVE.done);
-        await m.wait(CAVE.done.reduce((a, l) => a + secs(l), 0.6));
+        await m.wait(0.6);
+        await m.until(() => !g.ui.talking);
         await m.guard(g.ui.fade(1, 0.6));
       },
     },

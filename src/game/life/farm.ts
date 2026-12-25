@@ -189,7 +189,7 @@ export class Hoe extends Rows {
   private good = 0;
   season = {
     when: (y: { crop: number; turn: number }) => y.crop > 0.55 && y.turn < 0.3,
-    not: ['Nothing grows now, come back in late spring', 'حالا چیزی سبز نمی‌شود، آخر بهار بیا'] as Pair,
+    not: ['Nothing is growing now, come back in late spring', 'حالا چیزی سبز نمی‌شود، آخر بهار بیا'] as Pair,
   };
   find() {
     return at(this.L, 0, 0);
@@ -757,7 +757,7 @@ export class Gate extends Act {
     this.L.view(this.w(1.9, 2.1, -1.5), this.w(-1, 0.2, 2.2), 52);
     void this.g.ui.say(
       'The farmer',
-      ['Now it is our turn for the water. Close the gate as soon as the last furrow is full.', 'حالا نوبت آب ماست. جویک آخر که پر شد، زود آب را بسته کن.'],
+      ["Now it's our turn for the water. Close the gate as soon as the last furrow is full.", 'حالا نوبت آب ماست. جویک آخر که پر شد، زود آب را بسته کن.'],
       undefined,
       3.2,
     );

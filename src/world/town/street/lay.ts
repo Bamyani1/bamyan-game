@@ -122,19 +122,21 @@ export function layStreet(T: Town) {
 
   // ---- along the shops of the main street ----
   const front: { u: Unit; side: number; D: number; s: number }[] = [];
-  for (const u of T.shops) {
-    const [x, z] = pt(u, u.w / 2, 0),
-      s = T.sAt(x),
-      m = T.at(s),
-      dx = x - m.x,
-      dz = z - m.z,
-      D = Math.hypot(dx, dz);
-    if (D > 6.4 && D < 13.6 && Math.abs(u.ax * m.tx + u.az * m.tz) > 0.985 && u.lo < 1e6) {
-      const out = -u.az * dx + u.ax * dz;
-      if (out < 0) front.push({ u, D, s, side: u.ax < 0 ? 1 : -1 });
+  for (const u of T.shops)
+    if (u.x > -62) {
+      const [x, z] = pt(u, u.w / 2, 0),
+        s = T.sAt(x),
+        m = T.at(s),
+        dx = x - m.x,
+        dz = z - m.z,
+        D = Math.hypot(dx, dz);
+      if (D > 6.4 && D < 13.6 && Math.abs(u.ax * m.tx + u.az * m.tz) > 0.985 && u.lo < 1e6) {
+        const out = -u.az * dx + u.ax * dz;
+        if (out < 0) front.push({ u, D, s, side: u.ax < 0 ? 1 : -1 });
+      }
     }
-  }
   front.sort((a, b) => a.s - b.s);
+  for (const u of T.shops) if (u.stair === 1) for (const k of [0.1, 0.6, 1.1]) take(...pt(u, u.w * k, 2.6), 0.9); // outside stairs
   {
     const main = new Set(front.map((f) => f.u));
     for (const c of O.cells.values())

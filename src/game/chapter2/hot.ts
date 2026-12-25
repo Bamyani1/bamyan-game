@@ -50,15 +50,15 @@ const UPPER: Beats = [
     [
       [
         G,
-        'When I was small, there was war here. Everybody hid something, so that nobody could take it away.',
+        'When I was small, there was a war here. Everybody hid something, so that nobody could take it away.',
         'خرد که بودم، اینجا جنگ بود. هر کس یک چیز را پنهان می‌کرد که کسی نبرد.',
       ],
       [G, 'My father hid flour, and my mother hid her books.', 'پدرم آرد را پنهان کرد، مادرم کتاب‌هایش را.'],
       [N, 'And you, Khala?', 'شما چی را، خاله؟'],
-      [G, 'I was a child. I hid something small that I could carry.', 'مه طفل بودم. یک چیز خرد را پنهان کردم که برده می‌توانستم.'],
+      [G, 'I was a child. I hid something small enough to carry.', 'مه طفل بودم. یک چیز خرد را پنهان کردم که برده می‌توانستم.'],
     ],
   ],
-  [-1650, -1236, [[S, 'There is ice in the shade! Brake before it, not on it!', 'در سایه یخ است! پیش از یخ برک بگیر، نی سر یخ!']]],
+  [-1650, -1236, [[S, "There's ice in the shade! Brake before it, not on it!", 'در سایه یخ است! پیش از یخ برک بگیر، نی سر یخ!']]],
 ];
 const LOWER: Beats = [
   [
@@ -66,7 +66,7 @@ const LOWER: Beats = [
     -1088,
     [
       [N, 'Where is it now, Khala?', 'حالا کجاست، خاله؟'],
-      [G, 'First we bring the potatoes down. Then I will tell you.', 'اول کچالو را پایین می‌بریم. باز برت می‌گویم.'],
+      [G, "First we get the potatoes down. Then I'll tell you.", 'اول کچالو را پایین می‌بریم. باز برت می‌گویم.'],
     ],
   ],
   [-1737, -1047, [[S, 'Turn left at the crossing, and slowly!', 'سر چهارراهی دست چپ دور بخور، آهسته!']]],
@@ -75,7 +75,7 @@ const LOWER: Beats = [
     -980,
     [
       [S, 'Now it gets steep.', 'حالا سرپایینی تیز می‌شود.'],
-      [G, 'Was it not steep before?', 'تا حالا سرپایینی نبود؟'],
+      [G, "Wasn't it steep before?", 'تا حالا سرپایینی نبود؟'],
     ],
   ],
 ];
@@ -273,7 +273,7 @@ async function aboard(m: Run, v: Truck, gear: number, heat: number) {
   h.jumped = () => {
     if (m.data.told) return;
     m.data.told = true;
-    say(m, [[S, 'The gear jumped out! Slow down, then put it in again!', 'گیر برآمد! آهسته کن، باز بیندازش!']]);
+    say(m, [[S, "It's jumped out of gear! Slow down, then put it back in!", 'گیر برآمد! آهسته کن، باز بیندازش!']]);
   };
   if (g.player.vehicle !== v) g.vehicles.enter(v);
   g.player.setControl(true);
@@ -370,7 +370,7 @@ async function down(m: Run, talk: Beats, done: (s: number) => boolean) {
                     `Too fast for ${GEAR[h.gear - 2].toLowerCase()} gear! Brake first, then change down!`,
                     'برای این گیر تیز استی! اول برک بگیر، باز گیر را پایین کن!',
                   ]
-                : [S, 'Too fast! First the hand brake, then change down!', 'تیز استی! اول برک دستی، باز گیر را پایین کن!'],
+                : [S, 'Too fast! Hand brake first, then change down!', 'تیز استی! اول برک دستی، باز گیر را پایین کن!'],
             ]);
         }
       if (I.pressed('KeyH')) horn = 1.2;
@@ -384,14 +384,14 @@ async function down(m: Run, talk: Beats, done: (s: number) => boolean) {
     const t = h.heat;
     g.ui.meter(
       !h.pedal
-        ? ['The pedal is dead. Only the engine holds her', 'پیدل کار نمی‌کند. فقط ماشین نگاهش می‌کند']
+        ? ['The pedal is dead. Only the engine holds the truck', 'پیدل کار نمی‌کند. فقط ماشین نگاهش می‌کند']
         : t < 0.3
           ? ['The brakes are cold', 'برک‌ها سرد است']
           : t < 0.55
             ? ['The brakes are warm', 'برک‌ها گرم است']
             : t < 0.8
-              ? ['The brakes are hot and weak. Let the engine work', 'برک‌ها داغ و سست است. بمان که ماشین کار کند']
-              : ['The brakes are burning. Nothing holds her!', 'برک‌ها می‌سوزد. هیچ چیز نگاهش نمی‌تواند!'],
+              ? ['The brakes are hot and weak. Use a lower gear', 'برک‌ها داغ و سست است. بمان که ماشین کار کند']
+              : ['The brakes are burning. They do not hold!', 'برک‌ها می‌سوزد. هیچ چیز نگاهش نمی‌تواند!'],
       Math.max(0, 1 - t),
       t > 0.55 || !h.pedal ? 1 : 0.999,
     );
@@ -403,7 +403,7 @@ async function down(m: Run, talk: Beats, done: (s: number) => boolean) {
       if (d < 130 && !D.sheep) {
         D.sheep = true;
         say(m, [[S, 'Sheep on the road! Sound the horn!', 'گوسفند سر سرک است! هارن کن!']]);
-        g.ui.toast(['Sheep on the road', 'گوسفند سر سرک'], ['H sounds the horn. Give them time to go.', '{H} هارن می‌کند. وقت بده که بروند.']);
+        g.ui.toast(['Sheep on the road', 'گوسفند سر سرک'], ['H sounds the horn. Give them time to move.', '{H} هارن می‌کند. وقت بده که بروند.']);
       }
       if (horn > 0 && d < 95) {
         F.go(false);
@@ -421,9 +421,8 @@ async function down(m: Run, talk: Beats, done: (s: number) => boolean) {
       g.audio.play('steam', { pos: p, vol: 0.7 });
       g.audio.music('chase');
       say(m, [
-        [N, 'The brake pedal does nothing any more!', 'پیدل برک دیگر کار نمی‌کند!'],
-        [S, 'The brake hose has burst! We have no brakes any more!', 'پیپ برک ترقیده! دیگر برک نداریم!'],
         [G, 'Then use a lower gear! The engine will slow us down.', 'پس گیر را پایین کن! ماشین آهسته‌اش می‌کند.'],
+        [S, "The brake hose has burst! We've got no brakes!", 'پیپ برک ترقیده! دیگر برک نداریم!'],
       ]);
       g.ui.toast(
         ['No brakes', 'برک نیست'],
@@ -436,7 +435,7 @@ async function down(m: Run, talk: Beats, done: (s: number) => boolean) {
       say(m, [[S, 'Straight on, into the sand!', 'راست برو، در ریگ!']]);
     }
     if (v.dead || v.health <= 0)
-      m.fail(['The truck is wrecked. The potatoes of forty families lie on the road.', 'لاری تکر کرد. کچالوی چهل خانه سر سرک افتاده.']);
+      m.fail(['The truck is wrecked. The potatoes of forty families are all over the road.', 'لاری تکر کرد. کچالوی چهل خانه سر سرک افتاده.']);
     else if (D.left <= 0) m.fail(['The frost came before you. The potatoes are frozen and black.', 'یخ‌زدگی پیش از تو رسید. کچالوها یخ زد و سیاه شد.']);
     flip = v.up.y < 0.4 ? flip + dt : 0;
     if (flip > 1.5)
@@ -510,21 +509,21 @@ export const hot: Mission = {
           {
             cam: { from: f(17, -4.5, 1.7), to: f(14.5, -4, 1.9), look: [v.position.x, v.position.y + 1.9, v.position.z], fov: 42, dur: 9, ease: 'linear' },
             who: S,
-            text: 'I am Shir Agha, and this is my truck. The paint is new, and the horn is new. Only the brakes are old.',
+            text: "I'm Shir Agha, and this is my truck. The paint is new, and the horn is new. Only the brakes are old.",
             dari: 'مه شیرآغا استم و این لاری مه است. رنگش نو است، هارنش نو است. فقط برک‌هایش کهنه است.',
             secs: 5.4,
           },
           { cam: c.a, who: N, text: 'What happened to your hand?', dari: 'دستت چی شده؟', secs: 2.2 },
-          { cam: c.b, who: S, text: 'I fell down, so I cannot drive. Please drive for me.', dari: 'افتادم، حالا رانده نمی‌توانم. تو به جای مه بران.', secs: 9 },
+          { cam: c.b, who: S, text: "I fell on it, so I can't drive. Please drive for me.", dari: 'افتادم، حالا رانده نمی‌توانم. تو به جای مه بران.', secs: 5 },
           {
             who: S,
-            text: 'The whole village has its potatoes on this truck, a hundred and forty sacks. Tonight the first frost comes, and they must not freeze.',
+            text: "The whole village's potatoes are on this truck, a hundred and forty sacks. The first frost is coming tonight, and they mustn't freeze.",
             dari: 'کچالوی تمام قریه در این لاری است، یک‌صد و چهل بوجی. امشب بار اول یخ می‌زند، و کچالو نباید یخ بزند.',
           },
           {
             cam: () => m.shot(() => b.position, b.yaw, { az: 0.45, d: 1.8, h: 1.45, look: 1.35, fov: 38 }),
             who: G,
-            text: 'Eleven of the sacks are mine. I will sit in front with you.',
+            text: "Eleven of the sacks are mine. I'll sit in front with you.",
             dari: 'یازده بوجی از مه است. مه پیش روی همرایت می‌شینم.',
             secs: 3.8,
           },
@@ -532,19 +531,19 @@ export const hot: Mission = {
           {
             cam: () => m.shot(() => b.position, b.yaw, { az: -0.4, d: 1.6, h: 1.45, look: 1.38, fov: 35 }),
             who: G,
-            text: 'When the potatoes are down in the bazaar.',
+            text: 'When the potatoes are down in the valley.',
             dari: 'وقتی کچالو پایین به بازار رسید.',
             secs: 2.2,
           },
           {
             cam: c.b,
             who: S,
-            text: 'Listen. When you brake a lot, the brakes get hot, and then they do not hold. Use a low gear, and brake only for a short time.',
+            text: 'Listen. If you brake too much, the brakes get hot and stop holding. Use a low gear, and only brake for a short time.',
             dari: 'گوش کن. اگر بسیار برک بگیری، داغ می‌شود و باز نمی‌گیرد. در گیر پایین برو و کوتاه برک بگیر.',
             secs: 9.4,
           },
           { cam: c.a, who: N, text: 'And if they get too hot?', dari: 'اگر بسیار داغ شد، چی؟', secs: 2.6 },
-          { cam: c.b, who: S, text: 'Then they do not work at all. So drive slowly!', dari: 'باز هیچ کار نمی‌کند. پس آهسته بران!', secs: 3.4 },
+          { cam: c.b, who: S, text: "Then they don't work at all. So drive slowly!", dari: 'باز هیچ کار نمی‌کند. پس آهسته بران!', secs: 3.4 },
           { secs: 0.4 },
         ]);
         void y;
@@ -566,7 +565,10 @@ export const hot: Mission = {
       enter: async (m) => {
         m.g.ui.toast(
           ['Gears', 'گیرها'],
-          ['Q shifts down, E shifts up. Down only works when she is slow enough.', '{Q} گیر را پایین می‌کند، {E} بالا. پایین فقط وقتی می‌شود که آهسته باشی.'],
+          [
+            'Q shifts down, E shifts up. Down only works when the truck is slow enough.',
+            '{Q} گیر را پایین می‌کند، {E} بالا. پایین فقط وقتی می‌شود که آهسته باشی.',
+          ],
         );
         const s1 = mark(m, -1660, -1118);
         await down(m, UPPER, (s) => s > s1);
@@ -583,7 +585,7 @@ export const hot: Mission = {
         m.g.ui.unmark('goal');
         m.g.audio.play('steam', { pos: v.position, vol: 0.9 });
         m.g.ui.hush();
-        say(m, [[S, 'The truck has stopped! Thank God, nobody is hurt.', 'لاری ایستاد شد! خدا را شکر، هیچ‌کس افگار نشد.']]);
+        say(m, [[S, "We've stopped! Thank God, nobody's hurt.", 'لاری ایستاد شد! خدا را شکر، هیچ‌کس افگار نشد.']]);
         await heard(m, 10);
       },
     },
@@ -681,8 +683,8 @@ export const hot: Mission = {
             cam: { from: [wide.x, wide.y + 2.3, wide.z], to: [to.x, to.y + 1.9, to.z], look: [mid.x, mid.y + 1, mid.z], fov: 44, dur: 9, ease: 'linear' },
             who: S,
             text: lost
-              ? `We have saved ${n} sacks from the frost, and ${lost} ${lost === 1 ? 'has' : 'have'} fallen off. Thank you all for carrying!`
-              : 'All hundred and forty sacks are saved from the frost. Thank you all for carrying!',
+              ? `We've saved ${n} sacks from the frost, and ${lost} ${lost === 1 ? 'has' : 'have'} fallen off. Thank you all for carrying!`
+              : 'All hundred and forty sacks are safe from the frost. Thank you all for carrying!',
             dari: lost
               ? `${digits(n)} بوجی را از یخ‌زدگی نجات دادیم، ${digits(lost)} بوجی افتاد. از همه‌تان تشکر که بار کشیدین!`
               : 'هر یک‌صد و چهل بوجی از یخ‌زدگی نجات یافت. از همه‌تان تشکر که بار کشیدین!',
@@ -692,14 +694,14 @@ export const hot: Mission = {
           {
             cam: c.a,
             who: N,
-            text: 'In the photograph you hold something in a scarf. What was it, Khala, and where is it now?',
+            text: "In the photograph you're holding something in a scarf. What was it, Khala, and where is it now?",
             dari: 'در عکس یک چیز را در دستمال گرفته‌اید. چی بود، خاله، و حالا کجاست؟',
             secs: 2.6,
           },
           {
             cam: c.b,
             who: G,
-            text: 'You brought my grandson home, and our potatoes too. So I will tell you, and not the man with the clean car.',
+            text: "You brought my grandson home, and our potatoes too. So I'll tell you, and not the man with the clean car.",
             dari: 'تو نواسه‌ام را خانه آوردی، کچالوی ما را هم. پس به تو می‌گویم، نی به نفر موتر پاک.',
             secs: 4.6,
           },
@@ -714,7 +716,7 @@ export const hot: Mission = {
           {
             cam: c.b,
             who: G,
-            text: "I wrapped it in my scarf and hid it high in the cliff beside Shahmama's niche. It is still there, but I am too old to climb.",
+            text: "I wrapped it in my scarf and hid it high in the cliff beside Shahmama's niche. It's still there, but I'm too old to climb.",
             dari: 'در دستمالم پیچاندمش و بالا در صخره پنهانش کردم، پهلوی طاق شهمامه. هنوز آنجاست، مگر مه پیر استم و بالا شده نمی‌توانم.',
             secs: 7.4,
           },
@@ -722,7 +724,7 @@ export const hot: Mission = {
           {
             cam: () => m.shot(() => s.position, s.yaw, { az: 0.4, d: 1.9, h: 1.5, look: 1.4, fov: 38 }),
             who: S,
-            text: 'Tomorrow I will buy a brake hose.',
+            text: "Tomorrow I'll buy a new brake hose.",
             dari: 'صبا یک پیپ برک می‌خرم.',
             secs: 2.8,
           },

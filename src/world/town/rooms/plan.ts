@@ -326,7 +326,7 @@ export function readShops(a: Map<string, { x: number; y: number; z: number }>): 
 }
 const openAt = (u: Unit) => Math.min(2.55, u.h1 - 0.7),
   metal = (u: Unit) => METALS[(u.accent * METALS.length) | 0].reduce((n, v) => n * 256 + v, 0),
-  roofOut = (u: Unit) => (u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1.35 + 0.6 * ((u.s * 31.7) % 1) : 0);
+  roofOut = (u: Unit) => (u.face ? 1.9 : u.awn < 4 || (u.s * 77.7) % 1 < 0.55 ? 1.35 + 0.6 * ((u.s * 31.7) % 1) : 0);
 /** Goods and doors of these shops as boxes. */
 const solid = (T: Town, L: Unit[]) => {
   for (const u of L) for (const [a, b, c, d, e, f] of solids(u)) T.fbox(u, a, u.fy + b, c, d, u.fy + e, f);

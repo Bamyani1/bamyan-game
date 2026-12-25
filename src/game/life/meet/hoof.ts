@@ -17,7 +17,7 @@ export class Hoof extends Meet {
     title: 'A stone in the hoof',
     dari: 'سنگ در سم',
     icon: 'sheep',
-    note: ['A shepherd in the Kakrak valley needs two more hands.', 'یک چوپان در دره ککرک دو دست دیگر کار دارد.'],
+    note: ['A shepherd in the Kakrak valley needs another pair of hands.', 'یک چوپان در دره ککرک دو دست دیگر کار دارد.'],
     hours: [6.5, 18.5],
   };
   r = 2.6;
@@ -85,8 +85,8 @@ export class Hoof extends Meet {
     void this.g.ui.say(
       'The shepherd',
       this.mem.n
-        ? ['It is you! This time her sister has a stone in her foot.', 'تو استی! این بار در پای خواهرش سنگ مانده.']
-        : ['She has a stone in her foot. Stroke her until she stands still, then pull it out.', 'در پایش سنگ مانده. نوازشش کن تا آرام شود، باز سنگ را بکش.'],
+        ? ["It's you! This time her sister has a stone in her hoof.", 'تو استی! این بار در پای خواهرش سنگ مانده.']
+        : ['She has a stone in her hoof. Stroke her until she stands still, then pull it out.', 'در پایش سنگ مانده. نوازشش کن تا آرام شود، باز سنگ را بکش.'],
       undefined,
       4.6,
     );
@@ -119,7 +119,7 @@ export class Hoof extends Meet {
           g.audio.play('dough_pat', { pos: this.w(0, 0.3, 0.8), vol: 0.5 });
           this.fear = clamp(this.fear + 0.3);
           if (this.pulls === 2)
-            void g.ui.say('The shepherd', ['The stone is moving! Good, keep her quiet.', 'سنگ شور خورد! خوب است، آرام نگاهش کن.'], undefined, 2.4);
+            void g.ui.say('The shepherd', ['The stone is moving! Good, keep her calm.', 'سنگ شور خورد! خوب است، آرام نگاهش کن.'], undefined, 2.4);
         } else {
           this.kick = 1;
           this.pulls = Math.max(0, this.pulls - 1);
@@ -160,10 +160,10 @@ export class Hoof extends Meet {
     this.L.friend('The shepherd of Kakrak', 1);
     this.g.audio.play('sherd', { pos: this.w(0, 0.2, 0.7), vol: 0.5 });
     this.L.put('qurut', n ? 2 : 1);
-    this.g.ui.toast(['Qurut', 'قروت'], ['Dried yogurt. It is in your bag.', 'در خریطه‌ات است.']);
+    this.g.ui.toast(['Qurut', 'قروت'], ['Dried yoghurt. It is in your bag.', 'در خریطه‌ات است.']);
     void this.g.ui.say(
       'The shepherd',
-      ['Such a small stone! God bless you. Take this qurut, it is made from her milk.', 'چی سنگ خردی! خیر ببینی. این قروت را بگیر، از شیر خودش است.'],
+      ["Such a small stone! God bless you. Take this qurut, it's made from her milk.", 'چی سنگ خردی! خیر ببینی. این قروت را بگیر، از شیر خودش است.'],
       undefined,
       4.6,
     );

@@ -3,10 +3,10 @@ import type { Row } from './info';
 export const GUN: Row[] = [
   [['Right click'], 'Aim the rifle', ['LT']],
   [['Left click'], 'Shoot', ['RT']],
-  [['R'], 'Load', ['RB']],
-  [['V'], 'While aiming: sights or shoulder', ['R3']],
-  [['Q'], 'While aiming: the other shoulder', ['LB']],
-  [['Wheel'], 'Change the gun', ['Y']],
+  [['R'], 'Reload', ['RB']],
+  [['V'], 'While aiming: sights or shoulder view', ['R3']],
+  [['Q'], 'While aiming: switch shoulder', ['LB']],
+  [['Wheel'], 'Switch guns', ['Y']],
   [['Shift'], 'With a scope: hold your breath', ['L3']],
   [['F'], 'Kick a man right in front of you', ['X']],
 ];
@@ -16,13 +16,13 @@ export const FRAG: Row[] = [[['3'], 'Hold to aim a grenade, let go to throw', ['
 export const MOUNT: Row[] = [
   [['Left click'], 'In the buggy: shoot', ['RB']],
   [['Right click'], 'In the buggy: aim', ['LB']],
-  [['Q'], 'In the buggy: change the gun', ['Y']],
+  [['Q'], 'In the buggy: switch guns', ['Y']],
   [[], 'In the buggy: horn', ['L3']],
   [[], 'In the buggy: back on its wheels', ['D-pad down']],
 ];
 export const CREEP: Row[] = [
-  [['1'], 'Arm sign: Noise', ['D-pad left']],
-  [['2'], 'Arm sign: Dark', ['D-pad up']],
+  [['1'], 'Hand signal: Noise', ['D-pad left']],
+  [['2'], 'Hand signal: Dark', ['D-pad up']],
   [['3'], 'Hold to aim a stone, let go to throw', ['D-pad right']],
   [['Q'], 'Dodge while moving', ['LB']],
   [['E'], 'Knock out from behind, pull a cable', ['Y']],

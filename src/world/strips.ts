@@ -179,7 +179,7 @@ export function roadStrips(all: Laid[], own?: Own) {
             z = P[i][1] + nz * d;
           q.p.push(x, Y[i][k] + up[i][k] + (r.paved ? 0.01 : 0.006), z);
           q.uv.push(d, L);
-          q.a.push((k === 0 || k === 6 ? 0 : 1) * a[i], Math.abs(d) / hw);
+          q.a.push((k === 0 || k === 6 ? 0 : 1) * a[i], Math.abs(d) / hw + (r.s === 'concrete' ? 4 : 0) /* the road shader lays slabs there */);
         });
         return o;
       };

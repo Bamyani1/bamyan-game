@@ -30,7 +30,7 @@ export class Donkey extends Act {
     dari: 'خر',
     icon: 'donkey',
     note: [
-      'Lead it with two sacks to the grocer for 90 afghani. Ride it when its back is free.',
+      'Lead him to the grocer with two sacks for 90 afghani. Ride him when his back is free.',
       'با دو بوجی پیش بقال ببرش، ۹۰ افغانی. وقتی پشتش خالی شد، سوارش شو.',
     ],
     hours: [5, 19.5],
@@ -142,8 +142,11 @@ export class Donkey extends Act {
       void this.g.ui.say(
         'The donkey man',
         this.paid
-          ? ['The donkey likes you. He does not like many people.', 'خر تو را خوش دارد. هر کس را خوش ندارد.']
-          : ['Bring these two sacks to the grocer. Walk in front and the donkey follows you.', 'این دو بوجی را به دکاندار ببر. تو پیش برو، خر از پشتت می‌آید.'],
+          ? ["The donkey likes you. He doesn't like many people.", 'خر تو را خوش دارد. هر کس را خوش ندارد.']
+          : [
+              'Take these two sacks to the grocer. Walk in front and the donkey will follow you.',
+              'این دو بوجی را به دکاندار ببر. تو پیش برو، خر از پشتت می‌آید.',
+            ],
         undefined,
         4,
       );
@@ -257,12 +260,12 @@ export class Donkey extends Act {
     }
     this.far = p.distanceTo(this.pos) > 45 ? this.far + dt : 0;
     if (this.far > 3) {
-      if (!this.left) g.ui.toast(['The donkey', 'خر'], ['You left him with his man.', 'پیش صاحبش ماندی‌اش.']);
+      if (!this.left) g.ui.toast(['The donkey', 'خر'], ['You left him with his owner.', 'پیش صاحبش ماندی‌اش.']);
       this.L.stop();
       return;
     }
     const keys: [string, Pair][] = [];
-    if (free && near < 2.4) keys.push(['Q', this.lead ? ['Let the rope go', 'ریسمان را ایلا کن'] : ['Take the rope', 'ریسمان را بگیر']]);
+    if (free && near < 2.4) keys.push(['Q', this.lead ? ['Let go of the rope', 'ریسمان را ایلا کن'] : ['Take the rope', 'ریسمان را بگیر']]);
     if (free && near < 1.6) keys.push(['R', ['Stroke him', 'نوازشش کن']]);
     if (this.ride) keys.push(['Shift', ['Trot', 'تیز رفتن']]);
     keys.push(['X', ['Leave him here', 'همینجا بمانش']]);

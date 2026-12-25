@@ -34,13 +34,13 @@ const HELP: [Pair, Pair][] = [
   [
     ['All the guns are yours', 'تمام تفنگ‌ها از تو است'],
     [
-      '{NextGun} brings the next one. {V} while you aim: through the sights.',
+      '{NextGun} for the next one. {V} while you aim: look through the sights.',
       'با {NextGun} تفنگ بعدی را بگیر. وقتی نشان می‌گیری، {V} دید را به نشانگاه می‌برد.',
     ],
   ],
   [
     ['Hand grenades', 'بم‌های دستی'],
-    ['Hold {3} and aim: the line shows where it flies. Let go to throw.', '{3} را بگیر و نشان بگیر: خط نشان می‌دهد که کجا می‌رود. ایلا کن تا پرتاب شود.'],
+    ['Hold {3} and aim: the line shows where it will fly. Let go to throw.', '{3} را بگیر و نشان بگیر: خط نشان می‌دهد که کجا می‌رود. ایلا کن تا پرتاب شود.'],
   ],
   [
     ['Practice fight', 'جنگ تمرینی'],
@@ -49,7 +49,7 @@ const HELP: [Pair, Pair][] = [
 ];
 const AIR: [Pair, Pair] = [
   ['Through the scope', 'از دوربین تفنگ'],
-  ['Keep {Shift} pressed to hold your breath, then it stands still.', '{Shift} را بگیر و نفست را بند کن، باز آرام می‌ماند.'],
+  ['Hold {Shift} to hold your breath and keep the scope still.', '{Shift} را بگیر و نفست را بند کن، باز آرام می‌ماند.'],
 ];
 const flat = (p: THREE.Vector3) => ({ x: p.x, z: p.z });
 /** Opens it and gives back what closes it. */

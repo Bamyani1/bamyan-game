@@ -7,7 +7,7 @@ const INK = '#f2efe2',
   BLUE = '#1b4f9b';
 /** How to get there, in both languages. The key itself stands beside the minivan. */
 export const HOW: [string, string] = [
-  'Stop beside the minivan. In your own car you drive there, on foot you take a seat in it. First finish your mission or job.',
+  'Stop beside the minivan. Drive there in your own car, or on foot ride in the minivan. Finish your mission or job first.',
   'پهلوی مینی‌بوس ایستاد شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول ماموریت یا کارت را تمام کن.',
 ];
 let made: Place[] | null = null;

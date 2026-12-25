@@ -12,7 +12,7 @@ export function ownKeys(s: HTMLElement, g: Game, redraw: () => void) {
     };
   say.setAttribute('role', 'status');
   tell(
-    'Pick a line, then press the key you want for it. Enter, Esc, the arrows and the numbers keep their work.',
+    "Pick a line, then press the key you want for it. Enter, Esc, the arrows and the numbers can't be changed.",
     'یک خط را انتخاب کن، باز دکمه دلخواهت را بزن. کار Enter، Esc، تیرها و نمبرها بدل نمی‌شود.',
   );
   const w = el('div', 'b-own', s),

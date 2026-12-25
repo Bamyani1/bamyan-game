@@ -134,7 +134,8 @@ export async function fight(m: Run, car: Vehicle, road: Road, van: Van, end: num
   const left = () => hunts.reduce((a, h) => a + (h.out ? 0 : h.tyres), 0),
     show = () => m.goal(...GOAL.pickups(left()), { left, way: false, nudge: NUDGE.nails });
   show();
-  m.chat([RIDE.calm, CHASE.nails]);
+  m.warn(CHASE.nails);
+  m.chat([RIDE.calm]);
   m.teach('road-nails', TEACH.nails, { when: () => cool <= 0 && hunts.some((h) => !h.out && behind(h.v) > 0 && behind(h.v) < 17), done: () => last > 0 });
   /** metres behind his bumper, below zero beside or before him */ const behind = (v: Vehicle) => {
     const dx = car.position.x - v.position.x,
@@ -257,7 +258,7 @@ export async function fight(m: Run, car: Vehicle, road: Road, van: Van, end: num
   });
   m.did();
   g.ui.meter(null);
-  m.chat([CHASE.both]);
+  m.warn(CHASE.both);
 }
 /** Until the van stands behind him. */
 export async function block(m: Run, car: Vehicle, road: Road, van: Van, end: number) {

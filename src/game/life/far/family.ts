@@ -35,7 +35,7 @@ export class Family extends Act {
     dari: 'عکس خانوادگی',
     icon: 'camera',
     note: [
-      'A family at the view point of Band-e Amir wants one picture with everybody in it. Call them, wait for the boys, and press at the right moment. Up to 30 afghani a picture.',
+      'A family at the viewpoint of Band-e Amir wants one picture with everybody in it. Call them, wait for the boys, and take it at the right moment. Up to 30 afghani a picture.',
       'یک فامیل در جای تماشای بند امیر یک عکس می‌خواهد که همه در آن باشند. صدایشان کن، منتظر بچه‌ها باش و سر وقت بزن. هر عکس تا ۳۰ افغانی.',
     ],
     hours: [7, 18],
@@ -256,14 +256,14 @@ export class Family extends Act {
     this.L.ui.panel({
       title: [this.info.title, this.info.dari],
       note: [
-        `Picture ${Math.min(SHOTS, this.n + 1)} of ${SHOTS}. ${S.inn < 5 ? `${S.inn} of 5 are in it` : S.size < 0.36 ? 'All five, but small. Go closer' : `${S.eyes} of 5 look at you`}`,
+        `Picture ${Math.min(SHOTS, this.n + 1)} of ${SHOTS}. ${S.inn < 5 ? `${S.inn} of 5 in the picture` : S.size < 0.36 ? 'All five, but too small. Go closer' : `${S.eyes} of 5 looking at you`}`,
         `عکس ${digits(Math.min(SHOTS, this.n + 1))} از ${digits(SHOTS)}. ${S.inn < 5 ? `${digits(S.inn)} از ۵ نفر در عکس است` : S.size < 0.36 ? 'هر پنج استند، مگر خرد. نزدیک‌تر برو' : `${digits(S.eyes)} از ۵ نفر طرفت سیل می‌کند`}`,
       ],
       main: ['E', ['Take the picture', 'عکس بگیر']],
       keys: [
         ['A D', ['Step aside', 'پس شو']],
         ['W S', ['Closer, back', 'نزدیک، دور']],
-        ['Q', this.call > 0 ? ['They have just heard you', 'همین حالا شنیدندت'] : ['Look here!', 'اینجا سیل کنید!']],
+        ['Q', this.call > 0 ? ["They've already heard you", 'همین حالا شنیدندت'] : ['Look here!', 'اینجا سیل کنید!']],
         ['X', ['Leave', 'برو']],
       ],
     });
@@ -283,12 +283,12 @@ export class Family extends Act {
     void g.ui.say(
       inn < 5 ? 'The mother' : eyes === 5 ? 'The grandmother' : 'The father',
       inn < 5
-        ? ['Somebody is missing in this picture!', 'در این عکس یک کس نیست!']
+        ? ["Someone's missing from this picture!", 'در این عکس یک کس نیست!']
         : eyes === 5
-          ? ['Everybody is looking, even my son! This one goes on the wall.', 'همه سیل می‌کنند، حتی بچیم! این را در دیوار می‌زنیم.']
+          ? ["Everybody's looking, even my son! This one goes on the wall.", 'همه سیل می‌کنند، حتی بچیم! این را در دیوار می‌زنیم.']
           : eyes > 2
             ? ['Good, good. But one of us is looking away.', 'خوب، خوب است. مگر یکی ما طرف دیگر سیل می‌کند.']
-            : ['Nobody is looking at the camera!', 'هیچ کس طرف کمره سیل نمی‌کند!'],
+            : ["Nobody's looking at the camera!", 'هیچ کس طرف کمره سیل نمی‌کند!'],
       undefined,
       3,
     );

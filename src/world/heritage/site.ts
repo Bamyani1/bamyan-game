@@ -267,7 +267,7 @@ const TEXT: [string, string[], string, string[]][] = [
     'مغاره‌های بامیان',
     ['راهبان بودایی این مغاره‌ها را در سنگ کنده‌اند', 'بعدها مردم اینجا زندگی کردند، سیاهی از دود است', 'لطفاً روی دیوارها ننویسید'],
     'The caves of Bamyan',
-    ['Cut into the rock by Buddhist monks', 'Later people lived here, the black is soot', 'Please do not write on the walls'],
+    ['Cut into the rock by Buddhist monks', 'People lived here later. The black is soot', 'Please do not write on the walls'],
   ],
   [
     'توته‌های مجسمه‌ها',

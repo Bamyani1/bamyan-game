@@ -98,7 +98,7 @@ async function match(m: Run, t: Stand, p: Print, o: { goal: Pair; stones?: boole
     const j = judge(g, t);
     if (!j.good) {
       g.audio.play('ui_click');
-      g.ui.toast(['Not yet', 'هنوز نی'], ['The edges of the picture must join the view behind it.', 'کنارهای عکس باید با منظره پشت سرش یکی شود.']);
+      g.ui.toast(['Not yet', 'هنوز نی'], ['The edges of the picture must line up with the view behind it.', 'کنارهای عکس باید با منظره پشت سرش یکی شود.']);
       return;
     }
     done = true;
@@ -125,7 +125,7 @@ async function match(m: Run, t: Stand, p: Print, o: { goal: Pair; stones?: boole
     if (far > 70 !== away) {
       away = far > 70;
       if (away) {
-        m.goal(['Go back to the place of the picture', 'پس به جای عکس برو']);
+        m.goal(['Go back to where the picture was taken', 'پس به جای عکس برو']);
         m.mark('goal', e, 'objective');
       } else {
         m.goal(o.goal, ['P holds the picture up. Q looks through it.', '{P} عکس را بالا می‌گیرد. با {Q} از میانش سیل می‌کنی.']);
@@ -136,7 +136,7 @@ async function match(m: Run, t: Stand, p: Print, o: { goal: Pair; stones?: boole
       const j = judge(g, t);
       p.show(g.input.down('KeyQ') ? 'thin' : 'full', j.good);
       g.ui.photoGood(j.good);
-      p.tell(j.good ? ['The edges agree. Click!', 'کنارها یکی شد. عکس بگیر!'] : j.hint, j.score, g.settings.dari);
+      p.tell(j.good ? ['The edges line up. Click!', 'کنارها یکی شد. عکس بگیر!'] : j.hint, j.score, g.settings.dari);
       if (g.input.pressed('KeyE')) shoot();
     }
     if (told === 0 && clock > 45) {
@@ -255,23 +255,23 @@ export const photo: Mission = {
             dari: 'این سه عکس صخره را استادم پنجاه سال پیش گرفته بود.',
             secs: 5.6,
           },
-          { cam: c.a, who: N, text: 'Can they help us to find the second hand?', dari: 'با این‌ها دست دوم را یافته می‌توانیم؟' },
+          { cam: c.a, who: N, text: 'Can they help us find the second hand?', dari: 'با این‌ها دست دوم را یافته می‌توانیم؟' },
           {
             cam: c.b,
             who: Z,
-            text: 'Perhaps. In those days the second hand was maybe still in the cliff. Then one of the pictures shows it.',
+            text: 'Perhaps. The second hand may still have been in the cliff in those days. Then one of the pictures will show it.',
             dari: 'شاید. آن وقت دست دوم شاید هنوز در صخره بود. پس در یکی از عکس‌ها معلوم می‌شود.',
             secs: 5.2,
           },
           {
             who: Z,
-            text: 'Stand where he stood, and compare each picture with the cliff. Then you see what was there.',
+            text: 'Stand where he stood, and compare each picture with the cliff. Then you will see what was there.',
             dari: 'همانجا ایستاد شو که او ایستاده بود، و هر عکس را با صخره برابر کن. باز می‌بینی آنجا چی بود.',
             secs: 7.2,
           },
           { cam: c.a, who: N, text: 'How do I find the place where he stood?', dari: 'جایی را که ایستاده بود، چطور پیدا کنم؟' },
           { cam: c.b, who: Z, text: 'At each place he left three stones, one on top of the other.', dari: 'در هر جای سه سنگ را سر به سر ماند.', secs: 5.2 },
-          { cam: c.a, who: N, text: 'Are you not coming, Ustad?', dari: 'شما نمی‌آیید، استاد؟', secs: 2.2 },
+          { cam: c.a, who: N, text: "Aren't you coming, Ustad?", dari: 'شما نمی‌آیید، استاد؟', secs: 2.2 },
           {
             cam: c.b,
             who: Z,
@@ -312,7 +312,7 @@ export const photo: Mission = {
           {
             cam: c.b,
             who: F,
-            text: 'Please do not move! You are standing on my tape measure.',
+            text: "Please don't move! You're standing on my tape measure.",
             dari: 'لطفاً شور نخور! سر فیته مترم ایستاده‌ای.',
             do: () => void f.play('talk_a', { loop: true }),
           },
@@ -320,20 +320,20 @@ export const photo: Mission = {
           {
             cam: c.b,
             who: F,
-            text: 'No, I am measuring the hill. I am Farid, from the university.',
+            text: "No, I'm measuring the hill. I'm Farid, from the university.",
             dari: 'نی، تپه را اندازه می‌گیرم. مه فرید استم، از پوهنتون.',
             secs: 5,
           },
           {
             cam: c.a,
             who: N,
-            text: 'Then help me. Fifty years ago somebody took a picture here. I am looking for the exact place.',
+            text: "Then maybe you can help me. Fifty years ago somebody took a picture here. I'm looking for the exact place.",
             dari: 'پس کمکم کن. پنجاه سال پیش کسی اینجا عکس گرفته. جای دقیقش را می‌پالم.',
           },
           {
             cam: c.b,
             who: F,
-            text: 'Hold the picture up in front of you. When the picture and the real cliff fit together, you are in the right place.',
+            text: "Hold the picture up in front of you. When it lines up with the real cliff, you're in the right place.",
             dari: 'عکس را پیش رویت بگیر. وقتی عکس و صخره راستی به هم جور آمد، جایت درست است.',
             secs: 7,
           },
@@ -343,7 +343,7 @@ export const photo: Mission = {
         g.ui.toast(
           ['The old picture', 'عکس کهنه'],
           [
-            'P holds it up and puts it down. Walk and turn until its edges join the view.',
+            'P holds it up and puts it down. Walk and turn until its edges line up with the view.',
             '{P} آن را بالا و پایین می‌کند. راه برو و دور بخور تا کنارهایش با منظره یکی شود.',
           ],
         );
@@ -356,7 +356,7 @@ export const photo: Mission = {
         await then(m, CLIFF, print, [
           {
             who: F,
-            text: 'In this picture both statues are still there! I only know the empty niches.',
+            text: "In this picture both statues are still there! I've only ever seen the empty niches.",
             dari: 'در این عکس هر دو پیکره هنوز است! مه فقط طاق‌های خالی را دیده‌ام.',
             secs: 5,
           },
@@ -374,7 +374,7 @@ export const photo: Mission = {
               ).a();
             },
             who: N,
-            text: 'Everything is too far away here. I cannot see the hand in this one.',
+            text: "Everything's too far away here. I can't see the hand in this one.",
             dari: 'اینجا همه چیز بسیار دور است. در این عکس دست معلوم نمی‌شود.',
             secs: 5,
           },
@@ -386,7 +386,7 @@ export const photo: Mission = {
                 () => f.position,
               ).b(),
             who: F,
-            text: 'Were the other two taken from nearer? Then I will come and measure there too.',
+            text: "Were the other two taken closer to the cliff? Then I'll come and measure there too.",
             dari: 'دو عکس دیگر از نزدیک گرفته شده؟ پس مه هم می‌آیم و آنجا را اندازه می‌گیرم.',
             secs: 5,
           },
@@ -407,7 +407,7 @@ export const photo: Mission = {
         m.chat([
           [
             B + ' (phone)',
-            'Jan Mohsen! Ustad Zahra says I must look for three stones. There are hundreds of stones here!',
+            'Jan Mohsen! Ustad Zahra says I have to look for three stones. There are hundreds of stones here!',
             'جان محسن! استاد زهرا می‌گوید سه سنگ را بپالم. اینجا صدها سنگ است!',
           ],
         ]);
@@ -447,10 +447,10 @@ export const photo: Mission = {
           {
             cam: c.a,
             who: N,
-            text: 'Yes, but first we must find the place. This picture was taken from far away, with a long lens.',
+            text: 'Yes, but first we have to find the place. This picture was taken from far away, with a long lens.',
             dari: 'بلی، مگر اول باید جایش را پیدا کنیم. این عکس را از دور گرفته، با لنز دراز.',
           },
-          { cam: () => kid(m, b), who: B, text: 'What is a long lens?', dari: 'لنز دراز چیست؟', secs: 2.2 },
+          { cam: () => kid(m, b), who: B, text: "What's a long lens?", dari: 'لنز دراز چیست؟', secs: 2.2 },
           { cam: c.a, who: N, text: 'It makes faraway things look near.', dari: 'چیزهای دور را نزدیک نشان می‌دهد.', secs: 4 },
         ]);
         void b.play(null);
@@ -460,14 +460,14 @@ export const photo: Mission = {
           goal: ['Find the place of the second picture', 'جای عکس دوم را پیدا کن'],
           stones: true,
           late: [
-            'It is near the road, on the side of the cliff. Look for three stones, one on top of the other.',
+            'It is near the road, on the side towards the cliff. Look for three stones, one on top of the other.',
             'نزدیک سرک است، طرف کوه. سه سنگ را بپال که سر به سر مانده شده.',
           ],
         });
         b.follow(null);
         await then(m, NICHE, print, [
           { secs: 0.8 },
-          { who: B, text: 'He is so big! Show me again.', dari: 'چقدر کلان است! باز نشانم بده.', secs: 3 },
+          { who: B, text: "He's so big! Show me again.", dari: 'چقدر کلان است! باز نشانم بده.', secs: 3 },
           {
             cam: () => {
               const p = P.position;
@@ -504,7 +504,7 @@ export const photo: Mission = {
                 () => b.position,
               ).a(),
             who: N,
-            text: 'The second hand is not in this one either. The last picture shows Shahmama, the smaller statue.',
+            text: "The second hand isn't in this one either. The last picture shows Shahmama, the smaller statue.",
             dari: 'در این هم دست دوم نیست. عکس آخر از شهمامه است، پیکره خردتر.',
           },
         ]);
@@ -544,19 +544,19 @@ export const photo: Mission = {
           {
             cam: () => m.shot(() => P.position, P.yaw, { az: 0.6, d: 2.2, h: 1.6, look: 1.45, fov: 38 }),
             who: N,
-            text: 'Ustad, I am at Shahmama. I cannot find the three stones.',
+            text: "Ustad, I'm at Shahmama. I can't find the three stones.",
             dari: 'استاد، پیش شهمامه استم. سه سنگ را پیدا نمی‌کنم.',
             secs: 4.8,
           },
           {
             who: Z + ' (phone)',
-            text: 'They are not there any more. Goats knocked them over long ago.',
+            text: "They're not there any more. Goats knocked them over long ago.",
             dari: 'دیگر نیست. بزها بسیار سال پیش چپه‌اش کردند.',
             secs: 5.4,
           },
           {
             who: Z + ' (phone)',
-            text: 'You must find the place yourself. Walk slowly, and compare the picture with the cliff.',
+            text: "You'll have to find the place yourself. Walk slowly, and compare the picture with the cliff.",
             dari: 'باید جایش را خودت پیدا کنی. آهسته راه برو و عکس را با صخره برابر کن.',
             secs: 4.8,
           },
@@ -575,7 +575,7 @@ export const photo: Mission = {
               return m.shot(() => P.position, P.yaw, { az: 0.5, d: 2, h: 1.6, look: 1.5, fov: 34 });
             },
             who: N,
-            text: 'Ustad, there is a girl in this picture.',
+            text: "Ustad, there's a girl in this picture.",
             dari: 'استاد، در این عکس یک دختر است.',
             secs: 3.4,
           },
@@ -588,7 +588,7 @@ export const photo: Mission = {
           { do: () => card(m, print, true), secs: 1.4 },
           {
             who: N,
-            text: 'She is eight or nine. She is holding something in a scarf, very carefully.',
+            text: "She's eight or nine. She's holding something wrapped in a scarf, very carefully.",
             dari: 'هشت یا نه ساله است. یک چیز را در دستمال پیچانده و بسیار به احتیاط گرفته.',
             secs: 6,
           },
@@ -612,7 +612,7 @@ export const photo: Mission = {
         m.chat([
           [
             Z + ' (phone)',
-            'Then that may be the second hand! We must find this girl. Ask your uncle, he knows everybody here.',
+            'Then that may be the second hand! We have to find this girl. Ask your uncle, he knows everybody here.',
             'پس شاید همان دست دوم باشد! باید این دختر را پیدا کنیم. از کاکایت پرسان کن، او همه را می‌شناسد.',
           ],
         ]);
@@ -671,7 +671,7 @@ export const photo: Mission = {
             },
           },
           { cam: c.b, do: () => card(m, print, true), secs: 1.2 },
-          { who: K, text: 'Where are my glasses? No, I do not need them. That is Gul!', dari: 'عینکم کجاست؟ نی، کار نیست. این خو گل است!', secs: 4.6 },
+          { who: K, text: "Where are my glasses? No, I don't need them. That's Gul!", dari: 'عینکم کجاست؟ نی، کار نیست. این خو گل است!', secs: 4.6 },
           {
             who: K,
             text: 'She once hit me with a snowball, and there was a stone in it! It still hurts when it rains.',
@@ -683,15 +683,15 @@ export const photo: Mission = {
           {
             cam: c.b,
             who: K,
-            text: 'In the war her family left the valley, like many others. Perhaps she has come back. I do not know.',
+            text: "Her family left the valley in the war, like many others. Maybe she's come back. I don't know.",
             dari: 'در جنگ فامیلش از دره رفت، مثل بسیار مردم. شاید پس آمده باشد. نمی‌فهمم.',
             secs: 5,
           },
           {
             who: K,
-            text: 'But you are the second one today who asks me about her!',
+            text: "But you're the second person today to ask me about her!",
             dari: 'مگر تو امروز نفر دوم استی که از او پرسان می‌کنی!',
-            secs: 8,
+            secs: 5.2,
             do: () => {
               his.up(1.6);
               g.audio.play('sip', { pos: k.position });
@@ -705,14 +705,14 @@ export const photo: Mission = {
           {
             cam: c.a,
             who: N,
-            text: 'Why does he have this picture? What does he want from her?',
+            text: 'Why does he have this picture? What does he want with her?',
             dari: 'این عکس پیش او چی می‌کند؟ از او چی می‌خواهد؟',
             secs: 3.6,
           },
           {
             cam: c.b,
             who: K,
-            text: 'I asked him that too. He only smiled. I do not trust him.',
+            text: "I asked him that too. He only smiled. I don't trust him.",
             dari: 'مه هم همین را پرسان کردم. فقط خنده کرد. سرش باور ندارم.',
             secs: 6,
           },

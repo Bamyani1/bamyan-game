@@ -184,7 +184,7 @@ export class ClothesShop extends Dress {
   get news(): Pair {
     const [s, id] = clothOffer(this.today).split(':'),
       c = CLOTHES.find((q) => q.slot === s)?.list.find((q) => q.id === id);
-    return c && !hasCloth(this.own, s as 'suit', c) ? [`Today cheaper: ${c.name.toLowerCase()}. `, `امروز ارزان‌تر: ${c.dari ?? COLOUR[c.name]}. `] : ['', ''];
+    return c && !hasCloth(this.own, s as 'suit', c) ? [`Cheaper today: ${c.name.toLowerCase()}. `, `امروز ارزان‌تر: ${c.dari ?? COLOUR[c.name]}. `] : ['', ''];
   }
   /** In the middle of the shop, facing the street. The frame of a shop starts at a corner of its front, with z towards the street. */
   find(): Spot {
@@ -212,7 +212,7 @@ export class ClothesShop extends Dress {
     this.g.ui.hush();
     void this.g.ui.say(
       this.who,
-      ['You do not have enough money for that. Never mind, come again.', 'پیسه‌ات برای این کم است. خیر است، باز بیا.'],
+      ["You don't have enough money for that. Never mind, come again.", 'پیسه‌ات برای این کم است. خیر است، باز بیا.'],
       undefined,
       2.8,
     );

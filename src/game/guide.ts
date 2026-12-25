@@ -19,8 +19,8 @@ const STUCK = [35, 45, 60],
   KEY = 'bamyan.learned';
 const CODE: Record<string, string> = { Shift: 'ShiftLeft' },
   code = (k: string) => CODE[k] ?? (/^[A-Z]$/.test(k) ? 'Key' + k : /^\d$/.test(k) ? 'Digit' + k : k);
-/** The keys that a hint names, from its Dari side, where each stands in braces. */
-const keysIn = (t?: Pair) => [...(t?.[1] ?? '').matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+/** The keys that a hint names, where each stands in braces, in either language. */
+const keysIn = (t?: Pair) => [...`${t?.[0] ?? ''} ${t?.[1] ?? ''}`.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 const used = (g: Game, keys: string[]) => {
   const i = g.input,
     m = i.mouse;

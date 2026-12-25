@@ -24,15 +24,15 @@ const GUESTS: Guest[] = [
     m: 'man_b',
     n: 'The truck driver',
     fa: 'دریور لاری',
-    yes: ['Yes, just as I like it. For this tea I drive over two passes.', 'بلی، همین‌طور خوش دارم. از خاطر این چای از دو کوتل تیر می‌شوم.'],
-    no: ['This is not what I ordered.', 'مه این را نخواسته بودم.'],
+    yes: ["Just how I like it. I'd cross two passes for this tea.", 'بلی، همین‌طور خوش دارم. از خاطر این چای از دو کوتل تیر می‌شوم.'],
+    no: ["That's not what I ordered.", 'مه این را نخواسته بودم.'],
   },
   {
     m: 'elder_man',
     n: 'The old traveller',
     fa: 'مسافر پیر',
     yes: ['Exactly right. You listened well.', 'درست همین. خوب گوش کرده بودی.'],
-    no: ['No, my son. You did not listen.', 'نی، بچیم. گوش نکرده بودی.'],
+    no: ["No, my son. You didn't listen.", 'نی، بچیم. گوش نکرده بودی.'],
   },
   {
     m: 'woman_c',
@@ -55,7 +55,7 @@ const say = (o: Order, k: number): Pair => {
   return [
     [
       `${t}, ${s}${c}.`,
-      `For me ${t.toLowerCase()}, please, with ${s}${c.replace(', with', ' and')}.`,
+      `${t} for me, please, with ${s}${c.replace(', with', ' and')}.`,
       `One ${t.toLowerCase()}, please. ${s[0].toUpperCase()}${s.slice(1)}${c}.`,
     ][k % 3],
     [`${wish(o)}.`, `برای مه ${wish(o)}، لطفاً.`, `یک ${wish(o)}، لطفاً.`][k % 3],
@@ -69,7 +69,7 @@ export class RoadTea extends Act {
     dari: 'چای دادن در شهر ضحاک',
     icon: 'tea',
     note: [
-      'The tea man on the road below Shahr-e Zuhak needs a break. Remember what every guest wants and pour it. 15 afghani for a glass as it was ordered.',
+      'The tea man on the road below Shahr-e Zuhak needs a break. Remember what every guest wants and pour it. 15 afghani for every glass you get right.',
       'چای‌والا در سرک زیر شهر ضحاک دم می‌گیرد. یادت باشد هر مهمان چی می‌خواهد و برایش بریز. برای هر گیلاس درست ۱۵ افغانی.',
     ],
     hours: [6, 19],
@@ -375,13 +375,13 @@ export class RoadTea extends Act {
       return;
     }
     this.closed = true;
-    if (this.good === ROUNDS * 3) this.L.pay(30, ['Every glass as it was ordered', 'هر گیلاس همان بود که خواسته بودند']);
+    if (this.good === ROUNDS * 3) this.L.pay(30, ['Every glass as ordered', 'هر گیلاس همان بود که خواسته بودند']);
     this.L.done('roadtea', this.good);
     this.L.friend('The tea man', 1);
     g.ui.toast(
       [this.info.title, this.info.dari],
       [
-        `${this.earned} afghani, ${this.good} of ${ROUNDS * 3} glasses as they were ordered.`,
+        `${this.earned} afghani, ${this.good} of ${ROUNDS * 3} glasses as ordered.`,
         `${digits(this.earned)} افغانی، ${digits(this.good)} از ${digits(ROUNDS * 3)} گیلاس همان بود که خواسته بودند.`,
       ],
     );
@@ -389,7 +389,7 @@ export class RoadTea extends Act {
       'The tea man',
       this.good > 7
         ? ['Very good! Nobody even asked for me.', 'بسیار خوب! هیچ کس از مه پرسان نکرد.']
-        : ['Thank you. They are asking when I come back.', 'تشکر. پرسان می‌کنند که مه چی وقت پس می‌آیم.'],
+        : ["Thank you. They keep asking when I'll be back.", 'تشکر. پرسان می‌کنند که مه چی وقت پس می‌آیم.'],
       undefined,
       3.6,
     );

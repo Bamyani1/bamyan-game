@@ -939,7 +939,7 @@ const M: TaleMission = {
           safe = () => flat(P.position, bags) < 1.9;
         K.through = 0;
         void g.ui.fade(0, 0.7);
-        g.audio.music('chase');
+        g.audio.music('tense');
         m.tip = TIP.chain;
         m.after(() => {
           m.tip = null;
@@ -950,6 +950,7 @@ const M: TaleMission = {
         m.mark('goal', bags, 'objective', MARK.bags, true);
         let t = 0;
         await m.until((dt) => !g.ui.titled && ((t += dt) > 14 || (t > 2 && safe())));
+        g.audio.music('chase');
         g.ui.unmark('goal');
         m.did();
         m.teach('down', TEACH.down, { when: safe, done: () => P.crouching });
@@ -964,14 +965,13 @@ const M: TaleMission = {
         for (let k = 1; k <= 2; k++) {
           m.goal(...GOAL.stop(k), { left: () => c.truck?.car.health ?? 1, nudge: line(m, NUDGE.stop), way: false });
           const ok = await c.fight(hold);
-          if (!ok) {
-            K.through++;
-            chat(m, CHAIN.through);
-          } else m.did();
+          if (!ok) K.through++;
+          else m.did();
           if (k === 1) {
-            chat(m, ok ? CHAIN.second : CHAIN.after);
+            m.warn(line(m, ok ? CHAIN.second : CHAIN.after));
             await m.wait(4);
           }
+          if (!ok) chat(m, CHAIN.through);
         }
         g.ui.meter(null);
         g.audio.music('tense');

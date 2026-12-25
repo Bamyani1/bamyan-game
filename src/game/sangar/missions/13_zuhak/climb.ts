@@ -244,6 +244,8 @@ export class Ascent {
     return at && { x: at[0], z: at[1], low: W.floorAt(at[0], at[1]) - p.y, l, dam };
   }
   private fell = 0;
+  private tried = 0;
+  private foot = { x: 0, z: 0 };
   private helping = false;
   private lost = 0;
   /** Over the edge of the dam and on its steep side in the dark, he would not get up again: he comes back to the middle of the path. */
@@ -253,9 +255,16 @@ export class Ascent {
       P = g.player,
       b = this.beside(P.position);
     this.fell = b && !this.helping && (b.low > 2.6 || (b.dam && b.l > 2.2 && b.low > 1.2)) ? this.fell + dt : 0;
-    if (this.fell < 0.7 || !b) return;
+    /* lower down he can stand at its foot, one to two and a half metres under the path: whoever pushes on there and stays on the same spot gets up too */ const p =
+        P.position,
+      i = g.input.move;
+    if (!b || this.helping || b.low < 1 || flat(p, this.foot) > 3) {
+      this.tried = 0;
+      this.foot = { x: p.x, z: p.z };
+    } else if (Math.hypot(i.x, i.y) > 0.4) this.tried += dt;
+    if ((this.fell < 0.7 && this.tried < 4) || !b) return;
     this.helping = true;
-    this.fell = 0;
+    this.fell = this.tried = 0;
     void g.ui
       .fade(1, 0.3)
       .then(() => {
