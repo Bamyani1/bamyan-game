@@ -79,5 +79,5 @@ export const NOTE = {
   hot: [['Too hot', 'بسیار گرم است'], ['Go round the fire.', 'از دور آتش برو.']],
 } satisfies Record<string, [Pair, Pair]>;
 export const LABEL = {
-  yard: ['The gate', 'دروازه'], bridge: ['To the west bridge', 'طرف پل غربی'], corner: ['Behind the corner', 'پشت کنج'], home: [`${L}'s house`, `خانه ${MATE.dari}`], far: ['Other bank', 'آن طرف دریا'], send: [`Send ${WOLF.name}`, `${WOLF.dari} را روان کن`], lift: ['Lift the beam', 'دستک را بالا کن'], knock: ['Knock him out', 'بی‌هوشش کن'], eyes: ['Somebody sees something', 'کسی چیزی می‌بیند'],
+  yard: ['The gate', 'دروازه'], bridge: ['To the west bridge', 'طرف پل غربی'], corner: ['Behind the corner', 'پشت کنج'], way: [`To ${L}'s house`, `طرف خانه ${MATE.dari}`], haji: ['Haji Murad', 'حاجی مراد'], home: [`${L}'s house`, `خانه ${MATE.dari}`], far: ['Other bank', 'آن طرف دریا'], send: [`Send ${WOLF.name}`, `${WOLF.dari} را روان کن`], lift: ['Lift the beam', 'دستک را بالا کن'], knock: ['Knock him out', 'بی‌هوشش کن'], eyes: ['Somebody sees something', 'کسی چیزی می‌بیند'],
 } satisfies Record<string, Pair>;

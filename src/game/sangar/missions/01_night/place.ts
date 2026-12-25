@@ -24,7 +24,7 @@ export const COLUMN: P2[] = [[-333, -620], [-318, -330], [-301, -120], [-262, -8
 export const AWAY: P2[] = [[-50.6, -170.5], [-54.5, -182], [-59, -192], [-40, -204], [20, -209], [150, -223]];
 /** What burns in the bazaar. The numbers are the fronts of real houses along the road. */
 export const FIRES: (Blaze & { roof?: number })[] = [
-  { x: -196.5, z: -114.6, yaw: 0.54, wide: 4, size: 2.2 }, { x: -158, z: -135.2, yaw: 0.54, wide: 9, size: 3.2 }, { x: -160, z: -139, yaw: 0.54, wide: 6, size: 3.4, roof: 3.4, smoke: 1.4 },
+  { x: -158, z: -135.2, yaw: 0.54, wide: 9, size: 3.2 }, { x: -160, z: -139, yaw: 0.54, wide: 6, size: 3.4, roof: 3.4, smoke: 1.4 },
   { x: -149.8, z: -121.2, yaw: 0.44, wide: 6, size: 2.6 }, { x: -140.5, z: -139.5, yaw: 0.6, wide: 1.6, size: 1.5, smoke: 0.7 }, { x: -111, z: -167.3, yaw: 0.68, wide: 8, size: 3.6, sky: 70 }, { x: -113, z: -171, yaw: 0.68, wide: 7, size: 4.4, roof: 3.3, smoke: 1.5 },
   { x: -111.8, z: -142.7, yaw: 0.58, wide: 5, size: 2.4 }, { x: -83, z: -167.7, yaw: 0.58, wide: 9, size: 3.2 }, { x: -61, z: -201.9, yaw: 0.57, wide: 7, size: 2.8 },
   { x: 62, z: -236, wide: 8, size: 6, smoke: 1.3, sky: 95 }, { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
@@ -39,7 +39,7 @@ export const UPHILL: Runner[] = [
 /** The bazaar empties towards the fields in the west. */
 export const STREET: Runner[] = [
   { model: 'man_a', look: 1, from: [-150, -131], way: [[-176, -113], [-212, -88], [-228, -66]] }, { model: 'woman_a', look: 3, from: [-147, -128], way: [[-174, -110], [-210, -86], [-226, -64]], at: 0.6 }, { model: 'man_c', look: 3, from: [-128, -144], way: [[-150, -130], [-184, -106], [-214, -84]], at: 1.5 }, { model: 'elder_man', look: 1, from: [-165, -128], way: [[-168, -119], [-196, -99], [-224, -72]], at: 2.2 },
-  { model: 'woman_c', look: 2, from: [-119, -150], way: [[-148, -131], [-182, -107], [-216, -83]], at: 5 }, { model: 'man_b', look: 2, from: [-116, -152], way: [[-146, -133], [-180, -109], [-214, -85]], at: 5.5 },
+  { model: 'woman_c', look: 2, from: [-119, -150], way: [[-148, -131], [-182, -107], [-216, -83]], at: 5 }, { model: 'man_b', look: 2, from: [-116, -152], way: [[-146, -133], [-180, -109], [-214, -85]], at: 5.5 }, { model: 'man_a', look: 5, from: [-141, -140], way: [[-162, -124], [-192, -103], [-222, -78]], at: 8 },
 ];
 export const STREET2: Runner[] = [
   { model: 'man_b', look: 4, from: [-84, -176], way: [[-108, -160], [-150, -131], [-200, -96]] }, { model: 'woman_b', look: 3, from: [-82, -178], way: [[-106, -161], [-148, -132], [-198, -98]], at: 0.7 }, { model: 'man_a', look: 3, from: [-92, -170], way: [[-112, -156], [-152, -128], [-202, -94]], at: 2 }, { model: 'woman_a', look: 4, from: [-70, -186], way: [[-104, -164], [-146, -135], [-196, -100]], at: 3.4 },
