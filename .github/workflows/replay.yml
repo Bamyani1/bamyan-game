@@ -54,7 +54,6 @@ jobs:
       - env: { JOB: '${{ matrix.job }}', BLIND: '1', DARK: '1', FAST: "${{ inputs.fast || '4' }}", LONG: '40', SLOW: '3' }
         run: |
           # one more try after a failure, said openly: these computers are shared and now and then slow
-          [[ $JOB = pad:* ]] && FAST=1 # these measure by the real clock
           for TRY in 1 2; do
             npm run replay -- "$JOB" | tee out.txt; CODE=${PIPESTATUS[0]}; LINE=$(grep -E '^(PASS|FAILED) ' out.txt | tr -s ' '); mkdir -p logs/$TRY; cp work/replay/*.txt logs/$TRY/
             if [ $CODE = 0 ]; then echo "::notice::$LINE, try $TRY"; exit 0; fi
