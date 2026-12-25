@@ -204,7 +204,7 @@ export const TIP = {
 /** Why it was lost. */
 export const LOST = { alone: ['Qader was faster. He knows how you come.', 'قادر تیزتر بود. می‌داند که تو چطور می‌آیی.'] as Pair, down: ['You fell on the hill.', 'سر تپه افتادی.'] as Pair };
 /** After the end, for the card with the numbers. */
-export const FACTS = { trucks: 'Gun trucks stopped', carried: 'Friends carried off', help: 'Asked for help' };
+export const FACTS = { carried: ['Friends carried off', 'رفیق‌هایی که بردند'], help: ['Asked for help', 'چند بار کمک خواستی'] } satisfies Record<string, Pair>;
 /** The row of the key help that only this mission has. Its Dari is in src/ui/dari.ts. */
 export const WOLF_KEY = 'Gorgak: pull a guard down';
 export const DAWN: Pair = ['At dawn, on top of Shahr-e Gholghola', 'دم صبح، سر شهر غلغله'];

@@ -11,3 +11,7 @@ export const readTime = (en: string, fa = '') => { const a = en.length / 12, b =
 export const titleTime = (sub?: Words) => Math.max(4.4, Math.min(6, 1 + readTime(en(sub), fa(sub))));
 /** A number for a Dari line. */
 export const digits = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
+/** What was counted, and how much of it: a line of the card at the end of a mission. */
+export type Fact = [what: Pair, much: Pair];
+/** The second half of a Fact: a number, so many of so many, minutes and seconds. */
+export const num = (n: number | string): Pair => [String(n), digits(n)], outOf = (n: number, all: number): Pair => [`${n} of ${all}`, `${digits(n)} از ${digits(all)}`], took = (secs: number): Pair => { const s = Math.round(secs); return num(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); };

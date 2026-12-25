@@ -1,5 +1,5 @@
 /** Shared contract. Every system talks to the others only through `Game` and these interfaces. */
-import type { Beside } from './beside'; import type { Pair } from './read'; import type * as THREE from 'three';
+import type { Beside } from './beside'; import type { Fact, Pair } from './read'; import type * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Engine } from './engine';
 import type { Physics } from './physics';
@@ -167,7 +167,7 @@ export interface UiApi {
   toast(title: Pair, body?: Pair): void;
   /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: Pair, body: Pair): void;
   banner(title: string, sub?: Pair, kind?: 'start' | 'pass' | 'fail'): void;
-  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter: then it answers true. */ card(title: string, sub: Pair, kind: 'pass' | 'fail', o?: { facts?: [string, string][]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number }): Promise<boolean>;
+  /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter: then it answers true. */ card(title: string, sub: Pair, kind: 'pass' | 'fail', o?: { facts?: Fact[]; /** what to do better */ tip?: Pair; key?: Pair; secs?: number }): Promise<boolean>;
   mark(m: MarkerOpts): void; unmark(id: string): void;
   timer(secs: number | null): void;
   /** One big word in the middle for a moment: 3, 2, 1, go. */

@@ -106,3 +106,5 @@ export const LOST = {
   fight: ['Do not run on the open street. Kneel behind a stone wall, shoot, and kneel again.', 'در سرک باز ندو. پشت دیوار سنگی خم شو، فیر کن و باز خم شو.'] as Pair,
   gun: ['Behind a stone wall its bullets do not reach you. Stand up only when the gun is silent.', 'پشت دیوار سنگی مرمی‌اش به تو نمی‌رسد. تنها وقتی بالا شو که ماشیندار خاموش است.'] as Pair,
 };
+/** What the card at the end counts. */
+export const FACTS = { time: ['Time in the street', 'وقت در کوچه'], sacks: ['Sacks home before the gun truck', 'بوجی‌هایی که پیش از موتر ماشیندار خانه رسید'] } satisfies Record<string, [string, string]>;

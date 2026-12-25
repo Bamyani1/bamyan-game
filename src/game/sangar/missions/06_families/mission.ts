@@ -12,12 +12,13 @@ import { CREEP, GUN } from '../../keys';
 import { flat, Noise, V } from '../../noise';
 import { Faulty, park, stops, type Fault } from '../../pieces/faults';
 import { samples } from '../../props';
-import { LEADS, MATE, type Line } from '../../words';
+import { outOf, took } from '../../../../core/read';
+import { COUNT, LEADS, MATE, type Line } from '../../words';
 import { fight, type Ambush } from './ambush';
 import { choose } from './card';
 import { Porters, TOTAL } from './porters';
 import { come, doorway, ends, Flour, FOOT, hideout, line, MEET, place, SACKS, TOP, truck, wall, walls } from './street';
-import { BOOK, DO, DOWN, END, FIGHT, FRIEND, GOAL, HINT, LOST, M, METER, MISSION, NIGHT, NUDGE, PLACES, TEACH } from './words';
+import { BOOK, DO, DOWN, END, FACTS, FIGHT, FRIEND, GOAL, HINT, LOST, M, METER, MISSION, NIGHT, NUDGE, PLACES, TEACH } from './words';
 /** What is remembered at a checkpoint. `clock`: seconds until the gun truck; `before`: sacks that were home when it came. */
 interface Keep { faults: (Fault | null)[]; free: boolean[]; home: number; clock: number; gun?: boolean; before?: number; t?: number; shots?: number; hits?: number }
 const CREW = [3, 3, 2], CLOCK = 240, KM: [number, number] = [-1560, -560];
@@ -114,7 +115,7 @@ const FAMILIES: TaleMission = {
       const g = m.g, P = g.player, d = day(m), K = keep(m), /* in the street, clear of trucks and walls, the valley behind them */ E = ends(m).water, cars = [...d.trucks, ...(d.a.gun ? [d.a.gun.car] : [])], s0 = Array.from({ length: 17 }, (_, i) => E - 64 + i * 5).map((s) => { const c = place(m, s); return { s, k: Math.min(11, ...cars.map((v) => flat(v.position, c))) + Math.min(5, ...walls(m).map((w) => flat(w, c))) - Math.abs(s - E + 14) * 0.03 }; }).sort((a, b) => b.k - a.k)[0].s, q = place(m, s0), at = (r: number, f: number, y: number) => { const p = place(m, s0 + f, r, y); return p; }; await m.guard(g.ui.fade(1, 0.6)); d.a.busy = true; P.crouching = false; P.carry(null); d.a.rifle.sling(true); const me = at(-0.55, -0.7, 0); P.teleport(me.x, me.z, me.yaw, me.y); const w = folk(m, 'marzia', at(-0.3, 1, Math.PI)) as Person, f = folk(m, 'friend', at(0.75, -0.6, 0.2)), s = m.person('driver', 'man_b', 'Sabur', at(1.7, 0.7, -1.9), { look: 5 }); if (d.folk.hands.length < 3) d.folk.open(1, 3); [0, 1, 2].forEach((i) => d.folk.unlock(i)); face(m, w); face(m, f); face(m, s); await m.wait(0.6); void g.ui.fade(0, 0.7);
       const c = two(m, () => P.position, () => w.position), e = two(m, () => P.position, () => s.position), k = two(m, () => P.position, () => f.position), up = place(m, ends(m).water + 14, 2), far = place(m, line(m).len - 4), dn = at(-1.6, 7.5, 0), top = at(0.6, -16, 0); await m.scene([
         say(m, END.forty, { cam: c.b }), say(m, END.truck, { cam: e.b }), say(m, END.doors, { cam: { from: [dn.x, dn.y + 2.5, dn.z], to: [dn.x, dn.y + 2.9, dn.z], look: [top.x, top.y + 1.6, top.z], fov: 46, dur: 7, ease: 'linear' } }), { cam: { from: [up.x, up.y + 3.4, up.z], to: [up.x, up.y + 3.9, up.z], look: [far.x, far.y + 3, far.z], fov: 48, dur: 8, ease: 'linear' }, secs: 1.4, do: () => g.audio.play('speaker_on', { vol: 0.8 }) }, say(m, END.cliff), say(m, END.what, { cam: c.a }), say(m, END.phone, { cam: k.b }),
-      ]); const t = Math.round(K.t ?? 0); m.data.facts = [['Time in the street', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], ['Sacks home before the gun truck', `${K.before ?? 0} of ${TOTAL}`], ['Shots that hit', `${K.hits ?? 0} of ${K.shots ?? 0}`]];
+      ]); m.facts = [[FACTS.time, took(K.t ?? 0)], [FACTS.sacks, outOf(K.before ?? 0, TOTAL)], [COUNT.hit, outOf(K.hits ?? 0, K.shots ?? 0)]];
     } },
   ],
 };

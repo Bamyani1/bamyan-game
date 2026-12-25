@@ -173,4 +173,4 @@ export const LOST = {
   shot: [['A bullet went into the van with the prisoners.', 'یک مرمی به موتر بندی‌ها خورد.'], ['Shoot only when nothing is between you and the pickup.', 'تنها وقتی فیر کن که بین تو و پیکپ چیزی نباشد.']],
   gone: [['The grey van got away with the prisoners.', 'موتر خاکستری با بندی‌ها گریخت.'], ['Stay near it on the road. It follows the same way home.', 'در سرک نزدیکش بمان. راه او هم همین است.']],
 } satisfies Record<string, [Pair, Pair]>;
-export const FACTS = { way: ['Way', 'راه'], van: 'The van', truck: 'In the dust', wrong: ['Wrong answers', 'جواب‌های غلط'], free: ['Freed', 'آزادشده'] };
+export const FACTS = { way: ['Way', 'راه'], van: ['The van', 'موتر مسافرها'], truck: ['In the dust', 'در گرد'], wrong: ['Wrong answers', 'جواب‌های غلط'], free: ['Freed', 'آزادشده'] } satisfies Record<string, [string, string]>;

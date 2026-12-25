@@ -6,7 +6,7 @@ import { minds } from '../../../../combat/mind';
 import { soldier } from '../../../../combat/soldier';
 import type { GunTruck } from '../../../../combat/truck';
 import type { Soldier } from '../../../../combat/types';
-import type { Pair } from '../../../../core/read';
+import { num, outOf, took, type Pair } from '../../../../core/read';
 import type { NpcModel } from '../../../../core/types';
 import { lamp, raise } from '../../../kit';
 import type { Beat, Run, Said as Line } from '../../../run';
@@ -18,7 +18,7 @@ import type { TaleMission } from '../../info';
 import { GUN } from '../../keys';
 import { Cellars, DEEP } from '../../pieces/cellar';
 import { desk, handset, samples } from '../../props';
-import { B, HERO, K, LEADS, MATE } from '../../words';
+import { B, COUNT, HERO, K, LEADS, MATE } from '../../words';
 import { crate, place } from '../05_cellars/things';
 import { at, DEPTH, DITCH, FALSE, flat, FOOT, ground, hill, JOY as ROOM, LAST, LURE, MARKET, OFFICE, OUT, SIGN, STREET, WATCH, type Hill, type P2 } from './ground';
 import { AT_ONCE, awake, HILL, lied, SQUADS, trucks, yunus } from './numbers';
@@ -187,7 +187,7 @@ const M: TaleMission = {
       /* a lamp on every roof, from the hill outwards */ const R = s.light_roofs(c), view = V(c.x + 4, c.y + 2.6, c.z + 5), over = { from: view.toArray(), to: [view.x + 1.5, view.y + 0.8, view.z + 1] as [number, number, number], look: [c.x - 420, c.y - 95, c.z - 520] as [number, number, number], fov: 44, dur: 9, ease: 'linear' as const }; let lit = false; m.each((dt) => { if (lit) R.shown = min(R.all, R.shown + dt * max(6, R.all / 11)); });
       const J = two(m, () => (jan ? P.position : p0.pos), lat);
       await m.scene([beat(m, END.bamyan, { cam: m.shot(me, P.yaw, { az: 0.5, d: 2.1, h: 1.6, look: 1.5, fov: 38 }), do: () => { if (ear) ear.visible = false; call.up(1e9, true); } }), beat(m, END.nobody, { cam: m.shot(me, P.yaw, { az: -0.4, d: 1.7, h: 1.6, look: 1.5, fov: 34 }) }), beat(m, END.roofs, { cam: over, do: () => { call.down(); lit = true; g.audio.music('finale'); } }), { secs: 4, cam: over }, beat(m, END.key, { cam: J.b }), beat(m, END.where, { cam: J.a }), { secs: 3, cam: over }]);
-      const sec = Math.round(Q.t), all = trucks(past(m)); m.data.facts = [['Time', `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`], [FACTS.trucks, `${min(all, Q.stopped)} of ${all}`], [FACTS.carried, String(max(Q.carried, s.carried))], [FACTS.help, String(Q.asked)]];
+      const all = trucks(past(m)); m.facts = [[COUNT.time, took(Q.t)], [COUNT.trucks, outOf(min(all, Q.stopped), all)], [FACTS.carried, num(max(Q.carried, s.carried))], [FACTS.help, num(Q.asked)]];
     } },
   ],
 };

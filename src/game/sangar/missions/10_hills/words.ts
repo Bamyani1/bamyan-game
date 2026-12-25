@@ -156,4 +156,4 @@ export const TEACH = {
   sign: ['Look at the mark and press {Z}: your friends go there', 'طرف نشان ببین و {Z} را بزن: رفیق‌هایت آنجا می‌روند'],
   come: ['Look at nothing near and press {Z}: they come back to you', 'باز {Z} را بزن: پس پیش تو می‌آیند'],
 } satisfies Record<string, Pair>;
-export const FACTS = { plan: ['Plan', 'نقشه'], quiet: ['Crews that saw you', 'توپ‌هایی که ترا دیدند'], time: ['Time', 'وقت'] } satisfies Record<string, Pair>;
+export const FACTS = { plan: ['Plan', 'نقشه'], quiet: ['Crews that saw you', 'توپ‌هایی که ترا دیدند'] } satisfies Record<string, Pair>;

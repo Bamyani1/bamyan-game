@@ -138,4 +138,4 @@ export const TEACH = {
   cord: ['{A} {D}: choose a cord', '{A} {D}: تار را انتخاب کن'],
   pull: ['Hold {E} while the lamp is dark, let go when it lights up', 'وقتی چراغ گل است {E} را محکم بگیر، وقتی روشن شد ایلا کن'],
 } satisfies Record<string, Pair>;
-export const FACTS = { boxes: ['Boxes', 'صندوق‌ها'], shots: ['Shots', 'مرمی'], lamps: ['Lamps still blinking', 'چراغ‌هایی که چشمک می‌زنند'] } satisfies Record<string, Pair>;
+export const FACTS = { boxes: ['Boxes', 'صندوق‌ها'], shots: ['Shots', 'فیر'], lamps: ['Lamps still blinking', 'چراغ‌هایی که چشمک می‌زنند'] } satisfies Record<string, Pair>;

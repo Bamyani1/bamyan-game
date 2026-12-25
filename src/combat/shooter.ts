@@ -108,7 +108,7 @@ export class Shooter implements Cross {
   }
   private sway = [0, 0];
   private recover(dt: number, q: Gun) {
-    const c = this.cam, J = this.jump, S = this.shown, A = this.pend, f = 1 - Math.exp(-34 * dt), back = Math.exp(-(this.since > q.gap * 1.4 ? 8.5 : 1.2) * dt); J.y *= back; J.p *= back; S.y += (J.y - S.y) * f; S.p += (J.p - S.p) * f; const y = A.y * f, p = A.p * f; A.y -= y; A.p -= p; if (y || p) c.nudge(y, p); this.rollV += (-300 * this.roll - 26 * this.rollV) * dt; this.roll += this.rollV * dt; c.off.yaw = S.y + this.sway[0]; c.off.pitch = S.p + this.sway[1]; c.off.roll = this.roll;
+    const c = this.cam, J = this.jump, S = this.shown, A = this.pend, f = 1 - Math.exp(-34 * dt), back = Math.exp(-(this.since > q.gap * 1.4 ? 8.5 : 1.2) * dt); J.y *= back; J.p *= back; S.y += (J.y - S.y) * f; S.p += (J.p - S.p) * f; const y = A.y * f, p = A.p * f; A.y -= y; A.p -= p; if (y || p) c.nudge(y, p); for (let left = dt; left > 1e-5; ) { /* in small steps: in one long one, below 13 pictures a second, it swings up without end */ const h = Math.min(left, 1 / 60); left -= h; this.rollV += (-300 * this.roll - 26 * this.rollV) * h; this.roll += this.rollV * h; } c.off.yaw = S.y + this.sway[0]; c.off.pitch = S.p + this.sway[1]; c.off.roll = this.roll;
   }
   private spread(dt: number, q: Gun, v: number, k: number) { const a = q.wide, P = this.P; this.bloom *= Math.exp(-a.calm * dt); const still = (a.hip + (a.aim - a.hip) * k) * (P.crouching ? 0.78 : 1) + a.walk * Math.min(1.4, v / 3) * (1 - 0.55 * k) + (P.grounded ? 0 : a.hip * 1.2); this.wide += (still + this.bloom - this.wide) * (1 - Math.exp(-(still + this.bloom > this.wide ? 26 : 12) * dt)); }
   private trigger(dt: number, w: Own, left: boolean, wall: boolean) {

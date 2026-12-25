@@ -1,3 +1,4 @@
+import { num, took } from '../../../../core/read';
 import type { V3 } from '../../../../core/types';
 import type { Mission, Run } from '../../../run';
 import { heard, spot } from '../../../kit';
@@ -7,6 +8,7 @@ import { combat } from '../../../../combat';
 import { SIGN } from '../../../team/signs';
 import { glowSample } from '../../glow';
 import type { TaleMission } from '../../info';
+import { COUNT } from '../../words';
 import { GUN } from '../../keys';
 import { hhmm } from '../../pieces/clock';
 import { arm, beat, begin, chat, checkpoint, hero, keep, line, mate, together, W } from './base';
@@ -14,7 +16,7 @@ import { BOX, EAST, Hold, kit as holdKit, LAMP, ROAD, SOUTH, YURTS } from './hol
 import { by, HILLS, IDS, on, sky, T, walk, type P2 } from './places';
 import { Plan } from './plan';
 import { field, kit, Post } from './post';
-import { DAWN, FACTS, GOAL, GROUPS, HILL, HINT, HOLD, LABEL, LOST, MISSION, NUDGE, TALK, TEACH, THIRD, TIP, WAY, type HillId } from './words';
+import { DAWN, FACTS, GOAL, GROUPS, HILL, HINT, HOLD, LABEL, LOST, MAP, MISSION, NUDGE, TALK, TEACH, THIRD, TIP, WAY, type HillId } from './words';
 /** Mission 10: three guns look at the cliff, and the hero chooses in which order they are silenced before the sun is up. */
 const START = { x: -971, z: -672, yaw: -2.52 }, V = (g: Run['g'], [x, z]: P2, up = 0) => g.player.position.clone().set(x, g.world.floorAt(x, z) + up, z);
 const at = (id: HillId) => HILLS[id].start, P2of = (s: { x: number; z: number }): P2 => [s.x, s.z];
@@ -104,7 +106,7 @@ const M: TaleMission = {
       /* the sky turns by itself, that costs less than setting it */ g.sky.set(sky(T.sun - 3)); g.sky.rate = 0.9; void g.ui.fade(0, 1.2); music(m, 'tense'); const v = two(m, () => P.position, () => pal.pos), cliff: [number, number, number] = [far.x, far.y + 26, far.z]; const out = (q: { do?: () => void }) => { g.audio.play('speaker_on', { vol: 0.5 }); q.do?.(); };
       await m.scene([beat(m, DAWN.qader, { from: cam(3.6, -7.5, 2.4), to: cam(3, -6.6, 2.3), look: cliff, fov: 40, dur: 8, ease: 'linear' }, { do: () => out({}) }), beat(m, DAWN.fire, { from: cam(1.9, 5.2, 1.1), to: cam(1.7, 4.9, 1.15), look: cam(0, 0, 1.2), fov: 40, dur: 4, ease: 'linear' }, { do: () => out({}) }), { secs: 3.4, cam: { from: cam(-1.5, -4.2, 1.7), to: cam(-1.4, -3.9, 1.7), look: cam(0, 1, 1.25), fov: 42, dur: 4, ease: 'linear' }, do: () => g.audio.music(null as never) }, beat(m, DAWN.again, v.both, { do: () => out({}) }),
         { secs: 5, cam: { from: cam(0.5, 12, 7), to: cam(0.5, 20, 9), look: cliff, fov: 26, dur: 6, ease: 'linear' }, do: () => { g.sky.set(sky(T.sun + 22)); g.sky.rate = 0.5; g.audio.play('rooster', { vol: 0.5 }); g.audio.play('speaker_off', { vol: 0.4 }); music(m, 'explore'); } }, beat(m, DAWN.sun, v.a), beat(m, DAWN.pins, v.b), beat(m, DAWN.doors, { from: cam(5.5, -5.5, 2.2), to: cam(5, -5, 2.6), look: cliff, fov: 44, dur: 8, ease: 'linear' })]);
-      const t = Math.round(k.t); m.data.facts = [[FACTS.time[0], `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`], [FACTS.plan[0], k.mode === 'all' ? 'All at once' : k.order.map((id) => HILL[id][0]).join(', ')], [FACTS.quiet[0], String(k.loud.filter((id) => id !== k.order[2]).length)]];
+      m.facts = [[COUNT.time, took(k.t)], [FACTS.plan, k.mode === 'all' ? [...MAP.all[0]] : [k.order.map((id) => HILL[id][0]).join(', '), k.order.map((id) => HILL[id][1]).join('، ')]], [FACTS.quiet, num(k.loud.filter((id) => id !== k.order[2]).length)]];
     } },
   ],
 } satisfies Mission as TaleMission;

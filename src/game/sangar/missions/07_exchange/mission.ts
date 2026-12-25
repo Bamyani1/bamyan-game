@@ -1,5 +1,5 @@
 import type { Person } from '../../../../actors/person';
-import type { Pair } from '../../../../core/read';
+import { num, took, type Pair } from '../../../../core/read';
 import type { V3 } from '../../../../core/types';
 import { lamp, raise, spot, vec } from '../../../kit';
 import { item } from '../../../life/things';
@@ -9,11 +9,11 @@ import type { Row, TaleMission } from '../../info';
 import { ExchangeRoom, ROOM, roomSamples, SPOT } from '../../pieces/exchange_room';
 import { poles } from '../../pieces/lines';
 import { handset, samples } from '../../props';
-import { K, MATE, type Line } from '../../words';
+import { COUNT, K, MATE, type Line } from '../../words';
 import { Board } from './board';
 import { sneak, Watch } from './men';
 import { Order } from './order';
-import { CALL, DO, END, FACT, FAR, GOAL, HINT, LINES, MISSION, NOTE, ORDER, PAL, PHONES, RELIEF, ROAD, speaker, STUCK, TEA, TEACH, TIP } from './words';
+import { CALL, DO, END, FAR, GOAL, HINT, LINES, MISSION, NOTE, ORDER, PAL, PHONES, RELIEF, ROAD, speaker, STUCK, TEA, TEACH, TIP, TRIED } from './words';
 /** The wire from the bazaar road to the corner of the exchange, and the places around the house. */
 const POLES: [number, number][] = [[-59, 178], [-62.4, 199], [-63.6, 219], [-54.5, 238]], WALL = { x: -40.9, z: 248.2, up: 6.3 };
 const START: [number, number] = [-62, 171], CORNER: [number, number] = [-64.5, 231], DOOR: [number, number] = [-43.4, 262], ROUND: [number, number][] = [[-45.6, 266], [-45.6, 242.5], [-22, 242.5], [-21, 260], [-22, 242.5], [-45.6, 242.5]];
@@ -81,7 +81,7 @@ const EXCHANGE: TaleMission = {
     { id: 'end', back: begin, enter: async (m) => {
       const g = m.g, P = g.player; begin(m); const door = ground(m, [DOOR[0] - 1.4, DOOR[1]]), to = ground(m, CORNER); m.put({ x: door.x, y: door.y, z: door.z, yaw: -2.6 }); const r = pal(m, to, 0.6); face(m, r); void g.ui.fade(0, 0.6); near(m); await m.reach(...GOAL.friend, to, { r: 3.2, foot: true, beam: true, label: DO.friend, nudge: stuck(m, STUCK.friend) });
       P.crouching = false; const c = two(m, () => P.position, () => r.position), latif = m.data.hero === 'latif' ? c.a : c.b, jan = m.data.hero === 'latif' ? c.b : c.a; m.after(faces(m, P.position, r.position)); await m.scene([say(m, END.copper, { cam: c.b }), say(m, END.know, { cam: c.a }), say(m, END.mine, { cam: latif }), say(m, END.first, { cam: jan })]);
-      const own = ([en, fa]: Pair) => (g.settings.dari ? `${en} · ${fa}` : en), s = Math.round(g.time - m.data.t0), k = m.data.keep; m.data.facts = [['Time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`], [own(FACT.tried), String(k.tries ?? 0)], [own(FACT.seen), String(m.data.keep.seen ?? 0)]];
+      const k = m.data.keep; m.facts = [[COUNT.time, took(g.time - m.data.t0)], [TRIED, num(k.tries ?? 0)], [COUNT.seen, num(k.seen ?? 0)]];
     } },
   ],
 };

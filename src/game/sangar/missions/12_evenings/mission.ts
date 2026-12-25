@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Person } from '../../../../actors/person';
-import type { Pair } from '../../../../core/read';
+import { num, type Pair } from '../../../../core/read';
 import type { CameraShot, Npc, V3 } from '../../../../core/types';
 import { lamp, raise, spot, vec, type Spot } from '../../../kit';
 import { item, mats, mesh, once } from '../../../life/things';
@@ -144,7 +144,7 @@ const M: TaleMission = {
       await m.scene([beat(m, LAST.map, { cam: d.a }), beat(m, LAST.cellar, { cam: d.b, do: v.none }), beat(m, LAST.keep, { cam: d.a, do: () => setTimeout(v.off, 1800) })]); m.still(); await m.guard(g.ui.fade(1, 0.4)); v.off();
       const A = sit(friend(m, 'anwar', put(-1.2, 0.55)), me.y), U = sit(m.person('musa', MUSA[0], 'Musa', put(-1.2, -0.45), { look: MUSA[1] }), me.y); A.faceTo(P.position); U.faceTo(P.position); const e = two(m, () => vec(me), () => U.position, true), f = two(m, () => vec(me), () => A.position, true); await m.wait(0.4); light(m);
       await m.scene([beat(m, LAST.anwar, { cam: f.b }), beat(m, LAST.me, { cam: e.b }), beat(m, LAST.lamp), beat(m, LAST.bring, { cam: e.a })]); m.still(); const i = await page(m).ask(ASK.musa, FATE.map((q, j) => ({ icon: (['house', 'word'] as const)[j], text: q.text, then: q.then }))); page(m).show(false); keep(m).fate = i; k.faceTo(U.position);
-      await m.scene([beat(m, i ? LAST.carry : LAST.village, { cam: e.b }), beat(m, LAST.nobody, { cam: c.b }), beat(m, LAST.sleep, { cam: d.b }), { secs: 1.4, cam: c.both }]); m.data.facts = [[FACTS.wrong, String(keep(m).wrong)], [FACTS.musa, FACTS.fates[i]]];
+      await m.scene([beat(m, i ? LAST.carry : LAST.village, { cam: e.b }), beat(m, LAST.nobody, { cam: c.b }), beat(m, LAST.sleep, { cam: d.b }), { secs: 1.4, cam: c.both }]); m.facts = [[FACTS.wrong, num(keep(m).wrong)], [FACTS.musa, i ? FACTS.carry : FACTS.village]];
     } },
   ],
 };

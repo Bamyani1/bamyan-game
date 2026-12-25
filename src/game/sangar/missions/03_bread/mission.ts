@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
-import type { Pair } from '../../../../core/read';
+import { num, type Pair } from '../../../../core/read';
 import type { CameraShot } from '../../../../core/types';
 import { Ear } from '../../../chapter2/night';
 import type { Help } from '../../../guide';
@@ -14,7 +14,7 @@ import type { Line } from '../../words';
 import { Flock } from './flock';
 import { BARK, BEHIND, BRIDGE, COME, CRATES, FIELDS, FLOCK as HERDED, HERD, HILL, LOOK, MEET as BESIDE, MEN as STAND2, MOUTH, OFF, PASTURE, SMELL, STAND, START, STRIP, WEST, WHEELS, WOLF } from './place';
 import { breadSamples, crate, net, rope } from './props';
-import { CALL, count, END, FLOCK, FOUND, GOAL, HERDER, HINT, KEYS, LABEL, LATER, LOST, lost, MEET, MEN, MISSION, ONE, SHEPHERD, STUCK, TALK, TEACH, TIP, TWO, WHY } from './words';
+import { CALL, count, END, FACTS, FLOCK, FOUND, GOAL, HERDER, HINT, KEYS, LABEL, LATER, LOST, lost, MEET, MEN, MISSION, ONE, SHEPHERD, STUCK, TALK, TEACH, TIP, TWO, WHY } from './words';
 type V3 = THREE.Vector3;
 type P2 = { x: number; z: number; yaw?: number };
 const { sin, cos, atan2, min } = Math;
@@ -117,7 +117,7 @@ async function numbers(m: Run) {
   const g = m.g, P = g.player, d = day(m), D = d.dog!; boxes(m); if (flat(D.position, P.position) > 16) D.place(P.position.x - 1.5, P.position.z + 1); D.heel(); await m.use(...(GOAL.smell as [Pair, Pair]), on(m, WHEELS), LABEL.smell, 3.2, undefined, { name: LABEL.wheels, nudge: STUCK.smell as Help['nudge'], way: false }); chat(m, MEN.wheels); goal(m, 'follow'); m.mark('goal', () => D.position, 'objective', LABEL.wolf); void D.track(SMELL, { wait: 9 });
   await m.until(() => near(m, CRATES, 5)); m.did(); m.goal(null); g.ui.unmark('goal'); await m.guard(g.ui.fade(1, 0.35)); g.ui.hush(); d.part(); const s = { x: CRATES.x - 0.7, z: CRATES.z + 2.6 }, w = { x: CRATES.x - 2.2, z: CRATES.z + 1.9 }; P.crouching = false; m.put(spot(m, { ...s, yaw: face(s, CRATES) })); P.setControl(false); D.place(w.x, w.z, face(w, CRATES)); D.freeze(true); D.body.rest = 'sit'; await m.wait(0.5); void g.ui.fade(0, 0.5);
   const c = on(m, CRATES), y = CRATES.yaw, close = (dx: number): CameraShot => { const X = c.x + cos(y) * dx, Z = c.z - sin(y) * dx; return { from: [X + sin(y) * 2.5 + 0.5, c.y + 1.25, Z + cos(y) * 2.5], to: [X + sin(y) * 2.1 + 0.3, c.y + 1.1, Z + cos(y) * 2.1], look: [X, c.y + 0.42, Z], fov: 44, dur: 6, ease: 'linear' }; }, wide = () => m.shot(() => P.position, P.yaw, { az: 2.5, d: 4.6, h: 2, look: 0.9, fov: 46, dur: 7 }), him = () => m.shot(() => P.position, P.yaw, { az: -0.5, d: 2, h: 1.6, fov: 38 });
-  await m.scene([say(END.empty, { cam: close(0) }), say(END.know, { cam: him }), say(END.cliff, { cam: wide }), say(END.home, { cam: () => m.shot(() => D.position, D.body.yaw, { az: 0.6, d: 2.6, h: 0.9, look: 0.6, fov: 40 }), do: () => { D.freeze(false); D.act('howl'); } })]); m.data.facts = [['Tracks found', String(d.found)], ['The two hunters', m.data.keep?.fought ? 'knocked out' : 'tricked']];
+  await m.scene([say(END.empty, { cam: close(0) }), say(END.know, { cam: him }), say(END.cliff, { cam: wide }), say(END.home, { cam: () => m.shot(() => D.position, D.body.yaw, { az: 0.6, d: 2.6, h: 0.9, look: 0.6, fov: 40 }), do: () => { D.freeze(false); D.act('howl'); } })]); m.facts = [[FACTS.tracks, num(d.found)], [FACTS.men, m.data.keep?.fought ? FACTS.out : FACTS.tricked]];
 }
 function boxes(m: Run) { if (m.data.boxes) return; m.data.boxes = true; const { x, z, yaw } = CRATES, c = cos(yaw), s = sin(yaw); lay(m, crate(0), { x: x - c * 0.98, z: z + s * 0.98, yaw }); lay(m, crate(1), { x: x + c * 0.98, z: z - s * 0.98, yaw: yaw - 0.1 }); }
 

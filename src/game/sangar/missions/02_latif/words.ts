@@ -147,3 +147,5 @@ export const NOTE = {
   left: (n: number): Pair => [`${THEM.count}: ${n} left`, `${THEM.dari}: ${digits(n)} نفر مانده`],
   sees: ['Somebody sees something', 'کسی چیزی را می‌بیند'] as Pair, onYou: ['The light is on you', 'نور سر تو است'] as Pair, behind: ['Hidden from the light', 'از نور پنهان استی'] as Pair, unheard: ['Nobody hears you', 'کسی صدایت را نمی‌شنود'] as Pair,
 };
+/** What the card at the end counts. */
+export const LAMPS_OUT: [string, string] = ['Searchlights dark', 'نورافگن‌های خاموش'];
