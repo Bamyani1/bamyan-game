@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../../../core/types';
 import { crowd, pace, type Beast } from '../../../../world/animals/crowd';
+import type { Coat } from '../../../../world/animals/model';
 import { flat, wrap } from '../../noise';
 type P2 = { x: number; z: number };
 const FAST = 7.2, SIZE = 1.18;
@@ -10,7 +11,7 @@ const FAST = 7.2, SIZE = 1.18;
  */
 export class Gorgak {
   private b: Beast; pos = new THREE.Vector3(); private v = 0; private trail: P2[] = []; private way: P2[] | null = null; private done: (() => void) | null = null; private eye: THREE.Vector3 | null = null; private bark = 0; private barks = false; private grip: (() => THREE.Vector3) | null = null; private pop = 0; gone = false;
-  constructor(private g: Game, x: number, z: number, yaw: number) { this.b = crowd(g).add('dog', { ...COAT } as never); this.b.scale = SIZE; this.b.yaw = yaw; this.set(x, z); }
+  constructor(private g: Game, x: number, z: number, yaw: number) { this.b = crowd(g).add('dog', COAT); this.b.scale = SIZE; this.b.yaw = yaw; this.set(x, z); }
   set(x: number, z: number, yaw = this.b.yaw) { this.pos.set(x, this.g.world.floorAt(x, z), z); this.b.yaw = yaw; this.trail = []; this.v = 0; this.seat(0); }
   /** He goes where he likes again: a little behind and beside the player. */
   near() { this.way = null; this.eye = null; this.barks = false; this.grip = null; }
@@ -36,4 +37,4 @@ export class Gorgak {
   vanish() { this.gone = true; crowd(this.g).drop(this.b); }
 }
 /** Grey back, pale throat, dark face. */
-const COAT = { base: [0.105, 0.1, 0.096], light: [0.4, 0.37, 0.32] };
+const COAT: Coat = { base: [0.105, 0.1, 0.096], light: [0.4, 0.37, 0.32], dark: [0.02, 0.019, 0.018], grow: -0.15, dirt: 0.5 };
