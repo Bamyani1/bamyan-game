@@ -54,15 +54,15 @@ export class Squad {
   private plan(k: Known, now: number) {
     const w = this.w, l = this.up.filter((m) => m.awake), n = this.up.length; if (!l.length) return; const count = (r: Role) => l.filter((m) => m.role === r).length, still = now - k.still, firm = now > this.shaken;
     if (this.side !== 'them') return; if (n <= this.most / 2 && this.most > 3 && !this.helped) { this.helped = true; l[0].say('help'); }
-    if (w.rules.back && !this.retreated && this.most > 2 && n <= Math.max(1, this.most * 0.34)) { this.retreated = true; l[0].say('back'); for (const m of l) m.take('back'); return; }
-    if (!firm || this.retreated) return; const free = l.filter((m) => m.role === 'hold' && m.nerve > 0.5 && m.settled);
+    if (w.rules.back && !this.retreated && this.most > 2 && n <= Math.max(1, this.most * 0.34)) { this.retreated = true; this.pushT = now + 12; l[0].say('back'); for (const m of l) m.take('back'); return; }
+    /* the last ones do not hide for ever: after a while they come again, one by one */ if (!firm || (this.retreated && now < this.pushT)) return; const free = l.filter((m) => m.role === 'hold' && m.nerve > 0.5 && m.settled);
     /* he sits behind the same wall for long */ if (w.rules.grenades && still > 8 && now > this.tossT) {
       const m = free.find((q) => q.s.grenades > 0 && q.canToss(k.anchor)); if (m && !this.men.some((q) => q.able && flat(q.s.position, k.anchor) < 8)) { this.tossT = now + 16 + w.random() * 6; m.take('toss'); return; }
     }
     if (w.rules.flank && n >= 3 && count('flank') < (n >= 6 ? 2 : 1) && still > 4 && now - this.since > 5 && now > this.flankT) {
       /* the outermost one, for he has the shortest way */ const from = this.bearing(k), m = free.filter((q) => q.s.press > 0.15 && q !== this.leader).sort((p, q) => q.off(k, from) - p.off(k, from))[0]; if (m) { this.flankT = now + 11; m.take('flank'); return; }
     }
-    if (now > this.pushT && !count('near') && n >= 2 && w.fair.aiming(k.foe) > 0) { const m = free.filter((q) => q.s.press > 0.25 && flat(q.s.position, k.at) > q.best + 7).sort((p, q) => flat(q.s.position, k.at) - flat(p.s.position, k.at))[0]; if (m) { this.pushT = now + 4 + w.random() * 4; m.take('near'); } }
+    if (now > this.pushT && !count('near') && (this.retreated || (n >= 2 && w.fair.aiming(k.foe) > 0))) { const m = free.filter((q) => q.s.press > 0.25 && flat(q.s.position, k.at) > q.best + (this.retreated ? 0 : 7)).sort((p, q) => flat(q.s.position, k.at) - flat(p.s.position, k.at))[0]; if (m) { this.pushT = now + 4 + w.random() * 4; m.take('near'); } }
   }
   /** From where most of them face him. */
   bearing(k: Known) { let u = 0, v = 0; for (const m of this.up) if (m.role !== 'flank') { const l = flat(m.s.position, k.at) || 1; u += (m.s.position.x - k.at.x) / l; v += (m.s.position.z - k.at.z) / l; } return Math.atan2(u, v); }
