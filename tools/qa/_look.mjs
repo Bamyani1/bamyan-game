@@ -1,0 +1,6 @@
+// close pictures of one person: node look.mjs out model
+import { createServer } from 'vite'; import fs from 'fs'; import { launch } from '/home/user/bamyan-game/tools/qa/browser.mjs';
+const [, , out, ...models] = process.argv; const srv = await createServer({ root: '/home/user/bamyan-game', logLevel: 'error', server: { port: 5290, hmr: false } }); await srv.listen(); const b = await launch();
+try { const p = await b.newPage({ viewport: { width: 400, height: 300 } }); p.on('pageerror', (e) => console.log('PAGEERROR', e.message)); await p.goto(`${srv.resolvedUrls.local[0]}tools/qa/steps.html`); await p.waitForFunction('document.title === "ready"', null, { timeout: 90000 });
+  for (const m of models) { await p.evaluate((m) => __load(m), m); await p.evaluate(() => __play([{ t: 0, v: 0, dir: 0 }], 1.2, [], {})); let i = 0; for (const [a, d, u, w, h, mid] of [[0.5, 4.2, 1.2, 560, 900, 0.92], [-0.9, 4.2, 1.2, 560, 900, 0.92], [2.7, 4.2, 1.3, 560, 900, 0.92], [0.35, 1.35, 1.6, 800, 900, 1.52]]) { const f = await p.evaluate((q) => __near(...q), [a, d, u, w, h, mid]); fs.writeFileSync(`${out}/${m}_${i++}.jpg`, Buffer.from(f.split(',')[1], 'base64')); } }
+} finally { await b.close(); await srv.close(); }
