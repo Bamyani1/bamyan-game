@@ -1,5 +1,6 @@
 // The guns alone in the light of the game, without the game: loads in seconds, so shapes, colours and moving parts can be looked at one by one.
 import * as THREE from 'three';
+import { EffectComposer, EffectPass, RenderPass, ToneMappingEffect, ToneMappingMode } from 'postprocessing'; import { Near } from '../../src/core/post/near';
 import { Assets } from '../../src/core/assets';
 import { Press } from '../../src/core/press';
 import { shadePass } from '../../src/core/shade';
@@ -37,9 +38,9 @@ Object.assign(window, {
     eye.updateMatrixWorld(); r.render(scene, eye); return r.domElement.toDataURL('image/jpeg', 0.93);
   },
   /** Through the sights of a gun, as the game places the eye. bare: with the sights of the file. */
-  async __look(id: GunId, w: number, h: number, o: { eye?: number; bare?: boolean; light?: number[] } = {}) {
+  async __look(id: GunId, w: number, h: number, o: { eye?: number; bare?: boolean; sharp?: boolean; light?: number[] } = {}) {
     const m = await gunModel({ assets }, id), S = sights(id, m), G = GUNS[id]; for (const q of shown.splice(0)) q.removeFromParent(); dots.clear(); scene.add(m.o); shown.push(m.o); m.o.traverse((q) => { q.castShadow = q.receiveShadow = q.name !== 'sights' || q.receiveShadow; }); S?.show(!o.bare); m.o.updateMatrixWorld(true);
-    const at = new THREE.Vector3(...(S?.s.at ?? m.at('sight')!.toArray())), tip = new THREE.Vector3(...(S?.s.tip ?? m.at('front')!.toArray())), d = tip.sub(at).normalize(), l = o.light ?? [-3, 5, -2]; cam.position.copy(at).addScaledVector(d, -(o.eye ?? S?.s.eye ?? 0.2)); cam.lookAt(at.clone().addScaledVector(d, 9)); cam.near = 0.05; cam.fov = G.aim.fov; cam.aspect = w / h; cam.updateProjectionMatrix(); sun.target.position.copy(at); sun.position.copy(at).add(new THREE.Vector3(...(l as [number, number, number]))); r.setSize(w, h); r.render(scene, cam); cam.near = 0.01; return { url: r.domElement.toDataURL('image/jpeg', 0.95), fov: G.aim.fov };
+    const at = new THREE.Vector3(...(S?.s.at ?? m.at('sight')!.toArray())), tip = new THREE.Vector3(...(S?.s.tip ?? m.at('front')!.toArray())), d = tip.sub(at).normalize(), l = o.light ?? [-3, 5, -2]; cam.position.copy(at).addScaledVector(d, -(o.eye ?? S?.s.eye ?? 0.2)); cam.lookAt(at.clone().addScaledVector(d, 9)); cam.near = 0.05; cam.fov = G.aim.fov; cam.aspect = w / h; cam.updateProjectionMatrix(); sun.target.position.copy(at); sun.position.copy(at).add(new THREE.Vector3(...(l as [number, number, number]))); r.setSize(w, h); if (o.bare || o.sharp) r.render(scene, cam); else { const c = new EffectComposer(r, { frameBufferType: THREE.HalfFloatType, multisampling: 4 }), n = new Near(cam); n.power = 1; c.addPass(new RenderPass(scene, cam)); c.addPass(n); c.addPass(new EffectPass(cam, new ToneMappingEffect({ mode: ToneMappingMode.LINEAR }))); c.setSize(w, h); c.render(0.016); c.dispose(); } cam.near = 0.01; return { url: r.domElement.toDataURL('image/jpeg', 0.95), fov: G.aim.fov };
   },
   /** What is in the file: triangles and places of parts and empties. */
   __list: () => all.children.map((o) => { const n = (q: THREE.Object3D) => ((q as THREE.Mesh).isMesh ? (q as THREE.Mesh).geometry.index!.count / 3 : 0), f = (v: THREE.Vector3) => v.toArray().map((z) => +z.toFixed(3)); const box = new THREE.Box3().setFromObject(o); let t = 0; o.traverse((q) => (t += n(q))); return { name: o.name, triangles: t, min: f(box.min), max: f(box.max), parts: o.children.map((q) => [q.userData.name, n(q), ...f(q.position)]) }; }),
