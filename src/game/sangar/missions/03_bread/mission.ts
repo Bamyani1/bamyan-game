@@ -110,14 +110,14 @@ async function past(m: Run) {
     if (way === 'lure' && !open) { const b = D.deed === 'lure' && flat(D.position, { x: BARK[0], z: BARK[1] }) < 2.5; if (b && t === 0) { t = 0.01; } if (t > 0) { t += dt; if (t > 0.9 && t - dt <= 0.9) { chat(m, MEN.bark); men.forEach((n, i) => { n.faceTo(null); void n.walkTo(BARK[0] + 2 + i * 1.6, BARK[1] - 1 + i, { run: true, stop: 1 }).then(() => n.faceTo(on(m, { x: BARK[0] - 8, z: BARK[1] - 2 }, 1.4))); }); } if (t > 5 && t - dt <= 5) { chat(m, MEN.away); goal(m, 'slip'); m.mark('goal', on(m, WHEELS), 'objective', LABEL.wheels, true); } if (t > 5 && spotted(6)) alarm(MEN.seen); if (t > 5 && near(m, WHEELS, 4)) return true; } }
     if (open) { rush(dt); way = 'seize'; if (!bit) { t += dt; if (t > 1) void seize(); } } return !up().length;
   });
-  m.did(); if (!up().length) { D.heel(); await m.wait(1); chat(m, MEN.down); } g.audio.music('explore'); m.data.fought = way === 'seize';
+  m.did(); if (!up().length) { D.heel(); await m.wait(1); chat(m, MEN.down); } g.audio.music('explore'); (m.data.keep ??= {}).fought = way === 'seize';
 }
 /** The wheels, the crates, and the two numbers. */
 async function numbers(m: Run) {
   const g = m.g, P = g.player, d = day(m), D = d.dog!; boxes(m); if (flat(D.position, P.position) > 16) D.place(P.position.x - 1.5, P.position.z + 1); D.heel(); await m.use(...(GOAL.smell as [Pair, Pair]), on(m, WHEELS), LABEL.smell, 3.2, undefined, { name: LABEL.wheels, nudge: STUCK.smell as Help['nudge'], way: false }); chat(m, MEN.wheels); goal(m, 'follow'); m.mark('goal', () => D.position, 'objective', LABEL.wolf); void D.track(SMELL, { wait: 9 });
   await m.until(() => near(m, CRATES, 5)); m.did(); m.goal(null); g.ui.unmark('goal'); await m.guard(g.ui.fade(1, 0.35)); g.ui.hush(); d.part(); const s = { x: CRATES.x - 0.7, z: CRATES.z + 2.6 }, w = { x: CRATES.x - 2.2, z: CRATES.z + 1.9 }; P.crouching = false; m.put(spot(m, { ...s, yaw: face(s, CRATES) })); P.setControl(false); D.place(w.x, w.z, face(w, CRATES)); D.freeze(true); D.body.rest = 'sit'; await m.wait(0.5); void g.ui.fade(0, 0.5);
   const c = on(m, CRATES), y = CRATES.yaw, close = (dx: number): CameraShot => { const X = c.x + cos(y) * dx, Z = c.z - sin(y) * dx; return { from: [X + sin(y) * 2.5 + 0.5, c.y + 1.25, Z + cos(y) * 2.5], to: [X + sin(y) * 2.1 + 0.3, c.y + 1.1, Z + cos(y) * 2.1], look: [X, c.y + 0.42, Z], fov: 44, dur: 6, ease: 'linear' }; }, wide = () => m.shot(() => P.position, P.yaw, { az: 2.5, d: 4.6, h: 2, look: 0.9, fov: 46, dur: 7 }), him = () => m.shot(() => P.position, P.yaw, { az: -0.5, d: 2, h: 1.6, fov: 38 });
-  await m.scene([say(END.empty, { cam: close(0) }), say(END.know, { cam: him }), say(END.cliff, { cam: wide }), say(END.home, { cam: () => m.shot(() => D.position, D.body.yaw, { az: 0.6, d: 2.6, h: 0.9, look: 0.6, fov: 40 }), do: () => { D.freeze(false); D.act('howl'); } })]); m.data.facts = [['Tracks found', String(d.found)], ['The two hunters', m.data.fought ? 'knocked out' : 'tricked']];
+  await m.scene([say(END.empty, { cam: close(0) }), say(END.know, { cam: him }), say(END.cliff, { cam: wide }), say(END.home, { cam: () => m.shot(() => D.position, D.body.yaw, { az: 0.6, d: 2.6, h: 0.9, look: 0.6, fov: 40 }), do: () => { D.freeze(false); D.act('howl'); } })]); m.data.facts = [['Tracks found', String(d.found)], ['The two hunters', m.data.keep?.fought ? 'knocked out' : 'tricked']];
 }
 function boxes(m: Run) { if (m.data.boxes) return; m.data.boxes = true; const { x, z, yaw } = CRATES, c = cos(yaw), s = sin(yaw); lay(m, crate(0), { x: x - c * 0.98, z: z + s * 0.98, yaw }); lay(m, crate(1), { x: x + c * 0.98, z: z - s * 0.98, yaw: yaw - 0.1 }); }
 
@@ -143,7 +143,7 @@ const BREAD: TaleMission = {
     } },
     { id: 'call', back: async (m) => { await arrive(m, MOUTH); }, enter: async (m) => { boxes(m); await call(m); await meet(m); } },
     { id: 'men', back: async (m) => { await arrive(m, { ...BESIDE, yaw: face(BESIDE, STAND2[0]) }); await day(m).wolf({ x: BESIDE.x - 1.4, z: BESIDE.z + 0.6, yaw: 1 }); boxes(m); }, enter: past },
-    { id: 'crates', enter: numbers },
+    { id: 'crates', back: async (m) => { const p = { x: -2813, z: -42, yaw: 0.9 }; await arrive(m, p); await day(m).wolf({ x: p.x - 1.4, z: p.z + 0.6, yaw: 1 }); }, enter: numbers },
   ],
 };
 export default BREAD;

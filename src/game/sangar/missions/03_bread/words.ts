@@ -102,7 +102,7 @@ export const TEACH = {
 } satisfies Record<string, Pair>;
 /** What Jan tells himself when he is stuck. */
 export const STUCK = {
-  talk: [N, 'The shepherd stands on the road ahead. I should ask him about the bread.', 'چوپان پیش رویم سر سرک ایستاد است. باید از نان پرسانش کنم.'],
+  talk: [N, 'The shepherd is on the road, west of the bridge. I should ask him about the bread.', 'چوپان سر سرک است، در غرب پل. باید از نان پرسانش کنم.'],
   track: [N, 'I must look at the ground. The next track shines orange.', 'باید زمین را ببینم. جای پای بعدی نارنجی می‌درخشد.'],
   behind: [N, 'I must walk round the sheep, to their far side.', 'باید دور گوسفندها بگردم و به طرف دیگرشان برسم.'],
   sheep: [[N, 'I must stand behind the sheep and walk towards the shining tracks.', 'باید پشت گوسفندها باشم و طرف جای پاهای درخشان راه بروم.'], [N, 'If I shout, the sheep run further.', 'اگر صدا کنم، گوسفندها دورتر می‌دوند.']],
