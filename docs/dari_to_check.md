@@ -1168,7 +1168,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | برک نیست | No brakes | hot.ts |
 | حالا گیر دو. {Space} برک دستی را می‌گیرد: کم‌کم و نی دیر. | Second gear, now. Space pulls the hand brake: a little, and not for long. | hot.ts |
 | ریگ | The sand | hot.ts |
-| در گولایی نرو! راست برو، در ریگ! | Do not take the bend! Straight on, into the sand! | hot.ts |
+| راست برو، در ریگ! | Straight on, into the sand! | hot.ts |
 | لاری تکر کرد. کچالوی چهل خانه سر سرک افتاده. | The truck is wrecked. The potatoes of forty families lie on the road. | hot.ts |
 | یخ‌زدگی پیش از تو رسید. کچالوها یخ زد و سیاه شد. | The frost came before you. The potatoes are frozen and black. | hot.ts |
 | لاری چپه شد. پیش از گولایی آهسته کن: گیر دو کمک می‌کند. | The truck lies on its side. Slow down before the bend: second gear helps. | hot.ts |
