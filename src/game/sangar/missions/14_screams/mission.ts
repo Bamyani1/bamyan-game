@@ -27,7 +27,7 @@ import { bags, MEN, pal, Storm, turnTo, type Choice } from './storm';
 import { ASK, BEAM, CARPET, CLIMB, DAWN, END, FACTS, FOOT as WALK, FRIENDS, GOAL, H as HAWA, HINT, JAN, JOY, KEY, LATIF, LIGHT, LOST, MARK, MARZIA, ME, METER, MISSION, NUDGE, PAL, TEACH, TEACHER, TIP, TOP, TUNNEL, WHERE, WITH, WOLF_KEY, WOMAN, YARD, YUNUS, type Answer, type Light as Beam, type Where, type With } from './words';
 type V3 = THREE.Vector3; type Said = readonly [who: string, en: string, fa: string]; type Past = Record<string, number> | undefined; type Place = { x: number; z: number; yaw: number };
 const { sin, cos, atan2, min, max, ceil, PI } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-interface Keep { where?: Where; light?: Beam; with?: With; /** the gate knows that somebody comes */ loud?: boolean; /** the light is out */ cut?: boolean; t: number; stopped: number; carried: number; asked: number }
+interface Keep { where?: Where; light?: Beam; with?: With; /** the gate knows that somebody comes */ loud?: boolean; /** the light is out */ cut?: boolean; t: number; stopped: number; carried: number; asked: number; /** he was told once to take the magazines of the fallen */ bullets?: boolean }
 const keep = (m: Run) => (m.data.keep ??= { t: 0, stopped: 0, carried: 0, asked: 0 }) as Keep, past = (m: Run) => m.data.past as Past;
 const choice = (m: Run): Choice => { const k = keep(m); return { where: (k.where ??= 'west'), light: (k.light ??= 'wolf'), with: (k.with ??= 'four') }; };
 const S = (m: Run) => m.data.storm as Storm, cell = (m: Run) => (m.data.cell ??= new Cellars(m)) as Cellars;
@@ -86,8 +86,11 @@ function light(m: Run) {
 function sangar(m: Run, k: number, n: number, rest: boolean) { const s = S(m), H = s.H, c = H.on(k), men: Soldier[] = []; bags(m, H.on(k - 2), H.yaw(k - 2), 7); for (let i = 0; i < n; i++) { const p = H.on(k + 0.6 + (i % 2) * 1.4, (((i * 3) % 5) - 2) * 0.95); men.push(s.foe({ x: p.x, z: p.z, y: p.y, yaw: H.yaw(k) + PI }, { post: { x: c.x, z: c.z, r: 8 }, rest })); } return men; }
 /** A goal that ends when none of these men stands. */
 async function clear(m: Run, men: Soldier[], goal: (left: number) => [Pair, Pair], label: Pair, spot: V3, way: P2[], nudge: Said) {
-  const s = S(m), P = m.g.player, up = () => men.filter((q) => q.alive).length; let shown = -1, woke = false; m.mark('goal', spot, 'objective', label, true);
-  await m.until(() => { if (!woke && (flat(P.position, spot) < 48 || minds(m.g).angry)) { woke = true; s.wake(men); } const l = up(); if (l !== shown) { shown = l; m.goal(...goal(l), { left: up, way, nudge: line(m, nudge) }); } return l === 0; }); m.g.ui.unmark('goal'); m.did();
+  const g = m.g, s = S(m), P = g.player, up = () => men.filter((q) => q.alive).length; let shown = -1, woke = false, quiet = 0, pushed = false; m.mark('goal', spot, 'objective', label, true);
+  // when the last of them sit behind their bags and nothing happens, the friends go in by themselves
+  const push = () => { pushed = true; chat(m, CLIMB.push); let i = 0; for (const q of s.team.mates) if (q.able) { const a = i++ * 2.1; q.order('go', { x: spot.x + Math.sin(a) * 3.5, z: spot.z + Math.cos(a) * 3.5 }); } };
+  await m.until((dt) => { if (!woke && (flat(P.position, spot) < 48 || minds(g).angry)) { woke = true; s.wake(men); } const l = up(); if (l !== shown) { shown = l; quiet = 0; m.goal(...goal(l), { left: up, way, nudge: line(m, nudge) }); } if (woke && !pushed && (quiet += dt) > (l > 2 ? 45 : 24)) push(); return l === 0; });
+  if (pushed) for (const q of s.team.mates) if (q.able) q.order('come'); g.ui.unmark('goal'); m.did(); void combat(g).guns.give('ak'); if (!keep(m).bullets) { keep(m).bullets = true; chat(m, CLIMB.bullets); }
 }
 const rules = (m: Run, o: Parameters<ReturnType<typeof minds>['set']>[0] = {}) => minds(m.g).set({ most: AT_ONCE.aim, sight: 42 + awake(past(m)), grenades: false, ...o }, m.tries);
 

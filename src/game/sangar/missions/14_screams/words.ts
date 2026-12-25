@@ -105,6 +105,8 @@ export const CLIMB = {
   back: [PAL, 'Shots behind them. That is Yusuf! They came up the back of the hill.', 'از پشت‌شان فیر است. یوسف است! از پشت تپه بالا شده‌اند.'],
   high: [PAL, 'The upper one too. Only he is left.', 'سنگر بالا هم. فقط خودش مانده.'],
   wolf: [ME, 'Gorgak! You found us.', 'گرگک! پیدا کردی ما را.'],
+  push: [PAL, 'They sit tight. We go in. Cover us!', 'از جای‌شان نمی‌خیزند. ما پیش می‌رویم. پشت ما را بگیر!'],
+  bullets: [PAL, 'Take their magazines. You will need them.', 'شاجورهای‌شان را بگیر. به کارت می‌آید.'],
 } satisfies Record<string, Said>;
 
 export const TOP = {
