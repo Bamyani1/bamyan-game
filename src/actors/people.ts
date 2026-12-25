@@ -67,6 +67,21 @@ export const FOLK = {
   worker: be(1004, 'man_c', 'Worker', { m: 'h_wool+c_plain~', knit: 0x2f3e55, shirt: 0x55524c, legs: 0x3a3c40, stubble: 0.8, age: 0.45, dust: 0.7, build: [1, 1.08] }, { hands: 4 }),
   /** night shift at Kod-e Barq: his wife lies in the clinic that hangs on the great switch */
   worker2: be(1005, 'man_a', 'Worker', { m: 'h_curly+c_coat~', shirt: 0x6e7278, legs: 0x33363c, over: 0x4a5560, skin: 0xe6d0be, stubble: 0.6, age: 0.3, dust: 0.6, build: [1.02, 0.97] }, { idle: 'idle_wait', swing: 0.9 }),
+  /** "the Clerk", commander of Mazar: believes paper more than his eyes; neat, thin, the long coat buttoned, the band on his arm */
+  nazem: be(1006, 'man_b', 'Nazem', { m: 'h_old+c_chapan+b_chapan', shirt: 0xe6e2d8, legs: 0x3c3c3e, over: SOOT, hat: INK_PALE, stubble: 0.2, age: 0.55, dust: 0, build: [1.01, 0.9] }, { idle: 'idle', hands: 2, swing: 0.5, walk: 'walk_b', pace: 1.1 }),
+  /** speaks for the eleven technicians of the carriage: work-blue dress, grey scarf, arms crossed */
+  nasrin: be(1007, 'woman_a', 'Engineer Nasrin', { m: 'w_young+c_dress2', shirt: 0x34445c, legs: 0x2e3038, wrap: 0x7c8894, age: 0.4, dust: 0.3, build: [1.02, 1] }, { idle: 'idle_f', hands: 4 }),
+  /** owns the horses at Balkh, seventy, decides alone: straight back, hands on her hips */
+  shirin: be(1008, 'woman_a', 'Bibi Shirin', { m: 'w_mother+c_dress2', shirt: 0x6a2e2a, legs: 0xd8d0c0, wrap: 0xf0ece4, age: 1, dust: 0.3, build: [0.96, 1.05] }, { walk: 'walk_f2', idle: 'idle_f2', hands: 3, stoop: 0.04 }),
+  /** her son, the best of the riders, talks little: lean, the rider's long coat */
+  rustam: be(1009, 'man_c', 'Rustam', { m: 'man_c+c_chapan', shirt: 0x8a8272, legs: 0x4a4438, over: 0x5e3a30, hat: 0x6a5a48, stubble: 0.8, age: 0.3, dust: 0.5, build: [1.04, 0.98] }, { hands: 4, swing: 0.9 }),
+  // Herat, missions 23 to 29 (looks from 1100 on)
+  /** "the Teacher": one man above the roofs instead of a hundred guards; grey, lean, very still */
+  shahbaz: be(1101, 'man_c', 'Shahbaz', { m: 'h_wool+c_coat+b_coat', shirt: 0x55524c, legs: 0x3c3a36, over: SOOT, hat: INK, stubble: 1, age: 0.75, dust: 0.4, build: [1.03, 0.93] }, { idle: 'idle', hands: 1, swing: 0.5, pace: 1.1 }),
+  /** owns the glass workshop, about fifty: mixes the colour and decides */
+  golnar: be(1102, 'woman_b', 'Golnar', { m: 'w_mother+c_dress', shirt: 0x2f5560, legs: 0x2e3038, wrap: 0x3e8a94, pattern: 1, age: 0.6, dust: 0.2, build: [1, 1.04] }, { idle: 'idle_f2', hands: 3 }),
+  /** twenty-four, leads the city's helpers, angry with good reason */
+  farid: be(1103, 'man_a', 'Farid', { m: 'h_curly+c_plain', knit: 0x6e2c28, shirt: 0xd8d0bc, legs: 0xd8d0bc, stubble: 0.5, age: 0.05, dust: 0.3, build: [1.03, 1] }, { idle: 'idle_wait', hands: 4 }),
 };
 /** The Dark Army by rank, looks 40 to 59 and 92 to 96. No uniform: each man in the clothes he came in, from any province. */
 export const ARMY = {
