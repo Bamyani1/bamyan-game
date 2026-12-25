@@ -33,6 +33,21 @@ function detailMap() {
 }
 
 const PHYS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * directLight.color;').replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += dotNL * directLight.color * specularBRDF');
+const GLOSS = /* glsl */`
+      #if ( defined( P_HAIR ) || defined( P_HEAD ) ) && !defined( P_FAR )
+      /* Strands lie from the crown down: the sun runs over them as a band (Kajiya and Kay). A round spot would make a helmet of it. */
+      vec3 pGloss( vec3 N, vec3 V, vec3 sun ) {
+        #if NUM_DIR_LIGHTS > 0
+          vec3 T = normalize( ( viewMatrix * vec4( 0.12, -1.0, 0.09, 0.0 ) ).xyz ); T = normalize( T - N * dot( N, T ) ); vec3 H = normalize( directionalLights[ 0 ].direction + V ); float k = clamp( pStrand, 0.0, 1.6 ) - 0.6, a = dot( normalize( T + N * ( 0.10 + 0.35 * k ) ), H ), c = dot( normalize( T + N * ( -0.12 + 0.5 * k ) ), H );
+          return sun * ( vec3( 0.050, 0.043, 0.037 ) * pow( max( 0.0, 1.0 - a * a ), 34.0 ) + vec3( 0.040, 0.022, 0.012 ) * pow( max( 0.0, 1.0 - c * c ), 9.0 ) ) * ( 0.35 + 0.8 * clamp( pStrand, 0.0, 1.4 ) );
+        #else
+          return vec3( 0.0 );
+        #endif
+      }
+      #else
+      vec3 pGloss( vec3 N, vec3 V, vec3 sun ) { return vec3( 0.0 ); }
+      #endif
+`;
 if (!PHYS.includes('pWrap')) console.warn('skin light not patched');
 const VERT = /* glsl */`
 attribute vec4 aBd; varying vec4 vBd;
@@ -45,7 +60,7 @@ const FRAG = /* glsl */`
 #define vMapUv vec2( 0.0 )
 #endif
 varying vec4 vBd; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear; uniform vec3 pKnit; /* age, stubble, dust, seed */
-float pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
+float pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0; const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
 float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
 /* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
 float pFold( vec3 q, float n ) {
@@ -119,12 +134,12 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
     if (p.kind === 'head') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n/* the hem of the scarf lies on the sleeves, it does not sink into them */\nif (pLady > 0.5) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.08 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\n#endif');
     if (p.kind === 'cloth') s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n/* the end of a turban lies on the back, it does not sink into shirt or jacket */\nif (pWear == 1.0 && aBd.z < 0.0 && aBd.y > 0.9) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.05 * (1.0 - smoothstep(1.38, 1.46, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* the sewn hem goes with its scarf */\nif (pWear == 2.0) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\nif (pWear == 3.0) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 * smoothstep(0.15, 0.40, aBd.y - transformed.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\nif (pWear == 4.0) { vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif');
     if (p.kind === 'body') s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (pCold + pSock > 0.5 && dot(aShoeN, aShoeN) > 0.5) objectNormal = aShoeN;').replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_SKINNING\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef USE_SKINNING\n/* in the cold a jacket lies over the shirt: what is under it stays behind the wool, also when the back bends */\nif (pCold > 0.5 && (aBd.w < 0.5 || aBd.w > 2.5 && aBd.w < 3.5) && aBd.y > 0.75) { float mid = 1.0 - smoothstep(0.13, 0.20, abs(aBd.x)); vec4 bj = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.05 * (1.0 - mid * (1.0 - smoothstep(0.82, 0.90, aBd.y) * (1.0 - smoothstep(1.30, 1.36, aBd.y)))) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bj.z / bj.w * gl_Position.w; }\n#endif\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pLady > 0.5 && pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.11 * smoothstep(0.20, 0.34, aBd.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* on the ground: of a woman shoes and ankles too, but never behind the ground */\nif (pSat > 0.5 && aBd.w < 3.5 && (aBd.w > 2.5 || pLady > 0.5 && (aBd.w > 1.5 || (aBd.w > 0.5 && aBd.y < 0.4)))) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + (pLady > 0.5 ? min(0.34, 1.6 * max(0.0, transformed.y)) : 0.16) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (p.kind === 'body' ? 'uniform float pSat;\n/* the body that throws the shadow has the skirt of somebody who stands: look above it */\n#define SHADOW_SHIFT vec3( 0.0, pLady > 0.5 && pSat > 0.5 && vBd.w < 0.5 ? 0.42 * ( 1.0 - smoothstep( 0.62, 0.80, vBd.y ) ) : 0.0, 0.0 )\n' : '') + FRAG).replace('#include <lights_physical_pars_fragment>', PHYS)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (p.kind === 'body' ? 'uniform float pSat;\n/* the body that throws the shadow has the skirt of somebody who stands: look above it */\n#define SHADOW_SHIFT vec3( 0.0, pLady > 0.5 && pSat > 0.5 && vBd.w < 0.5 ? 0.42 * ( 1.0 - smoothstep( 0.62, 0.80, vBd.y ) ) : 0.0, 0.0 )\n' : '') + FRAG).replace('#include <lights_physical_pars_fragment>', PHYS + GLOSS)
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       vec3 fp = vBd.xyz - pEye; fp.x = vBd.x; /* metres from the middle between the eyes */
       vec4 dA = texture2D( pMap, vMapUv * 3.0 );
       #ifdef P_HAIR
-        { float lock = texture2D( pMap, vMapUv * vec2( 9.0, 1.0 ) ).a; diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 0.55 ), vec3( 1.15 ), lock ) + vec3( 0.020, 0.013, 0.009 ) * lock; } /* dark brown in the sun, not a black hole */
+        { float lock = texture2D( pMap, vMapUv * vec2( 9.0, 1.0 ) ).a; pStrand = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 26.0; diffuseColor.rgb = diffuseColor.rgb * mix( vec3( 1.1 ), vec3( 2.3 ), lock ) + vec3( 0.022, 0.0145, 0.010 ) * ( 0.4 + lock ); } /* dark brown in the sun, not a black hole */
       #else
         pEyeK = step( 3.5, vBd.w ); float k1 = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ), k2 = step( 1.5, vBd.w ) * step( vBd.w, 2.5 ), k3 = step( 2.5, vBd.w ) * step( vBd.w, 3.5 );
         #ifdef P_BODY
@@ -134,7 +149,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         pSkin = k1;
         #ifdef P_HEAD
           /* painted hair is not skin: dull, with strands */
-          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; diffuseColor.rgb *= mix( 1.0, 0.45 + 1.1 * texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a, hr ); }
+          { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.7 + 1.5 * lock ) + vec3( 0.018, 0.012, 0.0083 ) * ( 0.4 + lock ), hr ); }
           { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.17, 0.085, 0.05 ), br * ( 0.25 + 0.45 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
           float mouth = k1 * step( vMapUv.x, 0.36 ) * step( 0.58, vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
@@ -254,9 +269,14 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       #endif`)
       .replace('#include <opaque_fragment>', /* glsl */`
       #ifdef P_HAIR
-      outgoingLight -= totalSpecular * 0.55;
+      outgoingLight += pGloss( normal, normalize( vViewPosition ), reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) ) - totalSpecular * 0.8;
       #else
-      outgoingLight -= totalSpecular * 0.75 * pHairK; /* the painted hair shows between the cards: no brighter than they are */
+      
+        #ifdef P_HEAD
+      if ( pHairK > 0.0 ) outgoingLight += pHairK * ( pGloss( normal, normalize( vViewPosition ), reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) ) - totalSpecular * 0.85 );
+        #else
+      outgoingLight -= totalSpecular * 0.75 * pHairK;
+        #endif
       { float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ); outgoingLight += totalDiffuse * rim * 0.55; }
       #endif
       #ifdef USE_CSM
@@ -373,7 +393,7 @@ export interface Clip { name: string; dur: number; n: number; loop: boolean; q: 
 export interface BoneDef { name: string; parent: number; pos: THREE.Vector3; quat: THREE.Quaternion }
 export interface MeshDef { geo: THREE.BufferGeometry; /** the same points with fewer triangles, for people a few steps away and for shadows */ mid?: THREE.BufferGeometry; /** a jacket: what is left to draw of the body under it */ under?: { geo: THREE.BufferGeometry; mid?: THREE.BufferGeometry }; mat: THREE.Material | THREE.Material[]; joints: number[]; inv: THREE.Matrix4[]; /** the first part with the same joints: all of these move with one skeleton */ skin?: MeshDef; /** first three rows of `inv` */ flat?: Float32Array }
 /** Everything needed to make copies of a character without cloning a scene graph. */
-export interface CharDef { bones: BoneDef[]; /** parts of bone chains, by first and last bone */ chains?: Map<number, Int16Array>; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[]; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
+export interface CharDef { bones: BoneDef[]; /** parts of bone chains, by first and last bone */ chains?: Map<number, Int16Array>; meshes: MeshDef[]; low: MeshDef[]; /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null]; base: THREE.Matrix4; height: number; face?: FaceDef; /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[]; /** how wide the body is along each bone, three numbers a bone */ girth?: Float32Array; /** the bones as plain numbers */ flat?: { parent: Int16Array; pos: Float32Array } }
 
 const FPS = 30;
 export const CLIPS = 'idle idle_look walk run sprint jump_start fall land crouch_idle crouch_walk punch_l punch_r kick block hit knockdown getup drive ride sit_ground sit_chair talk_a talk_b wave point carry_idle carry_walk pickup photo cheer scared_run work_dig'.split(' ');
@@ -548,7 +568,16 @@ function join(h: CharDef, w: CharDef): CharDef {
   // the face keeps the bones of its own head
   const bones = w.bones.map((b) => ({ ...b })); for (const b of h.bones) if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose|Jaw|Tongue/.test(b.name)) { const c = bones[at.get(b.name)!]; c.pos = b.pos; c.quat = b.quat; }
   const f = h.face, k = (i: number) => (i < 0 ? i : at.get(h.bones[i].name)!); const face = f && { ...f, head: k(f.head), eyes: f.eyes.map(k), top: f.top.map(k), low: f.low.map(k), jaw: k(f.jaw), lip: k(f.lip), corner: f.corner.map(k), cheek: f.cheek.map(k), brow: f.brow.map(k), nose: k(f.nose), all: f.all.map(k) };
-  return { bones, meshes: mix(h.meshes, w.meshes), low: mix(h.low, w.low), base: w.base, height: h.height, face };
+  return { bones, meshes: mix(h.meshes, w.meshes), low: mix(h.low, w.low), base: w.base, height: h.height, face, girth: w.girth };
+}
+/** Across the bones: trousers like barrels, thick sleeves and a large head made a child of every man. */
+const WIDTH: [RegExp, number][] = [[/Thigh$/, 0.89], [/Calf$/, 0.85], [/Spine$/, 0.95], [/Spine1$/, 0.98], [/Spine2$/, 1.025], [/Forearm$/, 0.9], [/UpperArm$/, 0.98]], HEAD = 0.94, COLLAR = 1.08;
+function grown(d: CharDef) {
+  const B = d.bones, g = (d.girth = new Float32Array(B.length * 3).fill(1)), top = B.findIndex((b) => b.name === 'Bip01_Head');
+  B.forEach((b, i) => {
+    const w = WIDTH.find(([k]) => k.test(b.name)); if (w) g[i * 3 + 1] = g[i * 3 + 2] = w[1]; if (/UpperArm$/.test(b.name)) b.pos.multiplyScalar(COLLAR);
+    let k = i; while (k > top) k = B[k].parent; if (k !== top || b.name.startsWith('cloth_')) return; g.fill(HEAD, i * 3, i * 3 + 3); if (i > top) b.pos.multiplyScalar(HEAD);
+  });
 }
 /** Real clips when the files exist, otherwise procedural ones on the stand-in skeleton. */
 export function library(g: Game) {
@@ -565,7 +594,7 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
   if (!p && model.endsWith('~')) defs.set(model, (p = character(g, model.slice(0, -1)).then(({ def, lib }) => ({ def: straight(def), lib }))));
   if (!p) defs.set(model, (p = (async () => {
     const L = await library(g);
-    if (L.real) { const [a, b] = await Promise.all([g.assets.model(`characters/${model}.glb`), model === 'hero' || model === 'boy' && !JSON.stringify(L.manifest).includes('boy_lod1') ? null : g.assets.model(`characters/${model}_lod1.glb`)]); await MeshoptSimplifier.ready; const def = a && readDef(a.scene, b?.scene); if (def) return { def, lib: L.lib }; if (model !== 'man_a') return character(g, 'man_a'); }
+    if (L.real) { const [a, b] = await Promise.all([g.assets.model(`characters/${model}.glb`), model === 'hero' || model === 'boy' && !JSON.stringify(L.manifest).includes('boy_lod1') ? null : g.assets.model(`characters/${model}_lod1.glb`)]); await MeshoptSimplifier.ready; const def = a && readDef(a.scene, b?.scene); if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(model)) grown(def); if (def) return { def, lib: L.lib }; if (model !== 'man_a') return character(g, 'man_a'); }
     const def = standinDef(model); if (!L.real) return { def, lib: L.lib };
     if (!standLib) { standLib = new Library(def.bones.map((b) => b.name), 0); for (const c of standinClips(standLib.names)) standLib.clips.set(c.name, { ...c, loop: LOOPS.has(c.name) }); measureGaits(standLib, def); } return { def, lib: standLib };
   })())); return p;
@@ -625,7 +654,7 @@ export class Rig {
     const mk = (d: MeshDef[], out: THREE.SkinnedMesh[]) => { for (const m of d) { const me = new THREE.SkinnedMesh(m.geo, m.mat as THREE.Material); frames.bind(me, skeleton(m)); me.matrixAutoUpdate = false; me.castShadow = me.receiveShadow = true; me.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); me.boundingBox = new THREE.Box3(new THREE.Vector3(-1.2, -0.6, -1.2), new THREE.Vector3(1.2, 2.2, 1.2)); out.push(me); this.root.add(me); } };
     mk(def.meshes, this.full); mk(def.low, this.low); def.shade ??= [joinShade(def.meshes), joinShade(def.low)];
     def.shade.forEach((g, i) => { const L = i ? this.low : this.full; if (!g) return; const me = new THREE.SkinnedMesh(g, SHADE); me.name = 'shade'; frames.bind(me, L[0].skeleton); me.matrixAutoUpdate = false; me.castShadow = true; me.boundingSphere = L[0].boundingSphere; me.boundingBox = L[0].boundingBox; me.raycast = () => {}; this.shade[i] = me; this.root.add(me); });
-    this.setLod(0);
+    if (def.girth) this.girth = def.girth.slice(); this.setLod(0);
   }
   private shade: (THREE.SkinnedMesh | null)[] = [null, null];
   /** Hair made of cards is cut out by its picture, so it casts its own shadow. */
