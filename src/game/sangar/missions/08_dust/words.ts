@@ -1,0 +1,98 @@
+import { digits, type Pair } from '../../../../core/read';
+import { B, THEM } from '../../words';
+/** All that is spoken and shown in Twenty-Three in the Dust. Who leads and who walks last is chosen by the player: ME and PAL stand for their names, so no line names either of them. */
+export const ME = '@me', PAL = '@pal', ALL = 23;
+export const PARWIN = 'Ustad Parwin', DOCTOR = 'Doctor Sohrab', HABIB = 'Baba Habib', MAN = THEM.one;
+type Said = readonly [who: string, en: string, fa: string];
+const n = (k: number) => digits(k);
+export const MISSION: { title: string; dari: string; sub: Pair } = { title: 'Twenty-Three in the Dust', dari: 'بیست‌وسه نفر در گرد و خاک', sub: ['Noon, a dust storm. Lead twenty-three wanted people from the school to the caves.', 'چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا سموچ‌ها ببر.'] };
+export const HINT: Pair = [`${B}'s men search house by house. Take 23 people through the dust to the caves.`, `نفرهای ${THEM.bossDari} خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به سموچ‌ها ببر.`];
+/** In the yard of the school: why, where to, and how. */
+export const YARD = {
+  list: [PARWIN, `${B}'s men search house by house. They have a list with twenty-three names: my teachers, a doctor, people who spoke against him.`, `نفرهای ${THEM.bossDari} خانه به خانه می‌پالند. یک لیست با بیست‌وسه نام دارند: معلم‌های من، یک داکتر، مردمی که ضد او گپ زدند.`],
+  here: [PARWIN, 'All twenty-three are here. Where can we hide?', 'هر بیست‌وسه نفر اینجاست. کجا پت شویم؟'],
+  caves: [ME, 'In the caves of the cliff. Nobody searches there.', 'در سموچ‌های صخره. آنجا را هیچ‌کس نمی‌پالد.'],
+  gun: [PAL, 'Their gun on Yurt Hill sees the whole field. But not today: in this dust it is blind.', 'توپ‌شان سر تپه خرگاه‌ها تمام دشت را می‌بیند. مگر امروز نی: در این گرد و خاک کور است.'],
+  rope: [PAL, 'Everybody holds this rope. You go in front. I go last and count.', 'همه این ریسمان را می‌گیرند. تو پیش برو. مه آخر می‌آیم و می‌شمارم.'],
+} satisfies Record<string, Said>;
+export const WALK = {
+  tins: [PAL, 'Last night I put up six poles with empty tins. The wind shakes them. Go where it rattles.', 'دیشب شش پایه با قطی‌های خالی ایستاد کردم. باد شورشان می‌دهد. طرفی برو که صدایش می‌آید.'],
+  wolf: [ME, 'Gorgak runs ahead to every pole and howls. We follow him.', 'گرگک پیش از ما به هر پایه می‌رود و زوزه می‌کشد. از پشتش می‌رویم.'],
+  clear: [PAL, 'The wind drops. The dust gets thin! Everybody down!', 'باد کم شد. گرد تُنُک می‌شود! همه بشینید!'],
+  thick: [PAL, 'The dust is back. Up, and on!', 'گرد پس آمد. بخیزید، برویم!'],
+  shot: [PAL, 'The gun has seen somebody. Down, down!', 'توپ کسی را دید. بشینید، بشینید!'],
+  far: [PARWIN, 'I hold the rope with one hand and the class book with the other.', 'به یک دست ریسمان را گرفته‌ام، به دست دیگر کتاب حاضری را.'],
+} satisfies Record<string, Said>;
+export const FIELD = {
+  open: [PAL, 'From here the field is open. Twenty-three people on one rope are too many. We cross in three groups.', 'از اینجا دشت باز است. بیست‌وسه نفر سر یک ریسمان بسیار است. در سه گروپ تیر می‌شویم.'],
+  how: [PAL, 'You take the rope to the next pole and tie it. Then you call the groups, one after the other.', 'تو ریسمان را تا پایه دیگر ببر و بسته کن. باز گروپ‌ها را یکی پس از دیگر صدا کن.'],
+  sign: [PAL, 'Pull the rope twice: a group comes. Pull it once: they lie down.', 'ریسمان را دو بار کش کن: یک گروپ می‌آید. یک بار کش کن: می‌شینند.'],
+  thin: [PAL, 'It gets thin and they are still on the rope. Pull once!', 'گرد تنک می‌شود و هنوز سر ریسمان استند. یک بار کش کن!'],
+  first: [DOCTOR, 'That was the first group. Eight people, and nobody lost his shoes.', 'این گروپ اول بود. هشت نفر، و کفش هیچ‌کس گم نشد.'],
+  over: [PAL, 'I am the last. All twenty-three are here.', 'مه نفر آخر استم. هر بیست‌وسه نفر اینجاست.'],
+} satisfies Record<string, Said>;
+export const ROAD = {
+  hear: [PAL, 'Now comes the road. Their trucks drive on it. You hear them before you see them.', 'حالا سرک می‌آید. موترهای‌شان در آن می‌گردد. پیش از دیدن صدایش را می‌شنوی.'],
+  truck: [PAL, 'An engine! Nobody on the road now!', 'صدای موتر! حالا هیچ‌کس سر سرک نباشد!'],
+  gone: [PAL, 'It is past. Go on.', 'تیر شد. برو.'],
+} satisfies Record<string, Said>;
+export const BELL = {
+  count: [PAL, 'Wait. I count twenty-two. Baba Habib is missing.', 'صبر کن. بیست‌ودو نفر می‌شمارم. بابه حبیب نیست.'],
+  who: [PARWIN, 'He has rung the bell of our school for forty years. He has it with him. Listen, he rings it!', 'چهل سال زنگ مکتب ما را زده. زنگ پیشش است. گوش کن، می‌زند!'],
+  here: [HABIB, 'I am here! The book fell out of my hand, and then the rope was gone.', 'مه اینجا استم! کتاب از دستم افتاد، باز ریسمان گم شد.'],
+  up: [ME, 'Hold my arm, Baba. Leave the bell quiet now.', 'بازویم را بگیر، بابه. حالا زنگ را نزن.'],
+  knee: [HABIB, 'My knee is old, but it hurries for you.', 'زانویم پیر است، مگر به خاطر تو تیز می‌رود.'],
+} satisfies Record<string, Said>;
+export const PATROL = {
+  heard: [PAL, 'Four guards heard the bell. They are lost in the dust and come this way. Sit down and keep still!', 'چهار پیره‌دار صدای زنگ را شنیدند. در گرد راه را گم کرده‌اند و این طرف می‌آیند. بشین و شور نخور!'],
+  call1: [MAN, 'Where is the road? I see nothing!', 'سرک کجاست؟ هیچ چیز نمی‌بینم!'],
+  call2: [MAN, 'There was a bell. Here, somewhere.', 'صدای یک زنگ بود. همین‌جاها.'],
+  rope: [MAN, 'A rope. Here is a rope! Somebody is here!', 'یک ریسمان. اینجا ریسمان است! کسی اینجاست!'],
+  fight: [PAL, 'They have found us! Take the rifle. Gorgak smells them, look where he looks!', 'ما را یافتند! تفنگ را بگیر. گرگک بوی‌شان را می‌گیرد، طرفی سیل کن که او می‌بیند!'],
+  end: [PAL, 'That was the last one. Is anybody hurt? No? Then up, all of you.', 'این آخری‌شان بود. کسی افگار است؟ نی؟ پس همه بخیزید.'],
+} satisfies Record<string, Said>;
+export const CLIMB = {
+  on: [PAL, 'All together on one rope now. The caves are up there, behind three more poles.', 'حالا همه با هم سر یک ریسمان. سموچ‌ها آن بالاست، پشت سه پایه دیگر.'],
+  ends: [PAL, 'The storm is ending! When the sky is blue, the gun sees this whole slope. Hurry!', 'گرد و خاک خلاص می‌شود! آسمان که آبی شد، توپ تمام این بلندی را می‌بیند. زود شو!'],
+  door: [PARWIN, 'There is the door of the cave! In, all of you, in!', 'دروازه سموچ آنجاست! درون شوید، همه درون!'],
+} satisfies Record<string, Said>;
+/** In the cave: they are safe, this is the team's place from now on, and somebody has pulled a wire through it. */
+export const CAVE = {
+  all: [PARWIN, 'Twenty-three. I have read out every name, and every one said: here.', 'بیست‌وسه. هر نام را خواندم، و هر کس گفت: حاضر.'],
+  school: [PARWIN, 'We sleep in the caves next to this one. And tomorrow at eight there is school.', 'ما در سموچ‌های پهلوی این خواب می‌شویم. و صبا ساعت هشت مکتب است.'],
+  stay: [ME, 'And this room is ours. From here we fight.', 'و این خانه از ماست. از اینجا می‌جنگیم.'],
+  boys: [PAL, 'We played here as boys, you and I and Qader. He was always the king.', 'در بچگی اینجا بازی می‌کردیم، مه و تو و قادر. پادشاه همیشه او بود.'],
+  wire: [HABIB, 'Whose wire is this? It is new. It goes up through the rock.', 'این سیم از کیست؟ نو است. از بین سنگ بالا می‌رود.'],
+  doctor: [DOCTOR, 'Up there is only rock, as far as the great niche.', 'آن بالا تنها سنگ است، تا طاق کلان.'],
+  end: [ME, 'Then what does Qader need a wire for?', 'پس قادر سیم را چی می‌کند؟'],
+} satisfies Record<string, Said>;
+/** Goals: the line, and what helps with it. */
+export const GOAL = {
+  walk: [['Lead them to the first pole', 'آن‌ها را تا پایه اول ببر'], ['23 people hold the rope behind you', '۲۳ نفر از پشتت ریسمان را گرفته‌اند']],
+  carry: [['Take the rope to the next pole', 'ریسمان را تا پایه دیگر ببر'], ['Go where the tins rattle', 'طرف صدای قطی‌ها برو']],
+  tie: [['Tie the rope to the pole', 'ریسمان را به پایه بسته کن'], ['Press {E} at the pole', 'پیش پایه {E} را بزن']],
+  bring: (k: number): [Pair, Pair] => [['Bring the three groups over', 'هر سه گروپ را تیر کن'], [`${k} of ${ALL} are here`, `${n(k)} از ${n(ALL)} نفر اینجاست`]],
+  bell: [['Find Baba Habib', 'بابه حبیب را پیدا کن'], ['Follow the sound of his bell', 'طرف صدای زنگش برو']],
+  back: [['Bring him to the others', 'او را پیش دیگرها ببر'], ['He walks behind you', 'از پشتت می‌آید']],
+  still: [['Sit down and keep still until the guards are past', 'بشین و شور نخور تا پیره‌دارها تیر شوند'], ['{C}: sit down', '{C}: بشین']],
+  fight: (k: number): [Pair, Pair] => [['Stop the four guards', 'چهار پیره‌دار را ایستاد کن'], [`${k} left`, `${n(k)} نفر مانده`]],
+  climb: (k: number): [Pair, Pair] => [['Lead them up to the caves', 'آن‌ها را به سموچ‌ها ببر'], [`Pole ${k} of 6`, `پایه ${n(k)} از ۶`]],
+  cave: (k: number): [Pair, Pair] => [['Get everybody into the cave', 'همه را درون سموچ ببر'], [`${k} of ${ALL} are safe`, `${n(k)} از ${n(ALL)} نفر در امان است`]],
+} satisfies Record<string, [Pair, Pair] | ((k: number) => [Pair, Pair])>;
+export const KEY = {
+  tie: ['Tie the rope', 'ریسمان را بسته کن'], take: ['Take the rope', 'ریسمان را بگیر'], come: ['Pull twice: the next group comes', 'دو بار کش کن: گروپ دیگر بیاید'], on: ['Pull twice: go on', 'دو بار کش کن: بروید'], stop: ['Pull once: everybody down', 'یک بار کش کن: همه بشینید'], help: ['Help him up', 'بالایش کن'],
+} satisfies Record<string, Pair>;
+/** Names on the map and in the picture. */
+export const MARK = { pole: (k: number): Pair => [`Pole ${k}`, `پایه ${n(k)}`], bell: ['The bell', 'زنگ'] as Pair, cave: ['The cave', 'سموچ'] as Pair };
+/** The key for the moment it is needed. */
+export const TEACH = {
+  down: ['{C}: sit down. Everybody behind you does the same', '{C}: بشین. هر کس که پشتت است هم می‌شیند'], up: ['{C}: stand up and go on', '{C}: بخیز و برو'], run: ['Hold {Shift} to go faster', '{Shift} را بگیر تا تیزتر بروی'], aim: ['Hold {RightClick} to aim, {Click} to shoot', '{RightClick} را بگیر تا نشانه بگیری، {Click} تا فیر کنی'],
+} satisfies Record<string, Pair>;
+export const METER = { dust: ['Dust: it hides you', 'گرد: پت‌تان می‌کند'], seen: ['The gun sees somebody standing', 'توپ یک نفر ایستاد را می‌بیند'], truck: ['A truck comes', 'یک موتر می‌آید'], end: ['The storm is ending', 'گرد و خاک خلاص می‌شود'] } satisfies Record<string, Pair>;
+export const LOST = {
+  gun: ['The dust was thin and somebody was standing. The gun on Yurt Hill fired. When the wind drops, sit down at once.', 'گرد تنک بود و یک نفر ایستاد بود. توپ تپه خرگاه‌ها فیر کرد. باد که کم شد، زود بشینید.'],
+  road: ['The truck met your people on the road. Wait until it is past, then call the next group.', 'موتر سر سرک با نفرهایت روبه‌رو شد. صبر کن تا تیر شود، باز گروپ دیگر را صدا کن.'],
+  late: ['The air was clear before all were in the cave. Do not stop on the last slope.', 'پیش از آنکه همه درون شوند هوا صاف شد. در بلندی آخر ایستاد نشو.'],
+} satisfies Record<string, Pair>;
+/** After the end, for the card with the numbers. */
+export const FACTS = { people: ['Safe in the caves', 'در سموچ‌ها در امان'], seen: ['Shots of the gun', 'فیرهای توپ'] } satisfies Record<string, Pair>;
