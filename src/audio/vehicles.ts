@@ -1,13 +1,16 @@
 import type { Game, LoopHandle, Vehicle, VehicleKind } from '../core/types';
 import { Knob, type Clip, type Mixer } from './mixer';
 
-type Eng = 'petrol' | 'diesel' | 'single' | 'twostroke';
+type Eng = 'petrol' | 'diesel' | 'single' | 'twostroke' | /** open air-cooled four */ 'buggy';
 /** lo..hi: real engine speed at the game's idle (850) and red line (top). */
-interface KindSound { e: Eng; lo: number; hi: number; top: number; vol: number; horn: string; bike?: boolean }
+interface KindSound { e: Eng; lo: number; hi: number; top: number; vol: number; horn: string; bike?: boolean; /** no cabin around the driver */ open?: boolean }
 const KIND: Record<VehicleKind, KindSound> = {
   corolla: { e: 'petrol', lo: 850, hi: 5600, top: 5800, vol: 0.62, horn: 'horn_car' }, taxi: { e: 'petrol', lo: 800, hi: 5300, top: 5800, vol: 0.62, horn: 'horn_car' }, van: { e: 'petrol', lo: 780, hi: 4900, top: 5800, vol: 0.7, horn: 'horn_car' }, hilux: { e: 'diesel', lo: 760, hi: 4000, top: 5800, vol: 0.8, horn: 'horn_car' }, police: { e: 'diesel', lo: 780, hi: 4200, top: 5800, vol: 0.8, horn: 'horn_car' },
   truck: { e: 'diesel', lo: 560, hi: 2300, top: 2900, vol: 1, horn: 'horn_truck' }, motorbike: { e: 'single', lo: 1350, hi: 8000, top: 7800, vol: 0.7, horn: 'horn_moto', bike: true }, zarang: { e: 'twostroke', lo: 1250, hi: 6000, top: 7800, vol: 0.75, horn: 'horn_moto', bike: true },
 };
+/** Bodies with an engine of their own. */
+const OWN: Record<string, KindSound> = { buggy: { e: 'buggy', lo: 900, hi: 5800, top: 5800, vol: 0.9, horn: 'horn_car', open: true } };
+const sound = (v?: Vehicle | null) => OWN[v?.look ?? ''] ?? KIND[v?.kind ?? 'corolla'] ?? KIND.corolla;
 const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return ((h >>> 0) % 1000) / 1000; };
 const loose = (s: string) => s === 'dirt' || s === 'gravel' || s === 'grass' || s === 'rock' || s === 'water';
 
@@ -27,7 +30,7 @@ class Voice {
   /** True once they have arrived, so that attaching again will give the car its sound. */
   get late() { const n = this.need; return n.length > 0 && n.every((c) => this.m.clip(c) || this.m.failed(c)) && n.some((c) => this.m.clip(c)); }
   attach(v: Vehicle, delay = 0) {
-    this.detach(); this.cog = -1; this.shift = 0; const e = KIND[v.kind]?.e ?? 'petrol', now = this.m.ctx.currentTime + 0.05; this.v = v; this.r = KIND[v.kind]?.lo ?? 800; this.d0 = -1; this.y0 = v.position.y; this.vy0 = 0; this.live = now + delay; this.rpm.length = this.load.length = this.need.length = 0;
+    this.detach(); this.cog = -1; this.shift = 0; const e = sound(v).e, now = this.m.ctx.currentTime + 0.05; this.v = v; this.r = sound(v).lo; this.d0 = -1; this.y0 = v.position.y; this.vy0 = 0; this.live = now + delay; this.rpm.length = this.load.length = this.need.length = 0;
     const add = (i: number, on: boolean) => { const name = `eng_${e}_${i}${on ? 'on' : 'off'}`, c = this.m.clip(name); if (!c) { this.need.push(name); return; } const n = this.src.length, s = this.m.source(c, true, 1); this.rk[n] = new Knob(this.m.ctx, s.playbackRate, 1); s.connect(this.g[n]); s.start(now, c.from); this.src.push(s); this.rpm.push(c.meta.rpm ?? 2000); this.load.push(on ? 1 : 0); };
     if (v.mute) { /* a bicycle: only its tyres */ } else if (this.own) for (let i = 0; i < 3; i++) { add(i, false); add(i, true); } else { add(0, false); add(1, true); add(2, true); for (let i = 0; i < 3; i++) this.load[i] = -1; }
     const roll = (i: number, name: string) => { const c: Clip | undefined = this.m.clip(name); if (!c) { this.need.push(name); return; } const s = this.m.source(c, true, 1); s.connect(this.rollG[i]); s.start(now, c.from + Math.random() * c.len * 0.9); this.roll[i] = s; this.rollR[i] = new Knob(this.m.ctx, s.playbackRate, 1); };
@@ -38,11 +41,11 @@ class Voice {
     this.skid?.stop(0.1); this.skid = null; this.siren?.stop(0.5); this.siren = null; this.v = null;
   }
   update(dt: number, wanted: number) {
-    const v = this.v; if (!v) return; const m = this.m, p = v.position, k = KIND[v.kind] ?? KIND.corolla, now = m.ctx.currentTime, on = !v.dead && (v.driver !== null || this.own); m.place(this.pan, p.x, p.y + 0.6, p.z);
+    const v = this.v; if (!v) return; const m = this.m, p = v.position, k = sound(v), now = m.ctx.currentTime, on = !v.dead && (v.driver !== null || this.own); m.place(this.pan, p.x, p.y + 0.6, p.z);
     const d = m.dist(p.x, p.y, p.z); if (this.own) this.dop = 1; else { if (this.d0 >= 0 && dt > 0) { const vr = Math.max(-60, Math.min(60, (d - this.d0) / dt)); this.dop += (340 / (340 + vr) - this.dop) * Math.min(1, dt * 8); } this.d0 = d; }
     const q = ((v.rpm || 0) - 850) / (k.top - 850), target = Math.max(k.lo * 0.6, Math.min(k.hi * 1.15, k.lo + q * (k.hi - k.lo))); this.r += (target - this.r) * Math.min(1, dt * 22); 
     // the foot comes off for a moment while he changes gear
-    const cog = (v as { gear?: number }).gear ?? -1; if (cog !== this.cog) { if (this.cog > 0 && cog > 0) this.shift = k.bike ? 0.16 : v.kind === 'truck' ? 0.45 : 0.28; this.cog = cog; } this.shift -= dt;
+    const cog = (v as { gear?: number }).gear ?? -1; if (cog !== this.cog) { if (this.cog > 0 && cog > 0 && this.own && !k.bike) m.shot('shift', 0.7, k.e === 'diesel' ? 0.92 : 1, true, p.x, p.y, p.z); if (this.cog > 0 && cog > 0) this.shift = k.bike ? 0.16 : v.kind === 'truck' ? 0.45 : 0.28; this.cog = cog; } this.shift -= dt;
     this.th += ((this.shift > 0 ? 0.1 : Math.min(1, Math.abs(v.throttle))) - this.th) * Math.min(1, dt * (this.shift > 0 ? 25 : 12));
     const f = this.r * (0.97 + 0.06 * hash(v.id)), t = this.th, per = this.own ? 2 : 1, n = this.src.length;
     for (let i = 0; i < n; i++) {
@@ -58,12 +61,12 @@ class Voice {
 }
 
 export class VehicleSounds {
-  private own: Voice; private others: Voice[] = []; private t = 0; private near: Vehicle[] = []; private nd: number[] = []; private last = -1; private air: LoopHandle | null = null; private airSet = { vol: 0, rate: 1 };
+  private own: Voice; private others: Voice[] = []; private t = 0; private near: Vehicle[] = []; private nd: number[] = []; private last = -1; private air: LoopHandle | null = null; private airSet = { vol: 0, rate: 1 }; /** the body of the car booms and rattles */ private hum: LoopHandle | null = null; private humSet = { vol: 0, rate: 1 };
   constructor(private g: Game, private m: Mixer) {
     const snow = () => g.sky?.lie ?? 0; this.own = new Voice(m, true, snow); for (let i = 0; i < 5; i++) this.others.push(new Voice(m, false, snow));
-    g.on('vehicle:enter', ({ v }) => { const p = v.position, b = KIND[v.kind]?.bike; for (const o of this.others) if (o.v === v) o.detach(); if (v.mute) m.shot('gear', 1, 1, true, p.x, p.y, p.z); else if (!v.dead) m.shot(b ? 'kick' : 'starter', 1, v.kind === 'truck' ? 0.8 : 1, true, p.x, p.y, p.z, undefined, b ? 0.1 : 0.4); this.own.attach(v, b ? 0.45 : 1.05); });
-    g.on('vehicle:exit', ({ v }) => { const p = v.position; this.own.detach(); if (!v.dead && !v.mute) m.shot('engine_off', 1, 1, true, p.x, p.y, p.z); });
-    g.on('vehicle:crash', ({ v, power, pos }) => this.crash(power, pos.x, pos.y, pos.z, v.kind === 'truck' ? 0.85 : KIND[v.kind]?.bike ? 1.25 : 1));
+    g.on('vehicle:enter', ({ v }) => { const p = v.position, b = sound(v).bike; for (const o of this.others) if (o.v === v) o.detach(); if (v.mute) m.shot('gear', 1, 1, true, p.x, p.y, p.z); else if (!v.dead) m.shot(b ? 'kick' : 'starter', 1, v.kind === 'truck' ? 0.8 : 1, true, p.x, p.y, p.z, undefined, b ? 0.1 : 0.4); this.own.attach(v, b ? 0.45 : 1.05); });
+    g.on('vehicle:exit', ({ v }) => { const p = v.position; this.own.detach(); if (v.dead || v.mute) return; if (!sound(v).bike) m.shot('handbrake', 1, 1, true, p.x, p.y, p.z); m.shot('engine_off', 1, v.kind === 'truck' ? 0.8 : sound(v).bike ? 1.35 : 1, true, p.x, p.y, p.z, undefined, 0.15); });
+    g.on('vehicle:crash', ({ v, power, pos }) => this.crash(power, pos.x, pos.y, pos.z, v.kind === 'truck' ? 0.85 : sound(v).bike ? 1.25 : 1));
     g.on('vehicle:hit', ({ a, b, power }) => this.crash(power, (a.position.x + b.position.x) / 2, a.position.y + 0.6, (a.position.z + b.position.z) / 2, 0.95));
     g.on('vehicle:dead', ({ v }) => { if (v.mute) return; m.shot('engine_off', 1, 0.8, true, v.position.x, v.position.y, v.position.z); const h = m.loop('steam', { pos: v.position, vol: 1 }); setTimeout(() => h.stop(4), 14000); });
   }
@@ -72,13 +75,14 @@ export class VehicleSounds {
   /** The vehicle that owns this position vector. */
   private at(pos: unknown) { const l = this.g.vehicles.list; if (Array.isArray(l)) for (const v of l) if (v.position === pos) return v; return null; }
   /** The player leans on his horn: it sounds until he lets go. */ private held: unknown = null;
-  hold(pos: Vehicle['position'], vol: number): LoopHandle { const v = this.at(pos), k = KIND[v?.kind ?? 'corolla'] ?? KIND.corolla, h = this.m.loop(k.horn, { pos, vol, held: true, rate: 0.94 + 0.12 * hash(v?.id ?? '') }); this.held = pos; return { set: (o) => h.set(o), stop: (f) => { this.held = null; h.stop(f); } }; }
-  horn(pos: Vehicle['position'], vol: number) { if (pos === this.held) return; const v = this.at(pos), k = KIND[v?.kind ?? 'corolla'] ?? KIND.corolla; this.m.shot(v?.mute ? 'bike_bell' : k.horn, vol, 0.94 + 0.12 * hash(v?.id ?? ''), true, pos.x, pos.y + 0.8, pos.z); }
-  hasDoor(pos: unknown) { const v = this.at(pos); return !v || !KIND[v.kind]?.bike; }
+  hold(pos: Vehicle['position'], vol: number): LoopHandle { const v = this.at(pos), k = sound(v), h = this.m.loop(k.horn, { pos, vol, held: true, rate: 0.94 + 0.12 * hash(v?.id ?? '') }); this.held = pos; return { set: (o) => h.set(o), stop: (f) => { this.held = null; h.stop(f); } }; }
+  horn(pos: Vehicle['position'], vol: number) { if (pos === this.held) return; const v = this.at(pos), k = sound(v); this.m.shot(v?.mute ? 'bike_bell' : k.horn, vol, 0.94 + 0.12 * hash(v?.id ?? ''), true, pos.x, pos.y + 0.8, pos.z); }
+  hasDoor(pos: unknown) { const v = this.at(pos); const k = sound(v); return !v || (!k.bike && !k.open); }
   debug() { return { own: this.own.v?.id ?? null, rpm: this.own.rate, others: this.others.filter((o) => o.v).length }; }
   /** The wind of driving, in the player's ears only: it grows with the square of the speed, open on a bike and dull behind glass. */
   private rush(v: Vehicle | null) {
-    const k = v && !v.dead ? Math.min(1, Math.abs(v.speed) / 28) : 0, open = v ? v.mute || KIND[v.kind]?.bike : false, vol = k * k * (open ? 0.8 : 0.22);
+    const k = v && !v.dead ? Math.min(1, Math.abs(v.speed) / 28) : 0, open = v ? v.mute || sound(v).bike || sound(v).open : false, vol = k * k * (open ? 0.8 : 0.22);
+    const hum = open ? 0 : Math.min(1, k * 1.6) * 0.5; if (hum > 0.02) { this.humSet.vol = hum; this.humSet.rate = 0.85 + 0.35 * k; this.hum ??= this.m.loop('cabin', { vol: 0 }); this.hum.set(this.humSet); } else if (this.hum) { this.hum.stop(0.5); this.hum = null; }
     if (vol < 0.012) { this.air?.stop(0.4); this.air = null; return; }
     this.airSet.vol = vol; this.airSet.rate = (open ? 0.95 : 0.75) + 0.5 * k; if (!this.air) this.air = this.m.loop('wind_high', { vol: 0, rate: this.airSet.rate }); this.air.set(this.airSet);
   }
