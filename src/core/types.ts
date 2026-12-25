@@ -169,7 +169,7 @@ export interface UiApi {
   /** Other words for the line that is on the screen now. */
   reword(line: Pair): void;
   /** Empties the subtitle queue; pending lines resolve. */
-  hush(): void;
+  hush(): void; /** somebody speaks, or waits to speak */ readonly talking: boolean;
   /** Something laid over the view, under everything else on the screen. null takes it away. */
   over(e: HTMLElement | null): void;
   /** The map in the corner; off where nobody could read one. A new mission has it back. */
@@ -191,7 +191,7 @@ export interface LoopHandle { set(o: { vol?: number; rate?: number; pos?: V3 }):
 export interface AudioApi {
   play(name: string, o?: SoundOpts): void;
   loop(name: string, o?: SoundOpts): LoopHandle;
-  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
+  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void; /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off'): void;
   setVolume(kind: 'master' | 'music' | 'sfx', v: number): void;
