@@ -4272,6 +4272,118 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | زود چراغ‌ها را گل کن. باز از پشت بیا. | Put out the lamps at once. Then come from behind. | What the Potatoes Cover |
 | آن دو نفر ترا انداختند. | The two men knocked you down. | What the Potatoes Cover |
 | در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست. | Creep up from behind in the dark and press {E}. Then you need no fists. | What the Potatoes Cover |
+| چهل خانه | Forty Families | Forty Families |
+| سه لاری را در سرک سرپایین ایستاد کن و آرد را به خانه‌ها پس ببر. | Stop three trucks on the steep street, and bring the flour home. | Forty Families |
+| زمستان می‌آید و لشکر تاریک آرد چهل خانه را می‌برد. هر سه لاری را ایستاد کن. راننده‌ها همسایه‌های ما استند، به آن‌ها آسیب نرسان. | Winter is coming, and the Dark Army takes the flour of forty families. Stop the three trucks. Hurt no driver: they are neighbours. | Forty Families |
+| لشکر تاریک آرد زمستان قریه بالا را در سه لاری بار کرده. ساعت هفت صبح حرکت می‌کنند. | the Dark Army loads the winter flour of the upper village on three trucks. At seven in the morning they drive. | Forty Families |
+| مه مرضیه استم. کتاب آرد این قریه پیش مه است: چهل خانه، چهل بوجی. | I am Marzia. I keep the flour book of this village: forty families, forty sacks. | Forty Families |
+| این نان تمام زمستان ماست. لشکر تاریک آن را در همین سه لاری بار کرده. | It is our bread for the whole winter. The Dark Army has put it on these three trucks. | Forty Families |
+| راننده‌ها همسایه‌های ما استند، به زور می‌رانند. پس لاری‌ها را ایستاد کن، مگر به راننده‌ها آسیب نرسان. | The drivers are our neighbours. They are forced to drive. So stop the trucks, but hurt no driver. | Forty Families |
+| ساعت هفت از همین سرک سرپایین می‌روند. اگر حالا در هر لاری یک چیز را خراب کنیم، در نیم راه می‌ماند. | They drive at seven, down this steep street. If we break something on each truck now, it stops half way. | Forty Families |
+| یک پیره‌دار با چراغ دور لاری‌ها می‌گردد. آن طرف لاری باش که نبیندت. | One guard walks around the trucks with a lamp. Stay on the other side of the truck, and he does not see you. | Forty Families |
+| یک. این لاری که ایستاد شود، لاری‌های پشت سرش تیر شده نمی‌توانند. | One. When this truck stops, the ones behind it cannot pass. | Forty Families |
+| دو. یکی دیگر مانده. | Two. One more. | Forty Families |
+| سه. حالا پس پیش مرضیه. | Three. Now back to Marzia. | Forty Families |
+| خو خوب. فکر می‌کنند که مانده بودی. | Sleep well. They will think you were tired. | Forty Families |
+| کی است؟ کسی پیش لاری‌هاست! | Who is there? Somebody is at the trucks! | Forty Families |
+| خوب شد. پایین، پشت یک دیوار سنگی منتظر باش. مه همین‌جا پیش مرضیه می‌مانم و در مخابره همرایت گپ می‌زنم. | Good. Wait below, behind a stone wall. I stay up here with Marzia and talk to you by radio. | Forty Families |
+| وقتی پیره‌دارها را از یک لاری دور کردی، ما می‌براییم و بوجی‌ها را به خانه می‌بریم. | When you have driven the guards off a truck, we come out and carry the sacks home. | Forty Families |
+| ساعت هفت است. می‌آیند. تا هر سه ایستاد شوند، خم باش. | Seven o'clock. They are coming. Stay low until all three stand. | Forty Families |
+| برک نیست! برک نیست! | No brakes! No brakes! | Forty Families |
+| تایرها دود می‌کند! | The wheels are burning! | Forty Families |
+| ماشین گل می‌شود! | The engine is dying! | Forty Families |
+| لاری (…) ایستاد شد: …. | Truck (…) has stopped: (. | Forty Families |
+| لاری ۱ ایستاد شد: undefined. | Truck 1 has stopped: undefined. | Forty Families |
+| پیش لاری‌های خود باشید! موتر ماشیندار چهار دقیقه بعد می‌رسد! | Stay at your trucks! The gun truck comes in four minutes! | Forty Families |
+| حالا. از یک دیوار به دیوار دیگر برو، و لاری‌ها را یکی‌یکی آزاد کن. | Now. Go from wall to wall, and take one truck at a time. | Forty Families |
+| می‌گریزد. بمانش که بگریزد. | He is running away. Let him run. | Forty Families |
+| این لاری آزاد شد. پشت بوجی‌ها می‌آییم! دو لاری هنوز پیره‌دار دارد. | This truck is free. We are coming for the sacks! Two trucks are still guarded. | Forty Families |
+| این لاری آزاد شد. پشت بوجی‌ها می‌آییم! یک لاری هنوز پیره‌دار دارد. | This truck is free. We are coming for the sacks! One truck is still guarded. | Forty Families |
+| هر سه لاری آزاد شد! | All three trucks are free! | Forty Families |
+| موتر ماشیندار آمد! همسایه‌ها، داخل بروید! تو پشت دیوار شو! | The gun truck! Neighbours, go inside! You, behind a wall! | Forty Families |
+| کار موتر ماشیندار خلاص شد. حالا باقی بوجی‌ها، پیش از این که دیگران را روان کنند. | The gun truck is finished. Now the rest of the sacks, before they send more. | Forty Families |
+| سی و هشت، سی و نه، چهل. دو بار حساب کردم، چون خوشم آمد. | Thirty-eight, thirty-nine, forty. I counted twice, because I liked it. | Forty Families |
+| لاری مه کم از کم یک هفته خراب است. افسوس: حالا هیچ‌کس مرا به زور برای آن‌ها رانده نمی‌تواند. | My truck is broken for a week at least. What a pity: now nobody can make me drive for them. | Forty Families |
+| سرک را سیل کن. دیشب هر دروازه قفل بود. حالا باز است، برای تو هم. | Look at the street. Last night every door was locked. Now they are open, and for you too. | Forty Families |
+| قومندان قادر استم. آرد مرا گرفتید. یک بار دیگر این کار را بکنید، باز صخره‌تان را سیل کنید. | Commander Qader here. You took my flour. Do this once more, and look at your cliff. | Forty Families |
+| صخره ما؟ به صخره چی کرده؟ | Our cliff? What has he done to it? | Forty Families |
+| او امرهای خود را در تیلفون می‌دهد. پس باید تیلفونش را بشنویم. | He gives his orders by telephone. So we must hear his telephone. | Forty Families |
+| سر یخ | on the ice | Forty Families |
+| پیش خانه آخر | at the last house | Forty Families |
+| در ریگ | in the sand | Forty Families |
+| یخ | The ice | Forty Families |
+| خانه آخر | The last house | Forty Families |
+| ریگ | The sand | Forty Families |
+| لاری (…): undefined | Truck (…): undefined | Forty Families |
+| لاری ۱: پیش می‌رود | Truck 1: it drives in front | Forty Families |
+| چی را خراب می‌کنی؟ نقشه نشان می‌دهد که این لاری کجا می‌ماند. | What do you break? The map shows where this truck will stop. | Forty Families |
+| برک دستی را سخت کش کن | Pull the hand brake tight | Forty Families |
+| تایرها داغ می‌شود و بند می‌ماند. سر یخ ایستاد می‌شود. | The wheels get hot and lock. It stops on the ice. | Forty Families |
+| در تیل آب بینداز | Pour water into the fuel | Forty Families |
+| ماشین گل می‌شود. پیش خانه آخر ایستاد می‌شود. | The engine dies. It stops at the last house. | Forty Families |
+| پیپ برک را ببر | Cut the brake hose | Forty Families |
+| بی برک در ریگ نرم می‌رود. هیچ‌کس افگار نمی‌شود. | No brakes: it rolls into the soft sand. Nobody is hurt. | Forty Families |
+| لاری (…) راه را بند می‌کند: لاری (…) پشت سرش می‌ماند. | Truck (…) blocks the street: truck (…) stops behind it. | Forty Families |
+| لاری ۱ راه را بند می‌کند: لاری ۱ پشت سرش می‌ماند. | Truck 1 blocks the street: truck 1 stops behind it. | Forty Families |
+| سر این لاری (…) پیره‌دار است. دور از هم آسان‌تر است. | (…) guards ride on this truck. Far apart is easier. | Forty Families |
+| سر این لاری ۱ پیره‌دار است. دور از هم آسان‌تر است. | 1 guards ride on this truck. Far apart is easier. | Forty Families |
+| {1} {2} {3} انتخاب | {1} {2} {3} choose | Forty Families |
+| {E} همین کار را بکن | {E} do it | Forty Families |
+| {X} پس | {X} back | Forty Families |
+| قریه بالا | Upper village | Forty Families |
+| سرک دره | Valley road | Forty Families |
+| لاری | Truck | Forty Families |
+| (…) پیره‌دار | (…) guards | Forty Families |
+| ۱ پیره‌دار | 1 guard | Forty Families |
+| در هر لاری یک چیز را خراب کن | Break something on each truck | Forty Families |
+| (…) از ۳ شد. پهلوی لاری نشانی‌شده {E} را بزن. | (…) of 3 done. Press {E} beside the marked truck. | Forty Families |
+| ۱ از ۳ شد. پهلوی لاری نشانی‌شده {E} را بزن. | 1 of 3 done. Press {E} beside the marked truck. | Forty Families |
+| پس پیش مرضیه برو | Go back to Marzia | Forty Families |
+| با {E} هنوز می‌توانی یک لاری را تغییر بدهی | You can still change a truck with {E} | Forty Families |
+| تا ایستاد شدن لاری‌ها پشت دیوار باش | Stay behind the wall until the trucks stand | Forty Families |
+| (…) از ۳ لاری ایستاد شده | (…) of 3 trucks have stopped | Forty Families |
+| ۱ از ۳ لاری ایستاد شده | 1 of 3 trucks have stopped | Forty Families |
+| پیره‌دارها را از لاری (…) دور کن | Drive the guards off truck (…) | Forty Families |
+| پیره‌دارها را از لاری ۱ دور کن | Drive the guards off truck 1 | Forty Families |
+| … ایستاد است. اینجا (…) پیره‌دار، همگی (…). | It stands (. (…) guards here, (…) in all. | Forty Families |
+| undefined ایستاد است. اینجا ۱ پیره‌دار، همگی ۱. | It stands undefined. 1 guard here, 1 in all. | Forty Families |
+| نزدیک جای نشانی‌شده پشت یک دیوار شو | Get behind a wall near the marked place | Forty Families |
+| موتر ماشیندار آنجا ایستاد می‌شود | The gun truck will stop there | Forty Families |
+| موتر ماشیندار را از کار بینداز | Stop the gun truck | Forty Families |
+| نفر ماشیندار را وقتی ایستاد شد بزن، یا ماشین موتر را | Shoot the gunner when he stands up, or the engine | Forty Families |
+| از لاری یک بوجی بگیر | Take a sack from the truck | Forty Families |
+| پشت لاری {E} را بزن | Press {E} at the back of the truck | Forty Families |
+| بوجی را به دروازه باز ببر | Carry the sack to the open door | Forty Families |
+| پیش دروازه {E} را بزن | Press {E} at the door | Forty Families |
+| یک چیز را خراب کن | Break something | Forty Families |
+| از سر انتخاب کن | Choose again | Forty Families |
+| یک بوجی بگیر | Take a sack | Forty Families |
+| بوجی را بمان | Put the sack down | Forty Families |
+| دروازه باز | Open door | Forty Families |
+| دیوار سنگی | Stone wall | Forty Families |
+| مرضیه | Marzia | Forty Families |
+| موتر ماشیندار اینجا می‌ماند | The gun truck stops here | Forty Families |
+| لاری (…) | Truck (…) | Forty Families |
+| لاری ۱ | Truck 1 | Forty Families |
+| موتر ماشیندار تا (…) می‌رسد | The gun truck comes in (…) | Forty Families |
+| موتر ماشیندار تا ۱ می‌رسد | The gun truck comes in 1 | Forty Families |
+| بوجی در خانه‌ها: (…) از ۴۰ | Sacks at home: (…) of 40 | Forty Families |
+| بوجی در خانه‌ها: ۱ از ۴۰ | Sacks at home: 1 of 40 | Forty Families |
+| پیره‌دار یک چیز را می‌بیند | The guard sees something | Forty Families |
+| {C} برای خم شدن. لاری ترا از چراغش پت می‌کند. | {C} to crouch. The truck hides you from his lamp. | Forty Families |
+| {C} برای خم شدن پشت دیوار | {C} to crouch behind the wall | Forty Families |
+| {R} برای پر کردن | {R} to load | Forty Families |
+| پیش لاری نشانی‌شده برو، از آن طرف که پیره‌دار نیست. | Go to the marked truck, on the side where the guard is not. | Forty Families |
+| پس پیش ما بیا. ما بالاتر از لاری‌ها، کنار سرک استیم. | Come back up to us. We are beside the street, above the trucks. | Forty Families |
+| به طرف نشانی لاری برو. پشت دیوار سنگی خم شو، باز پیره‌دارها را بزن. | Follow the marker to the truck. Kneel behind a stone wall, then shoot the guards. | Forty Families |
+| موتر ماشیندار پیش نشانی ایستاد است. وقتی ماشیندار خاموش شد، بالا شو و فیر کن. | The gun truck stands at the marker. When its gun is silent, stand up and shoot. | Forty Families |
+| بوجی‌ها پشت لاری است. یکی را بگیر و به دروازه باز ببر. | The sacks are at the back of the truck. Take one and bring it to the open door. | Forty Families |
+| پیره‌دار ترا پیش لاری‌ها دید. آنچه خراب کردی، خراب می‌ماند. | The guard saw you at the trucks. What you broke stays broken. | Forty Families |
+| لاری را بین خود و چراغش نگاه کن. خم شو، و وقتی پشتش طرف توست، برو. | Keep a truck between you and his lamp. Crouch, and go when he turns his back. | Forty Families |
+| بسیار دور رفتی و لاری‌ها بی تو رفتند. | You went too far away, and the trucks drove on without you. | Forty Families |
+| نزدیک نشانی باش. | Stay near the marker. | Forty Families |
+| در سرک باز ندو. پشت دیوار سنگی خم شو، فیر کن و باز خم شو. | Do not run on the open street. Kneel behind a stone wall, shoot, and kneel again. | Forty Families |
+| پشت دیوار سنگی مرمی‌اش به تو نمی‌رسد. تنها وقتی بالا شو که ماشیندار خاموش است. | Behind a stone wall its bullets do not reach you. Stand up only when the gun is silent. | Forty Families |
 | نمبر غلط | Wrong Number | Wrong Number |
 | قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده. | Qader threatens the cliff. His telephone can tell us what he has done to it. | Wrong Number |
 | قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم. | Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out. | Wrong Number |
