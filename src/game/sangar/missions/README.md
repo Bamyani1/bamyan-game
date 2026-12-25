@@ -73,4 +73,4 @@ BLIND=1 LONG=30 npm run replay -- fail-s08_dust   lost on purpose (needs lose)
 BLIND=1 LONG=30 npm run replay -- 08_dust         all of them
 ```
 
-One game at a time in the cloud: each takes about 8 GB.
+One game at a time in the cloud: each takes about 8 GB. With `SHOTS=1` it also takes pictures. The first picture after a jump to another place may lack the houses, because nothing was drawn before it: take a second one before you look for a fault.
