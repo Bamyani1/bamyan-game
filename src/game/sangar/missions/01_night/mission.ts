@@ -162,7 +162,7 @@ async function taken(m: Run) {
     { secs: 2.2, cam: low },
   ]); await m.guard(g.ui.fade(1, 0.9)); en.aboard = null; en.remove(); m.people.delete('enayat'); m.cars.delete('taken'); v.remove(); void P.play(null);
   /* beside the fire, so that one sees their faces */ const lx = SAT.x + 1.1, lz = SAT.z + 0.9, l = m.person('mate', MATE.model, MATE.name, { x: lx, z: lz, y: g.world.floorAt(lx, lz), yaw: Math.atan2(SAT.x - lx, SAT.z - lz) }, { look: MATE.look }) as unknown as Person; P.teleport(SAT.x, SAT.z, Math.atan2(lx - SAT.x, lz - SAT.z), g.world.floorAt(SAT.x, SAT.z)); void P.play('sit_ground', { loop: true }); void l.play('sit_ground', { loop: true }); m.after(() => void P.play(null)); D.remove(); await m.wait(0.6); void g.ui.fade(0, 1);
-  const both = () => m.shot(() => P.position, P.yaw, { az: 1.35, d: 3, h: 1.25, look: 0.75, fov: 40, side: 0.5 });
+  const both = () => m.shot(() => P.position, P.yaw, { az: 1.35, d: 3, h: 1.25, look: 0.75, fov: 40, side: -0.4 });
   await m.scene([say(TAKE.sorry, { cam: both }), say(TAKE.why, { cam: () => m.shot(() => l.position, l.yaw, { az: -0.7, d: 2.1, h: 1.15, look: 0.85, fov: 38 }) }), say(TAKE.gone, { cam: both }), say(TAKE.glasses, { cam: () => m.shot(() => l.position, l.yaw, { az: -0.55, d: 1.9, h: 1.1, look: 0.85, fov: 36 }) }), say(TAKE.back, { cam: () => m.shot(() => P.position, P.yaw, { az: 0.9, d: 1.9, h: 1.1, look: 0.85, fov: 36 }) }), say(END, { cam: { from: [-90, g.world.heightAt(-90, -120) + 34, -110], to: [-88, g.world.heightAt(-90, -120) + 38, -108], look: [-90, 14, -175], fov: 46, dur: 6, ease: 'linear' } }), say(LATER)]); m.data.facts = [['Times seen', String(n.eyes.found)]];
 }
 export default NIGHT;
