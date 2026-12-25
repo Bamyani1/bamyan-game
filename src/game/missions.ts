@@ -10,7 +10,7 @@ import { unlearn } from './guide';
 import { HOME, homeDoor } from './own/home';
 import { STORY } from './chapters';
 import { kitOf, SANGAR, SOUNDS, Tale } from './sangar'; import { wolfKit } from './team/wolf'; import { Leader } from './team/heroes';
-import { Arms } from './sangar/arms'; import type { HeroId, Town } from './sangar/info'; import { LEADS } from './sangar/words';
+import { Arms } from './sangar/arms'; import { Fear } from './fear'; import type { HeroId, Town } from './sangar/info'; import { LEADS } from './sangar/words';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
@@ -19,7 +19,7 @@ const PROPS = ['bicycle', 'charpai', 'cooking_pot', 'crate_onions', 'crate_tomat
 const KEY = 'bamyan.save';
 class Missions implements MissionsApi {
   run: Run | null = null; /** who leads: his body and his skill */ lead: Leader; private saveData: Save; free: Free; private token = 0; private busy = false;
-  constructor(private g: Game) { this.arms = new Arms(g); let s: unknown = null; try { s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* unreadable save */ } this.saveData = mendSave(s); this.lead = new Leader(g); this.free = new Free(g, this.saveData, () => this.save()); }
+  constructor(private g: Game) { this.arms = new Arms(g); this.fear = new Fear(g); let s: unknown = null; try { s = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* unreadable save */ } this.saveData = mendSave(s); this.lead = new Leader(g); this.free = new Free(g, this.saveData, () => this.save()); }
   init() { const g = this.g; this.free.init(); g.on('player:dead', () => { this.run?.fail([`You are badly hurt. ${this.hero[0]} needs a doctor.`, `سخت افگار شدی. ${this.hero[1]} داکتر کار دارد.`]); }); if (g.q.has('qa')) g.on('game:start', () => { const m = g.q.get('mission'); if (m) this.start(m, Number(g.q.get('step') ?? 0)); else this.roam(false); }); return this.free.dress(); }
   get index() { const i = STORY.findIndex((m) => !this.saveData.done.includes(m.id)); return i < 0 ? STORY.length : i; }
   /** May the street make children? Not where there is a fight. */ get kids() { return this.run?.mission.kids !== false; }
@@ -118,9 +118,9 @@ class Missions implements MissionsApi {
   private hint() {
     const n = STORY[this.index], g = this.g; if (!n || this.easy) return; const goal = spot(g, n.at), bike = n.id === 'kachalu' && !g.player.vehicle && Math.hypot(g.player.position.x - goal.x, g.player.position.z - goal.z) > 150 ? g.vehicles.get('bike') : undefined; if (!!bike !== this.ride) { this.ride = !!bike; if (bike) g.ui.mark({ id: 'story-bike', pos: () => bike.position, kind: 'vehicle', label: ['Motorbike', 'موترسایکل'] }); else g.ui.unmark('story-bike'); } const near = !!this.park && Math.hypot(g.player.position.x - this.park.x, g.player.position.z - this.park.z) < 60; const t: Pair = near && g.player.vehicle ? ['Park here and walk up to the niche', 'اینجا پارک کن و پیاده به طاق بالا برو'] : near ? ['Walk up to the great niche', 'پیاده به طاق کلان بالا برو'] : bike ? ['Take the motorbike to the potato field', 'با موترسایکل به زمین کچالو برو'] : NEXT[n.id]; if (t[0] === this.parked) return; this.parked = t[0]; g.ui.objective([n.title, n.dari], t);
   }
-  /** The guns on the buggy, only in Sangar. */ arms: Arms;
+  /** The guns on the buggy, only in Sangar. */ arms: Arms; private fear: Fear;
   update(dt: number) {
-    const g = this.g; this.arms.update(dt, this.inTale || !!this.run?.mission.tale); this.run?.tick(dt); this.lead.update(dt); this.free.update(dt); const r = this.run; if (r && !r.over) { if (r.data.gone > (this.saveData.at?.from ?? 0) + 150) this.keepAt(r); /* how far the chase has come */ if (g.input.pressed('KeyT') && !g.ui.blocking && g.player.state !== 'scripted' && g.player.camera.mode === 'follow') g.ui.toast(['Not during a mission', 'در وقت ماموریت نی'], ['Taxi work is for the time between missions.', 'تکسی‌رانی برای وقت بین ماموریت‌هاست.']); }
+    const g = this.g; this.fear.update(dt); this.arms.update(dt, this.inTale || !!this.run?.mission.tale); this.run?.tick(dt); this.lead.update(dt); this.free.update(dt); const r = this.run; if (r && !r.over) { if (r.data.gone > (this.saveData.at?.from ?? 0) + 150) this.keepAt(r); /* how far the chase has come */ if (g.input.pressed('KeyT') && !g.ui.blocking && g.player.state !== 'scripted' && g.player.camera.mode === 'follow') g.ui.toast(['Not during a mission', 'در وقت ماموریت نی'], ['Taxi work is for the time between missions.', 'تکسی‌رانی برای وقت بین ماموریت‌هاست.']); }
     this.free.camera((this.run && !this.run.over ? this.run.data.shoot : null) ?? null);
     if (this.free.active && this.wasBusy && !this.free.busy) this.roam(false); this.wasBusy = this.free.busy; if (this.free.active && !this.free.busy) this.hint();
   }

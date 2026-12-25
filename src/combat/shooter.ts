@@ -6,6 +6,7 @@ import { G, SOLID } from '../core/physics';
 import type { Game, V3 } from '../core/types';
 import { worn } from '../game/sangar/hold';
 import { Held, bare, type Eye } from './arm';
+import { Cover } from './cover';
 import { GUNS } from './guns';
 import type { War } from './index';
 import { gunModel } from './models';
@@ -21,29 +22,30 @@ const TAN = Math.tan(THREE.MathUtils.degToRad(29)), HOLDS = 4.5;
 
 /** The guns of the player: what the buttons do, where the barrel points, how a shot shakes the view, and through what he looks. */
 export class Shooter implements Cross {
-  own: Own[] = []; now: Own | null = null; /** a mission or a scene keeps his hands off the trigger */ free = true;
+  own: Own[] = []; now: Own | null = null; /** told of each shot of his, and what it did */ onShot: ((s: Struck) => void) | null = null; /** a mission or a scene keeps his hands off the trigger */ free = true;
   /** 0..1 aiming, over the shoulder or through the sights */ k = 0; /** 0..1 looking out of his own eyes */ e = 0;
   // for the screen
   on = false; wide = 0.04; load = -1; blocked = false; foe = false; /** seconds since the last hit */ hitT = 9; hitHead = false; hitDown = false; /** 0..1 the glass before the eye */ glass = 0; /** air left while he holds it */ breath = 1; holding = false; /** where a wall in between stops the bullet */ stop = V(); dry = 9;
   private next: Own | null = null; private swap = 0; private cool = 0; private hot = 0; private burst = 0; private buffer = 0; private bloom = 0; private shots = 0; private since = 9; private loading = 0; private wet = 0; private puff = 0; private t = 0; private closeT = 0; private close = false;
   private jump = { y: 0, p: 0 }; private shown = { y: 0, p: 0 }; private pend = { y: 0, p: 0 }; private rollV = 0; private roll = 0;
   private eye: Eye = { p: V(), dir: V(), k: 0 }; private world = V(); private from = V(); private aim = V(); private dir = V(); private far = 100; private low = 0; private lastY = 0; private lastP = 0; private bared: Rig | null = null; /** the glass hides his hands too */ private bareHands = false; private busy = false;
-  constructor(private war: War) {}
+  readonly cover: Cover;
+  constructor(private war: War) { this.cover = new Cover(war.g); }
   private get g(): Game { return this.war.g; } private get P() { return this.g.player as unknown as Hero; } private get cam() { return this.P.camera as Camera; }
   // ---- what he carries ----
   /** He has this gun from now on; with `draw` he takes it into his hands. */
   async give(id: GunId, o: { rounds?: number; spare?: number; draw?: boolean } = {}) {
-    let w = this.own.find((q) => q.gun.id === id); if (w) { w.spare = Math.min(w.gun.spare * 2, w.spare + (o.spare ?? w.gun.spare)); } else { const gun = GUNS[id], m = await gunModel(this.g, id); w = { gun, held: new Held(gun, m, (s) => this.g.audio.play(s, { pos: this.P.position, vol: 0.9 })), rounds: o.rounds ?? gun.mag, spare: o.spare ?? gun.spare }; this.g.engine.adopt(m.o); w.held.open = !w.rounds; this.own.push(w); } this.hook(); if (o.draw !== false || (!this.now && !this.next)) this.draw(w); return w;
+    let w = this.own.find((q) => q.gun.id === id); if (w) { w.spare = Math.min(w.gun.spare * 2, w.spare + (o.spare ?? w.gun.spare)); } else { const gun = GUNS[id], m = await gunModel(this.g, id); w = { gun, held: new Held(gun, m, (s) => this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true), rounds: o.rounds ?? gun.mag, spare: o.spare ?? gun.spare }; for (const on of [true, false]) { w.held.fine?.show(on); this.g.engine.adopt(m.o); } w.held.open = !w.rounds; this.own.push(w); } this.hook(); if (o.draw !== false || (!this.now && !this.next)) this.draw(w); return w;
   }
   /** Takes this one into his hands; null: all of them on his back. */
-  draw(w: Own | null) { if (w === this.now && !this.next) return; this.next = w; this.cancel(); this.swap = this.now ? 0.001 : 0.5; if (w) this.g.audio.play('gun_up', { pos: this.P.position, vol: 0.6 }); }
+  draw(w: Own | null) { if (w === this.now && !this.swap) return; this.next = w; this.cancel(); this.swap = this.now ? 0.001 : 0.5; if (w) this.g.audio.play('gun_up', { pos: this.P.position, vol: 0.6 }); }
   /** The next in the row. */ turn(by = 1) { if (this.own.length < 2) return; const i = this.own.indexOf(this.next ?? this.now!); this.draw(this.own[(i + by + this.own.length) % this.own.length]); }
   /** Without guns again: for the end of a mission. */
-  clear() { for (const w of this.own) w.held.o.removeFromParent(); this.own = []; this.now = this.next = null; this.away(); const P = this.P; if (P.arms === this) P.arms = null; P.gun = null; this.g.input.use = ''; }
+  clear() { for (const w of this.own) w.held.o.removeFromParent(); this.own = []; this.now = this.next = null; this.onShot = null; this.away(); const P = this.P; if (P.arms === this) P.arms = null; P.gun = null; this.g.input.use = ''; }
   private hook() { const P = this.P; P.arms = this; if (!P.gun) P.gun = { aim: false }; }
   private cancel() { this.now?.held.stop(); this.loading = 0; this.burst = 0; }
   /** Hands, view and speed as if he had no gun. */
-  private away() { const P = this.P, c = this.cam; Held.free(P.rig); P.aimYaw = null; P.limit = 1e9; if (P.gun) P.gun.aim = false; c.scope = 0; c.eye = null; c.speed = null; c.keep = false; c.off.yaw = c.off.pitch = c.off.roll = 0; this.k = this.e = this.glass = 0; this.on = false; this.unbare(); }
+  private away() { const P = this.P, c = this.cam; Held.free(P.rig); P.aimYaw = null; P.limit = 1e9; if (P.gun) P.gun.aim = false; c.scope = 0; c.eye = null; c.speed = null; c.keep = false; c.off.yaw = c.off.pitch = c.off.roll = 0; this.cover.clear(); P.peek = 0; c.lean.set(0, 0, 0); c.leanTo = 0; this.k = this.e = this.glass = 0; this.g.engine.focus.near = 0; this.on = false; this.unbare(); }
   private unbare() { if (this.bared) { bare(this.bared, false); this.bared = null; } }
   hit(s: Struck, head = false) { if (!s) return; this.hitT = 0; this.hitDown = s === 'down'; this.hitHead = head; this.g.audio.play(s === 'down' ? 'hit_down' : 'hit_tick', { vol: 0.5 }); }
   // ---- one frame, before the body is posed ----
@@ -61,6 +63,8 @@ export class Shooter implements Cross {
     // the view of this frame
     this.steady(dt, q, k, glass && e > 0.5); if (live && g.settings.help !== 0) this.war.help(c, c.eye && e > 0.5 ? this.world : g.camera.position, dt, { zoom: k }); const dy = m.dy * (g.settings.invertY ? -1 : 1), fov = glass ? THREE.MathUtils.radToDeg(2 * Math.atan(TAN / q.aim.scope!)) : q.aim.fov, zoom = Math.tan(THREE.MathUtils.degToRad(fov) / 2) / TAN; c.speed = 1 + (zoom * (g.settings.aim ?? 1) - 1) * k;
     /* pulled against, the jump of the gun is used up first */ if (dy > 0 && this.jump.p > 0) { const pull = Math.min(this.jump.p, dy * 0.0021 * (g.settings.sens || 1) * c.speed); this.jump.p -= pull; this.shown.p -= Math.min(this.shown.p, pull); c.nudge(0, pull); } this.recover(dt, q); c.ahead(dt); const yaw = c.lookYaw, pitch = c.lookPitch, cp = Math.cos(pitch); this.dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
+    // behind a wall: up over it or out beside it, with his feet
+    const cover = this.cover, slide = cover.step(dt, P.position, yaw, pitch, P.crouching, aim || (this.hot > 0 && !own), c.over); P.peek = cover.up; P.root.position.add(cover.shift); c.lean.copy(cover.shift); c.leanTo = aim ? cover.side : 0; if (Math.abs(slide) > 0.2) { r.speed = Math.max(r.speed, Math.min(1.6, Math.abs(slide))); r.legYaw = -1.25 * Math.sign(slide); }
     // where his eyes and his shoulder are, and what lies in the middle of the picture
     r.local('Spine2', _a); this.low += (_a.y - this.low) * (this.low ? 1 - Math.exp(-14 * dt) : 1); const R = P.root.position, s = Math.sin(yaw), co = Math.cos(yaw), body = P.root.rotation.y; this.world.set(R.x - co * 0.045 + s * 0.1, R.y + this.low + 0.33, R.z + s * 0.045 + co * 0.1); this.from.set(R.x - co * 0.14 + s * 0.06, R.y + this.low + 0.2, R.z + s * 0.14 + co * 0.06); this.look(q, e);
     // the barrel follows that spot
@@ -71,20 +75,21 @@ export class Shooter implements Cross {
     this.spread(dt, q, v, k); this.cool = Math.max(0, this.cool - dt); if (this.puff > 0) this.puff -= dt; if (this.loading) this.feed(dt, w); else if (live && !this.swap) { if (inp.pressed('KeyR') || (!w.rounds && this.since > 0.35 && w.spare > 0 && !H.busy)) this.reload(w); this.trigger(dt, w, m.left && can, H.wall > 0.75); }
     H.step(dt); H.place(r, dt);
     // the view goes with it
-    const G2 = c.aimed; G2.back = 1.4; G2.side = 0.45; G2.up = 0.05; G2.fov = clamp(q.aim.fov + 3, 36, 48); c.scope = k; this.glass = glass ? clamp((this.e - 0.72) / 0.28, 0, 1) * k : 0; const wideFov = own ? 68 : 58; if (e > 0) { c.eye ??= { p: this.world, k: 0, fov: 58 }; c.eye.p = this.world; c.eye.k = e; c.eye.fov = own ? wideFov + ((glass ? fov : q.aim.fov) - wideFov) * soft(H.s) : glass ? 58 + (fov - 58) * soft(this.e) : q.aim.fov; } else c.eye = null; const seen = e > 0.4, glassy = this.glass > 0.6; if (seen !== !!this.bared || (seen && (this.bared !== r || glassy !== this.bareHands))) { this.unbare(); if (seen) { bare(r, true, !glassy); this.bared = r; this.bareHands = glassy; } } H.o.visible = !glassy && !(c.tight && !seen);
+    const G2 = c.aimed; G2.back = 1.4; G2.side = 0.45; G2.up = 0.05; G2.fov = clamp(q.aim.fov + 3, 36, 48); c.scope = k; this.glass = glass ? clamp((this.e - 0.55) / 0.45, 0, 1) * k : 0; g.engine.focus.near = glass ? 0 : soft(this.e) * soft(H.s); const wideFov = own ? 68 : 58; if (e > 0) { c.eye ??= { p: this.world, k: 0, fov: 58 }; c.eye.p = this.world; c.eye.k = e; c.eye.fov = own ? wideFov + ((glass ? fov : q.aim.fov) - wideFov) * soft(H.s) : glass ? 58 + (fov - 58) * soft(this.e) : q.aim.fov; } else c.eye = null; /* his head goes when the view is about to enter it, never while one still sees him from outside */ const seen = !!c.eye && (own || c.into(c.eye, _a).distanceTo(this.world) < 0.24), glassy = this.glass > 0.45; if (seen !== !!this.bared || (seen && (this.bared !== r || glassy !== this.bareHands))) { this.unbare(); if (seen) { bare(r, true, !glassy); this.bared = r; this.bareHands = glassy; } } H.o.visible = !glassy && !(c.tight && !seen);
     // how he goes with it
     P.aimYaw = up ? yaw : null; P.gun!.aim = aim || this.hot > 0; P.limit = aim ? 4.4 * q.aim.pace : this.loading ? 3.6 : q.weight > 7 ? 4.8 : q.weight > 5 ? 5.4 : 1e9; this.on = live; if (aim) this.aimed += dt; this.load = this.loading ? (q.load.each ? (w.rounds + H.done) / q.mag : H.done) : -1;
   }
   /** The other guns hang on his back. */
-  posed(r: Rig) { if (this.busy && this.P.vehicle) { for (const w of this.own) w.held.o.visible = false; return; } let back = 0; for (const w of this.own) { const o = w.held.o, mine = w === this.now && !this.busy; if (mine) { if (o.parent !== this.P.root) this.P.root.add(o); o.matrixAutoUpdate = true; continue; } const show = !w.held.short && back++ < 1 && !(this.cam.eye && this.e > 0.4) && !this.cam.tight; o.visible = show; if (show) { if (o.parent !== this.P.root) this.P.root.add(o); r.inHand(o, 'Spine2', BACK); } } }
+  posed(r: Rig) { if (this.busy && this.P.vehicle) { for (const w of this.own) w.held.o.visible = false; return; } let back = 0; for (const w of this.own) { const o = w.held.o, mine = w === this.now && !this.busy; if (mine) { if (o.parent !== this.P.root) this.P.root.add(o); o.matrixAutoUpdate = true; continue; } const show = !w.held.short && back++ < 1 && !this.bared && !this.cam.tight; o.visible = show; if (show) { if (o.parent !== this.P.root) this.P.root.add(o); r.inHand(o, 'Spine2', BACK); } } }
   // ---- parts of a frame ----
   private change(dt: number) {
     if (!this.swap) return; const w = this.next, t = 0.34 + ((this.now?.gun.weight ?? 0) + (w?.gun.weight ?? 0)) * 0.016; this.swap += dt / t; if (this.swap >= 0.5 && this.now !== w) { this.now = w; if (w) { w.held.k = w.held.s = 0; w.held.drawn = 0; this.wide = w.gun.wide.hip * 1.5; } this.k = 0; } if (this.now) this.now.held.drawn = this.now === w ? clamp((this.swap - 0.5) * 2, 0, 1) : clamp(1 - this.swap * 2, 0, 1); if (this.swap >= 1) { this.swap = 0; this.next = null; if (this.now) this.now.held.drawn = 1; }
   }
   /** Finds what lies in the middle of the picture, whether it is one of them, and whether something nearer stops the bullet. */
   private look(q: Gun, e: number) {
-    const g = this.g, own = e > 0.5, o = _b.copy(own ? this.world : g.camera.position), skip = own ? 0 : Math.max(0.2, _a.copy(this.from).sub(o).dot(this.dir) + 0.25); o.addScaledVector(this.dir, skip); const h = g.physics.raycast(o, this.dir, q.range, SOLID | G.VEHICLE | G.PROP); let d = h ? h.dist : q.range, foe: Fighter | null = null; const all = this.war.fighters, me = all.player; for (const f of all.list) { if (f === me || !f.alive || f.side === 'us') continue; const x = f.meet(o, this.dir, d + 0.2); if (x) { d = x.dist; foe = f; } } this.far = d + skip; this.aim.copy(o).addScaledVector(this.dir, d); this.foe = !!foe && foe.side === 'them' && d < q.fall[1] * 1.6;
+    const g = this.g, own = e > 0.5, o = _b.copy(own ? this.world : g.camera.position), skip = own ? 0 : Math.max(0.2, _a.copy(this.from).sub(o).dot(this.dir) + 0.25); o.addScaledVector(this.dir, skip); const h = g.physics.raycast(o, this.dir, q.range, SOLID | G.VEHICLE | G.PROP); let d = h ? h.dist : q.range, foe: Fighter | null = null; const all = this.war.fighters, me = all.player; for (const f of all.list) { if (f === me || !f.alive || f.side === 'us') continue; const x = f.meet(o, this.dir, d + 0.2); if (x) { d = x.dist; foe = f; } } this.far = d + skip; this.aim.copy(o).addScaledVector(this.dir, d); this.foe = !!foe && (foe.side === 'them' || !!foe.prize) && d < q.fall[1] * 1.6; /* a gun truck is worth a bullet wherever it is hit */ if (!foe && h?.collider && this.war.trucks.size) { const v = g.physics.owners.get(h.collider.handle) as unknown; for (const t of this.war.trucks) if (t.car === v && !t.fate) this.foe = true; }
     if (own) { this.blocked = false; return; } const l = _a.copy(this.aim).sub(this.from).length(), b = g.physics.raycast(this.from, _a.divideScalar(l), l - 0.4, SOLID | G.VEHICLE | G.PROP); this.blocked = !!b && b.dist < l - 0.5; if (b) this.stop.copy(b.point);
+    /* somebody stands in the way of the bullet though the cross is past him */ let n = this.blocked ? b!.dist : l - 0.3; for (const f of all.list) { if (f === me || f === foe || !f.alive || f.side === 'us') continue; const x = f.meet(this.from, _a, n); if (x) { n = x.dist; this.blocked = true; this.stop.copy(this.from).addScaledVector(_a, n); this.foe = f.side === 'them'; } }
   }
   /** An unsteady hand: breath, weight, and what holding the breath does about it. */
   private steady(dt: number, q: Gun, k: number, glass: boolean) {
@@ -105,7 +110,7 @@ export class Shooter implements Cross {
     const g = this.g, P = this.P, q = w.gun, H = w.held, k = this.k, own = this.e > 0.5; w.rounds--; this.cool = q.gap; this.shots = this.since < q.gap * 2.6 ? this.shots + 1 : 0; this.since = 0; if (q.fire !== 'auto') this.hot = 0.9;
     const o = own ? this.world : this.from, d = own ? this.dir : _c.copy(this.aim).sub(this.from).normalize(), R = V().crossVectors(UP, d).normalize(), U = V().crossVectors(d, R), mouth = H.mark('muzzle', V()), n = q.pellets ?? 1; let best: Struck = null, head = false;
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, l = this.wide * Math.sqrt(Math.random()), dir = d.clone().addScaledVector(R, Math.cos(a) * l).addScaledVector(U, Math.sin(a) * l).normalize(), hit = this.war.shoot({ from: o.clone(), dir, gun: q, by: this.war.me, mouth, dark: i > 3 }); if (hit.struck) { if (best !== 'down') best = hit.struck; head ||= hit.zone === 'head'; } }
-    this.hit(best, head); this.war.flash(mouth, d.clone(), q, this.war.me); g.audio.play(q.sound, { pos: mouth, rate: 0.985 + Math.random() * 0.03 }); if (w.rounds < 6 && w.rounds > 0 && q.mag > 9) g.audio.play('gun_dry', { pos: mouth, vol: 0.12 + (6 - w.rounds) * 0.05 });
+    this.hit(best, head); this.onShot?.(best); this.war.flash(mouth, d.clone(), q, this.war.me); g.audio.play(q.sound, { pos: mouth, rate: 0.985 + Math.random() * 0.03 }); if (w.rounds < 6 && w.rounds > 0 && q.mag > 9) g.audio.play('gun_dry', { pos: mouth, vol: 0.12 + (6 - w.rounds) * 0.05 });
     H.fire(); H.open = !w.rounds && !!H.ways.slide; if (H.ways.work) { if (w.rounds || q.fire === 'pump') H.work('work', q.gap * 0.96, (e) => e === 'shell' && this.shell(w)); } else if (q.id !== 'double') this.shell(w);
     const K = q.kick, L = K.path, i = this.shots, [sx, sy] = L ? L[i < L.length ? i : 6 + ((i - 6) % Math.max(1, L.length - 6))] ?? [0, 1] : [0, 1], f = (1.25 - 0.25 * k) * (P.crouching ? 0.82 : 1), p = K.up * sy * f * (0.92 + Math.random() * 0.16), y = -(K.side * (sx + rand() * (L ? 0.35 : 1))) * f; this.jump.p += p * K.back; this.jump.y += y * K.back; this.pend.p += p * (1 - K.back); this.pend.y += y * (1 - K.back); this.bloom = Math.min(q.wide.hip * 1.2, this.bloom + q.wide.shot); this.rollV += rand() * 0.22 * Math.sqrt(K.push); this.cam.shake(Math.min(0.34, 0.09 * K.push), 0.12);
   }
