@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { digits, type Pair } from '../../../../core/read';
 import type { CameraShot, Npc, NpcModel } from '../../../../core/types';
 import { digs, shovel } from '../../../chapter2/snow';
-import { sack, type Spot } from '../../../kit';
+import { onRoad, sack, type Spot } from '../../../kit';
 import { heap, Puffs, share } from '../../../life/things';
 import type { Beat, Run, Said } from '../../../run';
 import { two } from '../../../story';
@@ -44,7 +44,7 @@ function above(m: Run, hour: number, weather: 'shower' | 'fresh', at: Spot) { ce
 const cast = (m: Run, id: string, model: NpcModel, name: string, at: Spot, look = 0, anim?: string) => m.person(id, model, name, at, { look, anim });
 const kaka = (m: Run, at: Spot) => cast(m, 'kaka', 'elder_man', K, at);
 const mate = (m: Run, at: Spot, anim?: string) => { const p = pair(m); return cast(m, 'mate', p.model, p.mate[0], at, p.look, anim); };
-const hawa = (m: Run, at: Spot) => cast(m, 'hawa', 'woman_b', H, at, 2);
+const hawa = (m: Run, at: Spot) => cast(m, 'hawa', 'woman_a', H, at, 5);
 /** A shot inside a room, in its own metres. */
 const shot = (c: Cellars, id: string, a: P3, b: P3, fov = 42, to?: P3): CameraShot => { const p = c.at(id, a[0], a[1], a[2]), q = c.at(id, b[0], b[1], b[2]), t = to ? c.at(id, to[0], to[1], to[2]) : p.clone().lerp(q, 0.06); return { from: [p.x, p.y, p.z], to: [t.x, t.y, t.z], look: [q.x, q.y, q.z], fov, dur: 6, ease: 'linear' }; };
 /** Forty rifles, ten to a crate; the uppermost can be seen. */
@@ -65,11 +65,11 @@ function boots(m: Run, ears: Ears, F: Face) {
 
 /** Digs with the sign until the way is open. Whoever is with him works only while it is safe, too. */
 async function tunnel(m: Run, o: { goal: readonly [Pair, Pair]; covers: Cover[]; nudge: Line; free?: boolean; pace?: number; above?: boolean; held?: () => boolean; blow?: () => void; helper?: Npc; by?: Line }) {
-  const g = m.g, F = wall(m), ears = new Ears(m, o.covers, 2.5); lose(m, () => ears.remove()); m.tip = LOST.heard[1]; ears.most = m.tries > 1 ? 5 : 3; let blows = 0, said = 0, luck = 0; if (o.above) boots(m, ears, F);
+  const g = m.g, F = wall(m), ears = (m.data.ears = new Ears(m, o.covers, 2.5)); lose(m, () => ears.remove()); m.tip = LOST.heard[1]; ears.most = m.tries > 1 ? 5 : 3; let blows = 0, said = 0, luck = 0; if (o.above) boots(m, ears, F);
   const show = () => { m.goal(...o.goal, { left: () => Math.ceil(F.blows * (1 - F.done)), nudge: chat(m, o.nudge) }); m.mark('goal', () => F.point(0, 1.2, F.front), 'objective', DO.earth); }; show(); m.data.show = show;
   m.teach('dig05', TEACH.dig, { when: () => flat(g.player.position, F.at) < 4, done: () => blows > 1 });
   let end: (() => void) | null = null, was = false; if (o.helper) { const h = o.helper; m.each(() => { const go = ears.safe && !F.through; if (go === was) return; was = go; if (go) { end ??= digs(m, h, false); void h.play('work_dig', { loop: true }); } else void h.play('crouch_idle', { loop: true }); }); }
-  if (o.free) m.remark(chat(m, WALL.wait)); let green = false; m.each(() => { const s = ears.safe; if (s === green) return; green = s; if (s && o.free && said++ < 2) m.remark(chat(m, WALL.now)); });
+  let green: boolean | null = null; m.each(() => { const s = ears.safe; if (s === green || (g.ui.talking && !s)) return; green = s; if (!o.free || said > 2 || blows > 5) return; if (s) m.remark(chat(m, WALL.now)); else if (!said) m.remark(chat(m, WALL.wait)); said++; });
   await dig(m, { face: F, ears, label: DO.dig, pace: o.pace, held: o.held, blow: (safe) => {
     blows++; o.blow?.(); if (o.by && F.done > 0.55) { m.remark(chat(m, o.by)); o.by = undefined; } if (safe) return; keep(m).heard = (keep(m).heard ?? 0) + 1; if (ears.heard < ears.most) { if (ears.heard === 1) m.remark(chat(m, WALL.stop)); return; }
     if (o.free && luck < 9) { luck++; ears.heard = 0; m.remark(chat(m, WALL.luck)); } else m.fail(...LOST.heard);
@@ -79,7 +79,7 @@ async function tunnel(m: Run, o: { goal: readonly [Pair, Pair]; covers: Cover[];
 
 /** The map lies over the picture; he takes one of two ways by going to it. */
 async function choose<A extends Pick, B extends Pick>(m: Run, room: string, joined: string[], a: A, b: B, open: (s: number) => V3): Promise<A | B> {
-  const g = m.g, at = (i: number) => open(i ? -1 : 1); g.ui.over(chart(g, joined, [a, b])); m.goal(...GOAL.pick, { nudge: chat(m, MAP.nudge) }); let got: A | B | null = null; void room;
+  const g = m.g, at = (i: number) => open(i ? -1 : 1); g.ui.over(chart(g, joined, [a, b])); g.player.camera.yaw -= 0.42; m.goal(...GOAL.pick, { nudge: chat(m, MAP.nudge) }); let got: A | B | null = null; void room;
   [a, b].forEach((p, i) => { const id = 'take' + i, pos = at(i), n = CELLAR[p].name; m.mark(id, pos, 'objective', [`${i + 1}. ${n[0]}`, `${digits(i + 1)}. ${n[1]}`]); g.interact.add({ id, pos, r: 1.5, label: DO.take, priority: 5, run: () => { got = p; } }); m.after(() => g.interact.remove(id), true); });
   await m.until(() => !!got); m.did(); g.ui.over(null); g.audio.play('ui_objective'); return got!;
 }
@@ -92,9 +92,9 @@ async function sacks(m: Run, bal: Balance, at: V3) {
   const off = async () => {
     on = false; stop?.(); stop = null; void P.play(null); P.setControl(true); if (kg < 40) return; busy = true;
     if (kg > 50) { g.audio.play('ui_fail', { vol: 0.5 }); m.remark(chat(m, SACKS.much)); await m.wait(1.4); g.audio.play('load_down', { pos: at, vol: 0.7 }); kg = 0; await m.wait(0.7); busy = false; return; }
-    n++; m.did(); g.audio.play('potatoes', { pos: at }); if (n === 1) m.remark(chat(m, SACKS.good)); await m.wait(1.2); thing(m, full(), c.spot('hawa', 0.2 - n * 0.55, -1.2 - 0.12 * (n % 2), n)); g.audio.play('sack', { pos: at }); kg = 0; if (n < 3) goal(); await m.wait(0.5); busy = false;
+    n++; m.did(); g.audio.play('potatoes', { pos: at }); if (n === 1) m.remark(chat(m, SACKS.good)); await m.wait(1.2); thing(m, await full(m), c.spot('hawa', 0.2 - n * 0.55, -1.2 - 0.12 * (n % 2), n)); g.audio.play('sack', { pos: at }); kg = 0; if (n < 3) goal(); await m.wait(0.5); busy = false;
   };
-  await m.until((dt) => { if (on) { kg = Math.min(90, kg + slow * dt); if ((t -= dt) <= 0) { t = 1.05; g.audio.play('spade', { pos: at, vol: 0.7 }); } if (!g.input.down('KeyE') || kg >= 90) void off().catch(() => {}); } bal.set(kg); G.set(kg); return n === 3 && !busy; }); g.ui.unmark('goal'); g.ui.over(null);
+  await m.until((dt) => { if (on) { kg = Math.min(90, kg + slow * dt); if ((t -= dt) <= 0) { t = 1.05; g.audio.play('spade', { pos: at, vol: 0.7 }); } if (!g.input.down('KeyE') || kg >= 90) void off().catch(() => {}); } bal.set(kg); G.set(kg); return n === 3 && !busy; }); g.interact.remove('fill'); g.ui.unmark('goal'); g.ui.over(null);
 }
 
 /** Two men come down to count sacks. Unarmed: from behind in the dark, or with fists. */
@@ -119,8 +119,8 @@ async function fight(m: Run) {
 }
 const xz = (v: { x: number; z: number }): [number, number] => [v.x, v.z];
 
-/** The street before the tea house: the taxman and his scale, the cart behind him. */
-const STREET = { out: [-33.2, -196.4], tax: [-16, -198.6], cart: [-6.5, -198.8] } as const;
+/** At the side of the street before the tea house, `off` metres from its middle, looking along it. The taxman and his scale stand there, the cart behind him. */
+const kerb = (m: Run, x: number, off: number): Spot => { const g = m.g, r = onRoad(g, x, -202, 5), y = Math.sin(r.yaw) < 0 ? r.yaw + Math.PI : r.yaw, a = r.x - Math.cos(y) * off, b = r.z + Math.sin(y) * off; return { x: a, z: b, y: g.world.floorAt(a, b), yaw: y }; };
 const ground = (m: Run, [x, z]: readonly [number, number], yaw: number): Spot => ({ x, z, y: m.g.world.floorAt(x, z), yaw });
 const MARKET = { x: 523, z: -212 };
 
@@ -128,28 +128,28 @@ const M: TaleMission = {
   id: 's05_cellars', ...TITLE, why: WHY, tale: 'sangar', city: 'bamyan', order: 5, needs: ['s04_road'], hint: HINT,
   at: 'teahouse_door', hour: 21, traffic: 0, ambient: 0, heat: false, kids: false, sky: { season: 'autumn', weather: 'storm' },
   heroes: ['jan', 'latif'], keys: [[['E'], 'Hold: dig, fill a sack. Press: use', ['Y']], [['C'], 'Creep', ['B']], [['Left click'], 'Hit', ['X']], [['Right click'], 'Guard', ['LT']]],
-  warm: () => { const pick = heap(tuber(), tuberM(), 0.3, 0.052, 2, [0xb8926a, 0x8d6a49]); return [new Balance().o, platform(), shelf(), shed(), full(), crate(), shovel(), sack(), pick]; },
+  warm: () => { const pick = heap(tuber(), tuberM(), 0.3, 0.052, 2, [0xb8926a, 0x8d6a49]); return [new Balance().o, platform(), shelf(), shed(), crate(), shovel(), sack(), pick]; },
   steps: [
     { id: 'knock', back: (m) => stage(m, 'knock', () => tea(m)), enter: async (m) => {
       await stage(m, 'knock', () => tea(m)); const g = m.g, c = cell(m), P = g.player, F = wall(m), k = m.people.get('kaka')!, T = two(m, () => P.position, () => k.position), at = F.point(0, 1.2, 0.4), rap = (n = 3) => { for (let i = 0; i < n; i++) window.setTimeout(() => m.over || g.audio.play('knock', { pos: at, vol: 1 }), i * 520); };
       keep(m).t0 ??= g.time; k.faceTo(P.position);
-      await m.scene([say(m, KNOCK.rifles, { cam: shot(c, 'tea', [-1.0, 0.4, 1.35], [-2.75, 1.85, 0.45], 46) }), say(m, KNOCK.search, { cam: T.b }), say(m, KNOCK.hush, { cam: shot(c, 'tea', [0.3, 0.7, 1.55], [4.2, -0.1, 1.15], 44), do: () => rap() }), say(m, KNOCK.earth, { cam: T.b, do: () => rap() }), say(m, KNOCK.go, { cam: T.a })]);
+      await m.scene([say(m, KNOCK.rifles, { cam: shot(c, 'tea', [-1.0, 0.4, 1.35], [-2.75, 1.85, 0.45], 46) }), say(m, KNOCK.search, { cam: T.b }), say(m, KNOCK.hush, { cam: shot(c, 'tea', [1.5, 1.0, 1.55], [3.7, -0.35, 1.3], 44), do: () => rap() }), say(m, KNOCK.earth, { cam: T.b, do: () => rap() }), say(m, KNOCK.go, { cam: T.a })]);
       let t = 3; m.each((dt) => { if ((t -= dt) < 0) { t = 6; rap(); } }); await m.use(...GOAL.knock, at, DO.back, 2.3, F.point(0, 1, -0.6), { name: DO.wall, nudge: chat(m, KNOCK.nudge) }); t = 1e9; rap(2); void P.play('point', { upper: true } as never); await m.wait(1.6); rap(); await m.wait(1);
       await m.scene([say(m, KNOCK.who, { cam: shot(c, 'tea', [1.3, -1.3, 1.5], [4.3, 0.2, 1.2], 42) }), say(m, KNOCK.tax, { cam: shot(c, 'tea', [3.6, 1.2, 1.5], [0.8, -0.2, 1.3], 46) }), say(m, KNOCK.dig, { cam: shot(c, 'tea', [0.9, 1.0, 1.55], [4.3, -0.1, 1.25], 40) })]);
     } },
     { id: 'wall', back: (m) => stage(m, 'knock', () => tea(m, true)), enter: async (m) => { await tunnel(m, { goal: GOAL.wall, covers: [thunder(m.g, SAFE.thunder, 13, [[1, 8]])], nudge: WALL.nudge, free: true, by: WALL.near }); await m.wait(1.6); } },
     { id: 'map', back: (m) => stage(m, 'map', () => three(m)), enter: async (m) => {
       await stage(m, 'map', () => three(m)); const c = cell(m), h = m.people.get('hawa')!, k = m.people.get('kaka')!, T = two(m, () => k.position, () => h.position), S = two(m, () => m.g.player.position, () => h.position);
-      await m.scene([say(m, MAP.hello, { cam: T.b }), say(m, MAP.seven, { cam: S.b }), say(m, MAP.street, { cam: S.a }), say(m, MAP.day, { cam: S.b }), say(m, MAP.which, { cam: shot(c, 'hawa', [0.2, -0.4, 1.6], [4.3, 0.1, 1.2], 46) })]);
+      await m.scene([say(m, MAP.hello, { cam: T.b }), say(m, MAP.seven, { cam: S.b }), say(m, MAP.street, { cam: S.a }), say(m, MAP.day, { cam: S.both }), say(m, MAP.which, { cam: S.b })]);
       keep(m).first = await choose(m, 'hawa', ['tea', 'hawa'], 'wet', 'tin', (s) => c.at('hawa', 3.4, s * 0.95, 1.1));
     } },
     { id: 'first', back: (m) => stage(m, 'first', () => night(m, 'hawa', first(m))), enter: async (m) => { await stage(m, 'first', () => night(m, 'hawa', first(m)), CHART.three); await (first(m) === 'wet' ? wet(m) : tin(m)); } },
     { id: 'sacks', back: (m) => stage(m, 'sacks', () => store(m)), enter: async (m) => {
       await stage(m, 'sacks', () => store(m), CHART.earth); const g = m.g, P = g.player, c = cell(m), h = m.people.get('hawa')!, k = m.people.get('kaka')!, bal = m.data.bal as Balance, at = c.at('hawa', 1.2, -0.5, 0.6), T = two(m, () => k.position, () => h.position);
-      await m.scene([say(m, SACKS.heap, { cam: shot(c, 'hawa', [0.7, 0.9, 1.5], [3.0, -1.2, 0.4], 48) }), say(m, SACKS.sacks, { cam: T.b }), say(m, SACKS.heavy, { cam: shot(c, 'hawa', [-0.5, 0.4, 1.5], [1.2, -0.5, 1.0], 44) })]); await sacks(m, bal, at); m.chat([chat(m, SACKS.three)]); P.carry(sack());
+      await m.scene([say(m, SACKS.heap, { cam: shot(c, 'hawa', [1.5, 0.75, 1.5], [3.2, -1.2, 0.35], 50) }), say(m, SACKS.sacks, { cam: T.b }), say(m, SACKS.heavy, { cam: shot(c, 'hawa', [0.0, 0.7, 1.5], [1.4, -0.7, 0.95], 46) })]); await sacks(m, bal, at); m.chat([chat(m, SACKS.three)]); P.carry(sack());
       await m.use(...GOAL.up, c.at('hawa', -0.6, 1.4, 1.3), DO.climb, 2.2, c.at('hawa', -0.6, 1.2, 1), { name: DO.ladder, nudge: chat(m, SACKS.nup) });
       await stage(m, 'street', () => street(m)); const tax = m.people.get('tax')!, o = m.data.plate as THREE.Object3D, top = o.position.clone().add(V(0, 0.19, 0)), b = sack(); P.carry(sack());
-      await m.use(...GOAL.scale, o.position.clone().add(V(0, 1, 0)), DO.put, 2.6, o.position, { name: DO.tax, nudge: chat(m, SACKS.three) }); P.carry(null); const w = thing(m, b, { x: top.x + Math.sin(o.rotation.y) * 0.1, y: top.y + 0.16, z: top.z + Math.cos(o.rotation.y) * 0.1, yaw: o.rotation.y + 1.4 }); g.audio.play('sack', { pos: top }); const nd = o.getObjectByName('needle')!; let kg = 0; m.each((dt) => { kg += (46 - kg) * (1 - Math.exp(-4 * dt)); nd.rotation.z = Math.PI * 0.75 - (kg / 90) * Math.PI * 1.5; }); tax.faceTo(P.position); const S = two(m, () => P.position, () => tax.position);
+      await m.use(...GOAL.scale, o.position.clone().add(V(0, 1, 0)), DO.put, 2.6, o.position, { name: DO.tax, nudge: chat(m, SACKS.three) }); P.carry(null); const w = thing(m, b, { x: top.x + Math.sin(o.rotation.y) * 0.1, y: top.y + 0.16, z: top.z + Math.cos(o.rotation.y) * 0.1, yaw: o.rotation.y + 1.4 }); g.audio.play('sack', { pos: top }); const nd = o.getObjectByName('needle')!; let kg = 0; m.each((dt) => { kg += (46 - kg) * (1 - Math.exp(-4 * dt)); nd.rotation.z = Math.PI * 0.75 - (kg / 90) * Math.PI * 1.5; }); tax.faceTo(P.position); await m.wait(1.1); const S = two(m, () => P.position, () => tax.position);
       await m.scene([say(m, SACKS.put, { cam: S.b }), say(m, SACKS.kilos, { cam: m.shot(top, o.rotation.y, { az: 0.35, d: 2.1, h: 1.15, look: 0.75, fov: 40 }) }), say(m, SACKS.poor, { cam: S.a }), say(m, SACKS.off, { cam: S.b })]); w.removeFromParent(); P.carry(sack());
       const cart = m.data.cart as V3; await m.use(...GOAL.cart, cart.clone().add(V(0, 0.9, 0)), DO.load, 2.6, cart, { name: DO.cart, nudge: chat(m, SACKS.ncart) }); P.carry(null); thing(m, sack(), { x: cart.x, y: cart.y + 1.08, z: cart.z, yaw: 1.5 }); g.audio.play('sack', { pos: cart }); await m.wait(0.5); await m.scene([say(m, SACKS.river, { cam: two(m, () => P.position, () => m.people.get('hawa')!.position).b })]);
     } },
@@ -181,20 +181,20 @@ const M: TaleMission = {
 
 /** The cellar of the tea house, with earth where the way to Bibi Hawa will be. */
 async function tea(m: Run, near = false) {
-  await below(m, plan('tea', 'hawa'), (c) => (near ? c.spot('tea', 2.2, 0.1) : c.spot('tea', -1.3, -0.3, 0.5))); const c = cell(m); await close(m, 'tea-hawa', 0.55, 2.4, 12); thing(m, crate(), c.spot('tea', -2.75, 1.95, Math.PI / 2)); thing(m, crate(), { ...c.spot('tea', -2.7, 1.9, Math.PI / 2 + 0.05), y: DEEP + 0.46 }); kaka(m, c.spot('tea', 0.5, 0.75, Math.PI)); mate(m, c.spot('tea', 1.7, -1.5, 0.6));
+  await below(m, plan('tea', 'hawa'), (c) => (near ? c.spot('tea', 2.2, 0.1) : c.spot('tea', -1.3, -0.3, 0.5))); const c = cell(m); await close(m, 'tea-hawa', 0.55, 2.4, 12); thing(m, crate(), c.spot('tea', -2.75, 1.95, Math.PI / 2)); thing(m, crate(), { ...c.spot('tea', -2.7, 1.9, Math.PI / 2 + 0.05), y: DEEP + 0.46 }); kaka(m, c.spot('tea', 0.5, 0.75, Math.PI)); mate(m, c.spot('tea', near ? 2.7 : 3.0, near ? -1.9 : -0.75, near ? 0.9 : 0.35));
 }
 /** After the wall: everybody in Bibi Hawa's cellar. */
-async function three(m: Run) { await below(m, plan('tea', 'hawa'), (c) => c.spot('hawa', -0.9, -0.5, 0.3)); const c = cell(m), P = m.g.player.position; const h = hawa(m, c.spot('hawa', 1.0, 0.4, Math.PI)), k = kaka(m, c.spot('hawa', -0.8, 0.8, 0)), l = mate(m, c.spot('hawa', -2.0, -0.4, 0.2)); h.faceTo(P); k.faceTo(h.position); l.faceTo(h.position); }
+async function three(m: Run) { await below(m, plan('tea', 'hawa'), (c) => c.spot('hawa', -0.9, -0.5, 0.3)); const c = cell(m), P = m.g.player.position; const h = hawa(m, c.spot('hawa', 1.0, 0.4, Math.PI)), k = kaka(m, c.spot('hawa', 0.0, 1.15, -0.4)), l = mate(m, c.spot('hawa', 0.5, -1.55, 0.6)); h.faceTo(P); k.faceTo(h.position); l.faceTo(h.position); }
 /** The end of a way, late: earth before the next cellar, his friend already there. */
 const BITE = { wet: [2.3, 14], tin: [2.4, 18], post: [1.7, 12], road: [2.8, 24], market: [2.4, 16] } as Record<string, [number, number]>;
-async function night(m: Run, from: string, to: string) { const id = `${from}-${to}`, [depth, blows] = BITE[to], s = -(depth + 0.7); await below(m, plan(from, to), (c) => c.on(id, s - 12, 0)); const c = cell(m); await close(m, id, s, depth, m.tries > 1 ? Math.round(blows * 0.75) : blows); mate(m, c.on(id, s - 3.6, -0.5, 0.25)); }
+async function night(m: Run, from: string, to: string) { const id = `${from}-${to}`, [depth, blows] = BITE[to], s = -(depth + 0.7); const p = plan(from, to); p.ways[0].lamp = depth + 1.15; await below(m, p, (c) => c.on(id, s - 12, 0)); const c = cell(m); await close(m, id, s, depth, m.tries > 1 ? Math.round(blows * 0.75) : blows); mate(m, c.on(id, s - 3.6, -0.5, 0.25)); }
 /** Through the earth: he is in, and somebody lives here. */
 async function inside(m: Run, id: string, l: Line, name = l[0]) { const g = m.g, c = cell(m); await m.wait(1.3); await m.guard(g.ui.fade(1, 0.35)); m.put(c.spot(id, -2.6, 0.1)); const n = cast(m, 'host', 'man_c', name, c.spot(id, 0.2, 0.2, Math.PI), { [YUSUF]: 1, [SATTAR]: 3, [BAKER]: 5, [DRIVER]: 7 }[name] ?? 2); n.faceTo(g.player.position); mate(m, c.spot(id, -3.2, -0.9)); await m.wait(0.3); void g.ui.fade(0, 0.4); const T = two(m, () => g.player.position, () => n.position); await m.scene([say(m, l, { cam: T.b })]); return n; }
 /** Water comes in with every blow; when it stands too high he has to bail. */
 async function wet(m: Run) {
   const g = m.g, P = g.player, c = cell(m), F = wall(m), id = 'hawa-wet', TOP = 0.42; let deep = 0.05, high = false; const set = (v: number) => c.stream(id, 11, (deep = v)); set(0.05); const at = F.point(0.5, 0, -2.4), tub = await m.guard(g.assets.instance('props/bucket_wood.glb')); if (tub) thing(m, share(tub), at); m.each((dt) => { if (tub) tub.position.y = DEEP + Math.max(0, deep - 0.08) + 0.01 * Math.sin(g.time * 2); if (!high && !F.through) set(Math.min(TOP, deep + 0.0012 * dt)); });
   m.chat([chat(m, NIGHT.last), chat(m, NIGHT.wet)]); const work = tunnel(m, { goal: digTo('wet'), covers: [thunder(g, SAFE.thunder, 13, [[1, 8]])], nudge: NIGHT.nudge, helper: m.people.get('mate'), held: () => high, blow: () => { set(Math.min(TOP, deep + 0.055)); g.audio.play('splash', { pos: F.point(0, 0.2, 0), vol: 0.25 }); if (deep >= TOP - 0.01) high = true; } });
-  const bail = async () => { for (;;) { await m.until(() => high || F.through); if (F.through) return; m.remark(chat(m, NIGHT.deep)); await m.use(...GOAL.bail, at.clone().add(V(0, 0.7, 0)), DO.bail, 2.2, at, { name: DO.bucket, nudge: chat(m, NIGHT.bail) }); P.setControl(false); for (let i = 0; i < 4; i++) { void P.play('pickup'); g.audio.play('splash', { pos: at, vol: 0.6 }); const a = deep, b = Math.max(0.06, deep - 0.1); let t = 0; await m.until((dt) => { t += dt; set(a + (b - a) * Math.min(1, t / 1.2)); return t > 1.25; }); g.audio.play('pour', { pos: at, vol: 0.8 }); } void P.play(null); P.setControl(true); high = false; m.remark(chat(m, NIGHT.dry)); (m.data.show as () => void)(); } };
+  const bail = async () => { for (;;) { await m.until(() => high || F.through); if (F.through) return; const ears = m.data.ears as Ears; ears.show(false); m.remark(chat(m, NIGHT.deep)); await m.use(...GOAL.bail, at.clone().add(V(0, 0.7, 0)), DO.bail, 2.2, at, { name: DO.bucket, nudge: chat(m, NIGHT.bail) }); P.setControl(false); for (let i = 0; i < 4; i++) { void P.play('pickup'); g.audio.play('splash', { pos: at, vol: 0.6 }); const a = deep, b = Math.max(0.06, deep - 0.1); let t = 0; await m.until((dt) => { t += dt; set(a + (b - a) * Math.min(1, t / 1.2)); return t > 1.25; }); g.audio.play('pour', { pos: at, vol: 0.8 }); } void P.play(null); P.setControl(true); high = false; ears.show(true); m.remark(chat(m, NIGHT.dry)); (m.data.show as () => void)(); } };
   await Promise.all([work, bail()]); m.chat([chat(m, NIGHT.through)]); await inside(m, 'wet', NIGHT.yusuf);
 }
 /** The tinsmith is afraid of a hole in his wall: first a word, then his hammer helps, then the shelf hides the hole. */
@@ -206,18 +206,18 @@ async function tin(m: Run) {
   await m.scene([say(m, NIGHT.hidden, { cam: shot(c, 'tin', [0.6, -0.7, 1.6], [-3.9, 0.1, 1.1], 46) })]);
 }
 /** Bibi Hawa's cellar full of earth, with her scale. */
-async function store(m: Run) { await below(m, plan('tea', 'hawa'), (c) => c.spot('hawa', -0.4, 0.1, 0)); const c = cell(m), M = await m.guard(materials(m.g)); for (const [a, b, r, h] of [[3.1, -1.5, 0.95, 0.62], [3.4, -0.4, 0.7, 0.4]]) { const o = thing(m, mound(M.earth), c.spot('hawa', a, b, a)); o.scale.set(r, h, r); } const bal = (m.data.bal = new Balance()); thing(m, bal.o, c.spot('hawa', 1.2, -0.5, Math.PI)); const h = hawa(m, c.spot('hawa', 0.6, 1.0, Math.PI)), k = kaka(m, c.spot('hawa', -1.7, 0.6, 0)); h.faceTo(m.g.player.position); k.faceTo(m.g.player.position); }
+async function store(m: Run) { await below(m, plan('tea', 'hawa'), (c) => c.spot('hawa', -0.4, 0.1, 0)); const c = cell(m), M = await m.guard(materials(m.g)); for (const [a, b, r, h] of [[3.1, -1.5, 0.95, 0.62], [3.4, -0.4, 0.7, 0.4]]) { const o = thing(m, mound(M.earth), c.spot('hawa', a, b, a)); o.scale.set(r, h, r); } const bal = (m.data.bal = new Balance()); thing(m, bal.o, c.spot('hawa', 1.2, -0.5, Math.PI)); const h = hawa(m, c.spot('hawa', 0.6, 1.0, Math.PI)), k = kaka(m, c.spot('hawa', 2.4, 1.1, Math.PI)); h.faceTo(m.g.player.position); k.faceTo(m.g.player.position); }
 /** Dusk and rain on the street. */
 async function street(m: Run) {
-  const g = m.g, yaw = Math.atan2(STREET.tax[0] - STREET.out[0], STREET.tax[1] - STREET.out[1]); above(m, 17.4, 'shower', ground(m, STREET.out, yaw)); const s = ground(m, STREET.tax, yaw + Math.PI + 0.5), o = thing(m, platform(), s); m.data.plate = o; const t = cast(m, 'tax', 'man_b', TAX, ground(m, [STREET.tax[0] + 1.1, STREET.tax[1] + 0.5], yaw + Math.PI), 9); t.faceTo(g.player.position);
-  const q = ground(m, STREET.cart, 1.5), cart = await m.guard(g.assets.instance('props/hand_cart.glb')); m.data.cart = V(q.x, q.y, q.z); if (cart) thing(m, share(cart), q); for (const d of [-0.3, 0.3]) thing(m, sack(), { x: q.x + d, y: q.y + 0.86, z: q.z, yaw: 1.5 + d * 0.3 }); hawa(m, ground(m, [STREET.cart[0] + 0.4, STREET.cart[1] + 1.5], -2)); mate(m, ground(m, [STREET.cart[0] + 1.6, STREET.cart[1] + 0.7], -1.6));
+  const g = m.g, out = kerb(m, -31, 3.4), s = kerb(m, -15, 2.6), q = kerb(m, -5, 2.5); above(m, 17.4, 'shower', out); const o = thing(m, platform(), s, Math.PI + 0.35); m.data.plate = o; const t = cast(m, 'tax', 'man_b', TAX, kerb(m, -13.3, 3.2), 9); t.faceTo(g.player.position);
+  const cart = await m.guard(g.assets.instance('props/hand_cart.glb')); m.data.cart = V(q.x, q.y, q.z); if (cart) thing(m, share(cart), q); for (const d of [-0.3, 0.3]) thing(m, sack(), { x: q.x + d, y: q.y + 0.86, z: q.z, yaw: q.yaw + d * 0.3 }); hawa(m, { ...kerb(m, -3.6, 3.4), yaw: -2 }); mate(m, { ...kerb(m, -2.8, 2.2), yaw: -1.6 });
 }
 /** The next cellar, joined: where to now? */
 async function meet(m: Run) { const r = first(m); await below(m, plan('hawa', r), (c) => c.spot(r, -0.6, -0.3, 0.2)); const c = cell(m), h = hawa(m, c.spot(r, 1.2, 0.3, Math.PI)), l = mate(m, c.spot(r, -1.8, 0.6, 0)); h.faceTo(m.g.player.position); l.faceTo(h.position); }
 /** Both ways stand open behind the sacks when the two men come. */
-async function visit(m: Run) { await below(m, plan('tea', 'hawa', first(m)), (c) => c.spot('hawa', 1.9, -0.1, Math.PI)); const c = cell(m); mate(m, c.spot('hawa', 1.4, 0.8, Math.PI)); for (let i = 0; i < 3; i++) thing(m, full(), c.spot('hawa', -0.35 - i * 0.55, -1.75 + 0.1 * (i % 2), i)); }
+async function visit(m: Run) { await below(m, plan('tea', 'hawa', first(m)), (c) => c.spot('hawa', 1.9, -0.1, Math.PI)); const c = cell(m); mate(m, c.spot('hawa', 1.4, 0.8, Math.PI)); for (let i = 0; i < 3; i++) thing(m, await full(m), c.spot('hawa', -0.35 - i * 0.55, -1.75 + 0.1 * (i % 2), i)); }
 /** First light at the potato market. */
-function dawn(m: Run) { above(m, 6.1, 'fresh', ground(m, [MARKET.x - 0.2, MARKET.z + 2.4], 0.3)); const o = thing(m, shed(), ground(m, [MARKET.x, MARKET.z], 0)); o.position.y -= 0.05; for (let i = 0; i < 4; i++) thing(m, full(), ground(m, [MARKET.x - 1.6 + (i % 2) * 0.5, MARKET.z - 1.2 + (i > 1 ? 0.55 : 0)], i)); mate(m, ground(m, [MARKET.x + 1.3, MARKET.z + 1.5], 0.4)); }
+async function dawn(m: Run) { above(m, 6.1, 'fresh', ground(m, [MARKET.x - 0.2, MARKET.z + 2.4], 0.3)); const o = thing(m, shed(), ground(m, [MARKET.x, MARKET.z], 0)); o.position.y -= 0.05; for (let i = 0; i < 4; i++) thing(m, await full(m), ground(m, [MARKET.x - 1.6 + (i % 2) * 0.5, MARKET.z - 1.2 + (i > 1 ? 0.55 : 0)], i)); mate(m, ground(m, [MARKET.x + 1.3, MARKET.z + 1.5], 0.4)); }
 /** The market cellar becomes the store. */
 async function arms(m: Run) { await below(m, plan(second(m), 'market'), (c) => c.spot('market', -3.1, 0.2, 0)); const c = cell(m); for (const [a, up] of [[-1.9, 0], [-0.5, 0], [-1.2, 0.46]]) thing(m, crate(), { ...c.spot('market', a, -2.2, Math.PI / 2), y: DEEP + up }); m.g.player.carry(crate()); kaka(m, c.spot('market', 1.6, 0.9, -2.4)).faceTo(m.g.player.position); hawa(m, c.spot('market', 0.6, 1.5, -2.2)).faceTo(m.g.player.position); mate(m, c.spot('market', 2.2, -0.6, -2)); }
 void THEM;

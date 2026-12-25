@@ -4,14 +4,14 @@ import { SEVEN } from '../../pieces/cellar';
 import { CELLAR, CHART, SCALE, type Pick } from './words';
 /** What lies over the picture: the map of the seven cellars, and the needle of the scale. */
 const CSS = `
-.m5-map{position:absolute;right:2.4rem;top:7.5rem;width:36rem;padding:1.1rem 1.4rem 1.2rem;border-radius:.4rem;background:#e9dcbd;color:#3b2a18;box-shadow:0 .5rem 2rem rgba(0,0,0,.5);font-family:Kufi}
-.m5-map h3{margin:0 0 .3rem;font:500 1.25rem/1.3 Kufi;display:flex;justify-content:space-between;gap:1rem}.m5-map svg{display:block;width:100%;height:8.4rem}.m5-map svg text{font:500 11px Kufi;fill:#3b2a18;text-anchor:middle}
-.m5-map section{border-top:.12rem solid rgba(59,42,24,.3);padding:.6rem 0 .1rem;margin-top:.5rem}.m5-map section h4{margin:0 0 .3rem;font:500 1.2rem/1.3 Kufi;display:flex;justify-content:space-between;gap:1rem}
-.m5-map p{margin:.12rem 0;font:400 1.05rem/1.35 Kufi;display:flex;justify-content:space-between;gap:1.2rem}.m5-map p>span:last-child{text-align:right}.m5-map b{font-weight:500}.m5-map .bad b{color:#a4321c}.m5-map .good b{color:#1d6a4d}
-.m5-kg{position:absolute;left:50%;top:15%;transform:translateX(-50%);width:30rem;padding:.8rem 1.4rem 1rem;border-radius:.5rem;background:rgba(18,12,6,.72);color:#f0e4cb;font:500 1.15rem Kufi}
-.m5-kg p{margin:0 0 .5rem;display:flex;justify-content:space-between;gap:1.4rem;white-space:nowrap}.m5-kg p b{font-size:1.6rem;font-variant-numeric:tabular-nums}.m5-kg div{position:relative;height:1.1rem;border-radius:.25rem;background:linear-gradient(90deg,#6b5b43 0 44.4%,#4fae87 44.4% 55.6%,#b8452c 55.6%)}
-.m5-kg i{position:absolute;top:-.35rem;width:.34rem;height:1.8rem;margin-left:-.17rem;border-radius:.15rem;background:#fff;box-shadow:0 0 .3rem #000}.m5-kg small{display:flex;justify-content:space-between;gap:1rem;margin-top:.55rem;font:400 1.02rem Kufi;white-space:nowrap}`;
-const row = (tag: string, cls: string, [en, fa]: Pair, dari: boolean, lead?: Pair) => `<${tag} class="${cls}"><span>${lead ? `<b>${lead[0]}:</b> ` : ''}${en}</span>${dari ? `<span dir="rtl">${lead ? `<b>${lead[1]}:</b> ` : ''}${fa}</span>` : ''}</${tag}>`;
+.m5-map{position:absolute;right:2.2rem;top:5.5rem;width:27rem;padding:1rem 1.4rem 1.1rem;border-radius:.4rem;background:#e9dcbd;color:#3b2a18;box-shadow:0 .5rem 2rem rgba(0,0,0,.5);text-shadow:none}
+.m5-map h3{margin:0;font-weight:500;font-size:1.3rem;line-height:1.35}.m5-map svg{display:block;width:100%;height:6.4rem}.m5-map svg text{font-size:13px;fill:#3b2a18;text-anchor:middle}
+.m5-map section{border-top:.12rem solid rgba(59,42,24,.3);padding-top:.5rem;margin-top:.5rem}.m5-map h4{margin:0;font-weight:500;font-size:1.3rem;line-height:1.35}.m5-map p{margin:0;font-size:1.12rem;line-height:1.42}.m5-map .fa{color:#3b2a18}
+.m5-map b{font-weight:500}.m5-map .bad b{color:#a4321c}.m5-map .good b{color:#1d6a4d}
+.m5-kg{position:absolute;left:53%;top:14%;transform:translateX(-50%);width:27rem;padding:.7rem 1.4rem .8rem;border-radius:.5rem;background:rgba(18,12,6,.72);color:#f0e4cb;font:500 1.2rem Kufi}
+.m5-kg p{margin:0 0 .5rem;display:flex;justify-content:space-between;align-items:baseline;gap:1rem}.m5-kg p b{margin-left:auto;font-size:1.7rem;font-variant-numeric:tabular-nums}.m5-kg div{position:relative;height:1.1rem;border-radius:.25rem;background:linear-gradient(90deg,#6b5b43 0 44.4%,#4fae87 44.4% 55.6%,#b8452c 55.6%)}
+.m5-kg i{position:absolute;top:-.35rem;width:.34rem;height:1.8rem;margin-left:-.17rem;border-radius:.15rem;background:#fff;box-shadow:0 0 .3rem #000}.m5-kg small{display:block;margin-top:.5rem;font-size:1.1rem;line-height:1.3}.m5-kg small.fa{margin-top:.1rem;font-weight:500}`;
+const row = (tag: string, cls: string, [en, fa]: Pair, dari: boolean, lead?: Pair) => `<${tag} class="${cls}">${lead ? `<b>${lead[0]}:</b> ` : ''}${en}</${tag}>${dari ? `<${tag} class="${cls} fa" dir="rtl">${lead ? `<b>${lead[1]}:</b> ` : ''}${fa}</${tag}>` : ''}`;
 const X = (x: number) => 26 + ((x + 35) / 558) * 388, Z = (z: number) => 48 + (z + 198) * 1.45;
 /** The map: what is joined, where he is, and the two cellars to choose from with their trouble and their good side. */
 export function chart(g: Game, joined: string[], picks: [Pick, Pick]) {
@@ -24,6 +24,6 @@ export function chart(g: Game, joined: string[], picks: [Pick, Pick]) {
 /** The needle: 90 kilos is a sack full of earth. */
 export class Gauge {
   private e = document.createElement('div'); private n: HTMLElement; private k: HTMLElement; private was = -1;
-  constructor(g: Game) { const d = g.settings.dari; this.e.className = 'm5-kg'; this.e.innerHTML = `<style>${CSS}</style><p><span>${SCALE.title[0]}${d ? `  ${SCALE.title[1]}` : ''}</span><b></b></p><div><i></i></div><small><span>${SCALE.limit[0]}</span>${d ? `<span dir="rtl">${SCALE.limit[1]}</span>` : ''}</small>`; this.n = this.e.querySelector('i')!; this.k = this.e.querySelector('b')!; g.ui.over(this.e); }
+  constructor(g: Game) { const d = g.settings.dari; this.e.className = 'm5-kg'; this.e.innerHTML = `<style>${CSS}</style><p><span>${SCALE.title[0]}</span>${d ? `<span class="fa">${SCALE.title[1]}</span>` : ''}<b></b></p><div><i></i></div><small>${SCALE.limit[0]}</small>${d ? `<small class="fa">${SCALE.limit[1]}</small>` : ''}`; this.n = this.e.querySelector('i')!; this.k = this.e.querySelector('b')!; g.ui.over(this.e); }
   set(kg: number) { const v = Math.round(kg); if (v === this.was) return; this.was = v; this.n.style.left = `${Math.min(100, (kg / 90) * 100)}%`; this.k.textContent = `${v} ${SCALE.kg[0]}`; }
 }

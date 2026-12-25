@@ -18,7 +18,7 @@ export const SIGN = {
   heard: (n: number, of: number): Pair => [`They heard you ${n} of ${of} times`, `${digits(n)} بار از ${digits(of)} بار شنیدند`], none: ['Nobody has heard you', 'هیچ‌کس نشنیده'] as Pair,
 };
 const CSS = `
-.d-ear{position:absolute;left:50%;top:15%;transform:translateX(-50%);display:flex;align-items:center;gap:1.1rem;padding:.75rem 1.5rem .8rem 1.1rem;border-radius:.5rem;background:rgba(18,12,6,.72);border:.16rem solid var(--c);min-width:24rem;transition:border-color .15s,opacity .3s}
+.d-ear{position:absolute;left:53%;top:15%;transform:translateX(-50%);display:flex;align-items:center;gap:1.1rem;padding:.75rem 1.5rem .8rem 1.1rem;border-radius:.5rem;background:rgba(18,12,6,.72);border:.16rem solid var(--c);min-width:24rem;transition:border-color .15s,opacity .3s}
 .d-ear.off{opacity:0}.d-ear svg{width:3.1rem;height:3.1rem;flex:none;fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.d-ear div{flex:1}.d-ear p{margin:0;font:500 1.45rem/1.25 Kufi;color:var(--c);white-space:nowrap}.d-ear p.fa{direction:rtl;text-align:left;font-size:1.35rem}
 .d-ear u{display:block;height:.34rem;margin:.45rem 0 .4rem;border-radius:.2rem;background:rgba(234,223,201,.2);overflow:hidden;text-decoration:none}.d-ear u i{display:block;height:100%;width:100%;transform-origin:left;background:var(--c)}
 .d-ear small{display:flex;gap:.8rem;align-items:center;font:400 1.02rem Kufi;color:#e8dcc4;white-space:nowrap}.d-ear small b{display:flex;gap:.3rem}.d-ear small b i{width:.72rem;height:.72rem;border-radius:50%;border:.13rem solid #e8dcc4}.d-ear small b i.on{background:#ff7a5c;border-color:#ff7a5c}

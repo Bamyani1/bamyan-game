@@ -15,9 +15,9 @@ export const DEEP = -300;
 /** Local frame of a room: `a` metres along `yaw` (0 looks to +z), `b` metres to the left of that. */
 export interface Room { id: string; x: number; z: number; yaw: number; /** half length, half width, height in the middle */ L: number; W: number; h: number; /** what is in it */ use: 'tea' | 'store' | 'wet' | 'tin' | 'long' | 'bare'; /** where the ladder stands: a, b */ hatch: [number, number]; lamps: [number, number][] }
 /** A way from room to room: x, z of its corners, both ends inside a room. */
-export interface Way { id: string; pts: [number, number][]; /** half width and height */ w?: number; h?: number }
+export interface Way { id: string; pts: [number, number][]; /** half width and height */ w?: number; h?: number; /** a small lamp for whoever digs, so many metres from the far end */ lamp?: number }
 export interface Plan { rooms: Room[]; ways: Way[] }
-export interface Lamp { id: string; pos: V3; on: boolean; k: number; o: THREE.Object3D; room: string }
+export interface Lamp { id: string; pos: V3; on: boolean; /** how bright now, and when it burns */ k: number; full: number; o: THREE.Object3D; room: string }
 const E90 = Math.PI / 2, H = 0.2, TILE = 110, clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), step = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** The seven cellars between the tea house and the potato market. The two ends are real places; the owners are invented. */
 export const SEVEN: Record<string, Room> = {
@@ -102,7 +102,7 @@ export class Cellars {
   /** Digs the plan. Rooms and ways that were there before stay as they are. */
   async dig(plan: Plan) {
     const m = this.m, g = m.g, M = await m.guard(materials(g)); this.bare(); this.plan = plan; this.segs = plan.ways.flatMap(segs); for (const r of plan.rooms) r.lamps.forEach(([a, b], i) => this.lamp(`${r.id}${i}`, this.at(r.id, a, b, 1.72), r.id));
-    for (const w of plan.ways) { const l = lengthOf(w); for (let s = 6, i = 0; s < l - 4; s += 11, i++) { const p = this.on(w.id, s, i % 2 ? 0.66 : -0.66); this.lamp(`${w.id}${i}`, new THREE.Vector3(p.x, DEEP + 1.55, p.z), w.id); } }
+    for (const w of plan.ways) { const l = lengthOf(w); if (w.lamp) { const p = this.on(w.id, -w.lamp, 0.68); this.lamp(`${w.id}-dig`, new THREE.Vector3(p.x, DEEP + 1.12, p.z), w.id, 0.45); } for (let s = 6, i = 0; s < l - (w.lamp ?? 0) - 4.5; s += 11, i++) { const p = this.on(w.id, s, i % 2 ? 0.66 : -0.66); this.lamp(`${w.id}${i}`, new THREE.Vector3(p.x, DEEP + 1.55, p.z), w.id); } }
     const S = TILE * H, todo = new Map<string, [number, number]>(), touch = (x: number, z: number, r: number) => { for (let i = Math.floor((x - r) / S); i <= Math.floor((x + r) / S); i++) for (let k = Math.floor((z - r) / S); k <= Math.floor((z + r) / S); k++) todo.set(`${i},${k}`, [i, k]); };
     for (const r of plan.rooms) touch(r.x, r.z, r.L + 1); for (const q of this.segs) for (let s = 0; s <= q.l; s += 4) touch(q.ax + q.dx * s, q.az + q.dz * s, 2); let t = performance.now();
     for (const [i, k] of todo.values()) {
@@ -116,7 +116,7 @@ export class Cellars {
   private hall(id: string, x: number, z: number, ax: number, az: number, w: number, d: number, h: number): Hall { return { kind: 'shop', group: `cellar_${id}`, x, y: DEEP, z, ax, az, w, d, h: h + 0.6, door: [x, DEEP + 60, z], fire: null, leaf: false }; }
   private list(on: boolean) { const w = this.m.g.world; w.halls = (w.halls ?? []).filter((h) => !this.halls.includes(h)); if (on) w.halls.push(...this.halls); }
   private glow(x: number, z: number, r: number): Glow[] { return [...this.lamps.values()].filter((l) => l.on && Math.hypot(l.pos.x - x, l.pos.z - z) < r + 10).map((l) => [l.pos.x, l.pos.y - DEEP, l.pos.z]); }
-  private lamp(id: string, pos: V3, room: string) { const o = lampModel(); o.position.copy(pos); o.position.y -= 0.17; this.root.add(o); this.lamps.set(id, { id, pos, on: true, k: 1, o, room }); }
+  private lamp(id: string, pos: V3, room: string, full = 1) { const o = lampModel(); o.position.copy(pos); o.position.y -= 0.17; this.root.add(o); this.lamps.set(id, { id, pos, on: true, k: full, full, o, room }); }
   /** Lights or puts out one lamp; the walls round it go dark with it. */
   light(id: string, on: boolean) { const l = this.lamps.get(id); if (!l || l.on === on) return; l.on = on; const S = TILE * H; l.o.traverse((q) => { const n = q as THREE.Mesh; if ((q as unknown as THREE.Sprite).isSprite) q.visible = on; else if (n.isMesh) { const k = n.userData as { was?: THREE.Material }; k.was ??= n.material as THREE.Material; if ((k.was as THREE.MeshStandardMaterial).emissiveIntensity > 2) n.material = on ? k.was : dark(); } }); this.m.g.engine.adopt(l.o); for (const t of this.shown) { const b = t.mesh.geometry.boundingBox!; if (b.distanceToPoint(l.pos) < 11) bake(t, this.glow((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, S)); } }
   /** Posts and beams of the ways, thicker and thinner, none quite straight. */
@@ -146,17 +146,17 @@ export class Cellars {
   }
   /** Water on the floor of a room; walking gets heavy in it. */
   flood(id: string, deep: number) {
-    this.water.set(id, deep); let o = this.pools.get(id); if (!o) { const r = this.room(id); o = new THREE.Mesh(new THREE.PlaneGeometry(r.W * 2 + 0.5, r.L * 2 + 0.5).rotateX(-E90), (murk ??= std(0x2b2319, 0.07, { metalness: 0.1 }))); o.receiveShadow = true; o.position.set(r.x, DEEP, r.z); o.rotation.y = r.yaw; this.add(o); this.pools.set(id, o); this.m.g.engine.adopt(o); } o.position.y = DEEP + deep; o.visible = deep > 0.01;
+    this.water.set(id, deep); let o = this.pools.get(id); if (!o) { const r = this.room(id); o = new THREE.Mesh(new THREE.PlaneGeometry(r.W * 2 + 0.5, r.L * 2 + 0.5).rotateX(-E90), (murk ??= std(0x453d31, 0.15))); o.receiveShadow = true; o.position.set(r.x, DEEP, r.z); o.rotation.y = r.yaw; this.add(o); this.pools.set(id, o); this.m.g.engine.adopt(o); } o.position.y = DEEP + deep; o.visible = deep > 0.01;
   }
   private brook: { x: number; z: number; len: number; deep: number } | null = null;
   /** Water over the last `len` metres of a way. */
   stream(id: string, len: number, deep: number) {
-    const end = this.on(id, -0.1); this.brook = { x: end.x, z: end.z, len, deep }; let o = this.pools.get(id); if (!o) { const p = this.on(id, -len / 2); o = new THREE.Mesh(new THREE.PlaneGeometry(2.4, len).rotateX(-E90), (murk ??= std(0x2b2319, 0.07, { metalness: 0.1 }))); o.receiveShadow = true; o.position.set(p.x, DEEP, p.z); o.rotation.y = p.yaw; this.add(o); this.pools.set(id, o); this.m.g.engine.adopt(o); } o.position.y = DEEP + deep; o.visible = deep > 0.01;
+    const end = this.on(id, -0.1); this.brook = { x: end.x, z: end.z, len, deep }; let o = this.pools.get(id); if (!o) { const p = this.on(id, -len / 2); o = new THREE.Mesh(new THREE.PlaneGeometry(2.4, len).rotateX(-E90), (murk ??= std(0x453d31, 0.15))); o.receiveShadow = true; o.position.set(p.x, DEEP, p.z); o.rotation.y = p.yaw; this.add(o); this.pools.set(id, o); this.m.g.engine.adopt(o); } o.position.y = DEEP + deep; o.visible = deep > 0.01;
   }
   /** Under the ground: other lamps, no weather, the rain only as a murmur over the hatch. */
   down(on: boolean) { const g = this.m.g; if (on === this.below) return; this.below = on; if (on) { this.lights.take(); this.rain = g.audio.loop('rain_roof', { vol: 0.16 }); } else { this.lights.give(); g.world.below = null; this.rain?.stop(0.4); this.rain = null; } }
   private tick(dt: number) {
-    if (!this.below) return; const g = this.m.g, P = g.player.position, r = this.where, b = this.brook, w = r ? (this.water.get(r) ?? 0) : b && Math.hypot(P.x - b.x, P.z - b.z) < b.len ? b.deep : 0; g.world.below = w > 0.05 ? 'water' : 'dirt'; for (const l of this.lamps.values()) { l.k += ((l.on ? 1 : 0) - l.k) * Math.min(1, dt * (l.on ? 4 : 9)); l.o.visible = l.pos.distanceTo(P) < 60; } for (const o of this.pools.values()) if (o.visible) o.rotation.x = 0.0016 * Math.sin(g.time * 0.9);
+    if (!this.below) return; const g = this.m.g, P = g.player.position, r = this.where, b = this.brook, w = r ? (this.water.get(r) ?? 0) : b && Math.hypot(P.x - b.x, P.z - b.z) < b.len ? b.deep : 0; g.world.below = w > 0.05 ? 'water' : 'dirt'; for (const l of this.lamps.values()) { l.k += ((l.on ? l.full : 0) - l.k) * Math.min(1, dt * (l.on ? 4 : 9)); l.o.visible = l.pos.distanceTo(P) < 60; } for (const o of this.pools.values()) if (o.visible) o.rotation.x = 0.0016 * Math.sin(g.time * 0.9);
   }
   private bare() { this.brook = null; this.list(false); this.halls = []; for (const c of this.cols.splice(0)) this.m.g.physics.world.removeCollider(c, false); for (const t of this.shown.splice(0)) t.mesh.removeFromParent(); for (const o of this.dress.splice(0)) { o.removeFromParent(); o.traverse((q) => { const n = q as THREE.InstancedMesh; if (n.isInstancedMesh) n.dispose(); else if (n.isMesh && n.name.startsWith('cellar')) n.geometry.dispose(); }); } for (const l of this.lamps.values()) l.o.removeFromParent(); this.lamps.clear(); this.pools.clear(); }
   remove() { this.down(false); this.bare(); this.root.removeFromParent(); const d = this.m.g.world.deep, i = d.indexOf(this.floor); if (i >= 0) d.splice(i, 1); }
