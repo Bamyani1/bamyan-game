@@ -19,8 +19,8 @@ export function bots() {
   });
 }
 export const limit = 900, half = 'sheep', why = /hunters saw the tracks/;
-/** Stands still until the hunters are there. */
-export const lose = async (t) => { await t.open('qa&mission=s03_bread&step=3'); await t.until('at the sheep', () => __bot.step() === 's03_bread/sheep' && !__bot.scene(), 90); };
+/** Stands still until the hunters are there, which takes them two minutes. */
+export const lose = async (t) => { await t.open('qa&mission=s03_bread&step=3'); await t.until('at the sheep', () => __bot.step() === 's03_bread/sheep' && /^Go round/.test(__bot.obj()) && !__bot.scene(), 90); await t.nap(30); };
 /** The other way past the two men: with the fists and Gorgak. */
 export const jobs = { 'fight-s03_bread': async (t) => { await t.open('qa&mission=s03_bread&step=6'); await t.until('at the men', () => __bot.step() === 's03_bread/men' && !__bot.scene(), 90); await t.ev(() => { window.__loud = true; }); await t.autopilot(bots); const r = await t.until('both are down', () => __bot.step() === 's03_bread/crates', 180); t.ok('beaten with Gorgak', !!r); t.ok('without help', await t.ev(() => !__bot.auto.tele.length && !__bot.auto.err), JSON.stringify(await t.ev(() => [__bot.auto.tele, __bot.auto.err, __bot.auto.fails]))); } };
 /** One picture of the whole screen for each new goal, a moment after it has come up. */
