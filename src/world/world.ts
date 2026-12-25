@@ -1,7 +1,7 @@
 import type { Surface } from '../core/types'; import type { Harvest } from './sheaves'; import { inflate, type ValleyJson } from './valley/format'; import { lightHeight, readLight, type Light } from './valley/light'; import { End } from './end'; import { join, joinLight, type AmirJson } from './amir/data'; import type { LakeSound } from './amir/sound';
-import { carveRavines } from './ravines';
+import { carveRavines } from './ravines'; import { bare } from './valley/format'; import type { City } from '../city/types'; import { mainRoads } from '../city'; import { Live } from './live';
 export interface Road { cls: string; w: number; paved: boolean; oneway: boolean; name: string; a: number; b: number; /** x,y,z triples every ~5 m */ p: number[] }
-export interface Building { /** mud | shop | modern | civic | mosque | construction */ k: string; h: number; /** mean and lowest ground */ y: number; lo: number; /** footprint x,z pairs */ p: number[]; /** stable random 0..1 */ s: number; n: string }
+export interface Building { /** mud | shop | modern | civic | mosque | construction */ k: string; h: number; /** mean and lowest ground */ y: number; lo: number; /** footprint x,z pairs */ p: number[]; /** stable random 0..1 */ s: number; n: string; /** of a city of tiles: its kind, T01 to T15, height and k are then as looked up */ t?: string }
 export interface WorldJson {
   half: number; height: { res: number; min: number; max: number }; far: { res: number; half: number; min: number; max: number };
   /** pts: x,z every 4 m along the face from west to east. normal points out of the rock (south). foot/top: ground height at the face and plateau height at `depth` metres into the rock. */
@@ -13,6 +13,8 @@ const load = async (u: string) => { const r = await fetch(import.meta.env.BASE_U
 const pixels = async (u: string) => { const b = await createImageBitmap(await (await load(u)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); const c = new OffscreenCanvas(b.width, b.height), x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0); return x.getImageData(0, 0, b.width, b.height); };
 /** Size and height range of far_height.bin as tools/geo/height3.py writes it. */
 const FAR = { res: 2049, half: 40960, min: -1100, max: 2600 };
+/** Heights packed as 16 bits between lo and hi. */
+const un = (q: ArrayBuffer, lo: number, hi: number) => { const u = new Uint16Array(q), o = new Float32Array(u.length), k = (hi - lo) / 65535; for (let i = 0; i < u.length; i++) o[i] = lo + u[i] * k; return o; };
 /** Two mapped houses (first corner) that would wall off the walk from the road up to the great niche. */
 const BLOCKS_NICHE = [[-981, -672], [-983, -660]];
 /** Outlines on the map that are roofless in satellite imagery: what is left of the old bazaar below the cliff (middle of each). */
@@ -26,6 +28,7 @@ export interface Beyond { /** its tile is loaded */ has(x: number, z: number): b
 export interface SwanBoats { readonly count: number; at(i: number): { x: number; z: number; yaw: number; home: [number, number, number] }; put(i: number, x: number, z: number, yaw: number): void; home(i: number): void; deep(x: number, z: number): number; readonly shore: { x: number; z: number; yaw: number }; readonly riding: { x: number; z: number; yaw: number; v: number } | null; ride(): Promise<void>; land(): void; loose: boolean; readonly frozen: boolean }
 /** Real Bamyan: x east, z south, metres; origin in the bazaar's west end. */
 export class World {
+  /** false in a city of tiles alone (src/city): there is no square of hand-made ground in the middle, `h` and the splat pictures are empty and all ground comes from the tiles */ core = true;
   j!: WorldJson; buildings!: Building[]; /** Mapped houses that stand as ruins; drawn by heritage. */ ruins: Building[] = []; h!: Float32Array; far!: Float32Array; private farSeen: Uint16Array | null = null; res = 2049; half = 2048; cell = 2; splatA!: ImageData; splatB!: ImageData;
   /** x, y, z, kind (0 poplar, 1 willow, 2 fruit), scale, rotation */ trees!: Float32Array; private rg = new Map<number, number[]>();
   /** puts the player back where he stood before the page was loaded again, here or at the lakes */ travel: ((b: { x: number; y: number; z: number; yaw: number; hour: number }) => Promise<void>) | null = null;
@@ -36,10 +39,11 @@ export class World {
   /** What the hero walks on while he is under the ground; null above it. The town over his head then makes no sound and no water. */ below: Surface | null = null;
   /** Is the shop shut that this lamp belongs to? Set by town/fronts.ts. */ shopDark?: (x: number, z: number) => boolean; /** a lamp held up for somebody who looks closely, as when clothes are tried on */ glow?: { x: number; y: number; z: number } | null; /** rooms one can walk into and the places of people in them, see town/rooms/halls.ts */ halls?: import('./town/rooms/halls').Hall[]; seats?: import('./town/rooms/halls').Seat[]; /** the room he is in, kept up to date by actors/indoors.ts; the object stays the same */ roomSound?: RoomSound; /** front doors that open, see town/leaves.ts */ leaves?: { at(x: number, z: number): boolean; /** how far open, 0 to 1 */ far(x: number, z: number): number; /** where a hand pushes the leaf */ near(x: number, z: number): { hx: number; hy: number; hz: number; nx: number; nz: number; k: number } | null; open(x: number, z: number, s?: number): void };
   /** The stalls of the street, and what makes them solid or not; set by town/index.ts. */ stalls?: { list: number[]; show(no: number, on: boolean): void; away(x: number, z: number): boolean }; /** The open door leaves of a shop (number in the town) are solid, or folded away. */ leaf?: (no: number, shut: boolean) => void;
-  /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>();
+  /** doors, shops, rooms and seats of the town and of each loaded tile */ live = new Live();
+  /** Tops of the stovepipes on the roofs, x,y,z triples per town cell. */ flues = new Map<number, number[]>(); /** Power poles of the town: x, z pairs. */ poles: Float32Array = new Float32Array(0);
   /** Yard ovens (0) and samovars (1): x, y, z, kind per town cell. */ fires = new Map<number, number[]>();
   /** Middle lines of rivers, channels and ditches, downstream: leaves float along them (see loose.ts). */ flows: import('./loose').Flow[] = [];
-  /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>(); /** The power is off: no lamp burns, in the street or in the houses. */ blackout = false; /** Do the shops follow the clock? In missions and on the title screen they stay open. */ shopsFree?: boolean;
+  /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>(); /** The faces of the walls near the player and what they are made of, by town cell, see made() in town/order.ts. */ made = new Map<string, Uint32Array>(); /** The power is off: no lamp burns, in the street or in the houses. */ blackout = false; /** Do the shops follow the clock? In missions and on the title screen they stay open. */ shopsFree?: boolean;
   /** What moves within hearing of the player: cloth (square metres), water of mapped channels (metres wide), kites. Changed in place by loose.ts. */ stirring: { kind: 'cloth' | 'water' | 'kite'; x: number; y: number; z: number; size: number }[] = [];
   /** Named places published by the modules that build them (see docs/ARCHITECTURE.md). y is the walkable floor. */
   anchors = new Map<string, { x: number; y: number; z: number; yaw: number }>();
@@ -55,11 +59,20 @@ export class World {
     const q = this.clearIn.get(this.key(x, z)); if (q) for (const c of q) if (Math.hypot(c[0] - x, c[1] - z) < c[2] + pad) return false; return true;
   }
   /** Settled once cliff and town stand: from then on the circles above, the floors and the named places are final. */ stands: Promise<unknown> = Promise.resolve();
-  async load() {
+  async load(city?: City) {
+    if (city && !city.core) return this.tiles(city);
     const [j, v0, q, b, h, f, a, s, t, am, al] = await Promise.all([load('world.json').then((r) => r.json()), load('valley/valley.json').then((r) => r.json()).catch(() => null) as Promise<ValleyJson | null>, load('valley/light.bin').then(inflate).catch(() => null), load('buildings.json').then((r) => r.json()), load('height.bin').then((r) => r.arrayBuffer()), load('far_height.bin').then((r) => r.arrayBuffer()), pixels('splat_a.png'), pixels('splat_b.png'), load('trees.bin').then((r) => r.arrayBuffer()), load('amir/amir.json').then((r) => r.json()).catch(() => null) as Promise<AmirJson | null>, load('amir/light.bin').then(inflate).catch(() => null)]);
-    this.j = j; this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1)); { const old = (q: Building) => { const [x, z] = middle(q); return OLD_BAZAAR.some((o) => Math.hypot(o[0] - x, o[1] - z) < 2.5); }; this.ruins = this.buildings.filter(old); this.buildings = this.buildings.filter((q) => !old(q)); } this.splatA = a; this.splatB = s; this.trees = new Float32Array(t); const un = (q: ArrayBuffer, lo: number, hi: number) => { const u = new Uint16Array(q), o = new Float32Array(u.length), k = (hi - lo) / 65535; for (let i = 0; i < u.length; i++) o[i] = lo + u[i] * k; return o; };
+    this.j = j; this.buildings = (b as Building[]).filter((q) => !BLOCKS_NICHE.some(([x, z]) => Math.hypot(q.p[0] - x, q.p[1] - z) < 1)); { const old = (q: Building) => { const [x, z] = middle(q); return OLD_BAZAAR.some((o) => Math.hypot(o[0] - x, o[1] - z) < 2.5); }; this.ruins = this.buildings.filter(old); this.buildings = this.buildings.filter((q) => !old(q)); } this.splatA = a; this.splatB = s; this.trees = new Float32Array(t);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR }; this.res = this.j.height.res; this.half = this.j.half; this.cell = (2 * this.half) / (this.res - 1); this.h = un(h, this.j.height.min, this.j.height.max); carveRavines(this.h, this.res, this.half); this.far = un(f, this.j.far.min, this.j.far.max); if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
     let v = q ? v0 : null; this.light = v && q ? readLight(q, v) : null; if (am && al) { this.light = joinLight(this.light, readLight(al, am)); v = join(this.j, v, am); this.amir = am; } this.valley = v; this.end = v && new End(v.tiles); const both = <K extends 'roads' | 'nodes' | 'rivers' | 'bridges' | 'places'>(k: K) => (v ? [...this.j[k], ...v[k]] : this.j[k]) as WorldJson[K]; this.nodes = both('nodes'); this.rivers = both('rivers'); this.bridges = both('bridges'); this.places = both('places'); this.setRoads(both('roads'));
+  }
+  /** A city of tiles alone, in the form of plan/city-format.md: its list, its light layer and its far ground. */
+  private async tiles(c: City) {
+    const [v, q, f] = await Promise.all([load(c.data + 'valley.json').then((r) => r.json()) as Promise<ValleyJson & { city?: string; frame?: { lat: number; lon: number; base: number }; far?: WorldJson['far'] }>, load(c.data + 'light.bin').then(inflate), load(c.data + 'far_height.bin').then((r) => r.arrayBuffer())]);
+    if (v.city !== c.id || !v.frame || Math.abs(v.frame.lat - c.frame.lat) > 1e-6 || Math.abs(v.frame.lon - c.frame.lon) > 1e-6 || v.frame.base !== c.base) throw new Error(`data/${c.data} is not the city ${c.id} of this build: ${JSON.stringify([v.city, v.frame])}`);
+    bare(); this.core = false; this.half = 0; this.res = 2; this.cell = 2; this.h = new Float32Array(4); this.buildings = []; this.trees = new Float32Array(0); this.splatA = new ImageData(2, 2); this.splatB = new ImageData(2, 2); const far = v.far ?? { ...FAR }, none = { s: 0, x: 0, z: 0 };
+    this.j = { half: 0, height: { res: 2, min: 0, max: 0 }, far, cliff: { pts: [], normal: [], foot: [], top: [], depth: 0, big: none, small: none }, gholghola: [], rivers: [], bridges: [], nodes: [], roads: [], places: [] };
+    this.far = un(f, far.min, far.max); this.farSeen = new Uint16Array(f); this.light = readLight(q, v); this.valley = v; this.end = new End(v.tiles); this.nodes = v.nodes; this.rivers = v.rivers; this.bridges = v.bridges; this.places = v.places; this.setRoads(v.roads); mainRoads(v.roads); this.setAnchor('home', c.start.x, c.start.z, c.start.yaw); /* where he stands when the city is loaded */
   }
   setRoads(roads: Road[]) {
     this.roads = roads; this.rg.clear(); roads.forEach((r, i) => { for (let k = 0; k < r.p.length; k += 3) { const c = this.key(r.p[k], r.p[k + 2]); let q = this.rg.get(c); if (!q) this.rg.set(c, (q = [])); q.push(i, k); } });
@@ -67,7 +80,7 @@ export class World {
   private key(x: number, z: number) { return Math.floor((x + 4096) / 32) * 1024 + Math.floor((z + 4096) / 32); }
   /** Terrain height (no buildings, bridges or cliff galleries). */
   heightAt(x: number, z: number) {
-    const H = this.half; if (this.beyond && (x > H || x < -H || z > H || z < -H)) { const y = this.beyond.heightAt(x, z); if (y !== null) return y; } if (this.light && (x > H || x < -H || z > H || z < -H)) { const y = lightHeight(this.light, x, z); return y ?? this.farAt(x, z); }
+    const H = this.half, out = !this.core || x > H || x < -H || z > H || z < -H; if (out && this.beyond) { const y = this.beyond.heightAt(x, z); if (y !== null) return y; } if (out && this.light) { const y = lightHeight(this.light, x, z); return y ?? this.farAt(x, z); } if (!this.core) return this.farAt(x, z);
     const n = this.res, fx = Math.min(n - 1.001, Math.max(0, (x + this.half) / this.cell)), fz = Math.min(n - 1.001, Math.max(0, (z + this.half) / this.cell)); const i = fx | 0, k = fz | 0, u = fx - i, v = fz - k, h = this.h, o = k * n + i;
     return (h[o] * (1 - u) + h[o + 1] * u) * (1 - v) + (h[o + n] * (1 - u) + h[o + n + 1] * u) * v;
   }
@@ -83,9 +96,9 @@ export class World {
   /** Is somebody at this height in the rooms under the ground? */
   under(x: number, z: number, y: number) { return this.deep.length > 0 && y < this.heightAt(x, z) - 1; }
   /** True where the ground is there in full detail. */
-  known(x: number, z: number) { const H = this.half; return (x < H && x > -H && z < H && z > -H) || !!this.beyond?.has(x, z); }
+  known(x: number, z: number) { const H = this.half; return (this.core && x < H && x > -H && z < H && z > -H) || !!this.beyond?.has(x, z); }
   slopeAt(x: number, z: number) { const e = 1.5; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
-  private px(im: ImageData, x: number, z: number, c: number) { const H = this.half; if (this.beyond && (x > H || x < -H || z > H || z < -H)) return this.beyond.cover(im === this.splatA ? 0 : 1, x, z, c) / 255; const i = Math.min(im.width - 1, Math.max(0, Math.round((x + this.half) / this.cell))), k = Math.min(im.height - 1, Math.max(0, Math.round((z + this.half) / this.cell))); return im.data[(k * im.width + i) * 4 + c] / 255; }
+  private px(im: ImageData, x: number, z: number, c: number) { const H = this.half; if (!this.core) return (this.beyond?.cover(im === this.splatA ? 0 : 1, x, z, c) ?? 0) / 255; if (this.beyond && (x > H || x < -H || z > H || z < -H)) return this.beyond.cover(im === this.splatA ? 0 : 1, x, z, c) / 255; const i = Math.min(im.width - 1, Math.max(0, Math.round((x + this.half) / this.cell))), k = Math.min(im.height - 1, Math.max(0, Math.round((z + this.half) / this.cell))); return im.data[(k * im.width + i) * 4 + c] / 255; }
   /** 0..1 road surface. */ roadAt(x: number, z: number) { return this.px(this.splatA, x, z, 1); }
   /** 0..1 irrigated field cover. */ fieldAt(x: number, z: number) { return this.px(this.splatA, x, z, 0); }
   /** 1 potato, 2 wheat, 3 clover, 4 ploughed, 5 orchard (only meaningful where fieldAt > 0.5). */ cropAt(x: number, z: number) { return Math.round((this.px(this.splatB, x, z, 0) * 255) / 40); }

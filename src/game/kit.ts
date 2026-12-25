@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Run } from './run';
 import { twoFaced, white } from '../core/plain';
 import type { Game, Npc, PlayerApi } from '../core/types';
 import type { Rig } from '../actors/rig';
@@ -82,3 +83,5 @@ export const raise = (who: PlayerApi | Npc, o: THREE.Object3D, glass = false) =>
 /** Turquoise-glazed sherd for the free-roam hunt. */
 let shG: THREE.BufferGeometry | undefined, shM: THREE.MeshStandardMaterial | undefined;
 export function sherd() { if (!shG) { shG = twoFaced(new THREE.CylinderGeometry(0.16, 0.13, 0.17, 10, 1, true, 0, 1.5)); shM = new THREE.MeshStandardMaterial({ color: 0x2f9d90, roughness: 0.18, metalness: 0.05, map: white(), emissive: 0x0d4a44, emissiveIntensity: 0.9 }); } const m = new THREE.Mesh(shG, shM); m.rotation.set(1.25, 0, 0.3); m.castShadow = true; return m; }
+/** Waits until what is being said has been read: at least three seconds, at most `max`. */
+export const heard = (m: Run, max: number) => { let t = 0; return m.until((dt) => (t += dt) > 3 && (t > max || !m.g.ui.talking)); };

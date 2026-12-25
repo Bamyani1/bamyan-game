@@ -1,0 +1,143 @@
+layer,ids,name,name_en,name_fa,action,category,reason,suggested_en,suggested_fa
+road,way/1116374340 way/1116374341 way/1116374352 way/1116374353 way/1367620285 way/1367620286 way/18248438 way/694337715,د سردار محمد داود خان سړک,Khaja Ali Movafaq Road,,replace,political_figure,,Khwaja Ali Mowaffaq Boulevard,بلوار خواجه علی موفق
+road,way/370737742 way/415132752 way/421842087 way/431942044 way/431942045 way/431942046,بلوار شهید صادق,Martyr Mirvais Sadeq Road,,replace,political_figure,,New Canal Road,جاده جوی نو
+road,way/1365289346 way/1365289347 way/14306847 way/15728567,بزرگراه هلال احمر,,,replace,foreign_reference,,Eastern Ring Road,سرک حلقوی شرق
+road,way/14306847 way/15728567 way/18248438 way/431921823,بلوار قهرمان ملی,Kahraman Meli Blvd.,,replace,political_figure,,Airport Road,جاده میدان هوایی
+road,way/14306847 way/1436257030,بزرگراه رودکی (خیابان باغ ملت),Roodaki Hwy,,care,historic,,Rudaki Highway,شاهراه رودکی
+road,way/370737739 way/655290835 way/655290836 way/900774923,بلوار مهری هروی,Mehri Road,,care,historic,,Mehri Herawi Boulevard,بلوار مهری هروی
+road,way/28523652 way/431918635,بلوار طاهر فوشنجی,,,care,historic,,Tahir Foshanji Boulevard,بلوار طاهر فوشنجی
+road,way/1162911629 way/14306847 way/15728567 way/698630699,بلوار احمد شاه بابا,,,care,historic,,Ahmad Shah Baba Boulevard,بلوار احمد شاه بابا
+road,way/421791897 way/431918625 way/431918637 way/699346474,بلوار سنایی,,,care,historic,,Sanayi Boulevard,بلوار سنایی
+road,way/421791905 way/421791911 way/431918613 way/431918617,بلوار سیفی هروی,,,care,historic,,Sayfi Herawi Boulevard,بلوار سیفی هروی
+road,way/28437069 way/431065490 way/431065491 way/654344345 way/654344348 way/760441731,بلوار شاهزادگان,,,show,geography,,Shahzadagan Boulevard,بلوار شاهزادگان
+road,way/14306847 way/15728567,بزرگراه هرات-اسلام قلعه,Herat to Islam Qala Highway,,show,geography,,Herat-Islam Qala Highway,شاهراه هرات - اسلام‌قلعه
+road,way/276210583 way/431921825 way/694332508,بلوار خواجه علی موفق,Khaja Ali Movafaq Road,,care,historic,,Khwaja Ali Mowaffaq Boulevard,بلوار خواجه علی موفق
+road,way/1431158734 way/154795796 way/431942062 way/431942065,خیابان نوایی,,,care,historic,,Nawayi Street,خیابان نوایی
+road,way/154795799 way/273572437 way/421791925 way/431918616 way/431918620,خیابان فکری سلجوقی,Fakoori Saljooqi RD,,care,historic,,Fekri Saljuqi Street,خیابان فکری سلجوقی
+road,way/154803129 way/431918626 way/431918627 way/431918628,خیابان امام شش نور,"Imam Street, Shesh-Noor",,care,shrine,,Imam Shish Nur Street,خیابان امام شش نور
+road,way/421845002 way/694337717,محله نو,Mahalleh-e-Naw Road,,show,geography,,Mahalla-ye Naw Road,جاده محله نو
+road,way/1090773655 way/1090773656 way/1090773657 way/154795808,خیابان محبس,Mahbas Street,,replace,government,,Hospital Road,جاده شفاخانه
+road,way/256334934 way/256334938 way/256334939 way/28437055,بلوار شهید افضلی,Martyr Safiullah Afzali Blvd,,replace,political_figure,,Ghoryan Road,جاده غوریان
+road,way/154795806,جاده مهتاب,,,show,geography,,Mahtab Road,جاده مهتاب
+road,way/421791921 way/713802109,خیابان مولانا بنایی (خیابان قوماندانی),Qomandani Amniya Street,,care,historic,,Mawlana Banayi Street,خیابان مولانا بنایی
+road,way/370737725 way/370737726,بزرگراه هرات,Herat Highway,,show,geography,,Herat Highway,شاهراه هرات
+road,way/1548094837 way/224492959 way/713989252,کارته,,,show,geography,,Karta Road,جاده کارته
+road,way/170897646,ګزرګاه لوی سړک,,,show,geography,,Gazargah Road,جاده گازرگاه
+road,way/14306847 way/15728567,بلوار جامی,,,care,historic,,Jami Boulevard,بلوار جامی
+road,way/421791930 way/431918631,بلوار استاد خلیل الله خلیلی,,,care,historic,,Khalili Boulevard,بلوار استاد خلیلی
+road,way/1116564698 way/1116564699 way/1116564700 way/1116564701 way/1116564702 way/1116564703 way/1116564704 way/154944676,جاده انصاری,Ansari Street,,care,historic,,Ansari Road,جاده انصاری
+road,way/285308619 way/508183149,خیابان خواجه عبدالله انصاری,,,care,historic,,Khwaja Abdullah Ansari Street,خیابان خواجه عبدالله انصاری
+road,way/1090772883 way/1090772884 way/154795786,خیابان باغ آزادی,,,show,geography,,Bagh-e Azadi Street,خیابان باغ آزادی
+road,way/421842089,خیابان فردوسی,,,care,historic,,Ferdowsi Street,خیابان فردوسی
+road,way/264165552 way/431942066,بلوار استاد محمد سعید مشعل,,,care,historic,,Mashal Boulevard,بلوار استاد مشعل
+road,way/421791906 way/734903584,Darb-e-Kandahar Street,Darb-e-Kandahar Street,,show,geography,,Qandahar Gate Road,جاده دروازه قندهار
+road,way/421791912 way/431918619 way/713802787,بلوار لقمان حکیم,,,care,historic,,Luqman Hakim Boulevard,بلوار لقمان حکیم
+road,way/1436247102 way/1436257030 way/15728567,شاهراه تورغندی,Torghundi Road,,show,geography,,Torghundi Highway,شاهراه تورغندی
+road,way/154795805,خیابان مولوی,khyaban moloye,,care,historic,,Molawi Street,خیابان مولوی
+road,way/1434834443 way/1548094839 way/1548099923 way/154943527 way/224492973,خیابان بهارستان,Baharestan Street,,show,geography,,Baharestan Street,خیابان بهارستان
+road,way/154795798 way/421842091,خیابان حنظله بادغیسی,Hanzaleh-ye Badghisi Street,,care,historic,,Hanzala Badghisi Street,خیابان حنظله بادغیسی
+road,way/154795785,سرک باغ مراد,Baqmorad Street,,show,geography,,Bagh-e Murad Road,سرک باغ مراد
+road,way/14306847 way/15728567 way/431064994,ظاهر شاهي سړک,Kahraman Meli Blvd.,,replace,political_figure,,Airport Road,جاده میدان هوایی
+road,way/154795803,خیابان بهزاد (جاده بهزاد),Behzad Road,,care,historic,,Behzad Street,خیابان بهزاد
+road,way/313925344 way/313925403,Yousof Mehryar,Yousof Mehryar,,hide,real_person,,,
+road,way/276208186,Takht-e-Safar Road,,,show,geography,,Takht-e Safar Road,جاده تخت سفر
+road,way/274418688 way/699346473,جاده ابریشم,Abrisham Road,,show,geography,,Silk Road,جاده ابریشم
+road,way/154944677,جاده آیینه,Ayeena Street,,show,geography,,Ayina Road,جاده آیینه
+road,way/611773756,سرک از توبیریان الی بازارامام-شیشنور,,,hide,junk,,,
+road,way/273572408,مایل هروی دوازدهم,Mayel Heravi (the twelfth),,care,historic,,Mayel Herawi Lane 12,کوچه مایل هروی ۱۲
+road,way/415356139 way/421793051,خیابان ابن سینا,khyaban ebn sina,,care,historic,,Ibn Sina Street,خیابان ابن سینا
+road,way/421791923 way/713802100 way/713802101 way/713802102,بازار مسگرها,Bazar Mesgarha Street,,show,geography,,Coppersmiths Bazaar,بازار مسگرها
+road,way/1434697296 way/713989263,اندیشه یکم,,,show,plain_street,,Andisha Lane 1,کوچه اندیشه ۱
+road,way/1116374341 way/1116374342 way/1116374354 way/733427150,بلوار شهید علاء الدین خان,,,replace,political_figure,,East Boulevard,بلوار شرق
+road,way/1331484426 way/28523656,خیابان چهارباغ,Chahar Bagh Road,,show,geography,,Chahar Bagh Street,خیابان چهارباغ
+road,way/285240177 way/537607351,سرک کبابیان,,,show,geography,,Kababian Road,سرک کبابیان
+road,way/154944667,جاده قلعه نوی,Qalaa Nawi Street,,show,geography,,Qala-e Nawi Road,جاده قلعه نوی
+road,way/154795801 way/713802113 way/713802114,سرک دانشگاه,,,show,geography,,University Road,جاده پوهنتون
+road,way/154943542,فکری سلجوقی ۱۶,,,care,historic,,Fekri Saljuqi Lane 16,کوچه فکری سلجوقی ۱۶
+road,way/276210756,Eidgah Avenue,,,show,geography,,Eidgah Street,خیابان عیدگاه
+road,way/154944673,جاده مسجد حسنین,Masjed Hasanayn Street,,hide,community_identity,,,
+road,way/154795790,خیابان استاد خلیلی,,,care,historic,,Khalili Street,خیابان استاد خلیلی
+road,way/154943551 way/753179062,محل نو,,,show,geography,,Mahalla-ye Naw Road,جاده محله نو
+road,way/694337728,خیابان دانشگاه,,,show,geography,,University Road,جاده پوهنتون
+road,way/154801030,مجیدی,,,hide,real_person,,,
+road,way/526916636,جاده مسجد ميرزا اسحاق,,,hide,real_person,,,
+road,way/431918621,بلوار سلطان غیاث الدین غوری,,,care,historic,,Ghiyas al-Din Ghuri Street,خیابان سلطان غیاث‌الدین غوری
+road,way/28523655,Sultan Ghias Uddin Ghouri Road,Sultan Ghias Uddin Ghouri Road,,care,historic,,Ghiyas al-Din Ghuri Street,خیابان سلطان غیاث‌الدین غوری
+road,way/1548115545 way/1548115546,مایل هروی بیست و یکم,Mayel Heravi 21,,care,historic,,Mayel Herawi Lane 21,کوچه مایل هروی ۲۱
+road,way/713802797 way/713802798,شهید عزیزی,,,hide,martyr_wording,,,
+road,way/1090774133 way/154944669,جاده کج,,,show,geography,,Crooked Lane,کوچه کج
+road,way/415530567 way/596626025,Bazarcheh Street,Bazarcheh Street,,show,geography,,Bazarcha Lane,کوچه بازارچه
+road,way/714009033 way/714009034,اندیشه نهم,,,show,plain_street,,Andisha Lane 9,کوچه اندیشه ۹
+road,way/734883464,مایل هروی هجدهم,Mayel Heravi the Eighteenth,,care,historic,,Mayel Herawi Lane 18,کوچه مایل هروی ۱۸
+road,way/256334937,Road From Chahr Rahe Mastofyat to Pul Hashimi,,,replace,junk,,Malik Gate Road,جاده دروازه ملک
+road,way/431918633,جاده جنوبی مسجد جامع,jadeh jenobi masjed jame,,show,worship,,Friday Mosque South Road,جاده جنوبی مسجد جامع
+road,way/1427755126,جاده شمالی مسجد جامع,Greate mosque North Road,,show,worship,,Friday Mosque North Road,جاده شمالی مسجد جامع
+road,way/740924552,مایل هروی بیستم,Mayel Heravi (Twenti),,care,historic,,Mayel Herawi Lane 20,کوچه مایل هروی ۲۰
+road,way/154943550,مایل هروی ۲,Mayel Heravi 2,,care,historic,,Mayel Herawi Lane 2,کوچه مایل هروی ۲
+road,way/154943537 way/714009109,مایل هروی چهارم,Mayel Heravi IV,,care,historic,,Mayel Herawi Lane 4,کوچه مایل هروی ۴
+road,way/154943559 way/713989256,مایل هروی یازدهم,Mayel Heravi the eleventh,,care,historic,,Mayel Herawi Lane 11,کوچه مایل هروی ۱۱
+road,way/391405311 way/391405312,Baghe Mastoofi Road,,,show,geography,,Bagh-e Mostawfi Road,جاده باغ مستوفی
+road,way/222899639,Molana Banaee 4,,,care,historic,,Mawlana Banayi Lane 4,کوچه مولانا بنایی ۴
+road,way/415530574 way/431918606,خیابان پای حصار,Paye Hissar Street,,show,geography,,Pay-e Hesar Street,خیابان پای حصار
+road,way/415548321,Rabat Street,,,show,geography,,Rabat Lane,کوچه رباط
+road,way/714009031,اندیشه هفتم,,,show,plain_street,,Andisha Lane 7,کوچه اندیشه ۷
+road,way/344294452,سعيد عبدالله مختار,,,hide,real_person,,,
+road,way/365516456,گوهرشاد,,,care,historic,,Gawharshad Street,خیابان گوهرشاد
+road,way/224492950,خیابان اندیشه,Andisheh Street,,show,geography,,Andisha Street,خیابان اندیشه
+road,way/154943554,مایل هروی 15,Mayel Heravi 15,,care,historic,,Mayel Herawi Lane 15,کوچه مایل هروی ۱۵
+road,way/154795791,قهرمان ملی 1,,,hide,political_figure,,,
+road,way/391907306,سرک گدام,Godam Street,,show,geography,,Godam Road,سرک گدام
+road,way/713989257,مایل هروی نهم,Mayel Heravi IX,,care,historic,,Mayel Herawi Lane 9,کوچه مایل هروی ۹
+road,way/154943532,مایل هروی هفتم,Mayel Heravi VII,,care,historic,,Mayel Herawi Lane 7,کوچه مایل هروی ۷
+road,way/154943534,مایل هروی پنجم,Mayel Heravi V,,care,historic,,Mayel Herawi Lane 5,کوچه مایل هروی ۵
+road,way/28523653,خیابان شرافت,Sherafat Road,,show,geography,,Sherafat Street,خیابان شرافت
+road,way/1178716949,مایل هروی سوم,Mayel Heravi III,,care,historic,,Mayel Herawi Lane 3,کوچه مایل هروی ۳
+road,way/1178715770,مایل هروی یکم,Mayel Heravi 1,,care,historic,,Mayel Herawi Lane 1,کوچه مایل هروی ۱
+road,way/913996073,میدان اسپین ادی,midan espin adi,,hide,real_person,,,
+road,way/276210757,عیدگاه ۲,Eidgah 2,,show,geography,,Eidgah Lane 2,کوچه عیدگاه ۲
+road,way/224492977,سرک از پوسته نمبر یک الی قریه نوبادام سرک امام شش نور,,,hide,junk,,,
+road,way/1548111863,مایل هروی پانزدهم,Mayel Heravi XV,,care,historic,,Mayel Herawi Lane 15,کوچه مایل هروی ۱۵
+road,way/1178716950,مایل هروی ششم,Mayel Heravi VI,,care,historic,,Mayel Herawi Lane 6,کوچه مایل هروی ۶
+road,way/1178716951,مایل هروی دهم,Mayel Heravi Tenth,,care,historic,,Mayel Herawi Lane 10,کوچه مایل هروی ۱۰
+road,way/1563083792,شاهراه مالان,sharah malan,,show,geography,,Malan Highway,شاهراه مالان
+road,way/1365287295,میدان گل ها,Golha Square,,show,geography,,Flower Square,چوک گل‌ها
+road,way/431942056,استاد محمد سعید مشعل,,,care,historic,,Mashal Boulevard,بلوار استاد مشعل
+road,way/897916518,مایل هروی بیست و دوم,Mayel Heravi 22,,care,historic,,Mayel Herawi Lane 22,کوچه مایل هروی ۲۲
+road,way/1427755127,جاده غربی مسجد جامع,jadeh gharbi masjed jame,,show,worship,,Friday Mosque West Road,جاده غربی مسجد جامع
+road,way/532049963,بازارچه,Bazarcheh Street,,show,geography,,Bazarcha Lane,کوچه بازارچه
+road,way/1365289349,میدان مستوفی,,,show,geography,,Mostawfi Square,چوک مستوفی
+road,way/421791894,میدان پایان آب,,,show,geography,,Payan Ab Square,چوک پایان آب
+road,way/1375982508,کوچه معلم,Moallem Street,,show,geography,,Teacher Lane,کوچه معلم
+road,way/699346472,میدان درب عراق,,,show,geography,,Iraq Gate,دروازه عراق
+road,way/714009030,اندیشه سوم,,,show,plain_street,,Andisha Lane 3,کوچه اندیشه ۳
+road,way/734883465,مایل هروی چهاردهم,Mayel Heravi the Fourteenth,,care,historic,,Mayel Herawi Lane 14,کوچه مایل هروی ۱۴
+road,way/222899646,مایل هروی هشتم,Mayel Heravi VIII,,care,historic,,Mayel Herawi Lane 8,کوچه مایل هروی ۸
+road,way/740924556,مایل هروی نوزدهم,Mayel Heravi 19,,care,historic,,Mayel Herawi Lane 19,کوچه مایل هروی ۱۹
+road,way/1302293284,سرک ۲۴,24th Street,,show,plain_street,,24th Street,سرک ۲۴
+road,way/421791916,میدان درب خوش,Darb-e-Khosh,,show,geography,,Khush Gate,دروازه خوش
+road,way/286799465,اتفاق,,,show,geography,,Ettefaq Lane,کوچه اتفاق
+road,way/276210581,میدان سینما,Cinema Square,,show,geography,,Cinema Square,چوک سینما
+road,way/421791902,میدان درب قندهار,,,show,geography,,Qandahar Gate,دروازه قندهار
+road,way/1365287296,میدان شهر نو,Shahr-e Naw square,,show,geography,,Shahr-e Naw Square,چوک شهر نو
+road,way/421791927,میدان بکرآباد,,,show,geography,,Bakrabad Square,چوک بکرآباد
+road,way/1162636077 way/1162636078 way/14306847 way/15728567,میدان یادگار قربانیان جنگ افغانستان,,,hide,memorial,,,
+road,way/714009090,اندیشه دوم,,,show,plain_street,,Andisha Lane 2,کوچه اندیشه ۲
+road,way/897918180,مایل هروی بیست و سوم,Mayel Heravi 23,,care,historic,,Mayel Herawi Lane 23,کوچه مایل هروی ۲۳
+road,way/740924555,مایل هروی هفدهم,Mayel Heravi 17,,care,historic,,Mayel Herawi Lane 17,کوچه مایل هروی ۱۷
+road,way/256334933,میدان درب ملک,Derb-e-Malek Square,,show,geography,,Malik Gate,دروازه ملک
+road,way/1413556579,صدیقی,Sediqi,,hide,real_person,,,
+road,way/734903583,پل کار بار,,,show,geography,,Karbar Bridge,پل کاربار
+road,way/755328832,کوچه ارباب شیر,Arbab Shir Alley,,hide,real_person,,,
+road,way/256334942,میدان خواجه کله,,,care,historic,,Khwaja Kalla Square,چوک خواجه کله
+road,way/734883467,مایل هروی شانزدهم,Mayel Heravi XVI,,care,historic,,Mayel Herawi Lane 16,کوچه مایل هروی ۱۶
+road,way/1463734983,سرک ابن سینا ۷,,,care,historic,,Ibn Sina Lane 7,کوچه ابن سینا ۷
+road,way/1365283639 way/1428264283,میدان معارف,Ma\,,show,geography,,Maaref Square,چوک معارف
+road,way/714009082,اندیشه ششم,,,show,plain_street,,Andisha Lane 6,کوچه اندیشه ۶
+road,way/714009081,اندیشه پنجم,,,show,plain_street,,Andisha Lane 5,کوچه اندیشه ۵
+road,way/1548094836,پل کاربار,,,show,geography,,Karbar Bridge,پل کاربار
+road,way/714009091,اندیشه چهارم,,,show,plain_street,,Andisha Lane 4,کوچه اندیشه ۴
+road,way/1425110100,مایل هروی سیزدهم,Mayel Heravi XIII,,care,historic,,Mayel Herawi Lane 13,کوچه مایل هروی ۱۳
+road,way/224492967,هندو سوزی,,,replace,community_identity,,Mahalla-ye Naw Road,جاده محله نو
+road,way/694337728,د پوهنتون سړک,,,show,geography,,University Road,جاده پوهنتون
+road,way/313925489,Mehryar Bridge,Mehryar Bridge,,hide,real_person,,,
+road,way/1434836883,اندیشه پانزدهم,,,show,plain_street,,Andisha Lane 15,کوچه اندیشه ۱۵
