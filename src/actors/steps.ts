@@ -1,6 +1,7 @@
 import type { Game } from '../core/types';
 
 /** How many numbers a moment is known by: both feet (place, speed), the speed of the hips, the way ahead and the direction ahead in 1/3, 2/3 and one second. */
+/** one spread of a number, in the store */ const ONE = 28;
 const D = 27, AHEAD = [1 / 3, 2 / 3, 1], TAU = Math.PI * 2;
 /** what counts how much when the next moment is looked for */
 const WEIGHT = [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5];
@@ -9,11 +10,12 @@ const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
 /** Recorded steps of real people, thirty moments a second, on the game's skeleton. Made by tools/characters/steps.py. */
 export class Store {
-  /** turns of the bones, place of the hips under him, speed (side, ahead, turning), what the moment is known by, feet on the ground */ q: Int16Array; h: Int16Array; v: Int16Array; f: Int16Array; c: Uint8Array; tag: Uint8Array; /** the last moment of the recording it belongs to */ end: Int32Array;
+  /** turns of the bones, place of the hips under him, speed (side, ahead, turning), what the moment is known by, feet on the ground */ q: Int16Array; h: Int16Array; v: Int16Array; f: Int8Array; c: Uint8Array; tag: Uint8Array; /** the last moment of the recording it belongs to */ end: Int32Array;
   readonly n: number; readonly bones: string[]; readonly mean: number[]; readonly std: number[]; readonly tags: string[]; readonly parts: { name: string; from: number; to: number; tag: string }[]; /** the same bone on the other side */ other: number[];
   constructor(b: ArrayBuffer, j: { frames: number; bones: string[]; mean: number[]; std: number[]; parts: { name: string; from: number; to: number; tag: string }[] }) {
     const n = (this.n = j.frames), B = j.bones.length; this.bones = j.bones; this.mean = j.mean; this.std = j.std; this.parts = j.parts; this.tags = [...new Set(j.parts.map((p) => p.tag))]; let o = 0; const cut = (k: number) => { const a = new Int16Array(b, o, n * k); o += n * k * 2; return a; };
-    this.q = cut(B * 4); this.h = cut(3); this.v = cut(3); this.f = cut(D); this.c = new Uint8Array(b, o, n); this.end = new Int32Array(n); this.tag = new Uint8Array(n); for (const p of j.parts) { this.end.fill(p.to - 1, p.from, p.to); this.tag.fill(1 << this.tags.indexOf(p.tag), p.from, p.to); }
+    const few = cut(B * 3), q = (this.q = new Int16Array(n * B * 4)); /* of the four numbers of a turn the largest is left out */ for (let i = 0; i < n * B; i++) { const a = few[i * 3], b = few[i * 3 + 1], c = few[i * 3 + 2], big = (a & 1) | ((b & 1) << 1), k = 1 / (1.41422 * 32766), x = (a & ~1) * k, y = (b & ~1) * k, z = (c & ~1) * k, l = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)), v = big === 0 ? [l, x, y, z] : big === 1 ? [x, l, y, z] : big === 2 ? [x, y, l, z] : [x, y, z, l]; const p = i * 4, w = p - B * 4, s = w >= 0 && q[w] * v[0] + q[w + 1] * v[1] + q[w + 2] * v[2] + q[w + 3] * v[3] < 0 ? -32767 : 32767; for (let j = 0; j < 4; j++) q[p + j] = v[j] * s; }
+    this.h = cut(3); this.v = cut(3); this.f = new Int8Array(b, o, n * D); o += n * D; this.c = new Uint8Array(b, o, n); this.end = new Int32Array(n); this.tag = new Uint8Array(n); for (const p of j.parts) { this.end.fill(p.to - 1, p.from, p.to); this.tag.fill(1 << this.tags.indexOf(p.tag), p.from, p.to); }
     this.other = j.bones.map((x) => j.bones.indexOf(x.replace(/_([LR])_/, (_, s) => (s === 'L' ? '_R_' : '_L_'))));
   }
   /** which recordings may be used */
@@ -41,13 +43,14 @@ export class Steps {
   /** where the recording has taken him, in the world; it stays near the place where the game has him */ x = 0; z = 0; yaw = 0; /** place and turn of the body as seen from the game's place */ ox = 0; oz = 0; turn = 0;
   /** where he will be and look in 1/3, 2/3 and one second, in the world */ ahead = new Float32Array(9); /** hips, from their place in the rest pose */ hx = 0; hy = 0; hz = 0; /** left and right foot on the ground */ down = [false, false];
   /** how far the body may be from the game's place, metres and radians */ slack = 0.16; turnSlack = 0.75; /** how badly the shown moment fits, for tests */ cost = 0; jumps = 0;
-  private B: number; private wait = 0; private fresh = true; private o: Float64Array; private w: Float64Array; private ho = [0, 0, 0]; private hw = [0, 0, 0]; private pose: Float64Array; private k = WEIGHT.map((w) => (w * w) / (2048 * 2048));
+  private B: number; private wait = 0; private fresh = true; private o: Float64Array; private w: Float64Array; private ho = [0, 0, 0]; private hw = [0, 0, 0]; private pose: Float64Array; private k = WEIGHT.map((w) => (w * w) / (ONE * ONE));
   constructor(readonly s: Store) { this.B = s.bones.length; this.o = new Float64Array(this.B * 3); this.w = new Float64Array(this.B * 3); this.pose = new Float64Array(this.B * 4); }
   /** Starts anew at this place. */
   reset(x: number, z: number, yaw: number) { this.x = x; this.z = z; this.yaw = yaw; this.ox = this.oz = this.turn = 0; this.fresh = true; this.wait = 0; this.o.fill(0); this.w.fill(0); this.ho.fill(0); this.hw.fill(0); }
   /** Somebody whose next steps are not known goes on as he does now. */
   drift(x: number, z: number, yaw: number, vx: number, vz: number, w: number) { AHEAD.forEach((t, i) => { const a = clamp(w * t, -1.6, 1.6); this.ahead[i * 3] = x + vx * t; this.ahead[i * 3 + 1] = z + vz * t; this.ahead[i * 3 + 2] = yaw + a; }); }
   /** How far ahead the three looks go, seconds. */ static readonly times = AHEAD;
+  /** He wants something else: look for a better moment at once. */ hurry() { this.wait = 0; }
 
   private raw(f: number, m: boolean, out: Float64Array) {
     const { q, other } = this.s, B = this.B, i = Math.min(this.s.n - 1, f | 0), j = Math.min(this.s.end[i], i + 1), a = f - i, K = 1 / 32767;
@@ -61,13 +64,13 @@ export class Steps {
   /** What he wants, in the terms of the store: how he stands comes from the moment shown, the way ahead from the game. */
   private query() {
     const { f, mean, std } = this.s, i = Math.min(this.s.n - 1, Math.round(this.at)) * D; for (let d = 0; d < 15; d++) _q[d] = f[i + d]; if (this.mirror) this.flip(_q, 15); const c = Math.cos(this.yaw), s = Math.sin(this.yaw), A = this.ahead;
-    for (let k = 0; k < 3; k++) { const x = A[k * 3] - this.x, z = A[k * 3 + 1] - this.z, y = A[k * 3 + 2] - this.yaw, p = 15 + k * 2, r = 21 + k * 2; _q[p] = ((x * c - z * s - mean[p]) / std[p]) * 2048; _q[p + 1] = ((x * s + z * c - mean[p + 1]) / std[p + 1]) * 2048; _q[r] = ((Math.sin(y) - mean[r]) / std[r]) * 2048; _q[r + 1] = ((Math.cos(y) - mean[r + 1]) / std[r + 1]) * 2048; }
+    for (let k = 0; k < 3; k++) { const x = A[k * 3] - this.x, z = A[k * 3 + 1] - this.z, y = A[k * 3 + 2] - this.yaw, p = 15 + k * 2, r = 21 + k * 2; _q[p] = ((x * c - z * s - mean[p]) / std[p]) * ONE; _q[p + 1] = ((x * s + z * c - mean[p + 1]) / std[p + 1]) * ONE; _q[r] = ((Math.sin(y) - mean[r]) / std[r]) * ONE; _q[r + 1] = ((Math.cos(y) - mean[r + 1]) / std[r + 1]) * ONE; }
   }
   /** Left and right changed over. */
   private flip(q: Float32Array, n = D) { for (const [a, b] of [[0, 3], [6, 9]]) for (let k = 0; k < 3; k++) { const x = q[a + k], y = q[b + k], s = k ? 1 : -1; q[a + k] = y * s; q[b + k] = x * s; } q[12] = -q[12]; if (n > 15) for (let k = 15; k < 27; k += 2) q[k] = -q[k]; }
   private price(i: number, q: Float32Array, top: number) { const f = this.s.f, k = this.k; let c = 0, o = i * D; for (let d = 15; d < D; d++) { const e = f[o + d] - q[d]; c += e * e * k[d]; } if (c > top) return c; for (let d = 0; d < 15; d++) { const e = f[o + d] - q[d]; c += e * e * k[d]; } return c; }
   private find() {
-    const S = this.s, now = Math.min(S.n - 1, Math.round(this.at)), left = S.end[now] - now; this.query(); _m.set(_q); this.flip(_m); const own = this.fresh || left < 8 || !(S.tag[now] & this.allow) ? 1e9 : this.price(now, this.mirror ? _m : _q, 1e9); this.cost = own; let best = own * 0.88 - 0.05, at = -1, mir = false;
+    const S = this.s, now = Math.min(S.n - 1, Math.round(this.at)), left = S.end[now] - now; this.query(); _m.set(_q); this.flip(_m); const own = this.fresh || left < 8 || !(S.tag[now] & this.allow) ? 1e9 : this.price(now, this.mirror ? _m : _q, 1e9); this.cost = own; const A = this.ahead; if (own < 0.5 && Math.hypot(A[6] - A[0], A[7] - A[1]) < 0.02 && Math.abs(wrap(A[8] - this.yaw)) < 0.2) return; /* he stands and goes on standing */ let best = own * 0.88 - 0.05, at = -1, mir = false;
     for (const p of S.parts) {
       if (!(S.tag[p.from] & this.allow)) continue; const hi = p.to - 12;
       for (let i = p.from; i < hi; i++) { const near = i > now - 9 && i < now + 9; if (!near || this.mirror) { const c = this.price(i, _q, best); if (c < best) { best = c; at = i; mir = false; } } if (!near || !this.mirror) { const c = this.price(i, _m, best); if (c < best) { best = c; at = i; mir = true; } } }

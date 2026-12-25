@@ -7,6 +7,7 @@ import { Climb, Knees, Lift, Push, Release, type Edge, type Leaf } from './moves
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
 import { coats, Rig, character, dyed } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
+import { Steps, ease as spring, steps, turn } from './steps';
 import { wool } from './winter';
 
 const R = 0.28, HH = 0.58, GRAV = 13.5, WALK = 1.5, JOG = 3.6, SPRINT = 6.4, CROUCH = 1.25;
@@ -15,7 +16,7 @@ interface Attack { clip: string; /** seconds since the key */ t: number; /** whe
 /** a dodge: seconds, and speed at its start in m/s */ const DODGE = 0.34, HOP = 6.6;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), DOWN = new THREE.Vector3(0, -1, 0);
 const approach = (a: number, b: number, d: number) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
-const ease = (x: number) => x * x * (3 - 2 * x);
+const ease = (x: number) => x * x * (3 - 2 * x), _o = [0, 0, 0];
 
 /** What a two-wheeler tells its rider, vehicle space. */
 interface Bike { look?: string; /** how far beside it he stands */ wide?: number; foot?: number; steer?: number; handAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null; footAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null; barTurn?(d: THREE.Vector3): THREE.Vector3 }
@@ -35,7 +36,7 @@ export class Hero implements PlayerApi {
     g.engine.canvas.addEventListener('mousedown', () => { if (g.started && !g.paused && g.ui.blocking !== true && !g.q.get('cam')) g.input.lock(); });
   }
   async init() {
-    const { def, lib } = await character(this.g, 'hero'); const r = (this.rig = new Rig(def, lib, this.root));
+    const [{ def, lib }, st] = await Promise.all([character(this.g, 'hero'), steps(this.g)]); const r = (this.rig = new Rig(def, lib, this.root)); if (st) { r.steps = new Steps(st); r.foresee = this.foresee; }
     // own materials, so that the hero can be hidden from the camera while still casting a shadow
     const own = new Map<THREE.Material, THREE.Material>(); r.setMaterial((m) => { let c = own.get(m); if (!c) { c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 }); own.set(m, c); } return c; }); this.g.engine.adopt(this.root);
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k); r.onStep = () => this.g.emit('footstep', { pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), run: this.real > 2.4, player: true }); const h = this.g.world.anchors.get('home'); if (h) this.teleport(h.x, h.z, h.yaw, h.y); else this.teleport(this.p.x, this.p.z, this.yaw);
@@ -45,7 +46,7 @@ export class Hero implements PlayerApi {
   async wear(w: Wear) {
     const old = this.rig, me = ++this.dressing; if (!old || sameWear(w, this.worn)) return; const g = this.g, def = await outfit(g, w); if (me !== this.dressing) return; const r = new Rig(def, old.lib, new THREE.Group()); r.setMaterial(colours(w)); g.engine.adopt(r.root); r.root.position.copy(this.root.position); g.scene.add(r.root); r.root.visible = false;
     try { await g.engine.renderer.compileAsync(r.root, g.camera, g.scene); } catch { /* built on first sight then */ } r.root.removeFromParent(); if (me !== this.dressing) return; const now = this.rig!;
-    for (const m of [...now.full, ...now.low]) for (const x of [m.material].flat()) x.colorWrite = x.depthWrite = true; this.hidden = false; r.onStep = now.onStep; r.speed = now.speed; r.phase = now.phase; r.idle = now.idle; const mine = [...r.root.children], gone = this.root.children.filter((o) => (o as THREE.SkinnedMesh).isSkinnedMesh); for (const o of gone) { o.removeFromParent(); (o as THREE.SkinnedMesh).skeleton.dispose(); } for (const o of mine) this.root.add(o); (r as { root: THREE.Object3D }).root = this.root; this.rig = r; this.worn = { ...w }; r.update(0);
+    for (const m of [...now.full, ...now.low]) for (const x of [m.material].flat()) x.colorWrite = x.depthWrite = true; this.hidden = false; r.onStep = now.onStep; r.speed = now.speed; r.phase = now.phase; r.idle = now.idle; r.steps = now.steps; r.foresee = now.foresee; const mine = [...r.root.children], gone = this.root.children.filter((o) => (o as THREE.SkinnedMesh).isSkinnedMesh); for (const o of gone) { o.removeFromParent(); (o as THREE.SkinnedMesh).skeleton.dispose(); } for (const o of mine) this.root.add(o); (r as { root: THREE.Object3D }).root = this.root; this.rig = r; this.worn = { ...w }; r.update(0);
   }
   /** In a vehicle, also while a scene has taken the controls away. */
   private get riding() { return !!this.vehicle && this.state !== 'dead'; }
@@ -162,16 +163,33 @@ export class Hero implements PlayerApi {
     r.sink = 0.13 * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.08)) * (1 - this.hopOut);
   }
 
+  // ---- the way he goes eases to the one that is asked for, as people do: a start and a stop take a step, a turn two ----
+  /** speed and push of the feet, speed of the turn, and what they ease to */ private go = { x: 0, z: 0, ax: 0, az: 0, w: 0, tx: 0, tz: 0, yaw: 0, half: 0.15, round: 0.13, at: -9 }; private stuck = 0;
+  /** Which way the chest looks while the feet go anywhere, for somebody who aims; null: he looks where he goes. */ aimYaw: number | null = null; /** he goes no faster than this, m/s */ limit = 1e9;
+  private walk(dt: number, tx: number, tz: number, yaw: number, half: number, round: number) {
+    const o = this.go; if (this.tick !== o.at + 1) { o.x = this.mx; o.z = this.mz; o.ax = o.az = 0; o.w = this.yawV; } o.at = this.tick; if (Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4) this.rig?.steps?.hurry(); Object.assign(o, { tx, tz, yaw, half, round });
+    spring(o.x, o.ax, tx, half, dt, _o); o.x = _o[1]; o.ax = _o[2]; spring(o.z, o.az, tz, half, dt, _o); o.z = _o[1]; o.az = _o[2]; turn(this.yaw, o.w, yaw, round, dt, _o); this.yaw = _o[0]; o.w = _o[1]; this.mx = o.x; this.mz = o.z; this.s = Math.hypot(o.x, o.z);
+  }
+  private foresee = (A: Float32Array) => {
+    const o = this.go, p = this.position, own = this.tick === o.at, k = 1 - this.stuck; Steps.times.forEach((t, i) => {
+      if (own) { spring(o.x * k, o.ax * k, o.tx * k, o.half, t, _o); A[i * 3] = p.x + _o[0]; spring(o.z * k, o.az * k, o.tz * k, o.half, t, _o); A[i * 3 + 1] = p.z + _o[0]; turn(this.yaw, o.w, o.yaw, o.round, t, _o); A[i * 3 + 2] = _o[0]; }
+      else { const far = Math.min(t, 0.35); A[i * 3] = p.x + this.mx * far; A[i * 3 + 1] = p.z + this.mz * far; A[i * 3 + 2] = this.yaw; }
+    });
+  };
+
   // ---- fixed step motion ----
   fixed(dt: number) {
     this.pp.copy(this.p); if (this.riding) return; if (this.aboard) { this.ground = true; this.vy = 0; this.s = this.real = this.air = this.fallV = 0; this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z }); return; } this.tick++; this.track(); if (this.vault) { this.stepVault(dt); return; } const w = this.g.world;
     if (this.tick % 6 === 0) { this.wade = !(w.frozen && w.atLakes) && w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3; const e = 0.7, sx = Math.sin(this.yaw) * e, sz = Math.cos(this.yaw) * e; const hy = w.heightAt(this.p.x, this.p.z); this.slope = Math.abs(this.p.y - hy) < 0.4 ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e) : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y); }
-    const up = this.lift; const free = this.state === 'foot' && !this.busy && this.stun <= 0 && this.down <= 0 && !up; const m = free ? this.wish.m : 0; let ts = m * this.gait; ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15); if (this.wade) ts = Math.min(ts, 1.7);
+    const up = this.lift; const free = this.state === 'foot' && !this.busy && this.stun <= 0 && this.down <= 0 && !up; const m = free ? this.wish.m : 0; let ts = m * this.gait; ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15); if (this.wade) ts = Math.min(ts, 1.7); ts = Math.min(ts, this.limit); const own = !!this.rig?.steps && !this.mount;
     const want = Math.atan2(this.wish.x, this.wish.z), y0 = this.yaw;
     if (this.dodge > 0) { this.dodge -= dt; const v = HOP * Math.max(0, this.dodge / DODGE); this.mx = this.dx * v; this.mz = this.dz * v; this.s = v * 0.5; }
     else if (this.atk) this.s = approach(this.s, 0, 12 * dt);
     else if (up) { /* one step up to the thing he lifts, facing it */ const x = up.place.x - this.p.x, z = up.place.z - this.p.z, d = Math.hypot(x, z) || 1, v = up.reaching ? Math.max(-0.8, Math.min(2.4, (d - 0.5) * 7)) : 0; if (up.reaching && d > 0.2) this.yaw += wrap(Math.atan2(x, z) - this.yaw) * (1 - Math.exp(-13 * dt)); this.s = approach(this.s, Math.abs(v), 16 * dt); const k = Math.sign(v) * this.s / d; this.mx = up.reaching ? x * k : 0; this.mz = up.reaching ? z * k : 0; }
     else if (free && this.guide && Math.hypot(this.guide.x - this.p.x, this.guide.z - this.p.z) < 0.4) { const k = 1 - Math.exp(-12 * dt); this.mx += ((this.guide.x - this.p.x) * 8 - this.mx) * k; this.mz += ((this.guide.z - this.p.z) * 8 - this.mz) * k; this.s = Math.hypot(this.mx, this.mz); this.yaw += wrap(this.guide.yaw - this.yaw) * k; }
+    else if (own && (this.strafe || this.aimYaw !== null)) { // the chest stays on the opponent while the feet go anywhere
+      const v = this.aimYaw !== null ? ts : ts * 0.62, l = this.lock, to = this.aimYaw ?? (l ? Math.atan2(l.position.x - this.p.x, l.position.z - this.p.z) : this.camera.yaw); this.walk(dt, this.wish.x * v, this.wish.z * v, to, 0.11, 0.06);
+    } else if (own) { const on = m > 0.05, air = !this.ground, v = on ? (air ? Math.max(ts * 0.9, this.s) : ts) : 0; this.walk(dt, on ? this.wish.x * v : air ? this.mx : 0, on ? this.wish.z * v : air ? this.mz : 0, on ? want : this.go.at === this.tick - 1 ? this.go.yaw : this.yaw, air ? 0.5 : !on ? 0.12 : ts > JOG ? 0.2 : 0.14, air ? 0.4 : 0.11 + 0.05 * Math.min(1, this.s / SPRINT)); }
     else if (this.strafe) { // facing the opponent while the feet go anywhere
       const k = 11 * dt, wx = this.wish.x * ts * 0.62, wz = this.wish.z * ts * 0.62; this.mx = approach(this.mx, wx, k); this.mz = approach(this.mz, wz, k); this.s = Math.hypot(this.mx, this.mz); if (this.lock) this.yaw += wrap(Math.atan2(this.lock.position.x - this.p.x, this.lock.position.z - this.p.z) - this.yaw) * (1 - Math.exp(-12 * dt)); else this.yaw += wrap(this.camera.yaw - this.yaw) * (1 - Math.exp(-10 * dt));
     } else {
@@ -198,7 +216,7 @@ export class Hero implements PlayerApi {
     const hit = this.kcc.computedGrounded() || this.held > 0.15 || (this.ground && block); if (this.vy > 0 && o.y < this.vy * dt * 0.4) this.vy = 0; if (!this.ground) this.fallV = Math.max(this.fallV, Math.min(-this.vy, down)); if (hit && this.vy <= 0) { if (!this.ground && this.air > 0.1) this.land(this.fallV); this.ground = true; this.air = 0; this.fallV = 0; } else { this.air += dt; if (this.air > 0.1) { if (this.ground) this.vy = Math.max(this.vy, -2.2); this.ground = false; } }
     // very deep fall outside any floor: put the hero back on the terrain
     const hy = w.heightAt(this.p.x, this.p.z); if (this.p.y < hy - 1.2 && !this.ground) { this.lost += dt; if (this.lost > 1.2) { this.lost = 0; this.p.y = hy + 0.05; this.pp.copy(this.p); this.vy = 0; } } else this.lost = 0;
-    const moved = Math.hypot(this.p.x - px, this.p.z - pz) / dt; this.real += (moved - this.real) * 0.35; if (this.ground && !this.atk && !this.strafe && this.s > moved + 1.2) this.s = Math.max(moved + 0.6, this.s - 22 * dt); this.velocity.set((this.p.x - px) / dt, (this.p.y - py) / dt, (this.p.z - pz) / dt);
+    const moved = Math.hypot(this.p.x - px, this.p.z - pz) / dt; this.real += (moved - this.real) * 0.35; { const slow = this.ground && !this.atk && this.s > moved + 1.2; this.stuck += ((slow ? 1 - (moved + 0.2) / this.s : 0) - this.stuck) * 0.12; if (slow && !this.strafe) { const v = Math.max(moved + 0.6, this.s - 22 * dt), k = v / this.s; this.s = v; if (own) { const o = this.go; o.x *= k; o.z *= k; } } } this.velocity.set((this.p.x - px) / dt, (this.p.y - py) / dt, (this.p.z - pz) / dt);
     this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z });
   }
   /** people he touches now, and the side on which he goes round somebody right in front of him */ private by: FighterNpc[] = []; private round = 1;
@@ -317,8 +335,8 @@ export class Hero implements PlayerApi {
     r.heading = this.riding || this.mount ? null : this.yaw; r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.hang || !!this.slide;
     if (this.riding) { r.speed = 0; r.ikOn = 0; r.legYaw = 0; r.crouch = 0; r.roll *= 1 - e(8); r.pitch *= 1 - e(8); }
     else {
-      const v = this.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25; r.speed += (v - r.speed) * e(18); let ly = 0, back = false; if (this.strafe && this.s > 0.3 && !this.atk) { ly = wrap(Math.atan2(this.mx, this.mz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } } r.back = back; r.legYaw += (Math.max(-1.25, Math.min(1.25, ly)) - r.legYaw) * e(10);
-      const f = Math.min(1, this.real / SPRINT); r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) - r.roll) * e(7); const acc = this.wish.m * this.gait - this.s; r.pitch += ((this.strafe || this.atk ? 0 : (r.carry > 0.5 ? -0.05 : 0) /* against the weight in his arms */ + Math.max(-0.09, Math.min(0.1, acc * 0.022)) + Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) - r.pitch) * e(6);
+      const v = this.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25; r.speed += (v - r.speed) * e(18); let ly = 0, back = false; if (this.strafe && this.s > 0.3 && !this.atk) { ly = wrap(Math.atan2(this.mx, this.mz) - this.yaw); if (Math.abs(ly) > 1.75) { back = true; ly = wrap(ly + Math.PI); } } const T = r.steps && !this.mount ? r.crouch : 1; /* with recorded steps the feet know the way themselves */ r.back = back; r.legYaw += (Math.max(-1.25, Math.min(1.25, ly * T)) - r.legYaw) * e(10);
+      const f = Math.min(1, this.real / SPRINT); r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T - r.roll) * e(7); const acc = this.wish.m * this.gait - this.s; r.pitch += ((this.strafe || this.atk ? 0 : (r.carry > 0.5 ? -0.05 : 0) /* against the weight in his arms */ + T * Math.max(-0.09, Math.min(0.1, acc * 0.022)) + Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) - r.pitch) * e(6);
       const seatish = this.busy || r.playing('fall') || r.playing('jump_start') || !!this.hang || !!this.slide; const ik = this.ground && !seatish ? 1 - 0.35 * f : 0; r.ikOn += (ik - r.ikOn) * e(12); if (r.ikOn > 0.02) { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); for (let i = 0; i < 2; i++) { r.bone(i ? 'R_Foot' : 'L_Foot', _v); _v.y = this.root.position.y + 0.65; const h = g.physics.raycast(_v, DOWN, 1.25, SOLID); if (h && h.normal.y > 0.5) { r.footY[i] = Math.max(-0.4, Math.min(0.4, h.point.y - this.root.position.y)); r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c); } else { r.footY[i] = 0; r.footN[i].set(0, 1, 0); } } }
       const h = this.guide?.hand; if (h) { this.gripAt.copy(h); this.gripI = this.guide!.side; } this.grip += ((h ? 1 : 0) - this.grip) * e(16); if (this.grip > 0.03) { r.handW[this.gripI] = this.grip * 0.9; this.root.worldToLocal(r.handT[this.gripI].copy(this.gripAt)); } else { if (this.gripI) { r.handW[1] = 0; this.gripI = 0; } this.fist(r); }
       r.fight += ((this.strafe || this.atk || (this.stun > 0 && !!this.lock) ? 1 : 0) - r.fight) * e(9); this.hopStep(r, dt);

@@ -3,12 +3,15 @@
 //   --out dir     sheets of pictures and numbers.json, default work/film
 //   --every n     one picture every n frames (default 10), --cols n pictures in a row (default 6), --size 320x180 of one picture
 //   --url http..  a running game instead of building this one
+//   --few         draws only the frames that become pictures: for a computer without a graphics chip
+//   --near 3.2    looks at him from the side from this near, --side a from another side (radians, 1.3)
+//   --query '&..' more for the address, for example '&quality=low&only=player,vehicles&notraffic'
 // Numbers for every scene: how fast the hero or the car answers a key, jumps of the camera or the body, and how far a foot slides while it stands.
 import fs from 'fs'; import path from 'path'; import { build, preview } from 'vite'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../..'), av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf(k); return i < 0 ? d : av[i + 1]; }, OUT = path.resolve(opt('--out', path.join(ROOT, 'work/film'))), [PW, PH] = opt('--size', '320x180').split('x').map(Number), EVERY = +opt('--every', 10), COLS = +opt('--cols', 6);
 
 /** In the page: the scenes. Each one sets the stage and gives back what the hands do at every frame. */
-function stage({ PW, PH, EVERY, COLS }) {
+function stage({ PW, PH, EVERY, COLS, FEW, NEAR, SIDE }) {
   const g = window.__game, I = g.input, T = window.THREE, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), F = 60, held = new Set();
   const keys = (l) => { for (const k of [...held]) if (!l.includes(k)) { held.delete(k); I.sim(k, false); } for (const k of l) if (k && !held.has(k)) { held.add(k); I.sim(k, true); } };
   const at = (x, z, yaw, y) => { g.player.teleport(x, z, yaw, y); g.player.camera.yaw = yaw; g.player.camera.pitch = -0.12; }, car = (look, x, z, yaw, kind = 'corolla') => { const v = g.vehicles.spawn(kind, { x, z, yaw, look, id: 'film' }); return v; };
@@ -39,13 +42,14 @@ function stage({ PW, PH, EVERY, COLS }) {
   /** in and out of each kind through its door, from the driver's side, the other side and behind */
   for (const [n, kind, look, l, f] of [['in_corolla', 'corolla', 'corolla', 2.2, 0.5], ['in_wagon', 'corolla', 'wagon', -2.2, 0], ['in_surf', 'hilux', 'surf', 2.2, -1.5], ['in_hilux', 'hilux', 'hilux', 1.2, 3.6], ['in_jeep', 'hilux', 'jeep', 2.2, -0.5], ['in_van', 'van', 'van', -2.2, 0], ['in_minibus', 'van', 'minibus', 2.3, 1.5], ['in_truck', 'truck', 'truck', 2.5, 1.5], ['in_bike', 'motorbike', 'motorbike', 1.6, -0.6], ['in_zarang', 'zarang', 'zarang', 1.8, -0.6]])
     S[n] = { secs: 5.5, set: () => { ride(kind, look, l, f); g.player.camera.yaw += 0.5; }, hands: plan([[0.3, 'KeyF'], [0.5, ''], [3, 'KeyF'], [3.2, '']]) };
+  let skip = false; if (FEW || NEAR) { const e = __game.engine, draw = e.render.bind(e), P = __game.player, c = __game.camera; e.render = (...a) => { if (skip) return; if (NEAR) { const b = P.root.position, y = (P.vehicle ? P.vehicle.yaw : P.yaw) + SIDE; if (P.vehicle) b0.copy(P.vehicle.root.position); else b0.copy(b); c.position.set(b0.x + Math.sin(y) * NEAR, b0.y + 1.35, b0.z + Math.cos(y) * NEAR); c.lookAt(b0.x, b0.y + 0.85, b0.z); c.updateMatrixWorld(); } return draw(...a); }; } const b0 = new window.THREE.Vector3();
   window.__film = { S, names: Object.keys(S), async run(n) {
     const s = S[n], V = new T.Vector3(), L = new T.Vector3(), foot = [new T.Vector3(), new T.Vector3()], N = Math.round(s.secs * F), out = [], pics = Math.ceil(N / EVERY), rows = Math.ceil(pics / COLS), cv = document.createElement('canvas'); cv.width = COLS * PW; cv.height = rows * PH; const x = cv.getContext('2d'); x.font = '13px sans-serif'; const C = window.__clock, old = new Set(g.npcs.list);
-    g.vehicles.wanted = 0; /* or the police of an earlier scene take him away */ s.set(); for (let i = 0; i < 90; i++) await C.step(); const cam = g.camera, P = g.player;
-    for (let i = 0; i < N; i++) await C.step(() => s.hands(i / F, i), () => {
+    g.vehicles.wanted = 0; /* or the police of an earlier scene take him away */ s.set(); skip = !!FEW; for (let i = 0; i < 90; i++) await C.step(); const cam = g.camera, P = g.player;
+    for (let i = 0; i < N; i++) await C.step(() => { skip = !!FEW && i % EVERY !== 0; s.hands(i / F, i); }, () => {
       const v = P.vehicle, r = P.rig, f = r ? ['L_Foot', 'R_Foot'].map((k, j) => r.bone(k, foot[j]).toArray()) : []; cam.getWorldDirection(L); if (v) V.copy(v.root.position); else V.copy(P.root.position);
       out.push({ keys: [...held].join(' '), cam: cam.position.toArray(), look: [Math.atan2(L.x, L.z), Math.asin(L.y)], fov: cam.fov, body: V.toArray(), yaw: v ? v.yaw : P.root.rotation.y, v: v ? v.speed : Math.hypot(P.velocity.x, P.velocity.z), feet: v ? null : f, ground: g.world.floorAt(V.x, V.z, V.y + 0.3), roll: v ? [v.root.rotation.x, v.root.rotation.z] : null });
-      if (i % EVERY === 0) { const k = i / EVERY, a = (k % COLS) * PW, b = ((k / COLS) | 0) * PH; x.drawImage(g.engine.canvas, a, b, PW, PH); x.fillStyle = '#0008'; x.fillRect(a, b, 190, 18); x.fillStyle = '#fff'; x.fillText(`${(i / F).toFixed(1)} s  ${[...held].join(' ').replace(/Key|Left/g, '')}`, a + 4, b + 13); }
+      if (i % EVERY === 0) { const k = i / EVERY, a = (k % COLS) * PW, b = ((k / COLS) | 0) * PH; { const K = g.engine.canvas, f = Math.min(K.width / PW, K.height / PH), sw = PW * f, sh = PH * f; x.drawImage(K, (K.width - sw) / 2, (K.height - sh) / 2, sw, sh, a, b, PW, PH); } x.fillStyle = '#0008'; x.fillRect(a, b, 190, 18); x.fillStyle = '#fff'; x.fillText(`${(i / F).toFixed(1)} s  ${[...held].join(' ').replace(/Key|Left/g, '')}`, a + 4, b + 13); }
     });
     keys([]); if (P.vehicle) g.vehicles.exit?.(); for (const c of g.npcs.list.filter((c) => !old.has(c) && /^film/.test(c.id))) c.remove?.(); for (const c of g.vehicles.list.filter((c) => c.id === 'film')) c.remove?.(); for (let i = 0; i < 30; i++) await C.step();
     return { frames: out, sheet: cv.toDataURL('image/jpeg', 0.88) };
@@ -67,7 +71,7 @@ function judge(f) {
 const b = await launch(), names = av.filter((a, i) => !a.startsWith('--') && !(av[i - 1] ?? '').startsWith('--')); fs.mkdirSync(OUT, { recursive: true }); let url = opt('--url'), server = null;
 if (!url) { const dist = path.join(OUT, 'dist'); await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } }); server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5315, host: 'localhost' } }); url = server.resolvedUrls.local[0]; }
 try {
-  const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }); p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error') console.log('error:', m.text().slice(0, 300)); }); await p.addInitScript(clock); await p.goto(url + '?qa&t=10'); await p.waitForFunction('window.__ready', null, { timeout: 150000 }); await p.evaluate(() => { __game.engine.dynamic = false; return __clock.take(); }); await p.evaluate(stage, { PW, PH, EVERY, COLS });
+  const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }); p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error') console.log('error:', m.text().slice(0, 300)); }); await p.addInitScript(clock); await p.goto(url + '?qa&t=10' + opt('--query', '')); await p.waitForFunction('window.__ready', null, { timeout: 300000 }); await p.evaluate(() => { __game.engine.dynamic = false; return __clock.take(); }); await p.evaluate(stage, { PW, PH, EVERY, COLS, FEW: av.includes('--few'), NEAR: +opt('--near', 0), SIDE: +opt('--side', 1.3) });
   const all = await p.evaluate(() => __film.names), res = {}; for (const n of names.length ? names : all) { const { frames, sheet } = await p.evaluate((n) => __film.run(n), n); fs.writeFileSync(path.join(OUT, n + '.jpg'), Buffer.from(sheet.split(',')[1], 'base64')); fs.writeFileSync(path.join(OUT, n + '.json'), JSON.stringify(frames)); res[n] = judge(frames); console.log(`\n${n}:`, JSON.stringify(res[n], null, 1).replace(/\n\s+(-?[\d.]+,?)\n?\s*/g, ' $1').replace(/\n\s*\]/g, ' ]')); }
   fs.writeFileSync(path.join(OUT, 'numbers.json'), JSON.stringify(res, null, 1));
 } finally { await b.close(); await server?.close(); } process.exit(0);

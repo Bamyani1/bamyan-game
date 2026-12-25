@@ -5,13 +5,19 @@ import { shadePass } from '../../src/core/shade';
 import type { Game } from '../../src/core/types';
 import { Rig, character, dyed } from '../../src/actors/rig';
 import { Steps, ease, steps, turn } from '../../src/actors/steps';
+import { Board, type Cabin } from '../../src/actors/board';
+import { Hands } from '../../src/vehicles/cabin';
+import { DOORS, SWING } from '../../src/vehicles/doors';
+import { Models, Visual } from '../../src/vehicles/model';
+import type { Look } from '../../src/vehicles/specs';
 
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; shadePass(r); document.body.append(r.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9bccb); const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
 const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.position.set(4, 7, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.1, far: 30 }); sun.shadow.normalBias = 0.02; scene.add(sun, sun.target, new THREE.HemisphereLight(0xbfd4ea, 0x8a7558, 1.1));
 const cv = document.createElement('canvas'); cv.width = cv.height = 256; { const x = cv.getContext('2d')!; x.fillStyle = '#a38d6d'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#8d785b'; x.fillRect(0, 0, 128, 128); x.fillRect(128, 128, 128, 128); } const tile = new THREE.CanvasTexture(cv); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(100, 100); tile.colorSpace = THREE.SRGBColorSpace;
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tile, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
-const assets = new Assets(), g = { scene, camera: cam, assets, engine: { adopt() {} } } as unknown as Game;
+const assets = new Assets(), g = { scene, camera: cam, assets, engine: { adopt() {}, adoptMaterial() {} } } as unknown as Game;
+let ms: Models | null = null, car: Visual | null = null;
 let rig: Rig, T: Steps; const P = { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 };
 /** What the player presses: t seconds, a speed, the direction to go and to look, radians. */
 interface Key { t: number; v: number; dir: number; look?: number }
@@ -21,17 +27,32 @@ Object.assign(window, {
   THREE,
   async __load(model: string) { const [{ def, lib }, s] = await Promise.all([character(g, model), steps(g)]); if (!s) throw new Error('no steps'); rig?.dispose(); rig = new Rig(def, lib); rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); scene.add(rig.root); T = new Steps(s); (window as any).rig = rig; (window as any).T = T; return s.parts; },
   /** A moment of the store as it is. */
-  __raw(at: number, mirror: boolean) { rig.steps = T; rig.heading = null; T.update = () => {}; T.at = at; T.mirror = mirror; const S = T as any; S.o.fill(0); S.raw(at, mirror, S.pose); const h = S.hips(at, mirror, [0, 0, 0]); T.hx = h[0]; T.hy = h[1]; T.hz = h[2]; T.ox = T.oz = T.turn = 0; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0; rig.update(1 / 60); rig.root.updateMatrixWorld(true); },
+  __raw(at: number, mirror: boolean) { rig.steps = T; rig.heading = 0; rig.loose = true; rig.foresee = null; T.update = () => {}; T.at = at; T.mirror = mirror; const S = T as any; S.o.fill(0); S.raw(at, mirror, S.pose); const h = S.hips(at, mirror, [0, 0, 0]); T.hx = h[0]; T.hy = h[1]; T.hz = h[2]; T.ox = T.oz = T.turn = 0; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0; rig.update(1 / 60); rig.root.updateMatrixWorld(true); },
   /** Plays keys at 60 steps a second; gives back the numbers of each step, and pictures at the times asked for. */
   __play(keys: Key[], secs: number, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number; turn?: boolean }) {
-    Object.assign(P, { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }); T = new Steps(T.s); T.allow = T.s.only('walk', 'run', 'turn', 'any', 'strafe', 'stand'); rig.steps = T; (window as any).T = T; rig.heading = 0; rig.root.position.set(0, 0, 0); const dt = 1 / 60, log: number[][] = [], pics: string[] = []; let want = { x: 0, z: 0, yaw: 0 };
-    rig.foresee = (s) => { Steps.times.forEach((t, i) => { ease(P.vx, P.ax, want.x, HV, t, o); s.ahead[i * 3] = P.x + o[0]; ease(P.vz, P.az, want.z, HV, t, o); s.ahead[i * 3 + 1] = P.z + o[0]; turn(P.yaw, P.w, want.yaw, HY, t, q); s.ahead[i * 3 + 2] = q[0]; }); };
+    Object.assign(P, { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }); T = new Steps(T.s); T.allow = T.s.only('walk', 'run', 'turn', 'any', 'strafe', 'stand'); rig.steps = T; (window as any).T = T; rig.heading = 0; rig.loose = false; rig.root.position.set(0, 0, 0); const dt = 1 / 60, log: number[][] = [], pics: string[] = []; let want = { x: 0, z: 0, yaw: 0 };
+    rig.foresee = (A) => { Steps.times.forEach((t, i) => { ease(P.vx, P.ax, want.x, HV, t, o); A[i * 3] = P.x + o[0]; ease(P.vz, P.az, want.z, HV, t, o); A[i * 3 + 1] = P.z + o[0]; turn(P.yaw, P.w, want.yaw, HY, t, q); A[i * 3 + 2] = q[0]; }); };
     for (let n = 0; n < secs * 60; n++) {
       const t = n * dt; let k = keys[0]; for (const e of keys) if (e.t <= t) k = e; want = { x: Math.sin(k.dir) * k.v, z: Math.cos(k.dir) * k.v, yaw: k.look ?? (k.v > 0.1 ? k.dir : want.yaw) };
       ease(P.vx, P.ax, want.x, HV, dt, o); P.x += o[0]; P.vx = o[1]; P.ax = o[2]; ease(P.vz, P.az, want.z, HV, dt, o); P.z += o[0]; P.vz = o[1]; P.az = o[2]; turn(P.yaw, P.w, want.yaw, HY, dt, q); P.yaw = q[0]; P.w = q[1];
       rig.root.position.set(P.x, 0, P.z); rig.root.rotation.y = P.yaw; rig.heading = P.yaw; rig.update(dt); rig.root.updateMatrixWorld(true);
       log.push([t, P.x, P.z, P.yaw, T.at, +T.mirror, T.cost, T.jumps, T.ox, T.oz, T.turn, +T.down[0], +T.down[1], ...PARTS.flatMap((b) => { rig.bone(b, v3); return [v3.x, v3.y, v3.z]; })]);
       if (shots.some((s) => s >= t && s < t + dt - 1e-9)) { const a = view.from + (view.turn ? P.yaw : 0); pics.push(shoot(P.x, P.z, a, view.dist, view.up, view.w, view.h)); }
+    }
+    return { log, pics };
+  },
+  /** Into a car or out of it: a car on this ground, he beside its door or in it. Pictures from `from`, radians around the car. */
+  async __board(look: Look, out: boolean, side: 1 | -1, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number }) {
+    if (!ms) { ms = new Models(g); await ms.init(); } if (car) scene.remove(car.root); const M = ms.get(look), v = (car = new Visual(M, ms)); scene.add(v.root); v.setLod(0, 1); v.paint(M.spec.colors[0] ?? 0xffffff); v.wheels(0); v.root.position.y = 0; v.root.updateMatrixWorld(true); const D = DOORS[M.spec.file], S = M.spec, want = [0, 0], hands = new Hands();
+    const c: Cabin = { root: v.root, seat: S.seat, hw: M.hw, sill: D ? D.y[0] : S.seat[1] - 0.2, belt: D ? D.y[1] : S.belt, roof: D ? D.y[2] : M.box.max.y, door: D ? D.z : null, swing: SWING, open: (s) => v.open[s > 0 ? 0 : 1], move: (s, o) => { want[s > 0 ? 0 : 1] = o ? 1 : 0; } };
+    const i = side > 0 ? 0 : 1, bx = side * (M.hw + 0.5), bz = D ? Math.min(D.z[0] - 0.12, S.seat[2] - 0.2) : S.seat[2], spot = new THREE.Vector3(bx, 0, bz), dt = 1 / 60, pics: string[] = [], log: number[][] = [], hold = () => { if (M.wheel) { hands.update(dt, 0); hands.hold(rig, M.wheel, v.root, rig.root); } };
+    rig.steps = null; rig.stop(undefined, 0.01); rig.bend = rig.pitch = rig.roll = 0; for (const o of rig.palms) o.w = 0; rig.footW[0] = rig.footW[1] = 0; rig.loose = false; let B: Board; const body = rig.root;
+    if (out) { rig.heading = null; void rig.play('drive', { fade: 0.01, loop: true }); body.position.set(0, 0, 0); body.rotation.y = 0; for (let n = 0; n < 5; n++) rig.update(dt); const hip = rig.local('Pelvis', new THREE.Vector3()), low = Math.max(0, rig.local('Head', new THREE.Vector3()).y - hip.y - 0.5); body.position.set(S.seat[0] - hip.x, S.seat[1] + 0.1 - low - hip.y, S.seat[2] - hip.z); body.updateMatrixWorld(true); hold(); for (let n = 0; n < 5; n++) rig.update(dt); want[i] = 1; }
+    else { body.position.copy(spot); body.rotation.set(0, (-side * Math.PI) / 2, 0); rig.heading = null; for (let n = 0; n < 20; n++) rig.update(dt); body.updateMatrixWorld(true); want[i] = 1; for (let n = 0; n < 14; n++) v.open[i] = Math.min(1, v.open[i] + dt / 0.3); }
+    B = new Board(c, out, rig, body, side, spot, out ? side * 0.8 : body.rotation.y); const F = new THREE.Vector3();
+    for (let n = 0; !B.done; n++) {
+      for (let k = 0; k < 2; k++) v.open[k] = want[k] > v.open[k] ? Math.min(1, v.open[k] + dt / 0.3) : Math.max(0, v.open[k] - dt / 0.26); v.state(0.1, 0, 0, 0, 0); const riding = out ? B.t < B.dur * 0.5 : true; B.step(dt, rig); if (riding || !out) hold(); else for (const o of rig.palms) o.w = 0; if (B.t < B.dur) B.place(body, rig); B.pose(body, rig, riding || !out); rig.update(dt); body.updateMatrixWorld(true);
+      log.push([B.t, ...PARTS.flatMap((k) => { rig.bone(k, F); return [F.x, F.y, F.z]; })]); if (shots.some((s) => s >= n * dt && s < (n + 1) * dt - 1e-9)) pics.push(shoot(S.seat[0] * 0.5 + side * 0.35, S.seat[2] + 0.15, view.from, view.dist, view.up, view.w, view.h));
     }
     return { log, pics };
   },

@@ -57,8 +57,9 @@ def main():
     m = lambda i, j: (mean[i] + mean[j]) / 2
     for i in (1, 2, 7, 8): mean[i] = mean[i + 3 if i < 6 else i + 3] = m(i, i + 3)      # left and right alike, so that a mirrored moment weighs the same
     for a, b in groups: std[a:b] = F[:, a:b].std(0).mean()
-    std[0:6] = std[0:6].mean(); std[6:12] = std[6:12].mean(); G = np.clip((F - mean) / std * 2048, -32767, 32767).astype('<i2')
-    with open(f'{OUT}/steps.bin', 'wb') as o: o.write((Q * 32767).round().astype('<i2').tobytes() + (H * 16384).round().astype('<i2').tobytes() + (V * 1024).round().astype('<i2').tobytes() + G.tobytes() + (C[:, 0] + 2 * C[:, 1]).astype('u1').tobytes())
+    std[0:6] = std[0:6].mean(); std[6:12] = std[6:12].mean(); G = np.clip((F - mean) / std * 28, -127, 127).round().astype('i1')
+    big = np.abs(Q).argmax(-1); few = np.take_along_axis(Q, np.array([[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]])[big], -1) * np.sign(np.take_along_axis(Q, big[..., None], -1)); few = (few * 1.41422 * 16383).round().astype(int) * 2; few[..., 0] |= big & 1; few[..., 1] |= big >> 1   # three of the four numbers of a turn, and which one is missing
+    with open(f'{OUT}/steps.bin', 'wb') as o: o.write(few.astype('<i2').tobytes() + (H * 16384).round().astype('<i2').tobytes() + (V * 1024).round().astype('<i2').tobytes() + G.tobytes() + (C[:, 0] + 2 * C[:, 1]).astype('u1').tobytes())
     json.dump(dict(frames=len(Q), fps=FPS, bones=['Bip01_' + b for b in BODY], mean=[round(x, 5) for x in mean], std=[round(x, 5) for x in std], parts=[{'name': p['name'], 'from': p['from_'], 'to': p['to'], 'tag': p['tag'], 'sec': p['sec']} for p in parts]), open(f'{OUT}/steps.json', 'w'), separators=(',', ':'))
     print(len(Q), 'frames', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
 if __name__ == '__main__': main()
