@@ -35,8 +35,9 @@ class Missions implements MissionsApi {
   get taleFree() { return this.tale.isDone('s02_latif'); }
   get inTale() { return !!this.aside; }
   private aside: string | null = null;
+  private get streets() { return (this.g as Game & { town?: { enter(state: Town): void; leave(): void } }).town; }
   private occupied(on: boolean) {
-    const town = (this.g as Game & { town?: { enter(state: Town): void; leave(): void } }).town, s = this.saveData as unknown as Record<string, unknown>; if (on) { this.aside ??= JSON.stringify(s); town?.enter(this.tale.data.towns.bamyan); return; }
+    const town = this.streets, s = this.saveData as unknown as Record<string, unknown>; if (on) { this.aside ??= JSON.stringify(s); town?.enter(this.tale.data.towns.bamyan); return; }
     if (!this.aside) return; town?.leave(); const old = JSON.parse(this.aside) as Record<string, unknown>; this.aside = null; for (const k of Object.keys(s)) delete s[k]; Object.assign(s, old); this.free.reset();
   }
   /** He chose to be free of the story: no goal on the screen, its marker only on the map and near its place. Until a mission begins. */ private easy = false;
@@ -97,7 +98,7 @@ class Missions implements MissionsApi {
   }
   /** Free roam with the next story marker. */
   roam(fade: boolean) {
-    const g = this.g; g.ui.reset(); this.busy = false; g.sky.rate = 0.5; this.free.enter(); if (fade) void g.ui.fade(0, 0.9); const n = this.aside ? undefined : STORY[this.index]; if (n) { const p = vec(spot(g, n.at)); this.park = n.at === 'big_base' ? vec(onRoad(g, spot(g, 'crowd_centre').x, spot(g, 'crowd_centre').z, 3.4, 300)) : null; this.corner.set(-1062, g.world.heightAt(-1062, -652), -652); this.side.set(-1044.3, g.world.heightAt(-1044.3, -677), -677); this.parked = null; this.ride = false; g.ui.mark({ id: 'story', pos: () => (this.driving() ? this.park! : this.below() ? this.corner : this.round(p) ? this.side : p), kind: 'story', label: n.title, beam: !this.easy, near: this.easy ? 90 : undefined }); g.interact.add({ id: 'story-start', pos: p, r: 5, label: `Start ${n.title}`, priority: 9, enabled: () => this.free.active && !this.free.busy && !this.free.life.cur && !(g.player.vehicle && Math.abs(g.player.vehicle.speed) > 3), run: () => this.start(n.id) }); this.hint(); } else if (!this.aside) { g.ui.toast('The story is finished', 'You are free to explore. Press J for work, games and trips. On the map you can play every mission again.'); }
+    const g = this.g; g.ui.reset(); this.busy = false; g.sky.rate = 0.5; /* a town that is not free has a street of its own, without work and games */ if (!this.aside || !this.streets || this.tale.data.towns.bamyan === 'free') this.free.enter(); if (fade) void g.ui.fade(0, 0.9); const n = this.aside ? undefined : STORY[this.index]; if (n) { const p = vec(spot(g, n.at)); this.park = n.at === 'big_base' ? vec(onRoad(g, spot(g, 'crowd_centre').x, spot(g, 'crowd_centre').z, 3.4, 300)) : null; this.corner.set(-1062, g.world.heightAt(-1062, -652), -652); this.side.set(-1044.3, g.world.heightAt(-1044.3, -677), -677); this.parked = null; this.ride = false; g.ui.mark({ id: 'story', pos: () => (this.driving() ? this.park! : this.below() ? this.corner : this.round(p) ? this.side : p), kind: 'story', label: n.title, beam: !this.easy, near: this.easy ? 90 : undefined }); g.interact.add({ id: 'story-start', pos: p, r: 5, label: `Start ${n.title}`, priority: 9, enabled: () => this.free.active && !this.free.busy && !this.free.life.cur && !(g.player.vehicle && Math.abs(g.player.vehicle.speed) > 3), run: () => this.start(n.id) }); this.hint(); } else if (!this.aside) { g.ui.toast('The story is finished', 'You are free to explore. Press J for work, games and trips. On the map you can play every mission again.'); }
   }
   /** The niche is up a footpath: drivers are sent to the road below it. */
   private park: ReturnType<typeof vec> | null = null; private parked: string | null = null;
