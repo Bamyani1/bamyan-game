@@ -9,9 +9,9 @@ export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const size = (s: Skin) => (s in PAT ? SIZE[s as keyof typeof PAT][0] : 1);
 
 export class Mesh {
-  p: number[] = []; n: number[] = []; t: number[] = []; k: number[] = []; i: number[] = [];
+  p: number[] = []; n: number[] = []; t: number[] = []; k: number[] = []; i: number[] = []; /** how open to the sky the place is that is being drawn: 1 outside */ dim = 1;
   constructor(public lod: Lod) {}
-  v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, w: number, s: number, ao = 1) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.t.push(u, w); this.k.push(s, clamp(ao) * 255, 0, 255); return this.p.length / 3 - 1; }
+  v(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, w: number, s: number, ao = 1) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.t.push(u, w); this.k.push(s, clamp(ao * this.dim) * 255, 0, 255); return this.p.length / 3 - 1; }
   /** Corners against the clock as seen from outside. */
   quad(c: [V, V, V, V], uv: number[], s: Skin, ao: number | number[] = 1) {
     const [a, b, , d] = c, e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; let n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = Math.hypot(n[0], n[1], n[2]); if (l < 1e-9) return; n = n.map((q) => q / l); const id = skin(s), o = c.map((q, i) => this.v(q[0], q[1], q[2], n[0], n[1], n[2], uv[i * 2], uv[i * 2 + 1], id, Array.isArray(ao) ? ao[i] : ao)); this.i.push(o[0], o[1], o[2], o[0], o[2], o[3]);
@@ -50,8 +50,10 @@ export class Wall {
   }
   /** Four strips round a field; gives back the field inside. */
   frame(a0: number, a1: number, y0: number, y1: number, t: number, s: Skin, d: number, foot = true): [number, number, number, number] {
-    const b = foot ? t : 0; if (this.m.lod < 3) { this.rect(a0, a0 + t, y0, y1, d, s, { fit: 'v' }); this.rect(a1 - t, a1, y0, y1, d, s, { fit: 'v' }); this.rect(a0 + t, a1 - t, y1 - t, y1, d, s, { fit: 'h' }); if (foot) this.rect(a0 + t, a1 - t, y0, y0 + t, d, s, { fit: 'h' }); } return [a0 + t, a1 - t, y0 + b, y1 - t];
+    const b = foot ? t : 0; if (this.m.lod < 3) { this.seal(a0, a1, y0, y1, d, s); this.rect(a0, a0 + t, y0, y1, d, s, { fit: 'v' }); this.rect(a1 - t, a1, y0, y1, d, s, { fit: 'v' }); this.rect(a0 + t, a1 - t, y1 - t, y1, d, s, { fit: 'h' }); if (foot) this.rect(a0 + t, a1 - t, y0, y0 + t, d, s, { fit: 'h' }); } return [a0 + t, a1 - t, y0 + b, y1 - t];
   }
+  /** Strips right behind the edges of a field: without them the sky glints through where corners of one piece meet the side of another. */
+  seal(a0: number, a1: number, y0: number, y1: number, d: number, s: Skin) { if (this.m.lod > 2) return; const e = 0.05, q = d - 0.03; this.rect(a0 - e, a0 + e, y0, y1, q, s); this.rect(a1 - e, a1 + e, y0, y1, q, s); this.rect(a0, a1, y1 - e, y1 + e, q, s); }
   /** Out of the wall from d0 to d1, with its sides. */
   slab(a0: number, a1: number, y0: number, y1: number, d0: number, d1: number, s: Skin, f: Fill = {}, sides: Skin = s) {
     this.rect(a0, a1, y0, y1, d1, s, f); const w = Math.abs(d1 - d0), m = size(sides), uv = [0, -y0 / m, w / m, -y0 / m, w / m, -y1 / m, 0, -y1 / m]; if (this.m.lod > 1 && w < 0.3) return; const q = this.m;
@@ -61,7 +63,7 @@ export class Wall {
   /** A field with a pointed arch in it: spandrels, reveal and what lies behind. */
   arch(a0: number, a1: number, y0: number, y1: number, d: number, o: Arch) {
     const L = this.m.lod, mid = (a0 + a1) / 2, n = [22, 12, 8, 4][L], deep = o.deep ?? 0.14, S = o.spandrel ?? 'vine', B = o.back ?? 'lattice', R = o.reveal ?? 'bricks', ms = size(S), mb = size(B), mr = size(R), in0 = o.open ? 0.12 : deep > 0.5 ? 0.42 : 0.82;
-    this.rect(a0, mid - o.w, y0, y1, d, S); this.rect(mid + o.w, a1, y0, y1, d, S); const X = Array.from({ length: n + 1 }, (_, i) => -Math.cos((i / n) * Math.PI)), Y = X.map((t) => o.spring + o.rise * bow(t)); let run = 0;
+    this.seal(a0, a1, y0, y1, d, S); this.rect(a0, mid - o.w, y0, y1, d, S); this.rect(mid + o.w, a1, y0, y1, d, S); const X = Array.from({ length: n + 1 }, (_, i) => -Math.cos((i / n) * Math.PI)), Y = X.map((t) => o.spring + o.rise * bow(t)); let run = 0;
     const field = (dd: number, id: Skin, sz: number, ao: number, top: number) => { for (let i = 0; i < n; i++) { const p = mid + X[i] * o.w, q = mid + X[i + 1] * o.w; this.m.quad([this.at(p, y0, dd), this.at(q, y0, dd), this.at(q, Y[i + 1], dd), this.at(p, Y[i], dd)], [p / sz, -y0 / sz, q / sz, -y0 / sz, q / sz, -Y[i + 1] / sz, p / sz, -Y[i] / sz], id, [ao, ao, top, top]); } };
     for (let i = 0; i < n; i++) { const p = mid + X[i] * o.w, q = mid + X[i + 1] * o.w; this.m.quad([this.at(p, Y[i], d), this.at(q, Y[i + 1], d), this.at(q, y1, d), this.at(p, y1, d)], [p / ms, -Y[i] / ms, q / ms, -Y[i + 1] / ms, q / ms, -y1 / ms, p / ms, -y1 / ms], S);
       if ((L < 3 || o.hollow) && (L < 2 || deep > 0.5)) { const l = Math.hypot(q - p, Y[i + 1] - Y[i]); this.m.quad([this.at(p, Y[i], d - deep), this.at(q, Y[i + 1], d - deep), this.at(q, Y[i + 1], d), this.at(p, Y[i], d)], [run / mr, deep / mr, (run + l) / mr, deep / mr, (run + l) / mr, 0, run / mr, 0], R, [in0 * 0.7, in0 * 0.7, 0.8, 0.8]); run += l;
