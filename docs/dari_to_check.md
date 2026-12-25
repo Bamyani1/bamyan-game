@@ -1660,6 +1660,13 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | پیش پایش. و یکی دیگر برای هر کس که ناوقت می‌آید. | At her feet. And one more for everybody who comes late. | The Light of Shahmama |
 | مردم می‌گویند معنای نام صلصال این است: روشنی از تمام جهان می‌تابد. | People say that Salsal's name means: the light shines through the universe. | The Light of Shahmama |
 | امشب تا چایخانه مه می‌تابد. همین برای مه بس است. | Tonight it shines as far as my tea house. That is enough for me. | The Light of Shahmama |
+| شهمامه، ۱۳۵۲ | Shahmama, 1352 (1973): under the first photograph | The Old Photograph |
+| دره بامیان، ۱۳۵۲ | Bamyan valley, 1352 (1973): under a photograph | The Old Photograph |
+| صلصال، ۱۳۵۲ | Salsal, 1352 (1973): under a photograph | The Old Photograph |
+| تیله! | Push! | White Road |
+| ریسمان بسیار سخت است. گاز را ایلا کن! | The rope is too tight. Let go of the gas! | White Road |
+| ریسمان سست است | The rope is loose | White Road |
+| مرد موترنشین | Old man (the elder from the bus) | The Light of Shahmama |
 
 ### number plates
 
