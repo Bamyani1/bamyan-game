@@ -273,7 +273,6 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | هوا را نگاه کرد. کارت خوب بود. | It holds the air. Good work. | craft |
 | خر تو را خوش دارد. هر کس را خوش ندارد. | The donkey likes you. He does not like many people. | donkey |
 | این دو بوجی را به دکاندار ببر. تو پیش برو، خر از پشتت می‌آید. | Bring these two sacks to the grocer. Walk in front and the donkey follows you. | donkey |
-| سخت است، بیرار. مگر خیر است، کمی کم می‌کنم. | It is hard, brother. But all right, a little less. | food |
 | از خاطر تو، یک کمی ارزانتر. | For you, a little less. | food |
 | خوب، خوب. کمی کم می‌کنم. | Good, good. I take a little off. | food |
 | باز تو آمدی؟ برای تو ارزان نمی‌کنم. | You again? For you there is no discount. | food |
@@ -547,20 +546,13 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | سلام! چطور استین؟ | Hello. How are you? | street, greeting |
 | خوب استی؟ جور استی؟ | Are you well? In good health? | street, greeting |
 | مانده نباشی. | May you never be tired. | street, greeting |
-| کجا موری؟ | Where are you going? | street, greeting |
 | غم نداری، بز بخر! | If you have no worries, buy a goat! | street, greeting |
 | زنده باشی. | May you live long. | street, greeting |
 | خداحافظ. به خیر بروی. | Goodbye. God be with you. | street, greeting |
 | بفرمایین، بیایین داخل. | Please, come in. | street, greeting |
-| سیل کو. | Have a look. | street, greeting |
 | کچالوی بامیان! | Bamyan potatoes! | street, greeting |
 | چای تازه‌دم! | Fresh tea! | street, greeting |
-| مندخسو استم. | I am worn out. | street, greeting |
-| بیرار، کمک کو. | Brother, give me a hand. | street, greeting |
-| آو بیار. | Bring some water. | street, greeting |
 | خوب استم، تشکر. | I am fine, thank you. | street, greeting |
-| توخ کو! | Look! | street, greeting |
-| قه ره؟ | Really? | street, greeting |
 | شاباش! | Well done! | street, greeting |
 | نامت چیست؟ | What is your name? | street, greeting |
 | سلام. | Hello. | street, greeting |
@@ -648,7 +640,6 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | رفیقم! چطور استی؟ | My friend! How are you? | street |
 | باز تو؟ از مه دور باش. | You again? Stay away from me. | street |
 | آمدی! بیا، با ما چای بخور. | There you are! Come and drink tea with us. | street |
-| دروازه باز بند مانده. بیرار، کمک کو! | The shutter is stuck again. Brother, help me! | shopkeepers, porters |
 | حالا پایین شد. تشکر، زنده باشی! | Now it is down. Thank you, may you live long! | shopkeepers, porters |
 | حالا بالا شد. تشکر، زنده باشی! | Now it is up. Thank you, may you live long! | shopkeepers, porters |
 | وای، بارم افتاد! | Oh no, my load fell down! | shopkeepers, porters |
@@ -866,6 +857,14 @@ Real places, name from the open map; the English is shown under it.
 - میدان فوتبال: FOOTBALL
 - بازار سرپوشیده: COVERED MARKET
 
+## Answers from a native speaker
+
+Sound right, stay as they are: پیپ برک ترقیده! / ریسمان بسیار سخت است. گاز را ایلا کن! / خیشاوه کچالو.
+
+Did not sound right, now in plain words: قه ره؟ → راستی؟, قُری (dent) → جای تکر, خط رانوی (runway) → جای نشستن طیاره. For the same reason, not yet read by them: مندخسو استم → بسیار مانده شده‌ام, کجا موری؟ → کجا می‌روی؟, بیرار → برادر, آو → آب, توخ کو → ببین, سیل کو → سیل کن, کرکره → دروازه دکان, برف‌کوچ (drift) → تپه برف.
+
+Rule: where a rare local word and a plain one both fit, take the plain one.
+
 ## New in version 3
 
 Two proofreading passes (by AI, not by a native speaker) corrected 24 plain spelling mistakes. They were not sure about these. Settled since then, with the better spelling now in the game: بوت پامیر، بوت‌فروشی رهرو، زغال، مصاله، ثبت مسافرین، مجسمه، سموچ، شاباش، کتاب‌فروشی و قرطاسیه، جوالی، طاق خالی، گرد و خاک. Still open:
@@ -873,10 +872,7 @@ Two proofreading passes (by AI, not by a native speaker) corrected 24 plain spel
 | Now in the game | Maybe better | Why | Where |
 |---|---|---|---|
 | هتل شاهی بامیان | هوتل شاهی بامیان | هتل is the Iranian spelling; all other hotels in the game are هوتل. The notes say the hotel's own website writes it this way, so the owner should choose between the real name and one spelling. | src/ui/places.ts, id 'royal', and src/world/town/sites.ts: 'هتل شاهی بامیان' |
-| خط رانوی | خط رنوی میدان هوایی | Unusual spelling of 'runway'; Afghan news usually writes رنوی. | src/ui/places.ts, id 'runway': fa: 'خط رانوی' |
 | ساحه ادارات | ساحه ادارات دولتی | Sounds unfinished; one expects to hear which offices. | src/ui/places.ts, QUARTERS: ['Government quarter', 'ساحه ادارات', ...] |
-| مندخسو استم. | مانده شدیم. (or: بسیار مانده استم.) | I do not recognise this form of 'worn out', and other Dari readers may not either. A Hazaragi speaker from Bamyan should confirm it. | src/actors/lines.ts, farm and herd: ['I am worn out.', 'مندخسو استم.'] |
-| قه ره؟ | راستی؟ | Not understandable to me as 'Really?'. It may be Hazaragi in an unclear spelling, so a local speaker should confirm it. | src/actors/lines.ts, boy: ['Really?', 'قه ره؟'] |
 | ترمینل / ایستگاه بس | ترمینل بس‌ها | Map and sign name the bus station differently. ایستگاه بس also suggests a single bus stop. One name should serve both. | src/ui/places.ts: ['Bus station', 'ترمینل'], against src/world/town/places/list.ts, SIGNS: |
 | مکتب آینده | مرکز آموزشی آینده | The building's sign says school, the player's map and the open map say learning centre. | src/world/town/sites.ts: { fa: 'مکتب آینده', en: 'AAYENDA SCHOOL' }, against src/ui/places |
 | هوتل زهاک | هوتل ضحاک | The name of the king and of the nearby Shahr-e Zuhak is spelled ضحاک. Keep زهاک only if the real hotel writes it so. Already in the player's version. | src/world/town/sites.ts: { fa: 'هوتل زهاک', en: 'ZUHAK HOTEL' } |
@@ -1029,7 +1025,7 @@ Already in the game and used again: میدان هوایی بامیان, شفاخ
 ### play
 
 Map and guide book (src/ui/places.ts), my own wording, not found on the open map:
-سموچ‌های نقاشی‌شده = painted caves; صخره بامیان = the Bamyan cliff; پای صلصال = foot of Salsal; جای روشنایی = place of the light; بالای شهر غلغله = top of Gholghola; جوی زیر صخره = ditch below the cliff; بازار کچالو = potato market; لباس و خامک‌دوزی = clothes and embroidery; خط رانوی = runway; تپه خرگاه‌ها = yurt hill; قلعه کهنه = old fort; دامنه صخره = foot of the cliff; شهر نو = new town; ساحه ادارات = government quarter; سموچ‌های ککرک = Kakrak caves; سرک ... = street names
+سموچ‌های نقاشی‌شده = painted caves; صخره بامیان = the Bamyan cliff; پای صلصال = foot of Salsal; جای روشنایی = place of the light; بالای شهر غلغله = top of Gholghola; جوی زیر صخره = ditch below the cliff; بازار کچالو = potato market; لباس و خامک‌دوزی = clothes and embroidery; جای نشستن طیاره = runway; تپه خرگاه‌ها = yurt hill; قلعه کهنه = old fort; دامنه صخره = foot of the cliff; شهر نو = new town; ساحه ادارات = government quarter; سموچ‌های ککرک = Kakrak caves; سرک ... = street names
 Things to do (journal titles):
 رهنمای مهمانان = guide of the guests; سفال‌های کهنه = old pottery; توشله‌بازی = marble game; قالین‌بافی = carpet weaving; دیوار پخسه = mud wall; پنچری = puncture; رساندن بسته‌ها = delivering parcels
 Small things: بمبه آب = hand pump; دوربین = viewer; کیست؟ = who is it? (behind a door)
@@ -1507,7 +1503,7 @@ Everything said and written in missions 7 to 14, made from the source. `node too
 | اگر زیاد صبر کنم، چی؟ | And if I wait too long? | White Road |
 | باز ماشین یخ می‌زند. پس زیادتر از ضرورت ایستاد نشو. | Then the engine freezes. So do not stop longer than you must. | White Road |
 | سرک سفید | White road | White Road |
-| در بین پایه‌ها باش. برف‌کوچ خرد تیز رفتن می‌خواهد، کلانش یک طرف پایین‌تر دارد. اگر بند ماندی: کمی پس برو، باز پیش. | Stay between the poles. A low drift needs speed, a high one has a lower side. When you are stuck: back a little, and again. | White Road |
+| در بین پایه‌ها باش. تپه خرد برف تیز رفتن می‌خواهد، تپه کلان یک طرف پایین‌تر دارد. اگر بند ماندی: کمی پس برو، باز پیش. | Stay between the poles. A low drift needs speed, a high one has a lower side. When you are stuck: back a little, and again. | White Road |
 | از پشت پایه‌ها تا مینی‌بس برو | Follow the poles to the minibus | White Road |
 | پس به پیکپ بالا شو | Get back in the pickup | White Road |
 | پهلویش {F} را بزن | Press F next to it | White Road |
@@ -2097,11 +2093,15 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 |---|---|---|
 | بخشش بخواه | Say sorry | actors/day.ts |
 | سلام بده | Greet | actors/day.ts |
-| در پایین کردن کرکره کمک کن | Help with the shutter | actors/folk.ts |
+| دروازه باز بند مانده. برادر، کمک کن! | The shutter is stuck again. Brother, help me! | actors/folk.ts |
+| در پایین کردن دروازه دکان کمک کن | Help with the shutter | actors/folk.ts |
 | کار خوب | A good deed | actors/folk.ts |
 | کمکت یادش می‌ماند. | He will remember your help. | actors/folk.ts |
 | برش بگیر | Pick it up for him | actors/folk.ts |
 | پسش بده | Give it back | actors/folk.ts |
+| بسیار مانده شده‌ام. | I am worn out. | actors/lines.ts |
+| برادر، کمک کن. | Brother, give me a hand. | actors/lines.ts |
+| آب بیار. | Bring some water. | actors/lines.ts |
 | بندها هنوز در این نسخه نیست. | The lakes are not in this version yet. | audio/listen.ts |
 | اول پایین شو | Get out first | audio/listen.ts |
 | {F} را بزن، باز جای دیگر را انتخاب کن. | Press F, then choose the next place. | audio/listen.ts |
@@ -2379,6 +2379,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | آب به هر جویه رسید | The water reached every furrow | game/life/farm.ts |
 | آب زیاد شد! مه کچالو می‌کارم، نی ماهی! | Too much water! I grow potatoes, not fish! | game/life/farm.ts |
 | قطار آخر هنوز خشک است. یک بار دیگر کوشش کن. | The last row is still dry. Try once more. | game/life/farm.ts |
+| سخت است، برادر. مگر خیر است، کمی کم می‌کنم. | It is hard, brother. But all right, a little less. | game/life/food.ts |
 | (…) افغانی داری | You have (…) afghani | game/life/food.ts |
 | بگو ارزان‌تر بدهد | Ask for a lower price | game/life/food.ts |
 | به (…) افغانی بخر | Buy for (…) afghani | game/life/food.ts |
@@ -2627,7 +2628,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | فنرهای محکم‌تر | Stronger springs | game/own/list.ts |
 | حالا زیادتر بوجی می‌برد، و بهتر می‌برد. | It carries more bags now, and carries them better. | game/own/list.ts |
 | میله آهنی پیش روی | Steel front bar | game/own/list.ts |
-| تکر از پیش روی نیم آن خرابی می‌کند و قُری‌اش خردتر است. | A knock at the front does half the damage and leaves smaller dents. | game/own/list.ts |
+| تکر از پیش روی نیم آن خرابی می‌کند و جای تکر خردتر می‌ماند. | A knock at the front does half the damage and leaves smaller dents. | game/own/list.ts |
 | جای ۴۰ بوجی. کچالو در تیرماه ارزان است و در زمستان قیمت. | Room for 40 bags. Potatoes are cheap in autumn and expensive in winter. | game/own/list.ts |
 | تا که بیرون استی، تخم تازه. | Fresh eggs while you are out. | game/own/list.ts |
 | مسافرها در گدام خو می‌شوند و پیسه می‌دهند. | Travellers sleep in the store room and pay you. | game/own/list.ts |
@@ -2729,6 +2730,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | (…): حالا (…).(…) | (…) is now (…).(…) | ui/ownkeys.ts |
 | کلینیک لقمان حکیم | Loqman-i Hakim clinic | ui/places.ts |
 | کمپس جدید پوهنتون بامیان | The new campus | ui/places.ts |
+| جای نشستن طیاره | The runway | ui/places.ts |
 | گوروانا | Gorwana | ui/places.ts |
 | چوک میر سید هاشم آغا | Hashem Aqa square | ui/places.ts |
 | چوک شهدا | Martyrs square | ui/places.ts |
