@@ -71,10 +71,10 @@ function clock(m: Run) {
   }, true);
 }
 /** Back at a checkpoint of the morning: behind a wall, his face to the nearest guarded truck. */
-function again(m: Run) { m.g.audio.music('tense'); if (m.data.day) return; const K = keep(m), S = where(m); if (m.tries > 1) K.clock = Math.max(K.clock, 150); morning(m, false); const l = S.filter((_, i) => !K.free[i]); m.put(hideout(m, l.length ? l : [Math.max(...S)], l.length ? 46 : 24)); clock(m); }
+function again(m: Run) { m.g.audio.music('tense'); if (m.data.day) return; const K = keep(m), S = where(m); if (m.tries > 1) K.clock = Math.max(K.clock, 150); morning(m, false); const l = S.filter((_, i) => !K.free[i]); m.put(hideout(m, l.length ? l : [Math.max(...S)], l.length ? 46 : 24)); }
 /** One guarded truck, the nearest: until nobody guards it. */
 async function drive(m: Run) {
-  const g = m.g, P = g.player, { a } = day(m), K = keep(m), E = ends(m), S = where(m), f = plan(m), shots = a.rifle.shots, held = () => [0, 1, 2].filter((k) => !K.free[k] && a.left(k)).sort((p, q) => a.near(p) - a.near(q)), n0 = held().length; if (!n0) return; let i = held()[0], was = ''; m.tip = LOST.fight;
+  clock(m); const g = m.g, P = g.player, { a } = day(m), K = keep(m), E = ends(m), S = where(m), f = plan(m), shots = a.rifle.shots, held = () => [0, 1, 2].filter((k) => !K.free[k] && a.left(k)).sort((p, q) => a.near(p) - a.near(q)), n0 = held().length; if (!n0) return; let i = held()[0], was = ''; m.tip = LOST.fight;
   const at = (k: number) => PLACES[S[k] < E[f[k]] - 1 ? ((['drum', 'water', 'hose'] as Fault[]).find((q) => S[k] <= E[q] + 1) ?? 'hose') : f[k]], calm = () => !g.ui.talking; m.teach('low', TEACH.low, { when: () => calm() && a.near(i) < 60 && !P.crouching && walls(m).some((w) => flat(w, P.position) < 3), done: () => P.crouching }); m.teach('shoot', TEACH.shoot, { when: () => calm() && a.near(i) < 62, done: () => a.rifle.shots > shots }); m.teach('load', TEACH.load, { when: () => a.rifle.clip < 2 && a.rifle.spare > 0 && a.rifle.loading < 0, done: () => a.rifle.loading >= 0 });
   await m.until(() => { const l = held(); if (l.length < n0) return true; /* he goes to another one first: that is his goal now */ if (l[0] !== i && a.near(l[0]) < a.near(i) - 12) i = l[0]; const n = a.left(i), k = `${i}/${n}/${a.rest}`; if (k !== was) { if (was[0] !== k[0]) a.mark('goal', i, DO.truck(i + 1)); was = k; m.goal(GOAL.fight(i + 1), GOAL.where(at(i), n, a.rest), { nudge: hint(m, NUDGE.fight), left: () => (a.near(i) > 55 ? a.near(i) : a.left(i)) }); } return false; }); g.ui.unmark('goal'); m.did();
 }
@@ -96,7 +96,7 @@ const FAMILIES: TaleMission = {
       const L = line(m); await m.until(() => !g.ui.titled); d.trucks.forEach((v, i) => { const go = () => { const q = new Faulty(m, v, L, K.faults[i]!, L.near(v.position.x, v.position.z).s, S[i], 9 - i * 0.6); F.push(q); q.onBegin = () => chat(m, DOWN.begin[q.fault]); q.onStand = () => { const f = q.fault, k = S[i] < ends(m)[f] - 1 ? null : PLACES[f]; chat(m, DOWN.stand(i + 1, k ?? ['behind the other', 'پشت سر دیگرش'])); d.a.down(i); }; }; if (i) void m.wait(i * 4.5).then(go, () => {}); else go(); });
       await m.until(() => n() === 3); await m.wait(1); chat(m, DOWN.nobody); await m.wait(6); m.did();
     } },
-    { id: 'fight', back: again, enter: async (m) => { clock(m); chat(m, FIGHT.go); await drive(m); } },
+    { id: 'fight', back: again, enter: async (m) => { chat(m, FIGHT.go); await drive(m); } },
     { id: 'second', back: again, enter: drive },
     { id: 'third', back: again, enter: drive },
     { id: 'truck', back: (m) => { keep(m).free = [true, true, true]; again(m); }, enter: async (m) => {
