@@ -965,3 +965,81 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - ایستگاه مینی‌بوس : "minivan stop" : the stop at Band-e Amir on the map
 - قایق‌ها : "boats" : the swan boats on Band-e Haibat, map and journal
 - بند امیر : "Band-e Amir" : name of the trip in the journal
+
+### streets and places of Mazar-e Sharif (tools/geo/cities/mazar_names.csv, mazar_streets.json)
+
+- شاهراه هرات - مزار شریف : "Herat-Mazar Highway" : on the map
+- بلوار مولانا جلال‌الدین محمد بلخی : "Mawlana Balkhi Boulevard" : on the map
+- چوک شاهراه : "Highway Square" : new name, the map has a private or political one
+- سرک حلقوی شمال‌غرب : "North-West Ring Road" : new name, the map has a private or political one
+- شاهراه غرب : "West Highway" : new name, the map has a private or political one
+- سرک اول : "1st Street" : on the map
+- شاهراه کابل - مزار شریف : "Kabul-Mazar Highway" : on the map
+- چوک مولانا : "Mawlana Square" : on the map
+- سرک درختی : "Darakhti Road" : on the map
+- بلوار دروازه بلخ : "Balkh Gate Boulevard" : on the map
+- سرک ۶ : "6th Street" : on the map
+- سرک خیرآباد : "Khairabad Road" : on the map
+- جاده شمالی دروازه بلخ : "Balkh Gate North Road" : new name, the map has a private or political one
+- چوک غرب : "West Square" : new name, the map has a private or political one
+- سرک کود و برق : "Kod-e Barq Road" : on the map
+- سرک یولمرب : "Yulmarab Road" : new name, the map has a private or political one
+- سرک حلبی‌سازی : "Tinsmiths' Street" : on the map
+- سرک آهنگری : "Blacksmiths' Street" : on the map
+- جاده دشت شور : "Dasht-e Shor Road" : on the map
+- کوچه مرغ‌فروشان : "Chicken Sellers' Lane" : on the map
+- کوچه سبدفروشان : "Basket Sellers' Lane" : new name, the map has a private or political one
+- چوک شمال : "North Square" : new name, the map has a private or political one
+- گرد روضه : "Round the Shrine" : on the map
+- سرک کلالی : "Potters' Street" : on the map
+- چوک مندوی : "Mandawi Square" : on the map
+- کوچه صرافان : "Money Changers' Lane" : new name, the map has a private or political one
+- سرک برشنا : "Breshna Street" : on the map
+- کوچه ۱۸ چمن : "18 Chaman Lane" : on the map
+- جاده شمال : "North Road" : new name, the map has a private or political one
+- جاده شادیان : "Shadian Road" : on the map
+- کوچه قصاب‌ها : "Butchers' Lane" : on the map
+- کوچه زلال : "Zulal Lane" : on the map
+- سرک شرشره : "Sharshara Street" : on the map
+- سرک باغ : "Garden Street" : new name, the map has a private or political one
+- سرک دولت‌آباد : "Dawlatabad Road" : on the map
+- چوک دروازه کهنه : "Old Gate Square" : new name, the map has a private or political one
+- دروازه بلخ : "Balkh Gate" : on the map
+- نور خدا، سرک بلاک‌های 1 و 2 : "Nur-e Khuda, blocks 1 and 2" : on the map
+- سیدآباد : "Sayedabad" : on the map
+- نور خدا، سرک بلاک‌های 2 و 3 : "Nur-e Khuda, blocks 2 and 3" : on the map
+- بندر تاشقرغان : "Tashqurghan Gate" : new name, the map has a private or political one
+- جاده بندر تاشقرغان : "Tashqurghan Gate Road" : new name, the map has a private or political one
+- جاده ابوریحان بیرونی : "Abu Rayhan al-Biruni Road" : on the map
+- سرک اتفاق : "Etefaq Street" : on the map
+- نوبهار نمبر ۱ : "Nawbahar No. 1" : on the map
+- سرک ۷ : "7th Street" : on the map
+- بلاک‌های سه‌صد متره : "Three Hundred Metre Blocks" : on the map
+- سرک بلاک‌های هوایی : "Hawayi Blocks Street" : on the map
+- سرک بخدی : "Bakhdi Street" : on the map
+- نوبهار نمبر ۲ : "Nawbahar No. 2" : on the map
+- کوچه حمام کهنه : "Old Bath Lane" : new name, the map has a private or political one
+- سرک چینی‌فروشی : "China Sellers' Street" : on the map
+- سرک قالین‌فروشی : "Carpet Sellers' Street" : on the map
+- چوک مخابرات : "Telephone Square" : on the map
+- سرک مخابرات : "Telephone Street" : on the map
+- کوچه فلزکاران : "Metal Workers' Lane" : new name, the map has a private or political one
+- بلوار خراسان : "Khorasan Boulevard" : on the map
+- نور خدا، سرک بلاک‌های 5 و 6 : "Nur-e Khuda, blocks 5 and 6" : on the map
+- سرک گذر حیات : "Hayat Quarter Street" : on the map
+- سرک برمکیان : "Barmakian Road" : on the map
+- چوک فردوسی : "Ferdowsi Square" : on the map
+- بلوار ساسانیان : "Sasanian Boulevard" : on the map
+- چوک جنوب : "South Square" : new name, the map has a private or political one
+- سرک بادام‌باغ : "Badam Bagh Road" : on the map
+- کوچه گندم : "Wheat Lane" : new name, the map has a private or political one
+- نور خدا، سرک بلاک‌های 3 و 4 : "Nur-e Khuda, blocks 3 and 4" : on the map
+- نور خدا، سرک بلاک‌های 4 و 5 : "Nur-e Khuda, blocks 4 and 5" : on the map
+- روضه شریف : "The Blue Shrine" : place or main street
+- مندوی گندم : "Grain Market" : place or main street
+- قالین‌فروشی : "Carpet Sellers" : place or main street
+- پوهنتون بلخ : "Balkh University" : place or main street
+- دشت شور : "Dasht-e Shor" : place or main street
+- جاده دروازه بلخ : "Balkh Gate Road" : place or main street
+- سرک حلبی‌سازی و کلالی : "Tinsmiths' and Potters' Street" : place or main street
+- چوک مندوی تا کوچه مرغ‌فروشان : "Mandawi Square to Chicken Sellers' Lane" : place or main street

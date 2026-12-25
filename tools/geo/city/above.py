@@ -1,6 +1,6 @@
 # What Sentinel-2 saw of a city through one year (sky.py): fields with their crops, gardens and lawns, and the colour of the open ground in the months of the json (above.colour).
 # The rules and numbers of valley_cover.py, without a town beside it. The dates of sowing and harvest are those of the warm lowlands and of Kabul, not of Bamyan.
-import math
+import math, warnings
 from pathlib import Path
 import numpy as np, shapely
 from PIL import Image
@@ -35,7 +35,11 @@ class Year:
         for s in strips(len(out)): map_coordinates(a, (self.rc[0][s], self.rc[1][s]), order=order, mode="nearest", output=out[s])
         return out
     def of(self, *months: int) -> np.ndarray: return self.green[np.isin(self.months, months)]
-    def ground(self, band: str) -> np.ndarray: m = np.isin(self.months, self.colour); return np.nan_to_num(np.nanmedian(np.where(self.bad[m], np.nan, self.S[band][m]), 0), nan=2600).astype(F32)
+    def ground(self, band: str) -> np.ndarray:
+        """the middle of the clear days of the chosen months, or of the whole year where those had none"""
+        a, m = np.where(self.bad, np.nan, self.S[band]), np.isin(self.months, self.colour)
+        with warnings.catch_warnings(): warnings.simplefilter("ignore", RuntimeWarning); v, w = np.nanmedian(a[m], 0), np.nanmedian(a, 0)
+        v = np.where(np.isnan(v), w, v); return np.where(np.isnan(v), np.nanmedian(v), v).astype(F32)
 
 def crops(y: Year, low_trees: np.ndarray, lawn: np.ndarray) -> np.ndarray:
     """1 crop of the summer in rows, 2 wheat, 3 clover and grass, 4 fallow, 5 orchard, for every cell"""
