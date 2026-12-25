@@ -22,6 +22,5 @@ const rows: Record<GunId, Row> = {
 };
 export const GUNS = Object.fromEntries(Object.entries(rows).map(([id, r]) => [id, { id, ...r }])) as Record<GunId, Gun>;
 /** Until the sound of a gun is there, one that is near it. */
-export const SPARE_SOUND: Record<string, string> = { gun_m4: 'gun_auto', gun_m16: 'gun_auto', gun_scar: 'gun_auto', gun_mp5: 'gun_pistol', gun_m249: 'gun_machine', gun_m24: 'gun_long', gun_m82: 'gun_heavy', gun_pump: 'gun_shotgun', gun_m1911: 'gun_pistol' };
 /** Share of the damage that is left at this distance. */
 export const reach = (q: Pick<Gun, 'range'> & Partial<Gun>, d: number) => { const [a, b] = q.fall ?? [q.range * 0.6, q.range], l = q.least ?? 0.7; return d <= a ? 1 : d >= b ? l : 1 - ((1 - l) * (d - a)) / (b - a); };
