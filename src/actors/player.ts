@@ -64,7 +64,7 @@ export class Hero implements PlayerApi {
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true); this.root.position.copy(this.p); this.root.rotation.set(0, this.yaw, 0); if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
   }
   /** Glides the body to a spot without touching the camera; for the start of an activity. */
-  place(x: number, y: number, z: number, yaw: number, /** the body follows over a moment */ soft = false) { if (soft) this.trail.add(_v.copy(this.p).sub(_w.set(x, y + 0.02, z))); this.p.set(x, y + 0.02, z); this.pp.copy(this.p); this.yaw = yaw; this.s = this.mx = this.mz = this.kx = this.kz = 0; this.vy = -1; this.ground = true; this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true); }
+  place(x: number, y: number, z: number, yaw: number, /** the body follows over a moment */ soft = false) { if (soft) this.trail.add(_v.copy(this.p).sub(_w.set(x, y + 0.02, z))); this.p.set(x, y + 0.02, z); this.pp.copy(this.p); this.yaw = yaw; this.go.at = -9; /* a turn he had begun is forgotten */ this.s = this.mx = this.mz = this.kx = this.kz = 0; this.vy = -1; this.ground = true; this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true); }
   private trail = new THREE.Vector3(); private feel = 0; private felt = false;
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
@@ -319,7 +319,7 @@ export class Hero implements PlayerApi {
     if (this.air > 0.32 && !this.vault && !this.busy && !this.rig?.playing('fall')) this.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 }); if (this.ground && this.jumpT < 0 && this.air === 0 && (this.rig?.playing('fall') || this.rig?.playing('jump_start'))) this.rig?.stop(false, 0.14);
     // fighting
     this.fight(dt, free && !photo); this.stepAttack(dt);
-    const al = g.physics.alpha; this.position.lerpVectors(this.pp, this.p, al); this.rise *= Math.exp(-13 * dt); this.position.y -= this.rise; if (this.aboard) { this.p.copy(this.aboard.p); this.pp.copy(this.p); this.position.copy(this.p); this.yaw = this.aboard.yaw; }
+    const al = g.physics.alpha; this.position.lerpVectors(this.pp, this.p, al); this.rise *= Math.exp(-13 * dt); this.position.y -= this.rise; if (this.aboard) { this.p.copy(this.aboard.p); this.pp.copy(this.p); this.position.copy(this.p); this.yaw = this.aboard.yaw; this.go.at = -9; }
   }
   private headroom() { return !this.g.physics.raycast(_v.set(this.p.x, this.p.y + 0.6, this.p.z), _w.set(0, 1, 0), 1.2); }
   private setHeight(low: boolean) { const h = low ? 0.3 : HH; if (h === this.hh) return; this.hh = h; this.col.setHalfHeight(h); this.body.setTranslation({ x: this.p.x, y: this.p.y + h + R, z: this.p.z }, false); }
