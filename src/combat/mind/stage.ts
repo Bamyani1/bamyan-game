@@ -1,0 +1,33 @@
+import * as THREE from 'three';
+import type { V3 } from '../../core/types';
+import type { Cry, Fighter, Fighters, Landed, Soldier } from '../types';
+import type { Fair } from './fair';
+import type { Ground } from './ground';
+
+export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+
+export interface Rules {
+  /** How many aim at the player at once. */ most: number;
+  /** × chance of a hit on him, × their seconds to notice and shoot. */ hit: number; react: number;
+  /** Seconds between two hits; × what a hit takes from him and his friends. */ gap: number; harm: number;
+  /** Metres at which a calm man sees him in full light. */ sight: number;
+  /** Seconds of searching; `hot`: without end. */ hunt: number; hot: boolean;
+  flank: boolean; grenades: boolean; back: boolean;
+  /** 0..1: how much of a step can be heard there. */ quiet(p: { x: number; z: number }): number;
+}
+export const RULES: Rules = { most: 2, hit: 1, react: 1, gap: 0.9, harm: 0.45, sight: 42, hunt: 32, hot: false, flank: true, grenades: true, back: true, quiet: () => 1 };
+
+export interface Sign { kind: 'aim' | 'flank' | 'grenade' | 'hit'; who: Soldier; at: V3; /** aim: 0 the gun goes up, 1 he shoots */ k: number; till: number }
+
+export interface Flying { at: V3; age: number; radius: number }
+/** All the minds know of the world; a test without the game gives its own. */
+export interface Stage {
+  time(): number; fighters: Fighters; ground: Ground; fair: Fair; rules: Rules;
+  wall(a: V3, b: V3): boolean;
+  camera(): { p: V3; d: V3 } | null;
+  flying(): readonly Flying[]; random(): number;
+  /** Where one of ours is being helped up. */ guarded(): { x: number; z: number; r: number } | null;
+  /** Whom the player shoots at. */ aimed: Fighter | null;
+}
+export type { Cry, Fighter, Landed, Soldier, V3 };

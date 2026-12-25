@@ -10,7 +10,7 @@ const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x), span = (t: number, fro
  *  No recording of two people like this is free to use. What lies under it are recordings: how one stands, steps back and lies on the ground. */
 export class Hold {
   static readonly LAID = 2.45; static readonly DUR = 3.1;
-  t = 0; private readonly o = V(); private readonly yaw: number; private readonly from = V(); private readonly turn: number; private limp = false; private readonly side = [V(), V()]; private z = 0; private ahead: Rig['foresee'];
+  t = 0; private readonly o = V(); private readonly yaw: number; private readonly from = V(); private readonly turn: number; /** his strength is gone */ limp = false; private readonly side = [V(), V()]; private z = 0; private ahead: Rig['foresee'];
   /** `ground`: how high it is at a place of the world. */
   constructor(private readonly me: Body, private readonly he: Body, private readonly ground?: (x: number, z: number) => number) {
     this.ahead = me.rig.foresee; this.o.copy(he.root.position); this.yaw = he.root.rotation.y; m.setFromAxisAngle(Y, -this.yaw); this.from.copy(me.root.position).sub(this.o).applyQuaternion(m); this.turn = wrap(me.root.rotation.y - this.yaw);
@@ -34,7 +34,7 @@ export class Hold {
   /** After the bones of the other one, before one's own. */
   man(dt: number) {
     if (this.alone) this.t += dt; const { t } = this, r = this.me.rig, h = this.he.rig; this.frame(h); h.bone('Neck', b); c.copy(b).sub(this.o).applyQuaternion(m.setFromAxisAngle(Y, -this.yaw));
-    const near = span(t, 0, 0.36), down = span(t, 1.5, 2.25) * (1 - span(t, 2.45, 3.05)), z = Math.min(this.z || 9, c.z - 0.33 - 0.12 * span(t, 1.5, 2.2)); if (near >= 1 && t < 2.3) this.z += ((this.z ? z : c.z - 0.33) - this.z) * (this.z ? 1 - Math.exp(-16 * dt) : 1); const zz = this.z || c.z - 0.33;
+    const near = span(t, 0, 0.36), down = span(t, 1.5, 2.25) * (1 - span(t, 2.45, 3.05)), z = Math.min(this.z || 9, c.z - 0.33 - 0.12 * span(t, 1.5, 2.2)); if (near >= 1 && t < 2.3) this.z += ((this.z ? z : c.z - 0.33) - this.z) * (this.z ? 1 - Math.exp(-16 * dt) : 1); const zz = (this.z || c.z - 0.33) - /* he gets up with a step back, away from the head */ 0.42 * span(t, 2.42, 3.05);
     this.put(this.me.root, this.from.x * (1 - near) + 0.02 * near, this.from.y * (1 - near), this.from.z * (1 - near) + zz * near, this.turn * (1 - near)); if (this.ground) { const P = this.me.root.position; P.y += (this.ground(P.x, P.z) - P.y) * near; } r.heading = this.me.root.rotation.y; r.foresee = null; r.kneel = down; r.speed = 0; r.still = false;
     r.bend = 0.12 * near - 0.2 * span(t, 0.45, 0.7) * (1 - span(t, 1.1, 1.5)) + 0.75 * span(t, 1.4, 2.2) * (1 - span(t, 2.45, 2.95)); r.elbows = 0.3; r.lookYaw = 0.25 * near * (1 - down); r.lookPitch = -0.15;
     const q = this.me.root.quaternion.clone().invert(), to = (P: Palm, x: number, y: number, z: number, from: THREE.Vector3) => { P.p.copy(from).addScaledVector(left, x).addScaledVector(up, y).addScaledVector(ahead, z); this.me.root.worldToLocal(P.p); }, dir = (d: THREE.Vector3, x: number, y: number, z: number) => d.set(0, 0, 0).addScaledVector(left, x).addScaledVector(up, y).addScaledVector(ahead, z).applyQuaternion(q).normalize();

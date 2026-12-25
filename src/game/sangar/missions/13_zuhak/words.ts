@@ -116,7 +116,7 @@ export const TEACH = {
   down: ['{C} behind the sandbags: the gun cannot hit you', 'پشت سنگر {C}: ماشیندار به تو نمی‌خورد'], shoot: ['Hold {RightClick} to aim, {Click} to shoot', '{RightClick} را بگیر تا نشانه بگیری، {Click} تا فیر کنی'],
 } satisfies Record<string, Pair>;
 export const METER = {
-  comes: (s: number): Pair => [`The scout is there in ${s} s`, `دیده‌بان ${n(s)} ثانیه بعد می‌رسد`], looks: ['The scout looks', 'دیده‌بان سیل می‌کند'] as Pair, chain: ['The chain holds', 'زنجیر هنوز محکم است'] as Pair,
+  comes: (s: number): Pair => [`The scout is there in ${s} s`, `دیده‌بان ${n(s)} ثانیه بعد می‌رسد`], sees: ['A guard sees something', 'یک پیره‌دار چیزی را می‌بیند'] as Pair, looks: ['The scout looks', 'دیده‌بان سیل می‌کند'] as Pair, chain: ['The chain holds', 'زنجیر هنوز محکم است'] as Pair,
 };
 export const BELIEF = { sum: (k: number): Pair => [`They believe: ${k} men`, `به فکر آن‌ها: ${n(k)} نفر`], need: (k: number): Pair => [`${k} are needed`, `${n(k)} نفر لازم است`] };
 /** Why it was lost, and what to do next time. */
