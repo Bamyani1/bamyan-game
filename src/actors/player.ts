@@ -201,7 +201,7 @@ export class Hero implements PlayerApi {
 
   // ---- the way he goes eases to the one that is asked for, as people do: a start and a stop take a step, a turn two ----
   /** speed and push of the feet, speed of the turn, and what they ease to */ private go = { x: 0, z: 0, ax: 0, az: 0, w: 0, tx: 0, tz: 0, yaw: 0, half: 0.15, round: 0.13, at: -9 }; private stuck = 0;
-  /** Both hands are free for a gun, and his feet stand on something. */ get ready() { return this.state === 'foot' && !this.riding && !this.boarding && !this.busy && !this.load && !this.lift && !this.grab && !this.hang && !this.slide && !this.kneeling && !this.roped && this.down <= 0; } get staggered() { return this.stun > 0 || this.down > 0; } get grounded() { return this.ground; }
+  /** Both hands are free for a gun, and his feet stand on something. */ get ready() { return this.state === 'foot' && !this.riding && !this.boarding && !this.busy && !this.load && !this.lift && !this.grab && !this.hang && !this.slide && !this.kneeling && !this.roped && this.down <= 0; } get staggered() { return this.stun > 0 || this.down > 0 || !!this.limp; } get grounded() { return this.ground; }
   /** Which way the chest looks while the feet go anywhere, for somebody who aims; null: he looks where he goes. */ aimYaw: number | null = null; /** he goes no faster than this, m/s */ limit = 1e9;
   private walk(dt: number, tx: number, tz: number, yaw: number, half: number, round: number) {
     const o = this.go; if (this.tick !== o.at + 1) { o.x = this.mx; o.z = this.mz; o.ax = o.az = 0; o.w = this.yawV; } o.at = this.tick; if (Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4) this.rig?.steps?.hurry(); Object.assign(o, { tx, tz, yaw, half, round });
