@@ -153,9 +153,12 @@ def crater(seed, hole, chip, dust, layers=0.0, ring=0.0):
     c = ragged(seed + 50, 0.13, 6) / chip + 0.55 * (noise(S, 17, seed + 7) - 0.5) + 0.3 * (noise(S, 6, seed + 8) - 0.5)
     inside = ss(1.04, 0.95, c)
     step = np.round(c * 3 + q) / 3 if layers else c
-    h = 0.5 - inside * (0.13 + 0.1 * (1 - np.clip(step if layers else c, 0, 1)) + 0.09 * q) - ss(1.15, 0.7, d) * 0.3 + ring * np.exp(-((c - 1.12) / 0.16) ** 2) * 0.1
-    tone = 0.62 + 0.3 * q + 0.1 * inside
-    halo = dust * np.exp(-(np.maximum(c - 1, 0) / 0.42) ** 2) * (0.5 + 0.8 * noise(S, 14, seed))
+    h = 0.5 - inside * (0.13 + 0.1 * (1 - np.clip(step, 0, 1)) + 0.26 * q) - ss(1.15, 0.7, d) * 0.3 + ring * np.exp(-((c - 1.12) / 0.16) ** 2) * 0.1
+    grit = noise(S, 3, seed + 11) - 0.5
+    lip = np.exp(-((c - 0.93) / 0.07) ** 2)
+    tone = (0.66 + 0.8 * q + 0.7 * grit - 0.3 * lip * inside - 0.25 * ss(0.6, 0.15, c)) * (1 - 0.95 * ss(1.1, 0.8, d))
+    h += grit * 0.12 * inside
+    halo = dust * np.exp(-(np.maximum(c - 1, 0) / 0.3) ** 2) * ss(0.42, 0.75, 0.6 * noise(S, 14, seed) + 0.4 * noise(S, 3, seed + 12)) * 0.8
     return baked(h, np.maximum(inside, halo * (1 - inside)), tone)
 
 
@@ -168,14 +171,16 @@ def wood(seed):
     torn = np.hypot(xx / 0.24, yy / 0.62) + grain * 0.55
     inside = ss(1.05, 0.8, torn)
     h = 0.5 - inside * (0.1 + 0.12 * (grain * 0.5 + 0.5)) - ss(1.1, 0.75, d) * 0.4
-    return baked(h, inside, 0.78 + 0.28 * grain)
+    return baked(h, inside, (0.72 + 0.42 * grain) * (1 - 0.92 * ss(1.05, 0.75, d)))
 
 
 def earth(seed):
     d = ragged(seed, 0.22, 6) / 0.42
     q = bay(seed + 9)
     h = 0.5 - ss(1.05, 0.1, d) * 0.4 + np.exp(-((d - 1.3) / 0.3) ** 2) * 0.16 + q * 0.2 * ss(2, 1, d)
-    return baked(h, ss(2.1, 1.15, d + q * 0.7), 0.5 + 0.35 * q, 0.7)
+    grit = noise(S, 3, seed + 11) - 0.5
+    h += grit * 0.16
+    return baked(h, ss(1.9, 1.35, d + q * 0.9 + grit * 1.1), 0.62 + 0.6 * q + 0.8 * grit - 0.3 * ss(0.8, 0.2, d), 0.7)
 
 
 def metal(k):
@@ -242,15 +247,15 @@ def pane(seed):
     r0 = np.random.default_rng(seed)
     r, a = np.hypot(x, y), np.arctan2(y, x)
     c = np.zeros((n, n))
-    ways = np.sort(r0.uniform(-np.pi, np.pi, 15) + 0)
+    ways = np.sort(r0.uniform(-np.pi, np.pi, 19))
     for w in ways:
         bend = w + 0.09 * np.sin(r * r0.uniform(5, 14) + r0.uniform(0, 6)) * r
         d = np.abs(np.angle(np.exp(1j * (a - bend)))) * r
-        c = np.maximum(c, np.exp(-(d / 0.0065) ** 2) * ss(r0.uniform(0.5, 1.05), 0.25, r) * r0.uniform(0.5, 1))
+        c = np.maximum(c, np.exp(-(d / (0.0032 + 0.004 * ss(0.5, 0.1, r))) ** 2) * ss(r0.uniform(0.4, 1.1), 0.2, r) * r0.uniform(0.25, 0.8))
     sector = np.searchsorted(ways, a) % len(ways)
-    for q in (0.17, 0.3, 0.5):
+    for q in (0.16, 0.3):
         at = q * (1 + 0.25 * r0.standard_normal(len(ways)))[sector]
-        c = np.maximum(c, np.exp(-((r - at) / 0.006) ** 2) * (r0.random(len(ways)) < 0.6)[sector] * 0.75)
+        c = np.maximum(c, np.exp(-((r - at) / 0.0045) ** 2) * (r0.random(len(ways)) < 0.45)[sector] * 0.4)
     crushed = ss(0.17, 0.08, r + 0.05 * (noise(n, 8, seed) - 0.5)) * (0.45 + 0.75 * noise(n, 3, seed + 2))
     hole = ss(0.07, 0.055, r + 0.03 * (noise(n, 10, seed + 4) - 0.5))
     return np.dstack([np.clip(1 - hole, 0, 1), 0.5 + 0.3 * c - 0.4 * hole, c * 0, np.clip(np.maximum(np.maximum(c * 0.8, crushed), hole), 0, 1) * ss(1, 0.9, r)])
