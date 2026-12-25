@@ -21,6 +21,5 @@ const rows: Record<GunId, Row> = {
   dshk: { name: ['Heavy machine gun', 'دهشکه'], kind: 'machine', fire: 'auto', gap: 0.11, mag: 50, spare: 200, damage: 95, fall: [150, 400], least: 0.8, zones: [2, 1, 0.8, 0.8], range: 700, speed: 850, wide: { hip: 0.012, aim: 0.008, walk: 0, shot: 0.001, calm: 4 }, kick: { up: 0.006, side: 0.004, back: 0.8, push: 1.6 }, aim: { time: 0.3, fov: 46, pace: 0 }, load: { time: 6, empty: 6 }, weight: 34, loud: 260, sound: 'gun_heavy' },
 };
 export const GUNS = Object.fromEntries(Object.entries(rows).map(([id, r]) => [id, { id, ...r }])) as Record<GunId, Gun>;
-/** Until the sound of a gun is there, one that is near it. */
 /** Share of the damage that is left at this distance. */
 export const reach = (q: Pick<Gun, 'range'> & Partial<Gun>, d: number) => { const [a, b] = q.fall ?? [q.range * 0.6, q.range], l = q.least ?? 0.7; return d <= a ? 1 : d >= b ? l : 1 - ((1 - l) * (d - a)) / (b - a); };
