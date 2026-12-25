@@ -5,7 +5,7 @@ import { freeSpot, onRoad, type Spot } from '../../kit';
 import { Act, type Info } from '../act';
 import { clamp } from '../hands';
 import { SEATS, door, letOut, sit } from './aboard';
-import type { Pair } from '../../../core/read';
+import { digits, type Pair } from '../../../core/read';
 /** The shared minivan down the valley: real villages along the main road, people who want to go there, and a road that decides about the tip.
  *  Villages: OpenStreetMap and GeoNames, as in tools/geo/valley_names.json. x, z lie on the main road beside each one. */
 interface Halt { en: string; fa: string; x: number; z: number; km: number }
@@ -32,14 +32,14 @@ const FOLK: { m: NpcModel; n: string; way: Pair; bye: Pair }[] = [
 ];
 interface Ride { p: Person; who: (typeof FOLK)[0]; from: number; to: number; seat: number; at: 'wait' | 'come' | 'in' | 'out'; t: number }
 export class Line extends Act {
-  info: Info = { id: 'line', title: 'Drive the valley minivan', dari: 'مینی‌بوس دره', icon: 'sack', note: 'Take people home to the villages down the valley, as far as Shahr-e Zuhak. Every passenger pays by the kilometre, and more for a soft ride.', hours: [6, 18] };
+  info: Info = { id: 'line', title: 'Drive the valley minivan', dari: 'مینی‌بس دره', icon: 'sack', note: ['Take people home to the villages down the valley, as far as Shahr-e Zuhak. Every passenger pays by the kilometre, and more for a soft ride.', 'مردم را به قریه‌های پایین دره ببر، تا شهر ضحاک. هر مسافر فی کیلومتر پیسه می‌دهد، و برای آرام راندن زیادتر.'], hours: [6, 18] };
   locks = false; rides = true; r = 2.8; sight = 120; room: [number, number] = [3, 1.6];
   mode: 'pick' | 'board' | 'drive' | 'halt' | 'end' = 'pick'; van: Vehicle | null = null; folk: Ride[] = []; line = 0; /** halts still ahead */ way: number[] = []; back = false; soft = 100; earned = 0;
   private gone: { p: Person; t: number }[] = []; private t = 0; private sel = 0; private vel = 0; private yaw = 0; /** hardest pull of the last moments, m/s² */ private pull = 0; private talk = 0; private said = 0; private told = false; private offs: (() => void)[] = []; private far = 0; private left = false;
   find(): Spot { return this.L.stand('line_stand', 1040, -150); }
-  label() { return 'Drive the valley minivan'; }
+  label(): Pair { return ['Drive the valley minivan', 'مینی‌بس دره را بران']; }
   can() { return super.can() && !this.left; }
-  protected spent = 'The van is on the road, come back later';
+  protected spent: Pair = ['The van is on the road, come back later', 'مینی‌بس در سرک است، پسان بیا'];
   build() {
     this.spawnVan(); const c = this.person('man_c', 'The owner of the van', Math.sin(this.spot.yaw + Math.PI / 2) > 0 ? -3.1 : 3.1, 1, Math.PI); c.brain = () => { c.ts = 0; };
   }
@@ -76,17 +76,17 @@ export class Line extends Act {
   /** How soft the drive is: hard corners and hard brakes count, not the stones of the road. */
   private feel(dt: number) { const v = this.van!, a = (v.speed - this.vel) / Math.max(dt, 1e-3), dy = Math.atan2(Math.sin(v.yaw - this.yaw), Math.cos(v.yaw - this.yaw)), side = Math.abs((dy / Math.max(dt, 1e-3)) * v.speed); this.pull += (Math.max(Math.abs(a) * 0.8, side) - this.pull) * (1 - Math.exp(-4 * dt)); this.vel = v.speed; this.yaw = v.yaw; if (this.pull > 5) this.jolt((this.pull - 5) * dt * 4); }
   tick(dt: number) {
-    const g = this.g, i = g.input, v = this.van, H = this.L.hero, driving = !!v && g.player.vehicle === v, title = 'The valley minivan'; if (!v || v.dead) { g.ui.toast(title, 'The van is broken. The owner is not happy.'); this.L.stop(); return; }
-    this.t += dt; this.walkers(dt); const mood = this.soft > 80 ? 'everybody is content' : this.soft > 50 ? 'some of them hold on tight' : 'nobody talks any more';
+    const g = this.g, i = g.input, v = this.van, H = this.L.hero, driving = !!v && g.player.vehicle === v, title: Pair = ['The valley minivan', 'مینی‌بس دره']; if (!v || v.dead) { g.ui.toast(title, ['The van is broken. The owner is not happy.', 'مینی‌بس شکست. صاحبش خوش نیست.']); this.L.stop(); return; }
+    this.t += dt; this.walkers(dt); const [mood, moodFa] = this.soft > 80 ? ['everybody is content', 'همه خوش استند'] : this.soft > 50 ? ['some of them hold on tight', 'بعضی‌ها خود را محکم گرفته‌اند'] : ['nobody talks any more', 'دیگر کسی گپ نمی‌زند'];
     if (this.mode === 'pick') {
       if (i.pressed('KeyW') || i.pressed('ArrowUp')) this.sel = (this.sel + LINES.length - 1) % LINES.length; if (i.pressed('KeyS') || i.pressed('ArrowDown')) this.sel = (this.sel + 1) % LINES.length;
       if (i.pressed('KeyE') && this.t > 0.4) { this.start(this.sel); return; }
-      this.L.ui.panel({ title, note: 'How far down the valley?', rows: LINES.map((l) => ({ t: HALTS[l.end].en, fa: HALTS[l.end].fa, r: `${HALTS[l.end].km} km, up to ${this.worth(l)} afghani` })), sel: this.sel, main: ['E', 'Call the passengers'], keys: [['W S', 'Choose'], ['X', 'Leave']] }); return;
+      this.L.ui.panel({ title, note: ['How far down the valley?', 'تا کجای دره پایین می‌روی؟'], rows: LINES.map((l) => ({ t: HALTS[l.end].en, fa: HALTS[l.end].fa, r: `${HALTS[l.end].km} km, up to ${this.worth(l)} afghani` })), sel: this.sel, main: ['E', ['Call the passengers', 'مسافرها را صدا کن']], keys: [['W S', ['Choose', 'انتخاب کن']], ['X', ['Leave', 'برو']]] }); return;
     }
-    const all = this.mode === 'board' ? this.board(dt) : true, near = Math.hypot(H.position.x - v.position.x, H.position.z - v.position.z); this.far = driving || near < 90 ? 0 : this.far + dt; if (this.far > 3) { g.ui.toast(title, 'You left the van. The passengers find another one.'); this.L.stop(); return; }
+    const all = this.mode === 'board' ? this.board(dt) : true, near = Math.hypot(H.position.x - v.position.x, H.position.z - v.position.z); this.far = driving || near < 90 ? 0 : this.far + dt; if (this.far > 3) { g.ui.toast(title, ['You left the van. The passengers find another one.', 'مینی‌بس را ماندی. مسافرها یکی دیگر پیدا می‌کنند.']); this.L.stop(); return; }
     if (this.mode === 'board') {
       if (all && driving) { this.mode = 'drive'; this.t = 0; this.talk = 9; this.vel = v.speed; this.yaw = v.yaw; this.pull = 0; this.aim(); return; }
-      this.L.ui.panel({ title, note: all ? 'Everybody sits' : driving ? 'Wait until everybody sits' : 'They get in. The wheel is yours', keys: driving ? [] : [['F', 'Get in'], ['X', 'Stop work']] }); return;
+      this.L.ui.panel({ title, note: all ? ['Everybody sits', 'همه نشستند'] : driving ? ['Wait until everybody sits', 'صبر کن تا همه بنشینند'] : ['They get in. The wheel is yours', 'بالا می‌شوند. موتر به دست توست'], keys: driving ? [] : [['F', ['Get in', 'بالا شو']], ['X', ['Stop work', 'کار را بس کن']]] }); return;
     }
     if (this.mode === 'end') { this.finish(driving); return; }
     const to = this.next, q = this.spotOf(to), d = Math.hypot(v.position.x - q.x, v.position.z - q.z), here = d < 24; if (this.mode === 'drive') {
@@ -97,15 +97,15 @@ export class Line extends Act {
       else if (r) { this.t = 0; r.at = 'out'; letOut(g, v, r.p); this.gone.push({ p: r.p, t: 25 }); const km = Math.abs(HALTS[r.to].km - HALTS[r.from].km), pay = Math.round((km * FARE * (0.6 + 0.4 * clamp(this.soft / 80))) / 5) * 5; this.earned += pay; this.L.pay(pay); if (!this.told) { this.told = true; g.ui.hush(); void g.ui.say(r.who.n, r.who.bye, undefined, 3.2); } }
       else { g.audio.play('van_close', { pos: v.position }); this.told = false; this.way.shift(); this.t = 0; if (this.way.length) { this.mode = 'drive'; this.talk = 12; this.aim(); } else { this.mode = 'end'; this.L.ui.setWaypoint(null); } }
     }
-    this.L.ui.panel({ title, note: this.mode === 'halt' ? `${HALTS[to].en}: they get out` : `${HALTS[to].en}, ${d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km'}. ${this.inside.length} aboard, ${mood}`, rows: this.way.map((n) => ({ t: HALTS[n].en, fa: HALTS[n].fa, r: `${this.inside.filter((o) => o.to === n).length}` })), sel: 0, keys: driving ? [['M', 'Map']] : [['F', 'Get in'], ['X', 'Stop work']] });
+    this.L.ui.panel({ title, note: this.mode === 'halt' ? [`${HALTS[to].en}: they get out`, `${HALTS[to].fa}: پایین می‌شوند`] : [`${HALTS[to].en}, ${d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km'}. ${this.inside.length} aboard, ${mood}`, `${HALTS[to].fa}، ${d < 1000 ? digits(Math.round(d / 10) * 10) + ' متر' : digits((d / 1000).toFixed(1)) + ' کیلومتر'}. ${digits(this.inside.length)} نفر در موتر، ${moodFa}`], rows: this.way.map((n) => ({ t: HALTS[n].en, fa: HALTS[n].fa, r: `${this.inside.filter((o) => o.to === n).length}` })), sel: 0, keys: driving ? [['M', ['Map', 'نقشه']]] : [['F', ['Get in', 'بالا شو']], ['X', ['Stop work', 'کار را بس کن']]] });
   }
   /** At the end of the line: back with new people, or the work is done. */
   private finish(driving: boolean) {
-    const g = this.g, i = g.input, title = 'The valley minivan'; if (this.back) { this.close(); return; }
+    const g = this.g, i = g.input, title: Pair = ['The valley minivan', 'مینی‌بس دره']; if (this.back) { this.close(); return; }
     if (i.pressed(driving ? 'KeyH' : 'KeyE') && this.t > 0.8) { /* E would open the door while driving */ const e = LINES[this.line].end; this.back = true; this.soft = 100; this.way = [0]; this.call([0, 1, 2].map(() => ({ from: e, to: 0 }))); this.mode = 'board'; this.told = false; return; } if (!driving && i.pressed('KeyQ')) { this.close(); return; }
-    this.L.ui.panel({ title, note: `End of the line. ${this.earned} afghani earned. Three people want to go to Bamyan`, main: driving ? ['H', 'Beep: take them to Bamyan'] : ['E', 'Take them to Bamyan'], keys: driving ? [['F', 'Get out to finish here']] : [['Q', 'Finish here'], ['F', 'Get in']] });
+    this.L.ui.panel({ title, note: [`End of the line. ${this.earned} afghani earned. Three people want to go to Bamyan`, `آخر خط است. ${digits(this.earned)} افغانی گرفتی. سه نفر می‌خواهند به بامیان بروند`], main: driving ? ['H', ['Beep: take them to Bamyan', 'هارن بزن: به بامیان ببرشان']] : ['E', ['Take them to Bamyan', 'به بامیان ببرشان']], keys: driving ? [['F', ['Get out to finish here', 'پایین شو و اینجا بس کن']]] : [['Q', ['Finish here', 'اینجا بس کن']], ['F', ['Get in', 'بالا شو']]] });
   }
-  private close() { this.L.done('line', this.line + 1); this.L.friend('The owner of the van', 1); this.g.ui.toast('The valley minivan', `${this.earned} afghani, and ${this.soft > 80 ? 'everybody had a soft ride.' : 'they are glad to be out again.'}`); this.L.stop(); }
+  private close() { this.L.done('line', this.line + 1); this.L.friend('The owner of the van', 1); this.g.ui.toast(['The valley minivan', 'مینی‌بس دره'], [`${this.earned} afghani, and ${this.soft > 80 ? 'everybody had a soft ride.' : 'they are glad to be out again.'}`, `${digits(this.earned)} افغانی، و ${this.soft > 80 ? 'همه آرام سفر کردند.' : 'خوش استند که پایین شدند.'}`]); this.L.stop(); }
   private walkers(dt: number) { for (const o of [...this.gone]) if ((o.t -= dt) < 0 && o.p.position.distanceTo(this.g.player.position) > 35) { o.p.remove(); this.gone.splice(this.gone.indexOf(o), 1); } }
   idle(dt: number) { if (this.gone.length) this.walkers(dt); }
   end() {

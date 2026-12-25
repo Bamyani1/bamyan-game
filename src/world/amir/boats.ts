@@ -1,4 +1,5 @@
 /** Swan pedal boats on Band-e Haibat, at the boat rental of the open map (OpenStreetMap: amenity=boat_rental). Euronews, 8 October 2021: "Tourists rent paddle boats in the shape of swans". One of them can be ridden. */
+import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game, Npc } from '../../core/types';
@@ -50,7 +51,7 @@ export class Boats {
     for (let i = 0, k = 0; i < 40 && k < COUNT; i++) { const s = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4 + 0.7 * Math.sin(i * 5.1), q = this.bank(at.x - b.nz * s, at.z + b.nx * s); for (let d = 1.6; d < 14; d += 0.4) { const x = q.x + q.nx * d, z = q.z + q.nz * d; if (deep(x, z) < 0.55 || deep(x - q.nx * 1.2, z - q.nz * 1.2) < 0.3) continue; if (this.boats.some((o) => Math.hypot(o.x - x, o.z - z) < 2)) break; const yaw = Math.atan2(q.nx, q.nz) + 0.5 * Math.sin(i * 2.4); this.boats.push({ x, z, yaw, v: 0, turn: 0, home: [x, z, yaw], seed: i * 1.7 }); k++; break; } }
     this.mesh = new THREE.InstancedMesh(swan(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide, name: 'swan', userData: { snow: true } }), this.boats.length); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.root.add(this.mesh, this.crank);
     const steel = new THREE.MeshStandardMaterial({ color: 0x4a4d50, roughness: 0.5, metalness: 0.6, name: 'pedal' }); for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.025, 0.08), steel); m.castShadow = true; this.crank.add(m); } this.crank.visible = false; this.place(0, 0);
-    this.mesh.computeBoundingSphere(); const spot = new THREE.Vector3(); g.interact.add({ id: 'swan', r: 3.4, priority: 2, pos: () => spot.set(this.desk.x, g.player.position.y, this.desk.z), get label() { return ice.value > 0.3 ? 'The lake is frozen, no boats today' : `Take a swan boat, ${FARE} afghani`; }, enabled: () => !this.out && !this.busy && this.root.visible && !g.missions.active && !g.player.vehicle && g.sky.time > 6.5 && g.sky.time < 19.5, run: () => void this.start() });
+    this.mesh.computeBoundingSphere(); const spot = new THREE.Vector3(); g.interact.add({ id: 'swan', r: 3.4, priority: 2, pos: () => spot.set(this.desk.x, g.player.position.y, this.desk.z), get label(): Pair { return ice.value > 0.3 ? ['The lake is frozen, no boats today', 'بند یخ بسته، امروز قایق نیست'] : [`Take a swan boat, ${FARE} afghani`, `قایق قو را بگیر، ${digits(FARE)} افغانی`]; }, enabled: () => !this.out && !this.busy && this.root.visible && !g.missions.active && !g.player.vehicle && g.sky.time > 6.5 && g.sky.time < 19.5, run: () => void this.start() });
   }
   /** The point of the shore nearest to x, z and the way from there to the water. */
   private bank(x: number, z: number) {
@@ -68,16 +69,16 @@ export class Boats {
   }
   /** A ride without the fare, for work at the lake. */ async ride() { await this.start(true); }
   private async start(free = false) {
-    const g = this.g, L = lifeOf(g), P = g.player as unknown as Hero, b = this.boats[0], away = Math.hypot(b.x - this.desk.x, b.z - this.desk.z) > 14; if (ice.value > 0.3 || this.busy) return; if (away) [b.x, b.z, b.yaw] = b.home; const q = this.berth(b.x, b.z); if (!q) return; if (!free && L && !L.spend(FARE)) return void g.ui.toast('Not enough money', `A ride costs ${FARE} afghani.`);
+    const g = this.g, L = lifeOf(g), P = g.player as unknown as Hero, b = this.boats[0], away = Math.hypot(b.x - this.desk.x, b.z - this.desk.z) > 14; if (ice.value > 0.3 || this.busy) return; if (away) [b.x, b.z, b.yaw] = b.home; const q = this.berth(b.x, b.z); if (!q) return; if (!free && L && !L.spend(FARE)) return void g.ui.toast(['Not enough money', 'پیسه‌ات کم است'], [`A ride costs ${FARE} afghani.`, `یک دور ${digits(FARE)} افغانی است.`]);
     // the boat turns its side to him while he walks through the shallows to it
     this.busy = true; if (!free) g.audio.play('ui_pay'); b.v = b.turn = 0; this.turnTo(b, q, 2); P.guide = { x: q.sx, z: q.sz, yaw: q.to, hand: null, side: 0 }; const near = () => Math.hypot(P.position.x - q.sx, P.position.z - q.sz);
     const guide = P.guide; await this.until(() => (near() < 0.09 && !this.sail) || P.guide !== guide, 9); if (P.guide === guide) P.guide = null; if (!roams(g) || g.missions.active || g.player.vehicle || near() > 1.2) { if (L && !free) L.pay(FARE); /* he never got in */ this.busy = false; return; }
     P.setControl(false); this.out = b; this.crank.visible = true; this.step = this.across(q, 1); P.pose = (r, dt) => this.pose(r, dt); this.place(0, g.time); P.aboard = this.feet; await this.until(() => !this.step, 5); if (this.out !== b) { this.busy = false; return; }
-    this.cam = 1; /* out past the other boats, bow first */ const [hx, hz, hy] = b.home, X = hx + Math.sin(hy) * 2, Z = hz + Math.cos(hy) * 2; if (this.deep(X, Z) > 0.5) this.turnTo(b, { x: X, z: Z, yaw: hy }, 3.2, true); (g.ui as unknown as Hud).panel({ title: 'Swan boat', keys: [['W', 'Pedal'], ['S', 'Back'], ['A', 'Left'], ['D', 'Right'], ['E', 'Get off at a shore']] }); this.busy = false;
+    this.cam = 1; /* out past the other boats, bow first */ const [hx, hz, hy] = b.home, X = hx + Math.sin(hy) * 2, Z = hz + Math.cos(hy) * 2; if (this.deep(X, Z) > 0.5) this.turnTo(b, { x: X, z: Z, yaw: hy }, 3.2, true); (g.ui as unknown as Hud).panel({ title: ['Swan boat', 'قایق قو'], keys: [['W', ['Pedal', 'پیدل بزن']], ['S', ['Back', 'پس برو']], ['A', ['Left', 'چپ']], ['D', ['Right', 'راست']], ['E', ['Get off at a shore', 'لب آب پایین شو']]] }); this.busy = false;
   }
   private async stop() {
-    const b = this.out!, g = this.g, d = this.bank(b.x, b.z).d; if (d > 9) return void g.ui.toast('Too far from the shore', 'Pedal closer to the edge of the lake first.');
-    const q = this.berth(b.x, b.z); if (!q) return void g.ui.toast('The bank is too steep here', 'Look for a flat shore.');
+    const b = this.out!, g = this.g, d = this.bank(b.x, b.z).d; if (d > 9) return void g.ui.toast(['Too far from the shore', 'از لب آب بسیار دور استی'], ['Pedal closer to the edge of the lake first.', 'اول پیدل بزن و به لب آب نزدیک شو.']);
+    const q = this.berth(b.x, b.z); if (!q) return void g.ui.toast(['The bank is too steep here', 'لب آب اینجا بسیار تیز است'], ['Look for a flat shore.', 'یک جای هموار پیدا کن.']);
     this.busy = true; g.ui.prompt(null); b.v = b.turn = 0; this.turnTo(b, q, 1 + Math.hypot(q.x - b.x, q.z - b.z) / 1.5); await this.until(() => !this.sail, 12); if (this.out !== b) { this.busy = false; return; }
     q.to += Math.PI; this.step = this.across(q, -1); await this.until(() => !this.step || this.step.u <= 0, 5); if (this.out === b) { this.leave(); (g.player as unknown as Hero).place(q.sx, q.sy, q.sz, q.to); } this.busy = false;
   }
@@ -97,7 +98,7 @@ export class Boats {
     const w = this.wait; if (w && ((w.max -= dt) <= 0 || this.g.missions.active || w.f())) { this.wait = null; w.r(); }
   }
   /** The lake freezes under him: the ride is over, wherever he is. */
-  private async iceIn() { const g = this.g, s = this.desk; this.busy = true; g.ui.prompt(null); await g.ui.fade(1, 0.35); this.leave(); if (!roams(g)) return void (this.busy = false); g.player.teleport(s.x, s.z, s.yaw); g.ui.toast('The lake freezes', 'The boat man has pulled you back to the shore.'); await g.ui.fade(0, 0.5); this.busy = false; }
+  private async iceIn() { const g = this.g, s = this.desk; this.busy = true; g.ui.prompt(null); await g.ui.fade(1, 0.35); this.leave(); if (!roams(g)) return void (this.busy = false); g.player.teleport(s.x, s.z, s.yaw); g.ui.toast(['The lake freezes', 'بند یخ می‌زند'], ['The boat man has pulled you back to the shore.', 'قایق‌والا ترا پس به لب آب کشید.']); await g.ui.fade(0, 0.5); this.busy = false; }
   /** Ends a ride at once: also when something else has moved the player away. */
   /** The lakes are no longer the place that is shown, a mission took him away for example: nothing waits for him here. */
   away() { if (this.out) this.leave(); this.sail = null; const w = this.wait; this.wait = null; w?.r(); }
@@ -129,7 +130,7 @@ export class Boats {
       else if (ice.value > 0.3) void this.iceIn(); else {
         const i = g.input, on = g.ui.blocking !== true; this.follow(b, dt); const w = on ? i.move.y : 0, s = on ? i.move.x : 0; b.v += (w * (w > 0 ? 2.1 : 1.1) - b.v) * (1 - Math.exp(-dt * (Math.abs(w) > 0.05 ? 0.7 : 0.35))); b.turn += (-s * (0.16 + 0.2 * Math.min(1, Math.abs(b.v))) * (b.v < -0.1 ? -1 : 1) - b.turn) * (1 - Math.exp(-dt * 1.8)); b.yaw = wrap(b.yaw + b.turn * dt);
         const sx = Math.sin(b.yaw), sz = Math.cos(b.yaw), x = b.x + sx * b.v * dt, z = b.z + sz * b.v * dt, nose = b.v >= 0 ? 1.45 : -1.45, ok = this.deep(x + sx * nose, z + sz * nose) > 0.34 && !this.boats.some((o) => o !== b && Math.hypot(o.x - x, o.z - z) < 1.9 && Math.hypot(o.x - x, o.z - z) < Math.hypot(o.x - b.x, o.z - b.z)); if (ok) { b.x = x; b.z = z; } else { if (Math.abs(b.v) > 0.5) g.audio.play('boat_bump', { pos: p, vol: Math.min(1, Math.abs(b.v) / 2) }); b.v *= -0.25; const q = this.bank(b.x, b.z); if (q.d < 3) { b.x += q.nx * dt * 0.3; b.z += q.nz * dt * 0.3; } }
-        this.turn += (Math.abs(w) > 0.05 ? w * 5.2 : b.v * 0.6) * dt; const q = this.bank(b.x, b.z); g.ui.prompt(q.d < 9 ? 'Get off' : null); if (on && i.pressed('KeyE')) void this.stop();
+        this.turn += (Math.abs(w) > 0.05 ? w * 5.2 : b.v * 0.6) * dt; const q = this.bank(b.x, b.z); g.ui.prompt(q.d < 9 ? ['Get off', 'پایین شو'] : null); if (on && i.pressed('KeyE')) void this.stop();
       }
     } else if (!b) { const h = this.boats[0]; if (h && (h.x !== h.home[0] || h.z !== h.home[1]) && Math.hypot(p.x - h.x, p.z - h.z) > 60 && Math.hypot(p.x - h.home[0], p.z - h.home[1]) > 60) [h.x, h.z, h.yaw] = h.home; }
     const S = g.world.lakeSound?.boat; if (S) { const o = this.out; S.on = !!o; S.speed = o?.v ?? 0; if (o) { S.x = o.x; S.y = this.y; S.z = o.z; } }
