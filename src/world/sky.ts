@@ -230,12 +230,13 @@ export class Sky implements Weather {
       /* always into the same map: with a new one the renderer looks up the shader of every surface again */ this.shot.update(E.renderer, this.envScene); this.env = this.pmrem.fromCubemap(this.shot.renderTarget.texture, this.env); E.scene.environment = this.env.texture; this.shone = this.shine(up, side); } else if (key) this.envDue = true;
     U.gSkyK.value = THREE.MathUtils.clamp(this.shine(this.upC, this.fogC) / this.shone, 0.5, 2) * (1 + this.flash * (1.2 + 9 * this.night)); this.mat.uniforms.flash.value = this.flash * (1 - 0.45 * this.night);
   }
-  private gain = 1; private shone = 1; private drawn = -99; private goal = { side: new THREE.Color(), to: new THREE.Color(), up: new THREE.Color(), thick: 0 }; private upC = new THREE.Color(); private thick = 0;
+  /** More light from the night sky than there is, for a fight in dark lanes: 1 is about double. */ set nightFill(v: number) { if (v !== this.fill) { this.fill = v; this.last = -99; } }
+  private fill = 0; private gain = 1; private shone = 1; private drawn = -99; private goal = { side: new THREE.Color(), to: new THREE.Color(), up: new THREE.Color(), thick: 0 }; private upC = new THREE.Color(); private thick = 0;
   /** What fog, falling snow and a dust storm add to the thickness of the air: about 115 m to see in fog, 1 km in quiet snow, 130 m in a blizzard, about 500 m in a dust storm. */
   private murk() { const a = this.air.now; return 420 * a.fog * a.fog + 55 * a.snow + 330 * a.snow * Math.max(0, Math.min(1, (a.wind - 0.4) / 0.6)) + 75 * a.sand * a.sand; }
   private shine(up: THREE.Color, side: THREE.Color) { return (up.g * 0.7 + side.g * 0.3 + 0.035 * this.night) * this.gain; }
   /** Shade must stay readable while the sun is low, without the ground ever growing brighter as the sun goes down: more light from the sky (gain) and a wider eye (returned), from about 17 degrees on. Once the sun is down the land falls dark against the bright sky. */
-  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.75 * up * (1 - night) * (1 - 0.65 * THREE.MathUtils.smoothstep(-el, 0, 0.06)) - 0.2 * night; return 0.38 * up * (1 - 0.6 * night); }
+  private lift(el: number, night: number) { const up = THREE.MathUtils.clamp((0.3 - el) / 0.36, 0, 1); this.gain = 1 + 1.75 * up * (1 - night) * (1 - 0.65 * THREE.MathUtils.smoothstep(-el, 0, 0.06)) + (this.fill - 0.2) * night; return 0.38 * up * (1 - 0.6 * night); }
   /** Colours of the air at the horizon, towards the sun and high up. */
   private airColours(el: number, glow: number) {
     const S = THREE.MathUtils.smoothstep, a = this.air.now, G = this.goal;

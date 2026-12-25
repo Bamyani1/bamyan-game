@@ -269,6 +269,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | نیلوفر با یک ریسمان زیر شهمامه منتظر است | Nilofar is waiting under Shahmama, with a rope | missions.ts |
 | تمام شب برف بارید. کاکا قربان چای دم کرده و تلفون زنگ می‌زند | It snowed all night. Kaka Qurban has made tea, and the telephone is ringing | missions.ts |
 | امشب دره برق ندارد. استاد زهرا پیش طاق کلان منتظر است | The valley has no power tonight. Ustad Zahra is waiting at the great niche | missions.ts |
+| آن فقط باد است. شام که شد، مه بالا می‌روم و نقاشی را پس می‌گیرم. تو در پیکپ باش و دروازه‌ها را قفل کن. | That is only the wind. This evening I will go up and get the painting back. You stay in the pickup and lock the doors. | Dust |
 
 ### Jobs and games in the town (src/game/life)
 
@@ -2330,6 +2331,9 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | مکتب | School | menus |
 | شفاخانه | Hospital | menus |
 | مسجد | Mosque | menus |
+| موسیقی جنگ | Action music | menus |
+| وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی | While you hide, fight or flee in Sangar | menus |
+| بگیر و با بم دستی نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a grenade, let go to throw | menus |
 
 ### joined in batch six (src/world/amir/trip.ts, src/game/team/wolf.ts, src/game/free.ts)
 
@@ -3481,6 +3485,54 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 | دشت خط آهن | Railway plain | name of the place, src/city/rail |
 | بلخ | Balkh | name of the town, src/city/balkh |
 
+### skills of Roya and Ali (src/game/team/skills.ts, src/game/team/heroes.ts)
+
+- گپ دشمن را از مخابره می‌شنود : "Hears what the enemy says on the radio" : on the page before a mission, under Roya
+- در هر جنگ یک فرمان دروغ : "One false order in every fight" : on the page before a mission, under Roya
+- تنها یک تفنگچه و مرمی کم دارد : "Only a pistol and few bullets" : on the page before a mission, under Roya
+- تفنگ دوربین‌دار و دست آرام‌تر : "A long rifle, and a calmer hand" : on the page before a mission, under Ali
+- هر که نزدیک هدفش باشد، دلش می‌لرزد : "Men near his target lose heart" : on the page before a mission, under Ali
+- می‌بیند پهره‌دار بعد کجا می‌رود : "Sees where a guard walks next" : on the page before a mission, under Ali
+- کسی صدایی شنیده : "Somebody heard a noise" : fights led by Roya, what she hears and says on the radio
+- ما را گم کردند : "They have lost us" : fights led by Roya, what she hears and says on the radio
+- کمک می‌خواهند : "They are calling for help" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان دور می‌زند : "One of them is going round us" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان نزدیک می‌آید : "One of them is coming closer" : fights led by Roya, what she hears and says on the radio
+- یکی‌شان تفنگ را پر می‌کند : "One of them is loading" : fights led by Roya, what she hears and says on the radio
+- سرگروه‌شان افتاد : "They have lost their leader" : fights led by Roya, what she hears and says on the radio
+- فکر می‌کنند ما رفته‌ایم : "They think we have gone" : fights led by Roya, what she hears and says on the radio
+- فرمان دروغ : "False order" : fights led by Roya, what she hears and says on the radio
+- بار دوم باور نمی‌کنند : "They will not believe a second one" : fights led by Roya, what she hears and says on the radio
+- آن‌جا هستند! همه دنبال‌شان! : "They are over there! Everybody after them!" : fights led by Roya, what she hears and says on the radio
+- پس بروید! همه پس! : "Fall back! All of you, back!" : fights led by Roya, what she hears and says on the radio
+
+### old missions: why the money comes, and the pause (src/game/story.ts, missions.ts, chapter2)
+
+- از حاجی مراد، برای کچالو : "from Haji Murad, for the potatoes" : after "Mission done. 500 afghani", story.ts
+- از استاد زهرا، برای عکس‌هایت : "from Ustad Zahra, for your pictures" : after "Mission done. 500 afghani", story.ts
+- از دفتر استاد زهرا، که نقاشی را پس آوردی : "from Ustad Zahra's office, because you brought the painting home" : after "Mission done. 500 afghani", story.ts
+- پیسه جایزه : "the prize money" : after "Mission done. 500 afghani", chapter2/race.ts
+- از استاد زهرا، برای جاهای کهنه که یافتی : "from Ustad Zahra, for the old places you found" : after "Mission done. 500 afghani", chapter2/photo.ts
+- از استاد زهرا، برای کار و تیلت : "from Ustad Zahra, for your work and your petrol" : after "Mission done. 500 afghani", chapter2/guest.ts
+- از گل، که هر چه گفتی نی، قبول نکرد : "from Gul, who would not take no for an answer" : after "Mission done. 500 afghani", chapter2/lamb.ts
+- از مردم قریه بالا، برای کچالوی‌شان : "from the people of the upper village, for their potatoes" : after "Mission done. 500 afghani", chapter2/hot.ts
+- از استاد زهرا، که فرید را بالا آوردی : "from Ustad Zahra, for bringing Farid up" : after "Mission done. 500 afghani", chapter2/ledge.ts
+- دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد : "The thieves are staying on the hill. You have time until evening: eat, rest, look around" : over the small map, before City of Screams
+
+### horses (src/horses, src/ui/dari.ts)
+
+| راندن، کم فشار بده که قدم برود | Ride, a little for a walk | horses |
+| تاخت، بعد چارنعل | Canter, then gallop | horses |
+| قدم یا لُکه | Walk or trot | horses |
+| پیاده که باشی، با {H} اشپلاق کن، می‌آید. | On foot, H whistles for him. | horses |
+| جای پایین شدن نیست | No room to get off | horses |
+| کمی پیشتر برو. | Ride a little farther. | horses |
+| هیچ اسپ صدایت را نمی‌شنود | No horse hears you | horses |
+| اول سوارش شو، بعد با اشپلاق می‌آید. | Ride one first, then it comes when you whistle. | horses |
+| سر اسپ | On a horse | menus |
+| خیز از سر دیوار یا جوی | Jump over a wall or a ditch | menus |
+| پیاده: برای اسپت اشپلاق کن | On foot: whistle for your horse | menus |
+
 ### Sangar
 
 Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/sangar.
@@ -3766,7 +3818,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | {C} پشت بوجی‌های ریگ خم شدن | {C} to get down behind the sandbags | Latif's Roof |
 | {RightClick} را بگیر و نشان بگیر، با {Click} فیر کن | Hold {RightClick} to aim, {Click} to shoot | Latif's Roof |
 | {R} تفنگ را پر می‌کند | {R} loads the rifle | Latif's Roof |
-| وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. اگر ترا دیدند، از پیش چشم‌شان گم شو. | When a light comes, get down behind a car or a wall and wait. If they see you, get out of their sight. | Latif's Roof |
+| اگر ترا دیدند، زود پشت یک دیوار شو و از پیش چشم‌شان گم شو. وقتی نور آمد، پشت یک موتر یا دیوار خم شو و صبر کن. | If they see you, get behind a wall at once and out of their sight. When a light comes, get down behind a car or a wall and wait. | Latif's Roof |
 | اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو. | Get down behind the sandbags first. Stand up only to shoot, then get down again. | Latif's Roof |
 | تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن. | Stay behind a wall while the gun truck shoots. Shoot while it loads. | Latif's Roof |
 | پوسته پولیس | Police post | Latif's Roof |
@@ -4272,6 +4324,118 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | زود چراغ‌ها را گل کن. باز از پشت بیا. | Put out the lamps at once. Then come from behind. | What the Potatoes Cover |
 | آن دو نفر ترا انداختند. | The two men knocked you down. | What the Potatoes Cover |
 | در تاریکی از پشت آهسته نزدیک شو و {E} را بزن. باز مشت کار نیست. | Creep up from behind in the dark and press {E}. Then you need no fists. | What the Potatoes Cover |
+| چهل خانه | Forty Families | Forty Families |
+| سه لاری را در سرک سرپایین ایستاد کن و آرد را به خانه‌ها پس ببر. | Stop three trucks on the steep street, and bring the flour home. | Forty Families |
+| زمستان می‌آید و لشکر تاریک آرد چهل خانه را می‌برد. هر سه لاری را ایستاد کن. راننده‌ها همسایه‌های ما استند، به آن‌ها آسیب نرسان. | Winter is coming, and the Dark Army takes the flour of forty families. Stop the three trucks. Hurt no driver: they are neighbours. | Forty Families |
+| لشکر تاریک آرد زمستان قریه بالا را در سه لاری بار کرده. ساعت هفت صبح حرکت می‌کنند. | the Dark Army loads the winter flour of the upper village on three trucks. At seven in the morning they drive. | Forty Families |
+| مه مرضیه استم. کتاب آرد این قریه پیش مه است: چهل خانه، چهل بوجی. | I am Marzia. I keep the flour book of this village: forty families, forty sacks. | Forty Families |
+| این نان تمام زمستان ماست. لشکر تاریک آن را در همین سه لاری بار کرده. | It is our bread for the whole winter. The Dark Army has put it on these three trucks. | Forty Families |
+| راننده‌ها همسایه‌های ما استند، به زور می‌رانند. پس لاری‌ها را ایستاد کن، مگر به راننده‌ها آسیب نرسان. | The drivers are our neighbours. They are forced to drive. So stop the trucks, but hurt no driver. | Forty Families |
+| ساعت هفت از همین سرک سرپایین می‌روند. اگر حالا در هر لاری یک چیز را خراب کنیم، در نیم راه می‌ماند. | They drive at seven, down this steep street. If we break something on each truck now, it stops half way. | Forty Families |
+| یک پیره‌دار با چراغ دور لاری‌ها می‌گردد. آن طرف لاری باش که نبیندت. | One guard walks around the trucks with a lamp. Stay on the other side of the truck, and he does not see you. | Forty Families |
+| یک. این لاری که ایستاد شود، لاری‌های پشت سرش تیر شده نمی‌توانند. | One. When this truck stops, the ones behind it cannot pass. | Forty Families |
+| دو. یکی دیگر مانده. | Two. One more. | Forty Families |
+| سه. حالا پس پیش مرضیه. | Three. Now back to Marzia. | Forty Families |
+| خو خوب. فکر می‌کنند که مانده بودی. | Sleep well. They will think you were tired. | Forty Families |
+| کی است؟ کسی پیش لاری‌هاست! | Who is there? Somebody is at the trucks! | Forty Families |
+| خوب شد. پایین، پشت یک دیوار سنگی منتظر باش. مه همین‌جا پیش مرضیه می‌مانم و در مخابره همرایت گپ می‌زنم. | Good. Wait below, behind a stone wall. I stay up here with Marzia and talk to you by radio. | Forty Families |
+| وقتی پیره‌دارها را از یک لاری دور کردی، ما می‌براییم و بوجی‌ها را به خانه می‌بریم. | When you have driven the guards off a truck, we come out and carry the sacks home. | Forty Families |
+| ساعت هفت است. می‌آیند. تا هر سه ایستاد شوند، خم باش. | Seven o'clock. They are coming. Stay low until all three stand. | Forty Families |
+| برک نیست! برک نیست! | No brakes! No brakes! | Forty Families |
+| تایرها دود می‌کند! | The wheels are burning! | Forty Families |
+| ماشین گل می‌شود! | The engine is dying! | Forty Families |
+| لاری (…) ایستاد شد: …. | Truck (…) has stopped: (. | Forty Families |
+| لاری ۱ ایستاد شد: undefined. | Truck 1 has stopped: undefined. | Forty Families |
+| پیش لاری‌های خود باشید! موتر ماشیندار چهار دقیقه بعد می‌رسد! | Stay at your trucks! The gun truck comes in four minutes! | Forty Families |
+| حالا. از یک دیوار به دیوار دیگر برو، و لاری‌ها را یکی‌یکی آزاد کن. | Now. Go from wall to wall, and take one truck at a time. | Forty Families |
+| می‌گریزد. بمانش که بگریزد. | He is running away. Let him run. | Forty Families |
+| این لاری آزاد شد. پشت بوجی‌ها می‌آییم! دو لاری هنوز پیره‌دار دارد. | This truck is free. We are coming for the sacks! Two trucks are still guarded. | Forty Families |
+| این لاری آزاد شد. پشت بوجی‌ها می‌آییم! یک لاری هنوز پیره‌دار دارد. | This truck is free. We are coming for the sacks! One truck is still guarded. | Forty Families |
+| هر سه لاری آزاد شد! | All three trucks are free! | Forty Families |
+| موتر ماشیندار آمد! همسایه‌ها، داخل بروید! تو پشت دیوار شو! | The gun truck! Neighbours, go inside! You, behind a wall! | Forty Families |
+| کار موتر ماشیندار خلاص شد. حالا باقی بوجی‌ها، پیش از این که دیگران را روان کنند. | The gun truck is finished. Now the rest of the sacks, before they send more. | Forty Families |
+| سی و هشت، سی و نه، چهل. دو بار حساب کردم، چون خوشم آمد. | Thirty-eight, thirty-nine, forty. I counted twice, because I liked it. | Forty Families |
+| لاری مه کم از کم یک هفته خراب است. افسوس: حالا هیچ‌کس مرا به زور برای آن‌ها رانده نمی‌تواند. | My truck is broken for a week at least. What a pity: now nobody can make me drive for them. | Forty Families |
+| سرک را سیل کن. دیشب هر دروازه قفل بود. حالا باز است، برای تو هم. | Look at the street. Last night every door was locked. Now they are open, and for you too. | Forty Families |
+| قومندان قادر استم. آرد مرا گرفتید. یک بار دیگر این کار را بکنید، باز صخره‌تان را سیل کنید. | Commander Qader here. You took my flour. Do this once more, and look at your cliff. | Forty Families |
+| صخره ما؟ به صخره چی کرده؟ | Our cliff? What has he done to it? | Forty Families |
+| او امرهای خود را در تیلفون می‌دهد. پس باید تیلفونش را بشنویم. | He gives his orders by telephone. So we must hear his telephone. | Forty Families |
+| سر یخ | on the ice | Forty Families |
+| پیش خانه آخر | at the last house | Forty Families |
+| در ریگ | in the sand | Forty Families |
+| یخ | The ice | Forty Families |
+| خانه آخر | The last house | Forty Families |
+| ریگ | The sand | Forty Families |
+| لاری (…): undefined | Truck (…): undefined | Forty Families |
+| لاری ۱: پیش می‌رود | Truck 1: it drives in front | Forty Families |
+| چی را خراب می‌کنی؟ نقشه نشان می‌دهد که این لاری کجا می‌ماند. | What do you break? The map shows where this truck will stop. | Forty Families |
+| برک دستی را سخت کش کن | Pull the hand brake tight | Forty Families |
+| تایرها داغ می‌شود و بند می‌ماند. سر یخ ایستاد می‌شود. | The wheels get hot and lock. It stops on the ice. | Forty Families |
+| در تیل آب بینداز | Pour water into the fuel | Forty Families |
+| ماشین گل می‌شود. پیش خانه آخر ایستاد می‌شود. | The engine dies. It stops at the last house. | Forty Families |
+| پیپ برک را ببر | Cut the brake hose | Forty Families |
+| بی برک در ریگ نرم می‌رود. هیچ‌کس افگار نمی‌شود. | No brakes: it rolls into the soft sand. Nobody is hurt. | Forty Families |
+| لاری (…) راه را بند می‌کند: لاری (…) پشت سرش می‌ماند. | Truck (…) blocks the street: truck (…) stops behind it. | Forty Families |
+| لاری ۱ راه را بند می‌کند: لاری ۱ پشت سرش می‌ماند. | Truck 1 blocks the street: truck 1 stops behind it. | Forty Families |
+| سر این لاری (…) پیره‌دار است. دور از هم آسان‌تر است. | (…) guards ride on this truck. Far apart is easier. | Forty Families |
+| سر این لاری ۱ پیره‌دار است. دور از هم آسان‌تر است. | 1 guards ride on this truck. Far apart is easier. | Forty Families |
+| {1} {2} {3} انتخاب | {1} {2} {3} choose | Forty Families |
+| {E} همین کار را بکن | {E} do it | Forty Families |
+| {X} پس | {X} back | Forty Families |
+| قریه بالا | Upper village | Forty Families |
+| سرک دره | Valley road | Forty Families |
+| لاری | Truck | Forty Families |
+| (…) پیره‌دار | (…) guards | Forty Families |
+| ۱ پیره‌دار | 1 guard | Forty Families |
+| در هر لاری یک چیز را خراب کن | Break something on each truck | Forty Families |
+| (…) از ۳ شد. پهلوی لاری نشانی‌شده {E} را بزن. | (…) of 3 done. Press {E} beside the marked truck. | Forty Families |
+| ۱ از ۳ شد. پهلوی لاری نشانی‌شده {E} را بزن. | 1 of 3 done. Press {E} beside the marked truck. | Forty Families |
+| پس پیش مرضیه برو | Go back to Marzia | Forty Families |
+| با {E} هنوز می‌توانی یک لاری را تغییر بدهی | You can still change a truck with {E} | Forty Families |
+| تا ایستاد شدن لاری‌ها پشت دیوار باش | Stay behind the wall until the trucks stand | Forty Families |
+| (…) از ۳ لاری ایستاد شده | (…) of 3 trucks have stopped | Forty Families |
+| ۱ از ۳ لاری ایستاد شده | 1 of 3 trucks have stopped | Forty Families |
+| پیره‌دارها را از لاری (…) دور کن | Drive the guards off truck (…) | Forty Families |
+| پیره‌دارها را از لاری ۱ دور کن | Drive the guards off truck 1 | Forty Families |
+| … ایستاد است. اینجا (…) پیره‌دار، همگی (…). | It stands (. (…) guards here, (…) in all. | Forty Families |
+| undefined ایستاد است. اینجا ۱ پیره‌دار، همگی ۱. | It stands undefined. 1 guard here, 1 in all. | Forty Families |
+| نزدیک جای نشانی‌شده پشت یک دیوار شو | Get behind a wall near the marked place | Forty Families |
+| موتر ماشیندار آنجا ایستاد می‌شود | The gun truck will stop there | Forty Families |
+| موتر ماشیندار را از کار بینداز | Stop the gun truck | Forty Families |
+| نفر ماشیندار را وقتی ایستاد شد بزن، یا ماشین موتر را | Shoot the gunner when he stands up, or the engine | Forty Families |
+| از لاری یک بوجی بگیر | Take a sack from the truck | Forty Families |
+| پشت لاری {E} را بزن | Press {E} at the back of the truck | Forty Families |
+| بوجی را به دروازه باز ببر | Carry the sack to the open door | Forty Families |
+| پیش دروازه {E} را بزن | Press {E} at the door | Forty Families |
+| یک چیز را خراب کن | Break something | Forty Families |
+| از سر انتخاب کن | Choose again | Forty Families |
+| یک بوجی بگیر | Take a sack | Forty Families |
+| بوجی را بمان | Put the sack down | Forty Families |
+| دروازه باز | Open door | Forty Families |
+| دیوار سنگی | Stone wall | Forty Families |
+| مرضیه | Marzia | Forty Families |
+| موتر ماشیندار اینجا می‌ماند | The gun truck stops here | Forty Families |
+| لاری (…) | Truck (…) | Forty Families |
+| لاری ۱ | Truck 1 | Forty Families |
+| موتر ماشیندار تا (…) می‌رسد | The gun truck comes in (…) | Forty Families |
+| موتر ماشیندار تا ۱ می‌رسد | The gun truck comes in 1 | Forty Families |
+| بوجی در خانه‌ها: (…) از ۴۰ | Sacks at home: (…) of 40 | Forty Families |
+| بوجی در خانه‌ها: ۱ از ۴۰ | Sacks at home: 1 of 40 | Forty Families |
+| پیره‌دار یک چیز را می‌بیند | The guard sees something | Forty Families |
+| {C} برای خم شدن. لاری ترا از چراغش پت می‌کند. | {C} to crouch. The truck hides you from his lamp. | Forty Families |
+| {C} برای خم شدن پشت دیوار | {C} to crouch behind the wall | Forty Families |
+| {R} برای پر کردن | {R} to load | Forty Families |
+| پیش لاری نشانی‌شده برو، از آن طرف که پیره‌دار نیست. | Go to the marked truck, on the side where the guard is not. | Forty Families |
+| پس پیش ما بیا. ما بالاتر از لاری‌ها، کنار سرک استیم. | Come back up to us. We are beside the street, above the trucks. | Forty Families |
+| به طرف نشانی لاری برو. پشت دیوار سنگی خم شو، باز پیره‌دارها را بزن. | Follow the marker to the truck. Kneel behind a stone wall, then shoot the guards. | Forty Families |
+| موتر ماشیندار پیش نشانی ایستاد است. وقتی ماشیندار خاموش شد، بالا شو و فیر کن. | The gun truck stands at the marker. When its gun is silent, stand up and shoot. | Forty Families |
+| بوجی‌ها پشت لاری است. یکی را بگیر و به دروازه باز ببر. | The sacks are at the back of the truck. Take one and bring it to the open door. | Forty Families |
+| پیره‌دار ترا پیش لاری‌ها دید. آنچه خراب کردی، خراب می‌ماند. | The guard saw you at the trucks. What you broke stays broken. | Forty Families |
+| لاری را بین خود و چراغش نگاه کن. خم شو، و وقتی پشتش طرف توست، برو. | Keep a truck between you and his lamp. Crouch, and go when he turns his back. | Forty Families |
+| بسیار دور رفتی و لاری‌ها بی تو رفتند. | You went too far away, and the trucks drove on without you. | Forty Families |
+| نزدیک نشانی باش. | Stay near the marker. | Forty Families |
+| در سرک باز ندو. پشت دیوار سنگی خم شو، فیر کن و باز خم شو. | Do not run on the open street. Kneel behind a stone wall, shoot, and kneel again. | Forty Families |
+| پشت دیوار سنگی مرمی‌اش به تو نمی‌رسد. تنها وقتی بالا شو که ماشیندار خاموش است. | Behind a stone wall its bullets do not reach you. Stand up only when the gun is silent. | Forty Families |
 | نمبر غلط | Wrong Number | Wrong Number |
 | قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده. | Qader threatens the cliff. His telephone can tell us what he has done to it. | Wrong Number |
 | قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم. | Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his telephone and find out. | Wrong Number |
