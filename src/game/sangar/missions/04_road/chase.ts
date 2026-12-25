@@ -31,7 +31,7 @@ export function limp(v: Vehicle, road: Road) { const p = v.position, s = road.s(
 export async function fight(m: Run, car: Vehicle, road: Road, van: Van, end: number, guns: GunTruck[], mate: Mate) {
   const g = m.g, nails = new Nails(g); let at = road.s(car.position), t = 0, cool = 0, grab = 0, last = 0, hinted = -99, turn = 0, turnT = 0, yaw0 = car.yaw, steady = 0; m.after(() => { nails.drop(); g.ui.meter(null); }, true);
   const hunts: Hunt[] = [0, 1].map((i) => { const v = m.cars.get('pick' + i) as Driven, ahead = car.position.clone(), h: Hunt = { v, out: false, t: 0, tyres: m.tries > 2 ? 2 : 3, rest: 0, behind: 0, near: false, /* from far off they aim at a place beyond him: a driver slows down before the end of his way, and would never catch up */ ai: { mode: 'chase', target: () => { if (h.near) return car.position; const q = road.at(at - 120); return ahead.set(q.x, car.position.y, q.z); }, speed: 28 } }; g.ui.mark({ id: 'pick' + i, pos: () => v.position, kind: 'enemy', label: MARK.pickup }); m.after(() => g.ui.unmark('pick' + i), true); return h; });
-  const left = () => hunts.reduce((a, h) => a + (h.out ? 0 : h.tyres), 0), show = () => m.goal(...GOAL.pickups(left()), { left, way: false, nudge: NUDGE.nails }); show(); m.chat([RIDE.calm, CHASE.nails]);
+  const left = () => hunts.reduce((a, h) => a + (h.out ? 0 : h.tyres), 0), show = () => m.goal(...GOAL.pickups(left()), { left, way: false, nudge: NUDGE.nails }); show(); m.warn(CHASE.nails); m.chat([RIDE.calm]);
   m.teach('road-nails', TEACH.nails, { when: () => cool <= 0 && hunts.some((h) => !h.out && behind(h.v) > 0 && behind(h.v) < 17), done: () => last > 0 });
   /** metres behind his bumper, below zero beside or before him */ const behind = (v: Vehicle) => { const dx = car.position.x - v.position.x, dz = car.position.z - v.position.z, a = dx * Math.sin(car.yaw) + dz * Math.cos(car.yaw), b = Math.abs(dx * Math.cos(car.yaw) - dz * Math.sin(car.yaw)); return b < 5 ? a - 6.2 : -1; };
   /** One of them comes to his bumper, the other waits further back. After a while, or after a hit, they change places. */
@@ -52,7 +52,7 @@ export async function fight(m: Run, car: Vehicle, road: Road, van: Van, end: num
     });
     const w = car.yaw - yaw0; yaw0 = car.yaw; const swing = (Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) / Math.max(dt, 1e-3)) * own; steady += ((swing < 2.2 && own > 5 ? 1 : 0) - steady) * Math.min(1, dt * 3); const won = mate.update(dt, hunts.filter((h) => !h.out && h.rest <= 0).map((h) => h.v), steady), h = hunts.find((q) => q.v === won); if (h) { m.remark(RIDE.hit); hit(h); }
     grab = close ? grab + dt : Math.max(0, grab - dt * 3); if (grab > 2.5) g.ui.meter(METER.grab, 12 - grab, 9.5); else g.ui.meter(METER.aim, mate.k); if (grab > 12) m.fail(...LOST.held); if (at < end) m.fail(...LOST.gone); return left() === 0;
-  }); m.did(); g.ui.meter(null); m.chat([CHASE.both]);
+  }); m.did(); g.ui.meter(null); m.warn(CHASE.both);
 }
 /** Until the van stands behind him. */
 export async function block(m: Run, car: Vehicle, road: Road, van: Van, end: number) {

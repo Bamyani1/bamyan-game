@@ -15,9 +15,9 @@ export const MATE = { name: 'Latif', dari: 'لطیف', model: 'man_a' as const, 
 /** His brother, a grown man: the engineer who built the telephones and the radio of the country. They took him on the night they came. */
 export const TAKEN = { name: 'Enayat', dari: 'عنایت' };
 /** The guns on the roll cage of the buggy. */
-export const ARMS: Record<string, [string, string]> = { mate: ['Your friend mans the gun', 'رفیقت پشت سلاح است'], mateKeys: ['Hold {RightClick} to take it yourself.', '{RightClick} را محکم بگیر تا خودت بگیری.'], matePad: ['Hold {LB} to take it yourself.', '{LB} را محکم بگیر تا خودت بگیری.'], m2: ['Machine gun', 'ماشیندار'], mk19: ['Grenade launcher', 'بم‌انداز'], full: ['Ammunition is full again', 'مرمی دوباره پوره شد'],
-  title: ['Guns on the buggy', 'سلاح موتر صحرایی'], keys: ['{Click} shoots, {RightClick} aims, {Q} changes the gun.', '{Click} فیر می‌کند، {RightClick} نشان می‌گیرد، {Q} سلاح را تبدیل می‌کند.'], pad: ['{RB} shoots, {LB} aims, {Y} changes the gun.', '{RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند.'] };
+export const ARMS: Record<string, [string, string]> = { mate: ['Your friend is on the gun', 'رفیقت پشت سلاح است'], mateKeys: ['Hold {RightClick} to take it yourself.', '{RightClick} را محکم بگیر تا خودت بگیری.'], matePad: ['Hold {LB} to take it yourself.', '{LB} را محکم بگیر تا خودت بگیری.'], m2: ['Machine gun', 'ماشیندار'], mk19: ['Grenade launcher', 'بم‌انداز'], full: ['Ammunition is full again', 'مرمی دوباره پوره شد'],
+  title: ['Guns on the buggy', 'سلاح موتر صحرایی'], keys: ['{Click} shoots, {RightClick} aims, {Q} switches guns.', '{Click} فیر می‌کند، {RightClick} نشان می‌گیرد، {Q} سلاح را تبدیل می‌کند.'], pad: ['{RB} shoots, {LB} aims, {Y} changes the gun.', '{RB} فیر می‌کند، {LB} نشان می‌گیرد، {Y} سلاح را تبدیل می‌کند.'] };
 /** What the cards at the end of more than one mission count. */
-export const COUNT = { time: ['Time', 'وقت'], seen: ['Times seen', 'چند بار ترا دیدند'], hit: ['Shots that hit', 'فیرهایی که خورد'], trucks: ['Gun trucks stopped', 'موترهای ماشیندار که ایستاد شد'] } satisfies Record<string, [string, string]>;
+export const COUNT = { time: ['Time', 'وقت'], seen: ['Times seen', 'چند بار ترا دیدند'], hit: ['Shots on target', 'فیرهایی که خورد'], trucks: ['Gun trucks stopped', 'موترهای ماشیندار که ایستاد شد'] } satisfies Record<string, [string, string]>;
 /** Who, what, in Dari, and how many seconds it stands. */
 export type Line = [who: string, text: string, dari: string, secs: number];

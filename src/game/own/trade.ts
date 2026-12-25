@@ -52,11 +52,11 @@ export class Trade extends Bagging {
     this.g.ui.hush(); void this.g.ui.say(this.post.who, !r ? ['How will you carry the bags? Come back with a vehicle of your own.', 'بوجی‌ها را چطور می‌بری؟ با موتر خودت بیا.'] : b && this.L.log[this.post.id] ? [`They pay more for ${freight(b.id).name.toLowerCase()} in ${b.to.place}.`, `${freight(b.id).dari} را در ${b.to.fa} قیمت‌تر می‌خرند.`] : this.post.hello, undefined, 4.5);
   }
   protected into(id: string, first: boolean) {
-    const r = this.ride; if (!r) return; if (this.full(r)) { if (first) this.g.ui.toast(['Full', 'پر است'], this.loadText(r)); return; } const a = this.mk.ask(this.post, id, this.friend); if (!this.L.spend(a)) { if (first) { this.g.ui.hush(); void this.g.ui.say(this.post.who, ['You do not have enough money. I do not sell on credit.', 'پیسه‌ات کم است. قرض نمی‌دهم.'], undefined, 2.8); } return; }
+    const r = this.ride; if (!r) return; if (this.full(r)) { if (first) this.g.ui.toast(['Full', 'پر است'], this.loadText(r)); return; } const a = this.mk.ask(this.post, id, this.friend); if (!this.L.spend(a)) { if (first) { this.g.ui.hush(); void this.g.ui.say(this.post.who, ['You don\'t have enough money. I don\'t give credit.', 'پیسه‌ات کم است. قرض نمی‌دهم.'], undefined, 2.8); } return; }
     put((r.load ??= {}), id, 1, a); this.mk.moved(this.post, id, 1); this.changed('load_up'); this.L.store();
   }
   protected out(id: string, first: boolean) {
-    const r = this.ride; if (!r?.load?.[id]) { if (first && r) this.g.ui.toast([freight(id).name, freight(id).dari], ['You have none with you.', 'هیچ همرایت نیست.']); return; } const b = this.mk.bid(this.post, id, this.friend), c = take(r.load, id, 1); this.mk.moved(this.post, id, -1); this.made += b - c; this.sold++; this.L.save.money += b; this.g.audio.play('ui_pay', { vol: 0.5 }); this.changed('load_down'); this.L.store();
+    const r = this.ride; if (!r?.load?.[id]) { if (first && r) this.g.ui.toast([freight(id).name, freight(id).dari], ['You don\'t have any with you.', 'هیچ همرایت نیست.']); return; } const b = this.mk.bid(this.post, id, this.friend), c = take(r.load, id, 1); this.mk.moved(this.post, id, -1); this.made += b - c; this.sold++; this.L.save.money += b; this.g.audio.play('ui_pay', { vol: 0.5 }); this.changed('load_down'); this.L.store();
   }
   private sold = 0;
   protected panel() {

@@ -11,7 +11,7 @@ import type { Mate, Team } from './mate';
 import { ALL, DEEDS, SIGNS, TEACH, THERE, type Sign } from './words';
 /** Arm signs to the friends, all on one key. A tap gives the sign that stands beside the key; held, four signs lie round the middle of the screen and the look chooses one. The camera stands still meanwhile. */
 const KEY = 'KeyZ', TAP = 0.24, NEAR = 3, FAR = 45, PULL = 130, PICK = 42, WAVE = 1.15, { sin, cos, abs, min, max, hypot, atan2, PI } = Math;
-export const SIGN: Row[] = [[['Z'], 'Arm sign to your friends', ['D-pad down']], [['Hold Z'], 'Choose the sign: come, stay, go there, fire', ['Hold D-pad down']]];
+export const SIGN: Row[] = [[['Z'], 'Hand signal to your friends', ['D-pad down']], [['Hold Z'], 'Choose the signal: come, stay, go there, fire', ['Hold D-pad down']]];
 const CSS = `
 .s-hud{position:absolute;inset:0;transition:opacity .25s;text-shadow:var(--sh)}.s-hud.off{opacity:0}
 .s-team{position:absolute;left:2rem;bottom:21.8rem;display:flex;flex-direction:column;gap:.34rem;font-size:1.02rem}
