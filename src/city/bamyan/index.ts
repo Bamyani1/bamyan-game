@@ -1,4 +1,4 @@
-/** Bamyan: the town square made by hand, the valleys around it and the lakes of Band-e Amir. Everything the game had before there were cities. */
+/** Bamyan: the hand-made town square, its valleys and the lakes. */
 import type { City } from '../types';
 const city: City = {
   id: 'bamyan', name: ['Bamyan', 'بامیان'], frame: { lat: 34.823, lon: 67.829, i: 2, k: 2 }, base: 2490, core: 4, data: '', tiles: 'valley', modules: null,
