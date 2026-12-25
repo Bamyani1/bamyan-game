@@ -8,9 +8,9 @@ export interface Trip { city: CityId; from: CityId; at: Spot | null; hour: numbe
 const note = (): Trip | null => { try { const t = JSON.parse(sessionStorage.getItem(TRIP) ?? 'null') as Trip | null; return t && t.city in LIST ? t : null; } catch { return null; } };
 /** The city of this page. Set by pick() before anything of the world is loaded. */
 export let here: City;
-/** ?city= decides, then a journey that is under way, then Bamyan. Loads the record of that city alone. */
+/** ?city= decides, else Bamyan: the address alone says which city a page shows, so loading it again never changes the city. Loads the record of that city alone. */
 export async function pick(q: URLSearchParams): Promise<City> {
-  const asked = q.get('city') as CityId | null, id = asked && LIST[asked] ? asked : asked ? 'bamyan' : (note()?.city ?? 'bamyan'); if (asked && !LIST[asked]) console.warn(`no city "${asked}" in this build: Bamyan instead`);
+  const asked = q.get('city') as CityId | null, id = asked && LIST[asked] ? asked : 'bamyan'; if (asked && !LIST[asked]) console.warn(`no city "${asked}" in this build: Bamyan instead`);
   here = (await (LIST[id] ?? LIST.bamyan)!()).default; return here;
 }
 /** Degrees to the metres of a city, and back. The same two lines as Frame.xz in tools/geo/city/frame.py. */
@@ -34,6 +34,8 @@ export function travel(to: CityId, hour: number, at: Spot | null = null) {
   try { sessionStorage.setItem(TRIP, JSON.stringify({ city: to, from: here.id, at, hour } satisfies Trip)); } catch { /* no room: he arrives at the city's own spot, through the title */ }
   const u = new URL(location.href); if (to === 'bamyan') u.searchParams.delete('city'); else u.searchParams.set('city', to); for (const k of ['mission', 'step', 'cam']) u.searchParams.delete(k); location.assign(u.href);
 }
+/** The files of this city are not in this build: back to Bamyan, and no journey goes on. */
+export function turnBack() { try { sessionStorage.removeItem(TRIP); } catch { /* nothing to forget */ } const u = new URL(location.href); u.searchParams.delete('city'); location.replace(u.href); }
 /** Is somebody on his way to this city? Asked by the menu, which then shows no title. */
 export const coming = () => note()?.city === here.id;
 /** The journey that ends in this page; told once. */
