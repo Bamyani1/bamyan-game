@@ -83,7 +83,7 @@ export const GOAL = {
   come: [['Go to Gorgak', 'پیش گرگک برو'], ['He howled below the caves.', 'از زیر مغاره‌ها زوزه کشید.']],
   give: [['Give Gorgak the bread', 'نان را به گرگک بده'], ['Go close and press {E}.', 'نزدیکش برو و {E} را بزن.']],
   look: [['Send Gorgak to look at the men', 'گرگک را روان کن که نفرها را ببیند'], ['Press {1}. He runs ahead, comes back, and you see where they are.', '{1} را بزن. پیش می‌دود، پس می‌آید، و تو می‌بینی کجا استند.']],
-  choose: [['Choose how to get past the two hunters', 'انتخاب کن که چطور از پیش دو شکارچی تیر شوی'], ['{2} Gorgak barks far away and they run after him: no fight. {3} Gorgak pulls one man down and you fight the other.', '{2} گرگک دورتر عو می‌زند و آن‌ها دنبالش می‌دوند: جنگ نیست. {3} گرگک یک نفر را می‌اندازد و تو با دیگرش می‌جنگی.']],
+  choose: [['Choose how to get past the two hunters', 'انتخاب کن که چطور از پیش دو شکارچی تیر شوی'], ['{2} Gorgak lures them away: no fight. {3} Gorgak pulls one down: you fight the other.', '{2} گرگک دورشان می‌برد: جنگ نیست. {3} گرگک یکی را می‌اندازد: تو با دیگرش می‌جنگی.']],
   slip: [['Go to the wheel tracks', 'پیش جای تایرها برو'], ['The hunters are looking for Gorgak on the other side. Go now.', 'شکارچی‌ها آن طرف گرگک را می‌پالند. حالا برو.']],
   fight: [['Beat the two hunters', 'دو شکارچی را بزن'], ['{Click} to punch, {RightClick} to hit hard, {Q} to guard. Gorgak helps you.', '{Click} مشت، {RightClick} مشت محکم، {Q} دفاع. گرگک کمکت می‌کند.']],
   smell: [['Let Gorgak smell the wheel tracks', 'بمان که گرگک جای تایرها را بوی بگیرد'], ['Go to the wheel tracks and press {E}.', 'پیش جای تایرها برو و {E} را بزن.']],
