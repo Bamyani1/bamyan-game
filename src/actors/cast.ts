@@ -12,7 +12,7 @@ export const CAST = {
   /** 27, commander of Bamyan, a boy of the valley: broad and well fed, all in dark cloth, the army's ink on head and shoulder */
   qader: role(62, 'man_c', { m: 'h_beard+man_c', shirt: 0x4a4c48, legs: 0x3c3c3a, over: 0x2a2a2c, wrap: INK, hat: INK, age: 0.12, dust: 0.05, build: [1.04, 1.1] }),
   /** the leader: tall, clean, educated; grey in the beard, a long plain chapan */
-  sardar: role(63, 'man_c', { m: 'man_c+c_chapan', shirt: 0xf2ece0, legs: 0xf2ece0, over: 0x4a4c56, hat: 0x3a3c42, age: 0.65, build: [1.06, 0.99] }),
+  sardar: role(63, 'man_c', { m: 'h_white+c_chapan', shirt: 0xf2ece0, legs: 0xf2ece0, over: 0x4a4c56, hat: 0x3a3c42, age: 0.65, build: [1.06, 0.99] }),
   /** the marksman from Herat: young, a dark cap and an old field jacket */
   ali: role(64, 'man_a', { m: 'h_curly+c_coat', shirt: 0x7a7c74, legs: 0x4e4a40, over: 0x4d5440, stubble: 0.55, age: 0.15, build: [0.99, 0.96] }),
   /** ran a secret school in Kabul: dark blue tunic, sand-coloured scarf */
