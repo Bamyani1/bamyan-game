@@ -17,6 +17,7 @@ for n in man_b man_c elder_man boy looter_a; do py vest man_b man_b_vest 512 "$O
 for n in hero c_plain c_coat c_chapan man_a man_b man_c elder_man looter_a boy; do node "$D/open.mjs" "$A/$n.glb" "$WORK/$n"; for x in c n; do py calm "$WORK/${n}_body_$x.webp" "$WORK/${n}_$x.webp" 88; done; node "$D/tex.mjs" "$A/$n.glb" body_c="$WORK/${n}_c.webp" body_n="$WORK/${n}_n.webp"; done
 for n in coat chapan; do node "$D/smooth.mjs" "$A/c_$n.glb" c_${n}_coat; done
 # Jan's head: an even skin, the painted cap of hair lower, softer shade; then his hair is grown again
+node "$D/open.mjs" "$A/hero.glb" "$O/hero"; python3 -I "$D/seam.py" "$O/hero.json" _body "$O/hero_body_c.webp" "$O/hero_b.webp" 1920,1200,1992,1335 1505,1200,1540,1262 50,1150,135,1310 505,1150,550,1310; node "$D/tex.mjs" "$A/hero.glb" body_c="$O/hero_b.webp"
 node "$D/open.mjs" "$A/hero.glb" "$O/hero"; py tone "$O/hero_head_c.webp" "$O/hero_c.webp" 0.6 strip; python3 -I "$D/paint.py" "$O/hero_c.webp" "$O/hero_c.webp"; py scalp "$O/hero.json" "$O/hero_head_c.webp" "$O/hero_scalp.json"; bl heads hero 1024 32; py gloss hero 1024
 node "$D/points.mjs" "$A/hero.glb" "$O/hero_scalp.json" "$A/hero.glb" _head; node "$D/tex.mjs" "$A/hero.glb" head_c="$O/hero_c.webp" head_orm="$O/hero_orm.webp"; echo "now run hair.mjs for the hero"
 for n in hero c_plain man_a man_b man_c elder_man looter_a boy; do node "$D/sleeves.mjs" "$A/$n.glb"; done; for n in c_coat c_chapan; do node "$D/sleeves.mjs" "$A/$n.glb" 0.85; done
