@@ -7,7 +7,7 @@ export const FARMER = 'Old farmer', TEACHER = 'Teacher', MASON = 'Mason', GRANNY
 type Line = Said;
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   title: 'The Road North', dari: 'راه شمال', sub: ['Dusk. Drive past three posts and look at the gate of the Red City.', 'شام. از سه پوسته تیر شو و دروازه شهر ضحاک را ببین.'],
-  why: ['They took Enayat north at six. We drive to the Red City and look whether the road is open.', 'عنایت را ساعت شش طرف شمال بردند. تا شهر ضحاک می‌رویم و می‌بینیم که راه باز است یا نی.'],
+  why: ['They took Enayat north. We drive to the Red City and look whether the road is open.', 'عنایت را طرف شمال بردند. تا شهر ضحاک می‌رویم و می‌بینیم که راه باز است یا نی.'],
 };
 export const HINT: Pair = ['Three posts on the road down the valley, and one question at each of them.', 'سه پوسته در راه پایین دره، و در هر کدام یک سوال.'];
 export const START = {
@@ -22,7 +22,7 @@ export const BOARD = {
   in: [N, 'Get in, all of you. We take everybody home.', 'همه بالا شوید. هر کس را خانه‌اش می‌رسانیم.'],
   nails: [L, 'The mechanic gave me a box of old nails. Who knows what they are good for.', 'مستری یک قطی میخ کهنه برایم داد. کی می‌داند به چی درد می‌خورد.'],
   trucker: [TRUCKER, 'My potatoes come straight from the field, full of dry earth. Behind me nobody sees his own hand.', 'کچالویم راست از زمین می‌آید، پر از خاک خشک. پشت سرم کسی دست خود را هم نمی‌بیند.'],
-  close: [TRUCKER, 'Stay close behind me. They open the pole for me, and it comes down fast.', 'نزدیک پشتم بمان. میله را برای من بالا می‌کنند، و زود پایین می‌آید.'],
+  close: [TRUCKER, 'Stay close behind me. They open the pole for me, and it comes down fast.', 'نزدیک پشتم بمان. میله را برای مه بالا می‌کنند، و زود پایین می‌آید.'],
   lights: [N, 'Lights off. From now on nobody sees us.', 'چراغ‌ها گل. حالا دیگر کسی ما را نمی‌بیند.'],
 } satisfies Record<string, Line>;
 /** The villages where they get out. The names are those of the real map. */
@@ -39,7 +39,7 @@ export const TELL: Record<string, Line[]> = {
   ],
   mason: [
     [MASON, 'My house is in Toopchi. I built it myself, and it stands straight.', 'خانه‌ام در توپچی است. خودم ساخته‌ام، و راست ایستاد است.'],
-    [MASON, 'When you see a straight wall, you are in Toopchi. That one is mine.', 'دیوار راست را که دیدی، در توپچی استی. همان از من است.'],
+    [MASON, 'When you see a straight wall, you are in Toopchi. That one is mine.', 'دیوار راست را که دیدی، در توپچی استی. همان از مه است.'],
     [MASON, 'There is my wall. Stop in Toopchi, please.', 'دیوارم آنجاست. لطفاً در توپچی ایستاد کن.'],
   ],
   granny: [
@@ -49,8 +49,8 @@ export const TELL: Record<string, Line[]> = {
 };
 /** What the grandmother plans for the last post: who sits beside the driver is asked about there. */
 export const SON = {
-  jan: [GRANNY, 'They look for young men. If they ask about Jan, say: he is my son, and he lives with me in Jarastooghi.', 'جوان‌ها را می‌پالند. اگر از جان پرسان کردند، بگو: بچه من است، و با من در جرستوقی زندگی می‌کند.'],
-  latif: [GRANNY, 'They look for young men. If they ask about Latif, say: he is my son, and he lives with me in Jarastooghi.', 'جوان‌ها را می‌پالند. اگر از لطیف پرسان کردند، بگو: بچه من است، و با من در جرستوقی زندگی می‌کند.'],
+  jan: [GRANNY, 'They look for young men. If they ask about Jan, say: he is my son, and he lives with me in Jarastooghi.', 'جوان‌ها را می‌پالند. اگر از جان پرسان کردند، بگو: بچه مه است، و با مه در جرستوقی زندگی می‌کند.'],
+  latif: [GRANNY, 'They look for young men. If they ask about Latif, say: he is my son, and he lives with me in Jarastooghi.', 'جوان‌ها را می‌پالند. اگر از لطیف پرسان کردند، بگو: بچه مه است، و با مه در جرستوقی زندگی می‌کند.'],
 } satisfies Record<string, Line>;
 export const ASK = {
   stop: [MAN, 'Stop! One question, then you drive on.', 'ایستاد شو! یک سوال، باز برو.'],
@@ -65,13 +65,13 @@ export const ASK = {
   son: [GRANNY, 'My son! And always hungry. Do you have bread for him?', 'بچیم است! و همیشه گشنه. شما نان دارید برایش؟'],
 } satisfies Record<string, Line>;
 export const BYE: Record<string, Line> = {
-  farmer: [FARMER, 'God bless you. There she stands and waits for me!', 'خیر ببینید. اونه، ایستاد است و منتظرم است!'],
-  teacher: [TEACHER, 'Thank you. Do not trust the gate at the Red City. Nobody came through it today.', 'تشکر. به دروازه شهر ضحاک باور نکنید. امروز هیچ‌کس از آن تیر نشد.'],
+  farmer: [FARMER, 'God bless you. There she stands and waits for me!', 'خیر ببینید. آنجاست، ایستاد است و انتظار مرا می‌کشد!'],
+  teacher: [TEACHER, 'Thank you. Do not trust the gate at the Red City. Nobody came through it today.', 'تشکر. به دروازه شهر ضحاک اعتماد نکنید. امروز هیچ‌کس از آن تیر نشد.'],
   mason: [MASON, 'If you ever need a wall that holds, ask for me.', 'اگر روزی دیوار محکم کار داشتید، مرا پرسان کنید.'],
   granny: [GRANNY, 'You are both my sons now. Come home alive.', 'حالا هر دوی شما بچه‌هایم استید. زنده پس بیایید.'],
 };
 export const DUST = {
-  how: [L, 'As long as we are in his dust, nobody sees us. Not too close, or he hears us.', 'تا که در گردش باشیم، کسی ما را نمی‌بیند. زیاد نزدیک نی، که صدای ما را می‌شنود.'],
+  how: [L, 'As long as we are in his dust, nobody sees us. Not too close, or he hears us.', 'تا که در گردش باشیم، کسی ما را نمی‌بیند. زیاد نزدیک نرو، که صدای ما را می‌شنود.'],
   post: [N, 'The post! Close behind him now.', 'پوسته! حالا نزدیک پشتش بمان.'],
   past: [L, 'We are through. They counted one truck.', 'تیر شدیم. یک لاری حساب کردند.'],
   third: [L, 'That was the last one. Now only the gate.', 'این آخری بود. حالا تنها دروازه مانده.'],
@@ -83,17 +83,17 @@ export const DUST = {
   eat: [N, 'When he is free we eat. All three of us.', 'وقتی او آزاد شد، نان می‌خوریم. هر سه ما.'],
 } satisfies Record<string, Line>;
 export const GATE = {
-  stop: [N, 'That is the Red City. No further with the car. We look from here.', 'این شهر ضحاک است. با موتر پیشتر نی. از اینجا می‌بینیم.'],
-  shut: [N, 'The gate is shut. Two pickups with guns, and a grey van.', 'دروازه بسته است. دو پیکپ با توپ، و یک موتر خاکستری.'],
+  stop: [N, 'That is the Red City. No further with the car. We look from here.', 'این شهر ضحاک است. با موتر پیش‌تر نمی‌رویم. از اینجا می‌بینیم.'],
+  shut: [N, 'The gate is shut. Two pickups with guns, and a grey van.', 'دروازه بسته است. دو پیکپ با ماشیندار، و یک موتر خاکستری.'],
   van: [L, `There are people in the van! ${TAKEN.name} could be in it. We drive through, now!`, `در آن موتر آدم است! شاید ${TAKEN.dari} هم باشد. همین حالا تیر می‌شویم!`],
-  no: [N, 'Two guns against one car. We would be dead before the pole. No.', 'دو توپ در برابر یک موتر. پیش از میله می‌مردیم. نی.'],
-  brother: [L, 'He is my brother, Jan. Not yours.', 'او برادر من است، جان. نی از تو.'],
+  no: [N, 'Two guns against one car. We would be dead before the pole. No.', 'دو ماشیندار در برابر یک موتر. پیش از میله می‌مردیم. نی.'],
+  brother: [L, 'He is my brother, Jan. Not yours.', 'او برادر مه است، جان. از تو نیست.'],
   seen: [MAN, 'There, on the road! Who is that? Bring me that car!', 'آنجا، سر سرک! او کی است؟ آن موتر را برایم بیارید!'],
   run: [N, 'They have seen us. Into the car, and home!', 'ما را دیدند. در موتر، و خانه!'],
 } satisfies Record<string, Line>;
 export const CHASE = {
   why: [L, 'They do not shoot. Their own van is right behind them, with the prisoners.', 'فیر نمی‌کنند. موتر خودشان با بندی‌ها پشت سرشان است.'],
-  nails: [N, 'The nails! Let a pickup come close, then throw. But never in front of the van!', 'میخ‌ها! بمان که یک پیکپ نزدیک شود، باز پرتاب کن. مگر پیش آن موتر هیچ وقت نی!'],
+  nails: [N, 'The nails! Let a pickup come close, then throw. But never in front of the van!', 'میخ‌ها! بمان که یک پیکپ نزدیک شود، باز پرتاب کن. مگر هیچ وقت پیش آن موتر پرتاب نکن!'],
   tyre: [L, 'One tyre burst! It falls back. It will come again.', 'یک تایرش کفید! پس می‌ماند. باز می‌آید.'],
   one: [L, 'That one stands! Now the other pickup.', 'این یکی ایستاد شد! حالا پیکپ دیگر.'],
   both: [N, 'Both stand still. Now the van. Get in front of it and brake slowly. There are people in it.', 'هر دو ایستاد شدند. حالا آن موتر. پیشش شو و آهسته برک بگیر. در آن آدم است.'],
@@ -104,7 +104,7 @@ export const CHASE = {
 export const FREE = {
   open: [L, `${TAKEN.name}? ${TAKEN.name}!`, `${TAKEN.dari}؟ ${TAKEN.dari}!`],
   three: [NURSE, 'We are three. A nurse, a postman and a shepherd. There is nobody else in here.', 'ما سه نفر استیم. یک نرس، یک پسته‌رسان و یک چوپان. کس دیگر اینجا نیست.'],
-  not: [POSTMAN, `I know ${TAKEN.name}. We have not seen him, not in this van and not at the gate.`, `عنایت را می‌شناسم. ما او را ندیده‌ایم، نی در این موتر و نی پیش دروازه.`],
+  not: [POSTMAN, `I know ${TAKEN.name}. We have not seen him, not in this van and not at the gate.`, `عنایت را می‌شناسم. ما او را ندیده‌ایم، نه در این موتر و نه پیش دروازه.`],
   path: [SHEPHERD, 'I went over the hills, on the shepherds\' path. Guards stood there too. Who told them of it?', 'مه از راه چوپان‌ها از سر کوه رفتم. آنجا هم پیره‌دار بود. کی برای‌شان گفته؟'],
   boys: [N, `Three boys knew that path. You, I, and ${B}. He remembered it.`, `سه بچه آن راه را بلد بودند. تو، مه، و ${THEM.bossDari}. یادش بود.`],
   chose: [L, 'We could have driven through. You chose the valley.', 'می‌توانستیم تیر شویم. تو دره را گرفتی.'],
@@ -153,7 +153,7 @@ export const LOST = {
   bump: [['The truck driver stopped, and the guards came to look.', 'لاری‌وان ایستاد شد، و پیره‌دارها به دیدن آمدند.'], ['Do not touch the truck. Stay at least 14 m behind it.', 'به لاری نزن. حداقل ۱۴ متر پشتش بمان.']],
   wreck: [['Your car is broken, and they were behind you.', 'موترت شکست، و آن‌ها پشتت بودند.'], ['Stay on the road and do not let them push you.', 'سر سرک بمان و نمان که تیله‌ات کنند.']],
   held: [['They pulled you out of the car.', 'از موتر کشیدندت.'], ['Do not stop. They cannot open your door while you drive.', 'ایستاد نشو. وقتی روان باشی، دروازه‌ات را باز نمی‌توانند.']],
-  people: [['The nails lay in front of the van, and it went off the road with the prisoners in it.', 'میخ‌ها پیش موتر افتاد، و با بندی‌ها از سرک برآمد.'], ['Throw only when a pickup is right behind you, not the grey van.', 'تنها وقتی پرتاب کن که پیکپ پشتت باشد، نی موتر خاکستری.']],
+  people: [['The nails lay in front of the van, and it went off the road with the prisoners in it.', 'میخ‌ها پیش موتر افتاد، و با بندی‌ها از سرک برآمد.'], ['Throw only when a pickup is right behind you, not the grey van.', 'تنها وقتی پرتاب کن که پیکپ پشتت باشد، نه موتر خاکستری.']],
   gone: [['The grey van got away with the prisoners.', 'موتر خاکستری با بندی‌ها گریخت.'], ['Stay near it on the road. It follows the same way home.', 'در سرک نزدیکش بمان. راه او هم همین است.']],
 } satisfies Record<string, [Pair, Pair]>;
 export const FACTS = { way: ['Way', 'راه'], van: 'The van', truck: 'In the dust', wrong: ['Wrong answers', 'جواب‌های غلط'], free: ['Freed', 'آزادشده'] };
