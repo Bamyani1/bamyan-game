@@ -141,7 +141,7 @@ export const BOARD = {
   notKaka: ["This is not Kaka's telephone. Kaka's lamp is the one that blinks.", 'این تیلفون کاکا نیست. چراغ کاکا همان است که چشمک می‌زند.'],
 } satisfies Record<string, Pair>;
 export const PAPER = {
-  title: ['Order: find the words with a wrong letter', 'امر: کلمه‌هایی را پیدا کن که یک حرف‌شان غلط است'], choose: ['Choose a word', 'یک کلمه را انتخاب کن'], pick: ['This word is wrong', 'این کلمه غلط است'], letters: ['The wrong letters', 'حرف‌های غلط'],
+  title: ['The order from Mazar', 'امر از مزار'], choose: ['Choose a word', 'یک کلمه را انتخاب کن'], pick: ['This word is wrong', 'این کلمه غلط است'], letters: ['The wrong letters', 'حرف‌های غلط'],
   either: ['Both sheets say the same. One of them is enough.', 'هر دو ورق یک چیز می‌گوید. یکی کافی است.'],
   right: ['This word is written correctly. Look for a word with one letter that does not belong.', 'این کلمه درست نوشته شده. کلمه‌ای را پیدا کن که یک حرفش جایش نیست.'],
   help: ['Look at the word with the line under it.', 'کلمه‌ای را ببین که زیرش خط است.'],
