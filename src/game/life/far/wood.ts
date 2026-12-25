@@ -54,7 +54,7 @@ export class Wood extends Act {
   }
   private strike(top: number) {
     const [lo, hi] = this.band, p = this.w(0, top, Z), ok = this.off < 0.22, g = this.g; this.L.rest(-0.45); this.u = 0; if (this.chips) { this.chips.o.position.set(0, top, Z); this.chips.update(1, true, 0.6); } g.audio.play('hammer', { pos: p, rate: 0.55, vol: 0.9 });
-    if (!ok || this.power < lo) { this.mode = 'stuck'; this.weak = Math.min(0.3, this.weak + (ok ? 0.14 : 0.05)); g.ui.toast(ok ? ['It sticks', 'تبر بند ماند'] : ['Wrong side', 'طرف غلط'], ok ? ['The crack is wider now. Lift the axe a little higher.', 'درزش حالا کلان‌تر است. تبر را کمی بالاتر ببر.'] : ['Turn the crack towards you with A and D.', 'با {A} و {D} درز را طرف خودت دور بده.']); return; }
+    if (!ok || this.power < lo) { this.mode = 'stuck'; this.weak = Math.min(0.3, this.weak + (ok ? 0.14 : 0.05)); g.ui.toast(ok ? ['It\'s stuck', 'تبر بند ماند'] : ['Wrong side', 'طرف غلط'], ok ? ['The crack is wider now. Lift the axe a little higher.', 'درزش حالا کلان‌تر است. تبر را کمی بالاتر ببر.'] : ['Turn the crack towards you with A and D.', 'با {A} و {D} درز را طرف خودت دور بده.']); return; }
     if (!this.weak && this.power <= hi) this.clean++; else if (this.power > hi) { g.audio.play('load_down', { pos: p, vol: 0.8 }); g.ui.toast(['Too hard', 'بسیار محکم'], ['A thin log needs a lower swing.', 'کنده باریک را از پایین‌تر بزن.']); } this.mode = 'split'; this.one!.removeFromParent(); this.one!.geometry.dispose(); this.one = null; this.bits = [0, 1].map((k) => { const o = this.piece(this.n * 2 + k); o.position.set(0, BLOCK, Z); o.rotation.y = k ? Math.PI : 0; g.engine.adopt(o); return o; }); g.audio.play('load_down', { pos: p, vol: 0.6, rate: 1.4 });
   }
   private finish() { this.reward(); this.L.stop(); }

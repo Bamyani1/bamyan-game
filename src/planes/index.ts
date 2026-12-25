@@ -39,7 +39,7 @@ class Pilot {
     this.dials ??= new Dials((g.ui as unknown as { hudEl: HTMLElement }).hudEl, () => g.settings.dari); this.dials.show(true); this.sound.start(p);
   }
   private async alight() {
-    const p = this.cur!, g = this.g, f = p.f, s = p.to(p.t.seat.stand, V()); if (g.world.end && g.world.end.room(s.x, s.z) <= 5) return void g.ui.toast(['No way on from here', 'از اینجا راه پیش نیست'], ['Nobody can walk away from this place. Take off again.', 'از اینجا پیاده رفته نمی‌شود. دوباره پرواز کن.']);
+    const p = this.cur!, g = this.g, f = p.f, s = p.to(p.t.seat.stand, V()); if (g.world.end && g.world.end.room(s.x, s.z) <= 5) return void g.ui.toast(['You can\'t get out here', 'از اینجا راه پیش نیست'], ['There is no way out on foot. Take off again.', 'از اینجا پیاده رفته نمی‌شود. دوباره پرواز کن.']);
     this.state = 'out'; this.u = 1; this.sits = true; this.feet = null; this.sound.stop(); this.want.throttle = 0; g.ui.prompt(null); this.screen(false); p.body.doorTo = 1; g.audio.play('door_open', { pos: f.p }); const y = this.air.ground(s.x, s.z, s.y + 0.5); this.from.set(s.x, y, s.z); this.fromQ.setFromAxisAngle(UP, f.yaw + Math.PI / 2); await this.until(() => this.u <= 0, 7); if (this.cur !== p) return; const yaw = f.yaw + Math.PI / 2; this.leave(false); this.hero.place(this.from.x, this.from.y, this.from.z, yaw);
   }
   /** Back to the ordinary view and screen. */
@@ -53,7 +53,7 @@ class Pilot {
   private async crash(why: string) {
     this.why = why;
     const g = this.g, p = this.cur!, P = this.hero; this.state = 'crash'; this.shake = 1.4; g.audio.play('crash_heavy', { pos: p.f.p }); g.ui.prompt(null); this.sound.stop(0.1); await g.ui.fade(1, 0.35); if (this.cur !== p) return void g.ui.fade(0, 0.4);
-    this.leave(true); const s = p.to(_a.copy(p.t.seat.stand).setX(p.t.seat.stand.x + 2.3), V()); g.player.teleport(s.x, s.z, p.f.yaw - Math.PI / 2); g.ui.toast(['That was the end of the flight', 'پرواز همینجا خلاص شد'], ['Nobody was hurt. The plane stands at the airport again.', 'هیچ کس افگار نشد. طیاره باز در میدان هوایی ایستاد است.']); await g.ui.fade(0, 0.7);
+    this.leave(true); const s = p.to(_a.copy(p.t.seat.stand).setX(p.t.seat.stand.x + 2.3), V()); g.player.teleport(s.x, s.z, p.f.yaw - Math.PI / 2); g.ui.toast(['The flight is over', 'پرواز همینجا خلاص شد'], ['Nobody was hurt. The plane is back at the airport.', 'هیچ کس افگار نشد. طیاره باز در میدان هوایی ایستاد است.']); await g.ui.fade(0, 0.7);
   }
   /** His feet go where the seat goes. */
   private carry() { const f = this.cur!.f; this.seat.p.copy(this.state === 'fly' || this.state === 'crash' ? this.cur!.to(_a.copy(this.cur!.t.seat.hips).setY(0.5), _b) : this.from); this.seat.yaw = this.state === 'fly' ? f.yaw : this.g.player.yaw; }
@@ -66,7 +66,7 @@ class Pilot {
     if (Math.abs(bank) > 0.05 || Math.abs(climb) > 0.05 || pad) this.mouse = false; if (f.rolling && f.air < 14) this.mouse = false; w.aim = this.mouse ? this.aim : null; if (!m.right && !(m.dx || m.dy)) this.look.t += dt; if (this.look.t > (pad ? 0.9 : 0.5)) { const e = Math.exp(-3.5 * dt); this.look.yaw *= e; this.look.pitch *= e; }
     if (on && i.pressed('KeyV')) { this.view = (this.view + 1) % 3; this.glide = 0; }
     // past the last ground of the map the plane turns round by itself
-    const out = this.air.beyond(f.p.x, f.p.z), far = out > 1100; if (far && !this.home) { this.home = true; g.ui.toast(['The map ends here', 'نقشه همینجا خلاص می‌شود'], ['The plane turns back to the valley.', 'طیاره پس طرف دره دور می‌خورد.']); } else if (this.home && out < 450) { this.home = false; this.mouse = false; }
+    const out = this.air.beyond(f.p.x, f.p.z), far = out > 1100; if (far && !this.home) { this.home = true; g.ui.toast(['The map ends here', 'نقشه همینجا خلاص می‌شود'], ['The plane is turning back to the valley.', 'طیاره پس طرف دره دور می‌خورد.']); } else if (this.home && out < 450) { this.home = false; this.mouse = false; }
     if (this.home) { const b = this.back(f); w.aim = { yaw: b, pitch: clamp((240 - f.high) * 0.002, -0.05, 0.3) }; w.throttle = Math.max(0.8, w.throttle); this.aim.yaw = f.yaw; }
     this.people(dt);
   }
@@ -80,8 +80,8 @@ class Pilot {
   private help() {
     const g = this.g, f = this.cur!.f, pad = g.input.usingPad, up = f.high > 3, want = f.rolling ? (f.air < 1 && this.aloft > 0 ? 'stop' : this.want.throttle > 0.5 ? 'run' : 'start') : this.aloft < 45 ? 'fly' : f.high < 60 && this.want.throttle < 0.45 ? 'land' : 'none', k = want + pad; if (k === this.told) return; this.told = k; if (want === 'none') return (g.ui as unknown as Hud).panel(null);
     const b = (n: string) => button(n), keys: [string, Pair][] = pad ? [[`${b('RT')} ${b('LT')}`, up ? ['Power', 'قوت ماشین'] : ['Power, brake', 'قوت ماشین، برک']], ['Stick', up ? ['Turn, nose up and down', 'دور بخور، نول بالا و پایین'] : ['Steer', 'دور بده']]] : [['W S', up ? ['Power', 'قوت ماشین'] : ['Power, brake', 'قوت ماشین، برک']], ['A D', up ? ['Turn', 'دور بخور'] : ['Steer', 'رخ بگردان']]]; const nose: [string, Pair] = pad ? ['Stick', ['Pull to lift the nose', 'کش کن که نولش بالا شود']] : ['Space C', ['Nose up, nose down', 'نول بالا، نول پایین']];
-    if (want === 'run') keys.push(nose); if (want === 'fly' && !pad) keys.push(nose, ['Mouse', ['Fly to where you look', 'طرفی که می‌بینی پرواز کن']]); if (want === 'land') keys.push(pad ? ['Stick', ['Nose up before you touch', 'پیش از نشستن نولش را بالا بگیر']] : ['Space', ['Nose up before you touch', 'پیش از نشستن نولش را بالا بگیر']]); keys.push([pad ? b('R3') : 'V', ['View', 'دید']]); if (want === 'start' || want === 'stop') keys.push([pad ? b('Y') : 'E', ['Get out', 'پایین شو']]);
-    (g.ui as unknown as Hud).panel({ title: ['Plane', 'طیاره'], keys, note: want === 'run' ? [`Lift the nose at ${this.cur!.t.lift} km/h.`, `در ${this.cur!.t.lift} کیلومتر در ساعت نولش را بالا کن.`] : want === 'land' ? ['Little power, wings level, slowly down to the runway.', 'قوت کم، بال‌ها برابر، آهسته طرف جای نشستن طیاره پایین شو.'] : undefined });
+    if (want === 'run') keys.push(nose); if (want === 'fly' && !pad) keys.push(nose, ['Mouse', ['Fly to where you look', 'طرفی که می‌بینی پرواز کن']]); if (want === 'land') keys.push(pad ? ['Stick', ['Nose up before you touch down', 'پیش از نشستن نولش را بالا بگیر']] : ['Space', ['Nose up before you touch down', 'پیش از نشستن نولش را بالا بگیر']]); keys.push([pad ? b('R3') : 'V', ['View', 'دید']]); if (want === 'start' || want === 'stop') keys.push([pad ? b('Y') : 'E', ['Get out', 'پایین شو']]);
+    (g.ui as unknown as Hud).panel({ title: ['Plane', 'طیاره'], keys, note: want === 'run' ? [`Lift the nose at ${this.cur!.t.lift} km/h.`, `در ${this.cur!.t.lift} کیلومتر در ساعت نولش را بالا کن.`] : want === 'land' ? ['Low power, wings level, gently down to the runway.', 'قوت کم، بال‌ها برابر، آهسته طرف جای نشستن طیاره پایین شو.'] : undefined });
   }
   update(dt: number) {
     if (this.state === 'none' && this.g.ui.blocking !== true && this.g.input.pressed('KeyF')) { const n = this.g.interact.current?.id ?? ''; if (n.startsWith('plane-')) void this.board(this.planes[+n.slice(6) - 1]); } /* the button that gets him into a car */

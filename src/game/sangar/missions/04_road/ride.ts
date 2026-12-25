@@ -83,7 +83,7 @@ export async function shootout(m: Run, bed: Bed, road: Road, van: Van, foes: Gun
   const stop = (f: Foe) => { f.out = true; f.time = 0; f.t.still = true; war.fighters.remove(f.t); g.ui.unmark(f.t.id); if (!f.t.fate || f.t.fate === 'gunner') limp(f.v, road); change(7); if (left()) { m.remark(CHASE.one); show(); } };
   const deaf = m.on('combat:land', (e) => {
     if (e.by !== war.me) return; const from = g.camera.position; if (grey(van.v, e.at)) { if (++bad > 2) m.fail(...LOST.shot); else m.chat([RIDE.van]); return; }
-    for (const f of list) { if (f.out) continue; const k = met(f.v, from, e.at); if (!k) continue; if (!Q.includes(k)) { if (t - low > 14) { low = t; m.remark(RIDE.lower); } return; } f.need--; g.audio.play(k === 'tyre' ? 'tyre_burst' : 'crash_light', { pos: f.v.position }); f.v.body.applyTorqueImpulse({ x: 0, y: (Math.random() < 0.5 ? -1 : 1) * 1300, z: 0 }, true); if (k === 'front') (f.v as { health: number }).health = 150; if (f.need <= 0) return stop(f); f.rest = 6; change(3); if (++talk < 3) m.remark(k === 'tyre' ? CHASE.tyre : RIDE.front); return show(); }
+    for (const f of list) { if (f.out) continue; const k = met(f.v, from, e.at); if (!k) continue; if (!Q.includes(k)) { if (t - low > 14) { low = t; m.warn(RIDE.lower); } return; } f.need--; g.audio.play(k === 'tyre' ? 'tyre_burst' : 'crash_light', { pos: f.v.position }); f.v.body.applyTorqueImpulse({ x: 0, y: (Math.random() < 0.5 ? -1 : 1) * 1300, z: 0 }, true); if (k === 'front') (f.v as { health: number }).health = 150; if (f.need <= 0) return stop(f); f.rest = 6; change(3); if (++talk < 3) m.remark(k === 'tyre' ? CHASE.tyre : RIDE.front); return show(); }
   });
   await m.until((dt) => {
     t += dt; turnT += dt; at = road.s(car.position, at); const own = Math.abs(car.speed), last = list.filter((f) => !f.out).length === 1; van.update(dt, car, at, last ? 31 : 64); if (bed.rifle.spare < 5) bed.rifle.fill(); if (turnT > 14) { if (last) turnT = -5; change(); }
@@ -92,7 +92,7 @@ export async function shootout(m: Run, bed: Bed, road: Road, van: Van, foes: Gun
       /* on the left lane, where nobody drives before it: behind the truck it would keep its distance */ const by = last && Math.abs(f.s - van.s) < 11; f.ai.race.lane = mine || by ? -3.2 : 0; f.ai.speed = clamp(own + (d - want) * 0.32, 5, 27); f.t.still = g.ui.titled || !mine || d > 36; f.t.learn(P.position);
     });
     if (at < end) m.fail(...LOST.gone); return left() === 0;
-  }); deaf(); m.did(); m.chat([RIDE.both]);
+  }); deaf(); m.did(); m.warn(RIDE.both);
 }
 /** Has a bullet hit the van with the prisoners? */
 const grey = (v: Vehicle, at: V3) => { v.root.updateWorldMatrix(true, false); v.root.worldToLocal(c.copy(at)); return Math.abs(c.x) < 1.15 && Math.abs(c.z) < (v as Body).model.hl + 0.2 && c.y > 0 && c.y < 2.7; };
