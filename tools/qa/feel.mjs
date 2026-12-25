@@ -2,7 +2,7 @@
 // node tools/qa/feel.mjs [load walk dusk drive area fight | night thursday foladi kakrak zohak fields autumn] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; fields, autumn: past the fields to Sayedabad in summer and in autumn)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
 //   race/race         45 seconds of one step of a chapter two mission (mission/step), played by its bot from chapter2.mjs
 //   kwalk kdrive khill kheat   the grey city of Kabul (tools/geo/city): a lane and 1.2 km of avenue in the west, where the houses stand closest, a look all round from 150 m up, and 15 minutes of driving to warm the computer; about 1.5 minutes each and 17 for kheat
-//   --fits a,b        plays them once for each: now = the game as it is, else what ?fit= takes, with + between (tall+far+mid). kheat takes the first one that held 57 pictures a second in the others
+//   --fits a,b        plays them once for each: now = the game as it is, else what ?fit= takes, with + between (tall+far+mid+hide). kheat takes the first one that held 57 pictures a second in the others
 //   --out dir         raw frames of every scene, default work/feel
 //   --save file.json  the summary, to compare a later version with
 //   --against file    prints the change against an earlier summary
