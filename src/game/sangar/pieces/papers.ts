@@ -61,7 +61,7 @@ export const paperSamples = () => [leafOf({ id: '', name: ['', ''], color: 'whit
 const toss = (o: THREE.Mesh) => { o.removeFromParent(); const q = o.material as THREE.MeshStandardMaterial; q.map?.dispose(); q.dispose(); };
 
 type Posed = { root: THREE.Object3D; pose?: ((r: Rig, dt: number) => void) | null; posed?: ((r: Rig) => void) | null; act?: ((r: Rig, dt: number) => void) | null };
-const head = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), basis = new THREE.Matrix4();
+const UP = new THREE.Vector3(0, 1, 0), head = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), basis = new THREE.Matrix4();
 /** A paper in somebody's hands: held out with the right one, or read with both. Space of the body: +z ahead, +x to his left. */
 class InHand {
   private k = 0; private read: number; private want = 1; private hero: boolean; private steer = (r: Rig, dt: number) => { this.hands(r, dt); if (!this.hero) this.lay(r); };
@@ -122,10 +122,16 @@ export class Papers {
   async from(place: Place) { await this.m.until(() => !!place.gave && !this.busy); return place.gave!; }
   drop(p: Paper) { const i = this.mine.indexOf(p); if (i >= 0) this.mine.splice(i, 1); }
 
-  /** Beside the two of them, from the free side and a little from behind the hero, so that the guard's face and the paper are seen; they stand in the left half, the paper has the right one. */
+  /** Beside the two of them, a little from behind the hero, so that the guard's face and the paper are seen; they stand in the left half, the paper has the right one. Of all such places it takes the one with the most air and nothing close before the lens. */
   private beside(p: V3, q: V3): CameraShot {
-    const mid = p.clone().lerp(q, 0.5).setY(p.y + 1.45), on = q.clone().sub(p).setY(0).normalize(), best = [1, -1].map((s) => { const d = new THREE.Vector3(on.z * s, 0, -on.x * s).multiplyScalar(0.85).addScaledVector(on, -0.53), hit = this.m.g.physics.raycast(mid, d, 3, SOLID); return { d, l: Math.min(2.4, (hit?.dist ?? 3) - 0.35) }; }).sort((u, v) => v.l - u.l)[0];
-    const c = mid.clone().addScaledVector(best.d, best.l), right = new THREE.Vector3(best.d.z, 0, -best.d.x), look = mid.clone().addScaledVector(right, best.l * 0.3); look.y -= 0.12; return { from: [c.x, c.y + 0.08, c.z], look: [look.x, look.y, look.z], fov: 46, dur: 1 };
+    const ph = this.m.g.physics, mid = p.clone().lerp(q, 0.5).setY(p.y + 1.45), on = q.clone().sub(p).setY(0).normalize(), air = (from: V3, d: V3, max: number) => ph.raycast(from, d, max, SOLID)?.dist ?? max; let best = -1, shot: CameraShot | null = null;
+    for (const s of [1, -1]) for (const back of [0.55, 0.3, 0.8, 0.1]) {
+      const d = new THREE.Vector3(on.z * s, 0, -on.x * s).multiplyScalar(Math.cos(back)).addScaledVector(on, -Math.sin(back)), l = Math.min(2.4, air(mid, d, 2.75) - 0.35); if (l < 1) continue;
+      const c = mid.clone().addScaledVector(d, l), right = new THREE.Vector3(d.z, 0, -d.x), look = mid.clone().addScaledVector(right, l * 0.3), ahead = look.clone().sub(c).normalize(); let free = 9;
+      for (let k = -4; k <= 4; k++) free = Math.min(free, air(c, a.copy(ahead).applyAxisAngle(UP, k * 0.15), 3.2)); const worth = l + free * 0.8 - Math.abs(back - 0.55) * 0.6; if (worth <= best) continue;
+      best = worth; look.y -= 0.12; shot = { from: [c.x, c.y + 0.08, c.z], look: [look.x, look.y, look.z], fov: 46, dur: 1 };
+    }
+    return shot ?? { from: [p.x - on.x * 1.2, p.y + 1.9, p.z - on.z * 1.2], look: [q.x, q.y + 1.3, q.z], fov: 50, dur: 1 };
   }
   /** Hands the paper to a guard, who looks at one part after the other and stops at the first that is wrong. He gives it back unless he keeps it. */
   async show(n: Npc, p: Paper, asks: Ask[], o: { who: string; good: Pair; cam?: CameraShot; keep?: boolean; /** seconds for each part */ pace?: number }) {
