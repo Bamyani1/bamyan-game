@@ -68,5 +68,5 @@ export const NOTE = {
   hot: [['Too hot', 'بسیار گرم است'], ['Go round the fire.', 'از دور آتش برو.']],
 } satisfies Record<string, [Pair, Pair]>;
 export const LABEL = {
-  home: [`${L}'s house`, `خانهٔ ${MATE.dari}`], far: ['Other bank', 'آن طرف دریا'], send: [`Send ${WOLF.name}`, `${WOLF.dari} را روان کن`], lift: ['Lift the beam', 'دستک را بالا کن'], knock: ['Knock him out', 'بی‌هوشش کن'], eyes: ['Somebody sees something', 'کسی چیزی می‌بیند'], road: ['Across the road', 'آن طرف سرک'],
+  fields: ['The fields', 'زمین‌ها'], home: [`${L}'s house`, `خانهٔ ${MATE.dari}`], far: ['Other bank', 'آن طرف دریا'], send: [`Send ${WOLF.name}`, `${WOLF.dari} را روان کن`], lift: ['Lift the beam', 'دستک را بالا کن'], knock: ['Knock him out', 'بی‌هوشش کن'], eyes: ['Somebody sees something', 'کسی چیزی می‌بیند'], road: ['Across the road', 'آن طرف سرک'],
 } satisfies Record<string, Pair>;
