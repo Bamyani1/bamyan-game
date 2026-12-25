@@ -9,6 +9,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point
 from roads3 import resample
 from valley_lib import say
+from valley_roads import clear, onward
 from frame import Frame
 
 WIDE = dict(trunk=10, primary=9, secondary=8, tertiary=7, unclassified=5.5, residential=4.6, living_street=4, service=4.5, track=3.2, path=1.8, footway=1.8, pedestrian=3, steps=1.8)
@@ -104,9 +105,10 @@ def lakes(g: Frame, raw: Path) -> list:
 def bridges(R: list[dict], W: list[dict]) -> list[dict]:
     """where a road crosses water, lying along the road; as long as the map says, where the bridge is straight"""
     B = []; water = [(LineString(r["p"]), r["w"]) for r in W]; tree = STRtree([w for w, _ in water])
-    for r in sorted(R, key=lambda r: -r["w"]):
+    nxt = onward(R, 0); G = [LineString(r["q"]) for r in R]; road = STRtree(G)
+    for i in sorted(range(len(R)), key=lambda i: -R[i]["w"]):
+        r, L = R[i], G[i]
         if r["cls"] == "track": continue
-        L = LineString(r["q"])
         for j in sorted(tree.query(L, predicate="intersects")):
             w, wide = water[j]; x = L.intersection(w)
             for q in getattr(x, "geoms", [x]):
@@ -116,6 +118,8 @@ def bridges(R: list[dict], W: list[dict]) -> list[dict]:
                 for lo, hi in r["deck"]:
                     e0, e1, m = (L.interpolate(v) for v in (lo, hi, (lo + hi) / 2))
                     if lo - 5 < s < hi + 5 and B[-1]["len"] < hi - lo < 320 and e0.distance(e1) > .985 * (hi - lo): B[-1] |= dict(x=round(m.x, 1), z=round(m.y, 1), yaw=round(math.atan2(e1.x - e0.x, e1.y - e0.y), 3), len=round(hi - lo, 1))
+                b = B[-1]; own = {i} | {nxt[i, e][0] for e in (0, 1) if (i, e) in nxt}; by = [(G[k], R[k]["w"], k in own) for k in road.query(Point(b["x"], b["z"]).buffer(b["len"] / 2 + 20))]   # no railing across the road at its end
+                clear(b, [(q, v / 2 + (1. if v >= 3 else .5)) for q, v, mine in by if not mine], [(q, v / 2 + .3) for q, v, mine in by if mine], w, wide, b["len"] > 70)
     say("bridges", len(B), "over 40 m", [(b["x"], b["z"], b["len"]) for b in B if b["len"] > 40]); return B
 
 def walls(g: Frame, raw: Path) -> list[dict]:
