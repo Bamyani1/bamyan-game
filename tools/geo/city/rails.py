@@ -1,4 +1,4 @@
-# Railway tracks and power poles of the open map, for the keys "rails" and "poles" of valley.json. The bank under a track is a guess ("embankment" of the city, in metres).
+# Railway tracks and power lines of the open map, for the keys "rails" and "power" of valley.json. The bank under a track is a guess ("embankment" of the city, in metres).
 from pathlib import Path
 import numpy as np, shapely
 from scipy.spatial import cKDTree
@@ -23,7 +23,17 @@ def rails(g: Frame, raw: Path, H: np.ndarray, R: list[dict], bank: float) -> lis
             out.append(dict(gauge=1.52, p=[round(float(v), 2) for t in zip(p[:, 0], y, p[:, 1]) for v in t]))
     say("tracks", len(out), "km", round(sum(len(r["p"]) / 3 * 5 for r in out) / 1000, 1)); return out
 
-def poles(g: Frame, raw: Path, H: np.ndarray) -> list[list[float]]:
-    """x, y, z of each pole on the map"""
-    P = [q for q in g.shapes([t for _, t in rows(raw / "infrastructure.parquet", "id, g", "class IN ('power_tower', 'power_pole')")]) if q.geom_type == "Point" and g.zone.contains(q)] if (raw / "infrastructure.parquet").exists() else []
-    say("power poles", len(P)); return [[round(q.x, 1), round(float(g.at(H, q.x, q.y)[0]), 2), round(q.y, 1)] for q in P]
+def power(g: Frame, raw: Path, H: np.ndarray) -> list[list[float]]:
+    """power lines of the map: x, y, z of one tower after the other"""
+    f = raw / "infrastructure.parquet"
+    if not f.exists(): return []
+    get = lambda c: g.shapes([t for _, t in rows(f, "id, g", f"class = '{c}'")]); tower = shapely.points([shapely.get_coordinates(q)[0] for q in get("power_tower")]); out = []; seen = np.zeros(len(tower), bool)
+    for L in get("power_line"):
+        run: list[int] = []
+        for q in [*shapely.points(shapely.get_coordinates(L)), None]:
+            n = int(shapely.distance(tower, q).argmin()) if q is not None and len(tower) else -1
+            if n >= 0 and tower[n].distance(q) < 5 and g.zone.contains(q): run.append(n); continue
+            if len(run) > 1: out.append(run); seen[run] = True
+            run = []
+    out += [[int(n)] for n in np.flatnonzero(~seen) if g.zone.contains(tower[n])]; say("power lines", len(out), "towers", sum(map(len, out)))
+    return [[round(float(v), 2) for n in r for v in (tower[n].x, g.at(H, tower[n].x, tower[n].y)[0], tower[n].y)] for r in out]

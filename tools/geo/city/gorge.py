@@ -25,5 +25,7 @@ def carve(g: Frame, H: np.ndarray, conf: dict | None, R: list[dict], W: list[dic
     for n in conf.get("benches", []):                 # above a height the wall stands back
         e = shapely.line_locate_point(way, Point(g.xz(np.array([n["at"][::-1]]))[0])); deep = n["deep"] * (1 - ss((np.abs(s - e) - n["long"] / 2) / 6)) * (side == n["side"]); back = top * rise(np.maximum(d - deep, 0)); h = np.where((h > n["up"]) & (deep > .5), np.maximum(back, n["up"]), h)
     h += np.where(h > 6, 1.6 * np.sin(h * .42 + wave(14)) * ss((h - 6) / 10), 0) * (d < 90) * (np.abs(h[..., None] - np.array([n["up"] for n in conf.get("benches", [])] or [1e9])).min(-1) > 1.5)
+    for n in conf.get("gaps", []):                    # a cleft that cuts a bench in two, open to the bottom
+        e = shapely.line_locate_point(way, Point(g.xz(np.array([n["at"][::-1]]))[0])); lane = ss((n["up"] + 8 - top * rise(np.maximum(d - n["deep"] - 1, 0))) / 8) * (side == n["side"]); h += (np.minimum(h, 6.) - h) * lane * (1 - ss((np.abs(s - e) - n["wide"] / 2) / 2))
     w = ss(np.minimum(s, L - s) / 90) * (1 - ss((d - 80) / 110)); H[at] = (old + (foot + h - old) * w).astype(H.dtype); flat = H.copy(); m = (d < 60) & (w > 0); f = flat[at]; f[m] = (old + (foot - old) * w)[m]; flat[at] = f
     say("gorge", round(L), "m long, bottom", round(y0), "to", round(y1), "m, width at the bottom", round(low.area / L), "m, walls p50 p90", np.percentile(top[(d > 0) & (d < 30) & (w > .9)], [50, 90]).round(), "houses in the walls", len(gone)); return flat

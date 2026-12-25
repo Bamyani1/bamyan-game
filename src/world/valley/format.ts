@@ -12,6 +12,7 @@ export const inCore = (i: number, k: number) => i >= 0 && k >= 0 && i < CORE && 
 export interface ValleyJson extends Pick<WorldJson, 'nodes' | 'roads' | 'rivers' | 'bridges'> {
   /** i, k, metres under all heights, lowest and highest metre */ tiles: [number, number, number, number, number][];
   points: NonNullable<WorldJson['points']>; walls: NonNullable<WorldJson['walls']>;
+  /** tracks (x, y, z of the bank under the middle) and power lines (x, y, z of each tower) of a small map, drawn by world/line.ts */ rails?: { gauge: number; p: number[] }[]; power?: number[][];
   /** src: where the name comes from */ places: (WorldJson['places'][0] & { src: string })[];
 }
 /** One unpacked tile. Pictures have four bytes for each sample, ready for the graphics card. */
