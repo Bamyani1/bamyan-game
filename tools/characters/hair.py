@@ -7,7 +7,7 @@ from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter, distance_transform_edt
 DIR, STYLE = sys.argv[1:3]; rng = np.random.default_rng(11)
 # top, side, back, nape: how long. sweep: where the front goes (-1 to his right). up: how far the front stands. curl: radius of the curls. n: strips
-S = {'hero': dict(top=.047, side=.026, back=.034, nape=.016, sweep=-.95, up=.38, curl=0, n=1500, w=.0062),
+S = {'hero': dict(top=.038, side=.021, back=.027, nape=.012, sweep=-.95, up=.34, curl=0, n=1700, w=.0058, flat=.62),
      'h_short': dict(top=.034, side=.012, back=.016, nape=.009, sweep=.35, up=.75, curl=0, n=1050, w=.0062),
      'h_curly': dict(top=.05, side=.034, back=.036, nape=.026, sweep=.3, up=.45, curl=.006, n=1000, w=.0078)}[STYLE]
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); unit = lambda v: v / np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True))
@@ -22,12 +22,12 @@ key = np.round(V, 5); _, same = np.unique(key, axis=0, return_inverse=True); sam
 # roots, more where the hair is long
 c = V[T].mean(1); A = np.linalg.norm(fn, axis=1) / 2; m = 60000; t = rng.choice(len(T), m, p=A / A.sum()); a, b = rng.random(m), rng.random(m); s = a + b > 1; a[s], b[s] = 1 - a[s], 1 - b[s]; g = np.stack([1 - a - b, a, b], -1)[..., None]
 P, Nn, uv = (V[T[t]] * g).sum(1), unit((N[T[t]] * g).sum(1)), (UV[T[t]] * g).sum(1); L = im[np.clip((uv[:, 1] * H).astype(int), 0, H - 1), np.clip((uv[:, 0] * W).astype(int), 0, W - 1)]
-ok = (L < 62) & (uv[:, 1] < .56) & ((P[:, 2] < .062) | (P[:, 1] > 1.685)) & (P[:, 1] > 1.515); print('hair covers', round(float(ok.mean()), 2)); P, Nn = P[ok], Nn[ok]; hair = cKDTree(P); skin = cKDTree(V)
+ok = (L < 62) & (uv[:, 1] < .56) & ((P[:, 2] < (.080 if 'flat' in S else .062)) | (P[:, 1] > 1.685)) & (P[:, 1] > 1.515); print('hair covers', round(float(ok.mean()), 2)); P, Nn = P[ok], Nn[ok]; hair = cKDTree(P); skin = cKDTree(V)
 face = cKDTree(((V[T[t]] * g).sum(1))[~ok & (L > 75)]); edge = lambda p: face.query(p)[0]  # how far from the bare skin
 TOP = V[:, 1].max(); CROWN = np.array([.012 * np.sign(-S['sweep']), TOP, -.05])
 def zone(p): back = sm(.0, -.06, p[:, 2]); up = sm(1.655, TOP - .012, p[:, 1]); low = sm(1.60, 1.54, p[:, 1]); front = sm(.045, .095, p[:, 2]) * sm(1.66, 1.69, p[:, 1]); return back, up, low, front
 def length(p):
-    back, up, low, front = zone(p); l = S['side'] * (1 - back) + S['back'] * back; l = l * (1 - low) + S['nape'] * low; return (l * (1 - up) + S['top'] * up) * (.45 + .55 * sm(0, .02, edge(p)) + .4 * front)
+    back, up, low, front = zone(p); l = S['side'] * (1 - back) + S['back'] * back; l = l * (1 - low) + S['nape'] * low; return (l * (1 - up) + S['top'] * up) * (.45 + .55 * sm(0, .02, edge(p)) + (.12 if 'flat' in S else .4) * front) * (1 - .35 * sm(.02, .05, p[:, 2]) * sm(1.70, 1.67, p[:, 1]) * ('flat' in S))
 def flow(p, n):
     back, up, low, front = zone(p); r = p - CROWN; r[:, 1] = 0; r = unit(r); f = r * (.35 + .65 * up)[:, None]; f[:, 1] -= 1 - .8 * up; f[:, 2] -= .45 * (1 - back) * (1 - up)
     f[:, 0] += S['sweep'] * up * (.35 + .9 * front) * 1.3; f[:, 2] -= front * 1.15; f[:, 1] += front * S['up'] * 1.2
@@ -39,7 +39,7 @@ for q in rest:
     if taken[q]: continue
     i.append(q); taken[hair.query_ball_point(P[q], gap)] = True
 i = np.array(i); p, n = P[i], Nn[i]; k = len(i); f = flow(p.copy(), n); L0 = length(p) * (.75 + .4 * rng.random(k)); back, up, low, front = zone(p); print(k, 'strips, length', np.round(np.percentile(L0, [5, 50, 95]), 3), 'gap', round(float(gap), 4))
-lift = (.16 + .2 * rng.random(k)) + .35 * front * S['up'] + .10 * up; high = (.0016 + .005 * rng.random(k) * sm(.008, .03, L0)) * (1 + .7 * up); rows = 4; line = [p - n * .002]; q = line[0]; dirs = []
+lift = (.16 + .2 * rng.random(k)) * S.get('flat', 1) + .35 * front * S['up'] + .10 * up; high = S.get('flat', 1) * (.0016 + .005 * rng.random(k) * sm(.008, .03, L0)) * (1 + .7 * up); rows = 4; line = [p - n * .002]; q = line[0]; dirs = []
 for r in range(1, rows):
     u = r / (rows - 1); _, j = skin.query(q); nn = unit(N[j] + n * .6); fl = flow(q.copy(), nn) * .55 + f * .45; tilt = lift * (1.25 - 1.5 * u); step = unit(fl * np.cos(tilt)[:, None] + nn * np.sin(tilt)[:, None]); q = q + step * (L0 / (rows - 1))[:, None]
     dist, j = skin.query(q); s = ((q - V[j]) * N[j]).sum(1); need = high * (.35 + .65 * np.sin(u * 2.6)); q = q + N[j] * np.maximum(0, need - s)[:, None]; line.append(q); dirs.append(step)
