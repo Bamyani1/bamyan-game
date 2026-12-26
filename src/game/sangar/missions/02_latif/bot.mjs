@@ -28,7 +28,7 @@ function bots() {
     },
     fight = (t) => {
       const n = night(t);
-      return !n ? t.hold() : window.__how === 'stand' ? stand(t, men(n), n.rifle) : charge(t, men(n));
+      return !n ? t.hold() : window.__how === 'stand' ? stand(t, [...men(n), ...(n.truck?.alive ? [n.truck.gunner.position] : [])], n.rifle) : charge(t, men(n));
     },
     on = dash(road),
     /* the soldier who comes in: `m.data.guest`, from the moment he stands in the door */ guest = (t) => t.B.run()?.data?.guest,
@@ -61,6 +61,7 @@ export const later = {
   'dash-post-s02_latif': job('dash', ['look', 'post', 'fight'], { secs: 240 }),
   'charge-post-s02_latif': job('charge', ['fight'], { secs: 240 }),
   'stand-post-s02_latif': job('stand', ['fight'], { secs: 240 }),
+  'stand-truck-s02_latif': job('stand', ['truck'], { secs: 240 }),
   'idle-s02_latif': idle({ id, steps: ['roof', 'cross', 'half', 'look', 'post'], calm: () => !__bot.run()?.data?.tak?.squad.angry }),
   /** One man is left and never sees him: the fight is not over, and it doesn't end by itself. */
   'last-post-s02_latif': async (t) => {
