@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import type { Rig } from '../../../../actors/rig';
@@ -18,6 +19,13 @@ const FIRE = { x: -38.6, z: -161.4 },
   HIS = { x: -40.3, z: -159.1 },
   MINE = { x: -41.1, z: -160 },
   /** seconds on hands and knees before he can stand up */ KNEES = 12;
+/** Takes it, from the ground or on his feet. False: he did something else first. */
+async function takes(m: Run, how: 'take' | 'lift', at: V3, touch: () => void, thing?: THREE.Object3D) {
+  const low = m.data.low as Low | null;
+  if (!low) return m.guard(reach(m.g.player as unknown as Hero, { how, at, thing, touch }));
+  await low.reach(V(at.x, at.y, at.z), touch, thing);
+  return true;
+}
 const mate = (m: Run) => m.people.get('mate') as unknown as Person | undefined;
 /** Slow and on the ground, he finds the glasses, the key, and the one behind the door. */
 export const store: Step = {
@@ -37,6 +45,7 @@ export const store: Step = {
       low = m.data.low as Low,
       lens = c.lens.position.clone(),
       face = V(from(d, 0.25, 0).x, s.y + 1.1, from(d, 0.25, 0).z),
+      lockAt = V(from(d, 0.2, -0.38).x, s.y + 1.11, from(d, 0.2, -0.38).z),
       foot = V(from(d, 0.5, 0).x, s.y + 0.2, from(d, 0.5, 0).z),
       l = latif(m, { ...from(d, -0.9, 0), yaw: d.yaw }, s.y),
       done = { glasses: false, key: false, open: false },
@@ -74,7 +83,7 @@ export const store: Step = {
         r,
         label,
         priority: k === 'open' ? 5 : 6,
-        enabled: () => !busy.on && !done[k] && P.state === 'foot',
+        enabled: () => !busy.on && !done[k] && P.state === 'foot' && (k === 'open' || !m.data.low || flat(P.position, p) < 1.25),
         run: () => {
           busy.on = true;
           void run()
@@ -93,7 +102,7 @@ export const store: Step = {
     };
     use('glasses', lens, 1.9, LABEL.glasses, async () => {
       const touch = () => g.audio.play('sherd', { pos: lens, vol: 0.35 });
-      if (!(await m.guard(reach(P, { how: 'take', at: c.lens, thing: c.lens, touch })))) return;
+      if (!(await takes(m, 'take', lens, touch, c.lens))) return;
       c.lens.visible = false;
       done.glasses = true;
     });
@@ -108,8 +117,9 @@ export const store: Step = {
           s.step.rotation.y = 0.16 * k;
         });
       };
-      if (!s.key.visible && !(await m.guard(reach(P, { how: 'lift', at: foot, touch })))) return;
-      if (!(await m.guard(reach(P, { how: 'take', at: s.key, thing: s.key, touch: () => g.audio.play('metal_hit', { pos: foot, vol: 0.3 }) })))) return;
+      if (!s.key.visible && !(await takes(m, 'lift', foot, touch))) return;
+      const metal = () => g.audio.play('metal_hit', { pos: foot, vol: 0.3 });
+      if (!(await takes(m, 'take', s.key.getWorldPosition(V()), metal))) return;
       s.key.visible = false;
       done.key = true;
     });
@@ -120,14 +130,20 @@ export const store: Step = {
           lock();
           shake(c, 1);
         };
-        return void (await m.guard(reach(P, { how: 'turn', at: face, touch })));
+        if (!m.data.low) return void (await m.guard(reach(P, { how: 'turn', at: lockAt, touch })));
+        touch();
+        return m.wait(0.7);
+      }
+      /* he pulls himself up by the door */ if (m.data.low) {
+        stands(m);
+        await m.wait(1.05);
       }
       let k = -1;
       const touch = () => {
         lock();
         k = 0;
       };
-      if (!(await m.guard(reach(P, { how: 'turn', at: face, touch }))) && k < 0) return;
+      if (!(await m.guard(reach(P, { how: 'turn', at: lockAt, touch }))) && k < 0) return;
       await m.wait(0.3);
       g.audio.play('door_wood_open', { pos: face });
       done.open = true;

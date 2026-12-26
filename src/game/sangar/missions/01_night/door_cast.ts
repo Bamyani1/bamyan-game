@@ -230,6 +230,7 @@ export function fell(m: Run, by: P2) {
 /** Down on the ground from now on: he drags himself along, and on his hands and knees he rests. No fists, no jump. `at` is what he looks up to. */
 export class Low {
   at: THREE.Vector3 | null = null;
+  /** his right hand is on its way there, 0..1 */ private to: { p: THREE.Vector3; w: number } | null = null;
   private on = true;
   private P: Hero;
   /** on his hands and knees, and for how long he has not moved */ private up = false;
@@ -252,6 +253,34 @@ export class Low {
     this.rest = v > 0.08 ? 0 : this.rest + dt;
     this.props(this.rest > 0.45, 0.45);
   }
+  /** Stretches a hand out for something on the ground. It comes along if it is a `thing`. */
+  async reach(p: THREE.Vector3, touch: () => void, thing?: THREE.Object3D) {
+    const P = this.P,
+      to = (this.to = { p: p.clone(), w: 0 }),
+      h = V();
+    let t = 0,
+      told = false;
+    P.limit = 0;
+    await this.m.until((dt) => {
+      t += dt;
+      this.rest = 1;
+      const a = facing(P.position, p) - P.yaw;
+      P.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-9 * dt));
+      const k = t < 0.6 ? t / 0.6 : 1 - (t - 0.6) / 0.6;
+      to.w = k * k * (3 - 2 * k);
+      if (t > 0.55 && !told) {
+        told = true;
+        touch();
+      }
+      if (thing && told && P.rig) thing.position.copy(P.rig.bone('R_Hand', h)).y -= 0.04;
+      return t >= 1.1 || !this.on;
+    });
+    this.to = null;
+    if (this.on) {
+      P.limit = 0.55;
+      if (P.rig) P.rig.palms[1].w = 0;
+    }
+  }
   private props(up: boolean, fade: number) {
     const r = this.P.rig;
     if (!r || up === this.up) return;
@@ -270,6 +299,19 @@ export class Low {
       r.lookYaw = Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a))));
       r.lookPitch = 0.55;
     }
+    if (!this.to) return;
+    const q = r.palms[1],
+      x = this.to.p.x - P.position.x,
+      z = this.to.p.z - P.position.z,
+      l = Math.min(1, 0.95 / Math.hypot(x, z)),
+      s = Math.sin(P.yaw),
+      c = Math.cos(P.yaw);
+    q.w = this.to.w;
+    q.dir = 1;
+    q.p.set((x * c - z * s) * l, this.to.p.y - P.position.y + 0.04, (x * s + z * c) * l);
+    q.f.set(0.1, -0.35, 0.93).normalize();
+    q.n.set(0, -1, -0.1).normalize();
+    q.grip = 0.35;
   }
   /** Up on his feet. */ end() {
     if (!this.on) return;
