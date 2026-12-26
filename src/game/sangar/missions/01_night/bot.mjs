@@ -36,6 +36,7 @@ export function bots() {
       }
       low(t, true); if (men[0].s.resting) return hold();
       const free = (k) => men.every((q) => q === k || flat(q.pos, p) > 19 || faces(q) < 0.1), prey = men.filter((k) => faces(k) < -0.1 && flat(k.pos, p) < 26 && free(k))[0] ?? /* he can't wait for ever */ (g.time - (W.calm ??= g.time) > 60 ? men[0] : null); if (prey && g.time - W.calm < 60) W.calm = g.time;
+      /* Gorgak takes one who stands apart, before anybody has seen them */ const lone = men.filter((k) => flat(k.pos, p) < 22 && clear(k) && !men.some((q) => q !== k && flat(q.pos, k.pos) < 9))[0]; if (lone && !W.sent) { hold(); look(lone); if (/^Send/.test(label(g)) && tap('KeyE', 0.7)) W.sent = true; return; }
       if (men.length === 1 && flat(m.pos, p) < 20 && clear(m)) { look(m); if (/^Send/.test(label(g))) { tap('KeyE', 0.7); return hold(); } }
       if (!prey) return hold(); const y = prey.n.yaw; walk({ x: prey.pos.x - Math.sin(y) * 0.9, y: prey.pos.y, z: prey.pos.z - Math.cos(y) * 0.9 }, 'prey' + prey.id, false, 0.4);
     },
