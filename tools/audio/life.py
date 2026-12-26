@@ -125,8 +125,6 @@ def reel():
 
 
 # ---------- porter and minivan ----------
-def load_up(): pack('load_up', [mix(1.0, (unit(cut('canvas', a, a + .75, 110, 4000, a_=.05, b_=.25)), 0, .9), (unit(cut('bags', b, b + .3, 60, 1400)), .5, .5)) for a, b in ((11.68, 7.12), (13.25, 8.77), (18.95, 12.16), (31.45, 7.71))], -26)
-def load_down(): pack('load_down', [mix(.8, (unit(cut('bags', a - .015, a + .42, 45, 3200, b_=.15)), 0, 1), (thump(62, .07), .003, .5), (unit(cut('canvas', c, c + .4, 200, 3500, b_=.25)), .12, .25)) for a, c in ((6.42, 12.0), (7.72, 13.3), (10.62, 19.0), (8.78, 31.5))], -20)
 def handcart():
     g = R(41); L = 5; a = lap(even(cut('cart', 15.5, 21.4, 80, 4000)), L, .7); y = np.zeros((n(L), 2))
     for _ in range(520): d = g.uniform(.0008, .004); k = n(d * 5); t = np.arange(k) / SR; add(y, np.sin(2 * np.pi * np.exp(g.uniform(6.6, 8.6)) * t) * np.exp(-t / d) * g.standard_normal(k), g.integers(n(L)), g.uniform(.1, 1) ** 3)
@@ -161,7 +159,7 @@ def pigeons_up():
     pack('pigeons_up', out, -22)
 
 
-ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, load_up, load_down, handcart, sewing, broom, clap, snips, sheet, pigeons_up]
+ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, handcart, sewing, broom, clap, snips, sheet, pigeons_up]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY: NOW[0] = f.__name__; f()
 

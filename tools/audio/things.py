@@ -379,6 +379,15 @@ def sherd(): put('sherd', [bare('shards', t, .55, 170, a=.001, b=.3, q=1) for t 
 
 def door_creak(): put('door_creak', [bare('creaky', t, s, 70, a=.01, b=e, q=.8) for t, s, e in ((.08, 2.1, .25), (4.4, .85, .2), (6.6, 2.55, .3), (11.02, .75, .2), (11.75, .9, .25), (13.2, .85, .25))], -16.1, [], ceil=-3, kbps=80)
 
+def load_down():
+    """A heavy bag lands on earth."""
+    put('load_down', [*(cut('bag', t, .75, 40, a=.001, b=.45) for t in (1.27, 12.84, 17.94, 21.27, 26.618, 28.867, 34.974, 40.581)), cut('sandbag', 1.968, .65, 40, a=.001, b=.4)], -10.2, [], ceil=-1.5, kbps=80)
+
+def load_up():
+    """The same bags are gripped and lifted off the ground."""
+    x = lambda k, a, b, f=.05, e=.3: fade(gate(flt(load(get(k), 1, max(0, a - 1.2), b + 1), 'high', 70), .9, .06)[n(min(a, 1.2)):][:n(b - a)], f, e)
+    y = x; x = lambda *a: y(*a) + .8 * flt(y(*a), 'low', 500, 1); put('load_up', [x('bag', 9.98, 10.75), x('bag', 15.4, 16.1), x('bag', 22.6, 23.7), x('bag', 31.15, 32.0), x('bag', 36.8, 37.9), x('bag', 37.75, 38.75), x('sandbag', .08, .95)], -16.9, [], ceil=-2, kbps=80)
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -454,7 +463,9 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'string_snap': ('strings',),
         'shutter_roll': ('shop_roll', 'shop_a', 'shop_b', 'shop_c'),
         'sherd': ('shards',),
-        'door_creak': ('creaky',)}
+        'door_creak': ('creaky',),
+        'load_down': ('bag', 'sandbag'),
+        'load_up': ('bag', 'sandbag')}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
