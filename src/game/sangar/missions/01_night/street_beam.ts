@@ -118,6 +118,14 @@ export const by = (l: number, f: number) => {
     c = Math.cos(KAKA_AT.yaw);
   return { x: KAKA_AT.x + c * l + s * f, z: KAKA_AT.z - s * l + c * f };
 };
+/** The other way round: how far to his left and ahead of him a place is. */
+export const lf = (p: { x: number; z: number }) => {
+  const s = Math.sin(KAKA_AT.yaw),
+    c = Math.cos(KAKA_AT.yaw),
+    x = p.x - KAKA_AT.x,
+    z = p.z - KAKA_AT.z;
+  return { l: x * c - z * s, f: x * s + z * c };
+};
 /** Poles of the same roof, lumps of its clay, and the crates the beam came down on. */
 export function rubble(m: Run) {
   const o = new THREE.Group();

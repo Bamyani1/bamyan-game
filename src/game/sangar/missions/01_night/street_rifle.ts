@@ -166,6 +166,8 @@ const FLIP = [1.0, 1.9],
 export class Hidden {
   gun: THREE.Object3D | null = null;
   /** he stands with the closed box in his hand */ ready = false;
+  /** he walks with it, the butt off the ground */ walks = false;
+  private high = 0;
   /** he opens the box and shows it */ shows = false;
   /** seconds since the box is put away; then he holds the rifle out */ private g = -1;
   readonly box = new Box();
@@ -268,6 +270,8 @@ export class Hidden {
     p0.lerp(p1.set(0, y + 0.24, ARM - 0.14), span(t, GUN[0], GUN[1]));
     p0.lerp(p1.set(0, y + 0.045, ARM - 0.24), span(t, GUN[1], LAID));
     p0.lerp(p1.set(0.36, 0.83, 0.2), stands);
+    this.high += ((this.walks ? 0.12 : 0) - this.high) * (1 - Math.exp(-6 * dt));
+    p0.y += this.high;
     p0.lerp(p1.set(-0.05, p2.y - 0.14, p2.z + 0.45), gives);
     qa.copy(LEVEL).slerp(STANDING, stands).slerp(LEVEL, gives);
     o.quaternion.copy(qa);

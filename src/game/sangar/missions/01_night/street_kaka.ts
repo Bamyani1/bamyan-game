@@ -23,6 +23,7 @@ const RISE = [
   [1.75, 1.5],
   [2.3, STANDS],
 ];
+/** Where he gives it to him: away from the beam, the porch and the cart. */ const OPEN = [by(-0.55, 1.95), by(0.7, 1.7)];
 export class Kaka {
   h: Person;
   beam: Beam;
@@ -131,7 +132,37 @@ export class Kaka {
     }, true);
     h.act = (r, dt) => this.pose(r, dt);
     await m.until(() => things.ready);
-    h.faceTo(m.g.player.position);
+    /* out onto the road with it: there Arman can stand on every side of him */ h.faceTo(null);
+    const P = m.g.player.position,
+      to = (this.out = OPEN.find((q) => Math.hypot(q.x - P.x, q.z - P.z) > 1.1) ?? OPEN[0]);
+    there = false;
+    t = 0;
+    things.walks = true;
+    void h.walkTo(to.x, to.z, { stop: 0.2 }).then(() => (there = true));
+    await m.until((dt) => (t += dt) > 5 || there);
+    things.walks = false;
+    h.faceTo(P);
+  }
+  private out = OPEN[0];
+  /** While the picture shows only the box: both stand face to face, on open ground, whatever was in their way. Says where Arman stands. */
+  meet() {
+    const { h, m, out } = this,
+      g = m.g,
+      p = h.position,
+      P = g.player.position;
+    if (Math.hypot(p.x - out.x, p.z - out.z) > 0.6) {
+      p.set(out.x, g.world.floorAt(out.x, out.z), out.z);
+      h.root.position.copy(p);
+    }
+    const a = Math.atan2(P.x - p.x, P.z - p.z),
+      way = V(0, 0, 0),
+      from = V(0, 0, 0),
+      open = (b: number) => [0.35, 1.1].every((u) => !g.physics.raycast(from.set(p.x, p.y + u, p.z), way.set(Math.sin(b), 0, Math.cos(b)), 1.45)),
+      b = a + ([0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI].find((d) => open(a + d)) ?? 0),
+      at = { x: p.x + Math.sin(b) * 1.05, z: p.z + Math.cos(b) * 1.05, yaw: b + Math.PI };
+    if (Math.hypot(P.x - at.x, P.z - at.z) > 0.3) g.player.teleport(at.x, at.z, at.yaw);
+    h.yaw = h.root.rotation.y = b;
+    return at;
   }
   /** He goes home. */
   async leave(way: readonly (readonly [number, number])[]) {

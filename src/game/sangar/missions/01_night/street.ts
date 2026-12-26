@@ -12,7 +12,7 @@ import { GOAL, LABEL, TIP } from './words';
 import { arm } from './gun';
 import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
-import { by } from './street_beam';
+import { by, lf } from './street_beam';
 import { Kaka } from './street_kaka';
 import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
@@ -39,7 +39,7 @@ export const bazaar: Step = {
     head(m, GOAL.bazaar, [SHORE, ...ALONG, LANE], LABEL.way);
     show(m, on(m, GAP));
     m.tip = TIP.fire;
-    const k = new Kaka(m);
+    const k = (m.data.kaka = new Kaka(m));
     stalls(m);
     thief(m);
     wreck(m);
@@ -132,7 +132,8 @@ async function taken(m: Run, k: Kaka, view: View) {
   let had = Infinity;
   goal(m, SAY.stay);
   m.mark('goal', () => k.spot, 'objective', NAME.kaka);
-  /* over his shoulder into the porch, Kaka on the right */ view.show({ k: 0.62, yaw: DIG.yaw + 0.5, pitch: -0.26 });
+  /* over his shoulder into the porch, Kaka on the right; not from the porch itself or across the beam */ const stood = lf(g.player.position);
+  view.show(stood.l > -0.8 && stood.f > 0.6 ? { k: 0.62, yaw: DIG.yaw + 0.5, pitch: -0.26, loose: true } : null);
   await k.digs();
   await m.until(() => near(m, h.position, 3.2) && P.state === 'foot');
   /* a step nearer, face to face */ const p = P.position,
@@ -154,7 +155,14 @@ async function taken(m: Run, k: Kaka, view: View) {
   const line = ([who, text, dari, secs]: Line) => ({ who, text, dari, secs });
   await m.scene(
     [
-      { ...line(KAKA.three), cam: () => seen(m, k, 'box', 6.2), do: () => (k.things.shows = true) },
+      {
+        ...line(KAKA.three),
+        cam: () => seen(m, k, 'box', 6.2),
+        do: () => {
+          P.guide = { ...k.meet(), hand: null, side: 0 };
+          k.things.shows = true;
+        },
+      },
       { ...line(KAKA.father), mood: [h, 'afraid', 0.5] },
       { quiet: 1 },
       { secs: 1.5, cam: () => seen(m, k, 'jan', 1.5) },

@@ -103,4 +103,14 @@ export const moments = {
   round: { ...base, secs: LONG, play: play(`(g, u, hands, k) => { hands.keys(k); hands.mouse(7 * Math.sin(u * .5), 0); }`) },
   mix: { ...base, secs: LONG, play: play(`(g, u, hands, k) => { hands.keys(u > 2 && u < 3 ? "" : k); hands.mouse(9 * Math.sin(u * .45), 0); }`) },
   late: { ...base, secs: LONG, play: play(`(g, u, hands, k) => hands.keys(u > 1.7 && u < 2.6 ? "" : k)`) },
+  /** stands across the beam while Kaka digs, then takes the rifle */
+  across: {
+    ...base,
+    secs: 52,
+    play: new Function(
+      'return { play(g, s, hands) { const A = window.A, l = g.interact.current?.label ?? "", k = g.missions.run?.data.kaka; if (/^Take/.test(l)) { A.k ??= s; hands.keys(""); if (s - A.k > 0.5) hands.tap("KeyE"); return; } if (A.k) return hands.keys(""); if (k?.stage === "digs") { hands.keys(""); if (!A.p) { A.p = 1; g.player.teleport(-126.93, -157.47, -1.2); } return; } (' +
+        String(play(`(g, u, hands, k) => hands.keys(k)`)).replace(/^play\(/, 'function (') +
+        ')(g, s, hands); } }',
+    )().play,
+  },
 };

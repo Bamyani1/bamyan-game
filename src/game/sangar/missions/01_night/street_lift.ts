@@ -41,7 +41,12 @@ function key(m: Run, id: string, at: () => ReturnType<typeof V>, r: number, labe
 
 /** The view during all this: it steps aside until both of them are in the picture, from wherever it looks, and shows them from the road. The mouse turns it at once. */
 export class View {
-  /** how much of the way to Kaka the middle of the picture goes, and from where it looks */ on: { k: number; yaw: number; pitch: number } | null = null;
+  /** how much of the way to Kaka the middle of the picture goes, and from where it looks */ on: {
+    k: number;
+    yaw: number;
+    pitch: number;
+    /** only until he walks */ loose?: boolean;
+  } | null = null;
   private his = false;
   private side = 0;
   private w = 0;
@@ -66,10 +71,11 @@ export class View {
       P = g.player as unknown as Hero,
       c = P.camera,
       M = g.input.mouse,
-      on = this.on,
       e = (k: number) => 1 - Math.exp(-k * dt),
       hand = Math.abs(M.dx) + Math.abs(M.dy) > 6;
     if (hand) this.his = true;
+    if (this.on?.loose && (hand || Math.hypot(g.input.move.x, g.input.move.y) > 0.2)) this.on = null;
+    const on = this.on;
     this.w += ((on ? 1 : 0) - this.w) * e(2.6);
     if (on || this.w > 0.002) {
       const q = this.k.h.position,
