@@ -200,6 +200,22 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/kids_far.m4a",
+  "title": "CRWDChld_Young children walla at school or playground",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_CROWDS",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/kids_far.m4a",
+  "title": "R08-12-Kids Playing Outside",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Crowds_Children",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/leaves.m4a",
   "title": "Tempelhofer Feld, Berlin, Deutschland - wind in poplar trees",
   "author": "udo noll",
@@ -333,6 +349,38 @@
   "author": "Vincent Duseigne",
   "link": "https://archive.org/details/aporee_32967_37871",
   "licence": "CC BY 3.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wind_high.m4a",
+  "title": "Silencyo_CC_Wind Mistral_gusts_dry grassinsects_distant cars.aif",
+  "author": "silencyo",
+  "link": "https://freesound.org/s/81798/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wind_high.m4a",
+  "title": "WIND_Jim Cook?s wind; bluster; prairie wind",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_WIND",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wind_holes.m4a",
+  "title": "R22-20-Whistling Wind Level Varies",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Nature_Wind",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wind_holes.m4a",
+  "title": "WIND_Whistling wind; good rumble",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_WIND",
+  "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  }
 ]

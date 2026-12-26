@@ -292,5 +292,45 @@
   "author": "Garuda1982",
   "link": "https://freesound.org/s/692048/",
   "licence": "CC0 1.0"
+ },
+ "prairie": {
+  "title": "WIND_Jim Cook?s wind; bluster; prairie wind",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_WIND",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_WIND",
+  "file": "GENERAL/WIND_Jim Cook?s wind; bluster; prairie wind_CS_USC.wav"
+ },
+ "whistling": {
+  "title": "WIND_Whistling wind; good rumble",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_WIND",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_WIND",
+  "file": "GENERAL/WIND_Whistling wind; good rumble_CS_USC.wav"
+ },
+ "whistle_b": {
+  "title": "R22-20-Whistling Wind Level Varies",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Nature_Wind",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Nature_Wind",
+  "file": "R22-20-Whistling Wind Level Varies.wav"
+ },
+ "kids_a": {
+  "title": "CRWDChld_Young children walla at school or playground",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_CROWDS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_CROWDS",
+  "file": "CHILDREN/CRWDChld_Young children walla at school or playground_CS_USC.wav"
+ },
+ "kids_b": {
+  "title": "R08-12-Kids Playing Outside",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Crowds_Children",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Crowds_Children",
+  "file": "R08-12-Kids Playing Outside.wav"
  }
 }

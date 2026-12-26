@@ -99,9 +99,22 @@ def rain_ground():
     bed('rain_ground', 38, -24, [(span('downpour', 107, 42, 220), 0)], xf=4, calm=.5)
 
 
+def ears(a, b): return np.stack([a[:, 0], b[:, 0]], 1)
+def wind_high():
+    """Wind over an open height; a second wind over the plain, another part of it in each ear, gives it body."""
+    w = ears(span('prairie', 2, 34, 70), span('prairie', 37, 34, 70)); bed('wind_high', 30, -25.6, [(span('mistral', 8, 34, 80), 0), (w, -2)], xf=4, calm=.3)
+def wind_holes():
+    """Wind that whistles in the caves of the cliff."""
+    a, b = span('whistling', 1, 28, 120), span('whistling', 29, 28, 120); w = span('whistle_b', .2, 15.8, 200); w = np.concatenate([w[:n(12.8)], w])[:n(28)]
+    bed('wind_holes', 24, -23.6, [(ears(a, b), 0), (even(w, 1, .5), -8)], xf=4, calm=.5)
+def kids_far():
+    """Two playgrounds, one in each ear, so that no word stands out."""
+    a, b = span('kids_a', 4, 48, 220), span('kids_b', 1, 48, 220); s = ears(even(a, .6, .4), even(b, .6, .4)); bed('kids_far', 44, -26.5, [(s, 0), (s[:, ::-1], -7)], xf=4, kbps=80)
+
+
 
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
-            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('barley',), ditch=('ditchwater',), rain_ground=('downpour',))
+            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('barley',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
