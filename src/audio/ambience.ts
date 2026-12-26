@@ -745,7 +745,8 @@ export class Ambience {
       wet = p.bd < 55 || this.ditch.on;
     // what this place can play is fetched before it is first due
     if (p.cd < 260) this.want('swifts', 'owl', 'chough', 'pigeon');
-    if (p.high > 0.5 && urban < 0.2) this.want('chough', 'chukar');
+    if ((p.high > 0.3 || p.cd < 220) && urban < 0.2) this.want('chough', 'chukar');
+    if (night > 0.4) this.want('owl');
     this.want('crow');
     if (field > 0.15) this.want('cow', 'horse', 'hoopoe', 'sheep', 'spade', 'frog');
     if (lanes > 0.25) this.want('hen', 'cat', 'door_creak');

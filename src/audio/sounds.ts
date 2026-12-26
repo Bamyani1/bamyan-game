@@ -308,7 +308,7 @@ export const EARLY: Record<string, string> = {
   s07_exchange: 'owl sewing door_creak sheet',
   s08_dust: 'snort saddle hoof horse school_bell gust dust_hiss',
   s09_cliff: 'school_bell',
-  s10_hills: 'speaker_on speaker_off rooster',
+  s10_hills: 'speaker_on speaker_off rooster gun_up',
   s12_evenings: 'potatoes hoof owl',
   s13_zuhak: 'hoof coins string_snap',
   s14_screams: 'owl hammer sheet string_snap gun_long',
