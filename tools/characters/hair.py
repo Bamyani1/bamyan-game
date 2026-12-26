@@ -7,7 +7,7 @@ from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter, distance_transform_edt
 DIR, STYLE = sys.argv[1:3]; rng = np.random.default_rng(11)
 # top, side, back, nape: how long. sweep: where the front goes (-1 to his right). up: how far the front stands. curl: radius of the curls. n: strips. clump: strips in a lock and how close they stand. wild: how uneven the lengths are. tone: how light
-S = {'hero': dict(top=.043, side=.010, back=.019, nape=.007, sweep=-.95, up=.42, curl=0, n=2100, w=.0050, flat=.8, whorl=90, clump=(15, 1.5), wild=.7, tone=1.05),
+S = {'hero': dict(top=.043, side=.010, back=.019, nape=.007, sweep=-.95, up=.42, curl=0, n=2100, w=.0050, flat=.8, whorl=90, clump=(15, 1.5), wild=.7, tone=1.3),
      'h_ali': dict(top=.020, side=.016, back=.016, nape=.008, sweep=.55, up=.10, curl=.003, n=1900, w=.0046, flat=.75, cap=((-.10, -.05, 0, .05, .10, .13), (1.612, 1.630, 1.656, 1.674, 1.690, 1.692))),
      'h_short': dict(top=.034, side=.012, back=.016, nape=.009, sweep=.35, up=.75, curl=0, n=1050, w=.0062),
      'h_curly': dict(top=.05, side=.034, back=.036, nape=.026, sweep=.3, up=.45, curl=.0055, n=640, w=.0098)}[STYLE]
