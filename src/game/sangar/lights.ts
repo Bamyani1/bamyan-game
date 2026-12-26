@@ -173,8 +173,9 @@ export class Light {
   now(a: { x: number; z: number }, b: { x: number; z: number }, late = 4.5) {
     if (this.cut) return true;
     /* it has just looked elsewhere and is not back in its swing */ if (Math.abs(wrap(this.yaw - this.at(this.t))) > 0.1) return false;
-    const low = next.on ? PACE.crouch : 1.25;
-    return this.open(a, b, low, late) && this.open(a, b, low, late + 1.5) && this.open(a, b, next.on ? PACE.run : 3.6, 1.5);
+    const low = next.on ? PACE.crouch : 1.25,
+      run = next.on ? PACE.run : 3.6;
+    return [0, late, late + 1.5].every((s) => this.open(a, b, low, s)) && [0, 1.5].every((s) => this.open(a, b, run, s));
   }
   private off = 0;
   private dist = 99;
