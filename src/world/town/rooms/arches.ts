@@ -24,7 +24,7 @@ export function arches(m: MB, u: Unit, lo: number, up: Op[], lod: number) {
   m.mat(L.PLASTER, c, 0.86); m.tq(a, 0, OUT, a, 0, INN, a, spring, INN, a, spring, OUT); m.tq(b, 0, INN, b, 0, OUT, b, spring, OUT, b, spring, INN); for (let i = 0; i < n; i++) m.tq(x(i), y(i), INN, x(i + 1), y(i + 1), INN, x(i + 1), y(i + 1), OUT, x(i), y(i), OUT); m.weather();
   if (u.first) m.tq(0, lo, INN, 0, lo, OUT, 0, head, OUT, 0, head, INN); if (u.last) m.tq(w, lo, OUT, w, lo, INN, w, head, INN, w, head, OUT);
   m.indoor = true; m.day = BACK; m.mat(L.PLASTER, c, 0.7).tq(0, h, 0, w, h, 0, w, h, INN, 0, h, INN); m.indoor = false; m.day = null; // ceiling of the walk
-  const F = front(u), end = (Y: number, T: number) => { if (u.first) m.tq(0, Y, 0, 0, Y, F, 0, T, F, 0, T, 0); if (u.last) m.tq(w, Y, F, w, Y, 0, w, T, 0, w, T, F); };
+  const F = front(u), end = (Y: number, T: number) => { /* on every bay: the next one may be lower or stand back behind a terrace */ m.tq(0, Y, 0, 0, Y, F, 0, T, F, 0, T, 0); m.tq(w, Y, F, w, Y, 0, w, T, 0, w, T, F); };
   if (!lod) { m.mat(L.PLASTER, c, 0.97).box(-0.005, head - 0.12, OUT, w + 0.005, head, OUT + 0.07, 4 | 8 | 16); m.box(0, lo, OUT, a + 0.03, 0.32, OUT + 0.03, 1 | 4 | 16); m.box(b - 0.03, lo, OUT, w, 0.32, OUT + 0.03, 2 | 4 | 16); }
   if (!u.two) { m.mat(L.PLASTER, c).weather(u.gy, u.top).tq(0, head, OUT, w, head, OUT, w, top, OUT, 0, top, OUT); end(h, top); m.weather(); return; }
   const alu = ALU[(u.accent * ALU.length) | 0], g = glazed(u), P = { frame: alu, win: L.WINALU as number, door: L.DOORMETAL, dtint: alu, mud: false }, y0 = F ? head : h - 0.02, brick = !g && (u.tint * 71.3) % 1 < 0.35;
