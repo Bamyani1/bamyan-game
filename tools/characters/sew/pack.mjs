@@ -19,7 +19,7 @@ for (const q of JSON.parse(fs.readFileSync(file)).parts) {
   if (q.pos.some((v) => Math.abs(v) > 1)) throw new Error(`${q.name} is larger than the numbers of the file allow`);
   const n = q.pos.length / 3;
   const now = { POSITION: add(whole(q.pos, Int16Array, 32767), 'VEC3', true), NORMAL: add(whole(q.nor, Int8Array, 127), 'VEC3', true), TEXCOORD_0: add(whole(q.uv, Uint16Array, 65535), 'VEC2', true), JOINTS_0: add(Uint8Array.from(q.si), 'VEC4', false), WEIGHTS_0: add(Uint8Array.from(q.sw), 'VEC4', true) };
-  if (q.name === 'hero_body') now._BACK = add(Uint8Array.from(q.back, (v) => Math.round(v * 255)), 'SCALAR', true);
+  if (q.name === 'hero_body') now._BACK = add(Uint8Array.from(q.back, (v) => Math.round(v * 127)), 'SCALAR', true);
   const gone = [was.getIndices(), ...was.listAttributes()];
   for (const [k, a] of Object.entries(now)) was.setAttribute(k, a);
   was.setIndices(add(n > 65535 ? Uint32Array.from(q.ix) : Uint16Array.from(q.ix), 'SCALAR', false));

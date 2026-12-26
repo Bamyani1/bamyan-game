@@ -223,6 +223,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const D = (m.defines ??= {}) as Record<string, string>;
   D['P_' + p.kind.toUpperCase()] = '';
   if (p.far) D.P_FAR = '';
+  if (m.userData.sewn) D.SEWN = '';
   if (p.sway) D.P_SWAY = p.sway.toFixed(3); /* everything else that differs is a number, not another program: see even() */
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25);
   if (p.kind === 'hair') {
@@ -553,7 +554,7 @@ export function dyed(m: THREE.Material, key: string, d: Dye) {
   let v = made.get(id);
   if (v) return v;
   const c = m.clone() as THREE.MeshStandardMaterial;
-  c.userData = {};
+  c.userData = m.userData.sewn ? { sewn: 1 } : {};
   dress(c, p, d);
   made.set(id, (v = c));
   return v;

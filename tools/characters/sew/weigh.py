@@ -168,10 +168,12 @@ def main(poses_file, old_file, learned_file, fine, done, out):
     weights["trousers"] = round_leg(weights["trousers"], at["trousers"])
     z = np.load(f"{fine}/shirt.npz")
     weights["shirt"], back["shirt"] = follow(weights["shirt"], z, weights["vest"], at["vest"], np.load(f"{fine}/vest.npz"))
-    back["trousers"] = ease((at["trousers"][:, 1] - 0.42) / 0.12)
+    back["trousers"] = 1.8 * ease((at["trousers"][:, 1] - 0.38) / 0.12)
     weights["shirt"] = round_arm(weights["shirt"], at["shirt"], z, dict(zip(names, poses["free"][0][:, :3, 3])))
     inward = {"trousers": drawn_in(np.load(f"{fine}/trousers.npz")) * 0.018 * ease((at["trousers"][:, 1] - 0.48) / 0.14)[:, None], "shirt": drawn_in(z) * 0.006 * back["shirt"][:, None]}
     z = np.load(f"{fine}/scarf.npz")
+    for g in ("trousers", "vest"):
+        weights[g] = sewn_up(weights[g], np.load(f"{fine}/{g}.npz")["weld"])
     weights["scarf"] = collar(z["film"][-1][z["weld"]])
     parts = []
     for sheet in ("body", "vest", "cowl"):
@@ -236,9 +238,17 @@ def round_arm(w, x, shirt, joints):
         near = np.exp(-(((t[:, None] - bands) / 0.02) ** 2))
         mean = near.T @ w[on] / np.maximum(near.sum(0), 1e-9)[:, None]
         mine = np.stack([np.interp(t, bands, mean[:, b]) for b in range(w.shape[1])], 1)
-        k = 0.85 * ease((t - 0.10) / 0.08)[:, None]
+        body = ~np.isin(piece, ("sleeve" + S, "cuff" + S))
+        seam = shirt["film"][-1][np.intersect1d(shirt["weld"][on], shirt["weld"][body])]
+        k = 0.85 * ease((cKDTree(seam).query(x[on])[0] - 0.02) / 0.08)[:, None]
         out[on] = w[on] * (1 - k) + mine * k
-    return out
+    return sewn_up(out, shirt["weld"])
+
+
+def sewn_up(w, weld):
+    """Both edges of a seam follow the same bones, or it opens."""
+    n = np.maximum(np.bincount(weld), 1)
+    return np.stack([np.bincount(weld, c) / n for c in w.T], 1)[weld]
 
 
 def drawn_in(z):

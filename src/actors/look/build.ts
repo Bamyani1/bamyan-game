@@ -532,7 +532,7 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
     vest = by(/_vest$/);
   if (body && sewn(body)) {
     const back = body.geo.attributes._back;
-    if (back) body.geo.setAttribute('aBack', back);
+    if (back) body.geo.setAttribute('aBack', new THREE.BufferAttribute(Float32Array.from({ length: back.count }, (_, i) => back.getX(i) * 2), 1)); /* in the file 0 to 2 */
     body.geo.deleteAttribute('_back');
     return;
   }

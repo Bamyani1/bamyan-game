@@ -11,6 +11,13 @@ import { Held, bare, type Eye } from '../../src/combat/arm';
 import type { GunId } from '../../src/combat/types';
 
 THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;';
+{ /* sewn cloth: the inside of a fold does not shade itself, as in core/engine.ts */
+  const C = THREE.ShaderChunk as unknown as Record<string, string>;
+  C.shadowmap_pars_fragment = 'varying vec3 vShadeN;\n' + C.shadowmap_pars_fragment.replace('uniform sampler2DShadow directionalShadowMap', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\nuniform sampler2DShadow directionalShadowMap'); C.shadowmap_pars_vertex = 'varying vec3 vShadeN;\n' + C.shadowmap_pars_vertex;
+  C.shadowmap_vertex = C.shadowmap_vertex.replace('vec4 shadowWorldPosition;', 'vec4 shadowWorldPosition; vShadeN = shadowWorldNormal;');
+  C.lights_fragment_begin = C.lights_fragment_begin.replace('vDirectionalShadowCoord[ i ]', 'vDirectionalShadowCoord[ i ] - ( defined_sewn && ! gl_FrontFacing ? directionalShadowMatrix[ i ] * vec4( normalize( vShadeN ) * 2.0 * directionalLightShadow.shadowNormalBias, 0.0 ) : vec4( 0.0 ) )');
+  C.common += '\n#ifdef SEWN\n#define defined_sewn true\n#else\n#define defined_sewn false\n#endif';
+}
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; shadePass(r); document.body.append(r.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9bccb); const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 300);
 const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.position.set(-4, 7, -3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.1, far: 30 }); sun.shadow.normalBias = 0.01; scene.add(sun, sun.target, new THREE.HemisphereLight(0xbfd4ea, 0x8a7558, 1.1));
