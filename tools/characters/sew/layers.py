@@ -89,3 +89,17 @@ def put_right(clothes, covered):
             x[name] = tuck(x[name], c["tris"], may, x[top], clothes[top]["tris"])
             gone[name] |= hidden(x[name], may, x[top], clothes[top]["tris"], STRIP[name])
     return x, gone
+
+
+def armpits(x, tris, weld, piece):
+    """Flattens the deep crease in the armpits of the shirt, which would open like a flap when an arm is raised. piece: the name for every point of the sheet."""
+    links, k = neighbours(len(x), tris), np.zeros(len(x))
+    for s in "LR":
+        on = piece == "sleeve" + s
+        seam = x[np.intersect1d(weld[on], weld[~on & (piece != "cuff" + s)])]
+        low = seam[np.argsort(seam[:, 1])[: len(seam) // 5]].mean(0)
+        t = np.clip((0.17 - np.linalg.norm(x - low, axis=1)) / 0.08, 0, 1)
+        k = np.maximum(k, t * t * (3 - 2 * t))
+    for _ in range(150):
+        x = x + ((links @ x) - x) * 0.6 * k[:, None]
+    return x

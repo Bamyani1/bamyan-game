@@ -222,6 +222,7 @@ def finish(scans, out, old, *specs):
     gone = {n: np.ones(c.weld.max() + 1, bool) for n, c in clothes.items()}
     for k in range(len(poses)):
         x, hid = layers.put_right({n: dict(x=c.film[k], tris=c.tris, of=c.of, names=c.names) for n, c in clothes.items()}, patterns.COVERED)
+        x["shirt"] = layers.armpits(x["shirt"], clothes["shirt"].tris, clothes["shirt"].weld, np.array(clothes["shirt"].names)[clothes["shirt"].piece])
         for n, c in clothes.items():
             c.film[k] = x[n]
             gone[n] &= hid.get(n, False)
