@@ -6,7 +6,7 @@ SRC.update(json.load(open(HERE + '/score_sources.json')))
 for k, v in SRC.items():  # field.py fetches what is free of conditions; the rubab asks for its maker's name, which stands in the credits
     p = f'{DIR}/field_{k}.flac'
     if v['licence'] == 'CC BY 4.0' and not os.path.exists(p): urllib.request.urlretrieve(f'https://archive.org/download/{v["item"]}/{v["file"]}', p)
-BAR = 1.280488  # one bar of the fight layers (action.py): what plays with them has a whole number of these
+BAR = 1.280488  # one bar: low, the string of hiding, has a whole number of these
 def full(x): return np.sqrt((x ** 2).mean()) + 1e-9
 def tuned(x, semi): f = Fraction(2 ** (-semi / 12)).limit_denominator(400); return resample_poly(x, f.numerator, f.denominator, axis=0)
 

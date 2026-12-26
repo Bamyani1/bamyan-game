@@ -329,7 +329,7 @@ export interface LoopHandle {
   set(o: { vol?: number; rate?: number; pos?: V3 }): void;
   stop(fade?: number): void;
 }
-export type ActionMood = 'hide' | 'search' | 'fight' | 'chase' | 'sad' | 'won' | 'lost';
+export type ActionMood = 'hide' | 'search' | 'fight' | 'chase';
 export type Volume = 'master' | 'music' | 'action' | 'sfx';
 export interface AudioApi {
   play(name: string, o?: SoundOpts): void;
