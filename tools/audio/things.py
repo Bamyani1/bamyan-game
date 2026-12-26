@@ -173,17 +173,45 @@ def motor(name, rpm, on, off, lu=(-20.1, -22.1), kbps=80):
     for w, x, u in (('on', on, lu[0]), ('off', off, lu[1])): save(name + w, level(x, u, -2), loop=True, rpm=rpm, kbps=kbps, coder='fast')
 
 def eng_diesel_0():
-    x = turns([held('vw', a, b, 30, 30, h=2) for a, b in ((16.4, 20.2), (68.7, 74.6), (96.3, 99.7))], 30, 20); x = x + .6 * flt(x, 'low', 110); motor('eng_diesel_0', 900, pull(x, 30, .6), x)
+    x = turns([held('vw', a, b, 30, 30, h=2) for a, b in ((16.4, 20.2), (68.7, 74.6), (96.3, 99.7))], 30, 20); x = x + .6 * ring(x, 'low', 110); motor('eng_diesel_0', 900, pull(x, 30, .6), x)
 
 
 # ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
+def ring(x, *a): m = min(len(x), n(1)); return flt(np.concatenate([x[-m:], x, x[:m]]), *a)[m:-m]
 def pull(x, f, k, seed=5):
     """The same motor with a load on it: under its own strokes go those of a lorry that works up a long hill, at the same speed."""
-    y = turns([held('hill', .2, 14, 84.5, f)], f, len(x) / SR, seed=seed)[:len(x)]; y = flt(y, 'low', 9000); y = np.pad(y, (0, len(x) - len(y))); return x / rms(x, 0, 5) + k * y / rms(y, 0, 5)
+    y = turns([held('hill', .2, 14, 84.5, f)], f, len(x) / SR, seed=seed)[:len(x)]; y = ring(y, 'low', 9000); y = np.pad(y, (0, len(x) - len(y))); return x / rms(x, 0, 5) + k * y / rms(y, 0, 5)
 
-def eng_diesel_1(): x = turns([held('vw', 29.8, 34.6, 60, 60)], 60, 9, seg=1.5); motor('eng_diesel_1', 1800, pull(x, 60, .8), flt(x, 'low', 2600, 1))
+def eng_diesel_1(): x = turns([held('vw', 29.8, 34.6, 60, 60)], 60, 9, seg=1.5); motor('eng_diesel_1', 1800, pull(x, 60, .8), ring(x, 'low', 2600, 1))
 
-def eng_diesel_2(): x = turns([held('vw', 77.4, 80.2, 83, 84), held('vw', 26.6, 29.3, 84, 84)], 84, 7, seg=1.0); motor('eng_diesel_2', 2520, pull(x, 84, .8), flt(x, 'low', 2600, 1))
+def eng_diesel_2(): x = turns([held('vw', 77.4, 80.2, 83, 84), held('vw', 26.6, 29.3, 84, 84)], 84, 7, seg=1.0); motor('eng_diesel_2', 2520, pull(x, 84, .8), ring(x, 'low', 2600, 1))
+
+
+# ---------- wheels: brakes, springs, tyres on the ground ----------
+def chain(P, xf):
+    """Pieces that run into one another, and the last one into the first."""
+    k = n(xf); L = sum(len(p) - k for p in P); out = np.zeros(L); at = 0
+    for p in P: y = p.copy(); w = np.sin(np.linspace(0, np.pi / 2, k)); y[:k] *= w; y[-k:] *= w[::-1]; np.add.at(out, (at + np.arange(len(y))) % L, y); at += len(p) - k
+    return out
+
+def piece(k, a, b, lo, hi=16000, q=0, flat=.8, win=.25): x = flt(load(get(k), 1, a, b), 'high', lo); x = gate(x, q, .1) if q else x; x = even((flt(x, 'low', hi, 1) if hi < 16000 else x)[:, None], win, flat)[:, 0]; return x / rms(x, 0, len(x) / SR) * .1
+
+def car_brake():
+    """Old brakes squeak in a low voice, the car stands, its springs rock once."""
+    T = [stack((0, fade(gate(flt(load(get(k), 1, a - 1, a + s + 1), 'high', 110), 1, .06)[n(1):n(1 + s)] * g, .07, .4)), (s - .32, bare('ride', q, .3, 60, 1500, g=.5, b=.2))) for k, a, s, g, q in (('squeak', 4.1, 1.6, 1, 3.243), ('squeak', 7.75, 1.4, 1.6, 353.439), ('lorry_br', 9.75, 1.45, 1, 342.913))]; put('car_brake', T, -21, [], ceil=-3, kbps=96)
+
+def suspension():
+    """A wheel drops into a hole: the spring knocks, the empty body rattles once."""
+    H = (353.439, 342.913, 371.74, 348.628); R = (3.574, 3.243, .998, 204.847, 222.542, 241.84, 245.2, 116.777, 256.572, 342.913, 348.628, 351.129)
+    put('suspension', [stack((0, bare('ride', t, .5, 110, b=.32, q=1.2)), (0, bare('ride', H[i % 4], .3, 45, 420, g=.8, b=.2, rate=(1, .92, 1.08)[i // 4]))) for i, t in enumerate(R)], -14.8, [], ceil=-2, kbps=96)
+
+def roll_dirt():
+    """Tyres on a gravel road, stones that jump against the metal."""
+    x = piece('gravel_b', .9, 19.7, 45, flat=.35); y = piece('gravel_a', .1, 12.7, 200, flat=.3); y = chain([y, y[::-1]], 1)[:len(x)]; z = piece('gravel_c', 5, 23.8, 700, flat=.35); z = z[:len(x)]; y, z = (np.pad(q, (0, len(x) - len(q)), 'wrap') for q in (y, z)); v = x + .5 * y + .5 * z; v = v + .5 * flt(v, 'high', 3500, 1); save('roll_dirt', level(chain([v], 1.8), -23.8, -3), loop=True, kbps=96)
+
+def skid_asphalt():
+    """Tyres that slide over dry asphalt, three cars, none longer than a moment."""
+    save('skid_asphalt', level(chain([piece('skid_old', 3.05, 5.3, 180, q=.6), piece('skid_volvo', 7.62, 9.35, 400, q=1), piece('skid_maxima', 6.12, 7.15, 400, q=1), piece('skid_old', .1, 1.55, 180, q=.6)], .3), -20, -2), loop=True, kbps=96)
 
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
@@ -213,9 +241,12 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'engine_off': ('chl', 'vw', 'stut'),
         'eng_diesel_0': ('vw', 'hill'),
         'eng_diesel_1': ('vw', 'hill'),
-        'eng_diesel_2': ('vw', 'hill')}
+        'eng_diesel_2': ('vw', 'hill'),
+        'car_brake': ('squeak', 'lorry_br', 'ride'),
+        'suspension': ('ride',),
+        'roll_dirt': ('gravel_a', 'gravel_b', 'gravel_c'),
+        'skid_asphalt': ('skid_old', 'skid_volvo', 'skid_maxima')}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
-
 
 
 def motors(names):

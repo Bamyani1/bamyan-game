@@ -235,13 +235,7 @@ def at(name, lu, parts, ceil=-2, kbps=None, lo=60, hi=15000, a=.003):
     out(name, [bit(k, t, d, lo, hi, a=a, b=d * .4, lead=.01) for k, t, d in parts], lu, [p[0] for p in parts], ceil, kbps)
 
 
-def door_open(): at('door_open', -23, [('cdoor5', 8.24, .85), ('cdoor5', 10.12, .95), ('cdoor1', .5, .6), ('cdoor1', 5.3, .6)])
-def door_close(): out('door_close', [stack((0, bit(k, t, .55, 45, 15000, a=.002, b=.35, lead=.01)), (0, bit('softpunch', P[0], .25, 40, 300, .7, .5, a=.002))) for (k, t), P in zip((('cdoor2', 3.28), ('cdoor2', 7.1), ('cdoor2', 11.55), ('cdoor1', 2.22), ('cdoor1', 8.25)), spots('softpunch', .3, 11, 5, .4, 60, 3000))], -20.5, ['cdoor2', 'cdoor1', 'softpunch'])
-def shift(): at('shift', -27, [('shift', t, .4) for t, _ in spots('shift', 1.5, 33, 7, .6, 100, 9000, .3)], -4)
-def handbrake(): at('handbrake', -26, [('hbrake', 11.0, .5), ('hbrake', 16.8, .5)], -4)
-def engine_off(): out('engine_off', [bit('truckidle', 41.6, 1.9, 40, 9000, 1.25, a=.08, b=.5)], -24, ['truckidle'])
 def kick(): out('kick', [stack((0, bit('moto10', 6.05, 1.2, 50, 12000, a=.02, b=.5)), (.0, bit('shift', 5.4, .3, 100, 9000, 1, .5)))], -22, ['moto10', 'shift'])
-def suspension(): H = spots('muffled', .5, 21, 7, .25, 45, 2600); out('suspension', [stack((0, bit('muffled', H[i][0], .24, 40, 400, .75, 1, a=.002, lead=.012)), (.01, bit('int3', 7.2 + i * .8, .3, 500, 8000, 1.05, .35, a=.005)), (.02, bit('cdoor8', 8.5 + i * .55, .3, 300, 7000, 1, .22, a=.01, clean=1))) for i in range(7)], -22.5, ['muffled', 'int3', 'cdoor8'])
 HOOD = [5.18, 7.62, 8.02, 9.65, 12.25]
 def crash_light(): M = [.32, 3.45, 6.9]; out('crash_light', [stack((0, bit('crsh10', t, .6, 60, 14000, 1.05 - .04 * i, a=.001, b=.4)), (.01, bit('int3', 8 + i, .35, 700, 8000, 1.1, .3, a=.004)), *([(0, bit('metl1', M[i // 2 % 3], .5, 200, 7000, 1.1, .3, a=.002))] if i % 2 == 0 else [])) for i, t in enumerate(HOOD)], -20, ['crsh10', 'int3', 'metl1'])
 def crash_mid(): P = [('crsh8', 15.4, 1.5), ('crsh6', 10.98, 1.3), ('crashcans', 7.34, 1.4), ('crsh7', 6.95, 1.5), ('crsh4', .33, 1.4)]; G = onsets('glass1', 1000, 16000, 1.5, 14, 14); out('crash_mid', [stack((0, bit(k, t, d, 45, 14000, a=.001, b=.7)), (0, bit('crsh10', HOOD[i], .5, 40, 5000, .75, .8, a=.001)), (.06, bit('glass1', G[i], .9, 800, 15000, 1, .22, a=.002))) for i, (k, t, d) in enumerate(P)], -15.5, ['crsh8', 'crsh6', 'crashcans', 'crsh7', 'crsh4', 'crsh10', 'glass1'], kbps=80)
@@ -263,8 +257,6 @@ def loop(name, lu, L, parts, xf=1.5, kbps=64, flat=.7, wide=None):
     save(name, level(np.stack([side(0), side(wide)], 1) if wide else side(0), lu, -3), loop=True, kbps=kbps); use(name, *[p[0] for p in parts])
 
 
-def skid_asphalt(): loop('skid_asphalt', -20, 1.3, [('sk1', .55, 250, 9000, 1), ('sk5', 7.8, 180, 6000, .35)], .3, flat=.9)
-def roll_dirt(): loop('roll_dirt', -23.8, 9, [('climb', 27, 200, 11000, 1), ('truckgravel', 16, 300, 6000, .7)], 1.2, flat=.9)
 def roll_asphalt(): loop('roll_asphalt', -24, 9, [('int2', 4, 140, 6000, 1)], 1.2, flat=.9)
 def cabin(): loop('cabin', -24, 9, [('int2', 16, 35, 420, 1), ('int3', 6.5, 300, 5000, .16)], 1.0, flat=.9)
 def steam(): loop('steam', -29, 2.2, [('steam1', 13.8, 900, 11000, 1)], .5, flat=.9)
@@ -324,7 +316,6 @@ def ricochet(): a = grains('deb4', 300); r = onsets('bul5', 300, 11000, .5, 10, 
 def metal_hit(): a = onsets('bul7', 300, 15000, 1.2, 14, 14); c = onsets('crsh10', 60, 9000, 1.2, 12, 14); out('metal_hit', [stack((0, bit('bul7', t, .5, 250, 16000, b=.4, a=.0006)), (0, bit('crsh10', c[i % len(c)], .5, 80, 5000, 1.25, .55, a=.001))) for i, t in enumerate(a[:6])], -19, ['bul7', 'crsh10'])
 def stone(): a = grains('deb4', 200, 9000); out('stone', [stack((0, bit('deb4', a[(i * 3 + 1) % len(a)], .2, 200, 12000, 1.2, 1, a=.001)), (.2 + .03 * i, bit('deb4', a[(i * 3 + 2) % len(a)], .15, 300, 13000, 1.45, .5, a=.001)), (.33 + .04 * i, bit('deb4', a[(i * 3 + 4) % len(a)], .12, 400, 14000, 1.6, .28, a=.001))) for i in range(5)], -21, ['deb4'])
 def tin_blow(): c, a = onsets('barrel', 150, 9000, .45, 10, 14), onsets('anvil', 300, 14000, .4, 10, 14); out('tin_blow', [stack((0, bit('barrel', c[i], .5, 200, 8000, 1.35, 1, a=.001, b=.35)), (0, bit('anvil', a[i * 3], .45, 500, 9000, .75, .6, a=.001, b=.35))) for i in range(6)], -17, ['barrel', 'anvil'], -2)
-def wire_cut(): out('wire_cut', [stack((0, bit('gunhand', q, .35, 300, 9000, g=.3, a=.05, clean=1.2)), (.4, bit('msw', t, .14, 300, 16000, 1.5, 1, a=.0008)), (.41, bit('g_C_7', onsets('g_C_7', 200, 15000, .05, 12, 20)[0], .12, 400, 16000, 1.2, .8, a=.0008)), (.55, bit('chain1', c, .4, 1500, 14000, 1.1, .16, a=.002, b=.3))) for q, t, c in ((4, 1.55, 2.72), (9, 2.27, 5.1))], -23, ['gunhand', 'msw', 'g_C_7', 'chain1'], -3)
 def line_ring(): out('line_ring', [stack((0, bit('alarm', 4, .75, 300, 9000, .85, 1, a=.008, b=.05)), (1.1, bit('alarm', 9.72, 1.35, 300, 9000, .85, 1, a=.008, b=.7)))], -22, ['alarm'], -3)
 
 

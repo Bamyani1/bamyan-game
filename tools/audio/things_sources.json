@@ -104,6 +104,27 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/460/460850_4986614-hq.mp3"
  },
+ "gravel_a": {
+  "title": "Tires on Gravel Road 1",
+  "author": "OBXJohn",
+  "link": "https://freesound.org/s/251661/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/251/251661_3719168-hq.mp3"
+ },
+ "gravel_b": {
+  "title": "Tires on Gravel Road 2",
+  "author": "OBXJohn",
+  "link": "https://freesound.org/s/251662/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/251/251662_3719168-hq.mp3"
+ },
+ "gravel_c": {
+  "title": "auto car driving on gravel ext deep bassy.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637162/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/637/637162_612689-hq.mp3"
+ },
  "hb_a": {
   "title": "Handbrake On.wav",
   "author": "NHumphrey",
@@ -202,6 +223,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/811/811116_3797507-hq.mp3"
  },
+ "lorry_br": {
+  "title": "Truck Brakes.wav",
+  "author": "KnapfordMaster98",
+  "link": "https://freesound.org/s/192170/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/192/192170_3396493-hq.mp3"
+ },
  "lorry_horn": {
   "title": "ss poids lourd et klaxon ortf.wav",
   "author": "ghl7636",
@@ -272,6 +300,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/829/829092_13632576-hq.mp3"
  },
+ "ride": {
+  "title": "ride inside mostly empty delivery truck heavy pothole chain rattles and back door open close.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/455823/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/455/455823_612689-hq.mp3"
+ },
  "rubble": {
   "title": "Wood and Metal Rubble Steps",
   "author": "loganzsound",
@@ -286,6 +321,27 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/577/577502_97550-hq.mp3"
  },
+ "skid_maxima": {
+  "title": "Nissan Maxima handbrake turn (04-25-2009).wav",
+  "author": "audible-edge",
+  "link": "https://freesound.org/s/71741/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/71/71741_995351-hq.mp3"
+ },
+ "skid_old": {
+  "title": "R03-19-Old Auto Tire Skid.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/481668/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/481/481668_2524442-hq.mp3"
+ },
+ "skid_volvo": {
+  "title": "AE0090 Volvo 740 GLE handbrake turn 01.flac",
+  "author": "audible-edge",
+  "link": "https://freesound.org/s/76804/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/76/76804_995351-hq.mp3"
+ },
  "sliding": {
   "title": "Ford 115 T350 - Side door sliding shut (from interrior)",
   "author": "Sadiquecat",
@@ -299,6 +355,13 @@
   "link": "https://freesound.org/s/376932/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/376/376932_2291325-hq.mp3"
+ },
+ "squeak": {
+  "title": "R04-08-Car with Squeaky Brakes.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/481702/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/481/481702_2524442-hq.mp3"
  },
  "static": {
   "title": "FM Radio scrub",
