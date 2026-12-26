@@ -87,6 +87,6 @@ export function signs(n: Night, q: Person) {
   };
   n.more.push((l) => {
     if (q.gone || n.fight || flat(P, q.position) > 90) return;
-    l.lamp(at, 2.1, TONES.lamp, 0.75);
+    l.lamp(at, 1.5, TONES.lamp, 0.4);
   });
 }

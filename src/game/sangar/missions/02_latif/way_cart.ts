@@ -12,8 +12,9 @@ import { CART } from './way_words';
 /** Out of the lane before the checkpoint and down the road, away from the town; and his own front door. */
 const LANE = { x: 78.5, z: -231, yaw: 0 },
   WAY = [
-    [77.5, -221.5],
-    [65.5, -219.4],
+    [77.5, -221],
+    [70, -215.6],
+    [65, -213.4],
   ],
   DOOR: [number, number] = [52.1, -225.3],
   /** the cart before him, and its handles, m */ AHEAD = 1.35,
@@ -89,14 +90,21 @@ export function carter(m: Run, n: Night) {
     loop = g.audio.loop('handcart', { pos: V(LANE.x, y, LANE.z), vol: 0.8 });
     m.each(roll, true);
     for (const [x, z] of WAY) await m.guard(he.walkTo(x, z, { stop: 0.6 }));
+    const l = lamp(),
+      gun = l ? l.pos.clone() : V(88, y, -222);
+    gun.y += 2;
     let held = true;
+    /* the beam stands on him, also for somebody who looks from the side */ n.more.push((q) => {
+      if (!held || !he || he.gone || l?.cut) return;
+      const p = he.position;
+      q.streak(gun, V(p.x, p.y + 1, p.z), 1.1, TONES.beam, 0.16);
+      q.ring(p.x, p.z, 0.9, 2.2, TONES.beam, 0.5, undefined, true);
+      q.lamp(V(p.x, p.y + 1.1, p.z), 1.7, TONES.beam, 0.2);
+    });
     m.each(() => {
       if (held) hold();
     }, true);
     await m.wait(0.7);
-    const l = lamp(),
-      gun = l ? l.pos.clone() : V(88, y, -222);
-    gun.y += 2;
     bark(g, 'carter_guard', CART.stop, { at: gun });
     await m.wait(1.5);
     /* into the air, high over the roofs */ const up = V(gun.x - 14, gun.y + 26, gun.z + 6);
@@ -127,8 +135,8 @@ export function carter(m: Run, n: Night) {
     },
     /** He was here before: only the cart stands on the road. */
     stands() {
-      const [x, z] = WAY[1];
-      yaw = -1.9;
+      const [x, z] = WAY[2];
+      yaw = -1.15;
       at.set(x + Math.sin(yaw) * AHEAD, 0, z + Math.cos(yaw) * AHEAD);
       at.y = g.world.floorAt(at.x, at.z);
       const wait = () => {

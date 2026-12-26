@@ -128,6 +128,8 @@ const ROAD: Partial<Rules> = { hunt: 18, miss: 6, most: 3, react: 0.6, giveUp: f
   ],
   /** metres within which everybody hears an alarm */ HEARD = 85,
   /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
+/** Over the arches before the checkpoint, on the very edge of the roof: from the street behind the car, from the sandbags and from the generator one sees his whole arm against the sky. */
+const EDGE = V(80, 12.42, -209.7);
 /** One night in the bazaar: all that sounds, shines and shoots, from the first step to the last. */
 export class Night {
   noise: Noise;
@@ -357,9 +359,8 @@ export class Night {
   lookout(p: V3, yaw: number) {
     const m = this.m,
       g = m.g;
-    /* the very edge: further back the wall below hides him from the street */ p.set(60.5, p.y, -206);
+    p.copy(EDGE);
     this.roof = p.clone();
-    this.firm = false;
     const n = (this.mate = this.friend('mate', { x: p.x, y: p.y, z: p.z, yaw }));
     n.floor = p.y;
     signs(this, n);
@@ -370,19 +371,6 @@ export class Night {
   }
   friend(id: 'mate', s: { x: number; y: number; z: number; yaw: number }) {
     return this.m.person(id, MATE.model, MATE.name, s, { look: MATE.look }) as unknown as Person;
-  }
-  /** A roof far away gets its floor only when its walls are near. */
-  private firm = true;
-  private settle() {
-    const p = this.roof,
-      n = this.mate;
-    if (this.firm || !p || !n || n.gone) return;
-    const y = this.m.g.physics.groundY(p.x, p.y + 1.6, p.z, 2.4);
-    if (y === null) return;
-    this.firm = true;
-    p.y = y;
-    n.floor = y;
-    n.position.y = y;
   }
   /** They know it now: the gun truck starts, or it comes sooner. */
   call(less: number) {
@@ -555,7 +543,6 @@ export class Night {
     const scene = P.state === 'scripted' || this.busy,
       free = P.state === 'foot' && !scene && !g.ui.blocking;
     this.homes();
-    this.settle();
     this.loose();
     this.peace();
     this.warm(dt);
@@ -631,7 +618,7 @@ export class Night {
       /* in the fight they know where he is, and while something louder sounds nobody hears him */ if (!this.fight && !this.noise.cover) this.noise.draw(l);
       this.lights.draw(l);
       this.orders.draw(l);
-      if (this.trap && this.bottle && !this.bottle.gone && !this.truck?.fate) l.ring(this.trap.x, this.trap.z, BANG * 0.7, 0.8, TONES.heard, 0.8);
+      if (this.trap && this.bottle?.held && !this.truck?.fate) l.ring(this.trap.x, this.trap.z, BANG * 0.7, 0.8, TONES.heard, 0.8);
     }
     this.squad.draw(l);
     l.end();
