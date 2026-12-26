@@ -10,16 +10,28 @@ class Ranges {
   sum = 0;
   at = new Int32Array(0);
   len = new Int32Array(0);
+  /** how far away each one begins, squared */ way = new Float64Array(0);
   room(n: number) {
     if (this.at.length < n) {
       this.at = new Int32Array(n);
       this.len = new Int32Array(n);
+      this.way = new Float64Array(n);
     }
+  }
+  /** The nearest first: what stands behind it is then not worked out at all. */
+  sort() {
+    const by = Array.from({ length: this.n }, (_, i) => i).sort((a, b) => this.way[a] - this.way[b]),
+      [at, len] = [this.at.slice(0, this.n), this.len.slice(0, this.n)];
+    by.forEach((k, i) => {
+      this.at[i] = at[k];
+      this.len[i] = len[k];
+    });
   }
 }
 /** What the picture and the shadow maps can see in this frame. Nothing here remembers an older view, so a fast turn never shows a gap. */
 export class View {
   /** tests: draw everything, as if nothing were out of view */ all = false;
+  /** tests: do not draw the nearest parts first */ anyOrder = false;
   /** the picture: 6 planes; nearest shadow map: its box, and the side from which a shadow can still fall into the near part of the picture */
   private main = new Float64Array(24);
   private near = new Float64Array(48);
@@ -116,6 +128,13 @@ export class View {
     }
     return true;
   }
+  /** from the eye to a box, on the map, squared */
+  private way(b: ArrayLike<number>, k: number) {
+    const p = this.cam.position,
+      x = Math.max(b[k] - p.x, p.x - b[k + 3], 0),
+      z = Math.max(b[k + 2] - p.z, p.z - b[k + 5], 0);
+    return x * x + z * z;
+  }
   private pick(R: Ranges, q: Parts, bytes: number, pass: number, use?: (key: number, group: number, pass: number) => boolean) {
     const N = q.start.length;
     R.room(N);
@@ -130,11 +149,14 @@ export class View {
       }
       if (!this.box(q.box, i * 6)) continue;
       const s = q.start[i],
-        e = s + q.count[i];
+        e = s + q.count[i],
+        way = this.way(q.box, i * 6);
       if (end >= 0 && s - end <= gap) {
         R.len[n - 1] += e - end;
         sum += e - end;
+        R.way[n - 1] = Math.min(R.way[n - 1], way);
       } else {
+        R.way[n] = way;
         R.at[n] = s * bytes;
         R.len[n++] = e - s;
         sum += e - s;
@@ -156,8 +178,8 @@ export class View {
     this.ext!.multiDrawElementsWEBGL(gl.TRIANGLES, R.len, 0, bytes === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, R.at, 0, R.n);
     this.r.info.render.triangles += R.sum / 3;
   }
-  /** The mesh draws only those of its parts (geometry.userData.parts) that a pass can see. use: which parts count at all. shadow = false: its shadow pass stays as it is. */
-  divide(m: THREE.Mesh, use?: (key: number, group: number, pass: number) => boolean, shadow = true) {
+  /** The mesh draws only those of its parts (geometry.userData.parts) that a pass can see. use: which parts count at all. shadow = false: its shadow pass stays as it is. sorted: the nearest parts are drawn first. */
+  divide(m: THREE.Mesh, use?: (key: number, group: number, pass: number) => boolean, shadow = true, sorted?: () => boolean) {
     const R = new Ranges(),
       S = this.shade,
       by = () => (m.geometry.index!.array as Uint16Array).BYTES_PER_ELEMENT,
@@ -171,7 +193,10 @@ export class View {
       this.look(pass);
       return this.pick(pass < 0 ? R : S, m.geometry.userData.parts, by(), pass, use);
     };
-    m.onBeforeRender = () => this.open(R, m.geometry, by());
+    m.onBeforeRender = () => {
+      if (R.n > 1 && !this.anyOrder && sorted?.()) R.sort();
+      this.open(R, m.geometry, by());
+    };
     m.onAfterRender = () => {
       this.send(R, by());
       whole();
