@@ -6,14 +6,15 @@ import { N, THEM, type Line } from '../../words';
 export const SHEPHERD = 'The shepherd',
   ONE = 'First hunter',
   TWO = 'Second hunter';
-const ARMY = THEM.group,
-  BOSS = THEM.boss;
+const ARMY = THEM.group;
+/** Over every goal. */
+export const PURPOSE: Pair = ['Find Gorgak'];
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   title: 'Bread for a Wolf',
   dari: 'نان برای یک گرگ',
-  sub: ['Gorgak the wolf is alive. Find him before the hunters do.', 'گرگک زنده است. پیش از شکارچی‌ها پیدایش کن.'],
+  sub: ['Gorgak the wolf is alive. Find him.', 'گرگک زنده است. پیش از شکارچی‌ها پیدایش کن.'],
   why: [
-    `Your wolf Gorgak ran away hurt the night ${ARMY} came. Two hunters with nets are looking for him. Find him before they do.`,
+    `Your wolf Gorgak ran away hurt the night ${ARMY} came. Now a shepherd is missing bread, but no sheep. Find Gorgak.`,
     `گرگت، گرگک، همان شبی که ${THEM.dari} آمد زخمی گریخت. دو شکارچی با جال دنبالش می‌گردند. پیش از آن‌ها پیدایش کن.`,
   ],
 };
@@ -21,11 +22,6 @@ export const HINT: Pair = [
   "A shepherd is missing bread, but no sheep. Follow Gorgak's tracks to the caves of Qoul-i Akram.",
   'نان یک چوپان گم می‌شود، مگر گوسفندش نی. رد پای گرگک را تا مغاره‌های قول اکرم دنبال کن.',
 ];
-/** On the bridge: why he is out here. */
-export const WHY = {
-  hurt: [N, `My wolf Gorgak ran away hurt, the night ${ARMY} came.`, `گرگم، گرگک، همان شبی که ${THEM.dari} آمد زخمی گریخت.`, 6],
-  bread: [N, 'Now a shepherd is missing bread, but no sheep. That must be Gorgak!', 'حالا نان یک چوپان گم می‌شود، مگر گوسفندش نی. حتماً گرگک است!', 6],
-} satisfies Record<string, Line>;
 export const HERDER = {
   thief: [
     SHEPHERD,
@@ -34,12 +30,6 @@ export const HERDER = {
     6,
   ],
   mine: [N, "That's my wolf. He grew up in my yard, on bread. So he's alive!", 'او گرگ مه است. در حویلی مه با نان کلان شده. پس زنده است!', 5],
-  nets: [
-    SHEPHERD,
-    'Then hurry. Two hunters with nets are looking for him. He bit one of their soldiers.',
-    'پس زود شو. دو شکارچی با جال دنبالش می‌گردند. او یک عسکرشان را دندان گرفته.',
-    5.6,
-  ],
   where: [
     SHEPHERD,
     'His tracks begin in the field behind me. They go west, to where my sheep are grazing.',
@@ -50,48 +40,16 @@ export const HERDER = {
 } satisfies Record<string, Line>;
 export const FOUND = {
   first: [N, "A big paw. One foot hardly touches the ground: he's limping.", 'یک پنجه کلان. یک پایش به زمین کم می‌رسد: می‌لنگد.', 4.2],
-  wool: [N, 'Grey hair on the thorns. He came through here.', 'موی خاکستری در خار. از اینجا تیر شده.', 3.4],
-  crumbs: [N, "The shepherd's bread. I'm on the right track.", 'نان چوپان. راهم درست است.', 3],
-  west: [
-    N,
-    "He's heading west, to the old caves of Qoul-i Akram. A good place to hide.",
-    'همیشه طرف غرب می‌رود. آنجا مغاره‌های کهنه قول اکرم است. جای خوب برای پنهان شدن.',
-    5.6,
-  ],
   bed: [N, 'The grass is flat. He slept here, near the sheep, to keep warm.', 'سبزه خوابیده. اینجا پهلوی گوسفندها خواب کرده تا گرم بماند.', 4.4],
-  fresh: [N, 'These tracks are fresh. He was here this morning.', 'این جای پاها تازه است. امروز صبح اینجا بوده.', 3.6],
-  caves: [N, 'There are the caves.', 'مغاره‌ها آنجاست.', 2.4],
 } satisfies Record<string, Line>;
-/** He has lost the trail: which way the next track is. */
-export const lost = ([e, d]: Pair, metres: number): Line => {
-  const n = Math.max(5, Math.round(metres / 5) * 5);
-  return [N, `The next track must be ${e}, about ${n} metres away.`, `جای پای بعدی باید ${d} باشد، حدود ${digits(n)} متر.`, 4];
-};
 export const FLOCK = {
-  voices: [
-    N,
-    'I can hear men behind me. The two hunters are following the same tracks.',
-    'صدای نفر از پشت سرم می‌آید. دو شکارچی همین رد پا را دنبال می‌کنند.',
-    4.8,
-  ],
-  idea: [N, "The sheep! If they walk over the tracks, the hunters won't see a thing.", 'گوسفندها! اگر سر جای پا راه بروند، شکارچی‌ها هیچ چیز نمی‌بینند.', 4.6],
-  how: [N, 'I have to get behind them. Sheep walk away from a man.', 'باید پشت سرشان بروم. گوسفند از آدم دور می‌رود.', 3.6],
   good: [N, 'Good. Now there are only hoof prints here.', 'خوب شد. حالا اینجا فقط جای سم مانده.', 3],
-  close: [N, "They're close. Quick!", 'نزدیک رسیدند. زود!', 2.4],
   hey: [N, 'Hey, hey! Go!', 'هی، هی! برو!', 1.4],
 } satisfies Record<string, Line>;
 export const TALK = {
   end: [ONE, 'The tracks stop here. All I see is sheep, sheep and more sheep.', 'جای پا اینجا خلاص شد. فقط گوسفند است و گوسفند.', 4],
   you: [TWO, 'You there! Have you seen a wolf?', 'او بچه! گرگ دیدی؟', 2.6],
   no: [N, "A wolf? If there was a wolf here, I'd be up a tree.", 'گرگ؟ اگر گرگ می‌بود، مه سر درخت می‌بودم.', 4],
-  caves: [ONE, `He must be sleeping in the caves. ${BOSS} wants him alive.`, `حتماً در مغاره‌ها خواب می‌کند. ${THEM.bossDari} زنده می‌خواهدش.`, 4.4],
-  crates: [TWO, 'We have to go there anyway. Our crates are there.', 'به هر حال آنجا می‌رویم. صندوق‌های ما آنجاست.', 3.6],
-  first: [
-    N,
-    "They're taking the road. I'll take the tracks. I have to get there first.",
-    'آن‌ها از راه سرک می‌روند. مه از پشت جای پا. باید پیش از آن‌ها به مغاره‌ها برسم.',
-    5,
-  ],
 } satisfies Record<string, Line>;
 export const CALL = {
   shout: [N, 'Gorgak!', 'گرگک!', 1.6],
@@ -102,7 +60,6 @@ export const MEET = {
   hello: [N, "There you are. Come, eat. It's the bread you like.", 'اینجا استی. بیا، بخور. همان نان است که خوشت می‌آید.', 4.2],
   leg: [N, "Show me your leg. The bullet only scratched it. You'll be fine.", 'پایت را نشان بده. مرمی فقط خراشش داده. پس راه رفته می‌توانی.', 4.8],
   why: [N, 'You ran after their truck, all alone. This time we go together.', 'تنهای تنها دنبال موترشان دویدی. حالا باز یکجا می‌رویم.', 4.4],
-  growl: [N, "You hear something? The hunters. They're behind that hill.", 'چیزی می‌شنوی؟ شکارچی‌ها. پشت آن تپه استند.', 4],
 } satisfies Record<string, Line>;
 export const MEN = {
   two: [
@@ -111,29 +68,16 @@ export const MEN = {
     'دو نفر با جال، مگر بی تفنگ. چند صندوق را نگهبانی می‌کنند. می‌خواهم ببینم در آن‌ها چی است.',
     5,
   ],
-  bark: [TWO, 'The wolf! There he is! Get the net!', 'گرگ! آنجاست! جال را بگیر!', 2.8],
-  away: [N, "They're running after him. Now to their crates, quick.", 'دنبالش می‌دوند. حالا زود پیش صندوق‌ها.', 3.2],
-  go: [N, 'Now, Gorgak!', 'حالا، گرگک!', 1.6],
-  seen: [ONE, 'The boy with the sheep! He lied to us!', 'همان بچه چوپان! دروغ گفت!', 2.8],
-  down: [N, "They'll sleep for an hour. Good wolf.", 'یک ساعت خواب استند. آفرین، گرگ.', 3],
-  wheels: [N, 'A truck was parked here. Smell that, Gorgak. What did it bring?', 'اینجا یک موتر ایستاد بوده. بوی بگیر، گرگک. چی آورده؟', 4.4],
 } satisfies Record<string, Line>;
 export const END = {
   empty: [N, 'Two crates, both empty. And numbers in chalk: 55 and 38.', 'دو صندوق، هر دو خالی. و نمبر با تباشیر: ۵۵ و ۳۸.', 4.6],
-  know: [N, "55 and 38. That's how tall the two Buddhas of Bamyan were, in metres.", '۵۵ و ۳۸. دو پیکره کلان بامیان همین قدر بلند بودند، به متر.', 4.8],
-  cliff: [
-    N,
-    `So what was in them is at the cliff now. What does ${ARMY} want there?`,
-    `پس این صندوق‌ها برای صخره پیکره‌ها است. ${THEM.dari} آنجا چی می‌خواهد؟`,
-    5,
-  ],
   home: [N, "Come, Gorgak. We're going home. From now on you walk beside me.", 'بیا، گرگک. خانه می‌رویم. از حالا پهلوی مه راه می‌روی.', 4.4],
 } satisfies Record<string, Line>;
 type Goal = [goal: Pair, detail: Pair];
 export const GOAL = {
   talk: [
     ['Talk to the shepherd', 'با چوپان گپ بزن'],
-    ['He is on the road, west of the bridge.', 'سر سرک ایستاد است، در غرب پل.'],
+    ['He stands on the path in front of you'],
   ],
   track: [
     ["Follow Gorgak's tracks", 'رد پای گرگک را دنبال کن'],
@@ -224,7 +168,6 @@ export const TEACH = {
 } satisfies Record<string, Pair>;
 /** What Jan tells himself when he is stuck. */
 export const STUCK = {
-  talk: [N, 'The shepherd is on the road, west of the bridge. I should ask him about the bread.', 'چوپان سر سرک است، در غرب پل. باید از نان پرسانش کنم.'],
   track: [N, 'I should look at the ground. The next track shines orange.', 'باید زمین را ببینم. جای پای بعدی نارنجی می‌درخشد.'],
   behind: [N, 'I need to get round to the far side of the sheep.', 'باید دور گوسفندها بگردم و به طرف دیگرشان برسم.'],
   sheep: [
@@ -241,7 +184,6 @@ export const STUCK = {
   smell: [N, 'Gorgak needs to smell the truck tracks. They are beside the small hill.', 'گرگک باید جای تایر موتر را بوی بگیرد. پهلوی تپه خرد است.'],
   follow: [N, 'Gorgak is going ahead. I should stay with him.', 'گرگک پیش می‌رود. باید همرایش باشم.'],
 } satisfies Record<string, Said | Said[]>;
-export const LATER: Line = ['', 'One hour later, two kilometres further west', 'یک ساعت بعد، دو کیلومتر دورتر، طرف غرب', 3];
 export const KEYS = {
   shout: 'Shout at the sheep, talk, give',
   call: 'Call Gorgak',

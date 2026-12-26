@@ -2,7 +2,7 @@ import { Ear } from '../../../chapter2/night';
 import type { Run, Step } from '../../../run';
 import { crust } from '../../pieces/trail';
 import { arrive, boxes, chat, day, face, goal, lay, near, on, say, spot } from './common';
-import { MEET as BESIDE, MEN as STAND2, MOUTH, WOLF } from './place';
+import { MEET as BESIDE, MEN as STAND2, MOUTH, NEAR, WOLF } from './place';
 import { CALL, LABEL, MEET, TEACH } from './words';
 const { sin, cos } = Math;
 /** He calls, stands still and hears where Gorgak is. */
@@ -122,27 +122,34 @@ async function meet(m: Run) {
         D.look(P.position.clone().setY(P.position.y + 0.9), 5);
       },
     }),
-    say(MEET.growl, {
+    {
       cam: wolf,
+      secs: 2.6,
       do: () => {
         D.look(on(m, STAND2[0], 1), 6);
         D.act('growl');
       },
-    }),
+    },
   ]);
   void P.play(null);
   m.put(spot(m, { ...BESIDE, yaw: face(BESIDE, STAND2[0]) }));
   D.freeze(false);
   D.heel();
 }
-export const wolf: Step = {
+export const howl: Step = {
   id: 'call',
-  back: async (m) => {
-    await arrive(m, MOUTH);
-  },
+  back: (m) => arrive(m, MOUTH),
   enter: async (m) => {
     boxes(m);
     await call(m);
-    await meet(m);
   },
+};
+export const bread: Step = {
+  id: 'bread',
+  back: async (m) => {
+    await arrive(m, NEAR);
+    boxes(m);
+    void (await day(m).wolf(WOLF)).stay(WOLF.x, WOLF.z, WOLF.yaw, 'lie');
+  },
+  enter: meet,
 };

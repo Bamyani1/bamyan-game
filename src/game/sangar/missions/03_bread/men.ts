@@ -1,7 +1,6 @@
 import type { Person } from '../../../../actors/person';
 import type { Run, Step } from '../../../run';
 import { flat } from '../../noise';
-import type { Line } from '../../words';
 import { arrive, boxes, chat, day, face, goal, near, on } from './common';
 import { BARK, LOOK, MEET as BESIDE, MEN as STAND2, OFF, WHEELS } from './place';
 import { LABEL, MEN, TEACH, TIP } from './words';
@@ -49,12 +48,11 @@ async function past(m: Run) {
   m.after(free, true);
   let asked = false,
     seen = false;
-  const alarm = (l?: Line) => {
+  const alarm = () => {
     if (open) return;
     open = true;
     free();
     g.audio.music('chase');
-    if (l) m.warn([l[0], l[1], l[2]]);
     goal(m, 'fight', { left: () => men.filter((n) => !n.down).length });
     g.ui.unmark('goal');
     for (const n of men) if (!n.down) n.faceTo(null);
@@ -85,7 +83,7 @@ async function past(m: Run) {
     up = () => men.filter((n) => !n.down),
     key = (k: string) => P.state === 'foot' && g.input.pressed(k);
   await m.until(() => {
-    if (spotted()) alarm(MEN.seen);
+    if (spotted()) alarm();
     if (!asked && key('Digit1')) {
       asked = true;
       void P.play('point', { upper: true });
@@ -112,14 +110,12 @@ async function past(m: Run) {
       if (key('Digit2')) {
         way = 'lure';
         void P.play('point', { upper: true });
-        chat(m, MEN.go);
         void D.lure(...BARK, OFF).then(() => D.heel());
       } else if (key('Digit3')) {
         way = 'seize';
         void P.play('point', { upper: true });
-        chat(m, MEN.go);
         void seize().then(() => alarm());
-      } else if (spotted()) alarm(MEN.seen);
+      } else if (spotted()) alarm();
     }
     if (way === 'lure' && !open) {
       const b = D.deed === 'lure' && flat(D.position, { x: BARK[0], z: BARK[1] }) < 2.5;
@@ -129,18 +125,16 @@ async function past(m: Run) {
       if (t > 0) {
         t += dt;
         if (t > 0.9 && t - dt <= 0.9) {
-          chat(m, MEN.bark);
           men.forEach((n, i) => {
             n.faceTo(null);
             void n.walkTo(BARK[0] + 2 + i * 1.6, BARK[1] - 1 + i, { run: true, stop: 1 }).then(() => n.faceTo(on(m, { x: BARK[0] - 8, z: BARK[1] - 2 }, 1.4)));
           });
         }
         if (t > 5 && t - dt <= 5) {
-          chat(m, MEN.away);
           goal(m, 'slip');
           m.mark('goal', on(m, WHEELS), 'objective', LABEL.wheels, true);
         }
-        if (t > 5 && spotted(6)) alarm(MEN.seen);
+        if (t > 5 && spotted(6)) alarm();
         if (t > 5 && near(m, WHEELS, 4)) return true;
       }
     }
@@ -158,7 +152,6 @@ async function past(m: Run) {
   if (!up().length) {
     D.heel();
     await m.wait(1);
-    chat(m, MEN.down);
   }
   g.audio.music('explore');
   (m.data.keep ??= {}).fought = way === 'seize';

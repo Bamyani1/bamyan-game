@@ -5,16 +5,18 @@ import type { TaleMission } from '../../info';
 import { trailSamples } from '../../pieces/trail';
 import { crates } from './crates';
 import { men } from './men';
-import { BRIDGE } from './place';
+import { WEST } from './place';
 import { breadSamples } from './props';
 import { sheep } from './sheep';
-import { bridge, fields, hill, west } from './track';
-import { wolf } from './wolf';
+import { hill, west } from './track';
+import { bread, howl } from './wolf';
 import { HINT, KEYS, MISSION } from './words';
 const BREAD: TaleMission = {
   id: 's03_bread',
   ...MISSION,
-  at: [BRIDGE.x, BRIDGE.z],
+  quiet: true,
+  guide: 'map',
+  at: [WEST.x, WEST.z],
   hour: 5.5,
   traffic: 0,
   ambient: 0,
@@ -43,6 +45,6 @@ const BREAD: TaleMission = {
     const g = (window as unknown as { __game: Run['g'] }).__game;
     return [glowSample(), ...trailSamples(), ...breadSamples(), ...(await wolfKit(g))];
   },
-  steps: [bridge, fields, west, sheep, hill, wolf, men, crates],
+  steps: [west, sheep, hill, howl, bread, men, crates],
 };
 export default BREAD;
