@@ -14,7 +14,9 @@ const OWNED: Record<string, string> = {
   s_cans: 'water seller',
   s_shoes: 'shoe seller',
   s_tools: 'tool seller',
+  potatoes: 'potato seller',
 };
+/** One cart of the bazaar sells potatoes only: actors/talks has its men there. */ export const POTATOES: [number, number] = [146.5, -228.7];
 export const STALLS = Object.keys(OWNED),
   sells = (t: number) => OWNED[STALLS[t]];
 const key = (x: number, z: number) => `${x.toFixed(2)},${z.toFixed(2)}`;
@@ -33,6 +35,7 @@ export function goes(T: Town): { stalls: number[]; solid: number[]; flaps: numbe
   let no = 0;
   for (const c of T.out.cells.values())
     for (const o of c.misc) {
+      if (o.t === 'cart' && Math.hypot(o.x - POTATOES[0], o.z - POTATOES[1]) < 1) o.t = 'potatoes';
       const k = STALLS.indexOf(o.t);
       if (k < 0 || no >= 1023) continue;
       o.no = ++no;

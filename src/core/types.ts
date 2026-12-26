@@ -330,12 +330,22 @@ export interface LoopHandle {
   set(o: { vol?: number; rate?: number; pos?: V3 }): void;
   stop(fade?: number): void;
 }
+/** Somebody who speaks from his place in the world. */
+export interface VoiceHandle extends LoopHandle {
+  /** how long the recording is, in seconds */ readonly secs: number;
+  /** how loud he is just now, 0..1, for his mouth */ level(): number;
+}
 export type ActionMood = 'hide' | 'search' | 'fight' | 'chase';
 export type Volume = 'master' | 'music' | 'action' | 'sfx';
 export interface AudioApi {
   play(name: string, o?: SoundOpts): void;
   /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
+  /** fetches these sounds and says whether all of them are here */ ready?(names: string[]): boolean;
+  /** a recorded voice from its place, dulled by distance and walls all the while; `at`: from this second on. null: it cannot be heard now */ voice?(
+    name: string,
+    o: { pos: V3; vol?: number; at?: number },
+  ): VoiceHandle | null;
   music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
   /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;

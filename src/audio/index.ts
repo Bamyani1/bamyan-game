@@ -65,6 +65,8 @@ export function create(g: Game): System {
       m.play(name, o);
     },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),
+    ready: (l) => m.hold(l),
+    voice: (name, o) => (on ? m.voice(name, o) : null),
     music: (s) => {
       lost = null;
       /* 'quiet': none until the mission asks for another one, not even in a fight */ action.none = s === 'quiet';
