@@ -57,9 +57,31 @@ def blast_far():
     row('blast_far', T, -7.7, 1, -2, 56)
 
 
-SHOT = tuple(f'ff_{k}' for k in 'C_17 C_19 C_21 C_22 C_23 C_24'.split()); LAND = ('shot_83', 'shot_86')
+# ---------- the same guns near: a real shot with the air round it, and the hard edge of a closer microphone ----------
+def close_(k, t, sec, lo, g, r=1.0, t60=.03): return die_(cut(k, t, sec, lo, 18000, a=.0004, b=.1, rate=r), t60) * g
+def near(name, T, lu, ceil=-1, kbps=96):
+    """All takes equally strong: in a burst a louder one would stand out."""
+    row(name, [fade(y + .4 * flt(y, 'high', 3800, 1), .0004, .12) for y in T], lu, .5, ceil, kbps)
+OPEN = (.06, 4.62, 10.15, 14.77, 19.64, 21.66, 24.11, 26.33)
+def body(i, sec, lo, r): return cut('ak_range', OPEN[i % 8], sec, lo, 18000, a=.0006, b=sec * .5, rate=r)
+FRONT = [('ff_C_25', t) for t in (.794, 4.025, 7.523, 11.234, 14.874)] + [('ff_C_28', t) for t in (1.088, 4.258, 7.146, 9.909, 13.044)]
+HARD = [('ff_M_22', 1.175), ('ff_M_20', 1.836), ('ff_M_21', 1.032), ('ff_M_22', 8.251), ('ff_M_19', 2.377), ('ff_M_20', 10.606), ('ff_M_22', 16.169), ('ff_M_21', 8.106), ('ff_M_20', 18.729), ('ff_M_19', 11.147)]
+def foe_ak():
+    """Heard from the front, and without the blow that only he feels in his shoulder."""
+    near('foe_ak', [stack((0, body(i, .33, 95, r)), (0, close_(*FRONT[i], .3, 900, .7, r))) for i, r in enumerate((1, .97, 1.02, .985, 1.03, .96, 1.01, .99, 1.045, .945))], -12, -2)
+def gun_auto(): near('gun_auto', [stack((0, body(i, .34, 55, r)), (0, close_(*FRONT[(i * 3) % 10], .3, 900, .62, r)), (0, die_(cut('saiga', (.09, 4.33, 9.76)[i % 3], .34, 38, 170, a=.0006), .07) * .5)) for i, r in enumerate((1, .98, 1.02, .99, 1.01, .97, 1.03, 1))], -6.5)
+def gun_machine():
+    """A heavier round than the assault rifle's: a machine gun of that calibre, and a long rifle that fires the very same one."""
+    near('gun_machine', [stack((0, .8 * body(i + 3, .32, 60, .88 * r)), (0, .75 * cut('m240', .07, .32, 60, 18000, a=.0005, b=.18, rate=r * (1, 1.05, .95)[i % 3])), (0, close_(*HARD[i], .3, 700, .7, r))) for i, r in enumerate((1, .975, 1.02, .99, 1.03, .965, 1.01, .98, 1.015, .955))], -8)
+def gun_rifle():
+    """One round, long and hard, with nothing of a spring or a bolt that runs by itself."""
+    near('gun_rifle', [stack((0, .7 * body(i + 5, .52, 50, .78 * r)), (0, .8 * cut(*(('g3', .024), ('gunshot_2', .024))[i % 2], .55, 45, 18000, a=.0005, b=.35, rate=(.9, 1.06)[i % 2] * r)), (0, close_(*HARD[(i * 3 + 1) % 10], .4, 500, .8, .96 * r, .05))) for i, r in enumerate((1, .97, 1.03, .985, 1.02, .955, 1.01))], -7.5)
+
+
+SHOT = tuple(f'ff_{k}' for k in 'C_17 C_19 C_21 C_22 C_23 C_24'.split()); LAND = ('shot_83', 'shot_86'); MOSIN = tuple(f'ff_M_{i}' for i in range(19, 23))
 USED = dict(gun_auto_far=(*SHOT, 'burst_echo', 'cannon_far'), gun_machine_far=('ff_M_24', 'ff_M_26', 'ff_W_22', 'ff_W_24', 'burst_echo', 'cannon_far'), gun_rifle_far=('ff_M_23', 'ff_M_25', 'ff_W_23', 'ff_W_25', 'burst_echo', 'cannon_far'),
-            gun_auto_tail=('rifles_dist', 'rifles_far', *LAND), gun_machine_tail=('bren_far', 'bren_canyon', 'burst_echo', *LAND), gun_rifle_tail=('rifles_dist', 'rifle_reverb', *LAND), blast_far=('bomb_far', 'burst_echo', 'boom_far'))
+            gun_auto_tail=('rifles_dist', 'rifles_far', *LAND), gun_machine_tail=('bren_far', 'bren_canyon', 'burst_echo', *LAND), gun_rifle_tail=('rifles_dist', 'rifle_reverb', *LAND), blast_far=('bomb_far', 'burst_echo', 'boom_far'),
+            foe_ak=('ak_range', 'ff_C_25', 'ff_C_28'), gun_auto=('ak_range', 'ff_C_25', 'ff_C_28', 'saiga'), gun_machine=('ak_range', 'm240', *MOSIN), gun_rifle=('ak_range', 'g3', 'gunshot_2', *MOSIN))
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
