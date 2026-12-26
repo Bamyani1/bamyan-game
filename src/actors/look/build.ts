@@ -6,7 +6,7 @@ import { jacket } from '../winter';
 import { pack } from '../throng';
 import { even } from '../even';
 import { CLOTH, SKIN, SHOE, TROUSER, EYE, type Dye, type Part, hemOf, dress, made } from './shade';
-import type { BoneDef, CharDef, MeshDef } from '../rig';
+import type { BoneDef, CharDef, MeshDef } from './library';
 
 // ---- faces ----
 /** Bones of the face, and how the head stood when it was skinned. */
