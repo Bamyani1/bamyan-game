@@ -48,6 +48,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/dog.m4a",
+  "title": "Barking - Solo 1",
+  "author": "unfa",
+  "link": "https://freesound.org/s/245114/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/foe_run.m4a",
   "title": "Cloth Rustle 8.wav",
   "author": "zazz.sound.design",
@@ -372,6 +380,54 @@
   "title": "Shirt Whoosh 1.wav",
   "author": "saturdaysoundguy",
   "link": "https://freesound.org/s/391448/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wolf_bark.m4a",
+  "title": "Dog bark",
+  "author": "rodrigocswm",
+  "link": "https://freesound.org/s/449490/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wolf_growl.m4a",
+  "title": "Rope tug with a dog",
+  "author": "Geekilee",
+  "link": "https://freesound.org/s/690708/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wolf_pant.m4a",
+  "title": "dog panting.wav",
+  "author": "keweldog",
+  "link": "https://freesound.org/s/181767/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wolf_paws.m4a",
+  "title": "Footsteps - Gritty Soil - Walk Fast then Run.wav",
+  "author": "UnplugTheFridge",
+  "link": "https://freesound.org/s/529224/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wolf_paws.m4a",
+  "title": "Footsteps-Dirt-Jogging-1Person.wav",
+  "author": "tallfunnyjew",
+  "link": "https://freesound.org/s/625451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wolf_paws.m4a",
+  "title": "PRO_Boxing Pads",
+  "author": "Sami_Zadoud",
+  "link": "https://freesound.org/s/755836/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  }
