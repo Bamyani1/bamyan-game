@@ -202,7 +202,7 @@ export class Kaka {
     }
     m.after(() => {
       this.cloth.o.removeFromParent();
-      (g.player as unknown as Hero).camera.frame.tight = 1;
+      if (this.nearer) (g.player as unknown as Hero).camera.frame.tight = 1;
     });
     void steps(g).then((s) => (this.store = s));
     void gunModel(g, 'enfield').then((q) => {
@@ -306,21 +306,31 @@ export class Kaka {
   }
   /** While the rifle goes over, the view comes nearer and round to the side: his back would hide both their hands. The mouse ends it. */
   private side = 0;
+  private nearer = false;
   private aside(dt: number) {
     const g = this.m.g,
       P = g.player as unknown as Hero,
       c = P.camera,
       M = g.input.mouse,
       d = wrap(c.yaw - Math.atan2(this.h.position.x - P.position.x, this.h.position.z - P.position.z));
-    c.frame.tight += ((this.side && Math.abs(this.side) < 2 ? 0.68 : 1) - c.frame.tight) * (1 - Math.exp(-5 * dt));
+    /* afterwards the fists in the lane need this frame */ if (this.nearer) {
+      const to = Math.abs(this.side) === 1 ? 0.68 : 1;
+      c.frame.tight += (to - c.frame.tight) * (1 - Math.exp(-5 * dt));
+      if (to === 1 && c.frame.tight > 0.99) {
+        c.frame.tight = 1;
+        this.nearer = false;
+      }
+    }
     if (!this.side) {
-      if (this.stage === 'offers' && reaching(P)) this.side = d < 0 ? -1 : 1;
+      if (this.stage === 'offers' && reaching(P)) {
+        this.side = d < 0 ? -1 : 1;
+        this.nearer = true;
+      }
       return;
     }
-    if (Math.abs(this.side) > 1 || this.gone > 0.95 || (this.stage === 'offers' && !reaching(P) && !this.gone) || Math.abs(M.dx) + Math.abs(M.dy) > 6) {
-      this.side = this.stage === 'offers' ? 0 : 2;
-      return;
-    }
+    /* broken off: the next try turns the view again */ if (this.stage === 'offers' && !reaching(P)) this.side = 0;
+    else if (this.gone > 0.95 || Math.abs(M.dx) + Math.abs(M.dy) > 6) this.side = 2;
+    if (Math.abs(this.side) !== 1) return;
     const k = 1 - Math.exp(-5 * dt);
     c.yaw += wrap(this.side * 0.72 - d) * k;
     c.pitch += (-0.2 - c.pitch) * k;
