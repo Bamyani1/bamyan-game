@@ -173,8 +173,9 @@ def main(data, pose_file, out):
         arm = [jan.index(f"{S}_{n}") for n in ("UpperArm", "Forearm", "Hand")]
         past = np.linalg.norm(fitted - J[S + "_UpperArm"], axis=1) > 0.13
         forearm[: len(v)][(bone_of[:, arm].sum(1) > 0.5) & past] = k + 1
-    np.savez(out, frames=np.array(frames, np.float32), tris=np.r_[tris, z["shoe_tris"] + len(v)], forearm=forearm)
+    np.savez(out, frames=np.array(frames, np.float32), tris=np.r_[tris, z["shoe_tris"] + len(v)], forearm=forearm, fitted=fitted, bone_of=bone_of)
     print("body", len(v), "points; at the end", frames[-1].min(0).round(3), frames[-1].max(0).round(3))
 
 
-main(*sys.argv[1:])
+if __name__ == "__main__":
+    main(*sys.argv[1:])

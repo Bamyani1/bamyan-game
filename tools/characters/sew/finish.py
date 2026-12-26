@@ -1,8 +1,8 @@
-"""python finish.py <scans folder> <out folder> <pose name>:<folder of sew.py>:<pose.npz>:<body.npz> ...
+"""python finish.py <scans folder> <out folder> <old.json of friends/take.mjs or -> <pose name>:<folder of sew.py>:<pose.npz>:<body.npz> ...
 
 Turns the finely draped clothes into what a game can draw: tucks the layers, cuts away what is hidden, thins the
-rest to TRIANGLES for all clothes together, gives edges thickness, and bakes folds, seams, shade and dust into two
-sheets laid out as the flat patterns. The first pose decides the sheets; the triangles are the same in all poses.
+rest to TRIANGLES for all clothes together, gives edges thickness, and bakes folds, seams, shade and dust into three
+sheets laid out as the flat patterns. On the first one there is room for his hands and shoes, from the pictures of today. The first pose decides the sheets; the triangles are the same in all poses.
 SPACING must be that of sew.py."""
 
 import json
@@ -19,12 +19,15 @@ import paint
 import patterns
 from mathutils.bvhtree import BVHTree
 from PIL import Image
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, map_coordinates
 from scipy.signal import fftconvolve
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
-SIZE = int(os.environ.get("SIZE", 2048))
+FULL = int(os.environ.get("SIZE", 2048))
 TRIANGLES = int(os.environ.get("TRIANGLES", 22500))
-SHEETS = {"a": ("shirt",), "b": ("trousers", "vest", "scarf")}
+SHEETS = {"body": (("shirt", "trousers"), 1), "vest": (("vest",), 2), "cowl": (("scarf",), 2)}  # what lies on it, and how much smaller than SIZE it is
+KEPT = 0.00125  # metres of cloth that take as much room as one texel of his hands and shoes
 ORDER = ("trousers", "shirt", "vest", "scarf")
 # How much finer than the average a garment is, in triangles for each m2.
 FINE = {"trousers": 0.8, "shirt": 1.0, "vest": 0.9, "scarf": 1.7}
@@ -58,12 +61,13 @@ def mix(v, tris, which, bary):
     return v[t[:, 0]] * (1 - b - c) + v[t[:, 1]] * b + v[t[:, 2]] * c
 
 
-def pack(flats, tris):
-    """Lays the pieces on a square, every one turned as it fits best. Returns for each its turn and place, and the width in metres."""
+def pack(flats, tris, upright=0):
+    """Lays the pieces on a square, every one turned as it fits best. The last `upright` ones are not turned.
+    Returns for each its turn and place, and the width in metres."""
     cell, shapes = 0.008, []
-    for flat, t in zip(flats, tris):
+    for i, (flat, t) in enumerate(zip(flats, tris)):
         turns = []
-        for k in range(4):
+        for k in range(1 if i >= len(flats) - upright else 4):
             a, b = [(1, 0), (0, 1), (-1, 0), (0, -1)][k]
             R = np.array([[a, -b], [b, a]], float)
             q = flat @ R.T
@@ -164,7 +168,48 @@ class Cloth:
         self.lines = {p["name"]: {k: p["flat"][v] for k, v in p["edges"].items()} for p in getattr(patterns, name)(h, poses[0]["joints"]).pieces}
 
 
-def finish(scans, out, *specs):
+def charts(file):
+    """The hands and shoes of today, each as (its points, triangles, places in the picture in texels of KEPT)."""
+    j = json.load(open(file))
+    p = next(q for q in j["parts"] if q["name"] == "hero_body")
+    uv, t = np.array(p["uv"]).reshape(-1, 2), np.array(p["ix"]).reshape(-1, 3)
+    si, sw = np.array(p["si"]).reshape(-1, 4), np.array(p["sw"]).reshape(-1, 4)
+    e = np.r_[t[:, [0, 1]], t[:, [1, 2]]]
+    chart = connected_components(coo_matrix((np.ones(len(e)), e.T), shape=(len(uv), len(uv))), directed=False)[1]
+    out = []
+    for words, most in ((("Hand", "Finger"), 0.55), (("Foot", "Toe"), 0.45)):
+        on = np.array([any(w in n for w in words) for n in j["joints"]])
+        for k in np.unique(chart):
+            v = np.flatnonzero(chart == k)
+            if (sw[v] * on[si[v]]).sum(1).mean() > most:
+                new = np.full(len(uv), -1)
+                new[v] = np.arange(len(v))
+                out.append((v, new[t[chart[t[:, 0]] == k]], uv[v]))
+    return out
+
+
+def move_kept(old, colour, relief, done, uv, tris, to):
+    """Copies one of his hands or shoes from the picture of today to its new place, with a rim."""
+    n = len(colour)
+    hit = raster(to, tris, n, 0.0)[0] >= 0
+    d, near = distance_transform_edt(~hit, return_indices=True)
+    iy, ix = np.nonzero((d < 6) & ~done)
+    a, b = uv[np.argmin(uv[:, 0])], uv[np.argmax(uv[:, 0])]
+    p, q = to[np.argmin(uv[:, 0])], to[np.argmax(uv[:, 0])]
+    k = (q[0] - p[0]) / (b[0] - a[0])
+    at = (np.c_[ix, iy] + 0.5 - p) / k + a
+    for name, into in (("c", colour), ("n", relief)):
+        z = np.asarray(Image.open(old.replace(".json", f"_body_{name}.webp")).convert("RGB"), np.float32) / 255
+        if name == "c":
+            z = np.where(z < 0.04045, z / 12.92, ((z + 0.055) / 1.055) ** 2.4)
+        else:
+            z = z * 2 - 1
+        c = [at[:, 1] * z.shape[0] - 0.5, at[:, 0] * z.shape[1] - 0.5]
+        into[iy, ix] = np.stack([map_coordinates(z[..., i], c, order=1, mode="nearest") for i in range(3)], 1)
+    done[iy, ix] = True
+
+
+def finish(scans, out, old, *specs):
     h = float(os.environ.get("SPACING", 6)) / 1000
     poses = []
     for s in specs:
@@ -210,10 +255,13 @@ def finish(scans, out, *specs):
         print(pose["name"], "shade done", flush=True)
 
     total = 0
-    for sheet, members in SHEETS.items():
+    for sheet, (members, less) in SHEETS.items():
+        SIZE = FULL // less
+        kept = charts(old) if sheet == "body" and old != "-" else []
         parts = [(clothes[n], k) for n in members for k in range(len(clothes[n].names))]
         own = [c.low[c.piece[c.low[:, 0]] == k] for c, k in parts]
-        put, wide = pack([c.flat for c, _ in parts], own)
+        wide0 = 2048 * KEPT
+        put, wide = pack([c.flat for c, _ in parts] + [uv * wide0 for _, _, uv in kept], own + [t for _, t, _ in kept], len(kept))
         texel = wide / SIZE
         print("sheet", sheet, f"{wide:.2f} m, {texel * 1000:.2f} mm for a texel", flush=True)
         photos = {s: paint.Scan(scans, s, texel) for s in paint.SCANS}
@@ -221,7 +269,7 @@ def finish(scans, out, *specs):
         for k, pose in enumerate(poses):
             colour, relief = np.zeros((SIZE, SIZE, 3), np.float32), np.zeros((SIZE, SIZE, 3), np.float32)
             relief[..., 2], done = 1, np.zeros((SIZE, SIZE), bool)
-            V, N, U, T, n0 = [], [], [], [], 0
+            V, N, U, T, O, n0 = [], [], [], [], [], 0
             for (c, piece), low, place in zip(parts, own, put):
                 if not len(low):
                     continue
@@ -280,6 +328,7 @@ def finish(scans, out, *specs):
                 done[iy, ix] = True
                 used, t = np.unique(low, return_inverse=True)
                 t = t.reshape(-1, 3)
+                O.append(np.c_[np.full(len(used), ORDER.index(c.name)), used])
                 V.append(x[used])
                 N.append(low_n[used])
                 U.append(uv[used] / SIZE)
@@ -306,6 +355,7 @@ def finish(scans, out, *specs):
                     rings = [(0, 0, low_n[e], 0.0), (0.2, 0.8, unit(out_ - 0.2 * low_n[e]), 1.0), (-2.5, 1.2, -low_n[e], 12.0)]
                     n1 = n0
                     for o, down, nn, deep in rings:
+                        O.append(np.c_[np.full(len(e), ORDER.index(c.name)), e])
                         V.append(x[e] + out_ * o * thick - low_n[e] * down * thick)
                         N.append(nn)
                         U.append((uv[e] + inward * (-1 if turned else 1) * deep) / SIZE)
@@ -314,7 +364,16 @@ def finish(scans, out, *specs):
                     for r in range(2):
                         a, b = n1 + r * len(e), n1 + (r + 1) * len(e)
                         T += [np.c_[a + j, a + i, b + i], np.c_[a + j, b + i, b + j]]
+            for (v, t, q), (_, place) in zip(kept, put[len(parts) :]):
+                move_kept(old, colour, relief, done, q, t, (q * wide0 + place) / texel)
+                O.append(np.c_[np.full(len(v), -1), v])
+                V.append(np.zeros((len(v), 3)))
+                N.append(np.zeros((len(v), 3)))
+                U.append((q * wide0 + place) / wide)
+                T.append(t + n0)
+                n0 += len(v)
             base = f"{out}/{pose['name']}_{sheet}"
+            np.concatenate(O).astype(np.int32).tofile(base + ".of")
             for end, v, kind in ((".pos", V, np.float32), (".nor", N, np.float32), (".uv", U, np.float32), (".ix", T, np.uint32)):
                 np.concatenate(v).astype(kind).tofile(base + end)
             count = sum(len(t) for t in T)
@@ -323,8 +382,8 @@ def finish(scans, out, *specs):
             mean = colour[done].mean(0)
             colour[~done] = mean
             srgb = np.where(colour < 0.0031308, colour * 12.92, 1.055 * np.maximum(colour, 1e-9) ** (1 / 2.4) - 0.055)
-            Image.fromarray((np.clip(srgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(base + "_colour.jpg", quality=92)
-            Image.fromarray(((relief * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)).save(base + "_normal.jpg", quality=94, subsampling=0)
+            Image.fromarray((np.clip(srgb, 0, 1) * 255 + 0.5).astype(np.uint8)).save(base + "_colour.webp", quality=84, method=6)
+            Image.fromarray(((relief * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)).save(base + "_normal.webp", quality=88, method=6)
     print("all clothes:", total, "triangles")
 
 
