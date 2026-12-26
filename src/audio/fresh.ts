@@ -1,5 +1,4 @@
 import { link } from '../combat/view/link';
-import { next } from '../core/next';
 import type { Game, Npc, Surface, V3 } from '../core/types';
 import type { Close } from './close';
 import type { Mixer } from './mixer';
@@ -16,7 +15,7 @@ const URGENT = /^(seen|flank|grenade|help)$/;
 /** A sound of others at `d` metres: `near` is its level at 10 m, and it falls by half as many decibels as in nature, so that a man at 20 m is still there. */
 const carry = (d: number, near: number, k = 0.5) => near * Math.pow(10 / Math.max(3, d), k);
 
-/** Test fight, new version: the men round him are heard, his own steps say how he moves, and nothing plays that nobody made. */
+/** The men round him are heard, his own steps say how he moves, and nothing plays that nobody made. */
 export class Fresh {
   private men = new Map<string, { x: number; z: number; t: number }>();
   private left = false;
@@ -29,7 +28,7 @@ export class Fresh {
     private c: Close,
   ) {
     g.on('body:move', (e) => {
-      if (next.on) this.body(e.kind, e.surface, e.hard);
+      this.body(e.kind, e.surface, e.hard);
     });
     // Steps, shots and calls of the three nearest men come before everything else.
     m.rank = (name, x, z, prio) => {
@@ -46,7 +45,7 @@ export class Fresh {
       return nearer < 3 ? 9 : 6;
     };
   }
-  private who(p: V3) {
+  who(p: V3) {
     let best: Npc | null = null,
       b = 0.8;
     for (const n of this.g.npcs?.list ?? []) {
@@ -122,7 +121,7 @@ export class Fresh {
   land(speed: number, ground: string) {
     const t = this.g.time;
     setTimeout(() => {
-      if (next.on && t - this.landed > 0.2) this.body('land', ground as Surface, Math.min(1, Math.max(0, (speed - 1.5) / 7)));
+      if (t - this.landed > 0.2) this.body('land', ground as Surface, Math.min(1, Math.max(0, (speed - 1.5) / 7)));
     }, 40);
   }
   /** A shout goes over everything but his own gun, and nothing holds it back but the same man's last one. */

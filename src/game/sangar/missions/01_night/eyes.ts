@@ -74,6 +74,7 @@ export class Eyes {
     if (this.wait > 0 || this.busy || P.state === 'dead') {
       this.ear = 0;
       this.hot = 0;
+      g.ui.meter(null);
       return;
     }
     if ((this.t -= dt) <= 0) {

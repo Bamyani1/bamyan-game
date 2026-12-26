@@ -8,8 +8,10 @@ import { G as GROUP, SOLID } from '../../core/physics';
 import { SHADE } from '../../core/shade';
 import type { Game } from '../../core/types';
 import { Held, type Eye } from '../arm';
+import { gunModel } from '../models';
 import type { Own, Shooter } from '../shooter';
-import type { Struck } from '../types';
+import { sights } from '../sights';
+import type { GunId, Struck } from '../types';
 import { Arms } from './arms';
 import { link } from './link';
 import { MOMENT } from './take';
@@ -90,7 +92,20 @@ export class Play {
     a.hang(false);
     this.g.scene.add(a.o);
     this.g.engine.placed.push(() => a.send());
-    return [a.o];
+    return [a.o, ...(await this.lying())];
+  }
+  /** The guns missions give him, with and without their fine sights: else the first one stays unseen until its pictures are on the chip. */
+  private async lying() {
+    const l: THREE.Object3D[] = [];
+    for (const id of ['enfield', 'ak'] as GunId[])
+      for (const on of [true, false]) {
+        const m = await gunModel(this.g, id);
+        sights(id, m)?.show(on);
+        this.g.engine.adopt(m.o);
+        m.o.traverse((q) => (q.userData.early = true));
+        l.push(m.o);
+      }
+    return l;
   }
   private get P() {
     return this.g.player as unknown as Hero;
@@ -219,7 +234,6 @@ export class Play {
     this.lost = free ? 0 : this.lost + dt;
     if (!free) {
       if (C.climb) this.lost = Math.min(this.lost, 0.1);
-      if (P.vehicle || P.state !== 'foot') this.want = false;
       s.cancel();
       if (this.lost > 0.15) {
         this.hand = G.out = G.eyes = false;
@@ -250,7 +264,8 @@ export class Play {
     inp.use = 'gun';
     const q = w.gun,
       H = w.held,
-      up = this.hand && !this.to && this.t > FIRST;
+      /* while he works the bolt after the first draw his finger is not at the trigger */ racks = !!A && A.take.clip === 'draw' && A.take.t < MOMENT.draw.free,
+      up = this.hand && !this.to && this.t > FIRST && !racks;
     G.body = !A;
     s.now = w;
     s.next = this.to;

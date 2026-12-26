@@ -72,10 +72,10 @@ m.fail(why, tip);   m.tip = tip;   m.tries;   m.did();
 `bot.mjs` exports `bots()`, which runs in the page and fills `window.__ch2['s08_dust/road']` with one function per step, as in `tools/qa/chapter2.mjs`. It may also export `limit`, `half`, `lose` and `why`, `look` and `jobs`; the head of `tools/qa/folders.mjs` explains them.
 
 ```
-BLIND=1 LONG=30 npm run replay -- s08_dust        from start to end
-BLIND=1 LONG=30 npm run replay -- back-s08_dust   left half way, then Continue
-BLIND=1 LONG=30 npm run replay -- fail-s08_dust   lost on purpose (needs lose)
-BLIND=1 LONG=30 npm run replay -- 08_dust         all of them
+BLIND=1 DARK=1 FAST=1 npm run replay -- s08_dust        from start to end
+BLIND=1 DARK=1 FAST=1 npm run replay -- back-s08_dust   left half way, then Continue
+BLIND=1 DARK=1 FAST=1 npm run replay -- fail-s08_dust   lost on purpose (needs lose)
+BLIND=1 DARK=1 FAST=1 npm run replay -- 08_dust         all of them
 ```
 
 One game at a time in the cloud: each takes about 8 GB. With `SHOTS=1` it also takes pictures. The first picture after a jump to another place may lack the houses, because nothing was drawn before it: take a second one before you look for a fault.

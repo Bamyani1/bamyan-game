@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { next } from '../../core/next';
 import { G, SOLID } from '../../core/physics';
 import type { Vehicle } from '../../core/types';
 import { combat } from '../../combat';
+import { PACE } from '../../combat/view/link';
 import { ball, Thing } from '../../combat/thing';
 import type { Run } from '../run';
 import { TONES, type Glow } from './glow';
@@ -59,7 +61,7 @@ export class Light {
       g = m.g;
     this.yaw = p.base;
     this.head = this.o.getObjectByName('head')!;
-    const y = g.world.heightAt(p.x, p.z);
+    const y = g.world.floorAt(p.x, p.z);
     this.car = m.car(p.id, 'hilux', { x: p.x, y, z: p.z, yaw: p.yaw }, { color: PAINT, locked: true, health: 400 });
     this.car.cargo.add(this.o);
     g.engine.adopt(this.o);
@@ -167,6 +169,14 @@ export class Light {
     }
     return true;
   }
+  /** "Now, go": the beam does not come over him from `a` to `b`, whether he runs or creeps, at once or after a thought of up to `late` seconds and a little more. */
+  now(a: { x: number; z: number }, b: { x: number; z: number }, late = 4.5) {
+    if (this.cut) return true;
+    /* it has just looked elsewhere and is not back in its swing */ if (Math.abs(wrap(this.yaw - this.at(this.t))) > 0.1) return false;
+    const low = next.on ? PACE.crouch : 1.25,
+      run = next.on ? PACE.run : 3.6;
+    return [0, late, late + 1.5].every((s) => this.open(a, b, low, s)) && [0, 1.5].every((s) => this.open(a, b, run, s));
+  }
   private off = 0;
   private dist = 99;
   /** turned down to a place it shows only what is there: who throws a stone short of himself is not lit by it */ private reach = REACH;
@@ -206,7 +216,7 @@ export class Light {
     if ((this.eyeT -= dt) <= 0) {
       this.eyeT = 0.1;
       this.clear = false;
-      if (l < REACH + 4 && Math.abs(this.off) < 0.9) {
+      if (l < Math.max(REACH, this.full) + 4 && Math.abs(this.off) < 0.9) {
         u0.copy(P.position);
         u0.y += P.crouching ? 0.7 : 1.35;
         u1.subVectors(u0, this.lens);

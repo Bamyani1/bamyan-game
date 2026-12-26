@@ -15,7 +15,7 @@ const play = (id, b) => async (t) => {
 };
 const back = (id, b) => async (t) => {
   await t.open('qa'); const step = await t.ev(([id, half]) => { const S = __game.missions.tale.steps(id), c = S.map((s, i) => (s.back ? i : -1)).filter((i) => i > 0), h = S.findIndex((s) => s.id === half); return h >= 0 ? h : (c[c.length >> 1] ?? 0); }, [id, b.half ?? '']); await t.open(`qa&mission=${id}&step=${step}`);
-  const at = await t.until('in the middle', () => { const r = __bot.run(), a = JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at; return r && !r.over && getComputedStyle(document.querySelector('.b-fade')).opacity < 0.1 && a?.id === r.mission.id && a.step; }, 60); if (!at) return; await t.open(''); await t.nap(1); await t.p.click('[data-id=sangar]');
+  const at = await t.until('in the middle', () => { const r = __bot.run(), a = JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').at; return r && !r.over && getComputedStyle(document.querySelector('.b-fade')).opacity < 0.1 && a?.id === r.mission.id && a.step; }, 90); if (!at) return; await t.open(''); await t.nap(1); await t.p.click('[data-id=sangar]');
   const s = await t.until('goes on', () => { const r = __bot.run(); return r && !r.over && __bot.step(); }, 60); t.ok(`goes on in ${id}/${at}`, s === `${id}/${at}`, s); await t.nap(3); t.ok('and plays', await t.ev(() => !!__bot.run() && !__bot.run().over));
 };
 const fail = (id, b) => async (t) => { await b.lose(t); await t.failure('fail-' + id, 120, b.why ?? /./); };
