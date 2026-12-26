@@ -102,6 +102,8 @@ export const FIRES: (Blaze & { roof?: number })[] = [
 ];
 /** The house that goes up when he runs past. */
 export const BLAST = { x: -123.6, z: -160.9, yaw: 0.6, wide: 6, size: 3 };
+/** What burns there from then on: the front, and what is left of the roof, so many metres up. */
+export const BLAZES: (Blaze & { roof?: number })[] = [BLAST, { ...BLAST, x: BLAST.x - 1.6, z: BLAST.z - 2.8, roof: 3.5, size: 3.8, smoke: 1.4 }];
 /** Neighbours on their way to the caves in the cliff. */
 export const UPHILL: Runner[] = [
   {
