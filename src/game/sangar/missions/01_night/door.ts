@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import { mood } from '../../../../actors/moods';
@@ -7,7 +8,7 @@ import type { CameraShot } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { B } from '../../words';
-import { better, behind, Daze, dismiss, facing, fell, go, lose, Low, ready, rises, TAIL, type Cast } from './door_cast';
+import { better, behind, Daze, dismiss, facing, fell, FIRE, go, lose, Low, ready, rises, TAIL, type Cast } from './door_cast';
 import { from } from './door_place';
 import { fire, store } from './door_after';
 import { GOAL, TAKE } from './door_words';
@@ -134,8 +135,10 @@ async function opens(m: Run, c: Cast) {
       far = flat(p, d);
     if (!comes && (now || time > LOOKS || (time > 9 && far < 7) || (time > 1 && (flat(p, en.position) < CLOSE || flat(p, a.position) < CLOSE || far > 17))))
       run();
-    return comes && flat(t.position, p) < 1.15;
+    return comes && flat(t.position, p) < 1.4;
   });
+  /* he stops and strikes; his brain would raise the butt again */ t.brain = null;
+  t.ts = 0;
   third.want = 0;
   await m.wait(0.07);
 }
@@ -177,7 +180,11 @@ async function struck(m: Run, c: Cast) {
   }
   /* out of the picture, on his other side */ const f = facing(P.position, d);
   night(m).dog.place(P.position.x + Math.sin(f) * 0.3 + Math.cos(f) * 2.7, P.position.z + Math.cos(f) * 0.3 - Math.sin(f) * 2.7, f);
-  /* a boot on the rifle */ soon(m, 0.9, () => {
+  /* a step back from who falls before his feet */ soon(m, 0.3, () => {
+    const l = facing(P.position, t.position);
+    void go(m, t, [{ x: P.position.x + Math.sin(l) * 1.9, z: P.position.z + Math.cos(l) * 1.9 }], 1.2).then(() => t.faceTo(P.position.clone()));
+  });
+  /* a boot on the rifle */ soon(m, 1.5, () => {
     const l = facing(P.position, d),
       q = (gun as { position: THREE_V } | null)?.position ?? { x: P.position.x + Math.sin(l + 1.1) * 1.3, z: P.position.z + Math.cos(l + 1.1) * 1.3 };
     void go(m, t, [q], 1.3).then(() => t.faceTo(P.position.clone()));
@@ -202,10 +209,22 @@ async function struck(m: Run, c: Cast) {
       const y = facing(P.position, qa.position),
         r = P.position,
         s = Math.sin(y),
-        k = Math.cos(y);
+        k = Math.cos(y),
+        spot = (e: number, d: number, h: number) => V(r.x + Math.sin(y + Math.PI + e) * d, r.y + h, r.z + Math.cos(y + Math.PI + e) * d),
+        free = (a: THREE.Vector3, b: THREE.Vector3, more = 0) => {
+          const w = b.clone().sub(a),
+            l = w.length();
+          return !m.g.physics.raycast(a, w.divideScalar(l), l + more, SOLID | G.VEHICLE | G.PROP);
+        },
+        eyes = V(qa.position.x, qa.position.y + 1.6, qa.position.z);
+      /* behind him, or as far round as the truck and the walls leave room */ const e =
+        [0.39, -0.39, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2].find((q) => {
+          const c = spot(q, 1.84, 0.72);
+          return flat(c, FIRE) > 1.6 && free(V(r.x, r.y + 0.6, r.z), c, 0.4) && free(c, eyes);
+        }) ?? 0.39;
       return {
-        from: [r.x - s * 1.7 - k * 0.7, r.y + 0.72, r.z - k * 1.7 + s * 0.7],
-        to: [r.x - s * 1.6 - k * 0.65, r.y + 0.74, r.z - k * 1.6 + s * 0.65],
+        from: spot(e, 1.84, 0.72).toArray(),
+        to: spot(e, 1.73, 0.74).toArray(),
         look: [r.x + s * 2 + k * 0.25, r.y + 1.0, r.z + k * 2 - s * 0.25],
         fov: 50,
         dur: 6,
@@ -246,6 +265,7 @@ async function leave(m: Run, c: Cast) {
     [a, b] = c.men,
     t = c.third!.n;
   low.at = null;
+  low.sees = en;
   const bed = (q: Person, x: number, z: number) => {
     const o = V();
     q.brain = null;
@@ -273,7 +293,7 @@ async function leave(m: Run, c: Cast) {
   await m.wait(0.7);
   const said = m.say(...TAKE.key);
   let time = 0;
-  await m.until((dt) => (time += dt) > 7.5 || (inside > 1 && time > 4));
+  await m.until((dt) => (time += dt) > 6.5 || (inside > 1 && time > 4));
   await said;
   for (const [q, s] of [
     [qa, 1],
@@ -289,8 +309,10 @@ async function leave(m: Run, c: Cast) {
     chat(m, TAKE.wolf);
   };
   void D.chase(v, { shots, to: { x: -64.5, z: -158.5 }, most: 3 });
+  /* he can crawl while it drives off */ g.player.setControl(true);
   time = 0;
-  await m.until((dt) => (time += dt) > 5.5);
+  await m.until((dt) => (time += dt) > 5);
+  low.sees = null;
   /* it drives on out of the town by itself */ m.each(() => {
     if (flat(v.position, g.player.position) < 90 || m.cars.get('taken') !== v) return;
     dismiss(m, en, qa, a, b, t);
@@ -305,6 +327,5 @@ async function leave(m: Run, c: Cast) {
     v.remove();
   });
   night(m).busy = false;
-  g.player.setControl(true);
 }
 type THREE_V = ReturnType<typeof V>;

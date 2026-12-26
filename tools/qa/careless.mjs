@@ -137,6 +137,25 @@ async function careless(o) {
       t0: now(),
     };
   };
+  /** What a player does between walls: runs and jumps in every direction, first towards the goal. True while it lasts. */
+  const climb = (t) => {
+    const n = Math.floor((now() - act.t0) / 5),
+      p = P.position;
+    if (flat(act, p) > 14) {
+      find('NOTE', 'walls all round, only a jump gets him out', { from: act.from });
+      act = null;
+      return false;
+    }
+    if (n > 7) {
+      find('FAIL', `stuck (${act.why}) on the way to ${act.to}, also with jumps in every direction`, { from: act.from });
+      end('stuck');
+      act = null;
+      return true;
+    }
+    P.camera.yaw = act.yaw + (Math.ceil(n / 2) * (n % 2 ? 1 : -1) * Math.PI) / 4;
+    t.hold('KeyW', 'ShiftLeft', (now() - act.t0) % 1.2 < 0.3 ? 'Space' : '');
+    return true;
+  };
   /** A mistake that takes his whole attention. True while it lasts. */
   const busy = (t) => {
     const T = now();
@@ -182,6 +201,7 @@ async function careless(o) {
       }
       return true;
     }
+    if (act.kind === 'climb') return climb(t);
     const r = follow(t, act, act.run);
     if (r === false) return true;
     if (act.kind === 'round') {
@@ -211,7 +231,8 @@ async function careless(o) {
     act.stand = T + act.wait;
     return true;
   };
-  /** The good robot gives up here: a way round on foot, once for each place, or it is a finding. */
+  const climbed = new Set();
+  /** The good robot gives up here: a way round on foot, then a jump over the walls, or it is a finding. */
   const stuck = (e) => {
     const k = [S?.id, ...e.to.map((n) => Math.round(n / 8))].join(),
       n = (ways.get(k) ?? 0) + 1;
@@ -222,6 +243,10 @@ async function careless(o) {
     if (way) {
       const all = [p, ...way];
       act = { kind: 'round', way, i: 0, to: e.to, from: at(), run: true, metres: Math.round(way.reduce((s, q, i) => s + flat(q, all[i]), 0)) };
+    } else if (/foot/.test(e.why) && P.state === 'foot' && !climbed.has(k)) {
+      climbed.add(k);
+      ways.delete(k);
+      act = { kind: 'climb', x: p.x, z: p.z, yaw: Math.atan2(to.x - p.x, to.z - p.z), t0: now(), to: e.to, why: e.why, from: at() };
     } else {
       find('FAIL', `stuck (${e.why}) on the way to ${e.to}`, { walls: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => reach(i * 45)) });
       end('stuck');

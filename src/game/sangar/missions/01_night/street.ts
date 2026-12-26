@@ -98,6 +98,7 @@ async function taken(m: Run, k: Kaka) {
   soon(m, 0.6, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
   /* out of the old man's hands into his own, not onto his back */ const guns = combat(g).guns,
     his = () => {
+      if (m.over) return;
       arm(m);
       void m
         .until(() => guns.own.length > 0)
