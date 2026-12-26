@@ -251,7 +251,8 @@ export class Over {
   private felt = false;
   /** Hands, feet or a knee on something, for whoever makes it heard. */
   touch(kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide', hard: number) {
-    if (next.on) this.h.g.emit('body:move', { kind, pos: this.h.position.clone(), surface: this.h.wade ? 'water' : surface(this.h.g, this.h.p), hard: clamp(hard) });
+    if (next.on)
+      this.h.g.emit('body:move', { kind, pos: this.h.position.clone(), surface: this.h.wade ? 'water' : surface(this.h.g, this.h.p), hard: clamp(hard) });
   }
   land(v: number) {
     this.h.g.emit('player:land', { speed: v });
@@ -493,7 +494,18 @@ export class Over {
   }
   canSkid() {
     const c = this.h.rig?.lib.clips.has('slide_in');
-    return !!c && this.h.s > 4.3 && this.h.ground && !this.vault && !this.h.wade && !this.h.mount && !this.h.busy && this.h.dodge <= 0 && this.h.slope < 0.35 && this.h.stamina > 12;
+    return (
+      !!c &&
+      this.h.s > 4.3 &&
+      this.h.ground &&
+      !this.vault &&
+      !this.h.wade &&
+      !this.h.mount &&
+      !this.h.busy &&
+      this.h.dodge <= 0 &&
+      this.h.slope < 0.35 &&
+      this.h.stamina > 12
+    );
   }
   slideOff() {
     this.h.endAttack();

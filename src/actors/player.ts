@@ -431,8 +431,7 @@ export class Hero implements PlayerApi {
     });
   }
   private token = {};
-  /** what he sits on now, and the time until he goes on from the squat between standing and sitting */ sitting: 'sit_ground' | 'sit_chair' | null =
-    null;
+  /** what he sits on now, and the time until he goes on from the squat between standing and sitting */ sitting: 'sit_ground' | 'sit_chair' | null = null;
   private sinkT = 0;
   private riseT = 0;
   damage(n: number, from?: THREE.Vector3) {
@@ -1514,7 +1513,8 @@ export class Hero implements PlayerApi {
       armed = inp.locked || inp.usingPad || this.g.q.has('qa');
     this.bufT -= dt;
     if (this.bufT < 0) this.buf = null;
-    const can = on && armed && !this.over.vault && this.stun <= 0 && this.down <= 0 && !this.busy && this.ground && this.dodge <= 0 && !this.reach.load && !this.skid.on;
+    const can =
+      on && armed && !this.over.vault && this.stun <= 0 && this.down <= 0 && !this.busy && this.ground && this.dodge <= 0 && !this.reach.load && !this.skid.on;
     this.lock = this.pick(true, this.lock ? 7 : 5.5);
     if (m.left) this.hold += dt;
     else this.hold = 0;
@@ -1537,7 +1537,17 @@ export class Hero implements PlayerApi {
       this.buf = null;
       this.attack(b === 'heavy');
     }
-    if (on && !this.peaceful && inp.pressed('KeyQ') && !this.reach.load && !this.skid.on && this.stun <= 0 && this.down <= 0 && this.ground && !this.over.vault) {
+    if (
+      on &&
+      !this.peaceful &&
+      inp.pressed('KeyQ') &&
+      !this.reach.load &&
+      !this.skid.on &&
+      this.stun <= 0 &&
+      this.down <= 0 &&
+      this.ground &&
+      !this.over.vault
+    ) {
       this.guardT = this.g.time;
       if (this.wish.m > 0.3 && this.dodge <= 0 && this.stamina > 8) {
         this.endAttack();
@@ -1731,8 +1741,12 @@ export class Hero implements PlayerApi {
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
   pose: ((r: Rig, dt: number) => void) | null = null;
   posed: ((r: Rig) => void) | null = null;
-  /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: { /** what is in his hands */ now?: unknown; keys?(on: boolean): void; pose(r: Rig, dt: number): void; posed(r: Rig): void } | null =
-    null;
+  /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: {
+    /** what is in his hands */ now?: unknown;
+    keys?(on: boolean): void;
+    pose(r: Rig, dt: number): void;
+    posed(r: Rig): void;
+  } | null = null;
   private animate(dt: number, r: Rig) {
     const g = this.g,
       e = (k: number) => 1 - Math.exp(-k * dt);
@@ -1799,14 +1813,22 @@ export class Hero implements PlayerApi {
         ((this.skid.on
           ? -Math.atan(this.slope) /* he lies along the ground */
           : this.strafe || this.atk
-          ? 0
-          : (r.carry > 0.5 ? -0.05 : 0) /* against the weight in his arms */ +
-            T * Math.max(-0.09, Math.min(0.1, acc * 0.022)) +
-            Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) -
+            ? 0
+            : (r.carry > 0.5 ? -0.05 : 0) /* against the weight in his arms */ +
+              T * Math.max(-0.09, Math.min(0.1, acc * 0.022)) +
+              Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) -
           r.pitch) *
         e(6);
       const seatish =
-        this.busy || this.skid.on || r.playing('fall') || r.playing('jump_start') || !!this.over.hang || !!this.reach.slide || this.boarding || !!this.reach.grab || r.kneel > 0.05;
+        this.busy ||
+        this.skid.on ||
+        r.playing('fall') ||
+        r.playing('jump_start') ||
+        !!this.over.hang ||
+        !!this.reach.slide ||
+        this.boarding ||
+        !!this.reach.grab ||
+        r.kneel > 0.05;
       const ik = this.ground && !seatish && !this.roped ? 1 - 0.35 * f : 0;
       r.ikOn += (ik - r.ikOn) * e(12);
       if (r.ikOn > 0.02) {
