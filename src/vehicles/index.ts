@@ -2,6 +2,7 @@ import type { Pair } from '../core/read';
 import * as THREE from 'three';
 import type { Hero } from '../actors/player';
 import type { Game, LoopHandle, Npc, System, Vehicle, VehicleKind, VehicleSpawn, VehiclesApi } from '../core/types';
+import { next } from '../core/next';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
 import { POWER } from './beam';
@@ -193,7 +194,7 @@ export function create(g: Game): System {
         .setY(gy + 1)
         .sub(from),
       len = dir.length();
-    if (g.physics.raycast(from, dir.normalize(), len + 0.25, SOLID)) return null;
+    if (g.physics.raycast(from, dir.normalize(), len + 0.25, SOLID, next.on ? c.body : undefined)) return null;
     if (
       W.intersectionWithShape(
         { x: p.x, y: gy + 0.95, z: p.z },
@@ -238,6 +239,8 @@ export function create(g: Game): System {
     t: number;
     step: 'walk' | 'door' | 'shut';
     /** pressed again while he still climbed out: back in at once */ again?: boolean;
+    /** the end of the car he goes round, 1 the front, and the seconds he may take */ end?: number;
+    most?: number;
   } | null = null;
   const hero = () => g.player as unknown as Hero;
   /** one swings a leg over it: motorbikes and the zarang that carries goods */ const saddle = (c: Car) => !!c.spec.bike || c.look === 'cargo';
@@ -248,6 +251,34 @@ export function create(g: Game): System {
       D ? Math.min(D.z[0] - 0.12, c.spec.seat[2] - 0.2) : (OPEN[c.spec.file]?.gap ?? c.spec.seat[2]),
     ];
   };
+  const noRoom = () => {
+    lock = g.time + 0.3;
+    g.ui.toast(['No room at the doors']);
+  };
+  const ROUND = 0.5;
+  /** The door he can get to, the nearer one first, round the end of the car where there is room, and how far that is. */
+  function reachable(c: Car, side: number) {
+    const [bx, bz] = beside(c),
+      l0 = w.dot(c.left),
+      z0 = w.dot(c.fwd),
+      far = c.model.hl + ROUND;
+    /* no higher than a step */ const open = (l: number, z: number) => {
+      const p = stand(c, l, z);
+      return !!p && Math.abs(p.y - c.position.y) < 0.45;
+    };
+    for (const s of [side, -side]) {
+      if (!stand(c, s * bx, bz)) continue;
+      const l = l0 * s;
+      if (l > c.model.hw) return { side: s, end: 0, far: Math.hypot(l - bx, z0 - bz) };
+      const ends = Math.abs(z0) > c.model.hl ? [Math.sign(z0)] : [1, -1],
+        ok = ends
+          .filter((e) => open(s * bx, e * far) && (l > 0 || (open(0, e * far) && (l > -c.model.hw || open(-s * bx, e * far)))))
+          .map((e) => ({ side: s, end: e, far: Math.abs(z0 - e * far) + Math.abs(l - bx) + Math.abs(bz - e * far) }))
+          .sort((a, b) => a.far - b.far);
+      if (ok.length) return ok[0];
+    }
+    return null;
+  }
   const drop = () => {
     if (!way) return;
     if (!made || made.c !== way.c || made.done) way.c.door[way.side > 0 ? 0 : 1] = 0;
@@ -261,8 +292,11 @@ export function create(g: Game): System {
     const l = w.dot(c.left),
       sd = c.spec.seat[0] >= -0.05 ? 1 : -1,
       side = Math.abs(l) > c.model.hw * 0.6 ? Math.sign(l) : sd,
-      [bx, bz] = beside(c);
-    if (Math.abs(c.speed) > 0.7 || c.up.y < 0.6 /* on its side */ || !stand(c, side * bx, bz)) {
+      [bx, bz] = beside(c),
+      odd = Math.abs(c.speed) > 0.7 || c.up.y < 0.6; /* on its side */
+    const go = next.on && !odd ? reachable(c, side) : null;
+    if (next.on && !odd && !go) return noRoom();
+    if (!go && (odd || !stand(c, side * bx, bz))) {
       H.glide(c, 0.45, !saddle(c));
       api.enter(c);
       return;
@@ -270,13 +304,17 @@ export function create(g: Game): System {
     if (c.brain) c.brain.stopped = 2.5;
     /* whoever drives sees him come */ if (c.driver === 'ai' && !c.story && !c.spec.bike && DOORS[c.spec.file] && !made) oust(c);
     lock = g.time + 0.3;
-    way = { c, out: false, side, t: 0, step: 'walk' };
+    way = { c, out: false, side: go?.side ?? side, t: 0, step: 'walk', end: go?.end, most: go ? 1.6 + go.far / 1.5 : undefined };
   }
   function getOut(c: Car) {
     const [bx, bz] = beside(c),
       sd = c.spec.seat[0] >= -0.05 ? 1 : -1,
       side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0;
     if (!side) {
+      if (next.on && !c.dead && c.burn < 0 && c.fuel > 0 && c.up.y >= 0.6) {
+        exitWait = false;
+        return noRoom();
+      }
       drop();
       H0(c);
       api.exit();
@@ -337,7 +375,13 @@ export function create(g: Game): System {
       z = w.dot(flat);
     let tl = bx,
       tz = bz;
-    /* round the corner of the car first */ if (l < bx - 0.3 && Math.abs(z) > c.model.hl - 0.1) tz = Math.sign(z) * (c.model.hl + 0.3);
+    if (q.most) {
+      /* along the car, across its end, then to the door */ const e = (c.model.hl + ROUND) * q.end!;
+      if (q.end && l < bx - 0.25) {
+        tz = e;
+        if (Math.abs(z) < c.model.hl + 0.3) tl = l > 0 ? bx : -bx;
+      }
+    } else if (l < bx - 0.3 && Math.abs(z) > c.model.hl - 0.1) tz = Math.sign(z) * (c.model.hl + 0.3); /* round the corner of the car first */
     const gd = (H.guide ??= { x: 0, z: 0, yaw: 0, hand: null, side: i });
     gd.x = c.position.x + left.x * tl * q.side + flat.x * tz;
     gd.z = c.position.z + left.z * tl * q.side + flat.z * tz;
@@ -346,20 +390,27 @@ export function create(g: Game): System {
     const near = Math.hypot(H.position.x - gd.x, H.position.z - gd.z);
     if (wait) return;
     if (q.step === 'walk') {
-      if ((near < 0.16 && tz === bz) || (q.t > 2.2 && near < 1)) {
+      if ((near < 0.16 && tz === bz) || (q.most ? q.t > q.most - 0.6 && near < 0.5 && tz === bz : q.t > 2.2 && near < 1)) {
         q.step = 'door';
         q.t = D ? 0 : 9;
+      } else if (q.most) {
+        /* something stands in his way */ if (q.t > q.most) {
+          drop();
+          noRoom();
+        }
+        return;
       } else if (q.t > 2.8) {
         /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop();
         q.step = 'door';
         q.t = 9;
         if (D) c.door[i] = 1;
       }
+      /* his hand comes up in the last step */ if (q.most && D && near < 0.5 && tz === bz) gd.hand = c.cabin();
       if (q.step === 'walk' || q.t < 9) return;
     }
-    if (D && q.t < 0.46) {
+    if (D && q.t < (q.most ? 0.32 : 0.46)) {
       gd.hand = c.cabin();
-      if (q.t > 0.18) c.door[i] = 1;
+      if (q.t > (q.most ? 0.08 : 0.18)) c.door[i] = 1;
       return;
     }
     H.guide = null;
@@ -845,7 +896,7 @@ export function create(g: Game): System {
         }
         if (radio && I.pressed('KeyZ')) g.audio.radio('song');
         if (I.pressed('KeyR') && (c.flipped || Math.abs(c.speed) < 2)) c.free();
-        if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box) /* there it is the next gear */) && g.time > lock) exitWait = !exitWait;
+        if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box)) /* there it is the next gear */ && g.time > lock) exitWait = !exitWait;
         if (exitWait && Math.abs(c.speed) < 2.2 && !way) getOut(c);
       } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && !way && g.player.state === 'foot') {
         const n = free(me(), 1.9);
