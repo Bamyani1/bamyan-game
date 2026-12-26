@@ -178,17 +178,6 @@ def nature():
     save('river', level(loopfilt(out, 'high', 90, 1), -26), loop=True, kbps=96)
 
 
-def field_crickets(L):
-    """Field crickets: 3-4 pulse chirps near 4.6 kHz, each insect at its own rate."""
-    g = R(501); out = np.zeros((n(L), 2))
-    for i in range(9):
-        f = g.uniform(4100, 5100); cnt = int(g.integers(17, 30)); per = L / cnt; am = g.uniform(.15, 1) ** 1.5; pn = g.uniform(-.9, .9); np_ = int(g.integers(3, 5)); off = g.uniform(0, L)
-        for j in range(cnt):
-            if g.random() < .06: continue
-            for p in range(np_): k = n(.017); q = np.arange(k) / SR; add(out, np.sin(2 * np.pi * (f - 5200 * q) * q) * np.sin(np.pi * np.arange(k) / k) ** 1.5 * (.6 + .2 * p), n(off + j * per + g.normal(0, .006) + p * .027), am * .5, pn)
-    return out
-
-
 def life():
     chirps()
 

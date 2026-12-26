@@ -94,13 +94,6 @@ def split(o, low=.48, top=.34):
     """The same part below 235 Hz and above 2 kHz in every take."""
     f = lambda k, at: sosfiltfilt(butter(2, at, k, fs=SR, output='sos'), o, axis=0); lo, hi = f('low', 235), f('high', 2000); mid = o - lo - hi; e = lambda y: (y ** 2).sum() + 1e-12; m = e(mid) / (1 - low - top)
     return mid + lo * np.sqrt(low * m / e(lo)) + hi * np.sqrt(top * m / e(hi))
-def own_ak():
-    T = []; ex = onsets('ex10')[1:]
-    for i, (a, b, t, u) in enumerate(shots10()):
-        r = (1, .985, 1.012, .995, 1.02, .975, 1.005, .99, 1.015, .98)[i]
-        T.append(lay(.3, (0, squash(piece(a, t, .12, 1800, 18000, r, 1, a=.0004, b=.09), .55) * 1.0), (0, squash(piece(a, t, .26, 260, 9000, r, .9, a=.0006, b=.18), .45) * .9), (0, squash(piece(b, u, .2, 300, 5000, .92 * r, .3, b=.15), .4) * .35), (.006, wide(die(squash(bit(a, t, .24, 100, 300, .85 * r, .9, a=.001, b=.14), .3) * .9, .06))), (.007, wide(die(bit('ex10', ex[i % len(ex)], .24, 105, 230, 1.4 * r, 1.25, a=.0015, b=.14), .055)))))
-    T = [split(t) for t in T]
-    put('own_ak', T, -8.5, ['g_C_28', 'g_C_42', 'g_C_25', 'g_C_39', 'ex10'], ceil=-3, kbps=192)
 def foe_ak():
     """The same shots for the men on the other side: one ear, the crack and a hard middle, nothing of the blow that only he feels."""
     T = [stack((0, squash(bit(a, t, .1, 1500, 15000, r, 1, a=.0004, b=.08), .5) * .8), (0, die(squash(bit(b, u, .3, 130, 7000, r, 1, a=.0006, b=.22), .5), .09))) for (a, b, t, u), r in zip(shots10(), (1, .97, 1.02, .985, 1.03, .96, 1.01, .99, 1.025, .975))]
@@ -109,12 +102,6 @@ def own_ak_work():
     """The bolt beside his cheek: back, and home again."""
     B = [('g_C_0', .31), ('g_C_12', .21), ('g_C_0', 1.25), ('g_C_12', .89)]; F = [('g_C_1', .35), ('g_C_13', .16), ('g_C_1', .96), ('g_C_14', .56)]
     put('own_ak_work', [lay(.17, (.0, wide(bit(*B[i % 4], .06, 700, 15000, r, .8, a=.0006, b=.045), .35)), (.042 + .003 * (i % 3), wide(bit(*F[(i * 3) % 4], .09, 500, 15000, r * .97, 1, a=.0006, b=.07), .2))) for i, r in enumerate((1, 1.04, .97, 1.07, .94, 1.02))], -18, ['g_C_0', 'g_C_1', 'g_C_12', 'g_C_13', 'g_C_14'], ceil=-3, kbps=112)
-def own_ak_tail():
-    """What the land gives back: the same rifle from the middle distance and from afar, without its crack, its end held up."""
-    T = []
-    for k in ('g_C_31', 'g_C_17', 'g_C_37', 'g_C_24', 'g_C_23'):
-        t = onsets(k)[0]; y = piece(k, t + .075, 2.3, 110, 5200, 1, 1, a=.03, b=.9); s = np.arange(len(y)) / SR; h = n(.05); e = np.sqrt(np.convolve((y ** 2).mean(1), np.ones(h) / h, 'same')) + 1e-6; goal = e[:n(.2)].max() * 10 ** (-np.minimum(s, 3) * 11 / 20); y = y * np.minimum(goal / e, 12)[:, None]; T.append(fade(y + .4 * y.mean(1, keepdims=True), .03, .8))
-    put('own_ak_tail', T, -18, ['g_C_31', 'g_C_17', 'g_C_37', 'g_C_24', 'g_C_23'], ceil=-4, kbps=96)
 def own_ak_low():
     """The last rounds: an emptying magazine rings like a tin box."""
     T = []
