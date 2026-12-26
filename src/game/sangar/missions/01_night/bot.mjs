@@ -1,3 +1,4 @@
+import { jobs as river } from './bot_river.mjs';
 /** The robot of the first night: gives the bread, runs home to river, lies low when headlights come, sends the wolf, frees the old man, creeps up at the gate, and lets Latif out. */
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), night = (B) => B.run()?.data?.s01;
@@ -48,6 +49,7 @@ const lane = (how, least = 0.8) => async (t) => {
   const won = got.filter((o) => o.won), mid = (k) => won.map((o) => o[k]).sort((a, b) => a - b)[won.length >> 1]; t.ok(`${how}: won ${won.length} of ${N}`, won.length >= N * least, `middle ${mid('secs')} s, health ${mid('health')}`); t.ok('on his own feet', !got.some((o) => o.tele)); if (how === 'round') t.ok('no shot', !got.some((o) => o.shots));
 };
 export const jobs = {
+  ...river,
   'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'),
   'menu-s01_night': async (t) => {
     const next = () => t.ev(async () => { const { next: n } = await import('/src/core/next.ts'); return { on: n.on, test: n.test }; });

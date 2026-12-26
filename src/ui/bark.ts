@@ -15,8 +15,8 @@ const FAR = 45,
   /** s until the same man calls the same words again */ SAME = 6,
   /** px to the edge of the picture and to what else stands on it */ EDGE = 28,
   GAP = 8;
-/** What a shout never covers: the goal, the rounds, the small map, the lines of the story. */
-const KEEP = '.b-obj,.c-gun,.b-corner,.b-sub';
+/** What a shout never covers: the goal, the rounds, the small map and the name over it, the lines of the story. */
+const KEEP = '.b-obj,.c-gun,.b-corner,.b-place,.b-sub';
 interface Shout {
   who: Person | string;
   id: string;

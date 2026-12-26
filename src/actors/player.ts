@@ -1928,7 +1928,7 @@ export class Hero implements PlayerApi {
         this.reach.gripOn = h;
         this.reach.gripI = this.guide!.side;
       }
-      this.reach.grip += ((h ? 1 : 0) - this.reach.grip) * e(16);
+      this.reach.grip += ((h ? 1 : 0) - this.reach.grip) * e(next.on ? 10 : 16);
       if (this.reach.grip > 0.03 && this.reach.gripOn && !this.board) openDoor(this.reach.gripOn, this.reach.gripI ? -1 : 1, r, this.root, this.reach.grip);
       else {
         if (this.reach.gripOn) {

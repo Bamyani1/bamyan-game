@@ -820,6 +820,10 @@ async function story(p, id, only, sid) {
     fs.writeFileSync(file('.cpuprofile'), JSON.stringify(profile));
     fs.writeFileSync(file('-blame.json'), JSON.stringify(blame(profile, { frames: got.f, clock: { page: page0, prof: profile.startTime } }), null, 1));
   }
+  /* what goes to the chip in every other picture causes no halt */ const often = new Map();
+  for (const x of got.f) for (const k of new Set(x.who)) often.set(k, (often.get(k) ?? 0) + 1);
+  for (const x of got.f) if (x.who) x.who = x.who.filter((k) => often.get(k) < got.f.length / 5);
+  const always = [...often].filter(([, c]) => c >= got.f.length / 5).map(([k]) => k);
   const open = got.f.filter((x) => !x.hid && x.step !== '-'),
     T = got.f[0].t,
     o = sum(open, got.long, T),
@@ -849,7 +853,10 @@ async function story(p, id, only, sid) {
     `\n${sid}: ${only ? 'stopped at ' + got.at : got.passed ? 'played to the end' : 'NOT played to the end, stopped at ' + got.at}, lost ${got.fails.length} times, helped ${got.tele.length} times${got.err ? ', robot: ' + got.err : ''}${o.others ? '; other programs on the chip: ' + o.others : ''}; chip ${got.gpu ? 'measured' : 'NOT measured here'}; milliseconds are middle/worst 1 %`,
   );
   for (const [k, v] of Object.entries(o.steps)) console.log(line(k, v));
-  console.log(line('all', o) + `\n  behind the black picture: ${o.dark.over50} over 50 ms, longest ${o.dark.longest} ms`);
+  console.log(
+    line('all', o) +
+      `\n  behind the black picture: ${o.dark.over50} over 50 ms, longest ${o.dark.longest} ms${always.length ? '\n  sent again and again: ' + always.join('; ') : ''}`,
+  );
   const halts = open.map((x) => [x, got.f[got.f.indexOf(x) - 1]]).filter(([x]) => x.dt > 50);
   o.halts = halts.map(([x, q]) => ({
     step: x.step,
@@ -859,7 +866,8 @@ async function story(p, id, only, sid) {
     scene: x.scene,
     why: why(x, q),
   }));
-  for (const h of o.halts) console.log(`  ${String(h.ms).padStart(6)} ms ${h.step} at ${h.s} s (${h.at})${h.scene ? ' in a scene' : ''}: ${h.why}`);
+  for (const h of o.halts.length > 40 ? [...o.halts].sort((a, b) => b.ms - a.ms).slice(0, 40) : o.halts)
+    console.log(`  ${String(h.ms).padStart(6)} ms ${h.step} at ${h.s} s (${h.at})${h.scene ? ' in a scene' : ''}: ${h.why}`);
   return o;
 }
 
