@@ -429,7 +429,9 @@ export class Gate {
     const R = this.r,
       S = this.scene,
       gl = R.getContext() as WebGL2RenderingContext,
-      todo = [...new Set(items.flatMap((i) => this.fair(i.o)).map((k) => k.o))],
+      /* `early`: seen close and all at once later, so its points have to be there too, not only its kind */ todo = [
+        ...new Set(items.filter((i) => this.fair(i.o).length || i.o.userData.early).map((i) => i.o)),
+      ],
       suns: THREE.DirectionalLight[] = [];
     S.traverse((o) => {
       if ((o as THREE.Light).isLight && o.castShadow) suns.push(o as THREE.DirectionalLight);

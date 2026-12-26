@@ -81,6 +81,7 @@ export class Play {
     if (!m) return [];
     const a = (this.arms = new Arms(this.g, m));
     this.g.engine.adopt(a.o);
+    for (const q of a.things) q.userData.early = true;
     a.hang(false);
     this.g.scene.add(a.o);
     this.g.engine.placed.push(() => a.send());
