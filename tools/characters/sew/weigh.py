@@ -171,6 +171,8 @@ def main(poses_file, old_file, learned_file, fine, done, out):
     back["trousers"] = 1.8 * ease((at["trousers"][:, 1] - 0.38) / 0.12)
     weights["shirt"] = round_arm(weights["shirt"], at["shirt"], z, dict(zip(names, poses["free"][0][:, :3, 3])))
     inward = {"trousers": drawn_in(np.load(f"{fine}/trousers.npz")) * 0.018 * ease((at["trousers"][:, 1] - 0.48) / 0.14)[:, None], "shirt": drawn_in(z) * 0.006 * back["shirt"][:, None]}
+    flat, smooth, much = ironed(z)
+    inward["shirt"] += flat
     z = np.load(f"{fine}/scarf.npz")
     for g, rounds in (("trousers", 20), ("vest", 20), ("shirt", 60)):
         weights[g] = evened(weights[g], np.load(f"{fine}/{g}.npz"), rounds)
@@ -187,6 +189,9 @@ def main(poses_file, old_file, learned_file, fine, done, out):
             w[on] = weights[g][q["of"][on, 1]]
             if g in inward:
                 q["pos"][on] += inward[g][q["of"][on, 1]]
+            if g == "shirt":
+                m = much[q["of"][on, 1]][:, None]
+                q["nor"][on] = q["nor"][on] * (1 - m) + smooth[q["of"][on, 1]] * m
             if g in back:
                 low[on] = back[g][q["of"][on, 1]]
         if sheet == "body":
@@ -286,6 +291,22 @@ def round_arm(w, x, shirt, joints):
         k = 0.85 * ease((cKDTree(seam).query(x[on])[0] - 0.02) / 0.08)[:, None]
         out[on] = w[on] * (1 - k) + mine * k
     return out
+
+
+def ironed(z):
+    """Flattens the deep crease in the armpits, which would open like a flap when an arm is raised. Returns the moves, the new normals and how much of them."""
+    x, tris, weld = z["film"][-1].astype(float), z["tris"], z["weld"]
+    piece, links = np.array(z["names"])[z["piece"]], links_of(len(x), tris)
+    k = np.zeros(len(x))
+    for S in "LR":
+        on = np.isin(piece, ("sleeve" + S,))
+        seam = x[np.intersect1d(weld[on], weld[~np.isin(piece, ("sleeve" + S, "cuff" + S))])]
+        low = seam[np.argsort(seam[:, 1])[: len(seam) // 5]].mean(0)
+        k = np.maximum(k, ease((0.17 - np.linalg.norm(x - low, axis=1)) / 0.08))
+    y = x.copy()
+    for _ in range(150):
+        y += ((links @ y) - y) * 0.6 * k[:, None]
+    return (y - x)[weld], cloth.normals(y, tris)[weld], k[weld]
 
 
 def drawn_in(z):
