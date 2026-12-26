@@ -602,6 +602,11 @@ export class ParkedRows {
       groups(0xffff, G.STATIC | G.PROP),
     );
   }
+  /** Somebody is driving through the copy: a real car would appear inside him and throw both apart. It waits until he is out. */
+  private taken(s: Spot) {
+    const spot = { position: _p.setFromMatrixPosition(s.m), fwd: _v.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)), model: this.x.models.get(s.look) };
+    return this.x.list.some((q) => !q.parked && q.inside(spot));
+  }
   /** Four times a second: swaps copies for real cars near the player and back. */
   tick(p: THREE.Vector3, speed: number, first: boolean) {
     const x = this.x,
@@ -661,7 +666,7 @@ export class ParkedRows {
         }
       }
       if (s.ok === 2 || s.hide) continue;
-      if (d < near && s.ok === 1 && (first || made < 3) && x.list.length < 70) {
+      if (d < near && s.ok === 1 && (first || made < 3) && x.list.length < 70 && !this.taken(s)) {
         made++;
         const c = new Car(x, s.kind, { x: s.x, z: s.z, yaw: s.yaw, color: s.hex, look: s.look });
         c.parked = true;

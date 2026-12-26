@@ -14,7 +14,8 @@ import { FAR, from, holds, Title } from './door_place';
 import { AFTER, BACK, GOAL, LABEL, LATER, NEAR, STAND, STORE_SAY, type Goal } from './door_words';
 import { Both } from './door_talk';
 import { DOWN } from './place';
-import { at, begin, chat, goal, near, night, on, say, show, soon, there } from './night';
+import { PURPOSE } from './words';
+import { about, at, begin, chat, goal, near, night, on, say, show, soon, there } from './night';
 /** Where Latif stops: with his back to the wall beside the front door, which looks that way. */
 const HIS = { x: -45.32, z: -159.3, yaw: 2 },
   /** seconds on hands and knees before he can stand up */ KNEES = 7;
@@ -36,6 +37,7 @@ export const store: Step = {
     m.data.low = new Low(m);
   },
   enter: async (m) => {
+    about(m, PURPOSE.mate);
     const c = ready(m, true),
       g = m.g,
       P = g.player as unknown as Hero,
@@ -115,8 +117,7 @@ export const store: Step = {
         g.audio.play('stone', { pos: foot, vol: 0.7 });
         m.each((dt) => {
           k = done.key ? Math.max(0, k - dt / 0.5) : Math.min(1, k + dt / 0.6);
-          s.step.position.z = 0.36 + 0.34 * k;
-          s.step.rotation.y = 0.16 * k;
+          s.slide(k);
         });
       };
       if (!s.key.visible && !(await takes(m, 'lift', foot, touch))) return;
@@ -223,6 +224,7 @@ export const fire: Step = {
     latif(m, { ...FAR, yaw: 3 });
   },
   enter: async (m) => {
+    about(m, null);
     const g = m.g,
       P = g.player as unknown as Hero,
       l = mate(m)!,

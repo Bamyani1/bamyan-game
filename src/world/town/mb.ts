@@ -200,6 +200,7 @@ export class MB {
     this.st.length = 0;
     this.sw.length = 0;
     this.covers = [];
+    this.slim = [];
     this.lo = [1e9, 1e9, 1e9];
     this.hi = [-1e9, -1e9, -1e9];
     this.world();
@@ -295,6 +296,7 @@ export class MB {
   }
   /** Where the next vertex and the next triangles will be, for takeIn. */
   /** what only the camera minds, see rooms/covers.ts */ covers: number[] = [];
+  /** first and last vertex of what the hero brushes past (faces.ts) */ slim: number[] = [];
   here() {
     return [this.vn, this.tn, this.tn1, this.tn2];
   }

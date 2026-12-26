@@ -12,6 +12,8 @@ export interface Eye {
   far: number;
   /** height of the eye */ up?: number;
 }
+/** Seconds in their sight before the first bullet may hit. */
+const WARNING = 0.7;
 const a = V(),
   b = V(),
   c = V();
@@ -28,6 +30,7 @@ export class Eyes {
   private left = 0;
   private rate = 0;
   private told = false;
+  /** seconds he has stood in their sight since they found him */ private open = 0;
   private lines: { a: THREE.Vector3; b: THREE.Vector3; t: number }[] = [];
   busy = false;
   onFound: () => void = () => {};
@@ -56,7 +59,7 @@ export class Eyes {
     if (this.hot > 0 || this.busy || this.wait > 0) return;
     this.ear = 1;
     this.hot = 3.2;
-    this.gone = 0;
+    this.gone = this.open = 0;
     this.found++;
     this.m.g.audio.play('ui_fail', { vol: 0.3 });
     if (!this.told) {
@@ -94,7 +97,9 @@ export class Eyes {
       if (this.rate > 0) {
         this.gone = 0;
         this.hot = 3.2;
+        this.open += dt;
       } else {
+        this.open = Math.max(0, this.open - dt);
         this.gone += dt;
         this.hot -= dt * 1.4;
       }
@@ -125,7 +130,9 @@ export class Eyes {
     b.copy(P.position).add(V((Math.random() - 0.5) * 2 * s, 0.4 + Math.random() * 1.3, (Math.random() - 0.5) * 2 * s));
     g.audio.play('gun_auto', { pos: a });
     this.lines.push({ a: a.clone(), b: b.clone(), t: 0.07 });
-    if (this.rate > 0 && Math.random() < 0.3) P.damage(this.m.tries > 1 ? 5 : 9, p);
+    /* the first burst goes past him and tells him to get away; whoever stays in the light is hit more and more often */ const kind = this.m.tries > 1,
+      k = Math.max(0, Math.min(1, (this.open - WARNING) / 2));
+    if (this.rate > 0 && Math.random() < (kind ? 0.5 : 0.8) * k) P.damage(kind ? 8 : 14, p);
     else g.audio.play('ricochet', { pos: b, vol: 0.6 });
   }
   draw(l: Glow) {

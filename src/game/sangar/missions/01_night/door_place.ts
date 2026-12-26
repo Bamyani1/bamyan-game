@@ -70,7 +70,7 @@ export interface Door {
   at: Spot;
   leaf: THREE.Group;
   /** what one sees through it */ in: THREE.MeshStandardMaterial;
-  step: THREE.Mesh;
+  /** pulls the stone away, 0..1 */ slide: (k: number) => void;
   key: THREE.Group;
   y: number;
 }
@@ -100,13 +100,29 @@ export function doorway(m: Run, d: Spot, o1: { open?: number; lit?: boolean } = 
   mesh(rod(0.006, 0.09, 8).rotateZ(Math.PI / 2), M.steel, 0, 0, 0, key);
   mesh(new THREE.TorusGeometry(0.018, 0.005, 6, 14).rotateX(Math.PI / 2), M.steel, 0.06, 0, 0, key);
   mesh(box(0.012, 0.005, 0.026), M.steel, -0.036, 0, 0.012, key);
-  key.position.set(-0.1, 0.02, 0.4);
+  key.position.set(-0.1, 0.02, 0.28);
   key.visible = false;
   o.add(key);
   g.scene.add(o);
   g.engine.adopt(o);
+  const at = V(),
+    solid = (z: number, h: number, w: number, deep: number) => {
+      const { x, z: q } = from(d, z, 0),
+        c = g.physics.staticBox(x, y + h / 2, q, w / 2, h / 2, deep / 2, d.yaw);
+      m.after(() => g.physics.world.removeCollider(c, false));
+      return c;
+    },
+    stone = solid(0.36, 0.13, W + 0.2, 0.36);
+  solid(0.06, H, W + 0.25, 0.32);
+  const slide = (k: number) => {
+    step.position.z = 0.36 + 0.2 * k;
+    step.rotation.y = 0.16 * k;
+    const a = (d.yaw + step.rotation.y) / 2;
+    stone.setTranslation(step.getWorldPosition(at));
+    stone.setRotation({ x: 0, y: Math.sin(a), z: 0, w: Math.cos(a) });
+  };
   m.after(() => o.removeFromParent());
-  return { at: d, leaf, in: inside, step, key, y };
+  return { at: d, leaf, in: inside, slide, key, y };
 }
 /** The glasses of the engineer: thick round lenses in a dark frame. They look along +z. */
 export function glasses() {

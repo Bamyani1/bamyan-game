@@ -369,12 +369,12 @@ export class Abseil {
   }
   private aim(i: number, o: THREE.Vector3) {
     const s = i ? -1 : 1;
-    /* he looks at the rock: his left is west */ return this.wall.at(
-      this.x - s * 0.17 + this.vx * 0.16,
-      this.y + (i ? 0.05 : -0.05) - this.vl * 0.14,
-      0.035,
-      o,
-    );
+    /* he looks at the rock: his left is west */ this.wall.at(this.x - s * 0.17 + this.vx * 0.16, this.y + (i ? 0.05 : -0.05) - this.vl * 0.14, 0.035, o);
+    /* the wall is known only roughly: on to the rock as it is drawn */ for (let k = 0; k < 2; k++) {
+      const d = this.m.g.heritage.sunk(o.x, o.y, o.z);
+      if (Math.abs(d) < 0.8) o.addScaledVector(_n, d + 0.035);
+    }
+    return o;
   }
   private plant(i: number, now = false) {
     this.from[i].copy(this.feet[i]);

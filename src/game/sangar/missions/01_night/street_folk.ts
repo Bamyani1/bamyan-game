@@ -4,8 +4,9 @@ import type { Rig } from '../../../../actors/rig';
 import type { Run } from '../../../run';
 import { V } from '../../noise';
 import { CART, CARPETS } from './place';
-import { STREET_SAY } from './street_words';
+import { STREET_SAY } from './street_talk';
 import { chat, near, on } from './night';
+import { YardRadio } from './open_place';
 const at = V(0, 0, 0);
 /** One roll on his shoulder, held from below; the other one under his arm. */
 function burden(r: Rig, up: THREE.Object3D | null, low: THREE.Object3D | null) {
@@ -71,10 +72,24 @@ export function thief(m: Run) {
     await run(s);
   })().catch(() => {});
 }
+/** In a shop that burns the radio is still on. */
+const SHOP = { x: -151.1, z: -123.4 };
+function still(m: Run) {
+  const g = m.g,
+    set = new YardRadio(m, on(m, SHOP, 0.4), false);
+  let told = false;
+  m.each(() => {
+    if (told || !near(m, SHOP, 15)) return;
+    told = true;
+    g.audio.play('radio_small_off', { pos: set.p, vol: 1 });
+    chat(m, STREET_SAY.radio);
+  }, true);
+}
 /** What burns in the middle of the road. */
 export function wreck(m: Run) {
+  still(m);
   const g = m.g,
-    c = g.physics.staticBox(CART.x, on(m, CART).y + 0.4, CART.z, 0.45, 0.4, 0.85, CART.yaw);
+    c = g.physics.staticBox(CART.x, on(m, CART).y + 0.42, CART.z, 0.5, 0.42, 1.12, CART.yaw);
   m.after(() => g.physics.world.removeCollider(c, false));
   void m.g.assets.instance('props/hand_cart.glb').then((o) => {
     if (!o || m.over) return;

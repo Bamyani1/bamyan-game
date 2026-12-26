@@ -387,7 +387,7 @@ self.onmessage = (e: MessageEvent<In>) => {
     ez = wrap(d.k) + d.cz,
     X = middleOf(d.i),
     Z = middleOf(d.k),
-    { g, parked } = build(m, T, d.lod, FIRST + d.cx, FIRST + d.cz, d.span, ex, ez);
+    { g, parked, faces } = build(m, T, d.lod, FIRST + d.cx, FIRST + d.cz, d.span, ex, ez);
   if (!g) {
     post({ t: 'cell', key: d.key, g: null, parked, ms: performance.now() - t, gone: false });
     return;
@@ -404,8 +404,8 @@ self.onmessage = (e: MessageEvent<In>) => {
     parked[q + 3] += Z;
   }
   post(
-    { t: 'cell', key: d.key, g: c, parked, ms: performance.now() - t, gone: false },
-    Object.values(g as Omit<Geo, 'box'>)
+    { t: 'cell', key: d.key, g: c, parked, faces, ms: performance.now() - t, gone: false },
+    [...Object.values(g as Omit<Geo, 'box'>), ...(faces ? [faces.v] : [])]
       .filter((a) => ArrayBuffer.isView(a))
       .map((a) => (a as Uint8Array).buffer as ArrayBuffer),
   );

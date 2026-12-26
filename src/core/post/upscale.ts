@@ -63,10 +63,7 @@ export class Upscale extends Pass {
     this.soft.uniforms.way = { value: new THREE.Vector2() };
     this.soft.uniforms.back = { value: 0 };
     this.fullscreenMaterial = this.easu;
-    this.mid = new THREE.WebGLRenderTarget(1, 1, {
-      depthBuffer: false,
-      type: THREE.HalfFloatType,
-    });
+    this.mid = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
   }
   get sharp() {
     return this.rcas.uniforms.sharp.value as number;

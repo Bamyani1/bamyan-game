@@ -49,14 +49,14 @@ interface Block {
 /** What people have thrown down in the lane: 24, 18 and 12 m from the men, clear of the way of the truck. */
 const BLOCKS: Block[] = [
   {
-    x: -55.2,
-    z: -181,
+    x: -55.61,
+    z: -181.73,
     yaw: 0.51,
     half: [1.14, 0.56, 0.44],
     stuff: 'wood',
     parts: [
-      { file: 'hand_cart', at: [0, 0.5, -0.4], turn: [-Math.PI / 2, Math.PI / 2, 0] },
-      { file: 'crate_wood', at: [-0.55, 0, -0.28], turn: [0, 0.3, 0] },
+      { file: 'hand_cart', at: [0, 0.5, 0.44], turn: [-Math.PI / 2, Math.PI / 2, 0] },
+      { file: 'crate_wood', at: [-0.76, 0, 0.16], turn: [0, 0.3, 0] },
     ],
   },
   { x: -53, z: -175, yaw: 0.57, half: [1.18, 0.62, 0.8], stuff: 'wood', parts: [{ file: 'cart_wood', at: [0, 0, 0], turn: [0, Math.PI / 2, 0] }] },
@@ -73,11 +73,31 @@ const BLOCKS: Block[] = [
     ],
   },
 ];
+const CART = BLOCKS[1],
+  CRATES = BLOCKS[0],
+  BARRELS = BLOCKS[2];
+/** Left behind in the bazaar street when the shooting began: never more than 9 m from one to the next. */
+const STALLS: Block[] = [
+  { ...CART, x: -115.5, z: -162.5, yaw: 1.9 },
+  { ...CRATES, x: -104.6, z: -168, yaw: 2.1 },
+  { ...CART, x: -103.5, z: -162, yaw: 1.7 },
+  { ...BARRELS, x: -98.5, z: -174, yaw: 2.0 },
+  { ...CART, x: -91.5, z: -178.5, yaw: 2.2 },
+  { ...CRATES, x: -88.5, z: -168.2, yaw: 1.8 },
+  { ...BARRELS, x: -82, z: -175, yaw: 1.9 },
+  { ...CRATES, x: -80, z: -184, yaw: 2.0 },
+  { ...CART, x: -72, z: -181, yaw: 1.8 },
+];
+export function stalls(m: Run) {
+  if (m.data.stalls) return;
+  m.data.stalls = true;
+  blocks(m, STALLS);
+}
 /** Stands solid at once; what one sees of it comes as soon as it is loaded. */
-export function blocks(m: Run) {
+export function blocks(m: Run, list = BLOCKS) {
   const g = m.g,
     ground = minds(g).ground;
-  for (const b of BLOCKS) {
+  for (const b of list) {
     const y = g.world.floorAt(b.x, b.z),
       root = new THREE.Group(),
       [x, h, z] = b.half,

@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { fix, note, type Fault } from './keeper';
 import { HINGE, type KeyBone, type Rig } from './rig';
+import { RISE, SPARE, follow, type Room } from './room';
 /** The last look at a finished pose, in every picture: joints as far as joints go, nothing of him in a wall, both feet on the ground when he stands. Each thing it has to put right is written down, because it has a cause. */
 
 /** What the one who owns the body allows it now. */
 export interface Leave {
   /** how far his back may lean, radians */ lean: number;
-  /** his middle keeps clear of walls: then the rest of him has to as well */ walls: boolean;
-  /** and his arms: not when they hold on to something */ arms: boolean;
+  /** the walls round him; none while something else carries him */ room: Room | null;
+  /** his hands are his own: they hold on to nothing */ arms: boolean;
   /** he stands on both feet */ stands: boolean;
-  /** which parts keep out of a wall and how far he moves over for it: he is up, he bends for a thing, he carries it, he falls or lies */ how:
-    'up' | 'bends' | 'holds' | 'falls';
-  /** how far it is from a to the first solid thing before b, metres; -1: nothing there */ clear(a: THREE.Vector3, b: THREE.Vector3): number;
+  /** which parts keep out of a wall and how far all of him moves over for it */ how: 'up' | 'bends' | 'holds' | 'falls' | 'climbs' | 'led';
+  /** metres that what he carries on his back stands out behind his chest */ back: number;
   state: string;
 }
 const V = () => new THREE.Vector3(),
@@ -20,6 +20,7 @@ const V = () => new THREE.Vector3(),
   c = V(),
   d = V(),
   mid = V(),
+  tip = V(),
   palm = V(),
   UP = V().set(0, 1, 0),
   q = new THREE.Quaternion(),
@@ -36,24 +37,31 @@ const NECK = 66 * DEG,
   /** elbow and knee are shut this far at most: from there the flesh is in the way */ ELBOW = 148 * DEG,
   KNEE = 155 * DEG,
   /** and so far the elbow may open to the side of the upper arm */ CROOK = 65 * DEG,
-  /** how thick he is there, metres */ BODY: [KeyBone, number][] = [
-    ['Spine2', 0.12],
-    ['L_Calf', 0.05],
-    ['R_Calf', 0.05],
-    ['L_Foot', 0.04],
-    ['R_Foot', 0.04],
+  /** how thick he is there, metres */ TRUNK: [KeyBone, number][] = [
+    ['Spine2', 0.13],
+    ['Pelvis', 0.13],
+    ['L_UpperArm', 0.07],
+    ['R_UpperArm', 0.07],
   ],
+  BODY: [KeyBone, number][] = [...TRUNK, ['L_Calf', 0.06], ['R_Calf', 0.06]],
+  WHOLE: [KeyBone, number][] = [['Head', 0.12], ...BODY],
   HANDS: [KeyBone, number][] = [
-    ['L_Hand', 0.06],
-    ['R_Hand', 0.06],
+    ['L_Hand', 0.07],
+    ['R_Hand', 0.07],
   ],
   HOW: Record<Leave['how'], { parts: [KeyBone, number][]; most: number }> = {
     up: { parts: BODY, most: 0.3 },
-    bends: { parts: [['Head', 0.12], ...BODY], most: 0.35 },
+    bends: { parts: WHOLE, most: 0.35 },
     holds: { parts: [...BODY, ...HANDS], most: 0.45 },
-    falls: { parts: [['Head', 0.12], ['L_Forearm', 0.05], ['R_Forearm', 0.05], ...BODY, ...HANDS], most: 1.4 },
+    falls: { parts: [...WHOLE, ['L_Forearm', 0.05], ['R_Forearm', 0.05], ['L_Foot', 0.05], ['R_Foot', 0.05], ...HANDS], most: 1.4 },
+    climbs: { parts: WHOLE, most: 0.24 },
+    led: { parts: WHOLE, most: 0.2 },
   },
   HEAD = 0.12,
+  FOOT: ['Foot' | 'Toe0', number][] = [
+    ['Toe0', 0.05],
+    ['Foot', 0.05],
+  ],
   /** a limb that is somewhere else at once is led there in this time, seconds */ LEAD = 0.18,
   LIMBS: KeyBone[][] = [
     ['Spine1', 'Neck', 'Head'],
@@ -118,7 +126,10 @@ export class Limits {
   private at = V();
   /** the whole body moves over this far in the world */ private over = V();
   /** and down to the ground */ private down = 0;
-  private hands = [V(), V()];
+  /** so far a hand, an elbow and a foot are kept out of a wall */ private hands = [V(), V()];
+  private elbows = [V(), V()];
+  private feets = [V(), V()];
+  private kept = new Float32Array(22);
   private led = [V(), V()];
   private told = new Map<string, number>();
   private good: Float32Array;
@@ -347,75 +358,67 @@ export class Limits {
       mp[i + 2] += d.z;
     }
   }
-  /** Metres of `p` beyond the first wall, seen from the middle of his body at the same height; below 0: room that is left. `b` is then the way there. */
-  private deep(A: Leave, p: THREE.Vector3, thick: number) {
-    const P = this.r.root.position;
-    /* one who lies looks over what is low: the ground may rise behind him */ if (A.how === 'falls') p.y = Math.max(p.y, P.y + 0.45);
-    mid.set(P.x, p.y, P.z);
-    b.copy(p).sub(mid);
-    const l = b.length();
-    if (l < 0.03) return -0.3;
-    b.divideScalar(l);
-    const room = 0.12,
-      at = A.clear(mid, c.copy(mid).addScaledVector(b, l + thick + room));
-    return at < 0.01 ? -room : l + thick - at;
-  }
   private walls(A: Leave, dt: number) {
     const { r, over, at } = this,
+      R = A.room,
+      P = r.root.position,
       up = 1 - Math.exp(-30 * dt),
-      back = 1 - Math.exp(-7 * dt);
-    if (!A.walls) {
-      this.tilt -= this.tilt * back;
-      over.multiplyScalar(1 - back);
-    }
+      back = 1 - Math.exp(-7 * dt),
+      { parts, most } = HOW[A.how],
+      on = !!R?.near && fix.on;
+    if (!R) this.tilt -= this.tilt * back;
     if (this.tilt < 0.002) this.tilt = 0;
-    if (over.lengthSq() < 1e-6) over.set(0, 0, 0);
-    /* the head: he straightens up */ const straighten = () => {
+    const seen = !!R?.near;
+    for (let i = 0; i < 2; i++) this.led[i].fromArray(r.mp, r.key[i ? 'R_Hand' : 'L_Hand'] * 3);
+    /* the head: he straightens up */ if (this.tilt) {
       c.copy(at).applyQuaternion(inv.copy(r.root.quaternion).invert());
       r.turn('Spine1', q.setFromAxisAngle(d.set(-c.z, 0, c.x).normalize(), this.tilt));
-    };
+    }
+    if (R && A.how === 'up') {
+      this.out('Head', a).y += 0.07;
+      const x = R.deep(a, HEAD, b);
+      if (x > 0 && !this.tilt) at.copy(b).negate();
+      this.say('wall', 'head', x > 0.08 && !this.tilt ? x : 0, A.state, dt);
+      if (fix.on) {
+        const to = clamp(this.tilt + x / 0.5, 0, 1.3);
+        this.tilt += (to - this.tilt) * (to > this.tilt ? up : back);
+      }
+    } else if (this.tilt) this.tilt -= this.tilt * back;
+    /* the rest of him moves over, all of it together */ d.set(0, 0, 0);
+    for (let n = 0; seen && n < 3; n++) {
+      let any = false;
+      const check = (k: string, thick: number) => {
+        /* one who lies looks over what is low: the ground may rise behind him */ if (A.how === 'falls') a.y = Math.max(a.y, P.y + 0.45);
+        const x = R!.deep(a.add(d), thick, b);
+        if (!n) this.say('wall', k, x > 0.08 && over.lengthSq() < 1e-4 ? x : 0, A.state, dt);
+        if (x < 0.003) return;
+        d.addScaledVector(b, x);
+        any = true;
+      };
+      for (const [k, thick] of parts) {
+        this.out(k, a);
+        if (k === 'Head') a.y += 0.07;
+        check(k, thick);
+      }
+      if (A.back) {
+        for (const h of [0.05, -0.3]) {
+          this.out('Spine2', a).add(c.set(0, h, -A.back).applyQuaternion(r.root.quaternion));
+          check('back', 0.03);
+        }
+      }
+      if (!any) break;
+    }
+    if (!fix.on) d.set(0, 0, 0);
+    if (d.length() > most) d.setLength(most);
+    follow(over, d, dt, A.how === 'falls' ? 5 : 3);
     const moved = this.tilt > 0 || over.lengthSq() > 0;
-    if (moved) for (let i = 0; i < 2; i++) this.led[i].fromArray(r.mp, r.key[i ? 'R_Hand' : 'L_Hand'] * 3);
-    if (this.tilt) straighten();
     if (over.lengthSq() > 0) this.move(over);
-    /* a hand that holds on to something stays there */ for (let i = 0; moved && i < 2; i++) if (r.palms[i].w > 0.05) this.reach(i, r.palms[i].w);
-    if (!A.walls) return;
-    this.out('Head', a);
-    a.y += 0.07;
-    const { parts, most } = HOW[A.how],
-      in_ = A.how === 'falls' || A.how === 'bends' ? -0.3 : this.deep(A, a, HEAD);
-    if (in_ > 0 && !this.tilt) at.copy(b).setY(0).normalize();
-    this.say('wall', 'head', in_ > 0.08 && !this.tilt ? in_ : 0, A.state, dt);
-    if (fix.on) {
-      const to = clamp(this.tilt + in_ / 0.5, 0, 1.3);
-      this.tilt += (to - this.tilt) * (to > this.tilt ? up : back);
+    /* a hand that holds on to something stays there */ for (let i = 0; moved && i < 2; i++)
+      if (r.palms[i].w > 0.05 || A.how === 'climbs') this.reach(i, A.how === 'climbs' ? 1 : r.palms[i].w);
+    for (let i = 0; i < 2; i++) {
+      this.leg(on ? R : null, i, dt);
+      this.arm(on ? R : null, A, i, dt);
     }
-    /* chest and knees: all of him moves over */ let worst = -0.3;
-    d.set(0, 0, 0);
-    for (const [k, thick] of parts) {
-      this.out(k, a);
-      if (k === 'L_Foot' || k === 'R_Foot') {
-        /* the end of it that is further out, and only what is higher than a step */ this.out(k === 'L_Foot' ? 'L_Toe0' : 'R_Toe0', c);
-        const P = r.root.position;
-        if (Math.hypot(c.x - P.x, c.z - P.z) > Math.hypot(a.x - P.x, a.z - P.z)) a.copy(c);
-        a.y = Math.max(a.y, P.y + 0.36);
-      }
-      const x = this.deep(A, a, thick);
-      if (x > worst) {
-        worst = x;
-        d.copy(b).setY(0);
-      }
-      this.say('wall', k, x > 0.08 && over.lengthSq() < 1e-4 ? x : 0, A.state, dt);
-    }
-    if (fix.on) {
-      const l = over.length();
-      if (worst > 0) {
-        c.copy(over).addScaledVector(d, -worst);
-        if (c.length() > most) c.setLength(most);
-        over.lerp(c, up);
-      } else if (l > 0) over.multiplyScalar(1 - Math.min(1, -worst / l) * back);
-    }
-    if (A.how !== 'falls') for (let i = 0; i < 2; i++) this.arm(A, i, dt, up, back);
   }
   private reach(i: number, w: number) {
     const { r } = this,
@@ -425,33 +428,104 @@ export class Limits {
     r.solve(r.key[`${s}_UpperArm`], r.key[`${s}_Forearm`], h, a.fromArray(r.mp, h * 3).lerp(this.led[i], w));
     r.refk(h, -1);
   }
-  /** An arm that ends in a wall is drawn back to its face. */
-  private arm(A: Leave, i: number, dt: number, up: number, back: number) {
+  /** Into model space, a way and not a place. */
+  private way(v: THREE.Vector3, o: THREE.Vector3) {
+    return o.copy(v).applyQuaternion(inv.copy(this.r.root.quaternion).invert()).divideScalar(this.r.root.scale.y);
+  }
+  /** A foot that steps into a wall is drawn back to its face. */
+  private leg(R: Room | null, i: number, dt: number) {
     const { r } = this,
       s = i ? 'R' : 'L',
+      o = this.feets[i],
+      h = r.key[`${s}_Foot`];
+    if (h < 0) return;
+    d.set(0, 0, 0);
+    if (R)
+      for (const [k, thick] of FOOT) {
+        const x = R.deep(this.out(`${s}_${k}`, a).add(d), thick, b);
+        if (x > 0.003) d.addScaledVector(b, x);
+      }
+    if (d.length() > 0.45) d.setLength(0.45);
+    follow(o, d, dt, 6);
+    if (o.lengthSq() < 1e-6) return;
+    const t = r.key[`${s}_Thigh`];
+    r.settled(t);
+    r.solve(t, r.key[`${s}_Calf`], h, this.way(o, a).add(b.fromArray(r.mp, h * 3)));
+    r.refk(h, -1);
+  }
+  /** A hand that ends in a wall is drawn back to its face, and an elbow swings out of it. */
+  private arm(R: Room | null, A: Leave, i: number, dt: number) {
+    const { r, kept } = this,
+      { mp, mq, lq } = r,
+      s = i ? 'R' : 'L',
       o = this.hands[i],
-      h = r.key[`${s}_Hand`];
+      e = this.elbows[i],
+      h = r.key[`${s}_Hand`],
+      u = r.key[`${s}_UpperArm`],
+      f = r.key[`${s}_Forearm`];
     if (h < 0) return;
     /* a hand that is led somewhere belongs there */ const free = A.arms && r.palms[i].w < 0.05 && r.handW[i] < 0.05;
-    const reach = (p: THREE.Vector3, thick: number) => (free ? clamp(this.deep(A, p, thick), 0, 0.3) : 0);
-    const root = r.root,
-      hand = r.palm(i, palm);
-    root.localToWorld(hand);
-    let x = reach(hand, 0.05);
-    d.copy(b).multiplyScalar(-x);
-    const elbow = reach(this.out(`${s}_Forearm`, a), 0.05);
-    if (elbow > x) {
-      x = elbow;
-      d.copy(b).multiplyScalar(-Math.min(0.3, x * 1.4));
+    let ready = false;
+    const to = mid.set(0, 0, 0),
+      el = tip.set(0, 0, 0);
+    /** The arm as it came, but the hand so far over and the elbow swung that way. */ const put = (hand: THREE.Vector3, elbow: THREE.Vector3) => {
+      if (!ready) {
+        r.settled(u);
+        for (let j = 0; j < 4; j++) {
+          kept[j] = mq[u * 4 + j];
+          kept[4 + j] = mq[f * 4 + j];
+          kept[8 + j] = lq[f * 4 + j];
+        }
+        for (let j = 0; j < 3; j++) {
+          kept[12 + j] = mp[f * 3 + j];
+          kept[15 + j] = mp[h * 3 + j];
+        }
+        ready = true;
+      } else {
+        for (let j = 0; j < 4; j++) {
+          mq[u * 4 + j] = kept[j];
+          mq[f * 4 + j] = kept[4 + j];
+          lq[f * 4 + j] = kept[8 + j];
+        }
+        for (let j = 0; j < 3; j++) {
+          mp[f * 3 + j] = kept[12 + j];
+          mp[h * 3 + j] = kept[15 + j];
+        }
+      }
+      this.way(elbow, c)
+        .add(b.fromArray(kept, 12))
+        .sub(b.fromArray(mp, u * 3));
+      r.solve(u, f, h, this.way(hand, a).add(b.fromArray(kept, 15)), false, 0, c);
+    };
+    if (R) {
+      if (free) {
+        r.root.localToWorld(r.palm(i, palm));
+        let x = R.deep(a.copy(palm), 0.05, b);
+        this.say('wall', `${s}_Hand`, x > 0.15 && o.lengthSq() < 1e-4 ? x : 0, A.state, dt);
+        if (x > 0.003) to.addScaledVector(b, x);
+        /* the fingers */ this.out(`${s}_Hand`, a);
+        a.lerpVectors(a, palm, 2.1).add(to);
+        x = R.deep(a, 0.015, b);
+        if (x > 0.003) to.addScaledVector(b, x);
+        if (to.length() > 0.5) to.setLength(0.5);
+        if (to.lengthSq() > 0) put(to, el);
+      }
+      for (let n = 0; n < 3; n++) {
+        const x = R.deep(this.out(`${s}_Forearm`, a), 0.055, b);
+        if (x < 0.005) break;
+        el.addScaledVector(b, x * 1.6);
+        /* an arm that hangs down straight has no elbow to swing */ if (free && n) to.addScaledVector(b, x);
+        put(to, el);
+      }
     }
-    this.say('wall', `${s}_Hand`, x > 0.15 && o.lengthSq() < 1e-4 ? x : 0, A.state, dt);
-    if (!fix.on) return;
-    o.lerp(d, x > 0 ? up : back);
-    if (o.lengthSq() < 1e-6) return void o.set(0, 0, 0);
-    a.fromArray(r.mp, h * 3).add(c.copy(o).applyQuaternion(inv.copy(root.quaternion).invert()).divideScalar(root.scale.y));
-    r.settled(r.key[`${s}_UpperArm`]);
-    r.solve(r.key[`${s}_UpperArm`], r.key[`${s}_Forearm`], h, a);
-    r.refk(h, -1);
+    follow(o, to, dt, 20);
+    follow(e, el, dt, 6);
+    if (o.lengthSq() < 1e-6) o.set(0, 0, 0);
+    if (e.lengthSq() < 1e-6) e.set(0, 0, 0);
+    if (o.distanceToSquared(to) > 1e-7 || e.distanceToSquared(el) > 1e-7 || (!ready && o.lengthSq() + e.lengthSq() > 0)) put(o, e);
+    if (ready) {
+      r.refk(h, -1);
+    }
   }
   /** Standing: no foot in the air and none in the ground. */
   private feet(A: Leave, dt: number) {

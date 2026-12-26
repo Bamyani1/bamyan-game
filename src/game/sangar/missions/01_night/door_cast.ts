@@ -17,6 +17,7 @@ import { DOWN, TRUCK } from './place';
 import { night, on, SLUNG, there } from './night';
 import { doorway, from, glasses, grips, HOUSE, lean, LENS, lifted, STORE, type Door, type Spot } from './door_place';
 import { SOMEONE } from './door_words';
+import { belt } from './open_signs';
 
 export type P2 = { x: number; z: number };
 export const facing = (a: P2, b: P2) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -31,6 +32,7 @@ export interface Cast {
   /** at his right and at his left */ men: Person[];
   /** the one who comes from behind, his gun, how high its butt is */ third?: { n: Person; gun: THREE.Object3D; up: number; want: number };
   /** Qader's hand on the post, 0..1 */ palm: number;
+  /** the lamp at Qader's belt */ lamp?: ReturnType<typeof belt>;
   /** loaded, all of them */ there: Promise<void>;
 }
 const cast = (m: Run) => m.data.door as Cast | undefined;
@@ -87,6 +89,7 @@ export function ready(m: Run, after = false): Cast {
     };
   });
   qa.act = (r: Rig) => lean(r, qa.root, qa.yaw, V(post.x, house.y + 1.34, post.z), c.palm);
+  c.lamp = belt(m, qa);
   const third = (c.third = { ...t, up: 0, want: 0 });
   t.n.act = (r: Rig, dt: number) => {
     third.up += Math.sign(third.want - third.up) * Math.min(Math.abs(third.want - third.up), dt * (third.want ? 3 : 7));

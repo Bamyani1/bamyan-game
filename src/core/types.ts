@@ -232,6 +232,7 @@ export interface MarkerOpts {
 export interface UiApi {
   prompt(text: Pair | null, key?: string): void;
   objective(text: Pair | null, detail?: Pair): void;
+  /** What a whole mission is about, over every goal; each new goal then first comes large into the middle. */ purpose(text: Pair | null): void;
   /** The goal on the screen is reached: a tick, then it makes room for the next one. */ did(): void;
   /** Shows or hides how the goal is done, once that is known. */ hint(on: boolean): void;
   /** The goal, its hint and its marker light up again. */ remind(): void;
@@ -367,6 +368,8 @@ export interface HeritageApi {
   old(on: boolean): Promise<void>;
   /** A lamp to carry about at night: move `pos`, `k` 0 out .. 1 burning. There is one; false gives it back. */
   lantern(on: boolean): { pos: V3; k: number } | null;
+  /** Metres that a point is in the rock of the Buddha cliff as it is drawn from near; below 0 it is before it. */
+  sunk(x: number, y: number, z: number): number;
 }
 
 export interface Events {

@@ -72,7 +72,7 @@ export class Traffic {
   /** Passengers who got out; they go once nobody sees them. */ private out: { n: Npc; t: number; /** still in there */ c?: Car | null }[] = [];
   /** Someone gets out on the kerb side and walks off. Far away, or where no door leads to the seat, he just stands there, if nobody sees it. */
   drop(c: Car) {
-    if (!Array.isArray((this.x.g.npcs as unknown as { ambient?: { animals?: unknown } }).ambient?.animals)) return; // no people loaded
+    if (!Array.isArray((this.x.g.npcs as unknown as { ambient?: { souls?: unknown } }).ambient?.souls)) return; // no people loaded
     const door = (c.pass & 1) > 0 && c.camD < 60 && c.way(1) !== null;
     if (!c.pass || this.out.length > 2 || (!door && c.camD < 26 && this.inView(c.position.x, c.position.z))) return;
     const g = this.x.g,

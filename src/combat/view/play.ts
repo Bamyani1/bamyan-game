@@ -361,6 +361,7 @@ export class Play {
       pitch = c.lookPitch,
       cp = Math.cos(pitch);
     s.dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
+    s.cover.wide = !eyes;
     const slide = s.cover.step(dt, P.position, yaw, pitch, P.crouching, aim || (s.hot > 0 && !own), c.over);
     P.peek = s.cover.up;
     P.root.position.add(s.cover.feet);

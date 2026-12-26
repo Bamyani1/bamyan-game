@@ -4,29 +4,12 @@ import { flat, V } from '../../noise';
 import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import type { Line } from '../../words';
-import { at, begin, chat, goal, head, later, near, on, show, soon } from './night';
-import {
-  Below,
-  GLADE,
-  IN,
-  LAMP,
-  LEAVE,
-  MEN,
-  Offer,
-  OUTSIDE,
-  OVER,
-  PILLAR,
-  ROUND,
-  STEP,
-  TO_BANK,
-  TO_NOOK,
-  TO_WEST,
-  under,
-  Valley,
-  Wash,
-  YardRadio,
-} from './open_place';
-import { BRIDGE, CALL, CAVES, DEAD, GOAL, LABEL, PASSED, TEACH, TIP, YARD } from './open_words';
+import { about, at, begin, chat, goal, head, later, near, night, on, show, soon } from './night';
+import { Below, GLADE, LAMP, MEN, Offer, OUTSIDE, STEP, TO_BANK, TO_NOOK, TO_WEST, Valley, Wash, YardRadio } from './open_place';
+import { PURPOSE } from './words';
+import { ALONE_SAY, BRIDGE, CALL, CAVES, GOAL, HALT, LABEL, PASSED, TEACH, TIP, YARD } from './open_words';
+import { Neighbours, Son, spray } from './open_signs';
+import { Convoy } from './open_trucks';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
 /** Bread for Gorgak, in the light of the lamp. He keeps his hands and his feet: no scene. */
 async function bread(m: Run, set: YardRadio) {
@@ -52,9 +35,9 @@ async function bread(m: Run, set: YardRadio) {
   await m.until(() => gave);
   m.did();
   g.interact.remove('bread');
-  goal(m, GOAL.radio);
-  m.mark('goal', set.p, 'objective', LABEL.radio, 'small');
-  show(m, set.p);
+  m.goal(null);
+  m.g.ui.unmark('goal');
+  /* he needn't do anything for it: it talks while Gorgak eats */ show(m, set.p);
   const loaf = crust(),
     hand = new Offer(P as Hero, loaf);
   m.after(() => {
@@ -83,17 +66,22 @@ export const wake: Step = {
       D = n.dog,
       spot = on(m, { x: h.x + 2.2, z: h.z + 1.8 }),
       valley = new Valley(m),
-      set = new YardRadio(m, V(h.x + STEP.x, h.y, h.z + STEP.z));
+      set = new YardRadio(m, V(h.x + STEP.x, h.y, h.z + STEP.z)),
+      others = new Neighbours(m);
     D.place(spot.x, spot.z, Math.atan2(h.x - spot.x, h.z - spot.z));
     void D.stay(spot.x, spot.z, undefined, 'sit');
     g.audio.music(null);
     await bread(m, set);
-    await m.wait(3);
-    set.stop();
-    await m.wait(0.8);
+    /* every radio at once */ set.stop();
+    others.stop();
+    await m.wait(0.4);
     chat(m, YARD.law);
-    await m.wait(3.2);
+    await m.wait(2.6);
     g.audio.play('lamp_switch', { pos: set.p });
+    /* his is off, and it goes on all the same */ await m.wait(0.7);
+    others.crack();
+    chat(m, YARD.all);
+    await m.wait(2.8);
     const far = V(-200, 0, -240);
     D.body.rest = 'stand';
     D.look(on(m, far, 20), 8);
@@ -113,6 +101,7 @@ export const wake: Step = {
         g.audio.play('power_off', { vol: 0.35 + i * 0.12 });
       });
     for (let i = 0; i < 5; i++) out(i);
+    soon(m, 6.6, () => valley.sign());
     soon(m, 4.6, () => {
       valley.start(230);
       g.audio.play('horn_truck', { pos: on(m, { x: -260, z: 140 }, 2), vol: 0.6 });
@@ -127,7 +116,8 @@ export const wake: Step = {
           D.freeze(true);
         },
       },
-      { secs: 2.6, do: () => chat(m, YARD.trucks) },
+      { secs: 3.4, do: () => chat(m, YARD.trucks) },
+      { secs: 2, do: () => chat(m, YARD.roof) },
     ]);
     n.busy = false;
     D.freeze(false);
@@ -136,6 +126,7 @@ export const wake: Step = {
     P.camera.pitch = -0.12;
     let said = false,
       since = 0;
+    const son = new Son(m, CAVES);
     head(m, GOAL.down, [GATEWAY, CORNER, EDGE, GLADE, ...TO_WEST, WEST, ...TO_NOOK], LABEL.road);
     n.folk.start(UPHILL);
     m.teach('map', TEACH.map, { done: () => g.input.pressed('KeyM') || g.time > (since ||= g.time) + 12 });
@@ -148,25 +139,34 @@ export const wake: Step = {
       const speak = (l: Line) => g.ui.say(l[0], l[1], l[2], l[3]);
       await m.wait(0.9);
       call.up(1e9);
-      for (const l of CALL) await speak(l);
+      await speak(CALL.gate);
+      /* on their door, through the telephone */ for (let i = 0; i < 3; i++) {
+        g.audio.play('door_wood_blows', { vol: 0.55, rate: 0.92 });
+        await m.wait(0.55);
+      }
+      await m.wait(0.3);
+      await speak(CALL.calm);
+      await speak(CALL.open);
       if (m.over) return;
-      /* the same goal, and now he knows what for */ if (m.mission.steps[m.step] === wake)
+      g.audio.play('line_dead', { vol: 0.7 });
+      about(m, PURPOSE.both);
+      /* now he knows what for */ if (m.mission.steps[m.step] === wake)
         goal(
           m,
           GOAL.run,
           m.data.way.map((p: { x: number; z: number }) => [p.x, p.z]),
         );
-      g.audio.play('radio_off', { vol: 0.5 });
+      await m.wait(0.5);
       call.down();
-      for (const l of DEAD) await speak(l);
       said = true;
+      son.come(m.data.way);
     })().catch(() => {});
     /* anywhere at the lower edge of the plain: nothing in the picture tells him one point of it */ await m.until(
       () => near(m, RIDGE, 18) || P.position.x + P.position.z > RIDGE.x + RIDGE.z,
     );
     await m.until(() => said);
-    chat(m, CAVES);
-    await m.wait(2.2);
+    await m.until(() => son.met);
+    await m.wait(0.6);
     valley.clear();
   },
 };
@@ -176,11 +176,12 @@ const VIEW = (y: number) => ({
   to: [-642, y + 9, -580] as [number, number, number],
   look: [-209, y + 6, -166] as [number, number, number],
   fov: 31,
-  dur: 8.8,
+  dur: 11.6,
   ease: 'linear' as const,
 });
 /** The middle of the main road beside the corner where he lies. */
-const ROADSIDE_X = -305;
+const ROADSIDE_X = -305,
+  /** east of it he stands in the open before the trucks */ ROAD_EDGE = -311.5;
 export const road: Step = {
   id: 'road',
   back: async (m) => {
@@ -208,14 +209,19 @@ export const road: Step = {
     await m.until(() => near(m, TO_NOOK.at(-1)!, 7) || (P.position.x > NOOK.x - 3 && P.position.z > -185));
     const wash = new Wash(m);
     n.roll(5, 404, 9);
+    const line = new Convoy(m);
+    let halted = false;
     goal(m, GOAL.trucks);
     m.tip = TIP.trucks;
+    D.heel();
     n.growl(on(m, { x: -306, z: -200 }));
     m.mark('goal', on(m, NOOK), 'objective', LABEL.corner, 'here');
     let t = 0,
       shook = 0,
       there = false,
       gone = -1,
+      ahead = 0,
+      hit = 0,
       down = 0;
     /* down in truth, not only on the way */ m.teach('crouch', TEACH.down, {
       when: () => there,
@@ -230,10 +236,15 @@ export const road: Step = {
       wash.update(n.column);
       if (!there && near(m, NOOK, 3)) {
         there = true;
+        void D.stay(NOOK.x - 0.9, NOOK.z + 0.35, 1.7).catch(() => {});
         /* he has found it: from now on he looks at the trucks */ m.mark('goal', on(m, NOOK), 'objective', LABEL.corner);
       }
       const past = n.column.filter((q) => q.position.z > NOOK.z + 6).length;
-      if (there && past !== gone) goal(m, [GOAL.trucks[0], PASSED((gone = past), n.column.length), GOAL.trucks[2]]);
+      if (there && !halted) {
+        halted = true;
+        void line.stop().catch(() => {});
+      }
+      if (there && !ahead && !line.stands && past !== gone) goal(m, [GOAL.trucks[0], PASSED((gone = past), n.column.length), GOAL.trucks[2]]);
       if (v) far.set({ pos: v.position, vol: Math.min(0.7, t * 0.2) });
       /* the sound of one passing is loudest 2.6 s after it began */ for (const q of n.column)
         if (!came.has(q.id) && (NOOK.z - q.position.z) / 9 < 2.6) {
@@ -245,13 +256,56 @@ export const road: Step = {
         /* the ground shakes with each of them */ const d = Math.min(99, ...n.column.map((v) => flat(v.position, P.position)));
         if (d < 34) P.camera.shake(0.05 * (1 - d / 34) + 0.008, 0.3);
       }
-      return t > 21 || (t > 6 && n.column.every((v) => v.position.z > NOOK.z + 16));
+      if (line.stands) gone = -1;
+      /* out on the road before them, or beyond it: they see him from the trucks */ const last = n.column.at(-1),
+        open = P.position.x > ROAD_EDGE && !!last && last.position.z < NOOK.z + 16 && P.state === 'foot';
+      if (open && !ahead) {
+        m.warn(HALT.road);
+        goal(m, GOAL.off);
+        gone = -1;
+      }
+      ahead = open ? ahead + dt : 0;
+      if (ahead > ALONE.warn / 2 && (hit -= dt) <= 0 && v) {
+        hit = ALONE.every;
+        n.eyes.raise();
+        g.audio.play('gun_auto', { pos: v.position });
+        P.damage(ALONE.takes, v.position);
+      }
+      return t > 75 || (!line.stands && (!halted || line.done) && t > 6 && n.column.every((v) => v.position.z > NOOK.z + 16));
     });
+    D.heel();
     head(m, GOAL.road, [NOOK, ...TO_BANK, BANK], LABEL.bank);
     /* or along the road, until the lamp on the bridge is before him */ await m.until(() => near(m, BANK, 5) || near(m, LAMP, 46));
   },
 };
-/** Two ways over: Gorgak's bark and the shallows, or alone through the water under the bridge, below the two men. */
+/** The river runs from north-west to south-east here. In its water, or on the ground beyond it, he has gone over. */
+const over = (P: { wade?: boolean; position: { x: number; z: number } }) => {
+  const k = P.position.x + P.position.z;
+  return k > -336 || (!!P.wade && k > -360);
+};
+/** Seconds the light needs to come round to him when he goes alone, and seconds between two hits from then on. */
+const ALONE = { warn: 2.2, every: 0.35, takes: 22 };
+/** x and z together in the middle of the water; and where Gorgak has run to, out of the light. */
+const MIDDLE = -350,
+  FAR = { x: -312, z: -128 };
+/** Gorgak comes out of the river behind him and shakes all of it over him. */
+async function wet(m: Run) {
+  const D = night(m).dog,
+    P = m.g.player.position;
+  let t = 0,
+    came = false;
+  D.place(SHORE.x - 7, SHORE.z - 6);
+  void D.goTo(P.x - 0.9, P.z - 0.7, { run: true, stop: 1.1 }).then(() => (came = true));
+  await m.until((dt) => (t += dt) > 4 || came || near(m, D.position, 1.6));
+  D.act('shake');
+  spray(m, () => D.position);
+  for (let i = 0; i < 4; i++) soon(m, i * 0.2, () => m.g.audio.play('step_water', { pos: D.position, vol: 0.5, rate: 1.5 + i * 0.1 }));
+  await m.wait(1);
+  chat(m, BRIDGE.thanks);
+  await m.wait(1.4);
+  D.heel();
+}
+/** Only Gorgak's bark draws the light from the water. Whoever goes without it, above the bridge or below, is found and shot. */
 export const river: Step = {
   id: 'river',
   back: async (m) => {
@@ -266,6 +320,7 @@ export const river: Step = {
       lamp = (n.lamp = n.lights.add(LAMP)),
       men = MEN.map((way, i) => n.guard('bridge' + i, i, way, 15));
     new Below(m);
+    D.heel();
     /* once found he is shot at from the bridge for as long as he stands in the light */ const beam = {
       at: () => (lamp.lit && n.eyes.hot > 0 ? lamp.pos : null),
       yaw: () => lamp.yaw,
@@ -277,26 +332,42 @@ export const river: Step = {
     m.after(() => (n.eyes.list = n.eyes.list.filter((e) => e !== beam)), true);
     goal(m, GOAL.river);
     m.tip = TIP.river;
-    const both = () => {
-      m.mark('goal', on(m, SHORE), 'objective', LABEL.shallow);
-      m.mark('under', on(m, IN), 'objective', LABEL.under, 'here');
-    };
-    both();
-    m.after(() => g.ui.unmark('under'), true);
-    chat(m, BRIDGE.see);
+    m.mark('goal', on(m, LAMP, 2), 'objective', LABEL.light);
+    chat(m, BRIDGE.sock, BRIDGE.stand, BRIDGE.see);
     show(m, on(m, LAMP, 1.5));
     n.barked = false;
-    let way: '' | 'dog' | 'under' = '',
-      part: 'in' | 'below' | 'out' | 'away' = 'in',
+    let sent = false,
       told = false,
-      go: boolean | null = null,
-      dark = 0,
-      heard = 0;
+      heard = 0,
+      alone = 0,
+      hit = 0;
+    let shot = false,
+      back = false;
+    /* one shot from the bridge, and nothing after it: he stands still in the water until he hears him */ const hush = async () => {
+      const q = on(m, { x: BARK[0], z: BARK[1] }, 1);
+      n.lamp?.turn(q, 40);
+      g.audio.music(null);
+      g.audio.play('gun_rifle', { pos: lamp.pos });
+      D.place(FAR.x, FAR.z, 0);
+      void D.stay(FAR.x, FAR.z, 0).catch(() => {});
+      goal(m, GOAL.shot);
+      P.setControl(false);
+      await m.wait(3.6);
+      for (let i = 0; i < 2; i++) {
+        g.audio.play('wolf_bark', { pos: on(m, FAR, 1), vol: 1.6 });
+        await m.wait(0.7);
+      }
+      P.setControl(true);
+      back = true;
+      g.audio.music('tense');
+      goal(m, GOAL.shallow);
+    };
+    m.after(() => P.setControl(true), true);
     const went = [false, false];
     /* the two on the bridge: each stands a while at the end of it and a while over the water, and looks out from there */
     m.each((dt) => {
       heard -= dt;
-      if (n.barked && !told) heard = 18;
+      if (sent && n.barked && !told) heard = 18;
       men.forEach((q, i) => {
         const stand = MEN[i][q.i];
         if (q.busy) went[i] = true;
@@ -305,8 +376,19 @@ export const river: Step = {
           went[i] = false;
           q.t = stand.rest;
         }
-        /* as long as he is under them they stand there and talk */ if (part === 'below' || part === 'out') q.t = q.i === 1 ? 2 : Math.min(q.t, 0.2);
       });
+      if (told || P.state !== 'foot' || !over(P as unknown as Hero)) return void (alone = Math.max(0, alone - dt));
+      if (!alone) {
+        m.warn(ALONE_SAY);
+        goal(m, GOAL.back);
+      }
+      alone += dt;
+      lamp.turn(P.position, 2);
+      n.eyes.raise();
+      if (alone < ALONE.warn || (hit -= dt) > 0) return;
+      hit = ALONE.every;
+      g.audio.play('gun_auto', { pos: lamp.pos });
+      P.damage(ALONE.takes, lamp.pos);
     });
     g.interact.add({
       id: 'send',
@@ -314,88 +396,41 @@ export const river: Step = {
       r: 4,
       label: LABEL.send,
       priority: 1,
-      enabled: () => !way && near(m, BANK, 26) && P.state === 'foot',
+      enabled: () => !sent && near(m, BANK, 26) && !over(P as unknown as Hero) && P.state === 'foot',
       run: () => {
-        way = 'dog';
-        g.ui.unmark('under');
-        chat(m, BRIDGE.go);
+        sent = true;
+        n.barked = false;
+        g.ui.hush();
+        m.warn([BRIDGE.go[0], BRIDGE.go[1], '']);
         goal(m, GOAL.wait);
         void (async () => {
+          /* his hands round his head, for a moment */ if (!near(m, D.position, 3)) D.place(P.position.x - 1, P.position.z - 0.6);
+          D.calm(2.6);
+          await m.wait(3.2);
           for (let i = 0; i < 3 && !n.barked && !m.over; i++) {
             if (i) D.place(...BARK, 0);
             /* something stood in his way */ await Promise.race([D.lure(...BARK), m.wait(6)]);
           }
-          if (n.lamp) D.heel();
+          if (n.lamp && !shot) D.heel();
         })().catch(() => {});
       },
     });
     m.after(() => g.interact.remove('send'), true);
-    /** One goal while he has to wait, another at the moment to go. Once he is on his way it stays. */
-    const turn = (now: boolean, yes: (typeof GOAL)['under'], no: (typeof GOAL)['under']) => {
-      if (now === go) return;
-      go = now;
-      goal(m, now ? yes : no);
-    };
-    const step = (next: typeof part, p: { x: number; z: number }, label: (typeof LABEL)['under'], beam: false | 'here' = false) => {
-      part = next;
-      go = null;
-      m.mark('goal', on(m, p), 'objective', label, beam);
-    };
-    let past = false,
-      round = false;
-    await m.until((dt) => {
-      if (way === 'dog' && n.barked && !told) {
+    await m.until(() => {
+      if (sent && n.barked && !told) {
         told = true;
-        chat(m, BRIDGE.dog);
         goal(m, GOAL.shallow);
         m.mark('goal', on(m, SHORE), 'objective', LABEL.far);
       }
-      if (!way && near(m, IN, 24)) {
-        way = 'under';
-        chat(m, BRIDGE.stay);
-        void D.stay(BANK.x - 1.5, BANK.z - 1);
-        g.ui.unmark('under');
-        step('in', IN, LABEL.under, 'here');
+      /* out of the water again */ if (!told && !alone && m.data.wet) goal(m, sent ? GOAL.wait : GOAL.river);
+      m.data.wet = !told && alone > 0;
+      if (told && !shot && (P as unknown as Hero).wade && P.position.x + P.position.z > MIDDLE) {
+        shot = true;
+        void hush().catch(() => {});
       }
-      if (way !== 'under') return near(m, SHORE, 5);
-      if (part === 'in') {
-        const q = men[0];
-        /* he walks to the middle, or stands there for a while yet */ if (!near(m, IN, 12)) turn(q.i === 1 && (q.busy || q.t > 4.5), GOAL.under_go, GOAL.under);
-        if (under(m)) {
-          step('below', PILLAR, LABEL.under);
-          goal(m, GOAL.below);
-        } else if (near(m, BANK, 8)) {
-          /* both ways are open again */ way = '';
-          D.heel();
-          goal(m, GOAL.river);
-          both();
-        }
-      } else if (part === 'below') {
-        if (under(m) && (dark += dt) > 1 && dark < 90) {
-          dark = 99;
-          chat(m, BRIDGE.sock, BRIDGE.dry);
-        }
-        if (!past && near(m, PILLAR, 1.6)) {
-          past = true;
-          m.mark('goal', on(m, LEAVE), 'objective', LABEL.under);
-        }
-        if (near(m, LEAVE, 2.2)) step('out', OVER, LABEL.out);
-      } else if (part === 'out') {
-        const q = men[1];
-        if (near(m, LEAVE, 1.9)) turn(!q.busy && q.i === 1 && lamp.open(LEAVE, OVER, 4, 0.8), GOAL.leave_go, GOAL.leave);
-        if (near(m, OVER, 5)) {
-          step('away', ROUND, LABEL.street);
-          /* now nobody looks at the shallows: he comes through the water by himself */ void D.goTo(SHORE.x - 2, SHORE.z - 1, { run: true });
-        }
-      } else if (near(m, OVER, 2.2)) turn(lamp.open(OVER, ROUND, 4, 0.5) && lamp.open(ROUND, { x: -221, z: -113.8 }, 4, 2.6), GOAL.bank_go, GOAL.bank);
-      else if (!round && near(m, ROUND, 3)) {
-        round = true;
-        m.mark('goal', on(m, SHORE), 'objective', LABEL.street);
-      }
-      return near(m, SHORE, 5);
+      return told && near(m, SHORE, 5) && (!shot || back);
     });
-    D.heel();
-    if (flat(D.position, P.position) > 18) D.place(P.position.x - 2, P.position.z + 1);
+    await wet(m);
     n.eyes.busy = false;
   },
 };

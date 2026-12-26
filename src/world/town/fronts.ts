@@ -4,6 +4,7 @@ import type { Game } from '../../core/types';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { stepOf, type ShopAt } from './rooms/plan';
 import { takenIn } from './material';
+import { GOODS } from './faces';
 import { townTex } from './index';
 import { L, TILE } from './mb';
 import { hoursOf, inHours, isClothes } from './hours';
@@ -283,6 +284,7 @@ export class Fronts {
     d[o] = f.u.az * e;
     d[o + 1] = -f.u.ax * e;
     takenIn.needsUpdate = true;
+    this.g.world.faces.show(GOODS + f.no, f.n < 0.5);
   }
   /** Is the shop at this lamp shut? Its light is out then. */
   dark(x: number, z: number) {
@@ -418,7 +420,9 @@ export class Fronts {
     for (const f of this.list) {
       if (f.col) this.g.physics.world.removeCollider(f.col, false);
       f.col = null;
-      if (f.no >= 0) d[f.no * 4] = d[f.no * 4 + 1] = 0;
+      if (f.no < 0) continue;
+      d[f.no * 4] = d[f.no * 4 + 1] = 0;
+      this.g.world.faces.show(GOODS + f.no, true);
     }
     takenIn.needsUpdate = true;
     for (const m of [this.shutters, this.covers]) {

@@ -2,6 +2,7 @@
 //   bots()         runs inside the page and fills window.__ch2['<id>/<step>'], as in chapter2.mjs
 //   limit          seconds until the robot gives up, 900 without it
 //   look(t, s, seen)  called again and again while it plays: for pictures at the right moment
+//   losses         how often he may lose on his way, never without it
 //   half           the step where the robot leaves and goes on later; without it the checkpoint in the middle
 //   lose, why      async (t) => loses on purpose, and what the game must say then (a pattern)
 //   jobs           { name: async (t) => ... } more tests of its own
@@ -10,7 +11,7 @@ import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url
 const DIR = path.resolve(import.meta.dirname, '../../src/game/sangar/missions');
 const play = (id, b) => async (t) => {
   let n = 0; const seen = new Set(); await t.mission(id, b.limit ?? 900, async (s) => { if (!n++) await t.autopilot(b.bots); await b.look?.(t, s, seen); }, process.env.STEP ? '&step=' + process.env.STEP : '');
-  const a = await t.ev(() => { __bot.auto.on = false; return { fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }; }); t.ok('played without help', !a.tele.length && !a.err, JSON.stringify(a)); t.ok('never lost on the way', !a.fails.length, a.fails.map((f) => f.join(': ')).join(' | '));
+  const a = await t.ev(() => { __bot.auto.on = false; return { fails: __bot.auto.fails, tele: __bot.auto.tele, err: __bot.auto.err }; }); t.ok('played without help', !a.tele.length && !a.err, JSON.stringify(a)); t.ok(b.losses ? `lost at most ${b.losses} times on the way` : 'never lost on the way', a.fails.length <= (b.losses ?? 0), a.fails.map((f) => f.join(': ')).join(' | '));
   t.ok(id + ' is saved', await t.ev((i) => !!JSON.parse(localStorage.getItem('bamyan.sangar') ?? '{}').done?.includes(i), id));
 };
 const back = (id, b) => async (t) => {

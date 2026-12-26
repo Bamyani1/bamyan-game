@@ -5,6 +5,7 @@ import { gate, house, wall } from './house';
 import { unit } from './shop';
 import { misc, pole } from './extras';
 import { cover } from './street/cover';
+import { faces } from './faces';
 import { yardThing } from './yards/things';
 import { FAR, SITES } from './sites_build';
 const COVER = new Set(['dalan', 'mats']),
@@ -13,7 +14,8 @@ const COVER = new Set(['dalan', 'mats']),
 export function build(m: MB, T: Town, lod: number, cx: number, cz: number, span: number, ex = cx, ez = cz) {
   m.reset();
   m.rec = !lod;
-  const parked: number[] = [];
+  const parked: number[] = [],
+    floors: number[] = [];
   const t = performance.now();
   for (let k = cz; k < cz + span; k++)
     for (let i = cx; i < cx + span; i++) {
@@ -35,7 +37,11 @@ export function build(m: MB, T: Town, lod: number, cx: number, cz: number, span:
       for (const h of c.houses) safe(() => house(m, h, T, lod));
       for (const w of c.walls) if (lod < 2 || w.k !== 4) safe(() => wall(m, w, T, lod));
       for (const g of c.gates) if (lod < 2) safe(() => gate(m, g, lod));
-      for (const u of c.units) safe(() => unit(m, u, T, lod));
+      for (const u of c.units) {
+        const a = m.vn;
+        safe(() => unit(m, u, T, lod));
+        floors.push(a, m.vn, u.fy);
+      }
       for (const o of c.misc) {
         m.cast = BIG.has(o.t) ? 2 : 1;
         if (lod < 2 || o.t === 'teahouse' || o.t === 'depot' || o.t === 'garage' || o.t === 'bridge' || FAR.has(o.t)) {
@@ -47,6 +53,7 @@ export function build(m: MB, T: Town, lod: number, cx: number, cz: number, span:
       }
       for (const p of c.poles) if (lod < 2) safe(() => pole(m, p, lod));
     }
-  const g = m.take();
-  return { g, parked, covers: m.covers, ms: performance.now() - t };
+  const f = lod || !m.vn ? null : faces(m, T, floors),
+    g = m.take();
+  return { g, parked, covers: m.covers, faces: f, ms: performance.now() - t };
 }
