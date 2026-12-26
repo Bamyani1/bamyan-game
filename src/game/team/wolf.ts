@@ -756,8 +756,8 @@ export class Gorgak {
         w = hw + 0.2,
         l = hl + 0.3;
       if (abs(r) < w && abs(f) < l) {
-        const k = min(1, 10 * dt),
-          side = w - abs(r) < l - abs(f),
+        const side = w - abs(r) < l - abs(f),
+          k = min(1, (10 + 100 * min(w - abs(r), l - abs(f))) * dt) /* the deeper, the harder */,
           q = side ? (w - abs(r)) * Math.sign(r || 1) * k : 0,
           o = side ? 0 : (l - abs(f)) * Math.sign(f) * k;
         p.x += c * q + s * o;
