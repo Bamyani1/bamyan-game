@@ -23,6 +23,7 @@ export function arm(m: Run) {
   const r = new Rifle(g),
     drop = r.drop.bind(r);
   let worn = false,
+    asked = 0,
     o: THREE.Object3D | null = null;
   void gunModel(g, 'enfield').then((q) => g.engine.adopt((o = q.o)));
   r.drop = () => {
@@ -33,16 +34,26 @@ export function arm(m: Run) {
   m.data.rifle = r;
   m.after(() => r.drop());
   r.take({ back: true, rounds: 3, spare: 0 });
-  m.each(() => {
+  const shelve = () => {
+    drop();
+    worn = true;
+  };
+  m.each((dt) => {
     if (gun(m) !== r) return;
     if (worn) {
       if (!P.rig || !o) return;
       if (o.parent !== P.root) P.root.add(o);
       P.rig.inHand(o, 'Spine2', BACK);
-    } else if (r.out && guns.own.length && r.left === 0 && guns.since > 0.3) {
-      drop();
-      worn = true;
-      m.warn(EMPTY);
+    } else if (r.out && guns.own.length) {
+      if (r.left === 0 && guns.since > 0.3) {
+        shelve();
+        m.warn(EMPTY);
+        return;
+      }
+      /* hands that can't take this gun must not keep him from using his fists */ const I = g.input;
+      if (guns.now || !P.ready || g.ui.blocking) asked = 0;
+      else if (asked || I.mouse.right || I.mouse.leftHit || I.pressed('KeyV')) asked += dt;
+      if (asked > 1) shelve();
     }
   }, true);
   return r;
