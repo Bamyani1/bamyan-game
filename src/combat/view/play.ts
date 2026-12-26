@@ -131,6 +131,7 @@ export class Play {
         this.g.engine.adopt(m.o);
         m.o.traverse((q) => (q.userData.early = true));
         l.push(m.o);
+        if (on) for (const p of m.parts.values()) l.push(this.dark(p.o as THREE.Mesh));
       }
     return l;
   }
@@ -678,12 +679,21 @@ export class Play {
     if (!w) return;
     layer(w, 0);
     for (const p of w.held.m.parts.values()) {
-      const q = new THREE.Mesh((p.o as THREE.Mesh).geometry, SHADE);
-      q.castShadow = true;
-      q.raycast = () => {};
+      const q = this.dark(p.o as THREE.Mesh);
       p.o.add(q);
       this.shades.push(q);
     }
+  }
+  private darks = new WeakMap<THREE.Object3D, THREE.Mesh>();
+  /** The shadow of one part of a gun, and nothing else of it. */
+  private dark(o: THREE.Mesh) {
+    let q = this.darks.get(o);
+    if (!q) {
+      this.darks.set(o, (q = new THREE.Mesh(o.geometry, SHADE)));
+      q.castShadow = true;
+      q.raycast = () => {};
+    }
+    return q;
   }
   private shoot(w: Own, eyes: boolean) {
     const { s, g, P } = this,
