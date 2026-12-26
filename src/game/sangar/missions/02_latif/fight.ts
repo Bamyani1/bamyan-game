@@ -1,142 +1,275 @@
-import type * as THREE from 'three';
-import { SOLID } from '../../../../core/physics';
+import { combat } from '../../../../combat';
+import { gunModel } from '../../../../combat/models';
+import { rank } from '../../../../actors/people';
 import type { Run, Step } from '../../../run';
+import { Man } from '../../guards';
+import type { Night } from '../../night';
 import { flat, V } from '../../noise';
+import { HOT, KIND } from '../../pieces/aim';
+import { build, Waves, type Built } from '../../pieces/cover';
+import { hardy } from '../../pieces/hardy';
 import { stopFor } from '../../trap';
 import { begin, chat, night } from './common';
 import { desk } from './desk';
-import { COVER, POST } from './place';
-import { DO, FIGHT, GOAL, NOTE, STUCK, TEACH, TIP } from './words';
-/** The nearest place behind a wall, seen from where the gun truck will stop for him; he can walk there in a straight line. */
-function shelter(m: Run): THREE.Vector3 | null {
+import { AIM, LOST, STILL, TAKE } from './fight_words';
+import { CRATE, POST } from './place';
+import { POST as ALL, POST_DARK, POST_NO_EAST, POST_NO_NORTH } from './post.space';
+import { DO, FIGHT, NOTE, TEACH } from './words';
+type Look = ConstructorParameters<typeof Man>[1];
+/** s from the end of the call until the first men, and after a loss */ const CALM = 20,
+  AGAIN = 12,
+  /** and when they have found him at the desk */ CAUGHT = 6,
+  /** s after a loss in which nobody counts him, until he moves or shoots */ REST = 30,
+  /** s until the gun truck comes, and after a loss */ TRUCK = 45,
+  TRUCK_AGAIN = 30,
+  /** the gun aims at a man's chest; at one it does not see it aims so much lower, m */ LOW = 0.45,
+  /** the first burst of the heavy gun, and how many of its bullets sandbags hold: two bursts at him */ BURST = 13,
+  HOLD = 14,
+  /** a guard this near when the fight begins is in it from the first moment, m */ NEAR = 45,
+  /** s that a new task stands large in the middle; its bar comes after that */ CARD = 3.5,
+  /** the lamps from the far end of the road to the crate, by their place in LAMPS */ ROW = [1, 0, 3, 2, 4, 5];
+/** The cover and the lamps of the post: they stand there all night. */
+function place(m: Run): Built {
+  const b = (m.data.post ??= build(m, ALL)) as Built;
+  if (!m.data.heavy) {
+    m.data.heavy = true;
+    b.heavy(() => (m.data.tak as Night | undefined)?.truck ?? null, HOLD);
+  }
+  return b;
+}
+/** Whoever has pulled the cable of a pickup has fewer men against him. */
+const space = (n: Night) => {
+  const on = (id: string) => n.lights.live.some((h) => h.p.id === id);
+  return on('light2') ? (on('light3') ? ALL : POST_NO_EAST) : on('light3') ? POST_NO_NORTH : POST_DARK;
+};
+/** Back at the post after a loss: whole, both guns, and at least one bandage. */
+function again(m: Run, men: boolean) {
   const g = m.g,
-    p = g.player.position,
-    clear = (a: THREE.Vector3, b: THREE.Vector3) => {
-      const u = b.clone().sub(a),
-        d = u.length();
-      return !g.physics.raycast(a, u.normalize(), d - 0.3, SOLID);
-    };
-  for (let r = 3; r < 22; r += 2)
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2,
-        x = p.x + Math.sin(a) * r,
-        z = p.z + Math.cos(a) * r,
-        y = g.world.floorAt(x, z, p.y + 0.6);
-      if (Math.abs(y - p.y) > 0.8 || !clear(V(p.x, p.y + 0.7, p.z), V(x, y + 0.7, z))) continue;
-      const s = stopFor(g, { x, z });
-      if ([-4, 0, 4].every((k) => !clear(V(s.x + k, g.world.heightAt(s.x + k, s.z) + 2, s.z), V(x, y + 1.5, z)))) return V(x, y, z);
-    }
-  return null;
+    n = begin(m, men, POST);
+  if (!men) n.trucks();
+  m.put({ x: POST.x, z: POST.z, y: g.world.floorAt(POST.x, POST.z), yaw: -Math.PI / 2 });
+  n.rifle.take({ back: true });
+  void combat(g).guns.give('ak', { spare: 90 });
+  m.data.ak = true;
+  n.mend.least(1);
+  void n.gas();
+  return n;
+}
+/** After the fight the post stands as he has left it: for whoever comes back to a later checkpoint. */
+export function left(m: Run) {
+  place(m).lamps.forEach((_, i) => m.data.post.glow(i, 1));
+  night(m).trucks();
+  open(night(m));
+}
+/** He has time to look about: nobody counts him before he does something himself. */
+async function settled(m: Run) {
+  if (!m.tries) return;
+  const P = m.g.player.position,
+    at = P.clone(),
+    me = combat(m.g).me,
+    r = night(m).rifle,
+    shots = r.shots;
+  let t = 0;
+  me.safe = m.g.time + REST;
+  await m.until((dt) => (t += dt) > REST || flat(P, at) > 2 || r.shots > shots);
+  me.safe = 0;
+}
+/** Everybody knows of him now, and no light sends him elsewhere. */
+function open(n: Night) {
+  n.fight = n.lights.over = true;
+  n.lights.onFound = () => {};
+  n.clock = null;
+  n.m.g.ui.timer(null);
+  n.m.g.ui.meter(null);
+}
+/** One of their guns lies on the crate until he takes it. */
+function spare(m: Run) {
+  const g = m.g,
+    guns = combat(g).guns,
+    at = V(CRATE.x, g.world.floorAt(CRATE.x, CRATE.z) + 0.5, CRATE.z);
+  if (m.data.ak || guns.own.some((w) => w.gun.id === 'ak')) return () => true;
+  let off = () => {},
+    gone = false;
+  const clear = () => {
+    gone = true;
+    g.interact.remove('ak');
+    off();
+  };
+  void gunModel(g, 'ak').then(({ o }) => {
+    if (gone) return;
+    o.position.copy(at);
+    o.rotation.set(0, Math.PI / 2 + 0.13, Math.PI / 2);
+    g.scene.add(o);
+    g.engine.adopt(o);
+    off = () => o.removeFromParent();
+  });
+  g.interact.add({
+    id: 'ak',
+    pos: () => at,
+    r: 2.3,
+    label: TAKE,
+    priority: 5,
+    enabled: () => !g.player.vehicle && !night(m).bottle?.held,
+    run: () => {
+      clear();
+      g.audio.play('gun_ready', { pos: at });
+      void guns.give('ak', { spare: 90 });
+    },
+  });
+  m.after(clear);
+  return () => gone;
+}
+/** Those who come, and in their places whoever of the guards still stands. */
+function waves(m: Run, b: Built, kind: boolean) {
+  const n = night(m),
+    S = n.squad,
+    P = m.g.player.position,
+    foe = (k: Man) => ({ n: k.n, s: k.s }),
+    hot = (k: Man) => !!k.head?.awake || k.sees || flat(k.pos, P) < NEAR,
+    up = [...S.alive].sort((a, c) => +hot(c) - +hot(a)),
+    awake = up.filter(hot).length,
+    s = space(n);
+  S.doors = s.waves.flatMap((w) => w.men.flatMap((c) => c.from.slice(0, 1)));
+  S.rally(P);
+  return new Waves(m, s, {
+    place: b,
+    rules: kind ? KIND : HOT,
+    kind,
+    here: { men: up.map(foe), awake },
+    man: (c, i) => {
+      const [x, z] = c.from[0] ?? c.at,
+        { model, look } = rank(c.rank ?? 'soldier', i),
+        k = new Man(S, model as Look, look, [{ x, z }]);
+      S.men.push(k);
+      return foe(k);
+    },
+  });
 }
 export const fight: Step = {
   id: 'fight',
   back: (m) => {
-    if (!m.data.tak) {
-      const n = begin(m, true, POST);
-      m.put({ x: POST.x, z: POST.z, y: m.g.world.floorAt(POST.x, POST.z), yaw: Math.PI / 2 });
-      n.rifle.take();
-      void n.gas();
-      n.clock = n.keep.unread ? null : 180 - 30 * n.lights.live.length;
-      n.squad.saw(m.g.player.position);
-    }
+    if (!m.data.tak) again(m, true);
   },
   enter: async (m) => {
     const g = m.g,
       P = g.player,
       n = night(m),
-      bags = V(COVER.x, g.world.floorAt(COVER.x, COVER.z), COVER.z),
-      safe = () => flat(P.position, bags) < 3.2,
+      b = place(m),
+      kind = m.tries > 1;
+    n.dismiss(true);
+    open(n);
+    const w = (m.data.waves = waves(m, b, kind)),
+      armed = spare(m),
+      calm = m.tries ? AGAIN : n.keep.unread ? CAUGHT : CALM,
       shots = n.rifle.shots;
-    m.tip = TIP.fight;
-    g.audio.music('chase');
-    if (!n.keep.unread) m.chat([chat(FIGHT.stay)]);
-    m.teach('down', TEACH.down, { when: safe, done: () => P.crouching && safe() });
+    m.tip = LOST.men;
+    g.audio.music(null);
+    if (!n.keep.unread && !m.tries) m.chat([chat(FIGHT.stay)]);
+    m.teach('down', TEACH.down, { when: () => w.t > -8, done: () => P.crouching });
     m.teach('shoot', TEACH.shoot, { when: () => n.squad.alive.some((q) => q.sees), done: () => n.rifle.shots > shots });
     m.teach('load', TEACH.load, { when: () => n.rifle.clip < 3 && n.rifle.spare > 0 && n.rifle.loading < 0, done: () => n.rifle.loading >= 0 });
-    /* he is to go to the sandbags: no light sends him elsewhere now */ n.lights.over = true;
-    n.lights.onFound = () => {};
-    m.goal(...GOAL.cover, { way: false });
-    m.mark('cover', bags, 'objective', DO.bags, true);
-    /* a moment to get there before they know: longer after a loss */ let run = 0;
-    await m.until((dt) => !g.ui.titled && ((run += dt) > (m.tries ? 7 : 5) || (run > (m.tries ? 4 : 2) && safe())));
-    if (safe()) {
-      g.ui.unmark('cover');
-      m.did();
-    }
-    n.wake(P.position);
-    if (n.keep.unread) n.dismiss(true);
-    if (m.tries > 1) for (const q of n.squad.alive.slice(-Math.min(2, m.tries - 1))) q.leave();
-    g.ui.toast(...NOTE.fight(n.left, n.lights.live.length));
-    let was = -1,
-      t = 0,
-      told = false;
-    m.each((dt) => {
-      t += dt;
-      if (safe() || t > 25) g.ui.unmark('cover');
-      const l = n.left;
-      if (l !== was) {
-        was = l;
-        g.ui.meter(NOTE.left(l), l, n.total);
-        m.goal(...GOAL.hold, { left: () => n.left, nudge: STUCK.hold });
+    m.goal(...(armed() ? AIM.armed : AIM.ready), { way: false });
+    if (!armed()) m.mark('ak', V(CRATE.x, g.world.floorAt(CRATE.x, CRATE.z) + 0.6, CRATE.z), 'objective', TAKE);
+    await settled(m);
+    w.begin(calm);
+    let lamp = 0,
+      tough = false,
+      was = -1,
+      shown = -1;
+    m.each(() => {
+      if (armed()) g.ui.unmark('ak');
+      if (w.t > CARD && shown !== w.left) g.ui.meter(NOTE.left((shown = w.left)), shown, w.total);
+      if (!tough && w.ready) {
+        tough = true;
+        hardy(m, n.squad.men, kind);
       }
-      if (!told && t > 40) {
-        told = true;
-        g.ui.toast(...NOTE.bottle);
-        g.ui.mark({ id: 'gas', pos: () => n.bottle?.pos ?? P.position, kind: 'place', label: DO.gas });
-      }
+      while (lamp < ROW.length && w.t + calm > ((lamp + 0.4) * calm) / (ROW.length + 0.6)) b.light(ROW[lamp++]);
+      if (w.t < 0 || w.left === was) return;
+      if (was < 0) g.audio.music('chase');
+      was = w.left;
+      m.goal(...AIM.hold, { left: () => w.left, nudge: STILL });
     });
-    m.after(() => g.ui.unmark('gas'));
-    await m.until(() => n.left === 0 || !!n.truck);
+    await m.until(() => w.over);
+    g.ui.unmark('ak');
     g.ui.meter(null);
+    g.audio.music(null);
+    m.did();
+    await m.wait(3);
     if (n.keep.unread) await desk(m);
   },
 };
 export const truck: Step = {
   id: 'truck',
   back: (m) => {
-    if (!m.data.tak) {
-      const n = begin(m, false);
-      n.trucks();
-      m.put({ x: POST.x, z: POST.z, y: m.g.world.floorAt(POST.x, POST.z), yaw: Math.PI / 2 });
-      n.rifle.take();
-      n.fight = n.squad.hot = n.lights.over = true;
-      void n.gas();
-      n.clock = 40;
-      n.squad.saw(m.g.player.position);
-    }
+    if (!m.data.tak) again(m, false);
   },
   enter: async (m) => {
     const g = m.g,
       P = g.player,
-      n = night(m);
-    g.audio.music('chase');
-    m.each(() => (m.tip = n.struck === 'man' ? TIP.fight : TIP.truck));
+      n = night(m),
+      b = place(m);
+    open(n);
+    n.squad.hot = true;
+    b.lamps.forEach((l, i) => l.k < 1 && b.glow(i, 1));
+    m.tip = LOST.truck;
+    n.squad.saw(P.position);
+    n.trap = stopFor(g, POST);
+    const bottle = () => (n.bottle && !n.bottle.gone ? n.bottle : null),
+      laid = () => !!bottle() && !bottle()!.held && flat(bottle()!.pos, n.trap!) < 5;
+    let shown = '';
+    const goal = () => {
+      const k = n.truck ? 'stop' : laid() || !n.bottle || n.bottle.gone ? 'wait' : 'trap';
+      if (k === shown) return;
+      shown = k;
+      m.goal(...AIM[k], { way: false, left: k === 'stop' ? () => n.truck!.car.health : undefined });
+    };
+    let marked = false;
+    m.each(() => {
+      if (!n.truck?.fate) goal();
+      const on = !!bottle() && !bottle()!.held;
+      if (on !== marked) {
+        marked = on;
+        if (on) g.ui.mark({ id: 'gas', pos: () => n.bottle!.pos, kind: 'objective', label: DO.gas });
+        else g.ui.unmark('gas');
+      }
+    });
+    m.after(() => g.ui.unmark('gas'), true);
+    await settled(m);
     if (!n.truck) {
-      n.clock = Math.min(n.clock ?? 45, 60);
-      m.goal(...GOAL.ready, { way: false });
-      const w = shelter(m);
-      if (w) m.mark('cover', w, 'objective', DO.wall, true);
-      g.ui.mark({ id: 'gas', pos: () => n.bottle?.pos ?? P.position, kind: 'place', label: DO.gas });
-      m.after(() => g.ui.unmark('gas'));
-      n.squad.saw(P.position);
-      m.each(() => {
-        if (!n.truck && !n.trap) n.squad.saw(P.position);
-      });
+      n.clock = m.tries ? TRUCK_AGAIN : TRUCK;
       await m.until(() => !!n.truck);
     }
-    g.ui.unmark('gas');
-    g.ui.unmark('cover');
-    m.goal(...GOAL.stop, { left: () => n.truck!.car.health });
-    g.ui.toast(...NOTE.truck);
-    m.each(() => {
-      const v = n.truck!.car;
-      if (!n.truck!.fate) g.ui.meter(DO.truck, v.health, v.maxHealth);
+    g.audio.music('chase');
+    const t = n.truck!,
+      v = t.car as typeof t.car & { fwd: { x: number; z: number }; x: { fx: { puff(...a: unknown[]): void } } };
+    let fired = 0,
+      smoke = 0,
+      here = 0,
+      told = false;
+    m.on('combat:shot', (e) => {
+      if (e.by === t) fired++;
     });
-    await m.until(() => !!n.truck!.fate);
+    m.each((dt) => {
+      if (t.fate) return;
+      if ((here += dt) > CARD) g.ui.meter(DO.truck, v.health, v.maxHealth);
+      /* the men who called it have said where he is */ if (!told && t.mode === 'hold') {
+        told = true;
+        t.learn(P.position);
+        (t as unknown as { sure: number }).sure = 1;
+      }
+      /* the first burst goes into the wall above him: he sees what this gun does */ if (fired < BURST) t.known.y = P.position.y + 1.6;
+      /* then it tears what he hides behind */ else if (!t.sees) t.known.y = g.world.floorAt(t.known.x, t.known.z, P.position.y + 1) - LOW;
+      const hurt = 1 - v.health / v.maxHealth;
+      if (hurt > 0.15 && (smoke += dt * (3 + hurt * 10)) > 1) {
+        smoke = 0;
+        const p = v.position;
+        v.x.fx.puff('smoke', p.x + v.fwd.x * 1.7, p.y + 1.1, p.z + v.fwd.z * 1.7, Math.random() - 0.5, 0.7, Math.random() - 0.5, 0.35, 0.3 + hurt * 0.6);
+      }
+    });
+    await m.until(() => !!t.fate);
     g.ui.meter(null);
-    m.data.fate = n.truck!.fate;
-    await m.until(() => n.left === 0 || n.squad.alive.every((q) => flat(q.pos, P.position) > 45));
-    for (const q of n.squad.alive) q.leave();
+    m.data.fate = t.fate;
+    await m.until(() => n.left === 0);
     g.audio.music(null);
     await m.wait(2.4);
   },

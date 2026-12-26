@@ -10,11 +10,11 @@ import type { Blow, Combat, Cry, Fighter, Fighters, Gun, Hit, Landed, Lob, Shot,
 import type { Place } from './place';
 
 type V3 = THREE.Vector3;
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** The same numbers for the same seed. */
 export const seeded = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-class Body implements Fighter {
+export class Body implements Fighter {
   position: V3; velocity = V(); yaw = 0; health = 100; crouching = false; safe = 0; lit = 1; id: string; onHurt: (b: Blow) => void = () => {}; near?: Fighter['near'];
   way: { x: number; z: number }[] = []; pace = 0; face: V3 | null = null;
   constructor(public sim: Sim, public side: Side, x: number, z: number, id: string) { this.position = V(x, sim.place.height(x, z), z); this.id = id; }
@@ -34,7 +34,7 @@ class Body implements Fighter {
     } if (this.face) { const q = wrap(Math.atan2(this.face.x - p.x, this.face.z - p.z) - this.yaw); this.yaw += Math.sign(q) * Math.min(Math.abs(q), 6 * dt); }
   }
 }
-class Grunt extends Body implements Soldier {
+export class Grunt extends Body implements Soldier {
   person = null as never; gun: Gun; rounds: number; spare: number; busy = false; resting = false; post: Soldier['post'] = null; fire: 'free' | 'hold' = 'free'; skill = 0.5; press = 0.5; onDown = null; onCry: Soldier['onCry'] = null; grenades = 1; private up: V3 | null = null; private upT = 0; private cool = 0; private loadT = 0; private side0 = 0; private done: ((ok: boolean) => void) | null = null; shots = 0; hits = 0; metres = 0; cries: Cry[] = []; openT = 0;
   constructor(sim: Sim, side: Side, x: number, z: number, id: string, gun: Gun) { super(sim, side, x, z, id); this.gun = gun; this.rounds = gun.mag; this.spare = gun.spare; }
   rest(on: boolean) { this.resting = on; } rise(h: number) { this.health = h; } remove() {}
@@ -80,6 +80,11 @@ export class Sim implements Combat {
   lob(l: Lob) { this.tossed++; const p = l.from.clone(); this.flying.push({ p, at: p, age: 0, left: l.fuse ?? 0, vel: l.vel.clone(), t: 0, fuse: l.fuse, radius: l.radius, damage: l.damage, by: l.by }); } tossed = 0;
   blast(at: V3, r: number, dmg: number, by: Fighter | null) { for (const f of [...this.list]) { const l = f.position.distanceTo(at); if (f.alive && l < r && !this.ground.wall(at.x, at.y + 0.3, at.z, f.position.x, f.position.y + 0.8, f.position.z)) f.take({ at, dir: V(0, 1, 0), zone: 'chest', bone: 'Spine1', damage: dmg * (1 - (l / r) ** 1.5), power: 3, by }); } for (const f of this.ears) f(at, 260, by); }
   grunt(side: Side, x: number, z: number, gun: keyof typeof GUNS, id: string, join: Join = {}) { const s = new Grunt(this, side, x, z, id, GUNS[gun]); this.list.push(s); this.all.push(s); this.minds.add(s, join); return s; }
+  /** One shot of the player at this one, as well as somebody shoots who has played before. */
+  fire(target: Body, third: boolean) {
+    const me = this.me, from = me.eyes(V()), at = target.chest(V()), d = flat(me.position, target.position), p = (target.velocity.lengthSq() > 2 ? 0.5 : 1) * Math.max(0.08, 0.66 - d * 0.013) * (third ? 0.7 : 1), off = this.rnd() < p ? 0 : 0.4 + this.rnd() * 0.6; if (target.crouching) at.y = target.position.y + target.tall - 0.2;
+    const u = at.clone().sub(from).normalize(); at.x += u.z * off; at.z -= u.x * off; u.copy(at).sub(from).normalize(); this.flash(from, u, GUNS.ak, me); this.mine++; if (this.shoot({ from, dir: u, gun: GUNS.ak, by: me }).who) this.mineHit++;
+  }
   /** A free spot at about this distance from him, joined to him by a way. */
   spot(c: V3, lo: number, hi: number, ok: (p: { x: number; z: number }) => boolean = () => true) { for (let i = 0; i < 4000; i++) { const w = this.rnd() * 6.283, l = lo + this.rnd() * (hi - lo), q = { x: c.x + Math.cos(w) * l, z: c.z + Math.sin(w) * l }; if (Math.hypot(q.x - this.place.x, q.z - this.place.z) < 58 && this.place.free(q.x, q.z) && this.ground.stands(V(q.x, this.place.height(q.x, q.z), q.z)) && ok(q)) return q; } return null; }
   step(dt: number, play: (dt: number) => void) {
@@ -88,27 +93,29 @@ export class Sim implements Combat {
   }
 }
 
+/** Wounds stay, and he binds himself behind cover: bandages he has, health one gives, seconds it takes. */
+export interface Care { cloth: number; gives: number; secs: number; /** seconds since he began, and when that was */ t: number; t0?: number; used: number }
 /** The player: does nothing, runs about, or fights from cover like somebody who has played before but is no master. */
-function hands(s: Sim, play: Play) {
+export function hands(s: Sim, play: Play, care: Care | null = null) {
   const me = s.me, g = s.ground; let job: { done: boolean; out: unknown } | null = null, spot: Spot | null = null, t = 0, up = false, cool = 0, aimT = 0, target: Body | null = null, bare = 0, last = -9, burst = 0, idle = 0, eager = 22; const view = new View(g);
   me.onHurt = (b) => { last = s.t; if (b.zone === 'chest' && b.power === 3) s.burnt++; if (b.by && play === 'cover') bare += 0.6; };
   const nearest = () => (s.fighters.foes(me, 70) as Body[]).find((f) => !g.wall(me.position.x, me.position.y + 1.55, me.position.z, f.position.x, f.position.y + f.tall * 0.8, f.position.z)) ?? null;
   return (dt: number) => {
-    if (!me.alive) return; /* as in player.ts */ if (s.t - last > 6) me.health = Math.min(100, me.health + 3.2 * dt); if (me.velocity.lengthSq() > 1) s.look.set(me.velocity.x, 0, me.velocity.z).normalize();
+    if (!me.alive) return; /* as in player.ts */ if (!care && s.t - last > 6) me.health = Math.min(100, me.health + 3.2 * dt); if (me.velocity.lengthSq() > 1) s.look.set(me.velocity.x, 0, me.velocity.z).normalize();
     if (play === 'still') return; if (play === 'run') { me.pace = 5; if (!me.way.length) { if (!job) { const q = s.spot(me.position, 14, 34); if (q) job = g.way(me.position, V(q.x, s.place.height(q.x, q.z), q.z)); } else if (job.done) { me.way = ((job.out as { way: { x: number; z: number }[] } | null)?.way ?? []).map((q) => ({ ...q })); job = null; } } return; }
     const foes = s.fighters.foes(me, 80) as Body[]; if (!foes.length) return; t -= dt; cool -= dt; me.pace = 4.6;
     if (me.way.length) { me.crouching = false; return; } if (spot) { let n = 0; for (const f of foes) if (f.position.distanceTo(me.position) < 50 && !g.wall(f.position.x, f.position.y + 1.5, f.position.z, me.position.x, me.position.y + LOW, me.position.z)) n++; bare = n ? bare + dt : Math.max(0, bare - dt); }
     if ((!spot || bare > 2.2) && !job) { const f = foes[0].position; view.set(f.x, f.y + 1.55, f.z); const views = [view, ...foes.slice(1, 3).map((q) => { const v = new View(g); v.set(q.position.x, q.position.y + 1.55, q.position.z); return v; })]; job = g.cover(me.position, { foes: views, near: 9, best: eager, far: 60, reach: 40, fear: 0.6 }); }
     if (job?.done) { const q = job.out as Spot | null; job = null; bare = 0; if (q) { spot = q; me.way = q.way.map((p) => ({ ...p })); up = false; t = 1; return; } bare = -3; }
-    if (t <= 0) { up = !up; t = up ? 3.2 : 1.3 + s.rnd(); aimT = 0; target = null; } if (up && s.t - last < 0.4 && me.health < 60) { up = false; t = 2.5; } me.crouching = !up; if (spot?.peek && !up && flat(me.position, spot) > 0.2) { me.position.x = spot.x; me.position.z = spot.z; } if (!up) return; if (spot?.peek && flat(me.position, spot.peek) > 0.3) { me.position.x = spot.peek.x; me.position.z = spot.peek.z; }
+    if (care) { if (care.t > 0 && last >= care.t0!) care.t = 0; if (!up && !care.t && care.cloth && me.health < 60 && s.t - last > 0.8) { care.t = 1e-6; care.t0 = s.t; } if (care.t > 0) { care.t += dt; t = Math.max(t, 0.3); if (care.t > care.secs) { care.t = 0; care.cloth--; care.used++; me.health = Math.min(100, me.health + care.gives); } me.crouching = true; return; } } if (t <= 0) { up = !up; t = up ? 3.2 : 1.3 + s.rnd(); aimT = 0; target = null; } if (up && s.t - last < 0.4 && me.health < 60) { up = false; t = 2.5; } me.crouching = !up; if (spot?.peek && !up && flat(me.position, spot) > 0.2) { me.position.x = spot.x; me.position.z = spot.z; } if (!up) return; if (spot?.peek && flat(me.position, spot.peek) > 0.3) { me.position.x = spot.peek.x; me.position.z = spot.peek.z; }
     if (!target?.alive || s.ground.wall(me.position.x, me.position.y + 1.55, me.position.z, target.position.x, target.position.y + target.tall - 0.15, target.position.z)) { const was = target; target = nearest(); if (target !== was) { aimT = 0; burst = 0; } } if (!target) { idle += dt; if (idle > 5) { idle = 0; spot = null; bare = 9; eager = Math.max(12, eager - 5); } return; } idle = 0;
     s.look.copy(target.position).sub(me.position).setY(0).normalize(); aimT += dt; if (aimT < 0.5 || cool > 0) return; burst = (burst + 1) % 3; cool = burst ? 0.1 : 0.4;
-    const from = me.eyes(V()), at = target.chest(V()), d = flat(me.position, target.position), p = (target.velocity.lengthSq() > 2 ? 0.5 : 1) * Math.max(0.08, 0.66 - d * 0.013) * (burst === 0 ? 0.7 : 1), off = s.rnd() < p ? 0 : 0.4 + s.rnd() * 0.6; if (target.crouching) at.y = target.position.y + target.tall - 0.2; const u = at.clone().sub(from).normalize(); at.x += u.z * off; at.z -= u.x * off; u.copy(at).sub(from).normalize(); s.flash(from, u, GUNS.ak, me); s.mine++; if (s.shoot({ from, dir: u, gun: GUNS.ak, by: me }).who) s.mineHit++;
+    s.fire(target, burst === 0);
   };
 }
 
-const DT = 1 / 30;
-const visible = (s: Sim, m: Body) => { const p = s.me.position, q = m.position; return !s.ground.wall(p.x, p.y + 1.6, p.z, q.x, q.y + m.tall - 0.15, q.z); };
+export const DT = 1 / 30;
+export const visible = (s: Sim, m: Body) => { const p = s.me.position, q = m.position; return !s.ground.wall(p.x, p.y + 1.6, p.z, q.x, q.y + m.tall - 0.15, q.z); };
 const blank = (place: Sim['place'], o: Setup): Report => ({ place: place.name, seed: o.seed, play: o.play, died: null, shown: 0, won: null, left: 0, flanked: 0, stuck: 0, most: 0, first: null, hits: 0, shots: 0, offscreen: 0, tossed: 0, cries: {}, ms: 0, worst: 0, gone: 0, rushed: 0, friends: 0, mine: 0, mineHit: 0, burnt: 0, kills: 0, pals: 0, palShots: 0, palHits: 0, inLine: 0, fast: 0, early: 0, away: 0, over: null, idle: 0 });
 /** One guard has found him and the others are far: until he is beaten or they give up. */
 function roof(place: Sim['place'], o: Setup): Report {
