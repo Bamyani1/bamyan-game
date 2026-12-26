@@ -192,7 +192,7 @@
 "gun_shotgun_far":{"slot":1.55,"takes":4},
 "gun_shotgun_tail":{"slot":2.35,"takes":3},
 "gun_up":{"slot":0.61,"takes":3},
-"gust":{"loop":[0.12,24.0]},
+"gust":{"loop":[0.12,32.0]},
 "hammer":{"slot":3.09,"takes":3},
 "handbrake":{"slot":0.55,"takes":2},
 "handcart":{"loop":[0.12,5.0]},

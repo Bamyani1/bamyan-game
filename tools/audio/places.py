@@ -44,7 +44,11 @@ def owl():
     voices('owl', [('owl_a', t, .7) for t in (5.4, 28.3, 52.7, 77.45, 103.2)] + [('owl_b', t, .74) for t in (10.4, 14.25, 40.9, 44.45)], -20.1, 500, 9000)
 
 
-USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'))
+def gust():
+    x = span('strong', 1, 36, 70); bed('gust', 32, -26.1, [(x + .9 * flt(x, 'high', 3500, 1), 0)])
+
+
+USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
