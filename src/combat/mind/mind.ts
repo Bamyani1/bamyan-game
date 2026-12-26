@@ -583,6 +583,7 @@ export class Mind {
     /* he may not shoot: up to him with his fists, and not so easily shaken off */ const bare = s.fire === 'hold',
       far = flat(s.position, k.at) + (bare ? 25 : 6);
     let room = bare ? 1.3 : 9,
+      shut = 0,
       side = w.random() < 0.5 ? -1 : 1;
     this.say(bare ? 'seen' : 'cover_me', 0, bare ? k.at.clone() : undefined);
     if (flat(s.position, k.at) > 3) yield* this.wait(FIRST, () => !on());
@@ -611,8 +612,10 @@ export class Mind {
       if (!r?.way.length) {
         s.low(false);
         s.look(k.at);
-        if ((yield* this.wait(1.5, all)) || bare) continue;
-        break;
+        if (yield* this.wait(1.5, all)) continue;
+        if (!bare) break;
+        if (++shut > 1) yield* this.out(k);
+        continue;
       }
       this.doing = 'close';
       yield* this.walk(r.way, { run: flat(s.position, k.at) > (bare ? 2.5 : 12), until: () => all() || !on() || (!!round && flat(k.at, was) > 2) });
@@ -903,6 +906,21 @@ export class Mind {
     s.low(true);
     yield* this.wait(1.2);
     this.doing = 'fight';
+  }
+  /** Pushed into a car or between boxes no way leads out: he climbs to the nearest place from which there is one. */
+  private *out(k: Known): Deed {
+    const s = this.s,
+      p = s.position,
+      [q] =
+        (yield* this.answer(
+          this.w.ground.places(k.at, 60, 1, (x, y, z) => {
+            const l = Math.hypot(x - p.x, z - p.z);
+            return l < 5 && Math.abs(y - p.y) < 1.2 ? -l : -1e9;
+          }),
+        )) ?? [];
+    if (!q || (yield* this.walk([q], { run: false }))) return;
+    p.set(q.x, q.y, q.z);
+    this.stuck = 0;
   }
   /** Shut in somewhere without a way out: while nobody looks he comes from another side. */
   private *free(): Deed {
