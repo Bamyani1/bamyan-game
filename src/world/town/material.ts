@@ -1,10 +1,27 @@
 /** One material for the whole town: texture arrays, per-vertex layer, tint, weathering and night glow. */
 import * as THREE from 'three';
-import type { Geo } from './mb'; import { once } from '../../core/spare';
-import { L } from './mb'; import { noise } from '../../core/noise';
+import type { Geo } from './mb';
+import { once } from '../../core/spare';
+import { L } from './mb';
+import { noise } from '../../core/noise';
 import { BED, COOL, closing } from './lamps';
-export interface TownTex { col: THREE.DataArrayTexture; nor: THREE.DataArrayTexture; sign: THREE.Texture; mask: THREE.DataTexture }
-export function arrayTex(d: Uint8Array, s: number, n: number, srgb: boolean) { const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, s, s, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return once(t); }
+export interface TownTex {
+  col: THREE.DataArrayTexture;
+  nor: THREE.DataArrayTexture;
+  sign: THREE.Texture;
+  mask: THREE.DataTexture;
+}
+export function arrayTex(d: Uint8Array, s: number, n: number, srgb: boolean) {
+  const t = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, s, s, n);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return once(t);
+}
 /** One program for all levels: the level is a number, because every other text is one more drawing recipe (a Mac keeps 128). */
 const COLLAPSE = /* glsl */ `if(uLv>.5&&texelFetch(tMask,ivec2(aE.xy*255.+.5),0).r*255.>2.5-uLv) transformed=vec3(0.,-9000.,0.);`;
 /** Row 0: what hangs before a shop goes in when it closes, one texel for each open shop, the way in (x, z) times how far it is done, written by fronts.ts. Row 1: 1 for each stall that is not there now, written by stalls.ts. */
@@ -21,16 +38,42 @@ const BLOW = 'float lo=uLv<1.5?loose(normal,aD.x):0.; if(lo>0.) transformed+=blo
 const THIN = /* glsl */ `if(abs(aD.z*255.-254.)<.5){ vec3 tc=cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz; float td=length(tc), ta=td/max(.2,abs(dot(tc.xz,normal.xz))/td), rk=floor(aD.w*255.+.5); transformed.xz+=aUv.x*(normalize(vec2(tc.z,-tc.x))*max(1.,min(ta,1.6*td)/16.)*(rk>2.5?1.:1.-smoothstep(.8,1.,ta/(26.*exp2(rk))))-vec2(normal.z,-normal.x)); }`;
 /** level 0 full, 1 medium, 2 far. The mask holds 2 where full detail is shown, 1 where medium is. */
 export function townMaterial(t: TownTex, lv: number) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'town' + lv; m.userData.snow = true; m.shadowSide = THREE.DoubleSide; /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town';
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  m.name = 'town' + lv;
+  m.userData.snow = true;
+  m.shadowSide = THREE.DoubleSide;
+  /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town';
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tCol: { value: t.col }, tNor: { value: t.nor }, tSign: { value: t.sign }, tMask: { value: t.mask }, tIn: { value: takenIn }, uLv: { value: lv } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec2 aUv; attribute vec4 aC,aD,aE; uniform float uLv; uniform sampler2D tIn,tMask; varying vec2 vU; varying vec4 vC,vD;\n${CLOTH}`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
- { float k=loose(normal,aD.x); if(k>0.){ /* the folds that run through it turn towards the light and away */ vec3 n=normalize(normal),u=normalize(abs(n.y)>.7?cross(n,vec3(0.,0.,1.)):cross(n,vec3(0.,1.,0.))),v=cross(n,u); float h=smoothstep(.5,.8,abs(n.y)); vec3 o=blow(position,k,h),q=cross(u*.06+blow(position+u*.06,k,h)-o,v*.06+blow(position+v*.06,k,h)-o); objectNormal=normalize(q)*sign(dot(q,n)); } }`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvU=aUv; vC=aC; vD=aD*255.; ${GOES_IN} ${BLOW} ${THIN} ${COLLAPSE}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
+    Object.assign(s.uniforms, {
+      tCol: { value: t.col },
+      tNor: { value: t.nor },
+      tSign: { value: t.sign },
+      tMask: { value: t.mask },
+      tIn: { value: takenIn },
+      uLv: { value: lv },
+    });
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>\nattribute vec2 aUv; attribute vec4 aC,aD,aE; uniform float uLv; uniform sampler2D tIn,tMask; varying vec2 vU; varying vec4 vC,vD;\n${CLOTH}`,
+      )
+      .replace(
+        '#include <beginnormal_vertex>',
+        `#include <beginnormal_vertex>
+ { float k=loose(normal,aD.x); if(k>0.){ /* the folds that run through it turn towards the light and away */ vec3 n=normalize(normal),u=normalize(abs(n.y)>.7?cross(n,vec3(0.,0.,1.)):cross(n,vec3(0.,1.,0.))),v=cross(n,u); float h=smoothstep(.5,.8,abs(n.y)); vec3 o=blow(position,k,h),q=cross(u*.06+blow(position+u*.06,k,h)-o,v*.06+blow(position+v*.06,k,h)-o); objectNormal=normalize(q)*sign(dot(q,n)); } }`,
+      )
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvU=aUv; vC=aC; vD=aD*255.; ${GOES_IN} ${BLOW} ${THIN} ${COLLAPSE}`);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
       varying vec2 vU; varying vec4 vC,vD; vec3 vWp; /* place in the world */ uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight,gHour,gShop; uniform vec4 gSeason; vec4 tk,tn; float tL;
       float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-      ${noise('tns')}`)
-      .replace('#include <map_fragment>', /* glsl */ `
+      ${noise('tns')}`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `
       vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; tL=floor(vD.x+.5); if(tL>99.||(vD.z>251.5&&vD.z<253.5)) gSnowK.w=0.; vec3 tint=pow(vC.rgb,vec3(2.2)); vec3 tcol;
       if(tL>99.){ tk=vec4(texture2D(tSign,vU).rgb,0.); tn=vec4(.5,.5,.6,1.); tcol=tk.rgb*max(tint.r,max(tint.g,tint.b)); }
       else { vec2 tu=vU; vec2 gx=dFdx(vU),gy=dFdy(vU);
@@ -57,38 +100,219 @@ export function townMaterial(t: TownTex, lv: number) {
       if(mudw||tL==${L.MUDFAC}.||tL==${L.ROOF}.){ float lu=dot(tcol,vec3(.2126,.7152,.0722)); tcol=mix(vec3(lu),tcol,tL==${L.BRICKMUD}.?.88:.75)*1.06; } // Bamyan mud is a pale grey beige
       if(mudw) tcol=mix(vec3(dot(tcol,vec3(.4,.4,.2))),tcol,.68)*vec3(1.1,1.09,.89); /* mud in the real light is a little paler and greyer than its texture */
       if(vWp.z>12000.&&(mudw||tL==${L.MUDFAC}.||tL==${L.ROOF}.)) tcol=mix(vec3(dot(tcol,vec3(.35,.45,.2)))*vec3(1.04,1.,.9),tcol,.55)*1.32; /* at Band-e Amir they plaster with the pale lime earth of the shore */
-      diffuseColor.rgb*=tcol;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);').replace('#include <metalnessmap_fragment>', `float metalnessFactor=(tL==${L.METAL}.||tL==${L.CORR}.)?.35*tk.a*smoothstep(.75,.35,tn.z):0.;`)
-      .replace('#include <normal_fragment_maps>', /* glsl */ `if(tL<99.){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 q1p=cross(q1,normal),q0p=cross(normal,q0); vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y; float dt=max(dot(T,T),dot(B,B)); float sc=dt==0.?0.:inversesqrt(dt); vec2 nn=(tn.xy*2.-1.)*(mudw?tL==${L.BRICKMUD}.?.7:.55:1.15); float nzz=sqrt(max(.15,1.-dot(nn,nn))); normal=normalize(T*(nn.x*sc)+B*(nn.y*sc)+normal*nzz); }`)
-      .replace('#include <emissivemap_fragment>', /* glsl */ `{ float g=vC.a; vec3 warm=vec3(1.,.72,.44); float nt=smoothstep(.05,.7,gNight), sd=floor(vD.w+.5); bool win=tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.;
+      diffuseColor.rgb*=tcol;`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);')
+      .replace('#include <metalnessmap_fragment>', `float metalnessFactor=(tL==${L.METAL}.||tL==${L.CORR}.)?.35*tk.a*smoothstep(.75,.35,tn.z):0.;`)
+      .replace(
+        '#include <normal_fragment_maps>',
+        /* glsl */ `if(tL<99.){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU),s1=dFdy(vU); vec3 q1p=cross(q1,normal),q0p=cross(normal,q0); vec3 T=q1p*s0.x+q0p*s1.x,B=q1p*s0.y+q0p*s1.y; float dt=max(dot(T,T),dot(B,B)); float sc=dt==0.?0.:inversesqrt(dt); vec2 nn=(tn.xy*2.-1.)*(mudw?tL==${L.BRICKMUD}.?.7:.55:1.15); float nzz=sqrt(max(.15,1.-dot(nn,nn))); normal=normalize(T*(nn.x*sc)+B*(nn.y*sc)+normal*nzz); }`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        /* glsl */ `{ float g=vC.a; vec3 warm=vec3(1.,.72,.44); float nt=smoothstep(.05,.7,gNight), sd=floor(vD.w+.5); bool win=tL==${L.WINWOOD}.||tL==${L.WINALU}.||tL==${L.WINCASE}.||tL==${L.WINPLAST}.;
         if(mod(sd,2.)>.5&&!(vD.z>251.5&&vD.z<253.5)){ /* shops and houses: every shop puts its lamp out at its own hour, and people go to bed */ nt*=smoothstep(0.,.03,(win?${BED[0]}.+${BED[1]}*fract(g*7.3+sd*.37):${closing('sd')})-(win?gHour:gShop)); if(!win&&tL!=${L.EMIT}.) warm=2.7*(fract(sd*.618)<${COOL}?vec3(.86,.93,1.):warm); }
         if(win){ float gl=1.-tk.a; float cur=.55+.45*tns(vU*vec2(5.,2.)+g*40.); totalEmissiveRadiance+=mix(vec3(1.,.55,.22),vec3(.95,.78,.5),step(.82,g))*gl*g*nt*cur*1.25; }
         else if(tL==${L.EMIT}.) totalEmissiveRadiance+=pow(vC.rgb,vec3(2.2))*mix(vec3(1.),vec3(1.,.74,.44),step(.95,g))*g*(.12+5.5*nt);
-        else totalEmissiveRadiance+=diffuseColor.rgb*g*(warm*nt*1.15+vec3(.8,.75,.66)*gDay*1.5*step(.58,g)); }`)
-      .replace('#include <aomap_fragment>', '{ float ind=room?.34:1.; /* outside, pale ground in the sun lights the walls and the shade under the awnings */ reflectedLight.indirectDiffuse*=room?vec3(tn.w*ind):mix(1.,tn.w,.8)*vec3(1.34,1.28,1.18); reflectedLight.indirectSpecular*=tn.w*ind; /* daylight from windows and doors: cool beside them, warm where it has been thrown back by walls */ reflectedLight.indirectDiffuse+=diffuseColor.rgb*mix(vec3(1.02,.86,.68),vec3(.98,1.,1.03),smoothstep(.15,.7,inl))*inl*(.55+.75*inl)*gDay*tn.w*3.4; /* by night a little of the bulb comes back from every wall */ if(room) reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.68,.4)*.05*smoothstep(.02,.4,gNight)*tn.w; }');
-  }; return m;
+        else totalEmissiveRadiance+=diffuseColor.rgb*g*(warm*nt*1.15+vec3(.8,.75,.66)*gDay*1.5*step(.58,g)); }`,
+      )
+      .replace(
+        '#include <aomap_fragment>',
+        '{ float ind=room?.34:1.; /* outside, pale ground in the sun lights the walls and the shade under the awnings */ reflectedLight.indirectDiffuse*=room?vec3(tn.w*ind):mix(1.,tn.w,.8)*vec3(1.34,1.28,1.18); reflectedLight.indirectSpecular*=tn.w*ind; /* daylight from windows and doors: cool beside them, warm where it has been thrown back by walls */ reflectedLight.indirectDiffuse+=diffuseColor.rgb*mix(vec3(1.02,.86,.68),vec3(.98,1.,1.03),smoothstep(.15,.7,inl))*inl*(.55+.75*inl)*gDay*tn.w*3.4; /* by night a little of the bulb comes back from every wall */ if(room) reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.68,.4)*.05*smoothstep(.02,.4,gNight)*tn.w; }',
+      );
+  };
+  return m;
 }
-export function townDepth(t: TownTex, lv: number, season: THREE.IUniform) { const m = new THREE.MeshDepthMaterial(); m.customProgramCacheKey = () => 'towndepth'; m.onBeforeCompile = (s) => { s.uniforms.uLv = { value: lv }; s.uniforms.tMask = { value: t.mask }; s.uniforms.tIn = { value: takenIn }; s.uniforms.gSeason = season; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aD,aE; uniform float uLv; uniform vec4 gSeason; uniform highp sampler2D tIn,tMask;\n${CLOTH}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${GOES_IN} ${BLOW} ${COLLAPSE} if(gSeason.y>.5&&abs(aD.x*255.-${L.LEAVES}.)<.5) transformed=vec3(0.,-9000.,0.); /* fallen leaves cast no shade */`); }; return m; }
+export function townDepth(t: TownTex, lv: number, season: THREE.IUniform) {
+  const m = new THREE.MeshDepthMaterial();
+  m.customProgramCacheKey = () => 'towndepth';
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uLv = { value: lv };
+    s.uniforms.tMask = { value: t.mask };
+    s.uniforms.tIn = { value: takenIn };
+    s.uniforms.gSeason = season;
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>\nattribute vec4 aD,aE; uniform float uLv; uniform vec4 gSeason; uniform highp sampler2D tIn,tMask;\n${CLOTH}`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>\n${GOES_IN} ${BLOW} ${COLLAPSE} if(gSeason.y>.5&&abs(aD.x*255.-${L.LEAVES}.)<.5) transformed=vec3(0.,-9000.,0.); /* fallen leaves cast no shade */`,
+      );
+  };
+  return m;
+}
 /** Sends the corners of a new shape to the graphics chip in pieces, one at each call, and says when all are there. A whole street block at once, up to 7 MB, halted the game for 40 ms. The numbers of the corners stay as they are, because props.ts changes them. */
 export function feed(b: THREE.BufferGeometry, gl: WebGL2RenderingContext) {
-  const to = gl.COPY_WRITE_BUFFER, L = Object.entries(b.attributes as Record<string, THREE.BufferAttribute>).map(([name, a]) => ({ name, a, d: a.array as Float32Array | Int8Array | Uint8Array, buf: gl.createBuffer()! })); let i = 0, at = 0;
-  b.addEventListener('dispose', () => { for (const q of L) gl.deleteBuffer(q.buf); });
+  const to = gl.COPY_WRITE_BUFFER,
+    L = Object.entries(b.attributes as Record<string, THREE.BufferAttribute>).map(([name, a]) => ({
+      name,
+      a,
+      d: a.array as Float32Array | Int8Array | Uint8Array,
+      buf: gl.createBuffer()!,
+    }));
+  let i = 0,
+    at = 0;
+  b.addEventListener('dispose', () => {
+    for (const q of L) gl.deleteBuffer(q.buf);
+  });
   return (room: number) => {
     while (i < L.length && room > 0) {
-      const { d, buf } = L[i], size = d.BYTES_PER_ELEMENT, n = Math.min(d.length - at, Math.ceil(room / size)); gl.bindBuffer(to, buf); if (!at) gl.bufferData(to, d.byteLength, gl.STATIC_DRAW); gl.bufferSubData(to, at * size, d, at, n); at += n; room -= n * size; if (at >= d.length) { i++; at = 0; }
+      const { d, buf } = L[i],
+        size = d.BYTES_PER_ELEMENT,
+        n = Math.min(d.length - at, Math.ceil(room / size));
+      gl.bindBuffer(to, buf);
+      if (!at) gl.bufferData(to, d.byteLength, gl.STATIC_DRAW);
+      gl.bufferSubData(to, at * size, d, at, n);
+      at += n;
+      room -= n * size;
+      if (at >= d.length) {
+        i++;
+        at = 0;
+      }
     }
-    gl.bindBuffer(to, null); if (i < L.length) return false;
-    for (const { name, a, d, buf } of L) b.setAttribute(name, new THREE.GLBufferAttribute(buf, d instanceof Float32Array ? gl.FLOAT : d instanceof Int8Array ? gl.BYTE : gl.UNSIGNED_BYTE, a.itemSize, d.BYTES_PER_ELEMENT as 1 | 4, a.count, a.normalized) as unknown as THREE.BufferAttribute); return true;
+    gl.bindBuffer(to, null);
+    if (i < L.length) return false;
+    for (const { name, a, d, buf } of L)
+      b.setAttribute(
+        name,
+        new THREE.GLBufferAttribute(
+          buf,
+          d instanceof Float32Array ? gl.FLOAT : d instanceof Int8Array ? gl.BYTE : gl.UNSIGNED_BYTE,
+          a.itemSize,
+          d.BYTES_PER_ELEMENT as 1 | 4,
+          a.count,
+          a.normalized,
+        ) as unknown as THREE.BufferAttribute,
+      );
+    return true;
   };
 }
-export function toGeometry(g: Geo) { const b = new THREE.BufferGeometry(); const A = (a: Float32Array | Int8Array | Uint8Array, n: number, norm = false) => { const q = new THREE.BufferAttribute(a, n, norm); q.onUpload(function (this: { array: unknown }) { this.array = null; } as never); return q; }; b.setAttribute('position', A(g.p, 3)); b.setAttribute('normal', A(g.n, 4, true)); b.setAttribute('aUv', A(g.uv, 2)); b.setAttribute('aC', A(g.c, 4, true)); b.setAttribute('aD', A(g.d, 4, true)); b.setAttribute('aE', A(g.e, 4, true)); const ix = g.p.length / 3 < 65536 ? new Uint16Array(g.i) : g.i; b.setIndex(new THREE.BufferAttribute(ix, 1)); b.boundingBox = new THREE.Box3(new THREE.Vector3(g.box[0], g.box[1], g.box[2]), new THREE.Vector3(g.box[3], g.box[4], g.box[5])); b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere()); return b; }
+export function toGeometry(g: Geo) {
+  const b = new THREE.BufferGeometry();
+  const A = (a: Float32Array | Int8Array | Uint8Array, n: number, norm = false) => {
+    const q = new THREE.BufferAttribute(a, n, norm);
+    q.onUpload(function (this: { array: unknown }) {
+      this.array = null;
+    } as never);
+    return q;
+  };
+  b.setAttribute('position', A(g.p, 3));
+  b.setAttribute('normal', A(g.n, 4, true));
+  b.setAttribute('aUv', A(g.uv, 2));
+  b.setAttribute('aC', A(g.c, 4, true));
+  b.setAttribute('aD', A(g.d, 4, true));
+  b.setAttribute('aE', A(g.e, 4, true));
+  const ix = g.p.length / 3 < 65536 ? new Uint16Array(g.i) : g.i;
+  b.setIndex(new THREE.BufferAttribute(ix, 1));
+  b.boundingBox = new THREE.Box3(new THREE.Vector3(g.box[0], g.box[1], g.box[2]), new THREE.Vector3(g.box[3], g.box[4], g.box[5]));
+  b.boundingSphere = b.boundingBox.getBoundingSphere(new THREE.Sphere());
+  return b;
+}
 /** Sagging wires drawn as ribbons that never get thinner than a pixel. seg: x0,y0,z0,x1,y1,z1,drop */
 export function wireMesh(seg: number[], N = 8) {
-  const n = seg.length / 7, p = new Float32Array(n * (N + 1) * 6), d = new Float32Array(n * (N + 1) * 6), s = new Float32Array(n * (N + 1) * 2), ix: number[] = []; let o = 0; const lo = new THREE.Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate();
-  for (let i = 0; i < n; i++) { const q = i * 7, dx = seg[q + 3] - seg[q], dy = seg[q + 4] - seg[q + 1], dz = seg[q + 5] - seg[q + 2], drop = seg[q + 6]; for (let k = 0; k <= N; k++) { const t = k / N, x = seg[q] + dx * t, y = seg[q + 1] + dy * t - 4 * drop * t * (1 - t), z = seg[q + 2] + dz * t, ty = dy - 4 * drop * (1 - 2 * t); for (const e of [-1, 1]) { p.set([x, y, z], o * 3); d.set([dx, ty, dz], o * 3); s[o] = e; o++; } lo.min(_v.set(x, y, z)); hi.max(_v); if (k < N) { const a = o - 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aT', new THREE.BufferAttribute(d, 3)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1)); g.setIndex(ix); g.boundingBox = new THREE.Box3(lo, hi); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return g;
+  const n = seg.length / 7,
+    p = new Float32Array(n * (N + 1) * 6),
+    d = new Float32Array(n * (N + 1) * 6),
+    s = new Float32Array(n * (N + 1) * 2),
+    ix: number[] = [];
+  let o = 0;
+  const lo = new THREE.Vector3(1e9, 1e9, 1e9),
+    hi = lo.clone().negate();
+  for (let i = 0; i < n; i++) {
+    const q = i * 7,
+      dx = seg[q + 3] - seg[q],
+      dy = seg[q + 4] - seg[q + 1],
+      dz = seg[q + 5] - seg[q + 2],
+      drop = seg[q + 6];
+    for (let k = 0; k <= N; k++) {
+      const t = k / N,
+        x = seg[q] + dx * t,
+        y = seg[q + 1] + dy * t - 4 * drop * t * (1 - t),
+        z = seg[q + 2] + dz * t,
+        ty = dy - 4 * drop * (1 - 2 * t);
+      for (const e of [-1, 1]) {
+        p.set([x, y, z], o * 3);
+        d.set([dx, ty, dz], o * 3);
+        s[o] = e;
+        o++;
+      }
+      lo.min(_v.set(x, y, z));
+      hi.max(_v);
+      if (k < N) {
+        const a = o - 2;
+        ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('aT', new THREE.BufferAttribute(d, 3));
+  g.setAttribute('aS', new THREE.BufferAttribute(s, 1));
+  g.setIndex(ix);
+  g.boundingBox = new THREE.Box3(lo, hi);
+  g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+  return g;
 }
 const _v = new THREE.Vector3();
-export function wireMaterial() { const m = new THREE.MeshBasicMaterial({ color: 0x0c0b0b, transparent: true, side: THREE.DoubleSide, depthWrite: false }); m.customProgramCacheKey = () => 'townwire'; m.onBeforeCompile = (s) => { s.uniforms.uPx = m.userData.px = { value: 0.001 }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aT; attribute float aS; uniform float uPx; varying float vA; varying vec2 vE;').replace('#include <project_vertex>', 'vec4 mvPosition=modelViewMatrix*vec4(transformed,1.); vec3 tv=mat3(modelViewMatrix)*aT; vec3 sd=normalize(cross(tv,mvPosition.xyz)); float px=-mvPosition.z*uPx; float hc=max(.011,px*.5), hw=hc+px*.8; vE=vec2(aS*hw,hc)/px; vA=min(1.,.011/hc)*(1.-smoothstep(260.,420.,-mvPosition.z)); mvPosition.xyz+=sd*aS*hw; gl_Position=projectionMatrix*mvPosition;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA; varying vec2 vE;').replace('#include <color_fragment>', 'diffuseColor.a*=vA*smoothstep(vE.y+.8,vE.y-.5,abs(vE.x));'); }; return m; }
+export function wireMaterial() {
+  const m = new THREE.MeshBasicMaterial({ color: 0x0c0b0b, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+  m.customProgramCacheKey = () => 'townwire';
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uPx = m.userData.px = { value: 0.001 };
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 aT; attribute float aS; uniform float uPx; varying float vA; varying vec2 vE;')
+      .replace(
+        '#include <project_vertex>',
+        'vec4 mvPosition=modelViewMatrix*vec4(transformed,1.); vec3 tv=mat3(modelViewMatrix)*aT; vec3 sd=normalize(cross(tv,mvPosition.xyz)); float px=-mvPosition.z*uPx; float hc=max(.011,px*.5), hw=hc+px*.8; vE=vec2(aS*hw,hc)/px; vA=min(1.,.011/hc)*(1.-smoothstep(260.,420.,-mvPosition.z)); mvPosition.xyz+=sd*aS*hw; gl_Position=projectionMatrix*mvPosition;',
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vA; varying vec2 vE;')
+      .replace('#include <color_fragment>', 'diffuseColor.a*=vA*smoothstep(vE.y+.8,vE.y-.5,abs(vE.x));');
+  };
+  return m;
+}
 /** Far window lights: one point each. */
-export function nightPoints(a: Float32Array) { const n = a.length / 4, p = new Float32Array(n * 3), w = new Float32Array(n); for (let i = 0; i < n; i++) { p.set(a.subarray(i * 4, i * 4 + 3), i * 3); w[i] = a[i * 4 + 3]; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aW', new THREE.BufferAttribute(w, 1)); const m = new THREE.PointsMaterial({ color: 0xffa050, size: 1, sizeAttenuation: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); m.customProgramCacheKey = () => 'townnight'; m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aW; varying float vN; uniform float gNight,gHour;').replace('gl_PointSize = size;', 'float dd=-mvPosition.z; gl_PointSize=clamp(1500./dd,1.6,7.)*(.7+aW*.6); vN=aW*smoothstep(.1,.8,gNight)*(aW>.9?1.:smoothstep(0.,.05,' + BED[0] + '.+' + BED[1] + '*fract(aW*37.)-gHour)) /* street lamps burn on, houses go dark one by one */*smoothstep(160.,420.,dd)*clamp(900./dd,.35,1.);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vN;').replace('#include <color_fragment>', 'float rr=length(gl_PointCoord-.5)*2.; diffuseColor.rgb*=mix(vec3(1.,.75,.5),vec3(1.25,1.2,1.1),step(.9,vN)); diffuseColor.rgb*=2.4; diffuseColor.a*=vN*smoothstep(1.,.2,rr);'); }; const o = new THREE.Points(g, m); o.frustumCulled = false; return o; }
+export function nightPoints(a: Float32Array) {
+  const n = a.length / 4,
+    p = new Float32Array(n * 3),
+    w = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    p.set(a.subarray(i * 4, i * 4 + 3), i * 3);
+    w[i] = a[i * 4 + 3];
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  g.setAttribute('aW', new THREE.BufferAttribute(w, 1));
+  const m = new THREE.PointsMaterial({
+    color: 0xffa050,
+    size: 1,
+    sizeAttenuation: false,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  m.customProgramCacheKey = () => 'townnight';
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aW; varying float vN; uniform float gNight,gHour;')
+      .replace(
+        'gl_PointSize = size;',
+        'float dd=-mvPosition.z; gl_PointSize=clamp(1500./dd,1.6,7.)*(.7+aW*.6); vN=aW*smoothstep(.1,.8,gNight)*(aW>.9?1.:smoothstep(0.,.05,' +
+          BED[0] +
+          '.+' +
+          BED[1] +
+          '*fract(aW*37.)-gHour)) /* street lamps burn on, houses go dark one by one */*smoothstep(160.,420.,dd)*clamp(900./dd,.35,1.);',
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vN;')
+      .replace(
+        '#include <color_fragment>',
+        'float rr=length(gl_PointCoord-.5)*2.; diffuseColor.rgb*=mix(vec3(1.,.75,.5),vec3(1.25,1.2,1.1),step(.9,vN)); diffuseColor.rgb*=2.4; diffuseColor.a*=vN*smoothstep(1.,.2,rr);',
+      );
+  };
+  const o = new THREE.Points(g, m);
+  o.frustumCulled = false;
+  return o;
+}

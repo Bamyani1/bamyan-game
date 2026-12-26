@@ -190,13 +190,11 @@ def walk(name, parts, lu, heel=.35, grit=None, sec=.36, lo=90, hi=14000, clean=1
 
 
 ROLL = [1.1, 3.3, 5.4, 7.7, 9.6, 12.2, 14.1, 16.7, 19.2]
-def step_dirt(): walk('step_dirt', [('dirt1', .5, 24, 9), ('dirt3', .3, 10, 5), ('dirtjog', .5, 17, 4)], -25.5, .45, ('climb', ROLL, .14, 900))
 def step_gravel(): walk('step_gravel', [('gravel1', 14, 64, 10), ('gravel3', 1, 41, 8)], -26, .3)
 def step_asphalt(): walk('step_asphalt', [('pave1', .5, 16.5, 7), ('outside2', .5, 32, 7)], -25.5, .3, sec=.3)
 def step_rock(): walk('step_rock', [('stone', .5, 34.5, 14)], -25.7, .35, ('climb', ROLL, .2, 1200), .32)
 def step_wood(): walk('step_wood', [('wood1', .2, 7.8, 5), ('wood3', .5, 25.5, 9)], -25.5, .55, sec=.36, lo=60)
 def step_mud(): walk('step_mud', [('mud', 7, 33, 14)], -25.5, .4, sec=.42, lo=80, hi=3800)
-def run_dirt(): walk('run_dirt', [('dirtrun', 4.8, 10.3, 7), ('dirtjog', .5, 17, 7)], -23.5, .7, ('climb', [t + 20 for t in ROLL], .3, 800), .3)
 def run_gravel(): walk('run_gravel', [('gravelrun', .4, 14, 8), ('sq2', .4, 14, 5)], -24, .55, sec=.3)
 def run_rock(): walk('run_rock', [('hard1', .5, 14, 7), ('stone', .5, 34.5, 5)], -24, .6, ('climb', [t + 20 for t in ROLL], .3, 1000), .3)
 def run_asphalt(): walk('run_asphalt', [('hard1', .5, 14, 7), ('pave1', .5, 16.5, 6)], -24, .55, sec=.28)
@@ -292,7 +290,6 @@ def eng_twostroke_2(): real.motor('eng_twostroke_2', 'moto1', 40, 50, 78.5, 4710
 
 
 # ---------- wind and dry grass ----------
-def wind(): loop('wind', -26, 22, [('gwsteady', 11.5, 60, 9000, 1)], 2.5, 96, .5, 24)
 def wind_high(): loop('wind_high', -24, 20, [('warctic', 6, 80, 11000, 1), ('gwdes', 8, 60, 6000, .5)], 2.5, 96, .4, 26)
 def gust(): loop('gust', -26, 24, [('gwblow', 6, 60, 12000, 1)], 2.5, 96, 0, 27)
 def wheat(): loop('wheat', -28, 14, [('hgrass', .6, 900, 10000, 1), ('gwlight', 8, 500, 9000, .5)], 2, 80, .85, 2.3)

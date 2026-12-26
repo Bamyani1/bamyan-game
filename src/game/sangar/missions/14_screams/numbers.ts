@@ -8,7 +8,8 @@ export const AT_ONCE = {
 /** His men on the hill in all: at the gate and in the yard, and in the two sangars on the path. */
 export const HILL = { gate: 10, low: 4, high: 5 };
 /** Squads of six on the carpet. Three to eight, by the trust the valley has in them; until the saved game knows trust, five. */
-export const SQUADS = 5, SQUAD = 6;
+export const SQUADS = 5,
+  SQUAD = 6;
 type Past = Record<string, number> | undefined;
 /** Gun trucks on Gholghola: two, and one more for each that got through at Zuhak (mission 13 writes `past.trucks`, 0 to 2). */
 export const trucks = (p: Past) => 2 + Math.max(0, Math.min(2, Math.round(p?.trucks ?? 0)));

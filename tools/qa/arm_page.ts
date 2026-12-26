@@ -11,6 +11,13 @@ import { Held, bare, type Eye } from '../../src/combat/arm';
 import type { GunId } from '../../src/combat/types';
 
 THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;';
+{ /* sewn cloth: the inside of a fold does not shade itself, as in core/engine.ts */
+  const C = THREE.ShaderChunk as unknown as Record<string, string>;
+  C.shadowmap_pars_fragment = 'varying vec3 vShadeN;\n' + C.shadowmap_pars_fragment.replace('uniform sampler2DShadow directionalShadowMap', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\nuniform sampler2DShadow directionalShadowMap'); C.shadowmap_pars_vertex = 'varying vec3 vShadeN;\n' + C.shadowmap_pars_vertex;
+  C.shadowmap_vertex = C.shadowmap_vertex.replace('vec4 shadowWorldPosition;', 'vec4 shadowWorldPosition; vShadeN = shadowWorldNormal;');
+  C.lights_fragment_begin = C.lights_fragment_begin.replace('vDirectionalShadowCoord[ i ]', 'vDirectionalShadowCoord[ i ] - ( defined_sewn && ! gl_FrontFacing ? directionalShadowMatrix[ i ] * vec4( normalize( vShadeN ) * 2.0 * directionalLightShadow.shadowNormalBias, 0.0 ) : vec4( 0.0 ) )');
+  C.common += '\n#ifdef SEWN\n#define defined_sewn true\n#else\n#define defined_sewn false\n#endif';
+}
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; shadePass(r); document.body.append(r.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9bccb); const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 300);
 const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.position.set(-4, 7, -3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.1, far: 30 }); sun.shadow.normalBias = 0.01; scene.add(sun, sun.target, new THREE.HemisphereLight(0xbfd4ea, 0x8a7558, 1.1));
@@ -30,7 +37,7 @@ Object.assign(window, {
   /** Plays `d` for some seconds, 60 steps a second, and gives pictures at the times asked for. */
   __play(d: Do, secs: number, shots: number[], see: See[], w: number, h: number) {
     const A = held!, P = { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }, dt = 1 / 60, pics: string[] = [], eye: Eye = { p: new THREE.Vector3(), dir: new THREE.Vector3(), k: d.eye ?? 0 }, yaw = d.yaw ?? 0, pitch = d.pitch ?? 0, v = d.v ?? 0, dir = d.dir ?? 0; sounds.length = 0; T = new Steps(T.s); rig.steps = T; rig.heading = 0; T.duck(!!d.low); rig.squat = d.low ? 0.13 : 0; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0;
-    A.stop(); A.up = !!d.up; A.sights = !!d.sights; A.run = d.run ?? 0; A.wall = d.wall ?? 0; const want = { x: Math.sin(dir) * v, z: Math.cos(dir) * v }, face = v > 0 && !d.up && !d.eye ? dir : yaw, todo = [...(d.at ?? [])]; bare(rig, (d.eye ?? 0) > 0.5);
+    A.stop(); rig.stance = d.up ? 1 : 0.5; A.up = !!d.up; A.sights = !!d.sights; A.run = d.run ?? 0; A.wall = d.wall ?? 0; const want = { x: Math.sin(dir) * v, z: Math.cos(dir) * v }, face = v > 0 && !d.up && !d.eye ? dir : yaw, todo = [...(d.at ?? [])]; bare(rig, (d.eye ?? 0) > 0.5);
     rig.foresee = (B) => { Steps.times.forEach((t, i) => { ease(P.vx, P.ax, want.x, 0.17, t, o); B[i * 3] = P.x + o[0]; ease(P.vz, P.az, want.z, 0.17, t, o); B[i * 3 + 1] = P.z + o[0]; turn(P.yaw, P.w, face, 0.16, t, q); B[i * 3 + 2] = q[0]; }); };
     for (let n = 0; n <= secs * 60; n++) {
       const t = n * dt; while (todo.length && todo[0][0] <= t) { const [, k] = todo.shift()!; if (k === 'fire') A.fire(); else A.work(k, k === 'work' ? A.gun.gap : k === 'empty' ? A.gun.load.empty : A.gun.load.time); }
@@ -39,12 +46,13 @@ Object.assign(window, {
       if (shots.some((s) => s >= t && s < t + dt - 1e-9)) for (const s of see) {
         r.setSize(w, h); cam.aspect = w / h; cam.fov = s.fov ?? 30; H.set(P.x, s.look ?? 1.15, P.z); sun.target.position.copy(H); sun.position.set(P.x - 4, 7, P.z - 3); D.copy(A.dir).applyAxisAngle(THREE.Object3D.DEFAULT_UP, P.yaw);
         if (s.eye) { cam.position.copy(eye.p); rig.root.localToWorld(cam.position); cam.lookAt(H.copy(cam.position).add(D)); } else if (s.shoulder) { const [b, x] = s.shoulder; cam.position.set(P.x, (d.low ? 1.14 : 1.56), P.z).addScaledVector(D, -b).add(E.set(-Math.cos(yaw) * x, 0, Math.sin(yaw) * x)); cam.lookAt(H.copy(cam.position).add(D)); }
-        else { const a = (s.from ?? 0) + P.yaw; cam.position.set(P.x - Math.sin(a) * (s.dist ?? 3), s.up ?? 1.5, P.z - Math.cos(a) * (s.dist ?? 3)); cam.lookAt(H); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); r.render(scene, cam); pics.push(r.domElement.toDataURL('image/jpeg', 0.92));
+        else { const a = (s.from ?? 0) + P.yaw; cam.position.set(P.x - Math.sin(a) * (s.dist ?? 3), s.up ?? 1.5, P.z - Math.cos(a) * (s.dist ?? 3)); cam.lookAt(H); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const L = (window as { __layers?: (draw: () => string) => string[] }).__layers, draw = (kind = 'image/jpeg') => { r.render(scene, cam); return r.domElement.toDataURL(kind, 0.92); }; if (L) pics.push(...L(() => draw('image/png'))); else pics.push(draw());
       }
     }
     return pics;
   },
   __meshes: () => rig.full.map((m) => [m.name, (m.material as THREE.Material).name, m.geometry.index!.count / 3]),
+  __rig: () => rig,
   __time: (id: GunId) => GUNS[id].load.empty,
   /** How far each palm stays from its place, metres. */ __miss: () => rig.palms.map((p) => p.miss),
 });

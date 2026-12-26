@@ -5,7 +5,7 @@ One mind for both sides. It only uses what `Fighter`, `Soldier` and `Combat` in 
 | File | What it does |
 |---|---|
 | `ground.ts` | Map of the ground around the player, 120 m across, grown in slices of 0.9 ms a frame: where one can walk (several floors too), what hides a man up to the hip or the head, what a foe sees from where he is thought to be. Answers three questions: `way`, `places`, `cover` |
-| `senses.ts` | Eyes (cone, light, crouching, 0.3 to 2.5 s until he is sure) and ears (steps 2.6 / 6 / 12 / 21 m) |
+| `senses.ts` | Eyes (cone, light, crouching, 0.3 to 2.5 s until he is sure) and ears (`carry`: crouched 2.6 or 3.2 m, upright 6 / 12 / 21; over the sights as walking). The ring on the screen uses the same `steps` |
 | `squad.ts` | Up to eight men who share what they know: who goes round, who comes nearer, who goes up to somebody without a gun, who throws, when they fall back, where they search |
 | `fair.ts` | How many aim at one man, and which shots may hit him |
 | `mind.ts` | One man. Everything he does is a generator; one `yield` is one frame |
@@ -35,6 +35,10 @@ The player chooses easy, normal or hard (`../levels.ts`, one table for all of Sa
 - At most `most` aim at him. The gun comes up 0.75 to 1.1 s before the first shot (`signs`, kind `aim`, `k` from 0 to 1).
 - The first shot after he came out goes by, and they need 3.5 s until they hit as well as they can. At least 0.9 s lie between two hits, more when he crouches or cannot see the man.
 - Whoever sees him first calls out, and only then do the others know.
+- They say it first and do it then: 0.5 s before they go round, nearer or back, 0.4 s before they load, 1.1 s before they throw. `g.on('combat:shout', ({ by, say, to }) => …)` hears all of it: the words of `Cry`, and `run`, `hold`, `search`, `give_up`, which have no voice yet. `to` is the place he means. "There he is" comes from every man who sees him for the first time or after 8 s, at most twice in 3 s.
+- A bullet close by makes a man duck (`flinch.ts` `near`); with `nerve` under 0.35 he does not aim for 0.8 s.
+- In a squad of three or more one of the last two may give up (`giveUp`, thought about once in a fight, every second time): gun down, hands up, he walks away. From his word on `alive` is false, so count beaten men by `alive`, not by `person.down`. Never a man with a `post`. A scene that needs the last man sets `giveUp: false`.
+- A man with `fire: 'hold'` neither loads nor shoots. Sent with `take('press')` he comes up to 1.3 m, where he kicks (`src/fight/close.ts`), and he stays at it.
 - Bullets close to a man keep his head down (`nerve`), so firing at a wall helps.
 - Nobody comes nearer than 8 m on purpose as long as he shoots. Somebody who stays in one place and does not shoot back is not left there: after 9 to 18 s (20 to 29 s if he had a gun before) one of them walks up to him, and nearer after every burst, down to 3.5 m. A bullet, or 6 m more between them, and that one stops. Without a leader they do nothing new for 5 s. A third left: they fall back, and come again after a while.
 
@@ -44,4 +48,8 @@ The player chooses easy, normal or hard (`../levels.ts`, one table for all of Sa
 
 Read for ideas, nothing copied: yuka and dive (MIT) have no cover and no squads; `@alife-sdk/ai` (MIT) wants cover points set by hand; recast (MIT) adds 340 KB for a map that knows no cover. The numbers follow talks about Uncharted 2, F.E.A.R., Halo and The Last of Us.
 
-`node tools/qa/soldiers.mjs --place post|bazaar|village` (some minutes, a browser): the same in the running game with `../soldier.ts`, six against three and the hero. What each did, what it costs, and pictures from 4 m; `--bare` leaves the pictures out.
+`node tools/qa/soldiers.mjs --place post|bazaar|village` (some minutes, a browser; three side by side ran out of 16 GB): the same in the running game with `../soldier.ts`, six against three and the hero. What each did, what it costs, and pictures from 4 m; `--bare` leaves the pictures out. It lists every call with its act and the seconds between. `--row duck,give_up,fists` draws one man in eight stills instead.
+
+## Without shots, and at night
+- `rules.miss`: seconds until a calm man misses a mate who fell without a sound. He calls, goes there, and from the moment he stands before him all of them search. 0, the default: never.
+- Men who may not shoot (`fire: 'hold'`) don't queue: where one is at the player already, the next comes from the other side. Before a raised gun they run from side to side.

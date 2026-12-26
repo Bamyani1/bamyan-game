@@ -56,8 +56,8 @@
 "takes": 1
 },
 "step_dirt": {
-"slot": 0.4,
-"takes": 18
+"slot": 0.445986,
+"takes": 14
 },
 "step_grass": {
 "slot": 0.421995,
@@ -386,7 +386,7 @@
 "wind": {
 "loop": [
 0.12,
-22.0
+40.0
 ]
 },
 "wind_high": {
@@ -448,7 +448,7 @@
 "crickets": {
 "loop": [
 0.12,
-11.0
+40.0
 ]
 },
 "bazaar": {
@@ -1112,7 +1112,7 @@
 "takes": 2
 },
 "run_dirt": {
-"slot": 0.366009,
+"slot": 0.345986,
 "takes": 14
 },
 "run_gravel": {
@@ -1604,5 +1604,172 @@
 "horse_call": {
 "slot": 1.54,
 "takes": 2
-}
+},
+"own_ak": {
+"slot": 0.381995,
+"takes": 8
+},
+"own_ak_work": {
+"slot": 0.211995,
+"takes": 6
+},
+"own_ak_tail": {
+"slot": 1.971995,
+"takes": 8
+},
+"own_ak_low": {
+"slot": 0.301995,
+"takes": 5
+},
+"own_ak_dry": {
+"slot": 0.241995,
+"takes": 4
+},
+"own_ak_out": {
+"slot": 0.741995,
+"takes": 4
+},
+"own_ak_in": {
+"slot": 0.641995,
+"takes": 4
+},
+"own_ak_bolt": {
+"slot": 0.791995,
+"takes": 4
+},
+"own_ak_draw": {
+"slot": 0.791995,
+"takes": 4
+},
+"own_ak_away": {
+"slot": 0.841995,
+"takes": 4
+},
+"own_ak_raise": {
+"slot": 0.421995,
+"takes": 5
+},
+"own_ak_rattle": {
+"slot": 0.301995,
+"takes": 8
+},
+"own_hit": {
+"slot": 0.141995,
+"takes": 4
+},
+"own_hit_last": {
+"slot": 0.451995,
+"takes": 4
+},
+"foe_run": {
+"slot": 0.311995,
+"takes": 11
+},
+"foe_run_soft": {
+"slot": 0.311995,
+"takes": 12
+},
+"foe_step": {
+"slot": 0.341995,
+"takes": 10
+},
+"foe_step_soft": {
+"slot": 0.361995,
+"takes": 12
+},
+"own_hand": {
+"slot": 0.301995,
+"takes": 5
+},
+"own_haul": {
+"slot": 0.641995,
+"takes": 5
+},
+"own_drop": {
+"slot": 0.401995,
+"takes": 5
+},
+"own_drop_soft": {
+"slot": 0.401995,
+"takes": 5
+},
+"own_drop_wood": {
+"slot": 0.401995,
+"takes": 5
+},
+"own_step_bags": {
+"slot": 0.341995,
+"takes": 8
+},
+"own_step_roof": {
+"slot": 0.321995,
+"takes": 9
+},
+"radio_on": {
+"slot": 0.291995,
+"takes": 3
+},
+"radio_off": {
+"slot": 0.187007,
+"takes": 3
+},
+"car_brake": {
+"slot": 1.331995,
+"takes": 3
+},
+"car_handbrake": {
+"slot": 0.541995,
+"takes": 3
+},
+"lamp_switch": {
+"slot": 0.201995,
+"takes": 3
+},
+"foe_ak": {
+"slot": 0.341995,
+"takes": 10
+},
+"own_kaka": {
+"slot": 0.541995,
+"takes": 7
+},
+"own_kaka_work": {
+"slot": 0.241995,
+"takes": 4
+},
+"own_kaka_tail": {
+"slot": 2.841995,
+"takes": 5
+},
+"own_kaka_dry": {
+"slot": 0.261995,
+"takes": 3
+},
+"own_kaka_bolt": {
+"slot": 1.041995,
+"takes": 4
+},
+"own_kaka_clip": {
+"slot": 1.241995,
+"takes": 3
+},
+"own_kaka_draw": {
+"slot": 0.891995,
+"takes": 4
+},
+"own_kaka_away": {
+"slot": 0.841995,
+"takes": 4
+},
+"own_kaka_raise": {
+"slot": 0.461995,
+"takes": 4
+},
+"fire_big": {
+"loop": [
+0.12,
+40.0
+]
+},
+"act_end": {}
 }

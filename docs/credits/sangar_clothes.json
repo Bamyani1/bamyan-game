@@ -1,0 +1,26 @@
+[
+ {
+  "what": "Jan's sewn clothes (tools/characters/sew)",
+  "title": "MakeHuman base mesh, targets and weights, from the add-on MPFB 2.0.18",
+  "author": "MakeHuman team",
+  "link": "https://static.makehumancommunity.org/mpfb.html",
+  "licence": "CC0 1.0",
+  "changes": "fitted to Jan's bones, as the body on which the clothes are draped; it is not drawn in the game"
+ },
+ {
+  "what": "Jan's sewn clothes (tools/characters/sew)",
+  "title": "Rough Linen",
+  "author": "colormass (photography), Rico Cilliers (processing)",
+  "link": "https://polyhaven.com/a/rough_linen",
+  "licence": "CC0 1.0",
+  "changes": "made even, coloured and baked into shirt, trousers and scarf"
+ },
+ {
+  "what": "Jan's sewn clothes (tools/characters/sew)",
+  "title": "Caban",
+  "author": "colormass (photography), Rico Cilliers (processing)",
+  "link": "https://polyhaven.com/a/caban",
+  "licence": "CC0 1.0",
+  "changes": "made even, coloured and baked into the waistcoat"
+ }
+]

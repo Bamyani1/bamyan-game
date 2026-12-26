@@ -3,16 +3,67 @@ import * as THREE from 'three';
 import type { Maps } from './bake';
 import { DU, HHI, HLO, type Frame } from './lib';
 /** A texture set with its mean linear colour. */
-export interface TexSet { col: THREE.Texture | null; nor: THREE.Texture | null; arm: THREE.Texture | null; avg: THREE.Vector3 }
-export interface RockShared { proj: { value: number }; sun: { value: THREE.Vector3 }; env: { value: number }; lamp: { value: number } }
+export interface TexSet {
+  col: THREE.Texture | null;
+  nor: THREE.Texture | null;
+  arm: THREE.Texture | null;
+  avg: THREE.Vector3;
+}
+export interface RockShared {
+  proj: { value: number };
+  sun: { value: THREE.Vector3 };
+  env: { value: number };
+  lamp: { value: number };
+}
 export const shared = (): RockShared => ({ proj: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) }, env: { value: 1 }, lamp: { value: 1 } });
-export function rockMaterial(s: RockShared, m: Maps | null, big: Frame, small: Frame, kind: 'rock' | 'mud' | 'way', t1: TexSet, t2: TexSet): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); mat.shadowSide = THREE.DoubleSide; mat.name = 'heritage-' + kind; mat.userData.snow = true; const fr = (f: Frame) => [new THREE.Vector4(f.ox, f.y0, f.oz, 0), new THREE.Vector4(f.tx, f.tz, f.nx, f.nz)]; const B = fr(big), S = fr(small);
-  const U: Record<string, THREE.IUniform> = { rCol: { value: t1.col }, rNor: { value: t1.nor }, rArm: { value: t1.arm }, rAvg: { value: t1.avg }, sCol: { value: t2.col }, sNor: { value: t2.nor }, sArm: { value: t2.arm }, sAvg: { value: t2.avg }, uProj: s.proj, uSun: s.sun, uEnv: s.env, uLamp: s.lamp, uWay: { value: kind === 'way' ? 1 : 0 }, bO: { value: B[0] }, bA: { value: B[1] }, sO: { value: S[0] }, sA: { value: S[1] } }; if (m) Object.assign(U, { tFa: { value: m.a }, tFb: { value: m.b }, uExt: { value: new THREE.Vector3(m.w * DU, HHI - HLO, m.U + 1) } });
-  mat.defines = { FLAT: m ? '.3*smoothstep(.3,.6,tone)*(1.-inn)' : '0.', TONE: 'vec3(.96,.905,.815)', ...(mat.defines ?? {}), ...(m ? { FACE: 1 } : {}) }; mat.customProgramCacheKey = () => (m ? 'heritage-rock' : 'heritage-mud'); /* walls and path are one program: uWay tells them apart */
+export function rockMaterial(
+  s: RockShared,
+  m: Maps | null,
+  big: Frame,
+  small: Frame,
+  kind: 'rock' | 'mud' | 'way',
+  t1: TexSet,
+  t2: TexSet,
+): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  mat.shadowSide = THREE.DoubleSide;
+  mat.name = 'heritage-' + kind;
+  mat.userData.snow = true;
+  const fr = (f: Frame) => [new THREE.Vector4(f.ox, f.y0, f.oz, 0), new THREE.Vector4(f.tx, f.tz, f.nx, f.nz)];
+  const B = fr(big),
+    S = fr(small);
+  const U: Record<string, THREE.IUniform> = {
+    rCol: { value: t1.col },
+    rNor: { value: t1.nor },
+    rArm: { value: t1.arm },
+    rAvg: { value: t1.avg },
+    sCol: { value: t2.col },
+    sNor: { value: t2.nor },
+    sArm: { value: t2.arm },
+    sAvg: { value: t2.avg },
+    uProj: s.proj,
+    uSun: s.sun,
+    uEnv: s.env,
+    uLamp: s.lamp,
+    uWay: { value: kind === 'way' ? 1 : 0 },
+    bO: { value: B[0] },
+    bA: { value: B[1] },
+    sO: { value: S[0] },
+    sA: { value: S[1] },
+  };
+  if (m) Object.assign(U, { tFa: { value: m.a }, tFb: { value: m.b }, uExt: { value: new THREE.Vector3(m.w * DU, HHI - HLO, m.U + 1) } });
+  mat.defines = { FLAT: m ? '.3*smoothstep(.3,.6,tone)*(1.-inn)' : '0.', TONE: 'vec3(.96,.905,.815)', ...(mat.defines ?? {}), ...(m ? { FACE: 1 } : {}) };
+  mat.customProgramCacheKey = () => (m ? 'heritage-rock' : 'heritage-mud'); /* walls and path are one program: uWay tells them apart */
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 k; attribute vec2 pn; varying vec4 vK; varying vec3 vWp, vGn; varying vec2 vUh, vPn;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvWp=position; vGn=normal; vK=k; vUh=uv; vPn=vec2(0.,1.);\n#ifdef FACE\nvPn=pn;\n#endif`).replace('#include <uv_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute vec4 k; attribute vec2 pn; varying vec4 vK; varying vec3 vWp, vGn; varying vec2 vUh, vPn;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWp=position; vGn=normal; vK=k; vUh=uv; vPn=vec2(0.,1.);\n#ifdef FACE\nvPn=pn;\n#endif`)
+      .replace('#include <uv_vertex>', '');
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
       varying vec4 vK; varying vec3 vWp, vGn; varying vec2 vUh, vPn; uniform sampler2D rCol,rNor,rArm,sCol,sNor,sArm; uniform vec3 rAvg,sAvg,uSun; uniform float uProj,uEnv,uLamp,uWay; uniform vec4 bO,bA,sO,sA; vec3 gN; float gR,gOcc,gSh,gLamp,gOpen=0.,gSun=1.; vec3 gGlow; uniform float gDay;
       #ifdef FACE
       uniform sampler2D tFa,tFb; uniform vec3 uExt;
@@ -24,8 +75,11 @@ export function rockMaterial(s: RockShared, m: Maps | null, big: Frame, small: F
       float rb(vec2 p,float w,float t,float r){ vec2 q=vec2(abs(p.x)-w+r,p.y-t+r); return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
       float oB(vec2 p){ return rb(p,mix(11.3-.026*p.y,7.1,smoothstep(31.,49.,p.y)),58.6,6.9); } float oS(vec2 p){ float w=p.y<25.?7.9-.022*p.y:mix(7.35,5.85,smoothstep(25.,30.,p.y))-max(0.,p.y-30.)*.075; return max(abs(p.x)-w,p.y-40.2+p.x*p.x*.034); }
       vec3 tri(sampler2D t,vec3 p,vec3 w){ vec3 c=vec3(0.); if(w.x>.02)c+=w.x*texture2D(t,p.zy).rgb; if(w.y>.02)c+=w.y*texture2D(t,p.xz).rgb; if(w.z>.02)c+=w.z*texture2D(t,p.xy).rgb; return c; }
-      vec3 trin(sampler2D t,vec3 p,vec3 w,float s){ vec3 r=vec3(0.); vec3 q; if(w.x>.02){ q=texture2D(t,p.zy).xyz*2.-1.; r+=w.x*vec3(0.,q.y,q.x)*s; } if(w.y>.02){ q=texture2D(t,p.xz).xyz*2.-1.; r+=w.y*vec3(q.x,0.,q.y)*s; } if(w.z>.02){ q=texture2D(t,p.xy).xyz*2.-1.; r+=w.z*vec3(q.x,q.y,0.)*s; } return r; }`)
-      .replace('#include <map_fragment>', /* glsl */ `
+      vec3 trin(sampler2D t,vec3 p,vec3 w,float s){ vec3 r=vec3(0.); vec3 q; if(w.x>.02){ q=texture2D(t,p.zy).xyz*2.-1.; r+=w.x*vec3(0.,q.y,q.x)*s; } if(w.y>.02){ q=texture2D(t,p.xz).xyz*2.-1.; r+=w.y*vec3(q.x,0.,q.y)*s; } if(w.z>.02){ q=texture2D(t,p.xy).xyz*2.-1.; r+=w.z*vec3(q.x,q.y,0.)*s; } return r; }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `
       vec3 P=vWp;
       #ifndef FACE
       if(uWay>.5){ /* the outer metre of the path breaks up into grains, so it has no straight edge against the hill */ float e=smoothstep(2.02,2.56,abs(vUh.x)+(v3(P*.9)-.5)*.45), g=v3(P*vec3(21.,1.,21.))*.6+v3(P*vec3(53.,1.,53.)+9.)*.4; if(g<e*.95-.03) discard; }
@@ -73,9 +127,16 @@ export function rockMaterial(s: RockShared, m: Maps | null, big: Frame, small: F
       al=mix(al,vec3(.03,.026,.022),soot*.8*smoothstep(.2,.7,mid+soot*.4)); al*=mix(.4,1.,smoothstep(.1,.85,cav)); al=mix(al,al*.14+vec3(.012,.007,.003),open); gSh*=1.-.9*open; occ*=mix(.35,1.,cav)*(1.-.9*open); diffuseColor.rgb=al*TONE; gN=n; gR=clamp(ar.g,.72,1.); gOcc=occ; gOpen=open; gLamp=vK.z;
       #ifndef FACE
       if(uWay<.5) { diffuseColor.rgb*=vec3(1.05,1.1,1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.12,1.,.84),.42); }
-      #endif`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
-      .replace('#include <lights_fragment_begin>', '#define SUN_CUT\n#include <lights_fragment_begin>').replace('#include <aomap_fragment>', /* glsl */ `float lowS=smoothstep(.42,.08,uSun.y)*smoothstep(-.06,.02,uSun.y)*gDay; /* low sun turns the rock golden, and the lit valley warms its shade */ reflectedLight.directDiffuse*=gSh*mix(vec3(1.),vec3(1.32,1.02,.72),lowS*(1.-vK.x)); reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.42,1.16,.9),lowS*(1.-vK.x)); reflectedLight.directSpecular*=gSh*.5; float oE=mix(1.,uEnv,step(gOcc,.9)*vK.x); reflectedLight.indirectDiffuse*=gOcc*oE; reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.62,.5,.39),gDay*(1.-vK.x)); /* by day the shade of the cliff is deep, and brown from the sunlit ground below */ reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.92,1.,1.14),vK.x); reflectedLight.indirectDiffuse*=mix(mix(vec3(1.12,.99,.97),vec3(1.16,.98,.92),vK.x),vec3(1.18,.97,.82),smoothstep(.2,.9,gN.y)); reflectedLight.indirectSpecular*=gOcc*gOcc*.6;
-      if(vK.x>.5){ reflectedLight.indirectDiffuse+=material.diffuseColor*(vec3(1.,.7,.42)*gLamp*gLamp*uLamp*1.35+vec3(.15,.13,.108)*(1.-gOcc)*mix(.15,1.,max(gDay,smoothstep(1.02,1.15,uEnv))) /* thrown back by the walls: from daylight, or lamps for who is inside */); } reflectedLight.indirectDiffuse+=material.diffuseColor*gGlow*3.2+vec3(.085,.056,.034)*gOpen*gDay; /* daylight that finds its way in and out again: brown, not black */`);
-  }; return mat;
+      #endif`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
+      .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
+      .replace('#include <lights_fragment_begin>', '#define SUN_CUT\n#include <lights_fragment_begin>')
+      .replace(
+        '#include <aomap_fragment>',
+        /* glsl */ `float lowS=smoothstep(.42,.08,uSun.y)*smoothstep(-.06,.02,uSun.y)*gDay; /* low sun turns the rock golden, and the lit valley warms its shade */ reflectedLight.directDiffuse*=gSh*mix(vec3(1.),vec3(1.32,1.02,.72),lowS*(1.-vK.x)); reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(1.42,1.16,.9),lowS*(1.-vK.x)); reflectedLight.directSpecular*=gSh*.5; float oE=mix(1.,uEnv,step(gOcc,.9)*vK.x); reflectedLight.indirectDiffuse*=gOcc*oE; reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.62,.5,.39),gDay*(1.-vK.x)); /* by day the shade of the cliff is deep, and brown from the sunlit ground below */ reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.92,1.,1.14),vK.x); reflectedLight.indirectDiffuse*=mix(mix(vec3(1.12,.99,.97),vec3(1.16,.98,.92),vK.x),vec3(1.18,.97,.82),smoothstep(.2,.9,gN.y)); reflectedLight.indirectSpecular*=gOcc*gOcc*.6;
+      if(vK.x>.5){ reflectedLight.indirectDiffuse+=material.diffuseColor*(vec3(1.,.7,.42)*gLamp*gLamp*uLamp*1.35+vec3(.15,.13,.108)*(1.-gOcc)*mix(.15,1.,max(gDay,smoothstep(1.02,1.15,uEnv))) /* thrown back by the walls: from daylight, or lamps for who is inside */); } reflectedLight.indirectDiffuse+=material.diffuseColor*gGlow*3.2+vec3(.085,.056,.034)*gOpen*gDay; /* daylight that finds its way in and out again: brown, not black */`,
+      );
+  };
+  return mat;
 }

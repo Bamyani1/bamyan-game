@@ -46,5 +46,5 @@ if R.get('strips'):  # strands of a white beard, darker at the roots
     c = np.array([1., .91, .79]) * R['strips'] * np.clip(.05 + 1.05 * l, 0, 1.15)[..., None] * (1 - root * [.28, .40, .50]); wear['beard'] = np.dstack([c ** (1 / 2.2), t[..., 3]])
 if R.get('hat'): wear['hat'] = load(f'{base_dir}/{base}_hat_c.webp') * np.array(R['hat']) ** (1 / 2.2)  # the same cloth in another colour
 for k, t in wear.items(): Image.fromarray((np.clip(t, 0, 1) * 255).astype(np.uint8)).save(f'{out}/{who}_{k}_c.webp', quality=90, method=6)
-for o in parts: kind = o.name.split('.')[0].split('_')[-1]; o.more = dict(like=o.name, **(dict(c=f('c'), n=f('n'), orm=f('orm')) if kind == 'head' else dict(c=f'{out}/{who}_{kind}_c.webp') if kind in wear else {})); o.name = f'{who}_{kind}'
+for o in parts: kind = o.name.split('.')[0].split('_')[-1]; o.more = dict(like=o.name, **(dict(c=f('c'), n=f('n'), orm=f('orm')) if kind == 'head' else dict(c=f'{out}/{who}_{kind}_c.webp') if kind in wear else {})); o.name = o.name if R.get('to') and kind in ('cap', 'hat') else f'{who}_{kind}'
 write(f'{out}/{who}.json', parts); print([(o.name, len(o.ix)) for o in parts])
