@@ -3,6 +3,7 @@
 import numpy as np
 
 from fall import fall, skin
+from wear import Sheet, Surface, flap, patch
 
 WAIST, HEM = 0.985, 0.212
 CROTCH = 0.735
@@ -81,3 +82,27 @@ def flat(p, suit, z0):
         u = u * 0.48 + (0.01 if s > 0 else 0.51)
         out.append(np.c_[u, (z0[f] - 0.10) / 0.90])
     return out
+
+
+def finish(p):
+    """Thigh pockets with pleats and flaps, knee panels, waistband, fly and back pocket flaps."""
+    S, q, n = Surface(p), p.points, p.normals()
+    on = lambda half: lambda t: (t + np.pi) / (2 * np.pi) * 0.48 + half
+    v = lambda z: (z - 0.10) / 0.90
+    pleats = lambda u, t: 0.006 * np.sin(np.pi * u) ** 0.5 * np.sin(np.pi * np.clip(t, 0, 1)) ** 0.6 - 0.0045 * sum(np.exp(-(((u - c) / 0.035) ** 2)) for c in (0.34, 0.66)) * np.clip(t * 6, 0, 1)
+    out = []
+    for half in (0.01, 0.51):
+        u = on(half)
+        line = lambda a: lambda z, a=a: u(a)
+        out.append(patch("knee", S, line(0.42), line(2.75), v(0.276), v(0.515), 40, 40, 0.0014, sink=0.002))
+        out.append(patch("pocket", S, line(-0.85), line(0.95), v(0.535), v(0.715), 40, 26, 0.0035, shape=pleats))
+        out.append(flap("flap", S, u(-0.90), u(1.0), v(0.735), 0.058 / 0.9, thick=0.0105, corner=0.012 / 0.9))
+    a = np.arctan2(q[:, 0], -q[:, 1])
+    top = q[:, 2] > 0.90
+    band = Sheet(p, np.c_[np.where(a < 0, a + 2 * np.pi, a), q[:, 2]], top)
+    out.append(patch("band", band, lambda z: 0.03, lambda z: 2 * np.pi - 0.03, WAIST - 0.038, WAIST - 0.001, 90, 5, 0.003, sink=0.002))
+    front, back = Sheet(p, q[:, [0, 2]], (n[:, 1] < 0.1) & (q[:, 2] > 0.78)), Sheet(p, q[:, [0, 2]], (n[:, 1] > -0.1) & (q[:, 2] > 0.78))
+    out.append(patch("fly", front, lambda z: 0.0, lambda z: 0.034 * min(1, ((z - 0.835) / 0.03 + 0.02)) ** 0.5, 0.836, WAIST - 0.04, 8, 20, 0.0018, sink=0.002))
+    for s in (1, -1):
+        out.append(flap("back", back, *sorted((s * 0.052, s * 0.142)), 0.868, 0.036, thick=0.004, corner=0.008))
+    return dict(cotton=[p] + out)

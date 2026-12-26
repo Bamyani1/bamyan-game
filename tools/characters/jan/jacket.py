@@ -4,7 +4,7 @@ import numpy as np
 
 import poses
 from fall import fall, skin
-from wear import Piece, Sheet, button, grid, patch, up
+from wear import Piece, Sheet, button, flap, grid, patch, up
 
 HEM, BAND, CUFF = 0.845, 0.055, 0.062
 # the open front, from the look: height, right edge, left edge
@@ -69,7 +69,7 @@ def make(suit, pose, bodies):
     # trunk: a straight, boxy cut
     z = q[:, 2]
     H = [0.84, 0.90, 1.00, 1.10, 1.20, 1.30, 1.38, 1.44]
-    wide, deep = np.interp(z, H, [0.178, 0.180, 0.180, 0.182, 0.188, 0.190, 0.17, 0.10]), np.interp(z, H, [0.128, 0.130, 0.128, 0.128, 0.130, 0.130, 0.11, 0.08])
+    wide, deep = np.interp(z, H, [0.196, 0.197, 0.194, 0.192, 0.192, 0.190, 0.168, 0.10]), np.interp(z, H, [0.128, 0.130, 0.128, 0.128, 0.130, 0.130, 0.11, 0.08])
     mid = np.interp(z, H, [0.010, 0.010, 0.006, 0.004, 0.008, 0.012, 0.014, 0.014])
     dx, dy = q[:, 0], q[:, 1] - mid
     r = np.hypot(dx, dy) + 1e-9
@@ -86,8 +86,8 @@ def make(suit, pose, bodies):
         far = np.linalg.norm(J[f"{S}_Forearm"] - J[f"{S}_UpperArm"]) + np.linalg.norm(J[f"{S}_Hand"] - J[f"{S}_Forearm"])
         d = q - c
         rad = np.linalg.norm(d, axis=1)
-        goal = np.interp(t / far, [0, 0.15, 0.35, 0.55, 0.80, 0.93, 1.0], [0.078, 0.076, 0.070, 0.066, 0.060, 0.054, 0.050])
-        a = c + d / np.maximum(rad, 1e-9)[:, None] * np.maximum(rad + 0.010, goal)[:, None]
+        goal = np.interp(t / far, [0, 0.15, 0.35, 0.55, 0.80, 0.93, 1.0], [0.066, 0.064, 0.059, 0.056, 0.052, 0.049, 0.047])
+        a = c + d / np.maximum(rad, 1e-9)[:, None] * np.maximum(rad + 0.008, goal)[:, None]
         k = (smooth((sleeve - 0.45) / 0.5) * (q[:, 0] * s > 0))[:, None]
         out = out * (1 - k) + a * k
     p.points = out
@@ -126,7 +126,7 @@ def make(suit, pose, bodies):
         A /= np.linalg.norm(A, axis=-1, keepdims=True)
         way = np.abs((d * A[S, (t > 0.5).astype(int)]).sum(1))
         arm = np.interp(t, [0, 0.15, 0.35, 0.5, 0.6, 0.75, 0.86, 0.90, 1], [1.0, 1.02, 1.05, 1.10, 1.09, 1.10, 1.14, 1.0, 1.0])
-        body = np.interp(m[:, 2], [HEM, HEM + BAND, HEM + 0.10, 1.1, 1.3, 1.45], [1.0, 1.0, 1.05, 1.035, 1.02, 1.0])
+        body = np.interp(m[:, 2], [HEM, HEM + BAND, HEM + 0.10, 1.1, 1.3, 1.45], [1.0, 1.0, 1.045, 1.025, 1.0, 1.0])
         return 1 + (arm - 1) * way * on + (body - 1) * np.abs(d[:, 2]) * (1 - on)
 
     b, bn = skin(*bodies)
@@ -182,13 +182,13 @@ def collar(p):
     mid = np.array([0, 0.012])
     O = B[:, :2] - mid
     O /= np.linalg.norm(O, axis=1, keepdims=True)
-    tip = np.abs(2 * s - 1) ** 3  # 1 at the two points of the collar
+    tip = np.abs(2 * s - 1) ** 2.4  # 1 at the two points of the collar
     side = np.sign(2 * s - 1)
-    fall_ = 0.052 + 0.036 * tip
+    fall_ = 0.054 + 0.030 * tip
     rows = [(-0.003, 0.0), (-0.004, 0.010), (-0.003, 0.020), (0.000, 0.028), (0.005, 0.032), (0.011, 0.031)]
     pts = []
     for o, h in rows:
-        h = h * (1 - 0.35 * tip)
+        h = h * (1 - 0.8 * tip**2)
         pts.append(np.c_[B[:, :2] + O * (o + 0.004), B[:, 2] + h - 0.004])
     crest = pts[-1]
     # the fall goes outwards and down; at the points it runs sideways over the chest
@@ -197,7 +197,7 @@ def collar(p):
 
     tree = BVHTree.FromPolygons(p.points.tolist(), p.faces)
     down = np.c_[O * 0.75, np.full(N, -1.0)]
-    down += np.c_[side * tip * 1.0, -0.25 * tip, 0.1 * tip]
+    down += np.c_[side * tip * 1.7, -0.25 * tip, 0.35 * tip]
     down /= np.linalg.norm(down, axis=1, keepdims=True)
     for k in np.linspace(0, 1, 8)[1:]:
         q = crest + down * (fall_ * k)[:, None]
@@ -254,7 +254,7 @@ def finish(p, suit):
     for s, k in ((-1, 1), (1, 2)):
         edge = lambda t, k=k: z(t, k)
         # front edge, a double strip of 3 cm
-        cloth.append(patch(f"strip{k}", F, (lambda t: edge(t) - 0.031) if s < 0 else (lambda t: edge(t) + 0.0012), (lambda t: edge(t) - 0.0012) if s < 0 else (lambda t: edge(t) + 0.031), HEM + BAND + 0.002, 1.385, 5, 40, 0.0022, sink=0.002))
+        cloth.append(patch(f"strip{k}", F, (lambda t: edge(t) - 0.031) if s < 0 else (lambda t: edge(t) + 0.0012), (lambda t: edge(t) - 0.0012) if s < 0 else (lambda t: edge(t) + 0.031), HEM + BAND + 0.002, 1.418, 5, 40, 0.0022, sink=0.002))
         # chest pocket with a pointed flap
         x0, x1 = (-0.166, -0.105) if s < 0 else (0.098, 0.159)
         lo, hi, c = 1.155, 1.268, 0.012
@@ -326,23 +326,6 @@ def suit_length(suit):
     J = suit.joint
     a = np.linalg.norm(J["L_Forearm"] - J["L_UpperArm"])
     return a, a + np.linalg.norm(J["L_Hand"] - J["L_Forearm"])
-
-
-def flap(name, sheet, x0, x1, top, high, point, thick):
-    """A pocket flap that runs to a point in the middle."""
-    nu, nv = 13, 7
-    u, v = np.linspace(0, 1, nu), np.linspace(0, 1, nv)
-    low = high - point * np.abs(2 * u - 1) ** 1.2
-    uv = np.stack([np.tile(x0 + (x1 - x0) * u, nv), (top - v[:, None] * low[None]).ravel()], 1)
-    p, n, w = sheet.at(uv)
-    i = np.arange(nu * nv).reshape(nv, nu)
-    rim = np.r_[i[0], i[1:, -1], i[-1, :-1][::-1], i[1:-1, 0][::-1]]
-    drop = np.r_[np.full(nu, thick + 0.003), np.full(len(rim) - nu, 0.0022)]
-    faces = [f[::-1] for f in grid(nu, nv)] + [[int(rim[a]), int(rim[(a + 1) % len(rim)]), nu * nv + (a + 1) % len(rim), nu * nv + a] for a in range(len(rim))]
-    out = Piece(name, np.r_[p + n * thick, p[rim] + n[rim] * (thick - drop[:, None])], faces, np.r_[w, w[rim]], sheet.p.names)
-    f = np.r_[uv, uv[rim]]
-    out.uv = [f[g] for g in out.faces]
-    return out
 
 
 def p_uv(p):

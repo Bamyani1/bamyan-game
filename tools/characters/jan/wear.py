@@ -191,7 +191,16 @@ class Sheet(Surface):
         self.tree = cKDTree(self.tuv.mean(1))
 
 
-def patch(name, sheet, left, right, low, high, nu=14, nv=16, thick=0.003, puff=0.0, sink=0.004, steps=None):
+def facing(p, normal):
+    """Turns all faces the way of the cloth below."""
+    f = p.faces[len(p.faces) // 3]
+    a, b, c = p.points[f[0]], p.points[f[1]], p.points[f[2]]
+    if np.cross(b - a, c - a) @ normal[f[0]] < 0:
+        p.faces, p.uv = [f[::-1] for f in p.faces], [u[::-1] for u in p.uv]
+    return p
+
+
+def patch(name, sheet, left, right, low, high, nu=14, nv=16, thick=0.003, puff=0.0, sink=0.004, steps=None, shape=None):
     """A sewn-on piece of cloth: between two edges (functions of height), raised by `thick`, its rim sunk into the cloth below."""
     v = np.linspace(0, 1, nv) if steps is None else np.asarray(steps, float)
     nv = len(v)
@@ -201,6 +210,8 @@ def patch(name, sheet, left, right, low, high, nu=14, nv=16, thick=0.003, puff=0
     uv = np.stack([L[:, None] + (R - L)[:, None] * u, np.repeat(V[:, None], nu, 1)], -1).reshape(-1, 2)
     p, n, w = sheet.at(uv)
     lift = thick + puff * (np.sin(np.pi * v)[:, None] * np.sin(np.pi * u)).ravel() ** 0.5
+    if shape:
+        lift = lift + shape(*np.meshgrid(u, v)).ravel()
     top = p + n * lift[:, None]
     i = np.arange(nu * nv).reshape(nv, nu)
     rim = np.r_[i[0], i[1:, -1], i[-1, :-1][::-1], i[1:-1, 0][::-1]]
@@ -209,10 +220,28 @@ def patch(name, sheet, left, right, low, high, nu=14, nv=16, thick=0.003, puff=0
     k, m = nu * nv, len(rim)
     faces += [[rim[a], k + a, k + (a + 1) % m, rim[(a + 1) % m]] for a in range(m)]
     out = Piece(name, np.r_[top, under], [[int(a) for a in f] for f in faces], np.r_[w, w[rim]], sheet.p.names)
-    flat = np.stack([uv[:, 0], uv[:, 1]], 1)
-    flat = np.r_[flat, flat[rim]]
+    flat = np.r_[uv, uv[rim]]
     out.uv = [flat[f] for f in out.faces]
-    return out
+    return facing(out, n)
+
+
+def flap(name, sheet, left, right, top, high, point=0.0, thick=0.005, corner=0.0):
+    """A pocket flap hanging from `top`, with a point in the middle or its two corners cut."""
+    nu, nv = 15, 7
+    u, v = np.linspace(0, 1, nu), np.linspace(0, 1, nv)
+    side = np.abs(2 * u - 1)
+    low = high - point * side**1.2 - corner * np.clip((side - 0.8) / 0.2, 0, 1)
+    uv = np.stack([np.tile(left + (right - left) * u, nv), (top - v[:, None] * low[None]).ravel()], 1)
+    p, n, w = sheet.at(uv)
+    i = np.arange(nu * nv).reshape(nv, nu)
+    rim = np.r_[i[0], i[1:, -1], i[-1, :-1][::-1], i[1:-1, 0][::-1]]
+    drop = np.r_[np.full(nu, thick + 0.003), np.full(len(rim) - nu, 0.0022)]
+    m = len(rim)
+    faces = grid(nu, nv) + [[int(rim[a]), nu * nv + a, nu * nv + (a + 1) % m, int(rim[(a + 1) % m])] for a in range(m)]
+    out = Piece(name, np.r_[p + n * thick, p[rim] + n[rim] * (thick - drop[:, None])], [[int(a) for a in f] for f in faces], np.r_[w, w[rim]], sheet.p.names)
+    f = np.r_[uv, uv[rim]]
+    out.uv = [f[g] for g in out.faces]
+    return facing(out, n)
 
 
 def button(name, at, normal, up_, size, names, weights, high=0.0035):
