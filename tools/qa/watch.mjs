@@ -149,6 +149,8 @@ function stage({ JAN, UNTIL, BEAT, LANE }) {
         on = pic && i === n - 1;
         await __clock.step();
         if (BEAT) beat();
+        /* nobody goes on looking into the sky he has shot at */ if (!g.input.mouse.right && !B.scene() && Math.abs(P.camera.pitch) > 0.35)
+          P.camera.pitch *= 0.95;
         css(1000 / 60);
         t += 1 / 60;
       }
