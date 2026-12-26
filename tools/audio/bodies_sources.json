@@ -13,20 +13,6 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/391/391448_7280678-hq.mp3"
  },
- "stick_a": {
-  "title": "Medium Stick Whooshes, Multiple Takes 01",
-  "author": "HECKFRICKER",
-  "link": "https://freesound.org/s/728718/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/728/728718_12863902-hq.mp3"
- },
- "stick_b": {
-  "title": "Medium Stick Whooshes, Multiple Takes 02",
-  "author": "HECKFRICKER",
-  "link": "https://freesound.org/s/728719/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/728/728719_12863902-hq.mp3"
- },
  "rustle": {
   "title": "Cloth Rustle 8.wav",
   "author": "zazz.sound.design",
@@ -69,26 +55,12 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/837/837948_15708273-hq.mp3"
  },
- "tent": {
-  "title": "Fabric Flapping",
-  "author": "IENBA",
-  "link": "https://freesound.org/s/701647/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/701/701647_9616576-hq.mp3"
- },
  "paving_run": {
   "title": "paving_17c_boots_run.wav",
   "author": "sturmankin",
   "link": "https://freesound.org/s/273116/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/273/273116_4181170-hq.mp3"
- },
- "jacket_w": {
-  "title": "Leather Jacket Wooshes",
-  "author": "jtnewlin13",
-  "link": "https://freesound.org/s/349863/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/349/349863_5765365-hq.mp3"
  },
  "concrete_run": {
   "title": "Running Concrete",
@@ -124,13 +96,6 @@
   "link": "https://freesound.org/s/389678/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/389/389678_6861640-hq.mp3"
- },
- "land_a": {
-  "title": "Landing On The Ground [6]",
-  "author": "SoundDesignForYou",
-  "link": "https://freesound.org/s/646663/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/646/646663_13085623-hq.mp3"
  },
  "land_b": {
   "title": "Feet Landing On Ground",
@@ -173,5 +138,145 @@
   "link": "https://freesound.org/s/273409/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/273/273409_4181170-hq.mp3"
+ },
+ "tug": {
+  "title": "Rope tug with a dog",
+  "author": "Geekilee",
+  "link": "https://freesound.org/s/690708/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/690/690708_14527368-hq.mp3"
+ },
+ "bark_a": {
+  "title": "Dog bark",
+  "author": "rodrigocswm",
+  "link": "https://freesound.org/s/449490/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/449/449490_8667144-hq.mp3"
+ },
+ "bark_b": {
+  "title": "Barking - Solo 1",
+  "author": "unfa",
+  "link": "https://freesound.org/s/245114/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/245/245114_1038806-hq.mp3"
+ },
+ "panting": {
+  "title": "dog panting.wav",
+  "author": "keweldog",
+  "link": "https://freesound.org/s/181767/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/181/181767_3153523-hq.mp3"
+ },
+ "gravel_walk": {
+  "title": "Isolated footstep sounds on gravel // Walking on rough gravel road // 18 takes",
+  "author": "ser%C3%B8ut%C5%8Dnin--depriv%C9%99d",
+  "link": "https://freesound.org/s/854495/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/854/854495_7157894-hq.mp3"
+ },
+ "gravel_river": {
+  "title": "footsteps river gravel",
+  "author": "Yuval",
+  "link": "https://freesound.org/s/205994/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/205/205994_770707-hq.mp3"
+ },
+ "gravel_stones": {
+  "title": "Footsteps Gravel Stones - Walk",
+  "author": "Vrymaa",
+  "link": "https://freesound.org/s/825854/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/825/825854_13973196-hq.mp3"
+ },
+ "grass_boots": {
+  "title": "Footsteps_Mountain_Boots_Grass_Mono.wav",
+  "author": "Nox_Sound",
+  "link": "https://freesound.org/s/556042/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/556/556042_9250976-hq.mp3"
+ },
+ "wood_boots": {
+  "title": "Boot Footsteps on wooden surface",
+  "author": "jb_stems",
+  "link": "https://freesound.org/s/614291/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/614/614291_1056843-hq.mp3"
+ },
+ "mud_deep": {
+  "title": "Mud Footsteps",
+  "author": "Ultra-Edward",
+  "link": "https://freesound.org/s/840086/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/840/840086_16786392-hq.mp3"
+ },
+ "snow_walk": {
+  "title": "Footsteps Snow 2 - Walk & run",
+  "author": "Vrymaa",
+  "link": "https://freesound.org/s/773740/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/773/773740_13973196-hq.mp3"
+ },
+ "splash_walk": {
+  "title": "Splashing Footsteps Shallow Water",
+  "author": "ChristopherJngs",
+  "link": "https://freesound.org/s/861369/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/861/861369_8154783-hq.mp3"
+ },
+ "paving": {
+  "title": "paving_17a_boots_walk.wav",
+  "author": "sturmankin",
+  "link": "https://freesound.org/s/273071/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/273/273071_4181170-hq.mp3"
+ },
+ "rock_run": {
+  "title": "Footsteps Rock - Wet boots, walk & run",
+  "author": "Vrymaa",
+  "link": "https://freesound.org/s/770085/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/770/770085_13973196-hq.mp3"
+ },
+ "carpet_boots": {
+  "title": "carpet_17a_boots_walk.wav",
+  "author": "sturmankin",
+  "link": "https://freesound.org/s/271906/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/271/271906_4181170-hq.mp3"
+ },
+ "soil_shuffle": {
+  "title": "soil_17b_boots_shuffle_tap.wav",
+  "author": "sturmankin",
+  "link": "https://freesound.org/s/278923/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/278/278923_4181170-hq.mp3"
+ },
+ "stomps": {
+  "title": "Splashing Stomps Impacts Shallow Water",
+  "author": "ChristopherJngs",
+  "link": "https://freesound.org/s/861370/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/861/861370_8154783-hq.mp3"
+ },
+ "swoops": {
+  "title": "Swoops for fight etc",
+  "author": "McLPyt",
+  "link": "https://freesound.org/s/432336/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/432/432336_8767683-hq.mp3"
+ },
+ "smacks": {
+  "title": "smacks.wav",
+  "author": "shanedk",
+  "link": "https://freesound.org/s/420736/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/420/420736_4492133-hq.mp3"
+ },
+ "grabs": {
+  "title": "Clothes/Fabric Grab",
+  "author": "Takimeko",
+  "link": "https://freesound.org/s/846612/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/846/846612_9603502-hq.mp3"
  }
 }
