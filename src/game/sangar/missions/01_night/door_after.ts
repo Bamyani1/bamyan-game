@@ -9,14 +9,13 @@ import type { V3 } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { COUNT } from '../../words';
-import { facing, go, latif, Low, ready, type Cast } from './door_cast';
+import { facing, FIRE, go, latif, Low, ready, type Cast } from './door_cast';
 import { FAR, from, Title, turns } from './door_place';
 import { AFTER, GOAL, LABEL, LATER, NEAR, STAND, STORE_SAY, type Goal } from './door_words';
 import { DOWN } from './place';
 import { at, begin, chat, goal, near, night, on, say, soon, there } from './night';
 /** Where the two sit, by the fire beside the house. */
-const FIRE = { x: -38.6, z: -161.4 },
-  HIS = { x: -40.3, z: -159.1 },
+const HIS = { x: -40.3, z: -159.1 },
   MINE = { x: -41.1, z: -160 },
   /** seconds on hands and knees before he can stand up */ KNEES = 12;
 /** Takes it, from the ground or on his feet. False: he did something else first. */

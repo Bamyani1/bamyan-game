@@ -34,6 +34,8 @@ export interface Cast {
   /** loaded, all of them */ there: Promise<void>;
 }
 const cast = (m: Run) => m.data.door as Cast | undefined;
+/** The fire beside the house. */
+export const FIRE = { x: -38.6, z: -161.4 };
 /** Behind the truck, where they climb onto its bed. */
 export const TAIL = { x: TRUCK.x - Math.sin(TRUCK.yaw) * 3.4, z: TRUCK.z - Math.cos(TRUCK.yaw) * 3.4 };
 
@@ -148,12 +150,12 @@ export function go(m: Run, q: Person, way: P2[], speed = 1.3): Promise<void> {
   });
 }
 /** Where from he comes: out of the picture, with a free way to the hero, as far off as there is room. */
-export function behind(m: Run): P2 {
+export function behind(m: Run, far = true): P2 {
   const g = m.g,
     P = g.player,
     back = P.camera.yaw + Math.PI,
     o = P.position.clone().setY(P.position.y + 0.9);
-  for (const l of [8, 6.5, 5, 4])
+  for (const l of far ? [8, 6.5, 5, 4] : [4.5, 3.8, 3])
     for (const a of [0, 0.5, -0.5, 0.95, -0.95]) {
       const w = V(Math.sin(back + a), 0, Math.cos(back + a));
       if (g.physics.raycast(o, w, l + 0.5, SOLID | G.PROP | G.VEHICLE)) continue;
@@ -168,7 +170,7 @@ function open(m: Run, p: P2, c: Cast) {
   const g = m.g,
     y = g.world.floorAt(p.x, p.z),
     d = c.house.at;
-  if ((p.x - d.x) * Math.sin(d.yaw) + (p.z - d.z) * Math.cos(d.yaw) < 1.6) return false;
+  if ((p.x - d.x) * Math.sin(d.yaw) + (p.z - d.z) * Math.cos(d.yaw) < 1.6 || flat(p, FIRE) < 3.2) return false;
   const free = (q: P2, up: number, short: number, mask: number) => {
     const o = V(p.x, y + 0.5, p.z),
       w = V(q.x, y + up, q.z).sub(o),

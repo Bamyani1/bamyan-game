@@ -2,6 +2,7 @@ import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import { mood } from '../../../../actors/moods';
 import { combat } from '../../../../combat';
+import { G, SOLID } from '../../../../core/physics';
 import type { CameraShot } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
@@ -44,13 +45,26 @@ export const door: Step[] = [taken, store, fire];
 /** He stands before the house with the door in sight. */
 async function sees(m: Run, c: Cast) {
   await m.guard(c.there);
-  const d = c.house.at;
-  let t = 0;
+  const d = c.house.at,
+    P = m.g.player,
+    leaf = V(from(d, 0.45, 0).x, c.house.y + 1.3, from(d, 0.45, 0).z),
+    way = V();
+  let t = 0,
+    seen = 0;
   await m.until((dt) => {
-    const p = m.g.player.position,
-      out = (p.x - d.x) * Math.sin(d.yaw) + (p.z - d.z) * Math.cos(d.yaw);
+    const p = P.position,
+      out = (p.x - d.x) * Math.sin(d.yaw) + (p.z - d.z) * Math.cos(d.yaw),
+      l = way
+        .copy(leaf)
+        .sub(p)
+        .setY(leaf.y - p.y - 1.5)
+        .length(),
+      a = Math.atan2(way.x, way.z) - P.camera.yaw;
     t += dt;
-    return t > 1.2 && out > 1.4 && near(m, d, OPENS);
+    if (t < 1.2 || out < 1.4 || !near(m, d, OPENS)) return false;
+    /* before his eyes, not behind their truck */ const free = !m.g.physics.raycast(V(p.x, p.y + 1.5, p.z), way.divideScalar(l), l, SOLID | G.VEHICLE);
+    seen = free && (Math.cos(a) > 0.8 || l < 3) ? seen + dt : 0;
+    return seen > 0.25;
   });
   m.g.ui.unmark('goal');
   m.goal(null);
@@ -103,7 +117,7 @@ async function opens(m: Run, c: Cast) {
   });
   const run = () => {
     comes = true;
-    const p = behind(m);
+    const p = behind(m, !now);
     t.position.set(p.x, g.world.floorAt(p.x, p.z), p.z);
     t.floor = null;
     t.through = 1e9;
