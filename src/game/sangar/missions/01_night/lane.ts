@@ -17,7 +17,7 @@ import { wolfOn } from '../../pieces/wolf_on';
 import { ready as readyDoor } from './door_cast';
 import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
-import { hardy } from './lane_fists';
+import { hardy } from '../../pieces/hardy';
 import { hammers, trembles } from './lane_house';
 import type { Line } from '../../words';
 import { KEYS, LOST, MEN_SAY, NAME, SAY } from './lane_words';

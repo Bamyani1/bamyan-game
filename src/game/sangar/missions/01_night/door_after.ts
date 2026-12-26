@@ -475,7 +475,9 @@ async function talk(m: Run, l: Person, title: Title, two: Both) {
       },
       do: () => {
         soon(m, 0.9, () => title.show('SANGAR', true));
-        /* far off in the hills, once: he is alive */ soon(m, 3.6, () => g.audio.play('wolf_howl', { pos: V(-60, g.world.heightAt(-90, -120) + 60, -210) }));
+        /* from the hills in the west, where the caves are, once: he is alive */ soon(m, 3.6, () =>
+          g.audio.play('wolf_howl', { pos: V(-215, g.world.heightAt(-90, -120) + 55, -125) }),
+        );
         soon(m, 7.2, () => title.hide());
       },
     },

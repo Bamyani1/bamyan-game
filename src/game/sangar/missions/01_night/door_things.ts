@@ -23,6 +23,17 @@ const swirl = once(() =>
     }),
   ),
   glass = once(() => std(0xffffff, 0.08, { map: swirl(), emissive: 0xffffff, emissiveMap: swirl(), emissiveIntensity: 0.16 })),
+  cloth = once(() => {
+    const t = canvasTex(64, 320, (x) => {
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, 64, 320);
+      x.fillStyle = 'rgba(40,16,16,.45)';
+      for (const y of [14, 22, 34, 286, 298, 306]) x.fillRect(0, y, 64, 4);
+      x.fillStyle = 'rgba(0,0,0,.07)';
+      for (let i = 0; i < 320; i += 2) x.fillRect(0, i, 64, 1);
+    });
+    return std(SCARF, 1, { map: t, side: THREE.DoubleSide });
+  }),
   tea = once(() => std(0xb4531a, 0.12, { emissive: 0x7a2c08, emissiveIntensity: 0.5 })),
   china = once(() => std(0xe6e2d6, 0.4)),
   paper = once(() => {
@@ -40,10 +51,33 @@ const swirl = once(() =>
     return std(0xffffff, 0.95, { map: t });
   });
 const SIZE = 0.015;
+/** Blue glass with a white and an orange thread in it. Qader and he played with it as boys. */
+export const marbleOf = () => mesh(new THREE.SphereGeometry(SIZE, 20, 14), glass());
+/** The wine red of Enayat's scarf. */
+export const SCARF = 0xb0483c;
+/** His scarf where it fell: a long cloth in folds, about 0.6 m across, lying on the ground at y 0. */
+export function scarfOf() {
+  const L = 1.5,
+    B = 0.3,
+    geo = new THREE.PlaneGeometry(B, L, 14, 90),
+    p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getY(i) / L + 0.5,
+      v = p.getX(i) / B,
+      /* it lies in one loose loop */ a = u * 5.2 - 0.6,
+      r = 0.17 + 0.06 * Math.sin(u * 7),
+      w = v * B * (0.62 + 0.22 * Math.sin(u * 11 + 1)),
+      fold = 0.5 + 0.5 * Math.sin(v * 15 + u * 9),
+      over = Math.max(0, u - 0.82) * 0.12;
+    p.setXYZ(i, Math.cos(a) * (r + w) + (u - 0.5) * 0.12, 0.006 + 0.028 * fold * (1 - 1.6 * v * v) + over, Math.sin(a) * (r + w));
+  }
+  geo.computeVertexNormals();
+  return mesh(geo, cloth());
+}
 /** Out of somebody's hand onto the ground, two small jumps, and then it rolls until it lies at `to`. */
 export function marble(m: Run, from: V3, to: V3) {
   const g = m.g,
-    o = mesh(new THREE.SphereGeometry(SIZE, 20, 14), glass()),
+    o = marbleOf(),
     a = V(from.x, to.y, from.z),
     /* it comes down a little nearer to him */ b = a.clone().lerp(to, 0.22),
     high = Math.max(0.2, from.y - to.y),

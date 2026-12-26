@@ -1,3 +1,4 @@
+import { soon } from '../../pieces/soon';
 import { combat } from '../../../../combat';
 import { next, VERSIONS } from '../../../../core/next';
 import * as THREE from 'three';
@@ -47,17 +48,7 @@ export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pa
 /** Gorgak runs ahead on this way, from the point he has not passed yet, and waits where he loses sight of him. */
 export const leads = (m: Run, way: { x: number; z: number }[]) => ahead(m, night(m).dog, way);
 export const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
-/** A little later, on the clock of the game. */
-export const soon = (m: Run, secs: number, f: () => void) => {
-  let t = 0,
-    d = false;
-  m.each((dt) => {
-    if (!d && (t += dt) >= secs) {
-      d = true;
-      f();
-    }
-  }, true);
-};
+export { soon };
 /** A place on the ground. */
 export const on = (m: Run, p: { x: number; z: number }, up = 0) => V(p.x, m.g.world.floorAt(p.x, p.z) + up, p.z);
 /** Stands there, looking that way. */
