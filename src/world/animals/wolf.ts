@@ -151,6 +151,31 @@ function strips(buf: ArrayBuffer, at: number, [o, n]: [number, number]) {
   return even(g);
 }
 
+/** A line on the skin from the nape to the withers, 5 cm to the left of the middle, where a hand lies: corners of the skin, and how thick the coat stands there. */
+const NAPE = [0.5, 0.45, 0.4, 0.35, 0.3, 0.25],
+  THICK = [0.012, 0.014, 0.018, 0.022, 0.024, 0.022],
+  lines = new WeakMap<THREE.BufferGeometry, number[]>();
+function nape(g: THREE.BufferGeometry) {
+  const P = g.getAttribute('position');
+  let l = lines.get(g);
+  if (!l) {
+    l = NAPE.map((z) => {
+      let best = 0,
+        top = -1e9;
+      for (let i = 0; i < P.count; i++) {
+        const y = P.getY(i) - 4 * hypot(P.getX(i) - 0.05, P.getZ(i) - z);
+        if (y > top) {
+          top = y;
+          best = i;
+        }
+      }
+      return best;
+    });
+    lines.set(g, l);
+  }
+  return l;
+}
+
 /** One way of holding himself; angles in radians, + tips forward or to his left, lengths in metres. */
 const CH = [
   'y',
@@ -258,6 +283,7 @@ export class Wolf {
   /** tail wags */ glad = 0;
   /** what he looks at in the world, or null */ eye: V | null = null;
   /** what he takes with his teeth while he eats, in the world */ food: V | null = null;
+  /** 0..1 a hand lies on his neck, and it gives way */ press = 0;
   /** height of the ground at a place */ ground: (x: number, z: number, y: number) => number = () => 0;
   /** in the air: 0 as he leaves the ground .. 1 as he lands; null on his feet */ air: number | null = null;
   /** paws that touched the ground in this step */ steps: { x: number; y: number; z: number; fore: boolean }[] = [];
@@ -266,6 +292,7 @@ export class Wolf {
   private bones: File['bones'] = [];
   private id = new Map<string, number>();
   private bind: V[] = [];
+  /** the same joint on the other side */ private other: number[] = [];
   private p: V[] = [];
   private q: Q[] = [];
   private sk!: THREE.Skeleton;
@@ -309,6 +336,7 @@ export class Wolf {
       this.p.push(new THREE.Vector3(...b));
       this.q.push(new THREE.Quaternion());
     });
+    this.other = f.bones.map(([n], i) => this.id.get(n.replace(/^([FH])L_/, '$1R_').replace(/_L$/, '_R')) ?? i);
     for (const [fore, s] of [
       [true, 'L'],
       [true, 'R'],
@@ -608,6 +636,8 @@ export class Wolf {
       if (this.actT >= ACTS[this.act]) this.act = null;
       else this.perform(o, this.act, this.actT, st);
     }
+    o.neck1 += 0.08 * this.press;
+    o.head -= 0.05 * this.press;
     if (this.air !== null) this.fly(o, this.air);
     this.gaze(dt, o);
     this.settle(dt, o);
@@ -1064,6 +1094,43 @@ export class Wolf {
       _r.makeTranslation(-this.bind[i].x, -this.bind[i].y, -this.bind[i].z);
       _m.multiply(_r).toArray(M, i * 16);
     }
+  }
+  /** Where a palm lies on his coat, 0 at the nape .. 1 at the withers, on his left (1) or right (-1): hair ends stand up between the fingers. `n`: the way out of his skin. */
+  coat(u: number, side: number, out: V, n: V) {
+    const g = this.f.geo.skin,
+      l = nape(g),
+      k = clamp(u, 0, 1) * (l.length - 1),
+      i = min(l.length - 2, Math.floor(k)),
+      P = g.getAttribute('position'),
+      N = g.getAttribute('normal'),
+      J = g.getAttribute('skinIndex'),
+      W = g.getAttribute('skinWeight');
+    out.set(0, 0, 0);
+    n.set(0, 0, 0);
+    for (const [q, w] of [
+      [i, 1 - k + i],
+      [i + 1, k - i],
+    ]) {
+      const v = l[q];
+      for (let c = 0; c < 4; c++) {
+        const e = w * W.getComponent(v, c),
+          j = side < 0 ? this.other[J.getComponent(v, c)] : J.getComponent(v, c);
+        if (!e) continue;
+        /* he is the same on both sides, but his neck may be turned: the corner of the left is laid over to the right before it is moved */ _a.set(
+          P.getX(v) * side,
+          P.getY(v),
+          P.getZ(v),
+        )
+          .sub(this.bind[j])
+          .applyQuaternion(this.q[j])
+          .add(this.p[j]);
+        _b.set(N.getX(v) * side, N.getY(v), N.getZ(v)).applyQuaternion(this.q[j]);
+        out.addScaledVector(_a.addScaledVector(_b, THICK[q]), e);
+        n.addScaledVector(_b, e);
+      }
+    }
+    n.normalize().applyAxisAngle(Y, this.yaw);
+    return out.multiplyScalar(this.scale).applyAxisAngle(Y, this.yaw).add(this.position);
   }
   /** Place of a joint in the world, for hands that stroke him, for sounds and for what he holds. */
   joint(n: string, out: V) {
