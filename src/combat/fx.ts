@@ -618,9 +618,12 @@ export class Fx {
       p[o + LONG] = (0.045 + 0.02 * k) * r * high * rnd(0.8, 1.3);
     }
     this.dye(piece(GLOW, 0.2 * r, 0.01, 0, 0, 0, 0.55, 0), [1, 0.55, 0.22]);
-    /* well ahead of the hand: right beside it cloth would burn out to white */ _q.copy(at).addScaledVector(dir, 0.5);
+    /* well ahead of the hand: right beside it cloth would burn out to white */ _q.copy(at).addScaledVector(
+      dir,
+      Math.min(0.5, Math.max(0, this.open(at, dir.x, dir.y, dir.z, 0.7) - 0.2)),
+    );
     _q.y += 0.12;
-    this.lit(_q, 17 * (weak ? 0.6 : 1), 0.034, 11);
+    this.lit(_q, 17 * (weak ? 0.6 : 1) * this.soft(_q, dir), 0.034, 11);
     const o = this.puff(WISP, _q.copy(at).addScaledVector(dir, 0.1), rnd(0.5, 0.8), 0.03, rnd(0.14, 0.2), 3.2, 0.09 - 0.055 * k, pick(16), 24 + pick(8));
     this.go(o, dir, rnd(2, 4));
     p[o + DRAG] = 6;
@@ -631,6 +634,22 @@ export class Fx {
     this.mouth.copy(at);
     this.smoulder = 0;
     this.hold(at, dir);
+  }
+  /** 0..1 for a lamp close to a wall: its light falls with the distance to the power of 1.7, so the wall never gets more than from 1 m away. */
+  private soft(p: V3, dir: V3) {
+    across(dir);
+    let d = 1;
+    for (const [a, r, u] of [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, -1, 0],
+      [0.7, 0.7, 0],
+      [0.7, -0.7, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+    ])
+      d = Math.min(d, this.open(p, dir.x * a + _r.x * r + _u.x * u, dir.y * a + _r.y * r + _u.y * u, dir.z * a + _r.z * r + _u.z * u, 1));
+    return Math.max(0.1, d) ** 1.7;
   }
   /** The view moved on: the flame goes along with the barrel, in this picture. */
   hold(at: V3, dir: V3) {
