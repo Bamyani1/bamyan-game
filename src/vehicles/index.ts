@@ -784,7 +784,7 @@ export function create(g: Game): System {
           )
             tgt = null;
           /* his own motorbike is the goal: no offer of the car that waits beside it */ return (
-            !!tgt && !(tgt.locked && (g.player.crouching /* he hides behind it */ || (g.player as unknown as { gun?: object | null }).gun))
+            !!tgt && !(tgt.locked && (g.player.crouching /* he hides behind it */ || (g.player as unknown as { gun?: object | null }).gun || g.audio.mood === 'chase'))
           );
         },
         run: () => {
