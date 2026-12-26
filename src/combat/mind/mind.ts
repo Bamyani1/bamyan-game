@@ -233,6 +233,7 @@ export class Mind {
   }
   /** Not in a fight yet: who is that over there? */
   private notice(now: number) {
+    if (this.wakeT >= 0) return;
     for (const t of this.senses.traces.values()) {
       if (t.sure >= 1) {
         if (this.quietT < 0) {
@@ -600,11 +601,13 @@ export class Mind {
         } else yield;
         continue;
       }
-      const r = yield* this.answer(w.ground.way(s.position, k.at));
+      /* the last steps straight at him: the map knows no place close beside a wall or a cart */ const p = s.position,
+        short = bare && flat(p, k.at) < 4 && !w.ground.wall(p.x, p.y + 0.5, p.z, k.at.x, k.at.y + 0.5, k.at.z),
+        r = short ? { way: [{ x: k.at.x, z: k.at.z }] } : yield* this.answer(w.ground.way(p, k.at));
       if (!r?.way.length) {
         s.low(false);
         s.look(k.at);
-        if (yield* this.wait(1.5, all)) continue;
+        if ((yield* this.wait(1.5, all)) || bare) continue;
         break;
       }
       this.doing = 'close';
