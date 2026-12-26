@@ -28,6 +28,7 @@ export interface Own {
   held: Held;
   rounds: number;
   spare: number;
+  /** empty for good: it stays on his back */ spent?: boolean;
 }
 const V = () => new THREE.Vector3(),
   UP = new THREE.Vector3(0, 1, 0),

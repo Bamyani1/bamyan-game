@@ -128,7 +128,7 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         k = step((0.93 - y) / 0.1);
         low = step((0.76 - y) / 0.11);
         const t = Math.atan2(x, z),
-          cut = step(((made ? 0.87 : 0.8) - y) / 0.06),
+          cut = step(((made ? 0.77 : 0.8) - y) / 0.06),
           fore = front ? front[i] : z > 0.005;
         let d = 1e9;
         ROUND.forEach((r, j) => {
@@ -274,7 +274,7 @@ function plan(def: CharDef): Plan | null {
       leg,
     };
   });
-  plans.set(B, (r = { strips, turn, legs, pel, u, slim: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 0.8 : 1 }));
+  plans.set(B, (r = { strips, turn, legs, pel, u, slim: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 0.88 : 1 }));
   return r;
 }
 

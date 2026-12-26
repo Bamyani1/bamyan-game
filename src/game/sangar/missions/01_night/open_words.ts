@@ -41,9 +41,9 @@ export const GOAL = {
   radio: [['Listen to the radio'], ['It stands by the lamp, here in the yard']],
   look: [['Go to the yard gate'], [`${WOLF.name} hears something. Look down into the valley`], [N, 'Something is out there. From the gate we can see it.']],
   down: [ROAD, ['Round the wall, down through the fields and over the stream'], [N, 'Down through the fields and over the stream.']],
-  run: [ROAD, [`${MATE.name} needs you. His house is across the river`], [N, 'Round the house, down through the fields and over the stream.']],
+  run: [ROAD, [`Your friend ${MATE.name} needs you. His house is across the river`], [N, 'Round the house, down through the fields and over the stream.']],
   corner: [ROAD, ['Go between the houses in front of you'], [N, 'Between the houses, to the road.']],
-  trucks: [['Hide behind the corner'], ['Stay low until all five trucks have passed'], [N, "Get down behind the corner. They mustn't see us."]],
+  trucks: [['Hide behind the corner of this house'], ['Trucks are coming. Go to the marked corner and stay low'], [N, "Get down behind the corner. They mustn't see us."]],
   road: [
     ['Go to the river near the west bridge'],
     ['Cross the main road and go behind the big house'],
@@ -64,6 +64,8 @@ export const GOAL = {
   bank: [['Wait behind the house'], ['The light is on the bank. Let it pass'], [N, 'Not yet. The light.']],
   bank_go: [STREET, ['Now! Round the last house'], [N, 'Now. Round the last house.']],
 } satisfies Record<string, Goal>;
+/** While they roll past him. */
+export const PASSED = (n: number, of: number): Pair => [`Stay low. ${n} of ${of} trucks have passed`];
 export const TEACH = {
   give: ['{E} to give him the bread'],
   walk: ['{W}{A}{S}{D} to walk, {Mouse} to look'],
@@ -78,6 +80,7 @@ export const TIP = {
 export const LABEL = {
   wolf: [WOLF.name],
   bread: ['Give him the bread'],
+  radio: ['The radio'],
   yard: ['The gate'],
   road: ['The main road'],
   bank: ['The river'],
