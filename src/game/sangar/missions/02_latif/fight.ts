@@ -25,6 +25,7 @@ type Look = ConstructorParameters<typeof Man>[1];
   /** the first burst of the heavy gun, and how many of its bullets sandbags hold: about 4 s */ BURST = 13,
   HOLD = 30,
   /** a guard this near when the fight begins is in it from the first moment, m */ NEAR = 45,
+  /** s that a new task stands large in the middle; its bar comes after that */ CARD = 3.5,
   /** the lamps from the far end of the road to the crate, by their place in LAMPS */ ROW = [1, 0, 3, 2, 4, 5];
 /** The cover and the lamps of the post: they stand there all night. */
 function place(m: Run): Built {
@@ -52,6 +53,12 @@ function again(m: Run, men: boolean) {
   n.mend.least(1);
   void n.gas();
   return n;
+}
+/** After the fight the post stands as he has left it: for whoever comes back to a later checkpoint. */
+export function left(m: Run) {
+  place(m).lamps.forEach((_, i) => m.data.post.glow(i, 1));
+  night(m).trucks();
+  open(night(m));
 }
 /** He has time to look about: nobody counts him before he does something himself. */
 async function settled(m: Run) {
@@ -166,9 +173,11 @@ export const fight: Step = {
     w.begin(calm);
     let lamp = 0,
       tough = false,
-      was = -1;
+      was = -1,
+      shown = -1;
     m.each(() => {
       if (armed()) g.ui.unmark('ak');
+      if (w.t > CARD && shown !== w.left) g.ui.meter(NOTE.left((shown = w.left)), shown, w.total);
       if (!tough && w.ready) {
         tough = true;
         hardy(m, n.squad.men, kind);
@@ -177,7 +186,6 @@ export const fight: Step = {
       if (w.t < 0 || w.left === was) return;
       if (was < 0) g.audio.music('chase');
       was = w.left;
-      g.ui.meter(NOTE.left(was), was, w.total);
       m.goal(...AIM.hold, { left: () => w.left, nudge: STILL });
     });
     await m.until(() => w.over);
@@ -234,13 +242,14 @@ export const truck: Step = {
     const t = n.truck!,
       v = t.car as typeof t.car & { fwd: { x: number; z: number }; x: { fx: { puff(...a: unknown[]): void } } };
     let fired = 0,
-      smoke = 0;
+      smoke = 0,
+      here = 0;
     m.on('combat:shot', (e) => {
       if (e.by === t) fired++;
     });
     m.each((dt) => {
       if (t.fate) return;
-      g.ui.meter(DO.truck, v.health, v.maxHealth);
+      if ((here += dt) > CARD) g.ui.meter(DO.truck, v.health, v.maxHealth);
       /* the first burst goes into the wall above him: he sees what this gun does */ if (fired < BURST) t.known.y = P.position.y + 1.6;
       const hurt = 1 - v.health / v.maxHealth;
       if (hurt > 0.15 && (smoke += dt * (3 + hurt * 10)) > 1) {

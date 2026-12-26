@@ -396,6 +396,7 @@ interface Runner extends Partial<Foe> {
   t: number;
 }
 interface Carried {
+  /** it hangs in the shop and stays there */ still?: boolean;
   light: Shining;
   t: number;
   from: P;
@@ -548,6 +549,11 @@ export class Waves {
     if (o.kind === 'shutter') {
       if (this.front) this.fronts?.shut(this.front, false);
       g.audio.play('shutter_roll', { pos: at, vol: 0.9 });
+      /* light falls out of the door onto the road: he sees it over his sandbags */ const [x, z] = man?.who.at ?? o.at,
+        d = Math.hypot(x - at.x, z - at.z) || 1,
+        light: Shining = { at: V(at.x + ((x - at.x) / d) * 1.3, at.y + 1.1, at.z + ((z - at.z) / d) * 1.3), k: 1, color: 0xffd9a0, far: 20, power: 70 };
+      this.o.place?.more.push(light);
+      this.torches.push({ light, t: 0, from: o.at, man, still: true });
     } else if (o.kind === 'dog') this.barks.push(...[0, 0.9, 1.5, 2.7].map((t) => ({ at, t })));
     else if (o.kind === 'torch') {
       const light: Shining = { at, k: 1, color: 0xffe0b0, far: 17, power: 26 };
@@ -577,6 +583,7 @@ export class Waves {
         l.k = Math.max(0, l.k - dt * 2.5);
         continue;
       }
+      if (q.still) continue;
       const p = r.n?.position,
         sway = Math.sin(q.t * 5) * 0.35;
       if (r.stage === 'come' && p) l.at.set(p.x + Math.sin(r.n!.yaw) * 0.7, p.y + 1.15 + sway * 0.2, p.z + Math.cos(r.n!.yaw) * 0.7);
