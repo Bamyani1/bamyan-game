@@ -1,7 +1,8 @@
-// What the parts of a surface's shader cost: node tools/qa/variants.mjs [terrain in:trees ...] [--t 1] [--rounds 6] [--places yard,road]   needs a graphics chip and a computer that does nothing else
+// What the parts of a surface's shader cost: node tools/qa/variants.mjs [terrain in:trees ...] [--t 1] [--rounds 6] [--places yard,road] [--only words]   needs a graphics chip and a computer that does nothing else
 // Draws the same place with the surface as it is and with one part of its shader left out, in turn, so a warm chip changes nothing.
 import path from 'path';
 import { build, preview } from 'vite';
+import { TERRAIN } from './cheaper.mjs';
 process.env.QUIET_OK = '1';
 const { launch, alone } = await import('./browser.mjs'),
   ROOT = path.resolve(import.meta.dirname, '../..'),
@@ -12,6 +13,7 @@ const { launch, alone } = await import('./browser.mjs'),
   },
   hour = opt('--t', '1'),
   rounds = +opt('--rounds', '6'),
+  only = opt('--only', ''),
   where = opt('--places', 'yard,path,road,river,bazaar').split(','),
   names = process.argv.slice(2).length ? process.argv.slice(2) : ['terrain'];
 /** where mission one goes: x, height over the ground, z, then what the eye looks at */
@@ -45,7 +47,7 @@ try {
     }, cam);
     await p.waitForTimeout(6000);
     for (const name of names) {
-      const r = await p.evaluate(measure, [name, rounds]);
+      const r = await p.evaluate(measure, [name, rounds, name === 'terrain' ? TERRAIN : [], only]);
       console.log(`\n${place}, ${name}: ${r.full.toFixed(1)} ms a whole picture, ${r.lamps} lamps. Saved`);
       for (const [k, v] of Object.entries(r.out).sort((a, b) => b[1] - a[1])) console.log(`  ${v.toFixed(2).padStart(6)} ms  ${k}`);
     }
@@ -58,7 +60,7 @@ try {
 process.exit(0);
 
 /** In the page. */
-async function measure([name, rounds]) {
+async function measure([name, rounds, ways, only]) {
   const g = window.__game,
     e = g.engine,
     S = g.scene,
@@ -158,6 +160,16 @@ async function measure([name, rounds]) {
     T['all pebbles'] = other('pebble', fn('vec4 pebble(vec2 p, float dens){', ' return vec4(0.);'));
     T.gullies = other('hill', off('if(hill>.01)'));
     T['edges of the plots'] = other('edge', off('if(A.r>.29)'));
+    const way = (edits) => (s) => {
+      for (const [a, b] of edits) {
+        const real = (t) => t.replaceAll('NS1', (s.match(/ivec2\(i\)&(\d+)/) ?? [])[1]);
+        if (!s.includes(real(a))) console.error('not there:', a.slice(0, 80));
+        s = s.replace(real(a), () => real(b));
+      }
+      return s;
+    };
+    for (const [k, ...edits] of ways) T['WAY ' + k] = other(k, way(edits));
+    T['WAY all of them'] = other('ways', way(ways.flatMap(([, ...e]) => e)));
     const at = mats[0].userData.maps,
       x = gl.getExtension('EXT_texture_filter_anisotropic'),
       slant = (k) => () => {
@@ -170,6 +182,7 @@ async function measure([name, rounds]) {
       };
     for (const k of [1, 2, 4]) T[`slant filter ${k} instead of 8`] = [slant(k), slant(8)];
   }
+  for (const k in T) if (!k.match(only)) delete T[k];
   g.paused = true;
   /* every shader is made before the clock runs */ for (const [k, [on, back]] of Object.entries(T)) {
     on();
