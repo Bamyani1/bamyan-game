@@ -66,7 +66,7 @@ async function measure([name, rounds, only]) {
     gl = e.renderer.getContext(),
     px = new Uint8Array(4),
     list = [];
-  const all = name.startsWith('in:') && S.children.find((o) => (o.name || o.children[0]?.name) === name.slice(3));
+  const all = name === 'everything' ? S : name.startsWith('in:') && S.children.find((o) => (o.name || o.children[0]?.name) === name.slice(3));
   (all || S).traverse((o) => o.isMesh && (all || o.name === name) && !Array.isArray(o.material) && list.push([o, o.material]));
   const mats = [...new Set(list.map(([, m]) => m))].filter((m) => m.isMeshStandardMaterial || (all && m.isMeshBasicMaterial)),
     nap = (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -171,6 +171,7 @@ async function measure([name, rounds, only]) {
       };
     for (const k of [1, 2, 4]) T[`slant filter ${k} instead of 8`] = [slant(k), slant(8)];
   }
+  T['TEST light'] = other('light', same, ['+TEST_LIGHT']);
   if (name === 'in:trees') T['the nearest far trees first'] = [() => (e.view.anyOrder = true), () => (e.view.anyOrder = false)];
   for (const k in T) if (!k.match(only)) delete T[k];
   g.paused = true;
