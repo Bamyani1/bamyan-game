@@ -197,10 +197,9 @@ async function careless(o) {
         act = { ...act, way, i: 0, k: -1, again: at() };
         return true;
       }
-      if (r === null) {
-        find('FAIL', `went ${act.kind} and can't get out of there again`, { from: act.from });
-        end('trapped');
-      } else if (act.again)
+      /* a drop nobody climbs is no trap while there is a way on: if there is none, the good robot gets stuck here, and that is a FAIL */
+      if (r === null) find('NOTE', `went ${act.kind}, no way leads back up from here, he goes on`, { from: act.from });
+      else if (act.again)
         find('NOTE', `went ${act.kind}; at ${act.again[0]},${act.again[2]} the same steps did not lead back, another way did`, { from: act.from });
       act = null;
       return false;
