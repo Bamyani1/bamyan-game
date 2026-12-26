@@ -39,7 +39,7 @@ export const ROUNDS: P2[][] = [
   ],
 ];
 /** Before the burning house, where the roof beam came down on Kaka Qurban: his head to the road. */
-export const KAKA_AT = { x: -126.6, z: -156.4, yaw: -0.19 },
+export const KAKA_AT = { x: -125.9, z: -155.4, yaw: -0.98 },
   LANE = { x: -53, z: -187.5, yaw: 0.4 };
 /** From the bank through the gap to the road, along it, past the burning cart, to him. */
 export const ALONG = [GAP, ROADSIDE, { x: -168, z: -121 }, { x: -138, z: -143.5 }, KAKA_AT];

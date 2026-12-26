@@ -8,7 +8,9 @@ import { GOAL, LABEL, TIP } from './words';
 import { arm } from './gun';
 import { ready } from './lane';
 import { thief, wreck } from './street_folk';
+import { by } from './street_beam';
 import { Kaka } from './street_kaka';
+import { lift, raise, View } from './street_lift';
 import { KAKA, KEYS, NAME, SAY } from './street_words';
 import { at, begin, chat, goal, head, near, night, on, show, soon } from './night';
 
@@ -45,9 +47,11 @@ export const bazaar: Step = {
     await m.wait(1.2);
     m.warn([KAKA.help[0], KAKA.help[1]]);
     k.call(5);
-    await freed(m, k);
+    const view = new View(m, k);
+    await freed(m, k, view);
     await taken(m, k);
-    head(m, GOAL.lane, [KAKA_AT, LANE], LABEL.lane);
+    view.show(null);
+    head(m, GOAL.lane, [Kaka.past, LANE], LABEL.lane);
     /* what waits in the lane is put there while he can't see it */ ready(m);
     await m.until(() => near(m, LANE, 7));
   },
@@ -65,32 +69,41 @@ function blast(m: Run) {
   n.fires.add(BLAST);
   n.fires.add({ ...BLAST, x: BLAST.x - 1.6, z: BLAST.z - 2.8, y: g.world.heightAt(BLAST.x, BLAST.z) + 3.5, size: 3.8, smoke: 1.4 });
 }
-async function freed(m: Run, k: Kaka) {
-  const [what, how, nudge] = SAY.beam;
-  await m.use(what, how, () => k.spot, NAME.lift, 2.8, undefined, { nudge, name: NAME.kaka });
-  m.warn([KAKA.beam[0], KAKA.beam[1]]);
-  mood(k.h, 'pain', 0.7);
-  soon(m, 2.3, () => {
-    mood(k.h, 'complain');
-    chat(m, KAKA.roof);
+/** The key is held at the free end of the beam; then Jan gives him his hand. */
+async function freed(m: Run, k: Kaka, view: View) {
+  const g = m.g,
+    dog = night(m).dog;
+  /* where neither the beam nor the view goes */ const p = by(2.7, -1.7);
+  void dog.stay(p.x, p.z, 2).catch(() => {});
+  goal(m, SAY.beam);
+  m.mark('goal', () => k.end, 'objective', NAME.kaka);
+  await lift(m, k, view, () => {
+    m.warn([KAKA.beam[0], KAKA.beam[1]]);
+    mood(k.h, 'pain', 0.7);
+    soon(m, 4.5, () => {
+      mood(k.h, 'complain');
+      chat(m, KAKA.roof);
+    });
   });
-  await k.lift();
+  goal(m, SAY.up);
+  m.mark('goal', () => k.spot, 'objective', NAME.kaka);
+  await raise(m, k, view);
+  g.ui.unmark('goal');
+  m.did();
 }
-/** He sits, takes it out of its cloth and doesn't look at Jan. Jan takes it out of his hands. */
+/** He stands, takes it out of its cloth and doesn't look at Jan. Jan takes it out of his hands. */
 async function taken(m: Run, k: Kaka) {
   const g = m.g,
-    h = k.h;
+    h = k.h,
+    dog = night(m).dog;
   let had = Infinity;
-  /* on the road at the old man's right, where neither the view nor the barrel goes when Jan has the rifle */ const dog = night(m).dog,
-    p = h.position;
-  void dog.stay(p.x - 2.4, p.z + 1.6, 2).catch(() => {});
   goal(m, SAY.stay);
   await m.until(() => !!k.gun);
   soon(m, 1.4, () => {
     chat(m, KAKA.father, KAKA.three);
     mood(h, 'afraid', 0.7);
   });
-  await m.until(() => k.stage === 'offers');
+  await m.until(() => k.offers);
   const [what, how, nudge] = SAY.rifle;
   await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'both', on: k.gun! });
   const rifle = k.give();
