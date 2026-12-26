@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { SOLID } from '../../../../core/physics';
 import { Glow, glowSample, TONES } from '../../glow';
 import { flat, V } from '../../noise';
+import type { Hero } from '../../../../actors/player';
+import type { Rig } from '../../../../actors/rig';
 import type { LoopHandle, V3, Vehicle } from '../../../../core/types';
 import { radio } from '../../props';
 import { LAMP as LIGHT } from './place';
@@ -212,13 +214,15 @@ export class Valley {
     l.end();
   }
 }
-const COLS = 12,
-  ROWS = 5;
+const COLS = 20,
+  ROWS = 6;
 /** Headlights on the walls of the houses: they run over them while a truck comes by. */
 export class Wash {
   private mesh: THREE.Mesh;
-  private pos = new Float32Array(2 * (COLS + 1) * (ROWS + 1) * 3);
+  private pos = new Float32Array((COLS + 1) * (ROWS + 1) * 3);
   private col = new Float32Array(this.pos.length);
+  private o = V();
+  private d = V();
   constructor(private m: Run) {
     const g = m.g,
       q = new THREE.BufferGeometry();
@@ -239,49 +243,84 @@ export class Wash {
       q.dispose();
     }, true);
   }
-  /** The two nearest that still come towards him. */
+  /** The nearest of them. Soft at every edge, also where a tree stands in the light. */
   update(cars: Vehicle[]) {
     const g = this.m.g,
       P = g.player.position,
       ix: number[] = [],
-      d = V(),
-      o = V(),
+      far: number[] = [],
       W = COLS + 1,
-      list = cars
-        .filter((c) => flat(c.position, P) < 75)
-        .sort((a, b) => flat(a.position, P) - flat(b.position, P))
-        .slice(0, 2);
-    list.forEach((c, n) => {
-      const v0 = n * W * (ROWS + 1),
-        far: number[] = [];
-      o.set(c.position.x + Math.sin(c.yaw) * 3.4, c.position.y + 0.9, c.position.z + Math.cos(c.yaw) * 3.4);
-      for (let j = 0; j <= ROWS; j++)
-        for (let i = 0; i <= COLS; i++) {
-          const u = (i / COLS) * 2 - 1,
-            v = j / ROWS,
-            a = c.yaw + u * 0.45,
-            e = -0.02 + v * 0.2,
-            k = (v0 + j * W + i) * 3;
-          d.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
-          const h = g.physics.raycast(o, d, 55, SOLID),
-            wall = !!h && Math.abs(h.normal.y) < 0.6;
-          far.push(wall ? h.dist : -1);
-          if (wall) h.point.addScaledVector(h.normal, 0.03).toArray(this.pos, k);
-          const b = wall ? (0.5 * (1 - u * u) * (1 - v) ** 1.2) / (1 + h.dist / 22) : 0;
-          TONES.beam.forEach((t, q) => (this.col[k + q] = t * b));
-        }
-      for (let j = 0; j < ROWS; j++)
-        for (let i = 0; i < COLS; i++) {
-          const q = [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1],
-            l = q.map((k) => far[k]);
-          if (Math.min(...l) < 0 || Math.max(...l) - Math.min(...l) > 3.5) continue;
-          ix.push(v0 + q[0], v0 + q[1], v0 + q[2], v0 + q[1], v0 + q[3], v0 + q[2]);
-        }
-    });
+      c = cars.reduce<Vehicle | null>((a, b) => (flat(b.position, P) < (a ? flat(a.position, P) : 75) ? b : a), null);
+    this.mesh.visible = !!c;
+    if (!c) return;
+    this.o.set(c.position.x + Math.sin(c.yaw) * 3.4, c.position.y + 0.9, c.position.z + Math.cos(c.yaw) * 3.4);
+    const ray = (i: number) => -0.45 + (0.9 * i) / COLS;
+    for (let j = 0; j <= ROWS; j++)
+      for (let i = 0; i <= COLS; i++) {
+        const a = c.yaw + ray(i),
+          e = -0.02 + (0.2 * j) / ROWS;
+        this.d.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+        const h = g.physics.raycast(this.o, this.d, 55, SOLID),
+          wall = !!h && Math.abs(h.normal.y) < 0.6;
+        far.push(wall ? h.dist : -1);
+        if (wall) h.point.addScaledVector(h.normal, 0.03).toArray(this.pos, (j * W + i) * 3);
+      }
+    const one = (a: number, b: number) => far[a] > 0 && far[b] > 0 && Math.abs(far[a] - far[b]) < 2.5;
+    for (let j = 0; j <= ROWS; j++)
+      for (let i = 0; i <= COLS; i++) {
+        const k = j * W + i,
+          u = (i / COLS) * 2 - 1,
+          whole = i > 0 && i < COLS && j < ROWS && one(k, k - 1) && one(k, k + 1) && one(k, k + W) && (!j || one(k, k - W)),
+          b = whole ? (0.22 * (1 - u * u) * (1 - j / ROWS)) / (1 + far[k] / 22) : 0;
+        TONES.beam.forEach((t, q) => (this.col[k * 3 + q] = t * b));
+        if (i < COLS && j < ROWS && one(k, k + 1) && one(k, k + W) && one(k + 1, k + W + 1) && one(k + W, k + W + 1))
+          ix.push(k, k + 1, k + W, k + 1, k + W + 1, k + W);
+      }
     const q = this.mesh.geometry;
     q.setIndex(ix);
     q.attributes.position.needsUpdate = q.attributes.color.needsUpdate = true;
     this.mesh.visible = ix.length > 0;
+  }
+}
+/** Bread in his open hand, held out until the wolf has taken it. */
+export class Offer {
+  /** where it is in the world */ at = V();
+  private k = 0;
+  private on = true;
+  constructor(
+    private P: Hero,
+    private loaf: THREE.Object3D,
+  ) {
+    P.root.add(loaf);
+    P.pose = this.pose;
+    P.posed = this.posed;
+    this.at.copy(P.position);
+  }
+  private pose = (r: Rig, dt: number) => {
+    this.k = Math.max(0, Math.min(1, this.k + (this.on ? dt : -dt) / 0.6));
+    const p = r.palms[1];
+    if (!this.on && !this.k) return this.end();
+    p.dir = 1;
+    p.w = this.k * this.k * (3 - 2 * this.k);
+    p.p.set(-0.14, 0.86, 0.5);
+    p.f.set(0.1, -0.1, 1).normalize();
+    p.n.set(0, 1, 0.1).normalize();
+    p.grip = 0.15;
+  };
+  private posed = (r: Rig) => {
+    if (this.loaf.parent !== this.P.root) return;
+    r.palm(1, this.loaf.position);
+    this.loaf.position.y += 0.02;
+    this.loaf.getWorldPosition(this.at);
+  };
+  down() {
+    this.on = false;
+  }
+  end() {
+    const P = this.P;
+    if (P.pose !== this.pose) return;
+    P.pose = P.posed = null;
+    if (P.rig) P.rig.palms[1].w = 0;
   }
 }
 /** The small radio by the lamp plays until the voice comes. */
