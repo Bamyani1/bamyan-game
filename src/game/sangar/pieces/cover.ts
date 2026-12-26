@@ -397,6 +397,7 @@ export interface Friend {
 export interface Foe {
   n: Person;
   s: Soldier;
+  /** he is seen from the place: he runs to where his group sets out from, instead of standing there at once */ walks?: boolean;
 }
 export interface WavesOptions {
   friends?: Friend[];
@@ -417,6 +418,7 @@ interface Runner extends Partial<Foe> {
   k: number;
   stage: 'wait' | 'come' | 'on';
   t: number;
+  /** s that he has been too far away to fight */ off?: number;
 }
 interface Carried {
   /** it hangs in the shop and stays there */ still?: boolean;
@@ -427,7 +429,8 @@ interface Carried {
   man: Runner | undefined;
 }
 /** Metres at which he sees one who still waits, and that one him. */
-const FOUND = 11;
+const FOUND = 11,
+  /** and from which on he is out of the fight */ OFF = 53;
 type Lit = Vehicle & { beam?: boolean };
 export class Waves {
   readonly total: number;
@@ -455,11 +458,22 @@ export class Waves {
       const r = (this.all[i] ??= { who: { at: [f.n.position.x, f.n.position.z], from: [] }, w: 0, k: 0, stage: 'on', t: 0 });
       Object.assign(r, f, { stage: 'on' });
     });
-    for (const r of this.all) {
-      if (r.stage === 'on' || !here.length) continue;
-      const f = here.shift()!;
-      this.set(Object.assign(r, f));
+    /* everybody joins the group whose place is nearest to him */ const free = this.all.filter((r) => r.stage === 'wait');
+    while (here.length && free.length) {
+      const pair = here.flatMap((f) =>
+          free.map((r) => ({ f, r, d: Math.hypot(f.n.position.x - r.who.from[0]?.[0], f.n.position.z - r.who.from[0]?.[1]) || 0 })),
+        ),
+        { f, r } = pair.sort((a, b) => a.d - b.d)[0];
+      here.splice(here.indexOf(f), 1);
+      free.splice(free.indexOf(r), 1);
+      Object.assign(r, f);
       f.s.rest(true);
+      if (!f.walks) this.set(r);
+      else {
+        const [x, z] = r.who.from[0] ?? r.who.at;
+        void f.n.play(null);
+        void f.s.go([{ x, z }], { run: true });
+      }
     }
     /* more of them than places: they fight too */ for (const f of here) this.all.push({ ...f, who: { at: [0, 0], from: [] }, w: 0, k: 0, stage: 'on', t: 0 });
     this.total = this.all.length;
@@ -473,6 +487,9 @@ export class Waves {
   /** Who still stands, also those who have not come yet. */ get left() {
     return this.all.filter((r) => !r.s || r.s.alive).length;
   }
+  /** Somebody is on him. */ get met() {
+    return this.all.some((r) => r.stage === 'on' && !!r.s?.alive);
+  }
   /** All of them are in the world. */ get ready() {
     return this.all.every((r) => !!r.s);
   }
@@ -484,7 +501,7 @@ export class Waves {
     this.on = true;
     this.t = -calm;
     this.pack = new Together(minds(g) as never, combat(g).me, { ...this.space.rules, ...this.o.rules }, this.m.tries, hard);
-    this.pack.onLost = (h) => this.round(h);
+    this.pack.onLost = (h) => void this.round(this.all.find((r) => (r.s as unknown) === h.s)?.n);
     for (const r of this.all) if (r.stage === 'on') this.free(r);
   }
   /** Out of sight, where he sets out. */
@@ -537,9 +554,8 @@ export class Waves {
     minds(this.m.g).of(r.s)?.wake(0.1);
   }
   /** He finds no way to the hero: while nobody looks he comes out where one of them came from. */
-  private round(h: Head) {
+  private round(n?: Person | null) {
     const g = this.m.g,
-      n = this.all.find((r) => (r.s as unknown) === h.s)?.n,
       P = g.player.position,
       seen = (x: number, y: number, z: number) => {
         const c = g.camera.position,
@@ -548,13 +564,14 @@ export class Waves {
         u.divideScalar(l);
         return u.dot(g.camera.getWorldDirection(V())) > 0.4 && !g.physics.raycast(c, u, l - 0.4, SOLID);
       };
-    if (!n || seen(n.position.x, n.position.y, n.position.z)) return;
+    if (!n || seen(n.position.x, n.position.y, n.position.z)) return false;
     const q = this.space.waves
       .flatMap((w) => w.men.flatMap((c) => c.from.slice(0, 1)))
       .map(([x, z]) => V(x, g.world.floorAt(x, z), z))
       .filter((p) => p.distanceTo(P) > 12 && !seen(p.x, p.y, p.z))
       .sort((a, b) => a.distanceTo(P) - b.distanceTo(P))[0];
     if (q) n.position.copy(q);
+    return !!q;
   }
 
   // ---- what one sees before they come ----
@@ -651,7 +668,7 @@ export class Waves {
       i = this.begun.length,
       up = this.all.filter((r) => r.stage === 'on' && r.s?.alive),
       out = this.all.every((r) => r.w >= i || r.stage === 'on' || (r.s && !r.s.alive));
-    if (this.t >= 0 && i < W.length && (!i || due(W[i], this.t - this.begun[i - 1], up.length, out))) {
+    if (this.t >= 0 && i < W.length && (!i || due(this.pack!.rooted ? { ...W[i], when: 99 } : W[i], this.t - this.begun[i - 1], up.length, out))) {
       const w = W[i],
         mine = this.all.filter((r) => r.w === i && r.stage === 'wait');
       this.begun.push(this.t);
@@ -665,6 +682,10 @@ export class Waves {
         if (b !== undefined && this.t - b >= sets(W[r.w], r.k, PACE.foe)) this.come(r);
         else if (r.s && (r.n!.health < r.n!.max || Math.hypot(r.n!.position.x - P.x, r.n!.position.z - P.z) < FOUND)) this.free(r);
       } else if (r.stage === 'come' && ((r.t += dt) > 12 || r.n!.health < r.n!.max)) this.free(r);
+      else if (r.stage === 'on' && r.s?.alive) {
+        /* the streets may lead him a long way about */ r.off = Math.hypot(r.n!.position.x - P.x, r.n!.position.z - P.z) > OFF ? (r.off ?? 0) + dt : 0;
+        if (r.off > 15) r.off = this.round(r.n) ? 0 : 14;
+      }
     }
     const M = minds(g);
     this.pack!.update(dt, up.flatMap((r) => M.of(r.s!) ?? []) as unknown as Head[]);
