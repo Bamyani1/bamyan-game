@@ -354,12 +354,14 @@ export async function begin(m: Run, dark = true) {
 export function show(m: Run, p: V3) {
   const g = m.g,
     P = g.player;
+  const off = () => wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw);
+  /* he sees it already */ if (Math.abs(off()) < 0.5) return;
   let t = 0;
   m.each((dt) => {
     if (t > 1.6) return;
     t += dt;
-    /* beside it the view would spin round */ if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2 || near(m, p, 2)) t = 9;
-    else P.camera.yaw += wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw) * (1 - Math.exp(-4 * dt));
+    if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2) t = 9;
+    else P.camera.yaw += off() * (1 - Math.exp(-4 * dt));
   });
 }
 /** A cut to another place, a little later. */
