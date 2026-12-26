@@ -1,4 +1,4 @@
-/** The robot of the first night: gives the bread, runs home to river, lies low when headlights come, sends the wolf, frees the old man, and creeps up at the gate. */
+/** The robot of the first night: gives the bread, runs home to river, lies low when headlights come, sends the wolf, frees the old man, creeps up at the gate, and lets Latif out. */
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), night = (B) => B.run()?.data?.s01;
   const low = ({ g, tap }, on) => { if (g.player.crouching !== on) tap('KeyC', 0.7); };
@@ -13,6 +13,7 @@ export function bots() {
     },
     's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^Lift/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
     's01_night/gate': (t) => { const { g, B, hold, walk, tap } = t, n = night(B); if (!n) return hold(); if (/^Knock/.test(label(g))) { hold(); tap('KeyE', 0.6); return; } const men = n.guards.filter((m) => !m.n.down); if (!men.length || men.some((m) => m.n.hostile) || window.__loud) { low(t, false); return false; } low(t, true); const m = men.sort((a, b) => flat(a.n.position, g.player.position) - flat(b.n.position, g.player.position))[0].n, y = m.yaw; walk({ x: m.position.x - Math.sin(y) * 0.9, y: m.position.y, z: m.position.z - Math.cos(y) * 0.9 }, 'man', false, 0.4); },
+    's01_night/taken': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^(Pick up the glasses|Look under|Unlock)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); walk(q, 'taken' + Math.round(q.x * 3), false, 1); },
   });
 }
 export const limit = 600, half = 'bazaar', why = /doctor|help|Jan/;
