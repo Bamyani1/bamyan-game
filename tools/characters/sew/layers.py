@@ -26,6 +26,12 @@ def rim_of(n, tris):
     return rim
 
 
+def ironed(x, links, where, times):
+    for _ in range(times):
+        x = x + (links @ x - x) * 0.6 * where[:, None]
+    return x
+
+
 def tuck(x, tris, may, top, top_tris, soft=8, spread=40):
     """Pushes the points `may` of a lower garment in, to lie GAP below the one on top. The push fades out softly."""
     links, rim = neighbours(len(x), tris), rim_of(len(top), top_tris)
@@ -46,7 +52,11 @@ def tuck(x, tris, may, top, top_tris, soft=8, spread=40):
             push = links @ push
             push -= n[i] * np.maximum(0, need + (push * n[i]).sum(1, keepdims=True)) * (need > 0)
         x += push * may[:, None]
-    return x
+    # Under the edge and just below it the pressed cloth is crumpled: iron it.
+    d, i = tree.query(x)
+    covered = (((x - top[i]) * inwards[i]).sum(1) > 0) | ~rim[i]
+    iron = np.where(covered, 1, np.clip((0.10 - d) / 0.07, 0, 1)) * may * (d < 0.12) * ~rim_of(len(x), tris)
+    return ironed(x, links, iron, 12)
 
 
 def hidden(x, may, top, top_tris, strip):
@@ -60,6 +70,13 @@ def hidden(x, may, top, top_tris, strip):
 def put_right(clothes, covered):
     """clothes: name -> dict(x, tris, of, names). Returns the places after tucking and what is hidden."""
     x, gone = {k: c["x"].astype(float) for k, c in clothes.items()}, {}
+    # The end of a sleeve may roll over its cuff.
+    c = clothes["shirt"]
+    piece = np.array(c["names"])[c["of"]]
+    for side in "LR":
+        d = cKDTree(x["shirt"][piece == "cuff" + side]).query(x["shirt"])[0]
+        roll = np.clip((0.075 - d) / 0.03, 0, 1) * (piece == "sleeve" + side)
+        x["shirt"] = ironed(x["shirt"], neighbours(len(d), c["tris"]), roll, 60)
     for name, tops in OVER.items():
         c = clothes[name]
         may = np.isin(c["of"], [c["names"].index(p) for p in covered]) if name == "shirt" else np.ones(len(x[name]), bool)

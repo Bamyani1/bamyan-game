@@ -164,6 +164,9 @@ def shirt(s):
         s.patch(0.075, 0.190, top - 0.30, top - 0.165, round_=0.008)
         s.stitches(s.y, top - 0.185, s.x, band(s.x, 0.1325, 0.056))
         s.dirt += 0.25 * np.exp(-(((s.y - 0.16) / 0.14) ** 2)) * noise(s.p, 0.12, 71)
+    if s.name in ("front", "back"):
+        skirt = 1 - step(0.02, 0.34, s.y)
+        s.dirt += 0.55 * skirt * step(0.45, 0.8, noise(s.p, 0.09, 80)) + 0.30 * np.exp(-s.side("hem")[0] / 0.012) * noise(s.p, 0.04, 81)
     if s.name == "back":
         s.dirt += 0.40 * np.exp(-(((s.y - 0.17) / 0.13) ** 2) - (s.x / 0.24) ** 2) * noise(s.p, 0.10, 72)
     if s.name.startswith("sleeve"):
@@ -299,10 +302,10 @@ def paint(garment, s, scans, shade):
     up = np.clip(s.normal[:, 1], 0, 1) * step(1.15, 1.45, s.at[:, 1])
     c = c * (1 + 0.22 * up)[:, None] + 0.012 * up[:, None]
     # grime where hands and neck touch, dust from below and on what faces up
-    low = 1 - step(0.05, 0.62, s.at[:, 1])
-    grime = np.clip(s.dirt, 0, 1) * 0.60
+    low = 1 - step(0.05, 0.75, s.at[:, 1])
+    grime = np.clip(s.dirt, 0, 1) * 0.72
     c *= 1 - grime[:, None] * np.array([0.52, 0.60, 0.70])
-    dust = np.clip(0.80 * low * (0.40 + 0.85 * noise(s.p, 0.07, 53)) + 0.20 * up * noise(s.p, 0.09, 54) + 0.07 * noise(s.p, 0.14, 55), 0, 0.8)
+    dust = np.clip(0.95 * low * (0.35 + 0.95 * noise(s.p, 0.07, 53)) + 0.20 * up * noise(s.p, 0.09, 54) + 0.07 * noise(s.p, 0.14, 55), 0, 0.8)
     if garment == "vest":
         dust = dust * 0.8 + 0.05
     c = c * (1 - dust[:, None]) + DUST * 0.82 * dust[:, None]

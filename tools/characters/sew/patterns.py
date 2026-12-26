@@ -81,7 +81,7 @@ def shirt(h, joints):
     for side in ("topL", "topR", "sideL", "sideR"):
         g.seam("front", side, "back", side)
 
-    long, wide, end, cuff, n_cuff = 0.49, 0.24, 0.128, 0.094, round(0.27 / h)
+    long, wide, end, cuff, n_cuff = 0.475, 0.24, 0.120, 0.094, round(0.27 / h)
     for S in "LR":
         inner = g.count((wide, 0), (end, long))
         g.piece(
@@ -279,7 +279,7 @@ def scarf(h, joints):
         front = 0.05 * np.clip(end / 0.12, 0, 1)
         flat = np.clip(end / 0.1, 0, 1)
         side = np.where(t < 0.5, 1, -1)
-        x = x * (1 - flat) + (side * 0.055 + (up - ply / 2) * 0.8) * flat
+        x = x * (1 - flat) + (side * 0.038 + (up - ply / 2) * 0.8) * flat
         y = y - end - up * 0.75 * flat
         return np.c_[neck[0] + x, y, neck[2] + zz + front + off * flat]
 

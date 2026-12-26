@@ -26,9 +26,10 @@ def face_outwards(c, skin, normal):
 
 
 def trunk(u):
-    """The points of a garment that are not on its sleeves."""
-    arm = np.array([n.startswith(("sleeve", "cuff")) for n in u["names"]])
-    return np.unique(u["weld"][~arm[u["piece"]]])
+    """A garment without its sleeves, at rest: an arm before the chest would catch the scarf."""
+    arm = np.array([n.startswith(("sleeve", "cuff")) for n in u["names"]])[u["piece"][u["corners"][:, 0]]]
+    of, tris = np.unique(u["tris"][~arm], return_inverse=True)
+    return dict(film=np.repeat(u["film"][-1:, of], 2, 0), tris=tris.reshape(-1, 3))
 
 
 def hips(trousers, body, low=0.44, high=1.12, rows=70, cols=96):
@@ -69,9 +70,9 @@ def main(name, body_file, pose_file, out, *others):
     under, start = cloth.Under(), SEWING + FALLING
     if name == "scarf":  # laid on when everything else hangs
         poses, last = np.repeat(poses[-1:], 2, 0), 1
-        below = [dict(film=np.repeat(u["film"][-1:], 2, 0), tris=u["tris"], of=trunk(u)) for u in below]
+        below = [trunk(u) for u in below]
     if name == "scarf":  # its ends begin just before what he wears
-        front = np.concatenate([u["film"][-1][u["of"]] for u in below])
+        front = np.concatenate([u["film"][-1] for u in below])
         at = np.abs(front[:, 0]) < 0.16
         d, i = cKDTree(front[at][:, :2]).query(c.x[:, :2], k=24)
         z_front = np.where(d < 0.05, front[at][i, 2], -1).max(1)
