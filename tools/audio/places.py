@@ -147,6 +147,13 @@ def broom(): bed('broom', 21.35, -29.9, [(span('besom', 3.72, 21.5, 220), 0)], x
 def sheet():
     """Thin sheet metal is lifted, bends and is put down."""
     blows('sheet', [('tin_sheet', t, d) for t, d in ((3.07, 1.2), (3.61, 1), (7.09, .85), (8.94, .85), (9.82, 1.2), (11.86, 1.3), (13.76, .75), (18.3, 1.2))] + [('tin_cover', t, 1.1) for t in (.23, 1.48, 5.31)], -14, lo=110, tail=.35)
+def hammer_one():
+    """One blow on iron with wood under it, no ring: two men who drive nails, each with a little of the other's blow in it, so that a row of blows stays one hammer."""
+    f = lambda k, t: (lambda x: x / np.abs(x).max())(blow(k, t, .38, 60, tail=.2, look=.05)); A = [f('nail_a', t) for t in (.28, .98, 1.58, 2.15, 2.7, 3.25)]; B = [f('nail_b', t) for t in (2.03, 5.35, 7.4, 8.56, 8.95, 10.98)]
+    put('hammer_one', [x for a, b in zip(A, B) for x in (a + .45 * b, b + .6 * flt(a, 'low', 500))], -13.6, [], ceil=-3, kbps=80)
+def paper():
+    """A sheet of paper close to the ear: taken up, turned, laid down."""
+    blows('paper', [('paper_a', t, d) for t, d in ((.54, .55), (1.94, .5), (4.18, .66), (5.76, .54), (7.66, .56), (9.52, .78))] + [('paper_b', t, d) for t, d in ((13.62, .74), (20.3, .4), (25.82, .56), (28.6, .7))], -14.1, lo=150, tail=.2, look=.06)
 def potatoes():
     """Potatoes roll out of a sack: apples that fell one by one, close behind each other."""
     P = [blow('apples', t, d, 70) for t, d in ((.35, .16), (2.1, .16), (3.62, .2), (4.71, .16), (6.79, .2), (8.3, .26), (10.15, .16), (11.5, .24), (13.37, .16))]; P = [q / rms(q, 0, .04) for q in P]; T = []
@@ -228,7 +235,7 @@ def pigeons_up():
 
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
             bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',), flock_bells=('col_flock',),
-    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'), coals=('charcoal',), sewing=('tailor',), spade=('dig_a', 'dig_b'), pour=('pour_a', 'pour_b'), glass_down=('cup', 'cup_a', 'cup_b', 'cup_c', 'cup_d'), bread_stack=('bread_bag', 'bread'), sickle=('stalks', 'scythe'), sheaf=('straw', 'bundle', 'bread_bag'), dishes=('plates',), guests=('teahouse',), sizzle=('frying',), broom=('besom',), samovar=('simmer', 'bubbles'), tandoor=('rumble', 'stove_open'), stove=('stove_small', 'stove_open'), reel=('old_reel',), kite=('kite_sea', 'paper_wind'), snips=('shears', 'tin_sheet'), potatoes=('apples',), sluice=('lock', 'gate_water'), pigeons_up=('flock_a', 'flock_b', 'flock_c', 'dove_up', 'dove_up_b'), sheet=('tin_sheet', 'tin_cover'))
+    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'), hammer_one=('nail_a', 'nail_b'), paper=('paper_a', 'paper_b'), coals=('charcoal',), sewing=('tailor',), spade=('dig_a', 'dig_b'), pour=('pour_a', 'pour_b'), glass_down=('cup', 'cup_a', 'cup_b', 'cup_c', 'cup_d'), bread_stack=('bread_bag', 'bread'), sickle=('stalks', 'scythe'), sheaf=('straw', 'bundle', 'bread_bag'), dishes=('plates',), guests=('teahouse',), sizzle=('frying',), broom=('besom',), samovar=('simmer', 'bubbles'), tandoor=('rumble', 'stove_open'), stove=('stove_small', 'stove_open'), reel=('old_reel',), kite=('kite_sea', 'paper_wind'), snips=('shears', 'tin_sheet'), potatoes=('apples',), sluice=('lock', 'gate_water'), pigeons_up=('flock_a', 'flock_b', 'flock_c', 'dove_up', 'dove_up_b'), sheet=('tin_sheet', 'tin_cover'))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
