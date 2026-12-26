@@ -65,7 +65,7 @@ export function ready(m: Run): Lane {
 }
 /** What makes the lane hard, and what it is for somebody who has lost here twice. */
 const HARD = {
-    /** seconds until the second one follows the first */ second: 1.5,
+    /** seconds until the second one follows the first */ second: 0.6,
     /** so long he stands against both */ pair: 7,
     /** Gorgak helps below this share of his health: against both, against the last one */ two: 0.4,
     one: 0.3,

@@ -8,6 +8,7 @@ import { combat, type War } from '../combat';
 import { bodies } from '../combat/bodies';
 import { minds } from '../combat/mind';
 import type { Man } from '../combat/soldier';
+import type { Soldier } from '../combat/types';
 import { G, SOLID } from '../core/physics';
 import type { Pair } from '../core/read';
 import type { Game, Npc, PlayerApi, V3 } from '../core/types';
@@ -147,6 +148,18 @@ export class Close implements Closer {
       enabled: () => !!(this.prey = this.unaware()),
       run: () => void this.grab(),
     });
+  }
+
+  /** Seconds since this man began the kick he is at, -1 without one or once it has landed. */
+  kicking(m: Soldier) {
+    return this.kick?.m === m && !this.kick.done ? this.kick.t : -1;
+  }
+  /** He has warded off a blow: his kick comes at once. */
+  answer(m: Soldier) {
+    if (this.kick) return;
+    this.turn = 0;
+    this.next.delete(m as Man);
+    this.dazed.delete(m as Man);
   }
 
   // ---- the player's blows ----
