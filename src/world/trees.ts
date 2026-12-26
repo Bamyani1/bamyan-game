@@ -72,6 +72,12 @@ const WIND = /* glsl */ `uniform float uTime; uniform vec2 uWind;
 const SELF = (when: string, sun: string, sky: string) => /* glsl */ `#include <lights_fragment_end>
   ${when} { reflectedLight.directDiffuse *= ${sun}; reflectedLight.indirectDiffuse *= ${sky}; }\n`;
 const uSelf = { value: new THREE.Vector3(...SELF_SHADE) };
+/** Shadow maps: only whether this dot is a hole, the same holes as in the lit leaf. Eight layers of leaves lie over each other there, twelve million dots in a grove, so nothing else is worked out. */
+const HOLES = /* glsl */ `if (vMapUv.x >= .25) {
+    float there = uSeas.y > 0. ? seas(vIn.xyz, bareOf(vH0, ${FRUIT('vC.y')}), vDist * .0011) : 2.;
+    vec2 tx = vMapUv * vec2(textureSize(map, 0)), a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b))));
+    if (there < .5 || (there < 1.5 ? textureLod(map, vMapUv, 4.5).a <= .16 : texture2D(map, vMapUv, -1.).a < mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85))) discard;
+  }`;
 /** One material for the near and middle meshes. fade = Vector4(in start, in end, out start, out end), metres. */
 /** Poplar bark: pale cream above, darker and furrowed near the ground. low = 0 at the foot, 1 from 2.5 m up. */
 const BARK = (on: string, low: string) =>
@@ -110,6 +116,15 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
       #endif`,
       )
       .replace('uniform float uTime;', 'uniform float uTime; uniform vec3 uEye;');
+    if (lit === null) {
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>\n${IGN}\n${SEASON}\nflat varying float vH0; varying float vDist; varying vec4 vIn; flat varying vec2 vC;`,
+        )
+        .replace('#include <map_fragment>', HOLES);
+      return;
+    }
     // where the drawn shade takes over, shadow is asked for from outside the crown, on the sunny side: hills and houses still count, own leaves do not
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -119,7 +134,7 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
       // Small mips turn a twig into a solid blob. Read a sharper mip, and past it let noise decide, so leaves stay leaves and sky shows through.
       .replace(
         '#include <map_fragment>',
-        /* glsl */ `diffuseColor *= texture2D(map, vMapUv, -1.); bool fruit = ${FRUIT('vC.y')}; if (vMapUv.x >= .25) leafy = seas(vIn.xyz, bareOf(vH0, fruit), vDist * .0011) - 1.; if (leafy < ${lit === null ? '0.' : '.5'}) discard;
+        /* glsl */ `diffuseColor *= texture2D(map, vMapUv, -1.); bool fruit = ${FRUIT('vC.y')}; if (vMapUv.x >= .25) leafy = seas(vIn.xyz, bareOf(vH0, fruit), vDist * .0011) - 1.; if (leafy < .5) discard;
         { vec2 tx = vMapUv * vec2(textureSize(map, 0)); vec2 a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); float am = vMapUv.x < .25 ? 1. : 0., cut = mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85); if (leafy < .5) diffuseColor.a = textureLod(map, vMapUv, 4.5).a > .16 ? 1. : 0.; else diffuseColor.a = am > .5 ? 1. : clamp((diffuseColor.a - cut) * max(2.5, 7. - 1.5 * lod) + .5, 0., 1.);
           #ifdef ALPHA_TO_COVERAGE
           if (diffuseColor.a < .05) discard;
