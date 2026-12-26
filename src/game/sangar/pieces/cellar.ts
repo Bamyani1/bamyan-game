@@ -606,7 +606,8 @@ export class Cellars {
           P.lamp = shine(this.glow(p.x, p.z, 0), p.x, 1.2, p.z);
           n++;
           const at = (o: number, y: number): [number, number, number] => [p.x + c * o, DEEP + y, p.z + d * o];
-          for (const e of [-1, 1])
+          for (const e of [-1, 1]) {
+            const n = P.p.length;
             P.rod(
               at(e * (half + 0.03 * j(e)), -0.1),
               at(e * (half - 0.09 + 0.03 * j(e + 3)), top),
@@ -615,6 +616,9 @@ export class Cellars {
               j(e) > 0 ? 0x7a5c3a : 0x67492e,
               8,
             );
+            /* for him alone: his friends keep to the middle by themselves */ const ph = this.m.g.physics;
+            this.cols.push(ph.world.createCollider(ph.hullDesc(P.since(n)).setFriction(0).setCollisionGroups(groups(G.FACE, G.PLAYER))));
+          }
           P.rod(at(-half - 0.12, top + 0.03 * j(9)), at(half + 0.12, top + 0.03 * j(11)), 0.075, 'wood', 0x72532f, 8);
           if (j(2) > 0.1) P.box([p.x, DEEP + top + 0.12, p.z], [half * 1.7, 0.035, 1.3], 'wood', 0x6f5536, [0, p.yaw, 0.04 * j(4)]);
         }

@@ -78,13 +78,14 @@ self.onmessage = (e: MessageEvent) => {
       occ,
     });
   } else if (d.t === 'cell') {
-    const { g, parked, covers, ms } = build(m, T, d.lod, d.cx, d.cz, d.span);
+    const { g, parked, covers, faces, ms } = build(m, T, d.lod, d.cx, d.cz, d.span);
     const tr = g
       ? Object.values(g as Omit<Geo, 'box'>)
           .filter((a) => ArrayBuffer.isView(a))
           .map((a) => (a as Uint8Array).buffer as ArrayBuffer)
       : [];
-    post({ t: 'cell', key: d.key, g, parked, covers, ms }, tr);
+    if (faces) tr.push(faces.v.buffer as ArrayBuffer);
+    post({ t: 'cell', key: d.key, g, parked, covers, faces, ms }, tr);
   }
 };
 void CS;

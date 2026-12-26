@@ -1155,6 +1155,7 @@ function extras(m: MB, H: House, P: Plan, K: ReturnType<typeof look>, T: Town, o
         y1 = P.top + 0.55,
         z0 = 0.95;
       if (y1 - g > 5) break;
+      const from = m.vn;
       m.mat(L.WOOD, [230, 215, 190]);
       for (const s of [-0.2, 0.2]) m.rod(c + s * 1.15, g - 0.1, z0 + 0.1, c + s, y1, 0.3, 0.035, 6, 0.028, true);
       const n = Math.round((y1 - g) / 0.33);
@@ -1162,6 +1163,7 @@ function extras(m: MB, H: House, P: Plan, K: ReturnType<typeof look>, T: Town, o
         const q = i / n;
         m.rod(c - 0.25, g + (y1 - g) * q, z0 + (0.3 - z0) * q, c + 0.25, g + (y1 - g) * q + 0.02, z0 + (0.3 - z0) * q, 0.02, 5);
       }
+      /* it leans into narrow lanes */ m.slim.push(from, m.vn);
       break;
     }
   // dung cakes: pressed on in close rows as high as an arm reaches, with gaps where some were taken for the fire

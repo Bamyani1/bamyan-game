@@ -6,7 +6,7 @@ const V = () => new THREE.Vector3(),
   _o = V(),
   _d = V(),
   _s = V(),
-  WHAT = SOLID | G.VEHICLE | G.PROP,
+  WHAT = SOLID | G.VEHICLE | G.PROP | G.FACE,
   OUT = 0.52,
   /** how much of it his feet do, the rest is his chest; radians it tilts for that */ FEET = 0.55,
   TILT = 0.42,
@@ -22,6 +22,9 @@ export class Cover {
   /** radians his chest tilts to the right */ tilt = 0;
   /** the side of a key that is held, and whether one was only tapped just now */ ask: -1 | 0 | 1 = 0;
   tap = false;
+  /** seen from outside: he steps out so far that the gun at his right shoulder passes the end of the wall too */ wide = false;
+  private far = OUT;
+  private need = OUT;
   private held = '';
   private since = 0;
   private room = 1;
@@ -81,10 +84,11 @@ export class Cover {
     }
     this.up = to(this.up, aim && this.low ? 1 : 0, dt / 0.2);
     this.out = to(this.out, this.ask ? this.ask * this.room : aim ? this.side : 0, dt / 0.22);
-    const k = soft(Math.abs(this.out)) * Math.sign(this.out) * OUT;
+    this.far = to(this.far, this.wide ? this.need : OUT, dt * 1.6);
+    const k = soft(Math.abs(this.out)) * Math.sign(this.out) * this.far;
     this.shift.set(-Math.cos(yaw) * k, -0.08 * Math.abs(k), Math.sin(yaw) * k);
     this.feet.set(this.shift.x * FEET, 0, this.shift.z * FEET);
-    this.tilt = (TILT * k) / OUT;
+    this.tilt = (TILT * k) / this.far;
     const v = dt > 0 ? ((k - this.was) / dt) * FEET : 0;
     this.was = k;
     return v;
@@ -97,6 +101,13 @@ export class Cover {
       near = crouched ? 0.72 : 1.32,
       wall = !this.free(at(near), flat, 1.25);
     this.low = crouched && wall && this.free(at(1.42), d, 2.2);
+    const by = this.ask || this.side;
+    if (by && wall && this.wide) {
+      const a = V().set(-Math.cos(yaw) * by, 0, Math.sin(yaw) * by),
+        /* the barrel stays so far behind his feet */ gun = by < 0 ? 0.53 : 0.2;
+      this.need = [OUT, 0.66, 0.8, 0.94].find((o) => this.free(at(near, (o - gun) * by), flat, 1.35)) ?? OUT;
+      while (this.need > OUT && !this.free(at(near), a, this.need + 0.3)) this.need = Math.max(OUT, this.need - 0.14);
+    } else if (!by) this.need = OUT;
     if (this.low || !wall) {
       if (!this.low && aim && this.side && !this.free(at(near), flat, 1.9)) return;
       this.side = 0;

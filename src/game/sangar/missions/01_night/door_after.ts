@@ -117,8 +117,7 @@ export const store: Step = {
         g.audio.play('stone', { pos: foot, vol: 0.7 });
         m.each((dt) => {
           k = done.key ? Math.max(0, k - dt / 0.5) : Math.min(1, k + dt / 0.6);
-          s.step.position.z = 0.36 + 0.34 * k;
-          s.step.rotation.y = 0.16 * k;
+          s.slide(k);
         });
       };
       if (!s.key.visible && !(await takes(m, 'lift', foot, touch))) return;

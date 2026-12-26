@@ -1,5 +1,6 @@
 /** Small things: steps, floors, scaffolding, rubble, room furniture, the dig. Merged buffers with one shared material. */
 import * as THREE from 'three';
+import type { Physics } from '../../core/physics';
 import { clamp, fb, n3, rng } from './lib';
 import type { RockShared } from './rock';
 /** Surface kinds for the shader. */
@@ -81,6 +82,10 @@ export class Props {
     const g = new THREE.SphereGeometry(1, 6 * d, 4 * d);
     const m = this.mat(p, r, s);
     this.add(g, kind, c, base ? base.clone().multiply(m) : m, jit);
+  }
+  /** The points that came since there were `n` numbers in `p`. */
+  since(n: number) {
+    return new Float32Array(this.p.slice(n));
   }
   mesh(mat: THREE.Material, name: string) {
     const g = new THREE.BufferGeometry();
@@ -220,6 +225,28 @@ export function stones(list: Float32Array | number[], mat: THREE.Material, cell:
     out.push(o);
   }
   return out;
+}
+/** The solids of those that are wider than `min` metres from the middle, each as it is drawn. */
+export function hard(ph: Physics, l: THREE.InstancedMesh[], min: number) {
+  const m = new THREE.Matrix4(),
+    v = new THREE.Vector3();
+  for (const o of l)
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, m);
+      const r = v.setFromMatrixColumn(m, 0).length();
+      if (r < min) continue;
+      v.setFromMatrixPosition(m);
+      ph.stream(v.x, v.z, r, () => {
+        const p = o.geometry.attributes.position,
+          b = new Float32Array(p.count * 3);
+        o.getMatrixAt(i, m);
+        for (let k = 0; k < p.count; k++)
+          v.fromBufferAttribute(p, k)
+            .applyMatrix4(m)
+            .toArray(b, k * 3);
+        return ph.hullDesc(b);
+      });
+    }
 }
 export function stoneMaterial(s: RockShared, color: number) {
   const m = propMaterial(s);

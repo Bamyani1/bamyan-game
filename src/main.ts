@@ -7,6 +7,8 @@ import { next } from './core/next';
 import { warm } from './core/warm';
 import { watch } from './core/lost';
 import { World } from './world/world';
+import { Faces } from './world/faces';
+import { Shells } from './vehicles/shell';
 import { Sky } from './world/sky';
 import { Terrain } from './world/terrain';
 import { Beside } from './core/beside';
@@ -162,6 +164,8 @@ async function boot() {
       }
     },
   } as unknown as Game;
+  g.world.faces = new Faces(g.physics, (x, z, y) => g.world.floorAt(x, z, y));
+  const shells = new Shells(g.physics);
   const lost = watch(g, () => !!(window as any).__ready);
   (window as any).__game = g;
   (window as any).THREE = THREE;
@@ -372,6 +376,8 @@ async function boot() {
       const p = g.player.position;
       if (typeof p?.x === 'number') focus.copy(p);
       else focus.copy(g.camera.position);
+      g.world.faces.step(focus.x, focus.z);
+      shells.step(focus, g.vehicles.list);
       g.physics.step(dt, focus, (f) => {
         for (const s of sys) run(s, 'fixed', f);
       });
