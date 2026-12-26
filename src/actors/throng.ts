@@ -25,6 +25,13 @@ interface Man extends Far {
 /** Bones from one shared picture, a row for each person. */
 const VERT = /* glsl */ `attribute vec4 aJ, aW; uniform highp sampler2D tBones;
 mat4 gBone(float j, int y) { int x = int(j) * 4; return mat4(texelFetch(tBones, ivec2(x, y), 0), texelFetch(tBones, ivec2(x + 1, y), 0), texelFetch(tBones, ivec2(x + 2, y), 0), texelFetch(tBones, ivec2(x + 3, y), 0)); }`;
+/** The light of the night sky and of walls close by, as in dress(): without it people turned dark a few steps away. */
+const NIGHT = /* glsl */ `#ifdef USE_CSM
+outgoingLight += reflectedLight.indirectDiffuse * 2.6 * (1.0 - gF);
+#endif
+{ float dk = pow(1.0 - gDay, 6.0), e = 1.0 - saturate(dot(normal, normalize(vViewPosition))), up = 0.4 + 0.6 * saturate(dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
+outgoingLight += dk * vec3(0.62, 0.78, 1.0) * (diffuseColor.rgb * 0.085 * up + 0.06 * e * e * e * up); }
+#include <opaque_fragment>`;
 function skin<M extends THREE.Material>(m: M, bones: THREE.Texture) {
   m.onBeforeCompile = (s) => {
     s.uniforms.tBones = { value: bones };
@@ -39,6 +46,7 @@ function skin<M extends THREE.Material>(m: M, bones: THREE.Texture) {
     after('beginnormal_vertex', 'objectNormal = mat3(gSk) * objectNormal;');
     after('begin_vertex', 'transformed = (gSk * vec4(transformed, 1.0)).xyz;');
     after('color_vertex', 'vColor.rgb *= vColor.rgb;'); // stored as square roots
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay;').replace('#include <opaque_fragment>', NIGHT);
   };
   m.customProgramCacheKey = () => 'throng';
   return m;
