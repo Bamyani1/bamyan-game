@@ -784,7 +784,8 @@ export function create(g: Game): System {
           )
             tgt = null;
           /* his own motorbike is the goal: no offer of the car that waits beside it */ return (
-            !!tgt && !(tgt.locked && (g.player.crouching /* he hides behind it */ || (g.player as unknown as { gun?: object | null }).gun || g.audio.mood === 'chase'))
+            !!tgt &&
+            !(tgt.locked && (g.player.crouching /* he hides behind it */ || (g.player as unknown as { gun?: object | null }).gun || g.audio.mood === 'chase'))
           );
         },
         run: () => {
@@ -845,7 +846,7 @@ export function create(g: Game): System {
         }
         if (radio && I.pressed('KeyZ')) g.audio.radio('song');
         if (I.pressed('KeyR') && (c.flipped || Math.abs(c.speed) < 2)) c.free();
-        if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box) /* there it is the next gear */) && g.time > lock) exitWait = !exitWait;
+        if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box)) /* there it is the next gear */ && g.time > lock) exitWait = !exitWait;
         if (exitWait && Math.abs(c.speed) < 2.2 && !way) getOut(c);
       } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && !way && g.player.state === 'foot') {
         const n = free(me(), 1.9);
