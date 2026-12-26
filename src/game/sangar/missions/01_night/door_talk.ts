@@ -4,9 +4,9 @@ import type { Hero } from '../../../../actors/player';
 import type { Rig } from '../../../../actors/rig';
 import type { Run } from '../../../run';
 import { facing } from './door_cast';
-import { carries, FAR, holds } from './door_place';
+import { carries, FAR, holds, near, rests } from './door_place';
 import type { AFTER } from './door_words';
-type Beat = keyof typeof AFTER | 'still' | 'sugar';
+type Beat = keyof typeof AFTER | 'still' | 'sugar' | 'beside';
 /** head: `to` 1 looks at the other, -1 up the lane, 0 straight on; `up` raises it, `no` shakes it; `bend` of the back; `lift` 1 brings the glasses up before him in both hands; `bag` 1 brings the sugar before his eyes, 2 to his chest, -1 lays it down before him; `cry` shakes his shoulders */
 interface Mien {
   to: number;
@@ -32,12 +32,14 @@ const LATIF: Record<Beat, (t: number) => Mien> = {
     who: () => mien({ to: 1, up: 0, bend: 0.16, bag: -1 }),
     /* a moment too long */ dark: () => mien({ to: 1, up: 0.02, bend: 0.1, bag: -1 }),
     see: (t) => mien({ up: t < 2.2 ? -0.5 : -0.1, to: t < 2.2 ? 0 : -1, no: t > 1.2 && t < 2.2 ? 0.5 : 0, lift: 1, bag: -1 }),
+    beside: () => mien({ up: -0.5, lift: 0.8, bag: -1 }),
     bring: (t) => mien({ to: t < 0.6 ? 0 : 1, up: 0, lift: 0.7, bag: -1 }),
     many: () => mien({ to: 1, up: 0, lift: 0.5, bag: -1 }),
     none: () => mien({ to: 1, up: 0, lift: 0.4, bag: -1 }),
     start: (t) => mien({ to: t < 0.9 ? 1 : -1, up: 0.05, lift: 0.4, bend: 0.04, bag: -1 }),
   },
   /* the last picture: Jan beside him */ JAN: Partial<Record<Beat, (t: number) => Mien>> = {
+    beside: (t) => mien({ up: t < 0.8 ? -0.2 : -0.35 }),
     bring: (t) => mien({ to: t < 0.5 ? 0.3 : 1, up: t < 0.5 ? -0.3 : 0 }),
     many: () => mien({ to: 1, up: 0 }),
     none: (t) => mien({ to: t < 0.5 ? 1 : 0, up: -0.4 }),
@@ -94,6 +96,7 @@ export class Both {
         turned(latif, FAR),
       );
       holds(r, glasses, on, n.lift);
+      if (this.sits) near(r);
       carries(r, bag, Math.max(0, n.bag), Math.max(0, -n.bag));
     };
   }
@@ -103,6 +106,11 @@ export class Both {
     this.t = 0;
     const P = this.P;
     const his = JAN[beat];
-    P.pose = his ? (r, dt) => void this.b.pose(r, dt, his(this.t), turned(P, this.latif.position)) : null;
+    P.pose = his
+      ? (r, dt) => {
+          this.b.pose(r, dt, his(this.t), turned(P, this.latif.position));
+          rests(r);
+        }
+      : null;
   }
 }

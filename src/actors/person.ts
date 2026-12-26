@@ -542,7 +542,8 @@ export interface Ctx {
 }
 type Fight = 'idle' | 'chase' | 'circle' | 'close' | 'windup' | 'recover';
 /** the fast part of an enemy's blow, seconds before it lands */ const SNAP = 0.11;
-const ELBOW = [
+/** Elbows for hands behind the back, then for hands in the lap: left, right. */
+export const ELBOW = [
   new THREE.Vector3(0.62, -0.25, -0.74),
   new THREE.Vector3(-0.62, -0.25, -0.74),
   new THREE.Vector3(0.85, -0.45, -0.25),

@@ -7,7 +7,7 @@ import { standinDef, standinClips } from '../standin';
 import { Hang, hang, outward } from '../hang';
 import { even } from '../even';
 import { CLOTH } from './shade';
-import { type FaceDef, prepare, tuck, slim, straight, thin, join, extra, grown, sewn } from './build';
+import { type FaceDef, prepare, tuck, slim, straight, thin, join, extra, grown, sewn, wider } from './build';
 import { Rig } from '../rig';
 
 // ---- skeleton ----
@@ -425,12 +425,12 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
       }))),
     );
   }
-  /* 'c_coat2:cowl' is only the scarf of that file */ if (!p && model.includes(':')) {
+  /* 'hero:cowl' is only the scarf of that file */ if (!p && model.includes(':')) {
     const [file, part] = model.split(':');
     defs.set(
       model,
       (p = character(g, file).then(({ def, lib }) => ({
-        def: { ...def, meshes: def.meshes.filter((q) => ([q.mat].flat()[0] as THREE.Material).name.endsWith('_' + part)) },
+        def: { ...def, low: [], meshes: def.meshes.filter((q) => ([q.mat].flat()[0] as THREE.Material).name.endsWith('_' + part)).map(wider) },
         lib,
       }))),
     );

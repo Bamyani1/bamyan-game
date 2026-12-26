@@ -58,19 +58,16 @@ export async function trembles(m: Run) {
         w = t * (47 + i * 5);
       q.w = up;
       q.dir = 1;
-      q.p.set(s * 0.115 + Math.sin(w) * shake * 0.6, a.y - 0.13 + Math.sin(w * 1.31 + i) * shake, a.z + 0.33);
+      q.p.set(s * 0.115 + Math.sin(w) * shake * 0.6, a.y - 0.05 + Math.sin(w * 1.31 + i) * shake, a.z + 0.34);
       q.f.set(-s * 0.22 + Math.sin(w * 0.9) * shake * 5, 0.28 + Math.sin(w * 1.17 + 2) * shake * 6, 0.93).normalize();
       q.n.set(-s * 0.2, 0.86, -0.45).normalize();
       q.grip = 0.22 + 0.72 * fist;
     }
   };
   try {
-    await m.scene(
-      [{ secs: 1.3, cam: () => m.shot(() => p, P.yaw, { az: side, d: 1.45, h: 1.52, look: 1.3, fov: 38, push: 0.2 }) }, say(HANDS), { secs: 0.5 }],
-      {
-        stand: 0,
-      },
-    );
+    await m.scene([{ secs: 1.3, cam: () => m.shot(() => p, P.yaw, { az: side, d: 1.6, h: 1.5, look: 1.2, fov: 40, push: 0.2 }) }, say(HANDS), { secs: 0.5 }], {
+      stand: 0,
+    });
   } finally {
     P.pose = null;
     if (P.rig) P.rig.palms[0].w = P.rig.palms[1].w = P.rig.bend = 0;

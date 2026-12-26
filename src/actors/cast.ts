@@ -134,11 +134,11 @@ export const CAST = {
   }),
   /** he on the night they took him: a wine-red scarf wound round his neck */
   enayat_taken: role(1061, 'man_b', {
-    m: 'heads/h_enayat+c_coat+g_goatee+c_coat2:cowl',
+    m: 'heads/h_enayat+c_coat+g_goatee+hero:cowl',
     shirt: 0xeee8dc,
     legs: 0x4a4b50,
     over: 0x363c46,
-    wrap: 0xb0483c,
+    wrap: 0xc0483a,
     dust: 0.1,
     hat: 0x8f8579,
     stubble: 0.3,

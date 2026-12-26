@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ELBOW } from '../../../../actors/person';
 import type { Rig } from '../../../../actors/rig';
 import type { Run } from '../../../run';
 import { box, canvasTex, mats, mesh, once, rod, std } from '../../../life/things';
@@ -232,6 +233,25 @@ export function holds(r: Rig, o: THREE.Object3D, t: number, up: number) {
     P.grip = 0.55;
   }
 }
+/** Somebody who sits cross-legged and holds nothing: his hands lie on his shins. */
+export function rests(r: Rig) {
+  r.local('Pelvis', a);
+  for (const [i, x] of [
+    [0, 1],
+    [1, -1],
+  ] as const) {
+    const q = r.palms[i];
+    q.w = 1;
+    q.dir = 1;
+    q.p.set(a.x + x * (0.1 + i * 0.03), a.y + 0.18, a.z + 0.31 - i * 0.03);
+    q.f.set(-x * 0.62, -0.18, 0.76).normalize();
+    q.n.set(0, -1, -0.15).normalize();
+    q.grip = 0.4;
+  }
+  near(r);
+}
+/** His elbows hang beside him and do not stand out. */
+export const near = (r: Rig) => r.palms.forEach((q, i) => (q.elbow = ELBOW[i + 2]));
 const HANG = V(0.2, -0.37, 0.12),
   LOOK = V(0.05, -0.17, 0.31),
   CHEST = V(0.03, -0.13, 0.2),

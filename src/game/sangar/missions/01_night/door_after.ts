@@ -320,6 +320,8 @@ export const fire: Step = {
     goal(m, GOAL.back);
     m.mark('goal', () => l.position, 'objective', LABEL.mate);
     await back(m, l);
+    l.faceTo(on(m, from(HIS, 4, 0)));
+    await m.wait(0.5);
     void l.play('sit_ground', { loop: true });
     two.sits = m.data.sits = true;
     await m.wait(0.9);
@@ -386,7 +388,7 @@ function beside(m: Run, l: Person) {
   l.brain = null;
   l.ts = 0;
   l.position.copy(on(m, HIS));
-  l.faceTo(from(HIS, 4, 0) as unknown as V3);
+  l.faceTo(on(m, from(HIS, 4, 0)));
   P.crouching = false;
   P.lies(on(m, p), HIS.yaw);
   void P.play('sit_ground', { loop: true });
@@ -397,15 +399,15 @@ async function talk(m: Run, l: Person, title: Title, two: Both) {
     P = g.player as unknown as Hero,
     /* from the lane, the wall behind them: both faces in the light of the fire */ both = () => {
       const mid = P.position.clone().add(l.position).multiplyScalar(0.5);
-      return m.shot(() => mid, HIS.yaw, { az: 0, d: 2.35, h: 0.95, look: 0.78, fov: 34, push: 0.25, dur: 16 });
+      return m.shot(() => mid, HIS.yaw, { az: 0, d: 2.55, h: 0.9, look: 0.68, fov: 36, push: 0.25, dur: 16 });
     },
     /* past whoever stands before him */ his = () => {
       const p = l.position,
         side = [0.45, -0.45, 0.85, -0.85].find((e) => {
-          const c = { x: p.x + Math.sin(l.yaw + e) * 1.5, z: p.z + Math.cos(l.yaw + e) * 1.5 };
+          const c = from({ ...p, yaw: HIS.yaw + e }, 1.65, 0);
           return off(P.position, p, c) > 0.45;
         });
-      return m.shot(() => p, l.yaw, { az: side ?? 1.1, d: 1.5, h: 0.92, look: 0.72, fov: 36, push: 0.2, dur: 7 });
+      return m.shot(() => p, HIS.yaw, { az: side ?? 1.1, d: 1.65, h: 0.85, look: 0.64, fov: 38, push: 0.2, dur: 7 });
     },
     /* when he walks off, the next line waits for him */ live = async (...l1: Parameters<Run['scene']>[0]) => {
       for (const b of l1) {
@@ -449,6 +451,7 @@ async function talk(m: Run, l: Person, title: Title, two: Both) {
       do: () => {
         beside(m, l);
         mood(P, 'closed', 1);
+        two.say('beside');
       },
     },
     say(AFTER.bring, { do: () => two.say('bring') }),
@@ -491,6 +494,10 @@ async function talk(m: Run, l: Person, title: Title, two: Both) {
   ]);
   title.end();
   P.pose = null;
+  for (const q of P.rig?.palms ?? []) {
+    q.w = 0;
+    q.elbow = undefined;
+  }
   mood(P, 'calm', 0);
   m.still();
   m.facts = [[COUNT.seen, num(night(m).eyes.found)]];

@@ -311,15 +311,19 @@ async function struck(m: Run, c: Cast) {
     dust = (): CameraShot => {
       const y = facing(P.position, qa.position),
         r = P.position,
-        x = r.x + Math.sin(y) * 0.62,
-        z = r.z + Math.cos(y) * 0.62;
-      lies.set(x, g.world.floorAt(x, z), z);
-      const at = lies.clone().setY(lies.y + 0.3),
-        e =
-          [1.25, -1.25, 0.9, -0.9, 1.7, -1.7, 2.2, -2.2].find((q) => free(at, V(x + Math.sin(y + q) * 1.25, at.y + 0.2, z + Math.cos(y + q) * 1.25), 0.3)) ??
-          1.25,
-        from = (l: number): [number, number, number] => [x + Math.sin(y + e) * l, lies.y + 0.42, z + Math.cos(y + e) * l];
-      return { from: from(1.3), to: from(1.1), look: [x + Math.sin(y) * 0.1, lies.y + 0.12, z + Math.cos(y) * 0.1], fov: 40, dur: 5.2, ease: 'linear' };
+        spot = (f: number, l: number, h: number) => V(r.x + Math.sin(y) * f + Math.cos(y) * l, r.y + h, r.z + Math.cos(y) * f - Math.sin(y) * l);
+      lies.copy(spot(0.78, -0.12, 0));
+      lies.y = g.world.floorAt(lies.x, lies.z);
+      /* from beside his hands, over the ground, to the boots of the other */ const s =
+        [0.5, -0.62, 0.8, -0.9].find((q) => free(spot(0.3, q, 0.36), spot(1.6, 0, 0.2), 0, qa)) ?? 0.5;
+      return {
+        from: spot(0.1, s, 0.4).toArray(),
+        to: spot(0.2, s * 0.9, 0.34).toArray(),
+        look: spot(1.25, 0, 0.1).toArray(),
+        fov: 46,
+        dur: 5.2,
+        ease: 'linear',
+      };
     },
     drops = () => {
       const h = qa.rig?.bone('R_Hand', V()) ?? V(qa.position.x, qa.position.y + 0.9, qa.position.z),

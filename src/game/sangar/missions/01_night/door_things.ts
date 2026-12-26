@@ -24,17 +24,15 @@ const swirl = once(() =>
   ),
   glass = once(() => std(0xffffff, 0.08, { map: swirl(), emissive: 0xffffff, emissiveMap: swirl(), emissiveIntensity: 0.16 })),
   cloth = once(() => {
-    const t = canvasTex(64, 320, (x) => {
-      x.fillStyle = '#fff';
-      x.fillRect(0, 0, 64, 320);
-      x.fillStyle = 'rgba(40,16,16,.45)';
-      for (const y of [14, 22, 34, 286, 298, 306]) x.fillRect(0, y, 64, 4);
-      x.fillStyle = 'rgba(0,0,0,.07)';
-      for (let i = 0; i < 320; i += 2) x.fillRect(0, i, 64, 1);
+    /* the small check of the one he wears */ const t = canvasTex(96, 480, (x) => {
+      x.fillStyle = '#e8e4da';
+      x.fillRect(0, 0, 96, 480);
+      x.fillStyle = 'rgba(38,34,32,.55)';
+      for (let i = 0; i < 480; i += 6) for (let k = (i / 6) % 2 ? 3 : 0; k < 96; k += 6) x.fillRect(k, i, 4, 4);
     });
     return std(SCARF, 1, { map: t, side: THREE.DoubleSide });
   }),
-  tea = once(() => std(0xb4531a, 0.12, { emissive: 0x7a2c08, emissiveIntensity: 0.5 })),
+  tea = once(() => std(0x8a3d12, 0.1, { emissive: 0x5c2406, emissiveIntensity: 0.22 })),
   china = once(() => std(0xe6e2d6, 0.4)),
   paper = once(() => {
     const t = canvasTex(128, 192, (x) => {
@@ -50,11 +48,11 @@ const swirl = once(() =>
     });
     return std(0xffffff, 0.95, { map: t });
   });
-const SIZE = 0.015;
+const SIZE = 0.018;
 /** Blue glass with a white and an orange thread in it. Qader and he played with it as boys. */
 export const marbleOf = () => mesh(new THREE.SphereGeometry(SIZE, 20, 14), glass());
 /** The wine red of Enayat's scarf. */
-export const SCARF = 0xb0483c;
+export const SCARF = 0xc0483a;
 /** His scarf where it fell: a long cloth in folds, about 0.6 m across, lying on the ground at y 0. */
 export function scarfOf() {
   const L = 1.5,
@@ -151,7 +149,7 @@ export function teas(m: Run, at: V3, yaw: number) {
     mesh(rod(0.024, 0.056, 18), tea(), x, 0.042, 0, o);
     mesh(new THREE.TorusGeometry(0.0262, 0.0016, 6, 22).rotateX(Math.PI / 2), mats().steel, x, 0.083, 0, o);
     for (const y of [0.014, 0.07]) mesh(new THREE.TorusGeometry(0.0252, 0.0011, 6, 22).rotateX(Math.PI / 2), mats().steel, x, y, 0, o);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0xffe2bd, transparent: true, depthWrite: false, opacity: 0 }));
       p.userData = { x, i };
       puffs.push(p);
@@ -165,10 +163,10 @@ export function teas(m: Run, at: V3, yaw: number) {
     t += dt;
     for (const p of puffs) {
       const { x, i } = p.userData as { x: number; i: number },
-        k = (t * 0.42 + i / 3 + x * 3) % 1;
-      p.position.set(x + Math.sin(t * 0.9 + i * 2 + x * 40) * 0.012 * k, 0.085 + 0.15 * k, 0);
-      p.scale.setScalar(0.03 + 0.065 * k);
-      p.material.opacity = 0.5 * Math.min(1, k * 5) * (1 - k);
+        k = (t * 0.34 + i / 5 + x * 3) % 1;
+      p.position.set(x + Math.sin(t * 0.9 + i * 2 + x * 40) * 0.012 * k, 0.095 + 0.16 * k, 0);
+      p.scale.set(0.03 + 0.045 * k, 0.075 + 0.07 * k, 1);
+      p.material.opacity = 0.26 * Math.min(1, k * 4) * (1 - k);
     }
   }, true);
   m.after(() => {
