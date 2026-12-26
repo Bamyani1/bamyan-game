@@ -192,7 +192,7 @@ def make(suit, body, spots, fine=2):
     h, rng = Head(suit, body, spots), np.random.default_rng(22)
     done = dict(skin=h.skin(fine), eye=h.eyes(fine), brow=h.lashes(rng), hair=hair(h))
     q = done["skin"][0].points  # under the hair the scalp swells, so that no sky shows between the locks
-    q += (q - MID) / np.linalg.norm(q - MID, axis=1, keepdims=True) * (0.88 * locks.volume(q) * soft((scalp(q)[2] - 9) / 22) * soft((q[:, 2] - MID[2] - 0.015) / 0.03))[:, None]
+    q += (q - MID) / np.linalg.norm(q - MID, axis=1, keepdims=True) * (0.80 * locks.volume(q) * soft((scalp(q)[2] - 9) / 22) * soft((q[:, 2] - MID[2] - 0.015) / 0.03))[:, None]
     for x in done["skin"][:1] + done["eye"] + done["brow"] + done["hair"]:  # the look has a larger head than the bare body
         x.points = NAPE + (x.points - NAPE) * (1 + (SIZE - 1) * soft((x.points[:, 2] - 1.44) / 0.07))[:, None]
     return done

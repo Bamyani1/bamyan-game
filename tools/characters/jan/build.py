@@ -3,7 +3,7 @@
   python3 tools/characters/jan/build.py <work> <out>
 
 <work> holds body.npz and face3.npz (base.py writes them), <out> gets dress.pkl: part -> material -> list of wear.Piece.
---only head,scarf makes these parts again and takes the others from the dress.pkl that is there."""
+--only head,scarf makes these parts again and takes the others from the dress.pkl that is there; the straps always follow a new jacket."""
 import argparse, os, pickle, sys, time
 import bpy
 
@@ -44,7 +44,7 @@ if want('trousers') or want('shirt') or want('jacket'):
     arms = skin.without(('Thigh', 'Calf', 'Foot', 'Toe'), .3)
     solid = both(*[(wear.bend(x.points, x.weights, stand), x.faces) for x in (arms, legs, under)])
     D['jacket'] = jacket.finish(jacket.make(suit, stand, solid), suit); said('jacket')
-if want('pack'): D['pack'] = pack.make(suit, stand, D['jacket']); said('pack')
+if want('pack') or not only.isdisjoint(('trousers', 'shirt', 'jacket')): D['pack'] = pack.make(suit, stand, D['jacket']); said('pack')
 if want('scarf'): D['scarf'] = scarf.make(suit, stand, D['shirt']['jersey']); D['up'] = dict(scarf=[scarf.mask(suit, stand)]); said('scarf')  # up: pulled over the nose, instead of the upper roll
 if want('head'): D['head'] = head.make(suit, body, face); said('head')
 os.makedirs(a.out, exist_ok=True); pickle.dump(D, open(file, 'wb'))
