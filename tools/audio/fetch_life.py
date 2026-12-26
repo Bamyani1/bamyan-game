@@ -50,10 +50,9 @@ def keep(k, url, name, title, author, lic, page):
     info[k] = dict(file=p, title=title, author=author, licence=free, licenceUrl=lic if '//' in lic else page, page=page); print(k, title, '|', free, flush=True); json.dump(info, open(out + '/info.json', 'w'), indent=1)
 
 
-for k, v in USC.items():
-    item = v[0]; m = json.loads(get('https://archive.org/metadata/' + item)); d = m['metadata']
-    name = v[1] if k in USC else sorted([f for f in m['files'] if f['name'].lower().endswith('.mp3')], key=lambda f: -int(f.get('size', 0)))[0]['name']
-    keep(k, f'https://archive.org/download/{item}/{urllib.parse.quote(name)}', name, name.split('/')[-1].replace('_CS_USC', '').rsplit('.', 1)[0] if k in USC else d['title'], 'USC School of Cinematic Arts / Sunset Editorial collection' if k in USC else d['creator'], d.get('licenseurl'), 'https://archive.org/details/' + item)
+for k, (item, name) in USC.items():
+    d = json.loads(get('https://archive.org/metadata/' + item))['metadata']
+    keep(k, f'https://archive.org/download/{item}/{urllib.parse.quote(name)}', name, name.split('/')[-1].replace('_CS_USC', '').rsplit('.', 1)[0], 'USC School of Cinematic Arts / Sunset Editorial collection', d.get('licenseurl'), 'https://archive.org/details/' + item)
 for k, v in WM.items():
     q = json.loads(get('https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode(dict(action='query', format='json', titles='File:' + v, prop='imageinfo', iiprop='url|extmetadata', iiextmetadatafilter='LicenseShortName|Artist')))); i = next(iter(q['query']['pages'].values()))['imageinfo'][0]; x = i['extmetadata']; time.sleep(4)
     keep(k, i['url'], v, v, __import__('re').sub('<[^>]+>', '', x['Artist']['value']).strip(), x['LicenseShortName']['value'], i['descriptionurl'])
