@@ -49,14 +49,14 @@ interface Block {
 /** What people have thrown down in the lane: 24, 18 and 12 m from the men, clear of the way of the truck. */
 const BLOCKS: Block[] = [
   {
-    x: -55.2,
-    z: -181,
+    x: -55.61,
+    z: -181.73,
     yaw: 0.51,
     half: [1.14, 0.56, 0.44],
     stuff: 'wood',
     parts: [
-      { file: 'hand_cart', at: [0, 0.5, -0.4], turn: [-Math.PI / 2, Math.PI / 2, 0] },
-      { file: 'crate_wood', at: [-0.55, 0, -0.28], turn: [0, 0.3, 0] },
+      { file: 'hand_cart', at: [0, 0.5, 0.44], turn: [-Math.PI / 2, Math.PI / 2, 0] },
+      { file: 'crate_wood', at: [-0.76, 0, 0.16], turn: [0, 0.3, 0] },
     ],
   },
   { x: -53, z: -175, yaw: 0.57, half: [1.18, 0.62, 0.8], stuff: 'wood', parts: [{ file: 'cart_wood', at: [0, 0, 0], turn: [0, Math.PI / 2, 0] }] },
