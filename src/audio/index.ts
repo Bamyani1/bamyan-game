@@ -61,6 +61,7 @@ export function create(g: Game): System {
       if (own && p && m.has(own[0]) && tale() && m.his?.(p.x, p.y, p.z)) return close.play(own[0], { vol: (o.vol ?? 1) * own[1], rate: o.rate });
       if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1);
       if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return;
+      if (name === 'rooster' && p && amb.scared) return;
       m.play(name, o);
     },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),

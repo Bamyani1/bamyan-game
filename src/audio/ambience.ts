@@ -205,6 +205,9 @@ export class Ambience {
     this.lakes = new Lakes(g, m);
     this.stir = new Stirring(g, m);
     this.rooms = new Rooms(g, m);
+    g.on('combat:shot', ({ at, loud }) => this.scare(at, Math.min(260, loud * 1.5)));
+    g.on('combat:blast', ({ at }) => this.scare(at, 400));
+    g.on('next:change', () => (this.shy = 0));
   }
   init() {
     const w = this.g.world,
@@ -435,7 +438,9 @@ export class Ambience {
       night = 1 - hours(H, 5.4, 19.8),
       swell = Math.sin(g.time * 0.11) * Math.sin(g.time * 0.043),
       gust = 0.8 + 0.2 * swell,
-      calm = (1 - clamp(rain * 1.6)) * (1 - 0.6 * dust) * (1 - 0.8 * g.sky.snow) * hush;
+      fear = step(0, 12, this.shy - g.time),
+      calm = (1 - clamp(rain * 1.6)) * (1 - 0.6 * dust) * (1 - 0.8 * g.sky.snow) * hush,
+      easy = calm * (1 - fear);
     let tree = 0,
       pop = 0;
     for (let i = -1; i <= 1; i++)
@@ -482,10 +487,10 @@ export class Ambience {
     this.murmur(e, clamp(x, -46, 1274), zr, bz, din * (1 - amid) * out);
     this.set(
       'birds',
-      0.55 * (1 - 0.75 * cold) * (1 + 0.6 * g.sky.look.fresh) * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * calm,
+      0.55 * (1 - 0.75 * cold) * (1 + 0.6 * g.sky.look.fresh) * hours(H, 5.6, 9.5, 0.8) * clamp(tree * 1.2 + field * 0.4) * (1 - market) * easy,
       e,
     );
-    this.set('kids_far', this.silenced ? 0 : 0.3 * lanes * hours(H, 13.3, 18.6) * calm * out, e);
+    this.set('kids_far', this.silenced ? 0 : 0.3 * lanes * hours(H, 13.3, 18.6) * easy * out, e);
     const sheltered = ind > 0.35;
     this.set('rain_ground', 1.1 * rain * (1 - 0.8 * ind), e);
     this.set('rain_roof', rain * (sheltered ? 1.1 : 0.55 * step(0.1, 0.5, urban)), e);
@@ -556,7 +561,7 @@ export class Ambience {
     // Loops at fixed places. In a town under the Dark Army no music plays and no child is out.
     for (const k of this.spots) {
       const d = Math.hypot(k.x - x, k.z - z),
-        open = H > k.a && H < k.b && !(this.silenced && k.name === 'kids_far');
+        open = H > k.a && H < k.b && !(k.name === 'kids_far' && (this.silenced || fear > 0.5));
       if (open && d < k.reach && !k.h) {
         if (m.live < CAP - 6) k.h = m.loop(k.name, { pos: new THREE.Vector3(k.x, k.y, k.z), vol: k.vol, ref: k.ref });
       } else if (k.h && (!open || d > k.reach * 1.25)) {
@@ -576,7 +581,7 @@ export class Ambience {
         this.movers.splice(i, 1);
       }
     }
-    this.events(e, H, { day, night, field, tree, urban, market, lanes, high, nearCliff, cd, ci, bd, airport, air, calm, out, rain, blow, cold });
+    this.events(e, H, { day, night, field, tree, urban, market, lanes, high, nearCliff, cd, ci, bd, airport, air, calm: easy, out, rain, blow, cold });
     const n = this.info;
     n.high = high;
     n.tree = tree;
@@ -599,6 +604,14 @@ export class Ambience {
     n.wind = blow;
     n.dust = dust;
     for (const b of BEDS) n[b] = this.lev[b];
+  }
+  /** Until then no bird, frog or child is heard: somebody shot or something blew up near by. Dogs go on barking. */
+  private shy = 0;
+  private scare(at: { x: number; z: number }, far: number) {
+    if (Math.hypot(at.x - this.m.lx, at.z - this.m.lz) < far) this.shy = this.g.time + 32;
+  }
+  get scared() {
+    return this.shy > this.g.time;
   }
   /** Schools are closed and music is forbidden (game/town). */
   get silenced() {
@@ -806,7 +819,7 @@ export class Ambience {
         if (rnd() < 0.5) this.at('dog', a - 1 - rnd(), 200 + rnd() * 140, 0.9 * out, 1.5, 6 + rnd() * 3);
       }
     }
-    if (this.due('rooster', e, 14 + 60 * (1 - dawn)) && H > 4 && H < 17 && rnd() < live) {
+    if (this.due('rooster', e, 14 + 60 * (1 - dawn)) && !this.scared && H > 4 && H < 17 && rnd() < live) {
       this.far('rooster', 60, 200, 0.9 * out);
       if (dawn > 0.5 && rnd() < 0.6) this.far('rooster', 90, 240, 0.8 * out, 1.5, 3 + rnd() * 3);
     }
