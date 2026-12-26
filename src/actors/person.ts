@@ -751,6 +751,7 @@ export class Person implements FighterNpc {
         Object.assign(r, look.way);
         r.heading = this.yaw;
         /* main characters hold still for their close-ups */ if (this.pendingAnim) {
+          this.seat(this.pendingAnim[0]);
           r.play(this.pendingAnim[0], { ...this.pendingAnim[1], fade: 0.01 });
           this.pendingAnim = null;
         }
@@ -778,11 +779,18 @@ export class Person implements FighterNpc {
       this.pendingAnim = [clip, o];
       return Promise.resolve();
     }
+    if (!o.upper) this.seat(clip);
     const me = (this.token = {});
     const loop = o.loop ?? this.rig.lib.get(clip).loop;
     return this.rig.play(clip, { ...o, fade: 0.3, fadeOut: 0.3 }).then(() => {
       if (!loop && this.token === me) this.busy = false;
     });
+  }
+  /** Who only sits there has a knee up now and then; people of a story eat and pour tea, so their legs are crossed. */
+  private seat(clip: string) {
+    const w = this.seed * 4;
+    if (clip === 'sit_chair') this.rig!.sits = w % 1 < 0.5 && !/^(woman|girl)/.test(this.model) ? '_b' : '';
+    else this.rig!.sits = /^(woman|girl)/.test(this.model) ? '_w' : this.act || !(this.ambient || this.hostile) || w < 2 ? '' : w < 3 ? '_c' : '_d';
   }
   private lapOn: 0 | 1 | 2 = 0;
   /** until the skirt is laid over her knees: not before she sits */ private coverT = -1;
@@ -885,31 +893,9 @@ export class Person implements FighterNpc {
       this.idleT = 18 + Math.random() * 40;
       if (!m.hands) void r.play(pickOne(['scratch', 'dust_off', 'shrug']), { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 });
     }
-    /* cross-legged: the hands lie on the shins, not on the knees with the elbows spread */
-    const lap = !this.act && !this.held && !scared && this.downT <= 0 && this.loopC?.[0] === 'sit_ground' && this.sat;
-    this.lapW = Math.max(0, Math.min(1, this.lapW + (lap ? dt * 1.6 : -dt * 3)));
-    if (this.lapW > 0) {
-      r.local('Pelvis', _v);
-      const near = this.seed * 0.06;
-      for (let i = 0; i < 2; i++) {
-        const o = r.palms[i],
-          x = i ? -1 : 1;
-        o.p.set(_v.x + x * (0.09 + near + (i ? 0.03 : 0)), _v.y + 0.18 + (i ? 0.0 : 0.012), _v.z + 0.31 - (i ? 0.03 : 0));
-        o.f.set(-x * 0.62, -0.18, 0.76).normalize();
-        o.n.set(0, -1, -0.15).normalize();
-        o.dir = 1;
-        o.grip = 0.4;
-        o.w = this.lapW;
-        o.elbow = ELBOW[i + 2];
-      }
-      this.lapHeld = true;
-      r.bend = (0.1 + 0.12 * this.seed) * this.lapW;
-      /* nobody sits this straight for long */ return;
-    }
-    if (this.lapHeld) {
-      this.lapHeld = false;
-      if (!this.act) r.palms[0].w = r.palms[1].w = r.bend = 0;
-      r.palms[0].elbow = r.palms[1].elbow = undefined;
+    /* who eats or works sits cross-legged */ if (/[cd]/.test(r.sits) && this.sat && (this.act || this.held)) {
+      r.sits = '';
+      if (this.loopC) void r.play(this.loopC[0], { ...this.loopC[1], fade: 0.6 });
     }
     if (!m.hands || (this.story && !this.ambient && !this.poised)) return;
     const on = free && (m.hands === 1 ? this.speed < 1.6 : this.speed < 0.25);
@@ -959,8 +945,6 @@ export class Person implements FighterNpc {
   private held2 = false;
   /** somebody of the story with a way of standing of his own (people.ts) */ private poised = false;
   /** what he is known by follows his bones */ private worn: ((r: Rig) => void) | null = null;
-  private lapW = 0;
-  private lapHeld = false;
   private heart = 0;
   private hw = 0;
   // Where he looks: a stranger gets a glance, not a stare.

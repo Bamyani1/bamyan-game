@@ -629,8 +629,11 @@ export class Rig {
     this.root.removeFromParent();
   }
 
+  /** How he sits, the end of a clip's name: hands on the knees, _b in the lap, _c one knee up, _d arms over both knees, _w in the lap over a skirt. */ sits:
+    '' | '_b' | '_c' | '_d' | '_w' = '';
   play(name: string, o: PlayOpts = {}): Promise<void> {
-    const c = this.lib.get(name),
+    const other = /^sit_/.test(name) && this.lib.clips.get(name + this.sits),
+      c = other || this.lib.get(name),
       loop = o.loop ?? c.loop,
       upper = !!o.upper;
     for (const x of this.over)
@@ -745,7 +748,11 @@ export class Rig {
       const seat = SEATED.test(c.name),
         k = seat ? 1 : this.tall,
         y = p[o + 1] * a1 + p[e + 1] * a,
-        /* how much of the longer legs lifts his hips: nothing on a seat, all when he stands */ up = seat ? 0 : c.name === FRONT ? smooth((y + 0.36) / 0.36) : 1 + y / HIPS;
+        /* how much of the longer legs lifts his hips: nothing on a seat, all when he stands */ up = seat
+          ? 0
+          : c.name === FRONT
+            ? smooth((y + 0.36) / 0.36)
+            : 1 + y / HIPS;
       this.px += ((p[o] * a1 + p[e] * a) * k - this.px) * w;
       this.py += (y + (up - 1) * (this.tall - 1) * HIPS - this.py) * w;
       this.pz += ((p[o + 2] * a1 + p[e + 2] * a) * k - this.pz) * w;
@@ -774,7 +781,10 @@ export class Rig {
     for (const i of [this.key.L_Calf, this.key.R_Calf]) {
       const n = i < 0 ? undefined : this.lib.idx.get(this.def.bones[i].name);
       if (n === undefined) continue;
-      const d = qb.copy(this.def.bones[i].quat).invert().multiply(qa.fromArray(this.pose, n * 4)),
+      const d = qb
+          .copy(this.def.bones[i].quat)
+          .invert()
+          .multiply(qa.fromArray(this.pose, n * 4)),
         over = 2 * Math.atan2(d.w < 0 ? -d.z : d.z, Math.abs(d.w)) - 0.05;
       if (over > 0) qa.multiply(qb.set(0, 0, -Math.sin(over / 2), Math.cos(over / 2))).toArray(this.pose, n * 4);
     }
@@ -991,7 +1001,9 @@ export class Rig {
     }
     this.slacken(dt, v, sw);
     this.fk();
+    if (T && this.own > 0.01) this.headUp(this.own * smooth((v - 0.8) / 1.6));
     if (this.tall > 1 && this.over.some((x) => x.c.name === FRONT)) this.toes();
+    if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
@@ -1021,6 +1033,43 @@ export class Rig {
     if (own) this.bend = this.bend < 0.002 ? 0 : this.bend * Math.exp(-9 * real);
     this.lease?.close();
     this.bowed = own ? this.bend : 0;
+  }
+  /** his weight over one leg or the other, and lower: metres to his left and up, over feet that stay */ shiftX = 0;
+  shiftY = 0;
+  private shift() {
+    const k = this.key,
+      mp = this.mp,
+      x = this.shiftX * this.bs,
+      y = this.shiftY * this.bs;
+    if (k.L_Foot < 0 || k.L_Thigh < 0) return;
+    for (let i = 0; i < 2; i++) sT[i].fromArray(mp, (i ? k.R_Foot : k.L_Foot) * 3);
+    for (let i = 1; i < mp.length; i += 3) {
+      mp[i - 1] += x;
+      mp[i] += y;
+    }
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 'R' : 'L',
+        f = k[`${s}_Foot`];
+      this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, sT[i]);
+      this.refk(f, -1);
+    }
+  }
+  /** from ear to ear, seen from the head bone */ private ears: THREE.Vector3 | null = null;
+  /** The body of a runner rocks and leans into a bend, his head stays level: neck and head take the tilt to the side back. */
+  private headUp(w: number) {
+    const h = this.key.Head,
+      bones = this.def.bones;
+    if (h < 0 || w < 0.01) return;
+    if (!this.ears) {
+      const q = new THREE.Quaternion();
+      for (let i = h; i >= 0; i = bones[i].parent) q.premultiply(bones[i].quat);
+      this.ears = new THREE.Vector3(1, 0, 0).applyQuaternion(q.premultiply(this.upright).invert());
+    }
+    const e = vd.copy(this.ears).applyQuaternion(qa.fromArray(this.mq, h * 4)),
+      a = -Math.asin(Math.max(-1, Math.min(1, e.y))) * 0.85 * w,
+      ax = ve.crossVectors(e, UP).normalize();
+    this.turn('Neck', tR.setFromAxisAngle(ax, a * 0.5));
+    this.turn('Head', tR);
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => {
     const i = this.key[k];
@@ -1475,7 +1524,20 @@ export class Rig {
   private vz = 0;
   /** how much longer his steps are than the recorded ones, eased */ private warp = 0;
   /** seconds he has stood on both feet */ private standT = 0;
-  private lock = [0, 1].map(() => ({ on: false, lost: false, far: 1, px: 0, pz: 0, x: 0, z: 0, was: false, /* where the ball of his foot was, how high it is when he stands on it, and how much it is lifted */ wx: 0, wz: 0, low: 0, up: 0 }));
+  private lock = [0, 1].map(() => ({
+    on: false,
+    lost: false,
+    far: 1,
+    px: 0,
+    pz: 0,
+    x: 0,
+    z: 0,
+    was: false,
+    /* where the ball of his foot was, how high it is when he stands on it, and how much it is lifted */ wx: 0,
+    wz: 0,
+    low: 0,
+    up: 0,
+  }));
   private follow(T: Steps, dt: number) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const P = this.root.position,
@@ -1640,7 +1702,8 @@ export class Rig {
       const n = i ? 'R' : 'L',
         t = sT[i].fromArray(mp, F[i] * 3);
       t.y += o.up;
-      if (o.lost && T.down[i] && !busy) t.y += Math.max(0, (1.2 * d * Math.max(0, 1 - d / o.far)) / S - o.up); /* a foot that has to come along is lifted, not dragged */
+      if (o.lost && T.down[i] && !busy)
+        t.y += Math.max(0, (1.2 * d * Math.max(0, 1 - d / o.far)) / S - o.up); /* a foot that has to come along is lifted, not dragged */
       t.x += (o.x * c - o.z * s) / S;
       t.z += (o.x * s + o.z * c) / S;
       this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t);
@@ -1831,7 +1894,7 @@ export class Rig {
         o.a = a + wrap(o.a - a) * held;
         o.t = 1;
       }
-      va.set(P.x + x * c + z * n, y + (slack ? (i ? -1 : 1) * (free ? 0.42 : 0.16) : i ? -0.25 - 0.37 * g : 0.1), P.z + z * c - x * n);
+      va.set(P.x + x * c + z * n, y + (slack ? (i ? -1 : 1) * (free ? 0.3 : 0.16) : i ? -0.25 - 0.37 * g : 0.1), P.z + z * c - x * n);
       const d = Math.hypot(va.x - o.x, va.z - o.z),
         a = Math.abs(wrap(va.y - o.a)),
         off = Math.max(d / 0.07, a / 0.4);
