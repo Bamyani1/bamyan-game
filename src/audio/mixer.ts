@@ -663,6 +663,21 @@ export class Mixer {
     return s;
   }
 
+  private din = { t: 0, guns: 0, lands: 0 };
+  /** In a dense fight the bullets that land step back, up to 8 dB, and a call comes forward, up to 4.5 dB: guns and voices are never drowned. */
+  private front(name: string, now: number) {
+    const d = this.din,
+      fade = Math.exp((d.t - now) / 0.7),
+      lands = /^bullet_(?!by)/.test(name);
+    d.t = now;
+    d.guns *= fade;
+    d.lands *= fade;
+    const k = lands ? 0.8 / (1 + 0.12 * d.lands) : name.startsWith('call') ? 1 + Math.min(0.7, 0.05 * (d.guns + d.lands)) : 1;
+    if (this.echoing) return k;
+    if (lands) d.lands++;
+    else if (/^(gun_|foe_ak)/.test(name) && !/_(tail|far)$/.test(name)) d.guns++;
+    return k;
+  }
   /** A place for one more sound. When `most` sound already, the one that is missed least gives way: it fades in a tenth of a second, in its own place. */
   private room(list: Channel[], most: number, prio: number, now: number): Channel | null {
     let free: Channel | null = null,
@@ -764,7 +779,7 @@ export class Mixer {
       h.air.frequency.cancelScheduledValues(now);
       h.air.frequency.setValueAtTime(h.airK, t);
     }
-    const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1) * (/^bullet_(?!by)/.test(name) ? 0.8 : 1);
+    const level = vol * (S?.vol ?? 1) * (wall ? 0.6 : 1) * this.front(name, now);
     if (h.far)
       h.far.gain.setValueAtTime(
         this.echoing ? 0 : Math.max(tail(d0, r), S?.bus === 'amb' ? 0.6 * this.ring * Math.min(1, r / Math.max(r, d0)) : 0) * this.busVol(S?.bus),
