@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Game, HeritageApi, System } from '../../core/types';
 import { G, groups, RAPIER } from '../../core/physics';
+import type { Faces } from '../pieces';
 import { bake, stone, type Maps } from './bake';
 import { makeCaves, type Cave } from './caves';
 import { BIG, SMALL } from './cells';
@@ -1197,6 +1198,17 @@ class Heritage implements System, HeritageApi {
     this.stood.visible = true;
   }
 
+  sunk(x: number, y: number, z: number) {
+    let near = this.chunks[0],
+      l = 1e9;
+    for (const k of this.chunks) {
+      const d = Math.hypot(k.x - x, k.z - z);
+      if (d < l) [near, l] = [k, d];
+    }
+    if (!near) return -9;
+    const [u, out] = this.path.proj(x, z, (near.c + 0.5) * CW);
+    return this.field.at(u, y - this.path.a('foot', u)) - out;
+  }
   private lod() {
     const c = this.g.camera.position;
     let load = 0;
@@ -1211,8 +1223,9 @@ class Heritage implements System, HeritageApi {
       if (!k.geo[l] && !k.busy && load < 5) {
         k.busy = true;
         load++;
-        void this.pool.run<MeshData>({ t: 'face', c: k.c, lod: l }, 3 - l).then(
+        void this.pool.run<MeshData & { faces?: Faces }>({ t: 'face', c: k.c, lod: l }, 3 - l).then(
           (m) => {
+            if (m.faces) this.g.world.faces.add('cliff ' + k.c, m.faces);
             k.geo[l] = this.lined(geometry(m));
             k.busy = false;
             this.t = 1;
@@ -1227,6 +1240,7 @@ class Heritage implements System, HeritageApi {
       k.m.castShadow = d < (this.inside > 0.5 ? 45 : 150);
       if (d > 400 && k.geo[0]) {
         k.geo[0].dispose();
+        this.g.world.faces.drop('cliff ' + k.c);
         k.geo[0] = undefined;
       }
     }

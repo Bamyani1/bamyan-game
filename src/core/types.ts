@@ -367,6 +367,8 @@ export interface HeritageApi {
   old(on: boolean): Promise<void>;
   /** A lamp to carry about at night: move `pos`, `k` 0 out .. 1 burning. There is one; false gives it back. */
   lantern(on: boolean): { pos: V3; k: number } | null;
+  /** Metres that a point is in the rock of the Buddha cliff as it is drawn from near; below 0 it is before it. */
+  sunk(x: number, y: number, z: number): number;
 }
 
 export interface Events {

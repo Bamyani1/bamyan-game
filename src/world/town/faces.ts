@@ -2,11 +2,8 @@
 import type { Town } from './layout';
 import { CS } from './layout';
 import { L, type MB } from './mb';
-/** x, z, radius, stall it belongs to (0: none; GOODS and more: a shop), first float and how many, for each piece. v: nine floats for each triangle. */
-export interface Faces {
-  at: number[];
-  v: Float32Array;
-}
+import { listed, type Faces } from '../pieces';
+export type { Faces };
 /** Added to the number of a shop: what is taken in when it closes. */ export const GOODS = 2048;
 /** Metres along one piece. */ const PIECE = 8,
   /** lower than this he steps on it */ STEP = 0.36,
@@ -117,25 +114,5 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
     if (!w) pieces.set(k, (w = []));
     for (const i of [a, b, c]) w.push(p[i], p[i + 1], p[i + 2]);
   }
-  const at: number[] = [];
-  let n = 0;
-  for (const w of pieces.values()) n += w.length;
-  const v = new Float32Array(n);
-  n = 0;
-  for (const [k, w] of pieces) {
-    let a = 1e9,
-      b = -1e9,
-      c = 1e9,
-      s = -1e9;
-    for (let i = 0; i < w.length; i += 3) {
-      a = Math.min(a, w[i]);
-      b = Math.max(b, w[i]);
-      c = Math.min(c, w[i + 2]);
-      s = Math.max(s, w[i + 2]);
-    }
-    at.push((a + b) / 2, (c + s) / 2, Math.hypot(b - a, s - c) / 2, +k.split(',')[2], n, w.length);
-    v.set(w, n);
-    n += w.length;
-  }
-  return { at, v };
+  return listed([...pieces].map(([k, w]) => [+k.split(',')[2], w]));
 }

@@ -1,4 +1,5 @@
 /** Heavy geometry, off the main thread. Each job returns plain buffers in world space. */
+import { listed, type Faces } from '../pieces';
 import { kakrak, type KakrakIn } from './kakrak.shape';
 import { zohak, type ZohakIn } from './zohak.shape';
 import {
@@ -139,6 +140,29 @@ function faceMesh(o: FaceOpt): MeshData {
     }
   if (!o.col) for (const c of caves) if (c.room === undefined && c.u >= o.u0 && c.u < o.u1) loft(b, c, c.seat ? 44 : o.lod === 0 ? 26 : 16);
   return b.data();
+}
+/** The upright faces of the rock that somebody on the ground can walk against, see world/faces.ts: the solid of the cliff is coarser and up to half a metre away from them. */
+function foot({ pos, uv, idx }: MeshData): Faces {
+  const by = new Map<string, number[]>();
+  for (let t = 0; t < idx.length; t += 3) {
+    const [a, b, c] = [idx[t] * 3, idx[t + 1] * 3, idx[t + 2] * 3],
+      u = uv[idx[t] * 2],
+      h = Math.min(pos[a + 1], pos[b + 1], pos[c + 1]) - path.a('foot', u);
+    if (h < -1 || h > path.a('talus', u) + 2.2) continue;
+    const ux = pos[b] - pos[a],
+      uy = pos[b + 1] - pos[a + 1],
+      uz = pos[b + 2] - pos[a + 2],
+      vx = pos[c] - pos[a],
+      vy = pos[c + 1] - pos[a + 1],
+      vz = pos[c + 2] - pos[a + 2],
+      ny = uz * vx - ux * vz;
+    if (Math.abs(ny) > 0.7 * Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx)) continue;
+    const k = `${Math.floor(pos[a] / 6)},${Math.floor(pos[a + 2] / 6)}`;
+    let w = by.get(k);
+    if (!w) by.set(k, (w = []));
+    for (const i of [a, b, c]) w.push(pos[i], pos[i + 1], pos[i + 2]);
+  }
+  return listed([...by.values()].map((w) => [0, w]));
 }
 interface Ring {
   d: number;
@@ -791,7 +815,8 @@ function run(j: Job): unknown {
       const R = RL[l];
       const du = special ? [0.33, 0.5, 1.25, 1.25][l] : R.du;
       const rr = special && l ? (l === 1 ? (h: number) => (h < 62 ? 0.55 : 1.1) : () => 1.4) : R.r;
-      return faceMesh({ u0, u1, du, rows: (H) => rowsFor(rr, H), lod: l });
+      const mesh = faceMesh({ u0, u1, du, rows: (H) => rowsFor(rr, H), lod: l });
+      return l ? mesh : { ...mesh, faces: foot(mesh) };
     }
     case 'void':
       return voidMesh(j);

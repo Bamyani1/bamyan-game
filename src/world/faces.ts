@@ -1,5 +1,5 @@
 import { G, RAPIER, groups, type Physics } from '../core/physics';
-import type { Faces as Msg } from './town/faces';
+import type { Faces as Msg } from './pieces';
 /** What stands round the hero as it is drawn, for him alone: people, cars and bullets keep the simple solids of the map. Only the pieces a few steps around him are in the physics. */
 interface Piece {
   x: number;
