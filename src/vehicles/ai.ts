@@ -4,6 +4,7 @@ import { G, SOLID } from '../core/physics';
 import { Path, type Edge } from './roads';
 import { clamp, wrap } from './specs';
 import type { Car, Ctx } from './car';
+import { Beast, beasts } from '../world/animals/crowd';
 /** Further from the player than this, bridges and walls may not be there to drive on: cars stay on their rails and touch nothing. */
 const BUILT = 100;
 const o = [0, 0, 0, 0, 0, 0],
@@ -839,9 +840,10 @@ export class Brain {
           const m = moved(p, q, now);
           test(q.x, q.z, 0.4, m.vx, m.vz, p);
         }
-      for (const b of beasts(this.x)) {
-        const m = moved(b.a, b.a.pos, now);
-        test(b.a.pos.x, b.a.pos.z, 0.6, m.vx, m.vz, b.a);
+      for (const b of beasts()) {
+        if ((b.x - c.position.x) ** 2 + (b.z - c.position.z) ** 2 > (reach + 8) ** 2) continue;
+        const m = moved(b, b, now);
+        test(b.x, b.z, 0.6, m.vx, m.vz, b);
       }
     }
     if (this.mode === 'traffic') this.squeeze(lx, lz, n);
@@ -964,7 +966,7 @@ export class Brain {
       this.blocked = Math.max(0, this.blocked - T * 2);
       return;
     }
-    const beast = !!(b as unknown as { pos?: unknown }).pos;
+    const beast = this.blocker instanceof Beast;
     const slow = this.bv < 1.2,
       isCar = b instanceof Object && 'spec' in b;
     this.still = isCar && b === this.x.player && Math.abs(b.speed) < 0.5 ? this.still + T : 0;
@@ -1039,9 +1041,9 @@ export class Brain {
     if (slow && (eager || this.blocked > 3.5) && c.x.g.time > this.nextTry && !(this.ring && isCar && b.brain && !b.dead)) {
       // go round, on the free side
       this.nextTry = c.x.g.time + 0.5;
-      const bp = isCar ? b.position : ((b as unknown as { position?: THREE.Vector3 }).position ?? (b as unknown as { pos?: THREE.Vector3 }).pos ?? this.x.me());
+      const bp = this.blocker instanceof Beast ? this.blocker : ((b as unknown as { position?: THREE.Vector3 }).position ?? this.x.me());
       this.path!.project(bp.x, bp.z, this.s, 60, pr);
-      const need = (isCar ? Math.min(b.model.hw + 0.35, 1.7) : 0.6) + c.model.hw + 0.75;
+      const need = (isCar ? Math.min(b.model.hw + 0.35, 1.7) : beast ? 0.9 : 0.6) + c.model.hw + 0.75;
       const L = pr[0] - need,
         R = pr[0] + need;
       const max = this.blocked > 9 ? 6 : 4.2;
@@ -1086,7 +1088,7 @@ export class Brain {
   /** Race: past somebody slower, on the side with more room, and never off the road. */
   private pass(b: Car) {
     const c = this.c,
-      p = b.position ?? (b as unknown as { pos?: THREE.Vector3 }).pos ?? this.x.me();
+      p = this.blocker instanceof Beast ? this.blocker : (b.position ?? this.x.me());
     this.nextTry = c.x.g.time + 0.6;
     const w = (this.x.g.world.nearestRoad(p.x, p.z, 9, 0)?.road.w ?? 6) / 2 - 0.4;
     this.path!.project(p.x, p.z, this.s, 60, pr);
@@ -1292,12 +1294,6 @@ export class Brain {
   private rest = 0;
   private side = Math.random() < 0.5 ? 2.3 : -2.3;
 }
-/** Animals of the street, from the people module. */
-const none: { a: { pos: THREE.Vector3 } }[] = [];
-const beasts = (x: Ctx) => {
-  const a = (x.g.npcs as unknown as { ambient?: { animals?: typeof none } }).ambient?.animals;
-  return Array.isArray(a) ? a : none;
-};
 /** no second driver honks before this */ let quiet = 0;
 const LX = new Float64Array(40),
   LZ = new Float64Array(40),
@@ -1314,7 +1310,7 @@ interface Pace {
   vz: number;
 }
 const paces = new WeakMap<object, Pace>();
-const moved = (who: object, p: THREE.Vector3, now: number): Pace => {
+const moved = (who: object, p: { x: number; z: number }, now: number): Pace => {
   let m = paces.get(who);
   if (!m) {
     paces.set(who, (m = { x: p.x, z: p.z, t: now, vx: 0, vz: 0 }));
