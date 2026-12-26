@@ -1,14 +1,14 @@
 import type { Run, Step } from '../../../run';
 import { combat } from '../../../../combat';
 import { mood } from '../../../../actors/moods';
-import { ALONG, BLAST, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
+import { ALONG, BLAST, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, TIP } from './words';
 import { arm } from './gun';
 import { ready } from './lane';
 import { thief, wreck } from './street_folk';
 import { Kaka } from './street_kaka';
 import { KAKA, KEYS, NAME, SAY } from './street_words';
-import { at, begin, chat, goal, near, night, on, soon } from './night';
+import { at, begin, chat, head, near, night, on, soon } from './night';
 
 export const bazaar: Step = {
   id: 'bazaar',
@@ -26,18 +26,14 @@ export const bazaar: Step = {
     }
     n.eyes.list = [];
     n.lamp?.silence();
-    goal(m, GOAL.bazaar, undefined);
+    head(m, GOAL.bazaar, [SHORE, ...ALONG, LANE], LABEL.way);
     m.tip = TIP.fire;
-    /* the mark goes ahead of him along the road, never through a house */ let i = 0;
-    m.mark('goal', () => on(m, ALONG[i]), 'objective', LABEL.way, true);
     const k = new Kaka(m);
     thief(m);
     wreck(m);
     let ran = false;
     m.each(() => {
-      const x = g.player.position.x;
-      while (i < ALONG.length - 1 && (near(m, ALONG[i], i ? 7 : 3) || x > ALONG[i].x + 4)) i++;
-      if (ran || !i) return;
+      if (ran || !(near(m, GAP, 3) || g.player.position.x > GAP.x + 4)) return;
       ran = true;
       /* all at once: later the street is empty, and nobody runs into his first shots */ n.folk.start([...STREET, ...STREET2]);
     });
@@ -47,10 +43,9 @@ export const bazaar: Step = {
     m.warn([KAKA.help[0], KAKA.help[1]]);
     await freed(m, k);
     await taken(m, k);
-    goal(m, GOAL.lane, undefined);
-    m.mark('goal', () => on(m, LANE), 'objective', LABEL.way, true);
+    head(m, GOAL.lane, [KAKA_AT, LANE], LABEL.lane);
     /* what waits in the lane is put there while he can't see it */ ready(m);
-    await m.until(() => near(m, LANE, 5));
+    await m.until(() => near(m, LANE, 7));
   },
 };
 /** The next house goes up while he is on his way to him. */
