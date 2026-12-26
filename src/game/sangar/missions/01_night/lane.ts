@@ -42,17 +42,7 @@ export function ready(m: Run): Lane {
   /* the goal already names it */ g.ui.unmark(LAMP.id);
   MEN.forEach((q, i) => {
     const { model, look } = rank('soldier', i),
-      k = new Man(
-        squad,
-        model as Look,
-        look,
-        i
-          ? [q]
-          : [
-              { ...q, wait: hard(m).back },
-              { ...q, ...LOOKS },
-            ],
-      );
+      k = new Man(squad, model as Look, look, [i ? q : { ...q, wait: hard(m).back }]);
     /* near the engineer nobody shoots */ k.s.fire = 'hold';
     k.s.rest(true);
     squad.men.push(k);
@@ -75,7 +65,8 @@ const HARD = {
     /** bandages he has at least in a new try */ cloth: 1,
   },
   EASY = { second: 3.5, pair: 5, two: 0.5, one: 0.35, back: 10, miss: 0, cloth: 2 },
-  LOOKS = { yaw: -2.6, wait: 3 },
+  /** he may stand where the lane begins for so many seconds, his hand not yet on the mouse, and nobody finds him */ GRACE = 30,
+  LOOKS = { yaw: -2.15, wait: 3 },
   hard = (m: Run) => (m.tries > 1 ? EASY : HARD);
 /** Seconds between two times that one of them is sent at him. */
 const AGAIN = 1,
@@ -126,7 +117,7 @@ async function fight(m: Run, l: Lane) {
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
-  hardy(m, S.men);
+  hardy(m, S.men, H === EASY);
   n.lights.busy = true;
   n.lights.onFound = (_, p) => S.raise(p);
   n.lights.onCut = () => {
@@ -196,10 +187,18 @@ async function fight(m: Run, l: Lane) {
     });
     m.after(() => g.interact.remove(id), true);
   }
+  const from = P.position.clone(),
+    since = g.time;
+  let begun = false;
   m.each((dt) => {
     if (!dt) return;
     noise.update(dt);
-    S.lit = lamp.lit;
+    if (!begun) {
+      begun = flat(P.position, from) > 2 || (gun(m)?.shots ?? 0) > 0 || S.angry || g.time - since > GRACE;
+      if (begun) S.men[0].round.push({ ...MEN[0], ...LOOKS });
+      else Object.assign(lamp, { ear: 0, rest: 1 });
+    }
+    S.lit = begun && lamp.lit;
     S.gloom = lamp.cut ? DARK : DIM;
     S.update(dt);
     /* the other one notices nothing while he holds the first: a clean grab is worth a second one */ const holds = S.men.some((k) => k.n.caught);

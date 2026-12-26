@@ -443,7 +443,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       g.setAttribute('aBd', new THREE.BufferAttribute(out, 4));
       for (const t of [m.mat].flat()) {
         const s = t as THREE.MeshStandardMaterial;
-        dress(s, { kind, far, eye: mid, sway: kind === 'body' && !far ? 0.1 : 0 });
+        dress(s, { kind, far, eye: mid, sway: !far && (kind === 'body' || name === 'hero_hair') ? 0.1 : 0 });
       }
     }
     if (hat) for (const [g, b, M] of heads) press(g, b, M, hat, band);
@@ -877,6 +877,7 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
   if (L.length < 2 || L[0] !== d[0]) return null;
   const at = new Map(L[0].joints.map((j, i) => [j, i])),
     v = new THREE.Vector3(),
+    n0 = new THREE.Vector3(),
     M = new THREE.Matrix4(),
     T = new THREE.Matrix4();
   const P: number[] = [],
@@ -896,8 +897,14 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
       si = g.skinIndex,
       sw = g.skinWeight,
       o = P.length / 3;
+    /* wide trousers bulge through the hem of the shirt where nobody sees it: in the shadow they are slimmer there. unit: one metre in the numbers of this mesh */
+    const ys = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => Array.from({ length: a.count }, (_, i) => a.getY(i)).reduce(([l, h], y) => [Math.min(l, y), Math.max(h, y)], [9e9, -9e9]),
+      tall = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => ys(a)[1] - ys(a)[0],
+      unit = sewn(m) && g.aBd ? tall(p) / tall(g.aBd) : 1;
     for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(M);
+      v.fromBufferAttribute(p, i);
+      if (sewn(m) && g.aBd.getW(i) === TROUSER) v.addScaledVector(n0.fromBufferAttribute(g.normal, i), -0.045 * unit * Math.min(1, Math.max(0, (g.aBd.getY(i) - 0.38) / 0.1)));
+      v.applyMatrix4(M);
       P.push(v.x, v.y, v.z);
       for (let c = 0; c < 4; c++) {
         J.push(at.get(m.joints[si.getComponent(i, c)]) ?? 0);
@@ -909,7 +916,7 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
     /* what lies under other sewn clothes may come through where nobody sees it: it throws no shadow on them */
     const bd = g.aBd,
       ab = sewn(m) ? g.aBack : null,
-      under = (i: number) => !!ab && (bd.getW(i) === TROUSER ? bd.getY(i) > 0.62 : bd.getW(i) === CLOTH && ab.getX(i) > 0.95);
+      under = (i: number) => !!ab && (bd.getW(i) === TROUSER ? bd.getY(i) > 0.5 : bd.getW(i) === CLOTH && ab.getX(i) > 0.95);
     for (let i = 0; i < n; i += 3) {
       const t = [0, 1, 2].map((c) => (x ? x.getX(i + c) : i + c));
       if (!t.every(under)) for (const c of t) I.push(o + c);

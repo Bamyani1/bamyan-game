@@ -1,6 +1,7 @@
 // Skin, cloth and hair of a person: what is painted on top of the pictures, and in which colours.
 import * as THREE from 'three';
 import { blank, level } from '../../core/plain';
+import { RUFFLE } from './ruffle';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */
@@ -198,6 +199,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   };
   const u = {
     pCold: COLD,
+    pRuffle: RUFFLE,
     pSock: { value: dye.sock ? 1 : 0 },
     pGlove: dye.glove ? GLOVES : { value: 0 },
     pMap: { value: detailMap() },
@@ -244,6 +246,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         '#include <common>\n' +
           VERT +
           (p.sway ? 'uniform float gTime; uniform vec2 gWind;' : '') +
+          (p.sway && p.kind === 'hair' ? 'uniform vec3 pRuffle, pEye;' : '') +
           (p.kind === 'body'
             ? 'uniform float pSat, pCold, pLady, pSock; attribute vec3 aShoe, aShoeN;'
             : p.kind === 'cloth'
@@ -275,7 +278,13 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           vec2 side = vec2( dir.y, - dir.x ) * ( cos( bend + own ) * 0.55 ); vNormal = normalize( mix( vNormal, normalMatrix * normalize( vec3( dir.x - side.x, 0.45, dir.y - side.y ) ), hang * 0.85 ) );
         }
       #endif
-      #if defined( P_SWAY ) && defined( USE_SKINNING )
+      #if defined( P_SWAY ) && defined( P_HAIR ) && defined( USE_SKINNING )
+        if ( aBd.z < 0.06 || aBd.y > pEye.y + 0.03 ) { /* not the lashes; tips more than roots, no two locks alike */
+          float tip = 1.0 - uv.y, own = sin( aBd.x * 190.0 + aBd.z * 140.0 ), k = tip * tip * ( 0.35 + 0.65 * smoothstep( 0.03, 0.09, aBd.y - pEye.y ) ) * ( 1.0 + 0.45 * own );
+          vec3 go = pRuffle * k + length( pRuffle ) * k * 0.3 * vec3( sin( gTime * 11.0 + own * 5.0 ), 0.0, cos( gTime * 9.0 + own * 4.0 ) );
+          go = go * mat3( modelMatrix ) / dot( modelMatrix[ 1 ].xyz, modelMatrix[ 1 ].xyz ); vec3 on = normalize( objectNormal ); transformed += go - on * min( 0.0, dot( go, on ) );
+        }
+      #elif defined( P_SWAY ) && defined( USE_SKINNING )
         { float hem = P_SWAY < 0.5 ? ( 1.0 - smoothstep( 0.5, 0.95, aBd.y ) ) * step( 0.42, aBd.y ) * step( aBd.w, 0.5 ) * step( abs( aBd.x ), 0.3 ) : 0.0; vec3 at = ( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; float t = gTime * 2.3 + at.x * 1.7 + at.z * 2.1; vec2 w = vec2( sin( t + aBd.y * 9.0 + aBd.x * 6.0 ), cos( t * 0.83 + aBd.y * 7.0 + aBd.z * 5.0 ) ) * ( 0.003 + 0.0035 * min( 2.5, length( gWind ) ) ); transformed.xz += w * hem; }
       #endif`,
       );

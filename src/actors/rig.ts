@@ -194,6 +194,21 @@ export class Rig {
   footW = [0, 0];
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()];
   bend = 0;
+  /** what of it a climb, a load or a door handle has asked for with `bow`: it goes back by itself */ private bowed = 0;
+  /** Bends his back at least this far, for this picture. */
+  bow(v: number) {
+    if (v > this.bend) this.bend = this.bowed = v;
+  }
+  /** The bend of his back without what will go back by itself. */ get bent() {
+    return this.bowed && this.bend === this.bowed ? 0 : this.bend;
+  }
+  /** Once a picture, before anything bends him: he straightens up again, unless somebody else has taken his back meanwhile. */
+  unbow(dt: number) {
+    if (this.bowed && this.bend === this.bowed) this.bend *= Math.exp(-9 * dt);
+    else this.bowed = 0;
+    if (this.bowed && this.bend < 0.002) this.bend = 0;
+    if (this.bowed) this.bowed = this.bend;
+  }
   /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0;
   /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0];
   private hf: (HandFrame | null)[] = [null, null];

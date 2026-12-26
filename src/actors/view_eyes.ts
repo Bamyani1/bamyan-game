@@ -125,7 +125,7 @@ export class Eyes {
     /* a wall he climbs does not throw him out, whatever his hands do */ if (b.gone) this.wish = false;
     else if (!this.keep || link.gun.eyes) this.wish = link.gun.eyes;
     this.was = this.k;
-    this.t = clamp(this.t + (this.wish ? dt / VIEW.into : -dt / VIEW.out));
+    this.t = clamp(this.t + (this.wish ? dt / (VIEW.into + link.gun.slow) : -dt / VIEW.out));
     this.k = soft(this.t);
   }
   step(dt: number, b: Body, yaw: number, pitch: number) {
