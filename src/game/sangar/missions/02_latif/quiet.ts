@@ -11,7 +11,7 @@ import { flat, V } from '../../noise';
 import { handset } from '../../props';
 import { K } from '../../words';
 import { Box } from '../01_night/street_rifle';
-import { Busy, past } from './busy';
+import { Busy, past, sees } from './busy';
 import { night } from './common';
 import { desk } from './desk';
 import { hut, late } from './hut';
@@ -104,13 +104,13 @@ export const quiet: Step = {
     g.audio.play('door_wood_open', { pos: H.inside, vol: 0.9 });
     let t = 0;
     await m.until((dt) => ((H.open = Math.min(1, (t += dt) / 0.45)), t > 0.5));
-    r.look = H.inside;
+    sees(m, r, V(H.inside.x, H.inside.y, H.inside.z));
     mate.to(0, () => V(H.inside.x, H.inside.y, H.inside.z).lerp(eyes(r), 0.45));
     await m.wait(2);
     mate.to(0, null);
     r.look = null;
     r.faceTo(P.position);
-    r.look = V(r.position.x, r.position.y + 0.4, r.position.z).lerp(P.position, 0.4);
+    sees(m, r, V(r.position.x, r.position.y + 0.4, r.position.z).lerp(P.position, 0.4));
     await m.wait(1.2);
     /* the telephone: all three stand still */ const at = () => ear.getWorldPosition(V());
     let ring = true,
@@ -121,11 +121,11 @@ export const quiet: Step = {
         g.audio.play('phone_ring', { pos: at() });
       }
     });
-    r.look = at();
+    sees(m, r, at());
     past(m, phone, 0.5);
     await m.until((dt) => (t += dt) > 5 && flat(k.position, phone) < 0.8);
     k.faceTo(table.position);
-    k.look = eyes(P);
+    k.look = P.position;
     await m.wait(1.4);
     k.look = null;
     kaka.to(1, at, 0.7);
@@ -203,7 +203,7 @@ async function letter(m: Run, mate: Busy) {
       o.rotation.set(0.95, r.yaw + Math.PI, 0, 'YXZ');
     }
   });
-  r.look = page.position;
+  sees(m, r, page.position);
   /* it lies between them, a step from his feet */ const d = P.position.clone().sub(r.position).setY(0).normalize(),
     floor = r.position.clone().addScaledVector(d, 0.42);
   floor.y = g.world.floorAt(floor.x, floor.z) + 0.015;
@@ -224,7 +224,7 @@ async function letter(m: Run, mate: Busy) {
   await m.say(...AFTER.late);
   await m.say(...AFTER.alive);
   await m.guard(drop);
-  r.look = list.position;
+  sees(m, r, list.position);
   await m.wait(0.7);
   hangs.page = false;
   page.visible = false;
@@ -244,7 +244,8 @@ async function letter(m: Run, mate: Busy) {
   off();
   /* he has seen the name */ r.faceTo(P.position);
   k = 0;
-  await m.until((dt) => ((r.look = eyes(P)), (k += dt) > 3.2));
+  r.look = P.position;
+  await m.until((dt) => (k += dt) > 3.2);
   hangs.list = list.visible = false;
   mate.to(0, null);
   mate.to(1, mate.body(-0.1, 1.2, 0.14), 0.4);
@@ -291,7 +292,7 @@ async function back(m: Run, kaka: Busy) {
   kaka.across = gun;
   past(m, k.position);
   own(g);
-  k.look = gun.position;
+  sees(m, k, gun.position);
   await m.wait(1);
   let t = 0;
   await m.until((dt) => (kaka.lift = Math.min(1, (t += dt) / 0.8)) >= 1);
@@ -316,13 +317,13 @@ async function back(m: Run, kaka: Busy) {
     box.o.rotation.set(0.45, k.yaw, 0, 'YXZ');
   });
   kaka.to(0, () => box.o.localToWorld(V(0.05, -0.012, 0)), 0.75);
-  k.look = box.o.position;
+  sees(m, k, box.o.position);
   await m.wait(0.7);
   t = 0;
   await m.until((dt) => ((box.open = Math.min(1, (t += dt) / 0.6)), t > 0.7));
   /* his thumb on the empty place */ kaka.to(1, () => box.o.localToWorld(V(-0.05, 0.035, 0.02)), 0.35);
   await m.wait(2.6);
-  k.look = eyes(P);
+  k.look = P.position;
   await m.wait(1.8);
   k.look = null;
   kaka.to(1, null);

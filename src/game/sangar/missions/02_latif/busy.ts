@@ -39,6 +39,15 @@ export function past(m: Run, to: V3, far = 0.95) {
     P.camera.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-3.2 * dt));
   });
 }
+/** Somebody looks at a thing, also while it moves. The game counts a look from his feet: at another person it is `position`, at a thing it lies lower by the height of his eyes. */
+export function sees(m: Run, who: Person, at: V3) {
+  const v = (who.look = V()),
+    set = () => {
+      if (who.look === v) v.copy(at).setY(at.y - 1.55);
+    };
+  set();
+  m.each(set, true);
+}
 /** The hands of somebody in a story: they go to a thing, carry it from place to place, or keep it. Rough until the new movements are in. */
 export class Busy {
   private hands = new Hands();

@@ -13,7 +13,7 @@ import { K, type Line } from '../../words';
 import { show } from '../01_night/night';
 import { begin, dusk, night } from './common';
 import { ACT, AIM, SPOILT } from './scene_words';
-import { Busy } from './busy';
+import { Busy, sees } from './busy';
 import { furnish, PLAN, STAND, tea as full, Torch, type Room } from './tea_room';
 import { ROAD, TEA } from './words';
 const /** m/s: he strolls, and faster than this he runs */ STROLL = 1.5,
@@ -136,7 +136,7 @@ async function talk(m: Run, s: Scene) {
       await kaka.move(1, room.pot, PLAN.post, 0.7, 0.1, 0.14);
     })();
   work.catch(() => {});
-  const looks = (a: Person, b: Person | Hero | null) => (a.look = b ? b.position.clone().setY(b.position.y + 1.55) : null),
+  const looks = (a: Person, b: Person | Hero | null) => (a.look = b && b.position),
     P = m.g.player as unknown as Hero;
   await m.wait(0.7);
   looks(mate.who, kaka.who);
@@ -174,7 +174,7 @@ async function sign(m: Run, s: Scene) {
     room.side = Math.sin(t * 1.7) * 0.9;
   });
   /* the light on the floor and the door, past the towels over the counter */ show(m, room.at(-3.4, 2));
-  for (const p of [kaka.who, mate.who]) p.look = door;
+  for (const p of [kaka.who, mate.who]) sees(m, p, door);
   g.interact.add({
     id: 'hide',
     pos: hand,
@@ -282,11 +282,11 @@ async function visit(m: Run, s: Scene) {
   await m.wait(0.9);
   guest.to(1, guest.body(-0.12, 1.2, 0.32), 0.6);
   n.faceTo(null);
-  n.look = face(kaka.who);
+  n.look = kaka.who.position;
   torch.aim.copy(face(kaka.who));
   await m.wait(1);
   n.faceTo(mate.who.position);
-  n.look = face(mate.who);
+  n.look = mate.who.position;
   torch.aim.copy(s.lens === 'fist' ? room.lens.getWorldPosition(V()) : face(mate.who));
   await m.wait(s.lens === 'fist' ? 0.7 : 1);
   if (s.lens === 'fist') {
@@ -296,7 +296,7 @@ async function visit(m: Run, s: Scene) {
   n.faceTo(P.position);
   let on = 0;
   await m.until((dt) => {
-    n.look = face(P);
+    n.look = P.position;
     torch.aim.copy(face(P));
     return (on += dt) > 2.5;
   });

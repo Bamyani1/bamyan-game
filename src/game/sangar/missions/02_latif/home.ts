@@ -83,7 +83,7 @@ async function marble(m: Run) {
     over = side({ az: -2.45, d: 1.45, h: 1.8, look: 1.42, fov: 50, to: 0.04, push: 0.04 });
   await m.scene([
     { cam: palm(0.05, 1.2), secs: 3.4 },
-    { cam: over, secs: 1.7, do: () => r.faceTo(P.position) },
+    /* the hand is shut before he has turned round */ { cam: over, secs: 0.75, do: () => r.faceTo(P.position) },
     { cam: palm(0, 1.05), secs: 1.2, do: () => (hand.shut = true) },
     { cam: over, secs: 2.6, do: () => (hand.want = 0) },
   ]);
