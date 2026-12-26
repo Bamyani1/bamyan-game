@@ -44,6 +44,7 @@ const a = new THREE.Vector3(),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion();
 const RAYS = groups(0xffff, SOLID);
+type Solid = Pick<Car, 'position' | 'fwd' | 'model'>;
 /** Two wheels stand on two pairs of feelers, this far from the middle: inside the body, so that a wall beside it is never taken for ground. */ const TWIN = 0.17;
 let seq = 0;
 export class Car implements Vehicle {
@@ -323,17 +324,28 @@ export class Car implements Vehicle {
     this.brain = this.x.makeBrain(this, ai);
     this.wake();
   }
-  /** A traffic car that slips out of a jam touches nothing on its way: a body that moves on rails would throw the others through the street. */
+  /** A car that slips out of a jam, or is far away, touches no other on its way: a body that moves on rails would throw the others through the street. */
   private thin = false;
   ghostly(on: boolean) {
     if (on === this.thin) return;
-    if (
-      !on &&
-      this.x.list.some((q) => q !== this && (q.position.x - this.position.x) ** 2 + (q.position.z - this.position.z) ** 2 < (q.model.hl + this.model.hl) ** 2)
-    )
-      return;
+    if (!on && this.x.list.some((q) => q !== this && this.inside(q, 0.1))) return;
     this.thin = on;
-    for (const c of this.cols) c.setCollisionGroups(groups(G.VEHICLE, on ? G.TERRAIN | G.STATIC : 0xffff));
+    for (const c of this.cols) c.setCollisionGroups(groups(G.VEHICLE, on ? SOLID | G.PLAYER : 0xffff));
+  }
+  /** Air between this car and another, along its nose and beside it. */
+  gap(q: Solid): [number, number] {
+    const dx = q.position.x - this.position.x,
+      dz = q.position.z - this.position.z,
+      k = Math.abs(q.fwd.dot(this.fwd)),
+      n = Math.abs(q.fwd.dot(this.left));
+    return [
+      Math.abs(dx * this.fwd.x + dz * this.fwd.z) - this.model.hl - q.model.hl * k - q.model.hw * n,
+      Math.abs(dx * this.left.x + dz * this.left.z) - this.model.hw - q.model.hl * n - q.model.hw * k,
+    ];
+  }
+  /** Has another car, or one that is about to appear, in its own body. */
+  inside(q: Solid, air = 0) {
+    return q.position.distanceToSquared(this.position) < 400 && Math.max(...this.gap(q)) < air;
   }
   setKin(on: boolean, v = 0) {
     if (on === this.kin) return;
@@ -509,6 +521,7 @@ export class Car implements Vehicle {
       this.bikeLean(dt);
       return;
     }
+    if (this.thin) this.ghostly(false);
     if (this.fresh) {
       this.fresh = false;
       return;

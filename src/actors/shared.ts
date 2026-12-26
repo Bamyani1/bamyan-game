@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Collider } from '@dimforge/rapier3d-compat';
 import type { Game, Npc, Vehicle, VehicleKind } from '../core/types';
 import type { Rig } from './rig';
 
@@ -48,6 +49,58 @@ export function rel(v: Vehicle, x: number, z: number) {
     c = Math.cos(v.yaw);
   const [hl, hw] = HALF[v.kind] ?? [2.2, 0.9];
   return { f: dx * s + dz * c, l: dx * c - dz * s, hl, hw };
+}
+type Body = Vehicle & { model?: { hl: number; hw: number }; cols?: Collider[]; kin?: boolean };
+/** Half its length and half its width, as it is built. */
+export const halves = (v: Vehicle) => {
+  const m = (v as Body).model;
+  return m ? ([m.hl, m.hw] as const) : (HALF[v.kind] ?? ([2.2, 0.9] as const));
+};
+const _s = { x: 0, z: 0 };
+/** A rolling car does not go through somebody on foot: it takes him along and lets him off at the nearer side. Gives the step he has to make now; `by` gets the pieces of those cars, which then do not hold him. */
+export function shoved(g: Game, p: THREE.Vector3, r: number, dt: number, by: Set<number>) {
+  by.clear();
+  _s.x = _s.z = 0;
+  for (const v of vehicles(g) as Body[]) {
+    const ax = p.x - v.position.x,
+      az = p.z - v.position.z,
+      t = ax * ax + az * az > 60 ? null : v.body.translation();
+    /* with his feet higher up he stands on it */ if (!t || p.y > t.y + 0.45 || p.y < t.y - 1.9) continue;
+    const s = Math.sin(v.yaw),
+      c = Math.cos(v.yaw),
+      l = v.kin ? null : v.body.linvel(),
+      vx = l ? l.x : s * v.speed,
+      vz = l ? l.z : c * v.speed,
+      V = Math.hypot(vx, vz);
+    if (V < 0.05) continue;
+    const [hl, hw] = halves(v),
+      dx = p.x - t.x - vx * dt,
+      dz = p.z - t.z - vz * dt,
+      f = dx * s + dz * c,
+      q = dx * c - dz * s,
+      a = Math.abs(f) - hl,
+      b = Math.abs(q) - hw,
+      /* a fast one hits him first: vehicles/index.ts, people() */ room = V > 3 ? r - 0.12 : r + 0.02,
+      sf = Math.sign(f) || 1,
+      sq = Math.sign(q) || 1;
+    let mf = 0,
+      mq = 0;
+    if (a > 0 && b > 0) {
+      const d = Math.hypot(a, b);
+      if (d >= room) continue;
+      mf = (sf * a * (room - d)) / (d || 1);
+      mq = (sq * b * (room - d)) / (d || 1);
+    } else if (Math.max(a, b) >= room) continue;
+    else if (a > b) {
+      mf = sf * (room - a);
+      mq = sq * V * dt * 0.5;
+    } else mq = sq * (room - b);
+    const k = Math.min(1, (0.15 + V * dt) / Math.hypot(mf, mq));
+    _s.x += (mf * s + mq * c) * k;
+    _s.z += (mf * c - mq * s) * k;
+    for (const o of v.cols ?? []) by.add(o.handle);
+  }
+  return by.size ? _s : null;
 }
 const lv = new THREE.Vector3();
 export function velOf(v: Vehicle) {

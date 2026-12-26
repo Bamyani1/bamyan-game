@@ -4,6 +4,8 @@ import { G, SOLID } from '../core/physics';
 import { Path, type Edge } from './roads';
 import { clamp, wrap } from './specs';
 import type { Car, Ctx } from './car';
+/** Further from the player than this, bridges and walls may not be there to drive on: cars stay on their rails and touch nothing. */
+const BUILT = 100;
 const o = [0, 0, 0, 0, 0, 0],
   pr = [0, 0],
   P = new THREE.Vector3(),
@@ -250,9 +252,15 @@ export class Brain {
       return;
     }
     this.ghost -= dt;
-    const near = far < (c.kin ? 56 : 66) || (this.mode === 'flee' && far < 85) || (this.x.g.time - c.lastHit < 6 && far < 130);
+    /* two on rails can slide into each other. On their wheels they would be thrown apart: they drive out of each other first */
+    if (c.kin && this.mode === 'traffic' && far < BUILT && this.x.list.some((q) => q !== c && c.inside(q))) this.ghost = Math.max(this.ghost, 0.3);
+    const near =
+      far < (c.kin ? 56 : 66) ||
+      (this.mode === 'flee' && far < 85) ||
+      (this.x.g.time - c.lastHit < 6 && far < 130) ||
+      (far < BUILT && (this.meets() || this.held()));
     const wantKin = this.ghost > 0 || !near;
-    if (this.mode === 'traffic') c.ghostly(this.ghost > 0 && c.kin);
+    c.ghostly(c.kin && (far > BUILT || (this.mode === 'traffic' && this.ghost > 0)));
     if (wantKin && !c.kin) this.toKin();
     else if (!wantKin && c.kin && Math.abs(this.lat) < 6) {
       c.setKin(false, this.v);
@@ -260,6 +268,22 @@ export class Brain {
     }
     if (c.kin) this.slide(dt);
     else this.pedals(dt);
+  }
+  /** About to run into a car that is not on rails: on them he would weigh more than any other, so he takes to his wheels. */
+  private meets() {
+    const c = this.c;
+    if (this.v < 0.2) return false;
+    for (const q of this.x.list) {
+      if (q === c || q.kin || q.position.distanceToSquared(c.position) > 400) continue;
+      const [f, l] = c.gap(q),
+        ahead = (q.position.x - c.position.x) * c.fwd.x + (q.position.z - c.position.z) * c.fwd.z > 0;
+      if (ahead && l < 0.3 && f < 0.5 + Math.max(0, this.v - q.vel.dot(c.fwd)) * 0.5) return true;
+    }
+    return false;
+  }
+  /** Somebody stands in the way and there is a way round him: that takes a step back and the steering wheel, which he does not have on rails. */
+  private held() {
+    return this.c.kin ? this.blocked > 3.5 && Math.abs(this.dodge - this.lat) > 0.5 : this.blocked > 0.1 || this.rev > 0;
   }
   private toKin() {
     const c = this.c,
@@ -310,7 +334,7 @@ export class Brain {
     this.s += this.v * dt;
     const target = this.dodge,
       k = clamp(target - this.lat, -1.8 * dt, 1.8 * dt);
-    if (this.v > 0.2 || Math.abs(this.lat - target) > 2) this.lat += k;
+    if (this.v > 0.2 || Math.abs(this.lat - target) > 2 || this.blocked > 3.5) this.lat += k;
     const f = Math.exp(-3 * dt);
     this.yawOff *= f;
     this.yOff *= f;
@@ -722,7 +746,8 @@ export class Brain {
     this.share = 1;
     this.crowd = 0;
     const calm = this.mode === 'traffic' || this.mode === 'path',
-      n = Math.ceil(reach / 2);
+      n = Math.ceil(reach / 2),
+      turn = Math.max(9, 3 * c.model.hl) /* a lorry needs more road to get to the side */;
     const lx = LX,
       lz = LZ;
     for (let i = 0; i <= n; i++) {
@@ -731,7 +756,7 @@ export class Brain {
         lx[i] = 1e9;
         continue;
       }
-      const w = Math.min(1, (i * 2 + 2) / 9);
+      const w = Math.min(1, (i * 2 + 2) / turn);
       L.at(s, o, this.dodge * w + this.lat * (1 - w));
       lx[i] = o[0];
       lz[i] = o[1];
@@ -918,7 +943,7 @@ export class Brain {
     const c = this.c,
       b = this.blocker as Car | null;
     if (this.dodgeT > 0) {
-      this.dodgeT -= T;
+      if (this.rev <= 0) this.dodgeT -= T;
       if (this.dodgeT <= 0 && (b || (Math.abs(this.dodge) > 0.5 && this.mode === 'traffic' && !this.halt && this.beside()))) this.dodgeT = 0.5;
     } else {
       const s = c.mute && this.mode === 'traffic' ? 0.7 : (this.ai?.race?.lane ?? 0);
@@ -1028,7 +1053,7 @@ export class Brain {
             (this.oncomingFree(d) && (this.mode !== 'traffic' || this.wall(d > 0 ? 1 : -1, this.gap + 9) > Math.abs(d) + c.model.hw + 0.2)))
         ) {
           this.dodge = d;
-          this.dodgeT = 3;
+          this.dodgeT = 1 + c.model.hl;
           break;
         }
     }
@@ -1040,13 +1065,13 @@ export class Brain {
       slow &&
       this.blocked > 3.5 &&
       this.gap < 5 &&
-      Math.abs(this.dodge - this.lat) > 1 &&
+      Math.abs(this.dodge - this.lat) > 0.5 &&
       c.x.g.time > this.nextRev &&
       this.behindFree()
     ) {
-      this.rev = 2.6;
+      this.rev = Math.max(2.6, c.model.hl);
       this.roomy = true;
-      this.nextRev = c.x.g.time + 6;
+      this.nextRev = c.x.g.time + 8;
     } /* nose to nose: make room, then go round */
     if (this.mode === 'flee' && this.blocked > 2.5) {
       this.ghost = 4;

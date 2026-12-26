@@ -8,6 +8,7 @@ import type { Rig } from '../../actors/rig';
 import { Hands } from '../life/hands';
 import type { Run } from '../run';
 import { senses } from '../../actors/mind';
+import { halves } from '../../actors/shared';
 import { link } from '../../combat/view/link';
 import { next } from '../../core/next';
 import { ACTS, eats, PACE, TAKES, Wolf, wolfFile, type Act } from '../../world/animals/wolf';
@@ -754,17 +755,21 @@ export class Gorgak {
     for (const v of this.g.vehicles.list) {
       const dx = p.x - v.position.x,
         dz = p.z - v.position.z;
-      if (abs(dx) > 5 || abs(dz) > 5) continue;
+      if (abs(dx) > 6 || abs(dz) > 6) continue;
       const s = sin(v.yaw),
         c = cos(v.yaw),
         r = dx * c - dz * s,
         f = dx * s + dz * c,
-        w = v.kind === 'motorbike' ? 0.5 : 1.15,
-        l = v.kind === 'motorbike' ? 1.2 : 2.65;
+        [hl, hw] = halves(v),
+        w = hw + 0.2,
+        l = hl + 0.3;
       if (abs(r) < w && abs(f) < l) {
-        const o = (w - abs(r)) * Math.sign(r || 1);
-        p.x += c * o * min(1, 10 * dt);
-        p.z -= s * o * min(1, 10 * dt);
+        const side = w - abs(r) < l - abs(f),
+          k = min(1, (10 + 100 * min(w - abs(r), l - abs(f))) * dt) /* the deeper, the harder */,
+          q = side ? (w - abs(r)) * Math.sign(r || 1) * k : 0,
+          o = side ? 0 : (l - abs(f)) * Math.sign(f) * k;
+        p.x += c * q + s * o;
+        p.z += c * o - s * q;
       }
     }
     if (B.speed < 0.05) {
