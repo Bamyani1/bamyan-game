@@ -320,7 +320,7 @@ export class Hero implements PlayerApi {
   teleport(x: number, z: number, yaw?: number, y?: number) {
     this.limp?.end();
     this.limp = null;
-    this.skid.end(this.rig, false);
+    this.skid.end(this.rig, null);
     this.rests = false;
     this.aboard?.off?.();
     if (this.board && this.board.t > 0) this.unboard();
@@ -846,7 +846,7 @@ export class Hero implements PlayerApi {
   /** Falls on his back, away from there: turned to it while he falls, not in one jump. `at` is where the clip begins, further on for a harder blow. */
   private drop(from: THREE.Vector3, at: number) {
     this.stance = false;
-    this.skid.end(this.rig, false);
+    this.skid.end(this.rig, null);
     if ((this.limp = Hero.falls?.(this, from, this.state === 'dead') ?? null)) return;
     this.sway(from, 1.2, 'head');
     this.fallYaw = Math.atan2(from.x - this.p.x, from.z - this.p.z);
@@ -1895,7 +1895,7 @@ export class Hero implements PlayerApi {
       this.jumpBuf = 0;
       this.inVain();
       if (!this.tryVault() && !(this.crouching && !this.headroom())) {
-        this.skid.end(this.rig, false);
+        this.skid.end(this.rig, null);
         this.crouching = false;
         this.endAttack();
         this.jumpT = this.s > 2 || next.on ? 0.05 : 0.11;
@@ -2246,7 +2246,7 @@ export class Hero implements PlayerApi {
     if (r && this.load && !this.lift) r.hold(this.load, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw;
     sb.speed = v ? v.speed : this.real;
-    sb.crouch = this.low;
+    sb.crouch = this.low + 1.15 * ease(this.skid.low);
     sb.aim += ((this.strafe && this.lock ? 1 : 0) - sb.aim) * (1 - Math.exp(-4 * dt));
     sb.vehicle = !!v;
     sb.bike = v?.kind === 'motorbike' || v?.kind === 'zarang';

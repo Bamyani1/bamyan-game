@@ -434,7 +434,7 @@ export class Shooter implements Cross {
     _b.set(Math.sin(y) * Math.cos(h), Math.sin(h), Math.cos(y) * Math.cos(h));
     H.dir.lerp(_b, 1 - Math.exp(-(aim ? 30 : 18) * dt)).normalize();
     const v = Math.hypot(P.velocity.x, P.velocity.z),
-      up = (aim || this.hot > 0 || own) && !throws && reach,
+      up = (aim || this.hot > 0 || own || P.skid.low > 0.1) && !throws && reach,
       walls = up && !ride && !P.staggered ? g.physics.raycast(this.from, _c.copy(H.dir).applyAxisAngle(UP, body), H.length * 0.98, SOLID) : null;
     H.up = up;
     H.sights = fine && into;

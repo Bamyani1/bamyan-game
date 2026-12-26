@@ -75,11 +75,14 @@ export class Skid {
       void r.play('slide_go', { loop: true, fade: 0.12 });
     }
   }
-  /** `up`: onto his feet and on; otherwise he stays down behind whatever he has reached. */
-  end(r: Rig | null, up: boolean) {
+  /** `up`: onto his feet and on; false: he stays down behind whatever he has reached; null: something else moves him now. */
+  end(r: Rig | null, up: boolean | null) {
     if (!this.on) return;
     this.on = false;
-    if (up && r) void r.play('slide_out', { speed: 1.25, fade: 0.08, fadeOut: 0.2 });
-    else r?.stop(false, 0.32);
+    if (up === null) return r?.stop(false, 0.2);
+    /* staying low he gets his feet under him the same way, and no further */ void r?.play(
+      'slide_out',
+      up ? { speed: 1.25, fade: 0.08, fadeOut: 0.2 } : { speed: 1.1, fade: 0.1, to: 0.36, fadeOut: 0.24 },
+    );
   }
 }

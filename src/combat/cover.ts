@@ -9,7 +9,7 @@ const V = () => new THREE.Vector3(),
   WHAT = SOLID | G.VEHICLE | G.PROP,
   OUT = 0.52,
   /** how much of it his feet do, the rest is his chest; radians it tilts for that */ FEET = 0.55,
-  TILT = 0.36,
+  TILT = 0.42,
   soft = (x: number) => x * x * (3 - 2 * x),
   to = (a: number, b: number, k: number) => a + Math.max(-k, Math.min(k, b - a));
 export class Cover {

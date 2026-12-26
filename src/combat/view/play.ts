@@ -252,7 +252,7 @@ export class Play {
       r.legYaw = -1.25 * Math.sign(slide);
     }
     s.world.copy(C.eye);
-    this.body(r, dt, w, yaw, pitch, aim || s.hot > 0, throws);
+    this.body(r, dt, w, yaw, pitch, aim || s.hot > 0 || P.skid.low > 0.1, throws);
     s.spread(dt, q, Math.hypot(P.velocity.x, P.velocity.z), k);
     this.trigger(dt, w, live && up, m.left);
     H.step(dt);
