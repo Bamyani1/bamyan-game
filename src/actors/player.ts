@@ -1790,10 +1790,13 @@ export class Hero implements PlayerApi {
     else if (this.reach.slide) this.reach.blend(this.reach.slide, dt);
     this.reach.seenP.copy(this.root.position);
     this.reach.seenQ.copy(this.root.quaternion);
-    if (dt > 0) this.deeds.step(dt);
+    if (dt > 0) {
+      this.deeds.step(dt);
+      this.reach.keep(this.deeds.now === 'fall', this.state === 'foot' && this.ground && this.down <= 0 && this.stun <= 0 && !this.limp && !this.busy, dt);
+    }
     if (next.on) this.tell(dt);
     if (r && dt > 0) this.animate(dt, r);
-    if (r && this.reach.load && !this.reach.lift) r.hold(this.reach.load, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
+    if (r && this.reach.arms && !this.reach.lift) r.hold(this.reach.load!, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw;
     sb.speed = v ? v.speed : this.real;
     sb.crouch = this.low + 1.15 * ease(this.skid.low);
@@ -1904,7 +1907,7 @@ export class Hero implements PlayerApi {
     this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9);
     r.crouch = r.steps?.duck(down && !this.riding && !this.mount) && !this.mount ? 0 : this.low;
     if (this.reach.lift) r.carry = this.reach.lift.held;
-    else r.carry += ((this.reach.load ? 1 : 0) - r.carry) * e(9);
+    else r.carry += ((this.reach.arms ? 1 : 0) - r.carry) * e(9);
     this.knees.step(dt);
     r.squat = this.riding || this.busy || this.skid.on ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
     {
@@ -2073,7 +2076,7 @@ export class Hero implements PlayerApi {
     this.mind?.hands(r);
     if (this.over.hang && !this.riding && !this.over.hang.pose(r, this.root, this.over.hang.t, dt)) this.over.hang = null;
     const up = this.reach.lift;
-    if (up) up.before(r, this.root, dt);
+    /* he begins when he stands on his feet */ if (up) up.before(r, this.root, up.t > 0 || (this.ground && this.riseT <= 0 && this.dodge <= 0) ? dt : 0);
     else if (this.reach.letGo && (this.state !== 'foot' || this.reach.load || !this.reach.letGo.before(r, this.root, dt))) {
       this.reach.letGo = null;
       r.palms[0].w = r.palms[1].w = 0;

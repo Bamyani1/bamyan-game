@@ -236,7 +236,31 @@ export class Reach {
   private girth = 0.2;
   load: THREE.Object3D | null = null;
   /** A long load lies across both forearms. */ across = false;
+  /** He is down and what he carried lies beside him: it is still his, and he takes it up again when he stands. */ private spilt = -1;
+  private under = 0;
+  /** in his arms, not beside him */ get arms() {
+    return !!this.load && this.spilt < 0;
+  }
+  /** Each frame: `down` he falls or lies, `up` he stands and has his hands free. */
+  keep(down: boolean, up: boolean, dt: number) {
+    const o = this.load;
+    if (!o) return;
+    if (this.spilt < 0) {
+      if (!down || o.parent !== this.h.root) return;
+      this.lift = null;
+      this.spilt = 0;
+      this.h.g.scene.attach(o);
+      _box.setFromObject(o);
+      this.under = _box.isEmpty() ? 0 : o.position.y - _box.min.y;
+    }
+    this.spilt += 9.8 * dt;
+    o.position.y = Math.max(Math.min(o.position.y, this.h.p.y + this.under), o.position.y - this.spilt * dt);
+    if (!up) return;
+    this.load = null;
+    this.carry(o);
+  }
   carry(o: THREE.Object3D | null) {
+    this.spilt = -1;
     if (this.load && !o) {
       if (this.load.parent === this.h.root) this.h.g.scene.attach(this.load);
       if (this.h.state === 'foot' && !this.lift && !this.h.riding) this.letGo = new Release(this.load, this.girth);

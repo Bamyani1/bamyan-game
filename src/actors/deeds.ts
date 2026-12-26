@@ -39,14 +39,14 @@ const DEEDS: Deed[] = [
   {
     name: 'lift',
     rank: 2,
-    with: ['scene', 'kneel', 'sit'],
+    with: ['scene', 'kneel'],
     on: (h) => !!h.reach.lift,
     end(h) {
       h.reach.lift = null;
     },
   },
   { name: 'slide', rank: 2, on: (h) => h.skid.on, end: (h) => h.skid.end(h.rig, null) },
-  { name: 'sit', rank: 2, with: ['lift', 'setdown'], on: (h) => !!h.sitting, end: (h) => h.unseat() },
+  { name: 'sit', rank: 2, with: ['setdown'], on: (h) => !!h.sitting, end: (h) => h.unseat() },
   {
     name: 'setdown',
     rank: 1,
