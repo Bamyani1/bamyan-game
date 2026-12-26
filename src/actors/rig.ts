@@ -1053,7 +1053,10 @@ export class Rig {
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w);
     const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw)),
       up = this.lookPitch + 0.12 * this.stepW; /* the recorded men look at the ground before them */
-    this.mod('Spine', qa.setFromAxisAngle(X, this.bend * 0.45));
+    /* bending low he folds in the hips, as recorded: the pelvis takes over what the small of his back can't */ const low = this.bend * 0.45,
+      hips = low * smooth((this.bend - 0.25) / 0.45);
+    this.mod('Pelvis', qa.setFromAxisAngle(X, hips));
+    this.mod('Spine', qa.setFromAxisAngle(X, low - hips));
     this.mod(
       'Spine1',
       qa
@@ -1441,7 +1444,7 @@ export class Rig {
   private vz = 0;
   /** how much longer his steps are than the recorded ones, eased */ private warp = 0;
   /** seconds he has stood on both feet */ private standT = 0;
-  private lock = [0, 1].map(() => ({ on: false, lost: false, far: 1, px: 0, pz: 0, x: 0, z: 0, was: false }));
+  private lock = [0, 1].map(() => ({ on: false, lost: false, far: 1, px: 0, pz: 0, x: 0, z: 0, was: false, /* where the ball of his foot was, how high it is when he stands on it, and how much it is lifted */ wx: 0, wz: 0, low: 0, up: 0 }));
   private follow(T: Steps, dt: number) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const P = this.root.position,
@@ -1561,8 +1564,9 @@ export class Rig {
       if (o.on) {
         o.x = o.px - wx;
         o.z = o.pz - wz;
-        const d = Math.hypot(o.x, o.z);
-        if (d > (T.leads ? 0.3 : 0.2)) {
+        const d = Math.hypot(o.x, o.z),
+          /* one foot steps after the other: while the first is on its way the second waits, as far as his leg reaches */ other = this.lock[1 - i];
+        if (d > (T.leads ? 0.3 : other.lost && this.speed < 1.5 && Math.hypot(other.x, other.z) > 0.05 ? 0.42 : 0.2)) {
           o.on = false;
           o.lost = true;
           o.far = d;
@@ -1587,13 +1591,25 @@ export class Rig {
         o.far = d;
       }
     }
+    const slow = busy ? 0 : 1 - smooth((this.speed - 3) / 0.8);
     for (let i = 0; i < 2; i++) {
-      const o = this.lock[i];
-      const d = Math.hypot(o.x, o.z);
-      if (d < 0.001) continue;
+      const o = this.lock[i],
+        d = Math.hypot(o.x, o.z),
+        y = O[i] * 3,
+        wx = P.x + (mp[y] * c + mp[y + 2] * s) * S + o.x,
+        wz = P.z + (mp[y + 2] * c - mp[y] * s) * S + o.z,
+        way = Math.hypot(wx - o.wx, wz - o.wz) / dt;
+      o.wx = wx;
+      o.wz = wz;
+      if (o.on) o.low += (mp[y + 1] - o.low) * (1 - Math.exp(-10 * dt));
+      /* what moves over the ground is off the ground: in the short steps of a tap the recordings let it drag */ const want =
+        o.on || way > 20 ? 0 : slow * smooth((way - 0.3) / 1.2) * Math.max(0, 0.075 / S - mp[y + 1] + o.low);
+      o.up += (want - o.up) * (1 - Math.exp(-(want > o.up ? 30 : 16) * dt));
+      if (d < 0.001 && o.up < 0.002) continue;
       const n = i ? 'R' : 'L',
         t = sT[i].fromArray(mp, F[i] * 3);
-      if (o.lost && T.down[i] && !busy) t.y += (1.2 * d * Math.max(0, 1 - d / o.far)) / S; /* a foot that has to come along is lifted, not dragged */
+      t.y += o.up;
+      if (o.lost && T.down[i] && !busy) t.y += Math.max(0, (1.2 * d * Math.max(0, 1 - d / o.far)) / S - o.up); /* a foot that has to come along is lifted, not dragged */
       t.x += (o.x * c - o.z * s) / S;
       t.z += (o.x * s + o.z * c) / S;
       this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t);
