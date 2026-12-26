@@ -110,7 +110,7 @@ function detailMap() {
 const PHYS = THREE.ShaderChunk.lights_physical_pars_fragment
   .replace(
     'vec3 irradiance = dotNL * directLight.color;',
-    'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * mix( smoothstep( -0.04, 0.26, dot( pGeo, directLight.direction ) ), 1.0, max( pSkin, pEyeK ) ) * directLight.color; /* no bright flecks on folds of cloth that the sun only just touches */',
+    'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * mix( smoothstep( -0.04, 0.26, dot( pGeo, directLight.direction ) ), 1.0, max( pSkin, pEyeK ) ) * directLight.color; /* no bright flecks on folds of cloth that the sun only just touches */ float pLV = dot( directLight.direction, geometryViewDir ), pNV = saturate( dot( geometryNormal, geometryViewDir ) ), pS = pLV - dotNL * pNV; irradiance *= mix( 1.0, 0.86 + 0.40 * pS / ( pS > 0.0 ? max( max( dotNL, pNV ), 0.05 ) : 1.0 ), pMatt ); /* threads shade each other: cloth is flatter than a smooth ball and does not darken so much to its edge (Oren and Nayar) */',
   )
   .replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += dotNL * directLight.color * specularBRDF');
 const GLOSS = /* glsl */ `
@@ -139,8 +139,8 @@ const FRAG = /* glsl */ `
 #ifndef USE_MAP
 #define vMapUv vec2( 0.0 )
 #endif
-varying vec4 vBd; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear; uniform vec3 pKnit; /* age, stubble, dust, seed */
-float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0, pMouth = 0.0, pUp = 0.0; vec3 pGeo = vec3( 0.0 ); float pNeck( vec3 p, float hem ) { float a = 0.09 * ( 1.0 - length( vec2( p.x / 0.088, ( p.z + 0.005 ) / 0.11 ) ) ), b = p.y - hem * 1.523 + 0.28 * p.z, h = clamp( 0.5 + ( b - a ) / 0.07, 0.0, 1.0 ); return mix( b, a, h ) - 0.035 * h * ( 1.0 - h ); } /* over 0 inside the round neck of a jumper */ const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
+varying vec4 vBd; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear, pStuff; uniform vec3 pKnit; /* age, stubble, dust, seed */
+float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0, pMouth = 0.0, pUp = 0.0, pWool = 0.0, pHide = 0.0, pMatt = 0.0; vec3 pGeo = vec3( 0.0 ); float pNeck( vec3 p, float hem ) { float a = 0.09 * ( 1.0 - length( vec2( p.x / 0.088, ( p.z + 0.005 ) / 0.11 ) ) ), b = p.y - hem * 1.523 + 0.28 * p.z, h = clamp( 0.5 + ( b - a ) / 0.07, 0.0, 1.0 ); return mix( b, a, h ) - 0.035 * h * ( 1.0 - h ); } /* over 0 inside the round neck of a jumper */ const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
 float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
 /* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
 float pFold( vec3 q, float n ) {
@@ -182,6 +182,10 @@ export const COLD = { value: 0 };
 const lady = (n: string, kind: Part['kind']) => (kind === 'body' ? /^(woman_[ab]|w_|c_dress|girl)/ : /^(woman|w_|girl)/).test(n);
 /** What a piece of cloth is: 1 a hat with the loose end of a turban, 2 the sewn hem of a scarf, 3 a shawl, 4 a winter coat. */
 const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_shawl$/.test(n) ? 3 : /^(woman|w_).*_opacity/.test(n) ? 2 : 0);
+/** What it is made of: 1 wool, 0 cotton, -1 glass or metal, which shines as its file says. A new piece is known by the end of its name. */
+const stuff = (m: THREE.MeshStandardMaterial) =>
+  /_(ring|equipment)|^g_/.test(m.name) ? -1 : /_(vest|coat|shawl|cowl)|^winter_jacket/.test(m.name) || PAKOL.test(m.name) ? 1 : 0;
+const PAKOL = /^(h_beard|man_c)_hat/;
 /** Skin, cloth and hair of a person on top of the painted textures. Clones need this again. */
 export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const lin = (h?: number) => {
@@ -203,6 +207,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
     pFringe: { value: dye.fringe ? 1 : 0 },
     pLady: { value: lady(m.name, p.kind) ? 1 : 0 },
     pWear: { value: wear(m.name) },
+    pStuff: { value: stuff(m) },
     pKnit: { value: lin(dye.knit) },
     pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 },
     pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : hemOf(p) },
@@ -289,7 +294,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float gDay, gPlain;\n' +
+        '#include <common>\nuniform float gDay;\n' +
           (p.kind === 'body'
             ? 'uniform float pSat;\n/* the body that throws the shadow has the skirt of somebody who stands: look above it */\n#define SHADOW_SHIFT vec3( 0.0, pLady > 0.5 && pSat > 0.5 && vBd.w < 0.5 ? 0.42 * ( 1.0 - smoothstep( 0.62, 0.80, vBd.y ) ) : 0.0, 0.0 )\n'
             : '') +
@@ -310,6 +315,11 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         else if ( pCold > 0.5 && k2 > 0.5 ) { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = vec3( 0.034, 0.028, 0.025 ) * ( 0.7 + 0.4 * dA.r + 1.2 * min( g, 0.25 ) ); } /* dark wool socks in dark shoes: no bare feet in the snow */
         #endif
         pSkin = k1;
+        #ifdef P_CLOTH
+        pWool = max( 0.0, pStuff );
+        #elif defined( P_BODY )
+        pWool = pSock * k2; pHide = ( 1.0 - pSock ) * k2;
+        #endif
         #ifdef P_HEAD
           /* painted hair is not skin: dull, with strands */
           { float hr = k1 * ( 1.0 - smoothstep( 0.02, 0.075, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ) * ( 1.0 - step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y ) ); pSkin *= 1.0 - hr; pHairK = hr; float lock = texture2D( pMap, vMapUv * vec2( 34.0, 5.0 ) ).a; pStrand = lock * 0.8 + dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) * 14.0; diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.5 + 0.9 * lock ) + vec3( 0.0130, 0.0092, 0.0070 ) * ( 0.4 + lock ), hr ); }
@@ -338,7 +348,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           vec2 m = pMotif( pq, pPrint );
           if ( vViewPosition.z < 9.0 && ( pPrint < 1.5 || ( pPrint > 2.5 && pPrint < 3.5 ) ) ) { vec2 sp = pMotif( pq * 2.0 + 0.37, pPrint ); m = mix( vec2( mix( sp.x * 0.5, 0.1, smoothstep( 7.0, 9.0, vViewPosition.z ) ), 1.0 - sp.y ), m, step( 0.3, m.x ) ); } else if ( pPrint < 1.5 || ( pPrint > 2.5 && pPrint < 3.5 ) ) m.x = max( m.x, 0.1 ); /* small sprigs between the flowers; from 9 m on only their mean colour */ float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); vec3 ink = g > 0.16 ? diffuseColor.rgb * vec3( 0.32, 0.26, 0.30 ) : diffuseColor.rgb * 1.8 + vec3( 0.16, 0.13, 0.10 ); vec3 two = mix( ink.gbr, ink, 0.35 ); diffuseColor.rgb = mix( diffuseColor.rgb, mix( ink, two, m.y ), m.x ); }
             if ( pLady > 0.5 && pSat > 0.5 ) diffuseColor.rgb = mix( diffuseColor.rgb, pTrou * 0.6, 0.75 * k3 * step( min( pTrou.r, min( pTrou.g, pTrou.b ) ), 0.98 ) ); /* what shows between the folds has the colour of the skirt, without the black cuffs */
-          float up = ( pHem < 0.0 ? max( cl, k3 ) : cl ) * smoothstep( pHem - 0.003, pHem + 0.003, vBd.y ); float neck = pHem < 0.0 || pLady > 0.5 ? -1.0 : vBd.y < pHem * 1.4 ? -1.0 : pNeck( vBd.xyz, pHem ); up *= 1.0 - smoothstep( -0.0015, 0.0015, neck ); /* the collar of the shirt looks out at the neck */ pUp = up; if ( up > 0.0 ) { float g = dot( diffuseColor.rgb / max( pCloth, vec3( 0.02 ) ), vec3( 0.333 ) ); g = pHem < 0.0 ? 0.65 + 0.5 * g : mix( g, 0.82, 0.55 ); float rib = neck > -0.022 && neck < 0.0 && abs( vBd.x ) < 0.12 ? 0.5 + 0.5 * sin( atan( vBd.x, vBd.z ) * 90.0 ) : vBd.y < pHem + 0.055 ? 0.5 + 0.5 * sin( ( vBd.x + vBd.z ) * 700.0 ) : 0.5 + 0.5 * sin( vMapUv.x * 1500.0 ) * sin( vMapUv.y * 1100.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, pKnit * g * mix( 0.86, 0.7 + 0.4 * rib, 1.0 - smoothstep( 2.0, 6.0, vViewPosition.z ) ), up ); }
+          float up = ( pHem < 0.0 ? max( cl, k3 ) : cl ) * smoothstep( pHem - 0.003, pHem + 0.003, vBd.y ); float neck = pHem < 0.0 || pLady > 0.5 ? -1.0 : vBd.y < pHem * 1.4 ? -1.0 : pNeck( vBd.xyz, pHem ); up *= 1.0 - smoothstep( -0.0015, 0.0015, neck ); /* the collar of the shirt looks out at the neck */ pUp = up; pWool = max( pWool, up ); if ( up > 0.0 ) { float g = dot( diffuseColor.rgb / max( pCloth, vec3( 0.02 ) ), vec3( 0.333 ) ); g = pHem < 0.0 ? 0.65 + 0.5 * g : mix( g, 0.82, 0.55 ); float rib = neck > -0.022 && neck < 0.0 && abs( vBd.x ) < 0.12 ? 0.5 + 0.5 * sin( atan( vBd.x, vBd.z ) * 90.0 ) : vBd.y < pHem + 0.055 ? 0.5 + 0.5 * sin( ( vBd.x + vBd.z ) * 700.0 ) : 0.5 + 0.5 * sin( vMapUv.x * 1500.0 ) * sin( vMapUv.y * 1100.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, pKnit * g * mix( 0.86, 0.7 + 0.4 * rib, 1.0 - smoothstep( 2.0, 6.0, vViewPosition.z ) ), up ); }
           diffuseColor.rgb *= 1.0 - 0.6 * cl * smoothstep( pHem - 0.03, pHem - 0.003, vBd.y ) * ( 1.0 - smoothstep( pHem - 0.003, pHem, vBd.y ) ); if ( neck > -0.024 ) diffuseColor.rgb *= 1.0 - cl * ( 0.5 * exp( - pow( ( neck - 0.002 ) / 0.004, 2.0 ) ) + 0.3 * exp( - pow( ( neck + 0.022 ) / 0.002, 2.0 ) ) ); /* the shirt lies in the shade of the hem and of the neckband */
         }
         #endif
@@ -380,7 +390,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           #ifdef P_CLOTH
           if ( pWear == 4.0 ) { vec2 s = pSew( vBd.xyz ); diffuseColor.rgb *= ( 0.68 + 0.32 * s.x ) * ( 0.85 + 0.3 * f ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.03, 0.025, 0.02 ), s.y ); }
           #endif
-          diffuseColor.rgb *= mix( 1.0, 0.86 + 0.24 * texture2D( pMap, vMapUv * 40.0 ).r, c * ( 1.0 - k2 ) );
+          diffuseColor.rgb *= mix( 1.0, mix( 0.86, 0.80, pWool ) + mix( 0.24, 0.36, pWool ) * texture2D( pMap, vMapUv * ( pWool > 0.5 ? 22.0 : 40.0 ) ).r, c * ( 1.0 - k2 ) );
         }
         #endif
         #endif
@@ -397,13 +407,20 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         { float oil = exp( - pow( fp.x / 0.034, 2.0 ) ) * smoothstep( - 0.05, - 0.02, fp.y ) + 0.6 * exp( - pow( ( abs( fp.x ) - 0.047 ) / 0.015, 2.0 ) - pow( ( fp.y + 0.036 ) / 0.010, 2.0 ) ) + 0.9 * exp( - pow( fp.x / 0.028, 2.0 ) - pow( ( fp.y + 0.071 ) / 0.008, 2.0 ) ); roughnessFactor -= pSkin * ( 0.05 + 0.15 * min( oil, 1.0 ) ) * ( 0.6 + 0.6 * texture2D( pMap, vMapUv * 13.0 ).g ); } /* nose, forehead and lips shine a little */
         roughnessFactor = mix( roughnessFactor, 0.07, pEyeK ); roughnessFactor = mix( 0.93, roughnessFactor, min( 1.0, pSkin + pEyeK + pHairK ) ); /* a scarf painted on the head is cotton, not leather */
       #elif !defined( P_HAIR )
-        roughnessFactor = mix( mix( roughnessFactor, 0.58, pSkin ), 0.9, pHairK );
+        if ( pStuff > -0.5 ) {
+          float worn = clamp( 1.0 - smoothstep( 0.01, 0.07, vBd.y ) + 0.4 * pAge.z + 0.3 * pCold, 0.0, 1.0 ); /* leather is dull near the ground, from dust and from snow */
+          roughnessFactor = mix( mix( mix( 0.88, 0.97, pWool ), mix( 0.45, 0.8, worn ), pHide ), 0.58, pSkin );
+        }
+        roughnessFactor = mix( roughnessFactor, 0.9, pHairK );
       #endif`,
       )
       .replace(
         '#include <normal_fragment_begin>',
         /* glsl */ `#include <normal_fragment_begin>
       pGeo = normal;
+      #ifndef P_HAIR
+        pMatt = ( 1.0 - max( max( pSkin, pEyeK ), max( pHairK, pHide ) ) ) * step( - 0.5, pStuff );
+      #endif
       #ifdef P_HAIR
         normal = nonPerturbedNormal = normalize( vNormal ); /* cards are lit like the round head, front and back alike */
       #endif
@@ -433,7 +450,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           if ( near > 0.0 && pEyeK < 0.5 && pAge.x > 0.8 && pAge.y < 0.001 ) { vec3 fx = dFdx( fp ), fy = dFdy( fp ); float n = texture2D( pMap, q * 4.0 ).b, h = pFold( fp, n ); b -= ( vec2( pFold( fp + fx, n ), pFold( fp + fy, n ) ) - h ) * 0.0011 * smoothstep( 0.8, 1.0, pAge.x ) * pSkin * near; }
           if ( pEyeK > 0.5 ) normal = normalize( mix( normal, nonPerturbedNormal, 0.8 ) );
         #else
-          float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float h = texture2D( pMap, q * 40.0 ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * 40.0 ).r, texture2D( pMap, ( q + qy ) * 40.0 ).r ) - h ) * 0.0005 * near * ( 1.0 - smoothstep( 0.25, 0.6, 40.0 * float( textureSize( pMap, 0 ).x ) * max( length( qx ), length( qy ) ) ) ); /* threads finer than a pixel would break up into dots */ }
+          float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float s = pWool > 0.5 ? 22.0 : 40.0, h = texture2D( pMap, q * s ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * s ).r, texture2D( pMap, ( q + qy ) * s ).r ) - h ) * mix( 0.0005, 0.0011, pWool ) * ( 1.0 - pHide ) * near * ( 1.0 - smoothstep( 0.25, 0.6, s * float( textureSize( pMap, 0 ).x ) * max( length( qx ), length( qy ) ) ) ); /* threads finer than a pixel would break up into dots */ }
           #ifdef P_BODY
           if ( pLady > 0.5 ) { /* the men's cloth has its own folds; round the inner leg these became stripes */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float low = ( 1.0 - smoothstep( 0.85, 1.12, B.y ) ); vec2 f0 = vec2( atan( B.x, B.z + 0.02 ) * 0.62 + pAge.w, B.y * 0.16 ), fx = vec2( atan( B.x + Bx.x, B.z + Bx.z + 0.02 ) * 0.62 + pAge.w, ( B.y + Bx.y ) * 0.16 ), fy = vec2( atan( B.x + By.x, B.z + By.z + 0.02 ) * 0.62 + pAge.w, ( B.y + By.y ) * 0.16 ); if ( abs( fx.x - f0.x ) > 1.0 || abs( fy.x - f0.x ) > 1.0 ) { fx = f0; fy = f0; }
             float g = pSoft( f0, 4 ); b += ( vec2( pSoft( fx, 4 ), pSoft( fy, 4 ) ) - g ) * 0.022 * low * c * ( 1.0 - k2 );
@@ -445,7 +462,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           if ( pWear == 4.0 ) { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float r = pSoft( vec2( B.x * 1.1 + B.z * 0.6, B.y * 1.7 - B.x * 0.7 ), 3 ); b += ( vec2( pSoft( vec2( ( B.x + Bx.x ) * 1.1 + ( B.z + Bx.z ) * 0.6, ( B.y + Bx.y ) * 1.7 - ( B.x + Bx.x ) * 0.7 ), 3 ), pSoft( vec2( ( B.x + By.x ) * 1.1 + ( B.z + By.z ) * 0.6, ( B.y + By.y ) * 1.7 - ( B.x + By.x ) * 0.7 ), 3 ) ) - r ) * 0.02; /* heavy cloth hangs in soft folds */
             vec2 h = pSew( B ); b += ( vec2( pSew( B + Bx ).x, pSew( B + By ).x ) - h.x ) * 0.0035; }
         #endif
-        normal = pBump( normal, - vViewPosition, b );
+        normal = pBump( normalize( mix( normal, nonPerturbedNormal, 0.3 * pMatt * ( 1.0 - pWool ) ) ), - vViewPosition, b ); /* the painted folds are as sharp as those of silk */
       }
       #endif`,
       )
@@ -467,7 +484,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         if ( pEyeK > 0.5 ) { vec3 see = reflect( - normalize( vViewPosition ), normalize( vNormal ) ); outgoingLight += irradiance * 0.6 * smoothstep( 0.982, 0.992, dot( see, vec3( - 0.24, 0.29, 0.927 ) ) ); } /* the sky in a wet eye: without it a look is dead */
       #endif
         #endif
-      { float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ); outgoingLight += totalDiffuse * rim * 0.55 * ( 1.0 - gPlain ); }
+      if ( pWool > 0.0 ) outgoingLight += pWool * ( totalDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) * ( diffuseColor.rgb + 0.03 ) * 0.47 * pow( 1.0 - saturate( dot( pGeo, normalize( vViewPosition ) ) ), 4.0 ) - reflectedLight.directSpecular * 0.7 ); /* fine hairs on the edge of wool catch the light that falls there */
         #ifdef P_HEAD
       if ( pMouth > 0.5 ) outgoingLight = ( totalDiffuse + diffuseColor.rgb * irradiance * 0.22 + totalSpecular * 0.05 ) * vec3( 1.25, 0.95, 0.85 ); /* no sky inside an open mouth */
         #endif

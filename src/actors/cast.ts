@@ -47,6 +47,10 @@ export const FACES = {
   /* 23, narrow, a big hooked nose, clean-shaven, short hair */ h_hawk: [179, 139, 106],
   /* 28, a wide jaw with a cleft chin, dark stubble, long hair */ h_jaw: [170, 130, 100],
   /* 25, a wide flat face, full lips, clean-shaven, cap */ h_broad: [175, 137, 106],
+  /* the clothes of the three kinds of enemies, their hands; and the head of the runner */ 'enemy/c_coat_guard': [173, 131, 103],
+  'enemy/c_plain_run': [173, 131, 103],
+  'enemy/c_chapan_long': [173, 131, 103],
+  looter_a: [168, 127, 98],
 } satisfies Record<string, [number, number, number]>;
 /** her step is short and quick; he keeps his hands behind his back as he had to for years, his head low, and looks around */ const ROYA = {
     walk: 'walk_f',

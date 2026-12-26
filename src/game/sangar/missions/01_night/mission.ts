@@ -22,6 +22,7 @@ const NIGHT: TaleMission = {
   kids: false,
   pay: 0,
   tale: 'sangar',
+  next: 's02_latif',
   city: 'bamyan',
   order: 1,
   needs: [],
@@ -41,6 +42,6 @@ const NIGHT: TaleMission = {
     const g = (window as unknown as { __game: Run['g'] }).__game;
     return [...samples(), glowSample(), ...(await fireSamples(g)), ...(await wolfKit(g))];
   },
-  steps: [wake, road, river, bazaar, gate, door],
+  steps: [wake, road, river, bazaar, gate, ...[door].flat()],
 };
 export default NIGHT;

@@ -61,7 +61,7 @@ export class Light {
       g = m.g;
     this.yaw = p.base;
     this.head = this.o.getObjectByName('head')!;
-    const y = g.world.heightAt(p.x, p.z);
+    const y = g.world.floorAt(p.x, p.z);
     this.car = m.car(p.id, 'hilux', { x: p.x, y, z: p.z, yaw: p.yaw }, { color: PAINT, locked: true, health: 400 });
     this.car.cargo.add(this.o);
     g.engine.adopt(this.o);

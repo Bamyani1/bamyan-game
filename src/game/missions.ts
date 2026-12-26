@@ -520,6 +520,10 @@ class Missions implements MissionsApi {
     r.still();
     g.emit('mission:pass', { id: m.id, title: m.title });
     g.ui.reset();
+    if (first && m.next && this.tale.next.id === m.next) {
+      if (me === this.token) this.playTale();
+      return;
+    } /* one night runs into the next: no card, no title */
     g.audio.music('title');
     /* the step into the next mission is one key on this card; where a leader is chosen first, the key opens that page; who only waits comes to the title with Sangar ready under his thumb */ const next =
         this.tale.next,
