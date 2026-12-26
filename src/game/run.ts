@@ -4,6 +4,18 @@ import { digits, readTime, titleTime, type Fact, type Pair } from '../core/read'
 import { spot, vec, type At, type Spot } from './kit';
 import type { TaleInfo } from './sangar/info';
 import { Guide, type Help, type Lesson } from './guide';
+import { combat } from '../combat';
+import { minds } from '../combat/mind';
+import type { Soldier } from '../combat/types';
+/** What a face can say. */
+export type Mood =
+  'calm' | 'recognise' | 'ashamed' | 'moved' | 'ask' | 'grief' | 'closed' | 'cold_anger' | 'shout' | 'finally' | 'long_smile' | 'complain' | 'afraid' | 'pain';
+type Face = Npc | Game['player'];
+/* found by itself as soon as the file is there; until then faces stay as they are */ const MOODS = Object.values(
+  import.meta.glob<{ mood?: (who: Face, what: Mood, power?: number, secs?: number) => void }>('../actors/moods.ts', { eager: true }),
+)[0];
+/** What his hand does first when he uses something. */
+export type Hand = 'take' | 'press' | 'turn' | 'lift' | 'give';
 /** Thrown into a step when its mission fails, restarts or is replaced. */
 export class Stop extends Error {}
 /** enter runs first; then update runs each frame until it returns true; exit always runs. A step with `back` is a checkpoint: `back` puts the world in order when play resumes there. */
@@ -42,6 +54,15 @@ export interface Beat {
   secs?: number;
   cam?: CameraShot | (() => CameraShot);
   do?: () => void;
+  /** he keeps his controls and the signs on the screen; `cam` does not count */ live?: boolean;
+  /** for so many seconds nobody speaks and the camera stays as it is */ quiet?: number;
+  mood?: [who: Face | (() => Face | null | undefined), what: Mood, power?: number];
+}
+/** A talk on the way, see `walk`. */
+interface Talk {
+  /** he who talks with him; more than 9 m away, or null: they wait for each other */ with?: () => V3 | null;
+  /** an enemy this near, in metres, and they are silent: 14 */ near?: number;
+  /** anything else that makes them silent, such as men who are not in combat(g) */ hush?: () => boolean;
 }
 /** Jan Mohsen's motorbike, the same red one in every mission. */
 export const BIKE = 0x7a1512;
@@ -307,6 +328,54 @@ export class Run {
   chat(lines: Said[]) {
     for (const l of lines) void this.g.ui.say(...l);
   }
+  private talks: Promise<void> = Promise.resolve();
+  /** a scene drops what was still to be said on the way */ private drops = 0;
+  private acting = false;
+  /** Talk while they go on: one line after the other. Silent while an enemy is near, during a scene, or when the other is far off, and on again 1.5 s later. An alarm breaks a line off, and it is said again. It outlives the step; a second talk waits for the first. */
+  walk(lines: Said[], o: Talk = {}): Promise<void> {
+    const at = this.drops,
+      p = this.talks.then(async () => {
+        let rest = 0;
+        const gone = () => this.drops !== at;
+        for (let i = 0; i < lines.length && !gone();) {
+          await this.until((dt) => {
+            rest = this.silent(o) ? 1.5 : rest - dt;
+            return gone() || (rest <= 0 && !this.g.ui.talking);
+          });
+          if (gone()) return;
+          let said = false,
+            cut = false;
+          void this.g.ui.say(...lines[i]).then(() => (said = true));
+          await this.until(() => {
+            if (!said && !cut && minds(this.g).angry) cut = this.unsay(lines[i]);
+            return said;
+          });
+          if (!cut) i++;
+        }
+      });
+    this.talks = p.catch(() => {});
+    return p;
+  }
+  private silent({ with: mate, near = 14, hush }: Talk) {
+    const g = this.g,
+      p = g.player.position,
+      w = combat(g);
+    if (this.acting || minds(g).angry || hush?.()) return true;
+    if (mate) {
+      const q = mate();
+      if (!q || q.distanceTo(p) > 9) return true;
+    }
+    return w.fighters.foes(w.fighters.player, near).some((f) => !f.prize && !f.board && !(f as Partial<Soldier>).resting);
+  }
+  /** Takes back a line that still stands there or waits for its turn. */
+  private unsay([, text]: Said) {
+    const q = (this.g.ui as unknown as { talk: { q: { text: string; t: number; done(): void }[] } }).talk.q,
+      i = q.findIndex((l) => l.text === text);
+    if (i < 0) return false;
+    if (q[i].t > 0) q[i].t = 1e9;
+    else q.splice(i, 1)[0].done();
+    return true;
+  }
   /** A word about this very moment; left out while somebody speaks. */
   remark([who, en, fa]: Said) {
     return this.g.ui.remark(who, [en, fa]);
@@ -371,12 +440,13 @@ export class Run {
     label: Pair,
     r = 2.4,
     /** where the key works, if not at the marker */ at: Where = w,
-    o: Help & { name?: Pair } = {},
+    o: Help & { name?: Pair; hand?: Hand } = {},
   ) {
     const g = this.g;
     this.goal(text, detail, o);
     this.mark('goal', w, 'objective', o.name);
-    let hit = false;
+    let hit = false,
+      going = false;
     const id = 'mission-use';
     g.interact.add({
       id,
@@ -384,9 +454,13 @@ export class Run {
       r,
       label,
       priority: 5,
-      enabled: () => !g.player.vehicle,
+      enabled: () => !g.player.vehicle && !going,
       run: () => {
-        hit = true;
+        const reach = o.hand && (g.player as { hand?: (kind: Hand, at: V3) => Promise<unknown> | void }).hand?.(o.hand, this.at(at));
+        if (!reach) return void (hit = true);
+        going = true;
+        const there = () => (hit = true);
+        Promise.race([reach, this.wait(0.5)]).then(there, there);
       },
     });
     const off = () => g.interact.remove(id);
@@ -449,45 +523,70 @@ export class Run {
       { hold: true },
     );
   }
-  /** Cutscene. Enter goes to the next line, holding it skips the rest. */
-  async scene(beats: Beat[]) {
+  /** Cutscene. Enter goes to the next line, holding it skips the rest. In Sangar its last picture stands for a second after the last word; `stand: 0` for a scene that runs straight on into play. */
+  async scene(beats: Beat[], o: { stand?: number } = {}) {
     const g = this.g,
       cam = g.player.camera;
     this.skipAll = false;
+    this.acting = true;
+    this.drops++;
     if (this.due) this.did();
-    g.ui.hud(false);
-    g.ui.letterbox(true);
-    g.player.setControl(false);
-    const end = () => {
-      this.ended = g.time;
-      g.ui.letterbox(false);
-      g.ui.hud(true);
-      g.player.setControl(true);
-      cam.release();
-    };
+    let held = false,
+      shown = false;
+    const take = () => {
+        if (held) return;
+        held = true;
+        g.ui.hud(false);
+        g.ui.letterbox(true);
+        g.player.setControl(false);
+      },
+      give = () => {
+        if (!held) return;
+        held = false;
+        this.ended = g.time;
+        g.ui.letterbox(false);
+        g.ui.hud(true);
+        g.player.setControl(true);
+        cam.release();
+      },
+      /* the keys go on after so many seconds; never while he plays */ pause = (secs: number, deaf = 0.3) => {
+        let t = 0;
+        return this.until((dt) => (t += dt) >= secs || this.skipAll || (held && t > deaf && (g.input.pressed('Enter') || g.input.pressed('Space'))));
+      };
+    if (!beats[0]?.live) take();
     try {
       /* what was being said on the road is said first, but not without end */ let t = 0;
       if (g.ui.talking) await this.until((dt) => (t += dt) > 14 || !g.ui.talking);
       g.ui.hush();
       this.skipAll = false;
       for (const b of beats) {
+        if (!this.skipAll) (b.live ? give : take)();
         b.do?.();
+        if (b.mood) {
+          const [who, what, power] = b.mood,
+            w = typeof who === 'function' ? who() : who;
+          if (w) MOODS?.mood?.(w, what, power);
+        }
         if (this.skipAll) continue;
+        if (b.quiet) {
+          await pause(b.quiet, 1);
+          continue;
+        }
         const secs = Math.max(b.secs ?? (b.text ? 0 : 2.5), b.text ? readTime(b.text, g.settings.dari ? b.dari : '') : 0);
-        if (b.cam) {
+        if (b.cam && held) {
           const s = typeof b.cam === 'function' ? b.cam() : b.cam;
           this.last = s;
+          shown = true;
           const card = b === beats[0] && this.step === 0 && b.text && !this.mission.quiet ? titleTime(this.mission.why ?? this.mission.sub) + 0.2 : 0;
           void cam.cinematic([{ ...s, dur: Math.max(secs, 0.1) + card }], { hold: true });
         }
         if (b.text) await this.guard(g.ui.say(b.who ?? '', b.text, b.dari, secs));
-        else {
-          let t = 0;
-          await this.until((dt) => (t += dt) >= secs || this.skipAll || (t > 0.3 && (g.input.pressed('Enter') || g.input.pressed('Space'))));
-        }
+        else await pause(secs);
       }
+      if (this.mission.tale && held && shown && beats[beats.length - 1].text && !this.skipAll) await pause(o.stand ?? 1);
     } finally {
-      end();
+      this.acting = false;
+      give();
     }
   }
 }

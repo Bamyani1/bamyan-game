@@ -79,11 +79,15 @@ export class Tale {
       l = h.filter((k) => t[k] === 'with' || (t[k] === 'captive' && this.isDone(m.id)));
     return l.length ? l : h.slice(0, 1);
   }
-  /** Whom the player can choose between before a mission; nobody when it goes on from a checkpoint. */
+  /** The story of this city has been played to its end once: only then the player says who leads. */
+  finished(m: Mission) {
+    return SANGAR.every((q) => q.city !== m.city || this.isDone(q.id));
+  }
+  /** Whom the player can choose between before a mission; nobody the first time through the story, or when it goes on from a checkpoint. */
   choice(id?: string): HeroId[] {
     const f = this.from,
       m = id ? SANGAR.find((q) => q.id === id) : f.step ? undefined : f.m,
-      l = m ? this.leads(m) : [];
+      l = m && this.finished(m) ? this.leads(m) : [];
     return l.length > 1 ? l : [];
   }
   choose(h: HeroId) {
@@ -92,6 +96,7 @@ export class Tale {
   }
   leader(m: Mission): HeroId {
     const h = this.leads(m);
+    if (!this.finished(m)) return m.first ?? (m.heroes?.includes('jan') === false ? h[0] : 'jan');
     return h.includes(this.data.hero) ? this.data.hero : (h[0] ?? 'jan');
   }
   keysOf(m: Mission = this.next): Row[] {
