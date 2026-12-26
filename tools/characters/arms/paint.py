@@ -5,13 +5,14 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter as blur
 
 N = 2048
+SHIRT = np.array((156, 145, 124), np.float32)  # as sewn for his body
 LEATHER, RUBBED = np.array((78, 54, 37), np.float32), np.array((128, 98, 72), np.float32)
 # middle and half width in the picture
 NAILS = ((256, 210, 36), (573, 178, 43), (1417, 166, 35), (1405, 463, 38), (1842, 464, 38))
 
 
 def hero(path):
-    """middle colour of shirt sleeve and hands in the picture of his body"""
+    """middle colour of the hands in the picture of his body"""
     import sys
     from glb import Glb
 
@@ -20,7 +21,7 @@ def hero(path):
     v = g.j['bufferViews'][i['bufferView']]
     c = np.asarray(Image.open(io.BytesIO(g.data[v.get('byteOffset', 0) : v.get('byteOffset', 0) + v['byteLength']])).convert('RGB')).astype(np.float32)
     pick = lambda x0, y0, x1, y1: np.median(c[y0:y1, x0:x1].reshape(-1, 3), 0)
-    return pick(120, 1000, 480, 1660), pick(60, 1760, 420, 1980)
+    return pick(60, 1760, 420, 1980)
 
 
 def field(body, values, pick):
@@ -70,7 +71,7 @@ def paint(src, body, SLEEVE, SKIN, EDGE, path):
     c0 = big(m['pbrMetallicRoughness']['baseColorTexture']['index'])
     r0 = big(m['pbrMetallicRoughness']['metallicRoughnessTexture']['index'])
     n0 = big(m['normalTexture']['index']) / 127.5 - 1
-    shirt, skin = hero(path)
+    shirt, skin = SHIRT, hero(path)
     isle, tri = body['isle'], body['tri']
     kind = Image.new('L', (N, N), 0)
     d = ImageDraw.Draw(kind)
@@ -103,7 +104,7 @@ def paint(src, body, SLEEVE, SKIN, EDGE, path):
     tone *= (1 - 0.42 * nail[2])[..., None]
     tone *= (1 + 0.022 * fine + 0.03 * mid + 0.03 * wide)[..., None]
     under = np.exp(-np.clip(along - lip, 0, 9) / 0.7) * (along > 5) + np.exp(-np.clip(30.6 - along, 0, 9) / 0.5) * (along > 5)
-    tone *= (1 - 0.38 * np.clip(under, 0, 1) * (y > 0.45 * N))[..., None]
+    tone *= (1 - 0.14 * np.clip(under, 0, 1) * (y > 0.45 * N))[..., None]
     col[q], rough[q] = tone[q], (0.56 + 0.03 * mid + 0.02 * fine)[q]
     rough[q & (nail[0] > 0.5)] = 0.3
     # shirt: thin crinkled cotton, threads of about half a millimetre
@@ -128,6 +129,6 @@ def paint(src, body, SLEEVE, SKIN, EDGE, path):
     n = np.stack([n0[..., 0] * k - gx * 0.9, n0[..., 1] * k + gy * 0.9, np.maximum(n0[..., 2], 0.2)], 2)
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     shade = np.clip(r0[..., 0] / 255, 0, 1) * 0.6 + 0.4
-    o = np.stack([shade * (1 - 0.35 * np.clip(under, 0, 1) * (kind == 2)), rough, np.zeros((N, N), np.float32)], 2) * 255
+    o = np.stack([shade * (1 - 0.2 * np.clip(under, 0, 1) * (kind == 2)), rough, np.zeros((N, N), np.float32)], 2) * 255
     pic = lambda a: Image.fromarray(np.clip(np.round(a), 0, 255).astype(np.uint8))
     return pic(col), pic(o), pic((n + 1) * 127.5)

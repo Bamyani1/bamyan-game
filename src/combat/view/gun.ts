@@ -27,6 +27,7 @@ export interface GunView {
   /** the recording is smoothed so many times */ soft: number;
   /** s to the sights */ up: number;
   /** × the kick of the AK */ kick: number;
+  /** × the time it takes to come home after a shot */ heavy: number;
   /** degrees, the world over the sights */ lens: number;
   /** m, a wall nearer than this turns the barrel away */ long: number;
   /** how much duller its steel is than in the file */ dull: number;

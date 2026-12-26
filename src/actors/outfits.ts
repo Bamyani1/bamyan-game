@@ -29,6 +29,33 @@ const SCARF: Record<string, number | undefined> = { check: undefined, wine: 0x9c
 /** The beige of his own clothes, for a body from another file. */
 const BEIGE = 0xcfc6a8;
 const nameOf = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name;
+/** His scarf is sewn to lie on his own waistcoat. The other coats have a thicker collar: at the nape it moves out over it. */
+function wider(m: MeshDef): MeshDef {
+  const bd = m.geo.attributes.aBd,
+    p = m.geo.attributes.position;
+  if (!bd || !/_cowl/.test(nameOf(m))) return m;
+  const step = (x: number) => {
+      const t = Math.min(1, Math.max(0, x));
+      return t * t * (3 - 2 * t);
+    },
+    to = new Float32Array(p.count * 3);
+  let hi = 0,
+    lo = 0;
+  for (let i = 0; i < p.count; i++) {
+    if (p.getY(i) > p.getY(hi)) hi = i;
+    if (p.getY(i) < p.getY(lo)) lo = i;
+  }
+  const u = (p.getY(hi) - p.getY(lo)) / (bd.getY(hi) - bd.getY(lo));
+  for (let i = 0; i < p.count; i++) {
+    const k = step((bd.getY(i) - 1.3) / 0.08) * step((0.06 - bd.getZ(i)) / 0.1) * u;
+    to[i * 3] = p.getX(i) + Math.sign(bd.getX(i)) * step(Math.abs(bd.getX(i)) / 0.06) * 0.012 * k;
+    to[i * 3 + 1] = p.getY(i) + 0.014 * k;
+    to[i * 3 + 2] = p.getZ(i) - 0.034 * k;
+  }
+  const geo = m.geo.clone();
+  geo.setAttribute('position', new THREE.BufferAttribute(to, 3));
+  return { ...m, geo, mid: undefined };
+}
 const made = new Map<string, Promise<CharDef>>();
 /** The hero's head on the clothes of `w`. Same skeleton everywhere, so the parts only need the right bone numbers. */
 export function outfit(g: Game, w: Wear): Promise<CharDef> {
@@ -53,10 +80,11 @@ export function outfit(g: Game, w: Wear): Promise<CharDef> {
       height: H.height,
       face: H.face,
       girth: H.girth,
+      whole: own ? H.whole : undefined,
       low: [],
       meshes: [
         ...(own ? take(H, /_(body|vest)/) : take(B, /_(body|vest|coat)/)),
-        ...take(H, scarf ? /_(head|cowl)/ : /_head/),
+        ...take(H, scarf ? /_(head|cowl)/ : /_head/).map((q) => (own ? q : wider(q))),
         ...(hat ? take(c!.def, hat.part) : take(H, /_opacity/)),
       ],
     };
@@ -73,7 +101,7 @@ export function colours(w: Wear) {
     const n = m.name,
       d = { dust: 0.5 };
     if (/_head/.test(n)) return dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 });
-    if (/_body/.test(n)) return dyed(m, `hero:${w.suit}`, { ...d, cloth: suit, trouser: suit, skin });
+    if (/_body/.test(n)) return dyed(m, `hero:${w.suit}`, { ...d, cloth: suit, trouser: suit, skin, glove: over.own });
     if (/_(vest|coat)/.test(n)) return dyed(m, `hero:${w.over}`, { ...d, cloth: over.dye });
     if (/_hat/.test(n)) return dyed(m, `hero:${w.head}`, { dust: 0.3, cloth: HEAD[w.head]?.dye });
     if (/_cowl/.test(n)) return dyed(m, `hero:${w.scarf}`, { ...d, cloth: SCARF[w.scarf] });
