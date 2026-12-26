@@ -906,7 +906,14 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
     }
     const x = ((!sewn(m) && m.mid) || m.geo).index, /* folds would throw shadows on themselves */
       n = x ? x.count : p.count;
-    for (let i = 0; i < n; i++) I.push(o + (x ? x.getX(i) : i));
+    /* what lies under other sewn clothes may come through where nobody sees it: it throws no shadow on them */
+    const bd = g.aBd,
+      ab = sewn(m) ? g.aBack : null,
+      under = (i: number) => !!ab && (bd.getW(i) === TROUSER ? bd.getY(i) > 0.62 : bd.getW(i) === CLOTH && ab.getX(i) > 0.95);
+    for (let i = 0; i < n; i += 3) {
+      const t = [0, 1, 2].map((c) => (x ? x.getX(i + c) : i + c));
+      if (!t.every(under)) for (const c of t) I.push(o + c);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));

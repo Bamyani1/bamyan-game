@@ -172,8 +172,8 @@ def main(poses_file, old_file, learned_file, fine, done, out):
     weights["shirt"] = round_arm(weights["shirt"], at["shirt"], z, dict(zip(names, poses["free"][0][:, :3, 3])))
     inward = {"trousers": drawn_in(np.load(f"{fine}/trousers.npz")) * 0.018 * ease((at["trousers"][:, 1] - 0.48) / 0.14)[:, None], "shirt": drawn_in(z) * 0.006 * back["shirt"][:, None]}
     z = np.load(f"{fine}/scarf.npz")
-    for g in ("trousers", "vest"):
-        weights[g] = sewn_up(weights[g], np.load(f"{fine}/{g}.npz")["weld"])
+    for g, rounds in (("trousers", 20), ("vest", 20), ("shirt", 60)):
+        weights[g] = evened(weights[g], np.load(f"{fine}/{g}.npz"), rounds)
     weights["scarf"] = collar(z["film"][-1][z["weld"]])
     parts = []
     for sheet in ("body", "vest", "cowl"):
@@ -189,6 +189,8 @@ def main(poses_file, old_file, learned_file, fine, done, out):
                 q["pos"][on] += inward[g][q["of"][on, 1]]
             if g in back:
                 low[on] = back[g][q["of"][on, 1]]
+        if sheet == "body":
+            low[kept] = 0.6 * ease((body["pos"][v][:, 1] * old["M"][0] + old["M"][13] - 0.045) / 0.02) * np.isin(body["si"][v][:, 0], [names.index(f"Bip01_{s}_{b}") for s in "LR" for b in ("Foot", "Toe0")])
         top = np.argsort(-w, 1)[:, :4]
         sw = np.take_along_axis(w, top, 1)
         sw = np.round(sw / np.maximum(sw.sum(1, keepdims=True), 1e-9) * 255)
@@ -199,6 +201,12 @@ def main(poses_file, old_file, learned_file, fine, done, out):
         nor = np.linalg.solve(S[:, :3, :3] + np.eye(3) * kept[:, None, None], q["nor"][..., None])[..., 0]
         pos[kept], nor[kept], si[kept], sw[kept] = body["pos"][v], body["nor"][v], body["si"][v], body["sw"][v] * 255
         nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
+        if sheet == "body":
+            for S in "LR":
+                n = len(pos)
+                a, b, c, d, f = ankle(S, names, poses["free"], body, q["uv"], v, np.flatnonzero(kept), old["M"][0])
+                pos, nor, si, sw = np.r_[pos, a], np.r_[nor, b], np.r_[si, c], np.r_[sw, d]
+                q["uv"], q["ix"], low = np.r_[q["uv"], np.repeat(q["uv"][f[1]][None], len(a), 0)], np.r_[q["ix"], f[0] + n], np.r_[low, np.full(len(a), 1.0)]
         picture = lambda k: os.path.abspath(f"{done}/stand_{sheet}_{k}.webp")
         parts.append(dict(name="hero_" + sheet, pos=pos.ravel().round(6).tolist(), nor=nor.ravel().round(4).tolist(), uv=q["uv"].ravel().round(6).tolist(), si=si.ravel().tolist(), sw=sw.ravel().tolist(), back=low.round(3).tolist(), ix=q["ix"].ravel().tolist(), c=picture("colour"), n=picture("normal")))
     json.dump(dict(parts=parts), open(out, "w"))
@@ -209,15 +217,50 @@ def ease(t):
     return t * t * (3 - 2 * t)
 
 
+def ankle(S, names, stand, body, uv, v, kept, size):
+    """A sock from the shoe up into the trouser leg: with a lifted heel one looks into the shoe."""
+    foot, calf = names.index(f"Bip01_{S}_Foot"), names.index(f"Bip01_{S}_Calf")
+    a, b = (np.linalg.solve(stand[1][k], stand[0][k])[:3, 3] for k in (foot, calf))
+    up = (b - a) / np.linalg.norm(b - a)
+    x = np.cross(up, [0, 0, 1])
+    x /= np.linalg.norm(x)
+    z = np.cross(x, up)
+    t = np.arange(12) / 12 * 2 * np.pi
+    out = np.cos(t)[:, None] * x + np.sin(t)[:, None] * z
+    pos, sw = [], []
+    for h, r in ((-0.05, 0.030), (-0.025, 0.034), (0.0, 0.034), (0.03, 0.033), (0.07, 0.034), (0.14, 0.040)):
+        w = np.interp(0.10 + h, *HEEL)
+        pos.append(a + up * h / size + (np.cos(t)[:, None] * x + 1.2 * np.sin(t)[:, None] * z) * r / size)
+        sw.append(np.tile([round(w * 255), 255 - round(w * 255), 0, 0], (12, 1)))
+    ix = [t for k in range(len(pos) - 1) for i in range(12) for p, q, r, s in [(k * 12 + i, k * 12 + (i + 1) % 12, k * 12 + 12 + i, k * 12 + 12 + (i + 1) % 12)] for t in ((p, r, q), (q, r, s))]
+    pos, ix = np.concatenate(pos), np.array(ix)
+    if ((np.cross(pos[ix[:, 1]] - pos[ix[:, 0]], pos[ix[:, 2]] - pos[ix[:, 0]])) * np.tile(out, (len(ix) // 12 // 2, 1)).repeat(2, 0)).sum() < 0:
+        ix = ix[:, ::-1]
+    shoe = kept[np.argmin(np.linalg.norm(body["pos"][v] - (a - up * 0.02 / size - z * 0.05 / size), axis=1))]
+    return pos, np.tile(out, (len(pos) // 12, 1)), np.tile([foot, calf, 0, 0], (len(pos), 1)), np.concatenate(sw), (ix, shoe)
+
+
+def evened(w, z, rounds):
+    """Neighbours follow nearly the same bones: what jumps from point to point crumples the cloth."""
+    links, weld = links_of(len(z["film"][-1]), z["tris"]), z["weld"]
+    n = np.maximum(np.bincount(weld), 1)
+    w = np.stack([np.bincount(weld, c) / n for c in w.T], 1)
+    for _ in range(rounds):
+        w = (w + links @ w) / 2
+    return w[weld]
+
+
+HEEL = ([0.075, 0.10, 0.13, 0.17, 0.24], [1, 0.9, 0.5, 0.12, 0])  # how much of the foot, by height
+
+
 def round_leg(w, x):
-    """Near the ankle all points of one height move alike, or the hem tears at the heel."""
-    out, k = w.copy(), ease((0.34 - x[:, 1]) / 0.12)[:, None]
-    for side in (1, -1):
+    """The hem goes with the ankle in it, or it tears at the heel."""
+    out, k = w.copy(), ease((0.30 - x[:, 1]) / 0.12)[:, None]
+    for S, side in (("L", 1), ("R", -1)):
         on = np.flatnonzero((x[:, 0] * side > 0) & (x[:, 1] < 0.40))
-        bands = np.arange(0.0, 0.42, 0.02)
-        near = np.exp(-(((x[on, 1][:, None] - bands) / 0.025) ** 2))
-        mean = near.T @ w[on] / near.sum(0)[:, None]
-        mine = np.stack([np.interp(x[on, 1], bands, mean[:, b]) for b in range(w.shape[1])], 1)
+        mine = np.zeros((len(on), w.shape[1]))
+        mine[:, BONES.index(S + "_Foot")] = np.interp(x[on, 1], *HEEL)
+        mine[:, BONES.index(S + "_Calf")] = 1 - mine[:, BONES.index(S + "_Foot")]
         out[on] = w[on] * (1 - k[on]) + mine * k[on]
     return out
 
@@ -242,13 +285,7 @@ def round_arm(w, x, shirt, joints):
         seam = shirt["film"][-1][np.intersect1d(shirt["weld"][on], shirt["weld"][body])]
         k = 0.85 * ease((cKDTree(seam).query(x[on])[0] - 0.02) / 0.08)[:, None]
         out[on] = w[on] * (1 - k) + mine * k
-    return sewn_up(out, shirt["weld"])
-
-
-def sewn_up(w, weld):
-    """Both edges of a seam follow the same bones, or it opens."""
-    n = np.maximum(np.bincount(weld), 1)
-    return np.stack([np.bincount(weld, c) / n for c in w.T], 1)[weld]
+    return out
 
 
 def drawn_in(z):
