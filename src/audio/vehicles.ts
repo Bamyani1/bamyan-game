@@ -33,7 +33,12 @@ const hash = (s: string) => {
 };
 const loose = (s: string) => s === 'dirt' || s === 'gravel' || s === 'grass' || s === 'rock' || s === 'water';
 
-/** One vehicle's running sounds. Engine loops hold whole cycles and start together, so layers stay in phase while they crossfade. */
+/** How far the ear is on the way from the recording at `a` to the one at `b`, as an angle: their loudness stays even, and both sound together only in the middle half. */
+const way = (f: number, a: number, b: number) => {
+  const x = Math.max(0, Math.min(1, (2 * Math.log(f / a)) / Math.log(b / a) - 0.5));
+  return (Math.PI / 2) * x * x * (3 - 2 * x);
+};
+/** One vehicle's running sounds. The recordings of a motor with and without load start together, so they stay in phase while they crossfade. */
 class Voice {
   v: Vehicle | null = null;
   private src: AudioBufferSourceNode[] = [];
@@ -221,14 +226,14 @@ class Voice {
         lo = this.rpm[j - per],
         hi = this.rpm[j + per];
       let w = 1;
-      if (f < a) w = lo === undefined ? 1 : Math.max(0, (f - lo) / (a - lo));
-      else if (hi !== undefined) w = Math.max(0, 1 - (f - a) / (hi - a));
+      if (f < a) w = lo === undefined ? 1 : Math.sin(way(f, lo, a));
+      else if (hi !== undefined) w = Math.cos(way(f, a, hi));
       const l = this.load[i];
       w *= l < 0 ? 0.55 + 0.45 * t : l > 0 ? t : 1 - 0.85 * t;
       this.gk[i].to(w, 0.03);
       this.rk[i].to(Math.max(0.3, Math.min(3, (f / a) * this.dop)), 0.03);
     }
-    this.busK.to(on && now > this.live ? k.vol * (0.6 + 0.3 * t + 0.25 * Math.min(1, f / 5000)) * (this.own ? 0.85 : 0.9) : 0, 0.09);
+    this.busK.to(on && now > this.live ? k.vol * (0.6 + 0.3 * t + 0.25 * Math.min(1, f / 5000)) * (this.own ? 0.76 : 0.8) : 0, 0.09);
     this.lpK.to(this.wall ? 600 : Math.max(700, 11000 * Math.exp(-d / 95)), 0.12);
     const sp = Math.abs(v.speed),
       ground = loose(v.surface),
