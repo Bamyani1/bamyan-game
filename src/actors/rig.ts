@@ -122,8 +122,8 @@ export interface Palm {
 }
 const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
 /** The elbow is a hinge about this axis of the upper arm. */
-const HINGE = new THREE.Vector3(0, 0, -1),
-  /** how much of the turn of a hand lies in the forearm; how far a hand turns outwards, radians */ WRING = 0.5,
+export const HINGE = new THREE.Vector3(0, 0, -1);
+const /** how much of the turn of a hand lies in the forearm; how far a hand turns outwards, radians */ WRING = 0.5,
   /** and how much the upper arm rolls: all of it would pull the sleeve out of the armhole */ ROLL = 0.4,
   TURN = 1.9;
 const palm = (): Palm => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), w: 0, dir: 0, grip: 0, miss: 0, held: 0 });
@@ -943,12 +943,14 @@ export class Rig {
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
-    if (this.stance > 0 || this.slack > 0 || this.set > 0.001) this.stand(dt, v);
-    if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt);
+    const fours = !!T?.fours && sw > 0.5;
+    if (!fours && (this.stance > 0 || this.slack > 0 || this.set > 0.001)) this.stand(dt, v);
+    if (!fours && (this.ikOn > 0.01 || this.squat > 0.002)) this.feet(dt);
     if (this.step > 0.01) this.brace();
     if (this.kneel > 0.001) this.genuflect(dt);
     else this.under[0] = this.under[1] = 0;
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
+    if (fours || this.four > 0) this.paws(dt, fours);
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
@@ -1794,6 +1796,46 @@ export class Rig {
     }
   }
   /** how high the ground is under his feet while he kneels */ private under = [0, 0];
+  /** 0..1: he is on hands and knees */ four = 0;
+  private raised = 0;
+  /** On hands and knees: the recording lies a little deep on this body. Knees and toes rest on the ground, and the hands stay on it. */
+  private paws(dt: number, on: boolean) {
+    const k = this.key,
+      s = this.bs,
+      mp = this.mp;
+    if (k.L_Calf < 0 || k.L_Hand < 0) return;
+    this.four = on ? Math.min(1, this.four + dt * 5) : Math.max(0, this.four - dt * 4);
+    const w = smooth(this.four),
+      need = Math.max(0, 0.06 * s - Math.min(mp[k.L_Calf * 3 + 1], mp[k.R_Calf * 3 + 1]), 0.02 * s - Math.min(mp[k.L_Toe0 * 3 + 1], mp[k.R_Toe0 * 3 + 1]));
+    this.raised += (need - this.raised) * (1 - Math.exp(-(need > this.raised ? 40 : 6) * dt));
+    for (let i = 1; i < mp.length; i += 3) mp[i] += this.raised * w;
+    for (let i = 0; i < 2; i++) {
+      const n = i ? 'R' : 'L',
+        h = k[`${n}_Hand`],
+        low = 0.075 * s - mp[h * 3 + 1];
+      if (low > 0) {
+        this.solve(k[`${n}_UpperArm`], k[`${n}_Forearm`], h, sT[0].fromArray(mp, h * 3).setY(mp[h * 3 + 1] + low * w));
+        this.refk(h, -1);
+      }
+      /* an elbow that would go under turns up and out */ const E = k[`${n}_Forearm`],
+        deep = 0.06 * s - mp[E * 3 + 1];
+      if (deep > 0) {
+        const U = k[`${n}_UpperArm`];
+        va.fromArray(mp, h * 3)
+          .sub(vb.fromArray(mp, U * 3))
+          .normalize();
+        vc.fromArray(mp, E * 3).sub(vb);
+        vc.addScaledVector(va, -vc.dot(va));
+        vc.y += deep * 5 * w;
+        this.solve(U, E, h, sT[0].fromArray(mp, h * 3), false, 0, sT[1].copy(vc));
+        this.refk(h, -1);
+      }
+      /* fingers flat, not down into it */ this.palm(i, va).sub(vb.fromArray(mp, h * 3));
+      const flat = Math.hypot(va.x, va.z),
+        dip = Math.atan2(-va.y, flat) - Math.atan2(Math.max(0, mp[h * 3 + 1] - 0.03 * s), flat);
+      if (dip > 0 && flat > 1e-4) this.turn(`${n}_Hand`, qc.setFromAxisAngle(vc.set(va.z, 0, -va.x).divideScalar(flat), -dip * w));
+    }
+  }
   /** The left foot goes ahead, the right one back onto its toes, and the hips come down between them. */
   private genuflect(dt: number) {
     const k = this.key,

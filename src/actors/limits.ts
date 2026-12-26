@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { fix, note, type Fault } from './keeper';
-import type { KeyBone, Rig } from './rig';
+import { HINGE, type KeyBone, type Rig } from './rig';
 /** The last look at a finished pose, in every picture: joints as far as joints go, nothing of him in a wall, both feet on the ground when he stands. Each thing it has to put right is written down, because it has a cause. */
 
 /** What the one who owns the body allows it now. */
@@ -20,6 +20,7 @@ const V = () => new THREE.Vector3(),
   c = V(),
   d = V(),
   mid = V(),
+  palm = V(),
   UP = V().set(0, 1, 0),
   q = new THREE.Quaternion(),
   q1 = new THREE.Quaternion(),
@@ -30,13 +31,17 @@ const V = () => new THREE.Vector3(),
 /** Radians: head against chest, chest against pelvis, hand against forearm. */
 const NECK = 66 * DEG,
   TWIST = 58 * DEG,
+  BACK = 57 * DEG,
   WRIST = 78 * DEG,
   /** elbow and knee are shut this far at most: from there the flesh is in the way */ ELBOW = 148 * DEG,
   KNEE = 155 * DEG,
+  /** and so far the elbow may open to the side of the upper arm */ CROOK = 65 * DEG,
   /** how thick he is there, metres */ BODY: [KeyBone, number][] = [
     ['Spine2', 0.12],
     ['L_Calf', 0.05],
     ['R_Calf', 0.05],
+    ['L_Foot', 0.04],
+    ['R_Foot', 0.04],
   ],
   HANDS: [KeyBone, number][] = [
     ['L_Hand', 0.06],
@@ -120,6 +125,7 @@ export class Limits {
   private ball = 0;
   private limbs: Limb[];
   private straight: THREE.Vector3[];
+  /** the way the spine goes up from the hips */ private long = V();
   private fresh = true;
   /** the hips, and how far what is shown is still from where they are asked to be */ private hip = {
     p: V(),
@@ -134,6 +140,7 @@ export class Limits {
   ) {
     this.good = new Float32Array(r.mp.length + r.mq.length);
     this.limbs = LIMBS.map((l) => l.map((k) => r.key[k]).filter((i) => i >= 0)).flatMap((l, i) => (l.length ? [new Limb(r, LIMBS[i][2], l)] : []));
+    for (let i = r.key.Spine2; i >= 0 && i !== r.key.Pelvis; i = r.def.bones[i].parent) this.long.copy(r.def.bones[i].pos).normalize();
     /* the forearm goes on this way through a hand that is not bent */ this.straight = (['L_Hand', 'R_Hand'] as const).map((k) => {
       const h = r.def.bones[r.key[k]];
       return h ? h.pos.clone().normalize().applyQuaternion(q.copy(h.quat).invert()) : V();
@@ -167,6 +174,7 @@ export class Limits {
     /* last, because a wall moves the arms */ for (const i of [0, 1]) {
       const s = i ? 'R' : 'L';
       this.hinge(`${s}_UpperArm`, `${s}_Forearm`, `${s}_Hand`, ELBOW, A, dt);
+      this.crook(`${s}_UpperArm`, `${s}_Forearm`, `${s}_Hand`, A, dt);
       this.wrist(i, A, dt);
     }
     this.feet(A, dt);
@@ -249,6 +257,11 @@ export class Limits {
         far = Math.abs(t) - TWIST;
       this.say('joint', 'twist', far > 0.05 ? far : 0, A.state, dt);
       if (far > 0 && fix.on) r.turn('Spine1', q.setFromAxisAngle(UP, -Math.sign(t) * far));
+      /* the chest bent over the hips, whichever way he lies or stands */ a.copy(this.long).applyQuaternion(q.fromArray(r.mq, K.Pelvis * 4));
+      b.copy(this.long).applyQuaternion(q.fromArray(r.mq, K.Spine2 * 4).multiply(q2.invert()));
+      const over = a.angleTo(b) - (A.lean > 1.2 ? 1.6 : BACK);
+      this.say('joint', 'chest', over > 0.05 ? over : 0, A.state, dt);
+      if (over > 0 && fix.on) r.turn('Spine1', q.setFromAxisAngle(c.crossVectors(b, a).normalize(), over));
     }
     this.nod(A, dt);
     for (const s of ['L', 'R'] as const) this.hinge(`${s}_Thigh`, `${s}_Calf`, `${s}_Foot`, KNEE, A, dt);
@@ -285,6 +298,24 @@ export class Limits {
     const far = a.angleTo(b) - most;
     this.say('joint', mid, far > 0.05 ? far : 0, A.state, dt);
     if (far > 0 && fix.on) r.turn(mid, q.setFromAxisAngle(c.crossVectors(b, a).normalize(), far));
+  }
+  /** An elbow opens to the front of the upper arm: the arm rolls in the shoulder until it does. */
+  private crook(top: KeyBone, mid: KeyBone, end: KeyBone, A: Leave, dt: number) {
+    const { r } = this;
+    if (r.key[top] < 0 || r.key[end] < 0) return;
+    r.local(mid, c);
+    a.subVectors(c, r.local(top, a)).normalize();
+    b.subVectors(r.local(end, b), c).normalize();
+    b.crossVectors(a, b);
+    const bent = b.length();
+    d.copy(HINGE).applyQuaternion(q.fromArray(r.mq, r.key[top] * 4));
+    d.addScaledVector(a, -d.dot(a)).normalize();
+    const by = bent > 0.2 ? Math.atan2(c.crossVectors(d, b).dot(a), d.dot(b)) : 0,
+      far = (Math.abs(by) - CROOK) * clamp((bent - 0.2) / 0.2, 0, 1);
+    this.say('joint', `${mid} roll`, far > 0.05 ? far : 0, A.state, dt);
+    if (far <= 0 || !fix.on) return;
+    r.turn(top, q.setFromAxisAngle(a, Math.sign(by) * far));
+    r.turn(mid, q.setFromAxisAngle(a, -Math.sign(by) * far));
   }
   /** The hand against the forearm: how it is bent, not how it is rolled, that lies in the forearm. */
   private wrist(i: number, A: Leave, dt: number) {
@@ -363,6 +394,12 @@ export class Limits {
     d.set(0, 0, 0);
     for (const [k, thick] of parts) {
       this.out(k, a);
+      if (k === 'L_Foot' || k === 'R_Foot') {
+        /* the end of it that is further out, and only what is higher than a step */ this.out(k === 'L_Foot' ? 'L_Toe0' : 'R_Toe0', c);
+        const P = r.root.position;
+        if (Math.hypot(c.x - P.x, c.z - P.z) > Math.hypot(a.x - P.x, a.z - P.z)) a.copy(c);
+        a.y = Math.max(a.y, P.y + 0.36);
+      }
       const x = this.deep(A, a, thick);
       if (x > worst) {
         worst = x;
@@ -395,24 +432,17 @@ export class Limits {
       o = this.hands[i],
       h = r.key[`${s}_Hand`];
     if (h < 0) return;
-    this.out('Spine2', mid);
     /* a hand that is led somewhere belongs there */ const free = A.arms && r.palms[i].w < 0.05 && r.handW[i] < 0.05;
-    const reach = (p: THREE.Vector3, thick: number) => {
-      b.copy(p).sub(mid);
-      const l = b.length() || 1;
-      b.divideScalar(l);
-      const t = free ? A.clear(mid, c.copy(mid).addScaledVector(b, l + thick)) : -1;
-      return t < 0.01 ? 0 : l + thick - t;
-    };
+    const reach = (p: THREE.Vector3, thick: number) => (free ? clamp(this.deep(A, p, thick), 0, 0.3) : 0);
     const root = r.root,
-      hand = r.palm(i, V());
+      hand = r.palm(i, palm);
     root.localToWorld(hand);
     let x = reach(hand, 0.05);
     d.copy(b).multiplyScalar(-x);
     const elbow = reach(this.out(`${s}_Forearm`, a), 0.05);
     if (elbow > x) {
       x = elbow;
-      d.copy(b).multiplyScalar(-x * 1.4);
+      d.copy(b).multiplyScalar(-Math.min(0.3, x * 1.4));
     }
     this.say('wall', `${s}_Hand`, x > 0.15 && o.lengthSq() < 1e-4 ? x : 0, A.state, dt);
     if (!fix.on) return;

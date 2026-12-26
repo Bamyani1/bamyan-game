@@ -276,14 +276,15 @@ export class Hero implements PlayerApi {
     const now = this.deeds.now,
       own = !now || now === 'strike' || now === 'dodge' || now === 'kneel',
       foot = this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount,
-      bends = now === 'lift' || now === 'setdown',
-      falls = (now === 'fall' || this.state === 'dead') && !this.limp && !this.aboard && !this.roped;
+      crawls = !!this.rig && this.rig.four > 0.05,
+      bends = now === 'lift' || now === 'setdown' || crawls,
+      falls = (now === 'fall' || now === 'slide' || this.state === 'dead' || !!this.rig?.playing('getup')) && !this.limp && !this.aboard && !this.roped;
     return {
       how: falls ? 'falls' : bends ? 'bends' : this.reach.load ? 'holds' : 'up',
-      lean: own && foot && !this.posing ? 1.02 : 1.7,
+      lean: crawls ? 2.6 : own && foot && !this.posing ? 1.02 : 1.7,
       walls: ((own || bends) && foot) || falls,
       arms: own && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !this.over.hang,
-      stands: !now && foot && this.ground && !this.posing && !this.crouching && this.real < 0.1 && !this.hop && !this.over.hang,
+      stands: !now && !crawls && foot && this.ground && !this.posing && !this.crouching && this.real < 0.1 && !this.hop && !this.over.hang,
       clear: this.clear,
       state: this.deeds.state,
     };
@@ -1963,7 +1964,7 @@ export class Hero implements PlayerApi {
       r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T - r.roll) * e(7);
       const acc = this.wish.m * this.gait - this.s;
       r.pitch +=
-        ((this.skid.on
+        ((this.skid.on || (this.down > 0 && this.ground && !this.limp)
           ? -Math.atan(this.slope) /* he lies along the ground */
           : this.strafe || this.atk
             ? 0
