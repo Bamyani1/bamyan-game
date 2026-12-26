@@ -1,0 +1,254 @@
+"""Jan's blue canvas backpack with bottle and rope, measured from its pictures and hung on him as he stands."""
+
+import numpy as np
+from mathutils import Vector, noise
+from mathutils.bvhtree import BVHTree
+
+from wear import Piece, Sheet, Surface, bend, block, curve, facing, patch, ribbon, solid, tube, turned, unbend
+
+# half of the outline seen from behind: side, height
+HALF = np.array([[0.0, 0.0], [0.10, 0.001], [0.143, 0.011], [0.162, 0.045], [0.168, 0.14], [0.167, 0.25], [0.161, 0.34], [0.150, 0.405], [0.133, 0.448], [0.100, 0.484], [0.052, 0.508], [0.0, 0.514]])
+TALL, LOW = 0.514, 0.848
+N = 96
+
+
+def soft(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def crumple(p, much, size=14.0, seed=0.0):
+    return np.array([noise.noise(Vector((x * size, y * size, z * size * 1.7 + seed))) + 0.5 * noise.noise(Vector((x * size * 2.3, y * size * 2.3, z * size * 3 + seed))) for x, y, z in p]) * much
+
+
+def depth(z):
+    return np.interp(z, [0, 0.05, 0.30, 0.40, 0.46, 0.514], [0.165, 0.172, 0.172, 0.160, 0.135, 0.095])
+
+
+def bag(names):
+    whole = np.r_[HALF, (HALF * [-1, 1])[1:-1][::-1]]
+    o = curve(np.c_[whole[:, 0], np.zeros(len(whole)), whole[:, 1]], N, True)[:, [0, 2]]
+    mid = np.array([0, 0.24])
+    rows = [(r, 0.0, 0) for r in (0.12, 0.35, 0.6, 0.82, 0.93)] + [(0.975, 0.004, 0), (0.995, 0.012, 0)] + [(1.0, 0.0, t) for t in np.linspace(0.12, 0.86, 9)] + [(0.99, -0.012, 1), (0.965, -0.004, 1), (0.91, 0.003, 1), (0.8, 0.009, 1), (0.6, 0.014, 1), (0.35, 0.016, 1), (0.12, 0.017, 1)]
+    p, uv = [], []
+    for r, add, t in rows:
+        q = mid + (o - mid) * r
+        d = depth(o[:, 1] * 0.5 + q[:, 1] * 0.5)
+        y = d * t + add
+        p.append(np.c_[q[:, 0], y, q[:, 1]])
+        uv.append(np.c_[np.arange(N) / N, np.full(N, t)])
+    p = np.concatenate(p)
+    m = len(rows)
+    faces = [[i * N + j, i * N + (j + 1) % N, (i + 1) * N + (j + 1) % N, (i + 1) * N + j] for i in range(m - 1) for j in range(N)]
+    for i, turn in ((0, -1), (m - 1, 1)):
+        faces += [[i * N + j, i * N + j + 1, i * N + N - 2 - j, i * N + N - 1 - j][::turn] for j in range(N // 2 - 1)]
+    b = Piece("bag", p, faces, np.zeros((len(p), len(names))), names)
+    n = b.normals()
+    if n[N * 10 + 20] @ (p[N * 10 + 20] - [0, 0.08, 0.24]) < 0:
+        b.faces = [f[::-1] for f in faces]
+        n = -n
+    b.points = p + n * (crumple(p, 0.0035) * soft(p[:, 1] / 0.05))[:, None]
+    uv = np.concatenate(uv)
+    b.uv = [np.c_[b.points[f][:, 0] + b.points[f][:, 1], b.points[f][:, 2]] for f in b.faces]
+    b.round, b.deep = uv[:, 0], uv[:, 1]
+    return b
+
+
+def puffed(high, n=2.6, open_top=False):
+    """The shape of a stuffed pocket: steep sides, a full middle."""
+
+    def f(u, v):
+        a = (1 - np.abs(2 * u - 1) ** (2 * n)) ** (1 / n)
+        w = np.where(v < 0.5, 1 - np.abs(2 * v - 1) ** (2 * n), 1 - np.abs(2 * v - 1) ** (6 * n) * (0 if open_top else 1)) ** (1 / n)
+        return high * np.nan_to_num(a * w)
+
+    return f
+
+
+def rope(add, x, y, top, low):
+    rng = np.random.default_rng(3)
+    waist = top - (top - low) * 0.42
+    for i in range(5):
+        a = (i - 2) * 0.34 + rng.normal(0, 0.05)
+        dx, dy = np.sin(a) * 0.5 + 0.35, np.cos(a)
+        w1, w2, h = rng.uniform(0.024, 0.030), rng.uniform(0.030, 0.042), rng.uniform(-0.012, 0.022)
+        at = lambda s, z, x_=x: [x_ + dx * s * 0.75, y + dy * s, z]
+        loop = curve([at(0, top - abs(i - 2) * 0.004), at(w1, top - 0.030), at(0.011, waist), at(w2, low + 0.055 + h), at(0, low + h), at(-w2, low + 0.055 + h), at(-0.011, waist), at(-w1, top - 0.030)], 44, True)
+        add("rope", "rope", tube(loop, 0.0052, 7, True))
+    t = np.linspace(0, 2 * np.pi * 5, 90)
+    wrap = np.c_[x + 0.012 + np.cos(t) * 0.022, y + np.sin(t) * 0.024, waist - 0.024 + t / t[-1] * 0.050]
+    add("rope", "rope", tube(np.r_[wrap, [[x + 0.02, y + 0.02, waist - 0.02], [x + 0.022, y + 0.026, low + 0.05], [x + 0.02, y + 0.028, low - 0.045]]][:93], 0.0052, 7))
+
+
+def make(suit, pose, jacket):
+    names = suit.names
+    zero = np.zeros(len(names))
+    parts = []
+    add = lambda kind, name, made: parts.append((kind, solid(name, made, zero, names)))
+    own = lambda kind, piece: parts.append((kind, piece))
+    b = bag(names)
+    own("canvas", b)
+    q, n = b.points, b.normals()
+    # the brown bottom
+    base = b.cut((0, 0, 0.056), (0, 0, 1))
+    base.points += base.normals() * 0.0022
+    base.uv = [np.c_[base.points[f][:, 0] + base.points[f][:, 1], base.points[f][:, 2]] for f in base.faces]
+    own("base", base)
+    F = Sheet(b, q[:, [0, 2]], n[:, 1] > 0.15)
+    wide = lambda z: np.interp(z, HALF[3:, 1], HALF[3:, 0])
+    lid = patch("lid", F, lambda z: -min(0.146, wide(z) - 0.020), lambda z: min(0.146, wide(z) - 0.020), 0.312, 0.478, 36, 22, 0.003, shape=lambda u, v: 0.030 * (1 - np.abs(2 * u - 1) ** 6) ** 0.4 * (1 - v**2.5) ** 0.7 + 0.004, sink=0.010)
+    front = patch("pocket", F, lambda z: -0.128 - 0.004 * np.sin(z * 20), lambda z: 0.128 + 0.004 * np.sin(z * 20), 0.030, 0.262, 40, 30, 0.003, shape=puffed(0.052), sink=0.010)
+    for k, (c, m, d) in enumerate(((lid, 0.0045, 0.0), (front, 0.0075, 5.0))):
+        c.points += np.array([0, 1.0, 0]) * crumple(c.points, m, 11, d)[:, None] * soft((c.points[:, 1] - 0.165) / 0.03)[:, None]
+        own("canvas", c)
+    L, P = Surface(lid), Surface(front)
+    own("cream", patch("name", L, lambda z: -0.054, lambda z: 0.060, 0.352, 0.413, 12, 8, 0.0016, sink=0.002))
+    own("base", patch("mend", P, lambda z: -0.022, lambda z: 0.054, 0.083, 0.126, 12, 8, 0.0014, sink=0.002))
+    own("zip", patch("zip", P, lambda z: -0.112, lambda z: 0.112, 0.212, 0.224, 40, 5, 0.0024, sink=0.002))
+    own("canvas", patch("lip", P, lambda z: -0.120, lambda z: 0.120, 0.225, 0.243, 40, 5, 0.0052, sink=0.004))
+    # the big zip over the top, on the side wall
+    turn = np.where(b.round < 0.02, b.round + 1, b.round)
+    W = Sheet(b, np.c_[turn, b.deep], (b.deep > 0.05) & (b.deep < 0.95))
+    inside = np.abs(turn - 0.5)
+    ends = turn[(b.deep > 0.4) & (b.deep < 0.5) & (q[:, 2] > 0.30)]
+    lo, hi = ends.min(), ends.max()
+    own("zip", patch("zip", W, lambda t: lo, lambda t: hi, 0.70, 0.765, 90, 5, 0.0026, sink=0.002))
+    own("canvas", patch("piping", W, lambda t: lo, lambda t: hi, 0.775, 0.80, 90, 4, 0.0040, sink=0.003))
+    # side pockets; his right one holds the bottle
+    for s, high in ((-1, 0.040), (1, 0.010)):
+        side = Sheet(b, q[:, [1, 2]], (n[:, 0] * s > 0.4) & (q[:, 2] > 0.02) & (q[:, 2] < 0.36))
+        c = patch("side", side, lambda z: 0.014, lambda z: 0.158, 0.050, 0.212, 22, 18, 0.003, shape=puffed(high, open_top=True), sink=0.006)
+        c.points[:, 0] += s * crumple(c.points, 0.004, 13, 9.0) * soft((np.abs(c.points[:, 0]) - 0.165) / 0.01)
+        own("canvas", c)
+        own("webbing", patch("rim", Surface(c), lambda z: 0.0145, lambda z: 0.1575, 0.200, 0.2115, 24, 5, 0.0018, sink=0.002))
+    foot = np.array([-0.166, 0.086, 0.066])
+    add("steel", "bottle", turned([(0.028, 0.0), (0.033, 0.003), (0.0345, 0.010), (0.0345, 0.150), (0.0335, 0.165), (0.029, 0.178), (0.021, 0.188), (0.0165, 0.194), (0.016, 0.202)], foot))
+    add("plastic", "cap", turned([(0.0185, 0.198), (0.0190, 0.201), (0.0190, 0.216), (0.0175, 0.221), (0.010, 0.223)], foot, 20))
+    ring = [foot + [0, np.cos(t) * 0.013, 0.231 + np.sin(t) * 0.013] for t in np.linspace(0, 2 * np.pi, 16, endpoint=False)]
+    add("plastic", "cap", tube(ring, 0.0045, 8, True))
+    # everything in front, for straps that lie on top
+    outer = [x for k, x in parts if k in ("canvas", "base", "cream")]
+    k, V, G = 0, [], []
+    for x in outer:
+        V.append(x.points)
+        G += [[i + k for i in f] for f in x.faces]
+        k += len(x.points)
+    tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), G)
+
+    def lie(x, z):
+        hit = tree.ray_cast(Vector((x, 0.6, z)), Vector((0, -1, 0)))[0]
+        return np.array(hit[:]) if hit else np.array([x, 0.12, z])
+
+    for s in (-1, 1):
+        zs = np.linspace(0.352, 0.058, 34)
+        line = np.array([lie(s * 0.104, z) for z in zs])
+        for _ in range(5):  # tight webbing bridges the hollows
+            y = line[:, 1].copy()
+            y[1:-1] = np.maximum(y[1:-1], (y[2:] + y[:-2]) / 2)
+            line[:, 1] = y
+        line[1:-1, 1] = line[1:-1, 1] * 0.5 + (line[2:, 1] + line[:-2, 1]) * 0.25
+        line[:, 1] += 0.0022
+        nn = np.gradient(line, axis=0)
+        nn = np.c_[np.zeros(34), -nn[:, 2], nn[:, 1]]
+        add("webbing", "strap", ribbon(line, nn, 0.026, 0.0028))
+        i = 6
+        t = (line[i + 1] - line[i - 1]) / np.linalg.norm(line[i + 1] - line[i - 1])
+        out = np.cross([1.0, 0, 0], t)
+        frame = np.array([[1.0, 0, 0], t, out if out[1] > 0 else -out])
+        c = line[i] + frame[2] * 0.005
+        add("plastic", "buckle", block(c, (0.036, 0.046, 0.010), frame, 0.3))
+        for e in (-0.012, 0.012):
+            add("plastic", "buckle", block(c + frame[1] * 0.004 + frame[0] * e + frame[2] * 0.003, (0.007, 0.034, 0.010), frame, 0.3))
+        add("plastic", "buckle", block(c + frame[1] * 0.030, (0.036, 0.009, 0.008), frame, 0.3))
+        # loops under the bag
+        loop = curve([[s * 0.092, 0.150, 0.006], [s * 0.094, 0.166, -0.010], [s * 0.108, 0.178, -0.040], [s * 0.122, 0.172, -0.012], [s * 0.128, 0.152, 0.006]], 20)
+        add("webbing", "loop", ribbon(loop, np.cross(np.gradient(loop, axis=0), [0, 1.0, 0.25]), 0.022, 0.0024))
+    handle = curve([[-0.044, 0.012, 0.497], [-0.046, 0.012, 0.520], [-0.034, 0.014, 0.558], [0, 0.016, 0.574], [0.034, 0.014, 0.558], [0.046, 0.012, 0.520], [0.044, 0.012, 0.497]], 28)
+    add("webbing", "handle", ribbon(handle, np.cross([0, 1.0, 0], np.gradient(handle, axis=0)), 0.026, 0.0036))
+    # his left: strap with buckle, and the rope
+    zs = np.linspace(0.010, 0.150, 14)
+    line = np.array([[np.array(tree.ray_cast(Vector((0.6, y, 0.300 - y * 0.12)), Vector((-1, 0, 0)))[0][:])[0] + 0.002, y, 0.300 - y * 0.12] for y in zs])
+    add("webbing", "strap", ribbon(line, np.tile([1.0, 0, 0], (14, 1)), 0.022, 0.0026))
+    add("plastic", "buckle", block(line[9] + [0.005, 0, 0], (0.010, 0.040, 0.028), np.eye(3), 0.3))
+    rope(add, 0.190, 0.080, 0.282, 0.055)
+    # hang it on his back
+    trunk = [x for x in jacket["wool"] if x.name in ("jacket", "band")]
+    arm = [i for i, a in enumerate(names) if any(k in a for k in ("Forearm", "Hand", "Finger"))]
+    k, V, G, near = 0, [], [], []
+    for x in trunk:
+        on = x.weights[:, arm].sum(1) < 0.02
+        V.append(bend(x.points, x.weights, pose))
+        near.append(x.weights)
+        G += [[i + k for i in f] for f in x.faces if on[f].all() and V[-1][f, 0].max() < 0.235 and V[-1][f, 0].min() > -0.235]
+        k += len(x.points)
+    V, near = np.concatenate(V), np.concatenate(near)
+    cloth = BVHTree.FromPolygons(V.tolist(), G)
+    away = lambda x, z: cloth.ray_cast(Vector((x, 0.6, z)), Vector((0, -1, 0)))[0][1]
+    hi, lo = max(away(x, z) for x in (-0.07, 0, 0.07) for z in (1.25, 1.30)), max(away(x, z) for x in (-0.09, 0, 0.09) for z in (0.93, 1.0))
+    lean = np.arctan2(lo - hi, 0.32)
+    c, s_ = np.cos(lean), np.sin(lean)
+    foot = np.array([0, lo + 0.05 * np.tan(lean) - 0.004, LOW])
+    place = lambda p: np.c_[p[:, 0], foot[1] + p[:, 1] * c - p[:, 2] * s_ * 1.0, foot[2] + p[:, 2] * c + p[:, 1] * s_]
+    spine = np.zeros(len(names))
+    spine[names.index("Spine2")] = 0.7
+    spine[names.index("Spine1")] = 0.3
+    done = {}
+    for kind, x in parts:
+        x.weights = np.repeat(spine[None], len(x.points), 0)
+        x.points = unbend(place(x.points), x.weights, pose)
+        done.setdefault(kind, []).append(x)
+    # shoulder straps, over the jacket
+    from scipy.spatial import cKDTree
+
+    look = cKDTree(V)
+
+    def worn(kind, name, made, soft_=12):
+        d, i = look.query(made[0], soft_)
+        w = near[i].mean(1)
+        x = solid(name, made, w, names)
+        x.points = unbend(x.points, w, pose)
+        done.setdefault(kind, []).append(x)
+
+    def cast(o, d, off):
+        hit, nn, *_ = cloth.ray_cast(Vector(o + d * 0.5), Vector(-d))
+        if hit is None:
+            return None
+        nn = np.array(nn[:])
+        nn = nn if nn @ d > 0 else -nn
+        return np.array(hit[:]) + nn * off, nn
+
+    def smooth_line(got, rounds, n):
+        P_, N_ = np.array([g[0] for g in got if g]), np.array([g[1] for g in got if g])
+        for _ in range(rounds):
+            P_[1:-1] = P_[1:-1] * 0.4 + (P_[2:] + P_[:-2]) * 0.3
+            N_[1:-1] = N_[1:-1] * 0.4 + (N_[2:] + N_[:-2]) * 0.3
+        t = np.linspace(0, 1, len(P_))
+        g = np.linspace(0, 1, n)
+        at = lambda a: np.stack([np.interp(g, t, a[:, k]) for k in range(3)], 1)
+        N2 = at(N_)
+        return at(P_), N2 / np.linalg.norm(N2, axis=1, keepdims=True)
+
+    for s in (-1, 1):
+        got = []
+        for a in np.linspace(-12, 186, 60):
+            r = np.radians(a)
+            x = s * np.interp(a, [0, 60, 100, 140, 180], [0.064, 0.100, 0.134, 0.156, 0.166])
+            got.append(cast(np.array([x, 0.0, 1.27]), np.array([0, np.cos(r), np.sin(r)]), 0.0075))
+        line, nn = smooth_line(got, 6, 56)
+        worn("canvas", "shoulder", ribbon(line, nn, np.interp(np.linspace(0, 1, 56), [0, 0.1, 0.9, 1], [0.060, 0.064, 0.060, 0.040]), 0.012, 16))
+        worn("webbing", "shoulder", ribbon(line + nn * 0.0066, nn, 0.026, 0.0024))
+        end, en = line[-1] + nn[-1] * 0.004, nn[-1]
+        t = line[-1] - line[-3]
+        t /= np.linalg.norm(t)
+        frame = np.array([np.cross(t, en), t, en])
+        worn("plastic", "buckle", block(end + t * 0.008, (0.036, 0.030, 0.010), frame, 0.3))
+        got = [(end, en)]
+        for a, z in zip(np.linspace(0, 1, 40), np.linspace(1.225, 0.925, 40)):
+            r = np.radians(-62 + 122 * a)  # from the chest round under the arm to the back
+            got.append(cast(np.array([s * 0.05, 0.01, z]), np.array([s * np.cos(r), np.sin(r), 0]), 0.0022))
+        line, nn = smooth_line(got, 5, 44)
+        worn("webbing", "strap", ribbon(line, nn, 0.025, 0.0024))
+        got = [(end, en)] + [cast(np.array([end[0] + s * 0.006 * a, 0.0, 0]) + np.array([0, 0, end[2] - 0.02 - 0.13 * a]), np.array([0, -1.0, 0]), 0.0040) for a in np.linspace(0, 1, 16)]
+        line, nn = smooth_line(got, 3, 24)
+        worn("webbing", "end", ribbon(line, nn, 0.025, 0.0024))
+    return done

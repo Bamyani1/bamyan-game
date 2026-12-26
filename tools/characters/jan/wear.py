@@ -340,3 +340,57 @@ def solid(name, made, weights, names):
     out = Piece(name, p, [[int(i) for i in q] for q in f], np.repeat(w[None], len(p), 0) if w.ndim == 1 else w, names)
     out.uv = [np.asarray(uv)[q] for q in out.faces]
     return out
+
+
+def ribbon(line, normal, width, thick, sides=12):
+    """Webbing or a padded strap: lies along a line, `normal` points away from the body at every step."""
+    line, normal = np.asarray(line, float), np.asarray(normal, float)
+    way = np.gradient(line, axis=0)
+    way /= np.linalg.norm(way, axis=1, keepdims=True) + 1e-12
+    side = np.cross(way, normal)
+    side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-12
+    n = np.cross(side, way)
+    c = np.linspace(0, 2 * np.pi, sides, endpoint=False) + np.pi / sides
+    a, b = np.sign(np.cos(c)) * np.abs(np.cos(c)) ** 0.45, np.sign(np.sin(c)) * np.abs(np.sin(c)) ** 0.7
+    w, t = np.broadcast_to(width, len(line))[:, None, None] / 2, np.broadcast_to(thick, len(line))[:, None, None] / 2
+    p = line[:, None] + side[:, None] * a[None, :, None] * w + n[:, None] * b[None, :, None] * t
+    m = len(line)
+    faces = [[i * sides + j, (i + 1) * sides + j, (i + 1) * sides + (j + 1) % sides, i * sides + (j + 1) % sides] for i in range(m - 1) for j in range(sides)]
+    faces += [list(range(sides)), [(m - 1) * sides + j for j in range(sides)][::-1]]
+    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    uv = np.c_[np.tile(a / 2 * np.mean(width), m), np.repeat(far, sides)]
+    p = p.reshape(-1, 3)
+    f = faces[0]
+    if np.cross(p[f[1]] - p[f[0]], p[f[2]] - p[f[0]]) @ (p[f[0]] - line[0]) < 0:
+        faces = [f[::-1] for f in faces]
+    return p, faces, uv
+
+
+def block(centre, size, turn=np.eye(3), bevel=0.25):
+    """A small box with round edges. `turn` holds its three directions as rows."""
+    b = bmesh.new()
+    bmesh.ops.create_cube(b, size=1.0)
+    for v in b.verts:
+        v.co = [v.co[k] * size[k] for k in range(3)]
+    bmesh.ops.bevel(b, geom=b.edges[:], offset=min(size) * bevel, segments=2, affect="EDGES", profile=0.6)
+    b.verts.index_update()
+    p, f = np.array([v.co[:] for v in b.verts]), [[v.index for v in q.verts] for q in b.faces]
+    b.free()
+    return np.asarray(centre) + p @ np.asarray(turn, float), f, p[:, :2]
+
+
+def turned(profile, centre, sides=28):
+    """A round body from (radius, height) steps, such as a bottle."""
+    c = np.linspace(0, 2 * np.pi, sides, endpoint=False)
+    p = np.array([[r * np.cos(t), r * np.sin(t), h] for r, h in profile for t in c]) + np.asarray(centre)
+    n = len(profile)
+    faces = [[i * sides + j, i * sides + (j + 1) % sides, (i + 1) * sides + (j + 1) % sides, (i + 1) * sides + j] for i in range(n - 1) for j in range(sides)]
+    faces += [list(range(sides))[::-1], [(n - 1) * sides + j for j in range(sides)]]
+    return p, faces, np.c_[np.tile(c / 6.28, n), np.repeat([h for _, h in profile], sides)]
+
+
+def unbend(points, weights, pose):
+    """The way back: from a pose to the resting pose, in Blender's axes."""
+    m = np.einsum("vb,bij->vij", weights, pose)
+    q = np.c_[points[:, 0], points[:, 2], -points[:, 1]] - m[:, :3, 3]
+    return up(np.einsum("vij,vj->vi", np.linalg.inv(m[:, :3, :3]), q))
