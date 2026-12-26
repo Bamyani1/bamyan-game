@@ -471,6 +471,9 @@ export class Fx {
     return d < 0 ? this.g.world.heightAt(x, z) : y - d;
   }
 
+  private inside(x: number, y: number, z: number) {
+    return this.g.physics.far(x, y, z, (this.down ??= this.g.physics.aim(0, -1, 0)), 0.01) === 0;
+  }
   private way: ReturnType<Game['physics']['aim']> | null = null;
   /** How far it is free that way, at most `max`; 0 inside something solid. */
   private open(p: V3, x: number, y: number, z: number, max: number) {
@@ -1269,6 +1272,11 @@ export class Fx {
           p[o + Y] = p[o + FLOOR];
           const v = -p[o + VY],
             hop = mode === SHELL ? 0.38 : 0.28;
+          /* it came in from the side of something: back out of it */ if (mode === SHELL)
+            for (let j = 0; j < 30 && this.inside(p[o + X], p[o + Y] + 0.02, p[o + Z]); j++) {
+              p[o + X] -= p[o + VX] / 60;
+              p[o + Z] -= p[o + VZ] / 60;
+            }
           p[o + VY] = v * hop;
           p[o + VX] *= 0.55;
           p[o + VZ] *= 0.55;
@@ -1421,7 +1429,7 @@ vec4 cell(float s,float f){ if(s<2.5){ float i=s*24.+f; return vec4(mod(i,12.),f
 void main(){ vec2 q=position.xy*2.; vec3 c=iP.xyz,o; float s=floor(iF.x/64.),f=iF.x-s*64.,z=iP.w,al=iC.a; vec3 e=c-cameraPosition; float D=length(e); e/=max(D,.001);
   if(dot(iQ.xyz,iQ.xyz)>1e-6){ vec3 x=normalize(iQ.xyz),y=cross(x,e); float l=length(y); y/=max(l,.001); if(s>6.5&&s<7.5){ bool far=iQ.w>.5; float w=uPx*D*(far?1.2:.75); if(w>z){ al*=max(z/w,far?.75:.35); z=w; } } if(s>3.5&&s<4.5) al*=smoothstep(.1,.55,l); if(s>5.5&&s<6.5&&f>37.5) { o=x*q.y*iQ.w-y*q.x*z; } else o=x*q.x*iQ.w+y*q.y*z; }
   else { float a=cos(iQ.w),b=sin(iQ.w); vec2 r=mat2(a,b,-b,a)*q; vec3 R=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x),U=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y); if(s>5.5&&s<6.5) z=max(z,uPx*D*.6); o=(R*r.x+U*r.y)*z; }
-  if(s<3.5) al*=smoothstep(z*.25,z*1.2+.15,D)*mix(smoothstep(z*1.2,z*2.8,D),1.,smoothstep(.6,1.3,D)); /* not in the eye; within reach never more than a quarter of the picture */ vW=c+o; vO=o/max(z,.001); vU=q; vC=vec4(iC.rgb,al); vF=iF; vN=iN; vK=s; vec2 u=vec2(q.x*.5+.5,.5-q.y*.5); float k=floor(f+.001); vec4 A=cell(s,k),B=cell(s,min(k+1.,s<2.5?23.:s<3.5?31.:k)); vT=vec4(A.xy+u*A.zw,B.xy+u*B.zw); vM=f-k;
+  if(s<3.5) al*=smoothstep(z*.25,z*1.2+.15,D)*mix(smoothstep(z*.7,z*2.,D),1.,smoothstep(.6,1.3,D)); /* not in the eye; within reach never more than a quarter of the picture */ vW=c+o; vO=o/max(z,.001); vU=q; vC=vec4(iC.rgb,al); vF=iF; vN=iN; vK=s; vec2 u=vec2(q.x*.5+.5,.5-q.y*.5); float k=floor(f+.001); vec4 A=cell(s,k),B=cell(s,min(k+1.,s<2.5?23.:s<3.5?31.:k)); vT=vec4(A.xy+u*A.zw,B.xy+u*B.zw); vM=f-k;
   vec3 h=lampAt-c; vL=lampC*.3183/(.12+dot(h,h)); h=bulbAt-c; vL+=bulbC*.3183/(.3+dot(h,h)); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
 const FRAG = /* glsl */ `uniform sampler2D sheet; uniform vec3 sun,amb,gSunDir,fogC; uniform float fogD; varying vec2 vU; varying vec4 vT,vC,vF,vN; varying vec3 vW,vO,vL; varying float vM,vK;
 vec3 hot(float h){ return h*h*vec3(15.,15.*mix(.2,.74,h),15.*mix(.015,.42,h*h)); }
