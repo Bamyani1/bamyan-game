@@ -18,6 +18,7 @@ import { CARE, Mend } from './pieces/mend';
 import { barrier, generator, sandbags } from './props';
 import { Rifle } from './rifle';
 import { BANG, Bottle, stopFor } from './trap';
+import { HALF } from './missions/02_latif/place';
 import { DO, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
 import { bench } from './missions/02_latif/way_bench';
 import { homes } from './missions/02_latif/way_homes';
@@ -123,7 +124,7 @@ const ROAD: Partial<Rules> = { sight: 14, hunt: 11, miss: 6, most: 3, react: 0.6
     [2.5, { hit: 3.6, harm: 0.6, gap: 0.5 }],
     [4.8, { hit: 3.6, harm: 1, gap: 0.35 }],
   ],
-  /** who has only run on past them for so many seconds, in sight or not: they have his pace now */ LONG = 6,
+  /** on the long road behind the checkpoint, who has only run on past them for so many seconds, in sight or not: they have his pace now */ LONG = 6,
   PACED: Partial<Rules> = { hit: 6, harm: 1.2, gap: 0.3 },
   /** s after a light has found him in which he can still creep out of it before they all come */ GRACE = 9,
   /** metres within which everybody hears an alarm */ HEARD = 85,
@@ -465,7 +466,7 @@ export class Night {
         now - h.ran < 1.5,
       seen = this.squad.angry && this.squad.alive.some((q) => q.sees);
     h.t = !seen ? Math.max(0, h.t - dt * 3) : on ? Math.min(9, h.t + dt) : Math.min(h.t, HEAT[2][0]) + (h.t < HEAT[2][0] - 0.1 ? dt * 0.45 : -dt);
-    h.far = on && this.squad.angry ? h.far + dt : 0;
+    h.far = on && this.squad.angry && this.m.g.player.position.x > HALF.x ? h.far + dt : 0;
     const i = h.far > LONG ? HEAT.length : HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0),
       most = on ? ROAD.most : 1;
     if (i === h.i && most === this.rules.most) return;
