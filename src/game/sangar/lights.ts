@@ -206,7 +206,7 @@ export class Light {
     if ((this.eyeT -= dt) <= 0) {
       this.eyeT = 0.1;
       this.clear = false;
-      if (l < REACH + 4 && Math.abs(this.off) < 0.9) {
+      if (l < Math.max(REACH, this.full) + 4 && Math.abs(this.off) < 0.9) {
         u0.copy(P.position);
         u0.y += P.crouching ? 0.7 : 1.35;
         u1.subVectors(u0, this.lens);
