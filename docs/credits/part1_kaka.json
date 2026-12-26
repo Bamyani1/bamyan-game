@@ -1,0 +1,18 @@
+[
+ {
+  "what": "arms/kaka.glb: the rifle",
+  "title": "Lee Enfield MKIII",
+  "author": "Giuliano.Sgroi (so in the file; the page names Moony_State)",
+  "link": "https://sketchfab.com/3d-models/f6a2160daf134071a84e3cae5f831875",
+  "licence": "CC BY 4.0",
+  "changes": "bayonet and loose rounds left out, cut into parts that move, seven sets of pictures packed into one and repainted (worn wood, bare steel); strip and rounds are our own (tools/props/kaka.py)"
+ },
+ {
+  "what": "arms/kaka.glb: the movement",
+  "title": "sniper animated",
+  "author": "DJMaesen (bumstrum)",
+  "link": "https://sketchfab.com/3d-models/eae1ba5b43ae4bc89b0647fb5d8a2d27",
+  "licence": "CC BY 4.0",
+  "changes": "only the movement of hands and gun, carried over to the arm skeleton of \"fps AK animated\" by the same author (try_arms.json) and settled on the other rifle; the bolt is worked faster, loading with a strip is our own"
+ }
+]

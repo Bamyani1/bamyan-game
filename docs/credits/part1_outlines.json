@@ -1,0 +1,10 @@
+[
+ {
+  "source": "Microsoft Rocketbox Avatar Library",
+  "author": "Microsoft Corporation",
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "what": "public/assets/characters/enemy: c_coat_guard, c_plain_run, c_chapan_long (and _lod1), made from the clothes already in the game (c_coat, c_plain, c_chapan, the scarf of looter_a, the shawl of man_a). See docs/credits/characters.json and v3_people.json for those.",
+  "changes": "Cut, taken in, lengthened, shawl and scarf made larger, a loose end added: tools/characters/cast.py, ENEMY."
+ }
+]

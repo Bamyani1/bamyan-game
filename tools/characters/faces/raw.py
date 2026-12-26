@@ -3,7 +3,7 @@
   raw.py paint <folder of the library>/Assets/Avatars <$WORK/faces>   (a Python with PIL)"""
 import sys, os, glob, json
 what, lib, out = sys.argv[1:4]; F = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'faces.json')))
-who = sorted({f['from'] for f in F.values()} | {f['old'][0] for f in F.values() if 'old' in f})
+who = sorted({f['from'] for f in F.values() if 'from' in f} | {f['old'][0] for f in F.values() if 'old' in f})
 for d in (glob.glob(f'{lib}/*/{n}')[0] for n in who):
     n = os.path.basename(d)
     if what == 'paint':

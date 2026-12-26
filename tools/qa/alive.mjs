@@ -1,7 +1,7 @@
 // Is he alive? The hero in the real game, from near: face, body and hands as rows of pictures over time, with the clock moved by hand.
-// node tools/qa/alive.mjs [wait blink talk run hurt ... cost] --out dir [--url http://localhost:5199/] [--query '&quality=high'] [--size 960x540]
+// node tools/qa/alive.mjs [wait hide blink talk run hurt ... cost] --out dir [--url http://localhost:5199/] [--query '&quality=high'] [--size 960x540]
 //   Each scene gives one sheet for each of its views (face, body, hands, play) and whole-screen pictures at the moments it names.
-//   Only the frames that become pictures are drawn, so it works without a graphics chip: about a second for each picture.
+//   --every 2 draws thirty pictures a second, for a film.   Only the frames that become pictures are drawn, so it works without a graphics chip: about a second for each picture.
 import fs from 'fs'; import path from 'path'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
 process.env.LONG ??= '60'; const av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf(k); return i < 0 ? d : av[i + 1]; }, OUT = path.resolve(opt('--out', 'work/alive')), [W, H] = opt('--size', '960x540').split('x').map(Number);
 
@@ -20,6 +20,15 @@ function stage() {
   const S = {
     /** he stands and waits */
     wait: { secs: 14, every: 20, views: ['face', 'body'], shots: [6], set: () => { quiet(); street(...HERE); }, hands: () => {} },
+    /** he crouches with C and stays down */
+    hide: { secs: 14, every: 20, views: ['body'], shots: [6, 13], set: () => { quiet(); street(...HERE); }, hands: plan([[0.3, 'KeyC'], [0.4, '']]) },
+    /** C held: he sits down on the ground; C again and he gets up and walks on */
+    sit: { secs: 9.5, every: 10, views: ['side', 'body'], shots: [4], set: () => { quiet(); street(...HERE); }, hands: plan([[0.5, 'KeyC'], [2, ''], [5, 'KeyC'], [5.1, ''], [7.6, 'KeyW']]) },
+    /** another man sits down on the ground, and gets up */
+    other: { secs: 7, every: 10, views: ['him'], set: () => { quiet(); street(...HERE); S.other.him = man(3, 0.6, { name: 'Karim' }); S.other.him.yaw += 1.2; }, hands: (s, i) => { const m = S.other.him; if (i === 60) void m.play('sit_ground', { loop: true }); if (i === 240) void m.play(null); } },
+    /** he sits down on a rope bed with a view, and gets up again; he walks there from the side */
+    seat: { secs: 10, every: 10, views: ['side', 'body'], shots: [5], set: async () => { quiet(); const L = g.missions.life, a = L.acts.find((q) => q.info.id === 'seat_park'), s = a.find(); at(s.x + 1.1, s.z + 0.8, s.yaw + 1); await sleep(0.1); S.seat.a = a; S.seat.L = L; },
+      hands: plan([[6.2, 'KeyX'], [6.3, ''], [8.6, 'KeyW'], [9.6, '']], (s, i) => { if (i === 20) { if (!S.seat.a.root) console.error('no seat here'); S.seat.L.start(S.seat.a); } }) },
     /** the same, eight pictures a second: how a blink and a glance look */
     blink: { secs: 4, every: 4, views: ['face'], set: () => { quiet(); street(...HERE); }, hands: () => {} },
     /** he speaks with a man, then listens */
@@ -36,6 +45,8 @@ function stage() {
     greet: { secs: 8, every: 15, views: ['play', 'face'], shots: [3.5], set: () => { quiet(); street(...HERE); S.greet.him = man(5.5, 1.2, { name: 'Karim' }); }, hands: plan([[0.5, 'KeyW'], [5, '']], (s, i) => { if (i === 150) S.greet.him.greet?.(1.5); }) },
     /** with the rifle: low, then aiming */
     gun: { secs: 10, every: 20, views: ['face', 'body'], shots: [2, 7], set: async () => { quiet(); at(...FIELD, 1.75); const w = await war(); w.guns.clear(); await w.guns.give('ak'); }, hands: (s) => { I.mouse.right = s > 5 && s < 9; } },
+    /** with the rifle: walks, runs, aims ahead and to the side, crouches, goes on low, aims from there; his body shows with --query '&v=old' */
+    march: { secs: 14, every: 10, views: ['side', 'body'], shots: [3, 6, 11], set: () => S.gun.set(), hands: (s, i) => { S.march.go ??= plan([[0.5, 'KeyW AltLeft'], [0.6, 'KeyW'], [2.4, 'KeyW AltLeft'], [2.5, 'KeyW'], [4.6, 'KeyW'], [6, 'KeyD'], [7.4, ''], [8, 'KeyC'], [8.1, ''], [9, 'KeyW'], [10.6, ''], [12.6, 'KeyC'], [12.7, '']]); S.march.go(s, i); I.mouse.right = (s > 4.6 && s < 7.8) || (s > 11 && s < 12.4); } },
     /** shots close by, without a gun of his own */
     shot: { secs: 7, every: 10, views: ['face', 'body'], shots: [2.3], set: async () => { quiet(); at(...FIELD, 1.75); S.shot.w = await war(); S.shot.w.guns.clear(); g.audio.prepare?.('guns'); }, hands: (s, i) => { if (i === 120 || i === 132 || i === 144) { const [x, z] = ahead(-9, 6), p = new T.Vector3(x, P.position.y + 1.4, z); g.audio.play('gun_auto', { pos: p }); S.shot.w.flash(p, new T.Vector3(0, 0, 1)); } } },
     /** a car goes by close and fast */
@@ -48,6 +59,8 @@ function stage() {
   const VIEW = {
     face: { w: 280, h: 280, set(c) { P.rig.bone('Head', v); const y = P.root.rotation.y + 0.38; c.fov = 15; c.position.set(v.x + Math.sin(y) * 1.5, v.y + 0.04, v.z + Math.cos(y) * 1.5); c.lookAt(v.x, v.y + 0.02, v.z); } },
     body: { w: 270, h: 360, set(c) { const b = P.root.position, y = P.root.rotation.y + 0.85; c.fov = 28; c.position.set(b.x + Math.sin(y) * 4.4, b.y + 1.2, b.z + Math.cos(y) * 4.4); c.lookAt(b.x, b.y + 0.93, b.z); } },
+    him: { w: 270, h: 320, set(c) { const m = S.other.him, b = m.position, y = m.yaw + 1.3; c.fov = 28; c.position.set(b.x + Math.sin(y) * 4.2, b.y + 0.9, b.z + Math.cos(y) * 4.2); c.lookAt(b.x, b.y + 0.72, b.z); } },
+    side: { w: 270, h: 320, set(c) { const b = P.root.position, y = P.root.rotation.y + 1.5; c.fov = 28; c.position.set(b.x + Math.sin(y) * 4.2, b.y + 0.9, b.z + Math.cos(y) * 4.2); c.lookAt(b.x, b.y + 0.72, b.z); } },
     hands: { w: 320, h: 280, set(c) { P.rig.bone('Spine1', v); const y = P.root.rotation.y + 0.3; c.fov = 24; c.position.set(v.x + Math.sin(y) * 1.9, v.y + 0.1, v.z + Math.cos(y) * 1.9); c.lookAt(v.x, v.y - 0.08, v.z); } },
     play: { w: 400, h: 225, set: null },
   };
@@ -59,10 +72,10 @@ function stage() {
       if (V.set) { c.fov = f0; c.position.copy(p0); c.quaternion.copy(q0); c.updateProjectionMatrix(); c.updateMatrixWorld(); } } };
   const old = new Set(g.npcs.list);
   window.__alive = { names: Object.keys(S),
-    async begin(n) { const s = S[n], N = Math.round(s.secs * F), pics = Math.ceil(N / s.every), sheet = {}; for (const w of s.views) { const V = VIEW[w], cols = Math.min(pics, Math.max(4, Math.floor(1960 / V.w))), cv = document.createElement('canvas'); cv.width = cols * V.w; cv.height = Math.ceil(pics / cols) * V.h; const x = cv.getContext('2d'); x.font = '12px sans-serif'; sheet[w] = { cv, x, cols }; }
+    async begin(n, every) { const s = S[n]; if (every) s.every = every; const N = Math.round(s.secs * F), pics = Math.ceil(N / s.every), sheet = {}; for (const w of s.views) { const V = VIEW[w], cols = Math.min(pics, Math.max(4, Math.floor((every ? 3800 : 1960) / V.w))), cv = document.createElement('canvas'); cv.width = cols * V.w; cv.height = Math.ceil(pics / cols) * V.h; const x = cv.getContext('2d'); x.font = '12px sans-serif'; sheet[w] = { cv, x, cols }; }
       g.vehicles.wanted = 0; P.heal?.(100); let done = false; Promise.resolve(s.set()).then(() => (done = true), (er) => { console.error('set failed', String(er)); done = true; }); now = { s, sheet, i: 0, k: 0, pic: false, shot: false, N, log: [] }; for (let i = 0; i < 90 || !done; i++) { if (i > 2400) throw new Error('set never ended'); await C.step(); } return N; },
     /** plays on to frame `to`; the last frame is drawn as the player sees it, for a screenshot */
-    async advance(to, shot) { const s = now.s; for (; now.i < to; now.i++) { const i = now.i; now.pic = i % s.every === 0; now.k = i / s.every; now.shot = false; await C.step(() => s.hands(i / F, i), () => { const r = P.rig; if (r) now.log.push([+r.lookYaw.toFixed(3), +r.lookPitch.toFixed(3), +r.eyeYaw.toFixed(3), +r.eyePitch.toFixed(3), +r.smile.toFixed(2), +r.talk.toFixed(2), +P.stamina.toFixed(0), +P.health.toFixed(0), +Math.hypot(P.velocity.x, P.velocity.z).toFixed(2), P.mind?.sg ?? -1, +(P.mind?.sw ?? 0).toFixed(2), P.mind?.self.free ? 1 : 0, +r.palms[0].w.toFixed(2), +r.palms[1].w.toFixed(2), +(P.mind?.ache ?? 0).toFixed(2), +(P.mind?.air ?? 0).toFixed(2), +r.vital.turn.toFixed(2), [P.ready, P.ground, !P.letGo, !P.pose, P.grip < 0.03, P.dodge <= 0, !P.mount, P.camera?.mode !== 'photo'].map((x) => (x ? 1 : 0)).join('')]); }); } if (shot) { now.shot = true; now.pic = false; e.render(0); } },
+    async advance(to, shot) { const s = now.s; for (; now.i < to; now.i++) { const i = now.i; now.pic = i % s.every === 0; now.k = i / s.every; now.shot = false; await C.step(() => s.hands(i / F, i), () => { const r = P.rig; if (r) now.log.push([+r.lookYaw.toFixed(3), +r.lookPitch.toFixed(3), +r.eyeYaw.toFixed(3), +r.eyePitch.toFixed(3), +r.smile.toFixed(2), +r.talk.toFixed(2), +P.stamina.toFixed(0), +P.health.toFixed(0), +Math.hypot(P.velocity.x, P.velocity.z).toFixed(2), P.mind?.sg ?? -1, +(P.mind?.sw ?? 0).toFixed(2), P.mind?.self.free ? 1 : 0, +r.palms[0].w.toFixed(2), +r.palms[1].w.toFixed(2), +(P.mind?.ache ?? 0).toFixed(2), +(P.mind?.air ?? 0).toFixed(2), +r.vital.turn.toFixed(2), [P.ready, P.ground, !P.reach.letGo, !P.pose, P.reach.grip < 0.03, P.dodge <= 0, !P.mount, P.camera?.mode !== 'photo'].map((x) => (x ? 1 : 0)).join(''), ...['Pelvis', 'L_Foot', 'R_Foot'].flatMap((b) => { r.bone(b, v); return [+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)]; }), P.sitting ?? '', +P.p.x.toFixed(4), +P.p.z.toFixed(4)]); }); } if (shot) { now.shot = true; now.pic = false; e.render(0); } },
     end() { const s = now.s, out = { log: now.log, sheets: Object.fromEntries(Object.entries(now.sheet).map(([k, v]) => [k, v.cv.toDataURL('image/jpeg', 0.9)])) }; keys([]); I.mouse.right = false; s.end?.(); now = null; for (const m of g.npcs.list.filter((m) => !old.has(m) && /^alive/.test(m.id))) m.remove?.(); for (const m of g.vehicles.list.filter((m) => m.id === 'alive')) m.remove?.(); return out; },
     shots: (n) => S[n].shots ?? [] };
 }
@@ -76,7 +89,7 @@ try {
     if (n === 'cost') { /* script time of one frame with his mind and without, nothing drawn; and of the mind alone */
       console.log('cost, ms per frame:', JSON.stringify(await p.evaluate(async () => { const g = window.__game, P = g.player, C = window.__clock, e = g.engine, draw = e.render, m = P.mind, step = m.step.bind(m); let acc = 0; e.render = () => {}; const run = async (k) => { const t = C.real.now(); for (let i = 0; i < k; i++) await C.step(); return +((C.real.now() - t) / k).toFixed(3); };
         await run(60); m.step = (...a) => { const t = C.real.now(); step(...a); acc += C.real.now() - t; }; const a = await run(600), mind = +(acc / 600).toFixed(4); m.step = () => {}; const b = await run(600); m.step = step; const a2 = await run(600); e.render = draw; return { with: a, without: b, with_again: a2, mind_alone: mind, people: g.npcs.list.length }; }))); continue; }
-    const t = Date.now(), N = await p.evaluate((n) => window.__alive.begin(n), n), shots = await p.evaluate((n) => window.__alive.shots(n), n);
+    const t = Date.now(), N = await p.evaluate(([n, every]) => window.__alive.begin(n, +every), [n, opt('--every', '0')]), shots = await p.evaluate((n) => window.__alive.shots(n), n);
     for (const s of shots) { await p.evaluate(([to]) => window.__alive.advance(to, true), [Math.round(s * 60)]); await p.screenshot({ path: path.join(OUT, `${n}_at_${s}.jpg`), quality: 88, timeout: 180000 }); }
     await p.evaluate(([to]) => window.__alive.advance(to, false), [N]); const { log, sheets } = await p.evaluate(() => window.__alive.end());
     for (const [k, v] of Object.entries(sheets)) fs.writeFileSync(path.join(OUT, `${n}_${k}.jpg`), Buffer.from(v.split(',')[1], 'base64')); fs.writeFileSync(path.join(OUT, n + '.json'), JSON.stringify(log)); console.log(n, 'done in', Math.round((Date.now() - t) / 1000), 's');

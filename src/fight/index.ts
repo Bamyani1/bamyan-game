@@ -5,6 +5,20 @@ import { blows } from './clips';
 import { Close } from './close';
 import { Direct } from './direct';
 export function create(g: Game): System {
-  const d = new Direct(g), c = new Close(g);
-  return { name: 'fight', init: async () => { const l = (g.player as unknown as Hero).rig?.lib; if (l) await blows(g, l); d.init(); c.init(); }, update: (dt) => { c.update(dt); d.update(dt); }, late: (dt) => d.late(dt) };
+  const d = new Direct(g),
+    c = new Close(g);
+  return {
+    name: 'fight',
+    init: async () => {
+      const l = (g.player as unknown as Hero).rig?.lib;
+      if (l) await blows(g, l);
+      d.init();
+      c.init();
+    },
+    update: (dt) => {
+      c.update(dt);
+      d.update(dt);
+    },
+    late: (dt) => d.late(dt),
+  };
 }

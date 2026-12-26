@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Pass } from 'postprocessing';
 /** An eye that looks through the sights sees the target sharp and what is a hand away from it soft. Only what is nearer than END is spread out, so everything else costs a few looks at the depth. */
-const END = 0.24, N = 30;
+const END = 0.24,
+  N = 30;
 const FRAG = `
 uniform sampler2D inputBuffer; uniform highp sampler2D depthBuffer; uniform vec2 px, planes; uniform float k; varying vec2 vUv;
 float circle(vec2 uv) { float d = texture2D(depthBuffer, uv).r, z = planes.x * planes.y / (planes.y - d * (planes.y - planes.x)); return min(k * max(0.0, 1.0 / z - ${(1 / END).toFixed(3)}), 1.0); }
@@ -21,12 +22,38 @@ void main() {
 export class Near extends Pass {
   private m: THREE.ShaderMaterial;
   constructor(private cam: THREE.PerspectiveCamera) {
-    super('Near'); this.needsDepthTexture = true;
-    this.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { inputBuffer: { value: null }, depthBuffer: { value: null }, px: { value: new THREE.Vector2() }, planes: { value: new THREE.Vector2() }, k: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }', fragmentShader: FRAG }); this.fullscreenMaterial = this.m;
+    super('Near');
+    this.needsDepthTexture = true;
+    this.m = new THREE.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      uniforms: {
+        inputBuffer: { value: null },
+        depthBuffer: { value: null },
+        px: { value: new THREE.Vector2() },
+        planes: { value: new THREE.Vector2() },
+        k: { value: 0 },
+      },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+      fragmentShader: FRAG,
+    });
+    this.fullscreenMaterial = this.m;
   }
   /** 0 off .. 1 */ power = 0;
-  override setDepthTexture(t: THREE.Texture) { this.m.uniforms.depthBuffer.value = t; }
+  override setDepthTexture(t: THREE.Texture) {
+    this.m.uniforms.depthBuffer.value = t;
+  }
   override render(r: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget, out: THREE.WebGLRenderTarget) {
-    const u = this.m.uniforms, w = input.width, h = input.height, most = h / 110; u.inputBuffer.value = input.texture; u.px.value.set(most / w, most / h); u.planes.value.set(this.cam.near, this.cam.far); u.k.value = 0.044 * this.power; r.setRenderTarget(this.renderToScreen ? null : out); r.render(this.scene, this.camera);
+    const u = this.m.uniforms,
+      w = input.width,
+      h = input.height,
+      most = h / 110;
+    u.inputBuffer.value = input.texture;
+    u.px.value.set(most / w, most / h);
+    u.planes.value.set(this.cam.near, this.cam.far);
+    u.k.value = 0.044 * this.power;
+    r.setRenderTarget(this.renderToScreen ? null : out);
+    r.render(this.scene, this.camera);
   }
 }

@@ -1,0 +1,53 @@
+import type { GunView } from './gun';
+/** The AK. Model and movement by bumstrum, CC BY (docs/credits/try_arms.json). `free`: the left hand is back on the wood (3 cm), measured in the recording. */
+export const AK: GunView = {
+  model: 'arms/demo_ak.glb',
+  /* its AK is 94.3 cm long */ unit: 0.943 / 110.354,
+  rear: [0, 14.69, 22.03],
+  front: [0, 14.64, 64.46],
+  muzzle: [0, 8.92, 76],
+  eject: [-1.9, 10.4, 17],
+  tip: { z: 63, half: 0.3, y: 14 },
+  poses: {
+    hip: [0.1, -0.082, 0.36, 1, 2.5, -2],
+    sights: [0, 0, 0.36, 0, 0, 0],
+    crouch: [0.085, -0.092, 0.33, 0.5, 5, 7],
+    sprint: [0.11, -0.17, 0.33, 2, 48, 14],
+    load: [0.09, -0.055, 0.37, 5, 7, 9],
+    wall: [0.1, -0.12, 0.28, -25, 14, 6],
+  },
+  cut: {
+    rest: [0, 0],
+    shot: [0, 0.2333, [0, 0.2333, 1.75]],
+    empty: [0.2333, 3.2333, [0.2333, 0.6, 1.15], [1.2333, 1.3, 2], [2.4, 2.5667, 2.2], [2.75, 3.2333, 1.35]],
+    load: [3.2667, 5.0667, [4.2333, 4.3, 2], [4.65, 5.0667, 1.25]],
+    away: [5.1, 5.4333, [5.1, 5.4333, 0.6]],
+    up: [5.4333, 5.1],
+    /* ends with the hand out of the picture; the recording swings it through once more */ draw: [5.4333, 6.05],
+    idle: [6.6333, 7.3667],
+    blow: [7.4, 8.1],
+  },
+  beats: {
+    empty: [
+      [0.9, 'out'],
+      [1.62, 'in', 'fill'],
+      [2.27, 'bolt'],
+    ],
+    load: [
+      [3.88, 'out'],
+      [4.6, 'in', 'fill'],
+    ],
+    draw: [[5.85, 'bolt']],
+  },
+  free: { empty: 3.16, load: 5, draw: 6.04 },
+  bare: [0.9, 1.12],
+  sound: 'own_ak',
+  soft: 4,
+  up: 0.24,
+  kick: 1,
+  heavy: 1,
+  lens: 48,
+  long: 0.92,
+  dull: 1,
+  wood: 0.24,
+};

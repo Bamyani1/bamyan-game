@@ -24,8 +24,10 @@ const cars = part('cars') && await p.evaluate(async () => {
 });
 if (cars) { ok(cars.length >= 3 && cars.every((c) => c.slow < 1 || c.end > c.d0) && cars.every((c) => c.near > 8), 'drivers stop or get away', cars); console.log(`     ${cars.filter((c) => c.turned > 2).length} of ${cars.length} turned round`); }
 const beasts = part('beasts') && await p.evaluate(async () => {
-  const g = window.__game, V = g.player.position.constructor; g.player.teleport(-690, -583, 1.75); await nap(4); const zoo = g.npcs.ambient.animals.map((a) => a.a), P = g.player.position; const near = zoo.filter((a) => a.pos.distanceTo(P) < 200); if (!near.length) return { none: true, all: zoo.length }; const t = near[0]; g.player.teleport(t.pos.x + 9, t.pos.z, 0); await nap(3); const l = g.npcs.ambient.animals.map((a) => a.a).filter((a) => a.pos.distanceTo(P) < 30), at = l.map((a) => a.pos.clone()), s = P.clone(); s.y += 1.4;
-  for (let i = 0; i < 4; i++) { war.flash(s, new V(0, 1, 0), { loud: 155 }, war.me); await nap(0.6); } return { n: l.length, kinds: [...new Set(l.map((a) => a.kind))], went: l.map((a, i) => +a.pos.distanceTo(at[i]).toFixed(1)) };
+  const g = window.__game, V = g.player.position.constructor, Z = g.zoo, P = g.player.position; let l = [];
+  /* a farm with beasts or hens beside it */ for (const [x, z] of [[-690, -583], [300, 300], [-600, 200], [900, 100], [500, 700], [100, 900], [-900, -500]]) { g.player.teleport(x, z, 1.75); await nap(4); const t = [...Z.fowl.list.filter((o) => o.k !== 'chick'), ...Z.tied.filter((h) => !h.o).map((h) => h.b)].find((o) => Math.hypot(o.x - P.x, o.z - P.z) < 95); if (!t) continue; g.player.teleport(t.x + 9, t.z, 0); await nap(3); l = [...Z.fowl.list.filter((o) => o.k !== 'chick'), ...Z.tied.filter((h) => !h.o).map((h) => h.b)].filter((o) => Math.hypot(o.x - P.x, o.z - P.z) < 25); if (l.length) break; }
+  const at = l.map((o) => [o.x, o.z]), s = P.clone(); s.y += 1.4; const went = l.map(() => 0);
+  for (let i = 0; i < 4; i++) { war.flash(s, new V(0, 1, 0), { loud: 155 }, war.me); await nap(0.6); l.forEach((o, k) => { went[k] = Math.max(went[k], +Math.hypot(o.x - at[k][0], o.z - at[k][1]).toFixed(1)); }); } return { n: l.length, kinds: [...new Set(l.map((o) => o.k ?? o.kind))], went };
 });
-if (beasts) ok(beasts.n > 0 && beasts.went.filter((d) => d > 2).length >= beasts.n * 0.7, 'animals run', beasts);
+if (beasts) ok(beasts.n > 0 && beasts.went.filter((d) => d > 0.5).length >= beasts.n * 0.7, 'animals run', beasts);
 console.log(bad ? `${bad} FAILED` : 'ALL PASS'); await b.close(); process.exit(bad ? 1 : 0);

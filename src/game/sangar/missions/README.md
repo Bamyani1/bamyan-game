@@ -31,7 +31,7 @@ export default M;
 - **at**: a place name from `src/game/kit.ts`, or `[x, z]`. An unknown name is an error in the console.
 - **places**: `m.put`, `m.reach`, `m.person` and the like take the same: a name, `[x, z]` or a spot with a height.
 - **kids: false**: no boys or girls in the street and in the houses. Every mission with a fight needs it.
-- **heroes**: who may lead it. When more than one of them has joined (`team` in the saved game), the player is asked before it starts; `m.data.hero` says who it is. As speaker or inside a line take `HERO` and `HERO_DARI` from `../../words`: the game puts the name in. `N` is always Jan Mohsen. The friend who comes along is the other one: `const mate = m.data.hero === 'latif' ? 'jan' : 'latif'`, his name `LEADS[mate]`, never `HERO`. Work on wires and engines goes faster for Latif: multiply the seconds of an `m.wait` or of a held key by `haste(m.data.hero)` from `src/game/team/heroes.ts` (the number in `m.use` is a distance). `LEAD=latif` in front of a replay lets him lead it, and reports a line in which he speaks to himself.
+- **heroes**: who may lead it. When more than one of them has joined (`team` in the saved game), the player is asked before it starts; `m.data.hero` says who it is. As speaker or inside a line take `HERO` and `HERO_DARI` from `../../words`: the game puts the name in. `N` is always Arman Mohsen. The friend who comes along is the other one: `const mate = m.data.hero === 'latif' ? 'jan' : 'latif'`, his name `LEADS[mate]`, never `HERO`. Work on wires and engines goes faster for Latif: multiply the seconds of an `m.wait` or of a held key by `haste(m.data.hero)` from `src/game/team/heroes.ts` (the number in `m.use` is a distance). `LEAD=latif` in front of a replay lets him lead it, and reports a line in which he speaks to himself.
 - **brings**: what passing it changes in the saved game, the first time only. It may be a function: `brings: (m) => ({ past: { trucks: m.data.keep.through } })`.
 - **past**: numbers that a later mission asks for. It reads them as `m.data.past.trucks ?? 0`. Less is better: played again, a mission makes its number smaller, never bigger. Names are shared by all missions.
 - **steps**: a step with `back` is a checkpoint. `back` puts everything in order when play goes on there, also after loading. What must be remembered goes into `m.data.keep` (plain data).
@@ -43,7 +43,7 @@ export default M;
 The same calls guide him in every mission, old and new (`src/game/run.ts`, `src/game/guide.ts`). A goal is a verb and a thing he can see. All texts are pairs.
 
 ```ts
-why: ['They took Enayat. The book at the police post says where he is.', '...'],   // field of the mission: under the title and in the pause menu
+why: ['They took Farhad. The book at the police post says where he is.', '...'],   // field of the mission: under the title and in the pause menu
 await m.reach(goal, how, place, { label: ['Bakery', 'نانوایی'], nudge: [L, 'Come to the bakery, on the left.', '...'] });
 await m.use(goal, how, place, prompt, 2.4, place, { name, nudge });
 m.goal(goal, how, { left: () => men.length, nudge });   // no place to go: say how much is left

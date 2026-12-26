@@ -1,2 +1,20 @@
 /** Points of the open map (world.json `points`) that the street draws. Copied from that file by a script; used only while the worker is not given j.points itself. */
-export const POINTS: { k: string; x: number; z: number; n: string }[] = [{"k": "gate", "x": -99.6, "z": 382.5, "n": ""}, {"k": "crossing", "x": 1413.9, "z": -435.6, "n": ""}, {"k": "roundabout", "x": -347.0, "z": -672.9, "n": "kaka Baghcha Gul"}, {"k": "crossing", "x": 107.5, "z": 70.8, "n": "Way to Ghughula City"}, {"k": "parking", "x": -527.5, "z": 1104.7, "n": ""}, {"k": "gate", "x": -672.7, "z": 230.4, "n": ""}, {"k": "gate", "x": -678.5, "z": 218.8, "n": ""}, {"k": "parking", "x": 727.0, "z": 723.2, "n": ""}, {"k": "sign", "x": -224.3, "z": -89.7, "n": ""}, {"k": "sign", "x": -1079.3, "z": 325.3, "n": ""}, {"k": "sign", "x": -1539.9, "z": 65.5, "n": ""}, {"k": "gate", "x": -47.3, "z": 1058.6, "n": ""}, {"k": "roundabout", "x": -3.4, "z": 1574.9, "n": ""}, {"k": "roundabout", "x": 68.2, "z": 1606.5, "n": ""}, {"k": "roundabout", "x": -76.6, "z": 1542.6, "n": ""}, {"k": "roundabout", "x": -150.3, "z": 1431.1, "n": ""}, {"k": "roundabout", "x": -150.9, "z": 1350.6, "n": ""}];
+export const POINTS: { k: string; x: number; z: number; n: string }[] = [
+  { k: 'gate', x: -99.6, z: 382.5, n: '' },
+  { k: 'crossing', x: 1413.9, z: -435.6, n: '' },
+  { k: 'roundabout', x: -347.0, z: -672.9, n: 'kaka Baghcha Gul' },
+  { k: 'crossing', x: 107.5, z: 70.8, n: 'Way to Ghughula City' },
+  { k: 'parking', x: -527.5, z: 1104.7, n: '' },
+  { k: 'gate', x: -672.7, z: 230.4, n: '' },
+  { k: 'gate', x: -678.5, z: 218.8, n: '' },
+  { k: 'parking', x: 727.0, z: 723.2, n: '' },
+  { k: 'sign', x: -224.3, z: -89.7, n: '' },
+  { k: 'sign', x: -1079.3, z: 325.3, n: '' },
+  { k: 'sign', x: -1539.9, z: 65.5, n: '' },
+  { k: 'gate', x: -47.3, z: 1058.6, n: '' },
+  { k: 'roundabout', x: -3.4, z: 1574.9, n: '' },
+  { k: 'roundabout', x: 68.2, z: 1606.5, n: '' },
+  { k: 'roundabout', x: -76.6, z: 1542.6, n: '' },
+  { k: 'roundabout', x: -150.3, z: 1431.1, n: '' },
+  { k: 'roundabout', x: -150.9, z: 1350.6, n: '' },
+];

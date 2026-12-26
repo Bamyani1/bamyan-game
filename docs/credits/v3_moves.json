@@ -1,0 +1,6 @@
+{
+  "note": "The slide out of a sprint in public/assets/characters/slide.bin, put on the game's skeleton by tools/characters/slide.py. The pace, the leaning out and the gun in his hands are our own code (src/actors/skid.ts, src/combat/cover.ts). Sitting on the ground uses the clip named in characters.json.",
+  "sources": [
+    { "name": "Universal Animation Library 2, Standard: Slide_Start, Slide_Loop, Slide_Exit", "author": "Quaternius", "licence": "CC0 1.0", "url": "https://opengameart.org/content/universal-animation-library-2", "via": "OpenGameArt", "changes": "moved onto our skeleton, 30 moments a second", "used_in": ["characters/slide.bin"] }
+  ]
+}

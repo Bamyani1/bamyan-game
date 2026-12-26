@@ -1,0 +1,10 @@
+[
+ {
+  "what": "arms/demo_ak.glb",
+  "title": "fps AK animated",
+  "author": "DJMaesen (bumstrum)",
+  "link": "https://sketchfab.com/3d-models/b0b1bae40337449189483f6187cf7af7",
+  "licence": "CC BY 4.0",
+  "changes": "tangents and spare picture coordinates left out, pictures packed, the red of the wood turned towards brown (tools/props/demo_ak.py); the one recorded movement is cut into clips in the game"
+ }
+]

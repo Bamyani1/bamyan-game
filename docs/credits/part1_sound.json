@@ -1,0 +1,42 @@
+[
+ {
+  "what": "audio/own_kaka_clip.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_1",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_dry.m4a",
+  "title": "The Free Firearm Sound Effects Library: AK-47, C_7",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_dry.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_10",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_work.m4a",
+  "title": "R15-20-Padded Hits",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_work.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_10",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
+ }
+]

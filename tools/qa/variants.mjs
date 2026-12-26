@@ -1,0 +1,210 @@
+// What the parts of a surface's shader cost: node tools/qa/variants.mjs [terrain in:trees ...] [--t 1] [--rounds 6] [--places yard,road] [--only words]   needs a graphics chip and a computer that does nothing else
+// Draws the same place with the surface as it is and with one part of its shader left out, in turn, so a warm chip changes nothing.
+import path from 'path';
+import { build, preview } from 'vite';
+process.env.QUIET_OK = '1';
+const { launch, alone } = await import('./browser.mjs'),
+  ROOT = path.resolve(import.meta.dirname, '../..'),
+  dist = path.resolve(ROOT, 'work/variants-dist'),
+  opt = (k, d) => {
+    const i = process.argv.indexOf(k);
+    return i > 0 ? process.argv.splice(i, 2)[1] : d;
+  },
+  hour = opt('--t', '1'),
+  rounds = +opt('--rounds', '6'),
+  only = opt('--only', ''),
+  where = opt('--places', 'yard,path,road,river,bazaar').split(','),
+  names = process.argv.slice(2).length ? process.argv.slice(2) : ['terrain'];
+/** where mission one goes: x, height over the ground, z, then what the eye looks at */
+const PLACES = {
+  yard: [-640, 1.9, -587, -600, 1.2, -540],
+  path: [-626, 1.9, -564, -600, 1.2, -500],
+  road: [-321, 1.9, -164, -270, 1.2, -164],
+  river: [-245, 1.9, -130, -215, 1.2, -112],
+  bazaar: [-154, 1.9, -132, -125, 1.2, -154],
+};
+await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
+const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5312, host: 'localhost' } }),
+  url = server.resolvedUrls.local[0].replace(/\/$/, ''),
+  free = await alone('variants.mjs');
+let b;
+try {
+  b = await launch();
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 812 }, deviceScaleFactor: 2 }),
+    p = await ctx.newPage();
+  p.on('pageerror', (e) => console.log('ERROR', e.message));
+  p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 600)));
+  await p.goto(`${url}/?qa&t=${hour}&cam=${PLACES.yard}`);
+  await p.waitForFunction('window.__ready', null, { timeout: 300000 });
+  for (const [place, cam] of Object.entries(PLACES).filter(([k]) => where.includes(k))) {
+    await p.evaluate((c) => {
+      const g = window.__game;
+      g.paused = false;
+      g.engine.dynamic = false;
+      g.sky.frozen = true;
+      window.__cam.splice(0, 6, ...c);
+    }, cam);
+    await p.waitForTimeout(6000);
+    for (const name of names) {
+      const r = await p.evaluate(measure, [name, rounds, only]);
+      console.log(`\n${place}, ${name}: ${r.full.toFixed(1)} ms a whole picture, ${r.lamps} lamps. Saved`);
+      for (const [k, v] of Object.entries(r.out).sort((a, b) => b[1] - a[1])) console.log(`  ${v.toFixed(2).padStart(6)} ms  ${k}`);
+    }
+  }
+} finally {
+  await b?.close();
+  await server.close();
+  free();
+}
+process.exit(0);
+
+/** In the page. */
+async function measure([name, rounds, only]) {
+  const g = window.__game,
+    e = g.engine,
+    S = g.scene,
+    gl = e.renderer.getContext(),
+    px = new Uint8Array(4),
+    list = [];
+  const all = name === 'everything' ? S : name.startsWith('in:') && S.children.find((o) => (o.name || o.children[0]?.name) === name.slice(3));
+  (all || S).traverse((o) => o.isMesh && (all || o.name === name) && !Array.isArray(o.material) && list.push([o, o.material]));
+  const mats = [...new Set(list.map(([, m]) => m))].filter((m) => m.isMeshStandardMaterial || (all && m.isMeshBasicMaterial)),
+    nap = (ms) => new Promise((r) => setTimeout(r, ms)),
+    time = (k = 8) => {
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const a = performance.now();
+      for (let i = 0; i < k; i++) e.render(0.0167);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return (performance.now() - a) / k;
+    },
+    other = (key, edit, less = []) => {
+      const made = new Map(
+        mats.map((m) => {
+          const notes = m.userData;
+          m.userData = {};
+          const c = m.clone();
+          m.userData = notes;
+          c.defines = { ...m.defines };
+          for (const d of less) d[0] === '+' ? (c.defines[d.slice(1)] = '') : delete c.defines[d];
+          c.userData = m.userData;
+          c.onBeforeCompile = (s, r) => {
+            m.onBeforeCompile(s, r);
+            const was = s.fragmentShader;
+            s.fragmentShader = edit(was);
+            if (!less.length && was === s.fragmentShader && name === 'terrain') console.error('nothing changed:', key);
+          };
+          c.customProgramCacheKey = () => m.customProgramCacheKey() + key;
+          return [m, c];
+        }),
+      );
+      return [() => list.forEach(([o, m]) => (o.material = made.get(m) ?? m)), () => list.forEach(([o, m]) => (o.material = m))];
+    },
+    same = (s) => s,
+    off = (cond) => (s) => s.replace(cond, 'if(false)'),
+    light = { probes: ['+NO_PROBE'], 'light thrown back': ['BOUNCE'], 'soft shadow edges': ['SOFT_SHADOW'], 'snow and tracks': ['SNOW', 'TRACKS'] },
+    T = { 'all of it': [() => list.forEach(([o]) => (o.visible = false)), () => list.forEach(([o]) => (o.visible = true))] };
+  const seen = new Map(list.map(([o]) => [o, o.visible]));
+  T['all of it'][1] = () => list.forEach(([o]) => (o.visible = seen.get(o)));
+  for (const [k, d] of Object.entries(light)) T[k] = other(k, same, d);
+  const lamps = [];
+  S.traverseVisible((o) => (o.isPointLight || o.isSpotLight) && o.intensity > 0 && lamps.push([o, o.intensity]));
+  T['lamps, on everything'] = [() => lamps.forEach(([o]) => (o.intensity = 0)), () => lamps.forEach(([o, i]) => (o.intensity = i))];
+  if (all) {
+    const by = {};
+    for (const [o, m] of list) (by[`${o.name || 'no name'} (${m.name}${m.transparent ? ', see-through' : ''})`] ??= []).push([o, o.visible]);
+    for (const [k, l] of Object.entries(by)) T['only ' + k] = [() => l.forEach(([o]) => (o.visible = false)), () => l.forEach(([o, v]) => (o.visible = v))];
+  }
+  if (name !== 'terrain') {
+    const lit = '#include <lights_fragment_begin>';
+    T['all light on it'] = other('dark', (s) =>
+      s
+        .replace(
+          lit,
+          'IncidentLight directLight; vec3 iblIrradiance=vec3(0.), radiance=vec3(0.), irradiance=vec3(.2), clearcoatRadiance=vec3(0.), geometryClearcoatNormal=normal, geometryPosition=-vViewPosition, geometryNormal=normal, geometryViewDir=normalize(vViewPosition);',
+        )
+        .replace('#include <lights_fragment_maps>', ''),
+    );
+  }
+  if (name === 'terrain') {
+    const cut = (s) => {
+      const a = s.indexOf('vec2 uvw=(vWp.xz-uAt.xy)'),
+        z = s.indexOf('gN=normalize(tn*max', a),
+        end = s.indexOf(';', z);
+      return a < 0 || z < 0 ? s : s.slice(0, a) + 'vec3 tn=vec3(0.,1.,0.); diffuseColor.rgb*=vec3(.3,.25,.2); gR=.9; gAO=1.; gN=tn;' + s.slice(end + 1);
+    };
+    T['its own look, only light and fog stay'] = other('look', cut);
+    const swap = (a, b) => (s) => s.replace(a, b),
+      fn = (head, body) => (s) => {
+        const i = s.indexOf(head);
+        return i < 0 ? s : s.slice(0, i + head.length) + body + s.slice(i + head.length);
+      };
+    T.rock = other('rock', off('if(rock>.02)'));
+    T.fields = other('fields', off('if(f1>.02)'));
+    T['stones, mud and tracks of open ground'] = other('open', off('if(open_>.05)'));
+    T['no look under the roads'] = other('under', swap('if(((b>>(c.x&7))&1)==1)', 'if(false)'));
+    T['pictures of all layers'] = other(
+      'lay',
+      fn(
+        'void lay(int i, vec2 p, float far, float w, inout vec4 c, inout vec4 n, inout float tw){',
+        ' if(w<.02) return; c+=vec4(uAvg[i],.8)*w; n+=vec4(.5,.5,1.,1.)*w; tw+=w; return;',
+      ),
+    );
+    T['every layer once, not at two sizes'] = other('once', (s) =>
+      s.replace(
+        'vec4 b=texture(tCol,vec3(q.yx*.137+.3,i)), a=vec4(uAvg[i],b.a), mb=texture(tNor,vec3(q*.137+.3,i)), ma=vec4(.5,.5,1.,mb.a);',
+        'vec4 b=vec4(uAvg[i],.8), a=b, mb=vec4(.5,.5,1.,1.), ma=mb;',
+      ),
+    );
+    T['all noise'] = other('ns', fn('float ns(vec2 p){', ' return .5;'));
+    T['all pebbles'] = other('pebble', fn('vec4 pebble(vec2 p, float dens){', ' return vec4(0.);'));
+    T.gullies = other('hill', off('if(hill>.01)'));
+    T['edges of the plots'] = other('edge', off('if(A.r>.29)'));
+    const at = mats[0].userData.maps,
+      x = gl.getExtension('EXT_texture_filter_anisotropic'),
+      slant = (k) => () => {
+        for (const t of [at.tCol, at.tNor]) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D_ARRAY, e.renderer.properties.get(t.value).__webglTexture);
+          gl.texParameterf(gl.TEXTURE_2D_ARRAY, x.TEXTURE_MAX_ANISOTROPY_EXT, k);
+        }
+        e.renderer.resetState();
+      };
+    for (const k of [1, 2, 4]) T[`slant filter ${k} instead of 8`] = [slant(k), slant(8)];
+  }
+  T['nothing changed, to see how sure these numbers are'] = other('same', same, ['+SAME']);
+  if (name === 'in:trees') T['the nearest far trees first'] = [() => (e.view.anyOrder = true), () => (e.view.anyOrder = false)];
+  for (const k in T) if (!k.match(only)) delete T[k];
+  g.paused = true;
+  /* every shader is made before the clock runs */ for (const [k, [on, back]] of Object.entries(T)) {
+    on();
+    const late = () => list.filter(([o]) => o.visible && o.gateAsked && o.gateOk !== o.material).length;
+    for (let i = 0; i < 400 && (i < 5 || late()); i++) {
+      e.render(0.0167);
+      await nap(100);
+    }
+    if (late()) console.error(`${k}: ${late()} of ${list.length} have no shader yet`);
+    back();
+  }
+  time(12);
+  const out = {},
+    base = [];
+  for (const [k, [on, back]] of Object.entries(T)) {
+    const all = [];
+    for (let i = 0; i < rounds; i++) {
+      const a = time();
+      on();
+      time(2);
+      const v = time();
+      back();
+      time(2);
+      const c = time();
+      base.push(a, c);
+      all.push((a + c) / 2 - v);
+    }
+    all.sort((x, y) => x - y);
+    out[k] = (all[(rounds - 1) >> 1] + all[rounds >> 1]) / 2;
+  }
+  g.paused = false;
+  base.sort((x, y) => x - y);
+  return { full: base[base.length >> 1], out, lamps: lamps.length };
+}

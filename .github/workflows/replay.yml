@@ -44,7 +44,15 @@ jobs:
     timeout-minutes: 45 # the longest mission, s04_road, needs about 6
     strategy: { fail-fast: false, max-parallel: "${{ fromJSON(inputs.side || '40') }}", matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' } }
     steps:
-      - uses: actions/checkout@v4
+      # now and then fetching hangs for a quarter of an hour: after 3 minutes it is begun anew
+      - id: fetched
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with: { ref: '${{ needs.plan.outputs.sha }}' }
+      - if: steps.fetched.outcome != 'success'
+        timeout-minutes: 5
+        uses: actions/checkout@v4
         with: { ref: '${{ needs.plan.outputs.sha }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }

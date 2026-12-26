@@ -55,6 +55,7 @@ A PS5 or Xbox controller works too; the Controls page in the menu shows the butt
 - `src/actors`, `src/vehicles`, `src/game` (missions; `life` holds the activities), `src/ui`, `src/audio`. Ask `Input` for standard keys (`KeyE`), never for `e.code`: `src/core/keymap.ts` knows the player's own keys, and `keyed()` in `src/ui/keys.ts` draws them in a hint
 - `tools/geo`: builds `public/data` from OpenStreetMap, elevation and satellite data (`all3.sh` runs all steps)
 - `tools/qa`: screenshot and playthrough scripts (`npm run replay` plays everything again)
+- With `npm run dev` on port 5199, `node tools/qa/careless.mjs s01_night [runs] [--seed 3] [--step 4] [--steps]`: a robot that plays a mission with the mistakes of a hurried player. FAIL: he gets stuck or a step has no end; NOTE: something drags or looks odd; PASS: nothing found. On GitHub: `careless:s01_night`, `careless:s01_night.3` (step 3 alone, counted from 0), `.steps` (every checkpoint alone), `.seed7` (one run); a dot, never a slash
 - `tools/characters`, `tools/props`, `tools/audio`: how the models and sounds were made (Blender, Python); their work files go to `work/`
 - `docs`: architecture, research, asset credits, Dari texts to check
 

@@ -3,48 +3,210 @@ import { C } from '../../../ui/kilim';
 export const INK = '#4c2b80';
 export type Color = 'yellow' | 'white' | 'grey';
 /** The seal of the Clerk's office: the army's sign (a ring with a dot), beside it his number 9, round it "one law, one voice". `mirror`: the wrong way round, as it has to stand on whatever prints it. Faults: the dot is missing; sign and number have changed places. */
-export interface Seal { mirror?: boolean; fault?: 'dot' | 'swap' }
+export interface Seal {
+  mirror?: boolean;
+  fault?: 'dot' | 'swap';
+}
 type X = CanvasRenderingContext2D;
 const PAPER: Record<Color, [number, number, number]> = { yellow: [233, 205, 128], white: [240, 237, 228], grey: [196, 197, 192] };
 /** The same chance numbers for the same thing, so that it looks the same wherever it is drawn. */
-const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-export const canvas = (w: number, h: number, f: (x: X) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')!); return c; };
+const dice = (seed: number) => () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+export const canvas = (w: number, h: number, f: (x: X) => void) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  f(c.getContext('2d')!);
+  return c;
+};
 
 /** Writing on a round line. The script stays joined: it is written straight first, then laid round in thin slices. */
 function around(x: X, text: string, r: number, size: number, color: string, low: boolean) {
-  const font = `700 ${size}px Vazirmatn,sans-serif`; x.font = font; const w = Math.ceil(x.measureText(text).width) + 4, h = Math.ceil(size * 1.7);
-  const strip = canvas(w, h, (q) => { q.font = font; q.fillStyle = color; q.textAlign = 'center'; q.textBaseline = 'middle'; q.direction = 'rtl'; q.fillText(text, w / 2, h / 2); });
-  for (let i = 0; i < w; i++) { const a = (i - w / 2) / r; x.save(); x.rotate(low ? -a : a); x.drawImage(strip, i, 0, 1, h, -0.75, (low ? r : -r) - h / 2, 1.5, h); x.restore(); }
+  const font = `700 ${size}px Vazirmatn,sans-serif`;
+  x.font = font;
+  const w = Math.ceil(x.measureText(text).width) + 4,
+    h = Math.ceil(size * 1.7);
+  const strip = canvas(w, h, (q) => {
+    q.font = font;
+    q.fillStyle = color;
+    q.textAlign = 'center';
+    q.textBaseline = 'middle';
+    q.direction = 'rtl';
+    q.fillText(text, w / 2, h / 2);
+  });
+  for (let i = 0; i < w; i++) {
+    const a = (i - w / 2) / r;
+    x.save();
+    x.rotate(low ? -a : a);
+    x.drawImage(strip, i, 0, 1, h, -0.75, (low ? r : -r) - h / 2, 1.5, h);
+    x.restore();
+  }
 }
 /** Draws the seal round the middle of the picture. */
 export function seal(x: X, r: number, s: Seal, color = INK) {
-  x.save(); if (s.mirror) x.scale(-1, 1); x.strokeStyle = x.fillStyle = color; const ring = (q: number, w: number, cx = 0) => { x.lineWidth = w * r; x.beginPath(); x.arc(cx * r, 0, q * r, 0, 7); x.stroke(); };
-  ring(0.95, 0.07); ring(0.58, 0.035); around(x, 'یک قانون', r * 0.76, r * 0.25, color, false); around(x, 'یک صدا', r * 0.76, r * 0.25, color, true);
-  const k = s.fault === 'swap' ? -1 : 1; ring(0.2, 0.075, -0.24 * k); if (s.fault !== 'dot') { x.beginPath(); x.arc(-0.24 * k * r, 0, 0.075 * r, 0, 7); x.fill(); }
-  x.font = `800 ${r * 0.74}px Vazirmatn,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('۹', 0.27 * k * r, 0.03 * r); x.restore();
+  x.save();
+  if (s.mirror) x.scale(-1, 1);
+  x.strokeStyle = x.fillStyle = color;
+  const ring = (q: number, w: number, cx = 0) => {
+    x.lineWidth = w * r;
+    x.beginPath();
+    x.arc(cx * r, 0, q * r, 0, 7);
+    x.stroke();
+  };
+  ring(0.95, 0.07);
+  ring(0.58, 0.035);
+  around(x, 'یک قانون', r * 0.76, r * 0.25, color, false);
+  around(x, 'یک صدا', r * 0.76, r * 0.25, color, true);
+  const k = s.fault === 'swap' ? -1 : 1;
+  ring(0.2, 0.075, -0.24 * k);
+  if (s.fault !== 'dot') {
+    x.beginPath();
+    x.arc(-0.24 * k * r, 0, 0.075 * r, 0, 7);
+    x.fill();
+  }
+  x.font = `800 ${r * 0.74}px Vazirmatn,sans-serif`;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText('۹', 0.27 * k * r, 0.03 * r);
+  x.restore();
 }
 /** What a seal leaves on paper: a little uneven, with places where the ink did not take. */
-export const print = (size: number, s: Seal, seed = 7) => canvas(size, size, (x) => {
-  const d = dice(seed), r = size * 0.47; x.translate(size / 2, size / 2); x.globalAlpha = 0.88; seal(x, r, s); x.globalAlpha = 1; x.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(0,0,0,${0.25 + d() * 0.6})`; x.beginPath(); x.arc((d() - 0.5) * size, (d() - 0.5) * size, d() ** 3 * size * 0.022 + size * 0.002, 0, 7); x.fill(); }
-  const a = d() * 6.3, g = x.createRadialGradient(Math.cos(a) * r, Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a) * r, r * 1.1); g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-size, -size, size * 2, size * 2);
-});
+export const print = (size: number, s: Seal, seed = 7) =>
+  canvas(size, size, (x) => {
+    const d = dice(seed),
+      r = size * 0.47;
+    x.translate(size / 2, size / 2);
+    x.globalAlpha = 0.88;
+    seal(x, r, s);
+    x.globalAlpha = 1;
+    x.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 260; i++) {
+      x.fillStyle = `rgba(0,0,0,${0.25 + d() * 0.6})`;
+      x.beginPath();
+      x.arc((d() - 0.5) * size, (d() - 0.5) * size, d() ** 3 * size * 0.022 + size * 0.002, 0, 7);
+      x.fill();
+    }
+    const a = d() * 6.3,
+      g = x.createRadialGradient(Math.cos(a) * r, Math.sin(a) * r, 0, Math.cos(a) * r, Math.sin(a) * r, r * 1.1);
+    g.addColorStop(0, 'rgba(0,0,0,.45)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g;
+    x.fillRect(-size, -size, size * 2, size * 2);
+  });
 /** Half a potato, seen on the cut: the seal stands up from the flesh. `inked`: it has been pressed into the ink. */
-export const potato = (size: number, s: Seal, seed: number, inked = false) => canvas(size, size, (x) => {
-  const d = dice(seed * 977 + 3), R = size * 0.46, wob = [d(), d(), d()].map((q) => q * 6.3), edge = (k: number) => { x.beginPath(); for (let i = 0; i <= 72; i++) { const a = (i / 72) * Math.PI * 2, q = R * k * (0.965 + 0.02 * Math.sin(a * 2 + wob[0]) + 0.03 * Math.sin(a * 3 + wob[1]) + 0.007 * Math.sin(a * 7 + wob[2])); x.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.9); } x.closePath(); };
-  x.translate(size / 2, size / 2); edge(1); x.fillStyle = '#8a6238'; x.fill(); edge(0.965); x.fillStyle = '#c79f5e'; x.fill(); edge(0.945); const g = x.createRadialGradient(-R * 0.25, -R * 0.3, R * 0.1, 0, 0, R); g.addColorStop(0, '#f6e6ae'); g.addColorStop(0.75, '#ecd691'); g.addColorStop(1, '#dcbd70'); x.fillStyle = g; x.fill(); x.save(); x.clip();
-  for (let i = 0; i < 420; i++) { x.fillStyle = d() < 0.5 ? 'rgba(255,250,220,.20)' : 'rgba(170,128,58,.13)'; x.beginPath(); x.arc((d() - 0.5) * size, (d() - 0.5) * size, 0.4 + d() * size * 0.009, 0, 7); x.fill(); }
-  const r = R * 0.76; x.fillStyle = 'rgba(150,106,44,.3)'; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); const e = size * 0.008; for (const [o, c] of [[e * 1.6, 'rgba(84,52,16,.75)'], [-e * 0.7, '#fffbe2'], [0, inked ? '#5a3694' : '#f3e2a6']] as const) { x.save(); x.translate(o, o); seal(x, r, s, c); x.restore(); }
-  x.restore();
-});
+export const potato = (size: number, s: Seal, seed: number, inked = false) =>
+  canvas(size, size, (x) => {
+    const d = dice(seed * 977 + 3),
+      R = size * 0.46,
+      wob = [d(), d(), d()].map((q) => q * 6.3),
+      edge = (k: number) => {
+        x.beginPath();
+        for (let i = 0; i <= 72; i++) {
+          const a = (i / 72) * Math.PI * 2,
+            q = R * k * (0.965 + 0.02 * Math.sin(a * 2 + wob[0]) + 0.03 * Math.sin(a * 3 + wob[1]) + 0.007 * Math.sin(a * 7 + wob[2]));
+          x.lineTo(Math.cos(a) * q, Math.sin(a) * q * 0.9);
+        }
+        x.closePath();
+      };
+    x.translate(size / 2, size / 2);
+    edge(1);
+    x.fillStyle = '#8a6238';
+    x.fill();
+    edge(0.965);
+    x.fillStyle = '#c79f5e';
+    x.fill();
+    edge(0.945);
+    const g = x.createRadialGradient(-R * 0.25, -R * 0.3, R * 0.1, 0, 0, R);
+    g.addColorStop(0, '#f6e6ae');
+    g.addColorStop(0.75, '#ecd691');
+    g.addColorStop(1, '#dcbd70');
+    x.fillStyle = g;
+    x.fill();
+    x.save();
+    x.clip();
+    for (let i = 0; i < 420; i++) {
+      x.fillStyle = d() < 0.5 ? 'rgba(255,250,220,.20)' : 'rgba(170,128,58,.13)';
+      x.beginPath();
+      x.arc((d() - 0.5) * size, (d() - 0.5) * size, 0.4 + d() * size * 0.009, 0, 7);
+      x.fill();
+    }
+    const r = R * 0.76;
+    x.fillStyle = 'rgba(150,106,44,.3)';
+    x.beginPath();
+    x.arc(0, 0, r, 0, 7);
+    x.fill();
+    const e = size * 0.008;
+    for (const [o, c] of [
+      [e * 1.6, 'rgba(84,52,16,.75)'],
+      [-e * 0.7, '#fffbe2'],
+      [0, inked ? '#5a3694' : '#f3e2a6'],
+    ] as const) {
+      x.save();
+      x.translate(o, o);
+      seal(x, r, s, c);
+      x.restore();
+    }
+    x.restore();
+  });
 const holesOf = (w: number, h: number) => [0.42, 0.58].map((k) => [w * 0.055, h * k, w * 0.021] as const);
 /** An empty sheet with its fibres, folds and worn edges. */
 export function blank(x: X, w: number, h: number, color: Color, holes: boolean, seed = 5) {
-  const d = dice(seed), [r, g, b] = PAPER[color], f = w / 480; x.fillStyle = `rgb(${r},${g},${b})`; x.fillRect(0, 0, w, h);
-  for (let i = 0; i < 1100; i++) { const X = d() * w, Y = d() * h, a = d() * 3.1, l = (2 + d() * 9) * f; x.strokeStyle = d() < 0.55 ? 'rgba(92,66,34,.10)' : 'rgba(255,255,248,.20)'; x.lineWidth = 0.7 * f; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); x.stroke(); }
-  for (const [y, k] of [[h * 0.335, 1], [h * 0.665, -1]]) { const q = x.createLinearGradient(0, y - 9 * f, 0, y + 9 * f); q.addColorStop(0, 'rgba(70,48,22,0)'); q.addColorStop(0.5, `rgba(70,48,22,${k > 0 ? 0.2 : 0.13})`); q.addColorStop(0.56, 'rgba(255,255,240,.3)'); q.addColorStop(1, 'rgba(255,255,240,0)'); x.fillStyle = q; x.fillRect(0, y - 9 * f, w, 18 * f); }
-  for (const [ax, ay, bx, by] of [[0, 0, 0.09, 0], [1, 0, 0.92, 0], [0, 0, 0, 0.06], [0, 1, 0, 0.94]]) { const q = x.createLinearGradient(ax * w, ay * h, bx * w, by * h); q.addColorStop(0, 'rgba(96,66,28,.26)'); q.addColorStop(1, 'rgba(96,66,28,0)'); x.fillStyle = q; x.fillRect(0, 0, w, h); }
-  if (holes) for (const [X, Y, q] of holesOf(w, h)) { x.fillStyle = 'rgba(60,40,16,.4)'; x.beginPath(); x.arc(X, Y, q * 1.3, 0, 7); x.fill(); x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(X, Y, q, 0, 7); x.fill(); x.restore(); }
+  const d = dice(seed),
+    [r, g, b] = PAPER[color],
+    f = w / 480;
+  x.fillStyle = `rgb(${r},${g},${b})`;
+  x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1100; i++) {
+    const X = d() * w,
+      Y = d() * h,
+      a = d() * 3.1,
+      l = (2 + d() * 9) * f;
+    x.strokeStyle = d() < 0.55 ? 'rgba(92,66,34,.10)' : 'rgba(255,255,248,.20)';
+    x.lineWidth = 0.7 * f;
+    x.beginPath();
+    x.moveTo(X, Y);
+    x.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l);
+    x.stroke();
+  }
+  for (const [y, k] of [
+    [h * 0.335, 1],
+    [h * 0.665, -1],
+  ]) {
+    const q = x.createLinearGradient(0, y - 9 * f, 0, y + 9 * f);
+    q.addColorStop(0, 'rgba(70,48,22,0)');
+    q.addColorStop(0.5, `rgba(70,48,22,${k > 0 ? 0.2 : 0.13})`);
+    q.addColorStop(0.56, 'rgba(255,255,240,.3)');
+    q.addColorStop(1, 'rgba(255,255,240,0)');
+    x.fillStyle = q;
+    x.fillRect(0, y - 9 * f, w, 18 * f);
+  }
+  for (const [ax, ay, bx, by] of [
+    [0, 0, 0.09, 0],
+    [1, 0, 0.92, 0],
+    [0, 0, 0, 0.06],
+    [0, 1, 0, 0.94],
+  ]) {
+    const q = x.createLinearGradient(ax * w, ay * h, bx * w, by * h);
+    q.addColorStop(0, 'rgba(96,66,28,.26)');
+    q.addColorStop(1, 'rgba(96,66,28,0)');
+    x.fillStyle = q;
+    x.fillRect(0, 0, w, h);
+  }
+  if (holes)
+    for (const [X, Y, q] of holesOf(w, h)) {
+      x.fillStyle = 'rgba(60,40,16,.4)';
+      x.beginPath();
+      x.arc(X, Y, q * 1.3, 0, 7);
+      x.fill();
+      x.save();
+      x.globalCompositeOperation = 'destination-out';
+      x.beginPath();
+      x.arc(X, Y, q, 0, 7);
+      x.fill();
+      x.restore();
+    }
 }
 
 export const CSS = /* css */ `

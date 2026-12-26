@@ -94,5 +94,62 @@
     "scared_run upper body"
    ]
   }
+ },
+ {
+  "source": "MakeHuman base mesh, face targets and default rig weights, taken from MPFB2",
+  "author": "MakeHuman Community",
+  "licence": "CC0 1.0",
+  "url": "https://github.com/makehumancommunity/mpfb2",
+  "used": {
+   "characters": [
+    "Jan of the test version (public/assets/characters/jan.glb, jan_lod1.glb)"
+   ]
+  },
+  "changes": "Put on the 80 joints of the game, head shaped after pictures, thinned; the weights of jaw, lips, lids, cheeks and brows moved to the joints of the game."
+ },
+ {
+  "source": "Poly Haven",
+  "author": "colormass, Rico Cilliers",
+  "licence": "CC0 1.0",
+  "url": "https://polyhaven.com/textures",
+  "used": {
+   "textures": [
+    "Rough Linen (https://polyhaven.com/a/rough_linen)",
+    "Cotton Jersey (https://polyhaven.com/a/cotton_jersey)"
+   ]
+  },
+  "changes": "Only the relief of the threads, baked into the pictures of Jan's straps, shirt and scarf."
+ },
+ {
+  "source": "Pictures of Jan made with Google's image generator for this project",
+  "author": "Project",
+  "licence": "Made for this project; use on his skin and clothes allowed by the owner",
+  "url": "tools/characters/jan",
+  "used": {
+   "textures": [
+    "Jan: face, hands, jacket, trousers, boots, backpack"
+   ]
+  },
+  "changes": "Light taken out, views joined and laid on his shape (tools/characters/jan/skin.py, cloth.py)."
+ },
+ {
+  "source": "Original work for this project: Jan of the test version",
+  "author": "Project",
+  "licence": "Project licence",
+  "url": "tools/characters/jan",
+  "used": {
+   "garments": [
+    "wool jacket",
+    "shirt",
+    "trousers",
+    "laced boots",
+    "backpack with bottle and rope",
+    "checked scarf",
+    "hair and lashes"
+   ],
+   "textures": [
+    "checked shemagh, webbing, rope, zip and strands of hair (weave.py, hair.py)"
+   ]
+  }
  }
 ]

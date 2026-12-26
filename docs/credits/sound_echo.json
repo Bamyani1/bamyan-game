@@ -1,0 +1,50 @@
+[
+ {
+  "what": "audio/ir_cave.m4a",
+  "title": "IR_ST_Hall_02.wav",
+  "author": "Tim_Verberne",
+  "link": "https://freesound.org/s/537644/",
+  "licence": "CC0 1.0",
+  "changes": "the direct sound taken off, the time in which it dies away set for the place"
+ },
+ {
+  "what": "audio/ir_niche.m4a",
+  "title": "IR_Cathedral_5m_Stereo.wav",
+  "author": "Nox_Sound",
+  "link": "https://freesound.org/s/648945/",
+  "licence": "CC0 1.0",
+  "changes": "the direct sound taken off, the time in which it dies away set for the place"
+ },
+ {
+  "what": "audio/ir_room.m4a",
+  "title": "Empty Apartment Room IR Reverb",
+  "author": "djericmark",
+  "link": "https://freesound.org/s/731469/",
+  "licence": "CC0 1.0",
+  "changes": "the direct sound taken off, the time in which it dies away set for the place"
+ },
+ {
+  "what": "audio/ir_street.m4a",
+  "title": "IR_ST_Street_02.wav",
+  "author": "Tim_Verberne",
+  "link": "https://freesound.org/s/537642/",
+  "licence": "CC0 1.0",
+  "changes": "the direct sound taken off, the time in which it dies away set for the place"
+ },
+ {
+  "what": "audio/ir_valley.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_23",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "the direct sound taken off, the time in which it dies away set for the place"
+ },
+ {
+  "what": "audio/ir_valley.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_25",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "the direct sound taken off, the time in which it dies away set for the place"
+ }
+]

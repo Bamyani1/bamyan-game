@@ -9,11 +9,25 @@ const RAVINES = [
 ];
 /** Lowers the height grid along the ravines: narrow floor, steep sides broken by small water runs. */
 export function carveRavines(h: Float32Array, res: number, half: number) {
-  const cell = (2 * half) / (res - 1), R = 95; for (const [steep, ...p] of RAVINES) for (let k = 0; k < p.length - 3; k += 3) {
-    const [x0, z0, y0, x1, z1, y1] = p.slice(k, k + 6), dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz, at = (v: number) => Math.round((v + half) / cell);
-    for (let j = at(Math.min(z0, z1) - R); j <= at(Math.max(z0, z1) + R); j++) for (let i = at(Math.min(x0, x1) - R); i <= at(Math.max(x0, x1) + R); i++) {
-      const x = i * cell - half, z = j * cell - half, t = Math.min(1, Math.max(0, ((x - x0) * dx + (z - z0) * dz) / l2)), d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t), rib = Math.abs(noise3(x / 13, 3, z / 13) * 2 - 1), y = y0 + (y1 - y0) * t + Math.max(0, d - 3 - 3 * noise3(x / 20, 1, z / 20)) * steep * (1 + 0.85 * rib) + (noise3(x / 7, 6, z / 7) - 0.5) * 2;
-      const o = j * res + i; if (y < h[o]) h[o] = y;
+  const cell = (2 * half) / (res - 1),
+    R = 95;
+  for (const [steep, ...p] of RAVINES)
+    for (let k = 0; k < p.length - 3; k += 3) {
+      const [x0, z0, y0, x1, z1, y1] = p.slice(k, k + 6),
+        dx = x1 - x0,
+        dz = z1 - z0,
+        l2 = dx * dx + dz * dz,
+        at = (v: number) => Math.round((v + half) / cell);
+      for (let j = at(Math.min(z0, z1) - R); j <= at(Math.max(z0, z1) + R); j++)
+        for (let i = at(Math.min(x0, x1) - R); i <= at(Math.max(x0, x1) + R); i++) {
+          const x = i * cell - half,
+            z = j * cell - half,
+            t = Math.min(1, Math.max(0, ((x - x0) * dx + (z - z0) * dz) / l2)),
+            d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t),
+            rib = Math.abs(noise3(x / 13, 3, z / 13) * 2 - 1),
+            y = y0 + (y1 - y0) * t + Math.max(0, d - 3 - 3 * noise3(x / 20, 1, z / 20)) * steep * (1 + 0.85 * rib) + (noise3(x / 7, 6, z / 7) - 0.5) * 2;
+          const o = j * res + i;
+          if (y < h[o]) h[o] = y;
+        }
     }
-  }
 }
