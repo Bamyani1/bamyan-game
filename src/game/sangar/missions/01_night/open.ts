@@ -111,16 +111,14 @@ export const wake: Step = {
     n.busy = false;
     D.freeze(false);
     D.heel();
-    goal(m, GOAL.yard);
-    let way = 0,
+    P.camera.yaw = OUTSIDE.yaw;
+    P.camera.pitch = -0.12;
+    goal(m, GOAL.run);
+    m.mark('goal', on(m, CORNER), 'objective', LABEL.home, true);
+    n.folk.start(UPHILL);
+    let way = 1,
       said = false;
     m.each(() => {
-      if (way === 0 && near(m, GATEWAY, 2.6)) {
-        way = 1;
-        goal(m, GOAL.run);
-        m.mark('goal', on(m, CORNER), 'objective', LABEL.home, true);
-        n.folk.start(UPHILL);
-      }
       if (way === 1 && near(m, CORNER, 5)) {
         way = 2;
         m.mark('goal', on(m, EDGE), 'objective', LABEL.home, true);
