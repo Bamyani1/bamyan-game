@@ -97,7 +97,7 @@ export class Valley {
       for (const s of this.spots) {
         if (s.q < this.outs - 1 || (s.q === this.outs - 1 && this.t > s.off)) continue;
         const d = flat(s.p, c);
-        l.flash(s.p, 0.35 + d * 0.0017, TONES.lamp, s.k * this.k);
+        l.flash(s.p, 0.35 + d * 0.0013, TONES.lamp, s.k * this.k);
         l.flash(s.p, 1.4 + d * 0.007, TONES.lamp, 0.12 * s.k * this.k);
       }
       if (this.come >= 0)
@@ -113,7 +113,7 @@ export class Valley {
             l.cone(u, q[2], 0.03, 18, 0.2, TONES.beam, 0.12 * this.k);
             l.flash(u, 0.3 + d * 0.0019, TONES.beam, 1.6 * this.k);
           }
-          l.flash(p, 1.5 + d * 0.012, TONES.beam, 0.2 * this.k);
+          l.flash(p, 1.5 + d * 0.008, TONES.beam, 0.16 * this.k);
         }
     }
     l.end();

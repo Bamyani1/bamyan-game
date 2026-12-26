@@ -94,7 +94,7 @@ export const wake: Step = {
       });
     for (let i = 0; i < 5; i++) out(i);
     soon(m, 4.6, () => {
-      valley.start(130);
+      valley.start(230);
       g.audio.play('horn_truck', { pos: on(m, { x: -260, z: 140 }, 2), vol: 0.6 });
     });
     await m.scene([
@@ -147,10 +147,10 @@ export const wake: Step = {
 };
 /** Over the wall of the yard, down into the valley and up to the edge of the plain behind it. */
 const VIEW = (y: number) => ({
-  from: [-642.5, y + 3.6, -584] as [number, number, number],
-  to: [-641.5, y + 5.4, -582.5] as [number, number, number],
-  look: [-170, y + 14, -60] as [number, number, number],
-  fov: 38,
+  from: [-643, y + 5, -581] as [number, number, number],
+  to: [-642, y + 9, -580] as [number, number, number],
+  look: [-209, y + 6, -166] as [number, number, number],
+  fov: 31,
   dur: 8.8,
   ease: 'linear' as const,
 });
