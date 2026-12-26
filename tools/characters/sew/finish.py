@@ -134,10 +134,17 @@ def thin(folder, name, places, tris, count):
     size = np.ptp(places[0], 0).max()
     normal = [cloth.normals(p, tris) for p in places]
     att = np.concatenate([np.concatenate(normal, 1)] + [(p - places[0]) / size for p in places[1:]], 1)
+    weights = [0.035] * 3 * len(places) + [0.8] * 3 * (len(places) - 1)
+    if name == "shirt":
+        # what swings needs triangles of one size: long thin ones turn over and look like slits
+        x, y, z = places[0].T
+        a, b, on = np.arctan2(x, z) * 7, y * 21, np.clip((0.9 - y) / 0.06, 0, 1) * (np.abs(x) < 0.3)
+        att = np.c_[att, np.sin(a) * on, np.cos(a) * on, np.sin(b) * on, np.cos(b) * on]
+        weights += [0.008] * 4
     places[0].astype(np.float32).tofile(base + ".pos")
     att.astype(np.float32).tofile(base + ".att")
     tris.astype(np.uint32).tofile(base + ".ix")
-    json.dump(dict(triangles=int(count), weights=[0.035] * 3 * len(places) + [0.8] * 3 * (len(places) - 1)), open(base + ".json", "w"))
+    json.dump(dict(triangles=int(count), weights=weights), open(base + ".json", "w"))
     print(name, subprocess.run(["node", HERE + "/thin.mjs", base], capture_output=True, text=True, check=True).stdout, end="")
     return np.fromfile(base + ".thin", np.uint32).reshape(-1, 3).astype(int)
 
@@ -239,7 +246,7 @@ def finish(scans, out, old, *specs):
     for k in range(len(poses)):
         x, hid = layers.put_right({n: dict(x=c.film[k], tris=c.tris, of=c.of, names=c.names) for n, c in clothes.items()}, patterns.COVERED)
         x["shirt"] = layers.armpits(x["shirt"], clothes["shirt"].tris, clothes["shirt"].weld, np.array(clothes["shirt"].names)[clothes["shirt"].piece])
-        x["shirt"] = layers.calm(x["shirt"], clothes["shirt"].flat, clothes["shirt"].weld, np.array(clothes["shirt"].names)[clothes["shirt"].piece], x["trousers"], clothes["trousers"].tris)
+        x["shirt"] = layers.calm(x["shirt"], clothes["shirt"].flat, clothes["shirt"].weld, np.array(clothes["shirt"].names)[clothes["shirt"].piece], x["vest"])
         c = clothes["shirt"]
         x["shirt"] = layers.tuck(x["shirt"], c.tris, np.isin(c.of, [c.names.index("front"), c.names.index("back")]), x["vest"], clothes["vest"].tris)
         close(c, x["shirt"])

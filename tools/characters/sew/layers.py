@@ -105,39 +105,35 @@ def armpits(x, tris, weld, piece):
     return x
 
 
-def calm(x, flat, weld, piece, legs, leg_tris, top=0.52, fade=0.13):
-    """The skirt of the shirt in a few soft folds with an even hem: the many small pleats of the drape look torn as soon as he moves. It goes round the body without doubling back and stays outside the trousers (legs). flat: the place of every point of the sheet on its pattern, 0 at the hem."""
+def calm(x, flat, weld, piece, vest, top=0.52, fade=0.13):
+    """The skirt of the shirt falls straight from the waistcoat in a few soft folds: the drape bulges at the hip on which he stands, and its many small pleats and open slits look torn as soon as he moves. Only the heights are left as they fell. flat: the place of every point of the sheet on its pattern, 0 at the hem; vest: the points of the waistcoat."""
     ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
-    out, new, edge, tree, n_leg = x.copy(), {}, {}, cKDTree(legs), cloth.normals(legs, leg_tris)
+    ring = vest[vest[:, 1] < vest[:, 1].min() + 0.06]
+    lo, hi = np.percentile(ring, 1, axis=0), np.percentile(ring, 99, axis=0)
+    mid, half = (lo + hi) / 2, (hi - lo) / 2 - 0.004
+    out, new, edge = x.copy(), {}, {}
     for name, way in (("front", 1), ("back", -1)):
         on = np.flatnonzero((piece == name) & (flat[:, 1] < top + 0.04))
         f, p = flat[on], weld[on]
         rows = np.linspace(0, top, 15)
         wide = np.polyfit(rows, [np.abs(f[np.abs(f[:, 1] - r) < 0.006, 0]).max() for r in rows], 1)
         u, v = np.clip(f[:, 0] / np.polyval(wide, f[:, 1]), -1, 1), f[:, 1] / (top + 0.04) * 2 - 1
-        round_ = np.c_[np.arctan2(x[p, 0], way * x[p, 2]), x[p, 1], np.hypot(x[p, 0], x[p, 2])]
-        def soft(n, m, goal):
-            A = (np.polynomial.legendre.legvander(u, n)[:, :, None] * np.polynomial.legendre.legvander(v, m)[:, None, :]).reshape(len(on), -1)
-            return A @ np.linalg.lstsq(np.r_[A, np.eye(A.shape[1]) * 0.5], np.r_[goal, np.zeros(A.shape[1])], rcond=None)[0]
-
-        a, y, goal = soft(3, 2, round_[:, 0]), soft(2, 2, round_[:, 1]), round_[:, 2]
-        for _ in range(12):
-            r = soft(6, 2, goal)
-            z = np.c_[np.sin(a) * r, y, way * np.cos(a) * r]
-            d, i = tree.query(z)
-            goal = goal + np.where(d < 0.06, np.clip(0.020 - ((z - legs[i]) * n_leg[i]).sum(1), 0, 0.03), 0)
-        new[name] = on, u, z
+        A = (np.polynomial.legendre.legvander(u, 2)[:, :, None] * np.polynomial.legendre.legvander(v, 2)[:, None, :]).reshape(len(on), -1)
+        y = A @ np.linalg.lstsq(A, x[p, 1], rcond=None)[0]
+        down = np.clip((0.38 - f[:, 1]) / 0.38, 0, 1)
+        fold = 0.014 * ease(down) * (np.sin(u * 7.5 + way) + 0.6 * np.sin(u * 13 + 2.1 * way + 1.5 * down)) * (1 - ease((np.abs(u) - 0.7) / 0.3))
+        a = u * np.pi / 2
+        new[name] = on, u, np.c_[mid[0] + np.sin(a) * (half[0] + 0.045 * down + fold), y, mid[2] + way * np.cos(a) * (half[2] + 0.05 * down + fold)]
         for side in (-1, 1):
             e = np.flatnonzero(u * side > 0.985)
-            fit = np.polyfit(f[e, 1], new[name][2][e], 6)
-            edge[name, side] = lambda h, fit=fit: np.stack([np.polyval(fit[:, c], h) for c in range(3)], 1)
+            fit = np.polyfit(f[e, 1], y[e], 4)
+            edge[name, side] = lambda h, fit=fit: np.polyval(fit, h)
     for name, (on, u, z) in new.items():
         h = flat[on, 1]
         for side in (-1, 1):
-            # Both pieces share one seam down to the hem: open slits look torn when he moves.
+            # Both pieces share one seam down to the hem.
             other = edge["back" if name == "front" else "front", side](h)
-            z = z + (other - edge[name, side](h)) / 2 * ease((u * side - 0.4) / 0.6)[:, None]
-        z[:, 1] += 0.02 * ease((np.abs(u) - 0.5) / 0.5) * np.clip(1 - h / 0.24, 0, 1)
+            z[:, 1] += (other - edge[name, side](h)) / 2 * ease((u * side - 0.4) / 0.6)
         k = ease((top - h) / fade)[:, None]
         out[weld[on]] = x[weld[on]] * (1 - k) + z * k
     return out

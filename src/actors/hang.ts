@@ -29,7 +29,7 @@ const SHAPE = [
 /** How much of the push of a leg the cloth keeps as speed: with all of it a running man threw his shirt up level, like a board. */
 const KEEP = 0.15;
 /** So far the hem may sink into the leg of sewn trousers, which are drawn behind it: the cloth bends down over the leg and does not stand out. */
-const SINK = 0.03;
+const SINK = 0.045;
 const THIGH = 0.116,
   CALF = 0.088,
   H0 = 0.864;
@@ -194,6 +194,7 @@ interface Strip {
   len: number[];
   dir: THREE.Vector3[];
   back: boolean;
+  /** lies under somebody who sits */ under: boolean;
   thigh: THREE.Vector3[];
   leg: number;
 }
@@ -230,7 +231,8 @@ function plan(def: CharDef): Plan | null {
     hip = legs.map((l) => bind(l[0])[0]),
     turn = new Map<number, THREE.Quaternion>();
   for (const i of [pel, at('Spine2'), legs[0][0], legs[1][0]]) turn.set(i, bind(i)[1].invert());
-  const u = bind(pel)[0].y / H0;
+  const u = bind(pel)[0].y / H0,
+    sewn = def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn);
   const strips = Array.from({ length: STRIPS }, (_, i): Strip => {
     const f = first + i * 2,
       on = B[f].parent,
@@ -247,11 +249,12 @@ function plan(def: CharDef): Plan | null {
       len: [w[0].distanceTo(w[1]), w[1].distanceTo(w[2])],
       dir: [w[1].clone().sub(w[0]).normalize(), w[2].clone().sub(w[1]).normalize()],
       back: Math.abs(a) > 1.6,
+      under: Math.abs(a) > (sewn ? 2.2 : 1.6),
       thigh: w.map((v) => v.clone().sub(hip[leg])),
       leg,
     };
   });
-  plans.set(B, (r = { strips, turn, legs, pel, u, slim: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 0.95 : 1 }));
+  plans.set(B, (r = { strips, turn, legs, pel, u, slim: sewn ? 0.84 : 1 }));
   return r;
 }
 
@@ -334,7 +337,7 @@ export class Hang {
         v1.x += mp[b];
         v1.y += mp[b + 1];
         v1.z += mp[b + 2];
-        if (s.back && k && sit > 0) {
+        if (s.under && k && sit > 0) {
           const l = legs[s.leg][0] * 3;
           v2.copy(s.thigh[k]).applyQuaternion(qT[s.leg]);
           v2.x += mp[l];
@@ -446,7 +449,7 @@ export class Hang {
             const X0 = half[0],
               Y0 = half[1],
               Z0 = half[2];
-            this.legs(half, 0, MID[i], 0.004 + (k && slim < 1 ? SINK * (1 - 0.55 * sit) * u : 0));
+            this.legs(half, 0, MID[i], 0.004 + (k && slim < 1 ? SINK * (1 + 0.2 * sit) * u : 0));
             const dx = half[0] - X0,
               dy = half[1] - Y0,
               dz = half[2] - Z0;
@@ -470,9 +473,9 @@ export class Hang {
             const p = (i * 2 + k) * 3;
             if (i < ROUND.length) {
               for (let c = 0; c < 3; c++) push[p + c] -= x[p + c];
-              this.legs(x, p, s, k && slim < 1 ? SINK * (1 - 0.55 * sit) * u : 0);
+              this.legs(x, p, s, k && slim < 1 ? SINK * (1 + 0.2 * sit) * u : 0);
               for (let c = 0; c < 3; c++) push[p + c] += x[p + c];
-              if (s.back && sit > 0) for (let c = 0; c < 3; c++) x[p + c] += (t[p + c] - x[p + c]) * sit;
+              if (s.under && sit > 0) for (let c = 0; c < 3; c++) x[p + c] += (t[p + c] - x[p + c]) * sit;
             } else {
               const d = (x[p] - t[p]) * F.x + (x[p + 1] - t[p + 1]) * F.y + (x[p + 2] - t[p + 2]) * F.z;
               if (d < 0) {
