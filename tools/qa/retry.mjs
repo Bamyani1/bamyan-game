@@ -34,7 +34,7 @@ export function watch({ id, secs, extra, spoil }) {
           (e[n] ??= {})[b === q ? q : `${b} ${(had[b] = (had[b] ?? 0) + 1)}`] = 1;
         }
       };
-    see('people', [...r.people].filter(([, n]) => !n.gone).map(([q]) => q));
+    /* whoever he felled before the checkpoint stays down, and his gun is not there after a loss */ see('people', [...r.people].filter(([, n]) => !n.gone && !n.down).map(([q]) => q));
     see('cars', [...r.cars.keys()]);
     see('signs', [...g.ui.marks.keys()]);
     see('E', [...keys]);
