@@ -37,15 +37,16 @@ const g = { scene, camera: cam, assets: new Assets(), engine: { adopt() {}, adop
 type One = { name: string; rig: Rig };
 let all: One[] = [];
 const v = new THREE.Vector3(),
-  draw = (turn = 0.3) => {
+  draw = (turn = 0.3, near = 1, up = 0.07) => {
     r.setSize(W * all.length, H);
     r.setScissorTest(true);
     for (const [i, o] of all.entries()) {
       all.forEach((q) => (q.rig.root.visible = q === o));
       o.rig.root.updateMatrixWorld(true);
       o.rig.bone('Head', v);
-      v.y += 0.07;
+      v.y += up;
       cam.aspect = W / H;
+      cam.zoom = near;
       cam.position.set(v.x + Math.sin(turn) * 1.25, v.y, v.z + Math.cos(turn) * 1.25);
       cam.lookAt(v);
       cam.updateProjectionMatrix();
@@ -86,7 +87,7 @@ const api = {
   },
   __step: step,
   /** rows of pictures: each entry sets something up, runs for so long, and is drawn with its name */ __sheet(
-    rows: { name: string; what: Mood | null; at: number; power?: number; talk?: number; turn?: number; go?: boolean }[],
+    rows: { name: string; what: Mood | null; at: number; power?: number; talk?: number; turn?: number; near?: number; up?: number; go?: boolean }[],
   ) {
     const c = document.createElement('canvas'),
       x = c.getContext('2d')!;
@@ -105,7 +106,7 @@ const api = {
       api.__talk(q.talk ?? 0);
       step(q.at - t);
       t = q.at;
-      x.drawImage(draw(q.turn), 0, i * H);
+      x.drawImage(draw(q.turn, q.near, q.up), 0, i * H);
       x.font = '16px sans-serif';
       x.fillStyle = '#fff';
       x.fillText(q.name, 6, i * H + 18);

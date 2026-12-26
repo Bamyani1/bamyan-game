@@ -4,9 +4,9 @@ import { flat, V } from '../../noise';
 import { crust } from '../../pieces/trail';
 import type { Line } from '../../words';
 import { at, begin, chat, goal, later, near, on, soon } from './night';
-import { LAMP, OVER, UNDER, Valley, YardRadio } from './open_place';
+import { Below, IN, LAMP, LEAVE, MEN, OVER, PILLAR, under, Valley, YardRadio } from './open_place';
 import { BRIDGE, CALL, CAVES, DEAD, GOAL, LABEL, TEACH, TIP, YARD } from './open_words';
-import { BANK, BARK, CORNER, DETOUR, EDGE, GATEWAY, NOOK, RIDGE, ROUNDS, SHORE, UPHILL, WEST } from './place';
+import { BANK, BARK, CORNER, DETOUR, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
 /** Bread for Gorgak, in the light of the lamp. He keeps his hands and his feet: no scene. */
 async function bread(m: Run, spot: ReturnType<typeof V>) {
   const g = m.g,
@@ -207,7 +207,7 @@ export const road: Step = {
     await m.until(() => near(m, BANK, 5));
   },
 };
-/** Two ways over: Gorgak's bark and the shallows, or alone past the bridge while the light rests on the near bank. */
+/** Two ways over: Gorgak's bark and the shallows, or alone through the water under the bridge, below the two men. */
 export const river: Step = {
   id: 'river',
   back: async (m) => {
@@ -219,29 +219,33 @@ export const river: Step = {
       g = m.g,
       P = g.player,
       D = n.dog,
-      lamp = (n.lamp = n.lights.add(LAMP));
-    ROUNDS.forEach((r, i) =>
-      n.guard(
-        'bridge' + i,
-        i,
-        r.map(([x, z]) => ({ x, z })),
-        15,
-      ),
-    );
+      lamp = (n.lamp = n.lights.add(LAMP)),
+      men = MEN.map((way, i) => n.guard('bridge' + i, i, way, 15));
+    new Below(m);
     goal(m, GOAL.river);
     m.tip = TIP.river;
     const both = () => {
       m.mark('goal', on(m, SHORE), 'objective', LABEL.shallow, true);
-      m.mark('under', on(m, UNDER), 'objective', LABEL.under, true);
+      m.mark('under', on(m, IN), 'objective', LABEL.under, true);
     };
     both();
     m.after(() => g.ui.unmark('under'), true);
     chat(m, BRIDGE.see);
     n.barked = false;
     let way: '' | 'dog' | 'under' = '',
+      part: 'in' | 'below' | 'out' | 'away' = 'in',
       told = false,
-      over = false,
-      go = false;
+      go: boolean | null = null,
+      dark = 0,
+      heard = 0;
+    /* the two on the bridge: each stands a while at the end of it and a while over the water, and looks out from there */
+    m.each((dt) => {
+      heard -= dt;
+      if (n.barked && !told) heard = 18;
+      men.forEach((q, i) => {
+        if (!q.busy && !q.n.down && n.eyes.hot <= 0 && heard <= 0) q.n.faceTo(on(m, MEN[i][q.i].look, 1.4));
+      });
+    });
     g.interact.add({
       id: 'send',
       pos: () => P.position,
@@ -264,36 +268,61 @@ export const river: Step = {
       },
     });
     m.after(() => g.interact.remove('send'), true);
-    await m.until(() => {
+    /** One goal while he has to wait, another at the moment to go. */
+    const turn = (now: boolean, yes: (typeof GOAL)['under'], no: (typeof GOAL)['under']) => {
+      if (now === go) return;
+      go = now;
+      goal(m, now ? yes : no);
+    };
+    const step = (next: typeof part, p: { x: number; z: number }, label: (typeof LABEL)['under']) => {
+      part = next;
+      go = null;
+      m.mark('goal', on(m, p), 'objective', label, true);
+    };
+    let past = false;
+    await m.until((dt) => {
       if (way === 'dog' && n.barked && !told) {
         told = true;
         chat(m, BRIDGE.dog);
         goal(m, GOAL.shallow);
       }
-      if (!way && near(m, UNDER, 7)) {
+      if (!way && near(m, IN, 24)) {
         way = 'under';
         chat(m, BRIDGE.stay);
         void D.stay(BANK.x - 1.5, BANK.z - 1);
-        m.mark('goal', on(m, OVER), 'objective', LABEL.under, true);
         g.ui.unmark('under');
+        step('in', IN, LABEL.under);
       }
-      if (way === 'under' && !over) {
-        const now = lamp.open(UNDER, OVER, 2, 0.3);
-        if (now !== go || !told) {
-          go = now;
-          told = true;
-          goal(m, go ? GOAL.under_go : GOAL.under);
-        }
-        if (near(m, OVER, 4)) {
-          over = true;
-          goal(m, GOAL.bank);
-          m.mark('goal', on(m, SHORE), 'objective', LABEL.far, true);
-        } /* back to the bank: both ways are open again */ else if (near(m, BANK, 6)) {
-          way = '';
-          told = false;
+      if (way !== 'under') return near(m, SHORE, 5);
+      if (part === 'in') {
+        const q = men[0];
+        turn(q.i === 1 || q.busy, GOAL.under_go, GOAL.under);
+        if (under(m)) {
+          step('below', PILLAR, LABEL.under);
+          goal(m, GOAL.below);
+        } else if (near(m, BANK, 8)) {
+          /* both ways are open again */ way = '';
           D.heel();
           goal(m, GOAL.river);
           both();
+        }
+      } else if (part === 'below') {
+        if (under(m) && (dark += dt) > 1 && dark < 90) {
+          dark = 99;
+          /* both come to the parapet right over him */ for (const q of men) if (q.i === 0 && !q.busy) q.t = 0;
+          chat(m, BRIDGE.sock, BRIDGE.dry);
+        }
+        if (!past && near(m, PILLAR, 1.6)) {
+          past = true;
+          m.mark('goal', on(m, LEAVE), 'objective', LABEL.under);
+        }
+        if (near(m, LEAVE, 2.2)) step('out', OVER, LABEL.out);
+      } else if (part === 'out') {
+        if (near(m, LEAVE, 4)) turn(lamp.open(LEAVE, OVER, 4, 0.8), GOAL.leave_go, GOAL.leave);
+        if (near(m, OVER, 5)) {
+          step('away', SHORE, LABEL.far);
+          goal(m, GOAL.bank);
+          /* now nobody looks at the shallows: he comes through the water by himself */ void D.goTo(SHORE.x - 2, SHORE.z - 1, { run: true });
         }
       }
       return near(m, SHORE, 5);

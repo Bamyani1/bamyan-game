@@ -151,7 +151,7 @@ function strips(buf: ArrayBuffer, at: number, [o, n]: [number, number]) {
   return even(g);
 }
 
-/** A line on the skin from the nape to the withers, 5 cm to the left of the middle, where a hand lies: corners of the skin, and how thick the coat stands there. */
+/** A line on the skin from the nape to the withers, a little to the left of the middle, where a hand lies: corners of the skin, and how thick the coat stands there. */
 const NAPE = [0.5, 0.45, 0.4, 0.35, 0.3, 0.25],
   THICK = [0.012, 0.014, 0.018, 0.022, 0.024, 0.022],
   lines = new WeakMap<THREE.BufferGeometry, number[]>();
@@ -163,7 +163,7 @@ function nape(g: THREE.BufferGeometry) {
       let best = 0,
         top = -1e9;
       for (let i = 0; i < P.count; i++) {
-        const y = P.getY(i) - 4 * hypot(P.getX(i) - 0.05, P.getZ(i) - z);
+        const y = P.getY(i) - 4 * hypot(P.getX(i) - 0.025, P.getZ(i) - z);
         if (y > top) {
           top = y;
           best = i;
@@ -212,7 +212,7 @@ const pose = (o: Partial<Pose> = {}): Pose => {
 /** z and height of a paw beside its place when he stands, how far the bone above it leans, turn of the paw, and how far out to the side. */
 type Set4 = [number, number, number, number, number];
 const STILL: Record<Rest, { p: Pose; f: Set4; h: Set4 }> = {
-  stand: { p: pose({ neck1: 0.16, neck2: -0.02, head: 0.05, tail: -0.95, curl: 0.05 }), f: [0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0] },
+  stand: { p: pose({ neck1: 0.27, neck2: -0.18, head: 0.1, tail: -0.95, curl: 0.05 }), f: [0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0] },
   sit: {
     p: pose({ y: -0.425, z: -0.02, pitch: -0.86, loin: 0.06, back: 0.1, chest: 0.12, neck1: 0.42, neck2: 0.24, head: 0.02, tail: -0.16, curl: 0.02 }),
     f: [-0.045, 0, 0.03, 0, 0],

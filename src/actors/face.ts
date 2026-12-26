@@ -211,7 +211,7 @@ export function live(r: Rig, dt: number) {
       0.0085 * sm - m * 0.001 - 0.0052 * M.sad,
       -0.002 * sm + 0.0025 * ro,
     );
-    put(F.cheek[i], x * 0.0015 * sm, 0.0062 * (0.3 * sm + 0.7 * se) + 0.0022 * M.squint + 0.0015 * sn - 0.001 * M.sad, 0.0035 * (0.3 * sm + 0.7 * se));
+    put(F.cheek[i], x * 0.0015 * sm, 0.0062 * (0.6 * sm + 0.4 * se) + 0.0022 * M.squint + 0.0015 * sn - 0.001 * M.sad, 0.0035 * (0.6 * sm + 0.4 * se));
     put(L[3 + i], 0, 0.0018 * sm, 0);
   }
   put(F.nose, 0, sn * 0.0012, 0);

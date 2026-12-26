@@ -1,13 +1,19 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types';
-import type { Cry, Fighter } from '../combat/types';
+import type { Cry, Fighter, Soldier } from '../combat/types';
 import { partOne, type Action } from './action';
 import type { Fresh } from './fresh';
 import type { Mixer } from './mixer';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-/** Which cry of the fight is which voice; loading and "he is down" stay unspoken. */
-const VOICE: Partial<Record<Cry, ['call' | 'call_long' | 'call_hurt', number]>> = {
+declare module '../core/types' {
+  interface Events {
+    'combat:call': { by: Soldier; cry: string; text: string; hot: boolean };
+  }
+}
+type Voice = ['call' | 'call_long' | 'call_hurt', number];
+/** Which cry of the fight is which voice. */
+const VOICE: Record<Cry, Voice> = {
   who: ['call', 0.8],
   seen: ['call_long', 1],
   lost_him: ['call', 0.7],
@@ -17,12 +23,17 @@ const VOICE: Partial<Record<Cry, ['call' | 'call_long' | 'call_hurt', number]>> 
   grenade: ['call_long', 1.1],
   back: ['call_long', 0.9],
   clear: ['call', 0.8],
+  loading: ['call', 0.7],
+  down: ['call', 0.7],
 };
+/** What only a call with a text says. */
+const MORE: Record<string, Voice> = { run: ['call_long', 1.1], hold: ['call', 0.8], search: ['call', 0.6], give_up: ['call', 0.7] };
 const FAR = ['gun_auto', 'gun_machine', 'gun_rifle', 'gun_m4'];
 type Body = Fighter & { person?: { model: string } };
 
 /** The battle round the player, beyond the guns themselves: other fighting far off, men calling, cases on the ground, his own heart and breath. */
 export class Battle {
+  private called = false;
   private war = 0;
   private burst: { name: string; p: THREE.Vector3; left: number; t: number; gap: number } | null = null;
   private next = 3;
@@ -40,7 +51,13 @@ export class Battle {
   ) {
     g.on('combat:cry', ({ by, cry }) => {
       const v = VOICE[cry];
-      if (v) this.fresh.cry(by as Body, cry, v[0], v[1]);
+      if (v && !(this.called && by.side === 'them')) this.fresh.cry(by as Body, cry, v[0], v[1]);
+    });
+    // the voice comes with the text; from the first one on the bare cries of the enemy are no longer spoken
+    g.on('combat:call', ({ by, cry }) => {
+      const v = VOICE[cry as Cry] ?? MORE[cry] ?? VOICE.who;
+      this.called = true;
+      this.fresh.cry(by as Body, cry, v[0], v[1], true);
     });
     g.on('combat:hurt', ({ who, struck }) => {
       if (who.id === 'player' || g.time < this.painT || (struck !== 'down' && Math.random() < 0.4)) return;

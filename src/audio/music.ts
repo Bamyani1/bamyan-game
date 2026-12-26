@@ -44,6 +44,12 @@ export class Music {
     this.rest = 0;
     void this.turn();
   }
+  /** Forgets the pieces that do not play now. */
+  clear() {
+    const now = this.deck?.file;
+    for (const x of this.used) if (x !== now) this.m.drop(x);
+    this.used = now ? [now] : [];
+  }
   get playing() {
     return this.deck?.state ?? null;
   }
