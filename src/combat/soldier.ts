@@ -680,7 +680,7 @@ export class Man implements Soldier {
     if (this.knee || was) r.kneel = soft(this.knee);
     this.stance += ((still && this.up && !this.crouch ? 0.55 : 0) - stood) * (1 - exp(-7 * dt));
     if (this.stance < 0.01) this.stance = 0;
-    if (this.stance || stood) r.step = this.stance;
+    if (this.stance || stood) r.step = this.stance * (1 - r.bears.w);
     if (this.tame?.up && on) this.hands(r);
     if (!h) return;
     const away = !on || !!n.ride || !!n.aboard || n.floored;

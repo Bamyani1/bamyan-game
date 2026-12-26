@@ -1,12 +1,12 @@
 {
-  "note": "How everybody in the game steps: public/assets/characters/steps.bin, put on the game's skeleton by tools/characters/steps.py. Walking, running, turning, crouching and standing are made by Kimodo (tools/characters/kimodo.py asks for them, made.py puts them right, made.npz holds them); crawling is recorded. Player: src/actors/steps.ts, our own.",
+  "note": "How everybody in the game steps: public/assets/characters/steps.bin, put on the game's skeleton by tools/characters/steps.py. Walking, running, turning, crouching and standing are made by Kimodo (tools/characters/kimodo.py asks for them, made.py puts them right, made.npz holds them); crawling is recorded. With a rifle in his hands he steps with movements made for a rifle (gun.py asks for them, closes both hands around it and keeps them in gun.npz). Sitting down and getting up: public/assets/characters/settle.bin, built by settle.py from settle.npz. Player: src/actors/steps.ts, our own.",
   "sources": [
     {
       "name": "Kimodo-SOMA-RP-v1.2, the model that made the walking, running and crouching",
       "author": "NVIDIA",
       "licence": "NVIDIA Open Model License",
       "url": "https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2",
-      "used": "all movements of made.npz. Licensed by NVIDIA Corporation under the NVIDIA Open Model License; NVIDIA claims no ownership rights in what the model makes. Only the movements are in the game, not the model"
+      "used": "all movements of made.npz and gun.npz, and sitting down on the ground and getting up from it in settle.npz. Licensed by NVIDIA Corporation under the NVIDIA Open Model License; NVIDIA claims no ownership rights in what the model makes. Only the movements are in the game, not the model"
     },
     {
       "name": "Built with Meta Llama 3",
@@ -21,9 +21,16 @@
       "licence": "CC BY 3.0",
       "url": "https://accad.osu.edu/research/motion-lab/mocap-system-and-data",
       "used": "Male1 and Male2: crawling"
+    },
+    {
+      "name": "Microsoft Rocketbox Avatar Library: m_sit_down_chair_01, m_sit_stand_up_chair_01",
+      "author": "Microsoft",
+      "licence": "MIT",
+      "url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "used": "sitting down on a seat and getting up from it, in settle.npz"
     }
   ],
-  "changes": "Turned onto our skeleton, scaled to the length of its legs, feet held still where they stand. Made movements: in sharp turns the back and the hips come up over the same feet; crouched, the hips stay at one height, the back is bent alike and the elbows are at the ribs. Recorded crawling: heads that look at the ground lifted, taken over from the store of commit 4f0bff3e",
+  "changes": "Turned onto our skeleton, scaled to the length of its legs, feet held still where they stand. Made movements: in sharp turns the back and the hips come up over the same feet; crouched, the hips stay at one height, the back is bent alike and the elbows are at the ribs. With a rifle: the back a little more upright, the chest turned behind the rifle, the rifle laid where the hands carry it and both hands closed around it. Sitting: the feet stay on their places and the hips come down where the seat is. Recorded crawling: heads that look at the ground lifted, taken over from the store of commit 4f0bff3e",
   "before": {
     "note": "The store until December 2026, still built by the other commands of steps.py; none of it is in the game now",
     "from": [
