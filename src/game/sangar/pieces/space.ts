@@ -12,6 +12,7 @@ export interface Cover {
 export interface Lamp {
   at: P;
   y: number;
+  /** weaker than the usual 30, for a lamp close to a wall */ power?: number;
 }
 export interface Comer {
   /** here his own head takes over */ at: P;
