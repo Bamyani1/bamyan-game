@@ -17,7 +17,9 @@ export function bots() {
       const L = B.run().data.lamp, r = B.run().data.rifle, c = g.player.camera; if (L && !L.cut && r?.out && r.shots < 2 && g.time - (L.bot ??= g.time) < 9 /* else with his fists */ && !window.__loud && !n.guards.some((m) => m.n.hostile)) { hold(); low(t, true); const e = g.camera.position, x = L.lens.x - e.x, y = L.lens.y - e.y, z = L.lens.z - e.z; c.yaw = Math.atan2(x, z); c.pitch = Math.atan2(y, Math.hypot(x, z)); M.right = true; if (r.ready && r.guns?.k > 0.95) M.leftHit = true; return; } M.right = false;
       const men = n.guards.filter((m) => !m.n.down); if (!men.length || men.some((m) => m.n.hostile) || window.__loud) { low(t, false); return false; } low(t, true); const m = men.sort((a, b) => flat(a.n.position, g.player.position) - flat(b.n.position, g.player.position))[0].n, y = m.yaw; walk({ x: m.position.x - Math.sin(y) * 0.9, y: m.position.y, z: m.position.z - Math.cos(y) * 0.9 }, 'man', false, 0.4);
     },
-    's01_night/taken': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^(Pick up the glasses|Look under|Unlock)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); walk(q, 'taken' + Math.round(q.x * 3), false, 1); },
+    's01_night/taken': (t) => { const { g, B, hold, walk } = t, q = B.goal(); if (!q || flat(q, g.player.position) < 6) return hold(); low(t, false); walk(q, 'taken'); },
+    's01_night/store': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^Stand/.test(B.obj?.() ?? '')) tap('KeyC', 1); if (/^(Pick up the glasses|Feel under|Open the door)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); walk(q, 'store' + Math.round(q.x * 3), false, 1); },
+    's01_night/fire': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^Sit down/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
   });
 }
 export const limit = 600, half = 'bazaar', why = /doctor|help|Jan/;

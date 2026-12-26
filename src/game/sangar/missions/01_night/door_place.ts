@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Rig } from '../../../../actors/rig';
 import type { Run } from '../../../run';
-import { box, mats, mesh, once, rod, std } from '../../../life/things';
+import { box, canvasTex, mats, mesh, once, rod, std } from '../../../life/things';
 import { V } from '../../noise';
 export interface Spot {
   x: number;
@@ -11,6 +11,7 @@ export interface Spot {
 /** On the lane side of the brothers' house; the wall itself is found by a ray, because it stands a little askew. */
 export const HOUSE: Spot = { x: -45.4, z: -158.3, yaw: 1.3 },
   STORE: Spot = { x: -46.1, z: -154.7, yaw: 1.3 },
+  /** where Enayat's glasses fell */ LENS = { x: -43.3, z: -158.9 },
   /** where Latif can't run any more */ FAR = { x: -47.5, z: -178 };
 /** So far out from a wall, so far to the left as seen by who stands with his back to it. */
 export const from = (d: Spot, f: number, s: number, yaw = 0) => ({
@@ -29,15 +30,62 @@ export function wall(m: Run, d: Spot): Spot {
   /* the clay stands out a little before what one bumps into */ return from({ x: (a.x + b.x) / 2, z: d.z, yaw }, 0.1, 0, yaw);
 }
 const black = once(() => std(0x050403, 1));
+/** The passage behind the front door, painted: a lamp on a shelf, clay walls, a carpet. */
+const passage = () => {
+  const t = canvasTex(192, 384, (x) => {
+    x.fillStyle = '#150b05';
+    x.fillRect(0, 0, 192, 384);
+    const wall = x.createRadialGradient(128, 118, 4, 128, 130, 190);
+    wall.addColorStop(0, '#ffd79a');
+    wall.addColorStop(0.1, '#e09a4e');
+    wall.addColorStop(0.42, '#7a4520');
+    wall.addColorStop(1, '#1c0e06');
+    x.fillStyle = wall;
+    x.fillRect(38, 36, 116, 262);
+    /* side walls and floor run towards the back */ const side = (a: number, b: number, c: string) => {
+      x.fillStyle = c;
+      x.beginPath();
+      x.moveTo(a, 0);
+      x.lineTo(b, 36);
+      x.lineTo(b, 298);
+      x.lineTo(a, 384);
+      x.fill();
+    };
+    side(0, 38, '#3a1f0e');
+    side(192, 154, '#1b0d06');
+    x.fillStyle = '#2c170b';
+    x.beginPath();
+    x.moveTo(0, 384);
+    x.lineTo(38, 298);
+    x.lineTo(154, 298);
+    x.lineTo(192, 384);
+    x.fill();
+    x.fillStyle = '#4a1510';
+    x.beginPath();
+    x.moveTo(44, 384);
+    x.lineTo(70, 298);
+    x.lineTo(124, 298);
+    x.lineTo(150, 384);
+    x.fill();
+    x.fillStyle = '#20110a';
+    x.fillRect(104, 134, 46, 5);
+    x.fillStyle = '#fff2cf';
+    x.beginPath();
+    x.ellipse(128, 120, 5, 11, 0, 0, 7);
+    x.fill();
+  });
+  return std(0x000000, 1, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0 });
+};
 export interface Door {
   at: Spot;
   leaf: THREE.Group;
+  /** what one sees through it */ in: THREE.MeshStandardMaterial;
   step: THREE.Mesh;
   key: THREE.Group;
   y: number;
 }
 /** A plank door in the clay wall, 0.95 m wide, that opens to the lane, and a stone step before it. */
-export function doorway(m: Run, d: Spot, open = 0): Door {
+export function doorway(m: Run, d: Spot, o1: { open?: number; lit?: boolean } = {}): Door {
   const g = m.g,
     M = mats(),
     o = new THREE.Group(),
@@ -46,12 +94,13 @@ export function doorway(m: Run, d: Spot, open = 0): Door {
     y = g.world.floorAt(d.x + Math.sin(d.yaw) * 0.5, d.z + Math.cos(d.yaw) * 0.5);
   o.position.set(d.x, y, d.z);
   o.rotation.y = d.yaw;
-  mesh(box(W, H, 0.06), black(), 0, 0.12 + H / 2, 0.11, o);
+  const inside = o1.lit ? passage() : black();
+  mesh(box(W, H, 0.06), inside, 0, 0.12 + H / 2, 0.11, o);
   for (const s of [-1, 1]) mesh(box(0.13, H + 0.1, 0.32), M.wood, s * (W / 2 + 0.06), 0.1 + H / 2, 0.06, o);
   mesh(box(W + 0.5, 0.16, 0.36), M.wood, 0, H + 0.2, 0.06, o);
   const leaf = new THREE.Group();
   leaf.position.set(W / 2, 0.13, 0.17);
-  leaf.rotation.y = open;
+  leaf.rotation.y = o1.open ?? 0;
   for (let i = 0; i < 5; i++) mesh(box(W / 5 - 0.012, H - 0.04, 0.035), M.wood, -W * (0.1 + i * 0.2), H / 2, 0, leaf);
   for (const h of [0.3, 1.6]) mesh(box(W - 0.06, 0.13, 0.03), M.wood, -W / 2, h, 0.03, leaf);
   mesh(box(0.05, 0.2, 0.03), M.iron, -W + 0.1, 0.98, 0.035, leaf);
@@ -67,7 +116,7 @@ export function doorway(m: Run, d: Spot, open = 0): Door {
   g.scene.add(o);
   g.engine.adopt(o);
   m.after(() => o.removeFromParent());
-  return { at: d, leaf, step, key, y };
+  return { at: d, leaf, in: inside, step, key, y };
 }
 /** The glasses of the engineer: thick round lenses in a dark frame. They look along +z. */
 export function glasses() {
@@ -122,6 +171,23 @@ export function lean(r: Rig, root: THREE.Object3D, yaw: number, post: THREE.Vect
   P.f.set(0.25, 0.95, 0.15).normalize();
   P.n.set(x, 0, z).normalize();
   P.grip = 0.15;
+}
+/** One hand round the upper arm of whoever walks beside him, as long as it is within reach; `i` 0 is the left. */
+export function grips(r: Rig, root: THREE.Object3D, yaw: number, arm: THREE.Vector3, i: 0 | 1) {
+  a.copy(arm).sub(root.position);
+  const s = Math.sin(yaw),
+    c = Math.cos(yaw),
+    x = a.x * c - a.z * s,
+    z = a.x * s + a.z * c,
+    P = r.palms[i],
+    e = i ? -1 : 1,
+    far = Math.hypot(x, z);
+  P.w += ((x * e > 0.1 && far < 0.85 ? 1 : 0) - P.w) * 0.12;
+  P.dir = 1;
+  P.p.set(x - e * 0.05, a.y, z);
+  P.f.set(e * 0.35, 0.25, 0.9).normalize();
+  P.n.set(e, 0, 0);
+  P.grip = 0.6;
 }
 /** Both hands hold a small thing in the lap and turn it. */
 export function turns(r: Rig, o: THREE.Object3D, t: number) {
