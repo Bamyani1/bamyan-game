@@ -34,12 +34,6 @@ type Look = ConstructorParameters<typeof Man>[1];
   /** what the gun truck bears: about three magazines, a third of that counts while it drives */ PLATES = 900,
   /** above this it was the gas bottle */ BLAST = 150,
   /** of a bullet at the man behind the gun; he has 150 */ TOUGH = 0.45,
-  /** the first two tries: they aim quicker and hit more often than elsewhere, for he has cover on every side */ FIRST = {
-    ...HOT,
-    react: 0.6,
-    hit: 1.55,
-    gap: 0.65,
-  },
   /** the lamps from the far end of the road to the crate, by their place in LAMPS */ ROW = [1, 0, 3, 2, 4, 5];
 /** The cover and the lamps of the post: they stand there all night. */
 function place(m: Run): Built {
@@ -150,7 +144,7 @@ function waves(m: Run, b: Built, kind: boolean) {
   S.rally(P);
   return new Waves(m, s, {
     place: b,
-    rules: kind ? KIND : FIRST,
+    rules: kind ? KIND : HOT,
     kind,
     here: { men: up.map(foe), awake },
     man: (c, i) => {
@@ -240,7 +234,7 @@ export const truck: Step = {
       b = place(m);
     open(n);
     n.squad.hot = true;
-    /* one of theirs had a bandage on him */ n.mend.least(1);
+    n.mend.least(1);
     b.lamps.forEach((l, i) => l.k < 1 && b.glow(i, 1));
     m.tip = LOST.truck;
     n.squad.saw(P.position);
