@@ -518,5 +518,20 @@
   "author": "Vrymaa",
   "link": "https://freesound.org/s/797581/",
   "licence": "CC0 1.0"
+ },
+ "teahouse": {
+  "item": "aporee_69630_81072",
+  "file": "IranIspahantchaikhane.mp3",
+  "title": "Ispahan, Ispahan, Iran - In a tchaikane (tea house) near the Ispahan Mosquee",
+  "author": "runningshine",
+  "link": "https://archive.org/details/aporee_69630_81072",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "frying": {
+  "url": "https://cdn.freesound.org/previews/197/197997_84709-hq.mp3",
+  "title": "080101-004 lamb chops sizzling.wav",
+  "author": "martian",
+  "link": "https://freesound.org/s/197997/",
+  "licence": "CC0 1.0"
  }
 }
