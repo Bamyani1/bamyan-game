@@ -1,19 +1,20 @@
-// Plays scenes through the game's own mixer and the listeners of src/audio, without the game, and measures what comes out: node tools/qa/sound.mjs <outdir> [scenes|all] [--v=old,new] [--place=street,valley,room] [--mp3]
+// Plays scenes through the game's own mixer and the listeners of src/audio, without the game, and measures what comes out: node tools/qa/sound.mjs <outdir> [scenes|all] [--v=new,old] [--mission=s01_night] [--place=street,valley,room] [--mp3]
+//   v=old: his gun as those missions play it that do not know the new one yet
 //   shot    his gun six times, then a burst of 12      foe    the same gun 10, 20, 30, 60 m away      men    a running soldier 5, 10, 20, 25 m away
 //   calls   shouts at 10 and 20 m      hits   what he hits, last man      gaits   crouch, walk, run, sprint      hands   loading, draw, raise, rattle
 //   body    vault, climb, land, kneel      things   radio, brakes, lamp      fight   20 s, four men, he runs and shoots      last   the last man falls, 6 s
 // Loudness: K-weighted, the loudest tenth of a second (LUFS), without the bed; "over" is above the night bed of the same version. Nobody hears anything here: it says how loud and how different, never how good.
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
 const args = process.argv.slice(2), opt = (n, d) => args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d, [out = '/tmp/sound/bench', want = 'shot'] = args.filter((a) => !a.startsWith('--')), mp3 = args.includes('--mp3');
-const ALL = ['shot', 'foe', 'men', 'calls', 'hits', 'gaits', 'hands', 'body', 'things', 'fight', 'last'], names = want === 'all' ? ALL : want.split(','), versions = opt('v', 'old,new').split(','), places = opt('place', 'street').split(','); fs.mkdirSync(out, { recursive: true });
+const ALL = ['shot', 'foe', 'men', 'calls', 'hits', 'gaits', 'hands', 'body', 'things', 'fight', 'last'], names = want === 'all' ? ALL : want.split(','), versions = opt('v', 'new').split(','), places = opt('place', 'street').split(','), mission = opt('mission', 's01_night'); fs.mkdirSync(out, { recursive: true });
 
 const PAGE = `<!doctype html><meta charset="utf-8"><title>sound</title><script type="module">
 let red = null; const mk = AudioContext.prototype.createDynamicsCompressor; AudioContext.prototype.createDynamicsCompressor = function () { return (red = mk.call(this)); };
 let seed = 7; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-const THREE = await import('three'), { create } = await import('/src/audio/index.ts'), { next } = await import('/src/core/next.ts');
-const W = 'class R extends AudioWorkletProcessor{constructor(){super();this.b=[]}process(i){const n=i[0],m=i[1],f=new Float32Array(512);for(let k=0;k<128;k++){f[k*4]=n[0]?.[k]??0;f[k*4+1]=n[1]?.[k]??n[0]?.[k]??0;f[k*4+2]=m[0]?.[k]??0;f[k*4+3]=m[1]?.[k]??m[0]?.[k]??0}this.b.push(f);if(this.b.length>=64){const o=new Float32Array(64*512);this.b.forEach((x,j)=>o.set(x,j*512));this.port.postMessage([currentTime,o],[o.buffer]);this.b=[]}return true}}registerProcessor("rec",R)';
+const THREE = await import('three'), { create } = await import('/src/audio/index.ts');
+const fresh = new URLSearchParams(location.search).get('v') !== 'old', W = 'class R extends AudioWorkletProcessor{constructor(){super();this.b=[]}process(i){const n=i[0],m=i[1],f=new Float32Array(512);for(let k=0;k<128;k++){f[k*4]=n[0]?.[k]??0;f[k*4+1]=n[1]?.[k]??n[0]?.[k]??0;f[k*4+2]=m[0]?.[k]??0;f[k*4+3]=m[1]?.[k]??m[0]?.[k]??0}this.b.push(f);if(this.b.length>=64){const o=new Float32Array(64*512);this.b.forEach((x,j)=>o.set(x,j*512));this.port.postMessage([currentTime,o],[o.buffer]);this.b=[]}return true}}registerProcessor("rec",R)';
 const wait = (ms) => new Promise((f) => setTimeout(f, ms)), on = {}, V = (x, y, z) => new THREE.Vector3(x, y, z);
-const g = window.g = { q: new URLSearchParams(location.search), assets: { base: '/assets/' }, settings: { master: 0.8, music: 0.6, action: 0.6, sfx: 0.9 }, time: 0, paused: false, started: true, sky: { time: 1, snow: 0, look: {} }, physics: null, missions: { active: 's02_latif' }, npcs: { list: [] },
+const g = window.g = { q: new URLSearchParams(location.search), assets: { base: '/assets/' }, settings: { master: 0.8, music: 0.6, action: 0.6, sfx: 0.9 }, time: 0, paused: false, started: true, sky: { time: 1, snow: 0, look: {} }, physics: null, missions: { active: new URLSearchParams(location.search).get('m') }, npcs: { list: [] },
   world: { heightAt: () => 0, surfaceAt: () => 'asphalt' }, camera: new THREE.PerspectiveCamera(), player: { position: V(0, 0, 0), velocity: V(0, 0, 0), health: 100, maxHealth: 100, stamina: 100, state: 'foot', vehicle: null },
   on(k, f) { (on[k] ??= new Set()).add(f); return () => on[k].delete(f); }, emit(k, e) { for (const f of on[k] ?? []) f(e); } };
 g.camera.position.set(0, 1.62, 0); g.camera.updateMatrixWorld();
@@ -25,17 +26,17 @@ let last = performance.now(); setInterval(() => { const n = performance.now(), d
 m.shot = (n, ...a) => { const now = m.ctx.currentTime, was = pool().map((c) => [c, c.src, c.end]), ok = inner(n, ...a); if (!n.endsWith('_tail') && !n.endsWith('_far')) add(tell.asked, n); if (!ok) { add(tell.silent, n); if (tell.why.length < 40) tell.why.push(n + '@' + now.toFixed(2)); } for (const [c, s, e] of was) if (s && c.src !== s && e > now + 0.05) add(tell.cut, names.get(s) ?? '?'); for (const c of pool()) if (c.src && !names.has(c.src)) names.set(c.src, n); return ok; };
 const SPACE = { valley: [0, 0, 0, 0, 0, 0], street: [0, 0, 0, 0, 0, 0.8], room: [0, 0, 1, 0.6, 1, 0] }, NIGHT = [['wind', 0.5], ['crickets', 0.2], ['leaves', 0.12]], DAY = [['wind', 0.4], ['bazaar', 1]];
 const P = (d, a = 0.78, y = 1.4) => V(Math.sin(a) * d, y, -Math.cos(a) * d), at = V(0.2, 1.45, -0.6), rnd = (a, b) => a + Math.random() * (b - a);
-const K = { next, g, m, P, at, wait, V, rnd, play: (n, o) => g.audio.play(n, o), mark: null, old: () => !next.on,
-  me: () => (next.on ? K.play('own_ak', { pos: at }) : K.play('gun_auto', { pos: at })), tick: (last) => (next.on ? K.play(last ? 'own_hit_last' : 'own_hit') : K.play(last ? 'hit_down' : 'hit_tick', { vol: 0.5 })),
+const K = { g, m, P, at, wait, V, rnd, play: (n, o) => g.audio.play(n, o), mark: null,
+  me: () => (fresh ? K.play('own_ak', { pos: at }) : K.play('gun_auto', { pos: at })), tick: (last) => (fresh ? K.play(last ? 'own_hit_last' : 'own_hit') : K.play(last ? 'hit_down' : 'hit_tick', { vol: 0.5 })),
   man: (i, pos) => { while (g.npcs.list.length < i) K.man(g.npcs.list.length, P(200)); const n = (g.npcs.list[i] ??= { model: 'man', position: V(0, 0, 0), foe: true, down: false }); n.position.copy(pos).setY(0); return n; },
-  step: (i, pos, run = true, surface = 'asphalt') => { const n = K.man(i, pos); if (Math.hypot(pos.x, pos.z) < (next.on ? 25.1 : 14)) g.emit('footstep', { pos: n.position.clone(), surface, run, player: false }); },
-  gait: (k, surface = 'asphalt') => g.emit('footstep', { pos: V(0, 0, 0), surface, run: k === 'run' || k === 'sprint', player: true, ...(next.on ? { gait: k } : {}) }),
+  step: (i, pos, run = true, surface = 'asphalt') => { const n = K.man(i, pos); if (Math.hypot(pos.x, pos.z) < 25.1) g.emit('footstep', { pos: n.position.clone(), surface, run, player: false }); },
+  gait: (k, surface = 'asphalt') => g.emit('footstep', { pos: V(0, 0, 0), surface, run: k === 'run' || k === 'sprint', player: true, gait: k }),
   bed: (d) => (d ? DAY : NIGHT).map(([n, v]) => m.loop(n, { vol: v })) };
 window.play = async (code, place, bed) => {
   g.emit('next:change', {}); m.space(...SPACE[place]); g.audio.music(null); g.audio.action?.(null); seed = 7; const beds = bed ? K.bed(bed === 'day') : []; await wait(bed ? 1600 : 700); m.space(...SPACE[place]);
   Object.assign(tell, { asked: {}, silent: {}, cut: {}, why: [] }); if (m.lost) m.lost.clear?.(); const marks = [], lim = [], t0 = m.ctx.currentTime; let top = 0; K.mark = (n) => marks.push([n, m.ctx.currentTime]); K.shut = async () => { for (const b of beds) b.stop(0.1); };
   const eye = setInterval(() => { lim.push([m.ctx.currentTime, red.reduction]); top = Math.max(top, (m.all ?? m.ch).filter((c) => c.src && c.end > m.ctx.currentTime).length); }, 10);
-  rec = []; take = true; await new Function('K', 'const {g,m,P,at,wait,V,rnd,play,mark,me,tick,man,step,gait,next}=K;return (async()=>{' + code + '})()')(K); await wait(500); take = false; clearInterval(eye); for (const b of beds) b.stop(0.1); g.npcs.list.length = 0;
+  rec = []; take = true; await new Function('K', 'const {g,m,P,at,wait,V,rnd,play,mark,me,tick,man,step,gait}=K;return (async()=>{' + code + '})()')(K); await wait(500); take = false; clearInterval(eye); for (const b of beds) b.stop(0.1); g.npcs.list.length = 0;
   const start = rec[0][0], n = rec.reduce((a, x) => a + x[1].length, 0), all = new Float32Array(n); let i = 0; for (const x of rec) { all.set(x[1], i); i += x[1].length; } const first = start - 64 * 128 / m.ctx.sampleRate, u = new Uint8Array(all.buffer), s = []; for (let k = 0; k < u.length; k += 32768) s.push(String.fromCharCode.apply(null, u.subarray(k, k + 32768)));
   return { b: btoa(s.join('')), marks: marks.map(([n, t]) => [n, t - first]), lim: lim.map(([t, v]) => [t - first, v]), tell, top, gaps: rec.slice(1).filter((x, k) => x[0] - rec[k][0] > 0.21).length, rate: m.ctx.sampleRate };
 };
@@ -84,7 +85,7 @@ const srv = await createServer({ root: path.resolve(import.meta.dirname, '../..'
 try {
   for (const v of versions) {
     const p = await b.newPage(); p.on('pageerror', (e) => console.log('PAGEERROR', e.message)); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/404/.test(m.text())) console.log(v, m.text().slice(0, 200)); });
-    await p.goto(`${srv.resolvedUrls.local[0]}sound-bench?qa&try=post&v=${v}`); await p.waitForFunction('document.title==="ready"', null, { timeout: 90000 });
+    await p.goto(`${srv.resolvedUrls.local[0]}sound-bench?qa&m=${mission}&v=${v}`); await p.waitForFunction('document.title==="ready"', null, { timeout: 90000 });
     const files = await p.evaluate('fetched()'); console.log(`${v}: ${files.length} files loaded before the fight, ${(files.reduce((a, f) => a + f[1], 0) / 1048576).toFixed(2)} MB`); if (args.includes('--files')) console.log(files.map((f) => f[0].replace('.m4a', '') + ' ' + Math.round(f[1] / 1024)).join(', '));
     const run = async (name, place, bed) => { const t0 = Date.now(), r = await p.evaluate(([c, pl, bd]) => play(c, pl, bd), [SCENES[name] ?? `mark('bed');await wait(5000);`, place, bed]), x = new Float32Array(new Uint8Array(Buffer.from(r.b, 'base64')).buffer); return { ...r, b: null, x, secs: (Date.now() - t0) / 1000 }; };
     const bedRun = await run('bed', 'street', 'night'), day = await run('bed', 'street', 'day'), floor = {}; for (const [k, q] of [['night', bedRun], ['day', day]]) floor[k] = flat(weigh(q.x, 4, 0), q.marks[0][1], q.marks[0][1] + 4.5); console.log(`${v}: night bed ${one(floor.night)} LUFS, day bed ${one(floor.day)}`);
