@@ -561,7 +561,8 @@ export class Play {
     if (!A && link.cam.into > 0.001) {
       const I = this.eye,
         p = pitch + this.c.own.nod;
-      I.p.copy(s.world).add(link.gun.lean).sub(R).applyAxisAngle(UP, -turn);
+      I.p.copy(this.c.own.eye).add(link.gun.lean).sub(R).applyAxisAngle(UP, -turn);
+      /* the big ones lie lower from the hip, or they hide half the picture */ if (w.gun.weight > 7) I.p.y -= 0.075 * (1 - soft(H.s));
       I.dir.set(Math.sin(yaw - turn) * Math.cos(p), Math.sin(p), Math.cos(yaw - turn) * Math.cos(p));
       I.k = link.cam.into;
       H.eye = I;
@@ -597,7 +598,7 @@ export class Play {
     else this.arms?.hang(false);
     this.g.engine.focus.near = A || !w || s.glass || w.gun.aim.scope ? 0 : C.into * soft(w.held.s);
     /* he is seen from outside until the view is about to enter his head */ const r = this.P.rig,
-      inside = !A && !!w && foot && !s.busy && C.into > 0 && this.g.camera.position.distanceTo(_a.copy(C.eye).add(link.gun.lean)) < 0.5;
+      inside = !A && !!w && foot && !s.busy && C.into > 0 && this.g.camera.position.distanceTo(_a.copy(c.own.eye).add(link.gun.lean)) < 0.5;
     if (r) s.strip(r, inside, s.glass <= 0.45);
     this.show(w && foot && !s.busy && (c.tight || c.first) ? w : null);
     if (this.due && w) this.shoot(w, show);
