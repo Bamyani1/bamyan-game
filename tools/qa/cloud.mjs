@@ -14,9 +14,9 @@ if (!run) {
 console.log(`https://github.com/${REPO}/actions/runs/${run}`);
 const all = () => { const l = []; for (let p = 1; ; p++) { const j = gh(`repos/${REPO}/actions/runs/${run}/jobs?per_page=100&page=${p}`).jobs; l.push(...j); if (j.length < 100) return l; } };
 const told = new Set(), bad = []; for (;;) {
-  const r = gh(`repos/${REPO}/actions/runs/${run}`), jobs = all();
+  let r, jobs; try { r = gh(`repos/${REPO}/actions/runs/${run}`); jobs = all(); } catch (e) { /* all threads share 5000 questions an hour */ if (!/rate limit/.test(`${e.stdout}${e.stderr}`)) throw e; await nap(120); continue; }
   for (const j of jobs) if (j.status === 'completed' && !told.has(j.id)) { told.add(j.id); const ok = j.conclusion === 'success'; if (!ok) bad.push(j.name); console.log(ok ? 'PASS  ' : 'FAILED', j.name, Math.round((Date.parse(j.completed_at) - Date.parse(j.started_at)) / 1000) + ' s'); for (const a of gh(`repos/${REPO}/check-runs/${j.id}/annotations`)) if (/^(try|touched)/.test(a.message)) console.log((ok && /^try/.test(a.message) ? '         passed only at the second try. ' : '         ') + a.message.slice(0, 900)); }
   if (r.status === 'completed') {
     if (mac) for (const a of gh(`repos/${REPO}/actions/runs/${run}/artifacts`).artifacts) { const zip = path.join(os.tmpdir(), `out-${run}.zip`); fs.mkdirSync(to, { recursive: true }); fs.writeFileSync(zip, execFileSync('gh', ['api', `repos/${REPO}/actions/artifacts/${a.id}/zip`], { maxBuffer: 1 << 29 })); execFileSync('unzip', ['-oq', zip, '-d', to]); console.log(fs.readFileSync(path.join(to, 'log.txt'), 'utf8').slice(0, 3000), 'in', to, fs.readdirSync(to).join(' ')); }
-    console.log(bad.length || r.conclusion !== 'success' ? 'FAILED: ' + bad.join(', ') : 'ALL PASS'); process.exit(bad.length || r.conclusion !== 'success' ? 1 : 0); } await nap(15);
+    console.log(bad.length || r.conclusion !== 'success' ? 'FAILED: ' + bad.join(', ') : 'ALL PASS'); process.exit(bad.length || r.conclusion !== 'success' ? 1 : 0); } await nap(30);
 }
