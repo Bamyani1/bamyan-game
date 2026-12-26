@@ -121,7 +121,8 @@ export class Torch {
       /* it dazzles only whoever it points at */ to.subVectors(c, lens).normalize();
       const at = Math.max(0, to.dot(dir));
       l.flash(lens, 0.03, TONES.beam, 1.5 * Math.min(1, at * 4));
-      l.lamp(lens, 0.12 + 0.5 * at ** 8, TONES.beam, 0.25 * at + 1.1 * at ** 6);
+      /* before the sight and the barrel, so that they cut nothing out of it */ if (at > 0)
+        l.lamp(from.copy(lens).addScaledVector(to, 0.12), 0.16 + 0.6 * at ** 8, TONES.beam, 0.3 * at + 1.3 * at ** 6);
     }
     if (w) {
       const r = 0.12 + Math.max(0, far) * 0.115;
@@ -131,7 +132,7 @@ export class Torch {
     }
     if (lamp) {
       /* what it falls on throws light back at everything round it */ const near = Math.min(1.1, Math.max(0.35, far * 0.5));
-      lamp.pos.copy(w ? w.point : from.addScaledVector(dir, 11)).addScaledVector(dir, w ? -near : 0);
+      lamp.pos.copy(w ? w.point : from.copy(lens).addScaledVector(dir, 11)).addScaledVector(dir, w ? -near : 0);
       lamp.k += ((w ? 0.42 * near : 0.25) - lamp.k) * (1 - Math.exp(-10 * dt));
     }
     if (this.done && (this.hit -= dt) <= 0) {

@@ -35,4 +35,32 @@ const at = (spot) => ({
     return { t: g.time, he: q && q.position.toArray(), hp: g.player.health };
   },
 });
-export const moments = { nook: at('-317,-163.3,0'), round: at('-321.5,-163.5,0'), up: at('-321.5,-163.5,1') };
+/** Two of the men with rifles, from eight metres and from two, from the front, the side and behind. */
+const men = {
+  query: 'qa&god&mission=s01_night&step=4',
+  secs: 16,
+  wait(g) {
+    return !!g.missions.run?.data?.patrol && !!g.player.rig;
+  },
+  set() {},
+  play(g, s) {
+    const k = g.missions.run.data.patrol?.men[Math.floor(s / 8)],
+      P = g.player;
+    if (!k) return;
+    P.crouching = true;
+    const u = s % 8,
+      a = k.n.yaw + [0, 1.4, 2.8, 0.3][Math.floor(u / 2)],
+      r = u % 2 < 1 ? 8 : 2.2,
+      p = k.n.position;
+    if (Math.floor(s * 4) !== window.__n) P.teleport(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, a + Math.PI);
+    window.__n = Math.floor(s * 4);
+    P.camera.yaw = a + Math.PI;
+    P.camera.pitch = -0.05;
+  },
+};
+export const moments = {
+  men,
+  nook: at('-317,-163.3,0'),
+  round: at('-321.5,-163.5,0'),
+  up: at('-321.5,-163.5,1'),
+};

@@ -53,7 +53,7 @@ html:not(.dari) .fa{display:none!important}
 .b-obj .fa,.b-toast .fa,.b-mk .fa{width:max-content;max-width:100%}.b-obj>.fa{font-size:1.02rem;line-height:1.6;margin-top:0;color:#f0e6d0}.b-obj>b+.fa{font-weight:600;font-size:1.14rem;color:#fff}.b-meter .fa{display:block;font-weight:500;font-size:.98rem;line-height:1.6}#ui .b-toast b.fa{font:600 1.06rem/1.6 Vazirmatn}.b-toast>span.fa{font-size:1rem;line-height:1.6;margin-top:.15rem;color:#e8dcc2}.b-prompt .fa{font-size:1.14rem;color:#f0e6d0}.b-mk .fa{font-weight:500;font-size:.95rem;line-height:1.4}.b-banner p.fa{font:500 1.2rem/1.7 Vazirmatn;color:#e5d6b6}.b-banner .go .fa{font:500 1.05rem/1.4 Vazirmatn;color:#e5d6b6}
 .b-meter{margin-top:.6rem;font-weight:700;font-size:1rem}
 .b-meter div{height:.42rem;width:13rem;margin-top:.25rem;background:rgba(26,20,17,.7);outline:.1rem solid rgba(234,223,201,.75)}
-.b-meter div i{display:block;height:100%;background:${C.ochre};transform-origin:left}
+.b-obj.big .b-meter div{margin-left:auto;margin-right:auto}.b-meter div i{display:block;height:100%;background:${C.ochre};transform-origin:left}
 .b-beat{position:absolute;left:50%;bottom:22%;width:17rem;height:.9rem;margin-left:-8.5rem;background:rgba(26,20,17,.7);outline:.1rem solid rgba(234,223,201,.75)}
 .b-beat i{position:absolute;top:0;bottom:0;right:0;width:24%;background:${C.ochre};opacity:.75}
 .b-beat b{position:absolute;top:-.35rem;bottom:-.35rem;width:.28rem;margin-left:-.14rem;background:#fff6e2;left:calc(var(--k)*100%)}

@@ -16,6 +16,15 @@ export const TONES = {
   spark: [1.1, 0.85, 0.5] as Tone,
   lamp: [1, 0.8, 0.46] as Tone,
 };
+/** The shine round a lamp: how far from its middle, and how bright. The eye sees an edge in the dark long before the numbers do, so it ends very faintly. */
+const HALO = [
+  [0.1, 0.6],
+  [0.22, 0.27],
+  [0.38, 0.1],
+  [0.56, 0.035],
+  [0.78, 0.008],
+  [1, 0],
+];
 /** Rays in a field of light, less one. */
 export const FAN = 14;
 export class Glow {
@@ -216,15 +225,12 @@ export class Glow {
   }
   /** A lamp that faces the eye: a bright middle that dies away without an edge. */
   lamp(p: V3, r: number, t: Tone, k: number) {
-    const N = 14;
-    if (k <= 0.004 || this.full(N * 3 + 1, N * 5)) return;
+    const N = 20,
+      M = HALO.length;
+    if (k <= 0.004 || this.full(N * M + 1, N * (M * 2 - 1))) return;
     const e = this.g.camera.matrixWorld.elements,
       o = this.v(p.x, p.y, p.z, t, k);
-    for (const [u, b] of [
-      [0.25, 0.42],
-      [0.55, 0.1],
-      [1, 0],
-    ])
+    for (const [u, b] of HALO)
       for (let i = 0; i < N; i++) {
         const c = Math.cos((i / N) * Math.PI * 2) * r * u,
           s = Math.sin((i / N) * Math.PI * 2) * r * u;
@@ -233,7 +239,8 @@ export class Glow {
     for (let i = 0; i < N; i++) {
       const n = (i + 1) % N;
       this.tri(o, o + 1 + i, o + 1 + n);
-      for (const q of [o + 1, o + 1 + N]) {
+      for (let j = 0; j < M - 1; j++) {
+        const q = o + 1 + j * N;
         this.tri(q + i, q + N + i, q + n);
         this.tri(q + n, q + N + i, q + N + n);
       }
@@ -286,6 +293,29 @@ export class Glow {
       this.v(q.x - r.x, q.y - r.y, q.z - r.z, t, 0);
     }
     for (let j = 0; j < 2; j++) {
+      this.tri(o + j, o + j + 1, o + j + 3);
+      this.tri(o + j + 1, o + j + 4, o + j + 3);
+    }
+  }
+  /** A bullet in the dark: a short thread of light on its way from a to b, `u` 0 .. 1. Close to the eye it stays thin. */
+  bullet(a: V3, b: V3, u: number) {
+    if (this.full(9, 8)) return;
+    const c = this.g.camera.position,
+      o = this.n;
+    this.right.subVectors(b, a).cross(this.a.subVectors(a, c)).normalize();
+    for (const [v, f] of [
+      [u - 0.3, 0],
+      [u - 0.05, 0.5],
+      [u, 0],
+    ]) {
+      const p = this.up.lerpVectors(a, b, Math.max(0, Math.min(1, v))),
+        w = 0.0035 * Math.max(1, Math.min(5, p.distanceTo(c))),
+        r = this.right;
+      this.v(p.x + r.x * w, p.y + r.y * w, p.z + r.z * w, TONES.fire, 0);
+      this.v(p.x, p.y, p.z, TONES.fire, f);
+      this.v(p.x - r.x * w, p.y - r.y * w, p.z - r.z * w, TONES.fire, 0);
+    }
+    for (const j of [0, 1, 3, 4]) {
       this.tri(o + j, o + j + 1, o + j + 3);
       this.tri(o + j + 1, o + j + 4, o + j + 3);
     }
