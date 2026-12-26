@@ -739,6 +739,16 @@ export class Rig {
   /** Shuts the eyes once, now. */ blink() {
     if (this.bt > 0.3) this.bt = 0;
   }
+  /** What is left of the last pose may push a knee through: it stops when the leg is straight. */
+  private straight() {
+    for (const i of [this.key.L_Calf, this.key.R_Calf]) {
+      const n = i < 0 ? undefined : this.lib.idx.get(this.def.bones[i].name);
+      if (n === undefined) continue;
+      const d = qb.copy(this.def.bones[i].quat).invert().multiply(qa.fromArray(this.pose, n * 4)),
+        over = 2 * Math.atan2(d.w < 0 ? -d.z : d.z, Math.abs(d.w)) - 0.05;
+      if (over > 0) qa.multiply(qb.set(0, 0, -Math.sin(over / 2), Math.cos(over / 2))).toArray(this.pose, n * 4);
+    }
+  }
   /** From a clip over to the recorded steps, or back. */
   private blend(T: Steps, w: number) {
     const P = this.pose,
@@ -746,6 +756,7 @@ export class Rig {
       to = (this.stepBone ??= Int16Array.from(T.s.bones, (n) => this.lib.idx.get(n) ?? -1));
     K.set(P);
     T.write(P, to);
+    this.straight();
     this.px += (T.hx - this.px) * w;
     this.py += (T.hy - this.py) * w;
     this.pz += (T.hz - this.pz) * w;
@@ -857,6 +868,7 @@ export class Rig {
     if (T && sw >= 1 && cw < 0.999) {
       this.sample(L.get('idle'), this.idleT, 1, null, coarse);
       T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1)));
+      this.straight();
       if (this.manner > 0) {
         /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, this.manner * (1 - mv), L.upper, coarse);
         this.sample(L.get(this.idle), this.idleT, this.manner * (1 - this.swing) * mv, L.arms, coarse);
@@ -1931,7 +1943,11 @@ export class Rig {
     }
     if (this.propped < 0.01) return;
     const up = k.L_Calf * 3;
-    for (const [n, x, h, z] of LAP) this.limb(n, va.set(mp[up] + x * s, mp[up + 1] + h * s, mp[up + 2] + z * s), this.propped * b);
+    LAP.forEach(([n, x, h, z], i) => {
+      this.limb(n, va.set(mp[up] + x * s, mp[up + 1] + h * s, mp[up + 2] + z * s), this.propped * b);
+      this.wring(i, k[`${n}_Hand`], this.propped * b);
+      this.refk(k[`${n}_Hand`], -1);
+    });
   }
   /** A foot on a pedal, a peg or the ground beside the bike. */
   private rest(i: number) {
