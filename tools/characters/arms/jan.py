@@ -1,201 +1,234 @@
-"""Jan's forearms and hands for his own view: python3 tools/characters/arms/jan.py <sniper_animated.glb as downloaded> public/assets/arms/jan.glb
-The hands of one recording (skeleton of its own) are put into the rest pose of the skeleton of demo_ak.glb, on which every movement hangs, and get his skin, his shirt and worn brown gloves.
-Needs numpy, scipy, Pillow; docs/credits/part1_arms.json says where the model comes from."""
+"""Jan's forearms and hands for his own view, taken from his body: bare hands, wool sleeves, leather cuffs.
+
+  python3 tools/characters/arms/jan.py <work: body.npz> <out of ../jan/build.py: dress.pkl> <pictures of ../jan/cloth.py; hand and jacket may be larger ones> public/assets/arms/jan.glb
+
+They are put into the rest pose of the skeleton of demo_ak.glb, on which every movement hangs. One picture holds the hand (both use the left one) and below it the sleeve."""
+import pickle
 import sys
 from pathlib import Path
-import numpy as np
-from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 
-sys.path.insert(0, str(Path(__file__).parent))
-from paint import paint
+import bpy
+import cv2
+import numpy as np
+from PIL import Image
+
+HERE, ROOT = Path(__file__).resolve().parent, Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(HERE), str(HERE.parent / 'jan')]
+import skin
+import wear
 from glb import Glb, Out
 
-ROOT = Path(__file__).resolve().parents[3]
-AK, HERO = ROOT / 'public/assets/arms/demo_ak.glb', ROOT / 'public/assets/characters/hero.glb'
-LONG, HALF, BEND = 32.11, 1000, -2.0  # forearm; numbers of the islands on the right arm; the sleeve is stretched from here on
-EDGE = 30.2  # the sleeve ends so far from the elbow, over the edge of the glove at 30; one unit is 8.5 mm
-SLEEVE, SKIN = (24, 25), (11, 13, 14, 15, 16, 17)  # islands of the picture, numbered by their first point
+LONG = 32.11  # forearm; one unit is about 7.6 mm of him
 FINGERS = ('thumb', 'point', 'middle', 'ring', 'pink')
+WIDE, HAND, SLEEVE = 2048, 2048, 1024
+BOX = (0.006, 0.618, 0.490, 0.915)  # the left sleeve in the picture of the jacket; the right one lies 0.492 further
+unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 
-def rest(g):
-    s = g.j['skins'][0]
-    back = g.array(s['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(np.float64)
-    return [g.names[i] for i in s['joints']], np.linalg.inv(back)
+def frame(d, p):
+    d = unit(d)
+    p = unit(p - d * (p @ d))
+    return np.stack([d, p, np.cross(d, p)], 1)
 
 
-def word(n):
-    """L_ring2_017 -> L_ring2; the palms have names without a side in one of the two files"""
-    n = {'palm_016': 'L_palm_', 'palm_2_040': 'R_palm_'}.get(n, n)
-    return '_'.join(n.split('_')[:2])
+def fit(ak, suit, bind):
+    """his joints -> the joints of the gun's skeleton, one matrix each; the palm looks the same way in both"""
+    s = ak.j['skins'][0]
+    names = [ak.names[i] for i in s['joints']]
+    A = np.linalg.inv(ak.array(s['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(np.float64))
+    M, to = {}, {}
+    for S, sign in (('L', 1), ('R', -1)):
+        at = lambda k: next(i for i, n in enumerate(names) if n.startswith(f'{S}_{k}'))
+        theirs = lambda k: A[at(k)][:3, 3]
+        mine = lambda k: suit.joint[f'{S}_{k}']
+        palm = lambda wrist, middle, first, last: -sign * np.cross(middle - wrist, last - first)
+        pa, pb = palm(*map(theirs, ('wrist', 'middle1', 'point1', 'pink1'))), palm(*map(mine, ('Hand', 'Finger2', 'Finger1', 'Finger4')))
+        size = np.mean([np.linalg.norm(theirs(a) - theirs(b)) / np.linalg.norm(mine(c) - mine(d)) for a, b, c, d in (('wrist', 'middle1', 'Hand', 'Finger2'), ('point1', 'pink1', 'Finger1', 'Finger4'))])
+
+        def join(joint, bone, da, db, pa, pb):
+            long = np.linalg.norm(da) / np.linalg.norm(db) if np.linalg.norm(db) > 0.03 or 'Finger' in bone else size
+            m = np.eye(4)
+            m[:3, :3] = frame(da, pa) @ np.diag([long, size, size]) @ frame(db, pb).T
+            m[:3, 3] = theirs(joint) - m[:3, :3] @ mine(bone)
+            i = suit.names.index(f'{S}_{bone}')
+            M[i], to[i] = m, at(joint)
+
+        join('arm', 'UpperArm', theirs('elbow') - theirs('arm'), mine('Forearm') - mine('UpperArm'), pa, pb)
+        join('elbow', 'Forearm', theirs('wrist') - theirs('elbow'), mine('Hand') - mine('Forearm'), pa, pb)
+        join('wrist', 'Hand', theirs('middle1') - theirs('wrist'), mine('Finger2') - mine('Hand'), pa, pb)
+        for f, name in enumerate(FINGERS):
+            for k in range(3):
+                bone = f'Finger{f}' + ('' if k == 0 else str(k))
+                a, b = A[at(f'{name}{k + 1}')], bind[suit.names.index(f'{S}_{bone}')]
+                if k < 2:
+                    da, db = theirs(f'{name}{k + 2}') - a[:3, 3], mine(f'Finger{f}{k + 1}') - mine(bone)
+                else:  # the last ones have nothing after them
+                    da, db = -a[:3, 2] * size * 0.02, wear.up(b[:3, 0][None])[0] * 0.02
+                join(f'{name}{k + 1}', bone, da, db, sign * a[:3, 0], wear.up(b[:3, 1][None])[0])
+    return names, A, M, to
 
 
-def fit(ak, bolt):
-    """place of every joint of the recording -> place in the rest pose of the AK's skeleton, as one matrix each; None for joints without skin"""
-    (na, A), (nb, B) = rest(ak), rest(bolt)
-    to = {word(n): i for i, n in enumerate(na)}
-    ia = [to.get(word(n), -1) for n in nb]
-    M = np.zeros((len(nb), 4, 4))
-    for i, n in enumerate(nb):
-        w = word(n)
-        if ia[i] < 0 or w[2:].rstrip('123') not in (*FINGERS, 'arm', 'elbow', 'wrist'):
-            continue
-        # fingers bend about x in the recording and about y here
-        s = 1 if w[0] == 'L' else -1
-        turn = np.array([[0, -s, 0, 0], [s, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1.0]])
-        after = {'arm': 'elbow', 'elbow': 'wrist'}.get(w[2:], w[2:-1] + str(int(w[-1]) + 1) if w[-1].isdigit() else '')
-        long = 1.0
-        if f'{w[:2]}{after}' in to:
-            e = next(k for k, q in enumerate(nb) if word(q) == w[:2] + after)
-            d = lambda P, a, b: np.linalg.norm(P[a][:3, 3] - P[b][:3, 3])
-            long = d(A, ia[i], to[w[:2] + after]) / d(B, i, e)
-        M[i] = A[ia[i]] @ turn @ np.diag([1, 1, long, 1]) @ np.linalg.inv(B[i])
-    for i, n in enumerate(nb):
-        if 'palm' in n:
-            M[i] = M[next(k for k, q in enumerate(nb) if word(q) == word(n)[:2] + 'wrist')]
-    return na, A, nb, ia, M
+def fewer(piece, share):
+    """the same piece with fewer triangles"""
+    o = piece.object()
+    m = o.modifiers.new('t', 'TRIANGULATE')
+    m = o.modifiers.new('d', 'DECIMATE')
+    m.ratio = share
+    p = wear.Piece.take(o, piece.names, piece.name)
+    bpy.data.objects.remove(o)
+    return p
 
 
-def islands(tri, n):
-    G = coo_matrix((np.ones(len(tri) * 2), (np.r_[tri[:, 0], tri[:, 1]], np.r_[tri[:, 1], tri[:, 2]])), (n, n))
-    return connected_components(G, False)[1]
+def part(piece, keep):
+    """only the faces of these points, and their number"""
+    pick = [i for i, f in enumerate(piece.faces) if keep[f].all()]
+    faces = [piece.faces[i] for i in pick]
+    used, inv = np.unique(np.concatenate(faces), return_inverse=True)
+    at = np.cumsum([0] + [len(f) for f in faces])
+    p = wear.Piece(piece.name, piece.points[used], [inv[a:b].tolist() for a, b in zip(at, at[1:])], piece.weights[used], piece.names)
+    p.uv = [piece.uv[i] for i in pick]
+    return p
 
 
-def finer(m, pick):
-    """every picked triangle becomes four"""
-    t, new = m['tri'][pick], {}
-    n = len(m['POSITION'])
-    e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1)
-    u, k = np.unique(e, axis=0, return_inverse=True)
-    k = k.ravel().reshape(3, -1).T + n
-    for a in ('POSITION', 'NORMAL', 'TEXCOORD_0', 'W'):
-        new[a] = np.concatenate([m[a], (m[a][u[:, 0]] + m[a][u[:, 1]]) / 2])
-    new['isle'] = np.concatenate([m['isle'], m['isle'][u[:, 0]]])
-    x, y, z = t.T
-    p, q, r = k.T
-    new['tri'] = np.concatenate([m['tri'][~pick], np.stack([x, p, r, p, y, q, r, q, z, p, q, r], 1).reshape(-1, 3)])
-    return new
+def pieces(D, suit):
+    """hands, sleeves and cuffs in his own space, uv already in the common picture"""
+    out, high = [], HAND + SLEEVE
+    hands = fewer(next(x for x in D['head']['skin'] if x.name == 'hands'), 0.62)
+    hands.uv = [np.c_[t[:, 0] * HAND / WIDE, t[:, 1] * HAND / high] for t in hands.uv]
+    out.append((hands, 'skin'))
+    wool = next(x for x in D['jacket']['wool'] if x.name == 'jacket')
+    half = len(D['jacket']['flat'][0].points)
+    for S, sign in (('L', 1), ('R', -1)):
+        a, b = suit.joint[f'{S}_Forearm'], suit.joint[f'{S}_Hand']
+        d = unit(b - a)
+        far = lambda p: (p - a) @ d
+        r = lambda p: np.linalg.norm(p - a - far(p)[:, None] * d, axis=1)
+        i = np.arange(len(wool.points))
+        fore = (wool.points[:, 0] * sign > 0.2) & (far(wool.points) > 0.05)
+        layer = (i < half) if r(wool.points[fore & (i < half)]).mean() > r(wool.points[fore & (i >= half)]).mean() else (i >= half)
+        sleeve = part(wool, layer & (wool.points[:, 0] * sign > 0.25) & (far(wool.points) > -0.12))
+        cuff = next(x for x in D['jacket']['leather'] if x.name == f'cuff{S}')
+        for x in (fewer(sleeve, 0.36), cuff):
+            shift = 0 if sign > 0 else 0.492
+            x.uv = [np.c_[(t[:, 0] - shift - BOX[0]) / (BOX[2] - BOX[0]), (HAND + np.clip((t[:, 1] - BOX[1]) / (BOX[3] - BOX[1]), 0, 1) * SLEEVE) / high] for t in x.uv]
+            out.append((x, 'cuff' if x.name.startswith('cuff') else 'wool'))
+        inside = wear.Piece('lining', cuff.points, [f[::-1] for f in cuff.faces], cuff.weights, cuff.names)  # one looks into it from the front
+        axis = a + far(cuff.points)[:, None] * d
+        inside.points = cuff.points - unit(cuff.points - axis) * 0.0022
+        inside.uv = [u[::-1] for u in cuff.uv]
+        out.append((inside, 'cuff'))
+    return out
 
 
-def smooth(P, tri, use):
-    """normals over the seams of the picture"""
-    _, w = np.unique(np.round(P, 3), axis=0, return_inverse=True)
-    w, t = w.ravel(), tri[use]
-    f = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])
-    N = np.zeros((w.max() + 1, 3))
-    for k in range(3):
-        np.add.at(N, w[t[:, k]], f)
-    N = N[w]
-    return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-
-
-def sleeve(m, names, A):
-    """The sleeve reaches further down the arm, falls in folds and ends in a turned-up cuff; forearm and sleeve hang on two more bones"""
-    m = finer(m, np.isin(m['isle'][m['tri'][:, 0]], SLEEVE) | np.isin(m['isle'][m['tri'][:, 0]], [i + HALF for i in SLEEVE]))
-    P, isle, W = m['POSITION'], m['isle'] % HALF, m['W']
-    m['along'] = np.zeros(len(P))
-    drop = np.zeros(len(P), bool)
-    for s, sign in (('L', 1), ('R', -1)):
-        side = P[:, 0] * sign > 0
-        at = {k: next(i for i, n in enumerate(names) if n.startswith(f'{s}_{k}')) for k in ('arm', 'elbow', 'wrist', 'twist1', 'twist2')}
-        E = A[at['elbow']]
-        q = (P - E[:3, 3]) @ E[:3, :3]
-        a, r, th = -q[:, 2], np.hypot(q[:, 0], q[:, 1]), np.arctan2(q[:, 1], q[:, 0] * sign)
-        skin = side & (isle == 13)
-        pts = np.concatenate([np.stack([a[skin], (th[skin] + d) * 5], 1) for d in (-2 * np.pi, 0, 2 * np.pi)])
-        val = np.tile(r[skin], 3)
-        near, line = NearestNDInterpolator(pts, val), LinearNDInterpolator(pts, val)
-
-        def arm(x, y):
-            v = line(x, y * 5)
-            return np.where(np.isnan(v), near(x, y * 5), v)
-
-        c = side & np.isin(isle, SLEEVE) & (a > BEND)
-        top = a[side & np.isin(isle, SLEEVE)].max()
-        b = BEND + (a[c] - BEND) * (EDGE - BEND) / (top - BEND)
-        off = r[c] - arm(np.maximum(a[c], 7.2), th[c])
-        rim = off < 0.45
-        y, k = th[c], np.clip((b - BEND) / 6, 0, 1)
-        slant = b + 1.1 * np.sin(y + 0.6) + 0.5 * np.sin(2 * y + b * 0.25)
-        fold = np.abs(np.sin(slant * np.pi / 4.1 + 0.4 * np.sin(3 * y))) ** 0.7 * (0.62 + 0.38 * np.sin(y * 1.0 + b * 0.9))
-        cuff = np.clip((b - (EDGE - 4.3)) / 0.5, 0, 1)
-        loose = np.maximum(off * 0.8, 0.55) + k * (0.15 + (1 - cuff) * 0.75 * fold + cuff * (0.5 + 0.12 * np.sin(5 * y)))
-        low = np.where(b > EDGE - 1.2, np.minimum(b, EDGE), b)
-        R = arm(np.maximum(low, 7.2), y) + np.where(rim & (b > EDGE - 3), 0.3, np.maximum(loose, 0.6))
-        R = np.where(b < 6, r[c] + (R - r[c]) * k, R)
-        q[c] = np.stack([np.cos(y) * R * sign, np.sin(y) * R, -b], 1)
-        P[c] = q[c] @ E[:3, :3].T + E[:3, 3]
-        a = -q[:, 2]
-        m['along'][side] = a[side]
-        # weights: no upper arm in what lies on the forearm; then the forearm is shared out between elbow and the two new bones
-        fore = side & np.isin(isle, (*SLEEVE, 13))
-        w = W[fore]
-        u = np.clip((a[fore] - 2) / 5, 0, 1)
-        w[:, at['elbow']] += w[:, at['arm']] * u
-        w[:, at['arm']] *= 1 - u
-        u = np.clip((a[fore] - EDGE + 0.5) / 2.5, 0, 1)  # what lies in the sleeve does not bend with the wrist, or it comes through the cloth
-        hand = [i for i, n in enumerate(names) if n.startswith((f'{s}_wrist', f'{s}_palm'))]
-        w[:, at['elbow']] += (w[:, hand] * (1 - u)[:, None]).sum(1)
-        w[:, hand] *= u[:, None]
-        x, e = np.clip(a[fore] / 32.11 * 3, 0, 2), w[:, at['elbow']].copy()
-        w[:, at['elbow']] = e * np.clip(1 - x, 0, 1)
-        w[:, at['twist1']] = e * (1 - np.abs(x - 1)).clip(0, 1)
-        w[:, at['twist2']] = e * np.clip(x - 1, 0, 1)
-        W[fore] = w
-        drop |= skin & (a < EDGE - 3)
-    m['tri'] = m['tri'][~drop[m['tri']].all(1)]
-    cloth = np.isin(isle, SLEEVE)
-    N = smooth(P, m['tri'], cloth[m['tri'][:, 0]])
-    m['NORMAL'][cloth] = N[cloth]
-    keep = np.unique(m['tri'])
-    to = np.zeros(len(P), int)
-    to[keep] = np.arange(len(keep))
-    m['tri'] = to[m['tri']]
-    for k in ('POSITION', 'NORMAL', 'TEXCOORD_0', 'W', 'along', 'isle'):
-        m[k] = m[k][keep]
-    return m
-
-
-def main(src, out):
-    ak, bolt = Glb(AK), Glb(src)
-    na, A, nb, ia, M = fit(ak, bolt)
-    m = bolt.mesh('arms_arms_0')
-    j, w = m['JOINTS_0'].astype(int), m['WEIGHTS_0'].astype(np.float64)
-    w /= w.sum(1, keepdims=True)
-    T = (w[..., None, None] * M[j]).sum(1)
-    P = np.einsum('nij,nj->ni', T[:, :3, :3], m['POSITION']) + T[:, :3, 3]
-    N = np.einsum('nij,nj->ni', np.linalg.inv(T[:, :3, :3]).transpose(0, 2, 1), m['NORMAL'])
-    N /= np.linalg.norm(N, axis=1, keepdims=True)
-    ia = np.array(ia)
-    assert ia[j[w > 0]].min() >= 0
-    names, bones = list(na), list(A)
-    for side in 'LR':
-        e = next(i for i, n in enumerate(na) if n.startswith(side + '_elbow'))
+def build(D, suit, names, A, M, to):
+    """all pieces as one mesh on the skeleton of the gun, two more joints in each forearm"""
+    names, bones = list(names), list(A)
+    for S in 'LR':
+        e = next(i for i, n in enumerate(names) if n.startswith(S + '_elbow'))
         for k in (1, 2):
-            names.append(f'{side}_twist{k}')
-            bones.append(A[e] @ np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, -LONG * k / 3], [0, 0, 0, 1.0]]))
-    W = np.zeros((len(P), len(names)))
-    np.add.at(W, (np.arange(len(P))[:, None], np.maximum(ia[j], 0)), w)
-    isle = islands(m['tri'], len(P))
-    isle = np.where(P[:, 0] > 0, isle, 0)
-    # the right arm is the left one mirrored: its islands get the numbers of the left ones by their place in the picture
-    u = {k: m['TEXCOORD_0'][isle == k].mean(0) for k in np.unique(isle) if k}
-    raw = islands(m['tri'], len(P))
-    for k in np.unique(raw[P[:, 0] < 0]):
-        c = m['TEXCOORD_0'][raw == k].mean(0)
-        isle[raw == k] = HALF + min(u, key=lambda q: np.abs(u[q] - c).sum())
-    body = sleeve({'POSITION': P, 'NORMAL': N, 'TEXCOORD_0': m['TEXCOORD_0'], 'tri': m['tri'], 'W': W, 'isle': isle}, names, bones)
-    four = np.argsort(-body['W'], 1)[:, :4]
-    body['WEIGHTS_0'], body['JOINTS_0'] = np.take_along_axis(body['W'], four, 1), four
-    body['isle'] %= HALF
-    save(ak, bolt, body, np.stack(bones), out)
+            names.append(f'{S}_twist{k}')
+            m = np.eye(4)
+            m[2, 3] = -LONG * k / 3
+            bones.append(A[e] @ m)
+    P, N, T, W, F, kind, n = [], [], [], [], [], [], 0
+    use = sorted(M)
+    mats, target = np.stack([M[i] for i in use]), np.array([to[i] for i in use])
+    for x, what in pieces(D, suit):
+        w = x.weights[:, use].copy()
+        S = np.where(x.points[:, 0] > 0, 0, 1)
+        for i, bone in enumerate(use):  # nothing of the other arm
+            w[:, i] *= S == 'LR'.index(suit.names[bone][0])
+        far = np.zeros(len(x.points))
+        for k, s in enumerate('LR'):
+            a, b = suit.joint[f'{s}_Forearm'], suit.joint[f'{s}_Hand']
+            q = (x.points - a) @ (b - a) / ((b - a) @ (b - a))
+            far = np.where(S == k, q, far)
+        if what != 'skin':  # the sleeve hangs on the forearm alone, the elbow bends softly
+            w[:] = 0
+            for k, s in enumerate('LR'):
+                u = np.clip((far + 0.10) / 0.28, 0, 1)
+                u = u * u * (3 - 2 * u)
+                w[S == k, use.index(suit.names.index(f'{s}_Forearm'))] = u[S == k]
+                w[S == k, use.index(suit.names.index(f'{s}_UpperArm'))] = 1 - u[S == k]
+        else:
+            for k, s in enumerate('LR'):  # what lies in the sleeve does not bend with the wrist
+                h, f = use.index(suit.names.index(f'{s}_Hand')), use.index(suit.names.index(f'{s}_Forearm'))
+                u = np.where(S == k, np.clip((far - 0.90) / 0.14, 0, 1), 1)
+                w[:, f] += w[:, h] * (1 - u)
+                w[:, h] *= u
+        w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
+        q = np.einsum('ni,ijk,nk->nj', w, mats, np.c_[x.points, np.ones(len(x.points))])[:, :3]
+        joint = np.zeros((len(q), len(names)))
+        np.add.at(joint.T, target, w.T)
+        for s in 'LR':  # the forearm is shared out between the elbow and the two new joints
+            e, t1, t2 = (next(i for i, n_ in enumerate(names) if n_.startswith(f'{s}_{k}')) for k in ('elbow', 'twist1', 'twist2'))
+            z, all_ = np.clip(far * 3, 0, 2), joint[:, e].copy()
+            joint[:, e], joint[:, t1], joint[:, t2] = all_ * np.clip(1 - z, 0, 1), all_ * (1 - np.abs(z - 1)).clip(0, 1), all_ * np.clip(z - 1, 0, 1)
+        tri = np.array([(f[0], f[j], f[j + 1]) for f in x.faces for j in range(1, len(f) - 1)])
+        uv = np.array([(t[0], t[j], t[j + 1]) for f, t in zip(x.faces, x.uv) for j in range(1, len(f) - 1)])
+        flat = np.cross(q[tri[:, 1]] - q[tri[:, 0]], q[tri[:, 2]] - q[tri[:, 0]])
+        normal = np.zeros_like(q)
+        for k in range(3):
+            np.add.at(normal, tri[:, k], flat)
+        corner = np.c_[tri.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 16384)]  # a point for each place in the picture
+        _, first, back = np.unique(corner, axis=0, return_index=True, return_inverse=True)
+        v = tri.reshape(-1)[first]
+        P.append(q[v]), N.append(unit(normal)[v]), T.append(uv.reshape(-1, 2)[first]), W.append(joint[v]), F.append(back.reshape(-1, 3) + n), kind.append(np.full(len(v), ('skin', 'wool', 'cuff').index(what)))
+        n += len(v)
+    four = np.argsort(-np.concatenate(W), 1)[:, :4]
+    return names, np.stack(bones), dict(POSITION=np.concatenate(P), NORMAL=np.concatenate(N), TEXCOORD_0=np.concatenate(T), tri=np.concatenate(F), JOINTS_0=four, WEIGHTS_0=np.take_along_axis(np.concatenate(W), four, 1), kind=np.concatenate(kind))
 
 
-def save(ak, bolt, body, A, out):
-    o = Out()
-    J = ak.j['skins'][0]['joints']
+def shade(m, rays=48):
+    """how much of the surroundings each point sees"""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    tree = BVHTree.FromPolygons(m['POSITION'].tolist(), m['tri'].tolist())
+    rng = np.random.default_rng(3)
+    way = unit(rng.normal(size=(rays, 3)))
+    out = np.zeros(len(m['POSITION']))
+    for i, (p, n) in enumerate(zip(m['POSITION'], m['NORMAL'])):
+        d = unit(way + n * 1.05)
+        o = Vector(p + n * 0.06)
+        out[i] = np.mean([tree.ray_cast(o, Vector(a), 14.0)[0] is None for a in d])
+    return np.clip(out, 0, 1)
+
+
+def pictures(folder, m, seen):
+    """colour, shade and roughness, bumps: the hand above, the sleeve below; as his body shows them (src/actors/jan.ts)"""
+    read = lambda name: cv2.imread(f'{folder}/{name}.jpg')[:, :, ::-1]
+    size = lambda a, w, h: cv2.resize(a, (w, h), interpolation=cv2.INTER_AREA if a.shape[1] > w else cv2.INTER_CUBIC)
+
+    def sleeve(name):
+        a = read(name)
+        s = a.shape[0]
+        return size(a[int(BOX[1] * s) : int(BOX[3] * s), int(BOX[0] * s) : int(BOX[2] * s)], WIDE, SLEEVE)
+
+    lin = lambda a: skin.linear(a.astype(np.float32) / 255)
+    hand, cloth = lin(size(read('hand_col'), HAND, HAND)), lin(sleeve('jacket_col'))
+    g = (hand @ [0.3, 0.59, 0.11])[..., None]
+    hand = (hand * 0.86 + 0.14 * g * [1.06, 0.99, 0.93]) * [0.93, 0.825, 0.755]
+    g = skin.soft((cloth @ [0.3, 0.59, 0.11] - 0.03) / 0.17)[..., None]
+    cloth = cloth * (np.array([0.93, 0.94, 0.96]) * (1 - g) + np.array([0.56, 0.60, 0.65]) * g)
+    cloth = cloth * [2.0, 1.66, 1.46]  # his own program lifts dark cloth in the shade, the one of the guns does not
+    hand = hand * [1.0, 0.95, 0.86]
+    colour = skin.srgb(np.concatenate([hand, cloth])) * 255
+    normal = np.concatenate([size(read('hand_nor'), HAND, HAND), sleeve('jacket_nor')])
+    h, w = colour.shape[0] // 2, WIDE // 2
+    rough = np.concatenate([np.full((h - SLEEVE // 2, w), 0.56, np.float32), size(sleeve('jacket_rough'), w, SLEEVE // 2)[..., 1].astype(np.float32) / 255])
+    corner = m['TEXCOORD_0'][m['tri']] * [w, h]
+    who, a, b, _ = skin.raster(corner.astype(np.float64), np.zeros((len(corner), 3)), w, h)
+    ao = skin.spread(m['tri'], seen[:, None].astype(np.float32), who, a, b)
+    ao = skin.fill(np.repeat(ao, 3, 2), who >= 0)[..., 0]
+    pic = lambda q: Image.fromarray(np.clip(np.round(q), 0, 255).astype(np.uint8))
+    return pic(colour), pic(np.stack([ao, rough, np.zeros_like(ao)], 2) * 255), pic(normal)
+
+
+def main(work, made, folder, out):
+    ak, suit = Glb(ROOT / 'public/assets/arms/demo_ak.glb'), wear.Suit(f'{work}/body.npz')
+    names, bones, m = build(pickle.load(open(f'{made}/dress.pkl', 'rb')), suit, *fit(ak, suit, np.load(f'{work}/body.npz')['bind']))
+    o, J = Out(), ak.j['skins'][0]['joints']
     o.j['nodes'] += [{'name': 'jan', 'children': [1, 2]}, {'name': 'jan_arms', 'mesh': 0, 'skin': 0}]
     for i in J:
         x = {k: v for k, v in ak.nodes[i].items() if k in ('name', 'translation', 'rotation', 'scale')}
@@ -203,15 +236,14 @@ def save(ak, bolt, body, A, out):
         if '_elbow' in x['name']:
             kids += [len(J) + 2 + 'LR'.index(x['name'][0]) * 2, len(J) + 3 + 'LR'.index(x['name'][0]) * 2]
         o.j['nodes'].append({**x, 'children': kids} if kids else x)
-    for side in 'LR':
-        o.j['nodes'] += [{'name': f'{side}_twist{k}', 'translation': [0, 0, -LONG * k / 3]} for k in (1, 2)]
-    c, r, n = (o.picture(im, q) for im, q in zip(paint(bolt, body, SLEEVE, SKIN, EDGE, HERO), (88, 80, 88)))
+    o.j['nodes'] += [{'name': f'{s}_twist{k}', 'translation': [0, 0, -LONG * k / 3]} for s in 'LR' for k in (1, 2)]
+    c, r, n = (o.picture(im, q) for im, q in zip(pictures(folder, m, shade(m)), (86, 80, 86)))
     o.j['materials'].append({'name': 'jan_arms', 'pbrMetallicRoughness': {'baseColorTexture': {'index': c}, 'metallicRoughnessTexture': {'index': r}}, 'occlusionTexture': {'index': r}, 'normalTexture': {'index': n}})
-    o.mesh('jan_arms', body, 0)
-    back = np.linalg.inv(A).transpose(0, 2, 1).reshape(-1, 16).astype(np.float32)
-    o.j['skins'] = [{'joints': [k + 2 for k in range(len(A))], 'skeleton': 2, 'inverseBindMatrices': o.array(back, 'MAT4')}]
-    print(out, round(o.save(out) / 1e6, 2), 'MB,', len(body['tri']), 'triangles,', len(A), 'joints')
+    o.mesh('jan_arms', m, 0)
+    back = np.linalg.inv(bones).transpose(0, 2, 1).reshape(-1, 16).astype(np.float32)
+    o.j['skins'] = [{'joints': [k + 2 for k in range(len(bones))], 'skeleton': 2, 'inverseBindMatrices': o.array(back, 'MAT4')}]
+    print(out, round(o.save(out) / 1e6, 2), 'MB,', len(m['tri']), 'triangles,', len(bones), 'joints')
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:5])

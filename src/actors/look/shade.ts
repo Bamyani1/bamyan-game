@@ -182,7 +182,7 @@ vec3 pBump( vec3 N, vec3 P, vec2 d ) { vec3 X = dFdx( P ), Y = dFdy( P ), A = cr
 `;
 /** 1 in the cold months, for everybody at once. */
 export const COLD = { value: 0 };
-/** 1 in Sangar: he wears the fingerless leather gloves that he sees on his own hands (arms/jan.glb). */
+/** 1 in Sangar: the hero of before (?hero=old) wears fingerless leather gloves. */
 export const GLOVES = { value: 0 };
 /** In a long dress (body) or a scarf (head). */
 const lady = (n: string, kind: Part['kind']) => (kind === 'body' ? /^(woman_[ab]|w_|c_dress|girl)/ : /^(woman|w_|girl)/).test(n);
