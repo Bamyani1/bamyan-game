@@ -1077,7 +1077,9 @@ export class Gorgak {
     if (this.pat || (P.pose && P.pose !== P.daily)) return;
     const side = Math.sign((P.position.x - p.x) * cos(B.yaw) - (P.position.z - p.z) * sin(B.yaw)) || 1,
       hands = new Hands(),
-      turned = new THREE.Quaternion();
+      turned = new THREE.Quaternion(),
+      down = V(),
+      there = V(-0.35 * side, 0.1, 1).normalize();
     let face = 0;
     B.do(null);
     B.rest = 'sit';
@@ -1094,8 +1096,8 @@ export class Gorgak {
           B.coat(0.05 + 0.85 * u, side, h0, h1);
           h0.addScaledVector(h1, up);
           B.press += ((up > 0.01 ? 0.2 : 1) - B.press) * (1 - exp(-7 * dt));
-          const flat = h1.negate().applyQuaternion(turned.copy(r.root.quaternion).invert());
-          hands.world(side > 0 ? 1 : 0, h0, { grip: 0.1, n: flat, quick: 14 });
+          down.copy(h1).negate().applyQuaternion(turned.copy(r.root.quaternion).invert());
+          hands.world(side > 0 ? 1 : 0, h0, { grip: 0.1, n: down, quick: 14 });
           /* he goes down to him; the other hand scratches his chest, below the muzzle */ B.joint('neck1', h0);
           const out = 0.115 * side,
             on = 0.09 + 0.012 * sin(pat.t * 11);
@@ -1105,7 +1107,7 @@ export class Gorgak {
           r.palms[side > 0 ? 0 : 1].elbow = h2.set(0.4 * side, -0.9, 0.05);
           hands.world(side > 0 ? 0 : 1, h0, {
             grip: 0.18,
-            n: h1.set(-0.35 * side, 0.1, 1).normalize(),
+            n: there,
             quick: 12,
           });
           hands.crouch(1);
