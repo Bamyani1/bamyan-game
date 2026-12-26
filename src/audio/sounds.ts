@@ -302,6 +302,7 @@ export const LIFE =
   /^(guests|cheer|pigeons_up|potatoes|spade|sluice|sickle|sheaf|snips|sheet|dough_|bread_|ball_|hoof|horse_|saddle|snort|paddle|boat_|string_snap|bike_bell|whistle|shutter_roll|stamp)/;
 /** What a mission of part one plays beyond the fights and things of all of them, fetched while it begins. A replay names those that are missing here. */
 export const EARLY: Record<string, string> = {
+  s01_night: 'snort',
   s03_bread: 'whistle sheep owl',
   s04_road: 'paper potatoes whistle hoof tyre_burst coins skid_asphalt skid_dirt',
   s05_cellars: 'spade break_open potatoes owl door_creak hammer rain_roof thunder',
@@ -312,7 +313,7 @@ export const EARLY: Record<string, string> = {
   s10_hills: 'speaker_on speaker_off rooster gun_up',
   s12_evenings: 'potatoes hoof owl',
   s13_zuhak: 'hoof coins string_snap',
-  s14_screams: 'owl tin_blow paper string_snap gun_long',
+  s14_screams: 'owl tin_blow paper string_snap gun_long gun_long_far gun_long_tail',
 };
 /** Files a fight needs, fetched before it begins; in part one and the test fight nothing else, see Mixer.prepare. */
 export const FIGHT = [
