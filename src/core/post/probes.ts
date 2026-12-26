@@ -81,6 +81,7 @@ export class Probes {
   }
   /** ms: how long it may work in this frame */
   update(p: THREE.Vector3, ms: number, dt: number) {
+    if ((window as { __blind?: boolean }).__blind) return; /* a test run without a picture, tools/qa/browser.mjs */
     const x = Math.round(p.x / STEP),
       y = Math.round(p.y / STEP),
       z = Math.round(p.z / STEP),

@@ -19,7 +19,7 @@ const REAR = new THREE.Vector3(0, 14.69, 22.03),
 /** A pose: the rear sight in the space of the camera (right, up, ahead; m), then muzzle up, muzzle to the left, tilt to the left, degrees. */
 type Pose = [x: number, y: number, z: number, up: number, left: number, tilt: number];
 const HIP: Pose = [0.1, -0.082, 0.36, 1, 2.5, -2],
-  SIGHTS: Pose = [0, 0, 0.27, 0, 0, 0],
+  SIGHTS: Pose = [0, 0, 0.36, 0, 0, 0],
   CROUCH: Pose = [0.085, -0.092, 0.33, 0.5, 5, 7],
   SPRINT: Pose = [0.11, -0.17, 0.33, 2, 48, 14],
   LOAD: Pose = [0.09, -0.055, 0.37, 5, 7, 9],

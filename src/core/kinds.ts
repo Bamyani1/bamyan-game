@@ -91,7 +91,7 @@ export function describe(o: THREE.Object3D, m: THREE.Material): string | null {
   for (const k of Object.keys(q.geometry.attributes).sort()) {
     const a = q.geometry.attributes[k] as Attr,
       d = (a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute ? (a as THREE.InterleavedBufferAttribute).data : null,
-      n = (d ?? (a as THREE.BufferAttribute)).array.constructor.name as keyof typeof ARRAYS;
+      n = (d ?? (a as THREE.BufferAttribute)).array?.constructor.name as keyof typeof ARRAYS; /* houses keep buffers of the chip, without an array */
     if (!ARRAYS[n]) return null;
     r.a[k] = [
       n,

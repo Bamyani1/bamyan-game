@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import type { Pair } from '../../core/read';
 import type { Game, V3 } from '../../core/types';
+import { combat } from '../../combat';
+import { steps } from '../../combat/mind/senses';
+import { TONES, type Glow } from './glow';
 /** Something loud to walk behind. It goes round and round in the same order, so that a patient ear can learn it. */
 export interface Plan {
   id: string;
@@ -122,9 +125,7 @@ export class Noise {
   update(dt: number) {
     for (const s of this.sources) s.update(dt);
     const P = this.g.player,
-      v = Math.hypot(P.velocity.x, P.velocity.z),
-      foot = P.state === 'foot';
-    const want = !foot || v < 0.35 ? 0 : P.crouching ? 2.6 : v < 1.9 ? 6 : v < 4.4 ? 12 : 21;
+      want = P.state === 'foot' ? steps(combat(this.g).fighters.player) : 0;
     this.ring += (want - this.ring) * (1 - Math.exp(-(want > this.ring ? 9 : 5) * dt));
     if (this.pulse > this.ring) this.ring = this.pulse;
     this.pulse = Math.max(0, this.pulse - 26 * dt);
@@ -134,6 +135,12 @@ export class Noise {
   /** Metres at which somebody could hear him now. */
   get heard() {
     return this.cover ? 0 : this.ring;
+  }
+  /** The ring on the ground, and what covers him. */
+  draw(l: Glow) {
+    const P = this.g.player,
+      r = this.ring;
+    if (r > 0.3 && P.state === 'foot') l.steps(P.position, r, this.cover ? TONES.safe : TONES.mine);
   }
   clear() {
     for (const f of this.off.splice(0)) f();

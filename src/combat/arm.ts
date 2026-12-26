@@ -71,6 +71,16 @@ const HOLD: Record<string, [f: number[], n: number[], grip: number]> = {
   Rbolt: [[0.45, -0.05, 0.89], [0.55, -0.8, -0.2], 0.7],
 };
 const ELBOW = [new THREE.Vector3(0.3, -0.95, 0.05).normalize(), new THREE.Vector3(-0.5, -0.86, -0.1).normalize()];
+/** The same for everybody but the hero, left and right: aiming, on one knee, low, running. */
+const JOINT = {
+  aim: [new THREE.Vector3(0.16, -0.98, 0.05).normalize(), new THREE.Vector3(-0.42, -0.9, -0.12).normalize()],
+  knee: [new THREE.Vector3(0.1, -0.98, 0.16).normalize(), new THREE.Vector3(-0.42, -0.9, -0.12).normalize()],
+  low: [new THREE.Vector3(0.42, -0.86, -0.28).normalize(), new THREE.Vector3(-0.36, -0.66, -0.66).normalize()],
+  run: [new THREE.Vector3(0.5, -0.8, -0.33).normalize(), new THREE.Vector3(-0.42, -0.6, -0.68).normalize()],
+};
+/** How low the knees of somebody who aims while he walks have been bent here: flinch.ts writes the same number, and both count. */
+const sunk = new WeakMap<Rig, number>();
+/** The sights over the middle of the chest while they aim, m. */ const HIGH = 0.24;
 /** How far a hand on the gun turns in its palm towards the forearm, radians: the rest is bent in the wrist. */
 const EASE = [0.6, 0.55];
 export interface Eye {
@@ -127,6 +137,7 @@ export class Held {
   private sight: THREE.Vector3;
   private slope: number;
   private relief: number;
+  /** the butt over the middle of the chest: so high that the sights come up to his eye, m */ private high = 0.125;
   /** the point of the gun 5 cm before his eye */ private under = V();
   /** his own fine sights, seen only from right behind them */ readonly fine: ReturnType<typeof sights>;
   private fore: THREE.Vector3;
@@ -139,7 +150,7 @@ export class Held {
     readonly gun: Gun,
     readonly m: Model,
     private play: (sound: string) => void = () => {},
-    /** somebody looks through its sights */ own = false,
+    /** the hero's own: somebody looks through its sights */ private own = false,
   ) {
     this.o = m.o;
     this.ways = WAYS[gun.id];
@@ -159,13 +170,14 @@ export class Held {
     this.sight = glass?.clone() ?? sight;
     this.slope = glass ? 0 : Math.atan2(front.y - sight.y, front.z - sight.z);
     this.relief = glass ? 0.08 : F ? F.eye : this.short ? 0.46 : clamp(sight.z - (this.butt.z + 0.17), 0.15, 0.46);
+    if (!own) this.high = clamp(HIGH - sight.y + this.butt.y, 0.11, 0.175);
     this.under
       .set(0, Math.sin(this.slope), Math.cos(this.slope))
       .multiplyScalar(0.05 - this.relief)
       .add(this.sight);
   }
   /** Seconds from low to the shoulder. */ private get time() {
-    return this.gun.aim.time / this.quick;
+    return (this.gun.aim.time * (this.own ? 1 : 1.4)) / this.quick;
   }
   get busy() {
     return !!this.act;
@@ -178,6 +190,7 @@ export class Held {
     const s = this.ways[kind] ?? (kind === 'empty' || kind === 'each' ? this.ways.load : undefined);
     if (!s) return void on?.('end');
     this.act = { s, t: 0, dur, told: 0, full: false, shell: false, on };
+    this.fills = kind !== 'work';
     this.cross = 1;
   }
   /** Leaves off; hands go back by themselves. */ stop() {
@@ -200,7 +213,12 @@ export class Held {
     const go = (x: number, on: boolean, t: number) => clamp(x + (on ? dt : -dt * 0.85) / t, 0, 1);
     this.k = go(this.k, this.up, this.time);
     this.s = go(this.s, this.sights, this.time);
-    this.r += (this.run - this.r) * (1 - Math.exp(-9 * dt));
+    if (this.own) this.r += (this.run - this.r) * (1 - Math.exp(-9 * dt));
+    else {
+      const to = Math.max(this.pace > 2.4 ? 0 : this.run, clamp((this.pace - 2.4) / 1.2, 0, 1));
+      this.r += clamp(to - this.r, -dt / 0.35, dt / 0.35);
+      this.f = clamp(this.f + (this.act && this.fills && this.act.t < 0.93 ? dt : -dt) / 0.35, 0, 1);
+    }
     this.w += (this.wall - this.w) * (1 - Math.exp(-14 * dt));
     this.z = clamp(this.z + (this.act?.s.L && this.act.t < 0.93 ? dt / 0.24 : -dt / 0.3), 0, 1);
     this.shot += dt;
@@ -278,15 +296,49 @@ export class Held {
       .sub(this.at.p)
       .applyQuaternion(qa.copy(this.at.q).invert());
   }
+  /** he fills the magazine, not only works the bolt */ private fills = false;
+  /** 0..1 held level before the chest for it */ private f = 0;
+  /** -1..1 the left foot ahead, and how far his shoulders are turned */ private stride = 0;
+  private girth = 0;
+  private knee = 0;
+  private hips = { y: 0, mid: 0, w: 0 };
+  /** The knees of a man who walks and aims take up what his steps would lift him: the hips stay nearly level. */
+  private level(r: Rig, dt: number) {
+    const H = this.hips,
+      mine = sunk.get(r) ?? 0,
+      other = r.squat === mine ? 0 : r.squat,
+      y = r.local('Pelvis', a).y + r.squat,
+      fresh = !this.had,
+      go = clamp(fresh ? 0 : y - H.y, -0.02, 0.02),
+      off = Math.abs(y - H.mid);
+    H.y = y;
+    H.mid = fresh ? y : H.mid + (y - H.mid) * (1 - Math.exp(-(1.5 + 60 * Math.max(0, off - 0.09)) * dt));
+    H.w = clamp(H.w + (this.k > 0.3 && this.pace > 0.25 && this.pace < 3.6 && r.kneel < 0.05 ? dt : -dt) / 0.3, 0, 1);
+    const now = H.w ? soft(H.w) * clamp(0.045 + (y + go - H.mid) * 0.85, 0, 0.12) : 0;
+    r.squat = other + now;
+    if (now || mine) sunk.set(r, r.squat === now ? now : -1);
+  }
   /** Puts the gun where it belongs now and the hands on it. Before the body is posed. */
   place(r: Rig, dt: number) {
+    const others = !this.own;
+    if (others) {
+      this.level(r, dt);
+      const q = 1 - Math.exp(-20 * dt),
+        ahead = r.local('L_Foot', a).z - r.local('R_Foot', b).z;
+      this.stride += (clamp(ahead / 0.45, -1, 1) * Math.min(1, this.pace) - this.stride) * q;
+      r.local('L_UpperArm', a).sub(r.local('R_UpperArm', b));
+      this.girth += (Math.atan2(-a.z, a.x) - this.girth) * q;
+      this.knee = soft(clamp(r.kneel, 0, 1));
+    }
     r.local('Spine2', a);
     if (!this.had) {
       this.chest.copy(a);
       this.had = true;
     } else {
       this.chest.x += (a.x - this.chest.x) * (1 - Math.exp(-22 * dt));
-      this.chest.y += (a.y - this.chest.y) * (1 - Math.exp(-22 * dt));
+      /* a gun at the shoulder does not go up and down with his steps */ const off = Math.abs(a.y - this.chest.y),
+        calm = others ? 22 + (4 + 1500 * Math.max(0, off - 0.02) - 22) * soft(this.k) * (1 - this.knee) : 22;
+      this.chest.y += (a.y - this.chest.y) * (1 - Math.exp(-calm * dt));
       this.chest.z += (a.z - this.chest.z) * (1 - Math.exp(-22 * dt));
     }
     const C = this.chest,
@@ -310,7 +362,8 @@ export class Held {
         facing(c.set(0.55, -0.35, 0.6).normalize(), -0.25, qa);
         lo.q.slerp(qa, run);
       }
-    } else {
+    } else if (others) this.carried(run);
+    else {
       lo.p.set(C.x - 0.15, C.y - 0.2, C.z + 0.19);
       facing(c.set(0.6, -0.4, 0.69).normalize(), -0.22, lo.q);
       if (run > 0.001) {
@@ -324,7 +377,7 @@ export class Held {
     if (this.short) {
       sh.p.set(C.x - 0.05, C.y + 0.19, C.z + 0.02).addScaledVector(d, 0.47);
     } else {
-      sh.p.set(C.x - 0.18, C.y + 0.125, C.z + 0.085).sub(a.copy(this.butt).applyQuaternion(sh.q));
+      sh.p.set(C.x - (others ? 0.138 : 0.18), C.y + this.high, C.z + 0.085).sub(a.copy(this.butt).applyQuaternion(sh.q));
     }
     if (this.w > 0.01) {
       const w = soft(clamp(this.w, 0, 1));
@@ -449,10 +502,43 @@ export class Held {
       for (const q of r.palms) q.w *= 1 - w;
     }
     /* the chest behind it */ const u = Math.max(k, 0) * (1 - eye * 0.5);
-    r.bend = this.short ? 0.05 * u : 0.09 * u;
+    r.bend = this.short ? 0.05 * u : (others ? 0.13 + 0.14 * this.knee : 0.09) * u;
     r.twist = (this.short ? -0.1 : -0.37) * u;
-    r.steady = Math.min(1, this.drawn) * (1 - this.slung) * (this.short ? 0.6 * k : 0.7 + 0.25 * k);
+    r.steady = Math.min(1, this.drawn) * (1 - this.slung) * (this.short ? 0.6 * k : 0.7 + 0.25 * k - (others ? 0.35 * run : 0));
     r.aimPitch = clamp(-Math.asin(clamp(d.y, -1, 1)) * 0.32, -0.3, 0.3) * u;
+  }
+  /** Low, running and while he loads, for everybody but the hero: the gun hangs on both arms and goes with his shoulders and steps. */
+  private carried(run: number) {
+    const { lo, chest: C, stride: s } = this,
+      f = soft(this.f) * (1 - run),
+      bob = this.hips.y - this.hips.mid;
+    lo.p.set(C.x - 0.15 + s * 0.012, C.y - 0.25 + 0.06 * this.knee - Math.abs(s) * 0.008, C.z + 0.17 + 0.03 * this.knee);
+    facing(c.set(0.5, -0.5 + s * 0.02, 0.7).normalize(), -0.3 + s * 0.03, lo.q);
+    if (run > 0.001) {
+      a.set(C.x - 0.16 + s * 0.045, C.y - 0.24 - bob * 0.5, C.z + 0.19 + s * 0.02);
+      lo.p.lerp(a, run);
+      facing(c.set(0.66 - s * 0.05, 0.42 - bob * 1.2, 0.5 + s * 0.08).normalize(), -0.35 + s * 0.12, qa);
+      lo.q.slerp(qa, run);
+    }
+    if (f > 0.001) {
+      lo.p.lerp(a.set(C.x - 0.13, C.y - 0.13, C.z + 0.23), f);
+      facing(c.set(0.34, 0.12, 0.93).normalize(), 0, qa);
+      lo.q.slerp(qa, f);
+    }
+    /* about the middle of his chest */ qa.setFromAxisAngle(UP, clamp(this.girth, -0.5, 0.5) * 0.55 * (1 - f));
+    lo.p
+      .sub(a.set(C.x, 0, C.z))
+      .applyQuaternion(qa)
+      .add(a);
+    lo.q.premultiply(qa);
+  }
+  /** Loading he looks down at his hands for a moment. After whoever leads him has turned his head. */
+  glance(r: Rig) {
+    const A = this.act;
+    if (!A || !this.fills) return;
+    const k = soft(clamp(Math.min((A.t - 0.08) / 0.12, (0.62 - A.t) / 0.14), 0, 1));
+    r.lookPitch += (-0.5 - r.lookPitch) * k;
+    r.lookYaw += (0.08 - r.lookYaw) * k;
   }
   /** Somebody has an arm round his neck: he lets go of it, and it hangs on its sling across his chest however he sinks. In the space of the body, like `place`. */
   hang(r: Rig, dt: number) {
@@ -562,6 +648,7 @@ export class Held {
   /** m his left hand lies further back on the wood than the gun asks for, because his arm is not longer: one place for each gun, whatever he does */ private slid =
     -1;
   private arm = [0, 0];
+  private elbow = [ELBOW[0].clone(), ELBOW[1].clone()];
   /** Once for each gun and man: aiming ahead, the left arm stays a little bent. */
   private reach(r: Rig) {
     r.local('L_UpperArm', a);
@@ -584,7 +671,7 @@ export class Held {
     u.normalize();
     const along = (m * m - n * n + d * d) / (2 * d),
       out = Math.sqrt(Math.max(0, m * m - along * along));
-    side.copy(ELBOW[i]).addScaledVector(u, -ELBOW[i].dot(u)).normalize();
+    side.copy(this.elbow[i]).addScaledVector(u, -this.elbow[i].dot(u)).normalize();
     /* from the elbow to the wrist, laid flat into the palm */ up.copy(u)
       .multiplyScalar(d - along)
       .addScaledVector(side, -out);
@@ -595,6 +682,16 @@ export class Held {
   private hands(r: Rig) {
     const A = this.act;
     if (this.slid < 0) this.reach(r);
+    if (!this.own && !this.short) {
+      const run = soft(clamp(this.r, 0, 1)),
+        k = soft(this.k);
+      for (const i of [0, 1])
+        this.elbow[i]
+          .copy(JOINT.low[i])
+          .lerp(JOINT.run[i], run)
+          .lerp(a.copy(JOINT.aim[i]).lerp(JOINT.knee[i], this.knee), Math.max(k, soft(this.f) * (1 - run)))
+          .normalize();
+    }
     for (const i of [0, 1] as const) {
       const [x, y, k] = A ? hand(i ? A.s.R : A.s.L, A.t) : (['home', 'home', 0] as const),
         g = this.where(i, x, this.ga),
@@ -631,7 +728,7 @@ export class Held {
       P.index = i && x === 'home' && !k ? 0.42 : g.grip;
       P.dir = 1;
       P.w = this.drawn >= 1 ? 1 : i ? soft(clamp(this.drawn * 3, 0, 1)) : soft(clamp(this.drawn * 2 - 1, 0, 1));
-      P.elbow = ELBOW[i];
+      P.elbow = this.elbow[i];
     }
   }
   /** A rider turns in the saddle: the gun, and the hands that hold it, go round his spine. `free`: the left hand has the reins. */
@@ -673,6 +770,8 @@ export class Held {
       p.elbow = p.index = undefined;
     }
     r.bend = r.twist = r.aimPitch = r.steady = 0;
+    if (sunk.get(r) === r.squat) r.squat = 0;
+    sunk.delete(r);
   }
 }
 /** Out of his own eyes one sees his arms, not the inside of his head and waistcoat. The shadow stays whole. */

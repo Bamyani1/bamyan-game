@@ -3,7 +3,8 @@ import type { Struck } from '../../combat';
 import type { Game } from '../../core/types';
 /** Kaka's rifle, as a mission asks for it. How it aims, kicks, loads and sounds is in combat/. */
 const KAKA = 'enfield',
-  SPARE = 20;
+  SPARE = 20,
+  /* both are Kaka's until the new guns are in */ IDS = { kaka: KAKA, ak: KAKA } as const;
 export class Rifle {
   shots = 0;
   hits = 0;
@@ -12,12 +13,16 @@ export class Rifle {
   constructor(
     private g: Game,
     private onShot: () => void = () => {},
+    private gun: 'kaka' | 'ak' = 'kaka',
   ) {}
+  private get id() {
+    return IDS[this.gun];
+  }
   private get guns() {
     return combat(this.g).guns;
   }
   private get mine() {
-    return this.guns.own.find((w) => w.gun.id === KAKA) ?? null;
+    return this.guns.own.find((w) => w.gun.id === this.id) ?? null;
   }
   /** He has it from now on. */ get out() {
     return this.has;
@@ -26,7 +31,7 @@ export class Rifle {
   take(o: { back?: boolean; rounds?: number; spare?: number } = {}) {
     if (this.has) return;
     this.has = true;
-    void this.guns.give(KAKA, { rounds: o.rounds, spare: o.spare ?? SPARE, draw: !o.back });
+    void this.guns.give(this.id, { rounds: o.rounds, spare: o.spare ?? SPARE, draw: !o.back });
     this.guns.onShot = (s: Struck) => {
       this.shots++;
       if (s) this.hits++;
@@ -44,7 +49,7 @@ export class Rifle {
     this.guns.draw(on ? null : (this.guns.now ?? this.mine));
   }
   /** Rounds in the gun in his hands, and with him for it. */ get clip() {
-    return (this.guns.now ?? this.mine)?.rounds ?? (this.has ? GUNS[KAKA].mag : 0);
+    return (this.guns.now ?? this.mine)?.rounds ?? (this.has ? GUNS[this.id].mag : 0);
   }
   get spare() {
     return (this.guns.now ?? this.mine)?.spare ?? (this.has ? SPARE : 0);

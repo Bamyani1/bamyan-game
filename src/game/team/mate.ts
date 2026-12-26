@@ -33,6 +33,7 @@ export interface TeamOptions {
   onDown?: (mate: Mate) => void;
   onUp?: (mate: Mate) => void;
   /** nobody talks by himself, in a scene for example */ mute?: boolean;
+  /** false: on open ground the first two stay beside him instead of going ahead at the edges of his picture */ ahead?: boolean;
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   a = V(),
@@ -45,6 +46,10 @@ const wrap = (w: number) => atan2(sin(w), cos(w)),
 const STEP = 0.6,
   KEEP = 170,
   FEW = 4;
+/** Metres ahead and to the side: 34 to 40 degrees off the middle of his picture. */ const FRONT = [
+  [3.5, 2.4],
+  [2.6, 2.2],
+] as const;
 const FAST = 6.9,
   LOST = 45,
   HELP = 1.9,
@@ -407,7 +412,7 @@ export class Mate {
       this.slot.x += T.vx * dt;
       this.slot.z += T.vz * dt;
     }
-    if (T.aims && this.outOfLine(dt)) return;
+    if ((T.aims || T.low) && this.outOfLine(dt)) return;
     if (this.makeWay()) return;
     const s = this.slot,
       d = flat(p, s),
@@ -478,7 +483,7 @@ export class Mate {
       f = (p.x - T.hero.x) * sin(y) + (p.z - T.hero.z) * cos(y),
       s = (p.x - T.hero.x) * cos(y) - (p.z - T.hero.z) * sin(y);
     this.aimT -= dt;
-    if (f > -0.4 && f < 40 && abs(s) < 1.15) {
+    if (f > -0.4 && f < 40 && abs(s) < 1.3 + 0.1 * max(0, min(12, f))) {
       if (this.aimT <= 0) {
         this.aimX = sign(s || 1);
         if (this.n.stuck > 0.4) this.aimX *= -1;
@@ -487,7 +492,7 @@ export class Mate {
     }
     if (this.aimT <= 0) return false;
     this.n.faceTo(null);
-    this.steer(p.x + cos(y) * this.aimX * 2, p.z - sin(y) * this.aimX * 2, 3);
+    this.steer(p.x + cos(y) * this.aimX * 2, p.z - sin(y) * this.aimX * 2, 4.4);
     return true;
   }
   /** The hero comes straight at him, in a door or a lane: a step to the side, or back before him until there is room. */
@@ -949,6 +954,17 @@ export class Team {
     this.view = cam.yaw;
     this.aims = !!P.gun && (P.gun.aim || (cam.scope ?? 0) > 0.3) && foot;
     this.low = P.crouching && foot && !v;
+    /* how long he has kept to one way */ if (now > 0.6 && foot) {
+      const w = atan2(this.vx, this.vz),
+        off = wrap(w - this.course);
+      if (abs(off) > 0.4) {
+        this.course = w;
+        this.straight = 0;
+      } else {
+        this.course = wrap(this.course + off * (1 - exp(-1.2 * dt)));
+        this.straight += dt;
+      }
+    } else if (this.still > 2.5 || !foot) this.straight = 0;
     if (this.aims) this.yaw = wrap(this.yaw + wrap(this.view - this.yaw) * (1 - exp(-3 * dt)));
     else if (now > 0.6) this.yaw = wrap(this.yaw + wrap(atan2(this.vx, this.vz) - this.yaw) * (1 - exp(-3.2 * dt)));
     if (jump) this.gather();
@@ -984,6 +1000,37 @@ export class Team {
     l.forEach((m, i) => (m.row = i));
   }
   /** the last place given was beside him */ wide = false;
+  /** s he has walked the same way, and which */ private straight = 0;
+  private course = 0;
+  /** the first two: not ahead of him again before this moment */ private wait = [0, 0];
+  /** Open ground, and he goes on the same way: number i walks before him at the edge of his picture. He gets there past his side, never across, and is not the first through a door. */
+  private front(i: number, y: number, out: V3): V3 | null {
+    const g = this.g,
+      h = this.hero,
+      m = this.with.find((q) => q.row === i);
+    if (this.o.ahead === false || i > 1 || !this.few || this.aims || this.low || this.car || this.straight < 1.1 || g.time < this.wait[i] || !m) return null;
+    const s = sin(this.course),
+      c = cos(this.course),
+      f = (m.pos.x - h.x) * s + (m.pos.z - h.z) * c,
+      l = ((m.pos.x - h.x) * c - (m.pos.z - h.z) * s) * y;
+    if (f < -0.4 || l < 1.45) return null;
+    const on = (x: number, z: number) => {
+      const w = g.world.floorAt(x, z, h.y + 0.6);
+      return abs(w - h.y) < 0.9 && !this.nav.solid(x, z, w) ? w : null;
+    };
+    if (this.nav.open(h.x, h.z, h.x + s * 6.5, h.z + c * 6.5, h.y))
+      for (const [a0, b0] of FRONT) {
+        const x = h.x + s * a0 + c * b0 * y,
+          z = h.z + c * a0 - s * b0 * y,
+          w = on(x, z);
+        if (w === null || !this.nav.open(h.x, h.z, x, z, h.y) || !this.nav.open(x, z, x + s * 3, z + c * 3, w)) continue;
+        out.set(x, w, z);
+        if ((g.world.halls ?? []).some((q) => hypot(q.door[0] - x, q.door[2] - z) < 2.5) || this.narrow(out)) continue;
+        return out;
+      }
+    this.wait[i] = g.time + 1.2;
+    return null;
+  }
   /** The place of number i: the first two a little ahead at his sides, where he sees them; the next two behind. In a narrow place, and with many, the others follow in his footsteps. */
   slot(i: number, out: V3): V3 {
     if (this.still > 0.6) {
@@ -996,6 +1043,10 @@ export class Team {
       y = i & 1 ? -1 : 1,
       back = i >> 1;
     this.wide = false;
+    if (this.front(i, y, out)) {
+      this.wide = true;
+      return out;
+    }
     if (this.few || !back)
       for (const [f, l] of back
         ? [
@@ -1031,11 +1082,12 @@ export class Team {
       w = this.g.world,
       add = (x: number, z: number, more: number) => {
         const d = hypot(x - h.x, z - h.z),
-          f = ((x - h.x) * sin(this.view) + (z - h.z) * cos(this.view)) / (d || 1);
+          f = ((x - h.x) * sin(this.view) + (z - h.z) * cos(this.view)) / (d || 1),
+          side = abs((x - h.x) * cos(this.view) - (z - h.z) * sin(this.view));
         if (this.camp.some((q) => q && hypot(q.x - x, q.z - z) < 1.05)) return;
-        l.push({ q: V(x, h.y, z), k: hypot(x - me.x, z - me.z) + (f > 0.75 ? 2 : 0) + more });
+        l.push({ q: V(x, h.y, z), k: hypot(x - me.x, z - me.z) + (f > 0.75 && side < 1.9 ? 2 : 0) + more });
       };
-    if (flat(me, h) < 3.6 && flat(me, h) > 1.2) add(me.x, me.z, 0);
+    if (flat(me, h) < 4.6 && flat(me, h) > 1.2) add(me.x, me.z, 0);
     for (const r of [1.9, 2.7, 3.5])
       for (let k = 0; k < 12; k++) add(h.x + sin(this.yaw + k * 0.524 + r) * r, h.z + cos(this.yaw + k * 0.524 + r) * r, r * 0.3);
     l.sort((p, q) => p.k - q.k);
