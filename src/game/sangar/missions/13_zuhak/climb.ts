@@ -48,10 +48,12 @@ export class Ascent {
   private raise() { const W = this.m.g.world; for (const { n } of this.squad.men) { const p = n.position, y = W.floorAt(p.x, p.z, p.y + 12); if (y - p.y > 1.2) p.y = y + 0.02; } }
   /** The nearest point of the path's middle, if it is within 6 m, and how far this place lies below it. */
   private beside(p: V3) { const W = this.m.g.world; let l = 6, dam = false, at: P2 | null = null; for (let i = 10; i < 32; i++) { const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz))), x = ax + dx * t, z = az + dz * t, d = Math.hypot(p.x - x, p.z - z); if (d < l) { l = d; at = [x, z]; dam = i > 24; } } return at && { x: at[0], z: at[1], low: W.floorAt(at[0], at[1]) - p.y, l, dam }; }
-  private fell = 0; private helping = false; private lost = 0;
+  private fell = 0; private tried = 0; private foot = { x: 0, z: 0 }; private helping = false; private lost = 0;
   /** Over the edge of the dam and on its steep side in the dark, he would not get up again: he comes back to the middle of the path. */
   private caught(dt: number) {
-    const g = this.m.g, W = g.world, P = g.player, b = this.beside(P.position); this.fell = b && !this.helping && (b.low > 2.6 || (b.dam && b.l > 2.2 && b.low > 1.2)) ? this.fell + dt : 0; if (this.fell < 0.7 || !b) return; this.helping = true; this.fell = 0;
+    const g = this.m.g, W = g.world, P = g.player, b = this.beside(P.position); this.fell = b && !this.helping && (b.low > 2.6 || (b.dam && b.l > 2.2 && b.low > 1.2)) ? this.fell + dt : 0;
+    /* lower down he can stand at its foot, one to two and a half metres under the path: whoever pushes on there and stays on the same spot gets up too */ const p = P.position, i = g.input.move; if (!b || this.helping || b.low < 1 || flat(p, this.foot) > 3) { this.tried = 0; this.foot = { x: p.x, z: p.z }; } else if (Math.hypot(i.x, i.y) > 0.4) this.tried += dt;
+    if ((this.fell < 0.7 && this.tried < 4) || !b) return; this.helping = true; this.fell = this.tried = 0;
     void g.ui.fade(1, 0.3).then(() => { if (this.on && P.state === 'foot') { P.teleport(b.x, b.z, P.yaw, W.floorAt(b.x, b.z)); this.line(this.slip); } return g.ui.fade(0, 0.4); }).finally(() => { this.helping = false; });
   }
   /** Gorgak walks beside him, and there is no room for that on the dam: he leaps up again. */
