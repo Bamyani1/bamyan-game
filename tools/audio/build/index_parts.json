@@ -56,8 +56,8 @@
 "takes": 1
 },
 "step_dirt": {
-"slot": 0.4,
-"takes": 18
+"slot": 0.445986,
+"takes": 14
 },
 "step_grass": {
 "slot": 0.421995,
@@ -386,7 +386,7 @@
 "wind": {
 "loop": [
 0.12,
-22.0
+40.0
 ]
 },
 "wind_high": {
@@ -448,7 +448,7 @@
 "crickets": {
 "loop": [
 0.12,
-11.0
+40.0
 ]
 },
 "bazaar": {
@@ -1112,7 +1112,7 @@
 "takes": 2
 },
 "run_dirt": {
-"slot": 0.366009,
+"slot": 0.345986,
 "takes": 14
 },
 "run_gravel": {
@@ -1606,16 +1606,16 @@
 "takes": 2
 },
 "own_ak": {
-"slot": 0.341995,
-"takes": 10
+"slot": 0.381995,
+"takes": 8
 },
 "own_ak_work": {
 "slot": 0.211995,
 "takes": 6
 },
 "own_ak_tail": {
-"slot": 2.341995,
-"takes": 5
+"slot": 1.971995,
+"takes": 8
 },
 "own_ak_low": {
 "slot": 0.301995,
@@ -1764,5 +1764,12 @@
 "own_kaka_raise": {
 "slot": 0.461995,
 "takes": 4
-}
+},
+"fire_big": {
+"loop": [
+0.12,
+40.0
+]
+},
+"act_end": {}
 }
