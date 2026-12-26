@@ -165,14 +165,14 @@ export class Aside {
       /* the way it once went it keeps, or it would swing through the wall */ if (Math.abs(by.w) > 0.999)
         this.low = b.subVectors(tip, butt).applyQuaternion(q).normalize().y < -0.12 ? -1 : 1;
       for (let i = 0; i < 6; i++) {
-        /* the grip itself first: all of it comes back to him */ const grip = this.room.deep(b.copy(hub).add(move), 0.07, n);
+        /* the grip itself first: all of it comes back to him */ const grip = this.room.deep(b.copy(hub).add(move), 0.05, n);
         if (grip > 0.004) move.addScaledVector(n, grip);
         if (move.length() > 0.3) move.setLength(0.3);
         let worst = 0.004,
           lever = 0;
         for (const s of [1, 0.72, 0.45, 0]) {
           a.lerpVectors(butt, tip, s).applyQuaternion(q).applyQuaternion(turn);
-          /* his front hand is thicker than the barrel */ const x = this.room.deep(b.copy(a).add(hub).add(move), s === 0.45 ? 0.08 : 0.03, n);
+          const x = this.room.deep(b.copy(a).add(hub).add(move), 0.03, n);
           if (x <= worst || a.length() < 0.16) continue;
           worst = x;
           lever = a.length();
