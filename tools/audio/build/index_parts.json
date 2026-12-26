@@ -100,7 +100,7 @@
 "takes": 4
 },
 "hit": {
-"slot": 0.39,
+"slot": 0.383991,
 "takes": 10
 },
 "sack": {
@@ -1140,7 +1140,7 @@
 "takes": 6
 },
 "hit_hard": {
-"slot": 0.58,
+"slot": 0.543991,
 "takes": 6
 },
 "breath": {
@@ -1558,8 +1558,8 @@
 "takes": 10
 },
 "call_long": {
-"slot": 1.25,
-"takes": 4
+"slot": 0.751995,
+"takes": 5
 },
 "call_hurt": {
 "slot": 1.05,

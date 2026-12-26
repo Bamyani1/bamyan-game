@@ -83,8 +83,8 @@ def pick(on, c, sec):
     med = np.percentile([l for _, l in on], 70); q = [(abs(l - med), t, min(sec, (on[i + 1][0] if i + 1 < len(on) else t + sec) - t)) for i, (t, l) in enumerate(on)]; q = sorted([z for z in q if z[2] > .2])[:c]; assert len(q) == c, len(q); return [(t, r) for _, t, r in q]
 
 
-def ground(name, c, body, grit, lu, sec, k, weight):
-    X, on = feet(get('boots'), *body); Y, om = feet(get('soil'), *grit); P = pick(on, c, sec); Q = pick(om, c, sec); T = []
+def ground(name, c, body, grit, lu, sec, k, weight, key='boots'):
+    X, on = feet(get(key), *body); Y, om = feet(get('soil'), *grit); P = pick(on, c, sec); Q = pick(om, c, sec); T = []
     for (t, r), (u, q) in zip(P, Q):
         f = lambda x, t, r: (lambda y: fade(y / (np.sqrt(np.convolve(y ** 2, np.ones(n(.05)) / n(.05), 'same').max()) + 1e-9) * .1, .003, min(.12, r * .5)))(x[n(t - .012):n(t - .012 + r)])
         a, b = f(X, t, r), f(Y, u, q); lowp = flt(a, 'low', 150); T.append(stack((0, a), (0, weight * lowp), (.004, k * b)))
@@ -108,6 +108,53 @@ def crickets():
 def wind():
     x = flt(load(get('canigou'), 2, 60, 126), 'high', 170, 2); x = x + 3 * flt(x, 'high', 900, 1); save('wind', level(round_(x, 40, 4), -26.1, -3), loop=True, kbps=112)
 
+# ---------- the burning street and the fight in the lane ----------
+def cut(k, at, sec, lo=60, hi=16000, g=1.0, a=.002, b=None, rate=1.0, lead=.006):
+    """One piece from the first moment of a blow near `at`, its loudest 50 ms brought to one level."""
+    x = load(get(k), 1, max(0, at - .2), at + sec * rate + .3); e = edge(x, min(at, .2)) if at else 0; y = x[max(0, e - n(lead)):][:n(sec * rate) + 1]
+    y = flt(y, 'high', lo); y = flt(y, 'low', hi) if hi < 18000 else y
+    if rate != 1: y = np.interp(np.arange(0, len(y) - 1, rate), np.arange(len(y)), y)
+    y = y[:n(sec)]; w = n(.05); return fade(y / (np.sqrt(np.convolve(y ** 2, np.ones(w) / w, 'same').max()) + 1e-9) * .1 * g, a, b or sec * .5)
+def road(name, c, key, at, lu, sec, k, weight): ground(name, c, at, (24, 38.6) if name[0] == 'r' else (1, 24), lu, sec, k, weight, key)
+def run_asphalt(): road('run_asphalt', 12, 'road', (.3, 9.3), -19.9, .3, .22, .6)
+def step_asphalt(): road('step_asphalt', 14, 'shoes', (.5, 60), -21, .34, .18, .5)
+
+
+def blast():
+    """A sharp crack, the body of a real explosion, its echo between the houses, and what comes down afterwards."""
+    put('blast', [stack((0, cut('bang', 9.21, 2.6, 34, g=p, a=.0008, b=1.9, rate=r)), (0, cut('single', 1.47, 3.1, 30, g=q, a=.0006, b=2.2, rate=r)), (0, .8 * flt(cut('single', 1.47, 1.2, 28, 160, a=.001, b=.9, rate=.72 * r), 'low', 110)), (.38, cut('rubble', d, 2.7, 300, g=.2, a=.35, b=1.6))) for p, q, r, d in ((1, .7, 1, 3), (.7, 1, .93, 7), (.95, .85, 1.07, 11), (.8, .95, .88, 15))], -8.2, [], ceil=-1, kbps=112)
+def glass_break(): put('glass_break', [cut(k, t, s, 160, 18000, a=.0008, b=.8) for k, t, s in (('pane_a', .3, 1.6), ('pane_b', .08, 1.7), ('pane_c', 2.22, 1.7), ('pane_c', 7.85, 1.7))], -14.3, [], ceil=-1, kbps=112)
+
+
+def cloth_(i, sec, g): return cut('jacket', 1.5 + 2.1 * i, sec, 350, g=g, a=.02, b=sec * .7)
+def body_fall(): put('body_fall', [stack((0, cut(k, t, .95, 40, 18000, a=.002, b=.5, rate=r)), (.02, cloth_(i, .5, .25))) for i, (k, t, r) in enumerate((('fall_a', .35, 1), ('fall_b', .44, 1), ('fall_c', .02, 1), ('fall_d', .84, 1), ('fall_d', 8.46, 1), ('fall_a', .35, .9)))], -15.4, [], ceil=-1.5, kbps=80)
+FISTS = (('fist_a', .06), ('fist_a', .38), ('fist_b', 2.16))
+BLOWS = (.22, 3.5, 4.45, 6.5, 8.04, 11.18, 14.01, 16.45, 20.06, 21.7, 22.32, 23.38, 25.3, 26.53, 29.95, 32.78)
+def blow(i, sec, r, snap, low):
+    """A real punch on a body; the edge of the skin and the weight behind it come from two closer recordings."""
+    f = FISTS[i % 3]; return stack((0, cut('punches', BLOWS[i], sec, 50, 14000, a=.0008, b=sec * .6, rate=r)), (0, cut(*f, .09, 1800, 18000, g=snap, a=.0005, b=.06, rate=r)), (.002, cut(*f, sec, 36, 170, g=low, a=.001, b=sec * .6, rate=r * .85)), (.012, cloth_(i, sec * .9, .2)))
+def hit(): put('hit', [blow(i, .34, (1, .96, 1.05)[i % 3], .3, .5) for i in range(10)], -12.9, [], ceil=-1, kbps=80)
+def hit_hard(): put('hit_hard', [blow(i, .5, (.86, .9)[i % 2], .4, 1) for i in range(10, 16)], -10.5, [], ceil=-1, kbps=80)
+
+
+def cries(name, T, lu, kbps=80):
+    """Whole cries without words, from the breath before one to the silence after it."""
+    T_ = []
+    for k, t, d in T: s = max(0, t - .4); x = gate(flt(load(get(k), 1, s, t + d + .4), 'high', 90), 1.1, .06); T_.append(fade(x[n(max(0, t - .04 - s)):n(t + d + .12 - s)], .012, .11))
+    put(name, T_, lu, [], ceil=-2, kbps=kbps)
+def grunt(): cries('grunt', [('fighter', t, d) for t, d in ((.54, .2), (5.37, .19), (9.07, .25), (13.75, .2), (18.28, .19), (23.51, .2))] + [('efforts', t, d) for t, d in ((.17, .26), (3.02, .23), (7.36, .25), (8.74, .21))], -18.5)
+def hurt(): cries('hurt', [('efforts', t, d) for t, d in ((4.26, .25), (5.61, .49), (10.13, .34), (11.65, .36), (13.37, .6))] + [('pain_b', t, d) for t, d in ((.69, .33), (1.99, .34), (3.93, .35), (5.37, .55))], -16)
+def call_hurt(): cries('call_hurt', [('pain_a', t, d) for t, d in ((10.39, .89), (19.28, .85), (21.85, .89), (7.14, 1.0))] + [('pain_b', t, d) for t, d in ((4.54, .46), (6.83, .51))], -16.7)
+def breath(): cries('breath', [('gasp', t, .9) for t in (13.5, 14.1, 19.2, 20.8, 22.65, 24.5, 36.3, 38.35)], -26.2)
+
+
+def own_kaka_tail():
+    """What the land answers to the old rifle, with its high tones."""
+    T = []
+    for i, t in ((23, .96), (25, 9.35), (24, 9.69), (26, 10.38), (25, 18.75)):
+        x = load(get(f'mosin_{i}'), 2, t - .1, t + 3.1); y = flt(x[edge(x, .1) + n(.05):][:n(2.85)], 'high', 90); s = np.arange(len(y)) / SR; T.append(fade(y * np.exp(-np.maximum(0, s - 1) / .7)[:, None] + .3 * flt(y, 'high', 2500, 1), .025, .9))
+    put('own_kaka_tail', T, -17, [], ceil=-3, kbps=112)
+
 
 def act_end():
     """The last stroke of a fight: the hardest bar beginning of all layers at once, left to ring."""
@@ -117,7 +164,9 @@ def act_end():
     save('act_end', fade(y[:n(4.6)], .001, 1.5), kbps=128)
 
 
-USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_end=())
+USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_end=(),
+            run_asphalt=('road', 'soil'), step_asphalt=('shoes', 'soil'), blast=('bang', 'single', 'rubble'), glass_break=('pane_a', 'pane_b', 'pane_c'), body_fall=('fall_a', 'fall_b', 'fall_c', 'fall_d', 'jacket'), hit=('punches', 'fist_a', 'fist_b', 'jacket'), hit_hard=('punches', 'fist_a', 'fist_b', 'jacket'),
+            grunt=('fighter', 'efforts'), hurt=('efforts', 'pain_b'), call_hurt=('pain_a', 'pain_b'), breath=('gasp',), own_kaka_tail=('mosin_23', 'mosin_24', 'mosin_25', 'mosin_26'))
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
