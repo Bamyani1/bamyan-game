@@ -39,7 +39,7 @@ export const roof: Step = {
       door = V(ROOF.door[0], g.world.floorAt(...ROOF.door), ROOF.door[1]);
     g.ui.mark({ id: 'dark', pos: () => dark, kind: 'place', label: DO.hide, near: 30 });
     m.after(() => g.ui.unmark('dark'), true);
-    const r = n.friend('mate', beside(m));
+    /* from the tea house he has gone ahead and waits before the door */ const r = (m.people.get('mate') as ReturnType<typeof n.friend> | undefined) ?? n.friend('mate', beside(m));
     r.follow(P.position, 1.9);
     m.after(() => {
       if (!r.gone) r.follow(null);
