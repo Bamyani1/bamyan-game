@@ -84,19 +84,6 @@ class Layer:
 CHORD = [D, D, D, Eb, D, D, C - 12, D, Bb - 12, Bb - 12, C - 12, C - 12, D, Eb, A - 12, D]
 
 
-def act_low():
-    """Hiding: the floor under everything. Basses and cellos on long notes, a far drum."""
-    p = Layer(32)
-    for b in range(0, 32, 2):
-        r = CHORD[b % 16]; q = CHORD[b % 16 + 1]
-        for i, m in enumerate((r, q)):
-            if r == q and i: break
-            L = 14 if r == q else 7; p.note('bassl', b + i, 0, m - 12, L, 1, -.15, .35, .8, .02); p.note('cellol', b + i, 0, m, L, .55, .25, .5, .9, .02)
-        if b % 8 == 4: p.note('solo', b, 3, 74 if b < 16 else 81, 22, .16, .5, .9, 1.6, .02)
-    for b in range(0, 32, 4): p.drums(b, 'b......', .8); p.drums(b + 3, '.....bb' if b % 8 else '.....b.', .35)
-    p.done('act_low', -25, .35, (3.0, 2.6), 30, kbps=64)
-
-
 def act_pulse():
     """Being looked for: the lute on two strings, dry and close, never resting."""
     p = Layer(16)
@@ -192,7 +179,7 @@ for k, f in [(k, f) for k, f in globals().items() if k.startswith('act_') and ca
 def finish():
     """manifest and credits"""
     import json
-    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(INDEX); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
+    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(INDEX); write_index(man)
     src = [('Acoustic String Instrument Sample Library (rubab)', 'DJ Okay', 'https://archive.org/details/a-gt-85', 'CC BY 4.0'), ('VSCO 2 Community Edition (strings, brass, drums)', 'Versilian Studios', 'https://versilian-studios.com/vsco-community/', 'CC0 1.0'), ('Versilian Community Sample Library (lute, hand drums, darbuka, bass drum)', 'Versilian Studios', 'https://versilian-studios.com/vcsl/', 'CC0 1.0')]
     names = sorted(k for k in man if k.startswith('act_')); rows = [dict(what=f'audio/{k}.m4a', title=t, author=a, link=l, licence=c, changes='single notes and strokes tuned, cut and played as our own piece (tools/audio/action.py)') for k in names for t, a, l, c in src if 'rubab' not in t or k in ('act_riff', 'act_won')]
     json.dump(rows, open(ROOT + '/docs/credits/action_music.json', 'w'), indent=1, ensure_ascii=False)

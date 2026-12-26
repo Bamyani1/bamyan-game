@@ -13,6 +13,8 @@ const MIX: Record<'hide' | 'search' | 'fight' | 'seen' | 'chase', Mix> = {
   seen: { pulse: 0.7, drum: 1, big: 1, riff: 1, high: 0.55 },
   chase: { pulse: 0.8, drum: 1, big: 0.95, riff: 0.65, high: 1 },
 };
+/** Part one of Sangar has no layers in a fight: one slow piece far behind the guns. Seconds it takes to come and to go, and how loud it is. */
+const BED = { file: 'act_bed', in: 7, out: 10, fight: 0.8, seen: 1, words: 0.6 };
 /** Seconds a level is kept after the reason for it is gone. */
 const HOLD = { fight: 6, search: 9 },
   UNLOAD = 25,
@@ -36,6 +38,8 @@ export class Action {
   private set: ActionMood | 'auto' | null = 'auto';
   private on = new Map<Layer, Voice>();
   private piece: Voice | null = null;
+  private far: { v: Voice; k: number; loud: number } | null = null;
+  private turn = 0;
   private t0 = 0;
   private bar = 1.28;
   private lead: Knob;
@@ -131,6 +135,8 @@ export class Action {
     this.ending = 0;
     this.now = null;
     if (this.piece) this.swap(null, this.m.ctx.currentTime);
+    if (this.far) this.stop(this.far.v);
+    this.far = null;
     this.blend({}, true);
   }
   /** What fits now. */
@@ -164,7 +170,7 @@ export class Action {
     }
     p.setTargetAtTime(to, at, tc);
   }
-  private voice(name: string, into: GainNode, at: number, loop: boolean): Voice | null {
+  private voice(name: string, into: GainNode, at: number, loop: boolean, skip?: number): Voice | null {
     const c = this.m.clip(name);
     if (!c) return null;
     const src = this.m.source(c, loop),
@@ -172,7 +178,7 @@ export class Action {
     gain.gain.value = 0;
     src.connect(gain);
     gain.connect(into);
-    src.start(at, c.from + (loop && this.t0 ? (((at - this.t0) % c.len) + c.len) % c.len : 0));
+    src.start(at, c.from + (skip ?? (loop && this.t0 ? (((at - this.t0) % c.len) + c.len) % c.len : 0)));
     return { src, gain, to: 0, off: Infinity };
   }
   private stop(v: Voice) {
@@ -199,6 +205,24 @@ export class Action {
       const up = to > v.to;
       this.fade(v, to, at, up ? (l === 'low' ? 0.9 : quick ? 0.03 : 0.25) : cut ? 0.03 : l === 'low' ? 1.2 : 0.45);
     }
+  }
+  /** The slow piece comes and goes over seconds, every time from another of its quiet places. Neither shots nor bar lines move it. */
+  private behind(dt: number, k: number) {
+    const m = this.m,
+      now = m.ctx.currentTime;
+    if (k && !this.far) {
+      const ins = m.meta(BED.file)?.ins ?? [0],
+        v = this.voice(BED.file, m.bus.action, now, true, ins[this.turn++ % ins.length]);
+      if (v) this.far = { v, k: 0, loud: k };
+    }
+    const f = this.far;
+    if (!f) return;
+    f.k = Math.min(1, Math.max(0, f.k + (k ? dt / BED.in : -dt / BED.out)));
+    if (k) f.loud += (k * (this.words ? BED.words : 1) - f.loud) * Math.min(1, dt / 1.5);
+    f.v.gain.gain.setTargetAtTime(f.k * f.k * f.loud, now, 0.12);
+    if (k || f.k) return;
+    this.stop(f.v);
+    this.far = null;
   }
   /** A fight is over: one last stroke on the bar line, left to ring. */
   private strike() {
@@ -244,7 +268,7 @@ export class Action {
   private async fetch() {
     if (this.fetching) return;
     this.fetching = true;
-    for (const l of ['low', 'pulse', 'drum', 'big', 'riff', 'high', 'end']) {
+    for (const l of this.tale ? ['bed', 'low'] : ['low', 'pulse', 'drum', 'big', 'riff', 'high', 'end']) {
       if (this.idle > UNLOAD) break;
       await this.need('act_' + l);
     }
@@ -286,12 +310,15 @@ export class Action {
         if (this.piece) this.swap(null, this.line());
         const was = RANK[this.now ?? ''] ?? 0,
           quick = !!k && (RANK[k] ?? 0) > was,
-          over = was > 2 && (!k || (RANK[k] ?? 0) < 3) && this.strike();
+          hot = !!k && RANK[k] > 2,
+          over = was > 2 && !hot && !this.tale && this.strike();
         this.now = k;
         if (k) void this.fetch();
-        this.blend(k && k in MIX ? MIX[k as keyof typeof MIX] : {}, quick, over);
+        this.blend(k && k in MIX && !(hot && this.tale) ? MIX[k as keyof typeof MIX] : {}, quick, over);
       }
     }
+    const hot = this.tale && RANK[this.now ?? ''] > 2;
+    this.behind(dt, hot ? (this.now === 'fight' ? BED.fight : BED.seen) : 0);
     for (const [l, v] of this.on)
       if (t > v.off) {
         this.stop(v);
@@ -301,7 +328,7 @@ export class Action {
     this.music.hush(!!this.now || this.none || (this.set === null && this.tale));
     if (this.tale && this.g.missions.active !== BARE && !this.kept.size) void this.fetch();
     this.idle = this.now || this.tale ? 0 : this.idle + dt;
-    if (this.idle > UNLOAD && this.kept.size && !this.on.size && !this.piece && !this.fetching) {
+    if (this.idle > UNLOAD && this.kept.size && !this.on.size && !this.far && !this.piece && !this.fetching) {
       for (const n of this.kept) m.drop(n);
       this.kept.clear();
     }

@@ -114,9 +114,21 @@ def level(x, target, ceil=-1.5):
 INDEX = {}
 
 
+def dull(x):
+    """True when nothing worth keeping lies above 9 kHz: more than 46 dB under the rest."""
+    x = x if x.ndim == 1 else x.mean(1); N = 4096; k = max(1, len(x) // N); f = np.pad(x, (0, max(0, N * k - len(x))))[:N * k].reshape(k, N) * np.hanning(N)
+    P = (np.abs(np.fft.rfft(f, axis=1)) ** 2).sum(0); return P[np.fft.rfftfreq(N, 1 / SR) > 9000].sum() < P.sum() * 10 ** -4.6
+
+
+def write_index(man):
+    """manifest.json, one sound on each line, so that two branches can both change it."""
+    with open(OUT + '/manifest.json', 'w') as f: f.write('{\n' + ',\n'.join(json.dumps(k) + ':' + json.dumps(man[k], separators=(',', ':')) for k in sorted(man)) + '\n}\n')
+
+
 def save(name, x, loop=False, rate=None, kbps=None, coder='twoloop', **meta):
     """Encode to AAC. Loops get PAD seconds of wrapped audio on both ends."""
     os.makedirs(OUT, exist_ok=True); ch = 1 if x.ndim == 1 else 2; L = len(x)
+    if dull(x): meta['half'] = 1
     if loop: p = n(PAD); idx = np.arange(-p, L + p) % L; x = x[idx]; meta.update(loop=[PAD, round(L / SR, 6)])
     kbps = kbps or (56 if ch == 1 else 112); assert np.isfinite(x).all(), name; raw = np.clip(x, -1, 1).astype('<f4').tobytes(); f = f'{OUT}/{name}.m4a'
     cmd = [FF, '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-c:a', 'aac', '-aac_coder', coder, '-b:a', f'{kbps}k', '-map_metadata', '-1', '-movflags', '+faststart', '-f', 'ipod', f + '.tmp']

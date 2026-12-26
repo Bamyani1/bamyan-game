@@ -121,11 +121,6 @@ def own_kaka():
 def own_kaka_work():
     """No bolt runs by itself here: the striker, and the butt in his shoulder."""
     P = [p[0] for p in spots('padhits', 1, 14, 4, .4, 70, 5000)]; put('own_kaka_work', [lay(.2, (0, wide(bit('g_M_10', 1.21, .08, 700, 14000, r, .6, a=.0006, b=.05), .2)), (.006, wide(bit('padhits', P[i], .16, 90, 1400, 1.15 * r, 1, a=.001, b=.12), .3))) for i, r in enumerate((1, 1.05, .96, 1.02))], -19, ['g_M_10', 'padhits'], ceil=-3, kbps=96)
-def own_kaka_tail():
-    T = []
-    for k, i in (('g_M_23', 0), ('g_M_25', 0), ('g_M_24', 1), ('g_M_26', 1), ('g_M_25', 2)):
-        t = onsets(k)[i]; y = piece(k, t + .08, 2.8, 100, 4600, .96, 1, a=.03, b=1.1); s = np.arange(len(y)) / SR; h = n(.05); e = np.sqrt(np.convolve((y ** 2).mean(1), np.ones(h) / h, 'same')) + 1e-6; goal = e[:n(.2)].max() * 10 ** (-np.minimum(s, 3) * 10 / 20); y = y * np.minimum(goal / e, 12)[:, None]; T.append(fade(y + .4 * y.mean(1, keepdims=True), .03, .9))
-    put('own_kaka_tail', T, -17, ['g_M_23', 'g_M_25', 'g_M_24', 'g_M_26'], ceil=-4, kbps=96)
 def own_kaka_dry(): put('own_kaka_dry', [lay(.22, (0, wide(bit('g_M_10', 1.21, .15, 150, 15000, r, 1, a=.0008), .15)), (0, wide(bit('g_C_7', .34, .1, 150, 9000, .8 * r, .35, a=.0008), .15))) for r in (1, 1.05, .95)], -22, ['g_M_10', 'g_C_7'], -4, 96)
 def own_kaka_bolt():
     """Up and back, the case jumps out, forward and down."""
@@ -200,7 +195,7 @@ def lamp_switch(): put('lamp_switch', [stack((0, bit('msw', t, .16, 150, 14000, 
 if __name__ == '__main__':
     F = {k: f for k, f in list(globals().items()) if callable(f) and getattr(f, '__module__', '') == '__main__' and f.__code__.co_argcount == 0 and (k.startswith(('own_', 'foe_', 'radio_', 'car_', 'lamp_')))}
     for q in WANT or F: F[q]()
-    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
+    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); write_index(man)
     how = 'cut out, filtered, pitched, faded, put on top of each other, loudness matched'
     for file, mine in (('part1_sound', lambda q: q.startswith('own_kaka')), ('try_sound', lambda q: not q.startswith('own_kaka'))):
         cp = f'{ROOT}/docs/credits/{file}.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; U = {q: ks for q, ks in real.USED.items() if mine(q)}; new = {f'audio/{q}.m4a' for q in U}

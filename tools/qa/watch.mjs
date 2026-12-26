@@ -4,6 +4,7 @@
 //   j/00012.jpg   with --jan: the same moment, seen from this many metres before him, a little to the side; the side changes every 6 s
 //   --until 4      the last step that is filmed
 //   --title       as he plays it: no test address, New game from the title.   --lane: how he takes the two men in the lane (bot.mjs), else the lamp first.   --under: the first night's way under the bridge.   --beat: he is beaten once in every step
+//   --ears        ears.json: everything the game asks of its mixer, with its second, for tools/qa/sound.mjs --log
 //   log.json      for every picture: second, step, place, camera, words, goal, keys, black, control; and every sound with its second
 // The clock is moved by hand, 60 steps a second, so a slow computer shows the same film. On a free Mac: npm run cloud -- --mac <branch> "watch.mjs s01_night --jan 2.2"
 // It proves how it looks to somebody who plays well. Not speed, not feel, not sound.
@@ -42,6 +43,94 @@ function early() {
       if (v) void window.__clock.take();
     },
   });
+}
+
+/** Writes down what the game asks of its mixer. The clock of the sound card stands still with the game's. */
+function ears() {
+  let first = true;
+  const now = () => window.__now?.() ?? 0,
+    set = (v) => {
+      Object.defineProperty(window, '__audio', { value: v, writable: true });
+      if (first) window.__ears = listen(v);
+      first = false;
+    };
+  Object.defineProperty(window, '__audio', { configurable: true, get: () => undefined, set });
+  function listen({ m, action, close }) {
+    const base = m.ctx.currentTime,
+      calls = [],
+      r = (n) => +n.toFixed(3),
+      flat = (a) => a.map((v) => (typeof v === 'number' ? (Number.isFinite(v) ? r(v) : 1e4) : v?.pos ? { ...v, pos: ['x', 'y', 'z'].map((k) => r(v.pos[k])) } : v));
+    Object.defineProperty(m.ctx, 'currentTime', { get: () => base + now() });
+    Object.defineProperty(m.ctx, 'state', { get: () => 'running' });
+    let deep = 0,
+      id = 0,
+      turn = -1,
+      mood;
+    const wrap = (k, f, on = m) => {
+      const was = on[k].bind(on);
+      on[k] = (...a) => {
+        if (!deep && !m.again) f(a);
+        deep++;
+        try {
+          return was(...a);
+        } finally {
+          deep--;
+        }
+      };
+    };
+    for (const k of ['space', 'deaf', 'still', 'stun', 'whine', 'duck', 'cabin']) {
+      let last = '';
+      wrap(k, (a) => {
+        const s = JSON.stringify(flat(a));
+        if ((k === 'space' || k === 'cabin' || k === 'duck') && s === last) return;
+        calls.push([r(now()), k, JSON.parse((last = s))]);
+      });
+    }
+    /** What the mixer would be told about this place: behind a wall, his own, its echo, how much it matters. */
+    const about = (n, p) => {
+      if (!p) return {};
+      const q = [p.x, p.y, p.z],
+        e = m.echo?.(...q);
+      return {
+        wall: !!m.occluded?.(...q),
+        his: !!m.his?.(...q),
+        rank: m.rank?.(n, p.x, p.z, 4) ?? 4,
+        echo: e && Object.fromEntries(['x', 'y', 'z', 'gain', 'delay', 'path'].map((k) => [k, r(e[k])])),
+      };
+    };
+    wrap('shot', (a) => calls.push([r(now()), 'shot', flat(a), about(a[0], a[3] && { x: a[4], y: a[5], z: a[6] })]));
+    wrap('play', (a) => calls.push([r(now()), 'play', flat(a), about(a[0], a[1]?.pos)]));
+    wrap('play', (a) => calls.push([r(now()), 'own', flat(a)]), close);
+    wrap('sound', (a) => calls.push([r(now()), 'part', flat(a.slice(0, 2))]), close);
+    wrap('listener', (a) => {
+      if (now() - turn < 0.045) return;
+      turn = now();
+      calls.push([r(now()), 'listener', flat(a)]);
+      if (mood !== action.now) calls.push([r(now()), 'mood', [(mood = action.now)]]);
+    });
+    const loop = m.loop.bind(m);
+    m.loop = (n, o) => {
+      const h = loop(n, o),
+        q = id++,
+        was = { t: -1 };
+      calls.push([r(now()), 'loop', [q, ...flat([n, o ?? {}])]]);
+      return {
+        set(v) {
+          h.set(v);
+          const [w] = flat([v]),
+            s = JSON.stringify(w);
+          if (s === was.s || now() - was.t < 0.045) return;
+          Object.assign(was, { s, t: now() });
+          calls.push([r(now()), 'set', [q, w]]);
+        },
+        stop(f) {
+          h.stop(f);
+          calls.push([r(now()), 'stop', [q, f ?? 0.2]]);
+        },
+      };
+    };
+    return calls;
+  }
 }
 
 function stage({ JAN, UNTIL, BEAT, LANE }) {
@@ -143,6 +232,7 @@ function stage({ JAN, UNTIL, BEAT, LANE }) {
   };
   const d = new V(),
     r = (n) => +n.toFixed(2);
+  window.__now = () => t;
   window.__watch = {
     async on(n, pic) {
       for (let i = 0; i < n; i++) {
@@ -186,6 +276,7 @@ function stage({ JAN, UNTIL, BEAT, LANE }) {
       };
     },
     near,
+    ears: () => JSON.stringify(window.__ears),
     end: () => ({ sounds, auto: B.auto, ev: B.ev }),
   };
 }
@@ -202,6 +293,7 @@ p.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.
 await p.routeWebSocket(/.*/, () => {});
 await p.addInitScript(clock);
 await p.addInitScript(early);
+if (has('--ears')) await p.addInitScript(ears);
 await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/${has('--title') ? '' : `?qa&mission=${id}${STEP ? '&step=' + STEP : ''}`}`, {
   timeout: 200000,
 });
@@ -238,6 +330,7 @@ for (let i = 0; i * EVERY < SECS * 60; i++) {
   if (s.over && (s.over === 'until' || s.t - log.find((q) => q.over === 'pass').t > 48) /* the title and the first pictures of the next mission */) break;
 }
 await save();
+if (has('--ears')) fs.writeFileSync(path.join(OUT, 'ears.json'), await p.evaluate(() => __watch.ears()));
 told('end', errors.length, 'notes in the console');
 for (const e of new Set(errors)) console.log('  ', e);
 await b.close();

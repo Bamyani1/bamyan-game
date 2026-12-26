@@ -1,5 +1,5 @@
 import type { LoopHandle, SoundOpts, Volume } from '../core/types';
-import { ALIAS, FIGHT, HALF, LIFE, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
+import { ALIAS, FIGHT, LIFE, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 
 export interface Meta {
   loop?: [number, number];
@@ -7,6 +7,8 @@ export interface Meta {
   takes?: number;
   rpm?: number;
   bar?: number;
+  /** seconds at which it may begin */ ins?: number[];
+  /** nothing above 9 kHz (46 dB down, measured by dsp.save): unpacked at half the rate it takes half the room */ half?: 1;
   bars?: number;
   /** where the file lies, if not beside the others */ url?: string;
 }
@@ -279,7 +281,6 @@ export class Mixer {
     lane.connect(sg);
     const cg = G(this.world, 0),
       ng = G(this.world, 0);
-    this.rings = { cave, niche, room, lane };
     cave.connect(cg);
     niche.connect(ng);
     this.bus.sfx.connect(this.reverbIn);
@@ -289,6 +290,7 @@ export class Mixer {
     const vg = G(this.world, 0);
     this.farIn = G(vy, 1);
     vy.connect(vg);
+    this.rings = { cave, niche, room, street: lane, valley: vy };
     this.farIn.connect(this.reverbIn);
     const K = (n: GainNode, v: number) => new Knob(c, n.gain, v);
     this.k = {
@@ -373,6 +375,11 @@ export class Mixer {
       /* no manifest: stay silent */
     }
     this.ready = true;
+    for (const [n, r] of Object.entries(this.rings))
+      void this.load('ir_' + n).then((c) => {
+        if (c) r.buffer = c.buf;
+        this.drop('ir_' + n);
+      });
   }
   has(name: string) {
     return name in this.index;
@@ -486,7 +493,7 @@ export class Mixer {
     if (!m || this.missing.has(name)) return null;
     try {
       const b = await this.bytes(name),
-        buf = await (HALF.has(name) ? this.half : this.ctx).decodeAudioData(b.slice(0)),
+        buf = await (m.half ? this.half : this.ctx).decodeAudioData(b.slice(0)),
         clip: Clip = { buf, meta: m, from: m.loop?.[0] ?? 0, len: m.loop?.[1] ?? buf.duration, at: [], lens: [], dur: m.slot ?? buf.duration };
       if (m.slot && m.takes) {
         const d = buf.getChannelData(0),
@@ -570,17 +577,17 @@ export class Mixer {
     this.ringing('cave', cave);
     this.ringing('niche', niche);
     this.ringing('room', room);
-    this.ringing('lane', street);
-    this.k.street.to(street * 1.7 * (1 - 0.5 * this.soft), 0.5);
+    this.ringing('street', street);
+    this.k.street.to(street * 1.9 * (1 - 0.5 * this.soft), 0.5);
     this.ring = Math.max(niche, cave);
-    this.k.room.to(room * 0.8, 0.35);
+    this.k.room.to(room * 0.92, 0.35);
     this.k.cave.to(cave * 0.9, 0.35);
     this.k.niche.to(niche * 0.55, 0.5);
     this.k.valley.to((this.shutIn ? 0.12 : 0.5) * (1 - shut) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5);
     this.k.tone.to(Math.min(this.shutIn ? 1200 : OPEN, 18000 * Math.pow(0.05, shut)), this.shutIn ? 0.13 : 0.35);
   }
   where = { room: 0, shut: 0, street: 0 };
-  private rings!: Record<'cave' | 'niche' | 'room' | 'lane', ConvolverNode>;
+  /** Made up at first, then as recorded in real places: tools/audio/echo.py. */ private rings!: Record<'cave' | 'niche' | 'room' | 'street' | 'valley', ConvolverNode>;
   private rung: Record<string, number> = {};
   /** An echo costs work all the time, so it is joined on only where it is heard, and let go when it has died away. */
   private ringing(n: keyof Mixer['rings'], v: number) {
@@ -837,10 +844,12 @@ export class Mixer {
     if (this.heard.length > 60) this.heard.shift();
   }
   private again = false;
+  /** Files that nobody fetched before their first sound was asked for: it came late or not at all. For tests, see EARLY in sounds.ts. */ cold = new Set<string>();
   /** Not there yet: it is fetched and still played, if it comes within a third of a second. */
   private later(file: string, a: Parameters<Mixer['shot']>) {
     const t = this.ctx.currentTime;
     if (!this.has(file) || this.missing.has(file)) return this.want(file);
+    if (!this.coming.has(file)) this.cold.add(file);
     void this.load(file).then(() => {
       if (this.ctx.currentTime - t > 0.35) return;
       this.again = true;
