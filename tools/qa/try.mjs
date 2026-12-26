@@ -10,6 +10,11 @@ p.on('pageerror', (e) => console.log('ERR', e.message));
 p.on('console', (m) => /error|shader/i.test(m.text()) && console.log(m.text().slice(0, 600)));
 await p.goto(`http://localhost:${process.env.DIST ? 5361 : 5199}/?qa&mission=s01_night&step=1&quality=high`);
 await p.waitForFunction('window.__ready', null, { timeout: 400000 });
+await p.waitForFunction(
+  () => window.__game.missions.run && !window.__game.ui.blocking && +(document.querySelector('.b-fade')?.style.opacity || 0) === 0,
+  null,
+  { timeout: 200000 },
+);
 await p.waitForTimeout(8000);
 for (const yaw of [0, 1.57]) {
   for (let i = 0; i < 10; i++) {
@@ -46,43 +51,35 @@ for (const yaw of [0, 1.57]) {
         gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
         return (performance.now() - a) / k;
       };
-      const twin = (old, change) => {
-        const m = old.clone(),
-          f = old.onBeforeCompile;
-        m.onBeforeCompile = (s) => {
-          f(s);
-          change(s);
+      const d = shade[0].customDepthMaterial,
+        recipe = (by, soft = true) => {
+          const m = d.clone(),
+            f = d.onBeforeCompile,
+            k = 'try' + Math.random();
+          m.onBeforeCompile = (s) => {
+            const bare = s.fragmentShader;
+            f(s);
+            const t = s.fragmentShader,
+              head = t.slice(t.indexOf('#include <common>'), t.indexOf('#include <packing>'));
+            s.fragmentShader = bare.replace('#include <common>', () => head).replace('#include <map_fragment>', () => by);
+            if (!soft) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '');
+          };
+          m.customProgramCacheKey = () => k;
+          return m;
         };
-        m.customProgramCacheKey = () => 'try' + Math.random();
-        const k = m.customProgramCacheKey();
-        m.customProgramCacheKey = () => k;
-        return m;
-      };
-      const A = 'diffuseColor *= texture2D(map, vMapUv, -1.);',
-        B = 'smoothstep(uFade.z, uFade.w, vDist)) discard; }',
-        cut = (s, by) => {
-          const f = s.fragmentShader,
-            i = f.indexOf(A),
-            j = f.indexOf(B) + B.length;
-          if (i < 0 || j < B.length) throw Error('not found');
-          s.fragmentShader = f.slice(0, i) + by + f.slice(j);
-        };
-      const d = shade[0].customDepthMaterial;
-      const same = `if (vMapUv.x >= .25 && uSeas.y > .01 && seas(vIn.xyz, bareOf(vH0, vC.y > 4. && vC.y < 6.), vDist * .0011) < 1.) discard;
-      if (vMapUv.x >= .25) { vec2 tx = vMapUv * vec2(textureSize(map, 0)); vec2 a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); if (texture2D(map, vMapUv, -1.).a < mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85)) discard; }`;
-      const lean = twin(d, (s) => cut(s, same)),
-        plain = twin(d, (s) => cut(s, 'if (texture2D(map, vMapUv).a < .45) discard;')),
-        solid = twin(d, (s) => {
-          cut(s, '');
-          s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '');
-        });
+      const old =
+          recipe(`float leafy = 1.; diffuseColor *= texture2D(map, vMapUv, -1.); bool fruit = vC.y > 4. && vC.y < 6.; if (vMapUv.x >= .25) leafy = seas(vIn.xyz, bareOf(vH0, fruit), vDist * .0011) - 1.; if (leafy < 0.) discard;
+        { vec2 tx = vMapUv * vec2(textureSize(map, 0)); vec2 a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); float am = vMapUv.x < .25 ? 1. : 0., cut = mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85); if (leafy < .5) diffuseColor.a = textureLod(map, vMapUv, 4.5).a > .16 ? 1. : 0.; else diffuseColor.a = am > .5 ? 1. : clamp((diffuseColor.a - cut) * max(2.5, 7. - 1.5 * lod) + .5, 0., 1.);
+          if (diffuseColor.a < .5) discard; diffuseColor.a = 1.; }
+        { float n = ign(gl_FragCoord.xy); if (n >= smoothstep(-2., -1., vDist) || n < smoothstep(1e8, 1e9, vDist)) discard; }`),
+        plain = recipe('if (texture2D(map, vMapUv).a < .45) discard;'),
+        solid = recipe('', false);
       solid.alphaTest = 0;
       const wear = (m) => [() => shade.forEach((o) => (o.customDepthMaterial = m)), () => shade.forEach((o) => (o.customDepthMaterial = d))];
       const off = (l) => {
         const o = l.filter((x) => x.visible);
         return [() => o.forEach((x) => (x.visible = false)), () => o.forEach((x) => (x.visible = true))];
       };
-      const old = shade.map((o) => o.intersectsFrustum);
       const map = (l, k) => {
         const was = l.map((o) => o.intersectsFrustum);
         return [
@@ -97,8 +94,6 @@ for (const yaw of [0, 1.57]) {
           () => l.forEach((o, i) => (o.intersectsFrustum = was[i])),
         ];
       };
-      void old;
-      const rev = shade.map((o) => o.geometry.index.array.slice());
       const T = {
         'all shadow maps': [() => (e.renderer.shadowMap.autoUpdate = false), () => (e.renderer.shadowMap.autoUpdate = true)],
         'no tree shadows': off(cast),
@@ -108,16 +103,15 @@ for (const yaw of [0, 1.57]) {
         'leaf shadows not in map 1': map(shade, 1),
         'leaf shadows not in map 2': map(shade, 2),
         'flat pictures not in map 0': map(cards, 0),
-        'leaf shadows, lean shader': wear(lean),
+        'leaf shadows, the recipe until now': wear(old),
         'leaf shadows, plainest shader': wear(plain),
         'leaf shadows, solid cards without holes': wear(solid),
         'no trees in the picture': off(view),
         'no early depth': off(first),
         'no lit trees, early depth stays': off(lit),
       };
-      void rev;
       time(20);
-      for (const k of ['leaf shadows, lean shader', 'leaf shadows, plainest shader', 'leaf shadows, solid cards without holes']) {
+      for (const k of ['leaf shadows, the recipe until now', 'leaf shadows, plainest shader', 'leaf shadows, solid cards without holes']) {
         T[k][0]();
         time(3);
         T[k][1]();
