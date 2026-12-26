@@ -69,12 +69,9 @@ def gun(name, near, far, tail, lu=-13, body=.42, low=1.0, sub=None, nmax=7, nf=4
     out(f'gun_{name}_tail', [bit(k, t + .035, 2.3, 60, 6000, low, a=.05, b=2.0) for k, t in pick(tail, nt)], lu - 7, tail, ceil=-4, kbps=56)
 
 
-def gun_auto(): gun('auto', ['g_C_42', 'g_C_28'], ['g_C_17', 'g_C_23', 'g_C_24'], ['g_C_31', 'g_C_37', 'g_C_38'], body=.34)
-def gun_rifle(): gun('rifle', ['g_M_22', 'g_M_21'], ['g_M_23', 'g_M_25'], ['g_M_24', 'g_M_26'], body=.55)
 def gun_long(): gun('long', ['g_W_28', 'g_W_29', 'g_W_26'], ['g_W_23', 'g_W_25'], ['g_W_22', 'g_W_24'], body=.55)
 def gun_pistol(): gun('pistol', ['g_X_40', 'g_X_41'], ['g_X_31', 'g_X_33'], ['g_X_30', 'g_X_32'], -14, .36)
 def gun_shotgun(): gun('shotgun', ['g_K_21', 'g_K_19', 'g_K_22'], ['g_K_16', 'g_K_18'], ['g_K_15', 'g_K_17'], body=.55)
-def gun_machine(): gun('machine', ['g_M_20', 'g_M_22'], ['g_M_23', 'g_M_25'], ['g_M_24', 'g_M_26'], body=.3, low=1.07)
 def gun_heavy(): gun('heavy', ['g_M_22', 'g_W_28'], ['g_M_25', 'g_W_25'], ['g_M_26', 'g_W_24'], -12, .5, .72, sub='ex10')
 
 
@@ -160,7 +157,6 @@ def bullet_by():
 
 # ---------- blasts ----------
 def blast_small(): ev = onsets('ex7', 60, 12000, 1.2, 14, 14); out('blast_small', [stack((0, bit('ex7', t, 1.7, 40, 15000, 1.08, a=.0008, b=1.4)), (.1, bit('deb1', 2 + 3 * i, 1.5, 500, 11000, 1.1, .16, a=.1))) for i, t in enumerate(ev[:5])], -12.5, ['ex7', 'deb1'], kbps=88)
-def blast_far(): out('blast_far', [bit(k, t, 3.4, 28, 1400, .92, a=.01, b=2.8) for k, t in (('ex14', .45), ('ex14', 6.7), ('ex6', 2.07))], -15, ['ex14', 'ex6'], kbps=56)
 def pin(): hand('pin', [('g_X_15', .6, .25), ('g_X_17', 1.1, .25)], -28, lo=700)
 def grenade_bounce(): a = grains('dropob', 150, 9000, .2); out('grenade_bounce', [bit('dropob', a[i % len(a)], .22, 200, 9000, 1.1, a=.001) for i in range(5)], -23, ['dropob'])
 def tyre_burst(): t = onsets('tblow', 60, 15000, .5, 10, 14)[0]; out('tyre_burst', [bit('tblow', t, 1.1, 50, 14000, a=.0008, b=.8), bit('tblow', t, 1.0, 50, 14000, 1.12, a=.0008, b=.8)], -16, ['tblow'])
