@@ -171,7 +171,16 @@ async function measure([name, rounds, only]) {
       };
     for (const k of [1, 2, 4]) T[`slant filter ${k} instead of 8`] = [slant(k), slant(8)];
   }
-  T['TEST light'] = other('light', same, ['+TEST_LIGHT']);
+  for (const [k, d] of Object.entries({
+    'nothing changed': ['+TEST_0'],
+    'sun test off': ['+TEST_A'],
+    'side test off': ['+TEST_B'],
+    'reach test off': ['+TEST_C'],
+    'all three off': ['+TEST_A', '+TEST_B', '+TEST_C'],
+    'no test at all': ['+TEST_A', '+TEST_D', '+TEST_E'],
+    'lamps always, light if any': ['+TEST_A', '+TEST_B', '+TEST_E'],
+  }))
+    T['TEST ' + k] = other(k, same, d);
   if (name === 'in:trees') T['the nearest far trees first'] = [() => (e.view.anyOrder = true), () => (e.view.anyOrder = false)];
   for (const k in T) if (!k.match(only)) delete T[k];
   g.paused = true;

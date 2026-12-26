@@ -81,12 +81,24 @@ function patchLight() {
 #else
  #define FACES(d) (dot(geometryNormal, d) > 0.0)
 #endif
-#ifdef TEST_LIGHT
- #undef FACES
- #define FACES(d) true
- #define IN_REACH(l) true
+#ifdef TEST_A
+ #define SUNNY(d) true
 #else
-#define IN_REACH(l) (l.distance <= 0.0 || dot(l.position - geometryPosition, l.position - geometryPosition) < l.distance * l.distance)
+ #define SUNNY(d) FACES(d)
+#endif
+#ifdef TEST_D
+ #define WORTH(l) true
+#elif defined(TEST_B)
+ #define WORTH(l) (l.color != vec3(0.0))
+#else
+ #define WORTH(l) (l.color != vec3(0.0) && FACES(l.direction))
+#endif
+#ifdef TEST_E
+ #define IN_REACH(l) true
+#elif defined(TEST_C)
+ #define IN_REACH(l) (l.color != vec3(0.0))
+#else
+ #define IN_REACH(l) (l.color != vec3(0.0) && (l.distance <= 0.0 || dot(l.position - geometryPosition, l.position - geometryPosition) < l.distance * l.distance))
 #endif
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
  gSp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz;
@@ -146,7 +158,7 @@ function patchLight() {
   cut(
     'lights_fragment_begin',
     'getDirectionalLightInfo( directionalLight, directLight );',
-    'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gCS; if (!FACES(directLight.direction)) directLight.color = vec3(0.0);',
+    'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gCS; if (!SUNNY(directLight.direction)) directLight.color = vec3(0.0);',
   );
   // what is turned away from the sun is dark without a look at the shadow maps
   cut('lights_fragment_begin', '( directLight.visible && receiveShadow ) ? getShadow(', '( receiveShadow && directLight.color != vec3(0.0) ) ? getShadow(');
@@ -164,11 +176,11 @@ uniform sampler2D dfgLUT;
   cut('lights_physical_pars_fragment', 'texture2D( dfgLUT, vec2( roughness, dotNV ) ).rg', 'gDfg(vec2(roughness, dotNV))');
   cut('lights_fragment_begin', 'texture2D( dfgLUT, vec2( material.roughness, dotNVms ) ).rg', 'gDfg(vec2(material.roughness, dotNVms))');
   // lamps that are off or out of reach, and the sun in full shadow, add nothing: skip their work
-  cut('lights_fragment_begin', 'RE_Direct( directLight,', 'if (directLight.color != vec3(0.0) && FACES(directLight.direction)) RE_Direct( directLight,');
+  cut('lights_fragment_begin', 'RE_Direct( directLight,', 'if (WORTH(directLight)) RE_Direct( directLight,');
   cut(
     'lights_fragment_begin',
     'getPointLightInfo( pointLight, geometryPosition, directLight );',
-    'directLight.color = vec3(0.0); if (pointLight.color != vec3(0.0) && IN_REACH(pointLight)) getPointLightInfo( pointLight, geometryPosition, directLight );',
+    'directLight.color = vec3(0.0); if (IN_REACH(pointLight)) getPointLightInfo( pointLight, geometryPosition, directLight );',
   ); // by day all ten are off
   C.lights_fragment_begin += /* glsl */ `
 #if defined(USE_CSM) && defined(USE_SHADOWMAP) && defined(RE_IndirectDiffuse) && NUM_DIR_LIGHT_SHADOWS > 2 && defined(BOUNCE)
