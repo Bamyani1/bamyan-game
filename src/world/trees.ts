@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { picture } from '../core/picture';
 import type { Game } from '../core/types';
 import type { Parts } from '../core/parts';
+import { cutLeaves } from './leafcut';
 import { plots } from './plots';
 import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
@@ -20,6 +21,7 @@ interface Table {
 interface Manifest {
   meshes: string;
   atlases: Table[];
+  /** of the leaf pictures, by number of corners */ outlines: Record<6 | 8, number[][]>;
   kinds: Record<string, { name: string; mid: string | null; atlas: string; index: number }[]>;
 }
 interface Group {
@@ -904,11 +906,12 @@ export async function createTrees(g: Game) {
       t = pack.manifest.atlases[w.atlas].trees[w.index];
     return [t.radius, t.height];
   };
+  const { outlines } = pack.manifest;
   for (const n of names)
     slots.push({
-      near: early(inst(pack.geo[n + '_near'], nm, 160, size(n)), nm.first),
-      mid: early(inst(pack.geo[n + '_mid'], mm, 700, size(n)), mm.first),
-      shade: shadowOnly(inst(pack.geo[n + '_shade'], nm, 700, size(n))),
+      near: early(inst(cutLeaves(pack.geo[n + '_near'], outlines[6]), nm, 160, size(n)), nm.first),
+      mid: early(inst(cutLeaves(pack.geo[n + '_mid'], outlines[6]), mm, 700, size(n)), mm.first),
+      shade: shadowOnly(inst(cutLeaves(pack.geo[n + '_shade'], outlines[8]), nm, 700, size(n))),
     });
   const n = T.length / 6;
   M = new Float32Array(n * 16);

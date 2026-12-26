@@ -16,7 +16,7 @@ await p.waitForFunction(
   { timeout: 200000 },
 );
 await p.waitForTimeout(8000);
-for (const yaw of [0, 1.57]) {
+for (const yaw of [1.57]) {
   for (let i = 0; i < 10; i++) {
     await p.evaluate((yaw) => {
       const g = window.__game;
@@ -67,12 +67,13 @@ for (const yaw of [0, 1.57]) {
           m.customProgramCacheKey = () => k;
           return m;
         };
-      const old =
-          recipe(`float leafy = 1.; diffuseColor *= texture2D(map, vMapUv, -1.); bool fruit = vC.y > 4. && vC.y < 6.; if (vMapUv.x >= .25) leafy = seas(vIn.xyz, bareOf(vH0, fruit), vDist * .0011) - 1.; if (leafy < 0.) discard;
-        { vec2 tx = vMapUv * vec2(textureSize(map, 0)); vec2 a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b)))); float am = vMapUv.x < .25 ? 1. : 0., cut = mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85); if (leafy < .5) diffuseColor.a = textureLod(map, vMapUv, 4.5).a > .16 ? 1. : 0.; else diffuseColor.a = am > .5 ? 1. : clamp((diffuseColor.a - cut) * max(2.5, 7. - 1.5 * lod) + .5, 0., 1.);
-          if (diffuseColor.a < .5) discard; diffuseColor.a = 1.; }
-        { float n = ign(gl_FragCoord.xy); if (n >= smoothstep(-2., -1., vDist) || n < smoothstep(1e8, 1e9, vDist)) discard; }`),
+      const lod = 'vec2 tx = vMapUv * vec2(textureSize(map, 0)), a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b))));',
+        noise = 'mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85)',
         plain = recipe('if (texture2D(map, vMapUv).a < .45) discard;'),
+        sharp = recipe('if (texture2D(map, vMapUv, -1.).a < .45) discard;'),
+        noisy = recipe(`if (vMapUv.x >= .25) { ${lod} if (texture2D(map, vMapUv).a < ${noise}) discard; }`),
+        both = recipe(`if (vMapUv.x >= .25) { ${lod} if (texture2D(map, vMapUv, -1.).a < ${noise}) discard; }`),
+        own = recipe(`if (vMapUv.x >= .25) { ${lod} if (textureLod(map, vMapUv, max(0., lod - 1.)).a < ${noise}) discard; }`),
         solid = recipe('', false);
       solid.alphaTest = 0;
       const wear = (m) => [() => shade.forEach((o) => (o.customDepthMaterial = m)), () => shade.forEach((o) => (o.customDepthMaterial = d))];
@@ -96,26 +97,25 @@ for (const yaw of [0, 1.57]) {
       };
       const T = {
         'all shadow maps': [() => (e.renderer.shadowMap.autoUpdate = false), () => (e.renderer.shadowMap.autoUpdate = true)],
-        'no tree shadows': off(cast),
         'no leaf shadows (13 near trees)': off(shade),
         'no flat-picture shadows': off(cards),
-        'leaf shadows not in map 0': map(shade, 0),
-        'leaf shadows not in map 1': map(shade, 1),
-        'leaf shadows not in map 2': map(shade, 2),
-        'flat pictures not in map 0': map(cards, 0),
-        'leaf shadows, the recipe until now': wear(old),
-        'leaf shadows, plainest shader': wear(plain),
+        'leaf shadows, plain': wear(plain),
+        'leaf shadows, plain + sharper picture': wear(sharp),
+        'leaf shadows, plain + noise': wear(noisy),
+        'leaf shadows, sharper + noise, no season': wear(both),
+        'leaf shadows, the same with its own size': wear(own),
         'leaf shadows, solid cards without holes': wear(solid),
         'no trees in the picture': off(view),
         'no early depth': off(first),
         'no lit trees, early depth stays': off(lit),
       };
       time(20);
-      for (const k of ['leaf shadows, the recipe until now', 'leaf shadows, plainest shader', 'leaf shadows, solid cards without holes']) {
-        T[k][0]();
-        time(3);
-        T[k][1]();
-      }
+      for (const [k, [on, back]] of Object.entries(T))
+        if (k.startsWith('leaf')) {
+          on();
+          time(3);
+          back();
+        }
       const sum = {},
         base = [];
       for (let round = 0; round < N; round++)
@@ -139,7 +139,7 @@ for (const yaw of [0, 1.57]) {
         saved: Object.fromEntries(Object.entries(sum).map(([k, l]) => [k, l.map((x) => Math.round(x * 10) / 10).join(' / ')])),
       };
     },
-    [+(process.env.ROUNDS ?? 4), +(process.env.K ?? 8)],
+    [+(process.env.ROUNDS ?? 7), +(process.env.K ?? 8)],
   );
   console.log(yaw, JSON.stringify(r, null, 1));
   writeFileSync(`out/yaw${yaw}.json`, JSON.stringify(r, null, 1));
