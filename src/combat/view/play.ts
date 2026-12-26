@@ -456,7 +456,7 @@ export class Play {
       this.blown = true;
       A.play('blow', 0.06);
     } else if (!kicks) this.blown = false;
-    if (this.hand && T.over && T.clip === c && c !== 'rest' && c !== 'idle') A.play('rest', 0.12);
+    if (this.hand && T.over && T.clip === c && c !== 'rest' && c !== 'idle') A.play('rest', c === 'draw' ? 0.24 : 0.12);
   }
   /** One strip or a whole magazine goes in. */
   private fill(w: Own, v: GunView) {
