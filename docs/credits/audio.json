@@ -65,15 +65,6 @@
    "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
   },
   {
-   "file": "audio/crickets.m4a",
-   "title": "Dekerta 2, Kraków, Poland - (834 AB) Night crickets only",
-   "author": "Piotrek Zyla",
-   "licence": "Public Domain Mark 1.0",
-   "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-   "source": "https://archive.org/details/aporee_51783_62256",
-   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
-  },
-  {
    "file": "audio/bazaar.m4a",
    "title": "Tehran Province, Tehran, Sayyed Vali, Iran - Grand Bazaar Wagons",
    "author": "carsten stabenow",

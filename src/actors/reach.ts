@@ -238,6 +238,7 @@ export class Reach {
   /** A long load lies across both forearms. */ across = false;
   /** He is down and what he carried lies beside him: it is still his, and he takes it up again when he stands. */ private spilt = -1;
   private under = 0;
+  /** it rolls so far to the side that has room, off his legs */ private aside = new THREE.Vector3();
   /** in his arms, not beside him */ get arms() {
     return !!this.load && this.spilt < 0;
   }
@@ -252,7 +253,13 @@ export class Reach {
       this.h.g.scene.attach(o);
       _box.setFromObject(o);
       this.under = _box.isEmpty() ? 0 : o.position.y - _box.min.y;
+      this.aside.set(Math.cos(this.h.yaw), 0, -Math.sin(this.h.yaw));
+      const room = (k: number) => this.h.g.physics.raycast(o.position, _v.copy(this.aside).multiplyScalar(k), 1.2, SOLID)?.dist ?? 1.2;
+      this.aside.multiplyScalar(room(1) < room(-1) ? -1 : 1).multiplyScalar(Math.min(0.65, Math.max(0, Math.max(room(1), room(-1)) - 0.35)));
     }
+    _v.copy(this.aside).multiplyScalar(1 - Math.exp(-7 * dt));
+    this.aside.sub(_v);
+    o.position.add(_v);
     this.spilt += 9.8 * dt;
     o.position.y = Math.max(Math.min(o.position.y, this.h.p.y + this.under), o.position.y - this.spilt * dt);
     if (!up) return;

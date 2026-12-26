@@ -180,7 +180,7 @@ export class Action {
     v.gain.disconnect();
   }
   /** Brings the layers to this mix on the next bar line. What has not arrived yet joins on a later one. */
-  private blend(mix: Mix, quick: boolean) {
+  private blend(mix: Mix, quick: boolean, cut = false) {
     const at = this.line();
     if (!this.t0) {
       if (!LAYERS.some((l) => mix[l] && this.m.clip('act_' + l))) return;
@@ -197,8 +197,17 @@ export class Action {
         this.on.set(l, (v = n));
       }
       const up = to > v.to;
-      this.fade(v, to, at, up ? (l === 'low' ? 0.9 : quick ? 0.03 : 0.25) : l === 'low' ? 1.2 : 0.45);
+      this.fade(v, to, at, up ? (l === 'low' ? 0.9 : quick ? 0.03 : 0.25) : cut ? 0.03 : l === 'low' ? 1.2 : 0.45);
     }
+  }
+  /** A fight is over: one last stroke on the bar line, left to ring. */
+  private strike() {
+    const at = this.line(),
+      v = this.voice('act_end', this.bedIn, at, false);
+    if (!v) return false;
+    v.gain.gain.setValueAtTime(1, at);
+    v.src.onended = () => v.gain.disconnect();
+    return true;
   }
   private finish(k: 'won' | 'lost') {
     const name = 'act_' + k;
@@ -235,7 +244,7 @@ export class Action {
   private async fetch() {
     if (this.fetching) return;
     this.fetching = true;
-    for (const l of ['low', 'pulse', 'drum', 'big', 'riff', 'high']) {
+    for (const l of ['low', 'pulse', 'drum', 'big', 'riff', 'high', 'end']) {
       if (this.idle > UNLOAD) break;
       await this.need('act_' + l);
     }
@@ -275,10 +284,12 @@ export class Action {
         }
       } else {
         if (this.piece) this.swap(null, this.line());
-        const quick = !!k && (RANK[k] ?? 0) > (RANK[this.now ?? ''] ?? 0);
+        const was = RANK[this.now ?? ''] ?? 0,
+          quick = !!k && (RANK[k] ?? 0) > was,
+          over = was > 2 && (!k || (RANK[k] ?? 0) < 3) && this.strike();
         this.now = k;
         if (k) void this.fetch();
-        this.blend(k && k in MIX ? MIX[k as keyof typeof MIX] : {}, quick);
+        this.blend(k && k in MIX ? MIX[k as keyof typeof MIX] : {}, quick, over);
       }
     }
     for (const [l, v] of this.on)
