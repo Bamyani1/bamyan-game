@@ -80,8 +80,15 @@ export function probe() {
       names = new Map(),
       S = new T.Sphere();
     g.scene.updateMatrixWorld(true);
+    /* the coarse town lies in the scene under the fine one, but is not drawn there */ const fine = [];
+    g.scene.traverseVisible((o) => {
+      if (o.name !== 'town0' || !o.isMesh) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      fine.push(new T.Box3().copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+    });
     g.scene.traverseVisible((o) => {
       if (!o.isMesh || o.isSkinnedMesh) return;
+      const coarse = /^town[12]$/.test(o.name);
       const way = [];
       for (let q = o; q && q !== g.scene; q = q.parent) {
         if (q === P.root || q.userData?.rig || q.userData?.nobody) return;
@@ -110,6 +117,7 @@ export function probe() {
             l = 3 * (idx ? idx[t + 2] : t + 2);
           if (Math.max(p[i], p[j], p[l]) < cx - r || Math.min(p[i], p[j], p[l]) > cx + r) continue;
           if (Math.max(p[i + 2], p[j + 2], p[l + 2]) < cz - r || Math.min(p[i + 2], p[j + 2], p[l + 2]) > cz + r) continue;
+          if (coarse && fine.some((q) => p[i] > q.min.x && p[i] < q.max.x && p[i + 2] > q.min.z && p[i + 2] < q.max.z)) continue;
           if (Math.max(p[i + 1], p[j + 1], p[l + 1]) < cy - 4 || Math.min(p[i + 1], p[j + 1], p[l + 1]) > cy + 5) continue;
           if (p[i] === p[j] && p[i] === p[l] && p[i + 2] === p[j + 2] && p[i + 2] === p[l + 2]) continue;
           for (const q of [i, j, l]) out.push(p[q], p[q + 1], p[q + 2]);

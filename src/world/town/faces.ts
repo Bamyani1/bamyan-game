@@ -2,15 +2,16 @@
 import type { Town } from './layout';
 import { CS } from './layout';
 import { L, type MB } from './mb';
-/** x, z, radius, stall it belongs to (0: none), first float and how many, for each piece. v: nine floats for each triangle. */
+/** x, z, radius, stall it belongs to (0: none; GOODS and more: a shop), first float and how many, for each piece. v: nine floats for each triangle. */
 export interface Faces {
   at: number[];
   v: Float32Array;
 }
+/** Added to the number of a shop: what is taken in when it closes. */ export const GOODS = 2048;
 /** Metres along one piece. */ const PIECE = 8,
   /** lower than this he steps on it */ STEP = 0.36,
   /** and he is no taller */ TALL = 2.1;
-const SOFT = new Set<number>([L.CLOTH, L.FABRIC, L.EMIT, L.BRUSH, L.MEAT, L.GREENS, L.STRAW]);
+const SOFT = new Set<number>([L.CLOTH, L.EMIT, L.BRUSH, L.MEAT, L.GREENS]);
 /** floors: first and last vertex and the floor of each shop, whose inside belongs to the street. */
 export function faces(m: MB, T: Town, floors: number[]): Faces {
   const { p, d, e } = m,
@@ -56,11 +57,7 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
         b = ix[t + 1],
         c = ix[t + 2],
         s = floor(a);
-      /* what is taken in when the shop closes, soft things, and the rooms of houses, which have solids of their own */ if (
-        e[a * 4 + 3] > 3 ||
-        SOFT.has(d[a * 4])
-      )
-        continue;
+      /* soft things, and the rooms of houses, which have solids of their own */ if (SOFT.has(d[a * 4])) continue;
       if (s === null && d[a * 4 + 2] === 252) continue;
       const lo = Math.min(p[a * 3 + 1], p[b * 3 + 1], p[c * 3 + 1]),
         hi = Math.max(p[a * 3 + 1], p[b * 3 + 1], p[c * 3 + 1]),
@@ -105,7 +102,8 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
       nz = ux * vy - uy * vx,
       l = Math.hypot(nx, ny, nz);
     if (l < 1e-5 || Math.abs(ny) > 0.7 * l || Math.max(p[a + 1], p[b + 1], p[c + 1]) < g + 0.1) continue;
-    const no = e[keep[t] * 4 + 2] + 256 * e[keep[t] * 4 + 3],
+    const w3 = e[keep[t] * 4 + 3],
+      no = e[keep[t] * 4 + 2] + 256 * (w3 % 4) + (w3 > 3 ? GOODS : 0),
       k = `${Math.floor((p[a] + p[b] + p[c]) / 3 / PIECE)},${Math.floor((p[a + 2] + p[b + 2] + p[c + 2]) / 3 / PIECE)},${no}`;
     let w = pieces.get(k);
     if (!w) pieces.set(k, (w = []));

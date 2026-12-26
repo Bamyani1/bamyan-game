@@ -61,6 +61,7 @@ export class Faces {
   }
   /** A stall is pushed home, or stands there again. */
   show(no: number, on: boolean) {
+    if (on !== this.gone.has(no)) return;
     on ? this.gone.delete(no) : this.gone.add(no);
     if (!on) for (const q of [...this.live]) if (q.no === no) this.out(q);
     this.fresh = true;
