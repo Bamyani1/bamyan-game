@@ -319,16 +319,10 @@ async function struck(m: Run, c: Cast) {
         spot = (f: number, l: number, h: number) => V(r.x + Math.sin(y) * f + Math.cos(y) * l, r.y + h, r.z + Math.cos(y) * f - Math.sin(y) * l);
       lies.copy(spot(0.86, -0.08, 0));
       lies.y = g.world.floorAt(lies.x, lies.z);
-      /* from the boots of the other back to his face: it rolls in below and stops before his hand */ const far = Math.min(2.15, flat(r, qa.position) - 0.35),
-        s = [0.3, -0.3, 0.65, -0.65, 1, -1].find((q) => free(spot(far, q, 0.32), spot(0.6, 0, 0.45), 0)) ?? 0.3;
-      return {
-        from: spot(far, s, 0.34).toArray(),
-        to: spot(far - 0.4, s * 0.8, 0.3).toArray(),
-        look: spot(0.7, 0, 0.27).toArray(),
-        fov: 40,
-        dur: 5.2,
-        ease: 'linear',
-      };
+      /* from the boots of the other, close over the ground: it rolls in, stops, and his hand closes over it */ const at = (f: number, l: number, h: number) =>
+          spot(0.86 + f, -0.08 + l, h).setY(lies.y + h),
+        s = [0.3, -0.3, 0.55, -0.55].find((q) => free(at(0.75, q, 0.3), at(0, 0, 0.12), 0)) ?? 0.3;
+      return { from: at(0.8, s, 0.32).toArray(), to: at(0.62, s * 0.8, 0.24).toArray(), look: at(-0.05, 0, 0.07).toArray(), fov: 36, dur: 3.6, ease: 'linear' };
     },
     drops = () => {
       const h = qa.rig?.bone('R_Hand', V()) ?? V(qa.position.x, qa.position.y + 0.9, qa.position.z),
@@ -355,8 +349,15 @@ async function struck(m: Run, c: Cast) {
         cam: roof,
         do: () => mood(qa, 'long_smile', 1, 8),
       }),
-      { secs: 2.6, cam: dust, do: () => drops() },
-      say(TAKE.marble, { do: () => void takes().catch(() => {}) }),
+      {
+        secs: 3.5,
+        cam: dust,
+        do: () => {
+          drops();
+          soon(m, 2, () => void takes().catch(() => {}));
+        },
+      },
+      say(TAKE.marble, { cam: his }),
     ],
     { stand: 0 },
   );
