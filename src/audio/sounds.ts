@@ -223,7 +223,7 @@ export const SOUNDS: Record<string, Sound> = {
     ...gun('gun_m82', 16, 9),
     ...gun('gun_pump', 10, 9),
     ...gun('gun_m1911', 8, 9),
-    ...Object.fromEntries(['breath_in', 'breath_out', 'scope_up'].map((n) => [n, s(n, 0.7, 0, 5, 0.03)])),
+    ...Object.fromEntries(['breath_in', 'breath_out'].map((n) => [n, s(n, 0.7, 0, 5, 0.03)])),
     hit_tick: s('hit_tick', 0.5, 0, 9, 0.03),
     hit_down: s('hit_down', 0.6, 0, 9, 0.02),
     ...Object.fromEntries(
@@ -242,7 +242,6 @@ export const SOUNDS: Record<string, Sound> = {
         'break_shut',
         'belt_in',
         'switch',
-        'pin',
         'pump_back',
         'pump_fwd',
         'shell_in',
