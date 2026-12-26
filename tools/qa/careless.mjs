@@ -1,6 +1,6 @@
 // The careless robot: plays a mission of Sangar with the good robot (bot.mjs, missions.mjs) and makes the mistakes of a hurried player on top. It finds what blocks and what drags, never whether something is fun, clear or fair.
 // Usage: node tools/qa/careless.mjs s10_hills [5 runs] [--seed 3] [--step 4: this step alone, 120 s] [--with upright,loses] [--steps: every checkpoint alone]   or: careless.mjs all
-//        npm run replay -- careless:s10_hills     careless:s10_hills.3 plays only step 3 (counted from 0), careless:s10_hills.steps every checkpoint alone
+//        npm run replay -- careless:s10_hills     careless:s10_hills.3 plays only step 3 (counted from 0), careless:s10_hills.steps every checkpoint alone, careless:s10_hills.seed7 one run
 // Mistakes: upright never crouches, idle does nothing for 20 to 45 s, back goes back 25 to 60 m and returns, hasty runs, skips scenes and leaves talks, deaf presses no key that was just taught for 60 s, loses is beaten once at each checkpoint.
 // After two losses in one step he listens and plays that step well. He is never helped: where the good robot would be put at its goal, he may look for a way round on his own feet, or the run ends there.
 // FAIL blocks or breaks, NOTE drags. SHOTS=1: a picture at each finding. REAL=1: the real clock. Results: work/careless/<id>.json
@@ -520,14 +520,16 @@ async function main() {
       return i < 0 ? null : args.splice(i, 2)[1];
     },
     flag = (k) => args.includes(k) && !!args.splice(args.indexOf(k), 1),
-    seed0 = +(opt('--seed') ?? 1),
+    seedIn = opt('--seed'),
     only = opt('--step'),
     pick = opt('--with')?.split(',').filter(Boolean),
     all5 = flag('--steps'),
     [what = '', runs] = args,
     [name, last] = what.split(/[./]/),
     each = all5 || last === 'steps',
-    part = each ? undefined : last,
+    lone = last?.match(/^seed(\d+)$/)?.[1],
+    seed0 = +(lone ?? seedIn ?? 1),
+    part = each || lone ? undefined : last,
     shots = !!process.env.SHOTS;
   if (!process.env.REAL) Object.assign(process.env, { BLIND: '1', FAST: '1', ...(shots ? {} : { DARK: '1' }) });
   process.env.LONG ||= '15';
@@ -547,7 +549,7 @@ async function main() {
       bot = await import(pathToFileURL(path.join(DIR, f, 'bot.mjs')).href),
       one = part ?? only,
       list = [];
-    const n = +(runs ?? (one != null ? 1 : 5));
+    const n = +(runs ?? (one != null || lone ? 1 : 5));
     for (let i = 0; i < n; i++) {
       const seed = seed0 + i,
         /* each mistake comes in its turn, two or three at a time */ mix = pick ?? [
