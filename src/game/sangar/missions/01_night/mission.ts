@@ -6,7 +6,8 @@ import { wolfKit } from '../../../team/wolf';
 import { samples } from '../../props';
 import { HINT, MISSION, WHY } from './words';
 import { wake, road, river } from './open';
-import { bazaar, gate } from './street';
+import { bazaar } from './street';
+import { gate } from './lane';
 import { door } from './door';
 const NIGHT: TaleMission = {
   id: 's01_night',
@@ -21,6 +22,7 @@ const NIGHT: TaleMission = {
   kids: false,
   pay: 0,
   tale: 'sangar',
+  next: 's02_latif',
   city: 'bamyan',
   order: 1,
   needs: [],
@@ -33,6 +35,8 @@ const NIGHT: TaleMission = {
     [['E'], `Send ${'Gorgak'}, knock out from behind`, ['Y']],
     [['Left click'], 'Hit', ['X']],
     [['Q'], 'Guard', ['LB']],
+    [['V'], 'Take the rifle, put it away', ['Y']],
+    [['Right click'], 'Aim', ['LB']],
   ],
   warm: async () => {
     const g = (window as unknown as { __game: Run['g'] }).__game;

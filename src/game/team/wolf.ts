@@ -7,7 +7,9 @@ import type { Rig } from '../../actors/rig';
 import { Hands } from '../life/hands';
 import type { Run } from '../run';
 import { senses } from '../../actors/mind';
-import { PACE, Wolf, wolfFile, type Act } from '../../world/animals/wolf';
+import { link } from '../../combat/view/link';
+import { next } from '../../core/next';
+import { ACTS, eats, PACE, TAKES, Wolf, wolfFile, type Act } from '../../world/animals/wolf';
 /** Gorgak at Jan Mohsen's side. By himself he keeps near, looks about, rests when the hero rests and warns of men he smells. Every order gives a promise: true when it is done, false when it could not be done or another order came. He cannot be killed: hurt, he runs off and comes back later. */
 
 /** Somebody he can smell, point out and pull down; every Npc is one. */
@@ -26,7 +28,13 @@ export interface WolfOptions {
   /** he puts the men he finds on the map and in the picture */ marks?: boolean;
   /** seconds he stays away when hurt */ away?: number;
 }
-export type Deed = 'heel' | 'go' | 'stay' | 'scout' | 'track' | 'lure' | 'seize' | 'away';
+export interface Hunt {
+  to?: P2;
+  shots?: (at: V3) => void;
+  /** they shoot when he is so near the car, m */ near?: number;
+  /** or after so many seconds */ most?: number;
+}
+export type Deed = 'heel' | 'go' | 'stay' | 'scout' | 'track' | 'lure' | 'seize' | 'feed' | 'chase' | 'away';
 const NOSE = 26,
   SEES = 48,
   LEAP = 3.1,
@@ -38,8 +46,7 @@ const { sin, cos, abs, min, max, hypot, atan2, exp } = Math,
   b = V(),
   h0 = V(),
   h1 = V(),
-  h2 = V(),
-  DOWN = V(0, -1, 0);
+  h2 = V();
 type P2 = { x: number; z: number };
 const flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z),
   sm = (e: number, f: number, x: number) => {
@@ -165,6 +172,14 @@ export class Gorgak {
   seize(f: Prey) {
     return this.start('seize', this.seizing(f));
   }
+  /** Comes and eats out of a hand that holds bread at this point, 0.6 to 1 m over the ground; it may move, he follows it. True the moment his teeth close on it and the bread may vanish. */
+  feed(from: V3) {
+    return this.start('feed', this.feeding(from));
+  }
+  /** Runs after a car that drives off, until they shoot at him: he goes down, gets up and turns off, best to `to`, out of the light. `shots` is called at the first shot of the burst. True when nobody can see him any more; he stays away as after `hurt`. */
+  chase(car: { position: V3 }, o: Hunt = {}) {
+    return this.start('chase', this.chasing(car, o));
+  }
   /** Something he does once where he stands, with its sound. */
   act(k: Act) {
     this.body.do(k);
@@ -241,6 +256,7 @@ export class Gorgak {
     this.errand = null;
     this.body.low = 0;
     this.body.air = null;
+    this.body.food = null;
     e?.(ok);
   }
   private appear() {
@@ -446,8 +462,15 @@ export class Gorgak {
       x = h.x - sin(y) * 6 + cos(y) * 2.4 * this.side;
       z = h.z - cos(y) * 6 - sin(y) * 2.4 * this.side;
     }
+    /* gun in hand he goes ahead on the left, where the hero sees him through his own eyes, and out of the line of fire when he aims */ const gun =
+      next.on && link.gun.out && !P.vehicle;
+    if (gun) {
+      const w = P.camera.yaw + (link.gun.ads > 0.3 ? 0.87 : 0.52);
+      x = h.x + sin(w) * 2.6 + sin(y) * lead;
+      z = h.z + cos(w) * 2.6 + cos(y) * lead;
+    }
     const l = flat(p, { x, z }),
-      resting = fast < 0.4 && (B.speed < 0.1 ? d < 3.4 : l < 0.7),
+      resting = fast < 0.4 && (gun ? l < (B.speed < 0.1 ? 0.9 : 0.4) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
       on = (x - p.x) * sin(y) + (z - p.z) * cos(y);
     if (resting) {
       this.rest(dt);
@@ -872,18 +895,100 @@ export class Gorgak {
     if (this.o.onSeize) this.o.onSeize(f, from);
     else f.hit?.(999, from);
   }
+  /** The promise is kept now, and what he does goes on. */
+  private kept(ok: boolean) {
+    const e = this.end;
+    this.end = null;
+    e?.(ok);
+  }
+  private *feeding(from: V3): Generator<void, boolean> {
+    const B = this.body,
+      p = B.position,
+      h = this.g.player.position,
+      hero = atan2(h.x - from.x, h.z - from.z);
+    let w = atan2(p.x - from.x, p.z - from.z);
+    /* not from behind the one who gives */ if (abs(turn(w - hero)) < 2) w = hero + 2 * (Math.sign(turn(w - hero)) || 1);
+    const at = () => {
+      const l = eats(from.y - this.g.world.floorAt(p.x, p.z, p.y + 0.6));
+      return { x: from.x + sin(w) * l, z: from.z + cos(w) * l };
+    };
+    if (!(yield* this.reach(at, PACE.trot * 0.7, 0.3, 20))) return false;
+    for (let t = 0; t < 2.5; t += this.dt) {
+      const q = at(),
+        l = flat(q, p),
+        k = min(1, (0.5 * this.dt) / max(1e-3, l));
+      this.wish = atan2(from.x - p.x, from.z - p.z);
+      this.look(from, 0.3);
+      p.x += (q.x - p.x) * k;
+      p.z += (q.z - p.z) * k;
+      const e = abs(turn(this.wish - B.yaw));
+      if (e > 0.36) this.want = 0.2;
+      else B.yaw += turn(this.wish - B.yaw) * min(1, 4 * this.dt);
+      if (l < 0.03 && e < 0.06 && B.speed < 0.05) break;
+      yield;
+    }
+    B.food = from;
+    B.do('eat');
+    yield* this.pause(ACTS.eat * TAKES);
+    this.kept(true);
+    B.food = from.clone();
+    this.look(h.clone().setY(h.y + 1.6), 3);
+    yield* this.pause(ACTS.eat * (1 - TAKES));
+    B.food = null;
+    return true;
+  }
+  private *chasing(car: { position: V3 }, o: Hunt): Generator<void, boolean> {
+    const B = this.body,
+      p = B.position,
+      c = car.position,
+      was = c.clone(),
+      way = V();
+    let t = 0,
+      bark = 0.5;
+    for (;;) {
+      if (c.distanceToSquared(was) > 0.04) {
+        way.subVectors(c, was).setY(0).normalize();
+        was.copy(c);
+      }
+      const d = flat(c, p);
+      if ((t += this.dt) > (o.most ?? 1.9) || (t > 1.2 && d < (o.near ?? 5))) break;
+      this.move(c.x - way.x * 2.9, c.z - way.z * 2.9, PACE.sprint, 0.6);
+      if ((bark -= this.dt) < 0) {
+        bark = 0.55 + Math.random() * 0.3;
+        this.act('bark');
+      }
+      yield;
+    }
+    const run = () => {
+      this.wish = atan2(c.x - p.x, c.z - p.z);
+      this.want = PACE.sprint;
+    };
+    o.shots?.(c.clone());
+    yield* this.pause(0.3, run);
+    // hit: the shoulder gives way under him, he slides on and gets up
+    this.deed = 'away';
+    this.sore = 1;
+    this.o.onAway?.();
+    B.do('hit');
+    this.voice('wolf_yelp', 1, 12);
+    yield* this.pause(0.8, () => {
+      this.wish = B.yaw;
+      this.want = 1.6;
+    });
+    return yield* this.fleeing(c.clone(), o.to);
+  }
   /** Off to a place nobody sees, away for a while, and back from where nobody looks. */
-  private *fleeing(from: V3): Generator<void, boolean> {
+  private *fleeing(from: V3, to?: P2): Generator<void, boolean> {
     const B = this.body,
       p = B.position,
       P = this.g.player;
-    yield* this.pause(0.3);
+    if (!to) yield* this.pause(0.3);
     const w = atan2(p.x - from.x, p.z - from.z);
-    let e: P2 | null = this.hole(w, 30, 55) ?? { x: p.x + sin(w) * 45, z: p.z + cos(w) * 45 };
+    let e: P2 | null = to ?? this.hole(w, 30, 55) ?? { x: p.x + sin(w) * 45, z: p.z + cos(w) * 45 };
     const back = this.g.time + (this.o.away ?? 45);
     let t = 0;
     while (e) {
-      const there = this.move(e.x, e.z, 7.4, 2);
+      const there = this.move(e.x, e.z, to ? 6 : 7.4, 2);
       if ((t += this.dt) > 2.5 && flat(p, P.position) > 14 && !this.seen(p)) break;
       if (there) {
         e = flat(p, P.position) < 80 ? this.hole(atan2(p.x - P.position.x, p.z - P.position.z), 25, 50) : null;
@@ -900,6 +1005,7 @@ export class Gorgak {
     B.root.visible = false;
     B.speed = 0;
     B.rest = 'stand';
+    if (to) this.kept(true);
     while (this.g.time < back || P.state !== 'foot') yield;
     for (let i = 0; ; i++) {
       const l = this.trail.filter((q) => flat(q, P.position) > 11 && !this.seen(q)),
@@ -970,7 +1076,9 @@ export class Gorgak {
       p = B.position;
     if (this.pat || (P.pose && P.pose !== P.daily)) return;
     const side = Math.sign((P.position.x - p.x) * cos(B.yaw) - (P.position.z - p.z) * sin(B.yaw)) || 1,
-      hands = new Hands();
+      hands = new Hands(),
+      turned = new THREE.Quaternion();
+    let face = 0;
     B.do(null);
     B.rest = 'sit';
     this.patT = 7;
@@ -983,13 +1091,11 @@ export class Gorgak {
           const c = ((pat.t - 0.6) % 2.45) / 2.45,
             u = c < 0.68 ? sm(0, 0.68, c) : 1 - sm(0.68, 1, c),
             up = c > 0.68 ? 0.05 * sin(((c - 0.68) / 0.32) * Math.PI) : 0;
-          B.joint('neck2', h0);
-          B.joint('chest', h1);
-          h0.lerp(h1, 0.15 + 0.75 * u);
-          h0.x += cos(B.yaw) * side * 0.06 - sin(B.yaw) * 0.07;
-          h0.z += -sin(B.yaw) * side * 0.06 - cos(B.yaw) * 0.07;
-          h0.y += 0.125 + up;
-          hands.world(side > 0 ? 1 : 0, h0, { grip: 0.14, n: DOWN, quick: 9 });
+          B.coat(0.05 + 0.85 * u, side, h0, h1);
+          h0.addScaledVector(h1, up);
+          B.press += ((up > 0.01 ? 0.2 : 1) - B.press) * (1 - exp(-7 * dt));
+          const flat = h1.negate().applyQuaternion(turned.copy(r.root.quaternion).invert());
+          hands.world(side > 0 ? 1 : 0, h0, { grip: 0.1, n: flat, quick: 14 });
           /* he goes down to him; the other hand scratches his chest, below the muzzle */ B.joint('neck1', h0);
           const out = 0.13 * side,
             on = 0.09 + 0.012 * sin(pat.t * 11);
@@ -1006,9 +1112,14 @@ export class Gorgak {
             quick: 12,
           });
           hands.crouch(1);
-          hands.look = 0.25;
-        }
+          hands.look = 0.3;
+        } else B.press *= exp(-5 * dt);
         hands.apply(r, dt);
+        if (r.palms[side > 0 ? 1 : 0].w > 0.05) {
+          /* he looks him in the face */ const q = r.root.worldToLocal(B.joint('muzzle', h0));
+          face += (max(-0.9, min(0.9, atan2(q.x, q.z))) - face) * (1 - exp(-4 * dt));
+          r.lookYaw = face;
+        }
       },
     });
     P.pose = pat.pose;
@@ -1020,7 +1131,7 @@ export class Gorgak {
       B = this.body,
       s = sin(B.yaw),
       c = cos(B.yaw),
-      out = 0.56 * q.side;
+      out = 0.71 * q.side;
     q.t += dt;
     this.still = max(this.still, 1);
     const go = q.t < 5.8 && P.resist < 0.35 && P.state === 'foot';
@@ -1036,5 +1147,6 @@ export class Gorgak {
     P.lent = false;
     P.guide = null;
     this.pat = null;
+    this.body.press = 0;
   }
 }

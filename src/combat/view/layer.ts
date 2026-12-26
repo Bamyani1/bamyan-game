@@ -3,10 +3,15 @@ import * as THREE from 'three';
 const SLICE = 0.02,
   NEAR = 0.01,
   FAR = 4;
-/** Only light and dark are kept from the picture of the arms. */
+/** Only light and dark are kept from the picture of the arms. `dim`: pale cloth needs far less of the lift that dark things get, or it glows at night. */
 const SHIRT = `
- float lit = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+ float dim = vMapUv.y > 0.465 ? 0.06 : 1.0, lit = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
  if (vMapUv.y > 0.465) diffuseColor.rgb = vec3(0.43, 0.39, 0.3) * clamp(0.45 + lit * 26.0, 0.4, 1.25);`;
+/** Bare steel is not white, and the wood is brown, not red. */
+const STEEL = `
+ float top = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), pure = 1.0 - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)) / max(top, 1e-4);
+ diffuseColor.rgb *= 1.0 - 0.62 * smoothstep(0.05, 0.2, top) * (1.0 - smoothstep(0.12, 0.3, pure)) * (1.0 - vTip);
+ diffuseColor.g += 0.24 * smoothstep(0.55, 0.8, pure) * max(0.0, diffuseColor.r - diffuseColor.g);`;
 export class Layer {
   private u = { uLens: { value: new THREE.Vector4(1, 0, 0, 0) }, uSpot: { value: new THREE.Vector3() }, uLift: { value: new THREE.Color() } };
   /** how much bigger the world's lens draws than theirs */ private k = 1;
@@ -34,7 +39,10 @@ export class Layer {
             '#include <map_fragment>',
             '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.68, 0.55), vTip);' + (worn ? SHIRT : ''),
           )
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * (uLift + 0.035 * vTip);');
+          .replace(
+            '#include <emissivemap_fragment>',
+            '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * (uLift' + (worn ? ' * dim' : '') + ' + 0.035 * vTip);',
+          );
     };
     m.customProgramCacheKey = () => (worn ? 'own_arms_shirt' : 'own_arms');
   }

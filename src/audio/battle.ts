@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { next } from '../core/next';
 import type { Game } from '../core/types';
 import type { Cry, Fighter } from '../combat/types';
-import type { Action } from './action';
+import { partOne, type Action } from './action';
 import type { Fresh } from './fresh';
 import type { Mixer } from './mixer';
 
@@ -29,22 +28,19 @@ export class Battle {
   private next = 3;
   private boom = 6;
   private side = Math.random() * 6.28;
-  private callT = 0;
-  private spoke = new Map<string, number>();
   private painT = 0;
   private beat = 0;
   private puff = 0;
-  /** the new version of the test fight */ fresh: Fresh | null = null;
   private due: { t: number; p: THREE.Vector3; big: boolean }[] = [];
   constructor(
     private g: Game,
     private m: Mixer,
     private act: Action,
+    private fresh: Fresh,
   ) {
     g.on('combat:cry', ({ by, cry }) => {
       const v = VOICE[cry];
-      if (v && next.on) this.fresh?.cry(by as Body, cry, v[0], v[1]);
-      else if (v) this.call(by, v[0], v[1]);
+      if (v) this.fresh.cry(by as Body, cry, v[0], v[1]);
     });
     g.on('combat:hurt', ({ who, struck }) => {
       if (who.id === 'player' || g.time < this.painT || (struck !== 'down' && Math.random() < 0.4)) return;
@@ -58,22 +54,15 @@ export class Battle {
       this.due.push({ t: g.time + late + rnd(0, 0.12), p: by.position.clone(), big: gun.kind === 'machine' || gun.kind === 'sniper' });
     });
   }
+  private get tale() {
+    return partOne(this.g.missions?.active);
+  }
   private voice(who: Fighter, name: string, vol: number) {
     if ((who as Body).person?.model.startsWith('woman')) return false;
     let h = 0;
     for (const c of who.id) h = (h * 31 + c.charCodeAt(0)) | 0;
     const p = who.position;
     return this.m.shot(name, vol, 0.88 + (Math.abs(h) % 9) * 0.024, true, p.x, p.y + 1.5, p.z);
-  }
-  /** One voice at a time, and nobody twice in a short while. */
-  private call(who: Fighter, name: string, vol: number) {
-    const t = this.g.time;
-    if (t < this.callT || t < (this.spoke.get(who.id) ?? 0)) return;
-    if (this.voice(who, name, vol)) {
-      this.callT = t + 1.3;
-      this.spoke.set(who.id, t + 5);
-      if (this.spoke.size > 60) this.spoke.clear();
-    }
   }
   /** Bursts from other streets, always from about the same side, answered now and then. */
   private far(dt: number, inside: boolean) {
@@ -122,7 +111,7 @@ export class Battle {
   private body(dt: number) {
     const P = this.g.player,
       h = P.health / P.maxHealth;
-    if (!(h > 0 && h <= 0.5) || P.state === 'dead' || !(this.act.now || next.on)) return;
+    if (!(h > 0 && h <= 0.5) || P.state === 'dead' || !(this.act.now || this.tale)) return;
     const k = 1 - h / 0.5,
       p = P.position;
     if ((this.beat -= dt) <= 0) {
@@ -137,8 +126,7 @@ export class Battle {
   reset() {
     this.due.length = 0;
     this.burst = null;
-    this.war = this.callT = this.painT = 0;
-    this.spoke.clear();
+    this.war = this.painT = 0;
   }
   update(dt: number, inside: boolean) {
     const t = this.g.time;
@@ -146,7 +134,7 @@ export class Battle {
       const q = this.due.shift()!;
       this.m.shot('shell', q.big ? 0.9 : 0.6, q.big ? 0.8 : 1.05, true, q.p.x, q.p.y + 0.05, q.p.z);
     }
-    if (!next.on) this.far(dt, inside);
+    /* in part one other fighting is heard only where the mission says so */ if (!this.tale || this.act.front !== null) this.far(dt, inside);
     this.body(dt);
   }
 }
