@@ -3,6 +3,7 @@
 //   node tools/qa/wild.mjs night.4          the wild player in mission one, from checkpoint 4: every key mixed with every other, against walls, doors, steps and banks. night.12: checkpoint 4 again, other dice
 //   node tools/qa/wild.mjs map.3            the same all over the map (after mission one is finished). map.3.12, night.4.12: only round 12
 //   ... night.4.pics: two pictures of the first of each kind, as he sees it and from beside   night.4.raw: with ?posefix=0, where the game corrects nothing
+//   night.4.12 --at x,z,yaw: round 12 again from the place that the fault names after `from`
 //   --mins 8: how long he plays   --ref <commit>: another version of the game
 // On GitHub: npm run cloud -- <branch> wild:moves wild:night.0 wild:night.1.pics
 // FAIL <what is broken> | <what moves him> | how often, how bad | where, which round, which keys | everything he did, the oldest first. All of it in work/replay/wild-<name>.json.txt, pictures as base64 beside it.
@@ -222,6 +223,11 @@ async function wild(o) {
     f.addScaledVector(u, -f.dot(u)).normalize();
     return { shut: Math.acos(Math.max(-1, Math.min(1, u.dot(v)))) * deg, wrong: Math.asin(Math.max(-1, Math.min(1, v.dot(f) * (front ? -1 : 1)))) * deg };
   };
+  /** The hand against the forearm, however the hand is rolled. */
+  const bow = (a, b) => {
+    const long = (o) => o[b].p.clone().sub(o[a].p).normalize();
+    return long(zero).applyQuaternion(zero[b].q.clone().invert()).applyQuaternion(now[b].q).angleTo(long(now)) * deg;
+  };
   /** What he is doing, the oldest first. */
   const began = new Map();
   const doing = () => {
@@ -278,7 +284,7 @@ async function wild(o) {
     const f = [],
       big = acts.some((a) => BIG.includes(a) || a.startsWith('clip')),
       r = P.rig,
-      add = (n, much, secs = 0.1) => f.push([n, much, secs]);
+      add = (n, much, secs = 0.1, more = '') => f.push([n, much, secs, more]);
     for (const k of JOINTS) if (!Number.isFinite(now[k].p.x + now[k].q.w)) return [['a joint is nowhere (NaN)', 1, 0]];
     const back = turn('Pelvis', 'Spine2'),
       neck = turn('Spine2', 'Neck'),
@@ -295,13 +301,13 @@ async function wild(o) {
       const side = s === 'L' ? 'left' : 'right',
         knee = hinge(`${s}_Thigh`, `${s}_Calf`, `${s}_Foot`, false),
         elbow = hinge(`${s}_UpperArm`, `${s}_Forearm`, `${s}_Hand`, true),
-        wrist = turn(`${s}_Forearm`, `${s}_Hand`),
+        wrist = bow(`${s}_Forearm`, `${s}_Hand`),
         ankle = turn(`${s}_Calf`, `${s}_Foot`);
       if (knee.wrong > 8) add(`knee bent the wrong way`, knee.wrong);
       if (knee.shut > 158) add(`knee closed too far`, knee.shut);
       if (elbow.shut > 155) add(`elbow closed too far`, elbow.shut);
       if (elbow.wrong > 25 + thrown) add(`elbow bent the wrong way`, elbow.wrong);
-      if (wrist.all > 95 + thrown) add(`wrist bent too far (${side})`, wrist.all);
+      if (wrist > 95 + thrown) add(`wrist bent too far (${side})`, wrist);
       if (ankle.all > 80 && !big && !acts.includes('crouch') && r.busy < 0.3) add(`foot bent too far`, ankle.all);
     }
     const lean = (a, b) => {
@@ -351,14 +357,24 @@ async function wild(o) {
       });
       if (h[0] && h[1]) {
         const air = Math.min(...h.map((q) => Math.min(q.foot, q.toe)));
-        if (air > 8) add('both feet above the ground', air, 0.25);
+        if (air > 8) {
+          const m = ph.raycast(V().set(P.position.x, y + 0.6, P.position.z), new T.Vector3(0, -1, 0), 2.6, SOLID | G.PROP | G.VEHICLE);
+          add(
+            'both feet above the ground',
+            air,
+            0.25,
+            m
+              ? `his middle ${((y - m.point.y) * 100).toFixed(0)} cm above it, slope ${(Math.acos(m.normal.y) * deg).toFixed(0)}, ${P.velocity.length().toFixed(1)} m/s`
+              : 'nothing under him',
+          );
+        }
       }
       if (into && !sunk) add('foot in a wall', into, 0.2);
       const low = Math.max(...h.map((q) => (q ? -Math.min(q.foot, q.toe) : 0)));
       if (low > 7) add('foot in the ground', low, 0.2);
     }
     if (stillFor > 1 && !acts.some((a) => BIG.includes(a) || /crouch|blow|air|lean|aim|load|clip/.test(a))) {
-      const tall = (now.Pelvis.w.y - y) / zero.hips;
+      /* on a slope from the lower foot */ const tall = (now.Pelvis.w.y - Math.min(y, now.L_Foot.w.y - zero.sole, now.R_Foot.w.y - zero.sole)) / zero.hips;
       if (tall < 0.85) add('stays low though he only stands', (1 - tall) * 100, 0.3);
       if (bent > 25) add('stays bent though he only stands', bent, 0.3);
     }
@@ -373,7 +389,8 @@ async function wild(o) {
         Math.min(now[k].p.distanceTo(now[k].was), V().copy(now[k].w).sub(root).distanceTo(now[k].wasW)) * 100;
       if (d > hop) [hop, who] = [d, k];
     }
-    if (hop > 30) add(`${/Hand|arm|Arm/.test(who) ? 'arm' : /Thigh|Calf|Foot|Toe/.test(who) ? 'leg' : 'body'} jumps in one frame`, hop, 0);
+    /* a fist is quick */ if (hop > (acts.includes('blow') && /Hand|Forearm/.test(who) ? 50 : 30))
+      add(`${/Hand|arm|Arm/.test(who) ? 'arm' : /Thigh|Calf|Foot|Toe/.test(who) ? 'leg' : 'body'} jumps in one frame`, hop, 0);
     const C = P.camera,
       c = g.camera.position;
     if (!C.first && !C.tight && C.mode === 'follow') {
@@ -397,6 +414,8 @@ async function wild(o) {
   const step = () => new Promise((f) => requestAnimationFrame(f));
   const last = new Map(),
     told = new Set();
+  let begin = '';
+  const was = V();
   let shown = true,
     still = 0,
     tel = 0,
@@ -407,6 +426,8 @@ async function wild(o) {
     if (g.paused || !P.rig || P.state === 'dead') return;
     read();
     const acts = doing();
+    /* a loss has put him somewhere else */ if (was.distanceTo(P.position) > 2) tel = 0;
+    was.copy(P.position);
     still = P.velocity.length() < 0.15 && !acts.some((a) => BIG.includes(a) || a === 'air' || a === 'blow') ? still + 1 / 60 : 0;
     if (!zero || !measure || P.riding || P.boarding || (o.night && (P.state !== 'foot' || P.camera.mode !== 'follow')) || ++tel < 8) return;
     /* in his own eyes nobody sees his body */ const seen = !P.camera.first && !P.camera.tight && P.health > 0 && !g.missions.run?.over,
@@ -414,13 +435,13 @@ async function wild(o) {
     shown = seen;
     if (hidden) return void last.clear();
     const live = new Set();
-    for (const [n, much, secs] of judge(acts, still)) {
+    for (const [n, much, secs, more] of judge(acts, still)) {
       live.add(n);
       const c = last.get(n) ?? { s: 0, much: 0 };
       c.s += 1 / 60;
       c.much = Math.max(c.much, much);
       last.set(n, c);
-      if (c.s >= secs) fault(n, c.much, acts);
+      if (c.s >= secs) fault(n, c.much, acts, more);
     }
     for (const n of [...last.keys()]) if (!live.has(n)) last.delete(n);
   };
@@ -492,6 +513,7 @@ async function wild(o) {
         round,
         t: +t.toFixed(2),
         much: +much.toFixed(0),
+        from: begin,
         pos: P.position.toArray().map((v) => +v.toFixed(1)),
         yaw: +P.yaw.toFixed(2),
         clips: r.over.map((x) => `${x.c.name}${x.upper ? '^' : ''}${x.out ? '-' : ''} ${x.w.toFixed(1)}`),
@@ -586,7 +608,9 @@ async function wild(o) {
   const box = () => {
     const m = new T.Mesh(new T.BoxGeometry(span(0.25, 0.6), span(0.2, 0.4), span(0.25, 0.7)), new T.MeshStandardMaterial({ color: 0x9a7b50 })),
       a = P.yaw + span(-0.4, 0.4);
-    m.position.set(P.position.x + Math.sin(a) * 0.7, P.position.y + 0.2, P.position.z + Math.cos(a) * 0.7);
+    /* not into a wall */ const far = Math.min(0.7, hit(P.position.x, P.position.y + 0.3, P.position.z, a, 1.2) - 0.3);
+    if (far < 0.4) return null;
+    m.position.set(P.position.x + Math.sin(a) * far, P.position.y + 0.2, P.position.z + Math.cos(a) * far);
     g.scene.add(m);
     boxes.push(m);
     return m;
@@ -647,8 +671,14 @@ async function wild(o) {
       P.teleport(S[0], S[1], 0, W.floorAt(S[0], S[1]));
       for (let i = 0; i < 50; i++) (await step(), watch(false));
     }
-    const s = spot(S[0], S[1], o.night ? 14 : 28);
+    const s = o.at ? [...o.at, 'again'] : spot(S[0], S[1], o.night ? 14 : 28);
     if (!s) return void res.skipped++;
+    begin = s
+      .slice(0, 3)
+      .map((v) => v.toFixed(2))
+      .join(',');
+    /* from here on the round depends on its number and its place alone */ R = dice(o.seed * 7919 + n * 104729 + 5);
+    Math.random = dice(o.seed * 31 + n);
     P.teleport(s[0], s[1], s[2]);
     P.camera.yaw = s[2];
     const gun = R() < 0.3;
@@ -678,8 +708,10 @@ async function wild(o) {
         log.push(`${t.toFixed(2)} ${k.replace('Key', '')}${for_ > 0.1 ? ` ${for_.toFixed(1)} s` : ''}`);
         if (k === 'hurt') P.damage(4, from);
         else if (k === 'knock') P.knock(from, 2);
-        else if (k === 'lift') !P.reach.load && P.state === 'foot' && P.carry(box());
-        else if (k === 'drop') P.reach.load && P.carry(null);
+        else if (k === 'lift') {
+          const m = !P.reach.load && P.state === 'foot' && box();
+          if (m) P.carry(m);
+        } else if (k === 'drop') P.reach.load && P.carry(null);
         else if (k === 'turn') yaw += span(-3, 3);
         else if (k === 'KeyE' && g.interact.current && !NICE.test([g.interact.current.label].flat()[0] ?? '')) void 0;
         else on.push([k, t + for_]);
@@ -755,7 +787,7 @@ async function wild(o) {
     };
     for (let i = 0; i < 45; i++) (alone(), await step(), watch(false));
     const at = (k) => q[k] !== undefined && t >= q[k] && t < q[k] + 1 / 60 - 1e-6,
-      end = Math.max(...q.keys.map((k) => k[0]), q.hit ?? 0, q.knock ?? 0, q.pause ?? 0) + 1.2;
+      end = Math.max(...q.keys.map((k) => k[0]), q.hit ?? 0, q.knock ?? 0, q.pause ?? 0, (q.turn ?? 0) + 0.5) + 1.2;
     for (t = 0; t < end; t += 1 / 60) {
       let k = '';
       for (const l of q.keys) if (t >= l[0]) k = l[1];
@@ -784,6 +816,7 @@ async function wild(o) {
   /** What is different from how he stood at the beginning, seconds after the last key. */
   const left = () => {
     /* the mission has kept him low from the start */ if (zero.hips < 0.7) return [];
+    /* a gesture: it ends by itself */ if (P.mind?.held || P.rig.over.some((x) => x.upper && !x.out)) return [];
     const l = [],
       lean = (a, b, z) => {
         const d = z[b].p.clone().sub(z[a].p);
@@ -822,10 +855,13 @@ async function wild(o) {
     const [x, z] = o.night ? [P.position.x, P.position.z] : [300.2, -236.3];
     if (!o.night) (await clear(), P.teleport(x, z, Math.PI / 2, W.floorAt(x, z)));
     let since = 0;
-    /* he has to have stood for a second */ const lies = () => (read(), (since = now.Pelvis.w.y - P.position.y < 0.78 ? 0 : since + 1) < 60);
+    /* he has to have stood for a second */ const lies = () => (
+      read(),
+      (since = now.Pelvis.w.y - P.position.y < 0.78 || P.rig.over.length || P.mind?.held || Math.abs(P.rig.lookYaw) > 0.15 ? 0 : since + 1) < 60
+    );
     for (let i = 0; i < 150; i++) await step();
     for (let i = 0; i < 3000 && (P.state !== 'foot' || P.camera.mode !== 'follow' || P.crouching || P.velocity.length() > 0.1 || lies()); i++) {
-      /* some checkpoints begin low: he gets up */ if (i > 300 && !since && i % 240 < 4) press(P.crouching ? ['KeyC'] : ['KeyW']);
+      /* some checkpoints begin low: he gets up */ if (i > 300 && now.Pelvis.w.y - P.position.y < 0.78 && i % 240 < 4) press(P.crouching ? ['KeyC'] : ['KeyW']);
       else press([]);
       await step();
     }
@@ -874,6 +910,7 @@ async function main() {
     },
     mins = +opt('--mins', 8),
     ref = opt('--ref', ''),
+    at = opt('--at', ''),
     words = args.slice(1),
     name = args[0] ?? 'map.1',
     [where, seed = '1', ...more] = name.split('.'),
@@ -925,6 +962,7 @@ async function main() {
       night,
       pics,
       scenes: moves,
+      at: at ? at.split(',').map(Number) : null,
     });
     let up = false;
     ready.then(
@@ -963,7 +1001,7 @@ async function main() {
     for (const f of l) {
       const a = f.at[0];
       console.log(
-        `FAIL  ${f.n} | ${f.main} | ${f.count} x, worst ${f.worst.toFixed(0)} | ${where}.${seed}.${a.round} at ${a.pos[0]},${a.pos[2]} after ${a.t} s: ${a.keys} ${a.more ? `| ${a.more} ` : ''}| ${a.state} ${JSON.stringify(a.ch)} ${a.clips.join(', ')}`.slice(
+        `FAIL  ${f.n} | ${f.main} | ${f.count} x, worst ${f.worst.toFixed(0)} | ${where}.${seed}.${a.round} at ${a.pos[0]},${a.pos[2]} from ${a.from} after ${a.t} s: ${a.keys} ${a.more ? `| ${a.more} ` : ''}| ${a.state} ${JSON.stringify(a.ch)} ${a.clips.join(', ')}`.slice(
           0,
           700,
         ),
