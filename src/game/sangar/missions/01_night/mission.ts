@@ -7,6 +7,7 @@ import { samples } from '../../props';
 import { HINT, MISSION, WHY } from './words';
 import { wake, road, river } from './open';
 import { bazaar } from './street';
+import { patrol } from './patrol';
 import { gate } from './lane';
 import { door } from './door';
 const NIGHT: TaleMission = {
@@ -34,7 +35,7 @@ const NIGHT: TaleMission = {
   keys: [
     [['Shift'], 'Run', ['L3']],
     [['C'], 'Crouch', ['B']],
-    [['E'], `Send ${'Gorgak'}, knock out from behind`, ['Y']],
+    [['E'], 'Send Gorgak, knock out from behind', ['Y']],
     [['Left click'], 'Hit', ['X']],
     [['Q'], 'Guard', ['LB']],
     [['V'], 'Take the rifle, put it away', ['Y']],
@@ -44,6 +45,6 @@ const NIGHT: TaleMission = {
     const g = (window as unknown as { __game: Run['g'] }).__game;
     return [...samples(), glowSample(), ...(await fireSamples(g)), ...(await wolfKit(g))];
   },
-  steps: [wake, road, river, bazaar, gate, ...[door].flat()],
+  steps: [wake, road, river, bazaar, patrol, gate, ...[door].flat()],
 };
 export default NIGHT;

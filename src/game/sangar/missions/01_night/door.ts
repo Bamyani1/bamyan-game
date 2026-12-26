@@ -361,9 +361,10 @@ async function leave(m: Run, c: Cast) {
   for (const q of [qa, t]) {
     q.faceTo(null);
     q.look = null;
-    q.act = null;
+    q.act = q === qa ? (c.lamp?.hang ?? null) : null;
     q.floor = null;
   }
+  /* short, short, long: he has given this sign before tonight */ c.lamp?.sign();
   /* the last one shuts the house */ g.audio.play('door_close', { pos: V(c.house.at.x, c.house.y + 1, c.house.at.z), vol: 0.6 });
   let shut = 0;
   m.each((dt) => {
