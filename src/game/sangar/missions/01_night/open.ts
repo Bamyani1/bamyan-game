@@ -193,7 +193,8 @@ export const road: Step = {
     n.growl(on(m, { x: -306, z: -200 }));
     m.mark('goal', on(m, NOOK), 'objective', LABEL.corner, 'here');
     let t = 0,
-      shook = 0;
+      shook = 0,
+      there = false;
     const far = g.audio.loop('trucks_far', { pos: on(m, NOOK, 1), vol: 0 }),
       came = new Set<string>();
     m.after(() => far.stop(1.5), true);
@@ -201,6 +202,10 @@ export const road: Step = {
       t += dt;
       const v = n.column.reduce<(typeof n.column)[0] | null>((a, b) => (!a || flat(b.position, P.position) < flat(a.position, P.position) ? b : a), null);
       wash.update(n.column);
+      if (!there && near(m, NOOK, 3)) {
+        there = true;
+        /* he has found it: from now on he looks at the trucks */ m.mark('goal', on(m, NOOK), 'objective', LABEL.corner);
+      }
       if (v) far.set({ pos: v.position, vol: Math.min(0.7, t * 0.2) });
       /* the sound of one passing is loudest 2.6 s after it began */ for (const q of n.column)
         if (!came.has(q.id) && (NOOK.z - q.position.z) / 9 < 2.6) {
