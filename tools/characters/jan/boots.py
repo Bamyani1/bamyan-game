@@ -187,10 +187,16 @@ def make(suit):
     # both feet
     done = {}
     for side, s in (("L", 1), ("R", -1)):
+        # the toes point where the joints of the foot point, about 14 degrees outwards
+        x, y = suit.joint[f"{side}_Foot"][:2]
+        way = suit.joint[f"{side}_Toe0"][:2] - [x, y]
+        a = np.arctan2(way[0], -way[1])
+        turn = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
         for kind, L in parts.items():
             for q in L:
                 w = weights(q.points, side)
                 pts = np.c_[s * (MID_X + q.points[:, 1]), HEEL_Y - q.points[:, 0], q.points[:, 2]]
+                pts[:, :2] = (pts[:, :2] - [x, y]) @ turn + [x, y]
                 o = Piece(f"{side}_{q.name}", pts, [list(f) if s > 0 else list(f)[::-1] for f in q.faces], w, names)
                 o.uv = [u if s > 0 else u[::-1] for u in q.uv]
                 done.setdefault(kind, []).append(o)

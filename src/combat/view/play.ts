@@ -378,6 +378,7 @@ export class Play {
     s.spread(dt, q, Math.hypot(P.velocity.x, P.velocity.z), k);
     if (A) this.trigger(dt, w, A, live && up, m.left);
     else this.pull(dt, w, live && up, m.left, m.leftHit);
+    H.ducked = P.crouching;
     H.step(dt);
     H.place(r, dt);
     s.frag.pose(r);
@@ -673,11 +674,13 @@ export class Play {
   /** The gun on his body: while one sees it from inside his head only its shadow is left. */
   private show(w: Own | null) {
     if (w === this.inside) return;
-    const layer = (g: Own | null, mask: number) =>
+    const layer = (g: Own | null, mask: number) => {
       g?.held.o.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh && m.material !== SHADE) m.layers.mask = mask;
       });
+      if (g?.sling) g.sling.band.layers.mask = mask;
+    };
     layer(this.inside, 1);
     for (const q of this.shades) q.removeFromParent();
     this.shades = [];

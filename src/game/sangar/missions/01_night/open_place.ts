@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { SOLID } from '../../../../core/physics';
 import { Glow, glowSample, TONES } from '../../glow';
 import { flat, V } from '../../noise';
+import { passes } from '../../../../actors/hide';
 import type { Hero } from '../../../../actors/player';
 import type { Rig } from '../../../../actors/rig';
 import type { LoopHandle, V3, Vehicle } from '../../../../core/types';
@@ -271,6 +272,7 @@ export class Wash {
     this.mesh.visible = !!c;
     if (!c) return;
     this.o.set(c.position.x + Math.sin(c.yaw) * 3.4, c.position.y + 0.9, c.position.z + Math.cos(c.yaw) * 3.4);
+    /* he keeps still while it is near */ passes(this.o, 44);
     const ray = (i: number) => -0.45 + (0.9 * i) / COLS;
     for (let j = 0; j <= ROWS; j++)
       for (let i = 0; i <= COLS; i++) {

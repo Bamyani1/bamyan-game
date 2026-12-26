@@ -2,11 +2,10 @@ import * as THREE from 'three';
 import type { Hero } from '../../../../actors/player';
 import { combat } from '../../../../combat';
 import type { Run } from '../../../run';
-import { worn } from '../../hold';
 import { gunModel } from '../../../../combat/models';
+import { Sling } from '../../../../combat/sling';
 import { Rifle } from '../../rifle';
 import { EMPTY } from './lane_words';
-const BACK = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.PI / 2, 0, -0.15, 'ZXY')).setPosition(-0.1, -0.17, -0.15));
 export const gun = (m: Run) => m.data.rifle as Rifle | undefined;
 /** Kaka's rifle on his back, with three rounds and no more. When the last one is gone it is only wood: it leaves the guns, hangs on his back, and his fists work again. `drop()` takes away both. */
 export function arm(m: Run) {
@@ -19,24 +18,28 @@ export function arm(m: Run) {
   let worn = false,
     empty = false,
     asked = 0,
-    at = BACK,
-    o: THREE.Object3D | null = null;
-  void gunModel(g, 'enfield').then((q) => g.engine.adopt((o = q.o)));
+    o: THREE.Object3D | null = null,
+    sling: Sling | null = null;
+  void gunModel(g, 'enfield').then((q) => {
+    sling = new Sling(q, 'enfield');
+    for (const x of [(o = q.o), sling.band]) g.engine.adopt(x);
+  });
   r.drop = () => {
     worn = false;
     o?.removeFromParent();
+    sling?.band.removeFromParent();
     drop();
   };
   m.data.rifle = r;
   m.after(() => r.drop());
   r.take({ back: true, rounds: 3, spare: 0 });
   const hang = () => {
-    if (!P.rig || !o) return;
-    if (o.parent !== P.root) P.root.add(o);
-    P.rig.inHand(o, 'Spine2', at);
+    if (!P.rig || !o || !sling) return;
+    if (o.parent !== P.root) P.root.add(o, sling.band);
+    sling.hang(P.rig, o, P.pack);
+    sling.draw(P.rig, o, 1, P.pack);
   };
   /** In the same picture and place, so that nobody sees the change. */ const shelve = () => {
-    at = guns.own[0]?.held.worn ?? BACK;
     drop();
     worn = true;
     hang();

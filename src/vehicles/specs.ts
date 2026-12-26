@@ -204,7 +204,7 @@ export const SPECS: Record<Look, Spec> = {
     clear: 0.2,
     gears: [8, 13, 18.5, 24, 30],
     size: [0.75, 1.1, 2.0, 0.3, 0.3, 0.68, -0.63],
-    seat: [0, 0.8, -0.25],
+    seat: [0, 0.755, -0.3],
     cargo: [0, 0.85, -0.7],
     cabin: [-0.6, 0.4],
     belt: 0.75,

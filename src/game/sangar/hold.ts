@@ -43,6 +43,7 @@ export function hold(r: Rig, o: THREE.Object3D, s: Aim) {
   side.crossVectors(Y, d).normalize();
   up.crossVectors(d, side);
   M.makeBasis(side, up, d);
+  /* it may come from his back, see Rig.inHand */ o.matrixAutoUpdate = true;
   o.position.copy(b);
   o.quaternion.setFromRotationMatrix(M);
   const R = r.palms[1],
@@ -76,6 +77,7 @@ export function hold(r: Rig, o: THREE.Object3D, s: Aim) {
 const LIE = { Head: new THREE.Quaternion(-0.537, -0.46, -0.537, 0.46).normalize(), Spine2: new THREE.Quaternion(-0.49, -0.51, -0.49, 0.51).normalize() };
 export const worn = (k: 'Head' | 'Spine2', m: THREE.Matrix4) => new THREE.Matrix4().makeRotationFromQuaternion(LIE[k]).multiply(m);
 export const CHEST = worn('Spine2', new THREE.Matrix4().makeRotationX(-0.12).setPosition(0.085, 0.03, 0.135));
+/** A rifle on his back, muzzle up behind the left shoulder. */ export const SLUNG = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.5, 'ZXY')).setPosition(0.07, -0.08, -0.17));
 export function letGo(r: Rig | null) {
   if (!r) return;
   for (const q of r.palms) {

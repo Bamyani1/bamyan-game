@@ -160,7 +160,9 @@ export const store: Step = {
       /* he is out; what he leaves behind still steams */ await m.until(() => flat(l.position, d) > 2.2);
       await m.scene([{ secs: 2.6, cam: () => m.shot(() => cups, d.yaw, { az: 0.75, to: -0.1, d: 0.85, push: 0.12, h: 0.36, look: 0.09, fov: 34 }) }], {
         stand: 0,
+        cut: true,
       });
+      /* up the lane, where he runs */ P.camera.yaw = facing(P.position, l.position);
     });
     next();
     /* also until the last one has cleared its own mark */ await m.until(() => done.glasses && done.open && !busy.on);

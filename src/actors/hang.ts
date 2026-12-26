@@ -332,6 +332,8 @@ export class Hang {
         }
       }
     }
+    /* he sits on the ground: the back and the sides of the shirt lie about him on the floor */ const floor =
+      sit * step((0.32 * u - mp[pel * 3 + 1]) / (0.12 * u));
     for (let i = 0; i < STRIPS; i++) {
       const s = strips[i],
         R = qR[i < ROUND.length ? 0 : 1],
@@ -348,6 +350,11 @@ export class Hang {
           v2.y += mp[l + 1];
           v2.z += mp[l + 2];
           v1.lerp(v2, sit);
+        }
+        if (k && floor > 0 && (s.back || Math.abs(s.sin) > 0.9)) {
+          const r = (k === 1 ? 0.2 : s.back ? 0.4 : 0.32) * u;
+          v2.set(mp[pel * 3] + (X.x * s.sin + F.x * s.cos) * r, 0.02, mp[pel * 3 + 2] + (X.z * s.sin + F.z * s.cos) * r);
+          v1.lerp(v2, floor);
         }
         if (k) v1.toArray(t, (i * 2 + k - 1) * 3);
         else v1.toArray(o0, i * 3);
@@ -479,7 +486,8 @@ export class Hang {
               for (let c = 0; c < 3; c++) push[p + c] -= x[p + c];
               this.legs(x, p, s, k && slim < 1 ? SINK * (1 - 0.55 * sit) * u : 0);
               for (let c = 0; c < 3; c++) push[p + c] += x[p + c];
-              if (s.back && sit > 0) for (let c = 0; c < 3; c++) x[p + c] += (t[p + c] - x[p + c]) * sit;
+              const lies = s.back ? sit : Math.abs(s.sin) > 0.9 ? floor : 0;
+              if (lies > 0) for (let c = 0; c < 3; c++) x[p + c] += (t[p + c] - x[p + c]) * lies;
             } else {
               const d = (x[p] - t[p]) * F.x + (x[p + 1] - t[p + 1]) * F.y + (x[p + 2] - t[p + 2]) * F.z;
               if (d < 0) {
@@ -494,7 +502,10 @@ export class Hang {
               D = i < ROUND.length ? U : stands > 0 ? Y : V,
               up = Math.max(
                 0,
-                (x[p] - A[a]) * D.x + (x[p + 1] - A[a + 1]) * D.y + (x[p + 2] - A[a + 2]) * D.z + (i >= ROUND.length ? 1.05 * stands - 0.2 : slim < 1 && !s.back ? 0.65 - 0.55 * ahead : 0.1) * s.len[k],
+                (x[p] - A[a]) * D.x +
+                  (x[p + 1] - A[a + 1]) * D.y +
+                  (x[p + 2] - A[a + 2]) * D.z +
+                  (i >= ROUND.length ? 1.05 * stands - 0.2 : slim < 1 && !s.back ? 0.65 - 0.55 * ahead : 0.1) * s.len[k],
               ) /* never over the belt; what a knee threw up in front falls again as soon as the thigh sinks */,
               dx = x[p] - A[a] - D.x * up,
               dy = x[p + 1] - A[a + 1] - D.y * up,
