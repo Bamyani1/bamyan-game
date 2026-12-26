@@ -9,7 +9,7 @@ import { soon } from './night';
 const FIST = 27,
   /** a heavy blow, it always goes through */ HEAVY = 25,
   /** what the thick coat leaves of a blow */ COAT = 0.6,
-  /** how often he wards off a plain blow: the first, the second and the later ones in a row */ WARD = [0.42, 0.75, 0.92],
+  /** how often he wards off a plain blow: the first, the second and the later ones in a row */ WARD = [0.35, 0.6, 0.8],
   /** s into a kick from which on a plain blow doesn't stop it any more: guard, step back, or hit hard */ BEGUN = 0.14,
   /** what a kick of theirs takes on top of the 10 in fight/close.ts */ BOOT = 6;
 /** `easy`: for somebody who has lost here twice. The two men may not shoot, but they are no sandbags: they ward off plain blows and kick back at once, a heavy blow goes through, and what they land hurts. */
