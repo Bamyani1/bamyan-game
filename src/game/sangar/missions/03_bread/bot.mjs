@@ -3,7 +3,7 @@ export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), day = (B) => B.run()?.data?.s03, label = (g) => g.interact.current?.label?.[0] ?? '';
   const trail = (t) => { const T = day(t.B)?.trail; if (!T || T.done) return t.hold(); t.walk(T.at(), 'track' + T.next); };
   Object.assign((window.__ch2 ??= {}), {
-    's03_bread/bridge': (t) => { if (/^Talk/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } const q = t.B.goal(); if (!q) return t.hold(); t.walk(q, 'herder', true, 1.6); },
+    's03_bread/bridge': (t) => { if (/^Talk/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } const q = t.B.goal(); if (!q) return t.hold(); /* along the road: straight on stand the houses at the bridge */ if (t.g.player.position.x > -344) return void t.walk({ x: -345.5, z: -87 }, 'road'); t.walk(q, 'herder', true, 1.6); },
     's03_bread/fields': trail, 's03_bread/west': trail, 's03_bread/hill': trail,
     's03_bread/sheep': (t) => {
       const { g, B, hold, walk, tap } = t, d = day(B), T = d?.trail, f = d?.flock; if (!T || !f || !B.goal()) return hold(); const p = g.player.position, open = T.signs.filter((_, i) => T.covered(i) < 1); if (!open.length || window.__idle) return hold(); const c = f.middle, S = (B.herd ??= {}); if (S.T !== T) { S.T = T; S.round = false; }
