@@ -221,10 +221,10 @@ export interface MarkerOpts {
   id: string;
   pos: V3 | (() => V3);
   label?: Pair;
-  /** in the picture only from this near, in metres; the maps always show it */ near?: number;
+  /** in the picture only from this near, in metres; the maps always show it. Nobody is sent there, unless `map` is set too */ near?: number;
   kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place';
   /** world light column */ beam?: boolean;
-  /** on the small map only */ map?: boolean;
+  /** on the maps only, with `near` also in the picture from that near */ map?: boolean;
   /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number;
   /** Sight cone length in metres. */ sight?: number;
 }
@@ -235,8 +235,9 @@ export interface UiApi {
   /** Shows or hides how the goal is done, once that is known. */ hint(on: boolean): void;
   /** The goal, its hint and its marker light up again. */ remind(): void;
   /** One button to press now, in the middle below the hero. With `done` it goes with a tick. */ teach(text: Pair | null, done?: boolean): void;
-  /** The way to a far goal, on the ground and on the small map: along the roads (true), by these points, or none (false). null: only on the map, as between missions. */ way(
+  /** The way to a far goal, on the ground and on the small map: along the roads (true), by these points, or none (false). null: only on the map, as between missions. `ground` false: a mission's way stands on the maps alone. */ way(
     w: boolean | [number, number][] | null,
+    ground?: boolean,
   ): void;
   /** Metres still to go to the goal, along its way; null without a place. */ far(): number | null;
   /** One spoken line; resolves when done or skipped. dari is Persian script and says the same; a Pair holds both. It stays at least `secs`, and never shorter than it takes to read. */

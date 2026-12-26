@@ -3,16 +3,17 @@ import { jobs as river } from './bot_river.mjs';
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), night = (B) => B.run()?.data?.s01;
   const low = ({ g, tap }, on) => { if (g.player.crouching !== on) tap('KeyC', 0.7); };
+  /* the mark stands at the end of a way: he goes from point to point, as the map shows it */ const next = (B, g) => { const q = B.goal(), r = B.run(), W = r?.data?.way, p = g.player.position; if (!q || !W || flat(W.at(-1), q) > 1) return q; const L = r.data.led?.of === W ? r.data.led : (r.data.led = { of: W, i: W.reduce((b, w, i) => (flat(w, p) < flat(W[b], p) ? i : b), 0) }); while (L.i < W.length - 1 && flat(W[L.i], p) < 4) L.i++; return { x: W[L.i].x, y: g.world.floorAt(W[L.i].x, W[L.i].z), z: W[L.i].z }; };
   const label = (g) => g.interact.current?.label ?? '';
   Object.assign((window.__ch2 ??= {}), {
-    's01_night/wake': (t) => { const q = t.B.goal(); if (/^Give/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } if (!q) return t.hold(); t.walk(q, 'wake' + Math.round(q.x)); },
+    's01_night/wake': (t) => { const q = next(t.B, t.g); if (/^Give/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } if (!q) return t.hold(); t.walk(q, 'wake' + Math.round(q.x)); },
     's01_night/road': (t) => {
-      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = B.goal(); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/trucks pass/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
+      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = next(B, g); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/Hide behind/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
     },
     's01_night/river': (t) => {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
     },
-    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); const w = B.run().data; if (/^(Lift|Take)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 1.5; return; } if (g.time < (w.hand ?? 0)) return hold(); /* a step breaks the reach off */ if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
+    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = next(B, g); const w = B.run().data; if (/^(Lift|Take)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 1.5; return; } if (g.time < (w.hand ?? 0)) return hold(); /* a step breaks the reach off */ if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
     /* window.__lane: how he goes about it. Without it the lamp first, then a man each with the bullets left and his fists; 'fists' shoots into the sky; 'round' goes behind the guest house and never shoots */
     's01_night/gate': (t) => {
       const { g, B, T, hold, walk, tap } = t, L = B.run().data.lane, how = window.__lane ?? 'lamp', M = g.input.mouse, P = g.player, p = P.position, c = P.camera; if (!L) return hold();

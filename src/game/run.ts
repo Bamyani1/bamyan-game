@@ -27,6 +27,7 @@ export interface Mission extends Partial<TaleInfo> {
   sub: Pair;
   /** who wants what, and why now, in one or two short sentences; shown under the title instead of `sub`, and in the pause menu */ why?: Pair;
   /** no title over its first moments: the card comes later, or never */ quiet?: boolean;
+  /** 'map': the way to a goal stands on the maps alone. No arrows on the ground, its sign in the picture only from close by, and a column of light only where a mark asks for it with 'here' */ guide?: 'map';
   /** a place by its name in kit.ts, or [x, z] */ at: At;
   hour: number;
   traffic: number;
@@ -65,6 +66,8 @@ interface Talk {
 }
 /** Jan Mohsen's motorbike, the same red one in every mission. */
 export const BIKE = 0x7a1512;
+/** From so many metres the sign of a goal stands in the picture of a mission that is guided by the map. */
+const CLOSE = 40;
 type Where = At | V3 | Spot | (() => V3);
 const here = (g: Game, w: At | Spot) => (typeof w === 'string' || 'length' in w ? spot(g, w) : w);
 export class Run {
@@ -98,7 +101,7 @@ export class Run {
     public mission: Mission,
     private onFail: (r: Run, why: Pair, tip?: Pair) => void,
   ) {
-    this.guide = new Guide(g, mission.id);
+    this.guide = new Guide(g, mission.id, mission.guide === 'map');
     this.bag.push(() => this.guide.clear());
     this.stopped = new Promise<never>((_, no) => (this.halt = no));
     this.stopped.catch(() => {});
@@ -301,7 +304,7 @@ export class Run {
         this.aside = true;
         out = 0;
         said = -1;
-        this.g.ui.mark({ id: 'back', pos: () => this.at(w), kind: 'objective', label: ['Here', 'اینجا'], beam: true });
+        this.g.ui.mark({ id: 'back', pos: () => this.at(w), kind: 'objective', label: ['Here', 'اینجا'], beam: this.mission.guide !== 'map' });
       } else if (!far && this.aside) {
         this.aside = false;
         g.ui.unmark('back');
@@ -383,8 +386,10 @@ export class Run {
   warn([who, en, fa]: Said) {
     this.g.ui.warn(who, [en, fa]);
   }
-  mark(id: string, w: Where, kind: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place' = 'objective', label?: Pair, beam = false) {
-    this.g.ui.mark({ id, pos: typeof w === 'function' ? w : this.at(w), kind, label, beam });
+  /** `beam`: a place he travels to, with a column of light, or on the map where the mission says so. 'here': a column in every mission, for the few places that map and words can't show. */
+  mark(id: string, w: Where, kind: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place' = 'objective', label?: Pair, beam: boolean | 'here' = false) {
+    const far = beam === true && this.mission.guide === 'map' ? { map: true, near: CLOSE } : { beam: !!beam };
+    this.g.ui.mark({ id, pos: typeof w === 'function' ? w : this.at(w), kind, label, ...far });
     this.after(() => this.g.ui.unmark(id), true);
   }
   /** Goal with a marker, done when Jan Mohsen is there. `car` keeps him in that vehicle. */

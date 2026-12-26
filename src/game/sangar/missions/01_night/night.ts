@@ -28,8 +28,15 @@ export const say = (l: Line, o: Beat = {}): Beat => ({ who: l[0], text: l[1], da
 export const chat = (m: Run, ...ls: Line[]) => {
   for (const l of ls) void m.g.ui.say(l[0], l[1], l[2], l[3]);
 };
-/** `way`: none on the ground, but where the road is the right way. */
-export const goal = (m: Run, [t, d, nudge]: readonly [Pair, Pair, Said?], way: false | undefined = false) => m.goal(t, d, { nudge, way });
+type Goal = readonly [what: Pair, how: Pair, nudge?: Said];
+/** `way`: drawn on the map, by these points. */
+export const goal = (m: Run, [t, d, nudge]: Goal, way: false | [number, number][] = false) => m.goal(t, d, { nudge, way });
+/** A goal he travels to: the map shows the way, and at its end the sign. */
+export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pair) => {
+  m.data.way = way;
+  goal(m, g, way.map((p) => [p.x, p.z]));
+  m.mark('goal', on(m, way.at(-1)!), 'objective', label, true);
+};
 export const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
 /** A little later, on the clock of the game. */
 export const soon = (m: Run, secs: number, f: () => void) => {
