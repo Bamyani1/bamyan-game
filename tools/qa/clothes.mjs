@@ -74,7 +74,7 @@ async function film([name, [d, from, long, clip], N, dist, W, H, most]) {
     window.__layers = (draw) => [0, 1, 2, 3].map((m) => (__mark(m, see[0].dist - 1), draw()));
     rig.stop();
     if (clip) await rig.play(clip, { loop: true, fade: 0.5 });
-    const P = await Promise.all(__play(d, at, [at], see, W, H).map(px));
+    const P = await Promise.all(__play(d, at + 0.02, [at], see, W, H).map(px));
     __mark(0);
     const im = P[0][0],
       [, a, b, c] = P.map((q) => q[1]),
