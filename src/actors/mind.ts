@@ -618,12 +618,13 @@ export class Mind {
     }
     if ((!still && this.sg >= 5) || (this.sg === 1 && s.speed > 3.2)) this.sEnd = 0;
     if (!can && this.sg !== 0) {
-      this.sg = this.next = 0;
-      this.sw = 0;
-    } /* something else has his hands now */
+      this.next = 0;
+      this.sEnd = 0;
+      if (this.taken || this.sw < 0.02) this.sg = this.sw = 0;
+    } /* something else has his hands now; empty ones sink first, a jump must not snap them down */
     const live = this.sg !== 0 && this.su < this.sEnd;
     this.su += dt;
-    this.sw += ((live ? 1 : 0) - this.sw) * e(live ? (this.sg === 1 ? 7 : 5) : 6);
+    this.sw += ((live ? 1 : 0) - this.sw) * e(live ? (this.sg === 1 ? 7 : 5) : can ? 6 : 13);
     if (this.sg !== 0 && !live && this.sw < 0.02) {
       this.sg = this.next;
       this.su = 0;
