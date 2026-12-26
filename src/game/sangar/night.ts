@@ -31,8 +31,22 @@ export interface Keep {
   hits?: number;
   t?: number;
   /** bandages he carries */ cloth?: number;
+  /** he has had one */ had?: boolean;
   /** he took the rifle with them behind him, so the book is read after the fight */ unread?: boolean;
+  /** as it stood when he came to checkpoint `step`: a new try from there begins with it */ was?: {
+    step: number;
+    down: number[];
+    cut: string[];
+    cloth: number;
+    unread?: boolean;
+  };
 }
+/** Whom he took down and which lamp he put out since the checkpoint comes back when he loses. */
+const again = (k: Keep, step: number) => {
+  const w = k.was;
+  if (w?.step === step)
+    Object.assign(k, { down: [...w.down], cut: [...w.cut], unread: w.unread, /* whoever has had one begins with one */ cloth: Math.max(w.cloth, +!!k.had) });
+};
 export const SEES = 110;
 export const SITES: Site[] = [
   {
@@ -108,7 +122,7 @@ const DOORS: [number, number][] = [
   [170, -221],
 ];
 /** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute. */
-const ROAD: Partial<Rules> = { hunt: 28, miss: 6, most: 3, hit: 2.4, react: 0.6, gap: 0.6, harm: 0.6, giveUp: false },
+const ROAD: Partial<Rules> = { hunt: 28, miss: 6, most: 3, hit: 3.6, react: 0.6, gap: 0.5, harm: 0.6, giveUp: false },
   /** metres within which everybody hears an alarm */ HEARD = 85,
   /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
 /** One night in the bazaar: all that sounds, shines and shoots, from the first step to the last. */
@@ -146,6 +160,7 @@ export class Night {
     public keep: Keep,
   ) {
     const g = m.g;
+    again(keep, m.check);
     this.noise = new Noise(g);
     combat(g).calm(4);
     this.squad = new Squad(m, this.noise, this.rules);
@@ -508,6 +523,12 @@ export class Night {
       return false;
     });
   }
+  private mark() {
+    const k = this.keep,
+      step = this.m.check;
+    if (k.was?.step === step) return;
+    k.was = { step, down: [...(k.down ?? [])], cut: [...(k.cut ?? [])], cloth: this.mend.count, unread: k.unread };
+  }
   /** Set down at a checkpoint nobody finds him until he sets off. */
   private peace() {
     const p = this.m.g.player.position,
@@ -614,7 +635,8 @@ export class Night {
     this.shake(g.time);
     if (!scene) this.time += dt;
     this.keep.t = this.time;
-    this.keep.cloth = this.mend.count;
+    if ((this.keep.cloth = this.mend.count)) this.keep.had = true;
+    this.mark();
     this.noise.update(dt);
     if (this.bottle) {
       this.bottle.update();
