@@ -271,7 +271,7 @@ async function leave(m: Run, c: Cast) {
     for (let i = 0; i < 4; i++) soon(m, i * 0.11, () => g.audio.play('gun_auto', { pos: w }));
     chat(m, TAKE.wolf);
   };
-  void D.chase(v, { shots, to: { x: -72, z: -174.5 }, most: 3 });
+  void D.chase(v, { shots, to: { x: -64.5, z: -158.5 }, most: 3 });
   time = 0;
   await m.until((dt) => (time += dt) > 5.5);
   /* it drives on out of the town by itself */ m.each(() => {
