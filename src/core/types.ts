@@ -342,6 +342,7 @@ export interface AudioApi {
   /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
   /** fetches these sounds and says whether all of them are here */ ready?(names: string[]): boolean;
+  /** seconds of the audio clock: it stands still while nothing can be heard */ clock?(): number;
   /** a recorded voice from its place, dulled by distance and walls all the while; `at`: from this second on. null: it cannot be heard now */ voice?(
     name: string,
     o: { pos: V3; vol?: number; at?: number },

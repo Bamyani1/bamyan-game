@@ -179,7 +179,6 @@ function cart(m: MB, r: Rnd, stall: boolean, potatoes = false) {
     for (let i = 0; i < 6; i++) FRUIT.potato(m, -0.6 + (i % 3) * 0.6, 0.79, i > 2 ? 0.25 : -0.25, 1.3 + r() * 0.12, r() * 6);
     for (const x of [-0.28, 0.02]) FRUIT.potato(m, x, 0.95, -0.04, 1.05, r() * 6);
     for (const x of [-0.42, 0.3]) openBag(m, x, 0, 0.4, 0.46, r, () => FRUIT.potato(m, x, 0.42, 0.4, 0.98, r() * 6));
-    m.mat(L.METAL, [170, 172, 175]).box(0.6, 0.9, 0.36, 0.85, 1.04, 0.5);
     parasol(m, -0.2, 0.76, 0, 1.3, [196, 150, 70], [230, 226, 215], 0.05);
     return;
   }

@@ -14,6 +14,7 @@ import { Week } from './week';
 import { Shelter } from './shelter';
 import { Harvest } from './harvest';
 import type { Pair } from '../core/read';
+import { keeps } from './talks';
 
 /** One thing after another; true when it is done. t: seconds since it began. While somebody walks to a place his steps wait. */
 export type Step = (dt: number, t: number) => boolean;
@@ -144,11 +145,13 @@ export class Folk {
   }
   /** The same man in the same shop, in every game. */
   who(f: Front): [NpcModel, number] {
-    return [KEEPERS[Math.floor(roll(f.u, 619) * KEEPERS.length)], Math.floor(roll(f.u, 887) * 5)];
+    const b = keeps('shop', f.u.x, f.u.z);
+    return b ? [b.model, b.look] : [KEEPERS[Math.floor(roll(f.u, 619) * KEEPERS.length)], Math.floor(roll(f.u, 887) * 5)];
   }
   /** The man at a stall, the same way. */
   whoSells(q: Stall): [NpcModel, number] {
-    return [KEEPERS[Math.floor(((q.s * 619) % 1) * KEEPERS.length)], Math.floor(((q.s * 887) % 1) * 5)];
+    const b = keeps('stall', q.x, q.z);
+    return b ? [b.model, b.look] : [KEEPERS[Math.floor(((q.s * 619) % 1) * KEEPERS.length)], Math.floor(((q.s * 887) % 1) * 5)];
   }
   stallKey(q: Stall) {
     return `s${Math.round(q.x)},${Math.round(q.z)}`;
@@ -198,7 +201,7 @@ export class Folk {
       void s.p.play('sit_ground', { loop: true });
   }
   /** The nearest open shop without its keeper gets him, out of sight. */
-  keeper(x: number, z: number, see: (x: number, z: number) => boolean): { s: Soul; f: Front } | null {
+  keeper(x: number, z: number, see: (x: number, z: number) => boolean): { s: Soul; f: Front; /** he speaks with men of his own */ own: boolean } | null {
     if (!this.fronts) return null;
     let b: Front | null = null,
       bd = 28;
@@ -209,7 +212,7 @@ export class Folk {
         b = f;
       }
     }
-    return b && see(...this.post(b)) ? { s: this.put(b), f: b } : null;
+    return b && see(...this.post(b)) ? { s: this.put(b), f: b, own: !!keeps('shop', b.u.x, b.u.z) } : null;
   }
   /** The man behind the nearest cart or cloth that has nobody yet, out of sight; now and then somebody buys from him. */
   seller(x: number, z: number, see: (x: number, z: number) => boolean) {
@@ -260,7 +263,7 @@ export class Folk {
     );
     if (low) void s.p.play('sit_ground', { loop: true });
     const busy = A.day.on ? A.folk.week.crowd(A.day.hour) : 1,
-      n = R() < 0.4 * busy ? 1 + Math.floor(R() * 1.4 * busy) : 0;
+      n = !keeps('stall', q.x, q.z) && R() < 0.4 * busy ? 1 + Math.floor(R() * 1.4 * busy) : 0;
     for (let i = 0; i < n; i++) {
       const [cx, cz] = L.at(q, (i - (n - 1) / 2) * 0.72 + (R() - 0.5) * 0.25, 1.1 + R() * 0.2);
       if (free(cx, cz)) {
