@@ -1099,7 +1099,7 @@ export class Mixer {
       if (o?.held) {
         [src.loopStart, src.loopEnd] = seam(c.buf);
         src.start(0);
-      } else src.start(0, c.from + Math.random() * c.len * 0.9);
+      } else src.start(0, c.from + /* what is no loop begins at its beginning */ (c.meta.loop ? Math.random() * c.len * 0.9 : 0));
       gk.to(vol * base, o?.held ? 0.01 : 0.05);
     });
     return {

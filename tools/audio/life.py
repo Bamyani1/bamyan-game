@@ -120,23 +120,13 @@ def reel():
     g = R(31); L = 2.4; y = np.zeros((n(L), 2)); p = [cut('reel', a, b, 300, 6500, rate=.72) for a, b in ((.6, 1.12), (3.6, 4.0), (5.1, 5.58), (2.62, 3.0))]; w = n(.2)
     for i in range(24): x = p[g.integers(4)]; s = g.integers(0, len(x) - w); add(y, x[s:s + w] / (x[s:s + w].std() + 1e-9) * np.hanning(w), i * n(L) / 24)
     y = y[:, 0]; t = np.arange(len(y)) / SR; save('reel', level(y * (.7 + .3 * np.cos(2 * np.pi * 27 * t / L)), -29), loop=True)
-def string_snap():
-    g = R(33); pack('string_snap', [mix(.4, (burst(g, .05, 1500, 9000, .004), 0, .8), (unit(cut('band', a, a + .22, 220, 8000, den=1.4, rate=1.5)), .002, .9), (unit(filt(g.standard_normal(n(.2)), 'band', [900, 3500], 1) * np.sin(np.linspace(0, np.pi, n(.2))) ** 2), .03, .12)) for a in (9.86, 17.11, 30.8)], -25)
 
 
 # ---------- porter and minivan ----------
-def load_up(): pack('load_up', [mix(1.0, (unit(cut('canvas', a, a + .75, 110, 4000, a_=.05, b_=.25)), 0, .9), (unit(cut('bags', b, b + .3, 60, 1400)), .5, .5)) for a, b in ((11.68, 7.12), (13.25, 8.77), (18.95, 12.16), (31.45, 7.71))], -26)
-def load_down(): pack('load_down', [mix(.8, (unit(cut('bags', a - .015, a + .42, 45, 3200, b_=.15)), 0, 1), (thump(62, .07), .003, .5), (unit(cut('canvas', c, c + .4, 200, 3500, b_=.25)), .12, .25)) for a, c in ((6.42, 12.0), (7.72, 13.3), (10.62, 19.0), (8.78, 31.5))], -20)
-def handcart():
-    g = R(41); L = 5; a = lap(even(cut('cart', 15.5, 21.4, 80, 4000)), L, .7); y = np.zeros((n(L), 2))
-    for _ in range(520): d = g.uniform(.0008, .004); k = n(d * 5); t = np.arange(k) / SR; add(y, np.sin(2 * np.pi * np.exp(g.uniform(6.6, 8.6)) * t) * np.exp(-t / d) * g.standard_normal(k), g.integers(n(L)), g.uniform(.1, 1) ** 3)
-    for i in range(12): add(y, thump(g.uniform(95, 150), .02, .12) * .5 + burst(g, .12, 700, 3000, .008) * .25, i * n(L) / 12 + g.integers(n(.12)), g.uniform(.4, 1))
-    b = y[:, 0]; save('handcart', level(a * db(-28 - lufs(a)) + b * db(-29 - lufs(b)), -26, -3), loop=True)
 
 
 # ---------- bazaar ----------
 def sewing(): x = cut('sewing', 37.0, 53.5, 180, 9000, den=1.1); L = match(x, 13.4, .8); save('sewing', level(lap(x, L, .25), -29, -3), loop=True)
-def generator(): x = cut('engine', 8, 18, 45, 2400, 1); L = match(x, 8, .3); save('generator', level(lap(x, L, .25), -27, -3), loop=True)
 def broom(): save('broom', level(lap(cut('broom', 6.42, 17.4, 350, 9000, den=1.3), 10.25, .3), -30, -3), loop=True)
 def clap():
     g = R(51); C = [2.14, 2.85, 3.93, 4.16, 4.38, 5.06, 7.35, 8.02, 8.96, 9.2]; out = []
@@ -162,7 +152,7 @@ def pigeons_up():
     pack('pigeons_up', out, -22)
 
 
-ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, handcart, sewing, generator, broom, clap, snips, sheet, pigeons_up]
+ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, sewing, broom, clap, snips, sheet, pigeons_up]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY: NOW[0] = f.__name__; f()
 

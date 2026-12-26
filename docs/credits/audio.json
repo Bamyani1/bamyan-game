@@ -615,9 +615,11 @@
   }
  ],
  "synthetic": {
-  "files": "every file in public/assets/audio that is not listed here, in real_sound.json or in another credits file, including all music (music_* and calm_*)",
-  "by": "rendered by tools/audio/*.py for this game",
-  "music": "original compositions",
-  "licence": "same as the project"
+  "files": [
+   "audio/horse_call.m4a"
+  ],
+  "by": "rendered by tools/audio/horses.py for this game",
+  "licence": "same as the project",
+  "note": "every other sound and piece of music is named in one of the files of this folder"
  }
 }

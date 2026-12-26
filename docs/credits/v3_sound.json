@@ -32,35 +32,11 @@
   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
  },
  {
-  "what": "audio/door_creak.m4a",
-  "title": "DOORWood_Wooden door opens and closes with extra movement",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_DOORS",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
- },
- {
-  "what": "audio/door_creak.m4a",
-  "title": "DOORWood_Light wooden door open & close_CHS_USC",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_DOORS",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
- },
- {
   "what": "audio/cow.m4a",
   "title": "G12-16-Cows Mooing",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/GOLD_TAPE_12_Animals",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
- },
- {
-  "what": "new synthesised files in public/assets/audio: step_mud, step_carpet, gear, rain_*, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell",
-  "title": "synthesis",
-  "author": "tools/audio/v3.py, written for this game",
-  "link": null,
-  "licence": "same as the project",
-  "retrieved": "2026-12-23"
  }
 ]

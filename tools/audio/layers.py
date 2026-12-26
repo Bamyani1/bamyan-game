@@ -188,7 +188,6 @@ def at(name, lu, parts, ceil=-2, kbps=None, lo=60, hi=15000, a=.003):
 
 
 HOOD = [5.18, 7.62, 8.02, 9.65, 12.25]
-def shutter_roll(): at('shutter_roll', -24, [('roll2', t, 2.9) for t in (5.2, 17.0, 29.05)], -3, a=.03)
 def horn(name, key, a, d, lu, lo, hi, rate=1.0): out(name, [bit(key, a, d, lo, hi, rate, a=.012, b=.05, lead=0)], lu, [key])
 def horn_moto(): horn('horn_moto', 'hornc', 5.12, .47, -18.4, 250, 10000, 1.12)
 
@@ -202,7 +201,6 @@ def loop(name, lu, L, parts, xf=1.5, kbps=64, flat=.7, wide=None):
     save(name, level(np.stack([side(0), side(wide)], 1) if wide else side(0), lu, -3), loop=True, kbps=kbps); use(name, *[p[0] for p in parts])
 
 
-def plane(): loop('plane', -26, 14, [('cess2', 14, 60, 4500, 1)], 2)
 
 
 # ---------- wind and dry grass ----------
@@ -228,11 +226,9 @@ def shots(name, near, tail, lu, body, low=1.0, g=.3, c=5):
 def reload(): out('reload', [stack((0, bit('g_M_4', .78, .5, 90, 16000, b=.1)), (.6, bit('g_M_1', a, 1.15, 90, 16000, b=.2)), (1.65, bit('gunhand', q, .4, 150, 12000, g=.5, a=.02, clean=1.2))) for a, q in ((3.2, 4), (5.8, 9))], -22, ['g_M_4', 'g_M_1', 'gunhand'], -3)
 def dry(): hand('dry', [('g_C_7', 0), ('g_M_10', 0), ('g_X_19', 0)], -24, .16)
 def gun_ready(): out('gun_ready', [stack((0, bit('g_M_4', .78, .5, 60, 12000, .72, b=.12)), (.42, bit('g_M_6', .7, .55, 60, 12000, .72, b=.2)))], -18, ['g_M_4', 'g_M_6'], -2)
-def line_ring(): out('line_ring', [stack((0, bit('alarm', 4, .75, 300, 9000, .85, 1, a=.008, b=.05)), (1.1, bit('alarm', 9.72, 1.35, 300, 9000, .85, 1, a=.008, b=.7)))], -22, ['alarm'], -3)
 
 
 # ---------- a checkpoint: the stamp on a paper, the loudspeaker on its pole ----------
-def stamp(): out('stamp', [stack((0, bit('typap', p, .14, 500, 11000, a=.02, g=.3, clean=1)), (.1, bit('tapes', t, .16, 90, 5000, 1.3, 1, a=.001, b=.12)), (.1, bit('softpunch', q[0], .14, 60, 700, 1.15, .6, a=.001)), (.27, bit('typap', p + .1, .16, 700, 11000, a=.02, g=.2, clean=1))) for p, t, q in zip((4.2, 4.35, 9.4, 1.6), (.63, 1.38, 3.77, 5.78), spots('softpunch', .3, 11, 4, .4, 60, 3000))], -22, ['typap', 'tapes', 'softpunch'], -3)
 CLICK = .545
 def speaker_on(): out('speaker_on', [stack((0, bit('ehum', CLICK, .05, 300, 5000, g=.8, a=.0005, lead=.002)), (.02, bit('stat', t, 1.3, 450, 3600, g=.5, a=.01, b=.7)), (.03, bit('ehum', 3 + i, 1.3, 200, 2500, g=.35, a=.05, b=.5)), (.12, bit('feed', .22, .9, 500, 3800, 1.25 + .1 * i, .4, a=.05, b=.6))) for i, t in enumerate((6.05, 7.4, 9.2))], -21, ['ehum', 'stat', 'feed'])
 def speaker_off(): out('speaker_off', [stack((0, bit('stat', t, .2, 450, 3600, g=.5, a=.01, b=.06)), (.18, bit('ehum', CLICK, .06, 200, 5000, r, a=.0005, lead=.002))) for t, r in ((6.3, 1), (8.1, .85))], -24, ['stat', 'ehum'])

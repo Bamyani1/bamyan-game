@@ -84,11 +84,6 @@ def gear():
 
 
 # ---------- weather ----------
-def plane():
-    t = t_(8); y = np.zeros(len(t))
-    for h, a in ((1, 1), (2, .8), (3, .45), (4, .35), (6, .18), (9, .08)): y += a * np.sin(2 * np.pi * 88 * h * t + h) * (1 + .12 * np.sin(2 * np.pi * 7.5 * t + h))
-    y = y / y.std() + .9 * noise_loop(8, 360, lambda f: (f > 80) * f ** -.6 / (1 + (f / 900) ** 2))
-    bed('plane', quiet_start(y), -26, kbps=128)
 
 
 # ---------- birds and beasts that no recording gave ----------
@@ -136,11 +131,6 @@ def school_bell():
     x = band(rd('bell'), 300, 8000); a = events(x, 1, .3, 4.0, .4)[0][0]; pack('school_bell', [fade(x[n(a):n(a + 4)], .005, 1.2)], -26); USED['school_bell'] = ['bell']
 
 
-def door_creak():
-    out = []
-    for key in ('door1', 'door2'):
-        x = gate(band(rd(key), 90, 7000), 1.2); a = events(x, 1, .15, 3.0, .9, .1)[0][0]; out.append(fade(x[n(a):n(min(a + 3.2, len(x) / SR))], .01, .2))
-    pack('door_creak', out, -27); USED['door_creak'] = ['door1', 'door2']
 
 
 def kids():
@@ -183,7 +173,7 @@ def src_life(key, a, b):
     return np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
 
 
-ALL = [hammer, coals, gear, plane, hoopoe, turkey, hens, cow, horse, cat, school_bell, door_creak, kids]
+ALL = [hammer, coals, gear, hoopoe, turkey, hens, cow, horse, cat, school_bell, kids]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()

@@ -344,6 +344,55 @@ def eng_single_2(): x = turns([held('ride_small', a, a + 7, 36, 36, h=4, w=.06, 
 
 def eng_buggy_0(): x = turns([held('beetle', a, a + 2.9, 45, 45, w=.1) for a in (4.9, 7.4, 9.8)], 45, 20, seg=1.6, xf=.2); x = ring(x, 'low', 2200, 1); motor('eng_buggy_0', 1350, x, x, (-20, -21))
 
+def plane_low(): x = turns([held('cessna_idle', a, a + 9, 35.2, 39, h=4, w=.06, way=((7, 38), (9, 37.5), (12, 35.75), (15, 35.25), (18, 34.8), (21, 35), (24, 35.5), (33, 35.25), (36, 35), (42, 35.2))) for a in (11, 20, 29)], 39, 22, seg=2.4, xf=.3); x = ring(x, 'low', 700, 1); save('plane_low', level(x, -20, -3), loop=True, rpm=1170, kbps=96)
+
+def plane():
+    """A small plane under power, heard from the ground."""
+    x = turns([held('cessna_out', a, b, 26.3, 26.3, h=6, w=.07, lo=45, way=((40, 25.5), (41, 25.8), (42.5, 26.2), (44, 26.7), (45, 26.8), (46, 26.7), (47, 26), (48, 24.9), (50, 24.6), (51, 23.7), (52, 22.4), (53, 21.8), (54, 21.7), (57, 21.5), (59, 20.8), (60, 20.8))) for a, b in ((41.4, 46.6), (53, 59.5))], 26.3, 20, strokes=1, seg=2, xf=.5); save('plane', level(x, -26, -3), loop=True, kbps=96)
+
+def generator():
+    """One small diesel generator, half a minute of it."""
+    x = even(flt(load(get('genset'), 1, 68, 104), 'high', 30)[:, None], .8, .7)[:, 0]; save('generator', level(beat(x, 30, 2, 25.9), -27, -3), loop=True, kbps=96)
+
+def shutter(): put('shutter', [cut('slr', t, .42, 170, a=.001, b=.2) for t in (.9, 3.866, 6.1, 10.91, 15.36, 16.06, 18.807, 19.795)], -12.3, [], ceil=-1.2, kbps=80)
+
+def paddle(): put('paddle', [bare('oars', t, .75, 80, a=.004, b=.4, q=.7) for t in (9.03, 17.4, 19.38, 21.9, 25.68, 29.35, 30.35, 32.65, 33.6, 36.37, 38.35, 40.15, 41.54, 41.93, 44.17, 45.15)], -17.8, [], ceil=-3, kbps=80)
+
+def boat_bump():
+    """Oar and hull knock together, heard from inside a wooden boat."""
+    put('boat_bump', [bare('rowboat', t, .55, 60, a=.001, b=.35, q=.8) for t in (18.151, 18.968, 23.1, 25.568, 32.74, 35.359, 38.561, 45.643, 47.771)], -15.6, [], ceil=-2, kbps=80)
+
+def line_ring():
+    """An old desk telephone rings once and its bells die away."""
+    x = flt(load(get('bell_w48'), 1), 'high', 250); x = x - .4 * flt(x, 'high', 5000, 1); e = edge(x, .02); put('line_ring', [fade(x[max(0, e - n(.002)):][:n(3.1)], .002, 1.9)], -12.2, [], ceil=-3, kbps=112)
+
+def stamp(): put('stamp', [cut('stamp_a', .488, .45, 50, a=.001, b=.25), cut('stamp_b', 4.57, .6, 50, a=.001, b=.35), *(cut('stamp_c', t, .62, 60, a=.001, b=.25) for t in (1.0, 3.038, 3.818, 4.462))], -13.1, [], ceil=-1.5, kbps=80)
+
+def string_snap(): put('string_snap', [cut('strings', t, .42, 90, a=.0008, b=.3) for t in (6.528, 8.15, 11.572, 13.921, 24.368, 33.487)], -16.1, [], ceil=-1.5, kbps=80)
+
+def shutter_roll():
+    """Shop shutters are pushed up or pulled down, four different ones."""
+    r = lambda a, b: (lambda x: x + flt(x, 'high', 1200, 1))(flt(load(get('shop_roll'), 1, a, b), 'high', 45)); T = [fade(r(1.38, 4.5), .02, .12), fade(r(5.14, 8.5), .01, .5), *(fade(flt(load(get(k), 1, a, b), 'high', 60), .01, e) for k, a, b, e in (('shop_a', 0, 2.75, .4), ('shop_b', 1.72, 3.93, .5), ('shop_c', .26, 2.94, .5)))]
+    put('shutter_roll', T, -16.1, [], ceil=-3, kbps=96)
+
+
+def door_creak(): put('door_creak', [bare('creaky', t, s, 70, a=.01, b=e, q=.8) for t, s, e in ((.08, 2.1, .25), (4.4, .85, .2), (6.6, 2.55, .3), (11.02, .75, .2), (11.75, .9, .25), (13.2, .85, .25))], -16.1, [], ceil=-3, kbps=80)
+
+def load_down():
+    """A heavy bag lands on earth."""
+    put('load_down', [*(cut('bag', t, .75, 40, a=.001, b=.45) for t in (1.27, 12.84, 17.94, 21.27, 26.618, 28.867, 34.974, 40.581)), cut('sandbag', 1.968, .65, 40, a=.001, b=.4)], -10.2, [], ceil=-1.5, kbps=80)
+
+def load_up():
+    """The same bags are gripped and lifted off the ground."""
+    x = lambda k, a, b, f=.05, e=.3: fade(gate(flt(load(get(k), 1, max(0, a - 1.2), b + 1), 'high', 70), .9, .06)[n(min(a, 1.2)):][:n(b - a)], f, e)
+    y = x; x = lambda *a: y(*a) + .8 * flt(y(*a), 'low', 500, 1); put('load_up', [x('bag', 9.98, 10.75), x('bag', 15.4, 16.1), x('bag', 22.6, 23.7), x('bag', 31.15, 32.0), x('bag', 36.8, 37.9), x('bag', 37.75, 38.75), x('sandbag', .08, .95)], -16.9, [], ceil=-2, kbps=80)
+
+def handcart():
+    """A wooden cart on two wheels rattles over a rough road, half a minute of it."""
+    save('handcart', level(round_(even(flt(load(get('oxcart'), 1, 5, 46), 'high', 80)[:, None], .16, .55), 32, 2)[:, 0], -26.5, -3), loop=True, kbps=80)
+
+def knock(): put('knock', [cut('knuckles', t, .27, 60, a=.0008, b=.15) for t in (.386, .76, 2.559, 2.844, 4.217, 4.527, 6.348, 6.657, 6.951, 8.313, 10.119, 10.458, 10.768)], -15.1, [], ceil=-1.5, kbps=80)
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -407,7 +456,22 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'bike_bell': ('bell_thumb',),
         'coins': ('coin_table',),
         'eng_single_2': ('ride_small',),
-        'eng_buggy_0': ('beetle',)}
+        'eng_buggy_0': ('beetle',),
+        'plane_low': ('cessna_idle',),
+        'plane': ('cessna_out',),
+        'generator': ('genset',),
+        'shutter': ('slr',),
+        'paddle': ('oars',),
+        'boat_bump': ('rowboat',),
+        'line_ring': ('bell_w48',),
+        'stamp': ('stamp_a', 'stamp_b', 'stamp_c'),
+        'string_snap': ('strings',),
+        'shutter_roll': ('shop_roll', 'shop_a', 'shop_b', 'shop_c'),
+        'door_creak': ('creaky',),
+        'load_down': ('bag', 'sandbag'),
+        'load_up': ('bag', 'sandbag'),
+        'handcart': ('oxcart',),
+        'knock': ('knuckles',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 

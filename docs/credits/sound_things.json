@@ -40,6 +40,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/boat_bump.m4a",
+  "title": "rowing boat from inside.wav",
+  "author": "Fenodyrie",
+  "link": "https://freesound.org/s/588307/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/cabin.m4a",
   "title": "Tire noise on the highway / Bruit des pneus sur l'autoroute",
   "author": "ViveleVent",
@@ -236,6 +244,14 @@
   "title": "truck pickup door open close real nice slam.flac",
   "author": "kyles",
   "link": "https://freesound.org/s/450225/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/door_creak.m4a",
+  "title": "Creaking wooden door 01",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/613945/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -552,6 +568,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/generator.m4a",
+  "title": "Small Diesel Generator",
+  "author": "jameswrowles",
+  "link": "https://freesound.org/s/516759/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/handbrake.m4a",
   "title": "Hand Brake",
   "author": "mhtaylor67",
@@ -584,6 +608,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/handcart.m4a",
+  "title": "G52-05-Ox Cart.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/437078/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/horn_car.m4a",
   "title": "Car horn (Ford Fiesta)",
   "author": "Jokerman83",
@@ -608,6 +640,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/knock.m4a",
+  "title": "EarlyFiles-TSR-Knock Wood Door 1",
+  "author": "CAT-FOX_ALEX",
+  "link": "https://freesound.org/s/853483/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/lamp_switch.m4a",
   "title": "Lightswitch being turned on/off from various distances",
   "author": "a3poify",
@@ -624,10 +664,74 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/line_ring.m4a",
+  "title": "Telephone Ring (old German W48)",
+  "author": "meisterleise",
+  "link": "https://freesound.org/s/332073/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/load_down.m4a",
+  "title": "HEAVY BAG DROP DIRT.wav",
+  "author": "burbujafilms",
+  "link": "https://freesound.org/s/392008/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/load_down.m4a",
+  "title": "sandbag pick up and drop.wav",
+  "author": "launchsite",
+  "link": "https://freesound.org/s/623691/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/load_up.m4a",
+  "title": "HEAVY BAG DROP DIRT.wav",
+  "author": "burbujafilms",
+  "link": "https://freesound.org/s/392008/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/load_up.m4a",
+  "title": "sandbag pick up and drop.wav",
+  "author": "launchsite",
+  "link": "https://freesound.org/s/623691/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/paddle.m4a",
+  "title": "G54-27-Oars Rowing.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/438846/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/plane.m4a",
+  "title": "G03-08-Light Plane Cessna Lands.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/437756/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/plane_in.m4a",
   "title": "PLANE_CESSNA152_TAKEOFF_FLIGHT.wav",
   "author": "keng-wai-chane-chick-te",
   "link": "https://freesound.org/s/444354/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/plane_low.m4a",
+  "title": "G03-09-Light Plane Cessna Idles",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -1024,6 +1128,46 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/shutter.m4a",
+  "title": "Camera Shutter Fire: 1970's SLR",
+  "author": "animationIsaac",
+  "link": "https://freesound.org/s/234116/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shutter_roll.m4a",
+  "title": "G31-40-Rumbling Door",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_31_Doors",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shutter_roll.m4a",
+  "title": "Rolling shutter",
+  "author": "Areti18",
+  "link": "https://freesound.org/s/394947/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shutter_roll.m4a",
+  "title": "Rolling shutters down",
+  "author": "Areti18",
+  "link": "https://freesound.org/s/394951/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shutter_roll.m4a",
+  "title": "Van/shop Shutter.wav",
+  "author": "darranambler",
+  "link": "https://freesound.org/s/350641/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/skid_asphalt.m4a",
   "title": "AE0090 Volvo 740 GLE handbrake turn 01.flac",
   "author": "audible-edge",
@@ -1064,6 +1208,30 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/stamp.m4a",
+  "title": "17_stamp, rubber, plastic.wav",
+  "author": "15FPanska_KristynaHaupt",
+  "link": "https://freesound.org/s/461875/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/stamp.m4a",
+  "title": "es-stamp.wav",
+  "author": "eddies2000",
+  "link": "https://freesound.org/s/448474/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/stamp.m4a",
+  "title": "traditional stamp.wav",
+  "author": "I.fekry",
+  "link": "https://freesound.org/s/470710/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/starter.m4a",
   "title": "Diesel Start-Idle-Revs MZ000004.wav",
   "author": "DAVESTALKER",
@@ -1100,6 +1268,14 @@
   "title": "Air (or steam) pressure release",
   "author": "brunoboselli",
   "link": "https://freesound.org/s/457294/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/string_snap.m4a",
+  "title": "Guitar string snap or breaks - various sounds",
+  "author": "khenshom",
+  "link": "https://freesound.org/s/537084/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
