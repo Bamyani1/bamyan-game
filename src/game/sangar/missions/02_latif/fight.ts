@@ -88,6 +88,7 @@ function open(n: Night) {
   n.clock = null;
   n.m.g.ui.timer(null);
   n.m.g.ui.meter(null);
+  /* how to hide is no longer any help */ n.m.g.ui.sweep();
 }
 /** One of their guns lies on the crate until he takes it. */
 function spare(m: Run) {
@@ -248,15 +249,15 @@ export const truck: Step = {
       shown = k;
       m.goal(...AIM[k], { way: false, left: k === 'stop' ? () => n.truck!.car.health : undefined });
     };
-    let marked = false;
+    const spot = V(n.trap.x, g.world.floorAt(n.trap.x, n.trap.z) + 1, n.trap.z);
+    let marked: 'gas' | 'spot' | null = null;
     m.each(() => {
       if (!n.truck?.fate) goal();
-      const on = !!bottle() && !bottle()!.held;
-      if (on !== marked) {
-        marked = on;
-        if (on) g.ui.mark({ id: 'gas', pos: () => n.bottle!.pos, kind: 'objective', label: DO.gas });
-        else g.ui.unmark('gas');
-      }
+      /* the bottle until he has it, then the place for it */ const now = !bottle() ? null : bottle()!.held ? 'spot' : 'gas';
+      if (now === marked) return;
+      marked = now;
+      if (!now) g.ui.unmark('gas');
+      else g.ui.mark({ id: 'gas', pos: now === 'gas' ? () => n.bottle!.pos : spot, kind: 'objective', label: now === 'gas' ? DO.gas : DO.here });
     });
     m.after(() => g.ui.unmark('gas'), true);
     await settled(m);

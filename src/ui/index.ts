@@ -666,7 +666,7 @@ export class Hud implements UiApi {
     else this.pump();
   }
   /** All hints go, also those that wait. */
-  private sweep() {
+  sweep() {
     this.toastQ = [];
     for (const t of [...this.toasts.children]) {
       t.classList.add('out');

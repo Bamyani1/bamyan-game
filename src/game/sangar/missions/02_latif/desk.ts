@@ -124,6 +124,7 @@ export async function desk(m: Run): Promise<boolean> {
     m.each(() => {
       if (near()) for (const h of n.lights.live) if (flat(h.pos, table.position) < 80) h.turn(road, 1);
     });
+  /* after the fight the gun goes on his back, or he would look past the paper over its sights */ else m.each(() => near() && n.rifle.sling(true));
   /* the signs of the night are for the way: here they would lie over the paper */ const signs = (n.hud as unknown as { root: HTMLElement }).root.style;
   let done = false;
   m.each(() => (signs.visibility = near() && !gone && !done ? 'hidden' : ''));

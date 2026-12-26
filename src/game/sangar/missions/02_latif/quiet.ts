@@ -8,6 +8,7 @@ import { raise } from '../../../kit';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { handset } from '../../props';
+import { purpose } from '../../pieces/aim';
 import { K } from '../../words';
 import { Box } from '../01_night/street_rifle';
 import { Busy, gives, past, sees } from './busy';
@@ -17,7 +18,7 @@ import { hut, late } from './hut';
 import { POST } from './place';
 import { ACT, AIM } from './scene_words';
 import { reads, sheet } from './things';
-import { AFTER } from './words';
+import { AFTER, PURPOSE } from './words';
 type V3 = THREE.Vector3;
 /** From where the two can come: the road on both sides and the lanes. The first one he doesn't see. */
 const FROM: [number, number][] = [
@@ -72,6 +73,8 @@ export const quiet: Step = {
     /* nobody turns the lamps any more */ for (const h of n.lights.live) h.silence();
     P.peaceful = true;
     m.after(() => (P.peaceful = false), true);
+    /* it is over: nothing here has a sign any more but what comes next */ n.mend.end();
+    purpose(m, PURPOSE);
     n.rifle.take();
     n.rifle.sling(true);
     g.audio.music(null);

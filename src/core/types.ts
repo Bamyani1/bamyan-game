@@ -230,6 +230,7 @@ export interface MarkerOpts {
   /** Sight cone length in metres. */ sight?: number;
 }
 export interface UiApi {
+  /** All notices go, also those that wait: what they say is no longer true. */ sweep(): void;
   prompt(text: Pair | null, key?: string): void;
   objective(text: Pair | null, detail?: Pair): void;
   /** What a whole mission is about, over every goal; each new goal then first comes large into the middle. */ purpose(text: Pair | null): void;
