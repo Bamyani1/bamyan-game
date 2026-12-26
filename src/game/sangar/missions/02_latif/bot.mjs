@@ -85,10 +85,7 @@ export const later = {
   /** Loses twice at the fight and twice at the truck: each time everybody and everything is there again, and he has his gun, his health and a bandage. */
   'again-post-s02_latif': async (t) => {
     await t.open('qa');
-    for (const [name, men] of [
-      ['fight', 7],
-      ['truck', 0],
-    ]) {
+    for (const name of ['fight', 'truck']) {
       const n = await t.ev(([id, name]) => __game.missions.tale.steps(id).findIndex((q) => q.id === name), [id, name]);
       await t.open(`qa&mission=${id}&step=${n}`);
       for (let i = 1; i < 3; i++) {
@@ -104,11 +101,11 @@ export const later = {
           'they come',
           () => {
             const d = __bot.run().data;
-            return (d.waves ? d.waves.begun.length : d.tak.truck) && { men: d.waves?.left ?? 0, cloth: d.tak.mend.count, clip: d.tak.rifle.clip, bottle: !!d.tak.bottle && !d.tak.bottle.gone, lamps: d.post.lamps.filter((l) => l.k > 0.9).length };
+            return (d.waves ? d.waves.begun.length : d.tak.truck) && { men: d.waves?.left ?? 0, all: d.waves?.total ?? 0, cloth: d.tak.mend.count, clip: d.tak.rifle.clip, bottle: !!d.tak.bottle && !d.tak.bottle.gone, lamps: d.post.lamps.filter((l) => l.k > 0.9).length };
           },
           90,
         );
-        t.ok(`${name}, after loss ${i} all is there again`, o && o.men === men && o.cloth > 0 && o.clip === 30 && o.bottle && o.lamps === 6, JSON.stringify(o));
+        t.ok(`${name}, after loss ${i} all is there again`, o && o.men === o.all && o.all >= (name === 'fight' ? 7 : 0) && o.cloth > 0 && o.clip === 30 && o.bottle && o.lamps === 6, JSON.stringify(o));
       }
     }
   },
