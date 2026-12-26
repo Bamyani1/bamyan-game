@@ -11,6 +11,7 @@ export interface Body {
   sprint: boolean;
   /** 0..1 crouched; 0..1 down on one knee */ low: number;
   bow: number;
+  /** 0..1 sliding on his hip */ slide: number;
   ground: boolean;
   /** seconds without ground */ air: number;
   /** height of the ground under him */ floor: number;
@@ -24,6 +25,7 @@ export const body = (): Body => ({
   sprint: false,
   low: 0,
   bow: 0,
+  slide: 0,
   ground: true,
   air: 0,
   floor: 0,
@@ -35,6 +37,7 @@ const _v = new THREE.Vector3(),
   /** eyes above the ground: standing, crouched, on one knee */ TALL = 1.62,
   CROUCHED = 1.22,
   KNELT = 0.9,
+  SLID = 0.68,
   /** seconds in which stairs and kerbs are smoothed */ STAIR = 0.13;
 /** Speed, metres up and down, metres to the sides: from one end to the other. */
 const STEPS = [
@@ -151,7 +154,7 @@ export class Eyes {
       this.off = clamp(spring(this.off, this.offV, 0.6 * this.climb * STAIR, STAIR, dt), -0.5, 0.5);
     }
     const duck = b.climb >= 0 ? 0.32 * Math.sin(Math.PI * b.climb) ** 2 : 0,
-      h = mix(mix(TALL, CROUCHED, b.low), KNELT, b.bow) - duck;
+      h = mix(mix(mix(TALL, CROUCHED, b.low), KNELT, b.bow), SLID, soft(b.slide)) - duck;
     if (this.fresh) this.h = h;
     this.h = spring(this.h, this.hv, h, 0.1, dt);
     // steps

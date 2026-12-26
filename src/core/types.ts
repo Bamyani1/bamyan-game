@@ -12,7 +12,7 @@ import type { Sky } from '../world/sky';
 import type { Terrain } from '../world/terrain';
 
 export type V3 = THREE.Vector3;
-export type Surface = 'dirt' | 'grass' | 'gravel' | 'asphalt' | 'rock' | 'water' | 'wood';
+export type Surface = 'dirt' | 'grass' | 'gravel' | 'asphalt' | 'rock' | 'water' | 'wood' | /** only under his own feet */ 'bags' | 'roof';
 
 /** Lifecycle: init once (await assets here), then fixed(1/60) before physics, update(dt) after it, late(dt) last (camera, UI). */
 export interface System {

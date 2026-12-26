@@ -24,6 +24,7 @@ export const link = {
   gun: {
     /** in his hands, or on its way there */ out: false,
     /** the view belongs in his eyes */ eyes: false,
+    /** what he sees there are the arms of his own body, not those of arms.ts */ body: false,
     /** 0..1 over the sights */ ads: 0,
     /** angle of view of the world with the sights up, degrees */ lens: 48,
     /** × speed of the mouse */ speed: 1,

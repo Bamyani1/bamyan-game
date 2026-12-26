@@ -31,6 +31,8 @@ const HOOF: Record<Surface, string> = {
   rock: 'hoof_hard',
   water: 'hoof_water',
   wood: 'hoof_wood',
+  bags: 'hoof_dirt',
+  roof: 'hoof_wood',
 };
 
 /** What sets one horse apart from another: × pace, × breath for a gallop, and 0..1 how little a shot moves him. */
@@ -46,7 +48,7 @@ export const NATURE = {
   strong: { pace: 0.98, wind: 1.7, nerve: 0.55 },
 } as const;
 /** Metres at which his hooves are heard, by ground, at a gallop. */
-const LOUD: Record<Surface, number> = { asphalt: 70, rock: 70, wood: 60, gravel: 55, water: 45, dirt: 36, grass: 22 };
+const LOUD: Record<Surface, number> = { asphalt: 70, rock: 70, wood: 60, gravel: 55, water: 45, dirt: 36, grass: 22, bags: 36, roof: 60 };
 
 export class Steed {
   body: Horse;

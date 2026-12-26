@@ -102,7 +102,7 @@ export class Behind {
       ahead = clamp((T.x - at.x) * sy + (T.z - at.z) * cy, -0.1, 0.25);
     this.lag = cut ? 0 : damp(this.lag, ahead, 5, dt);
     const want0 = (back * frame.tight - this.lag) * (pitch > 0.1 ? 1 - Math.min(0.45, (pitch - 0.1) * 0.7) : 1),
-      top = mix(TOP, LOW, b.low) - 0.45 * this.lag /* he leans into a run */,
+      top = mix(TOP, LOW, b.low) - 0.55 * b.slide - 0.45 * this.lag /* he leans into a run */,
       /* the height the picture turns about: with it his head stays at the same place in the picture whatever lens and distance */ h =
         top - (0.5 - HEAD) * 2 * back * tan(this.fov) + 0.45 * clamp(pitch, 0, 0.6);
     // over which shoulder, and in a small room from which side
@@ -116,7 +116,7 @@ export class Behind {
     this.side = cut ? wide : spring(this.side, this.sideV, wide, 0.3, dt);
     _f.set(Math.sin(vy) * cp, Math.sin(vp), Math.cos(vy) * cp);
     // from his neck to the view: a low wall behind him is no wall between them
-    const S = this.neck.copy(c.pivot).setY(c.pivot.y - h + mix(1.5, 1.2, b.low)),
+    const S = this.neck.copy(c.pivot).setY(c.pivot.y - h + mix(1.5, 1.2, b.low) - 0.5 * b.slide),
       n = _n
         .copy(c.pivot)
         .addScaledVector(_f, -want0)

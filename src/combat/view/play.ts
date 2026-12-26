@@ -7,7 +7,7 @@ import { next } from '../../core/next';
 import { G as GROUP, SOLID } from '../../core/physics';
 import { SHADE } from '../../core/shade';
 import type { Game } from '../../core/types';
-import { Held } from '../arm';
+import { Held, type Eye } from '../arm';
 import type { Own, Shooter } from '../shooter';
 import type { Struck } from '../types';
 import { Arms } from './arms';
@@ -31,6 +31,7 @@ const FIRST = 0.55,
   BEGIN = 0.1,
   LEAVE = 0.22,
   HUNG = 0.6,
+  /** half the picture without a scope, for its × */ TAN = Math.tan(THREE.MathUtils.degToRad(29)),
   /** m: a wall nearer than this pushes the gun down, over so many metres */ LONG = 0.92,
   GIVE = 0.3;
 /** Sounds of the test, and what is heard while there is none by that name. */
@@ -45,7 +46,11 @@ const OLD: Record<string, string> = {
   own_hit_last: 'hit_down',
 };
 export class Play {
-  arms: Arms | null = null;
+  /** his arms and the AK in them; every other gun is held by the arms of his own body, seen out of his eyes */ arms: Arms | null = null;
+  /** the gun he takes next time; the one he changes to */ private pick: Own | null = null;
+  private to: Own | null = null;
+  private eye: Eye = { p: V(), dir: V(), k: 0 };
+  /** 0..1 he runs with it: the barrel is not ahead */ private run = 0;
   /** in his hands, or on its way there; seconds since that changed */ hand = false;
   private t = 9;
   /** he lost it only for a moment: a ladder, talk, a fall */ private lost = 0;
@@ -81,6 +86,7 @@ export class Play {
     if (!m) return [];
     const a = (this.arms = new Arms(this.g, m));
     this.g.engine.adopt(a.o);
+    for (const q of a.things) q.userData.early = true;
     a.hang(false);
     this.g.scene.add(a.o);
     this.g.engine.placed.push(() => a.send());
@@ -92,8 +98,12 @@ export class Play {
   private get c() {
     return this.P.camera as Camera;
   }
-  private get mine(): Own | null {
-    return this.s.own.find((w) => w.gun.id === 'ak') ?? null;
+  get mine(): Own | null {
+    const l = this.s.own;
+    return this.pick && l.includes(this.pick) ? this.pick : (l.find((w) => w.gun.id === 'ak') ?? l[0] ?? null);
+  }
+  private armsOf(w: Own | null) {
+    return w?.gun.id === 'ak' ? this.arms : null;
   }
   say(n: string, vol = 1) {
     if (SOUNDS[n]) this.g.audio.play(n, { vol });
@@ -110,48 +120,94 @@ export class Play {
       w.held.open = false;
       w.held.k = w.held.s = w.held.drawn = 0;
     }
-    s.now = s.next = null;
+    s.now = s.next = this.pick = this.to = null;
     s.swap = 0;
     this.show(null);
     this.hand = this.want = this.racked = this.began = this.sights = this.blown = false;
     this.t = 9;
-    this.lost = this.drawn = this.due = this.more = this.flame = this.told = 0;
+    this.lost = this.drawn = this.due = this.more = this.flame = this.told = this.run = 0;
     this.s.war.fx.eye = null;
     this.arms?.still();
     this.arms?.hang(false);
-    G.out = G.eyes = G.still = false;
+    G.out = G.eyes = G.still = G.body = false;
     G.ads = 0;
     G.speed = 1;
     G.kick.yaw = G.kick.pitch = G.kick.roll = 0;
     G.lean.set(0, 0, 0);
   }
+  /** This gun into his hands, instead of another one if need be; null: away with what he has. */
+  take(w: Own | null) {
+    if (!w) return this.draw(false);
+    if (this.hand && w !== this.mine) {
+      this.want = true;
+      if (!this.to) {
+        this.s.cancel();
+        this.armsOf(this.mine)?.play('away', 0.06);
+      }
+      this.to = w;
+      return;
+    }
+    if (this.to) {
+      /* back to the one he was about to put away */ this.to = null;
+      this.t = 0;
+      this.began = false;
+    }
+    this.pick = w;
+    this.draw(true);
+  }
+  /** The next in the row. */
+  private turn(by: number) {
+    const l = this.s.own,
+      i = l.indexOf((this.to ?? this.mine)!);
+    if (l.length > 1) this.take(l[(i + by + l.length) % l.length]);
+  }
+  /** One is away, the other comes. */
+  private change() {
+    const old = this.mine;
+    if (old) {
+      old.held.stop();
+      old.held.k = old.held.s = 0;
+      old.held.eye = null;
+    }
+    this.pick = this.to;
+    this.to = null;
+    this.hand = this.sights = false;
+    this.arms?.still();
+    this.draw(true);
+  }
   /** Takes it into his hands or hangs it on his back. `quick`: he wants to shoot. */
   draw(on: boolean, quick = false) {
     this.want = on;
+    if (!on) this.to = null;
     if (on === this.hand || !this.mine) return;
     this.hand = on;
     this.t = 0;
     this.began = false;
     this.s.cancel();
+    const A = this.armsOf(this.mine);
     if (on) {
       this.s.now = this.mine;
       this.s.wide = this.mine.gun.wide.hip * 1.4;
+    }
+    if (!A) this.g.audio.play('gun_up', { pos: this.P.position, vol: 0.6 });
+    else if (on) {
       this.racked ||= quick;
       this.say(this.racked ? 'own_ak_raise' : 'own_ak_draw');
     } else {
-      this.arms?.play('away', 0.06);
+      A.play('away', 0.06);
       this.say('own_ak_away');
     }
   }
   /** One picture, after the camera knows where he looks and before the body is posed. */
   pose(r: Rig, dt: number) {
+    if (this.to && this.drawn <= 0) this.change();
     const { s, g, P, c } = this,
       G = link.gun,
       C = link.cam,
       inp = g.input,
       m = inp.mouse,
       w = this.mine,
-      A = this.arms,
+      A = this.armsOf(w),
       life = (g.missions as unknown as { life?: { cur: unknown; meal: unknown } }).life;
     s.t += dt;
     s.hitT += dt;
@@ -182,22 +238,27 @@ export class Play {
     const live = s.free && c.mode === 'follow' && g.ui.blocking !== true && g.started;
     if (live && inp.pressed('KeyV')) this.draw(!this.hand);
     else if (live && !this.hand && (m.right || m.leftHit) && !P.booting) this.draw(true, true);
+    if (live && s.own.length > 1 && !m.right) {
+      if (m.wheel) this.turn(Math.sign(m.wheel));
+      else if (inp.pressed('Swap') && !g.interact.current) this.turn(1);
+    }
     if (!this.hand && this.t > LEAVE) G.out = G.eyes = false;
     const own = next.version === 'new';
-    this.drawn = clamp(this.drawn + (this.hand ? dt / 0.4 : this.t > LEAVE ? -dt / 0.35 : 0));
+    this.drawn = clamp(this.drawn + (this.to ? -dt / 0.24 : this.hand ? dt / 0.4 : this.t > LEAVE ? -dt / 0.35 : 0));
     if (!this.hand && this.t > HUNG && !this.drawn) return this.none(r);
     // in his hands
     inp.use = 'gun';
     const q = w.gun,
       H = w.held,
-      up = this.hand && this.t > FIRST;
+      up = this.hand && !this.to && this.t > FIRST;
+    G.body = !A;
     s.now = w;
-    s.next = null;
+    s.next = this.to;
     s.swap = 0;
     c.keep = true;
     s.frag.step(dt, live && !P.staggered && up && !s.loading, P.root);
     const throws = s.frag.busy,
-      aim = live && this.hand && m.right && !P.staggered && !throws && !P.booting,
+      aim = live && this.hand && !this.to && m.right && !P.staggered && !throws && !P.booting,
       load = s.loading > 0;
     if (live && this.hand && m.leftHit) s.buffer = this.t < FIRST ? FIRST + 0.1 : 0.16;
     else s.buffer -= dt;
@@ -212,25 +273,29 @@ export class Play {
       G.eyes = own || aim;
     }
     const eyes = C.into > 0.5;
+    const dash = C.sprint > 0.3 && !aim && !press && s.hot < 0.75;
+    this.run += (+dash - this.run) * (1 - Math.exp(-9 * dt));
     // sights
-    const sights = aim && !(s.loading > 0) && this.t > 0.3 && H.wall < 0.5;
-    if (sights && !this.sights) this.say('own_ak_raise', 0.7);
+    const glass = !!q.aim.scope,
+      sights = aim && !(s.loading > 0 && (A || !q.load.each)) && this.t > 0.3 && H.wall < 0.5;
+    if (sights && !this.sights && A) this.say('own_ak_raise', 0.7);
     this.sights = sights;
     if (A) {
       const W = A.wish;
       W.sights = sights && (own || C.into > 0.35);
-      W.sprint = C.sprint > 0.3 && !aim && !press && s.hot < 0.75;
+      W.sprint = dash;
       W.crouch = P.crouching ? 1 : 0;
       W.wall = H.wall;
       W.side = s.cover.out;
       this.clips(dt, w, own, throws);
       A.step(dt);
     }
-    const k = soft(A ? A.k : +sights);
+    const k = soft(A ? A.k : H.s);
     s.k = k;
     s.e = C.into;
     G.ads = k;
     G.still = aim || press || s.hot > 0.65 || (s.loading > 0 && this.slow);
+    G.lens = A ? 48 : glass ? THREE.MathUtils.radToDeg(2 * Math.atan(TAN / q.aim.scope!)) : q.aim.fov + 5;
     const wide = Math.tan((next.lens * Math.PI) / 360),
       zoom = Math.tan((G.lens * Math.PI) / 360) / wide;
     G.speed = 1 + (zoom * (g.settings.aim ?? 1) - 1) * k;
@@ -243,27 +308,32 @@ export class Play {
     s.dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
     const slide = s.cover.step(dt, P.position, yaw, pitch, P.crouching, aim || (s.hot > 0 && !own), c.over);
     P.peek = s.cover.up;
-    P.root.position.add(s.cover.shift);
+    P.root.position.add(s.cover.feet);
+    P.lean = s.cover.tilt;
     G.lean.copy(s.cover.shift);
+    G.kick.roll -= s.cover.tilt * 0.3 * C.into;
     if (Math.abs(slide) > 0.2) {
       r.speed = Math.max(r.speed, Math.min(1.6, Math.abs(slide)));
       r.legYaw = -1.25 * Math.sign(slide);
     }
     s.world.copy(C.eye);
-    this.body(r, dt, w, yaw, pitch, aim || s.hot > 0, throws);
+    this.body(r, dt, w, yaw, pitch, aim || s.hot > 0 || P.skid.low > 0.1, throws, dash);
+    if (!A) H.sights = sights && (own || C.into > 0.35);
     s.spread(dt, q, Math.hypot(P.velocity.x, P.velocity.z), k);
-    this.trigger(dt, w, live && up, m.left);
+    if (A) this.trigger(dt, w, live && up, m.left);
+    else this.pull(dt, w, live && up, m.left, m.leftHit);
     H.step(dt);
     H.place(r, dt);
     s.frag.pose(r);
     P.aimYaw = eyes || aim || s.hot > 0 || throws ? yaw : null;
     P.gun!.aim = aim || s.hot > 0;
-    P.limit = 1e9;
+    P.limit = A ? 1e9 : aim ? 4.4 * q.aim.pace : q.weight > 7 ? 4.8 : q.weight > 5 ? 5.4 : 1e9;
     s.on = live && this.hand;
     if (aim) s.aimed += dt;
-    s.load = -1;
-    s.glass = 0;
-    const clear = up && !s.loading && k < 0.05 && H.wall < 0.5 && !throws && !(A && A.run > 0.15);
+    s.load = A || !s.loading ? -1 : q.load.each ? (w.rounds + H.done) / q.mag : H.done;
+    s.glass = glass ? clamp((k - 0.55) / 0.45) * C.into : 0;
+    H.o.visible = s.glass <= 0.45;
+    const clear = up && !s.loading && k < 0.05 && H.wall < 0.5 && !throws && !this.to && (A ? A.run : this.run) <= 0.15;
     s.fine = clamp(s.fine + (clear ? dt / 0.12 : -dt / 0.08));
   }
   /** Nothing in his hands. */
@@ -277,7 +347,12 @@ export class Play {
       Held.free(r);
       this.g.input.use = '';
     }
-    this.drawn = 0;
+    this.drawn = this.run = 0;
+    if (this.to) {
+      this.pick = this.to;
+      this.to = null;
+    }
+    link.gun.body = false;
     s.now = null;
     s.fine = 0;
     this.c.keep = !!this.mine && !P.vehicle;
@@ -374,6 +449,54 @@ export class Play {
     this.due = 1;
     s.cool = Math.max(s.cool, -dt) + w.gun.gap;
   }
+  /** The same for every other gun: single shots, three at once, a bolt or a pump to work, round after round to load. */
+  private pull(dt: number, w: Own, can: boolean, left: boolean, hit: boolean) {
+    const s = this.s,
+      inp = this.g.input,
+      q = w.gun,
+      H = w.held;
+    s.cool = Math.max(-dt, s.cool - dt);
+    if (s.loading) {
+      if (hit && q.load.each && w.rounds) s.finish = true;
+      if (!H.busy) s.loading = 0;
+      return;
+    }
+    if (!can) return void (s.burst = 0);
+    if (s.burst > 0) {
+      if (s.cool > 1e-4) return;
+      this.due = 1;
+      s.cool = q.gap;
+      if (!--s.burst || w.rounds < 2) {
+        s.burst = 0;
+        s.cool = Math.max(q.gap, 0.2);
+      }
+      return;
+    }
+    if (inp.pressed('KeyR') || (!w.rounds && s.since > 0.35 && w.spare > 0 && !H.busy)) {
+      s.reload(w);
+      this.slow = !!s.loading;
+      if (s.loading) s.buffer = 0;
+      return;
+    }
+    const press = s.buffer > 0;
+    if (!(press || (left && q.fire === 'auto')) || this.P.booting || H.busy) return;
+    if (!w.rounds) {
+      if (press) {
+        s.buffer = s.dry = 0;
+        this.g.audio.play('gun_dry', { pos: this.P.position });
+      }
+      return;
+    }
+    s.hot = 0.9;
+    if (s.cool > 1e-4 || H.wall > 0.75 || this.run > 0.3 || (link.cam.into < 0.9 && H.k < 0.62)) {
+      if (press) s.buffer = Math.max(s.buffer, 0.14);
+      return;
+    }
+    s.buffer = 0;
+    this.due = 1;
+    if (q.fire === 'burst' && w.rounds > 1) s.burst = 2;
+    s.cool = Math.max(s.cool, -dt) + q.gap;
+  }
   /** The view jumps with each shot: a part comes back by itself, the rest stays until he pulls it down. */
   private kick(dt: number, w: Own | null, k: number, dy: number) {
     const s = this.s,
@@ -403,15 +526,16 @@ export class Play {
       s.rollV += (-300 * s.roll - 26 * s.rollV) * h;
       s.roll += s.rollV * h;
     }
-    if (w) s.steady(dt, w.gun, k, false);
+    if (w) s.steady(dt, w.gun, k, !!w.gun.aim.scope && k > 0.5);
     G.kick.yaw = S.y + (w ? s.sway[0] : 0);
     G.kick.pitch = S.p + (w ? s.sway[1] : 0);
     G.kick.roll = s.roll * next.bob;
   }
-  /** His body holds the gun as today: from outside, and for his shadow. */
-  private body(r: Rig, dt: number, w: Own, yaw: number, pitch: number, up: boolean, throws: boolean) {
+  /** His body holds the gun as today: from outside, for his shadow, and all but the AK before his eyes too. */
+  private body(r: Rig, dt: number, w: Own, yaw: number, pitch: number, up: boolean, throws: boolean, dash: boolean) {
     const { s, g, P } = this,
       H = w.held,
+      A = this.armsOf(w),
       R = P.root.position,
       sn = Math.sin(yaw),
       co = Math.cos(yaw),
@@ -432,11 +556,20 @@ export class Play {
       h = Math.asin(clamp(_b.y, -0.95, 0.95));
     _b.set(Math.sin(y) * Math.cos(h), Math.sin(h), Math.cos(y) * Math.cos(h));
     H.dir.lerp(_b, 1 - Math.exp(-(up ? 30 : 18) * dt)).normalize();
-    H.up = (up || eyes) && !throws;
+    H.up = (up || (eyes && (!!A || !dash))) && !throws;
     H.sights = false;
     H.eye = null;
-    H.quick = 1.4;
+    H.quick = A ? 1.4 : up ? 1 : 1.6;
     H.run = link.cam.sprint > 0.4 && !up ? 1 : 0;
+    if (!A && link.cam.into > 0.001) {
+      const I = this.eye,
+        p = pitch + this.c.own.nod;
+      I.p.copy(this.c.own.eye).add(link.gun.lean).sub(R).applyAxisAngle(UP, -turn);
+      /* the big ones lie lower from the hip, or they hide half the picture */ if (w.gun.weight > 7) I.p.y -= 0.075 * (1 - soft(H.s));
+      I.dir.set(Math.sin(yaw - turn) * Math.cos(p), Math.sin(p), Math.cos(yaw - turn) * Math.cos(p));
+      I.k = link.cam.into;
+      H.eye = I;
+    }
     H.drawn = soft(this.drawn);
     H.pace = Math.hypot(P.velocity.x, P.velocity.z);
     H.phase = r.phase;
@@ -447,8 +580,9 @@ export class Play {
     this.lastY = yaw;
     this.lastP = pitch;
     if (eyes) {
-      const n = g.physics.raycast(s.world, s.dir, LONG, SOLID | GROUP.VEHICLE);
-      H.wall = n ? clamp((LONG - n.dist) / GIVE) : 0;
+      const l = A ? LONG : H.length,
+        n = g.physics.raycast(s.world, s.dir, l, SOLID | GROUP.VEHICLE);
+      H.wall = n ? clamp((l - n.dist) / GIVE) : 0;
     } else {
       const n = up && !P.staggered ? g.physics.raycast(s.from, _c.copy(H.dir).applyAxisAngle(UP, turn), H.length * 0.98, SOLID) : null;
       H.wall = n ? clamp((H.length - n.dist) / (H.length * 0.45)) : 0;
@@ -456,21 +590,24 @@ export class Play {
   }
   /** The camera of this picture stands: arms and gun are hung on it, and a shot that is due leaves the barrel. */
   private placed(dt: number) {
-    const A = this.arms,
-      s = this.s,
+    const s = this.s,
       C = link.cam,
       c = this.c,
       w = s.now,
+      A = this.armsOf(w),
       foot = c.mode === 'follow' && !this.P.vehicle,
       show = !!w && foot && !s.busy && !C.climb && C.into > 0.8 && (this.began || !this.hand) && (this.hand || this.t < LEAVE + 0.15);
-    if (!A) return;
-    A.hang(show);
-    this.g.engine.focus.near = 0;
+    if (A) A.hang(show);
+    else this.arms?.hang(false);
+    this.g.engine.focus.near = A || !w || s.glass || w.gun.aim.scope ? 0 : C.into * soft(w.held.s);
+    /* he is seen from outside until the view is about to enter his head */ const r = this.P.rig,
+      inside = !A && !!w && foot && !s.busy && C.into > 0 && this.g.camera.position.distanceTo(_a.copy(c.own.eye).add(link.gun.lean)) < 0.5;
+    if (r) s.strip(r, inside, s.glass <= 0.45);
     this.show(w && foot && !s.busy && (c.tight || c.first) ? w : null);
     if (this.due && w) this.shoot(w, show);
     this.due = 0;
     const fx = s.war.fx;
-    if (this.flame > 0) {
+    if (A && this.flame > 0) {
       this.flame -= dt;
       if (show) fx.hold(A.mark('muzzle', _a), A.dir(_b));
     }
@@ -499,7 +636,7 @@ export class Play {
   }
   private shoot(w: Own, eyes: boolean) {
     const { s, g, P } = this,
-      A = this.arms!,
+      A = this.armsOf(w),
       q = w.gun,
       H = w.held,
       cam = g.camera,
@@ -508,59 +645,66 @@ export class Play {
       d = eyes ? cam.getWorldDirection(V()) : V().copy(s.aim).sub(s.from).normalize(),
       R = V().crossVectors(UP, d).normalize(),
       U = V().crossVectors(d, R),
-      a = Math.random() * 6.283,
-      l = s.wide * Math.sqrt(Math.random()),
-      dir = d
-        .clone()
-        .addScaledVector(R, Math.cos(a) * l)
-        .addScaledVector(U, Math.sin(a) * l)
-        .normalize();
+      mouth = eyes && A ? A.mark('muzzle', V()) : H.mark('muzzle', V());
     w.rounds--;
     s.shots = this.more = s.since < q.gap * 2.6 ? this.more + 1 : 0;
     s.since = 0;
-    const mouth = eyes ? A.mark('muzzle', V()) : H.mark('muzzle', V()),
-      hit = s.war.shoot({ from: o.clone(), dir, gun: q, by: s.war.me, mouth }),
-      best: Struck = hit.struck;
-    this.log.push({ t: g.time, at: hit.at.clone() });
-    if (this.log.length > 60) this.log.shift();
-    s.hit(best, !!best && hit.zone === 'head');
+    let best: Struck = null,
+      head = false;
+    for (let i = 0; i < (q.pellets ?? 1); i++) {
+      const a = Math.random() * 6.283,
+        l = s.wide * Math.sqrt(Math.random()),
+        dir = d
+          .clone()
+          .addScaledVector(R, Math.cos(a) * l)
+          .addScaledVector(U, Math.sin(a) * l)
+          .normalize(),
+        hit = s.war.shoot({ from: o.clone(), dir, gun: q, by: s.war.me, mouth, dark: i > 3 });
+      this.log.push({ t: g.time, at: hit.at.clone() });
+      if (hit.struck && best !== 'down') best = hit.struck;
+      head ||= !!hit.struck && hit.zone === 'head';
+    }
+    while (this.log.length > 60) this.log.shift();
+    s.hit(best, head);
     s.onShot?.(best);
-    fx.eye = eyes ? { k: A.k } : null;
-    s.war.flash(mouth, eyes ? A.dir(_b).clone() : d.clone(), q, s.war.me);
+    fx.eye = eyes && A ? { k: A.k } : null;
+    s.war.flash(mouth, eyes && A ? A.dir(_b).clone() : d.clone(), q, s.war.me);
     fx.eye = null;
     this.flame = 0.06;
-    if (SOUNDS.own_ak) {
+    if (A && SOUNDS.own_ak) {
       g.audio.play('own_ak', { rate: 0.985 + Math.random() * 0.03 });
       if (w.rounds < 5) this.say('own_ak_low', 0.5 + (5 - w.rounds) * 0.1);
     } else {
       g.audio.play(q.sound, { pos: mouth, rate: 0.985 + Math.random() * 0.03 });
-      if (w.rounds < 6 && w.rounds > 0) g.audio.play('gun_dry', { pos: mouth, vol: 0.12 + (6 - w.rounds) * 0.05 });
+      if (w.rounds < 6 && w.rounds > 0 && q.mag > 9) g.audio.play('gun_dry', { pos: mouth, vol: 0.12 + (6 - w.rounds) * 0.05 });
     }
     H.fire();
     H.open = !w.rounds && !!H.ways.slide;
-    if (eyes) this.shell(w);
-    else s.shell(w);
-    A.play('shot', 0.03);
-    A.shot(this.more);
+    if (H.ways.work) {
+      if (w.rounds || q.fire === 'pump') H.work('work', q.gap * 0.96, (e) => e === 'shell' && s.shell(w));
+    } else if (eyes && A) this.shell(w, A);
+    else if (q.id !== 'double') s.shell(w);
+    A?.play('shot', 0.03);
+    A?.shot(this.more);
     const K = q.kick,
-      L = K.path!,
+      L = K.path,
       i = this.more,
-      [sx, sy] = L[i < L.length ? i : 6 + ((i - 6) % Math.max(1, L.length - 6))],
+      [sx, sy] = L?.[i < L.length ? i : 6 + ((i - 6) % Math.max(1, L.length - 6))] ?? [0, 1],
       f = (1.25 - 0.25 * s.k) * (P.crouching ? 0.82 : 1),
       p = K.up * sy * f * (0.92 + Math.random() * 0.16),
-      y = -(K.side * (sx + rand() * 0.35)) * f;
+      y = -(K.side * (sx + rand() * (L ? 0.35 : 1))) * f;
     s.jump.p += p * K.back;
     s.jump.y += y * K.back;
     s.pend.p += p * (1 - K.back);
     s.pend.y += y * (1 - K.back);
     s.bloom = Math.min(q.wide.hip * 1.2, s.bloom + q.wide.shot);
-    s.rollV += rand() * 0.22;
-    this.c.shake(eyes ? 0.05 : 0.09, 0.12);
+    s.rollV += rand() * 0.22 * Math.sqrt(K.push);
+    this.c.shake(Math.min(0.34, (eyes ? 0.05 : 0.09) * K.push), 0.12);
   }
   /** The case leaves where he sees the breech, but far enough ahead that it never looks as big as a hand. */
-  private shell(w: Own) {
+  private shell(w: Own, A: Arms) {
     const cam = this.g.camera,
-      at = this.arms!.mark('eject', this.near).sub(cam.position),
+      at = A.mark('eject', this.near).sub(cam.position),
       R = _a.setFromMatrixColumn(cam.matrixWorld, 0),
       U = _c.setFromMatrixColumn(cam.matrixWorld, 1);
     at.multiplyScalar(0.8 / Math.max(0.1, at.length())).add(cam.position);

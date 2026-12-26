@@ -68,7 +68,9 @@ const HOLD: Record<string, [f: number[], n: number[], grip: number]> = {
   Rhome: [[0.22, -0.42, 0.88], [0.95, 0.2, -0.1], 0.86],
   Rbolt: [[0.45, -0.05, 0.89], [0.55, -0.8, -0.2], 0.7],
 };
-const ELBOW = [new THREE.Vector3(0.45, -0.85, 0.05).normalize(), new THREE.Vector3(-0.8, -0.6, -0.1).normalize()];
+const ELBOW = [new THREE.Vector3(0.3, -0.95, 0.05).normalize(), new THREE.Vector3(-0.5, -0.86, -0.1).normalize()];
+/** How far a hand on the gun turns in its palm towards the forearm, radians: the rest is bent in the wrist. */
+const EASE = [0.6, 0.55];
 export interface Eye {
   /** where he looks from, in the space of the body */ p: THREE.Vector3;
   dir: THREE.Vector3;
@@ -320,7 +322,7 @@ export class Held {
     if (this.short) {
       sh.p.set(C.x - 0.05, C.y + 0.19, C.z + 0.02).addScaledVector(d, 0.47);
     } else {
-      sh.p.set(C.x - 0.14, C.y + 0.155, C.z + 0.085).sub(a.copy(this.butt).applyQuaternion(sh.q));
+      sh.p.set(C.x - 0.16, C.y + 0.14, C.z + 0.085).sub(a.copy(this.butt).applyQuaternion(sh.q));
     }
     if (this.w > 0.01) {
       const w = soft(clamp(this.w, 0, 1));
@@ -446,7 +448,8 @@ export class Held {
     }
     /* the chest behind it */ const u = Math.max(k, 0) * (1 - eye * 0.5);
     r.bend = this.short ? 0.05 * u : 0.09 * u;
-    r.twist = (this.short ? -0.1 : -0.3) * u;
+    r.twist = (this.short ? -0.1 : -0.37) * u;
+    r.steady = Math.min(1, this.drawn) * (1 - this.slung) * (this.short ? 0.6 * k : 0.7 + 0.25 * k);
     r.aimPitch = clamp(-Math.asin(clamp(d.y, -1, 1)) * 0.32, -0.3, 0.3) * u;
   }
   /** Somebody has an arm round his neck: he lets go of it, and it hangs on its sling across his chest however he sinks. In the space of the body, like `place`. */
@@ -486,8 +489,8 @@ export class Held {
           p.copy(this.fore);
           if (this.short) h = 'twin';
           else {
-            p.y -= 0.012;
-            p.z -= this.slid;
+            p.y += 0.004;
+            p.z -= Math.max(0, this.slid);
           }
           if (this.ways.foreOn) this.moved(this.ways.foreOn, p);
           break;
@@ -548,10 +551,42 @@ export class Held {
   }
   private ga = grip();
   private gb = grip();
-  /** m his left hand slides back along the wood, because his arm is not long enough */ private slid = 0;
+  /** m his left hand lies further back on the wood than the gun asks for, because his arm is not longer: one place for each gun, whatever he does */ private slid =
+    -1;
+  private arm = [0, 0];
+  /** Once for each gun and man: aiming ahead, the left arm stays a little bent. */
+  private reach(r: Rig) {
+    r.local('L_UpperArm', a);
+    this.arm[0] = a.distanceTo(r.local('L_Forearm', b));
+    this.arm[1] = b.distanceTo(r.local('L_Hand', c));
+    if (this.arm[0] < 0.1) return; /* not posed yet */
+    const R = (this.arm[0] + this.arm[1]) * 0.86 + 0.08,
+      x = this.chest.x - 0.16 - a.x,
+      y = this.chest.y + 0.14 - this.butt.y + this.fore.y - a.y,
+      far = Math.sqrt(Math.max(0.01, R * R - x * x - y * y)) + a.z + 0.05 - (this.chest.z + 0.085 - this.butt.z);
+    this.slid = this.short ? 0 : clamp(this.fore.z - far, 0, Math.max(0, this.fore.z - this.well.z - 0.055));
+  }
+  /** The hand turns in its palm so that the forearm runs on into it, as far as it still holds the gun. */
+  private ease(r: Rig, i: 0 | 1, g: Grip, w: number) {
+    const [m, n] = this.arm,
+      S = r.local(i ? 'R_UpperArm' : 'L_UpperArm', a),
+      H = b.copy(g.p).addScaledVector(g.f, -0.09).addScaledVector(g.n, -0.025),
+      u = c.subVectors(H, S),
+      d = clamp(u.length(), Math.abs(m - n) + 0.02, m + n - 0.005);
+    u.normalize();
+    const along = (m * m - n * n + d * d) / (2 * d),
+      out = Math.sqrt(Math.max(0, m * m - along * along));
+    side.copy(ELBOW[i]).addScaledVector(u, -ELBOW[i].dot(u)).normalize();
+    /* from the elbow to the wrist, laid flat into the palm */ up.copy(u)
+      .multiplyScalar(d - along)
+      .addScaledVector(side, -out);
+    up.addScaledVector(g.n, -up.dot(g.n)).normalize();
+    const t = Math.atan2(side.crossVectors(g.f, up).dot(g.n), g.f.dot(up));
+    g.f.applyAxisAngle(g.n, clamp(t * 0.8, -EASE[i], EASE[i]) * w);
+  }
   private hands(r: Rig) {
     const A = this.act;
-    if (this.drawn >= 1 && !A) this.slid = clamp(this.slid + (Math.min(0.1, r.palms[0].miss) - 0.002) * 0.2, 0, 0.16);
+    if (this.slid < 0) this.reach(r);
     for (const i of [0, 1] as const) {
       const [x, y, k] = A ? hand(i ? A.s.R : A.s.L, A.t) : (['home', 'home', 0] as const),
         g = this.where(i, x, this.ga),
@@ -565,6 +600,11 @@ export class Held {
         g.n.lerp(h.n, k).normalize();
         g.grip += (h.grip - g.grip) * k;
         g.grip -= Math.sin(Math.PI * k) * 0.25;
+      }
+      const hold = (x === 'home' ? 1 - k : 0) + (y === 'home' ? k : 0);
+      if (hold > 0 && !this.short && this.slid >= 0) {
+        g.n.addScaledVector(g.f, -g.n.dot(g.f)).normalize();
+        this.ease(r, i, g, hold);
       }
       const c1 = soft(this.cross);
       if (c1 > 0 && this.had) {
@@ -580,6 +620,7 @@ export class Held {
       P.f.copy(g.f);
       P.n.copy(g.n);
       P.grip = g.grip;
+      P.index = i && x === 'home' && !k ? 0.42 : g.grip;
       P.dir = 1;
       P.w = this.drawn >= 1 ? 1 : i ? soft(clamp(this.drawn * 3, 0, 1)) : soft(clamp(this.drawn * 2 - 1, 0, 1));
       P.elbow = ELBOW[i];
@@ -621,9 +662,9 @@ export class Held {
     if (!r) return;
     for (const p of r.palms) {
       p.w = 0;
-      p.elbow = undefined;
+      p.elbow = p.index = undefined;
     }
-    r.bend = r.twist = r.aimPitch = 0;
+    r.bend = r.twist = r.aimPitch = r.steady = 0;
   }
 }
 /** Out of his own eyes one sees his arms, not the inside of his head and waistcoat. The shadow stays whole. */

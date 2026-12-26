@@ -2189,6 +2189,7 @@ export interface Palm {
   w: number;
   dir: number;
   grip: number;
+  /** the first finger by itself: beside the trigger */ index?: number;
   miss: number;
   /** how far a target is cut back while the body still turns to it */ held: number;
   /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3;
@@ -2205,8 +2206,12 @@ interface HandFrame {
   inv: THREE.Quaternion;
   palm: THREE.Vector3;
   /** the turns `to` are for this grip */ grip: number;
+  index: number;
   joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion; to: THREE.Quaternion }[];
 }
+const SPINE = ['Spine1', 'Spine2'] as const,
+  UPRIGHT = 0.13,
+  GIRDLE = ['L_Clavicle', 'R_Clavicle'] as const;
 const tQ = new THREE.Quaternion(),
   tR = new THREE.Quaternion(),
   tM = new THREE.Matrix4(),
@@ -2302,6 +2307,7 @@ export class Rig {
   lookYaw = 0;
   lookPitch = 0;
   aimPitch = 0;
+  /** the chest leans to his right, radians */ tilt = 0;
   /** feet: ground height under each foot relative to the root, and its normal in model space */
   ikOn = 0;
   footY = [0, 0];
@@ -3155,6 +3161,14 @@ export class Rig {
               i--;
             }
       }
+    let whole = 1;
+    if (this.steady > 0) for (const x of this.over) whole *= 1 - smooth(x.w);
+    this.lapse = dt;
+    this.calm += (this.steady * whole - this.calm) * (1 - Math.exp(-9 * dt));
+    if (this.calm < 0.003 && this.steady <= 0) {
+      this.calm = 0;
+      this.fresh = true;
+    }
     this.fk();
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
@@ -3202,6 +3216,38 @@ export class Rig {
     }
     this.fine = on;
   }
+  /** How far the back leans forward with the chest turned like this, radians. */
+  private leans(chest: THREE.Quaternion) {
+    const d = va.fromArray(this.def.flat!.pos, this.key.Neck * 3).applyQuaternion(chest);
+    return Math.atan2(d.z, d.y);
+  }
+  /** The swing of the chest about its average is taken back above the waist (the thighs hang on Spine), that of the collar bones where they are; the head keeps its own way. */
+  private settle(root: THREE.Quaternion) {
+    const { li, pose, mean } = this,
+      is = tQ.copy(root);
+    for (const j of [this.hip, this.key.Spine, this.key.Spine1, this.key.Spine2]) if (li[j] >= 0) is.multiply(qa.fromArray(pose, li[j] * 4));
+    const f = this.fresh ? 1 : 1 - Math.exp(-this.lapse / 0.7);
+    mean.slerp(is, f);
+    GIRDLE.forEach((k, i) => {
+      const j = li[this.key[k]] * 4;
+      if (j < 0) return;
+      qa.fromArray(pose, j);
+      this.girdle[i].slerp(qa, f);
+      qa.slerp(this.girdle[i], this.calm).toArray(pose, j);
+    });
+    this.fresh = false;
+    const low = Math.min(1, this.crouch + this.squat * 8) /* bent knees need a bent back */,
+      upright = Math.max(-0.4, Math.min(0.3, UPRIGHT - this.leans(mean))) * this.calm * (1 - low),
+      back = is.invert().premultiply(mean).premultiply(qa.setFromAxisAngle(X, upright));
+    if (back.w < 0) back.set(-back.x, -back.y, -back.z, -back.w);
+    const far = 2 * Math.acos(Math.min(1, back.w)),
+      w = this.calm * Math.min(1, 0.6 / Math.max(far, 1e-4)); /* never more than he can turn in the waist */
+    qa.identity().slerp(back, w / 2);
+    for (const k of SPINE) this.give(k, qa);
+    qa.identity().slerp(back.invert(), w / 2);
+    this.give('Neck', qa);
+    this.give('Head', qa);
+  }
   private fk() {
     const { mp, mq, lq, li, pose } = this;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w);
@@ -3229,6 +3275,16 @@ export class Rig {
       this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity());
       this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity());
     }
+    if (Math.abs(this.tilt) > 1e-4) {
+      for (const [k, w] of [
+        ['Spine', 0.45],
+        ['Spine1', 0.35],
+        ['Spine2', 0.2],
+        ['Neck', -0.25],
+        ['Head', -0.25],
+      ] as const)
+        this.give(k, qb.setFromAxisAngle(Z, this.tilt * w));
+    }
     this.jolt.bend(this.give);
     if (this.fine) this.vital.bend(this.give, this.lay);
     // whole body: walking direction, then lean about the feet
@@ -3245,6 +3301,7 @@ export class Rig {
       bp.x += T.ox * s * own;
       bp.z += T.oz * s * own;
     }
+    if (this.calm > 0) this.settle(bq);
     // place and turn of every bone from its parent, in plain numbers: this runs for 80 bones of everybody in sight
     const { parent, pos } = this.def.flat!,
       hip = this.hip,
@@ -3360,6 +3417,12 @@ export class Rig {
   /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation; what hangs on it (fingers, toes) is left to the caller: refk(c, -1). */
   /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0;
   /** the shoulders follow the handlebars, radians */ twist = 0;
+  /** 0..1: the chest no longer turns and rocks with his steps, as when both hands carry something heavy; set by `Held` */ steady = 0;
+  /** the same, eased, and where the chest points on average */ private calm = 0;
+  private mean = new THREE.Quaternion();
+  private girdle = [new THREE.Quaternion(), new THREE.Quaternion()];
+  private fresh = true;
+  private lapse = 0;
   private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0, out: THREE.Vector3 | null = null) {
     const { mp, mq, lq } = this;
     const A = sA.fromArray(mp, a * 3),
@@ -3716,7 +3779,15 @@ export class Rig {
       h = this.heading;
     if (F[0] < 0 || O[0] < 0 || k.L_Thigh < 0) return;
     const on =
-      this.stance > 0 && h !== null && v < 0.15 && !this.loose && !this.still && this.crouch < 0.3 && this.squat < 0.09 && this.kneel < 0.05 && !this.over.some((x) => !x.upper && !x.out);
+      this.stance > 0 &&
+      h !== null &&
+      v < 0.15 &&
+      !this.loose &&
+      !this.still &&
+      this.crouch < 0.3 &&
+      this.squat < 0.09 &&
+      this.kneel < 0.05 &&
+      !this.over.some((x) => !x.upper && !x.out);
     if (!on && this.set <= 0.001) {
       this.set = 0;
       return;
@@ -3907,7 +3978,7 @@ export class Rig {
         ax.applyQuaternion(qa.copy(bn[j].quat).invert());
       }
     }
-    return (this.hf[i] = { h, inv, palm: bn[f2].pos.clone().multiplyScalar(0.9).addScaledVector(n, 0.025), grip: NaN, joints });
+    return (this.hf[i] = { h, inv, palm: bn[f2].pos.clone().multiplyScalar(0.9).addScaledVector(n, 0.025), grip: NaN, index: NaN, joints });
   }
   /** How far the collar bone follows a reach; without it the sleeve is pulled out of the waistcoat. */ shrug = 1;
   private clav = [-2, -2];
@@ -3971,9 +4042,11 @@ export class Rig {
       tR.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv);
       q.slerp(tR, o.dir * o.w).toArray(mq, F.h * 4);
     }
-    if (F.grip !== o.grip) {
+    const first = o.index ?? o.grip;
+    if (F.grip !== o.grip || F.index !== first) {
       F.grip = o.grip;
-      for (const k of F.joints) k.to.setFromAxisAngle(k.ax, 0.12 + o.grip * 1.05).multiply(k.bind);
+      F.index = first;
+      F.joints.forEach((k, n) => k.to.setFromAxisAngle(k.ax, 0.12 + (n < 3 ? first : o.grip) * 1.05).multiply(k.bind));
     }
     for (const k of F.joints)
       if (o.w > 0.999) k.to.toArray(lq, k.j * 4);
@@ -4025,8 +4098,14 @@ export class Rig {
       B = this.def.bones,
       a = this.key[i ? 'R_UpperArm' : 'L_UpperArm'],
       f = this.key[i ? 'R_Forearm' : 'L_Forearm'],
-      U = sA.fromArray(mp, f * 3).sub(sB.fromArray(mp, a * 3)).normalize(),
-      V = sB.fromArray(mp, h * 3).sub(sC.fromArray(mp, f * 3)).normalize(),
+      U = sA
+        .fromArray(mp, f * 3)
+        .sub(sB.fromArray(mp, a * 3))
+        .normalize(),
+      V = sB
+        .fromArray(mp, h * 3)
+        .sub(sC.fromArray(mp, f * 3))
+        .normalize(),
       H = sC.copy(U).cross(V),
       bent = H.length(),
       A = qa.fromArray(mq, a * 4);
@@ -4037,18 +4116,32 @@ export class Rig {
       const r = Math.atan2(sP.copy(now).cross(H).dot(U), now.dot(H));
       A.premultiply(qb.setFromAxisAngle(U, Math.max(-1.2, Math.min(1.2, r)) * smooth((bent - 0.15) / 0.55) * ROLL * w)).normalize();
       A.toArray(mq, a * 4);
-      qb.fromArray(mq, B[a].parent * 4).invert().multiply(A).toArray(lq, a * 4);
+      qb.fromArray(mq, B[a].parent * 4)
+        .invert()
+        .multiply(A)
+        .toArray(lq, a * 4);
     }
     const F = qb.copy(A).multiply(B[f].quat);
     F.premultiply(qc.setFromUnitVectors(sD.copy(B[h].pos).normalize().applyQuaternion(F), V));
-    const d = qc.copy(F).multiply(B[h].quat).invert().premultiply(tR.fromArray(mq, h * 4)),
+    const d = qc
+        .copy(F)
+        .multiply(B[h].quat)
+        .invert()
+        .premultiply(tR.fromArray(mq, h * 4)),
       side = i ? 1 : -1;
     let t = 2 * Math.atan2(d.x * V.x + d.y * V.y + d.z * V.z, d.w) * side;
     t -= 2 * Math.PI * Math.floor((t + TURN) / (2 * Math.PI));
     F.premultiply(d.setFromAxisAngle(V, t * side * WRING)).normalize();
-    d.fromArray(mq, f * 4).slerp(F, w).toArray(mq, f * 4);
-    F.copy(A).invert().multiply(d).toArray(lq, f * 4);
-    d.invert().multiply(tR).toArray(lq, h * 4);
+    d.fromArray(mq, f * 4)
+      .slerp(F, w)
+      .toArray(mq, f * 4);
+    F.copy(A)
+      .invert()
+      .multiply(d)
+      .toArray(lq, f * 4);
+    d.invert()
+      .multiply(tR)
+      .toArray(lq, h * 4);
   }
   /** Hands at rest, given up at once for anything else that needs them. */
   private rests(dt: number, v: number) {

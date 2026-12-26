@@ -2,7 +2,8 @@ import type { Game } from '../core/types';
 
 /** How many numbers a moment is known by: both feet (place, speed), the speed of the hips, the way ahead and the direction ahead in 1/3, 2/3 and one second. */
 /** one spread of a number, in the store */ const ONE = 28,
-  RUN = 16;
+  RUN = 16,
+  /** seconds until a step counts as new again */ STALE = 20;
 const D = 27,
   AHEAD = [1 / 3, 2 / 3, 1],
   TAU = Math.PI * 2;
@@ -191,7 +192,9 @@ function fitTo(own: number, speed: number, cad: number, run: number, out: number
   out[1] = st;
   return out;
 }
-const _f = [1, 1];
+const _f = [1, 1],
+  _i = [0, 0, 0, 0],
+  _w = [0, 1, 0, 0];
 const _q = new Float32Array(D),
   _m = new Float32Array(D),
   _a = new Float64Array(4),
@@ -256,6 +259,8 @@ export class Steps {
   /** seconds between two looks for a better moment */ every = 0.1;
   /** how badly the shown moment fits, for tests */ cost = 0;
   jumps = 0;
+  /** when each half second of the store was last shown, by his own clock: out of two steps that fit alike he takes the one not seen for longest, so that a long run does not repeat itself */ private seen: Float32Array;
+  private clock = 100;
   private B: number;
   private wait = 0;
   private fresh = true;
@@ -267,22 +272,30 @@ export class Steps {
   private k = WEIGHT.map((w) => (w * w) / (ONE * ONE));
   constructor(readonly s: Store) {
     this.B = s.bones.length;
+    this.seen = new Float32Array((s.n >> 4) + 1);
     this.o = new Float64Array(this.B * 3);
     this.w = new Float64Array(this.B * 3);
     this.pose = new Float64Array(this.B * 4);
     this.low = s.only('crouch');
+    this.floor = s.only('crawl');
     this.fast = s.only('run');
-    this.allow = 0xff & ~this.low;
+    this.up = 0xff & ~(this.low | this.floor);
+    this.allow = this.up;
   }
   private low: number;
+  /** on hands and knees */ private floor: number;
   private fast: number;
+  /** all upright steps */ private up: number;
   /** He only walks: nobody leans into a sprint for three steps. */ calm(on: boolean) {
-    if (this.allow !== this.low) this.allow = on ? this.allow & ~this.fast : this.allow | this.fast;
+    if (this.allow & this.up) this.allow = on ? this.allow & ~this.fast : this.allow | this.fast;
   }
   /** Crouched or upright. False: there are no crouched steps. */ duck(on: boolean) {
-    this.allow = on ? this.low : 0xff & ~this.low;
-    if (!this.low) this.allow = 0xff;
+    this.allow = on && this.low ? this.low : this.up;
     return !!this.low;
+  }
+  /** On hands and knees. False: there are no such steps. */ crawl(on: boolean) {
+    this.allow = on && this.floor ? this.floor : this.up;
+    return !!this.floor;
   }
   /** Starts anew at this place. */
   reset(x: number, z: number, yaw: number) {
@@ -311,21 +324,40 @@ export class Steps {
     this.wait = 0;
   }
 
+  /** Four moments around the one asked for and what each counts: a smooth curve through them (Catmull and Rom). A straight line from one to the next has a corner thirty times a second, and feet show it. */
+  private between(i: number, a: number) {
+    const e = this.s.end,
+      last = e[i],
+      b = a * a,
+      c = b * a;
+    _i[0] = i > 0 && e[i - 1] === last ? i - 1 : i;
+    _i[1] = i;
+    _i[2] = Math.min(last, i + 1);
+    _i[3] = Math.min(last, i + 2);
+    _w[0] = (2 * b - a - c) / 2;
+    _w[1] = (3 * c - 5 * b + 2) / 2;
+    _w[2] = (4 * b - 3 * c + a) / 2;
+    _w[3] = (c - b) / 2;
+  }
   private raw(f: number, m: boolean, out: Float64Array) {
     const { q, other } = this.s,
       B = this.B,
       i = Math.min(this.s.n - 1, f | 0),
-      j = Math.min(this.s.end[i], i + 1),
-      a = f - i,
-      K = 1 / 32767;
+      a = f - i;
+    this.between(i, a);
+    const [h, i0, i1, i2] = _i,
+      [A0, A1, A2, A3] = _w;
     for (let b = 0; b < B; b++) {
       const e = m ? other[b] : b,
-        o = (i * B + e) * 4,
-        p = (j * B + e) * 4;
-      let x = (q[o] + (q[p] - q[o]) * a) * K,
-        y = (q[o + 1] + (q[p + 1] - q[o + 1]) * a) * K,
-        z = (q[o + 2] + (q[p + 2] - q[o + 2]) * a) * K,
-        w = (q[o + 3] + (q[p + 3] - q[o + 3]) * a) * K;
+        n = (h * B + e) * 4,
+        o = (i0 * B + e) * 4,
+        p = (i1 * B + e) * 4,
+        r = (i2 * B + e) * 4,
+        at = (c: number) => q[n + c] * A0 + q[o + c] * A1 + q[p + c] * A2 + q[r + c] * A3;
+      let x = at(0),
+        y = at(1),
+        z = at(2),
+        w = at(3);
       const l = 1 / Math.hypot(x, y, z, w);
       x *= l;
       y *= l;
@@ -354,10 +386,9 @@ export class Steps {
   }
   private hips(f: number, m: boolean, out: number[]) {
     const h = this.s.h,
-      i = Math.min(this.s.n - 1, f | 0),
-      j = Math.min(this.s.end[i], i + 1),
-      a = f - i;
-    for (let k = 0; k < 3; k++) out[k] = (h[i * 3 + k] + (h[j * 3 + k] - h[i * 3 + k]) * a) / 16384;
+      i = Math.min(this.s.n - 1, f | 0);
+    this.between(i, f - i);
+    for (let k = 0; k < 3; k++) out[k] = (h[_i[0] * 3 + k] * _w[0] + h[_i[1] * 3 + k] * _w[1] + h[_i[2] * 3 + k] * _w[2] + h[_i[3] * 3 + k] * _w[3]) / 16384;
     if (m) out[0] = -out[0];
     return out;
   }
@@ -449,7 +480,7 @@ export class Steps {
         on = (((A[6] - A[3]) * Math.sin(ya) + (A[7] - A[4]) * Math.cos(ya)) * 3) / fast;
       this.walks = fast <= (on > 0.7 ? 1.95 : 1.15) /* sideways and backwards nobody walks faster than that */ && this.now < 2.6;
     }
-    const deny = this.walks && this.allow !== this.low,
+    const deny = this.walks && !!(this.allow & this.up),
       soon =
         Math.hypot(A[0] - this.x, A[1] - this.z) *
         3 /* in the third of a second that a moment's own speed is taken over: a dash out of a stand begins with the steps of a start, not with a full sprint */,
@@ -461,6 +492,12 @@ export class Steps {
         if (c < 1.2 || soon < 0.8 || sp[i] < 0.4) return e * e * 8;
         const o = c * fitTo(sp[i], soon, c, R[i], _f)[0] - beat(R[i], soon);
         return e * e * 8 + o * o * 3; /* and steps as quick as a person's at that speed */
+      };
+    const seen = this.seen,
+      clock = this.clock,
+      worn = (i: number) => {
+        const a = clock - seen[i >> 4];
+        return a < STALE ? (1 - a / STALE) * 2.5 : 0;
       };
     const own = this.fresh || left < 8 || !(S.tag[now] & this.allow) || (deny && R[now]) ? 1e9 : this.price(now, this.mirror ? _m : _q, 1e9) + pen(now);
     this.cost = own;
@@ -487,7 +524,7 @@ export class Steps {
         if (a && (!near || this.mirror)) {
           const c = this.price(i, _q, best);
           if (c < best) {
-            const t = c + pen(i);
+            const t = c + pen(i) + worn(i);
             if (t < best) {
               best = t;
               at = i;
@@ -498,7 +535,7 @@ export class Steps {
         if (b && (!near || !this.mirror)) {
           const c = this.price(i, _m, best);
           if (c < best) {
-            const t = c + pen(i);
+            const t = c + pen(i) + worn(i);
             if (t < best) {
               best = t;
               at = i;
@@ -573,6 +610,8 @@ export class Steps {
     if (Math.hypot(x - this.x, z - this.z) > 1.2) this.reset(x, z, yaw);
     const S = this.s;
     this.wait -= dt;
+    this.clock += dt;
+    if (speed > 0.5) this.seen[(this.at | 0) >> 4] = this.clock;
     if (this.fresh || (this.wait <= 0 && this.glide < 0.5) || S.end[this.at | 0] - this.at < 5) {
       this.find();
       this.wait = this.every * (0.9 + 0.2 * Math.random());
