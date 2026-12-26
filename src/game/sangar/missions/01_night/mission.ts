@@ -22,6 +22,7 @@ const NIGHT: TaleMission = {
   kids: false,
   pay: 0,
   tale: 'sangar',
+  next: 's02_latif',
   city: 'bamyan',
   order: 1,
   needs: [],
