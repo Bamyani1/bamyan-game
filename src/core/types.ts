@@ -333,7 +333,7 @@ export interface AudioApi {
   play(name: string, o?: SoundOpts): void;
   /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
-  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
+  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | 'quiet' | null): void;
   /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;
@@ -385,7 +385,7 @@ export interface Events {
   /** a blow on his raised arms; parry: just in time */ 'player:block': { pos: V3; parry: boolean };
   /** a falling body reaches the ground */ 'body:fall': { pos: V3 };
   'player:land': { speed: number };
-  footstep: { pos: V3; surface: Surface; run: boolean; player: boolean; /** only in the test fight */ gait?: 'crouch' | 'walk' | 'run' | 'sprint' };
+  footstep: { pos: V3; surface: Surface; run: boolean; player: boolean; gait?: 'crouch' | 'walk' | 'run' | 'sprint' };
   /** the hero's hands and body on something, only in the test fight; hard: 0..1 */ 'body:move': {
     kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide';
     pos: V3;
