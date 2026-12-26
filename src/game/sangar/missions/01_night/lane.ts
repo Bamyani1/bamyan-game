@@ -3,6 +3,8 @@ import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import { rank } from '../../../../actors/people';
 import { combat } from '../../../../combat';
+import { places } from '../../../../combat/calls';
+import { bark } from '../../../../ui/bark';
 import type { Run, Step } from '../../../run';
 import { Glow } from '../../glow';
 import { Man, Squad } from '../../guards';
@@ -83,6 +85,9 @@ async function fight(m: Run, l: Lane) {
     struck = true;
     g.audio.music('chase');
   };
+  const shout = (t: string, k = S.alive[0]) => k && bark(g, k.n as Person, t);
+  /* so that they can name it */ places([{ at: [LAMP.x, LAMP.z], r: 6, name: 'truck' }]);
+  m.after(() => places([]), true);
   /** They know that he is there. */
   const found = () => {
     if (known >= 0) return;
@@ -98,7 +103,8 @@ async function fight(m: Run, l: Lane) {
   n.lights.onCut = () => {
     if (known >= 0) return;
     g.ui.hush();
-    chat(m, MEN_SAY.dark, MEN_SAY.look);
+    shout(MEN_SAY.dark);
+    chat(m, MEN_SAY.look);
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
@@ -140,7 +146,7 @@ async function fight(m: Run, l: Lane) {
     W.onNoise((_, _loud, by) => {
       if (by !== W.me || heard || known >= 0 || lamp.cut) return;
       heard = true;
-      chat(m, MEN_SAY.shot);
+      shout(MEN_SAY.shot);
     }),
     true,
   );
@@ -192,7 +198,7 @@ async function fight(m: Run, l: Lane) {
       if (k && (weak || both > PAIR) && flat(k.pos, P.position) < 12) {
         dog = k;
         void n.dog.seize(k.n).then(() => n.dog.heel());
-        chat(m, MEN_SAY.dog);
+        shout(MEN_SAY.dog, k);
       }
     }
     glow.begin();

@@ -11,7 +11,7 @@ export function bots() {
     's01_night/river': (t) => {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
     },
-    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^(Lift|Take the rifle)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
+    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); const w = B.run().data; if (/^(Lift|Take)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 1.5; return; } if (g.time < (w.hand ?? 0)) return hold(); /* a step breaks the reach off */ if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
     /* window.__lane: how he goes about it. Without it the lamp first, then a man each with the bullets left and his fists; 'fists' shoots into the sky; 'round' goes behind the guest house and never shoots */
     's01_night/gate': (t) => {
       const { g, B, T, hold, walk, tap } = t, L = B.run().data.lane, how = window.__lane ?? 'lamp', M = g.input.mouse, P = g.player, p = P.position, c = P.camera; if (!L) return hold();
@@ -20,7 +20,7 @@ export function bots() {
       const aware = L.squad.angry, left = r?.out ? 3 - r.shots : 0, d = flat(m.pos, p), shoot = (x, y, z, wait) => { const e = g.camera.position, dx = x - e.x, dy = y - e.y, dz = z - e.z, n = Math.hypot(dx, dz); if (!W.aim || g.time - W.last > 0.5) { W.aim = g.time; W.slow = 1 + Math.random() * 0.9; W.off = [0, 0].map(() => (Math.random() + Math.random() + Math.random() - 1.5) * 0.014); /* a hand that shakes: 0.4° */ } W.last = g.time; hold(); c.yaw = Math.atan2(dx, dz) + W.off[0]; c.pitch = Math.atan2(dy, n) + W.off[1]; M.right = true; if (r.ready && r.guns?.k > 0.95 && g.time - W.aim > wait * W.slow) { M.leftHit = true; W.aim = 0; W.shot++; } };
       if (/^Knock/.test(label(g)) && how !== 'bullets') { hold(); M.right = false; tap('KeyE', 0.6); return; }
       if (how === 'fists' && left > 0) return shoot(p.x + Math.sin(-0.4) * 20, p.y + 30, p.z + Math.cos(-0.4) * 20, 0.3);
-      if (how !== 'round' && how !== 'fists' && left > 0 && !L.lamp.cut) { low(t, true); return shoot(L.lamp.lens.x, L.lamp.lens.y, L.lamp.lens.z, 1.4); }
+      if (how !== 'round' && how !== 'fists' && left > 0 && !L.lamp.cut) { low(t, true); if (how === 'lamp' && !aware && g.time - W.t < 9) return hold(); /* he hears them out */ return shoot(L.lamp.lens.x, L.lamp.lens.y, L.lamp.lens.z, 1.4); }
       if (left > 0 && how !== 'round' && (aware || how === 'bullets') && d > 2.2 && d < 26) { const q = m.s.chest(g.camera.position.clone()), e = g.camera.position, v = q.clone().sub(e), n = v.length(), wall = g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); if (!wall) { low(t, false); return shoot(q.x, q.y, q.z, 1); } }
       M.right = false;
       if (aware) { low(t, false); if (d > 7) return hold(); c.yaw = Math.atan2(m.pos.x - p.x, m.pos.z - p.z); const slow = window.__clumsy; if (g.time < (W.guard ?? 0) && !slow) return hold('KeyQ'); /* he sees about every second kick coming */ hold(d > 1.35 ? 'KeyW' : ''); if (d < 1.9 && T() - W.hit > (slow ? 0.95 : 0.42)) { W.hit = T(); if (Math.random() < 0.3) M.rightHit = true; else M.leftHit = true; } return; }
@@ -28,7 +28,7 @@ export function bots() {
       low(t, true); const y = m.n.yaw; walk({ x: m.pos.x - Math.sin(y) * 0.9, y: m.pos.y, z: m.pos.z - Math.cos(y) * 0.9 }, 'man', false, 0.4);
     },
     's01_night/taken': (t) => { const { g, B, hold, walk } = t, q = B.goal(); const p = g.player.position, c = g.player.camera, front = { x: -42, y: p.y, z: -157.2 }; if (!q) return hold(); low(t, false); if (flat(front, p) > 1.2) return walk(front, 'taken', false, 1); hold(); c.yaw = Math.atan2(q.x - p.x, q.z - p.z); },
-    's01_night/store': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (B.run()?.data.low) tap('KeyC', 2); if (/^(Pick up the glasses|Feel under|Open the door)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); walk(q, 'store' + Math.round(q.x * 3), false, 1); },
+    's01_night/store': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(), w = B.run().data; if (g.time < (w.hand ?? 0)) return hold(); if (w.low) tap('KeyC', 2); if (/^(Pick up the glasses|Feel under|Open the door)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 2.4; return; } if (!q) return hold(); walk(q, 'store' + Math.round(q.x * 3), false, 1); },
     's01_night/fire': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^Sit down/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
   });
 }

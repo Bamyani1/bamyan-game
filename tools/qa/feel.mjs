@@ -10,6 +10,7 @@
 //   --against file    prints the change against an earlier summary
 //   --versus dir      a folder with an older built game (dist): every scene is played with that one and with this one in turn, old new new old, so that a warm computer is no excuse
 //   --build dir       plays this finished build instead of making a new one
+//   --size 1920x1080@1  another screen
 //   --secs n          shorter scenes
 //   --profile         a readable build and a sampling profiler: names the functions behind the slowest frames (its own times are a little higher); the .cpuprofile file opens in Chrome
 //   --headed          a real window instead of a hidden one
@@ -33,8 +34,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..'),
   has = (k) => av.includes(k);
 const OUT = path.resolve(opt('--out', path.join(ROOT, 'work/feel'))),
   PROFILE = has('--profile'),
-  W = 1440,
-  H = 812;
+  [W, H, DPR] = opt('--size', '1440x812@2').split(/[x@]/).map(Number);
 const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
   /* the same walk at another hour */ HOURS = { dusk: 18.55, night: 20.5, thursday: 16 },
   onFoot = (s) => s === 'walk' || s === 'occupied' || s in HOURS,
@@ -64,7 +64,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
   /* a mission of Sangar, whole or one step */ tale = (s) => /^s\d\d_[a-z]+(\/[a-z_]+)?$/.test(s),
   own = (s) => s in BATTLE || s in FLY || s in START || s === 'wolf' || s === 'nowolf',
   pick = av.flatMap((a, i) =>
-    /* the value of an option is no scene */ !/^--(build|versus|bots|against|secs|out|save)$/.test(av[i - 1] ?? '') &&
+    /* the value of an option is no scene */ !/^--(build|versus|bots|against|secs|out|save|size)$/.test(av[i - 1] ?? '') &&
     (a === 'battle' || ALL.includes(a) || a in MORE || a in HOURS || a === 'buggy' || own(a) || tale(a) || /^[a-z]+\/[a-z]+$/.test(a))
       ? a === 'battle'
         ? ['people100', 'battle10', 'battle20', 'battle30']
@@ -75,7 +75,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
 const MAC = process.platform === 'darwin';
 fs.mkdirSync(OUT, { recursive: true });
 const made = opt('--build'),
-  dist = made ? path.resolve(made) : path.join(OUT, PROFILE ? 'dist-readable' : 'dist');
+  dist = made ? path.resolve(made) : path.join(ROOT, 'work/feel', PROFILE ? 'dist-readable' : 'dist');
 const free = await alone('Make the game feel smooth: feel.mjs', av.includes('--versus') ? 0.35 : 0.13); // other test browsers wait, and the build below doesn't spoil a measurement of theirs
 if (!made) await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true, minify: PROFILE ? false : undefined } });
 const VS = opt('--versus'),
@@ -224,7 +224,10 @@ function recorder() {
       if (R.tale) {
         const r = g.missions.run;
         f.step = !r || r.mission.id !== R.tale ? '-' : r.over ? 'end' : r.mission.steps[r.step].id;
-        f.hid = +(document.querySelector('.b-fade')?.style.opacity || 0) > 0.95 || g.ui.blocking;
+        const e = document.querySelector('.b-fade')?.style,
+          to = +(e?.opacity || 0) > 0.95;
+        if (to !== R.to) [R.to, R.at] = [to, t + (to ? 1000 * parseFloat(e.transition.split(' ')[1] || 0) : 0)];
+        /* wholly black, or a menu before it */ f.hid = (to && t >= R.at) || g.ui.blocking;
         f.scene = !!document.querySelector('.b-lb');
       }
       R.f.push(f);
@@ -865,7 +868,7 @@ const res = {
   power: process.platform === 'darwin' ? (execFileSync('pmset', ['-g', 'batt'], { encoding: 'utf8' }).match(/'(.*)'/)?.[1] ?? '') : '',
   others: +os.loadavg()[0].toFixed(1),
   commit: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
-  size: `${W}x${H}@2x, high`,
+  size: `${W}x${H}@${DPR}x, high`,
   scenes: {},
 };
 let b;
@@ -887,7 +890,7 @@ try {
         : [[s, url, '']],
   )) {
     const sid = s + tag;
-    const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 }),
+    const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR }),
       p = await ctx.newPage(),
       bad = new Set();
     p.on('pageerror', (e) => bad.add(e.message));
@@ -909,7 +912,7 @@ try {
     });
     const t0 = Date.now();
     await p.goto(base + (s === 'load' || (tale(s) && !s.includes('/')) ? '/' : tale(s) ? '/?qa' : s.includes('/') ? '/?qa' : '/?qa&' + (START[s] ?? 't=10')));
-    await p.waitForFunction('window.__ready', null, { timeout: 150000 });
+    await p.waitForFunction('window.__ready', null, { timeout: 400000 /* minutes on GitHub's Macs */ });
     const ready = (Date.now() - t0) / 1000;
     if (s === 'load') {
       const freeze = await p.evaluate(() => performance.getEntriesByType('resource').reduce((n, e) => n + e.encodedBodySize, 0) / 1e6);

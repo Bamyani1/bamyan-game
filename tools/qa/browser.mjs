@@ -57,8 +57,8 @@ const HURRY = () => {
   /** The game goes on for so many milliseconds of its own time. */ window.__pass = (ms) => new Promise((f) => { if (!own) { t = goal = real(); own = true; for (const [k, g] of old) { noframe(k); q.set(k, g); } for (const k of due.keys()) { never(k); stop(k); } } goal = Math.max(goal, t - 17) + ms; done = f; kick(); });
 };
 /** LEAD=latif: he leads every mission of Sangar that lets him, and every test that starts no mission. Lines in which the leader talks to himself by name are reported as errors. */
-const LEADER = (h) => {
-  const K = 'bamyan.sangar', N = { jan: 'Jan Mohsen', latif: 'Latif', roya: 'Roya', ali: 'Ali' }[h]; let s = {}; try { s = JSON.parse(localStorage.getItem(K) ?? '{}'); } catch { /* a broken save is the test */ return; } localStorage.setItem(K, JSON.stringify({ v: 2, ...s, hero: h }));
+const LEADER = ([h, all]) => {
+  const K = 'bamyan.sangar', N = { jan: 'Jan Mohsen', latif: 'Latif', roya: 'Roya', ali: 'Ali' }[h]; let s = {}; try { s = JSON.parse(localStorage.getItem(K) ?? '{}'); } catch { /* a broken save is the test */ return; } localStorage.setItem(K, JSON.stringify({ v: 2, ...s, hero: h, done: [...new Set([...(s.done ?? []), ...all])] }));
   const begin = async () => {
     const g = window.__game, U = g.ui, L = g.missions?.lead?.lead ? g.missions.lead : null; if (!g.missions?.active) await (L ? L.lead(h) : g.player.become(h)); if (!L) return;
     const say = U.say.bind(U), en = (q) => (typeof q === 'string' ? q : q[0]).replaceAll('{hero}', g.missions.hero[0]); U.say = (who, text, ...r) => { if (g.missions.run?.data.hero === h && en(who) === N && en(text).includes(N.split(' ')[0])) console.error(`the leader speaks to himself: ${en(who)}: ${en(text)}`); return say(who, text, ...r); };
@@ -70,7 +70,7 @@ export async function launch(args = [], more = {}) {
   const free = await slot('browser'); const b = await chromium.launch({ headless: true, timeout: 45000, executablePath: CHROME, args: [...(MAC ? ['--use-angle=metal', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--mute-audio', ...(process.env.BLIND ? ['--disable-accelerated-2d-canvas'] : []) /* else the little map fills the queue of the graphics part, and the game stands still for a minute */, ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--autoplay-policy=no-user-gesture-required', ...args], ...more }).catch((e) => { free(); throw e; });
   // A hung run must not keep its slot: closed after 8 minutes (LONG=<minutes> for the whole story).
   const end = setTimeout(() => { console.log('STOPPED: over the time limit, result not complete'); process.exitCode = 1; b.close().catch(() => {}); }, (+process.env.LONG || 8) * 60000); end.unref();
-  if (process.env.LEAD) { const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(LEADER, process.env.LEAD); return p; }; }
+  if (process.env.LEAD) { const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(LEADER, [process.env.LEAD, fs.readdirSync(path.resolve(import.meta.dirname, '../../src/game/sangar/missions')).filter((f) => /^\d/.test(f)).map((f) => 's' + f)]); return p; }; }
   const dark = process.env.DARK && !process.env.SHOTS; if (process.env.BLIND) { const nc = b.newContext.bind(b); b.newContext = async (o) => { const c = await nc(o); await c.addInitScript(BLINDFOLD); if (dark) await c.addInitScript(DARKNESS); return c; }; const np = b.newPage.bind(b); b.newPage = async (o) => { const p = await np(o); await p.addInitScript(BLINDFOLD); if (dark) await p.addInitScript(DARKNESS); if (+process.env.FAST) await hurry(p); return p; }; }
   b.on('disconnected', () => { clearTimeout(end); free(); }); return b;
 }
