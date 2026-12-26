@@ -4,6 +4,7 @@ import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { stopFor } from '../../trap';
 import { begin, chat, night } from './common';
+import { desk } from './desk';
 import { COVER, POST } from './place';
 import { DO, FIGHT, GOAL, NOTE, STUCK, TEACH, TIP } from './words';
 /** The nearest place behind a wall, seen from where the gun truck will stop for him; he can walk there in a straight line. */
@@ -35,7 +36,7 @@ export const fight: Step = {
       m.put({ x: POST.x, z: POST.z, y: m.g.world.floorAt(POST.x, POST.z), yaw: Math.PI / 2 });
       n.rifle.take();
       void n.gas();
-      n.clock = 180 - 30 * n.lights.live.length;
+      n.clock = n.keep.unread ? null : 180 - 30 * n.lights.live.length;
       n.squad.saw(m.g.player.position);
     }
   },
@@ -63,6 +64,7 @@ export const fight: Step = {
       m.did();
     }
     n.wake(P.position);
+    if (n.keep.unread) n.dismiss(true);
     if (m.tries > 1) for (const q of n.squad.alive.slice(-Math.min(2, m.tries - 1))) q.leave();
     g.ui.toast(...NOTE.fight(n.left, n.lights.live.length));
     let was = -1,
@@ -86,6 +88,7 @@ export const fight: Step = {
     m.after(() => g.ui.unmark('gas'));
     await m.until(() => n.left === 0 || !!n.truck);
     g.ui.meter(null);
+    if (n.keep.unread) await desk(m);
   },
 };
 export const truck: Step = {

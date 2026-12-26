@@ -83,7 +83,7 @@ function props(m: Run) {
       m.after(() => o.removeFromParent());
       return o;
     };
-  const c = set(rack(), CRATE.x, CRATE.z, 0.13);
+  const c = (m.data.crate = set(rack(), CRATE.x, CRATE.z, 0.13));
   for (let i = 0; i < 4; i++)
     void gunModel(g, 'enfield').then(({ o }) => {
       o.position.set(-0.12 + i * 0.02, 0.44 + i * 0.012, -0.15 + i * 0.09);

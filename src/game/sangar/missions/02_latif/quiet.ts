@@ -5,7 +5,7 @@ import { face, two } from '../../../story';
 import { K } from '../../words';
 import { begin, night, say } from './common';
 import { POST } from './place';
-import { book } from './post';
+import { desk } from './desk';
 import { AFTER } from './words';
 export const quiet: Step = {
   id: 'quiet',
@@ -19,6 +19,7 @@ export const quiet: Step = {
     const g = m.g,
       P = g.player,
       n = night(m);
+    if (n.keep.unread) await desk(m);
     n.busy = true;
     await m.guard(g.ui.fade(1, 0.6));
     P.crouching = false;
@@ -51,7 +52,6 @@ export const quiet: Step = {
         () => k.position,
       );
     await m.scene([
-      ...(n.keep.unread ? book(dp) : []),
       { cam: c.both, secs: 2.4, do: () => g.audio.play('line_ring', { pos: dp }) },
       say(AFTER.bamyan, { cam: d.b }),
       say(AFTER.quiet),
