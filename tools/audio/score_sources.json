@@ -1,0 +1,136 @@
+{
+ "baglama": {
+  "url": "https://cdn.freesound.org/previews/719/719281_15530819-hq.mp3",
+  "title": "Baglama_D1N",
+  "author": "fcerim",
+  "link": "https://freesound.org/s/719281/",
+  "licence": "CC0 1.0"
+ },
+ "tar": {
+  "url": "https://cdn.freesound.org/previews/200/200317_1-hq.mp3",
+  "title": "03-Tar-D4.wav",
+  "author": "--DeletedUser--",
+  "link": "https://freesound.org/s/200317/",
+  "licence": "CC0 1.0"
+ },
+ "gutbass": {
+  "url": "https://cdn.freesound.org/previews/567/567145_11200003-hq.mp3",
+  "title": "Double bass (gut stringed) pizzicato ponticello",
+  "author": "giac.biagi",
+  "link": "https://freesound.org/s/567145/",
+  "licence": "CC0 1.0"
+ },
+ "chess": {
+  "url": "https://cdn.freesound.org/previews/733/733927_15803939-hq.mp3",
+  "title": "Chess Pieces Move (Close)",
+  "author": "JJTaynos",
+  "link": "https://freesound.org/s/733927/",
+  "licence": "CC0 1.0"
+ },
+ "fingers": {
+  "url": "https://cdn.freesound.org/previews/486/486006_10284334-hq.mp3",
+  "title": "Wooden Table Finger Tapping",
+  "author": "Narooy",
+  "link": "https://freesound.org/s/486006/",
+  "licence": "CC0 1.0"
+ },
+ "notes": {
+  "url": "https://cdn.freesound.org/previews/538/538771_12003363-hq.mp3",
+  "title": "Manual banknote counting.mp3",
+  "author": "sounds-mp3",
+  "link": "https://freesound.org/s/538771/",
+  "licence": "CC0 1.0"
+ },
+ "notes2": {
+  "url": "https://cdn.freesound.org/previews/447/447458_6253486-hq.mp3",
+  "title": "paper money sound",
+  "author": "florianreichelt",
+  "link": "https://freesound.org/s/447458/",
+  "licence": "CC0 1.0"
+ },
+ "coins": {
+  "url": "https://cdn.freesound.org/previews/533/533766_11840679-hq.mp3",
+  "title": "Dropping Coins Into Hand 2.wav",
+  "author": "keatonmarek",
+  "link": "https://freesound.org/s/533766/",
+  "licence": "CC0 1.0"
+ },
+ "coins2": {
+  "url": "https://cdn.freesound.org/previews/425/425473_717697-hq.mp3",
+  "title": "Handling Money (coins)",
+  "author": "Nakhas",
+  "link": "https://freesound.org/s/425473/",
+  "licence": "CC0 1.0"
+ },
+ "woodpiece": {
+  "url": "https://cdn.freesound.org/previews/822/822567_71257-hq.mp3",
+  "title": "Small Wood Piece Sound",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/822567/",
+  "licence": "CC0 1.0"
+ },
+ "rubab_01": {
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_01)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "item": "a-gt-85",
+  "file": "RBB_01.flac"
+ },
+ "rubab_03": {
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_03)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "item": "a-gt-85",
+  "file": "RBB_03.flac"
+ },
+ "rubab_09": {
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_09)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "item": "a-gt-85",
+  "file": "RBB_09.flac"
+ },
+ "rubab_10": {
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_10)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "item": "a-gt-85",
+  "file": "RBB_10.flac"
+ },
+ "rubab_24": {
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_24)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "item": "a-gt-85",
+  "file": "RBB_24.flac"
+ },
+ "rubab_53": {
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_53)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "item": "a-gt-85",
+  "file": "RBB_53.flac"
+ },
+ "rubab_55": {
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_55)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "item": "a-gt-85",
+  "file": "RBB_55.flac"
+ },
+ "rubab_56": {
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_56)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "item": "a-gt-85",
+  "file": "RBB_56.flac"
+ }
+}
