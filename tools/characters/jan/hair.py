@@ -72,7 +72,7 @@ def volume(p):
     low = soft((0.036 - d[:, 2]) / 0.080)
     behind = soft((d[:, 1] - 0.03) / 0.05)
     corner = soft((np.abs(d[:, 0]) - 0.026) / 0.036) * soft((d[:, 2] - 0.030) / 0.035)  # round, not a box
-    return 0.016 - 0.007 * corner + 0.009 * top + 0.004 * top * front + 0.028 * low * (1 - 0.40 * behind - 0.45 * soft((0.015 - d[:, 1]) / 0.05)) + 0.008 * behind
+    return 0.016 - 0.007 * corner + 0.009 * top + 0.004 * top * front + 0.019 * low * (1 - 0.40 * behind - 0.45 * soft((0.015 - d[:, 1]) / 0.05)) + 0.008 * behind
 
 
 def comb(p, side):
@@ -215,12 +215,12 @@ def make(tree, points, faces, over, weights, names, seed=5):
         high, ahead = soft((roots[:, 2] - 1.66) / 0.07), soft((-0.035 - roots[:, 1]) / 0.035)
         end = np.where(roots[:, 1] > 0.03, 1.528, 1.545) + 0.009 * rng.normal(size=n) + (short[0] + (short[1] - short[0]) * rng.random(n)) * high + 0.03 * rng.random(n) ** 2
         phase = field(roots, 9, 3.1) * 6 + rng.normal(0, 0.30, n)
-        wave = np.clip(0.62 + 0.40 * field(roots, 20, 9.0), 0.3, 1.0) * loose
+        wave = np.clip(0.78 + 0.45 * field(roots, 20, 9.0), 0.4, 1.25) * loose
         tall = layer[0] + (layer[1] - layer[0]) * rng.random(n)
         near = 1 - soft((np.abs(roots[:, 0] - PART) - 0.004) / 0.022)
         tall = tall * (1 - 0.12 * near) * (1 - 0.10 * ahead * high)
         rise = (0.18 + 0.72 * np.maximum(ahead, near * soft((0.02 - roots[:, 1]) / 0.03)) * high) * rng.uniform(0.8, 1.15, n) if lift is None else np.full(n, lift)
-        lines, length = grow(skull, inside, roots, tall, end, phase, wave, rng.uniform(0.9, 1.9, n), rng.uniform(-0.8, 0.8, n), rng.uniform(0.125, 0.19, n), rng.normal(0, 0.11, n) * loose, rise, np.where(rng.random(n) < 0.22 * near, -0.6, 1), np.where(rng.random(n) < free, 0.0, 1.6))
+        lines, length = grow(skull, inside, roots, tall, end, phase, wave, rng.uniform(1.2, 2.7, n), rng.uniform(-0.8, 0.8, n), rng.uniform(0.125, 0.19, n), rng.normal(0, 0.11, n) * loose, rise, np.where(rng.random(n) < 0.22 * near, -0.6, 1), np.where(rng.random(n) < free, 0.0, 1.6))
         if reach:
             length = np.minimum(length, rng.integers(reach[0], reach[1], n))
         body = thick * rng.uniform(0.70, 1.25, n)
@@ -245,21 +245,22 @@ def make(tree, points, faces, over, weights, names, seed=5):
             H.append(dark * own[:, None] * np.interp(h, [0.1, 0.55, 1.0, 1.5], [0.42, 0.72, 1.06, 1.22]) * (0.55 + 0.45 * np.clip(cs[..., 0], 0, 1)) * np.interp(t, [0, 0.12, 0.3], [0.70, 0.88, 1.0]))
         P, A, S, N, T, W, K, H = (np.concatenate(x) for x in (P, A, S, N, T, W, K, H))
         bad = ((np.abs(P[..., 0]) < 0.062) & (P[..., 1] < -0.045) & (P[..., 2] < 1.668)).any(1)
-        q = ~bad
+        ear = ((np.abs(P[..., 0]) > 0.066) & (np.abs(P[..., 1] - 0.002) < 0.017) & (P[..., 2] > 1.585) & (P[..., 2] < 1.632)).any(1)  # most of it falls behind the ears
+        q = ~bad & ~(ear & (rng.random(len(P)) < (0.90 if cards > 1 else 1.0)))
         out.append(strips(skull, name, P[q], A[q], S[q], N[q], T[q], W[q], K[q], H[q], weights, names))
         print(name, n, "locks", q.sum(), "strips", q.sum() * (m - 1) * 2, "triangles")
 
     above = np.where((over > 10) | (points[faces].mean(1)[:, 1] > -0.02), over, -1)  # only fine strips grow at the line itself
-    lay("under", 0.0115, 130, 1, (0.15, 0.45), 0.012, 11, [0, 1, 4], 0.6, only=above, dark=0.75, lift=0.12)
+    lay("under", 0.0110, 145, 1, (0.40, 0.80), 0.012, 12, [0, 1, 4], 0.6, only=above, dark=0.9, lift=0.12)
     lay("edge", 0.0042, 300, 1, (0.20, 0.80), 0.0042, 7, [6], 1.5, only=np.where(over < 13, over, -1), reach=(8, 17), root=1.0, free=0.15)
     mid = points[faces].mean(1)
     angle = np.degrees(np.abs(np.arctan2(mid[:, 0], 0.004 - mid[:, 1])))
     lay("middle", 0.0048, 46, 1, (0.35, 0.80), 0.0045, 13, [2, 3, 6], 0.7, only=np.where((np.abs(mid[:, 0] - PART) < 0.016) & (mid[:, 1] < -0.045) & (over < 26), over, -1), reach=(22, 34), lift=0.95, root=0.9)
     lay("deep", 0.0165, 80, 3, (0.45, 0.75), 0.0095, 13, [0, 1, 2, 3], 1.0, (0.0, 0.06), above)
-    lay("locks", 0.0170, 82, 4, (0.80, 1.10), 0.0090, 18, [0, 2, 2, 3, 4, 5], 1.2, (0.0, 0.09), above)
+    lay("locks", 0.0145, 112, 3, (0.78, 1.10), 0.0072, 18, [0, 2, 2, 3, 4, 5], 1.2, (0.0, 0.09), above)
     aside = np.where((np.abs(mid[:, 0]) > 0.035) | (mid[:, 1] > -0.02), above, -1)
-    lay("loose", 0.0200, 42, 1, (0.92, 1.15), 0.0050, 16, [2, 3, 4], 1.3, (0.0, 0.10), aside)
-    lay("single", 0.0220, 20, 1, (0.90, 1.12), 0.0050, 18, [7], 1.3, (0.0, 0.10), aside)
+    lay("loose", 0.0150, 74, 1, (0.92, 1.20), 0.0034, 18, [2, 3, 4], 1.3, (0.0, 0.10), aside)
+    lay("single", 0.0180, 34, 1, (0.92, 1.25), 0.0050, 18, [7], 1.3, (0.0, 0.10), aside)
     lay("side", 0.0050, 54, 1, (0.06, 0.32), 0.0055, 7, [6], 0.8, only=np.where((angle > 38) & (angle < 92) & (over < 13), over, -1), reach=(7, 13), root=1.0, lift=0.05)  # flat on the skin before the ears
     return out
 

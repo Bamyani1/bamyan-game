@@ -70,7 +70,7 @@ class Head:
             faces = [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(len(a) - 1) for j in range(n)]
             e = solid("eye", (c + pts * dome * (r - 0.0002), faces, np.c_[np.repeat(a, n), np.tile(b, len(a))]), w, self.names)
             ang, v = np.repeat(a, n) * r, np.tile(b, len(a))
-            col = np.where((ang < 0.0060)[:, None], [0.030, 0.0128, 0.0064], [0.36, 0.305, 0.265])  # rays, veins and pupil are drawn by the material
+            col = np.where((ang < 0.0060)[:, None], [0.030, 0.0128, 0.0064], [0.27, 0.222, 0.190])  # rays, veins and pupil are drawn by the material
             # the upper lid and its lashes throw their shade on the ball, both corners lie deeper and redder
             q, (hi, lo) = e.points, self.lid[k]
             top, low = np.interp(q[:, 0], hi[:, 0], hi[:, 2]), np.interp(q[:, 0], lo[:, 0], lo[:, 2])
@@ -168,7 +168,7 @@ class Head:
 
 
 # where the hair begins: angle from the front, height on the head (degrees seen from the middle of the skull)
-LINE = np.array([[0, 29], [6, 31], [16, 32], [26, 30], [35, 25.5], [42, 20], [49, 14.5], [57, 8], [65, 1], [72, -4], [84, -9], [96, 6], [112, 4], [124, -14], [150, -30], [180, -34]])
+LINE = np.array([[0, 29], [6, 31], [16, 32], [26, 27.5], [35, 23.5], [42, 20], [49, 14.5], [57, 8], [65, 1], [72, -4], [84, -9], [96, 6], [112, 4], [124, -14], [150, -30], [180, -34]])
 MID = np.array([0.0, 0.004, 1.655])
 PART = 0.006
 SIZE, NAPE = 1.075, np.array([0.0, 0.008, 1.50])
@@ -192,7 +192,7 @@ def make(suit, body, spots, fine=2):
     h, rng = Head(suit, body, spots), np.random.default_rng(22)
     done = dict(skin=h.skin(fine), eye=h.eyes(fine), brow=h.lashes(rng), hair=hair(h))
     q = done["skin"][0].points  # under the hair the scalp swells, so that no sky shows between the locks
-    q += (q - MID) / np.linalg.norm(q - MID, axis=1, keepdims=True) * (0.90 * locks.volume(q) * soft((scalp(q)[2] - 9) / 22) * soft((q[:, 2] - MID[2] - 0.015) / 0.03))[:, None]
+    q += (q - MID) / np.linalg.norm(q - MID, axis=1, keepdims=True) * (0.80 * locks.volume(q) * soft((scalp(q)[2] - 9) / 22) * soft((q[:, 2] - MID[2] - 0.015) / 0.03))[:, None]
     for x in done["skin"][:1] + done["eye"] + done["brow"] + done["hair"]:  # the look has a larger head than the bare body
         x.points = NAPE + (x.points - NAPE) * (1 + (SIZE - 1) * soft((x.points[:, 2] - 1.44) / 0.07))[:, None]
     return done

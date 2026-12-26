@@ -69,7 +69,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       float weave = 0.0;
       #ifdef J_HAIR
-        diffuseColor.rgb *= vec3( 1.75, 1.6, 1.5 ) * clamp( pow( dot( diffuseColor.rgb / diffuse, vec3( 0.33 ) ) / 0.085, 0.75 ), 0.35, 1.7 ); /* single hairs stand out against each other */
+        diffuseColor.rgb *= vec3( 1.75, 1.6, 1.5 ) * clamp( pow( dot( diffuseColor.rgb / diffuse, vec3( 0.33 ) ) / 0.085, 0.5 ), 0.5, 1.45 ); /* single hairs stand out against each other */
         pBlur = smoothstep( 0.0005, 0.0022, length( fwidth( vViewPosition.xy ) ) ); /* a point of the screen holds many hairs: their light and colour run together, and the ragged ends go */
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * vec3( 0.15, 0.13, 0.125 ), 0.8 * pBlur ); diffuseColor.a = mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ) - 0.8 * smoothstep( 0.80, 0.94, vMapUv.y ) - 0.8 * ( 1.0 - smoothstep( 0.015, 0.05, vMapUv.y ) ), pBlur );
       #else
