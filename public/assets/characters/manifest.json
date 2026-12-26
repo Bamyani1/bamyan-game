@@ -748,8 +748,8 @@
    "materials": 4,
    "lod1": {
     "file": "jan_lod1.glb",
-    "triangles": 6525,
-    "sizeKB": 269
+    "triangles": 6524,
+    "sizeKB": 270
    }
   }
  },
