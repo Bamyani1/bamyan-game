@@ -359,5 +359,35 @@
   "author": "Sacha.Julien",
   "link": "https://freesound.org/s/724967/",
   "licence": "CC0 1.0"
+ },
+ "dough_punch": {
+  "url": "https://cdn.freesound.org/previews/172/172489_71257-hq.mp3",
+  "title": "Punching Dough.flac",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/172489/",
+  "licence": "CC0 1.0"
+ },
+ "kneading": {
+  "item": "aporee_26764_30871",
+  "file": "upload20141229153600.mp3",
+  "title": "Young Rui Zhen 舊永瑞珍 - Kneading the dough",
+  "author": "a recordist of radio aporee, see the link",
+  "link": "https://archive.org/details/aporee_26764_30871",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "anvil_a": {
+  "url": "https://cdn.freesound.org/previews/434/434339_6599148-hq.mp3",
+  "title": "Hammer hitting an anvil",
+  "author": "draftcraft",
+  "link": "https://freesound.org/s/434339/",
+  "licence": "CC0 1.0"
+ },
+ "smiths": {
+  "title": "METLImpt_Blacksmith hitting anvil with hammer; two",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_METAL",
+  "file": "IMPACT/METLImpt_Blacksmith hitting anvil with hammer; two_CS_USC.wav"
  }
 }

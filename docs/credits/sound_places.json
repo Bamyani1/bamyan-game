@@ -160,6 +160,22 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/dough_pat.m4a",
+  "title": "Punching Dough.flac",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/172489/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/dough_slap.m4a",
+  "title": "Young Rui Zhen 舊永瑞珍 - Kneading the dough",
+  "author": "a recordist of radio aporee, see the link",
+  "link": "https://archive.org/details/aporee_26764_30871",
+  "licence": "Public Domain Mark 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/dust_hiss.m4a",
   "title": "Desert binaural Wind.WAV",
   "author": "Benbojangles",
@@ -220,6 +236,22 @@
   "title": "Strong Wind 03.wav",
   "author": "Tim_Verberne",
   "link": "https://freesound.org/s/518090/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/hammer.m4a",
+  "title": "Hammer hitting an anvil",
+  "author": "draftcraft",
+  "link": "https://freesound.org/s/434339/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/hammer.m4a",
+  "title": "METLImpt_Blacksmith hitting anvil with hammer; two",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },

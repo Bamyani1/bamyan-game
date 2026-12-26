@@ -121,9 +121,30 @@ def flock_bells():
     bed('flock_bells', 44, -26, [(even(span('col_flock', 3, 48, 180), 2, .4), 0), (even(span('col_flock', 55, 48, 180), 2, .4)[:, ::-1], -2)], xf=4)
 
 
+# ---------- work and food: each take one whole blow, found by its first moment ----------
+def blow(k, t, d, lo=70, hi=17000, clean=0, tail=.12, look=.1):
+    s = max(0, t - .4); x = band(load(get(k), 1, s, t + d + .5), lo, hi); x = gate(x, clean, .02) if clean else x; e = max(0, edge(x, t - s, look) - n(.002)); return fade(x[e:e + n(d)], .0015, tail)
+def blows(name, T, lu, kbps=80, ceil=-3, **o): put(name, [blow(*q, **o) for q in T], lu, [], ceil=ceil, kbps=kbps)
+
+
+def dough_pat(): blows('dough_pat', [('dough_punch', t, .3) for t in (2.08, 4.25, 5.11, 6.07, 6.98, 8, 10.69, 11.14, 12.38, 12.77, 13.76, .9)], -18.4, lo=60)
+def dough_slap(): blows('dough_slap', [('kneading', t, .42) for t in (3.57, 9.48, 15.28, 21.2, 27.15, 33.07, 39.14, 45.1, 56.92, 62.9, 69.02, 75.03)], -14.2, lo=50, clean=1, tail=.2)
+def hammer():
+    """Two smiths at one anvil, eleven times about three seconds as they struck. The old film has no high tones: a bare anvil gives them back, strike by strike."""
+    T = []; A = [blow('anvil_a', t, .3, 5000, 18000, tail=.2) for t in (.21, 2.38, 4.16, 5.73, 10.49, 12.15, 13.76, 15.43, 16.99, 18.67)]; A = [a / np.abs(a).max() for a in A]
+    for a, b in ((7.73, 10.46), (10.48, 13.7), (13.72, 16.92), (17.66, 20.36), (24.15, 26.98), (27, 30.28), (30.3, 33.44), (33.46, 36.21), (36.23, 39.42), (39.44, 42.33), (42.35, 45.38)):
+        x = blow('smiths', a, b - a, 90, 12000, clean=.8, tail=.25); e = np.sqrt(np.convolve(flt(x, 'high', 800) ** 2, np.ones(441) / 441, 'same')); d = e[441:] / (e[:-441] + .05 * e.max()); y = x.copy(); t = 0
+        while t < len(d) - n(.2):
+            if d[t] > 2.2: q = t + int(np.argmax(e[t:t + n(.05)])) - 220; h = .22 * e[q:q + n(.06)].max() * A[(t + len(T)) % 10]; q = max(q, 0); m = min(len(h), len(y) - q); y[q:q + m] += h[:m]; t = q + n(.18)
+            else: t += 1
+        T.append(fade(y, .0015, .25))
+    put('hammer', T, -13.6, [], ceil=-3, kbps=96)
+
+
 
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
-            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',), flock_bells=('col_flock',))
+            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',), flock_bells=('col_flock',),
+    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
