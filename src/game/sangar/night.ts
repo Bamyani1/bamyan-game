@@ -117,14 +117,14 @@ const DOORS: [number, number][] = [
   [170, -221],
 ];
 /** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute in all. */
-const ROAD: Partial<Rules> = { hunt: 18, miss: 6, most: 3, hit: 3.6, react: 0.6, giveUp: false },
+const ROAD: Partial<Rules> = { hunt: 18, miss: 6, most: 3, react: 0.6, giveUp: false },
   /** the longer he stays in their eyes the surer they are, from so many seconds on: whoever gets behind a wall at once is only grazed */ HEAT: [
     number,
     Partial<Rules>,
   ][] = [
-    [0, { harm: 0.25, gap: 0.8 }],
-    [3, { harm: 0.55, gap: 0.5 }],
-    [6, { harm: 0.95, gap: 0.35 }],
+    [0, { hit: 1.8, harm: 0.2, gap: 1 }],
+    [3.5, { hit: 3.6, harm: 0.55, gap: 0.5 }],
+    [6.5, { hit: 3.6, harm: 0.95, gap: 0.35 }],
   ],
   /** metres within which everybody hears an alarm */ HEARD = 85,
   /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
@@ -357,6 +357,7 @@ export class Night {
   lookout(p: V3, yaw: number) {
     const m = this.m,
       g = m.g;
+    /* the very edge: further back the wall below hides him from the street */ p.set(60.5, p.y, -206);
     this.roof = p.clone();
     this.firm = false;
     const n = (this.mate = this.friend('mate', { x: p.x, y: p.y, z: p.z, yaw }));
@@ -447,7 +448,7 @@ export class Night {
   private warm(dt: number) {
     const h = this.heat;
     if (this.fight) return;
-    h.t = this.squad.angry && this.squad.alive.some((q) => q.sees) ? Math.min(9, h.t + dt) : Math.max(0, h.t - dt);
+    h.t = this.squad.angry && this.squad.alive.some((q) => q.sees) ? Math.min(9, h.t + dt) : Math.max(0, h.t - dt * 3);
     const i = HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0);
     if (i === h.i) return;
     h.i = i;

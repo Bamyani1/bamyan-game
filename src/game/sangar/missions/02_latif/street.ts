@@ -1,5 +1,5 @@
 import type { Person } from '../../../../actors/person';
-import { spot, type Spot } from '../../../kit';
+import type { Spot } from '../../../kit';
 import type { Run, Step } from '../../../run';
 import type { Night } from '../../night';
 import { flat, V } from '../../noise';
@@ -19,32 +19,38 @@ const CORNERS: [number, number][] = [
     [53, -209.4],
   ],
   /** the walled-up shop under the low roof; its stairs are inside */ STAIRS: [number, number] = [64.8, -206.6];
-/** On the street before the tea house, out of the light. */
+/** On the street before the tea house, past its platforms, out of the light. */
 function start(m: Run) {
-  const g = m.g,
-    d = spot(g, 'teahouse_door'),
-    x = d.x + Math.sin(d.yaw) * 1.8,
-    z = d.z + Math.cos(d.yaw) * 1.8;
-  m.put({ x, z, y: g.world.floorAt(x, z), yaw: 1.62 });
+  const [x, z] = [-32.5, -200.2];
+  m.put({ x, z, y: m.g.world.floorAt(x, z), yaw: 1.75 });
 }
 function beside(m: Run): Spot {
   const g = m.g,
     P = g.player.position,
     x = P.x + 1.8,
-    z = P.z + 1.1;
+    z = P.z - 1.2;
   return { x, z, y: g.world.floorAt(x, z, P.y + 0.6), yaw: 1.6 };
 }
-/** He goes ahead from corner to corner, looks back there and waits; whoever overtakes him has him run after. */
+/** He goes ahead from corner to corner, looks back there and waits. With Arman at his heels he runs. */
 async function leads(m: Run, r: Person, arm: Arm) {
-  const P = m.g.player.position;
-  for (const [x, z] of CORNERS) {
-    if (P.x > x + 3) continue;
+  const P = m.g.player.position,
+    last = CORNERS[CORNERS.length - 1];
+  for (const c of CORNERS) {
+    const [x, z] = c;
+    if (P.x > x + 3 && c !== last) continue;
+    let run = false,
+      go = true;
     r.faceTo(null);
-    await m.guard(r.walkTo(x, z, { run: P.x > r.position.x + 3, stop: 0.5 }));
+    await m.until(() => {
+      const near = P.x > r.position.x - 3;
+      if (go || (near && !run)) void r.walkTo(x, z, { run: (run = near), stop: 0.5 });
+      go = false;
+      return Math.hypot(r.position.x - x, r.position.z - z) < 0.8;
+    });
     r.faceTo(P);
-    if (x !== CORNERS[2][0]) await m.until(() => flat(P, r.position) < 6 || P.x > x);
+    if (c !== last) await m.until(() => flat(P, r.position) < 6 || P.x > x);
   }
-  /* here he holds him back with his arm, and looks at the light himself */ arm.sign = 'wait';
+  /* here he holds him back with his arm */ arm.sign = 'wait';
 }
 export const roof: Step = {
   id: 'roof',

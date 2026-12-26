@@ -13,7 +13,7 @@ import { CART } from './way_words';
 const LANE = { x: 78.5, z: -231, yaw: 0 },
   WAY = [
     [77.5, -221.5],
-    [70.5, -217.2],
+    [65.5, -219.4],
   ],
   DOOR: [number, number] = [52.1, -225.3],
   /** the cart before him, and its handles, m */ AHEAD = 1.35,
@@ -33,9 +33,11 @@ export function carter(m: Run, n: Night) {
   void Promise.all([g.assets.instance('props/hand_cart.glb'), g.assets.instance('props/sack_pile.glb')]).then(([c, s]) => {
     if (!c || m.over) return;
     if (s) {
-      s.position.y = 0.62;
-      s.scale.setScalar(0.62);
+      s.position.y = 0.6;
+      s.rotation.y = Math.PI / 2;
+      s.scale.setScalar(0.66);
       c.add(s);
+      s.updateMatrix();
     }
     c.visible = false;
     g.scene.add(c);
