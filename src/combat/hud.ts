@@ -52,7 +52,7 @@ const PLUS = [
     [-1, -1],
   ];
 /** The sign for a man who goes down: warm, but not blood. */
-const WARM = '#ffb13d',
+const WARM = '#ffa432',
   /** seconds the sign of a blow stands */ BLOW = 1.2;
 const LOAD: Pair = ['{R} loads', '{R} پر می‌کند'],
   NONE: Pair = ['No ammunition', 'مرمی خلاص است'];
@@ -199,9 +199,9 @@ export class Sign {
     this.gap += (wide - this.gap) * (1 - Math.exp(-30 * dt));
     const gap = Math.min(m * 0.8, Math.max(r * 0.16, this.gap)),
       col = G.blocked ? '#ff8f73' : G.foe ? '#ff7a62' : '#f3e9d4',
-      line = (f: () => void, w: number, c: string) => {
+      line = (f: () => void, w: number, c: string, edge = 0.13, dark = 0.6) => {
         for (const [d, o] of [
-          [r * w + r * 0.13, 'rgba(18,12,6,.6)'],
+          [r * w + r * edge, `rgba(18,12,6,${dark})`],
           [r * w, c],
         ] as const) {
           x.lineWidth = d;
@@ -323,7 +323,7 @@ export class Sign {
     this.danger(dt);
   }
   /** The new version: a fine cross in his eyes while he aims from the hip; a hit is four thin strokes that stand still; when he goes down they are wider, warmer and stay longer. */
-  private own(r: number, m: number, line: (f: () => void, w: number, c: string) => void) {
+  private own(r: number, m: number, line: (f: () => void, w: number, c: string, edge?: number, dark?: number) => void) {
     const G = this.war.guns,
       x = this.x,
       rays = (l: number[][], a: number, b: number, k = 1) => {
@@ -341,9 +341,9 @@ export class Sign {
       T = last ? 0.45 : 0.2;
     if (G.hitT >= T) return;
     x.globalAlpha = Math.min(1, (1 - G.hitT / T) * 2.2);
-    if (last) line(() => rays(SLANT, r * 0.5, r * 1.3, 0.7071), 0.15, WARM);
-    else line(() => rays(SLANT, r * 0.38, r * 0.86, 0.7071), 0.09, '#fff');
-    if (G.hitHead) line(() => rays(PLUS, r * 0.62, r * 0.82), last ? 0.12 : 0.09, last ? WARM : '#fff');
+    if (last) line(() => rays(SLANT, r * 0.5, r * 1.4, 0.7071), 0.19, WARM, 0.17, 0.85);
+    else line(() => rays(SLANT, r * 0.4, r * 0.95, 0.7071), 0.12, '#fff', 0.15, 0.8);
+    if (G.hitHead) line(() => rays(PLUS, r * 0.65, r * 0.9), last ? 0.16 : 0.12, last ? WARM : '#fff', 0.15, 0.8);
   }
   /** Round about him, seen from above, ahead is up: who takes aim at him, a heavy gun about to shoot, a grenade beside him, and where the bullet came from that struck him. */
   private danger(dt: number) {

@@ -140,6 +140,11 @@ def rifle(path):
         m = join(l)
         m['POSITION'] = m['POSITION'] / UNIT - PIVOT[k]
         r[k] = m
+    # the notch of the rear sight is wider and deeper than on the model, or the post would fill it
+    p = r['base']['POSITION']
+    n = (p[:, 2] > 43) & (p[:, 2] < 45) & (np.abs(p[:, 0]) < 0.35) & (p[:, 1] > 10.2)
+    p[n & (p[:, 1] < 10.55), 1] -= 0.3
+    p[n, 0] *= 2.3
     return g, r
 
 
@@ -162,7 +167,7 @@ def pictures(g):
         edge = np.clip(bend / 14 - 0.15, 0, 1)
         if m['name'] == 'Wood':
             t = np.clip(l / np.median(l), 0.55, 1.9)[..., None] ** 0.75
-            a = np.array([88, 60, 41]) * t * (1 + 0.045 * cloud[..., None]) + edge[..., None] * [38, 30, 22]
+            a = np.array([82, 58, 41]) * t * (1 + 0.045 * cloud[..., None]) + edge[..., None] * [38, 30, 22]
             rough = np.clip(rough * 0.55 + 82 + 10 * cloud, 90, 205)
             metal = metal * 0
         elif m['name'] in ('Metal', 'Mechanic', 'Magazine'):
@@ -421,6 +426,11 @@ def poses(gun, ak, rec):
         [(tip['point'], (0, 0, 0.5), U(-0.002, -0.02, 0.083), 1), (tip['thumb'], (0, 0, 0), (1.6, 3.4, -1), 0.3)],
         hold=(2, 0.35),
     )
+    m = out['grip'][0].copy()
+    m[:3, 3] += [-4.6, -1.6, 0]
+    v0 = out['grip'][1].copy()
+    v0[[k for f in FINGERS[1:] for k in c[f]]] *= 0.35
+    out['off'] = fit(right, m, v0, solid(-26, 26, bolt(0, 0)))
     # where the knob of the recorded gun lies in the recorded hand
     g = rec.g
     p = g.mesh('bolt_sniper_0')['POSITION']
@@ -453,28 +463,28 @@ def poses(gun, ak, rec):
 
 # ---------------------------------------------------------------- what happens when, seconds
 RATE = 60
-CUT = {'rest': (0, 0), 'shot': (0, 0.3), 'bolt': (0.4, 1.35), 'load': (1.5, 4.0), 'empty': (4.15, 7.45), 'away': (7.6, 7.95), 'draw': (8.1, 8.65), 'idle': (8.8, 9.6), 'blow': (9.75, 10.6)}
-LENGTH = 10.7
+CUT = {'rest': (0, 0), 'shot': (0, 0.3), 'bolt': (0.4, 1.35), 'load': (1.5, 4.0), 'empty': (4.15, 7.45), 'away': (7.6, 8.0), 'draw': (8.1, 8.85), 'idle': (8.95, 9.95), 'blow': (10.1, 11.0)}
+LENGTH = 11.1
 # the hand: until when it is where. `strip`: five new rounds come with it
 # fmt: off
 HAND = [
-    (0.4, 'grip'), (0.555, 'down'), (0.62, 'up'), (0.74, 'back'), (0.8, 'back'), (0.93, 'up'), (1.0, 'down'), (1.2, 'grip'),
-    (1.5, 'grip'), (1.7, 'down'), (1.78, 'up'), (1.91, 'back'), (1.94, 'back'), (2.3, 'pouch'), (2.34, 'pouch'), (2.7, 'over'), (2.77, 'hold'), (2.8, 'hold'), (3.08, 'press'), (3.11, 'press'), (3.42, 'back'), (3.44, 'back'), (3.57, 'up'), (3.65, 'down'), (3.9, 'grip'),
-    (4.15, 'grip'), (4.33, 'down'), (4.4, 'up'), (4.52, 'back'), (4.54, 'back'), (4.84, 'pouch'), (4.87, 'pouch'), (5.19, 'over'), (5.25, 'hold'), (5.27, 'hold'), (5.52, 'press'), (5.54, 'press'), (5.6, 'flick'), (5.86, 'pouch'), (5.89, 'pouch'), (6.2, 'over'), (6.26, 'hold'), (6.28, 'hold'), (6.53, 'press'), (6.55, 'press'), (6.83, 'back'), (6.85, 'back'), (6.98, 'up'), (7.06, 'down'), (7.33, 'grip'),
+    (0.4, 'grip'), (0.481, 'off'), (0.555, 'down'), (0.62, 'up'), (0.74, 'back'), (0.8, 'back'), (0.93, 'up'), (1.0, 'down'), (1.096, 'off'), (1.2, 'grip'),
+    (1.5, 'grip'), (1.604, 'off'), (1.7, 'down'), (1.78, 'up'), (1.91, 'back'), (1.94, 'back'), (2.3, 'pouch'), (2.34, 'pouch'), (2.7, 'over'), (2.77, 'hold'), (2.8, 'hold'), (3.08, 'press'), (3.11, 'press'), (3.42, 'back'), (3.44, 'back'), (3.57, 'up'), (3.65, 'down'), (3.77, 'off'), (3.9, 'grip'),
+    (4.15, 'grip'), (4.244, 'off'), (4.33, 'down'), (4.4, 'up'), (4.52, 'back'), (4.54, 'back'), (4.84, 'pouch'), (4.87, 'pouch'), (5.19, 'over'), (5.25, 'hold'), (5.27, 'hold'), (5.52, 'press'), (5.54, 'press'), (5.6, 'flick'), (5.86, 'pouch'), (5.89, 'pouch'), (6.2, 'over'), (6.26, 'hold'), (6.28, 'hold'), (6.53, 'press'), (6.55, 'press'), (6.83, 'back'), (6.85, 'back'), (6.98, 'up'), (7.06, 'down'), (7.19, 'off'), (7.33, 'grip'),
 ]
 STRIPS = [(2.32, 2.77, 2.8, 3.08, 3.5), (4.855, 5.25, 5.27, 5.52, 5.55), (5.875, 6.26, 6.28, 6.53, 6.91)]  # in his hand, in the guide, pressing from, to, flies off
-MOMENT = {'bolt': {'back': 0.74, 'eject': 0.72, 'shut': 1.0, 'free': 1.2}, 'load': {'back': 1.91, 'in': 2.77, 'full': 3.08, 'shut': 3.65, 'free': 3.95}, 'empty': {'back': 4.52, 'in': 5.25, 'half': 5.52, 'in2': 6.26, 'full': 6.53, 'shut': 7.06, 'free': 7.38}, 'draw': {'up': 8.5}, 'blow': {'hit': 9.86}}
+MOMENT = {'bolt': {'back': 0.74, 'eject': 0.72, 'shut': 1.0, 'free': 1.2}, 'load': {'back': 1.91, 'in': 2.77, 'full': 3.08, 'shut': 3.65, 'free': 3.95}, 'empty': {'back': 4.52, 'in': 5.25, 'half': 5.52, 'in2': 6.26, 'full': 6.53, 'shut': 7.06, 'free': 7.38}, 'draw': {'up': 8.6}, 'blow': {'hit': 10.22}}
 # knocks the gun gets from his hand: when, (place, turn in degrees) it is thrown by
 KNOCK = [(1.91, (0, 0, -9), (3, 0, 0)), (2.77, (0, -9, 0), (-5, 0, -3)), (3.06, (0, -13, 0), (-8, 0, -5)), (3.56, (0, 0, 10), (-5, 0, 0)), (3.65, (0, -6, 0), (0, 0, -9)), (4.52, (0, 0, -10), (3, 0, 0)), (5.25, (0, -9, 0), (-5, 0, -3)), (5.5, (0, -13, 0), (-8, 0, -5)), (6.26, (0, -9, 0), (-5, 0, -3)), (6.51, (0, -13, 0), (-8, 0, -5)), (6.97, (0, 0, 10), (-5, 0, 0)), (7.06, (0, -6, 0), (0, 0, -9))]
 # (recorded second, ours): how the gun itself rocks
-WARP = [[(0, 0), (0.4, 0.3)], [(0.4, 0.4), (0.67, 0.555), (0.73, 0.62), (0.93, 0.74), (1.2, 0.8), (1.33, 0.93), (1.53, 1.0), (2.0, 1.3)], [(3.87, 7.6), (4.2, 7.95)], [(4.2, 8.1), (4.4, 8.33), (4.74, 8.65)], [(4.74, 8.8), (5.53, 9.6)], [(5.535, 9.75), (5.6, 9.86), (5.8, 9.98), (6.5, 10.6)]]
-# the calm of a man who tips the rifle to look into it: (time, turn up, tilt)
-TIP = [(1.5, 0, 0), (1.95, 2, 5), (2.4, 5, 9), (3.1, 4, 8), (3.6, 1, 3), (3.9, 0, 0), (4.15, 0, 0), (4.55, 2, 5), (4.95, 5, 9), (5.5, 4, 8), (5.95, 5, 10), (6.5, 4, 8), (7.0, 1, 3), (7.33, 0, 0)]
+WARP = [[(0, 0), (0.4, 0.3)], [(0.4, 0.4), (0.67, 0.555), (0.73, 0.62), (0.93, 0.74), (1.2, 0.8), (1.33, 0.93), (1.53, 1.0), (2.0, 1.3)], [(3.86, 7.6), (4.2, 8.0), (4.2, 8.1), (4.4, 8.4), (4.74, 8.85)], [(4.74, 8.95), (5.53, 9.95)], [(5.53, 10.1), (5.6, 10.22), (5.8, 10.34), (6.5, 11.0)]]
+# the calm of a man who tips the rifle to look into it: (time, muzzle up, tilt, degrees; higher, units)
+TIP = [(0.4, 0, 0, 0), (0.62, -2, 2, 2.6), (0.8, -2.5, 4, 3.4), (1.0, -1, 1, 1.8), (1.33, 0, 0, 0), (1.5, 0, 0, 0), (1.95, 1, 5, 1), (2.4, 3, 9, 1.5), (3.1, 2, 8, 1), (3.6, 0, 3, 0.5), (3.9, 0, 0, 0), (4.15, 0, 0, 0), (4.55, 1, 5, 1), (4.95, 3, 9, 1.5), (5.5, 2, 8, 1), (5.95, 3, 10, 1.5), (6.5, 2, 8, 1), (7.0, 0, 3, 0.5), (7.33, 0, 0, 0)]
 # fmt: on
 SHOULDER = {'L': np.array([19.0, -5.0, -14.0]), 'R': np.array([-9.0, -4.0, -27.0])}
 ELBOW = {'L': np.array([0.5, -1.0, -0.1]), 'R': np.array([-0.75, -1.0, 0.0])}
 PLACE = np.array([0, 4.26, 0.36])  # of the gun, as in demo_ak.glb
-PARK = np.array([0, -40.0, -70.0])  # behind him: strip and rounds nobody sees
+PARK = np.array([0, -40.0, -70.0])  # behind him: a strip nobody sees
 
 ease = lambda x: np.clip(x, 0, 1) ** 3 * (10 - 15 * np.clip(x, 0, 1) + 6 * np.clip(x, 0, 1) ** 2)
 hit = lambda x: np.clip(x, 0, 1) ** 1.7  # speeds up until it knocks against something
@@ -485,6 +495,25 @@ def slerp(a, b, k):
     m = np.eye(4)
     m[:3, :3], m[:3, 3] = a[:3, :3] @ R.from_rotvec(d * k).as_matrix(), a[:3, 3] * (1 - k) + b[:3, 3] * k
     return m
+
+
+def leave(s, P):
+    """from the grip (0) over the open hand (1) to the knob (2), and back the same way"""
+    if s < 1:  # the fingers open first
+        m, v, w, k = slerp(P['grip'][0], P['off'][0], s**2), P['grip'][1], P['off'][1], np.sin(np.pi / 2 * min(1, 1.5 * s))
+    else:
+        x = s - 1
+        m, v, w, k = slerp(P['off'][0], P['down'][0], 1 - (1 - x) ** 1.6), P['off'][1], P['down'][1], x**2.5
+        m[0, 3] -= 3 * np.sin(np.pi * x)
+    v = v + (w - v) * k
+    if 'way' in P:  # what settling it on the rifle has changed
+        n = P['way']
+        i = min(int(s / 2 * (len(n) - 1)), len(n) - 2)
+        f = s / 2 * (len(n) - 1) - i
+        d = n[i] * (1 - f) + n[i + 1] * f
+        m[:3, 3] += d[0]
+        v = v + d[1:]
+    return m, v
 
 
 def travel(t, hand, P):
@@ -506,8 +535,11 @@ def travel(t, hand, P):
     if a + b == 'holdpress':
         k = 0.6 * ease(x) + 0.4 * hit(x)
     m, v = slerp(P[a][0], P[b][0], k), P[a][1] * (1 - k) + P[b][1] * k
+    way = ('grip', 'off', 'down')
+    if a != b and a in way and b in way:
+        m, v = leave(way.index(a) + (way.index(b) - way.index(a)) * x, P)
     s = np.sin(np.pi * x) ** 2
-    out = {'gripdown': (-2.2, 0.3, -0.6), 'downgrip': (-2.6, -0.4, -1.5), 'pressback': (-4, 3, 0), 'backpouch': (-4, 1, 2), 'pouchover': (-5, 5, 3), 'flickpouch': (-5, 3, 2)}.get(a + b)
+    out = {'pressback': (-4, 3, 0), 'backpouch': (-4, 1, 2), 'pouchover': (-5, 5, 3), 'flickpouch': (-5, 3, 2)}.get(a + b)
     if out:
         m[:3, 3] += np.array(out) * s
         v = v * (1 - 0.3 * s)
@@ -528,17 +560,15 @@ def rocking(rec, times):
         v = np.c_[R.from_matrix(m[:, :3, :3]).as_rotvec(), m[:, :3, 3]]
         if l is not WARP[0]:  # it was drawn in straight lines from pose to pose
             v = gaussian_filter(v, (18, 0), mode='nearest')
-        if l is WARP[1]:
-            edge = np.clip(np.minimum(fine - u[0], u[-1] - fine) / 0.06, 0, 1)[:, None]
-            v *= edge
+            v *= ease(np.minimum(fine - u[0], u[-1] - fine) / 0.05)[:, None]
         z = np.stack([np.interp(times[h], fine, v[:, k]) for k in range(6)], 1)
         out[h, :3, :3], out[h, :3, 3] = R.from_rotvec(z[:, :3]).as_matrix(), z[:, 3:]
-    t, up, tilt = np.array(TIP).T
+    t, up, tilt, high = np.array(TIP).T
     from scipy.interpolate import PchipInterpolator
 
     inside = (times >= t[0]) & (times <= t[-1])
     e = np.zeros((len(times), 6))
-    e[inside, 3], e[inside, 5] = -PchipInterpolator(t, up)(times[inside]), PchipInterpolator(t, tilt)(times[inside])
+    e[inside, 1], e[inside, 3], e[inside, 5] = (PchipInterpolator(t, k)(times[inside]) for k in (high, -up, tilt))
     for when, p, r in KNOCK:
         x = np.clip(times - when + 0.015, 0, None)
         swing = np.exp(-13 * x) * np.sin(24 * x) / 10 * (x < 0.5)
@@ -554,7 +584,8 @@ def strips(t, hand, P):
     parked[:3, 3] = PARK
     stand = np.eye(4)
     stand[:3, 3] = TOP / UNIT
-    clip = rounds_ = parked
+    clip, rounds_ = parked, stand.copy()
+    rounds_[1, 3] += AIR - 4  # down in the magazine
     for take, seat, a, b, off in STRIPS:
         if take <= t < seat:
             m = travel(t, hand, P)[0]
@@ -566,8 +597,7 @@ def strips(t, hand, P):
                 x = t - off
                 clip[:3, 3] += [-170 * x, 190 * x - 574 * x * x, -30 * x]
                 clip[:3, :3] = R.from_rotvec(np.array([4, -3, 11]) * x).as_matrix()
-            if t > b + 0.35:
-                rounds_ = parked
+            rounds_[1, 3] -= 4 * ease((t - b - 0.32) / 0.16)
     return clip, rounds_
 
 
@@ -611,6 +641,13 @@ def moves(gun, ak, rec):
     P['over'] = (P['hold'][0].copy(), P['hold'][1])
     P['over'][0][:3, 3] += [-0.6, 3.2, -0.4]
     P['over'][0][:3, :3] = spin('z', 7) @ P['over'][0][:3, :3]
+    rifle_ = Solid([(gun[k]['POSITION'] + PIVOT[k], gun[k]['tri']) for k in ('base', 'mag', 'trigger')], (-20, -16, -26), (16, 24, 26))
+    way = np.zeros((21, 1 + len(right.up), 3))
+    for i in range(1, 20):
+        m, v = leave(i / 10, P)
+        q, u, _ = fit(right, m, v, rifle_, loose_=2, hold=(6, 0.02), steps=25)
+        way[i, 0], way[i, 1:] = q[:3, 3] - m[:3, 3], u - v
+    P['way'] = way
     P['pouch'] = (lay((-15, -24, -14), (0.1, -0.85, 0.5), (0.6, 0.45, 0.6)), P['hold'][1])
     n = int(LENGTH * RATE) + 1
     times = np.arange(n) / RATE

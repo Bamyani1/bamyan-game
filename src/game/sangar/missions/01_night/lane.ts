@@ -11,6 +11,7 @@ import { flat, Noise } from '../../noise';
 import { LANE, MEN } from './place';
 import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
+import { hardy } from './lane_fists';
 import { KEYS, LOST, MEN_SAY, NAME, SAY } from './lane_words';
 import { at, begin, chat, goal, near, night, soon } from './night';
 type Look = ConstructorParameters<typeof Man>[1];
@@ -34,6 +35,7 @@ export function ready(m: Run): Lane {
     l: Lane = { men: squad.men, squad, noise, lamp };
   m.after(() => noise.clear());
   (lamp.car as unknown as { beam: boolean }).beam = false;
+  /* the goal already names it */ g.ui.unmark(LAMP.id);
   MEN.forEach((q, i) => {
     const { model, look } = rank('soldier', i),
       k = new Man(squad, model as Look, look, [q]);
@@ -51,6 +53,7 @@ export function ready(m: Run): Lane {
 /** Seconds between two times that one of them is sent at him, and until the second one follows the first. */
 const AGAIN = 1,
   SECOND = 3.5,
+  /** so long he stands against both */ PAIR = 5,
   /** the lane without the lamp, and beside its light */ DARK = 0.12,
   DIM = 0.35;
 async function fight(m: Run, l: Lane) {
@@ -69,6 +72,8 @@ async function fight(m: Run, l: Lane) {
   m.after(gone, true);
   let known = -1,
     struck = false,
+    heard = false,
+    both = 0,
     dog: Man | null = null;
   const sent = new Map<Man, number>();
   const blow = () => {
@@ -85,6 +90,7 @@ async function fight(m: Run, l: Lane) {
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
+  hardy(m, S.men);
   n.lights.busy = true;
   n.lights.onFound = (_, p) => S.raise(p);
   n.lights.onCut = () => {
@@ -127,7 +133,9 @@ async function fight(m: Run, l: Lane) {
   m.mark('goal', () => lamp.lens, 'objective', NAME.lamp);
   m.after(
     W.onNoise((_, _loud, by) => {
-      if (by === W.me && known < 0 && !lamp.cut) chat(m, MEN_SAY.shot);
+      if (by !== W.me || heard || known >= 0 || lamp.cut) return;
+      heard = true;
+      chat(m, MEN_SAY.shot);
     }),
     true,
   );
@@ -165,9 +173,11 @@ async function fight(m: Run, l: Lane) {
       sent.set(k, g.time);
       h.take('press');
     });
-    /* Gorgak takes the second one off his back, and the last one only when it goes badly */ if (!dog && known >= 0) {
-      const k = up[up.length - 1];
-      if (up.length > 1 ? flat(k.pos, P.position) < 6 : k && P.health < P.maxHealth * 0.35) {
+    /* for a moment he has both on him, then Gorgak takes the second one; the last one only when it goes badly */ if (!dog && known >= 0) {
+      const k = up[up.length - 1],
+        weak = P.health < P.maxHealth * (up.length > 1 ? 0.5 : 0.35);
+      both = up.length > 1 && flat(k.pos, P.position) < 3 ? both + dt : 0;
+      if (k && (weak || both > PAIR) && flat(k.pos, P.position) < 12) {
         dog = k;
         void n.dog.seize(k.n).then(() => n.dog.heel());
         chat(m, MEN_SAY.dog);
