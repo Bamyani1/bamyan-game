@@ -544,6 +544,10 @@ async function leaving(m: Run) {
     g.audio.play('load_down', { pos: q.o.position, vol: 0.7 });
   };
   m.each(() => {
+    for (const { n } of men.folk) {
+      /* the player is far away, so the dam under them is only drawn and cannot carry them */ n.through = 1;
+      n.floor = W.floorAt(n.position.x, n.position.z, n.position.y + 0.6);
+    }
     for (const q of guns) if (!q.down && flat(q.s.n.position, heap) < 3.4) lay(q);
   });
   void P.play(null);
