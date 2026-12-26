@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { G, SOLID } from '../core/physics';
 import type { Game, NpcModel, NpcSpawn, Vehicle } from '../core/types';
 import type { Nav } from './nav';
+import { strap } from '../combat/sling';
 import { coats, Rig, character, library, type Limp, type PlayOpts, dyed, seated, socks } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
 import { Steps, steps, type Store } from './steps';
+import { Sets } from './sets';
 import { FACES, roleOf, type Look } from './cast';
 import { being } from './people';
 import { things } from './things';
@@ -14,6 +16,7 @@ import type { Hold } from './hold';
 import { Ride } from './ride';
 import { even } from './even';
 import { senses } from './mind';
+import { chief, Hide } from './hide';
 
 const _v = new THREE.Vector3(),
   _w = new THREE.Vector3(),
@@ -620,6 +623,10 @@ export class Person implements FighterNpc {
   private token = {};
   private pendingAnim: [string, PlayOpts] | null = null;
   private lookP = 0;
+  private lowDown(r: Rig) {
+    return r.crouch > 0.5 || (r.stepping && !!r.steps?.ducks);
+  }
+  /** while he hides beside the hero */ private hide: Hide | null = null;
   private lookYw = 0;
   look: THREE.Vector3 | null = null;
   private acc = 0;
@@ -661,6 +668,7 @@ export class Person implements FighterNpc {
     car: Vehicle | null;
   } | null = null;
   held: { o: THREE.Object3D; k: 'R_Hand' | 'Spine2' | 'both' | 'shaft'; off: THREE.Matrix4 } | null = null;
+  private sling?: THREE.Mesh;
   /** On the bed of a moving truck: gives his place and returns where he looks. */ aboard: ((p: THREE.Vector3) => number) | null = null;
   carry = 0;
   /** seconds for which walls do not hold him: through a door */ through = 0;
@@ -720,15 +728,14 @@ export class Person implements FighterNpc {
         g.engine.adopt(this.root);
         r.onStep = () => {
           const v = this.speed,
-            duck = r.steps?.s.only('crouch');
+            low = r.kneel > 0.5 || this.lowDown(r);
           if (this.camD < 25)
             g.emit('footstep', {
               pos: this.position.clone(),
               surface: g.world.surfaceAt(this.position.x, this.position.z),
               run: v > 2.4,
               player: false,
-              gait:
-                r.crouch > 0.5 || r.kneel > 0.5 || (r.stepping && !!duck && r.steps!.allow === duck) ? 'crouch' : v > 5 ? 'sprint' : v > 2.4 ? 'run' : 'walk',
+              gait: low ? 'crouch' : v > 5 ? 'sprint' : v > 2.4 ? 'run' : 'walk',
             });
         };
         const how = being(tint)?.how,
@@ -749,6 +756,7 @@ export class Person implements FighterNpc {
         Object.assign(r, look.way);
         r.heading = this.yaw;
         /* main characters hold still for their close-ups */ if (this.pendingAnim) {
+          this.seat(this.pendingAnim[0]);
           r.play(this.pendingAnim[0], { ...this.pendingAnim[1], fade: 0.01 });
           this.pendingAnim = null;
         }
@@ -762,8 +770,10 @@ export class Person implements FighterNpc {
       this.err = null;
       this.loopC = clip && o.loop ? [clip, o] : null;
     }
+    const was = this.sat;
+    if (!o.upper) this.sinkT = 0;
     if (!clip) {
-      this.rig?.stop();
+      if (this.rig && !(was && this.rig.playing('sit_ground') && this.settles && this.getUp(this.rig))) this.rig.stop();
       this.busy = this.sat = false;
       this.lap();
       this.pendingAnim = null;
@@ -776,11 +786,40 @@ export class Person implements FighterNpc {
       this.pendingAnim = [clip, o];
       return Promise.resolve();
     }
+    if (!o.upper) this.seat(clip);
     const me = (this.token = {});
-    const loop = o.loop ?? this.rig.lib.get(clip).loop;
+    const loop = o.loop ?? this.rig.lib.get(clip).loop,
+      down = clip === 'sit_ground' && loop && !was && this.settles && this.rig.lib.clips.get('to_ground');
+    if (down) {
+      this.sinkT = down.dur / 1.25 - 0.45;
+      return this.rig.play(down.name, { speed: 1.25, fade: 0.25, hold: true });
+    }
     return this.rig.play(clip, { ...o, fade: 0.3, fadeOut: 0.3 }).then(() => {
       if (!loop && this.token === me) this.busy = false;
     });
+  }
+  /** seconds until he sits */ private sinkT = 0;
+  /** seconds since he was put where he is, and where that was at the last picture */ private here = 0;
+  private hereAt = new THREE.Vector3();
+  /** He is seen, and has not just been put there: he sits down and gets up as people do. */
+  private get settles() {
+    return this.here > 1.5 && this.camD < 25 && this.root.visible && !/^(woman|girl)/.test(this.model) && this.hereAt.distanceTo(this.position) < 0.8;
+  }
+  private getUp(r: Rig) {
+    if (!r.lib.clips.has('from_ground')) return false;
+    const z = 0.2 * r.tall;
+    this.position.x += Math.sin(this.yaw) * z * r.bs;
+    this.position.z += Math.cos(this.yaw) * z * r.bs;
+    r.leaves(z);
+    void r.play('from_ground', { from: 0.3, speed: 1.5, fade: 0.3, fadeOut: 0.4, z: -z });
+    this.stun = Math.max(this.stun, 1.25);
+    return true;
+  }
+  /** Who only sits there has a knee up now and then; people of a story eat and pour tea, so their legs are crossed. */
+  private seat(clip: string) {
+    const w = this.seed * 4;
+    if (clip === 'sit_chair') this.rig!.sits = w % 1 < 0.5 && !/^(woman|girl)/.test(this.model) ? '_b' : '';
+    else this.rig!.sits = /^(woman|girl)/.test(this.model) ? '_w' : this.act || !(this.ambient || this.hostile) || w < 2 ? '' : w < 3 ? '_c' : '_d';
   }
   private lapOn: 0 | 1 | 2 = 0;
   /** until the skirt is laid over her knees: not before she sits */ private coverT = -1;
@@ -883,31 +922,9 @@ export class Person implements FighterNpc {
       this.idleT = 18 + Math.random() * 40;
       if (!m.hands) void r.play(pickOne(['scratch', 'dust_off', 'shrug']), { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 });
     }
-    /* cross-legged: the hands lie on the shins, not on the knees with the elbows spread */
-    const lap = !this.act && !this.held && !scared && this.downT <= 0 && this.loopC?.[0] === 'sit_ground' && this.sat;
-    this.lapW = Math.max(0, Math.min(1, this.lapW + (lap ? dt * 1.6 : -dt * 3)));
-    if (this.lapW > 0) {
-      r.local('Pelvis', _v);
-      const near = this.seed * 0.06;
-      for (let i = 0; i < 2; i++) {
-        const o = r.palms[i],
-          x = i ? -1 : 1;
-        o.p.set(_v.x + x * (0.09 + near + (i ? 0.03 : 0)), _v.y + 0.18 + (i ? 0.0 : 0.012), _v.z + 0.31 - (i ? 0.03 : 0));
-        o.f.set(-x * 0.62, -0.18, 0.76).normalize();
-        o.n.set(0, -1, -0.15).normalize();
-        o.dir = 1;
-        o.grip = 0.4;
-        o.w = this.lapW;
-        o.elbow = ELBOW[i + 2];
-      }
-      this.lapHeld = true;
-      r.bend = (0.1 + 0.12 * this.seed) * this.lapW;
-      /* nobody sits this straight for long */ return;
-    }
-    if (this.lapHeld) {
-      this.lapHeld = false;
-      if (!this.act) r.palms[0].w = r.palms[1].w = r.bend = 0;
-      r.palms[0].elbow = r.palms[1].elbow = undefined;
+    /* who eats or works sits cross-legged */ if (/[cd]/.test(r.sits) && this.sat && (this.act || this.held)) {
+      r.sits = '';
+      if (this.loopC) void r.play(this.loopC[0], { ...this.loopC[1], fade: 0.6 });
     }
     if (!m.hands || (this.story && !this.ambient && !this.poised)) return;
     const on = free && (m.hands === 1 ? this.speed < 1.6 : this.speed < 0.25);
@@ -957,8 +974,6 @@ export class Person implements FighterNpc {
   private held2 = false;
   /** somebody of the story with a way of standing of his own (people.ts) */ private poised = false;
   /** what he is known by follows his bones */ private worn: ((r: Rig) => void) | null = null;
-  private lapW = 0;
-  private lapHeld = false;
   private heart = 0;
   private hw = 0;
   // Where he looks: a stranger gets a glance, not a stare.
@@ -1910,6 +1925,9 @@ export class Person implements FighterNpc {
       pos = this.position;
     this.n++;
     this.camD = pos.distanceTo(g.camera.position);
+    this.here = this.hereAt.distanceTo(pos) > 0.8 ? 0 : this.here + dt;
+    this.hereAt.copy(pos);
+    if (this.sinkT > 0 && (this.sinkT -= dt) <= 0) void this.rig?.play('sit_ground', { loop: true, fade: 0.5 });
     const near = this.camD < 45;
     this.stun = Math.max(0, this.stun - dt);
     this.heedT -= dt;
@@ -2286,7 +2304,8 @@ export class Person implements FighterNpc {
       on = !!this.store && D < (r.steps ? 17 : 15) && !this.sat && !this.down && !this.gone && r.walk !== 'walk_old';
     if (on && !L.has(this) && L.size < (this.hostile || this.story ? 12 : 7)) {
       L.add(this);
-      r.steps ??= new Steps(this.store!);
+      r.steps ??= new Sets(this.store!);
+      if (r.steps.quick === 1) r.steps.quick = 0.94 + 0.12 * Math.random();
       r.foresee = this.foresee;
       r.steps.every = this.sharp ? 0.12 : 0.2;
     } else if (!on && L.delete(this)) r.stepping = false;
@@ -2373,17 +2392,36 @@ export class Person implements FighterNpc {
     const heed = this.heedT > 0;
     let at = heed ? this.heedP : this.look;
     if (!at && typeof P?.x === 'number' && !scared && ((this.story && this.position.distanceTo(P) < 5.5) || (!this.story && this.notices(P, this.acc)))) at = P;
-    if (at && !this.down && this.downT <= 0) {
+    /* a friend who hides beside him looks about, at what is to be feared, and now and then at him */
+    const hides =
+        !!chief && this.story && !this.hostile && !scared && !this.down && this.downT <= 0 && !this.sat && D < 18 && this.duckT <= 0 && this.lowDown(r),
+      H = hides ? (this.hide ??= new Hide()) : null;
+    if (H) {
+      H.follow(this.acc, { on: true, still: this.speed < 0.15, turns: 0 }, chief!);
+      if (!this.look && !heed) at = H.at ?? (at === P && Math.sin(g.time * 0.6 + this.seed * 20) > 0.6 ? P : null);
+    }
+    if (H || this.hide) {
+      r.shiftX = H?.x ?? 0;
+      r.shiftY = H ? H.y - 0.05 * H.duck : 0;
+      r.vital.duck = H?.duck ?? 0;
+      if (!H) this.hide = null;
+    }
+    if (H && !at) {
+      hy = H.yaw;
+      hp = H.pitch + 0.2 * (1 - H.duck);
+    } else if (at && !this.down && this.downT <= 0) {
       hy = wrap(Math.atan2(at.x - this.position.x, at.z - this.position.z) - this.yaw);
       hp = Math.atan2(at.y - this.position.y, Math.max(0.8, Math.hypot(at.x - this.position.x, at.z - this.position.z)));
       if (Math.abs(hy) > (heed ? 2.6 : 1.75)) hy = hp = 0;
       /* a call from behind: over the shoulder */ hy = Math.max(-1.1, Math.min(1.1, hy));
     }
-    this.lookYw += (hy - this.lookYw) * e(4);
-    this.lookP += (Math.max(-0.4, Math.min(0.4, hp)) - this.lookP) * e(4);
+    const some = H ? 1 - 0.8 * H.hush : 1;
+    this.lookYw += (hy * some - this.lookYw) * e(4);
+    this.lookP += (Math.max(-0.4, Math.min(0.4, hp * some)) - this.lookP) * e(4);
     r.lookYaw = this.lookYw;
     r.lookPitch = this.lookP;
-    const ik = D < 16 * by && !this.sat && this.downT <= 0 && this.vy === 0 && Math.abs(this.position.y - this.gy) < 0.3 ? 1 : 0;
+    /* on a floor that he is told and that carries nobody, a ray finds the ground below it */ const told = this.floor !== null && this.through > 0,
+      ik = !told && D < 16 * by && !this.sat && this.downT <= 0 && this.vy === 0 && Math.abs(this.position.y - this.gy) < 0.3 ? 1 : 0;
     r.ikOn += (ik - r.ikOn) * e(8);
     if (r.ikOn > 0.05 || (r.kneel > 0.05 && D < 16 * by)) {
       const s = Math.sin(this.yaw),
@@ -2420,6 +2458,13 @@ export class Person implements FighterNpc {
       if (h.k === 'both') r.hold(h.o, 0.06, 0.05);
       else if (h.k === 'shaft') r.shaft(h.o, r.playing('work_dig'));
       else r.inHand(h.o, h.k, h.off);
+    }
+    const s = h?.k === 'Spine2' ? (h.o.userData.strap as THREE.Mesh | undefined) : undefined;
+    if (s !== this.sling) {
+      if (this.sling) this.sling.visible = false;
+      if (s) strap(r, s, h!.off);
+      if (s) s.visible = true;
+      this.sling = s;
     }
   }
 }

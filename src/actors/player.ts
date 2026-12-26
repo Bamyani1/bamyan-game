@@ -11,9 +11,10 @@ import { HURT, PACK, heroFile, wears } from './jan';
 import { JanDay } from './jan_day';
 import { CAST, type Who } from './cast';
 import { apparel, type Person } from './person';
-import { coats, Rig, character, dyed, type CharDef, type Limp } from './rig';
+import { coats, Rig, character, dyed, SETTLE, type CharDef, type Limp } from './rig';
 import { carAt, chin, settle, shared, shoved, standOff, strikeTime, velOf, type FighterNpc } from './shared';
 import { Steps, ease as spring, steps, turn } from './steps';
+import { Sets } from './sets';
 import { Board, type Cabin, openDoor } from './board';
 import type { Closer } from '../fight/close';
 import { wool } from './winter';
@@ -208,7 +209,7 @@ export class Hero implements PlayerApi {
     const r = (this.rig = new Rig(def, lib, this.root));
     if (this.g.q.get('scarf') === 'up') wears([...r.full, ...r.low], { up: true }); /* over his nose, to look at it */
     if (st) {
-      r.steps = new Steps(st);
+      r.steps = new Sets(st);
       r.foresee = this.foresee;
     }
     this.watch(r);
@@ -400,6 +401,9 @@ export class Hero implements PlayerApi {
     this.over.hang = null;
     if (yaw !== undefined) this.yaw = yaw;
     this.go.at = -9;
+    this.fresh = 0.3;
+    if (this.riseT > 0) this.rig?.stop(undefined, 0.1);
+    this.riseT = 0;
     /* a turn he had begun is forgotten */ this.velocity.set(0, 0, 0);
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true);
     this.root.position.copy(this.p);
@@ -450,20 +454,23 @@ export class Hero implements PlayerApi {
     this.locked = !on;
   }
   private locked = false;
-  play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number } = {}) {
+  /** `before`: he stands with his back to the seat, else he is where it is. */
+  play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number; before?: boolean } = {}) {
     if (!this.rig) return Promise.resolve();
     if (!clip) {
       const r = this.rig,
-        up = this.sitting;
+        up = this.sitting,
+        there = this.sinkT <= 0;
       this.sitting = null;
       this.sinkT = 0;
       if (up && !this.riding && this.state !== 'dead') {
-        /* up through a squat, or straight up from a seat */ if (up === 'sit_ground') {
-          void r.play('squat', { fade: 0.36, hold: true });
-          this.riseT = 0.46;
-        } else r.stop(undefined, 0.5);
-        this.stun = Math.max(this.stun, up === 'sit_ground' ? 0.85 : 0.4);
+        if (there && (up === 'sit_ground' || this.behind)) this.getUp(r, up === 'sit_ground');
+        else {
+          r.stop(undefined, 0.5);
+          this.stun = Math.max(this.stun, 0.4);
+        }
       } else r.stop();
+      this.behind = false;
       this.busy = false;
       this.stance = false;
       return Promise.resolve();
@@ -481,9 +488,14 @@ export class Hero implements PlayerApi {
       this.sinkT = 0;
       if (this.sitting && was !== clip) {
         this.token = {};
-        if (clip === 'sit_ground') {
-          this.sinkT = 0.44;
-          return this.rig.play('squat', { fade: 0.46, hold: true });
+        this.rig.sits = '';
+        this.behind = !!o.before;
+        const down = this.rig.lib.clips.get(clip === 'sit_ground' ? 'to_ground' : 'to_chair');
+        /* somebody has just put him there: he sits already */ if (this.fresh > 0) return this.rig.play(clip, { ...o, fade: 0.01, z: this.behind ? this.back : 0 });
+        if (down && (clip === 'sit_ground' || this.behind)) {
+          const from = this.low > 0.5 && !this.behind ? 0.6 : 0;
+          this.sinkT = (down.dur - from) / 1.25 - 0.45;
+          return this.rig.play(down.name, { from, speed: 1.25, fade: from ? 0.4 : 0.25, hold: true });
         }
         return this.rig.play(clip, { ...o, fade: 0.55 });
       }
@@ -496,13 +508,37 @@ export class Hero implements PlayerApi {
   private token = {};
   /** what he sits on now, and the time until he goes on from the squat between standing and sitting */ sitting: 'sit_ground' | 'sit_chair' | null = null;
   private sinkT = 0;
+  /** his seat is behind the place where he stands */ private behind = false;
+  private get back() {
+    return -0.4 * this.rig!.tall;
+  }
+  /** put somewhere else a moment ago, seconds left */ private fresh = 0;
+  /** From the ground over one hand and his feet, and he stands a little ahead of where he sat; from a seat straight up. */
+  private getUp(r: Rig, ground: boolean) {
+    const s = 0.2 * r.tall,
+      d = s * r.bs,
+      x = this.p.x + Math.sin(this.yaw) * d,
+      z = this.p.z + Math.cos(this.yaw) * d,
+      y = this.g.world.floorAt(x, z, this.p.y + 0.4);
+    const hit = (h: number) =>
+      this.g.physics.raycast(_v.set(this.p.x, this.p.y + h, this.p.z), _w.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), d + R + 0.05, SOLID | G.PROP | G.VEHICLE | G.NPC);
+    let ahead = 0;
+    if (ground && this.ground && Math.abs(y - this.p.y) < 0.15 && !hit(0.35) && !hit(1.2)) {
+      this.place(x, y, z, this.yaw);
+      r.leaves(s);
+      ahead = -s;
+    }
+    void r.play(ground ? 'from_ground' : 'from_chair', { from: ground ? 0.3 : 0.1, speed: ground ? 1.5 : 1.25, fade: 0.3, hold: true, z: ahead });
+    this.riseT = ground ? 1.5 : 1.05;
+    this.stun = Math.max(this.stun, this.riseT - 0.2);
+  }
   /** seconds until he stands after sitting on the ground */ riseT = 0;
   /** Somebody else has his body: he does not sit any more, whatever clip that one plays. */
   unseat() {
     this.sitting = null;
     this.sinkT = this.riseT = 0;
     this.reach.rests = false;
-    for (const k of ['squat', 'sit_ground', 'sit_chair']) this.rig?.let(k, 0.25);
+    for (const k of [...SETTLE, 'sit_ground', 'sit_chair']) this.rig?.let(k, 0.25);
   }
   damage(n: number, from?: THREE.Vector3) {
     if (this.state === 'dead' || n <= 0 || this.g.q.has('god')) return;
@@ -1517,18 +1553,8 @@ export class Hero implements PlayerApi {
       this.g.emit('body:fall', { pos: this.position.clone() });
       this.camera.shake(0.35, 0.2);
     }
-    if (this.riseT > 0 && this.rig) {
-      /* one hand pushes him up from the ground */ const o = this.rig.palms[1],
-        w = Math.sin(Math.PI * Math.min(1, (0.5 - this.riseT) / 0.5));
-      o.p.set(-0.3, 0.05, -0.08);
-      o.f.set(-0.5, -0.1, 0.85).normalize();
-      o.n.set(0, -1, 0);
-      o.dir = 1;
-      o.grip = 0.05;
-      o.w = w;
-      this.rig.bow(0.3 * w);
-    }
-    if (this.sinkT > 0 && (this.sinkT -= dt) <= 0 && this.sitting) void this.rig?.play('sit_ground', { loop: true, fade: 0.55 });
+    this.fresh -= dt;
+    if (this.sinkT > 0 && (this.sinkT -= dt) <= 0 && this.sitting) void this.rig?.play(this.sitting, { loop: true, fade: 0.5, z: this.behind ? this.back : 0 });
     if (this.riseT > 0 && (this.riseT -= dt) <= 0 && !this.sitting) this.rig?.stop(false, 0.36);
     if (this.down > 0) {
       const o = this.down;
@@ -1978,7 +2004,7 @@ export class Hero implements PlayerApi {
     /** what is in his hands */ now?: unknown;
     keys?(on: boolean): void;
     pose(r: Rig, dt: number): void;
-    posed(r: Rig): void;
+    posed(r: Rig, dt?: number): void;
   } | null = null;
   private animate(dt: number, r: Rig) {
     const g = this.g,
@@ -2027,7 +2053,7 @@ export class Hero implements PlayerApi {
       r.roll *= 1 - e(8);
       r.pitch *= 1 - e(8);
     } else {
-      r.stance = !this.arms?.now || !this.ground || this.reach.load ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
+      r.stance = !this.arms?.now || !this.ground || this.reach.load || r.bears.w > 0 ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
       const v = this.over.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25;
       r.speed += (v - r.speed) * e(18);
       let ly = 0,
@@ -2043,7 +2069,10 @@ export class Hero implements PlayerApi {
       /* with recorded steps the feet know the way themselves */ r.back = back;
       r.legYaw += (Math.max(-1.25, Math.min(1.25, ly * T)) - r.legYaw) * e(10);
       const f = Math.min(1, this.real / SPRINT);
-      r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T - r.roll) * e(7);
+      /* recorded steps lean by themselves; a round of steps was run straight on, so he leans into the bend as his speed asks for, up to 10 degrees in a run and 16 in a sprint */
+      const even = r.steps instanceof Sets && r.steps.straight && !this.mount,
+        most = 0.17 + 0.11 * Math.min(1, Math.max(0, this.real - 4) / 2);
+      r.roll += ((even ? -most * Math.tanh((this.real * this.yawV) / 9.81 / most) : Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T) - r.roll) * e(7);
       const acc = this.wish.m * this.gait - this.s;
       r.pitch +=
         ((this.skid.on || (this.down > 0 && this.ground && !this.limp)
@@ -2051,7 +2080,7 @@ export class Hero implements PlayerApi {
           : this.strafe || this.atk
             ? 0
             : (r.carry > 0.5 ? -0.05 : 0) /* against the weight in his arms */ +
-              T * Math.max(-0.09, Math.min(0.1, acc * 0.022)) +
+              (even ? 1 : T) * Math.max(-0.09, Math.min(0.1, acc * 0.022)) +
               Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) -
           r.pitch) *
         e(6);
@@ -2139,7 +2168,9 @@ export class Hero implements PlayerApi {
       s.free =
         this.ready && this.ground && !this.reach.letGo && !this.posing && this.reach.grip < 0.03 && this.dodge <= 0 && !this.mount && cam.mode !== 'photo';
       s.strain = this.atk || this.over.vault || this.over.hang || this.reach.lift ? 1 : 0;
-      s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08);
+      s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.65, this.real * 0.1);
+      s.way = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw;
+      s.low = this.crouching && this.ground && this.state === 'foot' && !this.kneeling;
       s.voice = this.voice;
       m.step(dt, r, this.position, cam);
     }
@@ -2183,7 +2214,7 @@ export class Hero implements PlayerApi {
     r.update(dt);
     this.posed?.(r);
     for (const l of this.lays) if (l.on) l.posed?.(r);
-    this.arms?.posed(r);
+    this.arms?.posed(r, dt);
     if (up) {
       up.after(r, this.root, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
       if (up.done) {

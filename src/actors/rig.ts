@@ -17,7 +17,7 @@ import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
 import { sameSkin, joinShade, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
 export * from './look/build';
-import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, type Library } from './look/library';
+import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, SETTLE, type Library } from './look/library';
 export * from './look/library';
 
 const _v = new THREE.Vector3(),
@@ -25,6 +25,8 @@ const _v = new THREE.Vector3(),
   _s = new THREE.Vector3();
 
 const LEAPS = new Set(['jump_start', 'fall']);
+/** between lying or sitting and standing his longer legs lift him only as far as they are straight */ const LIFTS = new Set(['getup_front', ...SETTLE]);
+/** here the hips lie on a seat or on the ground, however long the legs are */ const SEATED = /^(sit_|ride|drive)/;
 interface Over {
   c: Clip;
   t: number;
@@ -37,6 +39,7 @@ interface Over {
   upper: boolean;
   hold: boolean;
   end: number;
+  /** the whole of it so far ahead of him, metres */ z: number;
   done: (() => void) | null;
 }
 /** What moves a body that falls by its own weight; false once he stands again. */
@@ -53,6 +56,7 @@ export interface PlayOpts {
   from?: number;
   to?: number;
   hold?: boolean;
+  /** his body this far ahead of where he is, metres: he stands before the seat he sits on */ z?: number;
 }
 const SHOULDERS = ['L_Clavicle', 'R_Clavicle', 'L_UpperArm', 'R_UpperArm'] as const,
   DEEP = 1;
@@ -162,6 +166,7 @@ export class Rig {
   private pz = 0;
   private li: Int16Array;
   private hip: number;
+  /** how long his legs are against those of the clips; everything over the hips has the size of the clips */ readonly tall: number;
   private bones: THREE.Bone[];
   private sk: THREE.Skeleton[] = [];
   private dirty: boolean[] = [];
@@ -282,6 +287,7 @@ export class Rig {
     const s = new THREE.Vector3();
     def.base.decompose(this.bp, this.bq, s);
     this.bs = s.y || 1;
+    this.tall = def.tall ?? 1;
     for (let i = 0; i < this.body; i++) {
       const r: number[] = [];
       for (let j = i + 1; j < this.body; j++) {
@@ -625,8 +631,11 @@ export class Rig {
     this.root.removeFromParent();
   }
 
+  /** How he sits, the end of a clip's name: hands on the knees, _b in the lap, _c one knee up, _d arms over both knees, _w in the lap over a skirt. */ sits:
+    '' | '_b' | '_c' | '_d' | '_w' = '';
   play(name: string, o: PlayOpts = {}): Promise<void> {
-    const c = this.lib.get(name),
+    const other = /^sit_/.test(name) && this.lib.clips.get(name + this.sits),
+      c = other || this.lib.get(name),
       loop = o.loop ?? c.loop,
       upper = !!o.upper;
     for (const x of this.over)
@@ -647,6 +656,7 @@ export class Rig {
         upper,
         hold: !!o.hold,
         end: Math.min(o.to ?? c.dur, c.dur),
+        z: o.z ?? 0,
         done: loop ? null : res,
       });
       if (loop) res();
@@ -660,6 +670,10 @@ export class Rig {
         x.done?.();
         x.done = null;
       }
+  }
+  /** He has been moved by `z` under the clips that play: they stay where they are. */
+  leaves(z: number) {
+    for (const x of this.over) x.z -= z;
   }
   /** Speed of the whole-body clip that plays now, from here on. */
   tempo(name: string, rate: number) {
@@ -696,7 +710,7 @@ export class Rig {
     return -1;
   }
 
-  private sample(c: Clip, t: number, w: number, mask: Float32Array | null, coarse: boolean) {
+  private sample(c: Clip, t: number, w: number, mask: Float32Array | null, coarse: boolean, ahead = 0) {
     if (w <= 0.001) return;
     const B = this.lib.names.length,
       P = this.pose,
@@ -738,9 +752,17 @@ export class Rig {
       const p = c.p,
         o = i0 * 3,
         e = i1 * 3;
-      this.px += (p[o] * a1 + p[e] * a - this.px) * w;
-      this.py += (p[o + 1] * a1 + p[e + 1] * a - this.py) * w;
-      this.pz += (p[o + 2] * a1 + p[e + 2] * a - this.pz) * w;
+      const seat = SEATED.test(c.name),
+        k = seat ? 1 : this.tall,
+        y = p[o + 1] * a1 + p[e + 1] * a,
+        /* how much of the longer legs lifts his hips: nothing on a seat, all when he stands */ up = seat
+          ? 0
+          : LIFTS.has(c.name)
+            ? smooth((y + 0.36) / 0.36)
+            : 1 + y / HIPS;
+      this.px += ((p[o] * a1 + p[e] * a) * k - this.px) * w;
+      this.py += (y + (up - 1) * (this.tall - 1) * HIPS - this.py) * w;
+      this.pz += ((p[o + 2] * a1 + p[e + 2] * a) * k + ahead - this.pz) * w;
     }
   }
   /** Speaking 0..1, and where the eyes look beyond the head, in radians. */ talk = 0;
@@ -766,7 +788,10 @@ export class Rig {
     for (const i of [this.key.L_Calf, this.key.R_Calf]) {
       const n = i < 0 ? undefined : this.lib.idx.get(this.def.bones[i].name);
       if (n === undefined) continue;
-      const d = qb.copy(this.def.bones[i].quat).invert().multiply(qa.fromArray(this.pose, n * 4)),
+      const d = qb
+          .copy(this.def.bones[i].quat)
+          .invert()
+          .multiply(qa.fromArray(this.pose, n * 4)),
         over = 2 * Math.atan2(d.w < 0 ? -d.z : d.z, Math.abs(d.w)) - 0.05;
       if (over > 0) qa.multiply(qb.set(0, 0, -Math.sin(over / 2), Math.cos(over / 2))).toArray(this.pose, n * 4);
     }
@@ -779,9 +804,9 @@ export class Rig {
     K.set(P);
     T.write(P, to);
     this.straight();
-    this.px += (T.hx - this.px) * w;
-    this.py += (T.hy - this.py) * w;
-    this.pz += (T.hz - this.pz) * w;
+    this.px += (T.hx * this.tall - this.px) * w;
+    this.py += (T.hy * this.tall - this.py) * w;
+    this.pz += (T.hz * this.tall - this.pz) * w;
     for (const j of to) {
       if (j < 0) continue;
       const k = j * 4,
@@ -813,7 +838,7 @@ export class Rig {
     const L = this.lib;
     this.idleT += dt;
     this.breathe(dt, !coarse && this.lod < 1);
-    const size = this.bs * this.root.scale.y,
+    const size = this.bs * this.root.scale.y * this.tall,
       v = Math.max(0, this.speed) / size;
     /* short legs take more steps */ const cw = this.crouch;
     // gait: blend the two clips around the current speed, and advance the cycle by distance so that feet stay planted
@@ -824,7 +849,7 @@ export class Rig {
     if (this.heading === null || !this.steps) this.stepW = this.stepping ? 1 : 0;
     else {
       if (this.stepW <= 0 && this.stepping) {
-        const k = this.bs * this.root.scale.y,
+        const k = size,
           p = this.root.position;
         this.steps.reset(p.x / k, p.z / k, this.heading);
         this.lastX = p.x;
@@ -891,13 +916,14 @@ export class Rig {
       this.sample(L.get('idle'), this.idleT, 1, null, coarse);
       T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1)));
       this.straight();
-      if (this.manner > 0) {
-        /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, this.manner * (1 - mv), L.upper, coarse);
-        this.sample(L.get(this.idle), this.idleT, this.manner * (1 - this.swing) * mv, L.arms, coarse);
+      const own = this.manner * (1 - smooth(this.bears.w));
+      if (own > 0) {
+        /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, own * (1 - mv), L.upper, coarse);
+        this.sample(L.get(this.idle), this.idleT, own * (1 - this.swing) * mv, L.arms, coarse);
       }
-      this.px = T.hx;
-      this.py = T.hy;
-      this.pz = T.hz;
+      this.px = T.hx * this.tall;
+      this.py = T.hy * this.tall;
+      this.pz = T.hz * this.tall;
     } else if (cw < 0.999) {
       this.sample(L.get(this.idle), this.idleT, 1, null, coarse);
       if (mv > 0) {
@@ -955,7 +981,7 @@ export class Rig {
           this.over.splice(i--, 1);
           continue;
         }
-        this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse);
+        this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse, x.z);
         if (LEAPS.has(x.c.name)) {
           /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride: his own recorded step, played slowly, or the run clip */ const w =
             smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1);
@@ -981,14 +1007,16 @@ export class Rig {
       this.calm = 0;
       this.fresh = true;
     }
-    this.slacken(dt, v, sw);
+    this.moved();
     this.fk();
+    if (T && this.own > 0.01) this.headUp(this.own * smooth((v - 0.8) / 1.6));
+    if (this.tall > 1 && this.over.some((x) => LIFTS.has(x.c.name))) this.toes();
+    if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
     const fours = !!T?.fours && sw > 0.5;
-    if (!fours && (this.stance > 0 || this.slack > 0 || this.set > 0.001)) this.stand(dt, v);
-    if (this.slack > 0 && !fours) this.outside();
+    if (!fours && (this.stance > 0 || this.set > 0.001)) this.stand(dt, v);
     if (!fours && (this.ikOn > 0.01 || this.squat > 0.002)) this.feet(dt);
     if (this.step > 0.01) this.brace();
     if (this.kneel > 0.001) this.genuflect(dt);
@@ -1000,6 +1028,7 @@ export class Rig {
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
     if (T && !coarse && this.own > 0.01) this.loosely(v);
     if (this.atEase) this.rests(dt, v);
+    this.bearing(dt, T);
     for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i);
     this.limp?.(dt);
     this.limits?.check(real);
@@ -1012,6 +1041,43 @@ export class Rig {
     if (own) this.bend = this.bend < 0.002 ? 0 : this.bend * Math.exp(-9 * real);
     this.lease?.close();
     this.bowed = own ? this.bend : 0;
+  }
+  /** his weight over one leg or the other, and lower: metres to his left and up, over feet that stay */ shiftX = 0;
+  shiftY = 0;
+  private shift() {
+    const k = this.key,
+      mp = this.mp,
+      x = this.shiftX * this.bs,
+      y = this.shiftY * this.bs;
+    if (k.L_Foot < 0 || k.L_Thigh < 0) return;
+    for (let i = 0; i < 2; i++) sT[i].fromArray(mp, (i ? k.R_Foot : k.L_Foot) * 3);
+    for (let i = 1; i < mp.length; i += 3) {
+      mp[i - 1] += x;
+      mp[i] += y;
+    }
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 'R' : 'L',
+        f = k[`${s}_Foot`];
+      this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, sT[i]);
+      this.refk(f, -1);
+    }
+  }
+  /** from ear to ear, seen from the head bone */ private ears: THREE.Vector3 | null = null;
+  /** The body of a runner rocks and leans into a bend, his head stays level: neck and head take the tilt to the side back. */
+  private headUp(w: number) {
+    const h = this.key.Head,
+      bones = this.def.bones;
+    if (h < 0 || w < 0.01) return;
+    if (!this.ears) {
+      const q = new THREE.Quaternion();
+      for (let i = h; i >= 0; i = bones[i].parent) q.premultiply(bones[i].quat);
+      this.ears = new THREE.Vector3(1, 0, 0).applyQuaternion(q.premultiply(this.upright).invert());
+    }
+    const e = vd.copy(this.ears).applyQuaternion(qa.fromArray(this.mq, h * 4)),
+      a = -Math.asin(Math.max(-1, Math.min(1, e.y))) * 0.85 * w,
+      ax = ve.crossVectors(e, UP).normalize();
+    this.turn('Neck', tR.setFromAxisAngle(ax, a * 0.5));
+    this.turn('Head', tR);
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => {
     const i = this.key[k];
@@ -1113,20 +1179,16 @@ export class Rig {
       ] as const)
         this.give(k, qb.setFromAxisAngle(Z, this.tilt * w));
     }
-    if (this.slack > 0) {
-      const w = this.slack * this.leg;
-      for (const [k, a] of [
-        ['Spine', -0.07],
-        ['Spine1', 0.055],
-        ['Spine2', 0.045],
-        ['Neck', -0.02],
-        ['Head', -0.025],
-      ] as const)
-        this.give(k, qb.setFromAxisAngle(Z, a * w));
-    }
     this.jolt.bend(this.give);
     if (this.fine) this.vital.bend(this.give, this.lay);
-    this.dangle();
+    /* in a bend the chest rights itself a little and the head keeps level */ if (Math.abs(this.roll) > 0.01)
+      for (const [k, w] of [
+        ['Spine1', 0.15],
+        ['Spine2', 0.15],
+        ['Neck', 0.25],
+        ['Head', 0.25],
+      ] as const)
+        this.give(k, qb.setFromAxisAngle(Z, -this.roll * w));
     // whole body: walking direction, then lean about the feet
     qc.setFromAxisAngle(Z, this.roll)
       .multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step)))
@@ -1138,14 +1200,17 @@ export class Rig {
       bq = qc.multiply(this.bq),
       s = this.bs;
     if (T) {
-      bp.x += T.ox * s * own;
-      bp.z += T.oz * s * own;
+      bp.x += T.ox * s * own * this.tall;
+      bp.z += T.oz * s * own * this.tall;
     }
     if (this.calm > 0) this.settle(bq);
     // place and turn of every bone from its parent, in plain numbers: this runs for 80 bones of everybody in sight
     const { parent, pos } = this.def.flat!,
       hip = this.hip,
       mods = this.mods,
+      nape = this.nape,
+      neck = this.key.Neck,
+      head = this.key.Head,
       n = this.body;
     for (let i = 0, o = 0, h = 0; i < n; i++, o += 4, h += 3) {
       const l = li[i] * 4;
@@ -1159,10 +1224,11 @@ export class Rig {
         k = p * 4,
         r = p * 3,
         top = p < 0,
-        ax = top ? bq.x : mq[k],
-        ay = top ? bq.y : mq[k + 1],
-        az = top ? bq.z : mq[k + 2],
-        aw = top ? bq.w : mq[k + 3];
+        /* the shoulders hang on the neck bone: where it is only bent to look somewhere they stay behind */ free = p === neck && i !== head && mods[neck],
+        ax = top ? bq.x : free ? nape.x : mq[k],
+        ay = top ? bq.y : free ? nape.y : mq[k + 1],
+        az = top ? bq.z : free ? nape.z : mq[k + 2],
+        aw = top ? bq.w : free ? nape.w : mq[k + 3];
       let x = pos[h],
         y = pos[h + 1],
         z = pos[h + 2];
@@ -1190,6 +1256,7 @@ export class Rig {
         w = az * bw + aw * bz + ax * by - ay * bx,
         e = aw * bw - ax * bx - ay * by - az * bz;
       if (m) {
+        if (i === neck) nape.set(u, v, w, e).normalize();
         const a = m.x,
           b = m.y,
           c = m.z,
@@ -1266,7 +1333,8 @@ export class Rig {
           .toArray(lq, j * 4);
     }
   }
-  /** Turns a bone of the finished pose with all that hangs on it, in model space. */
+  /** the neck before he looks anywhere */ private nape = new THREE.Quaternion();
+  /** Turns a bone of the finished pose with all that hangs on it, in model space; the neck takes only the head along, not the shoulders. */
   turn(k: KeyBone, by: THREE.Quaternion) {
     const i = this.key[k];
     if (i < 0) return;
@@ -1275,7 +1343,18 @@ export class Rig {
       .premultiply(by)
       .normalize()
       .toArray(this.mq, i * 4);
-    this.refk(i, -1);
+    if (k === 'Neck') {
+      const { mp, mq, lq, bs } = this,
+        h = this.key.Head;
+      if (h < 0) return;
+      qa.fromArray(mq, i * 4);
+      va.fromArray(this.def.flat!.pos, h * 3)
+        .multiplyScalar(bs)
+        .applyQuaternion(qa);
+      for (let j = 0; j < 3; j++) mp[h * 3 + j] = mp[i * 3 + j] + va.getComponent(j);
+      qa.multiply(qb.fromArray(lq, h * 4)).toArray(mq, h * 4);
+      this.refk(h, -1);
+    } else this.refk(i, -1);
   }
   /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation; what hangs on it (fingers, toes) is left to the caller: refk(c, -1). */
   /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0;
@@ -1466,12 +1545,25 @@ export class Rig {
   private vz = 0;
   /** how much longer his steps are than the recorded ones, eased */ private warp = 0;
   /** seconds he has stood on both feet */ private standT = 0;
-  private lock = [0, 1].map(() => ({ on: false, lost: false, far: 1, px: 0, pz: 0, x: 0, z: 0, was: false, /* where the ball of his foot was, how high it is when he stands on it, and how much it is lifted */ wx: 0, wz: 0, low: 0, up: 0 }));
+  private lock = [0, 1].map(() => ({
+    on: false,
+    lost: false,
+    far: 1,
+    px: 0,
+    pz: 0,
+    x: 0,
+    z: 0,
+    was: false,
+    /* where the ball of his foot was, how high it is when he stands on it, and how much it is lifted */ wx: 0,
+    wz: 0,
+    low: 0,
+    up: 0,
+  }));
   private follow(T: Steps, dt: number) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const P = this.root.position,
       h = this.heading ?? this.root.rotation.y,
-      S = this.bs * this.root.scale.y,
+      S = this.bs * this.root.scale.y * this.tall,
       k = 1 - Math.exp(-20 * dt);
     if (this.still) {
       const f = Math.exp(-8 * dt),
@@ -1518,6 +1610,7 @@ export class Rig {
     this.aside += (Math.abs(way) < 0.35 ? -this.aside : to - this.aside) * (1 - Math.exp(-11 * dt));
     if (Math.abs(this.aside) < 0.01) this.aside = 0;
     for (let i = 2; i < A.length; i += 3) A[i] += this.aside;
+    T.exact = this.still || this.over.some((x) => !x.upper && !x.out);
     T.update(dt, P.x / S, P.z / S, h + this.aside, v);
     if (this.aside) {
       const c = Math.cos(this.aside),
@@ -1607,7 +1700,7 @@ export class Rig {
     if (this.standT > 0.18) {
       const o = Math.hypot(l.x, l.z) > Math.hypot(r.x, r.z) ? l : r,
         d = Math.hypot(o.x, o.z);
-      if (d > 0.045) {
+      if (d > 0.12) {
         o.on = false;
         o.lost = true;
         o.far = d;
@@ -1631,7 +1724,8 @@ export class Rig {
       const n = i ? 'R' : 'L',
         t = sT[i].fromArray(mp, F[i] * 3);
       t.y += o.up;
-      if (o.lost && T.down[i] && !busy) t.y += Math.max(0, (1.2 * d * Math.max(0, 1 - d / o.far)) / S - o.up); /* a foot that has to come along is lifted, not dragged */
+      if (o.lost && T.down[i] && !busy)
+        t.y += Math.max(0, (1.2 * d * Math.max(0, 1 - d / o.far)) / S - o.up); /* a foot that has to come along is lifted, not dragged */
       t.x += (o.x * c - o.z * s) / S;
       t.z += (o.x * s + o.z * c) / S;
       this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t);
@@ -1702,70 +1796,14 @@ export class Rig {
   /** he stands behind a gun: the left foot ahead, the right one back and turned out, the knees soft. 1 while he aims, about half with the gun low */ stance = 0;
   private wide = 0;
   private set = 0;
-  /** he waits with the weight on one leg: how long he has stood, how far he is in it, and on which leg, 1 the right one to -1 the left one */ private stoodFor = 0;
-  private slack = 0;
-  private leg = 1;
-  private legTo = 1;
-  private headed = 0;
-  private dangling = false;
   private stoodAt = new THREE.Vector3();
   /** how much the feet are held */ private firm = 0;
   private stood = [0, 1].map(() => ({ x: 0, z: 0, a: 0, fx: 0, fz: 0, fa: 0, t: 1 }));
-  /** While he waits the arms hang nearer to him, the palms to his thighs and not to the front. */
-  private dangle() {
-    if (!this.slack && !this.dangling) return;
-    this.dangling = this.slack > 0;
-    let own = this.slack * (1 - this.carry);
-    for (const x of this.over) if (x.upper) own *= 1 - smooth(x.w);
-    for (let i = 0; i < 2; i++) {
-      const a = (i ? 1 : -1) * own * (1 - this.palms[i].w),
-        n = i ? 'R' : 'L';
-      (this.fine ? this.give : this.lay)(`${n}_UpperArm`, qb.setFromAxisAngle(Z, 0.05 * a).multiply(qa.setFromAxisAngle(UP, 0.05 * a)));
-      this.mod(`${n}_Forearm`, qa.setFromAxisAngle(UP, 0.24 * a));
-      this.mod(`${n}_Hand`, qa.setFromAxisAngle(UP, 0.25 * a));
-    }
-  }
-  /** The shirt is wide: a hand that hangs nearer than this to the middle of him sinks into it, and he looks as if he had none. The arm hangs further out until it is free. */
-  private outside() {
-    let own = this.slack * (1 - this.carry);
-    for (const x of this.over) if (x.upper) own *= 1 - smooth(x.w);
-    for (let i = 0; i < 2; i++) {
-      const n = i ? 'R' : 'L',
-        out = i ? -1 : 1,
-        h = this.key[`${n}_Hand`];
-      if (h < 0) continue;
-      const hand = va.fromArray(this.mp, h * 3),
-        top = this.local(`${n}_UpperArm`, vb),
-        lack = 0.26 * this.bs - (hand.x - this.mp[this.hip * 3]) * out,
-        w = own * (1 - this.palms[i].w) * (1 - Math.min(1, this.handW[i])) * smooth((top.y - hand.y) / (0.35 * this.bs));
-      if (lack > 0 && w > 0.01) this.turn(`${n}_UpperArm`, qc.setFromAxisAngle(Z, Math.min(0.35, lack / top.distanceTo(hand)) * out * w));
-    }
-  }
-  private slacken(dt: number, v: number, sw: number) {
-    const h = this.heading ?? 0,
-      turned = Math.abs(Math.atan2(Math.sin(h - this.headed), Math.cos(h - this.headed)));
-    this.headed = h;
+  /** Put somewhere else: his feet must not stay behind. */
+  private moved() {
     const P = this.root.position;
-    /* put somewhere else: his feet must not stay behind */ if (Math.hypot(P.x - this.stoodAt.x, P.z - this.stoodAt.z) > 0.6)
-      this.set = this.firm = this.slack = this.stoodFor = 0;
+    if (Math.hypot(P.x - this.stoodAt.x, P.z - this.stoodAt.z) > 0.6) this.set = this.firm = 0;
     this.stoodAt.copy(P);
-    const easy =
-      sw > 0.5 &&
-      this.heading !== null &&
-      this.stance <= 0 &&
-      v < 0.12 &&
-      turned < 0.4 * dt + 1e-5 &&
-      !this.loose &&
-      !this.still &&
-      this.crouch + this.kneel + this.step + this.fight + this.squat + this.footW[0] + this.footW[1] < 0.05 &&
-      !this.over.some((x) => !x.upper && !x.out);
-    this.stoodFor = easy ? this.stoodFor + dt : 0;
-    const on = this.stoodFor > 0.8;
-    this.slack += ((on ? 1 : 0) - this.slack) * (1 - Math.exp(-(on ? 2.6 : 11) * dt));
-    if (this.slack < 0.002 && !on) this.slack = 0;
-    if (!this.slack) this.leg = this.legTo;
-    if (on && Math.floor(this.stoodFor / 17) !== Math.floor((this.stoodFor - dt) / 17)) this.legTo = -this.legTo;
-    this.leg += Math.max(-1.1 * dt, Math.min(1.1 * dt, this.legTo - this.leg));
   }
   /** Both feet are held in the world and go to their places in steps, one after the other, also when he turns; none of them slides there. */
   private stand(dt: number, v: number) {
@@ -1777,7 +1815,7 @@ export class Rig {
     if (F[0] < 0 || O[0] < 0 || k.L_Thigh < 0) return;
     const gun = this.stance > 0,
       on =
-        (gun || this.stoodFor > 0.8) &&
+        gun &&
         h !== null &&
         v < 0.15 &&
         !this.loose &&
@@ -1803,16 +1841,14 @@ export class Rig {
       held = this.firm;
     this.set = on ? Math.min(1, this.set + dt / 0.4) : this.set * Math.exp(-11 * dt);
     this.firm = on ? 1 : held * Math.exp(-11 * dt);
-    if (gun || on) this.wide = gun ? this.stance : 0;
+    if (gun) this.wide = this.stance;
     const g = this.wide;
     let far = -1,
       worst = 0;
     for (let i = 0; i < 2; i++) {
       const o = H[i],
-        /* the leg that carries him stands under him, the other one ahead and turned out */ free = i ? this.legTo < 0 : this.legTo > 0,
-        slack = !gun && !g,
-        x = (mp[hip] + (slack ? (i ? -1 : 1) * (free ? 0.115 : 0.085) : i ? -0.125 : 0.1 - 0.015 * g) * s) * S,
-        z = (mp[hip + 2] + (slack ? (free ? 0.075 : -0.035) : (i ? -0.17 : 0.2) * g) * s) * S;
+        x = (mp[hip] + (i ? -0.125 : 0.1 - 0.015 * g) * s) * S,
+        z = (mp[hip + 2] + (i ? -0.17 : 0.2) * g * s) * S;
       if (on && held < 1) {
         /* from where the feet are in the picture */ const fx = mp[F[i] * 3] * S,
           fz = mp[F[i] * 3 + 2] * S,
@@ -1822,7 +1858,7 @@ export class Rig {
         o.a = a + wrap(o.a - a) * held;
         o.t = 1;
       }
-      va.set(P.x + x * c + z * n, y + (slack ? (i ? -1 : 1) * (free ? 0.42 : 0.16) : i ? -0.25 - 0.37 * g : 0.1), P.z + z * c - x * n);
+      va.set(P.x + x * c + z * n, y + (i ? -0.25 - 0.37 * g : 0.1), P.z + z * c - x * n);
       const d = Math.hypot(va.x - o.x, va.z - o.z),
         a = Math.abs(wrap(va.y - o.a)),
         off = Math.max(d / 0.07, a / 0.4);
@@ -1853,12 +1889,8 @@ export class Rig {
         z = (o.z - P.z) / S;
       sT[i].fromArray(mp, F[i] * 3).lerp(va.set(x * c - z * n, this.lib.ankle * s + Math.sin(Math.PI * o.t) * 0.05 * s, x * n + z * c), w);
     }
-    const aside = 0.036 * this.leg * this.slack * s,
-      down = (0.035 * g * smooth(this.set) + 0.011 * this.slack) * s;
-    for (let i = 1; i < mp.length; i += 3) {
-      mp[i - 1] -= aside;
-      mp[i] -= down;
-    }
+    const down = 0.035 * g * smooth(this.set) * s;
+    for (let i = 1; i < mp.length; i += 3) mp[i] -= down;
     for (let i = 0; i < 2; i++) {
       const m = i ? 'R' : 'L',
         a = wrap(H[i].a - y - toe(i)) * w;
@@ -1898,6 +1930,17 @@ export class Rig {
   /** how high the ground is under his feet while he kneels */ private under = [0, 0];
   /** 0..1: he is on hands and knees */ four = 0;
   private raised = 0;
+  /** Longer legs would push the tips of his boots into the ground: the knees bend a little more. */
+  private toes() {
+    const k = this.key;
+    for (const s of ['L', 'R'] as const) {
+      const f = k[`${s}_Foot`],
+        low = 0.004 - this.mp[k[`${s}_Toe0`] * 3 + 1];
+      if (low <= 0) continue;
+      this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, sT[0].fromArray(this.mp, f * 3).setY(this.mp[f * 3 + 1] + low));
+      this.refk(f, -1);
+    }
+  }
   /** On hands and knees: the recording lies a little deep on this body. Knees and toes rest on the ground, and the hands stay on it. */
   private paws(dt: number, on: boolean) {
     const k = this.key,
@@ -2089,6 +2132,26 @@ export class Rig {
           .toArray(this.lq, k.j * 4);
       });
       this.refk(F.h, -1);
+    }
+  }
+  /** How his own arms carry a rifle in the steps he takes, before the hands are laid on it: how far they do (0..1), the right palm and how it is turned (x fingers, y palm), and the way to each elbow. */
+  readonly bears = { w: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), elbow: [new THREE.Vector3(), new THREE.Vector3()] };
+  private bearing(dt: number, T: Steps | null) {
+    const B = this.bears,
+      F = this.frameOf(1),
+      on = T?.armed && F ? this.own : 0;
+    B.w += Math.max(-dt / 0.2, Math.min(dt / 0.35, on - B.w));
+    if (B.w <= 0 || !F) return;
+    B.q.fromArray(this.mq, F.h * 4);
+    B.p.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(B.q).add(tN.fromArray(this.mp, F.h * 3));
+    B.q.multiply(tR.copy(F.inv).invert());
+    for (let i = 0; i < 2; i++) {
+      const a = this.key[i ? 'R_UpperArm' : 'L_UpperArm'] * 3,
+        f = this.key[i ? 'R_Forearm' : 'L_Forearm'] * 3;
+      B.elbow[i]
+        .fromArray(this.mp, f)
+        .sub(tN.fromArray(this.mp, a))
+        .normalize();
     }
   }
   /** Puts a palm on its target, turns it and curls the fingers. */

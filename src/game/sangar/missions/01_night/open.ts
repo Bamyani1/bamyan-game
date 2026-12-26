@@ -210,7 +210,7 @@ export const road: Step = {
     const wash = new Wash(m);
     n.roll(5, 404, 9);
     const line = new Convoy(m);
-    let halted = false;
+    /* wherever he hides: the third one stops */ void line.stop().catch(() => {});
     goal(m, GOAL.trucks);
     m.tip = TIP.trucks;
     D.heel();
@@ -240,11 +240,7 @@ export const road: Step = {
         /* he has found it: from now on he looks at the trucks */ m.mark('goal', on(m, NOOK), 'objective', LABEL.corner);
       }
       const past = n.column.filter((q) => q.position.z > NOOK.z + 6).length;
-      if (there && !halted) {
-        halted = true;
-        void line.stop().catch(() => {});
-      }
-      if (there && !ahead && !line.stands && past !== gone) goal(m, [GOAL.trucks[0], PASSED((gone = past), n.column.length), GOAL.trucks[2]]);
+      if ((there || line.done) && !ahead && !line.stands && past !== gone) goal(m, [GOAL.trucks[0], PASSED((gone = past), n.column.length), GOAL.trucks[2]]);
       if (v) far.set({ pos: v.position, vol: Math.min(0.7, t * 0.2) });
       /* the sound of one passing is loudest 2.6 s after it began */ for (const q of n.column)
         if (!came.has(q.id) && (NOOK.z - q.position.z) / 9 < 2.6) {
@@ -271,7 +267,7 @@ export const road: Step = {
         g.audio.play('gun_auto', { pos: v.position });
         P.damage(ALONE.takes, v.position);
       }
-      return t > 75 || (!line.stands && (!halted || line.done) && t > 6 && n.column.every((v) => v.position.z > NOOK.z + 16));
+      return (t > 75 && !line.stands) || (line.done && n.column.every((v) => v.position.z > NOOK.z + 16));
     });
     D.heel();
     head(m, GOAL.road, [NOOK, ...TO_BANK, BANK], LABEL.bank);

@@ -23,30 +23,39 @@ interface Turn {
   to: number;
   by: number;
 }
-/** Steps, thirty moments a second, on the game's skeleton: made ones, and recorded crawling. Built by tools/characters/steps.py. */
+/** One movement in the store. */
+export interface Part {
+  name: string;
+  from: number;
+  to: number;
+  tag: string;
+  /** moments of two steps, where the same two go on and on */ round?: number;
+}
+/** Steps, thirty moments a second, on the game's skeleton: finished clips for standing, walking and running, made movements for crouching and for a rifle, recorded crawling. Built by tools/characters/steps.py. */
 export class Store {
   /** turns of the bones, place of the hips under him, speed (side, ahead, turning), what the moment is known by, feet on the ground */ q: Int16Array;
   h: Int16Array;
   v: Int16Array;
   f: Int8Array;
   c: Uint8Array;
-  tag: Uint8Array;
+  tag: Uint16Array;
   /** the last moment of the recording it belongs to */ end: Int32Array;
   /** the least and the most of each number in every RUN moments: most of the store can be passed over by looking at these */ lo: Int8Array;
   hi: Int8Array;
   /** how fast each moment goes on, m/s: the numbers it is known by stop telling speeds apart near 3.5 m/s */ sp: Float32Array;
   /** steps a second around each moment, counted where one foot passes the other; 0 where that cannot be told */ cad: Float32Array;
   /** a running step: both feet leave the ground within half a second of it */ run: Uint8Array;
+  /** first and last moment of the stretch in which somebody stands still on both feet, two numbers for each moment; -1 where nobody does */ calm: Int32Array;
   readonly n: number;
   readonly bones: string[];
   readonly mean: number[];
   readonly std: number[];
   readonly tags: string[];
-  readonly parts: { name: string; from: number; to: number; tag: string }[];
+  readonly parts: Part[];
   /** the same bone on the other side */ other: number[];
   constructor(
     b: ArrayBuffer,
-    j: { frames: number; bones: string[]; mean: number[]; std: number[]; parts: { name: string; from: number; to: number; tag: string }[] },
+    j: { frames: number; bones: string[]; mean: number[]; std: number[]; parts: Part[] },
   ) {
     const n = (this.n = j.frames),
       B = j.bones.length;
@@ -85,7 +94,7 @@ export class Store {
     o += n * D;
     this.c = new Uint8Array(b, o, n);
     this.end = new Int32Array(n);
-    this.tag = new Uint8Array(n);
+    this.tag = new Uint16Array(n);
     for (const p of j.parts) {
       this.end.fill(p.to - 1, p.from, p.to);
       this.tag.fill(1 << this.tags.indexOf(p.tag), p.from, p.to);
@@ -147,6 +156,15 @@ export class Store {
         /* sideways the feet close up and part again: nothing passes */ if (Math.abs(V[i * 3]) < 1.5 * Math.abs(V[i * 3 + 1])) cad[i] = ((pass[b] - pass[a]) * 30) / (b - a);
       }
     }
+    this.calm = new Int32Array(n * 2).fill(-1);
+    for (const p of j.parts)
+      for (let i = p.from, a = -1; i <= p.to; i++) {
+        const on = i < p.to && C[i] === 3 && sp[i] < 0.12 && Math.abs(V[i * 3 + 2]) < 0.25 * 1024;
+        if (on && a < 0) a = i;
+        if (on || a < 0) continue;
+        if (i - a > 5) for (let k = a; k < i; k++) this.calm.set([a, i - 1], k * 2);
+        a = -1;
+      }
     this.other = j.bones.map((x) => j.bones.indexOf(x.replace(/_([LR])_/, (_, s) => (s === 'L' ? '_R_' : '_L_'))));
   }
   private kept: Turn[] | null = null;
@@ -155,7 +173,7 @@ export class Store {
     if (this.kept) return this.kept;
     const out: Turn[] = (this.kept = []),
       { v, sp } = this,
-      no = this.only('crouch', 'crawl', 'stand');
+      no = this.only('crouch', 'crawl', 'stand', 'gunlow', 'gunaim');
     for (const p of this.parts) {
       if (this.tag[p.from] & no) continue;
       const n = p.to - p.from,
@@ -303,10 +321,11 @@ export class Steps {
   /** how much longer than recorded his steps are, and the way they go, seen from the recorded body: half of a speed the recording does not have comes from quicker steps, half from longer ones, as with people */ stride = 1;
   dx = 0;
   dz = 1;
+  /** people of the same speed do not all take the same steps: how much quicker and shorter his are, 1 for the hero */ quick = 1;
   /** 1 while he is in the air: the step he is in goes on slowly and no other is looked for */ glide = 0;
   /** he walks: no running steps */ private walks = false;
-  private now = 0;
-  /** which recordings may be used */ allow = 0xff;
+  protected now = 0;
+  /** which recordings may be used */ allow = 0xffff;
   /** where the recording has taken him, in the world; it stays near the place where the game has him */ x = 0;
   z = 0;
   yaw = 0;
@@ -320,14 +339,17 @@ export class Steps {
   /** left and right foot on the ground */ down = [false, false];
   /** how far the body may be from the game's place, metres and radians */ slack = 0.16;
   turnSlack = 0.75;
+  /** he has to stand exactly where the game has him: something is about to take hold of him there */ exact = false;
   /** seconds between two looks for a better moment */ every = 0.1;
   /** how badly the shown moment fits, for tests */ cost = 0;
   jumps = 0;
+  /** he stands and goes on standing: no other moment is looked for, the recording slows down to a tenth and goes to and fro in the stretch it is in. At full speed his weight would rock from foot to foot like a dance. */ private rests = false;
+  /** how fast it goes then, 1 on to -1 back */ private sway = 1;
   /** when each half second of the store was last shown, by his own clock: out of two steps that fit alike he takes the one not seen for longest, so that a long run does not repeat itself */ private seen: Float32Array;
   private clock = 100;
   private B: number;
   private wait = 0;
-  private fresh = true;
+  protected fresh = true;
   private o: Float64Array;
   private w: Float64Array;
   private ho = [0, 0, 0];
@@ -336,7 +358,7 @@ export class Steps {
   private keep = [0, 0];
   private had = 0;
   private pose: Float64Array;
-  private k = WEIGHT.map((w) => (w * w) / (ONE * ONE));
+  protected k = WEIGHT.map((w) => (w * w) / (ONE * ONE));
   /** The recording has the lead: the game goes where it goes. */ private led: {
     f: number;
     to: number;
@@ -361,29 +383,59 @@ export class Steps {
     this.o = new Float64Array(this.B * 3);
     this.w = new Float64Array(this.B * 3);
     this.pose = new Float64Array(this.B * 4);
-    this.low = s.only('crouch');
+    this.guns = s.only('gun', 'gunrun', 'gunaim', 'gunlow');
+    this.low = s.only('crouch', 'gunlow');
     this.floor = s.only('crawl');
-    this.fast = s.only('run');
-    this.up = 0xff & ~(this.low | this.floor);
-    this.allow = this.up;
+    this.fast = s.only('run', 'gunrun');
+    this.aims = s.only('gunaim');
+    this.up = 0xffff & ~(this.low | this.floor);
+    this.allow = this.up & ~this.guns;
   }
-  private low: number;
-  /** on hands and knees */ private floor: number;
+  protected low: number;
+  /** on hands and knees */ protected floor: number;
   private fast: number;
   /** all upright steps */ private up: number;
+  /** with a rifle in both hands: never mirrored, or he would hold it left-handed; and of these the ones over the sights */ protected guns: number;
+  private aims: number;
+  protected bears: 0 | 1 | 2 = 0;
+  private slow = false;
+  private choose(of: number) {
+    const m = this.guns && this.bears && !(of & this.floor) ? of & this.guns & (this.bears > 1 ? this.aims | this.low : ~this.aims) : of & ~this.guns;
+    this.allow = this.slow && of === this.up && m & ~this.fast ? m & ~this.fast : m;
+  }
+  /** all crouched ones, all on hands and knees, or all upright ones */ private get way() {
+    return this.allow & this.low ? this.low : this.allow & this.floor ? this.floor : this.up;
+  }
+  protected get upright() {
+    return this.way === this.up;
+  }
   /** He only walks: nobody leans into a sprint for three steps. */ calm(on: boolean) {
-    if (this.allow & this.up) this.allow = on ? this.allow & ~this.fast : this.allow | this.fast;
+    this.slow = on;
+    this.choose(this.way);
   }
   /** Crouched or upright. False: there are no crouched steps. */ duck(on: boolean) {
-    this.allow = on && this.low ? this.low : this.up;
+    this.choose(on && this.low ? this.low : this.up);
     return !!this.low;
   }
   /** On hands and knees. False: there are no such steps. */ crawl(on: boolean) {
-    this.allow = on && this.floor ? this.floor : this.up;
+    this.choose(on && this.floor ? this.floor : this.up);
     return !!this.floor;
   }
+  /** A rifle in both hands: 0 none, 1 held low, 2 at the shoulder. */ arm(on: 0 | 1 | 2) {
+    if (on === this.bears) return;
+    this.bears = on;
+    this.led = null;
+    this.wait = 0;
+    this.choose(this.way);
+  }
+  /** The step he is in was made with a rifle: its arms hold one. */ get armed() {
+    return !!(this.s.tag[this.at | 0] & this.guns);
+  }
+  /** Crouched, on his feet. */ get ducks() {
+    return !!(this.allow & this.low);
+  }
   get fours() {
-    return !!this.floor && this.allow === this.floor;
+    return !!(this.allow & this.floor);
   }
   /** Starts anew at this place. */
   reset(x: number, z: number, yaw: number) {
@@ -506,7 +558,7 @@ export class Steps {
     }
   }
   /** Left and right changed over. */
-  private flip(q: Float32Array, n = D) {
+  protected flip(q: Float32Array, n = D) {
     for (const [a, b] of [
       [0, 3],
       [6, 9],
@@ -555,7 +607,7 @@ export class Steps {
     }
     return true;
   }
-  private find() {
+  protected find() {
     const S = this.s,
       now = Math.min(S.n - 1, Math.round(this.at)),
       left = S.end[now] - now,
@@ -599,13 +651,14 @@ export class Steps {
       mir = false;
     for (const p of S.parts) {
       if (!(S.tag[p.from] & this.allow)) continue;
-      const hi = p.to - 12;
-      for (let i = p.from, stop = 0, a = true, b = true; i < hi; i++) {
+      const hi = p.to - 12,
+        both = !(S.tag[p.from] & this.guns);
+      for (let i = p.from, stop = 0, a = true, b = both; i < hi; i++) {
         if (i >= stop) {
           const k = (i / RUN) | 0;
           stop = Math.min(hi, (k + 1) * RUN);
           a = this.least(k, _q, best);
-          b = this.least(k, _m, best);
+          b = both && this.least(k, _m, best);
           if (!a && !b) {
             i = stop - 1;
             continue;
@@ -662,7 +715,7 @@ export class Steps {
       long = 1,
       more = 0;
     for (const b of S.brakes) {
-      if (!b.by !== (to === null)) continue;
+      if (!b.by !== (to === null) || !(S.tag[b.from] & this.allow)) continue;
       let way = 0,
         left = 0;
       for (let i = b.to - 1; i >= b.from; i--) {
@@ -670,7 +723,7 @@ export class Steps {
         way += u / 30;
         left += to === null ? 1 : 1 / haste(u);
         if (i > b.last) continue;
-        for (let m = 0; m < 2; m++) {
+        for (let m = 0; m < (S.tag[i] & this.guns ? 1 : 2); m++) {
           const off = to === null ? 0 : wrap(goal - (m ? -b.by : b.by));
           if (Math.abs(off) > 0.9) continue;
           const q = m ? _m : _q;
@@ -748,7 +801,7 @@ export class Steps {
     return false;
   }
   /** Goes on from another moment; what the two poses differ in is carried along and dies away. */
-  private leap(to: number, mir: boolean) {
+  protected leap(to: number, mir: boolean) {
     const B = this.B,
       { o, w } = this;
     if (!this.fresh) {
@@ -802,6 +855,20 @@ export class Steps {
     mul(_b, 0, p, b * 4, _a, 0);
   }
 
+  /** Does he stand, and want nothing else? The recordings of people who stand last only some seconds: looked for anew at each end, he would never be still. */
+  private stands(x: number, z: number, speed: number) {
+    const A = this.ahead,
+      i = this.at | 0;
+    return (
+      !this.led &&
+      !this.fresh &&
+      speed < 0.05 &&
+      this.s.calm[i * 2] >= 0 &&
+      !!(this.s.tag[i] & this.allow) &&
+      Math.hypot(A[6] - x, A[7] - z) < 0.03 &&
+      Math.abs(wrap(A[8] - this.yaw)) < (this.rests ? 0.35 : 0.2)
+    );
+  }
   /** One picture further. x, z, yaw: where the game has him now; speed: how fast he goes, metres a second for a person of this size. */
   update(dt: number, x: number, z: number, yaw: number, speed: number) {
     if (Math.hypot(x - this.x, z - this.z) > 1.2) this.reset(x, z, yaw);
@@ -810,7 +877,8 @@ export class Steps {
     this.wait -= dt;
     this.clock += dt;
     if (speed > 0.5) this.seen[(this.at | 0) >> 4] = this.clock;
-    if (!L && (this.fresh || (this.wait <= 0 && this.glide < 0.5) || S.end[this.at | 0] - this.at < 5)) {
+    this.rests = this.stands(x, z, speed);
+    if (!L && !this.rests && (this.fresh || (this.wait <= 0 && this.glide < 0.5) || S.end[this.at | 0] - this.at < 5)) {
       this.find();
       this.wait = this.every * (0.9 + 0.2 * Math.random());
     }
@@ -825,7 +893,11 @@ export class Steps {
     if (L) {
       _f[0] = L.now;
       _f[1] = L.long;
-    } else fitTo(own, speed, S.cad[i], S.run[i], _f);
+    } else {
+      fitTo(own, speed, S.cad[i], S.run[i], _f);
+      _f[0] *= this.quick;
+      _f[1] /= this.quick;
+    }
     /* another recording has a pace of its own: what the last one needed would throw him ahead */ const anew = this.jumps !== this.had;
     this.rate += (_f[0] - this.rate) * (anew ? 1 : ek);
     this.stride += (_f[1] - this.stride) * (anew ? 1 : ek);
@@ -834,7 +906,19 @@ export class Steps {
       this.dx = vx / own;
       this.dz = vz / own;
     }
-    this.at = Math.min(S.end[i], this.at + dt * 30 * this.rate * (1 - 0.72 * this.glide));
+    if (this.rests) {
+      const a = S.calm[i * 2],
+        b = S.calm[i * 2 + 1];
+      const near = this.at > b - 6 ? -1 : this.at < a + 6 ? 1 : 0;
+      this.sway += (0.1 * (near || Math.sign(this.sway)) - this.sway) * (1 - Math.exp(-(near ? 6 : 1.6) * dt));
+      this.at = clamp(this.at + dt * 30 * this.sway, a, b);
+      vx *= this.sway;
+      vz *= this.sway;
+      vw *= this.sway;
+    } else {
+      this.sway = 1;
+      this.at = Math.min(S.end[i], this.at + dt * 30 * this.rate * (1 - 0.72 * this.glide));
+    }
     if (L) this.at += clamp(L.f - this.at, -3, 3) * ek; /* in step with the game */
     vx *= this.rate * this.stride;
     vz *= this.rate * this.stride;
@@ -849,7 +933,9 @@ export class Steps {
     // back towards the game's place, hardly faster than he moves anyway, so that nobody sees him slide
     let dx = x - this.x,
       dz = z - this.z;
-    const d = Math.hypot(dx, dz),
+    /* who has come to a stand stays where his feet are, a hand's breadth beside the game's place: creeping back there he would shuffle for seconds */
+    const stay = this.rests && !this.exact,
+      d = stay ? 0 : Math.hypot(dx, dz),
       pull = Math.min(
         d * (1 - Math.exp(-6 * dt)),
         (0.3 * Math.max(own, speed) +
@@ -880,7 +966,8 @@ export class Steps {
     go[0] = (this.x - x0) / dt;
     go[1] = (this.z - z0) / dt;
     let a = wrap(yaw - this.yaw);
-    a -= clamp(a * (1 - Math.exp(-12 * dt)), -(0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt, (0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt);
+    const most = stay ? 0 : (0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt;
+    a -= clamp(a * (1 - Math.exp(-12 * dt)), -most, most);
     a = clamp(a, -this.turnSlack, this.turnSlack);
     this.yaw = yaw - a;
     this.turn = -a;

@@ -9,7 +9,7 @@ import { Fires, type Flame } from '../../../../world/fire';
 import { via } from '../../../kit';
 import type { Beat, Run } from '../../../run';
 import { Glow, TONES } from '../../glow';
-import { aim0, hold, letGo, worn } from '../../hold';
+import { aim0, hold, letGo } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
 import { flat, V, wrap } from '../../noise';
@@ -19,13 +19,13 @@ import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
 import { THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
-import { CLOTH, COLUMN, DOOR, FIRES, TRUCK } from './place';
+import { BLAZES, CLOTH, COLUMN, DOOR, FIRES, TRUCK } from './place';
 import { type Pair } from '../../../../core/read';
 import type { Said } from '../../../run';
 import { LABEL, NOTE, PURPOSE } from './words';
 export type V3 = THREE.Vector3;
-export const PAINT = 0x5d5646,
-  SLUNG = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.5, 'ZXY')).setPosition(0.07, -0.08, -0.17));
+export { SLUNG } from '../../hold';
+export const PAINT = 0x5d5646;
 export const say = (l: Line, o: Beat = {}): Beat => ({ who: l[0], text: l[1], dari: l[2], secs: l[3], ...o });
 /** Lines while he plays on. */
 export const chat = (m: Run, ...ls: Line[]) => {
@@ -87,7 +87,8 @@ export class Night {
     const g = m.g;
     void g.audio.prepare?.('guns');
     this.fires = new Fires(g);
-    for (const f of FIRES) this.fires.add({ ...f, y: f.roof ? g.world.heightAt(f.x, f.z) + f.roof : undefined });
+    this.burn(FIRES);
+    /* come back after the bazaar, the house there has gone up already */ if (m.step > m.mission.steps.findIndex((s) => s.id === 'bazaar')) this.burn(BLAZES);
     this.eyes = new Eyes(m);
     this.lights = new Lights(m);
     this.lights.onFound = () => this.eyes.raise();
@@ -106,6 +107,10 @@ export class Night {
       g.ui.meter(null);
       for (const v of this.column) v.remove();
     });
+  }
+  burn(l: typeof BLAZES) {
+    const w = this.m.g.world;
+    for (const f of l) this.fires.add({ ...f, y: f.roof ? w.heightAt(f.x, f.z) + f.roof : undefined });
   }
   /** Gorgak comes with him. A bark turns the light on the bridge, and every guard who hears it. */
   async wolf() {

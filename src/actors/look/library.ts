@@ -13,6 +13,9 @@ import { Rig } from '../rig';
 
 // ---- skeleton ----
 
+/** hips over the ground on the skeleton the clips were made for, metres */
+export const HIPS = 0.864;
+
 /** One clip resampled to 30 fps. q: frames x bones x 4 (local), p: frames x 3 (offset of the hip bone from rest). */
 export interface Clip {
   name: string;
@@ -55,6 +58,7 @@ export interface CharDef {
   /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null];
   base: THREE.Matrix4;
   height: number;
+  /** longer legs than those of the clips, see Rig.tall */ tall?: number;
   face?: FaceDef;
   /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[];
   /** how wide the body is along each bone, three numbers a bone */ girth?: Float32Array;
@@ -67,12 +71,17 @@ export const CLIPS =
     ' ',
   );
 const LOOPS = new Set(
-  'idle idle_look walk run sprint fall crouch_idle crouch_walk block drive ride sit_ground sit_chair talk_a talk_b carry_idle carry_walk photo scared_run work_dig walk_b walk_old walk_f walk_f2 walk_fast idle_b idle_c idle_wait idle_f idle_f2 talk_c talk_d talk_e talk_f talk_f2 listen_a listen_b listen_f squat squat_talk'.split(
+  'idle idle_look walk run sprint fall crouch_idle crouch_walk block drive ride sit_ground sit_ground_b sit_ground_c sit_ground_d sit_ground_w sit_chair sit_chair_b talk_a talk_b carry_idle carry_walk photo scared_run work_dig walk_b walk_old walk_f walk_f2 walk_fast idle_b idle_c idle_wait idle_f idle_f2 talk_c talk_d talk_e talk_f talk_f2 listen_a listen_b listen_f squat squat_talk'.split(
     ' ',
   ),
 );
 const NEAREST: Record<string, string> = {
   squat: 'sit_ground',
+  sit_ground_b: 'sit_ground',
+  sit_ground_c: 'sit_ground',
+  sit_ground_d: 'sit_ground',
+  sit_ground_w: 'sit_ground',
+  sit_chair_b: 'sit_chair',
   squat_talk: 'squat',
   idle_look: 'idle',
   sprint: 'run',
@@ -174,6 +183,37 @@ export class Library {
     return this.clips.values().next().value!;
   }
 }
+/** Small recordings, one after the other: frames, bones, then the turns of the bones and the way of the hips. Written by tools/characters/getup.py and settle.py. */
+const BODY = [
+  'Pelvis',
+  'Spine',
+  'Spine1',
+  'Spine2',
+  'Neck',
+  'Head',
+  ...['L', 'R'].flatMap((s) => ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0'].map((b) => `${s}_${b}`)),
+];
+export function readClips(lib: Library, data: ArrayBuffer, names: string[]) {
+  const D = new Int16Array(data),
+    B = lib.names.length,
+    idle = lib.get('idle').q,
+    to = BODY.map((k) => lib.names.findIndex((x) => x.replace(/^Bip01[_ ]/, '') === k));
+  if (to.includes(-1)) return;
+  let o = 0;
+  for (const name of names) {
+    const n = D[o++];
+    if (D[o++] !== BODY.length) return;
+    const q = new Float32Array(n * B * 4),
+      p = new Float32Array(n * 3);
+    for (let f = 0; f < n; f++) {
+      q.set(idle.subarray(0, B * 4), f * B * 4);
+      for (const b of to) for (let k = 0; k < 4; k++) q[(f * B + b) * 4 + k] = D[o++] / 32767;
+      for (let k = 0; k < 3; k++) p[f * 3 + k] = D[o++] / 1e4;
+    }
+    lib.clips.set(name, { name, dur: (n - 1) / FPS, n, loop: false, q, p, speed: 0, cycles: 1, phase: 0 });
+  }
+}
+/** Down to the ground, up from it, down on a seat behind him, up from it. */ export const SETTLE = ['to_ground', 'from_ground', 'to_chair', 'from_chair'];
 /** Reads bones and meshes out of a loaded glb. */
 function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | null {
   // a file with clips only has no skin, so its joints load as plain nodes
@@ -306,7 +346,17 @@ function bakeClip(lib: Library, def: CharDef, a: THREE.AnimationClip, speeds: (n
     p[f * 3 + 1] = r[1] - r0.y;
     p[f * 3 + 2] = r[2] - r0.z;
   }
-  lib.clips.set(a.name, { name: a.name, dur: (n - 1) / FPS, n, loop: LOOPS.has(a.name), q, p, speed: speeds(a.name) ?? 0, cycles: 1, phase: 0 });
+  /* another way to sit goes by the name of the first */ lib.clips.set(a.name, {
+    name: a.name.replace(/^(sit_\w+)_\w$/, '$1'),
+    dur: (n - 1) / FPS,
+    n,
+    loop: LOOPS.has(a.name),
+    q,
+    p,
+    speed: speeds(a.name) ?? 0,
+    cycles: 1,
+    phase: 0,
+  });
 }
 /** The second file of clips: it loads while the world is built and is unpacked one clip at a time, so nothing waits for it. Until then the nearest clip of the first file stands in. */
 async function more(g: Game, lib: Library, def: CharDef, speeds: (n: string) => number | undefined) {
@@ -388,7 +438,13 @@ export function library(g: Game) {
       /* not delivered yet */
     }
     if (man) {
-      const gl = await g.assets.model('characters/anims.glb');
+      const [[gl, sits], settle] = await Promise.all([
+        Promise.all(['anims', 'sits'].map((n) => g.assets.model(`characters/${n}.glb`))),
+        fetch(g.assets.base + 'characters/settle.bin').then(
+          (r) => (r.ok ? r.arrayBuffer() : null),
+          () => null,
+        ),
+      ]);
       const def = gl && readDef(gl.scene);
       if (gl && def && gl.animations.length) {
         const m = man.animations?.clips ?? man.clips ?? man.anims ?? man.animations ?? man;
@@ -398,6 +454,8 @@ export function library(g: Game) {
           return typeof s === 'number' && s > 0 ? s : undefined;
         };
         const lib = bake(gl.animations, def, sp);
+        for (const a of sits?.animations ?? []) bakeClip(lib, def, a, sp);
+        if (settle) readClips(lib, settle, SETTLE);
         if (man.animations?.extra) void more(g, lib, def, sp);
         return { lib, real: true, manifest: man };
       }
@@ -451,6 +509,7 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
           await MeshoptSimplifier.ready;
           const def = a && readDef(a.scene, b?.scene);
           if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(file.split('/').pop()!)) grown(def);
+          if (def && file === 'jan') def.tall = def.bones.find((b) => b.name === 'Bip01_Pelvis')!.pos.y / HIPS;
           if (def?.meshes.some(sewn)) def.whole = () => character(g, 'c_plain').then((r) => r.def);
           if (def) return { def, lib: L.lib };
           if (model !== 'man_a') return character(g, 'man_a');

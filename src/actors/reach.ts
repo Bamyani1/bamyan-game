@@ -568,6 +568,7 @@ export class Reach {
     if (this.sitT < 0.55) return;
     this.sitT = 0;
     void this.h.play('sit_ground', { loop: true });
+    this.h.rig!.sits = (['_b', '_c', '_d', '_d'] as const)[Math.floor(Math.random() * 4)];
     this.rests = true;
   }
   seat: THREE.Object3D | null = null;

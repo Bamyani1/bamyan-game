@@ -260,8 +260,8 @@ export async function loots(m: Run, t: Person, own: THREE.Object3D, lost: Lost |
     up = 0;
   const lay = new THREE.Quaternion(),
     palm = V();
+  t.held = { o: own, k: 'Spine2', off: SLUNG };
   t.act = (r: Rig, dt: number) => {
-    r.inHand(own, 'Spine2', SLUNG);
     if (!has || !lost) return;
     /* from how it lay to how one carries it along: by the middle, the muzzle ahead */ up = Math.min(1, up + dt / 0.6);
     const k = THREE.MathUtils.smoothstep(up, 0, 1);

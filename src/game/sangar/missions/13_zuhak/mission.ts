@@ -12,6 +12,7 @@ import { Glow, glowSample, TONES } from '../../glow';
 import type { TaleMission } from '../../info';
 import { CREEP, GUN } from '../../keys';
 import { Belief, Scout, type LookPlan } from '../../pieces/belief';
+import { SLUNG } from '../../hold';
 import { desk, handset, rifle, samples } from '../../props';
 import { COUNT, HERO, LEADS, MATE } from '../../words';
 import { BAGS, behind, Breakout, chainSamples, OTHERS } from './chain';
@@ -509,7 +510,7 @@ async function leaving(m: Run) {
     d = D(m),
     P = g.player,
     W = g.world,
-    heap = { x: GATE.x + 5.2, z: GATE.z + 4.6 },
+    /* beside the path */ heap = { x: GATE.x + 4.4, z: GATE.z + 5.8 },
     men = new Crew(
       m,
       'gone',
@@ -518,9 +519,8 @@ async function leaving(m: Run) {
     ),
     guns = men.folk.map((s) => {
       const o = rifle(true);
-      o.position.set(0.1, 1.15, -0.2);
-      o.rotation.set(-PI / 2, 0, 0.5, 'ZXY');
       s.n.root.add(o);
+      s.n.held = { o, k: 'Spine2', off: SLUNG };
       g.engine.adopt(o);
       return { s, o, down: false };
     });
@@ -530,27 +530,31 @@ async function leaving(m: Run) {
     for (const q of guns) q.o.removeFromParent();
   });
   men.gap = 1;
-  men.march([...way(32, 41).reverse(), ...way(19, 32).reverse()].slice(1) as P2[], 2.1, 1.35);
-  men.folk.forEach((s) => {
-    s.s += 34;
-  });
+  men.side = 0.4;
+  men.march([...way(32, 41).reverse(), ...way(19, 32).reverse()].slice(1) as P2[], 2.1, 1.35, /* the heap is 85 m along this way */ 88);
   const lay = (q: (typeof guns)[0]) => {
     q.down = true;
-    const a = n * 2.4,
-      r = 0.12 + (n % 4) * 0.09;
+    /* side by side, four in a layer, never quite in line */ const a = 0.5 + (((n * 7) % 5) - 2) * 0.11 + (n % 3 ? 0 : PI),
+      r = ((n % 4) - 1.5) * 0.17;
+    q.s.n.held = null;
     g.scene.attach(q.o);
-    q.o.position.set(heap.x + sin(a) * r, y + 0.05 + n * 0.035, heap.z + cos(a) * r);
+    q.o.matrixAutoUpdate = true;
+    q.o.position.set(heap.x + cos(0.5) * r, y + 0.05 + (n >> 2) * 0.06, heap.z - sin(0.5) * r);
     q.o.rotation.set(0.05, a, PI / 2);
     n++;
     g.audio.play('load_down', { pos: q.o.position, vol: 0.7 });
   };
   m.each(() => {
+    for (const { n } of men.folk) {
+      /* the player is far away, so the dam under them is only drawn and cannot carry them */ n.through = 1;
+      n.floor = W.floorAt(n.position.x, n.position.z, n.position.y + 0.6);
+    }
     for (const q of guns) if (!q.down && flat(q.s.n.position, heap) < 3.4) lay(q);
   });
   void P.play(null);
   const eye = ground(g, GATE.x + 11, GATE.z + 5.5, 2.1),
     look2 = ground(g, GATE.x + 1, GATE.z + 1, 1.1),
-    low = ground(g, heap.x + 2.6, heap.z + 1.6, 1.0),
+    low = ground(g, heap.x + 1.6, heap.z + 2.6, 1.0),
     pile: [number, number, number] = [heap.x, y + 0.3, heap.z];
   await m.scene([
     { secs: 6, cam: { from: eye.toArray(), to: [eye.x - 1.5, eye.y + 0.3, eye.z], look: look2.toArray(), fov: 46, dur: 6, ease: 'linear' } },

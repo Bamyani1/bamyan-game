@@ -74,6 +74,7 @@ export function outfit(g: Game, w: Wear): Promise<CharDef> {
       bones: H.bones,
       base: H.base,
       height: H.height,
+      tall: H.tall,
       face: H.face,
       girth: H.girth,
       whole: own ? H.whole : undefined,

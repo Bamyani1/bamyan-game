@@ -84,6 +84,7 @@ export const mats = once(() => ({
   stone: std(0x8d867a, 0.95),
   dough: std(0xe9dcc0, 0.75),
   cap: std(0x2f6fb0, 0.5),
+  strap: std(0x57513c, 1, { side: THREE.DoubleSide }),
 }));
 /** Blisters and scorch marks, multiplied over the crust colour. */
 const crust = once(() =>

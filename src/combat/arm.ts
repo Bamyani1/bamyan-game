@@ -28,6 +28,8 @@ const facing = (d: THREE.Vector3, roll: number, out: THREE.Quaternion) => {
   out.setFromRotationMatrix(M.makeBasis(side, up, d));
   return roll ? out.multiply(qb.setFromAxisAngle(a.set(0, 0, 1), roll)) : out;
 };
+/** Aiming on bent knees he lifts his chest this far out of the crouch, radians. */
+const RISE = 0.45;
 /** Pulled back to nought like a thing on a spring. */
 class Spring {
   x = 0;
@@ -73,6 +75,15 @@ const HOLD: Record<string, [f: number[], n: number[], grip: number]> = {
 };
 /** so far of the way his hand is at the gun, and only then it leaves his back */ const GRAB = 0.16,
   /** his elbow while his hand is behind him */ BEHIND = new THREE.Vector3(-0.4, -0.7, -0.6).normalize();
+/** From a right hand on the grip to the gun it holds, and the end of the stock of the rifle the steps were made with: tools/characters/gun.py. */
+const UNGRIP = (() => {
+    const [f, n] = HOLD.Rhome,
+      x = new THREE.Vector3(...f).normalize(),
+      y = new THREE.Vector3(...n).addScaledVector(x, -new THREE.Vector3(...n).dot(x)).normalize();
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y))).invert();
+  })(),
+  STOCK = new THREE.Vector3(0, 0.046, -0.282),
+  PALM = new THREE.Vector3(-0.012, -0.012, -0.012);
 const ELBOW = [new THREE.Vector3(0.3, -0.95, 0.05).normalize(), new THREE.Vector3(-0.5, -0.86, -0.1).normalize()];
 /** The same for everybody but the hero, left and right: aiming, on one knee, low, running. */
 const JOINT = {
@@ -114,7 +125,10 @@ export class Held {
     q: THREE.Quaternion;
     /** with the left hand too */ both?: boolean;
   } | null = null;
-  /** where it hangs on his back, measured from Spine2: his hand goes there first, and the gun comes round his right side */ worn: THREE.Matrix4 | null = null;
+  /** he aims on bent knees */ ducked = false;
+  private down = 0;
+  /** how much further his chest leans forward then than upright, radians */ private fold = 0;
+  /** puts a thing where the gun hangs on his back: his hand goes there first, and the gun comes round his right side */ worn: ((r: Rig, o: THREE.Object3D) => void) | null = null;
   // where it is
   /** 0 low .. 1 at the shoulder, and 0..1 through the sights */ k = 0;
   s = 0;
@@ -227,8 +241,8 @@ export class Held {
     else {
       const to = Math.max(this.pace > 2.4 ? 0 : this.run, clamp((this.pace - 2.4) / 1.2, 0, 1));
       this.r += clamp(to - this.r, -dt / 0.35, dt / 0.35);
-      this.f = clamp(this.f + (this.act && this.fills && this.act.t < 0.93 ? dt : -dt) / 0.35, 0, 1);
     }
+    this.f = clamp(this.f + (this.act && this.fills && this.act.t < 0.93 ? dt : -dt) / 0.35, 0, 1);
     this.w += (this.wall - this.w) * (1 - Math.exp(-14 * dt));
     this.z = clamp(this.z + (this.act?.s.L && this.act.t < 0.93 ? dt / 0.24 : -dt / 0.3), 0, 1);
     this.shot += dt;
@@ -323,14 +337,28 @@ export class Held {
       off = Math.abs(y - H.mid);
     H.y = y;
     H.mid = fresh ? y : H.mid + (y - H.mid) * (1 - Math.exp(-(1.5 + 60 * Math.max(0, off - 0.09)) * dt));
-    H.w = clamp(H.w + (this.k > 0.3 && this.pace > 0.25 && this.pace < 3.6 && r.kneel < 0.05 ? dt : -dt) / 0.3, 0, 1);
+    H.w = clamp(H.w + (this.k > 0.3 && this.b < 0.5 && this.pace > 0.25 && this.pace < 3.6 && r.kneel < 0.05 ? dt : -dt) / 0.3, 0, 1);
     const now = H.w ? soft(H.w) * clamp(0.045 + (y + go - H.mid) * 0.85, 0, 0.12) : 0;
     r.squat = other + now;
     if (now || mine) sunk.set(r, r.squat === now ? now : -1);
   }
+  /** 0..1: his steps are made with a rifle, and it lies where their arms carry it */ private b = 0;
+  private borne = stand();
+  /** Where the arms of his steps carry a gun: its stock ends where that of the rifle they were made with does. */
+  private carry(r: Rig) {
+    const B = r.bears,
+      o = this.borne;
+    this.b = this.short ? 0 : soft(clamp(B.w, 0, 1));
+    if (!this.b) return;
+    o.q.copy(B.q).multiply(UNGRIP);
+    o.p.copy(PALM).negate().add(STOCK).sub(this.butt).applyQuaternion(o.q).add(B.p);
+  }
   /** Puts the gun where it belongs now and the hands on it. Before the body is posed. */
   place(r: Rig, dt: number) {
     const others = !this.own;
+    r.steps?.arm(this.short || this.drawn < 0.4 || this.slung > 0.5 ? 0 : this.up || this.k > 0.7 ? 2 : 1);
+    this.carry(r);
+    const made = this.b;
     if (others) {
       this.level(r, dt);
       const q = 1 - Math.exp(-20 * dt),
@@ -339,6 +367,10 @@ export class Held {
       r.local('L_UpperArm', a).sub(r.local('R_UpperArm', b));
       this.girth += (Math.atan2(-a.z, a.x) - this.girth) * q;
       this.knee = soft(clamp(r.kneel, 0, 1));
+    } else {
+      this.down += ((this.ducked ? 1 - made : 0) - this.down) * (1 - Math.exp(-8 * dt));
+      r.local('Neck', a).sub(r.local('Spine2', b));
+      this.fold += (Math.max(0, Math.atan2(a.z, a.y) - 0.3) * this.down - this.fold) * (1 - Math.exp(-14 * dt));
     }
     r.local('Spine2', a);
     if (!this.had) {
@@ -383,11 +415,24 @@ export class Held {
         lo.q.slerp(qa, run);
       }
     }
+    if (made) {
+      const w = made * (1 - soft(this.f));
+      lo.p.lerp(this.borne.p, w);
+      lo.q.slerp(this.borne.q, w);
+    }
     /* at the shoulder: the butt in the hollow under the collar bone, a pistol before the right eye with both arms */ facing(d, 0, sh.q);
-    if (this.short) {
-      sh.p.set(C.x - 0.05, C.y + 0.19, C.z + 0.02).addScaledVector(d, 0.47);
-    } else {
-      sh.p.set(C.x - (others ? 0.138 : 0.18), C.y + this.high, C.z + 0.085).sub(a.copy(this.butt).applyQuaternion(sh.q));
+    if (this.short) sh.p.set(-0.05, 0.19, 0.02);
+    else sh.p.set(others ? -0.138 : -0.18, this.high, 0.085);
+    if (this.fold > 0.001) sh.p.applyAxisAngle(a.set(1, 0, 0), this.fold);
+    sh.p.add(C);
+    if (this.short) sh.p.addScaledVector(d, 0.47);
+    else {
+      if (made) {
+        /* a little higher than it lies there, so that the sights come to his eye */ a.copy(this.butt).applyQuaternion(this.borne.q).add(this.borne.p);
+        a.y += 0.045;
+        sh.p.lerp(a, made);
+      }
+      sh.p.sub(a.copy(this.butt).applyQuaternion(sh.q));
     }
     if (this.w > 0.01) {
       const w = soft(clamp(this.w, 0, 1));
@@ -517,21 +562,21 @@ export class Held {
       for (const q of r.palms) q.w *= 1 - w;
     }
     /* the chest behind it */ const u = Math.max(k, 0) * (1 - eye * 0.5);
-    r.bend = this.short ? 0.05 * u : (others ? 0.13 + 0.14 * this.knee : 0.09) * u;
-    r.twist = (this.short ? -0.1 : -0.37) * u;
+    r.bend = (this.short ? 0.05 : others ? 0.13 + 0.14 * this.knee : 0.09) * u * (1 - made) - RISE * this.down * k;
+    r.twist = (this.short ? -0.1 : -0.37) * u * (1 - made);
     if (this.worn && this.own && !this.start && this.drawn < 0.6) r.twist -= 0.3 * Math.sin((Math.PI * this.drawn) / 0.6);
-    r.steady = Math.min(1, this.drawn) * (1 - this.slung) * (this.short ? 0.6 * k : 0.7 + 0.25 * k - (others ? 0.35 * run : 0));
+    r.steady = Math.min(1, this.drawn) * (1 - this.slung) * (this.short ? 0.6 * k : 0.7 + 0.25 * k - (others ? 0.35 * run : 0)) * (1 - 0.7 * made);
     r.aimPitch = clamp(-Math.asin(clamp(d.y, -1, 1)) * 0.32, -0.3, 0.3) * u;
   }
-  /** Off his back or onto it, x 0..1: past his right hip, muzzle down, then up before him. */
+  /** Off his back or onto it, x 0..1: past his right shoulder, muzzle up, then down before him. */
   private round(r: Rig, x: number) {
     const { at, chest: C, tmp } = this,
-      /* it turns later than it moves, or the barrel goes through his thigh */ y = x ** 1.6;
-    r.inHand(tmp, 'Spine2', this.worn!);
+      /* it turns later than it moves, or the barrel goes through his head */ y = x ** 1.6;
+    this.worn!(r, tmp);
     tmp.matrix.decompose(tmp.position, tmp.quaternion, tmp.scale);
-    b.set(C.x - 0.46, C.y - 0.3, C.z - 0.08);
-    facing(c.set(-0.32, -0.86, 0.38).normalize(), 0.2, qb);
-    /* one bend through the place at his hip */ tmp.position.lerp(b, x);
+    b.set(C.x - 0.6, C.y - 0.24, C.z - 0.08);
+    facing(c.set(-0.3, 0.9, 0.3).normalize(), 0, qb);
+    /* one bend through the place beside his arm */ tmp.position.lerp(b, x);
     at.p.copy(tmp.position.lerp(b.lerp(at.p, x), x));
     tmp.quaternion.slerp(qb, y);
     at.q.copy(tmp.quaternion.slerp(qb.slerp(at.q, y), y));
@@ -679,6 +724,7 @@ export class Held {
     -1;
   private arm = [0, 0];
   private elbow = [ELBOW[0].clone(), ELBOW[1].clone()];
+  /** the elbows went the way of his steps in the last picture */ private bent = false;
   /** Once for each gun and man: aiming ahead, the left arm stays a little bent. */
   private reach(r: Rig) {
     r.local('L_UpperArm', a);
@@ -712,7 +758,7 @@ export class Held {
   private hands(r: Rig) {
     const A = this.act;
     if (this.slid < 0) this.reach(r);
-    if (!this.own && !this.short) {
+    if ((!this.own || this.b) && !this.short) {
       const run = soft(clamp(this.r, 0, 1)),
         k = soft(this.k);
       for (const i of [0, 1])
@@ -722,6 +768,12 @@ export class Held {
           .lerp(a.copy(JOINT.aim[i]).lerp(JOINT.knee[i], this.knee), Math.max(k, soft(this.f) * (1 - run)))
           .normalize();
     }
+    if (this.b || this.bent)
+      for (const i of [0, 1]) {
+        if (this.own) this.elbow[i].lerp(ELBOW[i], 1 - this.b);
+        /* the men they were made of let their elbows stand out further than anybody does */ this.elbow[i].lerp(r.bears.elbow[i], this.b * 0.3).normalize();
+      }
+    this.bent = this.b > 0;
     for (const i of [0, 1] as const) {
       const [x, y, k] = A ? hand(i ? A.s.R : A.s.L, A.t) : (['home', 'home', 0] as const),
         g = this.where(i, x, this.ga),
@@ -805,6 +857,7 @@ export class Held {
   }
   /** Nothing in his hands any more. */ static free(r: Rig | null) {
     if (!r) return;
+    r.steps?.arm(0);
     for (const p of r.palms) {
       p.w = 0;
       p.elbow = p.index = undefined;

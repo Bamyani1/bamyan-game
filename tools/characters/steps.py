@@ -1,11 +1,12 @@
 """Builds the store of recorded steps that src/actors/steps.ts picks from: public/assets/characters/steps.bin and steps.json.
 python steps.py <work folder>    clips/ in it comes from takes.py, `motion` holds the bvh files (docs/credits/v3_steps.json says where all of it comes from).
 python steps.py <work folder> <motion folder> --renew <folder of an older store>    takes that store without the takes of DROP, brings its runners to one posture and puts the takes of NEW behind it (docs/credits/v3_steps.json names the commit with the older store).
-python steps.py --made <folder of an older store>    that store with nothing but its takes of KEEP, and behind them the movements in made.npz: needs no other file.
+python steps.py --made <folder of an older store>    that store with nothing but its takes of KEEP, and behind them the movements in made.npz and those with a rifle in gun.npz: needs no other file.
+python steps.py --clips    the store as it is, but standing, walking and running come from the finished clips of clips.py: needs no other file.
 python steps.py <work folder> <motion folder> --add    keeps the store as it is and puts the takes of MORE behind it, measured by the same mean and spread: needs only the files of MORE."""
 import sys, functools
 from markers import *
-import made as makers
+import made as makers, gun as guns, clips
 W = sys.argv[1]; MO = sys.argv[2] if len(sys.argv) > 2 else f'{W}/motion'; OUT = f'{HERE}/../../public/assets/characters'
 E = f'{MO}/emm/ex/DataEMM/emm'; A = f'{MO}/accad'
 sk = Skeleton()
@@ -154,28 +155,34 @@ def features(X, hip, p, yaw):
     k = np.arange(1, 31)[:, None]; g = min(6, n - 1); p = np.concatenate([p, p[-1] + (p[-1] - p[-1 - g]) / g * k]); y = np.concatenate([yaw, yaw[-1] + (yaw[-1] - yaw[-1 - g]) / g * k[:, 0]])   # after its end a recording goes on as it went
     at = [np.arange(n) + k for k in (10, 20, 30)]; F += [loc(p[a] - p[:n]) for a in at]; F += [np.stack([np.sin(y[a] - yaw), np.cos(y[a] - yaw)], -1) for a in at]; return np.concatenate(F, -1)
 
+def moments(sk, R, hip, X, p, yaw):
+    """What the store keeps of a movement: turns of the bones, place of the hips, speed, and what each moment is known by."""
+    f = features(X, hip, p, yaw); c, s = np.cos(yaw), np.sin(yaw); w = [0, 1, 0]; inv = rot('y', -yaw); G = R.copy(); G = np.einsum('fij,fbjk->fbik', inv, G)
+    loc = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, len(BODY))], 1); q = m2q(loc)
+    for i in range(1, len(q)): q[i] *= np.where((q[i] * q[i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
+    dx = hip[:, 0] - p[:, 0]; dz = hip[:, 2] - p[:, 1]; h = np.stack([dx * c - dz * s, hip[:, 1] - sk.p0[0, 1], dx * s + dz * c], -1)
+    v = np.zeros((len(R), 3)); d = np.diff(p, axis=0) * FPS; v[:-1, 0] = d[:, 0] * c[:-1] - d[:, 1] * s[:-1]; v[:-1, 1] = d[:, 0] * s[:-1] + d[:, 1] * c[:-1]; v[:-1, 2] = np.diff(yaw) * FPS; v[-1] = v[-2]
+    return q, h, v, f
+
 def gather(takes, at=0):
     Q, H, V, C, F, parts = [], [], [], [], [], []
     for n, read, a, b, times, tag, pace, curve in ((*x, *(1, 0)[len(x) - 6:]) for x in takes):
         a, b = a / pace, b and b / pace
-        if read == 'sprint': R, hip = (x.copy() for x in sprint(sk, float(n.split('_sprint')[1]), FPS / pace)); k = 1
+        if read == 'gun': R, hip, con = guns.read_gun(n); k = 1
+        elif read == 'sprint': R, hip = (x.copy() for x in sprint(sk, float(n.split('_sprint')[1]), FPS / pace)); k = 1
         else: t, table, same = globals()[read](n, FPS / pace); R, hip, k = retarget(sk, t, table, same)
         late = 0
         if read in ('bath', 'sprint'): late = a; x, y = int(a * FPS), int(b * FPS); R, hip = R[x:y], hip[x:y]; a, b = 0, None   # minutes of running: only the piece that is asked for
-        look_up(sk, R)
+        if read != 'gun': look_up(sk, R)
         if read in ('bath', 'sprint'): arms(sk, R, hip)
         if times > 1: R, hip = loop(R, hip, times)
         if curve: R, hip = bend(R, hip, curve); n = f'{n}_curve{curve:g}'
-        con = ground(sk, R, hip)
+        if read != 'gun': con = ground(sk, R, hip)
         if read == 'made': makers.put_right(sk, R, hip, n, tag, con)
-        else: manner(sk, R, hip, n, tag)
+        elif read != 'gun': manner(sk, R, hip, n, tag)
         lo, hi = int(a * FPS), len(R) if b is None else min(len(R), int(b * FPS)); p, yaw = root(sk, R, hip); X = sk.fk(R, hip)
-        f = features(X, hip, p, yaw); c, s = np.cos(yaw), np.sin(yaw); w = [0, 1, 0]; inv = rot('y', -yaw); G = R.copy(); G = np.einsum('fij,fbjk->fbik', inv, G)
-        loc = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, len(BODY))], 1); q = m2q(loc)
-        for i in range(1, len(q)): q[i] *= np.where((q[i] * q[i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
-        dx = hip[:, 0] - p[:, 0]; dz = hip[:, 2] - p[:, 1]; h = np.stack([dx * c - dz * s, hip[:, 1] - sk.p0[0, 1], dx * s + dz * c], -1)
-        v = np.zeros((len(R), 3)); d = np.diff(p, axis=0) * FPS; v[:-1, 0] = d[:, 0] * c[:-1] - d[:, 1] * s[:-1]; v[:-1, 1] = d[:, 0] * s[:-1] + d[:, 1] * c[:-1]; v[:-1, 2] = np.diff(yaw) * FPS; v[-1] = v[-2]
-        sp = gaussian_filter1d(np.linalg.norm(v[:, :2], axis=1), 6); hands = np.maximum(X[:, I['L_Hand'], 1], X[:, I['R_Hand'], 1]); odd = hands > (1.4 if tag == 'strafe' else np.interp(sp, [1.5, 2.2], [1.08, 1.45])); ok = np.zeros(len(R), bool); ok[lo:hi] = True; ok &= (gaussian_filter1d(odd.astype(float), 6) < 0.02) | (read == 'made')   # hands that wave, scratch or hold something: not for walking
+        q, h, v, f = moments(sk, R, hip, X, p, yaw)
+        sp = gaussian_filter1d(np.linalg.norm(v[:, :2], axis=1), 6); hands = np.maximum(X[:, I['L_Hand'], 1], X[:, I['R_Hand'], 1]); odd = hands > (1.4 if tag == 'strafe' else np.interp(sp, [1.5, 2.2], [1.08, 1.45])); ok = np.zeros(len(R), bool); ok[lo:hi] = True; ok &= (gaussian_filter1d(odd.astype(float), 6) < 0.02) | (read in ('made', 'gun'))   # hands that wave, scratch or hold something: not for walking
         for x, y in ((int(a), int(b)) for a, b in runs(ok, 30)): Q.append(q[x:y]); H.append(h[x:y]); V.append(v[x:y]); C.append(con[x:y]); F.append(f[x:y]); parts.append(dict(name=n, from_=at, to=at + y - x, tag=tag, sec=round(x / FPS + late, 1))); at += y - x
         print(f'kept {ok.sum() / max(1, hi - lo):.2f}', end=' '); print(f'{n:26s} {hi - lo:5d} frames  speed {np.median(sp):.2f} / {np.percentile(sp, 95):.2f}  size {k:.3f}', flush=True)
     return (*(np.concatenate(x) for x in (Q, H, V, C, F)), parts)
@@ -183,7 +190,7 @@ def gather(takes, at=0):
 def pack(Q):
     big = np.abs(Q).argmax(-1); few = np.take_along_axis(Q, np.array([[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]])[big], -1) * np.sign(np.take_along_axis(Q, big[..., None], -1)); few = (few * 1.41422 * 16383).round().astype(int) * 2; few[..., 0] |= big & 1; few[..., 1] |= big >> 1   # three of the four numbers of a turn, and which one is missing
     return few.astype('<i2').tobytes()
-name = lambda parts: [{'name': p['name'], 'from': p['from_'], 'to': p['to'], 'tag': p['tag'], 'sec': p['sec']} for p in parts]
+name = lambda parts: [{'name': p['name'], 'from': p['from_'], 'to': p['to'], 'tag': p['tag'], 'sec': p['sec'], **({'round': p['round']} if p.get('round') else {})} for p in parts]
 
 def add():
     """The store as it is, and behind it the takes of MORE."""
@@ -204,7 +211,7 @@ def walked(sk, Q, H, V):
     for i in range(1, len(BODY)): R[:, i] = R[:, sk.par[i]] @ L[:, i]
     return R, p + np.einsum('fij,fj->fi', T, H) + [0, sk.p0[0, 1], 0], p[:, [0, 2]], yaw
 
-def renew(old, new=NEW, keep=lambda n: n not in DROP):
+def renew(old, new=NEW, keep=lambda n: n not in DROP, gather=gather):
     """An older store without the takes of DROP, its runners in one posture, and behind it the takes of NEW. Its measure (mean, spread) stays, so that the choice of a walking step stays what it was."""
     J = json.load(open(f'{old}/steps.json')); b = open(f'{old}/steps.bin', 'rb').read(); N, B = J['frames'], len(BODY); at = np.cumsum([0] + [k * N for k in (B * 6, 6, 6, 27, 1)]); cut = lambda i, t, *k: np.frombuffer(b[at[i]:at[i + 1]], t).reshape(N, *k)
     q, h, v, g, c = cut(0, '<i2', B, 3), cut(1, '<i2', 3), cut(2, '<i2', 3), cut(3, 'i1', 27), cut(4, 'u1'); mean, std = np.array(J['mean']), np.array(J['std']); known = lambda F: np.clip((F - mean) / std * 28, -127, 127).round().astype('i1'); out, parts, n = [], [], 0
@@ -229,4 +236,5 @@ def main():
     with open(f'{OUT}/steps.bin', 'wb') as o: o.write(pack(Q) + (H * 16384).round().astype('<i2').tobytes() + (V * 1024).round().astype('<i2').tobytes() + G.tobytes() + (C[:, 0] + 2 * C[:, 1]).astype('u1').tobytes())
     json.dump(dict(frames=len(Q), fps=FPS, bones=['Bip01_' + b for b in BODY], mean=[round(x, 5) for x in mean], std=[round(x, 5) for x in std], parts=name(parts)), open(f'{OUT}/steps.json', 'w'), separators=(',', ':'))
     print(len(Q), 'frames', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
-if __name__ == '__main__': renew(sys.argv[2], makers.takes(), lambda n: n.startswith(KEEP)) if W == '--made' else renew(sys.argv[sys.argv.index('--renew') + 1]) if '--renew' in sys.argv else add() if '--add' in sys.argv else main()
+ONCE = ('W_', 'R_', 'S_', 'I_', 'T_', *(c[0] for c in clips.CLIPS))   # the takes that --clips puts others in the place of
+if __name__ == '__main__': renew(OUT, None, lambda n: not n.startswith(ONCE), lambda _, at: clips.gather(sk, loop, root, moments, at)) if W == '--clips' else renew(sys.argv[2], makers.takes() + guns.takes(), lambda n: n.startswith(KEEP)) if W == '--made' else renew(sys.argv[sys.argv.index('--renew') + 1]) if '--renew' in sys.argv else add() if '--add' in sys.argv else main()

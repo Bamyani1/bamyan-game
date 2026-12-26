@@ -343,10 +343,30 @@ export class Life {
       .concat((this.views?.list ?? []) as never[]);
   }
 
+  /** on his way to a seat */ private bound: { a: Act; t: number; to: NonNullable<Hero['guide']> } | null = null;
+  /** True while he walks there. He may pull away, and if something is in his way he is glided the rest. */
+  private goes(dt: number) {
+    const b = this.bound,
+      P = this.hero;
+    if (!b) return false;
+    b.t += dt;
+    if (P.guide !== b.to || P.resist > 0.3 || !b.a.root) this.bound = null;
+    else if (b.t > 3 || (Math.hypot(b.to.x - P.p.x, b.to.z - P.p.z) < 0.08 && Math.cos(b.to.yaw - P.yaw) > 0.98)) {
+      this.start(b.a);
+      this.bound = null;
+    } else return true;
+    if (P.guide === b.to) P.guide = null;
+    return false;
+  }
   start(a: Act) {
-    if (this.cur || !this.on || !a.root) return;
+    if (this.cur || !this.on || !a.root || (this.bound && this.bound.a !== a)) return;
     const P = this.hero,
-      p = P.position;
+      p = P.position,
+      s = a.stand;
+    if (a.walks && !this.bound && P.state === 'foot' && !P.guide && Math.hypot(s.x - p.x, s.z - p.z) > 0.2) {
+      this.bound = { a, t: 0, to: (P.guide = { x: s.x, z: s.z, yaw: s.yaw, hand: null, side: 0 }) };
+      return;
+    }
     this.endMeal();
     /* what somebody else was still saying */ this.g.ui.hush();
     this.cur = a;
@@ -669,6 +689,7 @@ export class Life {
       this.sit.spot = this.sit.find();
       this.start(this.sit);
     }
+    if (this.goes(dt)) return;
     const c = this.cur;
     if (!c) return;
     if (this.ending) return this.stop();
