@@ -1872,14 +1872,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/horn_truck.m4a",
-  "title": "G37-03-1951 Plymouth Horn",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_37_Horns",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/kick.m4a",
   "title": "R03-16-Mount Motorbike, Start, Rev Engine",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2108,62 +2100,6 @@
   "title": "G03-09-Light Plane Cessna Idles",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/power_off.m4a",
-  "title": "MECHSwtch_Footsteps; turning off several light switches",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/power_off.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_6",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/power_off.m4a",
-  "title": "R21-41-Electric Light Hum",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Sci-Fi",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/power_on.m4a",
-  "title": "MECHSwtch_Footsteps; turning off several light switches",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/power_on.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_6",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/power_on.m4a",
-  "title": "COMStatic_Shortwave radio with electrical noises &",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_COMMUNICATIONS",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/power_on.m4a",
-  "title": "R21-41-Electric Light Hum",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Sci-Fi",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },

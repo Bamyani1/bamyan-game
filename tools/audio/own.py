@@ -168,7 +168,6 @@ def radio_on(): M = MC(6); put('radio_on', [stack((0, click(M[i], 1.1)), (.03, b
 def radio_off(): M = MC(6); put('radio_off', [stack((0, bit('stat', t, .1, 450, 3600, g=.4, a=.004, b=.02)), (.085, click(M[i + 3], .92)), (.1, bit('stat', t + .6, .04, 700, 3000, g=.2, a=.001, b=.03))) for i, t in enumerate((6.3, 8.1, 10))], -22, ['metclik', 'stat'], -4, 72)
 def car_brake(): put('car_brake', [stack((0, bit('sqbrake', t, 1.2, 350, 7000, r, .8, a=.12, b=.35)), (.0, bit('int2', 8 + 3 * i, 1.2, 90, 1800, .9, .6, a=.1, b=.5)), (1.05, bit('muffled', H, .24, 90, 300, .85, .6, a=.004))) for i, (t, r, (H, _)) in enumerate(zip((11, 12.6, 16), (.95, 1, .9), spots('muffled', .5, 21, 3, .25, 45, 2600)))], -21, ['sqbrake', 'int2', 'muffled'], -3, 72)
 def car_handbrake(): put('car_handbrake', [stack((0, bit('hbrake', t, .5, 200, 14000, r, 1, a=.004, b=.2)), (.36, bit('g_M_6', .7, .12, 120, 6000, .8, .35, b=.1))) for t, r in ((11.0, 1), (16.8, 1), (11.0, .93))], -23, ['hbrake', 'g_M_6'], -4, 72)
-def lamp_switch(): put('lamp_switch', [stack((0, bit('msw', t, .16, 150, 14000, r, 1, a=.0008)), (.0, bit('g_C_3', .352, .06, 400, 9000, .8, .35, a=.0008))) for t, r in ((1.55, .85), (2.27, .9), (1.55, .95))], -23, ['msw', 'g_C_3'], -4, 72)
 
 
 if __name__ == '__main__':
