@@ -13,7 +13,8 @@ import { K, type Line } from '../../words';
 import { show } from '../01_night/night';
 import { begin, dusk, night } from './common';
 import { ACT, AIM, SPOILT } from './scene_words';
-import { Busy, furnish, PLAN, STAND, tea as full, Torch, type Room } from './tea_room';
+import { Busy } from './busy';
+import { furnish, PLAN, STAND, tea as full, Torch, type Room } from './tea_room';
 import { ROAD, TEA } from './words';
 const /** m/s: he strolls, and faster than this he runs */ STROLL = 1.5,
   RUN = 3.1,

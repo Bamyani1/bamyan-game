@@ -1,9 +1,10 @@
 import type { Pair } from '../../../../core/read';
-import { MATE, N, TAKEN, THEM } from '../../words';
+import { K, MATE, N, TAKEN, THEM } from '../../words';
 import { STUCK } from './words';
 /** What stands on the papers, the goals and the buttons of the story scenes. What is spoken is in words.ts. */
 const p = (a: string, b?: string) => (b ? [[a], [b]] : [a]) as unknown;
 type Goal = [Pair, Pair];
+const KAKA = K.split(' ')[0];
 export const AIM = {
   page: p('Read their book', 'It lies open under the lamp, beside the telephone'),
   tear: p(`Take ${TAKEN.name}'s page`, 'Tear it out of the book'),
@@ -11,7 +12,10 @@ export const AIM = {
   lift: p('The telephone is ringing', 'Lift the receiver'),
   down: p('Put the receiver down', 'He has hung up'),
   give: p(`Give ${MATE.name} the glasses back`, `They are his brother's`),
-} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'give', Goal>;
+  hut: p('Go to the police post', `${TAKEN.name} must be in the hut`),
+  tell: p(`Give ${MATE.name} the page`, `It's about his brother`),
+  gun: p(`Give ${KAKA} his rifle`, 'It is on your back'),
+} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'give' | 'hut' | 'tell' | 'gun', Goal>;
 export const ACT = {
   page: p('Read the book'),
   tear: p('Tear the page out'),
@@ -23,7 +27,9 @@ export const ACT = {
   hide: p(`Hide ${TAKEN.name}'s glasses`),
   give: p('Give them back'),
   drink: p('Drink your tea'),
-} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'book' | 'phone' | 'hide' | 'give' | 'drink', Pair>;
+  tell: p('Give him the page'),
+  gun: p('Give him the rifle'),
+} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'book' | 'phone' | 'hide' | 'give' | 'drink' | 'tell' | 'gun', Pair>;
 /** The visit in the tea house went wrong. */
 export const SPOILT = {
   why: p('The soldier called the others.'),

@@ -1,7 +1,4 @@
 import * as THREE from 'three';
-import type { Person } from '../../../../actors/person';
-import type { Rig } from '../../../../actors/rig';
-import { Hands } from '../../../life/hands';
 import { box, canvasTex, lathe, mats, mesh, once, rod, std } from '../../../life/things';
 import type { Run } from '../../../run';
 import { TONES, type Glow } from '../../glow';
@@ -314,62 +311,6 @@ export const tea = (o: THREE.Object3D, full: boolean) =>
     const w = q as THREE.Mesh;
     if (w.isMesh && (w.material as THREE.Material).name === 'tea') w.visible = full;
   });
-type Spot = () => V3;
-interface Grip {
-  at: Spot;
-  f?: V3;
-  grip: number;
-}
-/** The hands of somebody in a story: they go to a thing, carry it from place to place, or keep it. Rough until the new movements are in. */
-export class Busy {
-  private hands = new Hands();
-  private at: [Grip | null, Grip | null] = [null, null];
-  private keeps: [THREE.Object3D | null, THREE.Object3D | null] = [null, null];
-  constructor(
-    private m: Run,
-    public who: Person,
-  ) {
-    who.act = (r, dt) => this.act(r, dt);
-  }
-  private act(r: Rig, dt: number) {
-    this.at.forEach((q, i) => q && this.hands.world(i, q.at(), { f: q.f, grip: q.grip, quick: 14 }));
-    this.hands.apply(r, dt);
-    this.keeps.forEach((o, i) => {
-      if (!o?.parent) return;
-      r.palm(i, o.position);
-      o.parent.worldToLocal(this.who.root.localToWorld(o.position));
-    });
-  }
-  /** A place beside his body: metres to his left, up from the floor, before him. */
-  body(x: number, y: number, z: number): Spot {
-    const v = V();
-    return () => this.who.root.localToWorld(v.set(x, y, z));
-  }
-  /** A hand goes there and stays. */
-  to(i: 0 | 1, at: Spot | null, grip = 0.5) {
-    this.at[i] = at && { at, grip };
-  }
-  /** Has it in his hand from now on. Null: it stays where it is. */
-  keep(i: 0 | 1, o: THREE.Object3D | null) {
-    this.keeps[i] = o;
-  }
-  /** Takes a thing and sets it down somewhere else in the room. */
-  async move(i: 0 | 1, o: THREE.Object3D, to: V3, secs = 0.6, up = 0.08, lift = 0.05) {
-    const v = V(),
-      from = o.position.clone();
-    this.to(i, () => o.parent!.localToWorld(v.copy(o.position).setY(o.position.y + lift)), 0.6);
-    await this.m.wait(0.45);
-    let t = 0;
-    await this.m.until((dt) => {
-      const k = Math.min(1, (t += dt) / secs),
-        e = k * k * (3 - 2 * k);
-      o.position.lerpVectors(from, to, e);
-      o.position.y += Math.sin(k * Math.PI) * up;
-      return k >= 1;
-    });
-    this.to(i, null);
-  }
-}
 /** The torch in the hand of the soldier: where it points, and what it lights there. */
 export class Torch {
   on = false;
