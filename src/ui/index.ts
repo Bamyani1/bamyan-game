@@ -966,7 +966,7 @@ export class Hud implements UiApi {
         d = p.distanceTo(g.player.position);
       const enemy = m.kind === 'enemy';
       v.copy(p);
-      v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : 2;
+      v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : m.small ? 0.5 : 2;
       v.applyMatrix4(g.camera.matrixWorldInverse);
       const behind = v.z > 0;
       v.applyMatrix4(g.camera.projectionMatrix);
@@ -984,7 +984,7 @@ export class Hud implements UiApi {
           (m.kind === 'place' || g.settings.map !== 'off')) ||
         (ph && !enemy) ||
         (this.busy && m.kind === 'story') ||
-        d < (m.beam ? 5 : 2.5) ||
+        d < (m.beam ? 5 : m.small ? 1.2 : 2.5) ||
         (enemy && (d > 90 || off)) ||
         (m.kind === 'place' && off) ||
         (!m.map && d > (m.near ?? 1e9));
@@ -1010,8 +1010,8 @@ export class Hud implements UiApi {
           if (dx * dx > dy * dy) sy = h - this.keptLow * rem();
           else sx = 20 * rem();
         }
-        /* nor on the goal, name and all */ if (sx < gx + side && sy < gy + rem()) {
-          if (dx * dx > dy * dy) sy = gy + rem();
+        /* nor on the goal, name and all */ if (sx < gx + side && sy < gy + 2.5 * rem()) {
+          if (dx * dx > dy * dy) sy = gy + 2.5 * rem();
           else sx = gx + side;
         }
         /* nor on the speed, or what else stands in that corner */ const [qx, qy] = this.spd.hidden ? this.keptOff : [15, 9];

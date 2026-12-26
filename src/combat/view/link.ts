@@ -29,6 +29,7 @@ export const link = {
     /** angle of view of the world with the sights up, degrees */ lens: 48,
     /** × speed of the mouse */ speed: 1,
     /** radians added to where he looks, without moving the aim for good */ kick: { yaw: 0, pitch: 0, roll: 0 },
+    /** seconds longer than usual the view takes into his eyes */ slow: 0,
     /** he may not sprint: he fires or aims */ still: false,
     /** m in the world he leans out from behind a wall */ lean: new THREE.Vector3(),
   },

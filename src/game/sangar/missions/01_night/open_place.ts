@@ -15,6 +15,13 @@ export const LAMP = { ...LIGHT, x: -262.8, z: -82.9, base: 1.98, reach: 62, near
 /** Outside the gate, where he stands when the view comes back to him. */
 export const OUTSIDE = { x: -640.5, z: -586.5, yaw: Math.atan2(CORNER.x + 640.5, CORNER.z + 586.5) },
   /** Over the stream east of the trees: between them it is black. */ GLADE = { x: -566, z: -451 };
+/** From the glade to the west road, clear of the walled yard and the corner of a house. */
+export const TO_WEST = [
+  { x: -556, z: -424 },
+  { x: -542, z: -415 },
+  { x: -404, z: -247 },
+  { x: -378, z: -224 },
+];
 export const TO_NOOK = [
     { x: -349, z: -184 },
     { x: -341, z: -166.5 },

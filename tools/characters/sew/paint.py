@@ -21,6 +21,11 @@ def band(v, at, half, soft=0.0006):
     return 1 - step(half, half + soft, np.abs(v - at))
 
 
+def spread(n):
+    """Spreads noise, which stays near its middle, over 0 to 1."""
+    return step(0.22, 0.78, n)
+
+
 class Scan:
     """A photographed cloth: its shade round 1 and its slopes, at the size of our texels."""
 
@@ -122,6 +127,13 @@ class Sheet:
             self.stitches(-d, stitch, self.x + self.y)
         return d
 
+    def folds(self, across, along, wide, long, deep, on=1.0, seed=90):
+        """Soft folds: light on the ridge, shade in the valley. across, along: metres; wide, long: the size of one fold."""
+        n = noise(np.c_[across, along * wide / long], wide, seed, 2)
+        ridge = (spread(n) - 0.5) * on
+        self.high += 1.5 * deep * ridge
+        self.colour *= (1 + 0.95 * ridge)[:, None]
+
     def button(self, x, y, r=0.0062, tone=(0.32, 0.25, 0.18)):
         d = np.hypot(self.x - x, self.y - y)
         on = 1 - step(r - 0.0006, r + 0.0006, d)
@@ -133,8 +145,8 @@ class Sheet:
                 self.colour *= 1 - 0.7 * (np.hypot(self.x - x - a * r * 0.24, self.y - y - b * r * 0.24) < 0.0008)[:, None]
 
 
-SHIRT = np.array([0.335, 0.285, 0.200])
-TROUSERS = np.array([0.315, 0.262, 0.182])
+SHIRT = np.array([0.350, 0.315, 0.240])
+TROUSERS = np.array([0.325, 0.285, 0.212])
 VEST = np.array([0.068, 0.050, 0.038])
 SCARF = np.array([0.41, 0.365, 0.295])
 
@@ -166,12 +178,17 @@ def shirt(s):
         s.dirt += 0.25 * np.exp(-(((s.y - 0.16) / 0.14) ** 2)) * noise(s.p, 0.12, 71)
     if s.name in ("front", "back"):
         skirt = 1 - step(0.02, 0.34, s.y)
+        s.folds(s.x, s.y, 0.095, 0.60, 0.006, 0.4 * (1 - step(0.25, 0.42, s.y)), 91)
         s.dirt += 0.55 * skirt * step(0.45, 0.8, noise(s.p, 0.09, 80)) + 0.30 * np.exp(-s.side("hem")[0] / 0.012) * noise(s.p, 0.04, 81)
     if s.name == "back":
         s.dirt += 0.40 * np.exp(-(((s.y - 0.17) / 0.13) ** 2) - (s.x / 0.24) ** 2) * noise(s.p, 0.10, 72)
     if s.name.startswith("sleeve"):
         s.crumple(0.0020, 0.045, 64, np.exp(-(((s.y - 0.29) / 0.10) ** 2)))
         s.seam("in1", "in2", seed=9)
+        # it bunches round the elbow and falls in long folds to the cuff
+        elbow = np.exp(-(((s.y - 0.27) / 0.075) ** 2))
+        s.folds(s.y + 0.25 * np.abs(s.x), s.x, 0.034, 0.13, 0.009, elbow, 92)
+        s.folds(s.x / np.interp(s.y, [0, 0.475], [1.3, 0.65]), s.y, 0.032, 0.20, 0.007, step(0.30, 0.42, s.y) + 0.7 * (1 - step(0.06, 0.20, s.y)), 93)
         s.seam("top1", "top2", stitch=0, seed=10)
         d, a = s.seam("end", stitch=0, seed=11)
         gather = noise(np.c_[a, 0 * a], 0.011, 12, 2) - 0.5
@@ -189,6 +206,9 @@ def shirt(s):
 
 def trousers(s):
     s.base = TROUSERS
+    # long folds that gather at the ankle, and short ones behind the knee
+    s.folds(s.x / np.interp(s.y, [0, 0.27, 0.54], [0.55, 0.8, 1.2]), s.y, 0.042, 0.42, 0.011, 1 - 0.75 * step(0.30, 0.62, s.y), 94)
+    s.folds(s.y - 0.3 * s.x, s.x, 0.05, 0.16, 0.008, np.exp(-(((s.y - 0.13) / 0.06) ** 2)) + (0.9 if s.name.startswith("B") else 0.4) * np.exp(-(((s.y - 0.47) / 0.08) ** 2)), 95)
     s.crumple(0.0030, 0.10, 61, 0.55 + 0.9 * np.exp(-(((s.y - 0.47) / 0.12) ** 2)))
     s.seam("out1", "out2", stitch=0.007, seed=21)
     s.seam("in", stitch=0.007, seed=22)
@@ -223,6 +243,13 @@ def vest(s):
             s.high -= 0.0012 * np.exp(-((d / 0.0022) ** 2))
             s.pucker(d, s.y, 0.018, 0.0014, 35)
             s.stitches(np.abs(d), 0.005, s.y, tone=1.35)
+        # the back under it: a hollow along the spine, two shoulder blades, and creases that run in to the strap
+        x, blade = np.abs(s.x), np.exp(-(((np.abs(s.x) - 0.085) / 0.05) ** 2) - ((s.y - 0.43) / 0.075) ** 2)
+        spine = np.exp(-((s.x / 0.024) ** 2)) * step(0.10, 0.22, s.y) * (1 - step(0.38, 0.52, s.y))
+        under = np.exp(-(((x - 0.085) / 0.055) ** 2) - ((s.y - 0.335 + 0.25 * (x - 0.085)) / 0.035) ** 2)
+        crease = np.sin((s.y - 0.21) / (0.035 + 0.35 * x) * 2.2 + 3 * noise(s.p, 0.10, 36)) * step(0.02, 0.07, x) * np.exp(-(((s.y - 0.21) / 0.09) ** 2))
+        s.high += 0.011 * blade - 0.007 * spine + 0.0022 * crease
+        s.colour *= (1 - 0.30 * spine - 0.24 * under + 0.16 * blade + 0.10 * crease)[:, None]
         y = 0.215 - 0.016 * np.cos(np.clip(np.abs(s.x) / 0.13, 0, 1) * np.pi / 2)
         half = np.interp(np.abs(s.x), [0, 0.13], [0.0125, 0.017])
         on = np.abs(s.x) < 0.135

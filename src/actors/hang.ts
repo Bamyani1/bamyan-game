@@ -128,7 +128,7 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         k = step((0.93 - y) / 0.1);
         low = step((0.76 - y) / 0.11);
         const t = Math.atan2(x, z),
-          cut = step(((made ? 0.87 : 0.8) - y) / 0.06),
+          cut = step(((made ? 0.77 : 0.8) - y) / 0.06),
           fore = front ? front[i] : z > 0.005;
         let d = 1e9;
         ROUND.forEach((r, j) => {
@@ -274,7 +274,7 @@ function plan(def: CharDef): Plan | null {
       leg,
     };
   });
-  plans.set(B, (r = { strips, turn, legs, pel, u, slim: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 0.8 : 1 }));
+  plans.set(B, (r = { strips, turn, legs, pel, u, slim: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 0.88 : 1 }));
   return r;
 }
 
@@ -286,6 +286,7 @@ const q1 = new THREE.Quaternion(),
   v3 = new THREE.Vector3(),
   X = new THREE.Vector3(),
   F = new THREE.Vector3(),
+  Y = new THREE.Vector3(0, 1, 0),
   U = new THREE.Vector3(),
   V = new THREE.Vector3();
 /** Two pieces of each leg: start, length, and three axes (along, forward, to his left). */
@@ -324,7 +325,9 @@ export class Hang {
     F.set(0, 0, 1).applyQuaternion(qR[1]);
     U.set(0, 1, 0).applyQuaternion(qR[0]);
     V.set(0, 1, 0).applyQuaternion(qR[1]);
-    let sit = 1;
+    const stands = step((V.y - 0.5) / 0.25); /* the scarf of somebody upright swings, but does not stand out like a stick */
+    let sit = 1,
+      ahead = 0;
     for (let s = 0; s < 2; s++) {
       qT[s].fromArray(mq, legs[s][0] * 4).multiply(turn.get(legs[s][0])!);
       for (let k = 0; k < 2; k++) {
@@ -338,7 +341,10 @@ export class Hang {
         if (L.n.lengthSq() < 0.01) L.n.set(0, 0, 1);
         L.n.normalize();
         L.s.crossVectors(L.n, L.d);
-        if (!k) sit = Math.min(sit, step((L.d.y + 0.75) / 0.35));
+        if (!k) {
+          sit = Math.min(sit, step((L.d.y + 0.75) / 0.35));
+          if (L.d.dot(F) > 0) ahead = Math.max(ahead, step((L.d.y + 0.75) / 0.6));
+        }
       }
     }
     for (let i = 0; i < STRIPS; i++) {
@@ -499,11 +505,11 @@ export class Hang {
             if (x[p + 1] < 0.015) x[p + 1] = 0.015;
             const A = k ? x : o0,
               a = k ? p - 3 : i * 3,
-              D = i < ROUND.length ? U : V,
+              D = i < ROUND.length ? U : stands > 0 ? Y : V,
               up = Math.max(
                 0,
-                (x[p] - A[a]) * D.x + (x[p + 1] - A[a + 1]) * D.y + (x[p + 2] - A[a + 2]) * D.z + (i < ROUND.length ? 0.1 : -0.2) * s.len[k],
-              ) /* never over the belt */,
+                (x[p] - A[a]) * D.x + (x[p + 1] - A[a + 1]) * D.y + (x[p + 2] - A[a + 2]) * D.z + (i >= ROUND.length ? 1.05 * stands - 0.2 : slim < 1 && !s.back ? 0.65 - 0.55 * ahead : 0.1) * s.len[k],
+              ) /* never over the belt; what a knee threw up in front falls again as soon as the thigh sinks */,
               dx = x[p] - A[a] - D.x * up,
               dy = x[p + 1] - A[a + 1] - D.y * up,
               dz = x[p + 2] - A[a + 2] - D.z * up,

@@ -10,7 +10,7 @@ import { ready } from './lane';
 import { thief, wreck } from './street_folk';
 import { Kaka } from './street_kaka';
 import { KAKA, KEYS, NAME, SAY } from './street_words';
-import { at, begin, chat, goal, head, near, night, on, soon } from './night';
+import { at, begin, chat, goal, head, near, night, on, show, soon } from './night';
 
 export const bazaar: Step = {
   id: 'bazaar',
@@ -29,6 +29,7 @@ export const bazaar: Step = {
     n.eyes.list = [];
     n.lamp?.silence();
     head(m, GOAL.bazaar, [SHORE, ...ALONG, LANE], LABEL.way);
+    show(m, on(m, GAP));
     m.tip = TIP.fire;
     const k = new Kaka(m);
     thief(m);
@@ -92,7 +93,7 @@ async function taken(m: Run, k: Kaka) {
   const [what, how, nudge] = SAY.rifle;
   await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'take', on: k.held });
   const rifle = k.give();
-  /* the cloth it was wrapped in */ night(m).mend.add();
+  /* the cloth it was wrapped in, when he has looked at the rifle */ soon(m, 6, () => night(m).mend.add());
   had = g.time;
   g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 });
   soon(m, 0.6, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));

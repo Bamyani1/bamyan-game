@@ -255,7 +255,7 @@ class Binding implements Bind {
       o.w = o.dir = w;
     }
     r.busy = Math.max(r.busy, 0.9 * w);
-    r.bend = Math.max(r.bend, (0.1 + 0.03 * pull) * w);
+    r.bow((0.1 + 0.03 * pull) * w);
     /* his eyes are on it */ r.lookPitch += (-0.55 - r.lookPitch) * w * 0.85;
     r.lookYaw += (0.12 - r.lookYaw) * w * 0.85;
     this.cloth.wound(wind);
