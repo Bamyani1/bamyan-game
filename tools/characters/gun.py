@@ -11,7 +11,7 @@ TEXT = dict(
     aim_wait='A soldier stands aiming a rifle forward with the stock at the right shoulder.', low='A soldier sneaks forward in a deep crouch with the knees strongly bent, holding a rifle low in both hands.',
     lowb='A person walks in a deep squat, keeping very low, holding a long object with both hands in front of the chest.', low_wait='A soldier crouches down low behind a wall with a rifle in both hands and waits without moving.')
 """Style: text walking, running and waiting, metres a second walking and running."""
-STYLE = dict(ready=('ready', 'ready_run', 'ready_wait', 1.5, 3.6), dash=('ready', 'ready_run', 'ready_wait', 1.5, 5), swift=('ready_run', 'ready_run', 'ready_wait', 3.7, 3.7), aim=('aim', 'aim', 'aim_wait', 1.3, 2.2), aimf=('aim', 'aim', 'aim_wait', 2.2, 2.8), aimr=('ready_run', 'aim', 'aim_wait', 3.7, 3.7), low=('low', 'low', 'low_wait', 1.2, 2), lowb=('lowb', 'lowb', 'low_wait', 1.2, 1.9))
+STYLE = dict(ready=('ready', 'ready_run', 'ready_wait', 1.5, 3.6), dash=('ready', 'ready_run', 'ready_wait', 1.5, 5), swift=('ready_run', 'ready_run', 'ready_wait', 3.7, 3.7), aim=('aim', 'aim', 'aim_wait', 1.3, 2.2), aimf=('aim', 'aim', 'aim_wait', 2.2, 2.8), aimr=('aim', 'aim', 'aim_wait', 3.7, 3.7), low=('low', 'low', 'low_wait', 1.2, 2), lowb=('lowb', 'lowb', 'low_wait', 1.2, 1.9))
 def ways(w, r):
     """The ways a player really goes, five seconds each: (seconds, metres a second, direction he goes, where he looks, degrees; 90 is his left)."""
     D = {}
@@ -19,9 +19,9 @@ def ways(w, r):
         D |= {n + 'go': [(0.8, 0, 0, 0), (4.2, v, 0, 0)], n + 'stop': [(2.6, v, 0, 0), (2.4, 0, 0, 0)], n + 'left': [(2, v, 0, 0), (3, v, 90, 90)], n + 'right': [(2, v, 0, 0), (3, v, -90, -90)], n + 'about': [(1.8, v, 0, 0), (3.2, v, 180, 180)]}
         for s, o in (('l', 28), ('r', -28)): D[f'{n}bend{s}'] = [(0.6, v, 0, 0), *[(0.88, v, o * i, o * i) for i in range(1, 6)]]
     for s, o in (('l', 1), ('r', -1)):
-        D |= {'go' + ('lr' if o > 0 else 'rl'): [(0.8, 0, 0, 0), (2, w, 90 * o, 0), (2.2, w, -90 * o, 0)], 'slant' + s: [(0.5, w, 0, 0), (2.2, w, 45 * o, 0), (2.3, w * .85, 225 * o, 0)], 'go' + s: [(0.8, 0, 0, 0), (4.2, w, 90 * o, 90 * o)]}
+        D |= {'go' + ('lr' if o > 0 else 'rl'): [(0.8, 0, 0, 0), (2, w, 90 * o, 0), (2.2, w, -90 * o, 0)], 'slant' + s: [(0.5, w, 0, 0), (2.2, w, 45 * o, 0), (2.3, w * .85, 225 * o, 0)], 'go' + s: [(0.8, 0, 0, 0), (4.2, w, 90 * o, 90 * o)], 'far' + s: [(0.8, 0, 0, 0), (4.2, w, 90 * o, 0)]}
         D['spot' + s] = [(0.8, 0, 0, 0), (1.4, 0, 0, 90 * o), (1.4, 0, 0, 180 * o), (1.4, 0, 0, 180 * o)]
-    return D | dict(back=[(0.8, 0, 0, 0), (2.8, w * .85, 180, 0), (1.4, 0, 180, 0)], goab=[(0.8, 0, 0, 0), (4.2, w, 180, 180)], wait=None)
+    return D | dict(back=[(0.8, 0, 0, 0), (2.8, w * .85, 180, 0), (1.4, 0, 180, 0)], farb=[(0.8, 0, 0, 0), (4.2, w * .85, 180, 0)], goab=[(0.8, 0, 0, 0), (4.2, w, 180, 180)], wait=None)
 def ask(code, model, texts, out, names):
     import torch, kimodo as K; K.TEXT.update(TEXT); M = K.load(code, model, texts); from kimodo.constraints import Root2DConstraintSet as Way
     for i in range(0, len(names), 4):
@@ -38,11 +38,11 @@ def ask(code, model, texts, out, names):
         for k, j in enumerate(L): np.savez(f'{out}/k_{j[0]}.npz', R=o['global_rot_mats'][k].astype('f4'), P=o['posed_joints'][k].astype('f4'), names=np.array(M.output_skeleton.bone_order_names))
         print(*names[i:i + 4], flush=True)
 
-"""Movement: tag in the store. `~`: left and right of the body changed over, before the rifle is put into the hands: some ways came out well to one side only."""
+"""Movement: tag in the store. `~`: left and right of the body changed over, before the rifle is put into the hands: he often made them left-handed, and turned over they all go to one side."""
 def used():
     ALL = 'wgo wstop wleft wright wabout wbendl wbendr golr gorl back slantl slantr gol gor goab spotl spotr wait'.split(); RUN = 'rgo rstop rleft rright rabout rbendl rbendr'.split()
-    U = {f'ready_{w}': 'gun' for w in ALL} | {f'{s}_{w}': 'gunrun' for s in ('ready', 'dash') for w in RUN} | {f'aim_{w}': 'gunaim' for w in ALL + RUN} | {f'{s}_{w}': t for s, t in (('aimf', 'gunaim'), ('aimr', 'gunaim'), ('swift', 'gunrun')) for w in ('golr', 'gorl', 'back', 'slantl', 'slantr')} | {f'aimf_{w}': 'gunaim' for w in ('rgo', 'rstop', 'rleft', 'rright')}
-    return U | {n: 'gunlow' for n in 'low_wgo low_wstop low_back low_golr low_slantl low_slantr low_spotl low_spotr low_wait low_wabout low_wbendl low_gol_1 low_gorl low_wleft_1 low_wright_1 lowb_goab lowb_rbendl lowb_rbendr lowb_rleft lowb_rstop lowb_wright ~low_gol_1 ~lowb_rleft ~low_wbendl lowb_rabout_1'.split()}
+    U = {f'ready_{w}': 'gun' for w in ALL} | {f'{s}_{w}': 'gunrun' for s in ('ready', 'dash') for w in RUN} | {f'aim_{w}': 'gunaim' for w in ALL + RUN} | {f'{s}_{w}': t for s, t in (('aimf', 'gunaim'), ('aimr', 'gunaim'), ('swift', 'gunrun')) for w in ('golr', 'gorl', 'back', 'slantl', 'slantr') if s != 'aimr' or w[0] == 'g'} | {('~' if w == 'farr' else '') + f'{s}_{w}': t for s, t in (('aimf', 'gunaim'), ('aimr', 'gunaim'), ('swift', 'gunrun')) for w in ('farl', 'farr', 'farb')} | {f'aim_far{w}': 'gunaim' for w in 'lrb'} | {'~ready_slantr': 'gun', '~aim_slantr': 'gunaim', '~aimf_slantr': 'gunaim', '~swift_slantr': 'gunrun'} | {f'{s}_{w}': 'gunaim' for s in ('aimf', 'aimr') for w in ('rgo', 'rstop', 'rleft', 'rright')}
+    return U | {n: 'gunlow' for n in 'low_wgo low_wstop low_back low_golr low_slantl low_slantr low_spotl low_spotr low_wait low_wabout low_wbendl low_gol_1 low_gorl low_wleft_1 low_wright_1 lowb_goab lowb_rbendl lowb_rbendr lowb_rleft lowb_rstop lowb_wright low_farl ~low_farr low_farb ~low_slantr ~low_gol_1 ~lowb_rleft ~low_wbendl lowb_rabout_1'.split()}
 USED = used()
 
 """How he holds it. Barrel: degrees to his left of where the chest points, degrees down; the left hand lies `slid` metres further back than the wood ends; the chest is turned `blade` degrees to the right over the hips; the butt is in the shoulder or not."""
@@ -116,7 +116,7 @@ def pack(folder):
         R, hip = read(folder, n, sk); C = ground(sk, R, hip); trunk(sk, R, hip, like[tag], *LIKE[tag][3:])
         if tag == 'gunlow': v = gaussian_filter1d(np.linalg.norm(np.gradient(wide(hip[:, [0, 2]], 4), axis=0), axis=1) * FPS, 3); base = wide(hip[:, 1], 12); height(sk, R, hip, LOW['still'] + (LOW['run'] - LOW['still']) * gaussian_filter1d(soft(v / 0.8), 5) + (hip[:, 1] - base) * 0.7)
         ahead_(sk, R); bladed(sk, R, POSE[tag][2]); miss = lock(sk, R, hip, tag); X = sk.fk(R, hip); toe = {s: X[:, I[s + '_Toe0']] for s in 'LR'}; slide = [float((np.linalg.norm(np.diff(toe[s][:, [0, 2]], axis=0), axis=1) * FPS)[C[1:, k] & C[:-1, k]].mean()) for k, s in enumerate('LR')]
-        if tag != 'gunrun': on_ground(X, C)
+        if tag != 'gunrun' and n.lstrip('~')[:5] != 'aimr_': on_ground(X, C)   # who runs has both feet in the air
         out[n + '_q'] = (even(m2q(R)) * 32767).round().astype('<i2'); out[n + '_p'] = hip.astype('f4'); out[n + '_c'] = C; print(f'{n:16s} {tag:7s} hips {hip[:, 1].min():.2f} to {hip[:, 1].max():.2f}  hands fall short by {max(0, miss):.3f} m  standing feet slide {slide[0]:.2f} {slide[1]:.2f} m/s', flush=True)
     np.savez_compressed(STORE, **out)
 def read_gun(n):
