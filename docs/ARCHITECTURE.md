@@ -30,7 +30,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Types | `npm run typecheck` | seconds | works |
 | Build | `npm run build` | seconds | works |
 | One mission or test | `npm run replay -- dust` (names in `tools/qa/all.mjs`) | 1 to 2 min, `light` 5 min | too slow |
-| How deep any part of the hero is in something drawn | `BLIND=1 node tools/qa/inwall.mjs course` (every state beside walls, corners, posts, doors), `map` (places where he fits but the picture is in the way) or a mission, `s01_night`; `pics-s01_night` adds pictures of the worst; in the cloud `inwall:<job>` | a mission as long as its replay | works |
+| How deep any part of the hero is in something drawn | `node tools/qa/inwall.mjs course` (every state beside walls, corners, posts, doors), `map` (places where he fits but the picture is in the way) or a mission, `s01_night`; `pics-s01_night` adds pictures of the worst; in the cloud `inwall:<job>` | a mission as long as its replay | works |
 | How the vehicles drive, against real ones | `node tools/qa/drive.mjs [corolla ...]` (see `docs/feel/driving.md`) | half a minute | works |
 | What hands and eyes get while driving | `node tools/qa/drive-feel.mjs [corolla buggy ...] [--only answer,calm,pad,camera,stuck]`: answer to key, stick and trigger, calm at speed, what the camera does, getting free with R | 20 s | works |
 | Can every vehicle reach every place | `node tools/qa/drive-reach.mjs [corolla,truck ...] [--dry]` | 1 to 2 min | works |
