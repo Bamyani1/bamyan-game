@@ -270,7 +270,7 @@ class Binding implements Bind {
     if (loose.visible) this.cloth.hang((this.k - UP) / (WIND - UP), this.t * 7);
   };
   stop() {
-    if (this.over || this.sunk) return;
+    /* it is on already: only his arms still sink */ if (this.over || this.sunk || this.k >= TIGHT) return;
     this.sunk = 1e-3;
     this.cloth.wound(0);
     this.cloth.on.removeFromParent();
