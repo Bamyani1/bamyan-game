@@ -120,8 +120,8 @@ const ROAD: Partial<Rules> = { sight: 14, hunt: 11, miss: 6, most: 3, react: 0.6
     Partial<Rules>,
   ][] = [
     [0, { hit: 1.8, harm: 0.2, gap: 1 }],
-    [3, { hit: 3.6, harm: 0.55, gap: 0.5 }],
-    [5.5, { hit: 3.6, harm: 0.95, gap: 0.35 }],
+    [2.5, { hit: 3.6, harm: 0.6, gap: 0.5 }],
+    [4.8, { hit: 3.6, harm: 1, gap: 0.35 }],
   ],
   /** s after a light has found him in which he can still creep out of it before they all come */ GRACE = 9,
   /** metres within which everybody hears an alarm */ HEARD = 85,
