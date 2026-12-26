@@ -130,7 +130,6 @@ def blows(name, parts, lu, sec, lo, hi, apart=.5, k=1.2, lead=.015):
     pack(name, out, lu); use(name, *[p[0] for p in parts])
 
 
-def parry(): blows('parry', [('slapsoft', 1.5, 11.7, 4), ('slapsmack', .3, 37, 4)], -21, .22, 180, 8000, .4)
 
 
 # rooms: a small stove, a samovar, guests who talk low (no word can be made out), glasses and plates
@@ -147,27 +146,7 @@ def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
 
 
 # ---------- engines: a steady stretch of a real motor, brought to one exact speed ----------
-def motor(name, key, a, b, f0, rpm, lu, lu_off, lo=28, hi=9000, L=3.4, k=.9):
-    """f0: cycles a second in the recording near a..b. The drift is taken out, so that the loop holds whole cycles and the game can set the speed."""
-    x = gate(band(even(rd(key, a, b), .4), lo, hi), k, .25); y = band(x, 12, 1500)[::4]; q = SR / 4; W, H = int(max(.3, 9 / f0) * q), int(.08 * q); T, F, last = [], [], f0
-    for i in range(0, len(y) - W, H):
-        s = y[i:i + W] - y[i:i + W].mean(); c = np.fft.irfft(abs(np.fft.rfft(s, 2 * W)) ** 2)[:W]; p, r = int(q / last / 1.07), int(q / last / .93) + 2; j = p + int(c[p:r].argmax()); u, v, w = c[j - 1:j + 2]; j += .5 * (u - w) / (u - 2 * v + w - 1e-12); last += .5 * (q / j - last); T.append((i + W / 2) / q); F.append(last)
-    t = np.arange(len(x)) / SR; f = np.convolve(np.pad(np.interp(t, T, F), n(.12), 'edge'), np.hanning(2 * n(.12) + 1) / n(.12), 'valid')[:len(x)]; ph = np.cumsum(f) / SR; m = float(np.median(F)); x = np.interp(np.arange(0, ph[-1] / m, 1 / SR), ph / m, x)
-    xf = n(.5); N = round(L * m); room = len(x) - n(N / m) - xf; assert room > 0, (name, len(x) / SR); best = (-9, 0, 0)
-    for s in range(0, room, n(.11)):  # the place where the end runs into the start best
-        for d in range(-n(.2 / m), n(.2 / m), 6):
-            z = s + n(N / m) + d
-            if z + xf <= len(x): c = np.corrcoef(x[s:s + xf:4], x[z:z + xf:4])[0, 1]; best = max(best, (c, s, z))
-    c, s, z = best; w = np.linspace(0, 1, xf); g = 1 / np.sqrt(w ** 2 + (1 - w) ** 2 + 2 * max(0, c) * w * (1 - w)); o = x[s:z].copy(); o[:xf] = (x[s:s + xf] * w + x[z:z + xf] * (1 - w)) * g
-    print(f'  {name} {m:.1f} Hz, drift {min(F):.1f}..{max(F):.1f}, seam {c:.2f}')
-    # the fast coder keeps deep notes exact; the other one left a bump where the loop closes
-    save(name + 'on', level(o, lu, -2), loop=True, rpm=rpm, kbps=64, coder='fast'); save(name + 'off', level(filt(np.tile(o, 3), 'low', 1100, 1)[len(o):2 * len(o)], lu_off, -2), loop=True, rpm=rpm, kbps=56, coder='fast'); use(name + 'on', key); use(name + 'off', key)
-
-
-LU = {'petrol_0': (-20.1, -22.1), 'petrol_1': (-20.0, -22.1), 'petrol_2': (-20.1, -22.0), 'single_1': (-20.1, -22.1)}  # as loud as the motors they replace, with the foot down and off
-
-
-ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, parry, stove, samovar, guests, dishes, )}
+ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, stove, samovar, guests, dishes)}
 def finish():
     """manifest and credits"""
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)

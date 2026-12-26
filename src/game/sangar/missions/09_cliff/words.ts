@@ -17,7 +17,7 @@ export const SUB: Pair = [
 ];
 /** Who wants what, and why now: under the title and in the pause menu. */
 export const WHY: Pair = [
-  'If the valley rises, Qader will blow up the Buddha cliff. Tonight we make his explosives harmless, without a shot.',
+  'If the valley rises, Jawad will blow up the Buddha cliff. Tonight we make his explosives harmless, without a shot.',
   'قادر می‌گوید: اگر مردم بخیزند، کوه بودا را می‌پراند. امشب باید مواد انفجاری او بی‌خطر شود، بی یک مرمی.',
 ];
 export const HINT: Pair = [
@@ -28,7 +28,7 @@ export const HINT: Pair = [
 export const FOOT = [
   [
     L,
-    "Kaka heard it on Qader's line: five boxes of explosives in this cliff. If the valley rises, Qader will blow it up.",
+    "Kaka heard it on Jawad's line: five boxes of explosives in this cliff. If the valley rises, Jawad will blow it up.",
     'قادر پنج صندوق مواد انفجاری در این کوه مانده است. اگر مردم بخیزند، کوه را می‌پراند.',
   ],
   [N, "Then we'll make them harmless tonight, without a shot. And he mustn't notice.", 'پس امشب آنها را بی‌خطر می‌کنیم، بی یک مرمی. او نباید خبر شود.'],
@@ -57,7 +57,7 @@ export const BOX = {
     ],
     [
       N,
-      "It's our old game. You, me and Qader played it with stones when we were boys.",
+      "It's our old game. You, me and Jawad played it with stones when we were boys.",
       'این بازی قدیم ماست. وقتی بچه بودیم، قادر و تو و مه با سنگ بازی می‌کردیم.',
     ],
     [
@@ -148,7 +148,7 @@ export const CAVE = {
 } as const satisfies Record<string, readonly Said[]>;
 
 export const END = [
-  [G, 'Cliff to Commander Qader. All the lamps on the boxes are blinking.', `از کوه به ${THEM.bossDari}. چراغ همه صندوق‌ها چشمک می‌زند.`],
+  [G, 'Cliff to Commander Jawad. All the lamps on the boxes are blinking.', `از کوه به ${THEM.bossDari}. چراغ همه صندوق‌ها چشمک می‌زند.`],
   [B, 'Good. As long as they blink, nobody in this valley will fight me.', 'خوب است. تا وقتی چشمک می‌زنند، در این دره هیچ کس با مه جنگ نمی‌کند.'],
   [L, "He doesn't know. He can't hurt the cliff with those boxes any more.", 'او خبر ندارد. دیگر با آن صندوق‌ها به کوه ضرر رسانده نمی‌تواند.'],
   [

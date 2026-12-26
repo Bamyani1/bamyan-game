@@ -14,18 +14,18 @@ export const speaker = (who: string, hero: HeroId) => (who === ME ? (hero === 'l
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   title: 'Wrong Number',
   dari: 'نمبر غلط',
-  sub: ["Qader is threatening the cliff. His telephone can tell us what he's done to it.", 'قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده.'],
+  sub: ["Jawad is threatening the cliff. His telephone can tell us what he's done to it.", 'قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده.'],
   why: [
-    'Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his calls and find out.',
+    'Jawad said: look at your cliff. Nobody knows what he has done to it. Listen to his calls and find out.',
     'قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم.',
   ],
 };
 export const HINT: Pair = [
-  'Qader said: look at your cliff. Listen to his calls and find out what he means.',
+  'Jawad said: look at your cliff. Listen to his calls and find out what he means.',
   'قادر گفت: طرف صخره‌تان سیل کنید. به تلفونش گوش کن تا بفهمی مقصدش چیست.',
 ];
 export const TEA = {
-  heard: [K, 'Qader said on the loudspeaker: "Look at your cliff." What has he done to it?', 'قادر در بلندگو گفت: «طرف صخره‌تان سیل کنید.» با آن چی کرده؟', 5],
+  heard: [K, 'Jawad said on the loudspeaker: "Look at your cliff." What has he done to it?', 'قادر در بلندگو گفت: «طرف صخره‌تان سیل کنید.» با آن چی کرده؟', 5],
   house: [
     LATIF,
     'He gives his orders by telephone. And all the wires meet in one house: the telephone exchange.',
@@ -34,7 +34,7 @@ export const TEA = {
   ],
   plan: [
     ME,
-    "Then we'll go in and join Qader's line to Kaka's telephone. Kaka will hear every order.",
+    "Then we'll go in and join Jawad's line to Kaka's telephone. Kaka will hear every order.",
     'پس داخل می‌شویم و لین قادر را با تلفون کاکا وصل می‌کنیم. باز کاکا هر امر را می‌شنود.',
     6,
   ],
@@ -70,11 +70,11 @@ export const LINES = {
   ],
   rule: [
     LATIF,
-    "It's easy. In the evening all the guards call Qader. Every call lights two lamps. The lamp that lights up most often is his.",
+    "It's easy. In the evening all the guards call Jawad. Every call lights two lamps. The lamp that lights up most often is his.",
     'آسان است: شبانه همه پیره‌دارها به قادر زنگ می‌زنند. در هر زنگ دو چراغ روشن می‌شود. چراغی که از همه زیادتر روشن می‌شود، از او است.',
     8,
   ],
-  found: [B, 'Qader here. Who is this? Speak!', 'قادر استم. کی استی؟ گپ بزن!', 3.4],
+  found: [B, 'Jawad here. Who is this? Speak!', 'قادر استم. کی استی؟ گپ بزن!', 3.4],
   ours: [
     ME,
     "That's his line. Now I'll join it to Kaka's telephone. Kaka's ringing: his lamp is blinking.",
@@ -83,7 +83,7 @@ export const LINES = {
   ],
 } satisfies Record<string, Line>;
 export const CALL = {
-  hill: [B, 'First hill, Qader here. Can you see the cliff?', 'تپه اول، قادر استم. صخره را می‌بینی؟', 4],
+  hill: [B, 'First hill, Jawad here. Can you see the cliff?', 'تپه اول، قادر استم. صخره را می‌بینی؟', 4],
   gun: [
     GUNNER,
     'Yes, Commander. Our big gun is pointing at the great niche. The guns on the other two hills are ready too.',
@@ -155,7 +155,7 @@ export const END = {
   ],
   know: [
     ME,
-    'Now we know everything. Explosives in the cliff, and three big guns pointing at it. One word from Qader is enough.',
+    'Now we know everything. Explosives in the cliff, and three big guns pointing at it. One word from Jawad is enough.',
     'حالا همه چیز را می‌دانیم. در صخره مواد انفجاری است، و سه توپ طرفش است. قادر تنها یک کلمه کار دارد.',
     8,
   ],
@@ -214,7 +214,7 @@ export const PHONES: Phone[] = [
     x: 0.37,
     y: 0.47,
     name: ["Kaka's tea house", 'چایخانه کاکا'],
-    says: ["It's me, Kaka! First find Qader, then join him to me.", 'مه استم، کاکا! اول قادر را پیدا کن، باز با مه وصلش کن.'],
+    says: ["It's me, Kaka! First find Jawad, then join him to me.", 'مه استم، کاکا! اول قادر را پیدا کن، باز با مه وصلش کن.'],
   },
   {
     id: 'hill2',
@@ -224,7 +224,7 @@ export const PHONES: Phone[] = [
     says: ['Second hill. We are awake, Commander!', 'تپه دوم. بیدار استیم، قومندان صاحب!'],
     post: true,
   },
-  { id: 'qader', x: 0.88, y: 0.52, name: ['Qader', 'قادر'], says: ['Qader here. Who is this? Speak!', 'قادر استم. کی استی؟ گپ بزن!'] },
+  { id: 'qader', x: 0.88, y: 0.52, name: ['Jawad', 'قادر'], says: ['Jawad here. Who is this? Speak!', 'قادر استم. کی استی؟ گپ بزن!'] },
   { id: 'hotel', x: 0.14, y: 0.81, name: ['Hotel', 'هوتل'], says: ['Hotel. We have no guests, only soldiers.', 'هوتل است. مهمان نداریم، تنها عسکر داریم.'] },
   {
     id: 'airport',
@@ -268,7 +268,7 @@ export interface Sheet {
 }
 export const EN: Sheet = {
   from: 'MAZAR-E SHARIF TO BAMYAN',
-  words: 'TOMORRAW MORNINL TEN TRUCKS OF BRIAD ARRIVE FROM THE NORVH . COMMANDER QADER MUST SEND GUARDS .'.split(' '),
+  words: 'TOMORRAW MORNINL TEN TRUCKS OF BRIAD ARRIVE FROM THE NORVH . COMMANDER JAWAD MUST SEND GUARDS .'.split(' '),
   wrong: [
     { word: 0, at: 6, was: 'O' },
     { word: 1, at: 6, was: 'G' },
@@ -303,14 +303,14 @@ export const GOAL = {
     ['Every lamp is a telephone line', 'هر چراغ یک لین تلفون است'],
   ],
   find: [
-    ["Find Qader's line", 'لین قادر را پیدا کن'],
+    ["Find Jawad's line", 'لین قادر را پیدا کن'],
     [
       'All his guards call him, so his lamp gets the most red strokes. Choose it and press {E}',
       'همه پیره‌دارها به او زنگ می‌زنند، پس چراغش زیادترین خط‌های سرخ را می‌گیرد. انتخابش کن و {E} را بزن',
     ],
   ],
   join: [
-    ["Join Qader's line to Kaka's telephone", 'لین قادر را با تلفون کاکا وصل کن'],
+    ["Join Jawad's line to Kaka's telephone", 'لین قادر را با تلفون کاکا وصل کن'],
     ['Kaka is ringing. Choose the blinking lamp and press {E}', 'کاکا زنگ می‌زند. چراغی را که چشمک می‌زند انتخاب کن و {E} را بزن'],
   ],
   order: [
@@ -397,7 +397,7 @@ export const NOTE = {
   know: [
     ['What the call said', 'در تلفون چی گفتند'],
     [
-      'Explosives in both niches. Three big guns on the hills. One word from Qader, and the cliff falls.',
+      'Explosives in both niches. Three big guns on the hills. One word from Jawad, and the cliff falls.',
       'در هر دو طاق مواد انفجاری. سر تپه‌ها سه توپ. یک کلمه از قادر، و صخره می‌افتد.',
     ],
   ] as Note,
@@ -414,9 +414,9 @@ export const BOARD = {
   join: ['Join it to this line', 'با این لین وصل کن'],
   choose: ['Choose a lamp', 'یک چراغ را انتخاب کن'],
   call: ['A call: two lamps light up. Every call leaves a red stroke under both.', 'یک زنگ: دو چراغ روشن می‌شود. هر زنگ زیر هر دو چراغ یک خط سرخ می‌ماند.'],
-  wrong: ["This is not Qader's line. Look for the lamp with the most red strokes.", 'این لین قادر نیست. چراغی را پیدا کن که زیادترین خط‌های سرخ را دارد.'],
+  wrong: ["This is not Jawad's line. Look for the lamp with the most red strokes.", 'این لین قادر نیست. چراغی را پیدا کن که زیادترین خط‌های سرخ را دارد.'],
   help: ['Look at the lamp with the ring. It has the most red strokes.', 'چراغ حلقه‌دار را ببین. زیادترین خط‌های سرخ را دارد.'],
-  kaka: ['You found Qader. Now choose the blinking lamp: Kaka.', 'قادر پیدا شد. حالا چراغی را انتخاب کن که چشمک می‌زند: کاکا.'],
+  kaka: ['You found Jawad. Now choose the blinking lamp: Kaka.', 'قادر پیدا شد. حالا چراغی را انتخاب کن که چشمک می‌زند: کاکا.'],
   notKaka: ["This is not Kaka's telephone. Kaka's lamp is the blinking one.", 'این تلفون کاکا نیست. چراغ کاکا همان است که چشمک می‌زند.'],
 } satisfies Record<string, Pair>;
 export const PAPER = {

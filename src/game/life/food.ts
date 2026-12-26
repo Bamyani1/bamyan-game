@@ -9,6 +9,7 @@ import { GOODS } from './goods';
 import { Hands, V, ease, palmAt } from './hands';
 import { Puffs, apricotGeo, appleGeo, bolaniGeo, bolaniMat, bolaniPile, box, fruitMat, heap, item, lathe, mats, mesh, money, rod } from './things';
 import { digits, type Pair } from '../../core/read';
+import { called } from '../sangar/words';
 interface Ware {
   id: string;
   ask: number;
@@ -436,12 +437,12 @@ export class Tea extends Act {
     return (this.L.g.missions.index ?? 0) === 1;
   }
   /** Kaka Qurban is in his field: another man pours. */ private get host() {
-    return this.away ? 'The tea house man' : 'Kaka Qurban';
+    return this.away ? 'The tea house man' : called('Kaka Qurban');
   }
   info: Info = ((t: Tea): Info => ({
     id: 'tea',
     get title() {
-      return t.away ? 'Tea at the tea house' : 'Tea with Kaka Qurban';
+      return t.away ? 'Tea at the tea house' : called('Tea with Kaka Qurban');
     },
     dari: 'چای سبز',
     icon: 'tea',

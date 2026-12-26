@@ -33,7 +33,7 @@ export function sheet(g: Game, H: Hill, done: Pair[], ask: Pair | null, picks: A
   s +=
     dot(JOY.x, JOY.z, 'Joy-e Shahr', '#1d6a4d') +
     dot(H.parking.x, H.parking.z, 'Ticket office', '#3b2a18', -84, 16) +
-    dot(H.top.x, H.top.z, 'Qader', '#a4321c');
+    dot(H.top.x, H.top.z, 'Jawad', '#a4321c');
   show.where.forEach((w) => {
     const [x, z] = FALSE[w].at,
       k = w === 'west' ? 1 : 2;

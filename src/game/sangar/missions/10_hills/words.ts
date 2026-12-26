@@ -21,7 +21,7 @@ export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   dari: 'سه تپه',
   sub: ['Three guns point at the cliff. Silence them before sunrise.', 'سه توپ طرف کوه است. پیش از آفتاب‌برآمد خاموش‌شان کن.'],
   why: [
-    'The explosives are harmless. But three guns still point at the cliff. If Qader sees us, he will fire them at sunrise.',
+    'The explosives are harmless. But three guns still point at the cliff. If Jawad sees us, he will fire them at sunrise.',
     'بارودها دیگر کار نمی‌کند. مگر سه توپ هنوز طرف کوه است، و اگر ما را ببیند، در آفتاب‌برآمد فیر می‌کند.',
   ],
 };
@@ -44,7 +44,7 @@ export const TALK = {
   ],
   call: [
     K,
-    "Listen. I can hear them on my telephone. Every half hour each crew calls Qader and says: all quiet. If one crew doesn't call, he'll wake the others.",
+    "Listen. I can hear them on my telephone. Every half hour each crew calls Jawad and says: all quiet. If one crew doesn't call, he'll wake the others.",
     'گوش کنید. مه در تیلفون خود می‌شنوم. هر نیم ساعت نفرهای هر توپ به قادر زنگ می‌زنند و می‌گویند: خیریت است. اگر یکی زنگ نزند، او دیگرها را بیدار می‌کند.',
   ],
   voice: [
@@ -82,7 +82,7 @@ export const MAP = {
   all: [
     ['All three at once', 'هر سه در یک وقت'],
     [
-      'We cut the telephone lines and strike in three groups. It is faster, but at 4:30 Qader will know, and he will send more men.',
+      'We cut the telephone lines and strike in three groups. It is faster, but at 4:30 Jawad will know, and he will send more men.',
       'سیم‌های تیلفون را می‌بریم و در سه گروپ می‌زنیم. زودتر خلاص می‌شود، مگر ساعت ۴:۳۰ قادر خبر می‌شود و نفر زیادتر روان می‌کند.',
     ],
   ],
@@ -91,12 +91,12 @@ export const MAP = {
   arrive: (t: string): Pair => [`You get there at ${t}`, `ساعت ${n(t)} می‌رسی`],
   kaka: (t: string): Pair => [`Kaka calls for them at ${t}`, `ساعت ${n(t)} کاکا به جای‌شان گپ می‌زند`],
   wait: (t: string): Pair => [`Let them call at ${t}, then strike`, `بگذار ساعت ${n(t)} زنگ بزنند، باز بگیر`],
-  missed: (t: string): Pair => [`At ${t} they do not call, and Qader knows`, `ساعت ${n(t)} قادر می‌فهمد که زنگ نزدند`],
+  missed: (t: string): Pair => [`At ${t} they do not call, and Jawad knows`, `ساعت ${n(t)} قادر می‌فهمد که زنگ نزدند`],
   asleep: ['They know nothing yet: 4 men', 'هنوز خبر ندارند: ۴ نفر'],
   awake: ['They are awake and waiting for you: 6 men', 'بیدار استند و منتظر تو: ۶ نفر'],
   cut: ['Lines cut, you strike at 4:16', 'سیم‌ها بریده، ساعت ۴:۱۶ می‌زنی'],
   group: (who: Pair): Pair => [`${who[0]} and two neighbours`, `${who[1]} و دو همسایه`],
-  good: ['A good plan. Qader will only notice when you are on the last hill.', 'نقشه خوب است. قادر وقتی خبر می‌شود که سر تپه آخر استی.'],
+  good: ['A good plan. Jawad will only notice when you are on the last hill.', 'نقشه خوب است. قادر وقتی خبر می‌شود که سر تپه آخر استی.'],
   late: ['It can be done, but the last crew will be awake.', 'می‌شود، مگر نفرهای توپ آخر بیدار می‌باشند.'],
   loud: ['Fast, but more men will come to Yurt Hill at the end.', 'زود می‌شود، مگر در آخر نفر زیادتر به تپه خرگاه می‌آید.'],
   advice: [
@@ -114,7 +114,7 @@ export const CLOCK: Words & { pins: Pair } = {
   calls: (t, m) => (m > 10 ? [`calls at ${t}`, `${n(t)} زنگ می‌زند`] : [`calls in ${m} min`, `${n(m)} دقیقه بعد زنگ می‌زند`]),
   silent: ['taken', 'گرفته شد'],
   kaka: ['Kaka calls', 'کاکا گپ می‌زند'],
-  missed: ['Qader knows', 'قادر فهمید'],
+  missed: ['Jawad knows', 'قادر فهمید'],
   awake: ['awake', 'بیدار'],
   cut: ['line cut', 'سیم بریده'],
 };
@@ -141,7 +141,7 @@ export const WAY = {
   kakaAfter: [K, "He believed me. But I can't do that again.", 'باور کرد. مگر دیگر این کار را کرده نمی‌توانم.'],
   missed: (h: Pair): Said => [
     K,
-    `Qader is shouting: "${h[0]}, why don't you call?" Now the others are waking up.`,
+    `Jawad is shouting: "${h[0]}, why don't you call?" Now the others are waking up.`,
     `قادر چیغ می‌زند: «${h[1]}، چرا زنگ نمی‌زنید؟» حالا دیگرها بیدار می‌شوند.`,
   ],
   heard: [K, 'They heard your shots down in the town. The others are awake now.', 'آواز فیرتان تا شهر آمد. حالا دیگرها بیدار استند.'],

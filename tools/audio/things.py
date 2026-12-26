@@ -375,7 +375,6 @@ def shutter_roll():
     r = lambda a, b: (lambda x: x + flt(x, 'high', 1200, 1))(flt(load(get('shop_roll'), 1, a, b), 'high', 45)); T = [fade(r(1.38, 4.5), .02, .12), fade(r(5.14, 8.5), .01, .5), *(fade(flt(load(get(k), 1, a, b), 'high', 60), .01, e) for k, a, b, e in (('shop_a', 0, 2.75, .4), ('shop_b', 1.72, 3.93, .5), ('shop_c', .26, 2.94, .5)))]
     put('shutter_roll', T, -16.1, [], ceil=-3, kbps=96)
 
-def sherd(): put('sherd', [bare('shards', t, .55, 170, a=.001, b=.3, q=1) for t in (9.36, 9.826, 12.794, 13.478, 14.725, 18.895, 39.434, 40.551, 45.789, 56.475, 60.675)], -14.8, [], ceil=-2, kbps=80)
 
 def door_creak(): put('door_creak', [bare('creaky', t, s, 70, a=.01, b=e, q=.8) for t, s, e in ((.08, 2.1, .25), (4.4, .85, .2), (6.6, 2.55, .3), (11.02, .75, .2), (11.75, .9, .25), (13.2, .85, .25))], -16.1, [], ceil=-3, kbps=80)
 
@@ -468,7 +467,6 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'stamp': ('stamp_a', 'stamp_b', 'stamp_c'),
         'string_snap': ('strings',),
         'shutter_roll': ('shop_roll', 'shop_a', 'shop_b', 'shop_c'),
-        'sherd': ('shards',),
         'door_creak': ('creaky',),
         'load_down': ('bag', 'sandbag'),
         'load_up': ('bag', 'sandbag'),

@@ -212,6 +212,8 @@ export const SOUNDS: Record<string, Sound> = {
     ...gun('gun_shotgun', 10, 9),
     ...gun('gun_machine', 11, 9),
     ...gun('gun_heavy', 15, 9),
+    gun_rifle: s('gun_rifle', 1.25, 11, 9, 0.015),
+    gun_machine: s('gun_machine', 1.2, 11, 9, 0.015),
     ...gun('gun_m4', 9, 9),
     ...gun('gun_m16', 10, 9),
     ...gun('gun_m249', 11, 9),
