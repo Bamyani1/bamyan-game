@@ -35,7 +35,6 @@ const HOME: Pair = [`Get to ${MATE.name}'s house`];
 export const GOAL = {
   bread: [[`Give ${WOLF.name} his bread`], ['He is by the lamp'], [N, 'Come, eat.']],
   look: [[`See what ${WOLF.name} hears`], ['From the gate you can see the valley'], [N, 'Something is out there.']],
-  yard: [HOME, ['Out through the yard gate'], [N, "The gate's open. Now."]],
   run: [HOME, ['Across the river, by the bus station'], [N, 'Round the house and down through the fields.']],
   down: [HOME, ['Across the river, by the bus station'], [N, 'Over the stream, then to the main road.']],
   corner: [HOME, ['The main road is behind these houses'], [N, 'Between the houses, to the road.']],
