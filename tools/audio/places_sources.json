@@ -262,5 +262,35 @@
   "author": "Vincent Duseigne",
   "link": "https://archive.org/details/aporee_32967_37871",
   "licence": "CC BY 3.0"
+ },
+ "village": {
+  "url": "https://cdn.freesound.org/previews/692/692083_11335579-hq.mp3",
+  "title": "Village sound - birds in June",
+  "author": "HighPeakEmma",
+  "link": "https://freesound.org/s/692083/",
+  "licence": "CC0 1.0"
+ },
+ "ditchwater": {
+  "item": "aporee_24886_28876",
+  "file": "SoundMap2014082834.mp3",
+  "title": "南華村, Ji'an Township - irrigation waterways",
+  "author": "Wu,Tsan-Cheng",
+  "link": "https://archive.org/details/aporee_24886_28876",
+  "licence": "CC BY 3.0"
+ },
+ "downpour": {
+  "item": "aporee_57852_66223",
+  "file": "busstationutenaheavyrain.mp3",
+  "title": "Utena, Lithuania, heavy rain",
+  "author": "alas23/sala",
+  "link": "https://archive.org/details/aporee_57852_66223",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "meadow": {
+  "url": "https://cdn.freesound.org/previews/692/692048_2061858-hq.mp3",
+  "title": "summer meadow near village in the morning",
+  "author": "Garuda1982",
+  "link": "https://freesound.org/s/692048/",
+  "licence": "CC0 1.0"
  }
 }

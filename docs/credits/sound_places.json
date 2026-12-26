@@ -88,6 +88,30 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/birds.m4a",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Liam Steele",
+  "link": "https://www.inaturalist.org/observations/301237489",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/birds.m4a",
+  "title": "Skylark, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/288437146",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/birds.m4a",
+  "title": "Village sound - birds in June",
+  "author": "HighPeakEmma",
+  "link": "https://freesound.org/s/692083/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/chough.m4a",
   "title": "Red-billed Chough, recorded by an iNaturalist observer",
   "author": "iNaturalist observer, name not given",
@@ -125,6 +149,14 @@
   "author": "iNaturalist observer, name not given",
   "link": "https://www.inaturalist.org/observations/404258123",
   "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/ditch.m4a",
+  "title": "南華村, Ji'an Township - irrigation waterways",
+  "author": "Wu,Tsan-Cheng",
+  "link": "https://archive.org/details/aporee_24886_28876",
+  "licence": "CC BY 3.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
@@ -216,6 +248,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/rain_ground.m4a",
+  "title": "Utena, Lithuania, heavy rain",
+  "author": "alas23/sala",
+  "link": "https://archive.org/details/aporee_57852_66223",
+  "licence": "Public Domain Mark 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/rain_leaves.m4a",
   "title": "Tranekær, Danmark - Langeland sound of rain on leaves",
   "author": "A",
@@ -285,6 +325,14 @@
   "author": "fran_marenco",
   "link": "https://freesound.org/s/796529/",
   "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wheat.m4a",
+  "title": "1457 Walhain, Belgique - Wind in barley",
+  "author": "Vincent Duseigne",
+  "link": "https://archive.org/details/aporee_32967_37871",
+  "licence": "CC BY 3.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  }
 ]

@@ -84,8 +84,24 @@ def thunder():
     put('thunder', T, -13.2, [], ceil=-1.5, kbps=80)
 
 
+def birds():
+    """A morning in the fields: one skylark that does not stop singing on one side, sparrows in the hedge on the other, a village behind them."""
+    L = 48; lark = span('lark_a', 24, L + 4, 1500, 9000)[:, :1]; hedge = span('sparrow_c', 6, L + 4, 1200, 11000)[:, :1]; land = span('village', 2, L + 4, 900, 12000)
+    near = lambda x, l, r, late: np.concatenate([x * l, np.concatenate([np.zeros((n(late), 1)), x[:len(x) - n(late)]]) * r], 1)  # the far ear hears it a little later
+    bed('birds', L, -28.1, [(near(even(np.repeat(lark, 2, 1), 2, .4)[:, :1], 1, .45, .0004), -3), (near(hedge, .4, 1, .0004), 0), (land, -4)], xf=4)
+def wheat():
+    """Ripe barley in the wind, its beards rubbing on each other: another piece of the same field in each ear."""
+    a, b = span('barley', 10, 26, 250), span('barley', 40, 26, 250); bed('wheat', 22, -28.3, [(np.stack([a[:, 0], b[:, 0]], 1), 0)], calm=.6)
+
+def ditch(): bed('ditch', 34, -28, [(span('ditchwater', 14, 38, 150), 0)], xf=4, kbps=96)
+def rain_ground():
+    """Heavy rain on a road and wet earth, open to the sky."""
+    bed('rain_ground', 38, -24, [(span('downpour', 107, 42, 220), 0)], xf=4, calm=.5)
+
+
+
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
-            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',))
+            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('barley',), ditch=('ditchwater',), rain_ground=('downpour',))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
