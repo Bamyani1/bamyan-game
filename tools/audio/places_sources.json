@@ -389,5 +389,99 @@
   "licence": "CC0 1.0",
   "item": "SSE_Library_METAL",
   "file": "IMPACT/METLImpt_Blacksmith hitting anvil with hammer; two_CS_USC.wav"
+ },
+ "charcoal": {
+  "item": "aporee_32907_37810",
+  "file": "maintenon250713h00barbecue.mp3",
+  "title": "28130 Maintenon, France - Barbecue",
+  "author": "Vincent Duseigne",
+  "link": "https://archive.org/details/aporee_32907_37810",
+  "licence": "CC BY 3.0"
+ },
+ "tailor": {
+  "item": "aporee_59840_68703",
+  "file": "STE072.mp3",
+  "title": "Oomichi street, Manazuru, Kanagawa, Japan - Old sewing machine",
+  "author": "Satoshi Sugiyama",
+  "link": "https://archive.org/details/aporee_59840_68703",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "dig_a": {
+  "url": "https://cdn.freesound.org/previews/384/384361_984733-hq.mp3",
+  "title": "Digging a Hole and Shovelling Soil/Dirt",
+  "author": "Ali_6868",
+  "link": "https://freesound.org/s/384361/",
+  "licence": "CC0 1.0"
+ },
+ "dig_b": {
+  "url": "https://cdn.freesound.org/previews/384/384362_984733-hq.mp3",
+  "title": "Digging a Hole and Shovelling Soil/Dirt 2",
+  "author": "Ali_6868",
+  "link": "https://freesound.org/s/384362/",
+  "licence": "CC0 1.0"
+ },
+ "pour_a": {
+  "url": "https://cdn.freesound.org/previews/276/276948_5319607-hq.mp3",
+  "title": "Water is pour into glass.wav",
+  "author": "MaxxMore",
+  "link": "https://freesound.org/s/276948/",
+  "licence": "CC0 1.0"
+ },
+ "pour_b": {
+  "url": "https://cdn.freesound.org/previews/439/439587_8769399-hq.mp3",
+  "title": "FOLEY_Pouring tea into glass.wav",
+  "author": "WilliamJMeyer",
+  "link": "https://freesound.org/s/439587/",
+  "licence": "CC0 1.0"
+ },
+ "cup": {
+  "title": "R19-11-Set Cup Down on Table",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Foley_Props_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Foley_Props_2",
+  "file": "R19-11-Set Cup Down on Table.wav"
+ },
+ "cup_a": {
+  "url": "https://cdn.freesound.org/previews/460/460241_9117851-hq.mp3",
+  "title": "Tea cup set down 2.mp3",
+  "author": "TheHiraHira",
+  "link": "https://freesound.org/s/460241/",
+  "licence": "CC0 1.0"
+ },
+ "cup_b": {
+  "url": "https://cdn.freesound.org/previews/460/460242_9117851-hq.mp3",
+  "title": "Tea cup set down.mp3",
+  "author": "TheHiraHira",
+  "link": "https://freesound.org/s/460242/",
+  "licence": "CC0 1.0"
+ },
+ "cup_c": {
+  "url": "https://cdn.freesound.org/previews/11/11580_31600-hq.mp3",
+  "title": "cup on sauce.WAV",
+  "author": "samplecat",
+  "link": "https://freesound.org/s/11580/",
+  "licence": "CC0 1.0"
+ },
+ "cup_d": {
+  "url": "https://cdn.freesound.org/previews/568/568758_485650-hq.mp3",
+  "title": "Cup and Saucer 2.wav",
+  "author": "bowlingballout",
+  "link": "https://freesound.org/s/568758/",
+  "licence": "CC0 1.0"
+ },
+ "bread_bag": {
+  "url": "https://cdn.freesound.org/previews/189/189312_71257-hq.mp3",
+  "title": "Dropping Bag of Bread.flac",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/189312/",
+  "licence": "CC0 1.0"
+ },
+ "bread": {
+  "url": "https://cdn.freesound.org/previews/623/623371_522747-hq.mp3",
+  "title": "Placing Bread on Backing Grid",
+  "author": "Erbsland-Music",
+  "link": "https://freesound.org/s/623371/",
+  "licence": "CC0 1.0"
  }
 }
