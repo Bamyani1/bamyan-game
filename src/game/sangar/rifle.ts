@@ -2,9 +2,8 @@ import { combat, GUNS } from '../../combat';
 import type { Struck } from '../../combat';
 import type { Game } from '../../core/types';
 /** Kaka's rifle, as a mission asks for it. How it aims, kicks, loads and sounds is in combat/. */
-const KAKA = 'enfield',
-  SPARE = 20,
-  /* both are Kaka's until the new guns are in */ IDS = { kaka: KAKA, ak: KAKA } as const;
+const SPARE = 20,
+  IDS = { kaka: 'enfield', ak: 'ak' } as const;
 export class Rifle {
   shots = 0;
   hits = 0;
