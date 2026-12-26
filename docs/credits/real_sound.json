@@ -160,22 +160,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/gear.m4a",
-  "title": "R12-62-Bridle and Leather Foley",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/goat.m4a",
-  "title": "R01-36-Goats Bleating",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Animals_Farm",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/grenade_bounce.m4a",
   "title": "R27-17-Drop Object on Hard Surface",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -280,78 +264,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/land.m4a",
-  "title": "R15-14-Soft Punches",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Fights",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/land.m4a",
-  "title": "R19-19-Slow Footsteps Deep Dirt",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Footsteps_4",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/land.m4a",
-  "title": "R18-14-Heavy Clothing Movement in Room",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_2",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/land.m4a",
-  "title": "FEETMisc_Mountain climbing; much dirt debris & clothing",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_FOOTSTEPS",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/land_hard.m4a",
-  "title": "R15-14-Soft Punches",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Fights",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/land_hard.m4a",
-  "title": "FGHTBf_Body falls on dirt; grunts",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_FIGHT",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/land_hard.m4a",
-  "title": "R09-79-Fall on Gravel",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Fights",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/land_hard.m4a",
-  "title": "FGHTBf_Fight and body falls on stone",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_FIGHT",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/land_hard.m4a",
-  "title": "DIRTMvmt_Falling rock & dirt debris",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_DIRT_SAND",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/mag_in.m4a",
   "title": "The Free Firearm Sound Effects Library: AK-47, C_10",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -364,22 +276,6 @@
   "title": "The Free Firearm Sound Effects Library: AK-47, C_11",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
   "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/pickup.m4a",
-  "title": "R17-26-Canvas Bag",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/pickup.m4a",
-  "title": "R28-36-Handling and Rattling Rifle",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Guns_Misc",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -476,22 +372,6 @@
   "title": "R28-36-Handling and Rattling Rifle",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Guns_Misc",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/sack.m4a",
-  "title": "R17-26-Canvas Bag",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/sack.m4a",
-  "title": "R15-14-Soft Punches",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Fights",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },

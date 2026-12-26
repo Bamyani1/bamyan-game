@@ -110,13 +110,12 @@ def blows(name, parts, lu, sec, lo, hi, apart=.5, k=1.2, lead=.015):
     pack(name, out, lu); use(name, *[p[0] for p in parts])
 
 
-def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
 
 
 
 
 # ---------- engines: a steady stretch of a real motor, brought to one exact speed ----------
-ALL = {f.__name__: f for f in (bird_magpie, hoopoe, chukar, goat)}
+ALL = {f.__name__: f for f in (bird_magpie, hoopoe, chukar)}
 def finish():
     """manifest and credits"""
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)

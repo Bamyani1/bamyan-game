@@ -31,8 +31,6 @@ def gate(x, k=1.6):
 
 
 def band(x, lo, hi, o=2): return filt(filt(x, 'high', lo, o), 'low', hi, o)
-def unit(x): return x / (np.abs(x).max() + 1e-9)
-def seamless(x, L, xf): a, k = n(L), n(xf); y = x[:a].copy(); w = np.linspace(0, np.pi / 2, k); y[:k] = x[:k] * np.sin(w) + x[a:a + k] * np.cos(w); return y
 
 
 def events(x, count, minlen, maxlen, gap=.25, thr=.16):
@@ -57,89 +55,17 @@ def cut(name, key, count, minlen, maxlen, lo, hi, lu, den=1.4, gap=.25, thr=.16)
     print('   cuts', [(round(a, 1), round(b, 1)) for a, b in ev])
 
 
-def bed(name, y, lu, kbps=64, **m): save(name, level(y, lu), loop=True, kbps=kbps, **m)
-def quiet_start(y):
-    """Turns a periodic loop so that its seam falls on the smoothest 10 ms."""
-    e = np.convolve(np.diff(y, 2, append=y[:2]) ** 2, np.ones(n(.01)) / n(.01), 'same'); return np.roll(y, -int(np.argmin(e)))
-
-
-# ---------- ground ----------
-
-
-
-
-def gear():
-    out = []
-    for i in range(5):  # leather creak and a small buckle
-        g = R(240 + i); y = np.zeros(n(.34)); k = n(g.uniform(.07, .13)); t = np.arange(k) / SR; f0 = g.uniform(55, 95); ph = np.cumsum(f0 * (1 + .5 * t / t[-1] + .25 * g.standard_normal(k).cumsum() / 60)) / SR
-        pulses = (np.diff(np.floor(ph), prepend=0) > 0).astype(float); cr = band(np.convolve(pulses * g.uniform(.3, 1, k), np.exp(-np.arange(n(.004)) / n(.0007)))[:k], 500, 3200) * np.sin(np.pi * t / t[-1]) ** 2; put(y, unit(cr), .02, .7)
-        put(y, unit(modal(.09, [(g.uniform(2300, 2900), .05, 1), (g.uniform(3700, 4600), .03, .6)], g)), g.uniform(.14, .2), .12)
-        put(y, unit(band(burst(g, .2, 600, 4000, .05, .02), 600, 3800)), 0, .4); out.append(fade(y, .004, .05))
-    pack('gear', out, -34)
-
-
-# ---------- weather ----------
-
-
-# ---------- birds and beasts that no recording gave ----------
-def tone(f, amp, harm=((1, 1),)):
-    ph = 2 * np.pi * np.cumsum(f) / SR; return sum(a * np.sin(h * ph) for h, a in harm) * amp
-
-
-def env(k, att, rel): e = np.ones(k); i, j = n(att), n(rel); e[:i] = np.linspace(0, 1, i) ** 1.5; e[-j:] *= np.linspace(1, 0, j) ** 1.5; return e
-
-
-def hoopoe():
-    out = []
-    for i in range(3):
-        g = R(420 + i); notes = 3 if i != 1 else 4; y = np.zeros(n(.2 * notes + .3)); f0 = g.uniform(540, 600)
-        for j in range(notes):
-            k = n(.11); t = np.arange(k) / SR; f = f0 * (1 + .04 * np.sin(np.pi * t / t[-1])); put(y, tone(f, env(k, .025, .05), ((1, 1), (2, .12), (3, .03))) + .02 * band(g.standard_normal(k), 400, 1400) * env(k, .02, .04), .05 + j * .2)
-        out.append(fade(y, .005, .08))
-    pack('hoopoe', out, -28)
-
-
-def turkey():
-    out = []
-    for i in range(3):
-        g = R(440 + i); y = np.zeros(n(1.5)); at = .03; rate = g.uniform(.062, .075); f0 = g.uniform(330, 400)
-        for j in range(int(g.integers(13, 18))):  # the gobble: a fast string of nasal pulses that falls away
-            d = rate * .8; k = n(d); t = np.arange(k) / SR; f = f0 * (1.25 - .35 * j / 17) * (1 + .2 * np.sin(np.pi * t / d))
-            src = tone(f, env(k, .008, .02), tuple((h, h ** -.6) for h in range(1, 12))) + .5 * g.standard_normal(k) * env(k, .008, .02)
-            put(y, unit(band(src, 550, 1100) + .7 * band(src, 1300, 2600)), at, (.5 + .5 * min(1, j / 3)) * (1 - .4 * j / 18)); at += rate * g.uniform(.92, 1.08)
-        out.append(fade(y, .005, .12))
-    pack('turkey', out, -26)
-
-
-
-
 # ---------- from recordings (CC0) ----------
-def hens(): cut('hen', 'hens', 6, .15, 1.4, 250, 7000, -26, gap=.16)
-def cow():
-    # four clean moos picked by eye; the file also holds a voice and a stretch of noise
-    x = gate(band(rd('cows', -1.9), 70, 3600), 1.6); pack('cow', [fade(x[n(a):n(b)], .05, .25) for a, b in ((2.0, 4.6), (8.3, 10.6), (10.8, 13.6), (13.8, 15.5))], -23); USED['cow'] = ['cows']
-def horse(): cut('horse', 'horse', 3, .5, 3.0, 180, 7500, -23, den=1.2)
-def cat(): cut('cat', 'cat', 4, .25, 1.6, 300, 6000, -27, den=1.2, gap=.12, thr=.05)
 
 
 def school_bell():
     x = band(rd('bell'), 300, 8000); a = events(x, 1, .3, 4.0, .4)[0][0]; pack('school_bell', [fade(x[n(a):n(a + 4)], .005, 1.2)], -26); USED['school_bell'] = ['bell']
 
 
-
-
-def kids():
-    # two takes over each other, only the far-off shape left: no word can be made out
-    L = 14.0; a = rd('kids'); b = rd('kids2'); a = seamless(np.tile(a, int(n(L + 2) / len(a)) + 1), L, 1.5); b = seamless(np.tile(b, int(n(L + 2) / len(b)) + 1), L, 1.5)
-    y = a / a.std() + .7 * np.roll(b, n(3.1)) / b.std(); y = loopfilt(loopfilt(y, 'high', 350, 2), 'low', 2100, 3)
-    g = R(77); k = n(.9); h = np.zeros(len(y)); h[:k] = band(g.standard_normal(k) * np.exp(-np.arange(k) / n(.22)), 300, 2000); wet = np.fft.irfft(np.fft.rfft(y) * np.fft.rfft(h), len(y))
-    bed('kids_far', y / y.std() * .6 + wet / wet.std() * .7, -28); USED['kids_far'] = ['kids', 'kids2']
-
-
 # ---------- recut from the earlier downloads, so that nobody can be heard talking ----------
 
 
-ALL = [gear, hoopoe, turkey, hens, cow, horse, cat, school_bell, kids]
+ALL = [school_bell]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()
@@ -150,5 +76,4 @@ mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man
 cp = ROOT + '/docs/credits/v3_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []
 rec = [dict(what=f'audio/{f}.m4a', title=INFO[k]['title'], author=INFO[k]['author'], link=INFO[k]['page'], licence=INFO[k]['licence'], changes='cut, filtered, denoised, looped or mixed, loudness matched') for f, ks in USED.items() for k in ks]
 rec = [r for r in old if r['what'].startswith('audio/') and r['what'][6:-4] not in USED] + rec
-rec.append(dict(what='new synthesised files in public/assets/audio: gear, plane, hoopoe, turkey, bike_bell', title='synthesis', author='tools/audio/v3.py, written for this game', link=None, licence='same as the project', retrieved=str(datetime.date.today())))
 json.dump(rec, open(cp, 'w'), indent=1, ensure_ascii=False)

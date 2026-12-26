@@ -169,7 +169,7 @@
  },
  "gravel_walk": {
   "title": "Isolated footstep sounds on gravel // Walking on rough gravel road // 18 takes",
-  "author": "ser%C3%B8ut%C5%8Dnin--depriv%C9%99d",
+  "author": "serøutōnin--deprivəd",
   "link": "https://freesound.org/s/854495/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/854/854495_7157894-hq.mp3"
@@ -278,5 +278,229 @@
   "link": "https://freesound.org/s/846612/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/846/846612_9603502-hq.mp3"
+ },
+ "bag_drop": {
+  "title": "HEAVY BAG DROP DIRT.wav",
+  "author": "burbujafilms",
+  "link": "https://freesound.org/s/392008/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/392/392008_917043-hq.mp3"
+ },
+ "tea": {
+  "title": "Drinking Tea (5 Versions).mp3",
+  "author": "RyanKingArt",
+  "link": "https://freesound.org/s/641192/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/641/641192_11069322-hq.mp3"
+ },
+ "one_claps": {
+  "title": "Single Hand Clapping - Klatschen einer Person",
+  "author": "florianreichelt",
+  "link": "https://freesound.org/s/405624/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/405/405624_6253486-hq.mp3"
+ },
+ "whinny_a": {
+  "title": "Horse_Whinny.wav",
+  "author": "foxen10",
+  "link": "https://freesound.org/s/149024/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/149/149024_2581089-hq.mp3"
+ },
+ "whinny_b": {
+  "title": "horse's whinny",
+  "author": "Kubuzz",
+  "link": "https://freesound.org/s/347036/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/347/347036_1708499-hq.mp3"
+ },
+ "snorts_a": {
+  "title": "G38-16-Four Horse Snorts.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/437111/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/437/437111_2524442-hq.mp3"
+ },
+ "snorts_b": {
+  "title": "horse snort.wav",
+  "author": "bruno.auzet",
+  "link": "https://freesound.org/s/538697/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/538/538697_11519060-hq.mp3"
+ },
+ "snort_c": {
+  "title": "horse snort breathe eat recording",
+  "author": "Garuda1982",
+  "link": "https://freesound.org/s/531429/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/531/531429_2061858-hq.mp3"
+ },
+ "nostrils": {
+  "title": "Horse breathing.mp3",
+  "author": "mrrap4food",
+  "link": "https://freesound.org/s/619069/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/619/619069_781461-hq.mp3"
+ },
+ "bray_a": {
+  "title": "Donkey braying loud with distant village atmosphere, close recording",
+  "author": "felix.blume",
+  "link": "https://freesound.org/s/705300/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/705/705300_1661766-hq.mp3"
+ },
+ "bray_b": {
+  "title": "S02-01 Donkey braying.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675411/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/675/675411_2524442-hq.mp3"
+ },
+ "bray_c": {
+  "title": "Small donkey sound effect",
+  "author": "Mastersoundboy2005",
+  "link": "https://freesound.org/s/741278/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/741/741278_13999124-hq.mp3"
+ },
+ "goats": {
+  "title": "Goat bleating",
+  "author": "papimre",
+  "link": "https://freesound.org/s/842964/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/842/842964_15393038-hq.mp3"
+ },
+ "ewe_a": {
+  "title": "Sheep bleat.wav",
+  "author": "mikewest",
+  "link": "https://freesound.org/s/414342/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/414/414342_109726-hq.mp3"
+ },
+ "ewe_b": {
+  "title": "Ewe Shetland Sheep Baa",
+  "author": "satoristudios3",
+  "link": "https://freesound.org/s/692900/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/692/692900_14166079-hq.mp3"
+ },
+ "ewe_c": {
+  "title": "Sheep bleating",
+  "author": "zachrau",
+  "link": "https://freesound.org/s/383144/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/383/383144_676927-hq.mp3"
+ },
+ "ewe_d": {
+  "title": "Ewe baa",
+  "author": "satoristudios3",
+  "link": "https://freesound.org/s/677221/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/677/677221_14166079-hq.mp3"
+ },
+ "cows": {
+  "title": "G12-16-Cows Mooing.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/437948/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/437/437948_2524442-hq.mp3"
+ },
+ "hoof_walk": {
+  "title": "SFX - Horse - Walk.wav",
+  "author": "MrFizzywig",
+  "link": "https://freesound.org/s/581833/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/581/581833_6904485-hq.mp3"
+ },
+ "hoof_trot": {
+  "title": "SFX - Horse - Trot.wav",
+  "author": "MrFizzywig",
+  "link": "https://freesound.org/s/581834/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/581/581834_6904485-hq.mp3"
+ },
+ "hoof_mud": {
+  "title": "Hooves, Hard Muddy Surface / Layer 10",
+  "author": "kalhan",
+  "link": "https://freesound.org/s/434811/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/434/434811_2161107-hq.mp3"
+ },
+ "hoof_road": {
+  "title": "Horse Clip Clopping Downhill (stereo)",
+  "author": "swiftoid",
+  "link": "https://freesound.org/s/182504/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/182/182504_854782-hq.mp3"
+ },
+ "whistles": {
+  "title": "Whistle",
+  "author": "MonteFlorSounds",
+  "link": "https://freesound.org/s/847608/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/847/847608_18525212-hq.mp3"
+ },
+ "creak_a": {
+  "title": "EQUIPTact_Leather Revolver Holster Equip_HvD_OwSFX",
+  "author": "Hano_van_Dalen",
+  "link": "https://freesound.org/s/767308/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/767/767308_15758192-hq.mp3"
+ },
+ "creak_b": {
+  "title": "creaky-leather.wav",
+  "author": "isbeorn",
+  "link": "https://freesound.org/s/388307/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/388/388307_2056159-hq.mp3"
+ },
+ "belt": {
+  "title": "LETHRCreak_Leather Belt Short Creak 01_PF_365 DAYS OF SOUND",
+  "author": "itmightgetloud",
+  "link": "https://freesound.org/s/751281/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/751/751281_3625328-hq.mp3"
+ },
+ "cock_a": {
+  "title": "Rooster Crowing",
+  "author": "pooky1",
+  "link": "https://freesound.org/s/556913/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/556/556913_2339776-hq.mp3"
+ },
+ "cock_c": {
+  "title": "Eleven Rooster Crows (2-3 Birds)",
+  "author": "lonemonk",
+  "link": "https://freesound.org/s/868040/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/868/868040_230160-hq.mp3"
+ },
+ "hens": {
+  "title": "Clucking Chickens",
+  "author": "flumpytripod",
+  "link": "https://freesound.org/s/830091/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/830/830091_6998158-hq.mp3"
+ },
+ "cat_a": {
+  "title": "Tom cat meow.wav",
+  "author": "tosha73",
+  "link": "https://freesound.org/s/506723/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/506/506723_10725617-hq.mp3"
+ },
+ "hens_b": {
+  "title": "Chickens",
+  "author": "elricadavis",
+  "link": "https://freesound.org/s/764586/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/764/764586_15688424-hq.mp3"
+ },
+ "cat_b": {
+  "title": "Animal - Cat Meow",
+  "author": "Vrymaa",
+  "link": "https://freesound.org/s/756236/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/756/756236_13973196-hq.mp3"
  }
 }
