@@ -397,6 +397,7 @@ export interface Friend {
 export interface Foe {
   n: Person;
   s: Soldier;
+  /** he is seen from the place: he runs to where his group sets out from, instead of standing there at once */ walks?: boolean;
 }
 export interface WavesOptions {
   friends?: Friend[];
@@ -455,11 +456,22 @@ export class Waves {
       const r = (this.all[i] ??= { who: { at: [f.n.position.x, f.n.position.z], from: [] }, w: 0, k: 0, stage: 'on', t: 0 });
       Object.assign(r, f, { stage: 'on' });
     });
-    for (const r of this.all) {
-      if (r.stage === 'on' || !here.length) continue;
-      const f = here.shift()!;
-      this.set(Object.assign(r, f));
+    /* everybody joins the group whose place is nearest to him */ const free = this.all.filter((r) => r.stage === 'wait');
+    while (here.length && free.length) {
+      const pair = here.flatMap((f) =>
+          free.map((r) => ({ f, r, d: Math.hypot(f.n.position.x - r.who.from[0]?.[0], f.n.position.z - r.who.from[0]?.[1]) || 0 })),
+        ),
+        { f, r } = pair.sort((a, b) => a.d - b.d)[0];
+      here.splice(here.indexOf(f), 1);
+      free.splice(free.indexOf(r), 1);
+      Object.assign(r, f);
       f.s.rest(true);
+      if (!f.walks) this.set(r);
+      else {
+        const [x, z] = r.who.from[0] ?? r.who.at;
+        void f.n.play(null);
+        void f.s.go([{ x, z }], { run: true });
+      }
     }
     /* more of them than places: they fight too */ for (const f of here) this.all.push({ ...f, who: { at: [0, 0], from: [] }, w: 0, k: 0, stage: 'on', t: 0 });
     this.total = this.all.length;
@@ -472,6 +484,9 @@ export class Waves {
   }
   /** Who still stands, also those who have not come yet. */ get left() {
     return this.all.filter((r) => !r.s || r.s.alive).length;
+  }
+  /** Somebody is on him. */ get met() {
+    return this.all.some((r) => r.stage === 'on' && !!r.s?.alive);
   }
   /** All of them are in the world. */ get ready() {
     return this.all.every((r) => !!r.s);

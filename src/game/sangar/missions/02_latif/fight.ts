@@ -1,5 +1,6 @@
 import { combat } from '../../../../combat';
 import { gunModel } from '../../../../combat/models';
+import type { GunTruck } from '../../../../combat/truck';
 import { rank } from '../../../../actors/people';
 import type { Run, Step } from '../../../run';
 import { Man } from '../../guards';
@@ -18,6 +19,7 @@ import { DO, FIGHT, NOTE, TEACH } from './words';
 type Look = ConstructorParameters<typeof Man>[1];
 /** s from the end of the call until the first men, and after a loss */ const CALM = 20,
   AGAIN = 12,
+  /** and after the first shot */ SOON = 3,
   /** and when they have found him at the desk */ CAUGHT = 6,
   /** s after a loss in which nobody counts him, until he moves or shoots */ REST = 30,
   /** s until the gun truck comes, and after a loss */ TRUCK = 45,
@@ -25,8 +27,13 @@ type Look = ConstructorParameters<typeof Man>[1];
   /** the gun aims at a man's chest; at one it does not see it aims so much lower, m */ LOW = 0.45,
   /** the first burst of the heavy gun, and how many of its bullets sandbags hold: two bursts at him */ BURST = 13,
   HOLD = 14,
-  /** a guard this near when the fight begins is in it from the first moment, m */ NEAR = 45,
+  /** a guard this near when they have found him is in it from the first moment, m, and so many of them */ NEAR = 45,
+  MOST = 3,
+  /** a guard this near runs to where his group sets out, m; only while the screen is dark he is there at once */ SEEN = 75,
   /** s that a new task stands large in the middle; its bar comes after that */ CARD = 3.5,
+  /** what the gun truck bears: about three magazines, a third of that counts while it drives */ PLATES = 900,
+  /** above this it was the gas bottle */ BLAST = 150,
+  /** of a bullet at the man behind the gun; he has 150 */ TOUGH = 0.45,
   /** the lamps from the far end of the road to the crate, by their place in LAMPS */ ROW = [1, 0, 3, 2, 4, 5];
 /** The cover and the lamps of the post: they stand there all night. */
 function place(m: Run): Built {
@@ -50,7 +57,7 @@ function again(m: Run, men: boolean) {
   m.put({ x: POST.x, z: POST.z, y: g.world.floorAt(POST.x, POST.z), yaw: -Math.PI / 2 });
   n.rifle.take({ back: true });
   void combat(g).guns.give('ak', { spare: 90 });
-  m.data.ak = true;
+  m.data.ak = m.data.fresh = true;
   n.mend.least(1);
   void n.gas();
   return n;
@@ -124,11 +131,15 @@ function waves(m: Run, b: Built, kind: boolean) {
   const n = night(m),
     S = n.squad,
     P = m.g.player.position,
-    foe = (k: Man) => ({ n: k.n, s: k.s }),
-    hot = (k: Man) => !!k.head?.awake || k.sees || flat(k.pos, P) < NEAR,
-    up = [...S.alive].sort((a, c) => +hot(c) - +hot(a)),
-    awake = up.filter(hot).length,
-    s = space(n);
+    foe = (k: Man) => ({ n: k.n, s: k.s, walks: !m.data.fresh && flat(k.pos, P) < SEEN }),
+    s = space(n),
+    places = s.waves.reduce((k, w) => k + w.men.length, 0),
+    /* found at the desk: whoever is near is on him already. Else they fall back to their groups first */ hot = (k: Man) =>
+      !!n.keep.unread && !m.tries && flat(k.pos, P) < NEAR && (!!k.head?.awake || k.sees),
+    up = [...S.alive].sort((a, c) => +hot(c) - +hot(a) || flat(a.pos, P) - flat(c.pos, P)),
+    awake = Math.min(up.filter(hot).length, MOST);
+  /* nobody of those who talk at a pickup shoots before his turn */ n.idle.clear();
+  /* the streets far away keep their guards */ for (const k of up.splice(places)) k.leave();
   S.doors = s.waves.flatMap((w) => w.men.flatMap((c) => c.from.slice(0, 1)));
   S.rally(P);
   return new Waves(m, s, {
@@ -175,10 +186,14 @@ export const fight: Step = {
     let lamp = 0,
       tough = false,
       was = -1,
-      shown = -1;
-    m.each(() => {
+      shown = -1,
+      here = 0;
+    m.each((dt) => {
       if (armed()) g.ui.unmark('ak');
-      if (w.t > CARD && shown !== w.left) g.ui.meter(NOTE.left((shown = w.left)), shown, w.total);
+      /* how many there are he knows from the start, and when they come */ if ((here += dt) > CARD && shown !== w.left)
+        g.ui.meter(NOTE.left((shown = w.left)), shown, w.total);
+      g.ui.timer(w.t < 0 ? -w.t : null);
+      /* he has begun it himself */ if (w.t < -SOON && (w.met || n.rifle.shots > shots)) w.t = -SOON;
       if (!tough && w.ready) {
         tough = true;
         hardy(m, n.squad.men, kind);
@@ -198,6 +213,15 @@ export const fight: Step = {
     if (n.keep.unread) await desk(m);
   },
 };
+/** Steel plates before the engine and before the man at the gun: a magazine into them while it drives stops nothing. The bottle stops it at once. */
+function armour(t: GunTruck) {
+  const v = t.car,
+    hurt = v.damage.bind(v),
+    take = t.take.bind(t);
+  v.health = v.maxHealth = PLATES;
+  v.damage = (k) => hurt(k > BLAST ? v.maxHealth * 9 : t.mode === 'come' ? k * 0.3 : k);
+  t.take = (w) => take({ ...w, damage: w.damage * (w.damage > BLAST ? 1 : TOUGH) });
+}
 export const truck: Step = {
   id: 'truck',
   back: (m) => {
@@ -242,6 +266,7 @@ export const truck: Step = {
     g.audio.music('chase');
     const t = n.truck!,
       v = t.car as typeof t.car & { fwd: { x: number; z: number }; x: { fx: { puff(...a: unknown[]): void } } };
+    armour(t);
     let fired = 0,
       smoke = 0,
       here = 0,
