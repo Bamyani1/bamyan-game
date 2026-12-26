@@ -70,4 +70,51 @@ export const trucks = (bots) => ({
     }
     t.ok('they drive on', await t.until('the river', () => /to the river/.test(__bot.obj()), 100));
   },
+  /** Low and still he is left in peace, wherever he lies, also on the way of the soldier. Upright he is found there. */
+  'seen-road-s01_night': async (t) => {
+    await t.open('qa&mission=s01_night&step=1');
+    for (const [x, z, up] of [
+      [-317, -163.3],
+      [-317, -163.3, true],
+      [-318.5, -162.6],
+      [-318.5, -162.6, true],
+      [-321.5, -163.5],
+      [-321.5, -163.5, true],
+      [-341, -168],
+    ]) {
+      await t.ev(() => {
+        window.__try = __bot.run();
+        __game.missions.start('s01_night', 1);
+      });
+      if (!(await t.until('a new try', () => __bot.run() !== window.__try && __bot.step() === 's01_night/road' && !__bot.scene() && !__bot.run().dark, 60)))
+        return;
+      await t.ev(
+        ([x, z, up]) => {
+          const g = __game,
+            P = g.player,
+            r = (window.__try = __bot.run()),
+            w = (window.__see = { near: 99, health: 100, sus: 0, t: 0 });
+          let on = false;
+          P.teleport(-320.5, -162.5);
+          r.each((dt) => {
+            if (!r.data.s01.column.length) return;
+            const he = r.people.get('crew21');
+            /* from then on he is left alone: Gorgak may draw him to his side */ if (!on) P.teleport(x, z);
+            on = true;
+            /* without a hand on Gorgak, who would keep him down */ if (up) r.data.s01.dog.calm = () => {};
+            P.crouching = !up;
+            w.health = Math.round(P.health);
+            if (he && !he.aboard) {
+              w.t += dt;
+              if (P.state === 'foot' && w.t > 1) w.head = Math.max(w.head ?? 0, +(P.rig.bone('Head', P.position.clone()).y - P.position.y).toFixed(2));
+              w.near = Math.min(w.near, +Math.hypot(he.position.x - P.position.x, he.position.z - P.position.z).toFixed(1));
+            }
+          });
+        },
+        [x, z, up],
+      );
+      const end = await t.until('it ends', () => (window.__try.over ? 'found' : /to the river/.test(__bot.obj()) ? 'gone' : null), 120);
+      t.ok(`${x} ${z} ${up ? 'upright: found' : 'low: left in peace'}`, end === (up ? 'found' : 'gone'), JSON.stringify(await t.ev(() => window.__see)));
+    }
+  },
 });

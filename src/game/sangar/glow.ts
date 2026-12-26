@@ -162,8 +162,8 @@ export class Glow {
         this.tri(a + 1, b, b + 1);
       }
   }
-  /** Dust in a beam: from its lamp along `yaw`, sinking by `dip`, seen from any side. */
-  cone(p: V3, yaw: number, dip: number, len: number, half: number, t: Tone, k: number) {
+  /** Dust in a beam: from its lamp, `wide` to each side, along `yaw`, sinking by `dip`, seen from any side. */
+  cone(p: V3, yaw: number, dip: number, len: number, half: number, t: Tone, k: number, wide = 0.16) {
     const S = 6;
     shines(p, yaw, half, len);
     if (k <= 0.004 || this.full((S + 1) * 3, S * 4)) return;
@@ -178,7 +178,7 @@ export class Glow {
     for (let i = 0; i <= S; i++) {
       const u = i / S,
         q = u * len,
-        w = 0.16 + q * Math.tan(half) * 0.8,
+        w = wide + q * Math.tan(half) * 0.8,
         f = k * (1 - u) ** 1.4,
         X = p.x + x * q,
         Y = p.y + y * q,
