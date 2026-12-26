@@ -27,7 +27,7 @@ const old: How = { walk: 'walk_old', swing: 0.7 },
 /** The people of Bamyan in Sangar, each the same in every mission: `put(m, 'haji', at)`. Who they are: characters.md in the project's plan. */
 export const FOLK = {
   /** keeps the tea house: the Kaka of the old missions, as he is */
-  kaka: be(0, 'elder_man', 'Kaka Qurban', { m: 'elder_man+friends/c_plain_kaka', age: 0.8 }),
+  kaka: be(0, 'elder_man', 'Kaka Rahim', { m: 'elder_man+friends/c_plain_kaka', age: 0.8 }),
   /** 71, the neighbour under the beam: tall and bony, a faded green chapan */
   haji: be(
     66,
@@ -57,7 +57,7 @@ export const FOLK = {
   sohrab: be(
     69,
     'man_b',
-    'Doctor Sohrab',
+    'Doctor Tariq',
     { m: 'h_curly+c_coat~', shirt: 0xf4f2ec, legs: 0x33343a, over: 0x74767a, stubble: 0.3, age: 0.6, dust: 0.25, build: [1, 0.98] },
     { walk: 'walk_fast', swing: 0.8 },
     ['case'],
@@ -331,7 +331,7 @@ export const FOLK = {
   cell: be(
     1202,
     'man_c',
-    'Qader',
+    'Jawad',
     {
       m: 'heads/h_qader+man_c',
       shirt: 0x6a6a68,
@@ -582,7 +582,7 @@ export const ARMY = {
     be(
       k,
       'looter_a',
-      "Sardar's man",
+      "Zamir's man",
       {
         m: `${['h_goatee', 'h_old', 'man_b', 'h_goatee'][i]}+elder_man`,
         shirt: 0xc8c8c4,
