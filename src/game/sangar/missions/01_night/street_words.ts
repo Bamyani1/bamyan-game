@@ -20,6 +20,6 @@ export const SAY = {
   rifle: [['Take the rifle'], ['Kaka Qurban holds it out to you'], [K, 'Jan! The rifle.', '']],
 } as unknown as Record<'beam' | 'rifle', Goal>;
 export const KEYS = {
-  rifle: ['{V} takes the gun, hold {RightClick} to aim, {Click} to shoot'],
+  rifle: ['Hold {RightClick} to aim. {V} puts the gun away'],
 } as unknown as Record<'rifle', Pair>;
 export const NAME = { kaka: [K], lift: ['Lift the beam'], rifle: ['Take the rifle'] } as unknown as Record<'kaka' | 'lift' | 'rifle', Pair>;
