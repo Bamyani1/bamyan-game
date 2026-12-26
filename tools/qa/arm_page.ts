@@ -46,7 +46,7 @@ Object.assign(window, {
       if (shots.some((s) => s >= t && s < t + dt - 1e-9)) for (const s of see) {
         r.setSize(w, h); cam.aspect = w / h; cam.fov = s.fov ?? 30; H.set(P.x, s.look ?? 1.15, P.z); sun.target.position.copy(H); sun.position.set(P.x - 4, 7, P.z - 3); D.copy(A.dir).applyAxisAngle(THREE.Object3D.DEFAULT_UP, P.yaw);
         if (s.eye) { cam.position.copy(eye.p); rig.root.localToWorld(cam.position); cam.lookAt(H.copy(cam.position).add(D)); } else if (s.shoulder) { const [b, x] = s.shoulder; cam.position.set(P.x, (d.low ? 1.14 : 1.56), P.z).addScaledVector(D, -b).add(E.set(-Math.cos(yaw) * x, 0, Math.sin(yaw) * x)); cam.lookAt(H.copy(cam.position).add(D)); }
-        else { const a = (s.from ?? 0) + P.yaw; cam.position.set(P.x - Math.sin(a) * (s.dist ?? 3), s.up ?? 1.5, P.z - Math.cos(a) * (s.dist ?? 3)); cam.lookAt(H); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); r.render(scene, cam); pics.push(r.domElement.toDataURL('image/jpeg', 0.92));
+        else { const a = (s.from ?? 0) + P.yaw; cam.position.set(P.x - Math.sin(a) * (s.dist ?? 3), s.up ?? 1.5, P.z - Math.cos(a) * (s.dist ?? 3)); cam.lookAt(H); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const L = (window as { __layers?: (draw: () => string) => string[] }).__layers, draw = (kind = 'image/jpeg') => { r.render(scene, cam); return r.domElement.toDataURL(kind, 0.92); }; if (L) pics.push(...L(() => draw('image/png'))); else pics.push(draw());
       }
     }
     return pics;

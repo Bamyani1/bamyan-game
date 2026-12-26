@@ -424,7 +424,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
           f = (k: number) => sum[r * 6 + k] / tot[r];
         let k = CLOTH;
         if (kind === 'head') k = f(1) > 0.9 ? EYE : f(1) + f(2) > 0.02 || !woman ? SKIN : CLOTH;
-        else if (kind === 'body') k = f(3) > 0.55 ? SKIN : f(4) > 0.45 ? SHOE : f(5) + f(4) > 0.75 ? TROUSER : CLOTH;
+        else if (kind === 'body') k = f(3) > 0.55 ? SKIN : f(4) > 0.45 ? SHOE : f(5) + f(4) > 0.75 || (f(4) > 0.08 && sewn(m)) ? TROUSER : CLOTH;
         out[i * 4] = v.x;
         out[i * 4 + 1] = v.y;
         out[i * 4 + 2] = v.z;

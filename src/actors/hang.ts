@@ -268,7 +268,7 @@ function plan(def: CharDef): Plan | null {
       leg,
     };
   });
-  plans.set(B, (r = { strips, turn, legs, pel, u, wide: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 1.2 : 1 }));
+  plans.set(B, (r = { strips, turn, legs, pel, u, wide: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 1.08 : 1 }));
   return r;
 }
 
