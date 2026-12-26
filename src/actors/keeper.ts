@@ -34,6 +34,7 @@ const ONE = [
     'sink',
     'step',
     'kneel',
+    'propped',
     'carry',
     'fight',
     'stance',

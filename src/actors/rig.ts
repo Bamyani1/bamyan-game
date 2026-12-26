@@ -121,6 +121,10 @@ export interface Palm {
   /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3;
 }
 const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
+/** where his wrists lie, metres from the raised knee: to his left, up, ahead */ const LAP = [
+  ['L', -0.02, 0.085, 0.09],
+  ['R', -0.13, 0.06, 0.01],
+] as const;
 /** The elbow is a hinge about this axis of the upper arm. */
 export const HINGE = new THREE.Vector3(0, 0, -1);
 const /** how much of the turn of a hand lies in the forearm; how far a hand turns outwards, radians */ WRING = 0.5,
@@ -230,6 +234,7 @@ export class Rig {
   /** an action of the whole body runs (jump, landing, climb, door, picking up, sitting down, getting in, a blow), 0..1: whatever is added on top of the pose fades out with it */ busy = 0;
   /** the body goes down by so many metres while the feet stay on their targets */ sink = 0;
   /** down on the right knee, 0..1; the hands stay free */ kneel = 0;
+  /** and his arms rest on the knee that is up, 0..1 */ propped = 0;
   /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk =
     'walk';
   pace = 1;
@@ -1924,6 +1929,9 @@ export class Rig {
       tip(F[1], 1.05);
       if (O[1] >= 0) tip(O[1], -1.05);
     }
+    if (this.propped < 0.01) return;
+    const up = k.L_Calf * 3;
+    for (const [n, x, h, z] of LAP) this.limb(n, va.set(mp[up] + x * s, mp[up + 1] + h * s, mp[up + 2] + z * s), this.propped * b);
   }
   /** A foot on a pedal, a peg or the ground beside the bike. */
   private rest(i: number) {
