@@ -464,7 +464,7 @@ export const tea: Step = {
       r: 1.3,
       label: ACT.drink,
       priority: 1,
-      enabled: () => s.now !== 'after' && !sips,
+      /* first the thing in Sohrab's hand, then the tea */ enabled: () => s.now !== 'after' && !sips && !(s.now === 'sign' && s.lens === 'mate'),
       run: () => {
         sips = 1.6;
         s.mine.up(1.3);

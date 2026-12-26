@@ -2,7 +2,7 @@ import type { Person } from '../../../../actors/person';
 import type { Spot } from '../../../kit';
 import type { Run, Step } from '../../../run';
 import type { Night } from '../../night';
-import { flat, V } from '../../noise';
+import { flat } from '../../noise';
 import { soon } from '../../pieces/soon';
 import { begin, chat, dusk, night, tip, up } from './common';
 import { ROOF } from './place';
@@ -89,7 +89,7 @@ export const roof: Step = {
     tip(m, n);
     soon(m, 1.5, () => m.chat([chat(ROAD.book)]));
     m.goal(...FOLLOW);
-    m.mark('goal', () => V(r.position.x, r.position.y + 1.2, r.position.z), 'objective', [MATE.name], 'small');
+    m.mark('goal', () => r.position, 'objective', [MATE.name]);
     void leads(m, r, arm).catch(() => {});
     /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ await m.until(() => P.position.x > last[0] - 28);
     cart.start();

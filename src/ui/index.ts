@@ -599,6 +599,7 @@ export class Hud implements UiApi {
       if (this.g.settings.dari && fa(m.label)) el('span', 'fa', box, fa(m.label));
     }
     this.marks.set(m.id, { ...m, el: e, box, d, ar, half: m.label ? box.offsetWidth / 2 : 0 });
+    /* it has no place yet */ e.hidden = true;
     if (m.beam) this.beams.add(m.id, m.pos, m.kind ?? 'objective');
   }
   unmark(id: string) {

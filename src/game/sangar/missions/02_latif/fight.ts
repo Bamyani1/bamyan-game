@@ -185,12 +185,17 @@ export const fight: Step = {
     await settled(m);
     w.begin(calm);
     let lamp = 0,
+      has = armed(),
       tough = false,
       was = -1,
       shown = -1,
       here = 0;
     m.each((dt) => {
-      if (armed()) g.ui.unmark('ak');
+      if (!has && armed()) {
+        has = true;
+        g.ui.unmark('ak');
+        if (w.t < 0) m.goal(...AIM.armed, { way: false });
+      }
       /* how many there are he knows from the start, and when they come */ if ((here += dt) > CARD && shown !== w.left)
         g.ui.meter(NOTE.left((shown = w.left)), shown, w.total);
       g.ui.timer(w.t < 0 ? -w.t : null);
