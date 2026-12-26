@@ -1,7 +1,7 @@
 import type { HeroId } from './info';
-/** The names of this story. A name that changes is changed here and nowhere else. What is spoken stands in the words.ts of each mission. */
+/** The names of this story. What is spoken stands in the words.ts of each mission. Since December 2026 people are called differently than the code calls them: jan is Arman, latif Sohrab, roya Laila, ali Omid, enayat Farhad, qader Jawad, sardar Zamir, and Kaka Qurban is Kaka Rahim. The old missions keep the old names. */
 export const STORY = { title: 'Sangar', dari: 'سنگر' };
-/** The four friends who fight back. Jan Mohsen leads them, Latif is with him from the first night; Roya joins in Mazar-e Sharif, Ali in Herat. The wolf Gorgak has his place in another mission. */
+/** The four friends who fight back. Arman Mohsen leads them, Sohrab is with him from the first night; Laila joins in Mazar-e Sharif, Omid in Herat. The wolf Gorgak has his place in another mission. */
 export const TEAM = { name: 'Gorg-e Khakestari', en: 'the Grey Wolf', dari: 'گرگ خاکستری' };
 /** The enemy: an invented movement that began as a small band in the civil war and wants one law and one voice. Its men come from every province. No flag, no sign, no people and no faith belongs to it. */
 export const THEM = {
@@ -10,28 +10,31 @@ export const THEM = {
   dari: 'لشکر تاریک',
   one: 'Guard',
   count: 'Dark Army',
-  /** its leader; every city has a commander of his own under him */ leader: 'Sardar',
+  /** its leader; every city has a commander of his own under him */ leader: 'Zamir',
   leaderDari: 'سردار',
-  /** the commander of Bamyan, whom Jan Mohsen and Latif knew as boys */ boss: 'Commander Qader',
+  /** the commander of Bamyan, whom Arman Mohsen and Sohrab knew as boys */ boss: 'Commander Jawad',
   bossDari: 'قومندان قادر',
 };
 /** The four who can lead. Who is unlocked stands in the saved game (Tale.leads). */
 export const LEADS: Record<HeroId, readonly [english: string, dari: string]> = {
-  jan: ['Jan Mohsen', 'جان محسن'],
-  latif: ['Latif', 'لطیف'],
-  roya: ['Roya', 'رویا'],
-  ali: ['Ali', 'علی'],
+  jan: ['Arman Mohsen', 'جان محسن'],
+  latif: ['Sohrab', 'لطیف'],
+  roya: ['Laila', 'رویا'],
+  ali: ['Omid', 'علی'],
 };
-/** Whoever leads this mission: as the speaker or inside a spoken line the game puts the name in. For the missions that Jan Mohsen leads alone, N. */
+/** Whoever leads this mission: as the speaker or inside a spoken line the game puts the name in. For the missions that Arman Mohsen leads alone, N. */
 export const HERO = '{hero}',
   HERO_DARI = '{hero-dari}';
 export const N = LEADS.jan[0],
-  K = 'Kaka Qurban',
+  K = 'Kaka Rahim',
   B = THEM.boss;
+/** The street, the map and the hero himself belong to both games and are written with the names of the old missions. While Sangar is played (`on`, set in missions.ts), `called` gives them the names of this story. */
+export const OLD = { on: false, me: 'Jan Mohsen', kaka: 'Kaka Qurban' };
+export const called = (s: string) => (OLD.on ? s.replaceAll(OLD.me, N).replaceAll(OLD.kaka, K) : s);
 /** The friend on the roof, and how he looks. */
-export const MATE = { name: 'Latif', dari: 'لطیف', model: 'man_a' as const, look: 60 };
+export const MATE = { name: 'Sohrab', dari: 'لطیف', model: 'man_a' as const, look: 60 };
 /** His brother, a grown man: the engineer who built the telephones and the radio of the country. They took him on the night they came. */
-export const TAKEN = { name: 'Enayat', dari: 'عنایت' };
+export const TAKEN = { name: 'Farhad', dari: 'عنایت' };
 /** The guns on the roll cage of the buggy. */
 export const ARMS: Record<string, [string, string]> = {
   mate: ['Your friend is on the gun', 'رفیقت پشت سلاح است'],

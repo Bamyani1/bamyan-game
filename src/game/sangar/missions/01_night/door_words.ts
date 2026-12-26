@@ -10,15 +10,15 @@ export const TAKE = {
   hands: [SOMEONE, 'Careful with his hands.', '', 2.4],
   spelled: [E, 'You have spelled my name wrong on your list.', '', 3.4],
   not: [SOMEONE, "Not that one. He's from here.", '', 2.8],
-  who: [N, '... Qader?', '', 2.2],
-  roof: [B, 'Go home, Jan. How is your roof?', '', 3.2],
-  key: [E, 'Jan. The key to the storeroom is under the step. He will be angry.', '', 4.6],
+  who: [N, '... Jawad?', '', 2.2],
+  roof: [B, 'Go home, Arman. How is your roof?', '', 3.2],
+  key: [E, 'Arman. The key to the storeroom is under the step. He will be angry.', '', 4.6],
   wolf: [N, 'Gorgak!', '', 1.6],
 } satisfies Record<string, Line>;
 /** At the storeroom. */
 export const STORE_SAY = {
-  me: [N, "Latif. It's me.", '', 1.8],
-  shout: [L, 'Enayat!', '', 1.8],
+  me: [N, "Sohrab. It's me.", '', 1.8],
+  shout: [L, 'Farhad!', '', 1.8],
 } satisfies Record<string, Line>;
 /** At the wall of the house, afterwards. */
 export const AFTER = {
