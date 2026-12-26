@@ -156,7 +156,7 @@ export const GOAL = {
   ],
   bazaar: [
     HOME,
-    ['Along the bazaar road, away from the flames', 'از بین بازار. از آتش دور باش'],
+    ['Through the gap between the houses, then left along the bazaar road', 'از بین بازار. از آتش دور باش'],
     [N, `Along the bazaar road. ${L} lives beside the big guest house.`, `سر سرک بازار پیش برویم. ${MATE.dari} پهلوی مهمان‌خانه کلان زندگی می‌کند.`],
   ],
   beam: [

@@ -14,7 +14,7 @@ import { FAR, from, Title, turns } from './door_place';
 import { AFTER, GOAL, LABEL, LATER, NEAR, STAND, STORE_SAY, type Goal } from './door_words';
 import { Sitters } from './door_talk';
 import { DOWN } from './place';
-import { at, begin, chat, goal, near, night, on, say, soon, there } from './night';
+import { at, begin, chat, goal, near, night, on, say, show, soon, there } from './night';
 /** Where the two sit, by the fire beside the house. */
 const HIS = { x: -40.3, z: -159.1 },
   MINE = { x: -41.1, z: -160 },
@@ -73,8 +73,11 @@ export const store: Step = {
       if (!k) return;
       const [what, how, nudge]: Goal = GOAL[k];
       m.goal(what, how, { way: false, nudge });
-      m.mark('goal', { glasses: lens, key: foot, open: face }[k]);
+      const p = { glasses: lens, key: foot, open: face }[k];
+      m.mark('goal', p, 'objective', undefined, k === 'open' ? false : 'small');
+      if (k !== 'open') show(m, p);
     };
+    night(m).glints = [{ p: lens.clone().add(V(0, 0.05, 0)), on: () => !done.glasses && !busy.on }];
     const use = (k: keyof typeof done, p: V3, r: number, label: Pair, run: () => Promise<void>) => {
       const id = 'door-' + k;
       g.interact.add({

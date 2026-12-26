@@ -15,6 +15,7 @@ import { ready as readyDoor } from './door_cast';
 import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
 import { hardy } from './lane_fists';
+import type { Line } from '../../words';
 import { KEYS, LOST, MEN_SAY, NAME, SAY } from './lane_words';
 import { at, begin, chat, goal, near, night, show, soon } from './night';
 type Look = ConstructorParameters<typeof Man>[1];
@@ -108,7 +109,12 @@ async function fight(m: Run, l: Lane) {
     struck = true;
     g.audio.music('chase');
   };
-  const shout = (t: string, k = S.alive[0]) => k && bark(g, k.n as Person, t);
+  let cried = -9;
+  const shout = (t: string, k = S.alive[0]) => {
+      cried = g.time;
+      if (k) bark(g, k.n as Person, t);
+    },
+    /** One voice at a time. */ then = (l: Line, when = () => true) => soon(m, cried + 2 - g.time, () => when() && chat(m, l));
   /* so that they can name it */ places([{ at: [LAMP.x, LAMP.z], r: 6, name: 'truck' }]);
   m.after(() => places([]), true);
   /** They know that he is there. */
@@ -116,7 +122,7 @@ async function fight(m: Run, l: Lane) {
     if (known >= 0) return;
     known = g.time;
     g.ui.hush();
-    chat(m, MEN_SAY.who);
+    then(MEN_SAY.who);
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
@@ -127,7 +133,7 @@ async function fight(m: Run, l: Lane) {
     if (known >= 0) return;
     g.ui.hush();
     shout(MEN_SAY.dark);
-    chat(m, MEN_SAY.look);
+    then(MEN_SAY.look, () => known < 0);
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
@@ -293,7 +299,7 @@ export const gate: Step = {
       W = combat(g).guns,
       drawn = () => !!W.now;
     m.teach('lamp', KEYS.lamp, {
-      when: () => g.time > from && calm() && !lamp.cut && near(m, LANE, 9),
+      when: () => g.time > from && !g.ui.talking && calm() && !lamp.cut && near(m, LANE, 9),
       done: () => (gun(m)?.shots ?? 1) > 0 || (drawn() && W.k > 0.9),
     });
     m.teach('lean', KEYS.lean, {
@@ -304,7 +310,7 @@ export const gate: Step = {
       when: () => calm() && l.men.some((k) => !k.down && back(k, P.position) && near(m, k.pos, 9)),
       done: () => P.crouching && l.men.some((k) => near(m, k.pos, 4)),
     });
-    m.teach('hit', KEYS.hit, { when: () => !gun(m)?.left && l.men.some((k) => !k.down && k.sees && near(m, k.pos, 5)) });
+    m.teach('hit', KEYS.hit, { when: () => (!gun(m)?.left || !drawn()) && l.men.some((k) => !k.down && k.sees && near(m, k.pos, 12)) });
     g.audio.music('quiet');
     soon(m, 0.8, () => calm() && chat(m, MEN_SAY.order, MEN_SAY.tired));
     await fight(m, l);
