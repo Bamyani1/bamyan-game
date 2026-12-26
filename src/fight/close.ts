@@ -88,6 +88,7 @@ interface Slam {
 }
 interface Kick {
   m: Man;
+  /** the blow before it doesn't stop it */ firm: boolean;
   clip: string;
   t: number;
   hit: number;
@@ -156,10 +157,10 @@ export class Close implements Closer {
   }
   /** He has warded off a blow: his kick comes at once. */
   answer(m: Soldier) {
-    if (this.kick) return;
-    this.turn = 0;
-    this.next.delete(m as Man);
-    this.dazed.delete(m as Man);
+    const p = m.position,
+      P = this.P;
+    if (this.kick || !m.person.rig || P.state !== 'foot' || hypot(P.position.x - p.x, P.position.z - p.z) > LUNGE || !this.daze(m as Man, 9)) return;
+    this.start(m as Man, true);
   }
 
   // ---- the player's blows ----
@@ -409,7 +410,7 @@ export class Close implements Closer {
         n = m.person,
         r = n.rig,
         p = n.position;
-      if (!w.men.has(m) || !m.alive || n.floored || n.limp || !r || (!K.done && bodies(g).flinch(r).shaken > 0.4)) {
+      if (!w.men.has(m) || !m.alive || n.floored || n.limp || !r || (!K.done && !K.firm && bodies(g).flinch(r).shaken > 0.4)) {
         /* hit or thrown meanwhile: he leaves it */ this.kick = null;
         if (r && m.alive && !n.limp) r.stop(false, 0.15);
         this.next.set(m, now + (m.fire === 'hold' ? AGAIN : 2) + Math.random());
@@ -479,8 +480,12 @@ export class Close implements Closer {
       bd = d;
       best = m;
     }
-    if (!best || !this.daze(best, 9)) return;
-    const n = best.person,
+    if (best && this.daze(best, 9)) this.start(best);
+  }
+  private start(best: Man, firm = false) {
+    const g = this.g,
+      hp = this.P.position,
+      n = best.person,
       r = n.rig!,
       T = timing(r, CLIPS.kick),
       wind = 0.42 + Math.random() * 0.08,
@@ -488,6 +493,7 @@ export class Close implements Closer {
     _d.set(p.x - hp.x, 0, p.z - hp.z).normalize();
     this.kick = {
       m: best,
+      firm,
       clip: T.clip,
       t: 0,
       hit: wind,

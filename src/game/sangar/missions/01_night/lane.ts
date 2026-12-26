@@ -279,7 +279,7 @@ export const gate: Step = {
     n.eyes.hot = n.eyes.ear = 0;
     if (!gun(m)) arm(m);
     combat(g).calm(2);
-    /* it begins to rest beside him */ Object.assign(lamp, { t: RESTS, yaw: LAMP.base - LAMP.swing });
+    /* it begins to rest beside him, and what it saw before he could act doesn't count */ Object.assign(lamp, { t: RESTS, yaw: LAMP.base - LAMP.swing, ear: 0, rest: 2 });
     for (const k of l.men) k.s.rest(false);
     goal(m, SAY.lamp);
     m.tip = LOST;
