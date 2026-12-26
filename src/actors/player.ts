@@ -1209,6 +1209,7 @@ export class Hero implements PlayerApi {
         this.mx = this.mz = this.kx = this.kz = 0;
     }
     const v = _v.set((this.mx + this.kx) * dt, fall * dt, (this.mz + this.kz) * dt);
+    this.reach.room(v, dt);
     if (this.owe > 0.001) {
       /* a stair took him ahead of his pace: the next steps are shorter by that much */ const far = Math.hypot(v.x, v.z),
         pay = Math.min(this.owe * (1 - Math.exp(-13 * dt)), far * 0.8);
