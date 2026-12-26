@@ -25,9 +25,15 @@ def face_outwards(c, skin, normal):
             c.corners[piece == k] = c.corners[piece == k][:, ::-1]
 
 
+def trunk(u):
+    """The points of a garment that are not on its sleeves."""
+    arm = np.array([n.startswith(("sleeve", "cuff")) for n in u["names"]])
+    return np.unique(u["weld"][~arm[u["piece"]]])
+
+
 def hips(trousers, body, low=0.44, high=1.12, rows=70, cols=96):
     """A smooth form round hips and trousers. Shirt and waistcoat fall over it: they would catch in the gathers of the waist."""
-    x = np.r_[trousers, body[(np.abs(body[:, 0]) < 0.25)]]
+    x = np.r_[trousers[trousers[:, 1] < 0.92], body[np.abs(body[:, 0]) < 0.25]]
     x = x[(x[:, 1] > low - 0.03) & (x[:, 1] < high + 0.03)]
     row = np.round((x[:, 1] - low) / (high - low) * (rows - 1)).astype(int)
     col = np.floor((np.arctan2(x[:, 0], x[:, 2]) / (2 * np.pi) + 0.5) * cols).astype(int) % cols
@@ -35,7 +41,7 @@ def hips(trousers, body, low=0.44, high=1.12, rows=70, cols=96):
     ok = (row >= 0) & (row < rows)
     np.maximum.at(wide, (row[ok], col[ok]), np.hypot(x[ok, 0], x[ok, 2]))
     wide = maximum_filter(wide, 3, mode=("nearest", "wrap"))
-    wide = gaussian_filter(wide, (3, 2.5), mode=("nearest", "wrap"))
+    wide = gaussian_filter(wide, (4, 3), mode=("nearest", "wrap"))
     a = ((np.arange(cols) + 0.5) / cols - 0.5) * 2 * np.pi
     y = np.repeat(np.linspace(low, high, rows)[:, None], cols, 1)
     r, c = np.meshgrid(np.arange(rows - 1), np.arange(cols), indexing="ij")
@@ -63,7 +69,14 @@ def main(name, body_file, pose_file, out, *others):
     under, start = cloth.Under(), SEWING + FALLING
     if name == "scarf":  # laid on when everything else hangs
         poses, last = np.repeat(poses[-1:], 2, 0), 1
-        below = [dict(film=np.repeat(u["film"][-1:], 2, 0), tris=u["tris"]) for u in below]
+        below = [dict(film=np.repeat(u["film"][-1:], 2, 0), tris=u["tris"], of=trunk(u)) for u in below]
+    if name == "scarf":  # its ends begin just before what he wears
+        front = np.concatenate([u["film"][-1][u["of"]] for u in below])
+        at = np.abs(front[:, 0]) < 0.16
+        d, i = cKDTree(front[at][:, :2]).query(c.x[:, :2], k=24)
+        z_front = np.where(d < 0.05, front[at][i, 2], -1).max(1)
+        end = c.x[:, 1] < c.x[:, 1].max() - 0.20
+        c.x[end, 2] = np.maximum(c.x[end, 2], z_front[end] + 0.012)
     sleeve = np.array([1 + "LR".index(p[-1]) if p.startswith(("sleeve", "cuff")) else 0 for p in c.names])[c.of]
     if lid:
         before, top = np.load(f"{out}/{name}.npz"), np.load(f"{out}/{lid[0]}.npz")

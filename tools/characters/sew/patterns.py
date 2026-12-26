@@ -7,7 +7,7 @@ import numpy as np
 from cloth import Fabric, Garment
 
 COTTON = Fabric(0.21, 6e-6, bias=0.03, thick=0.004, worn=0.07)
-CUFF = Fabric(0.40, 2e-4, bias=0.004, thick=0.004)
+CUFF = Fabric(0.40, 2e-3, bias=0.004, thick=0.004)
 WOOL = Fabric(0.52, 3.5e-5, bias=0.02, thick=0.013, worn=0.035)
 SCARF = Fabric(0.15, 2.5e-6, bias=0.08, thick=0.003, rub=0.6, worn=0.05)
 
@@ -32,7 +32,7 @@ def round_body(front, hem, length, low, high, depth, gap, squeeze=1.0, folds=0.0
     return place
 
 
-def round_arm(joints, side, wide0, wide1, length, start=0.03, y0=0.0, end=0.475):
+def round_arm(joints, side, wide0, wide1, length, start=0.03, y0=0.0, end=0.465):
     """A tube round the arm. The sleeve is longer than the arm: it is pushed up to `end`, and falls into folds."""
     a, e, h = (joints["bind"][f"Bip01_{side}_{b}"] for b in ("UpperArm", "Forearm", "Hand"))
     upper, lower = np.linalg.norm(e - a), np.linalg.norm(h - e)
@@ -81,7 +81,7 @@ def shirt(h, joints):
     for side in ("topL", "topR", "sideL", "sideR"):
         g.seam("front", side, "back", side)
 
-    long, wide, end, cuff, n_cuff = 0.57, 0.24, 0.16, 0.094, round(0.27 / h)
+    long, wide, end, cuff, n_cuff = 0.535, 0.24, 0.16, 0.094, round(0.27 / h)
     for S in "LR":
         inner = g.count((wide, 0), (end, long))
         g.piece(
@@ -141,7 +141,7 @@ def shirt(h, joints):
     return g
 
 
-TROUSERS = dict(waist=1.0, ankle=0.06, rise=0.42, top=0.40, bottom=0.175, knee=0.275, extra=0.12)
+TROUSERS = dict(waist=1.0, ankle=0.06, rise=0.42, top=0.40, bottom=0.175, knee=0.275, extra=0.075)
 
 
 def trousers(h, joints):
@@ -185,7 +185,7 @@ def trousers(h, joints):
     return g
 
 
-VEST = dict(hem=0.85, top=1.475, chest=0.268, low=0.282, neck=0.088, shoulder=(0.176, 0.050), deep=0.31, v=0.30, gap=0.016)
+VEST = dict(hem=0.85, top=1.475, chest=0.268, low=0.302, neck=0.088, shoulder=(0.176, 0.050), deep=0.31, v=0.30, gap=0.016)
 
 
 def vest(h, joints):
@@ -275,7 +275,7 @@ def scarf(h, joints):
         low = np.cos(a)  # 1 in front, -1 at the nape
         y = neck[1] + s["top"] - 0.05 * low + up * 0.7 - 0.03 - 0.035 * t * (low + 1) / 2 + 0.008 * np.sin(1.7 * a)
         end = np.where(u < s["start"], s["start"] - u, np.where(u > s["length"] - s["start"], u - s["length"] + s["start"], 0))
-        front = 0.10 * np.clip(end / 0.12, 0, 1)
+        front = 0.05 * np.clip(end / 0.12, 0, 1)
         flat = np.clip(end / 0.1, 0, 1)
         side = np.where(t < 0.5, 1, -1)
         x = x * (1 - flat) + (side * 0.055 + (up - ply / 2) * 0.8) * flat

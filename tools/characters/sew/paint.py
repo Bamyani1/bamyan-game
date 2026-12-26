@@ -88,7 +88,9 @@ class Sheet:
         q = self.p + 0.35 * size * np.c_[noise(self.p, size * 1.6, seed) - 0.5, noise(self.p, size * 1.6, seed + 9) - 0.5] * 2
         for k in range(3):
             ridge = 1 - np.abs(2 * noise(q * [1, 0.8], size / 1.7**k, seed + 20 + k, 1) - 1) / 0.85
-            self.high += deep / 1.8**k * np.clip(ridge, 0, 1) ** 1.6 * where * (0.25 + 0.75 * noise(self.p, 0.15, seed + 30 + k))
+            ridge = np.clip(ridge, 0, 1) ** 1.6 * where * (0.25 + 0.75 * noise(self.p, 0.15, seed + 30 + k))
+            self.high += deep / 1.8**k * ridge
+            self.colour *= 1 + 0.10 * (ridge - 0.3)[:, None]
 
     def seam(self, *names, stitch=0.006, on=1.0, seed=1):
         d, s = self.side(*names)
@@ -271,10 +273,10 @@ def scarf(s):
     wave = lambda v: 0.0012 * (noise(np.c_[v, 0 * v], 0.03, 41, 2) - 0.5)
     lines = 0
     for v, w in ((s.x, s.y), (s.y, s.x)):
-        q = (v + wave(w)) % 0.016
-        lines = lines + band(q, 0.008, 0.0011, 0.0009) + 0.65 * band(q, 0.0115, 0.0005, 0.0008)
+        q = (v + wave(w)) % 0.0095
+        lines = lines + band(q, 0.0047, 0.0014, 0.0010)
     bars = band(end, 0.075, 0.010) + band(end, 0.110, 0.004) + band(end, 0.048, 0.004) + band(edge, 0.012, 0.003)
-    ink = np.clip(0.72 * np.clip(lines, 0, 1.3) + 0.72 * bars, 0, 0.92)
+    ink = np.clip(0.50 * lines + 0.72 * bars, 0, 0.92)
     ink *= 0.75 + 0.25 * noise(s.p, 0.05, 42)
     s.colour *= 1 - ink[:, None] * np.array([0.84, 0.88, 0.90])
     s.hem("a", "c", wide=0.008, seed=43)
@@ -293,15 +295,15 @@ def paint(garment, s, scans, shade):
     s.slope = slope * relief
     c = s.base * s.colour * (1 + strong * (weave - 1))[:, None]
     # uneven washing, sun on the shoulders, and slubs
-    c *= (0.86 + 0.28 * noise(s.p, 0.22, 51))[:, None] * (0.95 + 0.10 * noise(s.p * [1, 6], 0.03, 52))[:, None]
+    c *= (0.78 + 0.44 * noise(s.p, 0.20, 51))[:, None] * (0.95 + 0.10 * noise(s.p * [1, 6], 0.03, 52))[:, None]
     up = np.clip(s.normal[:, 1], 0, 1) * step(1.15, 1.45, s.at[:, 1])
     c = c * (1 + 0.22 * up)[:, None] + 0.012 * up[:, None]
     # grime where hands and neck touch, dust from below and on what faces up
     low = 1 - step(0.05, 0.62, s.at[:, 1])
-    grime = np.clip(s.dirt, 0, 1) * 0.42
+    grime = np.clip(s.dirt, 0, 1) * 0.60
     c *= 1 - grime[:, None] * np.array([0.52, 0.60, 0.70])
-    dust = np.clip(0.62 * low * (0.45 + 0.75 * noise(s.p, 0.07, 53)) + 0.20 * up * noise(s.p, 0.09, 54) + 0.07 * noise(s.p, 0.14, 55), 0, 0.8)
+    dust = np.clip(0.80 * low * (0.40 + 0.85 * noise(s.p, 0.07, 53)) + 0.20 * up * noise(s.p, 0.09, 54) + 0.07 * noise(s.p, 0.14, 55), 0, 0.8)
     if garment == "vest":
         dust = dust * 0.8 + 0.05
     c = c * (1 - dust[:, None]) + DUST * 0.82 * dust[:, None]
-    return np.clip(c * (0.40 + 0.60 * shade[:, None] ** np.array([1.0, 1.1, 1.2])), 0.002, 0.9)
+    return np.clip(c * (0.52 + 0.48 * shade[:, None] ** np.array([1.0, 1.1, 1.2])), 0.002, 0.9)

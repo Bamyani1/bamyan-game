@@ -156,7 +156,7 @@ def main(data, pose_file, out):
                 past = np.maximum(0, q @ axis - size)
                 side_on = q - np.outer(q @ axis, axis)
                 side_on /= np.maximum(np.linalg.norm(side_on, axis=1, keepdims=True), 1e-6)
-                q = np.outer(long + past, axis) + side_on * np.interp(past, [0, 0.03, 0.08, 0.2], [0.029, 0.046, 0.05, 0.02])[:, None]
+                q = np.outer(long + past, axis) + side_on * np.interp(past, [0, 0.03, 0.08, 0.2], [0.029, 0.041, 0.043, 0.02])[:, None]
             moved = J[f"{S}_{a}"] + turn(along, goal).apply(q)
         else:
             to_bone = "Pelvis"
@@ -167,11 +167,12 @@ def main(data, pose_file, out):
     for m in places(list(z["names"]), z["parent"], z["bind"], z["pose"]):
         at = np.einsum("vb,bij,vj->vi", bone_of, m[:, :3, :3], fitted, optimize=True) + bone_of @ m[:, :3, 3]
         frames.append(np.r_[at, z["shoes"]])
-    # 1 and 2: the left and the right forearm with its hand, which only their own sleeves may touch.
+    # 1 and 2: the left and the right arm from the middle of the upper arm on, which only their own sleeves may touch.
     forearm = np.zeros(len(frames[-1]), int)
     for k, S in enumerate("LR"):
-        lower = [i for i, n in enumerate(jan) if n in (S + "_Forearm", S + "_Hand")]
-        forearm[: len(v)][bone_of[:, lower].sum(1) > 0.5] = k + 1
+        arm = [jan.index(f"{S}_{n}") for n in ("UpperArm", "Forearm", "Hand")]
+        past = np.linalg.norm(fitted - J[S + "_UpperArm"], axis=1) > 0.13
+        forearm[: len(v)][(bone_of[:, arm].sum(1) > 0.5) & past] = k + 1
     np.savez(out, frames=np.array(frames, np.float32), tris=np.r_[tris, z["shoe_tris"] + len(v)], forearm=forearm)
     print("body", len(v), "points; at the end", frames[-1].min(0).round(3), frames[-1].max(0).round(3))
 
