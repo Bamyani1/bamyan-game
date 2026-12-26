@@ -255,14 +255,6 @@
   "link": "https://archive.org/details/aporee_58350_66941",
   "licence": "Public Domain Mark 1.0"
  },
- "barley": {
-  "item": "aporee_32967_37871",
-  "file": "walhainventorge070814h30.mp3",
-  "title": "1457 Walhain, Belgique - Wind in barley",
-  "author": "Vincent Duseigne",
-  "link": "https://archive.org/details/aporee_32967_37871",
-  "licence": "CC BY 3.0"
- },
  "village": {
   "url": "https://cdn.freesound.org/previews/692/692083_11335579-hq.mp3",
   "title": "Village sound - birds in June",
@@ -332,5 +324,33 @@
   "licence": "CC0 1.0",
   "item": "Red_Library_Crowds_Children",
   "file": "R08-12-Kids Playing Outside.wav"
+ },
+ "wheatfield": {
+  "url": "https://cdn.freesound.org/previews/38/38976_226484-hq.mp3",
+  "title": "WIND, Wind through Wheatfield.wav",
+  "author": "Uganda",
+  "link": "https://freesound.org/s/38976/",
+  "licence": "CC0 1.0"
+ },
+ "fall_small": {
+  "url": "https://cdn.freesound.org/previews/698/698306_9250976-hq.mp3",
+  "title": "Ambiance_Waterfall_Small_Close_Loop_02_Stereo",
+  "author": "Nox_Sound",
+  "link": "https://freesound.org/s/698306/",
+  "licence": "CC0 1.0"
+ },
+ "fall_wide": {
+  "url": "https://cdn.freesound.org/previews/828/828404_10711943-hq.mp3",
+  "title": "Waterfall, distance, thunderous bass",
+  "author": "Sandy-Ogilvie",
+  "link": "https://freesound.org/s/828404/",
+  "licence": "CC0 1.0"
+ },
+ "lapping": {
+  "url": "https://cdn.freesound.org/previews/568/568819_97550-hq.mp3",
+  "title": "200906 Water waves lapping, lake, gentle, close, PEC 9am.flac",
+  "author": "TRP",
+  "link": "https://freesound.org/s/568819/",
+  "licence": "CC0 1.0"
  }
 }

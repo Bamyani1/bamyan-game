@@ -176,6 +176,22 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/fall_far.m4a",
+  "title": "Waterfall, distance, thunderous bass",
+  "author": "Sandy-Ogilvie",
+  "link": "https://freesound.org/s/828404/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/fall_near.m4a",
+  "title": "Ambiance_Waterfall_Small_Close_Loop_02_Stereo",
+  "author": "Nox_Sound",
+  "link": "https://freesound.org/s/698306/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/frog.m4a",
   "title": "Marsh Frog, recorded by an iNaturalist observer",
   "author": "Yves Bas",
@@ -212,6 +228,14 @@
   "title": "R08-12-Kids Playing Outside",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Crowds_Children",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/lap.m4a",
+  "title": "200906 Water waves lapping, lake, gentle, close, PEC 9am.flac",
+  "author": "TRP",
+  "link": "https://freesound.org/s/568819/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -345,10 +369,10 @@
  },
  {
   "what": "audio/wheat.m4a",
-  "title": "1457 Walhain, Belgique - Wind in barley",
-  "author": "Vincent Duseigne",
-  "link": "https://archive.org/details/aporee_32967_37871",
-  "licence": "CC BY 3.0",
+  "title": "WIND, Wind through Wheatfield.wav",
+  "author": "Uganda",
+  "link": "https://freesound.org/s/38976/",
+  "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {

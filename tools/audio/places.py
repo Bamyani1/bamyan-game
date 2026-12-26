@@ -89,10 +89,7 @@ def birds():
     L = 48; lark = span('lark_a', 24, L + 4, 1500, 9000)[:, :1]; hedge = span('sparrow_c', 6, L + 4, 1200, 11000)[:, :1]; land = span('village', 2, L + 4, 900, 12000)
     near = lambda x, l, r, late: np.concatenate([x * l, np.concatenate([np.zeros((n(late), 1)), x[:len(x) - n(late)]]) * r], 1)  # the far ear hears it a little later
     bed('birds', L, -28.1, [(near(even(np.repeat(lark, 2, 1), 2, .4)[:, :1], 1, .45, .0004), -3), (near(hedge, .4, 1, .0004), 0), (land, -4)], xf=4)
-def wheat():
-    """Ripe barley in the wind, its beards rubbing on each other: another piece of the same field in each ear."""
-    a, b = span('barley', 10, 26, 250), span('barley', 40, 26, 250); bed('wheat', 22, -28.3, [(np.stack([a[:, 0], b[:, 0]], 1), 0)], calm=.6)
-
+def wheat(): bed('wheat', 36, -28.3, [(span('wheatfield', 2, 40, 200), 0)], xf=4, calm=.4)
 def ditch(): bed('ditch', 34, -28, [(span('ditchwater', 14, 38, 150), 0)], xf=4, kbps=96)
 def rain_ground():
     """Heavy rain on a road and wet earth, open to the sky."""
@@ -101,8 +98,8 @@ def rain_ground():
 
 def ears(a, b): return np.stack([a[:, 0], b[:, 0]], 1)
 def wind_high():
-    """Wind over an open height; a second wind over the plain, another part of it in each ear, gives it body."""
-    w = ears(span('prairie', 2, 34, 70), span('prairie', 37, 34, 70)); bed('wind_high', 30, -25.6, [(span('mistral', 8, 34, 80), 0), (w, -2)], xf=4, calm=.3)
+    """Wind over a bare plain, another part of it in each ear; the high tones of a storm in dry grass lie far behind."""
+    w = ears(span('prairie', 2, 34, 70), span('prairie', 37, 34, 70)); bed('wind_high', 30, -25.6, [(w, 0), (span('mistral', 8, 34, 1500), -11)], xf=4, calm=.3)
 def wind_holes():
     """Wind that whistles in the caves of the cliff."""
     a, b = span('whistling', 1, 28, 120), span('whistling', 29, 28, 120); w = span('whistle_b', .2, 15.8, 200); w = np.concatenate([w[:n(12.8)], w])[:n(28)]
@@ -112,9 +109,16 @@ def kids_far():
     a, b = span('kids_a', 4, 48, 220), span('kids_b', 1, 48, 220); s = ears(even(a, .6, .4), even(b, .6, .4)); bed('kids_far', 44, -26.5, [(s, 0), (s[:, ::-1], -7)], xf=4, kbps=80)
 
 
+def fall_near(): bed('fall_near', 38, -23.7, [(span('fall_small', .5, 42, 90), 0)], xf=4)
+def fall_far(): bed('fall_far', 40, -23.4, [(span('fall_wide', 290, 44, 45, 12000), 0)], xf=4)
+def lap():
+    """Small waves on a quiet lake; the same shore half a minute later fills the pauses."""
+    bed('lap', 40, -26.9, [(even(span('lapping', 5, 44, 110), 1.5, .35), 0), (even(span('lapping', 84, 44, 110), 1.5, .35), 0)], xf=4, kbps=96)
+
+
 
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
-            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('barley',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'))
+            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
