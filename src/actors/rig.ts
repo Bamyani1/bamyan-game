@@ -1035,6 +1035,7 @@ export class Rig {
     }
     this.jolt.bend(this.give);
     if (this.fine) this.vital.bend(this.give, this.lay);
+    this.dangle();
     // whole body: walking direction, then lean about the feet
     qc.setFromAxisAngle(Z, this.roll)
       .multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step)))
@@ -1538,9 +1539,24 @@ export class Rig {
   private leg = 1;
   private legTo = 1;
   private headed = 0;
+  private dangling = false;
   private stoodAt = new THREE.Vector3();
   /** how much the feet are held */ private firm = 0;
   private stood = [0, 1].map(() => ({ x: 0, z: 0, a: 0, fx: 0, fz: 0, fa: 0, t: 1 }));
+  /** While he waits the arms hang nearer to him, the palms to his thighs and not to the front. */
+  private dangle() {
+    if (!this.slack && !this.dangling) return;
+    this.dangling = this.slack > 0;
+    let own = this.slack * (1 - this.carry);
+    for (const x of this.over) if (x.upper) own *= 1 - smooth(x.w);
+    for (let i = 0; i < 2; i++) {
+      const a = (i ? 1 : -1) * own * (1 - this.palms[i].w),
+        n = i ? 'R' : 'L';
+      (this.fine ? this.give : this.lay)(`${n}_UpperArm`, qb.setFromAxisAngle(Z, 0.05 * a).multiply(qa.setFromAxisAngle(UP, 0.05 * a)));
+      this.mod(`${n}_Forearm`, qa.setFromAxisAngle(UP, 0.24 * a));
+      this.mod(`${n}_Hand`, qa.setFromAxisAngle(UP, 0.25 * a));
+    }
+  }
   private slacken(dt: number, v: number, sw: number) {
     const h = this.heading ?? 0,
       turned = Math.abs(Math.atan2(Math.sin(h - this.headed), Math.cos(h - this.headed)));
