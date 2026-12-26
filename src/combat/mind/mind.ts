@@ -99,6 +99,7 @@ export class Mind {
     this.clear();
   }
   take(r: Role) {
+    if (r === 'press' && this.role === r) return;
     this.role = r;
     if (r !== 'hold') this.begin(this.fight());
   }
@@ -535,15 +536,17 @@ export class Mind {
         return !!t?.sees && !t.peep && t.sure >= 1 && flat(s.position, f.position) < room;
       },
       on = () => this.squad.phase === 'fight' && f.alive && this.nerve > 0.4 && w.time() - this.squad.shotT > 2 && flat(s.position, k.at) < far;
-    const far = flat(s.position, k.at) + 6;
-    let room = 9;
+    /* he may not shoot: up to him with his fists, and not so easily shaken off */ const bare = s.fire === 'hold',
+      far = flat(s.position, k.at) + (bare ? 25 : 6);
+    let room = bare ? 1.3 : 9;
     this.spot = null;
     this.say('cover_me');
     while (on()) {
       if (all()) {
         s.low(false);
         s.look(k.at);
-        if (s.rounds <= 0) {
+        if (bare) yield;
+        else if (s.rounds <= 0) {
           yield;
           yield* this.load();
         } else if (w.time() > this.rest && s.fire === 'free' && !s.loading && w.fair.ask(s, f)) {
@@ -561,7 +564,7 @@ export class Mind {
         break;
       }
       this.doing = 'close';
-      yield* this.walk(r.way, { run: flat(s.position, k.at) > 12, until: () => all() || !on() });
+      yield* this.walk(r.way, { run: flat(s.position, k.at) > (bare ? 2.5 : 12), until: () => all() || !on() });
       this.doing = 'fight';
       if (!all()) {
         s.look(k.at);

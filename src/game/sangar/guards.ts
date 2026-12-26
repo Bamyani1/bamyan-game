@@ -1,12 +1,14 @@
 import { combat, type Soldier } from '../../combat';
 import { minds, type Mind as Head, type Rules, type Stop } from '../../combat/mind';
 import { soldier } from '../../combat/soldier';
-import { SOLID } from '../../core/physics';
+import { PACE } from '../../combat/view/link';
+import { next } from '../../core/next';
+import { G, SOLID } from '../../core/physics';
 import type { Person } from '../../actors/person';
 import type { Hero } from '../../actors/player';
 import type { Run } from '../run';
 import { TONES, type Glow } from './glow';
-import { flat, V, type Noise } from './noise';
+import { flat, V, wrap, type Noise } from './noise';
 import { THEM } from './words';
 /** The guards of a night: their rounds, their marks, who has fallen, and what they have noticed together. What each of them thinks is combat/mind, how he shoots and falls is combat/soldier.ts. */
 export type Mind = 'round' | 'look' | 'fight' | 'hunt';
@@ -113,6 +115,45 @@ export class Man {
     if (!h || !q || this.mind !== 'round') return 0;
     return this.going ? flat(this.pos, q) / 1.5 + (q.wait ?? 3) : Math.max(0, h.until - this.q.m.g.time);
   }
+  /** "Now, go": he looks elsewhere long enough to creep from `a` to `b`, also for somebody who sets off two seconds late. */
+  free(from: P2, to: P2): boolean {
+    if (this.down) return true;
+    const h = this.head,
+      g = this.q.m.g,
+      me = combat(g).me,
+      r = this.round,
+      q = r[this.i],
+      v = next.on ? PACE.crouch : 1.25,
+      l = flat(from, to),
+      T = l / v + 2;
+    if (!h || !q || this.mind !== 'round' || this.sus > 0.1 || this.rest < T) return false;
+    const p = this.pos,
+      way = this.going ? flat(p, q) : 0,
+      last = r[(this.i + r.length - 1) % r.length],
+      there = q.yaw ?? (r.length > 1 ? Math.atan2(q.x - last.x, q.z - last.z) : (this.home ??= this.n.yaw)),
+      max = h.senses.range(me, false) * (me.crouching ? 1 : 0.6);
+    for (let t = 0; t <= T; t += 0.4) {
+      const u = way ? Math.min(1, (t * 1.5) / way) : 1,
+        x = p.x + (q.x - p.x) * (way ? u : 0),
+        z = p.z + (q.z - p.z) * (way ? u : 0),
+        yaw = u < 1 ? Math.atan2(q.x - p.x, q.z - p.z) : there,
+        /* standing he looks about to both sides */ more = u < 1 ? 0.15 : 0.75;
+      for (const late of [0, 2]) {
+        const k = Math.max(0, Math.min(1, ((t - late) * v) / (l || 1))),
+          X = from.x + (to.x - from.x) * k,
+          Z = from.z + (to.z - from.z) * k,
+          d = Math.hypot(X - x, Z - z);
+        if (d < 2.5) return false;
+        if (d > max || Math.abs(wrap(Math.atan2(X - x, Z - z) - yaw)) > (d > max * 0.55 ? 0.65 : 1.3) + more) continue;
+        a.set(x, p.y + 1.6, z);
+        b.set(X, g.world.floorAt(X, Z, p.y + 1) + 0.9, Z).sub(a);
+        const far = b.length();
+        if (!g.physics.raycast(a, b.divideScalar(far), far, SOLID | G.PROP)) return false;
+      }
+    }
+    return true;
+  }
+  /** where he looks who has only one place and no word about it */ private home?: number;
   private behind() {
     const P = this.q.m.g.player.position,
       p = this.pos,
