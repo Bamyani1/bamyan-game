@@ -481,6 +481,7 @@ export class Hero implements PlayerApi {
       this.sinkT = 0;
       if (this.sitting && was !== clip) {
         this.token = {};
+        this.rig.sits = '';
         if (clip === 'sit_ground') {
           this.sinkT = 0.44;
           return this.rig.play('squat', { fade: 0.46, hold: true });

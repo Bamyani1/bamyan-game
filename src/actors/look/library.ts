@@ -71,12 +71,17 @@ export const CLIPS =
     ' ',
   );
 const LOOPS = new Set(
-  'idle idle_look walk run sprint fall crouch_idle crouch_walk block drive ride sit_ground sit_chair talk_a talk_b carry_idle carry_walk photo scared_run work_dig walk_b walk_old walk_f walk_f2 walk_fast idle_b idle_c idle_wait idle_f idle_f2 talk_c talk_d talk_e talk_f talk_f2 listen_a listen_b listen_f squat squat_talk'.split(
+  'idle idle_look walk run sprint fall crouch_idle crouch_walk block drive ride sit_ground sit_ground_b sit_ground_c sit_ground_d sit_ground_w sit_chair sit_chair_b talk_a talk_b carry_idle carry_walk photo scared_run work_dig walk_b walk_old walk_f walk_f2 walk_fast idle_b idle_c idle_wait idle_f idle_f2 talk_c talk_d talk_e talk_f talk_f2 listen_a listen_b listen_f squat squat_talk'.split(
     ' ',
   ),
 );
 const NEAREST: Record<string, string> = {
   squat: 'sit_ground',
+  sit_ground_b: 'sit_ground',
+  sit_ground_c: 'sit_ground',
+  sit_ground_d: 'sit_ground',
+  sit_ground_w: 'sit_ground',
+  sit_chair_b: 'sit_chair',
   squat_talk: 'squat',
   idle_look: 'idle',
   sprint: 'run',
@@ -310,7 +315,17 @@ function bakeClip(lib: Library, def: CharDef, a: THREE.AnimationClip, speeds: (n
     p[f * 3 + 1] = r[1] - r0.y;
     p[f * 3 + 2] = r[2] - r0.z;
   }
-  lib.clips.set(a.name, { name: a.name, dur: (n - 1) / FPS, n, loop: LOOPS.has(a.name), q, p, speed: speeds(a.name) ?? 0, cycles: 1, phase: 0 });
+  /* another way to sit goes by the name of the first */ lib.clips.set(a.name, {
+    name: a.name.replace(/^(sit_\w+)_\w$/, '$1'),
+    dur: (n - 1) / FPS,
+    n,
+    loop: LOOPS.has(a.name),
+    q,
+    p,
+    speed: speeds(a.name) ?? 0,
+    cycles: 1,
+    phase: 0,
+  });
 }
 /** The second file of clips: it loads while the world is built and is unpacked one clip at a time, so nothing waits for it. Until then the nearest clip of the first file stands in. */
 async function more(g: Game, lib: Library, def: CharDef, speeds: (n: string) => number | undefined) {
@@ -392,7 +407,7 @@ export function library(g: Game) {
       /* not delivered yet */
     }
     if (man) {
-      const gl = await g.assets.model('characters/anims.glb');
+      const [gl, sits] = await Promise.all(['anims', 'sits'].map((n) => g.assets.model(`characters/${n}.glb`)));
       const def = gl && readDef(gl.scene);
       if (gl && def && gl.animations.length) {
         const m = man.animations?.clips ?? man.clips ?? man.anims ?? man.animations ?? man;
@@ -402,6 +417,7 @@ export function library(g: Game) {
           return typeof s === 'number' && s > 0 ? s : undefined;
         };
         const lib = bake(gl.animations, def, sp);
+        for (const a of sits?.animations ?? []) bakeClip(lib, def, a, sp);
         if (man.animations?.extra) void more(g, lib, def, sp);
         return { lib, real: true, manifest: man };
       }

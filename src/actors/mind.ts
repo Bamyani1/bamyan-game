@@ -646,7 +646,7 @@ export class Mind {
         if (this.itch) void r.play(this.itch, { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 });
       }
     }
-    if ((!still && this.sg >= 5) || (this.sg === 1 && s.speed > 3.2)) this.sEnd = 0;
+    if (((!still || s.low) && this.sg >= 5) || (this.sg === 1 && s.speed > 3.2)) this.sEnd = 0;
     if (!can && this.sg !== 0) {
       this.next = 0;
       this.sEnd = 0;

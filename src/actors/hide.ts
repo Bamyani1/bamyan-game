@@ -187,13 +187,14 @@ export function lay(r: Rig, h: Hide) {
       .add(a_.set(-x * 0.35, -0.3, 0.2))
       .normalize();
     o.n.set(0, -1, 0).addScaledVector(o.f, o.f.y).normalize();
+    o.elbow = low.set(0.55 * x, -0.7, -0.45);
   } else {
     r.local('Pelvis', a_);
     o.p.set(a_.x + x * 0.25, 0.045, a_.z + 0.42);
     o.f.set(x * 0.25, -0.12, 1).normalize();
     o.n.set(0, -1, 0).addScaledVector(o.f, o.f.y).normalize();
   }
-  if (h.rest !== 1) o.elbow = undefined;
+  if (h.rest === 3) o.elbow = undefined;
   o.dir = 1;
   o.grip = h.rest === 2 ? 0.3 : 0.1;
   o.w = w;
