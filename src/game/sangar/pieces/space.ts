@@ -237,10 +237,10 @@ export interface Stage {
 export interface Way {
   /** s in one place after which somebody sets out to reach him: at the earliest, at the latest */ stay: [number, number];
   /** s in their sight without a break after which they have found the range, and × what they then hit more */ range: [number, number];
-  /** s in one place after which they know it: from then on they have the range as soon as he shows himself there */ known: number;
+  /** s upright in one place after which they know it: from then on they have the range as soon as he shows himself there */ known: number;
   /** and × how much quicker and harder they hit whoever stands upright there */ bold: number;
 }
-export const HARD_WAY: Way = { stay: [9, 14], range: [4, 1.6], known: 8, bold: 2.2 },
+export const HARD_WAY: Way = { stay: [9, 14], range: [4, 2.2], known: 8, bold: 2.2 },
   KIND_WAY: Way = { stay: [14, 22], range: [6, 1.4], known: 14, bold: 1 },
   /** s without anybody seeing him until one comes for him */ HIDDEN = 20;
 /** So far he may move and still be in the same place, m. */
@@ -248,8 +248,7 @@ const SAME = 4;
 export class Together {
   /** where he stays, and since when */ private at = { x: 1e9, z: 1e9 };
   still = 0;
-  /** s that they have fought him in this place */ private shown = 0;
-  /** and s of it upright; ducking wins them back */ private stood = 0;
+  /** s that he has stood upright in this place in the fight; ducking wins them back */ private stood = 0;
   /** s since anybody saw him */ unseen = 0;
   private wait = 0;
   /** how often somebody set out while he stayed */ private turns = 0;
@@ -302,7 +301,7 @@ export class Together {
       q.ask = 2.5;
       q.job = this.w.ground.way(s.position as never, this.me.position as never);
     }
-    const there = this.far(q.m) < 6 || (this.far(q.m) < 30 && this.clear(q.m));
+    const there = this.far(q.m) < 30 && this.clear(q.m);
     if (!there && !lost) return;
     this.led = null;
     this.unseen = lost ? HIDDEN - 3 : HIDDEN / 2;
@@ -320,19 +319,17 @@ export class Together {
       l = men.filter((m) => m.able && m.awake);
     if (Math.hypot(p.x - this.at.x, p.z - this.at.z) > SAME) {
       this.at = { x: p.x, z: p.z };
-      this.still = this.shown = this.stood = this.turns = 0;
+      this.still = this.stood = this.turns = 0;
       this.next();
     } else if (l.length) {
       this.still += dt;
-      this.shown += dt;
       this.stood = this.me.crouching ? Math.max(0, this.stood - 2 * dt) : this.stood + dt;
     }
     const [first, more] = this.way.range,
       open = this.w.fair.open(this.me as never),
-      here = this.shown > this.way.known,
-      [from, rise] = here ? [0.2, 1] : [first, 4],
-      k = 1 + Math.round(Math.min(1, Math.max(0, open - from) / rise) * 4) * 0.25 * more,
-      /* upright in the open in a place they know: every rifle is on him */ bold = this.stood > this.way.known;
+      /* every rifle is on whoever stands in a place they know */ bold = this.stood > this.way.known,
+      [from, rise] = bold ? [0.2, 1] : [first, 4],
+      k = 1 + Math.round(Math.min(1, Math.max(0, open - from) / rise) * 4) * 0.25 * more;
     if (k !== this.k || bold !== this.bold) {
       this.k = k;
       this.bold = bold;
