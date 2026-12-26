@@ -110,6 +110,7 @@ export class Held {
   /** he has it in one hand already: from there it comes, not from his back; in the space of the body */ start: {
     p: THREE.Vector3;
     q: THREE.Quaternion;
+    /** with the left hand too */ both?: boolean;
   } | null = null;
   /** where it hangs on his back, measured from Spine2: his hand goes there first, and the gun comes round his right side */ worn: THREE.Matrix4 | null = null;
   // where it is
@@ -754,7 +755,7 @@ export class Held {
       P.index = i && x === 'home' && !k ? 0.42 : g.grip;
       P.dir = 1;
       P.w =
-        this.drawn >= 1 || (i && this.start)
+        this.drawn >= 1 || (this.start && (i || this.start.both))
           ? 1
           : i
             ? soft(clamp(this.worn && this.own ? this.drawn / GRAB : this.drawn * 3, 0, 1))
