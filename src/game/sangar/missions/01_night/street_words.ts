@@ -7,7 +7,7 @@ export const STREET_SAY = {
   water: ['A shopkeeper', 'Water! Leave the carpets, bring water!', '', 3],
 } satisfies Record<string, Line>;
 export const KAKA = {
-  help: [K, 'Jan! Over here!', '', 1.8],
+  help: [K, 'Arman! Over here!', '', 1.8],
   beam: [K, 'Not my back. The beam.', '', 2],
   roof: [K, 'Forty years I said this roof needs repairing.', '', 3],
   father: [K, "It was my father's.", '', 2],
@@ -16,9 +16,9 @@ export const KAKA = {
   course: [K, "Of course you'll go.", '', 2],
 } satisfies Record<string, Line>;
 export const SAY = {
-  beam: [['Lift the beam off Kaka Qurban'], ['He lies in front of the burning house'], [K, 'Here, Jan! In front of the burning house!', '']],
-  stay: [['Stay with Kaka Qurban'], ['He has something for you']],
-  rifle: [['Take the rifle from Kaka Qurban'], ['He holds it out to you'], [K, 'Jan! The rifle.', '']],
+  beam: [['Lift the beam off Kaka Rahim'], ['He lies in front of the burning house'], [K, 'Here, Arman! In front of the burning house!', '']],
+  stay: [['Stay with Kaka Rahim'], ['He has something for you']],
+  rifle: [['Take the rifle from Kaka Rahim'], ['He holds it out to you'], [K, 'Arman! The rifle.', '']],
 } as unknown as Record<'beam' | 'stay' | 'rifle', Goal>;
 export const KEYS = {
   rifle: ['Hold {RightClick} to aim. {V} puts the gun away'],

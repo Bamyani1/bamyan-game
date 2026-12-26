@@ -201,6 +201,12 @@ async function boot() {
     g.sky.frozen = true;
   }
   const terrain = (g.terrain = new Terrain(g, g.beside, pics));
+  let story = '';
+  try {
+    story = localStorage.getItem('bamyan.last') ?? '';
+  } catch {
+    /* then the name of the old missions */
+  }
   const lab: Record<string, string> = {
     terrain: 'Raising the mountains',
     ground: 'Filling the river',
@@ -209,7 +215,7 @@ async function boot() {
     nature: 'Planting poplars',
     heritage: 'Carving the cliff',
     town: 'Opening the bazaar',
-    player: 'Getting Jan Mohsen ready',
+    player: `Getting ${story === 'sangar' ? 'Arman' : 'Jan'} Mohsen ready`,
     npcs: 'Waking the neighbours',
     vehicles: 'Starting engines',
     audio: 'Tuning the dambura',
