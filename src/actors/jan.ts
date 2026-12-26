@@ -160,6 +160,10 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.70, 0.74, 0.80 ), min( 0.92, max( lie, 0.75 * foot ) * pSnowy * 1.5 ) );
       }
       #include <lights_physical_fragment>`)
+      .replace('#include <lights_fragment_end>', /* glsl */`#include <lights_fragment_end>
+      #ifdef J_CLOTH
+      { float g = fract( vBd.w + 0.02 ) * 20.0, thighs = step( 1.5, g ) * step( g, 2.99 ) * smoothstep( 0.080, 0.045, abs( vBd.x ) ) * smoothstep( 0.10, 0.07, vBd.z ) * smoothstep( - 0.09, - 0.065, vBd.z ) * smoothstep( 0.80, 0.74, vBd.y ) * smoothstep( 0.46, 0.58, vBd.y ); reflectedLight.directDiffuse *= 1.0 - 0.9 * thighs; reflectedLight.directSpecular *= 1.0 - 0.9 * thighs; } /* a fire throws no shadow: it would shine between his legs */
+      #endif`)
       .replace('#include <opaque_fragment>', /* glsl */`${HAIR}
       #ifdef J_HEAD
         outgoingLight -= totalSpecular * 0.85 * ( 1.0 - smoothstep( 0.012, 0.035, diffuseColor.g ) ); /* brows and beard do not shine like skin */
