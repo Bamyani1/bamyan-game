@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { Game, V3 } from '../core/types';
+import { link } from '../combat/view/link';
 import type { Person } from './person';
 import type { Hero } from './player';
 import type { Rig } from './rig';
-/** The hand is there before the thing moves: take, press, turn, lift, give. */
-export type How = 'take' | 'press' | 'turn' | 'lift' | 'give';
+/** The hand is there before the thing moves: take, press, turn, lift, give. `both`: a long gun out of somebody's hands, with both of his; `at` is the gun itself. */
+export type How = 'take' | 'press' | 'turn' | 'lift' | 'give' | 'both';
 export interface Reach {
   how: How;
   at: V3 | THREE.Object3D | (() => V3);
@@ -15,11 +16,22 @@ export interface Reach {
   touch?: () => void;
 }
 /** How long it takes, seconds: [until the hand is there, the whole]. The first numbers to change when it feels slow. */
-export const TIMES: Record<How, [number, number]> = { take: [0.45, 0.9], press: [0.3, 0.55], turn: [0.4, 0.8], lift: [0.5, 1.2], give: [0.5, 1] };
+export const TIMES: Record<How, [number, number]> = {
+  take: [0.45, 0.9],
+  press: [0.3, 0.55],
+  turn: [0.4, 0.8],
+  lift: [0.5, 1.2],
+  give: [0.5, 1],
+  both: [0.6, 0.9],
+};
 /** in passing: the whole of it, seconds, and how fast he runs meanwhile, m/s */ const RUN = 0.6,
   RUNS = 2.6;
 /** a long gun he keeps: up before his chest, then until the one he shoots with is in his hands, seconds at most */ const UP = 0.48,
-  INTO = 0.6;
+  INTO = 0.6,
+  /** with both hands: so long they hold it together, then he comes up with it; when he gets his own, 0..1 of that; so much longer the view takes into his eyes, seconds */ HOLD = 0.35,
+  RISE = 0.7,
+  OWN = 0.8,
+  SLOW = 0.3;
 /** how far he goes for it; how near he stands to it, metres */ const WALK = 1.6,
   NEAR = [0.36, 0.6],
   FAR = WALK + NEAR[1] + 0.2,
@@ -38,7 +50,7 @@ type Held = Person['held'];
   own: Own[];
 }
 interface Own {
-  held: { o: THREE.Object3D; start?: Place | null };
+  held: { o: THREE.Object3D; start?: (Place & { /** the left hand is on it too */ both?: boolean }) | null };
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   X = V(1),
@@ -47,8 +59,27 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   d0 = V(),
   /** the palm of the right hand on a long gun, metres from its grip */ GRIP = V(0, -0.045, -0.02),
   q = new THREE.Quaternion(),
+  q2 = new THREE.Quaternion(),
   M = new THREE.Matrix4(),
   M2 = new THREE.Matrix4();
+/** Where each hand is on a long gun and how it is turned, in the space of the gun, barrel along z: [as he takes it, as he shoots with it]. Left, right. */
+const ON = [
+    [
+      [V(0, -0.045, 0.45), V(-1, 0.1, 0), V(0, 1, 0)],
+      [V(0, 0, 0.21), V(-0.97, 0.12, 0.1), V(0.05, 0.94, -0.33)],
+    ],
+    [
+      [V(0.01, 0.02, -0.03), V(-1, -0.35, 0), V(0.2, -1, 0)],
+      [V(-0.01, -0.01, -0.01), V(0.26, -0.82, 0.51), V(0.97, 0.22, -0.14)],
+    ],
+  ],
+  /** before his chest, muzzle up to the left, in the space of his body */ CHEST: Place = { p: V(-0.12, 1.08, 0.3), q: aimed(V(0.6, 0.62, 0.5)) };
+/** Barrel along `d`, the sights up. */
+function aimed(d: V3) {
+  const z = d.clone().normalize(),
+    x = V(0, 1, 0).cross(z).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, V().crossVectors(z, x), z));
+}
 const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x)),
   ease = (x: number) => ((x = clamp(x)), x * x * (3 - 2 * x)),
   wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
@@ -75,6 +106,7 @@ class Body {
   private on = false;
   private look = 0;
   readonly goal = [V(), V()];
+  /** the hands are on a long gun: fingers and palms, seen from him */ on2: [V3, V3][] | null = null;
   /** the feet keep their place while the back bends: the legs hang on it */ private foot = [V(), V()];
   private firm = 0;
   constructor(
@@ -134,7 +166,7 @@ class Body {
     if (!this.pose0) for (const i of this.hands) r.palms[i].w = r.palms[i].dir = 0;
   }
   /** Where the hands are to go, seen from him, and how the knees and the back bring them there. */
-  stoop(r: Rig, dt: number, free: boolean) {
+  stoop(r: Rig, dt: number, free: boolean, walks = false) {
     const back = 1 - ease(this.up * 1.15);
     let need = -1,
       y = 9;
@@ -147,7 +179,7 @@ class Body {
       y = Math.min(y, g.y);
     }
     const deep = clamp((0.95 - y) / 0.85),
-      go = ease(this.u * 1.05);
+      /* nobody bends while he still walks there */ go = walks ? 0 : ease(this.u * 1.05);
     if (this.up <= 0) {
       this.low = Math.max(this.low, deep * go);
       /* what the arm is still too short: more of the back, begun softly */ this.more +=
@@ -165,7 +197,7 @@ class Body {
       e = r.local('Head', a),
       flat = Math.hypot(g.x - e.x, g.z - e.z);
     r.lookYaw += (clamp(Math.atan2(g.x, Math.max(0.05, g.z)), -0.9, 0.9) - r.lookYaw) * this.look;
-    r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + r.bend, -0.75, 0.5) - r.lookPitch) * this.look;
+    r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + r.bend + (this.on2 ? 0.35 : 0), -0.75, 0.6) - r.lookPitch) * this.look;
     r.eyeYaw *= 1 - this.look;
     r.eyePitch += (-0.12 - r.eyePitch) * this.look;
   }
@@ -211,7 +243,8 @@ class Body {
       /* out first, then in: no straight line through his own knee */ o.p.lerpVectors(this.from[i], g, u);
       o.p.x += s * 0.05 * Math.sin(Math.PI * u);
       if (g.y > 0.8) o.p.z += 0.03 * Math.sin(Math.PI * u);
-      this.turned(o.f, o.n, i, g);
+      if (this.on2) [o.f, o.n].forEach((v, k) => v.copy(this.on2![i][k]));
+      else this.turned(o.f, o.n, i, g);
       o.dir = ease(this.u * 1.4) * (1 - ease((this.v - 0.45) / 0.55));
       o.w = ease(this.u * 2.2) * (1 - ease((this.v - 0.5) / 0.5));
       o.grip = this.fist();
@@ -223,6 +256,7 @@ class Body {
     const { how, u, v } = this,
       shut = ease(this.up * 5);
     if (how === 'press') return 0.12;
+    if (how === 'both') return 0.1 + 0.55 * ease((u - 0.8) / 0.2);
     if (how === 'lift') return 0.25 + 0.3 * shut;
     if (how === 'give') return 0.55 - 0.4 * shut;
     return 0.45 - 0.33 * ease(u * 1.6) + (how === 'turn' ? 0.6 : 0.62) * Math.max(ease((u - 0.85) / 0.15) * 0.35, shut);
@@ -274,6 +308,7 @@ class Grasp {
   private touched = false;
   private off = false;
   private over = false;
+  /** what becomes of `o.how` here */ private how: How;
   private run = false;
   private sat = false;
   private spot = V();
@@ -301,6 +336,7 @@ class Grasp {
     this.T = o.how === 'lift' ? [t, Math.max(all, o.secs ?? 0) - t] : [t * k, (all - t) * k];
     this.t0 = g.time;
     this.done = new Promise((r) => (this.tell = r));
+    this.how = o.how === 'both' && !this.level() ? 'take' : o.how;
     this.point(this.spot);
     this.start.copy(P);
     this.last.copy(P);
@@ -317,13 +353,18 @@ class Grasp {
     if (this.run) this.T = [RUN * 0.55, RUN * 0.45];
     this.me = new Body(
       who,
-      o.how,
+      this.how,
       (r, dt) => this.step(r, dt),
       (r) => this.follow(r),
     );
     const y = Math.atan2(dx, dz),
       side = o.side ? (o.side === 'left' ? 0 : 1) : wrap(y - who.yaw) > (o.how === 'press' || o.how === 'turn' ? 0.25 : 0.5) ? 0 : 1;
-    this.me.hands = o.how === 'lift' ? [0, 1] : [side];
+    this.me.hands = this.how === 'lift' || this.how === 'both' ? [0, 1] : [side];
+    if (this.how === 'both')
+      this.me.on2 = [
+        [V(), V()],
+        [V(), V()],
+      ];
     this.place(side, dx / d, dz / d, d);
     this.me.begin();
     if (hero) {
@@ -374,6 +415,31 @@ class Grasp {
   }
   same(o: Reach) {
     return this.open && o.how === this.o.how && (o.at === this.o.at || pointOf(o, a).distanceTo(this.spot) < 0.35);
+  }
+  /** The gun is held out across, muzzle to his left: only so both hands fit. */
+  private level() {
+    const o = this.o.at as THREE.Object3D,
+      P = this.who.position;
+    if (!(o instanceof THREE.Object3D)) return false;
+    o.updateWorldMatrix(true, false);
+    a.setFromMatrixColumn(o.matrixWorld, 2).normalize();
+    pointOf(this.o, b).sub(P);
+    return (a.x * b.z - a.z * b.x) / (Math.hypot(b.x, b.z) || 1) > 0.6;
+  }
+  /** Both hands on the gun as it lies now; k 0 as he takes it, 1 as he shoots with it. */
+  private along(o: THREE.Object3D, k: number) {
+    const B = this.me,
+      R = this.who.root;
+    o.updateWorldMatrix(true, false);
+    o.getWorldQuaternion(q).premultiply(q2.copy(R.quaternion).invert());
+    for (const i of B.hands) {
+      const [A, Z] = ON[i],
+        [f, n] = B.on2![i];
+      R.worldToLocal(o.localToWorld(B.goal[i].lerpVectors(A[0], Z[0], k)));
+      f.lerpVectors(A[1], Z[1], k).normalize().applyQuaternion(q);
+      n.lerpVectors(A[2], Z[2], k).applyQuaternion(q);
+      n.addScaledVector(f, -n.dot(f)).normalize();
+    }
   }
   private point(out: V3) {
     const { to } = this.o;
@@ -431,6 +497,7 @@ class Grasp {
     } else if (this.last.distanceTo(w.position) > 1 + 12 * dt) return this.end();
     else this.last.copy(w.position);
     if (this.over) return;
+    let walks = false;
     if (this.touched || this.off) {
       this.since += dt;
       const left = this.off ? 0.3 : this.T[1],
@@ -446,13 +513,15 @@ class Grasp {
       if (!this.keeps) this.home(B);
     } else {
       const d = Math.hypot(this.stand.x - w.position.x, this.stand.z - w.position.z),
-        near = this.run ? this.ahead() < 0.75 : d < 0.3 && Math.abs(wrap(this.yaw - w.yaw)) < 1,
+        near = this.run ? this.ahead() < 0.75 : d < (B.on2 ? 0.12 : 0.3) && Math.abs(wrap(this.yaw - w.yaw)) < 1,
         go = !this.sat && (H ? !!this.guide : d < 1.9);
       B.u = Math.min(go && !near && this.g.time - this.t0 < this.T[0] + 0.9 ? Math.max(B.u, 0.3) : 1, B.u + dt / this.T[0]);
+      walks = !this.run && go && !near && d > (B.on2 ? 0.3 : 0.6);
       if (this.run && H) H.limit = RUNS;
       /* he begins to turn softly */ if (this.guide) this.guide.yaw = w.yaw + wrap(this.yaw - w.yaw) * ease((this.g.time - this.t0) / 0.16);
+      if (B.on2) this.along(this.o.at as THREE.Object3D, 0);
       const wide = B.hands.length > 1;
-      for (const i of B.hands) {
+      for (const i of B.on2 ? [] : B.hands) {
         const p = B.goal[i].copy(this.spot);
         if (wide) p.addScaledVector(a.set(Math.cos(w.yaw), 0, -Math.sin(w.yaw)), i ? -0.2 : 0.2);
         w.root.worldToLocal(p);
@@ -460,7 +529,7 @@ class Grasp {
     }
     const free = !(H && armed(H));
     B.feet(r, dt, !this.sat && !this.run && quiet(w) && (this.touched || Math.abs(wrap(this.yaw - w.yaw)) < 0.2));
-    B.stoop(r, dt, free);
+    B.stoop(r, dt, free, walks);
     B.reach(r);
     if (!this.touched && !this.off && B.u >= 1) {
       this.late += dt;
@@ -506,12 +575,13 @@ class Grasp {
   private took = false;
   private from: { o: THREE.Object3D | null; m: THREE.Matrix4 } | null = null;
   /** What he took stays in his hand, comes up before his chest, and there becomes the gun he shoots with. `t`: seconds since `ready` was called. */
-  private keeps: { o: THREE.Object3D; ready: () => void; t: number; grip: V3; q: THREE.Quaternion; at: Place; told: () => void } | null = null;
+  private keeps: { o: THREE.Object3D; ready: () => void; t: number; grip: V3; q: THREE.Quaternion; at: Place; told: () => void; from: Place | null } | null =
+    null;
   keep(o: THREE.Object3D, ready: () => void) {
     const r = this.who.rig!,
       E = this.g.engine;
     this.grab(r, o, this.me.hands[0]);
-    this.T[1] = UP;
+    this.T[1] = this.me.on2 ? HOLD + RISE : UP;
     this.since = 0;
     /* where his palm is on it */ const grip = o.worldToLocal(r.root.localToWorld(r.palm(this.me.hands[0], V())));
     /* a new gun hangs on his back first: not seen before this one is gone */ const hide = () => {
@@ -519,7 +589,9 @@ class Grasp {
     };
     E.placed.push(hide);
     this.subs.push(() => (E.placed = E.placed.filter((f) => f !== hide)));
-    return new Promise<void>((told) => (this.keeps = { o, ready, t: -1, grip, q: o.quaternion.clone(), at: { p: V(), q: new THREE.Quaternion() }, told }));
+    return new Promise<void>(
+      (told) => (this.keeps = { o, ready, t: -1, grip, q: o.quaternion.clone(), at: { p: V(), q: new THREE.Quaternion() }, told, from: null }),
+    );
   }
   private get guns() {
     return (this.who as unknown as { arms: Guns | null }).arms;
@@ -527,25 +599,64 @@ class Grasp {
   private up(dt: number) {
     const K = this.keeps!,
       B = this.me,
-      t = Math.min(1, this.since / UP);
+      both = !!B.on2,
+      t = both ? clamp((this.since - HOLD) / RISE) : Math.min(1, this.since / UP);
     B.up = t;
     B.v = t * 0.44;
     if (K.t >= 0) K.t += dt;
-    else if (t >= 1) {
+    else if (t >= (both ? OWN : 1)) {
       K.t = 0;
       K.ready();
+    }
+    if (both) {
+      const { o, at } = K,
+        R = this.who.root,
+        k = ease(t);
+      if (!t || !K.from) K.from = { p: R.worldToLocal(o.position.clone()), q: o.quaternion.clone().premultiply(q2.copy(R.quaternion).invert()) };
+      at.p.lerpVectors(K.from.p, CHEST.p, k);
+      at.q.slerpQuaternions(K.from.q, CHEST.q, k);
+      if (t) this.lay();
+      this.along(o, k);
+      return this.passed();
     }
     const i = B.hands[0],
       p = B.goal[i];
     if (!this.held.has(p)) this.held.set(p, p.clone());
     p.copy(this.held.get(p)!).lerp(a.set(i ? -0.1 : 0.1, 1.16, 0.34), ease(t));
-    if (K.t < 0) return false;
-    const w = this.guns?.now;
-    /* it goes on from here, not from his back */ if (w && 'start' in w.held) w.held.start = K.at;
+    return this.passed();
+  }
+  /** His own gun goes on from here, not from his back. */
+  private passed() {
+    const K = this.keeps!,
+      w = K.t < 0 ? null : this.guns?.now;
+    if (w && 'start' in w.held) w.held.start = { ...K.at, both: !!this.me.on2 };
+    if (w && this.me.on2) this.slowly();
     return !!w || K.t > INTO;
+  }
+  /** The view goes into his eyes while he raises it, not in a blink. */
+  private slowly() {
+    const g = this.g,
+      E = g.engine,
+      t0 = g.time,
+      look = () => {
+        if (link.cam.into < 1 && g.time - t0 < 1.5) return;
+        link.gun.slow = 0;
+        E.placed = E.placed.filter((f) => f !== look);
+      };
+    link.gun.slow = SLOW;
+    E.placed.push(look);
+  }
+  /** The gun is where he has it, wherever he stands. */
+  private lay() {
+    const { o, at } = this.keeps!,
+      R = this.who.root;
+    R.updateMatrixWorld();
+    R.localToWorld(o.position.copy(at.p));
+    o.quaternion.copy(at.q).premultiply(R.quaternion);
   }
   /** Muzzle up over his left shoulder, the wood in his palm. */
   private across(r: Rig) {
+    if (this.me.on2) return void (this.since > HOLD && this.lay());
     const { o, grip, q: q0, at } = this.keeps!,
       k = ease(this.me.up);
     /* the hand slides back to the grip */ d0.copy(grip).lerp(GRIP, k);
@@ -690,7 +801,8 @@ function hand(r: Rig, i: number, out: THREE.Matrix4) {
 function pointOf(o: Reach, out: V3) {
   const p = o.at;
   if (typeof p === 'function') return out.copy(p());
-  return p instanceof THREE.Object3D ? p.getWorldPosition(out) : out.copy(p);
+  if (!(p instanceof THREE.Object3D)) return out.copy(p);
+  /* the middle between his hands */ return o.how === 'both' ? p.localToWorld(out.set(0, 0, 0.2)) : p.getWorldPosition(out);
 }
 /** Stands on both feet. */
 const quiet = (w: Hero | Person) =>
