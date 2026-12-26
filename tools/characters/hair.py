@@ -6,8 +6,8 @@ from PIL import Image
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter, distance_transform_edt
 DIR, STYLE = sys.argv[1:3]; rng = np.random.default_rng(11)
-# top, side, back, nape: how long. sweep: where the front goes (-1 to his right). up: how far the front stands. curl: radius of the curls. n: strips
-S = {'hero': dict(top=.034, side=.009, back=.013, nape=.005, sweep=-.95, up=.30, curl=0, n=2100, w=.0050, flat=.5, whorl=90),
+# top, side, back, nape: how long. sweep: where the front goes (-1 to his right). up: how far the front stands. curl: radius of the curls. n: strips. clump: strips in a lock and how close they stand. wild: how uneven the lengths are. tone: how light
+S = {'hero': dict(top=.043, side=.010, back=.019, nape=.007, sweep=-.95, up=.42, curl=0, n=2100, w=.0050, flat=.8, whorl=90, clump=(15, 1.5), wild=.7, tone=1.05),
      'h_ali': dict(top=.020, side=.016, back=.016, nape=.008, sweep=.55, up=.10, curl=.003, n=1900, w=.0046, flat=.75, cap=((-.10, -.05, 0, .05, .10, .13), (1.612, 1.630, 1.656, 1.674, 1.690, 1.692))),
      'h_short': dict(top=.034, side=.012, back=.016, nape=.009, sweep=.35, up=.75, curl=0, n=1050, w=.0062),
      'h_curly': dict(top=.05, side=.034, back=.036, nape=.026, sweep=.3, up=.45, curl=.0055, n=640, w=.0098)}[STYLE]
@@ -42,7 +42,7 @@ gap = np.sqrt(hair.n / m * A.sum() / S['n']) * .78
 for q in rest:
     if taken[q]: continue
     i.append(q); taken[hair.query_ball_point(P[q], gap)] = True
-i = np.array(i); p, n = P[i], Nn[i]; k = len(i); f = flow(p.copy(), n); L0 = length(p) * (.75 + .4 * rng.random(k)); back, up, low, front = zone(p); print(k, 'strips, length', np.round(np.percentile(L0, [5, 50, 95]), 3), 'gap', round(float(gap), 4))
+i = np.array(i); p, n = P[i], Nn[i]; k = len(i); f = flow(p.copy(), n); wild = S.get('wild', .4); L0 = length(p) * (.95 - wild / 2 + wild * rng.random(k)); back, up, low, front = zone(p); print(k, 'strips, length', np.round(np.percentile(L0, [5, 50, 95]), 3), 'gap', round(float(gap), 4))
 if 'whorl' in S:  # every strip leaves the crown, so the skull showed there: short ones lie across it, a little turned
     e = np.random.default_rng(5); d = np.linalg.norm((P - CROWN)[:, [0, 2]], axis=1); j = np.where((d > .004) & (d < .022) & (P[:, 1] > CROWN[1] - .02))[0]; j = e.choice(j, min(len(j), S['whorl']), False); r = CROWN - P[j]; r[:, 1] = 0; r = unit(r); r = r * .82 + np.stack([r[:, 2], r[:, 1], -r[:, 0]], -1) * .57; r = unit(r - (r * Nn[j]).sum(1, keepdims=True) * Nn[j])
     own = np.r_[np.zeros(k), np.ones(len(j))][:, None]; p, n, f = np.r_[p, P[j]], np.r_[n, Nn[j]], np.r_[f, r]; L0 = np.r_[L0, .034 + .012 * e.random(len(j))]; k = len(p); back, up, low, front = zone(p)
@@ -53,7 +53,7 @@ for r in range(1, rows):
     dist, j = skin.query(q); s = ((q - V[j]) * N[j]).sum(1); need = high * (.35 + .65 * np.sin(u * 2.6)); q = q + N[j] * np.maximum(0, need - s)[:, None]; line.append(q); dirs.append(step)
 line = np.stack(line, 1)
 # locks: tips that stand together lean to each other
-cl = cKDTree(line[rng.permutation(k)[:max(60, k // 9)], 2]); _, j = cl.query(line[:, 2]); mid = np.stack([np.stack([np.bincount(j, line[:, r, c], cl.n) / np.maximum(1, np.bincount(j, minlength=cl.n)) for c in range(3)], -1)[j] for r in range(rows)], 1); pull = bend([0, .1, .26, .42])[None, :, None] * (.6 + .6 * rng.random(k))[:, None, None]; line = line + (mid - line) * pull * 1.0
+cl = cKDTree(line[rng.permutation(k)[:max(60, k // S.get('clump', (9, 1))[0])], 2]); _, j = cl.query(line[:, 2]); mid = np.stack([np.stack([np.bincount(j, line[:, r, c], cl.n) / np.maximum(1, np.bincount(j, minlength=cl.n)) for c in range(3)], -1)[j] for r in range(rows)], 1); pull = bend([0, .1, .26, .42])[None, :, None] * (.6 + .6 * rng.random(k))[:, None, None]; line = line + (mid - line) * pull * S.get('clump', (9, 1))[1]
 if S['curl']:
     ph = rng.random(k) * 6.28; tw = np.cross(f, n); e = np.linspace(0, 1, rows)[None] * 5.2 + ph[:, None]; k1 = S['curl'] * bend([0, .8, 1, .9])[None] * (.35 + .65 * sm(.02, .04, L0))[:, None]; line = line + (tw[:, None] * np.cos(e)[..., None] + n[:, None] * np.sin(e)[..., None] * .7 + n[:, None] * .4) * k1[..., None]
 tan = unit(np.gradient(line, axis=1)); roll = (rng.random(k) - .5) * .7; nr = unit(np.stack([N[skin.query(line[:, r])[1]] for r in range(rows)], 1) + n[:, None] * .5); side = unit(np.cross(tan, nr)); side = unit(side * np.cos(roll)[:, None, None] + nr * np.sin(roll)[:, None, None]); wd = S['w'] * (.75 + .5 * rng.random(k)) * (.6 + .4 * sm(.01, .03, L0))
@@ -91,5 +91,5 @@ def locks(N=8, w=128, h=512):
                 o = (rng.random() + rng.random() - 1) * sp; tip = end * (.72 + .28 * rng.random() ** .5); t = yy / tip; x = c0 + o * (1 - .82 * np.clip(t, 0, 1) ** 1.3) + lean * t * t + 1.6 * np.sin(yy / h * (3 + 4 * rng.random()) + 6.28 * rng.random()); r = 1.05 * np.clip(1 - t, 0, 1) ** .5 + .35; br = tone * (.65 + .7 * rng.random()); shade = br * (.35 + .65 * ss(np.clip(yy / (h * .4), 0, 1)))
                 for dx in range(-3, 4):
                     X = np.round(x).astype(int) + dx; e = np.clip(r - np.abs(X - x) + .5, 0, 1) * np.clip(yy / 20, 0, 1) * (1 - .35 * np.clip(t, 0, 1)) * (t < 1) * (X >= 2) * (X < w - 2); X = np.clip(X, 0, w - 1) + q * w; m = e > al[yy, X] * .98; li[yy[m], X[m]] = shade[m]; al[yy, X] = np.maximum(al[yy, X], e)
-    near = distance_transform_edt(al <= 0, return_distances=False, return_indices=True); li = li[near[0], near[1]]; al = np.clip((al - .1) / .5, 0, 1); col = np.array([26, 20, 17.])[None, None] * li[..., None] * 1.15; return np.dstack([np.clip(col, 0, 255), al * 255]).round().astype(np.uint8)[::-1]
+    near = distance_transform_edt(al <= 0, return_distances=False, return_indices=True); li = li[near[0], near[1]]; al = np.clip((al - .1) / .5, 0, 1); col = np.array([26, 20, 17.])[None, None] * li[..., None] * 1.15 * S.get('tone', 1); return np.dstack([np.clip(col, 0, 255), al * 255]).round().astype(np.uint8)[::-1]
 Image.fromarray(locks()).save(f'{DIR}/hair.webp', quality=86, method=6, alpha_quality=88)

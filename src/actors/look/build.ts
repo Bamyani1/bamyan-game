@@ -443,7 +443,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       g.setAttribute('aBd', new THREE.BufferAttribute(out, 4));
       for (const t of [m.mat].flat()) {
         const s = t as THREE.MeshStandardMaterial;
-        dress(s, { kind, far, eye: mid, sway: kind === 'body' && !far ? 0.1 : 0 });
+        dress(s, { kind, far, eye: mid, sway: !far && (kind === 'body' || name === 'hero_hair') ? 0.1 : 0 });
       }
     }
     if (hat) for (const [g, b, M] of heads) press(g, b, M, hat, band);
