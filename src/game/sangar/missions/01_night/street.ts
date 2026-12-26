@@ -1,5 +1,7 @@
 import type { Run, Step } from '../../../run';
 import { combat } from '../../../../combat';
+import { keep } from '../../../../actors/grasp';
+import type { Hero } from '../../../../actors/player';
 import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, TIP } from './words';
@@ -89,17 +91,21 @@ async function taken(m: Run, k: Kaka) {
   await m.until(() => k.stage === 'offers');
   const [what, how, nudge] = SAY.rifle;
   await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'take', on: k.held });
-  k.give();
+  const rifle = k.give();
   /* the cloth it was wrapped in */ night(m).mend.add();
   had = g.time;
   g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 });
   soon(m, 0.6, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
-  arm(m);
-  /* out of the old man's hands into his own, not onto his back */ const guns = combat(g).guns;
-  void m
-    .until(() => guns.own.length > 0)
-    .then(() => guns.draw(guns.own[0]))
-    .catch(() => {});
+  /* out of the old man's hands into his own, not onto his back */ const guns = combat(g).guns,
+    his = () => {
+      arm(m);
+      void m
+        .until(() => guns.own.length > 0)
+        .then(() => guns.draw(guns.own[0]))
+        .catch(() => {});
+    };
+  if (rifle) void keep(g.player as unknown as Hero, rifle, his);
+  else his();
   dog.heel();
   m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
   h.look = on(m, BLAST, 1.5);
