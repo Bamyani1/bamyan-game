@@ -105,7 +105,7 @@ def armpits(x, tris, weld, piece):
     return x
 
 
-def calm(x, flat, weld, piece, legs, leg_tris, top=0.42, fade=0.14, slit=0.30):
+def calm(x, flat, weld, piece, legs, leg_tris, top=0.52, fade=0.13):
     """The skirt of the shirt in a few soft folds with an even hem: the many small pleats of the drape look torn as soon as he moves. It goes round the body without doubling back and stays outside the trousers (legs). flat: the place of every point of the sheet on its pattern, 0 at the hem."""
     ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
     out, new, edge, tree, n_leg = x.copy(), {}, {}, cKDTree(legs), cloth.normals(legs, leg_tris)
@@ -125,20 +125,19 @@ def calm(x, flat, weld, piece, legs, leg_tris, top=0.42, fade=0.14, slit=0.30):
             r = soft(6, 2, goal)
             z = np.c_[np.sin(a) * r, y, way * np.cos(a) * r]
             d, i = tree.query(z)
-            goal = goal + np.where(d < 0.06, np.clip(0.012 - ((z - legs[i]) * n_leg[i]).sum(1), 0, 0.03), 0)
+            goal = goal + np.where(d < 0.06, np.clip(0.020 - ((z - legs[i]) * n_leg[i]).sum(1), 0, 0.03), 0)
         new[name] = on, u, z
         for side in (-1, 1):
             e = np.flatnonzero(u * side > 0.985)
-            fit = np.polyfit(f[e, 1], new[name][2][e], 4)
+            fit = np.polyfit(f[e, 1], new[name][2][e], 6)
             edge[name, side] = lambda h, fit=fit: np.stack([np.polyval(fit[:, c], h) for c in range(3)], 1)
     for name, (on, u, z) in new.items():
         h = flat[on, 1]
         for side in (-1, 1):
-            # Above the slit both pieces share one seam.
-            other = edge["back" if name == "front" else "front", side](np.maximum(h, slit))
-            z = z + (other - edge[name, side](np.maximum(h, slit))) / 2 * (ease((u * side - 0.4) / 0.6) * ease((h - slit + 0.15) / 0.15))[:, None]
-        # The corners at the slits are cut round, or they hang down as points.
-        z[:, 1] += 0.085 * np.clip((np.abs(u) - 0.55) / 0.45, 0, 1) ** 2.2 * np.clip(1 - h / 0.24, 0, 1)
+            # Both pieces share one seam down to the hem: open slits look torn when he moves.
+            other = edge["back" if name == "front" else "front", side](h)
+            z = z + (other - edge[name, side](h)) / 2 * ease((u * side - 0.4) / 0.6)[:, None]
+        z[:, 1] += 0.02 * ease((np.abs(u) - 0.5) / 0.5) * np.clip(1 - h / 0.24, 0, 1)
         k = ease((top - h) / fade)[:, None]
         out[weld[on]] = x[weld[on]] * (1 - k) + z * k
     return out
