@@ -25,7 +25,8 @@ export const home: Step = {
       m.people.delete(id);
     }
     for (const h of n.lights.live) h.silence();
-    n.busy = false;
+    g.ui.unmark('mate');
+    /* nobody has to hide any more: no rings, no signs of the night */ n.busy = true;
     n.rifle.drop();
     m.put({ ...from, y: g.world.floorAt(from.x, from.z) });
     const r = n.friend('mate', { x: from.x - 1.6, y: g.world.floorAt(from.x - 1.6, from.z - 1.1), z: from.z - 1.1, yaw: from.yaw });
