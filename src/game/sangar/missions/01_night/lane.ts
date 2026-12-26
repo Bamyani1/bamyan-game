@@ -11,6 +11,7 @@ import { Man, Squad } from '../../guards';
 import type { Light } from '../../lights';
 import { flat, Noise } from '../../noise';
 import { LANE, MEN } from './place';
+import { ready as readyDoor } from './door_cast';
 import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
 import { hardy } from './lane_fists';
@@ -242,8 +243,9 @@ export const gate: Step = {
     arm(m);
   },
   enter: async (m) => {
-    const n = await begin(m),
-      g = m.g,
+    const n = await begin(m);
+    /* they stand behind the closed door from now on */ readyDoor(m);
+    const g = m.g,
       P = g.player,
       l = ready(m),
       calm = () => !l.squad.angry,
