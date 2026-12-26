@@ -59,6 +59,7 @@ export class Vital {
   /** bent over to get his breath, 0..1; a bow of the back and a turn of the chest to his left, radians */ spent = 0;
   bow = 0;
   turn = 0;
+  /** head down between the shoulders, 0..1 */ duck = 0;
   /** the head beyond where he looks: a nod (radians, down is more) and a tilt to his left */ nod = 0;
   tilt = 0;
   /** mouth shapes of the word he speaks, set by whoever speaks for him */ say = new Mien();
@@ -136,7 +137,7 @@ export class Vital {
   /** Bends for chest, shoulders, neck and head, added to whatever pose he is in. `put` adds to a bone that is set anew each frame, `set` is for those nobody else bends. */
   bend(put: Give, set: Give) {
     const a = clamp(this.air),
-      amp = 0.3 + 0.7 * a,
+      amp = 0.5 + 0.55 * a,
       c = this.chest - 0.45,
       cold = clamp(this.cold),
       s = this.started * this.sp,
@@ -146,9 +147,9 @@ export class Vital {
       sh = tr * Math.sin(t * TAU * 6.3),
       sh2 = tr * Math.sin(t * TAU * 7.6 + 1);
     // the chest opens when he breathes in; neck and head hold against it, less so when he pants
-    const s1 = -0.02 * amp * c + cold * 0.05 + s * 0.05 + sp * 0.14 + this.bow * 0.5,
-      s2 = -0.042 * amp * c + cold * 0.06 + s * 0.11 + sp * 0.12 + this.bow * 0.5,
-      nk = 0.03 * amp * c * (1 - 0.3 * a) + cold * 0.05 + s * 0.1 - sp * 0.02 + this.nod * 0.4,
+    const s1 = -0.02 * amp * c + cold * 0.05 + s * 0.05 + sp * 0.14 + this.bow * 0.5 + this.duck * 0.07,
+      s2 = -0.042 * amp * c + cold * 0.06 + s * 0.11 + sp * 0.12 + this.bow * 0.5 + this.duck * 0.07,
+      nk = 0.03 * amp * c * (1 - 0.3 * a) + cold * 0.05 + s * 0.1 - sp * 0.02 + this.nod * 0.4 + this.duck * 0.12,
       hd = 0.026 * amp * c * (1 - 0.6 * a) + s * 0.08 - sp * 0.1 + a * 0.05 * (1 - sp) + this.nod * 0.6;
     const away = s * 0.16,
       roll = -this.sx * away,
@@ -159,7 +160,7 @@ export class Vital {
     put('Neck', rot(nk, sh2 * 0.008, roll * 0.5 + this.tilt * 0.4));
     put('Head', rot(hd, sh2 * 0.01, roll * 0.5 + this.tilt * 0.6));
     // shoulders rise with each breath, stay up in the cold and jump at a start; the arms hang as they did
-    const lift = (0.012 + 0.085 * a) * this.chest + cold * 0.07 + s * 0.2 + sh * 0.01,
+    const lift = (0.02 + 0.08 * a) * this.chest + cold * 0.07 + s * 0.2 + this.duck * 0.13 + sh * 0.01,
       keep = 0.75,
       into = cold * 0.07;
     set('L_Clavicle', q.setFromAxisAngle(Z, lift));

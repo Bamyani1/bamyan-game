@@ -27,6 +27,7 @@ export async function trembles(m: Run) {
     P = g.player as unknown as Hero,
     p = P.position;
   combat(g).guns.draw(null);
+  /* whoever still talked lies on the ground now */ g.ui.hush();
   let still = 0,
     t = 0;
   await m.until((dt) => {
@@ -41,11 +42,15 @@ export async function trembles(m: Run) {
       ) ?? 0.7;
   t = 0;
   P.crouching = false;
+  /* the lane is dark: a glow of the fires falls on his hands */ const lamp = g.heritage?.lantern?.(true),
+    lit = P.yaw + side * 0.5;
+  lamp?.pos.set(p.x + Math.sin(lit) * 1.5, p.y + 1.75, p.z + Math.cos(lit) * 1.5);
   m.each((dt) => void (t += dt), true);
   P.pose = (r) => {
     const up = Math.min(1, t / UP) ** 2 * (3 - 2 * Math.min(1, t / UP)),
       fist = Math.max(0, Math.min(1, (t - SHUT) / 0.4)),
       shake = 0.011 * (1 - 0.85 * fist);
+    if (lamp) lamp.k = 0.4 * up;
     r.local('Spine2', a);
     r.lookYaw = 0;
     r.lookPitch = -0.75 * up * (1 - 0.6 * Math.max(0, Math.min(1, (t - SHUT - 0.7) / 0.5)));
@@ -69,6 +74,7 @@ export async function trembles(m: Run) {
       stand: 0,
     });
   } finally {
+    g.heritage?.lantern?.(false);
     P.pose = null;
     if (P.rig) P.rig.palms[0].w = P.rig.palms[1].w = P.rig.bend = 0;
   }

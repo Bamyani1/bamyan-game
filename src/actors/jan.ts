@@ -116,11 +116,11 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         #ifdef J_HEAD
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( vec3( g ) * vec3( 0.78, 0.75, 0.74 ), diffuseColor.rgb, max( pEyeK, smoothstep( 0.014, 0.060, g ) ) ); } /* painted hair is black like the strips over it */
         #endif
-        diffuseColor.rgb *= 1.0 - 0.9 * pSkin * smoothstep( 1.485, 1.455, vBd.y ) * step( abs( vBd.x ), 0.24 ); /* no light falls under the collar */
+        diffuseColor.rgb *= 1.0 - 0.9 * pSkin * smoothstep( 1.555, 1.525, vBd.y ) * step( abs( vBd.x ), 0.24 ); /* no light falls under the collar */
         #ifdef J_HEAD${WOUND}
         #endif
         #ifndef P_FAR
-        { float f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, low = 1.0 - smoothstep( 0.03, 0.55, vBd.y ), dust = clamp( ( low + 0.08 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * ( pAge.z + 0.5 * pHurt ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ) * ( 1.0 - 0.5 * ( 1.0 - weave ) ) * ( 1.0 - 0.6 * pCold ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.4 ); }
+        { float f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, low = 1.0 - smoothstep( 0.03, 0.60, vBd.y ), dust = clamp( ( low + 0.08 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * ( pAge.z + 0.5 * pHurt ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ) * ( 1.0 - 0.5 * ( 1.0 - weave ) ) * ( 1.0 - 0.6 * pCold ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.4 ); }
         diffuseColor.rgb *= mix( 1.0, 0.84 + 0.28 * texture2D( pMap, vMapUv * 38.0 ).r, weave );
         #endif
       #endif`)
@@ -160,6 +160,11 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.70, 0.74, 0.80 ), min( 0.92, max( lie, 0.75 * foot ) * pSnowy * 1.5 ) );
       }
       #include <lights_physical_fragment>`)
+      .replace('#include <lights_fragment_end>', /* glsl */`#include <lights_fragment_end>
+      float thighs = 0.0;
+      #ifdef J_CLOTH
+      { float g = fract( vBd.w + 0.02 ) * 20.0; thighs = step( 1.5, g ) * step( g, 2.99 ) * smoothstep( 0.080, 0.045, abs( vBd.x ) ) * smoothstep( 0.10, 0.07, vBd.z ) * smoothstep( - 0.09, - 0.065, vBd.z ) * smoothstep( 0.87, 0.81, vBd.y ) * smoothstep( 0.49, 0.62, vBd.y ); reflectedLight.directDiffuse *= 1.0 - 0.9 * thighs; reflectedLight.directSpecular *= 1.0 - 0.9 * thighs; reflectedLight.indirectDiffuse *= 1.0 - 0.45 * thighs * smoothstep( 0.045, 0.020, abs( vBd.x ) ); } /* a fire throws no shadow: it would shine between his legs, where the sky does not reach either */
+      #endif`)
       .replace('#include <opaque_fragment>', /* glsl */`${HAIR}
       #ifdef J_HEAD
         outgoingLight -= totalSpecular * 0.85 * ( 1.0 - smoothstep( 0.012, 0.035, diffuseColor.g ) ); /* brows and beard do not shine like skin */
@@ -188,7 +193,7 @@ ${WET}
         #ifdef J_HAIR
         edge *= 0.3; outgoingLight -= 0.5 * dk * reflectedLight.directDiffuse; /* black in the beam of a lamp too */
         #endif
-        vec3 own = pow( diffuseColor.rgb, vec3( 0.7 ) ) * mix( 0.085, 0.09, weave ); outgoingLight += dk * up * ( mix( own, vec3( dot( own, vec3( 0.33 ) ) ), 0.3 * pSkin ) * mix( vec3( 0.62, 0.78, 1.0 ), vec3( 0.80, 0.78, 0.74 ), pSkin ) + vec3( 0.62, 0.78, 1.0 ) * edge ); }
+        vec3 own = pow( diffuseColor.rgb, vec3( 0.7 ) ) * mix( 0.085, 0.09, weave ); outgoingLight += dk * up * ( 1.0 - 0.75 * thighs ) * ( mix( own, vec3( dot( own, vec3( 0.33 ) ) ), 0.3 * pSkin ) * mix( vec3( 0.62, 0.78, 1.0 ), vec3( 0.80, 0.78, 0.74 ), pSkin ) + vec3( 0.62, 0.78, 1.0 ) * edge ); }
       outgoingLight = max( outgoingLight, vec3( 0.0 ) ); /* less than nothing turns blue in the film curve */
       #include <opaque_fragment>`);
   };

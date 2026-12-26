@@ -260,8 +260,8 @@ export async function loots(m: Run, t: Person, own: THREE.Object3D, lost: Lost |
     up = 0;
   const lay = new THREE.Quaternion(),
     palm = V();
+  t.held = { o: own, k: 'Spine2', off: SLUNG };
   t.act = (r: Rig, dt: number) => {
-    r.inHand(own, 'Spine2', SLUNG);
     if (!has || !lost) return;
     /* from how it lay to how one carries it along: by the middle, the muzzle ahead */ up = Math.min(1, up + dt / 0.6);
     const k = THREE.MathUtils.smoothstep(up, 0, 1);
@@ -302,7 +302,7 @@ export function fell(m: Run, by: P2) {
   bodies(m.g).by({ dir: V((p.x - by.x) / l, 0, (p.z - by.z) / l), zone: 'head', bone: 'Head', power: 1.1 }, () => P.knock(V(by.x, p.y, by.z), 1.2));
   if (P.limp) (P.limp as Down).waits = true;
 }
-/** the moment of getting up from the belly at which a man is on his hands and knees, s */ const HALF = 0.9,
+/** the moment of getting up from the belly at which a man is on his hands and knees, s */ const HALF = 0.8,
   /** how one gets up who is hurt, [seconds, moment of the recording]: a foot under him, a short rest on the knee, up */ RISE = [
     [0, HALF],
     [0.5, 1.2],
