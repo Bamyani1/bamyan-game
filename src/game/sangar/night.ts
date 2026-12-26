@@ -4,16 +4,14 @@ import { combat } from '../../combat';
 import type { Rules } from '../../combat/mind';
 import { GunTruck } from '../../combat/truck';
 import { rank } from '../../actors/people';
-import type { Rig } from '../../actors/rig';
-import type { Front, Fronts } from '../../world/town/fronts';
+import type { Fronts } from '../../world/town/fronts';
 import { spot } from '../kit';
-import { mats, mesh } from '../life/things';
 import type { Run } from '../run';
 import { Glow, TONES } from './glow';
 import { Man, Squad } from './guards';
 import { Hud } from './hud';
 import { Lights, type Light, type Site } from './lights';
-import { flat, Noise, V, type Source } from './noise';
+import { flat, Noise, V } from './noise';
 import { Orders } from './orders';
 import { hardy } from './pieces/hardy';
 import { CARE, Mend } from './pieces/mend';
@@ -21,6 +19,7 @@ import { barrier, generator, sandbags } from './props';
 import { Rifle } from './rifle';
 import { BANG, Bottle, stopFor } from './trap';
 import { DO, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
+import { homes } from './missions/02_latif/way_homes';
 import { MATE } from './words';
 type V3 = THREE.Vector3;
 export interface Keep {
@@ -123,7 +122,10 @@ const DOORS: [number, number][] = [
 ];
 /** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute. */
 const ROAD: Partial<Rules> = { hunt: 28, miss: 6, most: 3, hit: 3.6, react: 0.6, giveUp: false },
-  /** the longer he stays in their eyes the surer they are, from so many seconds on: whoever gets behind a wall at once is only grazed */ HEAT: [number, Partial<Rules>][] = [
+  /** the longer he stays in their eyes the surer they are, from so many seconds on: whoever gets behind a wall at once is only grazed */ HEAT: [
+    number,
+    Partial<Rules>,
+  ][] = [
     [0, { harm: 0.25, gap: 0.8 }],
     [3, { harm: 0.55, gap: 0.5 }],
     [6, { harm: 0.95, gap: 0.35 }],
@@ -230,9 +232,7 @@ export class Night {
     if (!f || f.free) return;
     f.free = true;
     f.now();
-    if (this.door) this.door.held = true;
   }
-  private door: Front | null = null;
   private shops() {
     return ((this.m.g.npcs as unknown as { ambient?: { folk?: { fronts?: Fronts | null } } }).ambient?.folk?.fronts ?? null) as Fronts | null;
   }
@@ -249,38 +249,7 @@ export class Night {
       g = m.g,
       at = (x: number, z: number, y = 1) => V(x, g.world.heightAt(x, z) + y, z);
     const F = this.shops();
-    let f: Front | null = null,
-      d = 30;
-    for (const q of F?.list ?? []) {
-      const l = Math.hypot(q.u.x - 34, q.u.z + 206);
-      if (l < d) {
-        d = l;
-        f = q;
-      }
-    }
-    const sp = f ? at(f.u.x + (f.u.ax * f.u.w) / 2, f.u.z + (f.u.az * f.u.w) / 2) : at(34, -206);
-    this.door = f;
-    if (f) f.held = true;
-    let up = false;
-    this.noise.add(
-      {
-        id: 'shutter',
-        name: SOUNDS.shutter,
-        at: sp,
-        r: 30,
-        round: 11,
-        spans: [[0, 3.4]],
-        on: (k) => {
-          if (k === 'begin') {
-            up = !up;
-            if (f && F) F.shut(f, up);
-            else g.audio.play('shutter_roll', { pos: sp });
-            g.audio.play('shutter_roll', { pos: sp, vol: 0.8, rate: 0.94 });
-          }
-        },
-      },
-      6,
-    );
+    if (F) homes(this, F);
     let loop: { set(o: { vol?: number }): void; stop(fade?: number): void } | null = null;
     const gen = at(125.7, -214.3, 0.4),
       set = generator();
@@ -319,86 +288,8 @@ export class Night {
       },
       20,
     );
-    const seat = spot(g, 'tinsmith_seat'),
-      tin = V(seat.x, seat.y + 0.5, seat.z),
-      blows = [0.4, 1.9, 3.4, 4.9, 6.4, 7.9, 9.4];
-    const h = this.noise.add(
-      {
-        id: 'hammer',
-        name: SOUNDS.hammer,
-        at: tin,
-        r: 66,
-        round: 14,
-        spans: [[0, 10]],
-        blows,
-        on: (k) => {
-          if (k === 'blow') g.audio.play('tin_blow', { pos: tin });
-        },
-      },
-      9,
-    );
-    this.smith(seat, h);
   }
   /** The generator trembles while it runs. */ private shake: (t: number) => void = () => {};
-  private smith(s: { x: number; y: number; z: number; yaw: number }, h: Source) {
-    const m = this.m,
-      g = m.g,
-      n = m.person('smith', 'man_c', 'The tinsmith', s, { look: 2 }) as unknown as Person;
-    void n.play('sit_ground', { loop: true });
-    n.floor = s.y;
-    const M = mats(),
-      hm = new THREE.Group(),
-      pot = new THREE.Group();
-    mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.3, 8), M.wood, 0, 0.08, 0, hm);
-    mesh(new THREE.BoxGeometry(0.045, 0.045, 0.12), M.dark, 0, 0.22, 0.01, hm);
-    mesh(
-      new THREE.LatheGeometry(
-        [
-          [0.001, 0],
-          [0.13, 0.005],
-          [0.16, 0.06],
-          [0.155, 0.17],
-          [0.12, 0.22],
-          [0.11, 0.24],
-        ].map(([a, b]) => new THREE.Vector2(a, b)),
-        22,
-      ),
-      M.steel,
-      0,
-      0,
-      0,
-      pot,
-    );
-    pot.position.set(0.02, 0.1, 0.5);
-    pot.rotation.set(0.25, 0, -1.1);
-    n.root.add(hm, pot);
-    g.engine.adopt(hm);
-    g.engine.adopt(pot);
-    m.after(() => {
-      hm.removeFromParent();
-      pot.removeFromParent();
-    });
-    n.act = (r: Rig) => {
-      const on = h.sounding || h.next < 0.7,
-        b = on ? Math.min(1, Math.min(Math.abs(h.beat), 0.55) / 0.4) : 0.3,
-        u = b * b * (3 - 2 * b);
-      r.palms[1].p.set(-0.06 - u * 0.08, 0.4 + u * 0.32, 0.31 - u * 0.07);
-      hm.position.copy(r.palms[1].p);
-      hm.rotation.set(1.5 - u * 1.2, 0, 0);
-      r.palms[1].f.set(0.35, 0.25 + u * 0.4, 0.85).normalize();
-      r.palms[1].n.set(0.9, -0.2, -0.2).normalize();
-      r.palms[1].dir = 1;
-      r.palms[1].grip = 0.95;
-      r.palms[1].w = 1;
-      r.palms[0].p.set(0.17, 0.3, 0.42);
-      r.palms[0].f.set(-0.4, -0.2, 0.9).normalize();
-      r.palms[0].n.set(-0.6, -0.7, 0).normalize();
-      r.palms[0].dir = 1;
-      r.palms[0].grip = 0.4;
-      r.palms[0].w = 1;
-      r.bend = 0.2;
-    };
-  }
   private bags() {
     const m = this.m,
       g = m.g,
@@ -537,7 +428,7 @@ export class Night {
     if (i === h.i) return;
     h.i = i;
     Object.assign(this.rules, HEAT[i][1]);
-    this.squad.rule();
+    (this.squad as unknown as { rule(): void }).rule();
   }
   private mark() {
     const k = this.keep,
