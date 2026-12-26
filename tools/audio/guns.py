@@ -216,6 +216,68 @@ for g_ in GUNS:
     for tail_, f_ in (('', other), ('_far', other_far), ('_tail', other_tail)): globals()[f'gun_{g_}{tail_}'] = lambda f=f_, g=g_: f(g)
 
 
+# ---------- what hands do to other guns: every take another real one ----------
+OUT = [('ff_D_3', t) for t in (1.457, 3.813, 5.735)] + [('ff_G_9', .467), ('ff_D_5', 1.223), ('ff_W_5', 1.086), ('ff_G_9', 1.213), ('ff_C_11', .297)]
+IN = [('ff_D_4', .952), ('ff_W_4', 1.014), ('ff_G_8', 1.72), ('ff_D_2', 7.748), ('ff_W_2', .951), ('ff_D_2', 1.85), ('ff_G_8', .373), ('ff_C_10', .305)]
+def piece(k, t, sec, r=1.0, lo=60): return cut(k, max(.02, t - .012), sec, lo, 18000, a=.002, b=min(.14, sec * .4), rate=r, lead=.003)
+def hands(name, spots_, sec, lu, r=1.0): land(name, [piece(k, t, sec, r) for k, t in spots_], lu, 72)
+def mag_out(): hands('mag_out', OUT, .5, -10)
+def mag_in(): hands('mag_in', IN, .5, -11.7)
+def pistol_mag_out(): hands('pistol_mag_out', [('ff_A_3', 1.151), ('ff_X_5', 1.357), ('ff_X_3', .818), ('ff_A_5', .202), ('ff_X_5', 3.628)], .55, -14)
+def pistol_mag_in(): hands('pistol_mag_in', [('ff_A_4', .898), ('ff_X_2', .724), ('ff_A_2', .896), ('ff_X_4', 3.017), ('ff_A_4', 2.955), ('ff_A_2', 2.277), ('ff_X_4', .89)], .5, -14.3)
+def slide_back(): hands('slide_back', [('ff_A_6', 2.017), ('ff_X_6', .812), ('ff_A_7', .247), ('ff_X_7', 1.092), ('ff_A_8', .453), ('ff_X_8', .876), ('ff_A_7', 1.082), ('ff_X_6', 2.881)], .42, -12.1)
+def slide_fwd(): hands('slide_fwd', [('ff_X_10', .81), ('ff_A_11', .744), ('ff_X_9', 3.005), ('ff_A_10', .647), ('ff_X_11', .764), ('ff_A_11', 2.574), ('ff_X_10', 3.079)], .42, -12.1)
+def pump_back(): hands('pump_back', [('ff_O_0', 1.313), ('ff_K_0', 1.383), ('ff_O_4', 1.055), ('ff_O_0', 3.718), ('ff_K_0', 4.196)], .4, -11.5)
+def pump_fwd(): hands('pump_fwd', [('ff_O_1', 1.439), ('ff_K_1', .956), ('ff_O_2', 4.176), ('ff_O_5', 1.082), ('ff_K_5', 1.098), ('ff_O_6', 1.295)], .4, -10.1)
+def break_open(): hands('break_open', [('break_gun', 3.672), ('ff_K_0', 1.383), ('ff_K_4', 1.37), ('ff_K_0', 4.196), ('ff_K_4', 4.4)], .42, -11.8, .94)
+def break_shut(): hands('break_shut', [('ff_K_5', 1.098), ('break_gun', 5.39), ('ff_K_2', 1.032), ('ff_K_1', .956), ('ff_K_2', 4.047)], .42, -11.2, .94)
+def shell_in(): land('shell_in', [piece(k, t, s) for k, t, s in (('ff_O_3', 1.385, .62), ('ff_O_7', .186, .5), ('ff_O_3', 7.0, .55), ('ff_O_3', 11.695, .65), ('ff_O_7', 1.586, .42), ('ff_O_3', 14.95, .5))], -12.7, 72)
+def clip_in():
+    """A strip of rounds pushed down into the rifle, whole."""
+    land('clip_in', [piece('ff_M_1', t, s) for t, s in ((3.3, .95), (5.878, .85), (.961, .7))], -13.2, 80)
+def belt_in():
+    """A real belt of a machine gun laid into it, link by link."""
+    land('belt_in', [cut('m60_belt', t, 1.05, 120, 18000, a=.001, b=.5, rate=r) for t, r in ((.3, 1), (2.06, 1), (4.62, .97), (1.29, 1.02), (.3, .93))], -13.8, 88)
+def switch(): hands('switch', [('ff_C_6', .359), ('ff_D_19', .321), ('ff_C_3', .363), ('ff_D_20', .365), ('ff_C_5', .812), ('ff_D_19', 1.972), ('ff_C_3', 1.185), ('ff_D_19', 1.092)], .22, -19)
+def gun_dry(): hands('gun_dry', [('ff_C_7', .329), ('ff_X_19', .83), ('ff_M_10', 1.207), ('ff_D_16', .369), ('ff_T_7', .764), ('ff_X_19', 2.917), ('ff_G_3', 2.405), ('ff_W_13', .415)], .28, -18.1)
+def gun_ready():
+    """The big gun on the truck made ready: a whole pull and return of a real bolt, slowed to its weight."""
+    land('gun_ready', [piece(k, t, .85, r, 60) for k, t, r in (('ff_G_2', .939, .8), ('ff_C_14', .305, .72), ('ff_C_2', .296, .72), ('ff_C_14', 1.277, .75))], -9.9)
+BLOWS = (.143, 1.601, 3.511, 4.981, 5.496, 6.958, 8.878, 10.324); BOARD = (.651, 1.388, 3.781, 4.515, 5.059, 5.781, .998, 4.126); CLICKS = (('ff_C_6', .359), ('ff_C_3', .363), ('ff_C_3', 1.185))
+def tap(k, t, sec, lo, hi, r, g, at=0.0): return at, fade(cut(k, t, sec, lo, hi, a=.0005, b=sec * .7, rate=r, lead=.001), .0004, sec * .7) * g
+def lvl(q): return q[0], q[1] / (np.abs(q[1]).max() + 1e-9)
+def mix(*P): return stack(*[(at, lvl((at, y))[1] * g) for (at, y), g in P])
+def own_hit():
+    """Short and dry: a knock with a little wood in it, and an edge on top that a shot does not have. It must stand at once."""
+    land('own_hit', [mix((tap('softpunch', BLOWS[i], .1, 140, 900, 1.6, 1), 1), (tap('tapes', BOARD[i], .07, 600, 5000, 1.5, 1), .5), (tap(*CLICKS[0], .05, 1800, 12000, 1.1 + .02 * i, 1), 1.5)) for i in range(8)], -20, 80)
+def own_hit_last():
+    """Two knocks, the second deeper and longer: it falls where own_hit stands still."""
+    land('own_hit_last', [mix((tap('softpunch', BLOWS[i], .1, 150, 900, 1.5, 1), .8), (tap(*CLICKS[1 + i % 2], .05, 1500, 12000, 1, 1), 1.5), (tap('softpunch', BLOWS[(i + 4) % 8], .3, 90, 420, .8, 1, .11), 1.3), (tap('ff_C_13', .15 + .06 * (i % 2), .22, 500, 6000, .7, 1, .11), .9), (tap('tapes', BOARD[i], .1, 400, 3000, 1, 1, .11), .4)) for i in range(6)], -19, 80)
+def hit_tick(): land('hit_tick', [tap(*CLICKS[i % 3], .045, 1800, 14000, 1.2 + .03 * i, 1)[1] for i in range(6)], -20.2)
+def hit_down(): land('hit_down', [mix((tap(*CLICKS[1 + i % 2], .05, 1200, 12000, .95 + .02 * i, 1), .7), (tap(*CLICKS[0], .06, 900, 12000, .75 + .02 * i, 1, .055), 1), (tap('softpunch', BLOWS[i], .09, 80, 500, 1.2, 1, .055), .4)) for i in range(4)], -16.1)
+
+
+# ---------- a hand grenade, and a tyre ----------
+def grenade_bounce():
+    """Iron on stony ground: the thing itself, the stone it strikes, the dirt under it."""
+    D_ = (3.293, 6.689, 9.975, 12.725, 15.477); land('grenade_bounce', [stack((0, piece('dropob', D_[i % 5], .28, (1.1, 1.02, 1.16)[i % 3], 150)), smack(i, .35, 1.1), thud(i, .4, .16, 1.1)) for i in range(8)], -16.3)
+def lead_(y, sec, g): return y * g / (np.sqrt((y[:n(sec)] ** 2).mean()) + 1e-9)
+def blast_small():
+    """A grenade: one hard crack, the push of a real charge that sinks at once, and earth and stones that come down."""
+    T = []
+    for i, r in enumerate((1, .93, 1.06, .97, 1.03, .9)):
+        crack = cut('cracker', .176, .5, 900, 18000, a=.0005, b=.4, rate=.9 * r, lead=.001); push = cut(*(('new_year', .024), ('mortar', .02))[i % 2], 1.5, 32, 14000, a=.0005, b=.9, rate=r, lead=.001); body_ = die_(cut('ex7', (8.794, 16.026, 22.078, 28.715, 31.7, 29.475)[i], 1.6, 40, 7000, a=.001, b=1, rate=1.1 * r), .4, .15); fall = cut('rubble', .5 + 1.7 * i, 1.7, 300, 16000, a=.25, b=1)
+        T.append(stack((0, lead_(push, .2, .1)), (0, lead_(crack, .05, .06)), (0, lead_(body_, .2, .12)), (.18, lead_(fall, 1.2, .009))))
+    row('blast_small', T, -6.5, 1, -1, 96, hard=True)
+def tyre_burst():
+    """The skin tears with a bang, the air is gone in a moment."""
+    T = []
+    for i, (t, p, r) in enumerate(((.03, 6.17, 1), (2.861, 4.057, 1.03), (.03, 7.124, 1.12), (2.861, 5.025, .96))):
+        bang = cut('tblow', t, 1.0, 60, 16000, a=.0005, b=.7, rate=r); pop = cut('tyre_pop', p, .5, 50, 9000, a=.0005, b=.3, rate=.95 * r); edge_ = die_(cut('cracker', .176, .25, 2500, 18000, a=.0004, b=.2, rate=r, lead=.001), .04)
+        T.append(stack((0, lead_(bang, .15, .1)), (0, lead_(pop, .1, .035)), (0, lead_(edge_, .03, .05))))
+    row('tyre_burst', T, -9.6, 1, -1, 88, hard=True)
+
+
 SHOT = tuple(f'ff_{k}' for k in 'C_17 C_19 C_21 C_22 C_23 C_24'.split()); LAND = ('shot_83', 'shot_86'); MOSIN = tuple(f'ff_M_{i}' for i in range(19, 23))
 USED = dict(gun_auto_far=(*SHOT, 'burst_echo', 'cannon_far'), gun_machine_far=('ff_M_24', 'ff_M_26', 'ff_W_22', 'ff_W_24', 'burst_echo', 'cannon_far'), gun_rifle_far=('ff_M_23', 'ff_M_25', 'ff_W_23', 'ff_W_25', 'burst_echo', 'cannon_far'),
             gun_auto_tail=('rifles_dist', 'rifles_far', *LAND), gun_machine_tail=('bren_far', 'bren_canyon', 'burst_echo', *LAND), gun_rifle_tail=('rifles_dist', 'rifle_reverb', *LAND), blast_far=('bomb_far', 'burst_echo', 'boom_far'),
@@ -227,6 +289,7 @@ USED = dict(gun_auto_far=(*SHOT, 'burst_echo', 'cannon_far'), gun_machine_far=('
             own_kaka=('range_rifle', 'ff_M_20', 'ff_M_22', 'woods', 'saiga'), own_kaka_bolt=('bolt_work',), bolt=('bolt_work',), bolt_back=('bolt_work',), bolt_fwd=('bolt_work',),
             own_ak_raise=('jacket', 'gun_foley', 'coat'), own_kaka_raise=('jacket', 'gun_foley', 'coat'), gun_aim=('jacket', 'gun_foley', 'coat'),
             **{q: ('jacket', 'gun_foley', 'gun_moved', 'coat') for q in ('own_ak_draw', 'own_ak_away', 'own_kaka_draw', 'own_kaka_away', 'gun_up', 'gun_down')})
+USED.update(mag_out=('ff_C_11', 'ff_D_3', 'ff_D_5', 'ff_G_9', 'ff_W_5'), mag_in=('ff_C_10', 'ff_D_2', 'ff_D_4', 'ff_G_8', 'ff_W_2', 'ff_W_4'), pistol_mag_out=('ff_A_3', 'ff_A_5', 'ff_X_3', 'ff_X_5'), pistol_mag_in=('ff_A_2', 'ff_A_4', 'ff_X_2', 'ff_X_4'), slide_back=('ff_A_6', 'ff_A_7', 'ff_A_8', 'ff_X_6', 'ff_X_7', 'ff_X_8'), slide_fwd=('ff_A_10', 'ff_A_11', 'ff_X_10', 'ff_X_11', 'ff_X_9'), pump_back=('ff_K_0', 'ff_O_0', 'ff_O_4'), pump_fwd=('ff_K_1', 'ff_K_5', 'ff_O_1', 'ff_O_2', 'ff_O_5', 'ff_O_6'), break_open=('break_gun', 'ff_K_0', 'ff_K_4'), break_shut=('break_gun', 'ff_K_1', 'ff_K_2', 'ff_K_5'), shell_in=('ff_O_3', 'ff_O_7'), clip_in=('ff_M_1',), belt_in=('m60_belt',), switch=('ff_C_3', 'ff_C_5', 'ff_C_6', 'ff_D_19', 'ff_D_20'), gun_dry=('ff_C_7', 'ff_D_16', 'ff_G_3', 'ff_M_10', 'ff_T_7', 'ff_W_13', 'ff_X_19'), gun_ready=('ff_C_14', 'ff_C_2', 'ff_G_2'), own_hit=('ff_C_6', 'softpunch', 'tapes'), own_hit_last=('ff_C_13', 'ff_C_3', 'softpunch', 'tapes'), hit_tick=('ff_C_3', 'ff_C_6'), hit_down=('ff_C_3', 'ff_C_6', 'softpunch'), grenade_bounce=('dirt', 'dropob', 'hits'), blast_small=('cracker', 'ex7', 'mortar', 'new_year', 'rubble'), tyre_burst=('cracker', 'tblow', 'tyre_pop'))
 for g_, v_ in GUNS.items(): USED[f'gun_{g_}'] = tuple({k for k, _ in (*v_[0], *CLOSE[v_[1]], *SAIGA)}); USED[f'gun_{g_}_far'] = ('burst_echo', 'cannon_far', *{k for k, _ in DOWN[v_[1][0]]}); USED[f'gun_{g_}_tail'] = ('rifles_dist', 'rifles_far', *LAND, *(('burst_echo',) if v_[11] else ()))
 if __name__ == '__main__':
     names = MINE or list(USED)

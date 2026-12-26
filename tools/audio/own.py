@@ -113,12 +113,6 @@ def own_ak_rattle(): G = GH(12); C = [t for t, _ in spots('chain1', 1, 50, 8, .5
 
 
 # ---------- he has hit; the last one is down ----------
-def own_hit():
-    """Short and dry: a knock with a little wood in it, and an edge on top that a shot does not have."""
-    P = [t for t, _ in spots('softpunch', .3, 11, 4, .4, 60, 3000)]; S = [t for t, _ in spots('tapes', .1, 6.5, 4, .4, 100, 8000)]; put('own_hit', [stack((0, bit('softpunch', P[i], .1, 140, 900, 1.6, 1, a=.0008, b=.07)), (0, bit('tapes', S[i], .07, 600, 5000, 1.5, .5, a=.0006, b=.05)), (.001, bit('g_C_6', .355, .05, 1800, 12000, 1.1 + .04 * i, .6, a=.0005, b=.04))) for i in range(4)], -20, ['softpunch', 'tapes', 'g_C_6'], -3, 80)
-def own_hit_last():
-    """Two knocks, the second deeper and longer: it falls where own_hit stands still."""
-    P = [t for t, _ in spots('softpunch', .3, 11, 8, .4, 60, 3000)]; S = [t for t, _ in spots('tapes', .1, 6.5, 4, .4, 100, 8000)]; put('own_hit_last', [stack((0, bit('softpunch', P[i], .1, 150, 900, 1.5, .8, a=.0008, b=.07)), (0, bit('g_C_3', (.352, 1.18)[i % 2], .05, 1500, 12000, 1, .6, a=.0005, b=.04)), (.11, bit('softpunch', P[i + 4], .3, 90, 420, .8, 1.3, a=.001, b=.24)), (.11, bit('g_C_13', (.15, .21)[i % 2], .22, 500, 6000, .7, .55, a=.001, b=.18)), (.11, bit('tapes', S[i], .1, 400, 3000, 1, .4, a=.001, b=.08))) for i in range(4)], -19, ['softpunch', 'tapes', 'g_C_3', 'g_C_13'], -3, 80)
 
 
 # ---------- his own body: a hand on the wall, cloth, two boots that land; bags and a clay roof ----------

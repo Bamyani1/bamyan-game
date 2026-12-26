@@ -50,49 +50,9 @@ def out(name, takes, lu, keys, ceil=-1.0, kbps=None, gap=.05):
     save(name, level(o, lu, ceil), slot=round(L / SR, 6), takes=len(takes), kbps=kbps); use(name, *keys)
 
 
-# ---------- hands on the gun ----------
-def hand(name, parts, lu=-21, sec=.3, lo=90, hi=16000):
-    """parts: (recording, from, how long) or (recording, which onset)."""
-    T = []; K = []
-    for p in parts:
-        if len(p) == 3: k, a, s = p
-        else: k, i = p; a, s = onsets(k, 200, 15000, .05, 12, 20)[i] - .03, sec
-        T.append(bit(k, a, s, lo, hi, a=.004, b=min(.12, s * .4))); K.append(k)
-    out(name, T, lu, K, ceil=-3, kbps=72)
-
-
-def gun_dry(): hand('gun_dry', [('g_C_7', 0), ('g_M_10', 0), ('g_X_19', 0)], -24, .16)
-def mag_out(): hand('mag_out', [('g_C_11', .22, .55)])
-def mag_in(): hand('mag_in', [('g_C_10', .22, .5)])
-def slide_back(): hand('slide_back', [('g_C_0', .28, .45), ('g_C_12', .2, .45)])
-def slide_fwd(): hand('slide_fwd', [('g_C_1', .28, .4), ('g_C_13', .15, .4)])
-def pistol_mag_out(): hand('pistol_mag_out', [('g_X_3', .7, .6)], -23)
-def pistol_mag_in(): hand('pistol_mag_in', [('g_X_2', .6, .5)], -23)
-def pistol_slide(): hand('pistol_slide', [('g_X_21', .65, .4), ('g_X_21', 2.59, .4)], -23)
-def pump_back(): hand('pump_back', [('g_O_0', 1.27, .42), ('g_O_0', 3.66, .42), ('g_O_4', .95, .42)], -20)
-def pump_fwd(): hand('pump_fwd', [('g_O_1', 1.4, .42), ('g_O_5', .99, .42)], -20)
-def shell_in(): hand('shell_in', [('g_O_3', 1.27, .72), ('g_O_3', 6.71, .76), ('g_O_3', 11.52, .8), ('g_B_14', 1.08, .5), ('g_T_10', .57, .4)], -22)
+# ---------- a held breath ----------
 def breath_in(): out('breath_in', [bit('hbr2', a, d, 250, 8000, a=.12, b=.15, clean=1.2) for a, d in ((1.66, 1.02), (5.05, .92), (8.27, 1.15))], -30, ['hbr2'], -8)
 def breath_out(): out('breath_out', [bit('hbr2', a, d, 200, 8000, a=.05, b=.5, clean=1.2) for a, d in ((2.76, 1.05), (6.08, 1.1), (9.75, 1.2))], -29, ['hbr2'], -8)
-def scope_up(): out('scope_up', [stack((0, bit('clo4', t, .26, 200, 9000, g=.8, a=.05, clean=1)), (.17, bit('g_C_6', .35, .07, 900, 14000, r, .5, a=.001, b=.05))) for t, r in ((3, 1.3), (8, 1.4), (13, 1.25))], -30, ['clo4', 'g_C_6'], -8)
-def hit_tick(): out('hit_tick', [bit(k, t, .045, 1800, 14000, r, a=.0005, b=.035) for k, t, r in (('g_C_3', .352, 1.25), ('g_C_3', 1.18, 1.25), ('g_C_6', .352, 1.2))], -24, ['g_C_3', 'g_C_6'], -4)
-def hit_down(): out('hit_down', [stack((0, bit('g_C_3', t, .05, 1200, 12000, .95, .8, a=.0005, b=.04)), (.055, bit('g_C_6', .352, .06, 900, 12000, .75, 1, a=.0005, b=.05)), (.055, bit('softpunch', onsets('softpunch', 60, 3000, .3)[0], .09, 80, 500, 1.2, .7, a=.001, b=.07))) for t in (.352, 1.18)], -22, ['g_C_3', 'g_C_6', 'softpunch'], -3)
-def clip_in(): hand('clip_in', [('g_M_1', 3.2, 1.15), ('g_M_1', 5.8, 1.1)], -23)
-def break_open(): hand('break_open', [('g_K_0', 1.3, .5), ('g_K_0', 4.1, .5)])
-def break_shut(): hand('break_shut', [('g_K_1', .95, .45), ('g_K_5', 1.0, .5)])
-def belt_in(): hand('belt_in', [('g_C_15', .4, 1.1), ('g_C_16', .4, 1.1)], -23)
-def switch(): hand('switch', [('g_C_6', 0), ('g_C_3', 0), ('g_C_5', 1)], -25, .16)
-
-
-# ---------- where bullets land ----------
-def grains(key, lo=60, hi=12000, apart=.25, up=12, top=24): return onsets(key, lo, hi, apart, up, top)
-
-
-# ---------- blasts ----------
-def blast_small(): ev = onsets('ex7', 60, 12000, 1.2, 14, 14); out('blast_small', [stack((0, bit('ex7', t, 1.7, 40, 15000, 1.08, a=.0008, b=1.4)), (.1, bit('deb1', 2 + 3 * i, 1.5, 500, 11000, 1.1, .16, a=.1))) for i, t in enumerate(ev[:5])], -12.5, ['ex7', 'deb1'], kbps=88)
-def pin(): hand('pin', [('g_X_15', .6, .25), ('g_X_17', 1.1, .25)], -28, lo=700)
-def grenade_bounce(): a = grains('dropob', 150, 9000, .2); out('grenade_bounce', [bit('dropob', a[i % len(a)], .22, 200, 9000, 1.1, a=.001) for i in range(5)], -23, ['dropob'])
-def tyre_burst(): t = onsets('tblow', 60, 15000, .5, 10, 14)[0]; out('tyre_burst', [bit('tblow', t, 1.1, 50, 14000, a=.0008, b=.8), bit('tblow', t, 1.0, 50, 14000, 1.12, a=.0008, b=.8)], -16, ['tblow'])
 
 
 # ---------- on foot: the heel, the ground under it, the grit that rolls after ----------
@@ -182,9 +142,6 @@ def shots(name, near, tail, lu, body, low=1.0, g=.3, c=5):
     out(name, [whole(k, t, body, *T[i % len(T)], low, g) for i, (k, t) in enumerate(N)], lu, near + tail, kbps=88)
 
 
-def reload(): out('reload', [stack((0, bit('g_M_4', .78, .5, 90, 16000, b=.1)), (.6, bit('g_M_1', a, 1.15, 90, 16000, b=.2)), (1.65, bit('gunhand', q, .4, 150, 12000, g=.5, a=.02, clean=1.2))) for a, q in ((3.2, 4), (5.8, 9))], -22, ['g_M_4', 'g_M_1', 'gunhand'], -3)
-def dry(): hand('dry', [('g_C_7', 0), ('g_M_10', 0), ('g_X_19', 0)], -24, .16)
-def gun_ready(): out('gun_ready', [stack((0, bit('g_M_4', .78, .5, 60, 12000, .72, b=.12)), (.42, bit('g_M_6', .7, .55, 60, 12000, .72, b=.2)))], -18, ['g_M_4', 'g_M_6'], -2)
 
 
 # ---------- a checkpoint: the stamp on a paper, the loudspeaker on its pole ----------
