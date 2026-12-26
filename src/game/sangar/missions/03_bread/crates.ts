@@ -3,9 +3,9 @@ import type { CameraShot } from '../../../../core/types';
 import type { Help } from '../../../guide';
 import type { Run, Step } from '../../../run';
 import { flat } from '../../noise';
-import { arrive, boxes, chat, day, face, goal, near, on, say, spot } from './common';
+import { arrive, boxes, day, face, goal, near, on, say, spot } from './common';
 import { CRATES, SMELL, WHEELS } from './place';
-import { END, FACTS, GOAL, LABEL, MEN, STUCK } from './words';
+import { END, FACTS, GOAL, LABEL, STUCK } from './words';
 const { sin, cos } = Math;
 /** The wheels, the crates, and the two numbers. */
 async function numbers(m: Run) {
@@ -21,7 +21,6 @@ async function numbers(m: Run) {
     nudge: STUCK.smell as Help['nudge'],
     way: false,
   });
-  chat(m, MEN.wheels);
   goal(m, 'follow');
   m.mark('goal', () => D.position, 'objective', LABEL.wolf);
   void D.track(SMELL, { wait: 9 });
@@ -56,12 +55,10 @@ async function numbers(m: Run) {
         ease: 'linear',
       };
     },
-    wide = () => m.shot(() => P.position, P.yaw, { az: 2.5, d: 4.6, h: 2, look: 0.9, fov: 46, dur: 7 }),
     him = () => m.shot(() => P.position, P.yaw, { az: -0.5, d: 2, h: 1.6, fov: 38 });
   await m.scene([
     say(END.empty, { cam: close(0) }),
-    say(END.know, { cam: him }),
-    say(END.cliff, { cam: wide }),
+    { cam: him, secs: 2.4 },
     say(END.home, {
       cam: () => m.shot(() => D.position, D.body.yaw, { az: 0.6, d: 2.6, h: 0.9, look: 0.6, fov: 40 }),
       do: () => {

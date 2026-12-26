@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
+import { next } from '../../../../core/next';
 import type { Pair } from '../../../../core/read';
 import type { Help } from '../../../guide';
 import type { Beat, Run } from '../../../run';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Glow } from '../../glow';
 import { flat, V } from '../../noise';
+import { purpose } from '../../pieces/aim';
 import type { Trail } from '../../pieces/trail';
 import type { Line } from '../../words';
 import { Flock } from './flock';
 import { CRATES, FLOCK as HERDED } from './place';
 import { crate, net, rope } from './props';
-import { GOAL, ONE, STUCK, TWO } from './words';
+import { GOAL, ONE, PURPOSE, STUCK, TWO } from './words';
 export type P2 = { x: number; z: number; yaw?: number };
 const { sin, cos, atan2 } = Math;
 export const say = (l: Line, o: Beat = {}): Beat => ({ who: l[0], text: l[1], dari: l[2], secs: l[3], ...o });
@@ -21,7 +23,7 @@ export const chat = (m: Run, ...ls: Line[]) => {
 };
 /** A goal of words.ts with the line of the same name for when he is stuck. */
 export const goal = (m: Run, k: keyof typeof GOAL, o: Help = {}) => {
-  const n = k === 'hill' ? STUCK.track : STUCK[k];
+  const n = (STUCK as Record<string, unknown>)[k === 'hill' ? 'track' : k];
   m.goal(...(GOAL[k] as [Pair, Pair]), { nudge: n as Help['nudge'], way: false, ...o });
 };
 export const on = (m: Run, p: P2, up = 0) => V(p.x, m.g.world.floorAt(p.x, p.z) + up, p.z);
@@ -68,6 +70,12 @@ class Morning {
   found = 0;
   constructor(public m: Run) {
     const g = m.g;
+    next.use(g, true);
+    purpose(m, PURPOSE);
+    m.after(() => {
+      purpose(m, null);
+      next.use(g, false);
+    });
     this.glow = new Glow(g);
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);

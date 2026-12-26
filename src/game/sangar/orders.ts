@@ -4,18 +4,18 @@ import type { Run } from '../run';
 import { TONES, type Glow } from './glow';
 import type { Squad } from './guards';
 import type { Lights } from './lights';
-import { flat, V, type Noise } from './noise';
+import { flat, V } from './noise';
 import { pebble } from './props';
 import { NOTE } from './missions/02_latif/words';
 type V3 = THREE.Vector3;
-export type Order = 'noise' | 'dark' | 'stone';
-const REST: Record<Order, number> = { noise: 24, dark: 55, stone: 2.2 },
+export type Order = 'dark' | 'stone';
+const REST: Record<Order, number> = { dark: 55, stone: 2.2 },
   DARK = 14,
   FAR = 24,
   LOUD = 15;
-/** Arm signs, because a voice would be heard: the tinsmith sees him from his door, and his friend from the roof. The stone he throws himself. */
+/** An arm sign, because a voice would be heard: his friend sees it from the roof. The stone he throws himself. */
 export class Orders {
-  cool: Record<Order, number> = { noise: 0, dark: 0, stone: 0 };
+  cool: Record<Order, number> = { dark: 0, stone: 0 };
   darkT = 0;
   aiming = false;
   used = 0;
@@ -26,7 +26,6 @@ export class Orders {
   private dir = V();
   constructor(
     private m: Run,
-    private noise: Noise,
     private squad: Squad,
     private lights: Lights,
     /** where his friend sits */ private mate: () => V3 | null,
@@ -40,10 +39,6 @@ export class Orders {
   no(o: Order): string | null {
     const p = this.m.g.player.position;
     if (this.cool[o] > 0) return 'wait';
-    if (o === 'noise') {
-      const s = this.noise.get('hammer');
-      return !s || flat(p, s.plan.at) > 95 ? 'too far' : null;
-    }
     if (o === 'dark') {
       const r = this.mate();
       return !r || flat(p, r) > 115 ? 'too far' : null;
@@ -56,14 +51,13 @@ export class Orders {
   give(o: Order) {
     const g = this.m.g;
     if (this.no(o)) {
-      if (this.no(o) === 'too far') g.ui.toast(...(o === 'noise' ? NOTE.far : NOTE.roofFar));
+      if (this.no(o) === 'too far') g.ui.toast(...NOTE.roofFar);
       g.audio.play('ui_hover', { vol: 0.5 });
       return false;
     }
     this.cool[o] = REST[o];
     this.used++;
     if (o !== 'stone') void g.player.play('point', { upper: true });
-    if (o === 'noise') this.noise.get('hammer')!.begin(0.9);
     if (o === 'dark') {
       this.darkT = DARK;
       (g.world as { blackout?: boolean }).blackout = true;
@@ -92,14 +86,13 @@ export class Orders {
   update(dt: number, free: boolean) {
     const g = this.m.g,
       i = g.input;
-    for (const k of ['noise', 'dark', 'stone'] as const) this.cool[k] = Math.max(0, this.cool[k] - dt);
+    for (const k of ['dark', 'stone'] as const) this.cool[k] = Math.max(0, this.cool[k] - dt);
     if (this.darkT > 0 && (this.darkT -= dt) <= 0) {
       (g.world as { blackout?: boolean }).blackout = false;
       g.audio.play('power_on', { pos: g.player.position });
     }
     this.squad.gloom += ((this.darkT > 0 ? 0.48 : 1) - this.squad.gloom) * Math.min(1, dt * 4);
     if (free) {
-      if (i.pressed('Digit1')) this.give('noise');
       if (i.pressed('Digit2')) this.give('dark');
       if (i.pressed('Digit3') && !this.no('stone')) this.aiming = true;
       if (this.aiming) {

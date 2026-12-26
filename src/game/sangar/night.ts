@@ -2,32 +2,33 @@ import * as THREE from 'three';
 import type { Person } from '../../actors/person';
 import { combat } from '../../combat';
 import { GunTruck } from '../../combat/truck';
+import { rank } from '../../actors/people';
 import type { Rig } from '../../actors/rig';
 import type { Front, Fronts } from '../../world/town/fronts';
 import { spot } from '../kit';
 import { mats, mesh } from '../life/things';
 import type { Run } from '../run';
 import { Glow, TONES } from './glow';
-import { CHEST } from './hold';
-import { Squad } from './guards';
+import { Man, Squad } from './guards';
 import { Hud } from './hud';
 import { Lights, type Light, type Site } from './lights';
 import { flat, Noise, V, type Source } from './noise';
 import { Orders } from './orders';
-import { barrier, generator, radio, sandbags } from './props';
+import { CARE, Mend } from './pieces/mend';
+import { barrier, generator, sandbags } from './props';
 import { Rifle } from './rifle';
 import { BANG, Bottle, stopFor } from './trap';
-import { DO, EAR, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
+import { DO, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
 import { MATE } from './words';
 type V3 = THREE.Vector3;
-export type Roof = 'low' | 'tall';
 export interface Keep {
-  roof?: Roof;
+  /** his friend sits up there */ roof?: string;
   cut?: string[];
   down?: number[];
   shots?: number;
   hits?: number;
   t?: number;
+  /** bandages he carries */ cloth?: number;
   /** he took the rifle with them behind him, so the book is read after the fight */ unread?: boolean;
 }
 export const SEES = 110;
@@ -110,6 +111,8 @@ export class Night {
   rifle: Rifle;
   orders: Orders;
   glow: Glow;
+  /** more light, drawn each frame */ more: ((l: Glow) => void)[] = [];
+  /** wounds stay tonight */ mend: Mend;
   hud: Hud;
   truck: GunTruck | null = null;
   bottle: Bottle | null = null;
@@ -117,8 +120,6 @@ export class Night {
   roof: V3 | null = null;
   /** seconds until the gun truck, null while nobody has called it */ clock: number | null = null;
   private held = false;
-  private calm = 0;
-  private hp = 100;
   private told = new Set<string>();
   fight = false;
   private dropped = false;
@@ -142,8 +143,9 @@ export class Night {
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
     this.hud = new Hud(g);
+    this.mend = new Mend(m, { ...CARE, start: keep.cloth ?? 0 });
     this.rifle = new Rifle(g, () => this.shot(g.player.position));
-    this.orders = new Orders(m, this.noise, this.squad, this.lights, () => this.roof);
+    this.orders = new Orders(m, this.squad, this.lights, () => this.roof);
     this.time = keep.t ?? 0;
     this.rifle.shots = keep.shots ?? 0;
     this.rifle.hits = keep.hits ?? 0;
@@ -397,7 +399,11 @@ export class Night {
   /** `free`: nobody stands near this place, he has just come back to a checkpoint there. */
   guards(free?: { x: number; z: number }) {
     ROUNDS.forEach((r, i) => {
-      if (!this.keep.down?.includes(i) && !(free && r.some((q) => flat(q, free) < 16))) this.squad.add(r).no = i;
+      if (this.keep.down?.includes(i) || (free && r.some((q) => flat(q, free) < 16))) return;
+      const { model, look } = rank('soldier', i),
+        k = new Man(this.squad, model as 'looter_a', look, r);
+      k.no = i;
+      this.squad.men.push(k);
     });
   }
   lookout(p: V3, yaw: number) {
@@ -414,12 +420,7 @@ export class Night {
     return n;
   }
   friend(id: 'mate', s: { x: number; y: number; z: number; yaw: number }) {
-    const n = this.m.person(id, MATE.model, MATE.name, s, { look: MATE.look }) as unknown as Person,
-      c = radio();
-    n.root.add(c);
-    this.m.g.engine.adopt(c);
-    n.held = { o: c, k: 'Spine2', off: CHEST };
-    return n;
+    return this.m.person(id, MATE.model, MATE.name, s, { look: MATE.look }) as unknown as Person;
   }
   /** A roof far away gets its floor only when its walls are near. */
   private firm = true;
@@ -474,14 +475,11 @@ export class Night {
     this.lights.turn(p, 170, 9);
     this.noise.knock(30);
   }
-  /** His friend in his ear: a light that is about to come over him, a man who turns to him, and when it is over. Never two things at once. */
-  private ear = { t: 0, was: false, n: 0 };
   /** Which of the two dark places is next, is he in it, and is this the moment to go on, also for somebody who creeps and thinks a little first? */
   dark = { i: 0, at: false, open: false };
   private hide() {
     const p = this.m.g.player.position,
       d = this.dark,
-      was = d.open,
       h = this.lights.list[0],
       q = this.squad.men.find((o) => o.no === 0),
       on = (v: number, late: number) => h.open({ x: 75.5, z: -212.3 }, { x: 88, z: -216.5 }, v, late);
@@ -489,35 +487,6 @@ export class Night {
     if (i > d.i || p.x < 66) d.i = i;
     d.at = d.i < 2 && flat(p, DARK[d.i]) < 2.2;
     d.open = d.at && (d.i ? q!.i === 0 && q!.rest > 12 : on(1.25, 4.5) && on(1.25, 6) && on(3.6, 1.5));
-    if (!d.open || was || this.squad.angry) return;
-    const r = this.m.people.get('mate');
-    this.ear.t = 7;
-    this.ear.was = false;
-    if (this.sees(p) || (r && flat(r.position, p) < 9)) this.m.g.ui.remark(MATE.name, [...EAR.now[0]]);
-  }
-  private warn(dt: number) {
-    const e = this.ear,
-      g = this.m.g,
-      P = g.player;
-    e.t -= dt;
-    if (this.fight || this.dark.at || !this.sees(P.position) || this.squad.angry || e.t > 0) return;
-    const say = (k: keyof typeof EAR, rest: number) => {
-      const [t, d] = EAR[k][e.n % EAR[k].length];
-      if (k === 'light') g.ui.warn(MATE.name, [t, d]);
-      else if (!g.ui.remark(MATE.name, [t, d])) return;
-      e.n++;
-      e.t = rest;
-    };
-    if (this.lights.list.some((h) => h.soon !== null && h.soon < 2.5)) {
-      e.was = true;
-      return say('light', 9);
-    }
-    if (e.was && !this.lights.list.some((h) => h.inside)) {
-      e.was = false;
-      return say('now', 7);
-    }
-    const v = Math.hypot(P.velocity.x, P.velocity.z);
-    if (v > 0.4 && this.squad.men.some((q) => !q.down && q.sus > 0.12 && q.sus < 0.6 && q.sees)) say('turns', 11);
   }
   /** They all come: four men, and two more for every pickup that still runs. */
   wake(p: V3) {
@@ -594,6 +563,7 @@ export class Night {
     this.shake(g.time);
     if (!scene) this.time += dt;
     this.keep.t = this.time;
+    this.keep.cloth = this.mend.count;
     this.noise.update(dt);
     if (this.bottle) {
       this.bottle.update();
@@ -613,7 +583,6 @@ export class Night {
       this.squad.lit = this.lights.lit;
       this.squad.update(dt);
       this.hide();
-      this.warn(dt);
       if (this.clock !== null) {
         if ((this.clock -= dt) <= 0) this.roll();
         else g.ui.timer(this.clock);
@@ -631,10 +600,6 @@ export class Night {
         this.squad.add([l.d]);
       }
     }
-    /* his breath comes back when nobody has hit him for a while */ if (P.health < this.hp - 0.5) this.calm = 0;
-    else this.calm += dt;
-    if (this.calm > 3.6 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(11 * dt);
-    this.hp = P.health;
     if (!this.fight) {
       const e = this.lights.ear,
         s = this.squad.sus;
@@ -662,6 +627,7 @@ export class Night {
       g = this.m.g,
       P = g.player;
     l.begin();
+    for (const f of this.more) f(l);
     if (P.state !== 'scripted' && !this.busy) {
       const n = this.noise,
         r = n.ring;
