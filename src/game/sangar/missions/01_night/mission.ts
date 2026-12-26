@@ -33,6 +33,8 @@ const NIGHT: TaleMission = {
     [['E'], `Send ${'Gorgak'}, knock out from behind`, ['Y']],
     [['Left click'], 'Hit', ['X']],
     [['Q'], 'Guard', ['LB']],
+    [['V'], 'Take the rifle, put it away', ['Y']],
+    [['Right click'], 'Aim', ['LB']],
   ],
   warm: async () => {
     const g = (window as unknown as { __game: Run['g'] }).__game;
