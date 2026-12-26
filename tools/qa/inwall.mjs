@@ -2,6 +2,7 @@
 //   node tools/qa/inwall.mjs s01_night      a mission, played by its own robot; any job of missions.mjs
 //   node tools/qa/inwall.mjs course [words] a course of walls, corners, pillars, doors: he walks, runs, turns, aims, fights, falls, crouches, climbs and waits beside them
 //   node tools/qa/inwall.mjs map            the ground round the places of mission one: where he can stand with his middle nearer to a drawn wall than his own width, and walls that nobody sees
+//   pics-s04_road: the mission, with pictures of up to 18 places where something is more than 10 cm in a wall (only .txt comes back from GitHub: take that end off)
 //   --ref <commit>: another version; old-course, old-map, old-s01_night: as it was before the walls held him (26 December 2026)
 // On GitHub: npm run cloud -- <branch> inwall:s01_night inwall:course
 import fs from 'fs';
@@ -39,7 +40,7 @@ export function probe() {
     ],
     RISE = 0.36;
   const res = (window.__inwall = { frames: 0, near: 0, bad: 0, kinds: {}, cases: {}, core: {}, ms: 0, worst: [], errors: [] });
-  let g, P, T, RP, G, W, D, mine, a, b, c, c2, m, im, last, gone;
+  let g, P, T, RP, G, W, D, mine, a, b, c, c2, m, im, last, gone, turn;
   const SOFT = new Set([15, 22, 29, 30, 38]);
   const solid = (n) => ((0xffff << 16) | n) >>> 0,
     raw = new WeakMap(),
@@ -88,7 +89,8 @@ export function probe() {
   const drawn = (cx, cz, r, cy) => {
     const w = new RP.World({ x: 0, y: 0, z: 0 }),
       names = new Map(),
-      S = new T.Sphere();
+      S = new T.Sphere(),
+      moves = [];
     g.scene.updateMatrixWorld(true);
     /* the coarse town lies in the scene under the fine one, but is not drawn there */ const fine = [];
     g.scene.traverseVisible((o) => {
@@ -151,10 +153,32 @@ export function probe() {
           ),
         );
         names.set(co.handle, name + (mat.name && !name.endsWith(mat.name) ? ':' + mat.name : ''));
+        if (!o.isInstancedMesh && !/^(town|village|heritage)/.test(name))
+          moves.push({ o, co, from: o.matrixWorld.clone().invert(), last: o.matrixWorld.clone(), on: true });
       }
     });
     w.step();
-    return { w, names, x: cx, z: cz, t: g.time };
+    return { w, names, moves, x: cx, z: cz, t: g.time };
+  };
+  /** Cars and doors have gone on since then, and things were taken away. */
+  const carry = () => {
+    let is = false;
+    for (const q of D.moves) {
+      let on = true,
+        top = q.o;
+      for (; top.parent && on; top = top.parent) on = top.visible;
+      on &&= top === g.scene;
+      if (on !== q.on) (q.co.setEnabled((q.on = on)), (is = true));
+      if (!on) continue;
+      q.o.updateWorldMatrix(true, false);
+      if (q.last.elements.every((v, i) => Math.abs(v - q.o.matrixWorld.elements[i]) < 1e-4)) continue;
+      q.last.copy(q.o.matrixWorld);
+      m.multiplyMatrices(q.last, q.from).decompose(c, turn, c2);
+      q.co.setTranslation(c);
+      q.co.setRotation(turn);
+      is = true;
+    }
+    if (is) D.w.step();
   };
   window.__drawn = drawn;
   const ray = { origin: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: 0, z: 0 } };
@@ -272,7 +296,7 @@ export function probe() {
       D = null;
       D = Object.assign(drawn(o.x, o.z, 7, o.y), { kase });
       last = null;
-    }
+    } else carry();
     res.frames++;
     const mask = solid(G.STATIC | G.VEHICLE | G.PROP);
     let near = false;
@@ -291,7 +315,8 @@ export function probe() {
     if (!near) return;
     if (!seen(P.root)) return void (res.eyes = (res.eyes ?? 0) + 1);
     res.near++;
-    let worst = 0;
+    let worst = 0,
+      where = '';
     const how = state(),
       check = (name, p, thick) => {
         const d = depth(D.w, p, thick, o.y);
@@ -316,6 +341,7 @@ export function probe() {
           );
           k.at.length = Math.min(4, k.at.length);
         }
+        if (d.into > worst) where = `${name} in ${D.names.get(d.hit.handle)}`;
         worst = Math.max(worst, d.into);
       };
     for (const [name, k, thick, k2, up] of PARTS) {
@@ -328,7 +354,39 @@ export function probe() {
     }
     for (const p of guns()) check('gun', p, 0.02);
     if (worst > 0.05) res.bad++;
-    window.__now = { worst, how };
+    window.__now = { worst, how, in: where };
+  };
+  /** A picture of him where something sits deep in a wall, once for each thing and place, from the side with the most room. */
+  const taken = new Set();
+  const photo = (draw, x) => {
+    const { worst, how, in: where } = window.__now ?? {},
+      o = P.position,
+      k = `${where} ${how} ${Math.round(o.x / 3)},${Math.round(o.z / 3)}`;
+    window.__now = null;
+    if (!(worst > 0.1) || taken.has(k) || taken.size > 17) return;
+    taken.add(k);
+    const cam = g.engine.camera ?? g.camera,
+      p = cam.position.clone(),
+      q = cam.quaternion.clone(),
+      l = [...Array(12)].map((_, i) => {
+        const a = P.yaw + (i * Math.PI) / 6,
+          h = cast(D.w, o.x, o.y + 1.3, o.z, Math.sin(a), 0, Math.cos(a), 3);
+        return [a, h ? h.timeOfImpact : 3];
+      }),
+      [a, far] = l.sort((s, t) => t[1] - s[1])[0],
+      d = Math.max(0.9, Math.min(2.7, far - 0.2));
+    cam.position.set(o.x + Math.sin(a) * d, o.y + 1.75, o.z + Math.cos(a) * d);
+    cam.lookAt(o.x, o.y + 0.95, o.z);
+    cam.updateMatrixWorld(true);
+    void window.__look?.();
+    draw(...x);
+    window.__shot(
+      `${taken.size} ${window.__bot?.step?.() ?? ''} ${k} ${(worst * 100).toFixed(0)} cm`,
+      g.engine.renderer.domElement.toDataURL('image/jpeg', 0.82),
+    );
+    cam.position.copy(p);
+    cam.quaternion.copy(q);
+    cam.updateMatrixWorld(true);
   };
   const wait = setInterval(async () => {
     if (!window.__ready || !window.__game?.player?.rig || g) return;
@@ -341,11 +399,13 @@ export function probe() {
     W = g.world;
     [a, b, c, c2] = [1, 2, 3, 4].map(() => new T.Vector3());
     [m, im] = [1, 2].map(() => new T.Matrix4());
+    turn = new T.Quaternion();
     /* after everybody has moved him: just before the picture */ const draw = g.engine.render.bind(g.engine);
     g.engine.render = (...x) => {
       try {
         const t = performance.now();
         look();
+        if (window.__shot) photo(draw, x);
         res.ms += performance.now() - t;
       } catch (e) {
         if (res.errors.length < 5) res.errors.push(String(e.stack ?? e).slice(0, 400));
@@ -825,6 +885,10 @@ async function rider(to) {
     b.newPage = async (o) => {
       const p = await page(o);
       await p.exposeFunction('__probed', (s) => fs.writeFileSync(to, s));
+      if (process.env.SHOTS)
+        await p.exposeFunction('__shot', (n, s) =>
+          fs.writeFileSync(to.replace(/\.json\.txt$/, `-${n.replace(/[^\w.,-]+/g, '_').slice(0, 120)}.jpg.txt`), Buffer.from(s.split(',')[1], 'base64')),
+        );
       await p.addInitScript(probe);
       return p;
     };
@@ -868,10 +932,10 @@ function report(name, r) {
 async function main() {
   const args = process.argv.slice(2),
     at = args.indexOf('--ref'),
-    old = args.some((q) => /^old-/.test(q)) ? '82ba0df8d7eb5a24a6e287b1ae0cb2558fd4c26d' : '',
+    old = args.some((q) => /^(pics-)?old-/.test(q)) ? '82ba0df8d7eb5a24a6e287b1ae0cb2558fd4c26d' : '',
     ref = at < 0 ? old : args.splice(at, 2)[1],
     [job = 'course', ...words] = args,
-    name = job.replace(/^old-/, ''),
+    name = job.replace(/^(pics-)?(old-)?/, ''),
     to = path.join(OUT, `inwall-${job}.json.txt`),
     git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { stdio: 'inherit' });
   fs.mkdirSync(OUT, { recursive: true });
@@ -900,7 +964,7 @@ async function main() {
     await srv.listen();
     url = srv.resolvedUrls.local[0].replace(/\/$/, '');
   }
-  Object.assign(process.env, { BLIND: '1', DARK: '1', FAST: '1', LONG: process.env.LONG ?? '15' });
+  Object.assign(process.env, { BLIND: '1', DARK: '1', FAST: '1', LONG: process.env.LONG ?? '15' }, /^pics-/.test(job) ? { SHOTS: '1' } : {});
   if (name !== 'course' && name !== 'map') {
     const c = spawn('node', ['tools/qa/missions.mjs', name, '--size', '1200x750', '--out', path.join(OUT, name)], {
       cwd: root,
