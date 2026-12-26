@@ -84,19 +84,6 @@ class Layer:
 CHORD = [D, D, D, Eb, D, D, C - 12, D, Bb - 12, Bb - 12, C - 12, C - 12, D, Eb, A - 12, D]
 
 
-def act_low():
-    """Hiding: the floor under everything. Basses and cellos on long notes, a far drum."""
-    p = Layer(32)
-    for b in range(0, 32, 2):
-        r = CHORD[b % 16]; q = CHORD[b % 16 + 1]
-        for i, m in enumerate((r, q)):
-            if r == q and i: break
-            L = 14 if r == q else 7; p.note('bassl', b + i, 0, m - 12, L, 1, -.15, .35, .8, .02); p.note('cellol', b + i, 0, m, L, .55, .25, .5, .9, .02)
-        if b % 8 == 4: p.note('solo', b, 3, 74 if b < 16 else 81, 22, .16, .5, .9, 1.6, .02)
-    for b in range(0, 32, 4): p.drums(b, 'b......', .8); p.drums(b + 3, '.....bb' if b % 8 else '.....b.', .35)
-    p.done('act_low', -25, .35, (3.0, 2.6), 30, kbps=64)
-
-
 def act_pulse():
     """Being looked for: the lute on two strings, dry and close, never resting."""
     p = Layer(16)

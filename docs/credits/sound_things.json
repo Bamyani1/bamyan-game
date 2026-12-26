@@ -424,6 +424,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/sets/ears_ring.m4a",
+  "title": "Ringing ears, computed",
+  "author": "Bamyan",
+  "link": "tools/audio/things.py",
+  "licence": "own work",
+  "changes": ""
+ },
+ {
   "what": "audio/sets/phone_ring.m4a",
   "title": "FX LuMu cellphone ringtone Huawei Y6 fx old phone.wav",
   "author": "LudwigMueller",

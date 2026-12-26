@@ -9,7 +9,7 @@ import { Fresh } from './fresh';
 import { Knob, Mixer } from './mixer';
 import { Music } from './music';
 import { Radio } from './radio';
-import { LIFE, SOUNDS, STATES } from './sounds';
+import { EARLY, LIFE, SOUNDS, STATES } from './sounds';
 import type { OwnSound } from './mixer';
 import { VehicleSounds } from './vehicles';
 
@@ -215,7 +215,7 @@ export function create(g: Game): System {
     m.shed();
     music.clear();
     if (SETS) void m.things(SETS);
-    void m.prepare('guns', true);
+    void m.prepare('guns', true).then(() => m.loadAll((EARLY[id] ?? '').split(' ').filter((n) => m.has(n))));
   });
   g.on('combat:blast', ({ at: p }) => {
     if (tale() && g.player.position.distanceTo(p) < 15) m.whine(0.8);

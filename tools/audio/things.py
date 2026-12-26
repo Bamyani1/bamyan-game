@@ -4,7 +4,7 @@ A name with sets/ in front belongs to src/audio/sets.ts: its cuts are written th
 from field import *
 import re
 from scipy.signal import hilbert
-SRC.update(json.load(open(HERE + '/things_sources.json'))); os.makedirs(AUDIO + 'sets', exist_ok=True); SETS_TS = ROOT + '/src/audio/sets.ts'
+SRC.update(json.load(open(HERE + '/things_sources.json'))); os.makedirs(AUDIO + 'sets', exist_ok=True); SETS_TS = ROOT + '/src/audio/sets.ts'; SRC['sum'] = dict(title='Ringing ears, computed', author='Bamyan', link='tools/audio/things.py', licence='own work')
 
 
 # ---------- wooden doors ----------
@@ -90,6 +90,10 @@ def radio_small():
     x = np.tanh(x / rms(x, 0, 20) * .9); y = np.fft.irfft(np.fft.rfft(x) * np.interp(q, np.fft.rfftfreq(N, 1 / SR), S) * np.where(q > 200, 1, 0), len(x)); w = np.zeros(len(x)); L = n(4.6); k = n(.5); a = np.sin(np.linspace(0, np.pi / 2, k))
     for i in range(int(np.ceil(len(x) / (L - k)))): s = h[n(.1 * (i % 7)):][:L].copy(); s = s[::-1] if i % 2 else s; s[:k] *= a; s[-k:] *= a[::-1]; j = (np.arange(L) + i * (L - k)) % len(x); np.add.at(w, j, s * (i * (L - k) < len(x)))
     save('sets/radio_small', level(y / rms(y, 0, 20) * .1 + w / rms(w, 0, 20) * .1 * db(-23), -24, -3), loop=True, kbps=72)
+
+def ears_ring():
+    """No blow at its start: it is there when the rest has gone, and goes slowly."""
+    t = t_(5); f = lambda hz_, d: np.sin(2 * np.pi * np.cumsum(hz_ * (1 - .018 * t / 5)) / SR + d); y = (f(3600, 0) + .7 * f(4100, 1) + .25 * f(3607, 2)) * np.exp(-t / 1.7) * (1 - np.exp(-t / .16)); put('sets/ears_ring', [fade(y * .1, .05, 1.2)], -24, [], ceil=-6, kbps=64)
 
 
 # ---------- horns: one steady toot each, for the mixer holds its middle when he leans on it ----------
@@ -187,6 +191,7 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'sets/truck_pass': ('army', 'convoy', 'hill'),
         'sets/trucks_far': ('convoy',),
         'sets/wolf_eat': ('chew',),
+        'sets/ears_ring': ('sum',),
         'sets/beam_fall': ('log', 'plank', 'fall', 'logs', 'rubble'),
         'sets/beam_lift': ('rubble', 'creaks', 'spanish', 'log'),
         'sets/cloth_gun': ('blanket', 'garand'),

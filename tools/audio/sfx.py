@@ -204,22 +204,6 @@ def chirps():
     pack('bird_lark', [lark(i) for i in range(5)], -26); pack('bird_sparrow', [sparrow(i) for i in range(5)], -26); pack('bird_magpie', [magpie(i) for i in range(3)], -26)
 
 
-def ui():
-    st = lambda m, k='d', rr=0: string(m * 100, k, rr)
-    def seq(notes, L, wet=.25):
-        y = np.zeros(n(L))
-        for a, m, v, k in notes: put(y, st(m, k), a, v)
-        s = np.stack([y, y], 1); h = ir(1.4, 1.1, 200, 5000, 6); return fade((s + reverb(s, h, False) * wet).mean(1), .0005, .35)
-    pack('ui_hover', [fade(modal(.06, [(1500, .03, .5), (2600, .02, .25)]), .001, .02)], -38); pack('ui_click', [fade(modal(.12, [(420, .05, .8), (880, .035, .5), (1750, .02, .25)]) + .2 * burst(R(3), .12, 1200, 6000, .003), .0005, .04)], -27)
-    pack('ui_objective', [seq([(0, 57, .7, 'd'), (.13, 62, .9, 'd'), (.145, 50, .4, 's')], 1.9)], -24)
-    pack('ui_toast', [seq([(0, 62, .6, 's')], 1.2)], -28)
-    pack('ui_start', [seq([(0, 45, .8, 'd'), (.012, 50, .9, 'd'), (.30, 53, .7, 'd'), (.45, 57, .9, 'd'), (.462, 45, .5, 'd')], 2.8)], -22)
-    pack('ui_pass', [seq([(0, 50, .8, 'd'), (.14, 53, .75, 'd'), (.28, 57, .85, 'd'), (.42, 60, .8, 'd'), (.56, 62, 1, 'd'), (.572, 57, .8, 'd'), (.584, 50, .8, 'd'), (.70, 62, .5, 'u'), (.84, 62, 1, 'd'), (.852, 57, .8, 'd'), (.866, 50, .9, 'd'), (.88, 45, .7, 'd')], 3.6)], -20)
-    pack('ui_fail', [seq([(0, 55, .8, 's'), (.32, 53, .8, 's'), (.64, 51, .9, 's'), (1.05, 50, .9, 's'), (1.07, 45, .7, 's'), (1.09, 38, .7, 's')], 3.6)], -22)
-    def coin(i): g = R(900 + i); return modal(.45, [(f * g.uniform(.98, 1.02), d, a) for f, d, a in ((3350, .22, .5), (5150, .18, .45), (7420, .12, .3), (9100, .08, .15))], g)
-    y = np.zeros(n(.9)); put(y, burst(R(8), .25, 1500, 7000, .06, .05), 0, .4); [put(y, coin(i), a, v) for i, (a, v) in enumerate(((.12, .7), (.19, .5), (.30, .8), (.36, .35)))]; pack('ui_pay', [fade(y, .002, .2)], -26)
-
-
-G_ = dict(engines=engines, vehicle=vehicle, foot=foot, nature=nature, life=life, ui=ui)
+G_ = dict(engines=engines, vehicle=vehicle, foot=foot, nature=nature, life=life)
 if __name__ == '__main__':
     for k in sys.argv[1:] or G_: G_[k]()
