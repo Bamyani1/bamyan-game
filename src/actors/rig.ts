@@ -1213,6 +1213,9 @@ export class Rig {
     const { parent, pos } = this.def.flat!,
       hip = this.hip,
       mods = this.mods,
+      nape = this.nape,
+      neck = this.key.Neck,
+      head = this.key.Head,
       n = this.body;
     for (let i = 0, o = 0, h = 0; i < n; i++, o += 4, h += 3) {
       const l = li[i] * 4;
@@ -1226,10 +1229,11 @@ export class Rig {
         k = p * 4,
         r = p * 3,
         top = p < 0,
-        ax = top ? bq.x : mq[k],
-        ay = top ? bq.y : mq[k + 1],
-        az = top ? bq.z : mq[k + 2],
-        aw = top ? bq.w : mq[k + 3];
+        /* the shoulders hang on the neck bone: where it is only bent to look somewhere they stay behind */ free = p === neck && i !== head && mods[neck],
+        ax = top ? bq.x : free ? nape.x : mq[k],
+        ay = top ? bq.y : free ? nape.y : mq[k + 1],
+        az = top ? bq.z : free ? nape.z : mq[k + 2],
+        aw = top ? bq.w : free ? nape.w : mq[k + 3];
       let x = pos[h],
         y = pos[h + 1],
         z = pos[h + 2];
@@ -1257,6 +1261,7 @@ export class Rig {
         w = az * bw + aw * bz + ax * by - ay * bx,
         e = aw * bw - ax * bx - ay * by - az * bz;
       if (m) {
+        if (i === neck) nape.set(u, v, w, e).normalize();
         const a = m.x,
           b = m.y,
           c = m.z,
@@ -1333,7 +1338,8 @@ export class Rig {
           .toArray(lq, j * 4);
     }
   }
-  /** Turns a bone of the finished pose with all that hangs on it, in model space. */
+  /** the neck before he looks anywhere */ private nape = new THREE.Quaternion();
+  /** Turns a bone of the finished pose with all that hangs on it, in model space; the neck takes only the head along, not the shoulders. */
   turn(k: KeyBone, by: THREE.Quaternion) {
     const i = this.key[k];
     if (i < 0) return;
@@ -1342,7 +1348,18 @@ export class Rig {
       .premultiply(by)
       .normalize()
       .toArray(this.mq, i * 4);
-    this.refk(i, -1);
+    if (k === 'Neck') {
+      const { mp, mq, lq, bs } = this,
+        h = this.key.Head;
+      if (h < 0) return;
+      qa.fromArray(mq, i * 4);
+      va.fromArray(this.def.flat!.pos, h * 3)
+        .multiplyScalar(bs)
+        .applyQuaternion(qa);
+      for (let j = 0; j < 3; j++) mp[h * 3 + j] = mp[i * 3 + j] + va.getComponent(j);
+      qa.multiply(qb.fromArray(lq, h * 4)).toArray(mq, h * 4);
+      this.refk(h, -1);
+    } else this.refk(i, -1);
   }
   /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation; what hangs on it (fingers, toes) is left to the caller: refk(c, -1). */
   /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0;
@@ -1598,6 +1615,7 @@ export class Rig {
     this.aside += (Math.abs(way) < 0.35 ? -this.aside : to - this.aside) * (1 - Math.exp(-11 * dt));
     if (Math.abs(this.aside) < 0.01) this.aside = 0;
     for (let i = 2; i < A.length; i += 3) A[i] += this.aside;
+    T.exact = this.still || this.over.some((x) => !x.upper && !x.out);
     T.update(dt, P.x / S, P.z / S, h + this.aside, v);
     if (this.aside) {
       const c = Math.cos(this.aside),
@@ -1687,7 +1705,7 @@ export class Rig {
     if (this.standT > 0.18) {
       const o = Math.hypot(l.x, l.z) > Math.hypot(r.x, r.z) ? l : r,
         d = Math.hypot(o.x, o.z);
-      if (d > 0.045) {
+      if (d > 0.12) {
         o.on = false;
         o.lost = true;
         o.far = d;

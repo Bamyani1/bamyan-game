@@ -330,6 +330,7 @@ export class Steps {
   /** left and right foot on the ground */ down = [false, false];
   /** how far the body may be from the game's place, metres and radians */ slack = 0.16;
   turnSlack = 0.75;
+  /** he has to stand exactly where the game has him: something is about to take hold of him there */ exact = false;
   /** seconds between two looks for a better moment */ every = 0.1;
   /** how badly the shown moment fits, for tests */ cost = 0;
   jumps = 0;
@@ -916,7 +917,9 @@ export class Steps {
     // back towards the game's place, hardly faster than he moves anyway, so that nobody sees him slide
     let dx = x - this.x,
       dz = z - this.z;
-    const d = Math.hypot(dx, dz),
+    /* who has come to a stand stays where his feet are, a hand's breadth beside the game's place: creeping back there he would shuffle for seconds */
+    const stay = this.rests && !this.exact,
+      d = stay ? 0 : Math.hypot(dx, dz),
       pull = Math.min(
         d * (1 - Math.exp(-6 * dt)),
         (0.3 * Math.max(own, speed) +
@@ -947,7 +950,8 @@ export class Steps {
     go[0] = (this.x - x0) / dt;
     go[1] = (this.z - z0) / dt;
     let a = wrap(yaw - this.yaw);
-    a -= clamp(a * (1 - Math.exp(-12 * dt)), -(0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt, (0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt);
+    const most = stay ? 0 : (0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt;
+    a -= clamp(a * (1 - Math.exp(-12 * dt)), -most, most);
     a = clamp(a, -this.turnSlack, this.turnSlack);
     this.yaw = yaw - a;
     this.turn = -a;
