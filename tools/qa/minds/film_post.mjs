@@ -17,7 +17,7 @@ const robot = fs.readFileSync(path.join(import.meta.dirname, '../sangar.mjs'), '
   }),
   shared = {
     wait(g) {
-      return g.missions.run !== window.__first && !!g.missions.run?.data.post;
+      return g.missions.run !== window.__first && !!g.missions.run?.data.tak;
     },
     note(g) {
       if ((window.__n = (window.__n ?? 0) + 1) % 30) return 0;
@@ -136,6 +136,7 @@ const alone = (cut, step) => ({
   toString: () => `set(g) { window.__bot = { state: () => ({ s: g.missions.run?.mission.steps[g.missions.run.step]?.id }) }; window.__first = g.missions.run; void g.missions.go(g.missions.run.mission, ${step}, { keep: { roof: 'low', cut: ${JSON.stringify(cut)} } }); }`,
 });
 export const moments = {
+  post: film(5, ['light1'], false, 170),
   eyes: { query: 'qa&god&mission=s02_latif&step=6', secs: 58, set: alone([], 6), ...shared, ...eyes },
   beside: { query: 'qa&god&mission=s02_latif&step=6', secs: 75, set: alone([], 6), ...shared, ...beside },
   signs: { query: 'qa&god&mission=s02_latif&step=6', secs: 56, set: alone([], 6), ...shared, ...stand },
