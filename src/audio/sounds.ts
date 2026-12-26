@@ -193,15 +193,9 @@ export const SOUNDS: Record<string, Sound> = {
     wolf_paws: s('wolf_paws', 0.6, 2.5, 1, 0.1),
   }),
   // Sangar: guns, wire and tin. A shot carries over half the valley
-  rifle: s('rifle', 1, 0, 10, 0.03),
-  rifle_far: s('rifle_far', 0.75, 40, 8, 0.05),
-  shot_grey: s('shot_grey', 1, 22, 9, 0.05),
   truck_gun: s('truck_gun', 1, 26, 9, 0.05),
   bolt: s('bolt', 0.7, 3, 7, 0.04),
-  reload: s('reload', 0.75, 3, 7, 0.02),
-  dry: s('dry', 0.7, 3, 7, 0.03),
   ricochet: s('ricochet', 0.8, 9, 6, 0.1),
-  whizz: s('whizz', 0.9, 4, 7, 0.1),
   metal_hit: s('metal_hit', 0.9, 10, 8, 0.08),
   gun_ready: s('gun_ready', 1, 16, 9, 0.02),
   wire_cut: s('wire_cut', 0.8, 4, 8, 0.03),
@@ -240,7 +234,6 @@ export const SOUNDS: Record<string, Sound> = {
         'slide_fwd',
         'pistol_mag_out',
         'pistol_mag_in',
-        'pistol_slide',
         'bolt_back',
         'bolt_fwd',
         'clip_in',
@@ -275,13 +268,19 @@ export const SOUNDS: Record<string, Sound> = {
     blast_small: s('blast_small', 1.15, 18, 10, 0.05),
     blast_far: s('blast_far', 0.7, 160, 8, 0.06),
   }),
-  // The test fight at the crossroads, see close.ts and fresh.ts
+  // His own guns, hands and body, and the men near him: close.ts, fresh.ts
   ...of('post', {
     own_ak: s('own_ak', 0.9, 0, 12, 0.012),
     own_ak_work: s('own_ak_work', 0.8, 0, 8, 0.05),
     own_ak_tail: s('own_ak_tail', 1, 0, 7, 0.03),
     own_ak_low: s('own_ak_low', 0.8, 0, 9, 0.02),
     own_ak_dry: s('own_ak_dry', 0.8, 0, 10, 0.03),
+    own_kaka: s('own_kaka', 0.95, 0, 12, 0.012),
+    own_kaka_work: s('own_kaka_work', 0.7, 0, 8, 0.04),
+    own_kaka_tail: s('own_kaka_tail', 1, 0, 7, 0.03),
+    own_kaka_dry: s('own_kaka_dry', 0.8, 0, 10, 0.03),
+    ...Object.fromEntries(['own_kaka_bolt', 'own_kaka_clip'].map((n) => [n, s(n, 0.8, 0, 10, 0.02)])),
+    ...Object.fromEntries(['own_kaka_draw', 'own_kaka_away', 'own_kaka_raise'].map((n) => [n, s(n, 0.8, 0, 6, 0.04)])),
     ...Object.fromEntries(['own_ak_out', 'own_ak_in', 'own_ak_bolt'].map((n) => [n, s(n, 0.8, 0, 10, 0.02)])),
     ...Object.fromEntries(['own_ak_draw', 'own_ak_away', 'own_ak_raise', 'own_ak_rattle'].map((n) => [n, s(n, 0.8, 0, 6, 0.04)])),
     own_hit: s('own_hit', 1, 0, 11, 0.02),
@@ -297,21 +296,22 @@ export const SOUNDS: Record<string, Sound> = {
     lamp_switch: s('lamp_switch', 2.4, 6, 7, 0.03),
   }),
 };
-/** Files the test fight needs in all its versions; it fetches these before it begins and nothing else, see Mixer.prepare. */
-export const POST = [
+/** Files a fight needs, fetched before it begins; in part one and the test fight nothing else, see Mixer.prepare. */
+export const FIGHT = [
   ...Object.values(SOUNDS)
     .filter((q) => q.set === 'post')
     .map((q) => q.file),
   ...['dirt', 'grass', 'gravel', 'asphalt', 'rock', 'wood', 'water'].map((n) => 'step_' + n),
   ...['dirt', 'gravel', 'rock', 'asphalt', 'water'].map((n) => 'run_' + n),
   ...['stone', 'mudbrick', 'earth', 'wood', 'metal', 'cloth', 'glass', 'leaves', 'body', 'by'].map((n) => 'bullet_' + n),
-  ...['', '_far', '_tail'].map((n) => 'gun_auto' + n),
+  ...['auto', 'rifle', 'machine', 'heavy', 'long', 'pistol'].flatMap((g) => ['', '_far', '_tail'].map((n) => `gun_${g}${n}`)),
+  ...['blast', 'blast_small', 'blast_far', 'grenade_bounce', 'bolt_back', 'bolt_fwd', 'clip_in'],
   ...['gun_dry', 'gun_up', 'gun_down', 'mag_out', 'mag_in', 'slide_back', 'slide_fwd', 'switch', 'shell', 'hit_tick', 'hit_down', 'breath_in', 'breath_out'],
   ...['call', 'call_long', 'call_hurt', 'heart', 'breath', 'breath_hard', 'hurt', 'grunt', 'hit', 'hit_hard', 'swing', 'body_fall', 'glass_break'],
   ...['cloth', 'cloth_big', 'gear', 'scuff', 'land', 'land_hard', 'sack', 'pickup', 'dog', 'wind', 'crickets', 'leaves'],
   ...['0off', '0on', '1off', '1on', '2off', '2on'].map((n) => 'eng_diesel_' + n),
   ...['roll_dirt', 'roll_asphalt', 'skid_asphalt', 'suspension', 'engine_off', 'handbrake', 'shift', 'door_open', 'door_close'],
-  ...['low', 'pulse', 'drum', 'big', 'riff', 'high', 'lost', 'won'].map((n) => 'act_' + n),
+  ...['low', 'pulse', 'drum', 'big', 'riff', 'high'].map((n) => 'act_' + n),
   ...['ui_click', 'ui_hover', 'ui_objective', 'ui_toast', 'ui_fail', 'ui_start', 'ui_pass'],
 ];
 /** Short names other modules may use. */

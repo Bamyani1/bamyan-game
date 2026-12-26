@@ -23,8 +23,9 @@ interface How {
   /** into the valley's echo */ land?: number;
 }
 const OPEN = 20000;
+const GUN = /^own_(ak|kaka)$/;
 /** Said twice within this many seconds, it was one: gun, steps and body may each report the same thing. */
-const ONCE: Record<string, number> = { own_ak: 0.04, own_ak_rattle: 0.16, own_hit: 0.03, own_hit_last: 0.05 };
+const ONCE: Record<string, number> = { own_ak: 0.04, own_kaka: 0.4, own_ak_rattle: 0.16, own_kaka_rattle: 0.16, own_hit: 0.03, own_hit_last: 0.05 };
 
 /** What he does himself. It does not come from a place in the world but from him, so it stays the same wherever the camera is, and the street, the room or the valley answers it. */
 export class Close {
@@ -65,11 +66,11 @@ export class Close {
       gap = ONCE[name] ?? 0.012;
     if (now - (this.said.get(name) ?? -9) < gap) return;
     this.said.set(name, now);
-    if (name === 'own_ak') this.fire(o?.vol ?? 1, o?.rate ?? 1);
+    if (GUN.test(name)) this.fire(name, o?.vol ?? 1, o?.rate ?? 1);
     else this.sound(name, { vol: o?.vol, rate: o?.rate });
   }
   /** Crack and body, the bolt at his cheek, then the place. In a burst the later rounds lean back a little, and only the last one rings out. */
-  private fire(vol: number, rate: number) {
+  private fire(gun: string, vol: number, rate: number) {
     const m = this.m,
       now = m.ctx.currentTime,
       w = m.where,
@@ -80,16 +81,16 @@ export class Close {
     const late = Math.min(1, this.run / 3),
       v = vol * (1 - 0.12 * w.street) * (0.97 + Math.random() * 0.06);
     m.stun(0.45 * vol, 0.4);
-    this.sound('own_ak', { vol: v * (1 - 0.1 * late), rate, land: 0.9 * out * (1 - 0.35 * late) + 3 * w.room });
-    this.sound('own_ak_work', { vol: vol * (0.8 + 0.2 * Math.random()), rate, side: 0.1 });
+    this.sound(gun, { vol: v * (1 - 0.1 * late), rate, land: 0.9 * out * (1 - 0.35 * late) + 3 * w.room });
+    this.sound(gun + '_work', { vol: vol * (0.8 + 0.2 * Math.random()), rate, side: 0.1 });
     if (out < 0.1) return;
     const old = this.ring;
-    if (old?.src && old.name === 'own_ak_tail' && old.end > now) {
+    if (old?.src && old.name.endsWith('_tail') && old.end > now) {
       old.gain.gain.setTargetAtTime(0, now, 0.07);
       old.src.stop(now + 0.4);
       old.end = Math.min(old.end, now + 0.4);
     }
-    this.ring = this.sound('own_ak_tail', { vol: vol * out * (1 - 0.45 * yard) * (1 - 0.2 * late), rate, delay: 0.05, land: 0.5 });
+    this.ring = this.sound(gun + '_tail', { vol: vol * out * (1 - 0.45 * yard) * (1 - 0.2 * late), rate, delay: 0.05, land: 0.5 });
   }
   /** False if it is not there yet; then it comes as soon as it is, if that is soon enough. */
   sound(name: string, o: How = {}, again = true): Voice | null {

@@ -123,6 +123,32 @@ def own_ak_low():
     put('own_ak_low', T, -17, ['g_C_42', 'g_C_39', 'g_C_14'], ceil=-3, kbps=96)
 
 
+# ---------- Kaka's old rifle: seven shots, each heard by two pairs of microphones at once; slower and deeper than the AK ----------
+KAKA = [('g_M_22', 'g_M_21'), ('g_M_20', 'g_M_19')]
+def own_kaka():
+    T = []; ex = onsets('ex10')[1:]; S = [(a, b, t, u) for a, b in KAKA for t, u in zip(onsets(a), onsets(b))]
+    for i, (a, b, t, u) in enumerate(S):
+        r = (1, .985, 1.01, .99, 1.015, .98, 1.005)[i]
+        T.append(lay(.5, (0, squash(piece(a, t, .12, 1700, 18000, r, 1, a=.0004, b=.09), .5)), (0, squash(piece(a, t, .42, 240, 9000, .94 * r, .95, a=.0006, b=.3), .5)), (0, squash(piece(b, u, .42, 260, 5000, .9 * r, .55, b=.3), .5) * .6), (.007, wide(die(squash(bit(a, t, .4, 95, 300, .78 * r, 1, a=.001, b=.24), .3), .1))), (.008, wide(die(bit('ex10', ex[i % len(ex)], .4, 90, 220, 1.2 * r, 1.4, a=.0015, b=.24), .09)))))
+    put('own_kaka', [split(t, .5, .28) for t in T], -8, ['g_M_22', 'g_M_21', 'g_M_20', 'g_M_19', 'ex10'], ceil=-3, kbps=192)
+def own_kaka_work():
+    """No bolt runs by itself here: the striker, and the butt in his shoulder."""
+    P = [p[0] for p in spots('padhits', 1, 14, 4, .4, 70, 5000)]; put('own_kaka_work', [lay(.2, (0, wide(bit('g_M_10', 1.21, .08, 700, 14000, r, .6, a=.0006, b=.05), .2)), (.006, wide(bit('padhits', P[i], .16, 90, 1400, 1.15 * r, 1, a=.001, b=.12), .3))) for i, r in enumerate((1, 1.05, .96, 1.02))], -19, ['g_M_10', 'padhits'], ceil=-3, kbps=96)
+def own_kaka_tail():
+    T = []
+    for k, i in (('g_M_23', 0), ('g_M_25', 0), ('g_M_24', 1), ('g_M_26', 1), ('g_M_25', 2)):
+        t = onsets(k)[i]; y = piece(k, t + .08, 2.8, 100, 4600, .96, 1, a=.03, b=1.1); s = np.arange(len(y)) / SR; h = n(.05); e = np.sqrt(np.convolve((y ** 2).mean(1), np.ones(h) / h, 'same')) + 1e-6; goal = e[:n(.2)].max() * 10 ** (-np.minimum(s, 3) * 10 / 20); y = y * np.minimum(goal / e, 12)[:, None]; T.append(fade(y + .4 * y.mean(1, keepdims=True), .03, .9))
+    put('own_kaka_tail', T, -17, ['g_M_23', 'g_M_25', 'g_M_24', 'g_M_26'], ceil=-4, kbps=96)
+def own_kaka_dry(): put('own_kaka_dry', [lay(.22, (0, wide(bit('g_M_10', 1.21, .15, 150, 15000, r, 1, a=.0008), .15)), (0, wide(bit('g_C_7', .34, .1, 150, 9000, .8 * r, .35, a=.0008), .15))) for r in (1, 1.05, .95)], -22, ['g_M_10', 'g_C_7'], -4, 96)
+def own_kaka_bolt():
+    """Up and back, the case jumps out, forward and down."""
+    put('own_kaka_bolt', [lay(1.0, (0, wide(bit(b, bt, .42, 90, 16000, r, .95, a=.003, b=.15), .3)), (gap, wide(bit(f, ft, .45, 90, 16000, r, 1, a=.003, b=.2), .15)), (gap - .05, wide(rub(2 + 5 * i, .3, .25), .2))) for i, (b, bt, f, ft, r, gap) in enumerate((('g_M_4', .78, 'g_M_6', .7, 1, .46), ('g_M_3', .6, 'g_M_5', .76, 1.02, .48), ('g_M_4', .78, 'g_M_5', .76, .97, .47), ('g_M_3', .6, 'g_M_6', .7, 1.03, .45)))], -19, ['g_M_3', 'g_M_4', 'g_M_5', 'g_M_6', 'clo4'], -3, 96)
+def own_kaka_clip(): put('own_kaka_clip', [lay(1.2, (0, wide(bit('g_M_1', t, 1.15, 90, 16000, r, 1, a=.004, b=.2), .1))) for t, r in ((3.2, 1), (5.8, 1), (3.2, .95))], -21, ['g_M_1'], -3, 96)
+def own_kaka_draw(): G = GH(4); put('own_kaka_draw', [lay(.85, (0, wide(bit('clo5', t, .55, 130, 10000, g=.85, a=.05, clean=1), .2)), (.1, wide(bit('leath', q, .35, 250, 9000, .95, .55, a=.01, clean=1.1), .3)), (.38, wide(rattle(G[i], .25, .4, .85), .1)), (.4, wide(bit('padhits', p, .2, 80, 1300, 1.1, .8, a=.001, b=.14)))) for i, (t, (q, _), (p, _)) in enumerate(zip((3, 7, 12, 17), spots('leath', 1, 41, 4, .5, 300, 9000, .25), spots('padhits', 1, 14, 4, .4, 70, 5000)))], -23, ['clo5', 'leath', 'gunhand', 'padhits'], -4, 96)
+def own_kaka_away(): put('own_kaka_away', [lay(.8, (0, wide(bit('clo5', t, .55, 130, 8500, g=.9, a=.06, clean=1), .25)), (.4, wide(bit('leath', q, .35, 220, 8000, .9, .55, a=.02, clean=1.1), .35)), (.5, wide(bit('padhits', p, .16, 80, 900, 1, .4, a=.002, b=.1), .3))) for t, (q, _), (p, _) in zip((5, 9.5, 15, 18), spots('leath', 1, 41, 8, .5, 300, 9000, .25)[4:], spots('padhits', 1, 14, 4, .4, 70, 5000))], -24, ['clo5', 'leath', 'padhits'], -4, 96)
+def own_kaka_raise(): put('own_kaka_raise', [lay(.42, (0, wide(rub(t, .34, .9, lo=200), .15)), (.16, wide(bit('padhits', p, .14, 85, 1000, 1.2, .5, a=.002, b=.1), .3))) for t, (p, _) in zip((4, 9, 14, 19), spots('padhits', 1, 14, 4, .4, 70, 5000))], -26, ['clo4', 'padhits'], -6, 96)
+
+
 # ---------- his hands on it ----------
 def rub(t, sec=.35, g=.5, key='clo4', lo=250): return bit(key, t, sec, lo, 11000, g=g, a=.05, b=sec * .5, clean=1)
 def rattle(t, sec=.2, g=.4, r=1.0): return bit('gunhand', t, sec, 350, 12000, r, g, a=.004, b=sec * .6, clean=1.2)
@@ -188,7 +214,8 @@ if __name__ == '__main__':
     F = {k: f for k, f in list(globals().items()) if callable(f) and getattr(f, '__module__', '') == '__main__' and f.__code__.co_argcount == 0 and (k.startswith(('own_', 'foe_', 'radio_', 'car_', 'lamp_')))}
     for q in WANT or F: F[q]()
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
-    cp = ROOT + '/docs/credits/try_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; new = {f'audio/{q}.m4a' for q in real.USED}
     how = 'cut out, filtered, pitched, faded, put on top of each other, loudness matched'
-    rec = [r for r in old if r['what'] not in new] + [dict(what=f'audio/{q}.m4a', **{a: ALLSRC[k][a] for a in ('title', 'author', 'link', 'licence')}, changes=how) for q, ks in real.USED.items() for k in ks]
-    json.dump(sorted(rec, key=lambda r: (r['what'], r['title'])), open(cp, 'w'), indent=1, ensure_ascii=False)
+    for file, mine in (('part1_sound', lambda q: q.startswith('own_kaka')), ('try_sound', lambda q: not q.startswith('own_kaka'))):
+        cp = f'{ROOT}/docs/credits/{file}.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; U = {q: ks for q, ks in real.USED.items() if mine(q)}; new = {f'audio/{q}.m4a' for q in U}
+        rec = [r for r in old if r['what'] not in new] + [dict(what=f'audio/{q}.m4a', **{a: ALLSRC[k][a] for a in ('title', 'author', 'link', 'licence')}, changes=how) for q, ks in U.items() for k in ks]
+        if U: json.dump(sorted(rec, key=lambda r: (r['what'], r['title'])), open(cp, 'w'), indent=1, ensure_ascii=False)

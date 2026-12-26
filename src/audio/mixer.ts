@@ -1,6 +1,5 @@
-import { next } from '../core/next';
 import type { LoopHandle, SoundOpts, Volume } from '../core/types';
-import { ALIAS, POST, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
+import { ALIAS, FIGHT, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 
 export interface Meta {
   loop?: [number, number];
@@ -149,6 +148,7 @@ export class Mixer {
   ambTone: BiquadFilterNode;
   reverbIn: GainNode;
   farIn: GainNode;
+  /** where everything goes that is not on him or on his car */ outside: GainNode;
   meter: AnalyserNode;
   private lim: DynamicsCompressorNode;
   private trim: GainNode;
@@ -181,6 +181,8 @@ export class Mixer {
     room: Knob;
     street: Knob;
     tone: Knob;
+    outside: Knob;
+    glass: Knob;
     valley: Knob;
   };
   private vol = { master: 0.8, music: 0.6, action: 0.6, sfx: 0.9 };
@@ -235,6 +237,9 @@ export class Mixer {
     const hush = G(this.world);
     this.ambTone.connect(hush);
     this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), action: G(this.world), ui: G(this.out) };
+    const glass = this.lowpass();
+    glass.connect(this.bus.sfx);
+    this.outside = G(glass);
     this.reverbIn = G(this.world, 0);
     this.reverbIn.disconnect();
     this.reverbIn.gain.value = 1;
@@ -279,6 +284,8 @@ export class Mixer {
       room: K(rg, 0),
       street: K(sg, 0),
       tone: new Knob(c, this.ambTone.frequency, 18000),
+      outside: K(this.outside, 1),
+      glass: new Knob(c, glass.frequency, OPEN),
       valley: K(vg, 0),
     };
     for (let i = 0; i < SPATIAL + FLAT; i++) {
@@ -293,9 +300,9 @@ export class Mixer {
         g.connect(air);
         air.connect(p);
         air.connect(far);
-        p.connect(this.bus.sfx);
+        p.connect(this.outside);
       } else g.connect(this.bus.sfx);
-      const one: Channel = { gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, bus: this.bus.sfx, far };
+      const one: Channel = { gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, bus: p ? this.outside : this.bus.sfx, far };
       (p ? this.all : this.flat).push(one);
     }
     this.mix();
@@ -376,23 +383,29 @@ export class Mixer {
       this.missing.add(name);
     }
   }
-  private sets = new Map<string, { names: string[]; done: Promise<void> }>();
-  /** Sounds that only one mission has: known and fetched from now on, until `forget`. Refuses the whole list if a name is taken. Asking again for the same list changes nothing. */
-  add(id: string, list: Record<string, OwnSound>, base = this.base): Promise<void> {
+  private sets = new Map<string, { names: string[]; done: Promise<void>; was: Record<string, { meta?: Meta; sound?: Sound }> }>();
+  /** Sounds that only one mission has: known and fetched from now on, until `forget`. Refuses the whole list if a name is taken, unless it may take its place for so long. Asking again for the same list changes nothing. */
+  add(id: string, list: Record<string, OwnSound>, base = this.base, instead = false): Promise<void> {
     const had = this.sets.get(id);
     if (had) return had.done;
     const names = Object.keys(list),
-      set = { names: [] as string[], done: Promise.resolve() };
+      set = { names: [] as string[], done: Promise.resolve(), was: {} as Record<string, { meta?: Meta; sound?: Sound }> };
     this.sets.set(id, set);
     set.done = (async () => {
       while (!this.ready) await new Promise((r) => setTimeout(r, 100));
       if (this.sets.get(id) !== set) return;
       const taken = names.filter((n) => this.has(n) || n in SOUNDS || n in ALIAS);
-      if (taken.length) {
+      if (taken.length && !instead) {
         this.sets.delete(id);
         throw new Error(`sounds of ${id}: name already taken: ${taken.join(', ')}`);
       }
       for (const n of names) {
+        if (taken.includes(n)) {
+          set.was[n] = { meta: this.index[n], sound: SOUNDS[n] };
+          this.clips.delete(n);
+          this.raw.delete(n);
+          this.missing.delete(n);
+        }
         const { vol = 1, ref = 4, prio = 4, jit = 0.05, bus = 'sfx', ...meta } = list[n];
         this.index[n] = { ...meta, url: meta.url ?? `${base}${n}.m4a` };
         SOUNDS[n] = { file: n, vol, ref, prio, jit, bus };
@@ -414,7 +427,20 @@ export class Mixer {
       this.clips.delete(n);
       this.raw.delete(n);
       this.missing.delete(n);
+      const w = s.was[n];
+      if (w?.meta) this.index[n] = w.meta;
+      if (w?.sound) SOUNDS[n] = w.sound;
     }
+  }
+  /** The things of part one (sets.ts): their addresses count from the audio folder, and a name may be taken. */
+  things(list: Record<string, OwnSound>) {
+    const own = Object.entries(list).map(([n, q]) => [n, { ...q, url: this.base + (q.url ?? `${n}.m4a`) }]);
+    return this.add('part one', Object.fromEntries(own), this.base, true);
+  }
+  /** Unpacked sounds in memory, MB. */ get weight() {
+    let b = 0;
+    for (const { buf } of this.clips.values()) b += buf.length * buf.numberOfChannels * 4;
+    return b / 1048576;
   }
   drop(name: string) {
     this.clips.delete(name);
@@ -477,8 +503,22 @@ export class Mixer {
     this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.ducked ? 0.74 : 1), 0.3);
     this.k.action.to(this.aside ? 0 : q(v.action) * 1.35, 0.3);
     this.k.sfx.to(q(v.sfx), 0.18);
-    this.k.amb.to(q(v.sfx), 0.18);
+    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1), 0.13);
     this.k.ui.to(q(v.sfx) * 0.42, 0.05);
+  }
+  /** Which way a sound takes: what lies beyond the glass goes through it. */
+  private way(S: Sound | undefined, placed: boolean, x = 0, y = 0, z = 0) {
+    const b = S?.bus ?? 'sfx';
+    return b === 'sfx' && placed && !(this.shutIn && this.his?.(x, y, z)) ? this.outside : this.bus[b];
+  }
+  private shutIn = false;
+  /** He sits in a closed car: the world is a quarter as loud and has no high tones. */
+  cabin(on: boolean) {
+    if (on === this.shutIn) return;
+    this.shutIn = on;
+    this.k.outside.to(on ? 0.25 : 1, 0.13);
+    this.k.glass.to(on ? 1200 : OPEN, 0.13);
+    this.mix();
   }
   private busVol(b?: Bus) {
     return b === 'ui' ? 0 : this.vol.sfx * this.vol.sfx;
@@ -500,8 +540,8 @@ export class Mixer {
     this.k.room.to(room * 0.8, 0.35);
     this.k.cave.to(cave * 0.9, 0.35);
     this.k.niche.to(niche * 0.55, 0.5);
-    this.k.valley.to(0.5 * (1 - shut) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5);
-    this.k.tone.to(18000 * Math.pow(0.05, shut), 0.35);
+    this.k.valley.to((this.shutIn ? 0.12 : 0.5) * (1 - shut) * (1 - 0.7 * niche) * (1 - 0.6 * this.soft), 0.5);
+    this.k.tone.to(Math.min(this.shutIn ? 1200 : OPEN, 18000 * Math.pow(0.05, shut)), this.shutIn ? 0.13 : 0.35);
   }
   where = { room: 0, shut: 0, street: 0 };
   private rings!: Record<'cave' | 'niche' | 'room' | 'lane', ConvolverNode>;
@@ -636,7 +676,7 @@ export class Mixer {
     const pr = rate * (1 + (Math.random() * 2 - 1) * (S?.jit ?? 0.03)),
       s = this.source(c, false, pr),
       d = c.dur / pr,
-      bus = this.bus[S?.bus ?? 'sfx'];
+      bus = this.way(S, spatial, x, y, z);
     if (h.pan) {
       h.pan.refDistance = r;
       this.place(h.pan, x, y, z);
@@ -681,12 +721,12 @@ export class Mixer {
     }
     return true;
   }
-  private post: Promise<void> | null = null;
-  /** Fetches what a scene will need, so that its first sound is heard. */
-  async prepare(what: SoundSet) {
+  private near: Promise<void> | null = null;
+  /** Fetches what a scene will need, so that its first sound is heard. `story`: in part one, whose fights know only the guns of the story. */
+  async prepare(what: SoundSet, story = false) {
     while (!this.ready) await new Promise((r) => setTimeout(r, 200));
-    if (what === 'guns') await (this.post ??= this.loadAll(POST.filter((f) => this.has(f))));
-    if (next.post && what === 'guns') return;
+    if (what === 'guns') await (this.near ??= this.loadAll(FIGHT.filter((f) => this.has(f))));
+    if (story && what === 'guns') return;
     await this.loadAll(
       Object.values(SOUNDS)
         .filter((s) => s.set === what)
@@ -878,7 +918,8 @@ export class Mixer {
     g.gain.value = 0;
     let p: PannerNode | null = null,
       q0: Placed | null = null;
-    const bus = this.bus[S?.bus ?? 'sfx'];
+    const p0 = o?.pos,
+      bus = this.way(S, !!p0, p0?.x, p0?.y, p0?.z);
     if (o?.pos) {
       const ref = o.ref ?? (S?.ref || 4),
         lp = this.lowpass();
