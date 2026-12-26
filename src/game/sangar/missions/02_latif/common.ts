@@ -106,7 +106,7 @@ function props(m: Run) {
     r: 2.3,
     label: DO.bullets,
     priority: 3,
-    enabled: () => n.fight && !g.player.vehicle && n.rifle.low && !n.bottle?.held,
+    enabled: () => n.fight && !n.busy && !g.player.vehicle && n.rifle.low && !n.bottle?.held,
     run: () => {
       n.rifle.fill();
       g.audio.play('gun_ready', { pos: at });
@@ -114,7 +114,7 @@ function props(m: Run) {
   });
   m.after(() => g.interact.remove('bullets'));
   m.each(() => {
-    if (n.fight && n.rifle.left < 8 && n.rifle.out) n.once('few', () => g.ui.toast(...NOTE.few));
+    if (n.fight && !n.busy && n.rifle.left < 8 && n.rifle.out) n.once('few', () => g.ui.toast(...NOTE.few));
   }, true);
 }
 /** The hour stands still at night, and the bazaar has gone home. */
