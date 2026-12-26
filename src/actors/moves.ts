@@ -52,6 +52,26 @@ const arc = (A: THREE.Vector3, B: THREE.Vector3, over: number, k: number, out: T
   return out;
 };
 
+/** Through heights `ys` at the times `xs`, without a stop on the way and without going past them. */
+function path(x: number, xs: number[], ys: number[]) {
+  const n = xs.length - 1;
+  if (x <= xs[0]) return ys[0];
+  if (x >= xs[n]) return ys[n];
+  let i = 0;
+  while (x > xs[i + 1]) i++;
+  const d = (k: number) => (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]),
+    m = (k: number) => {
+      if (k === 0 || k === n) return 0;
+      const a = d(k - 1),
+        b = d(k);
+      return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+    },
+    w = xs[i + 1] - xs[i],
+    t = (x - xs[i]) / w,
+    q = 1 - t;
+  return ys[i] * q * q * (1 + 2 * t) + ys[i + 1] * t * t * (3 - 2 * t) + m(i) * w * t * q * q - m(i + 1) * w * t * t * q;
+}
+
 export interface Edge {
   /** where he stands */ from: THREE.Vector3;
   /** where he ends */ to: THREE.Vector3;
@@ -73,6 +93,7 @@ export class Climb {
   private h: number;
   private out = 0;
   private ankle = 0.1;
+  /** the palms are led from here */ private mine = false;
   /** 0 out of a stand, 1 out of a run: then the foot needs longer up to the wall and rises late, under the hip and not through it */ private fast: number;
   constructor(public e: Edge) {
     this.h = e.top - e.from.y;
@@ -96,15 +117,14 @@ export class Climb {
           : peak + (to.y - peak) * Math.pow((u - up) / (1 - up), 1.6);
       return out;
     }
-    _a.copy(edge).addScaledVector(dir, -0.36);
-    const near = part(u, 0, 0.16),
-      on = part(u, 0.44, 0.94);
+    _a.copy(edge).addScaledVector(dir, -0.3);
+    const near = part(u, 0, 0.2),
+      on = part(u, 0.56, 0.94);
     out.set(from.x + (_a.x - from.x) * near, 0, from.z + (_a.z - from.z) * near);
     out.x += (to.x - out.x) * on;
     out.z += (to.z - out.z) * on;
-    const press = top - 0.6;
-    out.y = from.y + Math.max(0, press - from.y) * part(u, 0.1, 0.58);
-    out.y += (to.y - out.y) * part(u, 0.4, 0.94); /* the pull goes over into the press without a stop */
+    /* he gathers, pulls until his belly is at the edge, presses until it is over it, and stands up over the front foot */ const L = top - from.y;
+    out.y = from.y + path(u, [0, 0.13, 0.42, 0.62, 0.8, 0.97], [0, -0.05, Math.max(0.02, L - 1.08), Math.max(0.3, L - 0.62), L - 0.3, to.y - from.y]);
     return out;
   }
   private spot(ahead: number, side: number, y: number, out: THREE.Vector3) {
@@ -140,10 +160,20 @@ export class Climb {
         q = this.fast;
       if (q > 0 && u * 12 + 0.25 < 1) r.bone(i ? 'R_Foot' : 'L_Foot', A); /* a foot still on its way is caught, not pulled back */
       if (this.high) {
-        const F = first ? [0.1, 0.3, 0.5, 0.78, 0.36] : [0.2, 0.44, 0.66, 0.96, 0.58];
-        this.spot(-0.17, s, e.from.y + h * F[4] - 0.12, _a);
-        if (u < F[2]) arc(A, _a, Math.max(A.y, _a.y), part(u, F[0], F[1]), P);
-        else {
+        const F = first ? [0.1, 0.27, 0.42, 0.63] : [0.27, 0.5, 0.66, 0.9],
+          hip = root.position.y + r.local(i ? 'R_Thigh' : 'L_Thigh', _c).y;
+        /* the front foot finds the wall, the other one pushes off the ground and then off the wall; none is left behind by the hips */ this.spot(
+          -0.15,
+          s,
+          first ? Math.max(e.from.y + 0.2, e.top - 1.2) : Math.max(e.from.y + 0.3, e.top - 0.72),
+          _a,
+        );
+        const low = hip - 0.8 * r.bs;
+        if (u < F[2]) {
+          arc(A, _a, Math.max(A.y, _a.y), part(u, F[0], F[1]), P);
+          P.y = Math.max(P.y, low);
+        } else {
+          _a.y = Math.max(_a.y, low);
           if (first) this.spot(on, s, e.top, _c);
           else this.land(s, 0, _c);
           arc(_a, _c, e.top + this.ankle + 0.1, part(u, F[2], F[3]), P);
@@ -180,13 +210,24 @@ export class Climb {
           h < 0.5
             ? 0
             : this.high
-              ? part(u, 0, 0.14) * (1 - part(u, 0.82, 0.94))
+              ? part(u, 0, 0.16) * (1 - part(u, 0.62, 0.76))
               : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2 + 0.1 * q) * (1 - part(u, 0.5, 0.68));
-      this.spot(0.05, i ? -0.24 : 0.24, e.top + 0.05 - this.ankle, _a);
-      root.worldToLocal(r.handT[i].copy(_a));
-      r.handW[i] = w;
+      this.spot(0.06, i ? -0.24 : 0.24, e.top + 0.015 - this.ankle, _a);
+      const o = r.palms[i];
+      if (o.w > 0.01 && !this.mine) {
+        /* a gun has them: only the arm goes there */ root.worldToLocal(r.handT[i].copy(_a));
+        r.handW[i] = w;
+        continue;
+      }
+      root.worldToLocal(o.p.copy(_a));
+      o.f.set(i ? 0.25 : -0.25, 0.1, 1).normalize();
+      o.n.set(0, -1, 0.1).normalize();
+      o.dir = 1;
+      o.grip = 0.12;
+      o.w = w;
     }
-    r.bend = Math.max(r.bend, this.high ? 1.15 * part(u, 0.24, 0.5) * (1 - part(u, 0.78, 1)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)));
+    this.mine = true;
+    r.bend = Math.max(r.bend, this.high ? 0.8 * part(u, 0.34, 0.6) * (1 - part(u, 0.74, 0.96)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)));
     return true;
   }
   /** where a foot comes down in the end */ private land(side: number, ahead: number, out: THREE.Vector3) {
@@ -198,6 +239,8 @@ export class Climb {
   }
   free(r: Rig) {
     r.footW[0] = r.footW[1] = r.handW[0] = r.handW[1] = 0;
+    if (this.mine) r.palms[0].w = r.palms[1].w = 0;
+    this.mine = false;
   }
 }
 
