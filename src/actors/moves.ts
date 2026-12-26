@@ -72,6 +72,15 @@ function path(x: number, xs: number[], ys: number[]) {
   return ys[i] * q * q * (1 + 2 * t) + ys[i + 1] * t * t * (3 - 2 * t) + m(i) * w * t * q * q - m(i + 1) * w * t * t * q;
 }
 
+/** Up the wall and over its edge, no higher than it takes: first up, then in. */
+const rim = (A: THREE.Vector3, B: THREE.Vector3, over: number, k: number, out: THREE.Vector3) => {
+  const on = ease((k - 0.35) / 0.65),
+    up = ease(k / 0.6);
+  out.lerpVectors(A, B, on);
+  out.y = A.y + (over - A.y) * up + (B.y - over) * ease((k - 0.6) / 0.4);
+  return out;
+};
+
 export interface Edge {
   /** where he stands */ from: THREE.Vector3;
   /** where he ends */ to: THREE.Vector3;
@@ -176,7 +185,7 @@ export class Climb {
           _a.y = Math.max(_a.y, low);
           if (first) this.spot(on, s, e.top, _c);
           else this.land(s, 0, _c);
-          arc(_a, _c, e.top + this.ankle + 0.1, part(u, F[2], F[3]), P);
+          rim(_a, _c, e.top + this.ankle + 0.05, part(u, F[2], F[3]), P);
         }
         if (first && e.over && u > 0.84) {
           this.land(s, 0.1, _a);
@@ -210,7 +219,7 @@ export class Climb {
           h < 0.5
             ? 0
             : this.high
-              ? part(u, 0, 0.16) * (1 - part(u, 0.62, 0.76))
+              ? part(u, 0, 0.16) * (1 - part(u, 0.68, 0.82))
               : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2 + 0.1 * q) * (1 - part(u, 0.5, 0.68));
       this.spot(0.06, i ? -0.24 : 0.24, e.top + 0.015 - this.ankle, _a);
       const o = r.palms[i];
