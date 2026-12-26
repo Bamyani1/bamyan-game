@@ -42,7 +42,7 @@ ASK = [(n, t, m, w, len(x) > 0) for n, t, m, w, *x in (
 )]
 def load(code, model, texts):
     """The model without its reader of texts: Llama 3 8B needs more memory than all the rest, and there are only a few texts."""
-    import torch; sys.path.insert(0, code); os.environ.update(CHECKPOINT_DIR=model, TEXT_ENCODER_MODE='local'); torch.jit.script = lambda f=None, *a, **k: f
+    import torch, types; sys.path.insert(0, code); os.environ['CHECKPOINT_DIR'] = model; torch.jit.script = lambda f=None, *a, **k: f; sys.modules['kimodo.model.llm2vec'] = types.ModuleType('kimodo.model.llm2vec'); sys.modules['kimodo.model.llm2vec'].LLM2VecEncoder = object
     from kimodo.model.load_model import load_model; from kimodo.model.cfg import ClassifierFreeGuidedModel as Guided; from kimodo.sanitize import sanitize_text; E = np.load(texts); key = {sanitize_text(v): k for k, v in TEXT.items()}
     class Read:
         def __call__(s, L): return torch.stack([torch.from_numpy(E[key[t]]) if t.strip() else torch.zeros(4096) for t in L])[:, None], [1] * len(L)
