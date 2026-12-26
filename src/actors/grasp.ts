@@ -11,7 +11,7 @@ export interface Reach {
   side?: 'left' | 'right';
   /** goes with the hand from the touch on. `take`: into his pocket at the end; `give`: stays in the hand of `to`; `lift`: stays where the hands let go */ thing?: THREE.Object3D;
   to?: Hero | Person;
-  /** the whole of it, seconds */ secs?: number;
+  /** the whole of it, seconds; `lift`: so much longer he holds it up */ secs?: number;
   touch?: () => void;
 }
 /** How long it takes, seconds: [until the hand is there, the whole]. The first numbers to change when it feels slow. */
@@ -44,8 +44,9 @@ const isHero = (w: Hero | Person): w is Hero => 'camera' in w,
 class Body {
   readonly hero: Hero | null;
   hands: number[] = [];
-  /** 0..1 on the way to the point, 0..1 on the way back */ u = 0;
+  /** 0..1 on the way to the point, 0..1 on the way back, 0..1 upright again */ u = 0;
   v = 0;
+  up = 0;
   miss = 1;
   private from = [V(), V()];
   private lean = 0;
@@ -119,7 +120,7 @@ class Body {
   }
   /** Where the hands are to go, seen from him, and how the knees and the back bring them there. */
   stoop(r: Rig, dt: number, free: boolean) {
-    const back = 1 - ease(this.v * 1.15);
+    const back = 1 - ease(this.up * 1.15);
     let need = -1,
       y = 9;
     for (const i of this.hands) {
@@ -132,10 +133,10 @@ class Body {
     }
     const deep = clamp((0.95 - y) / 0.85),
       go = ease(this.u * 1.05);
-    if (this.v <= 0) {
+    if (this.up <= 0) {
       this.low = Math.max(this.low, deep * go);
       /* what the arm is still too short: more of the back, begun softly */ this.more +=
-        (clamp(need * 26, -0.3, 5) * go - this.more) * (1 - Math.exp(-dt * 30));
+        (clamp(need * 26, -0.3, 6) * go - this.more) * (1 - Math.exp(-dt * 30));
       this.extra = clamp(this.extra + this.more * dt, 0, 0.8);
       this.lean = Math.max(this.lean * 0.98, (0.62 * deep + (y < 1.3 ? 0.07 : 0)) * go);
       this.lean = Math.min(this.lean, 1.2);
@@ -144,7 +145,7 @@ class Body {
     r.crouch = this.hero ? Math.max(r.crouch, low) : low;
     r.bend = Math.max(this.bend0, Math.min(1.25, this.lean + this.extra) * back);
     if (free) r.busy = Math.max(r.busy, 0.9 * back);
-    /* his eyes are on it until he has it */ this.look += ((this.v > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
+    /* his eyes are on it until he has it */ this.look += ((this.up > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
     const g = this.goal[this.hands[0]],
       e = r.local('Head', a),
       flat = Math.hypot(g.x - e.x, g.z - e.z);
@@ -157,7 +158,7 @@ class Body {
   feet(r: Rig, dt: number, still: boolean) {
     const o = r.root,
       was = this.firm;
-    this.firm = clamp(was + (still ? dt / 0.14 : -dt / 0.1));
+    this.firm = clamp(was + (still && this.v < 0.6 ? dt / 0.14 : -dt / 0.12));
     if (!was && !this.firm) return;
     const deep = this.low;
     for (let i = 0; i < 2; i++) {
@@ -168,12 +169,14 @@ class Body {
           .sub(s)
           .applyAxisAngle(X, -0.45 * r.bend)
           .add(s);
+        /* he may have been in the middle of a step */ f.x = (i ? -1 : 1) * clamp(Math.abs(f.x), 0.08, 0.16);
+        f.z = clamp(f.z, -0.14, 0.14);
         f.y = r.lib.ankle * r.bs + r.footY[i] * r.ikOn;
         o.localToWorld(f);
       }
       const t = o.worldToLocal(r.footT[i].copy(f)),
         ahead = this.hands.length < 2 && i === this.hands[0] ? -0.14 : 0.16;
-      t.z += ahead * deep * (1 - ease(this.v * 1.15));
+      t.z += ahead * deep * (1 - ease(this.up * 1.15));
       r.footW[i] = ease(this.firm);
     }
   }
@@ -203,7 +206,7 @@ class Body {
   }
   private fist() {
     const { how, u, v } = this,
-      shut = ease(v * 5);
+      shut = ease(this.up * 5);
     if (how === 'press') return 0.12;
     if (how === 'lift') return 0.25 + 0.3 * shut;
     if (how === 'give') return 0.55 - 0.4 * shut;
@@ -252,6 +255,7 @@ class Grasp {
   private T: [number, number];
   private t0: number;
   private late = 0;
+  private since = 0;
   private touched = false;
   private off = false;
   private over = false;
@@ -278,7 +282,7 @@ class Grasp {
       k = o.secs ? o.secs / all : 1,
       P = who.position,
       hero = isHero(who) ? who : null;
-    this.T = [t * k, (all - t) * k];
+    this.T = o.how === 'lift' ? [t, Math.max(all, o.secs ?? 0) - t] : [t * k, (all - t) * k];
     this.t0 = g.time;
     this.done = new Promise((r) => (this.tell = r));
     this.point(this.spot);
@@ -357,13 +361,15 @@ class Grasp {
   /** Where he stands for it, and which way he looks: the thing before the shoulder of that hand. */
   private place(side: number, x: number, z: number, d: number) {
     const both = this.me.hands.length > 1,
-      far = this.o.to ? Math.min(d, 0.5) : clamp(d, both ? 0.42 : NEAR[0], both || this.o.how === 'press' ? 0.52 : NEAR[1]),
+      far = this.o.to
+        ? Math.min(d, 0.5)
+        : clamp(d, both ? 0.42 : NEAR[0], both || this.o.how === 'press' ? 0.52 : this.spot.y - this.start.y < 0.5 ? 0.72 : NEAR[1]),
       out = both ? 0 : Math.asin(clamp(0.13 / far, 0, 0.35)) * (side ? -1 : 1);
     this.stand.set(this.spot.x - x * far, 0, this.spot.z - z * far);
     this.yaw = Math.atan2(x, z) - out;
     if (this.run) {
       /* past it, not onto it */ const s = side ? 1 : -1;
-      this.stand.set(this.spot.x + z * 0.34 * -s + x * 1.4, 0, this.spot.z - x * 0.34 * -s + z * 1.4);
+      this.stand.set(this.spot.x + z * 0.24 * -s + x * 1.4, 0, this.spot.z - x * 0.24 * -s + z * 1.4);
     }
   }
   /** Pulls the other way, falls or is put somewhere else. */
@@ -398,8 +404,15 @@ class Grasp {
     else this.last.copy(w.position);
     if (this.over) return;
     if (this.touched || this.off) {
-      B.v += dt / (this.off ? 0.3 : this.T[1]);
-      if (B.v >= 1) return this.end();
+      this.since += dt;
+      const left = this.off ? 0.3 : this.T[1],
+        t = this.since / left;
+      if (t >= 1) return this.end();
+      if (this.o.how === 'lift' && !this.off) {
+        /* up at his own pace, then he holds it, then the hands leave it */ B.up =
+          Math.min(0.72, this.since / 0.85) + 0.28 * ease(1 - (left - this.since) / 0.3);
+        B.v = clamp(1 - (left - this.since) / 0.6);
+      } else B.v = B.up = t;
       this.home(B);
     } else {
       const d = Math.hypot(this.stand.x - w.position.x, this.stand.z - w.position.z),
@@ -418,10 +431,10 @@ class Grasp {
     const free = !(H && armed(H));
     B.feet(r, dt, !this.sat && !this.run && quiet(w) && (this.touched || Math.abs(wrap(this.yaw - w.yaw)) < 0.2));
     B.stoop(r, dt, free);
-    if (free) B.reach(r);
+    B.reach(r);
     if (!this.touched && !this.off && B.u >= 1) {
       this.late += dt;
-      if (!free || B.miss < THERE || this.late > LATE || this.run) this.hit(r);
+      if (!free || B.miss < THERE || this.late > LATE || (this.run && this.ahead() < 0)) this.hit(r);
     }
   }
   /** How far the thing still is before him, metres. */
@@ -439,7 +452,7 @@ class Grasp {
         p = B.goal[i];
       if (!this.held.has(p)) this.held.set(p, p.clone());
       const f = this.held.get(p)!;
-      if (how === 'lift') p.copy(f).lerp(a.set(s * 0.2, clamp(f.y + 0.5, 0.85, 1.12), 0.42), ease(B.v * 1.35));
+      if (how === 'lift') p.copy(f).lerp(a.set(s * 0.2, clamp(f.y + 0.5, 0.85, 1.12), 0.42), ease(this.since / 0.6));
       else if (how === 'press' || how === 'turn') {
         if (how === 'press' || B.v > 0.45)
           p.copy(f).lerp(a.set(s * 0.2, Math.min(f.y, 1.05), f.z - 0.16), ease(how === 'press' ? B.v * 1.3 : (B.v - 0.45) * 1.8));
@@ -503,7 +516,7 @@ class Grasp {
     if (this.over || B.lost) return;
     w.root.updateMatrixWorld();
     if (this.touched || this.off) {
-      B.v = this.me.v;
+      B.v = B.up = this.me.v;
       this.home(B);
     } else {
       B.u = this.me.u;
