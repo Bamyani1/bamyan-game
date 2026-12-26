@@ -854,6 +854,7 @@ export class Hero implements PlayerApi {
   }
   /** Which way the chest looks while the feet go anywhere, for somebody who aims; null: he looks where he goes. */ aimYaw: number | null = null;
   /** he goes no faster than this, m/s */ limit = 1e9;
+  /** He sets off out of a stand into another direction: he moves at once, but his body comes round in two steps, not like a door. */ private pivot = false;
   private walk(dt: number, tx: number, tz: number, yaw: number, half: number, round: number, braking = false) {
     const o = this.go,
       goes = this.tick === o.at + 1;
@@ -865,6 +866,10 @@ export class Hero implements PlayerApi {
       o.w = this.yawV;
     }
     o.at = this.tick;
+    const far = Math.abs(wrap(yaw - this.yaw));
+    if (!braking || far < 0.15 || Math.hypot(tx, tz) < 0.1) this.pivot = false;
+    else if (this.s < 1 && far > 1) this.pivot = true;
+    if (this.pivot) round = Math.max(round, 0.18);
     const new_ = Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4;
     if (new_) this.rig?.steps?.hurry();
     Object.assign(o, { tx, tz, yaw, half, round });
