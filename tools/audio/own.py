@@ -154,22 +154,9 @@ def own_hit_last():
     P = [t for t, _ in spots('softpunch', .3, 11, 8, .4, 60, 3000)]; S = [t for t, _ in spots('tapes', .1, 6.5, 4, .4, 100, 8000)]; put('own_hit_last', [stack((0, bit('softpunch', P[i], .1, 150, 900, 1.5, .8, a=.0008, b=.07)), (0, bit('g_C_3', (.352, 1.18)[i % 2], .05, 1500, 12000, 1, .6, a=.0005, b=.04)), (.11, bit('softpunch', P[i + 4], .3, 90, 420, .8, 1.3, a=.001, b=.24)), (.11, bit('g_C_13', (.15, .21)[i % 2], .22, 500, 6000, .7, .55, a=.001, b=.18)), (.11, bit('tapes', S[i], .1, 400, 3000, 1, .4, a=.001, b=.08))) for i in range(4)], -19, ['softpunch', 'tapes', 'g_C_3', 'g_C_13'], -3, 80)
 
 
-# ---------- boots of soldiers: the shoe, the man's weight, grit or strap after it ----------
-def boots(name, parts, lu, heel, sec, grit=None, lo=80, strap=.12):
-    H = [t for t, _ in spots('muffled', .5, 21, 12, .25, 45, 2600)]; Q = [t for t, _ in spots('leath', 1, 41, 8, .5, 300, 9000, .25)]; T = []; K = [p[0] for p in parts]; i = 0
-    for key, a, b, c in parts:
-        for t, free in spots(key, a, b, c, .24, 120, 9000, min(.18, sec * .6)):
-            d = min(sec, free - .01); Z = [(0, bit(key, t, d, lo, 13000, .94, 1, a=.002, b=d * .6, lead=.012, clean=1.2)), (0, bit('muffled', H[i % 12], .17, 90, 260, 1.25, heel, a=.002, b=.12, lead=.012)), (.05, bit('leath', Q[i % 8], .16, 500, 9000, 1.1, strap, a=.01, clean=1.1))]
-            if grit: Z.append((.025, bit('climb', ROLL[i % 9] + (20 if grit > .2 else 0), .22, 900, 13000, 1.1, grit, a=.015, b=.16)))
-            T.append(stack(*Z)); i += 1
-    put(name, T, lu, K + ['muffled', 'leath'] + (['climb'] if grit else []), -2, 72)
 
 
 # ---------- his own body: a hand on the wall, cloth, two boots that land; bags and a clay roof ----------
-def drop2(name, key, a, b, grit, lo=70):
-    S = [t for t, _ in spots(key, a, b, 10, .24, 120, 9000, .15)]; H = [t for t, _ in spots('muffled', .5, 21, 10, .25, 45, 2600)]
-    put(name, [stack((0, bit(key, S[i], .22, lo, 12000, .85, 1, a=.002, lead=.012, clean=1.1)), (.045 + .01 * (i % 3), bit(key, S[i + 5], .2, lo, 12000, .92, .75, a=.002, lead=.012, clean=1.1)), (0, bit('muffled', H[i], .2, 90, 240, 1.1, 1.0, a=.002, b=.15, lead=.012)), (.05, bit('muffled', H[i + 5], .2, 90, 240, 1.2, .7, a=.002, b=.15, lead=.012)), (.04, rub(3 + 3 * i, .3, .35)), (.06, bit('climb', ROLL[i] + 20, .3, 800, 12000, 1, grit, a=.02, b=.2))) for i in range(5)], -20, [key, 'muffled', 'clo4', 'climb'], -3, 72)
-def own_drop_wood(): drop2('own_drop_wood', 'wood3', .5, 25.5, .06, 60)
 def own_step_bags(): C = [t for t, _ in spots('canvas', 1, 40, 8, .6, 100, 8000, .25)]; H = [t for t, _ in spots('muffled', .5, 21, 8, .25, 45, 2600)]; put('own_step_bags', [stack((0, bit('canvas', C[i], .3, 120, 6000, .95, .9, a=.004, clean=1)), (0, bit('muffled', H[i], .2, 90, 320, 1, .9, a=.003, lead=.012)), (.04, bit('climb', ROLL[i], .26, 1200, 9000, 1.2, .22, a=.03, b=.2))) for i in range(8)], -24, ['canvas', 'muffled', 'climb'], -3, 72)
 def own_step_roof(): S = [t for t, _ in spots('dirt1', .5, 24, 9, .24, 120, 9000, .2)]; H = [t for t, _ in spots('muffled', .5, 21, 9, .25, 45, 2600)]; put('own_step_roof', [stack((0, bit('dirt1', S[i], .26, 120, 7000, 1.05, .8, a=.003, lead=.012, clean=1.2)), (0, bit('muffled', H[i], .28, 95, 210, .95, 1.1, a=.003, b=.22, lead=.012)), (.03, bit('climb', ROLL[i], .24, 900, 12000, 1.1, .3, a=.02, b=.18))) for i in range(9)], -24, ['dirt1', 'muffled', 'climb'], -3, 72)
 

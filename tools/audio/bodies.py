@@ -47,11 +47,11 @@ def swing():
 def cloth(): put('cloth', [bright(s, 3000, 1) for s in swells('rustle', 0, 90, 14, .42, 160)], -22.6, [], ceil=-4, kbps=80)
 def cloth_big(): put('cloth_big', swells('heavy_cloth', 1, 18, 5, .8, 60, apart=.45, before=.2) + swells('wild_cloth', 1, 70, 4, .8, 80, apart=.45, before=.2), -17.3, [], ceil=-2, kbps=80)
 def own_hand():
-    W = pick(feet(get('wall'), 2, 61, 60)[1], 9, .24); D = pick(feet(get('soil'), 1, 24)[1], 9, .24); put('own_hand', [stack((0, bright(cut('wall', t, .24, 60, b=.15), 1500, 1)), (.012, cut('soil', u, .24, 900, g=.32, a=.006, b=.16))) for (t, _), (u, _) in zip(W, D)], -24, [], ceil=-3, kbps=80)
+    W = pick(feet(get('wall'), 2, 61, 60)[1], 9, .24); D = pick(feet(get('soil'), 1, 24)[1], 9, .24); SL = (.06, .97, 1.89, 2.85, 4.08, 4.98, 6.53, 8.09, .97); put('own_hand', [stack((0, cut('slap', SL[i], .1, 500, 16000, g=.5, a=.001, b=.07, rate=.9)), (0, bright(cut('wall', t, .24, 60, b=.15), 1500, 1)), (.012, cut('soil', u, .24, 900, g=.32, a=.006, b=.16))) for i, ((t, _), (u, _)) in enumerate(zip(W, D))], -24, [], ceil=-3, kbps=80)
 def heart():
     """Both sounds of one beat, from the skin of a chest."""
     x = flt(flt(load(get('heartbeat'), 1), 'high', 150, 3), 'low', 1600, 1); T = []
-    for t in (.2, 1.04, 1.94, 2.86, 9.04, 9.87, 11.64, 14.17, 17.52, 19.22): y = x[n(t - .03):n(t + .6)]; T.append(peak(fade(y, .012, .16)))
+    for t in (.2, 1.04, 1.94, 2.86, 9.04, 9.87, 11.64, 14.17, 17.52, 19.22): y = gate(x[n(t - .03):n(t + .6)], 1, .05); T.append(peak(fade(y, .012, .16)))
     put('heart', T, -10.7, [], ceil=-3, kbps=64)
 def sleeves(c): return [flt(s, 'high', 500) for s in swells('rustle', 0, 90, c, .25)]
 def foe_run(): tread('foe_run', [('paving_run', .4, 25.4, 14)], ('soil', 24, 38.6), -19.1, .3, .22, .7, (sleeves, .22))
@@ -60,7 +60,7 @@ def foe_run_soft(): tread('foe_run_soft', [('path_run', .4, 38, 14)], ('soil', 2
 def breath_hard():
     """In and out again, the same man as in `breath`."""
     x = flt(load(get('gasp'), 1), 'high', 90); x = x + 1.8 * mid(x, 160, 1100) - .55 * flt(x, 'high', 3500, 1); T = []
-    for a, b in ((18.62, 20.08), (20.12, 21.7), (21.78, 23.66), (23.72, 25.46), (25.5, 27.2)): T.append(peak(fade(x[n(a):n(b)], .07, .16)))
+    for a, b in ((18.62, 20.08), (20.12, 21.7), (21.78, 23.66), (23.72, 25.46), (25.5, 27.2)): T.append(peak(fade(gate(x[n(a):n(b)], 1.1, .06), .07, .16)))
     put('breath_hard', T, -18.1, [], ceil=-3, kbps=80)
 def own_haul(): put('own_haul', [stack((0, a), (.02, 2 * flt(b, 'low', 1300, 1))) for a, b in zip(swells('jacket_b', 26, 69, 7, .62, 90, apart=.5, deep=.6, before=.18), swells('heavy_cloth', 0, 18, 7, .6, 110, apart=.4, deep=.8, before=.18))], -25.1, [], ceil=-3, kbps=80)
 def foe_step_soft(): tread('foe_step_soft', [('dirt_road', .3, 49.5, 14)], ('soil', 1, 24), -22.1, .36, .7, 1.7, (sleeves, .16), 260, .2, ('concrete', .3, 59))
@@ -74,6 +74,7 @@ def drop(name, grit, step, lu=-20.1):
 def boots_(k, a, b, g, gap): _, on = feet(get(k), a, b); P = pick(on, 14, .28); return lambda i: [(0, cut(k, P[i][0], .26, 60, g=g, b=.18)), (gap + .012 * (i % 3), cut(k, P[i + 7][0], .26, 60, g=g * .75, b=.18))]
 def own_drop(): drop('own_drop', .3, boots_('paving_run', .4, 25.4, .8, .04))
 def own_drop_soft(): drop('own_drop_soft', .8, boots_('boots', 17.5, 30.7, .7, .045))
+def own_drop_wood(): drop('own_drop_wood', .05, boots_('wood_run', .3, 20, 1.5, .045))
 CATCH = (.27, .87, 1.56, 2.28, 3.01, 3.6, 4.39, 5.12, 5.84)
 PADS = (.12, 1.26, 2.43, 3.54)
 def block():
@@ -81,10 +82,10 @@ def block():
     put('block', [stack((0, cut('catch', t, .32, 70, g=.7, a=.001, b=.2)), (.002, cut('pads', PADS[i % 4], .26, 40, 900, g=.9, a=.0015, b=.2, rate=(1, .92, 1.07)[i % 3])), (.004, cut('pads', PADS[(i + 1) % 4], .1, 1500, g=.22, a=.001, b=.07))) for i, t in enumerate(CATCH)], -13.6, [], ceil=-1, kbps=80)
 def parry():
     """An open hand turns the blow aside: skin first, then the sleeve that slides past."""
-    put('parry', [stack((0, cut('slap', t, .16, 120, 18000, a=.0008, b=.1, rate=r)), (0, cut('pads', PADS[i % 4], .14, 60, 700, g=.55, a=.001, b=.1, rate=1.15)), (.015, cut('catch', CATCH[i], .26, 350, g=.35, a=.01, b=.18))) for i, (t, r) in enumerate(((.06, 1), (.97, 1), (1.89, 1), (2.85, 1), (4.08, 1), (4.98, 1), (6.53, 1), (8.09, 1), (2.85, .9)))], -13.9, [], ceil=-1, kbps=80)
+    put('parry', [stack((0, cut('slap', t, .16, 120, 18000, a=.0008, b=.1, rate=r)), (0, cut('pads', PADS[i % 4], .14, 60, 700, g=.34, a=.001, b=.1, rate=1.15)), (.015, cut('catch', CATCH[i], .26, 350, g=.16, a=.01, b=.18))) for i, (t, r) in enumerate(((.06, 1), (.97, 1), (1.89, 1), (2.85, 1), (4.08, 1), (4.98, 1), (6.53, 1), (8.09, 1), (2.85, .9)))], -13.9, [], ceil=-1, kbps=80)
 
 
-USED = dict(swing=('stick_a', 'stick_b', 'shirt'), cloth=('rustle',), cloth_big=('heavy_cloth', 'wild_cloth'), own_hand=('wall', 'soil'), heart=('heartbeat',), foe_run=('paving_run', 'soil', 'rustle'), foe_run_soft=('path_run', 'soil', 'concrete_run', 'rustle'), breath_hard=('gasp',), own_haul=('jacket_b', 'heavy_cloth'), foe_step_soft=('dirt_road', 'soil', 'concrete', 'rustle'), own_drop=('jumps', 'land_b', 'land_c', 'paving_run', 'soil'), own_drop_soft=('jumps', 'land_b', 'land_c', 'boots', 'soil'), block=('catch', 'pads'), parry=('slap', 'pads', 'catch'), foe_step=('concrete', 'soil', 'rustle'))
+USED = dict(swing=('stick_a', 'stick_b', 'shirt'), cloth=('rustle',), cloth_big=('heavy_cloth', 'wild_cloth'), own_hand=('wall', 'slap', 'soil'), heart=('heartbeat',), foe_run=('paving_run', 'soil', 'rustle'), foe_run_soft=('path_run', 'soil', 'concrete_run', 'rustle'), breath_hard=('gasp',), own_haul=('jacket_b', 'heavy_cloth'), foe_step_soft=('dirt_road', 'soil', 'concrete', 'rustle'), own_drop=('jumps', 'land_b', 'land_c', 'paving_run', 'soil'), own_drop_wood=('jumps', 'land_b', 'land_c', 'wood_run', 'soil'), own_drop_soft=('jumps', 'land_b', 'land_c', 'boots', 'soil'), block=('catch', 'pads'), parry=('slap', 'pads', 'catch'), foe_step=('concrete', 'soil', 'rustle'))
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()

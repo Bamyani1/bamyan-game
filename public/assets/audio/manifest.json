@@ -252,7 +252,7 @@
 "own_ak_work":{"slot":0.211995,"takes":6},
 "own_drop":{"slot":0.461995,"takes":7},
 "own_drop_soft":{"slot":0.461995,"takes":7},
-"own_drop_wood":{"slot":0.401995,"takes":5},
+"own_drop_wood":{"slot":0.461995,"takes":7},
 "own_hand":{"slot":0.293991,"takes":9},
 "own_haul":{"slot":0.655646,"takes":7},
 "own_hit":{"slot":0.141995,"takes":4},
