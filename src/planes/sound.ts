@@ -36,7 +36,7 @@ export class Engine {
     this.put('plane_idle', 0.8 * up * (1 - ss(r, 800, 1080)) * out, r / 720);
     this.put('plane_low', 0.8 * ss(r, 800, 1080) * (1 - ss(r, 1450, 1950)) * out, r / 1170);
     this.put('plane_run', 0.9 * ss(r, 1450, 1950) * full * out, r / 2275);
-    this.put('plane_in', 0.85 * ss(r, 800, 1900) * full * this.seat, 0.35 + (0.65 * r) / 2350);
+    this.put('plane_in', 0.85 * ss(r, 800, 1900) * full * this.seat, r / 2350);
     this.put('wind_high', Math.min(0.9, (V / 62) ** 2 * (0.75 - 0.35 * this.seat)), 0.85 + V / 160);
     this.put('plane_horn', 0.5 * ss(f.warn, 0.3, 0.8) * (f.rolling ? 0 : 1), 0.97 + 0.05 * f.warn);
   }
