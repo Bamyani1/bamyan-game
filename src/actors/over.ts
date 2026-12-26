@@ -235,7 +235,7 @@ export class Climb {
     }
     this.led += dt;
     this.mine = true;
-    r.bend = Math.max(r.bend, this.high ? 0.8 * part(u, 0.34, 0.6) * (1 - part(u, 0.74, 0.96)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)));
+    r.bow(this.high ? 0.8 * part(u, 0.34, 0.6) * (1 - part(u, 0.74, 0.96)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)));
     return true;
   }
   /** where a foot comes down in the end */ private land(side: number, ahead: number, out: THREE.Vector3) {
