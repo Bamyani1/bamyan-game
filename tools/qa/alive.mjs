@@ -24,6 +24,8 @@ function stage() {
     hide: { secs: 14, every: 20, views: ['body'], shots: [6, 13], set: () => { quiet(); street(...HERE); }, hands: plan([[0.3, 'KeyC'], [0.4, '']]) },
     /** C held: he sits down on the ground; C again and he gets up and walks on */
     sit: { secs: 9.5, every: 10, views: ['side', 'body'], shots: [4], set: () => { quiet(); street(...HERE); }, hands: plan([[0.5, 'KeyC'], [2, ''], [5, 'KeyC'], [5.1, ''], [7.6, 'KeyW']]) },
+    /** another man sits down on the ground, and gets up */
+    other: { secs: 7, every: 10, views: ['him'], set: () => { quiet(); street(...HERE); S.other.him = man(3, 0.6, { name: 'Karim' }); S.other.him.yaw += 1.2; }, hands: (s, i) => { const m = S.other.him; if (i === 60) void m.play('sit_ground', { loop: true }); if (i === 240) void m.play(null); } },
     /** he sits down on a rope bed with a view, and gets up again; he walks there from the side */
     seat: { secs: 10, every: 10, views: ['side', 'body'], shots: [5], set: async () => { quiet(); const L = g.missions.life, a = L.acts.find((q) => q.info.id === 'seat_park'), s = a.find(); at(s.x + 1.1, s.z + 0.8, s.yaw + 1); await sleep(0.1); S.seat.a = a; S.seat.L = L; },
       hands: plan([[6.2, 'KeyX'], [6.3, ''], [8.6, 'KeyW'], [9.6, '']], (s, i) => { if (i === 20) { if (!S.seat.a.root) console.error('no seat here'); S.seat.L.start(S.seat.a); } }) },
@@ -55,6 +57,7 @@ function stage() {
   const VIEW = {
     face: { w: 280, h: 280, set(c) { P.rig.bone('Head', v); const y = P.root.rotation.y + 0.38; c.fov = 15; c.position.set(v.x + Math.sin(y) * 1.5, v.y + 0.04, v.z + Math.cos(y) * 1.5); c.lookAt(v.x, v.y + 0.02, v.z); } },
     body: { w: 270, h: 360, set(c) { const b = P.root.position, y = P.root.rotation.y + 0.85; c.fov = 28; c.position.set(b.x + Math.sin(y) * 4.4, b.y + 1.2, b.z + Math.cos(y) * 4.4); c.lookAt(b.x, b.y + 0.93, b.z); } },
+    him: { w: 270, h: 320, set(c) { const m = S.other.him, b = m.position, y = m.yaw + 1.3; c.fov = 28; c.position.set(b.x + Math.sin(y) * 4.2, b.y + 0.9, b.z + Math.cos(y) * 4.2); c.lookAt(b.x, b.y + 0.72, b.z); } },
     side: { w: 270, h: 320, set(c) { const b = P.root.position, y = P.root.rotation.y + 1.5; c.fov = 28; c.position.set(b.x + Math.sin(y) * 4.2, b.y + 0.9, b.z + Math.cos(y) * 4.2); c.lookAt(b.x, b.y + 0.72, b.z); } },
     hands: { w: 320, h: 280, set(c) { P.rig.bone('Spine1', v); const y = P.root.rotation.y + 0.3; c.fov = 24; c.position.set(v.x + Math.sin(y) * 1.9, v.y + 0.1, v.z + Math.cos(y) * 1.9); c.lookAt(v.x, v.y - 0.08, v.z); } },
     play: { w: 400, h: 225, set: null },
