@@ -26,11 +26,11 @@
  "characters": {
   "hero": {
    "file": "hero.glb",
-   "triangles": 37565,
+   "triangles": 40867,
    "height": 1.764,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 2460,
+   "sizeKB": 2488,
    "lod1": {
     "file": "hero_lod1.glb",
     "triangles": 2450,
@@ -648,17 +648,108 @@
     "sizeKB": 46
    }
   },
+  "enemy/c_coat_guard": {
+   "file": "enemy/c_coat_guard.glb",
+   "triangles": 12406,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 690,
+   "lod1": {
+    "file": "enemy/c_coat_guard_lod1.glb",
+    "triangles": 1421,
+    "sizeKB": 74
+   }
+  },
+  "enemy/c_plain_run": {
+   "file": "enemy/c_plain_run.glb",
+   "triangles": 12346,
+   "height": 1.62,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 435,
+   "lod1": {
+    "file": "enemy/c_plain_run_lod1.glb",
+    "triangles": 1758,
+    "sizeKB": 74
+   }
+  },
+  "enemy/c_chapan_long": {
+   "file": "enemy/c_chapan_long.glb",
+   "triangles": 12819,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 562,
+   "lod1": {
+    "file": "enemy/c_chapan_long_lod1.glb",
+    "triangles": 1835,
+    "sizeKB": 78
+   }
+  },
+  "heads/h_enayat": {
+   "file": "heads/h_enayat.glb",
+   "triangles": 3246,
+   "height": 1.757,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 307,
+   "lod1": {
+    "file": "heads/h_enayat_lod1.glb",
+    "triangles": 555,
+    "sizeKB": 40
+   }
+  },
+  "heads/h_qader": {
+   "file": "heads/h_qader.glb",
+   "triangles": 7189,
+   "height": 1.769,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 489,
+   "lod1": {
+    "file": "heads/h_qader_lod1.glb",
+    "triangles": 675,
+    "sizeKB": 44
+   }
+  },
+  "friends/c_plain_kaka": {
+   "file": "friends/c_plain_kaka.glb",
+   "triangles": 28204,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 792,
+   "lod1": {
+    "file": "friends/c_plain_kaka_lod1.glb",
+    "triangles": 1929,
+    "sizeKB": 58
+   }
+  },
+  "friends/c_plain_latif": {
+   "file": "friends/c_plain_latif.glb",
+   "triangles": 23568,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 1168,
+   "lod1": {
+    "file": "friends/c_plain_latif_lod1.glb",
+    "triangles": 1669,
+    "sizeKB": 49
+   }
+  },
   "jan": {
    "file": "jan.glb",
-   "triangles": 71558,
-   "sizeKB": 5213,
+   "triangles": 76590,
+   "sizeKB": 4476,
    "height": 1.764,
    "rigScale": 1,
    "materials": 4,
    "lod1": {
     "file": "jan_lod1.glb",
-    "triangles": 6349,
-    "sizeKB": 283
+    "triangles": 6530,
+    "sizeKB": 261
    }
   }
  },

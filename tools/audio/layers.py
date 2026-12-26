@@ -69,12 +69,9 @@ def gun(name, near, far, tail, lu=-13, body=.42, low=1.0, sub=None, nmax=7, nf=4
     out(f'gun_{name}_tail', [bit(k, t + .035, 2.3, 60, 6000, low, a=.05, b=2.0) for k, t in pick(tail, nt)], lu - 7, tail, ceil=-4, kbps=56)
 
 
-def gun_auto(): gun('auto', ['g_C_42', 'g_C_28'], ['g_C_17', 'g_C_23', 'g_C_24'], ['g_C_31', 'g_C_37', 'g_C_38'], body=.34)
-def gun_rifle(): gun('rifle', ['g_M_22', 'g_M_21'], ['g_M_23', 'g_M_25'], ['g_M_24', 'g_M_26'], body=.55)
 def gun_long(): gun('long', ['g_W_28', 'g_W_29', 'g_W_26'], ['g_W_23', 'g_W_25'], ['g_W_22', 'g_W_24'], body=.55)
 def gun_pistol(): gun('pistol', ['g_X_40', 'g_X_41'], ['g_X_31', 'g_X_33'], ['g_X_30', 'g_X_32'], -14, .36)
 def gun_shotgun(): gun('shotgun', ['g_K_21', 'g_K_19', 'g_K_22'], ['g_K_16', 'g_K_18'], ['g_K_15', 'g_K_17'], body=.55)
-def gun_machine(): gun('machine', ['g_M_20', 'g_M_22'], ['g_M_23', 'g_M_25'], ['g_M_24', 'g_M_26'], body=.3, low=1.07)
 def gun_heavy(): gun('heavy', ['g_M_22', 'g_W_28'], ['g_M_25', 'g_W_25'], ['g_M_26', 'g_W_24'], -12, .5, .72, sub='ex10')
 
 
@@ -149,7 +146,6 @@ def bullet_water(): a = onsets('bul3', 200, 12000, .8, 12, 16); out('bullet_wate
 def bullet_cloth(): a = grains('padhits', 100, 9000, .4); out('bullet_cloth', [bit('padhits', a[i % len(a)], .18, 200, 7000, 1.3, a=.001) for i in range(5)], -23, ['padhits'])
 def bullet_body(): a = grains('softpunch', 60, 3000, .3); out('bullet_body', [bit('softpunch', a[i % len(a)], .24, 60, 1800, 1.1, a=.001) for i in range(6)], -21, ['softpunch'])
 def bullet_glass(): a = onsets('glass1', 1000, 16000, 1.5, 14, 14); out('bullet_glass', [bit('glass1', t, .9, 300, 17000, b=.6, a=.0008) for t in a[:6]], -20, ['glass1'])
-def glass_break(): a = onsets('glass3', 300, 16000, 1.2, 12, 14); out('glass_break', [bit('glass3', t, 1.4, 150, 17000, b=.9, a=.001) for t in a[:3]], -18, ['glass3'])
 def bullet_leaves(): out('bullet_leaves', [bit('splint', t, .22, 1500, 14000, 1.6, a=.002, clean=1) for t in grains('splint', 1500, 14000, .3)[:6]], -25, ['splint'])
 
 
@@ -160,9 +156,7 @@ def bullet_by():
 
 
 # ---------- blasts ----------
-def blast(): out('blast', [stack((0, bit(k, t, 3.2, 28, 14000, r, a=.001, b=2.6)), (.25, bit(d, q, 2.6, 250, 9000, 1, .16, a=.2, b=1.8))) for k, t, r, d, q in (('ex10', 3.19, .9, 'deb1', 1), ('ex10', 9.76, .95, 'deb1', 9), ('ex10', 24.68, .88, 'deb1', 18), ('ex13', 19.98, .95, 'deb1', 13))], -11, ['ex10', 'ex13', 'deb1'], kbps=96)
 def blast_small(): ev = onsets('ex7', 60, 12000, 1.2, 14, 14); out('blast_small', [stack((0, bit('ex7', t, 1.7, 40, 15000, 1.08, a=.0008, b=1.4)), (.1, bit('deb1', 2 + 3 * i, 1.5, 500, 11000, 1.1, .16, a=.1))) for i, t in enumerate(ev[:5])], -12.5, ['ex7', 'deb1'], kbps=88)
-def blast_far(): out('blast_far', [bit(k, t, 3.4, 28, 1400, .92, a=.01, b=2.8) for k, t in (('ex14', .45), ('ex14', 6.7), ('ex6', 2.07))], -15, ['ex14', 'ex6'], kbps=56)
 def pin(): hand('pin', [('g_X_15', .6, .25), ('g_X_17', 1.1, .25)], -28, lo=700)
 def grenade_bounce(): a = grains('dropob', 150, 9000, .2); out('grenade_bounce', [bit('dropob', a[i % len(a)], .22, 200, 9000, 1.1, a=.001) for i in range(5)], -23, ['dropob'])
 def tyre_burst(): t = onsets('tblow', 60, 15000, .5, 10, 14)[0]; out('tyre_burst', [bit('tblow', t, 1.1, 50, 14000, a=.0008, b=.8), bit('tblow', t, 1.0, 50, 14000, 1.12, a=.0008, b=.8)], -16, ['tblow'])
@@ -190,22 +184,16 @@ def walk(name, parts, lu, heel=.35, grit=None, sec=.36, lo=90, hi=14000, clean=1
 
 
 ROLL = [1.1, 3.3, 5.4, 7.7, 9.6, 12.2, 14.1, 16.7, 19.2]
-def step_dirt(): walk('step_dirt', [('dirt1', .5, 24, 9), ('dirt3', .3, 10, 5), ('dirtjog', .5, 17, 4)], -25.5, .45, ('climb', ROLL, .14, 900))
 def step_gravel(): walk('step_gravel', [('gravel1', 14, 64, 10), ('gravel3', 1, 41, 8)], -26, .3)
-def step_asphalt(): walk('step_asphalt', [('pave1', .5, 16.5, 7), ('outside2', .5, 32, 7)], -25.5, .3, sec=.3)
 def step_rock(): walk('step_rock', [('stone', .5, 34.5, 14)], -25.7, .35, ('climb', ROLL, .2, 1200), .32)
 def step_wood(): walk('step_wood', [('wood1', .2, 7.8, 5), ('wood3', .5, 25.5, 9)], -25.5, .55, sec=.36, lo=60)
 def step_mud(): walk('step_mud', [('mud', 7, 33, 14)], -25.5, .4, sec=.42, lo=80, hi=3800)
-def run_dirt(): walk('run_dirt', [('dirtrun', 4.8, 10.3, 7), ('dirtjog', .5, 17, 7)], -23.5, .7, ('climb', [t + 20 for t in ROLL], .3, 800), .3)
 def run_gravel(): walk('run_gravel', [('gravelrun', .4, 14, 8), ('sq2', .4, 14, 5)], -24, .55, sec=.3)
 def run_rock(): walk('run_rock', [('hard1', .5, 14, 7), ('stone', .5, 34.5, 5)], -24, .6, ('climb', [t + 20 for t in ROLL], .3, 1000), .3)
-def run_asphalt(): walk('run_asphalt', [('hard1', .5, 14, 7), ('pave1', .5, 16.5, 6)], -24, .55, sec=.28)
 def run_water(): walk('run_water', [('water2', 3.3, 11.5, 9)], -23, .3, sec=.42, lo=80, clean=.8)
 def scuff(): out('scuff', [bit('sq1', t, .5, 300, 13000, a=.05, b=.35, clean=1) for t, _ in spots('sq1', 2, 36, 7, .8, 300, 9000, .4)], -27, ['sq1'], -4)
 def land(): H = spots('muffled', .5, 21, 6, .25, 45, 2600); D = spots('dirt1', .5, 24, 6); out('land', [stack((0, bit('softpunch', S[0], .3, 40, 900, .8, .8, a=.002)), (0, bit('dirt1', D[i][0], .34, 90, 12000, .92, 1, a=.002, lead=.012)), (.05, bit('dirt1', D[(i + 2) % 6][0], .3, 120, 12000, 1.05, .5, a=.003)), (.02, bit('clo4', 4.2 + i * 2.6, .4, 300, 11000, 1, .4, a=.01, clean=1)), (.08, bit('climb', ROLL[i], .5, 900, 13000, 1, .3, a=.03))) for i, S in enumerate(spots('softpunch', .3, 11, 6, .4, 60, 3000))], -21, ['softpunch', 'dirt1', 'clo4', 'climb'])
 def land_hard(): F = [('falldirt', 1), ('fallgravel', 1), ('jump1', 2)]; T = [(k, t) for k, c in F for t, _ in spots(k, 0, len(src(k)) / SR, c, .8, 60, 7000, .5)]; P = spots('softpunch', .3, 11, 4, .4, 60, 3000); out('land_hard', [stack((0, bit('softpunch', P[i][0], .4, 35, 700, .62, 1.1, a=.002)), (0, bit(k, t, .8, 50, 12000, .95, 1, a=.002, lead=.012)), (.1, bit('deb1', 3 + 3 * i, .8, 700, 12000, 1.1, .3, a=.05))) for i, (k, t) in enumerate(T)], -18.5, ['softpunch', 'falldirt', 'fallgravel', 'jump1', 'deb1'])
-def cloth(): out('cloth', [bit(k, t, .34, 250, 13000, 1, a=.06, b=.2, clean=1.1) for k, t in [('clo4', t) for t in (.6, 4.1, 7.0, 10.9, 14.6, 17.6, 20.2)] + [('clo3', t) for t in (11.6, 14.2, 19.5, 28.2)]], -30, ['clo4', 'clo3'], -8)
-def cloth_big(): out('cloth_big', [bit(k, t, .8, 150, 13000, a=.08, b=.5, clean=1.1) for k, t in (('clo5', 2), ('clo5', 14.5), ('clo5', 11), ('clo6', 6.1), ('clo6', 13), ('clo6', 19.8))], -26, ['clo5', 'clo6'], -5)
 def gear(): out('gear', [bit('leath', t, .32, 250, 13000, a=.01, b=.2, clean=1.1) for t, _ in spots('leath', 1, 41, 8, .5, 300, 9000, .25)], -31, ['leath'], -8)
 def sack(): out('sack', [stack((0, bit('canvas', t, .5, 60, 11000, a=.004, clean=1)), (0, bit('softpunch', P[0], .25, 45, 600, .8, .6, a=.003))) for (t, _), P in zip(spots('canvas', 1, 40, 5, .8, 100, 8000, .4), spots('softpunch', .3, 11, 5, .4, 60, 3000))], -22, ['canvas', 'softpunch'])
 def pickup(): out('pickup', [stack((0, bit('canvas', t, .3, 250, 12000, a=.02, g=.8, clean=1)), (.06, bit('gunhand', q[0], .16, 400, 9000, 1.1, .35, a=.003, clean=1.2))) for (t, _), q in zip(spots('canvas', 1, 40, 5, .6, 300, 9000, .3), spots('gunhand', 1, 25, 5, .4, 400, 9000))], -26, ['canvas', 'gunhand'], -4)
@@ -213,10 +201,6 @@ def sherd(): out('sherd', [bit('pott', t, .7, 500, 16000, a=.001, clean=1) for t
 
 
 # ---------- fists: the blow is a deep thud, skin and cloth at once ----------
-def hit(): A = spots('punchhits', 0, 36, 10, .35, 60, 8000); B = spots('softpunch', .3, 11, 8, .4, 60, 3000); C = spots('slaploud', .3, 24, 8, .4, 200, 9000); out('hit', [stack((0, bit('punchhits', A[i][0], .34, 60, 12000, 1, 1, a=.001)), (0, bit('softpunch', B[i % 8][0], .3, 38, 420, .72, .95, a=.002)), (.003, bit('slaploud', C[i % 8][0], .12, 700, 13000, 1, .32, a=.001)), (.02, bit('clo4', 1 + i * 2.3, .3, 400, 11000, 1, .22, a=.01, clean=1))) for i in range(10)], -18, ['punchhits', 'softpunch', 'slaploud', 'clo4'])
-def hit_hard(): A = spots('punchshort', .3, 15.5, 6, .4, 60, 8000); B = spots('softpunch', .3, 11, 6, .4, 60, 3000); W = spots('tapes', .1, 6.5, 4, .4, 100, 8000); out('hit_hard', [stack((0, bit('punchshort', A[i][0], .4, 50, 13000, .9, 1, a=.001)), (0, bit('softpunch', B[i][0], .45, 32, 300, .55, 1.2, a=.002)), (.004, bit('tapes', W[i % 4][0], .1, 500, 9000, 1.5, .28, a=.001)), (.03, bit('clo5', 2 + i * 2.8, .5, 300, 11000, 1, .3, a=.02, clean=1))) for i in range(6)], -16.5, ['punchshort', 'softpunch', 'tapes', 'clo5'])
-def swing(): W = spots('swordwh', 2, 21.5, 8, .5, 160, 2400); out('swing', [stack((0, bit('swordwh', W[i][0], .26, 160, 5000, .85, 1, a=.06, b=.12, lead=.09)), (.02, bit('clo4', 1 + i * 2.9, .24, 500, 11000, 1.1, .4, a=.04, clean=1))) for i in range(8)], -26, ['swordwh', 'clo4'], -3)
-def block(): A = spots('padhits', 1, 14, 5, .4, 70, 5000) + spots('softpunch', .3, 11, 4, .4, 60, 3000); out('block', [stack((0, bit('padhits' if i < 5 else 'softpunch', t, .26, 60, 6500, 1, 1, a=.001)), (0, bit('clo4', 2 + i * 2.4, .28, 400, 11000, 1, .4, a=.004, clean=1))) for i, (t, _) in enumerate(A)], -21, ['padhits', 'softpunch', 'clo4'])
 
 
 # ---------- the men themselves: effort and pain, no words ----------
@@ -234,9 +218,6 @@ def voices(key, a, b, count, sec, apart=.35, lo=150, hi=9000):
 
 
 def men(name, parts, lu, sec, rate=1.0): T = [(k, *v) for k, a, b, c in parts for v in voices(k, a, b, c, sec)]; out(name, [bit(k, t - .02, d / rate + .12, 90, 11000, rate, a=.012, b=.1, clean=1) for k, t, d in T], lu, [p[0] for p in parts], -3)
-def grunt(): men('grunt', [('grunt4', 1.2, 16, 5), ('grunt8', 7, 15.6, 5)], -24, .32)
-def hurt(): men('hurt', [('grunt1', .2, 9.8, 6), ('grunt6', 1.5, 18.5, 3)], -21, .75)
-def breath(): T = voices('breath1', 1.2, 48, 8, 1.1, lo=300); out('breath', [bit('breath1', t - .03, d + .1, 250, 9000, a=.05, b=.12, clean=1) for t, d in T], -31, ['breath1'], -8)
 
 
 
@@ -292,7 +273,6 @@ def eng_twostroke_2(): real.motor('eng_twostroke_2', 'moto1', 40, 50, 78.5, 4710
 
 
 # ---------- wind and dry grass ----------
-def wind(): loop('wind', -26, 22, [('gwsteady', 11.5, 60, 9000, 1)], 2.5, 96, .5, 24)
 def wind_high(): loop('wind_high', -24, 20, [('warctic', 6, 80, 11000, 1), ('gwdes', 8, 60, 6000, .5)], 2.5, 96, .4, 26)
 def gust(): loop('gust', -26, 24, [('gwblow', 6, 60, 12000, 1)], 2.5, 96, 0, 27)
 def wheat(): loop('wheat', -28, 14, [('hgrass', .6, 900, 10000, 1), ('gwlight', 8, 500, 9000, .5)], 2, 80, .85, 2.3)
@@ -354,9 +334,6 @@ def speaker_off(): out('speaker_off', [stack((0, bit('stat', t, .2, 450, 3600, g
 # ---------- a fight around him: men who call out without words, and his own body ----------
 def call(): c = 'act_cattle2'; at('call', -22, [(c, a - .02, b - a + .12) for a, b in ((.16, .58), (1.58, 1.94), (5.28, 5.6), (9.76, 10.14), (10.82, 11.2), (11.34, 11.66), (15.3, 15.64), (16.18, 16.56), (17.94, 18.3), (20.72, 21.1))], -3, lo=130, hi=9000, a=.008)
 def call_long(): at('call_long', -22, [('act_cattle', 7.34, .56), ('act_cattle', 8.9, .72), ('act_cattle', 10.26, .8), ('act_men', 7.55, 1.2)], -3, lo=130, hi=8000, a=.01)
-def call_hurt(): at('call_hurt', -22, [('act_groan', .4, .5), ('act_groan', 2.9, 1.0), ('act_groan', 9.54, .95), ('act_pain', 13.52, .5), ('act_pain', 17.24, .55), ('act_grunts', 3.22, .5), ('act_mgrunt', 2.0, .7)], -3, lo=110, hi=8000, a=.01)
-def heart(): out('heart', [bit('act_heart', t, .62, 28, 260, a=.012, b=.15, lead=.02, clean=1) for t in (.74, 1.8, 3.96, 5.02, 7.16)], -20, ['act_heart'], -4)
-def breath_hard(): out('breath_hard', [bit('act_puff', t, d, 250, 8000, a=.08, b=.25, lead=0, clean=1.1) for t, d in ((5.36, 1.4), (6.76, 1.6), (2.9, 1.1), (1.74, 1.2))], -28, ['act_puff'], -6)
 
 if __name__ == '__main__':
     F = {k: f for k, f in list(globals().items()) if callable(f) and k != 'stack' and getattr(f, '__module__', '') == '__main__' and f.__code__.co_argcount == 0}

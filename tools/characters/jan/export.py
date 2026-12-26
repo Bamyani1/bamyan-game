@@ -26,22 +26,21 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt
 from scipy.spatial import cKDTree
 
-import head as heads, poses, wear
+import head as heads, poses, skin, wear
 
 START = time.time()
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 gl = lambda p: np.c_[p[:, 0], p[:, 2], -p[:, 1]]
-CLOTH, SKIN, HARD, EYE = 0, 1, 2, 4
+CLOTH, SKIN, HARD, EYE, ROLL, MASK = 0, 1, 2, 4, 5, 6  # the same numbers as in src/actors/look/shade.ts and jan.ts
 """Key: triangles near, picture it is baked into, how much finer than the rest there, kind of surface, triangles far away."""
 BUDGET = {
     'wool': (8200, 'cloth', 1, CLOTH, 1500), 'leather': (700, 'cloth', 1, HARD, 100), 'horn': (500, 'cloth', 1.4, HARD, 0), 'trousers': (5000, 'cloth', 1, CLOTH, 900), 'shirt': (900, 'cloth', .8, CLOTH, 80),
-    'scarf': (2000, 'cloth', 1.2, CLOTH, 200), 'scarffront': (2200, 'cloth', 1.4, CLOTH, 200), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (3000, 'cloth', 1.4, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0),
+    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (3000, 'cloth', 1.4, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0),
     'bootleather': (3400, 'gear', 1, HARD, 420), 'dark': (500, 'gear', .8, HARD, 0), 'rubber': (1300, 'gear', .8, HARD, 200), 'brass': (700, 'gear', 1, HARD, 0), 'lace': (1500, 'gear', 1, HARD, 0),
     'canvas': (3000, 'gear', 1, CLOTH, 520), 'base': (250, 'gear', 1, CLOTH, 60), 'webbing': (1500, 'gear', 1, CLOTH, 160), 'strap': (700, 'gear', 1, CLOTH, 140), 'zip': (300, 'gear', 1.2, HARD, 0), 'cream': (40, 'gear', 1.2, CLOTH, 0), 'plastic': (450, 'gear', 1, HARD, 0), 'steel': (220, 'gear', 1, HARD, 60), 'rope': (900, 'gear', 1, CLOTH, 120),
     'skin': (0, 'head', 1, SKIN, 900), 'cap': (0, '', 1, HARD, 500),
 }
 SIZE = dict(head=2048, cloth=2048, gear=1024, far=1024)
-BOX = ('wool', 'leather', 'bootleather', 'dark', 'base', 'cream', 'hand')
 """Joints of the game and the parts of the face of MakeHuman that move with them (weights.default.json, CC0)."""
 FACE = {'MJaw': 'jaw', 'MBottomLip': 'oris01', 'MUpperLip': 'oris05', 'MMouth': ''}
 for s in 'LR': FACE |= {f'{s}MouthBottom': f'oris07.{s}', f'{s}Upperlip': f'oris03.{s}', f'{s}MouthCorner': f'levator05.{s}', f'{s}Caninus': f'levator06.{s}', f'{s}Cheek': f'risorius03.{s}', f'{s}EyeBlinkTop': f'orbicularis03.{s}', f'{s}EyeBlinkBottom': f'orbicularis04.{s}'}
@@ -57,6 +56,7 @@ def looks():
     text = re.search(r'const LOOK[^=]*= \{(.*?)\n\};', open(a.look or f'{HERE}/look_page.ts').read(), re.S).group(1)
     text = re.sub(r'0x([0-9a-fA-F]+)', lambda m: str(int(m.group(1), 16)), re.sub(r"'", '"', text))
     L = json.loads('{' + re.sub(r'(\w+):', r'"\1":', text).strip().rstrip(',') + '}')
+    L['scarfroll'] = dict(L['scarf'])
     for k, s in L.items():  # a picture that nobody has made yet: the plain colour, for skin the one of the hands so far
         for p in ('map', 'nor', 'rmap'):
             if p in s and not found(s[p] if '.' in s[p] else s[p] + '.jpg'):
@@ -98,11 +98,10 @@ def pieces(D, look):
             if m in ('hair', 'brow', 'flat'): continue  # flat: the sheet a picture was laid on, not a piece
             for x in L:
                 key = {('boots', 'leather'): 'bootleather', ('trousers', 'cotton'): 'trousers', ('shirt', 'jersey'): 'shirt'}.get((part, m), m)
-                key = 'scarffront' if key == 'scarf' and x.name != 'roll' else 'hand' if key == 'skin' and x.name == 'hands' else key
+                key = {'roll': 'scarfroll', 'mask': 'scarfup'}.get(x.name, key) if key == 'scarf' else 'hand' if key == 'skin' and x.name == 'hands' else key
                 F, uv = [], []; q = x.points
                 for i, f in enumerate(x.faces):
-                    if key in BOX and 'size' in look.get(key, {}): c = q[f]; n = np.abs(np.cross(c[1] - c[0], c[2] - c[0]) + np.cross(c[2] - c[0], c[-1] - c[0])); t = c[:, [(1, 2), (0, 2), (0, 1)][int(n.argmax())]]
-                    else: t = np.zeros((len(f), 2)) if x.uv is None else x.uv[i] * ([.16, 1] if key == 'shirt' else 1)
+                    t = np.zeros((len(f), 2)) if x.uv is None else x.uv[i]
                     for j in range(1, len(f) - 1): F.append((f[0], f[j], f[j + 1])); uv.append((t[0], t[j], t[j + 1]))
                 G.setdefault(key, []).append(Mesh(q, F, None, np.array(uv, float), x.weights, getattr(x, 'colour', None)))
     return {k: join(v) for k, v in G.items()}
@@ -119,7 +118,10 @@ def face_weights(suit):
     for s, x0 in (('L', 1), ('R', -1)):
         i, w = np.array(L[f'oculi01.{s}'], float).T; i = i.astype(int); x = suit.points[i, 0] * x0; o = np.clip((x - .018) / .022, 0, 1); m = np.clip(1 - x / .012, 0, 1); q = lambda k: next(j for j, y in enumerate(N) if y.endswith(k))
         f[i, q(s + 'OuterEyebrow')] += w * o; f[i, q(s + 'InnerEyebrow')] += w * (1 - o) * (1 - m); f[i, q('MMiddleEyebrow')] += w * (1 - o) * m
-    f /= np.maximum(all_, 1e-9)[:, None]; f *= np.clip(1 / np.maximum(f.sum(1), 1e-9), 0, 1)[:, None]
+    f /= np.maximum(all_, 1e-9)[:, None]
+    for s, pair in skin.blink(skin.Head(f'{a.work}/body.npz', f'{a.work}/face3.npz', 16)).items():  # his own lids: they just close with the blink of the game
+        for k, w in zip(('Top', 'Bottom'), pair): j = N.index(f'{s}EyeBlink{k}'); f[:, j] = 0; f[:len(w), j] = w
+    f *= np.clip(1 / np.maximum(f.sum(1), 1e-9), 0, 1)[:, None]
     suit.weights = W * (1 - f.sum(1, keepdims=True)) + f
 
 
@@ -137,16 +139,16 @@ def tuck(under, over, gap=.004):
 
 def unseen(G, look, rays=22):
     """Drops what nobody ever sees: from both sides of every point some rays must get away, in any of the poses."""
-    keys = [k for k in G if k != 'eye']; free = {k: np.zeros(len(G[k].P)) for k in keys}; far = around(rays, 3)
-    for name, T in look.items():
-        P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
+    free = {k: np.zeros(len(G[k].P)) for k in G if k != 'eye'}; far = around(rays, 3)
+    for (name, T), away in [(q, w) for q in look.items() for w in ('scarfup', 'scarfroll')]:  # the scarf round the neck and over the nose
+        keys = [k for k in free if k != away]; P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
         for k in keys:
             n = normals(P[k], G[k].F)
             for side in (1, -1):
                 for d in far:
                     d = np.where((n @ d * side)[:, None] > 0, d, -d); on = np.abs((n * d).sum(1)) > .1
                     hit = s.run((P[k] + n * side * .0012).astype(np.float32)[on], d.astype(np.float32)[on], query='OCCLUDED'); free[k][np.where(on)[0][hit < 0]] += 1
-    for k in keys:
+    for k in free:
         if k == 'skin': free[k][G[k].P[:, 2] > 1.49] = 9
         G[k] = G[k].keep((free[k][G[k].F] >= (3 if k == 'shirt' else 1)).any(1))
     e = G['eye']; G['eye'] = e.keep((e.N[e.F][:, :, 1].mean(1) < .1))
@@ -203,7 +205,7 @@ mix = lambda T, uv: T[:, 0] * (1 - uv[:, :1] - uv[:, 1:]) + T[:, 1] * uv[:, :1] 
 
 
 class Baker:
-    def __init__(self, G, look, tex): self.G, self.look, self.tex, self.cache = G, look, tex, {}; self.near = {k: scene(m.P[m.F]) for k, m in G.items()}; self.all = scene(np.concatenate([m.P[m.F] for k, m in G.items()])); self.dirs = around(28, 5); self.trees = {}
+    def __init__(self, G, look, tex): self.G, self.look, self.tex, self.cache = G, look, tex, {}; self.near = {k: scene(m.P[m.F]) for k, m in G.items()}; self.all, self.up = (scene(np.concatenate([m.P[m.F] for k, m in G.items() if k != away])) for away in ('scarfup', 'scarfroll')); self.dirs = around(28, 5); self.trees = {}
     def picture(self, name, repeat, per):
         """A picture of cloth, made as coarse as it can be shown: `per` points of the target for one round of it."""
         n = max(8, int(2 ** np.ceil(np.log2(max(per, 8))))); k = (name, n)
@@ -240,7 +242,7 @@ class Baker:
         nor = unit(np.c_[(nt * qq - nq * tq) / D, (nq * tt - nt * tq) / D, np.maximum((Nh * N).sum(1), .15)])
         if shade:  # every second point is enough; the rest is smoothed over
             Hn = unit(mix(m.N[H], h)); on = (x + y) % 2 == 0; O = (Ph + Hn * .0012).astype(np.float32)[on]; Hn = Hn[on]; got, all_ = np.zeros(on.sum()), np.zeros(on.sum())
-            for d in self.dirs: d = np.where((Hn @ d)[:, None] > 0, d, -d); w = (Hn * d).sum(1); got += w * (self.all.run(O, d.astype(np.float32), np.full(len(O), .22, np.float32), query='OCCLUDED') < 0); all_ += w
+            for d in self.dirs: d = np.where((Hn @ d)[:, None] > 0, d, -d); w = (Hn * d).sum(1); got += w * ((self.up if key == 'scarfup' else self.all).run(O, d.astype(np.float32), np.full(len(O), .22, np.float32), query='OCCLUDED') < 0); all_ += w
             occ = np.zeros((n, n), np.float32); w = np.zeros((n, n), np.float32); occ[y[on], x[on]] = got / np.maximum(all_, 1e-6); w[y[on], x[on]] = 1; r = 2.2; occ = cv2.GaussianBlur(occ, (0, 0), r) / np.maximum(cv2.GaussianBlur(w, (0, 0), r), 1e-4); occ = occ[y, x]
         else: occ = np.ones(len(t))
         return y, x, c, nor, np.c_[occ, rough, blue]

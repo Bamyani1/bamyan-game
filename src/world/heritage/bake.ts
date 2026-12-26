@@ -40,32 +40,179 @@ void main(){ float g_keep=0.; float u=v.x*dim.x*${DU}; float h=v.y*dim.y*${DU}+$
   { /* side ravines: open at the top, narrow at the foot, with torn sides */ float cut=texture2D(tG,vec2((u+(fbm(p*vec2(.05,.03)+21.)-.5)*13.+(vn(p*vec2(.4,.13))-.5)*2.4+.5)/(U+1.),.5)).w; D-=max(0.,cut-8.*(1.-t)); }
   float ht=c.y*mix((.72+.5*vn(vec2(u/15.,2.)))*(.86+.28*vn(vec2(u/4.,8.))),1.,smoothstep(7.,12.,c.y)); float tl=(ht-h)*1.35+(fbm(p*vec2(.12,.16))-.5)*3.2+(fbm(p*vec2(.5,.6))-.5)*.9; float base=D; float k=clamp(.5+.5*(tl-.4-(D-0.))/1.2,0.,1.); float T=ht<.05?0.:smoothstep(-.6,.5,tl-D); if(ht>.05) D=mix(D,max(tl,D),1.)+k*(1.-k)*.9;
   gl_FragColor=vec4(D,.62*hi+.26*b.y+.12*d.y,T,q.y); }`;
-const CAVE_V = 'attribute vec4 q; attribute vec4 r; varying vec2 p; varying vec4 vr; uniform vec2 ext; void main(){ p=position.xy; vr=r; vec2 half_=q.zw*vec2(.5,.5); vec2 c=q.xy+vec2(0.,q.w*.5)+p*(half_+vec2(1.2,3.5)); p=p*(half_+vec2(1.2,3.5))/half_; gl_Position=vec4(vec2(c.x,c.y-(' + HLO.toFixed(1) + '))/ext*2.-1.,0.,1.); }';
+const CAVE_V =
+  'attribute vec4 q; attribute vec4 r; varying vec2 p; varying vec4 vr; uniform vec2 ext; void main(){ p=position.xy; vr=r; vec2 half_=q.zw*vec2(.5,.5); vec2 c=q.xy+vec2(0.,q.w*.5)+p*(half_+vec2(1.2,3.5)); p=p*(half_+vec2(1.2,3.5))/half_; gl_Position=vec4(vec2(c.x,c.y-(' +
+  HLO.toFixed(1) +
+  '))/ext*2.-1.,0.,1.); }';
 const CAVE_F = /* glsl */ `${NOISE} varying vec2 p; varying vec4 vr; void main(){ float e=p.y<0.?7.:vr.x; float k=pow(pow(abs(p.x),e)+pow(abs(p.y),e),1./e); float o=smoothstep(1.06,.94,k); /* daylight reaches the sill; a room without its front shows a shaded back wall and one dark door */ o*=1.-.38*smoothstep(-.2,-.95,p.y)*step(vr.w,.5); if(vr.w>.5){ float dr=smoothstep(.34,.27,abs(p.x-(vr.z-.5)*.7))*smoothstep(.3,.2,p.y); float wl=step(.46,fract(vr.z*7.7)); /* half of them were walled up again: pale mud bricks with a door and a small window */ float wn=smoothstep(.17,.12,abs(p.x+(vr.z-.5)*.7+(vr.z<.5?-.45:.45)))*smoothstep(.2,.15,abs(p.y-.05)); o*=max(mix(mix(.42,.86,smoothstep(-.3,.9,p.y)),.1+.25*smoothstep(.72,.95,p.y),wl),max(dr,wn*wl)); } else o*=1.-.42*smoothstep(.45,.98,abs(p.x))*smoothstep(1.,.2,p.y); /* the side walls catch the light */ float s=vr.y*smoothstep(1.9,0.,abs(p.x)*(1.1-.25*p.y))*smoothstep(4.2,.6,p.y)*step(.2,p.y)*(.6+.6*vn(p*3.+vr.z*40.)); gl_FragColor=vec4(o,s*(1.-o),0.,1.); }`;
 const MAPS = /* glsl */ `${NOISE} varying vec2 v; uniform sampler2D tD,tC; uniform vec2 dim; void main(){ vec2 e=1./dim; float d=texture2D(tD,v).x; vec2 g=vec2(texture2D(tD,v+vec2(e.x,0.)).x-texture2D(tD,v-vec2(e.x,0.)).x,texture2D(tD,v+vec2(0.,e.y)).x-texture2D(tD,v-vec2(0.,e.y)).x)/(2.*${DU});
   float oc=0.,j=hh(v*dim)*6.28; for(int a=0;a<10;a++){ float an=(float(a)+.5)*.628+j*.1; vec2 dir=vec2(cos(an),sin(an)); float m=0.; for(int r=1;r<=7;r++){ float s=.35*pow(1.75,float(r)-1.); m=max(m,(texture2D(tD,v+dir*s/${DU}*e).x-d)/s); } oc+=m/sqrt(1.+m*m)*(dir.y>0.?1.25:.75); } gl_FragColor=vec4(clamp(g,-4.,4.),clamp(1.-oc/10.,0.,1.),texture2D(tC,v).x); }`;
 const TONE = /* glsl */ `${NOISE} varying vec2 v; uniform sampler2D tD,tC; uniform vec2 dim; void main(){ vec4 d=texture2D(tD,v); vec2 p=v*dim*${DU}; float run=fbm(vec2(p.x*.55,p.y*.035))*.65+fbm(vec2(p.x*1.9,p.y*.06))*.35; gl_FragColor=vec4(d.y,d.z,texture2D(tC,v).y,run); }`;
-export interface Maps { a: THREE.Texture; b: THREE.Texture; w: number; h: number; U: number }
+export interface Maps {
+  a: THREE.Texture;
+  b: THREE.Texture;
+  w: number;
+  h: number;
+  U: number;
+}
 export function bake(r: THREE.WebGLRenderer, path: Path, caves: Cave[]): { field: FieldData; maps: Maps } {
-  const w = Math.min(r.capabilities.maxTextureSize, Math.ceil(path.U / DU)), h = (HHI - HLO) / DU, n = path.d.n; const L = new Float32Array(n * 4), P = new Float32Array(n * 4); for (let i = 0; i < n; i++) { L.set([path.d.H[i], path.d.talus[i], path.d.calm[i], path.d.foot[i]], i * 4); P.set([path.d.nx[i], path.d.nz[i], path.d.H[i], path.d.foot[i]], i * 4); }
-  const G = new Float32Array(n * 4); for (let i = 0; i < n; i++) G.set([path.d.gully[i], path.d.wild[i], path.d.keep[i], path.d.notch[i]], i * 4);
-  const row = (d: Float32Array) => { const t = new THREE.DataTexture(d as Float32Array<ArrayBuffer>, n, 1, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }; const tL = row(L), tG = row(G);
-  const rt = (type: THREE.TextureDataType, mip: boolean) => { const t = new THREE.WebGLRenderTarget(w, h, { type, depthBuffer: false, generateMipmaps: mip, minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter }); t.texture.anisotropy = 8; return t; };
-  const D = rt(THREE.FloatType, false), C = rt(THREE.UnsignedByteType, false), A = rt(THREE.HalfFloatType, true), B = rt(THREE.UnsignedByteType, true); const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), dim = { value: new THREE.Vector2(w, h) }; const old = r.getRenderTarget(), ac = r.autoClear;
-  const pass = (t: THREE.WebGLRenderTarget, fs: string, uniforms: Record<string, THREE.IUniform>) => { const m = new THREE.ShaderMaterial({ uniforms: { dim, ...uniforms }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: fs, depthTest: false, depthWrite: false, blending: THREE.NoBlending }); const q = new THREE.Mesh(geo, m); q.frustumCulled = false; scene.clear(); scene.add(q); r.setRenderTarget(t); r.render(scene, cam); m.dispose(); };
-  pass(D, FACE, { tL: { value: tL }, tG: { value: tG }, U: { value: path.U } }); const buf = new Float32Array(w * h * 4); r.readRenderTargetPixels(D, 0, 0, w, h, buf); const d = new Float32Array(w * h); for (let i = 0; i < d.length; i++) d[i] = buf[i * 4];
-  { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', geo.attributes.position); g.setIndex(geo.index); const q = new Float32Array(caves.length * 4), s = new Float32Array(caves.length * 4); caves.forEach((c, i) => { q.set([c.u, c.h, c.w, c.H], i * 4); s.set([Math.max(3, c.e), c.soot, c.s, c.rec ? 1 : 0], i * 4); if (c.e > 0) s[i * 4] = c.e; if (c.seat) s[i * 4 + 1] = 0.25; }); g.setAttribute('q', new THREE.InstancedBufferAttribute(q, 4)); g.setAttribute('r', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = caves.length;
-    const m = new THREE.ShaderMaterial({ uniforms: { ext: { value: new THREE.Vector2(w * DU, h * DU) } }, vertexShader: CAVE_V, fragmentShader: CAVE_F, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }); const q2 = new THREE.Mesh(g, m); q2.frustumCulled = false; scene.clear(); scene.add(q2); r.setRenderTarget(C); r.setClearColor(0, 0); r.clear(); r.render(scene, cam); m.dispose(); g.dispose(); }
-  pass(A, MAPS, { tD: { value: D.texture }, tC: { value: C.texture } }); pass(B, TONE, { tD: { value: D.texture }, tC: { value: C.texture } }); r.setRenderTarget(old); r.autoClear = ac; D.dispose(); C.dispose(); geo.dispose(); tL.dispose(); tG.dispose(); return { field: { w, h, d }, maps: { a: A.texture, b: B.texture, w, h, U: path.U } };
+  const w = Math.min(r.capabilities.maxTextureSize, Math.ceil(path.U / DU)),
+    h = (HHI - HLO) / DU,
+    n = path.d.n;
+  const L = new Float32Array(n * 4),
+    P = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    L.set([path.d.H[i], path.d.talus[i], path.d.calm[i], path.d.foot[i]], i * 4);
+    P.set([path.d.nx[i], path.d.nz[i], path.d.H[i], path.d.foot[i]], i * 4);
+  }
+  const G = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) G.set([path.d.gully[i], path.d.wild[i], path.d.keep[i], path.d.notch[i]], i * 4);
+  const row = (d: Float32Array) => {
+    const t = new THREE.DataTexture(d as Float32Array<ArrayBuffer>, n, 1, THREE.RGBAFormat, THREE.FloatType);
+    t.minFilter = t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  };
+  const tL = row(L),
+    tG = row(G);
+  const rt = (type: THREE.TextureDataType, mip: boolean) => {
+    const t = new THREE.WebGLRenderTarget(w, h, {
+      type,
+      depthBuffer: false,
+      generateMipmaps: mip,
+      minFilter: mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+    });
+    t.texture.anisotropy = 8;
+    return t;
+  };
+  const D = rt(THREE.FloatType, false),
+    C = rt(THREE.UnsignedByteType, false),
+    A = rt(THREE.HalfFloatType, true),
+    B = rt(THREE.UnsignedByteType, true);
+  const scene = new THREE.Scene(),
+    cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    geo = new THREE.PlaneGeometry(2, 2),
+    dim = { value: new THREE.Vector2(w, h) };
+  const old = r.getRenderTarget(),
+    ac = r.autoClear;
+  const pass = (t: THREE.WebGLRenderTarget, fs: string, uniforms: Record<string, THREE.IUniform>) => {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { dim, ...uniforms },
+      vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }',
+      fragmentShader: fs,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.NoBlending,
+    });
+    const q = new THREE.Mesh(geo, m);
+    q.frustumCulled = false;
+    scene.clear();
+    scene.add(q);
+    r.setRenderTarget(t);
+    r.render(scene, cam);
+    m.dispose();
+  };
+  pass(D, FACE, { tL: { value: tL }, tG: { value: tG }, U: { value: path.U } });
+  const buf = new Float32Array(w * h * 4);
+  r.readRenderTargetPixels(D, 0, 0, w, h, buf);
+  const d = new Float32Array(w * h);
+  for (let i = 0; i < d.length; i++) d[i] = buf[i * 4];
+  {
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', geo.attributes.position);
+    g.setIndex(geo.index);
+    const q = new Float32Array(caves.length * 4),
+      s = new Float32Array(caves.length * 4);
+    caves.forEach((c, i) => {
+      q.set([c.u, c.h, c.w, c.H], i * 4);
+      s.set([Math.max(3, c.e), c.soot, c.s, c.rec ? 1 : 0], i * 4);
+      if (c.e > 0) s[i * 4] = c.e;
+      if (c.seat) s[i * 4 + 1] = 0.25;
+    });
+    g.setAttribute('q', new THREE.InstancedBufferAttribute(q, 4));
+    g.setAttribute('r', new THREE.InstancedBufferAttribute(s, 4));
+    g.instanceCount = caves.length;
+    const m = new THREE.ShaderMaterial({
+      uniforms: { ext: { value: new THREE.Vector2(w * DU, h * DU) } },
+      vertexShader: CAVE_V,
+      fragmentShader: CAVE_F,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.MaxEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneFactor,
+    });
+    const q2 = new THREE.Mesh(g, m);
+    q2.frustumCulled = false;
+    scene.clear();
+    scene.add(q2);
+    r.setRenderTarget(C);
+    r.setClearColor(0, 0);
+    r.clear();
+    r.render(scene, cam);
+    m.dispose();
+    g.dispose();
+  }
+  pass(A, MAPS, { tD: { value: D.texture }, tC: { value: C.texture } });
+  pass(B, TONE, { tD: { value: D.texture }, tC: { value: C.texture } });
+  r.setRenderTarget(old);
+  r.autoClear = ac;
+  D.dispose();
+  C.dispose();
+  geo.dispose();
+  tL.dispose();
+  tG.dispose();
+  return { field: { w, h, d }, maps: { a: A.texture, b: B.texture, w, h, U: path.U } };
 }
 /** Tileable conglomerate used until (or instead of) the scanned rock set: colour, normal, and AO / roughness. */
 export function stone(r: THREE.WebGLRenderer): { col: THREE.Texture; nor: THREE.Texture; arm: THREE.Texture } {
-  const S = 1024, body = /* glsl */ `precision highp float; varying vec2 v; float hp(vec2 p,float n){ p=mod(p,n); vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+  const S = 1024,
+    body = /* glsl */ `precision highp float; varying vec2 v; float hp(vec2 p,float n){ p=mod(p,n); vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
   float nn(vec2 p,float n){ p*=n; vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hp(i,n),hp(i+vec2(1,0),n),f.x),mix(hp(i+vec2(0,1),n),hp(i+1.,n),f.x),f.y); } float fn(vec2 p,float n){ float a=.5,s=0.; for(int i=0;i<6;i++){ s+=a*nn(p,n); n*=2.; a*=.5; } return s; }
   vec3 cel(vec2 p,float n){ p*=n; vec2 g=floor(p),f=fract(p); float d=9.,k=0.,s=0.; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 q=vec2(i,j); vec2 c=g+q; vec2 o=q+vec2(hp(c,n),hp(c+17.,n))-f; float r=.18+.42*hp(c+5.,n); float l=length(o*vec2(1.,1.+.8*hp(c+9.,n)))/r; if(l<d){d=l;k=hp(c+31.,n);s=r;} } return vec3(d,k,s); }
   float H(vec2 p,out float peb,out float tone){ float w=fn(p,6.); float h=w*.55+fn(p+.3,24.)*.2; peb=0.; tone=0.; vec3 a=cel(p+w*.02,9.); vec3 b=cel(p+w*.015,23.); vec3 c=cel(p,54.); float ka=step(.72,a.y),kb=step(.55,b.y),kc=step(.4,c.y); float q=sqrt(max(0.,1.-a.x*a.x))*ka; if(a.x<1.&&ka>0.){h+=q*.2;peb=smoothstep(1.,.8,a.x);tone=a.y;} else if(b.x<1.&&kb>0.){h+=sqrt(max(0.,1.-b.x*b.x))*.1;peb=smoothstep(1.,.75,b.x);tone=b.y;} else if(c.x<1.&&kc>0.){h+=sqrt(max(0.,1.-c.x*c.x))*.045;peb=.7*smoothstep(1.,.7,c.x);tone=c.y;} float cr=abs(fn(p+.7,5.)-.48); h-=.16*smoothstep(.012,.0,cr); return h; }`;
-  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = r.getRenderTarget();
-  const pass = (main: string, srgb: boolean) => { const t = new THREE.WebGLRenderTarget(S, S, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace }); t.texture.anisotropy = 8; const m = new THREE.ShaderMaterial({ vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: body + `void main(){ float p,t,e=1./${S}.; float h=H(v,p,t); ${main} }`, depthTest: false }); const q = new THREE.Mesh(geo, m); q.frustumCulled = false; scene.clear(); scene.add(q); r.setRenderTarget(t); r.render(scene, cam); m.dispose(); return t.texture; };
-  const col = pass('vec3 b=mix(vec3(.42,.31,.2),vec3(.55,.43,.29),fn(v+.2,8.)); vec3 s=mix(vec3(.3,.25,.2),vec3(.56,.48,.38),t); s=mix(s,vec3(.42,.26,.17),step(.9,fract(t*13.))); vec3 c=mix(b,s,p*.75)*(.72+.55*h); gl_FragColor=vec4(c,1.);', false), nor = pass('float a,b; float hx=H(v+vec2(e,0.),a,b)-H(v-vec2(e,0.),a,b), hy=H(v+vec2(0.,e),a,b)-H(v-vec2(0.,e),a,b); vec3 n=normalize(vec3(-hx*36.,-hy*36.,1.)); gl_FragColor=vec4(n*.5+.5,1.);', false), arm = pass('gl_FragColor=vec4(clamp(.35+h*.95,0.,1.),mix(.97,.8,p),0.,1.);', false);
-  r.setRenderTarget(old); geo.dispose(); return { col, nor, arm };
+  const scene = new THREE.Scene(),
+    cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    geo = new THREE.PlaneGeometry(2, 2),
+    old = r.getRenderTarget();
+  const pass = (main: string, srgb: boolean) => {
+    const t = new THREE.WebGLRenderTarget(S, S, {
+      depthBuffer: false,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      colorSpace: srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace,
+    });
+    t.texture.anisotropy = 8;
+    const m = new THREE.ShaderMaterial({
+      vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }',
+      fragmentShader: body + `void main(){ float p,t,e=1./${S}.; float h=H(v,p,t); ${main} }`,
+      depthTest: false,
+    });
+    const q = new THREE.Mesh(geo, m);
+    q.frustumCulled = false;
+    scene.clear();
+    scene.add(q);
+    r.setRenderTarget(t);
+    r.render(scene, cam);
+    m.dispose();
+    return t.texture;
+  };
+  const col = pass(
+      'vec3 b=mix(vec3(.42,.31,.2),vec3(.55,.43,.29),fn(v+.2,8.)); vec3 s=mix(vec3(.3,.25,.2),vec3(.56,.48,.38),t); s=mix(s,vec3(.42,.26,.17),step(.9,fract(t*13.))); vec3 c=mix(b,s,p*.75)*(.72+.55*h); gl_FragColor=vec4(c,1.);',
+      false,
+    ),
+    nor = pass(
+      'float a,b; float hx=H(v+vec2(e,0.),a,b)-H(v-vec2(e,0.),a,b), hy=H(v+vec2(0.,e),a,b)-H(v-vec2(0.,e),a,b); vec3 n=normalize(vec3(-hx*36.,-hy*36.,1.)); gl_FragColor=vec4(n*.5+.5,1.);',
+      false,
+    ),
+    arm = pass('gl_FragColor=vec4(clamp(.35+h*.95,0.,1.),mix(.97,.8,p),0.,1.);', false);
+  r.setRenderTarget(old);
+  geo.dispose();
+  return { col, nor, arm };
 }

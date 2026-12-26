@@ -17,3 +17,6 @@ AGENTS.md
 
 # the grey Kabul of the speed test, fetched by tools/city/grey.mjs
 public/data/grey/
+
+# written by every maker of sounds, read by none but itself
+tools/audio/build/index_parts.json

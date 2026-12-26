@@ -32,6 +32,30 @@
   "changes": "single notes and strokes tuned, cut and played as our own piece (tools/audio/action.py)"
  },
  {
+  "what": "audio/act_end.m4a",
+  "title": "VSCO 2 Community Edition (strings, brass, drums)",
+  "author": "Versilian Studios",
+  "link": "https://versilian-studios.com/vsco-community/",
+  "licence": "CC0 1.0",
+  "changes": "the hardest beat of our own fight music, left to ring (tools/audio/field.py)"
+ },
+ {
+  "what": "audio/act_end.m4a",
+  "title": "Versilian Community Sample Library (lute, hand drums, darbuka, bass drum)",
+  "author": "Versilian Studios",
+  "link": "https://versilian-studios.com/vcsl/",
+  "licence": "CC0 1.0",
+  "changes": "the hardest beat of our own fight music, left to ring (tools/audio/field.py)"
+ },
+ {
+  "what": "audio/act_end.m4a",
+  "title": "Acoustic String Instrument Sample Library (rubab)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "changes": "the hardest beat of our own fight music, left to ring (tools/audio/field.py)"
+ },
+ {
   "what": "audio/act_high.m4a",
   "title": "VSCO 2 Community Edition (strings, brass, drums)",
   "author": "Versilian Studios",
@@ -57,22 +81,6 @@
  },
  {
   "what": "audio/act_lost.m4a",
-  "title": "Versilian Community Sample Library (lute, hand drums, darbuka, bass drum)",
-  "author": "Versilian Studios",
-  "link": "https://versilian-studios.com/vcsl/",
-  "licence": "CC0 1.0",
-  "changes": "single notes and strokes tuned, cut and played as our own piece (tools/audio/action.py)"
- },
- {
-  "what": "audio/act_low.m4a",
-  "title": "VSCO 2 Community Edition (strings, brass, drums)",
-  "author": "Versilian Studios",
-  "link": "https://versilian-studios.com/vsco-community/",
-  "licence": "CC0 1.0",
-  "changes": "single notes and strokes tuned, cut and played as our own piece (tools/audio/action.py)"
- },
- {
-  "what": "audio/act_low.m4a",
   "title": "Versilian Community Sample Library (lute, hand drums, darbuka, bass drum)",
   "author": "Versilian Studios",
   "link": "https://versilian-studios.com/vcsl/",

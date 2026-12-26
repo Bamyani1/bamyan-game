@@ -150,4 +150,4 @@ def lakes():
 
 if __name__ == '__main__':
     for k in sys.argv[1:] or ['morning', 'noon', 'evening', 'night', 'cliff', 'lakes']: globals()[k]()
-    import json; mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(INDEX); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
+    import json; mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(INDEX); write_index(man)

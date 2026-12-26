@@ -45,7 +45,7 @@ if want('trousers') or want('shirt') or want('jacket'):
     solid = both(*[(wear.bend(x.points, x.weights, stand), x.faces) for x in (arms, legs, under)])
     D['jacket'] = jacket.finish(jacket.make(suit, stand, solid), suit); said('jacket')
 if want('pack'): D['pack'] = pack.make(suit, stand, D['jacket']); said('pack')
-if want('scarf'): D['scarf'] = scarf.make(suit, stand, D['shirt']['jersey']); said('scarf')
+if want('scarf'): D['scarf'] = scarf.make(suit, stand, D['shirt']['jersey']); D['up'] = dict(scarf=[scarf.mask(suit, stand)]); said('scarf')  # up: pulled over the nose, instead of the upper roll
 if want('head'): D['head'] = head.make(suit, body, face); said('head')
 os.makedirs(a.out, exist_ok=True); pickle.dump(D, open(file, 'wb'))
 print({p: {m: sum(len(f) - 2 for x in l for f in x.faces) for m, l in d.items() if m != 'flat'} for p, d in D.items()})

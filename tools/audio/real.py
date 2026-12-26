@@ -130,8 +130,6 @@ def blows(name, parts, lu, sec, lo, hi, apart=.5, k=1.2, lead=.015):
     pack(name, out, lu); use(name, *[p[0] for p in parts])
 
 
-def parry(): blows('parry', [('slapsoft', 1.5, 11.7, 4), ('slapsmack', .3, 37, 4)], -21, .22, 180, 8000, .4)
-def body_fall(): blows('body_fall', [('fallone', 0, 5.1, 1), ('falldirt', 0, 12.4, 3), ('fallmuf', 4.5, 9.7, 1), ('fallgravel', 0, 3.9, 1)], -21, .75, 50, 7000, .8)
 
 
 # rooms: a small stove, a samovar, guests who talk low (no word can be made out), glasses and plates
@@ -180,10 +178,10 @@ def eng_diesel_2(): motor('eng_diesel_2', 'trucklow', 12.5, 18.5, 84, 2520, *LU[
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, parry, body_fall, stove, samovar, guests, dishes, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
+ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, stove, samovar, guests, dishes, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
 def finish():
     """manifest and credits"""
-    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
+    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)
     cp = ROOT + '/docs/credits/real_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; names = {f'audio/{q}.m4a' for q in USED}
     rec = [r for r in old if r['what'] not in names] + [dict(what=f'audio/{q}.m4a', **{a: INFO[k][a] for a in ('title', 'author', 'link', 'licence')}, changes='cut, filtered, denoised, looped or put behind each other, loudness matched') for q, ks in USED.items() for k in ks]
     json.dump(sorted(rec, key=lambda r: r['what']), open(cp, 'w'), indent=1, ensure_ascii=False)
