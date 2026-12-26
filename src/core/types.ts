@@ -368,7 +368,7 @@ export interface HeritageApi {
   /** Both figures as they stood, in stone, for old pictures. Resolves when they are there. */
   old(on: boolean): Promise<void>;
   /** A lamp to carry about at night: move `pos`, `k` 0 out .. 1 burning. There is one; false gives it back. */
-  lantern(on: boolean): { pos: V3; k: number } | null;
+  lantern(on: boolean, tone?: THREE.Color): { pos: V3; k: number } | null;
   /** Metres that a point is in the rock of the Buddha cliff as it is drawn from near; below 0 it is before it. */
   sunk(x: number, y: number, z: number): number;
 }

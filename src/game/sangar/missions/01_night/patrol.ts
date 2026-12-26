@@ -144,7 +144,7 @@ export const patrol: Step = {
       for (const k of S.men) if (!k.n.caught) k.draw(glow);
       for (const l of lines)
         if ((l.t -= dt) > 0) {
-          glow.streak(l.a, lock, 0.022, TONES.fire, l.t * 9);
+          glow.bullet(l.a, lock, 1 - l.t / 0.07);
           glow.flash(l.a, 0.32, TONES.fire, 1.2, 5, l.t * 60);
         }
       glow.end();

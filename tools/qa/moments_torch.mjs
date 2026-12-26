@@ -1,0 +1,66 @@
+/** The soldier who searches the wall at the trucks, seen by Arman: from the corner, from a few steps behind it, and upright. On a free Mac: npm run cloud -- --mac <branch> "moment.mjs tools/qa/moments_torch.mjs round --fps 3 --skip 12 --size 1280x720 --out out" */
+const at = (spot) => ({
+  query: 'qa&mission=s01_night&step=1&spot=' + spot,
+  secs: 36,
+  wait(g) {
+    return !!g.missions.run?.data?.s01 && !!g.player.rig;
+  },
+  set(g) {
+    window.__spot = { n: 0, at: g.q.get('spot').split(',').map(Number) };
+  },
+  play(g, s) {
+    const r = g.missions.run,
+      P = g.player,
+      W = window.__spot,
+      [x, z, up] = W.at,
+      he = r.people.get('crew21');
+    if (s > 2.5 && !W.n) {
+      W.n = 1;
+      P.teleport(-319.5, -162.8, 1.6);
+    }
+    if (r.data.s01.column.length && s > 3 && W.n < 2) {
+      W.n = 2;
+      P.teleport(x, z, 1.45);
+      if (up) r.data.s01.dog.calm = () => {};
+    }
+    if (W.n < 2) return;
+    P.crouching = !up;
+    const q = he && !he.aboard ? he.position : { x: -303, z: -163 },
+      d = Math.atan2(q.x - P.position.x, q.z - P.position.z) - 0.15 - P.camera.yaw;
+    P.camera.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * 0.05;
+    P.camera.pitch = -0.05;
+  },
+  note(g) {
+    const q = g.missions.run.people.get('crew21');
+    return { t: g.time, he: q && q.position.toArray(), hp: g.player.health };
+  },
+});
+/** Two of the men with rifles, from eight metres and from two, from the front, the side and behind. */
+const men = {
+  query: 'qa&god&mission=s01_night&step=4',
+  secs: 16,
+  wait(g) {
+    return !!g.missions.run?.data?.patrol && !!g.player.rig;
+  },
+  set() {},
+  play(g, s) {
+    const k = g.missions.run.data.patrol?.men[Math.floor(s / 8)],
+      P = g.player;
+    if (!k) return;
+    P.crouching = true;
+    const u = s % 8,
+      a = k.n.yaw + [0, 1.4, 2.8, 0.3][Math.floor(u / 2)],
+      r = u % 2 < 1 ? 8 : 2.2,
+      p = k.n.position;
+    if (Math.floor(s * 4) !== window.__n) P.teleport(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, a + Math.PI);
+    window.__n = Math.floor(s * 4);
+    P.camera.yaw = a + Math.PI;
+    P.camera.pitch = -0.05;
+  },
+};
+export const moments = {
+  men,
+  nook: at('-317,-163.3,0'),
+  round: at('-321.5,-163.5,0'),
+  up: at('-321.5,-163.5,1'),
+};

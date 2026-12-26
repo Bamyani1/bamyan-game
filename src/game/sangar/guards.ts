@@ -261,7 +261,7 @@ export class Man {
       f = Math.max(0, (b.x * s + b.z * k) / d),
       /* near by only a small lamp: a glow would lie over him like a haze */ far = Math.max(0, Math.min(1, (d - 3) / 9));
     b.multiplyScalar(f / d);
-    l.lamp(a.addScaledVector(b, 0.04), 0.035 + (0.05 + f * 0.13) * far, TONES.lamp, (0.3 + f * 1.1) * (0.6 + 0.4 * far));
+    l.lamp(a.addScaledVector(b, 0.04), 0.035 + (0.05 + f * 0.13) * far, TONES.lamp, (0.3 * far + f * 1.1) * (0.6 + 0.4 * far));
     /* the glow stands before him, so that it cuts through nothing */ l.lamp(a.addScaledVector(b, 0.4), 1.1, TONES.lamp, (0.03 + f * 0.05) * far);
     l.field(n.position.x, n.position.z, n.yaw, 0.42, 9, TONES.lamp, 0.2, true);
   }
