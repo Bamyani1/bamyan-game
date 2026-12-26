@@ -4,9 +4,9 @@ from field import *
 SRC.update(json.load(open(HERE + '/guns_sources.json')))
 
 
-def row(name, T, lu, spread=1.5, ceil=-1.5, kbps=64, gap=.03):
-    """Like put, but the takes keep a little of their own loudness: `spread` dB to either side at most."""
-    q = np.array([tenth(t) for t in T]); d = np.clip((q - np.median(q)) * .5, -spread, spread); d -= 10 * np.log10(np.mean(10 ** (d / 10))); T = [press(t, lu + e, ceil) for t, e in zip(T, d)]
+def row(name, T, lu, spread=1.5, ceil=-1.5, kbps=64, gap=.03, hard=False):
+    """Like put, but the takes keep a little of their own loudness: `spread` dB to either side at most. `hard`: nothing stands before the blow."""
+    T = [t[max(0, int(np.argmax(np.abs(t) > .1 * np.abs(t[:n(.05)]).max())) - n(.001)):] if len(t) else t for t in T] if hard else T; q = np.array([tenth(t) for t in T]); d = np.clip((q - np.median(q)) * .5, -spread, spread); d -= 10 * np.log10(np.mean(10 ** (d / 10))); T = [press(t, lu + e, ceil) for t, e in zip(T, d)]
     P = n(.004); W = max(len(t) for t in T) + n(gap) + P; o = np.zeros(W * len(T) + n(.03))
     for i, t in enumerate(T): o[i * W + P:i * W + P + len(t)] = t
     save(name, o, slot=round(W / SR, 6), takes=len(T), kbps=kbps)
@@ -77,11 +77,69 @@ def gun_rifle():
     """One round, long and hard, with nothing of a spring or a bolt that runs by itself."""
     near('gun_rifle', [stack((0, .7 * body(i + 5, .52, 50, .78 * r)), (0, .8 * cut(*(('g3', .024), ('gunshot_2', .024))[i % 2], .55, 45, 18000, a=.0005, b=.35, rate=(.9, 1.06)[i % 2] * r)), (0, close_(*HARD[(i * 3 + 1) % 10], .4, 500, .8, .96 * r, .05))) for i, r in enumerate((1, .97, 1.03, .985, 1.02, .955, 1.01))], -7.5)
 
+# ---------- what flies past and lands ----------
+def knocks(k, T, *a, **o): return [cut(k, t, *a, **o) for t in T]
+STONES = (.088, 1.395, 2.514, 3.506, 6.3, 7.978, 8.586, 9.455, 11.37, 13.445, 14.687, 17.007); HITS = (7.41, 6.589, 8.16, 10.25, 8.4, 7.11); DIRT = (2.077, 3.769, 5.482, 10.279, .277, 7.024, 13.575, 8.72, 12.091)
+CHIPS = (.17, 1.5, 4.2, 5.46); FALL = (.03, 4.02, 8.0)
+def spit(i, sec, g, wait=.02, lo=900, rate=1.1):
+    """The bits that fly off and come down after the blow."""
+    k, t = (('pebbles', CHIPS[i // 2 % 4]), ('rubble', FALL[i // 2 % 3]))[i % 2]; return wait, cut(k, t + .02, sec, lo, 17000, a=.012, b=sec * .7, rate=rate * (1, .94, 1.07)[i % 3]) * g
+def smack(i, g, rate=1.0): return 0, die_(cut('hits', HITS[i % 6], .12, 1200, 18000, a=.0004, b=.05, rate=rate), .035) * g
+def thud(i, g, sec=.2, rate=1.0, hi=700): return 0, die_(cut('dirt', DIRT[i % 9], sec, 60, hi, a=.0008, b=sec * .6, rate=rate), .05) * g
+
+
+def land(name, T, lu, kbps=80): row(name, T, lu, 1, -2, kbps, hard=True)
+
+
+def bullet_by():
+    """Faster than sound: a hard crack at the ear, as the end of a whip makes it too, and the air closing behind it."""
+    AIR = (('by_air', 5.208), ('by_long', .088), ('by_air', 6.781), ('by_low', .591), ('by_air', 1.431), ('by_long', 1.223), ('by_air', 3.061)); T = []
+    for i, r in enumerate((1, 1.08, .94, 1.15, 1.03, .9, 1.12, .97, 1.2, 1.05, .92, 1.17)):
+        crack = cut(*(('whip', .922), ('by_whip', .02), ('whip', 2.826), ('by_real', .02), ('whip', 6.122))[i % 5], .055, 600, 18000, a=.0003, b=.03, rate=r)
+        T.append(stack((0, die_(crack, .02, .008)), (.0, .8 * die_(cut(*AIR[i % 7], .36, 500, 18000, a=.001, b=.25, rate=r), .08, .06))))
+    land('bullet_by', T, -12.2)
+def bullet_stone(): land('bullet_stone', [stack((0, die_(cut('stones', STONES[i], .2, 200, 18000, a=.0005, b=.1, rate=r), .035)), smack(i, .8, r), thud(i, .45), spit(i, .62, .3)) for i, r in enumerate((1.05, 1.2, .95, 1.1, 1.25, 1, 1.15, .9, 1.3, 1.07, .97, 1.18))], -8.7, 80)
+def bullet_mudbrick():
+    """Dried mud gives way: a dull blow, dust, and crumbs that run down the wall."""
+    land('bullet_mudbrick', [stack(thud(i, 1, .24, r, 2500), (0, die_(cut('stones', STONES[(i * 5 + 2) % 12], .2, 150, 5000, a=.0006, b=.1, rate=.75 * r), .03) * .7), smack(i + 3, .3, .8 * r), spit(i + 1, .8, .3, .03, 350, .85)) for i, r in enumerate((1, .92, 1.08, .96, 1.04, .88, 1.12, 1, .94, 1.06))], -9.7)
+def bullet_earth(): land('bullet_earth', [stack((0, cut('dirt', DIRT[i % 9], .22, 60, 18000, a=.0006, b=.12, rate=r)), thud(i + 4, .8, .22, .7 * r, 300), smack(i + 1, .25, .7), spit(i, .42, .16, .02, 700, .9)) for i, r in enumerate((.9, .82, .96, .86, 1, .8, .93, .88, .98, .84))], -11.4, 80)
+SPLIT = (.8, 1.01, 1.18, 3.58, 6.03, 6.93, 7.41, 12.6)
+def bullet_wood(): land('bullet_wood', [stack((0, cut(f'knock_{"abc"[i % 3]}', (.17, .066, .092)[i % 3], .14, 80, 18000, a=.0005, b=.1, rate=r)), thud(i, .7, .2, 1.1 * r, 500), smack(i + 2, .35, .9), (.006, cut('ply', SPLIT[i % 8], .2, 700, 18000, a=.001, b=.15, rate=r) * .45)) for i, r in enumerate((.85, .8, .9, .75, .95, .7, .88, .82, .92, .78))], -12.2, 80)
+SHEET = (('sheet_a', .162), ('sheet_c', .02), ('sheet_a', .79), ('sheet_b', 6.441), ('sheet_a', 1.453), ('sheet_b', 8.052), ('sheet_b', 10.161))
+def bullet_glass(): land('bullet_glass', [stack(smack(i, .6), (.0, cut('window', t, .9, 400, 18000, a=.0006, b=.6))) for i, t in enumerate((1.658, .124, 6.112, 10.574, 7.718, 3.84, 9.053, 13.294))], -10.7, 96)
+OFF = (1.78, 3.614, 5.188, 11.49, 8.181, .188, 9.65)
+def whine(i, r):
+    """A real round that leaves a rock turning over itself; the old tape ends at 6 kHz, two others give the air."""
+    k, t = (('rico', .02), ('by_long', 2.68), ('rico_22', 1.924), ('by_long', 2.209))[i % 4]; return (.0, cut('rico_rifle', OFF[i % 7], .85, 500, 7500, a=.002, b=.6, rate=r)), (.004, cut(k, t, .6, 1500, 18000, a=.002, b=.45, rate=r) * .6)
+def ricochet(): land('ricochet', [stack((0, die_(cut('stones', STONES[i], .2, 300, 18000, a=.0005, b=.1, rate=1.1 * r), .03)), smack(i, .6), *whine(i, r), spit(i, .5, .15)) for i, r in enumerate((1, 1, .82, 1, 1.05, 1.2, 1, 1.1, 1, .92))], -11.2, 80)
+GALLERY = (1.618, 2.84, 5.346, 8.445, 11.065, 12.879, 15.122, 17.023, 19.771, 21.759)
+def bullet_metal(): land('bullet_metal', [stack((0, cut('on_metal', t, .5, 150, 9000, a=.0005, b=.35, rate=r)), smack(i, .3), (0, die_(cut(*(('steel', .02), ('steel_b', .02), ('sheet_c', .02))[i % 3], .4, 2500, 18000, a=.0005, b=.25, rate=r), .12) * .45)) for i, (t, r) in enumerate(zip(GALLERY, (1, 1.1, .95, 1.05, 1.15, .9, 1.08, 1, 1.12, .97)))], -11.7)
+WET = (.952, 2.782, 4.224, 5.623, 6.896, 8.584, 9.925, 11.095, 12.41, 13.661); THROWN = (4.995, 7.832, .104, 10.76)
+def bullet_water(): land('bullet_water', [stack((0, cut('in_water', t, .6, 90, 9000, a=.0008, b=.35, rate=r)), (.004, die_(cut('splash_a', .038, .7, 250, 18000, a=.001, b=.4, rate=r * (1.2, 1, .85)[i % 3]), .16, .05) * .7), (.03, cut('splash_b', THROWN[i % 4] + .05, .6, 700, 18000, a=.03, b=.4, rate=1.25 * r) * .35)) for i, (t, r) in enumerate(zip(WET, (1, 1.08, .93, 1.04, .97, 1.1, .9, 1.02, 1.06, .95)))], -12)
+def bullet_cloth(): land('bullet_cloth', [stack((0, die_(cut('coat', (.148, 2.409, 4.779)[i % 3], .2, 130, 18000, a=.0008, b=.12, rate=1.3 * r), .05)), smack(i, .12, .8), (.004, cloth_(i, .22, .5))) for i, r in enumerate((1, 1.1, .92, 1.16, .97, 1.05, .88, 1.13))], -16.2, 64)
+def bullet_body():
+    """A blow that a coat takes: dull, short, nothing wet."""
+    land('bullet_body', [stack((0, die_(cut('coat', (.148, 2.409, 4.779)[i % 3], .26, 80, 14000, a=.0008, b=.15, rate=1.1 * r), .06)), (0, .8 * die_(cut('boxing', (.098, 1.68, 3.432, 6.184, 7.699, 10.536, 12.328, 14.18)[i % 8], .26, 90, 14000, a=.0008, b=.15, rate=r), .06)), (0, die_(cut('smack', (1.008, 4.007, 7.006)[i % 3], .1, 900, 16000, a=.0006, b=.06, rate=r), .03) * .2)) for i, r in enumerate((1.1, 1.2, 1, 1.15, 1.25, 1.05, .95, 1.18, 1.3, 1.08))], -13.7, 64)
+def bullet_leaves(): land('bullet_leaves', [stack((0, die_(cut(k, t, .4, 500, 18000, a=.001, b=.3, rate=r), .09, .03)), (.0, .7 * die_(cut('stalks', u, .42, 900, 18000, a=.002, b=.3), .1, .04)), (0, cut('ply', SPLIT[i], .06, 1500, 18000, a=.0006, b=.04, rate=1.4) * .3)) for i, (k, t, r, u) in enumerate((('leaves_a', .024, 1, 3.251), ('leaves_b', .539, 1.1, 5.998), ('leaves_c', .3, 1.3, 7.2), ('leaves_a', .024, 1.25, 10.237), ('leaves_b', .85, 1, 10.95), ('leaves_c', .75, 1.1, 15.235), ('leaves_a', .024, .85, 18.179), ('leaves_b', 1.407, 1.2, 21.695)))], -18.3, 64)
+BARREL = (.152, 1.417, 2.692, 4.141, 5.45, 6.836, 8.209, 9.506)
+LAST = (2.682, 8.134, 11.58, 18.935, 31.421, 36.936, 39.54, 40.703)
+def metal_hit(): land('metal_hit', [stack((0, cut('hammer', t, .7, 90, 18000, a=.0006, b=.45)), (0, .4 * cut(*(('steel', .02), ('plate', 9.79), ('steel_b', .02), ('plate', 12.747))[i % 4], .4, 800, 18000, a=.0006, b=.3))) for i, t in enumerate(LAST)], -10.7)
+def tin_blow():
+    """Somebody bangs on an old sheet or a barrel: the blow, and the thin metal that shakes after it."""
+    land('tin_blow', [stack((0, cut(*SHEET[i % 7], .75, 90, 18000, a=.0008, b=.5, rate=r)), (0, .55 * cut('barrel', BARREL[i], .6, 120, 9000, a=.001, b=.4, rate=1.2 * r))) for i, r in enumerate((1, 1.05, .95, 1.1, 1.03, .92, 1.08, .97))], -7.8, 88)
+def stone(): land('stone', [stack((0, die_(cut('stones', STONES[i], .3, 120, 16000, a=.0008, b=.2, rate=r), .05)), thud(i, .4), (.02, cut('pebbles', CHIPS[i % 4], .85, 200, 17000, a=.003, b=.4, rate=r) * .8)) for i, r in enumerate((.8, .9, .75, .85, .95, .82, .88, .78))], -11.1)
+CASES = (.098, 4.5, 6.836, 8.315, 11.187, 13.074, 16.838, 19.017, 20.974, 23.241, 25.975, 27.915, 36.946, 39.299)
+def shell(): row('shell', [cut('cases', t, .85, 600, 18000, a=.0008, b=.25, rate=r) for t, r in zip(CASES, (.8, .74, .85, .78, .72, .82, .76, .88, .8, .74, .84, .77, .81, .75))], -20.4, 1, -3, 72, hard=True)
+
 
 SHOT = tuple(f'ff_{k}' for k in 'C_17 C_19 C_21 C_22 C_23 C_24'.split()); LAND = ('shot_83', 'shot_86'); MOSIN = tuple(f'ff_M_{i}' for i in range(19, 23))
 USED = dict(gun_auto_far=(*SHOT, 'burst_echo', 'cannon_far'), gun_machine_far=('ff_M_24', 'ff_M_26', 'ff_W_22', 'ff_W_24', 'burst_echo', 'cannon_far'), gun_rifle_far=('ff_M_23', 'ff_M_25', 'ff_W_23', 'ff_W_25', 'burst_echo', 'cannon_far'),
             gun_auto_tail=('rifles_dist', 'rifles_far', *LAND), gun_machine_tail=('bren_far', 'bren_canyon', 'burst_echo', *LAND), gun_rifle_tail=('rifles_dist', 'rifle_reverb', *LAND), blast_far=('bomb_far', 'burst_echo', 'boom_far'),
-            foe_ak=('ak_range', 'ff_C_25', 'ff_C_28'), gun_auto=('ak_range', 'ff_C_25', 'ff_C_28', 'saiga'), gun_machine=('ak_range', 'm240', *MOSIN), gun_rifle=('ak_range', 'g3', 'gunshot_2', *MOSIN))
+            foe_ak=('ak_range', 'ff_C_25', 'ff_C_28'), gun_auto=('ak_range', 'ff_C_25', 'ff_C_28', 'saiga'), gun_machine=('ak_range', 'm240', *MOSIN), gun_rifle=('ak_range', 'g3', 'gunshot_2', *MOSIN),
+            bullet_by=('by_air', 'by_long', 'by_low', 'by_whip', 'by_real', 'whip'), bullet_stone=('stones', 'hits', 'dirt', 'pebbles', 'rubble'), bullet_mudbrick=('stones', 'hits', 'dirt', 'pebbles', 'rubble'), bullet_earth=('hits', 'dirt', 'pebbles', 'rubble'), bullet_wood=('knock_a', 'knock_b', 'knock_c', 'ply', 'hits', 'dirt'),
+            bullet_glass=('window', 'hits'), ricochet=('stones', 'hits', 'rico_rifle', 'rico', 'rico_22', 'by_long', 'pebbles', 'rubble'), shell=('cases',),
+            bullet_metal=('on_metal', 'hits', 'steel', 'steel_b', 'sheet_c'), bullet_water=('in_water', 'splash_a', 'splash_b'), bullet_cloth=('coat', 'hits', 'jacket'), bullet_body=('coat', 'boxing', 'smack'),
+            bullet_leaves=('leaves_a', 'leaves_b', 'leaves_c', 'stalks', 'ply'), metal_hit=('hammer', 'steel', 'steel_b', 'plate'), tin_blow=('sheet_a', 'sheet_b', 'sheet_c', 'barrel'), stone=('stones', 'dirt', 'pebbles'))
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
