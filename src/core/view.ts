@@ -2,43 +2,186 @@ import * as THREE from 'three';
 import type { CSM } from 'three/examples/jsm/csm/CSM.js';
 import type { Parts } from './parts';
 type Sees = { intersectsFrustum(f: THREE.Frustum): boolean };
-const plain = (m: THREE.Mesh, f: THREE.Frustum) => (THREE.Mesh.prototype as unknown as Sees).intersectsFrustum.call(m, f), GAP = 300;
+const plain = (m: THREE.Mesh, f: THREE.Frustum) => (THREE.Mesh.prototype as unknown as Sees).intersectsFrustum.call(m, f),
+  GAP = 300;
 /** Index ranges of one mesh for one pass, as the multi draw call wants them: bytes and counts. */
-class Ranges { n = 0; sum = 0; at = new Int32Array(0); len = new Int32Array(0); room(n: number) { if (this.at.length < n) { this.at = new Int32Array(n); this.len = new Int32Array(n); } } }
+class Ranges {
+  n = 0;
+  sum = 0;
+  at = new Int32Array(0);
+  len = new Int32Array(0);
+  room(n: number) {
+    if (this.at.length < n) {
+      this.at = new Int32Array(n);
+      this.len = new Int32Array(n);
+    }
+  }
+}
 /** What the picture and the shadow maps can see in this frame. Nothing here remembers an older view, so a fast turn never shows a gap. */
 export class View {
   /** tests: draw everything, as if nothing were out of view */ all = false;
   /** the picture: 6 planes; nearest shadow map: its box, and the side from which a shadow can still fall into the near part of the picture */
-  private main = new Float64Array(24); private near = new Float64Array(48); private nn = 0; private far = new Float64Array(24); private P = this.main; private n = 6;
-  private f = new THREE.Frustum(); private m = new THREE.Matrix4(); private d = new THREE.Vector3(); private maps: THREE.Frustum[]; private shade = new Ranges(); private ext: { multiDrawElementsWEBGL(...a: unknown[]): void } | null;
-  constructor(private csm: CSM, private cam: THREE.PerspectiveCamera, private r: THREE.WebGLRenderer) { this.maps = csm.lights.map((l) => l.shadow.getFrustum()); this.ext = r.getContext().getExtension('WEBGL_multi_draw'); }
-  private put(a: Float64Array, i: number, x: number, y: number, z: number, w: number) { a[i * 4] = x; a[i * 4 + 1] = y; a[i * 4 + 2] = z; a[i * 4 + 3] = w; }
-  private copy(a: Float64Array, f: THREE.Frustum) { for (let i = 0; i < 6; i++) { const p = f.planes[i], n = p.normal; this.put(a, i, n.x, n.y, n.z, p.constant); } }
+  private main = new Float64Array(24);
+  private near = new Float64Array(48);
+  private nn = 0;
+  private far = new Float64Array(24);
+  private P = this.main;
+  private n = 6;
+  private f = new THREE.Frustum();
+  private m = new THREE.Matrix4();
+  private d = new THREE.Vector3();
+  private maps: THREE.Frustum[];
+  private shade = new Ranges();
+  private ext: { multiDrawElementsWEBGL(...a: unknown[]): void } | null;
+  constructor(
+    private csm: CSM,
+    private cam: THREE.PerspectiveCamera,
+    private r: THREE.WebGLRenderer,
+  ) {
+    this.maps = csm.lights.map((l) => l.shadow.getFrustum());
+    this.ext = r.getContext().getExtension('WEBGL_multi_draw');
+  }
+  private put(a: Float64Array, i: number, x: number, y: number, z: number, w: number) {
+    a[i * 4] = x;
+    a[i * 4 + 1] = y;
+    a[i * 4 + 2] = z;
+    a[i * 4 + 3] = w;
+  }
+  private copy(a: Float64Array, f: THREE.Frustum) {
+    for (let i = 0; i < 6; i++) {
+      const p = f.planes[i],
+        n = p.normal;
+      this.put(a, i, n.x, n.y, n.z, p.constant);
+    }
+  }
   /** After the camera and the shadow cameras have their place, before anything is drawn. */
   frame() {
-    const c = this.cam, l = this.csm.lights[0], D = this.csm.lightDirection, p = c.position; this.copy(this.main, this.f.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)));
-    l.updateMatrixWorld(); l.target.updateMatrixWorld(); l.shadow.updateMatrices(l); this.copy(this.near, this.maps[0]); this.nn = 6;
+    const c = this.cam,
+      l = this.csm.lights[0],
+      D = this.csm.lightDirection,
+      p = c.position;
+    this.copy(this.main, this.f.setFromProjectionMatrix(this.m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)));
+    l.updateMatrixWorld();
+    l.target.updateMatrixWorld();
+    l.shadow.updateMatrices(l);
+    this.copy(this.near, this.maps[0]);
+    this.nn = 6;
     // A thing outside one of these planes throws no shadow into the near part, if the light does not lead through the plane. 8 m of room: light thrown back by the ground is looked up beside a surface.
-    const add = (x: number, y: number, z: number, w: number) => { if (x * D.x + y * D.y + z * D.z <= 0) this.put(this.near, this.nn++, x, y, z, w + 8); };
-    for (let i = 0; i < 4; i++) { const q = this.main, o = i * 4; add(q[o], q[o + 1], q[o + 2], q[o + 3]); } c.getWorldDirection(this.d); const { x, y, z } = this.d, w = x * p.x + y * p.y + z * p.z; add(x, y, z, -w); add(-x, -y, -z, w + this.csm.maxFar * 0.0715 + 0.5);
+    const add = (x: number, y: number, z: number, w: number) => {
+      if (x * D.x + y * D.y + z * D.z <= 0) this.put(this.near, this.nn++, x, y, z, w + 8);
+    };
+    for (let i = 0; i < 4; i++) {
+      const q = this.main,
+        o = i * 4;
+      add(q[o], q[o + 1], q[o + 2], q[o + 3]);
+    }
+    c.getWorldDirection(this.d);
+    const { x, y, z } = this.d,
+      w = x * p.x + y * p.y + z * p.z;
+    add(x, y, z, -w);
+    add(-x, -y, -z, w + this.csm.maxFar * 0.0715 + 0.5);
   }
   /** -1 the picture, 0 to 2 a shadow map (0 is the nearest) */
-  pass(f: THREE.Frustum) { return this.maps.indexOf(f); }
-  /** Chooses the pass for ball() and box(). */
-  look(pass: number) { if (pass < 0) { this.P = this.main; this.n = 6; } else if (!pass) { this.P = this.near; this.n = this.nn; } else { this.copy(this.far, this.maps[pass]); this.P = this.far; this.n = 6; } }
-  ball(x: number, y: number, z: number, r: number) { if (this.all) return true; const P = this.P; for (let i = 0, o = 0; i < this.n; i++, o += 4) if (P[o] * x + P[o + 1] * y + P[o + 2] * z + P[o + 3] < -r) return false; return true; }
-  box(b: ArrayLike<number>, k: number) { if (this.all) return true; const P = this.P; for (let i = 0, o = 0; i < this.n; i++, o += 4) { const x = P[o], y = P[o + 1], z = P[o + 2]; if (x * b[x > 0 ? k + 3 : k] + y * b[y > 0 ? k + 4 : k + 1] + z * b[z > 0 ? k + 5 : k + 2] + P[o + 3] < 0) return false; } return true; }
-  private pick(R: Ranges, q: Parts, bytes: number, pass: number, use?: (key: number, group: number, pass: number) => boolean) {
-    const N = q.start.length; R.room(N); let n = 0, sum = 0, end = -1; const gap = this.ext ? GAP : 1e9;
-    for (let i = 0; i < N; i++) { if (use && !use(q.key[i], q.group[i], pass)) { if (this.ext) end = -1; continue; } if (!this.box(q.box, i * 6)) continue; const s = q.start[i], e = s + q.count[i]; if (end >= 0 && s - end <= gap) { R.len[n - 1] += e - end; sum += e - end; } else { R.at[n] = s * bytes; R.len[n++] = e - s; sum += e - s; } end = e; } R.n = n; R.sum = sum; return n > 0;
+  pass(f: THREE.Frustum) {
+    return this.maps.indexOf(f);
   }
-  private open(R: Ranges, g: THREE.BufferGeometry, bytes: number) { if (R.n === 1) g.setDrawRange(R.at[0] / bytes, R.len[0]); else g.setDrawRange(0, 0); }
+  /** Chooses the pass for ball() and box(). */
+  look(pass: number) {
+    if (pass < 0) {
+      this.P = this.main;
+      this.n = 6;
+    } else if (!pass) {
+      this.P = this.near;
+      this.n = this.nn;
+    } else {
+      this.copy(this.far, this.maps[pass]);
+      this.P = this.far;
+      this.n = 6;
+    }
+  }
+  ball(x: number, y: number, z: number, r: number) {
+    if (this.all) return true;
+    const P = this.P;
+    for (let i = 0, o = 0; i < this.n; i++, o += 4) if (P[o] * x + P[o + 1] * y + P[o + 2] * z + P[o + 3] < -r) return false;
+    return true;
+  }
+  box(b: ArrayLike<number>, k: number) {
+    if (this.all) return true;
+    const P = this.P;
+    for (let i = 0, o = 0; i < this.n; i++, o += 4) {
+      const x = P[o],
+        y = P[o + 1],
+        z = P[o + 2];
+      if (x * b[x > 0 ? k + 3 : k] + y * b[y > 0 ? k + 4 : k + 1] + z * b[z > 0 ? k + 5 : k + 2] + P[o + 3] < 0) return false;
+    }
+    return true;
+  }
+  private pick(R: Ranges, q: Parts, bytes: number, pass: number, use?: (key: number, group: number, pass: number) => boolean) {
+    const N = q.start.length;
+    R.room(N);
+    let n = 0,
+      sum = 0,
+      end = -1;
+    const gap = this.ext ? GAP : 1e9;
+    for (let i = 0; i < N; i++) {
+      if (use && !use(q.key[i], q.group[i], pass)) {
+        if (this.ext) end = -1;
+        continue;
+      }
+      if (!this.box(q.box, i * 6)) continue;
+      const s = q.start[i],
+        e = s + q.count[i];
+      if (end >= 0 && s - end <= gap) {
+        R.len[n - 1] += e - end;
+        sum += e - end;
+      } else {
+        R.at[n] = s * bytes;
+        R.len[n++] = e - s;
+        sum += e - s;
+      }
+      end = e;
+    }
+    R.n = n;
+    R.sum = sum;
+    return n > 0;
+  }
+  private open(R: Ranges, g: THREE.BufferGeometry, bytes: number) {
+    if (R.n === 1) g.setDrawRange(R.at[0] / bytes, R.len[0]);
+    else g.setDrawRange(0, 0);
+  }
   /** The shader and the buffers of the mesh are still set, so its ranges can go out in one call. */
-  private send(R: Ranges, bytes: number) { if (R.n < 2) return; const gl = this.r.getContext(); this.ext!.multiDrawElementsWEBGL(gl.TRIANGLES, R.len, 0, bytes === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, R.at, 0, R.n); this.r.info.render.triangles += R.sum / 3; }
+  private send(R: Ranges, bytes: number) {
+    if (R.n < 2) return;
+    const gl = this.r.getContext();
+    this.ext!.multiDrawElementsWEBGL(gl.TRIANGLES, R.len, 0, bytes === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, R.at, 0, R.n);
+    this.r.info.render.triangles += R.sum / 3;
+  }
   /** The mesh draws only those of its parts (geometry.userData.parts) that a pass can see. use: which parts count at all. shadow = false: its shadow pass stays as it is. */
   divide(m: THREE.Mesh, use?: (key: number, group: number, pass: number) => boolean, shadow = true) {
-    const R = new Ranges(), S = this.shade, by = () => (m.geometry.index!.array as Uint16Array).BYTES_PER_ELEMENT, whole = () => m.geometry.setDrawRange(0, m.geometry.userData.full ?? Infinity), always = !m.frustumCulled; m.frustumCulled = true;
-    (m as unknown as Sees).intersectsFrustum = (f) => { const pass = this.pass(f); if (!(always && this.all) && !plain(m, f)) return false; if (pass >= 0 && !shadow) return true; this.look(pass); return this.pick(pass < 0 ? R : S, m.geometry.userData.parts, by(), pass, use); };
-    m.onBeforeRender = () => this.open(R, m.geometry, by()); m.onAfterRender = () => { this.send(R, by()); whole(); }; if (shadow) { m.onBeforeShadow = () => this.open(S, m.geometry, by()); m.onAfterShadow = () => { this.send(S, by()); whole(); }; }
+    const R = new Ranges(),
+      S = this.shade,
+      by = () => (m.geometry.index!.array as Uint16Array).BYTES_PER_ELEMENT,
+      whole = () => m.geometry.setDrawRange(0, m.geometry.userData.full ?? Infinity),
+      always = !m.frustumCulled;
+    m.frustumCulled = true;
+    (m as unknown as Sees).intersectsFrustum = (f) => {
+      const pass = this.pass(f);
+      if (!(always && this.all) && !plain(m, f)) return false;
+      if (pass >= 0 && !shadow) return true;
+      this.look(pass);
+      return this.pick(pass < 0 ? R : S, m.geometry.userData.parts, by(), pass, use);
+    };
+    m.onBeforeRender = () => this.open(R, m.geometry, by());
+    m.onAfterRender = () => {
+      this.send(R, by());
+      whole();
+    };
+    if (shadow) {
+      m.onBeforeShadow = () => this.open(S, m.geometry, by());
+      m.onAfterShadow = () => {
+        this.send(S, by());
+        whole();
+      };
+    }
   }
 }

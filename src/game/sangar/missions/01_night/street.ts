@@ -1,0 +1,107 @@
+import type { Run, Step } from '../../../run';
+import { combat } from '../../../../combat';
+import { mood } from '../../../../actors/moods';
+import { ALONG, BLAST, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
+import { GOAL, LABEL, TIP } from './words';
+import { arm, gun } from './gun';
+import { ready } from './lane';
+import { thief, wreck } from './street_folk';
+import { Kaka } from './street_kaka';
+import { KAKA, KEYS, NAME, SAY } from './street_words';
+import { at, begin, chat, goal, near, night, on, soon } from './night';
+
+export const bazaar: Step = {
+  id: 'bazaar',
+  back: async (m) => {
+    at(m, { ...SHORE, yaw: 1.7 });
+    (await begin(m)).dog.place(SHORE.x - 1.5, SHORE.z);
+  },
+  enter: async (m) => {
+    const n = await begin(m),
+      g = m.g;
+    for (const q of n.guards.splice(0)) {
+      q.n.remove();
+      m.people.delete(q.n.id);
+      g.ui.unmark(q.n.id);
+    }
+    n.eyes.list = [];
+    n.lamp?.silence();
+    goal(m, GOAL.bazaar, undefined);
+    m.tip = TIP.fire;
+    /* the mark goes ahead of him along the road, never through a house */ let i = 0;
+    m.mark('goal', () => on(m, ALONG[i]), 'objective', LABEL.way, true);
+    const k = new Kaka(m);
+    thief(m);
+    wreck(m);
+    let ran = false;
+    m.each(() => {
+      const x = g.player.position.x;
+      while (i < ALONG.length - 1 && (near(m, ALONG[i], i ? 7 : 3) || x > ALONG[i].x + 4)) i++;
+      if (ran || !i) return;
+      ran = true;
+      /* all at once: later the street is empty, and nobody runs into his first shots */ n.folk.start([...STREET, ...STREET2]);
+    });
+    await m.until(() => near(m, KAKA_AT, 17));
+    blast(m);
+    await m.wait(1.2);
+    m.warn([KAKA.help[0], KAKA.help[1]]);
+    await freed(m, k);
+    await taken(m, k);
+    goal(m, GOAL.lane, undefined);
+    m.mark('goal', () => on(m, LANE), 'objective', LABEL.way, true);
+    /* what waits in the lane is put there while he can't see it */ ready(m);
+    await m.until(() => near(m, LANE, 5));
+  },
+};
+/** The next house goes up while he is on his way to him. */
+function blast(m: Run) {
+  const n = night(m),
+    g = m.g,
+    p = on(m, BLAST, 1.6);
+  n.fires.burst(p, 7);
+  g.audio.play('blast', { pos: p });
+  g.audio.play('glass_break', { pos: p });
+  g.audio.play('deaf', { vol: 4 });
+  g.player.camera.shake(0.7, 0.9);
+  n.fires.add(BLAST);
+  n.fires.add({ ...BLAST, x: BLAST.x - 1.6, z: BLAST.z - 2.8, y: g.world.heightAt(BLAST.x, BLAST.z) + 3.5, size: 3.8, smoke: 1.4 });
+}
+async function freed(m: Run, k: Kaka) {
+  const [what, how, nudge] = SAY.beam;
+  await m.use(what, how, () => k.spot, NAME.lift, 2.8, undefined, { nudge, name: NAME.kaka });
+  m.warn([KAKA.beam[0], KAKA.beam[1]]);
+  mood(k.h, 'pain', 0.7);
+  soon(m, 2.3, () => {
+    mood(k.h, 'complain');
+    chat(m, KAKA.roof);
+  });
+  await k.lift();
+}
+/** He sits, takes it out of its cloth and doesn't look at Jan. Jan takes it out of his hands. */
+async function taken(m: Run, k: Kaka) {
+  const g = m.g,
+    h = k.h;
+  let had = Infinity;
+  await m.until(() => !!k.gun);
+  soon(m, 1.4, () => {
+    chat(m, KAKA.father, KAKA.three);
+    mood(h, 'afraid', 0.7);
+  });
+  await m.until(() => k.stage === 'offers');
+  const [what, how, nudge] = SAY.rifle;
+  await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'take' });
+  k.give();
+  had = g.time;
+  g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 });
+  soon(m, 0.6, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
+  arm(m);
+  m.teach('rifle', KEYS.rifle, { when: () => !!gun(m)?.out && g.time > had + 3 && g.time < had + 12, done: () => !!combat(g).guns.now });
+  h.look = on(m, BLAST, 1.5);
+  chat(m, KAKA.go, KAKA.course);
+  /* only when he is well on his way does the old man get up; he doesn't run */ let up = false;
+  m.each(() => {
+    if (up || near(m, h.position, 25)) return;
+    up = true;
+    void k.leave(HOMEWARD).catch(() => {});
+  }, true);
+}

@@ -1,78 +1,340 @@
 import * as THREE from 'three';
-import type { Game } from '../core/types'; import { once } from '../core/spare'; import { divide, type Parts } from '../core/parts'; import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format'; import { pave } from './strips'; import { picture } from '../core/picture'; import type { Asked, Beside } from '../core/beside'; import { plots } from './plots'; import { NS, corners, noise } from '../core/noise'; import { here } from '../city';
+import type { Game } from '../core/types';
+import { once } from '../core/spare';
+import { divide, type Parts } from '../core/parts';
+import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format';
+import { pave } from './strips';
+import { picture } from '../core/picture';
+import type { Asked, Beside } from '../core/beside';
+import { plots } from './plots';
+import { NS, corners, noise } from '../core/noise';
+import { here } from '../city';
 /** Ground layers: [texture set, tile metres, fallback colour]. */
-const LAYERS: [string, number, number][] = [['dry_dirt', 3.2, 0xa98a64], ['gravel', 2.6, 0x9c8a72], ['cliff_rock', 9, 0xb58e62], ['green_grass', 2.4, 0x5d7a35], ['dry_grass', 2.8, 0x9b8a52], ['ploughed_field', 3.4, 0x75563a], ['crop_field', 3, 0x54702f], ['river_pebbles', 2.4, 0x8a8478], ['dirt_road', 4.2, 0x9d8262]];
+const LAYERS: [string, number, number][] = [
+  ['dry_dirt', 3.2, 0xa98a64],
+  ['gravel', 2.6, 0x9c8a72],
+  ['cliff_rock', 9, 0xb58e62],
+  ['green_grass', 2.4, 0x5d7a35],
+  ['dry_grass', 2.8, 0x9b8a52],
+  ['ploughed_field', 3.4, 0x75563a],
+  ['crop_field', 3, 0x54702f],
+  ['river_pebbles', 2.4, 0x8a8478],
+  ['dirt_road', 4.2, 0x9d8262],
+];
 /** Gullies that run down the slopes, worked out on the graphics card. Own method: patchy noise is smeared along the fall of the ground, which draws it out into runnels; each finer layer follows the ground as the coarser runnels have already bent it, so side gullies turn into the main ones. xy = bend of the ground, z = height (0 in the runnel), a = trees. */
-export interface GullyJob { normals: THREE.Texture; /** how thick the trees stand */ wood?: THREE.Texture; /** side in metres */ size: number; /** widest spacing in metres */ cell: number; layers: number; blur: number; /** place on the map of its corner, so that neighbours go on in one pattern */ at?: [number, number]; out: THREE.WebGLRenderTarget }
+export interface GullyJob {
+  normals: THREE.Texture;
+  /** how thick the trees stand */ wood?: THREE.Texture;
+  /** side in metres */ size: number;
+  /** widest spacing in metres */ cell: number;
+  layers: number;
+  blur: number;
+  /** place on the map of its corner, so that neighbours go on in one pattern */ at?: [number, number];
+  out: THREE.WebGLRenderTarget;
+}
 export class Gullies {
-  private u = { tN: { value: null as THREE.Texture | null }, tW: { value: null as THREE.Texture | null }, tH: { value: null as THREE.Texture | null }, gap: { value: 1 }, amp: { value: 0 }, layer: { value: 0 }, SZ: { value: 1 }, D: { value: 1 }, blur: { value: 0 }, deep: { value: 1 }, at: { value: new THREE.Vector2() } };
-  private none = new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat); private sc = new THREE.Scene(); private cam = new THREE.Camera(); private q: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>; private carve: THREE.ShaderMaterial; private pack: THREE.ShaderMaterial; private a: THREE.WebGLRenderTarget | null = null; private b: THREE.WebGLRenderTarget | null = null; private job: GullyJob | null = null; private n = 0;
+  private u = {
+    tN: { value: null as THREE.Texture | null },
+    tW: { value: null as THREE.Texture | null },
+    tH: { value: null as THREE.Texture | null },
+    gap: { value: 1 },
+    amp: { value: 0 },
+    layer: { value: 0 },
+    SZ: { value: 1 },
+    D: { value: 1 },
+    blur: { value: 0 },
+    deep: { value: 1 },
+    at: { value: new THREE.Vector2() },
+  };
+  private none = new THREE.DataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat);
+  private sc = new THREE.Scene();
+  private cam = new THREE.Camera();
+  private q: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private carve: THREE.ShaderMaterial;
+  private pack: THREE.ShaderMaterial;
+  private a: THREE.WebGLRenderTarget | null = null;
+  private b: THREE.WebGLRenderTarget | null = null;
+  private job: GullyJob | null = null;
+  private n = 0;
   constructor(private r: THREE.WebGLRenderer) {
-    const head = 'varying vec2 v; uniform sampler2D tN,tW,tH; uniform float gap,amp,layer,SZ,D,blur,deep; uniform vec2 at; vec2 bend(vec2 q){ vec2 e=vec2(D/SZ,0.); return vec2(texture2D(tH,q+e.xy).r-texture2D(tH,q-e.xy).r,texture2D(tH,q+e.yx).r-texture2D(tH,q-e.yx).r)/(2.*D); }';
-    const pass = (body: string) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: this.u, vertexShader: 'varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: head + body });
+    const head =
+      'varying vec2 v; uniform sampler2D tN,tW,tH; uniform float gap,amp,layer,SZ,D,blur,deep; uniform vec2 at; vec2 bend(vec2 q){ vec2 e=vec2(D/SZ,0.); return vec2(texture2D(tH,q+e.xy).r-texture2D(tH,q-e.xy).r,texture2D(tH,q+e.yx).r-texture2D(tH,q-e.yx).r)/(2.*D); }';
+    const pass = (body: string) =>
+      new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+        uniforms: this.u,
+        vertexShader: 'varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }',
+        fragmentShader: head + body,
+      });
     this.carve = pass(/* glsl */ `
     float spot(vec2 c){ uvec2 q=uvec2(ivec2(c)+32768); uint n=q.x*1664525u+q.y*22695477u+uint(layer)*977u; n^=n>>15; n*=2246822519u; n^=n>>13; return float(n&65535u)/65535.; }
     float patches(vec2 m){ vec2 c=floor(m), f=smoothstep(0.,1.,m-c); return mix(mix(spot(c),spot(c+vec2(1.,0.)),f.x),mix(spot(c+vec2(0.,1.)),spot(c+vec2(1.,1.)),f.x),f.y); }
     vec2 fall(vec2 m){ vec2 q=m/SZ; vec2 n=textureLod(tN,q,blur+1.).xz*2.-1.; return n-bend(q)*1.6; }
     void main(){ vec2 P=v*SZ; float sum=0., wt=0.; for(int way=-1;way<=1;way+=2){ vec2 m=P; for(int k=0;k<9;k++){ if(k>0||way>0){ float w=1.-float(k)/9.5; sum+=patches((m+at)/(gap*.5))*w; wt+=w; } vec2 d=fall(m); float l=length(d); if(l<.004) break; m+=float(way)*d/l*gap*.42; } }
       float t=(sum/wt-.5)*2.6; float h=1.-exp(-3.2*abs(t+.12)); /* sharp runnels between rounded backs */ h=mix(.62,h,smoothstep(.012,.09,length(textureLod(tN,v,blur).xz*2.-1.))); gl_FragColor=vec4(texture2D(tH,v).r+(h-.62)*amp,0.,0.,1.); }`);
-    this.pack = pass('void main(){ vec2 s=bend(v); float h=texture2D(tH,v).r/deep; gl_FragColor=vec4(clamp(-s*.34+.5,0.,1.),clamp(h*.42+.6,0.,1.),texture2D(tW,v).r); }');
-    this.none.needsUpdate = true; this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.carve); this.q.frustumCulled = false; this.sc.add(this.q);
+    this.pack = pass(
+      'void main(){ vec2 s=bend(v); float h=texture2D(tH,v).r/deep; gl_FragColor=vec4(clamp(-s*.34+.5,0.,1.),clamp(h*.42+.6,0.,1.),texture2D(tW,v).r); }',
+    );
+    this.none.needsUpdate = true;
+    this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.carve);
+    this.q.frustumCulled = false;
+    this.sc.add(this.q);
   }
-  /** a picture is in the making, one layer in each frame */ get busy() { return !!this.job; }
-  private target(px: number, last: boolean) { return new THREE.WebGLRenderTarget(px, px, { depthBuffer: false, format: last ? THREE.RGBAFormat : THREE.RedFormat, type: last ? THREE.UnsignedByteType : THREE.HalfFloatType, generateMipmaps: last, minFilter: last ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
+  /** a picture is in the making, one layer in each frame */ get busy() {
+    return !!this.job;
+  }
+  private target(px: number, last: boolean) {
+    return new THREE.WebGLRenderTarget(px, px, {
+      depthBuffer: false,
+      format: last ? THREE.RGBAFormat : THREE.RedFormat,
+      type: last ? THREE.UnsignedByteType : THREE.HalfFloatType,
+      generateMipmaps: last,
+      minFilter: last ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+    });
+  }
   /** An empty picture for a job. */
-  picture(px = 2048) { const t = this.target(px, true); t.texture.anisotropy = 4; return t; }
-  start(j: GullyJob) { const px = j.out.width, u = this.u; if (this.a?.width !== px) { this.a?.dispose(); this.b?.dispose(); this.a = this.target(px, false); this.b = this.target(px, false); } this.job = j; this.n = 0; u.tN.value = j.normals; u.tW.value = j.wood ?? this.none; u.SZ.value = j.size; u.D.value = j.size / px; u.blur.value = j.blur; u.deep.value = j.cell * 0.22; u.at.value.set(...(j.at ?? [0, 0])); }
+  picture(px = 2048) {
+    const t = this.target(px, true);
+    t.texture.anisotropy = 4;
+    return t;
+  }
+  start(j: GullyJob) {
+    const px = j.out.width,
+      u = this.u;
+    if (this.a?.width !== px) {
+      this.a?.dispose();
+      this.b?.dispose();
+      this.a = this.target(px, false);
+      this.b = this.target(px, false);
+    }
+    this.job = j;
+    this.n = 0;
+    u.tN.value = j.normals;
+    u.tW.value = j.wood ?? this.none;
+    u.SZ.value = j.size;
+    u.D.value = j.size / px;
+    u.blur.value = j.blur;
+    u.deep.value = j.cell * 0.22;
+    u.at.value.set(...(j.at ?? [0, 0]));
+  }
   /** One layer for each call; true when the picture is done. */
   step() {
-    const j = this.job; if (!j) return true; const r = this.r, u = this.u, was = r.getRenderTarget(), i = this.n++, px = j.out.width;
-    if (!i) { const col = new THREE.Color(), al = r.getClearAlpha(); r.getClearColor(col); r.setClearColor(0, 0); r.setRenderTarget(this.a); r.clear(); r.setClearColor(col, al); } u.tH.value = this.a!.texture;
-    if (i < j.layers) { u.gap.value = Math.max(j.cell / 2.1 ** i, (j.size / px) * 2.5); u.amp.value = (j.cell / 2.1 ** i) * 0.22; u.layer.value = i + 1; this.q.material = this.carve; r.setRenderTarget(this.b); [this.a, this.b] = [this.b, this.a]; }
-    else { this.q.material = this.pack; r.setRenderTarget(j.out); this.job = null; } r.render(this.sc, this.cam); r.setRenderTarget(was); if (!this.job && px > 1024) { /* the big work pictures are needed once; three makes them again if it must */ this.a!.dispose(); this.b!.dispose(); } return !this.job;
+    const j = this.job;
+    if (!j) return true;
+    const r = this.r,
+      u = this.u,
+      was = r.getRenderTarget(),
+      i = this.n++,
+      px = j.out.width;
+    if (!i) {
+      const col = new THREE.Color(),
+        al = r.getClearAlpha();
+      r.getClearColor(col);
+      r.setClearColor(0, 0);
+      r.setRenderTarget(this.a);
+      r.clear();
+      r.setClearColor(col, al);
+    }
+    u.tH.value = this.a!.texture;
+    if (i < j.layers) {
+      u.gap.value = Math.max(j.cell / 2.1 ** i, (j.size / px) * 2.5);
+      u.amp.value = (j.cell / 2.1 ** i) * 0.22;
+      u.layer.value = i + 1;
+      this.q.material = this.carve;
+      r.setRenderTarget(this.b);
+      [this.a, this.b] = [this.b, this.a];
+    } else {
+      this.q.material = this.pack;
+      r.setRenderTarget(j.out);
+      this.job = null;
+    }
+    r.render(this.sc, this.cam);
+    r.setRenderTarget(was);
+    if (!this.job && px > 1024) {
+      /* the big work pictures are needed once; three makes them again if it must */ this.a!.dispose();
+      this.b!.dispose();
+    }
+    return !this.job;
   }
-  run(j: GullyJob) { this.start(j); while (!this.step()); return j.out.texture; }
+  run(j: GullyJob) {
+    this.start(j);
+    while (!this.step());
+    return j.out.texture;
+  }
 }
 /** How far fine ground reaches. */ const FINE = { low: 0.55, medium: 0.75, high: 1, ultra: 1 };
-const S = 1024, CH = 256, SEG = [128, 64, 32, 16];
+const S = 1024,
+  CH = 256,
+  SEG = [128, 64, 32, 16];
 /** Pictures of one square of ground: normals, cover, plots, gullies, crops and plot edges, colour from above. */
 export type GroundMaps = Record<'tN' | 'tA' | 'tP' | 'tG' | 'tE' | 'tM', THREE.Texture>;
 export class Terrain {
-  group = new THREE.Group(); mat!: THREE.MeshStandardMaterial; private shared!: Record<string, THREE.IUniform>; private geos = new Map<string, THREE.BufferGeometry>(); private chunks: { m: THREE.Mesh; i: number; k: number; lod: number; steep: boolean }[] = []; /** four far chunks drawn as one */ private blocks: { m: THREE.Mesh; i: number; k: number; lod: number; of: number[] }[] = []; private t = 0;
-  /** squares of ground outside the town, see world/valley */ /** the material of the mountains */ far!: THREE.Material; private tiles = new Set<number>(); gullies: Gullies;
-  private slopes: Promise<Asked['near'][1]>; private around: Promise<Asked['far'][1]>; private fields: Promise<Asked['plots'][1]>; /** laid by the helper; ground.ts makes meshes of them */ roads: Promise<Asked['roads'][1]>; private pictures: Promise<Asked['layers'][1]>;
+  group = new THREE.Group();
+  mat!: THREE.MeshStandardMaterial;
+  private shared!: Record<string, THREE.IUniform>;
+  private geos = new Map<string, THREE.BufferGeometry>();
+  private chunks: { m: THREE.Mesh; i: number; k: number; lod: number; steep: boolean }[] = [];
+  /** four far chunks drawn as one */ private blocks: { m: THREE.Mesh; i: number; k: number; lod: number; of: number[] }[] = [];
+  private t = 0;
+  /** squares of ground outside the town, see world/valley */ /** the material of the mountains */ far!: THREE.Material;
+  private tiles = new Set<number>();
+  gullies: Gullies;
+  private slopes: Promise<Asked['near'][1]>;
+  private around: Promise<Asked['far'][1]>;
+  private fields: Promise<Asked['plots'][1]>;
+  /** laid by the helper; ground.ts makes meshes of them */ roads: Promise<Asked['roads'][1]>;
+  private pictures: Promise<Asked['layers'][1]>;
   /** Asks for the long sums at once, before the town takes the green away where people walk. maps knows the map, pics unpacks pictures meanwhile. */
-  constructor(private g: Game, maps: Beside, pics: Beside) {
-    this.gullies = new Gullies(g.engine.renderer); for (const [i, k] of g.world.valley?.tiles ?? []) this.tiles.add(tileKey(i, k)); { const w = g.world; pave(w.splatA.data, w.splatA.width, (2 * w.half) / (w.splatA.width - 1), -w.half, -w.half, w.j.roads); }
-    const { h, far, res, half, cell, splatA, splatB, trees, j } = g.world; void maps.ask('map', { h, far, res, half, cell, splatA, splatB, trees }); this.slopes = maps.ask('near', null); this.fields = maps.ask('plots', j.channels ?? []); this.roads = maps.ask('roads', { roads: j.roads, bridges: j.bridges }); this.around = maps.ask('far', { res: j.far.res, half: j.far.half });
-    this.pictures = Promise.all(LAYERS.map(async ([name, , fb]): Promise<[string, number, string]> => [name, fb, await g.assets.ext(name)])).then((list) => pics.ask('layers', { base: new URL(g.assets.base, location.href).href, list, S }));
+  constructor(
+    private g: Game,
+    maps: Beside,
+    pics: Beside,
+  ) {
+    this.gullies = new Gullies(g.engine.renderer);
+    for (const [i, k] of g.world.valley?.tiles ?? []) this.tiles.add(tileKey(i, k));
+    {
+      const w = g.world;
+      pave(w.splatA.data, w.splatA.width, (2 * w.half) / (w.splatA.width - 1), -w.half, -w.half, w.j.roads);
+    }
+    const { h, far, res, half, cell, splatA, splatB, trees, j } = g.world;
+    void maps.ask('map', { h, far, res, half, cell, splatA, splatB, trees });
+    this.slopes = maps.ask('near', null);
+    this.fields = maps.ask('plots', j.channels ?? []);
+    this.roads = maps.ask('roads', { roads: j.roads, bridges: j.bridges });
+    this.around = maps.ask('far', { res: j.far.res, half: j.far.half });
+    this.pictures = Promise.all(LAYERS.map(async ([name, , fb]): Promise<[string, number, string]> => [name, fb, await g.assets.ext(name)])).then((list) =>
+      pics.ask('layers', { base: new URL(g.assets.base, location.href).href, list, S }),
+    );
   }
-  private open(i: number, k: number) { return inCore(i, k) || this.tiles.has(tileKey(i, k)); }
+  private open(i: number, k: number) {
+    return inCore(i, k) || this.tiles.has(tileKey(i, k));
+  }
   /** A city of tiles alone: no ground of its own here, only what all tiles share, and the mountains around. */
-  private async bare() { const { col, nor, avg } = await this.arrays(); this.shared = { tCol: { value: col }, tNor: { value: nor }, uAvg: { value: avg }, uTile: { value: LAYERS.map((l) => 1 / l[1]) } }; plots.half = -1; this.group.add(await this.farMesh()); this.g.scene.add(this.group); this.fence(); }
+  private async bare() {
+    const { col, nor, avg } = await this.arrays();
+    this.shared = { tCol: { value: col }, tNor: { value: nor }, uAvg: { value: avg }, uTile: { value: LAYERS.map((l) => 1 / l[1]) } };
+    plots.half = -1;
+    this.group.add(await this.farMesh());
+    this.g.scene.add(this.group);
+    this.fence();
+  }
   async init() {
     if (!this.g.world.core) return this.bare();
-    const w = this.g.world, n = w.res, [nr, pl, { col, nor, avg }, mk] = await Promise.all([this.slopes, this.fields, this.arrays(), picture(import.meta.env.BASE_URL + 'data/macro.jpg', false)]); mk.colorSpace = THREE.SRGBColorSpace; const { tx, water, ...rest } = pl; for (const l of water) { const p: number[] = []; for (let i = 0; i < l.length; i += 2) p.push(l[i], w.heightAt(l[i], l[i + 1]), l[i + 1]); w.flows.push({ p, w: 0.26, jui: false, flat: true }); } Object.assign(plots, rest, { n, half: w.half }); const tP = new THREE.DataTexture(tx, n, n); tP.needsUpdate = true;
-    const nt = new THREE.DataTexture(nr, n, n); nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter; nt.generateMipmaps = true; nt.anisotropy = 4; nt.needsUpdate = true;
-    const dt = (im: ImageData, near: boolean) => { const t = new THREE.DataTexture(new Uint8Array(im.data.buffer), im.width, im.height); t.magFilter = near ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = near ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter; t.generateMipmaps = !near; t.needsUpdate = true; return t; };
-    this.shared = { tCol: { value: col }, tNor: { value: nor }, uAvg: { value: avg }, uTile: { value: LAYERS.map((l) => 1 / l[1]) } }; const wood = new THREE.DataTexture(plots.trees, 1024, 1024, THREE.RedFormat); wood.minFilter = wood.magFilter = THREE.LinearFilter; wood.needsUpdate = true;
-    const m = (this.mat = this.ground({ tN: nt, tA: dt(w.splatA, false), tP, tG: this.gullies.run({ normals: nt, wood, size: 2 * w.half, cell: 34, layers: 3, blur: 2, out: this.gullies.picture() }), tE: dt(w.splatB, false), tM: mk }, [-w.half, -w.half, 2 * w.half, n], false));
-    const c = (2 * w.half) / CH; for (let k = 0; k < c; k++) for (let i = 0; i < c; i++) { const me = new THREE.Mesh(this.geo(i, k, 3), m); me.receiveShadow = true; me.name = 'terrain'; me.onBeforeShadow = () => { const u = me.geometry.userData; if (u.coarse) me.geometry.setDrawRange(u.full, u.coarse); }; me.onAfterShadow = () => me.geometry.setDrawRange(0, me.geometry.userData.full); const steep = this.steep(i, k); me.castShadow = steep; this.g.engine.view.divide(me, undefined, false); this.chunks.push({ m: me, i, k, lod: 3, steep }); this.group.add(me); }
-    for (let k = 0; k < c; k += 2) for (let i = 0; i < c; i += 2) { const me = new THREE.Mesh(this.geo(i, k, 3, 2), m); me.receiveShadow = true; me.name = 'terrain'; me.visible = false; this.g.engine.view.divide(me, undefined, false); this.blocks.push({ m: me, i, k, lod: 3, of: [k * c + i, k * c + i + 1, (k + 1) * c + i, (k + 1) * c + i + 1] }); this.group.add(me); }
-    this.group.add(await this.farMesh()); this.g.scene.add(this.group); this.lod(true);
-    this.g.physics.heightfield(w.h, n, 2 * w.half); this.fence();
+    const w = this.g.world,
+      n = w.res,
+      [nr, pl, { col, nor, avg }, mk] = await Promise.all([
+        this.slopes,
+        this.fields,
+        this.arrays(),
+        picture(import.meta.env.BASE_URL + 'data/macro.jpg', false),
+      ]);
+    mk.colorSpace = THREE.SRGBColorSpace;
+    const { tx, water, ...rest } = pl;
+    for (const l of water) {
+      const p: number[] = [];
+      for (let i = 0; i < l.length; i += 2) p.push(l[i], w.heightAt(l[i], l[i + 1]), l[i + 1]);
+      w.flows.push({ p, w: 0.26, jui: false, flat: true });
+    }
+    Object.assign(plots, rest, { n, half: w.half });
+    const tP = new THREE.DataTexture(tx, n, n);
+    tP.needsUpdate = true;
+    const nt = new THREE.DataTexture(nr, n, n);
+    nt.minFilter = THREE.LinearMipmapLinearFilter;
+    nt.magFilter = THREE.LinearFilter;
+    nt.generateMipmaps = true;
+    nt.anisotropy = 4;
+    nt.needsUpdate = true;
+    const dt = (im: ImageData, near: boolean) => {
+      const t = new THREE.DataTexture(new Uint8Array(im.data.buffer), im.width, im.height);
+      t.magFilter = near ? THREE.NearestFilter : THREE.LinearFilter;
+      t.minFilter = near ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter;
+      t.generateMipmaps = !near;
+      t.needsUpdate = true;
+      return t;
+    };
+    this.shared = { tCol: { value: col }, tNor: { value: nor }, uAvg: { value: avg }, uTile: { value: LAYERS.map((l) => 1 / l[1]) } };
+    const wood = new THREE.DataTexture(plots.trees, 1024, 1024, THREE.RedFormat);
+    wood.minFilter = wood.magFilter = THREE.LinearFilter;
+    wood.needsUpdate = true;
+    const m = (this.mat = this.ground(
+      {
+        tN: nt,
+        tA: dt(w.splatA, false),
+        tP,
+        tG: this.gullies.run({ normals: nt, wood, size: 2 * w.half, cell: 34, layers: 3, blur: 2, out: this.gullies.picture() }),
+        tE: dt(w.splatB, false),
+        tM: mk,
+      },
+      [-w.half, -w.half, 2 * w.half, n],
+      false,
+    ));
+    const c = (2 * w.half) / CH;
+    for (let k = 0; k < c; k++)
+      for (let i = 0; i < c; i++) {
+        const me = new THREE.Mesh(this.geo(i, k, 3), m);
+        me.receiveShadow = true;
+        me.name = 'terrain';
+        me.onBeforeShadow = () => {
+          const u = me.geometry.userData;
+          if (u.coarse) me.geometry.setDrawRange(u.full, u.coarse);
+        };
+        me.onAfterShadow = () => me.geometry.setDrawRange(0, me.geometry.userData.full);
+        const steep = this.steep(i, k);
+        me.castShadow = steep;
+        this.g.engine.view.divide(me, undefined, false);
+        this.chunks.push({ m: me, i, k, lod: 3, steep });
+        this.group.add(me);
+      }
+    for (let k = 0; k < c; k += 2)
+      for (let i = 0; i < c; i += 2) {
+        const me = new THREE.Mesh(this.geo(i, k, 3, 2), m);
+        me.receiveShadow = true;
+        me.name = 'terrain';
+        me.visible = false;
+        this.g.engine.view.divide(me, undefined, false);
+        this.blocks.push({ m: me, i, k, lod: 3, of: [k * c + i, k * c + i + 1, (k + 1) * c + i, (k + 1) * c + i + 1] });
+        this.group.add(me);
+      }
+    this.group.add(await this.farMesh());
+    this.g.scene.add(this.group);
+    this.lod(true);
+    this.g.physics.heightfield(w.h, n, 2 * w.half);
+    this.fence();
   }
   /** The end of the world: an unseen wall 14 m inside every edge where no ground adjoins. */
   private fence() {
-    const all = this.g.world.core ? [...Array(16).keys()].map((q) => [q & 3, q >> 2]) : []; for (const [i, k] of this.g.world.valley?.tiles ?? []) all.push([i, k]); const e = TILE / 2 - 14, l = TILE / 2 + 14;
-    for (const [i, k] of all) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!this.open(i + a, k + b)) this.g.physics.staticBox(middleOf(i) + a * e, 500, middleOf(k) + b * e, a ? 1 : l, 1500, a ? l : 1);
+    const all = this.g.world.core ? [...Array(16).keys()].map((q) => [q & 3, q >> 2]) : [];
+    for (const [i, k] of this.g.world.valley?.tiles ?? []) all.push([i, k]);
+    const e = TILE / 2 - 14,
+      l = TILE / 2 + 14;
+    for (const [i, k] of all)
+      for (const [a, b] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ])
+        if (!this.open(i + a, k + b)) this.g.physics.staticBox(middleOf(i) + a * e, 500, middleOf(k) + b * e, a ? 1 : l, 1500, a ? l : 1);
   }
   /** Material of one square of ground. at: west and north edge, side in metres, samples per side. Every square runs the same shader. */
   ground(maps: GroundMaps, at: [number, number, number, number], tiled = true) {
-    const u = { ...this.shared, ...Object.fromEntries(Object.entries(maps).map(([k, t]) => [k, { value: t }])), uAt: { value: new THREE.Vector4(...at) }, uTiled: { value: tiled ? 1 : 0 } }, m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.userData.snow = m.userData.tracks = true;
+    const u = {
+        ...this.shared,
+        ...Object.fromEntries(Object.entries(maps).map(([k, t]) => [k, { value: t }])),
+        uAt: { value: new THREE.Vector4(...at) },
+        uTiled: { value: tiled ? 1 : 0 },
+      },
+      m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+    m.userData.snow = m.userData.tracks = true;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */ `#include <common>
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <common>',
+          /* glsl */ `#include <common>
         #define L ${LAYERS.length}
         vec3 vWp; /* place in the world */ uniform sampler2D tN,tA,tP,tG,tM,tE; uniform vec4 uAt; uniform float uTiled; uniform mediump sampler2DArray tCol,tNor; uniform vec3 uAvg[L]; uniform float uTile[L]; uniform vec4 gSeason; uniform vec2 gCrop; uniform float gTime; vec3 gN; float gR, gAO, gRk=0., gJu=0., gFilm=0., gCrust=0., gWet=0.; /* lakes: water a finger deep over lime, and how much a slope is loose debris */
         /* rock on a slope, one projection: gradients come from outside, so blending leaves no seam; close by the same rock again, 2 m wide */
@@ -85,9 +347,15 @@ export class Terrain {
         /* cracks of dry mud: distance to the nearest border between two cells */
         float crack(vec2 p){ vec2 c=floor(p),f=fract(p); float a=9.,b=9.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j)); float d=length(o+vec2(hs(c+o),hs(c+o+31.))*.9-f); if(d<a){ b=a; a=d; } else b=min(b,d); } return b-a; }
         void lay(int i, vec2 p, float far, float w, inout vec4 c, inout vec4 n, inout float tw){ if(w<.02) return; float t=uTile[i]; vec2 q=p*t; vec4 b=texture(tCol,vec3(q.yx*.137+.3,i)), a=vec4(uAvg[i],b.a), mb=texture(tNor,vec3(q*.137+.3,i)), ma=vec4(.5,.5,1.,mb.a); /* beyond 150 m the fine pattern is smaller than a pixel: its average will do */ if(far<.99){ float z=smoothstep(.85,.99,far); a=mix(texture(tCol,vec3(q,i)),a,z); ma=mix(texture(tNor,vec3(q,i)),ma,z); } vec4 k=mix(a,b,.28+.5*far); vec4 m=mix(ma,mb,.2+.5*far);
-          float ww=w*(.35+dot(k.rgb,vec3(.33))*1.4); c+=vec4(k.rgb,k.a)*ww; n+=m*ww; tw+=ww; }`)
-        .replace('#include <clipping_planes_fragment>', /* glsl */ `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; { /* under a road nothing of this is seen. The road lies 6 to 11 cm higher, so a flat look passes under its edge: there the ground is drawn */ ivec2 c=ivec2(floor(vWp.xz))+2048; vec3 e=cameraPosition-vWp; float d=length(e); if(c==(c&4095)&&d<90.&&(.06+.05*smoothstep(25.,80.,d))*length(e.xz)<.8*e.y){ int b=int(texelFetch(tNor,ivec3(c.x>>3,c.y>>2,L),0)[c.y&3]*255.+.5); if(((b>>(c.x&7))&1)==1){ gl_FragColor=vec4(.1,.09,.08,1.); return; } } }`)
-        .replace('#include <map_fragment>', /* glsl */ `
+          float ww=w*(.35+dot(k.rgb,vec3(.33))*1.4); c+=vec4(k.rgb,k.a)*ww; n+=m*ww; tw+=ww; }`,
+        )
+        .replace(
+          '#include <clipping_planes_fragment>',
+          /* glsl */ `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; { /* under a road nothing of this is seen. The road lies 6 to 11 cm higher, so a flat look passes under its edge: there the ground is drawn */ ivec2 c=ivec2(floor(vWp.xz))+2048; vec3 e=cameraPosition-vWp; float d=length(e); if(c==(c&4095)&&d<90.&&(.06+.05*smoothstep(25.,80.,d))*length(e.xz)<.8*e.y){ int b=int(texelFetch(tNor,ivec3(c.x>>3,c.y>>2,L),0)[c.y&3]*255.+.5); if(((b>>(c.x&7))&1)==1){ gl_FragColor=vec4(.1,.09,.08,1.); return; } } }`,
+        )
+        .replace(
+          '#include <map_fragment>',
+          /* glsl */ `
         vec2 uvw=(vWp.xz-uAt.xy)/uAt.z; vec2 uvt=(uvw*(uAt.w-1.)+.5)/uAt.w; float dist=length(cameraPosition-vWp); float far=smoothstep(12.,160.,dist);
         vec4 nh=texture2D(tN,uvt); vec3 tn=normalize(nh.xyz*2.-1.); gSnowK.xyz=tn; vec4 A=texture2D(tA,uvt); vec2 ue=uvt, eg=vec2(0.), gx=dFdx(uvt), gy=dFdy(uvt); float el=0., edge=0.; vec4 PL=vec4(0.);
         // Straight plot edges: step away from the nearest edge, then read the crop there. Below .29 fld comes out as 0.
@@ -147,59 +415,410 @@ export class Terrain {
         { float low=(1.-smoothstep(.08,.35,gSunDir.y))*smoothstep(-.12,.02,gSunDir.y); al*=1.+low*mix(.35,.8,f1); /* and light shines through standing leaves */ float lf=low*f1*smoothstep(1.15,1.6,al.g/max(al.r,1e-3)); al*=1.+vec3(1.25,1.,.35)*lf; } /* a low sun lights upright plants, not flat ground: rough earth still catches some, so the two stay close */
         #endif
         gJu*=1.-smoothstep(.13*jw,.21*jw+.001,jd); al=mix(al,vec3(.028,.034,.024),gJu*.92); diffuseColor.rgb*=al; gR=mix(mix(c.a,.35,smoothstep(.85,1.,wet)*.7),.1,gJu); gAO=nn.a;
-        vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(1.25,.5,far)*(1.-.92*gJu)*(1.-.85*gFilm); dd*=(1.-gJu)*(1.-.9*gFilm); if(gFilm>.02&&dist<120.) dd.xy+=(vec2(ns(vWp.xz*5.+gTime*vec2(-1.1,.4)),ns(vWp.xz*5.+vec2(9.,gTime*.9)))-.5)*.16*gFilm*(1.-dist/120.); vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,0.,dd.y));`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(max(gR,mix(.86,.2,smoothstep(.8,1.,gWet))),.2,1.),.12,max(gJu,gFilm*.85)); /* dry grass and soil never mirror the sun */').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
-        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n float wt=max(max(gJu,gFilm),smoothstep(.85,1.,gWet)); material.specularColor*=mix(.3,1.,wt); material.specularF90=mix(.15,1.,wt);')
-        .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= mix(1.,gAO,.8);
+        vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(1.25,.5,far)*(1.-.92*gJu)*(1.-.85*gFilm); dd*=(1.-gJu)*(1.-.9*gFilm); if(gFilm>.02&&dist<120.) dd.xy+=(vec2(ns(vWp.xz*5.+gTime*vec2(-1.1,.4)),ns(vWp.xz*5.+vec2(9.,gTime*.9)))-.5)*.16*gFilm*(1.-dist/120.); vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,0.,dd.y));`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          'float roughnessFactor = mix(clamp(max(gR,mix(.86,.2,smoothstep(.8,1.,gWet))),.2,1.),.12,max(gJu,gFilm*.85)); /* dry grass and soil never mirror the sun */',
+        )
+        .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix*vec4(gN,0.)).xyz);')
+        .replace(
+          '#include <lights_physical_fragment>',
+          '#include <lights_physical_fragment>\n float wt=max(max(gJu,gFilm),smoothstep(.85,1.,gWet)); material.specularColor*=mix(.3,1.,wt); material.specularF90=mix(.15,1.,wt);',
+        )
+        .replace(
+          '#include <aomap_fragment>',
+          `reflectedLight.indirectDiffuse *= mix(1.,gAO,.8);
         #ifdef USE_FOG
         { /* a slope that hardly faces a low sun: the shadow map, drawn from coarser ground, cuts it into bright islands. Let the sun fade out there instead; level ground keeps all of it. */ float low=(1.-smoothstep(.12,.32,gSunDir.y))*smoothstep(-.06,.0,gSunDir.y); reflectedLight.directDiffuse*=mix(1.,smoothstep(-.03,max(.05,gSunDir.y*.92),dot(tn,gSunDir)),low); }
-        #endif`);
+        #endif`,
+        );
     };
-    m.userData.maps = u; this.g.engine.adoptMaterial(m); return m;
+    m.userData.maps = u;
+    this.g.engine.adoptMaterial(m);
+    return m;
   }
   private async arrays() {
-    const [{ cd, nd, avg }, { under }] = await Promise.all([this.pictures, this.roads]), n = LAYERS.length;
+    const [{ cd, nd, avg }, { under }] = await Promise.all([this.pictures, this.roads]),
+      n = LAYERS.length;
     /* a last layer of the second picture holds notes, because a shader can use no more than 16 pictures: at the left the ground under roads, beside it the noise */
-    { const at = S * S * 4 * n, put = (b: Uint8Array, x: number, w: number) => { for (let y = 0; y * w * 4 < b.length; y++) nd.set(b.subarray(y * w * 4, (y + 1) * w * 4), at + (y * S + x) * 4); }; put(under, 0, 512); put(corners(), 512, NS); }
-    const t = (d: Uint8Array, srgb: boolean) => { const x = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, S, S, srgb ? n : n + 1); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true; x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return once(x); };
+    {
+      const at = S * S * 4 * n,
+        put = (b: Uint8Array, x: number, w: number) => {
+          for (let y = 0; y * w * 4 < b.length; y++) nd.set(b.subarray(y * w * 4, (y + 1) * w * 4), at + (y * S + x) * 4);
+        };
+      put(under, 0, 512);
+      put(corners(), 512, NS);
+    }
+    const t = (d: Uint8Array, srgb: boolean) => {
+      const x = new THREE.DataArrayTexture(d as Uint8Array<ArrayBuffer>, S, S, srgb ? n : n + 1);
+      x.wrapS = x.wrapT = THREE.RepeatWrapping;
+      x.minFilter = THREE.LinearMipmapLinearFilter;
+      x.magFilter = THREE.LinearFilter;
+      x.generateMipmaps = true;
+      x.anisotropy = 8;
+      if (srgb) x.colorSpace = THREE.SRGBColorSpace;
+      x.needsUpdate = true;
+      return once(x);
+    };
     return { col: t(cd, true), nor: t(nd, false), avg: avg.map((c) => new THREE.Vector3(...c)) };
   }
   private geo(ci: number, ck: number, lod: number, n = 1) {
-    const key = `${ci},${ck},${lod},${n}`; let g = this.geos.get(key); if (g) return g; const w = this.g.world, s = SEG[lod] * n, st = (CH * n) / s, x0 = -w.half + ci * CH, z0 = -w.half + ck * CH, v = s + 3; const C = lod < 2 ? 33 : 0, p = new Float32Array((v * v + C * C) * 3), nm = new Float32Array(p.length); let lo = 1e9, hi = -1e9;
-    for (let k = 0; k < v; k++) for (let i = 0; i < v; i++) { const a = Math.min(s, Math.max(0, i - 1)), b = Math.min(s, Math.max(0, k - 1)), sk = i === 0 || k === 0 || i === v - 1 || k === v - 1; const x = x0 + a * st, z = z0 + b * st; let y = w.h[Math.round((z + w.half) / 2) * w.res + Math.round((x + w.half) / 2)]; lo = Math.min(lo, y); hi = Math.max(hi, y); if (sk) y -= 3 + st * 1.2; else if (w.roadAt(x, z) > 0.3) { const r = w.nearestRoad(x, z, 8, 3); if (r && r.dist < r.road.w / 2 - 0.2) y -= 0.06; } /* the road surface lies at the true height, the ground under it a little lower */ const o = (k * v + i) * 3; p[o] = x; p[o + 1] = y; p[o + 2] = z; nm[o + 1] = 1; }
-    const full = (v - 1) * (v - 1) * 6, ix = new (v * v + C * C > 65535 ? Uint32Array : Uint16Array)(full + (C ? (C - 1) * (C - 1) * 6 : 0)); let q = 0; /* in squares, each with its box, so that only squares in view are drawn */ const T = 8, N = v - 1, W = Math.ceil(N / T), F = W * W, P: Parts = { start: new Uint32Array(F), count: new Uint32Array(F), box: new Float32Array(F * 6), key: new Uint16Array(F), group: new Uint8Array(F) }; for (let t = 0; t < F; t++) { const k0 = ((t / W) | 0) * N / W | 0, k1 = (((t / W) | 0) + 1) * N / W | 0, i0 = ((t % W) * N) / W | 0, i1 = ((t % W + 1) * N) / W | 0; P.start[t] = q; let y0 = 1e9, y1 = -1e9; for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { const y = p[(k * v + i) * 3 + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; } P.box.set([p[i0 * 3], y0, p[k0 * v * 3 + 2], p[i1 * 3], y1, p[k1 * v * 3 + 2]], t * 6); for (let k = k0; k < k1; k++) for (let i = i0; i < i1; i++) { const a = k * v + i, b = a + 1, c = a + v, d = c + 1; ix[q++] = a; ix[q++] = c; ix[q++] = b; ix[q++] = b; ix[q++] = c; ix[q++] = d; } P.count[t] = q - P.start[t]; }
+    const key = `${ci},${ck},${lod},${n}`;
+    let g = this.geos.get(key);
+    if (g) return g;
+    const w = this.g.world,
+      s = SEG[lod] * n,
+      st = (CH * n) / s,
+      x0 = -w.half + ci * CH,
+      z0 = -w.half + ck * CH,
+      v = s + 3;
+    const C = lod < 2 ? 33 : 0,
+      p = new Float32Array((v * v + C * C) * 3),
+      nm = new Float32Array(p.length);
+    let lo = 1e9,
+      hi = -1e9;
+    for (let k = 0; k < v; k++)
+      for (let i = 0; i < v; i++) {
+        const a = Math.min(s, Math.max(0, i - 1)),
+          b = Math.min(s, Math.max(0, k - 1)),
+          sk = i === 0 || k === 0 || i === v - 1 || k === v - 1;
+        const x = x0 + a * st,
+          z = z0 + b * st;
+        let y = w.h[Math.round((z + w.half) / 2) * w.res + Math.round((x + w.half) / 2)];
+        lo = Math.min(lo, y);
+        hi = Math.max(hi, y);
+        if (sk) y -= 3 + st * 1.2;
+        else if (w.roadAt(x, z) > 0.3) {
+          const r = w.nearestRoad(x, z, 8, 3);
+          if (r && r.dist < r.road.w / 2 - 0.2) y -= 0.06;
+        }
+        /* the road surface lies at the true height, the ground under it a little lower */ const o = (k * v + i) * 3;
+        p[o] = x;
+        p[o + 1] = y;
+        p[o + 2] = z;
+        nm[o + 1] = 1;
+      }
+    const full = (v - 1) * (v - 1) * 6,
+      ix = new (v * v + C * C > 65535 ? Uint32Array : Uint16Array)(full + (C ? (C - 1) * (C - 1) * 6 : 0));
+    let q = 0;
+    /* in squares, each with its box, so that only squares in view are drawn */ const T = 8,
+      N = v - 1,
+      W = Math.ceil(N / T),
+      F = W * W,
+      P: Parts = { start: new Uint32Array(F), count: new Uint32Array(F), box: new Float32Array(F * 6), key: new Uint16Array(F), group: new Uint8Array(F) };
+    for (let t = 0; t < F; t++) {
+      const k0 = ((((t / W) | 0) * N) / W) | 0,
+        k1 = (((((t / W) | 0) + 1) * N) / W) | 0,
+        i0 = (((t % W) * N) / W) | 0,
+        i1 = ((((t % W) + 1) * N) / W) | 0;
+      P.start[t] = q;
+      let y0 = 1e9,
+        y1 = -1e9;
+      for (let k = k0; k <= k1; k++)
+        for (let i = i0; i <= i1; i++) {
+          const y = p[(k * v + i) * 3 + 1];
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      P.box.set([p[i0 * 3], y0, p[k0 * v * 3 + 2], p[i1 * 3], y1, p[k1 * v * 3 + 2]], t * 6);
+      for (let k = k0; k < k1; k++)
+        for (let i = i0; i < i1; i++) {
+          const a = k * v + i,
+            b = a + 1,
+            c = a + v,
+            d = c + 1;
+          ix[q++] = a;
+          ix[q++] = c;
+          ix[q++] = b;
+          ix[q++] = b;
+          ix[q++] = c;
+          ix[q++] = d;
+        }
+      P.count[t] = q - P.start[t];
+    }
     // Near chunks carry a coarse copy (8 m grid, a little lower) that only the shadow pass draws.
-    for (let k = 0; k < C; k++) for (let i = 0; i < C; i++) { const x = x0 + i * 8, z = z0 + k * 8, X = Math.round((x + w.half) / 2), Z = Math.round((z + w.half) / 2); const y = w.h[Z * w.res + X] - 0.3; const o = (v * v + k * C + i) * 3; p[o] = x; p[o + 1] = y; p[o + 2] = z; nm[o + 1] = 1; if (i < C - 1 && k < C - 1) { const a = v * v + k * C + i, b = a + 1, c = a + C, d = c + 1; ix[q++] = a; ix[q++] = c; ix[q++] = b; ix[q++] = b; ix[q++] = c; ix[q++] = d; } }
-    g = new THREE.BufferGeometry(); g.userData = { full, coarse: ix.length - full, parts: P }; g.setDrawRange(0, full); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nm, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, lo - 20, z0), new THREE.Vector3(x0 + CH * n, hi, z0 + CH * n)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); this.geos.set(key, g); return g;
+    for (let k = 0; k < C; k++)
+      for (let i = 0; i < C; i++) {
+        const x = x0 + i * 8,
+          z = z0 + k * 8,
+          X = Math.round((x + w.half) / 2),
+          Z = Math.round((z + w.half) / 2);
+        const y = w.h[Z * w.res + X] - 0.3;
+        const o = (v * v + k * C + i) * 3;
+        p[o] = x;
+        p[o + 1] = y;
+        p[o + 2] = z;
+        nm[o + 1] = 1;
+        if (i < C - 1 && k < C - 1) {
+          const a = v * v + k * C + i,
+            b = a + 1,
+            c = a + C,
+            d = c + 1;
+          ix[q++] = a;
+          ix[q++] = c;
+          ix[q++] = b;
+          ix[q++] = b;
+          ix[q++] = c;
+          ix[q++] = d;
+        }
+      }
+    g = new THREE.BufferGeometry();
+    g.userData = { full, coarse: ix.length - full, parts: P };
+    g.setDrawRange(0, full);
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nm, 3));
+    g.setIndex(new THREE.BufferAttribute(ix, 1));
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, lo - 20, z0), new THREE.Vector3(x0 + CH * n, hi, z0 + CH * n));
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    this.geos.set(key, g);
+    return g;
   }
   private lod(all: boolean) {
-    const c = this.g.camera.position, K = FINE[this.g.engine.level]; let budget = all ? 1e9 : 2; const want = this.chunks.map((q) => { const x = -this.g.world.half + (q.i + 0.5) * CH, z = -this.g.world.half + (q.k + 0.5) * CH; const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(c.x - x) - CH / 2), Math.max(0, Math.abs(c.z - z) - CH / 2), Math.max(0, c.y - this.g.world.heightAt(c.x, c.z) - 60))); return { q, d, l: d < 180 * K ? 0 : d < 520 * K ? 1 : d < 1200 * K ? 2 : 3 }; }).sort((a, b) => a.d - b.d);
-    for (const { q, l } of want) if (l !== q.lod) { const have = this.geos.has(`${q.i},${q.k},${l},1`); if (!have && budget-- <= 0) break; q.m.geometry = this.geo(q.i, q.k, l); q.lod = l; q.m.castShadow = q.steep && l < 2; }
-    const L = new Map(want.map((e) => [e.q, e.l])); for (const b of this.blocks) { const q = b.of.map((o) => this.chunks[o]), l = Math.min(...q.map((e) => L.get(e)!)); if (l >= 2 && b.lod !== l && (this.geos.has(`${b.i},${b.k},${l},2`) || budget-- > 0)) { b.m.geometry = this.geo(b.i, b.k, l, 2); b.lod = l; } if (b.m.visible !== l >= 2 && (l >= 2 ? b.lod === l : q.every((e) => e.lod === L.get(e)))) { b.m.visible = l >= 2; for (const e of q) e.m.visible = l < 2; } }
+    const c = this.g.camera.position,
+      K = FINE[this.g.engine.level];
+    let budget = all ? 1e9 : 2;
+    const want = this.chunks
+      .map((q) => {
+        const x = -this.g.world.half + (q.i + 0.5) * CH,
+          z = -this.g.world.half + (q.k + 0.5) * CH;
+        const d = Math.max(
+          0,
+          Math.hypot(Math.max(0, Math.abs(c.x - x) - CH / 2), Math.max(0, Math.abs(c.z - z) - CH / 2), Math.max(0, c.y - this.g.world.heightAt(c.x, c.z) - 60)),
+        );
+        return { q, d, l: d < 180 * K ? 0 : d < 520 * K ? 1 : d < 1200 * K ? 2 : 3 };
+      })
+      .sort((a, b) => a.d - b.d);
+    for (const { q, l } of want)
+      if (l !== q.lod) {
+        const have = this.geos.has(`${q.i},${q.k},${l},1`);
+        if (!have && budget-- <= 0) break;
+        q.m.geometry = this.geo(q.i, q.k, l);
+        q.lod = l;
+        q.m.castShadow = q.steep && l < 2;
+      }
+    const L = new Map(want.map((e) => [e.q, e.l]));
+    for (const b of this.blocks) {
+      const q = b.of.map((o) => this.chunks[o]),
+        l = Math.min(...q.map((e) => L.get(e)!));
+      if (l >= 2 && b.lod !== l && (this.geos.has(`${b.i},${b.k},${l},2`) || budget-- > 0)) {
+        b.m.geometry = this.geo(b.i, b.k, l, 2);
+        b.lod = l;
+      }
+      if (b.m.visible !== l >= 2 && (l >= 2 ? b.lod === l : q.every((e) => e.lod === L.get(e)))) {
+        b.m.visible = l >= 2;
+        for (const e of q) e.m.visible = l < 2;
+      }
+    }
   }
-  update(dt: number) { this.t += dt; if (this.t > 0.12) { this.t = 0; this.lod(false); const c = this.g.camera.position; if (this.back) this.back.visible = c.y - this.g.world.heightAt(c.x, c.z) > 45; } }
+  update(dt: number) {
+    this.t += dt;
+    if (this.t > 0.12) {
+      this.t = 0;
+      this.lod(false);
+      const c = this.g.camera.position;
+      if (this.back) this.back.visible = c.y - this.g.world.heightAt(c.x, c.z) > 45;
+    }
+  }
   /** Only chunks with real relief cast shadows: flat fields and streets never shade anything. */
-  private steep(i: number, k: number) { const w = this.g.world, x0 = i * CH - w.half, z0 = k * CH - w.half; let lo = 1e9, hi = -1e9, s = 0; for (let a = 4; a < CH; a += 8) for (let b = 4; b < CH; b += 8) { const h = w.heightAt(x0 + a, z0 + b); lo = Math.min(lo, h); hi = Math.max(hi, h); s = Math.max(s, w.slopeAt(x0 + a, z0 + b)); } return hi - lo > 5 && s > 0.4; }
+  private steep(i: number, k: number) {
+    const w = this.g.world,
+      x0 = i * CH - w.half,
+      z0 = k * CH - w.half;
+    let lo = 1e9,
+      hi = -1e9,
+      s = 0;
+    for (let a = 4; a < CH; a += 8)
+      for (let b = 4; b < CH; b += 8) {
+        const h = w.heightAt(x0 + a, z0 + b);
+        lo = Math.min(lo, h);
+        hi = Math.max(hi, h);
+        s = Math.max(s, w.slopeAt(x0 + a, z0 + b));
+      }
+    return hi - lo > 5 && s > 0.4;
+  }
   /** Material of far hills: normals, colour from above (both over the same square), half its side and its middle; band: how much of the red and yellow layers of Bamyan the rock shows. */
   farLook(nt: THREE.Texture, ct: THREE.Texture, half: number, at = [0, 0], band = 1) {
-    const fg = { value: this.gullies.run({ normals: nt, size: 2 * half, cell: 300, layers: 4, blur: 0, out: this.gullies.picture() }) }; /* once: every quality level compiles its own shader */ const m = new THREE.MeshStandardMaterial({ roughness: 1 }); m.userData.snow = true; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { tFN: { value: nt }, tFC: { value: ct }, tFG: fg, uFar: { value: new THREE.Vector4(at[0] - half, at[1] - half, 2 * half, band) } });
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvec3 vWp; uniform sampler2D tFN,tFC,tFG; uniform vec4 uFar; ${noise('n3')} float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.07+3.;a*=.5;}return s;} uniform vec4 gSeason;`)
-        .replace('#include <map_fragment>', `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fn=normalize(texture2D(tFN,fu).xyz*2.-1.); float a0=fb(vWp.xz*.012), b0=fb(vWp.xz*.045+vWp.y*.03); vec3 fcx=texture2D(tFC,fu).rgb*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(fb(vWp.xz*.011+vec2(.4,0.))-a0,fb(vWp.xz*.011+vec2(0.,.4))-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=texture2D(tFG,fu); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
+    const fg = { value: this.gullies.run({ normals: nt, size: 2 * half, cell: 300, layers: 4, blur: 0, out: this.gullies.picture() }) };
+    /* once: every quality level compiles its own shader */ const m = new THREE.MeshStandardMaterial({ roughness: 1 });
+    m.userData.snow = true;
+    m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, {
+        tFN: { value: nt },
+        tFC: { value: ct },
+        tFG: fg,
+        uFar: { value: new THREE.Vector4(at[0] - half, at[1] - half, 2 * half, band) },
+      });
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>\nvec3 vWp; uniform sampler2D tFN,tFC,tFG; uniform vec4 uFar; ${noise('n3')} float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.07+3.;a*=.5;}return s;} uniform vec4 gSeason;`,
+        )
+        .replace(
+          '#include <map_fragment>',
+          `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fn=normalize(texture2D(tFN,fu).xyz*2.-1.); float a0=fb(vWp.xz*.012), b0=fb(vWp.xz*.045+vWp.y*.03); vec3 fcx=texture2D(tFC,fu).rgb*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(fb(vWp.xz*.011+vec2(.4,0.))-a0,fb(vWp.xz*.011+vec2(0.,.4))-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=texture2D(tFG,fu); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
           float cap=uFar.w<.5?texture2D(tFN,fu).a:0., deb=0.; if(uFar.w<.5){ /* the lakes: a red-brown wall under the rim of nearly every ridge, debris below it */ cap=smoothstep(.3,.62,cap+(a0-.5)*.5); vec2 dn2=textureLod(tFN,fu,0.).xz*2.-1.; dn2/=length(dn2)+1e-3; float cr=n3(vWp.xz*.034+a0*2.)*.65+n3(vWp.xz*.011+9.)*.35 /* upright clefts */, tg=0.; for(int q=0;q<5;q++) tg+=n3((vWp.xz-dn2*float(q)*60.)*.0085+3.); tg=tg/5.+.3*(b0-.5);
-            vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=texture2D(tFC,fu).rgb; float sn=smoothstep(.42,.6,min(raw.r,raw.b)); /* the snow of July 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.3; material.specularF90=.1;').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fn,0.)).xyz);'); };
+            vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=texture2D(tFC,fu).rgb; float sn=smoothstep(.42,.6,min(raw.r,raw.b)); /* the snow of July 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`,
+        )
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.3; material.specularF90=.1;')
+        .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fn,0.)).xyz);');
+    };
     return m;
   }
   private back: THREE.Mesh | null = null;
   private async farMesh() {
-    const w = this.g.world, F = w.j.far, n = F.res, fc = (2 * F.half) / (n - 1), town = w.core, H = town ? w.half : 2048 /* the lines are the same in every city */; const fh = (x: number, z: number) => { const a = Math.min(n - 1.001, Math.max(0, (x + F.half) / fc)), b = Math.min(n - 1.001, Math.max(0, (z + F.half) / fc)), i = a | 0, k = b | 0, u = a - i, v = b - k, o = k * n + i; return (w.far[o] * (1 - u) + w.far[o + 1] * u) * (1 - v) + (w.far[o + n] * (1 - u) + w.far[o + n + 1] * u) * v; };
-    /* fine lines near the valley, wide ones far out. The edges of the valley tiles lie on these lines, and tools/geo/valley.py bends the ground there to fit them */ const half: number[] = []; for (const [a, b, n] of [[0, H, H / 128], [H, 7168, 55], [7168, 16384, 54], [16384, F.half, 154]]) for (let i = 0; i < n; i++) half.push(a + ((b - a) * i) / n); half.push(F.half); const at = [...half.slice(1).reverse().map((x) => -x), ...half], N = at.length - 1, v = N + 1; const p = new Float32Array(v * v * 3); for (let k = 0; k < v; k++) for (let i = 0; i < v; i++) { const x = at[i], z = at[k], cx = Math.max(-H, Math.min(H, x)), cz = Math.max(-H, Math.min(H, z)), d = Math.hypot(x - cx, z - cz); const y = town ? fh(x, z) + (w.heightAt(cx, cz) - fh(cx, cz)) * Math.exp(-d / 420) : fh(x, z); p.set([x, town && d === 0 ? w.heightAt(x, z) : y, z], (k * v + i) * 3); }
-    const ix: number[] = [], back: number[] = []; for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const x = at[i], z = at[k]; const inX = town && x >= -H && x < H, inZ = town && z >= -H && z < H; if (inX && inZ) continue; if (this.tiles.has(tileKey(tileAt((x + at[i + 1]) / 2), tileAt((z + at[k + 1]) / 2)))) continue; /* the first ring is stitched below */ if ((inX && (z === H || at[k + 1] === -H)) || (inZ && (x === H || at[i + 1] === -H))) continue; /* the other side of the mountains, never seen from the play area: only for whoever flies */ const a = k * v + i, to = w.farHidden((x + at[i + 1]) / 2, (z + at[k + 1]) / 2, (at[i + 1] - x) / 2, (at[k + 1] - z) / 2) ? back : ix; to.push(a, a + v, a + 1, a + 1, a + v, a + v + 1); }
+    const w = this.g.world,
+      F = w.j.far,
+      n = F.res,
+      fc = (2 * F.half) / (n - 1),
+      town = w.core,
+      H = town ? w.half : 2048; /* the lines are the same in every city */
+    const fh = (x: number, z: number) => {
+      const a = Math.min(n - 1.001, Math.max(0, (x + F.half) / fc)),
+        b = Math.min(n - 1.001, Math.max(0, (z + F.half) / fc)),
+        i = a | 0,
+        k = b | 0,
+        u = a - i,
+        v = b - k,
+        o = k * n + i;
+      return (w.far[o] * (1 - u) + w.far[o + 1] * u) * (1 - v) + (w.far[o + n] * (1 - u) + w.far[o + n + 1] * u) * v;
+    };
+    /* fine lines near the valley, wide ones far out. The edges of the valley tiles lie on these lines, and tools/geo/valley.py bends the ground there to fit them */ const half: number[] =
+      [];
+    for (const [a, b, n] of [
+      [0, H, H / 128],
+      [H, 7168, 55],
+      [7168, 16384, 54],
+      [16384, F.half, 154],
+    ])
+      for (let i = 0; i < n; i++) half.push(a + ((b - a) * i) / n);
+    half.push(F.half);
+    const at = [
+        ...half
+          .slice(1)
+          .reverse()
+          .map((x) => -x),
+        ...half,
+      ],
+      N = at.length - 1,
+      v = N + 1;
+    const p = new Float32Array(v * v * 3);
+    for (let k = 0; k < v; k++)
+      for (let i = 0; i < v; i++) {
+        const x = at[i],
+          z = at[k],
+          cx = Math.max(-H, Math.min(H, x)),
+          cz = Math.max(-H, Math.min(H, z)),
+          d = Math.hypot(x - cx, z - cz);
+        const y = town ? fh(x, z) + (w.heightAt(cx, cz) - fh(cx, cz)) * Math.exp(-d / 420) : fh(x, z);
+        p.set([x, town && d === 0 ? w.heightAt(x, z) : y, z], (k * v + i) * 3);
+      }
+    const ix: number[] = [],
+      back: number[] = [];
+    for (let k = 0; k < N; k++)
+      for (let i = 0; i < N; i++) {
+        const x = at[i],
+          z = at[k];
+        const inX = town && x >= -H && x < H,
+          inZ = town && z >= -H && z < H;
+        if (inX && inZ) continue;
+        if (this.tiles.has(tileKey(tileAt((x + at[i + 1]) / 2), tileAt((z + at[k + 1]) / 2)))) continue;
+        /* the first ring is stitched below */ if ((inX && (z === H || at[k + 1] === -H)) || (inZ && (x === H || at[i + 1] === -H))) continue;
+        /* the other side of the mountains, never seen from the play area: only for whoever flies */ const a = k * v + i,
+          to = w.farHidden((x + at[i + 1]) / 2, (z + at[k + 1]) / 2, (at[i + 1] - x) / 2, (at[k + 1] - z) / 2) ? back : ix;
+        to.push(a, a + v, a + 1, a + 1, a + v, a + v + 1);
+      }
     /* stitched ring: every 4 m the far ground starts exactly at the edge of the near ground, with a 6 m skirt below for the coarse near pieces */
-    const E = H + 1024 / 11, e1 = at.findIndex((x) => Math.abs(x - E) < 0.01), e0 = at.findIndex((x) => Math.abs(x + E) < 0.01), ring: number[] = [], S = 4, M = (2 * H) / S; const outY = (row: boolean, e: number, t: number) => { let i = e0; while (i < v - 2 && at[i + 1] <= t) i++; const u = (t - at[i]) / (at[i + 1] - at[i]), y = (j: number) => p[(row ? e * v + j : j * v + e) * 3 + 1]; return y(i) * (1 - u) + y(i + 1) * u; };
-    if (town) for (const row of [true, false]) for (const sg of [-1, 1]) { const o = v * v + ring.length / 3; for (let j = 0; j <= M; j++) { const t = -H + j * S, y = row ? w.heightAt(t, sg * H) : w.heightAt(sg * H, t); for (const [r, h] of [[sg * E, outY(row, sg > 0 ? e1 : e0, t)], [sg * H, y], [sg * H, y - 6]]) ring.push(row ? t : r, h, row ? r : t); } const flip = row === sg > 0; for (let j = 0; j < M; j++) if (!this.open(...((c) => (row ? [c, sg > 0 ? 4 : -1] : [sg > 0 ? 4 : -1, c]) as [number, number])(tileAt(-H + (j + 0.5) * S)))) for (const q of [0, 1]) { const a = o + j * 3 + q, b = a + 1, c = a + 3, d = a + 4; if (flip) ix.push(a, c, b, b, c, d); else ix.push(a, b, c, c, b, d); } }
-    const pp = new Float32Array(p.length + ring.length); pp.set(p); pp.set(ring, p.length);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pp, 3)); g.setIndex(ix.concat(back)); g.computeVertexNormals(); const g2 = new THREE.BufferGeometry(); g2.attributes = g.attributes; const squares = (g: THREE.BufferGeometry, ix: number[]) => { /* squares of 5 km, so that mountains behind the camera are not drawn */ const key = new Uint16Array(ix.length / 3), at = (t: number, d: number) => Math.min(15, Math.max(0, Math.floor(((pp[ix[t * 3] * 3 + d] + pp[ix[t * 3 + 1] * 3 + d] + pp[ix[t * 3 + 2] * 3 + d]) / 3 + F.half) / (F.half / 8)))); for (let t = 0; t < key.length; t++) key[t] = at(t, 2) * 16 + at(t, 0); const r = divide(pp, ix, [ix.length], key, 256); g.setIndex(new THREE.BufferAttribute(r.i, 1)); g.userData.parts = r.parts; }; squares(g, ix); squares(g2, back); const [nd, ct] = await Promise.all([this.around, picture(import.meta.env.BASE_URL + 'data/' + here.data + 'far_color.jpg', false).catch((e: unknown) => { if (town) throw e; /* a city whose colours from above are not made yet: plain earth */ const t: THREE.Texture = new THREE.DataTexture(new Uint8Array([150, 132, 108, 255]), 1, 1); t.needsUpdate = true; return t; })]); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8; const nt = new THREE.DataTexture(nd, n, n); nt.minFilter = nt.magFilter = THREE.LinearFilter; nt.needsUpdate = true;
+    const E = H + 1024 / 11,
+      e1 = at.findIndex((x) => Math.abs(x - E) < 0.01),
+      e0 = at.findIndex((x) => Math.abs(x + E) < 0.01),
+      ring: number[] = [],
+      S = 4,
+      M = (2 * H) / S;
+    const outY = (row: boolean, e: number, t: number) => {
+      let i = e0;
+      while (i < v - 2 && at[i + 1] <= t) i++;
+      const u = (t - at[i]) / (at[i + 1] - at[i]),
+        y = (j: number) => p[(row ? e * v + j : j * v + e) * 3 + 1];
+      return y(i) * (1 - u) + y(i + 1) * u;
+    };
+    if (town)
+      for (const row of [true, false])
+        for (const sg of [-1, 1]) {
+          const o = v * v + ring.length / 3;
+          for (let j = 0; j <= M; j++) {
+            const t = -H + j * S,
+              y = row ? w.heightAt(t, sg * H) : w.heightAt(sg * H, t);
+            for (const [r, h] of [
+              [sg * E, outY(row, sg > 0 ? e1 : e0, t)],
+              [sg * H, y],
+              [sg * H, y - 6],
+            ])
+              ring.push(row ? t : r, h, row ? r : t);
+          }
+          const flip = row === sg > 0;
+          for (let j = 0; j < M; j++)
+            if (!this.open(...((c) => (row ? [c, sg > 0 ? 4 : -1] : [sg > 0 ? 4 : -1, c]) as [number, number])(tileAt(-H + (j + 0.5) * S))))
+              for (const q of [0, 1]) {
+                const a = o + j * 3 + q,
+                  b = a + 1,
+                  c = a + 3,
+                  d = a + 4;
+                if (flip) ix.push(a, c, b, b, c, d);
+                else ix.push(a, b, c, c, b, d);
+              }
+        }
+    const pp = new Float32Array(p.length + ring.length);
+    pp.set(p);
+    pp.set(ring, p.length);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+    g.setIndex(ix.concat(back));
+    g.computeVertexNormals();
+    const g2 = new THREE.BufferGeometry();
+    g2.attributes = g.attributes;
+    const squares = (g: THREE.BufferGeometry, ix: number[]) => {
+      /* squares of 5 km, so that mountains behind the camera are not drawn */ const key = new Uint16Array(ix.length / 3),
+        at = (t: number, d: number) =>
+          Math.min(15, Math.max(0, Math.floor(((pp[ix[t * 3] * 3 + d] + pp[ix[t * 3 + 1] * 3 + d] + pp[ix[t * 3 + 2] * 3 + d]) / 3 + F.half) / (F.half / 8))));
+      for (let t = 0; t < key.length; t++) key[t] = at(t, 2) * 16 + at(t, 0);
+      const r = divide(pp, ix, [ix.length], key, 256);
+      g.setIndex(new THREE.BufferAttribute(r.i, 1));
+      g.userData.parts = r.parts;
+    };
+    squares(g, ix);
+    squares(g2, back);
+    const [nd, ct] = await Promise.all([
+      this.around,
+      picture(import.meta.env.BASE_URL + 'data/' + here.data + 'far_color.jpg', false).catch((e: unknown) => {
+        if (town) throw e;
+        /* a city whose colours from above are not made yet: plain earth */ const t: THREE.Texture = new THREE.DataTexture(
+          new Uint8Array([150, 132, 108, 255]),
+          1,
+          1,
+        );
+        t.needsUpdate = true;
+        return t;
+      }),
+    ]);
+    ct.colorSpace = THREE.SRGBColorSpace;
+    ct.anisotropy = 8;
+    const nt = new THREE.DataTexture(nd, n, n);
+    nt.minFilter = nt.magFilter = THREE.LinearFilter;
+    nt.needsUpdate = true;
     const m = this.farLook(nt, ct, F.half, [0, 0], town ? 1 : 0.6 /* the red and yellow bands are Bamyan's */);
-    this.far = m; const me = new THREE.Mesh(g, m); me.name = 'far'; me.frustumCulled = false; this.g.engine.view.divide(me); const b = (this.back = new THREE.Mesh(g2, m)); b.name = 'farBack'; b.renderOrder = 3; b.frustumCulled = false; b.visible = false; this.group.add(b); this.g.engine.view.divide(b); return me;
+    this.far = m;
+    const me = new THREE.Mesh(g, m);
+    me.name = 'far';
+    me.frustumCulled = false;
+    this.g.engine.view.divide(me);
+    const b = (this.back = new THREE.Mesh(g2, m));
+    b.name = 'farBack';
+    b.renderOrder = 3;
+    b.frustumCulled = false;
+    b.visible = false;
+    this.group.add(b);
+    this.g.engine.view.divide(b);
+    return me;
   }
 }

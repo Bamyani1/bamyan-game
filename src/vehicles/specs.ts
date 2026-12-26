@@ -1,44 +1,461 @@
 import type { VehicleKind, Surface } from '../core/types';
 export interface Spec {
-  file: string; mass: number; /** centre of mass height, z shift */ comY: number; comZ: number;
-  /** peak wheel force N, power W, top speed m/s */ force: number; power: number; top: number; brake: number; /** share of drive at the rear */ rear: number;
-  /** four-wheel drive on loose ground */ awd?: boolean; /** seconds: gear change, engine follows the pedal */ change?: number; lag?: number;
-  steer: number; grip: number; k: number; rest: number; travel: number; roll: number; hp: number; clear: number; gears: number[];
-  /** Stand-in sizes, replaced by the model's own box: width, height, length, wheel radius, track/2, front z, rear z */ size: [number, number, number, number, number, number, number];
-  seat: [number, number, number]; cargo: [number, number, number]; cabin: [number, number] /** z range of the cabin */; belt: number; bike?: boolean; /** wheels that stand free of the body: half the width of the body between them; size[0] is then the width over the wheels */ open?: number; /** hold of knobbly tyres on loose ground */ loose?: number; /** grid of the distant versions, finer for thin tubes */ cells?: [number, number]; colors: number[];
+  file: string;
+  mass: number;
+  /** centre of mass height, z shift */ comY: number;
+  comZ: number;
+  /** peak wheel force N, power W, top speed m/s */ force: number;
+  power: number;
+  top: number;
+  brake: number;
+  /** share of drive at the rear */ rear: number;
+  /** four-wheel drive on loose ground */ awd?: boolean;
+  /** seconds: gear change, engine follows the pedal */ change?: number;
+  lag?: number;
+  steer: number;
+  grip: number;
+  k: number;
+  rest: number;
+  travel: number;
+  roll: number;
+  hp: number;
+  clear: number;
+  gears: number[];
+  /** Stand-in sizes, replaced by the model's own box: width, height, length, wheel radius, track/2, front z, rear z */ size: [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  seat: [number, number, number];
+  cargo: [number, number, number];
+  cabin: [number, number] /** z range of the cabin */;
+  belt: number;
+  bike?: boolean;
+  /** wheels that stand free of the body: half the width of the body between them; size[0] is then the width over the wheels */ open?: number;
+  /** hold of knobbly tyres on loose ground */ loose?: number;
+  /** grid of the distant versions, finer for thin tubes */ cells?: [number, number];
+  colors: number[];
 }
 const cars = [0xd9d6cc, 0xc9c5b8, 0x9a9da0, 0x5c6066, 0x7d1f1d, 0x24324a, 0x8d8468, 0x3c4a3e, 0xe4e0d4];
-const corolla: Spec = { file: 'corolla', mass: 1150, comY: 0.53, comZ: 0.06, force: 4900, power: 78e3, top: 48, brake: 8.6, rear: 0, steer: 0.6, grip: 1, k: 25, rest: 0.3, travel: 0.16, roll: 0.88, hp: 100, clear: 0.2, gears: [12.5, 23, 34, 45, 56], size: [1.7, 1.38, 4.2, 0.292, 0.71, 1.25, -1.11], seat: [0.36, 0.42, 0.12], cargo: [0, 0.75, -1.6], cabin: [-1.45, 0.95], belt: 0.86, colors: cars };
-const hilux: Spec = { awd: true, lag: 0.12, change: 0.32, file: 'hilux', mass: 1750, comY: 0.68, comZ: 0.12, force: 7600, power: 82e3, top: 41, brake: 8, rear: 1, steer: 0.56, grip: 0.9, k: 22, rest: 0.36, travel: 0.22, roll: 0.88, hp: 150, clear: 0.36, gears: [9.5, 17, 27, 37, 46], size: [1.75, 1.8, 4.95, 0.33, 0.724, 1.616, -1.365], seat: [0.37, 0.65, 0.25], cargo: [0, 0.82, -1.55], cabin: [-0.75, 1.2], belt: 1.05, colors: [0xcfcabc, 0x9fa3a4, 0x7a2320, 0x5e5a4d, 0x2c3a4c] };
+const corolla: Spec = {
+  file: 'corolla',
+  mass: 1150,
+  comY: 0.53,
+  comZ: 0.06,
+  force: 4900,
+  power: 78e3,
+  top: 48,
+  brake: 8.6,
+  rear: 0,
+  steer: 0.6,
+  grip: 1,
+  k: 25,
+  rest: 0.3,
+  travel: 0.16,
+  roll: 0.88,
+  hp: 100,
+  clear: 0.2,
+  gears: [12.5, 23, 34, 45, 56],
+  size: [1.7, 1.38, 4.2, 0.292, 0.71, 1.25, -1.11],
+  seat: [0.36, 0.42, 0.12],
+  cargo: [0, 0.75, -1.6],
+  cabin: [-1.45, 0.95],
+  belt: 0.86,
+  colors: cars,
+};
+const hilux: Spec = {
+  awd: true,
+  lag: 0.12,
+  change: 0.32,
+  file: 'hilux',
+  mass: 1750,
+  comY: 0.68,
+  comZ: 0.12,
+  force: 7600,
+  power: 82e3,
+  top: 41,
+  brake: 8,
+  rear: 1,
+  steer: 0.56,
+  grip: 0.9,
+  k: 22,
+  rest: 0.36,
+  travel: 0.22,
+  roll: 0.88,
+  hp: 150,
+  clear: 0.36,
+  gears: [9.5, 17, 27, 37, 46],
+  size: [1.75, 1.8, 4.95, 0.33, 0.724, 1.616, -1.365],
+  seat: [0.37, 0.65, 0.25],
+  cargo: [0, 0.82, -1.55],
+  cabin: [-0.75, 1.2],
+  belt: 1.05,
+  colors: [0xcfcabc, 0x9fa3a4, 0x7a2320, 0x5e5a4d, 0x2c3a4c],
+};
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
 export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy';
-export const BASE: Record<Look, VehicleKind> = { corolla: 'corolla', taxi: 'taxi', hilux: 'hilux', police: 'police', van: 'van', truck: 'truck', motorbike: 'motorbike', zarang: 'zarang', wagon: 'corolla', jeep: 'hilux', surf: 'hilux', minibus: 'van', jingle: 'truck', tanker: 'truck', cargo: 'zarang', tractor: 'truck', bicycle: 'motorbike', trailer: 'truck', roller: 'truck', buggy: 'hilux' };
+export const BASE: Record<Look, VehicleKind> = {
+  corolla: 'corolla',
+  taxi: 'taxi',
+  hilux: 'hilux',
+  police: 'police',
+  van: 'van',
+  truck: 'truck',
+  motorbike: 'motorbike',
+  zarang: 'zarang',
+  wagon: 'corolla',
+  jeep: 'hilux',
+  surf: 'hilux',
+  minibus: 'van',
+  jingle: 'truck',
+  tanker: 'truck',
+  cargo: 'zarang',
+  tractor: 'truck',
+  bicycle: 'motorbike',
+  trailer: 'truck',
+  roller: 'truck',
+  buggy: 'hilux',
+};
 export const SPECS: Record<Look, Spec> = {
-  corolla, taxi: { ...corolla, colors: [0xd8a11c] }, hilux, police: { ...hilux, power: 125e3, force: 9000, top: 44, colors: [0x24503a] },
-  van: { change: 0.3, file: 'van', mass: 1700, comY: 0.72, comZ: 0.12, force: 6300, power: 66e3, top: 35, brake: 8, rear: 1, steer: 0.62, grip: 0.87, k: 26, rest: 0.32, travel: 0.17, roll: 0.88, hp: 130, clear: 0.22, gears: [9, 16.5, 26, 37], size: [1.7, 2.05, 4.4, 0.325, 0.705, 1.254, -1.044], seat: [-0.38, 0.85, 1.0], cargo: [0, 0.7, -1.2], cabin: [-2.1, 1.75], belt: 1.15, colors: [0xe0ddd2, 0xd2cfc4, 0xa9b0b4, 0xb8b09a, 0x6b7f8c] },
-  truck: { lag: 0.22, change: 0.5, file: 'truck', mass: 6800, comY: 1.25, comZ: -0.3, force: 17500, power: 105e3, top: 24.5, brake: 6, rear: 1, steer: 0.7, grip: 0.7, k: 19, rest: 0.42, travel: 0.2, roll: 0.85, hp: 320, clear: 0.55, gears: [4, 7, 11.5, 18, 26], size: [2.5, 3.2, 7.4, 0.55, 1.2, 2.2, -2.62], seat: [0.55, 1.55, 2.35], cargo: [0, 1.5, -1.4], cabin: [-3.4, 3.0], belt: 1.6, colors: [0x1f5a7a, 0x8a2b1c, 0x2d6a48, 0xb8862c] },
-  motorbike: { lag: 0.05, change: 0.16, file: 'motorbike', mass: 215, comY: 0.3, comZ: -0.05, force: 760, power: 8.3e3, top: 27.5, brake: 7.6, rear: 1, steer: 0.62, grip: 0.93, k: 36, rest: 0.26, travel: 0.13, roll: 0, hp: 60, clear: 0.2, gears: [8, 13, 18.5, 24, 30], size: [0.75, 1.1, 2.0, 0.3, 0.3, 0.68, -0.63], seat: [0, 0.8, -0.25], cargo: [0, 0.85, -0.7], cabin: [-0.6, 0.4], belt: 0.75, bike: true, colors: [0x7a1512, 0x15181c, 0x1c2f55, 0x8a1a16] },
-  zarang: { lag: 0.08, change: 0.24, file: 'zarang', mass: 480, comY: 0.44, comZ: -0.12, force: 1350, power: 7.2e3, top: 16.2, brake: 6.8, rear: 1, steer: 0.6, grip: 0.68, k: 46, rest: 0.26, travel: 0.13, roll: 0.7, hp: 70, clear: 0.2, gears: [5, 9, 13, 18], size: [1.3, 1.75, 2.7, 0.23, 0.54, 1.1, -0.89], seat: [0, 0.62, 0.35], cargo: [0, 0.7, -0.7], cabin: [-1.1, 0.75], belt: 0.9, colors: [0x1c5a8c, 0x9c2018, 0x23703e, 0xc79418] },
-  wagon: { ...corolla, file: 'wagon', mass: 1220, size: [1.65, 1.45, 4.2, 0.292, 0.7, 1.3, -1.13], seat: [0.35, 0.46, -0.05], cargo: [0, 0.75, -1.5], cabin: [-1.95, 0.95], belt: 0.87 },
-  jeep: { ...hilux, file: 'jeep', mass: 2080, comY: 0.72, force: 9000, power: 105e3, top: 40, hp: 170, size: [1.8, 1.85, 4.8, 0.375, 0.735, 1.43, -1.32], seat: [0.38, 0.8, -0.08], cargo: [0, 0.95, -1.7], cabin: [-2.2, 0.9], belt: 1.22, colors: [0xe6e3da, 0xd9d3c0, 0x8f8a72, 0x5a6b7c, 0x7a3a28, 0x4a5744] },
-  surf: { ...hilux, file: 'surf', mass: 1880, comY: 0.66, comZ: 0.05, force: 7900, power: 92e3, top: 42, brake: 8.2, steer: 0.57, grip: 0.92, k: 22, travel: 0.23, roll: 0.88, hp: 160, clear: 0.3, size: [1.8, 1.77, 4.7, 0.367, 0.757, 1.43, -1.245], seat: [0.36, 0.71, -0.06], cargo: [0, 0.85, -1.7], cabin: [-2.1, 0.9], belt: 1.15, colors: [SURF_BLUE, SURF_BLUE, SURF_BLUE, 0xe4e2da, 0x1f3a2c, 0x9a9da0, 0x5e1719] },
-  minibus: { lag: 0.18, change: 0.42, file: 'minibus', mass: 4200, comY: 1.0, comZ: 0.05, force: 11500, power: 80e3, top: 29, brake: 7, rear: 1, steer: 0.62, grip: 0.75, k: 23, rest: 0.4, travel: 0.19, roll: 0.85, hp: 240, clear: 0.38, gears: [6, 11, 17.5, 25, 31], size: [2.05, 2.5, 6.4, 0.385, 0.83, 1.95, -1.45], seat: [0.5, 0.95, 1.94], cargo: [0, 1, -2], cabin: [-3, 3], belt: 1.32, colors: [0xe8e3d2, 0xdcd8ca, 0xc9d3d6, 0xe0d3a8] },
+  corolla,
+  taxi: { ...corolla, colors: [0xd8a11c] },
+  hilux,
+  police: { ...hilux, power: 125e3, force: 9000, top: 44, colors: [0x24503a] },
+  van: {
+    change: 0.3,
+    file: 'van',
+    mass: 1700,
+    comY: 0.72,
+    comZ: 0.12,
+    force: 6300,
+    power: 66e3,
+    top: 35,
+    brake: 8,
+    rear: 1,
+    steer: 0.62,
+    grip: 0.87,
+    k: 26,
+    rest: 0.32,
+    travel: 0.17,
+    roll: 0.88,
+    hp: 130,
+    clear: 0.22,
+    gears: [9, 16.5, 26, 37],
+    size: [1.7, 2.05, 4.4, 0.325, 0.705, 1.254, -1.044],
+    seat: [-0.38, 0.85, 1.0],
+    cargo: [0, 0.7, -1.2],
+    cabin: [-2.1, 1.75],
+    belt: 1.15,
+    colors: [0xe0ddd2, 0xd2cfc4, 0xa9b0b4, 0xb8b09a, 0x6b7f8c],
+  },
+  truck: {
+    lag: 0.22,
+    change: 0.5,
+    file: 'truck',
+    mass: 6800,
+    comY: 1.25,
+    comZ: -0.3,
+    force: 17500,
+    power: 105e3,
+    top: 24.5,
+    brake: 6,
+    rear: 1,
+    steer: 0.7,
+    grip: 0.7,
+    k: 19,
+    rest: 0.42,
+    travel: 0.2,
+    roll: 0.85,
+    hp: 320,
+    clear: 0.55,
+    gears: [4, 7, 11.5, 18, 26],
+    size: [2.5, 3.2, 7.4, 0.55, 1.2, 2.2, -2.62],
+    seat: [0.55, 1.55, 2.35],
+    cargo: [0, 1.5, -1.4],
+    cabin: [-3.4, 3.0],
+    belt: 1.6,
+    colors: [0x1f5a7a, 0x8a2b1c, 0x2d6a48, 0xb8862c],
+  },
+  motorbike: {
+    lag: 0.05,
+    change: 0.16,
+    file: 'motorbike',
+    mass: 215,
+    comY: 0.3,
+    comZ: -0.05,
+    force: 760,
+    power: 8.3e3,
+    top: 27.5,
+    brake: 7.6,
+    rear: 1,
+    steer: 0.62,
+    grip: 0.93,
+    k: 36,
+    rest: 0.26,
+    travel: 0.13,
+    roll: 0,
+    hp: 60,
+    clear: 0.2,
+    gears: [8, 13, 18.5, 24, 30],
+    size: [0.75, 1.1, 2.0, 0.3, 0.3, 0.68, -0.63],
+    seat: [0, 0.8, -0.25],
+    cargo: [0, 0.85, -0.7],
+    cabin: [-0.6, 0.4],
+    belt: 0.75,
+    bike: true,
+    colors: [0x7a1512, 0x15181c, 0x1c2f55, 0x8a1a16],
+  },
+  zarang: {
+    lag: 0.08,
+    change: 0.24,
+    file: 'zarang',
+    mass: 480,
+    comY: 0.44,
+    comZ: -0.12,
+    force: 1350,
+    power: 7.2e3,
+    top: 16.2,
+    brake: 6.8,
+    rear: 1,
+    steer: 0.6,
+    grip: 0.68,
+    k: 46,
+    rest: 0.26,
+    travel: 0.13,
+    roll: 0.7,
+    hp: 70,
+    clear: 0.2,
+    gears: [5, 9, 13, 18],
+    size: [1.3, 1.75, 2.7, 0.23, 0.54, 1.1, -0.89],
+    seat: [0, 0.62, 0.35],
+    cargo: [0, 0.7, -0.7],
+    cabin: [-1.1, 0.75],
+    belt: 0.9,
+    colors: [0x1c5a8c, 0x9c2018, 0x23703e, 0xc79418],
+  },
+  wagon: {
+    ...corolla,
+    file: 'wagon',
+    mass: 1220,
+    size: [1.65, 1.45, 4.2, 0.292, 0.7, 1.3, -1.13],
+    seat: [0.35, 0.46, -0.05],
+    cargo: [0, 0.75, -1.5],
+    cabin: [-1.95, 0.95],
+    belt: 0.87,
+  },
+  jeep: {
+    ...hilux,
+    file: 'jeep',
+    mass: 2080,
+    comY: 0.72,
+    force: 9000,
+    power: 105e3,
+    top: 40,
+    hp: 170,
+    size: [1.8, 1.85, 4.8, 0.375, 0.735, 1.43, -1.32],
+    seat: [0.38, 0.8, -0.08],
+    cargo: [0, 0.95, -1.7],
+    cabin: [-2.2, 0.9],
+    belt: 1.22,
+    colors: [0xe6e3da, 0xd9d3c0, 0x8f8a72, 0x5a6b7c, 0x7a3a28, 0x4a5744],
+  },
+  surf: {
+    ...hilux,
+    file: 'surf',
+    mass: 1880,
+    comY: 0.66,
+    comZ: 0.05,
+    force: 7900,
+    power: 92e3,
+    top: 42,
+    brake: 8.2,
+    steer: 0.57,
+    grip: 0.92,
+    k: 22,
+    travel: 0.23,
+    roll: 0.88,
+    hp: 160,
+    clear: 0.3,
+    size: [1.8, 1.77, 4.7, 0.367, 0.757, 1.43, -1.245],
+    seat: [0.36, 0.71, -0.06],
+    cargo: [0, 0.85, -1.7],
+    cabin: [-2.1, 0.9],
+    belt: 1.15,
+    colors: [SURF_BLUE, SURF_BLUE, SURF_BLUE, 0xe4e2da, 0x1f3a2c, 0x9a9da0, 0x5e1719],
+  },
+  minibus: {
+    lag: 0.18,
+    change: 0.42,
+    file: 'minibus',
+    mass: 4200,
+    comY: 1.0,
+    comZ: 0.05,
+    force: 11500,
+    power: 80e3,
+    top: 29,
+    brake: 7,
+    rear: 1,
+    steer: 0.62,
+    grip: 0.75,
+    k: 23,
+    rest: 0.4,
+    travel: 0.19,
+    roll: 0.85,
+    hp: 240,
+    clear: 0.38,
+    gears: [6, 11, 17.5, 25, 31],
+    size: [2.05, 2.5, 6.4, 0.385, 0.83, 1.95, -1.45],
+    seat: [0.5, 0.95, 1.94],
+    cargo: [0, 1, -2],
+    cabin: [-3, 3],
+    belt: 1.32,
+    colors: [0xe8e3d2, 0xdcd8ca, 0xc9d3d6, 0xe0d3a8],
+  },
 } as Record<Look, Spec>;
-SPECS.jingle = { ...SPECS.truck, file: 'jingle', colors: [0x9c2a1c, 0x1c4f7c, 0x1f6a4a, 0xb8862c] }; SPECS.tanker = { ...SPECS.truck, file: 'tanker', colors: [0x3f6f8f, 0xc9c5b4, 0x8a3a24] };
-SPECS.cargo = { ...SPECS.zarang, file: 'cargo', mass: 420, clear: 0.24, size: [1.2, 1.2, 3.1, 0.27, 0.5, 1.12, -0.95], seat: [0, 0.78, 0.1], cargo: [0, 0.62, -0.85], cabin: [-1.5, 0.3], belt: 0.95 };
-SPECS.tractor = { ...SPECS.truck, file: 'tractor', mass: 2700, comY: 0.78, comZ: -0.35, k: 60, force: 10800, power: 33e3, top: 8.3, brake: 5, grip: 0.85, steer: 0.75, roll: 0.7, hp: 260, clear: 0.45, gears: [2, 4, 6, 9], size: [1.9, 1.6, 3.5, 0.62, 0.72, 1.15, -0.75], seat: [0, 1.12, -0.75], cargo: [0, 1, -1.6], cabin: [-1.5, 0], belt: 1.1, colors: [0xa3231a, 0x9c2f22, 0x2a5a8c] };
-SPECS.trailer = { ...SPECS.truck, file: 'trailer', size: [1.96, 2.2, 3.5, 0.42, 0.78, 0.6, -0.6], cabin: [-1, 1], seat: [0, 0, 0], colors: [0x2a5a8c, 0x8a3a24, 0x1f6a4a] };
-SPECS.roller = { ...SPECS.tractor, file: 'roller', mass: 9000, top: 3, size: [2.05, 2.55, 4.6, 0.63, 0.78, 1.7, -1.2], seat: [0, 1.17, -0.12], colors: [0xc98a14] };
+SPECS.jingle = { ...SPECS.truck, file: 'jingle', colors: [0x9c2a1c, 0x1c4f7c, 0x1f6a4a, 0xb8862c] };
+SPECS.tanker = { ...SPECS.truck, file: 'tanker', colors: [0x3f6f8f, 0xc9c5b4, 0x8a3a24] };
+SPECS.cargo = {
+  ...SPECS.zarang,
+  file: 'cargo',
+  mass: 420,
+  clear: 0.24,
+  size: [1.2, 1.2, 3.1, 0.27, 0.5, 1.12, -0.95],
+  seat: [0, 0.78, 0.1],
+  cargo: [0, 0.62, -0.85],
+  cabin: [-1.5, 0.3],
+  belt: 0.95,
+};
+SPECS.tractor = {
+  ...SPECS.truck,
+  file: 'tractor',
+  mass: 2700,
+  comY: 0.78,
+  comZ: -0.35,
+  k: 60,
+  force: 10800,
+  power: 33e3,
+  top: 8.3,
+  brake: 5,
+  grip: 0.85,
+  steer: 0.75,
+  roll: 0.7,
+  hp: 260,
+  clear: 0.45,
+  gears: [2, 4, 6, 9],
+  size: [1.9, 1.6, 3.5, 0.62, 0.72, 1.15, -0.75],
+  seat: [0, 1.12, -0.75],
+  cargo: [0, 1, -1.6],
+  cabin: [-1.5, 0],
+  belt: 1.1,
+  colors: [0xa3231a, 0x9c2f22, 0x2a5a8c],
+};
+SPECS.trailer = {
+  ...SPECS.truck,
+  file: 'trailer',
+  size: [1.96, 2.2, 3.5, 0.42, 0.78, 0.6, -0.6],
+  cabin: [-1, 1],
+  seat: [0, 0, 0],
+  colors: [0x2a5a8c, 0x8a3a24, 0x1f6a4a],
+};
+SPECS.roller = {
+  ...SPECS.tractor,
+  file: 'roller',
+  mass: 9000,
+  top: 3,
+  size: [2.05, 2.55, 4.6, 0.63, 0.78, 1.7, -1.2],
+  seat: [0, 1.17, -0.12],
+  colors: [0xc98a14],
+};
 /** Open car of tubes with an air-cooled engine behind the seats: light, with long soft springs and tyres for loose ground. */
-SPECS.buggy = { file: 'buggy', mass: 720, comY: 0.5, comZ: -0.2, force: 4700, power: 62e3, top: 36, brake: 8, rear: 1, change: 0.2, lag: 0.05, steer: 0.62, grip: 0.94, loose: 1.14, k: 17, rest: 0.42, travel: 0.3, roll: 0.86, hp: 130, clear: 0.33, gears: [10, 18, 27, 38], open: 0.6, cells: [0.022, 0.05], size: [1.88, 1.64, 3.6, 0.4, 0.8, 1.24, -1.16], seat: [0.3, 0.58, -0.14], cargo: [0, 0.88, -0.79], cabin: [-0.5, 0.5], belt: 0.75, colors: [0xc8b48a, 0x2f6f78, 0x9c3a1e, 0xd6d0c0, 0x4d5a3c] };
-SPECS.bicycle = { ...SPECS.motorbike, file: 'bicycle', mass: 95, comY: 0.4, force: 170, power: 560, top: 7.4, brake: 5, change: 0.04, steer: 0.78, hp: 30, clear: 0.28, gears: [3.2, 5.4, 9], size: [0.6, 1.08, 1.8, 0.345, 0.3, 0.57, -0.57], seat: [0, 0.9, -0.3], cargo: [0, 0.8, -0.65], colors: [0x14201a, 0x15171a, 0x1f7f95, 0x4a1512, 0x1c2b4a] };
+SPECS.buggy = {
+  file: 'buggy',
+  mass: 720,
+  comY: 0.5,
+  comZ: -0.2,
+  force: 4700,
+  power: 62e3,
+  top: 36,
+  brake: 8,
+  rear: 1,
+  change: 0.2,
+  lag: 0.05,
+  steer: 0.62,
+  grip: 0.94,
+  loose: 1.14,
+  k: 17,
+  rest: 0.42,
+  travel: 0.3,
+  roll: 0.86,
+  hp: 130,
+  clear: 0.33,
+  gears: [10, 18, 27, 38],
+  open: 0.6,
+  cells: [0.022, 0.05],
+  size: [1.88, 1.64, 3.6, 0.4, 0.8, 1.24, -1.16],
+  seat: [0.3, 0.58, -0.14],
+  cargo: [0, 0.88, -0.79],
+  cabin: [-0.5, 0.5],
+  belt: 0.75,
+  colors: [0xc8b48a, 0x2f6f78, 0x9c3a1e, 0xd6d0c0, 0x4d5a3c],
+};
+SPECS.bicycle = {
+  ...SPECS.motorbike,
+  file: 'bicycle',
+  mass: 95,
+  comY: 0.4,
+  force: 170,
+  power: 560,
+  top: 7.4,
+  brake: 5,
+  change: 0.04,
+  steer: 0.78,
+  hp: 30,
+  clear: 0.28,
+  gears: [3.2, 5.4, 9],
+  size: [0.6, 1.08, 1.8, 0.345, 0.3, 0.57, -0.57],
+  seat: [0, 0.9, -0.3],
+  cargo: [0, 0.8, -0.65],
+  colors: [0x14201a, 0x15171a, 0x1f7f95, 0x4a1512, 0x1c2b4a],
+};
 /** How often a type wears one of its other bodies. */
-export const VARY: Partial<Record<VehicleKind, [Look, number][]>> = { corolla: [['wagon', 0.45]], taxi: [['wagon', 0.35]], hilux: [['jeep', 0.3], ['surf', 0.3]], van: [['minibus', 0.2]], truck: [['jingle', 0.4], ['tanker', 0.12], ['tractor', 0.16]], zarang: [['cargo', 0.6]], motorbike: [['bicycle', 0.4]] };
+export const VARY: Partial<Record<VehicleKind, [Look, number][]>> = {
+  corolla: [['wagon', 0.45]],
+  taxi: [['wagon', 0.35]],
+  hilux: [
+    ['jeep', 0.3],
+    ['surf', 0.3],
+  ],
+  van: [['minibus', 0.2]],
+  truck: [
+    ['jingle', 0.4],
+    ['tanker', 0.12],
+    ['tractor', 0.16],
+  ],
+  zarang: [['cargo', 0.6]],
+  motorbike: [['bicycle', 0.4]],
+};
 /** Tyre friction at its best on dry ground, rolling drag (m/s2), dust 0..1. */
-export const GRIP: Record<Surface, [number, number, number]> = { asphalt: [0.88, 0.14, 0.12], dirt: [0.65, 0.3, 1], gravel: [0.61, 0.36, 0.75], grass: [0.55, 0.6, 0.25], rock: [0.7, 0.36, 0.45], water: [0.45, 2.4, 0], wood: [0.76, 0.16, 0.1] };
+export const GRIP: Record<Surface, [number, number, number]> = {
+  asphalt: [0.88, 0.14, 0.12],
+  dirt: [0.65, 0.3, 1],
+  gravel: [0.61, 0.36, 0.75],
+  grass: [0.55, 0.6, 0.25],
+  rock: [0.7, 0.36, 0.45],
+  water: [0.45, 2.4, 0],
+  wood: [0.76, 0.16, 0.1],
+  bags: [0.61, 0.6, 0.5],
+  roof: [0.65, 0.3, 0.5],
+};
 /** Slip angle where a tyre holds best (radians), and the share of its hold that is left once it slides: loose ground gives way sooner but more gently. */
 export const SLIP = { firm: [0.12, 0.84], loose: [0.2, 0.92], snow: [0.24, 0.88] } as const;
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
-export const wrap = (a: number) => { a = (a + Math.PI) % (Math.PI * 2); return a < 0 ? a + Math.PI : a - Math.PI; };
+export const wrap = (a: number) => {
+  a = (a + Math.PI) % (Math.PI * 2);
+  return a < 0 ? a + Math.PI : a - Math.PI;
+};
