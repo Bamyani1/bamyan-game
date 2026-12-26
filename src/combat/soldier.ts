@@ -29,10 +29,12 @@ const clamp = (x: number, l: number, h: number) => max(l, min(h, x)),
   flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z),
   soft = (k: number) => k * k * (3 - 2 * k);
 type P2 = { x: number; z: number };
-/** m/s */ const RUN = 4.6,
+/** m/s; the test fight's old version keeps its own */ const RUN = 4.6,
   WALK = 1.5,
   SIDE = 1.9,
   LOW = 1.25;
+/** s from his word until the gun falls */ const DROP = 0.5;
+/** Elbows of raised hands: down and a little out. */ const UPHELD = [1, -1].map((x) => V(x * 0.6, -0.78, 0.15).normalize());
 /** How far he steps out to the left and to the right; the gun lies on his right shoulder. */ const LEAN = [0.52, 0.38];
 
 export class Man implements Soldier {
@@ -46,7 +48,14 @@ export class Man implements Soldier {
   lit = 1;
   safe = 0;
   readonly velocity = V();
-  near?: Fighter['near'];
+  /** A bullet close by: he ducks. Told on to his mind by mind/index.ts. */ near: Fighter['near'] = (p, gap) => {
+    const n = this.person,
+      r = n.rig;
+    if (!r || !this.alive || this.resting || n.camD > 70) return;
+    const f = bodies(this.war.g).flinch(r);
+    f.held = this.held?.o ?? null;
+    f.near(gap, this.eyes(a).sub(p as THREE.Vector3));
+  };
   post: Leash['post'];
   fire: Leash['fire'];
   skill: number;
@@ -80,6 +89,12 @@ export class Man implements Soldier {
   private egg: THREE.Mesh | null = null;
   private rested = false;
   private lies = false;
+  /** he has given up: seconds since then, the way he goes, and the hands beside his head 0..1 */ private tame: {
+    t: number;
+    way: P2[];
+    from: Fighter;
+    up: number;
+  } | null = null;
   private over = false;
   private last = V();
   private n = 0;
@@ -143,7 +158,7 @@ export class Man implements Soldier {
     this.person.health = v;
   }
   get alive() {
-    return !this.lies && !this.over && !this.person.down;
+    return !this.lies && !this.over && !this.tame && !this.person.down;
   }
   get crouching() {
     return this.crouch;
@@ -204,7 +219,7 @@ export class Man implements Soldier {
     this.lies = true;
     this.busy = false;
     this.health = 0;
-    if (this.onDown) {
+    if (this.onDown && !this.tame) {
       if (w) {
         n.health = 1;
         B.fell(n, w, false, { waits: true });
@@ -217,6 +232,7 @@ export class Man implements Soldier {
     }
     const h = this.held;
     if (w) B.fell(n, w, true);
+    if (this.tame) return;
     void this.war.drops.drop(
       this.gun.id,
       this.rounds || Math.ceil(this.gun.mag / 3),
@@ -236,6 +252,70 @@ export class Man implements Soldier {
     n.down = false;
     if (n.limp) bodies(this.war.g).rise(n);
     else if (n.downT > 0) n.downT = 0.01;
+  }
+  /** Enough: he stands up, his gun falls, his hands go up, he waits a moment and walks away along `way`. Out of the fight from now on. */
+  surrender(way: P2[], from: Fighter) {
+    if (!this.alive) return;
+    const n = this.person;
+    this.quit();
+    this.halt();
+    this.low(false);
+    this.lean(0);
+    this.spot = null;
+    this.busy = false;
+    this.tame = { t: 0, way, from, up: 0 };
+    this.look(from.chest(V()));
+    n.foe = false;
+    this.onDown?.();
+  }
+  private giving(dt: number) {
+    const T = this.tame!,
+      n = this.person,
+      g = this.war.g,
+      was = T.t;
+    T.t += dt;
+    if (was < DROP && T.t >= DROP) {
+      const h = this.held;
+      void this.war.drops.drop(
+        this.gun.id,
+        this.rounds || Math.ceil(this.gun.mag / 3),
+        h?.o ?? n.root,
+        V(sin(n.yaw) * 0.9, 0, cos(n.yaw) * 0.9),
+        h?.m,
+        this.grenades,
+      );
+      this.held = null;
+      Held.free(n.rig);
+      n.armed = false;
+    }
+    if (T.t > DROP) T.up = min(1, T.up + dt / 0.45);
+    if (was < DROP + 1.5 && T.t >= DROP + 1.5) {
+      this.looks = null;
+      void this.go(T.way);
+    }
+    if (T.t < 25) return;
+    /* gone as soon as nobody can see it */ const e = g.camera.position;
+    this.eyes(a).sub(e);
+    const l = a.length();
+    g.camera.getWorldDirection(b);
+    if (l > 90 || b.dot(a) < 0.3 * l || g.physics.raycast(e, a.divideScalar(l), l - 0.4, SOLID)) n.remove();
+  }
+  /** Open hands beside his head, palms ahead. */
+  private hands(r: Rig) {
+    const k = soft(this.tame!.up);
+    r.local('Head', a);
+    r.local('Spine2', b);
+    for (let i = 0; i < 2; i++) {
+      const o = r.palms[i],
+        x = i ? -1 : 1;
+      o.p.set(b.x + x * 0.31, a.y + 0.06, b.z + 0.12);
+      o.f.set(x * 0.12, 0.98, 0.06).normalize();
+      o.n.set(-x * 0.2, 0, 0.98).normalize();
+      o.dir = 1;
+      o.grip = 0.08;
+      o.w = k;
+      o.elbow = UPHELD[i];
+    }
   }
   /** What he holds stays in his hand while he falls. */
   private grab() {
@@ -277,7 +357,7 @@ export class Man implements Soldier {
     this.spot = null;
     this.stop = o.stop ?? 0.25;
     this.facing = o.facing?.clone() ?? null;
-    this.pace = this.crouch ? LOW : (this.facing ? SIDE : o.run ? (next.on ? PACE.foe : RUN) : WALK) * (this.gun.weight > 7 ? 0.84 : 1);
+    this.pace = this.crouch ? LOW : (this.facing ? SIDE : o.run ? (next.can && !next.on ? RUN : PACE.foe) : WALK) * (this.gun.weight > 7 ? 0.84 : 1);
     return new Promise<boolean>((f) => {
       this.done = f;
       if (!way.length) this.end(true);
@@ -447,6 +527,7 @@ export class Man implements Soldier {
       n.rig.crouch = n.rig.step = 0;
       if (this.knee) n.rig.kneel = 0;
       n.rig.steps?.duck(false);
+      if (this.tame) for (const o of n.rig.palms) o.w = 0;
     }
     if (n.act === this.act) n.act = w.act;
     if (n.brain === this.brain) n.brain = w.brain;
@@ -490,6 +571,7 @@ export class Man implements Soldier {
       }
     }
     if (this.lies) return;
+    if (this.tame) return this.giving(dt);
     this.cool -= dt;
     const up = !!this.up && !this.resting && this.loadT <= 0 && !this.toss;
     this.k = clamp(this.k + (up ? dt : -dt * 1.2) / (q.aim.time * 1.25), 0, 1);
@@ -599,6 +681,7 @@ export class Man implements Soldier {
     this.stance += ((still && this.up && !this.crouch ? 0.55 : 0) - stood) * (1 - exp(-7 * dt));
     if (this.stance < 0.01) this.stance = 0;
     if (this.stance || stood) r.step = this.stance;
+    if (this.tame?.up && on) this.hands(r);
     if (!h) return;
     const away = !on || !!n.ride || !!n.aboard || n.floored;
     if (away) {
