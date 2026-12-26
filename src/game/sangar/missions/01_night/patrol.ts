@@ -8,6 +8,7 @@ import { Noise, V } from '../../noise';
 import { arm, gun } from './gun';
 import { LANE } from './place';
 import { stalls } from './street_place';
+import { behind } from './street';
 import { ready } from './lane';
 import { hardy } from '../../pieces/hardy';
 import { List } from './list';
@@ -52,6 +53,7 @@ export const patrol: Step = {
     stalls(m);
     at(m, AGAIN);
     (await begin(m)).dog.place(AGAIN.x - 1.5, AGAIN.z + 0.5);
+    behind(m);
     arm(m);
     night(m).mend.least(1);
   },
