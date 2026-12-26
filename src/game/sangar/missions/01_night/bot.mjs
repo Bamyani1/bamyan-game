@@ -19,7 +19,7 @@ export function bots() {
       const { g, B, T, hold, walk, tap } = t, L = B.run().data.lane, how = window.__lane ?? 'lamp', M = g.input.mouse, P = g.player, p = P.position, c = P.camera; if (!L) return hold();
       const W = (L.bot ??= { t: g.time, way: 0, hit: 0, shot: 0, ways: [[-65, -182.5], [-72, -174.5], [-69, -166.5], [-64.5, -158.5], [-56.5, -157], [-52, -159]] }), men = L.men.filter((k) => !k.down).sort((a, b) => flat(a.pos, p) - flat(b.pos, p)), r = B.run().data.rifle, m = men[0]; if (!m) return hold();
       if (!W.sees) { W.sees = true; g.on('npc:swing', () => { if (Math.random() < 0.5) W.guard = g.time + 0.45; }); }
-      if (how === 'round' && window.__rash) { W.wait ??= g.time + Math.random() * 11; if (g.time < W.wait) return hold(); }
+      if (how === 'round' && window.__rash && W.way === 4) { W.wait ??= g.time + Math.random() * 11; if (g.time < W.wait) return hold(); }
       const aware = L.squad.angry, left = r?.out ? 3 - r.shots : 0, d = flat(m.pos, p), shoot = (x, y, z, wait) => { const e = g.camera.position, dx = x - e.x, dy = y - e.y, dz = z - e.z, n = Math.hypot(dx, dz); if (!W.aim || g.time - W.last > 0.5) { W.aim = g.time; W.slow = 1 + Math.random() * 0.9; W.off = [0, 0].map(() => (Math.random() + Math.random() + Math.random() - 1.5) * 0.014); /* a hand that shakes: 0.4° */ } W.last = g.time; hold(); c.yaw = Math.atan2(dx, dz) + W.off[0]; c.pitch = Math.atan2(dy, n) + W.off[1]; M.right = true; if (r.ready && r.guns?.k > 0.95 && g.time - W.aim > wait * W.slow) { M.leftHit = true; W.aim = 0; W.shot++; } };
       /* he binds himself when nobody is near him */ const care = B.run().data.s01.mend; if (care?.count && (P.health < 60 || care.k) && (!aware || d > 5) && !men.some((k) => k.n.caught)) { M.right = false; return hold('KeyH'); }
       if (/^Knock/.test(label(g)) && how !== 'bullets') { hold(); M.right = false; tap('KeyE', 0.6); return; }
@@ -27,7 +27,7 @@ export function bots() {
       if (how !== 'round' && how !== 'fists' && left > 0 && !L.lamp.cut) { low(t, true); if (how === 'lamp' && !aware && g.time - W.t < 9) return hold(); /* he hears them out */ return shoot(L.lamp.lens.x, L.lamp.lens.y, L.lamp.lens.z, 1.4); }
       if (left > 0 && how !== 'round' && (aware || how === 'bullets') && d > 2.2 && d < 26) { const q = m.s.chest(g.camera.position.clone()), e = g.camera.position, v = q.clone().sub(e), n = v.length(), wall = g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); if (!wall) { low(t, false); return shoot(q.x, q.y, q.z, 1); } }
       M.right = false;
-      if (aware) { low(t, false); if (d > 7) return hold(); c.yaw = Math.atan2(m.pos.x - p.x, m.pos.z - p.z); const slow = window.__clumsy; if (g.time < (W.guard ?? 0) && !slow) return hold('KeyQ'); /* he sees about every second kick coming */ hold(d > 1.35 ? 'KeyW' : ''); if (d < 1.9 && T() - W.hit > (slow ? 0.95 : 0.42)) { W.hit = T(); if (Math.random() < 0.3) M.rightHit = true; else M.leftHit = true; } return; }
+      if (aware) { low(t, false); if (d > 7) return hold(); c.yaw = Math.atan2(m.pos.x - p.x, m.pos.z - p.z); const slow = window.__clumsy; if (g.time < (W.guard ?? 0) && slow !== 1) return hold('KeyQ'); /* he sees about every second kick coming */ hold(d > 1.35 ? 'KeyW' : ''); if (d < 1.9 && T() - W.hit > (slow === 1 ? 0.95 : slow === 2 ? 0.65 : 0.42)) { W.hit = T(); if (Math.random() < 0.3) M.rightHit = true; else M.leftHit = true; } return; }
       if (how === 'round' && W.way < W.ways.length) { const [x, z] = W.ways[W.way], far = Math.hypot(x - p.x, z - p.z); if (far < 1.2) W.way++; low(t, W.way > 2); walk({ x, y: p.y, z }, 'round' + W.way, W.way < 3, 0.5); return; }
       /* only while the man at the corner turns his back */ const c0 = L.men[0]; if (how === 'round' && !window.__rash && !W.gone && !c0.down) { if (c0.i !== 0 || c0.rest < 5.5) { low(t, true); return hold(); } W.gone = true; }
       low(t, true); const y = m.n.yaw; walk({ x: m.pos.x - Math.sin(y) * 0.9, y: m.pos.y, z: m.pos.z - Math.cos(y) * 0.9 }, 'man', false, 0.4);
@@ -43,7 +43,7 @@ export const lose = async (t) => { await t.open('qa&mission=s01_night&step=3'); 
 /** As he plays it: no test address, New game from the title, beaten once in every step, then on into the second mission without a card. */
 /** The lane alone, TRIES times (3 without it) in one way: how often he wins, how long it takes and what health is left. */
 const lane = (how, least = 0.8) => async (t) => {
-  const N = +process.env.TRIES || 3, got = []; await t.open('qa&mission=s01_night&step=4'); await t.ev((h) => { window.__lane = h; }, how); if (process.env.CLUMSY) await t.ev(() => { window.__clumsy = true; }); /* he hits half as fast and never guards */ if (process.env.RASH) await t.ev(() => { window.__rash = true; }); /* he doesn't wait until the man turns his back */ await t.autopilot(bots);
+  const N = +process.env.TRIES || 3, got = []; await t.open('qa&mission=s01_night&step=4'); await t.ev((h) => { window.__lane = h; }, how); if (process.env.CLUMSY) await t.ev((k) => { window.__clumsy = k; }, +process.env.CLUMSY); /* 1: he hits half as fast and never guards; 2: in between, and guards against half of the kicks */ if (process.env.RASH) await t.ev(() => { window.__rash = true; }); /* he doesn't wait until the man turns his back */ await t.autopilot(bots);
   for (let i = 0; i < N; i++) {
     if (i || process.env.LOST) await t.ev((lost) => { __bot.auto.tele.length = 0; const M = __game.missions; if (!lost) return M.start('s01_night', 4); M.lost = { id: 's01_night', step: 4, n: lost }; M.go(M.run.mission, 4, {}, true); }, +process.env.LOST || 0); /* LOST=2: he has lost here twice already */
     if (!(await t.until('in the lane', () => __bot.step() === 's01_night/gate' && !__bot.scene() && __bot.run().data.lane && !__bot.run().data.lane.men[0].s.resting, 90))) break; const at = await t.ev(() => { const r = (window.__try = __bot.run()); r.seen = null; if (!window.__tl) { window.__tl = []; const g = __game, near = (e) => window.__tl.push([+(g.time).toFixed(1), ...e]); g.on('fight:blow', (e) => near(['blow', e.by === g.player ? 'he' : e.by.id, e.kind, e.got, Math.round(g.player.health), +e.at.distanceTo(g.player.position).toFixed(1)])); g.on('combat:hurt', (e) => near(['hurt', e.who.id, e.by?.id ?? '', e.zone, Math.round(g.player.health)])); } window.__tl.length = 0; return __game.time; });
@@ -55,6 +55,24 @@ const lane = (how, least = 0.8) => async (t) => {
 export const jobs = {
   ...river,
   'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'),
+  /** Wounds stay, H binds one in three seconds, a hit breaks it off, and the gun comes back into his hands. */
+  'mend-s01_night': async (t) => {
+    await t.open('qa&mission=s01_night&step=4'); if (!(await t.until('in the lane', () => __bot.step() === 's01_night/gate' && !__bot.scene() && __bot.run().data.lane && !__bot.run().data.lane.men[0].s.resting, 90))) return;
+    const at = () => t.ev(() => { const g = __game, c = __bot.run().data.s01.mend; return { t: g.time, health: Math.round(g.player.health), count: c.count, k: +c.k.toFixed(2), used: c.used, broken: c.broken, gun: !!__bot.run().data.rifle?.out }; }), key = (on) => t.ev((q) => __game.input.sim('KeyH', q), on), pass = (secs) => t.ev((s) => { window.__till = __game.time + s; }, secs).then(() => t.until('a while', () => __game.time >= window.__till, 60));
+    await t.ev(() => { const g = __game, r = __bot.run(); for (const k of r.data.lane.men) k.s.rest(true); r.data.s01.lights.busy = true; g.player.damage(60); });
+    const a = await at(); t.ok('one bandage in a new try', a.count === 1, JSON.stringify(a)); await pass(9); const b = await at(); t.ok('wounds stay', b.health === a.health, `${a.health} then ${b.health}`); await t.shot('hurt');
+    await key(true); await t.until('he binds', () => __bot.run().data.s01.mend.k > 0.5, 30); await t.shot('binds'); await t.ev(() => __game.player.damage(5)); await pass(0.3); const c = await at(); t.ok('a hit breaks it off, the bandage is not lost', c.k === 0 && c.count === 1 && c.broken === 1, JSON.stringify(c));
+    await key(false); await pass(0.3); await key(true); const d0 = await at(); await t.until('bound', () => __bot.run().data.s01.mend.used === 1, 30); const d = await at(); await key(false); t.ok('40 health for one bandage', d.count === 0 && Math.abs(d.health - c.health - 40) < 2 && d.t - d0.t > 2.9, `${(d.t - d0.t).toFixed(1)} s ` + JSON.stringify(d)); await pass(1.5); await t.shot('after');
+  },
+  /** He stands in the light where the lane begins and does nothing, after a loss and at the first start. */
+  'idle-s01_night': async (t) => {
+    await t.open('qa&mission=s01_night&step=4');
+    for (const lost of [0, 1]) {
+      if (lost) await t.ev(() => { const M = __game.missions; M.lost = { id: 's01_night', step: 4, n: 1 }; M.go(M.run.mission, 4, {}, true); });
+      await t.until('in the lane', () => __bot.step() === 's01_night/gate' && !__bot.scene() && __bot.run().data.lane && !__bot.run().data.lane.men[0].s.resting, 90); await t.ev(() => { window.__t = __game.time; });
+      const a = await t.until('25 s', () => { const r = __bot.run(), L = r?.data.lane, s = __game.time - window.__t; return (s > 25 || L?.squad.angry || r?.over) && { s: +s.toFixed(1), angry: !!L?.squad.angry, health: Math.round(__game.player.health) }; }, 90); t.ok('left in peace while he does nothing', a && !a.angry && a.s > 25 && a.health === 100, JSON.stringify(a));
+    }
+  },
   'menu-s01_night': async (t) => {
     const next = () => t.ev(async () => { const { next: n } = await import('/src/core/next.ts'); return { on: n.on, test: n.test }; });
     await t.open(''); t.ok('the old view at the title', !(await next()).on); await t.nap(1); await t.p.click('[data-id=sangar]');

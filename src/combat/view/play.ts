@@ -275,7 +275,7 @@ export class Play {
       } else this.began = false;
       return this.none(r);
     }
-    if (s.busy) {
+    /* with the gun on his back his hands belong to whatever else he does */ if (s.busy && (this.hand || this.want)) {
       s.busy = false;
       if (this.want) {
         this.hand = false;
