@@ -80,6 +80,7 @@ export function outfit(g: Game, w: Wear): Promise<CharDef> {
       height: H.height,
       face: H.face,
       girth: H.girth,
+      whole: own ? H.whole : undefined,
       low: [],
       meshes: [
         ...(own ? take(H, /_(body|vest)/) : take(B, /_(body|vest|coat)/)),

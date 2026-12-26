@@ -46,6 +46,7 @@ export interface MeshDef {
 }
 /** Everything needed to make copies of a character without cloning a scene graph. */
 export interface CharDef {
+  /** sewn clothes have no shirt under the waistcoat: a man with a whole one, from whom his winter jacket is cut */ whole?: () => Promise<CharDef>;
   bones: BoneDef[];
   /** parts of bone chains, by first and last bone */ chains?: Map<number, Int16Array>;
   meshes: MeshDef[];
@@ -438,6 +439,7 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
           await MeshoptSimplifier.ready;
           const def = a && readDef(a.scene, b?.scene);
           if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(model.split('/').pop()!)) grown(def);
+          if (def?.meshes.some(sewn)) def.whole = () => character(g, 'c_plain').then((r) => r.def);
           if (def) return { def, lib: L.lib };
           if (model !== 'man_a') return character(g, 'man_a');
         }

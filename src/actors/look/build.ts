@@ -1162,6 +1162,18 @@ export const bodyOf = (def: CharDef, far: boolean): [number, Dressed | undefined
     i = D.findIndex((d) => /_body/.test(([d.mat].flat()[0] as THREE.Material).name));
   return [i, D[i]];
 };
+/** The points of a jacket cut from another man, on the bones of this body. */
+function onto(geo: THREE.BufferGeometry, from: MeshDef, theirs: CharDef, own: MeshDef, def: CharDef) {
+  const num = new Map(own.joints.map((j, i) => [def.bones[j].name, i])),
+    to = from.joints.map((j) => num.get(theirs.bones[j].name) ?? 0),
+    pel = from.joints.findIndex((j) => theirs.bones[j].name === 'Bip01_Pelvis'),
+    M = own.inv[to[pel]].clone().invert().multiply(from.inv[pel]),
+    g = geo.clone(),
+    si = g.attributes.skinIndex;
+  for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) si.setComponent(i, c, to[si.getComponent(i, c)]);
+  g.attributes.position.applyMatrix4(M);
+  return g;
+}
 /** Has the jacket for this body sewn, for a woman also the long coat (she wears the short one when she sits). Call it and wait before Rig.warm(). */
 export async function coats(def: CharDef, lady = false) {
   await Promise.all(
@@ -1171,7 +1183,11 @@ export async function coats(def: CharDef, lady = false) {
       return own
         ? (lady ? [true, false] : [false]).map(
             (long) =>
-              ((own.sewing ??= {})[cutOf(long)] ??= jacket(own, CLOTH, long, shawl).then((d) => {
+              ((own.sewing ??= {})[cutOf(long)] ??= jacket(own, CLOTH, long, shawl).then(async (d) => {
+                const other = d && !far ? await def.whole?.() : undefined,
+                  from = other && bodyOf(other, false)[1],
+                  cut = from && (await jacket(from, CLOTH, long, shawl));
+                if (d && cut) d.geo = onto(cut.geo, from, other, own, def);
                 if (d && !far) thin(d);
                 (own.coats ??= {})[cutOf(long)] = d;
               })),
