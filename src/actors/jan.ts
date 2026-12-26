@@ -67,7 +67,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       float weave = 0.0;
       #ifndef J_HAIR
         pEyeK = step( 3.5, vBd.w ) * step( vBd.w, 4.5 ); pSkin = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ); weave = 1.0 - step( 0.5, vBd.w ) * step( vBd.w, 4.5 );${EYE}
-        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.24 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.86, 0.805, 0.775 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 1.85, 1.66, 1.46 ), vec3( 1.0 ), smoothstep( 0.02, 0.3, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
+        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.14 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.97, 0.915, 0.885 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 1.85, 1.66, 1.46 ), vec3( 1.0 ), smoothstep( 0.02, 0.3, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
         #ifndef P_FAR
         { float f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, low = 1.0 - smoothstep( 0.03, 0.55, vBd.y ), dust = clamp( ( low + 0.08 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * pAge.z * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ) * ( 1.0 - 0.5 * ( 1.0 - weave ) ) * ( 1.0 - 0.6 * pCold ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.4 ); }
         diffuseColor.rgb *= mix( 1.0, 0.84 + 0.28 * texture2D( pMap, vMapUv * 38.0 ).r, weave );

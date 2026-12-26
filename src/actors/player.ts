@@ -7,6 +7,7 @@ import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Knees, type Leaf } from './moves';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
+import { scarfUp } from './jan';
 import { CAST, type Who } from './cast';
 import { apparel, type Person } from './person';
 import { coats, Rig, character, dyed, type CharDef, type Limp } from './rig';
@@ -204,6 +205,7 @@ export class Hero implements PlayerApi {
   async init() {
     const [{ def, lib }, st] = await Promise.all([character(this.g, 'hero'), steps(this.g)]);
     const r = (this.rig = new Rig(def, lib, this.root));
+    if (this.g.q.get('scarf') === 'up') scarfUp(r.full, true); /* over his nose, to look at it */
     if (st) {
       r.steps = new Steps(st);
       r.foresee = this.foresee;

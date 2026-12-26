@@ -129,6 +129,14 @@ def grow(skull, inside, roots, layer, end, phase, wave, curl, turn, long, lean, 
     return np.stack(line, 1), length
 
 
+def flat_top(skull, line, most=1.10):
+    """No lock stands up out of the others on top of the head."""
+    p = line.reshape(-1, 3)
+    h, out = skull.off(p)
+    much = np.maximum(h - most * volume(p), 0) * soft((p[:, 2] - MID[2] - 0.030) / 0.040)
+    return (p - out * 0.9 * much[:, None]).reshape(line.shape)
+
+
 def even(line, length, m):
     """The same line in m parts, closer together where it bends, and how far along it each point lies (0..1)."""
     out, far = np.zeros((len(line), m, 3)), np.zeros((len(line), m))
@@ -157,10 +165,11 @@ def frame(skull, line):
     return way, side, unit(np.cross(side, way)), out
 
 
-def strips(name, line, far, side, normal, way, width, kind, shade, weights, names):
+def strips(skull, name, line, far, side, normal, way, width, kind, shade, weights, names):
     """Flat strips along the lines."""
     n, m = line.shape[:2]
     p = np.stack([line - side * width[..., None] / 2, line + side * width[..., None] / 2], 2).reshape(-1, 3)
+    p = flat_top(skull, p, 1.05)
     base = np.arange(n)[:, None] * m * 2 + np.arange(m - 1)[None] * 2
     f = np.stack([base, base + 1, base + 3, base + 2], -1).reshape(-1, 4)
     u = (kind[:, None, None] + np.array([0.02, 0.98])[None, None]) / KINDS
@@ -229,6 +238,7 @@ def make(tree, points, faces, over, weights, names, seed=5):
             face = up * cs + across * sn
             flat = across * cs - up * sn
             line = base + r[..., None] * (across * sn + (up * cs * 0.55 - up * 0.25) * np.interp(t, [0, 0.12], [0, 1])[..., None]) * (cards > 1)
+            line = flat_top(skull, line)
             wide = r * (1.55 if cards > 1 else 2.0) + 0.0022
             P.append(line), A.append(t), S.append(flat), N.append(unit(face * 0.75 + o * 0.6)), T.append(unit(np.gradient(line, axis=1))), W.append(wide), K.append(rng.choice(kinds, n))
             h = skull.off(line.reshape(-1, 3))[0].reshape(n, m) / np.maximum(volume(line.reshape(-1, 3)).reshape(n, m), 1e-4)
@@ -236,7 +246,7 @@ def make(tree, points, faces, over, weights, names, seed=5):
         P, A, S, N, T, W, K, H = (np.concatenate(x) for x in (P, A, S, N, T, W, K, H))
         bad = ((np.abs(P[..., 0]) < 0.062) & (P[..., 1] < -0.045) & (P[..., 2] < 1.668)).any(1)
         q = ~bad
-        out.append(strips(name, P[q], A[q], S[q], N[q], T[q], W[q], K[q], H[q], weights, names))
+        out.append(strips(skull, name, P[q], A[q], S[q], N[q], T[q], W[q], K[q], H[q], weights, names))
         print(name, n, "locks", q.sum(), "strips", q.sum() * (m - 1) * 2, "triangles")
 
     above = np.where((over > 10) | (points[faces].mean(1)[:, 1] > -0.02), over, -1)  # only fine strips grow at the line itself

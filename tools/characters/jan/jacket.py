@@ -223,7 +223,7 @@ def collar(p):
     O /= np.linalg.norm(O, axis=1, keepdims=True)
     tip = np.abs(2 * s - 1) ** 2.4  # 1 at the two points of the collar
     side = np.sign(2 * s - 1)
-    fall_ = 0.054 + 0.022 * tip
+    fall_ = 0.047 + 0.021 * tip
     rows = [(-0.003, 0.0), (-0.004, 0.010), (-0.003, 0.020), (0.000, 0.028), (0.005, 0.032), (0.011, 0.031)]
     pts = []
     for o, h in rows:
@@ -236,7 +236,7 @@ def collar(p):
 
     tree = BVHTree.FromPolygons(p.points.tolist(), p.faces)
     down = np.c_[O * 0.75, np.full(N, -1.0)]
-    down += np.c_[side * tip * 1.05, -0.25 * tip, 0.20 * tip]
+    down += np.c_[side * tip * 0.72, -0.25 * tip, 0.20 * tip]
     down /= np.linalg.norm(down, axis=1, keepdims=True)
     for k in np.linspace(0, 1, 8)[1:]:
         q = crest + down * (fall_ * k)[:, None]
