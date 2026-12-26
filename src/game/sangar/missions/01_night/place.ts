@@ -86,8 +86,8 @@ export const FIRES: (Blaze & { roof?: number })[] = [
   { x: -115.1, z: -147.7, yaw: 0.6, wide: 5, size: 2.4 },
   { x: -83.9, z: -169, yaw: 0.6, wide: 9, size: 3.2 },
   { x: -61, z: -201.9, yaw: 0.57, wide: 7, size: 2.8 },
-  { x: -38.6, z: -161.4, wide: 1.8, size: 2.3, smoke: 0.7 },
   /* a heap in the passage from the river: it shows the way between the houses */ { x: -206.5, z: -119.5, wide: 1.1, size: 1.3, smoke: 0.4 },
+  { x: -38.6, z: -161.4, wide: 1.8, size: 2.3, smoke: 0.7, floor: 0.1 },
   { x: 62, z: -236, wide: 8, size: 6, smoke: 1.3, sky: 95 },
   { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
 ];

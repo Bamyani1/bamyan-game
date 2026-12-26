@@ -179,20 +179,24 @@ export function grips(r: Rig, root: THREE.Object3D, yaw: number, arm: THREE.Vect
   P.n.set(e, 0, 0);
   P.grip = 0.6;
 }
-/** Both hands hold a small thing in the lap and turn it. */
-export function turns(r: Rig, o: THREE.Object3D, t: number, lift = 0) {
+/** A small thing hangs in his right hand, his thumb goes over it; with `up` 1 he has it before him in both hands. */
+export function holds(r: Rig, o: THREE.Object3D, t: number, up: number) {
+  const [L, R] = r.palms,
+    k = THREE.MathUtils.smoothstep(up, 0, 1);
   r.local('Spine2', a);
-  o.position.set(0, a.y - 0.13 + lift, a.z + 0.3 + lift * 0.25);
-  o.rotation.set(0.75 + Math.sin(t * 0.8) * 0.3, Math.PI + Math.sin(t * 0.55) * 0.5, 0);
-  r.palms.forEach((P, i) => {
-    const s = i ? -1 : 1;
-    P.w = 1;
+  o.position.set(-0.17 + 0.17 * k, a.y - 0.34 + 0.24 * k, a.z + 0.24 + 0.08 * k);
+  o.rotation.set(1 - 0.35 * k + Math.sin(t * 0.8) * 0.18, Math.PI + 0.5 * (1 - k) + Math.sin(t * 0.55) * 0.3, 0);
+  for (const [P, s] of [
+    [L, 1],
+    [R, -1],
+  ] as const) {
+    P.w = s < 0 ? 1 : k;
     P.dir = 1;
-    P.p.set(s * 0.062, o.position.y - 0.012, o.position.z - 0.02);
+    P.p.set(o.position.x + s * 0.062, o.position.y - 0.012, o.position.z - 0.02);
     P.f.set(-s * 0.45, 0.1, 0.85).normalize();
     P.n.set(-s * 0.85, 0.45, 0).normalize();
     P.grip = 0.55;
-  });
+  }
 }
 /** A title over the picture; `p` is a second, small line. */
 export class Title {
