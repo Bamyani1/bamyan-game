@@ -39,18 +39,13 @@ function key(m: Run, id: string, at: () => ReturnType<typeof V>, r: number, labe
   return off;
 }
 
-/** The view during all this: it turns about the middle between the two and shows them from the road. The mouse takes it over at once. */
+/** The view during all this: it steps aside until both of them are in the picture, from wherever it looks, and shows them from the road. The mouse turns it at once. */
 export class View {
-  /** what it shows besides Jan, how much of the way to it, from where, how high, how much farther off */ on: {
-    at: () => { x: number; z: number };
-    k: number;
-    yaw: number;
-    pitch: number;
-    far: number;
-  } | null = null;
+  /** how much of the way to Kaka the middle of the picture goes, and from where it looks */ on: { k: number; yaw: number; pitch: number } | null = null;
   private his = false;
   private side = 0;
   private w = 0;
+  private aside = 0;
   constructor(
     private m: Run,
     private k: Kaka,
@@ -58,8 +53,7 @@ export class View {
     const c = (m.g.player as unknown as Hero).camera;
     m.each((dt) => this.step(dt), true);
     m.after(() => {
-      c.frame.lean.set(0, 0, 0);
-      c.frame.far = 0;
+      c.beside = 0;
       c.frame.tight = 1;
     });
   }
@@ -77,25 +71,17 @@ export class View {
       hand = Math.abs(M.dx) + Math.abs(M.dy) > 6;
     if (hand) this.his = true;
     this.w += ((on ? 1 : 0) - this.w) * e(2.6);
-    if (on) {
-      const q = on.at(),
-        F = c.frame.lean;
-      F.x += ((q.x - P.position.x) * on.k - F.x) * e(2.6);
-      F.z += ((q.z - P.position.z) * on.k - F.z) * e(2.6);
-      F.y += (-0.28 - F.y) * e(2.6);
-      c.frame.far += (on.far - c.frame.far) * e(2.6);
-      if (!this.his) {
-        c.yaw += wrap(on.yaw - c.yaw) * e(2.4);
-        c.pitch += (on.pitch - c.pitch) * e(2.4);
-      }
-    } else if (this.w > 0.002) {
-      c.frame.lean.multiplyScalar(1 - e(2.6));
-      c.frame.far *= 1 - e(2.6);
-      if (this.w < 0.01) {
-        this.w = 0;
-        c.frame.lean.set(0, 0, 0);
-        c.frame.far = 0;
-      }
+    if (on || this.w > 0.002) {
+      const q = this.k.h.position,
+        /* how far to the right of Jan he is in the picture; the view stands 0.45 to the right already */ right =
+          (q.z - P.position.z) * Math.sin(c.yaw) - (q.x - P.position.x) * Math.cos(c.yaw);
+      this.aside += (clamp(right * (on?.k ?? 0.6), -2.4, 2.4) - 0.45 - this.aside) * e(6);
+      c.beside = this.w * this.aside;
+      if (!on && this.w < 0.01) c.beside = this.w = 0;
+    }
+    if (on && !this.his) {
+      c.yaw += wrap(on.yaw - c.yaw) * e(2.4);
+      c.pitch += (on.pitch - c.pitch) * e(2.4);
     }
     this.hand(dt, hand);
   }
@@ -186,7 +172,7 @@ export async function lift(m: Run, k: Kaka, view: View, first: () => void) {
         P.crouching = false;
         P.pose = pose;
         P.guide = { ...stand, yaw: FACE, hand: null, side: 0 };
-        view.show({ at: () => k.h.position, k: 0.95, yaw: KAKA_AT.yaw + Math.PI + 0.42, pitch: -0.2, far: 0.7 });
+        view.show({ k: 0.62, yaw: KAKA_AT.yaw + Math.PI + 0.42, pitch: -0.2 });
         if (!told) first();
         told = true;
       },
@@ -253,7 +239,7 @@ export async function raise(m: Run, k: Kaka, view: View) {
   let on = false,
     t = 0,
     w = 0;
-  view.show({ at: () => k.h.position, k: 1.15, yaw: KAKA_AT.yaw + Math.PI + 0.3, pitch: -0.2, far: 0.4 });
+  view.show({ k: 0.6, yaw: KAKA_AT.yaw + Math.PI + 0.3, pitch: -0.2 });
   const pose = (r: Rig, dt: number) => {
       const x = k.risen,
         go = k.stage === 'knees' || x < 1.9;
@@ -306,7 +292,7 @@ export async function raise(m: Run, k: Kaka, view: View) {
     m,
     'raise',
     () => k.spot,
-    2.7,
+    3.7,
     NAME.up,
     () => !on && k.stage === 'knees' && k.t > 0.9 && P.state === 'foot',
     () => {
