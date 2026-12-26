@@ -408,22 +408,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/cabin.m4a",
-  "title": "G13-35-Rattling Car",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/cabin.m4a",
-  "title": "VEHInt_Steady car driving; Could be interior or",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_VEHICLES",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/call.m4a",
   "title": "R21-22-Cowboy Shouts at Cattle",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2380,14 +2364,6 @@
   "title": "The Free Firearm Sound Effects Library: Tikka, W_24",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
   "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/roll_asphalt.m4a",
-  "title": "VEHInt_Steady car driving; Could be interior or",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_VEHICLES",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },

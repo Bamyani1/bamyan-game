@@ -3,7 +3,7 @@ Usage: python things.py <folder for the recordings> [names]. Missing recordings 
 A name with sets/ in front belongs to src/audio/sets.ts: its cuts are written there, its loudness and distance are kept."""
 from field import *
 import re
-from scipy.signal import hilbert
+from scipy.signal import hilbert, iirnotch, filtfilt
 SRC.update(json.load(open(HERE + '/things_sources.json'))); os.makedirs(AUDIO + 'sets', exist_ok=True); SETS_TS = ROOT + '/src/audio/sets.ts'; SRC['sum'] = dict(title='Ringing ears, computed', author='Bamyan', link='tools/audio/things.py', licence='own work')
 
 
@@ -135,11 +135,11 @@ def car_handbrake(): put('car_handbrake', [bare(k, t, s, 130, b=.12, q=q) for k,
 
 def wire_cut():
     """The jaws bite through and the wire springs away."""
-    put('sets/wire_cut', [stack((0, bare('cutter', t, .55, 180, b=.35, q=1, rate=r)), (.004, bare('cutter', .856, .5, 90, 1400, g=.8, b=.35, q=1, rate=r * s))) for t, r, s in ((.02, 1, 1), (1.641, 1, .93), (2.696, .97, 1.06), (3.692, 1, .97), (5.463, 1, 1.03), (6.448, .95, 1.1))], -20, [], ceil=-2, kbps=96)
+    put('sets/wire_cut', [stack((0, bare('cutter', t, .55, 180, b=.35, q=1, rate=r)), (.004, bare('cutter', .856, .5, 90, 1400, g=.3, b=.35, q=1, rate=r * s))) for t, r, s in ((.02, 1, 1), (1.641, 1, .93), (2.696, .97, 1.06), (3.692, 1, .97), (5.463, 1, 1.03), (6.448, .95, 1.1))], -20, [], ceil=-2, kbps=96)
 
 def starter():
     """The starter turns the motor over and it catches; the running motor comes up under the end."""
-    put('starter', [bare(k, t, 1.5, 45, a=.001, b=.75, q=.5) for k, t in (('chl', 1.08), ('dav', .07), ('land', .56), ('vw', 15.15), ('ram_d', 3.2))], -15.9, [], ceil=-2, kbps=96)
+    put('starter', [bare(k, t, 1.5, 45, a=.001, b=.75, q=.5) for k, t in (('chl', 1.08), ('dav', .07), ('land', .56), ('ram_d', 3.2))], -15.9, [], ceil=-2, kbps=96)
 
 def engine_off():
     """The motor is cut: its last strokes, and it shakes itself still."""
@@ -213,6 +213,21 @@ def skid_asphalt():
     """Tyres that slide over dry asphalt, three cars, none longer than a moment."""
     save('skid_asphalt', level(chain([piece('skid_old', 3.05, 5.3, 180, q=.6), piece('skid_volvo', 7.62, 9.35, 400, q=1), piece('skid_maxima', 6.12, 7.15, 400, q=1), piece('skid_old', .1, 1.55, 180, q=.6)], .3), -20, -2), loop=True, kbps=96)
 
+def road_(k, lo):
+    """The road without the whine of the motor and of the recorder in it."""
+    x = piece(k, 1, 27, lo, flat=.4)
+    for f, q in ((83.1, 6), (2388.8, 14)): x = filtfilt(*iirnotch(f, q, SR), x)
+    return x
+
+def roll_asphalt():
+    """Tyres on a fast dry road, as they are heard from the seat, and a little sand under them."""
+    x = flt(road_('tyres', 90), 'high', 90); x = x + 2.4 * flt(x, 'high', 420, 1) + 5 * flt(x, 'high', 1800, 1); s = piece('gravel_b', .9, 19.7, 3000, flat=.8); s = chain([s, s[::-1]], .8)[:len(x)]
+    save('roll_asphalt', level(chain([x / rms(x, 0, 9) + .22 * s / rms(s, 0, 9)], 2.5), -24, -3), loop=True, kbps=96)
+
+def cabin():
+    """The body of the car booms over the road."""
+    save('cabin', level(chain([flt(road_('tyres', 34), 'low', 700, 1)], 2.5), -24, -3), loop=True, kbps=80)
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -237,7 +252,7 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'handbrake': ('hb_a', 'hb_b', 'hb_c', 'hb_d'),
         'car_handbrake': ('hb_b', 'hb_c', 'hb_e', 'hb_f'),
         'sets/wire_cut': ('cutter',),
-        'starter': ('chl', 'dav', 'land', 'vw', 'ram_d'),
+        'starter': ('chl', 'dav', 'land', 'ram_d'),
         'engine_off': ('chl', 'vw', 'stut'),
         'eng_diesel_0': ('vw', 'hill'),
         'eng_diesel_1': ('vw', 'hill'),
@@ -245,7 +260,9 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'car_brake': ('squeak', 'lorry_br', 'ride'),
         'suspension': ('ride',),
         'roll_dirt': ('gravel_a', 'gravel_b', 'gravel_c'),
-        'skid_asphalt': ('skid_old', 'skid_volvo', 'skid_maxima')}
+        'skid_asphalt': ('skid_old', 'skid_volvo', 'skid_maxima'),
+        'roll_asphalt': ('tyres', 'gravel_b'),
+        'cabin': ('tyres',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
