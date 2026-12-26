@@ -17,7 +17,7 @@ import { at, begin, chat, goal, near, night, say, soon, truck } from './night';
 export { ready } from './door_cast';
 /** So near he has to be before it opens; so near the blow falls at once; and so long he may stand and look. */
 const OPENS = 12,
-  CLOSE = 1.9,
+  CLOSE = 1.1,
   LOOKS = 12;
 /** He came in time for the two in the lane, and too late for the others. */
 const taken: Step = {

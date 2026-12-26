@@ -252,6 +252,10 @@ export class Low {
     const P = this.P,
       v = Math.hypot(P.velocity.x, P.velocity.z);
     P.crouching = true;
+    if (this.at) {
+      const a = facing(P.position, this.at) - P.yaw;
+      P.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-2.5 * dt));
+    }
     this.rest = v > 0.1 && P.state === 'foot' ? 0 : this.rest + dt;
     this.props(this.rest > 0.45, 0.45);
   }
@@ -299,7 +303,7 @@ export class Low {
         z = this.at.z - P.position.z,
         a = Math.atan2(x, z) - P.yaw;
       r.lookYaw = Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a))));
-      r.lookPitch = 0.5;
+      r.lookPitch = 1;
     }
     if (!this.to) return;
     const q = r.palms[1],
