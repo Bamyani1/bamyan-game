@@ -29,7 +29,7 @@ export const SETS: Record<string, OwnSound> = {
   rope_creak: { url: 'sets/rope_creak.m4a', slot: 0.891995, takes: 3, vol: 0.65, ref: 3, prio: 4 },
   rope_taut: { url: 'sets/rope_taut.m4a', slot: 0.611995, takes: 3, vol: 0.8, ref: 4, prio: 6 },
   bell_small: { url: 'sets/bell_small.m4a', slot: 1.091995, takes: 3, vol: 0.7, ref: 5, prio: 6, jit: 0.02 },
-  wire_cut: { url: 'sets/wire_cut.m4a', slot: 0.361995, takes: 3, vol: 0.8, ref: 4, prio: 8, jit: 0.03 },
+  wire_cut: { url: 'sets/wire_cut.m4a', slot: 0.591995, takes: 6, vol: 0.8, ref: 4, prio: 8, jit: 0.03 },
   cord_snap: { url: 'sets/cord_snap.m4a', slot: 0.371995, takes: 3, vol: 0.75, ref: 4, prio: 6 },
   plug_in: { url: 'sets/plug_in.m4a', slot: 0.231995, takes: 3, vol: 0.65, ref: 3, prio: 5 },
   gas_down: { url: 'sets/gas_down.m4a', slot: 0.541995, takes: 2, vol: 0.7, ref: 4, prio: 5 },

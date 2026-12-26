@@ -97,6 +97,50 @@ def horn_truck():
     x = gate(flt(load(get('lorry_horn'), 1, 27.3, 28.8), 'high', 150), 1.2, .05); e = edge(x, .37); y = x[max(0, e - n(.004)):][:n(.8)]; y = np.interp(np.arange(0, len(y) - 1, .9), np.arange(len(y)), y); put('horn_truck', [fade(y[:n(.88)], .004, .16)], -11, [], ceil=-2, kbps=96)
 
 
+# ---------- the car he drives: doors, gear stick, handbrake ----------
+def bare(k, at, sec, lo, hi=16000, g=1.0, a=.0008, b=None, rate=1.0, q=1.3, lead=.002):
+    """A piece as in cut, but the steady noise of the yard around the car is taken out first."""
+    s = max(0, at - 1.5); x = gate(flt(load(get(k), 1, s, at + sec * rate + 1.5), 'high', lo), q, .05); e = edge(x, at - s); y = x[max(0, e - n(lead)):][:n(sec * rate) + 1]
+    if hi < 16000: y = flt(y, 'low', hi)
+    if rate != 1: y = np.interp(np.arange(0, len(y) - 1, rate), np.arange(len(y)), y)
+    w = n(.05); y = y[:n(sec)]; return fade(y / (np.sqrt(np.convolve(y ** 2, np.ones(w) / w, 'same').max()) + 1e-9) * .1 * g, a, b or sec * .5)
+
+def door_open():
+    """The handle is pulled, the lock lets go, the leaf swings out on its hinges."""
+    put('door_open', [bare(k, t, s, 60, b=.4, rate=r) for k, t, s, r in (('ram', .601, 1.1, 1), ('saloon', 15.482, .7, 1), ('saloon', 21.903, .8, 1), ('saloon', 32.581, .75, .95), ('various', 9.254, .75, 1))], -13.7, [], ceil=-2, kbps=96)
+
+def door_close():
+    """A door that is pushed shut: the lock, the sheet metal, the air inside the car."""
+    put('door_close', [bare(k, t, .62, 45, b=.4, rate=r) for k, t, r in (('wagon', 1.771, 1), ('wagon', 2.686, 1), ('wagon', 4.849, 1), ('wagon', 6.293, 1), ('wagon', 3.906, 1), ('saloon', 10.032, 1), ('saloon', 18.947, 1), ('saloon', 25.579, .97), ('ram', 6.578, 1), ('pickup', 8.017, 1))], -11, [], ceil=-1.5, kbps=96)
+
+def van_open():
+    """The sliding door of a van: the handle, the rollers in their rail, the stop at the end."""
+    put('van_open', [bare('various', 3.18, 2.7, 60, b=.5), stack((0, bare('vandoor', 2.731, .4, 90, b=.3, g=.8)), (.05, bare('various', 10.9, 3.4, 60, a=.05, b=.5)))], -17, [], ceil=-2, kbps=96)
+
+def van_close():
+    """The same door runs back in its rail and falls into the lock."""
+    x = lambda k, at, a, b, w: fade(gate(flt(load(get(k), 1, 0, b + .5), 'high', 45), 1.3, .05)[n(a):n(b)], w, .5)
+    put('van_close', [x('sliding', 1.7, .86, 2.7, .25), x('various', 16.07, 15.25, 17.0, .25)], -11, [], ceil=-1.5, kbps=96)
+
+def shift(): put('shift', [bare('lever', t, .62, 70, b=.32, q=1.1) for t in (2.6, 5.35, 7.75, 9.35, 11.7, 17.1, 19.15, 21.35, 23.2, 24.7, 28.15, 29.75)], -19, [], ceil=-4, kbps=80)
+
+def handbrake(): put('handbrake', [bare(k, t, s, 130, b=.12, q=q) for k, t, s, q in (('hb_a', .28, .8, 1), ('hb_b', .11, .42, 1.4), ('hb_c', 6.72, .5, 1.2), ('hb_c', 10.45, .5, 1.2), ('hb_d', .43, .5, 1.3))], -16.6, [], ceil=-4, kbps=80)
+
+def car_handbrake(): put('car_handbrake', [bare(k, t, s, 130, b=.12, q=q) for k, t, s, q in (('hb_b', 2.41, .42, 1.4), ('hb_e', 1.8, .85, 1.3), ('hb_c', 2.65, .6, 1.2), ('hb_f', 7.12, .5, 1.4))], -23, [], ceil=-4, kbps=80)
+
+def wire_cut():
+    """The jaws bite through and the wire springs away."""
+    put('sets/wire_cut', [stack((0, bare('cutter', t, .55, 180, b=.35, q=1, rate=r)), (.004, bare('cutter', .856, .5, 90, 1400, g=.8, b=.35, q=1, rate=r * s))) for t, r, s in ((.02, 1, 1), (1.641, 1, .93), (2.696, .97, 1.06), (3.692, 1, .97), (5.463, 1, 1.03), (6.448, .95, 1.1))], -20, [], ceil=-2, kbps=96)
+
+def starter():
+    """The starter turns the motor over and it catches; the running motor comes up under the end."""
+    put('starter', [bare(k, t, 1.5, 45, a=.001, b=.75, q=.5) for k, t in (('chl', 1.08), ('dav', .07), ('land', .56), ('vw', 15.15), ('ram_d', 3.2))], -15.9, [], ceil=-2, kbps=96)
+
+def engine_off():
+    """The motor is cut: its last strokes, and it shakes itself still."""
+    T = [fade(gate(flt(load(get(k), 1, a - 1.5, a + s + 1), 'high', 38), .4, .05)[n(1.5):n(1.5 + s)], .06, f) for k, a, s, f in (('chl', 16.2, 1.15, .5), ('vw', 99.75, 1.3, .4), ('stut', 20.05, 2.2, .7))]; put('engine_off', T, -17.2, [], ceil=-2, kbps=96)
+
+
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
         'sets/truck_pass': ('army', 'convoy', 'hill'),
@@ -110,7 +154,17 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'power_off': ('breaker_a', 'breaker_b', 'hum'),
         'power_on': ('breaker_a', 'breaker_b', 'hum'),
         'sets/radio_small': ('static',),
-        'horn_truck': ('lorry_horn',)}
+        'horn_truck': ('lorry_horn',),
+        'door_open': ('ram', 'saloon', 'various'),
+        'door_close': ('wagon', 'saloon', 'ram', 'pickup'),
+        'van_open': ('various', 'vandoor'),
+        'van_close': ('sliding', 'various'),
+        'shift': ('lever',),
+        'handbrake': ('hb_a', 'hb_b', 'hb_c', 'hb_d'),
+        'car_handbrake': ('hb_b', 'hb_c', 'hb_e', 'hb_f'),
+        'sets/wire_cut': ('cutter',),
+        'starter': ('chl', 'dav', 'land', 'vw', 'ram_d'),
+        'engine_off': ('chl', 'vw', 'stut')}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
