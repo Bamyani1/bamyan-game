@@ -39,7 +39,7 @@ async function start() {
   /** height of the middle, how much of him fits the picture in metres, and the way round him */
   const VIEWS = { Body: [0.9, 2.05, 0.42], Face: [1.605, 0.42, 0.3], Clothes: [1.13, 1.0, 0.35], Trousers: [0.72, 0.95, 0.25], Back: [0.9, 2.05, 2.75] } as const;
   const MOVES = { Standing: [0, 0], Walking: [1.45, 0], Running: [4.2, 0], Crouching: [0.9, 1] } as const;
-  let view: keyof typeof VIEWS = 'Body', move: keyof typeof MOVES = 'Standing', up = false;
+  let view: keyof typeof VIEWS = 'Body', move: keyof typeof MOVES = 'Standing', up = false, pack = true;
   const roomy = () => { const h = innerHeight, bar = $('bar').offsetHeight + 14; return { bar, free: Math.max(0.35, 1 - bar / h) }; };
   /** The strip of buttons and the chosen picture cover a part, so he is moved to the middle of the rest. */
   const frame = () => { const w = innerWidth, h = innerHeight, p = $('pick'), side = p.hidden || w < 621 ? 0 : p.offsetWidth / 2; r.setSize(w, h, false); cam.aspect = w / h; cam.setViewOffset(w, h, -side, roomy().bar / 2, w, h); cam.updateProjectionMatrix(); };
@@ -51,8 +51,9 @@ async function start() {
   const views = press('view', Object.keys(VIEWS), (n) => n === view, (n) => look((view = n as typeof view)));
   o.addEventListener('start', () => { view = '' as typeof view; views(); });
   press('move', Object.keys(MOVES), (n) => n === move, (n) => { move = n as typeof move; });
-  press('more', ['Scarf up', 'Old hero', 'Chosen picture'], (n) => (n === 'Scarf up' ? up : n === 'Chosen picture' ? !$('pick').hidden : !!old?.root.visible), (n) => {
+  press('more', ['Scarf up', 'Backpack off', 'Old hero', 'Chosen picture'], (n) => (n === 'Scarf up' ? up : n === 'Backpack off' ? !pack : n === 'Chosen picture' ? !$('pick').hidden : !!old?.root.visible), (n) => {
     if (n === 'Scarf up') wears([...jan.full, ...jan.low], { up: (up = !up) });
+    else if (n === 'Backpack off') wears([...jan.full, ...jan.low], { pack: (pack = !pack) });
     else if (n === 'Chosen picture') { const i = $('pick').querySelector('img')!; $('pick').hidden = !$('pick').hidden; i.addEventListener('load', frame, { once: true }); if (!i.src) i.src = './picked.jpg'; frame(); }
     else if (old) { scene.remove(old.root); old.dispose(); old = null; look((view = 'Body')); views(); }
     else { const b = $('old-hero'); b.textContent = 'Loading'; void enter('hero').then((m) => { old = m; b.setAttribute('aria-pressed', 'true'); look((view = 'Body')); views(); }).finally(() => { b.textContent = 'Old hero'; }); }
