@@ -16,6 +16,7 @@
 //   --size 1920x1080@1  another screen
 //   --secs n          shorter scenes
 //   --profile         a readable build and a sampling profiler: names the functions behind the slowest frames (its own times are a little higher); the .cpuprofile file opens in Chrome
+//   --trace           what every thread of the browser and its chip process did during the halts over 50 ms: for those that neither the script nor the chip explains
 //   --headed          a real window instead of a hidden one
 // Same picture size as Chrome full screen on a 13 inch MacBook Air (1440x812 at 2x), the built game, a fresh page for every scene, dice thrown the same way each time.
 import fs from 'fs';
@@ -896,6 +897,43 @@ function blame(prof, f) {
   };
 }
 
+/** The longest pieces of work of every thread inside the halts; `mark` is the moment `page0` of the page's clock. */
+function inside(raw, frames, page0) {
+  const E = JSON.parse(raw).traceEvents,
+    m = E.find((e) => e.name === 'feel0'),
+    names = new Map();
+  for (const e of E)
+    if (e.ph === 'M' && /^(process|thread)_name$/.test(e.name)) names.set(e.name[0] + e.pid + (e.name[0] === 't' ? '/' + e.tid : ''), e.args.name);
+  const open = new Map(),
+    X = [];
+  for (const e of E.filter((e) => /^[BEX]$/.test(e.ph)).sort((a, b) => a.ts - b.ts)) {
+    const k = e.pid + '/' + e.tid;
+    if (e.ph === 'X') X.push(e);
+    else if (e.ph === 'B') open.set(k, [...(open.get(k) ?? []), e]);
+    else {
+      const b = open.get(k)?.pop();
+      if (b) X.push({ ...b, dur: e.ts - b.ts });
+    }
+  }
+  return frames
+    .filter((f) => f.dt > 50)
+    .map((f) => {
+      const z = m.ts + (f.t - page0) * 1000,
+        a = z - f.dt * 1000,
+        list = X.map((e) => ({ e, ms: (Math.min(z, e.ts + (e.dur ?? 0)) - Math.max(a, e.ts)) / 1000 }))
+          .filter((x) => x.ms > Math.max(4, f.dt / 12))
+          .sort((p, q) => q.ms - p.ms)
+          .slice(0, 40);
+      return {
+        ms: r1(f.dt),
+        t: r1((f.t - page0) / 1000),
+        work: list.map(
+          ({ e, ms }) => `${r1(ms)} ${names.get('p' + e.pid)}/${names.get('t' + e.pid + '/' + e.tid)}: ${e.name} ${JSON.stringify(e.args ?? {}).slice(0, 160)}`,
+        ),
+      };
+    });
+}
+
 /** A mission of Sangar from the title to its end, or one step of it; every picture is written down with its step. */
 async function story(p, id, only, sid) {
   const file = (x) => path.join(OUT, sid.replace('/', '-') + x),
@@ -911,10 +949,30 @@ async function story(p, id, only, sid) {
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
     await cdp.send('Profiler.start');
   }
+  if (has('--trace'))
+    await b.startTracing(p, {
+      categories: [
+        '-*',
+        'toplevel',
+        'devtools.timeline',
+        'blink.user_timing',
+        'v8',
+        'disabled-by-default-v8.gc',
+        'gpu',
+        'gpu.angle',
+        'cc',
+        'viz',
+        'media',
+        'audio',
+        'loading',
+        'disabled-by-default-gpu.service',
+        '__metadata',
+      ],
+    });
   const chipEnd = await chipLog(),
     page0 = await p.evaluate(() => {
       __rec.on = true;
-      return performance.now();
+      return performance.mark('feel0').startTime;
     });
   if (only)
     await p.evaluate(
@@ -966,6 +1024,12 @@ async function story(p, id, only, sid) {
     });
   fs.writeFileSync(file('.json'), JSON.stringify(got.f));
   fs.writeFileSync(file('-chip.json'), JSON.stringify(use));
+  if (has('--trace')) {
+    const raw = await b.stopTracing();
+    fs.writeFileSync(file('-trace.json'), raw);
+    if (raw.length > 5e8) console.log('  the trace is too long to be read here: play one step alone');
+    else for (const h of inside(raw, got.f, page0)) console.log(`  ${h.ms} ms at ${h.t} s\n    ${h.work.join('\n    ')}`);
+  }
   if (cdp) {
     const { profile } = await cdp.send('Profiler.stop');
     fs.writeFileSync(file('.cpuprofile'), JSON.stringify(profile));

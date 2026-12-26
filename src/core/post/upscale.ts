@@ -31,7 +31,18 @@ void main() {
 const RCAS = /* glsl */ `${HEAD}#define at(p) sqrt(clamp(spot(p), 0., 1.))
 void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec3 b = at(p + ivec2(0, -1)), d = at(p + ivec2(-1, 0)), e = at(p), f = at(p + ivec2(1, 0)), h = at(p + ivec2(0, 1)), lo = min(min(b, d), min(f, h)), hi = max(max(b, d), max(f, h));
   vec3 a = -lo / (4. * hi + 1e-4), z = (1. - hi) / (4. * lo - 4. - 1e-4), m = max(a, z); float k = max(-.1875, min(max(m.r, max(m.g, m.b)), 0.)) * sharp; vec3 q = (k * (b + d + f + h) + e) / (4. * k + 1.); gl_FragColor = vec4(q, 1.); }`;
+/** Instead of the two above while Jan's eyes swim: once along each axis. A page filter over the canvas would do the same outside the game's own work and holds up the picture. */
+const BLUR = /* glsl */ `uniform sampler2D inputBuffer; uniform vec2 to, way; uniform float back;
+void main() { vec2 p = gl_FragCoord.xy / to; vec3 c = vec3(0.); float n = 0.;
+  for (int i = -6; i <= 6; i++) { float x = float(i) * .42, w = exp(-.5 * x * x); vec3 q = texture2D(inputBuffer, p + way * x).rgb; c += w * (back > .5 ? q : sqrt(clamp(q, 0., 1.))); n += w; }
+  c /= n; if (back < .5) { gl_FragColor = vec4(c, 1.); return; }
+  gl_FragColor = vec4(c * c, 1.);
+  #include <colorspace_fragment>
+}`;
 export class Upscale extends Pass {
+  /** how far it is blurred, as a part of the height of the picture */ blur = 0;
+  private soft: THREE.ShaderMaterial;
+  private made = false;
   private mid: THREE.WebGLRenderTarget;
   private easu: THREE.ShaderMaterial;
   private rcas: THREE.ShaderMaterial;
@@ -48,12 +59,13 @@ export class Upscale extends Pass {
       });
     this.easu = make(EASU);
     this.rcas = make(RCAS);
+    this.soft = make(BLUR);
+    this.soft.uniforms.way = { value: new THREE.Vector2() };
+    this.soft.uniforms.back = { value: 0 };
     this.fullscreenMaterial = this.easu;
     this.mid = new THREE.WebGLRenderTarget(1, 1, {
       depthBuffer: false,
       type: THREE.HalfFloatType,
-      minFilter: THREE.NearestFilter,
-      magFilter: THREE.NearestFilter,
     });
   }
   get sharp() {
@@ -62,7 +74,28 @@ export class Upscale extends Pass {
   set sharp(v: number) {
     this.rcas.uniforms.sharp.value = v;
   }
+  private smear(r: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget, out: THREE.WebGLRenderTarget) {
+    const u = this.soft.uniforms,
+      to = u.to.value as THREE.Vector2;
+    this.fullscreenMaterial = this.soft;
+    u.inputBuffer.value = input.texture;
+    to.set(this.mid.width, this.mid.height);
+    u.way.value.set((this.blur * this.mid.height) / this.mid.width, 0);
+    u.back.value = 0;
+    r.setRenderTarget(this.mid);
+    r.render(this.scene, this.camera);
+    u.inputBuffer.value = this.mid.texture;
+    if (this.renderToScreen) r.getDrawingBufferSize(to);
+    else to.set(out.width, out.height);
+    u.way.value.set(0, this.blur);
+    u.back.value = 1;
+    r.setRenderTarget(this.renderToScreen ? null : out);
+    r.render(this.scene, this.camera);
+  }
   override render(r: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget, out: THREE.WebGLRenderTarget) {
+    /* once while the game loads, so that its shader is there */ if (this.blur > 0.0003 || !this.made) this.smear(r, input, out);
+    this.made = true;
+    if (this.blur > 0.0003) return;
     this.rcas.uniforms.inputBuffer.value = input.texture;
     this.fullscreenMaterial = this.rcas;
     r.setRenderTarget(this.mid);
