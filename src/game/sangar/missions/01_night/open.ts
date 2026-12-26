@@ -1,14 +1,15 @@
 import { phone, raise } from '../../../kit';
 import type { Run, Step } from '../../../run';
 import { flat, V, wrap } from '../../noise';
+import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import type { Line } from '../../words';
 import { at, begin, chat, goal, later, near, on, soon } from './night';
-import { Below, IN, LAMP, LEAVE, MEN, OVER, PILLAR, ROUND, TO_BANK, TO_NOOK, under, Valley, Wash, YardRadio } from './open_place';
+import { Below, GLADE, IN, LAMP, LEAVE, MEN, Offer, OUTSIDE, OVER, PILLAR, ROUND, TO_BANK, TO_NOOK, under, Valley, Wash, YardRadio } from './open_place';
 import { BRIDGE, CALL, CAVES, DEAD, GOAL, LABEL, TEACH, TIP, YARD } from './open_words';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
 /** Bread for Gorgak, in the light of the lamp. He keeps his hands and his feet: no scene. */
-async function bread(m: Run, spot: ReturnType<typeof V>) {
+async function bread(m: Run) {
   const g = m.g,
     P = g.player,
     D = (await begin(m, false)).dog;
@@ -33,20 +34,18 @@ async function bread(m: Run, spot: ReturnType<typeof V>) {
   g.interact.remove('bread');
   g.ui.unmark('goal');
   const loaf = crust(),
-    y = D.body.yaw;
-  void P.play('pickup');
-  g.audio.play('cloth', { pos: P.position, vol: 0.6 });
-  loaf.position.copy(on(m, { x: spot.x + Math.sin(y) * 0.95, z: spot.z + Math.cos(y) * 0.95 }, 0.03));
-  loaf.rotation.y = 0.7;
-  m.after(() => loaf.removeFromParent());
-  await m.wait(0.7);
-  g.scene.add(loaf);
+    hand = new Offer(P as Hero, loaf);
+  m.after(() => {
+    hand.end();
+    loaf.removeFromParent();
+  });
   g.engine.adopt(loaf);
-  D.body.do('sniff');
   chat(m, YARD.slow);
-  await m.wait(1.1);
-  D.body.do('tug');
+  await m.wait(0.5);
+  /* he may walk about meanwhile; if Gorgak can't get to the hand, he has it all the same */ await m.guard(Promise.race([D.feed(hand.at), m.wait(9)]));
   g.audio.play('wolf_eat', { pos: D.position });
+  hand.down();
+  loaf.removeFromParent();
 }
 export const wake: Step = {
   id: 'wake',
@@ -66,7 +65,7 @@ export const wake: Step = {
     D.place(spot.x, spot.z, Math.atan2(h.x - spot.x, h.z - spot.z));
     void D.stay(spot.x, spot.z, undefined, 'sit');
     g.audio.music(null);
-    await bread(m, spot);
+    await bread(m);
     await m.wait(3);
     set.stop();
     await m.wait(0.8);
@@ -98,7 +97,15 @@ export const wake: Step = {
       g.audio.play('horn_truck', { pos: on(m, { x: -260, z: 140 }, 2), vol: 0.6 });
     });
     await m.scene([
-      { secs: 6.2, cam: VIEW(h.y), do: () => D.freeze(true) },
+      {
+        secs: 6.2,
+        cam: VIEW(h.y),
+        do: () => {
+          at(m, OUTSIDE);
+          D.place(OUTSIDE.x - 0.5, OUTSIDE.z - 1.8, OUTSIDE.yaw);
+          D.freeze(true);
+        },
+      },
       { secs: 2.6, do: () => chat(m, YARD.trucks) },
     ]);
     n.busy = false;
@@ -121,6 +128,10 @@ export const wake: Step = {
       if (way === 2 && near(m, EDGE, 7)) {
         way = 3;
         goal(m, GOAL.down);
+        m.mark('goal', on(m, GLADE), 'objective', LABEL.home, true);
+      }
+      if (way === 3 && (near(m, GLADE, 7) || near(m, RIDGE, 25))) {
+        way = 4;
         m.mark('goal', on(m, RIDGE), 'objective', LABEL.home, true);
       }
     });

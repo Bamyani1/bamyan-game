@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { next } from '../core/next';
 import type { Rig } from './rig';
 
 /** What somebody has to know of a car to get in: all in its own space, metres. `side` 1 is its left. */
@@ -161,7 +162,7 @@ export class Board {
       over = Math.max(c.sill, floor) + ankle + 0.07,
       high = F.y - hip.y;
     this.climb = high > 0.3;
-    this.dur = (out ? 1.3 : 1.6) + (this.climb ? (out ? 0.3 : 0.55) : 0) + (this.across ? 0.5 : 0);
+    this.dur = (out ? 1.3 : next.on ? 1.48 : 1.6) + (this.climb ? (out ? 0.3 : 0.55) : 0) + (this.across ? 0.5 : 0);
     const G = feet.map((x) => x.toArray()),
       st = stand.map((x) => x.toArray()),
       mid = (hip.z + Math.max(F.z, gap - 0.3)) / 2;
@@ -441,16 +442,21 @@ export class Board {
     // the other hand takes the wheel before he sits, and lets go of it when he is up; he pulls himself up by the frame behind the door
     const N = P[near],
       g = this.out ? 1 - (this.across ? span(U, 0, 0.2) : span(u, 0.3, 0.5)) : span(U, late || (this.climb ? 0.6 : 0.26), late ? 1 : this.climb ? 0.78 : 0.5),
-      pull = this.climb && D ? (this.out ? span(u, 0.34, 0.46) * (1 - span(u, 0.66, 0.78)) : span(u, 0.06, 0.18) * (1 - span(u, 0.5, 0.62))) : 0;
-    if (pull > g) {
+      pull =
+        this.climb && D
+          ? this.out
+            ? span(u, 0.34, 0.46) * (1 - (next.on ? span(u, 0.56, 0.7) : span(u, 0.66, 0.78)))
+            : span(u, 0.06, 0.18) * (1 - span(u, 0.5, 0.62))
+          : 0;
+    /* from the frame to the wheel in one move */ const mix = next.on && wheel && pull > 0 && g > 0;
+    if (pull > g || mix) {
       h.set(s * (c.hw + 0.02), Math.min(c.belt + 0.1, c.roof - 0.5), D![0] - 0.02);
       body.worldToLocal(c.root.localToWorld(h));
-      N.p.copy(h);
-      N.f.set(-0.25 * s, 0.95, 0);
-      N.n.set(-s, 0, 0.2);
-      toBody(c.root, body, N.f.normalize());
-      toBody(c.root, body, N.n.normalize());
-      N.w = N.dir = pull;
+      const k = mix ? pull / (pull + g) : 1;
+      N.p.lerp(h, k);
+      N.f.lerp(toBody(c.root, body, b.set(-0.25 * s, 0.95, 0).normalize()), k).normalize();
+      N.n.lerp(toBody(c.root, body, a.set(-s, 0, 0.2).normalize()), k).normalize();
+      N.w = N.dir = Math.max(pull, mix ? g : 0);
       N.grip = 0.8;
     } else if (wheel) {
       N.w *= g;
