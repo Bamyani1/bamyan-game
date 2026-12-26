@@ -739,6 +739,13 @@ function costs(inside) {
         () => (x.enabled = true),
       ]),
   );
+  {
+    const flat = new window.THREE.MeshBasicMaterial({ color: 0x8a7a66 }),
+      lamps = [];
+    S.traverseVisible((o) => (o.isPointLight || o.isSpotLight) && o.intensity > 0 && lamps.push([o, o.intensity]));
+    T['surfaces in one colour'] = [() => (S.overrideMaterial = flat), () => (S.overrideMaterial = null)];
+    T['the light of all lamps'] = [() => lamps.forEach(([o]) => (o.intensity = 0)), () => lamps.forEach(([o, i]) => (o.intensity = i))];
+  }
   T['nothing but the last steps'] = hide(S.children.filter((o) => !o.isLight && !o.isCamera));
   for (const [k, l] of Object.entries(kinds)) {
     const cast = [];
