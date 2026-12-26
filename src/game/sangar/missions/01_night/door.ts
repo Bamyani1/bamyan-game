@@ -14,7 +14,6 @@ import { GOAL, TAKE } from './door_words';
 import { arm } from './gun';
 import { AWAY, DOWN } from './place';
 import { at, begin, chat, goal, near, night, say, soon, truck } from './night';
-export { ready } from './door_cast';
 /** So near he has to be before it opens; so near the blow falls at once; and so long he may stand and look. */
 const OPENS = 12,
   CLOSE = 1.1,
