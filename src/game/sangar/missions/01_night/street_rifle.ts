@@ -106,7 +106,7 @@ const round = once(() => {
     ]),
   };
 });
-class Box {
+export class Box {
   o = new THREE.Group();
   private lid = new THREE.Group();
   constructor() {

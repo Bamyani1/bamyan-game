@@ -180,6 +180,7 @@ class Body {
     }
     const low = this.low * back;
     r.crouch = this.hero ? Math.max(r.crouch, low) : low;
+    /* longer legs, the same arms: deep down his hips have to come as low as those of the others */ if (this.hero && low > 0) r.squat = Math.max(r.squat, 0.75 * ((r.def.tall ?? 1) - 1) * low);
     /* crouched, his chest is far forward already */ const lean = Math.min(1.45 - 0.33 * this.low, this.lean + this.extra) * back;
     if (this.hero) r.bow(lean);
     else r.bend = Math.max(this.bend0, lean);

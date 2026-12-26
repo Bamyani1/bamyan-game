@@ -149,13 +149,15 @@ uniform sampler2D dfgLUT;
   );
   cut('lights_physical_pars_fragment', 'texture2D( dfgLUT, vec2( roughness, dotNV ) ).rg', 'gDfg(vec2(roughness, dotNV))');
   cut('lights_fragment_begin', 'texture2D( dfgLUT, vec2( material.roughness, dotNVms ) ).rg', 'gDfg(vec2(material.roughness, dotNVms))');
-  // lamps that are off or out of reach, and the sun in full shadow, add nothing: skip their work
+  // lamps that are off or out of reach, and the sun in full shadow, add nothing: skip their work. A test before the lamp's own sum costs more than the sum
   cut('lights_fragment_begin', 'RE_Direct( directLight,', 'if (directLight.color != vec3(0.0)) RE_Direct( directLight,');
+  cut('lights_fragment_begin', 'getPointLightInfo( pointLight, geometryPosition, directLight );', 'lampInfo( pointLight, geometryPosition, directLight );');
   cut(
-    'lights_fragment_begin',
-    'getPointLightInfo( pointLight, geometryPosition, directLight );',
-    'directLight.color = vec3(0.0); if (pointLight.color != vec3(0.0)) getPointLightInfo( pointLight, geometryPosition, directLight );',
-  ); // by day all ten are off
+    'lights_pars_begin',
+    'void getPointLightInfo(',
+    `void lampInfo(const in PointLight l, const in vec3 at, out IncidentLight light) { vec3 v = l.position - at; float d = dot(v, v), q = l.distance > 0.0 ? d / (l.distance * l.distance) : 0.0, w = saturate(1.0 - q * q); light.direction = v * inversesqrt(d); light.color = l.color * (w * w / max(pow(d, 0.5 * l.decay), 0.01)); light.visible = true; }
+  void getPointLightInfo(`,
+  );
   C.lights_fragment_begin += /* glsl */ `
 #if defined(USE_CSM) && defined(USE_SHADOWMAP) && defined(RE_IndirectDiffuse) && NUM_DIR_LIGHT_SHADOWS > 2 && defined(BOUNCE)
  if (receiveShadow && gGround.x > 0.0 && vViewPosition.z < 150.0) {

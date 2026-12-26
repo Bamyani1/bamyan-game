@@ -1,3 +1,4 @@
+import { shines } from '../../actors/hide';
 import * as THREE from 'three';
 import type { Game, V3 } from '../../core/types';
 /** Everything that is drawn as light in Sangar: the rings of sound on the ground, the beams of the searchlights, shots and sparks. One mesh and one material for all of it, filled again each frame. */
@@ -164,6 +165,7 @@ export class Glow {
   /** Dust in a beam: from its lamp along `yaw`, sinking by `dip`, seen from any side. */
   cone(p: V3, yaw: number, dip: number, len: number, half: number, t: Tone, k: number) {
     const S = 6;
+    shines(p, yaw, half, len);
     if (k <= 0.004 || this.full((S + 1) * 3, S * 4)) return;
     const c = this.g.camera.position,
       x = Math.sin(yaw) * Math.cos(dip),

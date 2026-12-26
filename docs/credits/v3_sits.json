@@ -1,0 +1,27 @@
+{
+  "note": "How everybody in the game sits: public/assets/characters/sits.glb, on the ground, on a chair and on a motorbike. Made by Kimodo, put on the game's skeleton by tools/characters/sits.py, which also lays hands and feet where they rest; sits.npz holds what Kimodo made.",
+  "sources": [
+    {
+      "name": "Kimodo-SOMA-RP-v1.2, the model that made the movements",
+      "author": "NVIDIA",
+      "licence": "NVIDIA Open Model License",
+      "url": "https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2",
+      "used": "all movements of sits.npz. Licensed by NVIDIA Corporation under the NVIDIA Open Model License; NVIDIA claims no ownership rights in what the model makes. Only the movements are in the game, not the model"
+    },
+    {
+      "name": "Built with Meta Llama 3",
+      "author": "Meta",
+      "licence": "Meta Llama 3 Community License",
+      "url": "https://www.llama.com/llama3/license/",
+      "used": "reads the texts that ask Kimodo for a movement. Not in the game"
+    },
+    {
+      "source": "Microsoft Rocketbox Avatar Library",
+      "author": "Microsoft",
+      "licence": "MIT",
+      "url": "https://github.com/microsoft/Microsoft-Rocketbox",
+      "used": "how the fingers lie"
+    }
+  ],
+  "changes": "Turned onto our skeleton, shoulders lowered to where they hang when a man stands, hands and feet re-posed, begin and end joined."
+}

@@ -258,11 +258,12 @@ def make(suit, pose, jacket):
         got = []
         for a in np.linspace(-12, 186, 60):
             r = np.radians(a)
-            x = s * np.interp(a, [0, 60, 100, 140, 180], [0.068, 0.110, 0.147, 0.160, 0.166])
-            got.append(cast(np.array([x, 0.0, 1.27]), np.array([0, np.cos(r), np.sin(r)]), 0.0075))
+            x = s * np.interp(a, [0, 60, 100, 140, 180], [0.066, 0.102, 0.130, 0.150, 0.160])  # well inside the seam of the sleeve, or his shoulder is lost behind it
+            got.append(cast(np.array([x, 0.0, 1.27]), np.array([0, np.cos(r), np.sin(r)]), 0.0025))
         line, nn = smooth_line(got, 6, 56)
-        worn("strap", "shoulder", ribbon(line, nn, np.interp(np.linspace(0, 1, 56), [0, 0.1, 0.9, 1], [0.060, 0.064, 0.060, 0.040]), 0.012, 16), 56)
-        worn("webbing", "shoulder", ribbon(line + nn * 0.0066, nn, 0.026, 0.0024), 56)
+        worn("strap", "shoulder", ribbon(line, nn, np.interp(np.linspace(0, 1, 56), [0, 0.1, 0.9, 1], [0.056, 0.058, 0.056, 0.040]), 0.010, 16), 56)
+        worn("webbing", "shoulder", ribbon(line + nn * 0.0056, nn, 0.026, 0.0024), 56)
+        pressed(jacket, line, look, pose, near)
         end, en = line[-1] + nn[-1] * 0.004, nn[-1]
         t = line[-1] - line[-3]
         t /= np.linalg.norm(t)
@@ -294,6 +295,24 @@ def make(suit, pose, jacket):
     over_straps(jacket, [x for k in ("strap", "webbing") for x in done[k] if x.name == "shoulder"], look, cloth, pose)
     done["flat"] = flat
     return done
+
+
+def pressed(jacket, line, look, pose, near):
+    """The strap sinks a little into the wool."""
+    from scipy.spatial import cKDTree
+
+    tree = cKDTree(line)
+    for x in jacket["wool"]:
+        if x.name not in ("jacket", "yoke", "armhole"):
+            continue
+        p = bend(x.points, x.weights, pose)
+        d = tree.query(p)[0]
+        k = np.clip((0.040 - d) / 0.014, 0, 1)
+        on = k > 0
+        way = p[on] - [0, 0.01, 1.25]
+        way /= np.linalg.norm(way, axis=1, keepdims=True)
+        p[on] -= way * (0.006 * k * k * (3 - 2 * k))[on, None]
+        x.points = np.where(on[:, None], unbend(p, x.weights, pose), x.points)
 
 
 def drawn(sewn):
