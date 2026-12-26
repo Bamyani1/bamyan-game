@@ -101,10 +101,10 @@ async function careless(o) {
       A.i++;
       return A.i >= A.way.length;
     }
-    if (now() - A.t > 9) return null;
+    if (now() - A.t > 12) return null;
     P.camera.yaw = Math.atan2(q.x - P.position.x, q.z - P.position.z);
     const slow = now() - A.t;
-    t.hold('KeyW', run ? 'ShiftLeft' : '', slow > 1.5 ? (Math.floor(slow / 1.5) % 2 ? 'KeyD' : 'KeyA') : '');
+    t.hold('KeyW', run ? 'ShiftLeft' : '', slow > 1.5 ? (Math.floor(slow / 1.5) % 2 ? 'KeyD' : 'KeyA') : '', slow > 3 && slow % 1.2 < 0.3 ? 'Space' : '');
     return false;
   };
   const stray = (metres) => {

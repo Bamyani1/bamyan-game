@@ -5,6 +5,8 @@
 //   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
 //   --twice           every scene twice, and which numbers of the two are more than a tenth apart
 //   --cost            the mission is stopped every 12 seconds and each part of the picture is switched off in turn, as in cost.mjs: what the chip works for just there. Its table of pictures a second means nothing then
+//   --inside trees    with --cost: only the pieces of this part, with how many stand there and their triangles; "in the shadow maps" is left out of those only
+//   --names           names the thing in the world that each picture and shape belongs to; looking for it costs a few ms of script
 //   --look            a picture every 5 seconds: to see what was measured, never while measuring
 //   --out dir         raw frames of every scene, default work/feel
 //   --save file.json  the summary, to compare a later version with
@@ -65,7 +67,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
   /* a mission of Sangar, whole or one step */ tale = (s) => /^s\d\d_[a-z]+(\/[a-z_]+)?$/.test(s),
   own = (s) => s in BATTLE || s in FLY || s in START || s === 'wolf' || s === 'nowolf',
   pick = av.flatMap((a, i) =>
-    /* the value of an option is no scene */ !/^--(build|versus|bots|against|secs|out|save|size)$/.test(av[i - 1] ?? '') &&
+    /* the value of an option is no scene */ !/^--(build|versus|bots|against|secs|out|save|size|inside)$/.test(av[i - 1] ?? '') &&
     (a === 'battle' || ALL.includes(a) || a in MORE || a in HOURS || a === 'buggy' || own(a) || tale(a) || /^[a-z]+\/[a-z]+$/.test(a))
       ? a === 'battle'
         ? ['people100', 'battle10', 'battle20', 'battle30']
@@ -111,6 +113,37 @@ function recorder() {
         return o.apply(this, a);
       };
     };
+  /* --names */ const sent = [];
+  let drawn = '';
+  R.watch = (g) => {
+    const r = g.engine.renderer,
+      o = r.renderBufferDirect;
+    r.renderBufferDirect = function (...a) {
+      const x = a[4];
+      drawn = [x?.parent?.parent?.name, x?.parent?.name, x?.name, a[3]?.name].filter(Boolean).join('/');
+      o.apply(this, a);
+      drawn = '';
+    };
+    const G = g.engine.gate?.press,
+      send = G?.send;
+    if (send)
+      G.send = function (t) {
+        note(`packs ${t.name || t.source?.data?.src || '?'} ${t.image?.width}x${t.image?.height}`);
+        send.call(this, t);
+      };
+    R.find = () => {
+      if (!sent.length) return [];
+      const m = new Map(sent.splice(0)),
+        l = [];
+      g.scene.traverse((x) => {
+        for (const q of x.geometry ? [x.geometry.index, ...Object.values(x.geometry.attributes)] : []) {
+          const k = m.get(q?.array ?? q?.data?.array);
+          if (k) l.push(`${k} of ${[x.parent?.parent?.name, x.parent?.name, x.name].filter(Boolean).join('/')}`);
+        }
+      });
+      return l;
+    };
+  };
   count('shaderSource', ([o, t]) => names.set(o, ['NAME', 'TYPE'].map((k) => t.match(new RegExp(`#define SHADER_${k} (\\S+)`))?.[1]).find(Boolean) ?? 'own'));
   count('attachShader', ([p, o]) => names.set(p, names.get(o)));
   count('linkProgram', ([p]) => {
@@ -120,7 +153,7 @@ function recorder() {
   const picture = (a) => {
     const o = a.find((x) => x && typeof x === 'object'),
       w = o?.src?.split('/').pop().slice(0, 40) ?? (o?.width ? `${o.width}x${o.height}` : o?.byteLength ? `${Math.round(o.byteLength / 1024)} KB` : '');
-    if ((o?.width ?? 0) * (o?.height ?? 0) > 6e4 || (o?.byteLength ?? 0) > 6e4) note('picture ' + w);
+    if ((o?.width ?? 0) * (o?.height ?? 0) > 6e4 || (o?.byteLength ?? 0) > 6e4) note('picture ' + w + (drawn && ' of ' + drawn));
   };
   for (const k of [
     'texImage2D',
@@ -139,7 +172,8 @@ function recorder() {
   count('bufferData', (a) => {
     const b = typeof a[1] === 'number' ? a[1] : (a[1]?.byteLength ?? 0);
     n.buf += b;
-    if (b > 2e5) note(`shape ${Math.round(b / 1024)} KB`);
+    if (R.find && b > 5e4 && a[1]?.buffer) sent.push([a[1], `shape ${Math.round(b / 1024)} KB`]);
+    else if (b > 2e5) note(`shape ${Math.round(b / 1024)} KB`);
   });
   count('bufferSubData', (a) => {
     n.buf += a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : (a[2]?.byteLength ?? 0);
@@ -221,6 +255,7 @@ function recorder() {
         qz: c.quaternion.z,
         qw: c.quaternion.w,
       });
+      if (R.find) n.who.push(...R.find());
       if (n.who.length) f.who = n.who;
       if (R.tale) {
         const r = g.missions.run;
@@ -590,7 +625,7 @@ const why = (f, prev) => {
     w.push(
       `(${Object.entries(who.reduce((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {}))
         .map(([k, c]) => (c > 1 ? c + ' ' : '') + k)
-        .slice(0, 8)
+        .slice(0, has('--names') ? 30 : 8)
         .join('; ')})`,
     );
   return w.join(', ') || 'between two frames (worker, memory, other programs)';
@@ -640,7 +675,7 @@ async function robot(id) {
   return `(() => { ${turn} (${part('inject')})(); (${soft(own.bots.toString())})(); void (${auto})(); })()`;
 }
 /** In the page, the game stopped: the same picture again and again, whole and with one part left out. */
-function costs() {
+function costs(inside) {
   const g = window.__game,
     e = g.engine,
     r = g.missions.run;
@@ -684,6 +719,22 @@ function costs() {
   S.traverse((o) => o.isMesh && all.push(o));
   T['without far trees'] = hide(all.filter((o) => o.name.startsWith('far_') && o.name !== 'far_houses'));
   T['without see-through things'] = hide(all.filter((o) => [o.material].flat().some((m) => m.transparent)));
+  if (inside) {
+    for (const k of Object.keys(T)) delete T[k];
+    const top = S.children.find((o) => o.name === inside);
+    T['without ' + inside] = hide([top]);
+    const each = [];
+    top?.traverse((o) => o.isMesh && o.visible && o.count !== 0 && each.push(o));
+    const cast = each.filter((o) => o.castShadow);
+    T['nothing of it in the shadow maps'] = [() => cast.forEach((o) => (o.castShadow = false)), () => cast.forEach((o) => (o.castShadow = true))];
+    each.forEach((o, i) => {
+      const n = o.count ?? 1,
+        q = o.geometry;
+      T[
+        `piece ${i} (${o.name || [o.material].flat()[0].name || 'no name'}, ${n} of ${Math.round((q.index?.count ?? q.attributes.position.count) / 3)} triangles${o.castShadow ? ', casts' : ''}${o.renderOrder ? ', order ' + o.renderOrder : ''})`
+      ] = hide([o]);
+    });
+  }
   time(12);
   const out = {},
     base = [];
@@ -848,6 +899,7 @@ async function story(p, id, only, sid) {
     __rec.tale = id;
     __game.on('mission:pass', (e) => e.id === id && (__rec.passed = performance.now()));
   }, id);
+  if (has('--names')) await p.evaluate(() => __rec.watch(__game));
   if (cdp) {
     await cdp.send('Profiler.enable');
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
@@ -877,7 +929,7 @@ async function story(p, id, only, sid) {
     await p.waitForTimeout(has('--look') ? 5000 : 1000);
     if (has('--look')) await p.screenshot({ path: file(`-${String(++n).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 60, scale: 'css' });
     if (has('--cost') && ++n >= next) {
-      const c = await p.evaluate(costs);
+      const c = await p.evaluate(costs, opt('--inside'));
       next = n + (c ? 12 : 1);
       if (c)
         console.log(

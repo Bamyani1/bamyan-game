@@ -16,9 +16,10 @@ export const KAKA = {
   course: [K, "Of course you'll go.", '', 2],
 } satisfies Record<string, Line>;
 export const SAY = {
-  beam: [['Lift the beam'], ['Kaka Qurban lies under it'], [K, 'Here, Jan! In front of the burning house!', '']],
-  rifle: [['Take the rifle'], ['Kaka Qurban holds it out to you'], [K, 'Jan! The rifle.', '']],
-} as unknown as Record<'beam' | 'rifle', Goal>;
+  beam: [['Lift the beam off Kaka Qurban'], ['He lies in front of the burning house'], [K, 'Here, Jan! In front of the burning house!', '']],
+  stay: [['Stay with Kaka Qurban'], ['He has something for you']],
+  rifle: [['Take the rifle from Kaka Qurban'], ['He holds it out to you'], [K, 'Jan! The rifle.', '']],
+} as unknown as Record<'beam' | 'stay' | 'rifle', Goal>;
 export const KEYS = {
   rifle: ['Hold {RightClick} to aim. {V} puts the gun away'],
 } as unknown as Record<'rifle', Pair>;

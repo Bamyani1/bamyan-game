@@ -226,6 +226,8 @@ export const fire: Step = {
     o.visible = true;
     const his = () => l.position.clone().add(V(Math.sin(l.yaw) * 0.32, 1.12, Math.cos(l.yaw) * 0.32));
     await m.guard(reach(P, { how: 'give', at: his, thing: o, to: l }));
+    /* no longer in one hand, as the grasp left them: both hands turn them */ l.held = null;
+    o.matrixAutoUpdate = true;
     l.root.add(o);
     let t = 0;
     l.act = (r: Rig, dt: number) => turns(r, o, (t += dt));
@@ -268,13 +270,19 @@ async function sits(m: Run, l: Person, seat: V3) {
   g.ui.unmark('goal');
   m.did();
   m.goal(null);
-  P.setControl(false);
   P.crouching = false;
+  /* the guide leads him only while he is on his feet */ P.limit = 1.4;
   const yaw = facing(MINE, FIRE);
   P.guide = { x: MINE.x, z: MINE.z, yaw, hand: null, side: 1 };
+  m.after(() => {
+    P.guide = null;
+    P.limit = 1e9;
+  });
   let t = 0;
   await m.until((dt) => (t += dt) > 4 || flat(P.position, MINE) < 0.15);
   P.guide = null;
+  P.limit = 1e9;
+  P.setControl(false);
   P.lies(V(P.position.x, P.position.y, P.position.z), yaw);
   void P.play('sit_ground', { loop: true });
   m.after(() => void P.play(null));
@@ -293,7 +301,10 @@ async function sits(m: Run, l: Person, seat: V3) {
 async function talk(m: Run, l: Person, title: Title) {
   const g = m.g,
     P = g.player as unknown as Hero,
-    into = facing(MINE, FIRE);
+    /* from beside the fire: both faces in its light */ both = () => {
+      const mid = P.position.clone().add(l.position).multiplyScalar(0.5);
+      return m.shot(() => mid, facing(mid, FIRE), { az: 0.86, d: 1.75, h: 0.95, look: 0.8, fov: 35, push: 0.12, dur: 6 });
+    };
   await m.scene([
     say(AFTER.locked, { live: true }),
     { live: true, quiet: 2.5, do: () => (l.look = null) },
@@ -303,7 +314,7 @@ async function talk(m: Run, l: Person, title: Title) {
     { live: true, quiet: 1.3, do: () => (l.look = null) },
     say(AFTER.see, { live: true }),
     say(AFTER.bring, {
-      cam: () => m.shot(() => P.position, into, { az: 0.55, d: 2.1, h: 0.95, look: 0.82, fov: 40, side: -0.35, push: 0.15, dur: 6 }),
+      cam: both,
       do: () => {
         mood(P, 'closed', 1);
         P.pose = (r) => {

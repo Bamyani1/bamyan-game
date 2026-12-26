@@ -14,6 +14,7 @@ const NIGHT: TaleMission = {
   ...MISSION,
   why: WHY,
   quiet: true,
+  guide: 'map',
   at: 'home',
   hour: 0.35,
   sky: { season: 'summer', weather: 'clear' },
