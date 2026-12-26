@@ -272,8 +272,12 @@ export class Light {
       this.walls(HALF),
     );
     l.cone(this.lens, this.yaw, this.pitch * 0.5, 17, HALF, t, k * 0.075);
-    l.flash(this.lens, 0.2, TONES.beam, 1.5 * k);
-    l.flash(this.lens, 0.75, TONES.beam, 0.22 * k);
+    /* it shines at him who stands before it; from behind there is hardly a glow */ const c = l.eye,
+      x = c.x - this.lens.x,
+      z = c.z - this.lens.z,
+      f = Math.max(0, (x * Math.sin(this.yaw) + z * Math.cos(this.yaw)) / (Math.hypot(x, c.y - this.lens.y, z) || 1));
+    l.lamp(this.lens, 0.3, TONES.beam, 1.5 * k);
+    l.lamp(this.lens, 1.1, TONES.beam, (0.03 + 0.27 * f) * k);
   }
 }
 export class Lights {
