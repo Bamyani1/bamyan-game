@@ -12,7 +12,7 @@ export const TAKE = {
   not: [SOMEONE, "Not that one. He's from here.", '', 2.8],
   who: [N, '... Jawad?', '', 2.2],
   roof: [B, 'Go home, Arman. How is your roof?', '', 3.2],
-  marble: [N, 'Our marble. He still has it.', '', 2.6],
+  marble: [N, 'Our marble. He kept it.', '', 2.6],
   key: [E, 'Arman. The key to the storeroom is under the step. He will be angry.', '', 4.6],
   wolf: [N, 'Gorgak!', '', 1.6],
 } satisfies Record<string, Line>;
