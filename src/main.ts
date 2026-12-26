@@ -377,7 +377,7 @@ async function boot() {
       if (typeof p?.x === 'number') focus.copy(p);
       else focus.copy(g.camera.position);
       g.world.faces.step(focus.x, focus.z);
-      shells.step(focus.x, focus.z, g.vehicles.list);
+      shells.step(focus, g.vehicles.list);
       g.physics.step(dt, focus, (f) => {
         for (const s of sys) run(s, 'fixed', f);
       });
