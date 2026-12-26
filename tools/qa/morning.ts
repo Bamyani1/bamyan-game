@@ -1,0 +1,13 @@
+// The light and the colours of a morning in the game on a plain ground, without its world: for pages that show people.
+import * as THREE from 'three';
+import { Assets } from '../../src/core/assets';
+import { shadePass } from '../../src/core/shade';
+import type { Game } from '../../src/core/types';
+THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;';
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) { vec3 c = AgXToneMapping( color ); float l = dot( c, vec3( .2126, .7152, .0722 ) ); c = mix( vec3( l ), c, 1.2 * mix( .74, 1., smoothstep( .0, .12, l ) ) ); c = pow( clamp( c, 0., 1. ), vec3( .4545 ) ); c = mix( c, c * c * ( 3. - 2. * c ), .52 ); c = pow( c, vec3( 2.2 ) ); return mix( c * vec3( .99, .99, 1.015 ), c * vec3( 1.035, 1., .955 ), smoothstep( .1, .75, l ) ); }`); // as Grade in core/engine.ts
+export const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 0.93; shadePass(r); document.body.append(r.domElement);
+export const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.05, 200), hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1), sun = new THREE.DirectionalLight(0xffffff, 7.2);
+hemi.color.setRGB(1.1, 0.86, 0.62); hemi.groundColor.setRGB(1.6, 1.25, 0.9); sun.color.setRGB(1, 0.95, 0.85); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 4, bottom: -4, near: 0.1, far: 40 }); sun.shadow.normalBias = 0.02; scene.add(sun, sun.target, hemi);
+{ const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', fragmentShader: 'varying vec3 d; void main() { float y = normalize( d ).y; gl_FragColor = vec4( y < 0. ? vec3( .52, .40, .28 ) : mix( vec3( .62, .66, .68 ), vec3( .20, .32, .50 ), sqrt( y ) ), 1. ); }' }))); scene.environment = new THREE.PMREMGenerator(r).fromScene(s, 0, 0.1, 100).texture; scene.background = new THREE.Color(0x9fb4c6); }
+export const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a8566, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
+export const g = { scene, camera: cam, assets: new Assets(), engine: { adopt() {}, adoptMaterial() {} } } as unknown as Game;
