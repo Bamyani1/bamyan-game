@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 /** Leaf pictures lie in columns 2 to 4 of a sheet of 4 x 4. Outlines: x, y, x, y ... in 512ths of a picture, column by column (tools/props/leaf_outline.py). */
 const SIDE = 512;
-/** How far the fourth corner of a card may lie off its plane, in card widths. */ const FLAT = 0.05;
+/** How far the fourth corner of a card may lie off its plane, in card widths. */ const FLAT = 0.01;
 const within = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 /** The same tree with its leaf cards cut to the outline of the leaves. Two thirds of a card are empty, ten cards lie behind each other, and the graphics chip works for every dot of them. */
 export function cutLeaves(geo: THREE.BufferGeometry, outlines: number[][]) {
