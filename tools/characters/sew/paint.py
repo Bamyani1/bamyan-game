@@ -8,7 +8,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
-DUST = np.array([0.33, 0.235, 0.150])
+DUST = np.array([0.325, 0.245, 0.155])
 SCANS = {"linen": ("rough_linen", 0.271), "wool": ("caban", 0.274)}
 
 
@@ -141,7 +141,7 @@ SCARF = np.array([0.41, 0.365, 0.295])
 
 def shirt(s):
     s.base = SHIRT
-    s.crumple(0.0022)
+    s.crumple(0.0014, 0.06)
     if s.name in ("front", "back"):
         s.seam("sideL", "sideR", seed=3)
         s.seam("topL", "topR", stitch=0.005, seed=4)
@@ -167,7 +167,7 @@ def shirt(s):
     if s.name == "back":
         s.dirt += 0.40 * np.exp(-(((s.y - 0.17) / 0.13) ** 2) - (s.x / 0.24) ** 2) * noise(s.p, 0.10, 72)
     if s.name.startswith("sleeve"):
-        s.crumple(0.0030, 0.035, 64, np.exp(-(((s.y - 0.29) / 0.10) ** 2)))
+        s.crumple(0.0020, 0.045, 64, np.exp(-(((s.y - 0.29) / 0.10) ** 2)))
         s.seam("in1", "in2", seed=9)
         s.seam("top1", "top2", stitch=0, seed=10)
         d, a = s.seam("end", stitch=0, seed=11)
@@ -186,7 +186,7 @@ def shirt(s):
 
 def trousers(s):
     s.base = TROUSERS
-    s.crumple(0.0024, 0.05, 61, 0.55 + 0.9 * np.exp(-(((s.y - 0.47) / 0.12) ** 2)))
+    s.crumple(0.0015, 0.065, 61, 0.55 + 0.9 * np.exp(-(((s.y - 0.47) / 0.12) ** 2)))
     s.seam("out1", "out2", stitch=0.007, seed=21)
     s.seam("in", stitch=0.007, seed=22)
     s.seam("rise", stitch=0.007, seed=23)
@@ -201,7 +201,7 @@ def trousers(s):
 
 def vest(s):
     s.base = VEST
-    s.crumple(0.0022, 0.075, 62)
+    s.crumple(0.0015, 0.09, 62)
     s.seam("sideL", "sideR", stitch=0, seed=31) if s.name == "vback" else s.seam("side" + s.name[-1], stitch=0, seed=31)
     edges = [k for k in s.lines if k.startswith(("hem", "arm", "neck", "v", "middle", "round"))]
     s.seam(*[k for k in s.lines if k.startswith("top")], stitch=0.005, seed=32)

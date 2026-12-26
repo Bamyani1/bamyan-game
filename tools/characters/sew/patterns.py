@@ -81,7 +81,7 @@ def shirt(h, joints):
     for side in ("topL", "topR", "sideL", "sideR"):
         g.seam("front", side, "back", side)
 
-    long, wide, end, cuff, n_cuff = 0.535, 0.24, 0.16, 0.094, round(0.27 / h)
+    long, wide, end, cuff, n_cuff = 0.49, 0.24, 0.128, 0.094, round(0.27 / h)
     for S in "LR":
         inner = g.count((wide, 0), (end, long))
         g.piece(
@@ -109,6 +109,7 @@ def shirt(h, joints):
         )
         g.seam("sleeve" + S, "in1", "sleeve" + S, "in2", True)
         g.seam("sleeve" + S, "end", "cuff" + S, "top")
+        g.knots.append((("cuff" + S, "r", -1), ("cuff" + S, "l", 0)))  # the button
         g.seam("cuff" + S, "r", "cuff" + S, "l", True)
     g.seam("front", "armL", "sleeveL", "top1")
     g.seam("back", "armL", "sleeveL", "top2", True)

@@ -36,16 +36,16 @@ def tuck(x, tris, may, top, top_tris, soft=8, spread=40):
     inwards = neighbours(len(top), top_tris) @ top - top
     n, tree = cloth.normals(lid, top_tris), cKDTree(top)
     x = x.copy()
-    for _ in range(8):
+    for _ in range(3):
         d, i = tree.query(x)
-        on = may & (d < 0.10) & (~rim[i] | (((x - top[i]) * inwards[i]).sum(1) > 0))
+        on = may & (d < 0.05) & (~rim[i] | (((x - top[i]) * inwards[i]).sum(1) > 0))
         above = ((x - top[i]) * n[i]).sum(1)
-        need = np.where(on & (above > -GAP), above + GAP, 0)
-        way, push = -n[i] * on[:, None], need.copy()
+        need = np.where(on & (above > -GAP), np.minimum(above + GAP, 0.015), 0)[:, None]
+        push = -n[i] * need
         for _ in range(spread):
-            push = np.maximum(need, links @ push)
-            way = np.where((need > 0)[:, None], way, links @ way)
-        x += way / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9) * (push * may)[:, None]
+            push = links @ push
+            push -= n[i] * np.maximum(0, need + (push * n[i]).sum(1, keepdims=True)) * (need > 0)
+        x += push * may[:, None]
     return x
 
 
