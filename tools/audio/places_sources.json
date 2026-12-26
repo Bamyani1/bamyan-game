@@ -533,5 +533,26 @@
   "author": "martian",
   "link": "https://freesound.org/s/197997/",
   "licence": "CC0 1.0"
+ },
+ "besom": {
+  "url": "https://cdn.freesound.org/previews/498/498497_10808581-hq.mp3",
+  "title": "Broom_sweeping.WAV",
+  "author": "16F_Panska_Veltrusky_David",
+  "link": "https://freesound.org/s/498497/",
+  "licence": "CC0 1.0"
+ },
+ "tin_sheet": {
+  "url": "https://cdn.freesound.org/previews/522/522926_3248005-hq.mp3",
+  "title": "Handling Metal Sheet 1",
+  "author": "Sheyvan",
+  "link": "https://freesound.org/s/522926/",
+  "licence": "CC0 1.0"
+ },
+ "tin_cover": {
+  "url": "https://cdn.freesound.org/previews/406/406384_612689-hq.mp3",
+  "title": "metal sheet cover down rattle lock up outdoor street corner water faucet Palestine Gaza 2016.wav",
+  "author": "kyles",
+  "link": "https://freesound.org/s/406384/",
+  "licence": "CC0 1.0"
  }
 }
