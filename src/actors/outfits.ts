@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types';
-import { character, dyed, type CharDef, type MeshDef } from './rig';
+import { character, dyed, type CharDef, type MeshDef } from './rig'; import { heroFile } from './jan';
 /** What the hero wears: one thing for each part of the body, by the ids below. */
 export interface Wear { suit: string; over: string; head: string; scarf: string }
 export type Slot = keyof Wear;
@@ -20,6 +20,7 @@ const made = new Map<string, Promise<CharDef>>();
 export function outfit(g: Game, w: Wear): Promise<CharDef> {
   const over = OVER[w.over] ?? OVER.brown, hat = HEAD[w.head], scarf = w.scarf !== 'none'; const own = over.own, key = [over.file, w.head, scarf].join(); let p = made.get(key); if (p) return p;
   p = (async () => {
+    if (heroFile(g.q) === 'jan') return (await character(g, 'hero')).def; /* the new Jan wears his own clothes: nothing of the wardrobe is cut for him yet */
     const [h, b, c] = await Promise.all([character(g, 'hero'), character(g, over.file), hat ? character(g, hat.file) : null]); const H = h.def, B = b.def, num = new Map(H.bones.map((q, i) => [q.name, i]));
     const take = (d: CharDef, k: RegExp) => d.meshes.filter((m) => k.test(nameOf(m))).map((m) => (d === H ? m : { ...m, joints: m.joints.map((j) => num.get(d.bones[j].name) ?? 0) }));
     // hair stands out through a hat; under one the painted hair of the head shows

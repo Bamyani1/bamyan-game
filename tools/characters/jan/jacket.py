@@ -290,9 +290,9 @@ def seams(p, suit):
         t = np.linspace(0, 2 * np.pi, 56, endpoint=False)[:, None]
         way = e * np.cos(t) + g * np.sin(t)
         out.append(welt(np.repeat((a + arm * 0.012)[None], 56, 0), way, True, "armhole"))
-    x = np.linspace(-0.150, 0.150, 40)
-    z = 1.342 - 0.016 * (np.abs(x) / 0.15) ** 2
-    out.append(welt(np.c_[x, np.full(40, 0.4), z], np.tile([0, -1.0, 0], (40, 1)), False, "yoke"))
+    x = np.linspace(-0.168, 0.168, 44)
+    z = 1.342 - 0.018 * (np.abs(x) / 0.168) ** 2
+    out.append(welt(np.c_[x, np.full(44, 0.4), z], np.tile([0, -1.0, 0], (44, 1)), False, "yoke"))
     return out
 
 
@@ -309,12 +309,12 @@ def finish(p, suit):
         # front edge, a double strip of 3 cm
         cloth.append(patch(f"strip{k}", F, (lambda t: edge(t) - 0.031) if s < 0 else (lambda t: edge(t) + 0.0012), (lambda t: edge(t) - 0.0012) if s < 0 else (lambda t: edge(t) + 0.031), HEM + BAND + 0.002, 1.418, 5, 40, 0.0022, sink=0.002))
         # chest pocket with a pointed flap
-        x0, x1 = (-0.166, -0.105) if s < 0 else (0.098, 0.159)
-        lo, hi, c = 1.155, 1.268, 0.012
+        x0, x1 = (-0.186, -0.104) if s < 0 else (0.096, 0.178)
+        lo, hi, c = 1.143, 1.268, 0.014
         cut = lambda t: np.interp(t, [lo, lo + c, hi], [c, 0, 0])
         cloth.append(patch(f"pocket{k}", F, lambda t: x0 + cut(t), lambda t: x1 - cut(t), lo, hi, 12, 16, 0.0026, 0.0035))
-        cloth.append(flap(f"flap{k}", F, x0 - 0.003, x1 + 0.003, 1.287, 0.036, 0.013, 0.0062))
-        at, nn, w = F.at([[(x0 + x1) / 2, 1.287 - 0.036]])
+        cloth.append(flap(f"flap{k}", F, x0 - 0.003, x1 + 0.003, 1.290, 0.040, 0.015, 0.0062))
+        at, nn, w = F.at([[(x0 + x1) / 2, 1.290 - 0.037]])
         horn.append(button(f"b{k}", at[0] + nn[0] * 0.0066, nn[0], np.array([0, 0, 1.0]), 0.0068, p.names, w[0]))
     for t in (1.275, 1.185, 1.085, 0.985, HEM + BAND / 2):
         at, nn, w = F.at([[z(t, 1) - 0.016, t]])
@@ -330,7 +330,7 @@ def finish(p, suit):
     back = Sheet(p, np.c_[np.where(a < 0, a + 2 * np.pi, a), q[:, 2]], low)
     cloth.append(patch("band", back, lambda t: edgeL, lambda t: edgeR + 2 * np.pi, HEM + 0.001, HEM + BAND, 110, 8, 0.0032, sink=0.002))
     for s in (1, -1):
-        c = np.pi - s * 0.95
+        c = np.pi - s * 1.26
         cloth.append(patch("tab", back, lambda t: c - 0.20, lambda t: c + 0.20, HEM + 0.013, HEM + BAND - 0.013, 12, 6, 0.0058))
         at, nn, w = back.at([[c + s * 0.13, HEM + BAND / 2]])
         horn.append(button("b", at[0] + nn[0] * 0.0060, nn[0], np.array([0, 0, 1.0]), 0.0075, p.names, w[0]))
@@ -338,24 +338,16 @@ def finish(p, suit):
     # cuffs and elbows
     far = suit_length(suit)
     for S, s in (("L", 1), ("R", -1)):
-        t, c = arm_place(p.rest, suit.joint, S)
         on = (p.sleeve > 0.6) & (q[:, 0] * s > 0)
-        d = p.rest - c
-        # round the arm: 0 at the back of the elbow, growing to the outside
-        way = suit.joint[f"{S}_Hand"] - suit.joint[f"{S}_Forearm"]
-        way /= np.linalg.norm(way)
-        e1 = np.array([0, 1.0, 0]) - way * way[1]
-        e1 /= np.linalg.norm(e1)
-        e2 = np.cross(way, e1) * s
-        g = np.arctan2(d @ e2, d @ e1)
+        g, t = round_arm(p.rest, suit, S, s)
         E = Sheet(p, np.c_[g, t], on & (np.abs(g) < 2.6))
         seam = Sheet(p, np.c_[np.where(g < 0, g + 2 * np.pi, g), t], on & (np.abs(g) > 0.05))
         end = t[on].max()
         leather.append(patch(f"cuff{S}", _both(E, seam), lambda v: -np.pi, lambda v: np.pi, end - CUFF, end - 0.0015, 48, 8, 0.0030, sink=0.002))
         mid, h = far[0] + 0.012, 0.068
-        round_ = lambda v: 0.62 * np.sqrt(np.maximum(0, 1 - (np.abs(v - mid) / h) ** 2.6))
-        leather.append(patch(f"elbow{S}", E, lambda v: 0.12 - round_(v), lambda v: 0.12 + round_(v), mid - h, mid + h, 16, 0, 0.0022, steps=(1 - np.cos(np.linspace(0.12, np.pi - 0.12, 22))) / 2))
-    return dict(wool=[thicker(p_uv(p), 0.004), thicker(collar(p), 0.0035)] + cloth, leather=leather, horn=horn)
+        round_ = lambda v: 0.78 * np.sqrt(np.maximum(0, 1 - (np.abs(v - mid) / h) ** 2.6))
+        leather.append(patch(f"elbow{S}", E, lambda v: 0.28 - round_(v), lambda v: 0.28 + round_(v), mid - h, mid + h, 16, 0, 0.0022, steps=(1 - np.cos(np.linspace(0.12, np.pi - 0.12, 22))) / 2))
+    return drawn(p, collar(p), cloth, leather, horn, suit)
 
 
 class _both:
@@ -382,10 +374,57 @@ def suit_length(suit):
     return a, a + np.linalg.norm(J["L_Hand"] - J["L_Forearm"])
 
 
-def p_uv(p):
-    """Wool lies the same way everywhere: metres round and along."""
+WIDE = 1.19  # metres across the flat picture of the jacket
+
+
+def drawn(p, c, cloth, leather, horn, suit):
+    """Everything takes its place in one flat picture of the jacket: trunk below, over it the two sleeves lying and the collar."""
+    from cloth import follow
+
+    kind = pieces(p, suit)
     q = p.rest
-    u = np.where(p.sleeve > 0.5, q[:, 1] * 1.6, np.arctan2(q[:, 0], -(q[:, 1] - 0.01)) * 0.16)
-    v = np.where(p.sleeve > 0.5, np.hypot(q[:, 0], q[:, 2] - 1.4), q[:, 2])
-    p.uv = [np.c_[u[f], v[f]] for f in p.faces]
-    return p
+    r = np.hypot(q[:, 0], q[:, 1] - 0.01)
+    turn = np.arctan2(q[:, 0], -(q[:, 1] - 0.01))
+    trunk = np.c_[0.02 + 0.55 + turn * 0.165, q[:, 2] - HEM + 0.02 + 0.9 * np.maximum(0, 0.155 - r) * smooth((q[:, 2] - 1.28) / 0.08)]
+    arms = {k: round_arm(q, suit, S, s) for S, s, k in (("L", 1, 1), ("R", -1, 2))}
+    p.uv = []
+    for f, k in zip(p.faces, kind):
+        if k == 0:
+            u = trunk[f]
+            if np.ptp(turn[f]) > np.pi:  # the cut runs down the middle of the back
+                u[:, 0] += np.where(turn[f] < 0, 2 * np.pi * 0.165, 0)
+            p.uv.append(u / WIDE)
+            continue
+        g, t = arms[k][0][f], arms[k][1][f]
+        g = (g + np.pi / 2) % (2 * np.pi)
+        g = np.where((g < 1) & (g.max() > 5), g + 2 * np.pi, g) if np.ptp(g) > 3 else g
+        p.uv.append(np.c_[0.035 + (0 if k == 1 else 0.585) + t, 0.745 + g * 0.052] / WIDE)
+    c.uv = [np.c_[0.03 + u[:, 0], 1.095 + u[:, 1] * 0.8] / WIDE for u in c.uv]
+    tri = np.array([kind[i] for i, f in enumerate(p.faces) for _ in range(len(f) - 2)])
+    for x in cloth + leather:
+        x.uv = follow(x, p, p.uv, tri)
+    p.part = kind
+    return dict(wool=[thicker(p, 0.004), thicker(c, 0.0035)] + cloth, leather=leather, horn=horn, flat=[p, c])
+
+
+def pieces(p, suit):
+    """Which part a face belongs to: 0 trunk, 1 left and 2 right sleeve."""
+    mid = np.array([p.rest[f].mean(0) for f in p.faces])
+    sleeve = np.array([p.sleeve[f].mean() for f in p.faces])
+    kind = np.zeros(len(mid), int)
+    for S, s, k in (("L", 1, 1), ("R", -1, 2)):
+        a, b = suit.joint[f"{S}_UpperArm"], suit.joint[f"{S}_Forearm"]
+        arm = (b - a) / np.linalg.norm(b - a)
+        kind[((mid - a - arm * 0.012) @ (arm * 0.75 + np.array([s, 0.0, 0.25])) > 0) & (sleeve > 0.12) & (mid[:, 0] * s > 0)] = k
+    return kind
+
+
+def round_arm(q, suit, S, s):
+    """Angle round the arm, 0 at the back of the elbow and growing to the outside, and the way along it."""
+    t, c = arm_place(q, suit.joint, S)
+    way = suit.joint[f"{S}_Hand"] - suit.joint[f"{S}_Forearm"]
+    way /= np.linalg.norm(way)
+    e1 = np.array([0, 1.0, 0]) - way * way[1]
+    e1 /= np.linalg.norm(e1)
+    d = q - c
+    return np.arctan2(d @ (np.cross(way, e1) * s), d @ e1), t

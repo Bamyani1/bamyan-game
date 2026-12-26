@@ -54,7 +54,8 @@ def make(suit, bodies):
         W[i] = d @ body.weights[tri[k]] / d.sum()
     p = Piece("shirt", points, faces, W, suit.names)
     turn = np.append(a, np.pi)
-    p.uv = [np.array([[turn[j], points[i * ROUND, 2]], [turn[j + 1], points[i * ROUND, 2]], [turn[j + 1], points[(i + 1) * ROUND, 2]], [turn[j], points[(i + 1) * ROUND, 2]]]) for i in range(n - 1) for j in range(ROUND)]
+    at = lambda i, j: [(turn[j] / np.pi + 1) / 2, (points[i * ROUND + j % ROUND, 2] - 0.84) / 0.68]  # once round is the whole width
+    p.uv = [np.array([at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)]) for i in range(n - 1) for j in range(ROUND)]
     row = np.repeat(np.arange(n), ROUND)
     longer = lambda m, d: 1 + np.interp(m[:, 2], [HEM, 0.90, 1.0, 1.15, 1.3], [0.0, 0.025, 0.04, 0.02, 0.0]) * np.abs(d[:, 2])
     p.points = fall(p.points, p.faces, points[:, 2] > 1.25, *skin(*bodies), longer, weight=0.15, bend=8e-6, stay=2.5, worn=0.035, seconds=1.0, thick=0.004, seed=7, rough=0.0005)

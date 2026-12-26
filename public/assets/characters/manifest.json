@@ -647,6 +647,19 @@
     "triangles": 949,
     "sizeKB": 46
    }
+  },
+  "jan": {
+   "file": "jan.glb",
+   "triangles": 71558,
+   "sizeKB": 5213,
+   "height": 1.764,
+   "rigScale": 1,
+   "materials": 4,
+   "lod1": {
+    "file": "jan_lod1.glb",
+    "triangles": 6349,
+    "sizeKB": 283
+   }
   }
  },
  "animations": {

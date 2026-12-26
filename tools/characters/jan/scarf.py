@@ -1,4 +1,4 @@
-"""Jan's grey checked shemagh, worn round the neck: a loose roll, a pointed front in two layers, five tassels."""
+"""Jan's grey checked shemagh, worn round the neck: a loose roll, a pointed front in two layers, five tassels; or pulled over the nose against the dust."""
 
 import numpy as np
 from mathutils import Vector, noise
@@ -99,8 +99,72 @@ def tassel(at, long, seed):
     return out
 
 
-def make(suit, pose, under):
-    """under: pieces the front lies on, such as the shirt."""
+def mask(suit, pose, n=104, m=36):
+    """The scarf pulled over the nose: one taut turn from below the eyes, under the ears, down into the roll; bows of cloth under the chin."""
+    from head import NAPE, SIZE
+
+    names = suit.names
+    size = (1 + (SIZE - 1) * np.clip((suit.points[:, 2:] - 1.44) / 0.07, 0, 1))
+    tree = BVHTree.FromPolygons(bend(NAPE + (suit.points - NAPE) * size, suit.weights, pose).tolist(), suit.skin.tolist())
+    a = np.linspace(-np.pi, np.pi, n, endpoint=False)
+    deg = np.abs(np.degrees(a))
+    top = np.interp(deg, [0, 8, 18, 38, 62, 86, 110, 145, 180], [1.6215, 1.6195, 1.6130, 1.6110, 1.6010, 1.5790, 1.5600, 1.5380, 1.5300])
+    low = np.interp(deg, [0, 40, 90, 180], [1.452, 1.458, 1.480, 1.500])
+    v = np.linspace(0, 1, m)
+    z = top[:, None] + (low - top)[:, None] * v
+    way = np.stack([np.sin(a), -np.cos(a)], -1)
+    mid = np.array([0.0, 0.004])
+    floor = np.zeros((n, m))
+    for i, j in np.ndindex(n, m):
+        d = Vector((*way[i], 0))
+        hit = tree.ray_cast(Vector((*mid, z[i, j])) + d * 0.3, -d)[3]
+        floor[i, j] = 0.3 - (hit or 0.25) + 0.0028
+        if 70 < deg[i] < 118 and z[i, j] > 1.545:  # behind the ears it lies on the neck
+            floor[i, j] = min(floor[i, j], 0.078)
+    roll_ = np.interp(deg, [0, 30, 62, 96, 130, 180], [0.076, 0.078, 0.084, 0.080, 0.072, 0.080])  # ends inside the roll
+    floor[:, -1] = roll_
+    r = floor.copy()
+    c, s_ = way[:, None, 0], way[:, None, 1]
+    for _ in range(160):  # taut cloth: bridges hollows, never sinks in
+        p = np.stack([r * c, r * s_], -1)
+        q = p.copy()
+        q[:, 1:-1] = (np.roll(p, 1, 0) + np.roll(p, -1, 0))[:, 1:-1] * 0.32 + (p[:, 2:] + p[:, :-2]) * 0.18
+        q[:, 0] = (np.roll(p, 1, 0) + np.roll(p, -1, 0))[:, 0] / 2
+        r = np.maximum(np.linalg.norm(q, axis=-1), floor)
+        r[:, -1] = roll_
+    # bows that hang from side to side under the chin, fine pleats that run from the nose to the ears
+    A = np.degrees(a)[:, None]
+    chin = np.clip((1.560 - z) / 0.040, 0, 1) * np.clip((1 - v) / 0.12, 0, 1)
+    sag = z - 0.030 * (1 - np.cos(np.radians(np.clip(A * 0.9, -90, 90))))
+    bow = np.sin(2 * np.pi * sag / 0.0225 + 0.7 * np.sin(np.radians(A * 1.5 + 20)))
+    pleat = np.sin(2 * np.pi * (z - top[:, None] + 0.00022 * np.abs(A) * (1 + 0.25 * np.sin(np.radians(A * 2)))) / 0.021 + 1.2)
+    rough = np.array([noise.noise(Vector((x * 26, y * 26, w * 26))) for x, y, w in np.stack([r * c, r * s_, z], -1).reshape(-1, 3)]).reshape(n, m)
+    r = r + (0.0085 * np.maximum(bow, -0.25) + 0.0016) * chin + (0.0016 * np.maximum(pleat, -0.2) * np.clip((np.abs(A) - 16) / 30, 0, 1) + 0.0016 * (rough + 0.3)) * (1 - chin) * np.clip(v / 0.10, 0, 1)
+    z = z - 0.0035 * np.maximum(bow, 0) * chin
+    # the hem is turned in
+    r, z = np.c_[floor[:, 1] - 0.0012, floor[:, 0] - 0.0010, r[:, 0] - 0.0006, r], np.c_[z[:, 1] - 0.002, top - 0.0030, top + 0.0014, z]
+    m += 3
+    p = np.stack([mid[0] + r * way[:, :1], mid[1] + r * way[:, 1:], z], -1)
+    faces = [[i * m + j, i * m + j + 1, (i + 1) % n * m + j + 1, (i + 1) % n * m + j] for i in range(n) for j in range(m - 1)]
+    k = p[:, m // 2]
+    along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(k, axis=0), axis=1))]
+    down = np.cumsum(np.c_[np.zeros(n), np.linalg.norm(np.diff(p, axis=1), axis=2)], 1)
+    p = p.reshape(-1, 3)
+    f = faces[(n // 2) * (m - 1) + m // 2]  # in front, must look at -y
+    if np.cross(p[f[1]] - p[f[0]], p[f[2]] - p[f[0]])[1] > 0:
+        faces = [q[::-1] for q in faces]
+    t = lambda x: x * x * (3 - 2 * x)
+    head, neck = t(np.clip((p[:, 2] - 1.500) / 0.055, 0, 1)), t(np.clip((p[:, 2] - 1.445) / 0.055, 0, 1))
+    w = np.zeros((len(p), len(names)))
+    for b, x in (("Head", head), ("Neck", (1 - head) * (0.55 + 0.45 * neck)), ("Spine2", (1 - head) * 0.45 * (1 - neck))):
+        w[:, names.index(b)] = x
+    x = solid("roll", (p, faces, np.c_[np.repeat(along, m), down.ravel()]), w, names)
+    x.points = unbend(x.points, x.weights, pose)
+    return x
+
+
+def make(suit, pose, under, over=False):
+    """under: pieces the front lies on, such as the shirt; over: pulled over the nose."""
     names = suit.names
     one = lambda **k: np.array([k.get(n, 0.0) for n in names])
     V, W, G, k = [], [], [], 0
@@ -120,6 +184,8 @@ def make(suit, pose, under):
         done.setdefault(kind, []).append(x)
 
     add("scarf", "roll", roll(), collar)
+    if over:
+        done["scarf"].append(mask(suit, pose))
     mix = lambda p: (lambda t: collar * t + chest * (1 - t))(np.clip((p[:, 2:3] - 1.40) / 0.06, 0, 1))
     for name, tip, half, gap, seed in (("under", (0.026, TIP + 0.022), 0.096, 0.0045, 2.0), ("front", (-0.002, TIP), 0.094, 0.0095, 0.0)):
         p, f, uv, g = front(below, tip, half, gap, seed)

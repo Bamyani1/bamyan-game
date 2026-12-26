@@ -125,4 +125,4 @@ export class Held {
   /** Nothing in his hands any more. */ static free(r: Rig | null) { if (!r) return; for (const p of r.palms) { p.w = 0; p.elbow = undefined; } r.bend = r.twist = r.aimPitch = 0; }
 }
 /** Out of his own eyes one sees his arms, not the inside of his head and waistcoat. The shadow stays whole. */
-export function bare(r: Rig, on: boolean, hands = true) { for (const m of [...r.full, ...r.low]) { const n = (m.material as THREE.Material).name ?? ''; m.layers.mask = on && !(hands && /_body/.test(n)) ? 0 : 1; } }
+export function bare(r: Rig, on: boolean, hands = true) { for (const m of [...r.full, ...r.low]) { const n = (m.material as THREE.Material).name ?? ''; m.layers.mask = on && !(hands && /_body|^jan_cloth/.test(n)) ? 0 : 1; } }

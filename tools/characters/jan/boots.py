@@ -81,9 +81,9 @@ def make(suit):
     add("leather", upper)
     round_heel = lambda kind, name, start, low, high, *rest, **more: add(kind, patch(name, face, start, lambda v: 2 - start(v), low, high, *rest, sink=0.001, **more))
     round_heel("leather", "quarter", edge, 0.0, 0.985, 60, 0, 0.0030, steps=steps)
-    round_heel("leather", "counter", lambda v: np.interp(v, [0, 0.12, 0.25, 0.34], [0.60, 0.65, 0.76, 0.93]), 0.0, 0.335, 28, 14, 0.0052)
+    round_heel("leather", "counter", lambda v: np.interp(v, [0, 0.15, 0.30, 0.42, 0.53], [0.60, 0.63, 0.70, 0.80, 0.94]), 0.0, 0.53, 28, 18, 0.0052)
     round_heel("dark", "pad", lambda v: 0.36, 0.80, 1.0, 48, 9, 0.0035, 0.0060)
-    round_heel("leather", "backstay", lambda v: 0.93, 0.32, 0.86, 9, 18, 0.0056)
+    round_heel("leather", "backstay", lambda v: 0.905, 0.52, 0.86, 9, 18, 0.0056)
     # tongue: rises out of the top
     f = np.linspace(-0.23, 0.23, 13)
     rows = []
@@ -132,6 +132,21 @@ def make(suit):
     rubber = Piece("sole", q.reshape(-1, 3), sole, np.zeros((len(g), len(names))), names)
     rubber.uv = [g[k] for k in sole]
     add("rubber", rubber)
+    # one flat picture: the upper goes round its full width, over it the tongue and the sole
+    for q in parts["leather"] + parts["dark"]:
+        q.uv = [np.c_[(u[:, 0] + 1) / 2, u[:, 1] * 0.62] for u in q.uv] if q is not tongue else [np.c_[0.05 + (u[:, 0] + 0.23) * 1.2, 0.64 + u[:, 1] * 0.2] for u in q.uv]
+    row = lambda k: 0.865 + 0.013 * (k // n)
+    rubber.uv = []
+    for k in sole:
+        t = np.array([i % n for i in k], float)
+        rubber.uv.append(np.c_[np.where((t < 2) & (t.max() > n - 2), t + n, t) / n, [row(i) for i in k]])
+    flat = (np.concatenate([x.points for x in (upper, tongue, rubber)]), [], [], [])
+    k = 0
+    for i, x in enumerate((upper, tongue, rubber)):
+        flat[1].extend([[j + k for j in g] for g in x.faces])
+        flat[2].extend(x.uv)
+        flat[3].extend([(0, 2, 1)[i]] * len(x.faces))
+        k += len(x.points)
     # eyelets, hooks and laces
     hole = [0.485, 0.565, 0.645, 0.725]
     hook = [0.80, 0.875, 0.95]
@@ -179,4 +194,5 @@ def make(suit):
                 o = Piece(f"{side}_{q.name}", pts, [list(f) if s > 0 else list(f)[::-1] for f in q.faces], w, names)
                 o.uv = [u if s > 0 else u[::-1] for u in q.uv]
                 done.setdefault(kind, []).append(o)
+    done["flat"] = flat
     return done

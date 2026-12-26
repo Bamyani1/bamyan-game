@@ -10,14 +10,14 @@ import { standinDef, standinClips } from './standin';
 import { frames } from './frames'; import { Hang, hang, outward } from './hang';
 import { pack, throng, type Far } from './throng';
 import { even } from './even'; import type { Steps } from './steps'; import { blank, level } from '../core/plain';
-import { Vital, type Mien } from './alive'; import { jumper } from './knit';
+import { Vital, type Mien } from './alive'; import { jumper } from './knit'; import { heroFile, isJan, jan, marks } from './jan';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */
 export const CLOTH = 0, SKIN = 1, SHOE = 2, TROUSER = 3, EYE = 4;
 /** Colours and age of one person. Hex colours multiply what is painted on the texture. */
 export interface Dye { cloth?: number; skin?: number; trouser?: number; /** 0..1 */ age?: number; stubble?: number; dust?: number; /** printed cloth: 1 small flowers, 2 stripes, 3 large flowers, 4 checks */ pattern?: number; /** colour of a knitted sweater over the shirt */ knit?: number; /** the shirt ends at the hip */ short?: boolean; /** no shoes, for the carpets of a room */ sock?: boolean; /** a woman's hair shows under the front of the scarf */ fringe?: boolean; /** in a long dress, 1 cross-legged or 2 on the heels: the trousers lie behind the cloth */ sat?: 1 | 2; /** the skirt of a winter coat lies over it: all of the dress has the colour `knit` */ lap?: boolean }
-interface Part { kind: 'head' | 'body' | 'cloth' | 'hair'; far: boolean; eye: THREE.Vector3; sway: number }
+interface Part { kind: 'head' | 'body' | 'cloth' | 'hair' | 'jan'; far: boolean; eye: THREE.Vector3; sway: number }
 /** The lower edge of a jumper over the ground, in metres. */
 const hemOf = (p: Part) => (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585;
 
@@ -109,6 +109,7 @@ const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_
 export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const lin = (h?: number) => { const c = new THREE.Color(1, 1, 1); if (h !== undefined) c.set(h); return c; };
   const u = { pCold: COLD, pSock: { value: dye.sock ? 1 : 0 }, pMap: { value: detailMap() }, pCloth: { value: lin(dye.cloth) }, pTone: { value: lin(dye.skin) }, pTrou: { value: lin(dye.trouser ?? dye.cloth) }, pEye: { value: p.eye }, pAge: { value: new THREE.Vector4(dye.age ?? 0.2, dye.stubble ?? 0, dye.dust ?? 0.35, Math.random()) }, pSat: { value: dye.sat ?? 0 }, pPrint: { value: dye.pattern ?? 0 }, pFringe: { value: dye.fringe ? 1 : 0 }, pLady: { value: lady(m.name, p.kind) ? 1 : 0 }, pWear: { value: wear(m.name) }, pKnit: { value: lin(dye.knit) }, pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 }, pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : hemOf(p) } };
+  if (p.kind === 'jan') { m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); return jan(m, u, PHYS, FRAG, p.far); }
   if (/_(hat|cap)/.test(m.name) || (p.kind === 'cloth' && !p.far)) m.side = THREE.DoubleSide; /* the lining shows where a cap stands off the forehead */ if (p.kind === 'cloth' && !p.far && !m.alphaTest) { m.map ??= blank(); m.normalMap ??= level(); } m.userData.part = p; m.userData.dye = dye; parts.set(m.name, p); const D = (m.defines ??= {}) as Record<string, string>; D['P_' + p.kind.toUpperCase()] = ''; if (p.far) D.P_FAR = ''; if (p.sway) D.P_SWAY = p.sway.toFixed(3); /* everything else that differs is a number, not another program: see even() */
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25); if (p.kind === 'hair') { m.roughness = 0.9; m.normalScale?.multiplyScalar(0.35); m.alphaToCoverage = true; if (/_hair$/.test(m.name)) m.alphaTest = 0.4; /* thin strips: soft edges without mixing, so no sky shows through them */ }
   m.onBeforeCompile = (s) => {
@@ -395,17 +396,17 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
   const mid = W(le).add(W(re)).multiplyScalar(0.5), size = W(le).distanceTo(W(re)) / 0.062; const inv = new THREE.Quaternion(); world.get(bones[head].name)!.decompose(new THREE.Vector3(), inv, new THREE.Vector3()); inv.invert(); let lid = 0; const tops = [at('LEyeBlinkTop'), at('REyeBlinkTop')];
   for (const [L, far] of [[full, false], [low, true]] as [MeshDef[], boolean][]) { let hat: Float32Array | null = null, band = 0.006; const heads: [THREE.BufferGeometry, Float32Array, THREE.Matrix4][] = []; for (const m of L) {
     const g = m.geo, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = p.count, name = ([m.mat].flat()[0] as THREE.Material).name; if (!si || !world.get(bones[m.joints[0]].name)) continue;
-    const kind = /_head/.test(name) ? 'head' : /_body/.test(name) ? 'body' : /_(hat|cap)/.test(name) ? 'cloth' : /_opacity|_beard|_hair/.test(name) && !/^(woman_[ab]|w_)/.test(name) ? 'hair' : 'cloth'; const M = new THREE.Matrix4().multiplyMatrices(world.get(bones[m.joints[0]].name)!, m.inv[0]), v = new THREE.Vector3(), out = new Float32Array(n * 4);
+    const kind = isJan(name) ? 'jan' : /_head/.test(name) ? 'head' : /_body/.test(name) ? 'body' : /_(hat|cap)/.test(name) ? 'cloth' : /_opacity|_beard|_hair/.test(name) && !/^(woman_[ab]|w_)/.test(name) ? 'hair' : 'cloth'; const M = new THREE.Matrix4().multiplyMatrices(world.get(bones[m.joints[0]].name)!, m.inv[0]), v = new THREE.Vector3(), out = new Float32Array(n * 4);
     // charts of the texture: vertices joined by triangles
     const up = Int32Array.from({ length: n }, (_, i) => i), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, ix = g.index; if (ix) for (let i = 0; i < ix.count; i += 3) { const a = root(ix.getX(i)); up[root(ix.getX(i + 1))] = a; up[root(ix.getX(i + 2))] = root(a); }
     const cls = m.joints.map((j) => { const b = bones[j].name; return /_[LR]Eye$/.test(b) ? 1 : /MJaw|MNose|Tongue|Cheek/.test(b) ? 2 : /Hand|Finger/.test(b) ? 3 : /Foot|Toe/.test(b) ? 4 : /Thigh|Calf/.test(b) ? 5 : 0; }); const sum = new Float32Array(n * 6), tot = new Float32Array(n), tongue = m.joints.findIndex((j) => /Tongue/.test(bones[j].name)); void tongue;
-    for (let i = 0; i < n; i++) { const r = root(i); tot[r]++; for (let c = 0; c < 4; c++) { const j = si.getComponent(i, c), w = sw.getComponent(i, c); sum[r * 6 + cls[j]] += w; if (kind === 'head' && !far && tops.includes(m.joints[j])) lid = Math.max(lid, w); } }
+    for (let i = 0; i < n; i++) { const r = root(i); tot[r]++; for (let c = 0; c < 4; c++) { const j = si.getComponent(i, c), w = sw.getComponent(i, c); sum[r * 6 + cls[j]] += w; if ((kind === 'head' || kind === 'jan') && !far && tops.includes(m.joints[j])) lid = Math.max(lid, w); } }
     const woman = /^(woman_[ab]|w_|girl)/.test(name);
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(M); const r = root(i), f = (k: number) => sum[r * 6 + k] / tot[r]; let k = CLOTH; if (kind === 'head') k = f(1) > 0.9 ? EYE : f(1) + f(2) > 0.02 || !woman ? SKIN : CLOTH; else if (kind === 'body') k = f(3) > 0.55 ? SKIN : f(4) > 0.45 ? SHOE : f(5) + f(4) > 0.75 ? TROUSER : CLOTH;
       out[i * 4] = v.x; out[i * 4 + 1] = v.y; out[i * 4 + 2] = v.z; out[i * 4 + 3] = k;
     }
-    if (kind === 'body' && /^(woman_[ab]|w_|c_dress)/.test(name)) skirt(g, out); if (kind === 'body' && !far) shoes(g, out, M); if (kind === 'hair' && !/_hair$/.test(name)) round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]); if (/_(hat|cap)/.test(name)) scraps(g, out); if (/_(hat|cap)/.test(name) && !/boy/.test(name)) { hat = out; if (/^man_c/.test(name)) band = 0.036; /* its inner band sits against the forehead */ } else if (kind === 'head' || kind === 'hair') heads.push([g, out, M]);
+    if (kind === 'jan') marks(g, out, /_hair$/.test(name)); if (kind === 'body' && /^(woman_[ab]|w_|c_dress)/.test(name)) skirt(g, out); if (kind === 'body' && !far) shoes(g, out, M); if (kind === 'hair' && !/_hair$/.test(name)) round(g, out, M, mid, size); const low = LOW.find(([k]) => k.test(name)); if (low) lower(g, out, M, low[1] * size, low[2]); if (/_(hat|cap)/.test(name)) scraps(g, out); if (/_(hat|cap)/.test(name) && !/boy/.test(name)) { hat = out; if (/^man_c/.test(name)) band = 0.036; /* its inner band sits against the forehead */ } else if (kind === 'head' || kind === 'hair') heads.push([g, out, M]);
     g.setAttribute('aBd', new THREE.BufferAttribute(out, 4)); for (const t of [m.mat].flat()) { const s = t as THREE.MeshStandardMaterial; dress(s, { kind, far, eye: mid, sway: kind === 'body' && !far ? 0.1 : 0 }); }
   } if (hat) for (const [g, b, M] of heads) press(g, b, M, hat, band); }
   const all: number[] = []; bones.forEach((b, i) => { if (/Eye|Lip|lip|Mouth|Masseter|Caninus|Cheek|Nose/.test(b.name)) all.push(i); });
@@ -631,7 +632,7 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
   if (!p && model.endsWith('~')) defs.set(model, (p = character(g, model.slice(0, -1)).then(({ def, lib }) => ({ def: straight(def), lib }))));
   if (!p) defs.set(model, (p = (async () => {
     const L = await library(g);
-    if (L.real) { const [a, b] = await Promise.all([g.assets.model(`characters/${model}.glb`), model === 'hero' || model === 'boy' && !JSON.stringify(L.manifest).includes('boy_lod1') ? null : g.assets.model(`characters/${model}_lod1.glb`)]); await MeshoptSimplifier.ready; const def = a && readDef(a.scene, b?.scene); if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(model)) grown(def); if (def) return { def, lib: L.lib }; if (model !== 'man_a') return character(g, 'man_a'); }
+    if (L.real) { const file = model === 'hero' ? heroFile(g.q) : model, [a, b] = await Promise.all([g.assets.model(`characters/${file}.glb`), file === 'hero' || model === 'boy' && !JSON.stringify(L.manifest).includes('boy_lod1') ? null : g.assets.model(`characters/${file}_lod1.glb`)]); await MeshoptSimplifier.ready; const def = a && readDef(a.scene, b?.scene); if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(file)) grown(def); if (def) return { def, lib: L.lib }; if (model !== 'man_a') return character(g, 'man_a'); }
     const def = standinDef(model); if (!L.real) return { def, lib: L.lib };
     if (!standLib) { standLib = new Library(def.bones.map((b) => b.name), 0); for (const c of standinClips(standLib.names)) standLib.clips.set(c.name, { ...c, loop: LOOPS.has(c.name) }); measureGaits(standLib, def); } return { def, lib: standLib };
   })())); return p;

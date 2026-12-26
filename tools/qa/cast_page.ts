@@ -21,7 +21,7 @@ const named = (o: string) => (CAST[o as Who] ?? FOLK[o as Folk] ?? ARMY[o.split(
 type One = string | (Look & { clip?: string; yaw?: number });
 let rigs: Rig[] = [];
 Object.assign(window, {
-  THREE,
+  THREE, __rigs: () => rigs,
   async __line(list: One[], gap = 0.85) {
     for (const o of rigs) { scene.remove(o.root); o.dispose(); } rigs = [];
     for (const [i, o] of list.entries()) {

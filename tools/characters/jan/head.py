@@ -74,17 +74,16 @@ class Head:
         n = np.array(n)
         return np.array(hit), n if n[1] < 0 else -n
 
-    def eyes(self):
-        out = []
+    def eyes(self, fine=2):
+        out, n = [], (12, 24, 48)[fine]
         for k, (c, r, w) in self.ball.items():
-            a, b = np.linspace(0, np.pi, 40), np.linspace(0, 2 * np.pi, 48, endpoint=False)
-            a = np.r_[np.linspace(0, 0.5, 26), np.linspace(0.5, np.pi, 16)[1:]]
+            a, b = np.r_[np.linspace(0, 0.5, (6, 14, 26)[fine]), np.linspace(0.5, np.pi, (5, 9, 16)[fine])[1:]], np.linspace(0, 2 * np.pi, n, endpoint=False)
             pts = np.array([[np.sin(u) * np.cos(v), -np.cos(u), np.sin(u) * np.sin(v)] for u in a for v in b])
             # the clear dome stands a little out
-            dome = np.repeat(1 + 0.045 * soft((0.42 - a) / 0.30), 48)[:, None]
-            faces = [[i * 48 + j, (i + 1) * 48 + j, (i + 1) * 48 + (j + 1) % 48, i * 48 + (j + 1) % 48] for i in range(len(a) - 1) for j in range(48)]
-            e = solid("eye", (c + pts * dome * (r - 0.0002), faces, np.c_[np.repeat(a, 48), np.tile(b, len(a))]), w, self.names)
-            ang, v = np.repeat(a, 48) * r, np.tile(b, len(a))
+            dome = np.repeat(1 + 0.045 * soft((0.42 - a) / 0.30), n)[:, None]
+            faces = [[i * n + j, (i + 1) * n + j, (i + 1) * n + (j + 1) % n, i * n + (j + 1) % n] for i in range(len(a) - 1) for j in range(n)]
+            e = solid("eye", (c + pts * dome * (r - 0.0002), faces, np.c_[np.repeat(a, n), np.tile(b, len(a))]), w, self.names)
+            ang, v = np.repeat(a, n) * r, np.tile(b, len(a))
             ray = 0.5 + 0.5 * np.sin(v * 23 + 2 * np.sin(v * 5))
             col = np.array([0.33, 0.285, 0.25]) * (1 - np.array([0.35, 0.62, 0.62]) * soft((ang - 0.0085) / 0.006)[:, None]) * (1 - 0.55 * soft((np.sin(v) * ang - 0.0005) / 0.005))[:, None]
             iris = np.array([0.034, 0.014, 0.0065]) * (0.6 + 0.8 * ray * soft((ang - 0.002) / 0.003))[:, None]
@@ -92,7 +91,13 @@ class Head:
             ring = soft(1 - np.abs(ang - 0.0060) / 0.0008)[:, None]
             col = col * (1 - 0.8 * ring)
             col = np.where((ang < 0.0021)[:, None], 0.001, col)
-            e.colour = col
+            # the upper lid throws its shade on the ball, both corners lie deeper and redder
+            q, (hi, lo) = e.points, (curve(self.mark[i], 40) for i in LID[k])
+            hi, lo = hi[np.argsort(hi[:, 0])], lo[np.argsort(lo[:, 0])]
+            top, low = np.interp(q[:, 0], hi[:, 0], hi[:, 2]), np.interp(q[:, 0], lo[:, 0], lo[:, 2])
+            lid = 1 - 0.72 * soft(1.05 - (top - q[:, 2]) / 0.0044) - 0.22 * soft(1 - (q[:, 2] - low) / 0.0018)
+            end = soft(1.1 - np.minimum(q[:, 0] - hi[0, 0], hi[-1, 0] - q[:, 0]) / 0.0065)
+            e.colour = col * (np.clip(lid, 0.1, 1) * (1 - 0.45 * end))[:, None] * (1 - np.array([0, 0.22, 0.26]) * end[:, None])
             out.append(e)
         return out
 
@@ -108,6 +113,7 @@ class Head:
             way = np.c_[s * (0.55 - 0.9 * t), np.full(70, -1.0), np.full(70, -0.25)] + rng.normal(0, 0.08, (70, 3))
             way /= np.linalg.norm(way, axis=1, keepdims=True)
             out.append(solid("lashes", hairs(root + way * 0.0002, way, rng.uniform(0.0035, 0.0058, 70), 0.00017, np.tile([0, 0, 0.55], (70, 1))), self.rigid, self.names))
+            continue  # the lower ones are drawn into the picture of the skin
             line = curve(self.mark[low], 40)
             i = rng.uniform(4, 34, 34)
             root = np.stack([np.interp(i, np.arange(40), line[:, a]) for a in range(3)], 1)
@@ -183,7 +189,7 @@ class Head:
         k = len(root)
         return [solid("beard", hairs(root - nn * 0.0003, way, rng.uniform(0.0022, 0.0052, k), 0.00017, -nn * 0.25), self.rigid, self.names)]
 
-    def skin(self):
+    def skin(self, fine=2):
         """Head and neck, fine enough to be painted, and both hands."""
         used, f = np.unique(self.suit.skin, return_inverse=True)
         corner = self.uv[self.quv]
@@ -199,19 +205,61 @@ class Head:
             d = (b - a) / np.linalg.norm(b - a)
             far |= ((whole.points - b) @ d > -0.075) & (whole.points[:, 0] * (1 if s == "L" else -1) > 0.2)
         out = []
-        for name, on, fine in (("head", up_, 2), ("hands", far, 1)):
+        for name, on, level in (("head", up_, fine), ("hands", far, 0)):
             pick = [i for i, q in enumerate(whole.faces) if on[q].all()]
             faces = [whole.faces[i] for i in pick]
             u, i = np.unique(np.concatenate(faces), return_inverse=True)
             cut = np.cumsum([0] + [len(q) for q in faces])
             piece = Piece(name, whole.points[u], [i[a:b].tolist() for a, b in zip(cut, cut[1:])], whole.weights[u], self.names)
             piece.uv = [whole.uv[i] for i in pick]
-            piece = piece.finer(fine)
+            piece = piece.finer(level)
             out.append(piece)
-        tone = np.array([0.205, 0.102, 0.063])
-        n = np.array([noise.noise(Vector(q * 60)) for q in out[1].points])
-        out[1].colour = tone * (1 + 0.10 * n)[:, None]
+        out[1] = self.hands(whole, far, min(fine, 1), corner)
         return out
+
+    def hands(self, whole, on, level, corner):
+        """Both hands, unfolded into one square: the right one mirrored onto the left, the lower arm beside it. The fingers hang a little bent."""
+        pick = [i for i, q in enumerate(whole.faces) if on[q].all()]
+        faces = [whole.faces[i] for i in pick]
+        u, i = np.unique(np.concatenate(faces), return_inverse=True)
+        cut = np.cumsum([0] + [len(q) for q in faces])
+        p = Piece("hands", whole.points[u], [i[a:b].tolist() for a, b in zip(cut, cut[1:])], whole.weights[u], self.names)
+        J, p.uv = self.suit.joint, []
+        turn, along = np.zeros(len(p.points)), np.zeros(len(p.points))
+        for S, s in (("L", 1), ("R", -1)):
+            a, b, across = J[f"{S}_Forearm"], J[f"{S}_Hand"], J[f"{S}_Finger1"] - J[f"{S}_Finger4"]
+            d = (b - a) / np.linalg.norm(b - a)
+            e = across - d * (across @ d)
+            e /= np.linalg.norm(e)
+            q = p.points - b
+            k = p.points[:, 0] * s > 0
+            turn[k], along[k] = (np.arctan2(q @ np.cross(d, e) * s, q @ e) / (2 * np.pi))[k], (q @ d)[k]
+        for f, k in zip(p.faces, pick):
+            t = corner[k][: len(f)].astype(float)
+            t[:, 0] = np.where(p.points[f, 0] > 0, t[:, 0], 1.1244 - t[:, 0])
+            t = (t - [0.5655, 0.008]) / 0.2
+            if t.min() < -0.02 or t.max() > 1.02:
+                g = turn[f]
+                g = np.where(g < 0, g + 1, g) if np.ptp(g) > 0.5 else g
+                t = np.c_[0.02 + (g + 0.5) * 0.21, 0.945 + along[f] * 2.8]
+            p.uv.append(t)
+        self.relax(p)
+        return p.finer(level)
+
+    def relax(self, p):
+        J, across = self.suit.joint, {}
+        for S in "LR":
+            across[S] = J[f"{S}_Finger1"] - J[f"{S}_Finger4"]
+            across[S] /= np.linalg.norm(across[S])
+            much = {"1": 9, "2": 13, "3": 16, "4": 18}
+            for n, deg in much.items():
+                for last in ("2", "1", ""):  # from the tip to the knuckle, so that every joint takes the rest along
+                    chain = [i for i, a in enumerate(self.names) if a in {f"{S}_Finger{n}{k}" for k in ("", "1", "2") if k >= last}]
+                    w, o = p.weights[:, chain].sum(1)[:, None], J[f"{S}_Finger{n}{last}"]
+                    r = np.radians(deg * (0.8 if last == "" else 1.0)) * (1 if S == "L" else -1) * -1
+                    q, k = p.points - o, across[S]
+                    to = q * np.cos(r) + np.cross(k, q) * np.sin(r) + np.outer(q @ k, k) * (1 - np.cos(r))
+                    p.points = p.points * (1 - w) + (to + o) * w
 
     def paint(self, p):
         m = self.mark
@@ -274,12 +322,13 @@ def scalp(p):
 def hair(head):
     """The strips of the hair, on the scalp above the hairline."""
     mid = head.p[head.faces].mean(1)
-    return locks.make(head.tree, head.p, head.faces, np.where(mid[:, 2] > 1.58, scalp(mid)[2] + 5.0, -1), head.rigid, head.names)
+    return locks.make(head.tree, head.p, head.faces, np.where(mid[:, 2] > 1.58, scalp(mid)[2] + 5.0 + 4.0 * soft((np.abs(scalp(mid)[0]) - 45) / 10) * soft((84 - np.abs(scalp(mid)[0])) / 8), -1), head.rigid, head.names)
 
 
-def make(suit, body, spots):
+def make(suit, body, spots, fine=2):
+    """fine: 2 for close views, 1 in the game, 0 far away; the picture of the skin fits all three."""
     h, rng = Head(suit, body, spots), np.random.default_rng(22)
-    done = dict(skin=h.skin(), eye=h.eyes(), brow=h.lashes(rng), hair=hair(h))
+    done = dict(skin=h.skin(fine), eye=h.eyes(fine), brow=h.lashes(rng), hair=hair(h))
     for x in done["skin"][:1] + done["eye"] + done["brow"] + done["hair"]:  # the look has a larger head than the bare body
         x.points = NAPE + (x.points - NAPE) * (1 + (SIZE - 1) * soft((x.points[:, 2] - 1.44) / 0.07))[:, None]
     return done

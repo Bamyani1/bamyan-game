@@ -99,19 +99,20 @@ def make(suit, pose, jacket):
     lid = patch("lid", F, lambda z: -min(0.146, wide(z) - 0.020), lambda z: min(0.146, wide(z) - 0.020), 0.312, 0.478, 36, 22, 0.003, shape=lambda u, v: 0.030 * (1 - np.abs(2 * u - 1) ** 6) ** 0.4 * (1 - v**2.5) ** 0.7 + 0.004, sink=0.010)
     front = patch("pocket", F, lambda z: -0.128 - 0.004 * np.sin(z * 20), lambda z: 0.128 + 0.004 * np.sin(z * 20), 0.030, 0.262, 40, 30, 0.003, shape=puffed(0.052), sink=0.010)
     for k, (c, m, d) in enumerate(((lid, 0.0045, 0.0), (front, 0.0075, 5.0))):
-        c.points += np.array([0, 1.0, 0]) * crumple(c.points, m, 11, d)[:, None] * soft((c.points[:, 1] - 0.165) / 0.03)[:, None]
+        near_zip = 1 - 0.8 * soft(1.5 - np.abs(c.points[:, 2] - 0.226) / 0.02) * (c is front)
+        c.points += np.array([0, 1.0, 0]) * (crumple(c.points, m, 11, d) * near_zip * soft((c.points[:, 1] - 0.165) / 0.03))[:, None]
         own("canvas", c)
     L, P = Surface(lid), Surface(front)
     own("cream", patch("name", L, lambda z: -0.054, lambda z: 0.060, 0.352, 0.413, 12, 8, 0.0016, sink=0.002))
-    own("base", patch("mend", P, lambda z: -0.022, lambda z: 0.054, 0.083, 0.126, 12, 8, 0.0014, sink=0.002))
-    own("zip", patch("zip", P, lambda z: -0.112, lambda z: 0.112, 0.212, 0.224, 40, 5, 0.0024, sink=0.002))
-    own("canvas", patch("lip", P, lambda z: -0.120, lambda z: 0.120, 0.225, 0.243, 40, 5, 0.0052, sink=0.004))
+    own("base", patch("mend", P, lambda z: -0.057, lambda z: 0.022, 0.081, 0.125, 12, 8, 0.0014, sink=0.002))
+    own("zip", patch("zip", P, lambda z: -0.101, lambda z: 0.101, 0.214, 0.226, 40, 5, 0.0024, sink=0.002))
+    own("canvas", patch("lip", P, lambda z: -0.106, lambda z: 0.106, 0.227, 0.241, 40, 5, 0.0052, sink=0.004))
     # the big zip over the top, on the side wall
     turn = np.where(b.round < 0.02, b.round + 1, b.round)
-    W = Sheet(b, np.c_[turn, b.deep], (b.deep > 0.05) & (b.deep < 0.95))
+    W = Sheet(b, np.c_[turn * 9, b.deep], (b.deep > 0.05) & (b.deep < 0.95))
     inside = np.abs(turn - 0.5)
     ends = turn[(b.deep > 0.4) & (b.deep < 0.5) & (q[:, 2] > 0.30)]
-    lo, hi = ends.min(), ends.max()
+    lo, hi = ends.min() * 9, ends.max() * 9
     own("zip", patch("zip", W, lambda t: lo, lambda t: hi, 0.70, 0.765, 90, 5, 0.0026, sink=0.002))
     own("canvas", patch("piping", W, lambda t: lo, lambda t: hi, 0.775, 0.80, 90, 4, 0.0040, sink=0.003))
     # side pockets; his right one holds the bottle
@@ -171,6 +172,8 @@ def make(suit, pose, jacket):
     add("webbing", "strap", ribbon(line, np.tile([1.0, 0, 0], (14, 1)), 0.022, 0.0026))
     add("plastic", "buckle", block(line[9] + [0.005, 0, 0], (0.010, 0.040, 0.028), np.eye(3), 0.3))
     rope(add, 0.190, 0.080, 0.282, 0.055)
+    sewn = [(k, x) for k, x in parts if k in ("canvas", "base", "cream")]
+    flat = drawn(sewn)
     # hang it on his back
     trunk = [x for x in jacket["wool"] if x.name in ("jacket", "band")]
     arm = [i for i, a in enumerate(names) if any(k in a for k in ("Forearm", "Hand", "Finger"))]
@@ -197,10 +200,6 @@ def make(suit, pose, jacket):
         x.weights = np.repeat(spine[None], len(x.points), 0)
         x.points = unbend(place(x.points), x.weights, pose)
         done.setdefault(kind, []).append(x)
-    for x in done["canvas"]:  # dust and wear, most below and on the edges
-        d = np.array([noise.noise(Vector(q * 16)) + 0.6 * noise.noise(Vector(q * 45)) for q in x.points])
-        k = np.clip(0.30 + 0.9 * d, 0, 1)[:, None] * 0.55
-        x.colour = (1 - k) + k * np.array([1.05, 0.80, 0.58])
     # shoulder straps, over the jacket
     from scipy.spatial import cKDTree
 
@@ -209,12 +208,19 @@ def make(suit, pose, jacket):
     calm[:, [i for i, a in enumerate(names) if any(k in a for k in ("UpperArm", "Forearm", "Hand", "Finger"))]] = 0  # straps do not follow the arms
     calm = np.where(calm.sum(1, keepdims=True) > 0.05, calm / np.maximum(calm.sum(1, keepdims=True), 1e-9), spine)
 
-    def worn(kind, name, made, tied=False):
+    def worn(kind, name, made, rings=0, tied=False):
         d, i = look.query(made[0], 40)
         w = calm[i].mean(1)
-        if tied:  # the far end is sewn to the bag
-            t = (np.arange(len(w)) / len(w))[:, None] ** 2
-            w = w * (1 - t) + spine * t
+        if tied:  # from the buckle on the chest to where it is sewn to the bag, whatever the jacket under it does
+            t = (np.arange(len(w)) / len(w))[:, None]
+            w = w[: len(w) // rings].mean(0) * (1 - t) + spine * t
+        if rings:  # a strap bends along its way but does not twist: every ring follows the joints as one
+            w = w.reshape(rings, -1, w.shape[1]).mean(1)
+            for _ in range(12):
+                w[1:-1] = w[1:-1] * 0.4 + (w[2:] + w[:-2]) * 0.3
+            w = np.repeat(w, len(made[0]) // rings, 0)
+        else:
+            w = np.repeat(w.mean(0)[None], len(w), 0)
         x = solid(name, made, w, names)
         x.points = unbend(x.points, w, pose)
         done.setdefault(kind, []).append(x)
@@ -245,8 +251,8 @@ def make(suit, pose, jacket):
             x = s * np.interp(a, [0, 60, 100, 140, 180], [0.064, 0.100, 0.134, 0.156, 0.166])
             got.append(cast(np.array([x, 0.0, 1.27]), np.array([0, np.cos(r), np.sin(r)]), 0.0075))
         line, nn = smooth_line(got, 6, 56)
-        worn("canvas", "shoulder", ribbon(line, nn, np.interp(np.linspace(0, 1, 56), [0, 0.1, 0.9, 1], [0.060, 0.064, 0.060, 0.040]), 0.012, 16))
-        worn("webbing", "shoulder", ribbon(line + nn * 0.0066, nn, 0.026, 0.0024))
+        worn("strap", "shoulder", ribbon(line, nn, np.interp(np.linspace(0, 1, 56), [0, 0.1, 0.9, 1], [0.060, 0.064, 0.060, 0.040]), 0.012, 16), 56)
+        worn("webbing", "shoulder", ribbon(line + nn * 0.0066, nn, 0.026, 0.0024), 56)
         end, en = line[-1] + nn[-1] * 0.004, nn[-1]
         t = line[-1] - line[-3]
         t /= np.linalg.norm(t)
@@ -256,13 +262,43 @@ def make(suit, pose, jacket):
         for a, z in zip(np.linspace(0, 1, 40), np.linspace(1.225, 0.925, 40)):
             r = np.radians(-62 + 122 * a)  # from the chest round under the arm to the back
             got.append(cast(np.array([s * 0.05, 0.01, z]), np.array([s * np.cos(r), np.sin(r), 0]), 0.0022))
+        got = [g for g in got if g]
+        for _ in range(120):  # pulled tight like a string that may lie on the jacket but not go into it
+            q = np.array([g[0] for g in got])
+            q[1:-1] = q[1:-1] * 0.2 + (q[2:] + q[:-2]) * 0.4
+            for k in range(1, len(q) - 1):
+                d = np.array([q[k, 0] - s * 0.05, q[k, 1] - 0.01, 0])
+                far = np.linalg.norm(d)
+                hit = cast(np.array([s * 0.05, 0.01, q[k, 2]]), d / far, 0.0022)
+                free = hit is None or far > np.linalg.norm(hit[0][:2] - [s * 0.05, 0.01])
+                got[k] = (q[k], got[k][1] if hit is None else hit[1]) if free else hit
         line, nn = smooth_line(got, 5, 44)
-        worn("webbing", "strap", ribbon(line, nn, 0.025, 0.0024), True)
+        worn("webbing", "strap", ribbon(line, nn, 0.025, 0.0024), 44, True)
         got = [(end, en)] + [cast(np.array([end[0] + s * 0.006 * a, 0.0, 0]) + np.array([0, 0, end[2] - 0.02 - 0.13 * a]), np.array([0, -1.0, 0]), 0.0040) for a in np.linspace(0, 1, 16)]
         line, nn = smooth_line(got, 3, 24)
-        worn("webbing", "end", ribbon(line, nn, 0.025, 0.0024))
-    over_straps(jacket, [x for k in ("canvas", "webbing") for x in done[k] if x.name == "shoulder"], look, cloth, pose)
+        worn("webbing", "end", ribbon(line, nn, 0.025, 0.0024), 24)
+    over_straps(jacket, [x for k in ("strap", "webbing") for x in done[k] if x.name == "shoulder"], look, cloth, pose)
+    done["flat"] = flat
     return done
+
+
+def drawn(sewn):
+    """All sewn parts of the bag take their place in one flat picture, before the bag is hung on him."""
+    from cloth import unfold
+
+    P, F, k = [], [], 0
+    for _, x in sewn:
+        P.append(x.points.copy())
+        F += [[i + k for i in f] for f in x.faces]
+        k += len(x.points)
+    P, uv = np.concatenate(P), []
+    uv = unfold(P, F, angle=58)
+    kind, at = [], 0
+    for name, x in sewn:
+        x.uv = uv[at : at + len(x.faces)]
+        at += len(x.faces)
+        kind += [{"canvas": 0, "base": 1, "cream": 2}[name] if x.name != "mend" else 3] * len(x.faces)
+    return P, F, uv, np.array(kind)
 
 
 def over_straps(jacket, straps, look, cloth, pose):

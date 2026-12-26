@@ -57,6 +57,7 @@ class Skull:
         flat = np.hypot(d[:, 0], d[:, 1])
         a, e = np.arctan2(d[:, 0], -d[:, 1]), np.arctan2(np.maximum(d[:, 2], -0.030), flat)
         r = self.radius(a, e)
+        r = r - 0.022 * soft((-0.040 - d[:, 2]) / 0.055)  # in towards the neck
         far = np.where(low, np.hypot(flat, 0.030), np.linalg.norm(d, axis=1))
         n = unit(d * np.where(low, 0.0, 1.0)[:, None] * [0, 0, 1] + d * [1, 1, 0])
         return far - r, n
@@ -67,9 +68,10 @@ def volume(p):
     d = p - MID
     top = soft((d[:, 2] - 0.02) / 0.06)
     front = soft((-d[:, 1] - 0.02) / 0.06)
-    low = soft((-0.015 - d[:, 2]) / 0.05)
+    low = soft((0.012 - d[:, 2]) / 0.05)
     behind = soft((d[:, 1] - 0.03) / 0.05)
-    return 0.016 + 0.010 * top + 0.006 * top * front + 0.006 * low + 0.004 * behind
+    corner = soft((np.abs(d[:, 0]) - 0.030) / 0.035) * soft((d[:, 2] - 0.015) / 0.035)
+    return 0.016 + 0.010 * top + 0.007 * top * front + 0.017 * low * (1 - 0.6 * behind) + 0.004 * behind - 0.009 * corner * top
 
 
 def comb(p, side):
@@ -86,43 +88,50 @@ def comb(p, side):
     return unit(out)
 
 
-def grow(skull, roots, layer, end, phase, wave, curl, turn, long, steps=40):
-    """Lines of the locks: each step follows the comb, keeps its height and swings in waves."""
+def grow(skull, roots, layer, end, phase, wave, curl, turn, long, parted=1.0, steps=46, last=12):
+    """Lines of the locks: each step follows the comb, keeps its height and swings in waves; the last steps bend up in the shape of a C."""
     n = len(roots)
-    side = np.where(roots[:, 0] > PART, 1.0, -1.0)
-    side = side * (1 - soft((roots[:, 1] - 0.02) / 0.04) * (1 - np.clip(np.abs(roots[:, 0]) / 0.05, 0, 1)))
+    side = np.where(roots[:, 0] > PART, 1.0, -1.0) * parted
+    side = side * (1 - soft((roots[:, 1] + 0.075) / 0.045) * (1 - np.clip(np.abs(roots[:, 0]) / 0.05, 0, 1)))
     q = roots.copy()
     _, out = skull.off(q)
-    d = unit(out * 0.45 + comb(q, side) * 0.9 + np.array([0, 0, 0.35]))
-    line, gone, left = [q.copy()], np.zeros(n, bool), np.full(n, 6)
-    length = np.full(n, steps)
+    d = unit(out * 0.28 + comb(q, side) * 0.9 + np.array([0, 0, 0.32]))
+    line, stage, length = [q.copy()], np.full(n, -1), np.full(n, steps)
+    down, over = d.copy(), out.copy()
+    rise = 0.016 + 0.016 * soft((-0.045 - roots[:, 1]) / 0.03)  # flatter along the forehead
     for k in range(1, steps):
         s = k * STEP
         h, out = skull.off(q)
         way = comb(q, side)
         way = unit(way - out * (way * out).sum(1, keepdims=True))
-        ends = soft((end + 0.050 - q[:, 2]) / 0.045)
-        swing = wave * (0.25 + 0.75 * soft(s / 0.12)) * np.sin(2 * np.pi * s / long + phase)
+        swing = wave * (0.35 + 0.65 * soft(s / 0.09)) * np.sin(2 * np.pi * s / long + phase)
         across = np.cross(out, way)
         way = way * np.cos(swing)[:, None] + across * np.sin(swing)[:, None]
-        way = unit(way * (1 - 0.55 * ends[:, None]) + ends[:, None] * curl[:, None] * (out * 0.62 + across * turn[:, None] + np.array([0, 0, 0.42]) * ends[:, None]))
-        want = layer * volume(q) * (1 - np.exp(-s / 0.016)) * (1 + 0.45 * wave * np.sin(2 * np.pi * s / long * 0.8 + phase * 1.7)) + 0.0015
-        d = unit(d * 0.45 + way * 0.55)
-        d = unit(d + out * np.clip((want - h) * 26, -0.7, 0.8)[:, None] * (1 - 0.75 * ends[:, None]))
-        q = np.where(gone[:, None], q, q + d * STEP)
+        part = 1 - 0.30 * (1 - soft(np.abs(q[:, 0] - PART) / 0.030)) * soft((-0.03 - q[:, 1]) / 0.03)  # low along the parting
+        want = part * layer * volume(q) * (1 - np.exp(-s / rise)) * (1 + 0.24 * wave * np.sin(2 * np.pi * s / long * 0.8 + phase * 1.7)) + 0.0015
+        free = unit(d * 0.45 + way * 0.55)
+        free = unit(free + out * np.clip((want - h) * 40, -1.0, 0.8)[:, None])
+        new = (stage < 0) & ((q[:, 2] < end + 0.040) | (k > steps - last - 1))
+        down[new], stage[new] = free[new], 0
+        bend = out * np.where(np.abs(turn) < 0.75, 0.62, -0.10)[:, None] + across * turn[:, None]  # most turn up and out, the others lie round the neck
+        over[new] = unit(bend - down * (bend * down).sum(1, keepdims=True))[new]
+        t = np.clip(stage, 0, last) / last
+        angle = curl * t**1.3 - 0.32 * np.sin(np.pi * np.clip(t * 2, 0, 1))
+        c = down * np.cos(angle)[:, None] + over * np.sin(angle)[:, None]
+        d = np.where((stage >= 0)[:, None], c, free)
+        q = np.where((stage >= last)[:, None], q, q + d * STEP)
         line.append(q.copy())
-        left = np.where(q[:, 2] < end, left - 2, left - (ends > 0.8) * 1)
-        now = (left <= 0) & ~gone
+        now = stage == last - 1
         length[now] = k + 1
-        gone |= now
+        stage = np.where(stage >= 0, np.minimum(stage + 1, last), stage)
     return np.stack(line, 1), length
 
 
 def even(line, length, m):
-    """The same line in m even parts."""
+    """The same line in m parts."""
     out = np.zeros((len(line), m, 3))
     for i, (c, k) in enumerate(zip(line, length)):
-        t = np.linspace(0, k - 1, m)
+        t = np.linspace(0, 1, m) ** 0.85 * (k - 1)  # closer together at the curled end
         a = np.minimum(t.astype(int), k - 2)
         out[i] = c[a] + (c[a + 1] - c[a]) * (t - a)[:, None]
     for _ in range(2):
@@ -136,7 +145,11 @@ def strips(skull, line, width, roll, kind, shade, name, weights, names):
     way = unit(np.gradient(line, axis=1))
     _, out = skull.off(line.reshape(-1, 3))
     out = out.reshape(n, m, 3)
-    side = unit(np.cross(way, out))
+    lean = np.cross(way, out)
+    side = unit(lean)
+    for i in range(1, m):  # carried on from point to point, so that no strip flips where it turns straight out
+        s = side[:, i - 1] - way[:, i] * (side[:, i - 1] * way[:, i]).sum(1, keepdims=True)
+        side[:, i] = unit(unit(s) + 0.35 * lean[:, i] * np.where((lean[:, i] * s).sum(1, keepdims=True) < 0, 0, 1))
     up = unit(np.cross(side, way))
     side = unit(side * np.cos(roll)[..., None] + up * np.sin(roll)[..., None])
     p = np.stack([line - side * width[..., None] / 2, line + side * width[..., None] / 2], 2).reshape(-1, 3)
@@ -172,49 +185,53 @@ def spread(points, faces, over, gap, rng, most):
 
 def make(tree, points, faces, over, weights, names, seed=5):
     """over: how many degrees each face lies above the hairline."""
-    rng, skull = np.random.default_rng(seed), Skull(tree)
+    skull = Skull(tree)
     field = lambda p, k, s: np.array([noise.noise(Vector(q * k) + Vector((s, 0, 0))) for q in p])
     out = []
 
-    def lay(name, gap, most, cards, layer, wide, m, kinds, loose=1.0, short=0.0, only=None):
+    def lay(name, gap, most, cards, layer, wide, m, kinds, loose=1.0, short=(0.0, 0.0), only=None, parted=1.0):
+        rng = np.random.default_rng([seed, len(out)])  # each layer by itself, so that a change to one leaves the others
         roots = spread(points, faces, over if only is None else only, gap, rng, most)
         n = len(roots)
-        side_ = np.abs(roots[:, 0]) > 0.045
-        end = np.where(roots[:, 1] > 0.03, 1.522, 1.545) + 0.012 * rng.normal(size=n) + short
-        phase = field(roots, 14, 3.1) * 7 + rng.normal(0, 1.0, n)
-        wave = (0.80 + 0.50 * field(roots, 20, 9.0)) * loose
-        lines, length = grow(skull, roots, layer[0] + (layer[1] - layer[0]) * rng.random(n), end, phase, wave, rng.uniform(0.6, 1.5, n), rng.uniform(-1.2, 1.2, n), rng.uniform(0.080, 0.125, n))
+        high = soft((roots[:, 2] - 1.66) / 0.07)
+        end = np.where(roots[:, 1] > 0.03, 1.528, 1.545) + 0.009 * rng.normal(size=n) + (short[0] + (short[1] - short[0]) * rng.random(n)) * high
+        phase = field(roots, 9, 3.1) * 6 + rng.normal(0, 0.45, n)
+        wave = (0.72 + 0.35 * field(roots, 20, 9.0)) * loose
+        lines, length = grow(skull, roots, layer[0] + (layer[1] - layer[0]) * rng.random(n), end, phase, wave, rng.uniform(1.2, 2.7, n), rng.uniform(-1.1, 1.1, n), rng.uniform(0.085, 0.115, n), parted)
         base = even(lines, length, m)
         t = np.linspace(0, 1, m)
         way = unit(np.gradient(base, axis=1))
         o = skull.off(base.reshape(-1, 3))[1].reshape(n, m, 3)
         across = unit(np.cross(way, o))
         L, W, R, K, S = [], [], [], [], []
+        own = rng.uniform(0.74, 1.18, n)
         for c in range(cards):
             a = (rng.uniform(-1, 1, n) if cards > 1 else np.zeros(n)) * gap * 0.62
             drift = rng.normal(0, 0.0035, n) * loose
-            gather = np.interp(t, [0, 0.3, 0.75, 1], [1.0, 1.05, 0.70, 0.40])
+            gather = np.interp(t, [0, 0.3, 0.75, 1], [1.0, 1.0, 0.62, 0.25])
             lift = rng.uniform(-0.0035, 0.0030, n)
             line = base + across * (a[:, None] * gather + drift[:, None] * t**2 * 3)[..., None] + o * (lift[:, None] * np.sin(np.pi * np.clip(t * 1.1, 0, 1)) + 0.010 * loose * rng.normal(0, 0.5, n)[:, None] * t**3)[..., None]
-            cut = rng.uniform(0.80, 1.0, n) if c else np.ones(n)
+            cut = rng.uniform(0.88, 1.0, n) if c else np.ones(n)
             line = even(line, np.maximum(4, (cut * m)).astype(int), m)
             L.append(line)
-            W.append(wide * rng.uniform(0.75, 1.2, n)[:, None] * np.interp(t, [0, 0.10, 0.6, 1], [0.45, 1.0, 1.0, 0.62]))
+            W.append(wide * rng.uniform(0.75, 1.2, n)[:, None] * np.interp(t, [0, 0.10, 0.65, 1], [0.18, 1.0, 1.0, 0.42]))
             R.append(rng.normal(0, 0.28, n)[:, None] + np.outer(rng.normal(0, 0.35, n), t))
             K.append(rng.choice(kinds, n))
             deep = np.clip((lift + 0.0035) / 0.0065, 0, 1)
-            S.append((0.72 + 0.38 * deep)[:, None] * np.interp(t, [0, 0.15, 0.4], [0.62, 0.85, 1.0]) * rng.uniform(0.85, 1.15, n)[:, None])
+            S.append((0.72 + 0.38 * deep)[:, None] * np.interp(t, [0, 0.15, 0.4], [0.62, 0.85, 1.0]) * (own * rng.uniform(0.92, 1.08, n))[:, None])
         L, W, R, K, S = (np.concatenate(x) for x in (L, W, R, K, S))
-        face = ((np.abs(L[..., 0]) < 0.068) & (L[..., 1] < -0.045) & (L[..., 2] < 1.662)).any(1)
+        face = ((np.abs(L[..., 0]) < 0.064) & (L[..., 1] < -0.045) & (L[..., 2] < 1.662)).any(1)
         L, W, R, K, S = L[~face], W[~face], R[~face], K[~face], S[~face]
         out.append(strips(skull, L, W, R, K, S, name, weights, names))
         print(name, n, "locks", len(L), "strips", len(L) * (m - 1) * 2, "triangles")
 
-    lay("under", 0.0125, 150, 1, (0.20, 0.45), 0.026, 12, [0, 1, 2, 3])
-    lay("front", 0.0075, 90, 1, (0.10, 0.40), 0.015, 12, [4, 5, 5, 6], only=np.where(over < 11, over, -1))
-    lay("locks", 0.0150, 120, 4, (0.65, 1.0), 0.019, 15, [0, 1, 2, 3, 4, 4, 5])
-    lay("loose", 0.0200, 60, 1, (1.0, 1.25), 0.014, 15, [5, 6, 6], 1.5)
-    lay("single", 0.0200, 60, 1, (1.1, 1.6), 0.016, 13, [7], 2.0, 0.01)
+    lay("under", 0.0125, 130, 1, (0.20, 0.45), 0.026, 11, [0, 1, 2, 3], 0.7)
+    lay("front", 0.0068, 185, 1, (0.10, 0.45), 0.015, 12, [4, 5, 5, 6], only=np.where(over < 11, over, -1))
+    mid = points[faces].mean(1)
+    lay("part", 0.0042, 56, 1, (0.35, 0.80), 0.014, 13, [0, 1, 2, 3], 0.6, (0.0, 0.08), np.where((np.abs(mid[:, 0] - PART) < 0.018) & (mid[:, 1] < -0.03), over, -1), 0.3)
+    lay("locks", 0.0150, 128, 4, (0.60, 1.0), 0.020, 15, [0, 1, 2, 3, 0, 2, 4], 1.25, (0.0, 0.085))
+    lay("loose", 0.0200, 40, 1, (0.9, 1.12), 0.016, 15, [0, 4, 4], 1.35, (0.0, 0.10))
+    lay("single", 0.0300, 8, 1, (1.05, 1.35), 0.014, 18, [7], 1.2, (0.0, 0.10))
     return out
 
 
@@ -226,16 +243,16 @@ def picture(folder, w=256, h=2048, seed=4):
     al, li = np.zeros((h, w * KINDS), np.float32), np.zeros((h, w * KINDS), np.float32)
     y = np.arange(h)
     for k in range(KINDS):
-        many, parts, start = [(620, 7, 0.0), (620, 9, 0.0), (560, 6, 0.0), (560, 8, 0.0), (270, 7, 0.0), (190, 6, 0.0), (60, 5, 0.03), (9, 9, 0.06)][k]
+        many, parts, start = [(720, 3, 0.07), (720, 4, 0.07), (680, 2, 0.07), (680, 3, 0.07), (300, 3, 0.06), (210, 3, 0.08), (60, 3, 0.03), (9, 9, 0.06)][k]
         cx, tone = (np.arange(parts) + 0.5 + rng.uniform(-0.25, 0.25, parts)) / parts, rng.uniform(0.75, 1.2, parts)
-        bend, long = rng.uniform(-0.10, 0.10, parts), rng.uniform(0.80, 1.0, parts)
+        bend, long = rng.uniform(-0.10, 0.10, parts), rng.uniform(0.86, 1.0, parts)
         for g in rng.permutation(many):
             q = rng.integers(parts)
-            root = rng.random() if k < 6 else cx[q] + rng.normal(0, 0.04)
-            tip = min(1.0, long[q] * (1 - 0.38 * rng.random() ** 2.2)) * h
+            root = rng.beta(1.5, 1.5) if k < 6 else cx[q] + rng.normal(0, 0.04)
+            tip = min(1.0, long[q] * (1 - 0.16 * rng.random() ** 1.6)) * h
             t = y / tip
-            pull = soft(t * 1.05) * (0.86 if k < 6 else 0.5)
-            x = root * (1 - pull) + (cx[q] + rng.normal(0, 0.020)) * pull + bend[q] * t**2 + 0.010 * np.sin(y / h * rng.uniform(5, 13) + rng.uniform(0, 6.3)) * (0.3 + t)
+            pull = soft(t * 1.05) * (0.90 if k < 6 else 0.8)
+            x = root * (1 - pull) + (cx[q] + rng.normal(0, 0.055) * np.clip(1.15 - t, 0, 1)) * pull + bend[q] * t**2 + 0.010 * np.sin(y / h * rng.uniform(5, 13) + rng.uniform(0, 6.3)) * (0.3 + t)
             x = w * (0.045 + 0.91 * np.clip(x, 0, 1))
             on = (t < 1) & (y > start * h * rng.random())
             thick = (1.7 if k < 6 else 1.5) * rng.uniform(0.75, 1.2) * np.clip(1.15 - t, 0, 1) ** 0.45

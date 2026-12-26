@@ -10,7 +10,7 @@ try {
   const sheet = async (name, jobs, w, h, cols) => { const l = []; for (const [d, secs, shots, see] of jobs) l.push(...(await p.evaluate(([d, a, s, v, w, h]) => __play(d, a, s, v, w, h), [d, secs, shots, see, w, h]))); const u = await p.evaluate(async ({ l, w, h, cols }) => { const c = document.createElement('canvas'); c.width = w * Math.min(cols, l.length); c.height = h * Math.ceil(l.length / cols); const x = c.getContext('2d'); for (const [i, s] of l.entries()) { const im = new Image(); im.src = s; await im.decode(); x.drawImage(im, (i % cols) * w, Math.floor(i / cols) * h); } return c.toDataURL('image/jpeg', 0.9); }, { l, w, h, cols }); fs.writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(u.split(',')[1], 'base64')); };
   const ROUND = [-2.4, 2.4, 1.2, 0.4].map((from) => ({ from, dist: 3.1, up: 1.5, look: 1.1, fov: 34 }));
   for (const id of only.split(',')) {
-    await p.evaluate((id) => __load('hero', id), id);
+    await p.evaluate(([who, id]) => __load(who, id), [process.env.WHO ?? 'hero', id]);
     for (const q of want.split(',')) {
       if (q === 'hold') await sheet(`${id}_hold`, [[{}, 0.8, [0.8], ROUND], [{ v: 5.2, run: 1 }, 1.2, [1.2], ROUND], [{ up: true }, 0.8, [0.8], ROUND], [{ up: true, low: true, pitch: 0.12 }, 1, [1], ROUND]], 520, 620, 4);
       if (q === 'aim') await sheet(`${id}_aim`, [[{}, 0.8, [0.8], [{ shoulder: [3.4, 0.45], fov: 58 }]], [{ up: true }, 0.8, [0.8], [{ shoulder: [1.25, 0.46], fov: 41 }]], [{ up: true, v: 2, dir: 1.57 }, 1, [1], [{ shoulder: [1.25, 0.46], fov: 41 }]], [{ up: true, low: true }, 1, [1], [{ shoulder: [1.25, 0.46], fov: 41 }]]], 960, 540, 2);

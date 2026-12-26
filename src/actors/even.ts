@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /** Forms of the attributes of a part with a skin: numbers in one, a point, and whether whole numbers stand for 0..1. */
-const FORM: Record<string, [new (n: number) => Float32Array | Int16Array | Uint8Array, number, number]> = { position: [Float32Array, 3, 0], normal: [Int16Array, 4, 32767], uv: [Float32Array, 2, 0], skinIndex: [Uint8Array, 4, 0], skinWeight: [Uint8Array, 4, 255], aBd: [Float32Array, 4, 0], aBack: [Float32Array, 1, 0], aShoe: [Float32Array, 3, 0], aShoeN: [Float32Array, 3, 0] };
+const FORM: Record<string, [new (n: number) => Float32Array | Int16Array | Uint8Array, number, number]> = { position: [Float32Array, 3, 0], normal: [Int16Array, 4, 32767], uv: [Float32Array, 2, 0], skinIndex: [Uint8Array, 4, 0], skinWeight: [Uint8Array, 4, 255], aBd: [Float32Array, 4, 0], aBack: [Float32Array, 1, 0], aShoe: [Float32Array, 3, 0], aShoeN: [Float32Array, 3, 0], aFlow: [Uint8Array, 4, 255] };
 type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 const done = new WeakMap<Attribute, THREE.BufferAttribute>();
 function form(k: string, a: Attribute) {
