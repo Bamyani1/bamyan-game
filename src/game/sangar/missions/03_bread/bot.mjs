@@ -1,3 +1,4 @@
+import { idle, rude as rudeKit, tries } from '../../../../../tools/qa/rude.mjs';
 /** The robot of the third morning: walks from track to track by the shine alone, goes round behind the sheep, calls and listens, and sends the wolf. */
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), day = (B) => B.run()?.data?.s03, label = (g) => g.interact.current?.label?.[0] ?? '';
@@ -25,3 +26,59 @@ export const lose = async (t) => { await t.open('qa&mission=s03_bread&step=1'); 
 export const jobs = { 'fight-s03_bread': async (t) => { await t.open('qa&mission=s03_bread&step=5'); await t.until('at the men', () => __bot.step() === 's03_bread/men' && !__bot.scene(), 90); await t.ev(() => { window.__loud = true; }); await t.autopilot(bots); const r = await t.until('both are down', () => __bot.step() === 's03_bread/crates', 180); t.ok('beaten with Gorgak', !!r); t.ok('without help', await t.ev(() => !__bot.auto.tele.length && !__bot.auto.err), JSON.stringify(await t.ev(() => [__bot.auto.tele, __bot.auto.err, __bot.auto.fails]))); } };
 /** One picture of the whole screen for each new goal, a moment after it has come up. */
 export const look = async (t, s, seen) => { if (!process.env.SHOTS || s.sc || !s.o) return; const k = s.s + s.o.split(' / ')[0]; if (seen.has(k)) return; seen.add(k); await t.nap(1.5); await t.shot(`goal-${seen.size}-${s.s.split('/')[1]}`); };
+/** Those who don't play along: past the sheep, through them, waiting, at the hunters, never still, at the men with the crates. */
+const id = 's03_bread';
+function rude() {
+  const { dash, charge } = window.__rude,
+    day = (t) => t.B.run()?.data?.s03,
+    men = (t) => (day(t)?.men ?? []).filter((n) => !n.down).map((n) => n.position),
+    on = dash([
+      [-2403, -72.3],
+      [-2432.8, -79.8],
+      [-2470, -84],
+      [-2560, -80],
+      [-2726, -76],
+    ]),
+    crates = dash([[-2793.5, -37.6]]);
+  Object.assign((window.__ch2 ??= {}), {
+    's03_bread/sheep': (t) => {
+      const h = window.__how,
+        f = day(t)?.flock?.middle;
+      if (h === 'dash') return on(t);
+      if (h === 'hit') return charge(t, men(t));
+      if (h !== 'charge' || !f) return t.hold();
+      t.tap('KeyE', 0.9);
+      const s = (window.__side ??= { k: 1 }),
+        q = { x: f.x + 7 * s.k, y: f.y, z: f.z + 4 * s.k };
+      if (window.__rude.flat(t.g.player.position, q) < 2) s.k = -s.k;
+      return t.walk(q, 'through' + s.k, true, 0.5);
+    },
+    's03_bread/bread': (t) => {
+      if (/^Give/.test(t.g.interact.current?.label?.[0] ?? '')) t.tap('KeyE', 0.8);
+      const q = t.B.goal(),
+        a = t.T() * 1.3;
+      return q ? t.walk({ x: q.x + Math.sin(a) * 1.6, y: q.y, z: q.z + Math.cos(a) * 1.6 }, 'restless', true, 0.2) : t.hold();
+    },
+    's03_bread/men': (t) => (men(t).length ? charge(t, men(t)) : crates(t)),
+  });
+}
+const job = (how, steps, most = 1 / 8) => tries({ id, how, steps, bots: rude, most });
+export const later = {
+  'dash-sheep-s03_bread': job('dash', ['sheep'], 0),
+  'stand-sheep-s03_bread': job('stand', ['sheep'], 0),
+  'hit-sheep-s03_bread': job('hit', ['sheep'], 0),
+  'charge-sheep-s03_bread': job('charge', ['sheep']),
+  'charge-men-s03_bread': job('charge', ['men']),
+  'idle-s03_bread': idle({ id, steps: ['west', 'hill', 'call', 'bread', 'men'] }),
+  /** He never keeps still, and Gorgak takes the bread all the same. */
+  'restless-s03_bread': async (t) => {
+    const n = await t.open('qa').then(() => t.ev((id) => __game.missions.tale.steps(id).findIndex((q) => q.id === 'bread'), id));
+    await t.open(`qa&mission=${id}&step=${n}`);
+    await t.until('at the wolf', () => __bot.step() === 's03_bread/bread' && !__bot.scene(), 90);
+    await t.ev(rudeKit);
+    await t.autopilot(rude);
+    await t.ev(() => (window.__from = __game.time));
+    const o = await t.until('he has the bread', () => (__bot.scene() || __bot.step() !== 's03_bread/bread') && Math.round(__game.time - __from), 90);
+    t.ok('under a minute', o !== false && o < 60, `${o} s`);
+  },
+};
