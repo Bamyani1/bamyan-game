@@ -32,20 +32,7 @@ export interface Keep {
   /** bandages he carries */ cloth?: number;
   /** he has had one */ had?: boolean;
   /** he took the rifle with them behind him, so the book is read after the fight */ unread?: boolean;
-  /** as it stood when he came to checkpoint `step`: a new try from there begins with it */ was?: {
-    step: number;
-    down: number[];
-    cut: string[];
-    cloth: number;
-    unread?: boolean;
-  };
 }
-/** Whom he took down and which lamp he put out since the checkpoint comes back when he loses. */
-const again = (k: Keep, step: number) => {
-  const w = k.was;
-  if (w?.step === step)
-    Object.assign(k, { down: [...w.down], cut: [...w.cut], unread: w.unread, /* whoever has had one begins with one */ cloth: Math.max(w.cloth, +!!k.had) });
-};
 export const SEES = 110;
 export const SITES: Site[] = [
   {
@@ -168,7 +155,6 @@ export class Night {
     public keep: Keep,
   ) {
     const g = m.g;
-    again(keep, m.check);
     this.noise = new Noise(g);
     combat(g).calm(4);
     this.squad = new Squad(m, this.noise, this.rules);
@@ -178,7 +164,7 @@ export class Night {
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
     this.hud = new Hud(g);
-    this.mend = new Mend(m, { ...CARE, start: keep.cloth ?? 0 });
+    this.mend = new Mend(m, { ...CARE, start: Math.max(keep.cloth ?? 0, +!!keep.had) });
     this.rifle = new Rifle(g, () => this.shot(g.player.position));
     this.orders = new Orders(m, this.squad, this.lights, () => this.roof);
     this.time = keep.t ?? 0;
@@ -381,7 +367,8 @@ export class Night {
     this.squad.saw(p);
     if (this.fight) return;
     /* they know anyway */ g.audio.play('ui_fail', { vol: 0.35 });
-    this.squad.raise(p, null, HEARD);
+    /* the first time two go and look, the second time they all know */ if (twice) this.squad.raise(p, null, HEARD);
+    else this.squad.rouse(p, HEARD);
     const n = Math.min(2, this.squad.alive.filter((q) => flat(q.pos, p) < HEARD).length);
     if (twice) {
       if (g.time - this.rang < 20) return;
@@ -428,13 +415,7 @@ export class Night {
     if (i === h.i) return;
     h.i = i;
     Object.assign(this.rules, HEAT[i][1]);
-    (this.squad as unknown as { rule(): void }).rule();
-  }
-  private mark() {
-    const k = this.keep,
-      step = this.m.check;
-    if (k.was?.step === step) return;
-    k.was = { step, down: [...(k.down ?? [])], cut: [...(k.cut ?? [])], cloth: this.mend.count, unread: k.unread };
+    this.squad['rule']();
   }
   /** Set down at a checkpoint nobody finds him until he sets off. */
   private peace() {
@@ -544,7 +525,6 @@ export class Night {
     if (!scene) this.time += dt;
     this.keep.t = this.time;
     if ((this.keep.cloth = this.mend.count)) this.keep.had = true;
-    this.mark();
     this.noise.update(dt);
     if (this.bottle) {
       this.bottle.update();
