@@ -132,6 +132,63 @@ CASES = (.098, 4.5, 6.836, 8.315, 11.187, 13.074, 16.838, 19.017, 20.974, 23.241
 def shell(): row('shell', [cut('cases', t, .85, 600, 18000, a=.0008, b=.25, rate=r) for t, r in zip(CASES, (.8, .74, .85, .78, .72, .82, .76, .88, .8, .74, .84, .77, .81, .75))], -20.4, 1, -3, 72, hard=True)
 
 
+# ---------- Kaka's old rifle, in his own hands ----------
+OLD_AIR = (1.453, 3.293, 5.001, 6.629, 8.411); OLD_NEAR = (('ff_M_20', 1.836), ('ff_M_22', 1.175), ('ff_M_20', 10.606), ('ff_M_22', 8.251), ('ff_M_20', 18.729), ('ff_M_22', 16.169), ('ff_M_22', 31.654))
+def wide_cut(k, t, sec, rate=1.0, lo=60):
+    """Like cut, in stereo, and it starts at the blow itself."""
+    x = load(get(k), 2, t - .1, t + sec * rate + .2); y = flt(x[max(0, edge(x, .1) - n(.0012)):][:n(sec * rate) + 2], 'high', lo); q = np.arange(0, len(y) - 1, rate)
+    y = np.stack([np.interp(q, np.arange(len(y)), y[:, c]) for c in (0, 1)], 1)[:n(sec)]; return y / rms(y, 0, .1)
+def pair(x): return np.stack([x, x], 1)
+def own_kaka():
+    """A long rifle on an open range, the edge from a microphone beside one as old as his, and the push in the shoulder: heavier and slower than the AK."""
+    T = []; t = np.arange(n(.5)) / SR
+    for i, r in enumerate((.94, .97, .92, .955, .985, .93, .965, .945)):
+        real = wide_cut('range_rifle', OLD_AIR[i * 3 % 5], .5, r) * np.exp(-np.maximum(0, t - .06) / .13)[:, None]; near_ = flt(wide_cut(*OLD_NEAR[i % 7], .5, .9 * r), 'high', 700); near_ = near_ / rms(near_, 0, .04) * np.exp(-t / .035)[:, None]
+        woods = flt(wide_cut('woods', .668, .5, r * 1.02), 'low', 1500); woods = woods / rms(woods, 0, .1) * np.exp(-np.maximum(0, t - .05) / .12)[:, None]; low = cut('saiga', (.09, 4.33, 9.76)[i % 3], .5, 36, 150, a=.001, rate=.88 * r, lead=.001) * np.exp(-t / .09); low = low / rms(low, 0, .1)
+        y = real + .8 * near_ + .4 * woods + .4 * pair(low); T.append(fade(y + .5 * flt(y, 'high', 3800, 1), .0005, .2))
+    put('own_kaka', T, -8, [], ceil=-1.5, kbps=192)
+# ---------- a bolt, worked by hand: up, back, forward, down ----------
+WORK = ((.094, .391, .76, 1.155), (5.769, 6.048, 6.393, 6.729), (7.637, 7.916, 8.275, 8.596), (9.405, 9.752, 10.099, 10.41), (11.101, 11.622, 12.166, 12.715), (13.42, 13.557, 13.767, 13.99))
+def layer(*parts):
+    """stack, in stereo."""
+    o = np.zeros((max(n(t) + len(y) for t, y in parts), 2))
+    for t, y in parts: o[n(t):n(t) + len(y)] += y if y.ndim == 2 else pair(y)
+    return o
+def beat(i, k, at, sec=.24, g=1.0, r=1.0): t = WORK[i % 6][k]; x = load(get('bolt_work'), 2, max(0, t - .02), t + sec * r + .02); y = flt(x[n(min(t, .02) - .004):][:n(sec * r)], 'high', 90); q = np.arange(0, len(y) - 1, r); y = np.stack([np.interp(q, np.arange(len(y)), y[:, c]) for c in (0, 1)], 1); return at, fade(y, .002, .1) * g
+def own_kaka_bolt():
+    """To the movement of his hand: the case flies out at .16 s, the bolt is home at .6."""
+    put('own_kaka_bolt', [layer(beat(i, 0, .01, .13, .8, r), beat(i, 1, .12, .3, 1, r), beat(i, 2, .42, .19, 1, r), beat(i, 3, .58, .32, 1, r)) for i, r in enumerate((1, .97, 1.03, 1, .96, 1))], -19, [], ceil=-2, kbps=112)
+def mono(T): return [t.mean(1) for t in T]
+def bolt_back(): land('bolt_back', mono([layer(beat(i, 0, .01, .13, .8, r), beat(i, 1, .13, .3, 1, r)) for i, r in enumerate((1, .97, 1.03, 1, .96, 1))]), -11.6)
+def bolt_fwd(): land('bolt_fwd', mono([layer(beat(i, 2, .01, .19, 1, r), beat(i, 3, .17, .32, 1, r)) for i, r in enumerate((1, .97, 1.03, 1, .96, 1))]), -12.3)
+def bolt(): land('bolt', mono([layer(beat(i, 0, .01, .13, .8, r), beat(i, 1, .12, .3, 1, r), beat(i, 2, .42, .19, 1, r), beat(i, 3, .58, .32, 1, r)) for i, r in enumerate((1, .97, 1.03, 1, .96, 1))]), -12.5)
+
+
+# ---------- a gun taken off the back, put away, raised: cloth, sling, loose metal, the butt against the coat ----------
+def soft(k, t, sec, lo, g=1.0, a=.03, b=None, r=1.0):
+    """A stretch without a first blow, its loudest 50 ms brought to one level."""
+    x = flt(load(get(k), 2, t, t + sec * r + .05), 'high', lo); q = np.arange(0, len(x) - 1, r); y = np.stack([np.interp(q, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)[:n(sec)]; w = n(.05)
+    return fade(y / np.sqrt(np.convolve((y ** 2).mean(1), np.ones(w) / w, 'same').max() + 1e-12) * .1 * g, a, b or sec * .4)
+SHAKE = (46.65, 47.4, 50.15, 50.55, 51.05, 52.45, 53.05, 53.85, 56.05, 58.45, 62.45, 63.15); CLACK = (('gun_moved', 2.1), ('gun_foley', 12.35), ('gun_moved', 1.35), ('gun_foley', 15.15), ('gun_foley', 18.25), ('gun_moved', 4.3))
+def cloth2(i, sec, g=1.0, lo=180, r=1.0): return soft('jacket', 1.5 + 2.1 * (i % 17), sec, lo, g, .05, sec * .5, r)
+def shake(i, sec, g, r=1.0): return soft('gun_foley', SHAKE[i % 12], sec, 500, g, .004, sec * .5, r)
+def clack(i, g, r=1.0): return soft(*CLACK[i % 6], .22, 250, g, .004, .1, r)
+def butt(i, g, r=1.0): return die_(cut('coat', (.148, 2.409, 4.779)[i % 3], .2, 80, 6000, a=.0015, b=.12, rate=r), .05) * g
+RATE = (1, .95, 1.05, .98, 1.03, .93, 1.07, 1.01)
+def draw_(i, r, wood): return layer((0, cloth2(i, .62, .9)), (.1, shake(i, .3, .4, r)), (.36, clack(i, .8, r * wood)), (.42, butt(i, .7, r)))
+def away_(i, r, wood): return layer((0, shake(i + 5, .35, .4, r)), (.03, cloth2(i + 5, .7, 1)), (.44, clack(i + 3, .4, r * wood)), (.5, butt(i + 1, .5, r)))
+def raise_(i, r, wood): return layer((0, cloth2(i + 9, .36, .9, 220)), (.07, shake(i + 2, .2, .45, r * wood)), (.15, butt(i + 2, .55, 1.15 * r)))
+def own_ak_draw(): put('own_ak_draw', [draw_(i, r, 1.08) for i, r in enumerate(RATE[:6])], -23.2, [], -4, 80)
+def own_ak_away(): put('own_ak_away', [away_(i, r, 1.08) for i, r in enumerate(RATE[:6])], -24.6, [], -4, 80)
+def own_ak_raise(): put('own_ak_raise', [raise_(i, r, 1.1) for i, r in enumerate(RATE)], -27.4, [], -6, 80)
+def own_kaka_draw(): put('own_kaka_draw', [draw_(i + 6, r, .82) for i, r in enumerate(RATE[:6])], -23.6, [], -4, 80)
+def own_kaka_away(): put('own_kaka_away', [away_(i + 6, r, .82) for i, r in enumerate(RATE[:6])], -23.7, [], -4, 80)
+def own_kaka_raise(): put('own_kaka_raise', [raise_(i + 4, r, .85) for i, r in enumerate(RATE)], -26.5, [], -6, 80)
+def gun_up(): row('gun_up', mono([draw_(i + 3, r, 1) for i, r in enumerate(RATE[:6])]), -21.1, .5, -4)
+def gun_down(): row('gun_down', mono([away_(i + 3, r, 1) for i, r in enumerate(RATE[:6])]), -20.6, .5, -4)
+def gun_aim(): row('gun_aim', mono([raise_(i, r, 1) for i, r in enumerate(RATE)]), -24.9, .5, -6)
+
+
 SHOT = tuple(f'ff_{k}' for k in 'C_17 C_19 C_21 C_22 C_23 C_24'.split()); LAND = ('shot_83', 'shot_86'); MOSIN = tuple(f'ff_M_{i}' for i in range(19, 23))
 USED = dict(gun_auto_far=(*SHOT, 'burst_echo', 'cannon_far'), gun_machine_far=('ff_M_24', 'ff_M_26', 'ff_W_22', 'ff_W_24', 'burst_echo', 'cannon_far'), gun_rifle_far=('ff_M_23', 'ff_M_25', 'ff_W_23', 'ff_W_25', 'burst_echo', 'cannon_far'),
             gun_auto_tail=('rifles_dist', 'rifles_far', *LAND), gun_machine_tail=('bren_far', 'bren_canyon', 'burst_echo', *LAND), gun_rifle_tail=('rifles_dist', 'rifle_reverb', *LAND), blast_far=('bomb_far', 'burst_echo', 'boom_far'),
@@ -139,7 +196,10 @@ USED = dict(gun_auto_far=(*SHOT, 'burst_echo', 'cannon_far'), gun_machine_far=('
             bullet_by=('by_air', 'by_long', 'by_low', 'by_whip', 'by_real', 'whip'), bullet_stone=('stones', 'hits', 'dirt', 'pebbles', 'rubble'), bullet_mudbrick=('stones', 'hits', 'dirt', 'pebbles', 'rubble'), bullet_earth=('hits', 'dirt', 'pebbles', 'rubble'), bullet_wood=('knock_a', 'knock_b', 'knock_c', 'ply', 'hits', 'dirt'),
             bullet_glass=('window', 'hits'), ricochet=('stones', 'hits', 'rico_rifle', 'rico', 'rico_22', 'by_long', 'pebbles', 'rubble'), shell=('cases',),
             bullet_metal=('on_metal', 'hits', 'steel', 'steel_b', 'sheet_c'), bullet_water=('in_water', 'splash_a', 'splash_b'), bullet_cloth=('coat', 'hits', 'jacket'), bullet_body=('coat', 'boxing', 'smack'),
-            bullet_leaves=('leaves_a', 'leaves_b', 'leaves_c', 'stalks', 'ply'), metal_hit=('hammer', 'steel', 'steel_b', 'plate'), tin_blow=('sheet_a', 'sheet_b', 'sheet_c', 'barrel'), stone=('stones', 'dirt', 'pebbles'))
+            bullet_leaves=('leaves_a', 'leaves_b', 'leaves_c', 'stalks', 'ply'), metal_hit=('hammer', 'steel', 'steel_b', 'plate'), tin_blow=('sheet_a', 'sheet_b', 'sheet_c', 'barrel'), stone=('stones', 'dirt', 'pebbles'),
+            own_kaka=('range_rifle', 'ff_M_20', 'ff_M_22', 'woods', 'saiga'), own_kaka_bolt=('bolt_work',), bolt=('bolt_work',), bolt_back=('bolt_work',), bolt_fwd=('bolt_work',),
+            own_ak_raise=('jacket', 'gun_foley', 'coat'), own_kaka_raise=('jacket', 'gun_foley', 'coat'), gun_aim=('jacket', 'gun_foley', 'coat'),
+            **{q: ('jacket', 'gun_foley', 'gun_moved', 'coat') for q in ('own_ak_draw', 'own_ak_away', 'own_kaka_draw', 'own_kaka_away', 'gun_up', 'gun_down')})
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()

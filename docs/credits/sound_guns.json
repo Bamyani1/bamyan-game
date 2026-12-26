@@ -24,6 +24,30 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/bolt.m4a",
+  "title": "Mosin Nagant Bolt Action Cycle",
+  "author": "Zott820",
+  "link": "https://freesound.org/s/370345/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bolt_back.m4a",
+  "title": "Mosin Nagant Bolt Action Cycle",
+  "author": "Zott820",
+  "link": "https://freesound.org/s/370345/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bolt_fwd.m4a",
+  "title": "Mosin Nagant Bolt Action Cycle",
+  "author": "Zott820",
+  "link": "https://freesound.org/s/370345/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/bullet_body.m4a",
   "title": "BPS-BOXING-PUNCHES-Realistic-Various Body Hits.wav",
   "author": "bspiller5",
@@ -424,6 +448,30 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/gun_aim.m4a",
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "link": "https://freesound.org/s/235451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/gun_aim.m4a",
+  "title": "Clothes rustling when running",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/611276/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/gun_aim.m4a",
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "link": "https://freesound.org/s/867734/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/gun_auto.m4a",
   "title": "Izhmash Saiga MK Ver. 030",
   "author": "areniporgen",
@@ -548,6 +596,38 @@
   "title": "Gun_Shot_86",
   "author": "SignatureSoundsOrg",
   "link": "https://freesound.org/s/876005/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/gun_down.m4a",
+  "title": "A pistol being moved around and handled w/ foley",
+  "author": "ser%C3%B8ut%C5%8Dnin--depriv%C9%99d",
+  "link": "https://freesound.org/s/725400/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/gun_down.m4a",
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "link": "https://freesound.org/s/235451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/gun_down.m4a",
+  "title": "Clothes rustling when running",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/611276/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/gun_down.m4a",
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "link": "https://freesound.org/s/867734/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -824,6 +904,38 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/gun_up.m4a",
+  "title": "A pistol being moved around and handled w/ foley",
+  "author": "ser%C3%B8ut%C5%8Dnin--depriv%C9%99d",
+  "link": "https://freesound.org/s/725400/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/gun_up.m4a",
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "link": "https://freesound.org/s/235451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/gun_up.m4a",
+  "title": "Clothes rustling when running",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/611276/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/gun_up.m4a",
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "link": "https://freesound.org/s/867734/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/metal_hit.m4a",
   "title": "Anvil - Lokomo 125 kg - Hammer on 6mm steel 1 time short",
   "author": "ldezem",
@@ -852,6 +964,230 @@
   "title": "[ MPooman ] Hammer Sounds (SE463) (High Quality)",
   "author": "MPooman",
   "link": "https://freesound.org/s/662889/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_away.m4a",
+  "title": "A pistol being moved around and handled w/ foley",
+  "author": "ser%C3%B8ut%C5%8Dnin--depriv%C9%99d",
+  "link": "https://freesound.org/s/725400/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_away.m4a",
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "link": "https://freesound.org/s/235451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_away.m4a",
+  "title": "Clothes rustling when running",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/611276/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_away.m4a",
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "link": "https://freesound.org/s/867734/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_draw.m4a",
+  "title": "A pistol being moved around and handled w/ foley",
+  "author": "ser%C3%B8ut%C5%8Dnin--depriv%C9%99d",
+  "link": "https://freesound.org/s/725400/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_draw.m4a",
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "link": "https://freesound.org/s/235451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_draw.m4a",
+  "title": "Clothes rustling when running",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/611276/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_draw.m4a",
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "link": "https://freesound.org/s/867734/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_raise.m4a",
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "link": "https://freesound.org/s/235451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_raise.m4a",
+  "title": "Clothes rustling when running",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/611276/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_ak_raise.m4a",
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "link": "https://freesound.org/s/867734/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka.m4a",
+  "title": "Izhmash Saiga MK Ver. 030",
+  "author": "areniporgen",
+  "link": "https://freesound.org/s/698984/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka.m4a",
+  "title": "Rifle Shots",
+  "author": "bananplyte",
+  "link": "https://freesound.org/s/452154/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_20",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka.m4a",
+  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_22",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka.m4a",
+  "title": "a loud gunshot in the woods",
+  "author": "florianreichelt",
+  "link": "https://freesound.org/s/563015/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_away.m4a",
+  "title": "A pistol being moved around and handled w/ foley",
+  "author": "ser%C3%B8ut%C5%8Dnin--depriv%C9%99d",
+  "link": "https://freesound.org/s/725400/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_away.m4a",
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "link": "https://freesound.org/s/235451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_away.m4a",
+  "title": "Clothes rustling when running",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/611276/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_away.m4a",
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "link": "https://freesound.org/s/867734/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_bolt.m4a",
+  "title": "Mosin Nagant Bolt Action Cycle",
+  "author": "Zott820",
+  "link": "https://freesound.org/s/370345/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_draw.m4a",
+  "title": "A pistol being moved around and handled w/ foley",
+  "author": "ser%C3%B8ut%C5%8Dnin--depriv%C9%99d",
+  "link": "https://freesound.org/s/725400/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_draw.m4a",
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "link": "https://freesound.org/s/235451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_draw.m4a",
+  "title": "Clothes rustling when running",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/611276/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_draw.m4a",
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "link": "https://freesound.org/s/867734/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_raise.m4a",
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "link": "https://freesound.org/s/235451/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_raise.m4a",
+  "title": "Clothes rustling when running",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/611276/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/own_kaka_raise.m4a",
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "link": "https://freesound.org/s/867734/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },

@@ -49,11 +49,6 @@ def shares(x):
 
 
 def wide(y, pan=0.0, g=1.0): a = (pan + 1) * np.pi / 4; return np.stack([y * np.cos(a), y * np.sin(a)], 1) * 1.414 * g
-def piece(key, at, sec, lo, hi, rate=1.0, g=1.0, a=.001, b=None, lead=.004):
-    """bit() with both ears kept."""
-    x = two(key); s = n(at - lead); m = n(sec * rate) + n(.05); y = x[max(0, s):s + m]; y = np.pad(y, ((max(0, -s), max(0, m - len(y))), (0, 0))); y = band(y, lo, min(hi, 20000))
-    if rate != 1: f = Fraction(1 / rate).limit_denominator(60); y = resample_poly(y, f.numerator, f.denominator, axis=0)
-    y = y[:n(sec)]; w = n(.05); r = np.sqrt(np.convolve((y ** 2).mean(1), np.ones(w) / w, 'same').max()) + 1e-9; return fade(y / r * g * .1, a, b if b else sec * .6)
 
 
 def lay(sec, *parts):
@@ -86,14 +81,6 @@ def shots10(): return [(a, b, t, u) for a, b in SETS for t, u in zip(onsets(a), 
 
 
 def die(y, t): return y * np.exp(-np.arange(len(y)) / SR / t)  # a blow, not a hum: in a burst the low part is gone before the next round
-def squash(y, k, most=14):
-    """Brings what follows the crack nearer to it: the crack alone lasts a thousandth of a second."""
-    w = n(.004); e = np.sqrt(np.convolve((y ** 2).mean(1) if y.ndim == 2 else y ** 2, np.ones(w) / w, 'same')) + 1e-9; g = np.minimum((e / e.max()) ** -k, db(most)); g = np.convolve(g, np.ones(w) / w, 'same'); y = y * (g[:, None] if y.ndim == 2 else g)
-    w = n(.05); return y / np.sqrt(np.convolve((y ** 2).mean(1) if y.ndim == 2 else y ** 2, np.ones(w) / w, 'same').max()) * .1
-def split(o, low=.48, top=.34):
-    """The same part below 235 Hz and above 2 kHz in every take."""
-    f = lambda k, at: sosfiltfilt(butter(2, at, k, fs=SR, output='sos'), o, axis=0); lo, hi = f('low', 235), f('high', 2000); mid = o - lo - hi; e = lambda y: (y ** 2).sum() + 1e-12; m = e(mid) / (1 - low - top)
-    return mid + lo * np.sqrt(low * m / e(lo)) + hi * np.sqrt(top * m / e(hi))
 def own_ak_work():
     """The bolt beside his cheek: back, and home again."""
     B = [('g_C_0', .31), ('g_C_12', .21), ('g_C_0', 1.25), ('g_C_12', .89)]; F = [('g_C_1', .35), ('g_C_13', .16), ('g_C_1', .96), ('g_C_14', .56)]
@@ -106,25 +93,12 @@ def own_ak_low():
     put('own_ak_low', T, -17, ['g_C_42', 'g_C_39', 'g_C_14'], ceil=-3, kbps=96)
 
 
-# ---------- Kaka's old rifle: seven shots, each heard by two pairs of microphones at once; slower and deeper than the AK ----------
-KAKA = [('g_M_22', 'g_M_21'), ('g_M_20', 'g_M_19')]
-def own_kaka():
-    T = []; ex = onsets('ex10')[1:]; S = [(a, b, t, u) for a, b in KAKA for t, u in zip(onsets(a), onsets(b))]
-    for i, (a, b, t, u) in enumerate(S):
-        r = (1, .985, 1.01, .99, 1.015, .98, 1.005)[i]
-        T.append(lay(.5, (0, squash(piece(a, t, .12, 1700, 18000, r, 1, a=.0004, b=.09), .5)), (0, squash(piece(a, t, .42, 240, 9000, .94 * r, .95, a=.0006, b=.3), .5)), (0, squash(piece(b, u, .42, 260, 5000, .9 * r, .55, b=.3), .5) * .6), (.007, wide(die(squash(bit(a, t, .4, 95, 300, .78 * r, 1, a=.001, b=.24), .3), .1))), (.008, wide(die(bit('ex10', ex[i % len(ex)], .4, 90, 220, 1.2 * r, 1.4, a=.0015, b=.24), .09)))))
-    put('own_kaka', [split(t, .5, .28) for t in T], -8, ['g_M_22', 'g_M_21', 'g_M_20', 'g_M_19', 'ex10'], ceil=-3, kbps=192)
+# ---------- Kaka's old rifle (the shot and the bolt: guns.py) ----------
 def own_kaka_work():
     """No bolt runs by itself here: the striker, and the butt in his shoulder."""
     P = [p[0] for p in spots('padhits', 1, 14, 4, .4, 70, 5000)]; put('own_kaka_work', [lay(.2, (0, wide(bit('g_M_10', 1.21, .08, 700, 14000, r, .6, a=.0006, b=.05), .2)), (.006, wide(bit('padhits', P[i], .16, 90, 1400, 1.15 * r, 1, a=.001, b=.12), .3))) for i, r in enumerate((1, 1.05, .96, 1.02))], -19, ['g_M_10', 'padhits'], ceil=-3, kbps=96)
 def own_kaka_dry(): put('own_kaka_dry', [lay(.22, (0, wide(bit('g_M_10', 1.21, .15, 150, 15000, r, 1, a=.0008), .15)), (0, wide(bit('g_C_7', .34, .1, 150, 9000, .8 * r, .35, a=.0008), .15))) for r in (1, 1.05, .95)], -22, ['g_M_10', 'g_C_7'], -4, 96)
-def own_kaka_bolt():
-    """Up and back, the case jumps out, forward and down."""
-    put('own_kaka_bolt', [lay(1.0, (0, wide(bit(b, bt, .42, 90, 16000, r, .95, a=.003, b=.15), .3)), (gap, wide(bit(f, ft, .45, 90, 16000, r, 1, a=.003, b=.2), .15)), (gap - .05, wide(rub(2 + 5 * i, .3, .25), .2))) for i, (b, bt, f, ft, r, gap) in enumerate((('g_M_4', .78, 'g_M_6', .7, 1, .46), ('g_M_3', .6, 'g_M_5', .76, 1.02, .48), ('g_M_4', .78, 'g_M_5', .76, .97, .47), ('g_M_3', .6, 'g_M_6', .7, 1.03, .45)))], -19, ['g_M_3', 'g_M_4', 'g_M_5', 'g_M_6', 'clo4'], -3, 96)
 def own_kaka_clip(): put('own_kaka_clip', [lay(1.2, (0, wide(bit('g_M_1', t, 1.15, 90, 16000, r, 1, a=.004, b=.2), .1))) for t, r in ((3.2, 1), (5.8, 1), (3.2, .95))], -21, ['g_M_1'], -3, 96)
-def own_kaka_draw(): G = GH(4); put('own_kaka_draw', [lay(.85, (0, wide(bit('clo5', t, .55, 130, 10000, g=.85, a=.05, clean=1), .2)), (.1, wide(bit('leath', q, .35, 250, 9000, .95, .55, a=.01, clean=1.1), .3)), (.38, wide(rattle(G[i], .25, .4, .85), .1)), (.4, wide(bit('padhits', p, .2, 80, 1300, 1.1, .8, a=.001, b=.14)))) for i, (t, (q, _), (p, _)) in enumerate(zip((3, 7, 12, 17), spots('leath', 1, 41, 4, .5, 300, 9000, .25), spots('padhits', 1, 14, 4, .4, 70, 5000)))], -23, ['clo5', 'leath', 'gunhand', 'padhits'], -4, 96)
-def own_kaka_away(): put('own_kaka_away', [lay(.8, (0, wide(bit('clo5', t, .55, 130, 8500, g=.9, a=.06, clean=1), .25)), (.4, wide(bit('leath', q, .35, 220, 8000, .9, .55, a=.02, clean=1.1), .35)), (.5, wide(bit('padhits', p, .16, 80, 900, 1, .4, a=.002, b=.1), .3))) for t, (q, _), (p, _) in zip((5, 9.5, 15, 18), spots('leath', 1, 41, 8, .5, 300, 9000, .25)[4:], spots('padhits', 1, 14, 4, .4, 70, 5000))], -24, ['clo5', 'leath', 'padhits'], -4, 96)
-def own_kaka_raise(): put('own_kaka_raise', [lay(.42, (0, wide(rub(t, .34, .9, lo=200), .15)), (.16, wide(bit('padhits', p, .14, 85, 1000, 1.2, .5, a=.002, b=.1), .3))) for t, (p, _) in zip((4, 9, 14, 19), spots('padhits', 1, 14, 4, .4, 70, 5000))], -26, ['clo4', 'padhits'], -6, 96)
 
 
 # ---------- his hands on it ----------
@@ -135,9 +109,6 @@ def own_ak_dry(): put('own_ak_dry', [lay(.2, (0, wide(bit('g_C_7', .34, .12, 150
 def own_ak_out(): G = GH(4); put('own_ak_out', [lay(.7, (0, wide(bit('g_C_11', .22, .5, 90, 16000, r, 1, a=.004, b=.15), -.1)), (.12, wide(rub(3 + 4 * i, .4), -.3)), (.3, wide(rattle(G[i], .2, .25, r), -.2))) for i, r in enumerate((1, .96, 1.05, 1.02))], -22, ['g_C_11', 'clo4', 'gunhand'], -3, 96)
 def own_ak_in(): P = [p[0] for p in spots('padhits', 1, 14, 4, .4, 70, 5000)]; put('own_ak_in', [lay(.6, (0, wide(rub(5 + 4 * i, .25, .3), -.3)), (.02, wide(bit('g_C_10', .2, .5, 90, 16000, r, 1, a=.003, b=.2), -.05)), (.11, wide(bit('padhits', P[i], .16, 90, 1200, 1.2, .5, a=.001, b=.12)))) for i, r in enumerate((1, 1.04, .97, 1.02))], -21, ['g_C_10', 'padhits', 'clo4'], -3, 96)
 def own_ak_bolt(): put('own_ak_bolt', [lay(.75, (0, wide(bit(b, bt, .3, 90, 16000, r, .9, a=.003, b=.12), .25)), (gap, wide(bit(f, ft, .35, 90, 16000, r, 1, a=.002, b=.2), .15)), (gap, wide(rub(2 + 5 * i, .3, .25), .2))) for i, (b, bt, f, ft, r, gap) in enumerate((('g_C_12', .2, 'g_C_13', .15, 1, .27), ('g_C_12', .88, 'g_C_1', .34, 1.03, .3), ('g_C_0', .3, 'g_C_13', .15, .98, .25), ('g_C_0', 1.24, 'g_C_1', .95, 1.01, .29)))], -20, ['g_C_0', 'g_C_1', 'g_C_12', 'g_C_13', 'clo4'], -3, 96)
-def own_ak_draw(): G = GH(4); put('own_ak_draw', [lay(.75, (0, wide(bit('clo5', t, .5, 150, 11000, g=.8, a=.05, clean=1), .2)), (.1, wide(bit('leath', q, .3, 300, 11000, 1.1, .4, a=.01, clean=1.1), .3)), (.3, wide(rattle(G[i], .3, .8), .1)), (.33, wide(bit('padhits', p, .14, 90, 1500, 1.4, .45, a=.001, b=.1)))) for i, (t, (q, _), (p, _)) in enumerate(zip((2, 6, 11, 16), spots('leath', 1, 41, 4, .5, 300, 9000, .25), spots('padhits', 1, 14, 4, .4, 70, 5000)))], -23, ['clo5', 'leath', 'gunhand', 'padhits'], -4, 96)
-def own_ak_away(): G = GH(8)[4:]; put('own_ak_away', [lay(.8, (0, wide(rattle(G[i], .3, .6), .05)), (.12, wide(bit('clo5', t, .55, 150, 9000, g=.8, a=.06, clean=1), .25)), (.45, wide(bit('leath', q, .3, 250, 9000, .95, .45, a=.02, clean=1.1), .35))) for i, (t, (q, _)) in enumerate(zip((4, 8.5, 14, 19), spots('leath', 1, 41, 8, .5, 300, 9000, .25)[4:]))], -24, ['clo5', 'leath', 'gunhand'], -4, 96)
-def own_ak_raise(): G = GH(10); put('own_ak_raise', [lay(.38, (0, wide(rub(t, .3, .8), .15)), (.09, wide(rattle(G[i * 2], .14, .45, 1.1), .2)), (.15, wide(bit('padhits', p, .1, 100, 900, 1.5, .3, a=.002, b=.08), .3))) for i, (t, (p, _)) in enumerate(zip((3, 8, 13, 18, 20.5), spots('padhits', 1, 14, 5, .4, 70, 5000)))], -27, ['clo4', 'gunhand', 'padhits'], -6, 96)
 def own_ak_rattle(): G = GH(12); C = [t for t, _ in spots('chain1', 1, 50, 8, .5, 1500, 9000, .2)]; put('own_ak_rattle', [lay(.26, (0, wide(rattle(G[i], .2, .8, 1 + .03 * (i % 3)), (-1) ** i * .15)), (.02, wide(bit('chain1', C[i], .14, 1800, 10000, .85, .18, a=.002, b=.1), .3)), (.03, wide(bit('canvas', 3 + 4 * i, .2, 150, 3000, 1.1, .5, a=.02, clean=1), -.2))) for i in range(8)], -28, ['gunhand', 'chain1', 'canvas'], -8, 96)
 
 
@@ -148,8 +119,6 @@ def own_hit():
 def own_hit_last():
     """Two knocks, the second deeper and longer: it falls where own_hit stands still."""
     P = [t for t, _ in spots('softpunch', .3, 11, 8, .4, 60, 3000)]; S = [t for t, _ in spots('tapes', .1, 6.5, 4, .4, 100, 8000)]; put('own_hit_last', [stack((0, bit('softpunch', P[i], .1, 150, 900, 1.5, .8, a=.0008, b=.07)), (0, bit('g_C_3', (.352, 1.18)[i % 2], .05, 1500, 12000, 1, .6, a=.0005, b=.04)), (.11, bit('softpunch', P[i + 4], .3, 90, 420, .8, 1.3, a=.001, b=.24)), (.11, bit('g_C_13', (.15, .21)[i % 2], .22, 500, 6000, .7, .55, a=.001, b=.18)), (.11, bit('tapes', S[i], .1, 400, 3000, 1, .4, a=.001, b=.08))) for i in range(4)], -19, ['softpunch', 'tapes', 'g_C_3', 'g_C_13'], -3, 80)
-
-
 
 
 # ---------- his own body: a hand on the wall, cloth, two boots that land; bags and a clay roof ----------
