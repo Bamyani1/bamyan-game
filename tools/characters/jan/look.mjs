@@ -10,7 +10,7 @@ try {
   const save = (n, u) => { fs.writeFileSync(`${out}/${n}.jpg`, Buffer.from(u.split(',')[1], 'base64')); console.log('wrote', n); }, see = async (n, ...a) => save(n, await p.evaluate((a) => __see(...a), a));
   const shots = (process.env.SHOTS ?? 'front,back,side,face').split(','), turn = { front: 0, back: 2.55, side: 1.35, rear: Math.PI };
   await p.evaluate(() => __line(['hero'])); await p.evaluate(() => __jan('stand', 3));
-  for (const [who, x] of [['now', 0], ['new', 3]]) for (const n of shots) if (n === 'face') { await see(`${who}_face`, x, 0.0, 1.15, 1.63, 900, 1000, 1.61); await see(`${who}_face90`, x, 1.4, 1.15, 1.63, 900, 1000, 1.61), await see(`${who}_face34`, x, 0.65, 1.15, 1.63, 900, 1000, 1.61); } else await see(`${who}_${n}`, x, turn[n], 4.3, 1.25, 900, 1500, 0.92);
+  for (const [who, x] of [['now', 0], ['new', 3]]) for (const n of shots) if (n === 'face') { await see(`${who}_face`, x, 0.0, 1.15, 1.63, 900, 1000, 1.61); await see(`${who}_face90`, x, 1.4, 1.15, 1.63, 900, 1000, 1.61), await see(`${who}_close`, x, 0.12, 0.62, 1.66, 1100, 1100, 1.645), await see(`${who}_face34`, x, 0.65, 1.15, 1.63, 900, 1000, 1.61); } else await see(`${who}_${n}`, x, turn[n], 4.3, 1.25, 900, 1500, 0.92);
   for (const q of (process.env.POSES ?? '').split(',').filter(Boolean)) { const [n, yaw = 0.6] = q.split(':'); await p.evaluate(([n]) => { __gone(); return __jan(n, 6); }, [n]); await see(`pose_${n}`, 6, +yaw, 4.3, 1.25, 1000, 1300, 0.85); }
 } finally { await b.close(); await s.close(); }
 process.exit(0);

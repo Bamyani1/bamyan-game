@@ -317,7 +317,8 @@ def join(head, R):
     beard = soft((m[2][2] + 0.002 - z) / 0.004) * soft((0.040 - x) / 0.012) * (P[..., 1] < -0.05) * soft((z - m[152][2] + 0.03) / 0.01)
     kind = head.tkind[np.maximum(head.who, 0)]
     face = (kind < 2) & on
-    special = np.clip(brow + eye + lip + beard, 0, 1)
+    hole = soft(1.35 - np.minimum(_far(P, on, m[[98, 97, 2]]), _far(P, on, m[[327, 326, 2]])) / 0.0065) * (z < m[2][2] + 0.006)
+    special = np.clip(brow + eye + lip + beard + hole, 0, 1)
     tone = np.array([0.3, 0.55, 0.15])
     layers, weights, strands = [], [], []
     say = {"eyes": 5.0, "f3": 1.0, "front": 0.4, "tied": 0.35, "tleft": 0.9, "t34": 0.25}
@@ -362,15 +363,15 @@ def join(head, R):
     calm = lambda t: t * 0.4 + t.mean(2, keepdims=True) * 0.6
     d, t, b = calm(y - a), calm(a - b), calm(b - e)
     young = broad + (0.45 * b + 0.25 * t + 0.10 * d) * (1 - low)  # clear skin: patches and scars stay faint
-    d = np.where(d < 0, d, 0.35 * d)  # dark hairs stay, scratches go
-    y = young * (1 - keep) + (broad + np.minimum(b, 0.10) + np.minimum(t, 0.08) + d) * keep
+    d = np.where(d < 0, (1 + 0.55 * np.maximum(brow, beard))[..., None] * d, 0.35 * d)  # dark hairs stay, scratches go
+    y = young * (1 - keep) + (broad + np.where(b < 0, 1.15, 1) * np.minimum(b, 0.08) + np.minimum(t * 1.15, 0.06) + d) * keep
     y = y * (1 - low) + low * (np.log(goal) - 0.10)
     c = np.exp(y)
     # lips: calm, one colour with soft changes, inside the outline of the model's own lips
     inside = _lips(head, m) * on
     calm, _ = smooth(c, inside > 0.6, 14 * px)
     own = calm / np.maximum(calm @ tone, 1e-4)[..., None]
-    rose = np.array([1.85, 0.71, 0.58])
+    rose = np.array([1.98, 0.66, 0.56])
     lum = np.clip(calm @ tone, 0.095, 0.155)[..., None]
     fine = np.exp(0.35 * np.clip(np.log(np.maximum(c @ tone, 1e-3)) - smooth(np.log(np.maximum(c, 1e-3)), face, 6 * px)[0] @ tone, -0.5, 0.25))[..., None]
     c = c * (1 - inside[..., None]) + (0.15 * own + 0.85 * rose) * lum * fine * inside[..., None]
@@ -385,12 +386,16 @@ def join(head, R):
     grey = h @ tone
     dark = np.where(known, soft((0.70 - grey / (goal @ tone)) / 0.36) * soft((sure - 0.12) / 0.3), 0) * (1 - special) * soft((z - 1.535) / 0.02) * (1 - free)
     dark = np.maximum(cv2.GaussianBlur(dark.astype(np.float32), (0, 0), 1.0), soft((over - 8) / 6) * face)
-    h = np.where((known & (sure > 0.4))[..., None], np.array([1.0, 0.86, 0.80]) * np.minimum(grey, 0.05)[..., None], np.array([0.012, 0.0100, 0.0092]))
+    ahead = soft((44 - np.degrees(np.abs(np.arctan2(P[..., 0], 0.004 - P[..., 1])))) / 10)
+    comb = 2.2 * np.sin(P[..., 0] * 900) * np.sin(P[..., 0] * 377 + 1)
+    dark = dark * (1 - ahead) + soft((over + 1.0 + comb) / 7) ** 1.4 * ahead * face  # over the forehead a soft line
+    h = np.where((known & (sure > 0.4))[..., None], np.array([1.0, 0.86, 0.80]) * np.minimum(grey, 0.05)[..., None] * 0.55, np.array([0.012, 0.0100, 0.0092]))
     c = c * (1 - dark[..., None]) + h * dark[..., None]
     # inside the lids and the mouth
     c = np.where((kind == 2)[..., None], np.array([0.30, 0.12, 0.09]), c)
     c = np.where((kind == 3)[..., None], np.array([0.05, 0.012, 0.010]), c)
     c = fill(c, on)
+    c = c * np.where(dark[..., None] > 0.5, 1, 0.76 * np.array([0.98, 1.0, 1.0]))
     return dict(colour=c, brow=brow, eye=eye, lip=inside, beard=beard, hair=dark, face=face, goal=goal)
 
 

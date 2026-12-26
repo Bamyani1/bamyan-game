@@ -4,6 +4,7 @@ import numpy as np
 from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
 
+import hair as locks
 from skin import layout
 from wear import Piece, curve, solid
 
@@ -85,8 +86,8 @@ class Head:
             e = solid("eye", (c + pts * dome * (r - 0.0002), faces, np.c_[np.repeat(a, 48), np.tile(b, len(a))]), w, self.names)
             ang, v = np.repeat(a, 48) * r, np.tile(b, len(a))
             ray = 0.5 + 0.5 * np.sin(v * 23 + 2 * np.sin(v * 5))
-            col = np.array([0.42, 0.38, 0.345]) * (1 - 0.35 * soft((ang - 0.009) / 0.006))[:, None]
-            iris = np.array([0.040, 0.018, 0.009]) * (0.6 + 0.8 * ray * soft((ang - 0.002) / 0.003))[:, None]
+            col = np.array([0.33, 0.285, 0.25]) * (1 - np.array([0.35, 0.62, 0.62]) * soft((ang - 0.0085) / 0.006)[:, None]) * (1 - 0.55 * soft((np.sin(v) * ang - 0.0005) / 0.005))[:, None]
+            iris = np.array([0.034, 0.014, 0.0065]) * (0.6 + 0.8 * ray * soft((ang - 0.002) / 0.003))[:, None]
             col = np.where((ang < 0.0060)[:, None], iris, col)
             ring = soft(1 - np.abs(ang - 0.0060) / 0.0008)[:, None]
             col = col * (1 - 0.8 * ring)
@@ -257,7 +258,7 @@ class Head:
 
 
 # where the hair begins: angle from the front, height on the head (degrees seen from the middle of the skull)
-LINE = np.array([[0, 37], [6, 39], [16, 40], [30, 39], [42, 34], [52, 24], [61, 10], [72, 0], [84, -8], [96, 6], [112, 4], [124, -14], [150, -30], [180, -34]])
+LINE = np.array([[0, 28], [6, 30], [16, 32], [30, 32], [42, 29], [52, 22], [61, 10], [72, 0], [84, -8], [96, 6], [112, 4], [124, -14], [150, -30], [180, -34]])
 MID = np.array([0.0, 0.004, 1.655])
 PART = 0.006
 SIZE, NAPE = 1.075, np.array([0.0, 0.008, 1.50])
@@ -270,137 +271,15 @@ def scalp(p):
     return a, e, e - np.interp(np.abs(a), LINE[:, 0], LINE[:, 1])
 
 
-def full(p):
-    """How far the hair stands off the head for its volume, in metres."""
-    return 0.014 * soft((p[2] - 1.665) / 0.05) + 0.005 * soft((p[1] - 0.05) / 0.05)
-
-
-def lock(line, normal, width, thick, sides=10):
-    """One lock: broad and flat, grooved like combed hair, thin at both ends."""
-    way = np.gradient(line, axis=0)
-    way /= np.linalg.norm(way, axis=1, keepdims=True) + 1e-12
-    side = np.cross(way, normal)
-    side /= np.linalg.norm(side, axis=1, keepdims=True) + 1e-12
-    out = np.cross(side, way)
-    c = np.linspace(0, 2 * np.pi, sides, endpoint=False)
-    groove = np.where(np.arange(sides) % 2, 0.72, 1.0)
-    p = line[:, None] + side[:, None] * (np.cos(c)[None] * width[:, None])[..., None] / 2 + out[:, None] * (np.sin(c)[None] * groove[None] * thick[:, None])[..., None] / 2
-    m = len(line)
-    faces = [[i * sides + j, (i + 1) * sides + j, (i + 1) * sides + (j + 1) % sides, i * sides + (j + 1) % sides] for i in range(m - 1) for j in range(sides)]
-    far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-    return p.reshape(-1, 3), faces, np.c_[np.tile(np.cos(c) / 2 + 0.5, m), np.repeat(far, sides)]
-
-
-def hair(head, rng, many=560, wisps=260):
-    """Locks that start at the parting, sweep back and out, and hang to the neck with loose, turned-up ends."""
-    p, f = head.p, head.faces
-    mid = p[f].mean(1)
-    a, e, over = scalp(mid)
-    on = f[(over > 0) & (mid[:, 2] > 1.56)]
-    area = np.linalg.norm(np.cross(p[on[:, 2]] - p[on[:, 0]], p[on[:, 3]] - p[on[:, 1]]), axis=1)
-    out = []
-    # the cap below the locks
-    wide = f[(over > -14) & (mid[:, 2] > 1.54)]
-    q = Piece("cap", *_part(p, wide), head.w[np.unique(wide)], head.names).finer(3)
-    n = q.normals()
-    edge = scalp(q.points)[2] + 2.2 * np.array([noise.noise(Vector(g * 260)) for g in q.points])
-    q.points = q.points + n * (0.0035 * soft(edge / 5) - 0.0012 * (edge < 0))[:, None]
-    q.faces = [g for g in q.faces if edge[g].min() > -0.6 and q.points[g, 2].mean() > 1.56]
-    q.uv = [np.zeros((len(g), 2)) for g in q.faces]
-    out.append(q)
-    roots, tries = [], 0
-    while len(roots) < many + wisps and tries < 30000:
-        tries += 1
-        g = on[rng.choice(len(on), p=area / area.sum())]
-        w = rng.dirichlet(np.ones(4))
-        r = w @ p[g]
-        gap = 0.0062 if len(roots) < many else 0.0
-        if roots and gap and np.min(np.linalg.norm(np.array(roots) - r, axis=1)) < gap:
-            continue
-        roots.append(r)
-    roots = np.array(roots)
-    many = min(many, len(roots) - wisps)
-    a, e, over = scalp(roots)
-    for i, r in enumerate(roots):
-        thin = i >= many
-        rim = over[i] < 5 and abs(a[i]) < 75
-        s = 1.0 if r[0] > PART else -1.0
-        s *= 1 - soft((r[1] + 0.005) / 0.03) * (1 - np.clip(abs(r[0] - PART) / 0.05, 0, 1))  # no parting at the back
-        front = soft((70 - abs(a[i])) / 60)
-        top = soft((e[i] - 25) / 45)
-        d = np.array([s * (0.55 + 0.25 * top), 0.55 + 0.75 * front, 0.08 + 0.42 * front * soft((14 - over[i]) / 14)]) * top + np.array([s * 0.05, 0.55, -0.75]) * (1 - top)
-        d /= np.linalg.norm(d)
-        lift = 0.004 + 0.007 * rng.random()
-        end = rng.normal(1.552, 0.014) if abs(a[i]) < 100 else rng.normal(1.530, 0.016)
-        turn, curl, wave, where = rng.uniform(-1, 1), rng.uniform(0.3, 1.2), rng.uniform(0, 6.3), rng.uniform(16, 24)
-        line, nn, q, k, tail = [r - d * 0.001], [], r.copy(), 0, 0
-        while k < 60:
-            hit, n, _, far = head.tree.find_nearest(Vector(q))
-            n = np.array(n)
-            n = n if n @ (q - MID) > 0 else -n
-            nn.append(n)
-            go = k * 0.0075
-            low = soft((1.645 - q[2]) / 0.05)
-            behind = soft((q[1] + 0.004) / 0.030)  # hair falls behind the ear, not over the cheek
-            pull_ = np.array([0, 0, -1.0]) * (0.10 + 0.22 * soft(go / 0.09)) * (0.25 + 0.75 * behind) + np.array([0, 0.30, 0]) * (1 - behind) * soft((1.72 - q[2]) / 0.05)
-            sway = np.array([np.sin(go * 38 + wave), np.cos(go * 31 + wave * 1.7), 0]) * 0.07 * (1 + low)
-            flick = soft((end + 0.040 - q[2]) / 0.035)
-            away = np.array([q[0], q[1] - 0.02, 0])
-            away /= np.linalg.norm(away) + 1e-9
-            d = d + pull_ * (1 - 0.9 * flick) + sway + flick * curl * 0.26 * (away + np.array([turn * away[1], -turn * away[0], 0.10]) * 0.8)
-            d /= np.linalg.norm(d)
-            want = (lift + full(q)) * soft((go + 0.004) / 0.016) + 0.004
-            gap = (q - np.array(hit)) @ n
-            into = d @ n
-            if gap < want and into < 0.25:
-                d = d - n * into + n * np.clip((want - gap) * 30, 0, 0.32)
-            elif gap > want + 0.004 and low < 0.6 and into > -0.3:
-                d = d - n * np.clip((gap - want) * 14, 0, 0.45)
-            d /= np.linalg.norm(d)
-            q = q + d * 0.0075
-            line.append(q.copy())
-            k += 1
-            tail += flick > 0.3
-            if (q[2] < end and k > 5) or tail > 7 + 5 * curl:
-                break
-        # the face stays free
-        line = np.array(line)
-        bad = (np.abs(line[:, 0]) < 0.074) & (line[:, 1] < -0.045) & (line[:, 2] < 1.69)
-        if bad.any() or len(line) < 7:
-            continue
-        nn = np.array(nn + [nn[-1]])
-        for j in range(2, len(line)):  # combed: no strand stands off the head
-            if line[j, 2] > 1.645:
-                hit, n, *_ = head.tree.find_nearest(Vector(line[j]))
-                n = np.array(n) if np.array(n) @ (line[j] - MID) > 0 else -np.array(n)
-                gap, want = (line[j] - np.array(hit)) @ n, (lift + full(line[j])) * soft((j * 0.0075 + 0.004) / 0.016) + 0.004
-                line[j] += n * (want - gap) * soft((line[j, 2] - 1.645) / 0.03)
-        for _ in range(3):
-            line[1:-1] = line[1:-1] * 0.5 + (line[2:] + line[:-2]) * 0.25
-            nn[1:-1] = nn[1:-1] * 0.5 + (nn[2:] + nn[:-2]) * 0.25
-        m = 22 if not thin else 16
-        t0, t = np.linspace(0, 1, len(line)), np.linspace(0, 1, m)
-        at = lambda c: np.stack([np.interp(t, t0, c[:, k]) for k in range(3)], 1)
-        body = np.interp(t, [0, 0.10, 0.45, 0.75, 1], [0.55, 0.95, 1.0, 0.72, 0.04])
-        if rim and not thin:
-            body = body * np.interp(t, [0, 0.2, 0.5], [0.35, 0.6, 1])
-        if thin:
-            w, h = rng.uniform(0.0016, 0.0034) * body, 0.0012 * body
-        else:
-            w, h = rng.uniform(0.007, 0.0145) * body, rng.uniform(0.0032, 0.0052) * body
-        out.append(solid("lock", lock(at(line), at(nn), w, h, 5 if thin else 8), head.rigid, head.names))
-    print("locks:", len(out) - 1)
-    return out
-
-
-def _part(p, f):
-    u, i = np.unique(f, return_inverse=True)
-    return p[u], [list(dict.fromkeys(q)) for q in i.reshape(-1, 4).tolist()]
+def hair(head):
+    """The strips of the hair, on the scalp above the hairline."""
+    mid = head.p[head.faces].mean(1)
+    return locks.make(head.tree, head.p, head.faces, np.where(mid[:, 2] > 1.58, scalp(mid)[2] + 5.0, -1), head.rigid, head.names)
 
 
 def make(suit, body, spots):
     h, rng = Head(suit, body, spots), np.random.default_rng(22)
-    done = dict(skin=h.skin(), eye=h.eyes(), brow=h.lashes(rng), hair=hair(h, rng))
+    done = dict(skin=h.skin(), eye=h.eyes(), brow=h.lashes(rng), hair=hair(h))
     for x in done["skin"][:1] + done["eye"] + done["brow"] + done["hair"]:  # the look has a larger head than the bare body
         x.points = NAPE + (x.points - NAPE) * (1 + (SIZE - 1) * soft((x.points[:, 2] - 1.44) / 0.07))[:, None]
     return done
