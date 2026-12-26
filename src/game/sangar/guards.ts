@@ -249,7 +249,7 @@ export class Man {
   draw(l: Glow) {
     const n = this.n,
       c = this.q.m.g.camera.position;
-    if (this.down || n.floored || !n.rig || n.position.distanceToSquared(c) > 8100) return;
+    if (this.down || n.floored || n.caught || !n.rig || n.position.distanceToSquared(c) > 8100) return;
     const s = Math.sin(n.yaw),
       k = Math.cos(n.yaw);
     n.rig.bone('Spine2', a);
