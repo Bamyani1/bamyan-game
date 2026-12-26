@@ -286,5 +286,33 @@
   "link": "https://www.flowmusic.app/song/a0b3f5d1-07f7-4670-b8e6-cef88801d81e",
   "licence": "made with Google AI",
   "url": "https://media.flowmusic.app/clips/a0b3f5d1-07f7-4670-b8e6-cef88801d81e.m4a"
+ },
+ "ir_street": {
+  "url": "https://cdn.freesound.org/previews/537/537642_4838691-hq.mp3",
+  "title": "IR_ST_Street_02.wav",
+  "author": "Tim_Verberne",
+  "link": "https://freesound.org/s/537642/",
+  "licence": "CC0 1.0"
+ },
+ "ir_hall": {
+  "url": "https://cdn.freesound.org/previews/537/537644_4838691-hq.mp3",
+  "title": "IR_ST_Hall_02.wav",
+  "author": "Tim_Verberne",
+  "link": "https://freesound.org/s/537644/",
+  "licence": "CC0 1.0"
+ },
+ "ir_church": {
+  "url": "https://cdn.freesound.org/previews/648/648945_9250976-hq.mp3",
+  "title": "IR_Cathedral_5m_Stereo.wav",
+  "author": "Nox_Sound",
+  "link": "https://freesound.org/s/648945/",
+  "licence": "CC0 1.0"
+ },
+ "ir_flat": {
+  "url": "https://cdn.freesound.org/previews/731/731469_8772782-hq.mp3",
+  "title": "Empty Apartment Room IR Reverb",
+  "author": "djericmark",
+  "link": "https://freesound.org/s/731469/",
+  "licence": "CC0 1.0"
  }
 }
