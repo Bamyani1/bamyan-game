@@ -367,7 +367,7 @@ export class Reach {
     this.h.aboard = { p: this.h.p.clone(), yaw: this.h.yaw, off: () => this.letDown() };
     return new Promise((done) => (this.grab = { h, q, done, told: false }));
   }
-  private letDown() {
+  letDown() {
     const G = this.grab;
     if (!G) return;
     this.grab = null;

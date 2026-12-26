@@ -53,6 +53,8 @@ THREE.Object3D.prototype.add = function (...a) {
   if (noting) for (const o of a) if (o) fresh.push(o);
   return this;
 };
+/** Dots of new pictures for the chip before one frame: one of 1024 x 1024, or four of half its size. */
+const DOTS = 1e6;
 /** Something new is drawn as soon as its shaders and pictures are on the graphics chip. Made at the first draw they would halt the game for 20 to 60 ms each; here they are made beside the game, and the thing shows a few frames later. */
 export class Gate {
   /** what may be forgotten once it is on the chip */ spare = new Spare();
@@ -324,7 +326,8 @@ export class Gate {
     }
     const t0 = performance.now(),
       late = () => performance.now() - t0 > ms;
-    let n = 0;
+    let n = 0,
+      /* the clock here knows nothing of the chip, which has to pack and shrink each picture: four faces at once halted it for 0.1 s */ dots = 0;
     for (let k = 0; k < q.length; k++) {
       const i = q[k],
         o = i.o;
@@ -339,12 +342,16 @@ export class Gate {
           const all = i.need.every((p) => p.isReady()) || t0 - i.t > 6000;
           if (all) {
             for (const p of i.need) if (!late()) p.getAttributes();
-            while (i.tex.length && !late()) {
+            while (i.tex.length && !late() && dots < DOTS) {
               const x = i.tex.pop()!;
-              if (!this.props(x).__webglTexture) this.press.send(x);
+              if (!this.props(x).__webglTexture) {
+                const { width = 0, height = 0 } = x.image as ImageBitmap;
+                dots += width * height;
+                this.press.send(x);
+              }
               this.spare.note(x);
             }
-            go = !i.tex.length && !late();
+            go = !i.tex.length && !late() && dots < DOTS; /* its shapes follow with the next picture */
           }
         }
       } catch (e) {

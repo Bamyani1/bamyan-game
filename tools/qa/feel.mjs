@@ -255,6 +255,9 @@ function recorder() {
         qz: c.quaternion.z,
         qw: c.quaternion.w,
       });
+      const raw = g.engine.gate?.raw ?? [];
+      if (raw.length > (R.raw ?? 0)) f.raw = raw.slice(R.raw ?? 0).map((x) => x.name + (x.kind ? '' : ' (by hand)'));
+      R.raw = raw.length;
       if (R.find) n.who.push(...R.find());
       if (n.who.length) f.who = n.who;
       if (R.tale) {
@@ -614,7 +617,10 @@ const why = (f, prev) => {
   if (f.link) w.push(`${f.link} shaders`);
   if (f.tex > 6) w.push(`${f.tex} texture uploads`);
   if (f.buf > 1.5e6) w.push(`${r1(f.buf / 1e6)} MB of shapes`);
-  const p = prev ?? f;
+  const p = prev ?? f,
+    raw = [...(p === f ? [] : (p.raw ?? [])), ...(f.raw ?? [])];
+  if (raw.length)
+    w.push(`first time for the chip, not prepared while loading: ${raw.slice(0, 6).join(' + ')}${raw.length > 6 ? ` and ${raw.length - 6} more` : ''}`);
   if (p.link) w.push(`${p.link} shaders just before`);
   if (p.tex > 6) w.push(`${p.tex} texture uploads just before`);
   if (p.buf > 1.5e6) w.push(`${r1(p.buf / 1e6)} MB of shapes just before`);
@@ -1019,6 +1025,9 @@ async function story(p, id, only, sid) {
     line('all', o) +
       `\n  behind the black picture: ${o.dark.over50} over 50 ms, longest ${o.dark.longest} ms${always.length ? '\n  sent again and again: ' + always.join('; ') : ''}`,
   );
+  o.raw = got.f.filter((x) => x.raw).map((x) => ({ step: x.step, s: r1((x.t - T) / 1000), ms: r1(x.dt), what: x.raw }));
+  if (o.raw.length) console.log(`  not prepared while loading, so the chip halts for each of them on a computer that is new to the game:`);
+  for (const x of o.raw) console.log(`    ${x.step} at ${x.s} s: ${x.what.join(', ')}`);
   const halts = open.map((x) => [x, got.f[got.f.indexOf(x) - 1]]).filter(([x]) => x.dt > 50);
   o.halts = halts.map(([x, q]) => ({
     step: x.step,
