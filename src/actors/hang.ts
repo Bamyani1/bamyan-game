@@ -26,6 +26,8 @@ const SHAPE = [
   ];
 /** How much of the push of a leg the cloth keeps as speed: with all of it a running man threw his shirt up level, like a board. */
 const KEEP = 0.15;
+/** So far the hem may sink into the leg of sewn trousers, which are drawn behind it: the cloth bends down over the leg and does not stand out. */
+const SINK = 0.05;
 const THIGH = 0.116,
   CALF = 0.088,
   H0 = 0.864;
@@ -38,6 +40,20 @@ const step = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
   return t * t * (3 - 2 * t);
 };
+/** For every point, whether its piece of cloth lies in front: a piece is what triangles hold together. */
+function fronts(g: THREE.BufferGeometry) {
+  const bd = g.attributes.aBd,
+    ix = g.index!,
+    up = Int32Array.from({ length: bd.count }, (_, i) => i),
+    root = (i: number) => {
+      while (up[i] !== i) i = up[i] = up[up[i]];
+      return i;
+    };
+  for (let i = 0; i < ix.count; i += 3) for (let c = 1; c < 3; c++) up[root(ix.getX(i + c))] = root(ix.getX(i));
+  const sum = new Float32Array(bd.count);
+  for (let i = 0; i < bd.count; i++) sum[root(i)] += bd.getZ(i);
+  return Array.from(up, (_, i) => sum[root(i)] > 0);
+}
 const isBone = (n: string) => n.startsWith('cloth_');
 
 /** Adds the bones to a character and gives them the cloth that hangs: call it when the points know where they are (aBd). `cloth` is the mark of cloth there. */
@@ -80,11 +96,13 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
     if (!bd || !si || /^(woman|w_|c_dress|girl)|_(head|hat|cap|opacity|hair|beard)/.test(name)) continue;
     const J = new Uint16Array(si.count * 4),
       W = new Float32Array(si.count * 4),
-      split = /_(coat|chapan)$/.test(name);
+      split = /_(coat|chapan)$/.test(name),
+      /* sewn from pieces, front and back are not one sheet */ made = /_body$/.test(name) && !!([m.mat].flat()[0] as THREE.Material).userData.sewn;
     let any = false,
       foot = 9;
     if (!scarf) for (let i = 0; i < si.count; i++) if (bd.getW(i) === cloth && Math.abs(bd.getX(i)) < 0.36 * u) foot = Math.min(foot, bd.getY(i) / u);
     if (foot < 0.4) continue; /* one piece with the trousers: no skirt */
+    const front = made ? fronts(g) : null;
     for (let i = 0; i < si.count; i++) {
       for (let c = 0; c < 4; c++) {
         J[i * 4 + c] = si.getComponent(i, c);
@@ -97,7 +115,9 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         a = 0,
         b = 0,
         f = 0,
-        low = 0;
+        low = 0,
+        past = -1,
+        turned = 0;
       if (scarf) {
         if (z < 0.05 || y > 1.42) continue;
         k = step((1.42 - y) / 0.07);
@@ -108,7 +128,8 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         k = step((0.93 - y) / 0.1);
         low = step((0.76 - y) / 0.11);
         const t = Math.atan2(x, z),
-          cut = step((0.8 - y) / 0.06);
+          cut = step(((made ? 0.87 : 0.8) - y) / 0.06),
+          fore = front ? front[i] : z > 0.005;
         let d = 1e9;
         ROUND.forEach((r, j) => {
           const e = Math.atan2(Math.sin(t - r), Math.cos(t - r));
@@ -119,7 +140,13 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         });
         b = (a + 1) % ROUND.length;
         f = d / Math.abs(Math.atan2(Math.sin(ROUND[b] - ROUND[a]), Math.cos(ROUND[b] - ROUND[a])));
-        if (a === 3 || a === 7) f += ((a === 3 ? z < 0.005 : z > 0.005) ? 1 - f : -f) * cut;
+        if (front && cut > 0 && fore !== (a < 3)) {
+          /* the edge of one piece reaches past the other */ if (fore ? a > 3 && a < 7 : a < 3) {
+            past = x > 0 ? (fore ? 3 : 4) : fore ? 0 : 7;
+            turned = cut;
+          }
+        }
+        if (past < 0 && (a === 3 || a === 7)) f += ((a === 3 ? !fore : fore) ? 1 - f : -f) * cut;
         else if (split && a === 1) f = x > 0 ? 1 : 0; /* open in front */
       }
       if (k <= 0) continue;
@@ -135,9 +162,11 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         };
       for (const [j, v] of own) add(j, (v / sum) * (1 - k));
       for (const [j, v] of [
-        [a, 1 - f],
-        [b, f],
+        [a, (1 - f) * (1 - turned)],
+        [b, f * (1 - turned)],
+        [past, turned],
       ]) {
+        if (j < 0) continue;
         add(n0 + j * 2, v * k * (1 - low));
         add(n0 + j * 2 + 1, v * k * low);
       }
@@ -197,6 +226,7 @@ interface Plan {
   legs: number[][];
   pel: number;
   u: number;
+  /** sewn trousers are cut close to the leg: the shirt may come nearer */ slim: number;
 }
 const plans = new WeakMap<BoneDef[], Plan | null>();
 function plan(def: CharDef): Plan | null {
@@ -244,7 +274,7 @@ function plan(def: CharDef): Plan | null {
       leg,
     };
   });
-  plans.set(B, (r = { strips, turn, legs, pel, u }));
+  plans.set(B, (r = { strips, turn, legs, pel, u, slim: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 0.8 : 1 }));
   return r;
 }
 
@@ -283,7 +313,7 @@ export class Hang {
   }
   /** After the pose, before the bones go out. `yaw` null: something carries him, a car or a seat, and the air stands still for him. */
   step(dt: number, mp: Float32Array, mq: Float32Array, root: THREE.Object3D, yaw: number | null) {
-    const { strips, turn, legs, pel, u } = this.plan,
+    const { strips, turn, legs, pel, u, slim } = this.plan,
       { x, v, t, o0 } = this,
       S = root.scale.y || 1,
       n = Math.min(4, Math.max(1, Math.round(dt * 60))),
@@ -303,7 +333,7 @@ export class Hang {
         L.d.fromArray(mp, legs[s][k + 1] * 3).sub(L.a);
         L.l = L.d.length() || 1;
         L.d.divideScalar(L.l);
-        L.r = (k ? CALF : THIGH * (U.y < 0.6 ? 1 + 0.2 * step((0.6 - U.y) / 0.4) : 1 - 0.24 * step((L.d.y + 0.75) / 0.5))) * u;
+        L.r = (k ? CALF : THIGH * (U.y < 0.6 ? 1 + 0.2 * step((0.6 - U.y) / 0.4) : 1 - 0.24 * step((L.d.y + 0.75) / 0.5))) * u * slim;
         /* thighs flatten in a seat; on somebody who lies the shirt rests on the trousers */ L.n.crossVectors(L.d, X);
         if (L.n.lengthSq() < 0.01) L.n.set(0, 0, 1);
         L.n.normalize();
@@ -431,7 +461,7 @@ export class Hang {
             const X0 = half[0],
               Y0 = half[1],
               Z0 = half[2];
-            this.legs(half, 0, MID[i], 0.004);
+            this.legs(half, 0, MID[i], 0.004 + (k && slim < 1 ? SINK * (1 - 0.55 * sit) * u : 0));
             const dx = half[0] - X0,
               dy = half[1] - Y0,
               dz = half[2] - Z0;
@@ -455,7 +485,7 @@ export class Hang {
             const p = (i * 2 + k) * 3;
             if (i < ROUND.length) {
               for (let c = 0; c < 3; c++) push[p + c] -= x[p + c];
-              this.legs(x, p, s);
+              this.legs(x, p, s, k && slim < 1 ? SINK * (1 - 0.55 * sit) * u : 0);
               for (let c = 0; c < 3; c++) push[p + c] += x[p + c];
               if (s.back && sit > 0) for (let c = 0; c < 3; c++) x[p + c] += (t[p + c] - x[p + c]) * sit;
             } else {

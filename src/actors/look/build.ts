@@ -424,7 +424,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
           f = (k: number) => sum[r * 6 + k] / tot[r];
         let k = CLOTH;
         if (kind === 'head') k = f(1) > 0.9 ? EYE : f(1) + f(2) > 0.02 || !woman ? SKIN : CLOTH;
-        else if (kind === 'body') k = f(3) > 0.55 ? SKIN : f(4) > 0.45 ? SHOE : f(5) + f(4) > 0.75 ? TROUSER : CLOTH;
+        else if (kind === 'body') k = f(3) > 0.55 ? SKIN : f(4) > 0.45 ? SHOE : f(5) + f(4) > 0.75 || (f(4) > 0.08 && sewn(m)) ? TROUSER : CLOTH;
         out[i * 4] = v.x;
         out[i * 4 + 1] = v.y;
         out[i * 4 + 2] = v.z;
@@ -523,11 +523,19 @@ function sleeveless(m: MeshDef, bones: { name: string }[], u: number, y0: number
   m.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4));
   m.geo.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
 }
+/** Clothes from tools/characters/sew know already how to lie on each other. */
+export const sewn = (m: MeshDef) => !!([m.mat].flat()[0] as THREE.Material).userData.sewn;
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
 export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)),
     body = by(/_body$/),
     vest = by(/_vest$/);
+  if (body && sewn(body)) {
+    const back = body.geo.attributes._back;
+    if (back) body.geo.setAttribute('aBack', new THREE.BufferAttribute(Float32Array.from({ length: back.count }, (_, i) => back.getX(i) * 2), 1)); /* in the file 0 to 2 */
+    body.geo.deleteAttribute('_back');
+    return;
+  }
   if (!body || !vest || body.joints.length !== vest.joints.length) return;
   const bp = body.geo.attributes.position,
     vn = vest.geo.attributes.normal,
@@ -896,9 +904,16 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
         W.push(sw.getComponent(i, c));
       }
     }
-    const x = (m.mid ?? m.geo).index,
+    const x = ((!sewn(m) && m.mid) || m.geo).index, /* folds would throw shadows on themselves */
       n = x ? x.count : p.count;
-    for (let i = 0; i < n; i++) I.push(o + (x ? x.getX(i) : i));
+    /* what lies under other sewn clothes may come through where nobody sees it: it throws no shadow on them */
+    const bd = g.aBd,
+      ab = sewn(m) ? g.aBack : null,
+      under = (i: number) => !!ab && (bd.getW(i) === TROUSER ? bd.getY(i) > 0.62 : bd.getW(i) === CLOTH && ab.getX(i) > 0.95);
+    for (let i = 0; i < n; i += 3) {
+      const t = [0, 1, 2].map((c) => (x ? x.getX(i + c) : i + c));
+      if (!t.every(under)) for (const c of t) I.push(o + c);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -1147,6 +1162,18 @@ export const bodyOf = (def: CharDef, far: boolean): [number, Dressed | undefined
     i = D.findIndex((d) => /_body/.test(([d.mat].flat()[0] as THREE.Material).name));
   return [i, D[i]];
 };
+/** The points of a jacket cut from another man, on the bones of this body. */
+function onto(geo: THREE.BufferGeometry, from: MeshDef, theirs: CharDef, own: MeshDef, def: CharDef) {
+  const num = new Map(own.joints.map((j, i) => [def.bones[j].name, i])),
+    to = from.joints.map((j) => num.get(theirs.bones[j].name) ?? 0),
+    pel = from.joints.findIndex((j) => theirs.bones[j].name === 'Bip01_Pelvis'),
+    M = own.inv[to[pel]].clone().invert().multiply(from.inv[pel]),
+    g = geo.clone(),
+    si = g.attributes.skinIndex;
+  for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) si.setComponent(i, c, to[si.getComponent(i, c)]);
+  g.attributes.position.applyMatrix4(M);
+  return g;
+}
 /** Has the jacket for this body sewn, for a woman also the long coat (she wears the short one when she sits). Call it and wait before Rig.warm(). */
 export async function coats(def: CharDef, lady = false) {
   await Promise.all(
@@ -1156,7 +1183,11 @@ export async function coats(def: CharDef, lady = false) {
       return own
         ? (lady ? [true, false] : [false]).map(
             (long) =>
-              ((own.sewing ??= {})[cutOf(long)] ??= jacket(own, CLOTH, long, shawl).then((d) => {
+              ((own.sewing ??= {})[cutOf(long)] ??= jacket(own, CLOTH, long, shawl).then(async (d) => {
+                const other = d && !far ? await def.whole?.() : undefined,
+                  from = other && bodyOf(other, false)[1],
+                  cut = from && (await jacket(from, CLOTH, long, shawl));
+                if (d && cut) d.geo = onto(cut.geo, from, other, own, def);
                 if (d && !far) thin(d);
                 (own.coats ??= {})[cutOf(long)] = d;
               })),
