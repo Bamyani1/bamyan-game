@@ -183,7 +183,7 @@ const lady = (n: string, kind: Part['kind']) => (kind === 'body' ? /^(woman_[ab]
 /** What a piece of cloth is: 1 a hat with the loose end of a turban, 2 the sewn hem of a scarf, 3 a shawl, 4 a winter coat. */
 const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_shawl$/.test(n) ? 3 : /^(woman|w_).*_opacity/.test(n) ? 2 : 0);
 /** What it is made of: 1 wool, 0 cotton, -1 glass or metal, which shines as its file says. A new piece is known by the end of its name. */
-const stuff = (m: THREE.MeshStandardMaterial) =>
+export const stuff = (m: THREE.MeshStandardMaterial) =>
   /_(ring|equipment)|^g_/.test(m.name) ? -1 : /_(vest|coat|shawl|cowl)|^winter_jacket/.test(m.name) || PAKOL.test(m.name) ? 1 : 0;
 const PAKOL = /^(h_beard|man_c)_hat/;
 /** Skin, cloth and hair of a person on top of the painted textures. Clones need this again. */
@@ -279,6 +279,11 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       s.vertexShader = s.vertexShader.replace(
         '#include <project_vertex>',
         '#include <project_vertex>\n#ifdef USE_SKINNING\n/* the hem of the scarf lies on the sleeves, it does not sink into them */\nif (pLady > 0.5) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.08 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\n#endif',
+      );
+    if (p.far)
+      s.vertexShader = s.vertexShader.replace(
+        '#include <skinnormal_vertex>',
+        '#include <skinnormal_vertex>\n/* the turned-in edge of a hem looks at the ground and darkened the whole cloth above it, see crowdGeo() */ if ((aBd.w < 0.5 || abs(aBd.w - 3.0) < 0.5) && objectNormal.y < -0.15) objectNormal = normalize(vec3(objectNormal.x, -0.15, objectNormal.z));',
       );
     if (p.kind === 'cloth')
       s.vertexShader = s.vertexShader.replace(

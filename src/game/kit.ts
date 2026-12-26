@@ -347,7 +347,8 @@ export function phone() {
 }
 const _h = new THREE.Vector3(),
   _r = new THREE.Vector3(),
-  /** the elbow of a hand at the mouth */ LOW = new THREE.Vector3(-0.42, -0.9, 0.05).normalize();
+  /** the elbow of a hand at the mouth */ LOW = new THREE.Vector3(-0.42, -0.9, 0.05).normalize(),
+  /** and at the ear */ EAR = new THREE.Vector3(-0.5, -0.8, 0.3).normalize();
 const soft = (k: number) => k * k * (3 - 2 * k);
 type Posed = {
   root: THREE.Object3D;
@@ -409,7 +410,8 @@ export class Raise {
       p.f.set(0.1, 0.9, -0.3).normalize();
       p.n.set(1, 0, 0.1).normalize();
       p.grip = 0.5;
-      r.elbows = 0.95 * k; /* down, not out to the side */
+      r.elbows = 0.95 * k;
+      /* down, not out to the side; it doesn't follow the swing of a run */ p.elbow = EAR;
     }
   }
   private lay(r: Rig) {

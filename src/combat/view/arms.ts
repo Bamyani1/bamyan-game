@@ -254,6 +254,8 @@ export class Arms {
     P[1] -= 0.012 * arc;
     P[5] += 3.5 * arc;
     P[3] += 1.6 * arc;
+    const W = this.view.work;
+    if (W && this.take.clip === 'bolt') mix(W.pose, s * soft(clamp((this.take.t - W.from) / 0.2)) * soft(clamp((W.to - this.take.t) / 0.26)));
     mix(LOAD, this.tend.x * (1 - r));
     mix(SPRINT, r);
     mix(WALL, w * (1 - 0.35 * r));

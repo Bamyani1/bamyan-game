@@ -3,12 +3,15 @@ import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import { rank } from '../../../../actors/people';
 import { combat } from '../../../../combat';
+import { places } from '../../../../combat/calls';
+import { bark } from '../../../../ui/bark';
 import type { Run, Step } from '../../../run';
 import { Glow } from '../../glow';
 import { Man, Squad } from '../../guards';
 import type { Light } from '../../lights';
 import { flat, Noise } from '../../noise';
 import { LANE, MEN } from './place';
+import { ready as readyDoor } from './door_cast';
 import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
 import { hardy } from './lane_fists';
@@ -83,6 +86,9 @@ async function fight(m: Run, l: Lane) {
     struck = true;
     g.audio.music('chase');
   };
+  const shout = (t: string, k = S.alive[0]) => k && bark(g, k.n as Person, t);
+  /* so that they can name it */ places([{ at: [LAMP.x, LAMP.z], r: 6, name: 'truck' }]);
+  m.after(() => places([]), true);
   /** They know that he is there. */
   const found = () => {
     if (known >= 0) return;
@@ -98,7 +104,8 @@ async function fight(m: Run, l: Lane) {
   n.lights.onCut = () => {
     if (known >= 0) return;
     g.ui.hush();
-    chat(m, MEN_SAY.dark, MEN_SAY.look);
+    shout(MEN_SAY.dark);
+    chat(m, MEN_SAY.look);
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
@@ -140,7 +147,7 @@ async function fight(m: Run, l: Lane) {
     W.onNoise((_, _loud, by) => {
       if (by !== W.me || heard || known >= 0 || lamp.cut) return;
       heard = true;
-      chat(m, MEN_SAY.shot);
+      shout(MEN_SAY.shot);
     }),
     true,
   );
@@ -171,6 +178,7 @@ async function fight(m: Run, l: Lane) {
     if (!holds && !held) crept = P.crouching;
     if (holds !== held) {
       held = holds;
+      /* a hand on his mouth */ if (holds) g.ui.hush();
       /* he goes on as low as he came */ if (!holds && !S.angry && P.state === 'foot') P.crouching = crept;
       for (const k of S.alive) if (!k.n.caught && !k.head?.awake) k.s.rest(holds);
     }
@@ -192,12 +200,12 @@ async function fight(m: Run, l: Lane) {
       if (k && (weak || both > PAIR) && flat(k.pos, P.position) < 12) {
         dog = k;
         void n.dog.seize(k.n).then(() => n.dog.heel());
-        chat(m, MEN_SAY.dog);
+        shout(MEN_SAY.dog, k);
       }
     }
     glow.begin();
     if (known < 0) noise.draw(glow);
-    S.draw(glow);
+    /* a man in his grip has let go of his torch */ for (const k of S.men) if (!k.n.caught) k.draw(glow);
     glow.end();
   });
   await m.until(() => !S.alive.length);
@@ -236,8 +244,9 @@ export const gate: Step = {
     arm(m);
   },
   enter: async (m) => {
-    const n = await begin(m),
-      g = m.g,
+    const n = await begin(m);
+    /* they stand behind the closed door from now on */ readyDoor(m);
+    const g = m.g,
       P = g.player,
       l = ready(m),
       calm = () => !l.squad.angry,

@@ -1459,7 +1459,7 @@ export class Rig {
         o.x = o.px - wx;
         o.z = o.pz - wz;
         const d = Math.hypot(o.x, o.z);
-        if (d > 0.2) {
+        if (d > (T.leads ? 0.3 : 0.2)) {
           o.on = false;
           o.lost = true;
           if (d > 0.6) o.x = o.z = 0;

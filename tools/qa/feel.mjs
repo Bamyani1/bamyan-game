@@ -4,12 +4,14 @@
 //   race/race         45 seconds of one step of a chapter two mission (mission/step), played by its bot from chapter2.mjs
 //   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
 //   --twice           every scene twice, and which numbers of the two are more than a tenth apart
+//   --cost            the mission is stopped every 12 seconds and each part of the picture is switched off in turn, as in cost.mjs: what the chip works for just there. Its table of pictures a second means nothing then
 //   --look            a picture every 5 seconds: to see what was measured, never while measuring
 //   --out dir         raw frames of every scene, default work/feel
 //   --save file.json  the summary, to compare a later version with
 //   --against file    prints the change against an earlier summary
 //   --versus dir      a folder with an older built game (dist): every scene is played with that one and with this one in turn, old new new old, so that a warm computer is no excuse
 //   --build dir       plays this finished build instead of making a new one
+//   --size 1920x1080@1  another screen
 //   --secs n          shorter scenes
 //   --profile         a readable build and a sampling profiler: names the functions behind the slowest frames (its own times are a little higher); the .cpuprofile file opens in Chrome
 //   --headed          a real window instead of a hidden one
@@ -33,8 +35,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..'),
   has = (k) => av.includes(k);
 const OUT = path.resolve(opt('--out', path.join(ROOT, 'work/feel'))),
   PROFILE = has('--profile'),
-  W = 1440,
-  H = 812;
+  [W, H, DPR] = opt('--size', '1440x812@2').split(/[x@]/).map(Number);
 const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
   /* the same walk at another hour */ HOURS = { dusk: 18.55, night: 20.5, thursday: 16 },
   onFoot = (s) => s === 'walk' || s === 'occupied' || s in HOURS,
@@ -64,7 +65,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
   /* a mission of Sangar, whole or one step */ tale = (s) => /^s\d\d_[a-z]+(\/[a-z_]+)?$/.test(s),
   own = (s) => s in BATTLE || s in FLY || s in START || s === 'wolf' || s === 'nowolf',
   pick = av.flatMap((a, i) =>
-    /* the value of an option is no scene */ !/^--(build|versus|bots|against|secs|out|save)$/.test(av[i - 1] ?? '') &&
+    /* the value of an option is no scene */ !/^--(build|versus|bots|against|secs|out|save|size)$/.test(av[i - 1] ?? '') &&
     (a === 'battle' || ALL.includes(a) || a in MORE || a in HOURS || a === 'buggy' || own(a) || tale(a) || /^[a-z]+\/[a-z]+$/.test(a))
       ? a === 'battle'
         ? ['people100', 'battle10', 'battle20', 'battle30']
@@ -75,7 +76,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
 const MAC = process.platform === 'darwin';
 fs.mkdirSync(OUT, { recursive: true });
 const made = opt('--build'),
-  dist = made ? path.resolve(made) : path.join(OUT, PROFILE ? 'dist-readable' : 'dist');
+  dist = made ? path.resolve(made) : path.join(ROOT, 'work/feel', PROFILE ? 'dist-readable' : 'dist');
 const free = await alone('Make the game feel smooth: feel.mjs', av.includes('--versus') ? 0.35 : 0.13); // other test browsers wait, and the build below doesn't spoil a measurement of theirs
 if (!made) await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true, minify: PROFILE ? false : undefined } });
 const VS = opt('--versus'),
@@ -224,7 +225,10 @@ function recorder() {
       if (R.tale) {
         const r = g.missions.run;
         f.step = !r || r.mission.id !== R.tale ? '-' : r.over ? 'end' : r.mission.steps[r.step].id;
-        f.hid = +(document.querySelector('.b-fade')?.style.opacity || 0) > 0.95 || g.ui.blocking;
+        const e = document.querySelector('.b-fade')?.style,
+          to = +(e?.opacity || 0) > 0.95;
+        if (to !== R.to) [R.to, R.at] = [to, t + (to ? 1000 * parseFloat(e.transition.split(' ')[1] || 0) : 0)];
+        /* wholly black, or a menu before it */ f.hid = (to && t >= R.at) || g.ui.blocking;
         f.scene = !!document.querySelector('.b-lb');
       }
       R.f.push(f);
@@ -635,8 +639,86 @@ async function robot(id) {
       .replace(/await import\('[^']*route\.ts'\)/, '{ DIGY: 0, line: [] }');
   return `(() => { ${turn} (${part('inject')})(); (${soft(own.bots.toString())})(); void (${auto})(); })()`;
 }
+/** In the page, the game stopped: the same picture again and again, whole and with one part left out. */
+function costs() {
+  const g = window.__game,
+    e = g.engine,
+    r = g.missions.run;
+  if (!r || r.over || g.ui.blocking || g.paused || +(document.querySelector('.b-fade')?.style.opacity || 0) > 0) return null;
+  const gl = e.renderer.getContext(),
+    px = new Uint8Array(4),
+    S = g.scene,
+    sm = e.renderer.shadowMap,
+    P = e.composer.passes,
+    was = e.scale,
+    dyn = e.dynamic;
+  g.paused = true;
+  e.dynamic = false;
+  const size = (k) => () => {
+      e.scale = k;
+      e.resize();
+    },
+    time = (k = 6) => {
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const a = performance.now();
+      for (let i = 0; i < k; i++) e.render(0.0167);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return (performance.now() - a) / k;
+    },
+    hide = (l) => {
+      const o = l.filter((x) => x.visible);
+      return [() => o.forEach((x) => (x.visible = false)), () => o.forEach((x) => (x.visible = true))];
+    };
+  size(1)();
+  const T = {
+    'picture at 85 %': [size(0.85), size(1)],
+    'shadow maps': [() => (sm.autoUpdate = false), () => (sm.autoUpdate = true)],
+    'contact shade': [() => (e.ao.enabled = false), () => (e.ao.enabled = true)],
+  };
+  const kind = (o) =>
+      /^npc/.test(o.name) || o.name === 'throng' ? 'people' : /^veh/.test(o.name) ? 'cars' : o.name.replace(/[ :_]?-?\d+/g, '') || 'things without a name',
+    kinds = {};
+  for (const o of S.children) if (o.visible && !o.isLight && !o.isCamera) (kinds[kind(o)] ??= []).push(o);
+  for (const [k, l] of Object.entries(kinds)) T['without ' + k] = hide(l);
+  const all = [];
+  S.traverse((o) => o.isMesh && all.push(o));
+  T['without far trees'] = hide(all.filter((o) => o.name.startsWith('far_') && o.name !== 'far_houses'));
+  T['without see-through things'] = hide(all.filter((o) => [o.material].flat().some((m) => m.transparent)));
+  time(12);
+  const out = {},
+    base = [];
+  for (const [k, [on, off]] of Object.entries(T)) {
+    const a = time();
+    on();
+    time(2);
+    const v = time();
+    off();
+    time(2);
+    const c = time();
+    base.push(a, c);
+    out[k] = (a + c) / 2 - v;
+  }
+  size(was)();
+  e.dynamic = dyn;
+  g.paused = false;
+  base.sort((x, y) => x - y);
+  let lamps = 0;
+  S.traverseVisible((o) => (o.isPointLight || o.isSpotLight) && o.intensity > 0 && lamps++);
+  const i = e.renderer.info.render,
+    p = g.player.position;
+  return {
+    step: r.mission.steps[r.step].id,
+    at: [p.x, p.z].map(Math.round),
+    full: base[base.length >> 1],
+    out,
+    calls: i.calls,
+    tris: i.triangles,
+    lamps,
+    passes: P.filter((x) => x.enabled).length,
+  };
+}
 const line = (k, o) =>
-  `  ${k.padEnd(9)} ${String(o.secs).padStart(6)} s ${String(o.fps).padStart(5)} fps, over 25 ms ${String(r1((100 * o.late) / Math.max(1, o.n))).padStart(4)} %, over 50 ms ${String(o.over50).padStart(3)}, longest ${String(o.frame.max).padStart(6)} ms, chip ${o.gpu.mid}/${o.gpu.p99}, script ${o.cpu.mid}/${o.cpu.p99}, size ${o.scale} % (least ${o.minScale}), ${o.calls.mid} calls, ${o.tris} M triangles`;
+  `  ${k.padEnd(9)} ${String(o.secs).padStart(6)} s ${String(o.fps).padStart(5)} fps, over 25 ms ${String(r1((100 * o.late) / Math.max(1, o.n))).padStart(4)} %, over 50 ms ${String(o.over50).padStart(3)}, longest ${String(o.frame.max).padStart(6)} ms, chip busy ${o.busy}, with waiting ${o.gpu.mid}/${o.gpu.p99}, script ${o.cpu.mid}/${o.cpu.p99}, size ${o.scale} % (least ${o.minScale}), ${o.calls.mid} calls, ${o.tris} M triangles`;
 
 /** What macOS notes down: how long every program has kept the graphics chip busy, in ms. The chip times above also hold the waiting. */
 const chip = () =>
@@ -789,10 +871,24 @@ async function story(p, id, only, sid) {
   const t0 = Date.now(),
     most = Math.min(SECS === 99 ? 600 : SECS, 900) * 1000;
   let end = false,
-    n = 0;
+    n = 0,
+    next = 9;
   while (!end && Date.now() - t0 < most) {
     await p.waitForTimeout(has('--look') ? 5000 : 1000);
     if (has('--look')) await p.screenshot({ path: file(`-${String(++n).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 60, scale: 'css' });
+    if (has('--cost') && ++n >= next) {
+      const c = await p.evaluate(costs);
+      next = n + (c ? 12 : 1);
+      if (c)
+        console.log(
+          `${c.step} at ${c.at}: ${r1(c.full)} ms a whole picture, ${c.calls} calls, ${r1(c.tris / 1e6)} M triangles, ${c.lamps} lamps. Saved ` +
+            Object.entries(c.out)
+              .filter(([, v]) => Math.abs(v) > 0.25)
+              .sort((a, b) => b[1] - a[1])
+              .map(([k, v]) => `${k} ${r1(v)}`)
+              .join(', '),
+        );
+    }
     end = await p.evaluate(
       ([id, only]) => {
         const r = __game.missions.run,
@@ -817,6 +913,10 @@ async function story(p, id, only, sid) {
     fs.writeFileSync(file('.cpuprofile'), JSON.stringify(profile));
     fs.writeFileSync(file('-blame.json'), JSON.stringify(blame(profile, { frames: got.f, clock: { page: page0, prof: profile.startTime } }), null, 1));
   }
+  /* what goes to the chip in every other picture causes no halt */ const often = new Map();
+  for (const x of got.f) for (const k of new Set(x.who)) often.set(k, (often.get(k) ?? 0) + 1);
+  for (const x of got.f) if (x.who) x.who = x.who.filter((k) => often.get(k) < got.f.length / 5);
+  const always = [...often].filter(([, c]) => c >= got.f.length / 5).map(([k]) => k);
   const open = got.f.filter((x) => !x.hid && x.step !== '-'),
     T = got.f[0].t,
     o = sum(open, got.long, T),
@@ -827,6 +927,22 @@ async function story(p, id, only, sid) {
     .filter(([, v]) => v > 0.5)
     .map(([k, v]) => `${k} ${Math.round(v)} %`)
     .join(', ');
+  /* what the chip really worked, waiting left out */ const work = (F) => {
+    let ms = 0,
+      count = 0,
+      from = 0;
+    for (const x of use) {
+      const inside = (q) => q.t - T >= from * 1000 && q.t - T < x.s * 1000,
+        l = F.filter(inside).length;
+      if (l) {
+        ms += (x.game * l) / got.f.filter(inside).length;
+        count += l;
+      }
+      from = x.s;
+    }
+    return r1(ms / Math.max(1, count));
+  };
+  o.busy = work(open);
   o.passed = got.passed;
   o.fails = got.fails;
   o.helped = got.tele.length;
@@ -840,13 +956,17 @@ async function story(p, id, only, sid) {
       ),
     ]),
   );
+  for (const [k, v] of Object.entries(o.steps)) v.busy = work(open.filter((x) => x.step === k));
   const dark = got.f.filter((x) => x.hid);
   o.dark = { longest: r1(Math.max(0, ...dark.map((x) => x.dt))), over50: dark.filter((x) => x.dt > 50).length };
   console.log(
     `\n${sid}: ${only ? 'stopped at ' + got.at : got.passed ? 'played to the end' : 'NOT played to the end, stopped at ' + got.at}, lost ${got.fails.length} times, helped ${got.tele.length} times${got.err ? ', robot: ' + got.err : ''}${o.others ? '; other programs on the chip: ' + o.others : ''}; chip ${got.gpu ? 'measured' : 'NOT measured here'}; milliseconds are middle/worst 1 %`,
   );
   for (const [k, v] of Object.entries(o.steps)) console.log(line(k, v));
-  console.log(line('all', o) + `\n  behind the black picture: ${o.dark.over50} over 50 ms, longest ${o.dark.longest} ms`);
+  console.log(
+    line('all', o) +
+      `\n  behind the black picture: ${o.dark.over50} over 50 ms, longest ${o.dark.longest} ms${always.length ? '\n  sent again and again: ' + always.join('; ') : ''}`,
+  );
   const halts = open.map((x) => [x, got.f[got.f.indexOf(x) - 1]]).filter(([x]) => x.dt > 50);
   o.halts = halts.map(([x, q]) => ({
     step: x.step,
@@ -856,7 +976,8 @@ async function story(p, id, only, sid) {
     scene: x.scene,
     why: why(x, q),
   }));
-  for (const h of o.halts) console.log(`  ${String(h.ms).padStart(6)} ms ${h.step} at ${h.s} s (${h.at})${h.scene ? ' in a scene' : ''}: ${h.why}`);
+  for (const h of o.halts.length > 40 ? [...o.halts].sort((a, b) => b.ms - a.ms).slice(0, 40) : o.halts)
+    console.log(`  ${String(h.ms).padStart(6)} ms ${h.step} at ${h.s} s (${h.at})${h.scene ? ' in a scene' : ''}: ${h.why}`);
   return o;
 }
 
@@ -865,7 +986,7 @@ const res = {
   power: process.platform === 'darwin' ? (execFileSync('pmset', ['-g', 'batt'], { encoding: 'utf8' }).match(/'(.*)'/)?.[1] ?? '') : '',
   others: +os.loadavg()[0].toFixed(1),
   commit: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(),
-  size: `${W}x${H}@2x, high`,
+  size: `${W}x${H}@${DPR}x, high`,
   scenes: {},
 };
 let b;
@@ -887,7 +1008,7 @@ try {
         : [[s, url, '']],
   )) {
     const sid = s + tag;
-    const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 }),
+    const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR }),
       p = await ctx.newPage(),
       bad = new Set();
     p.on('pageerror', (e) => bad.add(e.message));
@@ -909,7 +1030,7 @@ try {
     });
     const t0 = Date.now();
     await p.goto(base + (s === 'load' || (tale(s) && !s.includes('/')) ? '/' : tale(s) ? '/?qa' : s.includes('/') ? '/?qa' : '/?qa&' + (START[s] ?? 't=10')));
-    await p.waitForFunction('window.__ready', null, { timeout: 150000 });
+    await p.waitForFunction('window.__ready', null, { timeout: 400000 /* minutes on GitHub's Macs */ });
     const ready = (Date.now() - t0) / 1000;
     if (s === 'load') {
       const freeze = await p.evaluate(() => performance.getEntriesByType('resource').reduce((n, e) => n + e.encodedBodySize, 0) / 1e6);
