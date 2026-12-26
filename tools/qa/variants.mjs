@@ -1,4 +1,4 @@
-// What the parts of a surface's shader cost: node tools/qa/variants.mjs [terrain ...] [--t 1] [--rounds 6]   needs a graphics chip and a computer that does nothing else
+// What the parts of a surface's shader cost: node tools/qa/variants.mjs [terrain ...] [--t 1] [--rounds 6] [--places yard,road]   needs a graphics chip and a computer that does nothing else
 // Draws the same place with the surface as it is and with one part of its shader left out, in turn, so a warm chip changes nothing.
 import path from 'path';
 import { build, preview } from 'vite';
@@ -12,6 +12,7 @@ const { launch, alone } = await import('./browser.mjs'),
   },
   hour = opt('--t', '1'),
   rounds = +opt('--rounds', '6'),
+  where = opt('--places', 'yard,path,road,river,bazaar').split(','),
   names = process.argv.slice(2).length ? process.argv.slice(2) : ['terrain'];
 /** where mission one goes: x, height over the ground, z, then what the eye looks at */
 const PLACES = {
@@ -34,7 +35,7 @@ try {
   p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 600)));
   await p.goto(`${url}/?qa&t=${hour}&cam=${PLACES.yard}`);
   await p.waitForFunction('window.__ready', null, { timeout: 300000 });
-  for (const [place, cam] of Object.entries(PLACES)) {
+  for (const [place, cam] of Object.entries(PLACES).filter(([k]) => where.includes(k))) {
     await p.evaluate((c) => {
       const g = window.__game;
       g.paused = false;
@@ -114,10 +115,32 @@ async function measure([name, rounds]) {
       return a < 0 || z < 0 ? s : s.slice(0, a) + 'vec3 tn=vec3(0.,1.,0.); diffuseColor.rgb*=vec3(.3,.25,.2); gR=.9; gAO=1.; gN=tn;' + s.slice(end + 1);
     };
     T['its own look, only light and fog stay'] = other('look', cut);
+    const swap = (a, b) => (s) => s.replace(a, b),
+      fn = (head, body) => (s) => {
+        const i = s.indexOf(head);
+        return i < 0 ? s : s.slice(0, i + head.length) + body + s.slice(i + head.length);
+      };
     T.rock = other('rock', off('if(rock>.02)'));
     T.fields = other('fields', off('if(f1>.02)'));
     T['stones, mud and tracks of open ground'] = other('open', off('if(open_>.05)'));
-    T['no look under the roads'] = other('under', (s) => s.replace('if(((b>>(c.x&7))&1)==1)', 'if(false)'));
+    T['no look under the roads'] = other('under', swap('if(((b>>(c.x&7))&1)==1)', 'if(false)'));
+    T['pictures of all layers'] = other(
+      'lay',
+      fn(
+        'void lay(int i, vec2 p, float far, float w, inout vec4 c, inout vec4 n, inout float tw){',
+        ' if(w<.02) return; c+=vec4(uAvg[i],.8)*w; n+=vec4(.5,.5,1.,1.)*w; tw+=w; return;',
+      ),
+    );
+    T['every layer once, not at two sizes'] = other('once', (s) =>
+      s.replace(
+        'vec4 b=texture(tCol,vec3(q.yx*.137+.3,i)), a=vec4(uAvg[i],b.a), mb=texture(tNor,vec3(q*.137+.3,i)), ma=vec4(.5,.5,1.,mb.a);',
+        'vec4 b=vec4(uAvg[i],.8), a=b, mb=vec4(.5,.5,1.,1.), ma=mb;',
+      ),
+    );
+    T['all noise'] = other('ns', fn('float ns(vec2 p){', ' return .5;'));
+    T['all pebbles'] = other('pebble', fn('vec4 pebble(vec2 p, float dens){', ' return vec4(0.);'));
+    T.gullies = other('hill', off('if(hill>.01)'));
+    T['edges of the plots'] = other('edge', off('if(A.r>.29)'));
     const at = mats[0].userData.maps,
       x = gl.getExtension('EXT_texture_filter_anisotropic'),
       slant = (k) => () => {
@@ -133,7 +156,7 @@ async function measure([name, rounds]) {
   g.paused = true;
   /* every shader is made before the clock runs */ for (const [k, [on, back]] of Object.entries(T)) {
     on();
-    const late = () => list.filter(([o]) => o.visible && o.gateOk !== o.material).length;
+    const late = () => list.filter(([o]) => o.visible && o.gateAsked && o.gateOk !== o.material).length;
     for (let i = 0; i < 400 && (i < 5 || late()); i++) {
       e.render(0.0167);
       await nap(100);
