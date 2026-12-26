@@ -148,6 +148,14 @@ export function trial(place: Place, space: Space, o: Trial): Result {
     dead: number | null = null,
     won: number | null = null,
     reached: number | null = null;
+  /** He is there: his own head takes over. */
+  const free = (m: (typeof men)[number]) => {
+    if (m.on) return;
+    m.on = true;
+    if (!m.n.alive) return;
+    m.n.rest(false);
+    s.minds.alarm();
+  };
   while (s.t < LAST) {
     const i = begun.length,
       up = men.filter((m) => m.n.alive),
@@ -162,30 +170,22 @@ export function trial(place: Place, space: Space, o: Trial): Result {
       const from = o.there ? [] : q.who.from,
         [X, Z] = from[0] ?? q.who.at,
         n = s.grunt('them', X, Z, 'ak', `${W[q.w].id}${q.k + 1}`, { squad: 'all' }),
-        m = { n, w: q.w, on: false },
-        free = () => {
-          if (m.on) return;
-          m.on = true;
-          if (!n.alive) return;
-          n.rest(false);
-          s.minds.alarm();
-        };
+        m = { n, w: q.w, on: false };
       n.grenades = 0;
       n.yaw = Math.atan2(x - X, z - Z);
       men.push(m);
       if (!from.length) {
-        free();
+        free(m);
         continue;
       }
       n.rest(true);
-      void n
-        .go(
-          [...from.slice(1), q.who.at].map(([x, z]) => ({ x, z })),
-          { run: true },
-        )
-        .then(free);
+      void n.go(
+        [...from.slice(1), q.who.at].map(([x, z]) => ({ x, z })),
+        { run: true },
+      );
     }
     s.step(DT, (dt) => me.alive && play(dt));
+    for (const m of men) if (!m.on && !m.n.moving) free(m);
     most = Math.max(most, s.minds.fair.aiming(me));
     if (++frame % 6 === 0) {
       const live = men.filter((m) => m.n.alive && m.on).map((m) => m.n);

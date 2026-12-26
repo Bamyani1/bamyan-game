@@ -15,6 +15,11 @@ const COVER: Cover[] = [
   /* up to the flat roof, its edge is at 3.73 m */ { kind: 'stone', at: [243.1, -216.4], yaw: 0, half: [0.75, 0.5, 0.78] },
   { kind: 'stone', at: [243.1, -218], yaw: 0, half: [0.75, 1, 0.78] },
 ];
+/** The two pickups with their searchlights, dark or not (SITES in night.ts). */
+const PICKUPS: Cover[] = [
+  { kind: 'car', at: [239, -262], yaw: -1.62, half: [0.95, 0.85, 2.6] },
+  { kind: 'car', at: [291.5, -239.5], yaw: -1.6, half: [0.95, 0.85, 2.6] },
+];
 const LAMPS: Lamp[] = [
   { at: [226.6, -225.2], y: 3.3 },
   { at: [216.6, -223.6], y: 3.2 },
@@ -41,7 +46,7 @@ const EAST: Wave = {
   t: 4,
   when: 1,
   most: 30,
-  men: [run('sergeant', [286, -237], [296.5, -236.4]), run('soldier', [287, -238.5], [297, -239.5])],
+  men: [run('sergeant', [286, -237], [296.5, -236.4]), run('soldier', [287, -238.5], [297.5, -238], [295, -237.2], [288.4, -237.2])],
 };
 const S1 = run('raider', [241.8, -211], [250.5, -210.6]),
   S2 = run('raider', [241.8, -209.4], [252, -210.4]);
@@ -54,6 +59,7 @@ const post = (id: string, waves: Wave[]): Space => ({
   crate: { at: [253.6, -239.4], yaw: 0.13 },
   stand: [252.6, -238.2],
   cover: COVER,
+  there: PICKUPS,
   lamps: LAMPS,
   rules: RULES,
   waves,
