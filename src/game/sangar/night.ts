@@ -123,6 +123,8 @@ const ROAD: Partial<Rules> = { sight: 14, hunt: 11, miss: 6, most: 3, react: 0.6
     [2.5, { hit: 3.6, harm: 0.6, gap: 0.5 }],
     [4.8, { hit: 3.6, harm: 1, gap: 0.35 }],
   ],
+  /** who has only run on past them for so many seconds, in sight or not: they have his pace now */ LONG = 6,
+  PACED: Partial<Rules> = { hit: 6, harm: 1.2, gap: 0.3 },
   /** s after a light has found him in which he can still creep out of it before they all come */ GRACE = 9,
   /** metres within which everybody hears an alarm */ HEARD = 85,
   /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
@@ -159,7 +161,7 @@ export class Night {
   struck: 'truck' | 'man' | null = null;
   private howT = -99;
   private rules: Partial<Rules> = { ...ROAD, ...HEAT[0][1] };
-  private heat = { t: 0, i: 0, ran: -9 };
+  private heat = { t: 0, i: 0, ran: -9, far: 0 };
   /** men who have nothing to do until somebody calls, and their pickup */ idle = new Map<Man, string>();
   private stood: { q: Man; till: number }[] = [];
   /** where he was set down; null: he has set off */ private from: { x: number; z: number } | null = { x: 1e9, z: 0 };
@@ -463,11 +465,12 @@ export class Night {
         now - h.ran < 1.5,
       seen = this.squad.angry && this.squad.alive.some((q) => q.sees);
     h.t = !seen ? Math.max(0, h.t - dt * 3) : on ? Math.min(9, h.t + dt) : Math.min(h.t, HEAT[2][0]) + (h.t < HEAT[2][0] - 0.1 ? dt * 0.45 : -dt);
-    const i = HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0),
+    h.far = on && this.squad.angry ? h.far + dt : 0;
+    const i = h.far > LONG ? HEAT.length : HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0),
       most = on ? ROAD.most : 1;
     if (i === h.i && most === this.rules.most) return;
     h.i = i;
-    Object.assign(this.rules, HEAT[i][1], { most });
+    Object.assign(this.rules, HEAT[i]?.[1] ?? PACED, { most });
     this.squad['rule']();
   }
   /** Set down at a checkpoint nobody finds him until he sets off. */
