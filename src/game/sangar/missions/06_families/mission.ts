@@ -410,6 +410,7 @@ const FAMILIES: TaleMission = {
   needs: ['s05_cellars'],
   hint: HINT,
   heroes: ['jan', 'latif'],
+  first: 'latif',
   keys: [...GUN, ...CREEP.slice(-2)],
   warm: () => [...samples(), glowSample(), wall(), sack(), doorway(2)],
   steps: [
