@@ -10,7 +10,8 @@ export const AIM = {
   list: p('Take the list', 'It lay in the book, beside the page'),
   lift: p('The telephone is ringing', 'Lift the receiver'),
   down: p('Put the receiver down', 'He has hung up'),
-} as Record<'page' | 'tear' | 'list' | 'lift' | 'down', Goal>;
+  give: p(`Give ${MATE.name} the glasses back`, `They are his brother's`),
+} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'give', Goal>;
 export const ACT = {
   page: p('Read the book'),
   tear: p('Tear the page out'),
@@ -19,7 +20,15 @@ export const ACT = {
   down: p('Put it down'),
   book: p('Their book'),
   phone: p('Telephone'),
-} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'book' | 'phone', Pair>;
+  hide: p(`Hide ${TAKEN.name}'s glasses`),
+  give: p('Give them back'),
+  drink: p('Drink your tea'),
+} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'book' | 'phone' | 'hide' | 'give' | 'drink', Pair>;
+/** The visit in the tea house went wrong. */
+export const SPOILT = {
+  why: p('The soldier called the others.'),
+  tip: p('Stand still or walk slowly while he is there. He drinks his tea and goes.'),
+} as Record<'why' | 'tip', Pair>;
 /** The book of the post, in the hand of a guard who can't spell. */
 export const PAGE = {
   head: 'PRISONERS AND GOODS',
