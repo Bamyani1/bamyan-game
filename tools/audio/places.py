@@ -1,6 +1,7 @@
 """Sounds of places: water, wind, leaves, animals, the bazaar, work. Usage: python places.py <folder for the recordings> [names]. Missing recordings are fetched (places_sources.json)."""
 from field import *
 import field
+from scipy.signal import resample_poly
 SRC.update(json.load(open(HERE + '/places_sources.json')))
 
 
@@ -19,10 +20,10 @@ def span(k, a, sec, lo=60, hi=18000, ch=2):
     return np.stack([x, x], 1) if x.ndim == 1 else x
 
 
-def bed(name, L, lu, parts, xf=3, kbps=112, calm=0, ceil=-3):
-    """Recordings of places on top of each other, (piece, level in LUFS); calm: how far a louder second is brought back to the others."""
+def bed(name, L, lu, parts, xf=3, kbps=112, calm=0, ceil=-3, spot=False):
+    """Recordings of places on top of each other, (piece, level in LUFS); calm: how far a louder second is brought back to the others; spot: heard from one point, so one channel."""
     y = sum(x[:n(L + xf)] * db(g - lufs(x)) for x, g in parts); y = even(y, 1.2, calm) if calm else y
-    save(name, level(round_(y, L, xf), lu, ceil), loop=True, kbps=kbps)
+    y = round_(y, L, xf); save(name, level(y.mean(1) if spot else y, lu, ceil), loop=True, kbps=72 if spot else kbps)
 
 
 def voices(name, T, lu, lo, hi, kbps=80, clean=1.3, lead=.03, tail=.16, ceil=-3):
@@ -67,7 +68,7 @@ def pigeon():
 # ---------- the bazaar, dust ----------
 def bazaar():
     """The bazaar of Kokand under the open sky; behind it another lane of it, so that no sentence stands out."""
-    bed('bazaar', 44, -26.1, [(even(span('kokand', 354, 48, 110), .25, .4), 0), (even(span('kokand', 189, 48, 250), .3, .5)[:, ::-1], -7)], xf=4, calm=.35)
+    bed('bazaar', 36, -26.1, [(even(span('kokand', 354, 48, 110), .25, .4), 0), (even(span('kokand', 189, 48, 250), .3, .5)[:, ::-1], -7)], xf=4, calm=.35)
 def dust_hiss():
     """Sand and dry grass that a storm drives over open ground, without the rumble in the microphone."""
     x = span('mistral', 68, 40.2, 900); d = span('desert', 830, 40.2, 900); bed('dust_hiss', 36, -30, [(x, 0), (d, -5)], xf=4, calm=.25)
@@ -86,11 +87,11 @@ def thunder():
 
 def birds():
     """A morning in the fields: one skylark that does not stop singing on one side, sparrows in the hedge on the other, a village behind them."""
-    L = 48; lark = span('lark_a', 24, L + 4, 1500, 9000)[:, :1]; hedge = span('sparrow_c', 6, L + 4, 1200, 11000)[:, :1]; land = span('village', 2, L + 4, 900, 12000)
+    L = 36; lark = span('lark_a', 24, L + 4, 1500, 9000)[:, :1]; hedge = span('sparrow_c', 6, L + 4, 1200, 11000)[:, :1]; land = span('village', 2, L + 4, 900, 12000)
     near = lambda x, l, r, late: np.concatenate([x * l, np.concatenate([np.zeros((n(late), 1)), x[:len(x) - n(late)]]) * r], 1)  # the far ear hears it a little later
     bed('birds', L, -28.1, [(near(even(np.repeat(lark, 2, 1), 2, .4)[:, :1], 1, .45, .0004), -3), (near(hedge, .4, 1, .0004), 0), (land, -4)], xf=4)
 def wheat(): bed('wheat', 36, -28.3, [(span('wheatfield', 2, 40, 200), 0)], xf=4, calm=.4)
-def ditch(): bed('ditch', 34, -28, [(span('ditchwater', 14, 38, 150), 0)], xf=4, kbps=96)
+def ditch(): bed('ditch', 34, -28, [(span('ditchwater', 14, 38, 150), 0)], xf=4, spot=True)
 def rain_ground():
     """Heavy rain on a road and wet earth, open to the sky."""
     bed('rain_ground', 38, -24, [(span('downpour', 107, 42, 220), 0)], xf=4, calm=.5)
@@ -106,24 +107,128 @@ def wind_holes():
     bed('wind_holes', 24, -23.6, [(ears(a, b), 0), (even(w, 1, .5), -8)], xf=4, calm=.5)
 def kids_far():
     """Two playgrounds, one in each ear, so that no word stands out."""
-    a, b = span('kids_a', 4, 48, 220), span('kids_b', 1, 48, 220); s = ears(even(a, .6, .4), even(b, .6, .4)); bed('kids_far', 44, -26.5, [(s, 0), (s[:, ::-1], -7)], xf=4, kbps=80)
+    a, b = span('kids_a', 4, 48, 220), span('kids_b', 1, 48, 220); s = ears(even(a, .6, .4), even(b, .6, .4)); bed('kids_far', 32, -26.5, [(s, 0), (s[:, ::-1], -7)], xf=4, kbps=80)
 
 
-def fall_near(): bed('fall_near', 38, -23.7, [(span('fall_small', .5, 42, 90), 0)], xf=4)
-def fall_far(): bed('fall_far', 40, -23.4, [(span('fall_wide', 290, 44, 45, 12000), 0)], xf=4)
+def fall_near(): bed('fall_near', 28, -23.7, [(span('fall_small', .5, 42, 90), 0)], xf=4, spot=True)
+def fall_far(): bed('fall_far', 28, -23.4, [(span('fall_wide', 290, 44, 45, 12000), 0)], xf=4, spot=True)
 def lap():
     """Small waves on a quiet lake; the same shore half a minute later fills the pauses."""
-    bed('lap', 40, -26.9, [(even(span('lapping', 5, 44, 110), 1.5, .35), 0), (even(span('lapping', 84, 44, 110), 1.5, .35), 0)], xf=4, kbps=96)
+    bed('lap', 30, -26.9, [(even(span('lapping', 5, 44, 110), 1.5, .35), 0), (even(span('lapping', 84, 44, 110), 1.5, .35), 0)], xf=4, spot=True)
 
 
 def flock_bells():
     """A small flock that grazes, bells without a herder's calls; its second half stands behind the first."""
-    bed('flock_bells', 44, -26, [(even(span('col_flock', 3, 48, 180), 2, .4), 0), (even(span('col_flock', 55, 48, 180), 2, .4)[:, ::-1], -2)], xf=4)
+    bed('flock_bells', 36, -26, [(even(span('col_flock', 3, 48, 180), 2, .4), 0), (even(span('col_flock', 55, 48, 180), 2, .4)[:, ::-1], -2)], xf=4, spot=True)
+
+
+# ---------- work and food: each take one whole blow, found by its first moment ----------
+def blow(k, t, d, lo=70, hi=17000, clean=0, tail=.12, look=.1):
+    s = max(0, t - .4); x = band(load(get(k), 1, s, t + d + .5), lo, hi); x = gate(x, clean, .02) if clean else x; e = max(0, edge(x, t - s, look) - n(.002)); return fade(x[e:e + n(d)], .0015, tail)
+def blows(name, T, lu, kbps=80, ceil=-3, **o): put(name, [blow(*q, **o) for q in T], lu, [], ceil=ceil, kbps=kbps)
+
+
+def dough_pat(): blows('dough_pat', [('dough_punch', t, .3) for t in (2.08, 4.25, 5.11, 6.07, 6.98, 8, 10.69, 11.14, 12.38, 12.77, 13.76, .9)], -18.4, lo=60)
+def dough_slap(): blows('dough_slap', [('kneading', t, .42) for t in (3.57, 9.48, 15.28, 21.2, 27.15, 33.07, 39.14, 45.1, 56.92, 62.9, 69.02, 75.03)], -14.2, lo=50, clean=1, tail=.2)
+def hammer():
+    """Two smiths at one anvil, eleven times about three seconds as they struck. The old film has no high tones: a bare anvil gives them back, strike by strike."""
+    T = []; A = [blow('anvil_a', t, .3, 5000, 18000, tail=.2) for t in (.21, 2.38, 4.16, 5.73, 10.49, 12.15, 13.76, 15.43, 16.99, 18.67)]; A = [a / np.abs(a).max() for a in A]
+    for a, b in ((7.73, 10.46), (10.48, 13.7), (13.72, 16.92), (17.66, 20.36), (24.15, 26.98), (27, 30.28), (30.3, 33.44), (33.46, 36.21), (36.23, 39.42), (39.44, 42.33), (42.35, 45.38)):
+        x = blow('smiths', a, b - a, 90, 12000, clean=.8, tail=.25); e = np.sqrt(np.convolve(flt(x, 'high', 800) ** 2, np.ones(441) / 441, 'same')); d = e[441:] / (e[:-441] + .05 * e.max()); y = x.copy(); t = 0
+        while t < len(d) - n(.2):
+            if d[t] > 2.2: q = t + int(np.argmax(e[t:t + n(.05)])) - 220; h = .22 * e[q:q + n(.06)].max() * A[(t + len(T)) % 10]; q = max(q, 0); m = min(len(h), len(y) - q); y[q:q + m] += h[:m]; t = q + n(.18)
+            else: t += 1
+        T.append(fade(y, .0015, .25))
+    put('hammer', T, -13.6, [], ceil=-3, kbps=96)
+
+
+def sizzle(): bed('sizzle', 26, -25.8, [(span('frying', 6, 44, 180), 0)], xf=4, calm=.5, spot=True)
+def broom(): bed('broom', 21.35, -29.9, [(span('besom', 3.72, 21.5, 220), 0)], xf=.12, spot=True)
+def sheet():
+    """Thin sheet metal is lifted, bends and is put down."""
+    blows('sheet', [('tin_sheet', t, d) for t, d in ((3.07, 1.2), (3.61, 1), (7.09, .85), (8.94, .85), (9.82, 1.2), (11.86, 1.3), (13.76, .75), (18.3, 1.2))] + [('tin_cover', t, 1.1) for t in (.23, 1.48, 5.31)], -14, lo=110, tail=.35)
+def potatoes():
+    """Potatoes roll out of a sack: apples that fell one by one, close behind each other."""
+    P = [blow('apples', t, d, 70) for t, d in ((.35, .16), (2.1, .16), (3.62, .2), (4.71, .16), (6.79, .2), (8.3, .26), (10.15, .16), (11.5, .24), (13.37, .16))]; P = [q / rms(q, 0, .04) for q in P]; T = []
+    for i in range(8):
+        g = np.random.default_rng(210 + i); m = 9 + i % 4; at = np.sort(np.concatenate([[0], g.beta(1.2, 1.9, m - 1) * 1.15])); at = np.maximum.accumulate(at + np.arange(m) * .012); k = np.concatenate([g.permutation(9), g.permutation(9)])[:m]
+        T.append(fade(stack(*[(float(a), float(g.uniform(.35, 1)) * P[j]) for a, j in zip(at, k)]), .0015, .1))
+    put('potatoes', T, -14.5, [], ceil=-3, kbps=72)
+def sluice():
+    """The board of a sluice moves in its frame, and the water comes."""
+    T = []
+    for i, (t, w) in enumerate(((1.52, 2), (20.62, 12), (34, 22), (30.4, 32))):
+        d, q = blow('lock', t, .85, 110, 12000, tail=.3, look=.3), span('gate_water', w, 1.7, 130).mean(1); q = fade(q, .3, .7); T.append(fade(stack((0, d / rms(d, 0, .8)), (.4 + .04 * i, 1.1 * q / rms(q, .4, 1))), .002, .5))
+    put('sluice', T, -16.5, [], ceil=-3, kbps=96)
+def snips():
+    """The tinsmith's shears: big scissors, a little slower than they were, and the tin that trembles with each cut."""
+    T = []
+    for i, t in enumerate((3.69, 4.33, 5.01, 5.86, 6.62, 7.23, 8.53, 9.38, 10.26, 11.27)):
+        x = resample_poly(blow('shears', t, .72, 300, tail=.12), 5, 4); y = blow('tin_sheet', (14.94, 15.4, 16.55, 17.28, 18.31)[i % 5], .4, 350, tail=.25); T.append(fade(stack((0, x / np.abs(x).max()), (.02, .3 * y / np.abs(y).max())), .0015, .15))
+    put('snips', T, -20.5, [], ceil=-3, kbps=80)
+def coals(): bed('coals', 28, -33, [(span('charcoal', 69, 41, 420), 0)], ceil=-4, spot=True)
+def sewing(): bed('sewing', 30, -28.7, [(span('tailor', 7.5, 43, 130), 0)], calm=.3, spot=True)
+def spade():
+    """The blade goes in, and a second later the earth falls from it."""
+    T = []
+    for (a, i, d), (b, j, e) in zip((('dig_b', 3.52, .6), ('dig_a', .13, .5), ('dig_a', 3.7, .5), ('dig_b', 7.95, .6), ('dig_a', 12.12, .5), ('dig_a', 16.26, .5), ('dig_b', 12.1, .5), ('dig_b', 16.82, .5), ('dig_a', 20.33, .5), ('dig_b', 20.1, .5), ('dig_a', 24.3, .5), ('dig_b', 23.9, .5)),
+            (('dig_b', 5.23, .34), ('dig_a', .96, .4), ('dig_a', 5.42, .34), ('dig_b', 9.52, .34), ('dig_a', 13.82, .34), ('dig_a', 17.94, .34), ('dig_b', 13.4, .34), ('dig_b', 17.8, .34), ('dig_a', 21.91, .34), ('dig_b', 21.21, .34), ('dig_a', 9.77, .34), ('dig_b', 1.6, .3))):
+        x, y = blow(a, i, d), blow(b, j, e); T.append(fade(stack((0, x / np.abs(x).max()), (.8 + .03 * (len(T) % 4), .55 * y / np.abs(y).max())), .0015, .08))
+    put('spade', T, -12, [], ceil=-3, kbps=80)
+
+
+def pour():
+    """Tea into a glass, from the first drop until it is nearly full."""
+    put('pour', [blow(k, t, 2.9, 180, 17000, clean=c, tail=.5) for k, t, c in (('pour_a', .95, 0), ('pour_a', 9.6, 0), ('pour_b', 8.5, .8), ('pour_b', 11.2, .8), ('pour_a', 2.6, 0))], -21, [], ceil=-3, kbps=96)
+def glass_down(): blows('glass_down', [('cup', t, .4) for t in (3.95, 5.57, 10.12, 11.5, 12.79)] + [('cup_a', 1.94, .34), ('cup_b', 2.85, .4), ('cup_c', .22, .4), ('cup_d', .05, .4)], -17.6, lo=140, tail=.15)
+def bread_stack(): blows('bread_stack', [('bread_bag', .46, .5), ('bread_bag', 4.47, .5), ('bread_bag', 9.02, .4), ('bread', .26, .6)], -20.5, lo=60, tail=.2)
+
+
+def both(name, A, B, lu, g, at=.0, tail=.15, **o):
+    """Two real blows in one: the second a little later and quieter."""
+    T = [(blow(*a, **o), blow(*b, **o)) for a, b in zip(A, B)]; put(name, [fade(stack((0, x / np.abs(x).max()), (at, g * y / np.abs(y).max())), .0015, tail) for x, y in T], lu, [], ceil=-3, kbps=80)
+def sickle():
+    """A handful of stalks is cut through; behind it the sweep of a blade in a meadow."""
+    both('sickle', [('stalks', t, .42) for t in (1.7, 2.08, 2.42, 4.48, 6.6, 7.68, 9.5, 10.6, 11.7, 14.8, 18.86, 23.5)], [('scythe', t, .5) for t in (3.1, 6, 7.55, 8.95, 10.34, 11.8, 13.5, 15.2, 16.9, 18.2, 19.75, 21.6)], -16.8, .5, lo=220)
+def sheaf():
+    """A bundle of straw is pressed together, tied and set down."""
+    T = []
+    for i, (a, b) in enumerate(zip((2.38, 5.95, 9.86, 12.42, 15.36, 17.9, 20.44, 6.7), (11.95, 13.84, 14.56, 15.2, 19.58, 22.54, 24.02, 17.24))):
+        k, x, y, z = i % 3, blow('straw', a, .7, 90, tail=.25), blow('bundle', b, .4, 90), blow('bread_bag', (.46, 4.47, 9.02)[i % 3], .3, 60, 900)
+        T.append(fade(stack((0, x / np.abs(x).max()), (.06, .7 * y / np.abs(y).max()), (.05 + .01 * k, .7 * z / np.abs(z).max())), .0015, .2))
+    put('sheaf', T, -14, [], ceil=-3, kbps=80)
+def dishes(): blows('dishes', [('plates', t, .8) for t in (.61, 1.84, 3.63, 4.66, 5.52, 6.09, 8.03, 9.12, 10.78, 12.01, 12.94)], -19, lo=180, tail=.25)
+
+
+# ---------- rooms ----------
+def reel(): bed('reel', 13, -29.1, [(span('old_reel', .4, 14, 300, 16000), 0)], xf=1, spot=True)
+def tandoor():
+    """The fire in the clay oven: a low roar without cracks, and behind it the cracks of a wood fire, held down."""
+    bed('tandoor', 24, -26.5, [(ears(span('rumble', .5, 36, 40), span('rumble', 7, 36, 40)), 0), (even(span('stove_open', 60, 36, 150), .03, .7), -4)], xf=4, spot=True)
+def stove():
+    """The small iron stove of a room: single cracks, soft fire between them."""
+    bed('stove', 30, -31.5, [(even(span('stove_small', 3, 46, 80), .12, .6), 0), (span('stove_open', 8, 46, 80, 9000), -2)], xf=4, spot=True)
+def samovar():
+    """Water that simmers in metal on a hot stove, a few bubbles in it."""
+    bed('samovar', 24, -30, [(span('simmer', 40, 44, 110), 0), (span('bubbles', 8, 44, 150, 5000), -5)], xf=4, calm=.3, spot=True)
+def kite():
+    """A real kite at the sea, close by; the paper of a sheet in the wind over it."""
+    k = span('kite_sea', 5, 23, 260); k = k + 1.5 * flt(k, 'high', 1500, 1); bed('kite', 20, -28.3, [(even(k, .12, .6), 0), (even(span('paper_wind', 17, 23, 500), .2, .75), -4)], xf=3, calm=.4, spot=True)
+def guests():
+    """A tea house in Isfahan; two parts of it at once, so that nobody's sentence can be followed."""
+    a, b = (even(span('teahouse', t, 46, 130, 6500), .12, .6) for t in (37, 80)); bed('guests', 32, -26.7, [(a, 0), (b[:, ::-1], -1)], xf=4, calm=.4, kbps=96)
+
+
+def pigeons_up():
+    """A flock breaks up from its roof and flies off: three real flocks, and two of them with a bird that leaves a moment earlier."""
+    f = lambda k, t, d, **o: (lambda x: x / np.abs(x).max())(blow(k, t, d, 170, tail=min(1.1, d / 2), look=.2, **o)); A, B, C = f('flock_a', 1.15, 3.2), f('flock_b', .72, 3), f('flock_c', 1.5, 3.4, clean=.8); a, b = f('dove_up', .25, .6), f('dove_up_b', .1, .7)
+    put('pigeons_up', [A, B, C, stack((0, a), (.22, A[:n(2.9)])), stack((0, .7 * b), (.3, B))], -15.1, [], ceil=-3, kbps=96)
 
 
 
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
-            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',), flock_bells=('col_flock',))
+            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',), flock_bells=('col_flock',),
+    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'), coals=('charcoal',), sewing=('tailor',), spade=('dig_a', 'dig_b'), pour=('pour_a', 'pour_b'), glass_down=('cup', 'cup_a', 'cup_b', 'cup_c', 'cup_d'), bread_stack=('bread_bag', 'bread'), sickle=('stalks', 'scythe'), sheaf=('straw', 'bundle', 'bread_bag'), dishes=('plates',), guests=('teahouse',), sizzle=('frying',), broom=('besom',), samovar=('simmer', 'bubbles'), tandoor=('rumble', 'stove_open'), stove=('stove_small', 'stove_open'), reel=('old_reel',), kite=('kite_sea', 'paper_wind'), snips=('shears', 'tin_sheet'), potatoes=('apples',), sluice=('lock', 'gate_water'), pigeons_up=('flock_a', 'flock_b', 'flock_c', 'dove_up', 'dove_up_b'), sheet=('tin_sheet', 'tin_cover'))
 
 if __name__ == '__main__':
     names = MINE or list(USED)

@@ -278,13 +278,6 @@
   "link": "https://archive.org/details/aporee_57852_66223",
   "licence": "Public Domain Mark 1.0"
  },
- "meadow": {
-  "url": "https://cdn.freesound.org/previews/692/692048_2061858-hq.mp3",
-  "title": "summer meadow near village in the morning",
-  "author": "Garuda1982",
-  "link": "https://freesound.org/s/692048/",
-  "licence": "CC0 1.0"
- },
  "prairie": {
   "title": "WIND_Jim Cook?s wind; bluster; prairie wind",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -358,6 +351,313 @@
   "title": "small flock of sheep, bells at the Col Perjuret",
   "author": "Sacha.Julien",
   "link": "https://freesound.org/s/724967/",
+  "licence": "CC0 1.0"
+ },
+ "dough_punch": {
+  "url": "https://cdn.freesound.org/previews/172/172489_71257-hq.mp3",
+  "title": "Punching Dough.flac",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/172489/",
+  "licence": "CC0 1.0"
+ },
+ "kneading": {
+  "item": "aporee_26764_30871",
+  "file": "upload20141229153600.mp3",
+  "title": "Young Rui Zhen 舊永瑞珍 - Kneading the dough",
+  "author": "a recordist of radio aporee, see the link",
+  "link": "https://archive.org/details/aporee_26764_30871",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "anvil_a": {
+  "url": "https://cdn.freesound.org/previews/434/434339_6599148-hq.mp3",
+  "title": "Hammer hitting an anvil",
+  "author": "draftcraft",
+  "link": "https://freesound.org/s/434339/",
+  "licence": "CC0 1.0"
+ },
+ "smiths": {
+  "title": "METLImpt_Blacksmith hitting anvil with hammer; two",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_METAL",
+  "file": "IMPACT/METLImpt_Blacksmith hitting anvil with hammer; two_CS_USC.wav"
+ },
+ "charcoal": {
+  "item": "aporee_32907_37810",
+  "file": "maintenon250713h00barbecue.mp3",
+  "title": "28130 Maintenon, France - Barbecue",
+  "author": "Vincent Duseigne",
+  "link": "https://archive.org/details/aporee_32907_37810",
+  "licence": "CC BY 3.0"
+ },
+ "tailor": {
+  "item": "aporee_59840_68703",
+  "file": "STE072.mp3",
+  "title": "Oomichi street, Manazuru, Kanagawa, Japan - Old sewing machine",
+  "author": "Satoshi Sugiyama",
+  "link": "https://archive.org/details/aporee_59840_68703",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "dig_a": {
+  "url": "https://cdn.freesound.org/previews/384/384361_984733-hq.mp3",
+  "title": "Digging a Hole and Shovelling Soil/Dirt",
+  "author": "Ali_6868",
+  "link": "https://freesound.org/s/384361/",
+  "licence": "CC0 1.0"
+ },
+ "dig_b": {
+  "url": "https://cdn.freesound.org/previews/384/384362_984733-hq.mp3",
+  "title": "Digging a Hole and Shovelling Soil/Dirt 2",
+  "author": "Ali_6868",
+  "link": "https://freesound.org/s/384362/",
+  "licence": "CC0 1.0"
+ },
+ "pour_a": {
+  "url": "https://cdn.freesound.org/previews/276/276948_5319607-hq.mp3",
+  "title": "Water is pour into glass.wav",
+  "author": "MaxxMore",
+  "link": "https://freesound.org/s/276948/",
+  "licence": "CC0 1.0"
+ },
+ "pour_b": {
+  "url": "https://cdn.freesound.org/previews/439/439587_8769399-hq.mp3",
+  "title": "FOLEY_Pouring tea into glass.wav",
+  "author": "WilliamJMeyer",
+  "link": "https://freesound.org/s/439587/",
+  "licence": "CC0 1.0"
+ },
+ "cup": {
+  "title": "R19-11-Set Cup Down on Table",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Foley_Props_2",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Foley_Props_2",
+  "file": "R19-11-Set Cup Down on Table.wav"
+ },
+ "cup_a": {
+  "url": "https://cdn.freesound.org/previews/460/460241_9117851-hq.mp3",
+  "title": "Tea cup set down 2.mp3",
+  "author": "TheHiraHira",
+  "link": "https://freesound.org/s/460241/",
+  "licence": "CC0 1.0"
+ },
+ "cup_b": {
+  "url": "https://cdn.freesound.org/previews/460/460242_9117851-hq.mp3",
+  "title": "Tea cup set down.mp3",
+  "author": "TheHiraHira",
+  "link": "https://freesound.org/s/460242/",
+  "licence": "CC0 1.0"
+ },
+ "cup_c": {
+  "url": "https://cdn.freesound.org/previews/11/11580_31600-hq.mp3",
+  "title": "cup on sauce.WAV",
+  "author": "samplecat",
+  "link": "https://freesound.org/s/11580/",
+  "licence": "CC0 1.0"
+ },
+ "cup_d": {
+  "url": "https://cdn.freesound.org/previews/568/568758_485650-hq.mp3",
+  "title": "Cup and Saucer 2.wav",
+  "author": "bowlingballout",
+  "link": "https://freesound.org/s/568758/",
+  "licence": "CC0 1.0"
+ },
+ "bread_bag": {
+  "url": "https://cdn.freesound.org/previews/189/189312_71257-hq.mp3",
+  "title": "Dropping Bag of Bread.flac",
+  "author": "qubodup",
+  "link": "https://freesound.org/s/189312/",
+  "licence": "CC0 1.0"
+ },
+ "bread": {
+  "url": "https://cdn.freesound.org/previews/623/623371_522747-hq.mp3",
+  "title": "Placing Bread on Backing Grid",
+  "author": "Erbsland-Music",
+  "link": "https://freesound.org/s/623371/",
+  "licence": "CC0 1.0"
+ },
+ "stalks": {
+  "url": "https://cdn.freesound.org/previews/400/400640_706234-hq.mp3",
+  "title": "Bush weed grass cut rip tear",
+  "author": "LampEight",
+  "link": "https://freesound.org/s/400640/",
+  "licence": "CC0 1.0"
+ },
+ "scythe": {
+  "url": "https://cdn.freesound.org/previews/251/251660_4451798-hq.mp3",
+  "title": "mowing with a scythe",
+  "author": "blukotek",
+  "link": "https://freesound.org/s/251660/",
+  "licence": "CC0 1.0"
+ },
+ "straw": {
+  "url": "https://cdn.freesound.org/previews/542/542690_10965995-hq.mp3",
+  "title": "Straw bush rustling.wav",
+  "author": "BonginkosiMakhubu190225",
+  "link": "https://freesound.org/s/542690/",
+  "licence": "CC0 1.0"
+ },
+ "bundle": {
+  "url": "https://cdn.freesound.org/previews/770/770112_13973196-hq.mp3",
+  "title": "Plants or ferns - Manipulation & Hit",
+  "author": "Vrymaa",
+  "link": "https://freesound.org/s/770112/",
+  "licence": "CC0 1.0"
+ },
+ "plates": {
+  "url": "https://cdn.freesound.org/previews/797/797581_13973196-hq.mp3",
+  "title": "Tableware - Handle plates",
+  "author": "Vrymaa",
+  "link": "https://freesound.org/s/797581/",
+  "licence": "CC0 1.0"
+ },
+ "teahouse": {
+  "item": "aporee_69630_81072",
+  "file": "IranIspahantchaikhane.mp3",
+  "title": "Ispahan, Ispahan, Iran - In a tchaikane (tea house) near the Ispahan Mosquee",
+  "author": "runningshine",
+  "link": "https://archive.org/details/aporee_69630_81072",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "frying": {
+  "url": "https://cdn.freesound.org/previews/197/197997_84709-hq.mp3",
+  "title": "080101-004 lamb chops sizzling.wav",
+  "author": "martian",
+  "link": "https://freesound.org/s/197997/",
+  "licence": "CC0 1.0"
+ },
+ "besom": {
+  "url": "https://cdn.freesound.org/previews/498/498497_10808581-hq.mp3",
+  "title": "Broom_sweeping.WAV",
+  "author": "16F_Panska_Veltrusky_David",
+  "link": "https://freesound.org/s/498497/",
+  "licence": "CC0 1.0"
+ },
+ "tin_sheet": {
+  "url": "https://cdn.freesound.org/previews/522/522926_3248005-hq.mp3",
+  "title": "Handling Metal Sheet 1",
+  "author": "Sheyvan",
+  "link": "https://freesound.org/s/522926/",
+  "licence": "CC0 1.0"
+ },
+ "tin_cover": {
+  "url": "https://cdn.freesound.org/previews/406/406384_612689-hq.mp3",
+  "title": "metal sheet cover down rattle lock up outdoor street corner water faucet Palestine Gaza 2016.wav",
+  "author": "kyles",
+  "link": "https://freesound.org/s/406384/",
+  "licence": "CC0 1.0"
+ },
+ "flock_a": {
+  "url": "https://cdn.freesound.org/previews/616/616623_97550-hq.mp3",
+  "title": "121003 Pigeon flock fly away, wing flaps, Toronto.wav",
+  "author": "TRP",
+  "link": "https://freesound.org/s/616623/",
+  "licence": "CC0 1.0"
+ },
+ "flock_b": {
+  "url": "https://cdn.freesound.org/previews/532/532180_9735871-hq.mp3",
+  "title": "Pigeons flying",
+  "author": "mcmikai",
+  "link": "https://freesound.org/s/532180/",
+  "licence": "CC0 1.0"
+ },
+ "flock_c": {
+  "url": "https://cdn.freesound.org/previews/138/138029_2527802-hq.mp3",
+  "title": "Pigeons Taking Off",
+  "author": "AMTR",
+  "link": "https://freesound.org/s/138029/",
+  "licence": "CC0 1.0"
+ },
+ "dove_up": {
+  "url": "https://cdn.freesound.org/previews/207/207387_1667744-hq.mp3",
+  "title": "pigeon_take_off",
+  "author": "sinewave1kHz",
+  "link": "https://freesound.org/s/207387/",
+  "licence": "CC0 1.0"
+ },
+ "dove_up_b": {
+  "url": "https://cdn.freesound.org/previews/153/153277_2358240-hq.mp3",
+  "title": "Beating wings of a pigeon",
+  "author": "gerardcatala",
+  "link": "https://freesound.org/s/153277/",
+  "licence": "CC0 1.0"
+ },
+ "apples": {
+  "url": "https://cdn.freesound.org/previews/706/706431_11519060-hq.mp3",
+  "title": "apple falling.wav",
+  "author": "bruno.auzet",
+  "link": "https://freesound.org/s/706431/",
+  "licence": "CC0 1.0"
+ },
+ "lock": {
+  "url": "https://cdn.freesound.org/previews/693/693568_954919-hq.mp3",
+  "title": "Canal lock doors opening and closing",
+  "author": "schots",
+  "link": "https://freesound.org/s/693568/",
+  "licence": "CC0 1.0"
+ },
+ "gate_water": {
+  "url": "https://cdn.freesound.org/previews/387/387031_4507058-hq.mp3",
+  "title": "Water - canal gate",
+  "author": "AntonyBK",
+  "link": "https://freesound.org/s/387031/",
+  "licence": "CC0 1.0"
+ },
+ "shears": {
+  "url": "https://cdn.freesound.org/previews/390/390165_1830834-hq.mp3",
+  "title": "Scissors Snipping in Air 170427_1457.wav",
+  "author": "megashroom",
+  "link": "https://freesound.org/s/390165/",
+  "licence": "CC0 1.0"
+ },
+ "kite_sea": {
+  "url": "https://cdn.freesound.org/previews/60/60661_21830-hq.mp3",
+  "title": "kite_seaside.aif",
+  "author": "Heigh-hoo",
+  "link": "https://freesound.org/s/60661/",
+  "licence": "CC0 1.0"
+ },
+ "paper_wind": {
+  "url": "https://cdn.freesound.org/previews/320/320913_2636846-hq.mp3",
+  "title": "Paper Flutter .wav",
+  "author": "mickdow",
+  "link": "https://freesound.org/s/320913/",
+  "licence": "CC0 1.0"
+ },
+ "old_reel": {
+  "url": "https://cdn.freesound.org/previews/716/716634_8698658-hq.mp3",
+  "title": "Old fishing reel slow rewinding fishing line",
+  "author": "AudioPapkin",
+  "link": "https://freesound.org/s/716634/",
+  "licence": "CC0 1.0"
+ },
+ "stove_open": {
+  "url": "https://cdn.freesound.org/previews/864/864003_1544275-hq.mp3",
+  "title": "Fire in woodstove with door open",
+  "author": "SoundsLikeYukon",
+  "link": "https://freesound.org/s/864003/",
+  "licence": "CC0 1.0"
+ },
+ "stove_small": {
+  "url": "https://cdn.freesound.org/previews/718/718202_9307732-hq.mp3",
+  "title": "Fireplace woodstove with the lid open",
+  "author": "HullMusic",
+  "link": "https://freesound.org/s/718202/",
+  "licence": "CC0 1.0"
+ },
+ "simmer": {
+  "url": "https://cdn.freesound.org/previews/635/635619_612689-hq.mp3",
+  "title": "pot metal on hot stove water simmering1.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/635619/",
+  "licence": "CC0 1.0"
+ },
+ "bubbles": {
+  "url": "https://cdn.freesound.org/previews/753/753762_12244617-hq.mp3",
+  "title": "Sound Boiling Potatoes",
+  "author": "Urkki69",
+  "link": "https://freesound.org/s/753762/",
   "licence": "CC0 1.0"
  }
 }

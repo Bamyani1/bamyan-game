@@ -1,6 +1,5 @@
 """v3 sounds: synthesis and CC0 cuts. Usage: python -I tools/audio/v3.py <download dir> <work dir> [name ...]
-Run after recorded.py and life.py: hammer and coals replace theirs, with talk taken out.
-The first download dir holds info.json of the new CC0 files; the stream recording comes from the older audio_dl.
+The first download dir holds info.json of the new CC0 files.
 Adds its entries to public/assets/audio/manifest.json and writes docs/credits/v3_sound.json."""
 import sys, os, json, subprocess, datetime
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -56,10 +55,6 @@ def cut(name, key, count, minlen, maxlen, lo, hi, lu, den=1.4, gap=.25, thr=.16)
     ev = events(x, count, minlen, maxlen, gap, thr); USED[name] = [key]
     pack(name, [fade(x[n(a):n(b)], .012, min(.15, (b - a) / 4)) for a, b in ev], lu)
     print('   cuts', [(round(a, 1), round(b, 1)) for a, b in ev])
-
-
-def wrap(y, x, at, g=1.0):
-    np.add.at(y, (n(at) + np.arange(len(x))) % len(y), x * g)
 
 
 def bed(name, y, lu, kbps=64, **m): save(name, level(y, lu), loop=True, kbps=kbps, **m)
@@ -142,38 +137,9 @@ def kids():
 
 
 # ---------- recut from the earlier downloads, so that nobody can be heard talking ----------
-def src(key, a, b, ch=1):
-    d = os.path.normpath(D + '/../../audio/dl'); f = json.load(open(d + '/info.json'))[key]['file']
-    x = np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', os.path.join(d, f), '-ac', str(ch), '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
-    return x if ch == 1 else x.reshape(-1, ch)
 
 
-def strikes(x):
-    """Keeps each hammer blow and its short ring; the souk voices between blows are shut out."""
-    h = n(.005); e = np.sqrt((x[:len(x) // h * h].reshape(-1, h) ** 2).mean(1)); g = np.zeros(len(x))
-    for i in np.flatnonzero(e > .3 * np.percentile(e, 99)):
-        a = max(0, i * h - n(.006)); ring = np.concatenate([np.ones(n(.09)), np.exp(-np.arange(n(.15)) / n(.028))])[:len(x) - a]; g[a:a + len(ring)] = np.maximum(g[a:a + len(ring)], ring)
-    return x * uniform_filter(g, n(.004))
-
-
-def hammer():
-    out = []
-    for a, b in ((30.3, 33.3), (36.9, 39.9), (41.2, 44.0)):  # 33.6-36.6 has a shout on top of a blow
-        x = gate(band(src('aporee_22317_25900', a - 1.6, b + 1.6), 650, 9500, 3), 2.6); out.append(fade(strikes(x[n(1.6):n(1.6 + b - a)]), .02, .12))
-    pack('hammer', out, -24)
-
-
-def coals():
-    x = gate(band(src_life('coal', 19.6, 34.0), 1100, 12000, 6), .9)[n(1):n(13.4)]
-    bed('coals', seamless(x, 11, .6), -33, kbps=56)
-
-
-def src_life(key, a, b):
-    f = json.load(open(os.path.normpath(D + '/../../audio_dl/info.json')))[key]['file']
-    return np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
-
-
-ALL = [hammer, coals, gear, hoopoe, turkey, hens, cow, horse, cat, school_bell, kids]
+ALL = [gear, hoopoe, turkey, hens, cow, horse, cat, school_bell, kids]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()
