@@ -272,6 +272,35 @@ export class Kaka {
     } finally {
       off();
     }
+    this.face();
+  }
+  /** Jan turns to the old man, and the view with him; a step or the mouse ends it at once. */
+  private face() {
+    const g = this.m.g,
+      P = g.player as unknown as Hero,
+      c = P.camera,
+      wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x)),
+      s = Math.sin(KAKA_AT.yaw),
+      z = Math.cos(KAKA_AT.yaw),
+      /* where the old man will sit */ to = { x: KAKA_AT.x + s * CLEAR, z: KAKA_AT.z + z * CLEAR },
+      yaw = Math.atan2(to.x - P.position.x, to.z - P.position.z),
+      guide = { x: P.position.x, z: P.position.z, yaw, hand: null, side: 0 };
+    let t = 0,
+      over = false;
+    const end = () => {
+      over = true;
+      if (P.guide === guide) P.guide = null;
+    };
+    this.m.after(end, true);
+    this.m.each((dt) => {
+      if (over) return;
+      const I = g.input;
+      if ((t += dt) > 1.6 || Math.hypot(I.move.x, I.move.y) > 0.3 || Math.abs(I.mouse.dx) + Math.abs(I.mouse.dy) > 6) return end();
+      P.guide = guide;
+      const k = 1 - Math.exp(-3.2 * Math.min(1, t * 2) * dt);
+      /* he sits at the side of the picture, not behind Jan */ c.yaw += wrap(yaw + 0.4 - c.yaw) * k;
+      c.pitch += (-0.24 - c.pitch) * k;
+    });
   }
   private update(dt: number) {
     /* the beam */ const b = this.beam;

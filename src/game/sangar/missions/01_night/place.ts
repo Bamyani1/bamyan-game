@@ -89,7 +89,7 @@ export const FIRES: (Blaze & { roof?: number })[] = [
   { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
 ];
 /** The house that goes up when he runs past. */
-export const BLAST = { x: -123.6, z: -160.9, yaw: 0.6, wide: 6, size: 3.6 };
+export const BLAST = { x: -123.6, z: -160.9, yaw: 0.6, wide: 6, size: 3 };
 /** Neighbours on their way to the caves in the cliff. */
 export const UPHILL: Runner[] = [
   {
