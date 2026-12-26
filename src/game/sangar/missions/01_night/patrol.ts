@@ -31,12 +31,18 @@ const ROUNDS: Stop[][] = [
     { x: -95.5, z: -163, wait: 6, yaw: -0.9 },
     { x: -86, z: -173.5, wait: 4, yaw: 1.6 },
   ],
+  /* further down, before the lane: whoever shoots the first three has no bullet left for him */ [
+    { x: -76, z: -186, wait: 5, yaw: -1 },
+    { x: -70, z: -177.5, wait: 5, yaw: -1.6 },
+  ],
 ];
+/** They are good at it: quicker, surer, and one hit in the open costs him a third of his health. */
+const HOT = { hit: 1.35, react: 0.7, harm: 0.75, gap: 0.7 };
 /** Seconds until they notice anything: they shoot a lock off first, and he sees what their rifles do. */
 const LOCK = { x: -92, z: -160.5, up: 1.1, at: 2.2, shots: 5 },
   CALM = 4.5,
   /** metres to the lane from which the next men may be put there unseen */ NEXT = 22;
-/** Three men with rifles search the shops, far enough from the engineer to shoot. Two aim at him at once, they go round his cover and search for him. */
+/** Four men with rifles search the shops, far enough from the engineer to shoot. Two aim at him at once, they go round his cover and search for him. */
 export const patrol: Step = {
   id: 'patrol',
   back: async (m) => {
@@ -53,7 +59,16 @@ export const patrol: Step = {
       kind = m.tries > 1,
       noise = new Noise(g),
       glow = new Glow(g),
-      S = new Squad(m, noise, { sight: kind ? 17 : 23, hunt: kind ? 12 : 18, flank: true, back: true, giveUp: false, most: kind ? 1 : 2, miss: kind ? 0 : 6 });
+      S = new Squad(m, noise, {
+        sight: kind ? 17 : 23,
+        hunt: kind ? 12 : 18,
+        flank: true,
+        back: true,
+        giveUp: false,
+        most: kind ? 1 : 2,
+        miss: kind ? 0 : 6,
+        ...(kind ? {} : HOT),
+      });
     n.eyes.list = [];
     if (!gun(m)) arm(m);
     g.scene.add(glow.mesh);
@@ -91,10 +106,22 @@ export const patrol: Step = {
         lines.push({ a, t: 0.07 });
       });
     soon(m, LOCK.at + 1.4, () => chat(m, PATROL_SAY.low));
-    soon(m, CALM, () => {
+    let awake = false;
+    const wake = () => {
+      if (awake) return;
+      awake = true;
       first.n.faceTo(null);
       for (const k of S.men) k.s.rest(false);
-    });
+    };
+    soon(m, CALM, wake);
+    /* whoever shoots at them doesn't have to wait for an answer */ m.after(
+      combat(g).onNoise((_, __, by) => {
+        if (awake || (by as unknown) !== combat(g).me) return;
+        wake();
+        S.raise(P.position.clone());
+      }),
+      true,
+    );
     m.teach('creep', KEYS.behind, { when: () => !S.angry && S.alive.some((k) => near(m, k.pos, 12)), done: () => P.crouching });
     g.audio.music('quiet');
     let hot = false,

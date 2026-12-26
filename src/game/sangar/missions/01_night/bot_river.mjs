@@ -1,92 +1,112 @@
-/** The robot of the way under the bridge: waits for each "Now!", goes in, along the pillar and out again. */
-export function under() {
-  const WAY = [
-    [-256, -118],
-    [-262.5, -106, 'wait'],
-    [-269, -90.5],
-    [-267.6, -86],
-    [-265.5, -87.7],
-    [-262.9, -85.2],
-    [-259.6, -85.2, 'wait'],
-    [-256.5, -86.3, 'run'],
-    [-250.5, -90, 'run'],
-    [-242, -99, 'run'],
-    [-231, -105, 'run', 'wait'],
-    [-230, -113.4, 'run'],
-    [-221, -113.8, 'run'],
-    [-213, -112.5, 'run'],
-  ];
+import { bots } from './bot.mjs';
+/** Without Gorgak nobody gets over the river: straight through the water, under the bridge, over it, and far beside it. */
+export function alone() {
+  const WAYS = {
+      water: [
+        [-226, -124],
+        [-213, -112.5],
+      ],
+      under: [
+        [-256, -118],
+        [-262.5, -106],
+        [-269, -90.5],
+        [-259.6, -85.2],
+        [-250.5, -90],
+        [-231, -105],
+        [-213, -112.5],
+      ],
+      bridge: [
+        [-290, -112],
+        [-275, -96],
+        [-262, -80],
+        [-245, -76],
+        [-222, -96],
+        [-213, -112.5],
+      ],
+      far: [
+        [-200, -160],
+        [-172, -146],
+        [-190, -120],
+        [-213, -112.5],
+      ],
+    },
+    of = {};
   Object.assign((window.__ch2 ??= {}), {
-    's01_night/river': ({ g, B, T, hold, walk, tap }) => {
-      const P = g.player,
-        n = B.run()?.data?.s01;
-      if (!n?.lamp) return hold();
-      const W = (window.__way = window.__way?.of === B.run() ? window.__way : { of: B.run(), i: 0, now: 0, at: g.time, low: 100 }),
-        [x, z, ...how] = WAY[W.i] ?? WAY.at(-1),
-        run = how.includes('run'),
-        low = (on) => P.crouching !== on && tap('KeyC', 0.7);
-      W.low = Math.min(W.low, P.health);
-      W.secs = g.time - W.at;
-      W.found = n.eyes.found;
-      if (Math.hypot(x - P.position.x, z - P.position.z) >= 0.9 && !W.there) {
-        low(!run);
-        return walk({ x, y: P.position.y, z }, 'under' + W.i, run, 0.6);
-      }
-      hold();
-      if (how.includes('wait')) {
-        W.there = true;
-        low(true);
-        if (!/Now!/.test(B.obj())) return void (W.now = 0);
-        W.now ||= T();
-        if (T() - W.now < 0.6) return;
-      }
-      W.there = false;
-      W.now = 0;
-      W.i++;
+    's01_night/river': ({ g, B, walk }) => {
+      if (of.run !== B.run()) Object.assign(of, { run: B.run(), i: 0 });
+      const way = WAYS[window.__way],
+        p = g.player.position,
+        [x, z] = way[of.i];
+      if (Math.hypot(x - p.x, z - p.z) < 1.6 && of.i < way.length - 1) of.i++;
+      walk({ x, y: p.y, z }, window.__way + of.i, true, 0.6);
     },
   });
 }
-/** TRIES times (2 without it): never seen by one who waits twice, and Gorgak is with him again at the other bank. */
 export const jobs = {
-  'under-s01_night': async (t) => {
-    const N = +process.env.TRIES || 2;
+  'alone-s01_night': async (t) => {
     await t.open('qa&mission=s01_night&step=2');
-    await t.autopilot(under);
-    for (let i = 1; i <= N; i++) {
-      if (i > 1) {
-        await t.ev(() => {
-          window.__old = __bot.run();
-          __game.missions.start('s01_night', 2);
-        });
-        await t.until('a new try', () => __bot.run() && __bot.run() !== window.__old, 60);
-      }
-      if (!(await t.until('at the river', () => __bot.step() === 's01_night/river' && window.__way?.of === __bot.run(), 90))) return;
-      const over = await t.until(
-        'at the other bank',
+    await t.autopilot(alone);
+    let first = true;
+    for (const way of ['water', 'under', 'bridge', 'far']) {
+      await t.ev((w) => (window.__way = w), way);
+      if (!first) await t.ev(() => __game.missions.start('s01_night', 2));
+      first = false;
+      if (!(await t.until('at the river', () => __bot.step() === 's01_night/river' && !__bot.scene() && __bot.run() !== window.__try, 90))) return;
+      await t.ev(() => {
+        window.__try = __bot.run();
+        window.__from = __game.time;
+      });
+      const o = await t.until(
+        'it ends',
         () => {
-          const w = window.__way,
-            r = __bot.run(),
-            n = w.of.data.s01,
-            P = __game.player.position;
-          if (r === w.of && !r.over && __bot.step() === 's01_night/river') return null;
-          return {
-            won: r === w.of && !r.over,
-            secs: Math.round(w.secs),
-            found: w.found,
-            low: Math.round(w.low),
-            dog: +n.dog.position.distanceTo(P).toFixed(1),
-          };
+          const g = __game,
+            r = window.__try,
+            s = Math.round(g.time - window.__from);
+          return (
+            (r.over || __bot.run() !== r || !/river/.test(__bot.step()) || s > 60) && {
+              lost: r.over || __bot.run() !== r,
+              secs: s,
+              at: g.player.position.toArray().map(Math.round),
+              step: __bot.step(),
+            }
+          );
         },
-        150,
+        120,
       );
-      t.ok(
-        `under the bridge ${i} of ${N}`,
-        !!over?.won && !over.found && over.low > 99,
-        JSON.stringify(over ?? (await t.ev(() => [window.__way.i, __bot.obj(), __game.player.position.toArray()]))),
-      );
-      t.ok('Gorgak is with him', over?.dog < 19, over?.dog);
+      t.ok(`${way}: not without Gorgak`, o && (o.lost || /river/.test(o.step)), JSON.stringify(o));
     }
-    const a = await t.ev(() => __bot.auto.tele);
-    t.ok('on his own feet', !a.length, JSON.stringify(a));
+  },
+  /* the third truck stops: whoever stays down is not found, whoever walks in the light is */
+  'halt-s01_night': async (t) => {
+    await t.open('qa&mission=s01_night&step=1');
+    await t.autopilot(bots);
+    for (const moves of [false, true]) {
+      if (moves) await t.ev(() => __game.missions.start('s01_night', 1));
+      if (!(await t.until('the truck stops', () => /Don.t move/.test(__bot.obj()), 90))) return;
+      await t.ev((on) => {
+        window.__try = __bot.run();
+        window.__walks = on;
+      }, moves);
+      const o = await t.until(
+        'it ends',
+        () => {
+          const r = window.__try,
+            g = __game;
+          if (window.__walks && r.data.s01.dog.calmed) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd' }));
+          const lost = r.over || __bot.run() !== r;
+          return (
+            (lost || /Go to the river/.test(__bot.obj()) || !/road/.test(__bot.step())) && {
+              lost,
+              health: Math.round(g.player.health),
+              found: r.data.s01.eyes.found,
+              step: __bot.step(),
+            }
+          );
+        },
+        120,
+      );
+      await t.ev(() => dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd' })));
+      t.ok(moves ? 'whoever moves is shot' : 'whoever stays down is not found', o && (moves ? o.lost : !o.lost && o.health > 90), JSON.stringify(o));
+    }
   },
 };

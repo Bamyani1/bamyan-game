@@ -3,7 +3,7 @@ import { next, VERSIONS } from '../../../../core/next';
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Rig } from '../../../../actors/rig';
-import type { Vehicle } from '../../../../core/types';
+import type { Vehicle, VehicleAi } from '../../../../core/types';
 import { Fires, type Flame } from '../../../../world/fire';
 import { via } from '../../../kit';
 import type { Beat, Run } from '../../../run';
@@ -208,18 +208,28 @@ export class Night {
           { x: q.x, z: q.z, y: g.world.heightAt(q.x, q.z), yaw: q.yaw },
           { color: PAINT, locked: true, health: 900 },
         );
-      v.setAi({
+      const ai: VehicleAi = {
         mode: 'path',
         points: step
           .slice(s + 6)
           .filter((_, k) => k % 9 === 0)
           .map((p) => [p.x, p.z]),
         speed,
-      });
+      };
+      this.orders.set(v, ai);
+      v.setAi(ai);
       (v as unknown as { beam: boolean }).beam = true;
       this.column.push(v);
       this.eyes.list.push({ at: () => (v.driver === 'ai' ? v.position : null), yaw: () => v.yaw, half: 0.5, far: 34, up: 1.7 });
     }
+  }
+  private orders = new Map<Vehicle, VehicleAi>();
+  /** They stop where they are, and go on later. */
+  halt(l: Vehicle[]) {
+    for (const v of l) v.setAi(null);
+  }
+  go(l: Vehicle[]) {
+    for (const v of l) v.setAi(this.orders.get(v) ?? null);
   }
   /** Far guns and blasts: the war is somewhere else in the valley, but never silent. */
   private far(dt: number) {

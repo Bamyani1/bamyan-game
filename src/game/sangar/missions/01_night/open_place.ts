@@ -34,12 +34,6 @@ export const TO_NOOK = [
     { x: -226.5, z: -135 },
     { x: -229, z: -127.5 },
   ];
-/** Under the bridge: in from the bank, the water beside the pillar, where he waits for the light, the dark corner behind the houses, and round the last one. */
-export const IN = { x: -269, z: -90 },
-  PILLAR = { x: -265.4, z: -87.6 },
-  LEAVE = { x: -259.6, z: -85.2 },
-  OVER = { x: -231, z: -105 },
-  ROUND = { x: -230, z: -113.4 };
 /** The two men: one end of the bridge, and the parapet above the water. `look`: where he looks when he stands there, `rest`: for how many seconds. */
 export const MEN: { x: number; z: number; look: { x: number; z: number }; rest: number }[][] = [
   [
@@ -51,11 +45,6 @@ export const MEN: { x: number; z: number; look: { x: number; z: number }; rest: 
     { x: -260.8, z: -84.5, look: { x: -255, z: -104 }, rest: 5 },
   ],
 ];
-/** Has he the deck over his head? */
-export const under = (m: Run) => {
-  const p = m.g.player.position;
-  return Math.hypot(p.x + 266, p.z + 82) < 14 && m.g.world.floorAt(p.x, p.z) > p.y + 0.9;
-};
 /** What the bridge has below its deck: a pillar nobody walks through, and drops that fall from the edge into the water. */
 export class Below {
   private glow: Glow;
@@ -114,6 +103,10 @@ const WATER = 0.25,
     [-5.9, 2.7],
     [-7.2, -5.6],
   ];
+/** Short, short, long: the lamp on the roof tonight, and the one at Jawad's belt. 0 or 1 after so many seconds. */
+export const signal = (t: number) => ((t > 0 && t < 0.22) || (t > 0.5 && t < 0.72) || (t > 1 && t < 1.9) ? 1 : 0);
+/** The roof from which somebody signals, beside the west bridge. */
+const ROOF = { x: -267, z: -147, y: 20.4 };
 /** The quarters of the valley, from the furthest to the nearest: middle, half the width and depth, how many lamps. */
 const QUARTERS: [number, number, number, number, number][] = [
   [140, -205, 120, 55, 50],
@@ -191,12 +184,18 @@ export class Valley {
   start(from = 0) {
     this.come = from;
   }
+  /** seconds since the lamp on the roof began */ private lampT = -1;
+  /** Somebody on a roof gives them a sign, and the first of them answers with his headlights. */
+  sign() {
+    this.lampT = 0;
+  }
   private update(dt: number) {
     if (this.gone) return;
     const l = this.glow,
       c = this.m.g.camera.position;
     this.t += dt;
     if (this.come >= 0) this.come += dt * 24;
+    if (this.lampT >= 0) this.lampT += dt;
     l.begin();
     if (this.k > 0.01) {
       for (const s of this.spots) {
@@ -205,6 +204,15 @@ export class Valley {
         l.flash(s.p, 0.35 + d * 0.0013, TONES.lamp, s.k * this.k);
         l.flash(s.p, 1.4 + d * 0.007, TONES.lamp, 0.12 * s.k * this.k);
       }
+      const on = signal(this.lampT);
+      if (on) {
+        const d = flat(ROOF, c),
+          p = V(ROOF.x, ROOF.y, ROOF.z);
+        l.flash(p, 0.6 + d * 0.0042, TONES.fire, 1.5 * this.k);
+        l.flash(p, 2 + d * 0.016, TONES.lamp, 0.4 * this.k);
+      }
+      /* two flashes of the headlights */ const a = this.lampT - 2.4,
+        wink = a > 0 && (a < 0.25 || (a > 0.5 && a < 0.8)) ? 3.2 : 1;
       if (this.come >= 0)
         for (let i = 0; i < 14; i++) {
           const q = this.road[Math.floor((this.come - i * 21) / 2)];
@@ -216,9 +224,9 @@ export class Valley {
           for (const w of [-1, 1]) {
             const u = V(q[0] + Math.cos(q[2]) * w, y, q[1] - Math.sin(q[2]) * w);
             l.cone(u, q[2], 0.03, 18, 0.2, TONES.beam, 0.12 * this.k);
-            l.flash(u, 0.3 + d * 0.0019, TONES.beam, 1.6 * this.k);
+            l.flash(u, (0.3 + d * 0.0019) * (i ? 1 : Math.sqrt(wink)), TONES.beam, 1.6 * this.k * (i ? 1 : wink));
           }
-          l.flash(p, 1.5 + d * 0.008, TONES.beam, 0.16 * this.k);
+          l.flash(p, 1.5 + d * 0.008 * (i ? 1 : Math.sqrt(wink)), TONES.beam, 0.16 * this.k * (i ? 1 : wink));
         }
     }
     l.end();

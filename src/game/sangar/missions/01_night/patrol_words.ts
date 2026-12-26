@@ -2,7 +2,7 @@ import type { Pair } from '../../../../core/read';
 import type { Said } from '../../../run';
 import { MATE, N, type Line } from '../../words';
 import { WOLF } from './words';
-/** All that is spoken and shown where three men search the shops, between Kaka and the lane. */
+/** All that is spoken and shown where four men search the shops, between Kaka and the lane. */
 type Goal = [what: Pair, how: Pair, nudge?: Said];
 export const PATROL_SAY = {
   order: ['A guard', 'Every shop. Whoever runs, shoot.', '', 2.6],
@@ -10,7 +10,7 @@ export const PATROL_SAY = {
 } satisfies Record<string, Line>;
 export const SAY = {
   past: [
-    ['Get past the three men with rifles'],
+    ['Get past the men with rifles'],
     ['Hide behind the carts and under the arches. Or take them from behind, one by one'],
     [N, "Let them walk past. When one turns his back, it's my turn.", ''],
   ],
