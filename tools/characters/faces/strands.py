@@ -24,7 +24,7 @@ def card(k, w):
     """one card out of the skin: k the triangle, w the place in it"""
     global made, taken
     p, n, (u, v) = w @ P[k], unit(w @ N[k]), w @ UV[k]; d = abs(u - 1022); side = np.sign(u - 1022) or 1; q = (p - eye) / mm; g = thick(d, v); tash = v < 812 and d < 112
-    if tash and v > 806 or v < 700: return  # the lip stays free, the sideburns are only painted
+    if tash and v > 806 or v < 748: return  # the lip stays free, the sideburns are only painted
     chin = float(np.exp(-(d / 130) ** 2) * sm(870, 940, v)); long = (rng.uniform(7, 10) if tash else 7 + 9 * float(sm(320, 170, d)) + 14 * chin) * rng.uniform(.8, 1.15) * (.55 + .45 * min(1, g * 1.3)); wide = rng.uniform(5.5, 7.5) * (.75 if tash else 1)
     way = np.array([side * (.95 if d > 25 else .5), -.62, 0]) if tash else np.array([-side * .12 * float(sm(120, 260, d)), -1, .10 + .22 * float(sm(330, 200, d))]); way = way + rng.normal(0, .13, 3); way = unit(way - n * (way @ n)); lift = rng.uniform(.10, .30) if tash else rng.uniform(.12, .5) + .25 * chin; seg = 3 if long > 15 else 2 if long > 8 else 1; across = unit(np.cross(way, n)); turn = rng.normal(0, .5); across = unit(across * np.cos(turn) + n * np.sin(turn)); c = rng.integers(8); at = len(parts['pos']); near = tri[k][np.argmax(w)]; pt = p - n * .6 * mm; go = unit(way + n * lift * 1.6)
     for i in range(seg + 1):
