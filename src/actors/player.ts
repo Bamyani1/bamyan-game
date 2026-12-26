@@ -1253,13 +1253,19 @@ export class Hero implements PlayerApi {
     }
     /* round a post */ const go = Math.hypot(this.mx, this.mz);
     let past = 0;
-    if (go > 0.6 && this.ground && !this.atk && !this.strafe) past = this.room.past(this.p, this.mx / go, this.mz / go, Math.sign(this.skirt));
+    if (go > 0.6 && this.ground && !this.atk && !this.strafe)
+      past = this.room.past(this.p, this.mx / go, this.mz / go, this.skirt, this.real < go * 0.4 || Math.abs(this.skirt) > 1);
     this.skirt += (past - this.skirt) * (1 - Math.exp(-(past ? 14 : 7) * dt));
     if (Math.abs(this.skirt) > 0.02) {
       const x = this.mx,
         k = 0.65 * this.skirt;
       this.mx -= this.mz * k;
       this.mz += x * k;
+      if (Math.abs(k) > 0.7) {
+        const l = go / Math.hypot(this.mx, this.mz);
+        this.mx *= l;
+        this.mz *= l;
+      }
     }
     const tie = this.mount?.rope;
     if (tie) {

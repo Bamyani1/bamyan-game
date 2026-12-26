@@ -642,7 +642,8 @@ export class Sky implements Weather {
     this.envMat = mk(true);
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(100, 48, 32), this.mat);
     this.dome.frustumCulled = false;
-    this.dome.renderOrder = -1000;
+    this.dome.name = 'sky';
+    /* after everything solid, so that it is only worked out where it can be seen; the far crowns come later, they let it through */ this.dome.renderOrder = 39;
     this.dome.castShadow = this.dome.receiveShadow = false;
     e.scene.add(this.dome);
     this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), this.envMat));

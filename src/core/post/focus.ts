@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import { DepthOfFieldEffect, EffectPass } from 'postprocessing';
-import type { EffectComposer } from 'postprocessing';
+import type { Chain } from './chain';
 import { Near } from './near';
 /** Depth of field for photo mode and talks. Built while the game loads, because making its shaders stops the picture; costs nothing while off. */
 export class Focus {
@@ -15,7 +15,7 @@ export class Focus {
   private soft: Near | null = null;
   private first = false;
   constructor(
-    private c: EffectComposer,
+    private c: Chain,
     private cam: THREE.Camera,
     private at: number,
   ) {}
@@ -48,8 +48,6 @@ export class Focus {
       this.fx = new DepthOfFieldEffect(this.cam as THREE.PerspectiveCamera, { focusDistance: 6, focusRange: 8, bokehScale: 2, resolutionScale: 0.5 });
       this.pass = new EffectPass(this.cam as THREE.PerspectiveCamera, this.fx);
       this.c.addPass(this.pass, this.at);
-      const b = this.c.inputBuffer;
-      this.pass.setSize(b.width, b.height); /* the canvas has more pixels than the world is drawn with */
     }
     this.pass.enabled = true;
     this.d += (this.dist - this.d) * (this.cut ? 1 : Math.min(1, dt * 5));
