@@ -365,6 +365,17 @@ export class Gate {
   private loading = false;
   /** nothing but these is drawn */ private only: Set<Drawn> | null = null;
   private shown = new Set<string>();
+  /** the numbers of a corner, whose copy on this side is let go after the upload */ private form = new WeakMap<object, string>();
+  /** Houses hold buffers of the chip itself (GLBufferAttribute): no array at all, only the type of its numbers. */
+  private numbers(a: { array?: ArrayLike<number> & { BYTES_PER_ELEMENT: number }; type?: number; elementSize?: number }) {
+    let f = this.form.get(a);
+    if (f) return f;
+    if (a.array) f = a.array.constructor.name[0] + a.array.BYTES_PER_ELEMENT;
+    else if (a.type) f = (a.type === 5126 ? 'F' : a.type === 5120 || a.type === 5122 || a.type === 5124 ? 'I' : 'U') + a.elementSize;
+    else return '?';
+    this.form.set(a, f);
+    return f;
+  }
   /** How the corners of a shape lie in memory, as far as the shader reads them: a part of what the graphics chip prepares for. */
   private layout(g: THREE.BufferGeometry, p: Program) {
     let s = '';
@@ -374,7 +385,7 @@ export class Gate {
       const a = v as THREE.InterleavedBufferAttribute,
         d = a.isInterleavedBufferAttribute ? a.data : null,
         e = v as unknown as THREE.InstancedBufferAttribute;
-      s += `${k}${(d ?? a).array.constructor.name[0] + (d ?? a).array.BYTES_PER_ELEMENT}${a.itemSize}${a.normalized ? 'n' : ''}${d ? `+${a.offset}/${d.stride}` : ''}${e.isInstancedBufferAttribute ? 'i' : ''} `;
+      s += `${k}${this.numbers((d ?? a) as never)}${a.itemSize}${a.normalized ? 'n' : ''}${d ? `+${a.offset}/${d.stride}` : ''}${e.isInstancedBufferAttribute ? 'i' : ''} `;
     }
     return s;
   }
@@ -396,9 +407,18 @@ export class Gate {
     }
     return r;
   }
+  /** One odd thing must not end the warm-up of all others. */
+  private fair(o: Drawn) {
+    try {
+      return this.kinds(o);
+    } catch (e) {
+      console.warn('warm-up', o.name || o.parent?.name, e);
+      return [];
+    }
+  }
   private swapped: Drawn[] = [];
   private note(o: Drawn) {
-    for (const { m, shadow } of this.kinds(o))
+    for (const { m, shadow } of this.fair(o))
       this.raw.push({
         name: `${shadow ? 'shadow of ' : ''}${o.name || o.parent?.name || o.parent?.parent?.name || o.type}: ${m.name || m.type}`,
         kind: describe(o, m),
@@ -409,7 +429,7 @@ export class Gate {
     const R = this.r,
       S = this.scene,
       gl = R.getContext() as WebGL2RenderingContext,
-      todo = [...new Set(items.flatMap((i) => this.kinds(i.o)).map((k) => k.o))],
+      todo = [...new Set(items.flatMap((i) => this.fair(i.o)).map((k) => k.o))],
       suns: THREE.DirectionalLight[] = [];
     S.traverse((o) => {
       if ((o as THREE.Light).isLight && o.castShadow) suns.push(o as THREE.DirectionalLight);
@@ -560,11 +580,14 @@ export class Gate {
       await slice();
     }
     for (const t0 = performance.now(); q.length && performance.now() - t0 < 15000; await nap()) this.step(30);
-    await this.first(all, (k) => step(0.7 + 0.3 * k));
-    this.lives = lives;
-    this.isOn = on;
-    this.stats = { wait: 0, held: 0 };
-    this.loading = false;
-    this.spare.rush(false);
+    try {
+      await this.first(all, (k) => step(0.7 + 0.3 * k));
+    } finally {
+      this.lives = lives;
+      this.isOn = on;
+      this.stats = { wait: 0, held: 0 };
+      this.loading = false;
+      this.spare.rush(false);
+    }
   }
 }
