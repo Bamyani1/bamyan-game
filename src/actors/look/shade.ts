@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { blank, level } from '../../core/plain';
 import { RUFFLE } from './ruffle';
+import { jan } from '../jan';
 
 // ---- skin and cloth ----
 /** Kinds of surface on one person, stored per vertex. */
@@ -28,10 +29,11 @@ export interface Dye {
   /** the skirt of a winter coat lies over it: all of the dress has the colour `knit` */ lap?: boolean;
 }
 export interface Part {
-  kind: 'head' | 'body' | 'cloth' | 'hair';
+  kind: 'head' | 'body' | 'cloth' | 'hair' | 'jan';
   far: boolean;
   eye: THREE.Vector3;
   sway: number;
+  /** from the middle of the face to an eye, metres */ apart?: number;
 }
 /** The lower edge of a jumper over the ground, in metres. */
 export const hemOf = (p: Part) => (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.585;
@@ -180,7 +182,7 @@ vec3 pBump( vec3 N, vec3 P, vec2 d ) { vec3 X = dFdx( P ), Y = dFdy( P ), A = cr
 `;
 /** 1 in the cold months, for everybody at once. */
 export const COLD = { value: 0 };
-/** 1 in Sangar: he wears the fingerless leather gloves that he sees on his own hands (arms/jan.glb). */
+/** 1 in Sangar: the hero of before (?hero=old) wears fingerless leather gloves. */
 export const GLOVES = { value: 0 };
 /** In a long dress (body) or a scarf (head). */
 const lady = (n: string, kind: Part['kind']) => (kind === 'body' ? /^(woman_[ab]|w_|c_dress|girl)/ : /^(woman|w_|girl)/).test(n);
@@ -218,6 +220,12 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
     pCut: { value: dye.short ? (p.eye.y > 0.5 ? p.eye.y : 1.64) * 0.525 : -1 },
     pHem: { value: dye.lap ? -1 : dye.knit === undefined ? 9 : hemOf(p) },
   };
+  if (p.kind === 'jan') {
+    m.userData.part = p;
+    m.userData.dye = dye;
+    parts.set(m.name, p);
+    return jan(m, u, PHYS, FRAG, p.far, p.apart);
+  }
   if (/_(hat|cap)/.test(m.name) || (p.kind === 'cloth' && !p.far)) m.side = THREE.DoubleSide;
   /* the lining shows where a cap stands off the forehead */ if (p.kind === 'cloth' && !p.far && !m.alphaTest) {
     m.map ??= blank();

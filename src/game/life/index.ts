@@ -37,6 +37,7 @@ import { Seller, Wheels, Workshop } from '../own/wheels';
 import { Market, POSTS } from '../own/market';
 import { warmth } from '../own/list';
 import { FIRST } from '../../actors/outfits';
+import { heroFile } from '../../actors/jan';
 import { Trade } from '../own/trade';
 import { Cellar, earn, HomeYard } from '../own/yard';
 const NONE = new Set<string>();
@@ -303,7 +304,7 @@ export class Life {
   /** Cold uses up strength: nothing in summer, twice as fast on a winter day in thin clothes. */
   get chill() {
     const c = this.g.sky.look.cold;
-    return c < 0.3 || this.g.player.vehicle ? 0 : Math.max(0, c - warmth({ ...FIRST, ...this.save.own?.wear }));
+    return c < 0.3 || this.g.player.vehicle ? 0 : Math.max(0, c - warmth({ ...FIRST, ...this.save.own?.wear }, heroFile(this.g.q) === 'jan'));
   }
   private chilled = 0;
   private froze = -1;

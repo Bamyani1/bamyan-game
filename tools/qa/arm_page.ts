@@ -9,6 +9,7 @@ import { GUNS } from '../../src/combat/guns';
 import { gunModel } from '../../src/combat/models';
 import { Held, bare, type Eye } from '../../src/combat/arm';
 import type { GunId } from '../../src/combat/types';
+import { worn } from '../../src/game/sangar/hold';
 
 THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;';
 { /* sewn cloth: the inside of a fold does not shade itself, as in core/engine.ts */
@@ -28,7 +29,7 @@ for (const [z, x] of [[12, 0], [25, 3], [50, -4], [100, 6]]) { const m = new THR
 const g = { scene, camera: cam, assets: new Assets(), engine: { adopt() {}, adoptMaterial() {} } } as unknown as Game;
 let rig: Rig, T: Steps, held: Held | null = null;
 /** What he does: up, sights, eye (0..1 out of his own eyes), v speed, dir way he walks, low crouched, pitch and yaw of the view, run, then: at t seconds fire, load, empty, work. */
-interface Do { up?: boolean; sights?: boolean; eye?: number; v?: number; dir?: number; low?: boolean; pitch?: number; yaw?: number; run?: number; wall?: number; at?: [number, 'fire' | 'load' | 'empty' | 'work' | 'each'][] }
+interface Do { up?: boolean; sights?: boolean; eye?: number; v?: number; dir?: number; low?: boolean; pitch?: number; yaw?: number; run?: number; wall?: number; /** it hangs on his back so: turn about x and z, place from Spine2; he takes it after half a second */ back?: number[]; at?: [number, 'fire' | 'load' | 'empty' | 'work' | 'each'][] }
 interface See { /** outside: from this angle about him (0 = behind), this far, this high */ from?: number; dist?: number; up?: number; look?: number; /** over the shoulder: metres behind, right */ shoulder?: [number, number]; eye?: boolean; fov?: number }
 const E = new THREE.Vector3(), D = new THREE.Vector3(), H = new THREE.Vector3(), o = [0, 0, 0], q = [0, 0], sounds: string[] = [];
 Object.assign(window, {
@@ -37,12 +38,12 @@ Object.assign(window, {
   /** Plays `d` for some seconds, 60 steps a second, and gives pictures at the times asked for. */
   __play(d: Do, secs: number, shots: number[], see: See[], w: number, h: number) {
     const A = held!, P = { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }, dt = 1 / 60, pics: string[] = [], eye: Eye = { p: new THREE.Vector3(), dir: new THREE.Vector3(), k: d.eye ?? 0 }, yaw = d.yaw ?? 0, pitch = d.pitch ?? 0, v = d.v ?? 0, dir = d.dir ?? 0; sounds.length = 0; T = new Steps(T.s); rig.steps = T; rig.heading = 0; T.duck(!!d.low); rig.squat = d.low ? 0.13 : 0; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0;
-    A.stop(); rig.stance = d.up ? 1 : 0.5; A.up = !!d.up; A.sights = !!d.sights; A.run = d.run ?? 0; A.wall = d.wall ?? 0; const want = { x: Math.sin(dir) * v, z: Math.cos(dir) * v }, face = v > 0 && !d.up && !d.eye ? dir : yaw, todo = [...(d.at ?? [])]; bare(rig, (d.eye ?? 0) > 0.5);
+    A.stop(); rig.stance = d.up ? 1 : 0.5; A.up = !!d.up; A.sights = !!d.sights; A.run = d.run ?? 0; A.wall = d.wall ?? 0; const want = { x: Math.sin(dir) * v, z: Math.cos(dir) * v }, face = v > 0 && !d.up && !d.eye ? dir : yaw, todo = [...(d.at ?? [])]; bare(rig, (d.eye ?? 0) > 0.5); const [rx, rz, bx, by, bz] = d.back ?? []; A.worn = d.back ? worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz, 'ZXY')).setPosition(bx, by, bz)) : null; (A as unknown as { own: boolean }).own = !!d.back; A.drawn = 1;
     rig.foresee = (B) => { Steps.times.forEach((t, i) => { ease(P.vx, P.ax, want.x, 0.17, t, o); B[i * 3] = P.x + o[0]; ease(P.vz, P.az, want.z, 0.17, t, o); B[i * 3 + 1] = P.z + o[0]; turn(P.yaw, P.w, face, 0.16, t, q); B[i * 3 + 2] = q[0]; }); };
     for (let n = 0; n <= secs * 60; n++) {
       const t = n * dt; while (todo.length && todo[0][0] <= t) { const [, k] = todo.shift()!; if (k === 'fire') A.fire(); else A.work(k, k === 'work' ? A.gun.gap : k === 'empty' ? A.gun.load.empty : A.gun.load.time); }
       ease(P.vx, P.ax, want.x, 0.17, dt, o); P.x += o[0]; P.vx = o[1]; P.ax = o[2]; ease(P.vz, P.az, want.z, 0.17, dt, o); P.z += o[0]; P.vz = o[1]; P.az = o[2]; turn(P.yaw, P.w, face, 0.16, dt, q); P.yaw = q[0]; P.w = q[1]; rig.root.position.set(P.x, 0, P.z); rig.root.rotation.y = P.yaw; rig.heading = P.yaw;
-      const y = yaw - P.yaw; A.dir.set(Math.sin(y) * Math.cos(pitch), Math.sin(pitch), Math.cos(y) * Math.cos(pitch)); eye.dir.copy(A.dir); rig.local('Spine2', E); eye.p.set(-0.045, E.y + 0.33, 0.1).applyAxisAngle(THREE.Object3D.DEFAULT_UP, y); A.eye = d.eye ? eye : null; A.pace = Math.hypot(P.vx, P.vz); A.phase = rig.phase; A.step(dt); A.place(rig, dt); rig.update(dt); rig.root.updateMatrixWorld(true);
+      if (d.back) { const x = Math.min(1, Math.max(0, (t - 0.5) / 0.5)); A.drawn = x * x * (3 - 2 * x); A.o.matrixAutoUpdate = true; } const y = yaw - P.yaw; A.dir.set(Math.sin(y) * Math.cos(pitch), Math.sin(pitch), Math.cos(y) * Math.cos(pitch)); eye.dir.copy(A.dir); rig.local('Spine2', E); eye.p.set(-0.045, E.y + 0.33, 0.1).applyAxisAngle(THREE.Object3D.DEFAULT_UP, y); A.eye = d.eye ? eye : null; A.pace = Math.hypot(P.vx, P.vz); A.phase = rig.phase; A.step(dt); A.place(rig, dt); rig.update(dt); rig.root.updateMatrixWorld(true);
       if (shots.some((s) => s >= t && s < t + dt - 1e-9)) for (const s of see) {
         r.setSize(w, h); cam.aspect = w / h; cam.fov = s.fov ?? 30; H.set(P.x, s.look ?? 1.15, P.z); sun.target.position.copy(H); sun.position.set(P.x - 4, 7, P.z - 3); D.copy(A.dir).applyAxisAngle(THREE.Object3D.DEFAULT_UP, P.yaw);
         if (s.eye) { cam.position.copy(eye.p); rig.root.localToWorld(cam.position); cam.lookAt(H.copy(cam.position).add(D)); } else if (s.shoulder) { const [b, x] = s.shoulder; cam.position.set(P.x, (d.low ? 1.14 : 1.56), P.z).addScaledVector(D, -b).add(E.set(-Math.cos(yaw) * x, 0, Math.sin(yaw) * x)); cam.lookAt(H.copy(cam.position).add(D)); }

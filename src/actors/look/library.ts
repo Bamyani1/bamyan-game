@@ -5,6 +5,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import type { Game } from '../../core/types';
 import { standinDef, standinClips } from '../standin';
 import { Hang, hang, outward } from '../hang';
+import { heroFile } from '../jan';
 import { even } from '../even';
 import { CLOTH } from './shade';
 import { type FaceDef, prepare, tuck, slim, straight, thin, join, extra, grown, sewn, wider } from './build';
@@ -442,13 +443,14 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
       (p = (async () => {
         const L = await library(g);
         if (L.real) {
+          const file = model === 'hero' ? heroFile(g.q) : model;
           const [a, b] = await Promise.all([
-            g.assets.model(`characters/${model}.glb`),
-            model === 'hero' || (model === 'boy' && !JSON.stringify(L.manifest).includes('boy_lod1')) ? null : g.assets.model(`characters/${model}_lod1.glb`),
+            g.assets.model(`characters/${file}.glb`),
+            file === 'hero' || (model === 'boy' && !JSON.stringify(L.manifest).includes('boy_lod1')) ? null : g.assets.model(`characters/${file}_lod1.glb`),
           ]);
           await MeshoptSimplifier.ready;
           const def = a && readDef(a.scene, b?.scene);
-          if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(model.split('/').pop()!)) grown(def);
+          if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(file.split('/').pop()!)) grown(def);
           if (def?.meshes.some(sewn)) def.whole = () => character(g, 'c_plain').then((r) => r.def);
           if (def) return { def, lib: L.lib };
           if (model !== 'man_a') return character(g, 'man_a');

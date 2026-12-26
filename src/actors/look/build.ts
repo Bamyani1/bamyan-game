@@ -5,6 +5,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import { jacket } from '../winter';
 import { pack } from '../throng';
 import { even } from '../even';
+import { isJan, marks } from '../jan';
 import { CLOTH, SKIN, SHOE, TROUSER, EYE, type Dye, type Part, hemOf, dress, made, stuff } from './shade';
 import type { BoneDef, CharDef, MeshDef } from './library';
 
@@ -15,6 +16,7 @@ export interface FaceDef {
   inv: THREE.Quaternion;
   size: number;
   /** how much an eyelid bone must move for one metre of lid */ lid: number;
+  /** how far his upper lid closes and how far it hangs when open, metres; without: as everybody */ shut?: [number, number];
   eyes: number[];
   top: number[];
   low: number[];
@@ -347,7 +349,8 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
   const inv = new THREE.Quaternion();
   world.get(bones[head].name)!.decompose(new THREE.Vector3(), inv, new THREE.Vector3());
   inv.invert();
-  let lid = 0;
+  let lid = 0,
+    own = false;
   const tops = [at('LEyeBlinkTop'), at('REyeBlinkTop')];
   for (const [L, far] of [
     [full, false],
@@ -364,15 +367,18 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
         n = p.count,
         name = ([m.mat].flat()[0] as THREE.Material).name;
       if (!si || !world.get(bones[m.joints[0]].name)) continue;
-      const kind = /_head/.test(name)
-        ? 'head'
-        : /_body/.test(name)
-          ? 'body'
-          : /_(hat|cap)/.test(name)
-            ? 'cloth'
-            : /_opacity|_beard|_hair/.test(name) && !/^(woman_[ab]|w_)/.test(name)
-              ? 'hair'
-              : 'cloth';
+      own ||= isJan(name);
+      const kind = isJan(name)
+        ? 'jan'
+        : /_head/.test(name)
+          ? 'head'
+          : /_body/.test(name)
+            ? 'body'
+            : /_(hat|cap)/.test(name)
+              ? 'cloth'
+              : /_opacity|_beard|_hair/.test(name) && !/^(woman_[ab]|w_)/.test(name)
+                ? 'hair'
+                : 'cloth';
       const M = new THREE.Matrix4().multiplyMatrices(world.get(bones[m.joints[0]].name)!, m.inv[0]),
         v = new THREE.Vector3(),
         out = new Float32Array(n * 4);
@@ -414,7 +420,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
           const j = si.getComponent(i, c),
             w = sw.getComponent(i, c);
           sum[r * 6 + cls[j]] += w;
-          if (kind === 'head' && !far && tops.includes(m.joints[j])) lid = Math.max(lid, w);
+          if ((kind === 'head' || kind === 'jan') && !far && tops.includes(m.joints[j])) lid = Math.max(lid, w);
         }
       }
       const woman = /^(woman_[ab]|w_|girl)/.test(name);
@@ -430,6 +436,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
         out[i * 4 + 2] = v.z;
         out[i * 4 + 3] = k;
       }
+      if (kind === 'jan') marks(g, out, /_hair$/.test(name));
       if (kind === 'body' && /^(woman_[ab]|w_|c_dress)/.test(name)) skirt(g, out);
       if (kind === 'body' && !far) shoes(g, out, M);
       if (kind === 'hair' && !/_hair$/.test(name)) round(g, out, M, mid, size);
@@ -443,7 +450,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       g.setAttribute('aBd', new THREE.BufferAttribute(out, 4));
       for (const t of [m.mat].flat()) {
         const s = t as THREE.MeshStandardMaterial;
-        dress(s, { kind, far, eye: mid, sway: !far && (kind === 'body' || name === 'hero_hair') ? 0.1 : 0 });
+        dress(s, { kind, far, eye: mid, apart: size * 0.031, sway: !far && (kind === 'body' || name === 'hero_hair') ? 0.1 : 0 });
       }
     }
     if (hat) for (const [g, b, M] of heads) press(g, b, M, hat, band);
@@ -457,6 +464,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
     inv,
     size,
     lid: 1 / Math.max(0.3, lid),
+    shut: own ? [0.0114 / size, 0.0003] : undefined,
     eyes: [le, re],
     top: tops,
     low: [at('LEyeBlinkBottom'), at('REyeBlinkBottom')],
@@ -874,7 +882,7 @@ export function thin(m: MeshDef, keep = 0) {
   const g = m.geo,
     ix = g.index,
     p = g.attributes.position;
-  if (!ix || ix.count < (keep ? 300 : 1500) || cutout(m)) return;
+  if (!ix || ix.count < (keep ? 300 : 1500) || cutout(m) || (keep && isJan(([m.mat].flat()[0] as THREE.Material).name))) return;
   const P = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     P[i * 3] = p.getX(i);
@@ -883,7 +891,7 @@ export function thin(m: MeshDef, keep = 0) {
   }
   const head = /_head/.test(([m.mat].flat()[0] as THREE.Material).name),
     [I] = MeshoptSimplifier.simplify(
-      Uint32Array.from(ix.array as ArrayLike<number>),
+      Uint32Array.from(ix.array as ArrayLike<number>).subarray(0, Math.min(ix.count, g.drawRange.count)),
       P,
       3,
       Math.floor((ix.count * (keep || (head ? 0.5 : 0.27))) / 3) * 3,

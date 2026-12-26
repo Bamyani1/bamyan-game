@@ -5,7 +5,7 @@ import { Act, type Info } from '../life/act';
 import type { Life } from '../life';
 import { Bed } from '../life/quiet';
 import { Dress } from './clothes';
-import { CLOTHES, hasCloth, HOUSE, PART } from './list';
+import { hasCloth, HOUSE, PART } from './list';
 import { digits, type Pair } from '../../core/read';
 /** The mud house he can buy: one of the walk-in houses west of the town, beside the road. Its anchors come from world/town/yards/rooms.ts. */
 export const HOME = 'walk0_-329_-299',
@@ -199,9 +199,7 @@ export class Wardrobe extends Dress {
     return !owned(this.L);
   }
   protected list() {
-    const c = super.list(),
-      slot = CLOTHES.find((q) => q.list === c)!.slot;
-    return c.filter((q) => hasCloth(this.own, slot, q));
+    return super.list().filter((q) => hasCloth(this.own, this.slot, q));
   }
   find(): Spot {
     return room(this.L, 1.6, -1.1, -0.7);

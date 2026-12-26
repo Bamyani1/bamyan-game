@@ -172,8 +172,9 @@ export function live(r: Rig, dt: number) {
     sm = day + (f ? f.smile : 0),
     /** the part of it at eyes, cheeks and brows */ se = day + (f ? f.smile * f.eyes : 0),
     sq = Math.min(1, M.squint + 0.35 * se);
+  const [down, hang] = F.shut ?? [s < 0.88 ? 0.0115 : 0.0085 /* further down a grown man's lid lies on his cheek */, 0.0022];
   const shut =
-    b * (s < 0.88 ? 0.0115 : 0.0085) /* further down a grown man's lid lies on his cheek */ + (0.0022 + 0.0034 * sq - 0.0024 * M.wide - ep * 0.01) * (1 - b);
+    b * down + (hang + 0.0034 * sq - 0.0024 * M.wide - ep * 0.01) * (1 - b);
   for (const i of F.top) put(i, 0, -shut * F.lid, b * (s < 0.76 ? 0.014 : 0.0035));
   /* a girl has rounder eyes: her lids must come further out */ for (const i of F.low)
     put(i, 0, (b * 0.0016 + (sq * 0.002 + se * 0.0011) * (1 - b)) * F.lid, 0);

@@ -1,6 +1,7 @@
 import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
-import { FIRST, type Wear } from '../../actors/outfits';
+import { FIRST, fits, type Slot, type Wear } from '../../actors/outfits';
+import { heroFile } from '../../actors/jan';
 import type { Spot } from '../kit';
 import { Act, type Info } from '../life/act';
 import { COLOUR, CLOTHES, clothOffer, clothPrice, hasCloth, warmth, type Cloth, type Own } from './list';
@@ -27,15 +28,28 @@ export abstract class Dress extends Act {
   protected get worn(): Wear {
     return { ...FIRST, ...this.own.wear };
   }
+  /** Clothes that fit him, under the name they have for him. */
+  protected fit = (slot: Slot, c: Cloth) => fits(this.g.q, slot, c);
+  /** Parts of the body for which there is a choice. */
+  private get parts() {
+    return CLOTHES.filter((p) => p.list.filter((c) => this.fit(p.slot, c)).length > 1);
+  }
+  private get now() {
+    return this.parts[this.part % this.parts.length];
+  }
   /** What lies here. */ protected list(): Cloth[] {
-    return CLOTHES[this.part].list;
+    const { slot, list } = this.now;
+    return list.flatMap((c) => {
+      const name = this.fit(slot, c);
+      return name ? [name === c.name ? c : { ...c, name, dari: undefined }] : [];
+    });
   }
   /** Where the camera stands and looks, stage space. */ protected abstract eye: [number, number, number][];
   /** how much brighter the picture is made */ protected light = 1;
   protected aim: [number, number, number] = [0.35, 0.93, 0];
   /** The chosen thing over the clothes he has on. */
   private get trial(): Wear {
-    return { ...this.worn, [CLOTHES[this.part].slot]: this.list()[this.sel].id };
+    return { ...this.worn, [this.slot]: this.list()[this.sel].id };
   }
   begin() {
     this.part = 0;
@@ -53,13 +67,13 @@ export abstract class Dress extends Act {
     return false;
   }
   protected get slot() {
-    return CLOTHES[this.part].slot;
+    return this.now.slot;
   }
   /** Starts a list at the thing he is wearing. */
   private first() {
     this.sel = Math.max(
       0,
-      this.list().findIndex((c) => c.id === this.worn[CLOTHES[this.part].slot]),
+      this.list().findIndex((c) => c.id === this.worn[this.slot]),
     );
     this.wait = 0.01;
     this.panel();
@@ -75,7 +89,7 @@ export abstract class Dress extends Act {
     if (i.pressed('KeyS') || i.pressed('ArrowDown')) step(1);
     else if (i.pressed('KeyW') || i.pressed('ArrowUp')) step(-1);
     else if (i.pressed('KeyQ')) {
-      this.part = (this.part + 1) % CLOTHES.length;
+      this.part = (this.part + 1) % this.parts.length;
       this.g.audio.play('ui_click', { vol: 0.5 });
       this.first();
     } else if (i.pressed('KeyE')) this.take();
@@ -85,7 +99,7 @@ export abstract class Dress extends Act {
     this.panel();
   }
   private take() {
-    const { slot } = CLOTHES[this.part],
+    const { slot } = this,
       c = this.list()[this.sel],
       o = this.own;
     if (this.worn[slot] === c.id) return;
@@ -104,18 +118,19 @@ export abstract class Dress extends Act {
   protected poor() {}
   protected sold(_c: Cloth) {}
   private panel() {
-    const { slot, title, dari } = CLOTHES[this.part],
+    const { slot, title, dari } = this.now,
       m = this.g.missions.money,
       on = this.worn[slot],
       l = this.list(),
       c = l[this.sel],
       mine = hasCloth(this.own, slot, c),
-      next = CLOTHES[(this.part + 1) % CLOTHES.length];
+      next = this.parts[(this.part + 1) % this.parts.length],
+      warm = Math.round(warmth(this.trial, heroFile(this.g.q) === 'jan') * 100);
     this.L.ui.panel({
       title: [title, dari],
       note: [
-        `You have ${m} afghani.${this.g.sky.look.cold > 0.3 ? ` Warmth with this on: ${Math.round(warmth(this.trial) * 100)} of 100` : ''}`,
-        `${digits(m)} افغانی داری.${this.g.sky.look.cold > 0.3 ? ` گرمی این کالا: ${digits(Math.round(warmth(this.trial) * 100))} از ۱۰۰` : ''}`,
+        `You have ${m} afghani.${this.g.sky.look.cold > 0.3 ? ` Warmth with this on: ${warm} of 100` : ''}`,
+        `${digits(m)} افغانی داری.${this.g.sky.look.cold > 0.3 ? ` گرمی این کالا: ${digits(warm)} از ۱۰۰` : ''}`,
       ],
       rows: l.map((q) => {
         const y = hasCloth(this.own, slot, q);
@@ -176,15 +191,16 @@ export class ClothesShop extends Dress {
     return this.L.market.day;
   }
   protected price(c: Cloth) {
-    return clothPrice(this.slot, c, this.today, this.g.sky.look.cold, this.L.friends[this.who] ?? 0);
+    return clothPrice(this.slot, c, this.offer(c), this.today, this.g.sky.look.cold, this.L.friends[this.who] ?? 0);
   }
   protected offer(c: Cloth) {
-    return clothOffer(this.today) === `${this.slot}:${c.id}`;
+    return clothOffer(this.today, this.fit) === `${this.slot}:${c.id}`;
   }
   get news(): Pair {
-    const [s, id] = clothOffer(this.today).split(':'),
-      c = CLOTHES.find((q) => q.slot === s)?.list.find((q) => q.id === id);
-    return c && !hasCloth(this.own, s as 'suit', c) ? [`Cheaper today: ${c.name.toLowerCase()}. `, `امروز ارزان‌تر: ${c.dari ?? COLOUR[c.name]}. `] : ['', ''];
+    const [s, id] = clothOffer(this.today, this.fit).split(':'),
+      c = CLOTHES.find((q) => q.slot === s)?.list.find((q) => q.id === id),
+      name = c && this.fit(s as Slot, c);
+    return c && !hasCloth(this.own, s as Slot, c) ? [`Cheaper today: ${name!.toLowerCase()}. `, `امروز ارزان‌تر: ${c.dari ?? COLOUR[c.name]}. `] : ['', ''];
   }
   /** In the middle of the shop, facing the street. The frame of a shop starts at a corner of its front, with z towards the street. */
   find(): Spot {
