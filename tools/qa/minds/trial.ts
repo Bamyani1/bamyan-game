@@ -4,7 +4,7 @@ import type { Rules } from '../../../src/combat/mind/stage';
 import type { Level } from '../../../src/combat/levels';
 import { GUNS } from '../../../src/combat/guns';
 import { PACE } from '../../../src/combat/view/link';
-import { due, GAP, HARD_WAY, KIND_WAY, Together, type P, type Space } from '../../../src/game/sangar/pieces/space';
+import { due, GAP, HARD_WAY, KIND_WAY, sets, Together, type P, type Space } from '../../../src/game/sangar/pieces/space';
 import type { Place } from './place';
 import { DT, flat, hands, Sim, V, visible, wrap, type Body, type Care, type Grunt } from './sim';
 
@@ -40,7 +40,6 @@ export interface Result {
 }
 /** After so many seconds nobody waits any longer. */
 export const LAST = 170;
-const long = (l: P[]) => l.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
 
 /** Sets the cover of the fight between the walls of the town, once. */
 export function furnish(place: Place, space: Space) {
@@ -128,7 +127,7 @@ export function trial(place: Place, space: Space, o: Trial): Result {
     [x, z] = space.stand,
     W = space.waves,
     men: { n: Grunt; w: number; on: boolean }[] = [],
-    wait = W.flatMap((w, i) => w.men.map((who, k) => ({ w: i, who, k, t: o.there ? w.t + k * GAP : w.t + k * GAP - long([...who.from, who.at]) / PACE.foe }))),
+    wait = W.flatMap((w, i) => w.men.map((who, k) => ({ w: i, who, k, t: o.there ? w.t + k * GAP : sets(w, k, PACE.foe) }))),
     begun: number[] = [],
     dist: number[] = [],
     stuck = new Map<Grunt, string>(),

@@ -7,11 +7,11 @@ const COVER: Cover[] = [
   { kind: 'bags', at: [250.6, -230.9], yaw: 0.02, half: [1, 0.6, 0.22] },
   { kind: 'bags', at: [229, -231.6], yaw: 1.35, half: [1, 0.6, 0.22] },
   { kind: 'car', at: [214, -231.6], yaw: 1.5, half: [0.9, 0.72, 2.2] },
-  /* hand cart of the shop */ { kind: 'wood', at: [221, -225.7], yaw: 0, half: [1, 0.6, 0.35] },
-  /* sacks */ { kind: 'wood', at: [236, -227.6], yaw: 0.3, half: [0.9, 0.6, 0.3] },
-  /* tyres */ { kind: 'wood', at: [240, -251], yaw: 0, half: [0.9, 0.6, 0.3] },
+  /* hand cart of the shop */ { kind: 'wood', at: [221, -225.7], yaw: 0, half: [1, 0.6, 0.35], look: 'cart' },
+  /* sacks */ { kind: 'wood', at: [236, -227.6], yaw: 0.3, half: [0.9, 0.6, 0.3], look: 'sacks' },
+  /* tyres */ { kind: 'wood', at: [240, -251], yaw: 0, half: [0.9, 0.6, 0.3], look: 'tyres' },
   /* crates, in the middle of the road */ { kind: 'wood', at: [272, -234], yaw: 1.3, half: [0.9, 0.6, 0.4] },
-  /* barrels */ { kind: 'wood', at: [280, -240], yaw: 1.4, half: [0.9, 0.6, 0.4] },
+  /* barrels */ { kind: 'wood', at: [280, -240], yaw: 1.4, half: [0.9, 0.6, 0.4], look: 'barrels' },
   /* up to the flat roof, its edge is at 3.73 m */ { kind: 'stone', at: [243.1, -216.4], yaw: 0, half: [0.75, 0.5, 0.78] },
   { kind: 'stone', at: [243.1, -218], yaw: 0, half: [0.75, 1, 0.78] },
 ];
@@ -32,11 +32,13 @@ const run = (rank: Comer['rank'], at: Comer['at'], ...from: Comer['from']): Come
 const WEST: Wave = {
   id: 'west',
   t: 3,
+  omen: { kind: 'shutter', at: [220.6, -221] },
   men: [run('soldier', [223, -224.6], [220.6, -219.6], [220.4, -222.6]), run('soldier', [224.6, -224.6], [221.4, -219.2], [220.6, -222.6])],
 };
 const NORTH: Wave = {
   id: 'north',
   t: 6,
+  omen: { kind: 'torch', at: [237, -277.4] },
   when: 1,
   most: 30,
   men: [run('raider', [241, -272], [235.5, -277.6], [240.5, -276.6]), run('raider', [240, -273.5], [234, -277.8], [239.4, -277])],
@@ -44,13 +46,14 @@ const NORTH: Wave = {
 const EAST: Wave = {
   id: 'east',
   t: 4,
+  omen: { kind: 'beam', at: [291.5, -239.5] },
   when: 1,
   most: 30,
   men: [run('sergeant', [286, -237], [296.5, -236.4]), run('soldier', [287, -238.5], [297.5, -238], [295, -237.2], [288.4, -237.2])],
 };
 const S1 = run('raider', [241.8, -211], [250.5, -210.6]),
   S2 = run('raider', [241.8, -209.4], [252, -210.4]);
-const south = (men: Comer[]): Wave => ({ id: 'south', t: 4, when: 1, most: 30, dog: true, men });
+const south = (men: Comer[]): Wave => ({ id: 'south', t: 4, when: 1, most: 30, omen: { kind: 'dog', at: [249, -210.5] }, men });
 /** Without the men in between, east and west would stand on opposite sides of him: nobody comes before the last ones are down. */
 const late = (w: Wave): Wave => ({ ...w, when: 0, most: 40 });
 const post = (id: string, waves: Wave[]): Space => ({
