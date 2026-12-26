@@ -56,6 +56,13 @@ const lane = (how, least = 0.8) => async (t) => {
 export const jobs = {
   ...river,
   'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'), 'lamp-s01_night': lane('lamp'),
+  /** After a fall he walks with the recorded steps again: once he is up after the blow at the door, and after he was beaten. */
+  'steps-s01_night': async (t) => {
+    const up = () => { const P = __game.player; return P.state === 'foot' && !P.limp && !__bot.scene() && { steps: P.rig.stepping, w: +P.rig.stepW.toFixed(2) }; };
+    await t.open('qa&mission=s01_night&step=5'); await t.ev(() => { window.__limp = 0; const P = __game.player; let l = P.limp; Object.defineProperty(P, 'limp', { get: () => l, set: (v) => { if (v) window.__limp++; l = v; } }); }); await t.autopilot(bots);
+    const on = !!(await t.until('the next step', () => __bot.step() === 's01_night/store', 120)); t.ok('the blow at the door', on); if (!on) return; const a = await t.until('he is up', up, 60); await t.nap(2); const b = await t.ev(up); t.ok('he fell, and has his steps again', (await t.ev(() => window.__limp)) > 0 && b?.steps && b.w > 0.9, JSON.stringify([a, b]));
+    await t.ev(async () => { const { combat } = await import('/src/combat/index.ts'), P = __game.player, at = P.position.clone(), dir = at.clone().set(1, 0, 0); at.y += 1.3; __bot.stop(); window.__limp = 0; window.__try = __bot.run(); P.rig.stepping = true; combat(__game).me.take({ at, dir, zone: 'chest', bone: 'Spine2', damage: 1e4, power: 1, by: null }); }); const again = !!(await t.until('a new try', () => __bot.run() && __bot.run() !== window.__try, 90)); await t.until('he is up', up, 60); await t.nap(2); const c = await t.ev(up); const fell = await t.ev(() => window.__limp); t.ok('beaten, and has his steps again', again && fell > 0 && c?.steps && c.w > 0.9, JSON.stringify({ again, fell, ...c }));
+  },
   /** A guard who has got into the front of the truck comes out of it, he doesn't stand there for ever. */
   'truck-s01_night': async (t) => {
     await t.open('qa&mission=s01_night&step=4'); if (!(await t.until('in the lane', () => __bot.step() === 's01_night/gate' && !__bot.scene() && __bot.run().data.lane && !__bot.run().data.lane.men[0].s.resting, 90))) return;
