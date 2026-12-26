@@ -184,7 +184,7 @@ async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gon
   ear.rotation.y = rest;
   ear.visible = false;
   n.busy = true;
-  past(m, at(), 1, -0.25);
+  /* from his right side, where the receiver is */ past(m, at(), 1.4, -0.12);
   const own = P.limit,
     held = raise(g.player, handset());
   held.up();
