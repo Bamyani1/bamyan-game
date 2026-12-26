@@ -169,13 +169,10 @@ def motor(name, key, a, b, f0, rpm, lu, lu_off, lo=28, hi=9000, L=3.4, k=.9):
 
 
 LU = {'petrol_0': (-20.1, -22.1), 'petrol_1': (-20.0, -22.1), 'petrol_2': (-20.1, -22.0), 'single_1': (-20.1, -22.1)}  # as loud as the motors they replace, with the foot down and off
-def eng_petrol_0(): motor('eng_petrol_0', 'caridle', 2.5, 13.5, 28.95, 870, *LU['petrol_0'])
-def eng_petrol_1(): motor('eng_petrol_1', 'car30', 19, 31, 30.2, 1812, *LU['petrol_1'])
-def eng_petrol_2(): motor('eng_petrol_2', 'landrover', 33, 38.5, 86, 2580, *LU['petrol_2'], hi=3800, L=2.4)
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, parry, stove, samovar, guests, dishes, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_single_1)}
+ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, parry, stove, samovar, guests, dishes, skid_dirt, eng_single_1)}
 def finish():
     """manifest and credits"""
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)

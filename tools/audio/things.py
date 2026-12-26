@@ -229,15 +229,38 @@ def cabin():
     """The body of the car booms over the road."""
     save('cabin', level(chain([flt(road_('tyres', 34), 'low', 700, 1)], 2.5), -24, -3), loop=True, kbps=80)
 
-def eng_petrol_0(): x = turns([held('renault', a, b, 25.3, 25.3, h=4) for a, b in ((0, 2.9), (27.3, 29.9))], 25.3, 20, seg=1.2); x = x + .4 * ring(x, 'high', 300, 1); motor('eng_petrol_0', 759, x, x)
+CAR = -19, -21
+def eng_petrol_0(): x = turns([held('renault', a, b, 25.3, 25.3, h=4) for a, b in ((0, 2.9), (27.3, 29.9))], 25.3, 20, seg=1.2); x = x + .4 * ring(x, 'high', 300, 1); motor('eng_petrol_0', 759, x, x, CAR)
 
 def eng_petrol_1():
     """On the level with the foot on it, and rolling out with the foot off."""
-    motor('eng_petrol_1', 2460, turns([held('renault', 57, 73.8, 82, 82)], 82, 9), turns([held('renault', 76, 81.9, 82, 82, way=((76, 95), (76.5, 91), (77, 87), (78, 80), (79, 76), (80, 71), (81, 69), (82, 68)))], 82, 9))
+    motor('eng_petrol_1', 2460, turns([held('renault', 57, 73.8, 82, 82)], 82, 9), turns([held('renault', 76, 81.9, 82, 82, way=((76, 95), (76.5, 91), (77, 87), (78, 80), (79, 76), (80, 71), (81, 69), (82, 68)))], 82, 9), CAR)
 
 def eng_petrol_2():
     """Pulling through a whole gear, and the same gear with the foot off, both drawn to one speed."""
-    motor('eng_petrol_2', 4200, turns([held('renault', 44.6, 48.9, 140, 140, way=((44.5, 122), (45, 128), (46, 145), (47, 160), (48, 174), (49, 187)))], 140, 7, seg=1.4), turns([held('renault', 50.4, 54.8, 140, 140, way=((50.4, 132.5), (52, 128), (53.5, 122), (54.8, 117)))], 140, 7, seg=1.4))
+    motor('eng_petrol_2', 4200, turns([held('renault', 44.6, 48.9, 140, 140, way=((44.5, 122), (45, 128), (46, 145), (47, 160), (48, 174), (49, 187)))], 140, 7, seg=1.4), turns([held('renault', 50.4, 54.8, 140, 140, way=((50.4, 132.5), (52, 128), (53.5, 122), (54.8, 117)))], 140, 7, seg=1.4), CAR)
+
+
+# ---------- sheet metal: what a car does to a wall ----------
+def crash_light():
+    """A bumper or a wing touches: thin metal, the frame behind it, one thing that rattles on."""
+    D = (.379, .965, 3.779, 4.071, 9.254, 15.021, 17.228, 19.244, 20.618, 21.858); B = (1.771, 2.686, 4.849, 6.293, 3.906)
+    put('crash_light', [stack((0, cut('duct', t, .62, 120, a=.0008, b=.4, rate=(1.1, 1.25, 1)[i % 3])), (0, bare('wagon', B[i % 5], .35, 45, 700, g=.8, b=.25, rate=1.05)), (.02, cut('duct', 5.707 + .75 * i, .5, 900, g=.25, a=.004, b=.35, rate=1.3))) for i, t in enumerate(D)], -11, [], ceil=-1.5, kbps=96)
+
+def crash_mid():
+    """A blow that bends the frame: the thump, the sheet metal that folds, glass, pieces on the road."""
+    T = [('smash', .414, 9.0, 1.27, 1.771, .9, 1.0), ('glass_car', .05, 8.6, .866, 2.686, .4, .8), ('smash', .414, 19.2, .509, 4.849, .7, .82), ('metal', 12.626, 17.9, 1.559, 6.293, .9, .9), ('smash', .414, 10.1, .334, 3.906, .8, 1.15), ('metal', 20.8, 9.7, .866, 1.771, 1.0, .85)]
+    put('crash_mid', [stack((0, bare('wagon', w, .5, 38, 500, g=1.1, b=.35, rate=r * .8)), (0, cut(k, t, 1.35, 60, a=.0008, b=.8, rate=r)), (.03, cut('metal', m, 1.1, 150, g=.5, a=.01, b=.8, rate=1.1)), (.05, cut('glass_car', q, .5, 1200, g=gl * .4, a=.003, b=.35)), (.0, cut('duct', d, .5, 100, g=.5, a=.0008, b=.35, rate=.8))) for (k, t, m, q, w, gl, r), d in zip(T, (17.228, 15.021, 19.244, 21.858, 4.071, 20.618))], -7.6, [], ceil=-1, kbps=112)
+
+def crash_heavy():
+    """The whole front goes: it folds, slides on, and drops what it has lost."""
+    T = [('smash', .414, 8.03, .9, .334), ('glass_car', .05, 16.66, .72, .866), ('smash', .414, 17.6, .74, .509), ('metal', 12.626, 9.1, .7, .05)]
+    put('crash_heavy', [stack((0, bare('wagon', w, .6, 34, 300, g=1.2, b=.4, rate=.62)), (0, cut(k, t, 1.9, 45, a=.0008, b=1.3, rate=r)), (.02, cut('metal', m, 2.5, 60, g=.9, a=.004, b=1.5, rate=.92)), (.06, cut('glass_car', q, 1.6, 700, g=.4, a=.004, b=1.0)), (0, cut('duct', d, .7, 80, g=.7, a=.0008, b=.5, rate=.62))) for (k, t, m, r, q), w, d in zip(T, (1.771, 2.686, 4.849, 6.293), (17.228, 21.858, 19.244, 15.021))], -7.4, [], ceil=-1, kbps=112)
+
+def wreck():
+    """A car that rolls over: again and again metal on stone, until it lies."""
+    T = [stack((0, cut(k, t, 1.6, 40, a=.0008, b=1.1, rate=r)), (0, cut('metal', m, 4.1, 50, a=.01, b=1.7)), *((q, stack((0, bare('wagon', w, .5, 34, 400, g=.9, b=.35, rate=.66)), (0, cut('duct', d, .7, 80, g=.8, a=.0008, b=.5, rate=.66)))) for q, w, d in H), (.3, cut('glass_car', .05, 1.9, 900, g=.35, a=.02, b=1.2)))
+         for k, t, r, m, H in (('smash', .414, .8, 7.9, ((.02, 1.771, 17.228), (1.05, 2.686, 21.858), (1.9, 4.849, 15.021), (2.75, 6.293, 9.254))), ('glass_car', .334, .7, 16.6, ((.02, 4.849, 19.244), (.9, 6.293, 20.618), (2.0, 1.771, 17.228), (2.6, 3.906, 4.071))))]; put('wreck', T, -6.3, [], ceil=-1, kbps=112)
 
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
@@ -276,7 +299,11 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'cabin': ('tyres',),
         'eng_petrol_0': ('renault',),
         'eng_petrol_1': ('renault',),
-        'eng_petrol_2': ('renault',)}
+        'eng_petrol_2': ('renault',),
+        'crash_light': ('duct', 'wagon'),
+        'crash_mid': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
+        'crash_heavy': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
+        'wreck': ('smash', 'metal', 'glass_car', 'duct', 'wagon')}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 

@@ -73,9 +73,9 @@
 "coals":{"loop":[0.12,11.0]},
 "coins":{"slot":1.15,"takes":3},
 "cow":{"slot":2.89,"takes":4,"half":1},
-"crash_heavy":{"slot":2.65,"takes":4},
-"crash_light":{"slot":0.65,"takes":5},
-"crash_mid":{"slot":1.55,"takes":5},
+"crash_heavy":{"slot":2.561995,"takes":4},
+"crash_light":{"slot":0.661995,"takes":10},
+"crash_mid":{"slot":1.391995,"takes":6},
 "crickets":{"loop":[0.12,40.0]},
 "crow":{"slot":3.145941,"takes":3,"half":1},
 "dambura":{"loop":[0.12,29.76],"half":1},
@@ -394,5 +394,5 @@
 "wolf_pant":{"loop":[0.12,9.0],"half":1},
 "wolf_paws":{"slot":0.2,"takes":10},
 "wolf_yelp":{"slot":0.45,"takes":4},
-"wreck":{"slot":4.25,"takes":2}
+"wreck":{"slot":4.141995,"takes":2}
 }

@@ -90,6 +90,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/443/443319_2417207-hq.mp3"
  },
+ "duct": {
+  "title": "Duct impacts",
+  "author": "j1987",
+  "link": "https://freesound.org/s/178835/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/178/178835_367313-hq.mp3"
+ },
  "fall": {
   "title": "Foley_Wood_Log_Small_Fall_CloseGround_Stereo_DR05.wav",
   "author": "Nox_Sound",
@@ -103,6 +110,13 @@
   "link": "https://freesound.org/s/460850/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/460/460850_4986614-hq.mp3"
+ },
+ "glass_car": {
+  "title": "Car Crash (with Glass)",
+  "author": "magnuswaker",
+  "link": "https://freesound.org/s/592388/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/592/592388_11537497-hq.mp3"
  },
  "gravel_a": {
   "title": "Tires on Gravel Road 1",
@@ -237,6 +251,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/632/632789_2606212-hq.mp3"
  },
+ "metal": {
+  "title": "R29-28-Large Metal Vehicle Crashes.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/487143/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/487/487143_2524442-hq.mp3"
+ },
  "mustang": {
   "title": "Classic Car Ford Mustang Gear Stick.wav",
   "author": "mincedbeats",
@@ -355,6 +376,13 @@
   "link": "https://freesound.org/s/819037/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/819/819037_5287430-hq.mp3"
+ },
+ "smash": {
+  "title": "Car Crash",
+  "author": "squareal",
+  "link": "https://freesound.org/s/237375/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/237/237375_1502374-hq.mp3"
  },
  "spanish": {
   "title": "Old Spanish House Doors Open and Close",
