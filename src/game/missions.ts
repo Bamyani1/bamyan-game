@@ -646,7 +646,7 @@ class Missions implements MissionsApi {
   private async quick(r: Run, why: Pair, tip: Pair | undefined, me: number) {
     const g = this.g,
       loss: Loss = (this.loss = { t0: g.time, me, tip, houses: this.houses(), read: false });
-    void g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { secs: 12 }).then(() => (loss.read = true));
+    void g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { secs: 30 }).then(() => (loss.read = true));
     await this.till(loss.t0 + LOSS.dim);
     if (me !== this.token) return;
     void g.ui.fade(1, LOSS.dark - LOSS.dim);
