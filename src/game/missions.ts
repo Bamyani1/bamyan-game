@@ -17,7 +17,7 @@ import { Leader } from './team/heroes';
 import { Arms } from './sangar/arms';
 import { Fear } from './fear';
 import type { HeroId, Town } from './sangar/info';
-import { COUNT, LEADS } from './sangar/words';
+import { COUNT, LEADS, OLD } from './sangar/words';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
@@ -804,6 +804,7 @@ class Missions implements MissionsApi {
     if (this.loss && this.loss.me !== this.token) this.cardOff(this.loss);
     const tale = this.inTale || !!this.run?.mission.tale;
     GLOVES.value = tale ? 1 : 0;
+    OLD.on = tale;
     this.arms.update(dt, tale);
     this.run?.tick(dt);
     this.lead.update(dt);

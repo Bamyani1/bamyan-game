@@ -58,7 +58,7 @@ const HURRY = () => {
 };
 /** LEAD=latif: he leads every mission of Sangar that lets him, and every test that starts no mission. Lines in which the leader talks to himself by name are reported as errors. */
 const LEADER = ([h, all]) => {
-  const K = 'bamyan.sangar', N = { jan: 'Jan Mohsen', latif: 'Latif', roya: 'Roya', ali: 'Ali' }[h]; let s = {}; try { s = JSON.parse(localStorage.getItem(K) ?? '{}'); } catch { /* a broken save is the test */ return; } localStorage.setItem(K, JSON.stringify({ v: 2, ...s, hero: h, done: [...new Set([...(s.done ?? []), ...all])] }));
+  const K = 'bamyan.sangar', N = { jan: 'Arman Mohsen', latif: 'Sohrab', roya: 'Laila', ali: 'Omid' }[h]; let s = {}; try { s = JSON.parse(localStorage.getItem(K) ?? '{}'); } catch { /* a broken save is the test */ return; } localStorage.setItem(K, JSON.stringify({ v: 2, ...s, hero: h, done: [...new Set([...(s.done ?? []), ...all])] }));
   const begin = async () => {
     const g = window.__game, U = g.ui, L = g.missions?.lead?.lead ? g.missions.lead : null; if (!g.missions?.active) await (L ? L.lead(h) : g.player.become(h)); if (!L) return;
     const say = U.say.bind(U), en = (q) => (typeof q === 'string' ? q : q[0]).replaceAll('{hero}', g.missions.hero[0]); U.say = (who, text, ...r) => { if (g.missions.run?.data.hero === h && en(who) === N && en(text).includes(N.split(' ')[0])) console.error(`the leader speaks to himself: ${en(who)}: ${en(text)}`); return say(who, text, ...r); };

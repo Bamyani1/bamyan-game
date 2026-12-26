@@ -1,6 +1,6 @@
 // Runs in the game's page: makes a team, walks the hero with real keys and measures the friends. Used by mates.mjs.
 const { sin, cos, atan2, hypot, max, abs } = Math, D = (a, c) => hypot(a.x - c.x, a.z - c.z);
-const MEN = [['latif', ['Latif', 'لطیف'], 'man_b', 1], ['f2', ['Friend 2', 'رفیق ۲'], 'man_a', 1], ['f3', ['Friend 3', 'رفیق ۳'], 'man_c', 0], ['f4', ['Friend 4', 'رفیق ۴'], 'man_a', 2], ['f5', ['Friend 5', 'رفیق ۵'], 'man_b', 0], ['f6', ['Friend 6', 'رفیق ۶'], 'man_c', 1]];
+const MEN = [['latif', ['Sohrab', 'لطیف'], 'man_b', 1], ['f2', ['Friend 2', 'رفیق ۲'], 'man_a', 1], ['f3', ['Friend 3', 'رفیق ۳'], 'man_c', 0], ['f4', ['Friend 4', 'رفیق ۴'], 'man_a', 2], ['f5', ['Friend 5', 'رفیق ۵'], 'man_b', 0], ['f6', ['Friend 6', 'رفیق ۶'], 'man_c', 1]];
 export async function setup(fresh = '') {
   const g = window.__game, P = g.player, i = g.input, { Team } = await import('/src/game/team/mate.ts' + fresh), { Signs } = await import('/src/game/team/signs.ts' + fresh);
   if (window.T) window.T.clear(); const sky = (window.__sky ??= g.sky.update.bind(g.sky)); let run = null; g.sky.update = (dt) => { if (dt && T.team) { const t = performance.now(); T.team.update(dt); T.signs.update(dt); T.ms.push(performance.now() - t); T.watch(dt); T.also?.(dt); } run?.(dt); sky(dt); };

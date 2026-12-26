@@ -94,8 +94,6 @@ def bed(name, key, a, L, lu, lo=80, hi=14000, ch=1, xf=2.0, kbps=64, flat=.7):
     x = rd(key, a, a + L + xf + .5, ch); x = band(even(x, flat), lo, hi, 1); save(name, level(seamless(x, L, xf), lu, -4), loop=True, kbps=kbps); use(name, key)
 
 
-
-
 # ---------- herds, doors, blows ----------
 def cut(name, parts, lu, lo, hi, k=1.2, fades=(.01, .15), kbps=None):
     out = []
@@ -114,11 +112,6 @@ def blows(name, parts, lu, sec, lo, hi, apart=.5, k=1.2, lead=.015):
     for key, a, b, c in parts:
         x = gate(band(rd(key, a, b), lo, hi), k); ev = sorted(hits(x, apart, lo, hi), key=lambda q: -(q[2] + .5 * q[1]))[:c]; assert len(ev) == c, (name, key, len(ev)); out += [fade(np.pad(x[max(0, s - n(lead)):s + n(sec)], (0, max(0, n(sec) - (len(x) - s)))), .006, sec * .4) for s, _, _ in ev]
     pack(name, out, lu); use(name, *[p[0] for p in parts])
-
-
-def parry(): blows('parry', [('slapsoft', 1.5, 11.7, 4), ('slapsmack', .3, 37, 4)], -21, .22, 180, 8000, .4)
-
-
 
 
 def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
@@ -159,7 +152,7 @@ def eng_diesel_2(): motor('eng_diesel_2', 'trucklow', 12.5, 18.5, 84, 2520, *LU[
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_magpie, hoopoe, chukar, goat, knock, paddle, boat_bump, parry, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
+ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_magpie, hoopoe, chukar, goat, knock, paddle, boat_bump, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
 def finish():
     """manifest and credits"""
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)

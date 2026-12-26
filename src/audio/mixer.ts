@@ -51,8 +51,15 @@ interface Channel {
   src: AudioBufferSourceNode | null;
   prio: number;
   end: number;
+  /** how loud it began at his ear, when, and whether it gives way already */ level: number;
+  from: number;
+  gone: boolean;
   bus: GainNode;
   /** its share of the valley's tail */ far: GainNode | null;
+}
+interface Voice {
+  h: Channel;
+  src: AudioBufferSourceNode;
 }
 export const CAP = 60;
 /** One-shots may still begin while so many sources sound; beds and far things stop at CAP. */
@@ -60,6 +67,7 @@ const MOST = CAP + 40;
 const SPATIAL = 40,
   FLAT = 7,
   /** the last ones only for calls, shots and the three nearest men */ KEPT = 8,
+  /** more places than may sound at once: in these the ones that gave way fade out */ SPARE = 14,
   MUST = 9,
   OPEN = 18000;
 /** A lowpass set this high lets everything through. */
@@ -311,12 +319,12 @@ export class Mixer {
       glass: new Knob(c, glass.frequency, OPEN),
       valley: K(vg, 0),
     };
-    for (let i = 0; i < SPATIAL + FLAT; i++) {
+    for (let i = 0; i < SPATIAL + FLAT + SPARE; i++) {
       const g = c.createGain();
       let p: PannerNode | null = null,
         air: BiquadFilterNode | null = null,
         far: GainNode | null = null;
-      if (i < SPATIAL) {
+      if (i < SPATIAL + SPARE - 3) {
         p = this.panner(4);
         air = this.lowpass();
         far = G(this.farIn, 0);
@@ -325,7 +333,7 @@ export class Mixer {
         air.connect(far);
         p.connect(this.outside);
       } else g.connect(this.bus.sfx);
-      const one: Channel = { gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, bus: p ? this.outside : this.bus.sfx, far };
+      const one: Channel = { gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, level: 0, from: 0, gone: false, bus: p ? this.outside : this.bus.sfx, far };
       (p ? this.all : this.flat).push(one);
     }
     this.mix();
@@ -655,6 +663,38 @@ export class Mixer {
     return s;
   }
 
+  /** A place for one more sound. When `most` sound already, the one that is missed least gives way: it fades in a tenth of a second, in its own place. */
+  private room(list: Channel[], most: number, prio: number, now: number): Channel | null {
+    let free: Channel | null = null,
+      fading: Channel | null = null,
+      least: Channel | null = null,
+      low = Infinity,
+      n = 0;
+    for (const q of list) {
+      if (!q.src || q.end <= now) free ??= q;
+      else if (q.gone) fading = !fading || q.end < fading.end ? q : fading;
+      else {
+        n++;
+        if (q.prio > prio) continue;
+        /* recordings die away by about 50 dB; one step of rank weighs as much as 5 dB */ const k =
+          20 * Math.log10(q.level + 1e-4) - (50 * Math.max(0, now - q.from)) / Math.max(0.05, q.end - q.from) + 5 * q.prio;
+        if (k < low) {
+          low = k;
+          least = q;
+        }
+      }
+    }
+    if (n < most && this.live < MOST) return free ?? fading;
+    if (!least) return null;
+    const g = least.gain.gain;
+    if (least.from > now) g.cancelScheduledValues(now);
+    g.setTargetAtTime(0, now, 0.03);
+    least.src!.stop(now + 0.16);
+    least.end = Math.min(least.end, now + 0.16);
+    least.gone = true;
+    return free ?? fading ?? least;
+  }
+
   play(name0: string, o?: SoundOpts) {
     const p = o?.pos;
     if (p && this.has(name0 + '_tail')) return this.gun(name0, p, o?.vol ?? 1, o?.rate ?? 1);
@@ -681,21 +721,8 @@ export class Mixer {
       prio = spatial ? (this.rank?.(name, x, z, S?.prio ?? 4) ?? 4) : (S?.prio ?? 4);
     const d0 = spatial ? this.dist(x, y, z) : 0;
     if (d0 > r * 45) return false;
-    const list = !spatial ? this.flat : prio >= MUST ? this.all : this.all.slice(0, -KEPT);
-    let h: Channel | null = null,
-      worst: Channel | null = null;
-    for (const q of list) {
-      if (!q.src || q.end <= now) {
-        h = q;
-        break;
-      }
-      if (!worst || q.prio < worst.prio || (q.prio === worst.prio && q.end < worst.end)) worst = q;
-    }
-    if (!h || this.live >= MOST) {
-      if (!worst) for (const q of list) if (q.src && q.end > now && (!worst || q.prio < worst.prio)) worst = q;
-      if (!worst || worst.prio > prio) return false;
-      h = worst;
-    }
+    const h = this.room(spatial ? this.all : this.flat, !spatial ? FLAT : prio >= MUST ? SPATIAL : SPATIAL - KEPT, prio, now);
+    if (!h) return false;
     let t = now + delay;
     if (h.src && h.end > now) {
       h.gain.gain.cancelScheduledValues(now);
@@ -747,10 +774,14 @@ export class Mixer {
     s.connect(h.gain);
     s.start(t, c.at[k] ?? 0, sec);
     h.src = s;
-    if (!this.echoing) this.lastChannel = h;
+    if (!this.echoing) this.newly = [];
+    this.newly.push({ h, src: s });
     h.prio = prio;
     h.end = t + d;
-    this.heard.push([name, +(level * Math.min(1, r / Math.max(r, d0))).toFixed(3)]);
+    h.from = t;
+    h.gone = false;
+    h.level = level * Math.min(1, r / Math.max(r, d0));
+    this.heard.push([name, +h.level.toFixed(3)]);
     if (this.heard.length > 60) this.heard.shift();
     if (this.echoing) return true;
     this.lastAt.set(key, now + delay);
@@ -778,7 +809,7 @@ export class Mixer {
         .filter((f) => this.has(f)),
     );
   }
-  private tails = new Map<string, { h: Channel; src: AudioBufferSourceNode }>();
+  private tails = new Map<string, Voice[]>();
   /** A long sound of which only the newest rings out: the one before it from the same place fades in `fade` seconds. */
   private newest(
     name: string,
@@ -794,14 +825,15 @@ export class Mixer {
     const k = name + key,
       old = this.tails.get(k),
       t = this.ctx.currentTime + late;
-    if (old && old.h.src === old.src && old.h.end > t) {
-      old.h.gain.gain.setTargetAtTime(0, t, fade);
-      old.src.stop(t + fade * 5);
-      old.h.end = Math.min(old.h.end, t + fade * 5);
-    }
+    for (const { h, src } of old ?? [])
+      if (h.src === src && !h.gone && h.end > t) {
+        h.gain.gain.setTargetAtTime(0, t, fade);
+        src.stop(t + fade * 5);
+        h.end = Math.min(h.end, t + fade * 5);
+        h.gone = late < 0.3;
+      }
     this.tails.delete(k);
-    if (this.shot(name, vol, rate, true, o.x, o.y, o.z, ref, late, cut) && this.lastChannel?.src)
-      this.tails.set(k, { h: this.lastChannel, src: this.lastChannel.src });
+    if (this.shot(name, vol, rate, true, o.x, o.y, o.z, ref, late, cut)) this.tails.set(k, this.newly);
     if (this.tails.size > 32) this.tails.delete(this.tails.keys().next().value!);
   }
   /** Is this point at his own hands? Set by the game side. */ his: ((x: number, y: number, z: number) => boolean) | null = null;
@@ -872,7 +904,7 @@ export class Mixer {
           h.end = Math.min(h.end, now + 1.4);
         }
   }
-  private lastChannel: Channel | null = null;
+  /** what the last call began: the sound and its echo from a wall */ private newly: Voice[] = [];
   /** An explosion: the blow and the falling stones close by, a long roll from afar, after the time that sound needs. */
   private blast(name: string, o: { x: number; y: number; z: number }, vol: number, rate: number) {
     const d = this.dist(o.x, o.y, o.z),
