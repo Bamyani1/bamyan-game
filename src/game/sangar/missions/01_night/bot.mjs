@@ -19,7 +19,8 @@ export function bots() {
     's01_night/patrol': (t) => {
       const { g, B, hold, walk, tap } = t, S = B.run().data.patrol, P = g.player, p = P.position, c = P.camera, M = g.input.mouse, care = B.run().data.s01.mend, r = B.run().data.rifle; if (!S) return hold();
       const W = (S.bot ??= {}), men = S.alive.slice().sort((a, b) => flat(a.pos, p) - flat(b.pos, p)), m = men[0]; M.right = false;
-      if (!m) { low(t, false); const q = next(B, g); return q ? walk(q, 'patrol', true, 1) : hold(); }
+      if (/^Pick up the list/.test(label(g))) { hold(); tap('KeyE', 0.8); return; }
+      if (!m || /Pick up/.test(B.obj())) { low(t, false); const q = next(B, g); return q ? walk(q, 'patrol', true, 1) : hold(); }
       const e = g.camera.position, clear = (k) => { const v = k.s.chest(e.clone()).sub(e), n = v.length(); return !g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); }, look = (k) => { const v = k.s.chest(e.clone()).sub(e); c.yaw = Math.atan2(v.x, v.z); c.pitch = Math.atan2(v.y, Math.hypot(v.x, v.z)); };
       /* 1: straight before him, -1: behind his back */ const faces = (k, q = p) => { const d = flat(k.pos, q) || 1; return (Math.sin(k.n.yaw) * (q.x - k.pos.x) + Math.cos(k.n.yaw) * (q.z - k.pos.z)) / d; };
       if (/^Knock/.test(label(g))) { hold(); tap('KeyE', 0.6); return; }

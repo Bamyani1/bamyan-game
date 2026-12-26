@@ -9,6 +9,7 @@ import { arm, gun } from './gun';
 import { LANE } from './place';
 import { stalls } from './street_place';
 import { ready } from './lane';
+import { List } from './list';
 import { NAME } from './lane_words';
 import { KEYS, LOST, PATROL_SAY, SAY } from './patrol_words';
 import { LABEL, NOTE } from './words';
@@ -96,7 +97,8 @@ export const patrol: Step = {
     m.tip = LOST;
     show(m, first.pos);
     n.dog.heel();
-    chat(m, PATROL_SAY.order);
+    const list = new List(m, S);
+    chat(m, PATROL_SAY.read, PATROL_SAY.have);
     first.n.faceTo(lock);
     for (let i = 0; i < LOCK.shots; i++)
       soon(m, LOCK.at + i * 0.11, () => {
@@ -105,7 +107,9 @@ export const patrol: Step = {
         g.audio.play('ricochet', { pos: lock, vol: 0.6 });
         lines.push({ a, t: 0.07 });
       });
-    soon(m, LOCK.at + 1.4, () => chat(m, PATROL_SAY.low));
+    soon(m, CALM + 0.6, () => {
+      if (!S.angry) chat(m, PATROL_SAY.why, PATROL_SAY.long, PATROL_SAY.low);
+    });
     let awake = false;
     const wake = () => {
       if (awake) return;
@@ -155,6 +159,7 @@ export const patrol: Step = {
     m.data.left = S.alive.map((k) => ({ x: k.pos.x, z: k.pos.z, yaw: k.n.yaw }));
     for (const k of S.men) if (!k.down) k.leave();
     ready(m);
+    await list.find();
     head(m, SAY.on, [P.position.clone(), LANE], LABEL.lane);
     await m.until(() => near(m, LANE, 7));
   },
