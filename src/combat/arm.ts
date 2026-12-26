@@ -521,15 +521,16 @@ export class Held {
   }
   /** Off his back or onto it, x 0..1: past his right hip, muzzle down, then up before him. */
   private round(r: Rig, x: number) {
-    const { at, chest: C, tmp } = this;
+    const { at, chest: C, tmp } = this,
+      /* it turns later than it moves, or the barrel goes through his thigh */ y = x ** 1.6;
     r.inHand(tmp, 'Spine2', this.worn!);
     tmp.matrix.decompose(tmp.position, tmp.quaternion, tmp.scale);
-    b.set(C.x - 0.4, C.y - 0.32, C.z - 0.04);
-    facing(c.set(-0.12, -0.9, 0.42).normalize(), 0.2, qb);
+    b.set(C.x - 0.46, C.y - 0.3, C.z - 0.08);
+    facing(c.set(-0.32, -0.86, 0.38).normalize(), 0.2, qb);
     /* one bend through the place at his hip */ tmp.position.lerp(b, x);
     at.p.copy(tmp.position.lerp(b.lerp(at.p, x), x));
-    tmp.quaternion.slerp(qb, x);
-    at.q.copy(tmp.quaternion.slerp(qb.slerp(at.q, x), x));
+    tmp.quaternion.slerp(qb, y);
+    at.q.copy(tmp.quaternion.slerp(qb.slerp(at.q, y), y));
   }
   private tmp = new THREE.Object3D();
   /** Low, running and while he loads, for everybody but the hero: the gun hangs on both arms and goes with his shoulders and steps. */
