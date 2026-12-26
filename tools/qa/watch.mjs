@@ -3,6 +3,7 @@
 //   f/00012.jpg   the screen; the number is the picture, log.json says at which second it was and what happened
 //   j/00012.jpg   with --jan: the same moment, seen from this many metres before him, a little to the side; the side changes every 6 s
 //   --until 4      the last step that is filmed
+//   --stand -43,-161.4   where he waits for Latif's door to open, else before it
 //   --title       as he plays it: no test address, New game from the title.   --lane: how he takes the two men in the lane (bot.mjs), else the lamp first.   --under: the first night's way under the bridge.   --beat: he is beaten once in every step
 //   log.json      for every picture: second, step, place, camera, words, goal, keys, black, control; and every sound with its second
 // The clock is moved by hand, 60 steps a second, so a slow computer shows the same film. On a free Mac: npm run cloud -- --mac <branch> "watch.mjs s01_night --jan 2.2"
@@ -25,6 +26,7 @@ const av = process.argv.slice(2),
   SECS = +opt('--secs', 1500),
   STEP = +opt('--step', 0),
   UNTIL = +opt('--until', 99),
+  STAND = opt('--stand', ''),
   has = (k) => av.includes(k);
 
 /** The robot out of missions.mjs, so that there is only one of it; it turns his head like a hand on a mouse, not in one picture. */
@@ -209,7 +211,11 @@ await p.waitForFunction('window.__ready', null, { timeout: 600000, polling: 500 
 told('ready');
 await p.evaluate(`(${part('inject')})()`);
 await p.evaluate(`(${bots})()`);
-await p.evaluate(`(${soft(String(bot.bots))})()`);
+const FRONT = 'front = { x: -41.2, y: p.y, z: -156.6 }',
+  [sx, sz] = STAND.split(',').map(Number),
+  play = String(bot.bots);
+if (STAND && !play.includes(FRONT)) throw Error('--stand: bot.mjs has changed');
+await p.evaluate(`(${soft(STAND ? play.replace(FRONT, `front = { x: ${sx}, y: p.y, z: ${sz} }`) : play)})()`);
 if (has('--under')) {
   const file = path.resolve(import.meta.dirname, '../../src/game/sangar/missions/01_night/bot_river.mjs'),
     way = fs.readFileSync(file, 'utf8').match(/^const WAY = \[[\s\S]*?^\];/m)?.[0] ?? '',
