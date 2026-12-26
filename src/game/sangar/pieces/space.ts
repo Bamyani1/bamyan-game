@@ -262,7 +262,7 @@ export class Together {
   constructor(
     private w: Stage,
     private me: { position: Spot3; crouching?: boolean },
-    private rules: Partial<Rules> & { hit?: number },
+    private rules: Partial<Rules> & { hit?: number; react?: number; gap?: number; harm?: number },
     private tries = 0,
     private way: Way = HARD_WAY,
     private random: () => number = Math.random,
