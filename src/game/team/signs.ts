@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Hero } from '../../actors/player';
+import type { Hero, Lay } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
 import { SOLID } from '../../core/physics';
 import type { Pair } from '../../core/read';
@@ -70,8 +70,7 @@ export class Signs {
   private markT = 0;
   private one: Mate | null = null;
   private arm: { s: Sign; t: number; to: V3 | null } | null = null;
-  private hook: Hero['pose'] = null;
-  private old: Hero['pose'] = null;
+  private lay: Lay | null = null;
   constructor(
     private g: Game,
     readonly team: Team,
@@ -317,34 +316,26 @@ export class Signs {
   private raise(s: Sign, to: V3 | null) {
     this.arm = { s, t: 0, to };
     const P = this.g.player as unknown as Hero;
-    if (this.hook && P.pose === this.hook) return;
+    if (this.lay?.on) return;
     this.letGo(true);
     this.arm = { s, t: 0, to };
-    const old = (this.old = P.pose),
-      me: Hero['pose'] = (r, dt) => {
-        old?.(r, dt);
-        if (this.hook === me) this.hand(r);
-      };
-    this.hook = me;
-    P.pose = me;
-    P.lent = true;
+    this.lay = P.lay((r) => this.hand(r));
   }
   private wave(dt: number) {
     if (this.arm && (this.arm.t += dt) > WAVE) this.letGo();
   }
   private letGo(now = false) {
     const P = this.g.player as unknown as Hero;
-    if (!this.hook) return;
-    P.lent = false;
-    if (P.pose === this.hook) P.pose = this.old;
-    if (!this.old || now) {
+    if (!this.lay) return;
+    this.lay.off();
+    if (!P.pose || now) {
       const p = P.rig?.palms[0];
       if (p) {
         p.w = 0;
         p.elbow = undefined;
       }
     }
-    this.hook = this.old = null;
+    this.lay = null;
     this.arm = null;
   }
   private hand(r: Rig) {

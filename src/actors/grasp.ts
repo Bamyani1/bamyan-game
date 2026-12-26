@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Game, V3 } from '../core/types';
 import { link } from '../combat/view/link';
 import type { Person } from './person';
-import type { Hero } from './player';
+import type { Hero, Lay } from './player';
 import type { Rig } from './rig';
 /** The hand is there before the thing moves: take, press, turn, lift, give. `both`: a long gun out of somebody's hands, with both of his; `at` is the gun itself. */
 export type How = 'take' | 'press' | 'turn' | 'lift' | 'give' | 'both';
@@ -102,8 +102,7 @@ class Body {
   private extra = 0;
   private bend0 = 0;
   private pose0: Pose = null;
-  private posed0: Hero['posed'] = null;
-  private lent = false;
+  private over: Lay | null = null;
   private on = false;
   private look = 0;
   readonly goal = [V(), V()];
@@ -124,47 +123,36 @@ class Body {
     this.bend0 = r.bend;
     this.tick(r, dt);
   };
-  private then = (r: Rig) => {
-    this.posed0?.(r);
-    this.after(r);
-  };
   begin() {
     const w = this.who,
       r = w.rig!;
     this.on = true;
-    this.bend0 = r.bent;
-    if (isHero(w)) {
-      this.pose0 = w.pose;
-      this.posed0 = w.posed;
-      this.lent = w.lent;
-      w.pose = this.mine;
-      w.posed = this.then;
-      w.lent = true;
-    } else {
+    if (isHero(w)) this.over = w.lay(this.tick, this.after);
+    else {
+      this.bend0 = r.bend;
       this.pose0 = w.act;
       w.act = this.mine;
     }
   }
   /** Somebody else poses him now: then nothing of ours comes back. */ get lost() {
     const w = this.who;
-    return this.on && (isHero(w) ? w.pose : w.act) !== this.mine;
+    return this.on && (isHero(w) ? !this.over!.on : w.act !== this.mine);
   }
   end() {
     if (!this.on) return;
     this.on = false;
     const w = this.who,
       r = w.rig,
-      own = !(isHero(w) ? w.pose !== this.mine : w.act !== this.mine);
-    if (isHero(w)) {
-      if (own) w.pose = this.pose0;
-      if (w.posed === this.then) w.posed = this.posed0;
-      w.lent = this.lent;
-    } else if (own) w.act = this.pose0;
+      own = isHero(w) ? this.over!.on : w.act === this.mine;
+    this.over?.off();
+    if (!isHero(w) && own) w.act = this.pose0;
     if (!r || !own) return;
     if (this.firm) r.footW[0] = r.footW[1] = 0;
-    r.bend = this.bend0;
-    if (!this.hero) r.crouch = 0;
-    if (!this.pose0) for (const i of this.hands) r.palms[i].w = r.palms[i].dir = 0;
+    if (!isHero(w)) {
+      r.bend = this.bend0;
+      r.crouch = 0;
+    }
+    if (!(isHero(w) ? w.pose : this.pose0)) for (const i of this.hands) r.palms[i].w = r.palms[i].dir = 0;
   }
   /** Where the hands are to go, seen from him, and how the knees and the back bring them there. */
   stoop(r: Rig, dt: number, free: boolean, walks = false) {
@@ -191,7 +179,9 @@ class Body {
     }
     const low = this.low * back;
     r.crouch = this.hero ? Math.max(r.crouch, low) : low;
-    r.bend = Math.max(this.bend0, Math.min(1.45, this.lean + this.extra) * back);
+    const lean = Math.min(1.45, this.lean + this.extra) * back;
+    if (this.hero) r.bow(lean);
+    else r.bend = Math.max(this.bend0, lean);
     if (free) r.busy = Math.max(r.busy, 0.9 * back);
     /* his eyes are on it until he has it */ this.look += ((this.up > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
     const g = this.goal[this.hands[0]],

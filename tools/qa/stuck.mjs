@@ -212,7 +212,13 @@ async function stage() {
     await steps(60);
     const was = look();
     const seen = new Set();
-    const last = Math.max(...s.keys.map((k) => k[0]), s.hit ?? 0, s.knock ?? 0, s.pause ?? 0, s.keys?.at(-1)[0] ?? 0);
+    const last = Math.max(
+      ...s.keys.map((k) => k[0]),
+      s.hit ?? 0,
+      s.knock ?? 0,
+      s.pause ?? 0,
+      (s.turn ?? -1) + 0.5 /* else he still runs when he is measured */,
+    );
     const once = (at, t, f) => at !== undefined && t >= at && t < at + 1 / 60 - 1e-6 && f();
     await steps(Math.round((last + 1.2) * 60), (t) => {
       let k = '';

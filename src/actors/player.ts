@@ -19,6 +19,8 @@ import { Mind } from './mind';
 import { Skid, slides } from './skid';
 import { clamp } from './view_math';
 import { surface } from './ground';
+import { Deeds } from './deeds';
+import { Lease } from './keeper';
 import { GRAV, HH, Over, R } from './over';
 import { Reach } from './reach';
 import { ruffle } from './look/ruffle';
@@ -144,6 +146,7 @@ export class Hero implements PlayerApi {
   kneel(on: boolean) {
     return this.reach.kneel(on);
   }
+  /** which action has his body: deeds.ts */ readonly deeds = new Deeds(this);
   /** what lies in his arms */ get load() {
     return this.reach.load;
   }
@@ -203,6 +206,7 @@ export class Hero implements PlayerApi {
       r.steps = new Steps(st);
       r.foresee = this.foresee;
     }
+    this.watch(r);
     // own materials, so that the hero can be hidden from the camera while still casting a shadow
     const own = new Map<THREE.Material, THREE.Material>();
     r.setMaterial((m) => {
@@ -266,6 +270,10 @@ export class Hero implements PlayerApi {
     );
     if (ok) this.who = who;
   }
+  /** Hands, feet and back that nobody steers go back by themselves. */
+  private watch(r: Rig) {
+    r.lease = new Lease(r, () => this.deeds.state);
+  }
   private async swap(load: () => Promise<CharDef>, dress: (r: Rig) => void) {
     const old = this.rig,
       me = ++this.dressing;
@@ -294,6 +302,7 @@ export class Hero implements PlayerApi {
     r.phase = now.phase;
     r.steps = now.steps;
     r.foresee = now.foresee;
+    this.watch(r);
     const mine = [...r.root.children],
       gone = this.root.children.filter((o) => (o as THREE.SkinnedMesh).isSkinnedMesh);
     for (const o of gone) {
@@ -435,7 +444,14 @@ export class Hero implements PlayerApi {
   private token = {};
   /** what he sits on now, and the time until he goes on from the squat between standing and sitting */ sitting: 'sit_ground' | 'sit_chair' | null = null;
   private sinkT = 0;
-  private riseT = 0;
+  /** seconds until he stands after sitting on the ground */ riseT = 0;
+  /** Somebody else has his body: he does not sit any more, whatever clip that one plays. */
+  unseat() {
+    this.sitting = null;
+    this.sinkT = this.riseT = 0;
+    this.reach.rests = false;
+    for (const k of ['squat', 'sit_ground', 'sit_chair']) this.rig?.let(k, 0.25);
+  }
   damage(n: number, from?: THREE.Vector3) {
     if (this.state === 'dead' || n <= 0 || this.g.q.has('god')) return;
     this.health = Math.max(0, this.health - n);
@@ -618,6 +634,12 @@ export class Hero implements PlayerApi {
     this.buf = null;
   }
   /** Fists and feet against men with guns, a wall behind a man, a kick with the gun in his hands: fight/close.ts. */ static close: Closer | null = null;
+  get striking() {
+    return !!this.atk;
+  }
+  /** his fists are up */ get guardUp() {
+    return this.stance || this.guarding;
+  }
   get booting() {
     return !!this.atk?.boot;
   }
@@ -1653,6 +1675,7 @@ export class Hero implements PlayerApi {
     this.limp?.end();
     this.limp = null;
     const r = this.rig;
+    if (this.over.hang && r) this.over.hang.free(r);
     this.over.hang = null;
     this.reach.letGo = null;
     if (this.was) {
@@ -1744,6 +1767,7 @@ export class Hero implements PlayerApi {
     else if (this.reach.slide) this.reach.blend(this.reach.slide, dt);
     this.reach.seenP.copy(this.root.position);
     this.reach.seenQ.copy(this.root.quaternion);
+    if (dt > 0) this.deeds.step(dt);
     if (next.on) this.tell(dt);
     if (r && dt > 0) this.animate(dt, r);
     if (r && this.reach.load && !this.reach.lift) r.hold(this.reach.load, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
@@ -1811,8 +1835,38 @@ export class Hero implements PlayerApi {
     lean: number;
   } | null = null;
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
-  pose: ((r: Rig, dt: number) => void) | null = null;
+  private hook: ((r: Rig, dt: number) => void) | null = null;
+  get pose() {
+    return this.hook;
+  }
+  set pose(f: ((r: Rig, dt: number) => void) | null) {
+    /* somebody new has all of him: what was laid over the old one is over */ if (f && f !== this.hook) for (const l of [...this.lays]) l.off();
+    this.hook = f;
+  }
   posed: ((r: Rig) => void) | null = null;
+  private lays: Lay[] = [];
+  /** Poses him for a moment on top of `pose`, a reach for a thing for example. It is taken off alone, whatever has begun or ended below it meanwhile. */
+  lay(pose: Lay['pose'], posed: Lay['posed'] = null) {
+    const L: Lay = {
+      pose,
+      posed,
+      on: true,
+      off: () => {
+        L.on = false;
+        this.lays = this.lays.filter((l) => l !== L);
+      },
+    };
+    this.lays.push(L);
+    return L;
+  }
+  /** A mission is over: nothing of it poses him any more. */
+  ownAgain() {
+    for (const l of [...this.lays]) l.off();
+    if (!this.lent) this.pose = this.posed = null;
+  }
+  /** Something other than daily life poses him. */ get posing() {
+    return this.lays.length > 0 || (!!this.hook && this.hook !== this.daily);
+  }
   /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: {
     /** what is in his hands */ now?: unknown;
     keys?(on: boolean): void;
@@ -1822,7 +1876,7 @@ export class Hero implements PlayerApi {
   private animate(dt: number, r: Rig) {
     const g = this.g,
       e = (k: number) => 1 - Math.exp(-k * dt);
-    r.unbow(dt);
+    r.lease?.begin(dt);
     const down = this.crouching && !(this.peek > 0.4 && this.over.headroom());
     this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9);
     r.crouch = r.steps?.duck(down && !this.riding && !this.mount) && !this.mount ? 0 : this.low;
@@ -1971,14 +2025,7 @@ export class Hero implements PlayerApi {
       s.fight = this.stance || this.guarding || !!this.atk || this.stun > 0;
       s.aim = !!this.gun?.aim;
       s.free =
-        this.ready &&
-        this.ground &&
-        !this.reach.letGo &&
-        (!this.pose || this.pose === this.daily) &&
-        this.reach.grip < 0.03 &&
-        this.dodge <= 0 &&
-        !this.mount &&
-        cam.mode !== 'photo';
+        this.ready && this.ground && !this.reach.letGo && !this.posing && this.reach.grip < 0.03 && this.dodge <= 0 && !this.mount && cam.mode !== 'photo';
       s.strain = this.atk || this.over.vault || this.over.hang || this.reach.lift ? 1 : 0;
       s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08);
       s.voice = this.voice;
@@ -1996,7 +2043,8 @@ export class Hero implements PlayerApi {
     if (cam.mode === 'photo' && !r.playing('photo')) {
       r.play('photo', { upper: true });
     } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2);
-    this.pose?.(r, dt);
+    this.hook?.(r, dt);
+    for (const l of this.lays) if (l.on) l.pose(r, dt);
     if (next.on && !this.riding) this.camera.sight(dt);
     this.arms?.pose(r, dt);
     this.mind?.hands(r);
@@ -2022,6 +2070,7 @@ export class Hero implements PlayerApi {
     }
     r.update(dt);
     this.posed?.(r);
+    for (const l of this.lays) if (l.on) l.posed?.(r);
     this.arms?.posed(r);
     if (up) {
       up.after(r, this.root, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
@@ -2033,6 +2082,13 @@ export class Hero implements PlayerApi {
   }
 }
 
+/** Something short that poses him on top of the rest. */
+export interface Lay {
+  pose: (r: Rig, dt: number) => void;
+  posed: ((r: Rig) => void) | null;
+  on: boolean;
+  off(): void;
+}
 export function create(g: Game): System {
   const h = new Hero(g);
   g.player = h;

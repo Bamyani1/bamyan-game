@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Hero } from '../../../actors/player';
 import type { Rig } from '../../../actors/rig';
 import type { Pair } from '../../../core/read';
 import type { Game, V3 } from '../../../core/types';
@@ -246,10 +247,7 @@ export function hang(m: Run, a: Abseil, torch: Torch, at: () => V3 | null, /** e
     }
   });
   a.more = null;
-  const pose = m.g.player as unknown as { pose: ((r: Rig, dt: number) => void) | null },
-    was = pose.pose;
-  pose.pose = (r, dt) => {
-    was?.(r, dt);
+  const lay = (m.g.player as unknown as Hero).lay((r) => {
     const t = at();
     if (!t) return;
     const q = r.palms[0];
@@ -258,10 +256,10 @@ export function hang(m: Run, a: Abseil, torch: Torch, at: () => V3 | null, /** e
     q.grip = 0.6;
     q.f.set(0, 0.1, 1).normalize();
     q.n.set(0, -1, 0.1).normalize();
-  };
+  });
   return () => {
     on = false;
-    if (pose.pose) pose.pose = was;
+    lay.off();
   };
 }
 export const ropeSamples = () => [new THREE.Mesh(new THREE.PlaneGeometry(1, 1), disc()), new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shaft())];
