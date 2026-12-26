@@ -50,42 +50,6 @@ def out(name, takes, lu, keys, ceil=-1.0, kbps=None, gap=.05):
     save(name, level(o, lu, ceil), slot=round(L / SR, 6), takes=len(takes), kbps=kbps); use(name, *keys)
 
 
-def alike(takes, at=.055):
-    """One gun, several takes: what follows the crack gets the same share in all of them, so that a burst does not flicker."""
-    e = lambda y, a, b: np.sqrt((y[n(a):n(b)] ** 2).mean()) + 1e-9; q = np.array([e(y, at, .2) / e(y, 0, at) for y in takes]); m = np.median(q); return [y * (1 + (m / v - 1) / (1 + np.exp(-(np.arange(len(y)) / SR - at) / .006))) for y, v in zip(takes, q)]
-
-
-# ---------- guns: every shot in three parts, so that the game can place them by distance ----------
-def gun(name, near, far, tail, lu=-13, body=.42, low=1.0, sub=None, nmax=7, nf=4, nt=3, same=False):
-    """near / far / tail: recordings of the same gun. Body: the shot at the ear. Far: the same shot from down the range. Tail: how the land answers."""
-    pick = lambda ks, c: [(k, t) for k in ks for t in onsets(k)][:c]
-    # recorded behind the shooter, the bank of the shooting range answers after a tenth of a second: that part is taken back, the game has its own echo
-    back = lambda y: y * np.minimum(1, np.exp(-(np.arange(len(y)) / SR - .085) / .05))
-    B = [stack((0, back(bit(k, t, body, 45, 17000 if low > .8 else 9000, low, a=.0006, b=body * .75))), (0, bit(k, t, .2, 32, 170, low, .5, a=.001, b=.16)), *([(0, bit(k, t, .05, 1500, 16000, 1, .35, a=.0006, b=.045))] if low < .8 else []), *([(0, bit(sub, onsets(sub)[i % len(onsets(sub))], .35, 28, 160, .8, .55, b=.28))] if sub else [])) for i, (k, t) in enumerate(pick(near, nmax))]
-    if same: B = alike(B)
-    out('gun_' + name, B, lu, near + ([sub] if sub else []), kbps=96, gap=.03)
-    F = [bit(k, t, 1.5, 60, 7000, low, a=.002, b=1.2) for k, t in pick(far, nf)]
-    out(f'gun_{name}_far', alike(F) if same else F, lu - 4, far, ceil=-2, kbps=64)
-    out(f'gun_{name}_tail', [bit(k, t + .035, 2.3, 60, 6000, low, a=.05, b=2.0) for k, t in pick(tail, nt)], lu - 7, tail, ceil=-4, kbps=56)
-
-
-def gun_long(): gun('long', ['g_W_28', 'g_W_29', 'g_W_26'], ['g_W_23', 'g_W_25'], ['g_W_22', 'g_W_24'], body=.55)
-def gun_pistol(): gun('pistol', ['g_X_40', 'g_X_41'], ['g_X_31', 'g_X_33'], ['g_X_30', 'g_X_32'], -14, .36)
-def gun_shotgun(): gun('shotgun', ['g_K_21', 'g_K_19', 'g_K_22'], ['g_K_16', 'g_K_18'], ['g_K_15', 'g_K_17'], body=.55)
-def gun_heavy(): gun('heavy', ['g_M_22', 'g_W_28'], ['g_M_25', 'g_W_25'], ['g_M_26', 'g_W_24'], -12, .5, .72, sub='ex10')
-
-
-# ---------- the ten known guns: the real one where it was recorded, else its nearest relative in calibre ----------
-def gun_m4(): gun('m4', ['g_D_31', 'g_D_32'], ['g_D_23', 'g_D_24'], ['g_D_25', 'g_D_26'], -13.5, .28, 1.04, nf=3, nt=2, same=True)
-def gun_m16(): gun('m16', ['g_D_27', 'g_D_29'], ['g_D_24', 'g_D_23'], ['g_D_26', 'g_D_25'], -13, .42, .92, nf=3, nt=2, same=True)
-def gun_m249(): gun('m249', ['g_D_28', 'g_D_30'], ['g_D_23', 'g_D_24'], ['g_D_25', 'g_D_26'], -12.5, .3, .82, nf=3, nt=2, same=True)
-def gun_scar(): gun('scar', ['g_B_17', 'g_B_18', 'g_B_24'], ['g_B_15', 'g_B_16'], ['g_B_21', 'g_B_22'], -12.5, .42, 1.06, nf=3, nt=2, same=True)
-def gun_mp5(): gun('mp5', ['g_G_25', 'g_G_31'], ['g_G_14', 'g_G_20'], ['g_G_13', 'g_G_19'], -15, .24, 1.05, nf=3, nt=2, same=True)
-def gun_m24(): gun('m24', ['g_W_26', 'g_W_27'], ['g_W_25', 'g_W_23'], ['g_W_24', 'g_W_22'], -12.5, .7, .93, nf=3, nt=2, same=True)
-def gun_m82(): gun('m82', ['g_B_24', 'g_B_23'], ['g_B_16', 'g_B_15'], ['g_B_22', 'g_B_21'], -11, .95, .62, sub='ex10', nf=3, nt=2, same=True)
-def gun_pump(): gun('pump', ['g_O_18', 'g_O_20', 'g_O_19'], ['g_O_14', 'g_O_16'], ['g_O_15', 'g_O_17'], -12.5, .55, nf=3, nt=2, same=True)
-def gun_m1911(): gun('m1911', ['g_A_41', 'g_A_42', 'g_A_35'], ['g_A_33', 'g_A_34'], ['g_A_39', 'g_A_40'], -13.5, .4, .95, nf=3, nt=2, same=True)
-
 # ---------- hands on the gun ----------
 def hand(name, parts, lu=-21, sec=.3, lo=90, hi=16000):
     """parts: (recording, from, how long) or (recording, which onset)."""
