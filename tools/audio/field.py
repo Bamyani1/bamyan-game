@@ -188,6 +188,7 @@ def finish(team, names, used, src, how=None):
     """Manifest and credits of a team's sounds. A sound made anew leaves the credits of whoever made it before."""
     mp = AUDIO + 'manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); write_index(man); C = ROOT + '/docs/credits/'; new = {f'audio/{q}.m4a' for q in names}
     for f in sorted(os.listdir(C)):
+        if f == 'radio.json': continue  # what the radio plays, not a credit
         r = json.load(open(C + f)); k = [e for e in r if not (isinstance(e, dict) and e.get('what') in new)] if isinstance(r, list) else r
         if len(k) != len(r): json.dump(k, open(C + f, 'w'), indent=1, ensure_ascii=False)
     cp = f'{C}sound_{team}.json'; old = json.load(open(cp)) if os.path.exists(cp) else []

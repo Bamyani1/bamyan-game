@@ -605,6 +605,7 @@ export class Ambience {
     n.dust = dust;
     for (const b of BEDS) n[b] = this.lev[b];
   }
+  private owl = { n: 0, x: 0, z: 0 };
   /** Until then no bird, frog or child is heard: somebody shot or something blew up near by. Dogs go on barking. */
   private shy = 0;
   private scare(at: { x: number; z: number }, far: number) {
@@ -801,7 +802,15 @@ export class Ambience {
         this.at('crow', a, d, 0.8 * out, 9);
         if (rnd() < 0.35) this.at('crow', a + 0.4, d + 25, 0.7 * out, 9, 2.6 + rnd());
       }
-      if (night > 0.6 && (p.cd < 260 || tree > 0.25) && this.due('owl', e, 38)) this.far('owl', 45, 150, out, 14);
+      if (night > 0.6 && (p.cd < 260 || tree > 0.25) && this.due('owl', e, 55)) {
+        // one owl calls a few times from its tree, then it is quiet for a while
+        const o = this.owl,
+          a = rnd() * 6.2832,
+          d = 45 + rnd() * 95;
+        if (o.n < 1 || Math.hypot(o.x - x, o.z - z) > 170) Object.assign(o, { n: 3 + ((rnd() * 4) | 0), x: x + Math.cos(a) * d, z: z + Math.sin(a) * d });
+        m.shot('owl', out, 1, true, o.x, w.heightAt(o.x, o.z) + 14, o.z);
+        if (--o.n) this.next.owl = 3.4 + rnd() * 1.4;
+      }
       if (p.cold < 0.35 && wet && this.due('frog', e, night > 0.3 || eve > 0.5 ? 2.2 : 22)) this.far('frog', 8, 28, (0.6 + 0.4 * night) * out, 0.1);
       if (this.due('herd', e, eve > 0.5 ? 18 : 38) && day > 0.4 && field > 0.2 && urban < 0.6 && p.cold < 0.7) this.far('sheep', 45, 130, out);
       if (day > 0.3 && field > 0.1 && p.cold < 0.7 && this.due('cow', e, 75 - 45 * (eve + morning))) this.far('cow', 40, 180, out);
