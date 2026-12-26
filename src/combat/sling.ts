@@ -54,6 +54,137 @@ function weave() {
   return web;
 }
 
+/** The band round his body in the resting pose. `rest`: the gun there, `a` and `b` its two rings, `off0` metres clear of the cloth, `w0` how the gun hangs on his bones. */
+function round(r: Rig, rest: THREE.Matrix4, a: THREE.Vector3, b: THREE.Vector3, off0: number, pack: boolean, w0: number[]): Knot[] {
+    /* the band stays in the plane of the barrel: what he wears, cut by it, and a string pulled tight round the front of that */
+    const { bones } = r.def,
+      own = !!r.def.tall,
+      A = a.clone().applyMatrix4(rest),
+      B = b.clone().applyMatrix4(rest),
+      along = V().set(A.x - B.x, A.y - B.y, 0).normalize(),
+      side = V().set(along.y, -along.x, 0),
+      off = side.dot(A),
+      cut: { u: number; v: number; w: number[] }[] = [];
+    r.def.meshes.forEach((d, n) => {
+      const geo = r.full[n]?.geometry ?? d.geo,
+        G = geo.attributes,
+        bd = G.aBd,
+        I = geo.index;
+      if (!bd || !I) return;
+      const bone = d.joints.map((j) => BONES.findIndex((k) => r.key[k] === j)),
+        arm = d.joints.map((j) => (own ? /Arm|Forearm|Hand|Finger/ : /Arm|Forearm|Hand|Finger|Head/).test(bones[j].name)),
+        ok = new Int8Array(bd.count);
+      const wears = (i: number) => {
+        if (ok[i]) return ok[i] > 0;
+        const k = bd.getW(i) + 0.02,
+          kind = Math.floor(k),
+          what = Math.floor((k - kind) * 20);
+        let n = 0;
+        for (let c = 0; c < 4; c++) if (arm[G.skinIndex.getComponent(i, c)]) n += G.skinWeight.getComponent(i, c);
+        const yes = (own ? kind < 4 && (what === 1 || what === 3 || what === 4 || (what === 5 && pack)) : kind === 0) && n < 0.5;
+        ok[i] = yes ? 1 : -1;
+        return yes;
+      };
+      for (let t = 0; t < I.count; t += 3) {
+        for (let e = 0; e < 3; e++) {
+          const i = I.getX(t + e),
+            j = I.getX(t + ((e + 1) % 3));
+          if (i > j || !wears(i) || !wears(j)) continue;
+          _a.fromBufferAttribute(bd as THREE.BufferAttribute, i);
+          _b.fromBufferAttribute(bd as THREE.BufferAttribute, j);
+          const p = side.dot(_a) - off,
+            q = side.dot(_b) - off;
+          if (p * q > 0 || p === q) continue;
+          _a.lerp(_b, p / (p - q));
+          const w = BONES.map(() => 0),
+            n = Math.abs(p) < Math.abs(q) ? i : j;
+          for (let c = 0; c < 4; c++) {
+            const b = bone[G.skinIndex.getComponent(n, c)];
+            if (b >= 0) w[b] += G.skinWeight.getComponent(n, c);
+          }
+          const s = w.reduce((a, b) => a + b, 0);
+          cut.push({ u: along.dot(_a), v: _a.z, w: s > 0.05 ? w.map((a) => a / s) : w0 });
+        }
+      }
+    });
+    const from = { u: along.dot(A), v: A.z, w: w0 },
+      to = { u: along.dot(B), v: B.z, w: w0 },
+      all = [...cut.filter((p) => p.v > Math.min(from.v, to.v)), to],
+      line = [from];
+    for (let c = from, n = 0; n < 80 && c !== to; n++) {
+      let best = all[0] === c ? all[1] : all[0];
+      for (const p of all) if ((best.u - c.u) * (p.v - c.v) - (best.v - c.v) * (p.u - c.u) < 0) best = p;
+      if (n && best.u < 0.5 * (from.u + to.u) && best.v < to.v + 0.03) best = to;
+      line.push((c = best));
+    }
+    /* the same steps all the way */
+    const far = [0];
+    for (let i = 1; i < line.length; i++) far.push(far[i - 1] + Math.hypot(line[i].u - line[i - 1].u, line[i].v - line[i - 1].v));
+    const P = Array.from({ length: N }, (_, n) => {
+      const s = (far[far.length - 1] * n) / (N - 1);
+      let i = 1;
+      while (i < line.length - 1 && far[i] < s) i++;
+      const k = (s - far[i - 1]) / Math.max(1e-6, far[i] - far[i - 1]),
+        a = line[i - 1],
+        b = line[i];
+      return { u: a.u + (b.u - a.u) * k, v: a.v + (b.v - a.v) * k, w: a.w.map((q, j) => q + (b.w[j] - q) * k) };
+    });
+    for (let t = 0; t < 3; t++)
+      for (let i = 1; i < N - 1; i++) {
+        P[i].u += ((P[i - 1].u + P[i + 1].u) / 2 - P[i].u) * 0.5;
+        P[i].v += ((P[i - 1].v + P[i + 1].v) / 2 - P[i].v) * 0.5;
+        P[i].w = P[i].w.map((q, j) => q * 0.5 + (P[i - 1].w[j] + P[i + 1].w[j]) * 0.25);
+      }
+    return P.map((p, i) => {
+      const a = P[Math.max(0, i - 1)],
+        b = P[Math.min(N - 1, i + 1)],
+        l = Math.hypot(b.u - a.u, b.v - a.v) || 1,
+        k = i && i < N - 1 ? off0 : 0,
+        c = V()
+          .copy(along)
+          .multiplyScalar(p.u + ((b.v - a.v) / l) * k)
+          .addScaledVector(side, off + (side.dot(B) - off) * (i / (N - 1)))
+          .setZ(p.v - ((b.u - a.u) / l) * k);
+      return { l: c.clone().addScaledVector(side, -WIDE / 2), r: c.addScaledVector(side, WIDE / 2), w: p.w };
+    });
+}
+/** The resting pose of all his bones. */
+function resting(r: Rig) {
+  const at = r.def.bones.map(() => new THREE.Matrix4());
+  r.def.bones.forEach((b, i) => {
+    at[i].compose(b.pos, b.quat, _a.set(1, 1, 1));
+    if (b.parent >= 0) at[i].premultiply(at[b.parent]);
+  });
+  return at;
+}
+const RING = { a: V().set(0, 0.008, 0.47), b: V().set(0, -0.055, -0.24) },
+  shapes = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** The sling of anybody else with a rifle on his back, a child of that rifle: stiff, and one shape for all who wear the same. `off`: how the rifle hangs from Spine2. */
+export function strap(r: Rig, m: THREE.Mesh, off: THREE.Matrix4) {
+  const coat = r.full[0]?.geometry;
+  if (!coat) return;
+  let g = shapes.get(coat);
+  if (!g) {
+    const rest = resting(r)[r.key.Spine2].multiply(off),
+      back = rest.clone().invert(),
+      p: number[] = [],
+      uv: number[] = [],
+      ix: number[] = [];
+    round(r, rest, RING.a, RING.b, 0.012, false, BARE).forEach((k, i) => {
+      p.push(...k.l.applyMatrix4(back).toArray(), ...k.r.applyMatrix4(back).toArray());
+      uv.push(0, i * 0.6, 1, i * 0.6);
+      if (i) ix.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1);
+    });
+    g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(ix);
+    g.computeVertexNormals();
+    shapes.set(coat, g);
+  }
+  m.geometry = g;
+}
+
 /** A long gun on his back, muzzle up behind his left shoulder, and its sling: over that shoulder, across his chest and under his right arm. In his hands the sling hangs from the gun. */
 export class Sling {
   readonly band: THREE.Mesh;
@@ -98,12 +229,7 @@ export class Sling {
     this.for = r.def;
     this.pack = pack;
     this.w = pack ? PACKED : BARE;
-    const { bones, meshes } = r.def,
-      at = bones.map(() => new THREE.Matrix4());
-    bones.forEach((b, i) => {
-      at[i].compose(b.pos, b.quat, _a.set(1, 1, 1));
-      if (b.parent >= 0) at[i].premultiply(at[b.parent]);
-    });
+    const at = resting(r);
     this.inv = BONES.map((k) => at[r.key[k]].clone().invert());
     /* the gun: flat on his back or his backpack, its left side towards him, the top of the barrel a little nearer */
     const muzzle = this.m.at('muzzle')?.z ?? 0.6,
@@ -116,94 +242,7 @@ export class Sling {
       y = V().crossVectors(z, x),
       o = V().set(-0.17, hip + Math.min(0.225, 0.73 - muzzle * z.y), pack ? -0.425 : chest.z - 0.155);
     this.rest.makeBasis(x, y, z).setPosition(o);
-    /* the band stays in the plane of the barrel: what he wears, cut by it, and a string pulled tight round the front of that */
-    const A = this.m.at('sling_a')!.clone().applyMatrix4(this.rest),
-      B = this.m.at('sling_b')!.clone().applyMatrix4(this.rest),
-      along = V().set(A.x - B.x, A.y - B.y, 0).normalize(),
-      side = V().set(along.y, -along.x, 0),
-      off = side.dot(A),
-      cut: { u: number; v: number; w: number[] }[] = [];
-    for (const d of meshes) {
-      const G = d.geo.attributes,
-        bd = G.aBd,
-        I = d.geo.index;
-      if (!bd || !I) continue;
-      const bone = d.joints.map((j) => BONES.findIndex((k) => r.key[k] === j)),
-        arm = d.joints.map((j) => /Arm|Forearm|Hand|Finger/.test(bones[j].name)),
-        ok = new Int8Array(bd.count);
-      const wears = (i: number) => {
-        if (ok[i]) return ok[i] > 0;
-        const k = bd.getW(i) + 0.02,
-          kind = Math.floor(k),
-          what = Math.floor((k - kind) * 20);
-        let n = 0;
-        for (let c = 0; c < 4; c++) if (arm[G.skinIndex.getComponent(i, c)]) n += G.skinWeight.getComponent(i, c);
-        const yes = kind < 4 && (what === 1 || what === 3 || what === 4 || (what === 5 && !!pack)) && n < 0.5;
-        ok[i] = yes ? 1 : -1;
-        return yes;
-      };
-      for (let t = 0; t < I.count; t += 3) {
-        for (let e = 0; e < 3; e++) {
-          const i = I.getX(t + e),
-            j = I.getX(t + ((e + 1) % 3));
-          if (i > j || !wears(i) || !wears(j)) continue;
-          _a.fromBufferAttribute(bd as THREE.BufferAttribute, i);
-          _b.fromBufferAttribute(bd as THREE.BufferAttribute, j);
-          const p = side.dot(_a) - off,
-            q = side.dot(_b) - off;
-          if (p * q > 0 || p === q) continue;
-          _a.lerp(_b, p / (p - q));
-          const w = BONES.map(() => 0),
-            n = Math.abs(p) < Math.abs(q) ? i : j;
-          for (let c = 0; c < 4; c++) {
-            const b = bone[G.skinIndex.getComponent(n, c)];
-            if (b >= 0) w[b] += G.skinWeight.getComponent(n, c);
-          }
-          const s = w.reduce((a, b) => a + b, 0);
-          cut.push({ u: along.dot(_a), v: _a.z, w: s > 0.05 ? w.map((a) => a / s) : this.w });
-        }
-      }
-    }
-    const from = { u: along.dot(A), v: A.z, w: this.w },
-      to = { u: along.dot(B), v: B.z, w: this.w },
-      all = [...cut.filter((p) => p.v > Math.min(from.v, to.v)), to],
-      line = [from];
-    for (let c = from, n = 0; n < 80 && c !== to; n++) {
-      let best = all[0] === c ? all[1] : all[0];
-      for (const p of all) if ((best.u - c.u) * (p.v - c.v) - (best.v - c.v) * (p.u - c.u) < 0) best = p;
-      if (n && best.u < 0.5 * (from.u + to.u) && best.v < to.v + 0.03) best = to;
-      line.push((c = best));
-    }
-    /* the same steps all the way */
-    const far = [0];
-    for (let i = 1; i < line.length; i++) far.push(far[i - 1] + Math.hypot(line[i].u - line[i - 1].u, line[i].v - line[i - 1].v));
-    const P = Array.from({ length: N }, (_, n) => {
-      const s = (far[far.length - 1] * n) / (N - 1);
-      let i = 1;
-      while (i < line.length - 1 && far[i] < s) i++;
-      const k = (s - far[i - 1]) / Math.max(1e-6, far[i] - far[i - 1]),
-        a = line[i - 1],
-        b = line[i];
-      return { u: a.u + (b.u - a.u) * k, v: a.v + (b.v - a.v) * k, w: a.w.map((q, j) => q + (b.w[j] - q) * k) };
-    });
-    for (let t = 0; t < 3; t++)
-      for (let i = 1; i < N - 1; i++) {
-        P[i].u += ((P[i - 1].u + P[i + 1].u) / 2 - P[i].u) * 0.5;
-        P[i].v += ((P[i - 1].v + P[i + 1].v) / 2 - P[i].v) * 0.5;
-        P[i].w = P[i].w.map((q, j) => q * 0.5 + (P[i - 1].w[j] + P[i + 1].w[j]) * 0.25);
-      }
-    this.knots = P.map((p, i) => {
-      const a = P[Math.max(0, i - 1)],
-        b = P[Math.min(N - 1, i + 1)],
-        l = Math.hypot(b.u - a.u, b.v - a.v) || 1,
-        k = i && i < N - 1 ? OFF : 0,
-        c = V()
-          .copy(along)
-          .multiplyScalar(p.u + ((b.v - a.v) / l) * k)
-          .addScaledVector(side, off + (side.dot(B) - off) * (i / (N - 1)))
-          .setZ(p.v - ((b.u - a.u) / l) * k);
-      return { l: c.clone().addScaledVector(side, -WIDE / 2), r: c.addScaledVector(side, WIDE / 2), w: p.w };
-    });
+    this.knots = round(r, this.rest, this.m.at('sling_a')!, this.m.at('sling_b')!, OFF, !!pack, this.w);
   }
   private bones(r: Rig) {
     for (let i = 0; i < BONES.length; i++) {

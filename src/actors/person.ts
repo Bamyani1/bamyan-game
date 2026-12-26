@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { G, SOLID } from '../core/physics';
 import type { Game, NpcModel, NpcSpawn, Vehicle } from '../core/types';
 import type { Nav } from './nav';
+import { strap } from '../combat/sling';
 import { coats, Rig, character, library, type Limp, type PlayOpts, dyed, seated, socks } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
@@ -661,6 +662,7 @@ export class Person implements FighterNpc {
     car: Vehicle | null;
   } | null = null;
   held: { o: THREE.Object3D; k: 'R_Hand' | 'Spine2' | 'both' | 'shaft'; off: THREE.Matrix4 } | null = null;
+  private sling?: THREE.Mesh;
   /** On the bed of a moving truck: gives his place and returns where he looks. */ aboard: ((p: THREE.Vector3) => number) | null = null;
   carry = 0;
   /** seconds for which walls do not hold him: through a door */ through = 0;
@@ -2420,6 +2422,13 @@ export class Person implements FighterNpc {
       if (h.k === 'both') r.hold(h.o, 0.06, 0.05);
       else if (h.k === 'shaft') r.shaft(h.o, r.playing('work_dig'));
       else r.inHand(h.o, h.k, h.off);
+    }
+    const s = h?.k === 'Spine2' ? (h.o.userData.strap as THREE.Mesh | undefined) : undefined;
+    if (s !== this.sling) {
+      if (this.sling) this.sling.visible = false;
+      if (s) strap(r, s, h!.off);
+      if (s) s.visible = true;
+      this.sling = s;
     }
   }
 }

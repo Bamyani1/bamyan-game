@@ -12,6 +12,7 @@ import { Glow, glowSample, TONES } from '../../glow';
 import type { TaleMission } from '../../info';
 import { CREEP, GUN } from '../../keys';
 import { Belief, Scout, type LookPlan } from '../../pieces/belief';
+import { SLUNG } from '../../hold';
 import { desk, handset, rifle, samples } from '../../props';
 import { COUNT, HERO, LEADS, MATE } from '../../words';
 import { BAGS, behind, Breakout, chainSamples, OTHERS } from './chain';
@@ -518,9 +519,8 @@ async function leaving(m: Run) {
     ),
     guns = men.folk.map((s) => {
       const o = rifle(true);
-      o.position.set(0.1, 1.15, -0.2);
-      o.rotation.set(-PI / 2, 0, 0.5, 'ZXY');
       s.n.root.add(o);
+      s.n.held = { o, k: 'Spine2', off: SLUNG };
       g.engine.adopt(o);
       return { s, o, down: false };
     });
@@ -538,7 +538,9 @@ async function leaving(m: Run) {
     q.down = true;
     const a = n * 2.4,
       r = 0.12 + (n % 4) * 0.09;
+    q.s.n.held = null;
     g.scene.attach(q.o);
+    q.o.matrixAutoUpdate = true;
     q.o.position.set(heap.x + sin(a) * r, y + 0.05 + n * 0.035, heap.z + cos(a) * r);
     q.o.rotation.set(0.05, a, PI / 2);
     n++;

@@ -3,11 +3,10 @@ import { SOLID } from '../../core/physics';
 import type { Game } from '../../core/types';
 import type { Person } from '../../actors/person';
 import type { Rig } from '../../actors/rig';
-import { aim0, hold, letGo, worn } from '../sangar/hold';
+import { aim0, hold, letGo, SLUNG } from '../sangar/hold';
 import { rifle } from '../sangar/props';
 import { GUARD } from './words';
 /** Slung across the back, as the hero carries his. */
-const BACK = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.5, 'ZXY')).setPosition(0.07, -0.08, -0.17));
 const LOOKS = [50, 51, 52, 53, 54],
   WIDE = Math.cos(1.05),
   a = new THREE.Vector3(),
@@ -66,7 +65,7 @@ export class Soldier {
       n.root.add(this.gun);
     } else {
       letGo(n.rig);
-      n.held = { o: this.gun, k: 'Spine2', off: BACK };
+      n.held = { o: this.gun, k: 'Spine2', off: SLUNG };
     }
   }
   /** Can he see the hero, up to `range` metres? A few times a second. */
