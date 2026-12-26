@@ -80,9 +80,9 @@ async function taken(m: Run, k: Kaka) {
   const g = m.g,
     h = k.h;
   let had = Infinity;
-  /* on the side of the road, not between the two */ const dog = night(m).dog,
+  /* on the road at the old man's right, where neither the view nor the barrel goes when Jan has the rifle */ const dog = night(m).dog,
     p = h.position;
-  void dog.stay(p.x + 0.4, p.z + 2.3, -1).catch(() => {});
+  void dog.stay(p.x - 2.4, p.z + 1.6, 2).catch(() => {});
   goal(m, SAY.stay);
   await m.until(() => !!k.gun);
   soon(m, 1.4, () => {
@@ -91,12 +91,12 @@ async function taken(m: Run, k: Kaka) {
   });
   await m.until(() => k.stage === 'offers');
   const [what, how, nudge] = SAY.rifle;
-  await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'take', on: k.held });
+  await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'both', on: k.gun! });
   const rifle = k.give();
   /* the cloth it was wrapped in, when he has looked at the rifle */ soon(m, 6, () => night(m).mend.add());
   had = g.time;
-  g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 });
-  soon(m, 0.6, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
+  soon(m, 0.35, () => g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 }));
+  soon(m, 1, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
   /* out of the old man's hands into his own, not onto his back */ const guns = combat(g).guns,
     his = () => {
       if (m.over) return;
@@ -108,7 +108,7 @@ async function taken(m: Run, k: Kaka) {
     };
   if (rifle) void keep(g.player as unknown as Hero, rifle, his);
   else his();
-  dog.heel();
+  /* not in front of the barrel */ soon(m, 2.5, () => dog.heel());
   m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
   h.look = on(m, BLAST, 1.5);
   chat(m, KAKA.go, KAKA.course);

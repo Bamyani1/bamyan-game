@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { reaching } from '../../../../actors/grasp';
 import type { Hero } from '../../../../actors/player';
 import type { Person } from '../../../../actors/person';
 import type { Palm, Rig } from '../../../../actors/rig';
@@ -163,14 +164,15 @@ const turn = (x: number, y: number, z: number, out: THREE.Quaternion) => {
 /** Behind his right hip under the coat, and across his knees. */
 const COAT = turn(-0.12, 0.16, -0.98, new THREE.Quaternion()),
   KNEES = turn(-0.99, 0.05, 0.1, new THREE.Quaternion());
-const under = (q: Palm, p: THREE.Vector3, w: number, x: number) => {
-  q.p.copy(p);
-  q.f.set(x * 0.25, 0.1, 1).normalize();
-  q.n.set(0, 1, 0);
-  q.dir = 1;
-  q.grip = 0.62;
-  q.w = w;
-};
+const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x)),
+  under = (q: Palm, p: THREE.Vector3, w: number, x: number) => {
+    q.p.copy(p);
+    q.f.set(x * 0.25, 0.1, 1).normalize();
+    q.n.set(0, 1, 0);
+    q.dir = 1;
+    q.grip = 0.62;
+    q.w = w;
+  };
 export class Kaka {
   h: Person;
   /** the rifle in his hands, once he has it out */ gun: THREE.Object3D | null = null;
@@ -198,7 +200,10 @@ export class Kaka {
       g.engine.adopt(o);
       m.after(() => o.removeFromParent());
     }
-    m.after(() => this.cloth.o.removeFromParent());
+    m.after(() => {
+      this.cloth.o.removeFromParent();
+      if (this.nearer) (g.player as unknown as Hero).camera.frame.tight = 1;
+    });
     void steps(g).then((s) => (this.store = s));
     void gunModel(g, 'enfield').then((q) => {
       g.engine.adopt(q.o);
@@ -222,8 +227,6 @@ export class Kaka {
     const p = this.h.position;
     return V(p.x, p.y + 0.5, p.z);
   }
-  /** The middle of the rifle, where a hand takes it. */
-  held = () => (this.gun ? this.gun.localToWorld(V(0, 0, 0.12)) : this.spot);
   /** Jan takes the free end; he can look round meanwhile and walks on when it is done. */
   async lift() {
     const m = this.m,
@@ -279,7 +282,6 @@ export class Kaka {
     const g = this.m.g,
       P = g.player as unknown as Hero,
       c = P.camera,
-      wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x)),
       s = Math.sin(KAKA_AT.yaw),
       z = Math.cos(KAKA_AT.yaw),
       /* where the old man will sit */ to = { x: KAKA_AT.x + s * CLEAR, z: KAKA_AT.z + z * CLEAR },
@@ -302,7 +304,39 @@ export class Kaka {
       c.pitch += (-0.24 - c.pitch) * k;
     });
   }
+  /** While the rifle goes over, the view comes nearer and round to the side: his back would hide both their hands. The mouse ends it. */
+  private side = 0;
+  private nearer = false;
+  private aside(dt: number) {
+    const g = this.m.g,
+      P = g.player as unknown as Hero,
+      c = P.camera,
+      M = g.input.mouse,
+      d = wrap(c.yaw - Math.atan2(this.h.position.x - P.position.x, this.h.position.z - P.position.z));
+    /* afterwards the fists in the lane need this frame */ if (this.nearer) {
+      const to = Math.abs(this.side) === 1 ? 0.68 : 1;
+      c.frame.tight += (to - c.frame.tight) * (1 - Math.exp(-5 * dt));
+      if (to === 1 && c.frame.tight > 0.99) {
+        c.frame.tight = 1;
+        this.nearer = false;
+      }
+    }
+    if (!this.side) {
+      if (this.stage === 'offers' && reaching(P)) {
+        this.side = d < 0 ? -1 : 1;
+        this.nearer = true;
+      }
+      return;
+    }
+    /* broken off: the next try turns the view again */ if (this.stage === 'offers' && !reaching(P)) this.side = 0;
+    else if (this.gone > 0.95 || Math.abs(M.dx) + Math.abs(M.dy) > 6) this.side = 2;
+    if (Math.abs(this.side) !== 1) return;
+    const k = 1 - Math.exp(-5 * dt);
+    c.yaw += wrap(this.side * 0.72 - d) * k;
+    c.pitch += (-0.2 - c.pitch) * k;
+  }
   private update(dt: number) {
+    this.aside(dt);
     /* the beam */ const b = this.beam;
     if (this.lifting) this.slope += (UP - this.slope) * (1 - Math.exp(-4.2 * dt));
     else if (this.drop) {
@@ -373,8 +407,9 @@ export class Kaka {
       t = this.t,
       [L, R] = r.palms;
     if (this.stage === 'empty') {
-      /* his hands stay open a moment, then sink */ this.gone += dt;
-      R.w = L.w = clamp(1.3 - this.gone);
+      /* he holds on until Jan has it, his hands stay open a moment, then sink */ this.gone += dt;
+      R.w = L.w = clamp(1.6 - this.gone);
+      R.grip = L.grip = 0.62 - 0.5 * ease((this.gone - 0.28) / 0.25);
       r.bend *= Math.exp(-2 * dt);
       return;
     }
@@ -395,15 +430,16 @@ export class Kaka {
     p1.set(-0.24, p2.y - 0.2, p2.z + 0.33);
     p0.lerp(p1, out);
     p0.y += Math.sin(out * Math.PI) * 0.12;
-    p1.set(-0.22, p2.y + 0.02, p2.z + 0.46);
+    p1.set(-0.22, p2.y + 0.16, p2.z + 0.47);
     p0.lerp(p1, gives);
     qa.copy(COAT).slerp(qb.copy(KNEES), out);
     lay(o, p0, qa);
     const w = clamp((t - SIT) / 0.4);
+    /* held out he has it by the middle: both ends are free for Jan's hands */ p0.addScaledVector(dir.set(0, 0, 1).applyQuaternion(qa), -0.13 * gives);
     p0.y -= 0.035;
     under(R, p0, w, -1);
     /* the left hand strokes the cloth back from the middle to the butt, then goes under it */ const strokes = ease(open * 1.15),
-      z = 0.24 - 0.5 * strokes * (1 - gives) - 0.27 * gives,
+      z = 0.24 - 0.5 * strokes * (1 - gives) - 0.15 * gives,
       above = Math.sin(clamp(open * 1.1) * Math.PI);
     p1.set(0, -0.045 + 0.13 * above, z)
       .applyQuaternion(o.quaternion)
