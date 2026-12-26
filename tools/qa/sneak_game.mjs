@@ -170,10 +170,10 @@ async function test(O) {
     let found = 0;
     L.onFound = () => found++;
     const h = L.add({ id: 'test-lamp', name: ['Lamp', ''], x: field.x, z: field.z - 16, yaw: 0, base: 0, swing: 0.75, round: 15, away: 6, reach: 40 });
-    const a = at(-6.5, 4),
-      b = at(6.5, 4),
-      c = { yes: 0, no: 0, creepFound: 0, runFound: 0, creepLit: 0, runLit: 0, wrongNoFound: 0 };
-    for (let i = 0; i < O.n * 6 && c.yes < O.n; i++) {
+    const a = at(1, 4),
+      b = at(7, 4),
+      c = { yes: 0, no: 0, creepFound: 0, runFound: 0, creepLit: 0, runLit: 0 };
+    for (let i = 0; i < O.n * 40 && c.yes < O.n; i++) {
       await set(a);
       /* some other moment of its swing */ h.t = Math.random() * 100;
       h.aimT = h.ear = h.rest = 0;

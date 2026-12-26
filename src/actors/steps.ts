@@ -179,7 +179,8 @@ export class Store {
           const top = s[a];
           if (calm && top > 2.5) {
             for (let j = a; j < i; j++) if (s[j] > 0.93 * top) a = j;
-            if (Math.abs(wrap(d[a] - d[i - 3])) < 0.5 && Math.abs(y[i] - y[a]) < 0.4) out.push({ from: p.from + Math.max(0, a - 10), at: p.from + a, last: p.from + a + Math.round((i - a) * 0.75), to: p.from + i, by: 0 });
+            if (Math.abs(wrap(d[a] - d[i - 3])) < 0.5 && Math.abs(y[i] - y[a]) < 0.4)
+              out.push({ from: p.from + Math.max(0, a - 10), at: p.from + a, last: p.from + a + Math.round((i - a) * 0.75), to: p.from + i, by: 0 });
           }
         }
         if (s[i] < 0.75 && i - last > 20) {
@@ -669,7 +670,8 @@ export class Steps {
             for (let l = 0.86; l < 1.16; l += 0.07) {
               const e = v - u * r * l,
                 w = to === null ? way * l + e * EXTRA - Steps.way(v) : (b.to - i) / (30 * r) - 0.42 - 0.05 * v /* metres of a stop, seconds of a turn */,
-                t = c + e * e * 1.2 + w * w * 60 + (r - 1.1) * (r - 1.1) * 6 + (l - 1) * (l - 1) * 10;
+                t =
+                  c + e * e * 1.2 + w * w * (to === null && w > 0 ? 260 : 60) /* rather short than long */ + (r - 1.1) * (r - 1.1) * 6 + (l - 1) * (l - 1) * 10;
               if (t < best) {
                 best = t;
                 at = i;

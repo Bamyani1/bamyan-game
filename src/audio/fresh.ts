@@ -75,7 +75,7 @@ export class Fresh {
         : foe
           ? (e.run ? 'foe_run' : 'foe_step') + (SOFT.test(ground) ? '_soft' : '')
           : (e.run ? 'run_' : 'step_') + ground;
-    const v = carry(d, foe ? 0.62 : 0.9) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
+    const v = carry(d, foe ? 0.62 : 0.52) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
     m.shot(name, v, e.run ? 1.01 : 0.97, true, p.x, p.y, p.z, d + 1, 0, m.air(d, 7));
   }
   private mine(gait: Gait, ground: Ground) {
@@ -124,13 +124,13 @@ export class Fresh {
       if (t - this.landed > 0.2) this.body('land', ground as Surface, Math.min(1, Math.max(0, (speed - 1.5) / 7)));
     }, 40);
   }
-  /** A shout goes over everything but his own gun, and nothing holds it back but the same man's last one. */
-  cry(who: { id: string; position: V3; person?: { model: string } }, cry: string, name: string, k: number) {
+  /** A shout goes over everything but his own gun, and nothing holds it back but the same man's last one. `now`: its text stands on the screen, somebody else has chosen it. */
+  cry(who: { id: string; position: V3; person?: { model: string } }, cry: string, name: string, k: number, now = false) {
     const t = this.g.time,
       p = who.position,
       m = this.m,
       hot = URGENT.test(cry);
-    if (who.person?.model.startsWith('woman') || (!hot && t < this.voiceT) || t < (this.spoke.get(who.id) ?? 0)) return;
+    if (who.person?.model.startsWith('woman') || (!now && ((!hot && t < this.voiceT) || t < (this.spoke.get(who.id) ?? 0)))) return;
     let h = 0;
     for (const c of who.id) h = (h * 31 + c.charCodeAt(0)) | 0;
     const d = m.dist(p.x, p.y + 1.5, p.z);

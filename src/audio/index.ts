@@ -9,9 +9,20 @@ import { Fresh } from './fresh';
 import { Knob, Mixer } from './mixer';
 import { Music } from './music';
 import { Radio } from './radio';
-import { SOUNDS, STATES } from './sounds';
+import { LIFE, SOUNDS, STATES } from './sounds';
+import type { OwnSound } from './mixer';
 import { VehicleSounds } from './vehicles';
 
+/** The things of part one, once that file is there. */
+const SETS = Object.values(import.meta.glob<Record<string, OwnSound>>('./sets.ts', { eager: true, import: 'SETS' }))[0];
+/** What his hands play in part one where the gun does not yet say the name itself. */
+const HANDS: Record<string, [string, number]> = {
+  gun_auto: ['own_ak', 1],
+  gun_rifle: ['own_kaka', 1],
+  bolt_back: ['bolt_back', 1.7],
+  bolt_fwd: ['bolt_fwd', 1.7],
+  clip_in: ['clip_in', 1.5],
+};
 const JINGLE = /^(ui_start|ui_pass|ui_fail)$/;
 const DEAD: LoopHandle = { set() {}, stop() {} };
 /** Voice pitch by body: the recordings are made for a man. */
@@ -42,8 +53,12 @@ export function create(g: Game): System {
     play(name, o) {
       if (!on) return;
       if (name === 'quiet') return m.still(o?.vol ?? 4);
+      if (name === 'deaf') return m.deaf(o?.vol ?? 4);
       if (close.has(name)) return close.play(name, o);
       if (JINGLE.test(name) && tale()) return;
+      const own = HANDS[name],
+        p = o?.pos;
+      if (own && p && m.has(own[0]) && tale() && m.his?.(p.x, p.y, p.z)) return close.play(own[0], { vol: (o.vol ?? 1) * own[1], rate: o.rate });
       if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1);
       if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return;
       m.play(name, o);
@@ -69,8 +84,8 @@ export function create(g: Game): System {
       return { state: q.state, name: q.name, count: q.count, choose: (other?: boolean) => radio.choose(other), forget: () => q.forget() };
     },
     setVolume: (k, v) => m.volume(k, v),
-    has: (n) => m.has(n) || n === 'quiet',
-    prepare: (what) => m.prepare(what),
+    has: (n) => m.has(n) || n === 'quiet' || n === 'deaf',
+    prepare: (what) => m.prepare(what, tale() || next.post),
     add: (id, list, base) => m.add(id, list, base),
     forget: (id) => m.forget(id),
   };
@@ -191,7 +206,20 @@ export function create(g: Game): System {
     at('cloth', pos, 0.7, 1.1, 1.3);
   });
   g.on('photo', () => m.shot('shutter', 1, 1, false));
-  g.on('mission:start', ({ id }) => void (partOne(id) || m.shot('ui_start', 1, 1, false)));
+  g.on('mission:start', ({ id }) => {
+    if (!partOne(id)) {
+      m.forget('part one');
+      m.shot('ui_start', 1, 1, false);
+      return;
+    }
+    m.shed();
+    music.clear();
+    if (SETS) void m.things(SETS);
+    void m.prepare('guns', true);
+  });
+  g.on('combat:blast', ({ at: p }) => {
+    if (tale() && g.player.position.distanceTo(p) < 15) m.whine(0.8);
+  });
   g.on('mission:pass', ({ id }) => void (partOne(id) || m.shot('ui_pass', 1, 1, false)));
   g.on('mission:fail', ({ id }) => {
     if (!partOne(id)) m.shot('ui_fail', 1, 1, false);
@@ -268,7 +296,7 @@ export function create(g: Game): System {
         await m.start();
         ready = true;
         if (music.want && !next.post) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
-        if (next.post) return m.prepare('guns');
+        if (next.post) return m.prepare('guns', true);
         const all = [
           ...new Set(
             Object.values(SOUNDS)
@@ -279,7 +307,8 @@ export function create(g: Game): System {
         await m.loadAll(all.filter((n) => /^(ui_|step_|run_)/.test(n) && !/_(mud|carpet|snow)$/.test(n)));
         const eng: string[] = [];
         for (const e of ['single', 'diesel', 'petrol', 'twostroke', 'buggy']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
-        await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all]);
+        await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all.filter((n) => !tale() || !LIFE.test(n))]);
+        await m.loadAll(Object.keys(SOUNDS).filter((n) => /^(own_(hand|haul|drop|step)|foe_(run|step))/.test(n)));
         for (const s of STATES) await m.stash('music_' + s);
       })().catch(() => {});
     },
@@ -300,6 +329,7 @@ export function create(g: Game): System {
         slow = 0;
       }
       if (dt <= 0) return;
+      m.cabin(tale() && veh.closed);
       veh.update(dt);
       if (ready) amb.update(dt);
       radio.update(dt);

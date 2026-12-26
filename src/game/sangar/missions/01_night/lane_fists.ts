@@ -1,0 +1,50 @@
+import { combat } from '../../../../combat';
+import type { Hero } from '../../../../actors/player';
+import type { Npc } from '../../../../core/types';
+import type { Run } from '../../../run';
+import type { Man } from '../../guards';
+import { soon } from './night';
+/** Health above which a blow is a bullet: his fists and feet take 13 to 26. */
+const FIST = 27,
+  /** a heavy blow, it always goes through */ HEAVY = 25,
+  /** what the thick coat leaves of a blow */ COAT = 0.6,
+  /** how often he wards off a plain blow: the first, the second and the later ones in a row */ WARD = [0.2, 0.45, 0.7],
+  /** what a kick of theirs takes on top of the 10 in fight/close.ts */ BOOT = 6;
+/** The two men may not shoot, but they are no sandbags: they ward off plain blows and kick back at once, a heavy blow goes through, and what they land hurts. */
+export function hardy(m: Run, men: Man[]) {
+  const g = m.g,
+    P = g.player as unknown as Hero,
+    me = combat(g).me;
+  for (const k of men) {
+    const take = k.s.take.bind(k.s);
+    let warded = 0,
+      row = 0,
+      last = 0,
+      met = false;
+    k.s.take = (w) => {
+      if (w.by !== me || w.damage > FIST) return take(w);
+      /* nobody is beaten on the ground */ if (k.n.floored || k.n.limp) return null;
+      met ||= !!k.head?.awake;
+      if (!met) return take(w);
+      const now = g.time;
+      row = now - last < 1.2 ? row + 1 : 0;
+      last = now;
+      if (w.damage < HEAVY && now - warded > 1 && Math.random() < WARD[Math.min(row, 2)]) {
+        warded = now;
+        row = 0;
+        k.n.rig?.play('block', { upper: true, fade: 0.05 });
+        soon(m, 0.42, () => k.n.rig?.stop(true, 0.2));
+        g.emit('npc:hit', { npc: k.n as unknown as Npc, pos: k.pos.clone(), blocked: true });
+        /* and his turn comes at once */ if (!k.down) k.s.rest(false);
+        return null;
+      }
+      return take({ ...w, damage: w.damage * COAT });
+    };
+  }
+  m.after(
+    g.on('fight:blow', (e) => {
+      if ((e.who as unknown) === P && e.got === 'hit') P.damage(BOOT);
+    }),
+    true,
+  );
+}

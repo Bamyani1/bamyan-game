@@ -98,10 +98,10 @@ export const MOODS: Record<Mood, Way> = {
   },
   /** the eyes go, the head does not follow, and nothing else moves any more */
   closed: {
-    s: { droop: 0.6, thin: 0.45, lower: 0.18, press: 0.2 },
+    s: { droop: 0.35, tight: 0.3, thin: 0.45, lower: 0.25, press: 0.3 },
     into: 0.45,
     hand(o, t, l) {
-      look(o, 1, 12 * l.side, -5);
+      look(o, 1, 15 * l.side, -5);
       o.still = 1;
       o.stare = t % 5 > 0.4;
       o.slow = 1.5;
@@ -148,7 +148,7 @@ export const MOODS: Record<Mood, Way> = {
     hand(o, t, l, r) {
       if (r.talk > 0.15) l.said = t;
       if (l.end > 1e8 && t > l.said + 2.5) l.end = t;
-      o.smile = 0.8;
+      o.smile = 1.15;
       o.eyes = 0;
       o.still = 1;
       o.stare = t % 4 > 0.3;
@@ -164,7 +164,7 @@ export const MOODS: Record<Mood, Way> = {
     },
   },
   afraid: {
-    s: { inner: 1, frown: 1, wide: 1.3, part: 0.5, stretch: 0.2 },
+    s: { inner: 1, frown: 0.45, wide: 2, part: 0.7, stretch: 0.6 },
     into: 0.2,
     hand(o, t, l) {
       if (t > l.jump) {
