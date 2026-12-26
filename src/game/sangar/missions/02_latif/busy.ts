@@ -12,7 +12,7 @@ interface Grip {
   grip: number;
 }
 /** He looks past his own shoulder at somebody he stands before: the view turns a little to the side that is free, unless he moves the mouse. */
-export function past(m: Run, to: V3) {
+export function past(m: Run, to: V3, far = 0.95) {
   const g = m.g,
     P = g.player,
     way = Math.atan2(to.x - P.position.x, to.z - P.position.z),
@@ -29,7 +29,7 @@ export function past(m: Run, to: V3) {
         );
       return (g.physics.raycast(head, d, 3.4)?.dist ?? 3.4) - (near ? 2 : 0);
     },
-    turn = room(way + 0.95) + 0.5 >= room(way - 0.95) ? 0.95 : -0.95;
+    turn = room(way + far) + 0.5 >= room(way - far) ? far : -far;
   let t = 0;
   m.each((dt) => {
     if (t > 2.2) return;
@@ -38,6 +38,15 @@ export function past(m: Run, to: V3) {
     const a = way + turn - P.camera.yaw;
     P.camera.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-3.2 * dt));
   });
+}
+/** Somebody looks at a thing, also while it moves. The game counts a look from his feet: at another person it is `position`, at a thing it lies lower by the height of his eyes. */
+export function sees(m: Run, who: Person, at: V3) {
+  const v = (who.look = V()),
+    set = () => {
+      if (who.look === v) v.copy(at).setY(at.y - 1.55);
+    };
+  set();
+  m.each(set, true);
 }
 /** The hands of somebody in a story: they go to a thing, carry it from place to place, or keep it. Rough until the new movements are in. */
 export class Busy {

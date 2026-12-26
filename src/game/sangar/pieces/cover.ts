@@ -234,7 +234,7 @@ export function build(m: Run, s: Space): Built {
   const g = m.g,
     W = g.physics,
     bag: (() => void)[] = [],
-    lamps: { at: V3; k: number; b: THREE.Mesh; t: number }[] = [],
+    lamps: { at: V3; k: number; b: THREE.Mesh; t: number; power?: number }[] = [],
     walls: { c: Cover; o: THREE.Object3D; off: () => void; hits: number }[] = [];
   let gone = false;
   const put = (o: THREE.Object3D, [x, z]: P, yaw: number, up = 0) => {
@@ -279,7 +279,7 @@ export function build(m: Run, s: Space): Built {
       o = put(q.o, l.at, yaw);
     solid(l.at, o.position.y + l.y / 2, [0.05, l.y / 2, 0.05], yaw, 'metal');
     o.updateMatrixWorld(true);
-    lamps.push({ at: o.localToWorld(q.at), k: 0, b: q.b, t: -1 });
+    lamps.push({ at: o.localToWorld(q.at), k: 0, b: q.b, t: -1, power: l.power });
   };
   s.cover.forEach((c, i) => {
     if (c.kind === 'car') {

@@ -23,7 +23,7 @@ const PICKUPS: Cover[] = [
 const LAMPS: Lamp[] = [
   { at: [226.6, -225.2], y: 3.3 },
   { at: [216.6, -223.6], y: 3.2 },
-  { at: [243.6, -256], y: 3.6 },
+  /* in the lane, close to a wall of red brick */ { at: [243.6, -256], y: 3.6, power: 9 },
   { at: [274, -231.4], y: 3.8 },
   { at: [243.7, -219.4], y: 3.4 },
   { at: [255.4, -241.2], y: 2.9 },
