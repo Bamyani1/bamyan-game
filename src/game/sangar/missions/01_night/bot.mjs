@@ -71,7 +71,7 @@ export const limit = 600, /* it is meant to be hard: a careful player may lose t
 export const lose = async (t) => { await t.open('qa&mission=s01_night&step=3'); await t.until('in the bazaar', () => __bot.step() === 's01_night/bazaar' && !__bot.scene(), 90); await t.ev(() => { const f = __bot.run().data.s01.fires.list[1].at; setInterval(() => { if (__game.player.state === 'foot') __game.player.teleport(f.x, f.z); }, 300); }); };
 /** As he plays it: no test address, New game from the title, beaten once in every step, then on into the second mission without a card. */
 /** The lane alone, TRIES times (3 without it) in one way: how often he wins, how long it takes and what health is left. */
-const lane = (how, least = 0.3, n = 3, lost = +process.env.LOST || 0) => async (t) => {
+const lane = (how, least = 0.3, n = 3, lost = +process.env.LOST || 0, most = 1) => async (t) => {
   const N = +process.env.TRIES || n, got = []; await t.open('qa&mission=s01_night&step=5'); await t.ev((h) => { window.__lane = h; }, how); if (process.env.CLUMSY) await t.ev((k) => { window.__clumsy = k; }, +process.env.CLUMSY); /* 1: he hits half as fast and never guards; 2: in between, and guards against half of the kicks */ if (process.env.RASH) await t.ev(() => { window.__rash = true; }); /* he doesn't wait until the man turns his back */ await t.autopilot(bots);
   for (let i = 0; i < N; i++) {
     if (i || lost) await t.ev((lost) => { __bot.auto.tele.length = 0; const M = __game.missions; if (!lost) return M.start('s01_night', 5); M.lost = { id: 's01_night', step: 5, n: lost }; M.go(M.run.mission, 5, {}, true); }, lost); /* 2: he has lost here twice already */
@@ -80,7 +80,7 @@ const lane = (how, least = 0.3, n = 3, lost = +process.env.LOST || 0) => async (
     const end = await t.until('it ends', () => { const g = __game, r = window.__try, L = r.data.lane; if (L?.squad.angry) r.seen ??= g.time; return (r.over || __bot.run() !== r || !/gate/.test(__bot.step())) && { won: !r.over && __bot.run() === r, at: g.time, seen: r.seen, health: Math.round(g.player.health), shots: r.data.rifle?.shots, bot: r.data.lane?.bot?.shot, lamp: L?.lamp.cut, tele: __bot.auto.tele.length }; }, +process.env.WAIT || 150);
     const o = { ...(end ?? { won: false, late: true }), secs: end && Math.round(end.at - at), seen: end?.seen && Math.round(end.seen - at) }; delete o.at; got.push(o); t.log(how, i + 1, JSON.stringify(o)); if (process.env.TRACE) t.log('  ' + (await t.ev(() => window.__tl.map((e) => e.join(' ')))).join(' | ')); if (!end) t.log('  stands at', JSON.stringify(await t.ev(() => ({ p: __game.player.position.toArray(), angry: window.__try.data.lane.squad.angry, lamp: window.__try.data.lane.lamp.cut, rifle: (({ out, ready, shots }) => ({ out, ready, shots }))(window.__try.data.rifle ?? {}), men: window.__try.data.lane.men.map((k) => [k.down, k.mind, k.sees, k.head?.doing, k.head?.role, k.head?.nerve, k.head?.squad.phase, ...k.pos.toArray().map((x) => +x.toFixed(1))]) }))));
   }
-  const won = got.filter((o) => o.won), mid = (k) => won.map((o) => o[k]).sort((a, b) => a - b)[won.length >> 1]; t.ok(`${how}: won ${won.length} of ${N}`, won.length >= N * least, `middle ${mid('secs')} s, health ${mid('health')}`); t.ok('on his own feet', !got.some((o) => o.tele));
+  const won = got.filter((o) => o.won), mid = (k) => won.map((o) => o[k]).sort((a, b) => a - b)[won.length >> 1]; t.ok(`${how}: won ${won.length} of ${N}`, won.length >= N * least && won.length <= N * most, `middle ${mid('secs')} s, health ${mid('health')}`); t.ok('on his own feet', !got.some((o) => o.tele));
 };
 /** The street with the four riflemen, by somebody who hides and creeps, TRIES times: at the first go, or after he has lost there `lost` times. */
 const street = (lost, least) => async (t) => {
@@ -95,7 +95,7 @@ const street = (lost, least) => async (t) => {
 export const jobs = {
   ...river,
   ...rude, ...rifle(bots),
-  'round-s01_night': lane('round'), 'fists-s01_night': lane('fists', 0.12, 8), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.12, 8), 'lamp-s01_night': lane('lamp', 0.25, 8), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 2),
+  'round-s01_night': lane('round'), /* hard on purpose: many rounds, or chance decides */ 'fists-s01_night': lane('fists', 0.1, 10, 0, 0.7), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.12, 8), 'lamp-s01_night': lane('lamp', 0.25, 8), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 2),
   'patrol-s01_night': street(0, 0.33), 'again-patrol-s01_night': street(2, 0.8),
   /** After a fall he walks with the recorded steps again: once he is up after the blow at the door, and after he was beaten. */
   'steps-s01_night': async (t) => {
