@@ -839,10 +839,12 @@ export class Mixer {
     if (this.heard.length > 60) this.heard.shift();
   }
   private again = false;
+  /** Files that nobody fetched before their first sound was asked for: it came late or not at all. For tests, see EARLY in sounds.ts. */ cold = new Set<string>();
   /** Not there yet: it is fetched and still played, if it comes within a third of a second. */
   private later(file: string, a: Parameters<Mixer['shot']>) {
     const t = this.ctx.currentTime;
     if (!this.has(file) || this.missing.has(file)) return this.want(file);
+    if (!this.coming.has(file)) this.cold.add(file);
     void this.load(file).then(() => {
       if (this.ctx.currentTime - t > 0.35) return;
       this.again = true;
