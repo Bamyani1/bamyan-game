@@ -69,25 +69,8 @@ def quiet_start(y):
 
 
 # ---------- ground ----------
-def step_mud():
-    out = []
-    for i in range(6):
-        g = R(200 + i); y = np.zeros(n(.36)); put(y, modal(.2, [(g.uniform(70, 110), .09, 1), (g.uniform(150, 210), .05, .4)], g), .004, .7)
-        put(y, band(burst(g, .16, 200, 2600, .05, .012), 200, 2200), .0, 1.6)
-        for _ in range(int(g.integers(14, 24))):  # small bubbles that open as the foot sinks
-            f = g.uniform(260, 1500); t = t_(.02); put(y, np.sin(2 * np.pi * (f * t + f * 9 * t * t)) * np.exp(-t / g.uniform(.003, .007)) * np.minimum(1, t / .001), g.uniform(.01, .17), g.uniform(.05, .35))
-        t = t_(.09); f = g.uniform(300, 480); put(y, np.sin(2 * np.pi * (f * t + 2200 * t * t)) * np.sin(np.pi * t / .09) ** 2, g.uniform(.17, .23), .28)  # suction as it lifts
-        out.append(fade(y, .002, .05))
-    pack('step_mud', out, -27)
 
 
-def step_carpet():
-    out = []
-    for i in range(6):
-        g = R(220 + i); y = np.zeros(n(.3)); put(y, modal(.2, [(g.uniform(75, 105), .07, 1), (g.uniform(170, 230), .04, .5)], g), .008, .9)
-        put(y, band(burst(g, .2, 300, 1800, .045, .02), 250, 1500), .0, .8); put(y, band(burst(g, .12, 700, 3200, .03, .03), 700, 2600), g.uniform(.06, .11), .18)
-        out.append(fade(y, .004, .06))
-    pack('step_carpet', out, -32)
 
 
 def gear():
@@ -205,7 +188,7 @@ def src_life(key, a, b):
     return np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
 
 
-ALL = [hammer, coals, step_mud, step_carpet, gear, plane, hoopoe, turkey, bike_bell, hens, cow, horse, cat, school_bell, door_creak, kids]
+ALL = [hammer, coals, gear, plane, hoopoe, turkey, bike_bell, hens, cow, horse, cat, school_bell, door_creak, kids]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()
@@ -216,5 +199,5 @@ mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man
 cp = ROOT + '/docs/credits/v3_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []
 rec = [dict(what=f'audio/{f}.m4a', title=INFO[k]['title'], author=INFO[k]['author'], link=INFO[k]['page'], licence=INFO[k]['licence'], changes='cut, filtered, denoised, looped or mixed, loudness matched') for f, ks in USED.items() for k in ks]
 rec = [r for r in old if r['what'].startswith('audio/') and r['what'][6:-4] not in USED] + rec
-rec.append(dict(what='new synthesised files in public/assets/audio: step_mud, step_carpet, gear, plane, hoopoe, turkey, bike_bell', title='synthesis', author='tools/audio/v3.py, written for this game', link=None, licence='same as the project', retrieved=str(datetime.date.today())))
+rec.append(dict(what='new synthesised files in public/assets/audio: gear, plane, hoopoe, turkey, bike_bell', title='synthesis', author='tools/audio/v3.py, written for this game', link=None, licence='same as the project', retrieved=str(datetime.date.today())))
 json.dump(rec, open(cp, 'w'), indent=1, ensure_ascii=False)

@@ -36,13 +36,13 @@ def swells(k, a, b, c, sec, lo=120, apart=.3, deep=.5, hi=16000, before=.1):
 def heel(X, t, r): e = edge(X, t, .12, .2) / SR; return e, r - max(0, e - t)
 
 
-def tread(name, parts, grit, lu, sec, k, weight, strap=None, lo=70, up=.8, under=None):
+def tread(name, parts, grit, lu, sec, k, weight, strap=None, lo=70, up=.8, under=None, more=None, ceil=-2):
     """Steps of a man: the shoe, his weight under it, the grit it moves, and the strap or sleeve that goes with it."""
     P = [(X, *heel(X, t, r)) for key, a, b, c in parts for X, on in [feet(get(key), a, b, lo)] for t, r in pick(on, c, sec + .03)]; Y, om = feet(get(grit[0]), *grit[1:]); Q = pick(om, len(P), sec); S = strap and strap[0](len(P)); U, ov = feet(get(under[0]), *under[1:]) if under else (0, 0); V = under and pick(ov, len(P), sec); T = []
     f = lambda x, t, r: peak(fade(x[n(t - .008):n(t - .008 + r)], .003, min(.14, r * .55)))
     for i, ((X, t, r), (u, q)) in enumerate(zip(P, Q)):
-        a = bright(f(X, t, min(r, sec)), 1800, up); T.append(stack((0, a), (0, weight * flt(f(U, *V[i]) if under else a, 'low', 600 if under else 150, 1 if under else 2)), (.004, k * f(Y, u, q)), *([(.02, strap[1] * S[i])] if strap else [])))
-    put(name, even_takes(T, .5), lu, [], ceil=-2, kbps=96)
+        a = bright(f(X, t, min(r, sec)), 1800, up); a = a + more[2] * mid(a, *more[:2]) if more else a; T.append(stack((0, a), (0, weight * flt(f(U, *V[i]) if under else a, 'low', 600 if under else 150, 1 if under else 2)), (.004, k * f(Y, u, q)), *([(.02, strap[1] * S[i])] if strap else [])))
+    put(name, even_takes(T, .5), lu, [], ceil=ceil, kbps=96)
 
 
 # ---------- the men round him in mission one ----------
@@ -105,9 +105,30 @@ def dog():
 def wolf_paws():
     """A pad comes down on dry earth: soft, short, a little grit thrown behind it."""
     G = pick(feet(get('soil'), 24, 38.6)[1], 12, .22); put('wolf_paws', [stack((0, cut('dirt_jog', t, .2, 80, a=.003, b=.13, rate=1.12)), (0, cut('pads', PADS[i % 4], .16, 50, 420, g=.6, a=.004, b=.11, rate=(1.2, 1.32, 1.1)[i % 3])), (.02, cut('soil', u, .18, 1200, g=.3, a=.006, b=.12))) for i, (t, (u, _)) in enumerate(zip((1.59, 2.93, 3.75, 4.63, 5.64, 6.47, 7.47, 7.91, 8.79, 9.62, 10.14, 12.18), G))], -25.1, [], ceil=-6, kbps=80)
+# ---------- the grounds he walks on: the same boots as on dirt, over what the ground itself does ----------
+def onto(name, parts, sec, lu, weight, k=.15, lo=80, up=.4, grit=None, more=None, ceil=-2):
+    run = name[0] == 'r'; tread(name, parts, grit or (('soil', 24, 38.6) if run else ('soil', 1, 24)), lu, sec, k, weight, None, lo, up, ('boots', 17.5, 30.7) if run else ('boots', 0, 17.5), more, ceil)
+def step_gravel(): onto('step_gravel', [('gravel_walk', .1, 13, 7), ('gravel_stones', .2, 38, 7)], .44, -17.7, .5)
+def run_gravel(): onto('run_gravel', [('gravel_river', .2, 63, 14)], .34, -16.3, 1, up=.2)
+def step_rock(): onto('step_rock', [('paving', .5, 60, 14)], .42, -17.4, .5, .4)
+def step_water(): onto('step_water', [('splash_walk', .5, 8.6, 11)], .56, -15.5, .2, 0, more=(250, 2500, .8))
+def step_grass(): onto('step_grass', [('grass_boots', .9, 69, 14)], .44, -17.9, .15, up=.8)
+def step_wood(): onto('step_wood', [('wood_boots', 1, 57, 14)], .42, -17.2, 0, .1, 150, 2)
+def step_mud(): onto('step_mud', [('mud_deep', .5, 32, 14)], .48, -16.6, .7, 0, up=0, more=(250, 3000, 1.6), ceil=-4)
+def step_snow(): onto('step_snow', [('snow_walk', .1, 38, 14)], .48, -15.3, 0, 0, 160, .5, more=(700, 4000, 1.2))
+def run_rock(): onto('run_rock', [('rock_run', 15.4, 30.5, 14)], .33, -15.7, .3, .2, 60, .8, ('gravel_walk', .1, 13))
+def run_water(): onto('run_water', [('stomps', 0, 19.9, 6), ('splash_walk', .5, 8.6, 6)], .5, -14.6, .3, 0, more=(250, 2500, 1.5))
+def step_carpet(): onto('step_carpet', [('carpet_boots', .5, 28, 12)], .36, -24.1, .5, 0, 70, 0, more=(250, 1000, .8))
+def own_step_bags():
+    """A boot on a bag of earth: the cloth takes it, the earth inside gives way."""
+    tread('own_step_bags', [('carpet_boots', .5, 28, 12)], ('soil', 1, 24), -24, .36, .3, .9, None, 80, 0, ('boots', 0, 17.5), (200, 1000, 1.2))
+def own_step_roof():
+    """Trodden earth over beams: the step of dirt, and the hollow under it."""
+    tread('own_step_roof', [('boots', 0, 17.5, 12)], ('soil', 1, 24), -24.1, .38, .4, 1, None, 80, .2, ('wood_boots', 1, 57))
+def scuff(): put('scuff', [y + 1.6 * mid(y, 250, 1200) for y in (swing_('soil_shuffle', t, .13, .44, 130, 16000) for t in (6.85, 8.2, 13.05, 16.4, 19.6, 22, 23.85, 25.65))], -17.4, [], ceil=-3, kbps=80)
 
 
-USED = dict(wolf_paws=('dirt_jog', 'pads', 'soil'), swing=('stick_a', 'stick_b', 'shirt'), cloth=('rustle',), cloth_big=('heavy_cloth', 'wild_cloth'), own_hand=('wall', 'slap', 'soil'), heart=('heartbeat',), foe_run=('paving_run', 'soil', 'rustle'), foe_run_soft=('path_run', 'soil', 'concrete_run', 'rustle'), breath_hard=('gasp',), own_haul=('jacket_b', 'heavy_cloth'), foe_step_soft=('dirt_road', 'soil', 'concrete', 'rustle'), own_drop=('jumps', 'land_b', 'land_c', 'paving_run', 'soil'), own_drop_wood=('jumps', 'land_b', 'land_c', 'wood_run', 'soil'), own_drop_soft=('jumps', 'land_b', 'land_c', 'boots', 'soil'), block=('catch', 'pads'), parry=('slap', 'pads', 'catch'), wolf_growl=('tug',), wolf_bark=('bark_a',), wolf_pant=('panting',), dog=('bark_b',), foe_step=('concrete', 'soil', 'rustle'))
+USED = dict(run_rock=('rock_run', 'gravel_walk', 'boots'), run_water=('stomps', 'splash_walk', 'boots'), step_carpet=('carpet_boots', 'boots'), own_step_bags=('carpet_boots', 'boots', 'soil'), own_step_roof=('boots', 'wood_boots', 'soil'), scuff=('soil_shuffle',), step_gravel=('gravel_walk', 'gravel_stones', 'boots', 'soil'), run_gravel=('gravel_river', 'boots', 'soil'), step_rock=('paving', 'boots', 'soil'), step_water=('splash_walk', 'boots'), step_grass=('grass_boots', 'boots', 'soil'), step_wood=('wood_boots', 'boots', 'soil'), step_mud=('mud_deep', 'boots'), step_snow=('snow_walk', 'boots'), wolf_paws=('dirt_jog', 'pads', 'soil'), swing=('stick_a', 'stick_b', 'shirt'), cloth=('rustle',), cloth_big=('heavy_cloth', 'wild_cloth'), own_hand=('wall', 'slap', 'soil'), heart=('heartbeat',), foe_run=('paving_run', 'soil', 'rustle'), foe_run_soft=('path_run', 'soil', 'concrete_run', 'rustle'), breath_hard=('gasp',), own_haul=('jacket_b', 'heavy_cloth'), foe_step_soft=('dirt_road', 'soil', 'concrete', 'rustle'), own_drop=('jumps', 'land_b', 'land_c', 'paving_run', 'soil'), own_drop_wood=('jumps', 'land_b', 'land_c', 'wood_run', 'soil'), own_drop_soft=('jumps', 'land_b', 'land_c', 'boots', 'soil'), block=('catch', 'pads'), parry=('slap', 'pads', 'catch'), wolf_growl=('tug',), wolf_bark=('bark_a',), wolf_pant=('panting',), dog=('bark_b',), foe_step=('concrete', 'soil', 'rustle'))
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()

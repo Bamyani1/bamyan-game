@@ -58,10 +58,6 @@ def steps(name, parts, count, lu, sec=.36, apart=.28, soft=None):
     pack(name, out, lu); use(name, *[p[0] for p in parts])
 
 
-def step_grass(): steps('step_grass', [('leaves', 3, 66, 200, 9000)], 14, -26, soft=6500)
-def step_snow(): steps('step_snow', [('snow1', 3, 63, 140, 9000)], 12, -24, .42)
-def step_water(): steps('step_water', [('water1', .5, 28.5, 90, 11000)], 12, -25, .48, .32)
-def step_carpet(): steps('step_carpet', [('muffled', .5, 21, 45, 2600)], 12, -32, .26, soft=1500)
 
 
 # ---------- birds: cut to the calls that BirdNET names with near certainty ----------
@@ -159,7 +155,7 @@ def eng_petrol_2(): motor('eng_petrol_2', 'landrover', 33, 38.5, 86, 2580, *LU['
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_magpie, hoopoe, chukar, goat, knock, paddle, boat_bump, stove, samovar, guests, dishes, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_single_1)}
+ALL = {f.__name__: f for f in (bird_magpie, hoopoe, chukar, goat, knock, paddle, boat_bump, stove, samovar, guests, dishes, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_single_1)}
 def finish():
     """manifest and credits"""
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)
