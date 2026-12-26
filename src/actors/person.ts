@@ -623,8 +623,7 @@ export class Person implements FighterNpc {
   private pendingAnim: [string, PlayOpts] | null = null;
   private lookP = 0;
   private lowDown(r: Rig) {
-    const duck = r.steps?.s.only('crouch');
-    return r.crouch > 0.5 || (r.stepping && !!duck && r.steps!.allow === duck);
+    return r.crouch > 0.5 || (r.stepping && !!r.steps?.ducks);
   }
   /** while he hides beside the hero */ private hide: Hide | null = null;
   private lookYw = 0;
@@ -770,8 +769,10 @@ export class Person implements FighterNpc {
       this.err = null;
       this.loopC = clip && o.loop ? [clip, o] : null;
     }
+    const was = this.sat;
+    if (!o.upper) this.sinkT = 0;
     if (!clip) {
-      this.rig?.stop();
+      if (this.rig && !(was && this.rig.playing('sit_ground') && this.settles && this.getUp(this.rig))) this.rig.stop();
       this.busy = this.sat = false;
       this.lap();
       this.pendingAnim = null;
@@ -786,10 +787,32 @@ export class Person implements FighterNpc {
     }
     if (!o.upper) this.seat(clip);
     const me = (this.token = {});
-    const loop = o.loop ?? this.rig.lib.get(clip).loop;
+    const loop = o.loop ?? this.rig.lib.get(clip).loop,
+      down = clip === 'sit_ground' && loop && !was && this.settles && this.rig.lib.clips.get('to_ground');
+    if (down) {
+      this.sinkT = down.dur / 1.25 - 0.45;
+      return this.rig.play(down.name, { speed: 1.25, fade: 0.25, hold: true });
+    }
     return this.rig.play(clip, { ...o, fade: 0.3, fadeOut: 0.3 }).then(() => {
       if (!loop && this.token === me) this.busy = false;
     });
+  }
+  /** seconds until he sits */ private sinkT = 0;
+  /** seconds since he was put where he is, and where that was at the last picture */ private here = 0;
+  private hereAt = new THREE.Vector3();
+  /** He is seen, and has not just been put there: he sits down and gets up as people do. */
+  private get settles() {
+    return this.here > 1.5 && this.camD < 25 && this.root.visible && !/^(woman|girl)/.test(this.model) && this.hereAt.distanceTo(this.position) < 0.8;
+  }
+  private getUp(r: Rig) {
+    if (!r.lib.clips.has('from_ground')) return false;
+    const z = 0.2 * r.tall;
+    this.position.x += Math.sin(this.yaw) * z * r.bs;
+    this.position.z += Math.cos(this.yaw) * z * r.bs;
+    r.leaves(z);
+    void r.play('from_ground', { from: 0.3, speed: 1.5, fade: 0.3, fadeOut: 0.4, z: -z });
+    this.stun = Math.max(this.stun, 1.25);
+    return true;
   }
   /** Who only sits there has a knee up now and then; people of a story eat and pour tea, so their legs are crossed. */
   private seat(clip: string) {
@@ -1901,6 +1924,9 @@ export class Person implements FighterNpc {
       pos = this.position;
     this.n++;
     this.camD = pos.distanceTo(g.camera.position);
+    this.here = this.hereAt.distanceTo(pos) > 0.8 ? 0 : this.here + dt;
+    this.hereAt.copy(pos);
+    if (this.sinkT > 0 && (this.sinkT -= dt) <= 0) void this.rig?.play('sit_ground', { loop: true, fade: 0.5 });
     const near = this.camD < 45;
     this.stun = Math.max(0, this.stun - dt);
     this.heedT -= dt;

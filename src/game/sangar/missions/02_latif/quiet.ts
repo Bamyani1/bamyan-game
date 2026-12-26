@@ -91,6 +91,7 @@ export const quiet: Step = {
       g.ui.unmark('goal');
       m.did();
     }
+    m.goal(...AIM.come, { way: false });
     /* Sohrab runs to the hut, Kaka comes after him */ m.people.get('mate')?.remove();
     const here = unseen(m),
       r = n.friend('mate', on(here)),
@@ -100,6 +101,7 @@ export const quiet: Step = {
     m.data.quiet = { mate, kaka };
     void k.walkTo(phone.x, phone.z, { run: true, stop: 0.15 }).then(() => k.faceTo(table.position));
     await m.guard(r.walkTo(H.before.x, H.before.z, { run: true, stop: 0.3 }));
+    m.did();
     r.faceTo(H.inside);
     g.audio.play('door_wood_open', { pos: H.inside, vol: 0.9 });
     let t = 0;
@@ -121,6 +123,7 @@ export const quiet: Step = {
         g.audio.play('phone_ring', { pos: at() });
       }
     });
+    m.goal(...AIM.call, { way: false });
     sees(m, r, at());
     past(m, phone, 0.5);
     await m.until((dt) => (t += dt) > 5 && flat(k.position, phone) < 0.8);
@@ -148,6 +151,7 @@ export const quiet: Step = {
     kaka.to(1, null);
     k.faceTo(P.position);
     k.look = null;
+    m.goal(...AIM.talk, { way: false });
     await m.say(...AFTER.like);
     await m.say(...AFTER.voice);
     await m.say(...AFTER.who);

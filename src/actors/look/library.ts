@@ -183,6 +183,37 @@ export class Library {
     return this.clips.values().next().value!;
   }
 }
+/** Small recordings, one after the other: frames, bones, then the turns of the bones and the way of the hips. Written by tools/characters/getup.py and settle.py. */
+const BODY = [
+  'Pelvis',
+  'Spine',
+  'Spine1',
+  'Spine2',
+  'Neck',
+  'Head',
+  ...['L', 'R'].flatMap((s) => ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0'].map((b) => `${s}_${b}`)),
+];
+export function readClips(lib: Library, data: ArrayBuffer, names: string[]) {
+  const D = new Int16Array(data),
+    B = lib.names.length,
+    idle = lib.get('idle').q,
+    to = BODY.map((k) => lib.names.findIndex((x) => x.replace(/^Bip01[_ ]/, '') === k));
+  if (to.includes(-1)) return;
+  let o = 0;
+  for (const name of names) {
+    const n = D[o++];
+    if (D[o++] !== BODY.length) return;
+    const q = new Float32Array(n * B * 4),
+      p = new Float32Array(n * 3);
+    for (let f = 0; f < n; f++) {
+      q.set(idle.subarray(0, B * 4), f * B * 4);
+      for (const b of to) for (let k = 0; k < 4; k++) q[(f * B + b) * 4 + k] = D[o++] / 32767;
+      for (let k = 0; k < 3; k++) p[f * 3 + k] = D[o++] / 1e4;
+    }
+    lib.clips.set(name, { name, dur: (n - 1) / FPS, n, loop: false, q, p, speed: 0, cycles: 1, phase: 0 });
+  }
+}
+/** Down to the ground, up from it, down on a seat behind him, up from it. */ export const SETTLE = ['to_ground', 'from_ground', 'to_chair', 'from_chair'];
 /** Reads bones and meshes out of a loaded glb. */
 function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | null {
   // a file with clips only has no skin, so its joints load as plain nodes
@@ -407,7 +438,13 @@ export function library(g: Game) {
       /* not delivered yet */
     }
     if (man) {
-      const [gl, sits] = await Promise.all(['anims', 'sits'].map((n) => g.assets.model(`characters/${n}.glb`)));
+      const [[gl, sits], settle] = await Promise.all([
+        Promise.all(['anims', 'sits'].map((n) => g.assets.model(`characters/${n}.glb`))),
+        fetch(g.assets.base + 'characters/settle.bin').then(
+          (r) => (r.ok ? r.arrayBuffer() : null),
+          () => null,
+        ),
+      ]);
       const def = gl && readDef(gl.scene);
       if (gl && def && gl.animations.length) {
         const m = man.animations?.clips ?? man.clips ?? man.anims ?? man.animations ?? man;
@@ -418,6 +455,7 @@ export function library(g: Game) {
         };
         const lib = bake(gl.animations, def, sp);
         for (const a of sits?.animations ?? []) bakeClip(lib, def, a, sp);
+        if (settle) readClips(lib, settle, SETTLE);
         if (man.animations?.extra) void more(g, lib, def, sp);
         return { lib, real: true, manifest: man };
       }
