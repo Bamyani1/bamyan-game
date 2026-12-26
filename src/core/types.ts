@@ -333,7 +333,7 @@ export interface AudioApi {
   play(name: string, o?: SoundOpts): void;
   /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
-  music(state: 'title' | 'explore' | 'tense' | 'chase' | 'finale' | null): void;
+  music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
   /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;
