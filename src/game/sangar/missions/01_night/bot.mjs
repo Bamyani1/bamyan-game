@@ -1,4 +1,5 @@
 import { jobs as river } from './bot_river.mjs';
+import { jobs as rude } from './bot_rude.mjs';
 /** The robot of the first night: gives the bread, runs home to river, lies low when headlights come, sends the wolf, frees the old man, creeps up at the gate, and lets Latif out. */
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), night = (B) => B.run()?.data?.s01;
@@ -55,6 +56,7 @@ const lane = (how, least = 0.8) => async (t) => {
 };
 export const jobs = {
   ...river,
+  ...rude,
   'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'), 'lamp-s01_night': lane('lamp'),
   /** After a fall he walks with the recorded steps again: once he is up after the blow at the door, and after he was beaten. */
   'steps-s01_night': async (t) => {
