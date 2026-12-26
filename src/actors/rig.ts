@@ -12,6 +12,7 @@ import { jumper } from './knit';
 import type { Lease } from './keeper';
 import type { Limits } from './limits';
 import { live, mould } from './face';
+import { fringes } from './jan';
 import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
 import { sameSkin, joinShade, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
@@ -351,6 +352,7 @@ export class Rig {
       this.root.add(me);
     });
     if (def.girth) this.girth = def.girth.slice();
+    this.soften();
     this.setLod(0);
   }
   private shade: (THREE.SkinnedMesh | null)[] = [null, null];
@@ -575,6 +577,26 @@ export class Rig {
   setMaterial(f: (m: THREE.Material) => THREE.Material) {
     for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material);
     this.wear();
+    this.soften();
+  }
+  private fringe: THREE.SkinnedMesh | null = null;
+  /** The thin ends of the new hero's hair, over the hair itself. */
+  private soften() {
+    const m = this.full.find((q) => fringes.has(q.material as THREE.Material));
+    if (!m) return;
+    if (!this.fringe) {
+      const f = (this.fringe = new THREE.SkinnedMesh(m.geometry, m.material));
+      frames.bind(f, m.skeleton);
+      f.matrixAutoUpdate = false;
+      f.receiveShadow = true;
+      f.boundingSphere = m.boundingSphere;
+      f.boundingBox = m.boundingBox;
+      f.layers = m.layers;
+      f.raycast = () => {};
+      f.onBeforeRender = () => void ((f.material as THREE.Material).colorWrite = (m.material as THREE.Material).colorWrite);
+      m.add(f);
+    }
+    this.fringe.material = fringes.get(m.material as THREE.Material)!;
   }
   /** Bodies in a jumper that is cloth of its own, by their place in `full` and `low`. */ private knits: [Cloth[], Cloth[]] = [[], []];
   private clothOf(i: number, far = 0): Cloth {

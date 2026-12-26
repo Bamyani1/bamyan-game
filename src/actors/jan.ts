@@ -8,6 +8,8 @@ export const heroFile = (q?: URLSearchParams) => (q && q.get('hero') !== 'old' ?
 /** How badly he has been hurt lately, 0 to 1: dust, then a grazed cheek, then a cut in his brow. The hero of the game sets it. */
 export const HURT = { value: 0 };
 /** metres that his backpack stands out behind his chest */ export const PACK = 0.33;
+/** The hair is cut out where its picture is this dense, */ const CORE = 0.45;
+/** and what is thinner there is drawn over it once more, half clear, by this material: soft ends without stairs. */ export const fringes = new WeakMap<THREE.Material, THREE.Material>();
 /** Kinds of surface besides those of look/shade.ts: the upper roll of the scarf, and the scarf pulled over the nose. Only one of the two is drawn. */
 const ROLL = 5,
   MASK = 6;
@@ -66,9 +68,13 @@ const WOUND = /* glsl */ `
         }`;
 
 /** `u` and the pieces of the program of everybody else come from dress() in look/shade.ts. `apart`: from the middle of the face to an eye, metres. */
-export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUniform>, phys: string, frag: string, far: boolean, apart = 0.0335) {
+export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUniform>, phys: string, frag: string, far: boolean, apart = 0.0335, fringe = false) {
   const hair = /_hair$/.test(m.name), D = (m.defines ??= {}) as Record<string, string>; if (hair) D.J_HAIR = ''; if (far) D.P_FAR = ''; else if (/_head$/.test(m.name)) { D.J_HEAD = ''; m.metalness = 0; }
-  if (hair) { m.alphaTest = 0.4; m.roughness = 0.62; m.envMapIntensity = 0.5; } else m.normalScale.set(1, 1); /* baked for the frame that the program makes from the uv */
+  if (hair) { m.alphaTest = fringe ? 0.03 : CORE; m.roughness = 0.62; m.envMapIntensity = 0.5; } else m.normalScale.set(1, 1); /* baked for the frame that the program makes from the uv */
+  if (hair && !far && !fringe) {
+    const own = m.userData; m.userData = {}; const f = m.clone(); m.userData = own;
+    f.transparent = true; f.depthWrite = false; (f.defines = { ...D }).J_FRINGE = CORE.toFixed(2); fringes.set(m, jan(f, u, phys, frag, far, apart, true));
+  }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { pApart: { value: apart }, pHurt: HURT });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBd; varying vec4 vBd;\n#ifdef J_HAIR\nattribute vec4 aFlow; varying vec3 vFlow; varying float vShade;\n#endif').replace('#include <skinnormal_vertex>', /* glsl */`#include <skinnormal_vertex>
@@ -88,6 +94,9 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         diffuseColor.rgb *= vec3( 1.75, 1.6, 1.5 ) * clamp( pow( dot( diffuseColor.rgb / diffuse, vec3( 0.33 ) ) / 0.085, 0.5 ), 0.5, 1.45 ); /* single hairs stand out against each other */
         pBlur = smoothstep( 0.0005, 0.0022, length( fwidth( vViewPosition.xy ) ) ); /* a point of the screen holds many hairs: their light and colour run together, and the ragged ends go */
         diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * vec3( 0.15, 0.13, 0.125 ), 0.8 * pBlur ); diffuseColor.a = mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ) - 0.8 * smoothstep( 0.80, 0.94, vMapUv.y ) - 0.8 * ( 1.0 - smoothstep( 0.015, 0.05, vMapUv.y ) ), pBlur );
+        #ifdef J_FRINGE
+        if ( diffuseColor.a >= J_FRINGE ) discard; diffuseColor.a = max( 0.0, diffuseColor.a ) / J_FRINGE;
+        #endif
       #else
         pEyeK = step( 3.5, vBd.w ) * step( vBd.w, 4.5 ); pSkin = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ); weave = 1.0 - step( 0.5, vBd.w ) * step( vBd.w, 4.5 );${EYE}
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.14 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.93, 0.825, 0.755 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 0.93, 0.94, 0.96 ), vec3( 0.56, 0.60, 0.65 ), smoothstep( 0.03, 0.2, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
