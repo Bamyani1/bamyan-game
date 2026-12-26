@@ -1,5 +1,5 @@
 // Does he step the way a person does at this speed? Without the game, with the game's own speeds and the easing of player.ts.
-// node tools/qa/gait.mjs <outdir> [walk,jog,far,show,mix,brake,back,gun,sprint,dash,crouch,crawl,pad,aim,turns,stops,reverse] [--pics [--from s] [--every s]] [--model hero] [--json] [--old: stops and aiming as before] [--spring: no recording leads a stop or a turn] [--jog 4.2 --sprint 6: other speeds] [--store <folder>: another steps.bin and steps.json] [--steady 0..1: the chest held still, as with a gun] [--log: the numbers of every moment] [--film: 30 pictures a second into <outdir>/<scene>/, --angle radians]
+// node tools/qa/gait.mjs <outdir> [walk,jog,far,show,mix,brake,back,again,gun,sprint,dash,crouch,crawl,pad,aim,turns,stops,reverse] [--pics [--from s] [--every s]] [--model hero] [--json] [--old: stops and aiming as before] [--spring: no recording leads a stop or a turn] [--jog 4.2 --sprint 6: other speeds] [--store <folder>: another steps.bin and steps.json] [--steady 0..1: the chest held still, as with a gun] [--log: the numbers of every moment] [--film: 30 pictures a second into <outdir>/<scene>/, --angle radians]
 // Prints per scene: steps a second and step length (people: about 1.9 and 0.75 m at 1.5 m/s, 2.8 and 1.25 m at 3.6 m/s, 3.6 and 1.8 m at 6.4 m/s),
 // time in the air, time on both feet, how far a standing foot slides per step, key to first movement, way and steps after the key is let go, jumps of the pose.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
@@ -23,6 +23,7 @@ const PLAY = {
   show: [go([0, 0], [0.5, JOG], [5, JOG, 90], [7.5, JOG, 270], [10, 0, 270], [11.5, WALK, 0], [13.5, JOG], [15, SPRINT], [19, 0]), 21, []],
   brake: [go([0, 0], ...Array.from({ length: 24 }, (_, i) => [i * 3 + 0.5 + (i % 12) * 0.05, i < 12 ? JOG : SPRINT]).flatMap((k, i) => [k, [i * 3 + 2.9, 0]])), 74, []], /* stops at twelve moments of the stride, out of a run and out of a sprint */
   back: [go([0, 0], ...Array.from({ length: 24 }, (_, i) => [i * 2 + 0.5 + (i % 12) * 0.05, i < 12 ? JOG : SPRINT, i % 2 ? 180 : 0])), 49, []], /* the same with turns back */
+  again: [go([0, 0], ...Array.from({ length: 12 }, (_, i) => [[i * 3 + 0.5, JOG, 0], [i * 3 + 2, 0, 0], [i * 3 + 2.1 + i * 0.05, JOG, (i % 4) * 90], [i * 3 + 2.9, 0]]).flat()), 37, []], /* a key in the middle of a stop */
   reverse: [go([0, 0], [1, JOG], [4, JOG, 180], [7, WALK, 0], [9.5, WALK, 180], [12, 0, 180]), 14, []],
 };
 /** Degrees from side to side a line between two joints turns (yaw) and rocks (tilt), seen from the body: people about 10 and 8 at the hips, 25 and 8 at the shoulders when they run. */
