@@ -16,6 +16,7 @@ export interface Body {
   /** seconds without ground */ air: number;
   /** height of the ground under him */ floor: number;
   /** 0..1 through a climb, -1: none */ climb: number;
+  /** something carries him: a boat, the bed of a truck */ aboard: boolean;
   /** knocked down, dead: nobody looks out of these eyes */ gone: boolean;
 }
 export const body = (): Body => ({
@@ -30,6 +31,7 @@ export const body = (): Body => ({
   air: 0,
   floor: 0,
   climb: -1,
+  aboard: false,
   gone: false,
 });
 const _v = new THREE.Vector3(),
