@@ -5,7 +5,7 @@ import type { Step } from '../../../run';
 import { two } from '../../../story';
 import { K } from '../../words';
 import { begin, dusk, say } from './common';
-import { TEA } from './words';
+import { ROAD, TEA } from './words';
 export const tea: Step = {
   id: 'tea',
   back: (m) => {
@@ -54,6 +54,7 @@ export const tea: Step = {
       say(TEA.came, { cam: c.b, mood: [k, 'grief', 1] }),
       say(TEA.took, { cam: d.b, mood: [r, 'grief', 1] }),
       say(TEA.where, { cam: d.b, mood: [r, 'cold_anger', 1] }),
+      say(ROAD.roof),
       say(TEA.tonight, { cam: c.a, mood: [P, 'ask', 0.5], do: () => mood(r, 'closed', 1) }),
       say(TEA.teapot, {
         cam: c.b,

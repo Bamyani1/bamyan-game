@@ -5,13 +5,16 @@ import { samples } from '../../props';
 import { fight, truck } from './fight';
 import { post } from './post';
 import { quiet } from './quiet';
+import { home } from './home';
 import { roof } from './street';
 import { tea } from './tea';
-import { cross, half } from './way';
+import { cross, half, look } from './way';
 import { HINT, MISSION } from './words';
 const ROOF: TaleMission = {
   id: 's02_latif',
   ...MISSION,
+  quiet: true,
+  guide: 'map',
   at: 'teahouse_door',
   hour: 21.6,
   traffic: 0,
@@ -25,8 +28,8 @@ const ROOF: TaleMission = {
   needs: ['s01_night'],
   hint: HINT,
   heroes: ['jan'],
-  keys: [...GUN, ...CREEP],
+  keys: [...GUN, ...CREEP.slice(1)],
   warm: () => [...samples(), glowSample()],
-  steps: [tea, roof, cross, half, post, fight, truck, quiet],
+  steps: [tea, roof, cross, half, look, post, fight, truck, quiet, home],
 };
 export default ROOF;

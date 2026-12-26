@@ -6,7 +6,7 @@ import type { Noise, Source } from './noise';
 import type { Order, Orders } from './orders';
 import type { Rifle } from './rifle';
 import { NOTE } from './missions/02_latif/words';
-/** What stands on the screen in Sangar besides the usual and the signs of a gun (combat/hud.ts): the three arm signs, the noises to come, and whether a light is on him. */
+/** What stands on the screen in Sangar besides the usual and the signs of a gun (combat/hud.ts): the arm sign and the stone, the noises to come, and whether a light is on him. */
 const CSS = `
 .t-hud{position:absolute;inset:0;transition:opacity .3s}.t-hud.off{opacity:0}
 .t-low{position:absolute;right:2rem;bottom:1.9rem;display:flex;flex-direction:column;align-items:flex-end;gap:.8rem;text-shadow:var(--sh);transition:bottom .3s}.t-low.up{bottom:9.4rem}
@@ -23,11 +23,10 @@ const el = (tag: string, cls = '', parent?: Element | null, text?: string) => {
   return e;
 };
 const SIGN: [Order, string, Pair][] = [
-    ['noise', '1', ['Noise', 'صدا']],
     ['dark', '2', ['Dark', 'تاریکی']],
     ['stone', '3', ['Stone', 'سنگ']],
   ],
-  PADK: Record<Order, string> = { noise: '◀', dark: '▲', stone: '▶' };
+  PADK: Record<Order, string> = { dark: '▲', stone: '▶' };
 export class Hud {
   private root = el('div', 't-hud');
   private css = el('style');

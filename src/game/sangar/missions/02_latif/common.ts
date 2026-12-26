@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { gunModel } from '../../../../combat/models';
+import { next } from '../../../../core/next';
 import type { Game } from '../../../../core/types';
 import type { Beat, Run } from '../../../run';
 import { V } from '../../noise';
 import { Night, type Keep } from '../../night';
+import { purpose } from '../../pieces/aim';
 import { desk, rack, wirebox } from '../../props';
 import type { Line } from '../../words';
-import { BOX, CRATE, DESK, ROOFS } from './place';
-import { DO, NOTE, TIP } from './words';
+import { BOX, CLOTH, CRATE, DESK, POST, ROOF } from './place';
+import { DO, NOTE, PURPOSE, TIP } from './words';
 type V3 = THREE.Vector3;
-/** Where his friend sits: on the roof of the house at `house`, near its front, with the road before him. */
+/** A place on the roof of the house at `house`. */
 export function top(g: Game, r: { house: [number, number]; seat: [number, number] }): V3 {
   const [x, z] = r.house,
     [sx, sz] = r.seat;
@@ -39,20 +41,28 @@ export const chat = (l: Line): [string, string, string] => [l[0], l[1], l[2]];
 export const night = (m: Run) => m.data.tak as Night;
 /** Everything of this night, made anew at a checkpoint and kept from step to step. */
 export function begin(m: Run, all = true, free?: { x: number; z: number }) {
-  const k = (m.data.keep ??= {}) as Keep;
-  /* started in the middle for a test: somebody must sit up there */ if (m.step > 1) k.roof ??= 'low';
+  const g = m.g,
+    k = (m.data.keep ??= {}) as Keep;
+  next.use(g, true);
+  m.after(() => next.use(g, false));
+  /* older saves name one of two roofs; started in the middle for a test somebody must sit up there too */ if (k.roof || m.step > 1) k.roof = 'low';
   const n = (m.data.tak = new Night(m, k));
   n.sounds();
   if (all) {
     n.trucks();
     n.guards(free);
   }
-  if (k.roof) {
-    const p = top(m.g, ROOFS[k.roof]);
-    n.lookout(p, Math.atan2(255 - p.x, -238 - p.z));
-  }
+  if (k.roof) up(m, n);
   props(m);
+  purpose(m, PURPOSE, { pos: V(POST.x, g.world.floorAt(POST.x, POST.z) + 2, POST.z), label: DO.post });
+  m.after(() => purpose(m, null));
   return n;
+}
+/** His friend sits on the roof, the road to the post before him. */
+export function up(m: Run, n: Night) {
+  const p = top(m.g, ROOF);
+  n.keep.roof = 'low';
+  n.lookout(p, Math.atan2(POST.x - p.x, POST.z - p.z));
 }
 /** The crate with the town's rifles, the field telephone and the box where all three wires end. */
 function props(m: Run) {
@@ -74,7 +84,11 @@ function props(m: Run) {
       g.engine.adopt(o);
     });
   m.data.box = set(wirebox(), BOX.x, BOX.z, 0.13);
-  m.data.desk = set(desk(), DESK.x, DESK.z, 0.13);
+  const table = (m.data.desk = set(desk(), DESK.x, DESK.z, 0.13));
+  table.updateMatrixWorld();
+  const { x, y, z } = table.localToWorld(V(-0.33, 0.74, 0.15));
+  night(m).mend.lay({ x, y, z });
+  night(m).mend.lay(CLOTH);
   /* the crate is full of bullets too: nobody has to end the fight with an empty rifle */ const n = night(m),
     at = V(CRATE.x, c.position.y + 0.4, CRATE.z);
   g.interact.add({

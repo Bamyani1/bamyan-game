@@ -6,6 +6,7 @@ import type { Night } from '../../night';
 import { V } from '../../noise';
 import { handset } from '../../props';
 import { begin, chat, dusk, night, say, tip } from './common';
+import { blink } from './lamp';
 import { CRATE, POST } from './place';
 import { DO, GOAL, POST as AT, STUCK } from './words';
 /** What the police wrote down. */
@@ -95,13 +96,12 @@ export const post: Step = {
       { cam: m.shot(at, P.yaw, { az: 0.5, d: 2.2, h: 1.55, fov: 40 }), secs: 2.3, do: ring },
       {
         cam: m.shot(at, P.yaw, { az: 0.32, d: 1.7, h: 1.58, look: 1.52, fov: 36 }),
-        ...say(AT.call),
+        secs: 1.8,
         do: () => {
           ear.visible = false;
           call.up(1e9, true);
         },
       },
-      say(AT.asleep),
       say(AT.mine),
       { cam: m.shot(at, P.yaw, { az: -0.6, d: 2.5, h: 1.3, fov: 42 }), ...say(AT.truck) },
       {
@@ -114,8 +114,10 @@ export const post: Step = {
       say(AT.wrong),
     ]);
     armed();
-    n.rifle.take();
     n.busy = false;
+    blink(m);
+    await m.wait(3.4);
+    n.rifle.take();
     arm(n);
     n.squad.saw(P.position);
   },

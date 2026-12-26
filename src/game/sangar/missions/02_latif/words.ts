@@ -1,9 +1,12 @@
 import type { Pair } from '../../../../core/read';
 import { digits } from '../../../../core/read';
 import type { Said } from '../../../run';
-import { B, K, MATE, N, TAKEN, TEAM, THEM, type Line } from '../../words';
+import { K, MATE, N, TAKEN, TEAM, THEM, type Line } from '../../words';
 /** All that is spoken and shown in Latif's Roof. */
-const L = MATE.name;
+const L = MATE.name,
+  /** the man on the telephone: nobody says who he is */ VOICE = 'A voice on the telephone';
+/** Over every goal, and on the sign at the post. */
+export const PURPOSE: Pair = [`Find ${TAKEN.name}`];
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   title: `${MATE.name}'s Roof`,
   dari: `بام ${MATE.dari}`,
@@ -45,52 +48,21 @@ export const TEA = {
   teapot: [K, 'And how will you fight them? With my teapot?', 'و همرای‌شان با چی می‌جنگی؟ با چاینک مه؟', 3],
 } satisfies Record<string, Line>;
 export const ROAD = {
-  /** said on the way to the roofs */
+  /** in the tea house, over the plan */
   roof: [
     L,
-    "There's a checkpoint and three searchlights before the post. I'll sit on a roof and tell you by radio when it's safe.",
+    "There's a checkpoint and three searchlights before the post.",
     'پیش از پوسته یک تلاشی و سه نورافگن است. مه سر یک بام می‌شینم و در مخابره می‌گویم چی وقت امن است.',
-    6,
+    4,
   ],
-  radio: [
-    L,
-    'You just listen. If you talk, the guards will hear you. If you need me, raise your arm.',
-    'تو تنها گوش کن. اگر گپ بزنی، پیره‌دارها می‌شنوند. اگر کارم داشتی، دستت را بالا کن.',
-    5,
-  ],
+  /** on the way to his roof */
   book: [
     L,
     `They write down every prisoner in a book at the post. Look for ${TAKEN.name}'s name.`,
     `در پوسته نام هر بندی را در یک کتاب می‌نویسند. نام ${TAKEN.dari} را بپال.`,
     5,
   ],
-  /** at the first searchlight */
-  pass: [L, 'Look, a searchlight. Wait behind a car until the light has gone by. Then go.', 'سیل کن، نورافگن. پشت یک موتر باش تا نور تیر شود. باز برو.', 4],
-  see: [L, "I'm up. When a light comes your way, I'll tell you.", 'بالا شدم. چراغ که طرفت آمد، برایت می‌گویم.', 4],
-  low: [
-    L,
-    "From this roof I can see you as far as the grocer's, halfway there. After that you're on your own.",
-    'از این بام ترا تا دکان بقالی می‌بینم، تا نیم راه. بعد از آن تنها استی.',
-    4.6,
-  ],
-  tall: [L, "From this roof I can see the police post. If somebody comes, I'll warn you.", 'از این بام پوسته پولیس را می‌بینم. اگر کسی آمد، خبرت می‌کنم.', 4.6],
 } satisfies Record<string, Line>;
-/** His friend in his ear: short, and only when it helps him. */
-export const EAR = {
-  light: [
-    ['The light. Get down!', 'چراغ آمد. خم شو!'],
-    ['The light is coming back.', 'چراغ پس می‌آید.'],
-    ["Down. Don't move.", 'خم شو. شور نخور.'],
-  ],
-  turns: [
-    ["He's looking your way.", 'طرف تو سیل می‌کند.'],
-    ["Careful, he's turning round.", 'احتیاط، رویش را می‌گرداند.'],
-  ],
-  now: [
-    ['Now. Go.', 'حالا. برو.'],
-    ['The light has passed. Go.', 'چراغ تیر شد. برو.'],
-  ],
-} as const;
 export const POST = {
   gun: [N, 'Here\'s their book. "Rahim, tea house. One old rifle. Receipt given."', 'کتاب‌شان اینجاست. «قربان، چایخانه. یک تفنگ کهنه. رسید داده شد.»', 4.6],
   taken: [
@@ -105,33 +77,28 @@ export const POST = {
     `«ساعت شش به امر ${THEM.leaderDari} به شمال برده شد.» ${THEM.leaderDari} کلان ${THEM.dari} است. پس ${TAKEN.dari} دیگر اینجا نیست.`,
     6.4,
   ],
-  call: [B, `Commander Jawad here. Why didn't you call me at ten?`, `قومندان قادر استم. چرا ساعت ده زنگ نزدی؟`, 3.6],
-  asleep: [N, 'Everybody here is asleep.', 'اینجا همه خو استند.', 2.4],
   mine: [
-    B,
+    VOICE,
     `You're not one of my guards. Listen, boy: this country has only one voice now, the voice of ${THEM.leader}.`,
     `تو پیره‌دار مه نیستی. گوش کن، بچه: این وطن حالا تنها یک صدا دارد، صدای ${THEM.leaderDari}.`,
     5.6,
   ],
   truck: [
-    B,
+    VOICE,
     "I'm sending you my gun truck. It'll be there in a few minutes, and then…",
     'موتر ماشیندارم را پیشت روان می‌کنم. سه دقیقه بعد می‌رسد، و باز…',
     3.8,
   ],
   wrong: [N, 'Wrong number.', 'نمبر غلط است.', 2.2],
   /** he took the rifle with them behind him: the radio of a guard calls them all */
-  all: [B, 'All men to the police post! Somebody is stealing the rifles.', 'قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد.', 4],
-  coming: [B, 'And send the gun truck.', 'موتر ماشیندار را هم روان کنید.', 2.2],
+  all: [VOICE, 'All men to the police post! Somebody is stealing the rifles.', 'قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد.', 4],
+  coming: [VOICE, 'And send the gun truck.', 'موتر ماشیندار را هم روان کنید.', 2.2],
 } satisfies Record<string, Line>;
 export const FIGHT = {
   stay: [N, "If I run now, they'll catch me on the road. I'll stay and fight.", 'اگر حالا بگریزم، سر سرک گیرم می‌کنند. می‌مانم و می‌جنگم.', 3],
-  seen: [L, "Get behind the sandbags! They're coming from both sides.", 'از دو طرف می‌آیند. پشت سنگر شو!', 3.4],
-  alone: [N, 'Behind the sandbags. Breathe. Then shoot.', 'پشت سنگر. دم بگیر. بعد فیر کن.', 3],
-  heavy: [L, "That's all of them. But I hear an engine: the gun truck!", 'همه‌شان افتادند. مگر صدای ماشین می‌آید. موتر ماشیندار است.', 4.4],
 } satisfies Record<string, Line>;
 export const AFTER = {
-  bamyan: ['A voice on the telephone', 'This is the night call. Bamyan, is all quiet?', 'زنگ شب است. بامیان، خیریت است؟', 3],
+  bamyan: ['The night call', 'This is the night call. Bamyan, is all quiet?', 'زنگ شب است. بامیان، خیریت است؟', 3],
   quiet: [K, 'All quiet here.', 'اینجا خیریت است.', 2.2],
   like: [N, 'You sound just like one of their guards.', 'بیخی مثل پیره‌دارهای‌شان گپ می‌زنی.', 3],
   voice: [
@@ -153,13 +120,6 @@ export const AFTER = {
     'مگر زنده است. تلفون‌های این وطن را او ساخته، و برایشان کار نمی‌کند. برادر مه همین است.',
     4.2,
   ],
-  road: [
-    L,
-    'So we go north and get him. But every town on the road has a post like this, and a commander like Jawad.',
-    'پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر.',
-    6,
-  ],
-  every: [N, 'Then we free every town on the road.', 'پس هر شهر سر راه را آزاد می‌کنیم.', 3],
   who: [K, 'And when they ask me who did this?', 'و اگر پرسیدند این کار کی بود؟', 3],
   wolf: [N, `Say it was the Grey Wolf, ${TEAM.name}. That's our name from now on.`, `بگو کار ${TEAM.dari} بود. از امروز نام ما همین است.`, 4],
 } satisfies Record<string, Line>;
@@ -173,27 +133,12 @@ export const SOUNDS: Record<'shutter' | 'generator' | 'hammer', Pair> = {
   generator: ['Generator', 'جنراتور'],
   hammer: ['Hammer', 'چکش'],
 };
-export const ROOFS: Record<'low' | 'tall', { name: Pair; note: Pair; send: Pair }> = {
-  low: {
-    name: ['Low roof', 'بام پست'],
-    note: ['Close by. He can see the road as far as the bakery and the grocer.', 'نزدیک است. سرک را تا نانوایی و بقالی می‌بیند.'],
-    send: [`Send ${L} up: low roof`, `${MATE.dari} را به بام پست روان کن`],
-  },
-  tall: {
-    name: ['Tall house', 'خانه بلند'],
-    note: ['Far. He can see the tinsmith, the police post and everybody who comes there.', 'دور است. حلبی‌ساز، پوسته پولیس و هر کسی را که آنجا بیاید می‌بیند.'],
-    send: [`Send ${L} up: tall house`, `${MATE.dari} را به خانه بلند روان کن`],
-  },
-};
 /** The goals, each with how it is done. */
 export const GOAL = {
+  home: [[`Walk home with ${L}`], ['Past the checkpoint, the way you came']],
   roof: [
-    [`Take ${L} to the low roof`, `${MATE.dari} را به بام پست ببر`],
-    ['From up there he can see the road and warn you by radio', 'از آن بالا سرک را می‌بیند و در مخابره خبرت می‌کند'],
-  ],
-  choose: [
-    [`Send ${L} up here, or go on to the tall house`, `${MATE.dari} را اینجا بالا کن، یا تا خانه بلند برو`],
-    ['From here he can see half the way. From the tall house, the police post', 'از اینجا نیم راه را می‌بیند. از خانه بلند پوسته پولیس را می‌بیند'],
+    [`Go to the low roof with ${L}`],
+    ['It is on this road, before the first searchlight. He goes up alone'],
   ],
   rifle: [
     ["Take back Kaka's rifle", 'تفنگ کاکا را پس بگیر'],
@@ -240,32 +185,14 @@ export const WAY: [Pair, Pair][] = [
 ];
 /** Said when he does not get on. */
 export const STUCK = {
-  roof: [L, 'Follow the yellow light. The low roof is on this road, before the searchlight.', 'طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن.'],
-  choose: [L, "Come to the door, then I'll climb up here.", 'پیش دروازه بیا، باز مه اینجا بالا می‌شوم.'],
-  past: [
-    [L, 'When the light turns away from you, go to the next dark spot.', 'وقتی نور از طرفت گشت، به جای تاریک دیگر برو.'],
-    [
-      L,
-      "Wait behind the sandbags. When the guard turns his back, go. Or throw a stone, and he'll go and look.",
-      'پشت بوجی‌های ریگ صبر کن. وقتی پیره‌دار پشتش را گشتاند، برو. یا یک سنگ بینداز، باز برای دیدن می‌رود.',
-    ],
-    [L, "Get down behind a house or a car and wait. They'll give up after a while.", 'پشت یک خانه یا موتر خم شو و صبر کن. بعد از مدتی از یادشان می‌روی.'],
-  ],
   post: [
     N,
     "The police post is at the end of this road. I'll go from cover to cover, and wait when the light comes.",
     'پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم.',
   ],
   rifle: [N, "Kaka's rifle is in the long wooden crate beside the hut.", 'تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است.'],
-  hold: [
-    [N, "Somebody's still out there. I'll look over the sandbags and find him.", 'کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم.'],
-    [L, "They're hiding behind the corners of the houses. Wait until one comes out.", 'پشت کنج خانه‌ها پنهان می‌شوند. صبر کن تا یکی بیرون شود.'],
-  ],
-  stop: [
-    [L, 'Shoot the engine at the front while they reload!', 'وقتی ماشیندار را پر می‌کنند، به ماشین موتر در پیش رو فیر کن!'],
-    [L, 'Or shoot the man behind the big gun.', 'یا نفری را بزن که پشت ماشیندار ایستاد است.'],
-  ],
-} satisfies Record<string, Said | Said[]>;
+  hold: [N, "Somebody's still out there. I'll look over the sandbags and find him.", 'کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم.'],
+} satisfies Record<string, Said>;
 /** The buttons, each at the moment he needs it. */
 export const TEACH = {
   creep: ['{C} to crouch. The ring shows how far away the guards can hear you', '{C} خم رفتن. حلقه نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند'],
@@ -287,8 +214,7 @@ export const TIP = {
     'یک پیره‌دار ترا دید. از پشت سرشان برو، و اگر ترا دیدند، زود پشت یک دیوار شو.',
   ],
   hurt: [
-    'When you are hit, get behind a wall and wait. In cover your health comes back.',
-    'وقتی زخمی شدی، پشت یک دیوار شو و صبر کن. جایی که کسی ترا نزند، توانت پس می‌آید.',
+    'Wounds stay tonight. Get behind a wall and bandage yourself before you go on.',
   ],
   fight: [
     'Get down behind the sandbags first. Stand up only to shoot, then get down again.',
@@ -299,6 +225,7 @@ export const TIP = {
 /** What E does, and the names on the marks and bars. */
 export const DO = {
   post: ['Police post', 'پوسته پولیس'],
+  roof: ['Low roof', 'بام پست'],
   past: ['Generator', 'جنراتور'],
   hide: ['Wait here', 'اینجا صبر کن'],
   crate: ["Kaka's rifle", 'تفنگ کاکا'],
@@ -396,7 +323,6 @@ export const NOTE = {
     'A red arc round the crosshair shows where it is about to shoot from. Get behind a wall. Run when it stops shooting.',
     'یک کمان سرخ گرد نشان می‌گوید که از کدام طرف فیر می‌کند. پشت دیوار شو. وقتی فیرش بس شد، بدو.',
   ),
-  far: note('The tinsmith cannot see you from here', 'حلبی‌ساز از اینجا ترا نمی‌بیند', 'Move closer to his door.', 'نزدیک دروازه‌اش بیا.'),
   roofFar: note(
     `${L} cannot see you from here`,
     `${MATE.dari} از اینجا ترا نمی‌بیند`,
