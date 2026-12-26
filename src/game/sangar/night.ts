@@ -20,6 +20,7 @@ import { Rifle } from './rifle';
 import { BANG, Bottle, stopFor } from './trap';
 import { POST } from './missions/02_latif/place';
 import { DO, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
+import { bench } from './missions/02_latif/way_bench';
 import { homes } from './missions/02_latif/way_homes';
 import { signs } from './missions/02_latif/way_signs';
 import { MATE } from './words';
@@ -248,6 +249,7 @@ export class Night {
       at = (x: number, z: number, y = 1) => V(x, g.world.heightAt(x, z) + y, z);
     const F = this.shops();
     if (F) homes(this, F);
+    bench(this);
     let loop: { set(o: { vol?: number }): void; stop(fade?: number): void } | null = null;
     const gen = at(125.7, -214.3, 0.4),
       set = generator();
