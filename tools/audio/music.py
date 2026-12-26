@@ -1,9 +1,8 @@
-"""Original score for the game, rendered from the instruments. Usage: python music.py [explore tense chase finale]"""
-import sys, json
-from instruments import *
+"""The notes of the four pieces of the older missions: explore, tense, chase, finale. score.py plays them on recorded instruments and puts these in place of the names below."""
+from dsp import *
+string = knock = scrape = drum = line = pad = None
 
 D, E, Eb, F, G, A, Bb, B, C, d = 50, 52, 51, 53, 55, 57, 58, 59, 60, 62  # dambura register; lower-case d = octave
-ALL = json.load(open(WORK + '/score.json')) if os.path.exists(WORK + '/score.json') else {}
 
 # Phrases: one list per bar of (note, eighths).
 A1 = [[(A, 3), (G, 1), (F, 2)], [(G, 3), (F, 1), (E, 2)], [(F, 2), (E, 1), (D, 3)], [(D, 6)]]
@@ -26,7 +25,7 @@ class Piece:
     def __init__(s, name, bars, per, bpm8, seed, tail=0.0, tempo=None):
         """per = eighths in a bar, bpm8 = eighths a minute, tempo = optional factor per bar (not for loops)."""
         s.name, s.bars, s.per, s.e, s.g = name, bars, per, 60 / bpm8, np.random.default_rng(seed); s.loop = tail == 0
-        w = np.repeat(1 / np.array(tempo if tempo is not None else np.ones(bars)), per) * s.e; s.grid = np.concatenate([[0], np.cumsum(w)]); s.L = n(s.grid[-1] + tail); s.st = {}; s.notes = []; s.hits = {'0': [], '1': []}
+        w = np.repeat(1 / np.array(tempo if tempo is not None else np.ones(bars)), per) * s.e; s.grid = np.concatenate([[0], np.cumsum(w)]); s.L = n(s.grid[-1] + tail); s.st = {}; s.hits = {'0': [], '1': []}
 
     def at(s, e8):
         i = min(int(e8), len(s.grid) - 2); return s.grid[i] + (e8 - i) * (s.grid[i + 1] - s.grid[i])
@@ -49,7 +48,7 @@ class Piece:
     def strum(s, bar, mel, pat, drone=A - 12, ghost=.35, orn=.3, vol=1.0):
         """Percussive strumming: the melody string sounds on every stroke, the drone string follows a few ms later."""
         p = 0; at = {}
-        for m, k in mel: at[p] = m; s.notes.append((round(s.at(bar * s.per + p), 4), m, round(s.at(bar * s.per + p + k) - s.at(bar * s.per + p), 4))); p += k
+        for m, k in mel: at[p] = m; p += k
         cur = mel[0][0]
         for i in range(s.per):
             new = i in at; cur = at.get(i, cur); v = pat[i] * vol; e8 = bar * s.per + i
@@ -65,7 +64,7 @@ class Piece:
     def drums(s, bar, pat, vol=1.0, bus='drum'):
         """Pattern of (eighth, kind, velocity)."""
         for e8, k, v in pat:
-            y = claps(int(s.g.integers(6))) if k == 'C' else drum(k, int(s.g.integers(4))); add(s.bus(bus), y, n(s.at(bar * s.per + e8) + s.g.normal(0, .004) + (.004 if k in 'kC' else 0)), .5 * vol * v * s.g.uniform(.88, 1.1), .22 if k in 'Tk' else -.05)
+            y = drum(k, int(s.g.integers(4))); add(s.bus(bus), y, n(s.at(bar * s.per + e8) + s.g.normal(0, .004) + (.004 if k == 'k' else 0)), .5 * vol * v * s.g.uniform(.88, 1.1), .22 if k in 'Tk' else -.05)
 
     def lead(s, bar, phrase, kind, up=12, vel=.8, gap=.97, bus=None, pan=.2):
         ns = []; e = bar * s.per
@@ -87,8 +86,7 @@ class Piece:
         out += reverb(send, h, s.loop) * wet
         if after is not None: out = after(out)
         k = min(s.L, n(1)); hp = np.concatenate([out[-k:], out]) if s.loop else np.concatenate([np.zeros((k, 2)), out]); out = filt(hp, 'high', 38, 2)[k:]
-        out = level(out, target); save('music_' + s.name, out, loop=s.loop, kbps=128, bar=round(s.per * s.e, 6), bars=s.bars)
-        ALL[s.name] = dict(bar=s.per * s.e, per=s.per, eighth=s.e, bars=s.bars, notes=sorted(s.notes), grid=[round(float(x), 4) for x in s.grid[::s.per]]); json.dump(ALL, open(WORK + '/score.json', 'w'))
+        out = level(out, target); save('music_' + s.name, out, loop=s.loop, kbps=128, coder='fast', bar=round(s.per * s.e, 6), bars=s.bars)
 
 
 P68 = [1, .22, .6, .85, .28, .62]
@@ -129,9 +127,8 @@ def chase():
     base = [(0, 'D', 1), (1, 'k', .35), (2, 'T', .5), (3, 'T', .85), (4, 'k', .4), (5, 'T', .8), (6, 'k', .45)]; fill = [(0, 'D', 1), (1, 'T', .6), (1.5, 'k', .4), (2, 'T', .7), (3, 'S', .9), (3.5, 'k', .5), (4, 'T', .7), (5, 'S', .9), (5.5, 'T', .6), (6, 'T', .8), (6.5, 'T', .7)]
     for b in range(40):
         p.drums(b, fill if b % 8 == 7 else base); p.drums(b, [(0, 'B', 1), (3, 'B', .45), (5, 'B', .7)], 1, 'low')
-        if b >= 16 and not 24 <= b < 28: p.drums(b, [(3, 'C', .8), (5, 'C', .9)], 1, 'clap')
     hum = [38, 45, 50]; p.pads([(0, 8, hum), (8, 2, hum), (10, 2, [36, 43, 48]), (12, 4, hum), (16, 2, BbM), (18, 2, AmM), (20, 2, GmM), (22, 2, DM), (24, 4, hum), (28, 2, DM), (30, 2, CM), (32, 2, BbM), (34, 2, AmM), (36, 2, GmM), (38, 2, DM)], .55)
-    p.finish(dict(dambura=(-19, .4), ghay=(-24, .8), ney=(-27, 1), drum=(-21, .4), low=(-23, .2), clap=(-31, .8), pad=(-28, .3)), -17, .16, (1.4, 1.1))
+    p.finish(dict(dambura=(-19, .4), ghay=(-24, .8), ney=(-27, 1), drum=(-21, .4), low=(-23, .2), pad=(-28, .3)), -17, .16, (1.4, 1.1))
 
 
 def finale():
@@ -145,7 +142,7 @@ def finale():
     for j, b in enumerate(coda): p.strum(32 + j, b, P68 if j < 2 else pl, ghost=.3 if j < 2 else 0, vol=[.9, .8, .7, .65][j])
     end = 36 * 6 - .001
     for k, (m, st) in enumerate([(A - 12, '1'), (D, '0')]): p.hits[st].append((p.grid[-1] + k * .07, m, .85, 's'))
-    p.notes.append((round(float(p.grid[-1]) + .07, 4), D, 3.0)); add(p.bus('dambura'), string(6200, 's', 1), n(p.grid[-1] + .15), .3, 0); add(p.bus('dambura'), string(5700, 's', 2), n(p.grid[-1] + .11), .25, 0)
+    add(p.bus('dambura'), string(6200, 's', 1), n(p.grid[-1] + .15), .3, 0); add(p.bus('dambura'), string(5700, 's', 2), n(p.grid[-1] + .11), .25, 0)
     p.lead(8, T1, 'ney', 12, .75); p.lead(12, T2, 'ney', 12, .85); p.lead(16, B1, 'ghay', 0, .8, pan=-.3); p.lead(20, B2, 'ghay', 0, .85, pan=-.3)
     p.lead(24, T1, 'ghay', 12, .85, pan=-.3); p.lead(28, T2, 'ghay', 12, .9, pan=-.3); p.lead(24, [[(D, 6)], [(F, 6)], [(A, 6)], [(G, 6)], [(F, 3), (A, 3)], [(d, 6)], [(Bb, 3), (G, 3)], [(E, 3), (D, 3)]], 'ney', 24, .75); p.lead(32, coda, 'ney', 12, .7)
     add(p.bus('ney'), line([(0, 5.5, D + 12, .5)], 'ney', 77)[0] * np.linspace(1, 0, n(6)) ** 1.2, n(p.grid[-1] + .1), .5, .2)
@@ -153,15 +150,10 @@ def finale():
     for b in range(8, 34):
         p.drums(b, fill if b % 8 == 7 else full, .7 if b < 16 else 1 if b < 32 else .6)
         if b >= 16: p.drums(b, [(0, 'B', 1), (3, 'B', .5)], 1 if b < 32 else .6, 'low')
-        if 16 <= b < 32: p.drums(b, [(3, 'C', .8)] + ([(0, 'C', .7)] if b >= 24 else []), 1, 'clap')
     add(p.bus('low'), drum('B', 1), n(p.grid[24 * 6]), .7); add(p.bus('low'), drum('B', 2), n(p.grid[-1]), .45)
     p.pads([(0, 2, DM), (2, 2, AmM), (4, 2, BbM), (6, 2, CM), (8, 2, DM), (10, 2, AmM), (12, 2, BbM), (14, 2, CM), (16, 2, BbM), (18, 2, AmM), (20, 2, GmM), (22, 2, DM), (24, 2, DM), (26, 2, AmM), (28, 2, BbM), (30, 1, GmM), (31, 1, CM), (32, 2, DM), (34, 1, BbM), (35, 1, CM)], .6)
     y = pad([38, 45, 50, 57, 62, 66], 3.5, 9, .55, .5, 4.6); at = n(p.grid[-1]); k = min(len(y), p.L - at); p.bus('pad')[at:at + k] += y[:k]  # major third: the light comes on
 
     def end_fade(x):
         k = n(2.5); x[-k:] *= np.cos(np.linspace(0, np.pi / 2, k))[:, None] ** 2; return x
-    p.finish(dict(dambura=(-19, .6), ney=(-23, 1.2), ghay=(-24, 1.0), drum=(-23, .5), low=(-25, .4), clap=(-31, 1), pad=(-25, .4)), -17, .26, (2.8, 2.6), end_fade)
-
-
-if __name__ == '__main__':
-    for k in sys.argv[1:] or ['explore', 'tense', 'chase', 'finale']: globals()[k]()
+    p.finish(dict(dambura=(-19, .6), ney=(-23, 1.2), ghay=(-24, 1.0), drum=(-23, .5), low=(-25, .4), pad=(-25, .4)), -17, .26, (2.8, 2.6), end_fade)

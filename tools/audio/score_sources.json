@@ -83,6 +83,69 @@
   "link": "https://freesound.org/s/440816/",
   "licence": "CC0 1.0"
  },
+ "bendir": {
+  "url": "https://cdn.freesound.org/previews/140/140291_2549676-hq.mp3",
+  "title": "bendir_basicStrokes.wav",
+  "author": "barisbozkurt",
+  "link": "https://freesound.org/s/140291/",
+  "licence": "CC0 1.0"
+ },
+ "darbuka_low": {
+  "url": "https://cdn.freesound.org/previews/381/381442_7087422-hq.mp3",
+  "title": "BAS DARBUKA.wav",
+  "author": "bassdream",
+  "link": "https://freesound.org/s/381442/",
+  "licence": "CC0 1.0"
+ },
+ "darbuka": {
+  "url": "https://cdn.freesound.org/previews/757/757913_4603329-hq.mp3",
+  "title": "Darbuka2",
+  "author": "PareeKatti",
+  "link": "https://freesound.org/s/757913/",
+  "licence": "CC0 1.0"
+ },
+ "framedrum": {
+  "url": "https://cdn.freesound.org/previews/345/345635_5450487-hq.mp3",
+  "title": "Frame drum_oneshot_RAW_15.wav",
+  "author": "cabled_mess",
+  "link": "https://freesound.org/s/345635/",
+  "licence": "CC0 1.0"
+ },
+ "scrape": {
+  "url": "https://cdn.freesound.org/previews/215/215155_4027067-hq.mp3",
+  "title": "GuitarStringScrape.wav",
+  "author": "MarzipanKittens",
+  "link": "https://freesound.org/s/215155/",
+  "licence": "CC0 1.0"
+ },
+ "cello": {
+  "url": "https://cdn.freesound.org/previews/465/465558_9572672-hq.mp3",
+  "title": "cello drone.wav",
+  "author": "carrieedick",
+  "link": "https://freesound.org/s/465558/",
+  "licence": "CC0 1.0"
+ },
+ "erhu": {
+  "url": "https://cdn.freesound.org/previews/477/477169_10194539-hq.mp3",
+  "title": "Erhu sample",
+  "author": "irzirgpznj",
+  "link": "https://freesound.org/s/477169/",
+  "licence": "CC0 1.0"
+ },
+ "bansuri": {
+  "url": "https://cdn.freesound.org/previews/490/490809_10350281-hq.mp3",
+  "title": "bansuri set",
+  "author": "PhonosUPF",
+  "link": "https://freesound.org/s/490809/",
+  "licence": "CC0 1.0"
+ },
+ "bansuri2": {
+  "url": "https://cdn.freesound.org/previews/490/490810_10350281-hq.mp3",
+  "title": "bansurtiu set 2",
+  "author": "PhonosUPF",
+  "link": "https://freesound.org/s/490810/",
+  "licence": "CC0 1.0"
+ },
  "rubab_01": {
   "title": "Acoustic String Instrument Sample Library (rubab RBB_01)",
   "author": "DJ Okay",
@@ -98,14 +161,6 @@
   "licence": "CC BY 4.0",
   "item": "a-gt-85",
   "file": "RBB_03.flac"
- },
- "rubab_09": {
-  "title": "Acoustic String Instrument Sample Library (rubab RBB_09)",
-  "author": "DJ Okay",
-  "link": "https://archive.org/details/a-gt-85",
-  "licence": "CC BY 4.0",
-  "item": "a-gt-85",
-  "file": "RBB_09.flac"
  },
  "rubab_10": {
   "title": "Acoustic String Instrument Sample Library (rubab RBB_10)",
@@ -130,14 +185,6 @@
   "licence": "CC BY 4.0",
   "item": "a-gt-85",
   "file": "RBB_20.flac"
- },
- "rubab_23": {
-  "title": "Acoustic String Instrument Sample Library (rubab RBB_23)",
-  "author": "DJ Okay",
-  "link": "https://archive.org/details/a-gt-85",
-  "licence": "CC BY 4.0",
-  "item": "a-gt-85",
-  "file": "RBB_23.flac"
  },
  "rubab_53": {
   "title": "Acoustic String Instrument Sample Library (rubab RBB_53)",
@@ -170,14 +217,6 @@
   "licence": "CC BY 4.0",
   "item": "a-gt-85",
   "file": "RBB_61.flac"
- },
- "rubab_62": {
-  "title": "Acoustic String Instrument Sample Library (rubab RBB_62)",
-  "author": "DJ Okay",
-  "link": "https://archive.org/details/a-gt-85",
-  "licence": "CC BY 4.0",
-  "item": "a-gt-85",
-  "file": "RBB_62.flac"
  },
  "rubab_70": {
   "title": "Acoustic String Instrument Sample Library (rubab RBB_70)",
