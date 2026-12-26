@@ -1,4 +1,6 @@
 // How the robot plays Three Wrong Evenings, with real keys only. On the page it takes the answers from the top, so it also gives wrong ones first.
+import fs from 'fs';
+import path from 'path';
 export function bots() {
   window.__ch2 ??= {}; const meter = () => document.querySelector('.b-meter:not([hidden])')?.textContent ?? '', flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   /* on its own clock: while a question is asked the last picture of the scene stays, and the general robot waits for scenes to end */
@@ -21,9 +23,10 @@ export const limit = 1700, half = 'window';
 /** He runs after Anwar and does not stop when Anwar looks back. */
 export const lose = async (t) => { await t.open('qa&mission=s12_evenings&step=5'); await t.until('behind Anwar', () => /^Follow Anwar/.test(__bot.obj()), 90); await t.ev(() => { window.__run = true; }); await t.autopilot(bots); };
 export const why = /Anwar saw you/;
+const ALL = fs.readdirSync(path.resolve(import.meta.dirname, '..')).filter((f) => /^\d/.test(f)).map((f) => 's' + f);
 /** The other ways through it: Musa carries one last lie, and Latif leads. */
 const way = (hero, lie) => async (t) => {
-  await t.p.addInitScript(([hero, lie]) => { window.__lie = lie; if (hero) localStorage.setItem('bamyan.sangar', JSON.stringify({ v: 2, hero, team: { jan: 'with', latif: 'with' }, done: ['s10_hills'], past: {} })); }, [hero, lie]);
+  await t.p.addInitScript(([hero, lie, done]) => { window.__lie = lie; if (hero) localStorage.setItem('bamyan.sangar', JSON.stringify({ v: 2, hero, team: { jan: 'with', latif: 'with' }, done, past: {} })); }, [hero, lie, ALL]); /* who leads is his choice only when the whole story is done */
   let n = 0, who = ''; const said = new Set(), seen = new Set(); await t.mission('s12_evenings', limit, async (s) => { if (!n++) await t.autopilot(bots); who ||= await t.ev(() => window.__bot.run()?.data.hero ?? ''); if (s.sub) said.add(s.sub.split(' / ')[0]); await look(t, s, seen); }, process.env.STEP ? '&step=' + process.env.STEP : '');
   t.ok('led by ' + (hero || 'jan'), who === (hero || 'jan'), who); const a = await t.ev(() => ({ past: JSON.parse(localStorage.getItem('bamyan.sangar')).past, fails: __bot.auto.fails, tele: __bot.auto.tele })); t.ok('the choice is kept', a.past?.musa === (lie ? 1 : 2), JSON.stringify(a)); t.ok('both friends speak', ['Jan Mohsen', 'Latif'].every((q) => said.has(q)), [...said].join(', ')); t.ok('no name left open', ![...said].some((q) => /[{}*]/.test(q)), [...said].join(', '));
 };

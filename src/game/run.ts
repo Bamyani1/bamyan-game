@@ -51,7 +51,11 @@ export interface Beat {
   do?: () => void;
   /** he keeps his controls and the signs on the screen; `cam` does not count */ live?: boolean;
   /** for so many seconds nobody speaks and the camera stays as it is */ quiet?: number;
-  /** a face; it stays until the next mood, 'calm' ends it */ mood?: [who: Face | (() => Face | null | undefined), what: Mood, power?: number];
+  /** what a face shows; it stays until the next mood or the end of the mission, `'calm', 0` gives back the everyday face */ mood?: [
+    who: Face | (() => Face | null | undefined),
+    what: Mood,
+    power?: number,
+  ];
 }
 /** A talk on the way, see `walk`. */
 interface Talk {
@@ -562,7 +566,10 @@ export class Run {
         if (b.mood) {
           const [who, what, power] = b.mood,
             w = typeof who === 'function' ? who() : who;
-          if (w) mood(w, what, power);
+          if (w) {
+            mood(w, what, power);
+            this.after(() => mood(w, 'calm', 0));
+          }
         }
         if (this.skipAll) continue;
         if (b.quiet) {
