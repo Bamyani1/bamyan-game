@@ -124,7 +124,7 @@ export const REAL: Paper = {
 /** Mission 17. The order that sends thirty men away. */
 export const POTATO: ForgeSpec = {
   title: ['A letter for thirty men', 'یک خط برای سی نفر'],
-  friend: ['Roya', 'رویا'],
+  friend: ['Laila', 'رویا'],
   real: REAL,
   blank: { id: 'order213', name: ['Our order', 'امر ما'], head: HEAD },
   paper: { of: [{ color: 'grey', holes: true }, { color: 'white' }, { color: 'yellow', holes: true }], good: [2] },

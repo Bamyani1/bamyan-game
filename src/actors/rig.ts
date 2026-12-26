@@ -121,6 +121,10 @@ export interface Palm {
   /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3;
 }
 const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
+/** where his wrists lie, metres from the raised knee: to his left, up, ahead */ const LAP = [
+  ['L', -0.02, 0.085, 0.09],
+  ['R', -0.13, 0.06, 0.01],
+] as const;
 /** The elbow is a hinge about this axis of the upper arm. */
 export const HINGE = new THREE.Vector3(0, 0, -1);
 const /** how much of the turn of a hand lies in the forearm; how far a hand turns outwards, radians */ WRING = 0.5,
@@ -230,6 +234,7 @@ export class Rig {
   /** an action of the whole body runs (jump, landing, climb, door, picking up, sitting down, getting in, a blow), 0..1: whatever is added on top of the pose fades out with it */ busy = 0;
   /** the body goes down by so many metres while the feet stay on their targets */ sink = 0;
   /** down on the right knee, 0..1; the hands stay free */ kneel = 0;
+  /** and his arms rest on the knee that is up, 0..1 */ propped = 0;
   /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk =
     'walk';
   pace = 1;
@@ -734,6 +739,16 @@ export class Rig {
   /** Shuts the eyes once, now. */ blink() {
     if (this.bt > 0.3) this.bt = 0;
   }
+  /** What is left of the last pose may push a knee through: it stops when the leg is straight. */
+  private straight() {
+    for (const i of [this.key.L_Calf, this.key.R_Calf]) {
+      const n = i < 0 ? undefined : this.lib.idx.get(this.def.bones[i].name);
+      if (n === undefined) continue;
+      const d = qb.copy(this.def.bones[i].quat).invert().multiply(qa.fromArray(this.pose, n * 4)),
+        over = 2 * Math.atan2(d.w < 0 ? -d.z : d.z, Math.abs(d.w)) - 0.05;
+      if (over > 0) qa.multiply(qb.set(0, 0, -Math.sin(over / 2), Math.cos(over / 2))).toArray(this.pose, n * 4);
+    }
+  }
   /** From a clip over to the recorded steps, or back. */
   private blend(T: Steps, w: number) {
     const P = this.pose,
@@ -741,6 +756,7 @@ export class Rig {
       to = (this.stepBone ??= Int16Array.from(T.s.bones, (n) => this.lib.idx.get(n) ?? -1));
     K.set(P);
     T.write(P, to);
+    this.straight();
     this.px += (T.hx - this.px) * w;
     this.py += (T.hy - this.py) * w;
     this.pz += (T.hz - this.pz) * w;
@@ -852,6 +868,7 @@ export class Rig {
     if (T && sw >= 1 && cw < 0.999) {
       this.sample(L.get('idle'), this.idleT, 1, null, coarse);
       T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1)));
+      this.straight();
       if (this.manner > 0) {
         /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, this.manner * (1 - mv), L.upper, coarse);
         this.sample(L.get(this.idle), this.idleT, this.manner * (1 - this.swing) * mv, L.arms, coarse);
@@ -1472,7 +1489,7 @@ export class Rig {
     const v = Math.hypot(this.vx, this.vz) / S,
       way = v > 0.5 ? wrap(Math.atan2(this.vx, this.vz) - h) : 0,
       off = Math.abs(way) < 1.9 ? way : wrap(way + Math.PI),
-      to = Math.max(-1.3, Math.min(1.3, off)) * smooth((v - 2.2) / 0.9) * (this.crouch > 0.5 ? 0 : 1);
+      to = Math.max(-1.3, Math.min(1.3, off)) * smooth((v - 2.8) / 0.7) * (this.crouch > 0.5 ? 0 : 1);
     this.aside += (Math.abs(way) < 0.35 ? -this.aside : to - this.aside) * (1 - Math.exp(-11 * dt));
     if (Math.abs(this.aside) < 0.01) this.aside = 0;
     for (let i = 2; i < A.length; i += 3) A[i] += this.aside;
@@ -1924,6 +1941,13 @@ export class Rig {
       tip(F[1], 1.05);
       if (O[1] >= 0) tip(O[1], -1.05);
     }
+    if (this.propped < 0.01) return;
+    const up = k.L_Calf * 3;
+    LAP.forEach(([n, x, h, z], i) => {
+      this.limb(n, va.set(mp[up] + x * s, mp[up + 1] + h * s, mp[up + 2] + z * s), this.propped * b);
+      this.wring(i, k[`${n}_Hand`], this.propped * b);
+      this.refk(k[`${n}_Hand`], -1);
+    });
   }
   /** A foot on a pedal, a peg or the ground beside the bike. */
   private rest(i: number) {

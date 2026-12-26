@@ -4,7 +4,7 @@ import { K, MATE, THEM, type Line } from '../../words';
 export const ME = '{hero}',
   FRIEND = '{mate}',
   FRIEND_DARI = '{mate-dari}';
-export const NAMES = { jan: ['Jan Mohsen', 'جان محسن'], latif: [MATE.name, MATE.dari] } as const;
+export const NAMES = { jan: ['Arman Mohsen', 'جان محسن'], latif: [MATE.name, MATE.dari] } as const;
 export const H = 'Bibi Hawa',
   YUSUF = 'Yusuf',
   SATTAR = 'Sattar the tinsmith',
@@ -35,7 +35,7 @@ export const KNOCK = {
   earth: [K, "There's only earth behind that wall.", 'پشت آن دیوار فقط خاک است.', 3],
   who: [
     H,
-    "Qurban? It's me, Hawa, your neighbour. I'm digging from my cellar to yours.",
+    "Rahim? It's me, Hawa, your neighbour. I'm digging from my cellar to yours.",
     'قربان؟ مه استم، حوا، همسایه‌ات. از زیرزمینی خود به طرف زیرزمینی تو می‌کنم.',
     5,
   ],
@@ -67,7 +67,7 @@ export const WALL = {
   nudge: [FRIEND, 'Go to the earth at the end of the cellar and dig while the sign is green.', 'پیش خاک آخر زیرزمینی برو و تا نشان سبز است بکن.', 4.4],
 } satisfies Record<string, Line>;
 export const MAP = {
-  hello: [H, 'Salaam, Qurban. Now we have one big cellar, you and I.', 'سلام، قربان. حالا مه و تو یک زیرزمینی کلان داریم.', 3.8],
+  hello: [H, 'Salaam, Rahim. Now we have one big cellar, you and I.', 'سلام، قربان. حالا مه و تو یک زیرزمینی کلان داریم.', 3.8],
   seven: [
     H,
     "Seven families have a cellar on the way to the potato market. We'll join them up. Then nobody will see you carry the rifles.",

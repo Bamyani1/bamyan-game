@@ -37,7 +37,7 @@ export function bots() {
     's01_night/fire': (t) => { const { g, B, hold, walk } = t, q = B.goal(); if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
   });
 }
-export const limit = 600, half = 'bazaar', why = /doctor|help|Jan/;
+export const limit = 600, half = 'bazaar', why = /doctor|help|Arman/;
 /** Stands in the biggest fire until it is too much. */
 export const lose = async (t) => { await t.open('qa&mission=s01_night&step=3'); await t.until('in the bazaar', () => __bot.step() === 's01_night/bazaar' && !__bot.scene(), 90); await t.ev(() => { const f = __bot.run().data.s01.fires.list[1].at; setInterval(() => { if (__game.player.state === 'foot') __game.player.teleport(f.x, f.z); }, 300); }); };
 /** As he plays it: no test address, New game from the title, beaten once in every step, then on into the second mission without a card. */

@@ -260,7 +260,7 @@ export class Folk {
     );
     if (low) void s.p.play('sit_ground', { loop: true });
     const busy = A.day.on ? A.folk.week.crowd(A.day.hour) : 1,
-      n = R() < 0.6 * busy ? 1 + Math.floor(R() * 1.7 * busy) : 0;
+      n = R() < 0.4 * busy ? 1 + Math.floor(R() * 1.4 * busy) : 0;
     for (let i = 0; i < n; i++) {
       const [cx, cz] = L.at(q, (i - (n - 1) / 2) * 0.72 + (R() - 0.5) * 0.25, 1.1 + R() * 0.2);
       if (free(cx, cz)) {

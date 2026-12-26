@@ -1,0 +1,101 @@
+import * as THREE from 'three';
+import { gunModel } from '../../../../combat/models';
+import type { Game } from '../../../../core/types';
+import type { Beat, Run } from '../../../run';
+import { V } from '../../noise';
+import { Night, type Keep } from '../../night';
+import { desk, rack, wirebox } from '../../props';
+import type { Line } from '../../words';
+import { BOX, CRATE, DESK, ROOFS } from './place';
+import { DO, NOTE, TIP } from './words';
+type V3 = THREE.Vector3;
+/** Where his friend sits: on the roof of the house at `house`, near its front, with the road before him. */
+export function top(g: Game, r: { house: [number, number]; seat: [number, number] }): V3 {
+  const [x, z] = r.house,
+    [sx, sz] = r.seat;
+  let y: number | null = null,
+    d = 1e9;
+  for (const q of g.world.buildings as unknown as { p: number[]; y: number; h: number }[]) {
+    let X = 0,
+      Z = 0;
+    const n = q.p.length / 2;
+    for (let i = 0; i < q.p.length; i += 2) {
+      X += q.p[i] / n;
+      Z += q.p[i + 1] / n;
+    }
+    const l = Math.hypot(X - x, Z - z);
+    if (l < d) {
+      d = l;
+      y = q.y + q.h;
+    }
+  }
+  if (y === null) return V(sx, g.world.heightAt(sx, sz), sz);
+  return V(sx, g.physics.groundY(sx, y + 1.4, sz, 1.6) ?? y, sz);
+}
+/** A line of words.ts as a picture of a scene. */
+export const say = (l: Line | readonly [string, string, string, number], o: Beat = {}): Beat => ({ who: l[0], text: l[1], dari: l[2], secs: l[3], ...o });
+/** The same line while he plays on. */
+export const chat = (l: Line): [string, string, string] => [l[0], l[1], l[2]];
+export const night = (m: Run) => m.data.tak as Night;
+/** Everything of this night, made anew at a checkpoint and kept from step to step. */
+export function begin(m: Run, all = true, free?: { x: number; z: number }) {
+  const k = (m.data.keep ??= {}) as Keep;
+  /* started in the middle for a test: somebody must sit up there */ if (m.step > 1) k.roof ??= 'low';
+  const n = (m.data.tak = new Night(m, k));
+  n.sounds();
+  if (all) {
+    n.trucks();
+    n.guards(free);
+  }
+  if (k.roof) {
+    const p = top(m.g, ROOFS[k.roof]);
+    n.lookout(p, Math.atan2(255 - p.x, -238 - p.z));
+  }
+  props(m);
+  return n;
+}
+/** The crate with the town's rifles, the field telephone and the box where all three wires end. */
+function props(m: Run) {
+  const g = m.g,
+    set = (o: THREE.Object3D, x: number, z: number, yaw: number, up = 0) => {
+      o.position.set(x, g.world.floorAt(x, z) + up, z);
+      o.rotation.y = yaw;
+      g.scene.add(o);
+      g.engine.adopt(o);
+      m.after(() => o.removeFromParent());
+      return o;
+    };
+  const c = set(rack(), CRATE.x, CRATE.z, 0.13);
+  for (let i = 0; i < 4; i++)
+    void gunModel(g, 'enfield').then(({ o }) => {
+      o.position.set(-0.12 + i * 0.02, 0.44 + i * 0.012, -0.15 + i * 0.09);
+      o.rotation.set(0, Math.PI / 2 + (i - 1.5) * 0.05, Math.PI / 2);
+      c.add(o);
+      g.engine.adopt(o);
+    });
+  m.data.box = set(wirebox(), BOX.x, BOX.z, 0.13);
+  m.data.desk = set(desk(), DESK.x, DESK.z, 0.13);
+  /* the crate is full of bullets too: nobody has to end the fight with an empty rifle */ const n = night(m),
+    at = V(CRATE.x, c.position.y + 0.4, CRATE.z);
+  g.interact.add({
+    id: 'bullets',
+    pos: () => at,
+    r: 2.3,
+    label: DO.bullets,
+    priority: 3,
+    enabled: () => n.fight && !g.player.vehicle && n.rifle.low && !n.bottle?.held,
+    run: () => {
+      n.rifle.fill();
+      g.audio.play('gun_ready', { pos: at });
+    },
+  });
+  m.after(() => g.interact.remove('bullets'));
+  m.each(() => {
+    if (n.fight && n.rifle.left < 8 && n.rifle.out) n.once('few', () => g.ui.toast(...NOTE.few));
+  }, true);
+}
+/** The hour stands still at night, and the bazaar has gone home. */
+export const dusk = (m: Run) => {
+  m.g.audio.music('tense');
+};
+/** What to do better next time goes by how they found him. */ export const tip = (m: Run, n: Night) => m.each(() => (m.tip = TIP[n.how ?? 'hurt']));

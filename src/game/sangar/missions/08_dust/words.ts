@@ -5,7 +5,7 @@ export const ME = '@me',
   PAL = '@pal',
   ALL = 23;
 export const PARWIN = 'Ustad Parwin',
-  DOCTOR = 'Doctor Sohrab',
+  DOCTOR = 'Doctor Tariq',
   HABIB = 'Baba Habib',
   MAN = THEM.one;
 type Said = readonly [who: string, en: string, fa?: string];
@@ -122,7 +122,7 @@ export const CAVE = {
   stay: [ME, "And this room is ours. We'll fight from here.", 'و این اتاق از ماست. از اینجا می‌جنگیم.'],
   boys: [
     PAL,
-    'We played in all these caves as boys, you, me and Qader. He was always the king.',
+    'We played in all these caves as boys, you, me and Jawad. He was always the king.',
     'در بچگی اینجا بازی می‌کردیم، مه و تو و قادر. پادشاه همیشه او بود.',
   ],
   wire: [HABIB, "Whose wire is this? It's new. It goes up through the rock.", 'این سیم از کیست؟ نو است. از بین سنگ بالا می‌رود.'],

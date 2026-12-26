@@ -92,7 +92,7 @@ export const EAR = {
   ],
 } as const;
 export const POST = {
-  gun: [N, 'Here\'s their book. "Qurban, tea house. One old rifle. Receipt given."', 'کتاب‌شان اینجاست. «قربان، چایخانه. یک تفنگ کهنه. رسید داده شد.»', 4.6],
+  gun: [N, 'Here\'s their book. "Rahim, tea house. One old rifle. Receipt given."', 'کتاب‌شان اینجاست. «قربان، چایخانه. یک تفنگ کهنه. رسید داده شد.»', 4.6],
   taken: [
     N,
     `And here the guard wrote: "${TAKEN.name}, engineer. Refuses to work for us. Also corrected my spelling."`,
@@ -105,7 +105,7 @@ export const POST = {
     `«ساعت شش به امر ${THEM.leaderDari} به شمال برده شد.» ${THEM.leaderDari} کلان ${THEM.dari} است. پس ${TAKEN.dari} دیگر اینجا نیست.`,
     6.4,
   ],
-  call: [B, `Commander Qader here. Why didn't you call me at ten?`, `قومندان قادر استم. چرا ساعت ده زنگ نزدی؟`, 3.6],
+  call: [B, `Commander Jawad here. Why didn't you call me at ten?`, `قومندان قادر استم. چرا ساعت ده زنگ نزدی؟`, 3.6],
   asleep: [N, 'Everybody here is asleep.', 'اینجا همه خو استند.', 2.4],
   mine: [
     B,
@@ -155,7 +155,7 @@ export const AFTER = {
   ],
   road: [
     L,
-    'So we go north and get him. But every town on the road has a post like this, and a commander like Qader.',
+    'So we go north and get him. But every town on the road has a post like this, and a commander like Jawad.',
     'پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر.',
     6,
   ],
