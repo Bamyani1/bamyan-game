@@ -105,7 +105,7 @@ def tufts(p, n):
 def seam(p): return np.exp(-(((np.abs(p[..., 0]) - 16) / 9) ** 2 + ((p[..., 1] - 230) / 9) ** 2 + ((p[..., 2] - 121) / 6) ** 2))  # behind the ears, where face and neck are joined
 def length(p, n):
     """Length of the hair in units; 0 where nothing grows."""
-    x, y, z, head, tail, leg = zones(p); d = dorsal(p); l = 12 + 4 * sm(0.1, 0.8, d) + 7 * sm(5, 42, z) * (1 - sm(62, 128, z)) + 2 * sm(-60, -95, z) + 3 * sm(-0.4, -0.9, d); limb = leg * (1 - sm(96, 136, y)); l = l * (1 - limb) + limb * (7 + 5 * sm(14, 104, y)) * (1 - 0.45 * sm(16, 6, y)); l = l + 5 * leg * sm(0.1, 0.7, -n[..., 2]) * sm(40, 100, y) * np.where(z > 0, 1, 0.6); l = l * (1 - tail) + tail * (17 - 6 * sm(-108, -92, z) - 3 * sm(-200, -228, z))
+    x, y, z, head, tail, leg = zones(p); d = dorsal(p); l = 12 + 4 * sm(0.1, 0.8, d) + 7 * sm(5, 42, z) * (1 - sm(56, 104, z)) + 2 * sm(-60, -95, z) + 3 * sm(-0.4, -0.9, d); limb = leg * (1 - sm(96, 136, y)); l = l * (1 - limb) + limb * (7 + 5 * sm(14, 104, y)) * (1 - 0.45 * sm(16, 6, y)); l = l + 5 * leg * sm(0.1, 0.7, -n[..., 2]) * sm(40, 100, y) * np.where(z > 0, 1, 0.6); l = l * (1 - tail) + tail * (17 - 6 * sm(-108, -92, z) - 3 * sm(-200, -228, z))
     cheek = sm(17, 26, x) * (1 - sm(222, 236, y)); f = 1.9 + 4.5 * sm(160, 134, z) + 9 * cheek * sm(160, 142, z) + 6 * sm(140, 128, z); f = f * (1 - 0.3 * np.exp(-((y - 231) / 5) ** 2) * sm(8, 14, x)); ear = ears(p); f = f * (1 - ear) + ear * (2.8 + 3 * sm(0.2, 0.6, n[..., 2]) + 7 * tufts(p, n)) * (1 - 0.75 * sm(240, 253, y)); l = l * (1 - 0.55 * sm(84, 116, z) * sm(204, 230, y)); return l * (1 - head) + f * head
 
 # ---- skin

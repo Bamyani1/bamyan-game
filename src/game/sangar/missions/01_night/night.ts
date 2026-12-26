@@ -291,7 +291,7 @@ export class Night {
     if (!scene) this.lights.draw(l);
     for (const v of this.column) this.beams(l, v);
     const t = m.cars.get('taken');
-    if (t) this.beams(l, t);
+    if (t && (t as unknown as { beam: boolean }).beam) this.beams(l, t);
     this.eyes.draw(l);
     l.end();
   }

@@ -1,4 +1,4 @@
-// Pictures from page.html: node tools/characters/moods/sheet.mjs <outdir> <all | film:<feeling>:<secs>[:talk until]> [heads, by comma] (needs the dev server, URL_BASE names it)
+// Pictures from page.html: node tools/characters/moods/sheet.mjs <outdir> <all | film:<feeling>:<secs>[:talk until]> [heads, by comma] (needs the dev server, URL_BASE names it). NEAR=2.4 UP=0.08 TURN=0.3 come closer
 import { mkdirSync, writeFileSync } from 'fs';
 import { launch } from '../../qa/browser.mjs';
 const [, , out = 'refs/moods', want = 'all', heads = 'hero,latif,kaka,qader'] = process.argv;
@@ -11,8 +11,13 @@ try {
   await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/tools/characters/moods/page.html`);
   await p.waitForFunction('document.title === "ready"', null, { timeout: 120000 });
   await p.evaluate((h) => __heads(h), heads.split(','));
+  const { NEAR, UP, TURN } = process.env,
+    close = { ...(NEAR && { near: +NEAR }), ...(UP && { up: +UP }), ...(TURN && { turn: +TURN }) };
   const save = async (name, rows) => {
-    const d = await p.evaluate((r) => __sheet(r), rows);
+    const d = await p.evaluate(
+      (r) => __sheet(r),
+      rows.map((r) => ({ ...r, ...close })),
+    );
     writeFileSync(`${out}/${name}.jpg`, Buffer.from(d.split(',')[1], 'base64'));
     console.log('wrote', name);
   };

@@ -16,6 +16,7 @@ const NIGHT: TaleMission = {
   quiet: true,
   at: 'home',
   hour: 0.35,
+  sky: { season: 'summer', weather: 'clear' },
   traffic: 0,
   ambient: 0,
   heat: false,

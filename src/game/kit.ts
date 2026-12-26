@@ -401,6 +401,7 @@ export class Raise {
       p.f.set(0.6, -0.1, 0.75 - 0.4 * k).normalize();
       p.n.set(0.65, 0, -0.5).normalize();
       p.grip = 0.55;
+      r.elbows = 0.9 * k;
     } else {
       p.w = k;
       p.p.set(_h.x - 0.115, _h.y + 0.03, _h.z + 0.035);

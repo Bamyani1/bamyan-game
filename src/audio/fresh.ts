@@ -75,7 +75,7 @@ export class Fresh {
         : foe
           ? (e.run ? 'foe_run' : 'foe_step') + (SOFT.test(ground) ? '_soft' : '')
           : (e.run ? 'run_' : 'step_') + ground;
-    const v = carry(d, foe ? 0.62 : 0.9) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
+    const v = carry(d, foe ? 0.62 : 0.52) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
     m.shot(name, v, e.run ? 1.01 : 0.97, true, p.x, p.y, p.z, d + 1, 0, m.air(d, 7));
   }
   private mine(gait: Gait, ground: Ground) {

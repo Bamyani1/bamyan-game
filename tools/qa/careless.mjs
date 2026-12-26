@@ -1,6 +1,6 @@
 // The careless robot: plays a mission of Sangar with the good robot (bot.mjs, missions.mjs) and makes the mistakes of a hurried player on top. It finds what blocks and what drags, never whether something is fun, clear or fair.
 // Usage: node tools/qa/careless.mjs s10_hills [5 runs] [--seed 3] [--step 4: this step alone, 120 s] [--with upright,loses] [--steps: every checkpoint alone]   or: careless.mjs all
-//        npm run replay -- careless:s10_hills     careless:s10_hills.3 plays only step 3 (counted from 0)
+//        npm run replay -- careless:s10_hills     careless:s10_hills.3 plays only step 3 (counted from 0), careless:s10_hills.steps every checkpoint alone, careless:s10_hills.seed7 one run
 // Mistakes: upright never crouches, idle does nothing for 20 to 45 s, back goes back 25 to 60 m and returns, hasty runs, skips scenes and leaves talks, deaf presses no key that was just taught for 60 s, loses is beaten once at each checkpoint.
 // After two losses in one step he listens and plays that step well. He is never helped: where the good robot would be put at its goal, he may look for a way round on his own feet, or the run ends there.
 // FAIL blocks or breaks, NOTE drags. SHOTS=1: a picture at each finding. REAL=1: the real clock. Results: work/careless/<id>.json
@@ -56,9 +56,10 @@ async function careless(o) {
   const CODE = { E: 'KeyE', C: 'KeyC', Q: 'KeyQ', Shift: 'ShiftLeft' },
     code = (k) => CODE[k] ?? (/^[A-Z]$/.test(k) ? 'Key' + k : /^\d$/.test(k) ? 'Digit' + k : k),
     deaf = (k) => has('deaf') && S && now() - S.t0 < 60 && taught.has(k);
+  const dumb = (k) => (k === 'KeyC' && has('upright') && !P.crouching) || deaf(k);
   const sim = g.input.sim.bind(g.input);
   g.input.sim = (k, on) => {
-    if (on && ((k === 'KeyC' && has('upright') && !P.crouching) || deaf(k))) return;
+    if (on && dumb(k)) return;
     sim(k, on);
   };
   const lesson = (R) => {
@@ -201,8 +202,9 @@ async function careless(o) {
       if (typeof s !== 'string' || !s.includes('/')) return own[s];
       return (t) => {
         if (C.over || now() < (kill?.still ?? 0)) return void t.hold();
+        if (deaf('KeyW') && P.state === 'foot') return void t.hold(); /* else he would seem to be stuck */
         if (busy(t)) return;
-        const u = has('hasty') ? { ...t, walk: (q, k, run, stop) => t.walk(q, k, true, stop) } : t,
+        const u = { ...t, tap: (k, every) => (dumb(k) ? true : t.tap(k, every)), walk: (q, k, run, stop) => t.walk(q, k, run !== false || has('hasty'), stop) },
           r = own[s] ? own[s](u) : false,
           M = g.input.mouse;
         if (deaf('Click')) M.leftHit = false;
@@ -223,7 +225,10 @@ async function careless(o) {
       habits: o.habits.filter(has),
       t: S ? Math.round(now() - S.t0) : 0,
     });
-    if (!/\w{3}/.test(e.reason) || /went wrong with the story/.test(e.reason)) find('FAIL', `lost without a reason: "${e.reason}"`);
+    if (!/\w{3}/.test(e.reason) || /went wrong with the story/.test(e.reason)) {
+      find('FAIL', `lost without a reason: "${e.reason}"`);
+      return end('broken');
+    }
     failT = now();
     kill = null;
     act = null;
@@ -238,7 +243,6 @@ async function careless(o) {
     }
   });
   g.on('mission:pass', () => {
-    if (!o.alone) return end('pass');
     end('pass');
   });
   g.on('game:end', () => end('pass'));
@@ -285,7 +289,7 @@ async function careless(o) {
       }
       if (!r.over && free && black < 0.1) {
         const d = T - failT;
-        C.back = Math.max(C.back ?? 0, d);
+        C.lost[C.lost.length - 1].back = +d.toFixed(1);
         if (d > 3) find('FAIL', `${d.toFixed(1)} s from the loss to playing again`);
         failT = 0;
         last = T;
@@ -380,6 +384,10 @@ async function careless(o) {
     }
     if (scene) S.still = 0;
     if (S.still > S.dull) [S.dull, S.dullAt] = [S.still, at()];
+    if (S.still > 90 && !calm) {
+      calm = true;
+      if (o.habits.length) find('NOTE', `90 s with nothing new, now he plays well (${o.habits.join(', ')})`);
+    }
     if (S.still > 240) {
       find('FAIL', 'nothing new for 240 s, the step has no end');
       return end('no end');
@@ -388,7 +396,7 @@ async function careless(o) {
       find('FAIL', `the step neither ends nor is lost in ${Math.round(S.secs)} s`);
       return end('no end');
     }
-    if (o.alone && (T - C.t0 > 120 || (!C.t0 && !(C.t0 = T)))) return end('time');
+    if (o.alone && T - (C.t0 ??= T) > 120 && (!S || S.still < 15)) return end('time');
   };
   requestAnimationFrame(watch);
   C.hook = () => {
@@ -408,7 +416,11 @@ async function careless(o) {
     goal: B.obj(),
     err: /not helped/.test(B.auto?.err ?? '') ? '' : B.auto?.err,
   });
-  C.result = () => ({ ...C, steps: C.done.map(({ seen, goal, goalT, walk, scene, still, halt, free, ...s }) => ({ ...s, news: seen.size })) });
+  C.result = () => ({
+    checks: g.missions.tale.steps(o.id).flatMap((s, i) => (s.back ? [i] : [])),
+    ...C,
+    steps: C.done.map(({ seen, goal, goalT, walk, scene, still, halt, free, ...s }) => ({ ...s, news: seen.size })),
+  });
   window.__speed = 0;
   g.missions.start(o.id, o.step);
 }
@@ -491,8 +503,13 @@ function drags(r, id) {
   for (const q of r.lost) if (!q.meant && !q.tip) l.push({ kind: 'NOTE', step: q.step, at: q.at, what: `lost without advice: ${q.why}` });
   const all = r.steps.reduce((a, s) => a + (s.all ?? 0), 0),
     shut = r.steps.reduce((a, s) => a + s.shut, 0);
-  if (r.over === 'pass' && !r.habits.includes('hasty') && shut / all > 0.1)
-    l.push({ kind: 'NOTE', step: '', at: [], what: `${Math.round((shut / all) * 100)} % without control (${Math.round(shut)} of ${Math.round(all)} s)` });
+  if (r.over === 'pass' && !r.lost.length && !r.habits.includes('hasty') && shut / all > 0.1)
+    l.push({
+      kind: 'NOTE',
+      step: '',
+      at: [],
+      what: `${Math.round((shut / all) * 100)} % without control (${Math.round(shut)} of ${Math.round(all)} s: ${r.steps.map((s) => `${s.id} ${Math.round(s.shut)}`).join(', ')})`,
+    });
   return l;
 }
 
@@ -503,12 +520,16 @@ async function main() {
       return i < 0 ? null : args.splice(i, 2)[1];
     },
     flag = (k) => args.includes(k) && !!args.splice(args.indexOf(k), 1),
-    seed0 = +(opt('--seed') ?? 1),
+    seedIn = opt('--seed'),
     only = opt('--step'),
     pick = opt('--with')?.split(',').filter(Boolean),
-    each = flag('--steps');
-  let [what = '', runs] = args;
-  const [name, part] = what.split(/[./]/),
+    all5 = flag('--steps'),
+    [what = '', runs] = args,
+    [name, last] = what.split(/[./]/),
+    each = all5 || last === 'steps',
+    lone = last?.match(/^seed(\d+)$/)?.[1],
+    seed0 = +(lone ?? seedIn ?? 1),
+    part = each || lone ? undefined : last,
     shots = !!process.env.SHOTS;
   if (!process.env.REAL) Object.assign(process.env, { BLIND: '1', FAST: '1', ...(shots ? {} : { DARK: '1' }) });
   process.env.LONG ||= '15';
@@ -528,7 +549,7 @@ async function main() {
       bot = await import(pathToFileURL(path.join(DIR, f, 'bot.mjs')).href),
       one = part ?? only,
       list = [];
-    const n = +(runs ?? (one != null ? 1 : 5));
+    const n = +(runs ?? (one != null || lone ? 1 : 5));
     for (let i = 0; i < n; i++) {
       const seed = seed0 + i,
         /* each mistake comes in its turn, two or three at a time */ mix = pick ?? [
@@ -538,16 +559,17 @@ async function main() {
         ];
       list.push({ seed, habits: [...new Set(mix)], step: +(one ?? 0), alone: one != null });
     }
-    if (each) {
-      list.length = 0;
-      const src = fs.readdirSync(path.join(DIR, f)).length;
-      for (let i = 0; i < 40 && src; i++) list.push({ seed: seed0 + i, habits: pick ?? [HABITS[i % 5], HABITS[(i + 2) % 5]], step: i, alone: true });
-    }
+    if (each) list.splice(0, 99, { seed: seed0, habits: pick ?? [HABITS[1], HABITS[2]], step: 0, alone: true });
     const all = [];
     for (const q of list) {
       const r = await play({ launch, bots, bot, id, shots, ...q });
-      if (q.alone && each && r.gone) break;
       all.push(r);
+      if (each && list.length === 1)
+        list.push(
+          ...(r.checks ?? [])
+            .filter(Boolean)
+            .map((step, i) => ({ seed: seed0 + i + 1, habits: pick ?? [HABITS[i % 5], HABITS[(i + 2) % 5]], step, alone: true })),
+        );
       console.log(
         `${id} seed ${q.seed} (${q.habits.join(', ')})${q.alone ? ` step ${q.step}` : ''}: ${r.over}, ${r.steps.map((s) => `${s.id} ${Math.round(s.all ?? 0)}`).join(', ')} s of the game; ${r.real?.join(' + ') ?? '?'} s real`,
       );
@@ -556,7 +578,9 @@ async function main() {
         console.log(`${e.kind}  ${id}/${e.step}  at ${text(e)}  ${e.what}${e.goal && /stuck|end/.test(e.what) ? `  [goal: ${e.goal}]` : ''}  (seed ${q.seed})`);
       }
       for (const l of r.lost)
-        console.log(`      ${l.meant ? 'beaten on purpose' : 'lost'} in ${l.step} at ${text(l)} after ${l.t} s: ${l.why}${l.tip ? ` [${l.tip}]` : ''}`);
+        console.log(
+          `      ${l.meant ? 'beaten on purpose' : 'lost'} in ${l.step} at ${text(l)} after ${l.t} s, back in play after ${l.back ?? '?'} s: ${l.why}${l.tip ? ` [${l.tip}]` : ''}`,
+        );
       fs.writeFileSync(path.join(OUT, id + '.json'), JSON.stringify(all, null, 1));
     }
     const deaths = all.flatMap((r) => r.lost.filter((l) => !l.meant).map((l) => ({ ...l, seed: r.seed })));
@@ -571,7 +595,7 @@ async function main() {
     }
     if (!fails) console.log(`PASS  ${id}`);
   }
-  console.log(fails ? `FAILED: ${fails}` : 'ALL PASS');
+  /* with this word GitHub does not play it all a second time only to find the same */ console.log(fails ? `STOPPED: FAILED, ${fails} found` : 'ALL PASS');
   process.exit(fails ? 1 : 0);
 }
 await main();
