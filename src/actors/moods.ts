@@ -5,9 +5,7 @@ import { feeling, SHAPES, type Felt } from './face';
 export type Mood =
   'calm' | 'recognise' | 'ashamed' | 'moved' | 'ask' | 'grief' | 'closed' | 'cold_anger' | 'shout' | 'finally' | 'long_smile' | 'complain' | 'afraid' | 'pain';
 /** Somebody with a face: a Person or the player. */
-export interface Faced {
-  rig?: Rig | null;
-}
+type Faced = { rig?: Rig | null };
 interface Way {
   /** shapes of face.ts and how much of each */ s: Record<string, number>;
   /** seconds to come and to go */ into?: number;
@@ -219,8 +217,9 @@ const now = new Map<Faced, Layer[]>(),
   sum = blank(),
   one = blank();
 
-/** `who` feels `what` until the next call or for `secs`. `power` 0..1; `mood(who, 'calm', 0)` gives back the everyday face. The same feeling again goes on, it does not begin anew. */
-export function mood(who: Faced, what: Mood, power = 1, secs = Infinity) {
+/** `person` (or the player) feels `what` until the next call or for `secs`. `power` 0..1; `mood(who, 'calm', 0)` gives back the everyday face. The same feeling again goes on, it does not begin anew. */
+export function mood(person: object, what: Mood, power = 1, secs = Infinity) {
+  const who = person as Faced;
   const L = now.get(who) ?? [],
     top = L[L.length - 1];
   if (top?.what === what && power > 0 && top.t < top.end) {
