@@ -240,7 +240,7 @@ export interface Way {
   /** s in one place after which they know it: from then on they have the range as soon as he shows himself there */ known: number;
   /** and × how much quicker and harder they hit whoever stands upright there */ bold: number;
 }
-export const HARD_WAY: Way = { stay: [9, 14], range: [4, 2.2], known: 6, bold: 2.2 },
+export const HARD_WAY: Way = { stay: [9, 14], range: [4, 2.2], known: 5, bold: 2.6 },
   KIND_WAY: Way = { stay: [14, 22], range: [6, 1.4], known: 14, bold: 1 },
   /** s without anybody seeing him until one comes for him */ HIDDEN = 20;
 /** So far he may move and still be in the same place, m. */
