@@ -111,14 +111,6 @@
   "item": "Red_Library_Footsteps_2",
   "file": "R10-31-Walking in Water.flac"
  },
- "sheepbells": {
-  "title": "ANMLFarm_Sheep bleating and walking with bells ringing",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_ANIMALS",
-  "licence": "CC0 1.0",
-  "item": "SSE_Library_ANIMALS",
-  "file": "FARM/ANMLFarm_Sheep bleating and walking with bells ringing_CS_USC.flac"
- },
  "goats": {
   "title": "R01-36-Goats Bleating",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -126,22 +118,6 @@
   "licence": "CC0 1.0",
   "item": "Red_Library_Animals_Farm",
   "file": "R01-36-Goats Bleating.flac"
- },
- "pigeon": {
-  "title": "R01-28-Pigeon Coos",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Animals_Birds",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Animals_Birds",
-  "file": "R01-28-Pigeon Coos.flac"
- },
- "rainhard2": {
-  "title": "R22-21-Rain on Hard Surface",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Nature_Rain",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Nature_Rain",
-  "file": "R22-21-Rain on Hard Surface.flac"
  },
  "knock3": {
   "title": "R09-26-Various Knocks",
@@ -159,14 +135,6 @@
   "item": "Red_Library_Doors",
   "file": "R29-48-Knocks on Normal Door.flac"
  },
- "rainwet": {
-  "title": "R22-22-Rain Falls on Wet Surface",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Nature_Rain",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Nature_Rain",
-  "file": "R22-22-Rain Falls on Wet Surface.flac"
- },
  "punchhits": {
   "title": "FGHTImpt_Body hits; boxing punches; very noisy",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -174,51 +142,6 @@
   "licence": "CC0 1.0",
   "item": "SSE_Library_FIGHT",
   "file": "IMPACT/FGHTImpt_Body hits; boxing punches; very noisy_CS_USC.flac"
- },
- "pop5": {
-  "title": "Tempelhofer Feld, Berlin, Deutschland - wind in poplar trees",
-  "author": "udo noll",
-  "link": "https://archive.org/details/aporee_13863_30109",
-  "licence": "CC BY 3.0",
-  "url": null,
-  "item": "aporee_13863_30109",
-  "file": "berlinTempelhofPappeln141122.mp3"
- },
- "fall2": {
-  "title": "5343 Old Spicewood Springs Rd, Austin, TX 78731, USA - Lower Bull Creek Waterfall, Austin Texas",
-  "author": "xalexkellerx",
-  "link": "https://archive.org/details/aporee_45481_51637",
-  "licence": "Public Domain Mark 1.0",
-  "url": null,
-  "item": "aporee_45481_51637",
-  "file": "20190718LowerBullCreekWaterfallAustinTexas.mp3"
- },
- "roar1": {
-  "title": "猴洞坑瀑布,礁溪鄉白雲村,Jiaoxi Township - waterfall",
-  "author": "Wu,Tsan-Cheng",
-  "link": "https://archive.org/details/aporee_34317_39529",
-  "licence": "CC BY 3.0",
-  "url": null,
-  "item": "aporee_34317_39529",
-  "file": "soundmap2016120716.mp3"
- },
- "lap1": {
-  "title": "Rixensart, Belgique - Lapping on the lake",
-  "author": "Vincent Duseigne",
-  "link": "https://archive.org/details/aporee_33344_38351",
-  "licence": "CC BY 3.0",
-  "url": null,
-  "item": "aporee_33344_38351",
-  "file": "genvalclapotis040916h15.mp3"
- },
- "rleaf1": {
-  "title": "Sirutėnai, Lithuania, rain on leaves",
-  "author": "alas23/sala",
-  "link": "https://archive.org/details/aporee_66409_76780",
-  "licence": "Public Domain Mark 1.0",
-  "url": null,
-  "item": "aporee_66409_76780",
-  "file": "rainonleaves01291340.mp3"
  },
  "mag1": {
   "title": "28130 Saint-Martin-de-Nigelles, France - Anxious magpie",
@@ -238,89 +161,12 @@
   "item": "aporee_60699_69756",
   "file": "laMarouinePieLR.mp3"
  },
- "pyrr_pyrr_06": {
-  "title": "Red-billed Chough, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/348712885",
-  "licence": "CC0 1.0",
-  "url": "https://static.inaturalist.org/sounds/1850636.m4a?1775829138"
- },
- "pyrr_pyrr_12": {
-  "title": "Red-billed Chough, recorded by an iNaturalist observer",
-  "author": "Fogt",
-  "link": "https://www.inaturalist.org/observations/71806353",
-  "licence": "CC BY 4.0",
-  "url": "https://static.inaturalist.org/sounds/175394.wav?1616431335"
- },
- "corv_corn_08": {
-  "title": "Hooded Crow, recorded by an iNaturalist observer",
-  "author": "Peter Eriksen",
-  "link": "https://www.inaturalist.org/observations/192441875",
-  "licence": "CC BY 4.0",
-  "url": "https://static.inaturalist.org/sounds/852911.mp3?1701167935"
- },
- "corv_corn_13": {
-  "title": "Hooded Crow, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/404258123",
-  "licence": "CC0 1.0",
-  "url": "https://static.inaturalist.org/sounds/2177144.wav?1790621079"
- },
- "pass_dome_05": {
-  "title": "House Sparrow, recorded by an iNaturalist observer",
-  "author": "Sam Eh",
-  "link": "https://www.inaturalist.org/observations/294598634",
-  "licence": "CC BY 4.0",
-  "url": "https://static.inaturalist.org/sounds/1551526.wav?1751467852"
- },
- "pass_dome_07": {
-  "title": "House Sparrow, recorded by an iNaturalist observer",
-  "author": "Karim Haddad",
-  "link": "https://www.inaturalist.org/observations/218604014",
-  "licence": "CC BY 4.0",
-  "url": "https://static.inaturalist.org/sounds/1062998.wav?1716805262"
- },
- "gale_cris_09": {
-  "title": "Crested Lark, recorded by an iNaturalist observer",
-  "author": "Daniel Linzbauer",
-  "link": "https://www.inaturalist.org/observations/148836418",
-  "licence": "CC BY 4.0",
-  "url": "https://static.inaturalist.org/sounds/598147.wav?1676481338"
- },
  "upup_epop_07": {
   "title": "Eurasian Hoopoe, recorded by an iNaturalist observer",
   "author": "Andrew Skotnicki",
   "link": "https://www.inaturalist.org/observations/286615861",
   "licence": "CC BY 4.0",
   "url": "https://static.inaturalist.org/sounds/1505480.wav?1749065186"
- },
- "apus_apus_03": {
-  "title": "Common Swift, recorded by an iNaturalist observer",
-  "author": "Gijs Romijn",
-  "link": "https://www.inaturalist.org/observations/167960192",
-  "licence": "CC BY 4.0",
-  "url": "https://static.inaturalist.org/sounds/742491.m4a?1687035678"
- },
- "apus_apus_10": {
-  "title": "Common Swift, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/169151159",
-  "licence": "CC0 1.0",
-  "url": "https://static.inaturalist.org/sounds/749679.wav?1687605305"
- },
- "athe_noct_09": {
-  "title": "Little Owl, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/248379585",
-  "licence": "CC0 1.0",
-  "url": "https://static.inaturalist.org/sounds/1234517.wav?1729473082"
- },
- "athe_noct_10": {
-  "title": "Little Owl, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/248379585",
-  "licence": "CC0 1.0",
-  "url": "https://static.inaturalist.org/sounds/1234518.wav?1729473083"
  },
  "alec_chuk_02": {
   "title": "Chukar, recorded by an iNaturalist observer",
@@ -335,27 +181,6 @@
   "link": "https://www.inaturalist.org/observations/354091976",
   "licence": "CC BY 4.0",
   "url": "https://static.inaturalist.org/sounds/1892581.mp3?1777173735"
- },
- "colu_livi_11": {
-  "title": "Rock Dove, recorded by an iNaturalist observer",
-  "author": "Andrew Skotnicki",
-  "link": "https://www.inaturalist.org/observations/269169949",
-  "licence": "CC BY 4.0",
-  "url": "https://static.inaturalist.org/sounds/1365019.wav?1744010226"
- },
- "colu_livi_12": {
-  "title": "Rock Dove, recorded by an iNaturalist observer",
-  "author": "Andrew Skotnicki",
-  "link": "https://www.inaturalist.org/observations/269169949",
-  "licence": "CC BY 4.0",
-  "url": "https://static.inaturalist.org/sounds/1365018.wav?1744010224"
- },
- "alau_arve_02": {
-  "title": "Eurasian Skylark, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/288437146",
-  "licence": "CC0 1.0",
-  "url": "https://static.inaturalist.org/sounds/1516339.wav?1749554918"
  },
  "car30": {
   "title": "G13-19-Car Steady 30 MPH",
@@ -524,46 +349,6 @@
   "licence": "CC0 1.0",
   "item": "Red_Library_Weapons_Swords",
   "file": "R26-27-Sword Whooshes.flac"
- },
- "bubbling": {
-  "title": "R23-30-Water Bubbling",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Water_2",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Water_2",
-  "file": "R23-30-Water Bubbling.flac"
- },
- "dishes1": {
-  "title": "R05-29-Dishes and Wood Creaking",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Foley_Props_1",
-  "file": "R05-29-Dishes and Wood Creaking.flac"
- },
- "dishes2": {
-  "title": "R17-08-Bottles and Dishes",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_1",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Foley_Props_1",
-  "file": "R17-08-Bottles and Dishes.flac"
- },
- "firesmall": {
-  "title": "R09-67-Small Crackling Fire",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Fire",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Fire",
-  "file": "R09-67-Small Crackling Fire.flac"
- },
- "murmconst": {
-  "title": "G28-10-Indoor Crowd Murmur - Constant",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_28_29_30_Crowds",
-  "licence": "CC0 1.0",
-  "item": "GOLD_TAPE_28_29_30_Crowds",
-  "file": "G28-10-Indoor Crowd Murmur - Constant.flac"
  },
  "tblow": {
   "title": "VEHTire_Car tire blows out; very sharp like gun",
@@ -1357,38 +1142,6 @@
   "item": "Red_Library_Fights",
   "file": "R15-12-Loud Slaps or Whacks.flac"
  },
- "warctic": {
-  "title": "WIND_Cold Arctic wind",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_WIND",
-  "licence": "CC0 1.0",
-  "item": "SSE_Library_WIND",
-  "file": "GENERAL/WIND_Cold Arctic wind_CS_USC.flac"
- },
- "gwlight": {
-  "title": "G56-29-Light Wind",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
-  "licence": "CC0 1.0",
-  "item": "GOLD_TAPE_55_56_Weather-Wind",
-  "file": "G56-29-Light Wind.flac"
- },
- "gwblow": {
-  "title": "G56-26-Steady Blowing Wind",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
-  "licence": "CC0 1.0",
-  "item": "GOLD_TAPE_55_56_Weather-Wind",
-  "file": "G56-26-Steady Blowing Wind.flac"
- },
- "gwdry": {
-  "title": "G56-14-Dry Wind Gusts",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
-  "licence": "CC0 1.0",
-  "item": "GOLD_TAPE_55_56_Weather-Wind",
-  "file": "G56-14-Dry Wind Gusts.flac"
- },
  "cdoor1": {
   "title": "VEHDoor_Car door movement",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -1412,14 +1165,6 @@
   "licence": "CC0 1.0",
   "item": "GOLD_TAPE_31_Doors",
   "file": "G31-44-Car Door Opening Twice.flac"
- },
- "gwsteady": {
-  "title": "G55-13-Steady Wind",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
-  "licence": "CC0 1.0",
-  "item": "GOLD_TAPE_55_56_Weather-Wind",
-  "file": "G55-13-Steady Wind.flac"
  },
  "cdoor8": {
   "title": "G13-39-Creaky Car Doors and Footsteps",
@@ -1484,14 +1229,6 @@
   "licence": "CC0 1.0",
   "item": "GOLD_TAPE_37_Horns",
   "file": "G37-11-Car Horn Beeps.flac"
- },
- "gwdes": {
-  "title": "G55-06-Desolate Wind",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
-  "licence": "CC0 1.0",
-  "item": "GOLD_TAPE_55_56_Weather-Wind",
-  "file": "G55-06-Desolate Wind.flac"
  },
  "crsh2": {
   "title": "DESTRCrsh_Big heavy car crash",
@@ -1748,14 +1485,6 @@
   "licence": "CC0 1.0",
   "item": "GOLD_TAPE_13_13.1_Cars",
   "file": "G13.1-19-Car with Handbrake.flac"
- },
- "hgrass": {
-  "title": "R17-27-Horses in Tall Grass",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Animals_Horses_3",
-  "licence": "CC0 1.0",
-  "item": "Red_Library_Animals_Horses_3",
-  "file": "R17-27-Horses in Tall Grass.flac"
  },
  "cess2": {
   "title": "G03-09-Light Plane Cessna Idles",

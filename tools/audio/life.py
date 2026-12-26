@@ -56,21 +56,9 @@ def slurp(g, sec):  # hot tea drawn in with air: hiss broken up by small bubbles
     return unit(filt(filt(g.standard_normal(k), 'band', [1300, 5200], 2) * (.5 + .5 * t), 'band', [900, 6500], 1) * a * np.minimum(1, t / .3) * np.minimum(1, (1 - t) / .08))
 def sip():
     g = unit(cut('gulp', .05, .3, 60, 3500)); r = R(71); pack('sip', [mix(1.0, (slurp(r, q), 0, .7), (unit(cut('drink', a, a + q, 350, 7500, den=2.2, a_=.06, b_=.1)), 0, .45), (g if i != 1 else resample_poly(g, 11, 10), q + .13, .3)) for i, (a, q) in enumerate(((3.12, .42), (3.4, .5), (5.0, .36)))], -30)
-def glass_down(): pack('glass_down', [cut('cup', a - .012, a + .34, 160, 11000, den=1.4) for a in (3.95, 5.58, 10.13, 11.5)], -27)
-def pour(): pack('pour', [cut('mug', 7.3, 9.95, 260, 9000, den=1.6, a_=.12, b_=.2), cut('wine', 7.4, 9.95, 260, 9000, den=1.8, a_=.12, b_=.2)], -28)
-def sizzle():
-    L = 6.2; a = cut('leeks', 15.6, 22.9, 500, 11000); b = cut('fries', 22.6, 29.9, 500, 9000); a, b = lap(a, L), lap(b, L); save('sizzle', level(loopfilt(a * db(-32 - lufs(a)) + b * db(-29 - lufs(b)), 'low', 7500, 1), -28, -3), loop=True)
-def coals(): L = 11; save('coals', level(lap(cut('coal', 20.6, 33.0, 420, 12000, den=.9), L), -33, -4), loop=True)
 
 
 # ---------- bakery ----------
-def dough_pat():
-    g = R(5); pack('dough_pat', [mix(.5, *[(unit(cut('slap', a, a + .12, 90, 1500)), .0 + k * .17 + g.uniform(0, .02), 1 - .25 * k) for k, a in enumerate(q)], *[(thump(95 + 9 * k, .03), k * .17, .5) for k in (0, 1)]) for q in ((3.77, 4.83), (4.83, 7.09), (7.09, 9.36), (2.64, 5.95))], -27)
-def dough_slap(): pack('dough_slap', [mix(.4, (unit(cut('dough', a - .01, a + .3, 70, 5200, den=1.4)), 0, 1), (thump(78, .045), .004, .35)) for a in (3.58, 9.49, 21.21, 33.08)], -23)
-def tandoor():
-    L = 10; a = lap(cut('fire', 12, 23, 160, 7000), L, .9); b = lap(cut('rumble', 3, 14, 40, 260), L, .9); save('tandoor', level(a * db(-30 - lufs(a)) + b * db(-39 - lufs(b)), -28, -3), loop=True)
-def bread_stack():
-    pack('bread_stack', [mix(.42, (unit(cut('slap', a, a + .16, 110, 1100)), 0, .8), (thump(120, .022), 0, .4), (unit(cut('crackle', b, b + .3, 900, 7000, den=1.2, a_=.01, b_=.2)), .01, .9)) for a, b in ((2.64, 2.5), (3.77, 6.9), (5.95, 7.45), (7.09, 10.58))], -29)
 
 
 # ---------- football ----------
@@ -91,23 +79,6 @@ def whistle():
 
 
 # ---------- farm ----------
-def spade(): pack('spade', [mix(1.15, (unit(cut('dig', a - .02, a + .42, 70, 6000, den=1.3, b_=.15)), 0, 1), (unit(cut('dirt', b, b + .3, 90, 4000, den=1.2)), .55, .5), (thump(70, .05), .56, .35)) for a, b in ((.77, 2.88), (5.65, 3.21), (7.92, 4.45), (13.01, 1.31))], -24)
-def sluice(): pack('sluice', [mix(1.9, (unit(cut('door', a, a + .7, 90, 3200, a_=.05, b_=.15)), 0, .5), (thump(88, .05), .62, .6), (unit(cut('gurgle', b, b + 1.3, 120, 5000, a_=.25, b_=.5)), .55, .8)) for a, b in ((.1, .4), (.8, 2.7))], -24)
-def sickle():
-    g = R(12); out = []
-    for a, c in ((3.5, .02), (5.86, .03), (12.0, .02), (21.1, .03)):
-        x = unit(cut('straw', a, a + .42, 500, 9000)); t = np.arange(len(x)) / SR; x *= np.minimum(1, t / .07) ** 2 * np.exp(-np.maximum(0, t - .16) / .07); s = np.zeros(n(.5))
-        for q in np.sort(g.uniform(.05, .2, 9)): put(s, burst(g, .02, 1800, 7000, .003), q, g.uniform(.3, 1))
-        out.append(mix(.5, (x, 0, 1), (unit(s), c, .7)))
-    pack('sickle', out, -26)
-def sheaf(): pack('sheaf', [mix(.75, (unit(cut('straw', a, a + .6, 250, 7500)) * np.exp(-t_(.6) / .17), .0, 1), (thump(82, .04), .012, .6), (unit(cut('leaves', b, b + .5, 200, 6000, b_=.3)), .03, .45)) for a, b in ((11.9, 9.68), (7.0, 14.8), (22.2, 6.1))], -25)
-def potatoes():
-    g = R(21); out = []
-    for k in range(4):
-        y = np.zeros(n(1.3)); at = 0.0
-        for i in range(9): at += g.uniform(.03, .11); f = g.uniform(130, 260); put(y, thump(f, .018, .1) + .35 * burst(g, .1, 400, 1700, .009), at, g.uniform(.4, 1) * (1 - .05 * i))
-        out.append(mix(1.3, (unit(y), 0, 1), (unit(cut('canvas', 12.0 + .9 * k, 13.0 + .9 * k, 150, 3000, a_=.05, b_=.3)), 0, .3)))
-    pack('potatoes', out, -24)
 
 
 # ---------- donkey ----------
@@ -118,13 +89,6 @@ def snort(): pack('snort', [cut('snort', a, b, 110, 7500, den=1.5, a_=.02, b_=.1
 
 
 # ---------- kite ----------
-def kite():
-    L = 4; x = lap(cut('paper', 22.7, 27.3, 500, 7500), L, .5); t = np.arange(len(x)) / SR; f = 17 + 0 * t; ph = 2 * np.pi * (68 * t / L) + 1.6 * np.sin(2 * np.pi * 3 * t / L) + 1.1 * np.sin(2 * np.pi * 5 * t / L + 1)
-    a = (.5 + .5 * np.cos(ph)) ** 3; x = unit(even(x)) * (.12 + a) * slow(L, 4, 1.5, .5, 1); save('kite', level(x, -29), loop=True)
-def reel():
-    g = R(31); L = 2.4; y = np.zeros((n(L), 2)); p = [cut('reel', a, b, 300, 6500, rate=.72) for a, b in ((.6, 1.12), (3.6, 4.0), (5.1, 5.58), (2.62, 3.0))]; w = n(.2)
-    for i in range(24): x = p[g.integers(4)]; s = g.integers(0, len(x) - w); add(y, x[s:s + w] / (x[s:s + w].std() + 1e-9) * np.hanning(w), i * n(L) / 24)
-    y = y[:, 0]; t = np.arange(len(y)) / SR; save('reel', level(y * (.7 + .3 * np.cos(2 * np.pi * 27 * t / L)), -29), loop=True)
 def string_snap():
     g = R(33); pack('string_snap', [mix(.4, (burst(g, .05, 1500, 9000, .004), 0, .8), (unit(cut('band', a, a + .22, 220, 8000, den=1.4, rate=1.5)), .002, .9), (unit(filt(g.standard_normal(n(.2)), 'band', [900, 3500], 1) * np.sin(np.linspace(0, np.pi, n(.2))) ** 2), .03, .12)) for a in (9.86, 17.11, 30.8)], -25)
 
@@ -142,34 +106,17 @@ def handcart():
 
 
 # ---------- bazaar ----------
-def sewing(): x = cut('sewing', 37.0, 53.5, 180, 9000, den=1.1); L = match(x, 13.4, .8); save('sewing', level(lap(x, L, .25), -29, -3), loop=True)
 def generator(): x = cut('engine', 8, 18, 45, 2400, 1); L = match(x, 8, .3); save('generator', level(lap(x, L, .25), -27, -3), loop=True)
-def broom(): save('broom', level(lap(cut('broom', 6.42, 17.4, 350, 9000, den=1.3), 10.25, .3), -30, -3), loop=True)
 def clap():
     g = R(51); C = [2.14, 2.85, 3.93, 4.16, 4.38, 5.06, 7.35, 8.02, 8.96, 9.2]; out = []
     for k in range(5): out.append(mix(.4, *[(unit(cut('clap', C[i] - .008, C[i] + .13, 250, 8000, den=1.2, rate=g.uniform(.92, 1.1))), g.uniform(0, .028), g.uniform(.45, 1)) for i in g.choice(10, 4, replace=False)]))
     pack('clap', out, -25)
-def snips():
-    g = R(61); pack('snips', [mix(.75, *[(unit(reson(cut('snip', a, a + .3, 500, 9000, rate=.8), f, .07) + reson(cut('snip', a, a + .3, 500, 9000, rate=.8), f * 1.62, .05) + .5 * cut('snip', a, a + .3, 500, 9000, rate=.8)), .0 + .34 * j, 1 - .1 * j) for j in (0, 1)], (burst(g, .06, 2500, 9000, .006), .29, .25)) for a, f in ((1.0, 1900), (1.72, 2150), (2.52, 1750), (4.74, 2000))], -27)
-def sheet():
-    g = R(63); out = []
-    for k, a in enumerate((8.65, 11.62, 16.44)):
-        t = t_(1.0); y = sum(np.sin(2 * np.pi * f * t * 1 + 1.4 * np.sin(2 * np.pi * (6.5 + k) * t) * f / 400) * np.exp(-t / d) * q for f, d, q in ((92, .3, 1), (163, .25, .8), (241, .2, .7), (377, .16, .45), (590, .12, .3))); out.append(mix(1.05, (unit(y) * np.minimum(1, t / .01), 0, .55), (unit(cut('clank', a, a + .35, 300, 8000, b_=.25)), 0, .5), (unit(cut('slide', .8 + k * 2.7, 1.3 + k * 2.7, 600, 7000, a_=.1, b_=.25)), .3, .2)))
-    pack('sheet', out, -25)
 
 
 # ---------- birds ----------
-def pigeons_up():
-    out = []
-    for k in range(3):
-        g = R(81 + k); y = np.zeros(n(2.4))
-        for i in range(15):  # each dove: its own flap speed, a moment later than the last, soon farther away
-            a = ((3.3, 1.5), (5.85, 1.3), (8.35, 1.4), (18.3, 1.5))[i % 4]; x = unit(cut('wings', a[0], a[0] + a[1], 180, 7000, den=.9, a_=.01, b_=.4, rate=g.uniform(.95, 1.4))); t = np.arange(len(x)) / SR; far = np.minimum(1, t / g.uniform(.6, 1.2)); x = (x * (1 - far) + filt(x, 'low', 1800, 1) * far) * np.exp(-t / g.uniform(.5, 1.0)); put(y, x, g.uniform(0, .4) * (i > 2) + .4 * (i > 11), g.uniform(.4, 1))
-        out.append(fade(y, .002, .4))
-    pack('pigeons_up', out, -22)
 
 
-ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, ball_kick, ball_shot, ball_bounce, ball_wall, cheer, whistle, spade, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, van_open, van_close, handcart, sewing, generator, broom, clap, snips, sheet, pigeons_up]
+ALL = [bite, sip, ball_kick, ball_shot, ball_bounce, ball_wall, cheer, whistle, hoof, saddle, snort, string_snap, load_up, load_down, van_open, van_close, handcart, generator, clap]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY: NOW[0] = f.__name__; f()
 

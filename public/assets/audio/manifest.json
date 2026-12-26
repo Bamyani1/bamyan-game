@@ -318,7 +318,7 @@
 "run_water":{"slot":0.46,"takes":9},
 "sack":{"slot":0.55,"takes":5},
 "saddle":{"slot":1.29,"takes":4},
-"samovar":{"loop":[0.12,12.0],"half":1},
+"samovar":{"loop":[0.12,40.0]},
 "school_bell":{"slot":4.09,"takes":1},
 "scope_up":{"slot":0.31,"takes":3},
 "scuff":{"slot":0.55,"takes":7},

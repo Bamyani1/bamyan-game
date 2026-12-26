@@ -119,11 +119,6 @@ def blows(name, parts, lu, sec, lo, hi, apart=.5, k=1.2, lead=.015):
 def parry(): blows('parry', [('slapsoft', 1.5, 11.7, 4), ('slapsmack', .3, 37, 4)], -21, .22, 180, 8000, .4)
 
 
-# rooms: a small stove, a samovar, guests who talk low (no word can be made out), glasses and plates
-def stove(): bed('stove', 'firesmall', 1, 22, -30, 90, 9000, flat=.3)
-def samovar(): bed('samovar', 'bubbling', 12.3, 12, -32, 120, 1500, kbps=48, flat=.8)
-def guests(): bed('guests', 'murmconst', 3, 30, -29, 130, 1900, kbps=48, flat=.6)
-def dishes(): blows('dishes', [('dishes2', 1, 28, 6), ('dishes1', 1, 17.5, 2)], -27, .5, 300, 9000, 1.2)
 
 
 def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
@@ -164,7 +159,7 @@ def eng_diesel_2(): motor('eng_diesel_2', 'trucklow', 12.5, 18.5, 84, 2520, *LU[
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_magpie, hoopoe, chukar, goat, knock, paddle, boat_bump, parry, stove, samovar, guests, dishes, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
+ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_magpie, hoopoe, chukar, goat, knock, paddle, boat_bump, parry, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
 def finish():
     """manifest and credits"""
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)
