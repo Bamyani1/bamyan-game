@@ -1467,7 +1467,7 @@ export class Rig {
     const v = Math.hypot(this.vx, this.vz) / S,
       way = v > 0.5 ? wrap(Math.atan2(this.vx, this.vz) - h) : 0,
       off = Math.abs(way) < 1.9 ? way : wrap(way + Math.PI),
-      to = Math.max(-1.3, Math.min(1.3, off)) * smooth((v - 2.2) / 0.9) * (this.crouch > 0.5 ? 0 : 1);
+      to = Math.max(-1.3, Math.min(1.3, off)) * smooth((v - 2.8) / 0.7) * (this.crouch > 0.5 ? 0 : 1);
     this.aside += (Math.abs(way) < 0.35 ? -this.aside : to - this.aside) * (1 - Math.exp(-11 * dt));
     if (Math.abs(this.aside) < 0.01) this.aside = 0;
     for (let i = 2; i < A.length; i += 3) A[i] += this.aside;

@@ -23,7 +23,7 @@ interface Turn {
   to: number;
   by: number;
 }
-/** Recorded steps of real people, thirty moments a second, on the game's skeleton. Made by tools/characters/steps.py. */
+/** Steps, thirty moments a second, on the game's skeleton: made ones, and recorded crawling. Built by tools/characters/steps.py. */
 export class Store {
   /** turns of the bones, place of the hips under him, speed (side, ahead, turning), what the moment is known by, feet on the ground */ q: Int16Array;
   h: Int16Array;
@@ -144,7 +144,7 @@ export class Store {
       for (let i = p.from; i < p.to; i++) {
         const a = Math.max(p.from, i - 30),
           b = Math.min(p.to, i + 30);
-        cad[i] = ((pass[b] - pass[a]) * 30) / (b - a);
+        /* sideways the feet close up and part again: nothing passes */ if (Math.abs(V[i * 3]) < 1.5 * Math.abs(V[i * 3 + 1])) cad[i] = ((pass[b] - pass[a]) * 30) / (b - a);
       }
     }
     this.other = j.bones.map((x) => j.bones.indexOf(x.replace(/_([LR])_/, (_, s) => (s === 'L' ? '_R_' : '_L_'))));

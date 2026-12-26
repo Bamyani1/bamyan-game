@@ -1929,7 +1929,7 @@ export class Hero implements PlayerApi {
     if (this.reach.lift) r.carry = this.reach.lift.held;
     else r.carry += ((this.reach.arms ? 1 : 0) - r.carry) * e(9);
     this.knees.step(dt);
-    r.squat = this.riding || this.busy || this.skid.on ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
+    r.squat = this.riding || this.busy || this.skid.on ? 0 : this.knees.x;
     {
       this.reach.stoop(dt, r, down);
       const act =
