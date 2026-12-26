@@ -254,7 +254,7 @@ export function probe() {
     const l = [];
     P.root.traverse((o) => {
       if (!/^gun_/.test(o.name) || !o.visible || !seen(o)) return;
-      o.updateWorldMatrix(true, false);
+      o.updateWorldMatrix(true, !o.userData.ends);
       let e = o.userData.ends;
       if (!e) {
         const inv = new T.Matrix4().copy(o.matrixWorld).invert(),
