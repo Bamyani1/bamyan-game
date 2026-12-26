@@ -5,21 +5,72 @@ import { TOWN } from '../live';
 /** Shops in one row of takenIn (town/material.ts): a point of a house can name no more. */
 const ROW = 1024;
 export class Evening {
-  private by = new Map<number, Fronts>(); /** key: first number and how many */ private held = new Map<number, [number, number]>(); private stop: () => void;
+  private by = new Map<number, Fronts>();
+  /** key: first number and how many */ private held = new Map<number, [number, number]>();
+  private stop: () => void;
   constructor(private g: Game) {
     this.stop = g.world.live.on('shops', (l, key, on) => {
-      if (key === TOWN) { if (on) this.held.set(key, [0, l.length]); else this.held.delete(key); return; }
-      this.by.get(key)?.dispose(); this.by.delete(key); if (on) this.by.set(key, new Fronts(g, l, this.held.get(key)?.[0] ?? -1)); else this.held.delete(key);
+      if (key === TOWN) {
+        if (on) this.held.set(key, [0, l.length]);
+        else this.held.delete(key);
+        return;
+      }
+      this.by.get(key)?.dispose();
+      this.by.delete(key);
+      if (on) this.by.set(key, new Fronts(g, l, this.held.get(key)?.[0] ?? -1));
+      else this.held.delete(key);
     });
   }
   /** Before the shops of a tile are registered: where their numbers begin, -1 if the row is full. Every tile counts its shops from 0, so two tiles would move each other's goods. */
-  take(key: number, n: number): number { let at = 0; for (const [a, m] of [...this.held.values()].sort((p, q) => p[0] - q[0])) { if (a - at >= n) break; at = Math.max(at, a + m); } if (at + n > ROW) return -1; this.held.set(key, [at, n]); return at; }
-  update(dt: number) { for (const f of this.by.values()) f.update(dt); }
+  take(key: number, n: number): number {
+    let at = 0;
+    for (const [a, m] of [...this.held.values()].sort((p, q) => p[0] - q[0])) {
+      if (a - at >= n) break;
+      at = Math.max(at, a + m);
+    }
+    if (at + n > ROW) return -1;
+    this.held.set(key, [at, n]);
+    return at;
+  }
+  update(dt: number) {
+    for (const f of this.by.values()) f.update(dt);
+  }
   /** One shutter and one cover, drawn once while a city of tiles loads; in Bamyan the people of the town have done it. */
-  kit() { const f = new Fronts(this.g, [], -1), k = f.kit(); f.dispose(); return k; }
+  kit() {
+    const f = new Fronts(this.g, [], -1),
+      k = f.kit();
+    f.dispose();
+    return k;
+  }
   /** For tests: rows of shops, and how many of their fronts are down. */
-  get count() { let fronts = 0, down = 0; for (const f of this.by.values()) for (const q of f.list) { fronts++; if (q.k > 0.5) down++; } return { rows: this.by.size, fronts, down }; }
-  dispose() { this.stop(); for (const f of this.by.values()) f.dispose(); this.by.clear(); this.held.clear(); }
+  get count() {
+    let fronts = 0,
+      down = 0;
+    for (const f of this.by.values())
+      for (const q of f.list) {
+        fronts++;
+        if (q.k > 0.5) down++;
+      }
+    return { rows: this.by.size, fronts, down };
+  }
+  dispose() {
+    this.stop();
+    for (const f of this.by.values()) f.dispose();
+    this.by.clear();
+    this.held.clear();
+  }
 }
 /** Writes into the points of one cell where the shops of its tile begin (GOES_IN in town/material.ts reads the number from z and the low bits of w). Below 0: nothing of it moves. */
-export function rebase(e: Uint8Array, base: number) { for (let q = 3; q < e.length; q += 4) { const w = e[q]; if (w < 4) continue; if (base < 0) { e[q - 1] = e[q] = 0; continue; } const n = e[q - 1] + (w & 3) * 256 + base; e[q - 1] = n & 255; e[q] = (w & ~3) | (n >> 8); } }
+export function rebase(e: Uint8Array, base: number) {
+  for (let q = 3; q < e.length; q += 4) {
+    const w = e[q];
+    if (w < 4) continue;
+    if (base < 0) {
+      e[q - 1] = e[q] = 0;
+      continue;
+    }
+    const n = e[q - 1] + (w & 3) * 256 + base;
+    e[q - 1] = n & 255;
+    e[q] = (w & ~3) | (n >> 8);
+  }
+}

@@ -7,7 +7,7 @@ from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter, distance_transform_edt
 DIR, STYLE = sys.argv[1:3]; rng = np.random.default_rng(11)
 # top, side, back, nape: how long. sweep: where the front goes (-1 to his right). up: how far the front stands. curl: radius of the curls. n: strips
-S = {'hero': dict(top=.038, side=.021, back=.027, nape=.012, sweep=-.95, up=.34, curl=0, n=1760, w=.0054, flat=.62),
+S = {'hero': dict(top=.038, side=.021, back=.027, nape=.012, sweep=-.95, up=.34, curl=0, n=1760, w=.0054, flat=.62, whorl=90),
      'h_ali': dict(top=.020, side=.016, back=.016, nape=.008, sweep=.55, up=.10, curl=.003, n=1900, w=.0046, flat=.75, cap=((-.10, -.05, 0, .05, .10, .13), (1.612, 1.630, 1.656, 1.674, 1.690, 1.692))),
      'h_short': dict(top=.034, side=.012, back=.016, nape=.009, sweep=.35, up=.75, curl=0, n=1050, w=.0062),
      'h_curly': dict(top=.05, side=.034, back=.036, nape=.026, sweep=.3, up=.45, curl=.0055, n=640, w=.0098)}[STYLE]
@@ -43,9 +43,13 @@ for q in rest:
     if taken[q]: continue
     i.append(q); taken[hair.query_ball_point(P[q], gap)] = True
 i = np.array(i); p, n = P[i], Nn[i]; k = len(i); f = flow(p.copy(), n); L0 = length(p) * (.75 + .4 * rng.random(k)); back, up, low, front = zone(p); print(k, 'strips, length', np.round(np.percentile(L0, [5, 50, 95]), 3), 'gap', round(float(gap), 4))
+if 'whorl' in S:  # every strip leaves the crown, so the skull showed there: short ones lie across it, a little turned
+    e = np.random.default_rng(5); d = np.linalg.norm((P - CROWN)[:, [0, 2]], axis=1); j = np.where((d > .004) & (d < .022) & (P[:, 1] > CROWN[1] - .02))[0]; j = e.choice(j, min(len(j), S['whorl']), False); r = CROWN - P[j]; r[:, 1] = 0; r = unit(r); r = r * .82 + np.stack([r[:, 2], r[:, 1], -r[:, 0]], -1) * .57; r = unit(r - (r * Nn[j]).sum(1, keepdims=True) * Nn[j])
+    own = np.r_[np.zeros(k), np.ones(len(j))][:, None]; p, n, f = np.r_[p, P[j]], np.r_[n, Nn[j]], np.r_[f, r]; L0 = np.r_[L0, .034 + .012 * e.random(len(j))]; k = len(p); back, up, low, front = zone(p)
+else: own = np.zeros((k, 1))
 lift = (.16 + .2 * rng.random(k)) * S.get('flat', 1) + .35 * front * S['up'] + .10 * up; high = S.get('flat', 1) * (.0016 + .005 * rng.random(k) * sm(.008, .03, L0)) * (1 + .7 * up); rows = 6 if S['curl'] else 4; bend = lambda v: np.interp(np.linspace(0, 1, rows), np.linspace(0, 1, 4), v); line = [p - n * .002]; q = line[0]; dirs = []
 for r in range(1, rows):
-    u = r / (rows - 1); _, j = skin.query(q); nn = unit(N[j] + n * .6); fl = flow(q.copy(), nn) * .55 + f * .45; tilt = lift * (1.25 - 1.5 * u); step = unit(fl * np.cos(tilt)[:, None] + nn * np.sin(tilt)[:, None]); q = q + step * (L0 / (rows - 1))[:, None]
+    u = r / (rows - 1); _, j = skin.query(q); nn = unit(N[j] + n * .6); fl = flow(q.copy(), nn) * .55 * (1 - own) + f * (.45 + .55 * own); tilt = lift * (1.25 - 1.5 * u); step = unit(fl * np.cos(tilt)[:, None] + nn * np.sin(tilt)[:, None]); q = q + step * (L0 / (rows - 1))[:, None]
     dist, j = skin.query(q); s = ((q - V[j]) * N[j]).sum(1); need = high * (.35 + .65 * np.sin(u * 2.6)); q = q + N[j] * np.maximum(0, need - s)[:, None]; line.append(q); dirs.append(step)
 line = np.stack(line, 1)
 # locks: tips that stand together lean to each other

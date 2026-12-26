@@ -1,0 +1,53 @@
+import type { Pair } from '../../../../core/read';
+import type { Said } from '../../../run';
+import { B, MATE, N, TAKEN, type Line } from '../../words';
+const L = MATE.name,
+  E = TAKEN.name;
+/** At the door of the brothers. */
+export const TAKE = {
+  hands: [B, 'Careful with his hands.', '', 2.4],
+  spelled: [E, 'You have spelled my name wrong on your list.', '', 3.4],
+  not: [B, "Not that one. He's from here.", '', 2.8],
+  who: [N, '... Qader?', '', 2.2],
+  roof: [B, 'Go home, Jan. How is your roof?', '', 3.2],
+  key: [E, 'Jan. The key to the storeroom is under the step. He will be angry.', '', 4.6],
+  wolf: [N, 'Gorgak!', '', 1.6],
+} satisfies Record<string, Line>;
+/** By the fire, afterwards. */
+export const AFTER = {
+  locked: [L, 'He locked me in. He made tea, he said "fetch the sugar", and he locked me in.', '', 5.6],
+  who: [L, 'Did you see who led them?', '', 2.4],
+  dark: [N, 'It was dark.', '', 2.2],
+  see: [L, "He can't see a thing without these.", '', 3],
+  bring: [N, "Then we'll bring them to him.", '', 3],
+} satisfies Record<string, Line>;
+export const LATER = 'Eleven nights later';
+export type Goal = [what: Pair, how: Pair, nudge?: Said];
+export const NEAR: Pair = ["Go back to the brothers' house", ''];
+export const GOAL = {
+  glasses: [
+    [`Pick up ${E}'s glasses`, ''],
+    ['They fell in the dust before the house', ''],
+    [N, 'His glasses.', ''],
+  ],
+  key: [
+    ['Find the key to the storeroom', ''],
+    ['It is under the step of the storeroom door', ''],
+    [N, 'Under the step, he said.', ''],
+  ],
+  open: [
+    ['Open the storeroom', ''],
+    ['Somebody is knocking from inside', ''],
+  ],
+  mate: [
+    [`Go to ${L}`, ''],
+    ['He ran after the truck', ''],
+    [N, "He won't catch it.", ''],
+  ],
+} satisfies Record<string, Goal>;
+export const LABEL = {
+  glasses: ['Pick up the glasses', ''],
+  key: ['Look under the step', ''],
+  open: ['Unlock the door', ''],
+  mate: [L, ''],
+} satisfies Record<string, Pair>;
