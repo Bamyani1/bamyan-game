@@ -17,6 +17,7 @@ import {
   OVER,
   PILLAR,
   ROUND,
+  STEP,
   TO_BANK,
   TO_NOOK,
   TO_WEST,
@@ -82,7 +83,7 @@ export const wake: Step = {
       D = n.dog,
       spot = on(m, { x: h.x + 2.2, z: h.z + 1.8 }),
       valley = new Valley(m),
-      set = new YardRadio(m, on(m, { x: h.x + 3.3, z: h.z + 2.9 }));
+      set = new YardRadio(m, V(h.x + STEP.x, h.y, h.z + STEP.z));
     D.place(spot.x, spot.z, Math.atan2(h.x - spot.x, h.z - spot.z));
     void D.stay(spot.x, spot.z, undefined, 'sit');
     g.audio.music(null);
