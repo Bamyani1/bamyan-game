@@ -225,7 +225,10 @@ async function careless(o) {
       habits: o.habits.filter(has),
       t: S ? Math.round(now() - S.t0) : 0,
     });
-    if (!/\w{3}/.test(e.reason) || /went wrong with the story/.test(e.reason)) find('FAIL', `lost without a reason: "${e.reason}"`);
+    if (!/\w{3}/.test(e.reason) || /went wrong with the story/.test(e.reason)) {
+      find('FAIL', `lost without a reason: "${e.reason}"`);
+      return end('broken');
+    }
     failT = now();
     kill = null;
     act = null;
@@ -393,7 +396,7 @@ async function careless(o) {
       find('FAIL', `the step neither ends nor is lost in ${Math.round(S.secs)} s`);
       return end('no end');
     }
-    if (o.alone && T - (C.t0 ??= T) > 120 && (!S || S.still < 60)) return end('time');
+    if (o.alone && T - (C.t0 ??= T) > 120 && (!S || S.still < 15)) return end('time');
   };
   requestAnimationFrame(watch);
   C.hook = () => {
