@@ -46,45 +46,60 @@ export interface Felt {
 /** actors/moods.ts puts itself in here; without it a face is the everyday one. */
 export const feeling: { of: ((r: Rig, dt: number) => Felt | null) | null } = { of: null };
 const joints = new WeakMap<object, Int16Array>(),
-  sum = new Float32Array(6);
-function show(r: Rig, f: Felt, H: THREE.Quaternion, back: THREE.Quaternion, blink: number, skew: number) {
+  sum = new Float32Array(ROW * 6),
+  loud = new Float32Array(ROW * 6);
+function show(r: Rig, f: Felt, H: THREE.Quaternion, blink: number, skew: number) {
   const F = r.def.face!,
     { mp, mq } = r,
-    T = table();
+    T = table(),
+    n = f.w.length;
   let J = joints.get(F);
   if (!J) {
     const at = (n: string) => r.def.bones.findIndex((b) => b.name === 'Bip01_' + n);
     joints.set(F, (J = Int16Array.from([...SIDE.map((n) => at('L' + n)), ...SIDE.map((n) => at('R' + n)), ...MIDDLE.map(at)])));
   }
-  const mouth = 1 - 0.6 * Math.min(1, r.talk);
+  sum.fill(0);
+  loud.fill(0);
+  for (let k = 0; k < n; k++) {
+    if (Math.abs(f.w[k]) < 0.001) continue;
+    const a = f.w[k] * UNIT[k] * 1e-6,
+      o = k * ROW * 6,
+      to = k === n - 1 ? loud : sum;
+    for (let c = 0; c < to.length; c++) to[c] += T[o + c] * a;
+  }
+  /* what he says needs his mouth too; a shout is made of it */
+  const mouth = 1 - 0.6 * Math.min(1, r.talk),
+    { x: hx, y: hy, z: hz, w: hw } = H;
   for (let j = 0; j < J.length; j++) {
     const i = J[j],
-      right = j >= SIDE.length && j < 2 * SIDE.length,
-      row = j < SIDE.length ? j : j - SIDE.length;
+      s = j >= SIDE.length && j < 2 * SIDE.length ? -1 : 1,
+      row = j < SIDE.length ? j : j - SIDE.length,
+      o = row * 6,
+      m = row < MOUTH || row === SIDE.length || row === SIDE.length + 1 ? 1 : mouth,
+      g = (row < 2 ? 1 - blink : row < SIDE.length ? 1 + s * skew : 1) * (row ? 1 : F.lid / JAN);
     if (i < 0) continue;
-    sum.fill(0);
-    for (let k = 0; k < f.w.length; k++) {
-      if (f.w[k] < 0.001 && f.w[k] > -0.001) continue;
-      const a = f.w[k] * UNIT[k] * 1e-6 * (k === f.w.length - 1 || row < MOUTH || (row >= SIDE.length && row < SIDE.length + 2) ? 1 : mouth),
-        o = (k * ROW + row) * 6;
-      for (let c = 0; c < 6; c++) sum[c] += T[o + c] * a;
-    }
-    let s = right ? -1 : 1,
-      g = row < 2 ? 1 - blink : row < SIDE.length ? 1 + s * skew : 1;
-    if (row === 0) g *= F.lid / JAN;
-    va.set(sum[0] * s, sum[1], sum[2])
-      .multiplyScalar(F.size * g)
+    const v = (c: number) => (sum[o + c] * m + loud[o + c]) * g;
+    va.set(v(0) * s, v(1), v(2))
+      .multiplyScalar(F.size)
       .applyQuaternion(H);
     mp[i * 3] += va.x;
     mp[i * 3 + 1] += va.y;
     mp[i * 3 + 2] += va.z;
-    va.set(sum[3], sum[4] * s, sum[5] * s);
-    const a = (va.length() / 0.02) * g;
-    if (a < 1e-4) continue;
-    qa.setFromAxisAngle(va.normalize(), a).premultiply(H).multiply(back);
-    qb.fromArray(mq, i * 4)
-      .premultiply(qa)
-      .toArray(mq, i * 4);
+    // a small turn in the space of the head: half its angle along the turned axis
+    const x = v(3) * 25,
+      y = v(4) * s * 25,
+      z = v(5) * s * 25,
+      l = x * x + y * y + z * z;
+    if (l < 1e-9) continue;
+    const tx = 2 * (hy * z - hz * y),
+      ty = 2 * (hz * x - hx * z),
+      tz = 2 * (hx * y - hy * x);
+    qa.set(x + hw * tx + hy * tz - hz * ty, y + hw * ty + hz * tx - hx * tz, z + hw * tz + hx * ty - hy * tx, Math.sqrt(Math.max(0, 1 - l)));
+    qb.set(mq[i * 4], mq[i * 4 + 1], mq[i * 4 + 2], mq[i * 4 + 3]).premultiply(qa);
+    mq[i * 4] = qb.x;
+    mq[i * 4 + 1] = qb.y;
+    mq[i * 4 + 2] = qb.z;
+    mq[i * 4 + 3] = qb.w;
   }
 }
 /** Eyelids, eyes, jaw, lips and brows on top of the pose. What he feels comes from `vital.face`. */
@@ -240,7 +255,7 @@ export function live(r: Rig, dt: number) {
     mp[k + 1] += va.y;
     mp[k + 2] += va.z;
   }
-  if (f) show(r, f, H, qc.copy(H).invert(), b, 0.09 * Math.sin(r.root.id * 2.4));
+  if (f) show(r, f, H, b, 0.05 * Math.sin(r.root.id * 2.4));
 }
 /** Lasting differences of a face; cheap enough for everybody. */
 export function mould(r: Rig) {
