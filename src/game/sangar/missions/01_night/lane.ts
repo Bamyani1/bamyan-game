@@ -279,7 +279,12 @@ export const gate: Step = {
     n.eyes.hot = n.eyes.ear = 0;
     if (!gun(m)) arm(m);
     combat(g).calm(2);
-    /* it begins to rest beside him, and what it saw before he could act doesn't count */ Object.assign(lamp, { t: RESTS, yaw: LAMP.base - LAMP.swing, ear: 0, rest: 2 });
+    /* it begins to rest beside him, and what it saw before he could act doesn't count */ Object.assign(lamp, {
+      t: RESTS,
+      yaw: LAMP.base - LAMP.swing,
+      ear: 0,
+      rest: 2,
+    });
     for (const k of l.men) k.s.rest(false);
     goal(m, SAY.lamp);
     /* the two men, their truck and its lamp: what the goal speaks of */ show(m, lamp.lens);
@@ -291,7 +296,10 @@ export const gate: Step = {
       when: () => g.time > from && calm() && !lamp.cut && near(m, LANE, 9),
       done: () => (gun(m)?.shots ?? 1) > 0 || (drawn() && W.k > 0.9),
     });
-    m.teach('lean', KEYS.lean, { when: () => calm() && drawn() && !lamp.cut && near(m, LANE, 7), done: () => Math.abs((P as unknown as Hero).lean) > 0.1 });
+    m.teach('lean', KEYS.lean, {
+      when: () => g.time > from && calm() && drawn() && !lamp.cut && near(m, LANE, 7),
+      done: () => Math.abs((P as unknown as Hero).lean) > 0.1,
+    });
     m.teach('behind', KEYS.behind, {
       when: () => calm() && l.men.some((k) => !k.down && back(k, P.position) && near(m, k.pos, 9)),
       done: () => P.crouching && l.men.some((k) => near(m, k.pos, 4)),
