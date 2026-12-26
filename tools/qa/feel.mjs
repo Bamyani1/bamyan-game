@@ -2,6 +2,9 @@
 // node tools/qa/feel.mjs [load walk dusk drive area fight | practice night thursday foladi kakrak zohak amir fields autumn snow] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; amir: after the road trip, from the minivans at the lakes up the road; fields, autumn: past the fields to Sayedabad in summer and in autumn; snow: through the bazaar on a winter day while it snows; buggy: the drive through the bazaar in it; low, high: 38 m over the bazaar and 420 m over the valley in the small plane; occupied: the walk in the occupied town; latif, roof: across the bazaar at night and the fight in Latif's Roof, played by the bot of sangar.mjs; wolf, nowolf: Gorgak a metre before the lens and the same view without him, only in a build that shows window.__wolf)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
 //   battle            can the computer hold a big gun fight? 100 people below Shahr-e Gholghola, alone and with 10, 20 and 30 men who shoot (four scenes, about 4 minutes); people100, battle10, battle20, battle30: one of them; bazaar20: 20 men and 100 people in the bazaar
 //   race/race         45 seconds of one step of a chapter two mission (mission/step), played by its bot from chapter2.mjs
+//   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
+//   --twice           every scene twice, and which numbers of the two are more than a tenth apart
+//   --look            a picture every 5 seconds: to see what was measured, never while measuring
 //   --out dir         raw frames of every scene, default work/feel
 //   --save file.json  the summary, to compare a later version with
 //   --against file    prints the change against an earlier summary
@@ -14,10 +17,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { pathToFileURL } from 'url';
 import { build, preview } from 'vite';
 import { execFile, execFileSync } from 'child_process';
 process.env.QUIET_OK = '1';
-process.env.LONG ??= '15';
+process.env.LONG ??= process.argv.some((a) => /^s\d\d_/.test(a)) ? '40' : '15';
 const { launch, alone } = await import('./browser.mjs');
 const { bots } = await import('./chapter2.mjs');
 const ROOT = path.resolve(import.meta.dirname, '../..'),
@@ -57,10 +61,11 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
     roof: 'mission=s02_latif&step=5',
     practice: 'range=ak&t=10',
   },
+  /* a mission of Sangar, whole or one step */ tale = (s) => /^s\d\d_[a-z]+(\/[a-z_]+)?$/.test(s),
   own = (s) => s in BATTLE || s in FLY || s in START || s === 'wolf' || s === 'nowolf',
   pick = av.flatMap((a, i) =>
     /* the value of an option is no scene */ !/^--(build|versus|bots|against|secs|out|save)$/.test(av[i - 1] ?? '') &&
-    (a === 'battle' || ALL.includes(a) || a in MORE || a in HOURS || a === 'buggy' || own(a) || /^[a-z]+\/[a-z]+$/.test(a))
+    (a === 'battle' || ALL.includes(a) || a in MORE || a in HOURS || a === 'buggy' || own(a) || tale(a) || /^[a-z]+\/[a-z]+$/.test(a))
       ? a === 'battle'
         ? ['people100', 'battle10', 'battle20', 'battle30']
         : [a]
@@ -89,7 +94,9 @@ function recorder() {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const R = (window.__rec = { on: false, f: [], gpuOk: false }),
-    n = { link: 0, tex: 0, buf: 0 };
+    n = { link: 0, tex: 0, buf: 0, who: [] },
+    /* what was sent, by name or size */ note = (w) => n.who.length < 14 && n.who.push(w),
+    names = new WeakMap();
   let gl = null,
     ext = null,
     cur = null;
@@ -103,7 +110,17 @@ function recorder() {
         return o.apply(this, a);
       };
     };
-  count('linkProgram', () => n.link++);
+  count('shaderSource', ([o, t]) => names.set(o, ['NAME', 'TYPE'].map((k) => t.match(new RegExp(`#define SHADER_${k} (\\S+)`))?.[1]).find(Boolean) ?? 'own'));
+  count('attachShader', ([p, o]) => names.set(p, names.get(o)));
+  count('linkProgram', ([p]) => {
+    n.link++;
+    note('shader ' + names.get(p));
+  });
+  const picture = (a) => {
+    const o = a.find((x) => x && typeof x === 'object'),
+      w = o?.src?.split('/').pop().slice(0, 40) ?? (o?.width ? `${o.width}x${o.height}` : o?.byteLength ? `${Math.round(o.byteLength / 1024)} KB` : '');
+    if ((o?.width ?? 0) * (o?.height ?? 0) > 6e4 || (o?.byteLength ?? 0) > 6e4) note('picture ' + w);
+  };
   for (const k of [
     'texImage2D',
     'texSubImage2D',
@@ -114,9 +131,14 @@ function recorder() {
     'compressedTexSubImage2D',
     'generateMipmap',
   ])
-    count(k, () => n.tex++);
+    count(k, (a) => {
+      n.tex++;
+      picture(a);
+    });
   count('bufferData', (a) => {
-    n.buf += typeof a[1] === 'number' ? a[1] : (a[1]?.byteLength ?? 0);
+    const b = typeof a[1] === 'number' ? a[1] : (a[1]?.byteLength ?? 0);
+    n.buf += b;
+    if (b > 2e5) note(`shape ${Math.round(b / 1024)} KB`);
   });
   count('bufferSubData', (a) => {
     n.buf += a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : (a[2]?.byteLength ?? 0);
@@ -162,6 +184,7 @@ function recorder() {
       const f = { t, dt: t - last };
       last = t;
       n.link = n.tex = n.buf = 0;
+      n.who = [];
       cur = f;
       let q = null;
       if (ext && !g.engine.chip && wait.length < 8) {
@@ -197,6 +220,13 @@ function recorder() {
         qz: c.quaternion.z,
         qw: c.quaternion.w,
       });
+      if (n.who.length) f.who = n.who;
+      if (R.tale) {
+        const r = g.missions.run;
+        f.step = !r || r.mission.id !== R.tale ? '-' : r.over ? 'end' : r.mission.steps[r.step].id;
+        f.hid = +(document.querySelector('.b-fade')?.style.opacity || 0) > 0.95 || g.ui.blocking;
+        f.scene = !!document.querySelector('.b-lb');
+      }
       R.f.push(f);
     });
   R.long = [];
@@ -551,9 +581,17 @@ const why = (f, prev) => {
   if (p.buf > 1.5e6) w.push(`${r1(p.buf / 1e6)} MB of shapes just before`);
   if (Math.max(f.cpu, p.cpu) > 14) w.push(`${r1(Math.max(f.cpu, p.cpu))} ms of script`);
   if (Math.max(f.gpu ?? 0, p.gpu ?? 0) > 16) w.push(`${r1(Math.max(f.gpu ?? 0, p.gpu ?? 0))} ms on the chip`);
+  const who = [...(f.who ?? []), ...(p === f ? [] : (p.who ?? []))];
+  if (w.length && who.length)
+    w.push(
+      `(${Object.entries(who.reduce((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {}))
+        .map(([k, c]) => (c > 1 ? c + ' ' : '') + k)
+        .slice(0, 8)
+        .join('; ')})`,
+    );
   return w.join(', ') || 'between two frames (worker, memory, other programs)';
 };
-function sum(f, long) {
+function sum(f, long, t0 = f[0]?.t) {
   const dt = f.map((x) => x.dt),
     a = [...dt].sort((x, y) => y - x),
     secs = dt.reduce((s, x) => s + x, 0) / 1000,
@@ -563,7 +601,7 @@ function sum(f, long) {
     .filter((o) => o.x.dt > 25)
     .sort((o, k) => k.x.dt - o.x.dt)
     .slice(0, 12)
-    .map(({ x, p }) => ({ ms: r1(x.dt), at: [Math.round(x.x), Math.round(x.z)], s: r1((x.t - f[0].t) / 1000), why: why(x, p) }));
+    .map(({ x, p }) => ({ ms: r1(x.dt), at: [Math.round(x.x), Math.round(x.z)], s: r1((x.t - t0) / 1000), why: why(x, p) }));
   return {
     secs: r1(secs),
     fps: r1(f.length / secs),
@@ -572,6 +610,7 @@ function sum(f, long) {
     late: dt.filter((x) => x > 25).length,
     over50: dt.filter((x) => x > 50).length,
     over100: dt.filter((x) => x > 100).length,
+    n: f.length,
     cpu: stat(f.map((x) => x.cpu)),
     gpu: stat(f.filter((x) => x.gpu).map((x) => x.gpu)),
     calls: stat(f.map((x) => x.calls)),
@@ -582,6 +621,22 @@ function sum(f, long) {
     slow,
   };
 }
+
+/** The robot of a mission of Sangar: the one of missions.mjs with the mission's own bot.mjs. It turns his head like a hand on a mouse, and its own steps are no pictures. */
+async function robot(id) {
+  const at = opt('--bots', ROOT),
+    src = fs.readFileSync(path.join(at, 'tools/qa/missions.mjs'), 'utf8'),
+    part = (n) => src.match(new RegExp(`^(?:async )?function ${n}\\(\\) \\{[\\s\\S]*?^\\}`, 'm'))[0],
+    own = await import(pathToFileURL(path.join(at, 'src/game/sangar/missions', id.slice(1), 'bot.mjs')).href),
+    soft = (s) => s.replace(/\b(?:P\.camera|c)\.yaw = ([^;]+);/g, 'window.__turn("yaw", $1);').replace(/\bc\.pitch = ([^;]+);/g, 'window.__turn("pitch", $1);'),
+    turn = `window.__turn = (k, to) => { const c = __game.player.camera, d = Math.atan2(Math.sin(to - c[k]), Math.cos(to - c[k])); c[k] += Math.max(-0.09, Math.min(0.09, d * 0.13)); };`,
+    auto = soft(part('autopilot'))
+      .replaceAll('requestAnimationFrame', '__raf')
+      .replace(/await import\('[^']*route\.ts'\)/, '{ DIGY: 0, line: [] }');
+  return `(() => { ${turn} (${part('inject')})(); (${soft(own.bots.toString())})(); void (${auto})(); })()`;
+}
+const line = (k, o) =>
+  `  ${k.padEnd(9)} ${String(o.secs).padStart(6)} s ${String(o.fps).padStart(5)} fps, over 25 ms ${String(r1((100 * o.late) / Math.max(1, o.n))).padStart(4)} %, over 50 ms ${String(o.over50).padStart(3)}, longest ${String(o.frame.max).padStart(6)} ms, chip ${o.gpu.mid}/${o.gpu.p99}, script ${o.cpu.mid}/${o.cpu.p99}, size ${o.scale} % (least ${o.minScale}), ${o.calls.mid} calls, ${o.tris} M triangles`;
 
 /** What macOS notes down: how long every program has kept the graphics chip busy, in ms. The chip times above also hold the waiting. */
 const chip = () =>
@@ -702,6 +757,109 @@ function blame(prof, f) {
   };
 }
 
+/** A mission of Sangar from the title to its end, or one step of it; every picture is written down with its step. */
+async function story(p, id, only, sid) {
+  const file = (x) => path.join(OUT, sid.replace('/', '-') + x),
+    cdp = PROFILE ? await p.context().newCDPSession(p) : null;
+  await p.evaluate(await robot(id));
+  await p.evaluate((id) => {
+    __rec.tale = id;
+    __game.on('mission:pass', (e) => e.id === id && (__rec.passed = performance.now()));
+  }, id);
+  if (cdp) {
+    await cdp.send('Profiler.enable');
+    await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
+    await cdp.send('Profiler.start');
+  }
+  const chipEnd = await chipLog(),
+    page0 = await p.evaluate(() => {
+      __rec.on = true;
+      return performance.now();
+    });
+  if (only)
+    await p.evaluate(
+      ([id, k]) =>
+        __game.missions.start(
+          id,
+          __game.missions.tale.steps(id).findIndex((q) => q.id === k),
+        ),
+      [id, only],
+    );
+  else await p.click('[data-id=sangar]');
+  const t0 = Date.now(),
+    most = Math.min(SECS === 99 ? 600 : SECS, 900) * 1000;
+  let end = false,
+    n = 0;
+  while (!end && Date.now() - t0 < most) {
+    await p.waitForTimeout(has('--look') ? 5000 : 1000);
+    if (has('--look')) await p.screenshot({ path: file(`-${String(++n).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 60, scale: 'css' });
+    end = await p.evaluate(
+      ([id, only]) => {
+        const r = __game.missions.run,
+          k = r && !r.over && r.mission.id === id ? r.mission.steps[r.step].id : '';
+        if (k) __rec.seen = k;
+        return (__rec.passed && performance.now() - __rec.passed > 4000) || (only && __rec.seen && (k ? k !== only : false));
+      },
+      [id, only],
+    );
+  }
+  const use = await chipEnd(),
+    got = await p.evaluate(() => {
+      __rec.on = false;
+      const A = __bot.auto;
+      A.on = false;
+      return { f: __rec.f.slice(2), long: __rec.long, gpu: __rec.gpuOk, passed: !!__rec.passed, fails: A.fails, tele: A.tele, err: A.err, at: __bot.step() };
+    });
+  fs.writeFileSync(file('.json'), JSON.stringify(got.f));
+  fs.writeFileSync(file('-chip.json'), JSON.stringify(use));
+  if (cdp) {
+    const { profile } = await cdp.send('Profiler.stop');
+    fs.writeFileSync(file('.cpuprofile'), JSON.stringify(profile));
+    fs.writeFileSync(file('-blame.json'), JSON.stringify(blame(profile, { frames: got.f, clock: { page: page0, prof: profile.startTime } }), null, 1));
+  }
+  const open = got.f.filter((x) => !x.hid && x.step !== '-'),
+    T = got.f[0].t,
+    o = sum(open, got.long, T),
+    others = {},
+    all = use.reduce((n, x) => n + x.ms, 0);
+  for (const x of use) for (const [k, v] of x.rest) others[k.split(', ')[1]] = (others[k.split(', ')[1]] ?? 0) + (100 * v) / all;
+  o.others = Object.entries(others)
+    .filter(([, v]) => v > 0.5)
+    .map(([k, v]) => `${k} ${Math.round(v)} %`)
+    .join(', ');
+  o.passed = got.passed;
+  o.fails = got.fails;
+  o.helped = got.tele.length;
+  o.steps = Object.fromEntries(
+    [...new Set(open.map((x) => x.step))].map((k) => [
+      k,
+      sum(
+        open.filter((x) => x.step === k),
+        [],
+        T,
+      ),
+    ]),
+  );
+  const dark = got.f.filter((x) => x.hid);
+  o.dark = { longest: r1(Math.max(0, ...dark.map((x) => x.dt))), over50: dark.filter((x) => x.dt > 50).length };
+  console.log(
+    `\n${sid}: ${only ? 'stopped at ' + got.at : got.passed ? 'played to the end' : 'NOT played to the end, stopped at ' + got.at}, lost ${got.fails.length} times, helped ${got.tele.length} times${got.err ? ', robot: ' + got.err : ''}${o.others ? '; other programs on the chip: ' + o.others : ''}; chip ${got.gpu ? 'measured' : 'NOT measured here'}; milliseconds are middle/worst 1 %`,
+  );
+  for (const [k, v] of Object.entries(o.steps)) console.log(line(k, v));
+  console.log(line('all', o) + `\n  behind the black picture: ${o.dark.over50} over 50 ms, longest ${o.dark.longest} ms`);
+  const halts = open.map((x) => [x, got.f[got.f.indexOf(x) - 1]]).filter(([x]) => x.dt > 50);
+  o.halts = halts.map(([x, q]) => ({
+    step: x.step,
+    s: r1((x.t - T) / 1000),
+    ms: r1(x.dt),
+    at: [Math.round(x.x), Math.round(x.z)],
+    scene: x.scene,
+    why: why(x, q),
+  }));
+  for (const h of o.halts) console.log(`  ${String(h.ms).padStart(6)} ms ${h.step} at ${h.s} s (${h.at})${h.scene ? ' in a scene' : ''}: ${h.why}`);
+  return o;
+}
+
 const res = {
   when: new Date().toISOString().slice(0, 16),
   power: process.platform === 'darwin' ? (execFileSync('pmset', ['-g', 'batt'], { encoding: 'utf8' }).match(/'(.*)'/)?.[1] ?? '') : '',
@@ -721,7 +879,12 @@ try {
           [s, url, 'new2'],
           [s, older.resolvedUrls.local[0].replace(/\/$/, ''), 'old2'],
         ]
-      : [[s, url, '']],
+      : has('--twice')
+        ? [
+            [s, url, '.1'],
+            [s, url, '.2'],
+          ]
+        : [[s, url, '']],
   )) {
     const sid = s + tag;
     const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2 }),
@@ -745,7 +908,7 @@ try {
       });
     });
     const t0 = Date.now();
-    await p.goto(base + (s === 'load' ? '/' : s.includes('/') ? '/?qa' : '/?qa&' + (START[s] ?? 't=10')));
+    await p.goto(base + (s === 'load' || (tale(s) && !s.includes('/')) ? '/' : tale(s) ? '/?qa' : s.includes('/') ? '/?qa' : '/?qa&' + (START[s] ?? 't=10')));
     await p.waitForFunction('window.__ready', null, { timeout: 150000 });
     const ready = (Date.now() - t0) / 1000;
     if (s === 'load') {
@@ -769,6 +932,14 @@ try {
       res.scenes[sid] = { ready: r1(ready), newGame: r1(start), MB: r1(freeze), first6s: sum(f, []) };
       fs.writeFileSync(path.join(OUT, sid + '.json'), JSON.stringify(f));
       console.log(sid, JSON.stringify({ ready: r1(ready), newGame: r1(start), MB: r1(freeze) }));
+      if (bad.size) console.log('  errors:', [...bad].slice(0, 5));
+      await ctx.close();
+      continue;
+    }
+    if (tale(s)) {
+      const [id, only] = s.split('/'),
+        o = (res.scenes[sid] = await story(p, id, only, sid));
+      o.ready = r1(ready);
       if (bad.size) console.log('  errors:', [...bad].slice(0, 5));
       await ctx.close();
       continue;
@@ -990,11 +1161,41 @@ try {
   await older?.close();
   free();
 }
+/** Two runs of one version: which numbers can't be trusted to a tenth. */
+if (has('--twice'))
+  for (const s of scenes) {
+    const [a, b] = ['.1', '.2'].map((t) => res.scenes[s + t]),
+      of = (o) => ({
+        fps: o.fps,
+        'over 25 ms': o.late,
+        'over 50 ms': o.over50,
+        longest: o.frame.max,
+        chip: o.gpu.mid,
+        'chip worst': o.gpu.p99,
+        script: o.cpu.mid,
+        'script worst': o.cpu.p99,
+        size: o.scale,
+      });
+    for (const [k, x] of Object.entries(a?.steps ?? (a?.frame ? { [s]: a } : {}))) {
+      const y = b?.steps ? b.steps[k] : b;
+      if (!y) continue;
+      const v = of(y),
+        off = Object.entries(of(x)).filter(([n, u]) => Math.abs(u - v[n]) > 0.1 * Math.max(u, v[n]));
+      console.log(`${k}: ` + (off.length ? 'more than a tenth apart: ' + off.map(([n, u]) => `${n} ${u} and ${v[n]}`).join(', ') : 'both runs within a tenth'));
+    }
+  }
 if (VS) {
   console.log('\nold and new, each played twice');
   const mid = (a, b, f) => r1((f(a) + f(b)) / 2);
-  for (const s of scenes) {
-    const [o1, n1, n2, o2] = ['old1', 'new1', 'new2', 'old2'].map((t) => res.scenes[s + t]);
+  const pairs = scenes.flatMap((s) => {
+    const four = ['old1', 'new1', 'new2', 'old2'].map((t) => res.scenes[s + t]);
+    return four[0].steps
+      ? Object.keys(four[0].steps)
+          .filter((k) => four.every((o) => o.steps[k]))
+          .map((k) => [s + '/' + k, ...four.map((o) => o.steps[k])])
+      : [[s, ...four]];
+  });
+  for (const [s, o1, n1, n2, o2] of pairs) {
     const row = (name, f) => `${name} ${mid(o1, o2, f)} -> ${mid(n1, n2, f)}`;
     console.log(
       `${s}: ` +
@@ -1011,7 +1212,7 @@ if (VS) {
               row('script p99', (x) => x.cpu.p99),
               row('chip', (x) => x.gpu.mid),
               row('chip p99', (x) => x.gpu.p99),
-              row('chip busy a picture', (x) => x.busy),
+              ...(o1.busy === undefined ? [] : [row('chip busy a picture', (x) => x.busy)]),
             ]
         ).join(', '),
     );
