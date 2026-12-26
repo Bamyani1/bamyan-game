@@ -226,6 +226,8 @@ export const fire: Step = {
     o.visible = true;
     const his = () => l.position.clone().add(V(Math.sin(l.yaw) * 0.32, 1.12, Math.cos(l.yaw) * 0.32));
     await m.guard(reach(P, { how: 'give', at: his, thing: o, to: l }));
+    /* no longer in one hand, as the grasp left them: both hands turn them */ l.held = null;
+    o.matrixAutoUpdate = true;
     l.root.add(o);
     let t = 0;
     l.act = (r: Rig, dt: number) => turns(r, o, (t += dt));

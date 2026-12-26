@@ -189,7 +189,7 @@ export function turns(r: Rig, o: THREE.Object3D, t: number) {
     const s = i ? -1 : 1;
     P.w = 1;
     P.dir = 1;
-    P.p.set(s * 0.085, o.position.y - 0.012, o.position.z - 0.02);
+    P.p.set(s * 0.062, o.position.y - 0.012, o.position.z - 0.02);
     P.f.set(-s * 0.45, 0.1, 0.85).normalize();
     P.n.set(-s * 0.85, 0.45, 0).normalize();
     P.grip = 0.55;
