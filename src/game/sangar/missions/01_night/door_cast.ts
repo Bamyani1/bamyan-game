@@ -241,7 +241,7 @@ export class Low {
     P.limit = 0.55;
     P.crouching = true;
     P.pose = (r) => this.pose(r);
-    this.props(true, 0.12);
+    this.props(true, 0.05);
     m.each((dt) => this.step(dt), true);
     m.after(() => this.end());
   }
@@ -250,7 +250,7 @@ export class Low {
     const P = this.P,
       v = Math.hypot(P.velocity.x, P.velocity.z);
     P.crouching = true;
-    this.rest = v > 0.08 ? 0 : this.rest + dt;
+    this.rest = v > 0.1 && P.state === 'foot' ? 0 : this.rest + dt;
     this.props(this.rest > 0.45, 0.45);
   }
   /** Stretches a hand out for something on the ground. It comes along if it is a `thing`. */
@@ -283,7 +283,7 @@ export class Low {
   }
   private props(up: boolean, fade: number) {
     const r = this.P.rig;
-    if (!r || up === this.up) return;
+    if (!r || (up === this.up && (!up || r.playing('getup_front')))) return;
     this.up = up;
     if (up) void r.play('getup_front', { from: HALF, speed: 0.0001, hold: true, fade });
     else r.stop(undefined, fade);
@@ -297,7 +297,7 @@ export class Low {
         z = this.at.z - P.position.z,
         a = Math.atan2(x, z) - P.yaw;
       r.lookYaw = Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a))));
-      r.lookPitch = 0.55;
+      r.lookPitch = 0.5;
     }
     if (!this.to) return;
     const q = r.palms[1],

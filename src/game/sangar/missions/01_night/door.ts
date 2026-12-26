@@ -161,6 +161,8 @@ async function struck(m: Run, c: Cast) {
     dismiss(m, k.n);
     g.ui.unmark(k.id);
   }
+  /* out of the picture, on his other side */ const f = facing(P.position, d);
+  night(m).dog.place(P.position.x + Math.sin(f) * 0.3 + Math.cos(f) * 2.7, P.position.z + Math.cos(f) * 0.3 - Math.sin(f) * 2.7, f);
   /* a boot on the rifle */ soon(m, 0.9, () => {
     const l = facing(P.position, d),
       q = (gun as { position: THREE_V } | null)?.position ?? { x: P.position.x + Math.sin(l + 1.1) * 1.3, z: P.position.z + Math.cos(l + 1.1) * 1.3 };
@@ -181,15 +183,16 @@ async function struck(m: Run, c: Cast) {
       const e = q();
       return m.shot(() => V(e.x, e.y, e.z), facing(who.position, P.position), o);
     },
+    head = () => P.rig?.bone('Head', V()) ?? P.position,
     ground = (): CameraShot => {
       const y = facing(P.position, qa.position),
         r = P.position,
         s = Math.sin(y),
         k = Math.cos(y);
       return {
-        from: [r.x - s * 1.5 - k * 0.55, r.y + 0.42, r.z - k * 1.5 + s * 0.55],
-        to: [r.x - s * 1.4 - k * 0.5, r.y + 0.46, r.z - k * 1.4 + s * 0.5],
-        look: [r.x + s * 2 + k * 0.25, r.y + 1.12, r.z + k * 2 - s * 0.25],
+        from: [r.x - s * 1.7 - k * 0.7, r.y + 0.72, r.z - k * 1.7 + s * 0.7],
+        to: [r.x - s * 1.6 - k * 0.65, r.y + 0.74, r.z - k * 1.6 + s * 0.65],
+        look: [r.x + s * 2 + k * 0.25, r.y + 1.0, r.z + k * 2 - s * 0.25],
         fov: 50,
         dur: 6,
         ease: 'linear',
@@ -200,7 +203,7 @@ async function struck(m: Run, c: Cast) {
       { secs: 1.5, cam: ground, do: () => (third.want = 1) },
       say(TAKE.not, { do: () => soon(m, 1, () => (third.want = 0)) }),
       say(TAKE.who, {
-        cam: () => m.shot(() => P.position, P.yaw, { az: 0.45, d: 1.5, h: 0.5, look: 0.55, fov: 38 }),
+        cam: () => m.shot(() => head(), facing(P.position, qa.position), { az: 0.42, d: 1.15, h: 0.02, look: 0, fov: 36, to: 0.02, push: 0.08 }),
         do: () => {
           qa.name = B;
           mood(P, 'recognise', 1, 7);

@@ -9,8 +9,8 @@ export interface Spot {
   yaw: number;
 }
 /** On the lane side of the brothers' house, on two of its straight pieces of wall, a hand before what one bumps into. */
-export const HOUSE: Spot = { x: -45.29, z: -157.35, yaw: 1.567 },
-  STORE: Spot = { x: -45.69, z: -154.66, yaw: 1.19 },
+export const HOUSE: Spot = { x: -45.36, z: -157.35, yaw: 1.567 },
+  STORE: Spot = { x: -45.755, z: -154.685, yaw: 1.19 },
   /** where Enayat's glasses fell */ LENS = { x: -43.3, z: -158.9 },
   /** where Latif can't run any more */ FAR = { x: -47.5, z: -178 };
 /** So far out from a wall, so far to the left as seen by who stands with his back to it. */
