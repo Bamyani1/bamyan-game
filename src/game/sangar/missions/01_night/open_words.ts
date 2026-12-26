@@ -13,9 +13,9 @@ export const YARD = {
   trucks: [N, 'Trucks.', '', 1.8],
 } satisfies Record<string, Line>;
 export const CALL = [
-  [LP, "Jan! They're at our gate!", '', 2.2],
+  [LP, "Arman! They're at our gate!", '', 2.2],
   [N, 'Whose gate? Yours? Why?', '', 2],
-  [EP, 'Good evening, Jan. Come and take my brother away from here. Not me. Him.', '', 4.8],
+  [EP, 'Good evening, Arman. Come and take my brother away from here. Not me. Him.', '', 4.8],
 ] satisfies Line[];
 export const DEAD = [
   [N, `${TAKEN.name}? ${TAKEN.name}!`, '', 1.8],

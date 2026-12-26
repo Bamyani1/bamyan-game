@@ -7,7 +7,7 @@ import { apparel } from '../../actors/person';
 import { character, dyed, Rig } from '../../actors/rig';
 import { Hands } from '../life/hands';
 import type { HeroId } from '../sangar/info';
-import { LEADS } from '../sangar/words';
+import { LEADS, OLD } from '../sangar/words';
 import { combat } from '../../combat';
 import { minds } from '../../combat/mind';
 import { Marksman, Radio, type Skill } from './skills';
@@ -117,7 +117,6 @@ export class Leader {
         if (id !== this.id) return;
         const H = this.hero;
         if (H.rig) await H.become(id);
-        H.voice = LEADS[id][0];
       })
       .catch((e) => console.error('[hero] ' + id, e)));
   }
@@ -139,6 +138,7 @@ export class Leader {
   update(dt: number) {
     const P = this.g.player,
       T = TRAITS[this.id];
+    this.hero.voice = this.id === 'jan' && !OLD.on ? OLD.me : LEADS[this.id][0];
     if (T.tires > 1 && P.stamina < this.puff && P.state === 'foot') P.stamina = Math.max(0, P.stamina - (this.puff - P.stamina) * (T.tires - 1));
     this.puff = P.stamina;
     const v = P.vehicle,

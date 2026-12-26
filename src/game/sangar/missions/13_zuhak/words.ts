@@ -21,7 +21,7 @@ export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
     'شام، قلعه کهنه سر راه کابل. دوازده نفر باید مثل سه‌صد نفر معلوم شوند.',
   ],
   why: [
-    'Help for Qader comes on the road from Kabul, and forty men hold it. There are twelve of us. If they think we are three hundred, they will leave without a fight.',
+    'Help for Jawad comes on the road from Kabul, and forty men hold it. There are twelve of us. If they think we are three hundred, they will leave without a fight.',
     'چهل نفر یگانه سرک کابل را گرفته‌اند. ما دوازده نفر استیم. اگر فکر کنند سه‌صد نفر استیم، بی‌جنگ می‌روند.',
   ],
 };
@@ -32,7 +32,7 @@ export const HINT: Pair = [
 export const PLAN = {
   forty: [
     PAL,
-    'Forty men are up there, in the Red City of Zuhak. They keep the road from Kabul open for Qader. And there are twelve of us.',
+    'Forty men are up there, in the Red City of Zuhak. They keep the road from Kabul open for Jawad. And there are twelve of us.',
     'آن بالا، در قلعه کهنه ضحاک، چهل نفر است. یگانه سرک کابل دست آن‌هاست. و ما دوازده نفر استیم.',
   ],
   count: [
@@ -159,7 +159,7 @@ export const END = {
   open: [J, 'The road is open, to Kabul and to the north.', 'راه باز است، هم طرف کابل و هم طرف شمال.'],
   go: [
     J,
-    `Your brother is in the north, and you have a car. Go and find ${TAKEN.name}, Latif.`,
+    `Your brother is in the north, and you have a car. Go and find ${TAKEN.name}, Sohrab.`,
     `برادرت در شمال است، و موتر داری. برو ${TAKEN.dari} را پیدا کن، لطیف.`,
   ],
   key: [L, "I've had this key in my hand all night.", 'تمام شب همین کلید در دستم بود.'],

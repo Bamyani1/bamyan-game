@@ -15,8 +15,8 @@ const { sin, cos } = Math,
   GUNS: GunId[] = ['ak', 'ak', 'pump', 'pkm', 'ak', 'svd'];
 /** s until they come */ const WAIT = 5,
   NAMES: [string, Pair, number][] = [
-    ['latif', ['Latif', 'لطیف'], 60],
-    ['ali', ['Ali', 'علی'], 3],
+    ['latif', ['Sohrab', 'لطیف'], 60],
+    ['ali', ['Omid', 'علی'], 3],
   ];
 const LEVEL: Record<Level, Pair> = { easy: ['easy', 'آسان'], normal: ['normal', 'عادی'], hard: ['hard', 'سخت'] },
   ORDER = Object.keys(LEVELS) as Level[];
