@@ -38,6 +38,16 @@ const PROPS = [
   'carpet_flat',
 ];
 const KEY = 'bamyan.save';
+/** Sangar after a loss, in seconds from the loss: when it begins to get dark, when it is dark and the place is put in order, how long the reason stands at least, when the picture comes at the latest, and how long it takes to come. */
+const LOSS = { dim: 0.6, dark: 0.9, read: 2, light: 2.6, up: 0.35 };
+/** A loss on its way back into play. */
+interface Loss {
+  t0: number;
+  /** the try it belongs to: a newer one ends it */ me: number;
+  tip?: Pair;
+  /** near houses at that moment */ houses: number;
+  /** he has put the card away */ read: boolean;
+}
 class Missions implements MissionsApi {
   run: Run | null = null;
   /** who leads: his body and his skill */ lead: Leader;
@@ -390,9 +400,10 @@ class Missions implements MissionsApi {
   }
   private t0 = 0;
   /** a try from the start: its time is worth telling */ private whole = false;
-  private async go(m: Mission, from: number, keep: Record<string, unknown>, again = false) {
+  private async go(m: Mission, from: number, keep: Record<string, unknown>, again = false, loss: Loss | null = null) {
     const g = this.g,
       me = ++this.token;
+    if (loss) loss.me = me;
     this.busy = true;
     this.easy = false;
     const old = this.run;
@@ -400,7 +411,7 @@ class Missions implements MissionsApi {
     this.occupied(false);
     g.interact.remove('story-start');
     old?.stop();
-    await g.ui.fade(1, g.started && g.time > 0.5 ? 0.6 : 0.01);
+    if (!loss) await g.ui.fade(1, g.started && g.time > 0.5 ? 0.6 : 0.01);
     if (me !== this.token) return;
     old?.clean();
     g.ui.reset(true);
@@ -412,6 +423,7 @@ class Missions implements MissionsApi {
       P.teleport(x, z, P.yaw, y);
     }
     const r = (this.run = new Run(g, m, (q, why, tip) => void this.failed(q, why, tip)));
+    r.dark = !!m.tale;
     r.tries = again && this.lost.id === m.id && this.lost.step === from ? this.lost.n : 0;
     if (!from && !again) unlearn(m.id);
     r.saved = (q) => this.keepAt(q);
@@ -439,9 +451,12 @@ class Missions implements MissionsApi {
     this.busy = false;
     try {
       await r.play(from, async () => {
-        await this.built(r);
+        await this.built(r, loss);
         this.sweep();
-        void g.ui.fade(0, 0.8);
+        if (loss) await r.until(() => loss.read || g.time - loss.t0 >= LOSS.read);
+        this.cardOff(loss);
+        this.light(r, loss?.tip);
+        void g.ui.fade(0, loss ? LOSS.up : 0.8);
         if (from === 0 && !again) {
           this.t0 = g.time;
           this.whole = true;
@@ -456,29 +471,34 @@ class Missions implements MissionsApi {
     } catch (e) {
       if (!(e instanceof Stop)) {
         console.error('[mission ' + m.id + ']', e);
+        r.dark = false;
         if (me === this.token && !r.over) r.fail(['Something went wrong with the story. Trying again.', 'یک چیز در داستان خراب شد. باز کوشش می‌شود.']);
       }
     }
   }
   /** On the black screen: until the town round the hero has its near houses. A first shot far away would stop their loading, and they would jump in later. */
-  private built(r: Run) {
-    const town = this.g.scene.getObjectByName('town'),
-      sky = this.g.sky;
-    let n = -1,
+  private built(r: Run, loss: Loss | null) {
+    const sky = this.g.sky;
+    let n = loss ? loss.houses : -1,
       calm = 0,
       all = 0;
     return r.until((dt) => {
       all += dt;
-      let k = 0;
-      if (town) for (const c of town.children) if (c.name === 'town0') k++;
+      const k = this.houses();
       if (k !== n) {
         n = k;
         calm = 0;
       } else calm += dt;
       const trees = sky.look.bare > 0.01 && !sky.leaves.ready;
       if (trees) sky.leaves.rush = true;
+      if (loss) return (!trees && calm > (n === loss.houses ? 0.15 : 0.5)) || this.g.time - loss.t0 > LOSS.light;
       return trees ? all > 8 : calm > 0.5 || all > 3;
     });
+  }
+  private houses() {
+    let k = 0;
+    for (const c of this.g.scene.getObjectByName('town')?.children ?? []) if (c.name === 'town0') k++;
+    return k;
   }
   /** While the screen is black: no traffic against the player or his car, and none of his own vehicles in the way of the story. */
   private sweep() {
@@ -500,6 +520,10 @@ class Missions implements MissionsApi {
     r.still();
     g.emit('mission:pass', { id: m.id, title: m.title });
     g.ui.reset();
+    if (first && m.next && this.tale.next.id === m.next) {
+      if (me === this.token) this.playTale();
+      return;
+    } /* one night runs into the next: no card, no title */
     g.audio.music('title');
     /* the step into the next mission is one key on this card; where a leader is chosen first, the key opens that page; who only waits comes to the title with Sangar ready under his thumb */ const next =
         this.tale.next,
@@ -613,6 +637,7 @@ class Missions implements MissionsApi {
     g.emit('mission:fail', { id: m.id, reason: why[0] });
     g.ui.reset(true);
     g.audio.music(null);
+    if (m.tale) return this.quick(r, why, tip, me);
     await g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', {
       tip,
       key: r.check > 0 ? ['Back to the last checkpoint', 'پس به آخرین جای نگاه‌شده'] : ['Try again', 'باز کوشش کن'],
@@ -620,6 +645,48 @@ class Missions implements MissionsApi {
     });
     if (me !== this.token) return;
     void this.go(m, r.check, this.kept(r), true);
+  }
+  /** Sangar: the reason, and while it still stands there the place is put in order behind it. In play again after three seconds. */
+  private async quick(r: Run, why: Pair, tip: Pair | undefined, me: number) {
+    const g = this.g,
+      loss: Loss = (this.loss = { t0: g.time, me, tip, houses: this.houses(), read: false });
+    void g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { secs: 30 }).then(() => (loss.read = true));
+    await this.till(loss.t0 + LOSS.dim);
+    if (me !== this.token) return;
+    void g.ui.fade(1, LOSS.dark - LOSS.dim);
+    await this.till(loss.t0 + LOSS.dark);
+    if (me === this.token) void this.go(r.mission, r.check, this.kept(r), true, loss);
+  }
+  private loss: Loss | null = null;
+  private cardOff(l: Loss | null) {
+    if (!l || this.loss !== l) return;
+    this.loss = null;
+    const ui = this.g.ui as unknown as { banT: number };
+    if (!l.read) ui.banT = Math.min(ui.banT, 0.5);
+  }
+  /** The picture comes. What went wrong while it was black is no loss of his: dead, he stands up again; anything else counts from now on. */
+  private light(r: Run, tip?: Pair) {
+    const g = this.g,
+      P = g.player,
+      late = r.missed;
+    r.dark = false;
+    r.missed = null;
+    if (P.state === 'dead') {
+      const { x, y, z } = P.position;
+      P.respawn(x, z, P.yaw);
+      P.teleport(x, z, P.yaw, y);
+    } else if (late) return r.fail(...late);
+    if (!tip) return;
+    let calm = 0;
+    r.until((dt) => (calm = P.state === 'scripted' ? 0 : calm + dt) > 1).then(
+      () => g.ui.toast(['Tip', ''], tip),
+      () => {},
+    );
+  }
+  private clocks: { at: number; ok: () => void }[] = [];
+  /** By the clock of the game, which stands still in the menu. */
+  private till(at: number) {
+    return new Promise<void>((ok) => this.clocks.push({ at, ok }));
   }
   /** Free roam with the next story marker. */
   roam(fade: boolean) {
@@ -728,6 +795,12 @@ class Missions implements MissionsApi {
   update(dt: number) {
     const g = this.g;
     this.fear.update(dt);
+    if (this.clocks.length) {
+      const due = this.clocks.filter((c) => g.time >= c.at);
+      this.clocks = this.clocks.filter((c) => g.time < c.at);
+      for (const c of due) c.ok();
+    }
+    if (this.loss && this.loss.me !== this.token) this.cardOff(this.loss);
     this.arms.update(dt, this.inTale || !!this.run?.mission.tale);
     this.run?.tick(dt);
     this.lead.update(dt);

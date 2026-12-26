@@ -80,7 +80,7 @@ export class Glow {
   }
   /** A ring that lies on the ground, soft on the inner side. `y`: the height he stands at, for roofs and platforms. */
   ring(x: number, z: number, r: number, wide: number, t: Tone, k: number, y?: number) {
-    const N = Math.max(24, Math.min(72, Math.round(r * 7))),
+    const N = Math.max(40, Math.min(72, Math.round(r * 7))),
       W = this.g.world;
     if (r < 0.05 || k <= 0.004 || this.full((N + 1) * 3, N * 4)) return;
     const o = this.n,
@@ -105,6 +105,14 @@ export class Glow {
         this.tri(a, a + 1, a + 3);
         this.tri(a + 1, a + 4, a + 3);
       }
+  }
+  /** How far his steps are heard: a hair line when he creeps, a clear line when he creeps fast, a broad band when he walks, broader still when he runs. */
+  steps(p: V3, r: number, t: Tone) {
+    const at = (a: number, b: number) => Math.max(0, Math.min(1, (r - a) / (b - a))),
+      fast = at(2.7, 3.2),
+      walk = at(3.2, 6),
+      run = at(6, 21);
+    this.ring(p.x, p.z, r, 0.14 + 0.3 * fast + 0.66 * walk + 1.1 * run, t, 0.4 + 0.2 * fast - 0.22 * walk - 0.13 * run, p.y);
   }
   /** What lies in front of a lamp: a pool of light, soft all round. Without `lamp` a plain field, brightest along its edges. */
   field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number, lamp = false) {
