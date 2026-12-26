@@ -116,6 +116,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         #ifdef J_HEAD
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( vec3( g ) * vec3( 0.78, 0.75, 0.74 ), diffuseColor.rgb, max( pEyeK, smoothstep( 0.014, 0.060, g ) ) ); } /* painted hair is black like the strips over it */
         #endif
+        diffuseColor.rgb *= 1.0 - 0.9 * pSkin * smoothstep( 1.485, 1.455, vBd.y ) * step( abs( vBd.x ), 0.24 ); /* no light falls under the collar */
         #ifdef J_HEAD${WOUND}
         #endif
         #ifndef P_FAR
