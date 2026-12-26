@@ -158,48 +158,6 @@ uniform sampler2D dfgLUT;
     `void lampInfo(const in PointLight l, const in vec3 at, out IncidentLight light) { vec3 v = l.position - at; float d = dot(v, v), q = l.distance > 0.0 ? d / (l.distance * l.distance) : 0.0, w = saturate(1.0 - q * q); light.direction = v * inversesqrt(d); light.color = l.color * (w * w / max(pow(d, 0.5 * l.decay), 0.01)); light.visible = true; }
   void getPointLightInfo(`,
   );
-  {
-    const L = C.lights_fragment_begin,
-      i = L.indexOf('#pragma unroll_loop_start', L.indexOf('float csmy;')),
-      j = L.indexOf('#elif defined (USE_SHADOWMAP)', i);
-    if (i < 0 || j < 0) console.error('light patch missed', 'sun');
-    /* one sun behind three shadow maps: first how much of it arrives, then its light once, not once for each map */ else
-      C.lights_fragment_begin =
-        L.slice(0, i) +
-        `
-#ifndef TEST_SUN
- getDirectionalLightInfo( directionalLights[ 0 ], directLight ); directLight.color *= gCS; float gSunS = 0.0;
- #pragma unroll_loop_start
- for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
-  #if ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )
-  cascade = CSM_cascades[ i ]; cascadeCenter = ( cascade.x + cascade.y ) / 2.0; closestEdge = linearDepth < cascadeCenter ? cascade.x : cascade.y; margin = 0.25 * closestEdge * closestEdge; csmx = cascade.x - margin / 2.0; csmy = cascade.y + margin / 2.0;
-  if ( linearDepth >= csmx && ( linearDepth < csmy || UNROLLED_LOOP_INDEX == CSM_CASCADES - 1 ) ) {
-   float ratio = clamp( min( linearDepth - csmx, csmy - linearDepth ) / margin, 0.0, 1.0 ); directionalLightShadow = directionalLightShadows[ i ];
-   float sh = receiveShadow ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, SHADOW_AT( UNROLLED_LOOP_INDEX ) ) : 1.0;
-   gSunS += UNROLLED_LOOP_INDEX == CSM_CASCADES - 1 && linearDepth > cascadeCenter ? mix( 1.0, sh, ratio ) : sh * ratio;
-  }
-  #endif
- }
- #pragma unroll_loop_end
- directLight.color *= gSunS;
- if ( directLight.color != vec3( 0.0 ) ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
-#else
-` +
-        L.slice(i, j) +
-        '\n#endif\n' +
-        L.slice(j);
-    const M = C.lights_fragment_begin,
-      a = M.indexOf('#pragma unroll_loop_start', M.indexOf('PointLight pointLight;')),
-      b = M.indexOf('#pragma unroll_loop_end', a) + 23,
-      loop = M.slice(a, b);
-    if (a < 0 || !loop.includes('lampInfo')) console.error('light patch missed', 'lamps');
-    C.lights_fragment_begin =
-      M.slice(0, a) +
-      '\n#ifdef TEST_LOOP\n for (int i = 0; i < NUM_POINT_LIGHTS; i++) { lampInfo(pointLights[i], geometryPosition, directLight); if (directLight.color != vec3(0.0)) RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }\n#else\n' +
-      loop +
-      '\n#endif\n' +
-      M.slice(b);
-  }
   C.lights_fragment_begin += /* glsl */ `
 #if defined(USE_CSM) && defined(USE_SHADOWMAP) && defined(RE_IndirectDiffuse) && NUM_DIR_LIGHT_SHADOWS > 2 && defined(BOUNCE)
  if (receiveShadow && gGround.x > 0.0 && vViewPosition.z < 150.0) {
