@@ -3,8 +3,7 @@ import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { headless } from '../vehicles/cabin';
 import { next } from '../core/next';
 import { PACE, link } from '../combat/view/link';
-import type { Game, PlayerApi, Surface, System, Vehicle } from '../core/types';
-import { MADE } from '../combat/stuff';
+import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Climb, Knees, Lift, Push, Release, type Edge, type Leaf } from './moves';
 import { ShutIn } from './shut';
@@ -21,6 +20,7 @@ import { wool } from './winter';
 import { Mind } from './mind';
 import { Skid, slides } from './skid';
 import { clamp } from './view_math';
+import { surface } from './ground';
 
 const R = 0.28,
   HH = 0.58,
@@ -221,7 +221,7 @@ export class Hero implements PlayerApi {
       this.camera.own.foot(left);
       this.g.emit('footstep', {
         pos: this.position.clone(),
-        surface: this.wade ? 'water' : this.surface(),
+        surface: this.wade ? 'water' : surface(this.g, this.p),
         run: this.real > 2.4,
         player: true,
         ...(next.on && { gait: this.low > 0.5 ? 'crouch' : this.real > 5 ? 'sprint' : this.real > 2.4 ? 'run' : 'walk' }),
@@ -311,20 +311,6 @@ export class Hero implements PlayerApi {
   /** In a vehicle, also while a scene has taken the controls away. */
   private get riding() {
     return !!this.vehicle && this.state !== 'dead';
-  }
-  private surface(): Surface {
-    const w = this.g.world,
-      { x, y, z } = this.p,
-      high = y - w.heightAt(x, z);
-    if (next.on) {
-      const c = this.g.physics.raycast(this.p.clone().setY(y + 0.3), DOWN, 0.7)?.collider,
-        m = c && MADE.get(c.handle);
-      if (m === 'earth') return 'bags';
-      if (m === 'wood') return 'wood';
-      if (m) return 'rock';
-      /* nobody wrote it down and it is as high as a house */ if (c && high > 1.9) return 'roof';
-    }
-    return high > 0.6 ? 'rock' : w.surfaceAt(x, z);
   }
 
   // ---- contract ----
@@ -1566,7 +1552,7 @@ export class Hero implements PlayerApi {
   }
   /** Hands, feet or a knee on something, for whoever makes it heard. */
   private touch(kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide', hard: number) {
-    if (next.on) this.g.emit('body:move', { kind, pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), hard: clamp(hard) });
+    if (next.on) this.g.emit('body:move', { kind, pos: this.position.clone(), surface: this.wade ? 'water' : surface(this.g, this.p), hard: clamp(hard) });
   }
   private land(v: number) {
     this.g.emit('player:land', { speed: v });
