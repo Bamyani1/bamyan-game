@@ -125,6 +125,8 @@ const ROAD: Partial<Rules> = { hunt: 18, miss: 6, most: 3, react: 0.6, giveUp: f
   ],
   /** metres within which everybody hears an alarm */ HEARD = 85,
   /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
+/** A guard this near when the fight begins is in it at once, as in fight.ts. */
+const NEAR = 45;
 /** Over the arches before the checkpoint, on the very edge of the roof: from the street behind the car, from the sandbags and from the generator one sees his whole arm against the sky. */
 const EDGE = V(80, 12.42, -209.7);
 /** One night in the bazaar: all that sounds, shines and shoots, from the first step to the last. */
@@ -435,6 +437,11 @@ export class Night {
     const h = this.heat;
     if (this.fight) {
       /* the post has its own rules */ for (const k of Object.keys(this.rules)) delete this.rules[k as keyof Rules];
+      /* whoever still talks takes up his rifle; those who stand far off wait for their turn */ for (const k of this.idle.keys()) {
+        void k.n.play(null);
+        if (flat(k.pos, this.m.g.player.position) < NEAR) k.s.rest(false);
+      }
+      this.idle.clear();
       return;
     }
     h.t = this.squad.angry && this.squad.alive.some((q) => q.sees) ? Math.min(9, h.t + dt) : Math.max(0, h.t - dt * 3);
