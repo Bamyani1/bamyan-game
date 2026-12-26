@@ -328,6 +328,7 @@ export class Mind {
   private smiles = 0;
   private heard = false;
   private mine = '';
+  private itch = '';
   private said = false;
   private sg: Sign = 0;
   private next: Sign = 0;
@@ -611,12 +612,18 @@ export class Mind {
       else if (this.next !== want) this.begin(want, 1e9);
     }
     // waiting: now and then he rubs his cold hands and blows into them, or scratches himself, but not while he hides
+    /* nor while somebody speaks: a hand at his head would be an answer */ if (shared.says) {
+      this.habit = Math.max(this.habit, 6);
+      if (this.itch && r.playing(this.itch)) r.stop(true, 0.45);
+      this.itch = '';
+    }
     if (this.sg === 0 && can && still && r.crouch + r.kneel < 0.05 && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) {
       this.habit = 14 + R() * 16;
       if (this.cold > 0.4) this.begin(5, 3.5);
       else if (this.air < 0.3) {
         const n = ['scratch', 'dust_off', 'idle_look'].filter((x) => r.lib.clips.has(x));
-        if (n.length) void r.play(n[Math.floor(R() * n.length)], { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 });
+        this.itch = n[Math.floor(R() * n.length)] ?? '';
+        if (this.itch) void r.play(this.itch, { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 });
       }
     }
     if ((!still && this.sg >= 5) || (this.sg === 1 && s.speed > 3.2)) this.sEnd = 0;

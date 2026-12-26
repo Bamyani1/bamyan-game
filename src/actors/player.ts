@@ -21,6 +21,7 @@ import { clamp } from './view_math';
 import { surface } from './ground';
 import { Deeds } from './deeds';
 import { Lease } from './keeper';
+import { Limits, type Leave } from './limits';
 import { GRAV, HH, Over, R } from './over';
 import { Reach } from './reach';
 import { ruffle } from './look/ruffle';
@@ -50,6 +51,7 @@ interface Attack {
   HOP = 6.6;
 const _v = new THREE.Vector3(),
   _w = new THREE.Vector3(),
+  _slip = new THREE.Vector3(),
   _d = new THREE.Vector3(),
   DOWN = new THREE.Vector3(0, -1, 0);
 const approach = (a: number, b: number, d: number) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
@@ -270,9 +272,47 @@ export class Hero implements PlayerApi {
     );
     if (ok) this.who = who;
   }
+  private slip = new THREE.Vector3();
+  /** Only the rim of him rests on an edge, there is nothing under his middle: he slides off to the open side, unless he walks back. */
+  private slips(dt: number) {
+    const o = _slip.set(0, 0, 0),
+      ray = (x: number, z: number) => !this.g.physics.raycast(_w.set(this.p.x + x, this.p.y + 0.4, this.p.z + z), DOWN, 0.75, SOLID | G.PROP | G.VEHICLE);
+    if (this.state === 'foot' && !this.guide && !this.busy && !this.posing && !this.over.vault && !this.over.hang && !this.skid.on && ray(0, 0))
+      for (let i = 0; i < 8; i++) {
+        const x = Math.sin(i * 0.7854),
+          z = Math.cos(i * 0.7854);
+        if (ray(x * 0.26, z * 0.26)) o.set(o.x + x, 0, o.z + z);
+      }
+    const back = o.normalize().x * this.wish.x + o.z * this.wish.z;
+    o.multiplyScalar(back * this.wish.m > -0.1 ? 1.6 : 0);
+    this.slip.lerp(o, 1 - Math.exp(-9 * dt));
+  }
+  /** What the last look at his pose lets him do now. */
+  private get leave(): Leave {
+    const now = this.deeds.now,
+      own = !now || now === 'strike' || now === 'dodge' || now === 'kneel',
+      foot = this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount,
+      crawls = !!this.rig && this.rig.four > 0.05,
+      bends = now === 'lift' || now === 'setdown' || crawls,
+      falls = (now === 'fall' || now === 'slide' || this.state === 'dead' || !!this.rig?.playing('getup')) && !this.limp && !this.aboard && !this.roped;
+    return {
+      how: falls ? 'falls' : bends ? 'bends' : this.reach.load ? 'holds' : 'up',
+      lean: crawls ? 2.6 : own && foot && !this.posing ? 1.02 : 1.7,
+      walls: ((own || bends) && foot) || falls,
+      arms: own && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !this.over.hang,
+      stands: !now && !crawls && foot && this.ground && !this.posing && !this.crouching && this.real < 0.1 && !this.hop && !this.over.hang,
+      clear: this.clear,
+      state: this.deeds.state,
+    };
+  }
+  private clear = (a: THREE.Vector3, b: THREE.Vector3) => {
+    const l = _v.copy(b).sub(a).length();
+    return this.g.physics.raycast(a, _v.divideScalar(l || 1), l, SOLID)?.dist ?? -1;
+  };
   /** Hands, feet and back that nobody steers go back by themselves. */
   private watch(r: Rig) {
     r.lease = new Lease(r, () => this.deeds.state);
+    r.limits = new Limits(r, () => this.leave);
   }
   private async swap(load: () => Promise<CharDef>, dress: (r: Rig) => void) {
     const old = this.rig,
@@ -1226,6 +1266,8 @@ export class Hero implements PlayerApi {
         const run = Math.hypot(this.mx, this.mz);
         if (run > 0.1) fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6;
       }
+      if (!t) this.slips(dt);
+      else this.slip.set(0, 0, 0);
     }
     {
       /* the ground ends here: the edge of the map stops him like a wall */ const l = Math.hypot(this.mx, this.mz);
@@ -1233,6 +1275,7 @@ export class Hero implements PlayerApi {
         this.mx = this.mz = this.kx = this.kz = 0;
     }
     const v = _v.set((this.mx + this.kx) * dt, fall * dt, (this.mz + this.kz) * dt);
+    if (this.ground) v.addScaledVector(this.slip, dt);
     this.reach.room(v, dt);
     if (this.owe > 0.001) {
       /* a stair took him ahead of his pace: the next steps are shorter by that much */ const far = Math.hypot(v.x, v.z),
@@ -1767,10 +1810,13 @@ export class Hero implements PlayerApi {
     else if (this.reach.slide) this.reach.blend(this.reach.slide, dt);
     this.reach.seenP.copy(this.root.position);
     this.reach.seenQ.copy(this.root.quaternion);
-    if (dt > 0) this.deeds.step(dt);
+    if (dt > 0) {
+      this.deeds.step(dt);
+      this.reach.keep(this.deeds.now === 'fall', this.state === 'foot' && this.ground && this.down <= 0 && this.stun <= 0 && !this.limp && !this.busy, dt);
+    }
     if (next.on) this.tell(dt);
     if (r && dt > 0) this.animate(dt, r);
-    if (r && this.reach.load && !this.reach.lift) r.hold(this.reach.load, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
+    if (r && this.reach.arms && !this.reach.lift) r.hold(this.reach.load!, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw;
     sb.speed = v ? v.speed : this.real;
     sb.crouch = this.low + 1.15 * ease(this.skid.low);
@@ -1881,7 +1927,7 @@ export class Hero implements PlayerApi {
     this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9);
     r.crouch = r.steps?.duck(down && !this.riding && !this.mount) && !this.mount ? 0 : this.low;
     if (this.reach.lift) r.carry = this.reach.lift.held;
-    else r.carry += ((this.reach.load ? 1 : 0) - r.carry) * e(9);
+    else r.carry += ((this.reach.arms ? 1 : 0) - r.carry) * e(9);
     this.knees.step(dt);
     r.squat = this.riding || this.busy || this.skid.on ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
     {
@@ -1937,7 +1983,7 @@ export class Hero implements PlayerApi {
       r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T - r.roll) * e(7);
       const acc = this.wish.m * this.gait - this.s;
       r.pitch +=
-        ((this.skid.on
+        ((this.skid.on || (this.down > 0 && this.ground && !this.limp)
           ? -Math.atan(this.slope) /* he lies along the ground */
           : this.strafe || this.atk
             ? 0
@@ -1958,7 +2004,7 @@ export class Hero implements PlayerApi {
         r.kneel > 0.05;
       const ik = this.ground && !seatish && !this.roped ? 1 - 0.35 * f : 0;
       r.ikOn += (ik - r.ikOn) * e(12);
-      if (r.ikOn > 0.02) {
+      if (r.ikOn > 0.02 || r.kneel > 0.05) {
         const s = Math.sin(this.yaw),
           c = Math.cos(this.yaw);
         for (let i = 0; i < 2; i++) {
@@ -1978,9 +2024,12 @@ export class Hero implements PlayerApi {
               _v.x += fx * k;
               _v.z += fz * k;
               const a = g.physics.raycast(_v, DOWN, 1.25, SOLID);
-              if (a && a.normal.y > 0.5 && a.point.y > y + 0.03) y = a.point.y;
+              const up = (-(h.normal.x * fx + h.normal.z * fz) * k) / h.normal.y; /* the hillside itself is no stair */
+              if (a && a.normal.y > 0.5 && a.point.y > y + up + 0.03) y = a.point.y - up;
             }
-            r.footY[i] = Math.max(-0.4, Math.min(0.4, y - this.root.position.y));
+            const at = y - this.root.position.y;
+            /* over an edge there is no ground for this foot: it stays beside the other one */ r.footY[i] =
+              at < -0.32 && this.real < 0.4 ? 0 : Math.max(-0.4, Math.min(0.4, at));
           } else {
             r.footY[i] = 0;
             r.footN[i].set(0, 1, 0);
@@ -2050,7 +2099,7 @@ export class Hero implements PlayerApi {
     this.mind?.hands(r);
     if (this.over.hang && !this.riding && !this.over.hang.pose(r, this.root, this.over.hang.t, dt)) this.over.hang = null;
     const up = this.reach.lift;
-    if (up) up.before(r, this.root, dt);
+    /* he begins when he stands on his feet */ if (up) up.before(r, this.root, up.t > 0 || (this.ground && this.riseT <= 0 && this.dodge <= 0) ? dt : 0);
     else if (this.reach.letGo && (this.state !== 'foot' || this.reach.load || !this.reach.letGo.before(r, this.root, dt))) {
       this.reach.letGo = null;
       r.palms[0].w = r.palms[1].w = 0;

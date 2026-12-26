@@ -498,7 +498,7 @@ function sleeveless(m: MeshDef, bones: { name: string }[], u: number, y0: number
       if (w > 0) W.set(j, (W.get(j) ?? 0) + w);
     };
   for (let i = 0; i < p.count; i++) {
-    /* 0 under the arm, 1 on the shoulder */ const h = Math.min(1, Math.max(0, ((p.getY(i) - y0) / u - 1.42) / 0.16));
+    /* 0 under the arm, 1 on the shoulder */ const h = Math.min(1, Math.max(0, ((p.getY(i) - y0) / u - 1.34) / 0.14));
     W.clear();
     for (let c = 0; c < 4; c++) {
       const j = si.getComponent(i, c),
@@ -506,7 +506,7 @@ function sleeveless(m: MeshDef, bones: { name: string }[], u: number, y0: number
         s = side[j];
       if (!s) add(j, w);
       else {
-        const keep = s[2] === 'Clavicle' ? 0.35 + 0.65 * h : 0.35 * h,
+        const keep = s[2] === 'Clavicle' ? 0.35 + 0.65 * h : 0.55 * h,
           up = s[2] === 'Clavicle' ? 0 : (1 - keep) * 0.8 * h;
         add(j, w * keep);
         add(col[s[1] as 'L' | 'R'], w * up);
@@ -532,7 +532,14 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
     vest = by(/_vest$/);
   if (body && sewn(body)) {
     const back = body.geo.attributes._back;
-    if (back) body.geo.setAttribute('aBack', new THREE.BufferAttribute(Float32Array.from({ length: back.count }, (_, i) => back.getX(i) * 2), 1)); /* in the file 0 to 2 */
+    if (back)
+      body.geo.setAttribute(
+        'aBack',
+        new THREE.BufferAttribute(
+          Float32Array.from({ length: back.count }, (_, i) => back.getX(i) * 2),
+          1,
+        ),
+      ); /* in the file 0 to 2 */
     body.geo.deleteAttribute('_back');
     return;
   }
@@ -624,7 +631,7 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
         hem *
         Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) *
         Math.min(1, Math.max(0, (Math.abs(x) / u - 0.06) / 0.04)) *
-        Math.min(1, Math.max(0, 1 - (y - VP[b * 3 + 1]) / u / 0.012)); /* not the collar, which stands above it */
+        Math.min(1, Math.max(0, 1 - (y - VP[b * 3 + 1]) / u / 0.012, (Math.abs(x) / u - 0.1) / 0.03)); /* not the collar, which stands above it; the top of the sleeve does lie under it */
   }
   for (let t = 0; t < 5; t++) {
     const a = new Float32Array(n),
@@ -668,6 +675,24 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
       np[i * 3 + 2] -= bn.getZ(i) * d;
     }
   }
+  // The sleeve is narrower where it comes out of the armhole: with the arm hanging it stood out behind the shoulder.
+  for (const side of ['L', 'R']) {
+    const [from, to] = ['UpperArm', 'Forearm'].map((k) => body.joints.findIndex((j) => bones[j].name.endsWith(`${side}_${k}`)));
+    if (from < 0 || to < 0) continue;
+    const a = new THREE.Vector3().setFromMatrixPosition(body.inv[from].clone().invert()),
+      d = new THREE.Vector3().setFromMatrixPosition(body.inv[to].clone().invert()).sub(a).normalize(),
+      v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      let w = 0;
+      for (let c = 0; c < 4; c++) if (bi.getComponent(i, c) === from) w += bw.getComponent(i, c);
+      if (w < 0.05) continue;
+      v.fromArray(np, i * 3).sub(a);
+      const t = v.dot(d),
+        by = 0.2 * Math.min(1, w / 0.4) * THREE.MathUtils.smoothstep(0.2 - t / u, 0, 0.14);
+      v.addScaledVector(d, -t).multiplyScalar(-by);
+      for (let c = 0; c < 3; c++) np[i * 3 + c] += v.getComponent(c);
+    }
+  }
   // Trousers under the tunic: the inner of two layers of cloth at the hips is drawn a little further away too.
   if (bn) {
     const own = Int32Array.from(id),
@@ -705,6 +730,9 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
       }
     }
   }
+  /* where his gloves end, see gloves.mjs */ const glove = body.geo.attributes._back;
+  if (glove) for (let i = 0; i < n; i++) if (glove.getX(i) > 0) back[i] = glove.getX(i) * 2;
+  body.geo.deleteAttribute('_back');
   body.geo.setAttribute('aBack', new THREE.BufferAttribute(back, 1));
   body.geo.setAttribute('position', new THREE.BufferAttribute(np, 3));
   body.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4));
@@ -898,12 +926,14 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
       sw = g.skinWeight,
       o = P.length / 3;
     /* wide trousers bulge through the hem of the shirt where nobody sees it: in the shadow they are slimmer there. unit: one metre in the numbers of this mesh */
-    const ys = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => Array.from({ length: a.count }, (_, i) => a.getY(i)).reduce(([l, h], y) => [Math.min(l, y), Math.max(h, y)], [9e9, -9e9]),
+    const ys = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) =>
+        Array.from({ length: a.count }, (_, i) => a.getY(i)).reduce(([l, h], y) => [Math.min(l, y), Math.max(h, y)], [9e9, -9e9]),
       tall = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => ys(a)[1] - ys(a)[0],
       unit = sewn(m) && g.aBd ? tall(p) / tall(g.aBd) : 1;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
-      if (sewn(m) && g.aBd.getW(i) === TROUSER) v.addScaledVector(n0.fromBufferAttribute(g.normal, i), -0.045 * unit * Math.min(1, Math.max(0, (g.aBd.getY(i) - 0.38) / 0.1)));
+      if (sewn(m) && g.aBd.getW(i) === TROUSER)
+        v.addScaledVector(n0.fromBufferAttribute(g.normal, i), -0.045 * unit * Math.min(1, Math.max(0, (g.aBd.getY(i) - 0.38) / 0.1)));
       v.applyMatrix4(M);
       P.push(v.x, v.y, v.z);
       for (let c = 0; c < 4; c++) {
@@ -911,7 +941,7 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
         W.push(sw.getComponent(i, c));
       }
     }
-    const x = ((!sewn(m) && m.mid) || m.geo).index, /* folds would throw shadows on themselves */
+    const x = ((!sewn(m) && m.mid) || m.geo).index /* folds would throw shadows on themselves */,
       n = x ? x.count : p.count;
     /* what lies under other sewn clothes may come through where nobody sees it: it throws no shadow on them */
     const bd = g.aBd,

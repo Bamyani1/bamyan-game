@@ -10,6 +10,7 @@ export interface Blaze {
   yaw?: number;
   /** 0 a clean flame, 1 a burning shop */ smoke?: number;
   /** how wide the red light over it is, seen from far away */ sky?: number;
+  /** how bright the ground round it gets, 1 if left out: less on pale, open ground */ floor?: number;
 }
 /** What the picture of a card is, in the first number of `aQ`. The same number is asked for in the shader. */
 const FLAME = 0,
@@ -259,7 +260,7 @@ export class Fires {
             x = f.at.x + Math.cos(a) * u + Math.sin(a) * v,
             z = f.at.z - Math.sin(a) * u + Math.cos(a) * v;
           p.push(x, W.heightAt(x, z) + 0.06, z);
-          l.push((1 - q) ** 1.8 * f.glow, f.seed, f.k);
+          l.push((1 - q) ** 1.8 * f.glow * (f.b.floor ?? 1), f.seed, f.k);
         }
       for (let i = 0; i < RINGS; i++)
         for (let j = 0; j < RAYS; j++) {

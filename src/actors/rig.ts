@@ -10,6 +10,7 @@ import type { Steps } from './steps';
 import { Vital, type Mien } from './alive';
 import { jumper } from './knit';
 import type { Lease } from './keeper';
+import type { Limits } from './limits';
 import { live, mould } from './face';
 import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
@@ -121,8 +122,8 @@ export interface Palm {
 }
 const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
 /** The elbow is a hinge about this axis of the upper arm. */
-const HINGE = new THREE.Vector3(0, 0, -1),
-  /** how much of the turn of a hand lies in the forearm; how far a hand turns outwards, radians */ WRING = 0.5,
+export const HINGE = new THREE.Vector3(0, 0, -1);
+const /** how much of the turn of a hand lies in the forearm; how far a hand turns outwards, radians */ WRING = 0.5,
   /** and how much the upper arm rolls: all of it would pull the sleeve out of the armhole */ ROLL = 0.4,
   TURN = 1.9;
 const palm = (): Palm => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), w: 0, dir: 0, grip: 0, miss: 0, held: 0 });
@@ -149,7 +150,7 @@ export class Rig {
   key = {} as Record<KeyBone, number>;
   /** model-space positions and rotations after the last pose */ mp: Float32Array;
   mq: Float32Array;
-  private lq: Float32Array;
+  readonly lq: Float32Array;
   private pose: Float32Array;
   private px = 0;
   private py = 0;
@@ -163,6 +164,9 @@ export class Rig {
   private skip: Uint8Array;
   private bp = new THREE.Vector3();
   private bq = new THREE.Quaternion();
+  /** how the skeleton is turned to stand upright */ get upright() {
+    return this.bq;
+  }
   bs = 1;
   private mods: (THREE.Quaternion | undefined)[] = [];
   private over: Over[] = [];
@@ -189,6 +193,10 @@ export class Rig {
   footN = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)];
   private fy = [0, 0];
   private drop = 0;
+  /** the ground under each foot: how it rises to the side (x) and ahead (z), and what sticks out of it there (y) */ private hill = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ];
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()];
   handW = [0, 0];
   /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()];
@@ -204,6 +212,7 @@ export class Rig {
     return this.bowed > 0 && this.bend === this.bowed;
   }
   /** gives back what nobody steers any more: keeper.ts */ lease: Lease | null = null;
+  /** the last look at a finished pose: limits.ts */ limits: Limits | null = null;
   /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0;
   /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0];
   private hf: (HandFrame | null)[] = [null, null];
@@ -938,11 +947,15 @@ export class Rig {
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
-    if (this.stance > 0 || this.slack > 0 || this.set > 0.001) this.stand(dt, v);
-    if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt);
+    const fours = !!T?.fours && sw > 0.5;
+    if (!fours && (this.stance > 0 || this.slack > 0 || this.set > 0.001)) this.stand(dt, v);
+    if (this.slack > 0 && !fours) this.outside();
+    if (!fours && (this.ikOn > 0.01 || this.squat > 0.002)) this.feet(dt);
     if (this.step > 0.01) this.brace();
-    if (this.kneel > 0.001) this.genuflect();
+    if (this.kneel > 0.001) this.genuflect(dt);
+    else this.under[0] = this.under[1] = 0;
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
+    if (fours || this.four > 0) this.paws(dt, fours);
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
@@ -950,6 +963,7 @@ export class Rig {
     if (this.atEase) this.rests(dt, v);
     for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i);
     this.limp?.(dt);
+    this.limits?.check(real);
     if (!coarse && this.lod < 1) live(this, dt);
     mould(this);
     if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading);
@@ -1041,7 +1055,10 @@ export class Rig {
       const t = this.kick[i],
         s = i ? 'R' : 'L',
         on = t > 0 && t < 1;
-      this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity());
+      /* the thighs hang on Spine: they stay where they are when he bends, or his feet leave the ground behind him */ this.mod(
+        `${s}_Thigh` as KeyBone,
+        qa.setFromAxisAngle(X, (on ? swing(t, 0.55, -0.95) : 0) - this.bend * 0.45),
+      );
       this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity());
     }
     if (Math.abs(this.tilt) > 1e-4) {
@@ -1195,6 +1212,29 @@ export class Rig {
       mq[o + 3] = aw * bw - ax * bx - ay * by - az * bz;
     }
   }
+  /** The turn of each bone against its parent, read back from the finished pose. */
+  settled(i: number) {
+    const { mq, lq } = this;
+    for (const j of [i, ...this.kids[i]]) {
+      const p = this.def.bones[j].parent;
+      if (p >= 0)
+        qb.fromArray(mq, p * 4)
+          .invert()
+          .multiply(qa.fromArray(mq, j * 4))
+          .toArray(lq, j * 4);
+    }
+  }
+  /** Turns a bone of the finished pose with all that hangs on it, in model space. */
+  turn(k: KeyBone, by: THREE.Quaternion) {
+    const i = this.key[k];
+    if (i < 0) return;
+    this.settled(i);
+    qa.fromArray(this.mq, i * 4)
+      .premultiply(by)
+      .normalize()
+      .toArray(this.mq, i * 4);
+    this.refk(i, -1);
+  }
   /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation; what hangs on it (fingers, toes) is left to the caller: refk(c, -1). */
   /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0;
   /** the shoulders follow the handlebars, radians */ twist = 0;
@@ -1204,7 +1244,7 @@ export class Rig {
   private girdle = [new THREE.Quaternion(), new THREE.Quaternion()];
   private fresh = true;
   private lapse = 0;
-  private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0, out: THREE.Vector3 | null = null) {
+  solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0, out: THREE.Vector3 | null = null) {
     const { mp, mq, lq } = this;
     const A = sA.fromArray(mp, a * 3),
       Bm = sB.fromArray(mp, b * 3),
@@ -1543,17 +1583,41 @@ export class Rig {
       this.refk(F[i], -1);
     }
   }
+  /** On the move his hips come down only by what his leg is too short for the lower ground, so he does not run uphill in a crouch. */
+  private lacks(i: number) {
+    const s = i ? 'R' : 'L',
+      A = sA.fromArray(this.mp, this.key[`${s}_Thigh`] * 3),
+      B = sB.fromArray(this.mp, this.key[`${s}_Calf`] * 3),
+      C = sC.fromArray(this.mp, this.key[`${s}_Foot`] * 3),
+      l = (A.distanceTo(B) + B.distanceTo(C)) * 0.985,
+      down = Math.sqrt(Math.max(0, l * l - (A.x - C.x) ** 2 - (A.z - C.z) ** 2)),
+      over = A.y - C.y - down;
+    return (Math.max(0, over - this.fy[i]) - Math.max(0, over)) * (1 - smooth((C.y - 0.12) / 0.25));
+  }
   private feet(dt: number) {
     const k = this.key,
       F = [k.L_Foot, k.R_Foot];
     if (F[0] < 0 || k.L_Thigh < 0) return;
     const e = 1 - Math.exp(-14 * dt),
       w = this.ikOn;
+    const W = Math.min(1, w * 1.55);
+    let steep = 0;
     for (let i = 0; i < 2; i++) {
-      const to = Math.max(-0.45, Math.min(0.45, this.footY[i])) * w;
-      this.fy[i] += (to - this.fy[i]) * (to > this.fy[i] ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */
+      /* the hillside is followed at once, wherever the foot is in its step: eased, it hung 10 cm behind the ground on every way uphill. Only what sticks out of it, a stair, is eased */
+      const n = this.footN[i],
+        g = this.hill[i],
+        at = F[i] * 3;
+      g.x += (-n.x / n.y - g.x) * e;
+      g.z += (-n.z / n.y - g.z) * e;
+      steep = Math.max(steep, Math.hypot(g.x, g.z));
+      const slope = g.x * this.mp[at] + g.z * this.mp[at + 2],
+        to = (Math.max(-0.45, Math.min(0.45, this.footY[i])) - slope) * w;
+      g.y += (to - g.y) * (to > g.y ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */
+      this.fy[i] = slope * W + g.y;
     }
-    const want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1]));
+    let want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1]));
+    const go = smooth((this.speed - 0.6) / 1.2) * smooth(steep / 0.2);
+    if (want < -0.02 && go > 0) want += (-Math.max(this.lacks(0), this.lacks(1)) - want) * go;
     this.drop += (want - this.drop) * e;
     if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat < 0.004) return;
     const mp = this.mp;
@@ -1571,7 +1635,7 @@ export class Rig {
         UP,
         vd
           .copy(UP)
-          .lerp(this.footN[i], 0.85 * low * w)
+          .lerp(this.footN[i], 0.85 * low * W)
           .normalize(),
       );
       qa.fromArray(this.mq, F[i] * 4)
@@ -1604,6 +1668,22 @@ export class Rig {
       (this.fine ? this.give : this.lay)(`${n}_UpperArm`, qb.setFromAxisAngle(Z, 0.05 * a).multiply(qa.setFromAxisAngle(UP, 0.05 * a)));
       this.mod(`${n}_Forearm`, qa.setFromAxisAngle(UP, 0.24 * a));
       this.mod(`${n}_Hand`, qa.setFromAxisAngle(UP, 0.25 * a));
+    }
+  }
+  /** The shirt is wide: a hand that hangs nearer than this to the middle of him sinks into it, and he looks as if he had none. The arm hangs further out until it is free. */
+  private outside() {
+    let own = this.slack * (1 - this.carry);
+    for (const x of this.over) if (x.upper) own *= 1 - smooth(x.w);
+    for (let i = 0; i < 2; i++) {
+      const n = i ? 'R' : 'L',
+        out = i ? -1 : 1,
+        h = this.key[`${n}_Hand`];
+      if (h < 0) continue;
+      const hand = va.fromArray(this.mp, h * 3),
+        top = this.local(`${n}_UpperArm`, vb),
+        lack = 0.26 * this.bs - (hand.x - this.mp[this.hip * 3]) * out,
+        w = own * (1 - this.palms[i].w) * (1 - Math.min(1, this.handW[i])) * smooth((top.y - hand.y) / (0.35 * this.bs));
+      if (lack > 0 && w > 0.01) this.turn(`${n}_UpperArm`, qc.setFromAxisAngle(Z, Math.min(0.35, lack / top.distanceTo(hand)) * out * w));
     }
   }
   private slacken(dt: number, v: number, sw: number) {
@@ -1760,24 +1840,75 @@ export class Rig {
       this.refk(F[i], -1);
     }
   }
+  /** how high the ground is under his feet while he kneels */ private under = [0, 0];
+  /** 0..1: he is on hands and knees */ four = 0;
+  private raised = 0;
+  /** On hands and knees: the recording lies a little deep on this body. Knees and toes rest on the ground, and the hands stay on it. */
+  private paws(dt: number, on: boolean) {
+    const k = this.key,
+      s = this.bs,
+      mp = this.mp;
+    if (k.L_Calf < 0 || k.L_Hand < 0) return;
+    this.four = on ? Math.min(1, this.four + dt * 5) : Math.max(0, this.four - dt * 4);
+    const w = smooth(this.four),
+      need = Math.max(0, 0.06 * s - Math.min(mp[k.L_Calf * 3 + 1], mp[k.R_Calf * 3 + 1]), 0.02 * s - Math.min(mp[k.L_Toe0 * 3 + 1], mp[k.R_Toe0 * 3 + 1]));
+    this.raised += (need - this.raised) * (1 - Math.exp(-(need > this.raised ? 40 : 6) * dt));
+    for (let i = 1; i < mp.length; i += 3) mp[i] += this.raised * w;
+    for (let i = 0; i < 2; i++) {
+      const n = i ? 'R' : 'L',
+        h = k[`${n}_Hand`],
+        low = 0.075 * s - mp[h * 3 + 1];
+      if (low > 0) {
+        this.solve(k[`${n}_UpperArm`], k[`${n}_Forearm`], h, sT[0].fromArray(mp, h * 3).setY(mp[h * 3 + 1] + low * w));
+        this.refk(h, -1);
+      }
+      /* an elbow that would go under turns up and out */ const E = k[`${n}_Forearm`],
+        deep = 0.06 * s - mp[E * 3 + 1];
+      if (deep > 0) {
+        const U = k[`${n}_UpperArm`];
+        va.fromArray(mp, h * 3)
+          .sub(vb.fromArray(mp, U * 3))
+          .normalize();
+        vc.fromArray(mp, E * 3).sub(vb);
+        vc.addScaledVector(va, -vc.dot(va));
+        vc.y += deep * 5 * w;
+        this.solve(U, E, h, sT[0].fromArray(mp, h * 3), false, 0, sT[1].copy(vc));
+        this.refk(h, -1);
+      }
+      /* fingers flat, not down into it */ this.palm(i, va).sub(vb.fromArray(mp, h * 3));
+      const flat = Math.hypot(va.x, va.z),
+        dip = Math.atan2(-va.y, flat) - Math.atan2(Math.max(0, mp[h * 3 + 1] - 0.03 * s), flat);
+      if (dip > 0 && flat > 1e-4) this.turn(`${n}_Hand`, qc.setFromAxisAngle(vc.set(va.z, 0, -va.x).divideScalar(flat), -dip * w));
+    }
+  }
   /** The left foot goes ahead, the right one back onto its toes, and the hips come down between them. */
-  private genuflect() {
+  private genuflect(dt: number) {
     const k = this.key,
       F = [k.L_Foot, k.R_Foot],
       O = [k.L_Toe0, k.R_Toe0],
       w = Math.min(1, this.kneel),
       s = this.bs,
       mp = this.mp,
-      hip = this.hip * 3;
+      hip = this.hip * 3,
+      G = this.under;
     if (F[0] < 0 || k.L_Thigh < 0) return;
+    /* on a slope one foot is higher than the other */ for (let i = 0; i < 2; i++)
+      G[i] += (Math.max(-0.25, Math.min(0.25, this.footY[i])) - G[i]) * (1 - Math.exp(-12 * dt));
     const y = this.lib.ankle * s,
       hx = mp[hip],
       hz = mp[hip + 2],
       a = smooth(w / 0.55),
-      b = smooth((w - 0.22) / 0.6),
-      down = 0.425 * s * smooth((w - 0.08) / 0.92);
-    sT[0].fromArray(mp, F[0] * 3).lerp(va.set(hx + 0.13 * s, y, hz + 0.37 * s), a).y += 0.07 * Math.sin(Math.PI * a) * s;
-    sT[1].fromArray(mp, F[1] * 3).lerp(va.set(hx - 0.1 * s, y + 0.05 * s, hz - 0.37 * s), b).y += 0.05 * Math.sin(Math.PI * b) * s;
+      b = smooth((w - 0.22) / 0.6);
+    sT[0].fromArray(mp, F[0] * 3).lerp(va.set(hx + 0.13 * s, y + G[0], hz + 0.37 * s), a).y += 0.07 * Math.sin(Math.PI * a) * s;
+    sT[1].fromArray(mp, F[1] * 3).lerp(va.set(hx - 0.1 * s, y + 0.05 * s + G[1], hz - 0.37 * s), b).y += 0.05 * Math.sin(Math.PI * b) * s;
+    /* so far down that the right knee just rests on the ground */ const T = k.R_Thigh * 3,
+      K = k.R_Calf * 3,
+      long = (p: number, q: number) => Math.hypot(mp[p] - mp[q], mp[p + 1] - mp[q + 1], mp[p + 2] - mp[q + 2]),
+      l1 = long(T, K),
+      l2 = long(K, F[1] * 3),
+      knee = 0.055 * s,
+      ahead = hz - 0.37 * s + Math.sqrt(Math.max(0, l2 * l2 - (y + 0.05 * s + G[1] - knee) ** 2)) - mp[T + 2],
+      down = Math.max(0, mp[T + 1] - knee - Math.sqrt(Math.max(0, l1 * l1 - ahead * ahead))) * smooth((w - 0.08) / 0.92);
     for (let i = 1; i < mp.length; i += 3) mp[i] -= down;
     for (let i = 0; i < 2; i++) {
       const n = i ? 'R' : 'L';

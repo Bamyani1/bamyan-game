@@ -6,7 +6,7 @@ export function bots() {
   /* the mark stands at the end of a way: he goes from point to point, as the map shows it */ const next = (B, g) => { const q = B.goal(), r = B.run(), W = r?.data?.way, p = g.player.position; if (!q || !W || flat(W.at(-1), q) > 1) return q; const L = r.data.led?.of === W ? r.data.led : (r.data.led = { of: W, i: W.reduce((b, w, i) => (flat(w, p) < flat(W[b], p) ? i : b), 0) }); while (L.i < W.length - 1 && flat(W[L.i], p) < 4) L.i++; return { x: W[L.i].x, y: g.world.floorAt(W[L.i].x, W[L.i].z), z: W[L.i].z }; };
   const label = (g) => g.interact.current?.label ?? '';
   Object.assign((window.__ch2 ??= {}), {
-    's01_night/wake': (t) => { const q = /radio/.test(t.B.obj()) ? null : next(t.B, t.g); if (/^Give/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } if (!q) return t.hold(); t.walk(q, 'wake' + Math.round(q.x)); },
+    's01_night/wake': (t) => { const q = /radio/.test(t.B.obj()) ? null : next(t.B, t.g); if (/^Give/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } if (!q || flat(q, t.g.player.position) < 1.8) return t.hold(); t.walk(q, 'wake' + Math.round(q.x)); },
     's01_night/road': (t) => {
       const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = next(B, g); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/Hide behind/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
     },
@@ -34,7 +34,7 @@ export function bots() {
     },
     's01_night/taken': (t) => { const { g, B, hold, walk } = t, q = B.goal(); const p = g.player.position, c = g.player.camera, front = { x: -41.2, y: p.y, z: -156.6 }; if (!q) return hold(); low(t, false); /* round the corner of the blue shed first */ if (p.z < -172 && p.x < -51.5) return walk({ x: -50, y: p.y, z: -179 }, 'corner', false, 1); if (flat(front, p) > 1.2) return walk(front, 'taken', false, 1); hold(); c.yaw = Math.atan2(q.x - p.x, q.z - p.z); },
     's01_night/store': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(), w = B.run().data; if (g.time < (w.hand ?? 0)) return hold(); if (w.low) tap('KeyC', 2); if (/^(Pick up the glasses|Feel under|Open the door)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 2.4; return; } if (!q) return hold(); walk(q, 'store' + Math.round(q.x * 3), false, 1); },
-    's01_night/fire': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^Sit down/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
+    's01_night/fire': (t) => { const { g, B, hold, walk } = t, q = B.goal(); if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
   });
 }
 export const limit = 600, half = 'bazaar', why = /doctor|help|Jan/;
@@ -47,14 +47,21 @@ const lane = (how, least = 0.8) => async (t) => {
   for (let i = 0; i < N; i++) {
     if (i || process.env.LOST) await t.ev((lost) => { __bot.auto.tele.length = 0; const M = __game.missions; if (!lost) return M.start('s01_night', 4); M.lost = { id: 's01_night', step: 4, n: lost }; M.go(M.run.mission, 4, {}, true); }, +process.env.LOST || 0); /* LOST=2: he has lost here twice already */
     if (!(await t.until('in the lane', () => __bot.step() === 's01_night/gate' && !__bot.scene() && __bot.run().data.lane && !__bot.run().data.lane.men[0].s.resting, 90))) break; const at = await t.ev(() => { const r = (window.__try = __bot.run()); r.seen = null; if (!window.__tl) { window.__tl = []; const g = __game, near = (e) => window.__tl.push([+(g.time).toFixed(1), ...e]); g.on('fight:blow', (e) => near(['blow', e.by === g.player ? 'he' : e.by.id, e.kind, e.got, Math.round(g.player.health), +e.at.distanceTo(g.player.position).toFixed(1)])); g.on('combat:hurt', (e) => near(['hurt', e.who.id, e.by?.id ?? '', e.zone, Math.round(g.player.health)])); } window.__tl.length = 0; return __game.time; });
-    const end = await t.until('it ends', () => { const g = __game, r = window.__try, L = r.data.lane; if (L?.squad.angry) r.seen ??= g.time; return (r.over || __bot.run() !== r || !/gate/.test(__bot.step())) && { won: !r.over && __bot.run() === r, at: g.time, seen: r.seen, health: Math.round(g.player.health), shots: r.data.rifle?.shots, bot: r.data.lane?.bot?.shot, lamp: L?.lamp.cut, tele: __bot.auto.tele.length }; }, 150);
-    const o = { ...(end ?? { won: false, late: true }), secs: end && Math.round(end.at - at), seen: end?.seen && Math.round(end.seen - at) }; delete o.at; got.push(o); t.log(how, i + 1, JSON.stringify(o)); if (process.env.TRACE) t.log('  ' + (await t.ev(() => window.__tl.map((e) => e.join(' ')))).join(' | ')); if (!end) t.log('  stands at', JSON.stringify(await t.ev(() => ({ p: __game.player.position.toArray(), men: window.__try.data.lane.men.map((k) => [k.down, k.mind, k.sees, ...k.pos.toArray().map((x) => +x.toFixed(1))]) }))));
+    if (how === 'lamp') await t.ev(() => __game.player.teleport(-58.5, -184.9)); /* where he comes round the corner on his own feet */
+    const end = await t.until('it ends', () => { const g = __game, r = window.__try, L = r.data.lane; if (L?.squad.angry) r.seen ??= g.time; return (r.over || __bot.run() !== r || !/gate/.test(__bot.step())) && { won: !r.over && __bot.run() === r, at: g.time, seen: r.seen, health: Math.round(g.player.health), shots: r.data.rifle?.shots, bot: r.data.lane?.bot?.shot, lamp: L?.lamp.cut, tele: __bot.auto.tele.length }; }, +process.env.WAIT || 150);
+    const o = { ...(end ?? { won: false, late: true }), secs: end && Math.round(end.at - at), seen: end?.seen && Math.round(end.seen - at) }; delete o.at; got.push(o); t.log(how, i + 1, JSON.stringify(o)); if (process.env.TRACE) t.log('  ' + (await t.ev(() => window.__tl.map((e) => e.join(' ')))).join(' | ')); if (!end) t.log('  stands at', JSON.stringify(await t.ev(() => ({ p: __game.player.position.toArray(), angry: window.__try.data.lane.squad.angry, lamp: window.__try.data.lane.lamp.cut, rifle: (({ out, ready, shots }) => ({ out, ready, shots }))(window.__try.data.rifle ?? {}), men: window.__try.data.lane.men.map((k) => [k.down, k.mind, k.sees, k.head?.doing, k.head?.role, k.head?.nerve, k.head?.squad.phase, ...k.pos.toArray().map((x) => +x.toFixed(1))]) }))));
   }
   const won = got.filter((o) => o.won), mid = (k) => won.map((o) => o[k]).sort((a, b) => a - b)[won.length >> 1]; t.ok(`${how}: won ${won.length} of ${N}`, won.length >= N * least, `middle ${mid('secs')} s, health ${mid('health')}`); t.ok('on his own feet', !got.some((o) => o.tele)); if (how === 'round') t.ok('no shot', !got.some((o) => o.shots));
 };
 export const jobs = {
   ...river,
-  'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'),
+  'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'), 'lamp-s01_night': lane('lamp'),
+  /** A guard who has got into the front of the truck comes out of it, he doesn't stand there for ever. */
+  'truck-s01_night': async (t) => {
+    await t.open('qa&mission=s01_night&step=4'); if (!(await t.until('in the lane', () => __bot.step() === 's01_night/gate' && !__bot.scene() && __bot.run().data.lane && !__bot.run().data.lane.men[0].s.resting, 90))) return;
+    await t.ev(() => { const g = __game, L = __bot.run().data.lane, [a, b] = L.men; g.player.teleport(-58.5, -184.9); a.s.take({ at: a.s.chest(a.pos.clone()), dir: a.pos.clone().set(1, 0, 0), zone: 'head', bone: 'Head', damage: 999, power: 0.6, by: null }); b.s.position.set(-42.6, 9.3, -167.1); L.squad.raise(g.player.position); window.__t = g.time; });
+    const near = await t.until('he comes', () => { const g = __game, k = __bot.run()?.data.lane?.men[1], s = g.time - window.__t; if (!k) return false; const at = { s: +s.toFixed(1), d: +k.pos.distanceTo(g.player.position).toFixed(1), at: k.pos.toArray().map((v) => +v.toFixed(1)), phase: k.head?.squad.phase, role: k.head?.role, doing: k.head?.doing, sees: k.sees, stuck: k.head?.stuck, nerve: k.head?.nerve }; return (at.d < 2.5 || s > 40) && at; }, 90); t.ok('he comes out of the truck', near && near.d < 2.5, JSON.stringify(near));
+  },
   /** Wounds stay, H binds one in three seconds, a hit breaks it off, and the gun comes back into his hands. */
   'mend-s01_night': async (t) => {
     await t.open('qa&mission=s01_night&step=4'); if (!(await t.until('in the lane', () => __bot.step() === 's01_night/gate' && !__bot.scene() && __bot.run().data.lane && !__bot.run().data.lane.men[0].s.resting, 90))) return;

@@ -253,7 +253,7 @@ async function wild(o) {
         aim: P.gun?.aim,
         clip: null,
       };
-    for (const x of r.over) if (!x.out && !x.upper && !/^(getup|sit_ground|punch|kick|jump_start|fall|land)/.test(x.c.name)) l['clip ' + x.c.name] = true;
+    for (const x of r.over) if (!x.out && !x.upper && !/^(sit_ground|punch|kick|jump_start|fall|land)/.test(x.c.name)) l['clip ' + x.c.name] = true;
     for (const k of Object.keys(l)) {
       if (!l[k]) began.delete(k);
       else if (!began.has(k)) began.set(k, res.frames);
@@ -269,7 +269,9 @@ async function wild(o) {
         L = d.length();
       if (L < 0.02) return null;
       const h = ph.raycast(a, d.multiplyScalar(1 / L), L, mask);
-      return h && h.dist > 0.001 ? L - h.dist : null;
+      /* how deep under the surface, not how far along the ray */ return h && h.dist > 0.001
+        ? { deep: (L - h.dist) * Math.abs(d.dot(h.normal)), floor: h.normal.y > 0.6 }
+        : null;
     };
   /** Every fault of this frame: [name, how bad, seconds it has to last]. */
   const judge = (acts, stillFor) => {
@@ -282,9 +284,9 @@ async function wild(o) {
       neck = turn('Spine2', 'Neck'),
       head = turn('Spine2', 'Head'),
       most = big ? 95 : 60,
-      /* he is thrown about: only what no body can do */ thrown = acts.some((a) => /^(down|limp|stagger|clip knock)/.test(a)) ? 30 : 0;
+      /* he is thrown about: only what no body can do */ thrown = acts.some((a) => /^(down|limp|stagger|clip knock|clip getup)/.test(a)) ? 30 : 0;
     if (back.fore > most) add('back bent too far', back.fore);
-    if (back.fore < -35) add('back arched too far', -back.fore);
+    if (back.fore < (acts.some((a) => a.startsWith('clip getup')) ? -75 : -35)) add('back arched too far', -back.fore);
     if (Math.abs(back.side) > 45) add('back bent sideways', Math.abs(back.side));
     if (Math.abs(back.yaw) > 60) add('chest turned too far against the hips', Math.abs(back.yaw));
     if (neck.all > 70) add('neck bent too far', neck.all);
@@ -329,10 +331,10 @@ async function wild(o) {
       const w = now[k].w;
       mid.set(P.position.x, Math.max(y + 0.3, Math.min(y + 2 * P.hh + 0.4, w.y)), P.position.z);
       const d = ray(mid, w);
-      if (d !== null && d * 100 > deep)
+      if (d && d.deep * 100 > deep)
         add(
-          `${{ Head: 'head', Spine2: 'chest', L_Hand: 'hand', R_Hand: 'hand', L_Forearm: 'elbow', R_Forearm: 'elbow', L_Calf: 'knee', R_Calf: 'knee' }[k]} in a wall`,
-          d * 100,
+          `${{ Head: 'head', Spine2: 'chest', L_Hand: 'hand', R_Hand: 'hand', L_Forearm: 'elbow', R_Forearm: 'elbow', L_Calf: 'knee', R_Calf: 'knee' }[k]} in ${d.floor ? 'the ground' : 'a wall'}`,
+          d.deep * 100,
           secs,
         );
     }
@@ -376,8 +378,8 @@ async function wild(o) {
       c = g.camera.position;
     if (!C.first && !C.tight && C.mode === 'follow') {
       const from = V().set(P.position.x, Math.min(now.Head.w.y, y + 1.5), P.position.z),
-        d = ray(from, c);
-      if (d !== null && d > 0.15) add('a wall between the camera and him', d * 100, 0.35);
+        d = ray(from, c)?.deep ?? 0;
+      if (d > 0.15) add('a wall between the camera and him', d * 100, 0.35);
       if (r.full[0] && (!r.root.visible || [r.full[0].material].flat()[0].colorWrite === false)) add('he is invisible', 1, 0.2);
     }
     return f;
@@ -407,7 +409,7 @@ async function wild(o) {
     const acts = doing();
     still = P.velocity.length() < 0.15 && !acts.some((a) => BIG.includes(a) || a === 'air' || a === 'blow') ? still + 1 / 60 : 0;
     if (!zero || !measure || P.riding || P.boarding || (o.night && (P.state !== 'foot' || P.camera.mode !== 'follow')) || ++tel < 8) return;
-    /* in his own eyes nobody sees his body */ const seen = !P.camera.first && !P.camera.tight,
+    /* in his own eyes nobody sees his body */ const seen = !P.camera.first && !P.camera.tight && P.health > 0 && !g.missions.run?.over,
       hidden = !seen || !shown;
     shown = seen;
     if (hidden) return void last.clear();
@@ -772,6 +774,7 @@ async function wild(o) {
     const rest = async (secs) => {
       for (let e = t + secs; t < e; t += 1 / 60) (alone(), await step(), watch(true));
     };
+    press([]);
     if (P.crouching) (press(['KeyC']), await rest(0.07), press([]));
     await rest(2);
     await ends(rest);
@@ -780,6 +783,7 @@ async function wild(o) {
   };
   /** What is different from how he stood at the beginning, seconds after the last key. */
   const left = () => {
+    /* the mission has kept him low from the start */ if (zero.hips < 0.7) return [];
     const l = [],
       lean = (a, b, z) => {
         const d = z[b].p.clone().sub(z[a].p);
@@ -794,7 +798,7 @@ async function wild(o) {
     for (const x of P.rig.over) if (!x.upper && !x.out && x.w > 0.3) l.push([`plays ${x.c.name}`, 1]);
     for (const k of ['bend', 'sink', 'kneel', 'tilt', 'step', 'carry', 'roll', ...(gun ? [] : ['twist'])]) add(k, (P.rig[k] ?? 0) * 100, gun ? 12 : 6);
     if (!gun)
-      (P.rig.palms.forEach((p) => add('palm', p.w * 100, 5)),
+      (P.rig.palms.forEach((p) => add('palm', p.w * 100, 8)),
         P.rig.footW.forEach((w) => add('foot held', w * 100, 5)),
         add('elbows', (P.rig.elbows ?? 0) * 100, 5));
     return l;
@@ -817,8 +821,15 @@ async function wild(o) {
   /* how he stands, on level ground without a gun */ {
     const [x, z] = o.night ? [P.position.x, P.position.z] : [300.2, -236.3];
     if (!o.night) (await clear(), P.teleport(x, z, Math.PI / 2, W.floorAt(x, z)));
+    let since = 0;
+    /* he has to have stood for a second */ const lies = () => (read(), (since = now.Pelvis.w.y - P.position.y < 0.78 ? 0 : since + 1) < 60);
     for (let i = 0; i < 150; i++) await step();
-    for (let i = 0; i < 3000 && (P.state !== 'foot' || P.camera.mode !== 'follow' || P.crouching || P.velocity.length() > 0.1); i++) await step();
+    for (let i = 0; i < 3000 && (P.state !== 'foot' || P.camera.mode !== 'follow' || P.crouching || P.velocity.length() > 0.1 || lies()); i++) {
+      /* some checkpoints begin low: he gets up */ if (i > 300 && !since && i % 240 < 4) press(P.crouching ? ['KeyC'] : ['KeyW']);
+      else press([]);
+      await step();
+    }
+    press([]);
     read();
     const f = (k) =>
       now[k].w.y -

@@ -379,6 +379,9 @@ export class Steps {
     this.allow = on && this.floor ? this.floor : this.up;
     return !!this.floor;
   }
+  get fours() {
+    return !!this.floor && this.allow === this.floor;
+  }
   /** Starts anew at this place. */
   reset(x: number, z: number, yaw: number) {
     this.x = x;

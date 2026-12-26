@@ -236,7 +236,38 @@ export class Reach {
   private girth = 0.2;
   load: THREE.Object3D | null = null;
   /** A long load lies across both forearms. */ across = false;
+  /** He is down and what he carried lies beside him: it is still his, and he takes it up again when he stands. */ private spilt = -1;
+  private under = 0;
+  /** it rolls so far to the side that has room, off his legs */ private aside = new THREE.Vector3();
+  /** in his arms, not beside him */ get arms() {
+    return !!this.load && this.spilt < 0;
+  }
+  /** Each frame: `down` he falls or lies, `up` he stands and has his hands free. */
+  keep(down: boolean, up: boolean, dt: number) {
+    const o = this.load;
+    if (!o) return;
+    if (this.spilt < 0) {
+      if (!down || o.parent !== this.h.root) return;
+      this.lift = null;
+      this.spilt = 0;
+      this.h.g.scene.attach(o);
+      _box.setFromObject(o);
+      this.under = _box.isEmpty() ? 0 : o.position.y - _box.min.y;
+      this.aside.set(Math.cos(this.h.yaw), 0, -Math.sin(this.h.yaw));
+      const room = (k: number) => this.h.g.physics.raycast(o.position, _v.copy(this.aside).multiplyScalar(k), 1.2, SOLID)?.dist ?? 1.2;
+      this.aside.multiplyScalar(room(1) < room(-1) ? -1 : 1).multiplyScalar(Math.min(0.65, Math.max(0, Math.max(room(1), room(-1)) - 0.35)));
+    }
+    _v.copy(this.aside).multiplyScalar(1 - Math.exp(-7 * dt));
+    this.aside.sub(_v);
+    o.position.add(_v);
+    this.spilt += 9.8 * dt;
+    o.position.y = Math.max(Math.min(o.position.y, this.h.p.y + this.under), o.position.y - this.spilt * dt);
+    if (!up) return;
+    this.load = null;
+    this.carry(o);
+  }
   carry(o: THREE.Object3D | null) {
+    this.spilt = -1;
     if (this.load && !o) {
       if (this.load.parent === this.h.root) this.h.g.scene.attach(this.load);
       if (this.h.state === 'foot' && !this.lift && !this.h.riding) this.letGo = new Release(this.load, this.girth);
@@ -565,6 +596,8 @@ export class Reach {
       r.handW[0] = r.handW[1] = 0;
       if (bike) this.astride(v, B, r, dt);
     }
+    /* his feet stay on the floor of the car, where he has put them */ if (!bike && !this.h.board && B.cabin?.())
+      for (let i = 0; i < 2; i++) if (r.footW[i] > 0.5) r.footW[i] = 1;
   }
   /** Hands round the grips, feet on the pedals or pegs. */
   reach = 0;

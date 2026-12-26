@@ -3,8 +3,8 @@ import type { Palm, Rig } from './rig';
 
 /** ?posefix=0: only writes down what it would do, for tests that look for causes. */
 export const fix = { on: typeof location === 'undefined' || new URLSearchParams(location.search).get('posefix') !== '0' };
-/** left: a hand, foot or the back nobody steers any more; clip: a held clip without its reason; owner: an action that ended because another one took the body; joint, wall, feet: limits.ts */
-export type Fault = 'left' | 'clip' | 'owner' | 'joint' | 'wall' | 'feet';
+/** left: a hand, foot or the back nobody steers any more; clip: a held clip without its reason; owner: an action that ended because another one took the body; joint, wall, feet, jump: limits.ts */
+export type Fault = 'left' | 'clip' | 'owner' | 'joint' | 'wall' | 'feet' | 'jump';
 export interface Note {
   t: number;
   what: Fault;
@@ -69,6 +69,7 @@ export class Lease {
     const { r, mark, idle } = this;
     PARTS.forEach((p, i) => {
       const v = p.get(r);
+      if (v !== v) p.set(r, 0); /* no number at all */
       if (idle[i] <= GRACE || !v || v !== mark[i] || !fix.on) return;
       const w = Math.abs(v) < 0.004 ? 0 : v * Math.exp(-BACK * dt);
       p.set(r, (mark[i] = w));
