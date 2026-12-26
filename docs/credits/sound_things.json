@@ -1358,5 +1358,29 @@
   "link": "https://freesound.org/s/450766/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/sets/line_dead.m4a",
+  "title": "Hiss of a dead telephone line, computed",
+  "author": "Bamyan",
+  "link": "tools/audio/sets.py",
+  "licence": "own work",
+  "changes": ""
+ },
+ {
+  "what": "audio/sets/line_dead.m4a",
+  "title": "R20-22-1930s Telephone Hang Up",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Communications",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
+ },
+ {
+  "what": "audio/sets/truck_stop.m4a",
+  "title": "R03-33-Large Old Truck In and Stop",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Trucks",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  }
 ]
