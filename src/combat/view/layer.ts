@@ -3,6 +3,10 @@ import * as THREE from 'three';
 const SLICE = 0.02,
   NEAR = 0.01,
   FAR = 4;
+/** Only light and dark are kept from the picture of the arms. */
+const SHIRT = `
+ float lit = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+ if (vMapUv.y > 0.465) diffuseColor.rgb = vec3(0.43, 0.39, 0.3) * clamp(0.45 + lit * 26.0, 0.4, 1.25);`;
 export class Layer {
   private u = { uLens: { value: new THREE.Vector4(1, 0, 0, 0) }, uSpot: { value: new THREE.Vector3() }, uLift: { value: new THREE.Color() } };
   /** how much bigger the world's lens draws than theirs */ private k = 1;
@@ -12,7 +16,8 @@ export class Layer {
   /** a little light that dark cloth throws back everywhere, so that it is never a black hole at night */ get lift() {
     return this.u.uLift.value;
   }
-  dress(m: THREE.MeshStandardMaterial) {
+  /** `worn`: the arms. The sleeves (lower half of their picture) get the cloth of his shirt, the hands his skin. */
+  dress(m: THREE.MeshStandardMaterial, worn = false) {
     m.defines = { ...(m.defines ?? {}), SHADOW_SHIFT: '(uSpot - gSp)' };
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.u);
@@ -25,10 +30,13 @@ export class Layer {
       s.fragmentShader =
         'uniform vec3 uSpot, uLift; varying float vTip;\n' +
         s.fragmentShader
-          .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.68, 0.55), vTip);')
+          .replace(
+            '#include <map_fragment>',
+            '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.68, 0.55), vTip);' + (worn ? SHIRT : ''),
+          )
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * (uLift + 0.035 * vTip);');
     };
-    m.customProgramCacheKey = () => 'own_arms';
+    m.customProgramCacheKey = () => (worn ? 'own_arms_shirt' : 'own_arms');
   }
   /** Both lenses, degrees high. */
   set(world: number, own: number) {

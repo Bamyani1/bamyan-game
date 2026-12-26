@@ -20,6 +20,7 @@ export interface Mission extends Partial<TaleInfo> {
   dari?: string;
   sub: Pair;
   /** who wants what, and why now, in one or two short sentences; shown under the title instead of `sub`, and in the pause menu */ why?: Pair;
+  /** no title over its first moments: the card comes later, or never */ quiet?: boolean;
   /** a place by its name in kit.ts, or [x, z] */ at: At;
   hour: number;
   traffic: number;
@@ -473,7 +474,7 @@ export class Run {
         if (b.cam) {
           const s = typeof b.cam === 'function' ? b.cam() : b.cam;
           this.last = s;
-          const card = b === beats[0] && this.step === 0 && b.text ? titleTime(this.mission.why ?? this.mission.sub) + 0.2 : 0;
+          const card = b === beats[0] && this.step === 0 && b.text && !this.mission.quiet ? titleTime(this.mission.why ?? this.mission.sub) + 0.2 : 0;
           void cam.cinematic([{ ...s, dur: Math.max(secs, 0.1) + card }], { hold: true });
         }
         if (b.text) await this.guard(g.ui.say(b.who ?? '', b.text, b.dari, secs));

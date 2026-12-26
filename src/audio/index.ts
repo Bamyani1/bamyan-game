@@ -278,8 +278,9 @@ export function create(g: Game): System {
       void (async () => {
         await m.start();
         ready = true;
-        if (music.want && !next.can) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
-        if (next.can) return m.prepare('guns');
+        if (music.want && !next.post) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
+        if (next.can) await m.prepare('guns');
+        if (next.post) return;
         const all = [
           ...new Set(
             Object.values(SOUNDS)

@@ -66,6 +66,8 @@ const HOLD: Record<string, [f: number[], n: number[], grip: number]> = {
   Ltop: [[-0.7, -0.5, 0.5], [-0.3, -0.95, 0.1], 0.45],
   Ltwin: [[-0.45, -0.35, 0.82], [-0.86, 0.1, -0.45], 0.9],
   Rhome: [[0.22, -0.42, 0.88], [0.95, 0.2, -0.1], 0.86],
+  Rpouch: [[0.25, -0.9, 0.3], [0.75, 0, -0.65], 0.6],
+  Rtop: [[0.5, -0.55, 0.67], [0.55, -0.6, -0.58], 0.5],
   Rbolt: [[0.45, -0.05, 0.89], [0.55, -0.8, -0.2], 0.7],
 };
 const ELBOW = [new THREE.Vector3(0.3, -0.95, 0.05).normalize(), new THREE.Vector3(-0.5, -0.86, -0.1).normalize()];
@@ -270,9 +272,9 @@ export class Held {
     }
   }
   /** The belt pouch, seen from the gun. */
-  private pouch(out: THREE.Vector3) {
+  private pouch(out: THREE.Vector3, side = 1) {
     return out
-      .set(0.17, this.chest.y - 0.4, this.chest.z + 0.14)
+      .set(0.17 * side, this.chest.y - 0.4, this.chest.z + 0.14)
       .sub(this.at.p)
       .applyQuaternion(qa.copy(this.at.q).invert());
   }
@@ -322,7 +324,7 @@ export class Held {
     if (this.short) {
       sh.p.set(C.x - 0.05, C.y + 0.19, C.z + 0.02).addScaledVector(d, 0.47);
     } else {
-      sh.p.set(C.x - 0.16, C.y + 0.14, C.z + 0.085).sub(a.copy(this.butt).applyQuaternion(sh.q));
+      sh.p.set(C.x - 0.18, C.y + 0.125, C.z + 0.085).sub(a.copy(this.butt).applyQuaternion(sh.q));
     }
     if (this.w > 0.01) {
       const w = soft(clamp(this.w, 0, 1));
@@ -429,8 +431,8 @@ export class Held {
         b.set(C.x - 0.2, C.y - 0.42, C.z + 0.02);
         facing(c.set(0.05, -0.98, 0.2).normalize(), 0, qa);
       } else {
-        b.set(C.x - 0.2, C.y + 0.16, C.z - 0.04);
-        facing(c.set(0.12, 0.92, -0.36).normalize(), 0, qa);
+        /* muzzle down behind his arm, as it hangs on his back: it swings up past his side */ b.set(C.x - 0.24, C.y - 0.02, C.z - 0.06);
+        facing(c.set(0.1, -0.95, -0.2).normalize(), 0, qa);
       }
       at.p.lerpVectors(b, at.p, x);
       qa.slerp(at.q, x);
@@ -482,6 +484,12 @@ export class Held {
         p.copy(this.charge);
         this.moved(this.ways.slide?.[0] ?? 'bolt', p);
         p.x -= 0.012;
+      } else if (w === 'pouch') {
+        this.pouch(p, -1);
+      } else if (w === 'top') {
+        p.copy(this.eject).setX(-0.03);
+        p.y += 0.055;
+        p.z -= 0.02;
       } else p.set(-0.012, -0.012, -0.012);
     } else
       switch (w) {
@@ -561,8 +569,8 @@ export class Held {
     this.arm[1] = b.distanceTo(r.local('L_Hand', c));
     if (this.arm[0] < 0.1) return; /* not posed yet */
     const R = (this.arm[0] + this.arm[1]) * 0.86 + 0.08,
-      x = this.chest.x - 0.16 - a.x,
-      y = this.chest.y + 0.14 - this.butt.y + this.fore.y - a.y,
+      x = this.chest.x - 0.18 - a.x,
+      y = this.chest.y + 0.125 - this.butt.y + this.fore.y - a.y,
       far = Math.sqrt(Math.max(0.01, R * R - x * x - y * y)) + a.z + 0.05 - (this.chest.z + 0.085 - this.butt.z);
     this.slid = this.short ? 0 : clamp(this.fore.z - far, 0, Math.max(0, this.fore.z - this.well.z - 0.055));
   }

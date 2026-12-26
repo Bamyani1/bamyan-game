@@ -218,20 +218,15 @@ export const WAYS: Record<GunId, Ways> = {
   enfield: {
     work: boltwork(-1.15, -0.09),
     load: {
-      L: [
-        [0.16, 'home'],
-        [0.3, 'pouch'],
-        [0.38, 'pouch'],
-        [0.52, 'top'],
-        [0.68, 'top'],
-        [0.82, 'home'],
-      ],
+      L: [[0, 'home']],
       R: [
         [0, 'home'],
         [0.1, 'bolt'],
-        [0.26, 'bolt'],
-        [0.36, 'home'],
-        [0.68, 'home'],
+        [0.24, 'bolt'],
+        [0.36, 'pouch'],
+        [0.4, 'pouch'],
+        [0.52, 'top'],
+        [0.67, 'top'],
         [0.76, 'bolt'],
         [0.92, 'bolt'],
         [1, 'home'],
@@ -266,7 +261,8 @@ export const WAYS: Record<GunId, Ways> = {
     load: { ...shells },
     each: {
       ...shells,
-      L: [
+      L: [[0, 'home']],
+      R: [
         [0, 'pouch'],
         [0.42, 'top'],
         [0.68, 'top'],

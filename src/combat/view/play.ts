@@ -244,7 +244,7 @@ export class Play {
     }
     if (!this.hand && this.t > LEAVE) G.out = G.eyes = false;
     const own = next.version === 'new';
-    this.drawn = clamp(this.drawn + (this.to ? -dt / 0.24 : this.hand ? dt / 0.4 : this.t > LEAVE ? -dt / 0.35 : 0));
+    this.drawn = clamp(this.drawn + (this.to ? -dt / 0.24 : this.hand ? dt / 0.5 : this.t > LEAVE ? -dt / 0.35 : 0));
     if (!this.hand && this.t > HUNG && !this.drawn) return this.none(r);
     // in his hands
     inp.use = 'gun';
