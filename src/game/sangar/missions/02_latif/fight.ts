@@ -10,6 +10,7 @@ import { build, Waves, type Built } from '../../pieces/cover';
 import { hardy } from '../../pieces/hardy';
 import { stopFor } from '../../trap';
 import { begin, chat, night } from './common';
+import { desk } from './desk';
 import { AIM, LOST, STILL, TAKE } from './fight_words';
 import { CRATE, POST } from './place';
 import { POST as ALL, POST_DARK, POST_NO_EAST, POST_NO_NORTH } from './post.space';
@@ -17,6 +18,7 @@ import { DO, FIGHT, NOTE, TEACH } from './words';
 type Look = ConstructorParameters<typeof Man>[1];
 /** s from the end of the call until the first men, and after a loss */ const CALM = 20,
   AGAIN = 12,
+  /** and when they have found him at the desk */ CAUGHT = 6,
   /** s after a loss in which nobody counts him, until he moves or shoots */ REST = 30,
   /** s until the gun truck comes, and after a loss */ TRUCK = 45,
   TRUCK_AGAIN = 30,
@@ -146,10 +148,11 @@ export const fight: Step = {
       n = night(m),
       b = place(m),
       kind = m.tries > 1;
+    n.dismiss(true);
     open(n);
     const w = (m.data.waves = waves(m, b, kind)),
       armed = spare(m),
-      calm = m.tries ? AGAIN : CALM,
+      calm = m.tries ? AGAIN : n.keep.unread ? CAUGHT : CALM,
       shots = n.rifle.shots;
     m.tip = LOST.men;
     g.audio.music(null);
@@ -183,6 +186,7 @@ export const fight: Step = {
     g.audio.music(null);
     m.did();
     await m.wait(3);
+    if (n.keep.unread) await desk(m);
   },
 };
 export const truck: Step = {

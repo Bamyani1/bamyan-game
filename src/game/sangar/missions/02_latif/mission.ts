@@ -2,6 +2,7 @@ import type { TaleMission } from '../../info';
 import { glowSample } from '../../glow';
 import { CREEP, GUN } from '../../keys';
 import { samples } from '../../props';
+import { saves } from './common';
 import { fight, truck } from './fight';
 import { post } from './post';
 import { quiet } from './quiet';
@@ -30,6 +31,6 @@ const ROOF: TaleMission = {
   heroes: ['jan'],
   keys: [...GUN, ...CREEP.slice(1)],
   warm: () => [...samples(), glowSample()],
-  steps: [tea, roof, cross, half, look, post, fight, truck, quiet, home],
+  steps: [tea, roof, cross, half, look, post, fight, truck, quiet, home].map(saves),
 };
 export default ROOF;

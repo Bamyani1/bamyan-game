@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { gunModel } from '../../../../combat/models';
 import { next } from '../../../../core/next';
 import type { Game } from '../../../../core/types';
-import type { Beat, Run } from '../../../run';
+import type { Beat, Run, Step } from '../../../run';
 import { V } from '../../noise';
 import { Night, type Keep } from '../../night';
 import { purpose } from '../../pieces/aim';
@@ -42,7 +42,7 @@ export const night = (m: Run) => m.data.tak as Night;
 /** Everything of this night, made anew at a checkpoint and kept from step to step. */
 export function begin(m: Run, all = true, free?: { x: number; z: number }) {
   const g = m.g,
-    k = (m.data.keep ??= {}) as Keep;
+    /* what happens from here on counts only once he has reached the next checkpoint, see `saves` */ k = structuredClone(m.data.keep ?? {}) as Keep;
   next.use(g, true);
   m.after(() => next.use(g, false));
   /* older saves name one of two roofs; started in the middle for a test somebody must sit up there too */ if (k.roof || m.step > 1) k.roof = 'low';
@@ -58,6 +58,14 @@ export function begin(m: Run, all = true, free?: { x: number; z: number }) {
   m.after(() => purpose(m, null));
   return n;
 }
+/** Every step is a checkpoint: what he did in it stays only when he has come through. After a loss each man and each light is there again. */
+export const saves = (s: Step): Step => ({
+  ...s,
+  exit: (m) => {
+    s.exit?.(m);
+    m.data.keep = structuredClone(night(m).keep);
+  },
+});
 /** His friend sits on the roof, the road to the post before him. */
 export function up(m: Run, n: Night) {
   const p = top(m.g, ROOF);
@@ -75,7 +83,7 @@ function props(m: Run) {
       m.after(() => o.removeFromParent());
       return o;
     };
-  const c = set(rack(), CRATE.x, CRATE.z, 0.13);
+  const c = (m.data.crate = set(rack(), CRATE.x, CRATE.z, 0.13));
   for (let i = 0; i < 4; i++)
     void gunModel(g, 'enfield').then(({ o }) => {
       o.position.set(-0.12 + i * 0.02, 0.44 + i * 0.012, -0.15 + i * 0.09);
