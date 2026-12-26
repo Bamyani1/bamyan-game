@@ -23,7 +23,7 @@ CAST = {
 ENEMY = {  # file: base whose bones and body it takes, triangles of the near body, and what is done to it
     'c_coat_guard': dict(base='c_coat', body=11000, tail=.80, band=True),  # short coat with the armband, two clear legs, no shirt tail
     'c_plain_run': dict(base='c_plain', body=9700, tail=.80, trunk=.86, arm=.70, leg=.84, scarf=1.17, end=(.34, .15)),  # a tight shirt to the hip, thin arms, a thick scarf with a loose end on the back
-    'c_chapan_long': dict(base='c_chapan', body=8700, hem=.35, flare=1.16, shawl=.31),  # a coat to the calf, a heavy shawl on the left shoulder
+    'c_chapan_long': dict(base='c_chapan', body=8700, hem=.35, flare=1.16, shawl=.34),  # a coat to the calf, a heavy shawl on the left shoulder
 }
 SIMPLER = """import{createRequire}from'module';import fs from'fs';const{MeshoptSimplifier:M}=await import(createRequire(process.env.NODE_LIBS+'/x.js').resolve('meshoptimizer'));await M.ready;const[f,n]=process.argv.slice(1),p=JSON.parse(fs.readFileSync(f)),c=p.pos.length/3,A=new Float32Array(c*5);for(let i=0;i<c;i++){for(let k=0;k<3;k++)A[i*5+k]=p.nor[i*3+k];A[i*5+3]=p.uv[i*2];A[i*5+4]=p.uv[i*2+1]}const[x]=M.simplifyWithAttributes(Uint32Array.from(p.ix),Float32Array.from(p.pos),3,A,5,[.3,.3,.3,1,1],null,n*3,.05);fs.writeFileSync(f,JSON.stringify([...x]))"""
 
@@ -38,6 +38,21 @@ def enemy(src, out, names=()):
         a = p.copy().smooth().nor
         p.nor = unit(p.nor + a - was)
         return p
+
+    def even(p, times):
+        """small folds were stretched into teeth: each point goes to the middle of its neighbours"""
+        w = p.weld()
+        f = w[p.ix]
+        a, b = np.r_[f[:, 0], f[:, 1], f[:, 2]], np.r_[f[:, 1], f[:, 2], f[:, 0]]
+        q = np.zeros((w.max() + 1, 3))
+        q[w] = p.pos
+        for _ in range(times):
+            s, c = np.zeros_like(q), np.zeros(len(q))
+            for i, j in ((a, b), (b, a)):
+                np.add.at(s, i, q[j])
+                np.add.at(c, i, 1)
+            q += .5 * (s / np.maximum(1, c)[:, None] - q) * (c > 0)[:, None]
+        p.pos = q[w]
 
     def simpler(p, n):
         f = f'{out}/tmp_{os.getpid()}.json'
@@ -114,8 +129,7 @@ def enemy(src, out, names=()):
             was = body.copy().smooth().nor
             if 'trunk' in R:
                 y = body.pos[:, 1]
-                arm = B.share(body, ['UpperArm', 'Forearm']) * (1 - sm(.02, .3, hand))
-                k = 1 - (1 - R['trunk']) * sm(.70, .90, y) * (1 - sm(1.36, 1.44, y)) * (1 - np.clip(arm * 2, 0, 1)) * (hand < .5)
+                k = 1 - (1 - R['trunk']) * sm(.70, .90, y) * (1 - sm(1.36, 1.44, y)) * (1 - np.clip(B.share(body, ['UpperArm', 'Forearm', 'Hand', 'Finger']) * 2, 0, 1))
                 body.pos[:, 0] *= k
                 body.pos[:, 2] *= k
                 for s in 'LR':
@@ -186,7 +200,8 @@ def enemy(src, out, names=()):
                 t = np.clip((x - .03) / .18, 0, 1)
                 out_x = .03 + t * (R['shawl'] - .03)
                 fall = .115 * t ** 2.2 * sm(1.25, 1.45, p.pos[:, 1])
-                p.pos = np.c_[out_x, p.pos[:, 1] + .025 - fall, p.pos[:, 2] * (1.16 + .10 * t) - .004]
+                p.pos = np.c_[out_x, p.pos[:, 1] + .025 + .04 * (1 - t) * sm(1.3, 1.5, p.pos[:, 1]) - fall, p.pos[:, 2] * (1.36 + .10 * t) - .012]
+                even(p, 1 if far else 6)
                 turned(p, was)
                 arm = .40 * sm(.45, 1.0, t) * sm(1.0, 1.3, p.pos[:, 1])
                 h = sm(1.42, 1.0, p.pos[:, 1])
