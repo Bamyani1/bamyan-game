@@ -37,7 +37,8 @@ const robot = fs.readFileSync(path.join(import.meta.dirname, '../sangar.mjs'), '
         begun: w?.begun.map((x) => +x.toFixed(1)),
         men: w?.all?.map((q) => q.stage + (q.s ? (q.s.alive ? '' : ' down') : '') + (q.n ? ' ' + at(q.n.position) : '')),
         lamps: d?.post?.lamps.map((l) => +l.k.toFixed(1)).join(' '),
-        truck: n?.truck ? [n.truck.mode, n.truck.fate, at(n.truck.car.position), Math.round(n.truck.car.health)] : null,
+        heavy: window.__heavy,
+      truck: n?.truck ? [n.truck.mode, n.truck.fate, at(n.truck.car.position), Math.round(n.truck.car.health)] : null,
       };
     },
   },
@@ -64,6 +65,10 @@ const kneel = {
   play(g, s, hands) {
     const P = g.player;
     if (!window.__down) (window.__down = true), P.teleport(258.2, -232.6, 1.6), hands.tap('KeyC');
+    if (!window.__heavy) {
+      window.__heavy = [];
+      g.on('combat:land', (e) => e.by && e.by === g.missions.run.data.tak.truck && window.__heavy.push([e.at.x, e.at.y, e.at.z].map((x) => +x.toFixed(1)).join()));
+    }
     hands.turn(1.65, 0);
     /* he shoots now and then, so that they know he is still there */ g.input.mouse.left = s > 52 && s % 2.5 < 0.1;
   },
@@ -73,7 +78,7 @@ const alone = (cut, step) => ({
   toString: () => `set(g) { window.__bot = { state: () => ({ s: g.missions.run?.mission.steps[g.missions.run.step]?.id }) }; window.__first = g.missions.run; void g.missions.go(g.missions.run.mission, ${step}, { keep: { roof: 'low', cut: ${JSON.stringify(cut)} } }); }`,
 });
 export const moments = {
-  signs: { query: 'qa&god&mission=s02_latif&step=6', secs: 75, set: alone([], 6), ...shared, ...stand },
+  signs: { query: 'qa&god&mission=s02_latif&step=6', secs: 56, set: alone([], 6), ...shared, ...stand },
   signs_dark: { query: 'qa&god&mission=s02_latif&step=6', secs: 60, set: alone(['light2', 'light3'], 6), ...shared, ...stand },
   heavy: { query: 'qa&god&mission=s02_latif&step=7', secs: 80, set: alone([], 7), ...shared, ...kneel },
   all: film(6, [], false, 130),
