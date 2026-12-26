@@ -1,26 +1,42 @@
 import { lamp } from '../../../kit';
 import type { Run } from '../../../run';
-import { Glow, TONES } from '../../glow';
+import * as THREE from 'three';
+import { SOLID } from '../../../../core/physics';
+import { Glow, glowSample, TONES } from '../../glow';
 import { flat, V } from '../../noise';
-import type { V3 } from '../../../../core/types';
+import type { LoopHandle, V3, Vehicle } from '../../../../core/types';
 import { radio } from '../../props';
 import { LAMP as LIGHT } from './place';
 /** The lamp stands on the deck, back from the parapet, so that the water beside the bridge lies in its shadow (`near` metres). It sweeps the shallows and the bank before the houses, then rests a while on the road (`away`): the moment to go, on both ways. */
 export const LAMP = { ...LIGHT, x: -262.8, z: -82.9, base: 1.98, reach: 62, near: 7.5, away: 5 };
-/** Under the bridge: in from the bank, the water beside the pillar, where he waits for the light, and the dark corner behind the houses. */
+/** Round the houses to the corner at the main road, and behind the big house to the bank: a mark never stands behind a wall. */
+export const TO_NOOK = [
+    { x: -349, z: -184 },
+    { x: -341, z: -166.5 },
+    { x: -320.5, z: -162.5 },
+  ],
+  TO_BANK = [
+    { x: -274, z: -164.5 },
+    { x: -244, z: -160 },
+    { x: -226, z: -143 },
+    { x: -226.5, z: -135 },
+    { x: -229, z: -127.5 },
+  ];
+/** Under the bridge: in from the bank, the water beside the pillar, where he waits for the light, the dark corner behind the houses, and round the last one. */
 export const IN = { x: -269, z: -90 },
   PILLAR = { x: -265.4, z: -87.6 },
   LEAVE = { x: -259.6, z: -85.2 },
-  OVER = { x: -235.5, z: -105.3 };
-/** The two men: one end of the bridge, and the parapet above the water. `look`: where each of them looks when he stands there. */
-export const MEN: { x: number; z: number; look: { x: number; z: number } }[][] = [
+  OVER = { x: -231, z: -105 },
+  ROUND = { x: -230, z: -113.4 };
+/** The two men: one end of the bridge, and the parapet above the water. `look`: where he looks when he stands there, `rest`: for how many seconds. */
+export const MEN: { x: number; z: number; look: { x: number; z: number }; rest: number }[][] = [
   [
-    { x: -274.9, z: -88.9, look: { x: -270, z: -98 } },
-    { x: -268.1, z: -86.7, look: { x: -262, z: -106 } },
+    { x: -274.9, z: -88.9, look: { x: -270, z: -98 }, rest: 3.5 },
+    { x: -268.1, z: -86.7, look: { x: -250, z: -96 }, rest: 7 },
   ],
   [
-    { x: -249, z: -81, look: { x: -238, z: -72 } },
-    { x: -260.8, z: -84.5, look: { x: -255, z: -104 } },
+    { x: -249, z: -81, look: { x: -238, z: -72 }, rest: 4 },
+    { x: -260.8, z: -84.5, look: { x: -255, z: -104 }, rest: 5 },
   ],
 ];
 /** Has he the deck over his head? */
@@ -196,12 +212,84 @@ export class Valley {
     l.end();
   }
 }
+const COLS = 12,
+  ROWS = 5;
+/** Headlights on the walls of the houses: they run over them while a truck comes by. */
+export class Wash {
+  private mesh: THREE.Mesh;
+  private pos = new Float32Array(2 * (COLS + 1) * (ROWS + 1) * 3);
+  private col = new Float32Array(this.pos.length);
+  constructor(private m: Run) {
+    const g = m.g,
+      q = new THREE.BufferGeometry();
+    for (const [n, a] of [
+      ['position', this.pos],
+      ['color', this.col],
+    ] as const)
+      q.setAttribute(n, new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage));
+    q.setIndex([]);
+    this.mesh = new THREE.Mesh(q, glowSample().material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 19;
+    this.mesh.name = 'sangar-wash';
+    g.scene.add(this.mesh);
+    g.engine.adopt(this.mesh);
+    m.after(() => {
+      this.mesh.removeFromParent();
+      q.dispose();
+    }, true);
+  }
+  /** The two nearest that still come towards him. */
+  update(cars: Vehicle[]) {
+    const g = this.m.g,
+      P = g.player.position,
+      ix: number[] = [],
+      d = V(),
+      o = V(),
+      W = COLS + 1,
+      list = cars
+        .filter((c) => flat(c.position, P) < 75)
+        .sort((a, b) => flat(a.position, P) - flat(b.position, P))
+        .slice(0, 2);
+    list.forEach((c, n) => {
+      const v0 = n * W * (ROWS + 1),
+        far: number[] = [];
+      o.set(c.position.x + Math.sin(c.yaw) * 3.4, c.position.y + 0.9, c.position.z + Math.cos(c.yaw) * 3.4);
+      for (let j = 0; j <= ROWS; j++)
+        for (let i = 0; i <= COLS; i++) {
+          const u = (i / COLS) * 2 - 1,
+            v = j / ROWS,
+            a = c.yaw + u * 0.45,
+            e = -0.02 + v * 0.2,
+            k = (v0 + j * W + i) * 3;
+          d.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+          const h = g.physics.raycast(o, d, 55, SOLID),
+            wall = !!h && Math.abs(h.normal.y) < 0.6;
+          far.push(wall ? h.dist : -1);
+          if (wall) h.point.addScaledVector(h.normal, 0.03).toArray(this.pos, k);
+          const b = wall ? (0.5 * (1 - u * u) * (1 - v) ** 1.2) / (1 + h.dist / 22) : 0;
+          TONES.beam.forEach((t, q) => (this.col[k + q] = t * b));
+        }
+      for (let j = 0; j < ROWS; j++)
+        for (let i = 0; i < COLS; i++) {
+          const q = [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1],
+            l = q.map((k) => far[k]);
+          if (Math.min(...l) < 0 || Math.max(...l) - Math.min(...l) > 3.5) continue;
+          ix.push(v0 + q[0], v0 + q[1], v0 + q[2], v0 + q[1], v0 + q[3], v0 + q[2]);
+        }
+    });
+    const q = this.mesh.geometry;
+    q.setIndex(ix);
+    q.attributes.position.needsUpdate = q.attributes.color.needsUpdate = true;
+    this.mesh.visible = ix.length > 0;
+  }
+}
 /** The small radio by the lamp plays until the voice comes. */
 export class YardRadio {
-  private el = new Audio();
+  private el: LoopHandle | null;
   constructor(
     private m: Run,
-    public p: ReturnType<typeof V>,
+    public p: V3,
   ) {
     const g = m.g,
       o = radio(),
@@ -214,20 +302,13 @@ export class YardRadio {
       g.engine.adopt(q);
       m.after(() => q.removeFromParent());
     }
-    this.el.src = g.assets.base + 'audio/dambura.m4a';
-    this.el.loop = true;
-    this.el.volume = 0;
-    void this.el.play().catch(() => {});
-    m.each(() => {
-      if (!this.el.paused) this.el.volume = Math.min(1, (0.5 * g.settings.master * g.settings.sfx) / (1 + g.player.position.distanceTo(p) * 0.25));
-    }, true);
-    m.on('game:pause', ({ on }) => (on || this.off ? this.el.pause() : void this.el.play().catch(() => {})));
+    this.el = g.audio.loop('radio_small', { pos: p });
     m.after(() => this.stop(false));
   }
-  private off = false;
+  /** It breaks off in the middle of a note. */
   stop(heard = true) {
-    this.off = true;
-    this.el.pause();
-    if (heard) this.m.g.audio.play('radio_off', { pos: this.p, vol: 1 });
+    this.el?.stop(0.01);
+    this.el = null;
+    if (heard) this.m.g.audio.play('radio_small_off', { pos: this.p, vol: 1 });
   }
 }
