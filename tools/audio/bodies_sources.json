@@ -13,20 +13,6 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/391/391448_7280678-hq.mp3"
  },
- "stick_a": {
-  "title": "Medium Stick Whooshes, Multiple Takes 01",
-  "author": "HECKFRICKER",
-  "link": "https://freesound.org/s/728718/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/728/728718_12863902-hq.mp3"
- },
- "stick_b": {
-  "title": "Medium Stick Whooshes, Multiple Takes 02",
-  "author": "HECKFRICKER",
-  "link": "https://freesound.org/s/728719/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/728/728719_12863902-hq.mp3"
- },
  "rustle": {
   "title": "Cloth Rustle 8.wav",
   "author": "zazz.sound.design",
@@ -271,5 +257,26 @@
   "link": "https://freesound.org/s/861370/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/861/861370_8154783-hq.mp3"
+ },
+ "swoops": {
+  "title": "Swoops for fight etc",
+  "author": "McLPyt",
+  "link": "https://freesound.org/s/432336/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/432/432336_8767683-hq.mp3"
+ },
+ "smacks": {
+  "title": "smacks.wav",
+  "author": "shanedk",
+  "link": "https://freesound.org/s/420736/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/420/420736_4492133-hq.mp3"
+ },
+ "grabs": {
+  "title": "Clothes/Fabric Grab",
+  "author": "Takimeko",
+  "link": "https://freesound.org/s/846612/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/846/846612_9603502-hq.mp3"
  }
 }
