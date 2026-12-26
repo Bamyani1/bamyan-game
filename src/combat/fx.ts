@@ -946,8 +946,8 @@ export class Fx {
       back = n.clone().negate(),
       q = V(),
       deep = 0.26 + 0.04 * s;
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
       q.copy(at)
         .addScaledVector(x, Math.cos(a) * s)
         .addScaledVector(z, Math.sin(a) * s)
@@ -1273,9 +1273,12 @@ export class Fx {
           const v = -p[o + VY],
             hop = mode === SHELL ? 0.38 : 0.28;
           /* it came in from the side of something: back out of it */ if (mode === SHELL)
-            for (let j = 0; j < 30 && this.inside(p[o + X], p[o + Y] + 0.02, p[o + Z]); j++) {
+            for (let j = 0; this.inside(p[o + X], p[o + Y] + 0.02, p[o + Z]); j++) {
               p[o + X] -= p[o + VX] / 60;
               p[o + Z] -= p[o + VZ] / 60;
+              if (j < 30) continue;
+              p[o + LIFE] = age;
+              break;
             }
           p[o + VY] = v * hop;
           p[o + VX] *= 0.55;

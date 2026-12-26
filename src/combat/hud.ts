@@ -51,6 +51,9 @@ const PLUS = [
     [-1, 1],
     [-1, -1],
   ];
+/** The sign for a man who goes down: warm, but not blood. */
+const WARM = '#ffb13d',
+  /** seconds the sign of a blow stands */ BLOW = 1.2;
 const LOAD: Pair = ['{R} loads', '{R} پر می‌کند'],
   NONE: Pair = ['No ammunition', 'مرمی خلاص است'];
 export class Sign {
@@ -319,7 +322,7 @@ export class Sign {
     }
     this.danger(dt);
   }
-  /** The new version: a fine cross in his eyes while he aims from the hip; a hit is four thin strokes that stand still, the last one red, further out and longer to be seen. */
+  /** The new version: a fine cross in his eyes while he aims from the hip; a hit is four thin strokes that stand still; when he goes down they are wider, warmer and stay longer. */
   private own(r: number, m: number, line: (f: () => void, w: number, c: string) => void) {
     const G = this.war.guns,
       x = this.x,
@@ -338,9 +341,9 @@ export class Sign {
       T = last ? 0.45 : 0.2;
     if (G.hitT >= T) return;
     x.globalAlpha = Math.min(1, (1 - G.hitT / T) * 2.2);
-    if (last) line(() => rays(SLANT, r * 0.5, r * 1.3, 0.7071), 0.13, '#ff4a2e');
-    else line(() => rays(SLANT, r * 0.38, r * 0.86, 0.7071), 0.08, '#fff');
-    if (G.hitHead) line(() => rays(PLUS, r * 0.62, r * 0.82), 0.08, last ? '#ff4a2e' : '#fff');
+    if (last) line(() => rays(SLANT, r * 0.5, r * 1.3, 0.7071), 0.15, WARM);
+    else line(() => rays(SLANT, r * 0.38, r * 0.86, 0.7071), 0.09, '#fff');
+    if (G.hitHead) line(() => rays(PLUS, r * 0.62, r * 0.82), last ? 0.12 : 0.09, last ? WARM : '#fff');
   }
   /** Round about him, seen from above, ahead is up: who takes aim at him, a heavy gun about to shoot, a grenade beside him, and where the bullet came from that struck him. */
   private danger(dt: number) {
@@ -350,12 +353,14 @@ export class Sign {
       m = this.eye.width / 2,
       P = this.g.player.position,
       cy = this.g.player.camera.yaw;
-    for (const s of minds(this.g).signs) if (s.kind === 'aim') this.arc(s.who.position, cy, m, r, s.k, '#ffd592', 0.12 + s.k * 0.2);
-    for (const t of W.trucks) if (t.warn >= 0) this.arc(t.position, cy, m, r, t.warn, '#ff8f73', 0.2 + t.warn * 0.34);
+    /* never more than the three strongest at once */ const arcs: [V3, number, string, number][] = [],
+      M = W.me;
+    for (const s of minds(this.g).signs) if (s.kind === 'aim') arcs.push([s.who.position, s.k, '#ffd592', 0.12 + s.k * 0.2]);
+    for (const t of W.trucks) if (t.warn >= 0) arcs.push([t.position, t.warn, '#ff8f73', 0.2 + t.warn * 0.34]);
     for (const n of W.flying) {
       const l = n.at.distanceTo(P);
       if (l > n.radius + 3 || !n.left) continue;
-      this.arc(n.at, cy, m, r, 1, '#ff5a3c', 0.3);
+      arcs.push([n.at, 2, '#ff5a3c', 0.3]);
       const a = cy - Math.atan2(n.at.x - P.x, n.at.z - P.z) - Math.PI / 2,
         X = m + Math.cos(a) * r * 6.7,
         Y = m + Math.sin(a) * r * 6.7;
@@ -367,16 +372,14 @@ export class Sign {
       x.fillRect(X - r * 0.09, Y - r * 0.48, r * 0.18, r * 0.2);
       x.fillRect(X, Y - r * 0.5, r * 0.32, r * 0.09);
     }
-    const M = W.me;
     for (let i = M.blows.length - 1; i >= 0; i--) {
       const b = M.blows[i];
       b.t += dt;
-      if (b.t > 1.3) {
-        M.blows.splice(i, 1);
-        continue;
-      }
-      this.arc(b.from, cy, m, r, 1 - b.t / 1.3, '#ff5a3c', 0.42);
+      if (b.t > BLOW) M.blows.splice(i, 1);
+      else arcs.push([b.from, 1.2 * (1 - b.t / BLOW), '#ff5a3c', 0.42]);
     }
+    arcs.sort((a, b) => b[1] - a[1]);
+    for (const [p, k, col, w] of arcs.slice(0, 3)) this.arc(p, cy, m, r, Math.min(1, k), col, w);
     x.globalAlpha = 1;
   }
   private arc(p: V3, cy: number, m: number, r: number, k: number, col: string, w: number) {
@@ -385,10 +388,15 @@ export class Sign {
       a = cy - Math.atan2(p.x - P.x, p.z - P.z) - Math.PI / 2,
       e = 0.16 + 0.14 * k;
     x.globalAlpha = Math.min(1, 0.2 + k * 0.9);
-    x.lineWidth = r * w;
-    x.strokeStyle = col;
     x.beginPath();
     x.arc(m, m, r * 7.6, a - e, a + e);
-    x.stroke();
+    for (const [d, c] of [
+      [r * (w + 0.12), 'rgba(18,12,6,.6)'],
+      [r * w, col],
+    ] as const) {
+      x.lineWidth = d;
+      x.strokeStyle = c;
+      x.stroke();
+    }
   }
 }
