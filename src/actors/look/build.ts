@@ -532,7 +532,14 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
     vest = by(/_vest$/);
   if (body && sewn(body)) {
     const back = body.geo.attributes._back;
-    if (back) body.geo.setAttribute('aBack', new THREE.BufferAttribute(Float32Array.from({ length: back.count }, (_, i) => back.getX(i) * 2), 1)); /* in the file 0 to 2 */
+    if (back)
+      body.geo.setAttribute(
+        'aBack',
+        new THREE.BufferAttribute(
+          Float32Array.from({ length: back.count }, (_, i) => back.getX(i) * 2),
+          1,
+        ),
+      ); /* in the file 0 to 2 */
     body.geo.deleteAttribute('_back');
     return;
   }
@@ -705,6 +712,9 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
       }
     }
   }
+  /* where his gloves end, see gloves.mjs */ const glove = body.geo.attributes._back;
+  if (glove) for (let i = 0; i < n; i++) if (glove.getX(i) > 0) back[i] = glove.getX(i) * 2;
+  body.geo.deleteAttribute('_back');
   body.geo.setAttribute('aBack', new THREE.BufferAttribute(back, 1));
   body.geo.setAttribute('position', new THREE.BufferAttribute(np, 3));
   body.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4));
@@ -898,12 +908,14 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
       sw = g.skinWeight,
       o = P.length / 3;
     /* wide trousers bulge through the hem of the shirt where nobody sees it: in the shadow they are slimmer there. unit: one metre in the numbers of this mesh */
-    const ys = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => Array.from({ length: a.count }, (_, i) => a.getY(i)).reduce(([l, h], y) => [Math.min(l, y), Math.max(h, y)], [9e9, -9e9]),
+    const ys = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) =>
+        Array.from({ length: a.count }, (_, i) => a.getY(i)).reduce(([l, h], y) => [Math.min(l, y), Math.max(h, y)], [9e9, -9e9]),
       tall = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => ys(a)[1] - ys(a)[0],
       unit = sewn(m) && g.aBd ? tall(p) / tall(g.aBd) : 1;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
-      if (sewn(m) && g.aBd.getW(i) === TROUSER) v.addScaledVector(n0.fromBufferAttribute(g.normal, i), -0.045 * unit * Math.min(1, Math.max(0, (g.aBd.getY(i) - 0.38) / 0.1)));
+      if (sewn(m) && g.aBd.getW(i) === TROUSER)
+        v.addScaledVector(n0.fromBufferAttribute(g.normal, i), -0.045 * unit * Math.min(1, Math.max(0, (g.aBd.getY(i) - 0.38) / 0.1)));
       v.applyMatrix4(M);
       P.push(v.x, v.y, v.z);
       for (let c = 0; c < 4; c++) {
@@ -911,7 +923,7 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
         W.push(sw.getComponent(i, c));
       }
     }
-    const x = ((!sewn(m) && m.mid) || m.geo).index, /* folds would throw shadows on themselves */
+    const x = ((!sewn(m) && m.mid) || m.geo).index /* folds would throw shadows on themselves */,
       n = x ? x.count : p.count;
     /* what lies under other sewn clothes may come through where nobody sees it: it throws no shadow on them */
     const bd = g.aBd,
