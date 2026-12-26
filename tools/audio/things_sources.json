@@ -189,6 +189,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/460/460850_4986614-hq.mp3"
  },
+ "genset": {
+  "title": "Small Diesel Generator",
+  "author": "jameswrowles",
+  "link": "https://freesound.org/s/516759/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/516/516759_3874107-hq.mp3"
+ },
  "glass_car": {
   "title": "Car Crash (with Glass)",
   "author": "magnuswaker",
@@ -476,6 +483,13 @@
   "link": "https://freesound.org/s/819037/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/819/819037_5287430-hq.mp3"
+ },
+ "slr": {
+  "title": "Camera Shutter Fire: 1970's SLR",
+  "author": "animationIsaac",
+  "link": "https://freesound.org/s/234116/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/234/234116_2368212-hq.mp3"
  },
  "smash": {
   "title": "Car Crash",

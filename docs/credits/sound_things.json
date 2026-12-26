@@ -552,6 +552,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/generator.m4a",
+  "title": "Small Diesel Generator",
+  "author": "jameswrowles",
+  "link": "https://freesound.org/s/516759/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/handbrake.m4a",
   "title": "Hand Brake",
   "author": "mhtaylor67",
@@ -1036,6 +1044,14 @@
   "title": "S07-08 Car gear shift lever.wav",
   "author": "craigsmith",
   "link": "https://freesound.org/s/675264/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shutter.m4a",
+  "title": "Camera Shutter Fire: 1970's SLR",
+  "author": "animationIsaac",
+  "link": "https://freesound.org/s/234116/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },

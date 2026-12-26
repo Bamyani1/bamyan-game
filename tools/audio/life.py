@@ -138,7 +138,6 @@ def handcart():
 
 # ---------- bazaar ----------
 def sewing(): x = cut('sewing', 37.0, 53.5, 180, 9000, den=1.1); L = match(x, 13.4, .8); save('sewing', level(lap(x, L, .25), -29, -3), loop=True)
-def generator(): x = cut('engine', 8, 18, 45, 2400, 1); L = match(x, 8, .3); save('generator', level(lap(x, L, .25), -27, -3), loop=True)
 def broom(): save('broom', level(lap(cut('broom', 6.42, 17.4, 350, 9000, den=1.3), 10.25, .3), -30, -3), loop=True)
 def clap():
     g = R(51); C = [2.14, 2.85, 3.93, 4.16, 4.38, 5.06, 7.35, 8.02, 8.96, 9.2]; out = []
@@ -164,7 +163,7 @@ def pigeons_up():
     pack('pigeons_up', out, -22)
 
 
-ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, handcart, sewing, generator, broom, clap, snips, sheet, pigeons_up]
+ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, handcart, sewing, broom, clap, snips, sheet, pigeons_up]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY: NOW[0] = f.__name__; f()
 

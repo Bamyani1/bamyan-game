@@ -350,6 +350,12 @@ def plane():
     """A small plane under power, heard from the ground."""
     x = turns([held('cessna_out', a, b, 26.3, 26.3, h=6, w=.07, lo=45, way=((40, 25.5), (41, 25.8), (42.5, 26.2), (44, 26.7), (45, 26.8), (46, 26.7), (47, 26), (48, 24.9), (50, 24.6), (51, 23.7), (52, 22.4), (53, 21.8), (54, 21.7), (57, 21.5), (59, 20.8), (60, 20.8))) for a, b in ((41.4, 46.6), (53, 59.5))], 26.3, 20, strokes=1, seg=2, xf=.5); save('plane', level(x, -26, -3), loop=True, kbps=96)
 
+def generator():
+    """One small diesel generator, half a minute of it."""
+    x = even(flt(load(get('genset'), 1, 68, 104), 'high', 30)[:, None], .8, .7)[:, 0]; save('generator', level(beat(x, 30, 2, 25.9), -27, -3), loop=True, kbps=96)
+
+def shutter(): put('shutter', [cut('slr', t, .42, 170, a=.001, b=.2) for t in (.9, 3.866, 6.1, 10.91, 15.36, 16.06, 18.807, 19.795)], -12.3, [], ceil=-1.2, kbps=80)
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -415,7 +421,9 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'eng_single_2': ('ride_small',),
         'eng_buggy_0': ('beetle',),
         'plane_low': ('cessna_idle',),
-        'plane': ('cessna_out',)}
+        'plane': ('cessna_out',),
+        'generator': ('genset',),
+        'shutter': ('slr',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
