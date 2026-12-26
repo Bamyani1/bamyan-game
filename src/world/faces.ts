@@ -71,20 +71,21 @@ export class Faces {
     this.live.delete(q);
   }
   /** Follows him. A few pieces in each picture; all of them at once where he was just set down. */
-  step(x: number, z: number) {
-    const far = Math.hypot(x - this.x, z - this.z);
+  step(x: number, z: number, near = NEAR) {
+    const far = near > NEAR ? 99 : Math.hypot(x - this.x, z - this.z);
     if (far < 1 && !this.fresh) return;
     this.x = x;
     this.z = z;
     for (const q of this.live) if (Math.hypot(q.x - x, q.z - z) > FAR + q.r) this.out(q);
-    let left = far > 6 ? 99 : 2;
+    let left = far > 6 ? 1e4 : 2;
     this.fresh = false;
     const a = Math.floor(x / SQ),
-      b = Math.floor(z / SQ);
-    for (let i = a - 1; i <= a + 1; i++)
-      for (let k = b - 1; k <= b + 1; k++)
+      b = Math.floor(z / SQ),
+      n = Math.ceil(near / SQ);
+    for (let i = a - n; i <= a + n; i++)
+      for (let k = b - n; k <= b + n; k++)
         for (const q of this.at.get(`${i},${k}`) ?? []) {
-          if (q.col || this.gone.has(q.no) || Math.hypot(q.x - x, q.z - z) > NEAR + q.r) continue;
+          if (q.col || this.gone.has(q.no) || Math.hypot(q.x - x, q.z - z) > near + q.r) continue;
           if (!left--) {
             this.fresh = true;
             return;

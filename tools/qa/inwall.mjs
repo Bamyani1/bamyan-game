@@ -2,7 +2,7 @@
 //   node tools/qa/inwall.mjs s01_night      a mission, played by its own robot; any job of missions.mjs
 //   node tools/qa/inwall.mjs course [words] a course of walls, corners, pillars, doors: he walks, runs, turns, aims, fights, falls, crouches, climbs and waits beside them
 //   node tools/qa/inwall.mjs map            the ground round the places of mission one: where he can stand with his middle nearer to a drawn wall than his own width, and walls that nobody sees
-//   --ref <commit>: another version
+//   --ref <commit>: another version; old-course, old-map, old-s01_night: as it was before the walls held him (26 December 2026)
 // On GitHub: npm run cloud -- <branch> inwall:s01_night inwall:course
 import fs from 'fs';
 import path from 'path';
@@ -188,7 +188,7 @@ export function probe() {
     if (P.state !== 'foot') l.push(P.state);
     if (P.posing) l.push('posing');
     if (P.reach.load) l.push('load');
-    if (g.missions.run?.scene || window.__bot?.scene?.()) l.push('scene');
+    if (P.camera.mode !== 'follow') l.push('scene');
     const v = P.velocity.length(),
       now = P.deeds?.now;
     if (now) l.push(now);
@@ -727,13 +727,15 @@ export async function ground([cx, cz, wide = 25]) {
     { RAPIER: RP, G } = await import('/src/core/physics.ts'),
     { HH, R } = await import('/src/actors/over.ts'),
     here = g.physics.world,
-    solid = ((0xffff << 16) | G.STATIC) >>> 0,
+    solid = ((0xffff << 16) | G.STATIC | (G.FACE ?? 0)) >>> 0,
     cap = new RP.Capsule(HH, R),
     NO = { x: 0, y: 0, z: 0, w: 1 },
     ray = new RP.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }),
     res = { at: [cx, cz], free: 0, near: {}, unseen: {} };
   P.teleport(cx, cz, 0, W.floorAt(cx, cz));
   for (let i = 0; i < 90; i++) await new Promise((f) => requestAnimationFrame(f));
+  W.faces?.step(cx, cz, wide + 2);
+  g.physics.world.step();
   const y0 = W.floorAt(cx, cz),
     D = window.__drawn(cx, cz, wide + 2, y0),
     cast = (w, x, y, z, a, far, mask) => {
@@ -835,9 +837,11 @@ function report(name, r) {
 async function main() {
   const args = process.argv.slice(2),
     at = args.indexOf('--ref'),
-    ref = at < 0 ? '' : args.splice(at, 2)[1],
-    [name = 'course', ...words] = args,
-    to = path.join(OUT, `inwall-${name}.json.txt`),
+    old = args.some((q) => /^old-/.test(q)) ? '82ba0df8d7eb5a24a6e287b1ae0cb2558fd4c26d' : '',
+    ref = at < 0 ? old : args.splice(at, 2)[1],
+    [job = 'course', ...words] = args,
+    name = job.replace(/^old-/, ''),
+    to = path.join(OUT, `inwall-${job}.json.txt`),
     git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { stdio: 'inherit' });
   fs.mkdirSync(OUT, { recursive: true });
   let url = ref ? '' : process.env.URL_BASE,
@@ -846,6 +850,11 @@ async function main() {
     ok = false;
   if (ref) {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'inwall-'));
+    try {
+      execFileSync('git', ['-C', ROOT, 'cat-file', '-e', `${ref}^{commit}`], { stdio: 'ignore' });
+    } catch {
+      git('fetch', '-q', '--depth', '1', 'origin', ref);
+    }
     git('worktree', 'add', '-q', '--detach', '--force', root, ref);
     fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(root, 'node_modules'));
   }
