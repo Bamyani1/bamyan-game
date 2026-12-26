@@ -48,7 +48,24 @@ def gust():
     x = span('strong', 1, 36, 70); bed('gust', 32, -26.1, [(x + .9 * flt(x, 'high', 3500, 1), 0)])
 
 
-USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',))
+# ---------- birds of the day: single phrases, each from its own silence to its own silence ----------
+def birds_of(*l): return [(k, t, d) for k, q in l for t, d in q]
+def bird_sparrow():
+    voices('bird_sparrow', birds_of(('sparrow_a', ((.28, .68), (1.35, .83), (2.53, .21), (12.32, .22), (12.99, 1.16), (29.84, .21))), ('sparrow_b', ((4.11, .33), (10.95, 1.35), (13.4, 1.49), (15.56, .32))), ('sparrow_c', ((6.25, .92), (62, .2)))), -14.7, 1500, 14000)
+def bird_lark():
+    voices('bird_lark', birds_of(('lark_a', ((31.18, 1.88), (45.12, 1.48), (53.31, 2.3), (63.03, 1.63))), ('lark_b', ((3.33, 1.69),)), ('lark_c', ((.07, 2.12), (8.53, 1.68))), ('crested_a', ((.86, .74), (5.98, 1.49), (17.38, .85))), ('crested_b', ((9.84, 1.32),)), ('crested_c', ((.27, 1.18), (2.43, 1.86)))), -16.6, 1500, 13000)
+def swifts():
+    voices('swifts', birds_of(('swift_a', ((7.9, 1.29), (9.86, .48), (11.01, .87), (12.54, 2.24), (15.3, 1.25), (31.84, 1.54))), ('swift_b', ((.21, 1.31), (2.55, 1.22), (4.22, 2.04)))), -17.2, 2600, 16000)
+def crow():
+    voices('crow', birds_of(('crow_a', ((8.2, 1.73), (13.01, .6), (15.96, .62), (21.03, 2.28), (28.41, 1.42), (42.82, .82))), ('crow_b', ((1.49, .51), (2.42, .51))), ('crow_c', ((1.19, 1.08), (2.67, 1.25)))), -16.8, 450, 9000, tail=.3)
+def chough():
+    voices('chough', birds_of(('chough_a', ((.24, 1.2), (3.28, .69), (5.07, .66), (6.16, .58), (9.68, .6))), ('chough_b', ((3.88, 1.55), (8.33, .7), (12.97, .85), (16.64, .72), (20.98, .58), (26.16, .69)))), -17.7, 900, 11000, tail=.3)
+def pigeon():
+    voices('pigeon', birds_of(('dove_a', ((.59, 1.15), (4.73, 1.54), (7.82, 1.36), (10.68, .96), (16.67, 2.24))), ('dove_b', ((5.24, .85), (12.59, 1.74))), ('dove_c', ((3.46, 1.17), (5.3, 2.09), (8.18, .73)))), -18.8, 150, 3000, tail=.25)
+
+
+USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
+            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'))
 
 if __name__ == '__main__':
     names = MINE or list(USED)

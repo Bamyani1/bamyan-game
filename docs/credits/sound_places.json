@@ -1,5 +1,117 @@
 [
  {
+  "what": "audio/bird_lark.m4a",
+  "title": "Crested Lark, recorded by an iNaturalist observer",
+  "author": "Yves Bas",
+  "link": "https://www.inaturalist.org/observations/335582102",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bird_lark.m4a",
+  "title": "Crested Lark, recorded by an iNaturalist observer",
+  "author": "Martin Scheuch",
+  "link": "https://www.inaturalist.org/observations/236141237",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bird_lark.m4a",
+  "title": "Crested Lark, recorded by an iNaturalist observer",
+  "author": "Daniel Linzbauer",
+  "link": "https://www.inaturalist.org/observations/148836418",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bird_lark.m4a",
+  "title": "Skylark, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/288437146",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bird_lark.m4a",
+  "title": "Skylark, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/281328387",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bird_lark.m4a",
+  "title": "Skylark, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/285593832",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bird_sparrow.m4a",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Sam Eh",
+  "link": "https://www.inaturalist.org/observations/294598634",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bird_sparrow.m4a",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Karim Haddad",
+  "link": "https://www.inaturalist.org/observations/218604014",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bird_sparrow.m4a",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Liam Steele",
+  "link": "https://www.inaturalist.org/observations/301237489",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/chough.m4a",
+  "title": "Red-billed Chough, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/348712885",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/chough.m4a",
+  "title": "Red-billed Chough, recorded by an iNaturalist observer",
+  "author": "Fogt",
+  "link": "https://www.inaturalist.org/observations/71806353",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crow.m4a",
+  "title": "Carrion Crow, recorded by an iNaturalist observer",
+  "author": "Gianni Del Bufalo bygdb",
+  "link": "https://www.inaturalist.org/observations/247335755",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crow.m4a",
+  "title": "Carrion Crow, recorded by an iNaturalist observer",
+  "author": "Peter Eriksen",
+  "link": "https://www.inaturalist.org/observations/192441875",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crow.m4a",
+  "title": "Carrion Crow, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/404258123",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/frog.m4a",
   "title": "Marsh Frog, recorded by an iNaturalist observer",
   "author": "Yves Bas",
@@ -48,6 +160,30 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/pigeon.m4a",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/269169949",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/pigeon.m4a",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/269169949",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/pigeon.m4a",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Richard Littauer",
+  "link": "https://www.inaturalist.org/observations/59278950",
+  "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/river.m4a",
   "title": "RIVER gurgling detailed.wav",
   "author": "nicoproson",
@@ -77,6 +213,22 @@
   "author": "thaighaudio",
   "link": "https://freesound.org/s/840079/",
   "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/swifts.m4a",
+  "title": "Common Swift, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/169151159",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/swifts.m4a",
+  "title": "Common Swift, recorded by an iNaturalist observer",
+  "author": "Gijs Romijn",
+  "link": "https://www.inaturalist.org/observations/167960192",
+  "licence": "CC BY 4.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  }
 ]

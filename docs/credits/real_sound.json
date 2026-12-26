@@ -24,22 +24,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/bird_lark.m4a",
-  "title": "Crested Lark, recorded by an iNaturalist observer",
-  "author": "Daniel Linzbauer",
-  "link": "https://www.inaturalist.org/observations/148836418",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bird_lark.m4a",
-  "title": "Eurasian Skylark, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/288437146",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/bird_magpie.m4a",
   "title": "28130 Saint-Martin-de-Nigelles, France - Anxious magpie",
   "author": "Vincent Duseigne",
@@ -53,22 +37,6 @@
   "author": "kaoss012",
   "link": "https://archive.org/details/aporee_60699_69756",
   "licence": "Public Domain Mark 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bird_sparrow.m4a",
-  "title": "House Sparrow, recorded by an iNaturalist observer",
-  "author": "Sam Eh",
-  "link": "https://www.inaturalist.org/observations/294598634",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bird_sparrow.m4a",
-  "title": "House Sparrow, recorded by an iNaturalist observer",
-  "author": "Karim Haddad",
-  "link": "https://www.inaturalist.org/observations/218604014",
-  "licence": "CC BY 4.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
@@ -448,22 +416,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/chough.m4a",
-  "title": "Red-billed Chough, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/348712885",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/chough.m4a",
-  "title": "Red-billed Chough, recorded by an iNaturalist observer",
-  "author": "Fogt",
-  "link": "https://www.inaturalist.org/observations/71806353",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/chukar.m4a",
   "title": "Chukar, recorded by an iNaturalist observer",
   "author": "Carolyn Koehn",
@@ -653,22 +605,6 @@
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/SSE_Library_GLASS",
   "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/crow.m4a",
-  "title": "Hooded Crow, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/404258123",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/crow.m4a",
-  "title": "Hooded Crow, recorded by an iNaturalist observer",
-  "author": "Peter Eriksen",
-  "link": "https://www.inaturalist.org/observations/192441875",
-  "licence": "CC BY 4.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
@@ -2264,22 +2200,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/pigeon.m4a",
-  "title": "Rock Dove, recorded by an iNaturalist observer",
-  "author": "Andrew Skotnicki",
-  "link": "https://www.inaturalist.org/observations/269169949",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/pigeon.m4a",
-  "title": "Rock Dove, recorded by an iNaturalist observer",
-  "author": "Andrew Skotnicki",
-  "link": "https://www.inaturalist.org/observations/269169949",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/pin.m4a",
   "title": "The Free Firearm Sound Effects Library: Walther PPQ, X_15",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -3084,22 +3004,6 @@
   "title": "G13-39-Creaky Car Doors and Footsteps",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/swifts.m4a",
-  "title": "Common Swift, recorded by an iNaturalist observer",
-  "author": "Gijs Romijn",
-  "link": "https://www.inaturalist.org/observations/167960192",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/swifts.m4a",
-  "title": "Common Swift, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/169151159",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
