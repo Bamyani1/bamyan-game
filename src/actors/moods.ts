@@ -41,7 +41,7 @@ export const MOODS: Record<Mood, Way> = {
   calm: { s: {} },
   /** he knows that face: everything stops, one slow blink, and it is still true */
   recognise: {
-    s: { inner: 0.45, wide: 1, part: 0.5, outer: 0.15 },
+    s: { raise: 0.8, outer: 0.75, wide: 1, part: 0.55 },
     into: 0.22,
     hand(o, t, _l, r) {
       o.still = 1;
@@ -76,16 +76,16 @@ export const MOODS: Record<Mood, Way> = {
     },
   },
   ask: {
-    s: { raise: 0.7, outer: 0.5, part: 0.3, wide: 0.4 },
+    s: { raise: 0.9, outer: 0.35, part: 0.25, lower: 0.12 },
     hand(o, t, l) {
-      o.tilt = 4 * l.side * DEG;
+      o.tilt = 7 * l.side * DEG;
       o.nod = -3 * DEG;
       o.still = 1;
       o.stare = t < 1.6;
     },
   },
   grief: {
-    s: { inner: 0.95, corner: 0.85, chin: 0.35, tight: 0.3 },
+    s: { inner: 0.95, corner: 0.6, chin: 0.3, tight: 0.3 },
     into: 0.8,
     hand(o, t, l) {
       const away = hump(t % 9, 5.2, 7, 0.5);
@@ -98,7 +98,7 @@ export const MOODS: Record<Mood, Way> = {
   },
   /** the eyes go, the head does not follow, and nothing else moves any more */
   closed: {
-    s: { droop: 0.35, tight: 0.3, thin: 0.45, lower: 0.25, press: 0.3 },
+    s: { droop: 0.45, press: 0.6, corner: 0.35, lower: 0.2 },
     into: 0.45,
     hand(o, t, l) {
       look(o, 1, 15 * l.side, -5);
@@ -155,26 +155,28 @@ export const MOODS: Record<Mood, Way> = {
     },
   },
   complain: {
-    s: { lower: 0.4, lip: 1.2, corner: 0.55, raise: 0.25 },
+    s: { raise: 0.75, lower: 0.3, lip: 1.8, corner: 0.6, nose: 0.25 },
     hand(o, t, l) {
       const u = t % 6;
-      o.turn = 3 * l.side * DEG * Math.sin(((u - 0.4) / 0.8) * Math.PI * 2) * hump(u, 0.4, 1.9, 0.15);
+      o.turn = 5 * l.side * DEG * Math.sin(((u - 0.4) / 0.8) * Math.PI * 2) * hump(u, 0.4, 1.9, 0.15);
       const up = hump(t, 2.2, 3, 0.15);
-      look(o, up, 4 * l.side, 11);
+      look(o, up, 4 * l.side, 8);
     },
   },
   afraid: {
-    s: { inner: 1, frown: 0.45, wide: 2, part: 0.7, stretch: 0.6 },
+    s: { inner: 1.05, lower: 0.25, wide: 2.6, stretch: 0.8, corner: -0.3, part: 0.7 },
     into: 0.2,
     hand(o, t, l) {
       if (t > l.jump) {
         l.jump = t + 0.3 + Math.random() * 0.2;
         const back = Math.random() < 0.35;
         l.y = back ? 0 : (Math.random() - 0.5) * 34;
-        l.x = back ? 0 : (Math.random() - 0.4) * 12;
+        l.x = back ? 0 : (Math.random() - 0.6) * 10;
       }
       look(o, l.y || l.x ? 1 : 0, l.y, l.x);
-      o.nod = -4 * DEG;
+      o.jaw = 0.26;
+      o.nod = -2 * DEG;
+      o.turn = 5 * l.side * DEG;
       o.still = 1;
       o.stare = t % 3 > 0.2;
     },

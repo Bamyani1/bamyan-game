@@ -35,6 +35,7 @@ try {
         raf = window.requestAnimationFrame.bind(window),
         text = (t) => (typeof t === 'string' ? t : t?.[0]) ?? '',
         L = (window.__lines = []);
+      window.__take = () => window.__own || ((now = real()), (window.__own = true));
       window.__own = false;
       performance.now = () => (window.__own ? now : real());
       window.requestAnimationFrame = (f) => (window.__own ? (q.push(f), ++id) : raf((t) => (window.__own ? q.push(f) : f(t))));
@@ -48,7 +49,7 @@ try {
         q = [];
         for (const f of l) f(now);
       };
-      /* from the first word on the clock is ours */
+      /* once the game is loaded the clock is ours */
       const wait = setInterval(() => {
         const g = window.__game;
         if (!g?.ui?.say || !g.missions) return;
@@ -64,7 +65,7 @@ try {
         void import('/src/actors/face.ts').then((m) => (window.__face = m));
         if (words) void import(words).then(walk);
         g.ui.say = (who, t, ...r) => {
-          if (window.__ready && !window.__own) ((now = real()), (window.__own = true));
+          if (window.__ready) window.__take();
           const k = key[text(t)];
           L.push({ who: text(who), text: text(t), key: k });
           for (const [n, what, power] of (words && lamp[k]) || []) {
@@ -80,9 +81,9 @@ try {
   );
   const t0 = Date.now();
   await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&mission=${id}&step=${at}&quality=${process.env.Q ?? 'medium'}`, { timeout: 120000 });
-  await p.waitForFunction('window.__ready && window.__lines.length', null, { timeout: 600000 });
-  console.log('first word after', Math.round((Date.now() - t0) / 1000), 's');
-  await p.evaluate(() => ((window.__own ||= true), 0));
+  await p.waitForFunction('window.__ready && window.__moods', null, { timeout: 600000 });
+  console.log('ready after', Math.round((Date.now() - t0) / 1000), 's');
+  await p.evaluate(() => (__take(), 0));
   if (!process.env.TEXT) await p.addStyleTag({ content: '[class*="b-"], [class*="b-"] * { visibility: hidden !important }' });
   const run = (n) =>
       p.evaluate(async (n) => {
