@@ -221,7 +221,7 @@ export class Hero implements PlayerApi {
         surface: this.wade ? 'water' : surface(this.g, this.p),
         run: this.real > 2.4,
         player: true,
-        ...(next.on && { gait: this.low > 0.5 ? 'crouch' : this.real > 5 ? 'sprint' : this.real > 2.4 ? 'run' : 'walk' }),
+        ...(next.on && { gait: this.low > 0.5 ? 'crouch' : (this.led?.v ?? this.real) > 5 ? 'sprint' : (this.led?.v ?? this.real) > 2.4 ? 'run' : 'walk' }),
       });
     };
     const h = this.g.world.anchors.get('home');
@@ -884,7 +884,7 @@ export class Hero implements PlayerApi {
     this.s = Math.hypot(o.x, o.z);
   }
   /** A recording leads his feet and his place: he brakes until he stands, or plants a foot and runs back. Where he was going when it began. */
-  private led: { x: number; z: number } | null = null;
+  private led: { x: number; z: number; /** how fast he came: the steps he brakes with sound like it */ v: number } | null = null;
   private keeps(tx: number, tz: number) {
     const L = this.led!,
       v = Math.hypot(tx, tz);
@@ -915,7 +915,7 @@ export class Hero implements PlayerApi {
     for (const y of [0.45, 1.1]) if (P.raycast(_w.set(this.p.x, this.p.y + y, this.p.z), d, far, SOLID | G.PROP | G.VEHICLE | G.NPC)) return;
     const f = P.raycast(_w.set(x, this.p.y + 0.6, z), DOWN, 1.2, SOLID);
     if (!f || Math.abs(f.point.y - this.p.y) > 0.12 * far) return;
-    if (T.brake(o.x / S, o.z / S, to > 0.1 ? Math.atan2(tx, tz) : null)) this.led = { x: tx, z: tz };
+    if (T.brake(o.x / S, o.z / S, to > 0.1 ? Math.atan2(tx, tz) : null)) this.led = { x: tx, z: tz, v };
   }
   private follow(dt: number) {
     const o = this.go,
