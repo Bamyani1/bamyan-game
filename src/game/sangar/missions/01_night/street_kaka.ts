@@ -36,6 +36,7 @@ export class Kaka {
   private off: Off = [0, 0, 0];
   private from: Off = [KAKA_AT.x, KAKA_AT.z, KAKA_AT.yaw];
   private push = 0;
+  private ground: number;
   private solid = true;
   private store: Awaited<ReturnType<typeof steps>> = null;
   constructor(private m: Run) {
@@ -43,6 +44,7 @@ export class Kaka {
       role = as('kaka'),
       y = g.world.floorAt(KAKA_AT.x, KAKA_AT.z),
       h = (this.h = m.person('kaka', role.model, K, { ...KAKA_AT, y }, { look: role.look }) as unknown as Person);
+    this.ground = y;
     this.beam = new Beam(m);
     this.things = new Bundle(m, () => h.root);
     for (const o of [this.beam.o, rubble(m)]) {
@@ -119,6 +121,8 @@ export class Kaka {
   private update(dt: number) {
     this.t += dt;
     this.beam.step(dt, this.pull, this.stage === 'under' ? this.push * 0.0035 : 0);
+    /* on the ground, whatever solid thing lies on him or beside him: else he climbs the beam */ this.h.floor =
+      this.stage === 'stands' || this.stage === 'empty' ? null : this.ground;
     if (this.stage !== 'out' && this.stage !== 'knees' && this.stage !== 'rises') return;
     const p = this.h.position,
       [x0, z0, a] = this.from,
@@ -127,7 +131,7 @@ export class Kaka {
       c = Math.cos(a);
     p.x = x0 + c * x + s * z;
     p.z = z0 - s * x + c * z;
-    p.y = this.m.g.world.floorAt(p.x, p.z);
+    p.y = this.ground = this.m.g.world.floorAt(p.x, p.z);
     this.h.yaw = a + turned;
     if (this.stage === 'out') this.way = z;
     if (this.stage === 'rises' && this.risen >= RISE.at(-1)![0]) {
