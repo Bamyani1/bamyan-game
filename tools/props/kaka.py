@@ -441,7 +441,10 @@ def poses(gun, ak, rec):
     for name, roll, back in (('down', 0, 0), ('up', RAISED, 0), ('back', RAISED, BACK)):
         m = w[1].copy()
         m[:3, 3] = knob(roll, back) - m[:3, :3] @ inside
-        out[name] = fit(right, m, v[1], solid(-34, 26, bolt(roll, back)), c['point'] + c['middle'] + c['thumb'][2:], loose_=1.3, hold=(2, 0.6))
+        # thumb over the back of the knob, two fingers round its front: closed on it, also as he sees it from behind
+        mid, turn = knob(roll, back), spin('z', roll)
+        close = [(tip[f], (0, 0, 0), mid + turn @ np.array(to) * 1.4, 1.0) for f, to in (('thumb', (-0.15, 0.75, -0.8)), ('point', (0.35, 0.3, 1.05)), ('middle', (0.1, -0.6, 1.0)))]
+        out[name] = fit(right, m, v[1], solid(-34, 26, bolt(roll, back)), c['point'][1:] + c['middle'][1:] + c['thumb'][2:], close, loose_=2.6, hold=(3, 0.6), steps=120)
         out[name][2]['knob mm'] = round(float(np.linalg.norm(right.skin(right.fk(*out[name][:2])) - knob(roll, back), axis=1).min() - 1.05) * UNIT * 1000, 1)
     top = TOP[1] / UNIT + 5 * STEP / UNIT + 0.6
     open_, near = bolt(RAISED, BACK), (0, 0, 0)
