@@ -110,7 +110,7 @@ function detailMap() {
 const PHYS = THREE.ShaderChunk.lights_physical_pars_fragment
   .replace(
     'vec3 irradiance = dotNL * directLight.color;',
-    'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * mix( smoothstep( -0.04, 0.26, dot( pGeo, directLight.direction ) ), 1.0, max( pSkin, pEyeK ) ) * directLight.color; /* no bright flecks on folds of cloth that the sun only just touches */ float pLV = dot( directLight.direction, geometryViewDir ), pNV = saturate( dot( geometryNormal, geometryViewDir ) ), pS = pLV - dotNL * pNV; irradiance *= mix( 1.0, 0.86 + 0.40 * pS / ( pS > 0.0 ? max( max( dotNL, pNV ), 0.05 ) : 1.0 ), pMatt ); /* threads shade each other: cloth is flatter than a smooth ball and does not darken so much to its edge (Oren and Nayar) */',
+    'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * mix( smoothstep( -0.04, 0.26, dot( pGeo, directLight.direction ) ), 1.0, max( pSkin, pEyeK ) ) * directLight.color; /* no bright flecks on folds of cloth that the sun only just touches */ float pLV = dot( directLight.direction, geometryViewDir ), pNV = saturate( dot( geometryNormal, geometryViewDir ) ), pS = pLV - dotNL * pNV; if ( pEar > 0.0 ) { float bk = saturate( - pLV ); pThru += directLight.color * bk * bk * pEar; } irradiance *= mix( 1.0, 0.86 + 0.40 * pS / ( pS > 0.0 ? max( max( dotNL, pNV ), 0.05 ) : 1.0 ), pMatt ); /* threads shade each other: cloth is flatter than a smooth ball and does not darken so much to its edge (Oren and Nayar) */',
   )
   .replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += dotNL * directLight.color * specularBRDF');
 const GLOSS = /* glsl */ `
@@ -140,7 +140,7 @@ const FRAG = /* glsl */ `
 #define vMapUv vec2( 0.0 )
 #endif
 varying vec4 vBd; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear, pStuff; uniform vec3 pKnit; /* age, stubble, dust, seed */
-float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0, pMouth = 0.0, pUp = 0.0, pWool = 0.0, pHide = 0.0, pMatt = 0.0; vec3 pGeo = vec3( 0.0 ); float pNeck( vec3 p, float hem ) { float a = 0.09 * ( 1.0 - length( vec2( p.x / 0.088, ( p.z + 0.005 ) / 0.11 ) ) ), b = p.y - hem * 1.523 + 0.28 * p.z, h = clamp( 0.5 + ( b - a ) / 0.07, 0.0, 1.0 ); return mix( b, a, h ) - 0.035 * h * ( 1.0 - h ); } /* over 0 inside the round neck of a jumper */ const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
+float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0, pMouth = 0.0, pUp = 0.0, pWool = 0.0, pHide = 0.0, pMatt = 0.0, pEar = 0.0; vec3 pThru = vec3( 0.0 ); vec3 pGeo = vec3( 0.0 ); float pNeck( vec3 p, float hem ) { float a = 0.09 * ( 1.0 - length( vec2( p.x / 0.088, ( p.z + 0.005 ) / 0.11 ) ) ), b = p.y - hem * 1.523 + 0.28 * p.z, h = clamp( 0.5 + ( b - a ) / 0.07, 0.0, 1.0 ); return mix( b, a, h ) - 0.035 * h * ( 1.0 - h ); } /* over 0 inside the round neck of a jumper */ const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
 float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
 /* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
 float pFold( vec3 q, float n ) {
@@ -362,6 +362,9 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #ifdef P_CLOTH
           if ( pWear == 2.0 ) diffuseColor.rgb *= vec3( 1.20, 1.17, 1.13 ); /* the same cloth as the scarf, painted greyer */
         #endif
+        #if defined( P_FAR ) && defined( P_HEAD )
+        diffuseColor.rgb *= 1.0 - 0.09 * pSkin; /* close by, eye sockets, brows and stubble make a face darker */
+        #endif
         #ifndef P_FAR
         #ifdef P_HEAD
         {
@@ -383,16 +386,25 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           float lid = mix( 1.0, ( 1.0 - smoothstep( 0.0005, 0.0085, fp.y ) ) * 0.72 + 0.28, pEyeK ) * mix( 1.0, ( 1.0 - smoothstep( 0.008, 0.017, abs( abs( fp.x ) - 0.031 ) ) ) * 0.5 + 0.5, pEyeK ); diffuseColor.rgb *= lid * mix( 1.0, 0.86, pEyeK );
         }
         #endif
+        #endif
         #if defined( P_BODY ) || defined( P_CLOTH )
         {
-          float c = 1.0 - pSkin, f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, hem = ( 1.0 - smoothstep( 0.05, 0.62, vBd.y ) ), kn = exp( -pow( ( vBd.y - 0.50 ) / 0.09, 2.0 ) ) * 0.5;
+          #ifdef P_FAR
+          float f = 0.63; /* the mean of the picture: from far as dusty as close by, but without a reading */
+          #else
+          float f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b;
+          #endif
+          float c = 1.0 - pSkin, hem = ( 1.0 - smoothstep( 0.05, 0.62, vBd.y ) ), kn = exp( -pow( ( vBd.y - 0.50 ) / 0.09, 2.0 ) ) * 0.5;
           float dust = clamp( ( hem + kn * k3 + 0.12 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * pAge.z * c * ( 1.0 - max( 0.55, 0.75 * pCold ) * k2 ); /* leather is wiped, wool in the snow stays dark */ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.75 );
           #ifdef P_CLOTH
           if ( pWear == 4.0 ) { vec2 s = pSew( vBd.xyz ); diffuseColor.rgb *= ( 0.68 + 0.32 * s.x ) * ( 0.85 + 0.3 * f ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.03, 0.025, 0.02 ), s.y ); }
           #endif
-          diffuseColor.rgb *= mix( 1.0, mix( 0.86, 0.80, pWool ) + mix( 0.24, 0.36, pWool ) * texture2D( pMap, vMapUv * ( pWool > 0.5 ? 22.0 : 40.0 ) ).r, c * ( 1.0 - k2 ) );
+          #ifdef P_FAR
+          diffuseColor.rgb *= mix( 1.0, 0.98, c * ( 1.0 - k2 ) );
+          #else
+          diffuseColor.rgb *= mix( 1.0, mix( 0.86, 0.80, pWool ) + mix( 0.24, 0.36, pWool ) * texture2D( pMap, vMapUv * ( pWool > 0.5 ? 12.0 : 40.0 ) ).r, c * ( 1.0 - k2 ) ) * ( 1.0 + pWool * 0.5 * ( dA.a - 0.5 ) ); /* wool is spun from lighter and darker hairs */
+          #endif
         }
-        #endif
         #endif
       #endif`,
       )
@@ -405,6 +417,10 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         pOcc = mix( 1.0, texelRoughness.r, min( 1.0, pSkin + pHairK ) ); pOcc = max( pOcc, 0.7 * pHairK ); /* the back of a head in the shade is dark brown, not a hole */
         #endif
         { float oil = exp( - pow( fp.x / 0.034, 2.0 ) ) * smoothstep( - 0.05, - 0.02, fp.y ) + 0.6 * exp( - pow( ( abs( fp.x ) - 0.047 ) / 0.015, 2.0 ) - pow( ( fp.y + 0.036 ) / 0.010, 2.0 ) ) + 0.9 * exp( - pow( fp.x / 0.028, 2.0 ) - pow( ( fp.y + 0.071 ) / 0.008, 2.0 ) ); roughnessFactor -= pSkin * ( 0.05 + 0.15 * min( oil, 1.0 ) ) * ( 0.6 + 0.6 * texture2D( pMap, vMapUv * 13.0 ).g ); } /* nose, forehead and lips shine a little */
+        #ifndef P_FAR
+        { float ax = abs( fp.x ) - 0.031, wet = exp( - pow( ( fp.y + 0.0068 - 9.0 * ax * ax ) / 0.0011, 2.0 ) ) * ( 1.0 - smoothstep( 0.010, 0.015, abs( ax ) ) ); roughnessFactor = mix( roughnessFactor, 0.45, 0.8 * pSkin * exp( - pow( fp.x / 0.025, 4.0 ) - pow( ( fp.y + 0.071 ) / 0.009, 4.0 ) ) ); roughnessFactor = mix( roughnessFactor, 0.2, pSkin * wet ); } /* lips, and the wet edge under the eye */
+        pEar = pSkin * smoothstep( 0.072, 0.082, abs( fp.x ) ) * smoothstep( - 0.075, - 0.055, fp.y ) * ( 1.0 - smoothstep( 0.02, 0.035, fp.y ) );
+        #endif
         roughnessFactor = mix( roughnessFactor, 0.07, pEyeK ); roughnessFactor = mix( 0.93, roughnessFactor, min( 1.0, pSkin + pEyeK + pHairK ) ); /* a scarf painted on the head is cotton, not leather */
       #elif !defined( P_HAIR )
         if ( pStuff > -0.5 ) {
@@ -450,7 +466,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           if ( near > 0.0 && pEyeK < 0.5 && pAge.x > 0.8 && pAge.y < 0.001 ) { vec3 fx = dFdx( fp ), fy = dFdy( fp ); float n = texture2D( pMap, q * 4.0 ).b, h = pFold( fp, n ); b -= ( vec2( pFold( fp + fx, n ), pFold( fp + fy, n ) ) - h ) * 0.0011 * smoothstep( 0.8, 1.0, pAge.x ) * pSkin * near; }
           if ( pEyeK > 0.5 ) normal = normalize( mix( normal, nonPerturbedNormal, 0.8 ) );
         #else
-          float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float s = pWool > 0.5 ? 22.0 : 40.0, h = texture2D( pMap, q * s ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * s ).r, texture2D( pMap, ( q + qy ) * s ).r ) - h ) * mix( 0.0005, 0.0011, pWool ) * ( 1.0 - pHide ) * near * ( 1.0 - smoothstep( 0.25, 0.6, s * float( textureSize( pMap, 0 ).x ) * max( length( qx ), length( qy ) ) ) ); /* threads finer than a pixel would break up into dots */ }
+          float c = 1.0 - pSkin; if ( near > 0.0 && c > 0.5 ) { float s = pWool > 0.5 ? 12.0 : 40.0, h = texture2D( pMap, q * s ).r; b += ( vec2( texture2D( pMap, ( q + qx ) * s ).r, texture2D( pMap, ( q + qy ) * s ).r ) - h ) * mix( 0.0005, 0.0011, pWool ) * ( 1.0 - pHide ) * near * ( 1.0 - smoothstep( 0.25, 0.6, s * float( textureSize( pMap, 0 ).x ) * max( length( qx ), length( qy ) ) ) ); /* threads finer than a pixel would break up into dots */ }
           #ifdef P_BODY
           if ( pLady > 0.5 ) { /* the men's cloth has its own folds; round the inner leg these became stripes */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float low = ( 1.0 - smoothstep( 0.85, 1.12, B.y ) ); vec2 f0 = vec2( atan( B.x, B.z + 0.02 ) * 0.62 + pAge.w, B.y * 0.16 ), fx = vec2( atan( B.x + Bx.x, B.z + Bx.z + 0.02 ) * 0.62 + pAge.w, ( B.y + Bx.y ) * 0.16 ), fy = vec2( atan( B.x + By.x, B.z + By.z + 0.02 ) * 0.62 + pAge.w, ( B.y + By.y ) * 0.16 ); if ( abs( fx.x - f0.x ) > 1.0 || abs( fy.x - f0.x ) > 1.0 ) { fx = f0; fy = f0; }
             float g = pSoft( f0, 4 ); b += ( vec2( pSoft( fx, 4 ), pSoft( fy, 4 ) ) - g ) * 0.022 * low * c * ( 1.0 - k2 );
@@ -486,6 +502,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #endif
       if ( pWool > 0.0 ) outgoingLight += pWool * ( totalDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) * ( diffuseColor.rgb + 0.03 ) * 0.47 * pow( 1.0 - saturate( dot( pGeo, normalize( vViewPosition ) ) ), 4.0 ) - reflectedLight.directSpecular * 0.7 ); /* fine hairs on the edge of wool catch the light that falls there */
         #ifdef P_HEAD
+      if ( pEar > 0.0 ) outgoingLight += pThru * diffuseColor.rgb * vec3( 0.20, 0.060, 0.030 ) * ( 0.12 + 0.88 * ( 1.0 - saturate( dot( pGeo, normalize( vViewPosition ) ) ) ) ); /* a lamp behind the ear shines through it */
       if ( pMouth > 0.5 ) outgoingLight = ( totalDiffuse + diffuseColor.rgb * irradiance * 0.22 + totalSpecular * 0.05 ) * vec3( 1.25, 0.95, 0.85 ); /* no sky inside an open mouth */
         #endif
       #endif

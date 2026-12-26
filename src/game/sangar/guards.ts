@@ -57,7 +57,7 @@ export class Man {
     g.interact.add({
       id: this.id,
       pos: () => n.position,
-      r: 1.75,
+      /* he comes quicker with the new speeds: the same time for the key */ r: next.on ? 2.1 : 1.75,
       label: ['Knock him out', 'بی‌هوشش کن'],
       priority: 6,
       enabled: () => !this.down && !this.s.resting && !this.head?.awake && this.behind() && g.player.state === 'foot',

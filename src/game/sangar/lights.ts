@@ -28,6 +28,7 @@ export interface Site {
   swing: number;
   round: number;
   /** metres, `REACH` if not said */ reach?: number;
+  /** metres round it that stay dark: it stands back from an edge */ near?: number;
   /** so many seconds it rests at the side `base - swing` in every round: the moment to go */ away?: number;
 }
 /** A searchlight on the bed of a pickup. It swings to and fro. Whoever stands in it is found at once, who lies low and does not move only slowly, and who is behind something not at all. */
@@ -242,7 +243,9 @@ export class Light {
     const k = Math.min(1, (170 - far) / 40),
       hot = this.ear > 0.05 && this.lit,
       t = hot ? TONES.found : TONES.beam;
-    l.field(this.pos.x, this.pos.z, this.yaw, HALF, this.reach, t, k * 0.34, true);
+    const d = this.p.near ?? 0,
+      r = this.reach - d;
+    l.field(this.pos.x + Math.sin(this.yaw) * d, this.pos.z + Math.cos(this.yaw) * d, this.yaw, (HALF * this.reach) / r, r, t, k * 0.34, true);
     l.cone(this.lens, this.yaw, this.pitch * 0.5, 17, HALF, t, k * 0.075);
     l.flash(this.lens, 0.2, TONES.beam, 1.5 * k);
     l.flash(this.lens, 0.75, TONES.beam, 0.22 * k);
