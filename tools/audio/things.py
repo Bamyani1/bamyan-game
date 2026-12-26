@@ -3,6 +3,7 @@ Usage: python things.py <folder for the recordings> [names]. Missing recordings 
 A name with sets/ in front belongs to src/audio/sets.ts: its cuts are written there, its loudness and distance are kept."""
 from field import *
 import re
+from scipy.signal import hilbert
 SRC.update(json.load(open(HERE + '/things_sources.json'))); os.makedirs(AUDIO + 'sets', exist_ok=True); SETS_TS = ROOT + '/src/audio/sets.ts'
 
 
@@ -141,6 +142,46 @@ def engine_off():
     T = [fade(gate(flt(load(get(k), 1, a - 1.5, a + s + 1), 'high', 38), .4, .05)[n(1.5):n(1.5 + s)], .06, f) for k, a, s, f in (('chl', 16.2, 1.15, .5), ('vw', 99.75, 1.3, .4), ('stut', 20.05, 2.2, .7))]; put('engine_off', T, -17.2, [], ceil=-2, kbps=96)
 
 
+# ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
+def held(k, a, b, f, to, hi=16000, h=1, lo=30, q=0):
+    """A stretch of a motor that fires f times a second, brought to exactly `to`: the phase of its firing is followed and drawn straight."""
+    x = flt(even(flt(load(get(k), 1, a, b), 'high', lo)[:, None], .5, .6)[:, 0], 'low', hi, 1); x = gate(x, q, .1) if q else x
+    p = np.unwrap(np.angle(hilbert(sosfiltfilt(butter(2, (f * h * .88, f * h * 1.12), 'band', fs=SR, output='sos'), x)))) / (2 * np.pi * h); w = np.hanning(n(.25) | 1); p = np.convolve(np.pad(p, len(w) // 2, 'edge'), w / w.sum(), 'same')[len(w) // 2:][:len(x)]; p = np.maximum.accumulate(p) + np.arange(len(p)) * 1e-9; e = n(.2)
+    return np.interp(np.interp(np.arange(p[e], p[-e], to / SR), p, np.arange(len(x))), np.arange(len(x)), x)
+
+def turns(P, f, L, strokes=4, seed=1, seg=2.0, xf=.22):
+    """Pieces of one motor laid behind each other in a ring, always at the same stroke, in no order that comes back."""
+    c = strokes * SR / f; N = round(L * f / strokes); m = int(c); g = np.random.default_rng(seed)
+    def mean(x): i = np.arange(int(len(x) / c) - 1)[:, None] * c + np.arange(m); return flt(np.tile(np.interp(i, np.arange(len(x)), x).mean(0), 3), 'low', 900)[m:2 * m]
+    T = [mean(x) for x in P]; F0 = np.fft.rfft(T[0]); off = [int(np.argmax(np.fft.irfft(np.fft.rfft(t) * np.conj(F0), m))) for t in T]; J = max(1, round(N / max(1, round(seg * f / strokes)))); at = np.round(np.linspace(0, N, J + 1)).astype(int); out = np.zeros(round(N * c)); last = (-1, -9e9); W = n(xf)
+    for j in range(J):
+        d = int((at[j + 1] - at[j]) * c) + W; best = None
+        for _ in range(60):
+            i = int(g.choice(len(P), p=np.array([len(x) for x in P]) / sum(len(x) for x in P))); room = int((len(P[i]) - d - off[i] - 2) / c)
+            if room < 0: continue
+            s = off[i] + int(g.integers(0, room + 1)) * c
+            if i != last[0] or abs(s - last[1]) > .4 * SR: best = (i, s); break
+            best = (i, s)
+        i, s = last = best; y = np.interp(s + np.arange(d), np.arange(len(P[i])), P[i]); w = np.sin(np.linspace(0, np.pi / 2, W)) ** 1.4; y[:W] *= w; y[-W:] *= w[::-1]; np.add.at(out, (round(at[j] * c) + np.arange(d)) % len(out), y)
+    return out
+
+def motor(name, rpm, on, off, lu=(-20.1, -22.1), kbps=80):
+    for w, x, u in (('on', on, lu[0]), ('off', off, lu[1])): save(name + w, level(x, u, -2), loop=True, rpm=rpm, kbps=kbps, coder='fast')
+
+def eng_diesel_0():
+    x = turns([held('vw', a, b, 30, 30, h=2) for a, b in ((16.4, 20.2), (68.7, 74.6), (96.3, 99.7))], 30, 20); x = x + .6 * flt(x, 'low', 110); motor('eng_diesel_0', 900, pull(x, 30, .6), x)
+
+
+# ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
+def pull(x, f, k, seed=5):
+    """The same motor with a load on it: under its own strokes go those of a lorry that works up a long hill, at the same speed."""
+    y = turns([held('hill', .2, 14, 84.5, f)], f, len(x) / SR, seed=seed)[:len(x)]; y = flt(y, 'low', 9000); y = np.pad(y, (0, len(x) - len(y))); return x / rms(x, 0, 5) + k * y / rms(y, 0, 5)
+
+def eng_diesel_1(): x = turns([held('vw', 29.8, 34.6, 60, 60)], 60, 9, seg=1.5); motor('eng_diesel_1', 1800, pull(x, 60, .8), flt(x, 'low', 2600, 1))
+
+def eng_diesel_2(): x = turns([held('vw', 77.4, 80.2, 83, 84), held('vw', 26.6, 29.3, 84, 84)], 84, 7, seg=1.0); motor('eng_diesel_2', 2520, pull(x, 84, .8), flt(x, 'low', 2600, 1))
+
+
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
         'sets/truck_pass': ('army', 'convoy', 'hill'),
@@ -164,10 +205,17 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'car_handbrake': ('hb_b', 'hb_c', 'hb_e', 'hb_f'),
         'sets/wire_cut': ('cutter',),
         'starter': ('chl', 'dav', 'land', 'vw', 'ram_d'),
-        'engine_off': ('chl', 'vw', 'stut')}
+        'engine_off': ('chl', 'vw', 'stut'),
+        'eng_diesel_0': ('vw', 'hill'),
+        'eng_diesel_1': ('vw', 'hill'),
+        'eng_diesel_2': ('vw', 'hill')}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
+
+def motors(names):
+    """A motor's loop with the foot down and the one with the foot off are credited each for itself: only the first holds the lorry on the hill."""
+    U = {k + w: tuple(s for s in v if w != 'off' or s != 'hill') for k, v in USED.items() for w in (('on', 'off') if k.startswith('eng_') else ('',))}; return [k for q in names for k in ((q + 'on', q + 'off') if q.startswith('eng_') else (q,))], U
 def lines(parts):
     """The cuts of the sounds in sets.ts: slot, takes, loop and half are new, the numbers somebody chose stay."""
     t = open(SETS_TS).read()
@@ -179,4 +227,4 @@ def lines(parts):
 if __name__ == '__main__':
     names = [next(k for k in USED if k.split('/')[-1] == q.split('/')[-1]) for q in MINE] or list(USED)
     for q in names: globals()[q.split('/')[-1]]()
-    lines({k: dsp.INDEX.pop(k) for k in list(dsp.INDEX) if k.startswith('sets/')}); finish('things', names, USED, SRC, HOW)
+    lines({k: dsp.INDEX.pop(k) for k in list(dsp.INDEX) if k.startswith('sets/')}); finish('things', *motors(names), SRC, HOW)
