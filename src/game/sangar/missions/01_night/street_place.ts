@@ -79,7 +79,7 @@ const CART = BLOCKS[1],
 /** Left behind in the bazaar street when the shooting began: never more than 9 m from one to the next. */
 const STALLS: Block[] = [
   { ...CART, x: -115.5, z: -162.5, yaw: 1.9 },
-  { ...CRATES, x: -108, z: -168.5, yaw: 2.1 },
+  { ...CRATES, x: -104.6, z: -168, yaw: 2.1 },
   { ...CART, x: -103.5, z: -162, yaw: 1.7 },
   { ...BARRELS, x: -98.5, z: -174, yaw: 2.0 },
   { ...CART, x: -91.5, z: -178.5, yaw: 2.2 },

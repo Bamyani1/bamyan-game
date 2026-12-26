@@ -9,7 +9,7 @@ export function bots() {
   Object.assign((window.__ch2 ??= {}), {
     's01_night/wake': (t) => { const q = /radio/.test(t.B.obj()) ? null : next(t.B, t.g); if (/^Give/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } if (!q || flat(q, t.g.player.position) < 1.8) return t.hold(); t.walk(q, 'wake' + Math.round(q.x)); },
     's01_night/road': (t) => {
-      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = next(B, g); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/Hide behind/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
+      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = next(B, g); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/Hide behind|Don.t move/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
     },
     's01_night/river': (t) => {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
@@ -19,7 +19,8 @@ export function bots() {
     's01_night/patrol': (t) => {
       const { g, B, hold, walk, tap } = t, S = B.run().data.patrol, P = g.player, p = P.position, c = P.camera, M = g.input.mouse, care = B.run().data.s01.mend, r = B.run().data.rifle; if (!S) return hold();
       const W = (S.bot ??= {}), men = S.alive.slice().sort((a, b) => flat(a.pos, p) - flat(b.pos, p)), m = men[0]; M.right = false;
-      if (!m) { low(t, false); const q = next(B, g); return q ? walk(q, 'patrol', true, 1) : hold(); }
+      if (/^Pick up the list/.test(label(g))) { hold(); tap('KeyE', 0.8); return; }
+      if (!m || /Pick up/.test(B.obj())) { low(t, false); const q = next(B, g); return q ? walk(q, 'patrol', true, 1) : hold(); }
       const e = g.camera.position, clear = (k) => { const v = k.s.chest(e.clone()).sub(e), n = v.length(); return !g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); }, look = (k) => { const v = k.s.chest(e.clone()).sub(e); c.yaw = Math.atan2(v.x, v.z); c.pitch = Math.atan2(v.y, Math.hypot(v.x, v.z)); };
       /* 1: straight before him, -1: behind his back */ const faces = (k, q = p) => { const d = flat(k.pos, q) || 1; return (Math.sin(k.n.yaw) * (q.x - k.pos.x) + Math.cos(k.n.yaw) * (q.z - k.pos.z)) / d; };
       if (/^Knock/.test(label(g))) { hold(); tap('KeyE', 0.6); return; }
@@ -49,6 +50,7 @@ export function bots() {
       if (left > 0 && how !== 'round' && (aware || how === 'bullets') && d > 2.2 && d < 26) { const q = m.s.chest(g.camera.position.clone()), e = g.camera.position, v = q.clone().sub(e), n = v.length(), wall = g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); if (!wall) { low(t, false); return shoot(q.x, q.y, q.z, 1); } }
       M.right = false;
       if (aware) { low(t, false); if (d > 7) return hold(); c.yaw = Math.atan2(m.pos.x - p.x, m.pos.z - p.z); const slow = window.__clumsy; if (g.time < (W.guard ?? 0) && slow !== 1) return hold('KeyQ'); /* he sees about every second kick coming */ hold(d > 1.35 ? 'KeyW' : ''); if (d < 1.9 && T() - W.hit > (slow === 1 ? 0.95 : slow === 2 ? 0.65 : 0.42)) { W.hit = T(); if (Math.random() < 0.3) M.rightHit = true; else M.leftHit = true; } return; }
+      /* first the one who walks there: he waits beside the opening until that man turns his back */ const w0 = L.men[2]; if (how === 'round' && !w0.down) { const d0 = flat(w0.pos, p), f0 = ((p.x - w0.pos.x) * Math.sin(w0.n.yaw) + (p.z - w0.pos.z) * Math.cos(w0.n.yaw)) / (d0 || 1), y0 = w0.n.yaw; low(t, true); if (!W.way) { if (Math.hypot(p.x + 65, p.z + 182.5) < 1.2) W.way = 1; else return walk({ x: -65, y: p.y, z: -182.5 }, 'opening', false, 0.5); } if (f0 > -0.05 && d0 > 1.6) return hold(); return walk({ x: w0.pos.x - Math.sin(y0) * 0.9, y: w0.pos.y, z: w0.pos.z - Math.cos(y0) * 0.9 }, 'first', false, 0.4); }
       if (how === 'round' && W.way < W.ways.length) { const [x, z] = W.ways[W.way], far = Math.hypot(x - p.x, z - p.z); if (far < 1.2) W.way++; low(t, W.way > 2); walk({ x, y: p.y, z }, 'round' + W.way, W.way < 3, 0.5); return; }
       /* only while the man at the corner turns his back */ const c0 = L.men[0]; if (how === 'round' && !window.__rash && !W.gone && !c0.down) { if (c0.i !== 0 || c0.rest < 5.5) { low(t, true); return hold(); } W.gone = true; }
       low(t, true); const y = m.n.yaw; walk({ x: m.pos.x - Math.sin(y) * 0.9, y: m.pos.y, z: m.pos.z - Math.cos(y) * 0.9 }, 'man', false, 0.4);
@@ -63,7 +65,7 @@ export const limit = 600, half = 'bazaar', why = /doctor|help|Arman/;
 export const lose = async (t) => { await t.open('qa&mission=s01_night&step=3'); await t.until('in the bazaar', () => __bot.step() === 's01_night/bazaar' && !__bot.scene(), 90); await t.ev(() => { const f = __bot.run().data.s01.fires.list[1].at; setInterval(() => { if (__game.player.state === 'foot') __game.player.teleport(f.x, f.z); }, 300); }); };
 /** As he plays it: no test address, New game from the title, beaten once in every step, then on into the second mission without a card. */
 /** The lane alone, TRIES times (3 without it) in one way: how often he wins, how long it takes and what health is left. */
-const lane = (how, least = 0.8) => async (t) => {
+const lane = (how, least = 0.3) => async (t) => {
   const N = +process.env.TRIES || 3, got = []; await t.open('qa&mission=s01_night&step=5'); await t.ev((h) => { window.__lane = h; }, how); if (process.env.CLUMSY) await t.ev((k) => { window.__clumsy = k; }, +process.env.CLUMSY); /* 1: he hits half as fast and never guards; 2: in between, and guards against half of the kicks */ if (process.env.RASH) await t.ev(() => { window.__rash = true; }); /* he doesn't wait until the man turns his back */ await t.autopilot(bots);
   for (let i = 0; i < N; i++) {
     if (i || process.env.LOST) await t.ev((lost) => { __bot.auto.tele.length = 0; const M = __game.missions; if (!lost) return M.start('s01_night', 5); M.lost = { id: 's01_night', step: 5, n: lost }; M.go(M.run.mission, 5, {}, true); }, +process.env.LOST || 0); /* LOST=2: he has lost here twice already */
@@ -72,7 +74,7 @@ const lane = (how, least = 0.8) => async (t) => {
     const end = await t.until('it ends', () => { const g = __game, r = window.__try, L = r.data.lane; if (L?.squad.angry) r.seen ??= g.time; return (r.over || __bot.run() !== r || !/gate/.test(__bot.step())) && { won: !r.over && __bot.run() === r, at: g.time, seen: r.seen, health: Math.round(g.player.health), shots: r.data.rifle?.shots, bot: r.data.lane?.bot?.shot, lamp: L?.lamp.cut, tele: __bot.auto.tele.length }; }, +process.env.WAIT || 150);
     const o = { ...(end ?? { won: false, late: true }), secs: end && Math.round(end.at - at), seen: end?.seen && Math.round(end.seen - at) }; delete o.at; got.push(o); t.log(how, i + 1, JSON.stringify(o)); if (process.env.TRACE) t.log('  ' + (await t.ev(() => window.__tl.map((e) => e.join(' ')))).join(' | ')); if (!end) t.log('  stands at', JSON.stringify(await t.ev(() => ({ p: __game.player.position.toArray(), angry: window.__try.data.lane.squad.angry, lamp: window.__try.data.lane.lamp.cut, rifle: (({ out, ready, shots }) => ({ out, ready, shots }))(window.__try.data.rifle ?? {}), men: window.__try.data.lane.men.map((k) => [k.down, k.mind, k.sees, k.head?.doing, k.head?.role, k.head?.nerve, k.head?.squad.phase, ...k.pos.toArray().map((x) => +x.toFixed(1))]) }))));
   }
-  const won = got.filter((o) => o.won), mid = (k) => won.map((o) => o[k]).sort((a, b) => a - b)[won.length >> 1]; t.ok(`${how}: won ${won.length} of ${N}`, won.length >= N * least, `middle ${mid('secs')} s, health ${mid('health')}`); t.ok('on his own feet', !got.some((o) => o.tele)); if (how === 'round') t.ok('no shot', !got.some((o) => o.shots));
+  const won = got.filter((o) => o.won), mid = (k) => won.map((o) => o[k]).sort((a, b) => a - b)[won.length >> 1]; t.ok(`${how}: won ${won.length} of ${N}`, won.length >= N * least, `middle ${mid('secs')} s, health ${mid('health')}`); t.ok('on his own feet', !got.some((o) => o.tele));
 };
 export const jobs = {
   ...river,

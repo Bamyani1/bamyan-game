@@ -9,11 +9,13 @@ import { arm, gun } from './gun';
 import { LANE } from './place';
 import { stalls } from './street_place';
 import { ready } from './lane';
+import { List } from './list';
 import { NAME } from './lane_words';
-import { KEYS, LOST, PATROL_SAY, SAY } from './patrol_words';
+import { KEYS, LOST, PATROL_SAY, SAY, SEND } from './patrol_words';
 import { LABEL, NOTE } from './words';
 import { at, begin, chat, goal, head, near, night, note, on, show, soon, type V3 } from './night';
-import { wolfOn } from './wolf_on';
+import { HOT, KIND } from '../../pieces/aim';
+import { wolfOn } from '../../pieces/wolf_on';
 type Look = ConstructorParameters<typeof Man>[1];
 /** Where he takes up the way again after a loss: beside Kaka's house, behind the first cart. */
 export const AGAIN = { x: -119.5, z: -160.2, yaw: 1.97 };
@@ -31,12 +33,16 @@ const ROUNDS: Stop[][] = [
     { x: -95.5, z: -163, wait: 6, yaw: -0.9 },
     { x: -86, z: -173.5, wait: 4, yaw: 1.6 },
   ],
+  /* further down, before the lane: whoever shoots the first three has no bullet left for him */ [
+    { x: -76, z: -186, wait: 5, yaw: -1 },
+    { x: -70, z: -177.5, wait: 5, yaw: -1.6 },
+  ],
 ];
 /** Seconds until they notice anything: they shoot a lock off first, and he sees what their rifles do. */
 const LOCK = { x: -92, z: -160.5, up: 1.1, at: 2.2, shots: 5 },
   CALM = 4.5,
   /** metres to the lane from which the next men may be put there unseen */ NEXT = 22;
-/** Three men with rifles search the shops, far enough from the engineer to shoot. Two aim at him at once, they go round his cover and search for him. */
+/** Four men with rifles search the shops, far enough from the engineer to shoot. Two aim at him at once, they go round his cover and search for him. */
 export const patrol: Step = {
   id: 'patrol',
   back: async (m) => {
@@ -53,7 +59,7 @@ export const patrol: Step = {
       kind = m.tries > 1,
       noise = new Noise(g),
       glow = new Glow(g),
-      S = new Squad(m, noise, { sight: kind ? 17 : 23, hunt: kind ? 12 : 18, flank: true, back: true, giveUp: false, most: kind ? 1 : 2, miss: kind ? 0 : 6 });
+      S = new Squad(m, noise, kind ? KIND : HOT);
     n.eyes.list = [];
     if (!gun(m)) arm(m);
     g.scene.add(glow.mesh);
@@ -72,7 +78,7 @@ export const patrol: Step = {
     m.data.patrol = S;
     S.gloom = 0.8;
     S.reach = () => 70;
-    wolfOn(m, S, () => (kind ? 2 : 1));
+    wolfOn(m, night(m).dog, SEND, S, () => (kind ? 2 : 1));
     const first = S.men[0],
       lock = on(m, LOCK, LOCK.up),
       lines: { a: V3; t: number }[] = [];
@@ -81,7 +87,8 @@ export const patrol: Step = {
     m.tip = LOST;
     show(m, first.pos);
     n.dog.heel();
-    chat(m, PATROL_SAY.order);
+    const list = new List(m, S);
+    chat(m, PATROL_SAY.read, PATROL_SAY.have);
     first.n.faceTo(lock);
     for (let i = 0; i < LOCK.shots; i++)
       soon(m, LOCK.at + i * 0.11, () => {
@@ -90,11 +97,25 @@ export const patrol: Step = {
         g.audio.play('ricochet', { pos: lock, vol: 0.6 });
         lines.push({ a, t: 0.07 });
       });
-    soon(m, LOCK.at + 1.4, () => chat(m, PATROL_SAY.low));
-    soon(m, CALM, () => {
+    soon(m, CALM + 0.6, () => {
+      if (!S.angry) chat(m, PATROL_SAY.why, PATROL_SAY.long, PATROL_SAY.low);
+    });
+    let awake = false;
+    const wake = () => {
+      if (awake) return;
+      awake = true;
       first.n.faceTo(null);
       for (const k of S.men) k.s.rest(false);
-    });
+    };
+    soon(m, CALM, wake);
+    /* whoever shoots at them doesn't have to wait for an answer */ m.after(
+      combat(g).onNoise((_, __, by) => {
+        if (awake || (by as unknown) !== combat(g).me) return;
+        wake();
+        S.raise(P.position.clone());
+      }),
+      true,
+    );
     m.teach('creep', KEYS.behind, { when: () => !S.angry && S.alive.some((k) => near(m, k.pos, 12)), done: () => P.crouching });
     g.audio.music('quiet');
     let hot = false,
@@ -128,6 +149,7 @@ export const patrol: Step = {
     m.data.left = S.alive.map((k) => ({ x: k.pos.x, z: k.pos.z, yaw: k.n.yaw }));
     for (const k of S.men) if (!k.down) k.leave();
     ready(m);
+    await list.find();
     head(m, SAY.on, [P.position.clone(), LANE], LABEL.lane);
     await m.until(() => near(m, LANE, 7));
   },

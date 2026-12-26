@@ -9,9 +9,10 @@ interface Piece {
   /** x, z and turn since the first picture */ way: Float32Array;
   n: number;
 }
-/** A recorded man who crawls on his belly: he starts, and stops. */
-const OFF = 26772,
-  STOPS = 26950,
+/** A recorded man who crawls on his belly: he starts, and stops, in pictures since the start of that recording. */
+const MAN = 'Male1_A11_CrawlForward',
+  OFF = 93,
+  STOPS = 271,
   /** heights that joints keep at least, metres */ KNEE = 0.062,
   ELBOW = 0.045,
   WRIST = 0.05;
@@ -53,12 +54,13 @@ function crawled(r: Rig, s: Store): Piece {
   const L = r.lib,
     B = L.names.length,
     n = STOPS - OFF + 1,
+    start = s.parts.find((x) => x.name === MAN)!.from,
     q = new Float32Array(B * 4 * n),
     p = new Float32Array(3 * n),
     /* fingers and what else the recording lacks */ rest = L.get('sit_ground').q,
     way = new Float32Array(3 * n);
   for (let f = 0; f < n; f++) {
-    const at = OFF + f;
+    const at = start + OFF + f;
     q.set(rest.subarray(0, B * 4), f * B * 4);
     s.bones.forEach((nm, b) => {
       const i = L.idx.get(nm) ?? -1;

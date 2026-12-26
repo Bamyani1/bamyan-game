@@ -3,7 +3,7 @@ import { next, VERSIONS } from '../../../../core/next';
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Rig } from '../../../../actors/rig';
-import type { Vehicle } from '../../../../core/types';
+import type { Vehicle, VehicleAi } from '../../../../core/types';
 import { Fires, type Flame } from '../../../../world/fire';
 import { via } from '../../../kit';
 import type { Beat, Run } from '../../../run';
@@ -12,6 +12,7 @@ import { aim0, hold, letGo, worn } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
 import { flat, V, wrap } from '../../noise';
+import { ahead, purpose } from '../../pieces/aim';
 import { Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
@@ -44,17 +45,7 @@ export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pa
   leads(m, way);
 };
 /** Gorgak runs ahead on this way, from the point he has not passed yet, and waits where he loses sight of him. */
-export function leads(m: Run, way: { x: number; z: number }[]) {
-  const P = m.g.player.position,
-    near = way.reduce((b, w, i) => (flat(w, P) < flat(way[b], P) ? i : b), 0),
-    rest = way.slice(Math.min(near + 1, way.length - 1));
-  void night(m)
-    .dog.track(
-      rest.map((w) => [w.x, w.z]),
-      { lead: true, wait: 16 },
-    )
-    .catch(() => {});
-}
+export const leads = (m: Run, way: { x: number; z: number }[]) => ahead(m, night(m).dog, way);
 export const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
 /** A little later, on the clock of the game. */
 export const soon = (m: Run, secs: number, f: () => void) => {
@@ -208,18 +199,28 @@ export class Night {
           { x: q.x, z: q.z, y: g.world.heightAt(q.x, q.z), yaw: q.yaw },
           { color: PAINT, locked: true, health: 900 },
         );
-      v.setAi({
+      const ai: VehicleAi = {
         mode: 'path',
         points: step
           .slice(s + 6)
           .filter((_, k) => k % 9 === 0)
           .map((p) => [p.x, p.z]),
         speed,
-      });
+      };
+      this.orders.set(v, ai);
+      v.setAi(ai);
       (v as unknown as { beam: boolean }).beam = true;
       this.column.push(v);
       this.eyes.list.push({ at: () => (v.driver === 'ai' ? v.position : null), yaw: () => v.yaw, half: 0.5, far: 34, up: 1.7 });
     }
+  }
+  private orders = new Map<Vehicle, VehicleAi>();
+  /** They stop where they are, and go on later. */
+  halt(l: Vehicle[]) {
+    for (const v of l) v.setAi(null);
+  }
+  go(l: Vehicle[]) {
+    for (const v of l) v.setAi(this.orders.get(v) ?? null);
   }
   /** Far guns and blasts: the war is somewhere else in the valley, but never silent. */
   private far(dt: number) {
@@ -351,13 +352,7 @@ export const there = async (m: Run, ...l: Person[]) => {
 };
 export const night = (m: Run) => m.data.s01 as Night;
 /** What tonight is about, over every goal. */
-export function about(m: Run, t: Pair | null) {
-  const ui = m.g.ui;
-  ui.purpose(t);
-  /* where all of it leads: a small sign over the house, whenever he looks that way */ if (t === PURPOSE.both)
-    ui.mark({ id: 'home', pos: on(m, DOOR, 2), kind: 'place', label: LABEL.home });
-  else ui.unmark('home');
-}
+export const about = (m: Run, t: Pair | null) => purpose(m, t, t === PURPOSE.both ? { pos: on(m, DOOR, 2), label: LABEL.home } : undefined);
 /** The night, if he has come in the middle of it. */
 export async function begin(m: Run, dark = true) {
   if (!m.data.s01) {

@@ -16,6 +16,7 @@ import { by } from './street_beam';
 import { Kaka } from './street_kaka';
 import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
+import { ONWARD } from './street_talk';
 import { KAKA, KEYS, NAME, SAY } from './street_words';
 import { at, begin, chat, goal, head, near, night, on, show, soon } from './night';
 
@@ -56,6 +57,7 @@ export const bazaar: Step = {
     const view = new View(m, k);
     await freed(m, k, view);
     await taken(m, k, view);
+    head(m, ONWARD, [KAKA_AT, LANE], LABEL.way);
     /* he has it in his hands and is on his way */ await m.until(() => !near(m, k.h.position, 5));
   },
 };
