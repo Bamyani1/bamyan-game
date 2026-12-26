@@ -550,6 +550,7 @@ export class Mind {
         tp += H.pitch || this.ip * (1 - 0.7 * go);
       }
       ty = clamp(ty, -s.reach, s.reach);
+      /* crouched his chin comes up, or he would look at his feet */ if (s.low && !s.aim) tp += 0.2 * (1 - H.duck);
       tp = clamp(tp, -0.5, 0.45);
     }
     // the eyes are there at once, the head follows like a weight on a spring
@@ -670,7 +671,8 @@ export class Mind {
     const down = H.rest === 3 ? smooth(H.w) : 0;
     r.shiftX = H.x;
     r.shiftY = H.y - 0.05 * H.duck - 0.13 * down;
-    if (down > 0.01) r.bow(0.5 * down);
+    if (down > 0.01) r.bow(0.45 * down);
+    /* bent over his hand he still looks ahead */ r.lookPitch += 0.55 * down;
   }
   /** His own hands, after everything else that poses him: a gun, a load or a door has them when the palms are not as he left them. Daily life lets idle palms sink, which is not taking them. */
   hands(r: Rig) {
@@ -687,8 +689,14 @@ export class Mind {
       this.held = true;
     } else if (this.held) {
       this.held = false;
-      if (m0) P0.w = 0;
-      if (m1) P1.w = 0;
+      if (m0) {
+        P0.w = 0;
+        P0.elbow = undefined;
+      }
+      if (m1) {
+        P1.w = 0;
+        P1.elbow = undefined;
+      }
     }
     this.w0 = P0.w;
     this.w1 = P1.w;
@@ -767,8 +775,8 @@ export class Mind {
   private wall = (side: number, at: THREE.Vector3, out: THREE.Vector3) => {
     const p = this.g.player.position,
       yaw = this.self.yaw;
-    for (const a of [1.2, 0.6]) {
-      const hit = this.g.physics.raycast(_a.set(p.x, p.y + 0.95, p.z), _b.set(Math.sin(yaw + side * a), 0, Math.cos(yaw + side * a)), 0.72);
+    for (const a of [0.75, 1.15]) {
+      const hit = this.g.physics.raycast(_a.set(p.x, p.y + 0.74, p.z), _b.set(Math.sin(yaw + side * a), 0, Math.cos(yaw + side * a)), 0.85);
       if (!hit || Math.abs(hit.normal.y) > 0.3 || hit.dist < 0.25) continue;
       at.copy(hit.point);
       out.copy(hit.normal);

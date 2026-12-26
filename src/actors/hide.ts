@@ -142,7 +142,7 @@ export class Hide {
       this.next = this.rest || this.next ? 0 : R() < 0.7 ? 2 : 3;
       this.side = R() < 0.65 ? 1 : -1;
       if (!this.rest) for (const s of [1, -1]) if (o.wall(s, this.spot, this.out)) ((this.next = 1), (this.side = s));
-      this.restT = this.next ? 5 + 9 * R() : 1.5 + 5 * R();
+      this.restT = this.next === 3 ? 2.5 + 4 * R() : this.next ? 5 + 9 * R() : 1.5 + 5 * R();
       if (this.next && !this.rest) this.rest = this.next;
     }
     if (!can) this.next = 0;
@@ -155,6 +155,7 @@ export class Hide {
 }
 const e_ = (dt: number, k: number) => 1 - Math.exp(-k * dt);
 const a_ = new THREE.Vector3(),
+  low = new THREE.Vector3(),
   b_ = new THREE.Vector3(),
   q_ = new THREE.Quaternion();
 /** Lays the hand where it rests. */
@@ -174,6 +175,7 @@ export function lay(r: Rig, h: Hide) {
       .add(a_.set(-b_.z, 0, b_.x).multiplyScalar(0.35 * x))
       .normalize();
     o.n.copy(b_).negate();
+    o.elbow = low.set(0.3 * x, -0.9, -0.35);
   } else if (h.rest === 2) {
     r.local(i ? 'R_Calf' : 'L_Calf', o.p);
     r.local(i ? 'R_Thigh' : 'L_Thigh', a_);
@@ -191,6 +193,7 @@ export function lay(r: Rig, h: Hide) {
     o.f.set(x * 0.25, -0.12, 1).normalize();
     o.n.set(0, -1, 0).addScaledVector(o.f, o.f.y).normalize();
   }
+  if (h.rest !== 1) o.elbow = undefined;
   o.dir = 1;
   o.grip = h.rest === 2 ? 0.3 : 0.1;
   o.w = w;
