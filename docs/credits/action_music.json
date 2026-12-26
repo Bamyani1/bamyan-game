@@ -88,22 +88,6 @@
   "changes": "single notes and strokes tuned, cut and played as our own piece (tools/audio/action.py)"
  },
  {
-  "what": "audio/act_low.m4a",
-  "title": "VSCO 2 Community Edition (strings, brass, drums)",
-  "author": "Versilian Studios",
-  "link": "https://versilian-studios.com/vsco-community/",
-  "licence": "CC0 1.0",
-  "changes": "single notes and strokes tuned, cut and played as our own piece (tools/audio/action.py)"
- },
- {
-  "what": "audio/act_low.m4a",
-  "title": "Versilian Community Sample Library (lute, hand drums, darbuka, bass drum)",
-  "author": "Versilian Studios",
-  "link": "https://versilian-studios.com/vcsl/",
-  "licence": "CC0 1.0",
-  "changes": "single notes and strokes tuned, cut and played as our own piece (tools/audio/action.py)"
- },
- {
   "what": "audio/act_pulse.m4a",
   "title": "VSCO 2 Community Edition (strings, brass, drums)",
   "author": "Versilian Studios",
