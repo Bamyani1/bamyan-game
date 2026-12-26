@@ -198,7 +198,7 @@ async function taken(m: Run) {
         },
       },
       say(TAKE.wolf, {
-        cam: () => m.shot(() => D.position, 0.6, { az: 0.9, d: 4.2, h: 0.9, look: 0.5, fov: 40 }),
+        cam: () => m.shot(() => D.position.clone().add(V(-0.9, 0, -3.4)), 0.6, { az: 0.9, d: 5.6, h: 1, look: 0.6, fov: 46 }),
         do: () => {
           const p = v.position.clone().setY(v.position.y + 1.6);
           for (let i = 0; i < 4; i++) soon(m, i * 0.11, () => g.audio.play('gun_auto', { pos: p }));
@@ -355,13 +355,13 @@ async function fire(m: Run) {
     mine = (d: number) => () => m.shot(() => P.position, P.yaw, { az: 0.8, d, h: 1.1, look: 0.85, fov: 36 });
   await m.scene([
     { secs: 1.6, cam: both },
-    say(AFTER.locked, { cam: his(2, 0.8, 38) }),
+    say(AFTER.locked, { cam: his(2.1, 0.62, 40) }),
     { secs: 4, cam: () => m.shot(() => l.position, l.yaw, { az: -0.35, d: 1.25, h: 1, look: 0.5, fov: 34 }) },
-    say(AFTER.who, { cam: his(1.8, 0.85, 36) }),
+    say(AFTER.who, { cam: his(1.9, 0.66, 38) }),
     { secs: 2.6, cam: mine(1.6) },
     say(AFTER.dark, { cam: mine(1.5) }),
-    { secs: 1.3, cam: his(1.8, 0.85, 36) },
-    say(AFTER.see, { cam: his(1.7, 0.85, 36) }),
+    { secs: 1.3, cam: his(1.9, 0.66, 38) },
+    say(AFTER.see, { cam: his(1.8, 0.66, 38) }),
     say(AFTER.bring, { cam: both }),
     { secs: 1, cam: both },
     {
@@ -379,7 +379,14 @@ async function fire(m: Run) {
         soon(m, 6.1, () => title.hide());
       },
     },
-    { secs: 4.2, do: () => title.show(LATER, false) },
+    {
+      secs: 4.6,
+      do: () => {
+        title.show(LATER, false);
+        soon(m, 3.5, () => title.hide());
+      },
+    },
   ]);
+  title.end();
   m.still();
 }

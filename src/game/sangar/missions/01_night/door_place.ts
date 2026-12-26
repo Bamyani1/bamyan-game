@@ -46,11 +46,11 @@ export function doorway(m: Run, d: Spot, open = 0): Door {
     y = g.world.floorAt(d.x + Math.sin(d.yaw) * 0.5, d.z + Math.cos(d.yaw) * 0.5);
   o.position.set(d.x, y, d.z);
   o.rotation.y = d.yaw;
-  mesh(box(W, H, 0.06), black(), 0, 0.12 + H / 2, 0.03, o);
-  for (const s of [-1, 1]) mesh(box(0.13, H + 0.1, 0.2), M.wood, s * (W / 2 + 0.06), 0.1 + H / 2, 0.06, o);
-  mesh(box(W + 0.5, 0.16, 0.24), M.wood, 0, H + 0.2, 0.06, o);
+  mesh(box(W, H, 0.06), black(), 0, 0.12 + H / 2, 0.11, o);
+  for (const s of [-1, 1]) mesh(box(0.13, H + 0.1, 0.32), M.wood, s * (W / 2 + 0.06), 0.1 + H / 2, 0.06, o);
+  mesh(box(W + 0.5, 0.16, 0.36), M.wood, 0, H + 0.2, 0.06, o);
   const leaf = new THREE.Group();
-  leaf.position.set(W / 2, 0.13, 0.13);
+  leaf.position.set(W / 2, 0.13, 0.17);
   leaf.rotation.y = open;
   for (let i = 0; i < 5; i++) mesh(box(W / 5 - 0.012, H - 0.04, 0.035), M.wood, -W * (0.1 + i * 0.2), H / 2, 0, leaf);
   for (const h of [0.3, 1.6]) mesh(box(W - 0.06, 0.13, 0.03), M.wood, -W / 2, h, 0.03, leaf);
@@ -166,5 +166,8 @@ export class Title {
   }
   hide() {
     this.to = 0;
+  }
+  end() {
+    this.e.remove();
   }
 }
