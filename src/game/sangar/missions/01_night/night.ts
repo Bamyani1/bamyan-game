@@ -305,7 +305,7 @@ export class Night {
     for (const q of this.glints)
       if (q.on()) {
         const k = Math.max(0, Math.sin(g.time * 2.4)) ** 6;
-        l.flash(q.p, 0.05 + 0.13 * k, TONES.lamp, 0.35 + 1.5 * k, 4);
+        l.flash(q.p, 0.08 + 0.3 * k, TONES.lamp, 0.4 + 1.8 * k, 4);
       }
     this.eyes.draw(l);
     l.end();

@@ -333,6 +333,8 @@ export class Offer {
     if (P.rig) P.rig.palms[1].w = 0;
   }
 }
+/** The doorstep, from where he wakes: beside Gorgak, not behind him, so that he sees both. */
+export const STEP = { x: 1.8, z: 2.85 };
 /** The small radio by the lamp plays until the voice comes. */
 export class YardRadio {
   private el: LoopHandle | null;
@@ -344,8 +346,10 @@ export class YardRadio {
       o = radio(),
       l = lamp(true);
     o.scale.setScalar(1.7);
+    /* on the stone, not on the ground below it */ const down = g.physics.raycast(V(p.x, p.y + 1.6, p.z), V(0, -1, 0), 3, SOLID);
+    if (down) p.y = down.point.y;
     o.position.copy(p);
-    l.position.copy(p).add(V(0.45, 0, 0.12));
+    l.position.copy(p).add(V(-0.45, 0, 0.1));
     for (const q of [o, l]) {
       g.scene.add(q);
       g.engine.adopt(q);

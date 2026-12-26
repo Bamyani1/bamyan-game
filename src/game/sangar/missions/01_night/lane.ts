@@ -303,7 +303,7 @@ export const gate: Step = {
       done: () => (gun(m)?.shots ?? 1) > 0 || (drawn() && W.k > 0.9),
     });
     m.teach('lean', KEYS.lean, {
-      when: () => g.time > from && calm() && drawn() && !lamp.cut && near(m, LANE, 7),
+      when: () => g.time > from && !g.ui.talking && calm() && drawn() && !lamp.cut && near(m, LANE, 7),
       done: () => Math.abs((P as unknown as Hero).lean) > 0.1,
     });
     m.teach('behind', KEYS.behind, {
