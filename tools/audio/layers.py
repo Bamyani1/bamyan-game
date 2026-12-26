@@ -251,7 +251,6 @@ def bike_bell(): at('bike_bell', -24, [('bikebell', t, 1.7) for t in (.25, 8.33,
 def shutter_roll(): at('shutter_roll', -24, [('roll2', t, 2.9) for t in (5.2, 17.0, 29.05)], -3, a=.03)
 def horn(name, key, a, d, lu, lo, hi, rate=1.0): out(name, [bit(key, a, d, lo, hi, rate, a=.012, b=.05, lead=0)], lu, [key])
 def horn_car(): horn('horn_car', 'horna', 6.45, .62, -16.3, 200, 9000)
-def horn_truck(): horn('horn_truck', 'horni', 5, .97, -15, 90, 6000, .85)
 def horn_moto(): horn('horn_moto', 'hornc', 5.12, .47, -18.4, 250, 10000, 1.12)
 
 
@@ -327,9 +326,6 @@ def stone(): a = grains('deb4', 200, 9000); out('stone', [stack((0, bit('deb4', 
 def tin_blow(): c, a = onsets('barrel', 150, 9000, .45, 10, 14), onsets('anvil', 300, 14000, .4, 10, 14); out('tin_blow', [stack((0, bit('barrel', c[i], .5, 200, 8000, 1.35, 1, a=.001, b=.35)), (0, bit('anvil', a[i * 3], .45, 500, 9000, .75, .6, a=.001, b=.35))) for i in range(6)], -17, ['barrel', 'anvil'], -2)
 def wire_cut(): out('wire_cut', [stack((0, bit('gunhand', q, .35, 300, 9000, g=.3, a=.05, clean=1.2)), (.4, bit('msw', t, .14, 300, 16000, 1.5, 1, a=.0008)), (.41, bit('g_C_7', onsets('g_C_7', 200, 15000, .05, 12, 20)[0], .12, 400, 16000, 1.2, .8, a=.0008)), (.55, bit('chain1', c, .4, 1500, 14000, 1.1, .16, a=.002, b=.3))) for q, t, c in ((4, 1.55, 2.72), (9, 2.27, 5.1))], -23, ['gunhand', 'msw', 'g_C_7', 'chain1'], -3)
 def line_ring(): out('line_ring', [stack((0, bit('alarm', 4, .75, 300, 9000, .85, 1, a=.008, b=.05)), (1.1, bit('alarm', 9.72, 1.35, 300, 9000, .85, 1, a=.008, b=.7)))], -22, ['alarm'], -3)
-def relay(t, low): return stack((0, bit('msw', t, .3, 60, 12000, low, 1, a=.0008)), (0, bit('g_M_6', .95, .25, 60, 5000, .6, .5, a=.001)))
-def power_off(): h = bit('ehum', 3, .5, 60, 1500, g=.45, a=.02, b=.02); out('power_off', [stack((0, h), (.45, relay(1.55, .7)), (.47, bit('ehum', 5, .5, 60, 700, .8, .35, a=.01, b=.45)))], -22, ['msw', 'g_M_6', 'ehum'], -3)
-def power_on(): out('power_on', [stack((0, relay(2.27, .75)), (.05, bit('stat', 6.3, .12, 600, 5000, g=.3, a=.002)), (.06, bit('ehum', 3, 1.6, 60, 2500, g=.5, a=.25, b=.7)), (.31, bit('stat', 8.1, .08, 600, 5000, g=.22, a=.002)))], -22, ['msw', 'g_M_6', 'stat', 'ehum'], -3)
 
 
 # ---------- a checkpoint: the stamp on a paper, the loudspeaker on its pole ----------

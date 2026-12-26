@@ -46,11 +46,72 @@ def wolf_eat():
     put('sets/wolf_eat', [cut('chew', t, 1.7, 130, 18000, a=.012, b=.35, rate=r) for t, r in ((1.12, .9), (3.68, .88), (5.02, .92))], -22, [], ceil=-3, kbps=96)
 
 
+# ---------- the beam over Kaka, the rifle in its cloth ----------
+def beam_fall():
+    """A roof beam comes down on rubble: its weight in the ground, the long wood that jumps once, and stones and splinters that settle after it."""
+    T = [stack((0, cut('log', b, 1.0, 38, 3500, g=1.3, a=.0008, b=.7, rate=r)), (0, cut('logs', .526, .8, 60, 1500, g=.5, a=.001, b=.6, rate=r + .1)), (0, cut('plank', p, 1.3, 90, g=.9, a=.0006, b=.7, rate=r + .02)), (.05, cut('fall', f, 1.9, 160, g=.42, a=.01, b=1.1)), (.42, cut('logs', d, 1.5, 250, g=.3, a=.004, b=.9)), (1.15, cut('rubble', q, .9, 300, g=.18, a=.004, b=.5)))
+         for b, p, r, f, d, q in ((3.904, 3.849, .8, 6.081, 4.325, 13.055), (11.057, 11.506, .78, 2.923, 6.393, 5.151))]
+    put('sets/beam_fall', T, -14, [], ceil=-1.2, kbps=112)
+
+def beam_lift():
+    """Hands under the beam: it scrapes over the stones, the wood takes the strain, dust and grit run down."""
+    T = [stack((0, cut('rubble', a, 1.2, 160, g=.8, a=.02, b=.5, rate=.9)), (.12, cut('creaks', c, 1.35, 140, g=.45, a=.05, b=.4, rate=.8)), (.1, cut('spanish', s, 1.4, 90, 4000, g=.8, a=.08, b=.5, rate=.75)), (.0, cut('log', l, .7, 45, 700, g=.55, a=.03, b=.5, rate=.8)), (.9, cut('rubble', q, .9, 500, g=.3, a=.03, b=.6)))
+         for a, c, s, l, q in ((4.208, 1.4, 17.88, 8.558, 1.828), (.93, 17.0, 34.6, 7.288, 10.853))]
+    put('sets/beam_lift', T, -19, [], ceil=-2, kbps=96)
+
+def cloth_gun():
+    """An old rifle comes out of a blanket: two folds are thrown back, wood and iron touch the hand."""
+    T = [stack((0, cut('blanket', a, 1.1, 120, g=.8, a=.06, b=.4)), (.85, cut('blanket', b, 1.2, 120, g=1, a=.08, b=.5)), (1.25, cut('garand', c, .5, 180, g=.45, a=.001, b=.35))) for a, b, c in ((6.914, 7.75, 2.178), (4.85, 12.55, 5.363))]
+    put('sets/cloth_gun', T, -23, [], ceil=-3, kbps=96)
+
+
+# ---------- switches: the small radio, the lamp, the lights of a whole quarter ----------
+def radio_small_off():
+    """The knob of a real radio as it cuts its own noise off."""
+    put('sets/radio_small_off', [stack((0, cut('radio_a', 2.522, .3, 150, a=.0006, b=.2))), stack((0, cut('radio_b', 2.058, .22, 250, a=.0006, b=.15))), stack((0, cut('radio_b', 5.136, .22, 250, a=.0006, b=.15)))], -23, [], ceil=-4, kbps=80)
+
+def lamp_switch(): put('lamp_switch', [(lambda c: c + 1.6 * flt(c, 'low', 1300, 1))(cut(k, t, s, 90, a=.0006, b=s * .7)) for k, t, s in (('switch_a', .202, .34), ('switch_a', 1.8, .4), ('switch_a', 5.248, .34), ('switch_b', 2.756, .3), ('switch_b', 7.528, .3))], -23, [], ceil=-4, kbps=80)
+
+def power_off():
+    """The big switch falls at once, for the lights go with it; what still hums in the lines sinks after it."""
+    T = [stack((0, cut(k, t, 1.1, 40, g=1, a=.0008, b=.8, rate=r)), (.0, cut('hum', .1, 2.2, 45, 1800, g=.24, a=.12, b=1.7, rate=q))) for k, t, r, q in (('breaker_a', 1.601, .85, 1), ('breaker_b', 1.364, .9, .94), ('breaker_a', .185, .82, 1.06))]
+    put('power_off', T, -13, [], ceil=-2, kbps=80)
+
+def power_on():
+    """The switch goes home and the lines begin to hum."""
+    h = load(get('breaker_b'), 1, 3, 6.2); h = flt(flt(h, 'high', 45), 'low', 3000, 1); h = h / rms(h, 0, 3) * .1; b = load(get('hum'), 1, .1, 2.3); b = b / rms(b, 0, .5) * .1; w = lambda x, up, end: fade(x, up, end)
+    put('power_on', [stack((0, cut('breaker_a', t, 1, 40, g=1, a=.0008, b=.7, rate=r)), (.06, .3 * w(b[:n(2)], .35, 1.3)), (.06, .25 * w(h[:n(2)], .3, 1.1))) for t, r in ((.185, .9), (1.601, .95))], -11, [], ceil=-2, kbps=80)
+
+def radio_small():
+    """Our own dambura (tools/audio/dambura.py) out of a real small radio: what its noise sounds like is what its loudspeaker does to everything."""
+    m = json.load(open(AUDIO + 'manifest.json'))['dambura']['loop']; x = load(AUDIO + 'dambura.m4a', 1)[n(m[0]):][:n(m[1])]; h = load(get('static'), 1, .6, 6); N = 4096; f = np.arange(0, len(h) - N, N // 2)
+    S = np.sqrt((np.abs(np.fft.rfft(np.stack([h[i:i + N] * np.hanning(N) for i in f]), axis=1)) ** 2).mean(0)); S = np.convolve(S, np.hanning(41) / 20, 'same'); S = np.minimum(S / np.percentile(S, 96), 1); q = np.fft.rfftfreq(len(x), 1 / SR)
+    x = np.tanh(x / rms(x, 0, 20) * .9); y = np.fft.irfft(np.fft.rfft(x) * np.interp(q, np.fft.rfftfreq(N, 1 / SR), S) * np.where(q > 200, 1, 0), len(x)); w = np.zeros(len(x)); L = n(4.6); k = n(.5); a = np.sin(np.linspace(0, np.pi / 2, k))
+    for i in range(int(np.ceil(len(x) / (L - k)))): s = h[n(.1 * (i % 7)):][:L].copy(); s = s[::-1] if i % 2 else s; s[:k] *= a; s[-k:] *= a[::-1]; j = (np.arange(L) + i * (L - k)) % len(x); np.add.at(w, j, s * (i * (L - k) < len(x)))
+    save('sets/radio_small', level(y / rms(y, 0, 20) * .1 + w / rms(w, 0, 20) * .1 * db(-23), -24, -3), loop=True, kbps=72)
+
+
+# ---------- horns: one steady toot each, for the mixer holds its middle when he leans on it ----------
+def horn_truck():
+    """The two-toned air horn of a lorry on a country road."""
+    x = gate(flt(load(get('lorry_horn'), 1, 27.3, 28.8), 'high', 150), 1.2, .05); e = edge(x, .37); y = x[max(0, e - n(.004)):][:n(.8)]; y = np.interp(np.arange(0, len(y) - 1, .9), np.arange(len(y)), y); put('horn_truck', [fade(y[:n(.88)], .004, .16)], -11, [], ceil=-2, kbps=96)
+
+
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
         'sets/truck_pass': ('army', 'convoy', 'hill'),
         'sets/trucks_far': ('convoy',),
-        'sets/wolf_eat': ('chew',)}
+        'sets/wolf_eat': ('chew',),
+        'sets/beam_fall': ('log', 'plank', 'fall', 'logs', 'rubble'),
+        'sets/beam_lift': ('rubble', 'creaks', 'spanish', 'log'),
+        'sets/cloth_gun': ('blanket', 'garand'),
+        'sets/radio_small_off': ('radio_a', 'radio_b'),
+        'lamp_switch': ('switch_a', 'switch_b'),
+        'power_off': ('breaker_a', 'breaker_b', 'hum'),
+        'power_on': ('breaker_a', 'breaker_b', 'hum'),
+        'sets/radio_small': ('static',),
+        'horn_truck': ('lorry_horn',)}
+HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
 def lines(parts):
@@ -64,4 +125,4 @@ def lines(parts):
 if __name__ == '__main__':
     names = [next(k for k in USED if k.split('/')[-1] == q.split('/')[-1]) for q in MINE] or list(USED)
     for q in names: globals()[q.split('/')[-1]]()
-    lines({k: dsp.INDEX.pop(k) for k in list(dsp.INDEX) if k.startswith('sets/')}); finish('things', names, USED, SRC)
+    lines({k: dsp.INDEX.pop(k) for k in list(dsp.INDEX) if k.startswith('sets/')}); finish('things', names, USED, SRC, HOW)

@@ -1,53 +1,5 @@
 [
  {
-  "what": "audio/sets/beam_fall.m4a",
-  "title": "R09-14-Wooden Bangs",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Doors",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/beam_fall.m4a",
-  "title": "R27-13-Creak Open and Boxes Fall",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_5",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/beam_fall.m4a",
-  "title": "WOODCrsh_Falling wooden beam; big interior crash;_CS_USC",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_WOOD",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/beam_lift.m4a",
-  "title": "DIRTMvmt_Falling rock & dirt debris_CS_USC",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_DIRT_SAND",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/beam_lift.m4a",
-  "title": "R18-38-Move and Scrape Large Wood",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_2",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/beam_lift.m4a",
-  "title": "R26-05-Very Large Door Creaks",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Creaks",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
   "what": "audio/sets/bell_small.m4a",
   "title": "BELLHand_Glass bell; medium size_CS_USC",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -84,22 +36,6 @@
   "title": "R17-41-Wooden Chair",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Creaks",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/cloth_gun.m4a",
-  "title": "MECHClik_Metal clicks; several takes_CS_USC",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/cloth_gun.m4a",
-  "title": "R21-42-Heavy Fabric Rustling",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_2",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  },
@@ -268,30 +204,6 @@
   "title": "R30-22-Wood Door Hardware Variety",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Doors",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/radio_small.m4a",
-  "title": "Our own dambura (tools/audio/dambura.py) out of a small loudspeaker",
-  "author": "Bamyan",
-  "link": "tools/audio/sets.py",
-  "licence": "own work",
-  "changes": ""
- },
- {
-  "what": "audio/sets/radio_small_off.m4a",
-  "title": "MECHClik_Metal clicks; several takes_CS_USC",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/radio_small_off.m4a",
-  "title": "R18-23-Shortwave Radio Tunes Randomly",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Communications",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  },

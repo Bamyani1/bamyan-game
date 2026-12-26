@@ -6,6 +6,27 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/405/405086_612689-hq.mp3"
  },
+ "blanket": {
+  "title": "Thick Bed Cover Sheet Blanket Ruffle (16-44.1).wav",
+  "author": "cmorris035",
+  "link": "https://freesound.org/s/207274/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/207/207274_2727906-hq.mp3"
+ },
+ "breaker_a": {
+  "title": "switch big breaker metal click on, off.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/451933/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/451/451933_612689-hq.mp3"
+ },
+ "breaker_b": {
+  "title": "Switch.Big.Power.wav",
+  "author": "jessepash",
+  "link": "https://freesound.org/s/139970/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/139/139970_968325-hq.mp3"
+ },
  "buzz": {
   "title": "Phone Vibrate",
   "author": "HarryPeeks",
@@ -26,13 +47,6 @@
   "link": "https://freesound.org/s/817395/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/817/817395_16752880-hq.mp3"
- },
- "church": {
-  "title": "Church Door (Exterior) Throwleigh.wav",
-  "author": "gropkcor",
-  "link": "https://freesound.org/s/392232/",
-  "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/392/392232_394283-hq.mp3"
  },
  "convoy": {
   "title": "G15-04-Army Convoy.wav",
@@ -55,6 +69,20 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/218/218163_2737063-hq.mp3"
  },
+ "fall": {
+  "title": "Foley_Wood_Log_Small_Fall_CloseGround_Stereo_DR05.wav",
+  "author": "Nox_Sound",
+  "link": "https://freesound.org/s/554128/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/554/554128_9250976-hq.mp3"
+ },
+ "garand": {
+  "title": "GUNMech_M1 GARAND HANDLING_MP.wav",
+  "author": "MPierluissi",
+  "link": "https://freesound.org/s/460850/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/460/460850_4986614-hq.mp3"
+ },
  "hill": {
   "title": "truck big diesel engine work up a hill sustained rev and pass by2.flac",
   "author": "kyles",
@@ -69,6 +97,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/459/459045_1442200-hq.mp3"
  },
+ "hum": {
+  "title": "Tube Amp Power Off",
+  "author": "Qvantor",
+  "link": "https://freesound.org/s/886835/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/886/886835_19512113-hq.mp3"
+ },
  "keys": {
   "title": "key in lock old",
   "author": "SPAudiobooks",
@@ -76,12 +111,12 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/776/776567_16019975-hq.mp3"
  },
- "knob": {
-  "title": "doorknob rattle",
-  "author": "DrFahrts",
-  "link": "https://freesound.org/s/727791/",
+ "log": {
+  "title": "big log on dirt throwing.wav",
+  "author": "KrystianPawlowski",
+  "link": "https://freesound.org/s/584891/",
   "licence": "CC0 1.0",
-  "url": "https://cdn.freesound.org/previews/727/727791_10249017-hq.mp3"
+  "url": "https://cdn.freesound.org/previews/584/584891_13194852-hq.mp3"
  },
  "logs": {
   "title": "log collapse 1",
@@ -90,12 +125,40 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/811/811116_3797507-hq.mp3"
  },
+ "lorry_horn": {
+  "title": "ss poids lourd et klaxon ortf.wav",
+  "author": "ghl7636",
+  "link": "https://freesound.org/s/632789/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/632/632789_2606212-hq.mp3"
+ },
+ "plank": {
+  "title": "wood plank impact ground hits forest bouncing",
+  "author": "unfa",
+  "link": "https://freesound.org/s/857862/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/857/857862_1038806-hq.mp3"
+ },
  "pound": {
   "title": "door pounding.WAV",
   "author": "rabban625",
   "link": "https://freesound.org/s/587301/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/587/587301_2988281-hq.mp3"
+ },
+ "radio_a": {
+  "title": "Radio receiver on/off",
+  "author": "LukaCafuka",
+  "link": "https://freesound.org/s/753402/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/753/753402_16236894-hq.mp3"
+ },
+ "radio_b": {
+  "title": "Radio Switch.MP3",
+  "author": "Guardian2433",
+  "link": "https://freesound.org/s/267457/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/267/267457_1027116-hq.mp3"
  },
  "rattle": {
   "title": "locked door",
@@ -117,5 +180,26 @@
   "link": "https://freesound.org/s/376932/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/376/376932_2291325-hq.mp3"
+ },
+ "static": {
+  "title": "FM Radio scrub",
+  "author": "rthijs",
+  "link": "https://freesound.org/s/620944/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/620/620944_6803900-hq.mp3"
+ },
+ "switch_a": {
+  "title": "Modern light switch",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/613150/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/613/613150_13504080-hq.mp3"
+ },
+ "switch_b": {
+  "title": "Lightswitch being turned on/off from various distances",
+  "author": "a3poify",
+  "link": "https://freesound.org/s/372003/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/372/372003_4681702-hq.mp3"
  }
 }
