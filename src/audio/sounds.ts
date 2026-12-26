@@ -301,7 +301,7 @@ export const LIFE =
   /^(guests|cheer|pigeons_up|potatoes|spade|sluice|sickle|sheaf|snips|sheet|dough_|bread_|ball_|hoof|horse_|saddle|snort|paddle|boat_|string_snap|bike_bell|whistle|shutter_roll|stamp)/;
 /** Files with nothing above 9 kHz (more than 46 dB down, measured): unpacked at half the rate they take half the room. */
 export const HALF = new Set(
-  'act_high act_low bite blast_far body_fall breath breath_hard cabin call call_hurt call_long cat cheer chough chukar cow crow dambura ditch dog donkey door_creak flock_bells generator goat guests hen hoopoe horse_breath hurt kids_far owl own_ak_tail own_kaka_tail own_kaka_draw paddle pigeon plane_idle plane_in plane_run roll_asphalt rooster run_gravel samovar sheep step_grass step_snow stove thunder wind_high wind_holes wolf_growl wolf_howl wolf_pant'.split(
+  'act_high act_low bite blast_far breath_hard cabin call call_long cat cheer chough chukar cow crow dambura ditch dog donkey door_creak flock_bells generator goat guests hen hoopoe horse_breath kids_far owl own_kaka_draw paddle pigeon plane_idle plane_in plane_run roll_asphalt rooster run_gravel samovar sheep step_grass step_snow stove thunder wind_high wind_holes wolf_growl wolf_howl wolf_pant'.split(
     ' ',
   ),
 );

@@ -1558,8 +1558,8 @@
 "takes": 10
 },
 "call_long": {
-"slot": 0.751995,
-"takes": 5
+"slot": 1.25,
+"takes": 4
 },
 "call_hurt": {
 "slot": 1.05,
