@@ -1,6 +1,7 @@
 import type { Pair } from '../../../../core/read';
 import type { Said } from '../../../run';
 import { MATE, N, TAKEN, type Line } from '../../words';
+import { WOLF } from './words';
 /** All that is spoken and shown in the lane before Latif's house. */
 type Goal = [what: Pair, how: Pair, nudge?: Said];
 export const MEN_SAY = {
@@ -8,18 +9,23 @@ export const MEN_SAY = {
   tired: ['Second guard', 'And who pays for my shoes? I walked through a river.', '', 3.2],
   look: ['Second guard', "I can't see my own hands. You go first.", '', 2.6],
   who: ['A guard', "There he is! Don't shoot! Take him with your hands!", '', 2.8],
+  come: ['A guard', 'You two in the street! Over here!', ''],
   /* over their heads */ dark: "The lamp! Who's there?",
   shot: 'That was close! Find him!',
   dog: 'Get it off me!',
-} satisfies Record<string, Line | string>;
+} satisfies Record<string, Line | Said | string>;
 export const EMPTY: Said = [N, 'Empty. Fists.', ''];
 export const SAY = {
   lamp: [
-    [`Get past the two guards at ${MATE.name}'s door`],
-    ['Shoot out the lamp, or go round the guest house'],
+    [`Take out the guards at ${MATE.name}'s door`],
+    ['If they see you, more men come. Shoot out the lamp, or creep round the guest house'],
     [N, 'One bullet for the lamp. Or round the guest house, past the small fire, to their backs.', ''],
   ],
-  men: [['Stop the two guards at the door'], ['They have orders not to shoot. Use the rifle or your fists'], [N, 'Hit them, and keep your guard up.', '']],
+  men: [
+    [`Stop the guards at ${MATE.name}'s door`],
+    [`They have orders not to shoot. Rifle, fists, and ${WOLF.name}`],
+    [N, 'Hit them, and keep your guard up.', ''],
+  ],
 } as unknown as Record<'lamp' | 'men', Goal>;
 export const KEYS = {
   lean: ['Hold {Q} or {E} to lean out'],
@@ -27,8 +33,5 @@ export const KEYS = {
   behind: ['{C} to creep up, then {E} from behind'],
   hit: ['{Click} to hit, hold {Q} to guard'],
 } as unknown as Record<'lean' | 'lamp' | 'behind' | 'hit', Pair>;
-export const LOST = ["They have orders not to shoot. Put out the lamp first, or come from behind."] as unknown as Pair;
-export const NAME = { lamp: ['The lamp'], knock: ['Knock him out'], sees: ['Somebody sees something'] } as unknown as Record<
-  'lamp' | 'knock' | 'sees',
-  Pair
->;
+export const LOST = ['Five men are too many at once. Put out the lamp or come from behind, one by one, and send Gorgak at one of them.'] as unknown as Pair;
+export const NAME = { lamp: ['The lamp'], knock: ['Knock him out'], sees: ['Somebody sees something'] } as unknown as Record<'lamp' | 'knock' | 'sees', Pair>;

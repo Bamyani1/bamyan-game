@@ -109,7 +109,7 @@ export class Gorgak {
   private sore = 0;
   private stuckT = 0;
   private hold = false;
-  private pat: { t: number; side: number; pose: (r: Rig, dt: number) => void } | null = null;
+  private pat: { t: number; side: number; secs: number; pose: (r: Rig, dt: number) => void } | null = null;
   private patT = 0;
   private marked = new Map<Prey, { id: string; till: number }>();
   private serial = 0;
@@ -163,9 +163,9 @@ export class Gorgak {
   scout(x: number, z: number) {
     return this.start('scout', this.scouting(x, z));
   }
-  /** Follows a trail with his nose down and waits for the hero whenever he is too far behind. */
-  track(points: [number, number][], o: { wait?: number } = {}) {
-    return this.start('track', this.tracking(points, o.wait ?? 13));
+  /** Follows a trail with his nose down and waits for the hero whenever he is too far behind. `lead`: he knows the way: he runs ahead, stops, looks back and barks for him. */
+  track(points: [number, number][], o: { wait?: number; lead?: boolean } = {}) {
+    return this.start('track', this.tracking(points, o.wait ?? 13, !!o.lead));
   }
   /** Shows himself there and barks, so that the men come after him, then he is off and comes back in a wide turn. */
   lure(x: number, z: number, to?: [number, number]) {
@@ -182,6 +182,14 @@ export class Gorgak {
   /** Runs after a car that drives off, until they shoot at him: he goes down, gets up and turns off, best to `to`, out of the light. `shots` is called at the first shot of the burst. True when nobody can see him any more; he stays away as after `hurt`. */
   chase(car: { position: V3 }, o: Hunt = {}) {
     return this.start('chase', this.chasing(car, o));
+  }
+  /** The hero kneels beside him and keeps a hand on his neck for so long; it ends at once when he walks off. */
+  calm(secs: number) {
+    if (this.pat) this.pat.secs = Math.min(this.pat.secs, this.pat.t + secs);
+    else if (secs) this.stroke(secs);
+  }
+  get calmed() {
+    return !!this.pat;
   }
   /** Something he does once where he stands, with its sound. */
   act(k: Act) {
@@ -860,7 +868,7 @@ export class Gorgak {
     this.look(P.position.clone().setY(P.position.y + 1.6), 2);
     return ok;
   }
-  private *tracking(l: [number, number][], wait: number): Generator<void, boolean> {
+  private *tracking(l: [number, number][], wait: number, lead: boolean): Generator<void, boolean> {
     const B = this.body,
       P = this.g.player;
     let nose = 0;
@@ -877,11 +885,11 @@ export class Gorgak {
           }
           B.rest = 'stand';
         }
-        if ((nose -= this.dt) < 0) {
+        if (!lead && (nose -= this.dt) < 0) {
           nose = 3.4 + Math.random() * 2.5;
           B.do('sniff');
         }
-        if (this.move(x, z, B.doing === 'sniff' ? 1.15 : max(2.7, this.hv + 0.9), 0.7)) break;
+        if (this.move(x, z, B.doing === 'sniff' ? 1.15 : max(lead ? 4 : 2.7, this.hv + (lead ? 1.6 : 0.9)), lead ? 1.6 : 0.7)) break;
         if (this.stuckT > 6) return false;
         yield;
       }
@@ -1176,7 +1184,7 @@ export class Gorgak {
   }
 
   // ---- a hand on his neck
-  private stroke() {
+  private stroke(secs = 5.6) {
     const P = this.g.player as unknown as Hero,
       B = this.body,
       p = B.position;
@@ -1189,13 +1197,14 @@ export class Gorgak {
     let face = 0;
     B.do(null);
     B.rest = 'sit';
-    this.patT = 7;
+    this.patT = secs + 1.4;
     this.g.audio.play('cloth', { pos: p, vol: 0.5 });
     const pat = (this.pat = {
       t: 0,
       side,
+      secs,
       pose: (r: Rig, dt: number) => {
-        if (pat.t > 0.6 && pat.t < 5.6) {
+        if (pat.t > 0.6 && pat.t < pat.secs) {
           const c = ((pat.t - 0.6) % 2.45) / 2.45,
             u = c < 0.68 ? sm(0, 0.68, c) : 1 - sm(0.68, 1, c),
             up = c > 0.68 ? 0.035 * sin(((c - 0.68) / 0.32) * Math.PI) : 0;
@@ -1239,12 +1248,13 @@ export class Gorgak {
       out = 0.71 * q.side;
     q.t += dt;
     this.still = max(this.still, 1);
-    const go = q.t < 5.8 && P.resist < 0.35 && P.state === 'foot';
-    if (!go && q.t < 5.8) q.t = 5.8;
+    const end = q.secs + 0.2,
+      go = q.t < end && P.resist < 0.35 && P.state === 'foot';
+    if (!go && q.t < end) q.secs = q.t - 0.2;
     P.guide = go
       ? { x: B.position.x - s * 0.05 + c * out, z: B.position.z - c * 0.05 - s * out, yaw: atan2(-c * q.side, s * q.side), hand: null, side: 1 }
       : null;
-    if (q.t > 6.5) this.letBe();
+    if (q.t > q.secs + 0.9) this.letBe();
   }
   private letBe() {
     const P = this.g.player as unknown as Hero;

@@ -39,7 +39,7 @@ export const ROUNDS: P2[][] = [
   ],
 ];
 /** Before the burning house, where the roof beam came down on Kaka Qurban: his head to the road. */
-export const KAKA_AT = { x: -126.6, z: -156.4, yaw: -0.19 },
+export const KAKA_AT = { x: -125.9, z: -155.4, yaw: -0.98 },
   LANE = { x: -53, z: -187.5, yaw: 0.4 };
 /** From the bank through the gap to the road, along it, past the burning cart, to him. */
 export const ALONG = [GAP, ROADSIDE, { x: -168, z: -121 }, { x: -138, z: -143.5 }, KAKA_AT];
@@ -56,6 +56,15 @@ export const MEN: { x: number; z: number; yaw: number }[] = [
   { x: -43.4, z: -159.9, yaw: 0.25 },
   { x: -40.4, z: -155.8, yaw: 0.9 },
 ];
+/** One more walks the way round the guest house, where one would like to come from behind. */
+export const WAY = [
+    { x: -72.5, z: -176, wait: 5, yaw: 2.6 },
+    { x: -66, z: -160.5, wait: 4, yaw: 1.2 },
+  ],
+  /** Two who are still busy in the street. */ STREET_MEN = [
+    { x: -93, z: -174, yaw: -1.1 },
+    { x: -96, z: -168, yaw: 0.6 },
+  ];
 /** The column comes down the main road, over the bridge and into the bazaar. */
 export const COLUMN: P2[] = [
   [-333, -620],

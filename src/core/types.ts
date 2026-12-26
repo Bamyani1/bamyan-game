@@ -232,6 +232,7 @@ export interface MarkerOpts {
 export interface UiApi {
   prompt(text: Pair | null, key?: string): void;
   objective(text: Pair | null, detail?: Pair): void;
+  /** What a whole mission is about, over every goal; each new goal then first comes large into the middle. */ purpose(text: Pair | null): void;
   /** The goal on the screen is reached: a tick, then it makes room for the next one. */ did(): void;
   /** Shows or hides how the goal is done, once that is known. */ hint(on: boolean): void;
   /** The goal, its hint and its marker light up again. */ remind(): void;
