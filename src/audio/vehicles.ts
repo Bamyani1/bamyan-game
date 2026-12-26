@@ -72,7 +72,7 @@ class Voice {
   ) {
     const c = m.ctx;
     this.pan = m.panner(own ? 9 : 5);
-    this.pan.connect(m.bus.sfx);
+    this.pan.connect(own ? m.bus.sfx : m.outside);
     this.lp = c.createBiquadFilter();
     this.lp.type = 'lowpass';
     this.lp.frequency.value = 9000;
@@ -374,6 +374,10 @@ export class VehicleSounds {
     const v = this.at(pos);
     const k = sound(v);
     return !v || (!k.bike && !k.open);
+  }
+  /** He sits behind glass. */ get closed() {
+    const v = this.own.v;
+    return !!v && !v.mute && !sound(v).bike && !sound(v).open;
   }
   debug() {
     return { own: this.own.v?.id ?? null, rpm: this.own.rate, others: this.others.filter((o) => o.v).length };
