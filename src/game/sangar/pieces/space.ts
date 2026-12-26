@@ -282,6 +282,9 @@ export class Together {
     const up = (p: Spot3) => (p as unknown as { clone(): { setY(y: number): never } }).clone().setY(p.y + 1.5);
     return !this.w.wall(up(m.s.position), up(this.me.position));
   }
+  /** He stands there upright for so long that the next ones don't wait for their turn. */ get rooted() {
+    return this.way.bold > 1 && !this.me.crouching && this.shown > this.way.known + 3;
+  }
   /** Straight to where he hides, until they see each other. */
   private fetch(dt: number) {
     const q = this.led!,

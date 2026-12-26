@@ -240,6 +240,7 @@ export const truck: Step = {
       b = place(m);
     open(n);
     n.squad.hot = true;
+    /* one of theirs had a bandage on him */ n.mend.least(1);
     b.lamps.forEach((l, i) => l.k < 1 && b.glow(i, 1));
     m.tip = LOST.truck;
     n.squad.saw(P.position);

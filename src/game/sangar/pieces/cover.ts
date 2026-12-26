@@ -666,7 +666,7 @@ export class Waves {
       i = this.begun.length,
       up = this.all.filter((r) => r.stage === 'on' && r.s?.alive),
       out = this.all.every((r) => r.w >= i || r.stage === 'on' || (r.s && !r.s.alive));
-    if (this.t >= 0 && i < W.length && (!i || due(W[i], this.t - this.begun[i - 1], up.length, out))) {
+    if (this.t >= 0 && i < W.length && (!i || due(this.pack!.rooted ? { ...W[i], when: 99 } : W[i], this.t - this.begun[i - 1], up.length, out))) {
       const w = W[i],
         mine = this.all.filter((r) => r.w === i && r.stage === 'wait');
       this.begun.push(this.t);
