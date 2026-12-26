@@ -193,6 +193,10 @@ export class Rig {
   footN = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)];
   private fy = [0, 0];
   private drop = 0;
+  /** the ground under each foot: how it rises to the side (x) and ahead (z), and what sticks out of it there (y) */ private hill = [
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ];
   /** model-space hand targets, weight 0..1 */ handT = [new THREE.Vector3(), new THREE.Vector3()];
   handW = [0, 0];
   /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()];
@@ -1578,17 +1582,41 @@ export class Rig {
       this.refk(F[i], -1);
     }
   }
+  /** On the move his hips come down only by what his leg is too short for the lower ground, so he does not run uphill in a crouch. */
+  private lacks(i: number) {
+    const s = i ? 'R' : 'L',
+      A = sA.fromArray(this.mp, this.key[`${s}_Thigh`] * 3),
+      B = sB.fromArray(this.mp, this.key[`${s}_Calf`] * 3),
+      C = sC.fromArray(this.mp, this.key[`${s}_Foot`] * 3),
+      l = (A.distanceTo(B) + B.distanceTo(C)) * 0.985,
+      down = Math.sqrt(Math.max(0, l * l - (A.x - C.x) ** 2 - (A.z - C.z) ** 2)),
+      over = A.y - C.y - down;
+    return (Math.max(0, over - this.fy[i]) - Math.max(0, over)) * (1 - smooth((C.y - 0.12) / 0.25));
+  }
   private feet(dt: number) {
     const k = this.key,
       F = [k.L_Foot, k.R_Foot];
     if (F[0] < 0 || k.L_Thigh < 0) return;
     const e = 1 - Math.exp(-14 * dt),
       w = this.ikOn;
+    const W = Math.min(1, w * 1.55);
+    let steep = 0;
     for (let i = 0; i < 2; i++) {
-      const to = Math.max(-0.45, Math.min(0.45, this.footY[i])) * w;
-      this.fy[i] += (to - this.fy[i]) * (to > this.fy[i] ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */
+      /* the hillside is followed at once, wherever the foot is in its step: eased, it hung 10 cm behind the ground on every way uphill. Only what sticks out of it, a stair, is eased */
+      const n = this.footN[i],
+        g = this.hill[i],
+        at = F[i] * 3;
+      g.x += (-n.x / n.y - g.x) * e;
+      g.z += (-n.z / n.y - g.z) * e;
+      steep = Math.max(steep, Math.hypot(g.x, g.z));
+      const slope = g.x * this.mp[at] + g.z * this.mp[at + 2],
+        to = (Math.max(-0.45, Math.min(0.45, this.footY[i])) - slope) * w;
+      g.y += (to - g.y) * (to > g.y ? 1 - Math.exp(-22 * dt) : e); /* up onto a stair quicker than down from it */
+      this.fy[i] = slope * W + g.y;
     }
-    const want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1]));
+    let want = Math.max(-0.4, Math.min(0, this.fy[0], this.fy[1]));
+    const go = smooth((this.speed - 0.6) / 1.2) * smooth(steep / 0.2);
+    if (want < -0.02 && go > 0) want += (-Math.max(this.lacks(0), this.lacks(1)) - want) * go;
     this.drop += (want - this.drop) * e;
     if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat < 0.004) return;
     const mp = this.mp;
@@ -1606,7 +1634,7 @@ export class Rig {
         UP,
         vd
           .copy(UP)
-          .lerp(this.footN[i], 0.85 * low * w)
+          .lerp(this.footN[i], 0.85 * low * W)
           .normalize(),
       );
       qa.fromArray(this.mq, F[i] * 4)
