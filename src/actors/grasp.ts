@@ -1,0 +1,628 @@
+import * as THREE from 'three';
+import type { Game, V3 } from '../core/types';
+import type { Person } from './person';
+import type { Hero } from './player';
+import type { Rig } from './rig';
+/** The hand is there before the thing moves: take, press, turn, lift, give. */
+export type How = 'take' | 'press' | 'turn' | 'lift' | 'give';
+export interface Reach {
+  how: How;
+  at: V3 | THREE.Object3D | (() => V3);
+  side?: 'left' | 'right';
+  /** goes with the hand from the touch on. `take`: into his pocket at the end; `give`: stays in the hand of `to`; `lift`: stays where the hands let go */ thing?: THREE.Object3D;
+  to?: Hero | Person;
+  /** the whole of it, seconds */ secs?: number;
+  touch?: () => void;
+}
+/** How long it takes, seconds: [until the hand is there, the whole]. The first numbers to change when it feels slow. */
+export const TIMES: Record<How, [number, number]> = { take: [0.45, 0.9], press: [0.3, 0.55], turn: [0.4, 0.8], lift: [0.5, 1.2], give: [0.5, 1] };
+/** in passing: the whole of it, seconds, and how fast he runs meanwhile, m/s */ const RUN = 0.6,
+  RUNS = 2.6;
+/** how far he goes for it; how near he stands to it, metres */ const WALK = 1.6,
+  NEAR = [0.36, 0.6],
+  FAR = WALK + NEAR[1] + 0.2,
+  /** a hand counts as there, metres; how long it may be late, seconds */ THERE = 0.02,
+  LATE = 0.35,
+  MEET = 1.05,
+  KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyC', 'KeyF', 'KeyQ'];
+type Pose = ((r: Rig, dt: number) => void) | null;
+type Held = Person['held'];
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
+  X = V(1),
+  a = V(),
+  b = V(),
+  q = new THREE.Quaternion(),
+  M = new THREE.Matrix4(),
+  M2 = new THREE.Matrix4();
+const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x)),
+  ease = (x: number) => ((x = clamp(x)), x * x * (3 - 2 * x)),
+  wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+const isHero = (w: Hero | Person): w is Hero => 'camera' in w,
+  gameOf = (w: Hero | Person) => (isHero(w) ? (w as unknown as { g: Game }).g : (w as unknown as { c: { g: Game } }).c.g);
+
+/** One body that reaches: back, knees, eyes and hands, laid over whatever posed it before. */
+class Body {
+  readonly hero: Hero | null;
+  hands: number[] = [];
+  /** 0..1 on the way to the point, 0..1 on the way back */ u = 0;
+  v = 0;
+  miss = 1;
+  private from = [V(), V()];
+  private lean = 0;
+  private low = 0;
+  private more = 0;
+  private extra = 0;
+  private bend0 = 0;
+  private pose0: Pose = null;
+  private posed0: Hero['posed'] = null;
+  private lent = false;
+  private on = false;
+  private look = 0;
+  readonly goal = [V(), V()];
+  /** the feet keep their place while the back bends: the legs hang on it */ private foot = [V(), V()];
+  private firm = 0;
+  constructor(
+    readonly who: Hero | Person,
+    private how: How | 'get',
+    private tick: (r: Rig, dt: number) => void,
+    private after: (r: Rig) => void = () => {},
+  ) {
+    this.hero = isHero(who) ? who : null;
+  }
+  private mine: NonNullable<Pose> = (r, dt) => {
+    r.bend = this.bend0;
+    this.pose0?.(r, dt);
+    this.bend0 = r.bend;
+    this.tick(r, dt);
+  };
+  private then = (r: Rig) => {
+    this.posed0?.(r);
+    this.after(r);
+  };
+  begin() {
+    const w = this.who,
+      r = w.rig!;
+    this.on = true;
+    this.bend0 = r.bend;
+    if (isHero(w)) {
+      this.pose0 = w.pose;
+      this.posed0 = w.posed;
+      this.lent = w.lent;
+      w.pose = this.mine;
+      w.posed = this.then;
+      w.lent = true;
+    } else {
+      this.pose0 = w.act;
+      w.act = this.mine;
+    }
+  }
+  /** Somebody else poses him now: then nothing of ours comes back. */ get lost() {
+    const w = this.who;
+    return this.on && (isHero(w) ? w.pose : w.act) !== this.mine;
+  }
+  end() {
+    if (!this.on) return;
+    this.on = false;
+    const w = this.who,
+      r = w.rig,
+      own = !(isHero(w) ? w.pose !== this.mine : w.act !== this.mine);
+    if (isHero(w)) {
+      if (own) w.pose = this.pose0;
+      if (w.posed === this.then) w.posed = this.posed0;
+      w.lent = this.lent;
+    } else if (own) w.act = this.pose0;
+    if (!r || !own) return;
+    if (this.firm) r.footW[0] = r.footW[1] = 0;
+    r.bend = this.bend0;
+    if (!this.hero) r.crouch = 0;
+    if (!this.pose0) for (const i of this.hands) r.palms[i].w = r.palms[i].dir = 0;
+  }
+  /** Where the hands are to go, seen from him, and how the knees and the back bring them there. */
+  stoop(r: Rig, dt: number, free: boolean) {
+    const back = 1 - ease(this.v * 1.15);
+    let need = -1,
+      y = 9;
+    for (const i of this.hands) {
+      const g = this.goal[i],
+        B = r.def.bones,
+        k = r.key,
+        arm = (B[k.R_Forearm].pos.length() + B[k.R_Hand].pos.length()) * r.bs + (this.how === 'press' ? -0.02 : 0.04);
+      need = Math.max(need, r.local(i ? 'R_UpperArm' : 'L_UpperArm', a).distanceTo(g) - arm);
+      y = Math.min(y, g.y);
+    }
+    const deep = clamp((0.95 - y) / 0.85),
+      go = ease(this.u * 1.05);
+    if (this.v <= 0) {
+      this.low = Math.max(this.low, deep * go);
+      /* what the arm is still too short: more of the back, begun softly */ this.more +=
+        (clamp(need * 26, -0.3, 5) * go - this.more) * (1 - Math.exp(-dt * 30));
+      this.extra = clamp(this.extra + this.more * dt, 0, 0.8);
+      this.lean = Math.max(this.lean * 0.98, (0.62 * deep + (y < 1.3 ? 0.07 : 0)) * go);
+      this.lean = Math.min(this.lean, 1.2);
+    }
+    const low = this.low * back;
+    r.crouch = this.hero ? Math.max(r.crouch, low) : low;
+    r.bend = Math.max(this.bend0, Math.min(1.25, this.lean + this.extra) * back);
+    if (free) r.busy = Math.max(r.busy, 0.9 * back);
+    /* his eyes are on it until he has it */ this.look += ((this.v > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
+    const g = this.goal[this.hands[0]],
+      e = r.local('Head', a),
+      flat = Math.hypot(g.x - e.x, g.z - e.z);
+    r.lookYaw += (clamp(Math.atan2(g.x, Math.max(0.05, g.z)), -0.9, 0.9) - r.lookYaw) * this.look;
+    r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + r.bend, -0.75, 0.5) - r.lookPitch) * this.look;
+    r.eyeYaw *= 1 - this.look;
+    r.eyePitch += (-0.12 - r.eyePitch) * this.look;
+  }
+  /** `still`: he neither walks nor turns. */
+  feet(r: Rig, dt: number, still: boolean) {
+    const o = r.root,
+      was = this.firm;
+    this.firm = clamp(was + (still ? dt / 0.14 : -dt / 0.1));
+    if (!was && !this.firm) return;
+    const deep = this.low;
+    for (let i = 0; i < 2; i++) {
+      const f = this.foot[i];
+      if (!was) {
+        /* where it would stand without the bend */ const s = r.local('Spine', b);
+        r.local(i ? 'R_Foot' : 'L_Foot', f)
+          .sub(s)
+          .applyAxisAngle(X, -0.45 * r.bend)
+          .add(s);
+        f.y = r.lib.ankle * r.bs + r.footY[i] * r.ikOn;
+        o.localToWorld(f);
+      }
+      const t = o.worldToLocal(r.footT[i].copy(f)),
+        ahead = this.hands.length < 2 && i === this.hands[0] ? -0.14 : 0.16;
+      t.z += ahead * deep * (1 - ease(this.v * 1.15));
+      r.footW[i] = ease(this.firm);
+    }
+  }
+  /** The palms on their way. `gone`: how far the thing has come since the touch, 0..1. */
+  reach(r: Rig) {
+    this.miss = 0;
+    for (const i of this.hands) {
+      const o = r.palms[i],
+        g = this.goal[i],
+        s = i ? -1 : 1,
+        u = ease(this.u);
+      if (o.w > 0.5 && this.u >= 1) this.miss = Math.max(this.miss, o.miss);
+      if (this.u <= 0) {
+        r.palm(i, this.from[i]);
+        continue;
+      }
+      /* out first, then in: no straight line through his own knee */ o.p.lerpVectors(this.from[i], g, u);
+      o.p.x += s * 0.05 * Math.sin(Math.PI * u);
+      if (g.y > 0.8) o.p.z += 0.03 * Math.sin(Math.PI * u);
+      this.turned(o.f, o.n, i, g);
+      o.dir = ease(this.u * 1.4) * (1 - ease((this.v - 0.45) / 0.55));
+      o.w = ease(this.u * 2.2) * (1 - ease((this.v - 0.5) / 0.5));
+      o.grip = this.fist();
+      o.elbow = undefined;
+    }
+    if (this.u < 1) this.miss = 1;
+  }
+  private fist() {
+    const { how, u, v } = this,
+      shut = ease(v * 5);
+    if (how === 'press') return 0.12;
+    if (how === 'lift') return 0.25 + 0.3 * shut;
+    if (how === 'give') return 0.55 - 0.4 * shut;
+    return 0.45 - 0.33 * ease(u * 1.6) + (how === 'turn' ? 0.6 : 0.62) * Math.max(ease((u - 0.85) / 0.15) * 0.35, shut);
+  }
+  private turned(f: V3, n: V3, i: number, g: V3) {
+    const s = i ? -1 : 1,
+      down = clamp((1.15 - g.y) / 0.6);
+    switch (this.how) {
+      case 'press':
+        f.set(-s * 0.1, 1 - 0.7 * down, 0.35 + 0.6 * down);
+        n.set(0, -0.75 * down, 1 - 0.6 * down);
+        break;
+      case 'turn': {
+        f.set(-s * 0.25, 0.05 - 0.35 * down, 1);
+        n.set(-s * 0.35, -1, 0);
+        const k = s * 0.95 * ease(this.v * 3.2) * (1 - ease((this.v - 0.45) / 0.3));
+        n.applyAxisAngle(a.copy(f).normalize(), k);
+        break;
+      }
+      case 'lift':
+        f.set(-s * 0.3, -0.25 * down, 1);
+        n.set(-s * 0.55, 0.9, 0.1);
+        break;
+      case 'give':
+      case 'get':
+        f.set(-s * 0.25, 0.05, 1);
+        n.set(-s * 0.7, this.how === 'get' ? 0.75 : 0.5, 0);
+        break;
+      default:
+        f.set(-s * 0.2, 0.1 - 0.75 * down, 1 - 0.45 * down);
+        n.set(-s * (1 - 0.6 * down), -0.2 - 0.75 * down, 0.15 * down);
+    }
+    f.normalize();
+    n.normalize();
+  }
+}
+
+const now = new WeakMap<Hero | Person, Grasp>();
+class Grasp {
+  readonly done: Promise<boolean>;
+  private tell!: (ok: boolean) => void;
+  private g: Game;
+  private me: Body;
+  private other: Body | null = null;
+  private T: [number, number];
+  private t0: number;
+  private late = 0;
+  private touched = false;
+  private off = false;
+  private over = false;
+  private run = false;
+  private sat = false;
+  private spot = V();
+  private start = V();
+  private last = V();
+  private off0 = new THREE.Matrix4();
+  private rise = 0;
+  private stand = V();
+  private yaw = 0;
+  private pushed: number;
+  private subs: (() => void)[] = [];
+  private guide: Hero['guide'] = null;
+  private limit = 1e9;
+  private face0: { p: V3 | null } | null = null;
+  constructor(
+    readonly who: Hero | Person,
+    readonly o: Reach,
+  ) {
+    const g = (this.g = gameOf(who)),
+      [t, all] = TIMES[o.how],
+      k = o.secs ? o.secs / all : 1,
+      P = who.position,
+      hero = isHero(who) ? who : null;
+    this.T = [t * k, (all - t) * k];
+    this.t0 = g.time;
+    this.done = new Promise((r) => (this.tell = r));
+    this.point(this.spot);
+    this.start.copy(P);
+    this.last.copy(P);
+    this.pushed = hero ? Math.hypot(g.input.move.x, g.input.move.y) : 0;
+    const v = hero ? Math.hypot(hero.velocity.x, hero.velocity.z) : 0,
+      dx = this.spot.x - P.x,
+      dz = this.spot.z - P.z,
+      d = Math.hypot(dx, dz) || 1e-3;
+    this.sat = !hero && (who as unknown as { sat: boolean }).sat;
+    this.run =
+      !!hero && v > 3 && this.pushed > 0.5 && (o.how === 'take' || o.how === 'press') && !o.to && (hero.velocity.x * dx + hero.velocity.z * dz) / (v * d) > 0.7;
+    /* nobody is down at his ankles in 0.3 s */ if (this.spot.y - P.y < 0.5) this.T[0] = Math.max(this.T[0], TIMES.take[0]);
+    /* the other way round takes a moment more */ if (Math.abs(wrap(Math.atan2(dx, dz) - who.yaw)) > 1.8) this.T[0] = Math.max(this.T[0], TIMES.turn[0]);
+    if (this.run) this.T = [RUN * 0.55, RUN * 0.45];
+    this.me = new Body(
+      who,
+      o.how,
+      (r, dt) => this.step(r, dt),
+      (r) => this.follow(r),
+    );
+    const y = Math.atan2(dx, dz),
+      side = o.side ? (o.side === 'left' ? 0 : 1) : wrap(y - who.yaw) > (o.how === 'press' || o.how === 'turn' ? 0.25 : 0.5) ? 0 : 1;
+    this.me.hands = o.how === 'lift' ? [0, 1] : [side];
+    this.place(side, dx / d, dz / d, d);
+    this.me.begin();
+    if (hero) {
+      this.limit = hero.limit;
+      if (hero.state === 'foot') hero.guide = this.guide = { x: this.stand.x, z: this.stand.z, yaw: this.yaw, hand: null, side: 0 };
+    } else {
+      const w = who as Person,
+        k = w as unknown as { face: V3 | null };
+      this.face0 = { p: k.face };
+      if (!this.sat) {
+        w.faceTo(this.spot);
+        if (d > 0.95) void w.walkTo(this.spot.x, this.spot.z, { stop: NEAR[1] });
+      }
+    }
+    if (o.to && isUp(o.to)) {
+      const w = o.to,
+        y1 = Math.atan2(P.x - w.position.x, P.z - w.position.z);
+      this.other = new Body(
+        w,
+        'get',
+        (r, dt) => this.get(r, dt),
+        (r) => this.follow(r, w),
+      );
+      this.other.hands = [wrap(y1 - w.yaw) > 0.5 ? 0 : 1];
+      this.other.begin();
+      if (!isHero(w) && !(w as unknown as { sat: boolean }).sat) w.faceTo(P);
+    }
+    if (o.how === 'give' && o.thing && who.rig) {
+      o.thing.updateMatrix();
+      this.from = { o: o.thing.parent, m: o.thing.matrix.clone() };
+      this.grab(who.rig, o.thing, this.me.hands[0], true);
+    }
+    for (const e of ['mission:fail', 'mission:start', 'player:dead'] as const) this.subs.push(g.on(e, () => this.stop()));
+    this.watch();
+  }
+  /** Until the hand is there. */ get open() {
+    return !this.touched && !this.off;
+  }
+  same(o: Reach) {
+    return this.open && o.how === this.o.how && (o.at === this.o.at || pointOf(o, a).distanceTo(this.spot) < 0.35);
+  }
+  private point(out: V3) {
+    const { to } = this.o;
+    if (to)
+      return out
+        .addVectors(this.who.position, to.position)
+        .multiplyScalar(0.5)
+        .setY((this.who.position.y + to.position.y) / 2 + MEET);
+    return pointOf(this.o, out);
+  }
+  /** Where he stands for it, and which way he looks: the thing before the shoulder of that hand. */
+  private place(side: number, x: number, z: number, d: number) {
+    const both = this.me.hands.length > 1,
+      far = this.o.to ? Math.min(d, 0.5) : clamp(d, both ? 0.42 : NEAR[0], both || this.o.how === 'press' ? 0.52 : NEAR[1]),
+      out = both ? 0 : Math.asin(clamp(0.13 / far, 0, 0.35)) * (side ? -1 : 1);
+    this.stand.set(this.spot.x - x * far, 0, this.spot.z - z * far);
+    this.yaw = Math.atan2(x, z) - out;
+    if (this.run) {
+      /* past it, not onto it */ const s = side ? 1 : -1;
+      this.stand.set(this.spot.x + z * 0.34 * -s + x * 1.4, 0, this.spot.z - x * 0.34 * -s + z * 1.4);
+    }
+  }
+  /** Pulls the other way, falls or is put somewhere else. */
+  private broken(dt: number) {
+    const w = this.who,
+      P = w.position,
+      gone = P.distanceTo(this.last) > 1 + 12 * dt;
+    this.last.copy(P);
+    if (gone) return true;
+    if (!isHero(w)) return w.down || w.floored;
+    const I = this.g.input,
+      m = Math.hypot(I.move.x, I.move.y),
+      fresh = m > 0.6 && this.pushed < 0.3;
+    if (!fresh) this.pushed = Math.min(this.pushed, m < 0.15 ? 0 : 1);
+    return (
+      w.state === 'dead' ||
+      (w as unknown as { down: number }).down > 0 ||
+      !!w.vehicle ||
+      (w.state === 'foot' && (fresh || w.resist > 0.1 || I.mouse.leftHit || I.mouse.rightHit || KEYS.some((k) => I.pressed(k))))
+    );
+  }
+  private step(r: Rig, dt: number) {
+    if (this.over) return;
+    const B = this.me,
+      w = this.who,
+      H = B.hero;
+    w.root.updateMatrixWorld();
+    if (!this.touched && !this.off) {
+      this.point(this.spot);
+      if (this.broken(dt)) this.stop();
+    } else if (this.last.distanceTo(w.position) > 1 + 12 * dt) return this.end();
+    else this.last.copy(w.position);
+    if (this.over) return;
+    if (this.touched || this.off) {
+      B.v += dt / (this.off ? 0.3 : this.T[1]);
+      if (B.v >= 1) return this.end();
+      this.home(B);
+    } else {
+      const d = Math.hypot(this.stand.x - w.position.x, this.stand.z - w.position.z),
+        near = this.run ? this.ahead() < 0.75 : d < 0.3 && Math.abs(wrap(this.yaw - w.yaw)) < 1,
+        go = !this.sat && (H ? !!this.guide : d < 1.9);
+      B.u = Math.min(go && !near && this.g.time - this.t0 < this.T[0] + 0.9 ? Math.max(B.u, 0.3) : 1, B.u + dt / this.T[0]);
+      if (this.run && H) H.limit = RUNS;
+      /* he begins to turn softly */ if (this.guide) this.guide.yaw = w.yaw + wrap(this.yaw - w.yaw) * ease((this.g.time - this.t0) / 0.16);
+      const wide = B.hands.length > 1;
+      for (const i of B.hands) {
+        const p = B.goal[i].copy(this.spot);
+        if (wide) p.addScaledVector(a.set(Math.cos(w.yaw), 0, -Math.sin(w.yaw)), i ? -0.2 : 0.2);
+        w.root.worldToLocal(p);
+      }
+    }
+    const free = !(H && armed(H));
+    B.feet(r, dt, !this.sat && !this.run && quiet(w) && (this.touched || Math.abs(wrap(this.yaw - w.yaw)) < 0.2));
+    B.stoop(r, dt, free);
+    if (free) B.reach(r);
+    if (!this.touched && !this.off && B.u >= 1) {
+      this.late += dt;
+      if (!free || B.miss < THERE || this.late > LATE || this.run) this.hit(r);
+    }
+  }
+  /** How far the thing still is before him, metres. */
+  private ahead() {
+    const P = this.who.position,
+      y = this.who.yaw;
+    return (this.spot.x - P.x) * Math.sin(y) + (this.spot.z - P.z) * Math.cos(y);
+  }
+  /** The way back of the hand: to the pocket, up with the load, or simply down. */
+  private home(B: Body) {
+    const how = this.o.how,
+      k = ease(B.v * 1.1);
+    for (const i of B.hands) {
+      const s = i ? -1 : 1,
+        p = B.goal[i];
+      if (!this.held.has(p)) this.held.set(p, p.clone());
+      const f = this.held.get(p)!;
+      if (how === 'lift') p.copy(f).lerp(a.set(s * 0.2, clamp(f.y + 0.5, 0.85, 1.12), 0.42), ease(B.v * 1.35));
+      else if (how === 'press' || how === 'turn') {
+        if (how === 'press' || B.v > 0.45)
+          p.copy(f).lerp(a.set(s * 0.2, Math.min(f.y, 1.05), f.z - 0.16), ease(how === 'press' ? B.v * 1.3 : (B.v - 0.45) * 1.8));
+      } else p.copy(f).lerp(a.set(s * 0.17, 1, 0.24), k);
+    }
+  }
+  private held = new Map<V3, V3>();
+  private hit(r: Rig) {
+    this.touched = true;
+    this.loose();
+    const o = this.o.thing,
+      w = this.who;
+    if (o && !(this.o.how === 'press' || this.o.how === 'turn')) {
+      if (this.o.how !== 'give') this.grab(r, o, this.me.hands[0]);
+      else if (this.other?.who.rig) this.grab(this.other.who.rig, o, this.other.hands[0]);
+    }
+    w.root.updateMatrixWorld();
+    this.o.touch?.();
+    if (this.o.how !== 'give' && o && this.took && o.parent !== this.g.scene) this.took = false;
+  }
+  private took = false;
+  private from: { o: THREE.Object3D | null; m: THREE.Matrix4 } | null = null;
+  /** From now on the thing keeps its place in this hand. */
+  private grab(r: Rig, o: THREE.Object3D, i: number, near = false) {
+    o.updateWorldMatrix(true, false);
+    if (o.parent !== this.g.scene) this.g.scene.attach(o);
+    o.updateMatrix();
+    r.root.updateMatrixWorld();
+    this.off0
+      .copy(hand(r, i, M))
+      .invert()
+      .multiply(o.matrix);
+    this.rise = o.position.y - r.root.localToWorld(r.palm(i, a)).y;
+    this.took = true;
+  }
+  /** After the body has its pose: the thing goes where the hand is. */
+  private follow(r: Rig, w: Hero | Person = this.who) {
+    const o = this.o.thing;
+    if (this.o.how === 'give' && (w === this.who) === this.touched) return;
+    if (!o || !this.took || this.over) return;
+    if (o.parent !== this.g.scene) return void (this.took = false);
+    r.root.updateMatrixWorld();
+    if (this.o.how === 'lift') {
+      r.palm(0, a).add(r.palm(1, b)).multiplyScalar(0.5);
+      r.root.localToWorld(a);
+      const k = this.me.v > 0.5 ? 0 : 1; /* the hands go down again, it stays up */
+      if (k) o.position.y = a.y + this.rise;
+      return;
+    }
+    const B = w === this.who ? this.me : this.other!;
+    if (B.v > 0.5 && this.o.how === 'take') return this.away(o);
+    hand(r, B.hands[0], M).multiply(this.off0).decompose(o.position, o.quaternion, b);
+  }
+  private away(o: THREE.Object3D) {
+    if (this.took && o.parent === this.g.scene) o.removeFromParent();
+    this.took = false;
+  }
+  private get(r: Rig, dt: number) {
+    const B = this.other!,
+      w = B.who;
+    if (this.over || B.lost) return;
+    w.root.updateMatrixWorld();
+    if (this.touched || this.off) {
+      B.v = this.me.v;
+      this.home(B);
+    } else {
+      B.u = this.me.u;
+      B.goal[B.hands[0]].copy(this.spot);
+      w.root.worldToLocal(B.goal[B.hands[0]]);
+    }
+    B.feet(r, dt, quiet(w) && B.u > 0.4);
+    B.stoop(r, dt, true);
+    B.reach(r);
+    if (!B.hero) this.follow(r, w);
+  }
+  /** His feet are his own again. */
+  private loose() {
+    const w = this.who;
+    if (isHero(w)) {
+      if (w.guide === this.guide) w.guide = null;
+      if (this.run) w.limit = this.limit;
+    }
+    this.guide = null;
+  }
+  /** Broken off: before the touch nothing has happened. */
+  stop() {
+    if (this.over) return;
+    if (this.touched) return;
+    this.off = true;
+    this.loose();
+    const F = this.from,
+      o = this.o.thing;
+    if (F && o && this.took && o.parent === this.g.scene) {
+      this.took = false;
+      F.o?.add(o);
+      F.m.decompose(o.position, o.quaternion, o.scale);
+    }
+    this.tell(false);
+  }
+  /** Whatever happens, it ends: even far away, where nobody is posed. */
+  private watch() {
+    const left = this.T[0] + this.T[1] + 1;
+    const look = () => {
+      if (this.over) return;
+      if (this.g.time - this.t0 < left && !this.me.lost) return void setTimeout(look, 120);
+      if (this.open) {
+        this.touched = true;
+        this.loose();
+        this.o.touch?.();
+      }
+      this.end();
+    };
+    setTimeout(look, 120);
+  }
+  end() {
+    if (this.over) return;
+    const o = this.o.thing;
+    if (o && this.took && this.o.how === 'take') this.away(o);
+    if (o && this.took && this.other) this.keep(this.other, o);
+    this.over = true;
+    this.loose();
+    this.subs.forEach((f) => f());
+    const w = this.who;
+    if (this.face0 && !isHero(w)) w.faceTo(this.face0.p);
+    this.me.end();
+    this.other?.end();
+    if (now.get(w) === this) now.delete(w);
+    this.tell(this.touched);
+  }
+  /** What was given stays with him who has it now. */
+  private keep(B: Body, o: THREE.Object3D) {
+    const w = B.who,
+      r = w.rig;
+    if (!r || o.parent !== this.g.scene) return;
+    if (isHero(w)) return void o.removeFromParent();
+    if (w.held) return;
+    w.root.add(o);
+    w.held = { o, k: B.hands[0] ? 'R_Hand' : ('L_Hand' as 'R_Hand'), off: this.off0.clone() } satisfies NonNullable<Held>;
+  }
+}
+/** The palm as a place in the world, turned as the hand is. */
+function hand(r: Rig, i: number, out: THREE.Matrix4) {
+  const j = r.key[i ? 'R_Hand' : 'L_Hand'];
+  return out.compose(a.fromArray(r.mp, j * 3), q.fromArray(r.mq, j * 4), b.setScalar(1)).premultiply(M2.copy(r.root.matrixWorld));
+}
+function pointOf(o: Reach, out: V3) {
+  const p = o.at;
+  if (typeof p === 'function') return out.copy(p());
+  return p instanceof THREE.Object3D ? p.getWorldPosition(out) : out.copy(p);
+}
+/** Stands on both feet. */
+const quiet = (w: Hero | Person) =>
+  isHero(w) ? w.state !== 'vehicle' && Math.hypot(w.velocity.x, w.velocity.z) < 0.35 : !(w as unknown as { sat: boolean }).sat && w.speed < 0.35;
+/** A gun has his hands: then only his body goes there. */
+const armed = (h: Hero) => !!h.arms?.now;
+const isUp = (w: Hero | Person) => !!w.rig && (isHero(w) ? w.ready : !w.down && !w.floored);
+/** Can he do it from here, or is it too far, or is he busy with something else. */
+function able(w: Hero | Person, o: Reach) {
+  if (!isUp(w)) return false;
+  const P = w.position,
+    p = o.to ? o.to.position : pointOf(o, a),
+    d = Math.hypot(p.x - P.x, p.z - P.z),
+    y = p.y - P.y;
+  if (!o.to && (y < -0.6 || y > 2.3)) return false;
+  if (!isHero(w)) return d < FAR;
+  if (w.state === 'scripted') return d < 0.95 && Math.abs(wrap(Math.atan2(p.x - P.x, p.z - P.z) - w.yaw)) < 1;
+  return d < (o.to ? FAR + 0.5 : FAR) && !w.guide && !w.aboard && !w.mount && !w.camera.first;
+}
+/** The hand goes there first, then `touch` runs, once. True: done. False: broken off before the touch, `touch` was not called. It always ends. */
+export function reach(who: Hero | Person, o: Reach): Promise<boolean> {
+  const was = now.get(who);
+  if (was?.same(o)) return was.done;
+  if (was) {
+    was.stop();
+    was.end();
+  }
+  if (!able(who, o)) {
+    o.touch?.();
+    return Promise.resolve(true);
+  }
+  const r = new Grasp(who, o);
+  now.set(who, r);
+  return r.done;
+}
+/** His hand is on its way to something. */
+export const reaching = (who: Hero | Person) => !!now.get(who)?.open;
