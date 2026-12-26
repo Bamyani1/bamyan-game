@@ -1928,14 +1928,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/gust.m4a",
-  "title": "G56-26-Steady Blowing Wind",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/handbrake.m4a",
   "title": "G13.1-19-Car with Handbrake",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2120,14 +2112,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/leaves.m4a",
-  "title": "Tempelhofer Feld, Berlin, Deutschland - wind in poplar trees",
-  "author": "udo noll",
-  "link": "https://archive.org/details/aporee_13863_30109",
-  "licence": "CC BY 3.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/line_ring.m4a",
   "title": "ALRMClok_Mechanical alarm clock ringing; two different",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2164,22 +2148,6 @@
   "title": "METLImpt_Man falling on car hood; foley",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/SSE_Library_METAL",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/owl.m4a",
-  "title": "Little Owl, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/248379585",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/owl.m4a",
-  "title": "Little Owl, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/248379585",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
