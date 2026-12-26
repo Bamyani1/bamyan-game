@@ -30,8 +30,15 @@ function bots() {
       const n = night(t);
       return !n ? t.hold() : window.__how === 'stand' ? stand(t, men(n), n.rifle) : charge(t, men(n));
     },
-    on = dash(road);
+    on = dash(road),
+    /* the soldier who comes in: `m.data.guest`, from the moment he stands in the door */ guest = (t) => t.B.run()?.data?.guest,
+    out = dash([
+      [-36.2, -193.4],
+      [-36, -199],
+      [-20, -203],
+    ]);
   Object.assign((window.__ch2 ??= {}), {
+    's02_latif/tea': (t) => (window.__how === 'idle' || !guest(t) ? t.hold() : window.__how === 'dash' ? out(t) : void charge(t, [guest(t).position])),
     's02_latif/cross': dash(street),
     's02_latif/half': on,
     's02_latif/look': on,
@@ -46,6 +53,9 @@ const see = () => {
   },
   job = (how, steps, o) => tries({ id, how, steps, bots, see, ...o });
 export const later = {
+  /* need the soldier in the tea house */ 'idle-tea-s02_latif': job('idle', ['tea'], { most: 1, least: 1 }),
+  'dash-tea-s02_latif': job('dash', ['tea'], { most: 0 }),
+  'charge-tea-s02_latif': job('charge', ['tea'], { most: 0 }),
   'dash-cross-s02_latif': job('dash', ['cross']),
   'dash-road-s02_latif': job('dash', ['half', 'look']),
   'dash-post-s02_latif': job('dash', ['look', 'post', 'fight'], { secs: 240 }),

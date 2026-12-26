@@ -45,8 +45,8 @@ export const SITES: Site[] = [
     away: 6,
     /* the door of the low roof is just outside: there he can watch it first */ reach: 27,
   },
-  { id: 'light2', name: LIGHTS.light2, x: 240, z: -258, yaw: -1.62, base: -1.55, swing: 0.5, round: 12 },
-  { id: 'light3', name: LIGHTS.light3, x: 266, z: -236.5, yaw: -1.7, base: -1.5, swing: 0.7, round: 17 },
+  { id: 'light2', name: LIGHTS.light2, x: 239, z: -262, yaw: -1.62, base: -1.45, swing: 0.5, round: 12 },
+  { id: 'light3', name: LIGHTS.light3, x: 291.5, z: -239.5, yaw: -1.6, base: -1.5, swing: 0.5, round: 17 },
 ];
 /** Two dark places on the way past the checkpoint: behind a parked car, from the light, and behind sandbags, from the guard. */
 export const CAR = { x: 73.2, z: -212.4, yaw: -1.46 },
