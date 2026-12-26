@@ -4,7 +4,7 @@ import { flat, V } from '../../noise';
 import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import type { Line } from '../../words';
-import { at, begin, chat, goal, head, later, near, on, show, soon } from './night';
+import { about, at, begin, chat, goal, head, later, near, on, show, soon } from './night';
 import {
   Below,
   GLADE,
@@ -26,6 +26,7 @@ import {
   Wash,
   YardRadio,
 } from './open_place';
+import { PURPOSE } from './words';
 import { BRIDGE, CALL, CAVES, DEAD, GOAL, LABEL, PASSED, TEACH, TIP, YARD } from './open_words';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
 /** Bread for Gorgak, in the light of the lamp. He keeps his hands and his feet: no scene. */
@@ -52,9 +53,9 @@ async function bread(m: Run, set: YardRadio) {
   await m.until(() => gave);
   m.did();
   g.interact.remove('bread');
-  goal(m, GOAL.radio);
-  m.mark('goal', set.p, 'objective', LABEL.radio, 'small');
-  show(m, set.p);
+  m.goal(null);
+  m.g.ui.unmark('goal');
+  /* he needn't do anything for it: it talks while Gorgak eats */ show(m, set.p);
   const loaf = crust(),
     hand = new Offer(P as Hero, loaf);
   m.after(() => {
@@ -88,11 +89,10 @@ export const wake: Step = {
     void D.stay(spot.x, spot.z, undefined, 'sit');
     g.audio.music(null);
     await bread(m, set);
-    await m.wait(3);
     set.stop();
-    await m.wait(0.8);
+    await m.wait(0.4);
     chat(m, YARD.law);
-    await m.wait(3.2);
+    await m.wait(2.6);
     g.audio.play('lamp_switch', { pos: set.p });
     const far = V(-200, 0, -240);
     D.body.rest = 'stand';
@@ -150,7 +150,8 @@ export const wake: Step = {
       call.up(1e9);
       for (const l of CALL) await speak(l);
       if (m.over) return;
-      /* the same goal, and now he knows what for */ if (m.mission.steps[m.step] === wake)
+      about(m, PURPOSE.both);
+      /* now he knows what for */ if (m.mission.steps[m.step] === wake)
         goal(
           m,
           GOAL.run,
@@ -210,6 +211,7 @@ export const road: Step = {
     n.roll(5, 404, 9);
     goal(m, GOAL.trucks);
     m.tip = TIP.trucks;
+    D.heel();
     n.growl(on(m, { x: -306, z: -200 }));
     m.mark('goal', on(m, NOOK), 'objective', LABEL.corner, 'here');
     let t = 0,
@@ -266,6 +268,7 @@ export const river: Step = {
       lamp = (n.lamp = n.lights.add(LAMP)),
       men = MEN.map((way, i) => n.guard('bridge' + i, i, way, 15));
     new Below(m);
+    D.heel();
     /* once found he is shot at from the bridge for as long as he stands in the light */ const beam = {
       at: () => (lamp.lit && n.eyes.hot > 0 ? lamp.pos : null),
       yaw: () => lamp.yaw,

@@ -17,10 +17,10 @@ import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
 import { THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
-import { CLOTH, COLUMN, FIRES, TRUCK } from './place';
+import { CLOTH, COLUMN, DOOR, FIRES, TRUCK } from './place';
 import { type Pair } from '../../../../core/read';
 import type { Said } from '../../../run';
-import { NOTE } from './words';
+import { LABEL, NOTE, PURPOSE } from './words';
 export type V3 = THREE.Vector3;
 export const PAINT = 0x5d5646,
   SLUNG = worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.5, 'ZXY')).setPosition(0.07, -0.08, -0.17));
@@ -41,7 +41,20 @@ export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pa
     way.map((p) => [p.x, p.z]),
   );
   m.mark('goal', on(m, way.at(-1)!), 'objective', label, true);
+  leads(m, way);
 };
+/** Gorgak runs ahead on this way, from the point he has not passed yet, and waits where he loses sight of him. */
+export function leads(m: Run, way: { x: number; z: number }[]) {
+  const P = m.g.player.position,
+    near = way.reduce((b, w, i) => (flat(w, P) < flat(way[b], P) ? i : b), 0),
+    rest = way.slice(Math.min(near + 1, way.length - 1));
+  void night(m)
+    .dog.track(
+      rest.map((w) => [w.x, w.z]),
+      { lead: true, wait: 16 },
+    )
+    .catch(() => {});
+}
 export const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
 /** A little later, on the clock of the game. */
 export const soon = (m: Run, secs: number, f: () => void) => {
@@ -337,6 +350,14 @@ export const there = async (m: Run, ...l: Person[]) => {
   await m.until((dt) => (t += dt) > 8 || l.every((p) => !!p.rig));
 };
 export const night = (m: Run) => m.data.s01 as Night;
+/** What tonight is about, over every goal. */
+export function about(m: Run, t: Pair | null) {
+  const ui = m.g.ui;
+  ui.purpose(t);
+  /* where all of it leads: a small sign over the house, whenever he looks that way */ if (t === PURPOSE.both)
+    ui.mark({ id: 'home', pos: on(m, DOOR, 2), kind: 'place', label: LABEL.home });
+  else ui.unmark('home');
+}
 /** The night, if he has come in the middle of it. */
 export async function begin(m: Run, dark = true) {
   if (!m.data.s01) {
@@ -346,6 +367,8 @@ export async function begin(m: Run, dark = true) {
     switches(m);
     await night(m).wolf();
     if (dark) night(m).dark();
+    m.after(() => about(m, null));
+    if (m.step) about(m, PURPOSE.both);
   }
   m.g.audio.music('tense');
   return night(m);

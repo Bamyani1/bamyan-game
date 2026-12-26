@@ -193,6 +193,11 @@ export const TIP = {
     `از پشت آهسته نزدیک شو و یکی را پیش از دیدن دیگری بزن. ${WOLF.dari} در دومی کمک می‌کند.`,
   ],
 } satisfies Record<string, Pair>;
+/** What he is here for. It stands over every goal. */
+export const PURPOSE = {
+  both: [`Save ${L} and ${TAKEN.name}`],
+  mate: [`Get ${L} out`],
+} satisfies Record<string, Pair>;
 export const NOTE = {
   seen: [
     ['They have seen you', 'تو را دیدند'],

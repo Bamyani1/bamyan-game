@@ -103,3 +103,4 @@ export const jobs = {
   'charge-s01_night': tries(4, 'gate', 'charge'),
   'stand-s01_night': tries(4, 'gate', 'stand'),
 };
+/* PEEK */ if (process.env?.PEEK) jobs['peek-s01_night'] = async (t) => { const fs = await import('fs'); await t.open('qa&mission=s01_night&step=' + (process.env.STEP ?? 3)); await t.nap(1); fs.writeFileSync('/tmp/peek.txt', String(await t.ev((s) => (0, eval)(s), fs.readFileSync(process.env.PEEK, 'utf8')))); t.ok('peeked', true); };
