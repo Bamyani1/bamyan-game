@@ -4,19 +4,20 @@ import type { Mixer } from './mixer';
 interface Tone {
   vol: number;
   /** metres within which it is at full level */ ref: number;
+  /** a line of the story, which stands on the screen, is never heard from farther off than this */ far: number;
   low?: number;
   high?: number;
   /** a small loudspeaker rattles */ dirt?: number;
   /** share that comes back from walls */ room: number;
 }
 const WAYS: Record<VoiceWay, Tone> = {
-  talk: { vol: 1, ref: 8, room: 0.5 },
-  low: { vol: 0.74, ref: 7, room: 0.35 },
-  whisper: { vol: 0.52, ref: 6, room: 0.15 },
-  shout: { vol: 1.3, ref: 15, room: 1 },
-  phone: { vol: 0.8, ref: 9, low: 340, high: 3300, dirt: 2, room: 0 },
-  radio: { vol: 0.8, ref: 5, low: 420, high: 2900, dirt: 4, room: 0.6 },
-  door: { vol: 0.95, ref: 6, high: 850, room: 0.4 },
+  talk: { vol: 1, ref: 8, far: 13, room: 0.5 },
+  low: { vol: 0.74, ref: 7, far: 8, room: 0.35 },
+  whisper: { vol: 0.62, ref: 6, far: 6, room: 0.15 },
+  shout: { vol: 1.3, ref: 15, far: 30, room: 1 },
+  phone: { vol: 0.8, ref: 9, far: 9, low: 340, high: 3300, dirt: 2, room: 0 },
+  radio: { vol: 0.8, ref: 5, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
+  door: { vol: 0.95, ref: 6, far: 8, high: 850, room: 0.4 },
 };
 /** Unpacked lines kept for the next time. */
 const KEPT = 8,
@@ -197,7 +198,7 @@ export class Voices {
       }
       const part: Part = { src, gain, pan, air, at, seen: null, nodes };
       p.parts.push(part);
-      this.place(part, W, true);
+      this.place(part, W, p.aside, true);
       src.start(c.currentTime + i * ECHO, Math.max(0, p.from - i * ECHO));
     });
     const last = p.parts[p.parts.length - 1].src;
@@ -214,14 +215,16 @@ export class Voices {
     this.log.push({ t: this.g.time, who: p.who, text: p.text, file: p.file, secs: p.secs, at: q && [q.x, q.y, q.z] });
     if (this.log.length > 300) this.log.shift();
   }
-  private place(q: Part, W: Tone, first = false) {
+  private place(q: Part, W: Tone, aside: boolean, first = false) {
     const p = q.at() ?? q.seen,
       m = this.m;
     if (!p) return;
     q.seen = p.clone();
-    m.place(q.pan, p.x, p.y, p.z);
-    const d = m.dist(p.x, p.y, p.z),
-      wall = d > 9 && (m.occluded?.(p.x, p.y, p.z) ?? false),
+    const off = m.dist(p.x, p.y, p.z),
+      d = aside ? off : Math.min(off, W.far),
+      k = off > d ? d / off : 1;
+    m.place(q.pan, m.lx + (p.x - m.lx) * k, m.ly + (p.y - m.ly) * k, m.lz + (p.z - m.lz) * k);
+    const wall = d > 9 && (m.occluded?.(p.x, p.y, p.z) ?? false),
       f = Math.min(18000, wall ? 2600 : 18000 * Math.exp(-Math.max(0, d - W.ref) / 60));
     if (first) q.air.frequency.value = f;
     else q.air.frequency.setTargetAtTime(f, m.ctx.currentTime, 0.2);
@@ -266,7 +269,7 @@ export class Voices {
     for (const p of this.now) {
       if (!p.on || !p.parts.length) continue;
       p.hear(p.from + t - p.t0);
-      if (this.tick % 6 === 0) for (const q of p.parts) this.place(q, WAYS[p.way]);
+      if (this.tick % 6 === 0) for (const q of p.parts) this.place(q, WAYS[p.way], p.aside);
     }
   }
   private tick = 0;
