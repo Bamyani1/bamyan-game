@@ -3,7 +3,8 @@ import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { headless } from '../vehicles/cabin';
 import { next } from '../core/next';
 import { PACE, link } from '../combat/view/link';
-import type { Game, PlayerApi, System, Vehicle } from '../core/types';
+import type { Game, PlayerApi, Surface, System, Vehicle } from '../core/types';
+import { MADE } from '../combat/stuff';
 import { Camera, wrap, type Subject } from './camera';
 import { Climb, Knees, Lift, Push, Release, type Edge, type Leaf } from './moves';
 import { ShutIn } from './shut';
@@ -306,9 +307,19 @@ export class Hero implements PlayerApi {
   private get riding() {
     return !!this.vehicle && this.state !== 'dead';
   }
-  private surface() {
-    const w = this.g.world;
-    return this.p.y > w.heightAt(this.p.x, this.p.z) + 0.6 ? 'rock' : w.surfaceAt(this.p.x, this.p.z);
+  private surface(): Surface {
+    const w = this.g.world,
+      { x, y, z } = this.p,
+      high = y - w.heightAt(x, z);
+    if (next.on) {
+      const c = this.g.physics.raycast(this.p.clone().setY(y + 0.3), DOWN, 0.7)?.collider,
+        m = c && MADE.get(c.handle);
+      if (m === 'earth') return 'bags';
+      if (m === 'wood') return 'wood';
+      if (m) return 'rock';
+      /* nobody wrote it down and it is as high as a house */ if (c && high > 1.9) return 'roof';
+    }
+    return high > 0.6 ? 'rock' : w.surfaceAt(x, z);
   }
 
   // ---- contract ----
