@@ -6,6 +6,9 @@ import { WOLF } from './words';
 type Goal = [what: Pair, how: Pair, nudge?: Said];
 export const MEN_SAY = {
   order: ['A guard', `The commander said no shooting. He wants ${TAKEN.name}, the engineer, without a scratch.`, '', 4.2],
+  /* out of the house, calm and polite, while they take him */ voice: [`${TAKEN.name}, inside`, 'Mind the step. It is loose.', '', 3],
+  young: ['Young guard', 'What did he do?', '', 1.9],
+  old: ['A guard', 'He knows how things work. That is enough.', '', 3.2],
   tired: ['Second guard', 'And who pays for my shoes? I walked through a river.', '', 3.2],
   look: ['Second guard', "I can't see my own hands. You go first.", '', 2.6],
   who: ['A guard', "There he is! Don't shoot! Take him with your hands!", '', 2.8],
@@ -14,6 +17,8 @@ export const MEN_SAY = {
   shot: 'That was close! Find him!',
   dog: 'Get it off me!',
 } satisfies Record<string, Line | Said | string>;
+/** To his own hands, when it is over. */
+export const HANDS: Line = [N, 'Come on. Come on.', '', 2.2];
 export const EMPTY: Said = [N, 'Empty. Fists.', ''];
 export const SAY = {
   lamp: [

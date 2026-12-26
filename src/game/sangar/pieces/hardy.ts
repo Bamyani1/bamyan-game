@@ -1,10 +1,10 @@
-import { combat } from '../../../../combat';
-import type { Hero } from '../../../../actors/player';
-import type { Npc } from '../../../../core/types';
-import { close } from '../../../../fight/close';
-import type { Run } from '../../../run';
-import type { Man } from '../../guards';
-import { soon } from './night';
+import { combat } from '../../../combat';
+import type { Hero } from '../../../actors/player';
+import type { Npc } from '../../../core/types';
+import { close } from '../../../fight/close';
+import type { Run } from '../../run';
+import type { Man } from '../guards';
+import { soon } from './soon';
 /** Health above which a blow is a bullet: his fists and feet take 13 to 26. */
 const FIST = 27,
   /** a heavy blow, it always goes through */ HEAVY = 25,

@@ -9,7 +9,7 @@ import { arm, gun } from './gun';
 import { LANE } from './place';
 import { stalls } from './street_place';
 import { ready } from './lane';
-import { hardy } from './lane_fists';
+import { hardy } from '../../pieces/hardy';
 import { List } from './list';
 import { NAME } from './lane_words';
 import { KEYS, LOST, PATROL_SAY, SAY, SEND } from './patrol_words';

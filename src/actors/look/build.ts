@@ -1157,6 +1157,33 @@ export function join(h: CharDef, w: CharDef): CharDef {
   return { bones, meshes: mix(h.meshes, w.meshes), low: mix(h.low, w.low), base: w.base, height: h.height, face, girth: w.girth };
 }
 /** One more thing on him, such as glasses: a file of its own on the same bones. */
+/** His scarf is sewn to lie on his own waistcoat. The other coats have a thicker collar: at the nape it moves out over it. */
+export function wider(m: MeshDef): MeshDef {
+  const bd = m.geo.attributes.aBd,
+    p = m.geo.attributes.position;
+  if (!bd || !/_cowl/.test(([m.mat].flat()[0] as THREE.Material).name)) return m;
+  const step = (x: number) => {
+      const t = Math.min(1, Math.max(0, x));
+      return t * t * (3 - 2 * t);
+    },
+    to = new Float32Array(p.count * 3);
+  let hi = 0,
+    lo = 0;
+  for (let i = 0; i < p.count; i++) {
+    if (p.getY(i) > p.getY(hi)) hi = i;
+    if (p.getY(i) < p.getY(lo)) lo = i;
+  }
+  const u = (p.getY(hi) - p.getY(lo)) / (bd.getY(hi) - bd.getY(lo));
+  for (let i = 0; i < p.count; i++) {
+    const k = step((bd.getY(i) - 1.3) / 0.08) * step((0.06 - bd.getZ(i)) / 0.1) * u;
+    to[i * 3] = p.getX(i) + Math.sign(bd.getX(i)) * step(Math.abs(bd.getX(i)) / 0.06) * 0.012 * k;
+    to[i * 3 + 1] = p.getY(i) + 0.014 * k;
+    to[i * 3 + 2] = p.getZ(i) - 0.034 * k;
+  }
+  const geo = m.geo.clone();
+  geo.setAttribute('position', new THREE.BufferAttribute(to, 3));
+  return { ...m, geo, mid: undefined };
+}
 export function extra(d: CharDef, x: CharDef): CharDef {
   const at = new Map(d.bones.map((b, i) => [b.name, i])),
     on = (l: MeshDef[]) => l.map((m) => ({ ...m, joints: m.joints.map((j) => at.get(x.bones[j].name) ?? 0), skin: undefined, flat: undefined }));

@@ -588,7 +588,7 @@ export const road: Mission = {
           if (next <= 0 && w < 0.62) {
             next = 4.6 + Math.random() * 1.6;
             const y = Math.atan2(mid.x - p.x, mid.z - p.z) + (Math.random() - 0.5) * Math.min(0.8, e / 55);
-            for (let i = 0; i < 3; i++) setTimeout(() => !m.over && g.audio.play('hammer', { pos: mid, vol: 1.1, rate: 0.62 + i * 0.02 }), i * 330);
+            for (let i = 0; i < 3; i++) setTimeout(() => !m.over && g.audio.play('hammer_one', { pos: mid, vol: 1.1, rate: 0.62 + i * 0.02 }), i * 330);
             ear.show(y, Math.min(0.75, 0.18 + e / 70), 3);
             {
               const [a, f] = where(P.camera.yaw, y);

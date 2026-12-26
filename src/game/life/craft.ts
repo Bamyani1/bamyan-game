@@ -804,7 +804,7 @@ export class Loom extends Act {
     if (this.beat >= 0) {
       const o = Math.floor(this.beat * 3);
       this.beat += dt / 1;
-      if (Math.floor(this.beat * 3) !== o) this.g.audio.play('hammer', { pos: this.w(0, 0.5, 0.7), vol: 0.35, rate: 1.4 });
+      if (Math.floor(this.beat * 3) !== o) this.g.audio.play('hammer_one', { pos: this.w(0, 0.5, 0.7), vol: 0.35, rate: 1.4 });
       if (this.beat >= 1) {
         this.beat = -1;
         this.made += 25;

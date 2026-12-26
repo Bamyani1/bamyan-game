@@ -1,5 +1,5 @@
 """Sounds of the small propeller plane, cut from free recordings. python tools/audio/planes.py <folder>
-The folder holds idlerev, steady, within, startups and skid (.flac), see docs/credits/planes.json."""
+The folder holds idlerev, steady, startups and skid (.flac), see docs/credits/planes.json."""
 import sys, json, subprocess
 from dsp import *
 D = sys.argv[1]
@@ -26,9 +26,7 @@ def out(name, x, lu, loop=False, **m): save(name, level(x, lu), loop=loop, **m);
 
 
 out('plane_idle', ring(smooth(filt(rd('idlerev', 2, 14.5), 'high', 35)), 9, 24.0), -21, True, rpm=720)
-out('plane_low', ring(smooth(filt(rd('idlerev', 14.8, 20.5), 'high', 35)), 4.2, 38.9), -20, True, rpm=1170)
 out('plane_run', ring(smooth(filt(rd('steady', 5, 23), 'high', 35)), 14, 37.95), -19, True, rpm=2275)
-out('plane_in', ring(smooth(filt(filt(rd('within', 62, 87), 'high', 35), 'low', 5200)), 20, 45.3), -20, True, rpm=2350)
 x = filt(rd('startups', 4.6, 11.6), 'high', 40); x[-n(2.2):] *= np.linspace(1, 0, n(2.2)) ** 1.5; x[:n(.03)] *= np.linspace(0, 1, n(.03)); out('plane_start', x, -20)
 x = filt(rd('skid', 0, 9), 'high', 250); e = np.convolve(np.abs(x), np.ones(n(.02)) / n(.02), 'same'); a = int(np.argmax(e > e.max() * .3)); x = x[max(0, a - n(.01)):a + n(.42)].copy(); x *= np.exp(-t_(len(x) / SR)[:len(x)] * 6); x[:n(.004)] *= np.linspace(0, 1, n(.004)); out('plane_touch', x, -17)
 # the reed that hums in the wing before a stall: made here
