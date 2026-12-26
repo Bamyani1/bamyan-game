@@ -1923,6 +1923,7 @@ export class Hero implements PlayerApi {
     const g = this.g,
       e = (k: number) => 1 - Math.exp(-k * dt);
     r.lease?.begin(dt);
+    /* a fall switches the recorded steps off, and after it he walks with them again */ r.stepping = !this.limp;
     const down = this.crouching && !(this.peek > 0.4 && this.over.headroom());
     this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9);
     r.crouch = r.steps?.duck(down && !this.riding && !this.mount) && !this.mount ? 0 : this.low;
