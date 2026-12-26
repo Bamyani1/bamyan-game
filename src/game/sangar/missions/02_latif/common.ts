@@ -8,7 +8,7 @@ import { Night, type Keep } from '../../night';
 import { purpose } from '../../pieces/aim';
 import { desk, rack, wirebox } from '../../props';
 import type { Line } from '../../words';
-import { BOX, CLOTH, CRATE, DESK, POST, ROOF } from './place';
+import { AID, BOX, CLOTH, CRATE, DESK, POST, ROOF } from './place';
 import { DO, NOTE, PURPOSE, TIP } from './words';
 type V3 = THREE.Vector3;
 /** A place on the roof of the house at `house`. */
@@ -84,11 +84,9 @@ function props(m: Run) {
       g.engine.adopt(o);
     });
   m.data.box = set(wirebox(), BOX.x, BOX.z, 0.13);
-  const table = (m.data.desk = set(desk(), DESK.x, DESK.z, 0.13));
-  table.updateMatrixWorld();
-  const { x, y, z } = table.localToWorld(V(-0.33, 0.74, 0.15));
-  night(m).mend.lay({ x, y, z });
+  m.data.desk = set(desk(), DESK.x, DESK.z, 0.13);
   night(m).mend.lay(CLOTH);
+  night(m).mend.lay(AID);
   /* the crate is full of bullets too: nobody has to end the fight with an empty rifle */ const n = night(m),
     at = V(CRATE.x, c.position.y + 0.4, CRATE.z);
   g.interact.add({

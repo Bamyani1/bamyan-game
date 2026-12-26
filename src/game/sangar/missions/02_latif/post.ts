@@ -114,9 +114,9 @@ export const post: Step = {
       say(AT.wrong),
     ]);
     armed();
-    n.busy = false;
-    blink(m);
+    /* nobody finds him while he looks at it */ blink(m);
     await m.wait(3.4);
+    n.busy = false;
     n.rifle.take();
     arm(n);
     n.squad.saw(P.position);
