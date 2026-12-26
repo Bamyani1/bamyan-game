@@ -659,5 +659,33 @@
   "author": "Urkki69",
   "link": "https://freesound.org/s/753762/",
   "licence": "CC0 1.0"
+ },
+ "paper_a": {
+  "url": "https://cdn.freesound.org/previews/463/463689_3765329-hq.mp3",
+  "title": "Picking up one paper.wav",
+  "author": "usamah",
+  "link": "https://freesound.org/s/463689/",
+  "licence": "CC0 1.0"
+ },
+ "paper_b": {
+  "url": "https://cdn.freesound.org/previews/831/831374_11720698-hq.mp3",
+  "title": "picking_up_putting_down_paper",
+  "author": "steenish",
+  "link": "https://freesound.org/s/831374/",
+  "licence": "CC0 1.0"
+ },
+ "nail_a": {
+  "url": "https://cdn.freesound.org/previews/540/540139_10965608-hq.mp3",
+  "title": "Hitting nails with Hammer.wav",
+  "author": "aidansamuel",
+  "link": "https://freesound.org/s/540139/",
+  "licence": "CC0 1.0"
+ },
+ "nail_b": {
+  "url": "https://cdn.freesound.org/previews/204/204946_850742-hq.mp3",
+  "title": "Hammering_Wood.wav",
+  "author": "CapsLok",
+  "link": "https://freesound.org/s/204946/",
+  "licence": "CC0 1.0"
  }
 }
