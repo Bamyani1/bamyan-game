@@ -7,6 +7,7 @@ import numpy as np
 from cloth import Fabric, Garment
 
 COTTON = Fabric(0.21, 6e-6, bias=0.03, thick=0.004, worn=0.07)
+LEGS = Fabric(0.24, 1e-5, bias=0.03, thick=0.004, worn=0.10)
 CUFF = Fabric(0.40, 2e-3, bias=0.004, thick=0.004)
 WOOL = Fabric(0.52, 3.5e-5, bias=0.02, thick=0.013, worn=0.035)
 SCARF = Fabric(0.15, 2.5e-6, bias=0.08, thick=0.003, rub=0.6, worn=0.05)
@@ -142,7 +143,7 @@ def shirt(h, joints):
     return g
 
 
-TROUSERS = dict(waist=1.0, ankle=0.06, rise=0.42, top=0.40, bottom=0.175, knee=0.275, extra=0.075)
+TROUSERS = dict(waist=1.0, ankle=0.078, rise=0.42, top=0.40, bottom=0.182, knee=0.270, extra=0.035)
 
 
 def trousers(h, joints):
@@ -178,7 +179,7 @@ def trousers(h, joints):
                 ("rise", (0, L), (0, crotch), 0, None),
                 ("in", (0, crotch), (0, 0), 0, None),
             ]
-            g.piece(name + S, sides, place, COTTON, back=sx * front < 0)
+            g.piece(name + S, sides, place, LEGS, back=sx * front < 0)
         for side in ("out1", "out2", "in"):
             g.seam("F" + S, side, "B" + S, side)
     g.seam("FL", "rise", "FR", "rise")

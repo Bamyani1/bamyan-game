@@ -126,7 +126,7 @@ def thin(folder, name, places, tris, count):
     """Fewer triangles between the same points; folds of all poses count."""
     base = f"{folder}/{name}"
     size = np.ptp(places[0], 0).max()
-    normal = [cloth.normals(p, t) for p, t in places_and(places, tris)]
+    normal = [cloth.normals(p, tris) for p in places]
     att = np.concatenate([np.concatenate(normal, 1)] + [(p - places[0]) / size for p in places[1:]], 1)
     places[0].astype(np.float32).tofile(base + ".pos")
     att.astype(np.float32).tofile(base + ".att")
@@ -134,10 +134,6 @@ def thin(folder, name, places, tris, count):
     json.dump(dict(triangles=int(count), weights=[0.035] * 3 * len(places) + [0.8] * 3 * (len(places) - 1)), open(base + ".json", "w"))
     print(name, subprocess.run(["node", HERE + "/thin.mjs", base], capture_output=True, text=True, check=True).stdout, end="")
     return np.fromfile(base + ".thin", np.uint32).reshape(-1, 3).astype(int)
-
-
-def places_and(places, tris):
-    return [(p, tris) for p in places]
 
 
 def smooth_normals(x, weld, tris):
