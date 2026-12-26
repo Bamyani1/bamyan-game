@@ -554,5 +554,40 @@
   "author": "kyles",
   "link": "https://freesound.org/s/406384/",
   "licence": "CC0 1.0"
+ },
+ "flock_a": {
+  "url": "https://cdn.freesound.org/previews/616/616623_97550-hq.mp3",
+  "title": "121003 Pigeon flock fly away, wing flaps, Toronto.wav",
+  "author": "TRP",
+  "link": "https://freesound.org/s/616623/",
+  "licence": "CC0 1.0"
+ },
+ "flock_b": {
+  "url": "https://cdn.freesound.org/previews/532/532180_9735871-hq.mp3",
+  "title": "Pigeons flying",
+  "author": "mcmikai",
+  "link": "https://freesound.org/s/532180/",
+  "licence": "CC0 1.0"
+ },
+ "flock_c": {
+  "url": "https://cdn.freesound.org/previews/138/138029_2527802-hq.mp3",
+  "title": "Pigeons Taking Off",
+  "author": "AMTR",
+  "link": "https://freesound.org/s/138029/",
+  "licence": "CC0 1.0"
+ },
+ "dove_up": {
+  "url": "https://cdn.freesound.org/previews/207/207387_1667744-hq.mp3",
+  "title": "pigeon_take_off",
+  "author": "sinewave1kHz",
+  "link": "https://freesound.org/s/207387/",
+  "licence": "CC0 1.0"
+ },
+ "dove_up_b": {
+  "url": "https://cdn.freesound.org/previews/153/153277_2358240-hq.mp3",
+  "title": "Beating wings of a pigeon",
+  "author": "gerardcatala",
+  "link": "https://freesound.org/s/153277/",
+  "licence": "CC0 1.0"
  }
 }

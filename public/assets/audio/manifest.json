@@ -277,7 +277,7 @@
 "parry":{"slot":0.285011,"takes":8},
 "pickup":{"slot":0.35,"takes":5},
 "pigeon":{"slot":2.561995,"takes":10,"half":1},
-"pigeons_up":{"slot":2.49,"takes":3},
+"pigeons_up":{"slot":3.441995,"takes":5},
 "pin":{"slot":0.3,"takes":2},
 "pistol_mag_in":{"slot":0.55,"takes":1},
 "pistol_mag_out":{"slot":0.65,"takes":1},
