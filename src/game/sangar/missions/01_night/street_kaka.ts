@@ -7,7 +7,7 @@ import { as } from '../../../../actors/cast';
 import { gunModel } from '../../../../combat/models';
 import type { Run } from '../../../run';
 import { clamp, ease, Hands } from '../../../life/hands';
-import { mats, mesh, once, std } from '../../../life/things';
+import { canvasTex, mats, mesh, once, std } from '../../../life/things';
 import { V } from '../../noise';
 import { K } from '../../words';
 import { on } from './night';
@@ -24,7 +24,26 @@ const LONG = 3.6,
   CRAWL = 0.62,
   /** seconds from his belly up to sitting */ SIT = 1.2;
 const burnt = once(() => std(0x17120f, 1)),
-  rag = once(() => std(0x8b8375, 1, { side: THREE.DoubleSide }));
+  /** an old shawl, dark, with two pale stripes along each edge */ rag = once(() =>
+    std(0xffffff, 1, {
+      side: THREE.DoubleSide,
+      map: canvasTex(128, 256, (x) => {
+        x.fillStyle = '#37393d';
+        x.fillRect(0, 0, 128, 256);
+        for (let i = 0; i < 256; i += 2) {
+          x.fillStyle = i % 4 ? 'rgba(255,245,225,0.05)' : 'rgba(0,0,0,0.12)';
+          x.fillRect(0, i, 128, 1);
+        }
+        x.fillStyle = '#9c8b6c';
+        for (const [at, w] of [
+          [8, 5],
+          [18, 2],
+        ])
+          for (const q of [at, 128 - at - w]) x.fillRect(q, 0, w, 256);
+        for (const q of [10, 20, 234, 244]) x.fillRect(0, q, 128, 3);
+      }),
+    }),
+  );
 /** A squared roof beam, its far end burnt, and what came down with it. Origin at the end on the step, the beam along +x. */
 function timber() {
   const o = new THREE.Group(),
@@ -114,7 +133,11 @@ class Cloth {
           .addScaledVector(flat, Math.sign(u) * out);
         p1.y -= Math.max(0, s - 0.08) + 0.02 * Math.abs(fold);
         p0.lerp(p1, k);
-        p1.set(-0.12 + (v - 0.5) * 0.85 + u * 0.07 + fold * 0.03, 0.018 + 0.03 * Math.abs(fold), 0.68 + u * 0.21 + fold * 0.03 * v);
+        /* dropped, not spread out */ p1.set(
+          -0.14 + (v - 0.5) * 0.55 + u * 0.09 + Math.sin(v * 15 + u * 2) * 0.035,
+          0.014 + 0.085 * (1 - 0.7 * u * u) * (0.5 + 0.5 * Math.sin(v * 21 + u * 4)) * (1 - 0.6 * Math.abs(v * 2 - 1)) + 0.012 * Math.abs(fold),
+          0.6 + u * 0.17 + Math.sin(v * 11) * 0.05,
+        );
         p0.lerp(p1, ease(fall * 1.5 - Math.abs(u) * 0.3 - v * 0.2));
         p.setXYZ(n, p0.x, p0.y, p0.z);
       }
@@ -196,6 +219,8 @@ export class Kaka {
     const p = this.h.position;
     return V(p.x, p.y + 0.5, p.z);
   }
+  /** The middle of the rifle, where a hand takes it. */
+  held = () => (this.gun ? this.gun.localToWorld(V(0, 0, 0.12)) : this.spot);
   /** Jan takes the free end; he can look round meanwhile and walks on when it is done. */
   async lift() {
     const m = this.m,
