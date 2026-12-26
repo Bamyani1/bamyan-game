@@ -147,11 +147,11 @@ def engine_off():
 
 
 # ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
-def held(k, a, b, f, to, hi=16000, h=1, lo=30, q=0, way=None):
+def held(k, a, b, f, to, hi=16000, h=1, lo=30, q=0, way=None, w=.12):
     """A stretch of a motor that fires f times a second, brought to exactly `to`: the phase of its firing is followed and drawn straight. `way`: what it fires at which second, where it speeds up or slows down."""
     x = flt(even(flt(load(get(k), 1, a, b), 'high', lo)[:, None], .5, .6)[:, 0], 'low', hi, 1); x = gate(x, q, .1) if q else x
     if way: s = np.cumsum(np.interp(a + np.arange(len(x)) / SR, *zip(*way)) / f); x = np.interp(np.interp(np.arange(1, s[-1]), s, np.arange(len(x))), np.arange(len(x)), x)
-    p = np.unwrap(np.angle(hilbert(sosfiltfilt(butter(2, (f * h * .88, f * h * 1.12), 'band', fs=SR, output='sos'), x)))) / (2 * np.pi * h); w = np.hanning(n(.25) | 1); p = np.convolve(np.pad(p, len(w) // 2, 'edge'), w / w.sum(), 'same')[len(w) // 2:][:len(x)]; p = np.maximum.accumulate(p) + np.arange(len(p)) * 1e-9; e = n(.2)
+    p = np.unwrap(np.angle(hilbert(sosfiltfilt(butter(2, (f * h * (1 - w), f * h * (1 + w)), 'band', fs=SR, output='sos'), x)))) / (2 * np.pi * h); v = np.hanning(n(.25) | 1); p = np.convolve(np.pad(p, len(v) // 2, 'edge'), v / v.sum(), 'same')[len(v) // 2:][:len(x)]; p = np.maximum.accumulate(p) + np.arange(len(p)) * 1e-9; e = n(.2)
     return np.interp(np.interp(np.arange(p[e], p[-e], to / SR), p, np.arange(len(x))), np.arange(len(x)), x)
 
 def turns(P, f, L, strokes=4, seed=1, seg=2.0, xf=.22):
@@ -262,6 +262,39 @@ def wreck():
     T = [stack((0, cut(k, t, 1.6, 40, a=.0008, b=1.1, rate=r)), (0, cut('metal', m, 4.1, 50, a=.01, b=1.7)), *((q, stack((0, bare('wagon', w, .5, 34, 400, g=.9, b=.35, rate=.66)), (0, cut('duct', d, .7, 80, g=.8, a=.0008, b=.5, rate=.66)))) for q, w, d in H), (.3, cut('glass_car', .05, 1.9, 900, g=.35, a=.02, b=1.2)))
          for k, t, r, m, H in (('smash', .414, .8, 7.9, ((.02, 1.771, 17.228), (1.05, 2.686, 21.858), (1.9, 4.849, 15.021), (2.75, 6.293, 9.254))), ('glass_car', .334, .7, 16.6, ((.02, 4.849, 19.244), (.9, 6.293, 20.618), (2.0, 1.771, 17.228), (2.6, 3.906, 4.071))))]; put('wreck', T, -6.3, [], ceil=-1, kbps=112)
 
+def eng_buggy_1():
+    """An air-cooled four in an open buggy: the foot on it, and the car that holds it back."""
+    on = held('dune', 56, 62.1, 100, 100, way=((55.6, 78), (56, 84.4), (56.8, 89.2), (57.6, 93.2), (58, 97.6), (58.8, 104.8), (59.2, 108.4), (59.6, 106.8), (60.4, 100), (61.2, 94.4), (61.6, 94.8), (62, 98.4)))
+    off = [held('dune', 97, 99.4, 100, 100, way=((96.8, 124), (97.2, 114.4), (97.6, 110), (98, 104.4), (98.4, 100), (98.8, 100.8), (99.2, 99.6))), held('dune', 14.1, 16.4, 100, 100, way=((14, 130.4), (14.4, 121.6), (14.8, 115.2), (15.2, 110.4), (15.6, 104), (16, 100.4), (16.4, 94.4)))]
+    motor('eng_buggy_1', 3000, turns([on], 100, 8), turns(off, 100, 8, seg=1.0), (-20, -21))
+
+def eng_buggy_2():
+    on = [held('dune', 67.4, 68.7, 144, 144, way=((67.2, 153), (68.5, 151.6))), held('dune', 69.6, 71.1, 144, 144, way=((69.2, 143.2), (69.6, 143.6), (70, 153), (70.4, 153), (70.8, 151.2)))]
+    off = [held('dune', 95.6, 97.3, 144, 144, way=((95.6, 154), (96, 144.4), (96.4, 133.2), (96.8, 124), (97.2, 114.4))), held('dune', 63, 65.2, 144, 144, way=((63.2, 130.8), (63.6, 130), (64, 127.6), (64.4, 120.8), (64.8, 118.4), (65.2, 119.2)))]
+    motor('eng_buggy_2', 4320, turns(on, 144, 6, seg=.6, xf=.12), turns(off, 144, 6, seg=.8, xf=.15), (-20, -21))
+
+def eng_twostroke_0(): x = turns([held('moped', a, b, 50, 50, way=w) for a, b, w in ((51.6, 54.1, ((51.5, 49.6), (54, 49.4))), (41.9, 43.8, ((42.2, 51.2), (43, 48.8), (43.4, 48.4))))], 25, 20, strokes=2, seg=1.1); motor('eng_twostroke_0', 1500, x, x, (-20, -22))
+
+def eng_twostroke_1():
+    """The moped pulls away; it rolls towards the house with the throttle shut."""
+    motor('eng_twostroke_1', 4020, turns([held('moped', 27.6, 29.8, 67, 67, way=((27.6, 53.7), (28, 59.9), (28.4, 65.6), (28.8, 73.1), (29.2, 78.8), (29.6, 84.3), (30, 93.9)))], 67, 8, strokes=2, seg=.9), turns([held('moped', 31.7, 33.6, 67, 67, way=((31.6, 90.8), (32, 80.2), (32.4, 69), (32.8, 61), (33.2, 57), (33.6, 56.5)))], 67, 8, strokes=2, seg=.9), (-20, -22))
+
+def eng_twostroke_2():
+    on = [held('moped', 29.1, 30.85, 95, 95, way=((29.2, 78.8), (29.6, 84.3), (30, 93.9), (30.4, 102.9), (30.8, 109.1))), held('moped', 20.1, 20.95, 95, 95, way=((20, 58.9), (20.2, 64.5), (20.5, 73.1), (20.7, 80.2), (21, 83.6)))]
+    motor('eng_twostroke_2', 5700, turns(on, 95, 6, strokes=2, seg=.7, xf=.12), turns([held('moped', 30.9, 32.3, 95, 95, way=((30.8, 109.1), (31.2, 100.4), (31.6, 90.8), (32, 80.2), (32.4, 69)))], 95, 6, strokes=2, seg=.7, xf=.12), (-20, -22))
+
+def beat(x, L, xf, f):
+    """A motor that never beats quite evenly keeps its own time; it is closed where its end falls into the beat of its beginning."""
+    k = n(xf); a = n(L); z = max(range(a - n(1 / f), min(a + n(1 / f), len(x) - k), 8), key=lambda q: np.corrcoef(flt(x[:k], 'low', 900)[::4], flt(x[q - n(.1):q + k + n(.1)], 'low', 900)[n(.1):n(.1) + k][::4])[0, 1]); y = x[:z].copy(); w = np.linspace(0, 1, k); y[:k] = x[:k] * w ** .7 + x[z:z + k] * (1 - w) ** .7; return y
+
+def eng_single_0(): x = flt(load(get('tenere'), 1, .3, 24.4), 'high', 34); x = beat(even(x[:, None], .6, .7)[:, 0], 22, .16, 14.4); motor('eng_single_0', 1728, x, x, (-20, -22))
+
+def eng_single_1():
+    """The throttle opens, twice, drawn to one speed."""
+    x = turns([held('tenere', 26.1, 28.1, 26, 26, h=4, w=.09, way=((26, 20.7), (26.2, 22.5), (26.4, 23.8), (26.6, 24.6), (27, 25.2), (27.4, 26.5), (27.8, 28), (28, 29.5))), held('tenere', 31.2, 33.4, 26, 26, h=4, w=.09, way=((31, 20.5), (31.2, 21.5), (31.6, 21.9), (32, 22.3), (32.2, 23.2), (32.4, 24.7), (32.6, 26.6), (32.8, 28.9), (33, 30.9), (33.2, 32.3), (33.4, 34)))], 26, 9, strokes=1, seg=.9, xf=.15); motor('eng_single_1', 3120, x, ring(x, 'low', 1800, 1), (-20, -22))
+
+def horn_car(): x = load(get('fiesta'), 1, 2.02, 2.95); x = flt(x, 'high', 180); e = edge(x, .05); put('horn_car', [fade(x[max(0, e - n(.003)):][:n(.72)], .004, .06)], -12.3, [], ceil=-2, kbps=96)
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -303,7 +336,15 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'crash_light': ('duct', 'wagon'),
         'crash_mid': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
         'crash_heavy': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
-        'wreck': ('smash', 'metal', 'glass_car', 'duct', 'wagon')}
+        'wreck': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
+        'eng_buggy_1': ('dune',),
+        'eng_buggy_2': ('dune',),
+        'eng_twostroke_0': ('moped',),
+        'eng_twostroke_1': ('moped',),
+        'eng_twostroke_2': ('moped',),
+        'eng_single_0': ('tenere',),
+        'eng_single_1': ('tenere',),
+        'horn_car': ('fiesta',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 

@@ -216,6 +216,38 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/eng_buggy_1off.m4a",
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_1on.m4a",
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_2off.m4a",
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_2on.m4a",
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/eng_diesel_0off.m4a",
   "title": "vw diesel engine.mp3",
   "author": "Evilmikie",
@@ -336,6 +368,86 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/eng_single_0off.m4a",
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_0on.m4a",
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_1off.m4a",
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_1on.m4a",
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_0off.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_0on.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_1off.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_1on.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_2off.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_2on.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/engine_off.m4a",
   "title": "Diesel engine Startup and Stutdown",
   "author": "roboroo",
@@ -388,6 +500,14 @@
   "title": "handbrake on.wav",
   "author": "greatsoundstube",
   "link": "https://freesound.org/s/629323/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/horn_car.m4a",
+  "title": "Car horn (Ford Fiesta)",
+  "author": "Jokerman83",
+  "link": "https://freesound.org/s/732545/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },

@@ -97,12 +97,26 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/178/178835_367313-hq.mp3"
  },
+ "dune": {
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/675/675200_2524442-hq.mp3"
+ },
  "fall": {
   "title": "Foley_Wood_Log_Small_Fall_CloseGround_Stereo_DR05.wav",
   "author": "Nox_Sound",
   "link": "https://freesound.org/s/554128/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/554/554128_9250976-hq.mp3"
+ },
+ "fiesta": {
+  "title": "Car horn (Ford Fiesta)",
+  "author": "Jokerman83",
+  "link": "https://freesound.org/s/732545/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/732/732545_9898393-hq.mp3"
  },
  "garand": {
   "title": "GUNMech_M1 GARAND HANDLING_MP.wav",
@@ -257,6 +271,13 @@
   "link": "https://freesound.org/s/487143/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/487/487143_2524442-hq.mp3"
+ },
+ "moped": {
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/127/127592_2321845-hq.mp3"
  },
  "mustang": {
   "title": "Classic Car Ford Mustang Gear Stick.wav",
@@ -425,6 +446,13 @@
   "link": "https://freesound.org/s/372003/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/372/372003_4681702-hq.mp3"
+ },
+ "tenere": {
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/510/510231_2053141-hq.mp3"
  },
  "tyres": {
   "title": "Tire noise on the highway / Bruit des pneus sur l'autoroute",
