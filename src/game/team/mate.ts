@@ -1235,16 +1235,9 @@ export class Team {
     m.carer?.leave(m);
     void P.kneel(true);
     this.guard(m.pos, HELP + 1.5);
-    const old = P.pose,
-      me: Hero['pose'] = (r, dt) => {
-        old?.(r, dt);
-        this.hands(r, m);
-      };
-    P.pose = me;
-    P.lent = true;
+    const lay = P.lay((r) => this.hands(r, m));
     this.undo = () => {
-      P.lent = false;
-      if (P.pose === me) P.pose = old;
+      lay.off();
       for (const p of P.rig?.palms ?? []) p.w = 0;
       void P.kneel(false);
     };

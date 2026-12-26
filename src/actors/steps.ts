@@ -4,6 +4,8 @@ import type { Game } from '../core/types';
 /** one spread of a number, in the store */ const ONE = 28,
   RUN = 16,
   /** seconds until a step counts as new again */ STALE = 20;
+/** How much quicker than the rest of a turn back its slow middle goes, at `v` m/s: people in a studio stand astride for half a second, a man in a hurry plants a foot and is gone. */
+const haste = (v: number) => 1 + 0.7 * clamp((1.9 - v) / 1.1, 0, 1);
 /** seconds in which most of a speed that a recording does not have is lost */ const EXTRA = 0.15;
 const D = 27,
   AHEAD = [1 / 3, 2 / 3, 1],
@@ -336,6 +338,7 @@ export class Steps {
     f: number;
     to: number;
     rate: number;
+    /** how quick it goes just now */ now: number;
     long: number;
     /** where his body points in it, and how much further he has to turn than the recording, a second */ yaw: number;
     more: number;
@@ -651,10 +654,12 @@ export class Steps {
       more = 0;
     for (const b of S.brakes) {
       if (!b.by !== (to === null)) continue;
-      let way = 0;
+      let way = 0,
+        left = 0;
       for (let i = b.to - 1; i >= b.from; i--) {
         const u = Math.hypot(V[i * 3], V[i * 3 + 1]) / 1024;
         way += u / 30;
+        left += to === null ? 1 : 1 / haste(u);
         if (i > b.last) continue;
         for (let m = 0; m < 2; m++) {
           const off = to === null ? 0 : wrap(goal - (m ? -b.by : b.by));
@@ -669,7 +674,7 @@ export class Steps {
           for (let r = 0.95; r < (to === null ? 1.36 : 1.46); r += 0.08)
             for (let l = 0.86; l < 1.16; l += 0.07) {
               const e = v - u * r * l,
-                w = to === null ? way * l + e * EXTRA - Steps.way(v) : (b.to - i) / (30 * r) - 0.42 - 0.05 * v /* metres of a stop, seconds of a turn */,
+                w = to === null ? way * l + e * EXTRA - Steps.way(v) : left / (30 * r) - 0.42 - 0.05 * v /* metres of a stop, seconds of a turn */,
                 t =
                   c + e * e * 1.2 + w * w * (to === null && w > 0 ? 260 : 60) /* rather short than long */ + (r - 1.1) * (r - 1.1) * 6 + (l - 1) * (l - 1) * 10;
               if (t < best) {
@@ -679,7 +684,7 @@ export class Steps {
                 end = b.to;
                 rate = r;
                 long = l;
-                more = (off * 30 * r) / (b.to - i);
+                more = (off * 30 * r) / left;
               }
             }
         }
@@ -695,7 +700,7 @@ export class Steps {
       c = Math.cos(yaw),
       s = Math.sin(yaw),
       g = rate * long;
-    this.led = { f: at, to: end, rate, long, yaw, more, ex: vx - (x * c + z * s) * g, ez: vz - (z * c - x * s) * g, halt: to === null };
+    this.led = { f: at, to: end, rate, now: rate, long, yaw, more, ex: vx - (x * c + z * s) * g, ez: vz - (z * c - x * s) * g, halt: to === null };
     return true;
   }
   /** He wants something else: the game leads again. */ free() {
@@ -711,10 +716,11 @@ export class Steps {
       i = Math.min(L.f | 0, this.s.n - 2),
       a = L.f - i,
       at = (k: number) => (V[i * 3 + k] * (1 - a) + V[i * 3 + 3 + k] * a) / 1024,
-      g = L.rate * L.long,
+      quick = L.halt ? L.rate : L.rate * haste(Math.hypot(at(0), at(1))),
+      g = quick * L.long,
       x = at(0) * sg * g,
       z = at(1) * g,
-      w = at(2) * sg * L.rate + L.more,
+      w = at(2) * sg * quick + L.more,
       c = Math.cos(L.yaw),
       s = Math.sin(L.yaw),
       e = Math.exp(-dt / EXTRA);
@@ -725,7 +731,8 @@ export class Steps {
     L.yaw += w * dt;
     out[2] = L.yaw;
     out[3] = w;
-    L.f += dt * 30 * L.rate;
+    L.f += dt * 30 * quick;
+    L.now = quick;
     if (L.f < L.to) return true;
     this.wait = L.halt ? 0 : 0.1;
     this.led = null;
@@ -807,7 +814,7 @@ export class Steps {
     const own = Math.hypot(vx, vz),
       ek = 1 - Math.exp(-8 * dt);
     if (L) {
-      _f[0] = L.rate;
+      _f[0] = L.now;
       _f[1] = L.long;
     } else fitTo(own, speed, S.cad[i], S.run[i], _f);
     this.rate += (_f[0] - this.rate) * ek;

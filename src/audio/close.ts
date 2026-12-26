@@ -122,25 +122,27 @@ export class Close {
     v.side.pan.setValueAtTime(o.side ?? 0, t);
     v.land.gain.setValueAtTime((o.land ?? 0) * m.loud, t);
     src.connect(v.gain);
-    src.start(t, this.take(name, c), c.dur);
+    const k = this.take(name, c),
+      sec = c.lens[k] ?? c.dur;
+    src.start(t, c.at[k] ?? 0, sec);
     v.src = src;
     v.name = name;
     v.prio = prio;
-    v.end = t + c.dur / rate;
+    v.end = t + sec / rate;
     m.note(name, vol);
     return v;
   }
-  /** Another one than the last few. */
+  /** Which variation: another one than the last few. */
   private take(name: string, c: Clip) {
     const n = c.at.length;
-    if (n < 2) return c.at[0] ?? 0;
+    if (n < 2) return 0;
     let l = this.takes.get(name);
     if (!l) this.takes.set(name, (l = []));
     let k = Math.floor(Math.random() * n);
     while (l.includes(k)) k = (k + 1) % n;
     l.push(k);
     if (l.length > Math.floor(n * 0.6)) l.shift();
-    return c.at[k];
+    return k;
   }
   reset() {
     const now = this.m.ctx.currentTime;

@@ -37,6 +37,6 @@ NEW += AGAIN
 """Left out: two runs beside the runner's; three runs backwards with deep knees and a swinging back; a turn that throws an arm out."""
 DROP = ('Male1_C03_Run', 'Female1_C03_Run', 'Male1_C07_RunBack', 'Male1_C06_StandToRunBack', 'Male1_C08_RunBackToStand', 'Female1_C17_RunTurnAround', 'Female1_C16_RunTurnRight135', *(x[0] for x in AGAIN))
 """How much further ahead a source leans, radians, and how much higher its hips ride, metres, so that all run like one man."""
-POSTURE = dict(Crouched=(-0.17, 0), P006_sprint=(0.15, 0), P006=(0.06, 0), Male1=(-0.06, 0.03), Male2=(0, 0.01), Female1=(-0.06, 0.02), m_run_fast_02=(-0.14, 0), m_run_fast_01=(0.05, 0.02))
+POSTURE = dict(Crouched=(-0.17, 0), P006_sprint=(0.24, 0), P006=(0.06, 0), Male1=(-0.06, 0.03), Male2=(0, 0.01), Female1=(-0.06, 0.02), m_run_fast_02=(-0.14, 0), m_run_fast_01=(0.05, 0.02))
 
 STIFF = ('Walk1', 'WalkStopTurn1', 'WalkPivotTurn1', 'TurnOnSpot1', 'Acceleration1', 'Circles1', 'Run1', 'RunPivotTurn1', 'FreeRoaming2')   # the man of O3DE: toes turned in, arms like sticks

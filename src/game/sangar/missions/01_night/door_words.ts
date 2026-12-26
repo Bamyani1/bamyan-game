@@ -20,7 +20,7 @@ export const STORE_SAY = {
   me: [N, "Latif. It's me.", '', 1.8],
   shout: [L, 'Enayat!', '', 1.8],
 } satisfies Record<string, Line>;
-/** By the fire, afterwards. */
+/** At the wall of the house, afterwards. */
 export const AFTER = {
   locked: [L, 'He locked me in. He made tea, he said "fetch the sugar", and he locked me in.', '', 5.6],
   who: [L, 'Did you see who led them?', '', 2.4],
@@ -31,6 +31,8 @@ export const AFTER = {
 export const LATER = 'Eleven nights later';
 export type Goal = [what: Pair, how: Pair, nudge?: Said];
 export const NEAR: Pair = ["Go back to the brothers' house", ''];
+/** He walks off while they talk. */
+export const BACK: Pair = [`Go back to ${L}`, ''];
 export const GOAL = {
   door: [
     [`Go to ${L}'s door`, ''],
@@ -55,9 +57,9 @@ export const GOAL = {
     ['He ran up the lane after the truck', ''],
     [N, "He won't catch it.", ''],
   ],
-  sit: [
-    [`Sit down beside ${L}`, ''],
-    ['He is going to the small fire in front of the house', ''],
+  back: [
+    [`Walk back with ${L}`, ''],
+    ['He is going back to the house', ''],
   ],
 } satisfies Record<string, Goal>;
 export const LABEL = {
@@ -65,7 +67,6 @@ export const LABEL = {
   key: ['Feel under the step', ''],
   open: ['Open the door', ''],
   mate: [L, ''],
-  sit: ['Sit down', ''],
 } satisfies Record<string, Pair>;
 /** Twelve seconds after the blow. */
 export const STAND: Pair = ['{C} Stand up', ''];

@@ -314,7 +314,7 @@ export class Hang {
         L.d.fromArray(mp, legs[s][k + 1] * 3).sub(L.a);
         L.l = L.d.length() || 1;
         L.d.divideScalar(L.l);
-        L.r = (k ? CALF : THIGH * (U.y < 0.6 ? 1 + 0.2 * step((0.6 - U.y) / 0.4) : 1 - 0.24 * step((L.d.y + 0.75) / 0.5))) * u * slim;
+        L.r = (k ? CALF : THIGH * (U.y < 0.6 ? 1 + (slim < 1 ? 0.2 : 0.34) * step((0.6 - U.y) / 0.4) : 1 - 0.24 * step((L.d.y + 0.75) / 0.5))) * u * slim;
         /* thighs flatten in a seat; on somebody who lies the shirt rests on the trousers */ L.n.crossVectors(L.d, X);
         if (L.n.lengthSq() < 0.01) L.n.set(0, 0, 1);
         L.n.normalize();

@@ -19,6 +19,7 @@ export interface Clip {
   from: number;
   len: number;
   at: number[];
+  /** how long each variation may sound: never into the next one */ lens: number[];
   dur: number;
 }
 
@@ -125,6 +126,18 @@ const DRIFT = new Set([
 ]);
 const RISE = Float32Array.from({ length: 33 }, (_, i) => Math.sin(((i / 32) * Math.PI) / 2)),
   FALL = RISE.slice().reverse();
+/** The last 8 ms of every one-shot run out to nothing, so that none ends with a click. */
+function close(c: Clip) {
+  const r = c.buf.sampleRate,
+    n = Math.round(0.008 * r);
+  for (let ch = 0; ch < c.buf.numberOfChannels; ch++) {
+    const d = c.buf.getChannelData(ch);
+    for (const [i, t] of (c.at.length ? c.at : [0]).entries()) {
+      const end = Math.min(d.length, Math.round((t + (c.lens[i] ?? c.dur)) * r));
+      for (let k = 1; k <= n && end - k >= 0; k++) d[end - k] *= (k - 1) / n;
+    }
+  }
+}
 interface Drift {
   c: Clip;
   g: GainNode;
@@ -474,7 +487,7 @@ export class Mixer {
     try {
       const b = await this.bytes(name),
         buf = await (HALF.has(name) ? this.half : this.ctx).decodeAudioData(b.slice(0)),
-        clip: Clip = { buf, meta: m, from: m.loop?.[0] ?? 0, len: m.loop?.[1] ?? buf.duration, at: [], dur: m.slot ?? buf.duration };
+        clip: Clip = { buf, meta: m, from: m.loop?.[0] ?? 0, len: m.loop?.[1] ?? buf.duration, at: [], lens: [], dur: m.slot ?? buf.duration };
       if (m.slot && m.takes) {
         const d = buf.getChannelData(0),
           r = buf.sampleRate;
@@ -486,7 +499,9 @@ export class Mixer {
           clip.at.push(Math.max(0, (k >= z ? a : k) / r - 0.002));
         }
         clip.dur = m.slot - 0.05;
+        clip.lens = clip.at.map((t, i) => Math.min(clip.dur, (i + 1) * m.slot! - 0.01 - t));
       }
+      if (!m.loop) close(clip);
       this.clips.set(name, clip);
       return clip;
     } catch {
@@ -696,7 +711,8 @@ export class Mixer {
     }
     const pr = rate * (1 + (Math.random() * 2 - 1) * (S?.jit ?? 0.03)),
       s = this.source(c, false, pr),
-      d = c.dur / pr,
+      sec = c.lens[k] ?? c.dur,
+      d = sec / pr,
       bus = this.way(S, spatial, x, y, z);
     if (h.pan) {
       h.pan.refDistance = r;
@@ -722,7 +738,7 @@ export class Mixer {
       );
     h.gain.gain.setValueAtTime(level, t);
     s.connect(h.gain);
-    s.start(t, c.at[k] ?? 0, c.dur);
+    s.start(t, c.at[k] ?? 0, sec);
     h.src = s;
     if (!this.echoing) this.lastChannel = h;
     h.prio = prio;
