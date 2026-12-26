@@ -269,6 +269,7 @@ class Grasp {
   private stand = V();
   private yaw = 0;
   private pushed: number;
+  /** seconds since the key */ private since0 = 0;
   private subs: (() => void)[] = [];
   private guide: Hero['guide'] = null;
   private limit = 1e9;
@@ -378,17 +379,19 @@ class Grasp {
       P = w.position,
       gone = P.distanceTo(this.last) > 1 + 12 * dt;
     this.last.copy(P);
+    this.since0 += dt;
     if (gone) return true;
     if (!isHero(w)) return w.down || w.floored;
     const I = this.g.input,
       m = Math.hypot(I.move.x, I.move.y),
-      fresh = m > 0.6 && this.pushed < 0.3;
+      /* a key that was down already when he pressed E is no wish to leave */ fresh = m > 0.6 && this.pushed < 0.3;
     if (!fresh) this.pushed = Math.min(this.pushed, m < 0.15 ? 0 : 1);
     return (
       w.state === 'dead' ||
       (w as unknown as { down: number }).down > 0 ||
       !!w.vehicle ||
-      (w.state === 'foot' && (fresh || w.resist > 0.1 || I.mouse.leftHit || I.mouse.rightHit || KEYS.some((k) => I.pressed(k))))
+      (w.state === 'foot' &&
+        (fresh || (w.resist > 0.1 && (this.pushed < 0.3 || this.since0 > 1)) || I.mouse.leftHit || I.mouse.rightHit || KEYS.some((k) => I.pressed(k))))
     );
   }
   private step(r: Rig, dt: number) {
