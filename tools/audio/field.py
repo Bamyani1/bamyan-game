@@ -189,8 +189,8 @@ def finish(team, names, used, src, how=None):
     mp = AUDIO + 'manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); write_index(man); C = ROOT + '/docs/credits/'; new = {f'audio/{q}.m4a' for q in names}
     for f in sorted(os.listdir(C)):
         if f == 'radio.json': continue  # what the radio plays, not a credit
-        r = json.load(open(C + f)); k = [e for e in r if not (isinstance(e, dict) and e.get('what') in new)] if isinstance(r, list) else r
-        if len(k) != len(r): json.dump(k, open(C + f, 'w'), indent=1, ensure_ascii=False)
+        r = json.load(open(C + f)); q = r if isinstance(r, list) else r.get('recorded', []); k = [e for e in q if not (isinstance(e, dict) and (e.get('what') or e.get('file')) in new)]
+        if len(k) != len(q): json.dump(k if q is r else {**r, 'recorded': k}, open(C + f, 'w'), indent=1, ensure_ascii=False)
     cp = f'{C}sound_{team}.json'; old = json.load(open(cp)) if os.path.exists(cp) else []
     rec = old + [dict(what=f'audio/{q}.m4a', **{a: src[k][a] for a in ('title', 'author', 'link', 'licence')}, changes=(how or {}).get(q, 'cut out, filtered, put on top of each other, looped or faded, loudness matched')) for q in names for k in used[q]]
     json.dump(sorted(rec, key=lambda r: (r['what'], r['title'])), open(cp, 'w'), indent=1, ensure_ascii=False)
