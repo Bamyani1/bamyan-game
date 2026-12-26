@@ -127,7 +127,8 @@ export const home: Step = {
     await m.until(() => !!r.rig);
     void g.ui.fade(0, 0.8);
     m.goal(...GOAL.home);
-    m.mark('goal', () => r.position, 'objective', [MATE.name, MATE.dari]);
+    const follow = () => m.mark('goal', () => r.position, 'objective', [MATE.name, MATE.dari]);
+    follow();
     const { hand, alone } = STOPS;
     void r.walkTo(hand.him.x, hand.him.z, { stop: 0.3 });
     await m.until(() => P.position.x < hand.me);
@@ -135,6 +136,7 @@ export const home: Step = {
     await marble(m);
     /* he has seen nothing, and goes on without him */ r.faceTo(null);
     void r.walkTo(alone.him.x, alone.him.z, { stop: 0.6 });
+    follow();
     await m.until(() => P.position.x < alone.me || flat(P.position, to) < 5);
     m.facts = [
       [COUNT.time, took(n.time)],
