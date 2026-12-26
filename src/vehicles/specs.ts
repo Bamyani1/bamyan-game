@@ -449,6 +449,8 @@ export const GRIP: Record<Surface, [number, number, number]> = {
   rock: [0.7, 0.36, 0.45],
   water: [0.45, 2.4, 0],
   wood: [0.76, 0.16, 0.1],
+  bags: [0.61, 0.6, 0.5],
+  roof: [0.65, 0.3, 0.5],
 };
 /** Slip angle where a tyre holds best (radians), and the share of its hold that is left once it slides: loose ground gives way sooner but more gently. */
 export const SLIP = { firm: [0.12, 0.84], loose: [0.2, 0.92], snow: [0.24, 0.88] } as const;
