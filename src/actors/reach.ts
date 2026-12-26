@@ -25,7 +25,8 @@ const _a = V(),
   _w = V(),
   _d = V(),
   _box = new THREE.Box3(),
-  UP = new THREE.Vector3(0, 1, 0);
+  UP = new THREE.Vector3(0, 1, 0),
+  /** metres a man on his right knee needs, from ahead round by his left */ ROOM = [0.58, 0.5, 0.42, 0.44, 0.52, 0.48, 0.44, 0.48];
 
 /** The knees give way under a weight and push up again. `x` is how far the hips are down, metres. */
 export class Knees {
@@ -606,7 +607,7 @@ export class Reach {
         down &&
         this.h.ground &&
         !this.h.over.vault &&
-        this.h.real < 0.3 &&
+        (this.h.real < 0.3 || this.bowT > 0) /* he may move off a wall meanwhile */ &&
         this.h.wish.m < 0.05 &&
         this.h.stun <= 0 &&
         this.h.ready &&
@@ -617,5 +618,26 @@ export class Reach {
     this.bow = ease(this.bowT);
     r.kneel = this.bow;
     if (on && was < 0.75 && this.bowT >= 0.75) this.h.over.touch('kneel', 0.3);
+  }
+  /** On one knee he needs more room than on his feet: he moves off a wall until knee, elbow and toes are clear of it. `v` is the way of this step. */
+  room(v: THREE.Vector3, dt: number) {
+    if (this.bowT <= 0 || this.h.wish.m > 0.05 || !this.h.ground) return;
+    let x = 0,
+      z = 0;
+    for (let i = 0; i < 8; i++) {
+      const a = this.h.yaw + (i * Math.PI) / 4,
+        need = ROOM[i];
+      _d.set(Math.sin(a), 0, Math.cos(a));
+      let far = need;
+      for (const y of [0.35, 0.85])
+        far = Math.min(far, this.h.g.physics.raycast(_v.set(this.h.p.x, this.h.p.y + y, this.h.p.z), _d, need, SOLID)?.dist ?? need);
+      x -= _d.x * (need - far);
+      z -= _d.z * (need - far);
+    }
+    const l = Math.hypot(x, z);
+    if (l < 0.01) return;
+    const go = Math.min(l * 0.5, 0.6 * dt) / l;
+    v.x += x * go;
+    v.z += z * go;
   }
 }
