@@ -38,6 +38,25 @@ def truck_pass():
         x = x + .5 * flt(x, 'high', 2500, 1); x = x / rms(x, 2.4, 2.8) * .1; T.append(fade(x * near ** .55, .8, 2))
     put('sets/truck_pass', T, -13, [], ceil=-1.5, kbps=96)
 
+def on(a, b, xf):
+    """One piece runs into the next."""
+    k = n(xf); w = np.sin(np.linspace(0, np.pi / 2, k)); return np.concatenate([a[:-k], a[-k:] * w[::-1] + b[:k] * w, b[k:]])
+
+def truck_stop():
+    """A lorry rolls in, its brakes squeal, it stands after two seconds, lets its air out and goes on idling: five different ones."""
+    seq = lambda a, b: load(get('truck_seq'), 1, a, b); T = []
+    for x in (load(get('bus_in'), 1, 21.25, 25.65), load(get('truck_full'), 1, 25.05, 29.4), load(get('lorry_br'), 1, 9.05, 13.45), on(on(seq(76, 78.1), seq(138.2, 139.7), .3), seq(186, 187.5), .3),
+              stack((0, on(seq(178.4, 180.4), seq(181.5, 184.2), .3)), (1.95, fade(flt(load(get('air_loud'), 1, 0, 1.6), 'high', 300) * .12, .004, .3)))):
+        x = flt(x, 'high', 38)[:n(4.3)]; x = x / rms(x, .2, 1.8); deep = flt(seq(103, 107.4), 'low', 85)[:len(x)]; x = x + deep / rms(deep, 0, 4) * max(0, .4 - rms(flt(x, 'low', 85), 0, 4))
+        e = np.sqrt(np.maximum(flt(x * x, 'low', 16, 1), 1e-9)); T.append(fade(x * np.minimum(1, 1.1 / e) ** .85, .3, 1.1))  # the air does not drown the motor
+    put('sets/truck_stop', T, -14, [], ceil=-1.5, kbps=96)
+
+def line_dead():
+    """The line clicks off and nobody is there: the click and the empty line after it, off the tape of an old answering machine."""
+    f = lambda a, b: (lambda x: x[int(np.argmax(np.abs(x[:n(.06)]) > .25 * np.abs(x[:n(.06)]).max())) - n(.002):])(flt(flt(load(get('phone_line'), 1, a - .02, b), 'high', 300), 'low', 3400)); far = flt(flt(load(get('phone_line'), 1, 5.3, 6.7), 'high', 300), 'low', 3400)
+    loud = lambda x, g: x * np.interp(np.arange(len(x)) / SR, (.11, .2), (g, 1))
+    put('sets/line_dead', [fade(loud(on(f(a, b), far, .25)[:n(1.62)], g), .001, .45) for a, b, g in ((2.912, 4.2, .5), (8.058, 9.4, .3))], -23, [], ceil=-4, kbps=64)
+
 def trucks_far():
     """The same column long before it is there: motors behind walls, no single one of them."""
     x = load(get('convoy'), 2, 3.4, 44.2); x = flt(flt(x, 'high', 42), 'low', 1700, 1); x = even(x, 1.6, .85); save('sets/trucks_far', level(round_(x, 36, 4).mean(1), -22, -3), loop=True, kbps=80)
@@ -398,6 +417,8 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'sets/phone_ring': ('huawei', 'buzz'),
         'sets/truck_pass': ('army', 'convoy', 'hill'),
         'sets/trucks_far': ('convoy',),
+        'sets/truck_stop': ('bus_in', 'truck_full', 'lorry_br', 'truck_seq', 'air_loud'),
+        'sets/line_dead': ('phone_line',),
         'sets/wolf_eat': ('chew',),
         'sets/ears_ring': ('sum',),
         'sets/beam_fall': ('log', 'plank', 'fall', 'logs', 'rubble'),

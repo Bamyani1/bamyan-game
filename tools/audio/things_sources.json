@@ -1,4 +1,11 @@
 {
+ "air_loud": {
+  "title": "air_brakes_loud_fade_out.wav",
+  "author": "rabbydaw",
+  "link": "https://freesound.org/s/504865/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/504/504865_7708176-hq.mp3"
+ },
  "army": {
   "title": "truck large diesel or military tank APC armored personnel carrier accelerate big rev and pull away then other distant engine rev and another one close pass",
   "author": "kyles",
@@ -61,6 +68,13 @@
   "link": "https://freesound.org/s/139970/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/139/139970_968325-hq.mp3"
+ },
+ "bus_in": {
+  "title": "bus arrival.wav",
+  "author": "vacuumfan7072",
+  "link": "https://freesound.org/s/360743/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/360/360743_2884593-hq.mp3"
  },
  "buzz": {
   "title": "Phone Vibrate",
@@ -399,6 +413,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/437/437078_2524442-hq.mp3"
  },
+ "phone_line": {
+  "title": "answering machine beeps clicks phone line hum april 95.wav",
+  "author": "TRP",
+  "link": "https://freesound.org/s/567315/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/567/567315_97550-hq.mp3"
+ },
  "pickup": {
   "title": "truck pickup door open close real nice slam.flac",
   "author": "kyles",
@@ -687,6 +708,20 @@
   "link": "https://freesound.org/s/510231/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/510/510231_2053141-hq.mp3"
+ },
+ "truck_full": {
+  "title": "dump truck_full stop_air breaks.wav",
+  "author": "leo153",
+  "link": "https://freesound.org/s/521273/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/521/521273_2535988-hq.mp3"
+ },
+ "truck_seq": {
+  "title": "trucksequence.wav",
+  "author": "beroland1",
+  "link": "https://freesound.org/s/167428/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/167/167428_3002394-hq.mp3"
  },
  "tyres": {
   "title": "Tire noise on the highway / Bruit des pneus sur l'autoroute",
