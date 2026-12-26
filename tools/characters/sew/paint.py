@@ -223,6 +223,13 @@ def vest(s):
             s.high -= 0.0012 * np.exp(-((d / 0.0022) ** 2))
             s.pucker(d, s.y, 0.018, 0.0014, 35)
             s.stitches(np.abs(d), 0.005, s.y, tone=1.35)
+        # the back under it: a hollow along the spine, two shoulder blades, and creases that run in to the strap
+        x, blade = np.abs(s.x), np.exp(-(((np.abs(s.x) - 0.085) / 0.05) ** 2) - ((s.y - 0.43) / 0.075) ** 2)
+        spine = np.exp(-((s.x / 0.024) ** 2)) * step(0.10, 0.22, s.y) * (1 - step(0.38, 0.52, s.y))
+        under = np.exp(-(((x - 0.085) / 0.055) ** 2) - ((s.y - 0.335 + 0.25 * (x - 0.085)) / 0.035) ** 2)
+        crease = np.sin((s.y - 0.21) / (0.035 + 0.35 * x) * 2.2 + 3 * noise(s.p, 0.10, 36)) * step(0.02, 0.07, x) * np.exp(-(((s.y - 0.21) / 0.09) ** 2))
+        s.high += 0.011 * blade - 0.007 * spine + 0.0022 * crease
+        s.colour *= (1 - 0.30 * spine - 0.24 * under + 0.16 * blade + 0.10 * crease)[:, None]
         y = 0.215 - 0.016 * np.cos(np.clip(np.abs(s.x) / 0.13, 0, 1) * np.pi / 2)
         half = np.interp(np.abs(s.x), [0, 0.13], [0.0125, 0.017])
         on = np.abs(s.x) < 0.135
@@ -307,6 +314,6 @@ def paint(garment, s, scans, shade):
     c *= 1 - grime[:, None] * np.array([0.52, 0.60, 0.70])
     dust = np.clip(0.95 * low * (0.35 + 0.95 * noise(s.p, 0.07, 53)) + 0.20 * up * noise(s.p, 0.09, 54) + 0.07 * noise(s.p, 0.14, 55), 0, 0.8)
     if garment == "vest":
-        dust = dust * 0.8 + 0.05
+        c, dust = c * 0.72, dust * 0.6 + 0.03
     c = c * (1 - dust[:, None]) + DUST * 0.82 * dust[:, None]
     return np.clip(c * (0.52 + 0.48 * shade[:, None] ** np.array([1.0, 1.1, 1.2])), 0.002, 0.9)

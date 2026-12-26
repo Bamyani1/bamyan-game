@@ -70,23 +70,35 @@ def calmer(Q, k, wide=10):
     M = q2m(unit(gaussian_filter1d(q, wide, axis=0, mode='nearest'))); d = m2q(Q @ np.swapaxes(M, -1, -2)); d *= np.where(d[:, 3:] < 0, -1, 1); a = 2 * np.arccos(np.clip(d[:, 3], -1, 1)) * k; return q2m(np.concatenate([unit(d[:, :3] + [1e-12, 0, 0]) * np.sin(a / 2)[:, None], np.cos(a / 2)[:, None]], 1)) @ M
 
 def carriage(sk, R, hip):
-    """How a man of action carries himself, whoever was recorded: his feet come down beside each other and not on one line, hips and chest stay quiet over them, the elbows are near the body, and the arms swing ahead and back. Only where he goes ahead at an even pace."""
+    """How a man of action carries himself, whoever was recorded: his feet come down beside each other and not on one line, hips and chest stay quiet over them, the shoulders hang, the elbows are near the body, and the arms swing ahead and back. The trunk only where he goes ahead at an even pace."""
     p, yaw = root(sk, R, hip); d = np.gradient(p, axis=0) * FPS; v = gaussian_filter1d(np.linalg.norm(d, axis=1), 6); ahead = np.cos(np.arctan2(d[:, 0], d[:, 1]) - yaw); ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
-    w = ease((v - 0.5) / 0.7) * ease((ahead - 0.6) / 0.3) * np.exp(-(np.gradient(v) * FPS / 5) ** 2); w = gaussian_filter1d(w, 4); run = ease((v - 2) / 1.2); left = np.stack([np.cos(yaw), 0 * yaw, -np.sin(yaw)], 1); part = lambda a, b: 1 + w * ((a + (b - a) * run) - 1)
+    arms = ease((v - 0.5) / 0.7) * ease((ahead - 0.6) / 0.3); w = gaussian_filter1d(arms * np.exp(-(np.gradient(v) * FPS / 5) ** 2), 4); arms = gaussian_filter1d(arms, 4); still = gaussian_filter1d(ease((0.7 - v) / 0.4) * np.exp(-(np.gradient(np.unwrap(yaw)) * FPS / 0.7) ** 2), 6); run = ease((v - 2) / 1.2); left = np.stack([np.cos(yaw), 0 * yaw, -np.sin(yaw)], 1); part = lambda a, b: 1 + w * ((a + (b - a) * run) - 1)
     X = sk.fk(R, hip); feet = {s: X[:, I[f'{s}_Foot']].copy() for s in 'LR'}; at = {s: ((feet[s] - hip) * left).sum(1) for s in 'LR'}; low = {s: np.exp(-(np.maximum(0, X[:, I[f'{s}_Toe0'], 1] - np.percentile(X[:, I[f'{s}_Toe0'], 1], 10)) / 0.03) ** 2) + 1e-3 for s in 'LR'}
-    usual = {s: gaussian_filter1d(at[s] * low[s], 12, mode='nearest') / gaussian_filter1d(low[s], 12, mode='nearest') for s in 'LR'}; more = np.clip(WIDE - (usual['L'] - usual['R']), 0, 0.14) / 2 * w
+    usual = {s: gaussian_filter1d(at[s] * low[s], 12, mode='nearest') / gaussian_filter1d(low[s], 12, mode='nearest') for s in 'LR'}; more = np.maximum(np.clip(WIDE[0] + (WIDE[1] - WIDE[0]) * run - (usual['L'] - usual['R']), 0, 0.14) * w, np.clip(WIDE[2] - (usual['L'] - usual['R']), 0, 0.14) * still) / 2
     B = rot('y', -yaw); back = rot('y', yaw)
     for b, walk, fast in QUIET: R[:, I[b]] = back @ calmer(B @ R[:, I[b]], part(walk, fast))
     sway = ((hip - np.stack([p[:, 0], hip[:, 1], p[:, 1]], 1)) * left).sum(1); hip -= left * (sway * 0.5 * w)[:, None]; unit_ = lambda x: x / np.linalg.norm(x, axis=-1, keepdims=True); X = sk.fk(R, hip)
     for s, o in (('L', 1), ('R', -1)):
-        arm, fore, hand = (I[f'{s}_{n}'] for n in ('UpperArm', 'Forearm', 'Hand')); u = unit_(X[:, fore] - X[:, arm]); side = left * o; out = np.arcsin(np.clip((u * side).sum(1), -1, 1)); a = np.maximum(0, out - ELBOW) * 0.75 * w; ax = unit_(np.cross(side, u)); T = q2m(np.concatenate([ax * np.sin(a / 2)[:, None], np.cos(a / 2)[:, None]], 1))
+        arm, fore, hand = (I[f'{s}_{n}'] for n in ('UpperArm', 'Forearm', 'Hand')); u = unit_(X[:, fore] - X[:, arm]); side = left * o; out = np.arcsin(np.clip((u * side).sum(1), -1, 1)); a = np.maximum(0, out - ELBOW) * 0.75 * arms; ax = unit_(np.cross(side, u)); T = q2m(np.concatenate([ax * np.sin(a / 2)[:, None], np.cos(a / 2)[:, None]], 1))
         for b in (arm, fore, hand): R[:, b] = T @ R[:, b]
         solve(sk, R, hip, s, feet[s] + side * more[:, None])
+    fw = np.stack([np.sin(yaw), 0 * yaw, np.cos(yaw)], 1); X = sk.fk(R, hip); usual = {}; turn = lambda ax, a: q2m(np.concatenate([ax * np.sin(a / 2)[:, None], np.cos(a / 2)[:, None]], 1))
+    for s in 'LR': u = X[:, I[f'{s}_Forearm']] - X[:, I[f'{s}_UpperArm']]; usual[s] = gaussian_filter1d(np.arctan2((u * fw).sum(1), -u[:, 1]), 12, mode='nearest')
+    ahead = turn(-left, gaussian_filter1d(np.clip(SWING - (usual['L'] + usual['R']) / 2, 0, 0.8), 6) * run * arms)
+    for s in 'LR':
+        for b in ('UpperArm', 'Forearm', 'Hand'): R[:, I[f'{s}_{b}']] = ahead @ R[:, I[f'{s}_{b}']]
+        X = sk.fk(R, hip); u, f = (unit_(X[:, I[f'{s}_{b}']] - X[:, I[f'{s}_{c}']]) for b, c in (('Forearm', 'UpperArm'), ('Hand', 'Forearm'))); bent = np.arccos(np.clip((u * f).sum(1), -1, 1)); T = turn(unit_(np.cross(f, u) + 1e-9), np.clip(bent - 1.4, 0, 0.3) * run * arms)
+        for b in ('Forearm', 'Hand'): R[:, I[f'{s}_{b}']] = T @ R[:, I[f'{s}_{b}']]
+    X = sk.fk(R, hip); up = unit_(X[:, I['Neck']] - X[:, I['Spine1']])
+    for s, o in (('L', 1), ('R', -1)):
+        c = X[:, I[f'{s}_UpperArm']] - X[:, I[f'{s}_Clavicle']]; high = gaussian_filter1d(((X[:, I[f'{s}_UpperArm']] - X[:, I['Neck']]) * up).sum(1), 10, mode='nearest'); a = np.clip((high - LOW) / np.linalg.norm(c, axis=1), 0, 0.3) / 2; ax = unit_(np.cross(left * o, -up)); R[:, I[f'{s}_Clavicle']] = q2m(np.concatenate([ax * np.sin(a)[:, None], np.cos(a)[:, None]], 1)) @ R[:, I[f'{s}_Clavicle']]
 
-WIDE = 0.13   # metres between the feet, from side to side
+WIDE = (0.08, 0.13, 0.17)   # metres between the feet from side to side, at a walk, at a run and when he stands
+SWING = -0.33   # radians: the middle of an upper arm's way in a run, a little behind the body; the runner of Bath never brought his elbows ahead of his ribs
+LOW = -0.095   # metres from the neck down to the shoulder joints, as when he stands: runners in a studio pull them up
 ELBOW = 0.16   # radians an upper arm may stand out
 """How much of its swing each part keeps, at a walk and at a run."""
-QUIET = [('Pelvis', 0.85, 0.7), ('Spine', 0.75, 0.6), ('Spine1', 0.7, 0.5), ('Spine2', 0.7, 0.45), ('Neck', 0.6, 0.45), ('Head', 0.6, 0.45), *((f'{s}_Clavicle', 0.7, 0.5) for s in 'LR'), *((f'{s}_{b}', 1.1, 1.3) for s in 'LR' for b in ('UpperArm', 'Forearm', 'Hand'))]
+QUIET = [('Pelvis', 0.85, 0.7), ('Spine', 0.75, 0.6), ('Spine1', 0.7, 0.5), ('Spine2', 0.7, 0.45), ('Neck', 0.6, 0.45), ('Head', 0.6, 0.45), *((f'{s}_Clavicle', 0.7, 0.5) for s in 'LR'), *((f'{s}_{b}', 1.1, 1.2) for s in 'LR' for b in ('UpperArm', 'Forearm', 'Hand'))]
 
 def manner(sk, R, hip, name, tag):
     """What is put right in a recording once his feet are found. True if anything was."""
