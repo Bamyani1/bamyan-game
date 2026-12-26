@@ -18,7 +18,6 @@ import { CARE, Mend } from './pieces/mend';
 import { barrier, generator, sandbags } from './props';
 import { Rifle } from './rifle';
 import { BANG, Bottle, stopFor } from './trap';
-import { POST } from './missions/02_latif/place';
 import { DO, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
 import { bench } from './missions/02_latif/way_bench';
 import { homes } from './missions/02_latif/way_homes';
@@ -93,6 +92,7 @@ const ROUNDS: Way[] = [
     { x: 212, z: -186, wait: 5 },
   ],
 ];
+const ASIDE = { x: 272, z: -237, yaw: 1.5 };
 /** Two men at each of the far pickups: x, z, yaw. They talk and see nothing until somebody calls; when its cable is out they go home. */
 const PAIRS: [lamp: string, x: number, z: number, yaw: number][] = [
   ['light2', 240.7, -265.6, 0.9],
@@ -318,19 +318,19 @@ export class Night {
     this.m.car('dark', 'corolla', { ...CAR, y: this.m.g.world.heightAt(CAR.x, CAR.z) }, { locked: true });
     for (const p of SITES) this.lights.add(p, !!this.keep.cut?.includes(p.id));
   }
-  /** `free`: nobody stands near this place, he has just come back to a checkpoint there. */
+  /** After a loss all of them are there again. `free`: nobody stands near this place, he has just come back to a checkpoint there. */
   guards(free?: { x: number; z: number }) {
     ROUNDS.forEach((w, i) => {
       if (this.keep.down?.includes(i)) return;
       /* he begins his round at its far end */ const far = free ? w.reduce((b, q, k) => (flat(q, free) > flat(w[b], free) ? k : b), 0) : 0,
-        r = [...w.slice(far), ...w.slice(0, far)];
-      if (free && flat(r[0], free) < 16) return;
+        /* whose place is right there has gone down the road for a moment */ r =
+          free && flat(w[far], free) < 16 ? [ASIDE] : [...w.slice(far), ...w.slice(0, far)];
       const { model, look } = rank('soldier', i),
         k = new Man(this.squad, model as 'looter_a', look, r);
       k.no = i;
       this.squad.men.push(k);
     });
-    /* at the post itself they come in the groups of the fight */ if (!free || flat(free, POST) > 10) this.pairs();
+    this.pairs();
     hardy(this.m, this.squad.men, this.m.tries > 1);
   }
   private pairs() {
