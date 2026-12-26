@@ -4,6 +4,7 @@
 //   node tools/qa/wild.mjs map.3            the same all over the map (after mission one is finished). map.3.12, night.4.12: only round 12
 //   ... night.4.pics: two pictures of the first of each kind, as he sees it and from beside   night.4.raw: with ?posefix=0, where the game corrects nothing
 //   night.4.12 --at x,z,yaw: round 12 again from the place that the fault names after `from`
+//   --look 0.5,1.2: pictures at these seconds too, fault or not (with .pics)
 //   --mins 8: how long he plays   --ref <commit>: another version of the game
 // On GitHub: npm run cloud -- <branch> wild:moves wild:night.0 wild:night.1.pics
 // FAIL <what is broken> | <what moves him> | how often, how bad | where, which round, which keys | everything he did, the oldest first. All of it in work/replay/wild-<name>.json.txt, pictures as base64 beside it.
@@ -434,6 +435,7 @@ async function wild(o) {
       hidden = !seen || !shown;
     shown = seen;
     if (hidden) return void last.clear();
+    for (const x of o.look) if (Math.abs(t - x) < 1 / 120) fault(`as asked at ${x} s`, 0, acts);
     const live = new Set();
     for (const [n, much, secs, more] of judge(acts, still)) {
       live.add(n);
@@ -911,6 +913,7 @@ async function main() {
     mins = +opt('--mins', 8),
     ref = opt('--ref', ''),
     at = opt('--at', ''),
+    look = opt('--look', ''),
     words = args.slice(1),
     name = args[0] ?? 'map.1',
     [where, seed = '1', ...more] = name.split('.'),
@@ -962,6 +965,7 @@ async function main() {
       night,
       pics,
       scenes: moves,
+      look: look.split(',').filter(Boolean).map(Number),
       at: at ? at.split(',').map(Number) : null,
     });
     let up = false;
