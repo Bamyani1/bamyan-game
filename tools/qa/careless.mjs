@@ -202,6 +202,7 @@ async function careless(o) {
       if (typeof s !== 'string' || !s.includes('/')) return own[s];
       return (t) => {
         if (C.over || now() < (kill?.still ?? 0)) return void t.hold();
+        if (deaf('KeyW') && P.state === 'foot') return void t.hold(); /* else he would seem to be stuck */
         if (busy(t)) return;
         const u = { ...t, tap: (k, every) => (dumb(k) ? true : t.tap(k, every)), walk: (q, k, run, stop) => t.walk(q, k, run !== false || has('hasty'), stop) },
           r = own[s] ? own[s](u) : false,
@@ -392,7 +393,7 @@ async function careless(o) {
       find('FAIL', `the step neither ends nor is lost in ${Math.round(S.secs)} s`);
       return end('no end');
     }
-    if (o.alone && T - (C.t0 ??= T) > 120) return end('time');
+    if (o.alone && T - (C.t0 ??= T) > 120 && (!S || S.still < 60)) return end('time');
   };
   requestAnimationFrame(watch);
   C.hook = () => {
