@@ -173,12 +173,9 @@ async function measure([name, rounds, only]) {
   }
   for (const [k, d] of Object.entries({
     'nothing changed': ['+TEST_0'],
-    'sun test off': ['+TEST_A'],
-    'side test off': ['+TEST_B'],
-    'reach test off': ['+TEST_C'],
-    'all three off': ['+TEST_A', '+TEST_B', '+TEST_C'],
-    'no test at all': ['+TEST_A', '+TEST_D', '+TEST_E'],
-    'lamps always, light if any': ['+TEST_A', '+TEST_B', '+TEST_E'],
+    'as in next': ['+TEST_OLD'],
+    'long lamp sum': ['+TEST_LONG'],
+    'side test': ['+TEST_SIDE'],
   }))
     T['TEST ' + k] = other(k, same, d);
   if (name === 'in:trees') T['the nearest far trees first'] = [() => (e.view.anyOrder = true), () => (e.view.anyOrder = false)];

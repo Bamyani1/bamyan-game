@@ -76,29 +76,10 @@ function patchLight() {
     'lights_fragment_begin',
     'IncidentLight directLight;',
     `IncidentLight directLight; float gCS = 1.0;
-#if defined(PERSON) || defined(USE_CLEARCOAT) /* light goes round the edge of skin */
- #define FACES(d) true
+#if defined(TEST_SIDE) && !defined(PERSON) && !defined(USE_CLEARCOAT)
+ #define WORTH(l) (l.color != vec3(0.0) && dot(geometryNormal, l.direction) > 0.0)
 #else
- #define FACES(d) (dot(geometryNormal, d) > 0.0)
-#endif
-#ifdef TEST_A
- #define SUNNY(d) true
-#else
- #define SUNNY(d) FACES(d)
-#endif
-#ifdef TEST_D
- #define WORTH(l) true
-#elif defined(TEST_B)
  #define WORTH(l) (l.color != vec3(0.0))
-#else
- #define WORTH(l) (l.color != vec3(0.0) && FACES(l.direction))
-#endif
-#ifdef TEST_E
- #define IN_REACH(l) true
-#elif defined(TEST_C)
- #define IN_REACH(l) (l.color != vec3(0.0))
-#else
- #define IN_REACH(l) (l.color != vec3(0.0) && (l.distance <= 0.0 || dot(l.position - geometryPosition, l.position - geometryPosition) < l.distance * l.distance))
 #endif
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
  gSp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz;
@@ -158,10 +139,8 @@ function patchLight() {
   cut(
     'lights_fragment_begin',
     'getDirectionalLightInfo( directionalLight, directLight );',
-    'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gCS; if (!SUNNY(directLight.direction)) directLight.color = vec3(0.0);',
+    'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= gCS;',
   );
-  // what is turned away from the sun is dark without a look at the shadow maps
-  cut('lights_fragment_begin', '( directLight.visible && receiveShadow ) ? getShadow(', '( receiveShadow && directLight.color != vec3(0.0) ) ? getShadow(');
   // The ground reads so many pictures of its own that the reflection table would be one too many for chips that allow 16 (tools/qa/textures.mjs counts them): there it is worked out instead.
   cut(
     'lights_physical_pars_fragment',
@@ -180,8 +159,22 @@ uniform sampler2D dfgLUT;
   cut(
     'lights_fragment_begin',
     'getPointLightInfo( pointLight, geometryPosition, directLight );',
-    'directLight.color = vec3(0.0); if (IN_REACH(pointLight)) getPointLightInfo( pointLight, geometryPosition, directLight );',
-  ); // by day all ten are off
+    `
+    #ifdef TEST_OLD
+    directLight.color = vec3(0.0); if (pointLight.color != vec3(0.0)) getPointLightInfo( pointLight, geometryPosition, directLight );
+    #elif defined(TEST_LONG)
+    getPointLightInfo( pointLight, geometryPosition, directLight );
+    #else
+    gLamp( pointLight, geometryPosition, directLight );
+    #endif
+    `,
+  );
+  cut(
+    'lights_pars_begin',
+    'void getPointLightInfo(',
+    `void gLamp(const in PointLight l, const in vec3 at, out IncidentLight light) { vec3 v = l.position - at; float d = dot(v, v), q = l.distance > 0.0 ? d / (l.distance * l.distance) : 0.0, w = saturate(1.0 - q * q); light.direction = v * inversesqrt(d); light.color = l.color * (w * w / max(pow(d, 0.5 * l.decay), 0.01)); light.visible = true; }
+  void getPointLightInfo(`,
+  );
   C.lights_fragment_begin += /* glsl */ `
 #if defined(USE_CSM) && defined(USE_SHADOWMAP) && defined(RE_IndirectDiffuse) && NUM_DIR_LIGHT_SHADOWS > 2 && defined(BOUNCE)
  if (receiveShadow && gGround.x > 0.0 && vViewPosition.z < 150.0) {
