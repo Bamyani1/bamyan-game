@@ -41,11 +41,7 @@ export const GOAL = {
   radio: [['Listen to the radio'], ['It stands by the lamp, here in the yard']],
   look: [['Go to the yard gate'], [`${WOLF.name} hears something. Look down into the valley`], [N, 'Something is out there. From the gate we can see it.']],
   down: [ROAD, ['Round the wall, down through the fields and over the stream'], [N, 'Down through the fields and over the stream.']],
-  run: [
-    ROAD,
-    [`${MATE.name} is in danger. His house is in the bazaar, across the river`],
-    [N, 'Round the house, down through the fields and over the stream.'],
-  ],
+  run: [ROAD, [`${MATE.name} needs you. His house is across the river`], [N, 'Round the house, down through the fields and over the stream.']],
   corner: [ROAD, ['Go between the houses in front of you'], [N, 'Between the houses, to the road.']],
   trucks: [['Hide behind the corner'], ['Stay low until all five trucks have passed'], [N, "Get down behind the corner. They mustn't see us."]],
   road: [
