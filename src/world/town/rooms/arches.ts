@@ -112,8 +112,8 @@ export function arches(m: MB, u: Unit, lo: number, up: Op[], lod: number) {
   m.day = null; // ceiling of the walk
   const F = front(u),
     end = (Y: number, T: number) => {
-      if (u.first) m.tq(0, Y, 0, 0, Y, F, 0, T, F, 0, T, 0);
-      if (u.last) m.tq(w, Y, F, w, Y, 0, w, T, 0, w, T, F);
+      /* on every bay: the next one may be lower or stand back behind a terrace */ m.tq(0, Y, 0, 0, Y, F, 0, T, F, 0, T, 0);
+      m.tq(w, Y, F, w, Y, 0, w, T, 0, w, T, F);
     };
   if (!lod) {
     m.mat(L.PLASTER, c, 0.97).box(-0.005, head - 0.12, OUT, w + 0.005, head, OUT + 0.07, 4 | 8 | 16);
