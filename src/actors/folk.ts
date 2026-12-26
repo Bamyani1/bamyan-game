@@ -172,7 +172,9 @@ export class Folk {
   post(f: Front): [number, number] {
     const u = f.u,
       t = u.trade,
-      [x, z] = u.lite
+      [x, z] = keeps('shop', u.x, u.z)
+        ? [u.w / 2 - 0.3, -1.1]
+        : u.lite
         ? [u.w / 2, -0.9]
         : /mobile|photo|jewel|pharmacy/.test(t)
           ? [1.1, -1.9]
@@ -419,6 +421,7 @@ export class Folk {
           P.position.distanceTo(s.p.position) < 15 &&
           this.amb.day.feel(s.p) >= 0 &&
           !this.amb.day.quiet() &&
+          !this.amb.talks.on &&
           !this.g.ui.blocking;
       }),
       (_d, t) => {
@@ -854,7 +857,7 @@ export class Folk {
     this.t = 0.5;
     const F = this.fronts,
       h = g.sky.time;
-    if (this.cool <= 0 && !this.need && g.player.state === 'foot' && !this.amb.day.quiet() && !g.ui.blocking && R() < 0.05) this.spill();
+    if (this.cool <= 0 && !this.need && g.player.state === 'foot' && !this.amb.day.quiet() && !this.amb.talks.on && !g.ui.blocking && R() < 0.05) this.spill();
     this.doors.tick(h, P);
     if (!F) return;
     this.shelter.tick(h, P);

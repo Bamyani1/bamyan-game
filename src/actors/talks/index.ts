@@ -9,7 +9,7 @@ import { PLACES, SCENES, type Cue, type Line, type Scene } from './scenes';
 
 const /** metres: they are at their posts, their voices are fetched, they begin, they cannot be heard any more */ NEAR = 95,
   FETCH = 45,
-  EAR = 10.5,
+  EAR = 8.5,
   GONE = 45,
   /** seconds until a scene comes again: after it was heard, and after it was broken off */ AGAIN = 1500,
   BROKEN = 240,
@@ -104,16 +104,21 @@ export class Talks {
       ready = A.ready(l.flatMap((s) => s.lines.map((q) => q.snd)));
     if (!ready || this.other || g.ui.blocking) return;
     const s = l.find((q) => CUES[q.cue]({ cast, gap, speed }) && q.lines.every((o) => cast.ready(o.by)));
-    if (!s || !this.sees(cast.men.get(s.lines[0].by)!.p)) return;
+    if (!s || !s.lines.some((q) => this.sees(cast.men.get(q.by)!.p))) return;
     this.run = { s, cast, from: A.clock!(), i: -1, v: null, held: null };
     this.last = '';
   }
-  /** No wall between the player and him. */
+  /** No wall between the player and him; a pole or a parasol does not count, so three looks from side to side. */
   private sees(p: Person) {
-    const o = this.g.camera.position,
-      v = this.head(p).clone().sub(o),
-      l = v.length();
-    return !this.g.physics.raycast(o, v.divideScalar(l), l - 0.6, 3);
+    const P = this.g.player.position,
+      h = this.head(p),
+      l = Math.hypot(h.x - P.x, h.z - P.z) || 1;
+    return [0, 0.7, -0.7].some((k) => {
+      const o = new THREE.Vector3(P.x + ((h.z - P.z) / l) * k, P.y + 1.6, P.z - ((h.x - P.x) / l) * k),
+        v = h.clone().sub(o),
+        d = v.length();
+      return !this.g.physics.raycast(o, v.divideScalar(d), d - 0.6);
+    });
   }
   private head(p: Person) {
     if (p.rig && p.camD < 60) return p.rig.bone('Head', this.mouth);
@@ -156,7 +161,7 @@ export class Talks {
   /** The line that is due, from its second `at` on. */
   private say(r: Run, at: number) {
     const l = r.s.lines[r.i];
-    r.v = this.g.audio.voice!(l.snd, { pos: this.head(r.cast.men.get(l.by)!.p), at });
+    r.v = this.g.audio.voice!(l.snd, { pos: this.head(r.cast.men.get(l.by)!.p), vol: r.s.vol, at });
     if (at) return;
     for (const [who, s] of r.cast.men) if (r.s.lines.some((q) => q.by === who)) s.p.speak(who === l.by);
   }

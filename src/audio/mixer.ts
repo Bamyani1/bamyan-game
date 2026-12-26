@@ -1191,7 +1191,7 @@ export class Mixer {
       ctx = this.ctx,
       from = o.at ?? 0;
     if (!c || ctx.state !== 'running' || from >= c.buf.duration) return null;
-    const ref = S?.ref || 3,
+    const ref = S?.ref || 5,
       base = S?.vol ?? 1,
       { x, y, z } = o.pos,
       g = ctx.createGain(),

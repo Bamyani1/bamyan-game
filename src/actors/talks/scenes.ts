@@ -14,6 +14,7 @@ export interface Scene {
   id: string;
   place: string;
   cue: Cue;
+  /** brings the whole scene to -20 LUFS, a little below the lines of a mission; tools/audio/say.py prints it */ vol: number;
   lines: Line[];
 }
 export interface Part {
@@ -34,7 +35,7 @@ export interface Place {
   /** a board between two who sit */ chess?: [number, number];
 }
 export const PLACES: Place[] = [
-  { id: 'bakery', kind: 'shop', x: 157.3, z: -198.4, men: [{ who: 'baker' }, { who: 'neighbour', at: [1.35, 0.7], title: 'neighbour' }] },
+  { id: 'bakery', kind: 'shop', x: 196, z: -218.6, men: [{ who: 'baker' }, { who: 'neighbour', at: [3, 0.45], title: 'neighbour' }] },
   { id: 'potatoes', kind: 'stall', x: 146.5, z: -228.7, men: [{ who: 'seller' }, { who: 'customer', at: [0.3, 1.2] }] },
   {
     id: 'chess',
@@ -56,6 +57,7 @@ export const SCENES: Scene[] = [
     id: 'bread',
     place: 'bakery',
     cue: 'near',
+    vol: 0.58,
     lines: [
       { by: 'baker', snd: 'say_bread_1', at: 0, said: 'هنوز یازده دانه نان قرضدار هستی' },
       { by: 'neighbour', snd: 'say_bread_2', at: 3.28, said: 'د قصیش نشو خدا مهربان است. دو دانه دگام اضافه کو.' },
@@ -66,6 +68,7 @@ export const SCENES: Scene[] = [
     id: 'potato',
     place: 'potatoes',
     cue: 'near',
+    vol: 0.7,
     lines: [
       { by: 'seller', snd: 'say_potato_1', at: 0, said: 'پشت گپ نگرد. ای جنس د هیچ جای پیدا نمیشه. ای کچالو زیر برف کوه بابا کلان شده.' },
       { by: 'customer', snd: 'say_potato_2', at: 6.75, said: 'پس چرا ایقدر خورد مانده؟', laugh: [1.7, 2.5] },
@@ -76,6 +79,7 @@ export const SCENES: Scene[] = [
     id: 'chess',
     place: 'chess',
     cue: 'near',
+    vol: 0.84,
     lines: [
       { by: 'first', snd: 'say_chess_1', at: 0, said: 'ای دانه ره دیروز شور دادی.' },
       { by: 'second', snd: 'say_chess_2', at: 1.85, said: 'دیروز تو خَو بودی.' },
