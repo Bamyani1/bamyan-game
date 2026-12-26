@@ -167,8 +167,11 @@ def main(data, pose_file, out):
     for m in places(list(z["names"]), z["parent"], z["bind"], z["pose"]):
         at = np.einsum("vb,bij,vj->vi", bone_of, m[:, :3, :3], fitted, optimize=True) + bone_of @ m[:, :3, 3]
         frames.append(np.r_[at, z["shoes"]])
-    lower = [i for i, n in enumerate(jan) if n.endswith(("Forearm", "Hand"))]
-    forearm = np.r_[bone_of[:, lower].sum(1) > 0.5, np.zeros(len(z["shoes"]), bool)]
+    # 1 and 2: the left and the right forearm with its hand, which only their own sleeves may touch.
+    forearm = np.zeros(len(frames[-1]), int)
+    for k, S in enumerate("LR"):
+        lower = [i for i, n in enumerate(jan) if n in (S + "_Forearm", S + "_Hand")]
+        forearm[: len(v)][bone_of[:, lower].sum(1) > 0.5] = k + 1
     np.savez(out, frames=np.array(frames, np.float32), tris=np.r_[tris, z["shoe_tris"] + len(v)], forearm=forearm)
     print("body", len(v), "points; at the end", frames[-1].min(0).round(3), frames[-1].max(0).round(3))
 

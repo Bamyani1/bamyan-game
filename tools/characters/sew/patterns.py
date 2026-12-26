@@ -6,10 +6,10 @@ y runs up a body piece and down a sleeve. `place` functions lay the flat pieces 
 import numpy as np
 from cloth import Fabric, Garment
 
-COTTON = Fabric(0.21, 8e-6, bias=0.03, thick=0.004)
+COTTON = Fabric(0.21, 6e-6, bias=0.03, thick=0.004, worn=0.07)
 CUFF = Fabric(0.40, 2e-4, bias=0.004, thick=0.004)
-WOOL = Fabric(0.52, 9e-5, bias=0.012, thick=0.014)
-SCARF = Fabric(0.17, 5e-6, bias=0.06, thick=0.005, rub=0.6)
+WOOL = Fabric(0.52, 3.5e-5, bias=0.02, thick=0.013, worn=0.035)
+SCARF = Fabric(0.15, 2.5e-6, bias=0.08, thick=0.003, rub=0.6, worn=0.05)
 
 
 def flutes(s, deep, seed, wide=0.085):
@@ -32,13 +32,14 @@ def round_body(front, hem, length, low, high, depth, gap, squeeze=1.0, folds=0.0
     return place
 
 
-def round_arm(joints, side, wide0, wide1, length, start=0.03, y0=0.0):
+def round_arm(joints, side, wide0, wide1, length, start=0.03, y0=0.0, end=0.475):
+    """A tube round the arm. The sleeve is longer than the arm: it is pushed up to `end`, and falls into folds."""
     a, e, h = (joints["bind"][f"Bip01_{side}_{b}"] for b in ("UpperArm", "Forearm", "Hand"))
     upper, lower = np.linalg.norm(e - a), np.linalg.norm(h - e)
     d1, d2 = (e - a) / upper, (h - e) / lower
 
     def place(p):
-        t = start + p[:, 1] + y0
+        t = start + np.minimum(p[:, 1] + y0, length) * (end - start) / length + np.maximum(0, p[:, 1] + y0 - length)
         k = np.clip((t - upper) / 0.08 + 0.5, 0, 1)[:, None]
         middle = np.where((t < upper)[:, None], a + d1 * t[:, None], e + d2 * (t - upper)[:, None])
         d = d1 * (1 - k) + d2 * k
@@ -52,7 +53,7 @@ def round_arm(joints, side, wide0, wide1, length, start=0.03, y0=0.0):
     return place
 
 
-SHIRT = dict(hem=0.55, top=1.485, chest=0.305, low=0.41, slit=0.30, neck=0.078, shoulder=(0.225, 0.048), deep=0.30)
+SHIRT = dict(hem=0.55, top=1.485, chest=0.305, low=0.41, slit=0.30, neck=0.078, shoulder=(0.225, 0.048), deep=0.255)
 
 
 def shirt(h, joints):
@@ -60,7 +61,7 @@ def shirt(h, joints):
     L = s["top"] - s["hem"]
     tip, arm = (s["shoulder"][0], L - s["shoulder"][1]), (s["chest"], L - s["deep"])
     corner = (s["low"] - 0.02, s["slit"])
-    n_arm, n_neck = round(0.29 / h), 2 * round(0.105 / h)
+    n_arm, n_neck = round(0.245 / h), 2 * round(0.105 / h)
     n_side, n_top = g.count(corner, arm), g.count((s["neck"], L), tip)
     m = lambda p: (-p[0], p[1])
     for name, front, drop in (("front", 1, 0.075), ("back", -1, 0.015)):
@@ -80,7 +81,7 @@ def shirt(h, joints):
     for side in ("topL", "topR", "sideL", "sideR"):
         g.seam("front", side, "back", side)
 
-    long, wide, end, cuff, n_cuff = 0.53, 0.275, 0.18, 0.108, round(0.30 / h)
+    long, wide, end, cuff, n_cuff = 0.57, 0.24, 0.16, 0.094, round(0.27 / h)
     for S in "LR":
         inner = g.count((wide, 0), (end, long))
         g.piece(
@@ -140,7 +141,7 @@ def shirt(h, joints):
     return g
 
 
-TROUSERS = dict(waist=1.0, ankle=0.06, rise=0.42, top=0.40, bottom=0.19, knee=0.285, extra=0.06)
+TROUSERS = dict(waist=1.0, ankle=0.06, rise=0.42, top=0.40, bottom=0.175, knee=0.275, extra=0.12)
 
 
 def trousers(h, joints):
@@ -184,7 +185,7 @@ def trousers(h, joints):
     return g
 
 
-VEST = dict(hem=0.85, top=1.475, chest=0.268, low=0.282, neck=0.088, shoulder=(0.190, 0.042), deep=0.31, v=0.30, gap=0.016)
+VEST = dict(hem=0.85, top=1.475, chest=0.268, low=0.282, neck=0.088, shoulder=(0.176, 0.050), deep=0.31, v=0.30, gap=0.016)
 
 
 def vest(h, joints):
@@ -240,19 +241,23 @@ def vest(h, joints):
         place(1),
         WOOL,
     )
+    # One button is closed, a little above the waist.
+    n = len(g.pieces[1]["edges"]["middle"]) - 1
+    i = round((cut - 0.215) / (cut - 0.03) * n)
+    g.knots.append((("vfrontL", "middle", i), ("vfrontR", "middle", n - i)))
     for S in "LR":
         g.seam("vback", "side" + S, "vfront" + S, "side" + S)
         g.seam("vback", "top" + S, "vfront" + S, "top" + S)
     return g
 
 
-WRAP = dict(length=2.3, width=0.42, plies=4, start=0.30, radius=0.088, top=1.475)
+WRAP = dict(length=2.0, width=0.36, plies=4, start=0.24, radius=0.076, top=0.0)
 
 
 def scarf(h, joints):
     """Once round the neck and both ends in front: laid as a pleated strip along a spiral, then let go."""
     s, g = WRAP, Garment(h)
-    neck = joints["bind"]["Bip01_Neck"]
+    neck = joints["pose"]["Bip01_Neck"]
     ply = s["width"] / s["plies"]
 
     def place(p):
@@ -265,10 +270,10 @@ def scarf(h, joints):
         loop = s["length"] - 2 * s["start"]
         t = np.clip((u - s["start"]) / loop, 0, 1)
         a = 0.35 + t * (turn - 0.7)
-        r = s["radius"] + 0.045 * t + off
+        r = s["radius"] + 0.036 * t + off + 0.006 * np.sin(2.3 * a + 1)
         x, zz = np.sin(a) * r, np.cos(a) * r * 1.05
         low = np.cos(a)  # 1 in front, -1 at the nape
-        y = s["top"] - 0.045 * low + up * 0.75 - 0.02 - 0.03 * t * (low + 1) / 2
+        y = neck[1] + s["top"] - 0.05 * low + up * 0.7 - 0.03 - 0.035 * t * (low + 1) / 2 + 0.008 * np.sin(1.7 * a)
         end = np.where(u < s["start"], s["start"] - u, np.where(u > s["length"] - s["start"], u - s["length"] + s["start"], 0))
         front = 0.10 * np.clip(end / 0.12, 0, 1)
         flat = np.clip(end / 0.1, 0, 1)

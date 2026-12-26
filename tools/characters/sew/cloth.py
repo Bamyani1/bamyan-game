@@ -11,6 +11,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 from matplotlib.path import Path
+from scipy.ndimage import map_coordinates
 from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
@@ -19,10 +20,22 @@ FPS, SUBSTEPS = 60, 20
 
 
 class Fabric:
-    """weight kg/m2, bend N m, give on the bias m/N, thick m."""
+    """weight kg/m2, bend N m, give on the bias m/N, thick m. worn: how unevenly washing and wearing left the cloth;
+    where it is longer than its surroundings it creases, as old clothes do."""
 
-    def __init__(self, weight, bend, bias=0.03, thick=0.004, rub=0.35):
-        self.weight, self.bend, self.bias, self.thick, self.rub = weight, bend, bias, thick, rub
+    def __init__(self, weight, bend, bias=0.03, thick=0.004, rub=0.35, worn=0.0):
+        self.weight, self.bend, self.bias, self.thick, self.rub, self.worn = weight, bend, bias, thick, rub, worn
+
+
+def noise(p, size, seed, octaves=3):
+    """Soft noise from 0 to 1 over points p in metres."""
+    out, total = 0, 0
+    for k in range(octaves):
+        g = np.random.default_rng(seed + k).random((64, 64))
+        q = np.asarray(p) / size * 2**k + 7.3 * k
+        out = out + map_coordinates(g, q.T, order=1, mode="grid-wrap") / 2**k
+        total += 1 / 2**k
+    return np.clip((out / total - 0.5) * 1.7 + 0.5, 0, 1)
 
 
 def curve(a, b, n, bow=0.0):
@@ -34,7 +47,7 @@ def curve(a, b, n, bow=0.0):
 
 class Garment:
     def __init__(self, spacing):
-        self.h, self.pieces, self.seams, self.rng = spacing, [], [], np.random.default_rng(3)
+        self.h, self.pieces, self.seams, self.knots, self.rng = spacing, [], [], [], np.random.default_rng(3)
 
     def count(self, a, b):
         return max(2, round(np.linalg.norm(np.subtract(b, a)) / self.h))
@@ -78,6 +91,7 @@ class Garment:
             B = B[::-1] if turn else B
             k = max(len(A), len(B))
             pairs += [(A[round(i * (len(A) - 1) / (k - 1))], B[round(i * (len(B) - 1) / (k - 1))]) for i in range(k)]
+        pairs += [tuple(line(name, side)[i] for name, side, i in knot) for knot in self.knots]
         pairs = np.array(pairs)
         return Sewn(self, n, first, pairs)
 
@@ -115,6 +129,8 @@ class Sewn:
         opp = np.concatenate([C[:, 2], C[:, 0], C[:, 1]])
         tri = np.tile(np.arange(len(C)), 3)
         d = F[e[:, 1]] - F[e[:, 0]]
+        piece = self.piece[C[tri, 0]]
+        fab = lambda f: np.array([getattr(q, f) for q in self.fabrics])
         L = np.linalg.norm(d, axis=1)
         on_bias = (2 * d[:, 0] * d[:, 1] / np.maximum(L, 1e-9) ** 2) ** 2
         q = F[opp] - F[e[:, 0]]
@@ -129,10 +145,9 @@ class Sewn:
         key = lo[order].astype(np.int64) * self.n + hi[order]
         start = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
         size = np.diff(np.r_[start, len(key)])
-        fab = lambda f: np.array([getattr(q, f) for q in self.fabrics])
-        piece = self.piece[C[tri, 0]]
         self.edges = np.stack([lo[order][start], hi[order][start]], 1)
-        self.length = np.add.reduceat(L[order], start) / size
+        longer = 1 + fab("worn")[piece] * noise((F[e[:, 0]] + F[e[:, 1]]) / 2 + 1.7 * piece[:, None], 0.055, 8, 2)
+        self.length = np.add.reduceat((L * longer)[order], start) / size
         give = 1e-5 + fab("bias")[piece] * on_bias
         self.give = np.add.reduceat(give[order], start) / size
         self.rim = np.zeros(self.n, bool)
@@ -270,10 +285,10 @@ class Under:
     """What lies below: the moving body and finished garments, each with its place in every frame."""
 
     def __init__(self):
-        self.parts, self.skip = [], np.zeros(0, bool)
+        self.parts, self.skip = [], np.zeros(0, int)
 
     def add(self, frames, tris, skip=None, soft=0):
-        """skip: places that only sleeves can touch, so that a hand does not drag the shirt along.
+        """skip: 1 or 2 for places that only the left or right sleeve can touch, so that a hand does not drag the shirt along.
         soft: how often a garment is smoothed; cloth on top catches in sharp folds."""
         if soft:
             n = frames.shape[1]
@@ -286,7 +301,7 @@ class Under:
                 for _ in range(soft):
                     at[:] = (at + links @ at) / 2
         self.parts.append((np.asarray(frames), tris))
-        self.skip = np.r_[self.skip, np.zeros(frames.shape[1], bool) if skip is None else skip]
+        self.skip = np.r_[self.skip, np.zeros(frames.shape[1], int) if skip is None else skip]
 
     def at(self, f):
         P, N = [], []
@@ -315,7 +330,7 @@ def drape(c, under, sewing, total, hold=None, start=None, over=None, inside=None
     """Sews for `sewing` frames, then lets the cloth fall and follow until `total`. Returns its place in every frame.
 
     hold(frame) -> (points, places): what a drawn waist or a hand keeps in place.
-    sleeve: the points that also touch the forearms.
+    sleeve: 1 or 2 for the points of the left or right sleeve.
     over: finished clothes on top; they press down the points `inside`, the others lie on them. blow: air in m/s2 and its first and last frame."""
     dt = 1 / FPS / SUBSTEPS
     x, v, w = (c.x if start is None else start).astype(float).copy(), np.zeros_like(c.x), 1 / c.mass
@@ -335,10 +350,11 @@ def drape(c, under, sewing, total, hold=None, start=None, over=None, inside=None
         for s in range(SUBSTEPS):
             body = p0 + step * (s + 1)
             if s % 5 == 0:
-                near = nearest(body, x, 0.05)
-                bare = np.flatnonzero(~under.skip)
-                rest = nearest(body[bare], x, 0.05)
-                near = np.where(sleeve, near, np.where(rest < 0, -1, bare[rest]))
+                near = np.full(len(x), -1)
+                for k in np.unique(sleeve):
+                    may, mine = np.flatnonzero((under.skip == 0) | (under.skip == k)), sleeve == k
+                    hit = nearest(body[may], x[mine], 0.05)
+                    near[mine] = np.where(hit < 0, -1, may[hit])
                 if over:
                     lid = nearest(o1, x, 0.06)
                     out_, in_ = np.where(inside, -1, lid), np.where(inside, lid, -1)

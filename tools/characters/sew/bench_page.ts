@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Assets } from '../../../src/core/assets';
 import { shadePass } from '../../../src/core/shade';
 import type { Game } from '../../../src/core/types';
-import { Rig, character, dress, dyed } from '../../../src/actors/rig';
+import { FIRST, colours, outfit } from '../../../src/actors/outfits';
+import { Rig, character, dress } from '../../../src/actors/rig';
 import { Steps, steps } from '../../../src/actors/steps';
 import { Held } from '../../../src/combat/arm';
 import { GUNS } from '../../../src/combat/guns';
@@ -128,13 +129,12 @@ interface View {
 Object.assign(window, {
   /** stand, aim, or crouch (aiming). Always the same picture of the same second. */
   async __pose(how: string) {
-    const { def, lib } = await character(g, 'hero');
-    rig = new Rig(def, lib);
+    rig = new Rig(await outfit(g, FIRST), (await character(g, 'hero')).lib);
+    rig.setMaterial(colours(FIRST));
     scene.add(rig.root);
     if (how === 'stand') {
       for (let n = 0; n < 50; n++) rig.update(1 / 30);
     } else {
-      rig.setMaterial((m) => dyed(m, 'bench', { dust: 0.35 }));
       rig.steps = new Steps((await steps(g))!);
       const held = new Held(GUNS.ak, await gunModel(g, 'ak'), () => {});
       const chest = new THREE.Vector3();
