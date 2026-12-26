@@ -2,13 +2,90 @@ import { lamp } from '../../../kit';
 import type { Run } from '../../../run';
 import { Glow, TONES } from '../../glow';
 import { flat, V } from '../../noise';
+import type { V3 } from '../../../../core/types';
 import { radio } from '../../props';
 import { LAMP as LIGHT } from './place';
-/** The light on the bridge comes to rest for some seconds on the near bank, away from the crossing beside it. */
-export const LAMP = { ...LIGHT, swing: -0.62, away: 7 };
-/** Beside the bridge: where he waits, and where he comes out on the other side. */
-export const UNDER = { x: -253, z: -109 },
-  OVER = { x: -243, z: -99 };
+/** The lamp stands on the deck, back from the parapet, so that the water beside the bridge lies in its shadow (`near` metres). It sweeps the shallows and the bank before the houses, then rests a while on the road (`away`): the moment to go, on both ways. */
+export const LAMP = { ...LIGHT, x: -262.8, z: -82.9, base: 1.98, reach: 62, near: 7.5, away: 5 };
+/** Under the bridge: in from the bank, the water beside the pillar, where he waits for the light, and the dark corner behind the houses. */
+export const IN = { x: -269, z: -90 },
+  PILLAR = { x: -265.4, z: -87.6 },
+  LEAVE = { x: -259.6, z: -85.2 },
+  OVER = { x: -235.5, z: -105.3 };
+/** The two men: one end of the bridge, and the parapet above the water. `look`: where each of them looks when he stands there. */
+export const MEN: { x: number; z: number; look: { x: number; z: number } }[][] = [
+  [
+    { x: -274.9, z: -88.9, look: { x: -270, z: -98 } },
+    { x: -268.1, z: -86.7, look: { x: -262, z: -106 } },
+  ],
+  [
+    { x: -249, z: -81, look: { x: -238, z: -72 } },
+    { x: -260.8, z: -84.5, look: { x: -255, z: -104 } },
+  ],
+];
+/** Has he the deck over his head? */
+export const under = (m: Run) => {
+  const p = m.g.player.position;
+  return Math.hypot(p.x + 266, p.z + 82) < 14 && m.g.world.floorAt(p.x, p.z) > p.y + 0.9;
+};
+/** What the bridge has below its deck: a pillar nobody walks through, and drops that fall from the edge into the water. */
+export class Below {
+  private glow: Glow;
+  private drops: { p: V3; t: number; every: number; fell: boolean }[] = [];
+  constructor(private m: Run) {
+    const g = m.g,
+      b = g.world.bridges.find((q) => flat(q, LAMP) < 12);
+    this.glow = new Glow(g);
+    g.scene.add(this.glow.mesh);
+    g.engine.adopt(this.glow.mesh);
+    m.after(() => {
+      this.glow.mesh.removeFromParent();
+      this.glow.mesh.geometry.dispose();
+    });
+    if (!b) return;
+    const wall = g.physics.staticBox(b.x, b.y - 2.4, b.z, b.w / 2 - 0.3, 1.3, 0.55, b.yaw);
+    m.after(() => g.physics.world.removeCollider(wall, true));
+    const s = Math.sin(b.yaw),
+      c = Math.cos(b.yaw);
+    for (const [x, z] of DRIPS)
+      this.drops.push({ p: V(b.x + c * x + s * z, b.y - 1.1, b.z - s * x + c * z), t: Math.abs(x * z) % 2, every: 1.7 + (Math.abs(x + z) % 1.9), fell: false });
+    m.each((dt) => this.update(dt), true);
+  }
+  private update(dt: number) {
+    const g = this.m.g,
+      l = this.glow,
+      near = flat(g.player.position, LAMP) < 22;
+    l.begin();
+    if (near)
+      for (const d of this.drops) {
+        d.t += dt;
+        if (d.t > d.every) {
+          d.t = 0;
+          d.fell = false;
+        }
+        const y = g.world.heightAt(d.p.x, d.p.z) + WATER,
+          fall = Math.sqrt((d.p.y - y) / 4.9);
+        if (d.t < fall) {
+          const h = d.p.y - 4.9 * d.t * d.t;
+          l.streak(V(d.p.x, h, d.p.z), V(d.p.x, h + 0.05 + d.t * 0.16, d.p.z), 0.005, TONES.beam, 0.35);
+        } else if (!d.fell) {
+          d.fell = true;
+          g.audio.play('step_water', { pos: V(d.p.x, y, d.p.z), vol: 0.16, rate: 1.9 + Math.random() * 0.5 });
+        }
+      }
+    l.end();
+  }
+}
+/** Metres of water over its bed there; and where it drips, from the middle of the bridge. */
+const WATER = 0.25,
+  DRIPS = [
+    [-7.3, 4.2],
+    [-7.6, 1.6],
+    [-6.7, -1.9],
+    [-7.7, -3.4],
+    [-5.9, 2.7],
+    [-7.2, -5.6],
+  ];
 /** The quarters of the valley, from the furthest to the nearest: middle, half the width and depth, how many lamps. */
 const QUARTERS: [number, number, number, number, number][] = [
   [140, -205, 120, 55, 50],

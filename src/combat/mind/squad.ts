@@ -37,6 +37,11 @@ export class Squad {
   lostT = 0;
   /** somebody has got to where he was last */ private there = false;
   private helped = false;
+  /** one of them has thought about giving up */ gave = false;
+  private seenT: number[] = [];
+  private downT = -99;
+  private searchT = 0;
+  /** when somebody was last sent forward */ private sentT = 0;
   constructor(
     readonly w: Stage,
     readonly side: Side,
@@ -112,11 +117,25 @@ export class Squad {
     return b;
   }
   fell(m: Mind) {
-    if (m !== this.leader) return;
-    this.leader = this.up[0] ?? null;
+    const now = this.w.time(),
+      led = m === this.leader,
+      dist = (o: Mind) => flat(o.s.position, m.s.position);
+    if (led) this.leader = this.up[0] ?? null;
     if (this.phase !== 'fight' || !this.leader) return;
-    this.shaken = this.w.time() + 5;
-    this.leader.say('down', 0.5);
+    if (led) this.shaken = now + 5;
+    const by = this.up.filter((o) => dist(o) < 15).sort((p, q) => dist(p) - dist(q))[0] ?? (led ? this.leader : null);
+    if (!by || (!led && now < this.downT + 10)) return;
+    this.downT = now;
+    by.say('down', 0.5);
+  }
+  /** He has given up: nobody says a word about it. */
+  lose(m: Mind) {
+    if (m === this.leader) this.leader = this.up.find((o) => o !== m) ?? null;
+  }
+  /** Not more than two in three seconds say that they see him. */
+  may(now: number) {
+    this.seenT = this.seenT.filter((t) => now - t < 3);
+    return this.seenT.length < 2 && !!this.seenT.push(now);
   }
   update(dt: number) {
     const now = this.w.time();
@@ -141,13 +160,19 @@ export class Squad {
     if (this.phase === 'fight' && last > 6.5 && this.side !== 'us') {
       this.phase = 'search';
       this.lostT = now;
+      this.searchT = now + 5;
       this.there = false;
       this.seenAt = [];
       if (k) (this.up[0] ?? null)?.say('lost_him');
     } else if (this.phase === 'search') {
+      if (now > this.searchT) {
+        this.searchT = now + 9;
+        const l = this.up.filter((m) => m.awake);
+        l[Math.floor(this.w.random() * l.length)]?.say('search');
+      }
       if (k && last < 1) {
         this.phase = 'fight';
-        this.up.find((m) => m.sees(k.foe))?.say('seen');
+        if (k.foe !== this.w.fighters.player) this.up.find((m) => m.sees(k.foe))?.say('seen');
       } else if (!k || (!this.w.rules.hot && now - this.lostT > this.w.rules.hunt * (this.there ? 1 : 2.5))) this.end();
       else if (!this.there && this.up.some((m) => flat(m.s.position, k.at) < 14)) {
         /* only now they begin to count */ this.there = true;
@@ -163,6 +188,7 @@ export class Squad {
   end() {
     if (this.phase !== 'calm') this.up[0]?.say('clear');
     this.phase = 'calm';
+    this.sentT = 0;
     this.known.clear();
     for (const m of this.men) m.calm();
   }
@@ -189,6 +215,12 @@ export class Squad {
       return;
     }
     /* the last ones do not hide for ever: after a while they come again, one by one */ if (!firm || (this.retreated && now < this.pushT)) return;
+    const busy = l.some((m) => m.role !== 'hold' || m.goal);
+    if (busy || !this.sentT) this.sentT = now;
+    else if (n > 1 && now - this.sentT > 12) {
+      this.sentT = now;
+      (this.leader?.awake ? this.leader : l[0]).say('hold');
+    }
     const free = l.filter((m) => m.role === 'hold' && m.nerve > 0.5 && m.settled && now > m.stayT);
     /* he does not shoot back, and from where they stand they do not get him: one goes up to him, soon if he has no gun, later if he had one */ const dull =
         Math.min(still, now - Math.max(this.since, this.shotT, this.pressT)),

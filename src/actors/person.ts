@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { next } from '../core/next';
 import { G, SOLID } from '../core/physics';
 import type { Game, NpcModel, NpcSpawn, Vehicle } from '../core/types';
 import type { Nav } from './nav';
@@ -719,12 +718,16 @@ export class Person implements FighterNpc {
         this.lap();
         g.engine.adopt(this.root);
         r.onStep = () => {
-          if (this.camD < (next.on ? 25 : 14))
+          const v = this.speed,
+            duck = r.steps?.s.only('crouch');
+          if (this.camD < 25)
             g.emit('footstep', {
               pos: this.position.clone(),
               surface: g.world.surfaceAt(this.position.x, this.position.z),
-              run: this.speed > 2.4,
+              run: v > 2.4,
               player: false,
+              gait:
+                r.crouch > 0.5 || r.kneel > 0.5 || (r.stepping && !!duck && r.steps!.allow === duck) ? 'crouch' : v > 5 ? 'sprint' : v > 2.4 ? 'run' : 'walk',
             });
         };
         const how = being(tint)?.how,
