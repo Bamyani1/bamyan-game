@@ -44,6 +44,7 @@ export const bazaar: Step = {
     blast(m);
     await m.wait(1.2);
     m.warn([KAKA.help[0], KAKA.help[1]]);
+    k.call(5);
     await freed(m, k);
     await taken(m, k);
     head(m, GOAL.lane, [KAKA_AT, LANE], LABEL.lane);
