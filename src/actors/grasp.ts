@@ -418,7 +418,7 @@ class Grasp {
     const free = !(H && armed(H));
     B.feet(r, dt, !this.sat && !this.run && quiet(w) && (this.touched || Math.abs(wrap(this.yaw - w.yaw)) < 0.2));
     B.stoop(r, dt, free);
-    if (free) B.reach(r);
+    B.reach(r);
     if (!this.touched && !this.off && B.u >= 1) {
       this.late += dt;
       if (!free || B.miss < THERE || this.late > LATE || this.run) this.hit(r);
