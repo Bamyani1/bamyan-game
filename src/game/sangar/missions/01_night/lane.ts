@@ -107,7 +107,8 @@ async function fight(m: Run, l: Lane) {
     heard = false,
     held = false,
     crept = false,
-    called = false;
+    called = false,
+    came = false;
   const sent = new Map<Man, number>();
   const blow = () => {
     if (struck) return;
@@ -139,6 +140,7 @@ async function fight(m: Run, l: Lane) {
     if (!more.length) return;
     soon(m, H.call, () => {
       if (!S.alive.some((k) => !l.behind.includes(k))) return;
+      came = true;
       m.warn(MEN_SAY.come);
       for (const k of more) k.s.rest(false);
       S.raise(P.position, null, 1e9);
@@ -247,7 +249,7 @@ async function fight(m: Run, l: Lane) {
     /* a man in his grip has let go of his torch */ for (const k of S.men) if (!k.n.caught) k.draw(glow);
     glow.end();
   });
-  /* who never heard of it stays in the street */ await m.until(() => !S.alive.some((k) => !l.behind.includes(k) || (called && !k.s.resting)));
+  /* who never heard of it stays in the street */ await m.until(() => !S.alive.some((k) => !l.behind.includes(k) || came));
   g.ui.meter(null);
   n.dog.heel();
 }
