@@ -676,7 +676,7 @@ export class Man implements Soldier {
         on && !this.resting && !this.way.length && !(this.spot && !this.out) && n.speed < 0.25 && hypot(this.velocity.x, this.velocity.z) < 0.25,
       was = this.knee,
       stood = this.stance;
-    this.knee = clamp(was + (this.crouch && still ? dt / 0.42 : -dt / 0.34), 0, 1);
+    this.knee = clamp(was + (this.crouch && still ? dt / 0.5 : -dt / 0.5), 0, 1);
     if (this.knee || was) r.kneel = soft(this.knee);
     this.stance += ((still && this.up && !this.crouch ? 0.55 : 0) - stood) * (1 - exp(-7 * dt));
     if (this.stance < 0.01) this.stance = 0;
@@ -696,7 +696,6 @@ export class Man implements Soldier {
     h.drawn = clamp(h.drawn + (back ? -dt : dt) / 0.35, 0, 1);
     h.up = !!this.up && !this.resting && this.loadT <= 0 && !this.toss;
     h.dir.copy(this.dir);
-    h.run = n.speed > 3 ? 1 : 0;
     h.pace = n.speed;
     h.phase = r.phase;
     h.wall = this.wall;
@@ -718,7 +717,7 @@ export class Man implements Soldier {
       for (const q of r.palms) q.w *= k;
     }
     /* he looks along the barrel, else to where he watches */ const at = this.up ?? this.looks;
-    if (!at) return;
+    if (!at) return h.glance(r);
     this.eyes(a);
     b.subVectors(at, a);
     const y = clamp(wrap(atan2(b.x, b.z) - n.yaw), -1.1, 1.1),
@@ -728,6 +727,7 @@ export class Man implements Soldier {
     this.head[1] += (p - 0.2 * this.k - this.head[1]) * k;
     /* the cheek to the stock */ r.lookYaw = this.head[0];
     r.lookPitch = this.head[1];
+    h.glance(r);
   }
   private head = [0, 0];
   /** s since the gun was last put in its place: seldom from afar */ private late = 0;

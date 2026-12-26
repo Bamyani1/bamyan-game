@@ -579,7 +579,7 @@ export class Mind {
     /* he may not shoot: up to him with his fists, and not so easily shaken off */ const bare = s.fire === 'hold',
       far = flat(s.position, k.at) + (bare ? 25 : 6);
     let room = bare ? 1.3 : 9;
-    this.say(bare ? 'seen' : 'cover_me');
+    this.say(bare ? 'seen' : 'cover_me', 0, bare ? k.at.clone() : undefined);
     yield* this.wait(FIRST, () => !on());
     this.spot = null;
     while (on()) {
