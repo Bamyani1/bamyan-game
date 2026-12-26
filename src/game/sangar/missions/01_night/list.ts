@@ -26,8 +26,8 @@ function paint(x: CanvasRenderingContext2D, w = W) {
   const top = 136,
     gap = 62;
   LIST.rows.forEach(([who, been], i) => {
-    const y = top + i * gap,
-      last = i === LIST.rows.length - 1;
+    const last = i === LIST.rows.length - 1,
+      y = top + i * gap + (last ? 26 : 0);
     x.fillStyle = 'rgba(30,22,16,.92)';
     x.font = `${last ? 800 : 700} ${last ? 40 : 30}px 'Alegreya Sans',sans-serif`;
     x.fillText(`${i + 1}. ${who}`, 40, y, 350);
@@ -42,11 +42,11 @@ function paint(x: CanvasRenderingContext2D, w = W) {
       x.stroke();
     }
     if (!last) return;
-    /* there and back, pressed hard */ x.lineWidth = 7;
+    /* one stroke of a pen, and half of one back */ x.lineWidth = 4.5;
     x.beginPath();
-    x.moveTo(34, y - 8);
-    x.bezierCurveTo(130, y - 22, 240, y - 2, 372, y - 18);
-    x.bezierCurveTo(300, y - 6, 160, y - 4, 60, y - 16);
+    x.moveTo(30, y - 6);
+    x.bezierCurveTo(130, y - 20, 240, y - 4, 384, y - 20);
+    x.lineTo(250, y - 9);
     x.stroke();
   });
   x.restore();
@@ -88,7 +88,7 @@ export class List {
       label: LIST.take,
       priority: 7,
       enabled: () => !!this.at && !this.read && !S.angry && g.player.state === 'foot',
-      run: () => this.show(),
+      run: () => void this.show().catch(() => {}),
     });
     m.after(() => g.interact.remove('list'), true);
   }
@@ -107,30 +107,26 @@ export class List {
     this.lies(DROPPED);
     const [what, how, nudge] = SAY.list;
     await m.use(what, how, () => this.at!, LIST.take, 2.2, undefined, { nudge });
-    this.show();
-    await m.wait(3.5);
+    await this.show();
   }
-  private show() {
+  private async show() {
     const { m } = this,
       g = m.g,
-      ui = document.getElementById('ui') ?? document.body,
-      e = el('div', 'pp-one', ui);
+      e = el('div', '', document.getElementById('ui') ?? document.body);
     this.read = true;
     this.o.visible = false;
-    e.style.cssText = 'position:absolute;right:7%;top:14%;width:41vh;filter:drop-shadow(0 1.2rem 1.6rem rgba(8,5,2,.7));transition:opacity .5s;transform:rotate(1.5deg)';
+    e.style.cssText =
+      'position:absolute;right:7%;top:14%;width:41vh;filter:drop-shadow(0 1.2rem 1.6rem rgba(8,5,2,.7));transition:opacity .5s;transform:rotate(1.5deg)';
     const c = canvas(W, H, paint);
     c.style.cssText = 'width:100%;display:block';
     e.append(c);
     const off = () => e.remove();
     m.after(off);
     g.audio.play('paper_take', { pos: V().copy(g.player.position) });
-    void (async () => {
-      await m.wait(1.4);
-      chat(m, LIST_SAY.mine, LIST_SAY.crossed);
-      await m.wait(5.6);
-      e.style.opacity = '0';
-      await m.wait(0.6);
-      off();
-    })().catch(off);
+    g.ui.hush();
+    await m.wait(1.2);
+    for (const l of [LIST_SAY.mine, LIST_SAY.crossed]) await m.guard(g.ui.say(l[0], l[1], l[2], l[3]));
+    e.style.opacity = '0';
+    void m.wait(0.6).then(off, off);
   }
 }
