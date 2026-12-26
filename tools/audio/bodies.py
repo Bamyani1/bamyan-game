@@ -10,6 +10,11 @@ def peak(y, g=1.0): w = n(.05); return y / (np.sqrt(np.convolve(y ** 2, np.ones(
 def bright(y, f, k): return y + k * flt(y, 'high', f, 1)
 
 
+def early(y, db=-28):
+    """Without the quiet before the first moment of the sound."""
+    w = n(.004); e = np.sqrt(np.convolve(y ** 2, np.ones(w) / w, 'same')); return y[max(0, int(np.argmax(e > e.max() * 10 ** (db / 20))) - n(.004)):]
+
+
 def swing_(k, t, before=.1, sec=.26, lo=110, hi=9000):
     """One swell near t, its loudest moment `before` seconds after its beginning."""
     x = np.pad(flt(flt(load(get(k), 1, max(0, t - .3), t + sec + .5), 'high', lo), 'low', hi), (n(before), 0)); m = np.sqrt(np.convolve(x ** 2, np.ones(n(.02)) / n(.02), 'same')); j = n(before) + n(min(t, .3)); c = j - n(.06) + int(np.argmax(m[j - n(.06):j + n(.22)]))
@@ -82,10 +87,27 @@ def block():
     put('block', [stack((0, cut('catch', t, .32, 70, g=.7, a=.001, b=.2)), (.002, cut('pads', PADS[i % 4], .26, 40, 900, g=.9, a=.0015, b=.2, rate=(1, .92, 1.07)[i % 3])), (.004, cut('pads', PADS[(i + 1) % 4], .1, 1500, g=.22, a=.001, b=.07))) for i, t in enumerate(CATCH)], -13.6, [], ceil=-1, kbps=80)
 def parry():
     """An open hand turns the blow aside: skin first, then the sleeve that slides past."""
-    put('parry', [stack((0, cut('slap', t, .16, 120, 18000, a=.0008, b=.1, rate=r)), (0, cut('pads', PADS[i % 4], .14, 60, 700, g=.34, a=.001, b=.1, rate=1.15)), (.015, cut('catch', CATCH[i], .26, 350, g=.16, a=.01, b=.18))) for i, (t, r) in enumerate(((.06, 1), (.97, 1), (1.89, 1), (2.85, 1), (4.08, 1), (4.98, 1), (6.53, 1), (8.09, 1), (2.85, .9)))], -13.9, [], ceil=-1, kbps=80)
+    put('parry', [stack((0, cut('slap', t, .16, 120, 18000, a=.0008, b=.1, rate=r)), (0, cut('pads', PADS[i % 4], .14, 60, 700, g=.34, a=.001, b=.1, rate=1.15)), (.015, cut('catch', CATCH[i], .26, 350, g=.16, a=.01, b=.18))) for i, (t, r) in enumerate(((.06, 1), (.97, 1), (1.89, 1), (2.85, 1), (4.08, 1), (4.98, 1), (6.53, 1), (8.09, 1), (2.85, .9)))], -13.9, [], ceil=-2.5, kbps=80)
 
 
-USED = dict(swing=('stick_a', 'stick_b', 'shirt'), cloth=('rustle',), cloth_big=('heavy_cloth', 'wild_cloth'), own_hand=('wall', 'slap', 'soil'), heart=('heartbeat',), foe_run=('paving_run', 'soil', 'rustle'), foe_run_soft=('path_run', 'soil', 'concrete_run', 'rustle'), breath_hard=('gasp',), own_haul=('jacket_b', 'heavy_cloth'), foe_step_soft=('dirt_road', 'soil', 'concrete', 'rustle'), own_drop=('jumps', 'land_b', 'land_c', 'paving_run', 'soil'), own_drop_wood=('jumps', 'land_b', 'land_c', 'wood_run', 'soil'), own_drop_soft=('jumps', 'land_b', 'land_c', 'boots', 'soil'), block=('catch', 'pads'), parry=('slap', 'pads', 'catch'), foe_step=('concrete', 'soil', 'rustle'))
+# ---------- the wolf Gorgak, and the dogs of the valley ----------
+def throat(k, a, b, r, lo, fa, fb): x = flt(load(get(k), 1, a, b + .1), 'high', lo); x = gate(x, 1, .06); y = np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)[:n((b - a) / r)]; return peak(fade(y, fa, fb))
+def deep(y, k): return y + k * mid(y, 80, 260)
+def wolf_growl(): put('wolf_growl', [bright(deep(throat('tug', a, b, r, 45, .08, .35), 2.2), 1300, 3) for a, b, r in ((.52, 1.55, .62), (1.74, 3.28, .66), (3.46, 4.86, .6), (5.04, 6.48, .66), (6.7, 8.42, .63))], -15.9, [], ceil=-2, kbps=80)
+def barks(k, L, r, sec): return [cut(k, t, sec, 70, a=.003, b=sec * .55, rate=r) for t in L]
+def wolf_bark(): put('wolf_bark', [bright(deep(y, 2.5), 3500, 1.5) for y in barks('bark_a', (.29, 1.42, 2.74, 4.05, 5.08, 5.98, 7.14, 7.64, 8.16), .74, .42)], -10.1, [], ceil=-1.5, kbps=80)
+def wolf_pant(): x = flt(load(get('panting'), 2, 2, 23.3), 'high', 130); x = np.stack([gate(x[:, c], 1.1, .05) for c in (0, 1)], 1); y = round_(even(x, 1.5, .6), 20.4, .6); save('wolf_pant', level(y.mean(1), -31.4, -3), loop=True, kbps=80)
+def dog():
+    """One dog of the valley: one bark, two, or a short row, and no second dog behind it."""
+    T = []
+    for a, b in ((2.42, 2.95), (3.12, 4.5), (4.73, 5.25), (5.91, 7.3), (7.62, 8.25), (8.46, 10.4), (13.73, 15.2), (18.42, 20.1), (9.84, 10.4)): x = early(gate(flt(load(get('bark_b'), 1, a, b), 'high', 90), 1.1, .05)); T.append(peak(fade(x, .006, .15)))
+    put('dog', T, -12.8, [], ceil=-1.5, kbps=80)
+def wolf_paws():
+    """A pad comes down on dry earth: soft, short, a little grit thrown behind it."""
+    G = pick(feet(get('soil'), 24, 38.6)[1], 12, .22); put('wolf_paws', [stack((0, cut('dirt_jog', t, .2, 80, a=.003, b=.13, rate=1.12)), (0, cut('pads', PADS[i % 4], .16, 50, 420, g=.6, a=.004, b=.11, rate=(1.2, 1.32, 1.1)[i % 3])), (.02, cut('soil', u, .18, 1200, g=.3, a=.006, b=.12))) for i, (t, (u, _)) in enumerate(zip((1.59, 2.93, 3.75, 4.63, 5.64, 6.47, 7.47, 7.91, 8.79, 9.62, 10.14, 12.18), G))], -25.1, [], ceil=-6, kbps=80)
+
+
+USED = dict(wolf_paws=('dirt_jog', 'pads', 'soil'), swing=('stick_a', 'stick_b', 'shirt'), cloth=('rustle',), cloth_big=('heavy_cloth', 'wild_cloth'), own_hand=('wall', 'slap', 'soil'), heart=('heartbeat',), foe_run=('paving_run', 'soil', 'rustle'), foe_run_soft=('path_run', 'soil', 'concrete_run', 'rustle'), breath_hard=('gasp',), own_haul=('jacket_b', 'heavy_cloth'), foe_step_soft=('dirt_road', 'soil', 'concrete', 'rustle'), own_drop=('jumps', 'land_b', 'land_c', 'paving_run', 'soil'), own_drop_wood=('jumps', 'land_b', 'land_c', 'wood_run', 'soil'), own_drop_soft=('jumps', 'land_b', 'land_c', 'boots', 'soil'), block=('catch', 'pads'), parry=('slap', 'pads', 'catch'), wolf_growl=('tug',), wolf_bark=('bark_a',), wolf_pant=('panting',), dog=('bark_b',), foe_step=('concrete', 'soil', 'rustle'))
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()

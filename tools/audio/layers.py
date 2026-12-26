@@ -286,11 +286,7 @@ def coins(): at('coins', -26, [('coin1', .32, .55), ('coin1', .8, 1.1), ('coin1'
 
 # ---------- the wolf ----------
 def wolf_howl(): at('wolf_howl', -21, [('wolfh', t, 4.7) for t in (1.15, 6.95, 12.4, 17.15)], -3, 80, lo=180, hi=12000, a=.05)
-def wolf_growl(): out('wolf_growl', [bit('growl3', t, d, 45, 8000, .9, a=.2, b=.7, lead=0, clean=1.1) for t, d in ((12.4, 2.5), (16.7, 2.3), (20.9, 2.4), (47.6, 2.4))], -23, ['growl3'], -4)
-def wolf_bark(): out('wolf_bark', [bit('big1', t, .42, 70, 11000, .84, a=.004, b=.2, lead=.02, clean=1) for t in (.18, 3.78, 4.38, 5.14, 7.92)], -19, ['big1'], -3)
 def wolf_yelp(): out('wolf_yelp', [bit('whim1', t, d, 250, 12000, .9, a=.01, b=.1, lead=.01, clean=1.1) for t, d in ((1.02, .36), (1.88, .28), (2.38, .4), (3.6, .3))], -21, ['whim1'], -4)
-def wolf_pant(): loop('wolf_pant', -29, 9, [('pant1', 5, 150, 6500, 1)], .8, flat=.5)
-def wolf_paws(): walk('wolf_paws', [('light', .2, 7, 10)], -31, .25, sec=.16, lo=110, hi=5000)
 
 
 

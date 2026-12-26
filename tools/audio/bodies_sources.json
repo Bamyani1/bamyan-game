@@ -173,5 +173,33 @@
   "link": "https://freesound.org/s/273409/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/273/273409_4181170-hq.mp3"
+ },
+ "tug": {
+  "title": "Rope tug with a dog",
+  "author": "Geekilee",
+  "link": "https://freesound.org/s/690708/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/690/690708_14527368-hq.mp3"
+ },
+ "bark_a": {
+  "title": "Dog bark",
+  "author": "rodrigocswm",
+  "link": "https://freesound.org/s/449490/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/449/449490_8667144-hq.mp3"
+ },
+ "bark_b": {
+  "title": "Barking - Solo 1",
+  "author": "unfa",
+  "link": "https://freesound.org/s/245114/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/245/245114_1038806-hq.mp3"
+ },
+ "panting": {
+  "title": "dog panting.wav",
+  "author": "keweldog",
+  "link": "https://freesound.org/s/181767/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/181/181767_3153523-hq.mp3"
  }
 }
