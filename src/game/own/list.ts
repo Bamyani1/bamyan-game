@@ -55,7 +55,7 @@ export const serviceCost = (look: string) => Math.max(20, Math.round((modelOf(lo
 /** Afghani for a wash. With less dirt than CLEAN passengers pay more. */ export const WASH = 20, CLEAN = 0.4;
 /** What can be added, and which vehicles it fits. The jeep has a bar from the factory, and a three-wheeler has nothing to fix one to. */
 export const KITS: { id: Kit; for: (l: string) => boolean; t: (l: string) => Pair; price: (l: string) => number; note: Pair }[] = [
-  { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? ['Saddlebags', 'خورجین'] : ['Stronger springs', 'فنرهای محکم‌تر']), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: ['It carries more bags now, and carries them better.', 'حالا زیادتر بوجی می‌برد، و بهتر می‌برد.'] },
+  { id: 'bags', for: () => true, t: (l) => (twoWheels(l) ? ['Saddlebags', 'خورجین'] : ['Stronger springs', 'فنرهای محکم‌تر']), price: (l) => Math.max(60, Math.round((modelOf(l).price * 0.06) / 10) * 10), note: ['Carries more bags, and carries them better.', 'حالا زیادتر بوجی می‌برد، و بهتر می‌برد.'] },
   { id: 'bar', for: (l) => l === 'wagon' || l === 'surf', t: () => ['Steel front bar', 'میله آهنی پیش روی'], price: (l) => Math.max(150, Math.round((modelOf(l).price * 0.05) / 10) * 10), note: ['A knock at the front does half the damage and leaves smaller dents.', 'تکر از پیش روی نیم آن خرابی می‌کند و جای تکر خردتر می‌ماند.'] },
 ];
 const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
@@ -65,6 +65,6 @@ const twoWheels = (l: string) => l === 'bicycle' || l === 'motorbike';
 export const EXTRAS: { id: Extra; name: string; dari: string; price: number; note: Pair }[] = [
   { id: 'cellar', name: 'Potato cellar', dari: 'زیرزمینی کچالو', price: 1200, note: ['Room for 40 bags. Potatoes are cheap in autumn and expensive in winter.', 'جای ۴۰ بوجی. کچالو در خزان ارزان است و در زمستان قیمت.'] },
   { id: 'hens', name: 'Five hens', dari: 'پنج مرغ', price: 400, note: ['Fresh eggs while you are out.', 'تا که بیرون استی، تخم تازه.'] },
-  { id: 'guest', name: 'Room for travellers', dari: 'اتاق مسافر', price: 900, note: ['Travellers sleep in the store room and pay you.', 'مسافرها در گدام خو می‌شوند و پیسه می‌دهند.'] },
+  { id: 'guest', name: 'Room for travellers', dari: 'اتاق مسافر', price: 900, note: ['Travellers sleep in the storeroom and pay you.', 'مسافرها در گدام خو می‌شوند و پیسه می‌دهند.'] },
 ];
 /** One round at home, in seconds that he plays: eggs and rent, and how much waits for him at most. */ export const ROUND = 600, EGGS = 3, RENT = 80, LIMIT = 5;

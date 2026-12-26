@@ -87,7 +87,7 @@ const near = (m: Run, p: { x: number; z: number }, r: number) => flat(m.g.player
 
 /** The two men at the gate, hand to hand. When the guns of this story know a fight without shots, it is theirs to do. */
 async function fight(m: Run, men: Guard[]) {
-  const n = night(m), g = m.g, P = g.player; let open = false; const start = () => { if (open) return; open = true; n.eyes.hot = 0; g.audio.music('chase'); chat(m, GATE.who); for (const q of men) if (!q.n.down) { q.n.act = null; letGo(q.n.rig); q.n.held = { o: q.gun, k: 'Spine2', off: SLUNG }; q.n.faceTo(null); q.n.setHostile(true, { damage: 9, aggro: 60 }); } };
+  const n = night(m), g = m.g, P = g.player; let open = false; const start = () => { if (open) return; open = true; n.eyes.hot = 0; g.audio.music('chase'); g.ui.hush(); chat(m, GATE.who); for (const q of men) if (!q.n.down) { q.n.act = null; letGo(q.n.rig); q.n.held = { o: q.gun, k: 'Spine2', off: SLUNG }; q.n.faceTo(null); q.n.setHostile(true, { damage: 9, aggro: 60 }); } };
   n.eyes.onFound = start; m.after(() => (n.eyes.onFound = () => {}), true); m.on('npc:hit', ({ npc }) => { if (men.some((q) => (q.n as unknown) === npc)) start(); });
   men.forEach((q, i) => { const id = 'knock' + i, off = () => g.interact.remove(id); g.interact.add({ id, pos: () => q.n.position, r: 1.8, label: LABEL.knock, priority: 6, enabled: () => !q.n.down && !q.n.hostile && P.state === 'foot' && Math.cos(q.n.yaw) * (P.position.z - q.n.position.z) + Math.sin(q.n.yaw) * (P.position.x - q.n.position.x) < 0.2, run: () => { void P.play('punch_r', { upper: true }); g.audio.play('thud', { pos: q.n.position }); q.n.struck(999, P.position, true); } }); m.after(off, true); });
   let dog: Guard | null = null, t = 0; await m.until((dt) => { const up = men.filter((q) => !q.n.down); if (!up.length) return true; if (up.length < men.length) start(); if (open) t += dt; if (open && !dog && t > (up.length > 1 ? 1.2 : 4.5)) { dog = up.length > 1 ? up.sort((a, b) => flat(b.n.position, P.position) - flat(a.n.position, P.position))[0] : up[0]; const q = dog; void n.dog.seize(q.n).then(() => n.dog.heel()); chat(m, GATE.dog); } return false; });
@@ -96,7 +96,7 @@ async function fight(m: Run, men: Guard[]) {
 
 const NIGHT: TaleMission = {
   id: 's01_night', ...MISSION, why: WHY, at: 'home', hour: 0.35, traffic: 0, ambient: 0, heat: false, kids: false, pay: 0, tale: 'sangar', city: 'bamyan', order: 1, needs: [], hint: HINT, heroes: ['jan'], brings: { wolf: 'away' },
-  keys: [[['Shift'], 'Run', ['L3']], [['C'], 'Creep', ['B']], [['E'], `Send ${'Gorgak'}, knock out from behind`, ['Y']], [['Left click'], 'Hit', ['X']], [['Right click'], 'Guard', ['LT']]],
+  keys: [[['Shift'], 'Run', ['L3']], [['C'], 'Crouch', ['B']], [['E'], `Send ${'Gorgak'}, knock out from behind`, ['Y']], [['Left click'], 'Hit', ['X']], [['Q'], 'Guard', ['LB']]],
   warm: async () => { const g = (window as unknown as { __game: Run['g'] }).__game; return [...samples(), glowSample(), ...(await fireSamples(g)), ...(await wolfKit(g))]; },
   steps: [
     { id: 'wake', back: async (m) => { m.put('home'); await begin(m, false); }, enter: async (m) => {

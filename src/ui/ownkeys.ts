@@ -5,7 +5,7 @@ import { twinOf } from './dari';
 import { el } from './index';
 /** A key is being chosen: the menu keeps its hands off. */ export const choosing = () => !!document.querySelector('.b-own .wait');
 export function ownKeys(s: HTMLElement, g: Game, redraw: () => void) {
-  const say = el('p', 'b-say', s), tell = (en: string, fa: string) => { say.textContent = en; if (g.settings.dari) el('span', 'two', say, fa); }; say.setAttribute('role', 'status'); tell('Pick a line, then press the key you want for it. Enter, Esc, the arrows and the numbers keep their work.', 'یک خط را انتخاب کن، باز دکمه دلخواهت را بزن. کار Enter، Esc، تیرها و نمبرها بدل نمی‌شود.');
+  const say = el('p', 'b-say', s), tell = (en: string, fa: string) => { say.textContent = en; if (g.settings.dari) el('span', 'two', say, fa); }; say.setAttribute('role', 'status'); tell('Pick a line, then press the key you want for it. Enter, Esc, the arrows and the numbers can\'t be changed.', 'یک خط را انتخاب کن، باز دکمه دلخواهت را بزن. کار Enter، Esc، تیرها و نمبرها بدل نمی‌شود.');
   const w = el('div', 'b-own', s), caps = new Map<string, HTMLElement>(), names = new Map<string, string>(); let stop: (() => void) | null = null; const fa = (c: string) => twinOf(MOVABLE.flatMap(([, l]) => l).find(([k]) => k === c)?.[1] ?? '').split('،')[0];
   const show = () => { for (const [c, k] of caps) { k.textContent = written(keyFor(c)); k.classList.toggle('new', keyFor(c) !== c); } };
   const wait = (std: string, b: HTMLElement) => {

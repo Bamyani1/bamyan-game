@@ -12,10 +12,10 @@ export interface Trait {
   /** running tires him so many times as fast as Jan Mohsen */ tires: number; /** time he needs for wires, engines and other machines, 1 is normal: see `haste` */ machine: number; /** repairs cars with his own hands, and they last twice as long when he drives */ mends: boolean;
 }
 export const TRAITS: Record<HeroId, Trait> = {
-  jan: { role: ['He knows every path', 'هر راه را بلد است'], can: [['Runs far before he gets tired', 'دور می‌دود و زود مانده نمی‌شود']], tires: 1, machine: 1, mends: false },
+  jan: { role: ['He knows every path', 'هر راه را بلد است'], can: [['Can run a long way before he gets tired', 'دور می‌دود و زود مانده نمی‌شود']], tires: 1, machine: 1, mends: false },
   latif: { role: ['Mechanic and driver', 'مستری و دریور'], can: [['Repairs a broken car himself', 'موتر خراب را خودش ترمیم می‌کند'], ['A car lasts twice as long when he drives', 'وقتی او می‌راند، موتر دو برابر دوام می‌کند'], ['Gets tired sooner when he runs', 'در دویدن زودتر مانده می‌شود']], tires: 1.8, machine: 0.5, mends: true },
   roya: { role: ['Planner and radio', 'نقشه‌کش و مخابره‌چی'], can: [['Hears what the enemy says on the radio', 'گپ دشمن را از مخابره می‌شنود'], ['One false order in every fight', 'در هر جنگ یک فرمان دروغ'], ['Only a pistol and few bullets', 'تنها یک تفنگچه و مرمی کم دارد']], tires: 1.3, machine: 1, mends: false },
-  ali: { role: ['Marksman', 'نشان‌زن'], can: [['A long rifle, and a calmer hand', 'تفنگ دوربین‌دار و دست آرام‌تر'], ['Men near his target lose heart', 'هر که نزدیک هدفش باشد، دلش می‌لرزد'], ['Sees where a guard walks next', 'می‌بیند پهره‌دار بعد کجا می‌رود']], tires: 1.2, machine: 1, mends: false },
+  ali: { role: ['Marksman', 'نشان‌زن'], can: [['A long rifle, and a calmer hand', 'تفنگ دوربین‌دار و دست آرام‌تر'], ['Men near his target lose heart', 'هر که نزدیک هدفش باشد، دلش می‌لرزد'], ['Sees where a guard will walk next', 'می‌بیند پهره‌دار بعد کجا می‌رود']], tires: 1.2, machine: 1, mends: false },
 };
 /** For work on wires, engines and machines in a mission: `await m.wait(4 * haste(m.data.hero))`. */
 export const haste = (hero: HeroId | undefined) => TRAITS[hero ?? 'jan'].machine;

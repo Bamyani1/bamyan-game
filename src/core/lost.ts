@@ -1,7 +1,7 @@
 /** The graphics chip can drop the game: a driver starts again, the computer wakes up, another page takes too much. Its pictures are gone then, and the page has let go of its own copies (`spare.ts`), so the game loads once more by itself and Continue puts Jan Mohsen back where he stood. */
 import type { Game } from './types';
 export interface Back { x: number; y: number; z: number; yaw: number; hour: number }
-const KEY = 'bamyan.back', AGAIN = 180000 /* ms: dropped a second time within this, the game does not load by itself any more */, READ = 3200;
+const KEY = 'bamyan.back', AGAIN = 180000 /* ms: dropped a second time within this, the game does not load by itself any more */, READ = 7000;
 interface Note { at: number; n: number; here: Back | null }
 const read = (): Note | null => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? 'null'); } catch { return null; } };
 /** Where he stood when the chip dropped the game; told once. */
@@ -24,6 +24,6 @@ export function watch(g: Game, ready: () => boolean) {
 function card(twice: boolean) {
   const c = document.createElement('div'); c.id = 'lost'; c.setAttribute('role', 'alert'); c.style.cssText = "position:fixed;inset:0;z-index:95;background:#14100c;color:#eadfc9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;padding:2rem;text-align:center;font:400 1.15rem/1.5 'Load Kufi',system-ui,sans-serif";
   const line = (t: string, css = '') => { const e = document.createElement('div'); e.textContent = t; e.style.cssText = css; c.append(e); };
-  line(twice ? 'The picture was lost again' : 'The picture was lost', 'font-weight:500;font-size:2rem;line-height:1.2'); line(twice ? 'Your progress is saved. Close other tabs, or choose a lower picture quality in the settings, then load the game again.' : 'The graphics chip dropped the game. Your progress is saved, and it loads again now.', 'max-width:36rem;color:#d8cdb5');
+  line(twice ? 'The picture was lost again' : 'The picture was lost', 'font-weight:500;font-size:2rem;line-height:1.2'); line(twice ? 'Your progress is saved. Close other tabs, or choose a lower picture quality in the settings, then load the game again.' : 'The graphics chip dropped the game. Your progress is saved, and it\'s loading again now.', 'max-width:36rem;color:#d8cdb5');
   if (twice) { const b = document.createElement('button'); b.textContent = 'Load again'; b.style.cssText = 'margin-top:.6rem;padding:.6rem 1.2rem;border:0;background:#eadfc9;color:#1a1411;font:inherit;cursor:pointer'; b.onclick = () => location.reload(); c.append(b); document.body.append(c); b.focus(); } else document.body.append(c);
 }
