@@ -59,16 +59,12 @@ export const CAR = { x: 73.2, z: -212.4, yaw: -1.46 },
     { x: 69.9, z: -210.4 },
     { x: 95.4, z: -219 },
   ];
-/** Walls of sandbags: x, z, yaw, bags long. At the checkpoint, on the way, and round the post. */
+/** Walls of sandbags: x, z, yaw, bags long. At the checkpoint and on the way; those of the post belong to its cover. */
 const BAGS: [number, number, number, number][] = [
   [96.5, -219.6, 1.5, 4],
   [95.5, -208.6, 1.62, 3],
   [139, -222.6, 1.45, 4],
   [206, -223.4, 1.5, 4],
-  [229, -231.6, 1.35, 4],
-  [245.4, -233.2, 1.45, 5],
-  [259.6, -232.4, 1.45, 5],
-  [250.6, -230.9, 0.02, 4],
 ];
 const POLE = { x: 97.6, z: -219.4, yaw: -Math.PI / 2 + 0.05, l: 4.5 };
 type Way = { x: number; z: number; wait?: number; yaw?: number }[];
@@ -437,7 +433,10 @@ export class Night {
   }
   private warm(dt: number) {
     const h = this.heat;
-    if (this.fight) return;
+    if (this.fight) {
+      /* the post has its own rules */ for (const k of Object.keys(this.rules)) delete this.rules[k as keyof Rules];
+      return;
+    }
     h.t = this.squad.angry && this.squad.alive.some((q) => q.sees) ? Math.min(9, h.t + dt) : Math.max(0, h.t - dt * 3);
     const i = HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0);
     if (i === h.i) return;
@@ -473,26 +472,8 @@ export class Night {
     d.at = d.i < 2 && flat(p, DARK[d.i]) < 2.2;
     d.open = d.at && (d.i ? q!.free(DARK[1], { x: 108, z: -221 }) : h.now({ x: 75.5, z: -212.3 }, { x: 88, z: -216.5 }));
   }
-  /** They all come: four men, and two more for every pickup that still runs. */
-  wake(p: V3) {
-    this.fight = this.lights.over = true;
-    for (const k of Object.keys(this.rules)) delete this.rules[k as keyof Rules];
-    const S = this.squad,
-      all = 4 + 2 * this.lights.live.length,
-      more = Math.max(0, all - S.alive.length),
-      free = DOORS.map((d) => ({ x: d[0], z: d[1] })).filter((d) => flat(d, this.m.g.player.position) > 30);
-    for (let i = 0; i < more; i++) {
-      const d = free[i % free.length],
-        late = i < Math.ceil(more / 2) ? 0 : 1;
-      this.later.push({ t: late * 16 + i * 0.7, d });
-    }
-    S.rally(p);
-    this.total = S.alive.length + more;
-  }
-  total = 0;
-  private later: { t: number; d: { x: number; z: number } }[] = [];
   get left() {
-    return this.squad.alive.length + this.later.length;
+    return this.squad.alive.length;
   }
   roll(from: [number, number] = [436, -262]) {
     if (this.truck) return this.truck;
@@ -505,16 +486,8 @@ export class Night {
     this.onTruck();
     return t;
   }
-  /** Where the gun truck will stop: fixed when he takes the bottle, so that he can set his trap. */
+  /** Where the gun truck will stop, once the fight has said it. */
   trap: { x: number; z: number } | null = null;
-  private plan() {
-    const g = this.m.g,
-      p = (this.trap = stopFor(g, this.squad.known)),
-      at = V(p.x, g.world.floorAt(p.x, p.z), p.z);
-    g.ui.mark({ id: 'trap', pos: () => at, kind: 'objective', label: DO.here, near: 200 });
-    this.m.after(() => g.ui.unmark('trap'));
-    g.ui.toast(...NOTE.trap);
-  }
   dismiss(now = false) {
     const t = this.truck;
     this.lost = 0;
@@ -558,7 +531,6 @@ export class Night {
       if (this.bottle.held !== this.held) {
         this.held = this.bottle.held;
         this.rifle.sling(this.held);
-        if (this.held && this.fight && !this.truck && !this.trap) this.plan();
       }
     }
     const guns = combat(g).guns;
@@ -581,11 +553,6 @@ export class Night {
           this.dismiss();
           g.ui.toast(...NOTE.leaves);
         }
-      }
-      for (const l of this.later) l.t -= dt;
-      for (const l of this.later.filter((q) => q.t <= 0)) {
-        this.later.splice(this.later.indexOf(l), 1);
-        this.squad.add([l.d]);
       }
     }
     if (!this.fight) {
