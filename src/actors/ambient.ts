@@ -544,7 +544,10 @@ export class Ambient {
       // The street is full at once: first everybody gets a place along the road, then the usual births keep it so. The camera needs a moment to arrive.
       if (this.fill > 0 && free && shop > 7) {
         if (this.fill < this.full - 0.1) {
-          this.plan ??= this.line(P);
+          if (!this.plan) {
+            this.plan = this.line(P);
+            /* open shops have their keepers before anybody walks by */ if (!this.day.late()) for (let i = 0; i < 6 && this.souls.length < this.want; i++) this.keeper(P.x, P.z, () => true);
+          }
           for (let i = 0; i < 24 && this.plan.length && this.souls.length < this.want; i++) this.birth(P, 1, this.plan.shift());
         }
       } else {

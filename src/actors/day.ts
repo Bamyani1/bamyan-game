@@ -482,7 +482,7 @@ export class Day {
       n = (f: (s: Soul) => boolean) => A.souls.filter(f).length;
     const school = this.amb.folk.week.school && ((h > 6.6 && h < 8.3) || (h > 11.7 && h < 13.1));
     if (school && h < 8.1 && roll > 0.6 && this.leaves(x, z)) return true;
-    if (school && roll < 0.42 && n((s) => !!s.goal) < 14) {
+    if (school && roll < 0.42 && n((s) => !!s.goal) < 7) {
       const girls = R() < 0.4,
         to = SCHOOLS.filter((q) => q.girls === girls).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
       if (!to) return false;
