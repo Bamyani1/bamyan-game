@@ -1,13 +1,12 @@
 import type * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
-import { outOf, took } from '../../../../core/read';
 import type { Step } from '../../../run';
 import { face, two } from '../../../story';
-import { COUNT, K } from '../../words';
+import { K } from '../../words';
 import { begin, night, say } from './common';
 import { POST } from './place';
 import { book } from './post';
-import { AFTER, LAMPS_OUT } from './words';
+import { AFTER } from './words';
 export const quiet: Step = {
   id: 'quiet',
   back: (m) => {
@@ -61,17 +60,8 @@ export const quiet: Step = {
       say(AFTER.scratch),
       say(AFTER.late, { cam: c.a }),
       say(AFTER.alive, { cam: c.b }),
-      say(AFTER.road),
-      say(AFTER.every, { cam: c.a }),
       say(AFTER.who, { cam: d.b }),
       say(AFTER.wolf, { cam: d.a }),
     ]);
-    n.busy = true;
-    const k2 = n.keep;
-    m.facts = [
-      [COUNT.time, took(n.time)],
-      [LAMPS_OUT, outOf(k2.cut?.length ?? 0, 3)],
-      [COUNT.hit, outOf(k2.hits ?? 0, k2.shots ?? 0)],
-    ];
   },
 };

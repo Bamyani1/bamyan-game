@@ -28,13 +28,12 @@ async function cover(m: Run) {
         fov: 46,
         dur: 8,
       };
-    await m.scene([say(FLOCK.voices, { cam: () => m.shot(() => P.position, P.yaw, { az: -0.5, d: 2.4, h: 1.6, fov: 40 }) }), say(FLOCK.idea, { cam: eye })]);
+    await m.scene([{ cam: eye, secs: 3.5 }]);
   }
   const men = d.hunters([
     { x: COME[0][0], z: COME[0][1], yaw: -1.2 },
     { x: COME[0][0] + 1.6, z: COME[0][1] + 1.4, yaw: -1.2 },
   ]);
-  chat(m, FLOCK.how);
   goal(m, 'behind');
   m.tip = LOST[1];
   g.audio.music('tense');
@@ -95,12 +94,7 @@ async function cover(m: Run) {
       }
     }
     g.ui.meter(count(c, all), c, all);
-    const seen = STRIP.find((s, i) => t.covered(i) < 1 && men.some((q) => flat(q.position, s) < 4)),
-      gap = min(...STRIP.filter((_, i) => t.covered(i) < 1).map((s) => flat(men[0].position, s)));
-    if (gap < 45 && told < 2) {
-      told = 2;
-      chat(m, FLOCK.close);
-    }
+    const seen = STRIP.find((s, i) => t.covered(i) < 1 && men.some((q) => flat(q.position, s) < 4));
     if (seen) {
       m.fail(...LOST);
     }
@@ -144,16 +138,16 @@ async function asked(m: Run) {
     say(TALK.end, { cam: all, do: () => void a.play('point') }),
     say(TALK.you, { cam: them }),
     say(TALK.no, { cam: him }),
-    say(TALK.caves, { cam: them }),
-    say(TALK.crates, {
+    {
+      cam: them,
+      secs: 3,
       do: () => {
         a.faceTo(null);
         b.faceTo(null);
         void a.walkTo(A.x + 6, A.z - 16);
         void b.walkTo(B.x + 7, B.z - 15);
       },
-    }),
-    say(TALK.first, { cam: him }),
+    },
   ]);
   m.still();
   await m.guard(g.ui.fade(1, 0.6));

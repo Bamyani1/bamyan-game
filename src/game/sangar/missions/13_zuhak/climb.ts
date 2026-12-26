@@ -146,7 +146,7 @@ export class Ascent {
       if (r < 40) S.rouse(p, r);
     };
     this.lights = new Lights(m);
-    this.orders = new Orders(m, this.noise, S, this.lights, () => null);
+    this.orders = new Orders(m, S, this.lights, () => null);
     this.glow = new Glow(g);
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
@@ -190,7 +190,7 @@ export class Ascent {
       free = P.state === 'foot' && !g.ui.blocking;
     this.noise.update(dt);
     this.rest = Math.max(0, this.rest - dt);
-    /* the two arm signs of the bazaar mean nothing here */ O.cool.noise = O.cool.dark = 99;
+    /* the arm sign of the bazaar means nothing here */ O.cool.dark = 99;
     if (free && g.input.pressed('Digit1')) this.send();
     O.update(dt, free);
     S.gloom = 0.8;
