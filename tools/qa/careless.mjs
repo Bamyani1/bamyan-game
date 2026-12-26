@@ -233,6 +233,7 @@ async function careless(o) {
     kill = null;
     act = null;
     crumbs.length = 0;
+    /* a new try counts from its beginning */ if (S) S.still = 0;
     if (S && !meant) {
       S.lost++;
       if (S.lost >= 2) calm = true;
