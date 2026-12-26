@@ -122,8 +122,6 @@ def reel():
     g = R(31); L = 2.4; y = np.zeros((n(L), 2)); p = [cut('reel', a, b, 300, 6500, rate=.72) for a, b in ((.6, 1.12), (3.6, 4.0), (5.1, 5.58), (2.62, 3.0))]; w = n(.2)
     for i in range(24): x = p[g.integers(4)]; s = g.integers(0, len(x) - w); add(y, x[s:s + w] / (x[s:s + w].std() + 1e-9) * np.hanning(w), i * n(L) / 24)
     y = y[:, 0]; t = np.arange(len(y)) / SR; save('reel', level(y * (.7 + .3 * np.cos(2 * np.pi * 27 * t / L)), -29), loop=True)
-def string_snap():
-    g = R(33); pack('string_snap', [mix(.4, (burst(g, .05, 1500, 9000, .004), 0, .8), (unit(cut('band', a, a + .22, 220, 8000, den=1.4, rate=1.5)), .002, .9), (unit(filt(g.standard_normal(n(.2)), 'band', [900, 3500], 1) * np.sin(np.linspace(0, np.pi, n(.2))) ** 2), .03, .12)) for a in (9.86, 17.11, 30.8)], -25)
 
 
 # ---------- porter and minivan ----------
@@ -163,7 +161,7 @@ def pigeons_up():
     pack('pigeons_up', out, -22)
 
 
-ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, handcart, sewing, broom, clap, snips, sheet, pigeons_up]
+ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, load_up, load_down, handcart, sewing, broom, clap, snips, sheet, pigeons_up]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY: NOW[0] = f.__name__; f()
 

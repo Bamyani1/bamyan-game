@@ -356,6 +356,20 @@ def generator():
 
 def shutter(): put('shutter', [cut('slr', t, .42, 170, a=.001, b=.2) for t in (.9, 3.866, 6.1, 10.91, 15.36, 16.06, 18.807, 19.795)], -12.3, [], ceil=-1.2, kbps=80)
 
+def paddle(): put('paddle', [bare('oars', t, .75, 80, a=.004, b=.4, q=.7) for t in (9.03, 17.4, 19.38, 21.9, 25.68, 29.35, 30.35, 32.65, 33.6, 36.37, 38.35, 40.15, 41.54, 41.93, 44.17, 45.15)], -17.8, [], ceil=-3, kbps=80)
+
+def boat_bump():
+    """Oar and hull knock together, heard from inside a wooden boat."""
+    put('boat_bump', [bare('rowboat', t, .55, 60, a=.001, b=.35, q=.8) for t in (18.151, 18.968, 23.1, 25.568, 32.74, 35.359, 38.561, 45.643, 47.771)], -15.6, [], ceil=-2, kbps=80)
+
+def line_ring():
+    """An old desk telephone rings once and its bells die away."""
+    x = flt(load(get('bell_w48'), 1), 'high', 250); x = x - .4 * flt(x, 'high', 5000, 1); e = edge(x, .02); put('line_ring', [fade(x[max(0, e - n(.002)):][:n(3.1)], .002, 1.9)], -15.7, [], ceil=-3, kbps=112)
+
+def stamp(): put('stamp', [cut('stamp_a', .488, .45, 50, a=.001, b=.25), cut('stamp_b', 4.57, .6, 50, a=.001, b=.35), *(cut('stamp_c', t, .62, 60, a=.001, b=.25) for t in (1.0, 3.038, 3.818, 4.462))], -13.1, [], ceil=-1.5, kbps=80)
+
+def string_snap(): put('string_snap', [cut('strings', t, .42, 90, a=.0008, b=.3) for t in (6.528, 11.572, 13.921, 24.368, 30.249, 33.487)], -16.1, [], ceil=-1.5, kbps=80)
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -423,7 +437,12 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'plane_low': ('cessna_idle',),
         'plane': ('cessna_out',),
         'generator': ('genset',),
-        'shutter': ('slr',)}
+        'shutter': ('slr',),
+        'paddle': ('oars',),
+        'boat_bump': ('rowboat',),
+        'line_ring': ('bell_w48',),
+        'stamp': ('stamp_a', 'stamp_b', 'stamp_c'),
+        'string_snap': ('strings',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
