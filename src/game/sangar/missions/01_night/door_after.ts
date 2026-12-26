@@ -407,7 +407,7 @@ async function talk(m: Run, l: Person, title: Title, two: Both) {
           const c = from({ ...p, yaw: HIS.yaw + e }, 1.65, 0);
           return off(P.position, p, c) > 0.45;
         });
-      return m.shot(() => p, HIS.yaw, { az: side ?? 1.1, d: 1.65, h: 0.85, look: 0.64, fov: 38, push: 0.2, dur: 7 });
+      return m.shot(() => p, HIS.yaw, { az: side ?? 1.1, d: 1.65, h: 0.8, look: 0.56, fov: 40, push: 0.2, dur: 7 });
     },
     /* when he walks off, the next line waits for him */ live = async (...l1: Parameters<Run['scene']>[0]) => {
       for (const b of l1) {

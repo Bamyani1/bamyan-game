@@ -143,7 +143,12 @@ async function opens(m: Run, c: Cast) {
     c.glow = k;
     time += dt;
   });
-  night(m).growl(V(d.x, c.house.y + 1, d.z));
+  /* Gorgak goes to Jan's side that is away from the men, so that he hides none of them */ const y = facing(P.position, d),
+    beside = [1, -1].map((e) => ({ x: P.position.x + Math.cos(y) * e * 1.3, z: P.position.z - Math.sin(y) * e * 1.3 })),
+    mid = from(d, 2.3, 1.6),
+    [bx] = beside.sort((p, q) => flat(q, mid) - flat(p, mid));
+  void night(m).dog.stay(bx.x, bx.z, y, 'stand');
+  soon(m, 1.6, () => night(m).growl(V(d.x, c.house.y + 1, d.z)));
   /* whoever shoots at the door is struck before he can shoot again */ m.after(
     combat(g).onNoise((_, _loud, by) => {
       if (by === combat(g).me) now = true;
@@ -312,15 +317,15 @@ async function struck(m: Run, c: Cast) {
       const y = facing(P.position, qa.position),
         r = P.position,
         spot = (f: number, l: number, h: number) => V(r.x + Math.sin(y) * f + Math.cos(y) * l, r.y + h, r.z + Math.cos(y) * f - Math.sin(y) * l);
-      lies.copy(spot(0.78, -0.12, 0));
+      lies.copy(spot(0.86, -0.08, 0));
       lies.y = g.world.floorAt(lies.x, lies.z);
-      /* from beside his hands, over the ground, to the boots of the other */ const s =
-        [0.5, -0.62, 0.8, -0.9].find((q) => free(spot(0.3, q, 0.36), spot(1.6, 0, 0.2), 0, qa)) ?? 0.5;
+      /* from the boots of the other back to his face: it rolls in below and stops before his hand */ const far = Math.min(2.15, flat(r, qa.position) - 0.35),
+        s = [0.3, -0.3, 0.65, -0.65, 1, -1].find((q) => free(spot(far, q, 0.32), spot(0.6, 0, 0.45), 0)) ?? 0.3;
       return {
-        from: spot(0.1, s, 0.4).toArray(),
-        to: spot(0.2, s * 0.9, 0.34).toArray(),
-        look: spot(1.25, 0, 0.1).toArray(),
-        fov: 46,
+        from: spot(far, s, 0.34).toArray(),
+        to: spot(far - 0.4, s * 0.8, 0.3).toArray(),
+        look: spot(0.7, 0, 0.27).toArray(),
+        fov: 40,
         dur: 5.2,
         ease: 'linear',
       };
