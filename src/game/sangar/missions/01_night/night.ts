@@ -12,11 +12,12 @@ import { aim0, hold, letGo, worn } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
 import { flat, V } from '../../noise';
+import { Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
 import { THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
-import { COLUMN, FIRES, TRUCK } from './place';
+import { CLOTH, COLUMN, FIRES, TRUCK } from './place';
 import { type Pair } from '../../../../core/read';
 import type { Said } from '../../../run';
 import { NOTE } from './words';
@@ -70,12 +71,11 @@ export class Night {
   column: Vehicle[] = [];
   lamp: Light | null = null;
   busy = false;
-  private hp = 100;
-  private calm = 0;
   private boom = 6;
   private heat = 0;
   private told = false;
   roofs: Flame[] = [];
+  /** wounds stay tonight */ mend: Mend;
   constructor(public m: Run) {
     const g = m.g;
     void g.audio.prepare?.('guns');
@@ -88,6 +88,8 @@ export class Night {
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
     this.folk = new Panic(m);
+    this.mend = new Mend(m);
+    for (const p of CLOTH) this.mend.lay(p);
     m.each((dt) => this.update(dt), true);
     m.after(() => {
       this.fires.clear();
@@ -276,10 +278,6 @@ export class Night {
         }
       }
     } else this.heat = 0;
-    if (P.health < this.hp - 0.5) this.calm = 0;
-    else this.calm += dt;
-    if (this.calm > 3 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(12 * dt);
-    this.hp = P.health;
     for (const v of [...this.column])
       if (v.position.x > -10) {
         this.column.splice(this.column.indexOf(v), 1);

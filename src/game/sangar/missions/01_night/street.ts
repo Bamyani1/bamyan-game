@@ -94,6 +94,7 @@ async function taken(m: Run, k: Kaka) {
   const [what, how, nudge] = SAY.rifle;
   await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'take', on: k.held });
   k.give();
+  /* the cloth it was wrapped in */ night(m).mend.add();
   had = g.time;
   g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 });
   soon(m, 0.6, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
