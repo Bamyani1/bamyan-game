@@ -251,7 +251,6 @@ def loop(name, lu, L, parts, xf=1.5, kbps=64, flat=.7, wide=None):
     save(name, level(np.stack([side(0), side(wide)], 1) if wide else side(0), lu, -3), loop=True, kbps=kbps); use(name, *[p[0] for p in parts])
 
 
-def steam(): loop('steam', -29, 2.2, [('steam1', 13.8, 900, 11000, 1)], .5, flat=.9)
 def plane(): loop('plane', -26, 14, [('cess2', 14, 60, 4500, 1)], 2)
 def eng_single_2(): real.motor('eng_single_2', 'moto8', 10.2, 15.3, 88, 5280, -20, -22, hi=6000, L=2.4)
 def eng_buggy_0(): real.motor('eng_buggy_0', 'caridle', 2.5, 13.5, 28.95, 870, -20, -21, hi=13000)

@@ -318,6 +318,24 @@ def skid_dirt():
     A = piece('dirt_slide', 1.15, 3.35, 60, win=.35, flat=.75); B = piece('stone_stop', .2, .82, 60, win=.3); C = flt(piece('dirt_slide', 1.0, 3.3, 60, win=.35, flat=.75), 'high', 70); z = lambda x, r: np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
     x = chain([A, B, z(C[n(.3):n(1.6)], .92), z(B, 1.08), z(A[n(.5):], 1.07)], .22); save('skid_dirt', level(even(x[:, None], .5, .6)[:, 0], -21, -3), loop=True, kbps=96)
 
+def hits(name, k, at, sec, lu, lo=55, up=0, g=1.0, b=.12): T = [cut(k, t - .012, sec, lo, 16000, a=.001, b=b) for t in at]; put(name, [x + up * flt(x, 'high', 1800, 1) for x in T], lu, [], ceil=-2, kbps=80)
+
+def ball_kick(): hits('ball_kick', 'football', (.985, 2.242, 3.943, 5.15, 6.492, 9.505, 11.017, 17.532, 24.701, 25.903, 30.029, 32.543), .3, -16, up=.7)
+
+def ball_shot(): hits('ball_shot', 'football', (8.084, 19.004, 20.53, 22.137, 27.41, 28.777), .36, -11, up=1.2, b=.16)
+
+def ball_bounce():
+    """Light touches of the same ball."""
+    hits('ball_bounce', 'football', (12.274, 13.032, 13.925, 14.699, 15.482, 16.305, 23.534), .26, -17)
+
+def ball_wall(): hits('ball_wall', 'ball_hall', (1.255, 1.61, 1.86, 2.119, 2.638, 3.132), .21, -14.1, 110, .8, b=.1)
+
+def steam():
+    """A valve blows off. The middle can go on without end; played once, it opens and dies away as it did."""
+    f = lambda a, b: (lambda x: x - .55 * flt(x, 'high', 4500, 1))(flt(load(get('valve'), 1, a, b), 'high', 250)); on, x = f(6.22, 7.5), f(9.5, 17.3); x /= rms(x, .2, 1); on *= .8 / rms(on, .9, 1.2); a, L, k = n(.8), n(4.6), n(.35); w = np.sin(np.linspace(0, np.pi / 2, k))
+    q = [flt(x, 'low', 1500), flt(x, 'band', (1500, 4000), 1), flt(x, 'high', 4000)]; m = sum(even(v[:, None], .4, 1)[:, 0] for v in q); m *= .9 / rms(m, .3, 5); y = m[:a + L].copy(); y[-k:] = y[-k:] * w[::-1] + m[a - k:a] * w; z = x[a + L:a + L + n(1.9)] * .9 / rms(x[a + L:], 0, .3); z[:k] = z[:k] * w + m[a:a + k] * w[::-1]; j = len(on) - k; y = np.concatenate([y, z]); o = np.zeros(j + len(y)); o[:len(on)] = on * np.concatenate([np.ones(j), w[::-1]]); y[:k] *= w; o[j:] += y
+    save('steam', level(fade(o, .003, 1.5), -29, -3), kbps=112); INDEX['steam']['loop'] = [round((j + a) / SR, 5), 4.6]
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -372,7 +390,12 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'plane_in': ('cessna_in',),
         'radio_on': ('talk_a', 'talk_b', 'talk_c', 'talk_d'),
         'radio_off': ('talk_a', 'talk_b', 'talk_c', 'talk_d'),
-        'skid_dirt': ('dirt_slide', 'stone_stop')}
+        'skid_dirt': ('dirt_slide', 'stone_stop'),
+        'ball_kick': ('football',),
+        'ball_shot': ('football',),
+        'ball_bounce': ('football',),
+        'ball_wall': ('ball_hall',),
+        'steam': ('valve',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
