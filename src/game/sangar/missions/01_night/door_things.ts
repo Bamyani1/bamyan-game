@@ -55,19 +55,25 @@ export const marbleOf = () => mesh(new THREE.SphereGeometry(SIZE, 20, 14), glass
 export const SCARF = 0xc0483a;
 /** His scarf where it fell: a long cloth in folds, about 0.6 m across, lying on the ground at y 0. */
 export function scarfOf() {
-  const L = 1.5,
-    B = 0.3,
-    geo = new THREE.PlaneGeometry(B, L, 14, 90),
+  const L = 1.7,
+    B = 0.4,
+    geo = new THREE.PlaneGeometry(B, L, 28, 120),
     p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const u = p.getY(i) / L + 0.5,
       v = p.getX(i) / B,
-      /* it lies in one loose loop */ a = u * 5.2 - 0.6,
-      r = 0.17 + 0.06 * Math.sin(u * 7),
-      w = v * B * (0.62 + 0.22 * Math.sin(u * 11 + 1)),
-      fold = 0.5 + 0.5 * Math.sin(v * 15 + u * 9),
-      over = Math.max(0, u - 0.82) * 0.12;
-    p.setXYZ(i, Math.cos(a) * (r + w) + (u - 0.5) * 0.12, 0.006 + 0.028 * fold * (1 - 1.6 * v * v) + over, Math.sin(a) * (r + w));
+      /* one loose loop, its end over its beginning */ a = u * 6.6 - 0.9,
+      r = 0.15 + 0.05 * Math.sin(u * 8 + 0.6) + 0.06 * u,
+      w = v * B * (0.55 + 0.2 * Math.sin(u * 13 + 1) + 0.1 * Math.sin(u * 29)),
+      fold = 0.5 + 0.5 * Math.sin(v * 19 + Math.sin(u * 11) * 1.6 + u * 6),
+      crease = 0.5 + 0.5 * Math.sin(u * 47 + v * 5),
+      over = 0.035 * THREE.MathUtils.smoothstep(u, 0.72, 0.86);
+    p.setXYZ(
+      i,
+      Math.cos(a) * (r + w) + (u - 0.5) * 0.16,
+      0.012 + (0.032 * fold + 0.012 * crease) * (1 - 2.6 * v * v) + over,
+      Math.sin(a) * (r + w) * 0.85 + 0.012 * crease,
+    );
   }
   geo.computeVertexNormals();
   return mesh(geo, cloth());
