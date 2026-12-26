@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types';
+import { wider } from './look/build';
 import { character, dyed, type CharDef, type MeshDef } from './rig';
 /** What the hero wears: one thing for each part of the body, by the ids below. */
 export interface Wear {
@@ -29,33 +30,6 @@ const SCARF: Record<string, number | undefined> = { check: undefined, wine: 0x9c
 /** The beige of his own clothes, for a body from another file. */
 const BEIGE = 0xcfc6a8;
 const nameOf = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name;
-/** His scarf is sewn to lie on his own waistcoat. The other coats have a thicker collar: at the nape it moves out over it. */
-function wider(m: MeshDef): MeshDef {
-  const bd = m.geo.attributes.aBd,
-    p = m.geo.attributes.position;
-  if (!bd || !/_cowl/.test(nameOf(m))) return m;
-  const step = (x: number) => {
-      const t = Math.min(1, Math.max(0, x));
-      return t * t * (3 - 2 * t);
-    },
-    to = new Float32Array(p.count * 3);
-  let hi = 0,
-    lo = 0;
-  for (let i = 0; i < p.count; i++) {
-    if (p.getY(i) > p.getY(hi)) hi = i;
-    if (p.getY(i) < p.getY(lo)) lo = i;
-  }
-  const u = (p.getY(hi) - p.getY(lo)) / (bd.getY(hi) - bd.getY(lo));
-  for (let i = 0; i < p.count; i++) {
-    const k = step((bd.getY(i) - 1.3) / 0.08) * step((0.06 - bd.getZ(i)) / 0.1) * u;
-    to[i * 3] = p.getX(i) + Math.sign(bd.getX(i)) * step(Math.abs(bd.getX(i)) / 0.06) * 0.012 * k;
-    to[i * 3 + 1] = p.getY(i) + 0.014 * k;
-    to[i * 3 + 2] = p.getZ(i) - 0.034 * k;
-  }
-  const geo = m.geo.clone();
-  geo.setAttribute('position', new THREE.BufferAttribute(to, 3));
-  return { ...m, geo, mid: undefined };
-}
 const made = new Map<string, Promise<CharDef>>();
 /** The hero's head on the clothes of `w`. Same skeleton everywhere, so the parts only need the right bone numbers. */
 export function outfit(g: Game, w: Wear): Promise<CharDef> {

@@ -13,8 +13,10 @@ import { LIST, LIST_SAY, PATROL_SAY, SAY } from './patrol_words';
 const DROPPED = { x: -65.5, z: -183.8 };
 const W = 480,
   H = 692;
+/** The ink of the pen that crossed out his name. */
+export const PEN = '#2b3f9a';
 /** Printed names, a tick behind those they have been to; and at the very bottom his own, crossed out by hand in another ink. */
-function paint(x: CanvasRenderingContext2D, w = W) {
+export function paint(x: CanvasRenderingContext2D, w = W) {
   const f = w / W;
   x.save();
   x.scale(f, f);
@@ -31,7 +33,7 @@ function paint(x: CanvasRenderingContext2D, w = W) {
     x.fillStyle = 'rgba(30,22,16,.92)';
     x.font = `${last ? 800 : 700} ${last ? 40 : 30}px 'Alegreya Sans',sans-serif`;
     x.fillText(`${i + 1}. ${who}`, 40, y, 350);
-    x.strokeStyle = '#2b3f9a';
+    x.strokeStyle = PEN;
     x.lineCap = x.lineJoin = 'round';
     if (been) {
       x.lineWidth = 5;

@@ -301,7 +301,7 @@ const lookOf = (model: string, k: number, has: Record<string, unknown>): Look =>
     l.m
       .replace('~', '')
       .split('+')
-      .every((f) => has[f])
+      .every((f) => has[f.split(':')[0]])
     ? l
     : { m: model, shirt: c, legs: c, over: c, hat: c, wrap: c };
 };
@@ -542,7 +542,8 @@ export interface Ctx {
 }
 type Fight = 'idle' | 'chase' | 'circle' | 'close' | 'windup' | 'recover';
 /** the fast part of an enemy's blow, seconds before it lands */ const SNAP = 0.11;
-const ELBOW = [
+/** Elbows for hands behind the back, then for hands in the lap: left, right. */
+export const ELBOW = [
   new THREE.Vector3(0.62, -0.25, -0.74),
   new THREE.Vector3(-0.62, -0.25, -0.74),
   new THREE.Vector3(0.85, -0.45, -0.25),
