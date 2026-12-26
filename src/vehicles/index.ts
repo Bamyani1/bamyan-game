@@ -321,8 +321,6 @@ export function create(g: Game): System {
       return;
     }
     way = { c, out: true, side, t: 0, step: 'door' };
-    if (DOORS[c.spec.file]) c.door[side > 0 ? 0 : 1] = 1;
-    else way.t = 9;
   }
   const H0 = (c: Car) => hero().glide(c, saddle(c) ? 0.68 : 0.4, !saddle(c));
   function steps(dt: number) {
@@ -344,12 +342,12 @@ export function create(g: Game): System {
     }
     if (q.out) {
       if (x.player !== c) return drop();
-      if (q.t < 0.1) return;
       const [bx, bz] = beside(c),
         p = stand(c, q.side * bx, bz),
         turn = q.side * 0.8;
       if (p && H.climb(c, q.side > 0 ? 1 : -1, p, turn)) leave(p, turn);
       else {
+        if (D) c.door[i] = 1;
         H0(c);
         leave(p ?? door(c));
       }
@@ -392,7 +390,6 @@ export function create(g: Game): System {
     if (q.step === 'walk') {
       if ((near < 0.16 && tz === bz) || (q.most ? q.t > q.most - 0.6 && near < 0.5 && tz === bz : q.t > 2.2 && near < 1)) {
         q.step = 'door';
-        q.t = D ? 0 : 9;
       } else if (q.most) {
         /* something stands in his way */ if (q.t > q.most) {
           drop();
@@ -402,19 +399,15 @@ export function create(g: Game): System {
       } else if (q.t > 2.8) {
         /* a long way round, or something stands in it */ if (boxDist(c, H.position) > 1.9) return drop();
         q.step = 'door';
-        q.t = 9;
-        if (D) c.door[i] = 1;
       }
       /* his hand comes up in the last step */ if (q.most && D && near < 0.5 && tz === bz) gd.hand = c.cabin();
-      if (q.step === 'walk' || q.t < 9) return;
-    }
-    if (D && q.t < (q.most ? 0.32 : 0.46)) {
-      gd.hand = c.cabin();
-      if (q.t > (q.most ? 0.08 : 0.18)) c.door[i] = 1;
-      return;
+      if (q.step === 'walk') return;
     }
     H.guide = null;
-    if (!H.climb(c, q.side > 0 ? 1 : -1)) H.glide(c, saddle(c) ? 0.86 : 0.55, !saddle(c));
+    if (!H.climb(c, q.side > 0 ? 1 : -1)) {
+      if (D) c.door[i] = 1;
+      H.glide(c, saddle(c) ? 0.86 : 0.55, !saddle(c));
+    }
     api.enter(c);
     if (H.board) lock = g.time + H.board.dur;
     q.step = 'shut';

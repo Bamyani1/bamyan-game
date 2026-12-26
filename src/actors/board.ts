@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { next } from '../core/next';
 import type { Rig } from './rig';
+import { type Grip, type Way, moment, nearest, SPOT, turned } from './ways';
 
 /** What somebody has to know of a car to get in: all in its own space, metres. `side` 1 is its left. */
 export interface Cabin {
@@ -35,29 +35,10 @@ const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x),
     x = clamp(x);
     return x * x * (3 - 2 * x);
   },
-  span = (t: number, from: number, to: number) => smooth((t - from) / (to - from)),
   wrap = (x: number) => x - Math.PI * 2 * Math.floor((x + Math.PI) / (Math.PI * 2));
-/** A smooth way through points [time, ...numbers]; it rests at both ends and never swings past a point. */
-function way(K: number[][], t: number, out: number[]) {
-  let i = 0;
-  while (i < K.length - 2 && t > K[i + 1][0]) i++;
-  const A = K[i],
-    B = K[i + 1],
-    P = K[i - 1],
-    N = K[i + 2],
-    d = B[0] - A[0],
-    u = clamp((t - A[0]) / d),
-    u2 = u * u,
-    u3 = u2 * u;
-  for (let k = 1; k < A.length; k++) {
-    const x = B[k] - A[k],
-      m0 = P && (A[k] - P[k]) * x > 0 ? ((B[k] - P[k]) / (B[0] - P[0])) * d : 0,
-      m1 = N && (N[k] - B[k]) * x > 0 ? ((N[k] - A[k]) / (N[0] - A[0])) * d : 0;
-    out[k - 1] = (2 * u3 - 3 * u2 + 1) * A[k] + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * B[k] + (u3 - u2) * m1;
-  }
-  return out;
-}
-const _o: number[] = [];
+/** Height on the rear edge of the door where a hand holds it, and of the handle inside, under the window. */
+const edgeOf = (c: Cabin) => Math.min(c.belt + 0.04, Math.max(1.3, c.sill + 0.12)),
+  innerOf = (c: Cabin) => (c.belt < 2 ? c.belt - 0.15 : 1.95);
 /** Where a hand is while the door comes open, into h, a (palm) and b (fingers), in the car's space: it pulls the handle from outside, then slips round to the rear edge. */
 function atDoor(c: Cabin, s: number) {
   const D = c.door!,
@@ -71,44 +52,110 @@ function atDoor(c: Cabin, s: number) {
     out = c.hw - 0.03 - c.skin,
     at = len - 0.16 + 0.18 * k + 0.07 * turn,
     deep = (out - 0.075) * (1 - k) + (out + 0.03) * k;
-  h.set(s * (c.hw - 0.03 + sn * at - cs * deep), (c.belt - 0.1) * (1 - k) + Math.min(c.belt + 0.04, 1.3) * k, D[1] - cs * at - sn * deep);
+  h.set(s * (c.hw - 0.03 + sn * at - cs * deep), Math.min(c.belt - 0.1, 1.75) * (1 - k) + edgeOf(c) * k, D[1] - cs * at - sn * deep);
   const n = -0.5 * (1 - k),
     f = 2 * k - 1;
   a.set(s * (cs * n - sn * k), -0.85 * (1 - k), sn * n + cs * k);
   b.set(s * cs * f, -0.3 * (1 - k) + 0.8 * turn, sn * f);
   return k;
 }
-/** He stands outside and opens the door; w: how far the hand is there. */
+/** His hand comes up to the handle in his last step; w: how far it is there. */
 export function openDoor(c: Cabin, side: number, r: Rig, body: THREE.Object3D, w: number) {
   const P = r.palms[side > 0 ? 0 : 1];
   if (!c.door) return;
-  const k = atDoor(c, side);
+  atDoor(c, side);
   body.updateMatrixWorld();
   P.p.copy(body.worldToLocal(c.root.localToWorld(h)));
   P.f.copy(toBody(c.root, body, b.normalize()));
   P.n.copy(toBody(c.root, body, a.normalize()));
   P.w = P.dir = w;
-  P.grip = 0.8 - 0.25 * k;
+  P.grip = GRIP.handle;
 }
+/** Inside the open door, between its rear edge, 0, and the handle under the window, 1: the fingers leave the edge before the hand moves along the glass, never across it. Into h, a (palm) and b (fingers). */
+function along(c: Cabin, s: number, k: number) {
+  const D = c.door!,
+    o = c.open(s),
+    ang = o * o * (3 - 2 * o) * c.swing,
+    sn = Math.sin(ang),
+    cs = Math.cos(ang),
+    g = smooth((k - 0.15) / 0.85),
+    f = smooth(k / 0.5),
+    at = (D[1] - D[0]) * (1 - 0.33 * g) + 0.02 * (1 - g),
+    deep = c.hw - c.skin + 0.12 * f + 0.05 * Math.sin(Math.PI * g);
+  h.set(s * (c.hw - 0.03 + sn * at - cs * deep), edgeOf(c) + (innerOf(c) - edgeOf(c)) * smooth(k / 0.7), D[1] - cs * at - sn * deep);
+  a.set(s * (cs * f - sn * (1 - f)), 0, sn * f + cs * (1 - f));
+  b.set(s * (cs * (1 - f) - sn * f), 0.3 * f, sn * (1 - f) + cs * f);
+}
+/** An open hand on its skin near the rear edge. */
+function against(c: Cabin, s: number) {
+  const D = c.door!,
+    o = c.open(s),
+    ang = o * o * (3 - 2 * o) * c.swing,
+    sn = Math.sin(ang),
+    cs = Math.cos(ang),
+    at = (D[1] - D[0]) * 0.93,
+    deep = c.hw - c.skin - 0.05;
+  h.set(s * (c.hw - 0.03 + sn * at - cs * deep), edgeOf(c), D[1] - cs * at - sn * deep);
+  a.set(-s * cs, 0, -sn);
+  b.set(-s * sn * 0.4, 0.9, cs * 0.4);
+}
+const GRIP: Record<Grip, number> = { handle: 0.8, edge: 0.55, inner: 0.55, post: 0.8, push: 0.05, wheel: 1 };
+/** moments a second: a little quicker than they were made */ const RATE = 30 * 1.45,
+  /** height of the hips of who stands, there */ TALL = 0.857,
+  ANKLE = 0.0975,
+  /** seconds from one front seat to the other */ OVER = 0.5,
+  /** moments before the end at which he sits, and at which he stands */ SEATED = 17,
+  STANDS = 22;
+const X = V(),
+  P0 = V(),
+  F0 = V(),
+  N0 = V(),
+  _m: number[] = [];
 
-/** Into a car and out of it, as people do it: the leg next to the car goes over the sill, the head ducks under the roof, the hips sink onto the seat, then the other leg follows and the hand pulls the door shut. Out: the other way round.
- *  No recording of this is free to use, so the way of hips, feet and hands is worked out for each car; recordings of standing, of steps and of sitting lie under it. */
+/** Into a vehicle and out of it by its door: a recorded way (ways.ts), brought from the vehicle it was made for to this one. What he does outside keeps its place outside, what he does in the doorway goes with the doorway, and the seat is the seat.
+ *  The hands go to the parts of this door, wherever it is in that moment. */
 export class Board {
   /** seconds since the start */ t = 0;
   /** the hand is on the door already, 0..1 */ held = 0;
   done = false;
-  readonly dur: number;
-  private hips!: number[][];
-  private lean!: number[][];
-  private feet: number[][][] = [];
+  /** seconds until he may walk or drive */ readonly dur: number;
+  private W: Way;
+  private clip: string;
   private near: 0 | 1;
-  private shut = false;
-  private sat = false;
+  /** seconds before the recorded way begins and after it: he comes in by the far door and moves across */ private before = 0;
+  private across: boolean;
+  /** what is added to the places of hips and feet outside, in the doorway and in the seat; the left door is meant, also at the right one */
+  private hips = [V(), V(), V()];
+  private feet = [
+    [V(), V(), V()],
+    [V(), V(), V()],
+  ];
+  /** and at the start, because he does not stand just there */ private off = [V(), V(), V()];
+  private turn = 0;
+  private settle = 0.3;
+  private seat = V();
   private seatFeet = [V(), V()];
-  /** the hips of the pose he comes with */ private low: THREE.Vector3 | null;
-  /** he climbs over a step */ private climb: boolean;
-  /** he comes in by the far door and moves across */ private across: boolean;
-  /** `body`: where he stands or sits now; `spot`: where he stands outside, in the car's space, feet; `yaw`: which way he looks there, in the car's space. */
+  /** where each foot crosses the sill, and how much higher this one is */ private sill = [
+    [0, 0],
+    [0, 0],
+  ];
+  /** how far he has to bend further to get his head under the roof */ private duck: Float32Array;
+  /** what the hands do; `slide`: the moments between which one goes from the edge of the door to the handle inside, or back */ private holds: {
+    hand: 'L' | 'R';
+    what: Grip;
+    from: number;
+    to: number;
+    slide?: [number, number];
+  }[];
+  private did = 0;
+  private gone = 0;
+  /** Null: there is no recorded way in the files. `body`: where he stands or sits now; `spot`: where he stands outside, in the car's space, feet; `yaw`: which way he looks there, in the car's space. */
+  static way(c: Cabin, out: boolean, r: Rig) {
+    const D = c.door,
+      hw = c.edge ?? c.hw,
+      mid = c.gap ?? (D ? (D[0] + D[1]) / 2 : c.seat[2] + 0.25);
+    return nearest(r.lib, out, !!D, [Math.abs(c.seat[0]), c.seat[1] + 0.1, c.seat[2]], c.sill, hw, mid);
+  }
   constructor(
     readonly c: Cabin,
     readonly out: boolean,
@@ -119,201 +166,101 @@ export class Board {
     yaw: number,
   ) {
     const s = side,
-      S = c.seat,
-      near = (this.near = s > 0 ? 1 : 0),
-      far = 1 - near,
-      F = V(),
-      sf = this.seatFeet,
-      hw = c.edge ?? c.hw;
+      W = (this.W = Board.way(c, out, r)!),
+      R = W.ref,
+      hw = c.edge ?? c.hw,
+      mid = c.gap ?? (c.door ? (c.door[0] + c.door[1]) / 2 : c.seat[2] + 0.25),
+      ankle = r.lib.ankle * r.bs - ANKLE,
+      flat = (v: THREE.Vector3) => v.setX(v.x * s);
+    this.clip = s > 0 ? W.name : turned(r.lib, W.name);
+    this.near = s > 0 ? 1 : 0;
     c.root.updateWorldMatrix(true, false);
-    const here = (k: 'L_Foot' | 'R_Foot' | 'Pelvis') => c.root.worldToLocal(body.localToWorld(r.local(k, V())));
-    const stand = [V(), V()],
-      ankle = r.lib.ankle * r.bs;
-    let hip = V(),
-      y0 = yaw;
-    if (!out) {
-      stand[0].copy(here('L_Foot'));
-      stand[1].copy(here('R_Foot'));
-      hip.copy(here('Pelvis'));
-      y0 = wrap(e.setFromQuaternion(q.copy(c.root.quaternion).invert().multiply(body.quaternion), 'YXZ').y);
-    } else {
-      hip.set(spot.x, spot.y + 0.86 * r.bs, spot.z);
-      for (let i = 0; i < 2; i++) {
-        const x = i ? -0.1 : 0.1;
-        stand[i].set(
-          spot.x + Math.cos(yaw) * x + Math.sin(yaw) * (i === near ? 0.02 : 0.14),
-          spot.y + ankle,
-          spot.z - Math.sin(yaw) * x + Math.cos(yaw) * (i === near ? 0.02 : 0.14),
-        );
+    const here = (['Pelvis', 'L_Foot', 'R_Foot'] as const).map((k) => flat(c.root.worldToLocal(body.localToWorld(r.local(k, V())))));
+    if (s < 0) here.push(here.splice(1, 1)[0]);
+    const y0 = wrap(e.setFromQuaternion(q.copy(c.root.quaternion).invert().multiply(body.quaternion), 'YXZ').y) * s,
+      at = flat(out ? a.copy(spot) : c.root.worldToLocal(a.copy(body.position))).clone();
+    /* it bends the body for a moment, so it comes after the look at where he stands */ Board.sitting(r, c, this.seat, this.seatFeet);
+    const S = flat(this.seat.clone()),
+      F = this.seatFeet.map((f) => flat(f.clone()));
+    if (s < 0) F.reverse();
+    if ((this.across = S.x < -0.12)) {
+      for (const f of F) f.x -= 2 * S.x;
+      S.x *= -1;
+      if (out) this.before = OVER;
+    }
+    const stand = V().set(at.x - R.at[0], at.y, at.z - R.at[2]);
+    if (!out && stand.length() > 0.15 + Math.abs(at.y)) stand.setY(0).setLength(0.15).setY(at.y);
+    const legs = TALL * (r.bs * r.tall - 1);
+    this.hips[0].copy(stand).y += legs;
+    this.hips[1].set(hw - R.side, at.y + (c.sill - at.y - R.sill + legs) * 0.5, mid - R.mid);
+    this.hips[2].copy(S).sub(X.fromArray(R.hip));
+    F.forEach((f, i) => {
+      this.feet[i][0].copy(stand).y += ankle;
+      this.feet[i][1].copy(this.hips[1]).setY(at.y + ankle);
+      this.feet[i][2].copy(f).sub(X.fromArray(R.feet[i]));
+    });
+    const n = W.n,
+      edge = this.when('edge'),
+      inner = this.when('inner');
+    this.holds = W.holds
+      .filter((x) => !(inner && x[1] === 'edge'))
+      .map(([hand, what, from, to]) => {
+        if (what === 'handle' && edge) return { hand, what, from, to: edge[2] };
+        if (what !== 'inner' || !edge) return { hand, what, from, to };
+        return out ? { hand, what, from, to: edge[3], slide: [to, edge[2]] } : { hand, what, from: edge[2], to, slide: [edge[3], from] };
+      });
+    // the sill, and the roof over his head
+    this.duck = new Float32Array(n);
+    let was = [0, 0];
+    for (let f = 0; f < n; f++) {
+      this.spot(f);
+      const x = this.p.map((v) => v.x - hw + 0.03);
+      for (let i = 0; i < 2; i++)
+        if (f && x[i + 1] * was[i] < 0 && !(out && this.sill[i][0])) this.sill[i] = [f, Math.max(0, c.sill + r.lib.ankle * r.bs + 0.02 - this.p[i + 1].y)];
+      was = [x[1], x[2]];
+      const top = this.p[0].y + (_m[SPOT.head + 1] - _m[1]) * r.bs;
+      if (_m[SPOT.head] < R.side + 0.12 && _m[SPOT.share] + _m[SPOT.share + 1] > 0.3) this.duck[f] = Math.min(0.8, Math.max(0, top - c.roof + 0.05) / 0.45);
+    }
+    for (let k = 0; k < 3; k++) {
+      const d = this.duck.slice();
+      for (let f = 0; f < n; f++) {
+        let v = 0;
+        for (let j = -4; j < 5; j++) v += d[Math.min(n - 1, Math.max(0, f + j))];
+        this.duck[f] = v / 9;
       }
     }
-    this.low = r.local('Pelvis', V());
-    Board.sitting(r, c, F, sf); /* it bends the body for a moment, so it comes after the look at where he stands */
-    const seat = F.clone(),
-      feet = sf.map((x) => x.clone());
-    this.across = F.x * s < -0.12;
-    if (this.across) {
-      F.x *= -1;
-      for (const x of feet) x.x -= 2 * seat.x;
-    }
-    const floor = (out ? spot.y : c.root.worldToLocal(a.copy(body.position)).y) + ankle,
-      gap = c.gap ?? (c.door ? (c.door[0] + c.door[1]) / 2 : S[2] + 0.25),
-      edge = s * (hw + 0.04),
-      over = Math.max(c.sill, floor) + ankle + 0.07,
-      high = F.y - hip.y;
-    this.climb = high > 0.3;
-    this.dur = (out ? 1.3 : next.on ? 1.48 : 1.6) + (this.climb ? (out ? 0.3 : 0.55) : 0) + (this.across ? 0.5 : 0);
-    const G = feet.map((x) => x.toArray()),
-      st = stand.map((x) => x.toArray()),
-      mid = (hip.z + Math.max(F.z, gap - 0.3)) / 2;
-    // how far the back has to bend to get the head under the roof
-    const gate = c.gap === undefined ? F.z : Math.min(gap + 0.3, Math.max(gap - 0.3, F.z));
-    /* a seat further back than the door: through the door first */ const tilt = Math.acos(
-        Math.max(0.45, Math.min(1, (c.roof - 0.05 - (F.y + 0.2)) / (0.8 * r.bs))),
-      ),
-      bow = Math.max(0.3, tilt * 1.15),
-      rung = [s * (hw + 0.07), floor + (c.sill + ankle - floor) * 0.52, gap - 0.06],
-      up = (c.gap === undefined ? rung[1] : (rung[1] = c.sill + ankle)) + 0.7 * r.bs;
-    if (c.gap !== undefined) rung[0] = s * (hw - 0.06);
-    // he may come in the middle of a long step: the foot that has to carry him first gets under him
-    const under = new THREE.Vector3(near ? -0.1 : 0.1, 0, 0).applyAxisAngle(up1, y0).add(hip).setY(floor),
-      far2 = stand[near].distanceTo(under) > 0.16,
-      first = [
-        [0, ...st[near]],
-        ...(far2 && !out
-          ? [
-              [0.05, (stand[near].x + under.x) / 2, Math.max(floor + 0.06, stand[near].y * 0.7 + floor * 0.3), (stand[near].z + under.z) / 2],
-              [0.1, ...under.toArray()],
-              [0.17, ...under.toArray()],
-            ]
-          : [
-              [0.05, stand[near].x, floor, stand[near].z],
-              [0.14, stand[near].x, floor, stand[near].z],
-            ]),
-      ];
-    if (!out && !this.climb) {
-      const step = [s * (hw + 0.3), floor, Math.min(gap - 0.12, S[2] + 0.12)];
-      this.hips = [
-        [0, hip.x, hip.y, hip.z, y0],
-        [0.26, s * (hw + 0.3), hip.y - 0.03 + Math.max(0, high) * 0.15, mid, y0 + wrap(-0.85 * s - y0) * 0.75],
-        [0.52, s * (hw - 0.04), Math.max(F.y + 0.17, (hip.y + F.y) / 2), gate + 0.05, -0.3 * s],
-        [0.72, F.x + 0.05 * s, F.y + 0.02, F.z + 0.02, 0.16 * s],
-        [1, F.x, F.y, F.z, 0],
-      ];
-      this.lean = [
-        [0, 0, 0, 0],
-        [0.26, bow * 0.45, 0.05, 0.04 * s],
-        [0.5, bow, tilt * 0.4, 0.13 * s],
-        [0.7, bow * 0.7, tilt * 0.22, 0.03 * s],
-        [1, 0, 0, 0],
-      ];
-      this.feet[near] = [...first, [0.33, edge + 0.05 * s, over, gap], [0.51, ...G[near]]];
-      this.feet[far] = [
-        [0, ...st[far]],
-        [0.09, (stand[far].x + step[0]) / 2, floor + 0.06, (stand[far].z + step[2]) / 2],
-        [0.17, ...step],
-        [0.64, ...step],
-        [0.78, edge + 0.04 * s, over, gap + 0.06],
-        [0.95, ...G[far]],
-      ];
-    } else if (!out) {
-      const foot = [s * (hw + 0.36), floor, gap - (c.gap === undefined ? 0.28 : 0.08)]; // one foot on the step, the hands pull him up, the other foot goes in
-      this.hips = [
-        [0, hip.x, hip.y, hip.z, y0],
-        [0.17, s * (hw + 0.36), hip.y - 0.04, mid + 0.04, y0 + wrap(-1.2 * s - y0) * 0.6],
-        [0.42, s * (hw + 0.2), Math.max(up, hip.y + 0.1), gap - 0.1, -1.0 * s],
-        [0.6, s * (hw - 0.08), F.y + 0.2, F.z + 0.1, -0.35 * s],
-        [0.78, F.x + 0.05 * s, F.y + 0.02, F.z + 0.02, 0.12 * s],
-        [1, F.x, F.y, F.z, 0],
-      ];
-      this.lean = [
-        [0, 0, 0, 0],
-        [0.18, 0.3, 0.06, 0],
-        [0.4, 0.22, 0.05, 0],
-        [0.6, bow, tilt * 0.4, 0.1 * s],
-        [0.78, bow * 0.6, tilt * 0.2, 0.02 * s],
-        [1, 0, 0, 0],
-      ];
-      this.feet[far] = [
-        [0.1, ...st[far]],
-        [0.2, (stand[far].x + rung[0]) / 2, rung[1] + 0.05, (stand[far].z + rung[2]) / 2],
-        [0.27, ...rung],
-        [0.63, ...rung],
-        [0.77, edge + 0.04 * s, over, gap + 0.06],
-        [0.93, ...G[far]],
-      ];
-      this.feet[near] = [
-        [0, ...st[near]],
-        [0.06, (stand[near].x + foot[0]) / 2, floor + 0.07, (stand[near].z + foot[2]) / 2],
-        [0.12, ...foot],
-        [0.3, ...foot],
-        [0.4, foot[0] * 0.8 + edge * 0.2, (floor + over) / 2, (foot[2] + gap) / 2 - 0.03],
-        [0.49, edge + 0.05 * s, over, gap - 0.04],
-        [0.6, ...G[near]],
-      ];
-    } else {
-      const c1 = this.climb,
-        k = c1 ? 0.84 : 1;
-      this.hips = [
-        [0, F.x, F.y, F.z, 0],
-        [0.28 * k, F.x + 0.07 * s, F.y + 0.01, F.z + 0.02, 0.6 * s],
-        [0.52 * k, s * (hw - 0.16), F.y + 0.1, gate + 0.09, 1.05 * s],
-        ...(c1
-          ? [
-              [0.6, s * (hw + 0.2), up, gap - 0.06, 1.2 * s],
-              [0.82, hip.x, hip.y - 0.12, hip.z + 0.05, yaw + 0.1 * s],
-            ]
-          : [[0.72, s * (hw + 0.14), Math.max(F.y + 0.12, F.y * 0.45 + hip.y * 0.55), mid + 0.08, 1.1 * s]]),
-        [1, hip.x, hip.y, hip.z, yaw],
-      ];
-      this.lean = [
-        [0, 0, 0, 0],
-        [0.28 * k, bow * 0.4, 0.04, 0],
-        [0.52 * k, bow, tilt * 0.45, 0],
-        [0.74, bow * (c1 ? 0.35 : 0.7), tilt * 0.3, 0],
-        [1, 0, 0, 0],
-      ];
-      const down = c1 ? rung : [s * (hw + 0.24), floor, gap - 0.1],
-        off = c1 ? 0.62 : 0.8;
-      this.feet[far] = [
-        [0.06, ...G[far]],
-        [0.24 * k, edge + 0.02 * s, over, gap + 0.05],
-        [0.42 * k, ...down],
-        [off, ...down],
-        [off + 0.1, (down[0] + stand[far].x) / 2, c1 ? (down[1] + floor) / 2 : floor + 0.05, (down[2] + stand[far].z) / 2],
-        [c1 ? 0.84 : 1, ...st[far]],
-      ];
-      this.feet[near] = [
-        [0.42 * k, ...G[near]],
-        [0.62 * k, edge + 0.02 * s, over, gap],
-        [c1 ? 0.74 : 0.84, ...st[near]],
-      ];
-    }
-    if (this.across) {
-      // over the other seat to his own
-      const T = (K: number[][], end: number[], j: number) => {
-        for (const k of K) k[0] = this.when(k[0], true);
-        if (out) K.unshift([0.02 + j, ...end]);
-        else K.push([0.94 + j, ...end]);
-        if (!out && K[0][0] > 0.001 && K === this.hips) K[0][0] = 0;
-      };
-      T(this.hips, [seat.x, seat.y, seat.z, 0], out ? -0.02 : 0.02);
-      T(this.lean, [0, 0, 0], out ? -0.02 : 0.02);
-      if (!out) {
-        this.hips[this.hips.length - 2][2] += 0.05;
-        this.lean[this.lean.length - 2][1] = bow * 0.6;
-      } else {
-        this.hips[1][2] += 0.05;
-        this.lean[1][1] = bow * 0.6;
-      }
-      this.feet.forEach((K, i) => T(K, sf[i].toArray(), i === far ? (out ? 0.03 : 0.05) : 0));
-    }
+    // from where he is into the movement
+    this.spot(0);
+    if (!out) this.p.forEach((v, i) => this.off[i].copy(here[i]).sub(v));
+    this.turn = out ? wrap(yaw * s - W.at[(n - 1) * SPOT.all + SPOT.yaw]) : wrap(y0 - _m[SPOT.yaw]);
+    this.settle = 0.3 + (out ? 0 : Math.min(0.35, Math.abs(this.turn) * 0.25 + this.off[0].length() * 0.3));
+    this.dur = this.before + (out ? n - STANDS : n - SEATED + 2) / RATE + (this.across && !out ? OVER - 0.05 : 0);
   }
-  /** Moves of the doorway in a time that also holds the way across the seats; `back`: from the first to the second. */
-  private when(u: number, back = false) {
-    if (!this.across) return u;
-    const k = 0.74;
-    return this.out ? (back ? 1 - k + u * k : (u - 1 + k) / k) : back ? u * k : u / k;
+  /** Hips and feet at a moment of the recorded way, for this vehicle. */ private p = [V(), V(), V()];
+  private spot(f: number) {
+    const m = moment(this.W, f, _m);
+    for (let i = 0; i < 3; i++) {
+      const o = i ? SPOT.feet[i - 1] : SPOT.hips,
+        w = i ? SPOT.shares[i - 1] : SPOT.share,
+        K = i ? this.feet[i - 1] : this.hips,
+        d = m[w],
+        c = m[w + 1],
+        p = this.p[i].fromArray(m, o).addScaledVector(K[0], 1 - d - c).addScaledVector(K[1], d).addScaledVector(K[2], c);
+      if (i) {
+        const [at, up] = this.sill[i - 1];
+        p.y += up * smooth(1 - Math.abs(f - at) / 8);
+      }
+    }
+    return m;
+  }
+  private get f() {
+    return Math.max(0, Math.min(this.W.n - 1, (this.t - this.before) * RATE));
+  }
+  /** On his way across the seats: 0 beside the door he uses, 1 where he drives. */
+  private slid(lag: number) {
+    if (!this.across) return 0;
+    const u = this.out ? 1 - (this.t - lag) / (OVER * 0.85) : (this.t - (this.W.n - SEATED) / RATE - lag) / (OVER * 0.85);
+    return smooth(u);
   }
   /** Hips and feet of somebody who sits there, in the car's space. */
   static sitting(r: Rig, c: Cabin, hip: THREE.Vector3, feet: THREE.Vector3[]) {
@@ -326,40 +273,67 @@ export class Board {
       feet[i].y = Math.max(feet[i].y, c.floor + r.lib.ankle * r.bs);
     });
   }
-  /** Moves on; call once before place(). True while he still sits or stands outside of it. */
+  /** Moments at which a hand first and last holds this. */ private when(g: Grip) {
+    return this.W.holds.find((x) => x[1] === g);
+  }
+  /** What he wears on his back is still or again outside with him. */ get outside() {
+    const m = moment(this.W, this.f, _m);
+    return m[SPOT.share + 1] < (this.out ? 0.35 : 0.85);
+  }
+  /** He walks off before the door is shut. */ leave() {
+    if (this.out && !this.gone && this.t >= this.dur) this.gone = this.t;
+  }
+  /** Moves on; call once before place(). True while the car has him. */
   step(dt: number, r: Rig) {
+    const { W, c, out } = this,
+      seat = c.clip ?? 'drive';
     this.t += dt;
-    const u = this.when(this.t / this.dur);
-    if (this.out ? u > 0.3 : u > 0.24)
-      if (!this.sat) {
-        this.sat = true;
-        if (this.out) r.stop(false, this.dur * 0.55);
-        else void r.play(this.c.clip ?? 'drive', { fade: this.dur * 0.5, loop: true });
-      }
-    if (!this.shut && u > (this.out ? 1.02 : 0.84)) {
-      this.shut = true;
-      this.c.move(this.side, false);
+    const f = (this.t - this.before) * RATE,
+      first = !this.did;
+    if (first) this.did = 1;
+    if (this.did === 1 && f >= 0) {
+      this.did = 2;
+      void r.play(this.clip, { fade: 0.2, speed: RATE / 30, hold: true });
     }
-    if (this.t > this.dur + 0.35) this.done = true;
+    if (!out && this.did === 2 && f >= W.n - SEATED) {
+      this.did = 3;
+      void r.play(seat, { fade: 0.35, loop: true });
+    }
+    if (c.door) {
+      const open = out ? this.when('inner')![2] - 3 : this.when('handle')![2] + 1,
+        shut = out ? this.when('push')![2] : this.when('inner')![2] + 1;
+      if (this.moved < 1 && f >= open) this.moved = (c.move(this.side, true), 1);
+      if (this.moved < 2 && (f >= shut || this.gone)) this.moved = (c.move(this.side, false), 2);
+    }
+    if (out && this.did === 2 && (this.gone || f >= W.n - 6)) {
+      this.did = 4;
+      r.stop(false, this.gone ? 0.2 : 0.4);
+    }
+    if (this.gone ? this.t > this.gone + 0.2 : f > W.n + (out ? 6 : 0) && this.t > this.dur) this.done = true;
     return this.t < this.dur;
   }
+  private moved = 0;
   /** Puts the body where it belongs now. Out of the car the last moments belong to his own feet, only a hand is still on the door. */
   place(body: THREE.Object3D, r: Rig) {
-    const { c } = this,
-      u = clamp(this.t / this.dur);
-    way(this.hips, u, _o);
-    const yaw = _o[3],
-      p = h.copy(this.low ?? r.local('Pelvis', h));
-    this.low = null;
-    a.set(_o[0], _o[1], _o[2]);
+    const { c, side: s } = this,
+      m = this.spot(this.f),
+      new_ = 1 - smooth(this.t / this.settle),
+      inside = m[SPOT.share + 1],
+      x = this.slid(0),
+      out = 1 - m[SPOT.share] - inside,
+      yaw = s * (m[SPOT.yaw] + this.turn * (this.out ? smooth(1 - inside) : new_)),
+      p = r.local('Pelvis', h).multiply(body.scale);
+    a.copy(this.p[0]).addScaledVector(this.off[0], new_);
+    a.x -= 2 * (this.hips[2].x + this.W.ref.hip[0]) * x;
+    a.y += 0.05 * Math.sin(Math.PI * x);
+    a.x *= s;
     q.setFromAxisAngle(up1, yaw);
-    p.multiply(body.scale);
     b.copy(p).applyQuaternion(q);
     body.position.copy(a).sub(b);
     c.root.localToWorld(body.position);
     c.root.getWorldQuaternion(body.quaternion).multiply(q);
     // outside he stands upright, whatever the car stands on
-    const k = this.out ? 1 - span(u, 0.35, 0.8) : span(u, 0.2, 0.6);
+    const k = smooth(this.out ? (1 - out) * 1.2 : inside);
     if (k < 1) {
       e.setFromQuaternion(body.quaternion, 'YXZ');
       q.setFromAxisAngle(up1, e.y);
@@ -372,97 +346,85 @@ export class Board {
   }
   /** Back, feet and hands. `wheel`: his palms are already set to the wheel, here they only find their way to it. */
   pose(body: THREE.Object3D, r: Rig, wheel: boolean) {
-    const { c, side: s, near } = this,
-      far = 1 - near,
-      U = this.t / this.dur,
-      u = this.when(U),
-      inU = clamp(U);
-    way(this.lean, inU, _o);
-    if (U < 1) {
-      r.bend = _o[0];
-      r.pitch = _o[1];
-      r.roll = _o[2];
+    const { c, side: s, W, t } = this,
+      f = this.f,
+      n = W.n,
+      end = this.gone ? 1 - smooth((t - this.gone) / 0.2) : this.out ? 1 - smooth((f - n + 6) / 6) : 1,
+      new_ = 1 - smooth(t / this.settle);
+    this.spot(f);
+    if (t < this.dur) {
+      r.bend = this.duck[Math.round(f)];
+      r.pitch = r.roll = 0;
     }
-    for (let i = 0; i < 2; i++) {
-      const K = this.feet[i];
-      way(K, inU, _o);
-      a.set(_o[0], _o[1], _o[2]);
+    r.footK = this.out ? smooth(((t - this.before) * RATE) / 7) : 1 - smooth((f - n + SEATED) / 12);
+    for (let j = 0; j < 2; j++) {
+      const i = s > 0 ? j : 1 - j,
+        x = this.slid((j === this.near) === this.out ? 0.03 : -0.03),
+        o = this.off[j + 1];
+      a.copy(this.p[j + 1]).addScaledVector(o, new_);
+      a.y += 0.35 * Math.min(0.2, o.length()) * Math.sin(Math.PI * new_) + 0.05 * Math.sin(Math.PI * x);
+      a.x -= 2 * (this.hips[2].x + W.ref.hip[0]) * x;
+      a.x *= s;
       body.worldToLocal(c.root.localToWorld(a));
       r.footT[i].copy(a);
-      r.footW[i] = this.out ? 1 - span(U, 1, 1.12) : 1;
+      r.footW[i] = end;
     }
-    // the hand on the door: near its top edge, further in as it shuts; without a door it holds the frame
-    const P = r.palms,
-      D = c.door,
-      o = c.open(s),
-      ang = o * o * (3 - 2 * o) * c.swing,
-      late = this.across ? 0.86 : 0;
-    if (D || c.grab) {
-      if (D) {
-        // the rear edge of the open door while he stands in it, the handle on its inner side, under the glass, to pull it shut or push it open; never across the glass
-        const len = D[1] - D[0],
-          g = this.out ? 1 - span(u, 0.5, 0.68) : span(u, 0.3, 0.48),
-          f = this.out ? 1 - span(u, 0.62, 0.72) : span(u, 0.25, 0.34) /* the fingers leave the edge before the hand moves along the glass */,
-          at = len * (1 + g * ((this.out ? 0.62 : 0.72) - 1)) + 0.02 * (1 - g),
-          deep = c.hw - c.skin + 0.12 * f + 0.05 * Math.sin(Math.PI * g),
-          low = Math.min(c.belt - 0.15, Math.max(1.25, c.sill + 0.12)),
-          sn = Math.sin(ang),
-          cs = Math.cos(ang);
-        h.set(s * (c.hw - 0.03 + sn * at - cs * deep), low + (1 - g) * (Math.min(c.belt + 0.04, 1.3) - low), D[1] - cs * at - sn * deep);
-        a.set(s * (cs * f - sn * (1 - f)), 0, sn * f + cs * (1 - f));
-        b.set(s * (cs * (1 - f) - sn * f), 0.3 * f, sn * (1 - f) + cs * f);
-        if (!this.out && u < 0.25 && o < 0.8) atDoor(c, s);
-      } else {
-        h.set(s * c.grab![0], c.grab![1], c.grab![2]);
-        b.set(-0.3 * s, 0.9, 0.3);
-        a.set(-0.6 * s, 0, 0.8);
+    for (let i = 0; i < 2; i++) {
+      const P = r.palms[i],
+        me = (i === 0) === s > 0 ? 'L' : 'R';
+      let all = 0,
+        grip = 0;
+      P0.set(0, 0, 0);
+      F0.set(0, 0, 0);
+      N0.set(0, 0, 0);
+      const hold = (w: number, g: number, own = false) => {
+        if (w < 0.001) return;
+        if (!own) {
+          body.worldToLocal(c.root.localToWorld(h));
+          toBody(c.root, body, b.normalize());
+          toBody(c.root, body, a.normalize());
+          /* no further than the arm is long */ w *= 1 - smooth((h.distanceTo(r.local(i ? 'R_UpperArm' : 'L_UpperArm', X)) - 0.62 * r.bs) / 0.16);
+        }
+        P0.addScaledVector(own ? P.p : h, w);
+        F0.addScaledVector(own ? P.f : b, w);
+        N0.addScaledVector(own ? P.n : a, w);
+        all += w;
+        grip += g * w;
+      };
+      if (wheel && this.out) hold(1 - smooth(((t - this.before) * RATE) / 6), 1, true);
+      for (const { hand, what, from, to, slide } of this.holds) {
+        if (hand !== me) continue;
+        if (what === 'wheel') {
+          if (wheel) hold(this.across ? smooth((this.slid(0) - 0.6) / 0.4) : smooth((f - from + 9) / 9), 1, true);
+          continue;
+        }
+        const w = Math.max(smooth((f - from + 6) / 6), what === 'handle' ? this.held : 0) * (1 - smooth((f - to) / 6)) * end;
+        if (w < 0.001) continue;
+        if (c.door && what === 'handle') atDoor(c, s);
+        else if (c.door && slide) {
+          const k = clamp((f - slide[0]) / (slide[1] - slide[0]));
+          along(c, s, this.out ? 1 - k : k);
+        } else if (c.door && what === 'push') against(c, s);
+        else if (c.grab) {
+          h.set(s * c.grab[0], c.grab[1], c.grab[2]);
+          b.set(-0.3 * s, 0.9, 0.3);
+          a.set(-0.6 * s, 0, 0.8);
+        } else if (c.door) {
+          h.set(s * (c.hw + 0.02), Math.min(c.belt + 0.1, c.roof - 0.5), c.door[0] - 0.02);
+          b.set(-0.25 * s, 0.95, 0);
+          a.set(-s, 0, 0.2);
+        } else continue;
+        hold(w, GRIP[what]);
       }
-      body.worldToLocal(c.root.localToWorld(h));
-      const w = this.out
-          ? span(u, 0.04, 0.2) * (1 - (D ? span(u, 1.16, 1.3) : span(u, 0.7, 0.9)))
-          : Math.max(this.held, span(u, 0, 0.14)) * (1 - (!D ? span(u, 0.6, 0.8) : wheel && !late ? span(u, 0.86, 1.04) : span(u, 0.86, 1))),
-        H = P[far],
-        n = a;
-      toBody(c.root, body, b);
-      toBody(c.root, body, n);
-      if (wheel && w < 1) {
-        H.p.lerp(h, w);
-        H.f.lerp(b, w).normalize();
-        H.n.lerp(n, w).normalize();
-        H.w = Math.max(w, this.out ? 1 - span(U, 0, 0.1) : span(U, Math.max(late, D ? 0.86 : 0.62), 1));
-      } else {
-        H.p.copy(h);
-        H.f.copy(b);
-        H.n.copy(n);
-        H.w = w;
+      if (all > 0.001) {
+        P.p.copy(P0).divideScalar(all);
+        P.f.copy(F0).normalize();
+        P.n.copy(N0).normalize();
+        P.grip = grip / all;
       }
-      H.dir = H.w;
-      H.grip = w > 0.5 ? 0.55 : H.grip;
+      P.w = P.dir = Math.min(1, all);
     }
-    // the other hand takes the wheel before he sits, and lets go of it when he is up; he pulls himself up by the frame behind the door
-    const N = P[near],
-      g = this.out ? 1 - (this.across ? span(U, 0, 0.2) : span(u, 0.3, 0.5)) : span(U, late || (this.climb ? 0.6 : 0.26), late ? 1 : this.climb ? 0.78 : 0.5),
-      pull =
-        this.climb && D
-          ? this.out
-            ? span(u, 0.34, 0.46) * (1 - (next.on ? span(u, 0.56, 0.7) : span(u, 0.66, 0.78)))
-            : span(u, 0.06, 0.18) * (1 - span(u, 0.5, 0.62))
-          : 0;
-    /* from the frame to the wheel in one move */ const mix = next.on && wheel && pull > 0 && g > 0;
-    if (pull > g || mix) {
-      h.set(s * (c.hw + 0.02), Math.min(c.belt + 0.1, c.roof - 0.5), D![0] - 0.02);
-      body.worldToLocal(c.root.localToWorld(h));
-      const k = mix ? pull / (pull + g) : 1;
-      N.p.lerp(h, k);
-      N.f.lerp(toBody(c.root, body, b.set(-0.25 * s, 0.95, 0).normalize()), k).normalize();
-      N.n.lerp(toBody(c.root, body, a.set(-s, 0, 0.2).normalize()), k).normalize();
-      N.w = N.dir = Math.max(pull, mix ? g : 0);
-      N.grip = 0.8;
-    } else if (wheel) {
-      N.w *= g;
-      N.dir *= g;
-    } else N.w = 0;
-    r.elbows = wheel ? 0.55 * inU : 0;
+    r.elbows = wheel ? 0.55 * (this.out ? 0 : smooth((f - n + 20) / 20)) : 0;
   }
 }
 /** A direction of the car, seen from the body. */

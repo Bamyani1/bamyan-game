@@ -305,7 +305,7 @@ export class Reach {
   climb(on: Vehicle, side: 1 | -1, to: THREE.Vector3 | null = null, turn = 0) {
     const c = (on as unknown as { cabin?(): Cabin | null }).cabin?.(),
       r = this.h.rig;
-    if (!c || !r) return false;
+    if (!c || !r || !Board.way(c, !!to, r)) return false;
     on.root.updateWorldMatrix(true, false);
     this.unboard();
     this.slide = null;
@@ -322,6 +322,7 @@ export class Reach {
     this.h.board = this.boardOn = null;
     if (!r) return;
     r.still = false;
+    r.footK = 0;
     if (!left) return;
     r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = 0;
     r.bend = r.elbows = 0;
@@ -340,7 +341,7 @@ export class Reach {
         this.h.trail.copy(this.seenP).sub(this.h.root.position);
         this.h.root.position.copy(this.seenP);
       }
-    }
+    } else if (B.out && this.h.wish.m > 0.2) B.leave();
   }
   /** Down on one knee beside something, both hands free, and up again. Resolves when he is there. */ knee = false;
   kneeDone: (() => void) | null = null;
