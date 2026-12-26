@@ -41,7 +41,7 @@ async function robot() {
   R.count = () => { let all = 0, lit = 0; g.scene.traverse((o) => { all++; if (o.isLight) lit++; }); const W = g.physics.world; return { children: g.scene.children.length, all, lights: lit, colliders: W.colliders.len(), bodies: W.bodies.len(), fighters: w.fighters.list.length, men: w.men.size, minds: minds(g).men?.size ?? 0, people: g.npcs.list.length, cars: g.vehicles.list.length, drops: w.drops.list.length, before: g.engine.before.length, also: w.also.size, made: MADE.size, marks: g.ui.marks.size, geometries: g.engine.renderer?.info.memory.geometries ?? 0 }; };
   R.set = async (v, place) => { next.version = v; next.place = place; await post().restart(); await R.until(4, () => post().state === 'walk'); };
   R.strike = (s, z = 'chest') => s.take({ at: s.chest(new V3()), dir: new V3(1, 0, 0), zone: z, bone: 'Spine2', damage: 999, power: 1, by: w.me });
-  const say = g.ui.say.bind(g.ui); R.lines = []; g.ui.say = (who, l, ...r) => { if (who === 'Latif') R.lines.push(`${post().t.toFixed(0)}:${l[0]}`); return say(who, l, ...r); };
+  const say = g.ui.say.bind(g.ui); R.lines = []; g.ui.say = (who, l, ...r) => { if (who === 'Sohrab') R.lines.push(`${post().t.toFixed(0)}:${l[0]}`); return say(who, l, ...r); };
   Object.assign(R, { g, P, w, next, foes, look, V3, minds });
 }
 const srv = await createServer({ root: path.resolve(import.meta.dirname, '../..'), logLevel: 'error', cacheDir: process.env.VITE_CACHE, server: { port: 5580 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch(); let bad = 0, errors = [];

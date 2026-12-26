@@ -28,14 +28,14 @@ const D = 'Daud',
 export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   title: 'Three Wrong Evenings',
   dari: 'سه شام دروغ',
-  sub: ['Somebody tells Qader our plans. Find out who.', 'کسی نقشه‌های ما را به قادر می‌گوید. بفهم که کیست.'],
+  sub: ['Somebody tells Jawad our plans. Find out who.', 'کسی نقشه‌های ما را به قادر می‌گوید. بفهم که کیست.'],
   why: [
-    'Qader knew our plan. Only three friends had heard it. Tell each friend a different lie, and see which lie reaches Qader.',
+    'Jawad knew our plan. Only three friends had heard it. Tell each friend a different lie, and see which lie reaches Jawad.',
     'قادر نقشه ما را می‌دانست. تنها سه رفیق خبر داشتند. به هر رفیق یک دروغ جدا بگو، و ببین کدام دروغ به قادر می‌رسد.',
   ],
 };
 export const HINT: Pair = [
-  'Somebody tells Commander Qader our plans. A quiet riddle on three evenings.',
+  'Somebody tells Commander Jawad our plans. A quiet riddle on three evenings.',
   'کسی نقشه‌های ما را به قومندان قادر می‌گوید. یک چیستان آرام در سه شام.',
 ];
 export const TEA = {
@@ -60,7 +60,7 @@ export const TEA = {
   ],
   see: [
     ME,
-    "Tonight we'll watch where the soldiers search. Then we'll know which lie reached Qader.",
+    "Tonight we'll watch where the soldiers search. Then we'll know which lie reached Jawad.",
     'امشب می‌بینیم که عسکرها کجا را می‌پالند. باز می‌فهمیم گپ کدام رفیق به قادر رسیده.',
     6.7,
   ],
@@ -118,7 +118,7 @@ export const SEARCH: Record<Place, Line> = {
   market: [G, 'No rifles here, sir. Only potatoes!', 'تفنگ نیست، صاحب. تنها کچالو است!', 3.4],
 };
 export const WHO = {
-  sad: [PAL, "Anwar? He'd never help Qader!", 'انور؟ او هیچ‌وقت به قادر کمک نمی‌کند!', 3.4],
+  sad: [PAL, "Anwar? He'd never help Jawad!", 'انور؟ او هیچ‌وقت به قادر کمک نمی‌کند!', 3.4],
   home: [
     ME,
     "No. But he goes home and talks. Perhaps someone there passes it on. Tomorrow I'll follow him.",
@@ -153,17 +153,17 @@ export const WINDOW = {
 export const GUARD = {
   who: [G, "Who's there? Ah, Musa. You're late. What did your brother tell you?", 'کیست؟ ها، موسی. ناوقت آمدی. بیادرت برت چی گفت؟', 6],
   news: [M, 'Tomorrow night the rifles will be in the empty school.', 'صبا شب تفنگ‌ها در یک مکتب خالی پت است.', 4.4],
-  angry: [G, 'Last night we found nothing! Commander Qader is angry.', 'دیشب هیچ نیافتیم! قومندان قادر قهر است.', 4.4],
+  angry: [G, 'Last night we found nothing! Commander Jawad is angry.', 'دیشب هیچ نیافتیم! قومندان قادر قهر است.', 4.4],
   son: [
     M,
-    "Please, let me see my son. Yunus has served on Qader's hill, Shahr-e Gholghola, for two months.",
+    "Please, let me see my son. Yunus has served on Jawad's hill, Shahr-e Gholghola, for two months.",
     'لطفاً، بگذار بچه‌ام را ببینم. یونس دو ماه است که سر شهر غلغله عسکر است.',
     7,
   ],
   stays: [G, 'Yunus stays up there. Bring us news, and nothing will happen to him.', 'یونس همان بالا می‌ماند. برای ما خبر بیار، باز برایش هیچ نمی‌شود.', 5.4],
   hands: [
     G,
-    `And find out where ${H} is. Commander Qader wants to catch him with his own hands.`,
+    `And find out where ${H} is. Commander Jawad wants to catch him with his own hands.`,
     `و بفهم که ${HD} کجاست. قومندان قادر می‌خواهد ${HD} را خودش بگیرد، با دست‌های خودش.`,
     7,
   ],
@@ -177,13 +177,13 @@ export const GUARD = {
 export const THIRD = {
   every: [
     ME,
-    'Musa tells Qader everything he hears. So tonight we choose what he hears.',
+    'Musa tells Jawad everything he hears. So tonight we choose what he hears.',
     'موسی هر چه بشنود، به قادر می‌رساند. پس امشب ما می‌گوییم که چی بشنود.',
     5.7,
   ],
   want: [
     PAL,
-    'I want Qader to come himself. With only a few soldiers, and far from any houses.',
+    'I want Jawad to come himself. With only a few soldiers, and far from any houses.',
     'می‌خواهم قادر خودش بیاید. همرای چند عسکر، و در یک جای دور از خانه‌ها.',
     6.3,
   ],
@@ -206,7 +206,7 @@ export const PATH = {
   hide: [PAL, "They'll come down this path. Get behind the stones and stay low.", 'از همین راه پایین می‌آیند. پشت سنگ‌ها برو و خم باش.', 5.4],
   lamps: [
     PAL,
-    'I can see lamps. The man in front is Qader. He really has come himself!',
+    'I can see lamps. The man in front is Jawad. He really has come himself!',
     'چراغ‌ها را می‌بینم. آن که پیش‌پیش می‌آید، قادر است. راستی خودش آمده!',
     5.7,
   ],
@@ -221,7 +221,7 @@ export const PATH = {
 export const LAST = {
   map: [
     ME,
-    "Look at Qader's map. He knows all our old paths, and now he's putting a guard on each one.",
+    "Look at Jawad's map. He knows all our old paths, and now he's putting a guard on each one.",
     'نقشه قادر را ببین. او همه راه‌های بچگی ما را بلد است، و حالا سر هر کدام یک پیره‌دار می‌ماند.',
     7.6,
   ],
@@ -245,11 +245,11 @@ export const LAST = {
     'برای هر راز مرا می‌ماندند که پای تپه ایستاد شوم و از دور چراغ پیره‌داری بچه‌ام را ببینم. می‌شرمم.',
     8,
   ],
-  bring: [ME, "We'll bring Yunus home, Musa. But no more secrets for Qader.", 'یونس را خانه می‌آریم، موسی. مگر دیگر هیچ رازی به قادر نبر.', 5.4],
+  bring: [ME, "We'll bring Yunus home, Musa. But no more secrets for Jawad.", 'یونس را خانه می‌آریم، موسی. مگر دیگر هیچ رازی به قادر نبر.', 5.4],
   village: [M, "Thank you. Bring me my boy, and I'll cook for all of you.", 'تشکر. بچه‌ام را بیارید، باز برای همه‌تان نان پخته می‌کنم.', 5.4],
   carry: [
     M,
-    'You really were on that path, so Qader still believes me. One more lie? With pleasure!',
+    'You really were on that path, so Jawad still believes me. One more lie? With pleasure!',
     'تو راستی سر همان راه بودی، پس قادر هنوز سرم باور دارد. یک دروغ دیگر؟ به سر و چشم!',
     6.7,
   ],
@@ -265,9 +265,9 @@ export const PAGE = {
 };
 export const NOTES: Record<'anwar' | 'musa' | 'hands' | 'bait', Pair> = {
   anwar: ['Anwar tells his brother Musa everything.', 'انور همه چیز را به بیادرش موسی می‌گوید.'],
-  musa: ["Musa tells it all to Qader's guard. They have his son Yunus.", 'موسی همه چیز را به پیره‌دارِ قومندان قادر می‌گوید. بچه‌اش یونس پیش قادر است.'],
-  hands: [`Qader wants to catch ${H} himself.`, `قادر می‌خواهد ${HD} را خودش بگیرد.`],
-  bait: [`Qader now thinks ${H} will walk alone on the old path tonight.`, `قادر حالا فکر می‌کند: ${HD} امشب تک و تنها از راه کهنه می‌رود.`],
+  musa: ["Musa tells it all to Jawad's guard. They have his son Yunus.", 'موسی همه چیز را به پیره‌دارِ قومندان قادر می‌گوید. بچه‌اش یونس پیش قادر است.'],
+  hands: [`Jawad wants to catch ${H} himself.`, `قادر می‌خواهد ${HD} را خودش بگیرد.`],
+  bait: [`Jawad now thinks ${H} will walk alone on the old path tonight.`, `قادر حالا فکر می‌کند: ${HD} امشب تک و تنها از راه کهنه می‌رود.`],
 };
 export const ASK = {
   place: (f: Friend): Pair => [`Which hiding place will you tell ${FRIENDS[f].name[0]}?`, `به ${FRIENDS[f].name[1]} کدام جای را می‌گویی؟`],
@@ -275,9 +275,9 @@ export const ASK = {
     `The soldiers searched ${IN[p][0]}. Which friend heard that lie?`,
     `عسکرها ${IN[p][1]} پالیدند. این جای را به کدام رفیق گفته بودی؟`,
   ],
-  bait: ['Musa carries your next words to Qader. What should Qader hear?', 'موسی گپ دیگرت را به قادر می‌برد. قادر چی بشنود؟'] as Pair,
+  bait: ['Musa carries your next words to Jawad. What should Jawad hear?', 'موسی گپ دیگرت را به قادر می‌برد. قادر چی بشنود؟'] as Pair,
   want: [
-    'It must bring Qader himself, with few soldiers, far from any houses.',
+    'It must bring Jawad himself, with few soldiers, far from any houses.',
     'این گپ باید خود قادر را بیارد، همرای چند عسکر، در یک جای دور از خانه‌ها.',
   ] as Pair,
   musa: ['What happens to Musa?', 'همرای موسی چی کنیم؟'] as Pair,
@@ -296,7 +296,7 @@ export const BAITS: { text: Pair; why: Pair | null }[] = [
   {
     text: ['"The rifles are in the tea house."', '«تفنگ‌ها در چایخانه است.»'],
     why: [
-      'No. For rifles he will send forty soldiers and stay on his hill. And there are houses all around the tea house. What does Qader want to do himself?',
+      'No. For rifles he will send forty soldiers and stay on his hill. And there are houses all around the tea house. What does Jawad want to do himself?',
       'نی. برای تفنگ‌ها چهل عسکر روان می‌کند و خودش سر تپه می‌ماند. و چارطرف چایخانه پر از خانه است. قادر کدام کار را خودش می‌خواهد بکند؟',
     ],
   },
@@ -304,7 +304,7 @@ export const BAITS: { text: Pair; why: Pair | null }[] = [
   {
     text: ['"The whole team sleeps at the bus station."', '«تمام گروه در ترمینل خو می‌کند.»'],
     why: [
-      'No. Against the whole team he will send all his soldiers. We want only a few. Look at the page: who does Qader want to catch himself?',
+      'No. Against the whole team he will send all his soldiers. We want only a few. Look at the page: who does Jawad want to catch himself?',
       'نی. در برابر تمام گروه همه عسکرهایش را روان می‌کند. می‌خواهیم همرای چند عسکر بیاید. صفحه را ببین: قادر کی را خودش می‌خواهد بگیرد؟',
     ],
   },
@@ -318,9 +318,9 @@ export const FATE: { text: Pair; then: Pair }[] = [
     ],
   },
   {
-    text: ['Qader still believes him. He stays and carries one last lie.', 'قادر هنوز سرش باور دارد. می‌ماند و یک دروغ آخر می‌برد.'],
+    text: ['Jawad still believes him. He stays and carries one last lie.', 'قادر هنوز سرش باور دارد. می‌ماند و یک دروغ آخر می‌برد.'],
     then: [
-      'Qader will send guards to the wrong place. When we attack, fewer men will stand at his gate.',
+      'Jawad will send guards to the wrong place. When we attack, fewer men will stand at his gate.',
       'قادر پیره‌دارها را به جای غلط روان می‌کند. وقتی حمله کنیم، پیش دروازه‌اش نفر کمتر می‌باشد.',
     ],
   },
@@ -366,21 +366,21 @@ export const GOAL = {
     ['Go to the marker and crouch with {C}', 'پیش نشانی برو و با {C} خم شو'],
   ] as [Pair, Pair],
   wait: [
-    ['Stay low and wait for Qader', 'خم باش و منتظر قادر شو'],
+    ['Stay low and wait for Jawad', 'خم باش و منتظر قادر شو'],
     ['He comes down the path', 'از راه پایین می‌آید'],
   ] as [Pair, Pair],
   fight: (n: number): [Pair, Pair] => [
-    ["Stop Qader's soldiers", 'جلو عسکرهای قادر را بگیر'],
+    ["Stop Jawad's soldiers", 'جلو عسکرهای قادر را بگیر'],
     [`${n} left. {RightClick} aim, {Click} shoot`, `${digits(n)} مانده. {RightClick} نشان بگیر، {Click} بزن`],
   ],
   map: [
-    ['See what Qader lost', 'ببین چی از پیش قادر افتاده'],
+    ['See what Jawad lost', 'ببین چی از پیش قادر افتاده'],
     ['It is on the path', 'سر راه افتاده'],
   ] as [Pair, Pair],
 };
 export const DO = {
   talk: (f: Friend): Pair => [`Talk to ${FRIENDS[f].name[0]}`, `همرای ${FRIENDS[f].name[1]} گپ بزن`],
-  map: ["Take Qader's map", 'نقشه قادر را بگیر'] as Pair,
+  map: ["Take Jawad's map", 'نقشه قادر را بگیر'] as Pair,
 };
 export const MARK = {
   friend: (f: Friend): Pair => FRIENDS[f].name,
@@ -389,8 +389,8 @@ export const MARK = {
   window: ['Window', 'کلکین'] as Pair,
   corner: ['Corner', 'کنج'] as Pair,
   stones: ['Stones', 'سنگ‌ها'] as Pair,
-  map: ["Qader's map", 'نقشه قادر'] as Pair,
-  qader: ['Qader', 'قادر'] as Pair,
+  map: ["Jawad's map", 'نقشه قادر'] as Pair,
+  qader: ['Jawad', 'قادر'] as Pair,
 };
 export const METER = {
   calm: { anwar: ['Anwar has not noticed you', 'انور خبر نشده'], musa: ['Musa has not noticed you', 'موسی خبر نشده'] } as Record<string, Pair>,
@@ -452,7 +452,7 @@ export const FACTS = {
 } satisfies Record<string, Pair>;
 /** Written on Qader's map. */
 export const CHART = {
-  title: ["Qader's map", 'نقشه قادر'] as Pair,
+  title: ["Jawad's map", 'نقشه قادر'] as Pair,
   fort: ['Shahr-e Gholghola', 'شهر غلغله'] as Pair,
   guard: ['a guard on every path', 'سر هر راه یک پیره‌دار'] as Pair,
   bazaar: ['Bazaar', 'بازار'] as Pair,
