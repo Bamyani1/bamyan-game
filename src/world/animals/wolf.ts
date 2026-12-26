@@ -212,7 +212,7 @@ const pose = (o: Partial<Pose> = {}): Pose => {
 /** z and height of a paw beside its place when he stands, how far the bone above it leans, turn of the paw, and how far out to the side. */
 type Set4 = [number, number, number, number, number];
 const STILL: Record<Rest, { p: Pose; f: Set4; h: Set4 }> = {
-  stand: { p: pose({ neck1: 0.16, neck2: -0.02, head: 0.05, tail: -0.95, curl: 0.05 }), f: [0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0] },
+  stand: { p: pose({ neck1: 0.27, neck2: -0.18, head: 0.1, tail: -0.95, curl: 0.05 }), f: [0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0] },
   sit: {
     p: pose({ y: -0.425, z: -0.02, pitch: -0.86, loin: 0.06, back: 0.1, chest: 0.12, neck1: 0.42, neck2: 0.24, head: 0.02, tail: -0.16, curl: 0.02 }),
     f: [-0.045, 0, 0.03, 0, 0],
