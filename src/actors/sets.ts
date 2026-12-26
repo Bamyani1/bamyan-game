@@ -76,7 +76,6 @@ export class Sets extends Steps {
   }
   protected find() {
     if (!this.whole || this.bears || !this.upright) return super.find();
-    /* others begin with either foot, or men who set off together would march */ if (this.fresh) return this.start(IDLE, 20, this.quick !== 1 && Math.random() < 0.5);
     const A = this.ahead,
       p = this.part,
       n = p.name,
@@ -87,7 +86,13 @@ export class Sets extends Steps {
       /* how far he has to turn */ dy = wrap(A[8] - this.yaw),
       deg = (Math.abs(dy) * 180) / Math.PI,
       side = dy > 0 ? 'left' : 'right',
-      stops = n.endsWith('_stop');
+      stops = n.endsWith('_stop'),
+      /* men who set off together would march: all but the hero begin at a moment of their own, with either foot */ other = this.quick !== 1,
+      gait = GAITS.findIndex(([, top]) => want < top);
+    if (this.fresh) {
+      const c = other && want > 0.3 ? this.clips.get(GAITS[gait][0])! : null;
+      return c ? this.start(c.name, Math.floor(Math.random() * c.round!), Math.random() < 0.5) : this.start(IDLE, 20);
+    }
     if (want < 0.3) {
       /* the game turns quicker than the clip: once he looks where he should, his feet need not go on turning */ if (left > 3 && (stops || (p.tag === 'turn' && Math.abs(dy) > 0.2))) return;
       if (this.now > 0.6 && !stops) return this.join(this.now > 2.4 ? 'm_run_stop' : 'm_walk_stop', 0, 14);
@@ -99,10 +104,11 @@ export class Sets extends Steps {
     if (Math.abs(wrap(Math.atan2(vx, vz) - A[8])) > ASIDE) return this.sidestep();
     if (this.now < 0.7 && (p.tag === 'stand' || p.tag === 'turn' || p.tag === 'strafe' || stops)) {
       if (Math.abs(dy) > 0.8 && want < RUNS) return this.start(`m_turn_${side}_${near(deg, [60, 120, 180])}_to_walk`, 6);
-      return this.join(want > RUNS ? 'm_run_start' : 'm_walk_start', 4, 12);
+      const set = want > RUNS ? 'm_run_start' : 'm_walk_start';
+      return other ? this.start(set, 4 + Math.floor(Math.random() * 8), Math.random() < 0.5) : this.join(set, 4, 12);
     }
     if (left > 3 && (n.endsWith('_start') || (n.endsWith('_to_walk') && (this.now < 1 || Math.abs(dy) > 0.3)))) return;
-    let g = GAITS.findIndex(([, top]) => want < top);
+    let g = gait;
     /* near the border between two he stays in the one he is in */ if (Math.abs(g - this.gait) === 1 && Math.abs(want - GAITS[Math.min(g, this.gait)][1]) < 0.12)
       g = this.gait;
     this.gait = g;
