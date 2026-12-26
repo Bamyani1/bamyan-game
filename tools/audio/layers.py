@@ -236,7 +236,6 @@ def at(name, lu, parts, ceil=-2, kbps=None, lo=60, hi=15000, a=.003):
 
 
 HOOD = [5.18, 7.62, 8.02, 9.65, 12.25]
-def bike_bell(): at('bike_bell', -24, [('bikebell', t, 1.7) for t in (.25, 8.33, 16.55)], -4, lo=700)
 def shutter_roll(): at('shutter_roll', -24, [('roll2', t, 2.9) for t in (5.2, 17.0, 29.05)], -3, a=.03)
 def horn(name, key, a, d, lu, lo, hi, rate=1.0): out(name, [bit(key, a, d, lo, hi, rate, a=.012, b=.05, lead=0)], lu, [key])
 def horn_moto(): horn('horn_moto', 'hornc', 5.12, .47, -18.4, 250, 10000, 1.12)
@@ -252,7 +251,6 @@ def loop(name, lu, L, parts, xf=1.5, kbps=64, flat=.7, wide=None):
 
 
 def plane(): loop('plane', -26, 14, [('cess2', 14, 60, 4500, 1)], 2)
-def eng_single_2(): real.motor('eng_single_2', 'moto8', 10.2, 15.3, 88, 5280, -20, -22, hi=6000, L=2.4)
 def eng_buggy_0(): real.motor('eng_buggy_0', 'caridle', 2.5, 13.5, 28.95, 870, -20, -21, hi=13000)
 
 
@@ -265,7 +263,6 @@ def dust_hiss(): loop('dust_hiss', -28, 14, [('gwdry', 20, 900, 13000, 1), ('cli
 
 
 def siren(): loop('siren', -20, .2971 * 14, [('siren1', 3, 350, 9000, 1)], .2971 * 2, flat=.8)
-def coins(): at('coins', -26, [('coin1', .32, .55), ('coin1', .8, 1.1), ('coin1', 2.8, .9)], -4, lo=600)
 
 
 

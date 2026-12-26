@@ -208,11 +208,6 @@ def turkey():
     pack('turkey', out, -26)
 
 
-def bike_bell():
-    g = R(450); y = np.zeros(n(.9))
-    for at in (.01, .19):  # two strikes of a thumb bell
-        h = modal(.6, [(2090, .5, 1), (2112, .45, .7), (3340, .3, .5), (4980, .18, .25)], g); put(y, h * np.minimum(1, t_(.6) / .0008), at, .8); put(y, band(burst(g, .03, 2500, 9000, .004), 2500, 9000), at, .3)
-    pack('bike_bell', [fade(y, .001, .2)], -24)
 
 
 # ---------- from recordings (CC0) ----------
@@ -300,7 +295,7 @@ def src_life(key, a, b):
     return np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
 
 
-ALL = [hammer, bazaar, coals, step_mud, step_carpet, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell, hens, cow, horse, cat, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
+ALL = [hammer, bazaar, coals, step_mud, step_carpet, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, hens, cow, horse, cat, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()

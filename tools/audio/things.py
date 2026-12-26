@@ -340,6 +340,8 @@ def bike_bell(): put('bike_bell', [cut('bell_thumb', t, 2.1, 300, 16000, a=.001,
 
 def coins(): put('coins', [cut('coin_table', t, s, 160, a=.001, b=.4) for t, s in ((1.497, 1.0), (6.413, .95), (10.372, .75), (11.0, 1.2), (14.647, .75), (19.491, .8), (21.172, .9), (22.856, .85), (24.21, 1.2), (28.1, 1.1))], -15.9, [], ceil=-3, kbps=96)
 
+def eng_single_2(): x = turns([held('ride_small', a, a + 7, 36, 36, h=4, w=.06, lo=66, way=((60, 37.6), (66.2, 37.5), (75.2, 36.8), (81.2, 36.3), (87.2, 35.8), (96.2, 34.9), (100, 34.7))) for a in (66, 74, 82, 90)], 36, 9, strokes=1, seg=1.8, xf=.2); motor('eng_single_2', 4320, x, ring(x, 'low', 1800, 1), (-20, -22))
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -401,7 +403,8 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'ball_wall': ('ball_hall',),
         'steam': ('valve',),
         'bike_bell': ('bell_thumb',),
-        'coins': ('coin_table',)}
+        'coins': ('coin_table',),
+        'eng_single_2': ('ride_small',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
