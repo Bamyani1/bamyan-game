@@ -726,6 +726,7 @@ export class Mixer {
       else this.want(S?.file ?? name);
       return false;
     }
+    if (S?.bus === 'amb') this.lend(S.file);
     if (this.ctx.state !== 'running' || vol <= 0.002) return false;
     const now = this.ctx.currentTime,
       key = spatial ? `${name} ${Math.round(x)} ${Math.round(z)}` : name,
@@ -892,13 +893,14 @@ export class Mixer {
   }
   private again = false;
   /** Files that nobody fetched before their first sound was asked for: it came late or not at all. For tests, see EARLY in sounds.ts. */ cold = new Set<string>();
-  /** Not there yet: it is fetched and still played, if it comes within a third of a second. */
+  /** Not there yet: it is fetched and still played, if it comes within a third of a second. An animal of the valley may take three. */
   private later(file: string, a: Parameters<Mixer['shot']>) {
-    const t = this.ctx.currentTime;
+    const t = this.ctx.currentTime,
+      calm = SOUNDS[this.known(a[0])]?.bus === 'amb' && a[3] && this.dist(a[4]!, a[5]!, a[6]!) > 7;
     if (!this.has(file) || this.missing.has(file)) return this.want(file);
-    if (!this.coming.has(file)) this.cold.add(file);
+    if (!calm && !this.coming.has(file)) this.cold.add(file);
     void this.load(file).then(() => {
-      if (this.ctx.currentTime - t > 0.35) return;
+      if (this.ctx.currentTime - t > (calm ? 3 : 0.35)) return;
       this.again = true;
       this.shot(...a);
       this.again = false;
@@ -981,7 +983,7 @@ export class Mixer {
   /** Fetches a sound the first time something asks for it: that first call stays silent. */
   want(file: string) {
     if (this.ready && !this.has(file) && !this.missing.has(file) && /[?&]qa/.test(location.search)) console.warn('no such sound: ' + file);
-    if (!this.has(file) || this.missing.has(file) || this.loading.has(file)) return;
+    if (this.clips.has(file) || !this.has(file) || this.missing.has(file) || this.loading.has(file)) return;
     this.loading.add(file);
     void this.load(file).finally(() => this.loading.delete(file));
   }
@@ -1039,13 +1041,20 @@ export class Mixer {
     for (const d of this.drifts) if (now > d.next && this.live < CAP - 2) this.part(d, false);
   }
 
-  /** Long loops: how many sound now, and since when none does. */ private long = new Map<string, { n: number; since: number }>();
-  /** A long loop nobody has heard for a minute and a half leaves the memory; it is fetched again when it is wanted. */
+  /** Sounds of the place and motors: how many play now, and when each was last asked for. */ private lent = new Map<string, { n: number; at: number }>();
+  /** `by`: 1 when a loop of it begins, -1 when it ends, 0 for a single sound. */
+  lend(file: string, by = 0, after = 0) {
+    let q = this.lent.get(file);
+    if (!q) this.lent.set(file, (q = { n: 0, at: 0 }));
+    q.n += by;
+    q.at = this.ctx.currentTime + after;
+  }
+  /** What nobody has heard for a minute and a half leaves the memory; it is fetched again when it is wanted. */
   private rest() {
     const now = this.ctx.currentTime;
-    for (const [n, q] of this.long)
-      if (!q.n && now - q.since > 90) {
-        this.long.delete(n);
+    for (const [n, q] of this.lent)
+      if (!q.n && now - q.at > 90) {
+        this.lent.delete(n);
         this.clips.delete(n);
       }
   }
@@ -1078,13 +1087,10 @@ export class Mixer {
     const gk = new Knob(this.ctx, g.gain, 0);
     let rk: Knob | null = null,
       df: Drift | null = null;
-    let held: { n: number; since: number } | null = null;
+    let held = false;
     void this.load(S?.file ?? name).then((c) => {
       if (!c || dead) return;
-      if (c.buf.duration > 20) {
-        this.long.set(S?.file ?? name, (held = this.long.get(S?.file ?? name) ?? { n: 0, since: 0 }));
-        held.n++;
-      }
+      if ((held = S?.bus === 'amb' || c.buf.duration > 8)) this.lend(S?.file ?? name, 1);
       if (DRIFT.has(S?.file ?? name) && c.meta.loop && !o?.held) {
         df = { c, g, rate } as Drift;
         this.part(df, true);
@@ -1122,7 +1128,7 @@ export class Mixer {
       stop: (f = 0.2) => {
         if (dead) return;
         dead = true;
-        if (held && !--held.n) held.since = this.ctx.currentTime + f;
+        if (held) this.lend(S?.file ?? name, -1, f);
         gk.to(0, Math.max(0.01, f / 4));
         src?.stop(this.ctx.currentTime + f + 0.1);
         if (df) {

@@ -704,7 +704,7 @@ export class Ambience {
     }
   }
   private want(...names: string[]) {
-    for (const n of names) if (!this.m.clip(n)) this.m.want(n);
+    for (const n of names) this.m.want(n);
   }
   /** Single sounds by place and hour. */
   private events(
@@ -743,17 +743,9 @@ export class Ambience {
       eve = hours(H, 17, 20),
       morning = hours(H, 5.8, 9.2, 0.6),
       wet = p.bd < 55 || this.ditch.on;
-    // what this place can play is fetched before it is first due
-    if (p.cd < 260) this.want('swifts', 'owl', 'chough', 'pigeon');
-    if ((p.high > 0.3 || p.cd < 220) && urban < 0.2) this.want('chough', 'chukar');
-    if (night > 0.4) this.want('owl');
-    this.want('crow');
-    if (field > 0.15) this.want('cow', 'horse', 'hoopoe', 'sheep', 'spade', 'frog');
-    if (lanes > 0.25) this.want('hen', 'cat', 'door_creak');
+    // animals are fetched when they are due; what is close, or comes often, before that
+    if (day > 0.3 && field > 0.45) this.want('spade');
     if (p.market > 0.2) this.want('coins', 'dishes', 'hammer', 'snips', 'sheet', 'shutter_roll');
-    if (p.rain > 0.2) this.want('thunder');
-    if (p.bd < 90) this.want('frog');
-    this.want('dog', 'rooster', 'donkey', 'bird_sparrow', 'bird_lark', 'bird_magpie');
     if (calm > 0.4) {
       if (day > 0.3 && this.due('bird', e, (5 - 3 * hours(H, 5.5, 9)) * (1 + 2 * p.cold))) {
         const q = rnd();

@@ -296,7 +296,7 @@ export function create(g: Game): System {
       void (async () => {
         await m.start();
         ready = true;
-        if (music.want && !next.post) void m.load('music_' + music.want); // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
+        // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
         if (next.post) return m.prepare('guns', true);
         const all = [
           ...new Set(
@@ -306,9 +306,8 @@ export function create(g: Game): System {
           ),
         ].filter((n) => m.has(n));
         await m.loadAll(all.filter((n) => /^(ui_|step_|run_)/.test(n) && !/_(mud|carpet|snow)$/.test(n)));
-        const eng: string[] = [];
-        for (const e of ['single', 'diesel', 'petrol', 'twostroke', 'buggy']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
-        await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all.filter((n) => !tale() || !LIFE.test(n))]);
+        // motors, rolling wheels and the fire of a room come when one is near
+        await m.loadAll(all.filter((n) => !/^(stove|samovar|cabin)$/.test(n) && (!tale() || !LIFE.test(n))));
         await m.loadAll(Object.keys(SOUNDS).filter((n) => /^(own_(hand|haul|drop|step)|foe_(run|step))/.test(n)));
         for (const s of STATES) await m.stash('music_' + s);
       })().catch(() => {});

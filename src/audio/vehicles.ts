@@ -113,6 +113,15 @@ class Voice {
     const n = this.need;
     return n.length > 0 && n.every((c) => this.m.clip(c) || this.m.failed(c)) && n.some((c) => this.m.clip(c));
   }
+  /** Files this voice plays from. */ private files: string[] = [];
+  private keep(name: string) {
+    this.files.push(name);
+    this.m.lend(name, 1);
+  }
+  private lack(name: string) {
+    this.need.push(name);
+    this.m.want(name);
+  }
   attach(v: Vehicle, delay = 0) {
     this.detach();
     this.cog = -1;
@@ -130,9 +139,10 @@ class Voice {
       const name = `eng_${e}_${i}${on ? 'on' : 'off'}`,
         c = this.m.clip(name);
       if (!c) {
-        this.need.push(name);
+        this.lack(name);
         return;
       }
+      this.keep(name);
       const n = this.src.length,
         s = this.m.source(c, true, 1);
       this.rk[n] = new Knob(this.m.ctx, s.playbackRate, 1);
@@ -158,9 +168,10 @@ class Voice {
     const roll = (i: number, name: string) => {
       const c: Clip | undefined = this.m.clip(name);
       if (!c) {
-        this.need.push(name);
+        this.lack(name);
         return;
       }
+      this.keep(name);
       const s = this.m.source(c, true, 1);
       s.connect(this.rollG[i]);
       s.start(now, c.from + Math.random() * c.len * 0.9);
@@ -169,12 +180,14 @@ class Voice {
     };
     if (this.own || loose(v.surface)) roll(0, 'roll_dirt');
     if (this.own || !loose(v.surface)) roll(1, 'roll_asphalt');
+    if (this.own) for (const n of ['skid_dirt', 'skid_asphalt']) this.m.want(n);
   }
   detach() {
     const t = this.m.ctx.currentTime;
     for (const s of this.src) s.stop(t + 0.35);
     for (const s of this.roll) s?.stop(t + 0.35);
-    this.src.length = 0;
+    for (const n of this.files) this.m.lend(n, -1);
+    this.files.length = this.src.length = 0;
     this.roll[0] = this.roll[1] = null;
     for (const k of this.gk) k.to(0, 0.06);
     for (const k of this.rollK) k.to(0, 0.06);
@@ -349,6 +362,14 @@ export class VehicleSounds {
       z,
     );
   }
+  /** He may get in at any moment: its motor is fetched, and kept while he stands by. */
+  private warm(v: Vehicle) {
+    for (const i of ['0off', '0on', '1off', '1on', '2off', '2on']) {
+      const n = `eng_${sound(v).e}_${i}`;
+      this.m.want(n);
+      this.m.lend(n);
+    }
+  }
   /** The vehicle that owns this position vector. */
   private at(pos: unknown) {
     const l = this.g.vehicles.list;
@@ -427,8 +448,10 @@ export class VehicleSounds {
       const list = g.vehicles.list;
       if (Array.isArray(list))
         for (const v of list) {
-          if (v === mine || v.dead || v.driver === null) continue;
+          if (v === mine || v.dead) continue;
           let d = this.m.dist(v.position.x, v.position.y, v.position.z);
+          if (d < 14 && !v.mute) this.warm(v);
+          if (v.driver === null) continue;
           if (d > 150) continue;
           for (const o of this.others) if (o.v === v) d *= 0.8;
           let i = nd.length;

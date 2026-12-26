@@ -84,6 +84,7 @@ export class Music {
           m = this.m,
           got = s ? await this.find(s) : null,
           clip = got?.c;
+        if (got) this.used = [got.f, ...this.used.filter((x) => x !== got.f)];
         if (s !== this.goal) continue;
         const old = this.deck,
           now = m.ctx.currentTime,
@@ -124,11 +125,11 @@ export class Music {
           gain.gain.linearRampToValueAtTime(0, at + life);
           src.stop(at + life + 0.02);
         }
-        this.used = [got.f, ...this.used.filter((x) => x !== got.f)];
         for (const x of this.used.splice(2)) m.drop(x);
       }
     } finally {
       this.busy = false;
+      if (!this.goal) this.clear();
     }
   }
   /** Call a few times a second. */
