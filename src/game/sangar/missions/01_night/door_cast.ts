@@ -229,13 +229,24 @@ export async function lose(m: Run): Promise<Lost | null> {
     lift: () => drops.gone(L, true),
   };
 }
+const CARRIED = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0.08, 0));
 /** The one who struck takes Kaka's rifle with him, his own on his back: it goes on their list in the police post. */
 export async function loots(m: Run, t: Person, own: THREE.Object3D, lost: Lost | null) {
-  let has = false;
-  const off = new THREE.Matrix4();
-  t.act = (r: Rig) => {
+  let has = false,
+    up = 0;
+  const lay = new THREE.Quaternion(),
+    palm = V();
+  t.act = (r: Rig, dt: number) => {
     r.inHand(own, 'Spine2', SLUNG);
-    if (has && lost) r.inHand(lost.o, 'R_Hand', off);
+    if (!has || !lost) return;
+    /* from how it lay to how one carries it along: by the middle, the muzzle ahead */ up = Math.min(1, up + dt / 0.6);
+    const k = THREE.MathUtils.smoothstep(up, 0, 1);
+    lost.o.quaternion.slerpQuaternions(lay, CARRIED, k);
+    r.palm(1, palm);
+    lost.o.position
+      .set(0, -0.02, -0.2 * k)
+      .applyQuaternion(lost.o.quaternion)
+      .add(palm);
   };
   const done = () => {
     own.removeFromParent();
@@ -247,10 +258,8 @@ export async function loots(m: Run, t: Person, own: THREE.Object3D, lost: Lost |
   void t.play('pickup', { speed: 1.25 });
   await m.wait(0.6);
   lost.lift();
-  /* it keeps the turn it had on the ground, with the grip in his palm */ const r = t.rig,
-    q = lost.o.quaternion.clone().premultiply(t.root.quaternion.clone().invert());
-  if (r) q.premultiply(new THREE.Quaternion().fromArray(r.mq, r.key.R_Hand * 4).invert());
-  off.makeRotationFromQuaternion(q);
+  lay.copy(t.root.quaternion).invert().multiply(lost.o.quaternion);
+  lost.o.matrixAutoUpdate = true;
   t.root.add(lost.o);
   has = true;
   await m.wait(0.5);
