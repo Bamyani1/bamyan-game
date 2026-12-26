@@ -2,23 +2,13 @@ import type { ActionMood, Game } from '../core/types';
 import type { Knob, Mixer } from './mixer';
 import type { Music } from './music';
 
-/** The layers and how loud each plays. All have the same key and the same seven beats, so any of them may come or go on a bar line. */
-type Layer = 'low' | 'pulse' | 'drum' | 'big' | 'riff' | 'high';
-const LAYERS: Layer[] = ['low', 'pulse', 'drum', 'big', 'riff', 'high'];
-type Mix = Partial<Record<Layer, number>>;
-const MIX: Record<'hide' | 'search' | 'fight' | 'seen' | 'chase', Mix> = {
-  hide: { low: 1.4 },
-  search: { low: 1.4, pulse: 1.7, drum: 0.6 },
-  fight: { low: 0.4, pulse: 0.7, drum: 0.9, big: 0.85, riff: 0.9 },
-  seen: { pulse: 0.7, drum: 1, big: 1, riff: 1, high: 0.55 },
-  chase: { pulse: 0.8, drum: 1, big: 0.95, riff: 0.65, high: 1 },
-};
-/** Part one of Sangar has no layers in a fight: one slow piece far behind the guns. Seconds it takes to come and to go, and how loud it is. */
-const BED = { file: 'act_bed', in: 7, out: 10, fight: 0.8, seen: 1, words: 0.6 };
+/** One low string while he hides or is looked for, and in a fight one slow piece far behind the guns. Seconds each takes to come and to go. */
+const LOW = { file: 'act_low', in: 0.9, out: 1.2, vol: 1.4 },
+  BED = { file: 'act_bed', in: 7, out: 10, fight: 0.8, seen: 1, words: 0.6 };
 /** Seconds a level is kept after the reason for it is gone. */
 const HOLD = { fight: 6, search: 9 },
   UNLOAD = 25,
-  RANK: Record<string, number> = { hide: 1, search: 2, fight: 3, seen: 4, chase: 5 };
+  HOT = new Set(['fight', 'seen', 'chase']);
 /** Missions of part one of Sangar: no jingles, and no music over a sneaking man. */
 export const partOne = (id?: string | null) => /^s\d/.test(id ?? '');
 /** The test fight has no music at all. */
@@ -30,25 +20,19 @@ interface Voice {
   /** may stop then */ off: number;
 }
 
-/** Sangar's score: layers that rise and fall with the fight. It listens to the fight by itself; a mission may set the mood with `g.audio.action(mood)`. */
+/** The music of hiding and of fights. It listens to the fight by itself; a mission may set the mood with `g.audio.action(mood)`. */
 export class Action {
-  /** What sounds now, for tests and for the lines of text. */ now: keyof typeof MIX | 'sad' | 'won' | 'lost' | null = null;
+  /** What sounds now, for tests and for the lines of text. */ now: ActionMood | 'seen' | null = null;
   /** 0..1: how near other fighting is; missions set it. */ front: number | null = null;
   /** The mission wants none at all: not even a fight starts it. */ none = false;
   private set: ActionMood | 'auto' | null = 'auto';
-  private on = new Map<Layer, Voice>();
-  private piece: Voice | null = null;
+  private low: Voice | null = null;
   private far: { v: Voice; k: number; loud: number } | null = null;
   private turn = 0;
-  private t0 = 0;
-  private bar = 1.28;
-  private lead: Knob;
-  private bed: Knob;
-  private leadIn: GainNode;
-  private bedIn: GainNode;
+  private lowK: Knob;
+  private lowIn: GainNode;
   private heat = { fight: -99, search: -99, seen: -99 };
   private told = { mood: 'calm', seen: false };
-  private ending = 0;
   private idle = 0;
   private fetching = false;
   private words = false;
@@ -60,15 +44,9 @@ export class Action {
     private music: Music,
     knob: (n: GainNode) => Knob,
   ) {
-    const bus = (to: AudioNode) => {
-      const n = m.ctx.createGain();
-      n.connect(to);
-      return n;
-    };
-    this.leadIn = bus(m.bus.action);
-    this.bedIn = bus(m.bus.action);
-    this.lead = knob(this.leadIn);
-    this.bed = knob(this.bedIn);
+    this.lowIn = m.ctx.createGain();
+    this.lowIn.connect(m.bus.action);
+    this.lowK = knob(this.lowIn);
     g.on('combat:mood', (e) => {
       this.told = { mood: e.mood, seen: e.seen };
       this.mark();
@@ -95,12 +73,6 @@ export class Action {
   /** The one call for missions. */
   mood(k: ActionMood | 'auto' | null, o?: { front?: number }) {
     if (o?.front !== undefined) this.front = o.front;
-    if (k === 'won' || k === 'lost') {
-      this.set = 'auto';
-      this.finish(k);
-      return;
-    }
-    this.ending = 0;
     this.set = k;
     this.update(0);
   }
@@ -113,13 +85,12 @@ export class Action {
     this.shock.until = Math.max(this.shock.until, now + sec);
     this.room();
   }
-  /** Shots push everything back for a moment, spoken lines only what has a tune. */
+  /** Shots push the low string back for a moment, and so do spoken lines. */
   private room() {
     const now = this.m.ctx.currentTime,
       k = now < this.shock.until ? 1 - this.shock.k : 1,
       tc = k < 1 ? 0.02 : 0.35;
-    this.lead.to(k * (this.words ? 0.35 : 1), tc);
-    this.bed.to(k * (this.words ? 0.55 : 1), tc);
+    this.lowK.to(k * (this.words ? 0.55 : 1), tc);
   }
   private mark() {
     const t = this.g.time,
@@ -132,12 +103,10 @@ export class Action {
   /** The test fight begins again. */
   reset() {
     this.auto();
-    this.ending = 0;
     this.now = null;
-    if (this.piece) this.swap(null, this.m.ctx.currentTime);
     if (this.far) this.stop(this.far.v);
     this.far = null;
-    this.blend({}, true);
+    this.hum(false);
   }
   /** What fits now. */
   private judge(): Action['now'] {
@@ -152,11 +121,6 @@ export class Action {
     if (asked === 'chase') return hot === 'fight' || hot === 'seen' ? (this.g.player.vehicle ? 'chase' : hot) : (hot ?? 'chase');
     return hot ?? base;
   }
-  /** The next bar line, at least 70 ms away. */
-  private line() {
-    const now = this.m.ctx.currentTime;
-    return this.t0 ? this.t0 + Math.ceil((now + 0.07 - this.t0) / this.bar) * this.bar : now + 0.05;
-  }
   private fade(v: Voice, to: number, at: number, tc: number) {
     const p = v.gain.gain,
       now = this.m.ctx.currentTime;
@@ -170,49 +134,39 @@ export class Action {
     }
     p.setTargetAtTime(to, at, tc);
   }
-  private voice(name: string, into: GainNode, at: number, loop: boolean, skip?: number): Voice | null {
+  private voice(name: string, into: GainNode, at: number, skip = 0): Voice | null {
     const c = this.m.clip(name);
     if (!c) return null;
-    const src = this.m.source(c, loop),
+    const src = this.m.source(c, true),
       gain = this.m.ctx.createGain();
     gain.gain.value = 0;
     src.connect(gain);
     gain.connect(into);
-    src.start(at, c.from + (skip ?? (loop && this.t0 ? (((at - this.t0) % c.len) + c.len) % c.len : 0)));
+    src.start(at, c.from + skip);
     return { src, gain, to: 0, off: Infinity };
   }
   private stop(v: Voice) {
     v.src.stop();
     v.gain.disconnect();
   }
-  /** Brings the layers to this mix on the next bar line. What has not arrived yet joins on a later one. */
-  private blend(mix: Mix, quick: boolean, cut = false) {
-    const at = this.line();
-    if (!this.t0) {
-      if (!LAYERS.some((l) => mix[l] && this.m.clip('act_' + l))) return;
-      this.t0 = at;
-      this.bar = this.m.meta('act_low')?.bar ?? 1.28;
-    }
-    for (const l of LAYERS) {
-      const to = mix[l] ?? 0;
-      let v = this.on.get(l);
-      if (v ? Math.abs(v.to - to) < 0.01 : !to) continue;
-      if (!v) {
-        const n = this.voice('act_' + l, l === 'riff' || l === 'high' ? this.leadIn : this.bedIn, at, true);
-        if (!n) continue;
-        this.on.set(l, (v = n));
-      }
-      const up = to > v.to;
-      this.fade(v, to, at, up ? (l === 'low' ? 0.9 : quick ? 0.03 : 0.25) : cut ? 0.03 : l === 'low' ? 1.2 : 0.45);
+  private hum(on: boolean) {
+    const at = this.m.ctx.currentTime + 0.05;
+    if (on && (!this.low || !this.low.to)) {
+      this.low ??= this.voice(LOW.file, this.lowIn, at);
+      if (this.low) this.fade(this.low, LOW.vol, at, LOW.in);
+    } else if (!on && this.low?.to) this.fade(this.low, 0, at, LOW.out);
+    if (this.low && at > this.low.off) {
+      this.stop(this.low);
+      this.low = null;
     }
   }
-  /** The slow piece comes and goes over seconds, every time from another of its quiet places. Neither shots nor bar lines move it. */
+  /** The slow piece comes and goes over seconds, every time from another of its quiet places. Shots do not move it. */
   private behind(dt: number, k: number) {
     const m = this.m,
       now = m.ctx.currentTime;
     if (k && !this.far) {
       const ins = m.meta(BED.file)?.ins ?? [0],
-        v = this.voice(BED.file, m.bus.action, now, true, ins[this.turn++ % ins.length]);
+        v = this.voice(BED.file, m.bus.action, now, ins[this.turn++ % ins.length]);
       if (v) this.far = { v, k: 0, loud: k };
     }
     const f = this.far;
@@ -224,111 +178,35 @@ export class Action {
     this.stop(f.v);
     this.far = null;
   }
-  /** A fight is over: one last stroke on the bar line, left to ring. */
-  private strike() {
-    const at = this.line(),
-      v = this.voice('act_end', this.bedIn, at, false);
-    if (!v) return false;
-    v.gain.gain.setValueAtTime(1, at);
-    v.src.onended = () => v.gain.disconnect();
-    return true;
-  }
-  private finish(k: 'won' | 'lost') {
-    const name = 'act_' + k;
-    this.now = k;
-    this.ending = 1;
-    void this.need(name).then(() => {
-      if (this.now !== k) return;
-      const at = k === 'lost' ? this.m.ctx.currentTime + 0.03 : this.line(),
-        v = this.voice(name, this.bedIn, at, false);
-      this.blend({}, false);
-      this.swap(null, at);
-      if (!v) {
-        this.ending = 0;
-        return;
-      }
-      v.gain.gain.setValueAtTime(1, at);
-      this.piece = v;
-      this.ending = at + (k === 'lost' ? 5.5 : (this.m.clip(name)?.buf.duration ?? 8));
-    });
-  }
-  private swap(v: Voice | null, at: number) {
-    const o = this.piece;
-    if (o) {
-      this.fade(o, 0, at, 0.7);
-      setTimeout(() => this.stop(o), 6000);
-    }
-    this.piece = v;
-  }
   private async need(name: string) {
     this.kept.add(name);
     await this.m.load(name);
   }
-  /** The quiet layer first, the others while there is time, so that a fight never waits for its music. */
+  /** Fetched while it is calm, so that a fight never waits for its music. */
   private async fetch() {
     if (this.fetching) return;
     this.fetching = true;
-    for (const l of this.tale ? ['bed', 'low'] : ['low', 'pulse', 'drum', 'big', 'riff', 'high', 'end']) {
+    for (const q of [BED, LOW]) {
       if (this.idle > UNLOAD) break;
-      await this.need('act_' + l);
+      await this.need(q.file);
     }
     this.fetching = false;
   }
   /** Ten times a second. */
   update(dt: number) {
-    const m = this.m,
-      t = m.ctx.currentTime;
+    const m = this.m;
     if (!m.ready || m.ctx.state !== 'running') return;
     this.mark();
     this.room();
-    if (this.ending > 1 && t > this.ending) {
-      this.swap(null, t);
-      this.ending = 0;
-      this.now = null;
-      if (!this.on.size) this.t0 = 0;
-    }
-    if (!this.ending) {
-      const k = this.judge();
-      if (k === 'sad') {
-        if (this.now !== 'sad' || !this.piece) {
-          this.now = 'sad';
-          if (!m.clip('act_sad')) void this.need('act_sad');
-          else {
-            const at = this.line();
-            this.blend({}, false);
-            const t0 = this.t0;
-            this.t0 = 0;
-            const v = this.voice('act_sad', this.bedIn, at, true);
-            this.t0 = t0;
-            if (v) {
-              this.swap(v, at);
-              this.fade(v, 1, at, 0.4);
-            }
-          }
-        }
-      } else {
-        if (this.piece) this.swap(null, this.line());
-        const was = RANK[this.now ?? ''] ?? 0,
-          quick = !!k && (RANK[k] ?? 0) > was,
-          hot = !!k && RANK[k] > 2,
-          over = was > 2 && !hot && !this.tale && this.strike();
-        this.now = k;
-        if (k) void this.fetch();
-        this.blend(k && k in MIX && !(hot && this.tale) ? MIX[k as keyof typeof MIX] : {}, quick, over);
-      }
-    }
-    const hot = this.tale && RANK[this.now ?? ''] > 2;
+    this.now = this.judge();
+    if (this.now) void this.fetch();
+    const hot = HOT.has(this.now ?? '');
+    this.hum(!!this.now && !hot);
     this.behind(dt, hot ? (this.now === 'fight' ? BED.fight : BED.seen) : 0);
-    for (const [l, v] of this.on)
-      if (t > v.off) {
-        this.stop(v);
-        this.on.delete(l);
-      }
-    if (!this.on.size && !this.piece && !this.now) this.t0 = 0;
-    this.music.hush(!!this.now || this.none || (this.set === null && this.tale));
+    this.music.hush(!!this.now || !!this.far || this.none || (this.set === null && this.tale));
     if (this.tale && this.g.missions.active !== BARE && !this.kept.size) void this.fetch();
     this.idle = this.now || this.tale ? 0 : this.idle + dt;
-    if (this.idle > UNLOAD && this.kept.size && !this.on.size && !this.far && !this.piece && !this.fetching) {
+    if (this.idle > UNLOAD && this.kept.size && !this.low && !this.far && !this.fetching) {
       for (const n of this.kept) m.drop(n);
       this.kept.clear();
     }

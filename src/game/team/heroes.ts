@@ -214,7 +214,7 @@ export class Leader {
     ui.meter(['Repairing the car', 'ترمیم موتر'], c.health / c.maxHealth, MENDED);
     if ((o.knock -= dt) < 0) {
       o.knock = 0.45 + Math.random() * 0.5;
-      g.audio.play(Math.random() < 0.3 ? 'hammer' : 'metal_hit', { pos: o.bench, vol: 0.28 });
+      g.audio.play(Math.random() < 0.3 ? 'hammer_one' : 'metal_hit', { pos: o.bench, vol: 0.28 });
     }
     if (c.health < c.maxHealth * MENDED - 1e-6) return;
     this.stop();

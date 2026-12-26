@@ -105,9 +105,9 @@ def fire_big():
     e = np.sqrt(sosfiltfilt(butter(1, .25, 'low', fs=SR, output='sos'), (c ** 2).mean(1)).clip(1e-9)); c = c * (np.minimum(np.median(e) / e, 3) ** .6)[:, None]
     x = x + 1.2 * flt(x, 'high', 3500, 1); save('fire_big', level(round_(x * db(-21 - lufs(x)) + c * db(-20 - lufs(c)) + r * db(-38 - lufs(r)), 40, 3), -32.9, -2), loop=True, kbps=128)
 def crickets():
-    x = flt(load(get('night'), 2, 100, 166), 'high', 200); save('crickets', level(round_(x, 40, 3), -28, -3), loop=True, kbps=112)
+    x = flt(load(get('night'), 2, 100, 166), 'high', 200); save('crickets', level(round_(x[n(8.5):], 20, 3), -28, -3), loop=True, kbps=112)
 def wind():
-    x = flt(load(get('canigou'), 2, 60, 126), 'high', 170, 2); x = x + 3 * flt(x, 'high', 900, 1); save('wind', level(round_(x, 40, 4), -26.1, -3), loop=True, kbps=112)
+    x = flt(load(get('canigou'), 2, 60, 126), 'high', 170, 2); x = x + 3 * flt(x, 'high', 900, 1); save('wind', level(round_(x[n(7):], 20, 4), -26.1, -3), loop=True, kbps=112)
 
 # ---------- the burning street and the fight in the lane ----------
 def cut(k, at, sec, lo=60, hi=16000, g=1.0, a=.002, b=None, rate=1.0, lead=.006):
@@ -173,15 +173,7 @@ def act_bed():
     save('act_bed', level(x / full(x) * e[:, None], -18, -1.5), loop=True, kbps=96, ins=[0, 22, 43, 66])
 
 
-def act_end():
-    """The last stroke of a fight: the hardest bar beginning of all layers at once, left to ring."""
-    A = AUDIO + 'act_'; mix = sum(np.resize(load(A + k + '.m4a')[n(PAD):n(PAD) + n(20.4878)], (n(20.4878), 2)) * g for k, g in (('low', .4), ('pulse', .7), ('drum', .9), ('big', .85), ('riff', .9)))
-    bar = 1.280488; hit = max(range(16), key=lambda i: rms(mix, i * bar, i * bar + .12)); s = n(hit * bar); d = mix[s:s + n(.34)]; d = fade(d, .001, .16); room = ir(4.2, 3.4, 90, 3600, 5, pre=.02); wet = np.stack([fftconvolve(d[:, c], room[:, c]) for c in (0, 1)], 1)[:n(4.6)]
-    low = load(A + 'low.m4a')[n(PAD):n(PAD) + n(4.6)]; t = np.arange(len(low)) / SR; y = low * 1.1 * (np.exp(-t / .9))[:, None]; y[:len(d)] += d * 1.15; y[:len(wet)] += wet * rms(d, 0, .15) / rms(wet, .03, .3) * .3
-    save('act_end', fade(y[:n(4.6)], .001, 1.5), kbps=128)
-
-
-USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_end=(), act_bed=('iron',),
+USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_bed=('iron',),
             run_asphalt=('road', 'soil'), step_asphalt=('shoes', 'soil'), blast=('ex10', 'ex13', 'bang', 'single', 'rubble'), glass_break=('pane_a', 'pane_b', 'pane_c'), body_fall=('fall_a', 'fall_b', 'fall_c', 'fall_d', 'jacket'), hit=('punches', 'fist_a', 'fist_b', 'jacket'), hit_hard=('punches', 'fist_a', 'fist_b', 'jacket'),
             grunt=('fighter', 'efforts'), hurt=('efforts', 'pain_b'), call_hurt=('pain_a', 'pain_b'), breath=('gasp',), own_kaka_tail=('mosin_23', 'mosin_24', 'mosin_25', 'mosin_26'))
 def finish(team, names, used, src, how=None):

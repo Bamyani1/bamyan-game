@@ -84,7 +84,8 @@ export const SOUNDS: Record<string, Sound> = {
   starter: s('starter', 0.8, 4, 6, 0.03),
   kick: s('kick', 0.8, 4, 6, 0.04),
   engine_off: s('engine_off', 0.7, 4, 5, 0.04),
-  hammer: s('hammer', 0.7, 9, 2, 0.03, 'amb'),
+  /** smiths at work, about three seconds */ hammer: s('hammer', 0.7, 9, 2, 0.03, 'amb'),
+  hammer_one: s('hammer_one', 0.7, 7, 4, 0.05),
   bird_lark: s('bird_lark', 0.5, 14, 1, 0.06, 'amb'),
   bird_sparrow: s('bird_sparrow', 0.45, 9, 1, 0.08, 'amb'),
   bird_magpie: s('bird_magpie', 0.45, 12, 1, 0.06, 'amb'),
@@ -124,7 +125,8 @@ export const SOUNDS: Record<string, Sound> = {
   van_close: s('van_close', 0.85, 6, 6, 0.03),
   clap: s('clap', 0.6, 4, 4, 0.05),
   snips: s('snips', 0.6, 4, 3, 0.05),
-  sheet: s('sheet', 0.65, 6, 3, 0.05),
+  /** sheet metal */ sheet: s('sheet', 0.65, 6, 3, 0.05),
+  paper: s('paper', 0.65, 3, 5, 0.05),
   pigeons_up: s('pigeons_up', 0.8, 7, 6, 0.04),
   // the outside: heard dull behind walls
   ...Object.fromEntries(
@@ -193,12 +195,10 @@ export const SOUNDS: Record<string, Sound> = {
     wolf_paws: s('wolf_paws', 0.6, 2.5, 1, 0.1),
   }),
   // Sangar: guns, wire and tin. A shot carries over half the valley
-  truck_gun: s('truck_gun', 1, 26, 9, 0.05),
   bolt: s('bolt', 0.7, 3, 7, 0.04),
   ricochet: s('ricochet', 0.8, 9, 6, 0.1),
   metal_hit: s('metal_hit', 0.9, 10, 8, 0.08),
   gun_ready: s('gun_ready', 1, 16, 9, 0.02),
-  wire_cut: s('wire_cut', 0.8, 4, 8, 0.03),
   line_ring: s('line_ring', 0.8, 7, 9, 0),
   power_off: s('power_off', 0.8, 0, 8, 0),
   power_on: s('power_on', 0.7, 0, 8, 0),
@@ -224,7 +224,7 @@ export const SOUNDS: Record<string, Sound> = {
     ...gun('gun_m82', 16, 9),
     ...gun('gun_pump', 10, 9),
     ...gun('gun_m1911', 8, 9),
-    ...Object.fromEntries(['breath_in', 'breath_out', 'scope_up'].map((n) => [n, s(n, 0.7, 0, 5, 0.03)])),
+    ...Object.fromEntries(['breath_in', 'breath_out'].map((n) => [n, s(n, 0.7, 0, 5, 0.03)])),
     hit_tick: s('hit_tick', 0.5, 0, 9, 0.03),
     hit_down: s('hit_down', 0.6, 0, 9, 0.02),
     ...Object.fromEntries(
@@ -243,7 +243,6 @@ export const SOUNDS: Record<string, Sound> = {
         'break_shut',
         'belt_in',
         'switch',
-        'pin',
         'pump_back',
         'pump_fwd',
         'shell_in',
@@ -303,17 +302,18 @@ export const LIFE =
   /^(guests|cheer|pigeons_up|potatoes|spade|sluice|sickle|sheaf|snips|sheet|dough_|bread_|ball_|hoof|horse_|saddle|snort|paddle|boat_|string_snap|bike_bell|whistle|shutter_roll|stamp)/;
 /** What a mission of part one plays beyond the fights and things of all of them, fetched while it begins. A replay names those that are missing here. */
 export const EARLY: Record<string, string> = {
+  s01_night: 'snort paper',
   s03_bread: 'whistle sheep owl',
-  s04_road: 'potatoes whistle hoof tyre_burst coins skid_asphalt skid_dirt',
+  s04_road: 'paper potatoes whistle hoof tyre_burst coins skid_asphalt skid_dirt',
   s05_cellars: 'spade break_open potatoes owl door_creak hammer rain_roof thunder',
-  s06_families: 'sheet sizzle string_snap hoof speaker_on speaker_off',
+  s06_families: 'paper sizzle string_snap hoof speaker_on speaker_off',
   s07_exchange: 'owl sewing door_creak sheet',
   s08_dust: 'snort saddle hoof horse school_bell gust dust_hiss',
   s09_cliff: 'school_bell',
-  s10_hills: 'speaker_on speaker_off rooster',
+  s10_hills: 'speaker_on speaker_off rooster gun_up',
   s12_evenings: 'potatoes hoof owl',
   s13_zuhak: 'hoof coins string_snap',
-  s14_screams: 'owl hammer sheet string_snap gun_long',
+  s14_screams: 'owl tin_blow paper string_snap gun_long gun_long_far gun_long_tail',
 };
 /** Files a fight needs, fetched before it begins; in part one and the test fight nothing else, see Mixer.prepare. */
 export const FIGHT = [

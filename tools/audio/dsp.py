@@ -115,9 +115,11 @@ INDEX = {}
 
 
 def dull(x):
-    """True when nothing worth keeping lies above 9 kHz: more than 46 dB under the rest."""
-    x = x if x.ndim == 1 else x.mean(1); N = 4096; k = max(1, len(x) // N); f = np.pad(x, (0, max(0, N * k - len(x))))[:N * k].reshape(k, N) * np.hanning(N)
-    P = (np.abs(np.fft.rfft(f, axis=1)) ** 2).sum(0); return P[np.fft.rfftfreq(N, 1 / SR) > 9000].sum() < P.sum() * 10 ** -4.6
+    """True when the ear loses nothing above 10.5 kHz: 36 dB under the rest, weighed as it hears (curve A), in all but the brightest twentieth."""
+    x = x if x.ndim == 1 else x.mean(1); N = 2048; k = max(1, len(x) // N); q = np.fft.rfftfreq(N, 1 / SR); f = np.maximum(q, 1) ** 2
+    ear = (12194 ** 2 * f * f / ((f + 20.6 ** 2) * np.sqrt((f + 107.7 ** 2) * (f + 737.9 ** 2)) * (f + 12194 ** 2))) ** 2
+    P = np.abs(np.fft.rfft(np.pad(x, (0, max(0, N * k - len(x))))[:N * k].reshape(k, N) * np.hanning(N), axis=1)) ** 2 * ear; t = P.sum(1); w = t > t.max() * 1e-3
+    return bool(w.any()) and np.percentile(P[w][:, q > 10500].sum(1) / t[w], 95) < 10 ** -3.6
 
 
 def write_index(man):

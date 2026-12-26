@@ -88,7 +88,7 @@ export async function choose(m: Run, i: number, faults: readonly (Fault | null)[
     g.player.setControl(true);
   };
   m.after(shut, true);
-  g.audio.play('sheet', { vol: 0.7 });
+  g.audio.play('paper', { vol: 0.7 });
   let out: Fault | null | undefined,
     t = 0;
   try {
