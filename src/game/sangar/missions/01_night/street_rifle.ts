@@ -9,9 +9,10 @@ import { KAKA_AT } from './place';
 import { by } from './street_beam';
 /** Under a loose board of the tea house's floor: the rifle of Kaka's father, and a small box with room for four bullets. Three are in it. */
 const /** he kneels so far from the hole, before the edge of the porch */ ARM = 0.66,
-  HOLE = { l: -2.98, f: 1.3 },
+  HOLE = { l: -2.98, f: 1.4 },
   LONG = 1.36,
-  WIDE = 0.25;
+  WIDE = 0.25,
+  LEANS = 1.75;
 /** There he kneels, and which way he looks. */
 export const DIG = { ...by(HOLE.l + ARM, HOLE.f), yaw: KAKA_AT.yaw - Math.PI / 2 };
 
@@ -203,9 +204,9 @@ export class Hidden {
     m.after(() => this.box.o.removeFromParent());
   }
   private floor: number;
-  /** How far the board is turned over, 0..1: it lies on its back behind the hole then. */
+  /** How far the board is turned up, 0..1: then it leans against the boxes behind the hole. */
   private lift(v: number) {
-    this.board.rotation.x = Math.PI * v;
+    this.board.rotation.x = LEANS * v;
   }
   give() {
     const o = this.gun;
@@ -279,7 +280,7 @@ export class Hidden {
     this.open += ((this.shows ? 1 : 0) - this.open) * (1 - Math.exp(-(this.shows ? 7 : 16) * dt));
     this.box.open = this.open;
     if (t < FLIP[1]) {
-      /* both hands at the near edge of the board, over with it */ const a = Math.PI * Math.min(flip, 0.62);
+      /* both hands at the near edge of the board, over with it */ const a = LEANS * flip;
       for (const i of [0, 1]) {
         p1.set(i ? -0.22 : 0.22, y + 0.03 + Math.sin(a) * WIDE, ARM + WIDE / 2 - Math.cos(a) * WIDE);
         if (t > 0.35) h.body(i, p1, { f: FRONT, n: DOWN, grip: 0.55 });

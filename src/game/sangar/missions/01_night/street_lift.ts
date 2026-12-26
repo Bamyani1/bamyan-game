@@ -263,6 +263,7 @@ export async function raise(m: Run, k: Kaka, view: View, stands: () => void) {
       } else if (near && k.t < 1.1) {
         /* an arm round his back */ k.h.rig?.bone('Spine2', b);
         b.addScaledVector(out.set(P.position.x - b.x, 0, P.position.z - b.z).normalize(), 0.06);
+        hands.upright = true;
         b.x -= Math.sin(k.h.yaw) * 0.17;
         b.z -= Math.cos(k.h.yaw) * 0.17;
         hands.world(0, b, { f: V(-0.1, 0.1, 1).normalize(), n: V(-0.6, 0, 0.8).normalize(), grip: 0.15, quick: 9 });
