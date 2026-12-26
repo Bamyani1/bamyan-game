@@ -36,7 +36,7 @@ def voices(name, T, lu, lo, hi, kbps=80, clean=1.3, lead=.03, tail=.16, ceil=-3)
 # ---------- the night of mission one ----------
 def river(): bed('river', 36, -25.9, [(span('beck_wide', 24, 40), 0), (span('gurgle', 40, 40, 250), -5)])
 def river_fast(): bed('river_fast', 30, -26, [(span('torrent', 2, 34, 90), 0), (span('beck_close', 34, 34, 200), -4)])
-def leaves(): bed('leaves', 38, -27.4, [(span('poplars', 60, 42, 260), 0)])
+def leaves(): bed('leaves', 38, -27.9, [(span('poplars', 60, 42, 260), 0)])
 def frog():
     voices('frog', [('frogs_a', t, d) for t, d in ((3.7, .65), (5.35, .43), (8.7, .9), (11.02, .93), (13.4, .83), (15.35, .96), (18.83, .93), (7.1, .3))] + [('frogs_b', t, d) for t, d in ((2.54, 1.24), (7.28, .65), (9.01, .81), (13.73, .64))], -22, 220, 9000)
 def owl():
