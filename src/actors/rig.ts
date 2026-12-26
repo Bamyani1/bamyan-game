@@ -856,7 +856,11 @@ export class Rig {
           if (x.t >= x.end) x.t = x.end;
           if (!x.hold) {
             x.out = true;
-            /* a short clip may end before it had full weight: what it took the place of ends with it, or he would sit in it for good */ for (let j = 0; j < i; j++) {
+            /* a short clip may end before it had full weight: what it took the place of ends with it, or he would sit in it for good */ for (
+              let j = 0;
+              j < i;
+              j++
+            ) {
               const y = this.over[j];
               if (y.upper !== x.upper || y.out) continue;
               y.out = true;
@@ -956,7 +960,7 @@ export class Rig {
   /** The swing of the chest about its average is taken back above the waist (the thighs hang on Spine), that of the collar bones where they are; the head keeps its own way. */
   private settle(root: THREE.Quaternion) {
     const { li, pose, mean } = this,
-      is = tQ.copy(root);
+      is = tQ.setFromAxisAngle(UP, -this.aside).multiply(root); /* the turn of the legs is taken back in the spine already */
     for (const j of [this.hip, this.key.Spine, this.key.Spine1, this.key.Spine2]) if (li[j] >= 0) is.multiply(qa.fromArray(pose, li[j] * 4));
     const f = this.fresh ? 1 : 1 - Math.exp(-this.lapse / 0.7);
     mean.slerp(is, f);
@@ -989,13 +993,13 @@ export class Rig {
     this.mod(
       'Spine1',
       qa
-        .setFromAxisAngle(UP, -this.legYaw * 0.55 + this.lookYaw * 0.1 + this.twist * 0.5)
+        .setFromAxisAngle(UP, -(this.legYaw + this.aside) * 0.55 + this.lookYaw * 0.1 + this.twist * 0.5)
         .premultiply(qb.setFromAxisAngle(X, this.bend * 0.35 + this.stoop * 0.6)),
     );
     this.mod(
       'Spine2',
       qa
-        .setFromAxisAngle(UP, -this.legYaw * 0.45 + this.lookYaw * 0.12 + this.twist * 0.5)
+        .setFromAxisAngle(UP, -(this.legYaw + this.aside) * 0.45 + this.lookYaw * 0.12 + this.twist * 0.5)
         .premultiply(qb.setFromAxisAngle(X, this.aimPitch + this.bend * 0.2 + this.stoop * 0.4)),
     );
     this.mod('Neck', yaw(0.33).premultiply(qb.setFromAxisAngle(side, -up * 0.35 - this.stoop * 0.5)));
@@ -1022,7 +1026,7 @@ export class Rig {
     // whole body: walking direction, then lean about the feet
     qc.setFromAxisAngle(Z, this.roll)
       .multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step)))
-      .multiply(qa.setFromAxisAngle(UP, this.legYaw));
+      .multiply(qa.setFromAxisAngle(UP, this.legYaw + this.aside));
     const T = this.steps,
       own = this.own;
     if (T && own > 0) qc.multiply(qa.setFromAxisAngle(UP, T.turn * own));
@@ -1328,6 +1332,7 @@ export class Rig {
   /** how much of the pose is theirs: less while a clip moves the whole body */ private own = 0;
   /** where the way leads: place (x, z) and direction in the world at each of Steps.times; without it he goes on as he does now */ foresee:
     ((ahead: Float32Array) => void) | null = null;
+  /** the legs turned towards the way under a chest that stays, radians */ private aside = 0;
   private lastX = 0;
   private lastZ = 0;
   private vx = 0;
@@ -1335,6 +1340,7 @@ export class Rig {
   /** how much longer his steps are than the recorded ones, eased */ private warp = 0;
   private lock = [0, 1].map(() => ({ on: false, lost: false, px: 0, pz: 0, x: 0, z: 0, was: false }));
   private follow(T: Steps, dt: number) {
+    const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const P = this.root.position,
       h = this.heading ?? this.root.rotation.y,
       S = this.bs * this.root.scale.y,
@@ -1376,7 +1382,22 @@ export class Rig {
       A[i] /= S;
       A[i + 1] /= S;
     }
-    T.update(dt, P.x / S, P.z / S, h, Math.hypot(this.vx, this.vz) / S);
+    /* nobody runs sideways: when he goes quicker than side steps carry him, the legs turn towards the way and the chest stays */
+    const v = Math.hypot(this.vx, this.vz) / S,
+      way = v > 0.5 ? wrap(Math.atan2(this.vx, this.vz) - h) : 0,
+      off = Math.abs(way) < 1.9 ? way : wrap(way + Math.PI),
+      to = Math.max(-1.3, Math.min(1.3, off)) * smooth((v - 2.2) / 0.9) * (this.crouch > 0.5 ? 0 : 1);
+    this.aside += (Math.abs(way) < 0.35 ? -this.aside : to - this.aside) * (1 - Math.exp(-11 * dt));
+    if (Math.abs(this.aside) < 0.01) this.aside = 0;
+    for (let i = 2; i < A.length; i += 3) A[i] += this.aside;
+    T.update(dt, P.x / S, P.z / S, h + this.aside, v);
+    if (this.aside) {
+      const c = Math.cos(this.aside),
+        s = Math.sin(this.aside),
+        x = T.ox;
+      T.ox = x * c + T.oz * s;
+      T.oz = T.oz * c - x * s;
+    }
   }
   /** A foot that stands stays where it came down; the ball of the foot is what holds it, so the heel can lift. */
   private tread(T: Steps, dt: number) {
@@ -1395,8 +1416,8 @@ export class Rig {
     this.warp += ((busy ? 0 : T.stride - 1) - this.warp) * (1 - Math.exp(-14 * dt));
     const st = this.warp;
     if (Math.abs(st) > 0.004) {
-      const ct = Math.cos(T.turn),
-        sn = Math.sin(T.turn),
+      const ct = Math.cos(T.turn + this.aside),
+        sn = Math.sin(T.turn + this.aside),
         dx = T.dx * ct + T.dz * sn,
         dz = T.dz * ct - T.dx * sn,
         hp = this.hip * 3,

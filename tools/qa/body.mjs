@@ -36,6 +36,7 @@ function stage({ PW, PH, EVERY, COLS, PICS }) {
     chair: { n: 200, key: 10, hands: (i) => { if (i === 10) void P.play('sit_chair', { loop: true }); if (i === 120) void P.play(null); } },
     bike: { n: 330, key: 10, bike: true, hands: both(tap('KeyF', 10), tap('KeyF', 200)) },
     slidelow: { n: 130, key: 45, slow: 40 /* 25 pictures a second: he must not stay sitting afterwards */, hands: (i) => keys(i > 4 && i < 53 ? (i > 44 && i < 48 ? ['KeyW', 'ShiftLeft', 'KeyC'] : i > 47 ? ['KeyW'] : ['KeyW', 'ShiftLeft']) : []) },
+    wave: { n: 150, key: 40, boxes: [[1.7, 1, 1.75]], hands: (i) => { if (i === 5) P.mind?.begin(2, 1.5); keys(tap('Space', 40)(i)); } },
     door: { n: 170, key: 10, door: 2, hands: (i) => { P.walking = i < 168; keys(i > 9 && i < 150 ? ['KeyW'] : []); } }, doorrun: { n: 130, key: 10, door: 5, hands: both(go(5, 110, true)) },
     eat: { n: 330, close: true, key: 10, hands: (i) => { if (i === 10) { life().put('naan'); life().eat('naan'); } } },
     drink: { n: 330, close: true, key: 10, hands: (i) => { if (i === 10) { life().put('water'); life().eat('water'); } } },

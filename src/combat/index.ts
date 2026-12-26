@@ -1,3 +1,4 @@
+import { calls } from './calls';
 import * as THREE from 'three';
 import type { Person } from '../actors/person';
 import { G, SOLID } from '../core/physics';
@@ -86,6 +87,7 @@ class War implements Combat {
     this.sign = new Sign(this);
     bodies(g);
     minds(g, this);
+    calls(g);
     this.drops = new Drops(g, (id, rounds, eggs) => {
       this.guns.frag.find(eggs);
       const had = this.guns.own.some((w) => w.gun.id === id);

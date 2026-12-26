@@ -37,6 +37,7 @@ export const GOAL = {
   look: [[`See what ${WOLF.name} hears`], ['From the gate you can see the valley'], [N, 'Something is out there.']],
   yard: [HOME, ['Out through the yard gate'], [N, "The gate's open. Now."]],
   run: [HOME, ['Across the river, by the bus station'], [N, 'Round the house and down through the fields.']],
+  down: [HOME, ['Across the river, by the bus station'], [N, 'Over the stream, then to the main road.']],
   corner: [HOME, ['The main road is behind these houses'], [N, 'Between the houses, to the road.']],
   trucks: [['Let the trucks pass'], ['Stay down behind the corner'], [N, "Get down. They mustn't see us."]],
   road: [HOME, ['Cross the road'], [N, 'Over the road, then to the river.']],
@@ -49,7 +50,8 @@ export const GOAL = {
   below: [['Get through under the bridge'], ['Stay low in the dark, round the pillar'], [N, 'Round the pillar, close to the bridge.']],
   leave: [['Wait until the light has passed'], ['Stay under the bridge'], [N, 'Not yet. The light.']],
   leave_go: [['Get away from the bridge'], ['Now! Run along the bank to the houses'], [N, 'Now. To the houses.']],
-  bank: [['Get away from the bridge'], ['Behind the houses, to the street']],
+  bank: [['Get to the street'], ['Wait behind the house until the light has passed'], [N, 'Not yet. The light.']],
+  bank_go: [['Get to the street'], ['Now! Round the last house'], [N, 'Now. Round the last house.']],
 } satisfies Record<string, Goal>;
 export const TEACH = {
   give: ['{E} to give him the bread'],
@@ -65,7 +67,7 @@ export const LABEL = {
   wolf: [WOLF.name],
   bread: ['Give him the bread'],
   yard: ['The gate'],
-  home: [`To ${MATE.name}'s house`],
+  home: ['This way'],
   corner: ['Behind the corner'],
   shallow: ['The shallows'],
   under: ['Under the bridge'],

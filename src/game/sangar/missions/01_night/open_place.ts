@@ -1,26 +1,44 @@
 import { lamp } from '../../../kit';
 import type { Run } from '../../../run';
-import { Glow, TONES } from '../../glow';
+import * as THREE from 'three';
+import { SOLID } from '../../../../core/physics';
+import { Glow, glowSample, TONES } from '../../glow';
 import { flat, V } from '../../noise';
-import type { V3 } from '../../../../core/types';
+import type { Hero } from '../../../../actors/player';
+import type { Rig } from '../../../../actors/rig';
+import type { LoopHandle, V3, Vehicle } from '../../../../core/types';
 import { radio } from '../../props';
 import { LAMP as LIGHT } from './place';
 /** The lamp stands on the deck, back from the parapet, so that the water beside the bridge lies in its shadow (`near` metres). It sweeps the shallows and the bank before the houses, then rests a while on the road (`away`): the moment to go, on both ways. */
 export const LAMP = { ...LIGHT, x: -262.8, z: -82.9, base: 1.98, reach: 62, near: 7.5, away: 5 };
-/** Under the bridge: in from the bank, the water beside the pillar, where he waits for the light, and the dark corner behind the houses. */
+/** Round the houses to the corner at the main road, and behind the big house to the bank: a mark never stands behind a wall. */
+export const TO_NOOK = [
+    { x: -349, z: -184 },
+    { x: -341, z: -166.5 },
+    { x: -320.5, z: -162.5 },
+  ],
+  TO_BANK = [
+    { x: -274, z: -164.5 },
+    { x: -244, z: -160 },
+    { x: -226, z: -143 },
+    { x: -226.5, z: -135 },
+    { x: -229, z: -127.5 },
+  ];
+/** Under the bridge: in from the bank, the water beside the pillar, where he waits for the light, the dark corner behind the houses, and round the last one. */
 export const IN = { x: -269, z: -90 },
   PILLAR = { x: -265.4, z: -87.6 },
   LEAVE = { x: -259.6, z: -85.2 },
-  OVER = { x: -235.5, z: -105.3 };
-/** The two men: one end of the bridge, and the parapet above the water. `look`: where each of them looks when he stands there. */
-export const MEN: { x: number; z: number; look: { x: number; z: number } }[][] = [
+  OVER = { x: -231, z: -105 },
+  ROUND = { x: -230, z: -113.4 };
+/** The two men: one end of the bridge, and the parapet above the water. `look`: where he looks when he stands there, `rest`: for how many seconds. */
+export const MEN: { x: number; z: number; look: { x: number; z: number }; rest: number }[][] = [
   [
-    { x: -274.9, z: -88.9, look: { x: -270, z: -98 } },
-    { x: -268.1, z: -86.7, look: { x: -262, z: -106 } },
+    { x: -274.9, z: -88.9, look: { x: -270, z: -98 }, rest: 3.5 },
+    { x: -268.1, z: -86.7, look: { x: -250, z: -96 }, rest: 7 },
   ],
   [
-    { x: -249, z: -81, look: { x: -238, z: -72 } },
-    { x: -260.8, z: -84.5, look: { x: -255, z: -104 } },
+    { x: -249, z: -81, look: { x: -238, z: -72 }, rest: 4 },
+    { x: -260.8, z: -84.5, look: { x: -255, z: -104 }, rest: 5 },
   ],
 ];
 /** Has he the deck over his head? */
@@ -196,12 +214,121 @@ export class Valley {
     l.end();
   }
 }
+const COLS = 20,
+  ROWS = 6;
+/** Headlights on the walls of the houses: they run over them while a truck comes by. */
+export class Wash {
+  private mesh: THREE.Mesh;
+  private pos = new Float32Array((COLS + 1) * (ROWS + 1) * 3);
+  private col = new Float32Array(this.pos.length);
+  private o = V();
+  private d = V();
+  constructor(private m: Run) {
+    const g = m.g,
+      q = new THREE.BufferGeometry();
+    for (const [n, a] of [
+      ['position', this.pos],
+      ['color', this.col],
+    ] as const)
+      q.setAttribute(n, new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage));
+    q.setIndex([]);
+    this.mesh = new THREE.Mesh(q, glowSample().material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 19;
+    this.mesh.name = 'sangar-wash';
+    g.scene.add(this.mesh);
+    g.engine.adopt(this.mesh);
+    m.after(() => {
+      this.mesh.removeFromParent();
+      q.dispose();
+    }, true);
+  }
+  /** The nearest of them. Soft at every edge, also where a tree stands in the light. */
+  update(cars: Vehicle[]) {
+    const g = this.m.g,
+      P = g.player.position,
+      ix: number[] = [],
+      far: number[] = [],
+      W = COLS + 1,
+      c = cars.reduce<Vehicle | null>((a, b) => (flat(b.position, P) < (a ? flat(a.position, P) : 75) ? b : a), null);
+    this.mesh.visible = !!c;
+    if (!c) return;
+    this.o.set(c.position.x + Math.sin(c.yaw) * 3.4, c.position.y + 0.9, c.position.z + Math.cos(c.yaw) * 3.4);
+    const ray = (i: number) => -0.45 + (0.9 * i) / COLS;
+    for (let j = 0; j <= ROWS; j++)
+      for (let i = 0; i <= COLS; i++) {
+        const a = c.yaw + ray(i),
+          e = -0.02 + (0.2 * j) / ROWS;
+        this.d.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+        const h = g.physics.raycast(this.o, this.d, 55, SOLID),
+          wall = !!h && Math.abs(h.normal.y) < 0.6;
+        far.push(wall ? h.dist : -1);
+        if (wall) h.point.addScaledVector(h.normal, 0.03).toArray(this.pos, (j * W + i) * 3);
+      }
+    const one = (a: number, b: number) => far[a] > 0 && far[b] > 0 && Math.abs(far[a] - far[b]) < 2.5;
+    for (let j = 0; j <= ROWS; j++)
+      for (let i = 0; i <= COLS; i++) {
+        const k = j * W + i,
+          u = (i / COLS) * 2 - 1,
+          whole = i > 0 && i < COLS && j < ROWS && one(k, k - 1) && one(k, k + 1) && one(k, k + W) && (!j || one(k, k - W)),
+          b = whole ? (0.22 * (1 - u * u) * (1 - j / ROWS)) / (1 + far[k] / 22) : 0;
+        TONES.beam.forEach((t, q) => (this.col[k * 3 + q] = t * b));
+        if (i < COLS && j < ROWS && one(k, k + 1) && one(k, k + W) && one(k + 1, k + W + 1) && one(k + W, k + W + 1))
+          ix.push(k, k + 1, k + W, k + 1, k + W + 1, k + W);
+      }
+    const q = this.mesh.geometry;
+    q.setIndex(ix);
+    q.attributes.position.needsUpdate = q.attributes.color.needsUpdate = true;
+    this.mesh.visible = ix.length > 0;
+  }
+}
+/** Bread in his open hand, held out until the wolf has taken it. */
+export class Offer {
+  /** where it is in the world */ at = V();
+  private k = 0;
+  private on = true;
+  constructor(
+    private P: Hero,
+    private loaf: THREE.Object3D,
+  ) {
+    P.root.add(loaf);
+    P.pose = this.pose;
+    P.posed = this.posed;
+    this.at.copy(P.position);
+  }
+  private pose = (r: Rig, dt: number) => {
+    this.k = Math.max(0, Math.min(1, this.k + (this.on ? dt : -dt) / 0.6));
+    const p = r.palms[1];
+    if (!this.on && !this.k) return this.end();
+    p.dir = 1;
+    p.w = this.k * this.k * (3 - 2 * this.k);
+    p.p.set(-0.14, 0.86, 0.5);
+    p.f.set(0.1, -0.1, 1).normalize();
+    p.n.set(0, 1, 0.1).normalize();
+    p.grip = 0.15;
+  };
+  private posed = (r: Rig) => {
+    if (this.loaf.parent !== this.P.root) return;
+    r.palm(1, this.loaf.position);
+    this.loaf.position.y += 0.02;
+    this.loaf.getWorldPosition(this.at);
+  };
+  down() {
+    this.on = false;
+  }
+  end() {
+    const P = this.P;
+    if (P.pose !== this.pose) return;
+    P.pose = P.posed = null;
+    if (P.rig) P.rig.palms[1].w = 0;
+  }
+}
 /** The small radio by the lamp plays until the voice comes. */
 export class YardRadio {
-  private el = new Audio();
+  private el: LoopHandle | null;
   constructor(
     private m: Run,
-    public p: ReturnType<typeof V>,
+    public p: V3,
   ) {
     const g = m.g,
       o = radio(),
@@ -214,20 +341,13 @@ export class YardRadio {
       g.engine.adopt(q);
       m.after(() => q.removeFromParent());
     }
-    this.el.src = g.assets.base + 'audio/dambura.m4a';
-    this.el.loop = true;
-    this.el.volume = 0;
-    void this.el.play().catch(() => {});
-    m.each(() => {
-      if (!this.el.paused) this.el.volume = Math.min(1, (0.5 * g.settings.master * g.settings.sfx) / (1 + g.player.position.distanceTo(p) * 0.25));
-    }, true);
-    m.on('game:pause', ({ on }) => (on || this.off ? this.el.pause() : void this.el.play().catch(() => {})));
+    this.el = g.audio.loop('radio_small', { pos: p });
     m.after(() => this.stop(false));
   }
-  private off = false;
+  /** It breaks off in the middle of a note. */
   stop(heard = true) {
-    this.off = true;
-    this.el.pause();
-    if (heard) this.m.g.audio.play('radio_off', { pos: this.p, vol: 1 });
+    this.el?.stop(0.01);
+    this.el = null;
+    if (heard) this.m.g.audio.play('radio_small_off', { pos: this.p, vol: 1 });
   }
 }
