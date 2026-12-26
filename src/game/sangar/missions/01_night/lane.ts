@@ -106,7 +106,9 @@ async function fight(m: Run, l: Lane) {
     if (ember) ember.k += ((low ? (lamp.cut ? 0.12 : 0.4) : 1) - ember.k) * Math.min(1, dt * (low ? 1.5 : 0.25));
   }, true);
   const feed = n.dog.o.foes,
-    seize = n.dog.o.onSeize;
+    seize = n.dog.o.onSeize,
+    marks = n.dog.o.marks;
+  /* the men carry their own */ n.dog.o.marks = false;
   n.dog.o.foes = () => S.men.map((k) => k.n);
   n.dog.o.onSeize = (f, from) => {
     const k = S.men.find((q) => q.n === f);
@@ -127,6 +129,7 @@ async function fight(m: Run, l: Lane) {
     n.lights.onFound = n.lights.onCut = () => {};
     n.dog.o.foes = feed;
     n.dog.o.onSeize = seize;
+    n.dog.o.marks = marks;
     /* from now on it is the truck of the next step */ m.cars.delete(LAMP.id);
     m.cars.set('taken', lamp.car);
   }, true);

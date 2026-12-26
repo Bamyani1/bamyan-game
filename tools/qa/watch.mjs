@@ -1,7 +1,8 @@
 // Films a mission of Sangar whole, through the player's own camera and with everything on the screen, played by the good robot (missions.mjs, bot.mjs).
-// node tools/qa/watch.mjs s01_night [--step 3] [--until 4 | --secs 60] [--fps 5] [--jan 2.2] [--from 20] [--out out] [--size 1280x720]   needs a running game: URL_BASE, else port 5199
+// node tools/qa/watch.mjs s01_night [--step 3] [--until 4 | --secs 60] [--fps 5] [--jan 2.2] [--from 20] [--out out] [--size 1280x720] [--title] [--loud] [--beat]   needs a running game: URL_BASE, else port 5199
 //   f/00012.jpg   the screen; the number is the picture, log.json says at which second it was and what happened
 //   j/00012.jpg   with --jan: the same moment, seen from this many metres before him, a little to the side; the side changes every 6 s
+//   --title       as he plays it: no test address, New game from the title.   --loud: without a shot, with his fists.   --beat: he is beaten once in every step
 //   log.json      for every picture: second, step, place, camera, words, goal, keys, black, control; and every sound with its second
 // The clock is moved by hand, 60 steps a second, so a slow computer shows the same film. On a free Mac: npm run cloud -- --mac <branch> "watch.mjs s01_night --jan 2.2"
 // It proves how it looks to somebody who plays well. Not speed, not feel, not sound.
@@ -22,7 +23,8 @@ const av = process.argv.slice(2),
   FROM = +opt('--from', 0),
   SECS = +opt('--secs', 1500),
   STEP = +opt('--step', 0),
-  UNTIL = +opt('--until', 99);
+  UNTIL = +opt('--until', 99),
+  has = (k) => av.includes(k);
 
 /** The robot out of missions.mjs, so that there is only one of it; it turns his head like a hand on a mouse, not in one picture. */
 const SRC = fs.readFileSync(path.join(import.meta.dirname, 'missions.mjs'), 'utf8'),
@@ -41,7 +43,7 @@ function early() {
   });
 }
 
-function stage({ JAN, UNTIL }) {
+function stage({ JAN, UNTIL, BEAT, LOUD }) {
   const g = window.__game,
     e = g.engine,
     P = g.player,
@@ -50,6 +52,18 @@ function stage({ JAN, UNTIL }) {
     V = g.player.position.constructor,
     seen = new WeakMap(),
     sounds = [];
+  if (LOUD) window.__loud = true;
+  const beaten = new Set();
+  let calm = 0;
+  const beat = () => {
+    const R = g.missions.run,
+      k = B.step();
+    if (!R || R.over || beaten.has(k) || B.scene() || P.state !== 'foot') calm = 0;
+    else if (++calm > 360) {
+      beaten.add(k);
+      P.damage(1e4);
+    }
+  };
   let on = false,
     late = 0,
     t = 0,
@@ -133,6 +147,7 @@ function stage({ JAN, UNTIL }) {
       for (let i = 0; i < n; i++) {
         on = pic && i === n - 1;
         await __clock.step();
+        if (BEAT) beat();
         css(1000 / 60);
         t += 1 / 60;
       }
@@ -184,14 +199,17 @@ p.on('console', (m) => ['error', 'warning'].includes(m.type()) && errors.push(m.
 await p.routeWebSocket(/.*/, () => {});
 await p.addInitScript(clock);
 await p.addInitScript(early);
-await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&mission=${id}${STEP ? '&step=' + STEP : ''}`, { timeout: 200000 });
+await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/${has('--title') ? '' : `?qa&mission=${id}${STEP ? '&step=' + STEP : ''}`}`, {
+  timeout: 200000,
+});
 await p.waitForFunction('window.__ready', null, { timeout: 600000, polling: 500 });
 told('ready');
 await p.evaluate(`(${part('inject')})()`);
 await p.evaluate(`(${bots})()`);
 await p.evaluate(`(${soft(String(bot.bots))})()`);
-await p.evaluate(stage, { JAN, UNTIL });
+await p.evaluate(stage, { JAN, UNTIL, BEAT: has('--beat'), LOUD: has('--loud') });
 await p.evaluate(`(${soft(part('autopilot'))})()`);
+if (has('--title')) await p.click('[data-id=sangar]');
 const log = [],
   save = async () =>
     fs.writeFileSync(path.join(OUT, 'log.json'), JSON.stringify({ id, every: EVERY / 60, frames: log, errors, ...(await p.evaluate(() => __watch.end())) }));

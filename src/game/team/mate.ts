@@ -1008,7 +1008,7 @@ export class Team {
     const g = this.g,
       h = this.hero,
       m = this.with.find((q) => q.row === i);
-    if (this.o.ahead === false || i > 1 || !this.few || this.aims || this.low || this.car || this.straight < 1.5 || g.time < this.wait[i] || !m) return null;
+    if (this.o.ahead === false || i > 1 || !this.few || this.aims || this.low || this.car || this.straight < 1.1 || g.time < this.wait[i] || !m) return null;
     const s = sin(this.course),
       c = cos(this.course),
       f = (m.pos.x - h.x) * s + (m.pos.z - h.z) * c,
