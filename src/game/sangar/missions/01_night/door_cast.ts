@@ -45,7 +45,7 @@ export function ready(m: Run, after = false): Cast {
   if (was) return was;
   const g = m.g,
     d = HOUSE,
-    house = doorway(m, d, { lit: true, open: after ? 2.95 : 0 }),
+    house = doorway(m, d, { lit: true, left: true, open: after ? -2.95 : 0 }),
     store = doorway(m, STORE),
     lens = glasses(),
     c: Cast = { house, store, lens, glow: after ? 0.6 : 0, men: [], palm: 0, there: Promise.resolve() };

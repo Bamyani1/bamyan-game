@@ -905,11 +905,12 @@ export class Rig {
       this.calm = 0;
       this.fresh = true;
     }
+    this.slacken(dt, v, sw);
     this.fk();
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
-    if (this.stance > 0 || this.set > 0.001) this.stand(dt, v);
+    if (this.stance > 0 || this.slack > 0 || this.set > 0.001) this.stand(dt, v);
     if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt);
     if (this.step > 0.01) this.brace();
     if (this.kneel > 0.001) this.genuflect();
@@ -1020,6 +1021,17 @@ export class Rig {
         ['Head', -0.25],
       ] as const)
         this.give(k, qb.setFromAxisAngle(Z, this.tilt * w));
+    }
+    if (this.slack > 0) {
+      const w = this.slack * this.leg;
+      for (const [k, a] of [
+        ['Spine', -0.07],
+        ['Spine1', 0.055],
+        ['Spine2', 0.045],
+        ['Neck', -0.02],
+        ['Head', -0.025],
+      ] as const)
+        this.give(k, qb.setFromAxisAngle(Z, a * w));
     }
     this.jolt.bend(this.give);
     if (this.fine) this.vital.bend(this.give, this.lay);
@@ -1521,8 +1533,40 @@ export class Rig {
   /** he stands behind a gun: the left foot ahead, the right one back and turned out, the knees soft. 1 while he aims, about half with the gun low */ stance = 0;
   private wide = 0;
   private set = 0;
+  /** he waits with the weight on one leg: how long he has stood, how far he is in it, and on which leg, 1 the right one to -1 the left one */ private stoodFor = 0;
+  private slack = 0;
+  private leg = 1;
+  private legTo = 1;
+  private headed = 0;
+  private stoodAt = new THREE.Vector3();
   /** how much the feet are held */ private firm = 0;
   private stood = [0, 1].map(() => ({ x: 0, z: 0, a: 0, fx: 0, fz: 0, fa: 0, t: 1 }));
+  private slacken(dt: number, v: number, sw: number) {
+    const h = this.heading ?? 0,
+      turned = Math.abs(Math.atan2(Math.sin(h - this.headed), Math.cos(h - this.headed)));
+    this.headed = h;
+    const P = this.root.position;
+    /* put somewhere else: his feet must not stay behind */ if (Math.hypot(P.x - this.stoodAt.x, P.z - this.stoodAt.z) > 0.6)
+      this.set = this.firm = this.slack = this.stoodFor = 0;
+    this.stoodAt.copy(P);
+    const easy =
+      sw > 0.5 &&
+      this.heading !== null &&
+      this.stance <= 0 &&
+      v < 0.12 &&
+      turned < 0.4 * dt + 1e-5 &&
+      !this.loose &&
+      !this.still &&
+      this.crouch + this.kneel + this.step + this.fight + this.squat + this.footW[0] + this.footW[1] < 0.05 &&
+      !this.over.some((x) => !x.upper && !x.out);
+    this.stoodFor = easy ? this.stoodFor + dt : 0;
+    const on = this.stoodFor > 0.8;
+    this.slack += ((on ? 1 : 0) - this.slack) * (1 - Math.exp(-(on ? 2.6 : 11) * dt));
+    if (this.slack < 0.002 && !on) this.slack = 0;
+    if (!this.slack) this.leg = this.legTo;
+    if (on && Math.floor(this.stoodFor / 17) !== Math.floor((this.stoodFor - dt) / 17)) this.legTo = -this.legTo;
+    this.leg += Math.max(-1.1 * dt, Math.min(1.1 * dt, this.legTo - this.leg));
+  }
   /** Both feet are held in the world and go to their places in steps, one after the other, also when he turns; none of them slides there. */
   private stand(dt: number, v: number) {
     const k = this.key,
@@ -1531,16 +1575,17 @@ export class Rig {
       mp = this.mp,
       h = this.heading;
     if (F[0] < 0 || O[0] < 0 || k.L_Thigh < 0) return;
-    const on =
-      this.stance > 0 &&
-      h !== null &&
-      v < 0.15 &&
-      !this.loose &&
-      !this.still &&
-      this.crouch < 0.3 &&
-      this.squat < 0.09 &&
-      this.kneel < 0.05 &&
-      !this.over.some((x) => !x.upper && !x.out);
+    const gun = this.stance > 0,
+      on =
+        (gun || this.stoodFor > 0.8) &&
+        h !== null &&
+        v < 0.15 &&
+        !this.loose &&
+        !this.still &&
+        this.crouch < 0.3 &&
+        this.squat < 0.09 &&
+        this.kneel < 0.05 &&
+        !this.over.some((x) => !x.upper && !x.out);
     if (!on && this.set <= 0.001) {
       this.set = 0;
       return;
@@ -1558,14 +1603,16 @@ export class Rig {
       held = this.firm;
     this.set = on ? Math.min(1, this.set + dt / 0.4) : this.set * Math.exp(-11 * dt);
     this.firm = on ? 1 : held * Math.exp(-11 * dt);
-    if (this.stance > 0) this.wide = this.stance;
+    if (gun || on) this.wide = gun ? this.stance : 0;
     const g = this.wide;
     let far = -1,
       worst = 0;
     for (let i = 0; i < 2; i++) {
       const o = H[i],
-        x = (mp[hip] + (i ? -0.125 : 0.1 - 0.015 * g) * s) * S,
-        z = (mp[hip + 2] + (i ? -0.17 : 0.2) * g * s) * S;
+        /* the leg that carries him stands under him, the other one ahead and turned out */ free = i ? this.legTo < 0 : this.legTo > 0,
+        slack = !gun && !g,
+        x = (mp[hip] + (slack ? (i ? -1 : 1) * (free ? 0.115 : 0.085) : i ? -0.125 : 0.1 - 0.015 * g) * s) * S,
+        z = (mp[hip + 2] + (slack ? (free ? 0.075 : -0.035) : (i ? -0.17 : 0.2) * g) * s) * S;
       if (on && held < 1) {
         /* from where the feet are in the picture */ const fx = mp[F[i] * 3] * S,
           fz = mp[F[i] * 3 + 2] * S,
@@ -1575,7 +1622,7 @@ export class Rig {
         o.a = a + wrap(o.a - a) * held;
         o.t = 1;
       }
-      va.set(P.x + x * c + z * n, y + (i ? -0.25 - 0.37 * g : 0.1), P.z + z * c - x * n);
+      va.set(P.x + x * c + z * n, y + (slack ? (i ? -1 : 1) * (free ? 0.42 : 0.16) : i ? -0.25 - 0.37 * g : 0.1), P.z + z * c - x * n);
       const d = Math.hypot(va.x - o.x, va.z - o.z),
         a = Math.abs(wrap(va.y - o.a)),
         off = Math.max(d / 0.07, a / 0.4);
@@ -1606,7 +1653,12 @@ export class Rig {
         z = (o.z - P.z) / S;
       sT[i].fromArray(mp, F[i] * 3).lerp(va.set(x * c - z * n, this.lib.ankle * s + Math.sin(Math.PI * o.t) * 0.05 * s, x * n + z * c), w);
     }
-    for (let i = 1; i < mp.length; i += 3) mp[i] -= 0.035 * s * g * smooth(this.set);
+    const aside = 0.036 * this.leg * this.slack * s,
+      down = (0.035 * g * smooth(this.set) + 0.011 * this.slack) * s;
+    for (let i = 1; i < mp.length; i += 3) {
+      mp[i - 1] -= aside;
+      mp[i] -= down;
+    }
     for (let i = 0; i < 2; i++) {
       const m = i ? 'R' : 'L',
         a = wrap(H[i].a - y - toe(i)) * w;
