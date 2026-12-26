@@ -8,7 +8,7 @@ import type { CameraShot } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { B } from '../../words';
-import { better, behind, Daze, dismiss, facing, fell, FIRE, go, loots, lose, Low, type Lost, ready, rises, TAIL, type Cast } from './door_cast';
+import { better, behind, Daze, dismiss, facing, fell, FIRE, go, HE, loots, lose, Low, mark, type Lost, off, ready, rises, TAIL, type Cast } from './door_cast';
 import { from, type Spot } from './door_place';
 import { fire, store } from './door_after';
 import { GOAL, TAKE } from './door_words';
@@ -32,6 +32,7 @@ const taken: Step = {
   enter: async (m) => {
     const c = ready(m);
     night(m).mend.end();
+    /* nobody offers him their truck while they lead Enayat out */ (truck(m) as unknown as { quiet: boolean }).quiet = true;
     m.g.audio.music(null);
     night(m).eyes.list = [];
     goal(m, GOAL.door);
@@ -220,26 +221,19 @@ async function struck(m: Run, c: Cast) {
   P.camera.shake(0.6, 0.4);
   t.brain = null;
   const p = better(m, c);
-  if (p) {
-    const x = t.position.x - P.position.x,
-      z = t.position.z - P.position.z;
-    P.teleport(p.x, p.z, facing(p, d));
-    t.position.set(p.x + x, P.position.y, p.z + z);
-  }
-  void lose(m).then((o) => (m.data.lost = o));
-  fell(m, t.position);
+  if (p) P.teleport(p.x, p.z, facing(p, d));
+  /* it is dark: he stands where he can step to Jan's left side and never comes between him and the door */ const behind = mark(P.position, -0.95, 1.05);
+  t.position.set(behind.x, P.position.y, behind.z);
+  t.yaw = facing(behind, P.position);
+  const left = mark(P.position, 0.3, 1.5);
+  void lose(m, facing(P.position, left)).then((o) => (m.data.lost = o));
+  fell(m, behind);
   P.damage(Math.max(0, P.health - 38));
   for (const k of lying(m)) takeAway(m, k);
   /* out of the picture, on his other side */ const f = facing(P.position, d);
-  night(m).dog.place(P.position.x + Math.sin(f) * 0.3 + Math.cos(f) * 2.7, P.position.z + Math.cos(f) * 0.3 - Math.sin(f) * 2.7, f);
-  /* a step back from who falls before his feet */ soon(m, 0.3, () => {
-    const l = facing(P.position, t.position);
-    void go(m, t, [{ x: P.position.x + Math.sin(l) * 1.9, z: P.position.z + Math.cos(l) * 1.9 }], 1.2).then(() => t.faceTo(P.position.clone()));
-  });
-  /* a boot on the rifle */ soon(m, 1.5, () => {
-    const l = facing(P.position, d),
-      q = (m.data.lost as Lost | null)?.o.position ?? { x: P.position.x + Math.sin(l + 1.1) * 1.3, z: P.position.z + Math.cos(l + 1.1) * 1.3 };
-    void go(m, t, [q], 1.3).then(() => t.faceTo(P.position.clone()));
+  night(m).dog.place(P.position.x - Math.sin(f) * 1.2 + Math.cos(f) * 2.9, P.position.z - Math.cos(f) * 1.2 - Math.sin(f) * 2.9, f);
+  /* a boot beside the rifle, at the edge of what Jan sees */ soon(m, 0.9, () => {
+    void go(m, t, [mark(P.position, -0.2, 1.5), mark(P.position, 0.55, 1.35)], 1.3).then(() => t.faceTo(P.position.clone()));
   });
   en.look = P.position;
   await m.wait(1.5);
@@ -248,31 +242,41 @@ async function struck(m: Run, c: Cast) {
   side(a, 0.75);
   side(b, -0.75);
   c.palm = 0;
-  void go(m, qa, [from(d, 0.8, 0.05), from(d, 1.7, 0.2)], 1.1).then(() => qa.faceTo(P.position.clone()));
+  void go(m, qa, [from(d, 0.8, 0.05), HE], 1.1).then(() => qa.faceTo(P.position.clone()));
   const low = await rises(m);
   m.data.low = low;
   low.at = qa.position;
-  const see = (q: () => { x: number; y: number; z: number }, o: Parameters<Run['shot']>[2], who: Person | Hero): CameraShot => {
-      const e = q();
-      return m.shot(() => V(e.x, e.y, e.z), facing(who.position, P.position), o);
+  const crowd = [en, qa, a, b, t],
+    /* nothing solid and none of them between two points; `who` is the one it is about */ free = (
+      p: THREE.Vector3,
+      q: THREE.Vector3,
+      more = 0,
+      who?: Person,
+    ) => {
+      const w = q.clone().sub(p),
+        l = w.length();
+      return crowd.every((n) => n === who || off(n.position, p, q) > 0.5) && !g.physics.raycast(p, w.divideScalar(l), l + more, SOLID | G.VEHICLE | G.PROP);
     },
-    head = () => P.rig?.bone('Head', V()) ?? P.position,
+    /** From the first of these sides, seen from who looks at whom, from which nobody stands in the picture. */ clear = (
+      at: THREE.Vector3,
+      yaw: number,
+      sides: number[],
+      far: number,
+      up: number,
+      who?: Person,
+    ) => sides.find((e) => free(at, V(at.x + Math.sin(yaw + e) * far, at.y + up, at.z + Math.cos(yaw + e) * far), 0.3, who)) ?? sides[0],
+    head = () => P.rig?.bone('Head', V()) ?? P.position.clone(),
     ground = (): CameraShot => {
       const y = facing(P.position, qa.position),
         r = P.position,
         s = Math.sin(y),
         k = Math.cos(y),
         spot = (e: number, d: number, h: number) => V(r.x + Math.sin(y + Math.PI + e) * d, r.y + h, r.z + Math.cos(y + Math.PI + e) * d),
-        free = (a: THREE.Vector3, b: THREE.Vector3, more = 0) => {
-          const w = b.clone().sub(a),
-            l = w.length();
-          return !m.g.physics.raycast(a, w.divideScalar(l), l + more, SOLID | G.VEHICLE | G.PROP);
-        },
         eyes = V(qa.position.x, qa.position.y + 1.6, qa.position.z);
-      /* behind him, or as far round as the truck and the walls leave room */ const e =
+      /* behind him, or as far round as the truck, the walls and the men leave room */ const e =
         [0.39, -0.39, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2].find((q) => {
           const c = spot(q, 1.84, 0.72);
-          return flat(c, FIRE) > 1.6 && free(V(r.x, r.y + 0.6, r.z), c, 0.4) && free(c, eyes);
+          return flat(c, FIRE) > 1.6 && free(V(r.x, r.y + 0.6, r.z), c, 0.4) && free(c, eyes, 0, qa);
         }) ?? 0.39;
       return {
         from: spot(e, 1.84, 0.72).toArray(),
@@ -282,20 +286,39 @@ async function struck(m: Run, c: Cast) {
         dur: 6,
         ease: 'linear',
       };
+    },
+    his = (): CameraShot => {
+      const h = head(),
+        yaw = facing(P.position, qa.position);
+      return m.shot(() => h, yaw, {
+        az: clear(h, yaw, [0.42, -0.42, 0.75, -0.75, 0.1, 1.1, -1.1], 1.15, 0.02),
+        d: 1.15,
+        h: 0.02,
+        look: 0,
+        fov: 36,
+        to: 0.02,
+        push: 0.08,
+      });
+    },
+    roof = (): CameraShot => {
+      const p = qa.position,
+        yaw = facing(p, P.position),
+        az = clear(V(p.x, p.y + 1.4, p.z), yaw, [0.12, -0.25, 0.45, -0.6, 0.8, -0.95], 1.7, -0.25, qa);
+      return m.shot(() => p, yaw, { az, d: 1.7, h: 1.15, look: 1.52, fov: 34 });
     };
   await m.scene(
     [
       { secs: 1.5, cam: ground, do: () => (third.want = 1) },
       say(TAKE.not, { do: () => soon(m, 1, () => (third.want = 0)) }),
       say(TAKE.who, {
-        cam: () => m.shot(() => head(), facing(P.position, qa.position), { az: 0.42, d: 1.15, h: 0.02, look: 0, fov: 36, to: 0.02, push: 0.08 }),
+        cam: his,
         do: () => {
           qa.name = B;
           mood(P, 'recognise', 1, 7);
         },
       }),
       say(TAKE.roof, {
-        cam: () => see(() => qa.position, { az: 0.12, d: 1.7, h: 1.15, look: 1.52, fov: 34 }, qa),
+        cam: roof,
         do: () => mood(qa, 'long_smile', 1, 8),
       }),
       { secs: 1.2 },

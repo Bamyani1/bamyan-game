@@ -61,6 +61,7 @@ export class Car implements Vehicle {
   maxHealth: number;
   dead = false;
   locked: boolean;
+  /** no key and no word for getting in */ quiet = false;
   driver: 'player' | 'ai' | null = null;
   story: boolean;
   look: Look;
