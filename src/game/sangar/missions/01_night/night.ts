@@ -359,9 +359,10 @@ export function show(m: Run, p: V3) {
   let t = 0;
   m.each((dt) => {
     if (t > 1.6) return;
+    /* beside it the direction says nothing: the view would swing along the wall */ if (Math.hypot(p.x - P.position.x, p.z - P.position.z) < 2) t = 9;
     t += dt;
     if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2) t = 9;
-    else P.camera.yaw += off() * (1 - Math.exp(-4 * dt));
+    if (t < 9) P.camera.yaw += off() * (1 - Math.exp(-4 * dt));
   });
 }
 /** A cut to another place, a little later. */
