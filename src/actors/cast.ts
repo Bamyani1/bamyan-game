@@ -46,6 +46,7 @@ export const FACES = {
   /* 66, a heavy brow, a full white beard, pakol */ h_white: [167, 126, 97],
   /* 23, narrow, a big hooked nose, clean-shaven, short hair */ h_hawk: [179, 139, 106],
   /* 28, a wide jaw with a cleft chin, dark stubble, long hair */ h_jaw: [170, 130, 100],
+  /* Enayat: a long narrow face, a thin nose, a trimmed beard */ 'heads/h_enayat': [168, 127, 99],
   /* 25, a wide flat face, full lips, clean-shaven, cap */ h_broad: [175, 137, 106],
   /* the clothes of the three kinds of enemies, their hands; and the head of the runner */ 'enemy/c_coat_guard': [173, 131, 103],
   'enemy/c_plain_run': [173, 131, 103],
@@ -67,7 +68,7 @@ export const CAST = {
   latif: role(60, 'man_a', { m: 'h_short+c_plain~', shirt: 0x8a8678, legs: 0x5a6a86, knit: 0x6a4436, dust: 0.25, stubble: 0.4, age: 0.1, build: [1, 1.07] }),
   /** 39, his elder brother, the engineer: tall and thin, a dark wool coat over a white shirt, a trimmed beard, thick glasses */
   enayat: role(61, 'man_b', {
-    m: 'h_goatee+c_coat+g_goatee',
+    m: 'heads/h_enayat+c_coat+g_goatee',
     shirt: 0xeee8dc,
     legs: 0x4a4b50,
     over: 0x363c46,
