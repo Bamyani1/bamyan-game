@@ -131,7 +131,7 @@
 "foe_step":{"slot":0.405986,"takes":14},
 "foe_step_soft":{"slot":0.405986,"takes":14},
 "frog":{"slot":1.471995,"takes":12,"half":1},
-"gear":{"slot":0.381224,"takes":13},
+"gear":{"slot":0.39619,"takes":13},
 "generator":{"loop":[0.12,8.089297],"half":1},
 "glass_break":{"slot":1.741995,"takes":4},
 "glass_down":{"slot":0.45,"takes":4},

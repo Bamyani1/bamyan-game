@@ -107,11 +107,11 @@ GRABS = (.55, 3.21, 5.5, 8.12, 10.7, 13.16, 15.77, 18.35)
 def block():
     """A forearm catches the fist: the dull body of the arm, sleeve on sleeve, a little cloth behind it."""
     B = [(t, r) for r in (1, .94, 1.06) for t in (2.58, 6.77, 4.61, 8.33)]
-    f = lambda y: y + 2.4 * mid(y, 300, 900); put('block', [stack((0, f(cut('smacks', t, .26, 70, 6000, a=.001, b=.18, rate=r))), (.004, cut('catch', CATCH[i % 9], .1, 300, g=.35, a=.001, b=.07)), (.02, cut('grabs', GRABS[i % 8], .2, 300, g=.12, a=.02, b=.14))) for i, (t, r) in enumerate(B) if i not in (2, 9)], -13.6, [], ceil=-2.5, kbps=80)
+    f = lambda y: y + 2.4 * mid(y, 300, 900); put('block', [stack((0, f(cut('smacks', t, .26, 70, 6000, a=.001, b=.18, rate=r))), (.004, cut('catch', CATCH[i % 9], .1, 300, g=.35, a=.001, b=.07)), (.02, cut('grabs', GRABS[i % 8], .2, 300, g=.12, a=.02, b=.14))) for i, (t, r) in enumerate(B) if i not in ()], -13.6, [], ceil=-2.5, kbps=80)
 def parry():
     """An open hand slaps the blow aside, then its grip on the cloth."""
     A = [(t, r) for r in (1, .93, 1.07) for t in (1.89, 2.85, 4.08, 6.53)]; f = lambda y: y + 1.2 * mid(y, 300, 2500)
-    put('parry', [stack((0, f(cut('slap', t, .18, 200, 18000, a=.0008, b=.14, rate=r, lead=.002))), (.06, cut('grabs', GRABS[(i * 3 + 2) % 8], .2, 300, g=.2, a=.04, b=.13))) for i, (t, r) in enumerate(A) if i not in (2, 10)], -13.9, [], ceil=-3.5, kbps=80)
+    put('parry', [stack((0, f(cut('slap', t, .18, 200, 18000, a=.0008, b=.14, rate=r, lead=.002))), (.06, cut('grabs', GRABS[(i * 3 + 2) % 8], .2, 300, g=.2, a=.04, b=.13))) for i, (t, r) in enumerate(A) if i not in ()], -13.9, [], ceil=-3.5, kbps=80)
 
 
 # ---------- the wolf Gorgak, and the dogs of the valley ----------
@@ -194,7 +194,7 @@ def hoof_water(): hoof_('hoof_water', [('stomps', 0, 19.9, 12)], ('splash_walk',
 def hoof_wood(): hoof_('hoof_wood', [('wood_run', .3, 20, 14)], ('wood_boots', 1, 57), -17.2, .3, .3, 1.2, 60, 0, more=(80, 400, .8))
 def horse_call(): beasts('horse_call', [('whistles', a, b, 1) for a, b in ((.9, 2.5), (2.58, 3.5), (3.53, 5.28))], -16.3, 1000, .01, .2)
 def saddle(): put('saddle', [stack((0, .5 * throat('creak_b', a, b, 1.15, 150, .06, .25)), (.1, throat('creak_a', c, c + .8, .9, 90, .05, .3))) for a, b, c in ((.15, 1.4, .3), (1.65, 2.8, 2.1), (3.35, 4.35, 4.3), (6.1, 7.2, 7.1), (9.95, 10.6, 8.6), (11.25, 11.95, 9.7))], -21.2, [], ceil=-3, kbps=80)
-def gear(): put('gear', swells('creak_a', 0, 14.8, 6, .36, 200) + swells('belt', 20, 60, 7, .36, 300), -22.8, [], ceil=-4, kbps=80)
+def gear(): put('gear', swells('creak_a', 0, 14.8, 6, .36, 200) + swells('belt', 14.3, 34, 7, .36, 300), -22.8, [], ceil=-4, kbps=80)
 
 
 # ---------- the yards ----------
