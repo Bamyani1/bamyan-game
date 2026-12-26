@@ -162,14 +162,56 @@ def calm_cliff(): walk('cliff')
 def calm_lakes(): walk('lakes')
 
 
+# ---------- the older missions: the notes stand in music.py ----------
+LONG = dict(ney=(('ney', 4.72, 7.3, 74.8), ('ney', 11.3, 13.8, 74.82), ('bansuri', 1.55, 3.6, 66.78), ('bansuri', 4.7, 11.5, 63.17), ('bansuri2', 5.6, 7.85, 67.01), ('bansuri2', 10, 14, 66.94)),
+            ghay=(('erhu', 5.15, 6.15, 68.75), ('erhu', 14.98, 17.1, 64.9), ('erhu', 20.92, 21.85, 68.99), ('erhu', 26.95, 28.3, 66.97), ('erhu', 31.05, 33.05, 71.99), ('cello', .75, 3.65, 57.42), ('cello', 16.9, 19.55, 56.53), ('cello', 55.3, 58, 56.55), ('cello', 4.5, 8.2, 45.54), ('cello', 42.7, 44.4, 45.29), ('cello', 61.6, 64.4, 42.66)))
+@lru_cache(maxsize=None)
+def held(kind, midi, sec, r):
+    """One long note, blown or bowed, from the nearest recorded ones; a short recording goes on in itself."""
+    k, a, b, m = sorted(LONG[kind], key=lambda q: abs(q[3] - midi))[r % 2]; x = flt(mono(k)[n(a):n(b)], 'high', 60 if midi < 60 else 180); y = tuned(x, midi - m); y = y / np.sqrt(np.convolve(y ** 2, np.ones(n(.3)) / n(.3), 'same') + (y ** 2).mean() * .1); w = n(.22); c = np.sin(np.linspace(0, np.pi / 2, w)); o = y
+    while len(o) < n(sec): o = np.concatenate([o[:-w], o[-w:] * c[::-1] + y[n(.1):][:w] * c, y[n(.1) + w:]])
+    return o[:n(sec)]
+
+
+def line_(notes, kind, seed=0):
+    """notes: (start s, length s, midi, velocity). Joined notes run into each other, as under one breath or one bow. Returns (audio, start)."""
+    t0 = notes[0][0]; o = np.zeros(n(notes[-1][0] + notes[-1][1] - t0 + .5))
+    for i, (s, d, m, v) in enumerate(notes):
+        y = held(kind, m, round(d + .14, 3), seed + i); t = np.arange(len(y)) / SR; y = fade(y, .07, .16) * (.8 + .2 * np.sin(np.pi * t / t[-1])) * v; k = n(s - t0); y = y[:len(o) - k]; o[k:k + len(y)] += y
+    return fade(o / np.abs(o).max(), .01, .05), t0
+
+
+@lru_cache(maxsize=None)
+def drum_(kind, r):
+    """D bass and S slap of a hand drum, T rim and k light finger of a darbuka, B the large frame drum; the bass tuned to D, the others to A."""
+    k, at, sec, semi = dict(D=(('bendir', .17, .8, -3.7), ('darbuka_low', .69, .45, -3.9), ('darbuka_low', 1.62, .45, -3.9), ('darbuka_low', 2.31, .45, -3.9)), T=tuple(('darbuka', t, .34, -1.5) for t in (.52, 1.03, 1.56, 3.79)), k=tuple(('darbuka', t, .15, -1.5) for t in (.87, 1.40, 1.89, 4.65)),
+        S=tuple(('darbuka_low', t, .2, 0) for t in (.46, 1.15, 2.08, 2.77)), B=(('framedrum', .03, .38, -.6), ('framedrum', .03, .38, -.5), ('framedrum', .03, .38, -.7), ('bendir', .17, .8, -8.7)))[kind][r % 4]
+    y = tuned(load(get(k), 1, max(0, at - .012), at + sec), semi); y = flt(y, 'high', dict(D=150, B=75, k=220).get(kind, 60)); return fade(y / np.abs(y).max(), .0005, sec * .4)
+
+
+def older(name):
+    import music
+    kinds = dict(d=(1.9, 1.6, 1.4), u=(1.2, 1.2, 1), m=(.3, 1.4, .11), s=(1.9, .4, 1.6))
+    def string_(midi100, kind, r): sec, bright, had = kinds[kind]; y = fade(finger(midi100 / 100, r, sec, bright)[:n(had)], .0004, .09); return y / np.abs(y).max()
+    def knock_(r): y = cut('fingers', (19.93, 20.1, 30.77, 31.09)[r % 4], .12, 90, 9000, a=.001, b=.09); return y / np.abs(y).max()
+    def scrape_(r): y = cut('scrape', (.6, 2.1, 3.6, 5.1)[r % 4], .45, 300, 9000, a=.08, b=.25); return y / np.abs(y).max()
+    def pad_(chord, sec, seed, *_): return hum_(tuple(sorted({m + 12 if m < 33 else m for m in chord if m < 60})), sec, seed)
+    vars(music).update(string=string_, knock=knock_, scrape=scrape_, drum=drum_, line=line_, pad=pad_); getattr(music, name)()
+def music_explore(): older('explore')
+def music_tense(): older('tense')
+def music_chase(): older('chase')
+def music_finale(): older('finale')
+
+
 PICK = ('rubab_53', 'rubab_55', 'rubab_56')
 RUBAB = tuple(dict.fromkeys(q for q, _ in RUB)) + ('baglama', 'tar', 'oud_g', 'oud_a', 'oud_c', *PICK)
 NIGHTLY = RUBAB + ('gutbass',)
-USED = dict(act_low=('iron',), music_title=('iron', 'gutbass', 'rubab_01', 'rubab_03', 'rubab_70', 'rubab_10', 'oud_g', 'oud_a', 'oud_c', 'baglama', *PICK), dambura=('baglama', 'tar', *(q for q, _ in RUB), 'fingers', *PICK), calm_morning=NIGHTLY, calm_noon=('baglama', 'tar', *(q for q, _ in RUB), *PICK), calm_evening=NIGHTLY + ('ney',), calm_night=NIGHTLY, calm_cliff=('ney', 'gutbass', 'oud_a'), calm_lakes=NIGHTLY, ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_01', 'baglama', *PICK), ui_toast=('rubab_70', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', *PICK),
+BAND = ('baglama', 'tar', 'fingers', 'gutbass', 'oud_a', *(q for q, _ in RUB), *PICK, 'bendir', 'darbuka', 'darbuka_low')
+USED = dict(music_explore=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello'), music_tense=BAND + ('erhu', 'cello', 'framedrum', 'scrape'), music_chase=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), music_finale=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), act_low=('iron',), music_title=('iron', 'gutbass', 'rubab_01', 'rubab_03', 'rubab_70', 'rubab_10', 'oud_g', 'oud_a', 'oud_c', 'baglama', *PICK), dambura=('baglama', 'tar', *(q for q, _ in RUB), 'fingers', *PICK), calm_morning=NIGHTLY, calm_noon=('baglama', 'tar', *(q for q, _ in RUB), *PICK), calm_evening=NIGHTLY + ('ney',), calm_night=NIGHTLY, calm_cliff=('ney', 'gutbass', 'oud_a'), calm_lakes=NIGHTLY, ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_01', 'baglama', *PICK), ui_toast=('rubab_70', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', *PICK),
             ui_pass=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', 'tar', *PICK), ui_fail=('gutbass', 'rubab_03', *PICK), ui_click=('chess', 'fingers'), ui_hover=('fingers',), ui_pay=('notes', 'notes2', 'coins'))
 HOW = dict(act_low='two half tones deeper, every stroke softened into a swell, looped, loudness matched', dambura='single strokes tuned and cut, played as our own tune', music_title='single strokes tuned, cut and played as our own piece over the slowed hum of Slow Iron')
 WALK = 'single strokes and phrases tuned and cut, played as our own piece in the answer of a real room'
-HOW.update({q: WALK for q in USED if q.startswith('calm_')})
+HOW.update({q: WALK for q in USED if q[:5] == 'calm_' or q[:6] == 'music_' and q not in HOW})
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()

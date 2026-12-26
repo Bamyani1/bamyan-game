@@ -1,8 +1,13 @@
 """Synthesised effects and ambience beds. Usage: python sfx.py [group ...]"""
 import sys
-from instruments import *
+from dsp import *
 
 R = np.random.default_rng
+
+
+def smooth(x, sig):
+    """Gaussian smoothing by FFT (the kernels here are thousands of samples long)."""
+    k = int(4 * sig); w = np.exp(-.5 * (np.arange(-k, k + 1) / sig) ** 2); y = fftconvolve(np.pad(x, k, 'edge'), w / w.sum(), 'valid'); return np.clip(y, x.min(), x.max())
 
 
 def pack(name, takes, lu, ceil=-2.0, slot_gap=.09, **meta):
