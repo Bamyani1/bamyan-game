@@ -15,6 +15,26 @@ export function bots() {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
     },
     's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = next(B, g); const w = B.run().data; if (/^(Lift|Take)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 1.5; return; } if (g.time < (w.hand ?? 0)) return hold(); /* a step breaks the reach off */ if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
+    /* he hides until a man turns his back, creeps up to him, sends Gorgak at the last one, and shoots only when they have found him */
+    's01_night/patrol': (t) => {
+      const { g, B, hold, walk, tap } = t, S = B.run().data.patrol, P = g.player, p = P.position, c = P.camera, M = g.input.mouse, care = B.run().data.s01.mend, r = B.run().data.rifle; if (!S) return hold();
+      const W = (S.bot ??= {}), men = S.alive.slice().sort((a, b) => flat(a.pos, p) - flat(b.pos, p)), m = men[0]; M.right = false;
+      if (!m) { low(t, false); const q = next(B, g); return q ? walk(q, 'patrol', true, 1) : hold(); }
+      const e = g.camera.position, clear = (k) => { const v = k.s.chest(e.clone()).sub(e), n = v.length(); return !g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); }, look = (k) => { const v = k.s.chest(e.clone()).sub(e); c.yaw = Math.atan2(v.x, v.z); c.pitch = Math.atan2(v.y, Math.hypot(v.x, v.z)); };
+      /* 1: straight before him, -1: behind his back */ const faces = (k, q = p) => { const d = flat(k.pos, q) || 1; return (Math.sin(k.n.yaw) * (q.x - k.pos.x) + Math.cos(k.n.yaw) * (q.z - k.pos.z)) / d; };
+      if (/^Knock/.test(label(g))) { hold(); tap('KeyE', 0.6); return; }
+      if (care?.count && (P.health < 60 || care.k) && !men.some((k) => k.sees)) { low(t, true); return hold('KeyH'); }
+      if (S.angry) {
+        if (flat(m.pos, p) < 2.2) { low(t, false); look(m); hold('KeyW'); if (tap.hit === undefined || g.time - tap.hit > 0.5) { tap.hit = g.time; M.leftHit = true; } return; }
+        const seen = men.find((k) => clear(k)); if (/^Send/.test(label(g))) { tap('KeyE', 0.7); return hold(); }
+        if (seen && r?.out && r.shots < 3) { hold(); look(seen); M.right = true; W.aim ||= g.time; if (r.ready && r.guns?.k > 0.95 && g.time - W.aim > 1.1) { M.leftHit = true; W.aim = 0; } return; }
+        /* behind the next cart, on the side they are not on */ const S0 = W.hide && g.time - W.hideT < 4 ? W.hide : ((W.hideT = g.time), (W.hide = [[-115.5, -162.5], [-108, -168.5], [-103.5, -162], [-98.5, -174], [-91.5, -178.5], [-88.5, -168.2], [-82, -175], [-80, -184], [-72, -181]].map(([x, z]) => { const l = Math.hypot(x - m.pos.x, z - m.pos.z) || 1; return { x: x + ((x - m.pos.x) / l) * 1.3, y: p.y, z: z + ((z - m.pos.z) / l) * 1.3 }; }).filter((q) => flat(q, m.pos) > 7).sort((a, b) => flat(a, p) - flat(b, p))[0])); if (S0 && flat(S0, p) > 0.8) { low(t, false); return walk(S0, 'hide' + Math.round(S0.x), true, 0.5); } low(t, true); return hold();
+      }
+      low(t, true); if (men[0].s.resting) return hold();
+      const free = (k) => men.every((q) => q === k || flat(q.pos, p) > 19 || faces(q) < 0.1), prey = men.filter((k) => faces(k) < -0.1 && flat(k.pos, p) < 26 && free(k))[0];
+      if (men.length === 1 && flat(m.pos, p) < 20 && clear(m)) { look(m); if (/^Send/.test(label(g))) { tap('KeyE', 0.7); return hold(); } }
+      if (!prey) return hold(); const y = prey.n.yaw; walk({ x: prey.pos.x - Math.sin(y) * 0.9, y: prey.pos.y, z: prey.pos.z - Math.cos(y) * 0.9 }, 'prey' + prey.id, false, 0.4);
+    },
     /* window.__lane: how he goes about it. Without it the lamp first, then a man each with the bullets left and his fists; 'fists' shoots into the sky; 'round' goes behind the guest house and never shoots */
     's01_night/gate': (t) => {
       const { g, B, T, hold, walk, tap } = t, L = B.run().data.lane, how = window.__lane ?? 'lamp', M = g.input.mouse, P = g.player, p = P.position, c = P.camera; if (!L) return hold();
@@ -58,6 +78,16 @@ export const jobs = {
   ...river,
   ...rude,
   'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'), 'lamp-s01_night': lane('lamp'),
+  /** The street with the three riflemen, by somebody who hides and creeps: TRIES times. */
+  'patrol-s01_night': async (t) => {
+    const N = +process.env.TRIES || 6, got = []; await t.open('qa&mission=s01_night&step=4'); await t.autopilot(bots);
+    for (let i = 0; i < N; i++) {
+      if (i) await t.ev(() => __game.missions.start('s01_night', 4)); if (!(await t.until('in the street', () => __bot.step() === 's01_night/patrol' && !__bot.scene() && __bot.run() !== window.__try, 90))) break; await t.ev(() => { window.__try = __bot.run(); window.__from = __game.time; window.__found = 0; });
+      const o = await t.until('it ends', () => { const g = __game, r = window.__try, S = r.data.patrol; if (S?.angry) window.__found ||= Math.round(g.time - window.__from); return (r.over || __bot.run() !== r || !/patrol/.test(__bot.step())) && { won: !r.over && __bot.run() === r, secs: Math.round(g.time - window.__from), found: window.__found, health: Math.round(g.player.health), left: S?.alive.length, shots: r.data.rifle?.shots, tele: __bot.auto.tele.length }; }, 150);
+      got.push(o || { late: await t.ev(() => ({ at: __game.player.position.toArray().map(Math.round), men: __bot.run()?.data.patrol?.alive.map((k) => [...k.pos.toArray().map(Math.round), k.mind]) })) }); t.log('patrol', i + 1, JSON.stringify(got.at(-1)));
+    }
+    const won = got.filter((o) => o.won).length; t.ok(`with a plan: won ${won} of ${N}`, won >= N * 0.6, got.map((o) => (o.won ? `${o.secs} s, health ${o.health}` : 'lost')).join(' | '));
+  },
   /** After a fall he walks with the recorded steps again: once he is up after the blow at the door, and after he was beaten. */
   'steps-s01_night': async (t) => {
     const up = () => { const P = __game.player; return P.state === 'foot' && !P.limp && !__bot.scene() && { steps: P.rig.stepping, w: +P.rig.stepW.toFixed(2) }; };
