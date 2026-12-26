@@ -27,7 +27,8 @@ CARS = dict(
     tractor=car((0, 1.22, -.75), (.132, .762, -.343), (-.22, .762, -.364), .5, .6, 2.32, gap=.12, stand=1.35, grab=(.24, 1.36, .06), step=.6),
     roller=car((0, 1.27, -.12), (.132, .917, .287), (-.22, .917, .266), .92, .82, 2.55, gap=.24, stand=1.45, grab=(.86, 1.62, .6), step=.82),
 )
-USED = dict(in_low=0, out_low=1, in_mid=3, out_mid=1, in_van=2, out_van=1, in_bus=1, out_bus=0, in_truck=3, out_truck=0)   # the best try of each
+USED = dict(in_low=0, out_low=1, in_mid=3, out_mid=1, in_van=2, out_van=1, in_bus=1, out_bus=0, in_truck=3, out_truck=0, in_slide=2, out_slide=0, in_zarang=2, out_zarang=3, in_buggy=2, out_buggy=3,
+    in_tractor=3, out_tractor=1, in_roller=3, out_roller=1)   # the best try of each
 Y = lambda a: rot('y', a)
 
 class Scene:
@@ -128,11 +129,16 @@ def pack(folder):
         R, hip, size = retarget(sk, dict(names=nm, R=d['R'][:, at].astype(float), P=P[:, at], R0=R0, p0=rest['rest'].astype(float)), SOMA); hip = P[:, 0] / FAR + d['o']; feet = [P[:, names.index(s + 'Foot')] / FAR + d['o'] + lift for s in ('Left', 'Right')]
         yaw = facing(sk, R, hip); end = {'in': 0, 'out': 0.8}[way]; yaw -= 2 * np.pi * np.round((yaw[-1] - end) / 2 / np.pi); u = soft(np.linspace(0, 1, len(R)) * 1.4 - 0.4); yaw += (end - yaw[-1]) * u + ((-np.pi / 2 if way == 'in' else 0) - yaw[0]) * (1 - soft(np.linspace(0, 1, len(R)) * 2.5))
         plan = Plan(c); assert (into if way == 'in' else outof)(plan) == len(R)
-        w = [shares(p, plan.where[s]) for s, p in (('hips', hip), ('L', feet[0]), ('R', feet[1]))]; q = even(m2q(local(sk, R, yaw))); high = hip[:, 1] - (c['F'][1] - SEATED) * w[0][:, 1] - sk.p0[0, 1]; X = sk.fk(R, hip)
+        w = [shares(p, plan.where[s]) for s, p in (('hips', hip), ('L', feet[0]), ('R', feet[1]))]; sits = -1 if way == 'in' else 0
+        hip, *feet = (p + (seat - p[sits]) * x[:, 1:] for p, x, seat in zip((hip, *feet), w, (c['F'], c['L'] + lift, c['R'] + lift)))   # just into the seat
+        X = sk.fk(R, hip); low = np.zeros(len(hip))   # our legs are a little shorter: over a foot that stands the hips come down until it is reached
+        for S, f in zip('LR', feet): d = X[:, I[S + '_Thigh']] - f; far = np.hypot(d[:, 0], d[:, 2]); still = np.linalg.norm(np.gradient(f, axis=0), axis=1) < 0.012; low = np.maximum(low, still * np.clip(d[:, 1] - np.sqrt(np.maximum(0.01, (0.99 * sk.leg) ** 2 - far ** 2)), 0, 0.12))
+        low = np.array([low[max(0, i - 3):i + 4].max() for i in range(len(low))]); hip[:, 1] -= np.convolve(np.pad(low, 4, 'edge'), np.hanning(11)[1:-1] / 5, 'valid')
+        q = even(m2q(local(sk, R, yaw))); high = hip[:, 1] - (c['F'][1] - SEATED) * w[0][:, 1] - sk.p0[0, 1]; X = sk.fk(R, hip)
         body.append(np.concatenate([[len(q), len(BODY)], np.concatenate([(q.reshape(len(q), -1) * 32767).round(), np.stack([0 * high, high, 0 * high], 1) * 1e4], 1).round().ravel()])); top = X[:, I['Head']] + [0, .19, 0]
         ways.append(np.concatenate([hip, yaw[:, None], *feet, *w, top[:, :2]], 1) * 8000)
         info['clips'].append(dict(name=n, holds=[[s, h, min(t), max(t)] for (s, h) in dict.fromkeys(x[:2] for x in plan.holds) for t in [[x[2] for x in plan.holds if x[:2] == (s, h)]]])); far = max(np.abs(np.linalg.norm(X[:, I[s + '_Thigh']] - f, axis=1)).max() for s, f in zip('LR', feet))
-        print(f'{n:12s} {len(q)} moments, legs stretched to {far / sk.leg:.2f}')
+        print(f'{n:12s} {len(q)} moments, legs stretched to {far / sk.leg:.2f}, hips lowered by {low.max() * 100:.0f} cm')
     np.concatenate(body + [w.round().ravel() for w in ways]).astype('<i2').tofile(f'{HERE}/../../public/assets/characters/cabin.bin'); json.dump(info, open(f'{HERE}/../../public/assets/characters/cabin.json', 'w'), separators=(',', ':'))
 
 if __name__ == '__main__':
