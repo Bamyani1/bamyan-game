@@ -14,6 +14,7 @@ import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
 import { by } from './street_beam';
 import { Kaka } from './street_kaka';
+import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
 import { KAKA, KEYS, NAME, SAY } from './street_words';
 import { at, begin, chat, goal, head, near, night, on, show, soon } from './night';
@@ -54,8 +55,7 @@ export const bazaar: Step = {
     k.call(5);
     const view = new View(m, k);
     await freed(m, k, view);
-    view.show(null);
-    await taken(m, k);
+    await taken(m, k, view);
     /* he has it in his hands and is on his way */ await m.until(() => !near(m, k.h.position, 5));
   },
 };
@@ -116,13 +116,13 @@ const seen = (m: Run, k: Kaka, what: 'box' | 'jan' | 'kaka', dur: number): Camer
         ease: 'linear',
       };
     };
-  if (what === 'jan') return face(P.rig!, -0.95, 0.42);
+  if (what === 'jan') return face(P.rig!, -0.85, 0.3);
   if (what === 'kaka') return face(k.h.rig!, 0.95, 0.42);
   const at = (d: number, h: number): [number, number, number] => [box.x + to.x * d, box.y + h, box.z + to.z * d];
   return { from: at(0.24, 0.4), to: at(0.17, 0.3), look: at(0, 0.01), fov: 36, dur, ease: 'linear' };
 };
 /** He brings it from under the floor of his tea house. In the box is room for four. */
-async function taken(m: Run, k: Kaka) {
+async function taken(m: Run, k: Kaka, view: View) {
   const g = m.g,
     h = k.h,
     P = g.player as unknown as Hero,
@@ -130,14 +130,24 @@ async function taken(m: Run, k: Kaka) {
   let had = Infinity;
   goal(m, SAY.stay);
   m.mark('goal', () => k.spot, 'objective', NAME.kaka);
+  /* over his shoulder into the porch, Kaka on the right */ view.show({ k: 0.62, yaw: DIG.yaw + 0.5, pitch: -0.26 });
   await k.digs();
   await m.until(() => near(m, h.position, 3.2) && P.state === 'foot');
   /* a step nearer, face to face */ const p = P.position,
     a = Math.atan2(p.x - h.position.x, p.z - h.position.z);
   P.guide = { x: h.position.x + Math.sin(a) * 1.05, z: h.position.z + Math.cos(a) * 1.05, yaw: a + Math.PI, hand: null, side: 0 };
+  /* his eyes on what Kaka has in his hand */ const eyes = (r: Rig) => {
+    r.lookYaw = 0;
+    r.lookPitch = -0.42;
+  };
+  P.pose = eyes;
+  const free = () => {
+    P.guide = null;
+    if (P.pose === eyes) P.pose = null;
+  };
+  m.after(free, true);
   let t = 0;
   await m.until((dt) => (t += dt) > 1.1);
-  P.guide = null;
   g.ui.unmark('goal');
   const line = ([who, text, dari, secs]: Line) => ({ who, text, dari, secs });
   await m.scene(
@@ -150,8 +160,10 @@ async function taken(m: Run, k: Kaka) {
     ],
     { stand: 0.5 },
   );
+  free();
   k.things.putAway();
   await m.until(() => k.offers);
+  view.show(null);
   const [what, how, nudge] = SAY.rifle;
   await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'both', on: k.gun! });
   const rifle = k.give();

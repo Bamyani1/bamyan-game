@@ -56,7 +56,7 @@ const tin = once(() => std(0x4a4f46, 0.5, { metalness: 0.6 })),
   felt = once(() =>
     std(0xffffff, 1, {
       map: canvasTex(704, 448, (x) => {
-        x.fillStyle = '#4d6350';
+        x.fillStyle = '#8fa588';
         x.fillRect(0, 0, 704, 448);
         for (let i = 0; i < 5000; i++) {
           x.fillStyle = i % 2 ? 'rgba(255,255,230,0.05)' : 'rgba(0,0,0,0.08)';
