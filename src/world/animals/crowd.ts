@@ -255,6 +255,11 @@ export class Crowd {
 let one: Crowd | null = null;
 /** The crowd of this game; made on first use. */
 export const crowd = (g: Game) => (one ??= new Crowd(g));
+/** Every beast that can be seen; none before the first one is met. */
+export function* beasts(): Generator<Beast> {
+  if (!one) return;
+  for (const s of one.sets.values()) for (const b of s.list) if (b.show) yield b;
+}
 /** Beasts are smoothed between two clips: `b.t` runs 0..1, `rate` follows the ground speed. */
 export function pace(b: Beast, m: Model | null, v: number, still: Clip) {
   if (!m) return;
