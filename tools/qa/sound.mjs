@@ -1,12 +1,12 @@
 // Plays scenes through the game's own mixer and the listeners of src/audio, without the game, and measures what comes out: node tools/qa/sound.mjs <outdir> [scenes|all] [--v=new,old] [--mission=s01_night] [--place=street,valley,room] [--mp3]
 //   v=old: his gun as those missions play it that do not know the new one yet
 //   shot    his gun six times, then a burst of 12      foe    the same gun 10, 20, 30, 60 m away      men    a running soldier 5, 10, 20, 25 m away
-//   calls   shouts at 10 and 20 m      hits   what he hits, last man      gaits   crouch, walk, run, sprint      hands   loading, draw, raise, rattle
-//   body    vault, climb, land, kneel      things   radio, brakes, lamp      fight   20 s, four men, he runs and shoots      last   the last man falls, 6 s
+//   kaka    the old rifle, its bolt, strip, draw      calls   shouts at 10 and 20 m      hits   what he hits, last man      gaits   crouch, walk, run, sprint      hands   loading, draw, raise, rattle
+//   body    vault, climb, land, kneel      things   radio, brakes, lamp      fight   20 s, four men, he runs and shoots      last   the last man falls, 6 s      deaf   dull ears for 4 s, a gun at 10 m all the time
 // Loudness: K-weighted, the loudest tenth of a second (LUFS), without the bed; "over" is above the night bed of the same version. Nobody hears anything here: it says how loud and how different, never how good.
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
 const args = process.argv.slice(2), opt = (n, d) => args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d, [out = '/tmp/sound/bench', want = 'shot'] = args.filter((a) => !a.startsWith('--')), mp3 = args.includes('--mp3');
-const ALL = ['shot', 'foe', 'men', 'calls', 'hits', 'gaits', 'hands', 'body', 'things', 'fight', 'last'], names = want === 'all' ? ALL : want.split(','), versions = opt('v', 'new').split(','), places = opt('place', 'street').split(','), mission = opt('mission', 's01_night'); fs.mkdirSync(out, { recursive: true });
+const ALL = ['shot', 'kaka', 'foe', 'men', 'calls', 'hits', 'gaits', 'hands', 'body', 'things', 'fight', 'last', 'deaf'], names = want === 'all' ? ALL : want.split(','), versions = opt('v', 'new').split(','), places = opt('place', 'street').split(','), mission = opt('mission', 's01_night'); fs.mkdirSync(out, { recursive: true });
 
 const PAGE = `<!doctype html><meta charset="utf-8"><title>sound</title><script type="module">
 let red = null; const mk = AudioContext.prototype.createDynamicsCompressor; AudioContext.prototype.createDynamicsCompressor = function () { return (red = mk.call(this)); };
@@ -40,7 +40,7 @@ window.play = async (code, place, bed) => {
   const start = rec[0][0], n = rec.reduce((a, x) => a + x[1].length, 0), all = new Float32Array(n); let i = 0; for (const x of rec) { all.set(x[1], i); i += x[1].length; } const first = start - 64 * 128 / m.ctx.sampleRate, u = new Uint8Array(all.buffer), s = []; for (let k = 0; k < u.length; k += 32768) s.push(String.fromCharCode.apply(null, u.subarray(k, k + 32768)));
   return { b: btoa(s.join('')), marks: marks.map(([n, t]) => [n, t - first]), lim: lim.map(([t, v]) => [t - first, v]), tell, top, gaps: rec.slice(1).filter((x, k) => x[0] - rec[k][0] > 0.21).length, rate: m.ctx.sampleRate };
 };
-await g.audio.prepare('guns'); window.fetched = () => performance.getEntriesByType('resource').filter((e) => /[.]m4a/.test(e.name)).map((e) => [e.name.split('/').pop(), e.encodedBodySize]); window.mix = m; document.title = 'ready';
+await g.audio.prepare('guns'); const { FIGHT } = await import('/src/audio/sounds.ts'); window.need = () => { const w = [...new Set(FIGHT)].filter((n) => m.has(n)), l = performance.getEntriesByType('resource').filter((e) => w.some((n) => e.name.endsWith('/audio/' + n + '.m4a'))); let b = 0; for (const n of w) { const c = m.clip(n); if (c) b += c.buf.length * c.buf.numberOfChannels * 4; } return l.length + ' of ' + w.length + ' files, ' + (l.reduce((a, e) => a + e.encodedBodySize, 0) / 1048576).toFixed(2) + ' MB, unpacked ' + (b / 1048576).toFixed(0) + ' MB'; }; g.emit('mission:start', { id: g.missions.active, title: '' }); await wait(1500); window.held = () => m.weight; window.fetched = () => performance.getEntriesByType('resource').filter((e) => /[.]m4a/.test(e.name)).map((e) => [e.name.split('/').pop(), e.encodedBodySize]); window.mix = m; document.title = 'ready';
 </script>`;
 
 const EMPTY = { './ambience': 'export class Ambience{indoor=0;cave=0;snow=0;wet=0;info={};init(){}update(){}}', './radio': 'export class Radio{mine={state:"none",name:"",count:0,forget(){}};init(){}update(){}press(){}song(){}off(){}duck(){}choose(){}}', './vehicles': 'export class VehicleSounds{update(){}horn(){}hold(){}hasDoor(){return true}}' };
@@ -48,8 +48,11 @@ const bare = { name: 'sound-bench', enforce: 'pre', resolveId(id, by) { if (by?.
 
 const SCENES = {
   shot: `mark('one');for(let i=0;i<6;i++){if(i)mark('one');me();await wait(2600);}mark('burst');for(let i=0;i<12;i++){me();await wait(100);}mark('after');await wait(2200);`,
+  kaka: `for(let i=0;i<6;i++){mark('one');play('own_kaka',{pos:at});await wait(2900);}for(const n of ['bolt','clip','dry','draw','away','raise'])for(let i=0;i<3;i++){mark(n);play('own_kaka_'+n);await wait(1300);}for(const n of ['bolt_back','bolt_fwd'])for(let i=0;i<3;i++){mark(n);play(n,{pos:at,vol:.9});await wait(900);}`,
   foe: `for(const d of [10,20,30,60])for(let i=0;i<4;i++){mark('gun '+d+' m');play('gun_auto',{pos:P(d)});await wait(1700);}`,
   men: `for(const d of [5,10,20,25]){for(let i=0;i<10;i++){mark('run '+d+' m');step(0,P(d,.78,0));await wait(330);}await wait(300);}for(const d of [5,10]){for(let i=0;i<8;i++){mark('walk '+d+' m');step(0,P(d,.78,0),false);await wait(500);}}`,
+  /* one of his own beside him, against himself */ friend: `for(const d of [2,5,10]){for(let i=0;i<6;i++){const n=man(0,P(d,.78,0));n.foe=false;mark('run '+d+' m');step(0,P(d,.78,0));await wait(330);}await wait(300);}for(let i=0;i<6;i++){mark('himself');gait('run');await wait(330);}`,
+  /* --mission=dust and the like: must stay as it was; a mission of part one: none before the fight */ music: `const id=g.missions.active;mark('start');g.emit('mission:start',{id,title:''});await wait(1500);g.audio.music('tense');await wait(4000);mark('tense');await wait(4000);g.audio.music(null);g.emit('combat:mood',{mood:'search',seen:false,men:2});await wait(3000);mark('search');await wait(3000);const T=setInterval(()=>g.emit('combat:mood',{mood:'fight',seen:true,men:2}),300);await wait(4000);mark('fight');await wait(4000);clearInterval(T);g.emit('mission:pass',{id,title:''});mark('pass');await wait(1500);`,
   calls: `for(const d of [10,20])for(const c of ['seen','flank','who','grenade']){const n=man(0,P(d));mark('call '+d+' m');g.time+=10;g.emit('combat:cry',{by:Object.assign({position:n.position,id:'e'+d},{person:n}),cry:c});await wait(1900);}`,
   hits: `for(let i=0;i<5;i++){mark('hit');tick(false);await wait(700);}for(let i=0;i<5;i++){mark('last');tick(true);await wait(1000);}`,
   gaits: `for(const s of ['asphalt','dirt','rock','wood'])for(const [k,t] of [['crouch',620],['walk',520],['run',330],['sprint',270]]){for(let i=0;i<9;i++){mark(k+' '+s);gait(k,s);await wait(t);}await wait(200);}`,
@@ -61,6 +64,7 @@ const SCENES = {
     run=async(i,d,a)=>{await wait(rnd(0,330));while(on){step(4+i,P(d,a,0));await wait(rnd(300,360));}},own=async()=>{while(on){gait('run');await wait(rnd(320,340));}},cry=async()=>{while(on){await wait(rnd(1200,2400));const i=Math.floor(rnd(0,E)),n=g.npcs.list[i];g.emit('combat:cry',{by:{position:n.position,id:'e'+i,person:n},cry:['seen','flank','back','who'][Math.floor(rnd(0,4))]});}};
     mark('fight');me1();own();cry();for(let i=0;i<E;i++)foe(i,10+i*4,-1.2+i*.8);for(let i=0;i<4;i++)run(i,8+i*2,-1+i*.6);await wait(20000);on=false;mark('after');await wait(2000);`,
   last: `for(let i=0;i<4;i++){me();await wait(100);}tick(true);mark('last');play('quiet');for(let i=0;i<7;i++){if(i===5)mark('quiet');await wait(500);play('shell',{pos:V(1,0,0)});play('gun_auto_far',{pos:P(300)});}mark('later');await wait(1500);`,
+  deaf: `const gun=async(n,k)=>{for(let i=0;i<k;i++){mark(n);play('gun_auto',{pos:P(10)});await wait(500);}};await gun('before',4);play('deaf',{vol:4});await gun('dull',5);await wait(1500);await gun('open again',4);`,
 };
 
 const R = 44100;
@@ -86,11 +90,11 @@ try {
   for (const v of versions) {
     const p = await b.newPage(); p.on('pageerror', (e) => console.log('PAGEERROR', e.message)); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/404/.test(m.text())) console.log(v, m.text().slice(0, 200)); });
     await p.goto(`${srv.resolvedUrls.local[0]}sound-bench?qa&m=${mission}&v=${v}`); await p.waitForFunction('document.title==="ready"', null, { timeout: 90000 });
-    const files = await p.evaluate('fetched()'); console.log(`${v}: ${files.length} files loaded before the fight, ${(files.reduce((a, f) => a + f[1], 0) / 1048576).toFixed(2)} MB`); if (args.includes('--files')) console.log(files.map((f) => f[0].replace('.m4a', '') + ' ' + Math.round(f[1] / 1024)).join(', '));
+    const files = await p.evaluate('fetched()'); console.log(`${v}: ${files.length} files loaded so far, ${(files.reduce((a, f) => a + f[1], 0) / 1048576).toFixed(2)} MB; a fight needs ${await p.evaluate('need()')}; unpacked ${(await p.evaluate('held()')).toFixed(0)} MB`); if (args.includes('--files')) console.log(files.map((f) => f[0].replace('.m4a', '') + ' ' + Math.round(f[1] / 1024)).join(', '));
     const run = async (name, place, bed) => { const t0 = Date.now(), r = await p.evaluate(([c, pl, bd]) => play(c, pl, bd), [SCENES[name] ?? `mark('bed');await wait(5000);`, place, bed]), x = new Float32Array(new Uint8Array(Buffer.from(r.b, 'base64')).buffer); return { ...r, b: null, x, secs: (Date.now() - t0) / 1000 }; };
     const bedRun = await run('bed', 'street', 'night'), day = await run('bed', 'street', 'day'), floor = {}; for (const [k, q] of [['night', bedRun], ['day', day]]) floor[k] = flat(weigh(q.x, 4, 0), q.marks[0][1], q.marks[0][1] + 4.5); console.log(`${v}: night bed ${one(floor.night)} LUFS, day bed ${one(floor.day)}`);
     for (const place of places) for (const name of names) {
-      const loud = ['fight', 'last'].includes(name), r = await run(name, place, loud ? 'night' : null), k = weigh(r.x, 4, 0), pre = weigh(r.x, 4, 2), end = r.x.length / 4 / R, G = new Map(), low = (a, z) => r.lim.filter(([t]) => t >= a && t < z).map((q) => -q[1]), file = `${out}/${name}_${place}_${v}`;
+      const loud = ['fight', 'last', 'deaf'].includes(name), r = await run(name, place, loud ? 'night' : null), k = weigh(r.x, 4, 0), pre = weigh(r.x, 4, 2), end = r.x.length / 4 / R, G = new Map(), low = (a, z) => r.lim.filter(([t]) => t >= a && t < z).map((q) => -q[1]), file = `${out}/${name}_${place}_${v}`;
       r.marks.forEach(([n, t], i) => { if (!G.has(n)) G.set(n, []); G.get(n).push([t, r.marks[i + 1]?.[1] ?? end]); });
       for (const [n, l] of G) {
         const L = l.map(([a, z]) => peak(k, a, z)), c = l.map(([a, z]) => colour(r.x, 4, a, Math.min(z, a + 1.5))), q = low(l[0][0], l.at(-1)[1]).sort((a, b) => a - b), clip = (() => { let m = 0; for (const [a, z] of l) for (let i = Math.round(a * R) * 4; i < Math.min(r.x.length, Math.round(z * R) * 4); i += 4) m = Math.max(m, Math.abs(r.x[i]), Math.abs(r.x[i + 1])); return 20 * Math.log10(m + 1e-9); })();

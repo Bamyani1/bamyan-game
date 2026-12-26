@@ -296,6 +296,15 @@ export const SOUNDS: Record<string, Sound> = {
     lamp_switch: s('lamp_switch', 2.4, 6, 7, 0.03),
   }),
 };
+/** Work, games and animals of the free valley: a mission of part one does not keep them. */
+export const LIFE =
+  /^(guests|cheer|pigeons_up|potatoes|spade|sluice|sickle|sheaf|snips|sheet|dough_|bread_|ball_|hoof|horse_|saddle|snort|paddle|boat_|string_snap|bike_bell|whistle|shutter_roll|stamp)/;
+/** Files with nothing above 9 kHz (more than 46 dB down, measured): unpacked at half the rate they take half the room. */
+export const HALF = new Set(
+  'act_high act_low bite blast_far body_fall breath breath_hard cabin call call_hurt call_long cat cheer chough chukar cow crow dambura ditch dog donkey door_creak flock_bells generator goat guests hen hoopoe horse_breath hurt kids_far owl own_ak_tail own_kaka_tail own_kaka_draw paddle pigeon plane_idle plane_in plane_run roll_asphalt rooster run_gravel samovar sheep step_grass step_snow stove thunder wind_high wind_holes wolf_growl wolf_howl wolf_pant'.split(
+    ' ',
+  ),
+);
 /** Files a fight needs, fetched before it begins; in part one and the test fight nothing else, see Mixer.prepare. */
 export const FIGHT = [
   ...Object.values(SOUNDS)
@@ -304,11 +313,11 @@ export const FIGHT = [
   ...['dirt', 'grass', 'gravel', 'asphalt', 'rock', 'wood', 'water'].map((n) => 'step_' + n),
   ...['dirt', 'gravel', 'rock', 'asphalt', 'water'].map((n) => 'run_' + n),
   ...['stone', 'mudbrick', 'earth', 'wood', 'metal', 'cloth', 'glass', 'leaves', 'body', 'by'].map((n) => 'bullet_' + n),
-  ...['auto', 'rifle', 'machine', 'heavy', 'long', 'pistol'].flatMap((g) => ['', '_far', '_tail'].map((n) => `gun_${g}${n}`)),
+  ...['auto', 'rifle', 'machine', 'heavy'].flatMap((g) => ['', '_far', '_tail'].map((n) => `gun_${g}${n}`)),
   ...['blast', 'blast_small', 'blast_far', 'grenade_bounce', 'bolt_back', 'bolt_fwd', 'clip_in'],
   ...['gun_dry', 'gun_up', 'gun_down', 'mag_out', 'mag_in', 'slide_back', 'slide_fwd', 'switch', 'shell', 'hit_tick', 'hit_down', 'breath_in', 'breath_out'],
   ...['call', 'call_long', 'call_hurt', 'heart', 'breath', 'breath_hard', 'hurt', 'grunt', 'hit', 'hit_hard', 'swing', 'body_fall', 'glass_break'],
-  ...['cloth', 'cloth_big', 'gear', 'scuff', 'land', 'land_hard', 'sack', 'pickup', 'dog', 'wind', 'crickets', 'leaves'],
+  ...['cloth', 'cloth_big', 'gear', 'scuff', 'land', 'land_hard', 'sack', 'pickup', 'dog', 'wind', 'crickets'],
   ...['0off', '0on', '1off', '1on', '2off', '2on'].map((n) => 'eng_diesel_' + n),
   ...['roll_dirt', 'roll_asphalt', 'skid_asphalt', 'suspension', 'engine_off', 'handbrake', 'shift', 'door_open', 'door_close'],
   ...['low', 'pulse', 'drum', 'big', 'riff', 'high'].map((n) => 'act_' + n),

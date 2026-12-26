@@ -1,5 +1,5 @@
 import type { LoopHandle, SoundOpts, Volume } from '../core/types';
-import { ALIAS, FIGHT, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
+import { ALIAS, FIGHT, HALF, LIFE, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 
 export interface Meta {
   loop?: [number, number];
@@ -59,6 +59,8 @@ const SPATIAL = 40,
   /** the last ones only for calls, shots and the three nearest men */ KEPT = 8,
   MUST = 9,
   OPEN = 18000;
+/** A lowpass set this high lets everything through. */
+const CLEAR = 22050;
 /** High tones die first with distance: the lowpass for a sound `d` metres away that is at full level within `ref`. */
 const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.max(0, d - ref) / 110));
 /** How much of a sound `d` metres away goes into the tail of the valley: none close by; far off, more than comes straight. */
@@ -158,6 +160,7 @@ export class Mixer {
   private index: Record<string, Meta> = {};
   private base: string;
   private missing = new Set<string>();
+  /** unpacks at half the rate */ private half = new OfflineAudioContext(1, 1, 22050);
   /** voices with a place */ all: Channel[] = [];
   private flat: Channel[] = [];
   private placed: Placed[] = [];
@@ -229,7 +232,11 @@ export class Mixer {
     lim.release.value = 0.18;
     lim.connect(trim);
     this.out = G(lim, 0.0001);
-    this.world = G(this.out);
+    const ears = this.lowpass();
+    ears.frequency.value = CLEAR;
+    ears.connect(this.out);
+    this.world = G(ears);
+    this.ears = ears;
     this.ambTone = c.createBiquadFilter();
     this.ambTone.type = 'lowpass';
     this.ambTone.frequency.value = 18000;
@@ -442,6 +449,10 @@ export class Mixer {
     for (const { buf } of this.clips.values()) b += buf.length * buf.numberOfChannels * 4;
     return b / 1048576;
   }
+  /** What a mission of part one has no use for leaves the memory; if it is asked for after all, it is fetched again. */
+  shed() {
+    for (const n of [...this.clips.keys()]) if (LIFE.test(n)) this.clips.delete(n);
+  }
   drop(name: string) {
     this.clips.delete(name);
   }
@@ -452,7 +463,7 @@ export class Mixer {
     if (!m || this.missing.has(name)) return null;
     try {
       const b = await this.bytes(name),
-        buf = await this.ctx.decodeAudioData(b.slice(0)),
+        buf = await (HALF.has(name) ? this.half : this.ctx).decodeAudioData(b.slice(0)),
         clip: Clip = { buf, meta: m, from: m.loop?.[0] ?? 0, len: m.loop?.[1] ?? buf.duration, at: [], dur: m.slot ?? buf.duration };
       if (m.slot && m.takes) {
         const d = buf.getChannelData(0),
@@ -524,7 +535,7 @@ export class Mixer {
     return b === 'ui' ? 0 : this.vol.sfx * this.vol.sfx;
   }
   pause(on: boolean) {
-    this.k.pause.to(on ? 0 : 1, on ? 0.12 : 0.2);
+    this.k.pause.to(on ? 0 : this.ctx.currentTime < this.numb - 1.5 ? 0.316 : 1, on ? 0.12 : 0.2);
   }
   /** 0..1: snow on the ground swallows the tail. */ soft = 0;
   /** 0..1: how much the place rings by itself (cave, niche): then near sounds ring too */ private ring = 0;
@@ -836,6 +847,42 @@ export class Mixer {
     setTimeout(() => this.stun(0.85 * Math.max(0, 1 - d / (80 * k)) * vol, 1.4 * k), late * 1000);
     if (far < 1) this.shot(name, vol * Math.sqrt(1 - far), rate, true, o.x, o.y, o.z, undefined, late);
     this.shot('blast_far', vol * k * Math.sqrt(0.15 + 0.85 * far), rate, true, o.x, o.y, o.z, undefined, late);
+  }
+  private ears!: BiquadFilterNode;
+  private numb = 0;
+  /** After a blow: everything dull and 10 dB lower for so many seconds, open again over the last 1.5. */
+  deaf(sec: number) {
+    const now = this.ctx.currentTime,
+      f = this.ears.frequency,
+      end = now + Math.max(1.6, sec);
+    if (end < this.numb) return;
+    this.numb = end;
+    f.cancelScheduledValues(now);
+    f.setValueAtTime(Math.max(500, f.value), now);
+    f.exponentialRampToValueAtTime(500, now + 0.06);
+    f.setValueAtTime(500, end - 1.5);
+    f.exponentialRampToValueAtTime(CLEAR, end);
+    this.k.pause.to(0.316, 0.02);
+    setTimeout(() => this.numb === end && this.k.pause.to(1, 0.4), (end - now - 1.5) * 1000);
+    this.whine(1);
+  }
+  private rungAt = -99;
+  /** The ringing in his ears goes round everything else, and never sounds twice at once. */
+  whine(vol: number) {
+    const S = SOUNDS.ears_ring,
+      now = this.ctx.currentTime;
+    if (!S || now - this.rungAt < 5) return;
+    this.rungAt = now;
+    void this.load(S.file).then((c) => {
+      if (!c || this.ctx.currentTime - now > 0.5) return;
+      const g = this.ctx.createGain(),
+        s = this.source(c, false);
+      g.gain.value = vol * S.vol * this.busVol();
+      s.connect(g);
+      g.connect(this.out);
+      s.start();
+      this.note('ears_ring', vol * S.vol);
+    });
   }
   private stunned = 0;
   /** A very loud sound close by: for a moment everything softer steps back, as in the ear. */

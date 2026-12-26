@@ -9,7 +9,7 @@ import { Fresh } from './fresh';
 import { Knob, Mixer } from './mixer';
 import { Music } from './music';
 import { Radio } from './radio';
-import { SOUNDS, STATES } from './sounds';
+import { LIFE, SOUNDS, STATES } from './sounds';
 import type { OwnSound } from './mixer';
 import { VehicleSounds } from './vehicles';
 
@@ -53,6 +53,7 @@ export function create(g: Game): System {
     play(name, o) {
       if (!on) return;
       if (name === 'quiet') return m.still(o?.vol ?? 4);
+      if (name === 'deaf') return m.deaf(o?.vol ?? 4);
       if (close.has(name)) return close.play(name, o);
       if (JINGLE.test(name) && tale()) return;
       const own = HANDS[name],
@@ -83,7 +84,7 @@ export function create(g: Game): System {
       return { state: q.state, name: q.name, count: q.count, choose: (other?: boolean) => radio.choose(other), forget: () => q.forget() };
     },
     setVolume: (k, v) => m.volume(k, v),
-    has: (n) => m.has(n) || n === 'quiet',
+    has: (n) => m.has(n) || n === 'quiet' || n === 'deaf',
     prepare: (what) => m.prepare(what, tale() || next.post),
     add: (id, list, base) => m.add(id, list, base),
     forget: (id) => m.forget(id),
@@ -211,14 +212,13 @@ export function create(g: Game): System {
       m.shot('ui_start', 1, 1, false);
       return;
     }
+    m.shed();
+    music.clear();
     if (SETS) void m.things(SETS);
     void m.prepare('guns', true);
   });
-  let ears = -99;
   g.on('combat:blast', ({ at: p }) => {
-    if (!tale() || g.time < ears || g.player.position.distanceTo(p) > 15 || !m.has('ears_ring')) return;
-    ears = g.time + 6;
-    m.shot('ears_ring', 1, 1, false);
+    if (tale() && g.player.position.distanceTo(p) < 15) m.whine(0.8);
   });
   g.on('mission:pass', ({ id }) => void (partOne(id) || m.shot('ui_pass', 1, 1, false)));
   g.on('mission:fail', ({ id }) => {
@@ -307,7 +307,7 @@ export function create(g: Game): System {
         await m.loadAll(all.filter((n) => /^(ui_|step_|run_)/.test(n) && !/_(mud|carpet|snow)$/.test(n)));
         const eng: string[] = [];
         for (const e of ['single', 'diesel', 'petrol', 'twostroke', 'buggy']) for (let i = 0; i < 3; i++) eng.push(`eng_${e}_${i}off`, `eng_${e}_${i}on`);
-        await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all]);
+        await m.loadAll([...eng, 'roll_dirt', 'roll_asphalt', 'skid_dirt', 'skid_asphalt', ...all.filter((n) => !tale() || !LIFE.test(n))]);
         await m.loadAll(Object.keys(SOUNDS).filter((n) => /^(own_(hand|haul|drop|step)|foe_(run|step))/.test(n)));
         for (const s of STATES) await m.stash('music_' + s);
       })().catch(() => {});

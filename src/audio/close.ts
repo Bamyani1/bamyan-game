@@ -90,7 +90,7 @@ export class Close {
       old.src.stop(now + 0.4);
       old.end = Math.min(old.end, now + 0.4);
     }
-    this.ring = this.sound(gun + '_tail', { vol: vol * out * (1 - 0.45 * yard) * (1 - 0.2 * late), rate, delay: 0.05, land: 0.5 });
+    this.ring = this.sound(gun + '_tail', { vol: vol * out * (1.45 - 0.9 * yard) * (1 - 0.2 * late), rate, delay: 0.05, land: 0.5 + 0.9 * (1 - yard) });
   }
   /** False if it is not there yet; then it comes as soon as it is, if that is soon enough. */
   sound(name: string, o: How = {}, again = true): Voice | null {
