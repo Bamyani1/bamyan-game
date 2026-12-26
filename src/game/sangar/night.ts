@@ -393,7 +393,11 @@ export class Night {
     this.howT = g.time;
     this.squad.saw(p);
     if (this.fight) return;
-    /* they know anyway */ g.audio.play('ui_fail', { vol: 0.35 });
+    if (this.squad.angry) {
+      /* they are after him already: only their own eyes keep them there */ h.ear = 0;
+      return;
+    }
+    g.audio.play('ui_fail', { vol: 0.35 });
     /* the first time those who are near go and look, the second time they all know */ if (twice) this.squad.raise(p, null, HEARD);
     else {
       this.squad.rouse(p, NEAR);
