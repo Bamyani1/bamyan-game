@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { G, SOLID } from '../core/physics';
 import type { Game, V3 } from '../core/types';
-/** What he does with a wall before him, without a button of its own: crouched behind a low one he comes up to aim, at the end of a high one he leans out, and goes back when he lets go. */
+/** What he does with a wall before him. By itself while he aims: crouched behind a low one he comes up, at the end of a high one he leans out. And anywhere with Q and E held: he leans to that side, as far as there is room. */
 const V = () => new THREE.Vector3(),
   _o = V(),
   _d = V(),
   _s = V(),
   WHAT = SOLID | G.VEHICLE | G.PROP,
   OUT = 0.52,
+  /** how much of it his feet do, the rest is his chest; radians it tilts for that */ FEET = 0.55,
+  TILT = 0.36,
   soft = (x: number) => x * x * (3 - 2 * x),
   to = (a: number, b: number, k: number) => a + Math.max(-k, Math.min(k, b - a));
 export class Cover {
@@ -15,15 +17,50 @@ export class Cover {
   side: -1 | 0 | 1 = 0;
   /** 0..1 how far he has come up; -1..1 how far he leans out to the right */ up = 0;
   out = 0;
-  /** where he stands now, seen from his feet */ readonly shift = V();
+  /** how far his head is out, and how much of it his feet have gone */ readonly shift = V();
+  readonly feet = V();
+  /** radians his chest tilts to the right */ tilt = 0;
+  /** the side of a key that is held, and whether one was only tapped just now */ ask: -1 | 0 | 1 = 0;
+  tap = false;
+  private held = '';
+  private since = 0;
+  private room = 1;
   private t = 0;
   private was = 0;
   constructor(private g: Game) {}
   clear() {
     this.low = false;
     this.side = 0;
-    this.up = this.out = this.was = 0;
+    this.up = this.out = this.was = this.tilt = 0;
     this.shift.set(0, 0, 0);
+    this.feet.set(0, 0, 0);
+  }
+  /** Before anybody else reads the keys. Walking without aiming, Q stays the dodge; E does what stands on the screen, unless he aims. */
+  keys(on: boolean, aim: boolean) {
+    const I = this.g.input,
+      still = Math.hypot(I.move.x, I.move.y) < 0.3;
+    this.tap = false;
+    if (!on) {
+      this.held = '';
+      this.ask = 0;
+      return;
+    }
+    for (const k of ['KeyQ', 'KeyE'])
+      if (I.pressed(k) && (aim || (still && !(k === 'KeyE' && this.g.interact.current))) && !(I.usingPad && (k === 'KeyE' || !aim))) {
+        this.held = k;
+        this.since = this.g.time;
+        if (k === 'KeyE') I.take(k);
+      }
+    if (this.held && !I.down(this.held)) {
+      this.tap = this.held === 'KeyQ' && this.g.time - this.since < 0.2;
+      this.held = '';
+    }
+    /* a controller has one button for it: to the side of the wall's end, or of the left stick */ const pad = I.usingPad
+      ? Math.abs(I.move.x) > 0.3
+        ? Math.sign(I.move.x)
+        : this.ask || this.side || 1
+      : 0;
+    this.ask = (!this.held ? 0 : pad || (this.held === 'KeyQ' ? -1 : 1)) as -1 | 0 | 1;
   }
   private free(o: V3, d: V3, l: number) {
     return !this.g.physics.raycast(o, d, l, WHAT);
@@ -33,12 +70,22 @@ export class Cover {
     if ((this.t -= dt) <= 0) {
       this.t = aim ? 0.08 : 0.16;
       this.look(p, yaw, pitch, crouched, aim, shoulder);
+      if (this.ask) {
+        const a = _s.set(-Math.cos(yaw) * this.ask, 0, Math.sin(yaw) * this.ask);
+        this.room = 1;
+        for (const h of crouched ? [0.5, 1.05] : [0.7, 1.55]) {
+          const w = this.g.physics.raycast(_o.set(p.x, p.y + h, p.z), a, OUT + 0.3, WHAT);
+          if (w) this.room = Math.min(this.room, Math.max(0, (w.dist - 0.3) / OUT));
+        }
+      }
     }
     this.up = to(this.up, aim && this.low ? 1 : 0, dt / 0.2);
-    this.out = to(this.out, aim ? this.side : 0, dt / 0.24);
+    this.out = to(this.out, this.ask ? this.ask * this.room : aim ? this.side : 0, dt / 0.22);
     const k = soft(Math.abs(this.out)) * Math.sign(this.out) * OUT;
-    this.shift.set(-Math.cos(yaw) * k, 0, Math.sin(yaw) * k);
-    const v = dt > 0 ? (k - this.was) / dt : 0;
+    this.shift.set(-Math.cos(yaw) * k, -0.08 * Math.abs(k), Math.sin(yaw) * k);
+    this.feet.set(this.shift.x * FEET, 0, this.shift.z * FEET);
+    this.tilt = (TILT * k) / OUT;
+    const v = dt > 0 ? ((k - this.was) / dt) * FEET : 0;
     this.was = k;
     return v;
   }

@@ -243,8 +243,10 @@ export class Play {
     s.dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
     const slide = s.cover.step(dt, P.position, yaw, pitch, P.crouching, aim || (s.hot > 0 && !own), c.over);
     P.peek = s.cover.up;
-    P.root.position.add(s.cover.shift);
+    P.root.position.add(s.cover.feet);
+    P.lean = s.cover.tilt;
     G.lean.copy(s.cover.shift);
+    G.kick.roll -= s.cover.tilt * 0.3 * C.into;
     if (Math.abs(slide) > 0.2) {
       r.speed = Math.max(r.speed, Math.min(1.6, Math.abs(slide)));
       r.legYaw = -1.25 * Math.sign(slide);

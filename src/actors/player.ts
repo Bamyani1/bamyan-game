@@ -18,6 +18,7 @@ import { Hold } from './hold';
 import type { Closer } from '../fight/close';
 import { wool } from './winter';
 import { Mind } from './mind';
+import { Skid, slides } from './skid';
 import { clamp } from './view_math';
 
 const R = 0.28,
@@ -109,6 +110,9 @@ export class Hero implements PlayerApi {
   private sprinting = false;
   private walking = false;
   crouching = false;
+  /** down on one hip out of a sprint: skid.ts */ readonly skid = new Skid();
+  private sitT = 0;
+  private rests = false;
   private low = 0;
   private yawV = 0;
   private ground = true;
@@ -211,6 +215,7 @@ export class Hero implements PlayerApi {
     });
     this.g.engine.adopt(this.root);
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k);
+    void slides(r.lib);
     r.onStep = (left) => {
       this.camera.own.foot(left);
       this.g.emit('footstep', {
@@ -315,6 +320,8 @@ export class Hero implements PlayerApi {
   teleport(x: number, z: number, yaw?: number, y?: number) {
     this.limp?.end();
     this.limp = null;
+    this.skid.end(this.rig, false);
+    this.rests = false;
     this.aboard?.off?.();
     if (this.board && this.board.t > 0) this.unboard();
     this.guide = null;
@@ -407,6 +414,10 @@ export class Hero implements PlayerApi {
       return Promise.resolve();
     }
     this.endAttack();
+    if (!o.upper) {
+      this.skid.on = false;
+      this.rests = false;
+    }
     this.busy = !o.upper;
     this.riseT = 0;
     if (!o.upper) {
@@ -835,6 +846,7 @@ export class Hero implements PlayerApi {
   /** Falls on his back, away from there: turned to it while he falls, not in one jump. `at` is where the clip begins, further on for a harder blow. */
   private drop(from: THREE.Vector3, at: number) {
     this.stance = false;
+    this.skid.end(this.rig, false);
     if ((this.limp = Hero.falls?.(this, from, this.state === 'dead') ?? null)) return;
     this.sway(from, 1.2, 'head');
     this.fallYaw = Math.atan2(from.x - this.p.x, from.z - this.p.z);
@@ -1222,6 +1234,13 @@ export class Hero implements PlayerApi {
       this.mx = this.dx * v;
       this.mz = this.dz * v;
       this.s = v * 0.5;
+    } else if (this.skid.on) {
+      const K = this.skid;
+      if (!K.step(dt, this.slope, this.real) || this.air > 0.25) this.getOn();
+      this.mx = K.x * K.v;
+      this.mz = K.z * K.v;
+      this.s = K.v;
+      this.yaw += wrap(Math.atan2(K.x, K.z) - this.yaw) * (1 - Math.exp(-16 * dt));
     } else if (this.atk) this.s = approach(this.s, 0, 12 * dt);
     else if (up) {
       /* one step up to the thing he lifts, facing it */ const x = up.place.x - this.p.x,
@@ -1535,7 +1554,7 @@ export class Hero implements PlayerApi {
     }
   }
   /** Hands, feet or a knee on something, for whoever makes it heard. */
-  private touch(kind: 'vault' | 'climb' | 'land' | 'kneel', hard: number) {
+  private touch(kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide', hard: number) {
     if (next.on) this.g.emit('body:move', { kind, pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), hard: clamp(hard) });
   }
   private land(v: number) {
@@ -1813,7 +1832,11 @@ export class Hero implements PlayerApi {
     // gait and stamina
     if (free) {
       if (inp.pressed('AltLeft') || inp.pressed('AltRight')) this.walking = !this.walking;
-      if (inp.pressed('KeyC') && !this.load) this.crouching = !this.crouching || !this.headroom();
+      if (inp.pressed('KeyC') && !this.load) {
+        if (this.skid.on) this.getOn(true);
+        else if (this.sprinting && this.canSkid()) this.slideOff();
+        else this.crouching = !this.crouching || !this.headroom();
+      }
     }
     const run =
       free &&
@@ -1823,6 +1846,7 @@ export class Hero implements PlayerApi {
       !this.tired &&
       !this.load &&
       !this.wade &&
+      !this.skid.on &&
       (next.on ? !link.gun.still : !this.gun?.aim) &&
       !(this.faces && !(my > 0 && Math.abs(mx) <= my * 1.01));
     if (run && this.crouching && this.headroom()) this.crouching = false;
@@ -1861,6 +1885,7 @@ export class Hero implements PlayerApi {
       this.crouching = false;
       this.gait = run ? this.mount.run : this.mount.walk;
     }
+    this.sitDown(dt, free, m);
     this.setHeight(this.crouching);
     // jump and vault
     this.jumpBuf -= dt;
@@ -1870,6 +1895,7 @@ export class Hero implements PlayerApi {
       this.jumpBuf = 0;
       this.inVain();
       if (!this.tryVault() && !(this.crouching && !this.headroom())) {
+        this.skid.end(this.rig, false);
         this.crouching = false;
         this.endAttack();
         this.jumpT = this.s > 2 || next.on ? 0.05 : 0.11;
@@ -1883,6 +1909,7 @@ export class Hero implements PlayerApi {
     if (this.air > 0.32 && !this.vault && !this.busy && !this.rig?.playing('fall')) this.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 });
     if (this.ground && this.jumpT < 0 && this.air === 0 && (this.rig?.playing('fall') || this.rig?.playing('jump_start'))) this.rig?.stop(false, 0.14);
     // fighting
+    this.arms?.keys?.(free && !photo);
     this.fight(dt, free && !photo);
     this.stepAttack(dt);
     const al = g.physics.alpha;
@@ -1905,6 +1932,44 @@ export class Hero implements PlayerApi {
     return !this.g.physics.raycast(_v.set(this.p.x, this.p.y + 0.6, this.p.z), _w.set(0, 1, 0), 1.2);
   }
   /** 0..1: crouched behind a low wall he comes up to shoot over it (combat/cover.ts). */ peek = 0;
+  /** radians he leans out to the right, from the same */ lean = 0;
+  private canSkid() {
+    const c = this.rig?.lib.clips.has('slide_in');
+    return !!c && this.s > 4.3 && this.ground && !this.vault && !this.wade && !this.mount && !this.busy && this.dodge <= 0 && this.slope < 0.35 && this.stamina > 12;
+  }
+  private slideOff() {
+    this.endAttack();
+    this.stamina -= 10;
+    this.rest = 0;
+    this.crouching = true;
+    this.skid.go(this.rig!, this.mx / this.s, this.mz / this.s, this.s);
+    this.touch('slide', 0.7);
+    if (!next.on) this.g.audio.play('scuff', { pos: this.position, vol: 0.9 });
+  }
+  /** Out of the slide: on at a run when he is asked to, else he stays low. */
+  private getOn(up = this.g.input.down('ShiftLeft') && this.wish.m > 0.4) {
+    up &&= this.headroom();
+    this.crouching = !up;
+    this.skid.end(this.rig, up);
+  }
+  /** C held while he stands still: he sits down on the ground, and gets up for whatever comes next. */
+  private sitDown(dt: number, free: boolean, m: number) {
+    const I = this.g.input;
+    if (this.rests) {
+      if (this.state !== 'foot' || this.sitting !== 'sit_ground') this.rests = false;
+      else if (this.stun <= 0 && (Math.hypot(I.move.x, I.move.y) > 0.3 || I.pressed('KeyC') || I.pressed('Space') || I.mouse.rightHit || I.mouse.leftHit)) {
+        this.rests = this.crouching = false;
+        void this.play(null);
+      }
+      return;
+    }
+    const still = free && this.crouching && I.down('KeyC') && m < 0.05 && this.real < 0.3 && this.ground && !this.busy && !this.load && !I.mouse.right && I.use !== 'hands';
+    this.sitT = still ? this.sitT + dt : 0;
+    if (this.sitT < 0.55) return;
+    this.sitT = 0;
+    void this.play('sit_ground', { loop: true });
+    this.rests = true;
+  }
   private setHeight(low: boolean) {
     const h = low ? 0.3 : HH;
     if (h === this.hh) return;
@@ -1927,6 +1992,8 @@ export class Hero implements PlayerApi {
         !this.vault &&
         this.dodge <= 0 &&
         this.wish.m > 0.3 &&
+        !this.skid.on &&
+        !this.g.input.mouse.right &&
         this.stamina > 8
       ) {
         this.dodge = DODGE;
@@ -1941,6 +2008,7 @@ export class Hero implements PlayerApi {
         Hero.close &&
         this.g.input.pressed('KeyF') &&
         !this.atk &&
+        !this.skid.on &&
         this.stun <= 0 &&
         this.down <= 0 &&
         this.ground &&
@@ -1963,7 +2031,7 @@ export class Hero implements PlayerApi {
       armed = inp.locked || inp.usingPad || this.g.q.has('qa');
     this.bufT -= dt;
     if (this.bufT < 0) this.buf = null;
-    const can = on && armed && !this.vault && this.stun <= 0 && this.down <= 0 && !this.busy && this.ground && this.dodge <= 0 && !this.load;
+    const can = on && armed && !this.vault && this.stun <= 0 && this.down <= 0 && !this.busy && this.ground && this.dodge <= 0 && !this.load && !this.skid.on;
     this.lock = this.pick(true, this.lock ? 7 : 5.5);
     if (m.left) this.hold += dt;
     else this.hold = 0;
@@ -1986,7 +2054,7 @@ export class Hero implements PlayerApi {
       this.buf = null;
       this.attack(b === 'heavy');
     }
-    if (on && !this.peaceful && inp.pressed('KeyQ') && !this.load && this.stun <= 0 && this.down <= 0 && this.ground && !this.vault) {
+    if (on && !this.peaceful && inp.pressed('KeyQ') && !this.load && !this.skid.on && this.stun <= 0 && this.down <= 0 && this.ground && !this.vault) {
       this.guardT = this.g.time;
       if (this.wish.m > 0.3 && this.dodge <= 0 && this.stamina > 8) {
         this.endAttack();
@@ -2017,6 +2085,7 @@ export class Hero implements PlayerApi {
   }
   private change() {
     this.was = this.riding;
+    this.skid.on = false;
     this.limp?.end();
     this.limp = null;
     const r = this.rig;
@@ -2222,6 +2291,7 @@ export class Hero implements PlayerApi {
     o.speed = this.real;
     o.sprint = this.sprinting && this.real > this.jog - 0.6;
     o.low = this.low;
+    o.slide = this.skid.low;
     o.bow = this.rig?.kneel ?? 0;
     o.ground = on;
     o.air = on ? 0 : this.air;
@@ -2248,7 +2318,7 @@ export class Hero implements PlayerApi {
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
   pose: ((r: Rig, dt: number) => void) | null = null;
   posed: ((r: Rig) => void) | null = null;
-  /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: { pose(r: Rig, dt: number): void; posed(r: Rig): void } | null =
+  /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: { keys?(on: boolean): void; pose(r: Rig, dt: number): void; posed(r: Rig): void } | null =
     null;
   private animate(dt: number, r: Rig) {
     const g = this.g,
@@ -2259,7 +2329,7 @@ export class Hero implements PlayerApi {
     if (this.lift) r.carry = this.lift.held;
     else r.carry += ((this.load ? 1 : 0) - r.carry) * e(9);
     this.knees.step(dt);
-    r.squat = this.riding || this.busy ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
+    r.squat = this.riding || this.busy || this.skid.on ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
     {
       this.stoop(dt, r, down);
       const act =
@@ -2277,11 +2347,14 @@ export class Hero implements PlayerApi {
         this.stun > 0 ||
         this.down > 0 ||
         this.dodge > 0 ||
+        this.skid.on ||
         !!this.atk;
       r.busy += ((act ? 1 : 0) - r.busy) * e(act ? 14 : 5);
     }
     r.heading = (this.riding && !this.boarding) || this.mount || this.roped ? null : this.yaw;
-    r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.hang || !!this.slide;
+    this.skid.show(dt, r);
+    r.tilt += (this.lean - r.tilt) * e(30);
+    r.loose = !this.ground || this.busy || this.skid.on || this.dodge > 0 || !!this.hang || !!this.slide;
     if (this.riding) {
       r.speed = 0;
       r.ikOn = 0;
@@ -2308,7 +2381,9 @@ export class Hero implements PlayerApi {
       r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T - r.roll) * e(7);
       const acc = this.wish.m * this.gait - this.s;
       r.pitch +=
-        ((this.strafe || this.atk
+        ((this.skid.on
+          ? -Math.atan(this.slope) /* he lies along the ground */
+          : this.strafe || this.atk
           ? 0
           : (r.carry > 0.5 ? -0.05 : 0) /* against the weight in his arms */ +
             T * Math.max(-0.09, Math.min(0.1, acc * 0.022)) +
@@ -2316,7 +2391,7 @@ export class Hero implements PlayerApi {
           r.pitch) *
         e(6);
       const seatish =
-        this.busy || r.playing('fall') || r.playing('jump_start') || !!this.hang || !!this.slide || this.boarding || !!this.grab || r.kneel > 0.05;
+        this.busy || this.skid.on || r.playing('fall') || r.playing('jump_start') || !!this.hang || !!this.slide || this.boarding || !!this.grab || r.kneel > 0.05;
       const ik = this.ground && !seatish && !this.roped ? 1 - 0.35 * f : 0;
       r.ikOn += (ik - r.ikOn) * e(12);
       if (r.ikOn > 0.02) {

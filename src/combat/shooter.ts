@@ -218,7 +218,7 @@ export class Shooter implements Cross {
     c.keep = false;
     c.off.yaw = c.off.pitch = c.off.roll = 0;
     this.cover.clear();
-    P.peek = 0;
+    P.peek = P.lean = 0;
     c.lean.set(0, 0, 0);
     c.leanTo = 0;
     this.k = this.e = this.glass = 0;
@@ -259,6 +259,11 @@ export class Shooter implements Cross {
     this.hitHead = head;
     if (next.on) this.play!.say(s === 'down' ? 'own_hit_last' : 'own_hit');
     else this.g.audio.play(s === 'down' ? 'hit_down' : 'hit_tick', { vol: 0.5 });
+  }
+  /** The keys that lean him out, before the dodge and the things around him see them. */
+  keys(on: boolean) {
+    const P = this.P;
+    this.cover.keys(on && !!this.now && !this.busy && !this.saddle?.mounted && P.ready && !P.skid.on, this.g.input.mouse.right);
   }
   // ---- one frame, before the body is posed ----
   pose(r: Rig, dt: number) {
@@ -322,7 +327,7 @@ export class Shooter implements Cross {
       }
       if (m.wheel && !m.right) this.turn(Math.sign(m.wheel));
       if (inp.pressed('Swap') && !g.interact.current) this.turn();
-      if (inp.pressed('KeyQ') && m.right && Math.hypot(inp.move.x, inp.move.y) < 0.3) c.shoulder = -c.shoulder;
+      if (this.cover.tap && m.right) c.shoulder = -c.shoulder;
     }
     this.frag.step(dt, can && !ride && !this.loading && !(c.eye && this.e > 0.5 && glass), P.root);
     const throws = this.frag.busy,
@@ -383,9 +388,11 @@ export class Shooter implements Cross {
     const cover = this.cover,
       slide = ride ? 0 : cover.step(dt, P.position, yaw, pitch, P.crouching, aim || (this.hot > 0 && !own), c.over);
     P.peek = cover.up;
-    P.root.position.add(cover.shift);
+    P.root.position.add(cover.feet);
+    P.lean = cover.tilt;
+    c.off.roll -= cover.tilt * 0.3 * e;
     c.lean.copy(cover.shift);
-    c.leanTo = aim ? cover.side : 0;
+    c.leanTo = cover.ask || (aim ? cover.side : 0);
     if (Math.abs(slide) > 0.2) {
       r.speed = Math.max(r.speed, Math.min(1.6, Math.abs(slide)));
       r.legYaw = -1.25 * Math.sign(slide);
@@ -399,6 +406,9 @@ export class Shooter implements Cross {
       body = P.root.rotation.y;
     this.world.set(R.x - co * 0.045 + s * 0.1, R.y + this.low + 0.33, R.z + s * 0.045 + co * 0.1);
     this.from.set(R.x - co * 0.14 + s * 0.06, R.y + this.low + 0.2, R.z + s * 0.14 + co * 0.06);
+    /* his chest leans farther than his feet */ _a.subVectors(cover.shift, cover.feet);
+    this.world.add(_a);
+    this.from.addScaledVector(_a, 0.7);
     this.look(q, e);
     // the barrel follows that spot
     _b.copy(this.aim).sub(this.from);

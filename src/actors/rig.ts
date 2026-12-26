@@ -2297,6 +2297,7 @@ export class Rig {
   lookYaw = 0;
   lookPitch = 0;
   aimPitch = 0;
+  /** the chest leans to his right, radians */ tilt = 0;
   /** feet: ground height under each foot relative to the root, and its normal in model space */
   ikOn = 0;
   footY = [0, 0];
@@ -3222,6 +3223,16 @@ export class Rig {
         on = t > 0 && t < 1;
       this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity());
       this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity());
+    }
+    if (Math.abs(this.tilt) > 1e-4) {
+      for (const [k, w] of [
+        ['Spine', 0.45],
+        ['Spine1', 0.35],
+        ['Spine2', 0.2],
+        ['Neck', -0.25],
+        ['Head', -0.25],
+      ] as const)
+        this.give(k, qb.setFromAxisAngle(Z, this.tilt * w));
     }
     this.jolt.bend(this.give);
     if (this.fine) this.vital.bend(this.give, this.lay);
