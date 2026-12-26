@@ -86,6 +86,9 @@ function patchLight() {
  #else
  gSn = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz);
  #endif
+ #ifdef SEWN
+ if (!gl_FrontFacing) gSn = -gSn; /* the inside of a fold does not shade itself */
+ #endif
 #endif
 #ifdef USE_CSM
  vec3 gWp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz; vec3 gWn = (vec4(geometryNormal, 0.0) * viewMatrix).xyz; gCS = texture2D(tCloudSh, (gWp.xz - gCloudSun.xy * gWp.y - gCloudSun.zw) / 20000.0 + 0.5).r;

@@ -23,6 +23,7 @@ export interface Dye {
   /** no shoes, for the carpets of a room */ sock?: boolean;
   /** a woman's hair shows under the front of the scarf */ fringe?: boolean;
   /** in a long dress, 1 cross-legged or 2 on the heels: the trousers lie behind the cloth */ sat?: 1 | 2;
+  /** he has gloves, see GLOVES */ glove?: boolean;
   /** the skirt of a winter coat lies over it: all of the dress has the colour `knit` */ lap?: boolean;
 }
 export interface Part {
@@ -132,14 +133,14 @@ if (!PHYS.includes('pWrap')) console.warn('skin light not patched');
 const VERT = /* glsl */ `
 attribute vec4 aBd; varying vec4 vBd;
 #ifdef P_BODY
-attribute float aBack;
+attribute float aBack; varying float vGlove; uniform float pGlove;
 #endif
 `;
 const FRAG = /* glsl */ `
 #ifndef USE_MAP
 #define vMapUv vec2( 0.0 )
 #endif
-varying vec4 vBd; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear, pStuff; uniform vec3 pKnit; /* age, stubble, dust, seed */
+varying vec4 vBd; varying float vGlove; uniform float pGlove; uniform sampler2D pMap; uniform float pCold, pSock; uniform vec3 pCloth, pTone, pTrou, pEye; uniform vec4 pAge; uniform float pPrint, pHem, pCut, pFringe, pLady, pWear, pStuff; uniform vec3 pKnit; /* age, stubble, dust, seed */
 float pOcc = 1.0, pSkin = 0.0, pEyeK = 0.0, pHairK = 0.0, pStrand = 0.0, pMouth = 0.0, pUp = 0.0, pWool = 0.0, pHide = 0.0, pMatt = 0.0, pEar = 0.0; vec3 pThru = vec3( 0.0 ); vec3 pGeo = vec3( 0.0 ); float pNeck( vec3 p, float hem ) { float a = 0.09 * ( 1.0 - length( vec2( p.x / 0.088, ( p.z + 0.005 ) / 0.11 ) ) ), b = p.y - hem * 1.523 + 0.28 * p.z, h = clamp( 0.5 + ( b - a ) / 0.07, 0.0, 1.0 ); return mix( b, a, h ) - 0.035 * h * ( 1.0 - h ); } /* over 0 inside the round neck of a jumper */ const vec3 pWrap = vec3( 0.20, 0.13, 0.105 ); /* more red than this turns a face orange when the sun comes from the side */
 float pSeg( vec2 p, vec2 a, vec2 b, float w ) { vec2 d = b - a, e = p - a; float t = clamp( dot( e, d ) / dot( d, d ), 0.0, 1.0 ), l = length( e - d * t ) / w; return exp( - l * l ) * ( 0.35 + 0.65 * sin( 3.1416 * clamp( t * 0.8 + 0.1, 0.0, 1.0 ) ) ); }
 /* folds of an old face, 0..1 deep; q is metres from the middle between the eyes */
@@ -178,6 +179,8 @@ vec3 pBump( vec3 N, vec3 P, vec2 d ) { vec3 X = dFdx( P ), Y = dFdy( P ), A = cr
 `;
 /** 1 in the cold months, for everybody at once. */
 export const COLD = { value: 0 };
+/** 1 in Sangar: he wears the fingerless leather gloves that he sees on his own hands (arms/jan.glb). */
+export const GLOVES = { value: 0 };
 /** In a long dress (body) or a scarf (head). */
 const lady = (n: string, kind: Part['kind']) => (kind === 'body' ? /^(woman_[ab]|w_|c_dress|girl)/ : /^(woman|w_|girl)/).test(n);
 /** What a piece of cloth is: 1 a hat with the loose end of a turban, 2 the sewn hem of a scarf, 3 a shawl, 4 a winter coat. */
@@ -196,6 +199,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const u = {
     pCold: COLD,
     pSock: { value: dye.sock ? 1 : 0 },
+    pGlove: dye.glove ? GLOVES : { value: 0 },
     pMap: { value: detailMap() },
     pCloth: { value: lin(dye.cloth) },
     pTone: { value: lin(dye.skin) },
@@ -223,6 +227,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
   const D = (m.defines ??= {}) as Record<string, string>;
   D['P_' + p.kind.toUpperCase()] = '';
   if (p.far) D.P_FAR = '';
+  if (m.userData.sewn) D.SEWN = /_cowl/.test(m.name) ? '2' : '1';
   if (p.sway) D.P_SWAY = p.sway.toFixed(3); /* everything else that differs is a number, not another program: see even() */
   if (p.kind === 'head' && !p.far) m.normalScale.setScalar(1.25);
   if (p.kind === 'hair') {
@@ -287,14 +292,14 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
     if (p.kind === 'cloth')
       s.vertexShader = s.vertexShader.replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\n#ifdef USE_SKINNING\n/* the end of a turban lies on the back, it does not sink into shirt or jacket */\nif (pWear == 1.0 && aBd.z < 0.0 && aBd.y > 0.9) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.05 * (1.0 - smoothstep(1.38, 1.46, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* the sewn hem goes with its scarf */\nif (pWear == 2.0) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\nif (pWear == 3.0) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 * smoothstep(0.15, 0.40, aBd.y - transformed.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\nif (pWear == 4.0) { vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif',
+        '#include <project_vertex>\n#if defined( USE_SKINNING ) && defined( SEWN )\n/* the scarf lies on the waistcoat and on the winter jacket */\nif (pCold > 0.5 || SEWN == 2) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - (pCold > 0.5 ? 0.07 : 0.035) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n#endif\n#ifdef USE_SKINNING\n/* the end of a turban lies on the back, it does not sink into shirt or jacket */\nif (pWear == 1.0 && aBd.z < 0.0 && aBd.y > 0.9) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.05 * (1.0 - smoothstep(1.38, 1.46, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* the sewn hem goes with its scarf */\nif (pWear == 2.0) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\nif (pWear == 3.0) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 * smoothstep(0.15, 0.40, aBd.y - transformed.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\nif (pWear == 4.0) { vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif',
       );
     if (p.kind === 'body')
       s.vertexShader = s.vertexShader
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (pCold + pSock > 0.5 && dot(aShoeN, aShoeN) > 0.5) objectNormal = aShoeN;')
         .replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\n#ifdef USE_SKINNING\n{ vec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef USE_SKINNING\n/* in the cold a jacket lies over the shirt: what is under it stays behind the wool, also when the back bends */\nif (pCold > 0.5 && (aBd.w < 0.5 || aBd.w > 2.5 && aBd.w < 3.5) && aBd.y > 0.75) { float mid = 1.0 - smoothstep(0.13, 0.20, abs(aBd.x)); vec4 bj = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.05 * (1.0 - mid * (1.0 - smoothstep(0.82, 0.90, aBd.y) * (1.0 - smoothstep(1.30, 1.36, aBd.y)))) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bj.z / bj.w * gl_Position.w; }\n#endif\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pLady > 0.5 && pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.11 * smoothstep(0.20, 0.34, aBd.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* on the ground: of a woman shoes and ankles too, but never behind the ground */\nif (pSat > 0.5 && aBd.w < 3.5 && (aBd.w > 2.5 || pLady > 0.5 && (aBd.w > 1.5 || (aBd.w > 0.5 && aBd.y < 0.4)))) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + (pLady > 0.5 ? min(0.34, 1.6 * max(0.0, transformed.y)) : 0.16) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }',
+          '#include <project_vertex>\n#ifdef USE_SKINNING\n{ float hand = step( 0.5, aBd.w ) * step( aBd.w, 1.5 ); vGlove = hand * aBack * pGlove; if ( vGlove > 0.0 ) { mvPosition.xyz += normalize( transformedNormal ) * 0.0014 * smoothstep( 0.44, 0.56, vGlove ); gl_Position = projectionMatrix * mvPosition; }\nvec4 bq = projectionMatrix * vec4(mvPosition.xyz * (1.0 + aBack * ( 1.0 - hand ) * 0.05 / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bq.z / bq.w * gl_Position.w; }\n#endif\n#ifdef USE_SKINNING\n/* in the cold a jacket lies over the shirt: what is under it stays behind the wool, also when the back bends */\nif (pCold > 0.5 && (aBd.w < 0.5 || aBd.w > 2.5 && aBd.w < 3.5) && aBd.y > 0.75) { float mid = 1.0 - smoothstep(0.13, 0.20, abs(aBd.x)); vec4 bj = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.05 * (1.0 - mid * (1.0 - smoothstep(0.82, 0.90, aBd.y) * (1.0 - smoothstep(1.30, 1.36, aBd.y)))) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bj.z / bj.w * gl_Position.w; }\n#endif\n/* a knee that comes through the skirt in a long step stays behind the cloth */\nif (pLady > 0.5 && pSat < 0.5 && aBd.w > 2.5 && aBd.w < 3.5) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.11 * smoothstep(0.20, 0.34, aBd.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* on the ground: of a woman shoes and ankles too, but never behind the ground */\nif (pSat > 0.5 && aBd.w < 3.5 && (aBd.w > 2.5 || pLady > 0.5 && (aBd.w > 1.5 || (aBd.w > 0.5 && aBd.y < 0.4)))) { vec4 bs = projectionMatrix * vec4(mvPosition.xyz * (1.0 + (pLady > 0.5 ? min(0.34, 1.6 * max(0.0, transformed.y)) : 0.16) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bs.z / bs.w * gl_Position.w; }',
         );
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -343,6 +348,11 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.28 * pSkin ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.69, 0.615, 0.585 ), pSkin ); /* a life in mountain sun at 2500 m: browner, less pink */ }
         #ifdef P_BODY
         diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.86, 0.80, 0.70 ), pSkin ); /* the hands were painted pinker than the faces */
+        if ( vGlove > 0.0 ) { /* worn brown leather, paler where it is rubbed, a hem with stitches round each finger */
+          float w = max( 0.01, fwidth( vGlove ) * 0.7 ), on = smoothstep( 0.5 - w, 0.5 + w, vGlove ), t = texture2D( pMap, vMapUv * 31.0 ).r, line = exp( - pow( ( vGlove - 0.60 ) / 0.022, 2.0 ) ) * ( 1.0 - smoothstep( 1.5, 4.0, vViewPosition.z ) );
+          vec3 hide = mix( vec3( 0.082, 0.038, 0.018 ), vec3( 0.216, 0.122, 0.065 ), clamp( 2.2 * dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) - 0.12, 0.0, 0.32 ) ) * ( 0.7 + 0.5 * t ) * ( 1.0 - 0.45 * line * step( 0.35, fract( ( vMapUv.x + vMapUv.y ) * 260.0 ) ) ) * ( 1.0 - 0.5 * exp( - pow( ( vGlove - 0.5 ) / 0.03, 2.0 ) ) );
+          diffuseColor.rgb = mix( diffuseColor.rgb, hide, on ); pSkin *= 1.0 - on; pHide = max( pHide, 0.6 * on );
+        }
         {
           float cl = ( 1.0 - k1 ) * ( 1.0 - k2 ) * ( 1.0 - k3 );
           if ( pCut > 0.0 && cl > 0.5 ) { if ( vBd.y < pCut ) discard; diffuseColor.rgb *= 1.0 - 0.35 * exp( - pow( ( vBd.y - pCut - 0.02 ) / 0.0018, 2.0 ) ); }
@@ -558,7 +568,7 @@ export function dyed(m: THREE.Material, key: string, d: Dye) {
   let v = made.get(id);
   if (v) return v;
   const c = m.clone() as THREE.MeshStandardMaterial;
-  c.userData = {};
+  c.userData = m.userData.sewn ? { sewn: 1 } : {};
   dress(c, p, d);
   made.set(id, (v = c));
   return v;
