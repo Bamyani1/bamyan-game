@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Hero } from '../actors/player';
 import { Person } from '../actors/person';
+import { readClips } from '../actors/look/library';
 import type { Library, Limp, Rig } from '../actors/rig';
 import type { Game, V3 } from '../core/types';
 import { Fall, ground, type Blown, type FallOpts } from './fall';
@@ -8,39 +9,8 @@ import { Flinch } from './flinch';
 import { Doll, type Near } from './doll';
 /** What becomes of a body that is hit, for everybody: he flinches, falls over his feet, is thrown, dies, is let down from behind, and gets up again. */
 const V = () => new THREE.Vector3(),
-  a = V(),
-  BODY = [
-    'Pelvis',
-    'Spine',
-    'Spine1',
-    'Spine2',
-    'Neck',
-    'Head',
-    ...['L', 'R'].flatMap((s) => ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0'].map((b) => `${s}_${b}`)),
-  ];
+  a = V();
 /** More than these at once fall from the recording. */ const MOST = 6;
-
-/** The recording of getting up from the belly: tools/characters/getup.py. */
-export function readGetup(lib: Library, data: ArrayBuffer) {
-  const D = new Int16Array(data),
-    n = D[0],
-    m = D[1],
-    B = lib.names.length,
-    q = new Float32Array(n * B * 4),
-    p = new Float32Array(n * 3),
-    idle = lib.get('idle').q,
-    to = BODY.map((k) => lib.names.findIndex((x) => x.replace(/^Bip01[_ ]/, '') === k));
-  if (m !== BODY.length || to.includes(-1)) return;
-  for (let f = 0; f < n; f++) {
-    q.set(idle.subarray(0, B * 4), f * B * 4);
-    const o = 2 + f * (m * 4 + 3);
-    to.forEach((b, i) => {
-      for (let k = 0; k < 4; k++) q[(f * B + b) * 4 + k] = D[o + i * 4 + k] / 32767;
-    });
-    for (let k = 0; k < 3; k++) p[f * 3 + k] = D[o + m * 4 + k] / 1e4;
-  }
-  lib.clips.set('getup_front', { name: 'getup_front', dur: (n - 1) / 30, n, loop: false, q, p, speed: 0, cycles: 1, phase: 0 });
-}
 
 /** One who is off his feet. */
 export class Down implements Limp {
@@ -121,7 +91,7 @@ export class Bodies {
     const L = lib ?? (this.g.player as unknown as Hero).rig?.lib;
     if (!L || L.clips.has('getup_front')) return;
     const r = await fetch(`${import.meta.env.BASE_URL}assets/characters/getup.bin`);
-    if (r.ok) readGetup(L, await r.arrayBuffer());
+    /* tools/characters/getup.py */ if (r.ok) readClips(L, await r.arrayBuffer(), ['getup_front']);
     /* the reckoning is run once, so that the first man who falls does not halt the picture */ const at = new Float64Array(48),
       turns = new Float64Array(64);
     for (let i = 0; i < 16; i++) {

@@ -14,6 +14,7 @@ const _v = new THREE.Vector3(),
 const hour = (h: number) => `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 /** Sitting down; time can run faster while the player rests. */
 abstract class Pause extends Act {
+  walks = true;
   protected until = -1;
   protected speed = 0;
   private was = 0.5;
