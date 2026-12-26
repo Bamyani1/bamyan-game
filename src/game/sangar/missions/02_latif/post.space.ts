@@ -38,7 +38,7 @@ const WEST: Wave = {
 const NORTH: Wave = {
   id: 'north',
   t: 6,
-  omen: { kind: 'torch', at: [237, -277.4] },
+  omen: { kind: 'torch', at: [237, -277.4], lit: [242.5, -255] },
   when: 1,
   most: 30,
   men: [run('raider', [241, -272], [235.5, -277.6], [240.5, -276.6]), run('raider', [240, -273.5], [234, -277.8], [239.4, -277])],

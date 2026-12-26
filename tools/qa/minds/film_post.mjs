@@ -65,6 +65,7 @@ const kneel = {
     const P = g.player;
     if (!window.__down) (window.__down = true), P.teleport(258.2, -232.6, 1.6), hands.tap('KeyC');
     hands.turn(1.65, 0);
+    /* he shoots now and then, so that they know he is still there */ g.input.mouse.left = s > 52 && s % 2.5 < 0.1;
   },
 };
 const alone = (cut, step) => ({

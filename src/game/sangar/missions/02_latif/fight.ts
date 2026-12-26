@@ -243,13 +243,19 @@ export const truck: Step = {
       v = t.car as typeof t.car & { fwd: { x: number; z: number }; x: { fx: { puff(...a: unknown[]): void } } };
     let fired = 0,
       smoke = 0,
-      here = 0;
+      here = 0,
+      told = false;
     m.on('combat:shot', (e) => {
       if (e.by === t) fired++;
     });
     m.each((dt) => {
       if (t.fate) return;
       if ((here += dt) > CARD) g.ui.meter(DO.truck, v.health, v.maxHealth);
+      /* the men who called it have said where he is */ if (!told && t.mode === 'hold') {
+        told = true;
+        t.learn(P.position);
+        (t as unknown as { sure: number }).sure = 1;
+      }
       /* the first burst goes into the wall above him: he sees what this gun does */ if (fired < BURST) t.known.y = P.position.y + 1.6;
       const hurt = 1 - v.health / v.maxHealth;
       if (hurt > 0.15 && (smoke += dt * (3 + hurt * 10)) > 1) {

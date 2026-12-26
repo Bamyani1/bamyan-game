@@ -219,6 +219,7 @@ export interface Built {
   /** more light that moves: a torch, headlights */ more: Shining[];
   /** 0 out, 1 on */ glow(i: number, k: number): void;
   /** One lamp flickers and stays on. */ light(i: number): void;
+  /** The lamp nearest to this place goes out for a moment, twice. */ blink(at: { x: number; z: number }): void;
   /** Sandbags hold so many bullets of this one, then only their lower half still stands. */ heavy(by: () => Fighter | null, rounds: number): void;
   end(): void;
 }
@@ -329,7 +330,11 @@ export function build(m: Run, s: Space): Built {
         x = p.x + Math.cos(q.c.yaw) * k,
         z = p.z - Math.sin(q.c.yaw) * k,
         l: V3 = V(x, p.y + 0.75, z);
-      combat(g).fx.land({ dist: 0, at: l, normal: V(0, 1, 0), stuff: 'earth', who: null, car: null, zone: null, struck: null }, V(rnd(i) - 0.5, -1, rnd(i + 9) - 0.5), 2);
+      combat(g).fx.land(
+        { dist: 0, at: l, normal: V(0, 1, 0), stuff: 'earth', who: null, car: null, zone: null, struck: null },
+        V(rnd(i) - 0.5, -1, rnd(i + 9) - 0.5),
+        2,
+      );
     }
   };
   const end = () => {
@@ -348,6 +353,16 @@ export function build(m: Run, s: Space): Built {
       lamps[i].t = 0;
       g.audio.play('lamp_switch', { pos: lamps[i].at });
     },
+    blink(at) {
+      const far = (l: { at: V3 }) => Math.hypot(l.at.x - at.x, l.at.z - at.z),
+        l = [...lamps].sort((a, c) => far(a) - far(c))[0];
+      if (!l || l.k < 0.9 || far(l) > 14) return;
+      l.t = 0;
+      m.wait(1.5).then(
+        () => l.k > 0.9 && (l.t = 0),
+        () => {},
+      );
+    },
     heavy(by, rounds) {
       m.after(
         g.on('combat:land', (e) => {
@@ -358,7 +373,12 @@ export function build(m: Run, s: Space): Built {
               z = e.at.z - q.o.position.z,
               k = Math.cos(q.c.yaw),
               u = Math.sin(q.c.yaw);
-            if (Math.abs(x * k - z * u) < q.c.half[0] + 0.15 && Math.abs(x * u + z * k) < q.c.half[2] + 0.3 && e.at.y < q.o.position.y + 1.4 && ++q.hits >= rounds)
+            if (
+              Math.abs(x * k - z * u) < q.c.half[0] + 0.15 &&
+              Math.abs(x * u + z * k) < q.c.half[2] + 0.3 &&
+              e.at.y < q.o.position.y + 1.4 &&
+              ++q.hits >= rounds
+            )
               torn(q);
           }
         }),
@@ -386,7 +406,10 @@ export interface WavesOptions {
   /** HOT or KIND of aim.ts */ rules?: Partial<Rules>;
   /** he has lost here often: they give him more time */ kind?: boolean;
   /** makes one of them; left out: a plain soldier */ man?: (who: Comer, i: number) => Foe;
-  /** Who is there already. The first `awake` of them fight from the beginning, the others go to the places of those who come; nobody is added for them. */ here?: { men: Foe[]; awake: number };
+  /** Who is there already. The first `awake` of them fight from the beginning, the others go to the places of those who come; nobody is added for them. */ here?: {
+    men: Foe[];
+    awake: number;
+  };
 }
 interface Runner extends Partial<Foe> {
   who: Comer;
@@ -397,6 +420,7 @@ interface Runner extends Partial<Foe> {
 }
 interface Carried {
   /** it hangs in the shop and stays there */ still?: boolean;
+  /** only its beam is seen, on a wall */ wall?: boolean;
   light: Shining;
   t: number;
   from: P;
@@ -478,7 +502,16 @@ export class Waves {
     let f = this.o.man?.(r.who, i);
     if (!f) {
       const { model, look } = r.who.rank ? rank(r.who.rank, i) : { model: i % 2 ? 'looter_b' : 'looter_a', look: 50 + (i % 5) },
-        n = g.npcs.spawn({ model: model as 'looter_a', look, x, z, y: g.world.floorAt(x, z), id: `${this.space.id}_${i}`, story: true, health: 100 }) as unknown as Person;
+        n = g.npcs.spawn({
+          model: model as 'looter_a',
+          look,
+          x,
+          z,
+          y: g.world.floorAt(x, z),
+          id: `${this.space.id}_${i}`,
+          story: true,
+          health: 100,
+        }) as unknown as Person;
       f = { n, s: soldier(g, n, { side: 'them', gun: 'ak', id: n.id, grenades: 0 }, { squad: this.o.squad ?? 'all' }) };
     }
     Object.assign(r, f);
@@ -554,17 +587,26 @@ export class Waves {
         light: Shining = { at: V(at.x + ((x - at.x) / d) * 1.3, at.y + 1.1, at.z + ((z - at.z) / d) * 1.3), k: 1, color: 0xffd9a0, far: 20, power: 70 };
       this.o.place?.more.push(light);
       this.torches.push({ light, t: 0, from: o.at, man, still: true });
-    } else if (o.kind === 'dog') this.barks.push(...[0, 0.9, 1.5, 2.7].map((t) => ({ at, t })));
-    else if (o.kind === 'torch') {
-      const light: Shining = { at, k: 1, color: 0xffe0b0, far: 17, power: 26 };
+    } else if (o.kind === 'dog') {
+      this.barks.push(...[0, 0.9, 1.5, 2.7].map((t) => ({ at, t })));
+      this.o.place?.blink(at);
+    } else if (o.kind === 'torch') {
+      const from = o.lit ?? o.at,
+        light: Shining = { at: V(from[0], g.world.floorAt(...from) + 1.4, from[1]), k: 1, color: 0xffe0b0, far: 17, power: o.lit ? 34 : 26 };
       this.o.place?.more.push(light);
-      this.torches.push({ light, t: 0, from: o.at, man });
+      this.torches.push({ light, t: 0, from, man, wall: !!o.lit });
       g.audio.play('lamp_switch', { pos: at });
     } else {
       const near = (g.vehicles.list as unknown as Lit[]).filter((v) => !v.dead && Math.hypot(v.position.x - at.x, v.position.z - at.z) < 5)[0];
       if (!near) return;
       near.beam = true;
-      const light: Shining = { at: V(near.position.x + Math.sin(near.yaw) * 4.2, near.position.y + 0.9, near.position.z + Math.cos(near.yaw) * 4.2), k: 1, color: 0xfff0d8, far: 34, power: 44 };
+      const light: Shining = {
+        at: V(near.position.x + Math.sin(near.yaw) * 4.2, near.position.y + 0.9, near.position.z + Math.cos(near.yaw) * 4.2),
+        k: 1,
+        color: 0xfff0d8,
+        far: 34,
+        power: 44,
+      };
       this.o.place?.more.push(light);
       this.beams.push({ v: near, light });
       g.audio.play('lamp_switch', { pos: near.position });
@@ -586,7 +628,8 @@ export class Waves {
       if (q.still) continue;
       const p = r.n?.position,
         sway = Math.sin(q.t * 5) * 0.35;
-      if (r.stage === 'come' && p) l.at.set(p.x + Math.sin(r.n!.yaw) * 0.7, p.y + 1.15 + sway * 0.2, p.z + Math.cos(r.n!.yaw) * 0.7);
+      if (q.wall) l.at.set(q.from[0] + sway * 4, l.at.y, q.from[1] + Math.sin(q.t * 1.7) * 1.6);
+      else if (r.stage === 'come' && p) l.at.set(p.x + Math.sin(r.n!.yaw) * 0.7, p.y + 1.15 + sway * 0.2, p.z + Math.cos(r.n!.yaw) * 0.7);
       else l.at.x = q.from[0] + sway;
     }
   }

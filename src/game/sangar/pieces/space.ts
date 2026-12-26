@@ -22,6 +22,7 @@ export interface Comer {
 export interface Omen {
   kind: 'shutter' | 'torch' | 'beam' | 'dog';
   at: P;
+  /** a torch behind a corner: the wall it shines on, which he can see */ lit?: P;
 }
 export interface Wave {
   /** a word of its own in each fight */ id: string;
@@ -249,7 +250,8 @@ export class Together {
   /** how often somebody set out while he stayed */ private turns = 0;
   private sent: Head | null = null;
   private k = 1;
-  /** who goes to him, and the way he asked for */ private led: { m: Head; t: number; ask: number; job: ReturnType<Stage['ground']['way']> | null } | null = null;
+  /** who goes to him, and the way he asked for */ private led: { m: Head; t: number; ask: number; job: ReturnType<Stage['ground']['way']> | null } | null =
+    null;
   private vain = 0;
   /** he found no way to him, twice */ onLost: (m: Head) => void = () => {};
   constructor(
@@ -272,7 +274,7 @@ export class Together {
     return Math.hypot(m.s.position.x - p.x, m.s.position.z - p.z);
   }
   private clear(m: Head) {
-    const up = (p: Spot3) => ((p as unknown as { clone(): { setY(y: number): never } }).clone().setY(p.y + 1.5));
+    const up = (p: Spot3) => (p as unknown as { clone(): { setY(y: number): never } }).clone().setY(p.y + 1.5);
     return !this.w.wall(up(m.s.position), up(this.me.position));
   }
   /** Straight to where he hides, until they see each other. */
