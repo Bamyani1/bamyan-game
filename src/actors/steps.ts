@@ -23,7 +23,7 @@ interface Turn {
   to: number;
   by: number;
 }
-/** Recorded steps of real people, thirty moments a second, on the game's skeleton. Made by tools/characters/steps.py. */
+/** Steps, thirty moments a second, on the game's skeleton: made ones, and recorded crawling. Built by tools/characters/steps.py. */
 export class Store {
   /** turns of the bones, place of the hips under him, speed (side, ahead, turning), what the moment is known by, feet on the ground */ q: Int16Array;
   h: Int16Array;
@@ -144,7 +144,7 @@ export class Store {
       for (let i = p.from; i < p.to; i++) {
         const a = Math.max(p.from, i - 30),
           b = Math.min(p.to, i + 30);
-        cad[i] = ((pass[b] - pass[a]) * 30) / (b - a);
+        /* sideways the feet close up and part again: nothing passes */ if (Math.abs(V[i * 3]) < 1.5 * Math.abs(V[i * 3 + 1])) cad[i] = ((pass[b] - pass[a]) * 30) / (b - a);
       }
     }
     this.other = j.bones.map((x) => j.bones.indexOf(x.replace(/_([LR])_/, (_, s) => (s === 'L' ? '_R_' : '_L_'))));
@@ -332,6 +332,9 @@ export class Steps {
   private w: Float64Array;
   private ho = [0, 0, 0];
   private hw = [0, 0, 0];
+  /** the way his body went in the last picture, m/s; what is left of it when he goes on from another moment, dying away; and how many such jumps there were by then */ private go = [0, 0];
+  private keep = [0, 0];
+  private had = 0;
   private pose: Float64Array;
   private k = WEIGHT.map((w) => (w * w) / (ONE * ONE));
   /** The recording has the lead: the game goes where it goes. */ private led: {
@@ -395,6 +398,9 @@ export class Steps {
     this.w.fill(0);
     this.ho.fill(0);
     this.hw.fill(0);
+    this.go.fill(0);
+    this.keep.fill(0);
+    this.had = this.jumps + 1;
   }
   /** Somebody whose next steps are not known goes on as he does now. */
   drift(x: number, z: number, yaw: number, vx: number, vz: number, w: number) {
@@ -820,8 +826,9 @@ export class Steps {
       _f[0] = L.now;
       _f[1] = L.long;
     } else fitTo(own, speed, S.cad[i], S.run[i], _f);
-    this.rate += (_f[0] - this.rate) * ek;
-    this.stride += (_f[1] - this.stride) * ek;
+    /* another recording has a pace of its own: what the last one needed would throw him ahead */ const anew = this.jumps !== this.had;
+    this.rate += (_f[0] - this.rate) * (anew ? 1 : ek);
+    this.stride += (_f[1] - this.stride) * (anew ? 1 : ek);
     this.now = speed;
     if (own > 0.2) {
       this.dx = vx / own;
@@ -834,7 +841,9 @@ export class Steps {
     vw *= this.rate;
     this.yaw += vw * dt;
     const c = Math.cos(this.yaw),
-      s = Math.sin(this.yaw);
+      s = Math.sin(this.yaw),
+      x0 = this.x,
+      z0 = this.z;
     this.x += (vx * c + vz * s) * dt;
     this.z += (vz * c - vx * s) * dt;
     // back towards the game's place, hardly faster than he moves anyway, so that nobody sees him slide
@@ -852,6 +861,15 @@ export class Steps {
       this.x += (dx / d) * pull;
       this.z += (dz / d) * pull;
     }
+    /* his weight goes on as it went */ const { go, keep } = this;
+    if (anew) {
+      keep[0] = go[0] - (this.x - x0) / dt;
+      keep[1] = go[1] - (this.z - z0) / dt;
+      this.had = this.jumps;
+    }
+    this.x += keep[0] * dt;
+    this.z += keep[1] * dt;
+    for (const k of [0, 1]) keep[k] *= Math.exp(-dt / 0.09);
     dx = this.x - x;
     dz = this.z - z;
     const e = Math.hypot(dx, dz);
@@ -859,6 +877,8 @@ export class Steps {
       this.x = x + (dx / e) * this.slack;
       this.z = z + (dz / e) * this.slack;
     }
+    go[0] = (this.x - x0) / dt;
+    go[1] = (this.z - z0) / dt;
     let a = wrap(yaw - this.yaw);
     a -= clamp(a * (1 - Math.exp(-12 * dt)), -(0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt, (0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt);
     a = clamp(a, -this.turnSlack, this.turnSlack);

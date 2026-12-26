@@ -633,6 +633,7 @@ export class Reach {
       } else if (!B.cabin?.()) r.footW[i] = 0;
     }
   }
+  private lap = 0;
   /** Crouched and still he goes down on one knee behind his wall, as the soldiers do; to aim or to go on he comes up. */
   stoop(dt: number, r: Rig, down: boolean) {
     const on =
@@ -650,6 +651,9 @@ export class Reach {
     this.bowT = clamp(was + (on ? dt / 0.42 : -dt / (this.h.wish.m > 0.05 ? 0.2 : 0.3)));
     this.bow = ease(this.bowT);
     r.kneel = this.bow;
+    const idle = on && !this.h.arms?.now && !this.load && this.grip < 0.03 && !this.h.posing;
+    this.lap = clamp(this.lap + (idle ? dt : -dt) / 0.35);
+    r.propped = ease(this.lap);
     if (on && was < 0.75 && this.bowT >= 0.75) this.h.over.touch('kneel', 0.3);
   }
   /** On one knee he needs more room than on his feet: he moves off a wall until knee, elbow and toes are clear of it. `v` is the way of this step. */

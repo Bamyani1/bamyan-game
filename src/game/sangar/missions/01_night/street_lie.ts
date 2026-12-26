@@ -3,9 +3,10 @@ import type { Person } from '../../../../actors/person';
 import type { Rig } from '../../../../actors/rig';
 import type { Store } from '../../../../actors/steps';
 /** The recordings of crawling know no rest: at a standstill the search for steps jumps from one piece to the next. So he lies on one moment of a recording, held still, and later crawls on from that very moment to where the man stops. */
-const LIES = 26749,
-  OFF = 26772,
-  STOPS = 26950,
+const MAN = 'Male1_A11_CrawlForward',
+  /** pictures since the start of that recording */ LIES = 70,
+  OFF = 93,
+  STOPS = 271,
   /** the recorded men lie too low for his clothes: how far above the ground knees and elbows, and wrists, stay at least, metres */ KNEE = 0.065,
   WRIST = 0.05;
 interface Piece {
@@ -18,13 +19,14 @@ function piece(r: Rig, s: Store, name: string, from: number, to: number): Piece 
   const L = r.lib,
     B = L.names.length,
     n = Math.max(2, to - from + 1),
+    start = s.parts.find((x) => x.name === MAN)!.from,
     q = new Float32Array(B * 4 * n),
     p = new Float32Array(3 * n),
     /* fingers and what else the recording lacks */ rest = L.get('sit_ground').q,
     hands = new Float32Array(6 * n),
     way = new Float32Array(3 * n);
   for (let f = 0; f < n; f++) {
-    const at = Math.min(to, from + f);
+    const at = start + Math.min(to, from + f);
     q.set(rest.subarray(0, B * 4), f * B * 4);
     s.bones.forEach((nm, b) => {
       const i = L.idx.get(nm) ?? -1;
