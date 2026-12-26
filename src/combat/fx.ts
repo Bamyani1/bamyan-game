@@ -468,6 +468,17 @@ export class Fx {
     return d < 0 ? this.g.world.heightAt(x, z) : y - d;
   }
 
+  private way: ReturnType<Game['physics']['aim']> | null = null;
+  /** How far it is free that way, at most `max`; 0 inside something solid. */
+  private open(p: V3, x: number, y: number, z: number, max: number) {
+    const s = (this.way ??= this.g.physics.aim(1, 0, 0));
+    s.x = x;
+    s.y = y;
+    s.z = z;
+    const d = this.g.physics.far(p.x, p.y, p.z, s, max);
+    return d < 0 ? max : d;
+  }
+
   // ---- the barrel ----
   private hot = 0;
   private mouth = V();
@@ -922,19 +933,34 @@ export class Fx {
   shell(at: V3, vel: V3, kind: Gun['kind']) {
     if (!this.ready || this.g.camera.position.distanceToSquared(at) > 900) return;
     const [l, w, c] = CASES[kind],
-      o = this.born(SHELL, CASE, at.x, at.y, at.z, rnd(14, 22), w),
+      vx = vel.x + rnd(-0.35, 0.35),
+      vy = vel.y + rnd(-0.2, 0.5),
+      vz = vel.z + rnd(-0.35, 0.35),
+      v = Math.max(0.01, Math.hypot(vx, vz)),
+      q = _q.copy(at);
+    let far = this.open(q, vx / v, 0, vz / v, 6);
+    if (far < 0.01) {
+      /* the breech stands in a wall: it comes out on this side of it, or not at all */ q.x -= (vx / v) * 0.4;
+      q.z -= (vz / v) * 0.4;
+      far = this.open(q, vx / v, 0, vz / v, 6);
+      if (far < 0.01) return;
+    }
+    /* so slow that it lies still before the wall; it hops on for about half of its first way */ const drop = Math.max(0, q.y - this.floor(q.x, q.y, q.z)),
+      T = (vy + Math.sqrt(vy * vy + 19.6 * drop)) / 9.8,
+      slow = Math.min(1, Math.max(0, far - 0.06) / (v * T * 1.6 + 0.01)),
+      o = this.born(SHELL, CASE, q.x, q.y, q.z, rnd(14, 22), w),
       p = this.p;
-    p[o + VX] = vel.x + rnd(-0.35, 0.35);
-    p[o + VY] = vel.y + rnd(-0.2, 0.5);
-    p[o + VZ] = vel.z + rnd(-0.35, 0.35);
+    p[o + VX] = vx * slow;
+    p[o + VY] = vy;
+    p[o + VZ] = vz * slow;
     p[o + LONG] = l;
     p[o + F0] = p[o + F1] = c;
     p[o + LIFT] = -9.8;
     p[o + TURN] = rnd(0, 6.283);
     p[o + SPIN] = rnd(14, 30) * (Math.random() < 0.5 ? -1 : 1);
     p[o + REST] = rnd(0, 6.283);
-    p[o + FLOOR] = this.floor(at.x + vel.x * 0.4, at.y, at.z + vel.z * 0.4) + w;
-    p[o + SUN] = this.sunny(at);
+    p[o + FLOOR] = this.floor(q.x + vx * slow * T, q.y, q.z + vz * slow * T) + w;
+    p[o + SUN] = this.sunny(q);
     this.dye(o, c === 2 ? [0.42, 0.05, 0.035] : [0.6, 0.37, 0.11]);
   }
 
@@ -1195,6 +1221,11 @@ export class Fx {
             p[o + VX] = p[o + VY] = p[o + VZ] = 0;
             if (mode === SHELL) p[o + REST] = -1 - (((p[o + REST] % 6.283) + 6.283) % 6.283);
             else p[o + REST] = -1;
+          } else if (mode === SHELL) {
+            /* the next hop may lead off a step or against one */ const t = p[o + VY] / 4.9,
+              y = this.floor(p[o + X] + p[o + VX] * t, p[o + Y] + 0.1, p[o + Z] + p[o + VZ] * t);
+            if (y > p[o + Y] + 0.09) p[o + VX] = p[o + VZ] = 0;
+            else p[o + FLOOR] = y + p[o + S0];
           }
         }
       }
