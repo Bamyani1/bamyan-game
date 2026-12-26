@@ -177,13 +177,20 @@ export function create(g: Game): System {
   let parkedDirty = false,
     parkT = 0;
   /** Shapes that only the camera notices, see rooms/covers.ts. */ const covered = new Set<string>(),
+    shutNow = new Set<number>(),
+    walk = new Map<number, Streamed[]>(),
     cover = (c: ArrayLike<number>) => {
       for (let i = 0; i < c.length; i += 25) {
         const v = Float32Array.from({ length: 24 }, (_, k) => c[i + 1 + k]),
           kind = c[i] ? G.SHELF : G.COVER;
-        g.physics.stream((v[0] + v[21]) / 2, (v[2] + v[23]) / 2, 5, () =>
+        const s = g.physics.stream((v[0] + v[21]) / 2, (v[2] + v[23]) / 2, 5, () =>
           (RAPIER.ColliderDesc.convexHull(v) ?? RAPIER.ColliderDesc.ball(0.01)).setCollisionGroups(groups(kind, kind)),
         );
+        const no = c[i] - 2;
+        if (no < 0) continue;
+        const l = walk.get(no);
+        l ? l.push(s) : walk.set(no, [s]);
+        if (shutNow.has(no)) g.physics.away(s, true);
       }
     };
   const request = (s: Slot) => {
@@ -445,7 +452,6 @@ export function create(g: Game): System {
         const S = L.stalls,
           of = new Map<number, number[]>(),
           out = new Set<number>(),
-          shutNow = new Set<number>(),
           by = new Map<number, number[]>();
         for (let i = 0; i < L.flaps.length; i += 3)
           for (const no of [L.flaps[i + 1], L.flaps[i + 2]])
@@ -474,6 +480,7 @@ export function create(g: Game): System {
         w.leaf = (no, shut) => {
           if (shut) shutNow.add(no);
           else shutNow.delete(no);
+          for (const s of walk.get(no) ?? []) g.physics.away(s, shut);
           for (const i of by.get(no) ?? [])
             g.physics.away(
               solid[L.flaps[i]],

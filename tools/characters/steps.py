@@ -69,13 +69,13 @@ def calmer(Q, k, wide=10):
     for i in range(1, len(q)): q[i] *= 1 if (q[i] * q[i - 1]).sum() >= 0 else -1
     M = q2m(unit(gaussian_filter1d(q, wide, axis=0, mode='nearest'))); d = m2q(Q @ np.swapaxes(M, -1, -2)); d *= np.where(d[:, 3:] < 0, -1, 1); a = 2 * np.arccos(np.clip(d[:, 3], -1, 1)) * k; return q2m(np.concatenate([unit(d[:, :3] + [1e-12, 0, 0]) * np.sin(a / 2)[:, None], np.cos(a / 2)[:, None]], 1)) @ M
 
-def carriage(sk, R, hip):
+def carriage(sk, R, hip, round_=False):
     """How a man of action carries himself, whoever was recorded: his feet come down beside each other and not on one line, hips and chest stay quiet over them, the shoulders hang, the elbows are near the body, and the arms swing ahead and back. The trunk only where he goes ahead at an even pace."""
     p, yaw = root(sk, R, hip); d = np.gradient(p, axis=0) * FPS; v = gaussian_filter1d(np.linalg.norm(d, axis=1), 6); ahead = np.cos(np.arctan2(d[:, 0], d[:, 1]) - yaw); ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
-    arms = ease((v - 0.5) / 0.7) * ease((ahead - 0.6) / 0.3); w = gaussian_filter1d(arms * np.exp(-(np.gradient(v) * FPS / 5) ** 2), 4); arms = gaussian_filter1d(arms, 4); still = gaussian_filter1d(ease((0.7 - v) / 0.4) * np.exp(-(np.gradient(np.unwrap(yaw)) * FPS / 0.7) ** 2), 6); run = ease((v - 2) / 1.2); left = np.stack([np.cos(yaw), 0 * yaw, -np.sin(yaw)], 1); part = lambda a, b: 1 + w * ((a + (b - a) * run) - 1)
+    arms = ease((v - 0.5) / 0.7) * ease((ahead - 0.6) / 0.3); arms = np.maximum(arms, 0.8 * round_); w = gaussian_filter1d(arms * np.exp(-(np.gradient(v) * FPS / 5) ** 2), 4); arms = gaussian_filter1d(arms, 4); still = gaussian_filter1d(ease((0.7 - v) / 0.4) * np.exp(-(np.gradient(np.unwrap(yaw)) * FPS / 0.7) ** 2), 6); run = ease((v - 2) / 1.2); left = np.stack([np.cos(yaw), 0 * yaw, -np.sin(yaw)], 1); part = lambda a, b: 1 + w * ((a + (b - a) * run) - 1)
     X = sk.fk(R, hip); feet = {s: X[:, I[f'{s}_Foot']].copy() for s in 'LR'}; at = {s: ((feet[s] - hip) * left).sum(1) for s in 'LR'}; low = {s: np.exp(-(np.maximum(0, X[:, I[f'{s}_Toe0'], 1] - np.percentile(X[:, I[f'{s}_Toe0'], 1], 10)) / 0.03) ** 2) + 1e-3 for s in 'LR'}
     usual = {s: gaussian_filter1d(at[s] * low[s], 12, mode='nearest') / gaussian_filter1d(low[s], 12, mode='nearest') for s in 'LR'}; more = np.maximum(np.clip(WIDE[0] + (WIDE[1] - WIDE[0]) * run - (usual['L'] - usual['R']), 0, 0.14) * w, np.clip(WIDE[2] - (usual['L'] - usual['R']), 0, 0.14) * still) / 2
-    B = rot('y', -yaw); back = rot('y', yaw)
+    B = rot('y', -yaw); back = rot('y', yaw); hip[:, 1] += np.maximum(0, DEEP - hip[:, 1]) * 0.6
     for b, walk, fast in QUIET: R[:, I[b]] = back @ calmer(B @ R[:, I[b]], part(walk, fast))
     sway = ((hip - np.stack([p[:, 0], hip[:, 1], p[:, 1]], 1)) * left).sum(1); hip -= left * (sway * 0.5 * w)[:, None]; unit_ = lambda x: x / np.linalg.norm(x, axis=-1, keepdims=True); X = sk.fk(R, hip)
     for s, o in (('L', 1), ('R', -1)):
@@ -94,6 +94,7 @@ def carriage(sk, R, hip):
         c = X[:, I[f'{s}_UpperArm']] - X[:, I[f'{s}_Clavicle']]; high = gaussian_filter1d(((X[:, I[f'{s}_UpperArm']] - X[:, I['Neck']]) * up).sum(1), 10, mode='nearest'); a = np.clip((high - LOW) / np.linalg.norm(c, axis=1), 0, 0.3) / 2; ax = unit_(np.cross(left * o, -up)); R[:, I[f'{s}_Clavicle']] = q2m(np.concatenate([ax * np.sin(a)[:, None], np.cos(a)[:, None]], 1)) @ R[:, I[f'{s}_Clavicle']]
 
 WIDE = (0.08, 0.13, 0.17)   # metres between the feet from side to side, at a walk, at a run and when he stands
+DEEP = 0.77   # metres: lower than this the hips come down only a little further; the sportsmen in the studio squat in a sharp turn
 SWING = -0.33   # radians: the middle of an upper arm's way in a run, a little behind the body; the runner of Bath never brought his elbows ahead of his ribs
 LOW = -0.095   # metres from the neck down to the shoulder joints, as when he stands: runners in a studio pull them up
 ELBOW = 0.16   # radians an upper arm may stand out
@@ -105,7 +106,7 @@ def manner(sk, R, hip, name, tag):
     fix = next((POSTURE[k] for k in POSTURE if name.startswith(k)), None); stiff = name in STIFF
     if stiff: loose(sk, R, hip)
     if fix and tag in ('run', 'crouch'): posture(sk, R, hip, *fix, slow=tag == 'crouch')
-    if tag in ('run', 'walk', 'any'): carriage(sk, R, hip); return True
+    if tag in ('run', 'walk', 'any'): carriage(sk, R, hip, tag == 'run' and 'Turn' in name); return True
     return stiff or bool(fix and tag == 'crouch')
 
 LEAN = (15, 19)   # degrees, at a run and at a sprint
@@ -113,7 +114,11 @@ def bend(R, hip, rate):
     """A straight run led round a curve, `rate` radians a second: he turns a little with every moment and leans into it as his speed asks for, but no further than LEAN: the game turns quicker than anybody runs, and there the full lean looks like a motorbike."""
     n = len(R); a = np.minimum(1, np.arange(n) / 15) * rate / FPS; yaw = np.cumsum(a); d = np.diff(hip, axis=0, prepend=hip[:1]); T = rot('y', yaw); d = np.einsum('fij,fj->fi', T, d * [1, 0, 1]); v = np.linalg.norm(gaussian_filter1d(d, 6, axis=0), axis=1) * FPS
     way = np.cumsum(d, axis=0); most = np.radians(np.interp(v, (4.5, 6), LEAN)); tilt = -most * np.tanh(np.arctan(v * a * FPS / 9.81) / most); ahead = np.stack([np.sin(yaw), 0 * yaw, np.cos(yaw)], 1); L = q2m(np.concatenate([ahead * np.sin(tilt / 2)[:, None], np.cos(tilt / 2)[:, None]], 1)); up = np.einsum('fij,fj->fi', L, np.stack([0 * yaw, hip[:, 1], 0 * yaw], 1))
-    return np.einsum('fij,fbjk->fbik', L @ T, R), hip[:1] * [1, 0, 1] + way + up
+    R = np.einsum('fij,fbjk->fbik', L @ T, R); early = np.sign(rate) * min(abs(rate) * 0.14, 0.2) * np.minimum(1, np.arange(n) / 15)
+    for b, name in enumerate(BODY):   # the legs lean, the chest rights itself and looks round the curve before the hips do
+        k = {'Pelvis': 0, 'Spine': 0.15, 'Spine1': 0.3, 'Neck': 0.55, 'Head': 0.7}.get(name, 0 if name[2:] in ('Thigh', 'Calf', 'Foot', 'Toe0') else 0.45)
+        if k: R[:, b] = rot('y', early * k) @ q2m(np.concatenate([-ahead * np.sin(tilt * k / 2)[:, None], np.cos(tilt * k / 2)[:, None]], 1)) @ R[:, b]
+    return R, hip[:1] * [1, 0, 1] + way + up
 
 def local(sk, R): return np.stack([R[:, 0]] + [np.swapaxes(R[:, sk.par[i]], -1, -2) @ R[:, i] for i in range(1, len(BODY))], 1)
 def joined(sk, L):

@@ -386,9 +386,9 @@ export class Run {
   warn([who, en, fa]: Said) {
     this.g.ui.warn(who, [en, fa]);
   }
-  /** `beam`: a place he travels to, with a column of light, or on the map where the mission says so. 'here': a column in every mission, for the few places that map and words can't show. */
-  mark(id: string, w: Where, kind: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place' = 'objective', label?: Pair, beam: boolean | 'here' = false) {
-    const far = beam === true && this.mission.guide === 'map' ? { map: true, near: CLOSE } : { beam: !!beam };
+  /** `beam`: a place he travels to, with a column of light, or on the map where the mission says so. 'here': a column in every mission, for the few places that map and words can't show. 'small': a thing on the ground. */
+  mark(id: string, w: Where, kind: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place' = 'objective', label?: Pair, beam: boolean | 'here' | 'small' = false) {
+    const far = beam === true && this.mission.guide === 'map' ? { map: true, near: CLOSE } : beam === 'small' ? { small: true } : { beam: !!beam };
     this.g.ui.mark({ id, pos: typeof w === 'function' ? w : this.at(w), kind, label, ...far });
     this.after(() => this.g.ui.unmark(id), true);
   }

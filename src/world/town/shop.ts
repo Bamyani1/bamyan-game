@@ -844,6 +844,7 @@ export function unit(m: MB, u: Unit, T: Town, lod: number) {
   {
     const a = m.here();
     spill(m, u, oh);
+    if (u.open) goodsCover(m, u, a, 2.2, u.no);
     if (u.open) m.takeIn(a, u.no!, frameOf(u), (_lo, hi) => hi[2] + 0.25); /* goods on the walk go in for the night */
   }
   {
