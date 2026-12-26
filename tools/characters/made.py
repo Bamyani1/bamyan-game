@@ -91,9 +91,18 @@ def high(sk, R, hip, yaw):
     for s in 'LR': solve(sk, R, hip, s, feet[s])
     height(sk, R, hip, hip[:, 1] + np.maximum(0, DEEP - hip[:, 1]) * 0.5, 4)
 
+def near(sk, R, hip):
+    """Elbows closer to the ribs: the makers' own let the upper arm stand out twice as far as recorded men do."""
+    X = sk.fk(R, hip); T = R[:, I['Spine2']] @ sk.R0[I['Spine2']].T
+    for s, o in (('L', 1), ('R', -1)):
+        u = np.einsum('fji,fj->fi', T, unit(X[:, I[s + '_Forearm']] - X[:, I[s + '_UpperArm']])); a = np.degrees(np.arcsin(np.clip(u[:, 0] * o, -1, 1))); d = np.maximum(0, a - 10); b = np.radians(a - 0.8 * d * d / (d + 6))
+        rest = unit(u * [0, 1, 1]) * np.cos(b)[:, None]; rest[:, 0] = np.sin(b) * o; Q = T @ between(u, rest) @ np.swapaxes(T, -1, -2)
+        for c in ('UpperArm', 'Forearm', 'Hand'): R[:, I[f'{s}_{c}']] = Q @ R[:, I[f'{s}_{c}']]
+
 def put_right(sk, R, hip, name, tag, C):
     v = gaussian_filter1d(np.linalg.norm(np.gradient(gaussian_filter1d(hip[:, [0, 2]], 4, axis=0), axis=0), axis=1) * FPS, 3); yaw = facing(sk, R, hip)
     if tag == 'crouch': low(sk, R, hip, yaw, v)
     elif tag == 'run': high(sk, R, hip, yaw)
+    if tag not in ('crouch', 'stand'): near(sk, R, hip)
     if tag != 'run' and name[0] != 'J':   # who walks always has a foot on the ground: one moment without it, and all of it would count as a run
         X = sk.fk(R, hip); u = np.stack([np.linalg.norm(np.gradient(gaussian_filter1d(X[:, I[s + '_Toe0']], 1, axis=0), axis=0), axis=-1) for s in 'LR'], 1); no = ~C.any(1); C[no, u[no].argmin(1)] = True
