@@ -524,9 +524,9 @@ def bearded(head, m):
     lash = np.maximum(lash, 0.8 * soft(1.2 - np.hypot(ax - corner - 0.0050, (z - m[61][2] + 0.0010) * 0.90) / 0.0065) * (np.hypot(ax - corner, z - m[61][2]) > 0.0018))
     tuft = 0.9 * soft(1.15 - np.hypot(x / 0.0095, (z - (low - 0.0060)) / 0.0065)) * (z < low - 0.0012)
     edge = np.interp(x, *m[[172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397]][:, [0, 2]].T)
-    chin = soft((edge + 0.016 - z) / 0.011) * soft((0.044 - ax) / 0.026) * soft((z - edge + 0.022) / 0.010) * (P[..., 1] < -0.045)
+    chin = soft((edge + 0.016 - z) / 0.011) * soft((0.044 - ax) / 0.026) * soft((z - edge + 0.026) / 0.018) * soft((-0.036 - P[..., 1]) / 0.030)
     jaw = 0.10 * soft((edge + 0.022 - z) / 0.014) * soft((0.066 - ax) / 0.018) * (P[..., 1] < -0.02) * soft((z - edge + 0.02) / 0.012)
-    rim = 0.95 * soft(1.25 - np.abs(z - edge - 0.0005) / 0.0065) * soft((0.056 - ax) / 0.020) * (P[..., 1] < -0.03)  # the dark line along the jaw
+    rim = 0.95 * soft(1.25 - np.abs(z - edge - 0.0005) / 0.0065) * soft((0.056 - ax) / 0.020) * soft((-0.022 - P[..., 1]) / 0.020)  # the dark line along the jaw
     dense = np.clip(np.maximum.reduce([lash, tuft, 0.85 * chin, jaw, rim]), 0, 1) * np.maximum(front, chin > 0)
     return dense
 

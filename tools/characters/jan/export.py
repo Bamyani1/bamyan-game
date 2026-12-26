@@ -5,7 +5,7 @@
 Several folders of pictures, with commas between: the first one that has a picture counts.
 <work> holds body.npz and face3.npz, <out> has dress.pkl and gets raw/jan.glb and raw/jan_lod1.glb. glb.mjs packs these for public/assets.
 Triangles: BUDGET. Colours: LOOK in look_page.ts, so the page and the game show the same cloth."""
-import argparse, io, json, os, pickle, re, struct, sys, time
+import argparse, io, json, multiprocessing, os, pickle, re, struct, sys, time
 
 a = argparse.ArgumentParser()
 a.add_argument('work'); a.add_argument('out'); a.add_argument('--tex', required=True); a.add_argument('--libs', default='')
@@ -34,7 +34,7 @@ gl = lambda p: np.c_[p[:, 0], p[:, 2], -p[:, 1]]
 CLOTH, SKIN, HARD, EYE, ROLL, MASK = 0, 1, 2, 4, 5, 6  # the same numbers as in src/actors/look/shade.ts and jan.ts
 """Key: triangles near, picture it is baked into, how much finer than the rest there, kind of surface, triangles far away."""
 BUDGET = {
-    'wool': (8200, 'cloth', 1, CLOTH, 1500), 'leather': (700, 'cloth', 1, HARD, 100), 'horn': (500, 'cloth', 1.4, HARD, 0), 'trousers': (5000, 'cloth', 1, CLOTH, 900), 'shirt': (900, 'cloth', .8, CLOTH, 80),
+    'wool': (8200, 'cloth', 1, CLOTH, 1500), 'leather': (700, 'cloth', 1, HARD, 100), 'horn': (500, 'cloth', 1.4, HARD, 0), 'trousers': (5000, 'cloth', 1, CLOTH, 900), 'shirt': (1300, 'cloth', .8, CLOTH, 80),
     'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (3000, 'cloth', 1.4, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0),
     'bootleather': (3400, 'gear', 1, HARD, 420), 'dark': (500, 'gear', .8, HARD, 0), 'rubber': (1300, 'gear', .8, HARD, 200), 'brass': (700, 'gear', 1, HARD, 0), 'lace': (1500, 'gear', 1, HARD, 0),
     'canvas': (3000, 'gear', 1, CLOTH, 520), 'base': (250, 'gear', 1, CLOTH, 60), 'webbing': (1500, 'gear', 1, CLOTH, 160), 'strap': (700, 'gear', 1, CLOTH, 140), 'zip': (300, 'gear', 1.2, HARD, 0), 'cream': (40, 'gear', 1.2, CLOTH, 0), 'plastic': (450, 'gear', 1, HARD, 0), 'steel': (220, 'gear', 1, HARD, 60), 'rope': (900, 'gear', 1, CLOTH, 120),
@@ -131,16 +131,31 @@ def scene(tri): s = rtcore_scene.EmbreeScene(); TriangleMesh(s, tri.astype(np.fl
 def around(n, seed): v = unit(np.random.default_rng(seed).normal(size=(n, 3))); return v
 
 
-def tuck(under, over, gap=.004):
-    """Cloth under other cloth goes behind it, however far it sticks out, or it would come through the thinner folds."""
+
+def side_by_side(work, jobs, many=4):
+    """The same work for every job, several at a time; each worker starts as a copy of this program."""
+    ctx = multiprocessing.get_context('fork'); q = ctx.Queue(); jobs = list(jobs)
+    ps = [ctx.Process(target=lambda n=n: [q.put((i, work(jobs[i]))) for i in range(n, len(jobs), many)]) for n in range(many)]
+    [p.start() for p in ps]; out = dict(q.get(timeout=300) for _ in jobs); [p.join() for p in ps]
+    return [out[i] for i in range(len(jobs))]
+
+
+def tuck(under, over, gap=.004, along=0):
+    """Cloth under other cloth goes behind it, however far it sticks out, or it would come through the thinner folds. along: so near to an edge of the other cloth it moves with it."""
     d, i = cKDTree(np.c_[over.P, over.N * .03]).query(np.c_[under.P, under.N * .03]); n = over.N[i]; v = under.P - over.P[i]; out = (v * n).sum(1); aside = np.sqrt(np.maximum((v * v).sum(1) - out ** 2, 0))
-    k = np.clip((.02 - aside) / .008, 0, 1) * ((n * under.N).sum(1) > .3) * (out < .03); under.P = under.P - n * (np.maximum(out + gap, 0) * k)[:, None]
+    k = np.clip((.02 - aside) / .008, 0, 1) * ((n * under.N).sum(1) > .3) * (out < .03); move = -n * (np.maximum(out + gap, 0) * k)[:, None]
+    if along:  # a turned in hem looks the other way: it goes where the cloth before it goes
+        face = np.where((under.N[:, :2] * (under.P[:, :2] - under.P[:, :2].mean(0))).sum(1) > 0)[0]; near = face[cKDTree(under.P[face]).query(under.P)[1]]; same = np.arange(len(k)); same[np.setdiff1d(same, face)] = near[np.setdiff1d(same, face)]; move = move[same]
+        k = (np.clip((along - aside) / .012, 0, 1) * (out < .03))[same, None]; under.W = under.W * (1 - k) + over.W[i[same]] * k
+    under.P = under.P + move
 
 
 def unseen(G, look, rays=22):
     """Drops what nobody ever sees: from both sides of every point some rays must get away, in any of the poses."""
-    free = {k: np.zeros(len(G[k].P)) for k in G if k != 'eye'}; far = around(rays, 3)
-    for (name, T), away in [(q, w) for q in look.items() for w in ('scarfup', 'scarfroll')]:  # the scarf round the neck and over the nose
+    far = around(rays, 3)
+
+    def count(job):
+        free = {k: np.zeros(len(G[k].P)) for k in G if k != 'eye'}; T, away = job
         keys = [k for k in free if k != away]; P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
         for k in keys:
             n = normals(P[k], G[k].F)
@@ -148,9 +163,12 @@ def unseen(G, look, rays=22):
                 for d in far:
                     d = np.where((n @ d * side)[:, None] > 0, d, -d); on = np.abs((n * d).sum(1)) > .1
                     hit = s.run((P[k] + n * side * .0012).astype(np.float32)[on], d.astype(np.float32)[on], query='OCCLUDED'); free[k][np.where(on)[0][hit < 0]] += 1
+        return free
+    free = [*side_by_side(count, [(T, w) for T in look.values() for w in ('scarfup', 'scarfroll')])]; free = {k: sum(f[k] for f in free) for k in free[0]}  # the scarf round the neck and over the nose
     for k in free:
         if k == 'skin': free[k][G[k].P[:, 2] > 1.49] = 9
         if k == 'trousers': free[k][(G[k].P[:, 2] > .33) & (G[k].P[:, 2] < .97)] = 9  # the legs are seen from all sides when he spreads them
+        if k == 'shirt': free[k][(G[k].P[:, 2] < .93) & (G[k].P[:, 1] < .02)] = 9  # its hem shows between the edges of the jacket when he bends
         G[k] = G[k].keep((free[k][G[k].F] >= (3 if k == 'shirt' else 1)).any(1))
     e = G['eye']; G['eye'] = e.keep((e.N[e.F][:, :, 1].mean(1) < .1))
     return G
@@ -242,8 +260,13 @@ class Baker:
         z = 1 / np.sqrt(np.maximum(np.maximum((T * T).sum(1), (Q * Q).sum(1)), 1e-30))[:, None]; T, Q = T * z, Q * z; tt, qq, tq, nt, nq = (T * T).sum(1), (Q * Q).sum(1), (T * Q).sum(1), (Nh * T).sum(1), (Nh * Q).sum(1); D = np.maximum(tt * qq - tq * tq, 1e-9)
         nor = unit(np.c_[(nt * qq - nq * tq) / D, (nq * tt - nt * tq) / D, np.maximum((Nh * N).sum(1), .15)])
         if shade:  # every second point is enough; the rest is smoothed over
-            Hn = unit(mix(m.N[H], h)); on = (x + y) % 2 == 0; O = (Ph + Hn * .0012).astype(np.float32)[on]; Hn = Hn[on]; got, all_ = np.zeros(on.sum()), np.zeros(on.sum())
-            for d in self.dirs: d = np.where((Hn @ d)[:, None] > 0, d, -d); w = (Hn * d).sum(1); got += w * ((self.up if key == 'scarfup' else self.all).run(O, d.astype(np.float32), np.full(len(O), .22, np.float32), query='OCCLUDED') < 0); all_ += w
+            Hn = unit(mix(m.N[H], h)); on = (x + y) % 2 == 0; O = (Ph + Hn * .0012).astype(np.float32)[on]; Hn = Hn[on]
+
+            def free(dirs):
+                got, all_ = np.zeros(len(O)), np.zeros(len(O))
+                for d in dirs: d = np.where((Hn @ d)[:, None] > 0, d, -d); w = (Hn * d).sum(1); got += w * ((self.up if key == 'scarfup' else self.all).run(O, d.astype(np.float32), np.full(len(O), .22, np.float32), query='OCCLUDED') < 0); all_ += w
+                return got, all_
+            got, all_ = (sum(q) for q in zip(*(side_by_side(free, np.array_split(self.dirs, 4)) if len(O) > 5e4 else [free(self.dirs)])))
             occ = np.zeros((n, n), np.float32); w = np.zeros((n, n), np.float32); occ[y[on], x[on]] = got / np.maximum(all_, 1e-6); w[y[on], x[on]] = 1; r = 2.2; occ = cv2.GaussianBlur(occ, (0, 0), r) / np.maximum(cv2.GaussianBlur(w, (0, 0), r), 1e-4); occ = occ[y, x]
             if key == 'trousers':  # the legs stand close together only here: what they shade of each other must not stay dark when he spreads them
                 near = lambda v, lo, hi: np.clip((v - lo) / (hi - lo), 0, 1); inside = near(-N[:, 0] * np.sign(P[:, 0]), -.35, .25) * near(P[:, 2], .30, .42) * near(.125 - np.abs(P[:, 0]), 0, .03); inside = np.maximum(inside, near(.05 - np.abs(P[:, 0]), 0, .03) * near(P[:, 2], .60, .70) * near(.93 - P[:, 2], 0, .06)); occ = np.maximum(occ, occ * (1 - inside) + inside * (.62 + .38 * occ))
@@ -330,7 +353,7 @@ def main():
     for x in D['head']['eye']:
         p = x.points[np.abs(x.points[:, 1] - x.points[:, 1].min()) > .006]; s = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p * p).sum(1), rcond=None)[0][:3]; side = 'L' if s[0] > 0 else 'R'; centre.append((side, s)); x.weights = np.tile(np.eye(len(suit.names))[suit.names.index(side + 'Eye')], (len(x.points), 1))
     centre = dict(centre); rest = skeleton([centre['L'], centre['R']]); said('eyes at', {k: np.round(v, 4).tolist() for k, v in centre.items()})
-    G = pieces(D, look); tuck(G['shirt'], G['wool']); tuck(G['trousers'], G['wool']); G = unseen(G, {k: v for k, v in Q.items() if k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')}); said('seen', {k: len(m.F) for k, m in G.items()})
+    G = pieces(D, look); tuck(G['shirt'], G['wool'], .013, .030); tuck(G['trousers'], G['wool']); G = unseen(G, {k: v for k, v in Q.items() if k in ('stand', 'aim_game', 'crouch', 'climb', 'sprint', 'reach')}); said('seen', {k: len(m.F) for k, m in G.items()})
     light = {k: thin(m, BUDGET[k][0] * a.detail) for k, m in G.items() if k != 'skin'}
     whole = pieces(dict(head=dict(skin=[skin])), look)['skin']; whole.quads = skin.faces; low = thin(whole, 0, 'UNSUBDIV'); near = cKDTree(G['skin'].P).query(low.P)[0] < .012; low = low.keep(near[low.F].any(1)); light['skin'] = low
     said('light', {k: len(m.F) for k, m in light.items()}, sum(len(m.F) for m in light.values()))
