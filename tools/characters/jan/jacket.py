@@ -157,7 +157,30 @@ def make(suit, pose, bodies):
     M = np.einsum("vb,bij->vij", p.weights, pose)
     p.points = up(np.einsum("vij,vj->vi", np.linalg.inv(M[:, :3, :3]), gl(hung) - M[:, :3, 3]))
     p.sleeve, p.along = sleeve, along[:, 0] / far
+    crown(p, suit)
     return p
+
+
+def crown(p, suit):
+    """A sleeve that is set in stands out round over the end of the shoulder, and the cloth is drawn in where it is sewn."""
+    n = p.normals()
+    for S, s in (("L", 1), ("R", -1)):
+        a, arm, flat = armhole(suit, S, s)
+        d = p.rest - a
+        off = (d - arm * 0.012) @ flat  # from the seam outwards along the sleeve
+        on = (p.rest[:, 0] * s > 0.09) & (p.rest[:, 2] > 1.24)
+        low = smooth((d[:, 2] + 0.09) / 0.07)  # none of it in the armpit
+        puff = 0.010 * smooth(off / 0.045) * smooth((0.160 - off) / 0.10) * (1 - 0.7 * np.clip(n[:, 2], 0, 1))
+        seam = -0.0035 * np.exp(-((off / 0.008) ** 2))
+        p.points += n * ((puff + seam) * low * on)[:, None]
+
+
+def armhole(suit, S, s):
+    """The plane in which the sleeve is sewn on: a place, the way of the arm, and the way out."""
+    a, b = suit.joint[f"{S}_UpperArm"], suit.joint[f"{S}_Forearm"]
+    arm = (b - a) / np.linalg.norm(b - a)
+    flat = arm * 0.75 + np.array([s, 0.0, 0.25])
+    return a, arm, flat / np.linalg.norm(flat)
 
 
 def clear(points, faces, bodies, where, gap=0.005):
@@ -302,13 +325,10 @@ def seams(p, suit):
         for _ in range(4):
             line[1:-1] = line[1:-1] * 0.5 + (line[2:] + line[:-2]) * 0.25
         up_ /= np.linalg.norm(up_, axis=1, keepdims=True)
-        return solid(name, ribbon(line + up_ * 0.0008, up_, 0.0065, 0.0034, 6), np.repeat(w, 6, 0), p.names)
+        return solid(name, ribbon(line + up_ * 0.0012, up_, 0.0078, 0.0046, 6), np.repeat(w, 6, 0), p.names)
 
     for S, s in (("L", 1), ("R", -1)):
-        a, b = suit.joint[f"{S}_UpperArm"], suit.joint[f"{S}_Forearm"]
-        arm = (b - a) / np.linalg.norm(b - a)
-        flat = arm * 0.75 + np.array([s, 0.0, 0.25])
-        flat /= np.linalg.norm(flat)
+        a, arm, flat = armhole(suit, S, s)
         e = np.cross(flat, [0, 1.0, 0])
         e /= np.linalg.norm(e)
         g = np.cross(flat, e)
@@ -443,9 +463,8 @@ def pieces(p, suit):
     sleeve = np.array([p.sleeve[f].mean() for f in p.faces])
     kind = np.zeros(len(mid), int)
     for S, s, k in (("L", 1, 1), ("R", -1, 2)):
-        a, b = suit.joint[f"{S}_UpperArm"], suit.joint[f"{S}_Forearm"]
-        arm = (b - a) / np.linalg.norm(b - a)
-        kind[((mid - a - arm * 0.012) @ (arm * 0.75 + np.array([s, 0.0, 0.25])) > 0) & (sleeve > 0.12) & (mid[:, 0] * s > 0)] = k
+        a, arm, flat = armhole(suit, S, s)
+        kind[((mid - a - arm * 0.012) @ flat > 0) & (sleeve > 0.12) & (mid[:, 0] * s > 0)] = k
     return kind
 
 

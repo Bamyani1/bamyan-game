@@ -536,8 +536,8 @@ export class Run {
       { hold: true },
     );
   }
-  /** Cutscene. Enter goes to the next line, holding it skips the rest. In Sangar its last picture stands for a second after the last word; `stand: 0` for a scene that runs straight on into play. */
-  async scene(beats: Beat[], o: { stand?: number } = {}) {
+  /** Cutscene. Enter goes to the next line, holding it skips the rest. In Sangar its last picture stands for a second after the last word; `stand: 0` for a scene that runs straight on into play. `cut`: the view does not glide back, for a last picture close to the ground. */
+  async scene(beats: Beat[], o: { stand?: number; cut?: boolean } = {}) {
     const g = this.g,
       cam = g.player.camera;
     this.skipAll = false;
@@ -560,7 +560,7 @@ export class Run {
         g.ui.letterbox(false);
         g.ui.hud(true);
         g.player.setControl(true);
-        cam.release();
+        cam.release({ cut: o.cut });
       },
       /* the keys go on after so many seconds; never while he plays */ pause = (secs: number, deaf = 0.3) => {
         let t = 0;
