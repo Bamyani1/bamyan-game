@@ -7,7 +7,7 @@ import type { Line } from '../../words';
 import { about, at, begin, chat, goal, head, later, near, night, on, show, soon } from './night';
 import { Below, GLADE, LAMP, MEN, Offer, OUTSIDE, STEP, TO_BANK, TO_NOOK, TO_WEST, Valley, Wash, YardRadio } from './open_place';
 import { PURPOSE } from './words';
-import { ALONE_SAY, BRIDGE, CALL, CAVES, GOAL, LABEL, PASSED, TEACH, TIP, YARD } from './open_words';
+import { ALONE_SAY, BRIDGE, CALL, CAVES, GOAL, HALT, LABEL, PASSED, TEACH, TIP, YARD } from './open_words';
 import { Neighbours, Son, spray } from './open_signs';
 import { Convoy } from './open_trucks';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
@@ -180,7 +180,8 @@ const VIEW = (y: number) => ({
   ease: 'linear' as const,
 });
 /** The middle of the main road beside the corner where he lies. */
-const ROADSIDE_X = -305;
+const ROADSIDE_X = -305,
+  /** east of it he stands in the open before the trucks */ ROAD_EDGE = -311.5;
 export const road: Step = {
   id: 'road',
   back: async (m) => {
@@ -219,6 +220,8 @@ export const road: Step = {
       shook = 0,
       there = false,
       gone = -1,
+      ahead = 0,
+      hit = 0,
       down = 0;
     /* down in truth, not only on the way */ m.teach('crouch', TEACH.down, {
       when: () => there,
@@ -241,7 +244,7 @@ export const road: Step = {
         halted = true;
         void line.stop().catch(() => {});
       }
-      if (there && !line.stands && past !== gone) goal(m, [GOAL.trucks[0], PASSED((gone = past), n.column.length), GOAL.trucks[2]]);
+      if (there && !ahead && !line.stands && past !== gone) goal(m, [GOAL.trucks[0], PASSED((gone = past), n.column.length), GOAL.trucks[2]]);
       if (v) far.set({ pos: v.position, vol: Math.min(0.7, t * 0.2) });
       /* the sound of one passing is loudest 2.6 s after it began */ for (const q of n.column)
         if (!came.has(q.id) && (NOOK.z - q.position.z) / 9 < 2.6) {
@@ -254,6 +257,20 @@ export const road: Step = {
         if (d < 34) P.camera.shake(0.05 * (1 - d / 34) + 0.008, 0.3);
       }
       if (line.stands) gone = -1;
+      /* out on the road before them, or beyond it: they see him from the trucks */ const last = n.column.at(-1),
+        open = P.position.x > ROAD_EDGE && !!last && last.position.z < NOOK.z + 16 && P.state === 'foot';
+      if (open && !ahead) {
+        m.warn(HALT.road);
+        goal(m, GOAL.off);
+        gone = -1;
+      }
+      ahead = open ? ahead + dt : 0;
+      if (ahead > ALONE.warn / 2 && (hit -= dt) <= 0 && v) {
+        hit = ALONE.every;
+        n.eyes.raise();
+        g.audio.play('gun_auto', { pos: v.position });
+        P.damage(ALONE.takes, v.position);
+      }
       return t > 75 || (!line.stands && (!halted || line.done) && t > 6 && n.column.every((v) => v.position.z > NOOK.z + 16));
     });
     D.heel();

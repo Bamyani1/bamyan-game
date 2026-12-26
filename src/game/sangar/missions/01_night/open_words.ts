@@ -26,6 +26,7 @@ export const HALT = {
   saw: ['A soldier', 'I saw something.', '', 1.9],
   village: ['The driver', 'You saw a village. Get in.', '', 2.4],
   inside: [N, 'Somebody is in there.', '', 2],
+  road: ['A soldier', 'Somebody on the road!', ''] as Said,
   there: ['A soldier', 'There! By the wall!', ''] as Said,
 } satisfies Record<string, Line | Said>;
 export const BRIDGE = {
@@ -57,6 +58,7 @@ export const GOAL = {
     [N, "Get down behind the corner. They mustn't see us."],
   ],
   still: [["Don't move"], ['A soldier is searching the wall with his light. Stay down until they drive on']],
+  off: [['Get off the road!'], ['They can see you. Back behind the corner of the house']],
   road: [
     ['Go to the river near the west bridge'],
     [`Cross the main road and go behind the big house. Follow ${WOLF.name}`],
