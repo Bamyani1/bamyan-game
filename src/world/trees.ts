@@ -105,7 +105,7 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        `#include <common>\n${WIND}\nuniform vec2 uCast; uniform vec3 uLight; attribute vec2 aCrown; varying float vDist; varying vec2 vTree; varying vec4 vIn; flat varying vec3 vL; flat varying vec2 vC; flat varying float vH0;`,
+        `#include <common>\n${WIND}\nuniform vec2 uCast; uniform vec3 uLight; uniform vec4 uFade; attribute vec2 aCrown; varying float vDist; varying vec2 vTree; varying vec4 vIn; flat varying vec3 vL; flat varying vec2 vC; flat varying float vH0;`,
       )
       .replace(
         '#include <begin_vertex>',
@@ -113,6 +113,7 @@ function meshMaterial(src: THREE.MeshStandardMaterial, shared: Shared, fade: THR
       vTree = vec2(position.y, 0.); vIn = vec4(position, 0.); vC = aCrown; vL = vec3(0., 1., 0.); vH0 = 0.;
       #ifdef USE_INSTANCING
       { vec3 root = (modelMatrix * instanceMatrix[3]).xyz; vH0 = fract(sin(dot(floor(root.xz * 4.), vec2(12.9898, 78.233))) * 43758.5453); vDist = distance(uEye.xz, root.xz); mat3 iM = mat3(instanceMatrix); vL = uLight * iM / vec3(dot(iM[0], iM[0]), dot(iM[1], iM[1]), dot(iM[2], iM[2])); { float h = .5 + .42 * sin(position.x * 2.3 + position.y * 1.9 + 1.5 * sin(position.z * 2.1)); vIn.w = smoothstep(h - .08, h + .08, (vDist - uCast.x) / (uCast.y - uCast.x)); } /* lump by lump: half of each kind of shade would be no shade */ vec2 w = sway(root, position.y); w += sin(uTime * 6. + position.x * 5. + position.y * 4. + root.x) * .012 * min(1., length(position.xz)); transformed += vec3(w.x, 0., w.y) * iM / dot(iM[0], iM[0]); float tq = dot(position, vec3(23., 17., 29.)); vTree.y = sin(uTime * (6. + 3. * fract(tq)) + tq * 3. + root.x) * min(.3, .09 + .14 * length(uWind)); }
+      if (vDist < uFade.x || vDist > uFade.w) transformed = vec3(0.); /* another version stands here: no dots */
       #else
       vDist = 0.;
       #endif`,
@@ -478,7 +479,7 @@ function farRows(g: Game, n: number, get: (i: number) => FarTree) {
       m.renderOrder = LAST;
       m.receiveShadow = true;
       m.visible = n > 0;
-      g.engine.view.divide(m, near, false);
+      g.engine.view.divide(m, near, false, () => g.engine.uniforms.gSeason.value.y < 0.01); /* bare crowns let through what is behind them */
       return m;
     },
   };

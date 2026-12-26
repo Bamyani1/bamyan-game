@@ -9,7 +9,9 @@ const ROOT = path.resolve(import.meta.dirname, '../..'),
   opt = (k, d) => (av.includes('--' + k) ? av[av.indexOf('--' + k) + 1] : d),
   n = /^\d+$/.test(av[0]) ? +av[0] : 20,
   slow = +opt('slow', 0.25),
-  rows = opt('rows', '1.25;2').split(';').map((r) => r.split(',').map(Number));
+  rows = opt('rows', '1.25;2')
+    .split(';')
+    .map((r) => r.split(',').map(Number));
 const srv = await createServer({
   root: ROOT,
   logLevel: 'error',

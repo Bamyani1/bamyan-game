@@ -1,4 +1,4 @@
-/** Ways to do the ground's work with less of it: [name, [what stands there, what would stand there], ...]. Each must look the same. */
+/** What stood in the ground's shader before: [name, [before, now], ...]. */
 export const TERRAIN = [
   [
     'one size of look-up for the plot edges',
@@ -7,13 +7,6 @@ export const TERRAIN = [
     ['textureGrad(tE,ue-tx.xy,gx,gy)', 'textureLod(tE,ue-tx.xy,lod)'],
     ['textureGrad(tE,ue+tx.yx,gx,gy)', 'textureLod(tE,ue+tx.yx,lod)'],
     ['textureGrad(tE,ue-tx.yx,gx,gy)', 'textureLod(tE,ue-tx.yx,lod)'],
-  ],
-  [
-    'no lakes where there are none',
-    ['float lk=step(12000.,vWp.z);', 'const float lk=0.;'],
-    ['if(gCrust>.01)', 'if(false)'],
-    ['if(gFilm>.01)', 'if(false)'],
-    ['if(gFilm>.02&&dist<120.)', 'if(false)'],
   ],
   [
     'no noise that is multiplied by nothing',
@@ -39,20 +32,5 @@ export const TERRAIN = [
     ['+out_*(ns(vWp.xz*.0009+7.)-.5)*130.;', '+(out_>0.?out_*(ns(vWp.xz*.0009+7.)-.5)*130.:0.);'],
     ['mix(1.,.35+.95*smoothstep(.3,.7,ns(vWp.xz*.0017+30.)),out_)', '(out_>0.?mix(1.,.35+.95*smoothstep(.3,.7,ns(vWp.xz*.0017+30.)),out_):1.)'],
     ['*smoothstep(.02,.06,slope)*(1.-rock); dd.xy+=', '*smoothstep(.02,.06,slope)*(1.-rock); if(ter!=0.) dd.xy+='],
-  ],
-  [
-    'pictures in half numbers',
-    [
-      'inout vec4 c, inout vec4 n, inout float tw){ if(w<.02) return; float t=uTile[i]; vec2 q=p*t; vec4 b=',
-      'inout mediump vec4 c, inout mediump vec4 n, inout mediump float tw){ if(w<.02) return; float t=uTile[i]; vec2 q=p*t; mediump vec4 b=',
-    ],
-    ['vec4 k=mix(a,b,.28+.5*far); vec4 m=', 'mediump vec4 k=mix(a,b,.28+.5*far); mediump vec4 m='],
-  ],
-  [
-    'noise in one bilinear look',
-    [
-      'f*=f*(3.-2.*f); vec4 v=texelFetch(tNor,ivec3((ivec2(i)&NS1)+ivec2(512,0),L),0); vec2 m=mix(v.xz,v.yw,f.x); return mix(m.x,m.y,f.y); }',
-      'f*=f*(3.-2.*f); vec4 v=texelFetch(tNor,ivec3((ivec2(i)&NS1)+ivec2(512,0),L),0); return dot(v,vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y)); }',
-    ],
   ],
 ];

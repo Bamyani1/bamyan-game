@@ -47,7 +47,7 @@ try {
     }, cam);
     await p.waitForTimeout(6000);
     for (const name of names) {
-      const r = await p.evaluate(measure, [name, rounds, name === 'terrain' ? TERRAIN : [], only]);
+      const r = await p.evaluate(measure, [name, rounds, TERRAIN, only]);
       console.log(`\n${place}, ${name}: ${r.full.toFixed(1)} ms a whole picture, ${r.lamps} lamps. Saved`);
       for (const [k, v] of Object.entries(r.out).sort((a, b) => b[1] - a[1])) console.log(`  ${v.toFixed(2).padStart(6)} ms  ${k}`);
     }
@@ -69,7 +69,7 @@ async function measure([name, rounds, ways, only]) {
     list = [];
   const all = name.startsWith('in:') && S.children.find((o) => (o.name || o.children[0]?.name) === name.slice(3));
   (all || S).traverse((o) => o.isMesh && (all || o.name === name) && !Array.isArray(o.material) && list.push([o, o.material]));
-  const mats = [...new Set(list.map(([, m]) => m))].filter((m) => m.isMeshStandardMaterial),
+  const mats = [...new Set(list.map(([, m]) => m))].filter((m) => m.isMeshStandardMaterial || (all && m.isMeshBasicMaterial)),
     nap = (ms) => new Promise((r) => setTimeout(r, ms)),
     time = (k = 8) => {
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -78,7 +78,7 @@ async function measure([name, rounds, ways, only]) {
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       return (performance.now() - a) / k;
     },
-    other = (key, edit, less = []) => {
+    other = (key, edit, less = [], shape = (s) => s) => {
       const made = new Map(
         mats.map((m) => {
           const notes = m.userData;
@@ -92,6 +92,7 @@ async function measure([name, rounds, ways, only]) {
             m.onBeforeCompile(s, r);
             const was = s.fragmentShader;
             s.fragmentShader = edit(was);
+            s.vertexShader = shape(s.vertexShader);
             if (!less.length && was === s.fragmentShader && name === 'terrain') console.error('nothing changed:', key);
           };
           c.customProgramCacheKey = () => m.customProgramCacheKey() + key;
@@ -160,16 +161,17 @@ async function measure([name, rounds, ways, only]) {
     T['all pebbles'] = other('pebble', fn('vec4 pebble(vec2 p, float dens){', ' return vec4(0.);'));
     T.gullies = other('hill', off('if(hill>.01)'));
     T['edges of the plots'] = other('edge', off('if(A.r>.29)'));
-    const way = (edits) => (s) => {
-      for (const [a, b] of edits) {
-        const real = (t) => t.replaceAll('NS1', (s.match(/ivec2\(i\)&(\d+)/) ?? [])[1]);
-        if (!s.includes(real(a))) console.error('not there:', a.slice(0, 80));
-        s = s.replace(real(a), () => real(b));
-      }
-      return s;
-    };
-    for (const [k, ...edits] of ways) T['WAY ' + k] = other(k, way(edits));
-    T['WAY all of them'] = other('ways', way(ways.flatMap(([, ...e]) => e)));
+    const was = ways.map(([k, ...e]) => [k, e.map(([x, y]) => [y, x]).reverse()]),
+      way = (edits) => (s) => {
+        for (const [a, b] of edits.filter(([a]) => a)) {
+          if (!s.includes(a)) console.error('not there:', a.slice(0, 80));
+          s = s.replace(a, () => b);
+        }
+        return s;
+      };
+    for (const [k, e] of was) T['BEFORE ' + k] = other(k, way(e));
+    T['BEFORE with the lakes'] = other('lakes', same, ['+LAKES']);
+    T['BEFORE all'] = other('before', way(was.flatMap(([, e]) => e)), ['+LAKES']);
     const at = mats[0].userData.maps,
       x = gl.getExtension('EXT_texture_filter_anisotropic'),
       slant = (k) => () => {
@@ -181,6 +183,11 @@ async function measure([name, rounds, ways, only]) {
         e.renderer.resetState();
       };
     for (const k of [1, 2, 4]) T[`slant filter ${k} instead of 8`] = [slant(k), slant(8)];
+  }
+  if (name === 'in:trees') {
+    const v = e.view;
+    T['BEFORE far trees in no order'] = [() => (v.anyOrder = true), () => (v.anyOrder = false)];
+    T['BEFORE faded trees drawn'] = other('faded', same, ['+OLD'], (s) => s.replace('if (vDist < uFade.x || vDist > uFade.w) transformed = vec3(0.);', ''));
   }
   for (const k in T) if (!k.match(only)) delete T[k];
   g.paused = true;

@@ -59,7 +59,8 @@ function ears() {
     const base = m.ctx.currentTime,
       calls = [],
       r = (n) => +n.toFixed(3),
-      flat = (a) => a.map((v) => (typeof v === 'number' ? (Number.isFinite(v) ? r(v) : 1e4) : v?.pos ? { ...v, pos: ['x', 'y', 'z'].map((k) => r(v.pos[k])) } : v));
+      flat = (a) =>
+        a.map((v) => (typeof v === 'number' ? (Number.isFinite(v) ? r(v) : 1e4) : v?.pos ? { ...v, pos: ['x', 'y', 'z'].map((k) => r(v.pos[k])) } : v));
     Object.defineProperty(m.ctx, 'currentTime', { get: () => base + now() });
     Object.defineProperty(m.ctx, 'state', { get: () => 'running' });
     let deep = 0,
