@@ -95,7 +95,7 @@ const street = (lost, least) => async (t) => {
 export const jobs = {
   ...river,
   ...rude, ...rifle(bots),
-  'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.12, 8), 'lamp-s01_night': lane('lamp', 0.25, 8), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 2),
+  'round-s01_night': lane('round'), 'fists-s01_night': lane('fists', 0.12, 8), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.12, 8), 'lamp-s01_night': lane('lamp', 0.25, 8), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 2),
   'patrol-s01_night': street(0, 0.33), 'again-patrol-s01_night': street(2, 0.8),
   /** After a fall he walks with the recorded steps again: once he is up after the blow at the door, and after he was beaten. */
   'steps-s01_night': async (t) => {
