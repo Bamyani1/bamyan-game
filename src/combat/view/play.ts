@@ -752,7 +752,7 @@ export class Play {
     else if (q.id !== 'double') s.shell(w);
     A?.play('shot', 0.03);
     A?.shot(this.more);
-    this.rack = !!A?.view.cut.bolt;
+    /* an empty gun without more rounds is only put away */ this.rack = !!A?.view.cut.bolt && w.rounds + w.spare > 0;
     const K = q.kick,
       L = K.path,
       i = this.more,

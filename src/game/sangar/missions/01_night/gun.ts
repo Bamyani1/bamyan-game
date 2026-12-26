@@ -19,6 +19,7 @@ export function arm(m: Run) {
   let worn = false,
     empty = false,
     asked = 0,
+    at = BACK,
     o: THREE.Object3D | null = null;
   void gunModel(g, 'enfield').then((q) => g.engine.adopt((o = q.o)));
   r.drop = () => {
@@ -29,9 +30,16 @@ export function arm(m: Run) {
   m.data.rifle = r;
   m.after(() => r.drop());
   r.take({ back: true, rounds: 3, spare: 0 });
-  const shelve = () => {
+  const hang = () => {
+    if (!P.rig || !o) return;
+    if (o.parent !== P.root) P.root.add(o);
+    P.rig.inHand(o, 'Spine2', at);
+  };
+  /** In the same picture and place, so that nobody sees the change. */ const shelve = () => {
+    at = guns.own[0]?.held.worn ?? BACK;
     drop();
     worn = true;
+    hang();
   };
   /** He hangs it on his back himself first; out of the guns it goes when his hands are free. */
   const spend = () => {
@@ -42,11 +50,8 @@ export function arm(m: Run) {
   };
   m.each((dt) => {
     if (gun(m) !== r) return;
-    if (worn) {
-      if (!P.rig || !o) return;
-      if (o.parent !== P.root) P.root.add(o);
-      P.rig.inHand(o, 'Spine2', BACK);
-    } else if (r.out && guns.own.length) {
+    if (worn) hang();
+    else if (r.out && guns.own.length) {
       if (empty) {
         if (!guns.now) shelve();
         return;

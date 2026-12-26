@@ -207,7 +207,7 @@ export class Hero implements PlayerApi {
     r.setMaterial((m) => {
       let c = own.get(m);
       if (!c) {
-        c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 });
+        c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5, glove: /_body/.test(m.name) });
         own.set(m, c);
       }
       return c;
