@@ -87,7 +87,7 @@ export class Shooter implements Cross {
   swap = 0;
   cool = 0;
   hot = 0;
-  private burst = 0;
+  burst = 0;
   buffer = 0;
   bloom = 0;
   shots = 0;
@@ -148,7 +148,7 @@ export class Shooter implements Cross {
         m = await gunModel(this.g, id);
       w = {
         gun,
-        held: new Held(gun, m, (s) => !next.on && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
+        held: new Held(gun, m, (s) => (!next.on || !this.play!.arms || id !== 'ak') && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
         rounds: o.rounds ?? gun.mag,
         spare: o.spare ?? gun.spare,
       };
@@ -161,13 +161,13 @@ export class Shooter implements Cross {
     }
     this.hook();
     if (next.on) {
-      if (o.draw) this.draw(w);
+      if (o.draw !== false) this.draw(w);
     } else if (o.draw !== false || (!this.now && !this.next)) this.draw(w);
     return w;
   }
   /** Takes this one into his hands; null: all of them on his back. */
   draw(w: Own | null) {
-    if (next.on) return this.play!.draw(!!w);
+    if (next.on) return this.play!.take(w);
     if (w === this.now && !this.swap) return;
     this.next = w;
     this.cancel();
@@ -245,6 +245,15 @@ export class Shooter implements Cross {
     S.oneHand(on && !!this.now);
     if (!on) S.aims = false;
     return on;
+  }
+  /** Head and waistcoat go while the view is in his eyes; without `hands` the arms too. */
+  strip(r: Rig, on: boolean, hands: boolean) {
+    if (on === !!this.bared && (!on || (this.bared === r && hands !== this.bareHands))) return;
+    this.unbare();
+    if (!on) return;
+    bare(r, true, hands);
+    this.bared = r;
+    this.bareHands = !hands;
   }
   private unbare() {
     if (this.bared) {
@@ -512,14 +521,7 @@ export class Shooter implements Cross {
     /* his head goes when the view is about to enter it, never while one still sees him from outside */ const seen =
         !!c.eye && (own || c.into(c.eye, _a).distanceTo(this.world) < 0.24),
       glassy = this.glass > 0.45;
-    if (seen !== !!this.bared || (seen && (this.bared !== r || glassy !== this.bareHands))) {
-      this.unbare();
-      if (seen) {
-        bare(r, true, !glassy);
-        this.bared = r;
-        this.bareHands = glassy;
-      }
-    }
+    this.strip(r, seen, !glassy);
     H.o.visible = !glassy && !(c.tight && !seen);
     // how he goes with it
     P.aimYaw = (up || throws) && !ride ? yaw : null;
@@ -789,7 +791,7 @@ export class Shooter implements Cross {
       q.kind,
     );
   }
-  private finish = false;
+  finish = false;
   /** how often he has loaded, for whoever teaches it */ loads = 0;
   /** seconds he has aimed */ aimed = 0;
   reload(w = this.now) {

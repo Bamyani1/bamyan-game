@@ -225,7 +225,7 @@ export class Camera implements CameraRig {
     return R?.kind ? Math.min(R.w, R.d) : 0;
   }
   get first() {
-    if (next.on && !this.wasV && this.mode === 'follow') return this.own.k >= 1;
+    if (next.on && !this.wasV && this.mode === 'follow') return this.own.k >= 1 && !link.gun.body;
     return this.mode === 'photo' || (this.mode === 'follow' && this.view === 2 && !this.eye);
   }
   /** Free metres behind the shoulder. */ get room3() {
@@ -956,7 +956,8 @@ export class Camera implements CameraRig {
   /** True when the camera sits so close that the hero would fill the screen. */
   /** Work looks out of his own eyes for a while. */ eyes = false;
   get tight() {
-    if (next.on && !this.wasV && this.mode === 'follow') return this.eyes || this.near < (this.own.k > 0 ? 0.5 : 0.62);
+    if (next.on && !this.wasV && this.mode === 'follow')
+      return this.eyes || (link.gun.body && this.own.k > 0) ? this.eyes : this.near < (this.own.k > 0 ? 0.5 : 0.62);
     return this.eyes || (this.mode === 'follow' && this.view !== 2 && this.dist < 0.75 && !(this.eye && this.eye.k > 0.3));
   }
   private look(yaw: number, pitch: number) {
