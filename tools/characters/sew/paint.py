@@ -307,6 +307,6 @@ def paint(garment, s, scans, shade):
     c *= 1 - grime[:, None] * np.array([0.52, 0.60, 0.70])
     dust = np.clip(0.95 * low * (0.35 + 0.95 * noise(s.p, 0.07, 53)) + 0.20 * up * noise(s.p, 0.09, 54) + 0.07 * noise(s.p, 0.14, 55), 0, 0.8)
     if garment == "vest":
-        dust = dust * 0.8 + 0.05
+        c, dust = c * 0.72, dust * 0.6 + 0.03
     c = c * (1 - dust[:, None]) + DUST * 0.82 * dust[:, None]
     return np.clip(c * (0.52 + 0.48 * shade[:, None] ** np.array([1.0, 1.1, 1.2])), 0.002, 0.9)
