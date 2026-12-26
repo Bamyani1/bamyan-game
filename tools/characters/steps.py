@@ -44,6 +44,15 @@ def posture(sk, R, hip, lean, lift):
     hip[:, 1] += lift * w
     for s in 'LR': solve(sk, R, hip, s, feet[s])
 
+def arms(sk, R, hip):
+    """The runner of Bath carries his elbows far out and his hands high: they come closer to the body and open a little, with the swing left as it is."""
+    X = sk.fk(R, hip); yaw = root(sk, R, hip)[1]; unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True); turn = lambda axis, a: q2m(np.concatenate([axis * np.sin(a / 2)[:, None], np.cos(a / 2)[:, None]], 1)); less = lambda a, free, k: np.where(a > free, (a - free) * k, 0)
+    for s, o in (('L', 1), ('R', -1)):
+        arm, fore, hand = (I[f'{s}_{n}'] for n in ('UpperArm', 'Forearm', 'Hand')); side = np.stack([np.cos(yaw), 0 * yaw, -np.sin(yaw)], 1) * o; u = unit(X[:, fore] - X[:, arm]); out = np.arcsin(np.clip((u * side).sum(1), -1, 1)); T = turn(unit(np.cross(side, u)), less(out, 0.17, 0.55))
+        for b in (arm, fore, hand): R[:, b] = T @ R[:, b]
+        u = np.einsum('fij,fj->fi', T, u); f = np.einsum('fij,fj->fi', T, unit(X[:, hand] - X[:, fore])); T = turn(unit(np.cross(f, u)), less(np.arccos(np.clip((u * f).sum(1), -1, 1)), 1.45, 0.4))
+        for b in (fore, hand): R[:, b] = T @ R[:, b]
+
 def bend(R, hip, rate):
     """A straight run led round a curve, `rate` radians a second: he turns a little with every moment and leans into it as his speed asks for."""
     n = len(R); a = np.minimum(1, np.arange(n) / 15) * rate / FPS; yaw = np.cumsum(a); d = np.diff(hip, axis=0, prepend=hip[:1]); T = rot('y', yaw); d = np.einsum('fij,fj->fi', T, d * [1, 0, 1]); v = np.linalg.norm(gaussian_filter1d(d, 6, axis=0), axis=1) * FPS
@@ -89,6 +98,7 @@ def gather(takes, at=0):
         late = 0
         if read in ('bath', 'sprint'): late = a; x, y = int(a * FPS), int(b * FPS); R, hip = R[x:y], hip[x:y]; a, b = 0, None   # minutes of running: only the piece that is asked for
         look_up(sk, R)
+        if read in ('bath', 'sprint'): arms(sk, R, hip)
         if times > 1: R, hip = loop(R, hip, times)
         if curve: R, hip = bend(R, hip, curve); n = f'{n}_curve{curve:g}'
         fix = next((POSTURE[k] for k in POSTURE if n.startswith(k)), None)
