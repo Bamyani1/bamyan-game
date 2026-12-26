@@ -2,11 +2,9 @@ import * as THREE from 'three';
 import { shadePass } from './shade';
 import { CSM } from 'three/examples/jsm/csm/CSM.js';
 import {
-  EffectComposer,
   RenderPass,
   EffectPass,
   ShaderPass,
-  BloomEffect,
   SMAAEffect,
   ToneMappingEffect,
   ToneMappingMode,
@@ -16,10 +14,12 @@ import {
   BlendFunction,
   SMAAPreset,
 } from 'postprocessing';
-import { N8AOPostPass } from 'n8ao';
 import { PROBE_GLSL } from './post/probes';
 import { next } from './next';
 import { Focus } from './post/focus';
+import { Chain } from './post/chain';
+import { Glow } from './post/glow';
+import { ContactShade } from './post/shade';
 import { Upscale } from './post/upscale';
 import { Chip } from './chip';
 import type { Settings } from './types';
@@ -261,9 +261,9 @@ export class Engine {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(60, 1, 0.2, 26000);
   csm: CSM;
-  composer!: EffectComposer;
+  composer!: Chain;
   grade = new Grade();
-  bloom!: BloomEffect;
+  bloom!: Glow;
   ao: any;
   /** Shared by every adopted material; declare the ones you need in your onBeforeCompile code. gSunDir and gFogSun are already declared when fog is on. */
   uniforms = {
@@ -405,11 +405,11 @@ export class Engine {
   private build() {
     const q = Q[this.settings.quality];
     this.composer?.dispose();
-    this.composer = new EffectComposer(this.renderer, { frameBufferType: THREE.HalfFloatType, multisampling: q.msaa, stencilBuffer: false });
+    this.composer = new Chain(this.renderer, q.msaa);
     const c = this.composer;
     c.addPass(new RenderPass(this.scene, this.camera));
     if (q.ao) {
-      this.ao = new N8AOPostPass(this.scene, this.camera, innerWidth, innerHeight);
+      this.ao = new ContactShade(this.scene, this.camera);
       Object.assign(this.ao.configuration, {
         aoRadius: 2.2,
         distanceFalloff: 1.0,
@@ -448,8 +448,8 @@ export class Engine {
           'inputBuffer',
         ),
       );
-    this.focus = new Focus(c, this.camera, (c as unknown as { passes: Pass[] }).passes.length);
-    this.bloom = new BloomEffect({
+    this.focus = new Focus(c, this.camera, c.passes.length);
+    this.bloom = new Glow({
       intensity: 0.55,
       luminanceThreshold: 1.6,
       luminanceSmoothing: 0.6,
@@ -460,7 +460,7 @@ export class Engine {
     });
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
     const vig = new VignetteEffect({ darkness: 0.36, offset: 0.32 });
-    c.addPass(new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig));
+    c.addPass((c.shown = new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)));
     c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
     c.addPass((this.up = new Upscale()));
   }
@@ -559,20 +559,12 @@ export class Engine {
     this.up.sharp = 0.4 + 0.87 * (1 - this.scale);
     const w = innerWidth,
       h = innerHeight,
-      c = this.composer as unknown as {
-        inputBuffer: THREE.WebGLRenderTarget;
-        outputBuffer: THREE.WebGLRenderTarget;
-        /** copy of the depth, for contact shade and blur */ depthRenderTarget: THREE.WebGLRenderTarget | null;
-        passes: Pass[];
-      },
+      c = this.composer,
       k = Math.max(0.5, Math.min(devicePixelRatio, Math.sqrt(Q[this.settings.quality].px / (w * h))) * this.scale),
       W = Math.round(w * k),
       H = Math.round(h * k);
     if (c.inputBuffer.width === W && c.inputBuffer.height === H) return;
-    c.inputBuffer.setSize(W, H);
-    c.outputBuffer.setSize(W, H);
-    c.depthRenderTarget?.setSize(W, H);
-    for (const p of c.passes) p.setSize(W, H);
+    c.setSize(W, H);
   }
   /** the script needs most of the time between two pictures: work that can wait should take less of it */ get tight() {
     return this.mean[1] > 0.0095;
@@ -581,7 +573,7 @@ export class Engine {
     return this.target.height;
   }
   /** where the world is drawn before it goes to the screen */ get target() {
-    return (this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget }).inputBuffer;
+    return this.composer.inputBuffer;
   }
   setSun(dir: THREE.Vector3, col: THREE.Color, I: number) {
     this.csm.lightDirection.copy(dir).negate();

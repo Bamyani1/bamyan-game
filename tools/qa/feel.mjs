@@ -717,8 +717,13 @@ function costs(inside) {
     'shadow maps': [() => (sm.autoUpdate = false), () => (sm.autoUpdate = true)],
     'contact shade': [() => (e.ao.enabled = false), () => (e.ao.enabled = true)],
   };
-  const kind = (o) =>
-      /^npc/.test(o.name) || o.name === 'throng' ? 'people' : /^veh/.test(o.name) ? 'cars' : o.name.replace(/[ :_]?-?\d+/g, '') || 'things without a name',
+  const named = (o) => {
+      let n = o.name;
+      o.traverse((q) => (n ||= q.name || [q.material].flat()[0]?.name || ''));
+      return n;
+    },
+    kind = (o) =>
+      /^npc/.test(o.name) || o.name === 'throng' ? 'people' : /^veh/.test(o.name) ? 'cars' : named(o).replace(/[ :_]?-?\d+/g, '') || 'things without a name',
     kinds = {};
   for (const o of S.children) if (o.visible && !o.isLight && !o.isCamera) (kinds[kind(o)] ??= []).push(o);
   for (const [k, l] of Object.entries(kinds)) T['without ' + k] = hide(l);
