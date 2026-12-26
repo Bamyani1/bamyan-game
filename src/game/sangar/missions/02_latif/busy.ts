@@ -117,6 +117,7 @@ export async function gives(m: Run, o: THREE.Object3D, to: Person, how: Held) {
   m.g.scene.add(o);
   o.matrixAutoUpdate = true;
 }
+const HANGS = V(-0.42, -0.9, 0.05).normalize();
 /** The hands of somebody in a story: they go to a thing, carry it from place to place, or keep it. Rough until the new movements are in. */
 export class Busy {
   private hands = new Hands();
@@ -131,6 +132,7 @@ export class Busy {
   } | null = null;
   /** how far it is lifted to his eyes, and how deep he bends his knees, 0..1 */ lift = 0;
   low = 0;
+  /** the elbow of the right arm hangs: a glass at the mouth */ drinks = false;
   private bent = false;
   /** he keeps upright and reaches only as far as his arms go */ set upright(on: boolean) {
     this.hands.upright = on;
@@ -147,6 +149,7 @@ export class Busy {
     this.bent = this.low > 0;
     this.at.forEach((q, i) => q && this.hands.world(i, q.at(), { f: q.f, grip: q.grip, quick: 14 }));
     this.hands.apply(r, dt);
+    if (this.drinks) r.palms[1].elbow = HANGS;
     this.keeps.forEach((o, i) => {
       if (!o?.parent) return;
       r.palm(i, o.position);
