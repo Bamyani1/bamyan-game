@@ -122,7 +122,12 @@ const DOORS: [number, number][] = [
   [170, -221],
 ];
 /** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute. */
-const ROAD: Partial<Rules> = { hunt: 28, miss: 6, most: 3, hit: 3.6, react: 0.6, gap: 0.5, harm: 0.6, giveUp: false },
+const ROAD: Partial<Rules> = { hunt: 28, miss: 6, most: 3, hit: 3.6, react: 0.6, giveUp: false },
+  /** the longer he stays in their eyes the surer they are, from so many seconds on: whoever gets behind a wall at once is only grazed */ HEAT: [number, Partial<Rules>][] = [
+    [0, { harm: 0.25, gap: 0.8 }],
+    [3, { harm: 0.55, gap: 0.5 }],
+    [6, { harm: 0.95, gap: 0.35 }],
+  ],
   /** metres within which everybody hears an alarm */ HEARD = 85,
   /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
 /** One night in the bazaar: all that sounds, shines and shoots, from the first step to the last. */
@@ -151,7 +156,8 @@ export class Night {
   /** what found him last, and who hit him last */ how: 'light' | 'man' | null = null;
   struck: 'truck' | 'man' | null = null;
   private howT = -99;
-  private rules: Partial<Rules> = { ...ROAD };
+  private rules: Partial<Rules> = { ...ROAD, ...HEAT[0][1] };
+  private heat = { t: 0, i: 0 };
   /** men who have nothing to do until somebody calls */ idle = new Set<Man>();
   private stood: { q: Man; till: number }[] = [];
   /** where he was set down; null: he has set off */ private from: { x: number; z: number } | null = { x: 1e9, z: 0 };
@@ -523,6 +529,16 @@ export class Night {
       return false;
     });
   }
+  private warm(dt: number) {
+    const h = this.heat;
+    if (this.fight) return;
+    h.t = this.squad.angry && this.squad.alive.some((q) => q.sees) ? Math.min(9, h.t + dt) : Math.max(0, h.t - dt);
+    const i = HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0);
+    if (i === h.i) return;
+    h.i = i;
+    Object.assign(this.rules, HEAT[i][1]);
+    this.squad.rule();
+  }
   private mark() {
     const k = this.keep,
       step = this.m.check;
@@ -632,6 +648,7 @@ export class Night {
     this.settle();
     this.loose();
     this.peace();
+    this.warm(dt);
     this.shake(g.time);
     if (!scene) this.time += dt;
     this.keep.t = this.time;
