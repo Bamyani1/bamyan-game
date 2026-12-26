@@ -544,6 +544,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/plane_in.m4a",
+  "title": "PLANE_CESSNA152_TAKEOFF_FLIGHT.wav",
+  "author": "keng-wai-chane-chick-te",
+  "link": "https://freesound.org/s/444354/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/power_off.m4a",
   "title": "Switch.Big.Power.wav",
   "author": "jessepash",
@@ -588,6 +596,70 @@
   "title": "switch big breaker metal click on, off.flac",
   "author": "kyles",
   "link": "https://freesound.org/s/451933/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_off.m4a",
+  "title": "End radio transmission",
+  "author": "ReadeOnly",
+  "link": "https://freesound.org/s/47646/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_off.m4a",
+  "title": "Radio Sign Off / Squelch",
+  "author": "JovianSounds",
+  "link": "https://freesound.org/s/524205/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_off.m4a",
+  "title": "Walkie Talkie Beep",
+  "author": "SoundBiterSFX",
+  "link": "https://freesound.org/s/732209/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_off.m4a",
+  "title": "Walkie-talkie end of transmission",
+  "author": "LukaCafuka",
+  "link": "https://freesound.org/s/760245/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_on.m4a",
+  "title": "End radio transmission",
+  "author": "ReadeOnly",
+  "link": "https://freesound.org/s/47646/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_on.m4a",
+  "title": "Radio Sign Off / Squelch",
+  "author": "JovianSounds",
+  "link": "https://freesound.org/s/524205/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_on.m4a",
+  "title": "Walkie Talkie Beep",
+  "author": "SoundBiterSFX",
+  "link": "https://freesound.org/s/732209/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_on.m4a",
+  "title": "Walkie-talkie end of transmission",
+  "author": "LukaCafuka",
+  "link": "https://freesound.org/s/760245/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -892,6 +964,22 @@
   "title": "R03-19-Old Auto Tire Skid.wav",
   "author": "craigsmith",
   "link": "https://freesound.org/s/481668/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/skid_dirt.m4a",
+  "title": "CAR_TYRES_SLIDING_ON_DIRT_2",
+  "author": "TomaszBuga",
+  "link": "https://freesound.org/s/728817/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/skid_dirt.m4a",
+  "title": "auto car or van stop brake skid gravel short.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637161/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },

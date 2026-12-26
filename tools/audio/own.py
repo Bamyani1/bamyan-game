@@ -185,8 +185,6 @@ def own_step_roof(): S = [t for t, _ in spots('dirt1', .5, 24, 9, .24, 120, 9000
 # ---------- radio, car, lamp ----------
 def click(t, r, g=1.0): return bit('metclik', t, .06, 500, 12000, r, g, a=.0005, b=.045)
 MC = lambda c: [t for t, _ in spots('metclik', .3, 23, c, .25, 500, 9000, .06)]
-def radio_on(): M = MC(6); put('radio_on', [stack((0, click(M[i], 1.1)), (.03, bit('stat', t, .22, 450, 3600, g=.42, a=.004, b=.12)), (.03, bit('stat', t, .05, 900, 3400, g=.5, a=.001, b=.03))) for i, t in enumerate((6.05, 7.4, 9.2))], -21, ['metclik', 'stat'], -4, 72)
-def radio_off(): M = MC(6); put('radio_off', [stack((0, bit('stat', t, .1, 450, 3600, g=.4, a=.004, b=.02)), (.085, click(M[i + 3], .92)), (.1, bit('stat', t + .6, .04, 700, 3000, g=.2, a=.001, b=.03))) for i, t in enumerate((6.3, 8.1, 10))], -22, ['metclik', 'stat'], -4, 72)
 
 
 if __name__ == '__main__':

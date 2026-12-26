@@ -2264,14 +2264,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/skid_dirt.m4a",
-  "title": "VEHSkid_Car skids; dirt",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_VEHICLES",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/slide_back.m4a",
   "title": "The Free Firearm Sound Effects Library: AK-47, C_0",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",

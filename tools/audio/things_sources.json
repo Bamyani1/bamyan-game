@@ -41,6 +41,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/407/407304_612689-hq.mp3"
  },
+ "cessna_in": {
+  "title": "PLANE_CESSNA152_TAKEOFF_FLIGHT.wav",
+  "author": "keng-wai-chane-chick-te",
+  "link": "https://freesound.org/s/444354/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/444/444354_7522579-hq.mp3"
+ },
  "chew": {
   "title": "Dog Chewing",
   "author": "SecureSubset",
@@ -89,6 +96,13 @@
   "link": "https://freesound.org/s/443319/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/443/443319_2417207-hq.mp3"
+ },
+ "dirt_slide": {
+  "title": "CAR_TYRES_SLIDING_ON_DIRT_2",
+  "author": "TomaszBuga",
+  "link": "https://freesound.org/s/728817/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/728/728817_2364780-hq.mp3"
  },
  "duct": {
   "title": "Duct impacts",
@@ -433,6 +447,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/620/620944_6803900-hq.mp3"
  },
+ "stone_stop": {
+  "title": "auto car or van stop brake skid gravel short.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637161/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/637/637161_612689-hq.mp3"
+ },
  "stut": {
   "title": "Diesel engine Startup and Stutdown",
   "author": "roboroo",
@@ -453,6 +474,34 @@
   "link": "https://freesound.org/s/372003/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/372/372003_4681702-hq.mp3"
+ },
+ "talk_a": {
+  "title": "Walkie Talkie Beep",
+  "author": "SoundBiterSFX",
+  "link": "https://freesound.org/s/732209/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/732/732209_15857333-hq.mp3"
+ },
+ "talk_b": {
+  "title": "Radio Sign Off / Squelch",
+  "author": "JovianSounds",
+  "link": "https://freesound.org/s/524205/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/524/524205_9561949-hq.mp3"
+ },
+ "talk_c": {
+  "title": "End radio transmission",
+  "author": "ReadeOnly",
+  "link": "https://freesound.org/s/47646/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/47/47646_545448-hq.mp3"
+ },
+ "talk_d": {
+  "title": "Walkie-talkie end of transmission",
+  "author": "LukaCafuka",
+  "link": "https://freesound.org/s/760245/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/760/760245_16236894-hq.mp3"
  },
  "tenere": {
   "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",

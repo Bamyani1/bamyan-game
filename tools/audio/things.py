@@ -299,6 +299,25 @@ def kick():
     """The lever goes down and the motor catches on the same push."""
     x = bare('kickstart', 26.78, 1.75, 60, 14000, a=.02, b=.55); k = n(.27); x[:k] *= np.linspace(2.2, 1, k); put('kick', [x], -16.3, [], ceil=-3, kbps=96)
 
+def plane_in():
+    """In the seat of a small Cessna that climbs, drawn from 2520 turns to the 2350 that the game counts from."""
+    x = flt(load(get('cessna_in'), 1, 100, 150), 'high', 34); x = x - .68 * flt(x, 'low', 170, 1); r = 2350 / 2520; x = np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x); x = even(x[:, None], .8, .6)[:, 0]; save('plane_in', level(beat(x, 30, 1.2, 39.17), -20, -3), loop=True, rpm=2350, kbps=96)
+
+def talk(rows, lu, name): put(name, [fade(flt(load(get(k), 1), 'high', 180)[n(a):n(a + d)], .0015, b) for k, a, d, b in rows], lu, [], ceil=-3, kbps=80)
+
+def radio_on():
+    """The key of a hand radio goes down and its channel opens."""
+    talk((('talk_a', .062, .165, .02), ('talk_b', .012, .088, .012), ('talk_c', .086, .082, .015), ('talk_d', .266, .06, .02)), -20.8, 'radio_on')
+
+def radio_off():
+    """The key is let go: the burst of noise before the channel shuts."""
+    talk((('talk_a', .603, .13, .015), ('talk_b', .083, .1, .02), ('talk_c', .166, .175, .03), ('talk_d', 0, .075, .02)), -21, 'radio_off')
+
+def skid_dirt():
+    """Locked wheels plough through loose stones, from two places."""
+    A = piece('dirt_slide', 1.15, 3.35, 60, win=.35, flat=.75); B = piece('stone_stop', .2, .82, 60, win=.3); C = flt(piece('dirt_slide', 1.0, 3.3, 60, win=.35, flat=.75), 'high', 70); z = lambda x, r: np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
+    x = chain([A, B, z(C[n(.3):n(1.6)], .92), z(B, 1.08), z(A[n(.5):], 1.07)], .22); save('skid_dirt', level(even(x[:, None], .5, .6)[:, 0], -21, -3), loop=True, kbps=96)
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -349,7 +368,11 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'eng_single_0': ('tenere',),
         'eng_single_1': ('tenere',),
         'horn_car': ('fiesta',),
-        'kick': ('kickstart',)}
+        'kick': ('kickstart',),
+        'plane_in': ('cessna_in',),
+        'radio_on': ('talk_a', 'talk_b', 'talk_c', 'talk_d'),
+        'radio_off': ('talk_a', 'talk_b', 'talk_c', 'talk_d'),
+        'skid_dirt': ('dirt_slide', 'stone_stop')}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
