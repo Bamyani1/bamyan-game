@@ -1,4 +1,3 @@
-import { next } from '../core/next';
 import type { ActionMood, Game } from '../core/types';
 import type { Knob, Mixer } from './mixer';
 import type { Music } from './music';
@@ -18,7 +17,10 @@ const MIX: Record<'hide' | 'search' | 'fight' | 'seen' | 'chase', Mix> = {
 const HOLD = { fight: 6, search: 9 },
   UNLOAD = 25,
   RANK: Record<string, number> = { hide: 1, search: 2, fight: 3, seen: 4, chase: 5 };
-const SANGAR = /^s\d/;
+/** Missions of part one of Sangar: no jingles, and no music over a sneaking man. */
+export const partOne = (id?: string | null) => /^s\d/.test(id ?? '');
+/** The test fight has no music at all. */
+const BARE = 's00_post';
 interface Voice {
   src: AudioBufferSourceNode;
   gain: GainNode;
@@ -30,6 +32,7 @@ interface Voice {
 export class Action {
   /** What sounds now, for tests and for the lines of text. */ now: keyof typeof MIX | 'sad' | 'won' | 'lost' | null = null;
   /** 0..1: how near other fighting is; missions set it. */ front: number | null = null;
+  /** The mission wants none at all: not even a fight starts it. */ none = false;
   private set: ActionMood | 'auto' | null = 'auto';
   private on = new Map<Layer, Voice>();
   private piece: Voice | null = null;
@@ -41,7 +44,6 @@ export class Action {
   private bedIn: GainNode;
   private heat = { fight: -99, search: -99, seen: -99 };
   private told = { mood: 'calm', seen: false };
-  private fought = false;
   private ending = 0;
   private idle = 0;
   private fetching = false;
@@ -75,21 +77,10 @@ export class Action {
       const d = m.dist(at.x, at.y, at.z);
       if (d < 90) this.dip(0.7 * (1 - d / 120), 1.3);
     });
-    g.on('mission:start', () => {
-      this.auto();
-      this.fought = false;
-    });
-    g.on('mission:pass', (e) => {
-      this.auto();
-      if (this.fought && SANGAR.test(e.id)) this.finish('won');
-    });
-    g.on('mission:fail', (e) => {
-      this.auto();
-      if (SANGAR.test(e.id) && this.now) this.finish('lost');
-    });
+    for (const e of ['mission:start', 'mission:pass', 'mission:fail'] as const) g.on(e, () => this.auto());
   }
   /** A mission of Sangar runs. */ private get tale() {
-    return SANGAR.test(this.g.missions?.active ?? '');
+    return partOne(this.g.missions?.active);
   }
   private auto() {
     this.set = 'auto';
@@ -131,28 +122,27 @@ export class Action {
       q = this.told;
     if (q.mood === 'fight') {
       this.heat.fight = this.heat.search = t;
-      this.fought = true;
       if (q.seen) this.heat.seen = t;
     } else if (q.mood === 'search') this.heat.search = t;
   }
-  /** The test fight begins again, maybe in the version without music. */
+  /** The test fight begins again. */
   reset() {
     this.auto();
-    this.fought = false;
     this.ending = 0;
     this.now = null;
     if (this.piece) this.swap(null, this.m.ctx.currentTime);
-    if (next.on) this.blend({}, true);
+    this.blend({}, true);
   }
   /** What fits now. */
   private judge(): Action['now'] {
-    if (next.on) return null;
+    if (this.none || this.g.missions?.active === BARE) return null;
     if (this.set !== 'auto') return this.set;
     const t = this.g.time,
       h = this.heat,
       asked = this.tale ? this.music.want : null,
       base = asked === 'tense' ? 'hide' : asked === 'chase' ? 'chase' : null;
-    const hot = t - h.fight < HOLD.fight ? (t - h.seen < 3 ? 'seen' : 'fight') : t - h.search < HOLD.search ? 'search' : null;
+    /* in part one he needs his ears while they look for him */
+    const hot = t - h.fight < HOLD.fight ? (t - h.seen < 3 ? 'seen' : 'fight') : !this.tale && t - h.search < HOLD.search ? 'search' : null;
     if (asked === 'chase') return hot === 'fight' || hot === 'seen' ? (this.g.player.vehicle ? 'chase' : hot) : (hot ?? 'chase');
     return hot ?? base;
   }
@@ -211,7 +201,6 @@ export class Action {
     }
   }
   private finish(k: 'won' | 'lost') {
-    if (next.on) return;
     const name = 'act_' + k;
     this.now = k;
     this.ending = 1;
@@ -246,7 +235,7 @@ export class Action {
   private async fetch() {
     if (this.fetching) return;
     this.fetching = true;
-    for (const l of ['low', 'pulse', 'drum', 'big', 'riff', 'high', 'lost']) {
+    for (const l of ['low', 'pulse', 'drum', 'big', 'riff', 'high']) {
       if (this.idle > UNLOAD) break;
       await this.need('act_' + l);
     }
@@ -298,8 +287,8 @@ export class Action {
         this.on.delete(l);
       }
     if (!this.on.size && !this.piece && !this.now) this.t0 = 0;
-    this.music.hush(next.on || !!this.now || (this.set === null && this.tale));
-    if (this.tale && !next.on && !this.kept.size) void this.fetch();
+    this.music.hush(!!this.now || this.none || (this.set === null && this.tale));
+    if (this.tale && this.g.missions.active !== BARE && !this.kept.size) void this.fetch();
     this.idle = this.now || this.tale ? 0 : this.idle + dt;
     if (this.idle > UNLOAD && this.kept.size && !this.on.size && !this.piece && !this.fetching) {
       for (const n of this.kept) m.drop(n);

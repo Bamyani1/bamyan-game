@@ -5,19 +5,19 @@ export type Clip = 'rest' | 'idle' | 'shot' | 'load' | 'empty' | 'draw' | 'up' |
 const CUT: Record<Clip, [from: number, to: number, ...fast: [number, number, number][]]> = {
   rest: [0, 0],
   shot: [0, 0.2333, [0, 0.2333, 1.75]],
-  empty: [0.2333, 3.2333, [0.2333, 0.6, 1.15], [1.2333, 1.3, 2], [2.4, 2.5667, 2.2]],
-  load: [3.2667, 5.0667, [4.2333, 4.3, 2]],
+  empty: [0.2333, 3.2333, [0.2333, 0.6, 1.15], [1.2333, 1.3, 2], [2.4, 2.5667, 2.2], [2.75, 3.2333, 1.35]],
+  load: [3.2667, 5.0667, [4.2333, 4.3, 2], [4.65, 5.0667, 1.25]],
   away: [5.1, 5.4333],
   up: [5.4333, 5.1],
   draw: [5.4333, 6.6, [5.9667, 6.0667, 1.6]],
   idle: [6.6333, 7.3667],
   blow: [7.4, 8.1],
 };
-/** What happens at which moment of the recording. */
+/** What happens at which moment of the recording. `free`: the left hand is back on the wood (3 cm), measured in the recording. */
 export const MOMENT = {
-  empty: { out: 0.9, full: 1.62, bolt: 2.27, free: 2.75 },
-  load: { out: 3.88, full: 4.6, free: 4.72 },
-  draw: { bolt: 5.85 },
+  empty: { out: 0.9, full: 1.62, bolt: 2.27, free: 3.16 },
+  load: { out: 3.88, full: 4.6, free: 5 },
+  draw: { bolt: 5.85, free: 6.55 },
   blow: { hit: 7.5 },
 };
 const RATE = 60,

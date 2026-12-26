@@ -1,5 +1,4 @@
 import { link } from '../combat/view/link';
-import { next } from '../core/next';
 import type { Game, Npc, Surface, V3 } from '../core/types';
 import type { Close } from './close';
 import type { Mixer } from './mixer';
@@ -16,7 +15,7 @@ const URGENT = /^(seen|flank|grenade|help)$/;
 /** A sound of others at `d` metres: `near` is its level at 10 m, and it falls by half as many decibels as in nature, so that a man at 20 m is still there. */
 const carry = (d: number, near: number, k = 0.5) => near * Math.pow(10 / Math.max(3, d), k);
 
-/** Test fight, new version: the men round him are heard, his own steps say how he moves, and nothing plays that nobody made. */
+/** The men round him are heard, his own steps say how he moves, and nothing plays that nobody made. */
 export class Fresh {
   private men = new Map<string, { x: number; z: number; t: number }>();
   private left = false;
@@ -29,7 +28,7 @@ export class Fresh {
     private c: Close,
   ) {
     g.on('body:move', (e) => {
-      if (next.on) this.body(e.kind, e.surface, e.hard);
+      this.body(e.kind, e.surface, e.hard);
     });
     // Steps, shots and calls of the three nearest men come before everything else.
     m.rank = (name, x, z, prio) => {
@@ -46,7 +45,7 @@ export class Fresh {
       return nearer < 3 ? 9 : 6;
     };
   }
-  private who(p: V3) {
+  who(p: V3) {
     let best: Npc | null = null,
       b = 0.8;
     for (const n of this.g.npcs?.list ?? []) {
@@ -76,7 +75,7 @@ export class Fresh {
         : foe
           ? (e.run ? 'foe_run' : 'foe_step') + (SOFT.test(ground) ? '_soft' : '')
           : (e.run ? 'run_' : 'step_') + ground;
-    const v = carry(d, foe ? 0.62 : 0.9) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
+    const v = carry(d, foe ? 0.62 : 0.52) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
     m.shot(name, v, e.run ? 1.01 : 0.97, true, p.x, p.y, p.z, d + 1, 0, m.air(d, 7));
   }
   private mine(gait: Gait, ground: Ground) {
@@ -122,16 +121,16 @@ export class Fresh {
   land(speed: number, ground: string) {
     const t = this.g.time;
     setTimeout(() => {
-      if (next.on && t - this.landed > 0.2) this.body('land', ground as Surface, Math.min(1, Math.max(0, (speed - 1.5) / 7)));
+      if (t - this.landed > 0.2) this.body('land', ground as Surface, Math.min(1, Math.max(0, (speed - 1.5) / 7)));
     }, 40);
   }
-  /** A shout goes over everything but his own gun, and nothing holds it back but the same man's last one. */
-  cry(who: { id: string; position: V3; person?: { model: string } }, cry: string, name: string, k: number) {
+  /** A shout goes over everything but his own gun, and nothing holds it back but the same man's last one. `now`: its text stands on the screen, somebody else has chosen it. */
+  cry(who: { id: string; position: V3; person?: { model: string } }, cry: string, name: string, k: number, now = false) {
     const t = this.g.time,
       p = who.position,
       m = this.m,
       hot = URGENT.test(cry);
-    if (who.person?.model.startsWith('woman') || (!hot && t < this.voiceT) || t < (this.spoke.get(who.id) ?? 0)) return;
+    if (who.person?.model.startsWith('woman') || (!now && ((!hot && t < this.voiceT) || t < (this.spoke.get(who.id) ?? 0)))) return;
     let h = 0;
     for (const c of who.id) h = (h * 31 + c.charCodeAt(0)) | 0;
     const d = m.dist(p.x, p.y + 1.5, p.z);

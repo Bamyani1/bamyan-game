@@ -291,14 +291,14 @@ export class Night {
     if (!scene) this.lights.draw(l);
     for (const v of this.column) this.beams(l, v);
     const t = m.cars.get('taken');
-    if (t) this.beams(l, t);
+    if (t && (t as unknown as { beam: boolean }).beam) this.beams(l, t);
     this.eyes.draw(l);
     l.end();
   }
 }
 /** The test address only: N goes through the old view, the new one, and the new one with his eyes only while he aims. What he has in the gun stays. */
 function switches(m: Run) {
-  if (!next.can) return;
+  if (!next.test) return;
   m.each(() => {
     const I = m.g.input;
     if (!I.pressed('KeyN') || m.g.ui.blocking || m.g.player.vehicle) return;
@@ -325,6 +325,8 @@ export const night = (m: Run) => m.data.s01 as Night;
 /** The night, if he has come in the middle of it. */
 export async function begin(m: Run, dark = true) {
   if (!m.data.s01) {
+    next.use(m.g, true);
+    m.after(() => next.use(m.g, false));
     m.data.s01 = new Night(m);
     switches(m);
     await night(m).wolf();

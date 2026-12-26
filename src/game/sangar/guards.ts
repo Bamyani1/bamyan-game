@@ -1,12 +1,15 @@
 import { combat, type Soldier } from '../../combat';
 import { minds, type Mind as Head, type Rules, type Stop } from '../../combat/mind';
+import { carry } from '../../combat/mind/senses';
 import { soldier } from '../../combat/soldier';
-import { SOLID } from '../../core/physics';
+import { PACE } from '../../combat/view/link';
+import { next } from '../../core/next';
+import { G, SOLID } from '../../core/physics';
 import type { Person } from '../../actors/person';
 import type { Hero } from '../../actors/player';
 import type { Run } from '../run';
 import { TONES, type Glow } from './glow';
-import { flat, V, type Noise } from './noise';
+import { flat, V, wrap, type Noise } from './noise';
 import { THEM } from './words';
 /** The guards of a night: their rounds, their marks, who has fallen, and what they have noticed together. What each of them thinks is combat/mind, how he shoots and falls is combat/soldier.ts. */
 export type Mind = 'round' | 'look' | 'fight' | 'hunt';
@@ -27,6 +30,8 @@ export class Man {
   /** which of the six rounds is his, for the save; -1 for those who come later */ no = -1;
   /** he went down without a sound */ mute = false;
   private done = false;
+  /** which way he stood when he came to his place: from there he looks about to both sides */ private faced: number;
+  private went = false;
   private led: { t: number; at: V3; since: number } | null = null;
   private off: () => void;
   constructor(
@@ -47,11 +52,12 @@ export class Man {
         { look, health: 100 },
       ) as unknown as Person);
     this.s = soldier(g, n, { side: 'them', gun: 'ak', id: this.id, grenades: 0 }, { squad: PACK, round });
+    this.faced = p.yaw ?? 0;
     this.mark();
     g.interact.add({
       id: this.id,
       pos: () => n.position,
-      r: 1.75,
+      /* he comes quicker with the new speeds: the same time for the key */ r: next.on ? 2.1 : 1.75,
       label: ['Knock him out', 'بی‌هوشش کن'],
       priority: 6,
       enabled: () => !this.down && !this.s.resting && !this.head?.awake && this.behind() && g.player.state === 'foot',
@@ -113,6 +119,44 @@ export class Man {
     if (!h || !q || this.mind !== 'round') return 0;
     return this.going ? flat(this.pos, q) / 1.5 + (q.wait ?? 3) : Math.max(0, h.until - this.q.m.g.time);
   }
+  /** "Now, go": he looks elsewhere long enough to creep from `a` to `b`, also for somebody who sets off two seconds late. */
+  free(from: P2, to: P2): boolean {
+    if (this.down) return true;
+    const h = this.head,
+      g = this.q.m.g,
+      me = combat(g).me,
+      r = this.round,
+      q = r[this.i],
+      v = next.on ? PACE.crouch : 1.25,
+      l = flat(from, to),
+      T = l / v + 2;
+    if (!h || !q || this.mind !== 'round' || this.sus > 0.1 || this.rest < T) return false;
+    const p = this.pos,
+      way = this.going ? flat(p, q) : 0,
+      heard = carry(v, true),
+      there = q.yaw ?? (way ? Math.atan2(q.x - p.x, q.z - p.z) : this.faced),
+      max = h.senses.range(me, false) * (me.crouching ? 1 : 0.6);
+    for (let t = 0; t <= T; t += 0.4) {
+      const u = way ? Math.min(1, (t * 1.5) / way) : 1,
+        x = p.x + (q.x - p.x) * (way ? u : 0),
+        z = p.z + (q.z - p.z) * (way ? u : 0),
+        yaw = u < 1 ? Math.atan2(q.x - p.x, q.z - p.z) : there,
+        /* standing he looks about to both sides */ more = u < 1 ? 0.15 : 0.75;
+      for (const late of [0, 2]) {
+        const k = Math.max(0, Math.min(1, ((t - late) * v) / (l || 1))),
+          X = from.x + (to.x - from.x) * k,
+          Z = from.z + (to.z - from.z) * k,
+          d = Math.hypot(X - x, Z - z);
+        if (d < heard) return false;
+        if (d > max || Math.abs(wrap(Math.atan2(X - x, Z - z) - yaw)) > (d > max * 0.55 ? 0.65 : 1.3) + more) continue;
+        a.set(x, p.y + 1.6, z);
+        b.set(X, g.world.floorAt(X, Z, p.y + 1) + 0.9, Z).sub(a);
+        const far = b.length();
+        if (!g.physics.raycast(a, b.divideScalar(far), far, SOLID | G.PROP)) return false;
+      }
+    }
+    return true;
+  }
   private behind() {
     const P = this.q.m.g.player.position,
       p = this.pos,
@@ -158,6 +202,8 @@ export class Man {
       }
       return;
     }
+    if (this.went && !this.going) this.faced = this.n.yaw;
+    this.went = this.going;
     if (this.q.hot || this.led) this.lead(dt);
   }
   private lead(dt: number) {

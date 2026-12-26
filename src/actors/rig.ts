@@ -856,6 +856,12 @@ export class Rig {
           if (x.t >= x.end) x.t = x.end;
           if (!x.hold) {
             x.out = true;
+            /* a short clip may end before it had full weight: what it took the place of ends with it, or he would sit in it for good */ for (let j = 0; j < i; j++) {
+              const y = this.over[j];
+              if (y.upper !== x.upper || y.out) continue;
+              y.out = true;
+              y.fout = x.fout;
+            }
           }
           if (x.done && (x.t >= x.end || !x.hold)) {
             const d = x.done;

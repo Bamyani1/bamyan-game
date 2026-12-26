@@ -30,6 +30,7 @@ export interface TaleInfo {
   /** one line under its title in the menu */ hint: Words;
   /** its part of the key help */ keys: Row[];
   /** who may lead it */ heroes: HeroId[];
+  /** who leads it the first time through the story; without it Jan Mohsen */ first?: HeroId;
   /** things it shows for the first time in play, drawn once while the game loads */ warm(): Object3D[] | Promise<Object3D[]>;
   /** what passing it changes; a function when that depends on how it went */ brings: Change | ((m: Run) => Change);
 }
