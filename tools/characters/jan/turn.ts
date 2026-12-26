@@ -21,9 +21,9 @@ async function start() {
   const { cam, g, ground, r, scene, sun } = await import('../../qa/morning');
   const { Rig, character } = await import('../../../src/actors/rig'), { scarfUp } = await import('../../../src/actors/jan');
   type Man = InstanceType<typeof Rig>;
-  const day = { value: 1 };
-  /** The engine of the game hands its materials the hour of the day; here it is always morning. */
-  const lit = (o: THREE.Object3D) => o.traverse((m) => { for (const k of [(m as THREE.Mesh).material ?? []].flat()) if (!k.userData.day) { k.userData.day = true; const was = k.onBeforeCompile, key = k.customProgramCacheKey.call(k); k.onBeforeCompile = (s, x) => { was.call(k, s, x); s.uniforms.gDay = day; }; k.customProgramCacheKey = () => key; } });
+  const day = { value: 1 }, toSun = { value: new THREE.Vector3() };
+  /** The engine of the game hands its materials the hour of the day, and the hair its shade from a spot nearer to the sun; here it is always morning. */
+  const lit = (o: THREE.Object3D) => o.traverse((m) => { for (const k of [(m as THREE.Mesh).material ?? []].flat()) if (!k.userData.day) { k.userData.day = true; const was = k.onBeforeCompile, key = k.customProgramCacheKey.call(k); k.onBeforeCompile = (s, x) => { was.call(k, s, x); s.uniforms.gDay = day; if (/_hair$/.test(k.name)) { s.uniforms.toSun = toSun; s.vertexShader = 'uniform vec3 toSun;\n' + s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition.xyz += toSun * 0.035;\n#include <shadowmap_vertex>'); } }; k.customProgramCacheKey = () => key; } });
   const enter = async (name: string) => { const { def, lib } = await character(g, name), o = new Rig(def, lib); if (!o.full.length) throw new Error(`no ${name}`); lit(o.root); scene.add(o.root); return o; };
   const jan = await enter('jan');
   let old: Man | null = null;
@@ -60,7 +60,7 @@ async function start() {
     else if (old) { scene.remove(old.root); old.dispose(); old = null; look((view = 'Body')); views(); }
     else { const b = $('old-hero'); b.textContent = 'Loading'; void enter('hero').then((m) => { old = m; b.setAttribute('aria-pressed', 'true'); look((view = 'Body')); views(); }).finally(() => { b.textContent = 'Old hero'; }); }
   });
-  const slide = $('sun') as HTMLInputElement, shine = () => { const a = (+slide.value * Math.PI) / 180, p = jan.root.position; sun.position.set(p.x + Math.sin(a) * 6.4, 7, p.z + Math.cos(a) * 6.4); sun.target.position.set(p.x, 0.8, p.z); };
+  const slide = $('sun') as HTMLInputElement, shine = () => { const a = (+slide.value * Math.PI) / 180, p = jan.root.position; sun.position.set(p.x + Math.sin(a) * 6.4, 7, p.z + Math.cos(a) * 6.4); sun.target.position.set(p.x, 0.8, p.z); toSun.value.subVectors(sun.position, sun.target.position).normalize(); };
   let speed = 0, last = performance.now();
   const step = (dt: number) => {
     const [v, low] = MOVES[move], was = jan.root.position.z; speed += Math.max(-6 * dt, Math.min(4 * dt, v - speed)); jan.crouch += Math.max(-3 * dt, Math.min(3 * dt, low - jan.crouch));

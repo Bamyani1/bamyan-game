@@ -405,7 +405,7 @@ def join(head, R):
     soft_, _ = smooth(c, inside > 0.6, 6 * px)
     corner = soft(1.5 - np.minimum(*(np.linalg.norm(P - m[i], axis=2) for i in (61, 291))) / 0.006)
     lum = (np.clip(0.76 * soft_ @ tone, 0.045, 0.128) * (1 - 0.45 * corner))[..., None]
-    own = 0.70 * soft_ / np.maximum(soft_ @ tone, 1e-4)[..., None] + 0.30 * np.array([1.95, 0.66, 0.50])
+    own = 0.45 * soft_ / np.maximum(soft_ @ tone, 1e-4)[..., None] + 0.55 * np.array([1.90, 0.67, 0.66])
     fine = np.log(np.maximum(c @ tone, 1e-3)) - smooth(np.log(np.maximum(c, 1e-3)), face, 6 * px)[0] @ tone
     c = c * (1 - inside[..., None]) + own * lum * np.exp(0.9 * np.clip(fine, -0.35, 0.22))[..., None] * inside[..., None]
     fold = folds(head)
@@ -533,9 +533,9 @@ def grown(head, c, m, dense, seed=8):
     x, z = P[..., 0], P[..., 2]
     front = soft((-0.055 - P[..., 1]) / 0.02) * (head.tkind[np.maximum(head.who, 0)] == 0) * head.on
     grey = np.array([0.016, 0.0115, 0.010])
-    shade = cv2.GaussianBlur((0.30 * dense).astype(np.float32), (0, 0), 5 * S / 2048)[..., None]
+    shade = cv2.GaussianBlur((0.40 * dense).astype(np.float32), (0, 0), 5 * S / 2048)[..., None]
     c = c * (1 - shade) + np.array([0.058, 0.040, 0.031]) * shade
-    roots = np.argwhere((rng.random(dense.shape) < dense * 0.0155 * (2048 / S) ** 1.2 * (1 + 0.5 * (z < m[17][2])) ) & (dense > 0.02))
+    roots = np.argwhere((rng.random(dense.shape) < dense * 0.021 * (2048 / S) ** 1.2 * (1 + 0.5 * (z < m[17][2])) ) & (dense > 0.02))
     y, u = roots[:, 0], roots[:, 1]
     q, N = P[y, u], head.N[y, u]
     up = (q[:, 2] > m[13][2])[:, None]
@@ -551,14 +551,14 @@ def grown(head, c, m, dense, seed=8):
         mid, half = (up_ + down) / 2 + 0.0008 + 0.0030 * soft((t - 0.45) / 0.55), np.abs(up_ - down) / 2 * np.interp(t, [0, 0.2, 0.6, 1.0, 1.30], [1.15, 1.6, 1.5, 1.15, 0.3])
         v = (z - mid) / np.maximum(half, 0.0012)
         there = soft((1.15 - np.abs(v)) / 0.6) * soft((t + 0.06) / 0.14) * soft((1.30 - t) / 0.26) * front
-        roots = np.argwhere((rng.random(there.shape) < there * np.interp(t, [0.4, 0.8], [0.0046, 0.0076]) * (2048 / S) ** 1.2) & (there > 0.05))
+        roots = np.argwhere((rng.random(there.shape) < there * np.interp(t, [0.4, 0.8], [0.0066, 0.0098]) * (2048 / S) ** 1.2) & (there > 0.05))
         y, u = roots[:, 0], roots[:, 1]
         tt, vv = t[y, u], v[y, u]
         way = np.c_[s * np.interp(tt, [0, 0.15, 1], [0.30, 0.95, 1.0]), 0 * tt, np.interp(tt, [0, 0.15, 0.5, 1], [1.2, 0.65, 0.22, -0.25]) - 0.40 * vv] + rng.normal(0, 0.10, (len(y), 3))
         N = head.N[y, u]
         way -= N * (way * N).sum(1, keepdims=True)
         hair = np.maximum(hair, strokes(head, (y, u), way, rng.uniform(0.0055, 0.0095, len(y)), rng.uniform(0.45, 0.95, len(y))))
-        k_ = cv2.GaussianBlur((np.interp(t, [0.4, 0.8], [0.10, 0.22]) * there * soft((1.0 - np.abs(v)) / 0.8)).astype(np.float32), (0, 0), 6 * S / 2048)[..., None]
+        k_ = cv2.GaussianBlur((np.interp(t, [0.4, 0.8], [0.22, 0.34]) * there * soft((1.0 - np.abs(v)) / 0.8)).astype(np.float32), (0, 0), 6 * S / 2048)[..., None]
         c = c * (1 - k_) + np.array([0.040, 0.028, 0.023]) * k_
     for k in "LR":  # a dark line of lashes along the upper lid, wet red along the lower one
         ring = head.p[head.lid[k][:, lines.EDGE]]

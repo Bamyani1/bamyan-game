@@ -13,18 +13,21 @@ const HAIR = /* glsl */`
       #ifdef J_HAIR
       { /* the sun runs over the strands as two bands across them, the second one brown (Kajiya and Kay) */
         #if NUM_DIR_LIGHTS > 0
-        vec3 T = normalize( vFlow ), H = normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ); float id = dot( diffuseColor.rgb, vec3( 0.33 ) ) * 9.0, a = dot( normalize( T + normal * ( 0.06 + 0.16 * id ) ), H ), c = dot( normalize( T + normal * ( - 0.14 + 0.22 * id ) ), H );
-        vec3 sun = reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ); outgoingLight += sun * ( vec3( 0.062, 0.061, 0.062 ) * pow( max( 0.0, 1.0 - a * a ), 60.0 ) + vec3( 0.026, 0.020, 0.017 ) * pow( max( 0.0, 1.0 - c * c ), 14.0 ) ) * ( 0.4 + id ) * pOcc;
-        vec3 S = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * 0.4 + normalize( vViewPosition ) ); float e = dot( normalize( T + normal * ( 0.30 * id - 0.06 ) ), S ); outgoingLight += reflectedLight.indirectDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) * vec3( 0.050, 0.053, 0.060 ) * pow( max( 0.0, 1.0 - e * e ), 6.0 ) * ( 0.1 + 2.0 * id ) * pOcc; /* and the sky */
+        vec3 T = normalize( vFlow ), H = normalize( directionalLights[ 0 ].direction + normalize( vViewPosition ) ); float id = mix( dot( diffuseColor.rgb, vec3( 0.33 ) ) * 5.6, 0.12, pBlur ), a = dot( normalize( T + normal * ( 0.06 + 0.16 * id ) ), H ), c = dot( normalize( T + normal * ( - 0.14 + 0.22 * id ) ), H );
+        vec3 sun = reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ); outgoingLight += sun * ( vec3( 0.062, 0.061, 0.062 ) * mix( 1.0, 0.6, pBlur ) * pow( max( 0.0, 1.0 - a * a ), mix( 60.0, 22.0, pBlur ) ) + vec3( 0.026, 0.020, 0.017 ) * pow( max( 0.0, 1.0 - c * c ), 14.0 ) ) * ( 0.4 + id ) * pOcc;
+        vec3 S = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * 0.4 + normalize( vViewPosition ) ); float e = dot( normalize( T + normal * ( 0.30 * id - 0.06 ) ), S ); outgoingLight += reflectedLight.indirectDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) * vec3( 0.088, 0.082, 0.080 ) * pow( max( 0.0, 1.0 - e * e ), 6.0 ) * ( 0.1 + 2.0 * id ) * pOcc * smoothstep( 0.35, 0.9, vShade ); /* and the sky */
         #endif
-        outgoingLight -= totalSpecular * 0.8;
+        outgoingLight -= totalSpecular;
       }
       #endif`;
 
 /** The light of skin: red goes round the edge of the shade and forgets the pores. */
 const BENT = /* glsl */ `
 vec3 pBent( vec3 n, vec3 l ) { return mix( vec3( dot( n, l ) ), vec3( dot( normalize( mix( n, pGeo, 0.85 ) ), l ), dot( normalize( mix( n, pGeo, 0.5 ) ), l ), dot( normalize( mix( n, pGeo, 0.3 ) ), l ) ), pSkin ); }
-#ifndef J_HAIR
+#ifdef J_HAIR
+#define GLOSS 0.0
+#else
+#define GLOSS 1.0
 uniform float pApart; vec2 pLook = vec2( 9.0, 0.0 ); /* millimetres from the middle of the pupil, and the angle round it */
 float pRay( float t, float n, float seed ) { float x = t / 6.2831853 * n, i = floor( x ), f = smoothstep( 0.0, 1.0, x - i ); vec2 k = fract( sin( mod( vec2( i, i + 1.0 ), n ) * 12.9898 + seed ) * 43758.5453 ); return mix( k.x, k.y, f ); }
 #endif
@@ -49,7 +52,7 @@ const WET = /* glsl */ `
 /** `u` and the pieces of the program of everybody else come from dress() in look/shade.ts. `apart`: from the middle of the face to an eye, metres. */
 export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUniform>, phys: string, frag: string, far: boolean, apart = 0.0335) {
   const hair = /_hair$/.test(m.name), D = (m.defines ??= {}) as Record<string, string>; if (hair) D.J_HAIR = ''; if (far) D.P_FAR = ''; else if (/_head$/.test(m.name)) { D.J_HEAD = ''; m.metalness = 0; }
-  if (hair) { m.alphaTest = 0.4; m.alphaToCoverage = true; m.roughness = 0.62; m.envMapIntensity = 0.5; } else m.normalScale.set(1, 1); /* baked for the frame that the program makes from the uv */
+  if (hair) { m.alphaTest = 0.4; m.roughness = 0.62; m.envMapIntensity = 0.5; } else m.normalScale.set(1, 1); /* baked for the frame that the program makes from the uv */
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { pApart: { value: apart } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBd; varying vec4 vBd;\n#ifdef J_HAIR\nattribute vec4 aFlow; varying vec3 vFlow; varying float vShade;\n#endif').replace('#include <skinnormal_vertex>', /* glsl */`#include <skinnormal_vertex>
@@ -62,12 +65,16 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         vFlow = normalMatrix * flow;
       #endif`).replace('#include <project_vertex>', /* glsl */`#include <project_vertex>
       if ( aBd.w > 3.5 && - mvPosition.z < 0.3 && length( mvPosition.xyz ) < 0.3 ) gl_Position = vec4( 0.0, 0.0, 9.0, 1.0 ); /* out of his own eyes he does not see them */`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay;\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade;\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay;\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       float weave = 0.0;
-      #ifndef J_HAIR
+      #ifdef J_HAIR
+        diffuseColor.rgb *= vec3( 1.75, 1.6, 1.5 ) * clamp( pow( dot( diffuseColor.rgb / diffuse, vec3( 0.33 ) ) / 0.085, 0.75 ), 0.35, 1.7 ); /* single hairs stand out against each other */
+        pBlur = smoothstep( 0.0005, 0.0022, length( fwidth( vViewPosition.xy ) ) ); /* a point of the screen holds many hairs: their light and colour run together, and the ragged ends go */
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuse * vec3( 0.15, 0.13, 0.125 ), 0.8 * pBlur ); diffuseColor.a = mix( diffuseColor.a, smoothstep( 0.1, 0.55, diffuseColor.a ) - 0.8 * smoothstep( 0.80, 0.94, vMapUv.y ) - 0.8 * ( 1.0 - smoothstep( 0.015, 0.05, vMapUv.y ) ), pBlur );
+      #else
         pEyeK = step( 3.5, vBd.w ) * step( vBd.w, 4.5 ); pSkin = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ); weave = 1.0 - step( 0.5, vBd.w ) * step( vBd.w, 4.5 );${EYE}
-        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.14 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.97, 0.915, 0.885 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 1.85, 1.66, 1.46 ), vec3( 1.0 ), smoothstep( 0.02, 0.3, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
+        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.14 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.93, 0.825, 0.755 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 0.94, 0.95, 0.96 ), vec3( 0.56, 0.60, 0.65 ), smoothstep( 0.03, 0.2, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
         #ifndef P_FAR
         { float f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, low = 1.0 - smoothstep( 0.03, 0.55, vBd.y ), dust = clamp( ( low + 0.08 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * pAge.z * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ) * ( 1.0 - 0.5 * ( 1.0 - weave ) ) * ( 1.0 - 0.6 * pCold ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.4 ); }
         diffuseColor.rgb *= mix( 1.0, 0.84 + 0.28 * texture2D( pMap, vMapUv * 38.0 ).r, weave );
@@ -75,9 +82,9 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       #endif`)
       .replace('#include <roughnessmap_fragment>', /* glsl */`#include <roughnessmap_fragment>
       #ifdef J_HAIR
-        pOcc = vShade;
+        pOcc = mix( vShade, 0.6, 0.6 * pBlur );
       #elif defined( USE_ROUGHNESSMAP )
-        pOcc = texelRoughness.r;
+        pOcc = mix( texelRoughness.r, 1.0, 0.3 * weave );
       #endif`)
       .replace('#include <normal_fragment_begin>', /* glsl */`#include <normal_fragment_begin>
       pGeo = normal;
@@ -97,7 +104,12 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       #ifdef J_HEAD
         outgoingLight -= totalSpecular * 0.85 * ( 1.0 - smoothstep( 0.012, 0.035, diffuseColor.g ) ); /* brows and beard do not shine like skin */
       #endif
-      { vec3 oc = mix( vec3( pOcc ), pow( vec3( pOcc ), vec3( 0.93, 1.0, 1.02 ) ), pSkin ); outgoingLight -= reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.38 * ( 1.0 - oc ) + reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) + reflectedLight.directSpecular * ( 1.0 - pOcc ); } /* the shade from around, redder on skin */
+      #ifdef J_HAIR
+      outgoingLight += dot( reflectedLight.indirectDiffuse, vec3( 0.33 ) ) * vec3( 1.62, 1.50, 1.38 ) * pOcc - reflectedLight.indirectDiffuse * pOcc; /* the sky does not turn black hair blue */
+      #else
+      outgoingLight += reflectedLight.indirectDiffuse * ( 1.5 * weave + 0.42 * pSkin ) * pOcc; /* his dark clothes keep their colour and folds in the shade */
+      #endif
+      { vec3 oc = mix( vec3( pOcc ), pow( vec3( pOcc ), vec3( 0.93, 1.0, 1.02 ) ), pSkin ); outgoingLight -= reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.38 * ( 1.0 - oc ) + ( reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) + reflectedLight.directSpecular * ( 1.0 - pOcc ) ) * GLOSS; } /* the shade from around, redder on skin */
       #if defined( J_HEAD ) && NUM_DIR_LIGHTS > 0
       { /* the sun shines through ears and nose: thin places are in the blue of his roughness picture */
         vec3 L = directionalLights[ 0 ].direction; float back = saturate( 0.25 - 0.75 * dot( normalize( vNormal ), L ) ) * ( 0.5 + 0.5 * saturate( - dot( normalize( vViewPosition ), L ) ) ); outgoingLight += directionalLights[ 0 ].color * RECIPROCAL_PI * diffuseColor.rgb * vec3( 1.15, 0.38, 0.2 ) * texelRoughness.b * back * mix( 0.3, 1.0, pOcc ); }
@@ -110,6 +122,7 @@ ${WET}
       outgoingLight += reflectedLight.indirectDiffuse * 1.6 * ( 1.0 - gF ) * pOcc; /* light walls close by: no black figures in rooms */
       #endif
       { float dk = pow( 1.0 - gDay, 6.0 ), e = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ); outgoingLight += dk * vec3( 0.62, 0.78, 1.0 ) * ( diffuseColor.rgb * 0.085 * up + 0.06 * e * e * e * up ); } /* by night the sky draws his edge, as for everybody */
+      outgoingLight = max( outgoingLight, vec3( 0.0 ) ); /* less than nothing turns blue in the film curve */
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'jan'; m.needsUpdate = true; return m;

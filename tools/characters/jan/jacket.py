@@ -223,7 +223,7 @@ def collar(p):
     O /= np.linalg.norm(O, axis=1, keepdims=True)
     tip = np.abs(2 * s - 1) ** 2.4  # 1 at the two points of the collar
     side = np.sign(2 * s - 1)
-    fall_ = 0.047 + 0.021 * tip
+    fall_ = 0.040 + 0.021 * tip
     rows = [(-0.003, 0.0), (-0.004, 0.010), (-0.003, 0.020), (0.000, 0.028), (0.005, 0.032), (0.011, 0.031)]
     pts = []
     for o, h in rows:

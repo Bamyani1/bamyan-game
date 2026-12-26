@@ -6,6 +6,7 @@ from scipy.interpolate import RBFInterpolator
 
 from trousers import HIGH, LOW, RELIEF
 from skin import bands, fill, linear, normals, raster, smooth, soft, spread, srgb
+from weave import tooth
 
 TONE = np.array([0.3, 0.55, 0.15])
 # right of the picture and away from the camera
@@ -309,6 +310,38 @@ def swatch(picture, box, metres, flat, seed=1):
     return (out / np.maximum(sure, 1e-3))[:S, :S]
 
 
+def flecks(c, where, px, rng):
+    """Short light and dark hairs spun into the wool, a few on each square centimetre."""
+    n, out = c.shape[0], c.copy()
+    for many, tone, much in ((2.6, [0.115, 0.108, 0.098], 0.55), (1.3, [0.105, 0.080, 0.058], 0.5), (3.0, [0.006, 0.005, 0.005], 0.6)):
+        k = int(many * (n / px * 100) ** 2)
+        at, a, long = rng.uniform(0, n, (k, 2)), rng.uniform(0, np.pi, k), rng.uniform(0.0006, 0.0021, k) * px
+        sheet = np.zeros((n, n), np.uint8)
+        d = np.stack([np.cos(a), np.sin(a)], 1) * long[:, None] / 2
+        for (p, q), s in zip(np.round(np.stack([at - d, at + d], 1) * 16).astype(int), rng.uniform(70, 255, k)):
+            cv2.line(sheet, p.tolist(), q.tolist(), int(s), 1, cv2.LINE_AA, 4)
+        m = (sheet / 255.0 * much * where)[..., None]
+        out = out * (1 - m) + np.array(tone) * m
+    return out
+
+
+def checked(f, c, where, rng, pitch=0.0118, light=(0.150, 0.147, 0.139), dark=(0.0135, 0.0130, 0.0140)):
+    """The woven hound's tooth of the scarf drawn clean over the pictures, which keep only the light and shade of the folds. pitch: metres from tooth to tooth."""
+    n, px = c.shape[0], f.metre
+    y, x = np.mgrid[0:n, 0:n] / px
+    wobble = lambda s, much: cv2.GaussianBlur(rng.normal(size=(n, n)).astype(np.float32), (0, 0), s * px) * s * px * 3.5 * much
+    u, v = x + wobble(0.012, 0.0012) + wobble(0.0009, 0.00022), y + wobble(0.012, 0.0012) + wobble(0.0009, 0.00022)
+    dark_ = cv2.GaussianBlur(tooth(u / pitch, v / pitch).astype(np.float32), (0, 0), max(0.5, 0.0003 * px))
+    lum = np.log(np.maximum(c.mean(2), 0.004)).astype(np.float32)
+    on = f.on.astype(np.float32)
+    blur = lambda a, s: cv2.GaussianBlur(a * on, (0, 0), s * px) / np.maximum(cv2.GaussianBlur(on, (0, 0), s * px), 1e-3)
+    fold = np.clip(blur(lum, 0.009) - blur(lum, 0.045), -0.75, 0.45)
+    thread = 1 + 0.10 * np.sin(2 * np.pi * x / 0.0011) * np.sin(2 * np.pi * y / 0.0011) + 0.09 * wobble(0.0007, 1)
+    new = (np.array(light) * (1 - dark_[..., None]) + np.array(dark) * dark_[..., None]) * (np.exp(0.8 * fold) * thread)[..., None]
+    k = where[..., None]
+    return c * (1 - k) + new * k, np.where(where > 0.5, 0.8 * fold + 0.10 * thread + 0.10 * (1 - dark_), np.log(np.maximum(c.mean(2), 0.004)))
+
+
 def jacket(points, faces, uv, part, wide, elbow, cuff, folder, out, size=2048):
     """Colour, relief and roughness of the jacket. points: as he stands; wide: metres across the flat picture; elbow, cuff: (middle, half length) and (start, end) along the arm."""
     f = Flat(points, faces, uv, size, part)
@@ -325,7 +358,8 @@ def jacket(points, faces, uv, part, wide, elbow, cuff, folder, out, size=2048):
     x, y = (np.arange(size) + 0.5)[None] / size * wide, (np.arange(size) + 0.5)[:, None] / size * wide
     t, g = x - 0.035 - np.where(x > 0.61, 0.585, 0), (y - 0.745) / 0.052 - np.pi / 2
     arm, collar = f.part > 0, y > 1.085
-    front *= ~(collar & (np.abs(x - 0.28) < 0.15))
+    for _, w in got:  # in the pictures the collar lies half in shade: plain wool there
+        w *= ~collar
     for _, w in got[2:]:  # the patch comes from the back only
         w *= 1 - arm * soft(1.6 - np.hypot((t - elbow[0] - 0.02) / 0.085, (g - 0.3) / 0.75))
     round_ = 0.78 * np.sqrt(np.maximum(0, 1 - np.minimum(1, np.abs(t - elbow[0]) / elbow[1]) ** 2.6))
@@ -337,6 +371,7 @@ def jacket(points, faces, uv, part, wide, elbow, cuff, folder, out, size=2048):
     felt = sum(k * cv2.GaussianBlur(rng.normal(size=y.shape).astype(np.float32), (0, 0), s) * s * 3.5 for k, s in ((0.6, 0.55), (0.5, 1.1), (0.3, 2.2)))
     change = np.where(kinds == 1, 0, 0.13 * np.clip(felt, -2, 2) - 0.6 * fibres)  # felted wool: loose fibres stay quiet, the grain carries
     c, y = c * np.exp(change)[..., None], y + change
+    c = flecks(c, np.where(kinds == 1, 0, 1), px, rng)
     fine = y - cv2.GaussianBlur(y, (0, 0), 0.0035 * px)
     fold = cv2.GaussianBlur(y, (0, 0), 0.0015 * px) - level(y, f.on, 0.018 * px)
     h = np.where(kinds == 1, 0.00012, 0.00019) * np.clip(fine, -0.8, 0.6) + 0.0011 * np.clip(fold, -0.6, 0.5)
@@ -547,7 +582,9 @@ def scarf(points, faces, uv, folder, out, name="scarf", views=SCARF, size=2048, 
     got = got[:first] + [(c, w * (1 - soft(front / 0.3))) for c, w in got[first:]]
     fresh = swatch(f"{folder}/{views['front'][0]}.jpg", *plain, f) * 0.7
     c, h_, seen = even(f, [a for a, _ in got], [b for _, b in got], np.zeros_like(f.part), [GAUZE * tone], wide=0.05, fold=1.0, broad=0.55, fresh=fresh, near_by=0.8, top=0.9, most=1.3, deep=1.9)
-    px = f.metre
+    px, rows = f.metre, np.arange(size)[:, None] / size
+    c, drawn = checked(f, c, np.broadcast_to(soft((rows - 0.345) / 0.004) if name == "scarf" else 1.0, f.on.shape).astype(np.float32), np.random.default_rng(3), pitch=0.0118 if name == "scarf" else 0.0125)
+    h_ = np.where((rows > 0.345) | (name != "scarf"), drawn, h_)
     fine = h_ - cv2.GaussianBlur(h_, (0, 0), 0.0008 * px)
     fold = cv2.GaussianBlur(h_, (0, 0), 0.0035 * px) - level(h_, f.on, 0.016 * px)
     h = 0.00010 * np.clip(fine, -0.6, 0.6) + 0.0012 * np.clip(fold, -0.5, 0.5)

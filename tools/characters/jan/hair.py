@@ -129,7 +129,7 @@ def grow(skull, inside, roots, layer, end, phase, wave, curl, turn, long, lean, 
     return np.stack(line, 1), length
 
 
-def flat_top(skull, line, most=1.10):
+def flat_top(skull, line, most=0.98):
     """No lock stands up out of the others on top of the head."""
     p = line.reshape(-1, 3)
     h, out = skull.off(p)
@@ -169,7 +169,7 @@ def strips(skull, name, line, far, side, normal, way, width, kind, shade, weight
     """Flat strips along the lines."""
     n, m = line.shape[:2]
     p = np.stack([line - side * width[..., None] / 2, line + side * width[..., None] / 2], 2).reshape(-1, 3)
-    p = flat_top(skull, p, 1.05)
+    p = flat_top(skull, p, 0.95)
     base = np.arange(n)[:, None] * m * 2 + np.arange(m - 1)[None] * 2
     f = np.stack([base, base + 1, base + 3, base + 2], -1).reshape(-1, 4)
     u = (kind[:, None, None] + np.array([0.02, 0.98])[None, None]) / KINDS
@@ -220,7 +220,7 @@ def make(tree, points, faces, over, weights, names, seed=5):
         near = 1 - soft((np.abs(roots[:, 0] - PART) - 0.004) / 0.022)
         tall = tall * (1 - 0.12 * near) * (1 - 0.10 * ahead * high)
         rise = (0.18 + 0.72 * np.maximum(ahead, near * soft((0.02 - roots[:, 1]) / 0.03)) * high) * rng.uniform(0.8, 1.15, n) if lift is None else np.full(n, lift)
-        lines, length = grow(skull, inside, roots, tall, end, phase, wave, rng.uniform(1.4, 2.7, n), rng.uniform(-1.05, 1.05, n), rng.uniform(0.125, 0.19, n), rng.normal(0, 0.11, n) * loose, rise, np.where(rng.random(n) < 0.22 * near, -0.6, 1), np.where(rng.random(n) < free, 0.0, 1.6))
+        lines, length = grow(skull, inside, roots, tall, end, phase, wave, rng.uniform(0.9, 1.9, n), rng.uniform(-0.8, 0.8, n), rng.uniform(0.125, 0.19, n), rng.normal(0, 0.11, n) * loose, rise, np.where(rng.random(n) < 0.22 * near, -0.6, 1), np.where(rng.random(n) < free, 0.0, 1.6))
         if reach:
             length = np.minimum(length, rng.integers(reach[0], reach[1], n))
         body = thick * rng.uniform(0.70, 1.25, n)
@@ -233,7 +233,7 @@ def make(tree, points, faces, over, weights, names, seed=5):
             way, across, up, o = frame(skull, base)
             round_ = (np.linspace(-1.15, 1.15, cards)[c] if cards > 1 else 0.0) + rng.normal(0, 0.14, n) + turned
             th = round_[:, None] + spin[:, None] * (t - 0.2)
-            r = body[:, None] * np.interp(t, [0, 0.10, 0.50, 0.82, 1], [root, 1.0, 0.95, 0.85, 0.55]) * rng.uniform(0.85, 1.15, n)[:, None]
+            r = body[:, None] * np.interp(t, [0, 0.10, 0.50, 0.82, 1], [root, 1.0, 0.92, 0.66, 0.22]) * rng.uniform(0.85, 1.15, n)[:, None]  # the ends of a lock run together
             cs, sn = np.cos(th)[..., None], np.sin(th)[..., None]
             face = up * cs + across * sn
             flat = across * cs - up * sn
@@ -250,7 +250,7 @@ def make(tree, points, faces, over, weights, names, seed=5):
         print(name, n, "locks", q.sum(), "strips", q.sum() * (m - 1) * 2, "triangles")
 
     above = np.where((over > 10) | (points[faces].mean(1)[:, 1] > -0.02), over, -1)  # only fine strips grow at the line itself
-    lay("under", 0.0140, 88, 1, (0.15, 0.45), 0.012, 11, [0, 1, 4], 0.6, only=above, dark=0.75, lift=0.12)
+    lay("under", 0.0115, 130, 1, (0.15, 0.45), 0.012, 11, [0, 1, 4], 0.6, only=above, dark=0.75, lift=0.12)
     lay("edge", 0.0042, 300, 1, (0.20, 0.80), 0.0042, 7, [6], 1.5, only=np.where(over < 13, over, -1), reach=(8, 17), root=1.0, free=0.15)
     mid = points[faces].mean(1)
     angle = np.degrees(np.abs(np.arctan2(mid[:, 0], 0.004 - mid[:, 1])))

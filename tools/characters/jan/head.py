@@ -168,7 +168,7 @@ class Head:
 
 
 # where the hair begins: angle from the front, height on the head (degrees seen from the middle of the skull)
-LINE = np.array([[0, 28], [6, 30], [16, 32], [30, 32], [42, 29], [52, 22], [61, 10], [72, 0], [84, -8], [96, 6], [112, 4], [124, -14], [150, -30], [180, -34]])
+LINE = np.array([[0, 29], [6, 31], [16, 32], [26, 30], [35, 25.5], [42, 20], [49, 14.5], [57, 8], [65, 1], [72, -4], [84, -9], [96, 6], [112, 4], [124, -14], [150, -30], [180, -34]])
 MID = np.array([0.0, 0.004, 1.655])
 PART = 0.006
 SIZE, NAPE = 1.075, np.array([0.0, 0.008, 1.50])
@@ -191,6 +191,8 @@ def make(suit, body, spots, fine=2):
     """fine: 2 for close views, 1 in the game, 0 far away; the picture of the skin fits all three."""
     h, rng = Head(suit, body, spots), np.random.default_rng(22)
     done = dict(skin=h.skin(fine), eye=h.eyes(fine), brow=h.lashes(rng), hair=hair(h))
+    q = done["skin"][0].points  # under the hair the scalp swells, so that no sky shows between the locks
+    q += (q - MID) / np.linalg.norm(q - MID, axis=1, keepdims=True) * (0.72 * locks.volume(q) * soft((scalp(q)[2] - 9) / 22) * soft((q[:, 2] - MID[2] - 0.015) / 0.03))[:, None]
     for x in done["skin"][:1] + done["eye"] + done["brow"] + done["hair"]:  # the look has a larger head than the bare body
         x.points = NAPE + (x.points - NAPE) * (1 + (SIZE - 1) * soft((x.points[:, 2] - 1.44) / 0.07))[:, None]
     return done
