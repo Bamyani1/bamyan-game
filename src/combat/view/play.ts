@@ -219,7 +219,6 @@ export class Play {
     this.lost = free ? 0 : this.lost + dt;
     if (!free) {
       if (C.climb) this.lost = Math.min(this.lost, 0.1);
-      if (P.vehicle || P.state !== 'foot') this.want = false;
       s.cancel();
       if (this.lost > 0.15) {
         this.hand = G.out = G.eyes = false;
@@ -250,7 +249,8 @@ export class Play {
     inp.use = 'gun';
     const q = w.gun,
       H = w.held,
-      up = this.hand && !this.to && this.t > FIRST;
+      /* while he works the bolt after the first draw his finger is not at the trigger */ racks = !!A && A.take.clip === 'draw' && A.take.t < MOMENT.draw.free,
+      up = this.hand && !this.to && this.t > FIRST && !racks;
     G.body = !A;
     s.now = w;
     s.next = this.to;
