@@ -11,7 +11,7 @@ export function bots() {
     's01_night/river': (t) => {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
     },
-    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^(Lift|Take)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
+    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); const w = B.run().data; if (/^(Lift|Take)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 1.5; return; } if (g.time < (w.hand ?? 0)) return hold(); /* a step breaks the reach off */ if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
     /* window.__lane: how he goes about it. Without it the lamp first, then a man each with the bullets left and his fists; 'fists' shoots into the sky; 'round' goes behind the guest house and never shoots */
     's01_night/gate': (t) => {
       const { g, B, T, hold, walk, tap } = t, L = B.run().data.lane, how = window.__lane ?? 'lamp', M = g.input.mouse, P = g.player, p = P.position, c = P.camera; if (!L) return hold();
@@ -27,7 +27,7 @@ export function bots() {
       if (how === 'round' && W.way < W.ways.length) { const [x, z] = W.ways[W.way], far = Math.hypot(x - p.x, z - p.z); if (far < 1.2) W.way++; low(t, W.way > 2); walk({ x, y: p.y, z }, 'round' + W.way, W.way < 3, 0.5); return; }
       low(t, true); const y = m.n.yaw; walk({ x: m.pos.x - Math.sin(y) * 0.9, y: m.pos.y, z: m.pos.z - Math.cos(y) * 0.9 }, 'man', false, 0.4);
     },
-    's01_night/taken': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^(Pick up the glasses|Look under|Unlock)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); walk(q, 'taken' + Math.round(q.x * 3), false, 1); },
+    's01_night/taken': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); const w = B.run().data; if (/^(Pick up the glasses|Look under|Unlock)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 1.5; return; } if (g.time < (w.hand ?? 0)) return hold(); if (!q) return hold(); walk(q, 'taken' + Math.round(q.x * 3), false, 1); },
   });
 }
 export const limit = 600, half = 'bazaar', why = /doctor|help|Jan/;
