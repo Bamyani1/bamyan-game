@@ -1,8 +1,8 @@
-import type { Cry, Fighter, Soldier } from '../types';
+import type { Fighter, Soldier } from '../types';
 import { LOW, TALL, turn, type Job, type Spot, type View, type Want } from './ground';
 import { Senses } from './senses';
 import { Squad, type Known, type Role } from './squad';
-import { V, flat, type Sign, type Stage, type V3 } from './stage';
+import { V, flat, type Say, type Sign, type Stage, type V3 } from './stage';
 
 export interface Stop {
   x: number;
@@ -12,6 +12,12 @@ export interface Stop {
 }
 /** Something he does; every `yield` is one frame. */
 type Deed<T = void> = Generator<void, T, void>;
+/** Said on the screen only, without a voice of its own. */
+const MUTE: Say[] = ['run', 'hold', 'search', 'give_up'];
+/** Seconds between a call and what he then does, so that one can read it. */
+const FIRST = 0.5;
+/** A man who can give up: his gun falls, his hands go up, and he walks this way. */
+type Tired = Soldier & { surrender?(way: { x: number; z: number }[], from: Fighter): void };
 /** Metres from which each kind of gun likes to work. */
 const BEST = { rifle: 20, smg: 13, sniper: 36, shotgun: 11, pistol: 13, machine: 26 };
 const a = V(),
@@ -49,7 +55,9 @@ export class Mind {
   until = 0;
   private mark = V();
   private hurt: Fighter | null = null;
-  private cryT = new Map<Cry, number>();
+  private cryT = new Map<Say, number>();
+  /** bullets are flying round him: no aiming before then */ private duckT = -9;
+  private sawT = -99;
   constructor(
     readonly w: Stage,
     readonly s: Soldier,
@@ -78,14 +86,25 @@ export class Mind {
   off(k: Known, from: number) {
     return Squad.off(this.s.position, k, from);
   }
-  say(c: Cry, late = 0) {
+  say(c: Say, late = 0, to?: V3) {
     const now = this.w.time();
     if (now < (this.cryT.get(c) ?? -9) + 6) return;
     this.cryT.set(c, now + late);
-    if (late <= 0) this.s.cry(c);
-    else this.late.push({ c, t: now + late });
+    if (late <= 0) this.call({ c, to });
+    else this.late.push({ c, to, t: now + late });
   }
-  private late: { c: Cry; t: number }[] = [];
+  private call({ c, to }: { c: Say; to?: V3 }) {
+    if (!MUTE.includes(c)) this.s.cry(c as Exclude<Say, 'run' | 'hold' | 'search' | 'give_up'>);
+    if (!this.ours) this.w.tell(this.s, c, to);
+  }
+  private late: { c: Say; to?: V3; t: number }[] = [];
+  /** He sees the player for the first time, or again after a while: he says so, but not all at once. */
+  private spy(now: number) {
+    const P = this.w.fighters.player;
+    if (this.ours || !this.awake || !this.sees(P)) return;
+    if (now - this.sawT > 8 && this.squad.may(now)) this.say('seen', 0, P.position.clone());
+    this.sawT = now;
+  }
 
   // ---- what happens to him ----
   wake(after: number) {
@@ -99,12 +118,14 @@ export class Mind {
     this.clear();
   }
   take(r: Role) {
+    if (r === 'press' && this.role === r) return;
     this.role = r;
     if (r !== 'hold') this.begin(this.fight());
   }
   /** A bullet went by, or landed beside him. */
   passed(gap: number, by: Fighter | null) {
     this.nerve = Math.max(0, this.nerve - (gap < 0.8 ? 0.3 : 0.16));
+    if (this.nerve < 0.35) this.duckT = this.w.time() + 0.8;
     this.hurt = by ?? this.hurt;
     this.alarmed(by);
   }
@@ -156,9 +177,10 @@ export class Mind {
     }
     this.nerve = Math.min(1, this.nerve + dt * (now < this.squad.shaken ? 0.12 : 0.24));
     this.senses.update(dt, foes, this.awake);
-    for (let i = this.late.length - 1; i >= 0; i--) if (now >= this.late[i].t) s.cry(this.late.splice(i, 1)[0].c);
+    for (let i = this.late.length - 1; i >= 0; i--) if (now >= this.late[i].t) this.call(this.late.splice(i, 1)[0]);
     if (this.bad.length && this.bad[0].t < now) this.bad.shift();
     /* an enemy never stands there with an empty gun for the rest of the night */ if (this.awake && !this.ours && s.spare <= 0) s.spare = s.gun.mag;
+    this.spy(now);
     if (!this.awake) this.notice(now);
     if (this.wakeT >= 0 && now >= this.wakeT) {
       this.wakeT = -1;
@@ -216,7 +238,9 @@ export class Mind {
           this.s.look(t.at);
         } else if (now > this.quietT) {
           this.quietT = -9;
-          this.say('seen');
+          const him = t.foe === this.w.fighters.player;
+          if (!him || this.ours || this.squad.may(now)) this.say('seen', 0, t.at.clone());
+          if (him) this.sawT = now;
           this.squad.call(this, t.foe, t.foe.position);
         }
         return;
@@ -233,7 +257,7 @@ export class Mind {
     for (const f of this.w.flying()) {
       const l = flat(f.at, this.s.position);
       if (l < f.radius + 1.5 && f.age > 0.45) {
-        this.say('grenade');
+        this.say('run');
         this.begin(this.flee(f.at.clone()));
         return;
       }
@@ -397,7 +421,11 @@ export class Mind {
         yield* this.settle(k);
         continue;
       }
-      const hot = this.nerve < 0.35 || now - this.hitT < 0.8;
+      const hot = this.nerve < 0.35 || now < this.duckT || now - this.hitT < 0.8;
+      if (this.nerve < 0.35 && this.tired()) {
+        yield* this.giveUp();
+        continue;
+      }
       if (s.rounds <= Math.min(3, s.gun.mag * 0.12) && s.spare > 0) {
         yield* this.load();
         continue;
@@ -410,7 +438,7 @@ export class Mind {
       s.lean(0);
       s.aim(null);
       s.look(k.at);
-      /* a lull: fill up */ if (s.rounds < s.gun.mag * 0.45 && s.spare > 0 && !s.loading && now < this.rest) s.reload();
+      /* a lull: fill up */ if (s.rounds < s.gun.mag * 0.45 && s.spare > 0 && !s.loading && now < this.rest) yield* this.load();
       yield;
     }
   }
@@ -481,16 +509,29 @@ export class Mind {
       yield;
       return;
     }
+    const old = this.spot,
+      l = q.way.reduce((n, p, i) => n + (i ? flat(p, q.way[i - 1]) : flat(p, s.position)), 0);
     this.spot = q;
+    if (l < 0.4) return;
+    this.doing = r === 'flank' ? 'flank' : 'fight';
     if (r === 'flank') {
-      this.say('flank');
+      this.say('flank', 0, V(q.x, q.y, q.z));
       this.show('flank', s.position, 12);
       const m = this.squad.up.find((o) => o !== this && o.settled);
       m?.say('cover_me', 0.8);
     } else if (r === 'near') this.say('cover_me');
-    const l = q.way.reduce((n, p, i) => n + (i ? flat(p, q.way[i - 1]) : flat(p, s.position)), 0);
-    this.doing = r === 'flank' ? 'flank' : 'fight';
-    if (l < 0.4) return;
+    if (r !== 'hold') {
+      /* first he says it, then he goes; `goal`: nobody gives him anything else to do meanwhile */ this.goal = q;
+      s.low(true);
+      s.look(k.at);
+      if (yield* this.wait(FIRST, () => this.nerve < 0.25)) {
+        this.goal = this.sign = null;
+        this.spot = old;
+        this.doing = 'fight';
+        this.stayT = w.time() + 3;
+        return;
+      }
+    }
     s.aim(null);
     const from = w.time(),
       gone = () => w.time() - from > 1 && !k.foe.alive;
@@ -535,15 +576,18 @@ export class Mind {
         return !!t?.sees && !t.peep && t.sure >= 1 && flat(s.position, f.position) < room;
       },
       on = () => this.squad.phase === 'fight' && f.alive && this.nerve > 0.4 && w.time() - this.squad.shotT > 2 && flat(s.position, k.at) < far;
-    const far = flat(s.position, k.at) + 6;
-    let room = 9;
+    /* he may not shoot: up to him with his fists, and not so easily shaken off */ const bare = s.fire === 'hold',
+      far = flat(s.position, k.at) + (bare ? 25 : 6);
+    let room = bare ? 1.3 : 9;
+    this.say(bare ? 'seen' : 'cover_me', 0, bare ? k.at.clone() : undefined);
+    yield* this.wait(FIRST, () => !on());
     this.spot = null;
-    this.say('cover_me');
     while (on()) {
       if (all()) {
         s.low(false);
         s.look(k.at);
-        if (s.rounds <= 0) {
+        if (bare) yield;
+        else if (s.rounds <= 0) {
           yield;
           yield* this.load();
         } else if (w.time() > this.rest && s.fire === 'free' && !s.loading && w.fair.ask(s, f)) {
@@ -561,7 +605,7 @@ export class Mind {
         break;
       }
       this.doing = 'close';
-      yield* this.walk(r.way, { run: flat(s.position, k.at) > 12, until: () => all() || !on() });
+      yield* this.walk(r.way, { run: flat(s.position, k.at) > (bare ? 2.5 : 12), until: () => all() || !on() });
       this.doing = 'fight';
       if (!all()) {
         s.look(k.at);
@@ -663,7 +707,7 @@ export class Mind {
         else this.mark.copy(k.at).setY(k.at.y + 1.05);
         s.aim(this.mark);
       },
-      down = () => this.nerve < 0.25 || w.time() - this.hitT < 0.5 || !f.alive;
+      down = () => this.nerve < 0.25 || w.time() < this.duckT || w.time() - this.hitT < 0.5 || !f.alive;
     s.low(false);
     if (out) {
       if (flat(q.peek!, q) < 0.55) s.lean(q.side > 0 ? -1 : 1);
@@ -734,9 +778,49 @@ export class Mind {
     s.lean(0);
     s.low(true);
     s.aim(null);
-    this.say('loading');
-    s.reload();
+    if (!s.loading) {
+      this.say('loading');
+      yield* this.wait(0.4);
+      s.reload();
+    }
     yield* this.wait(9, () => !s.loading);
+  }
+  /** He is alone, under fire, and has had enough: one man in a fight, and only in every second one. */
+  private tired() {
+    const w = this.w,
+      s = this.s,
+      q = this.squad,
+      l = q.up,
+      P = w.fighters.player;
+    if (!w.rules.giveUp || q.gave || this.ours || s.post || !(s as Tired).surrender || q.most < 3 || l.length > 2) return false;
+    if (flat(s.position, P.position) > 30 || l.some((m) => m !== this && flat(m.s.position, s.position) < 12)) return false;
+    q.gave = true;
+    return w.random() < 0.5;
+  }
+  /** Away from the player and behind something, for good. */
+  private *giveUp(): Deed {
+    const w = this.w,
+      s = this.s as Tired,
+      P = w.fighters.player,
+      p = P.position,
+      l = flat(s.position, p) || 1,
+      u = (s.position.x - p.x) / l,
+      v = (s.position.z - p.z) / l;
+    s.low(true);
+    s.aim(null);
+    const o = (yield* this.answer(
+      w.ground.places(s.position, 45, 1, (x, y, z, cost) => {
+        const n = Math.hypot(x - s.position.x, z - s.position.z);
+        if (n < 8 || (x - s.position.x) * u + (z - s.position.z) * v < n * 0.15) return -1e9;
+        return (w.ground.wall(p.x, p.y + 1.6, p.z, x, y + LOW, z) ? 12 : 0) + Math.min(n, 30) * 0.4 - cost * 0.05;
+      }),
+    ))?.[0];
+    if (!o) return;
+    this.say('give_up');
+    w.fair.free(s);
+    this.squad.lose(this);
+    s.surrender!(o.way, P);
+    yield;
   }
   canToss(at: V3) {
     const s = this.s,
@@ -761,8 +845,8 @@ export class Mind {
     this.show('grenade', at, 4);
     s.low(false);
     s.look(at);
-    yield* this.wait(1.1, () => this.nerve < 0.2);
-    if (this.nerve >= 0.2 && s.grenades > 0) s.throw(at);
+    /* what he has called he does, but for a wall of bullets */ yield* this.wait(1.1, () => this.nerve < 0.05);
+    if (this.nerve >= 0.05 && s.grenades > 0) s.throw(at);
     yield* this.wait(0.9);
     s.low(true);
     this.rest = w.time() + 1.5;

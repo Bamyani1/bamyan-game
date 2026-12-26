@@ -24,6 +24,8 @@ const SHAPE = [
     [1.27, 0.15],
     [1.14, 0.155],
   ];
+/** How much of the push of a leg the cloth keeps as speed: with all of it a running man threw his shirt up level, like a board. */
+const KEEP = 0.15;
 const THIGH = 0.116,
   CALF = 0.088,
   H0 = 0.864;
@@ -383,17 +385,19 @@ export class Hang {
     my /= -dt;
     mz /= -dt;
     for (let e = 0; e < n; e++) {
-      const old = (this.was ??= new Float64Array(x.length));
+      const old = (this.was ??= new Float64Array(x.length)),
+        push = this.push;
       old.set(x);
+      push.fill(0);
       for (let i = 0; i < x.length; i += 3) {
         const end = (i / 3) & 1,
           scarf = i >= ROUND.length * 6,
           k = scarf ? 20 : end ? 18 : 40,
-          air = 1.1,
-          own = scarf ? 7.5 : 5,
+          air = scarf ? 1.1 : 0.8,
+          own = scarf ? 7.5 : 7,
           q = 1 / (1 + h * (air + own));
         v[i] = (v[i] + h * (k * (t[i] - x[i]) + air * wx + own * mx)) * q;
-        v[i + 1] = (v[i + 1] + h * (k * (t[i + 1] - x[i + 1]) * 0.5 - 12 + own * my)) * q;
+        v[i + 1] = (v[i + 1] + h * (k * (t[i + 1] - x[i + 1]) * 0.5 - (scarf ? 12 : 26) + own * my)) * q;
         v[i + 2] = (v[i + 2] + h * (k * (t[i + 2] - x[i + 2]) + air * wz + own * mz)) * q;
         x[i] += v[i] * h;
         x[i + 1] += v[i + 1] * h;
@@ -438,6 +442,11 @@ export class Hang {
             x[q + 1] += dy;
             x[p + 2] += dz;
             x[q + 2] += dz;
+            for (const j of [p, q]) {
+              push[j] += dx;
+              push[j + 1] += dy;
+              push[j + 2] += dz;
+            }
           }
         });
         for (let i = 0; i < STRIPS; i++) {
@@ -445,7 +454,9 @@ export class Hang {
           for (let k = 0; k < 2; k++) {
             const p = (i * 2 + k) * 3;
             if (i < ROUND.length) {
+              for (let c = 0; c < 3; c++) push[p + c] -= x[p + c];
               this.legs(x, p, s);
+              for (let c = 0; c < 3; c++) push[p + c] += x[p + c];
               if (s.back && sit > 0) for (let c = 0; c < 3; c++) x[p + c] += (t[p + c] - x[p + c]) * sit;
             } else {
               const d = (x[p] - t[p]) * F.x + (x[p + 1] - t[p + 1]) * F.y + (x[p + 2] - t[p + 2]) * F.z;
@@ -473,7 +484,7 @@ export class Hang {
           }
         }
       }
-      for (let i = 0; i < x.length; i++) v[i] = Math.max(-9, Math.min(9, (x[i] - old[i]) / h));
+      for (let i = 0; i < x.length; i++) v[i] = Math.max(-9, Math.min(9, (x[i] - old[i] - (1 - KEEP) * push[i]) / h));
     }
     for (let i = 0; i < STRIPS; i++) {
       const s = strips[i],
@@ -495,6 +506,7 @@ export class Hang {
     }
   }
   private was: Float64Array | null = null;
+  private push = new Float64Array(STRIPS * 6);
   private last = new THREE.Vector3();
   /** Each strip stays on its own side of both legs, however they swing. */
   private legs(x: Float64Array, p: number, s: { sin: number; cos: number }, less = 0) {

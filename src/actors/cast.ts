@@ -46,7 +46,13 @@ export const FACES = {
   /* 66, a heavy brow, a full white beard, pakol */ h_white: [167, 126, 97],
   /* 23, narrow, a big hooked nose, clean-shaven, short hair */ h_hawk: [179, 139, 106],
   /* 28, a wide jaw with a cleft chin, dark stubble, long hair */ h_jaw: [170, 130, 100],
+  /* Qader: the head of h_beard, the beard of single hairs */ 'heads/h_qader': [167, 126, 96],
+  /* Enayat: a long narrow face, a thin nose, a trimmed beard */ 'heads/h_enayat': [168, 127, 99],
   /* 25, a wide flat face, full lips, clean-shaven, cap */ h_broad: [175, 137, 106],
+  /* the clothes of the three kinds of enemies, their hands; and the head of the runner */ 'enemy/c_coat_guard': [173, 131, 103],
+  'enemy/c_plain_run': [173, 131, 103],
+  'enemy/c_chapan_long': [173, 131, 103],
+  looter_a: [168, 127, 98],
 } satisfies Record<string, [number, number, number]>;
 /** her step is short and quick; he keeps his hands behind his back as he had to for years, his head low, and looks around */ const ROYA = {
     walk: 'walk_f',
@@ -63,7 +69,7 @@ export const CAST = {
   latif: role(60, 'man_a', { m: 'h_short+c_plain~', shirt: 0x8a8678, legs: 0x5a6a86, knit: 0x6a4436, dust: 0.25, stubble: 0.4, age: 0.1, build: [1, 1.07] }),
   /** 39, his elder brother, the engineer: tall and thin, a dark wool coat over a white shirt, a trimmed beard, thick glasses */
   enayat: role(61, 'man_b', {
-    m: 'h_goatee+c_coat+g_goatee',
+    m: 'heads/h_enayat+c_coat+g_goatee',
     shirt: 0xeee8dc,
     legs: 0x4a4b50,
     over: 0x363c46,
@@ -75,7 +81,8 @@ export const CAST = {
   }),
   /** 27, commander of Bamyan, a boy of the valley: broad and well fed, all in dark cloth, the army's ink on head and shoulder */
   qader: role(62, 'man_c', {
-    m: 'h_beard+man_c',
+    m: 'heads/h_qader+man_c',
+    stubble: 0.3,
     shirt: 0x4a4c48,
     legs: 0x3c3c3a,
     over: 0x2a2a2c,
