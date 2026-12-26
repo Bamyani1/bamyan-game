@@ -607,8 +607,8 @@ export class Mind {
       if (!want) this.sEnd = 0;
       else if (this.next !== want) this.begin(want, 1e9);
     }
-    // waiting: now and then he rubs his cold hands and blows into them, or scratches himself
-    if (this.sg === 0 && can && still && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) {
+    // waiting: now and then he rubs his cold hands and blows into them, or scratches himself, but not while he hides
+    if (this.sg === 0 && can && still && r.crouch + r.kneel < 0.05 && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) {
       this.habit = 14 + R() * 16;
       if (this.cold > 0.4) this.begin(5, 3.5);
       else if (this.air < 0.3) {
