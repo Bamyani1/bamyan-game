@@ -993,6 +993,7 @@ export class Rig {
     this.fk();
     if (T && this.own > 0.01) this.headUp(this.own * smooth((v - 0.8) / 1.6));
     if (this.tall > 1 && this.over.some((x) => x.c.name === FRONT)) this.toes();
+    if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
@@ -1022,6 +1023,26 @@ export class Rig {
     if (own) this.bend = this.bend < 0.002 ? 0 : this.bend * Math.exp(-9 * real);
     this.lease?.close();
     this.bowed = own ? this.bend : 0;
+  }
+  /** his weight over one leg or the other, and lower: metres to his left and up, over feet that stay */ shiftX = 0;
+  shiftY = 0;
+  private shift() {
+    const k = this.key,
+      mp = this.mp,
+      x = this.shiftX * this.bs,
+      y = this.shiftY * this.bs;
+    if (k.L_Foot < 0 || k.L_Thigh < 0) return;
+    for (let i = 0; i < 2; i++) sT[i].fromArray(mp, (i ? k.R_Foot : k.L_Foot) * 3);
+    for (let i = 1; i < mp.length; i += 3) {
+      mp[i - 1] += x;
+      mp[i] += y;
+    }
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 'R' : 'L',
+        f = k[`${s}_Foot`];
+      this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, sT[i]);
+      this.refk(f, -1);
+    }
   }
   /** from ear to ear, seen from the head bone */ private ears: THREE.Vector3 | null = null;
   /** The body of a runner rocks and leans into a bend, his head stays level: neck and head take the tilt to the side back. */

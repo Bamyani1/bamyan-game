@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/types';
 import type { Rig } from './rig';
 import { Mien } from './alive';
+import { Hide, lay, type Around } from './hide';
 import { shared, vehicles } from './shared';
 
 /** The mind of the hero: what he notices and what his body has been through, and how both show. It writes on top of the pose only: head and eyes, face, breath, and hands that are free. Numbers and their sources: docs/alive.md. */
@@ -193,6 +194,7 @@ export interface Self {
   /** lifts, climbs or strikes, 0..1 */ strain: number;
   /** how far the head may turn, radians */ reach: number;
   /** where he wants to go, a direction in the world */ way: number;
+  /** crouched, on his own feet */ low: boolean;
   voice: string;
 }
 const UP = new THREE.Vector3(0, 1, 0),
@@ -275,6 +277,7 @@ export class Mind {
     strain: 0,
     reach: 1.15,
     way: 0,
+    low: false,
     voice: '',
   };
   /** breath he owes, 0..1; pain that stays; what the weather does to him */ air = 0;
@@ -319,6 +322,9 @@ export class Mind {
   private iy = 0;
   private ip = 0;
   private scanT = 0;
+  private readonly hide = new Hide();
+  private foe: At | null = null;
+  private camYaw = 0;
   private skyT = 0;
   private carScan = 0;
   // head and hands
@@ -473,6 +479,10 @@ export class Mind {
       this.scanT = 0.4;
       this.scan(pos, s);
     }
+    const H = this.hide,
+      turns = Math.abs(wrap(cam.yaw - this.camYaw)) / Math.max(dt, 1e-3);
+    this.camYaw = cam.yaw;
+    H.step(dt, this.about(s, pos, still, turns));
     const talk = shared.says === s.voice && senses.words.on,
       sp = senses.speaker,
       hears = !!shared.says && !talk && !!sp && sp.position.distanceToSquared(pos) < 200;
@@ -531,18 +541,19 @@ export class Mind {
         if (!s.aim && (this.idleT -= dt) < 0) {
           const away = this.iy === 0 && this.ip === 0;
           this.idleT = away ? 1.4 + R() * 2.2 : still ? 4 + R() * 6 : 7 + R() * 8;
-          const wide = still ? 0.33 : 0.14;
+          const wide = still ? 0.5 : 0.14;
           this.iy = away ? (R() < 0.5 ? -1 : 1) * (0.12 + R() * wide) : 0;
           this.ip = away ? (R() - 0.6) * 0.14 : 0;
         }
         if (s.aim) this.iy = this.ip = 0;
-        ty += this.iy * (1 - 0.7 * go);
-        tp += this.ip * (1 - 0.7 * go);
+        ty += H.yaw || this.iy * (1 - 0.7 * go);
+        tp += H.pitch || this.ip * (1 - 0.7 * go);
       }
       ty = clamp(ty, -s.reach, s.reach);
       tp = clamp(tp, -0.5, 0.45);
     }
     // the eyes are there at once, the head follows like a weight on a spring
+    if (s.low && !brisk) share *= 1 - 0.65 * H.hush;
     const w = brisk ? 11 : o_ ? 7 : 4.5,
       gy = ty * share,
       gp = tp * share;
@@ -554,7 +565,8 @@ export class Mind {
     {
       const a =
         !s.off && !s.riding && t < this.hailT && this.hailer ? wrap(Math.atan2(this.hailer.position.x - pos.x, this.hailer.position.z - pos.z) - s.yaw) : 0;
-      this.chest += ((Math.abs(a) > (still ? 2.4 : 1.5) ? 0 : clamp(a * 0.55, -0.45, 0.45)) - this.chest) * e(4);
+      const side = s.low && still && !s.aim ? this.hy * 0.4 : a * 0.55;
+      this.chest += ((Math.abs(a) > (still ? 2.4 : 1.5) ? 0 : clamp(side, -0.45, 0.45)) - this.chest) * e(s.low ? 2 : 4);
       V.turn = this.chest;
     }
     r.lookYaw = this.hy - this.chest * 0.8 - (s.riding ? r.twist : 0);
@@ -654,6 +666,11 @@ export class Mind {
     V.say.open = blow * 0.2;
     V.nod += blow * 0.12;
     if (this.sg === 1) V.bow += 0.14 * this.sw;
+    V.duck = H.duck;
+    const down = H.rest === 3 ? smooth(H.w) : 0;
+    r.shiftX = H.x;
+    r.shiftY = H.y - 0.05 * H.duck - 0.13 * down;
+    if (down > 0.01) r.bow(0.5 * down);
   }
   /** His own hands, after everything else that poses him: a gun, a load or a door has them when the palms are not as he left them. Daily life lets idle palms sink, which is not taking them. */
   hands(r: Rig) {
@@ -662,10 +679,11 @@ export class Mind {
       m0 = this.held && P0.w <= this.w0 + 1e-6 && P0.p.distanceToSquared(this.p0) < 1e-10,
       m1 = this.held && P1.w <= this.w1 + 1e-6 && P1.p.distanceToSquared(this.p1) < 1e-10;
     this.taken = (P0.w > 0.02 && !m0) || (P1.w > 0.02 && !m1);
-    if (this.sg !== 0 && !this.taken) {
+    if ((this.sg !== 0 || this.hide.w > 0.02) && !this.taken) {
       if (m0) P0.w = 0;
       if (m1) P1.w = 0;
-      sign(r, this.sg, smooth(this.sw), this.su);
+      if (this.sg !== 0) sign(r, this.sg, smooth(this.sw), this.su);
+      else lay(r, this.hide);
       this.held = true;
     } else if (this.held) {
       this.held = false;
@@ -688,6 +706,7 @@ export class Mind {
     if (hears && senses.speaker) return o.copy(senses.speaker.position).setY(senses.speaker.position.y + 1.52);
     if (talk && t < this.partnerT && near(this.partner, 10)) return o.copy(this.partner.position).setY(this.partner.position.y + 1.52);
     if (t < this.hailT && near(this.hailer, 12)) return o.copy(this.hailer.position).setY(this.hailer.position.y + 1.5);
+    if (this.hide.at) return o.copy(this.hide.at);
     if (s.use) return o.copy(s.use).setY(s.use.y + 1.2);
     if (t < this.carT && this.car) return o.copy(this.car.position).setY(this.car.position.y + 1);
     if (t < this.seenT && near(this.seen, 14)) return o.copy(this.seen.position).setY(this.seen.position.y + (senses.sights.has(this.seen) ? 0.6 : 1.5));
@@ -732,10 +751,46 @@ export class Mind {
       this.carT = Math.max(this.carT, t + 0.9);
     }
   }
+  /** What his hiding goes by. */
+  private about(s: Self, pos: THREE.Vector3, still: boolean, turns: number): Around {
+    return {
+      on: s.low && !s.off && !s.aim && !s.cine && !s.lock && !s.riding,
+      still,
+      free: s.free && !this.taken && this.sg === 0 && !s.fight,
+      yaw: s.yaw,
+      turns,
+      pos,
+      foe: this.foe,
+      wall: this.wall,
+    };
+  }
+  private wall = (side: number, at: THREE.Vector3, out: THREE.Vector3) => {
+    const p = this.g.player.position,
+      yaw = this.self.yaw;
+    for (const a of [1.2, 0.6]) {
+      const hit = this.g.physics.raycast(_a.set(p.x, p.y + 0.95, p.z), _b.set(Math.sin(yaw + side * a), 0, Math.cos(yaw + side * a)), 0.72);
+      if (!hit || Math.abs(hit.normal.y) > 0.3 || hit.dist < 0.25) continue;
+      at.copy(hit.point);
+      out.copy(hit.normal);
+      return true;
+    }
+    return false;
+  };
   /** Who is close in front of him gets a look, not a stare; his wolf now and then. */
   private scan(pos: THREE.Vector3, s: Self) {
     const t = this.t,
       list = this.g.npcs?.list;
+    this.foe = null;
+    if (s.low && Array.isArray(list)) {
+      let far = 34 * 34;
+      for (const n of list) {
+        const d = n.hostile && !n.down ? n.position.distanceToSquared(pos) : 1e9;
+        if (d < far) {
+          far = d;
+          this.foe = n;
+        }
+      }
+    }
     if (t < this.nextSee || !Array.isArray(list) || s.riding) return;
     let best: At | null = null,
       bd = 12;
