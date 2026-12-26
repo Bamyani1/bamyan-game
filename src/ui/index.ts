@@ -19,6 +19,7 @@ import { useKeys } from '../core/keymap';
 import { rumble } from '../core/rumble';
 import { keep } from './album';
 import { hands, key as keyName, keyed, type Doing } from './keys';
+import { called } from '../game/sangar/words';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => {
   const e = document.createElement(tag);
@@ -376,7 +377,7 @@ export class Hud implements UiApi {
   say(who: string, text: string | Pair, dari?: string, secs = 0) {
     if (typeof text !== 'string') [text, dari] = text;
     const h = this.g.missions?.hero,
-      name = (s: string) => (h && s.includes('{hero') ? s.replaceAll('{hero}', h[0]).replaceAll('{hero-dari}', h[1]) : s);
+      name = (s: string) => called(h && s.includes('{hero') ? s.replaceAll('{hero}', h[0]).replaceAll('{hero-dari}', h[1]) : s);
     return this.talk.say(name(who), name(text), dari && name(dari), secs);
   }
   remark(who: string, line: Pair) {

@@ -3542,13 +3542,13 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | سنگر | Sangar | names |
 | گرگ خاکستری | Gorg-e Khakestari | names |
 | لشکر تاریک | the Dark Army | names |
-| سردار | Sardar | names |
-| قومندان قادر | Commander Qader | names |
-| جان محسن | Jan Mohsen | names |
-| لطیف | Latif | names |
-| رویا | Roya | names |
-| علی | Ali | names |
-| عنایت | Enayat | names |
+| سردار | Zamir | names |
+| قومندان قادر | Commander Jawad | names |
+| جان محسن | Arman Mohsen | names |
+| لطیف | Sohrab | names |
+| رویا | Laila | names |
+| علی | Omid | names |
+| عنایت | Farhad | names |
 | رفیقت پشت سلاح است | Your friend is on the gun | names |
 | {RightClick} را محکم بگیر تا خودت بگیری. | Hold {RightClick} to take it yourself. | names |
 | {LB} را محکم بگیر تا خودت بگیری. | Hold {LB} to take it yourself. | names |
@@ -3803,16 +3803,16 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | گرگک | Gorgak | The Night They Came |
 | شبی که آمدند | The Night They Came | The Night They Came |
 | شب از نیم گذشته. لشکر تاریک به دره رسیده | Past midnight. The Dark Army is in the valley | The Night They Came |
-| لطیف بعد از نیم‌شب زنگ می‌زند: لشکر تاریک پیش دروازه‌اش است. | Latif calls after midnight: the Dark Army is at his gate. | The Night They Came |
-| لطیف و برادرش عنایت در خطر استند. جان باید پیش از آن که عسکرها عنایت را ببرند، به خانه‌شان برسد. | The Dark Army wants to rule the whole country. Tonight it takes Bamyan. Jan must reach Latif's house before the soldiers take his brother Enayat. | The Night They Came |
-| جان! بیدار شو. لشکر تاریک به شهر آمده. پیش دروازه ما استند! | Jan! Wake up. The Dark Army is in town. They're at our gate! | The Night They Came |
+| لطیف بعد از نیم‌شب زنگ می‌زند: لشکر تاریک پیش دروازه‌اش است. | Sohrab calls after midnight: the Dark Army is at his gate. | The Night They Came |
+| لطیف و برادرش عنایت در خطر استند. جان باید پیش از آن که عسکرها عنایت را ببرند، به خانه‌شان برسد. | The Dark Army wants to rule the whole country. Tonight it takes Bamyan. Arman must reach Sohrab's house before the soldiers take his brother Farhad. | The Night They Came |
+| جان! بیدار شو. لشکر تاریک به شهر آمده. پیش دروازه ما استند! | Arman! Wake up. The Dark Army is in town. They're at our gate! | The Night They Came |
 | پیش دروازه شما؟ چرا از شما؟ | At your gate? Why yours? | The Night They Came |
-| برادرم را می‌خواهند. نام عنایت را صدا می‌کنند. زود بیا، ج | They want my brother. They're calling Enayat's name. Come quick, Jan! They… | The Night They Came |
-| لطیف؟ لطیف! | Latif? Latif! | The Night They Came |
-| لطیف و برادرش عنایت پهلوی ترمینل زندگی می‌کنند. بیا، گرگک. | Latif and his brother Enayat live by the bus station. Come, Gorgak. | The Night They Came |
-| عنایت تلفون‌های تمام این وطن را ساخته. از او چی می‌خواهند؟ | Enayat built this whole country's telephone network. What do they want from him? | The Night They Came |
+| برادرم را می‌خواهند. نام عنایت را صدا می‌کنند. زود بیا، ج | They want my brother. They're calling Farhad's name. Come quick, Arman! They… | The Night They Came |
+| لطیف؟ لطیف! | Sohrab? Sohrab! | The Night They Came |
+| لطیف و برادرش عنایت پهلوی ترمینل زندگی می‌کنند. بیا، گرگک. | Sohrab and his brother Farhad live by the bus station. Come, Gorgak. | The Night They Came |
+| عنایت تلفون‌های تمام این وطن را ساخته. از او چی می‌خواهند؟ | Farhad built this whole country's telephone network. What do they want from him? | The Night They Came |
 | آن طرف نرو بچیم! طرف مغاره‌ها، همه طرف مغاره‌ها! | Not that way, son! To the caves, everybody to the caves! | The Night They Came |
-| لطیف آنجاست. | Latif is down there. | The Night They Came |
+| لطیف آنجاست. | Sohrab is down there. | The Night They Came |
 | چی شده، گرگک؟ | What is it, Gorgak? | The Night They Came |
 | پنج موتر. همه طرف بازار می‌روند. | Five trucks. All going to the bazaar. | The Night They Came |
 | تیر شدند. حالا! | They've passed. Now! | The Night They Came |
@@ -3823,7 +3823,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | آب! قالین را بگذار، آب بیار! | Water! Leave the carpets, bring water! | The Night They Came |
 | اینجا! پایم زیر چوب سقف مانده. | Here! My leg is stuck under this beam! | The Night They Came |
 | چهل سال است می‌گویم این بام ترمیم کار دارد. | For forty years I've said this roof needs repairing. | The Night They Came |
-| پیسه نخواستند. عنایت را می‌خواهند، انجنیر تلفون را. زنده می‌خواهندش. | They didn't ask for money. They want Enayat, the telephone engineer. They want him alive. | The Night They Came |
+| پیسه نخواستند. عنایت را می‌خواهند، انجنیر تلفون را. زنده می‌خواهندش. | They didn't ask for money. They want Farhad, the telephone engineer. They want him alive. | The Night They Came |
 | طرف مغاره‌ها برو، حاجی. رفته می‌توانی؟ | To the caves, Haji. Can you walk? | The Night They Came |
 | امشب دویده هم می‌توانم. | Tonight I can run. | The Night They Came |
 | قومندان گفت نزدیک انجنیر فیر نکنید. او را بی یک خراش می‌خواهد. | The commander said no shooting near the engineer. He wants him without a scratch. | The Night They Came |
@@ -3832,20 +3832,20 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از مه دورش کن! | Get it off me! | The Night They Came |
 | دست‌هایش را احتیاط کن. قومندان به دست‌هایش کار دارد. | Careful with his hands. The commander needs his hands. | The Night They Came |
 | نام مرا در لست غلط نوشته کرده‌اید. | You have spelled my name wrong on your list. | The Night They Came |
-| عنایت! | Enayat! | The Night They Came |
-| از جایت نخیز، جان. متوجه برادرم باش. او آب را هم می‌سوزاند. | Stay down, Jan. Look after my brother. He can even burn water. | The Night They Came |
+| عنایت! | Farhad! | The Night They Came |
+| از جایت نخیز، جان. متوجه برادرم باش. او آب را هم می‌سوزاند. | Stay down, Arman. Look after my brother. He can even burn water. | The Night They Came |
 | گرگک، نی! | Gorgak, no! | The Night They Came |
 | ایستادشان کرده نتوانستم. ببخش. | I couldn't stop them. I'm sorry. | The Night They Came |
-| به او ضرورت دارند، جان. تلفون و رادیو را او ساخته. با عنایت گپ تمام وطن را شنیده می‌توانند. | They need him, Jan. He built the telephones and the radio. With Enayat they can listen to the whole country. | The Night They Came |
+| به او ضرورت دارند، جان. تلفون و رادیو را او ساخته. با عنایت گپ تمام وطن را شنیده می‌توانند. | They need him, Arman. He built the telephones and the radio. With Farhad they can listen to the whole country. | The Night They Came |
 | گرگک پشت موتر دوید. زدندش، و در تاریکی گریخت. | Gorgak ran after the truck. They shot him, and he ran off into the dark. | The Night They Came |
 | این عینک اوست. بی عینک هیچ چیز را دیده نمی‌تواند. | These are his glasses. He can't see a thing without them. | The Night They Came |
 | پس عینکش را برایش می‌بریم. | Then we'll bring them to him. | The Night They Came |
-| عنایت را بردند. گرگک زخمی شد و رفت. | Enayat has been taken. Gorgak is hurt and gone. | The Night They Came |
+| عنایت را بردند. گرگک زخمی شد و رفت. | Farhad has been taken. Gorgak is hurt and gone. | The Night They Came |
 | یازده شب بعد | Eleven nights later | The Night They Came |
 | به پل غربی برو | Go to the west bridge | The Night They Came |
 | از دروازه حویلی بیرون شو | Out through the yard gate | The Night They Came |
 | دروازه باز است. باید همین حالا برویم. | The gate's open. We have to go now. | The Night They Came |
-| لطیف آن طرف دریا زندگی می‌کند | Latif lives on the other side of the river | The Night They Came |
+| لطیف آن طرف دریا زندگی می‌کند | Sohrab lives on the other side of the river | The Night They Came |
 | از کنار خانه دور بخوریم و از بین زمین‌ها پایین برویم. | Round the house and down through the fields. | The Night They Came |
 | سرک عمومی پشت این خانه‌هاست | The main road is behind these houses | The Night They Came |
 | از بین خانه‌ها، طرف سرک. | Between the houses, to the road. | The Night They Came |
@@ -3864,13 +3864,13 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از دریا بگذر | Get across the river | The Night They Came |
 | حالا! از بین آب آن طرف برو | Now! Wade through to the other bank | The Night They Came |
 | از بین آب، راست آن طرف. | Through the water, straight across. | The Night They Came |
-| به خانه لطیف برو | Go to Latif's house | The Night They Came |
-| از بین بازار. از آتش دور باش | Through the bazaar. Keep away from the flames | The Night They Came |
-| سر سرک بازار پیش برویم. لطیف پهلوی مهمان‌خانه کلان زندگی می‌کند. | Along the bazaar road. Latif lives beside the big guest house. | The Night They Came |
+| به خانه لطیف برو | Go to Sohrab's house | The Night They Came |
+| از بین بازار. از آتش دور باش | Through the gap between the houses, then left along the bazaar road | The Night They Came |
+| سر سرک بازار پیش برویم. لطیف پهلوی مهمان‌خانه کلان زندگی می‌کند. | Along the bazaar road. Sohrab lives beside the big guest house. | The Night They Came |
 | حاجی مراد را کمک کن | Help Haji Murad | The Night They Came |
 | چوب سقف را از سر پایش بالا کن | Lift the beam off his leg | The Night They Came |
 | اینجا بچیم! پیش خانه‌ای که می‌سوزد! | Here, son! In front of the burning house! | The Night They Came |
-| به کوچه پهلوی مهمان‌خانه کلان | Into the lane beside the big guest house | The Night They Came |
+| به کوچه پهلوی مهمان‌خانه کلان | Turn into the lane beside the big guest house | The Night They Came |
 | کوچه پهلوی مهمان‌خانه کلان. | The lane beside the big guest house. | The Night They Came |
 | دو نفر پیش دروازه را ایستاد کن | Stop the two men at the gate | The Night They Came |
 | امشب اجازه فیر ندارند، مگر سخت می‌زنند | They have orders not to shoot, but they hit hard | The Night They Came |
@@ -3891,186 +3891,186 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | دروازه | The gate | The Night They Came |
 | طرف پل غربی | To the west bridge | The Night They Came |
 | پشت کنج | Behind the corner | The Night They Came |
-| طرف خانه لطیف | To Latif's house | The Night They Came |
+| طرف خانه لطیف | To Sohrab's house | The Night They Came |
 | حاجی مراد | Haji Murad | The Night They Came |
-| خانه لطیف | Latif's house | The Night They Came |
+| خانه لطیف | Sohrab's house | The Night They Came |
 | آن طرف دریا | Other bank | The Night They Came |
 | گرگک را روان کن | Send Gorgak | The Night They Came |
 | چوب را بالا کن | Lift the beam | The Night They Came |
 | بی‌هوشش کن | Knock him out | The Night They Came |
 | کسی چیزی می‌بیند | Somebody sees something | The Night They Came |
-| بام لطیف | Latif's Roof | Latif's Roof |
-| یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Latif's Roof |
-| لشکر تاریک عنایت، برادر لطیف را برد. در پوسته پولیس بپالش، و تفنگ کاکا را پس بیار. | The Dark Army took Latif's brother Enayat. Look for him in the police post, and bring back Kaka's rifle. | Latif's Roof |
-| لشکر تاریک عنایت، برادر لطیف را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست. | The Dark Army took Latif's brother Enayat to the police post. The town's rifles are there too. | Latif's Roof |
-| یازده شب پیش لشکر تاریک شهر ما را گرفت. مکتب را بستند و موسیقی را منع کردند. | Eleven nights ago the Dark Army took our town. They closed the school and banned music. | Latif's Roof |
-| برادرم عنایت را هم بردند. او انجنیر است، و می‌خواهند برایشان کار کند. | And they took my brother Enayat. He's an engineer, and they want him to work for them. | Latif's Roof |
-| باید در پوسته پولیس باشد، در آخر بازار. تفنگ‌های ما هم آنجاست. | He must be in the police post at the end of the bazaar. They keep our rifles there too. | Latif's Roof |
-| پس امشب آنجا می‌رویم. عنایت را می‌پالیم و تفنگت را پس می‌آریم، کاکا. | Then we go there tonight. We'll look for Enayat and bring back your rifle, Kaka. | Latif's Roof |
-| و همرای‌شان با چی می‌جنگی؟ با چاینک مه؟ | And how will you fight them? With my teapot? | Latif's Roof |
-| پیش از پوسته یک تلاشی و سه نورافگن است. مه سر یک بام می‌شینم و در مخابره می‌گویم چی وقت امن است. | There's a checkpoint and three searchlights before the post. I'll sit on a roof and tell you by radio when it's safe. | Latif's Roof |
-| تو تنها گوش کن. اگر گپ بزنی، پیره‌دارها می‌شنوند. اگر کارم داشتی، دستت را بالا کن. | You just listen. If you talk, the guards will hear you. If you need me, raise your arm. | Latif's Roof |
-| در پوسته نام هر بندی را در یک کتاب می‌نویسند. نام عنایت را بپال. | They write down every prisoner in a book at the post. Look for Enayat's name. | Latif's Roof |
-| سیل کن، نورافگن. پشت یک موتر باش تا نور تیر شود. باز برو. | Look, a searchlight. Wait behind a car until the light has gone by. Then go. | Latif's Roof |
-| بالا شدم. چراغ که طرفت آمد، برایت می‌گویم. | I'm up. When a light comes your way, I'll tell you. | Latif's Roof |
-| از این بام ترا تا دکان بقالی می‌بینم، تا نیم راه. بعد از آن تنها استی. | From this roof I can see you as far as the grocer's, halfway there. After that you're on your own. | Latif's Roof |
-| از این بام پوسته پولیس را می‌بینم. اگر کسی آمد، خبرت می‌کنم. | From this roof I can see the police post. If somebody comes, I'll warn you. | Latif's Roof |
-| چراغ آمد. خم شو! | The light. Get down! | Latif's Roof |
-| چراغ پس می‌آید. | The light is coming back. | Latif's Roof |
-| خم شو. شور نخور. | Down. Don't move. | Latif's Roof |
-| طرف تو سیل می‌کند. | He's looking your way. | Latif's Roof |
-| احتیاط، رویش را می‌گرداند. | Careful, he's turning round. | Latif's Roof |
-| حالا. برو. | Now. Go. | Latif's Roof |
-| چراغ تیر شد. برو. | The light has passed. Go. | Latif's Roof |
-| کتاب‌شان اینجاست. «قربان، چایخانه. یک تفنگ کهنه. رسید داده شد.» | Here's their book. "Qurban, tea house. One old rifle. Receipt given." | Latif's Roof |
-| و اینجا پیره‌دار نوشته: «عنایت، انجنیر. برای ما کار نمی‌کند. املای مرا هم اصلاح کرد.» | And here the guard wrote: "Enayat, engineer. Refuses to work for us. Also corrected my spelling." | Latif's Roof |
-| «ساعت شش به امر سردار به شمال برده شد.» سردار کلان لشکر تاریک است. پس عنایت دیگر اینجا نیست. | "Taken north at six, by order of Sardar." Sardar leads the Dark Army. So Enayat isn't here any more. | Latif's Roof |
-| قومندان قادر استم. چرا ساعت ده زنگ نزدی؟ | Commander Qader here. Why didn't you call me at ten? | Latif's Roof |
-| اینجا همه خو استند. | Everybody here is asleep. | Latif's Roof |
-| تو پیره‌دار مه نیستی. گوش کن، بچه: این وطن حالا تنها یک صدا دارد، صدای سردار. | You're not one of my guards. Listen, boy: this country has only one voice now, the voice of Sardar. | Latif's Roof |
-| موتر ماشیندارم را پیشت روان می‌کنم. سه دقیقه بعد می‌رسد، و باز… | I'm sending you my gun truck. It'll be there in a few minutes, and then… | Latif's Roof |
-| نمبر غلط است. | Wrong number. | Latif's Roof |
-| قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد. | All men to the police post! Somebody is stealing the rifles. | Latif's Roof |
-| موتر ماشیندار را هم روان کنید. | And send the gun truck. | Latif's Roof |
-| اگر حالا بگریزم، سر سرک گیرم می‌کنند. می‌مانم و می‌جنگم. | If I run now, they'll catch me on the road. I'll stay and fight. | Latif's Roof |
-| از دو طرف می‌آیند. پشت سنگر شو! | Get behind the sandbags! They're coming from both sides. | Latif's Roof |
-| پشت سنگر. دم بگیر. بعد فیر کن. | Behind the sandbags. Breathe. Then shoot. | Latif's Roof |
-| همه‌شان افتادند. مگر صدای ماشین می‌آید. موتر ماشیندار است. | That's all of them. But I hear an engine: the gun truck! | Latif's Roof |
-| زنگ شب است. بامیان، خیریت است؟ | This is the night call. Bamyan, is all quiet? | Latif's Roof |
-| اینجا خیریت است. | All quiet here. | Latif's Roof |
-| بیخی مثل پیره‌دارهای‌شان گپ می‌زنی. | You sound just like one of their guards. | Latif's Roof |
-| چهل سال مهمان‌هایی داشتم که چیغ می‌زنند و پیسه نمی‌دهند. گپ زدن‌شان را یاد دارم. | Forty years of guests who shout and don't pay. I know how they talk. | Latif's Roof |
-| این تفنگ مه است؟ خط انداختی‌اش. | Is that my rifle? You scratched it. | Latif's Roof |
-| عنایت اینجا بود. ساعت شش به شمال بردندش. ما چهار ساعت ناوقت رسیدیم. | Enayat was here. They took him north at six. We were four hours too late. | Latif's Roof |
-| مگر زنده است. تلفون‌های این وطن را او ساخته، و برایشان کار نمی‌کند. برادر مه همین است. | But he's alive. He built this country's telephones, and he won't work for them. That's my brother. | Latif's Roof |
-| پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر. | So we go north and get him. But every town on the road has a post like this, and a commander like Qader. | Latif's Roof |
-| پس هر شهر سر راه را آزاد می‌کنیم. | Then we free every town on the road. | Latif's Roof |
-| و اگر پرسیدند این کار کی بود؟ | And when they ask me who did this? | Latif's Roof |
-| بگو کار گرگ خاکستری بود. از امروز نام ما همین است. | Say it was the Grey Wolf, Gorg-e Khakestari. That's our name from now on. | Latif's Roof |
-| نورافگن تلاشی | Checkpoint light | Latif's Roof |
-| نورافگن کوچه | Lane light | Latif's Roof |
-| نورافگن پوسته | Post light | Latif's Roof |
-| دروازه دکان | Shutter | Latif's Roof |
-| جنراتور | Generator | Latif's Roof |
-| چکش | Hammer | Latif's Roof |
-| بام پست | Low roof | Latif's Roof |
-| نزدیک است. سرک را تا نانوایی و بقالی می‌بیند. | Close by. He can see the road as far as the bakery and the grocer. | Latif's Roof |
-| لطیف را به بام پست روان کن | Send Latif up: low roof | Latif's Roof |
-| خانه بلند | Tall house | Latif's Roof |
-| دور است. حلبی‌ساز، پوسته پولیس و هر کسی را که آنجا بیاید می‌بیند. | Far. He can see the tinsmith, the police post and everybody who comes there. | Latif's Roof |
-| لطیف را به خانه بلند روان کن | Send Latif up: tall house | Latif's Roof |
-| لطیف را به بام پست ببر | Take Latif to the low roof | Latif's Roof |
-| از آن بالا سرک را می‌بیند و در مخابره خبرت می‌کند | From up there he can see the road and warn you by radio | Latif's Roof |
-| لطیف را اینجا بالا کن، یا تا خانه بلند برو | Send Latif up here, or go on to the tall house | Latif's Roof |
-| از اینجا نیم راه را می‌بیند. از خانه بلند پوسته پولیس را می‌بیند | From here he can see half the way. From the tall house, the police post | Latif's Roof |
-| تفنگ کاکا را پس بگیر | Take back Kaka's rifle | Latif's Roof |
-| در صندوق پهلوی اتاقک است | It's in the crate beside the hut | Latif's Roof |
-| پشت بوجی‌های ریگ برو | Get behind the sandbags | Latif's Roof |
-| پیره‌دارها از دو طرف سرک می‌آیند | The guards are coming from both sides of the road | Latif's Roof |
-| از پشت بوجی‌های ریگ پیره‌دارها را شکست بده | Fight off the guards from behind the sandbags | Latif's Roof |
-| ساعت بالا نشان می‌دهد موتر ماشیندار چی وقت می‌رسد | The clock above shows when the gun truck comes | Latif's Roof |
-| پشت دیوار شو | Get behind the wall | Latif's Roof |
-| موتر ماشیندار می‌آید. ساعت بالا وقتش را نشان می‌دهد | The gun truck is coming. The clock above shows when | Latif's Roof |
-| موتر ماشیندار را ایستاد کن | Stop the gun truck | Latif's Roof |
-| تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن | Stay behind a wall while it shoots. While it reloads, shoot the engine at the front | Latif's Roof |
-| از نورافگن اول تیر شو | Get past the first searchlight | Latif's Roof |
-| پشت موتر ایستاده خم شو | Get down behind the parked car | Latif's Roof |
-| همین‌جا خم باش تا نور طرف دیگر بگردد | Stay down here until the light turns away | Latif's Roof |
-| حالا پیش بوجی‌های ریگ برو | Now go to the sandbags | Latif's Roof |
-| از پیره‌دار تیر شو | Get past the guard | Latif's Roof |
-| پشت بوجی‌های ریگ خم شو | Get down behind the sandbags | Latif's Roof |
-| همین‌جا خم باش تا پیره‌دار پشتش را بگرداند | Stay down here until the guard turns his back | Latif's Roof |
-| حالا از پشت سرش پیش جنراتور برو | Now go behind his back to the generator | Latif's Roof |
-| پیش جنراتور برو | Go to the generator | Latif's Roof |
-| صدایش قدم‌هایت را پنهان می‌کند | Its noise covers your steps | Latif's Roof |
-| از پیره‌دارها دور شو | Get away from the guards | Latif's Roof |
-| از پیش چشم‌شان گم شو و خم بمان تا دست بکشند | Get out of their sight and stay low until they give up | Latif's Roof |
-| طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن. | Follow the yellow light. The low roof is on this road, before the searchlight. | Latif's Roof |
-| پیش دروازه بیا، باز مه اینجا بالا می‌شوم. | Come to the door, then I'll climb up here. | Latif's Roof |
-| وقتی نور از طرفت گشت، به جای تاریک دیگر برو. | When the light turns away from you, go to the next dark spot. | Latif's Roof |
-| پشت بوجی‌های ریگ صبر کن. وقتی پیره‌دار پشتش را گشتاند، برو. یا یک سنگ بینداز، باز برای دیدن می‌رود. | Wait behind the sandbags. When the guard turns his back, go. Or throw a stone, and he'll go and look. | Latif's Roof |
-| پشت یک خانه یا موتر خم شو و صبر کن. بعد از مدتی از یادشان می‌روی. | Get down behind a house or a car and wait. They'll give up after a while. | Latif's Roof |
-| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم. | The police post is at the end of this road. I'll go from cover to cover, and wait when the light comes. | Latif's Roof |
-| تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است. | Kaka's rifle is in the long wooden crate beside the hut. | Latif's Roof |
-| کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم. | Somebody's still out there. I'll look over the sandbags and find him. | Latif's Roof |
-| پشت کنج خانه‌ها پنهان می‌شوند. صبر کن تا یکی بیرون شود. | They're hiding behind the corners of the houses. Wait until one comes out. | Latif's Roof |
-| وقتی ماشیندار را پر می‌کنند، به ماشین موتر در پیش رو فیر کن! | Shoot the engine at the front while they reload! | Latif's Roof |
-| یا نفری را بزن که پشت ماشیندار ایستاد است. | Or shoot the man behind the big gun. | Latif's Roof |
-| {C} خم رفتن. حلقه نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند | {C} to crouch. The ring shows how far away the guards can hear you | Latif's Roof |
-| در داخل حلقه سبز سر و صدا قدم‌هایت را می‌پوشاند. کسی نمی‌شنودت | Inside the green ring the noise covers your steps. Nobody can hear you | Latif's Roof |
-| {2}: لطیف چراغ‌های سرک را برای مدتی گل می‌کند | {2}: Latif puts out the street lamps for a while | Latif's Roof |
-| {3} را بگیر، نشان بگیر و ایلا کن: پیره‌دارها به جایی می‌روند که سنگ می‌افتد | Hold {3}, aim and let go: the guards go to where the stone lands | Latif's Roof |
-| {C} پشت بوجی‌های ریگ خم شدن | {C} to crouch behind the sandbags | Latif's Roof |
-| {RightClick} را بگیر و نشان بگیر، با {Click} فیر کن | Hold {RightClick} to aim, {Click} to shoot | Latif's Roof |
-| {R} تفنگ را پر می‌کند | {R} to reload | Latif's Roof |
-| چراغ ترا پیدا کرد. وقتی باز آمد، پشت یک موتر یا دیوار خم شو و صبر کن تا تیر شود. | A searchlight found you. When the next one comes, get down behind a car or a wall and wait until it has gone by. | Latif's Roof |
-| یک پیره‌دار ترا دید. از پشت سرشان برو، و اگر ترا دیدند، زود پشت یک دیوار شو. | A guard saw you. Go round behind them, and if they see you, get behind a wall at once. | Latif's Roof |
-| وقتی زخمی شدی، پشت یک دیوار شو و صبر کن. جایی که کسی ترا نزند، توانت پس می‌آید. | When you are hit, get behind a wall and wait. In cover your health comes back. | Latif's Roof |
-| اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو. | Get down behind the sandbags first. Stand up only to shoot, then get down again. | Latif's Roof |
-| تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن. | Stay behind a wall while the gun truck shoots. Shoot while it reloads. | Latif's Roof |
-| پوسته پولیس | Police post | Latif's Roof |
-| اینجا صبر کن | Wait here | Latif's Roof |
-| تفنگ کاکا | Kaka's rifle | Latif's Roof |
-| بوجی‌های ریگ | Sandbags | Latif's Roof |
-| دیوار | Wall | Latif's Roof |
-| تفنگ را بگیر | Take the rifle | Latif's Roof |
-| مرمی بگیر | Take bullets | Latif's Roof |
-| سیم بطری را بکش | Pull the battery cable | Latif's Roof |
-| بالون گاز را بگیر | Take the gas bottle | Latif's Roof |
-| بالون را بمان | Put the bottle down | Latif's Roof |
-| بالون گاز | Gas bottle | Latif's Roof |
-| اینجا ایستاد می‌شود | It will stop here | Latif's Roof |
-| موتر ماشیندار | Gun truck | Latif's Roof |
-| خود را به پوسته پولیس برسان | Get to the police post | Latif's Roof |
-| دو پیره‌دار آنجا ایستاد استند. از پشت بیا، یا با یک سنگ دورشان کن | Two guards are there. Creep up from behind, or lure them away with a stone | Latif's Roof |
-| از یک پناه تا پناه دیگر برو. وقتی نور آمد، صبر کن | Go from cover to cover. Wait when a light comes | Latif's Roof |
-| پیکپ نورافگن | The pickup with the light | Latif's Roof |
-| سیم پشتش را بکش، باز این نورافگن برای همیشه گل می‌شود. | Pull the cable behind it, and this light goes out for good. | Latif's Roof |
-| … ترا دید | (: it can see you | Latif's Roof |
-| دو نفر برای دیدن می‌آید. از آنجا دور شو. | Two men are coming to look. Get away from here. | Latif's Roof |
-| undefined ترا دید | undefined: it can see you | Latif's Roof |
-| یک نفر برای دیدن می‌آید. از آنجا دور شو. | One man is coming to look. Get away from here. | Latif's Roof |
-| کسی نزدیک نیست که بیاید. | Nobody is near enough to come and look. | Latif's Roof |
-| …: جایت را یاد گرفتند | (: they know where you are | Latif's Roof |
-| دو بار ترا دید. از اینجا دور شو. | It saw you twice. Get away from here. | Latif's Roof |
-| undefined: جایت را یاد گرفتند | undefined: they know where you are | Latif's Roof |
-| … گل شد | ( is dark | Latif's Roof |
-| (…) از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | (…) of 3. This pickup cannot bring guards to the fight any more. | Latif's Roof |
-| undefined گل شد | undefined is dark | Latif's Roof |
-| ۱ از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | 1 of 3. This pickup cannot bring guards to the fight any more. | Latif's Roof |
-| وقتی نور سرت نباشد، بدتر فیر می‌کنند. | They shoot worse when no light is on you. | Latif's Roof |
-| یک موتر ماشیندار در راه است | A gun truck is on its way | Latif's Roof |
-| سه دقیقه بعد می‌رسد. به جایی می‌رود که بار آخر ترا دیدند. | It will be here in a few minutes, where they last saw you. | Latif's Roof |
-| ترا دیدند | They have seen you | Latif's Roof |
-| از پیش چشم‌شان گم شو و خم بمان. بعد از مدتی دست می‌کشند. | Get out of their sight and stay low. After a while they give up. | Latif's Roof |
-| گمت کردند | They have lost you | Latif's Roof |
-| موتر ماشیندار باز هم می‌آید. | The gun truck is still coming. | Latif's Roof |
-| موتر ماشیندار رفت | The gun truck is leaving | Latif's Roof |
-| ترا پیدا نکردند. | They did not find you. | Latif's Roof |
-| دام بمان | Set a trap | Latif's Roof |
-| موتر ماشیندار در حلقه ایستاد می‌شود. بالون گاز را آنجا بمان، دور شو، و وقتی پهلویش ایستاد شدند فیر کن. | The gun truck will stop in the ring. Put the gas bottle there, get away, and shoot it when they stand beside it. | Latif's Roof |
-| (…) پیره‌دار می‌آید | (…) guards are coming | Latif's Roof |
-| هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. (…) تا کار می‌کند. | Each pickup that still runs brings two more. (…) still run. | Latif's Roof |
-| ۱ پیره‌دار می‌آید | 1 guards are coming | Latif's Roof |
-| هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. ۱ تا کار می‌کند. | Each pickup that still runs brings two more. 1 still runs. | Latif's Roof |
-| هیچ پیکپ‌شان دیگر کار نمی‌کند. کس دیگر نمی‌آید. | None of their pickups are running. Nobody else is coming. | Latif's Roof |
-| مرمی کم مانده | Low on bullets | Latif's Roof |
-| در صندوق پهلوی اتاقک زیادتر است. | There are more in the crate beside the hut. | Latif's Roof |
-| بالون گاز | The gas bottle | Latif's Roof |
-| یکی پیش کراچی بولانی است. بگیرش، باز می‌بینی موتر ماشیندار کجا ایستاد می‌شود. | There is one at the bolani stall. Take it, and you will see where the gun truck is going to stop. | Latif's Roof |
-| موتر ماشیندار | The gun truck | Latif's Roof |
-| یک کمان سرخ گرد نشان می‌گوید که از کدام طرف فیر می‌کند. پشت دیوار شو. وقتی فیرش بس شد، بدو. | A red arc round the crosshair shows where it is about to shoot from. Get behind a wall. Run when it stops shooting. | Latif's Roof |
-| حلبی‌ساز از اینجا ترا نمی‌بیند | The tinsmith cannot see you from here | Latif's Roof |
-| نزدیک دروازه‌اش بیا. | Move closer to his door. | Latif's Roof |
-| لطیف از اینجا ترا نمی‌بیند | Latif cannot see you from here | Latif's Roof |
-| از بامش تا صد متر را می‌بیند. | From his roof he can see about a hundred metres. | Latif's Roof |
-| لشکر تاریک: (…) نفر مانده | Dark Army: (…) left | Latif's Roof |
-| لشکر تاریک: ۱ نفر مانده | Dark Army: 1 left | Latif's Roof |
-| کسی چیزی را می‌بیند | Somebody sees something | Latif's Roof |
-| نور سر تو است | The light is on you | Latif's Roof |
-| از نور پنهان استی | Hidden from the light | Latif's Roof |
-| کسی صدایت را نمی‌شنود | Nobody can hear you | Latif's Roof |
-| نورافگن‌های خاموش | Searchlights dark | Latif's Roof |
+| بام لطیف | Sohrab's Roof | Sohrab's Roof |
+| یازده شب بعد. از پیش تلاشی و نورافگن‌ها تا پوسته پولیس. | Eleven nights later. Past the checkpoint and the searchlights, to the police post. | Sohrab's Roof |
+| لشکر تاریک عنایت، برادر لطیف را برد. در پوسته پولیس بپالش، و تفنگ کاکا را پس بیار. | The Dark Army took Sohrab's brother Farhad. Look for him in the police post, and bring back Kaka's rifle. | Sohrab's Roof |
+| لشکر تاریک عنایت، برادر لطیف را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست. | The Dark Army took Sohrab's brother Farhad to the police post. The town's rifles are there too. | Sohrab's Roof |
+| یازده شب پیش لشکر تاریک شهر ما را گرفت. مکتب را بستند و موسیقی را منع کردند. | Eleven nights ago the Dark Army took our town. They closed the school and banned music. | Sohrab's Roof |
+| برادرم عنایت را هم بردند. او انجنیر است، و می‌خواهند برایشان کار کند. | And they took my brother Farhad. He's an engineer, and they want him to work for them. | Sohrab's Roof |
+| باید در پوسته پولیس باشد، در آخر بازار. تفنگ‌های ما هم آنجاست. | He must be in the police post at the end of the bazaar. They keep our rifles there too. | Sohrab's Roof |
+| پس امشب آنجا می‌رویم. عنایت را می‌پالیم و تفنگت را پس می‌آریم، کاکا. | Then we go there tonight. We'll look for Farhad and bring back your rifle, Kaka. | Sohrab's Roof |
+| و همرای‌شان با چی می‌جنگی؟ با چاینک مه؟ | And how will you fight them? With my teapot? | Sohrab's Roof |
+| پیش از پوسته یک تلاشی و سه نورافگن است. مه سر یک بام می‌شینم و در مخابره می‌گویم چی وقت امن است. | There's a checkpoint and three searchlights before the post. I'll sit on a roof and tell you by radio when it's safe. | Sohrab's Roof |
+| تو تنها گوش کن. اگر گپ بزنی، پیره‌دارها می‌شنوند. اگر کارم داشتی، دستت را بالا کن. | You just listen. If you talk, the guards will hear you. If you need me, raise your arm. | Sohrab's Roof |
+| در پوسته نام هر بندی را در یک کتاب می‌نویسند. نام عنایت را بپال. | They write down every prisoner in a book at the post. Look for Farhad's name. | Sohrab's Roof |
+| سیل کن، نورافگن. پشت یک موتر باش تا نور تیر شود. باز برو. | Look, a searchlight. Wait behind a car until the light has gone by. Then go. | Sohrab's Roof |
+| بالا شدم. چراغ که طرفت آمد، برایت می‌گویم. | I'm up. When a light comes your way, I'll tell you. | Sohrab's Roof |
+| از این بام ترا تا دکان بقالی می‌بینم، تا نیم راه. بعد از آن تنها استی. | From this roof I can see you as far as the grocer's, halfway there. After that you're on your own. | Sohrab's Roof |
+| از این بام پوسته پولیس را می‌بینم. اگر کسی آمد، خبرت می‌کنم. | From this roof I can see the police post. If somebody comes, I'll warn you. | Sohrab's Roof |
+| چراغ آمد. خم شو! | The light. Get down! | Sohrab's Roof |
+| چراغ پس می‌آید. | The light is coming back. | Sohrab's Roof |
+| خم شو. شور نخور. | Down. Don't move. | Sohrab's Roof |
+| طرف تو سیل می‌کند. | He's looking your way. | Sohrab's Roof |
+| احتیاط، رویش را می‌گرداند. | Careful, he's turning round. | Sohrab's Roof |
+| حالا. برو. | Now. Go. | Sohrab's Roof |
+| چراغ تیر شد. برو. | The light has passed. Go. | Sohrab's Roof |
+| کتاب‌شان اینجاست. «قربان، چایخانه. یک تفنگ کهنه. رسید داده شد.» | Here's their book. "Rahim, tea house. One old rifle. Receipt given." | Sohrab's Roof |
+| و اینجا پیره‌دار نوشته: «عنایت، انجنیر. برای ما کار نمی‌کند. املای مرا هم اصلاح کرد.» | And here the guard wrote: "Farhad, engineer. Refuses to work for us. Also corrected my spelling." | Sohrab's Roof |
+| «ساعت شش به امر سردار به شمال برده شد.» سردار کلان لشکر تاریک است. پس عنایت دیگر اینجا نیست. | "Taken north at six, by order of Zamir." Zamir leads the Dark Army. So Farhad isn't here any more. | Sohrab's Roof |
+| قومندان قادر استم. چرا ساعت ده زنگ نزدی؟ | Commander Jawad here. Why didn't you call me at ten? | Sohrab's Roof |
+| اینجا همه خو استند. | Everybody here is asleep. | Sohrab's Roof |
+| تو پیره‌دار مه نیستی. گوش کن، بچه: این وطن حالا تنها یک صدا دارد، صدای سردار. | You're not one of my guards. Listen, boy: this country has only one voice now, the voice of Zamir. | Sohrab's Roof |
+| موتر ماشیندارم را پیشت روان می‌کنم. سه دقیقه بعد می‌رسد، و باز… | I'm sending you my gun truck. It'll be there in a few minutes, and then… | Sohrab's Roof |
+| نمبر غلط است. | Wrong number. | Sohrab's Roof |
+| قومندان قادر استم. همه به پوسته پولیس بیایید! کسی تفنگ‌ها را می‌برد. | All men to the police post! Somebody is stealing the rifles. | Sohrab's Roof |
+| موتر ماشیندار را هم روان کنید. | And send the gun truck. | Sohrab's Roof |
+| اگر حالا بگریزم، سر سرک گیرم می‌کنند. می‌مانم و می‌جنگم. | If I run now, they'll catch me on the road. I'll stay and fight. | Sohrab's Roof |
+| از دو طرف می‌آیند. پشت سنگر شو! | Get behind the sandbags! They're coming from both sides. | Sohrab's Roof |
+| پشت سنگر. دم بگیر. بعد فیر کن. | Behind the sandbags. Breathe. Then shoot. | Sohrab's Roof |
+| همه‌شان افتادند. مگر صدای ماشین می‌آید. موتر ماشیندار است. | That's all of them. But I hear an engine: the gun truck! | Sohrab's Roof |
+| زنگ شب است. بامیان، خیریت است؟ | This is the night call. Bamyan, is all quiet? | Sohrab's Roof |
+| اینجا خیریت است. | All quiet here. | Sohrab's Roof |
+| بیخی مثل پیره‌دارهای‌شان گپ می‌زنی. | You sound just like one of their guards. | Sohrab's Roof |
+| چهل سال مهمان‌هایی داشتم که چیغ می‌زنند و پیسه نمی‌دهند. گپ زدن‌شان را یاد دارم. | Forty years of guests who shout and don't pay. I know how they talk. | Sohrab's Roof |
+| این تفنگ مه است؟ خط انداختی‌اش. | Is that my rifle? You scratched it. | Sohrab's Roof |
+| عنایت اینجا بود. ساعت شش به شمال بردندش. ما چهار ساعت ناوقت رسیدیم. | Farhad was here. They took him north at six. We were four hours too late. | Sohrab's Roof |
+| مگر زنده است. تلفون‌های این وطن را او ساخته، و برایشان کار نمی‌کند. برادر مه همین است. | But he's alive. He built this country's telephones, and he won't work for them. That's my brother. | Sohrab's Roof |
+| پس به شمال می‌رویم و می‌آریمش. مگر هر شهر سر راه یک پوسته مثل این دارد، و یک قومندان مثل قادر. | So we go north and get him. But every town on the road has a post like this, and a commander like Jawad. | Sohrab's Roof |
+| پس هر شهر سر راه را آزاد می‌کنیم. | Then we free every town on the road. | Sohrab's Roof |
+| و اگر پرسیدند این کار کی بود؟ | And when they ask me who did this? | Sohrab's Roof |
+| بگو کار گرگ خاکستری بود. از امروز نام ما همین است. | Say it was the Grey Wolf, Gorg-e Khakestari. That's our name from now on. | Sohrab's Roof |
+| نورافگن تلاشی | Checkpoint light | Sohrab's Roof |
+| نورافگن کوچه | Lane light | Sohrab's Roof |
+| نورافگن پوسته | Post light | Sohrab's Roof |
+| دروازه دکان | Shutter | Sohrab's Roof |
+| جنراتور | Generator | Sohrab's Roof |
+| چکش | Hammer | Sohrab's Roof |
+| بام پست | Low roof | Sohrab's Roof |
+| نزدیک است. سرک را تا نانوایی و بقالی می‌بیند. | Close by. He can see the road as far as the bakery and the grocer. | Sohrab's Roof |
+| لطیف را به بام پست روان کن | Send Sohrab up: low roof | Sohrab's Roof |
+| خانه بلند | Tall house | Sohrab's Roof |
+| دور است. حلبی‌ساز، پوسته پولیس و هر کسی را که آنجا بیاید می‌بیند. | Far. He can see the tinsmith, the police post and everybody who comes there. | Sohrab's Roof |
+| لطیف را به خانه بلند روان کن | Send Sohrab up: tall house | Sohrab's Roof |
+| لطیف را به بام پست ببر | Take Sohrab to the low roof | Sohrab's Roof |
+| از آن بالا سرک را می‌بیند و در مخابره خبرت می‌کند | From up there he can see the road and warn you by radio | Sohrab's Roof |
+| لطیف را اینجا بالا کن، یا تا خانه بلند برو | Send Sohrab up here, or go on to the tall house | Sohrab's Roof |
+| از اینجا نیم راه را می‌بیند. از خانه بلند پوسته پولیس را می‌بیند | From here he can see half the way. From the tall house, the police post | Sohrab's Roof |
+| تفنگ کاکا را پس بگیر | Take back Kaka's rifle | Sohrab's Roof |
+| در صندوق پهلوی اتاقک است | It's in the crate beside the hut | Sohrab's Roof |
+| پشت بوجی‌های ریگ برو | Get behind the sandbags | Sohrab's Roof |
+| پیره‌دارها از دو طرف سرک می‌آیند | The guards are coming from both sides of the road | Sohrab's Roof |
+| از پشت بوجی‌های ریگ پیره‌دارها را شکست بده | Fight off the guards from behind the sandbags | Sohrab's Roof |
+| ساعت بالا نشان می‌دهد موتر ماشیندار چی وقت می‌رسد | The clock above shows when the gun truck comes | Sohrab's Roof |
+| پشت دیوار شو | Get behind the wall | Sohrab's Roof |
+| موتر ماشیندار می‌آید. ساعت بالا وقتش را نشان می‌دهد | The gun truck is coming. The clock above shows when | Sohrab's Roof |
+| موتر ماشیندار را ایستاد کن | Stop the gun truck | Sohrab's Roof |
+| تا فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، به ماشینش در پیش رو فیر کن | Stay behind a wall while it shoots. While it reloads, shoot the engine at the front | Sohrab's Roof |
+| از نورافگن اول تیر شو | Get past the first searchlight | Sohrab's Roof |
+| پشت موتر ایستاده خم شو | Get down behind the parked car | Sohrab's Roof |
+| همین‌جا خم باش تا نور طرف دیگر بگردد | Stay down here until the light turns away | Sohrab's Roof |
+| حالا پیش بوجی‌های ریگ برو | Now go to the sandbags | Sohrab's Roof |
+| از پیره‌دار تیر شو | Get past the guard | Sohrab's Roof |
+| پشت بوجی‌های ریگ خم شو | Get down behind the sandbags | Sohrab's Roof |
+| همین‌جا خم باش تا پیره‌دار پشتش را بگرداند | Stay down here until the guard turns his back | Sohrab's Roof |
+| حالا از پشت سرش پیش جنراتور برو | Now go behind his back to the generator | Sohrab's Roof |
+| پیش جنراتور برو | Go to the generator | Sohrab's Roof |
+| صدایش قدم‌هایت را پنهان می‌کند | Its noise covers your steps | Sohrab's Roof |
+| از پیره‌دارها دور شو | Get away from the guards | Sohrab's Roof |
+| از پیش چشم‌شان گم شو و خم بمان تا دست بکشند | Get out of their sight and stay low until they give up | Sohrab's Roof |
+| طرف روشنی زرد برو. بام پست سر همین سرک است، پیش از نورافگن. | Follow the yellow light. The low roof is on this road, before the searchlight. | Sohrab's Roof |
+| پیش دروازه بیا، باز مه اینجا بالا می‌شوم. | Come to the door, then I'll climb up here. | Sohrab's Roof |
+| وقتی نور از طرفت گشت، به جای تاریک دیگر برو. | When the light turns away from you, go to the next dark spot. | Sohrab's Roof |
+| پشت بوجی‌های ریگ صبر کن. وقتی پیره‌دار پشتش را گشتاند، برو. یا یک سنگ بینداز، باز برای دیدن می‌رود. | Wait behind the sandbags. When the guard turns his back, go. Or throw a stone, and he'll go and look. | Sohrab's Roof |
+| پشت یک خانه یا موتر خم شو و صبر کن. بعد از مدتی از یادشان می‌روی. | Get down behind a house or a car and wait. They'll give up after a while. | Sohrab's Roof |
+| پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم. | The police post is at the end of this road. I'll go from cover to cover, and wait when the light comes. | Sohrab's Roof |
+| تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است. | Kaka's rifle is in the long wooden crate beside the hut. | Sohrab's Roof |
+| کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم. | Somebody's still out there. I'll look over the sandbags and find him. | Sohrab's Roof |
+| پشت کنج خانه‌ها پنهان می‌شوند. صبر کن تا یکی بیرون شود. | They're hiding behind the corners of the houses. Wait until one comes out. | Sohrab's Roof |
+| وقتی ماشیندار را پر می‌کنند، به ماشین موتر در پیش رو فیر کن! | Shoot the engine at the front while they reload! | Sohrab's Roof |
+| یا نفری را بزن که پشت ماشیندار ایستاد است. | Or shoot the man behind the big gun. | Sohrab's Roof |
+| {C} خم رفتن. حلقه نشان می‌دهد پیره‌دارها تا کجا صدایت را می‌شنوند | {C} to crouch. The ring shows how far away the guards can hear you | Sohrab's Roof |
+| در داخل حلقه سبز سر و صدا قدم‌هایت را می‌پوشاند. کسی نمی‌شنودت | Inside the green ring the noise covers your steps. Nobody can hear you | Sohrab's Roof |
+| {2}: لطیف چراغ‌های سرک را برای مدتی گل می‌کند | {2}: Sohrab puts out the street lamps for a while | Sohrab's Roof |
+| {3} را بگیر، نشان بگیر و ایلا کن: پیره‌دارها به جایی می‌روند که سنگ می‌افتد | Hold {3}, aim and let go: the guards go to where the stone lands | Sohrab's Roof |
+| {C} پشت بوجی‌های ریگ خم شدن | {C} to crouch behind the sandbags | Sohrab's Roof |
+| {RightClick} را بگیر و نشان بگیر، با {Click} فیر کن | Hold {RightClick} to aim, {Click} to shoot | Sohrab's Roof |
+| {R} تفنگ را پر می‌کند | {R} to reload | Sohrab's Roof |
+| چراغ ترا پیدا کرد. وقتی باز آمد، پشت یک موتر یا دیوار خم شو و صبر کن تا تیر شود. | A searchlight found you. When the next one comes, get down behind a car or a wall and wait until it has gone by. | Sohrab's Roof |
+| یک پیره‌دار ترا دید. از پشت سرشان برو، و اگر ترا دیدند، زود پشت یک دیوار شو. | A guard saw you. Go round behind them, and if they see you, get behind a wall at once. | Sohrab's Roof |
+| وقتی زخمی شدی، پشت یک دیوار شو و صبر کن. جایی که کسی ترا نزند، توانت پس می‌آید. | When you are hit, get behind a wall and wait. In cover your health comes back. | Sohrab's Roof |
+| اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو. | Get down behind the sandbags first. Stand up only to shoot, then get down again. | Sohrab's Roof |
+| تا موتر ماشیندار فیر می‌کند پشت دیوار باش. وقتی پر می‌کند، فیر کن. | Stay behind a wall while the gun truck shoots. Shoot while it reloads. | Sohrab's Roof |
+| پوسته پولیس | Police post | Sohrab's Roof |
+| اینجا صبر کن | Wait here | Sohrab's Roof |
+| تفنگ کاکا | Kaka's rifle | Sohrab's Roof |
+| بوجی‌های ریگ | Sandbags | Sohrab's Roof |
+| دیوار | Wall | Sohrab's Roof |
+| تفنگ را بگیر | Take the rifle | Sohrab's Roof |
+| مرمی بگیر | Take bullets | Sohrab's Roof |
+| سیم بطری را بکش | Pull the battery cable | Sohrab's Roof |
+| بالون گاز را بگیر | Take the gas bottle | Sohrab's Roof |
+| بالون را بمان | Put the bottle down | Sohrab's Roof |
+| بالون گاز | Gas bottle | Sohrab's Roof |
+| اینجا ایستاد می‌شود | It will stop here | Sohrab's Roof |
+| موتر ماشیندار | Gun truck | Sohrab's Roof |
+| خود را به پوسته پولیس برسان | Get to the police post | Sohrab's Roof |
+| دو پیره‌دار آنجا ایستاد استند. از پشت بیا، یا با یک سنگ دورشان کن | Two guards are there. Creep up from behind, or lure them away with a stone | Sohrab's Roof |
+| از یک پناه تا پناه دیگر برو. وقتی نور آمد، صبر کن | Go from cover to cover. Wait when a light comes | Sohrab's Roof |
+| پیکپ نورافگن | The pickup with the light | Sohrab's Roof |
+| سیم پشتش را بکش، باز این نورافگن برای همیشه گل می‌شود. | Pull the cable behind it, and this light goes out for good. | Sohrab's Roof |
+| … ترا دید | (: it can see you | Sohrab's Roof |
+| دو نفر برای دیدن می‌آید. از آنجا دور شو. | Two men are coming to look. Get away from here. | Sohrab's Roof |
+| undefined ترا دید | undefined: it can see you | Sohrab's Roof |
+| یک نفر برای دیدن می‌آید. از آنجا دور شو. | One man is coming to look. Get away from here. | Sohrab's Roof |
+| کسی نزدیک نیست که بیاید. | Nobody is near enough to come and look. | Sohrab's Roof |
+| …: جایت را یاد گرفتند | (: they know where you are | Sohrab's Roof |
+| دو بار ترا دید. از اینجا دور شو. | It saw you twice. Get away from here. | Sohrab's Roof |
+| undefined: جایت را یاد گرفتند | undefined: they know where you are | Sohrab's Roof |
+| … گل شد | ( is dark | Sohrab's Roof |
+| (…) از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | (…) of 3. This pickup cannot bring guards to the fight any more. | Sohrab's Roof |
+| undefined گل شد | undefined is dark | Sohrab's Roof |
+| ۱ از ۳. این پیکپ دیگر پیره‌دار به جنگ آورده نمی‌تواند. | 1 of 3. This pickup cannot bring guards to the fight any more. | Sohrab's Roof |
+| وقتی نور سرت نباشد، بدتر فیر می‌کنند. | They shoot worse when no light is on you. | Sohrab's Roof |
+| یک موتر ماشیندار در راه است | A gun truck is on its way | Sohrab's Roof |
+| سه دقیقه بعد می‌رسد. به جایی می‌رود که بار آخر ترا دیدند. | It will be here in a few minutes, where they last saw you. | Sohrab's Roof |
+| ترا دیدند | They have seen you | Sohrab's Roof |
+| از پیش چشم‌شان گم شو و خم بمان. بعد از مدتی دست می‌کشند. | Get out of their sight and stay low. After a while they give up. | Sohrab's Roof |
+| گمت کردند | They have lost you | Sohrab's Roof |
+| موتر ماشیندار باز هم می‌آید. | The gun truck is still coming. | Sohrab's Roof |
+| موتر ماشیندار رفت | The gun truck is leaving | Sohrab's Roof |
+| ترا پیدا نکردند. | They did not find you. | Sohrab's Roof |
+| دام بمان | Set a trap | Sohrab's Roof |
+| موتر ماشیندار در حلقه ایستاد می‌شود. بالون گاز را آنجا بمان، دور شو، و وقتی پهلویش ایستاد شدند فیر کن. | The gun truck will stop in the ring. Put the gas bottle there, get away, and shoot it when they stand beside it. | Sohrab's Roof |
+| (…) پیره‌دار می‌آید | (…) guards are coming | Sohrab's Roof |
+| هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. (…) تا کار می‌کند. | Each pickup that still runs brings two more. (…) still run. | Sohrab's Roof |
+| ۱ پیره‌دار می‌آید | 1 guards are coming | Sohrab's Roof |
+| هر پیکپ که هنوز کار می‌کند دو نفر دیگر می‌آرد. ۱ تا کار می‌کند. | Each pickup that still runs brings two more. 1 still runs. | Sohrab's Roof |
+| هیچ پیکپ‌شان دیگر کار نمی‌کند. کس دیگر نمی‌آید. | None of their pickups are running. Nobody else is coming. | Sohrab's Roof |
+| مرمی کم مانده | Low on bullets | Sohrab's Roof |
+| در صندوق پهلوی اتاقک زیادتر است. | There are more in the crate beside the hut. | Sohrab's Roof |
+| بالون گاز | The gas bottle | Sohrab's Roof |
+| یکی پیش کراچی بولانی است. بگیرش، باز می‌بینی موتر ماشیندار کجا ایستاد می‌شود. | There is one at the bolani stall. Take it, and you will see where the gun truck is going to stop. | Sohrab's Roof |
+| موتر ماشیندار | The gun truck | Sohrab's Roof |
+| یک کمان سرخ گرد نشان می‌گوید که از کدام طرف فیر می‌کند. پشت دیوار شو. وقتی فیرش بس شد، بدو. | A red arc round the crosshair shows where it is about to shoot from. Get behind a wall. Run when it stops shooting. | Sohrab's Roof |
+| حلبی‌ساز از اینجا ترا نمی‌بیند | The tinsmith cannot see you from here | Sohrab's Roof |
+| نزدیک دروازه‌اش بیا. | Move closer to his door. | Sohrab's Roof |
+| لطیف از اینجا ترا نمی‌بیند | Sohrab cannot see you from here | Sohrab's Roof |
+| از بامش تا صد متر را می‌بیند. | From his roof he can see about a hundred metres. | Sohrab's Roof |
+| لشکر تاریک: (…) نفر مانده | Dark Army: (…) left | Sohrab's Roof |
+| لشکر تاریک: ۱ نفر مانده | Dark Army: 1 left | Sohrab's Roof |
+| کسی چیزی را می‌بیند | Somebody sees something | Sohrab's Roof |
+| نور سر تو است | The light is on you | Sohrab's Roof |
+| از نور پنهان استی | Hidden from the light | Sohrab's Roof |
+| کسی صدایت را نمی‌شنود | Nobody can hear you | Sohrab's Roof |
+| نورافگن‌های خاموش | Searchlights dark | Sohrab's Roof |
 | نان برای یک گرگ | Bread for a Wolf | Bread for a Wolf |
 | گرگک زنده است. پیش از شکارچی‌ها پیدایش کن. | Gorgak the wolf is alive. Find him before the hunters do. | Bread for a Wolf |
 | گرگت، گرگک، همان شبی که لشکر تاریک آمد زخمی گریخت. دو شکارچی با جال دنبالش می‌گردند. پیش از آن‌ها پیدایش کن. | Your wolf Gorgak ran away hurt the night the Dark Army came. Two hunters with nets are looking for him. Find him before they do. | Bread for a Wolf |
@@ -4099,7 +4099,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | جای پا اینجا خلاص شد. فقط گوسفند است و گوسفند. | The tracks stop here. All I see is sheep, sheep and more sheep. | Bread for a Wolf |
 | او بچه! گرگ دیدی؟ | You there! Have you seen a wolf? | Bread for a Wolf |
 | گرگ؟ اگر گرگ می‌بود، مه سر درخت می‌بودم. | A wolf? If there was a wolf here, I'd be up a tree. | Bread for a Wolf |
-| حتماً در مغاره‌ها خواب می‌کند. قومندان قادر زنده می‌خواهدش. | He must be sleeping in the caves. Commander Qader wants him alive. | Bread for a Wolf |
+| حتماً در مغاره‌ها خواب می‌کند. قومندان قادر زنده می‌خواهدش. | He must be sleeping in the caves. Commander Jawad wants him alive. | Bread for a Wolf |
 | به هر حال آنجا می‌رویم. صندوق‌های ما آنجاست. | We have to go there anyway. Our crates are there. | Bread for a Wolf |
 | آن‌ها از راه سرک می‌روند. مه از پشت جای پا. باید پیش از آن‌ها به مغاره‌ها برسم. | They're taking the road. I'll take the tracks. I have to get there first. | Bread for a Wolf |
 | گرگک! | Gorgak! | Bread for a Wolf |
@@ -4187,9 +4187,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | فریب خوردند | tricked | Bread for a Wolf |
 | راه شمال | The Road North | The Road North |
 | شام. از سه پوسته تیر شو و دروازه شهر ضحاک را ببین. | Dusk. Drive past three posts and look at the gate of the Red City. | The Road North |
-| عنایت را طرف شمال بردند. تا شهر ضحاک می‌رویم و می‌بینیم که راه باز است یا نی. | They took Enayat north. We drive to the Red City to see if the road is open. | The Road North |
+| عنایت را طرف شمال بردند. تا شهر ضحاک می‌رویم و می‌بینیم که راه باز است یا نی. | They took Farhad north. We drive to the Red City to see if the road is open. | The Road North |
 | سه پوسته در راه پایین دره، و در هر کدام یک سوال. | Three posts on the road down the valley, and one question at each of them. | The Road North |
-| عنایت را طرف شمال بردند. چرا اینجا ایستاد استیم؟ همین حالا طرف مزار! | They drove north with Enayat. Why are we standing here? To Mazar, now! | The Road North |
+| عنایت را طرف شمال بردند. چرا اینجا ایستاد استیم؟ همین حالا طرف مزار! | They drove north with Farhad. Why are we standing here? To Mazar, now! | The Road North |
 | اول می‌بینیم که راه باز است یا نی. دروازه شهر ضحاک این را نشان می‌دهد. | First we see if the road is open. It all depends on the gate at the Red City. | The Road North |
 | پیش از دروازه سه پوسته است. در هر کدام پیره‌دار می‌پرسد: این مسافر در کجا زندگی می‌کند؟ | Before the gate there are three posts. At each one a guard asks: where does this passenger live? | The Road North |
 | دو راه است. یا موتر مسافرها را می‌رانیم و یاد می‌گیریم که هر کس در کجا زندگی می‌کند. | There are two ways. We take the van with real passengers, and remember where each one lives. | The Road North |
@@ -4217,8 +4217,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | دیوارم آنجاست. لطفاً در توپچی ایستاد کن. | There is my wall. Stop in Toopchi, please. | The Road North |
 | مه به جرستوقی می‌روم، بچیم. دروازه خانه‌ام آبی است. | I'm going to Jarastooghi, my son. My door is the blue one. | The Road North |
 | به دخترم زردآلو بردم. حالا با سبد خالی پس به خانه‌ام در جرستوقی می‌روم. | I took my daughter some apricots. Now I'm going home to Jarastooghi with an empty basket. | The Road North |
-| جوان‌ها را می‌پالند. اگر از جان پرسان کردند، بگو: بچه مه است، و با مه در جرستوقی زندگی می‌کند. | They're looking for young men. If they ask about Jan, say he's my son and lives with me in Jarastooghi. | The Road North |
-| جوان‌ها را می‌پالند. اگر از لطیف پرسان کردند، بگو: بچه مه است، و با مه در جرستوقی زندگی می‌کند. | They're looking for young men. If they ask about Latif, say he's my son and lives with me in Jarastooghi. | The Road North |
+| جوان‌ها را می‌پالند. اگر از جان پرسان کردند، بگو: بچه مه است، و با مه در جرستوقی زندگی می‌کند. | They're looking for young men. If they ask about Arman, say he's my son and lives with me in Jarastooghi. | The Road North |
+| جوان‌ها را می‌پالند. اگر از لطیف پرسان کردند، بگو: بچه مه است، و با مه در جرستوقی زندگی می‌کند. | They're looking for young men. If they ask about Sohrab, say he's my son and lives with me in Jarastooghi. | The Road North |
 | ایستاد شو! یک سوال، باز برو. | Stop! One question, then you can drive on. | The Road North |
 | آن مرد پیر. در کجا زندگی می‌کند؟ | The old man there. Where does he live? | The Road North |
 | آن زن جوان. در کجا زندگی می‌کند؟ | The young woman there. Where does she live? | The Road North |
@@ -4245,12 +4245,12 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | وقتی او آزاد شد، نان می‌خوریم. هر سه ما. | We'll eat when he's free. All three of us. | The Road North |
 | این شهر ضحاک است. با موتر پیش‌تر نمی‌رویم. از اینجا می‌بینیم. | That's the Red City. We can't drive any closer. We'll look from here. | The Road North |
 | دروازه بسته است. دو پیکپ با ماشیندار، و یک موتر خاکستری. | The gate is shut. Two pickups with guns, and a grey van. | The Road North |
-| در آن موتر آدم است! شاید عنایت هم باشد. همین حالا تیر می‌شویم! | There are people in the van! Enayat could be in there. We're driving through, now! | The Road North |
+| در آن موتر آدم است! شاید عنایت هم باشد. همین حالا تیر می‌شویم! | There are people in the van! Farhad could be in there. We're driving through, now! | The Road North |
 | دو ماشیندار در برابر یک موتر. پیش از میله می‌مردیم. نی. | Two guns against one car. We'd be dead before we reached the pole. No. | The Road North |
-| او برادر مه است، جان. از تو نیست. | He is my brother, Jan. Not yours. | The Road North |
+| او برادر مه است، جان. از تو نیست. | He is my brother, Arman. Not yours. | The Road North |
 | آنجا، سر سرک! او کی است؟ آن موتر را برایم بیارید! | There, on the road! Who's that? Bring me that car! | The Road North |
 | مرا با تمام کچالویم پس روان کردند. و تفنگت هنوز زیرش است. | They sent me back with all my potatoes. The rifle you hid under them is still there. | The Road North |
-| ما را دیدند. به لاری! لطیف، تو بران. مه پشتش بالا می‌شوم. | They've seen us. Onto the truck! Latif, you drive. I'll get in the back. | The Road North |
+| ما را دیدند. به لاری! لطیف، تو بران. مه پشتش بالا می‌شوم. | They've seen us. Onto the truck! Sohrab, you drive. I'll get in the back. | The Road North |
 | میخ‌ها! بمان که یک پیکپ نزدیک شود، باز پرتاب کن. مگر هیچ وقت پیش آن موتر پرتاب نکن! | The nails! Throw when a pickup is close. Never at the van! | The Road North |
 | یک تایرش کفید! پس می‌ماند. باز می‌آید. | A tyre's gone! It's falling back, but it'll come again. | The Road North |
 | این یکی ایستاد شد! حالا پیکپ دیگر. | That one's stopped! Now the other pickup. | The Road North |
@@ -4263,14 +4263,14 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پایین‌تر! تایرهای پیش رو، یا رادیاتور بین چراغ‌ها! | Lower! The front tyres, or the radiator between the lights! | The Road North |
 | رادیاتورش! دود می‌کند. یک بار دیگر! | The radiator! It's smoking. Once more! | The Road North |
 | آن موتر را نی! در آن آدم است! | Not the van! There are people in it! | The Road North |
-| هر دو ایستاد شدند. آهسته‌تر، لطیف. یک فیر از سر آن موتر می‌کنم، باز ایستاد می‌شود. | Slower, Latif. One shot over the van, and he'll stop. | The Road North |
-| آرام بران، لطیف! لاری که نجنبد، تایرهای‌شان را می‌زنم. | Keep it steady, Latif, and I can hit their tyres. | The Road North |
+| هر دو ایستاد شدند. آهسته‌تر، لطیف. یک فیر از سر آن موتر می‌کنم، باز ایستاد می‌شود. | Slower, Sohrab. One shot over the van, and he'll stop. | The Road North |
+| آرام بران، لطیف! لاری که نجنبد، تایرهای‌شان را می‌زنم. | Keep it steady, Sohrab, and I can hit their tyres. | The Road North |
 | خورد! یک تایر کم شد. | Hit! Got a tyre! | The Road North |
-| عنایت؟ عنایت! | Enayat? Enayat! | The Road North |
+| عنایت؟ عنایت! | Farhad? Farhad! | The Road North |
 | ما سه نفر استیم. یک نرس، یک پسته‌رسان و یک چوپان. کس دیگر اینجا نیست. | There are three of us. A nurse, a postman and a shepherd. There's nobody else in here. | The Road North |
-| عنایت را می‌شناسم. ما او را ندیده‌ایم، نه در این موتر و نه پیش دروازه. | I know Enayat. We haven't seen him, not in this van and not at the gate. | The Road North |
+| عنایت را می‌شناسم. ما او را ندیده‌ایم، نه در این موتر و نه پیش دروازه. | I know Farhad. We haven't seen him, not in this van and not at the gate. | The Road North |
 | مه از راه چوپان‌ها از سر کوه رفتم. آنجا هم پیره‌دار بود. کی برای‌شان گفته؟ | I went over the hills, on the shepherds' path. Guards stood there too. Who told them about it? | The Road North |
-| سه بچه آن راه را بلد بودند. تو، مه، و قومندان قادر. یادش بود. | Three boys knew that path. You, me and Commander Qader. We played there together, and he remembered it. | The Road North |
+| سه بچه آن راه را بلد بودند. تو، مه، و قومندان قادر. یادش بود. | Three boys knew that path. You, me and Commander Jawad. We played there together, and he remembered it. | The Road North |
 | می‌توانستیم تیر شویم. تو دره را گرفتی. | We could have driven through. You chose the valley. | The Road North |
 | مه سه نفر را گرفتم. و او را فراموش نکرده‌ام. | I chose three people. And I haven't forgotten him. First we free the valley, then we go north. | The Road North |
 | یک موتر را بگیر | Choose a car | The Road North |
@@ -4295,8 +4295,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پس به موتر بالا شو | Get back in the car | The Road North |
 | پهلویش {F} | {F} beside it | The Road North |
 | هر دو پیکپ را ایستاد کن | Stop the two pickups | The Road North |
-| آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: (…) | Drive steadily so Jan can aim. {Q}: nails when one is close. Tyres left: (…) | The Road North |
-| آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: ۱ | Drive steadily so Jan can aim. {Q}: nails when one is close. Tyres left: 1 | The Road North |
+| آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: (…) | Drive steadily so Arman can aim. {Q}: nails when one is close. Tyres left: (…) | The Road North |
+| آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: ۱ | Drive steadily so Arman can aim. {Q}: nails when one is close. Tyres left: 1 | The Road North |
 | به تایرهای پیش رو یا رادیاتور فیر کن. مانده: (…) | Shoot at the front tyres or the radiator. Hits left: (…) | The Road North |
 | به تایرهای پیش رو یا رادیاتور فیر کن. مانده: ۱ | Shoot at the front tyres or the radiator. Hits left: 1 | The Road North |
 | یک بار از سر موتر خاکستری فیر کن | Shoot once over the grey van | The Road North |
@@ -4321,7 +4321,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیره‌دار منتظر است | The guard is waiting | The Road North |
 | گرد: پت‌تان می‌کند | Dust: it hides you | The Road North |
 | دست‌شان به دروازه‌ات می‌رسد | They are grabbing your door | The Road North |
-| جان نشان می‌گیرد | Jan takes aim | The Road North |
+| جان نشان می‌گیرد | Arman takes aim | The Road North |
 | موتر مسافرها | Van with passengers | The Road North |
 | موتر خرد | Small car | The Road North |
 | لاری کچالو | Potato truck | The Road North |
@@ -4337,7 +4337,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نزدیک رسیده‌ایم. پیش نشانی ایستاد کن و بمان که پایین شوند. | We're nearly there. Stop at the mark and let them out. | The Road North |
 | پیاده پیش نشانی لب سرک برو. از آنجا دروازه معلوم می‌شود. | Walk to the mark at the roadside. From there we can see the gate. | The Road North |
 | صبر کن تا یکی نزدیک شود، باز به تایر پیش رویش نشان بگیر. | Wait until one is close, then aim at its front tyre. | The Road North |
-| از سر بامش، جان! تنها باید صدایش را بشنود. | Over the roof, Jan! He only has to hear it. | The Road North |
+| از سر بامش، جان! تنها باید صدایش را بشنود. | Over the roof, Arman! He only has to hear it. | The Road North |
 | کمی آهسته‌تر بران که یک پیکپ نزدیک پشتت شود. باز پرتاب کن. | Drive a little slower, so a pickup gets close behind you. Then throw. | The Road North |
 | آن موتر نشانی دارد. از پهلویش تیر شو، باز پیش رویش آهسته ایستاد کن. | Get past the van, then brake slowly in front of it. | The Road North |
 | دروازه پهلوی موتر! بازش کن. | The side door of the van! Open it. | The Road North |
@@ -4374,7 +4374,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | اگر لشکر تاریک چایخانه‌ام را بپالد، همه ما را می‌برد. | If the Dark Army searches my tea house, they'll take us all. | What the Potatoes Cover |
 | چپ باش! کسی تک‌تک می‌کند. پشت همان دیوار. | Quiet! Somebody's knocking. Behind that wall. | What the Potatoes Cover |
 | پشت آن دیوار فقط خاک است. | There's only earth behind that wall. | What the Potatoes Cover |
-| قربان؟ مه استم، حوا، همسایه‌ات. از زیرزمینی خود به طرف زیرزمینی تو می‌کنم. | Qurban? It's me, Hawa, your neighbour. I'm digging from my cellar to yours. | What the Potatoes Cover |
+| قربان؟ مه استم، حوا، همسایه‌ات. از زیرزمینی خود به طرف زیرزمینی تو می‌کنم. | Rahim? It's me, Hawa, your neighbour. I'm digging from my cellar to yours. | What the Potatoes Cover |
 | مأمور مالیه از هر سه بوجی کچالو یکی را می‌برد. مه از خود را زیر زمین پنهان می‌کنم. | The taxman takes every third sack of potatoes. So I hide mine underground. | What the Potatoes Cover |
 | بیا، تو هم از طرف خود بکن! مگر فقط وقتی آسمان می‌غرد. بالای سر ما در سرک یک پیره‌دار می‌گردد. | Come, dig from your side! But only while it thunders. There's a guard in the street above us. | What the Potatoes Cover |
 | تک‌تک از دیوار آخر زیرزمینی می‌آید. آنجا برو و تو هم بزن. | The knocking is coming from the wall at the far end. Go there and knock back. | What the Potatoes Cover |
@@ -4384,7 +4384,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیره‌دار ایستاد و گوش کرد. حالا پس روان شد. این بار بخت یاری کرد. | The guard stood still and listened. Now he's walking on. That was lucky. | What the Potatoes Cover |
 | صدای کلنگت را می‌شنوم! خاک کم مانده. | I can hear your pick! There's not much earth left. | What the Potatoes Cover |
 | پیش خاک آخر زیرزمینی برو و تا نشان سبز است بکن. | Go to the earth at the end of the cellar and dig while the sign is green. | What the Potatoes Cover |
-| سلام، قربان. حالا مه و تو یک زیرزمینی کلان داریم. | Salaam, Qurban. Now we have one big cellar, you and I. | What the Potatoes Cover |
+| سلام، قربان. حالا مه و تو یک زیرزمینی کلان داریم. | Salaam, Rahim. Now we have one big cellar, you and I. | What the Potatoes Cover |
 | از اینجا تا بازار کچالو هفت خانواده زیرزمینی دارند. آنها را به هم می‌رسانیم. باز هیچ‌کس نمی‌بیند که تفنگ‌ها را می‌بری. | Seven families have a cellar on the way to the potato market. We'll join them up. Then nobody will see you carry the rifles. | What the Potatoes Cover |
 | روز بازار پرصدا است، باز خانواده‌ها می‌کنند. توته آخر از شما است، شب، وقتی آسمان می‌غرد. | By day the bazaar is loud, so the families dig then. The last piece is yours, at night, when it thunders. | What the Potatoes Cover |
 | اول کدام زیرزمینی؟ هر کدام یک مشکل دارد. نقشه را ببین. | Which cellar first? Each one has its trouble. Look at the map. | What the Potatoes Cover |
@@ -4570,7 +4570,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | سی و هشت، سی و نه، چهل. دو بار حساب کردم، چون خوشم آمد. | Thirty-eight, thirty-nine, forty. I counted twice, because I liked it. | Forty Families |
 | لاری مه کم از کم یک هفته خراب است. افسوس: حالا هیچ‌کس مرا به زور برای آن‌ها رانده نمی‌تواند. | My truck is broken for a week at least. What a pity: now nobody can make me drive for them. | Forty Families |
 | سرک را سیل کن. دیشب هر دروازه قفل بود. حالا باز است، برای تو هم. | Look at the street. Last night every door was locked. Now they are open, and for you too. | Forty Families |
-| قومندان قادر استم. آرد مرا گرفتید. یک بار دیگر این کار را بکنید، باز صخره‌تان را سیل کنید. | Commander Qader here. You took my flour. Do this once more, and look at your cliff. | Forty Families |
+| قومندان قادر استم. آرد مرا گرفتید. یک بار دیگر این کار را بکنید، باز صخره‌تان را سیل کنید. | Commander Jawad here. You took my flour. Do this once more, and look at your cliff. | Forty Families |
 | صخره ما؟ به صخره چی کرده؟ | Our cliff? What has he done to it? | Forty Families |
 | او امرهای خود را در تیلفون می‌دهد. پس باید تیلفونش را بشنویم. | He gives his orders by telephone. So we have to listen in on his telephone. | Forty Families |
 | سر یخ | on the ice | Forty Families |
@@ -4651,22 +4651,22 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | وقت در کوچه | Time in the street | Forty Families |
 | بوجی‌هایی که پیش از موتر ماشیندار خانه رسید | Sacks home before the gun truck | Forty Families |
 | نمبر غلط | Wrong Number | Wrong Number |
-| قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده. | Qader is threatening the cliff. His telephone can tell us what he's done to it. | Wrong Number |
-| قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم. | Qader said: look at your cliff. Nobody knows what he has done to it. Listen to his calls and find out. | Wrong Number |
-| قادر گفت: طرف صخره‌تان سیل کنید. به تلفونش گوش کن تا بفهمی مقصدش چیست. | Qader said: look at your cliff. Listen to his calls and find out what he means. | Wrong Number |
-| قادر در بلندگو گفت: «طرف صخره‌تان سیل کنید.» با آن چی کرده؟ | Qader said on the loudspeaker: "Look at your cliff." What has he done to it? | Wrong Number |
+| قادر صخره را تهدید می‌کند. تلفونش به ما می‌گوید که با آن چی کرده. | Jawad is threatening the cliff. His telephone can tell us what he's done to it. | Wrong Number |
+| قادر گفت: طرف صخره‌تان سیل کنید. هیچ‌کس نمی‌داند با آن چی کرده. به تلفونش گوش کن و بفهم. | Jawad said: look at your cliff. Nobody knows what he has done to it. Listen to his calls and find out. | Wrong Number |
+| قادر گفت: طرف صخره‌تان سیل کنید. به تلفونش گوش کن تا بفهمی مقصدش چیست. | Jawad said: look at your cliff. Listen to his calls and find out what he means. | Wrong Number |
+| قادر در بلندگو گفت: «طرف صخره‌تان سیل کنید.» با آن چی کرده؟ | Jawad said on the loudspeaker: "Look at your cliff." What has he done to it? | Wrong Number |
 | او امرهایش را با تلفون می‌دهد. و همه سیم‌ها به یک خانه می‌رسد: به مخابرات. | He gives his orders by telephone. And all the wires meet in one house: the telephone exchange. | Wrong Number |
-| پس داخل می‌شویم و لین قادر را با تلفون کاکا وصل می‌کنیم. باز کاکا هر امر را می‌شنود. | Then we'll go in and join Qader's line to Kaka's telephone. Kaka will hear every order. | Wrong Number |
+| پس داخل می‌شویم و لین قادر را با تلفون کاکا وصل می‌کنیم. باز کاکا هر امر را می‌شنود. | Then we'll go in and join Jawad's line to Kaka's telephone. Kaka will hear every order. | Wrong Number |
 | سیم سر پایه‌ها را می‌بینی؟ به مخابرات می‌رود. از پشتش برو. | See the wire on the poles? It goes to the exchange. Follow it. | Wrong Number |
-| لطیف، از برادرت عنایت احوالی است؟ | Latif, any news of your brother Enayat? | Wrong Number |
+| لطیف، از برادرت عنایت احوالی است؟ | Sohrab, any news of your brother Farhad? | Wrong Number |
 | نی، به شمال بردندش. مگر او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط بود، قصدی است. | No, but he'll find a way to write to us. He never spells a word wrong. If he does, he means it. | Wrong Number |
 | یک پیره‌دار است. تفنگ ندارد. تا کنج خانه می‌رود و پس می‌آید، همیشه همین‌طور. | One guard, no rifle. He walks to the corner and back, again and again. | Wrong Number |
 | مه بیرون می‌مانم و سرک را می‌بینم. اگر کسی آمد، در مخابره برایت می‌گویم. | I'll stay out here and watch the road. If anyone comes, I'll tell you on the radio. | Wrong Number |
 | دوازده لین، و هیچ نام رویش نیست. همه این‌ها را برادرم ساخته. او نام‌ها را کند تا لشکر تاریک راهش را پیدا نکند. | There are twelve lines, but no names. My brother built all this. He tore the names off, so the Dark Army couldn't find its way. | Wrong Number |
-| آسان است: شبانه همه پیره‌دارها به قادر زنگ می‌زنند. در هر زنگ دو چراغ روشن می‌شود. چراغی که از همه زیادتر روشن می‌شود، از او است. | It's easy. In the evening all the guards call Qader. Every call lights two lamps. The lamp that lights up most often is his. | Wrong Number |
-| قادر استم. کی استی؟ گپ بزن! | Qader here. Who is this? Speak! | Wrong Number |
+| آسان است: شبانه همه پیره‌دارها به قادر زنگ می‌زنند. در هر زنگ دو چراغ روشن می‌شود. چراغی که از همه زیادتر روشن می‌شود، از او است. | It's easy. In the evening all the guards call Jawad. Every call lights two lamps. The lamp that lights up most often is his. | Wrong Number |
+| قادر استم. کی استی؟ گپ بزن! | Jawad here. Who is this? Speak! | Wrong Number |
 | لین او همین است. حالا با تلفون کاکا وصلش می‌کنم. کاکا زنگ می‌زند: چراغش چشمک می‌زند. | That's his line. Now I'll join it to Kaka's telephone. Kaka's ringing: his lamp is blinking. | Wrong Number |
-| تپه اول، قادر استم. صخره را می‌بینی؟ | First hill, Qader here. Can you see the cliff? | Wrong Number |
+| تپه اول، قادر استم. صخره را می‌بینی؟ | First hill, Jawad here. Can you see the cliff? | Wrong Number |
 | بلی، قومندان صاحب. توپ ما طرف طاق کلان است. توپ‌های دو تپه دیگر هم آماده است. | Yes, Commander. Our big gun is pointing at the great niche. The guns on the other two hills are ready too. | Wrong Number |
 | و مواد انفجاری؟ | And the explosives? | Wrong Number |
 | در هر دو طاق است. سیم‌هایش آماده است. | In both niches. The wires are ready. | Wrong Number |
@@ -4675,19 +4675,19 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | مه هم شنیدم. از حالا هر امرش را می‌شنوم. | I heard it too. From now on I'll hear every order he gives. | Wrong Number |
 | صبر کن. ماشین گوشه اتاق نوشته می‌کند. این یک امر از شمال است، از مزار شریف. | Wait. The machine in the corner is typing. That must be an order. | Wrong Number |
 | در آن غلطی املایی است. | From Mazar-e Sharif. And it's full of spelling mistakes. | Wrong Number |
-| غلطی؟ عنایت را به کار گرفته‌اند، و او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط است، قصدی است. حرف‌های غلط به کار ما است. | Mistakes? Then Enayat wrote it, and he made them on purpose. We need the wrong letters. | Wrong Number |
+| غلطی؟ عنایت را به کار گرفته‌اند، و او هیچ حرف را غلط نمی‌نویسد. اگر یک حرف غلط است، قصدی است. حرف‌های غلط به کار ما است. | Mistakes? Then Farhad wrote it, and he made them on purpose. We need the wrong letters. | Wrong Number |
 | ز، ن، د. این «زنده» است، بی حرف آخرش. | A, L, I, V. That must be "alive". | Wrong Number |
 | حرف آخر را فراموش کرده. | He forgot the last letter. | Wrong Number |
 | برادرم هیچ حرف را فراموش نمی‌کند. کسی به اتاق آمده، و او مجبور شده بس کند. | My brother never forgets a letter. Someone must have come in, and he had to stop. | Wrong Number |
-| مگر زنده است. عنایت زنده است، و در مزار است. | But he's alive. Enayat is alive, and he's in Mazar. | Wrong Number |
+| مگر زنده است. عنایت زنده است، و در مزار است. | But he's alive. Farhad is alive, and he's in Mazar. | Wrong Number |
 | دو نفر با چراغ می‌آیند. وقت‌شان نیست! چراغ را گل کن و پنهان شو. | Two men are coming with a lamp. They're early! Put out the light and hide. | Wrong Number |
 | چرا اینجا تاریک است؟ بین الماری‌ها را ببین. | Why is it dark in here? Look between the shelves. | Wrong Number |
 | چراغ روشن است. کسی اینجاست؟ بین الماری‌ها را ببین. | The light's on. Is someone in here? Look between the shelves. | Wrong Number |
 | دور الماری‌ها می‌گردند. وقتی پشت‌شان طرفت شد، طرف دروازه برو. | They're walking round the shelves. When their backs are turned, go to the door. | Wrong Number |
 | از حویلی یک حلقه سیم مس گرفتم. حالا فکر می‌کنند دزد آمده بود، و لین‌ها را سیل نمی‌کنند. | I took a roll of copper wire from the yard. Now they'll think a thief was here, and they won't check the lines. | Wrong Number |
-| حالا همه چیز را می‌دانیم. در صخره مواد انفجاری است، و سه توپ طرفش است. قادر تنها یک کلمه کار دارد. | Now we know everything. Explosives in the cliff, and three big guns pointing at it. One word from Qader is enough. | Wrong Number |
+| حالا همه چیز را می‌دانیم. در صخره مواد انفجاری است، و سه توپ طرفش است. قادر تنها یک کلمه کار دارد. | Now we know everything. Explosives in the cliff, and three big guns pointing at it. One word from Jawad is enough. | Wrong Number |
 | و برادرم زنده است. | And my brother is alive. | Wrong Number |
-| اول صخره را نجات می‌دهیم. بعد به مزار می‌رویم و عنایت را می‌آریم. | First we save the cliff. Then we go to Mazar and get Enayat. | Wrong Number |
+| اول صخره را نجات می‌دهیم. بعد به مزار می‌رویم و عنایت را می‌آریم. | First we save the cliff. Then we go to Mazar and get Farhad. | Wrong Number |
 | او! تو کی استی؟ | Hey! Who are you? | Wrong Number |
 | ایستاد شو! دزد! | Stop! Thief! | Wrong Number |
 | توپ تپه اول | Gun on the first hill | Wrong Number |
@@ -4700,10 +4700,10 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | نانوایی | Bakery | Wrong Number |
 | نانوایی است. نان ساعت پنج تیار می‌شود. | Bakery. The bread will be ready at five. | Wrong Number |
 | چایخانه کاکا | Kaka's tea house | Wrong Number |
-| مه استم، کاکا! اول قادر را پیدا کن، باز با مه وصلش کن. | It's me, Kaka! First find Qader, then join him to me. | Wrong Number |
+| مه استم، کاکا! اول قادر را پیدا کن، باز با مه وصلش کن. | It's me, Kaka! First find Jawad, then join him to me. | Wrong Number |
 | توپ تپه دوم | Gun on the second hill | Wrong Number |
 | تپه دوم. بیدار استیم، قومندان صاحب! | Second hill. We are awake, Commander! | Wrong Number |
-| قادر | Qader | Wrong Number |
+| قادر | Jawad | Wrong Number |
 | هوتل | Hotel | Wrong Number |
 | هوتل است. مهمان نداریم، تنها عسکر داریم. | Hotel. We have no guests, only soldiers. | Wrong Number |
 | پیره‌دارهای میدان هوایی | Guards at the airport | Wrong Number |
@@ -4736,9 +4736,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | صبر کن تا از تو دور شود، باز برو | Wait until he walks away from you, then go | Wrong Number |
 | پیش نقشه دیوار با چراغ‌ها برو | Go to the wall map with the lamps | Wrong Number |
 | هر چراغ یک لین تلفون است | Every lamp is a telephone line | Wrong Number |
-| لین قادر را پیدا کن | Find Qader's line | Wrong Number |
+| لین قادر را پیدا کن | Find Jawad's line | Wrong Number |
 | همه پیره‌دارها به او زنگ می‌زنند، پس چراغش زیادترین خط‌های سرخ را می‌گیرد. انتخابش کن و {E} را بزن | All his guards call him, so his lamp gets the most red strokes. Choose it and press {E} | Wrong Number |
-| لین قادر را با تلفون کاکا وصل کن | Join Qader's line to Kaka's telephone | Wrong Number |
+| لین قادر را با تلفون کاکا وصل کن | Join Jawad's line to Kaka's telephone | Wrong Number |
 | کاکا زنگ می‌زند. چراغی را که چشمک می‌زند انتخاب کن و {E} را بزن | Kaka is ringing. Choose the blinking lamp and press {E} | Wrong Number |
 | امر گوشه اتاق را بخوان | Read the order in the corner | Wrong Number |
 | پیش ماشین نوشته برو و {E} را بزن | Go to the typing machine and press {E} | Wrong Number |
@@ -4781,8 +4781,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | خط زرد | The yellow bar | Wrong Number |
 | تا وقتی پیره‌دار ترا می‌بیند پر می‌شود. پیش از پر شدن از چشمش گم شو. | It fills while a guard sees you. Get out of his sight before it is full. | Wrong Number |
 | در تلفون چی گفتند | What the call said | Wrong Number |
-| در هر دو طاق مواد انفجاری. سر تپه‌ها سه توپ. یک کلمه از قادر، و صخره می‌افتد. | Explosives in both niches. Three big guns on the hills. One word from Qader, and the cliff falls. | Wrong Number |
-| عنایت زنده است | Enayat is alive | Wrong Number |
+| در هر دو طاق مواد انفجاری. سر تپه‌ها سه توپ. یک کلمه از قادر، و صخره می‌افتد. | Explosives in both niches. Three big guns on the hills. One word from Jawad, and the cliff falls. | Wrong Number |
+| عنایت زنده است | Farhad is alive | Wrong Number |
 | این کلمه را در یک امر از مزار شریف پنهان کرده بود. | He hid this word in an order from Mazar-e Sharif. | Wrong Number |
 | از مخابرات زیاد دور رفتی | You went too far from the exchange | Wrong Number |
 | لین‌های تلفون بامیان | Telephone lines of Bamyan | Wrong Number |
@@ -4790,9 +4790,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | با این لین وصل کن | Join it to this line | Wrong Number |
 | یک چراغ را انتخاب کن | Choose a lamp | Wrong Number |
 | یک زنگ: دو چراغ روشن می‌شود. هر زنگ زیر هر دو چراغ یک خط سرخ می‌ماند. | A call: two lamps light up. Every call leaves a red stroke under both. | Wrong Number |
-| این لین قادر نیست. چراغی را پیدا کن که زیادترین خط‌های سرخ را دارد. | This is not Qader's line. Look for the lamp with the most red strokes. | Wrong Number |
+| این لین قادر نیست. چراغی را پیدا کن که زیادترین خط‌های سرخ را دارد. | This is not Jawad's line. Look for the lamp with the most red strokes. | Wrong Number |
 | چراغ حلقه‌دار را ببین. زیادترین خط‌های سرخ را دارد. | Look at the lamp with the ring. It has the most red strokes. | Wrong Number |
-| قادر پیدا شد. حالا چراغی را انتخاب کن که چشمک می‌زند: کاکا. | You found Qader. Now choose the blinking lamp: Kaka. | Wrong Number |
+| قادر پیدا شد. حالا چراغی را انتخاب کن که چشمک می‌زند: کاکا. | You found Jawad. Now choose the blinking lamp: Kaka. | Wrong Number |
 | این تلفون کاکا نیست. چراغ کاکا همان است که چشمک می‌زند. | This is not Kaka's telephone. Kaka's lamp is the blinking one. | Wrong Number |
 | امر از مزار | The order from Mazar | Wrong Number |
 | یک کلمه را انتخاب کن | Choose a word | Wrong Number |
@@ -4802,13 +4802,13 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | این کلمه درست نوشته شده. کلمه‌ای را پیدا کن که یک حرفش جایش نیست. | This word is right. Look for a word with one wrong letter. | Wrong Number |
 | کلمه‌ای را ببین که زیرش خط است. | Look at the underlined word. | Wrong Number |
 | باید باشد | It should be | Wrong Number |
-| عنایت نوشته | Enayat wrote | Wrong Number |
+| عنایت نوشته | Farhad wrote | Wrong Number |
 | لین‌هایی که زنگ زدی | Lines tried | Wrong Number |
 | بیست‌وسه نفر در گرد و خاک | Twenty-Three in the Dust | Twenty-Three in the Dust |
 | چاشت، گرد و خاک. بیست‌وسه نفر را که لشکر تاریک می‌پالد از مکتب تا مغاره‌ها ببر. | Noon, a dust storm. Lead twenty-three wanted people from the school to the caves. | Twenty-Three in the Dust |
-| نفرهای قومندان قادر خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لست است. مغاره‌های صخره را هیچ‌کس نمی‌پالد. | Commander Qader's men are searching every house for twenty-three people on a list. Nobody searches the caves in the cliff. | Twenty-Three in the Dust |
-| نفرهای قومندان قادر خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به مغاره‌ها ببر. | Commander Qader's men are searching every house. Take 23 people through the dust to the caves. | Twenty-Three in the Dust |
-| نفرهای قومندان قادر هر خانه را برای بیست‌وسه نفر می‌پالند: معلم‌های مه، یک داکتر. | We still teach, so Commander Qader's men are searching every house for twenty-three of us: my teachers, a doctor. | Twenty-Three in the Dust |
+| نفرهای قومندان قادر خانه به خانه بیست‌وسه نفر را می‌پالند که نام‌شان در لست است. مغاره‌های صخره را هیچ‌کس نمی‌پالد. | Commander Jawad's men are searching every house for twenty-three people on a list. Nobody searches the caves in the cliff. | Twenty-Three in the Dust |
+| نفرهای قومندان قادر خانه به خانه می‌پالند. ۲۳ نفر را از بین گرد و خاک به مغاره‌ها ببر. | Commander Jawad's men are searching every house. Take 23 people through the dust to the caves. | Twenty-Three in the Dust |
+| نفرهای قومندان قادر هر خانه را برای بیست‌وسه نفر می‌پالند: معلم‌های مه، یک داکتر. | We still teach, so Commander Jawad's men are searching every house for twenty-three of us: my teachers, a doctor. | Twenty-Three in the Dust |
 | همه اینجا استند. کجا پنهان شویم؟ | They're all here. Where can we hide? | Twenty-Three in the Dust |
 | در مغاره‌ها. آنجا را هیچ‌کس نمی‌پالد. | In the caves. Nobody will look there. | Twenty-Three in the Dust |
 | توپ‌شان سر تپه خرگاه‌ها تمام دشت را می‌بیند. مگر در این گرد کور است. | Their gun on Yurt Hill can see the whole field. But in this dust it's blind. | Twenty-Three in the Dust |
@@ -4845,7 +4845,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | بیست‌وسه. هر نام را خواندم، و هر کس گفت: حاضر. | Twenty-three. I read out every name, and every one of them answered: here. | Twenty-Three in the Dust |
 | ما در مغاره‌های پهلوی این خواب می‌شویم. و صبا ساعت هشت مکتب است. | We will sleep in the caves next to this one. And tomorrow at eight there is school. | Twenty-Three in the Dust |
 | و این اتاق از ماست. از اینجا می‌جنگیم. | And this room is ours. We'll fight from here. | Twenty-Three in the Dust |
-| در بچگی اینجا بازی می‌کردیم، مه و تو و قادر. پادشاه همیشه او بود. | We played in all these caves as boys, you, me and Qader. He was always the king. | Twenty-Three in the Dust |
+| در بچگی اینجا بازی می‌کردیم، مه و تو و قادر. پادشاه همیشه او بود. | We played in all these caves as boys, you, me and Jawad. He was always the king. | Twenty-Three in the Dust |
 | این سیم از کیست؟ نو است. از بین سنگ بالا می‌رود. | Whose wire is this? It's new. It goes up through the rock. | Twenty-Three in the Dust |
 | آن بالا تنها سنگ است، تا طاق کلان. | There's only rock up there, all the way to the great niche. | Twenty-Three in the Dust |
 | پس قادر سیم را چی می‌کند؟ | Then it goes to his explosives. And we live right below them. | Twenty-Three in the Dust |
@@ -4913,9 +4913,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | فیرهای توپ | Shots from the gun | Twenty-Three in the Dust |
 | پنجاه و پنج و سی و هشت | Fifty-Five and Thirty-Eight | 09_cliff |
 | مواد انفجاری را شبانه از کوه بودا بیرون کن، بی یک مرمی. | Make the explosives in the Buddha cliff harmless at night, without one shot. | 09_cliff |
-| قادر می‌گوید: اگر مردم بخیزند، کوه بودا را می‌پراند. امشب باید مواد انفجاری او بی‌خطر شود، بی یک مرمی. | If the valley rises, Qader will blow up the Buddha cliff. Tonight we make his explosives harmless, without a shot. | 09_cliff |
-| لشکر تاریک در کوه بودا مواد انفجاری مانده است. لطیف پیش تاق کلان منتظر توست. | The Dark Army has put explosives in the Buddha cliff. Latif is waiting for you at the great niche. | 09_cliff |
-| قادر پنج صندوق مواد انفجاری در این کوه مانده است. اگر مردم بخیزند، کوه را می‌پراند. | Kaka heard it on Qader's line: five boxes of explosives in this cliff. If the valley rises, Qader will blow it up. | 09_cliff |
+| قادر می‌گوید: اگر مردم بخیزند، کوه بودا را می‌پراند. امشب باید مواد انفجاری او بی‌خطر شود، بی یک مرمی. | If the valley rises, Jawad will blow up the Buddha cliff. Tonight we make his explosives harmless, without a shot. | 09_cliff |
+| لشکر تاریک در کوه بودا مواد انفجاری مانده است. لطیف پیش تاق کلان منتظر توست. | The Dark Army has put explosives in the Buddha cliff. Sohrab is waiting for you at the great niche. | 09_cliff |
+| قادر پنج صندوق مواد انفجاری در این کوه مانده است. اگر مردم بخیزند، کوه را می‌پراند. | Kaka heard it on Jawad's line: five boxes of explosives in this cliff. If the valley rises, Jawad will blow it up. | 09_cliff |
 | پس امشب آنها را بی‌خطر می‌کنیم، بی یک مرمی. او نباید خبر شود. | Then we'll make them harmless tonight, without a shot. And he mustn't notice. | 09_cliff |
 | از زینه داخل کوه بالا برو. مه در رادیو کمکت می‌کنم. | Go up the stairs in the rock. I'll help you on the radio. | 09_cliff |
 | سه پیره‌دار داخل است. اولی بالای سرت است. صبر کن تا پشتش را بگرداند. | There are three guards inside. The first is right above you. Wait until he turns his back. | 09_cliff |
@@ -4924,7 +4924,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | دومی خواب است. خمیده از پیشش تیر شو. | The second one is asleep. Stay crouched and walk past him. | 09_cliff |
 | حالا پیره‌دار سوم. از کلکین بیرون را می‌بیند. از پشت سرش برو. | Now the third guard. He's looking out of the windows. Walk past behind him. | 09_cliff |
 | این صندوق اول است. سر سرپوشش نمبر پنجاه و پنج است، و هر تار هم یک نمبر دارد. | The first box. The number on its lid is fifty-five, as on one of the crates I found. Every cord has a number too. | 09_cliff |
-| این بازی قدیم ماست. وقتی بچه بودیم، قادر و تو و مه با سنگ بازی می‌کردیم. | It's our old game. You, me and Qader played it with stones when we were boys. | 09_cliff |
+| این بازی قدیم ماست. وقتی بچه بودیم، قادر و تو و مه با سنگ بازی می‌کردیم. | It's our old game. You, me and Jawad played it with stones when we were boys. | 09_cliff |
 | یادم است. دو نمبر یکجا نمبر سرپوش می‌شود. همان دو تار درست است. | I remember. Two of the numbers add up to the number on the lid. Those two cords are the right ones. | 09_cliff |
 | تار دیگر دام است. در پوسته زنگ می‌زند. به آن دست نمی‌زنم. | The other cord is a trap. It rings a bell at the guard post. I'll leave it alone. | 09_cliff |
 | و فقط وقتی کار کن که چراغ سرخ گل است. وقتی روشن شد، ایلا کن. | And work only while the red lamp is dark. When it lights up, let go. | 09_cliff |
@@ -4957,7 +4957,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | سه دست ما سر سنگ: از مه، از تو و از قادر. او به مغاره ما پس آمده است. | Our three hands on the stone: mine, yours and his. He came back to our cave. | 09_cliff |
 | حالا آله هیچ نشان نمی‌دهد. هر شش صندوق بی‌خطر است. کوه در امان است. | The tester shows nothing now. All six boxes are harmless. The cliff is safe. | 09_cliff |
 | پایین بیا. پیش روی تاق کلان منتظرت استم. | Come back. I'm waiting in front of the great niche. | 09_cliff |
-| از کوه به قومندان قادر. چراغ همه صندوق‌ها چشمک می‌زند. | Cliff to Commander Qader. All the lamps on the boxes are blinking. | 09_cliff |
+| از کوه به قومندان قادر. چراغ همه صندوق‌ها چشمک می‌زند. | Cliff to Commander Jawad. All the lamps on the boxes are blinking. | 09_cliff |
 | خوب است. تا وقتی چشمک می‌زنند، در این دره هیچ کس با مه جنگ نمی‌کند. | Good. As long as they blink, nobody in this valley will fight me. | 09_cliff |
 | او خبر ندارد. دیگر با آن صندوق‌ها به کوه ضرر رسانده نمی‌تواند. | He doesn't know. He can't hurt the cliff with those boxes any more. | 09_cliff |
 | مگر سه توپ کلان سر تپه‌هاست، و هنوز کوه را زده می‌تواند. پیش از آفتاب‌برآمد خاموش‌شان می‌کنیم. | But there are three big guns on the hills, and they can still hit it. We'll silence them before sunrise. | 09_cliff |
@@ -5023,7 +5023,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | فقط تارهایی را بکش که نمبر سرپوش می‌شوند، و فقط وقتی چراغ گل است. | Pull only the cords that make the number on the lid, and only while the lamp is dark. | 09_cliff |
 | پیره‌دارهای پایین ترا سر سنگ دیدند. | The guards below saw you on the rock. | 09_cliff |
 | وقتی چراغ‌شان آمد، شور نخور. | When their torch comes, do not move. | 09_cliff |
-| دست‌هایت دیگر تاب نیاورد و لطیف بالایت کشید. | Your hands gave up, and Latif pulled you up. | 09_cliff |
+| دست‌هایت دیگر تاب نیاورد و لطیف بالایت کشید. | Your hands gave up, and Sohrab pulled you up. | 09_cliff |
 | پیش هر فیته سرخ دم بگیر. | Rest at every red ribbon. | 09_cliff |
 | {C} خم رفتن: آن وقت صدایت را نمی‌شنوند | {C} to crouch: then they cannot hear you | 09_cliff |
 | {A} {D}: تار را انتخاب کن | {A} {D}: choose a cord | 09_cliff |
@@ -5033,14 +5033,14 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | چراغ‌هایی که چشمک می‌زنند | Lamps still blinking | 09_cliff |
 | سه تپه | Three Hills | Three Hills |
 | سه توپ طرف کوه است. پیش از آفتاب‌برآمد خاموش‌شان کن. | Three guns point at the cliff. Silence them before sunrise. | Three Hills |
-| بارودها دیگر کار نمی‌کند. مگر سه توپ هنوز طرف کوه است، و اگر ما را ببیند، در آفتاب‌برآمد فیر می‌کند. | The explosives are harmless. But three guns still point at the cliff. If Qader sees us, he will fire them at sunrise. | Three Hills |
+| بارودها دیگر کار نمی‌کند. مگر سه توپ هنوز طرف کوه است، و اگر ما را ببیند، در آفتاب‌برآمد فیر می‌کند. | The explosives are harmless. But three guns still point at the cliff. If Jawad sees us, he will fire them at sunrise. | Three Hills |
 | سه توپ سر سه تپه طرف کوه است. پیش از آفتاب‌برآمد سوزن هر سه را بکش. | Three guns on three hills point at the cliff. Take their firing pins before the sun comes up. | Three Hills |
 | تپه دیدگاه | Viewpoint | Three Hills |
 | لب کتابخانه | Library edge | Three Hills |
 | تپه خرگاه | Yurt Hill | Three Hills |
 | سه توپ سر سه تپه است: تپه دیدگاه، لب کتابخانه و تپه خرگاه. هر سه طرف همین کوه است. | Three guns on three hills: the viewpoint, the edge near the library, and Yurt Hill. All three point at this cliff. | Three Hills |
 | توپ بی سوزن فیر کرده نمی‌تواند. سوزنش یک انگشت است. هر سه سوزن را می‌کشیم، و توپ‌ها از دور هنوز جور معلوم می‌شوند. | A gun can't fire without its firing pin. It's as long as a finger. We'll take all three pins, and from a distance the guns will still look ready. | Three Hills |
-| گوش کنید. مه در تیلفون خود می‌شنوم. هر نیم ساعت نفرهای هر توپ به قادر زنگ می‌زنند و می‌گویند: خیریت است. اگر یکی زنگ نزند، او دیگرها را بیدار می‌کند. | Listen. I can hear them on my telephone. Every half hour each crew calls Qader and says: all quiet. If one crew doesn't call, he'll wake the others. | Three Hills |
+| گوش کنید. مه در تیلفون خود می‌شنوم. هر نیم ساعت نفرهای هر توپ به قادر زنگ می‌زنند و می‌گویند: خیریت است. اگر یکی زنگ نزند، او دیگرها را بیدار می‌کند. | Listen. I can hear them on my telephone. Every half hour each crew calls Jawad and says: all quiet. If one crew doesn't call, he'll wake the others. | Three Hills |
 | مه به جای یک توپ گپ زده می‌توانم. فقط یکی. اگر همین آواز پیر دو بار بیاید، می‌فهمد. | I can make the call for one crew. Only for one. If the same old voice calls twice, he'll know. | Three Hills |
 | لاری آن‌ها را از مجبوری می‌راندم. امشب به خوشی خود همراه شما می‌روم. | I drove their truck because I had to. Tonight Nabi and I walk with you because we want to. | Three Hills |
 | این هم نقشه. تو فیصله کن. | Here is the map. You decide. | Three Hills |
@@ -5060,7 +5060,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | یکی پشت دیگر | One after the other | Three Hills |
 | همه با هم و آرام می‌رویم. کاکا به جای یک توپ گپ می‌زند. | We all go together, quietly. Kaka makes the call for one crew. | Three Hills |
 | هر سه در یک وقت | All three at once | Three Hills |
-| سیم‌های تیلفون را می‌بریم و در سه گروپ می‌زنیم. زودتر خلاص می‌شود، مگر ساعت ۴:۳۰ قادر خبر می‌شود و نفر زیادتر روان می‌کند. | We cut the telephone lines and strike in three groups. It is faster, but at 4:30 Qader will know, and he will send more men. | Three Hills |
+| سیم‌های تیلفون را می‌بریم و در سه گروپ می‌زنیم. زودتر خلاص می‌شود، مگر ساعت ۴:۳۰ قادر خبر می‌شود و نفر زیادتر روان می‌کند. | We cut the telephone lines and strike in three groups. It is faster, but at 4:30 Jawad will know, and he will send more men. | Three Hills |
 | ساعت (…) و (…) زنگ می‌زند | Calls at (…) and (…) | Three Hills |
 | ساعت ۱ و ۱ زنگ می‌زند | Calls at 1 and 1 | Three Hills |
 | (…) دقیقه | (…) min | Three Hills |
@@ -5071,14 +5071,14 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ساعت ۱ کاکا به جای‌شان گپ می‌زند | Kaka calls for them at 1 | Three Hills |
 | بگذار ساعت (…) زنگ بزنند، باز بگیر | Let them call at (…), then strike | Three Hills |
 | بگذار ساعت ۱ زنگ بزنند، باز بگیر | Let them call at 1, then strike | Three Hills |
-| ساعت (…) قادر می‌فهمد که زنگ نزدند | At (…) they do not call, and Qader knows | Three Hills |
-| ساعت ۱ قادر می‌فهمد که زنگ نزدند | At 1 they do not call, and Qader knows | Three Hills |
+| ساعت (…) قادر می‌فهمد که زنگ نزدند | At (…) they do not call, and Jawad knows | Three Hills |
+| ساعت ۱ قادر می‌فهمد که زنگ نزدند | At 1 they do not call, and Jawad knows | Three Hills |
 | هنوز خبر ندارند: ۴ نفر | They know nothing yet: 4 men | Three Hills |
 | بیدار استند و منتظر تو: ۶ نفر | They are awake and waiting for you: 6 men | Three Hills |
 | سیم‌ها بریده، ساعت ۴:۱۶ می‌زنی | Lines cut, you strike at 4:16 | Three Hills |
 | … و دو همسایه | ( and two neighbours | Three Hills |
 | undefined و دو همسایه | undefined and two neighbours | Three Hills |
-| نقشه خوب است. قادر وقتی خبر می‌شود که سر تپه آخر استی. | A good plan. Qader will only notice when you are on the last hill. | Three Hills |
+| نقشه خوب است. قادر وقتی خبر می‌شود که سر تپه آخر استی. | A good plan. Jawad will only notice when you are on the last hill. | Three Hills |
 | می‌شود، مگر نفرهای توپ آخر بیدار می‌باشند. | It can be done, but the last crew will be awake. | Three Hills |
 | زود می‌شود، مگر در آخر نفر زیادتر به تپه خرگاه می‌آید. | Fast, but more men will come to Yurt Hill at the end. | Three Hills |
 | اگر از مه پرسان می‌کنی: اول تپه دیدگاه، باز لب کتابخانه. باز پیش از آن که کسی خبر شود، سر تپه خرگاه استی. | If you ask me: first the viewpoint, then the library edge. Then you'll be on Yurt Hill before anybody misses them. | Three Hills |
@@ -5088,7 +5088,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ۱ دقیقه بعد زنگ می‌زند | calls in 1 min | Three Hills |
 | گرفته شد | taken | Three Hills |
 | کاکا گپ می‌زند | Kaka calls | Three Hills |
-| قادر فهمید | Qader knows | Three Hills |
+| قادر فهمید | Jawad knows | Three Hills |
 | بیدار | awake | Three Hills |
 | سیم بریده | line cut | Three Hills |
 | تفنگت خالی شد. بگیر، این مرمی‌ها از مه. | Your gun's empty. Here, take some of my bullets. | Three Hills |
@@ -5100,8 +5100,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از لب کتابخانه گپ می‌زنم. خیریت است. | Library edge here. All quiet. | Three Hills |
 | از تپه خرگاه گپ می‌زنم. خیریت است. | Yurt Hill here. All quiet. | Three Hills |
 | باور کرد. مگر دیگر این کار را کرده نمی‌توانم. | He believed me. But I can't do that again. | Three Hills |
-| قادر چیغ می‌زند: «…، چرا زنگ نمی‌زنید؟» حالا دیگرها بیدار می‌شوند. | Qader is shouting: "(, why don't you call?" Now the others are waking up. | Three Hills |
-| قادر چیغ می‌زند: «undefined، چرا زنگ نمی‌زنید؟» حالا دیگرها بیدار می‌شوند. | Qader is shouting: "undefined, why don't you call?" Now the others are waking up. | Three Hills |
+| قادر چیغ می‌زند: «…، چرا زنگ نمی‌زنید؟» حالا دیگرها بیدار می‌شوند. | Jawad is shouting: "(, why don't you call?" Now the others are waking up. | Three Hills |
+| قادر چیغ می‌زند: «undefined، چرا زنگ نمی‌زنید؟» حالا دیگرها بیدار می‌شوند. | Jawad is shouting: "undefined, why don't you call?" Now the others are waking up. | Three Hills |
 | آواز فیرتان تا شهر آمد. حالا دیگرها بیدار استند. | They heard your shots down in the town. The others are awake now. | Three Hills |
 | کی است؟ بخیزید! همه! | Who's there? Up! All of you! | Three Hills |
 | ما پشت همان دیوار استیم. اگر دیدندت، ما فیر می‌کنیم. | We'll wait at that wall. If they see you, we'll shoot. | Three Hills |
@@ -5209,14 +5209,14 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ترمینل | Bus station | Three Wrong Evenings |
 | میدان فوتبال | Football pitch | Three Wrong Evenings |
 | سه شام دروغ | Three Wrong Evenings | Three Wrong Evenings |
-| کسی نقشه‌های ما را به قادر می‌گوید. بفهم که کیست. | Somebody tells Qader our plans. Find out who. | Three Wrong Evenings |
-| قادر نقشه ما را می‌دانست. تنها سه رفیق خبر داشتند. به هر رفیق یک دروغ جدا بگو، و ببین کدام دروغ به قادر می‌رسد. | Qader knew our plan. Only three friends had heard it. Tell each friend a different lie, and see which lie reaches Qader. | Three Wrong Evenings |
-| کسی نقشه‌های ما را به قومندان قادر می‌گوید. یک چیستان آرام در سه شام. | Somebody tells Commander Qader our plans. A quiet riddle on three evenings. | Three Wrong Evenings |
-| دیشب پشت تفنگ‌های پت‌شده خود رفتیم. عسکرهای قومندان قادر از پیش منتظر ما بودند. | Last night we took our rifles to the caves. Commander Qader's soldiers were already waiting on the road. | Three Wrong Evenings |
+| کسی نقشه‌های ما را به قادر می‌گوید. بفهم که کیست. | Somebody tells Jawad our plans. Find out who. | Three Wrong Evenings |
+| قادر نقشه ما را می‌دانست. تنها سه رفیق خبر داشتند. به هر رفیق یک دروغ جدا بگو، و ببین کدام دروغ به قادر می‌رسد. | Jawad knew our plan. Only three friends had heard it. Tell each friend a different lie, and see which lie reaches Jawad. | Three Wrong Evenings |
+| کسی نقشه‌های ما را به قومندان قادر می‌گوید. یک چیستان آرام در سه شام. | Somebody tells Commander Jawad our plans. A quiet riddle on three evenings. | Three Wrong Evenings |
+| دیشب پشت تفنگ‌های پت‌شده خود رفتیم. عسکرهای قومندان قادر از پیش منتظر ما بودند. | Last night we took our rifles to the caves. Commander Jawad's soldiers were already waiting on the road. | Three Wrong Evenings |
 | پس کسی نقشه ما را برایش گفته. و تنها سه رفیق خبر داشتند. | So somebody told him our plan. And only three friends knew it. | Three Wrong Evenings |
 | داوود دریور، سیمای نرس و انور خیاط. هر سه آدم‌های خوب استند! | Daud the driver, Sima the nurse and Anwar the tailor. All three are good people! | Three Wrong Evenings |
 | به هر کدام یک جای نو و جدا می‌گویم که تفنگ‌ها آنجا پت است. هر سه دروغ است. | I'll tell each of them a different hiding place for our rifles. All three will be lies. | Three Wrong Evenings |
-| امشب می‌بینیم که عسکرها کجا را می‌پالند. باز می‌فهمیم گپ کدام رفیق به قادر رسیده. | Tonight we'll watch where the soldiers search. Then we'll know which lie reached Qader. | Three Wrong Evenings |
+| امشب می‌بینیم که عسکرها کجا را می‌پالند. باز می‌فهمیم گپ کدام رفیق به قادر رسیده. | Tonight we'll watch where the soldiers search. Then we'll know which lie reached Jawad. | Three Wrong Evenings |
 | خوب است. مگر به مه هیچ نگو. مه در خو گپ می‌زنم! | Good. But tell me nothing. I talk in my sleep! | Three Wrong Evenings |
 | سلام، {hero-dari}. بسم تیار است. تفنگ‌های ما حالا کجاست؟ | Salaam, {hero}. My bus is ready. Where are our rifles now? | Three Wrong Evenings |
 | خوب است. به هیچ‌کس نمی‌گویم. خانه‌ام همین بس است. امشب هم در آن خو می‌کنم، تنهای تنها. | Good. I won't tell anybody. My bus is my home. I'll sleep in it tonight, all alone. | Three Wrong Evenings |
@@ -5230,7 +5230,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | تفنگ نیست، صاحب. تنها یک تایر کهنه است! | No rifles here, sir. Only an old tyre! | Three Wrong Evenings |
 | تفنگ نیست، صاحب. تنها یک توپ بی‌باد است! | No rifles here, sir. Only a flat football! | Three Wrong Evenings |
 | تفنگ نیست، صاحب. تنها کچالو است! | No rifles here, sir. Only potatoes! | Three Wrong Evenings |
-| انور؟ او هیچ‌وقت به قادر کمک نمی‌کند! | Anwar? He'd never help Qader! | Three Wrong Evenings |
+| انور؟ او هیچ‌وقت به قادر کمک نمی‌کند! | Anwar? He'd never help Jawad! | Three Wrong Evenings |
 | نی. مگر خانه می‌رود و آنجا گپ می‌زند. شاید کسی در خانه می‌شنود. صبا پشتش می‌روم. | No. But he goes home and talks. Perhaps someone there passes it on. Tomorrow I'll follow him. | Three Wrong Evenings |
 | انور، صبا شب تفنگ‌های ما در یک مکتب خالی پت است. به هیچ‌کس نگو. | Anwar, tomorrow night our rifles will be in the empty school. Tell nobody. | Three Wrong Evenings |
 | در مکتب. خوب است. حالا خانه می‌روم. موسی شوربای یخ را خوش ندارد. | In the school. Good. I'm going home now. Musa doesn't like cold soup. | Three Wrong Evenings |
@@ -5244,19 +5244,19 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | انور همه چیز را به بیادرش موسی می‌گوید. و حالا موسی در تاریکی بیرون می‌رود. | Anwar tells his brother Musa everything. And now Musa is going out into the dark. | Three Wrong Evenings |
 | کیست؟ ها، موسی. ناوقت آمدی. بیادرت برت چی گفت؟ | Who's there? Ah, Musa. You're late. What did your brother tell you? | Three Wrong Evenings |
 | صبا شب تفنگ‌ها در یک مکتب خالی پت است. | Tomorrow night the rifles will be in the empty school. | Three Wrong Evenings |
-| دیشب هیچ نیافتیم! قومندان قادر قهر است. | Last night we found nothing! Commander Qader is angry. | Three Wrong Evenings |
-| لطفاً، بگذار بچه‌ام را ببینم. یونس دو ماه است که سر شهر غلغله عسکر است. | Please, let me see my son. Yunus has served on Qader's hill, Shahr-e Gholghola, for two months. | Three Wrong Evenings |
+| دیشب هیچ نیافتیم! قومندان قادر قهر است. | Last night we found nothing! Commander Jawad is angry. | Three Wrong Evenings |
+| لطفاً، بگذار بچه‌ام را ببینم. یونس دو ماه است که سر شهر غلغله عسکر است. | Please, let me see my son. Yunus has served on Jawad's hill, Shahr-e Gholghola, for two months. | Three Wrong Evenings |
 | یونس همان بالا می‌ماند. برای ما خبر بیار، باز برایش هیچ نمی‌شود. | Yunus stays up there. Bring us news, and nothing will happen to him. | Three Wrong Evenings |
-| و بفهم که {hero-dari} کجاست. قومندان قادر می‌خواهد {hero-dari} را خودش بگیرد، با دست‌های خودش. | And find out where {hero} is. Commander Qader wants to catch him with his own hands. | Three Wrong Evenings |
+| و بفهم که {hero-dari} کجاست. قومندان قادر می‌خواهد {hero-dari} را خودش بگیرد، با دست‌های خودش. | And find out where {hero} is. Commander Jawad wants to catch him with his own hands. | Three Wrong Evenings |
 | پس موسی است. بچه‌اش پیش‌شان است، از همین خاطر رازهای ما را برایشان می‌گوید. همین‌قدر بس است. | So it's Musa. They have his son, so he gives them our secrets. Now I know enough. | Three Wrong Evenings |
-| موسی هر چه بشنود، به قادر می‌رساند. پس امشب ما می‌گوییم که چی بشنود. | Musa tells Qader everything he hears. So tonight we choose what he hears. | Three Wrong Evenings |
-| می‌خواهم قادر خودش بیاید. همرای چند عسکر، و در یک جای دور از خانه‌ها. | I want Qader to come himself. With only a few soldiers, and far from any houses. | Three Wrong Evenings |
+| موسی هر چه بشنود، به قادر می‌رساند. پس امشب ما می‌گوییم که چی بشنود. | Musa tells Jawad everything he hears. So tonight we choose what he hears. | Three Wrong Evenings |
+| می‌خواهم قادر خودش بیاید. همرای چند عسکر، و در یک جای دور از خانه‌ها. | I want Jawad to come himself. With only a few soldiers, and far from any houses. | Three Wrong Evenings |
 | می‌خواهد مرا خودش بگیرد. پس خودش می‌آید. مه و قادر هر دو آن راه را از بچگی بلد استیم، و هیچ خانه نزدیکش نیست. | He wants to catch me himself, so he'll come himself. We both know that path from when we were boys, and there are no houses near it. | Three Wrong Evenings |
 | و عسکرهای دیگرش مکتب خالی را می‌پالند! ما پیش از او آنجا می‌باشیم. | And his other soldiers will search the empty school! We'll get to the path first. | Three Wrong Evenings |
 | انور، امشب تک و تنها از راه کهنه پشت شهر غلغله می‌روم. | Anwar, tonight I'll walk alone on the old path behind Shahr-e Gholghola. | Three Wrong Evenings |
 | تنها؟ هوشت باشد! | Alone? Take care of yourself! | Three Wrong Evenings |
 | از همین راه پایین می‌آیند. پشت سنگ‌ها برو و خم باش. | They'll come down this path. Get behind the stones and stay low. | Three Wrong Evenings |
-| چراغ‌ها را می‌بینم. آن که پیش‌پیش می‌آید، قادر است. راستی خودش آمده! | I can see lamps. The man in front is Qader. He really has come himself! | Three Wrong Evenings |
+| چراغ‌ها را می‌بینم. آن که پیش‌پیش می‌آید، قادر است. راستی خودش آمده! | I can see lamps. The man in front is Jawad. He really has come himself! | Three Wrong Evenings |
 | {hero-dari}! می‌دانم که اینجا استی. این راه را در بچگی مه برت نشان دادم. | {hero}! I know you are here. I showed you this path when we were boys. | Three Wrong Evenings |
 | نی، مه برت نشان دادم. و تو از بزها می‌ترسیدی. | No, I showed it to you. And you were afraid of the goats. | Three Wrong Evenings |
 | عسکرها، {hero-dari} را بگیرید! زنده! | Soldiers, catch {hero}! Alive! | Three Wrong Evenings |
@@ -5264,15 +5264,15 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | می‌گریزد! بمانش که برود. یک روز پیش قاضی ایستاد می‌شود. | He's running! Let him go. One day he'll face a judge. | Three Wrong Evenings |
 | آرام شد. سیل کن، چیزی از پیشش سر راه افتاده. | It's quiet. Look, he dropped something on the path. | Three Wrong Evenings |
 | نقشه‌اش! در چایخانه سیلش می‌کنیم. | His map! We'll look at it in the tea house. | Three Wrong Evenings |
-| نقشه قادر را ببین. او همه راه‌های بچگی ما را بلد است، و حالا سر هر کدام یک پیره‌دار می‌ماند. | Look at Qader's map. He knows all our old paths, and now he's putting a guard on each one. | Three Wrong Evenings |
+| نقشه قادر را ببین. او همه راه‌های بچگی ما را بلد است، و حالا سر هر کدام یک پیره‌دار می‌ماند. | Look at Jawad's map. He knows all our old paths, and now he's putting a guard on each one. | Three Wrong Evenings |
 | مگر زیرخانه‌ها، همان اتاق‌های کهنه زیر بازار، در نقشه‌اش نیست. از آن‌ها خبر ندارد! | But the cellars, the old rooms under the bazaar, aren't on his map. He doesn't know about them! | Three Wrong Evenings |
 | خوب است. وقتی سر شهر غلغله حمله کنیم، از همان راه می‌رویم. | Good. When we attack Shahr-e Gholghola, we'll go that way. | Three Wrong Evenings |
 | این بیادرم است. می‌خواهد خودش یک گپ برتان بگوید. | This is my brother. He wants to tell you something himself. | Three Wrong Evenings |
 | مه بودم. بچه جوانم یونس را بردند و سر شهر غلغله عسکرش ساختند. | It was me. They took my grown son Yunus and made him a soldier on Shahr-e Gholghola. | Three Wrong Evenings |
 | برای هر راز مرا می‌ماندند که پای تپه ایستاد شوم و از دور چراغ پیره‌داری بچه‌ام را ببینم. می‌شرمم. | For every secret they let me stand below the hill and see my son's light up there. I am ashamed. | Three Wrong Evenings |
-| یونس را خانه می‌آریم، موسی. مگر دیگر هیچ رازی به قادر نبر. | We'll bring Yunus home, Musa. But no more secrets for Qader. | Three Wrong Evenings |
+| یونس را خانه می‌آریم، موسی. مگر دیگر هیچ رازی به قادر نبر. | We'll bring Yunus home, Musa. But no more secrets for Jawad. | Three Wrong Evenings |
 | تشکر. بچه‌ام را بیارید، باز برای همه‌تان نان پخته می‌کنم. | Thank you. Bring me my boy, and I'll cook for all of you. | Three Wrong Evenings |
-| تو راستی سر همان راه بودی، پس قادر هنوز سرم باور دارد. یک دروغ دیگر؟ به سر و چشم! | You really were on that path, so Qader still believes me. One more lie? With pleasure! | Three Wrong Evenings |
+| تو راستی سر همان راه بودی، پس قادر هنوز سرم باور دارد. یک دروغ دیگر؟ به سر و چشم! | You really were on that path, so Jawad still believes me. One more lie? With pleasure! | Three Wrong Evenings |
 | و چرا به مه هیچ‌کس چیزی نگفت؟ | And why did nobody tell me anything? | Three Wrong Evenings |
 | تو در خو گپ می‌زنی، کاکا. | You talk in your sleep, Kaka. | Three Wrong Evenings |
 | به کی چی گفتیم؟ | Who was told what? | Three Wrong Evenings |
@@ -5280,21 +5280,21 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | هیچ‌کس اینجا نیامد | Nobody came here | Three Wrong Evenings |
 | چی می‌دانیم | What we know | Three Wrong Evenings |
 | انور همه چیز را به بیادرش موسی می‌گوید. | Anwar tells his brother Musa everything. | Three Wrong Evenings |
-| موسی همه چیز را به پیره‌دارِ قومندان قادر می‌گوید. بچه‌اش یونس پیش قادر است. | Musa tells it all to Qader's guard. They have his son Yunus. | Three Wrong Evenings |
-| قادر می‌خواهد {hero-dari} را خودش بگیرد. | Qader wants to catch {hero} himself. | Three Wrong Evenings |
-| قادر حالا فکر می‌کند: {hero-dari} امشب تک و تنها از راه کهنه می‌رود. | Qader now thinks {hero} will walk alone on the old path tonight. | Three Wrong Evenings |
-| موسی گپ دیگرت را به قادر می‌برد. قادر چی بشنود؟ | Musa carries your next words to Qader. What should Qader hear? | Three Wrong Evenings |
-| این گپ باید خود قادر را بیارد، همرای چند عسکر، در یک جای دور از خانه‌ها. | It must bring Qader himself, with few soldiers, far from any houses. | Three Wrong Evenings |
+| موسی همه چیز را به پیره‌دارِ قومندان قادر می‌گوید. بچه‌اش یونس پیش قادر است. | Musa tells it all to Jawad's guard. They have his son Yunus. | Three Wrong Evenings |
+| قادر می‌خواهد {hero-dari} را خودش بگیرد. | Jawad wants to catch {hero} himself. | Three Wrong Evenings |
+| قادر حالا فکر می‌کند: {hero-dari} امشب تک و تنها از راه کهنه می‌رود. | Jawad now thinks {hero} will walk alone on the old path tonight. | Three Wrong Evenings |
+| موسی گپ دیگرت را به قادر می‌برد. قادر چی بشنود؟ | Musa carries your next words to Jawad. What should Jawad hear? | Three Wrong Evenings |
+| این گپ باید خود قادر را بیارد، همرای چند عسکر، در یک جای دور از خانه‌ها. | It must bring Jawad himself, with few soldiers, far from any houses. | Three Wrong Evenings |
 | همرای موسی چی کنیم؟ | What happens to Musa? | Three Wrong Evenings |
 | «تفنگ‌ها در چایخانه است.» | "The rifles are in the tea house." | Three Wrong Evenings |
-| نی. برای تفنگ‌ها چهل عسکر روان می‌کند و خودش سر تپه می‌ماند. و چارطرف چایخانه پر از خانه است. قادر کدام کار را خودش می‌خواهد بکند؟ | No. For rifles he will send forty soldiers and stay on his hill. And there are houses all around the tea house. What does Qader want to do himself? | Three Wrong Evenings |
+| نی. برای تفنگ‌ها چهل عسکر روان می‌کند و خودش سر تپه می‌ماند. و چارطرف چایخانه پر از خانه است. قادر کدام کار را خودش می‌خواهد بکند؟ | No. For rifles he will send forty soldiers and stay on his hill. And there are houses all around the tea house. What does Jawad want to do himself? | Three Wrong Evenings |
 | «{hero-dari} تک و تنها از راه کهنه پشت شهر غلغله می‌رود.» | "{hero} walks alone on the old path behind Shahr-e Gholghola." | Three Wrong Evenings |
 | «تمام گروه در ترمینل خو می‌کند.» | "The whole team sleeps at the bus station." | Three Wrong Evenings |
-| نی. در برابر تمام گروه همه عسکرهایش را روان می‌کند. می‌خواهیم همرای چند عسکر بیاید. صفحه را ببین: قادر کی را خودش می‌خواهد بگیرد؟ | No. Against the whole team he will send all his soldiers. We want only a few. Look at the page: who does Qader want to catch himself? | Three Wrong Evenings |
+| نی. در برابر تمام گروه همه عسکرهایش را روان می‌کند. می‌خواهیم همرای چند عسکر بیاید. صفحه را ببین: قادر کی را خودش می‌خواهد بگیرد؟ | No. Against the whole team he will send all his soldiers. We want only a few. Look at the page: who does Jawad want to catch himself? | Three Wrong Evenings |
 | به پیره‌دار می‌گوید مریض است، و به یک قریه امن می‌رود. | He tells the guard he is ill, and goes to a safe village. | Three Wrong Evenings |
 | یک فامیل پای تپه سر ما باور می‌کند. وقتی حمله کنیم، زخم رفیق‌های ما را بسته می‌کند. | A family below the hill will trust us. When we attack, they will help our hurt friends. | Three Wrong Evenings |
-| قادر هنوز سرش باور دارد. می‌ماند و یک دروغ آخر می‌برد. | Qader still believes him. He stays and carries one last lie. | Three Wrong Evenings |
-| قادر پیره‌دارها را به جای غلط روان می‌کند. وقتی حمله کنیم، پیش دروازه‌اش نفر کمتر می‌باشد. | Qader will send guards to the wrong place. When we attack, fewer men will stand at his gate. | Three Wrong Evenings |
+| قادر هنوز سرش باور دارد. می‌ماند و یک دروغ آخر می‌برد. | Jawad still believes him. He stays and carries one last lie. | Three Wrong Evenings |
+| قادر پیره‌دارها را به جای غلط روان می‌کند. وقتی حمله کنیم، پیش دروازه‌اش نفر کمتر می‌باشد. | Jawad will send guards to the wrong place. When we attack, fewer men will stand at his gate. | Three Wrong Evenings |
 | ببین عسکرها کجا می‌روند | Watch where the soldiers go | Three Wrong Evenings |
 | پایین طرف شهر سیل کن. {RightClick} نزدیک‌تر نشان می‌دهد | Look down at the town. {RightClick} to look closer | Three Wrong Evenings |
 | به انور یک جای دروغی نو بگو | Tell Anwar a new lie | Three Wrong Evenings |
@@ -5307,20 +5307,20 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پشت کنج پت شو و گوش بگیر | Hide behind the corner and listen | Three Wrong Evenings |
 | پیش نشانی برو. موسی همرای یک پیره‌دار گپ می‌زند | Go to the marker. Musa is talking to a guard | Three Wrong Evenings |
 | پشت سنگ‌ها پت شو | Hide behind the stones | Three Wrong Evenings |
-| خم باش و منتظر قادر شو | Stay low and wait for Qader | Three Wrong Evenings |
+| خم باش و منتظر قادر شو | Stay low and wait for Jawad | Three Wrong Evenings |
 | از راه پایین می‌آید | He comes down the path | Three Wrong Evenings |
-| جلو عسکرهای قادر را بگیر | Stop Qader's soldiers | Three Wrong Evenings |
+| جلو عسکرهای قادر را بگیر | Stop Jawad's soldiers | Three Wrong Evenings |
 | (…) مانده. {RightClick} نشان بگیر، {Click} بزن | (…) left. {RightClick} aim, {Click} shoot | Three Wrong Evenings |
 | ۱ مانده. {RightClick} نشان بگیر، {Click} بزن | 1 left. {RightClick} aim, {Click} shoot | Three Wrong Evenings |
-| ببین چی از پیش قادر افتاده | See what Qader lost | Three Wrong Evenings |
+| ببین چی از پیش قادر افتاده | See what Jawad lost | Three Wrong Evenings |
 | سر راه افتاده | It is on the path | Three Wrong Evenings |
-| نقشه قادر را بگیر | Take Qader's map | Three Wrong Evenings |
+| نقشه قادر را بگیر | Take Jawad's map | Three Wrong Evenings |
 | لشکر تاریک | Dark Army | Three Wrong Evenings |
 | موسی | Musa | Three Wrong Evenings |
 | کلکین | Window | Three Wrong Evenings |
 | کنج | Corner | Three Wrong Evenings |
 | سنگ‌ها | Stones | Three Wrong Evenings |
-| نقشه قادر | Qader's map | Three Wrong Evenings |
+| نقشه قادر | Jawad's map | Three Wrong Evenings |
 | انور خبر نشده | Anwar has not noticed you | Three Wrong Evenings |
 | موسی خبر نشده | Musa has not noticed you | Three Wrong Evenings |
 | انور پس سیل می‌کند. شور نخور! | Anwar is looking back. Stand still! | Three Wrong Evenings |
@@ -5360,9 +5360,9 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | از زیرخانه‌ها خبر ندارد! | He does not know the cellars! | Three Wrong Evenings |
 | هزار نفر ضحاک | The Thousand of Zuhak | The Thousand of Zuhak |
 | شام، قلعه کهنه سر راه کابل. دوازده نفر باید مثل سه‌صد نفر معلوم شوند. | Evening, the old fort on the road from Kabul. Twelve people must look like three hundred. | The Thousand of Zuhak |
-| چهل نفر یگانه سرک کابل را گرفته‌اند. ما دوازده نفر استیم. اگر فکر کنند سه‌صد نفر استیم، بی‌جنگ می‌روند. | Help for Qader comes on the road from Kabul, and forty men hold it. There are twelve of us. If they think we are three hundred, they will leave without a fight. | The Thousand of Zuhak |
+| چهل نفر یگانه سرک کابل را گرفته‌اند. ما دوازده نفر استیم. اگر فکر کنند سه‌صد نفر استیم، بی‌جنگ می‌روند. | Help for Jawad comes on the road from Kabul, and forty men hold it. There are twelve of us. If they think we are three hundred, they will leave without a fight. | The Thousand of Zuhak |
 | چهل نفر سرک کابل را گرفته‌اند. دوازده نفر را مثل سه‌صد نفر نشان بده. | Forty men hold the road from Kabul. Make twelve people look like three hundred. | The Thousand of Zuhak |
-| آن بالا، در قلعه کهنه ضحاک، چهل نفر است. یگانه سرک کابل دست آن‌هاست. و ما دوازده نفر استیم. | Forty men are up there, in the Red City of Zuhak. They keep the road from Kabul open for Qader. And there are twelve of us. | The Thousand of Zuhak |
+| آن بالا، در قلعه کهنه ضحاک، چهل نفر است. یگانه سرک کابل دست آن‌هاست. و ما دوازده نفر استیم. | Forty men are up there, in the Red City of Zuhak. They keep the road from Kabul open for Jawad. And there are twelve of us. | The Thousand of Zuhak |
 | امشب سه‌صد نفر استیم. در تاریکی هیچ‌کس نفر را حساب کرده نمی‌تواند. چراغ‌ها را حساب می‌کنند. | Tonight we are three hundred. Nobody can count men in the dark. They count lamps. | The Thousand of Zuhak |
 | یک چراغ که ببینند، فکر می‌کنند هشت نفر دورش است. ما سی چراغ داریم، سی بالاپوش کهنه و چهار موتر. | They see one lamp and think of eight men around it. We have thirty lamps, thirty old coats and four cars. | The Thousand of Zuhak |
 | باز می‌ترسند و می‌روند. لازم نیست کسی اینجا بمیرد. | They'll get scared, and they'll leave. Nobody has to die here. | The Thousand of Zuhak |
@@ -5407,7 +5407,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | زنجیر کنده شد، تیر شد! در غلغله باز روبه‌رویش می‌شویم. | One got through! We'll meet it again at Gholghola. | The Thousand of Zuhak |
 | آرام شد. گوش کن، تنها صدای دریا. | It's quiet. Listen, only the river. | The Thousand of Zuhak |
 | راه باز است، هم طرف کابل و هم طرف شمال. | The road is open, to Kabul and to the north. | The Thousand of Zuhak |
-| برادرت در شمال است، و موتر داری. برو عنایت را پیدا کن، لطیف. | Your brother is in the north, and you have a car. Go and find Enayat, Latif. | The Thousand of Zuhak |
+| برادرت در شمال است، و موتر داری. برو عنایت را پیدا کن، لطیف. | Your brother is in the north, and you have a car. Go and find Farhad, Sohrab. | The Thousand of Zuhak |
 | تمام شب همین کلید در دستم بود. | I've had this key in my hand all night. | The Thousand of Zuhak |
 | بعد از غلغله. | After Gholghola. | The Thousand of Zuhak |
 | در پنج جا بالاپوش و چراغ آویزان کن | Hang coats and lamps at the five places | The Thousand of Zuhak |
@@ -5489,8 +5489,8 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | ۱ نفر | 1 men | The Thousand of Zuhak |
 | شهر غلغله | City of Screams | City of Screams |
 | شب و برف اول. تمام دره طرف شهر غلغله بالا می‌رود. | Night and the first snow. The whole valley goes up to Shahr-e Gholghola. | City of Screams |
-| مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم. | The explosives are harmless, the guns are silent and the road is ours. Tonight Qader is alone on his hill. Take his hill and bring him down alive. | City of Screams |
-| قادر سر شهر غلغله شیشته است. امشب دره از زیر زمین پشتش می‌آید. | Qader sits on Shahr-e Gholghola. Tonight the valley comes for him, out of the ground. | City of Screams |
+| مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم. | The explosives are harmless, the guns are silent and the road is ours. Tonight Jawad is alone on his hill. Take his hill and bring him down alive. | City of Screams |
+| قادر سر شهر غلغله شیشته است. امشب دره از زیر زمین پشتش می‌آید. | Jawad sits on Shahr-e Gholghola. Tonight the valley comes for him, out of the ground. | City of Screams |
 | یوسف | Yusuf | City of Screams |
 | ستار | Sattar | City of Screams |
 | همه بشینید. یک بار می‌گویم، باز می‌رویم. | Sit down, all of you. I'll say it once, and then we go. | City of Screams |
@@ -5502,7 +5502,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | کچالوی مره نمی‌شناسد. تونل ما زیر جوی شهر تمام می‌شود، پشت سر او. | But he doesn't know my potatoes. Our tunnel ends under Joy-e Shahr, behind his back. | City of Screams |
 | هر گیلاس سر قالین شش نفر ما است. سه چیز هنوز معلوم نیست، و تو فیصله می‌کنی. | Each glass on the carpet is six of us. Three things are still open, and you'll decide them. | City of Screams |
 | پس گپ خلاص شد. ساعت هشت زیر زمین می‌رویم. | Then it's settled. It's eight o'clock. We go into the tunnel. | City of Screams |
-| یک گپ دیگر. قادر از آن تپه زنده پایین می‌آید. دره سرش فیصله می‌کند، نه مرمی. | One more thing. Qader comes down that hill alive. The valley will judge him, not a bullet. | City of Screams |
+| یک گپ دیگر. قادر از آن تپه زنده پایین می‌آید. دره سرش فیصله می‌کند، نه مرمی. | One more thing. Jawad comes down that hill alive. The valley will judge him, not a bullet. | City of Screams |
 | زنده. مه فقط می‌خواهم پرسان کنم که برادرم کجاست. | Alive. I have a question for him about my brother. | City of Screams |
 | پلان امشب | The plan for tonight | City of Screams |
 | قیمت | Price | City of Screams |
@@ -5567,12 +5567,12 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | حالا راه. دو سنگر، و باز سر تپه. | Now the path. Two sangars, and then the top. | City of Screams |
 | سنگر پایین خالی شد. بالا! | The lower one is empty. Up! | City of Screams |
 | از پشت‌شان فیر است. یوسف است! از پشت تپه بالا شده‌اند. | Shots behind them. That is Yusuf! They came up the back of the hill. | City of Screams |
-| سنگر بالا هم. فقط خودش مانده. | The upper one too. Only Qader is left. | City of Screams |
+| سنگر بالا هم. فقط خودش مانده. | The upper one too. Only Jawad is left. | City of Screams |
 | گرگک! پیدا کردی ما را. | Gorgak! You found us. | City of Screams |
 | از جای‌شان نمی‌خیزند. ما پیش می‌رویم. پشت ما را بگیر! | They won't move. We're going in. Cover us! | City of Screams |
 | شاجورهای‌شان را بگیر. به کارت می‌آید. | Take their magazines. You will need them. | City of Screams |
 | خالی شد؟ بگیر، دو شاجور از مه! | Empty? Here, take two of mine! | City of Screams |
-| جان محسن! لطیف! این تپه را مه در خوردی به شما نشان دادم. می‌دانم پای‌تان را کجا می‌مانید. | Jan Mohsen! Latif! I showed you this hill when you were boys. I know where you put your feet. | City of Screams |
+| جان محسن! لطیف! این تپه را مه در خوردی به شما نشان دادم. می‌دانم پای‌تان را کجا می‌مانید. | Arman Mohsen! Sohrab! I showed you this hill when you were boys. I know where you put your feet. | City of Screams |
 | اول دیوار، باز رخنه. ده‌ساله که بودی همین کار را می‌کردی. | First the wall, then the gap. You did that when you were ten. | City of Screams |
 | هر کاری که در خوردی می‌کردیم یادش است. یک کاری کن که هیچ وقت نکرده باشیم. | He knows everything we did as boys. Do something we never did. | City of Screams |
 | ما هیچ وقت از کسی کمک نخواستیم. | We never asked anybody for help. | City of Screams |
@@ -5582,13 +5582,13 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | مرمی‌هایت در بوجی‌هایش می‌ماند. و ما او را زنده می‌خواهیم. | Your bullets only hit his sandbags. And we want him alive. | City of Screams |
 | طرف مه سیل می‌کند. حالا، گرگ! | He's looking at me. Now, the wolf! | City of Screams |
 | دورش کنید! گرگ را از سرم دور کنید! | Take him off! Take the wolf off me! | City of Screams |
-| خلاص شد، قادر. | It's over, Qader. | City of Screams |
+| خلاص شد، قادر. | It's over, Jawad. | City of Screams |
 | تو تنها هیچ وقت این‌قدر هوشیار نبودی. | You were never this clever alone. | City of Screams |
 | نه. و امشب تنها نبودم. | No. And tonight I was not alone. | City of Screams |
-| قادر. تو به صخره بودا مواد انفجاری بسته کردی و گفتی این دره گروگان تو است. | Qader. You put explosives in the Buddha cliff and called this valley your hostage. | City of Screams |
+| قادر. تو به صخره بودا مواد انفجاری بسته کردی و گفتی این دره گروگان تو است. | Jawad. You put explosives in the Buddha cliff and called this valley your hostage. | City of Screams |
 | آرد چهل خانواده را پیش از زمستان بردی. همه‌اش در کتابچه‌ام نوشته است، بوجی به بوجی. | You took the flour of forty families before the winter. It is all in my book, sack by sack. | City of Screams |
 | نام مره در لست نوشتی، چون معلم استم. بیست و سه نفر ما در مغاره زندگی کردیم. | You wrote my name on a list because I teach. Twenty-three of us lived in a cave. | City of Screams |
-| و برادرم؟ عنایت کجاست؟ | And my brother? Is Enayat still alive? | City of Screams |
+| و برادرم؟ عنایت کجاست؟ | And my brother? Is Farhad still alive? | City of Screams |
 | در شمال. زنده است. او را از مه کرده زیادتر کار دارند. | In the north. Alive. They need him more than they ever needed me. | City of Screams |
 | نفرهایت برای هر بوجی که بردند یک رسید دادند. این هم رسید تو. تسلیم شد: یک قومندان. | Your men gave us a paper for every sack they took. Here's yours. Received: one commander. | City of Screams |
 | اینجا هیچ‌کس تو را نمی‌زند. در زیرزمینی می‌شینی و کچالوی ما را می‌خوری، تا دره سرت فیصله کند. | Nobody here will shoot you. You'll sit in a cellar and eat our potatoes until the valley can judge you. | City of Screams |
@@ -5596,13 +5596,13 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | بامیان؟ ... بامیان، جواب بده! | Bamyan? ... Bamyan, answer! | City of Screams |
 | هیچ‌کس جواب نمی‌دهد. | Nobody answers. | City of Screams |
 | پایین را سیل کن. سر هر بام یک چراغ. | Look down. A lamp on every roof. | City of Screams |
-| گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم. | After Gholghola, I said. I have Enayat's glasses. Now I drive. | City of Screams |
+| گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم. | After Gholghola, I said. I have Farhad's glasses. Now I drive. | City of Screams |
 | شمال. | North. | City of Screams |
 | از تونل تا زیرزمینی جوی شهر برو | Follow the tunnel to the cellar under Joy-e Shahr | City of Screams |
 | رفیق‌هایت از پشتت می‌آیند | Your friends walk behind you | City of Screams |
 | به جوی شهر بالا شو | Climb up into Joy-e Shahr | City of Screams |
 | پیش زینه برو و {E} را بزن | Go to the ladder and press {E} | City of Screams |
-| با چراغت به کاکا قربان اشاره بده | Give Kaka Qurban the signal with your lamp | City of Screams |
+| با چراغت به کاکا قربان اشاره بده | Give Kaka Rahim the signal with your lamp | City of Screams |
 | تا لب خانه‌ها برو و {E} را بزن | Go to the edge of the houses and press {E} | City of Screams |
 | از پای تپه تا جویچه آخر برو | Go along the foot of the hill to the last ditch | City of Screams |
 | از خط روی زمین برو. {Shift} را بگیر و بدو | Follow the line on the ground. Hold {Shift} to run | City of Screams |
@@ -5627,13 +5627,13 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پیره‌دار مانده: ۱. بعد از آن سر تپه است | Guards left: 1. After it comes the top | City of Screams |
 | پیش مردی برو که دست‌هایش بالا است | Go to the man with his hands up | City of Screams |
 | در حویلی ایستاده و فیر نمی‌کند | He is standing in the yard and is not shooting | City of Screams |
-| سر تپه پیش قادر برو | Get to Qader at the top | City of Screams |
+| سر تپه پیش قادر برو | Get to Jawad at the top | City of Screams |
 | خوب فیر می‌کند. پشت دیوارها باش | He shoots well. Stay behind the walls | City of Screams |
 | رفیقت را به سنگر خالی دست راست روان کن | Send your friend to the empty sangar on the left | City of Screams |
 | {Z} را بگیر، طرف بوجی‌های نشانی‌شده سیل کن و «آنجا بروین» را انتخاب کن | Hold {Z}, look at the marked sandbags and choose "Go there" | City of Screams |
-| گرگک را سر قادر روان کن | Send Gorgak at Qader | City of Screams |
-| تا قادر طرف رفیقت سیل می‌کند، {1} را بزن | Press {1} while Qader looks at your friend | City of Screams |
-| تفنگ قادر را بگیر | Take Qader's rifle | City of Screams |
+| گرگک را سر قادر روان کن | Send Gorgak at Jawad | City of Screams |
+| تا قادر طرف رفیقت سیل می‌کند، {1} را بزن | Press {1} while Jawad looks at your friend | City of Screams |
+| تفنگ قادر را بگیر | Take Jawad's rifle | City of Screams |
 | افتاده و زنده است. پیشش برو و {E} را بزن | He is down and alive. Go to him and press {E} | City of Screams |
 | تیلفون او را جواب بده | Answer his telephone | City of Screams |
 | در سنگر زنگ می‌زند. {E} را بزن | It is ringing in the sangar. Press {E} | City of Screams |
@@ -5671,14 +5671,14 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | پشت بوجی یا دیوار {C}: آنجا به تو نمی‌خورد | {C} behind sandbags or a wall: they cannot hit you there | City of Screams |
 | رفیقت افتاده: پیشش برو و {E} را بزن تا بلند شود | A friend is down: go to him and press {E} to help him up | City of Screams |
 | {Z} را بگیر، طرف یک جا سیل کن و «آنجا بروین» را انتخاب کن | Hold {Z}, look at a place and choose "Go there" | City of Screams |
-| {1}: گرگک قادر را می‌اندازد | {1}: Gorgak pulls Qader down | City of Screams |
+| {1}: گرگک قادر را می‌اندازد | {1}: Gorgak pulls Jawad down | City of Screams |
 | نور پشت گرگک است | The light follows Gorgak | City of Screams |
 | رفیقت نشانه می‌گیرد | Your friend aims | City of Screams |
 | وقتی چراغ نزدیک می‌شود با {C} خم شو، و تا تیر نشده شور نخور. | Keep down with {C} when lights come near, and do not move until they have passed. | City of Screams |
 | پشت بوجی‌ها باش و بگذار رفیق‌هایت هم فیر کنند. مرد سر موتر را وقت پر کردن زده می‌توانی. | Stay behind the sandbags and let your friends shoot with you. The man on the truck can be hit while he loads. | City of Screams |
 | با {Z} رفیق‌هایت را پیش روان کن، و تا پیره‌دارها طرف آن‌ها سیل می‌کنند فیر کن. | Send your friends ahead with {Z}, and shoot while the guards look at them. | City of Screams |
-| تنها پیش قادر بالا نرو. با {Z} رفیقت را به سنگر خالی دست راست روان کن، باز با {1} گرگک را. | Do not go up to Qader alone. Send your friend to the empty sangar on the left with {Z}, then Gorgak with {1}. | City of Screams |
-| قادر تیزتر بود. می‌داند که تو چطور می‌آیی. | Qader was faster. He knew which way you would come. | City of Screams |
+| تنها پیش قادر بالا نرو. با {Z} رفیقت را به سنگر خالی دست راست روان کن، باز با {1} گرگک را. | Do not go up to Jawad alone. Send your friend to the empty sangar on the left with {Z}, then Gorgak with {1}. | City of Screams |
+| قادر تیزتر بود. می‌داند که تو چطور می‌آیی. | Jawad was faster. He knew which way you would come. | City of Screams |
 | سر تپه افتادی. | You fell on the hill. | City of Screams |
 | رفیق‌هایی که بردند | Friends out of the fight | City of Screams |
 | چند بار کمک خواستی | Asked for help | City of Screams |

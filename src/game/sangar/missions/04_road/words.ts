@@ -19,7 +19,7 @@ export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   dari: 'راه شمال',
   sub: ['Dusk. Drive past three posts and look at the gate of the Red City.', 'شام. از سه پوسته تیر شو و دروازه شهر ضحاک را ببین.'],
   why: [
-    'They took Enayat north. We drive to the Red City to see if the road is open.',
+    'They took Farhad north. We drive to the Red City to see if the road is open.',
     'عنایت را طرف شمال بردند. تا شهر ضحاک می‌رویم و می‌بینیم که راه باز است یا نی.',
   ],
 };
@@ -81,8 +81,8 @@ export const WHO: Record<string, Pair> = {
   teacher: ['The teacher', 'معلم'],
   mason: ['The mason', 'گلکار'],
   granny: ['The grandmother', 'بی‌بی'],
-  jan: ['Jan Mohsen', 'جان محسن'],
-  latif: ['Latif', 'لطیف'],
+  jan: ['Arman Mohsen', 'جان محسن'],
+  latif: ['Sohrab', 'لطیف'],
 };
 /** What they say about themselves on each part of the way: always with the name of the village in it. */
 export const TELL: Record<string, Line[]> = {
@@ -117,12 +117,12 @@ export const TELL: Record<string, Line[]> = {
 export const SON = {
   jan: [
     GRANNY,
-    "They're looking for young men. If they ask about Jan, say he's my son and lives with me in Jarastooghi.",
+    "They're looking for young men. If they ask about Arman, say he's my son and lives with me in Jarastooghi.",
     'جوان‌ها را می‌پالند. اگر از جان پرسان کردند، بگو: بچه مه است، و با مه در جرستوقی زندگی می‌کند.',
   ],
   latif: [
     GRANNY,
-    "They're looking for young men. If they ask about Latif, say he's my son and lives with me in Jarastooghi.",
+    "They're looking for young men. If they ask about Sohrab, say he's my son and lives with me in Jarastooghi.",
     'جوان‌ها را می‌پالند. اگر از لطیف پرسان کردند، بگو: بچه مه است، و با مه در جرستوقی زندگی می‌کند.',
   ],
 } satisfies Record<string, Line>;
@@ -173,14 +173,14 @@ export const GATE = {
     `در آن موتر آدم است! شاید ${TAKEN.dari} هم باشد. همین حالا تیر می‌شویم!`,
   ],
   no: [N, "Two guns against one car. We'd be dead before we reached the pole. No.", 'دو ماشیندار در برابر یک موتر. پیش از میله می‌مردیم. نی.'],
-  brother: [L, 'He is my brother, Jan. Not yours.', 'او برادر مه است، جان. از تو نیست.'],
+  brother: [L, 'He is my brother, Arman. Not yours.', 'او برادر مه است، جان. از تو نیست.'],
   seen: [MAN, "There, on the road! Who's that? Bring me that car!", 'آنجا، سر سرک! او کی است؟ آن موتر را برایم بیارید!'],
   back: [
     TRUCKER,
     'They sent me back with all my potatoes. The rifle you hid under them is still there.',
     'مرا با تمام کچالویم پس روان کردند. و تفنگت هنوز زیرش است.',
   ],
-  run: [N, "They've seen us. Onto the truck! Latif, you drive. I'll get in the back.", 'ما را دیدند. به لاری! لطیف، تو بران. مه پشتش بالا می‌شوم.'],
+  run: [N, "They've seen us. Onto the truck! Sohrab, you drive. I'll get in the back.", 'ما را دیدند. به لاری! لطیف، تو بران. مه پشتش بالا می‌شوم.'],
 } satisfies Record<string, Line>;
 export const CHASE = {
   nails: [
@@ -202,8 +202,8 @@ export const RIDE = {
   lower: [L, 'Lower! The front tyres, or the radiator between the lights!', 'پایین‌تر! تایرهای پیش رو، یا رادیاتور بین چراغ‌ها!'],
   front: [L, "The radiator! It's smoking. Once more!", 'رادیاتورش! دود می‌کند. یک بار دیگر!'],
   van: [L, 'Not the van! There are people in it!', 'آن موتر را نی! در آن آدم است!'],
-  both: [N, "Slower, Latif. One shot over the van, and he'll stop.", 'هر دو ایستاد شدند. آهسته‌تر، لطیف. یک فیر از سر آن موتر می‌کنم، باز ایستاد می‌شود.'],
-  calm: [N, 'Keep it steady, Latif, and I can hit their tyres.', 'آرام بران، لطیف! لاری که نجنبد، تایرهای‌شان را می‌زنم.'],
+  both: [N, "Slower, Sohrab. One shot over the van, and he'll stop.", 'هر دو ایستاد شدند. آهسته‌تر، لطیف. یک فیر از سر آن موتر می‌کنم، باز ایستاد می‌شود.'],
+  calm: [N, 'Keep it steady, Sohrab, and I can hit their tyres.', 'آرام بران، لطیف! لاری که نجنبد، تایرهای‌شان را می‌زنم.'],
   hit: [N, 'Hit! Got a tyre!', 'خورد! یک تایر کم شد.'],
 } satisfies Record<string, Line>;
 export const FREE = {
@@ -271,7 +271,7 @@ export const GOAL = {
   ],
   pickups: (k: number): [Pair, Pair] => [
     ['Stop the two pickups', 'هر دو پیکپ را ایستاد کن'],
-    [`Drive steadily so Jan can aim. {Q}: nails when one is close. Tyres left: ${k}`, `آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: ${n(k)}`],
+    [`Drive steadily so Arman can aim. {Q}: nails when one is close. Tyres left: ${k}`, `آرام بران، باز جان می‌زند. {Q}: نزدیک که شد، میخ. تایر مانده: ${n(k)}`],
   ],
   shoot: (k: number): [Pair, Pair] => [
     ['Stop the two pickups', 'هر دو پیکپ را ایستاد کن'],
@@ -314,7 +314,7 @@ export const METER = {
   wait: ['The guard is waiting', 'پیره‌دار منتظر است'],
   dust: ['Dust: it hides you', 'گرد: پت‌تان می‌کند'],
   grab: ['They are grabbing your door', 'دست‌شان به دروازه‌ات می‌رسد'],
-  aim: ['Jan takes aim', 'جان نشان می‌گیرد'],
+  aim: ['Arman takes aim', 'جان نشان می‌گیرد'],
 } satisfies Record<string, Pair>;
 export const MARK = {
   van: ['Van with passengers', 'موتر مسافرها'],
@@ -333,7 +333,7 @@ export const NUDGE = {
   drop: [L, "We're nearly there. Stop at the mark and let them out.", 'نزدیک رسیده‌ایم. پیش نشانی ایستاد کن و بمان که پایین شوند.'],
   look: [N, 'Walk to the mark at the roadside. From there we can see the gate.', 'پیاده پیش نشانی لب سرک برو. از آنجا دروازه معلوم می‌شود.'],
   shoot: [L, 'Wait until one is close, then aim at its front tyre.', 'صبر کن تا یکی نزدیک شود، باز به تایر پیش رویش نشان بگیر.'],
-  over: [L, 'Over the roof, Jan! He only has to hear it.', 'از سر بامش، جان! تنها باید صدایش را بشنود.'],
+  over: [L, 'Over the roof, Arman! He only has to hear it.', 'از سر بامش، جان! تنها باید صدایش را بشنود.'],
   nails: [L, 'Drive a little slower, so a pickup gets close behind you. Then throw.', 'کمی آهسته‌تر بران که یک پیکپ نزدیک پشتت شود. باز پرتاب کن.'],
   van: [N, 'Get past the van, then brake slowly in front of it.', 'آن موتر نشانی دارد. از پهلویش تیر شو، باز پیش رویش آهسته ایستاد کن.'],
   door: [N, 'The side door of the van! Open it.', 'دروازه پهلوی موتر! بازش کن.'],
