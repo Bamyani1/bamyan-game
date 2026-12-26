@@ -8,6 +8,7 @@ import { CAST, type Look, type Who } from '../../../src/actors/cast';
 import { FOLK, type Folk } from '../../../src/actors/people';
 import { apparel } from '../../../src/actors/person';
 import { Rig, character, coats } from '../../../src/actors/rig';
+import { Steps, steps } from '../../../src/actors/steps';
 import { wool } from '../../../src/actors/winter';
 
 THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;';
@@ -61,6 +62,8 @@ interface One {
   /** walks or runs at so many metres a second */ v?: number;
   yaw?: number;
   /** the clip that he comes from: `t` is then the time since the change, which takes 0.6 s */ before?: string;
+  /** on his belly with the steps of the game, at `v` metres a second */ crawl?: boolean;
+  /** the shape for far away */ far?: boolean;
   /** in the cold months: the jacket that the game sews over the shirt */ cold?: boolean;
   /** turns on the spot, radians a second */ turn?: number;
 }
@@ -106,9 +109,23 @@ Object.assign(window, {
       if (o.cold) rig.warm(wool(3), false);
       rig.root.position.x = (i - (list.length - 1) / 2) * gap;
       rig.root.rotation.y = rig.heading = o.yaw ?? 0;
+      if (o.crawl) {
+        rig.steps = new Steps((await steps(g))!);
+        rig.steps.crawl(true);
+        rig.foresee = (A) =>
+          Steps.times.forEach((t, k) => {
+            A[k * 3] = rig.root.position.x + Math.sin(rig.heading!) * (o.v ?? 0) * t;
+            A[k * 3 + 1] = rig.root.position.z + Math.cos(rig.heading!) * (o.v ?? 0) * t;
+            A[k * 3 + 2] = rig.heading!;
+          });
+        rig.stepping = true;
+        rig.ikOn = 0;
+      }
+      if (o.far) rig.setLod(1);
       const step = () => {
         rig.speed = o.v ?? 0;
         rig.root.rotation.y = rig.heading += (o.turn ?? 0) / 30;
+        if (o.crawl) rig.root.position.add(new THREE.Vector3(Math.sin(rig.heading), 0, Math.cos(rig.heading)).multiplyScalar((o.v ?? 0) / 30));
         rig.update(1 / 30);
         rig.root.updateMatrixWorld(true);
       };
@@ -121,6 +138,38 @@ Object.assign(window, {
       rigs.push(rig);
       const n = Math.round((o.t ?? 1.667) * 30);
       for (let k = 0; k < n; k++) step();
+    }
+  },
+  /** goes on for so many seconds; where hips and head are */
+  __go(t: number, names: Parameters<Rig['bone']>[0][] = ['Pelvis', 'Head', 'R_Hand', 'L_Hand', 'R_Foot', 'L_Foot']) {
+    const v = new THREE.Vector3();
+    return rigs.map((r) => {
+      for (let k = 0; k < Math.round(t * 30); k++) {
+        if (r.stepping) r.root.position.add(new THREE.Vector3(Math.sin(r.heading!), 0, Math.cos(r.heading!)).multiplyScalar(r.speed / 30));
+        r.update(1 / 30);
+        r.root.updateMatrixWorld(true);
+      }
+      return names.map((n) =>
+        r
+          .bone(n, v)
+          .toArray()
+          .map((x) => +x.toFixed(3)),
+      );
+    });
+  },
+  /** holds the pose of the crawl, while the cloth goes on moving */
+  __hold() {
+    for (const r of rigs) {
+      r.speed = 0;
+      r.steps!.update = () => {};
+    }
+  },
+  /** ends the crawl: up to sitting in `fade` seconds */
+  __sit(fade: number) {
+    for (const r of rigs) {
+      r.speed = 0;
+      r.stepping = false;
+      void r.play('sit_ground', { loop: true, fade });
     }
   },
   /** marks of the points by the name of their material, from marks.py */
