@@ -30,7 +30,6 @@ def seamless(x, L, xf):
     a, k = n(L), n(xf); y = x[:a].copy(); w = np.linspace(0, np.pi / 2, k); w = w[:, None] if x.ndim == 2 else w; y[:k] = x[:k] * np.sin(w) + x[a:a + k] * np.cos(w); return y
 
 
-takes('rooster', 'aporee_28619_32972', [(20.3, 23.5), (39.0, 42.0), (54.2, 57.2), (72.2, 75.2), (88.3, 91.3), (182.9, 185.9)], 380, 3150, -22, 6)
 takes('hammer', 'aporee_22317_25900', [(30.3, 33.3), (33.6, 36.6), (36.9, 39.9), (41.2, 44.0)], 650, 9500, -24, 3, strength=2.6)
 
 x = rd('aporee_49157_56020', 40, 63, 2); save('river', level(loopfilt(seamless(x, 20, 2), 'high', 80, 2), -26), loop=True, kbps=96); USED['river'] = ['aporee_49157_56020']

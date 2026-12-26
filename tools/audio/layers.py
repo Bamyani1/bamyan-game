@@ -188,7 +188,6 @@ def walk(name, parts, lu, heel=.35, grit=None, sec=.36, lo=90, hi=14000, clean=1
 
 
 ROLL = [1.1, 3.3, 5.4, 7.7, 9.6, 12.2, 14.1, 16.7, 19.2]
-def gear(): out('gear', [bit('leath', t, .32, 250, 13000, a=.01, b=.2, clean=1.1) for t, _ in spots('leath', 1, 41, 8, .5, 300, 9000, .25)], -31, ['leath'], -8)
 def sherd(): out('sherd', [bit('pott', t, .7, 500, 16000, a=.001, clean=1) for t, _ in spots('pott', .1, 17, 4, .7, 600, 12000, .3)], -24, ['pott'], -4)
 
 

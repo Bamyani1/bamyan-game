@@ -111,9 +111,6 @@ def potatoes():
 
 
 # ---------- donkey ----------
-def hoof(): pack('hoof', [mix(.26, (unit(cut('hoof', a - .012, a + .16, 70, 4200, den=1.6)), 0, 1), (thump(110 + 7 * i, .02), .006, .35)) for i, a in enumerate(HOOF)], -27)
-HOOF = [6.15, 7.27, 8.34, 10.5, 12.7, 13.07]
-def saddle(): pack('saddle', [cut('leather', a, b, 120, 5200, den=1.3, a_=.05, b_=.25) for a, b in ((2.35, 3.5), (6.65, 7.85), (15.9, 17.0), (19.8, 20.9))], -28)
 
 
 # ---------- kite ----------
@@ -164,7 +161,7 @@ def pigeons_up():
     pack('pigeons_up', out, -22)
 
 
-ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, ball_kick, ball_shot, ball_bounce, ball_wall, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, van_open, van_close, handcart, sewing, generator, broom, clap, snips, sheet, pigeons_up]
+ALL = [bite, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, ball_kick, ball_shot, ball_bounce, ball_wall, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, kite, reel, string_snap, load_up, load_down, van_open, van_close, handcart, sewing, generator, broom, snips, sheet, pigeons_up]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY: NOW[0] = f.__name__; f()
 

@@ -73,14 +73,6 @@ def quiet_start(y):
 
 
 
-def gear():
-    out = []
-    for i in range(5):  # leather creak and a small buckle
-        g = R(240 + i); y = np.zeros(n(.34)); k = n(g.uniform(.07, .13)); t = np.arange(k) / SR; f0 = g.uniform(55, 95); ph = np.cumsum(f0 * (1 + .5 * t / t[-1] + .25 * g.standard_normal(k).cumsum() / 60)) / SR
-        pulses = (np.diff(np.floor(ph), prepend=0) > 0).astype(float); cr = band(np.convolve(pulses * g.uniform(.3, 1, k), np.exp(-np.arange(n(.004)) / n(.0007)))[:k], 500, 3200) * np.sin(np.pi * t / t[-1]) ** 2; put(y, unit(cr), .02, .7)
-        put(y, unit(modal(.09, [(g.uniform(2300, 2900), .05, 1), (g.uniform(3700, 4600), .03, .6)], g)), g.uniform(.14, .2), .12)
-        put(y, unit(band(burst(g, .2, 600, 4000, .05, .02), 600, 3800)), 0, .4); out.append(fade(y, .004, .05))
-    pack('gear', out, -34)
 
 
 # ---------- weather ----------
@@ -199,8 +191,6 @@ def bike_bell():
 
 
 # ---------- from recordings (CC0) ----------
-def hens(): cut('hen', 'hens', 6, .15, 1.4, 250, 7000, -26, gap=.16)
-def cat(): cut('cat', 'cat', 4, .25, 1.6, 300, 6000, -27, den=1.2, gap=.12, thr=.05)
 def frog(): cut('frog', 'frogs', 5, .1, 1.4, 250, 4500, -28, den=1.6, gap=.14)
 
 
@@ -279,7 +269,7 @@ def src_life(key, a, b):
     return np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
 
 
-ALL = [hammer, bazaar, coals, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell, hens, cat, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
+ALL = [hammer, bazaar, coals, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()
@@ -290,5 +280,5 @@ mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man
 cp = ROOT + '/docs/credits/v3_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []
 rec = [dict(what=f'audio/{f}.m4a', title=INFO[k]['title'], author=INFO[k]['author'], link=INFO[k]['page'], licence=INFO[k]['licence'], changes='cut, filtered, denoised, looped or mixed, loudness matched') for f, ks in USED.items() for k in ks]
 rec = [r for r in old if r['what'].startswith('audio/') and r['what'][6:-4] not in USED] + rec
-rec.append(dict(what='new synthesised files in public/assets/audio: gear, rain_*, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell', title='synthesis', author='tools/audio/v3.py, written for this game', link=None, licence='same as the project', retrieved=str(datetime.date.today())))
+rec.append(dict(what='new synthesised files in public/assets/audio: rain_*, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell', title='synthesis', author='tools/audio/v3.py, written for this game', link=None, licence='same as the project', retrieved=str(datetime.date.today())))
 json.dump(rec, open(cp, 'w'), indent=1, ensure_ascii=False)
