@@ -50,6 +50,7 @@ export interface CellOut {
   key: number;
   g: Cut | null;
   parked: number[];
+  /** see town/faces.ts */ faces?: import('../town/faces').Faces | null;
   ms: number;
   gone: boolean;
 }

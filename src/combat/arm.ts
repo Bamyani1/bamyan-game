@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Rig } from '../actors/rig';
+import type { Aside } from '../actors/room';
 import { WAYS, hand, track, type Place, type Script } from './handling';
 import { plain, type Model } from './models';
 import { sights } from './sights';
@@ -106,6 +107,7 @@ export class Held {
   /** m/s, and where he is in his step */ pace = 0;
   phase = 0;
   /** Extra handling speed. */ quick = 1;
+  /** keeps it out of walls */ aside: Aside | null = null;
   /** 0 on his back or in the belt, 1 in his hands */ drawn = 1;
   /** he has it in one hand already: from there it comes, not from his back; in the space of the body */ start: {
     p: THREE.Vector3;
@@ -503,6 +505,7 @@ export class Held {
       qa.slerp(at.q, x);
       at.q.copy(qa);
     } else this.start = null;
+    this.aside?.keep(r.root, at.p, at.q, this.butt, this.mouth, 1 - eye, dt);
     this.o.position.copy(at.p);
     this.o.quaternion.copy(at.q);
     this.hands(r);

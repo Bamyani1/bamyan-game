@@ -149,7 +149,21 @@ export function probe() {
       z = o.z + dz * (h.timeOfImpact + 0.02),
       top = cast(w, x, y0 + RISE, z, 0, -1, 0, RISE, mask, own);
     if (p.y < y0 + RISE && top && top.timeOfImpact > 0.001) return null;
-    return { into, hit: h.collider };
+    /* a hand or a knee on top of a wall, only a little too low, is no hand in a wall */ const over = cast(
+        w,
+        p.x,
+        p.y + 0.35,
+        p.z,
+        0,
+        -1,
+        0,
+        0.35 + thick,
+        mask,
+        own,
+      ),
+      sunk = over && over.timeOfImpact > 0.001 ? 0.35 + thick - over.timeOfImpact : 9;
+    if (sunk < 0.05) return null;
+    return { into: Math.min(into, sunk), hit: h.collider };
   };
   const state = () => {
     const r = P.rig,

@@ -4,6 +4,7 @@ import { TOWN } from '../live';
 import type { Game, System } from '../../core/types';
 import { G, RAPIER, groups } from '../../core/physics';
 import type { Cut } from './order';
+import type { Faces } from './faces';
 import { CS, HALF, NC, Town, type Ramp } from './layout';
 import { arrayTex, nightPoints, feed, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh, type TownTex } from './material';
 import { BULB, LED, TUBE, closes, cool, evening, lampSpills } from './lamps';
@@ -157,7 +158,7 @@ export function create(g: Game): System {
     deps: THREE.MeshDepthMaterial[] = [],
     L!: LayoutMsg;
   let busy = 0;
-  const pending = new Map<string, (d: { g: Cut | null; parked: number[]; covers?: number[]; ms: number }) => void>();
+  const pending = new Map<string, (d: { g: Cut | null; parked: number[]; covers?: number[]; faces?: Faces | null; ms: number }) => void>();
   /** each is asked once a picture until it says that it is done */ const ready: ((room: number) => boolean)[] = [];
   const stats = { cells: 0, maxAdd: 0, tex: 0 };
   let leaves: Leaves | null = null;
@@ -227,6 +228,7 @@ export function create(g: Game): System {
             covered.add(key);
             cover(d.covers);
           }
+          if (d.faces) w.faces.add(`town ${key}`, d.faces);
           s.parked = d.parked;
           s.state = 2;
           stats.cells++;
@@ -255,6 +257,7 @@ export function create(g: Game): System {
   const drop = (s: Slot) => {
     w.cloth.delete(`${s.lod},${s.cx},${s.cz}`);
     w.made.delete(`${s.lod},${s.cx},${s.cz}`);
+    w.faces.drop(`town ${s.lod},${s.cx},${s.cz}`);
     if (s.mesh) {
       root.remove(s.mesh);
       s.mesh.geometry.dispose();
@@ -467,6 +470,7 @@ export function create(g: Game): System {
           list: S,
           show: (no, on) => {
             on ? out.delete(no) : out.add(no);
+            w.faces.show(no, on);
             for (const b of of.get(no) ?? []) g.physics.away(solid[b], !on);
           },
           away: (x, z) => {

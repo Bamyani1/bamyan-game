@@ -542,6 +542,10 @@ export class Village {
     const c = d.g;
     s.state = 2;
     s.parked = d.parked;
+    if (d.faces) {
+      /* its stalls have other numbers and stay */ for (let q = 3; q < d.faces.at.length; q += 6) d.faces.at[q] = 0;
+      this.g.world.faces.add(`village ${s.x0},${s.z0}`, d.faces, middleOf(s.t.i), middleOf(s.t.k));
+    }
     if (c) {
       if (s.t.base) rebase(c.e, s.t.base);
       const q = toGeometry(c),
@@ -575,6 +579,7 @@ export class Village {
       s.mesh.geometry.dispose();
       s.mesh = null;
     }
+    if (!s.lod) this.g.world.faces.drop(`village ${s.x0},${s.z0}`);
     s.parked = [];
     s.state = 0;
   }

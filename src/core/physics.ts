@@ -12,6 +12,7 @@ export const G = {
   SENSOR: 64,
   /** only the camera notices these: what hides the hero from above, and shelves with goods */ COVER: 128,
   SHELF: 256,
+  /** walls and things as they are drawn, for the body of the hero, see world/faces.ts */ FACE: 512,
 } as const;
 export const groups = (member: number, collidesWith: number) => ((member << 16) | collidesWith) >>> 0;
 export const SOLID = G.TERRAIN | G.STATIC;

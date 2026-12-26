@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Camera } from '../actors/camera';
 import type { Hero } from '../actors/player';
 import type { Rig } from '../actors/rig';
+import { Aside } from '../actors/room';
 import { next } from '../core/next';
 import { G, SOLID } from '../core/physics';
 import type { Game, V3 } from '../core/types';
@@ -165,6 +166,7 @@ export class Shooter implements Cross {
         w.held.fine?.show(on);
         this.g.engine.adopt(m.o);
       }
+      w.held.aside = new Aside(this.P.room);
       w.held.open = !w.rounds;
       if (!w.held.short) w.held.worn = onBack(w);
       this.own.push(w);

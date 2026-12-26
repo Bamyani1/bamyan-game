@@ -22,6 +22,7 @@ import { surface } from './ground';
 import { Deeds } from './deeds';
 import { Lease } from './keeper';
 import { Limits, type Leave } from './limits';
+import { Aside, Room } from './room';
 import { GRAV, HH, Over, R } from './over';
 import { Reach } from './reach';
 import { ruffle } from './look/ruffle';
@@ -294,21 +295,24 @@ export class Hero implements PlayerApi {
       foot = this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount,
       crawls = !!this.rig && this.rig.four > 0.05,
       bends = now === 'lift' || now === 'setdown' || crawls,
-      falls = (now === 'fall' || now === 'slide' || this.state === 'dead' || !!this.rig?.playing('getup')) && !this.limp && !this.aboard && !this.roped;
+      falls = (now === 'fall' || now === 'slide' || this.state === 'dead' || !!this.rig?.playing('getup')) && !this.limp && !this.aboard && !this.roped,
+      over = !!this.over.hang || !!this.over.vault;
     return {
-      how: falls ? 'falls' : bends ? 'bends' : this.reach.load ? 'holds' : 'up',
+      how: falls ? 'falls' : bends ? 'bends' : over ? 'climbs' : !own || this.posing ? 'led' : this.reach.load ? 'holds' : 'up',
       lean: crawls ? 2.6 : own && foot && !this.posing ? 1.02 : 1.7,
-      walls: ((own || bends) && foot) || falls,
-      arms: own && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !this.over.hang,
+      room: foot && !this.boarding && !this.board && !this.limp ? this.room : null,
+      arms: own && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !over,
       stands: !now && !crawls && foot && this.ground && !this.posing && !this.crouching && this.real < 0.1 && !this.hop && !this.over.hang,
-      clear: this.clear,
+      back: this.pack,
       state: this.deeds.state,
     };
   }
-  private clear = (a: THREE.Vector3, b: THREE.Vector3) => {
-    const l = _v.copy(b).sub(a).length();
-    return this.g.physics.raycast(a, _v.divideScalar(l || 1), l, SOLID)?.dist ?? -1;
-  };
+  /** metres that what he wears on his back stands out behind his chest: it keeps out of walls too */ pack = 0;
+  /** the walls round him */ readonly room = new Room(
+    () => this.g.physics,
+    () => this.position,
+    () => this.body,
+  );
   /** Hands, feet and back that nobody steers go back by themselves. */
   private watch(r: Rig) {
     r.lease = new Lease(r, () => this.deeds.state);
@@ -1286,11 +1290,17 @@ export class Hero implements PlayerApi {
         this.owe -= pay;
       } else this.owe = 0;
     }
-    this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE));
+    const tight = this.room.free(this.p, R, _w);
+    if (tight) {
+      this.p.add(tight.clampLength(0, 1.2 * dt));
+      this.body.setTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z }, false);
+      this.g.physics.world.propagateModifiedBodyPositionsToColliders();
+    }
+    this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE));
     let o = this.kcc.computedMovement();
     if (this.ground && o.x * v.x + o.z * v.z < (v.x * v.x + v.z * v.z) * 0.6) {
       /* the solver loses a step now and then on flat floors: once more without the push down (found by the train thread) */ v.y = 0;
-      this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE));
+      this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE));
       o = this.kcc.computedMovement();
     }
     this.p.x += o.x;
@@ -1923,6 +1933,7 @@ export class Hero implements PlayerApi {
     const g = this.g,
       e = (k: number) => 1 - Math.exp(-k * dt);
     r.lease?.begin(dt);
+    this.room.feel(this.state !== 'dead' ? !this.riding && !this.mount && !this.aboard && !this.roped : true);
     /* a fall switches the recorded steps off, and after it he walks with them again */ r.stepping = !this.limp;
     const down = this.crouching && !(this.peek > 0.4 && this.over.headroom());
     this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9);
