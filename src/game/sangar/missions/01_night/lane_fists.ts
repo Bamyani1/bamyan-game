@@ -26,9 +26,13 @@ export function hardy(m: Run, men: Man[], easy = false) {
     k.s.take = (w) => {
       if (w.by !== me || w.damage > FIST) return take(w);
       /* nobody is beaten on the ground */ if (k.n.floored || k.n.limp) return null;
-      met ||= !!k.head?.awake;
-      if (!met) return take(w);
       const now = g.time;
+      /* the first blow out of the dark is free; then he knows, also while he is still dazed */ for (const s of [0.6, 1.3])
+        soon(m, s, () => !k.down && !k.s.resting && k.head?.wake(0.05));
+      if (!met) {
+        met = true;
+        if (!k.head?.awake) return take(w);
+      }
       if (!easy && w.damage < HEAVY && close(g).kicking(k.s) > BEGUN) {
         g.emit('npc:hit', { npc: k.n as unknown as Npc, pos: k.pos.clone(), blocked: true });
         return null;

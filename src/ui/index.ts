@@ -119,6 +119,7 @@ export class Hud implements UiApi {
   private heat = el('div', 'b-heat', this.corner);
   private obj = el('div', 'b-obj', this.hudEl);
   private objC = el('canvas', '', this.obj);
+  private objA = el('i', 'aim', this.obj);
   private objT = el('b', '', this.obj);
   private objF = el('span', 'fa', this.obj);
   private objD = el('span', '', this.obj);
@@ -277,6 +278,17 @@ export class Hud implements UiApi {
     this.fa(this.objF, this.goalT);
     this.fa(this.objE, this.det);
   }
+  /** What a whole mission is about: it stands over every goal, and each new goal first comes large into the middle. null: goals are only written in the corner. */
+  purpose(t: Words | null) {
+    this.objA.textContent = en(t);
+    this.objA.hidden = !t;
+  }
+  private largeT = 0;
+  /** The new goal in the middle of the picture, until he has read it; then it stands in the corner. */
+  private large(on: boolean) {
+    this.largeT = on ? 3.4 : 0;
+    this.obj.classList.toggle('big', on);
+  }
   objective(text: Words | null, detail?: Words) {
     if (this.tickT > 0) {
       if (en(text) !== en(this.goalT)) {
@@ -294,11 +306,12 @@ export class Hud implements UiApi {
     this.det = detail ?? '';
     this.hints();
     this.objD.hidden = !detail;
-    if (!text) return;
+    if (!text) return this.large(false);
     if (en(text) !== was) {
       /* a new goal is seen and heard, the same goal in other words is not */ this.obj.classList.remove('new');
       void this.obj.offsetWidth;
       this.obj.classList.add('new');
+      if (!this.objA.hidden) this.large(true);
       if (was && this.g.started && !this.menus.open) this.g.audio.play('ui_objective', { vol: 0.5 });
     }
     requestAnimationFrame(() => this.strip());
@@ -311,10 +324,12 @@ export class Hud implements UiApi {
     this.tickT = 1.3;
     this.then = [null];
     this.obj.classList.remove('new', 'look');
+    this.large(false);
     this.obj.classList.add('did');
     if (this.g.started) this.g.audio.play('ui_objective', { vol: 0.5, rate: 1.3 });
   }
   private ticks(dt: number) {
+    if (this.largeT > 0 && !this.root.classList.contains('busy') && (this.largeT -= dt) <= 0) this.large(false);
     if (this.lit > 0 && (this.lit -= dt) <= 0) for (const e of [this.obj, this.mk]) e.classList.remove('look');
     if (this.tickT <= 0 || (this.tickT -= dt) > 0) return;
     this.obj.classList.remove('did');
@@ -681,6 +696,7 @@ export class Hud implements UiApi {
     this.prompt(null);
     this.meter(null);
     this.objective(null);
+    this.purpose(null);
     this.timer(null);
     this.letterbox(false);
     this.hud(true);

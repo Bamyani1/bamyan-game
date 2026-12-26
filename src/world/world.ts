@@ -213,6 +213,7 @@ export class World {
   /** Middle lines of rivers, channels and ditches, downstream: leaves float along them (see loose.ts). */ flows: import('./loose').Flow[] = [];
   /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>();
   /** The faces of the walls near the player and what they are made of, by town cell, see made() in town/order.ts. */ made = new Map<string, Uint32Array>();
+  /** Walls and heavy things round the hero as they are drawn. */ faces!: import('./faces').Faces;
   /** The power is off: no lamp burns, in the street or in the houses. */ blackout = false;
   /** Do the shops follow the clock? In missions and on the title screen they stay open. */ shopsFree?: boolean;
   /** What moves within hearing of the player: cloth (square metres), water of mapped channels (metres wide), kites. Changed in place by loose.ts. */ stirring: {

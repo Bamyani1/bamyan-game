@@ -8,6 +8,7 @@ import { G, RAPIER, groups } from '../../core/physics';
 import { DROP0, DROP1, REACH, SPAN, townTex } from '../town';
 import { nightPoints, toGeometry, townDepth, townMaterial, wireMaterial, wireMesh } from '../town/material';
 import type { Ramp } from '../town/layout';
+import { GOODS } from '../town/faces';
 import { through } from './through';
 import { TILE, edgeOf, middleOf, tileAt, tileKey, type ValleyJson } from './format';
 import { CELLS, WRAP, wrap, type CellOut, type In, type LayoutOut } from './village.types';
@@ -542,6 +543,12 @@ export class Village {
     const c = d.g;
     s.state = 2;
     s.parked = d.parked;
+    if (d.faces) {
+      /* its stalls stay, its shops have the numbers of this tile */ const l = d.faces.at,
+        n = s.t.base ?? 0;
+      for (let q = 3; q < l.length; q += 6) l[q] = l[q] < GOODS || n < 0 ? 0 : l[q] + n;
+      this.g.world.faces.add(`village ${s.x0},${s.z0}`, d.faces, middleOf(s.t.i), middleOf(s.t.k));
+    }
     if (c) {
       if (s.t.base) rebase(c.e, s.t.base);
       const q = toGeometry(c),
@@ -575,6 +582,7 @@ export class Village {
       s.mesh.geometry.dispose();
       s.mesh = null;
     }
+    if (!s.lod) this.g.world.faces.drop(`village ${s.x0},${s.z0}`);
     s.parked = [];
     s.state = 0;
   }

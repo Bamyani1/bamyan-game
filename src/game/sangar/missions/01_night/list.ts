@@ -1,0 +1,132 @@
+import * as THREE from 'three';
+import { twoFaced } from '../../../../core/plain';
+import type { V3 } from '../../../../core/types';
+import { el } from '../../../../ui/index';
+import { canvasTex } from '../../../life/things';
+import type { Run } from '../../../run';
+import type { Squad } from '../../guards';
+import { V } from '../../noise';
+import { blank, canvas } from '../../pieces/paper_look';
+import { chat, on } from './night';
+import { LIST, LIST_SAY, PATROL_SAY, SAY } from './patrol_words';
+/** Whoever sneaks past them all finds it here, before the lane. */
+const DROPPED = { x: -65.5, z: -183.8 };
+const W = 480,
+  H = 692;
+/** Printed names, a tick behind those they have been to; and at the very bottom his own, crossed out by hand in another ink. */
+function paint(x: CanvasRenderingContext2D, w = W) {
+  const f = w / W;
+  x.save();
+  x.scale(f, f);
+  blank(x, W, H, 'yellow', false, 11);
+  x.fillStyle = 'rgba(30,22,16,.92)';
+  x.font = "800 34px 'Alegreya Sans',sans-serif";
+  x.fillText(LIST.head, 40, 66, 400);
+  x.fillRect(40, 82, 400, 4);
+  const top = 136,
+    gap = 62;
+  LIST.rows.forEach(([who, been], i) => {
+    const last = i === LIST.rows.length - 1,
+      y = top + i * gap + (last ? 26 : 0);
+    x.fillStyle = 'rgba(30,22,16,.92)';
+    x.font = `${last ? 800 : 700} ${last ? 40 : 30}px 'Alegreya Sans',sans-serif`;
+    x.fillText(`${i + 1}. ${who}`, 40, y, 350);
+    x.strokeStyle = '#2b3f9a';
+    x.lineCap = x.lineJoin = 'round';
+    if (been) {
+      x.lineWidth = 5;
+      x.beginPath();
+      x.moveTo(402, y - 12);
+      x.lineTo(412, y);
+      x.lineTo(434, y - 28);
+      x.stroke();
+    }
+    if (!last) return;
+    /* one stroke of a pen, and half of one back */ x.lineWidth = 4.5;
+    x.beginPath();
+    x.moveTo(30, y - 6);
+    x.bezierCurveTo(130, y - 20, 240, y - 4, 384, y - 20);
+    x.lineTo(250, y - 9);
+    x.stroke();
+  });
+  x.restore();
+}
+/** What one of them reads from. It falls when he does, and otherwise lies before the lane: nobody gets past it. */
+export class List {
+  read = false;
+  private o: THREE.Mesh;
+  private at: V3 | null = null;
+  constructor(
+    private m: Run,
+    S: Squad,
+  ) {
+    const g = m.g,
+      reader = S.men[0],
+      map = canvasTex(240, 346, (x) => paint(x, 240));
+    map.userData.own = true;
+    this.o = new THREE.Mesh(
+      twoFaced(new THREE.PlaneGeometry(0.21, 0.3).rotateX(-Math.PI / 2)),
+      new THREE.MeshStandardMaterial({ map, roughness: 0.92, emissive: 0xffe9b0, emissiveMap: map, emissiveIntensity: 0.25 }),
+    );
+    this.o.visible = false;
+    g.scene.add(this.o);
+    g.engine.adopt(this.o);
+    m.after(() => this.o.removeFromParent());
+    let told = false;
+    m.each(() => {
+      const k = S.men.find((q) => q.n.caught);
+      if (k && !told) {
+        told = true;
+        chat(m, PATROL_SAY.too);
+      }
+      if (!this.at && reader.down) this.lies({ x: reader.pos.x + 0.7, z: reader.pos.z + 0.4 });
+    }, true);
+    g.interact.add({
+      id: 'list',
+      pos: () => this.at ?? g.player.position,
+      r: 2.2,
+      label: LIST.take,
+      priority: 7,
+      enabled: () => !!this.at && !this.read && !S.angry && g.player.state === 'foot',
+      run: () => void this.show().catch(() => {}),
+    });
+    m.after(() => g.interact.remove('list'), true);
+  }
+  private lies(p: { x: number; z: number }) {
+    this.at = on(this.m, p, 0.03);
+    this.o.position.copy(this.at);
+    this.o.rotation.y = 0.7;
+    this.o.visible = true;
+  }
+  /** Before he goes on he has read it. */
+  async find() {
+    if (this.read) return;
+    const { m } = this,
+      g = m.g;
+    g.interact.remove('list');
+    this.lies(DROPPED);
+    const [what, how, nudge] = SAY.list;
+    await m.use(what, how, () => this.at!, LIST.take, 2.2, undefined, { nudge });
+    await this.show();
+  }
+  private async show() {
+    const { m } = this,
+      g = m.g,
+      e = el('div', '', document.getElementById('ui') ?? document.body);
+    this.read = true;
+    this.o.visible = false;
+    e.style.cssText =
+      'position:absolute;right:7%;top:14%;width:41vh;filter:drop-shadow(0 1.2rem 1.6rem rgba(8,5,2,.7));transition:opacity .5s;transform:rotate(1.5deg)';
+    const c = canvas(W, H, paint);
+    c.style.cssText = 'width:100%;display:block';
+    e.append(c);
+    const off = () => e.remove();
+    m.after(off);
+    g.audio.play('paper_take', { pos: V().copy(g.player.position) });
+    g.ui.hush();
+    await m.wait(1.2);
+    for (const l of [LIST_SAY.mine, LIST_SAY.crossed]) await m.guard(g.ui.say(l[0], l[1], l[2], l[3]));
+    e.style.opacity = '0';
+    void m.wait(0.6).then(off, off);
+  }
+}

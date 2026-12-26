@@ -63,8 +63,8 @@ export function shores(P: Props, m: THREE.Matrix4, gy: (x: number, z: number) =>
     P.box([-11.4, 6.4, -z], [0.12, 6.6, 0.3], 'wood', 0x6a5036, [0, 0, 0.03], m);
   }
 }
-/** Rows of statue fragments on timber in front of the big niche. Calls `solid` with local x, y, z. */
-export function fragments(P: Props, m: THREE.Matrix4, gy: (x: number, z: number) => number, R: Rnd, solid: (x: number, y: number, z: number) => void) {
+/** Rows of statue fragments on timber in front of the big niche. Calls `rock` with the points of each. */
+export function fragments(P: Props, m: THREE.Matrix4, gy: (x: number, z: number) => number, R: Rnd, rock: (v: Float32Array) => void) {
   for (const s of [-1, 1])
     for (let r = 0; r < 3; r++)
       for (let i = 0; i < 6; i++) {
@@ -74,6 +74,7 @@ export function fragments(P: Props, m: THREE.Matrix4, gy: (x: number, z: number)
           y = gy(x, z),
           h = 0.5 + R() * 0.8;
         P.box([x, y + 0.06, -z], [1.5, 0.12, 0.14], 'wood', 0x6f563a, [0, 0.1, 0], m);
+        const n = P.p.length;
         P.blob(
           [x, y + 0.12 + h * 0.42, -z],
           [0.55 + R() * 0.35, h * 0.5, 0.5 + R() * 0.3],
@@ -84,7 +85,7 @@ export function fragments(P: Props, m: THREE.Matrix4, gy: (x: number, z: number)
           [R() * 0.3, R() * 6, R() * 0.3],
           3,
         );
-        solid(x, y + 0.5, z);
+        rock(P.since(n));
       }
 }
 export function lantern(P: Props, x: number, y: number, z: number, hang: boolean) {
@@ -137,15 +138,17 @@ export function windowBars(P: Props, m: THREE.Matrix4) {
         P.rod([q.x - q.w * 0.62, q.y + h, -(q.z + q.dz * 0.5)], [q.x + q.w * 0.62, q.y + h, -(q.z + q.dz * 0.5)], 0.018, 'metal', 0x5a5550, 5, m);
 }
 /** Pipe handrail up every flight, on the side without windows, as the visitors' stairs have today. */
-export function handrails(P: Props, m: THREE.Matrix4) {
+export function handrails(P: Props, m: THREE.Matrix4, rail: (v: Float32Array) => void) {
   for (const p of pieces) {
     if (p.y0 === p.y1) continue;
     const al = p.x0 !== p.x1,
       o = (HW - 0.1) * (al ? Math.sign(8.6 - p.z0) || 1 : p.x0 > 0 ? Math.sign(23 - p.x0) : 1),
       n = Math.max(2, Math.round(Math.hypot(p.x1 - p.x0, p.z1 - p.z0) / 1.9));
     const at = (t: number, h: number): V => [p.x0 + (p.x1 - p.x0) * t + (al ? 0 : o), p.y0 + (p.y1 - p.y0) * t + h, -(p.z0 + (p.z1 - p.z0) * t + (al ? o : 0))];
+    const from = P.p.length;
     for (const h of [0.5, 0.95]) P.rod(at(0, h), at(1, h), h > 0.6 ? 0.024 : 0.017, 'metal', 0x7c8184, 7, m);
     for (let i = 0; i <= n; i++) P.rod(at(i / n, -0.05), at(i / n, 0.95), 0.02, 'metal', 0x7c8184, 6, m);
+    rail(P.since(from));
   }
 }
 /** The fresh dig in the side cave. Three things worth a photograph sit at evidence_1..3. */

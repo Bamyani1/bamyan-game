@@ -12,6 +12,7 @@ export const G = {
   SENSOR: 64,
   /** only the camera notices these: what hides the hero from above, and shelves with goods */ COVER: 128,
   SHELF: 256,
+  /** walls and things as they are drawn, for the body of the hero, see world/faces.ts */ FACE: 512,
 } as const;
 export const groups = (member: number, collidesWith: number) => ((member << 16) | collidesWith) >>> 0;
 export const SOLID = G.TERRAIN | G.STATIC;
@@ -88,6 +89,12 @@ export class Physics {
     return RAPIER.ColliderDesc.cuboid(hx, hy, hz)
       .setTranslation(x, y, z)
       .setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
+      .setFriction(0.8)
+      .setCollisionGroups(groups(G.STATIC, 0xffff));
+  }
+  /** A stone or a post as it is drawn, from the points of it in the world. */
+  hullDesc(v: Float32Array) {
+    return (RAPIER.ColliderDesc.convexHull(v) ?? RAPIER.ColliderDesc.ball(0.01).setTranslation(v[0], v[1], v[2]))
       .setFriction(0.8)
       .setCollisionGroups(groups(G.STATIC, 0xffff));
   }

@@ -4,6 +4,9 @@ import { G, SOLID } from '../core/physics';
 import { Path, type Edge } from './roads';
 import { clamp, wrap } from './specs';
 import type { Car, Ctx } from './car';
+import { Beast, beasts } from '../world/animals/crowd';
+/** Further from the player than this, bridges and walls may not be there to drive on: cars stay on their rails and touch nothing. */
+const BUILT = 100;
 const o = [0, 0, 0, 0, 0, 0],
   pr = [0, 0],
   P = new THREE.Vector3(),
@@ -250,9 +253,15 @@ export class Brain {
       return;
     }
     this.ghost -= dt;
-    const near = far < (c.kin ? 56 : 66) || (this.mode === 'flee' && far < 85) || (this.x.g.time - c.lastHit < 6 && far < 130);
+    /* two on rails can slide into each other. On their wheels they would be thrown apart: they drive out of each other first */
+    if (c.kin && this.mode === 'traffic' && far < BUILT && this.x.list.some((q) => q !== c && c.inside(q))) this.ghost = Math.max(this.ghost, 0.3);
+    const near =
+      far < (c.kin ? 56 : 66) ||
+      (this.mode === 'flee' && far < 85) ||
+      (this.x.g.time - c.lastHit < 6 && far < 130) ||
+      (far < BUILT && (this.meets() || this.held()));
     const wantKin = this.ghost > 0 || !near;
-    if (this.mode === 'traffic') c.ghostly(this.ghost > 0 && c.kin);
+    c.ghostly(c.kin && (far > BUILT || (this.mode === 'traffic' && this.ghost > 0)));
     if (wantKin && !c.kin) this.toKin();
     else if (!wantKin && c.kin && Math.abs(this.lat) < 6) {
       c.setKin(false, this.v);
@@ -260,6 +269,22 @@ export class Brain {
     }
     if (c.kin) this.slide(dt);
     else this.pedals(dt);
+  }
+  /** About to run into a car that is not on rails: on them he would weigh more than any other, so he takes to his wheels. */
+  private meets() {
+    const c = this.c;
+    if (this.v < 0.2) return false;
+    for (const q of this.x.list) {
+      if (q === c || q.kin || q.position.distanceToSquared(c.position) > 400) continue;
+      const [f, l] = c.gap(q),
+        ahead = (q.position.x - c.position.x) * c.fwd.x + (q.position.z - c.position.z) * c.fwd.z > 0;
+      if (ahead && l < 0.3 && f < 0.5 + Math.max(0, this.v - q.vel.dot(c.fwd)) * 0.5) return true;
+    }
+    return false;
+  }
+  /** Somebody stands in the way and there is a way round him: that takes a step back and the steering wheel, which he does not have on rails. */
+  private held() {
+    return this.c.kin ? this.blocked > 3.5 && Math.abs(this.dodge - this.lat) > 0.5 : this.blocked > 0.1 || this.rev > 0;
   }
   private toKin() {
     const c = this.c,
@@ -310,7 +335,7 @@ export class Brain {
     this.s += this.v * dt;
     const target = this.dodge,
       k = clamp(target - this.lat, -1.8 * dt, 1.8 * dt);
-    if (this.v > 0.2 || Math.abs(this.lat - target) > 2) this.lat += k;
+    if (this.v > 0.2 || Math.abs(this.lat - target) > 2 || this.blocked > 3.5) this.lat += k;
     const f = Math.exp(-3 * dt);
     this.yawOff *= f;
     this.yOff *= f;
@@ -722,7 +747,8 @@ export class Brain {
     this.share = 1;
     this.crowd = 0;
     const calm = this.mode === 'traffic' || this.mode === 'path',
-      n = Math.ceil(reach / 2);
+      n = Math.ceil(reach / 2),
+      turn = Math.max(9, 3 * c.model.hl) /* a lorry needs more road to get to the side */;
     const lx = LX,
       lz = LZ;
     for (let i = 0; i <= n; i++) {
@@ -731,7 +757,7 @@ export class Brain {
         lx[i] = 1e9;
         continue;
       }
-      const w = Math.min(1, (i * 2 + 2) / 9);
+      const w = Math.min(1, (i * 2 + 2) / turn);
       L.at(s, o, this.dodge * w + this.lat * (1 - w));
       lx[i] = o[0];
       lz[i] = o[1];
@@ -814,9 +840,10 @@ export class Brain {
           const m = moved(p, q, now);
           test(q.x, q.z, 0.4, m.vx, m.vz, p);
         }
-      for (const b of beasts(this.x)) {
-        const m = moved(b.a, b.a.pos, now);
-        test(b.a.pos.x, b.a.pos.z, 0.6, m.vx, m.vz, b.a);
+      for (const b of beasts()) {
+        if ((b.x - c.position.x) ** 2 + (b.z - c.position.z) ** 2 > (reach + 8) ** 2) continue;
+        const m = moved(b, b, now);
+        test(b.x, b.z, 0.6, m.vx, m.vz, b);
       }
     }
     if (this.mode === 'traffic') this.squeeze(lx, lz, n);
@@ -918,7 +945,7 @@ export class Brain {
     const c = this.c,
       b = this.blocker as Car | null;
     if (this.dodgeT > 0) {
-      this.dodgeT -= T;
+      if (this.rev <= 0) this.dodgeT -= T;
       if (this.dodgeT <= 0 && (b || (Math.abs(this.dodge) > 0.5 && this.mode === 'traffic' && !this.halt && this.beside()))) this.dodgeT = 0.5;
     } else {
       const s = c.mute && this.mode === 'traffic' ? 0.7 : (this.ai?.race?.lane ?? 0);
@@ -939,7 +966,7 @@ export class Brain {
       this.blocked = Math.max(0, this.blocked - T * 2);
       return;
     }
-    const beast = !!(b as unknown as { pos?: unknown }).pos;
+    const beast = this.blocker instanceof Beast;
     const slow = this.bv < 1.2,
       isCar = b instanceof Object && 'spec' in b;
     this.still = isCar && b === this.x.player && Math.abs(b.speed) < 0.5 ? this.still + T : 0;
@@ -1014,9 +1041,9 @@ export class Brain {
     if (slow && (eager || this.blocked > 3.5) && c.x.g.time > this.nextTry && !(this.ring && isCar && b.brain && !b.dead)) {
       // go round, on the free side
       this.nextTry = c.x.g.time + 0.5;
-      const bp = isCar ? b.position : ((b as unknown as { position?: THREE.Vector3 }).position ?? (b as unknown as { pos?: THREE.Vector3 }).pos ?? this.x.me());
+      const bp = this.blocker instanceof Beast ? this.blocker : ((b as unknown as { position?: THREE.Vector3 }).position ?? this.x.me());
       this.path!.project(bp.x, bp.z, this.s, 60, pr);
-      const need = (isCar ? Math.min(b.model.hw + 0.35, 1.7) : 0.6) + c.model.hw + 0.75;
+      const need = (isCar ? Math.min(b.model.hw + 0.35, 1.7) : beast ? 0.9 : 0.6) + c.model.hw + 0.75;
       const L = pr[0] - need,
         R = pr[0] + need;
       const max = this.blocked > 9 ? 6 : 4.2;
@@ -1028,7 +1055,7 @@ export class Brain {
             (this.oncomingFree(d) && (this.mode !== 'traffic' || this.wall(d > 0 ? 1 : -1, this.gap + 9) > Math.abs(d) + c.model.hw + 0.2)))
         ) {
           this.dodge = d;
-          this.dodgeT = 3;
+          this.dodgeT = 1 + c.model.hl;
           break;
         }
     }
@@ -1040,13 +1067,13 @@ export class Brain {
       slow &&
       this.blocked > 3.5 &&
       this.gap < 5 &&
-      Math.abs(this.dodge - this.lat) > 1 &&
+      Math.abs(this.dodge - this.lat) > 0.5 &&
       c.x.g.time > this.nextRev &&
       this.behindFree()
     ) {
-      this.rev = 2.6;
+      this.rev = Math.max(2.6, c.model.hl);
       this.roomy = true;
-      this.nextRev = c.x.g.time + 6;
+      this.nextRev = c.x.g.time + 8;
     } /* nose to nose: make room, then go round */
     if (this.mode === 'flee' && this.blocked > 2.5) {
       this.ghost = 4;
@@ -1061,7 +1088,7 @@ export class Brain {
   /** Race: past somebody slower, on the side with more room, and never off the road. */
   private pass(b: Car) {
     const c = this.c,
-      p = b.position ?? (b as unknown as { pos?: THREE.Vector3 }).pos ?? this.x.me();
+      p = this.blocker instanceof Beast ? this.blocker : (b.position ?? this.x.me());
     this.nextTry = c.x.g.time + 0.6;
     const w = (this.x.g.world.nearestRoad(p.x, p.z, 9, 0)?.road.w ?? 6) / 2 - 0.4;
     this.path!.project(p.x, p.z, this.s, 60, pr);
@@ -1267,12 +1294,6 @@ export class Brain {
   private rest = 0;
   private side = Math.random() < 0.5 ? 2.3 : -2.3;
 }
-/** Animals of the street, from the people module. */
-const none: { a: { pos: THREE.Vector3 } }[] = [];
-const beasts = (x: Ctx) => {
-  const a = (x.g.npcs as unknown as { ambient?: { animals?: typeof none } }).ambient?.animals;
-  return Array.isArray(a) ? a : none;
-};
 /** no second driver honks before this */ let quiet = 0;
 const LX = new Float64Array(40),
   LZ = new Float64Array(40),
@@ -1289,7 +1310,7 @@ interface Pace {
   vz: number;
 }
 const paces = new WeakMap<object, Pace>();
-const moved = (who: object, p: THREE.Vector3, now: number): Pace => {
+const moved = (who: object, p: { x: number; z: number }, now: number): Pace => {
   let m = paces.get(who);
   if (!m) {
     paces.set(who, (m = { x: p.x, z: p.z, t: now, vx: 0, vz: 0 }));

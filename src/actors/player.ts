@@ -11,7 +11,7 @@ import { scarfUp } from './jan';
 import { CAST, type Who } from './cast';
 import { apparel, type Person } from './person';
 import { coats, Rig, character, dyed, type CharDef, type Limp } from './rig';
-import { carAt, chin, settle, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
+import { carAt, chin, settle, shared, shoved, standOff, strikeTime, velOf, type FighterNpc } from './shared';
 import { Steps, ease as spring, steps, turn } from './steps';
 import { Board, type Cabin, openDoor } from './board';
 import type { Closer } from '../fight/close';
@@ -23,6 +23,7 @@ import { surface } from './ground';
 import { Deeds } from './deeds';
 import { Lease } from './keeper';
 import { Limits, type Leave } from './limits';
+import { Aside, Room } from './room';
 import { GRAV, HH, Over, R } from './over';
 import { Reach } from './reach';
 import { ruffle } from './look/ruffle';
@@ -194,8 +195,7 @@ export class Hero implements PlayerApi {
     k.enableSnapToGround(0.34);
     k.setMaxSlopeClimbAngle(0.87);
     k.setMinSlopeSlideAngle(0.92);
-    k.setApplyImpulsesToDynamicBodies(true);
-    k.setCharacterMass(75);
+    k.setApplyImpulsesToDynamicBodies(false); /* else he pushes with his whole weight 60 times a second, enough to shove a lorry */
     k.setSlideEnabled(true);
     shared.receive = (n, f, heavy) => this.receive(n, f, heavy);
     g.engine.canvas.addEventListener('mousedown', () => {
@@ -296,21 +296,24 @@ export class Hero implements PlayerApi {
       foot = this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount,
       crawls = !!this.rig && this.rig.four > 0.05,
       bends = now === 'lift' || now === 'setdown' || crawls,
-      falls = (now === 'fall' || now === 'slide' || this.state === 'dead' || !!this.rig?.playing('getup')) && !this.limp && !this.aboard && !this.roped;
+      falls = (now === 'fall' || now === 'slide' || this.state === 'dead' || !!this.rig?.playing('getup')) && !this.limp && !this.aboard && !this.roped,
+      over = !!this.over.hang || !!this.over.vault;
     return {
-      how: falls ? 'falls' : bends ? 'bends' : this.reach.load ? 'holds' : 'up',
+      how: falls ? 'falls' : bends ? 'bends' : over ? 'climbs' : !own || this.posing ? 'led' : this.reach.load ? 'holds' : 'up',
       lean: crawls ? 2.6 : own && foot && !this.posing ? 1.02 : 1.7,
-      walls: ((own || bends) && foot) || falls,
-      arms: own && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !this.over.hang,
+      room: foot && !this.boarding && !this.board && !this.limp ? this.room : null,
+      arms: (own || falls) && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !over,
       stands: !now && !crawls && foot && this.ground && !this.posing && !this.crouching && this.real < 0.1 && !this.hop && !this.over.hang,
-      clear: this.clear,
+      back: this.pack,
       state: this.deeds.state,
     };
   }
-  private clear = (a: THREE.Vector3, b: THREE.Vector3) => {
-    const l = _v.copy(b).sub(a).length();
-    return this.g.physics.raycast(a, _v.divideScalar(l || 1), l, SOLID)?.dist ?? -1;
-  };
+  /** metres that what he wears on his back stands out behind his chest: it keeps out of walls too */ pack = 0;
+  /** the walls round him */ readonly room = new Room(
+    () => this.g.physics,
+    () => this.position,
+    () => this.body,
+  );
   /** Hands, feet and back that nobody steers go back by themselves. */
   private watch(r: Rig) {
     r.lease = new Lease(r, () => this.deeds.state);
@@ -941,7 +944,10 @@ export class Hero implements PlayerApi {
     }
     if (this.pivot) {
       round = Math.max(round, 0.18);
-      /* nobody runs off backwards: his feet need the time of the turn, or they slide */ half = Math.max(half + 0.03, 0.125 + 0.1 * Math.min(1, (this.pivotBy - 1) / 1.5));
+      /* nobody runs off backwards: his feet need the time of the turn, or they slide */ half = Math.max(
+        half + 0.03,
+        0.125 + 0.1 * Math.min(1, (this.pivotBy - 1) / 1.5),
+      );
     }
     const new_ = Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4;
     if (new_) this.rig?.steps?.hurry();
@@ -1247,6 +1253,16 @@ export class Hero implements PlayerApi {
       this.mz += uz * o * k * 0.35;
       shared.nudge?.(n, -ux * o * dt * 0.4, -uz * o * dt * 0.4);
     }
+    /* round a post */ const go = Math.hypot(this.mx, this.mz);
+    let past = 0;
+    if (go > 0.6 && this.ground && !this.atk && !this.strafe) past = this.room.past(this.p, this.mx / go, this.mz / go, Math.sign(this.skirt));
+    this.skirt += (past - this.skirt) * (1 - Math.exp(-(past ? 14 : 7) * dt));
+    if (Math.abs(this.skirt) > 0.02) {
+      const x = this.mx,
+        k = 0.65 * this.skirt;
+      this.mx -= this.mz * k;
+      this.mz += x * k;
+    }
     const tie = this.mount?.rope;
     if (tie) {
       const dx = px - tie.x,
@@ -1295,11 +1311,23 @@ export class Hero implements PlayerApi {
         this.owe -= pay;
       } else this.owe = 0;
     }
-    this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE));
+    const tight = this.room.free(this.p, this.hh, R, _w);
+    if (tight) {
+      this.p.add(tight.clampLength(0, 1.2 * dt));
+      this.body.setTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z }, false);
+      this.g.physics.world.propagateModifiedBodyPositionsToColliders();
+    }
+    const car = this.col.isEnabled() ? shoved(this.g, this.p, R, dt, this.cars) : null,
+      pass = car ? this.past : undefined;
+    if (car) {
+      v.x += car.x;
+      v.z += car.z;
+    }
+    this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE), pass);
     let o = this.kcc.computedMovement();
     if (this.ground && o.x * v.x + o.z * v.z < (v.x * v.x + v.z * v.z) * 0.6) {
       /* the solver loses a step now and then on flat floors: once more without the push down (found by the train thread) */ v.y = 0;
-      this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE));
+      this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE), pass);
       o = this.kcc.computedMovement();
     }
     this.p.x += o.x;
@@ -1359,8 +1387,11 @@ export class Hero implements PlayerApi {
     this.velocity.set((this.p.x - px) / dt, (this.p.y - py) / dt, (this.p.z - pz) / dt);
     this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z });
   }
+  /** pieces of the cars that shove him now */ private cars = new Set<number>();
+  private past = (c: { handle: number }) => !this.cars.has(c.handle);
   /** people he touches now, and the side on which he goes round somebody right in front of him */ private by: FighterNpc[] = [];
   private round = 1;
+  private skirt = 0;
   private gn = new THREE.Vector3(0, 1, 0);
   private hh = HH;
   private stepped = 0;
@@ -1932,6 +1963,7 @@ export class Hero implements PlayerApi {
     const g = this.g,
       e = (k: number) => 1 - Math.exp(-k * dt);
     r.lease?.begin(dt);
+    this.room.feel(this.state !== 'dead' ? !this.riding && !this.mount && !this.aboard && !this.roped : true);
     /* a fall switches the recorded steps off, and after it he walks with them again */ r.stepping = !this.limp;
     const down = this.crouching && !(this.peek > 0.4 && this.over.headroom());
     this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9);
