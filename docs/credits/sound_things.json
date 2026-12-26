@@ -32,6 +32,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/bike_bell.m4a",
+  "title": "bicycle_bell.wav",
+  "author": "madvedj",
+  "link": "https://freesound.org/s/380694/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/cabin.m4a",
   "title": "Tire noise on the highway / Bruit des pneus sur l'autoroute",
   "author": "ViveleVent",
@@ -92,6 +100,14 @@
   "title": "civic parking brake.wav",
   "author": "jrssandoval",
   "link": "https://freesound.org/s/67136/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/coins.m4a",
+  "title": "Pieces examined on table",
+  "author": "mateusboga",
+  "link": "https://freesound.org/s/264605/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },

@@ -311,7 +311,7 @@ def radio_on():
 
 def radio_off():
     """The key is let go: the burst of noise before the channel shuts."""
-    talk((('talk_a', .603, .13, .015), ('talk_b', .083, .1, .02), ('talk_c', .166, .175, .03), ('talk_d', 0, .075, .02)), -21, 'radio_off')
+    talk((('talk_a', .47, .264, .015), ('talk_b', 0, .222, .02), ('talk_c', .06, .33, .05), ('talk_d', 0, .33, .02)), -21, 'radio_off')
 
 def skid_dirt():
     """Locked wheels plough through loose stones, from two places."""
@@ -335,6 +335,10 @@ def steam():
     f = lambda a, b: (lambda x: x - .55 * flt(x, 'high', 4500, 1))(flt(load(get('valve'), 1, a, b), 'high', 250)); on, x = f(6.22, 7.5), f(9.5, 17.3); x /= rms(x, .2, 1); on *= .8 / rms(on, .9, 1.2); a, L, k = n(.8), n(4.6), n(.35); w = np.sin(np.linspace(0, np.pi / 2, k))
     q = [flt(x, 'low', 1500), flt(x, 'band', (1500, 4000), 1), flt(x, 'high', 4000)]; m = sum(even(v[:, None], .4, 1)[:, 0] for v in q); m *= .9 / rms(m, .3, 5); y = m[:a + L].copy(); y[-k:] = y[-k:] * w[::-1] + m[a - k:a] * w; z = x[a + L:a + L + n(1.9)] * .9 / rms(x[a + L:], 0, .3); z[:k] = z[:k] * w + m[a:a + k] * w[::-1]; j = len(on) - k; y = np.concatenate([y, z]); o = np.zeros(j + len(y)); o[:len(on)] = on * np.concatenate([np.ones(j), w[::-1]]); y[:k] *= w; o[j:] += y
     save('steam', level(fade(o, .003, 1.5), -29, -3), kbps=112); INDEX['steam']['loop'] = [round((j + a) / SR, 5), 4.6]
+
+def bike_bell(): put('bike_bell', [cut('bell_thumb', t, 2.1, 300, 16000, a=.001, b=1.1) for t in (.594, 2.876, 7.474, 11.075, 17.9, 22.834, 30.733, 38.588)], -17.3, [], ceil=-3, kbps=96)
+
+def coins(): put('coins', [cut('coin_table', t, s, 160, a=.001, b=.4) for t, s in ((1.497, 1.0), (6.413, .95), (10.372, .75), (11.0, 1.2), (14.647, .75), (19.491, .8), (21.172, .9), (22.856, .85), (24.21, 1.2), (28.1, 1.1))], -15.9, [], ceil=-3, kbps=96)
 
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
@@ -395,7 +399,9 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'ball_shot': ('football',),
         'ball_bounce': ('football',),
         'ball_wall': ('ball_hall',),
-        'steam': ('valve',)}
+        'steam': ('valve',),
+        'bike_bell': ('bell_thumb',),
+        'coins': ('coin_table',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
