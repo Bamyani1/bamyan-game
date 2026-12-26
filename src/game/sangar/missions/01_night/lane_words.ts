@@ -6,12 +6,12 @@ type Goal = [what: Pair, how: Pair, nudge?: Said];
 export const MEN_SAY = {
   order: ['A guard', 'The commander said no shooting near the engineer. He wants him without a scratch.', '', 4.2],
   tired: ['Second guard', 'And who pays for my shoes? I walked through a river.', '', 3.2],
-  dark: ['A guard', "The lamp! Who's there?", '', 2],
   look: ['Second guard', "I can't see my own hands. You go first.", '', 2.6],
-  shot: ['A guard', 'That was close! Find him!', '', 2],
   who: ['A guard', "There he is! Don't shoot! Take him with your hands!", '', 2.8],
-  dog: ['Second guard', 'Get it off me!', '', 2],
-} satisfies Record<string, Line>;
+  /* over their heads */ dark: "The lamp! Who's there?",
+  shot: 'That was close! Find him!',
+  dog: 'Get it off me!',
+} satisfies Record<string, Line | string>;
 export const EMPTY: Said = [N, 'Empty. Fists.', ''];
 export const SAY = {
   lamp: [
