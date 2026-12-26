@@ -151,7 +151,7 @@ function strips(buf: ArrayBuffer, at: number, [o, n]: [number, number]) {
   return even(g);
 }
 
-/** A line on the skin from the nape to the withers, 5 cm to the left of the middle, where a hand lies: corners of the skin, and how thick the coat stands there. */
+/** A line on the skin from the nape to the withers, a little to the left of the middle, where a hand lies: corners of the skin, and how thick the coat stands there. */
 const NAPE = [0.5, 0.45, 0.4, 0.35, 0.3, 0.25],
   THICK = [0.012, 0.014, 0.018, 0.022, 0.024, 0.022],
   lines = new WeakMap<THREE.BufferGeometry, number[]>();
@@ -163,7 +163,7 @@ function nape(g: THREE.BufferGeometry) {
       let best = 0,
         top = -1e9;
       for (let i = 0; i < P.count; i++) {
-        const y = P.getY(i) - 4 * hypot(P.getX(i) - 0.05, P.getZ(i) - z);
+        const y = P.getY(i) - 4 * hypot(P.getX(i) - 0.025, P.getZ(i) - z);
         if (y > top) {
           top = y;
           best = i;
