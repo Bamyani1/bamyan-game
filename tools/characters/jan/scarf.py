@@ -50,11 +50,11 @@ def front(below, tip, half, gap, seed, nu=49, nv=40):
     w = half * (1 - V) * (1 + 0.16 * V) + 0.0035
     x = tip[0] * V + U * w
     low = 1.462 + (tip[1] - 1.462) * V
-    z = low + 0.045 * (U * (1 - V)) ** 2 + 0.010 * (1 - np.abs(U)) * 0 - 0.006 * np.abs(U) * V
+    z = low + 0.022 * (U * (1 - V)) ** 2 + 0.010 * (1 - np.abs(U)) * 0 - 0.006 * np.abs(U) * V
     y = np.zeros_like(x)
     for i in np.ndindex(x.shape):
         hit = below.ray_cast(Vector((x[i], -0.6, z[i])), Vector((0, 1, 0)))
-        y[i] = hit[0][1] if hit[0] else 0.0
+        y[i] = min(hit[0][1], 0.0) if hit[0] else 0.0
     # taut cloth: bridges hollows, never sinks in
     floor = y - gap
     y = floor.copy()

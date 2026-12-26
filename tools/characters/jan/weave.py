@@ -22,10 +22,10 @@ def tiled_noise(n, size, rng):
 
 
 def wool(rng, n=1024):
-    """0.22 m wide: brown-grey, flecked with lighter and darker hairs."""
-    img = Image.new("RGB", (n, n), (92, 80, 70))
+    """0.22 m wide: grey with a little brown, flecked with lighter and darker hairs."""
+    img = Image.new("RGB", (n, n), (77, 72, 67))
     d = ImageDraw.Draw(img, "RGBA")
-    for count, tones, alpha in ((26000, ((58, 49, 43), (74, 63, 55), (108, 95, 83)), 120), (5200, ((150, 136, 118), (134, 116, 96), (168, 156, 140)), 130)):
+    for count, tones, alpha in ((26000, ((47, 44, 41), (61, 56, 52), (91, 85, 79)), 120), (5200, ((146, 137, 124), (124, 113, 101), (168, 159, 146)), 130)):
         x, y, a, l = rng.uniform(0, n, count), rng.uniform(0, n, count), rng.uniform(0, 6.3, count), rng.uniform(5, 17, count)
         t = rng.integers(0, len(tones), count)
         for i in range(count):
@@ -86,16 +86,10 @@ def normal_map(h, strong):
     return m / np.linalg.norm(m, axis=2, keepdims=True)
 
 
-def creases(rng, weave, times, strong, n=1024):
-    """Worn cloth: sharp little ridges in two leaning directions, over the weave of a free texture."""
-    fy, fx = np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None]
-    h = np.zeros((n, n))
-    for lean, long, wide, much in ((0.70, 95, 22, 1.0), (-0.75, 85, 19, 0.9), (0.30, 70, 24, 0.5)):
-        a, b = fx * np.cos(lean) + fy * np.sin(lean), -fx * np.sin(lean) + fy * np.cos(lean)
-        q = np.fft.irfft2(np.fft.rfft2(rng.normal(size=(n, n))) * np.exp(-2 * ((a * long) ** 2 + (b * wide) ** 2)), s=(n, n))
-        q /= q.std()
-        h += much * np.clip(1 - np.abs(q) * 1.1, 0, 1) ** 2 * np.clip(0.4 + 0.5 * tiled_noise(n, 90, rng), 0, 1.3)
-    big = normal_map(h, strong)
+def woven(rng, weave, times, soft, n=1024):
+    """The weave of a free texture over a few soft waves; `soft` is their slope."""
+    h = tiled_noise(n, 70, rng) * 24 + tiled_noise(n, 30, rng) * 6
+    big = normal_map(h, soft)
     w = np.asarray(Image.open(weave).convert("RGB").resize((n // times, n // times), Image.LANCZOS)) / 255 * 2 - 1
     w = np.tile(w, (times, times, 1))
     w = np.pad(w, ((0, n - len(w)), (0, n - len(w)), (0, 0)), "wrap")
@@ -116,8 +110,8 @@ def pores(rng, n=512):
 def main(out):
     rng = np.random.default_rng(22)
     save(f"{out}/skin_nor.jpg", pores(rng))
-    save(f"{out}/worn_nor.jpg", creases(rng, f"{out}/canvas_nor.jpg", 5, 2.4))
-    save(f"{out}/soft_nor.jpg", creases(rng, f"{out}/jersey_nor.jpg", 2, 2.6))
+    save(f"{out}/worn_nor.jpg", woven(rng, f"{out}/canvas_nor.jpg", 5, 0.1))
+    save(f"{out}/soft_nor.jpg", woven(rng, f"{out}/jersey_nor.jpg", 4, 0.03))
     save(f"{out}/wool_col.jpg", wool(rng))
     roll, front = shemagh(rng)
     save(f"{out}/roll_col.jpg", roll)

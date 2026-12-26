@@ -4,7 +4,8 @@ import numpy as np
 
 import poses
 from fall import fall, skin
-from wear import Piece, Sheet, button, flap, grid, patch, up
+from shirt import calm
+from wear import Piece, Sheet, button, flap, grid, patch, ribbon, solid, up
 
 HEM, BAND, CUFF = 0.845, 0.055, 0.062
 # the open front, from the look: height, right edge, left edge
@@ -44,11 +45,20 @@ def cut_cloth(suit):
     return p.finer(2)
 
 
+def border(p):
+    count = {}
+    for f in p.faces:
+        for i, j in zip(f, f[1:] + f[:1]):
+            k = (min(i, j), max(i, j))
+            count[k] = count.get(k, 0) + 1
+    return [k for k, c in count.items() if c == 1]
+
+
 def open_front(p):
     """Takes the open strip out of the front and straightens its two edges."""
     z = p.points[:, 2]
     r, l = np.interp(z, OPEN[::-1, 0], OPEN[::-1, 1]), np.interp(z, OPEN[::-1, 0], OPEN[::-1, 2])
-    front = p.points[:, 1] < -0.02
+    front = p.points[:, 1] < np.where(z > 1.37, 0.014, -0.02)
     inside = front & (p.points[:, 0] > r) & (p.points[:, 0] < l)
     faces = [f for f in p.faces if not inside[f].all()]
     keep = np.zeros(len(z), bool)
@@ -57,7 +67,17 @@ def open_front(p):
     x = p.points[:, 0]
     p.points[edge, 0] = np.where(np.abs(x - r) < np.abs(x - l), r, l)[edge]
     p.faces = faces
-    return p.without((), 1)
+    p = p.without((), 1)
+    # round off the corner between neck and front edge
+    link = {}
+    for i, j in border(p):
+        link.setdefault(i, []).append(j)
+        link.setdefault(j, []).append(i)
+    high = [i for i, q in link.items() if len(q) == 2 and p.points[i, 2] > 1.345 and abs(p.points[i, 0]) < 0.13]
+    a, b = np.array([link[i] for i in high]).T
+    for _ in range(60):
+        p.points[high] = p.points[high] * 0.5 + (p.points[a] + p.points[b]) * 0.25
+    return p
 
 
 def make(suit, pose, bodies):
@@ -76,7 +96,7 @@ def make(suit, pose, bodies):
     ux, uy = dx / r, dy / r
     want = 1 / (np.abs(ux / wide) ** 2.4 + np.abs(uy / deep) ** 2.4) ** (1 / 2.4)
     rr = np.maximum(r + 0.012, want * smooth((1.42 - z) / 0.10))
-    trunk = q + n * 0.012
+    trunk = q + n * np.interp(z, [1.20, 1.36], [0.012, 0.008])[:, None]
     k = smooth((1.40 - z) / 0.12) * (1 - smooth(sleeve / 0.5))
     trunk[:, :2] = trunk[:, :2] * (1 - k)[:, None] + np.c_[ux * rr, mid + uy * rr] * k[:, None]
     # sleeves
@@ -86,15 +106,15 @@ def make(suit, pose, bodies):
         far = np.linalg.norm(J[f"{S}_Forearm"] - J[f"{S}_UpperArm"]) + np.linalg.norm(J[f"{S}_Hand"] - J[f"{S}_Forearm"])
         d = q - c
         rad = np.linalg.norm(d, axis=1)
-        goal = np.interp(t / far, [0, 0.15, 0.35, 0.55, 0.80, 0.93, 1.0], [0.066, 0.064, 0.059, 0.056, 0.052, 0.049, 0.047])
-        a = c + d / np.maximum(rad, 1e-9)[:, None] * np.maximum(rad + 0.008, goal)[:, None]
+        goal = np.interp(t / far, [0, 0.15, 0.35, 0.55, 0.80, 0.93, 1.0], [0.056, 0.055, 0.053, 0.052, 0.050, 0.048, 0.047])
+        a = c + d / np.maximum(rad, 1e-9)[:, None] * np.maximum(rad + 0.005, goal)[:, None]
         k = (smooth((sleeve - 0.45) / 0.5) * (q[:, 0] * s > 0))[:, None]
         out = out * (1 - k) + a * k
     p.points = out
     p.soften(8, 0.5)
     p = open_front(p)
-    p.soften(3, 0.4)
-    p.soften_weights(10)
+    p.soften(6, 0.4)
+    calm(p.soften_weights(10))
     rest = p.points.copy()
     p.rest = rest
     # how he stands
@@ -107,7 +127,7 @@ def make(suit, pose, bodies):
         along[on, 0] = t[on]
     sleeve = p.weights[:, [i for i, n in enumerate(p.names) if any(a in n for a in ARM)]].sum(1)
     far = along[:, 0].max()
-    cuff, band, collar = (sleeve > 0.5) & (along[:, 0] > far - CUFF), (rest[:, 2] < HEM + BAND * 0.6) & (sleeve < 0.5), (rest[:, 2] > 1.44) & (sleeve < 0.3)
+    cuff, band, collar = (sleeve > 0.5) & (along[:, 0] > far - CUFF), (rest[:, 2] < HEM + BAND * 0.6) & (sleeve < 0.5), (rest[:, 2] > 1.40) & (np.abs(rest[:, 0]) < 0.125) & (sleeve < 0.3)
     pins = cuff | band | collar
     # threads: more cloth along the sleeves, most above the cuff and in the elbow
     from scipy.spatial import cKDTree
@@ -141,16 +161,10 @@ def make(suit, pose, bodies):
 
 def neckline(p):
     """The open upper edge in order, from his right front round the back to his left front."""
-    count = {}
-    for f in p.faces:
-        for i, j in zip(f, f[1:] + f[:1]):
-            k = (min(i, j), max(i, j))
-            count[k] = count.get(k, 0) + 1
     link = {}
-    for (i, j), c in count.items():
-        if c == 1:
-            link.setdefault(i, []).append(j)
-            link.setdefault(j, []).append(i)
+    for i, j in border(p):
+        link.setdefault(i, []).append(j)
+        link.setdefault(j, []).append(i)
     start = max(link, key=lambda i: p.points[i, 1] + 3 * p.points[i, 2] - (0 if abs(p.points[i, 0]) < 0.02 else 1))
     loops = []
     for turn in (0, 1):
@@ -177,7 +191,7 @@ def collar(p):
     N = 61
     s = np.linspace(0, 1, N)
     B = np.stack([np.interp(s * way[-1], way, line[:, k]) for k in range(3)], 1)
-    for _ in range(6):
+    for _ in range(20):
         B[1:-1] = B[1:-1] * 0.5 + (B[2:] + B[:-2]) * 0.25
     mid = np.array([0, 0.012])
     O = B[:, :2] - mid
@@ -206,7 +220,7 @@ def collar(p):
             n = np.array(n)
             n = n if n @ np.r_[O[i], 0.4] > 0 else -n
             off = (q[i] - np.array(hit)) @ n
-            gap = 0.013 - 0.005 * k
+            gap = 0.021 - 0.010 * k
             if off < gap:
                 q[i] += n * (gap - off)
             elif k > 0.5:
@@ -241,6 +255,45 @@ def thicker(p, by, name=None, both=True):
     if len(q.faces) != len(q.uv):
         q.uv = [np.zeros((len(f), 2)) for f in q.faces]
     return q
+
+
+def seams(p, suit):
+    """Raised seams where the sleeves are set in and along the yoke on the back."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    tri = np.array([(f[0], f[k], f[k + 1]) for f in p.faces for k in range(1, len(f) - 1)])
+    tree, normal, out = BVHTree.FromPolygons(p.points.tolist(), tri.tolist()), p.normals(), []
+
+    def welt(starts, ways, closed, name):
+        line, up_, w = [], [], []
+        for o, d in zip(starts, ways):
+            hit, _, k, _ = tree.ray_cast(Vector(o), Vector(d))
+            if hit is not None:
+                line.append(np.array(hit)), up_.append(normal[tri[k]].mean(0)), w.append(p.weights[tri[k]].mean(0))
+        line, up_, w = np.array(line), np.array(up_), np.array(w)
+        if closed:
+            line, up_, w = np.r_[line, line[:1]], np.r_[up_, up_[:1]], np.r_[w, w[:1]]
+        for _ in range(4):
+            line[1:-1] = line[1:-1] * 0.5 + (line[2:] + line[:-2]) * 0.25
+        up_ /= np.linalg.norm(up_, axis=1, keepdims=True)
+        return solid(name, ribbon(line + up_ * 0.0008, up_, 0.0065, 0.0034, 6), np.repeat(w, 6, 0), p.names)
+
+    for S, s in (("L", 1), ("R", -1)):
+        a, b = suit.joint[f"{S}_UpperArm"], suit.joint[f"{S}_Forearm"]
+        arm = (b - a) / np.linalg.norm(b - a)
+        flat = arm * 0.75 + np.array([s, 0.0, 0.25])
+        flat /= np.linalg.norm(flat)
+        e = np.cross(flat, [0, 1.0, 0])
+        e /= np.linalg.norm(e)
+        g = np.cross(flat, e)
+        t = np.linspace(0, 2 * np.pi, 56, endpoint=False)[:, None]
+        way = e * np.cos(t) + g * np.sin(t)
+        out.append(welt(np.repeat((a + arm * 0.012)[None], 56, 0), way, True, "armhole"))
+    x = np.linspace(-0.150, 0.150, 40)
+    z = 1.342 - 0.016 * (np.abs(x) / 0.15) ** 2
+    out.append(welt(np.c_[x, np.full(40, 0.4), z], np.tile([0, -1.0, 0], (40, 1)), False, "yoke"))
+    return out
 
 
 def finish(p, suit):
@@ -281,6 +334,7 @@ def finish(p, suit):
         cloth.append(patch("tab", back, lambda t: c - 0.20, lambda t: c + 0.20, HEM + 0.013, HEM + BAND - 0.013, 12, 6, 0.0058))
         at, nn, w = back.at([[c + s * 0.13, HEM + BAND / 2]])
         horn.append(button("b", at[0] + nn[0] * 0.0060, nn[0], np.array([0, 0, 1.0]), 0.0075, p.names, w[0]))
+    cloth += seams(p, suit)
     # cuffs and elbows
     far = suit_length(suit)
     for S, s in (("L", 1), ("R", -1)):
