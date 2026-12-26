@@ -9,6 +9,7 @@ import { arm, gun } from './gun';
 import { LANE } from './place';
 import { stalls } from './street_place';
 import { ready } from './lane';
+import { hardy } from './lane_fists';
 import { List } from './list';
 import { NAME } from './lane_words';
 import { KEYS, LOST, PATROL_SAY, SAY, SEND } from './patrol_words';
@@ -75,6 +76,7 @@ export const patrol: Step = {
       k.s.rest(true);
       S.men.push(k);
     });
+    /* nobody walks up to a man with a rifle and beats him down */ hardy(m, S.men, kind);
     m.data.patrol = S;
     S.gloom = 0.8;
     S.reach = () => 70;

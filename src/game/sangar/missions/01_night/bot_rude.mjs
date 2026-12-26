@@ -26,6 +26,10 @@ export function rude() {
       [-213, -112.5],
     ]),
     /* down the middle of the street, with his gun as in the lane if he is to shoot */ 's01_night/patrol': (t) => {
+      if (/^Pick up the list/.test(t.g.interact.current?.label ?? '')) {
+        t.hold();
+        return void t.tap('KeyE', 0.8);
+      }
       const L = t.B.run()?.data?.patrol,
         near = L?.men.find((k) => !k.down && flat(k.pos, t.g.player.position) < (window.__lane === 'stand' ? 60 : 3));
       return near && window.__lane !== 'dash'
@@ -116,8 +120,16 @@ const tries = (step, id, how) => async (t) => {
       150,
       's01_night/' + id,
     );
-    got.push(o || { late: true });
-    t.log(id, how ?? 'dash', i + 1, JSON.stringify(o || 'late'));
+    const late =
+      o ||
+      (await t.ev(() => ({
+        late: true,
+        at: __game.player.position.toArray().map(Math.round),
+        task: __bot.obj(),
+        left: __bot.run()?.data.patrol?.alive.map((k) => [k.mind, ...k.pos.toArray().map(Math.round)]),
+      })));
+    got.push(late);
+    t.log(id, how ?? 'dash', i + 1, JSON.stringify(late));
   }
   const won = got.filter((o) => o.through).length;
   t.ok(
