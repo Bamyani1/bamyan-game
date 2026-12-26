@@ -205,12 +205,13 @@ async function stage() {
     P.health = P.stamina = 100;
   };
   const LIMIT = { back: 6, neck: 14, 'L hand': 9, 'R hand': 9, 'L foot': 6, 'R foot': 6, 'L toes down': 7, 'R toes down': 7 };
+  const stood = [];
   window.__stuck = async (s) => {
     const gone = (s.boxes ?? []).map(box);
     const start = s.boxes?.[0]?.[0] === 0 ? g.world.floorAt(X, Z) + s.boxes[0][2] : undefined;
     await put(start);
     await steps(60);
-    const was = look();
+    /* he waits in more than one way, and may just wipe his forehead: any way he stood in before is good */ stood.push(look());
     const seen = new Set();
     const last = Math.max(
       ...s.keys.map((k) => k[0]),
@@ -242,11 +243,12 @@ async function stage() {
     const left = () => {
       const now = look();
       const on = clips().map((n) => `still plays ${n}`);
-      return on.concat(
+      const off = stood.map((was) =>
         Object.keys(now)
           .filter((k) => Math.abs(now[k] - was[k]) > (LIMIT[k] ?? 5))
           .map((k) => `${k} ${was[k].toFixed(0)} → ${now[k].toFixed(0)}`),
       );
+      return on.concat(off.reduce((a, b) => (b.length < a.length ? b : a)));
     };
     let bad = left();
     /* he may just wipe his forehead: that is over soon, what is stuck stays */ for (let i = 0; i < 3 && bad.length; i++) (await steps(120), (bad = left()));

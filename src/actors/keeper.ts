@@ -69,6 +69,7 @@ export class Lease {
     const { r, mark, idle } = this;
     PARTS.forEach((p, i) => {
       const v = p.get(r);
+      if (v !== v) p.set(r, 0); /* no number at all */
       if (idle[i] <= GRACE || !v || v !== mark[i] || !fix.on) return;
       const w = Math.abs(v) < 0.004 ? 0 : v * Math.exp(-BACK * dt);
       p.set(r, (mark[i] = w));
