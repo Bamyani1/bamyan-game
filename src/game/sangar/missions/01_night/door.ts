@@ -30,6 +30,7 @@ const taken: Step = {
   },
   enter: async (m) => {
     const c = ready(m);
+    night(m).mend.end();
     m.g.audio.music(null);
     night(m).eyes.list = [];
     goal(m, GOAL.door);
@@ -85,7 +86,7 @@ async function opens(m: Run, c: Cast) {
   g.audio.play('door_wood_open', { pos: V(d.x, c.house.y + 1, d.z), vol: 1 });
   m.each((dt) => {
     k = Math.min(1, k + dt / 1.1);
-    c.house.leaf.rotation.y = 2.95 * k * k * (3 - 2 * k);
+    c.house.leaf.rotation.y = -2.95 * k * k * (3 - 2 * k);
     c.glow = k;
     time += dt;
   });
