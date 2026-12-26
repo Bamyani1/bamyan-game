@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SOLID } from '../../core/physics';
 import type { Game, LoopHandle, V3 } from '../../core/types';
 import type { Nav } from '../../actors/nav';
+import type { Person } from '../../actors/person';
 import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
 import { Hands } from '../life/hands';
@@ -35,6 +36,7 @@ export interface Hunt {
   /** or after so many seconds */ most?: number;
 }
 export type Deed = 'heel' | 'go' | 'stay' | 'scout' | 'track' | 'lure' | 'seize' | 'feed' | 'chase' | 'away';
+/** what is asked of one who lies there */ const LIES = ['Head', 'Spine2', 'Pelvis', 'L_Foot', 'R_Foot'] as const;
 const NOSE = 26,
   SEES = 48,
   LEAP = 3.1,
@@ -412,6 +414,8 @@ export class Gorgak {
       h = P.position,
       d = flat(p, h);
     if (this.pat) return;
+    this.crowd = P.vehicle ? [] : this.bodies();
+    if ((this.hv < 1 || (P as unknown as Hero).reach.grab) && this.giveRoom(dt)) return;
     B.low += ((P.crouching ? 0.85 : 0) - B.low) * (1 - exp(-4 * dt));
     if (this.stare) {
       /* he stops, looks at the man and growls low: that is the warning */ if (this.growlT > 0 && (this.growlT -= dt) <= 0) this.act('growl');
@@ -474,7 +478,7 @@ export class Gorgak {
     const l = flat(p, { x, z }),
       resting = fast < 0.4 && !this.veiled && (gun ? l < (B.speed < 0.1 && link.gun.ads < 0.3 ? 0.9 : 0.35) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
       on = (x - p.x) * sin(y) + (z - p.z) * cos(y);
-    if (resting) {
+    if (resting || /* somebody is in his place: he waits where he is */ (fast < 0.4 && !this.veiled && d < 6 && this.gap(this.crowd, x, z, B.yaw) < 0.45)) {
       this.rest(dt);
       return;
     }
@@ -495,6 +499,76 @@ export class Gorgak {
         if (this.nav.open(p.x, p.z, e.x, e.z, p.y)) this.errand = e;
       }
     }
+  }
+  /** He is on his way out from between people, and where to. */ private room: P2 | null = null;
+  private roomT = 0;
+  private crowd: { x: number; z: number; r: number }[] = [];
+  /** Where bodies are or will be in a moment, near him: a man in the hero's arms and the ground he is let down on, whoever lies there, a foe on his feet. */
+  private bodies(): { x: number; z: number; r: number }[] {
+    const p = this.position,
+      l: { x: number; z: number; r: number }[] = [],
+      held = (this.g.player as unknown as Hero).reach.grab?.q as unknown as Person | undefined,
+      foes = this.o.foes?.() ?? [];
+    if (held) for (const k of [0.2, -0.5, -1.2, -1.9]) l.push({ x: held.position.x + sin(held.yaw) * k, z: held.position.z + cos(held.yaw) * k, r: 0.65 });
+    for (const n of this.g.npcs.list as unknown as Person[]) {
+      if (n === held || n.gone || flat(n.position, p) > 5) continue;
+      if (!n.down) {
+        if (foes.includes(n)) l.push({ x: n.position.x, z: n.position.z, r: 0.45 });
+      } else if (n.rig)
+        for (const k of LIES) {
+          const q = n.rig.bone(k, a);
+          l.push({ x: q.x, z: q.z, r: 0.4 });
+        }
+    }
+    return l;
+  }
+  /** How far his body, nose to tail, is from the nearest of them; below 0 he touches one. */
+  private gap(l: { x: number; z: number; r: number }[], x: number, z: number, yaw: number) {
+    let m = 9;
+    for (const q of l) {
+      const k = max(-0.85, min(0.7, (q.x - x) * sin(yaw) + (q.z - z) * cos(yaw)));
+      m = min(m, hypot(q.x - x - sin(yaw) * k, q.z - z - cos(yaw) * k) - q.r);
+    }
+    return m;
+  }
+  /** Too near to one of them he goes a step or two away. True while he does. */
+  private giveRoom(dt: number) {
+    const B = this.body,
+      p = B.position,
+      h = this.g.player.position,
+      l = this.crowd,
+      gap = this.gap(l, p.x, p.z, B.yaw);
+    if (!l.length || gap > (this.room ? 0.4 : 0)) {
+      this.room = null;
+      return false;
+    }
+    if (!this.room || (this.roomT -= dt) < 0) {
+      this.roomT = 0.8;
+      let best = 1e9;
+      for (let i = 0; i < 16; i++) {
+        const w = (i / 16) * 2 * Math.PI;
+        for (const r of [1.4, 2.2, 3]) {
+          const x = p.x + sin(w) * r,
+            z = p.z + cos(w) * r,
+            free = this.gap(l, x, z, w);
+          if (free < 0.45 || flat(h, { x, z }) < 1 || !this.nav.open(p.x, p.z, x, z, p.y)) continue;
+          /* the shortest way that leads out, not through them, and rather one he already looks along */ const cost =
+            r +
+            2.5 * max(0, gap - this.gap(l, x - sin(w) * r * 0.5, z - cos(w) * r * 0.5, w)) +
+            0.4 * abs(turn(w - B.yaw)) +
+            0.3 * max(0, flat(h, { x, z }) - 2);
+          if (cost < best) {
+            best = cost;
+            this.room = { x, z };
+          }
+        }
+      }
+    }
+    if (!this.room) return false;
+    if (B.rest !== 'stand') B.rest = 'stand';
+    this.errand = null;
+    this.move(this.room.x, this.room.z, PACE.trot, 0.2);
+    return true;
   }
   /** He stands where the camera looks at the hero from: s, and that he has to leave. */ private veilT = 0;
   private veiled = false;
@@ -661,6 +735,7 @@ export class Gorgak {
     if (this.deed !== 'seize') {
       see(this.g.player.position, 0.75);
       for (const n of this.g.npcs.list) if (!n.down && abs(n.position.x - p.x) < 5 && abs(n.position.z - p.z) < 5) see(n.position, 0.7);
+      if (this.deed === 'heel') for (const q of this.crowd) see(q, q.r + 0.3);
     }
     this.wish += off;
   }

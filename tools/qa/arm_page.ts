@@ -11,6 +11,13 @@ import { Held, bare, type Eye } from '../../src/combat/arm';
 import type { GunId } from '../../src/combat/types';
 
 THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;';
+{ /* sewn cloth: the inside of a fold does not shade itself, as in core/engine.ts */
+  const C = THREE.ShaderChunk as unknown as Record<string, string>;
+  C.shadowmap_pars_fragment = 'varying vec3 vShadeN;\n' + C.shadowmap_pars_fragment.replace('uniform sampler2DShadow directionalShadowMap', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\nuniform sampler2DShadow directionalShadowMap'); C.shadowmap_pars_vertex = 'varying vec3 vShadeN;\n' + C.shadowmap_pars_vertex;
+  C.shadowmap_vertex = C.shadowmap_vertex.replace('vec4 shadowWorldPosition;', 'vec4 shadowWorldPosition; vShadeN = shadowWorldNormal;');
+  C.lights_fragment_begin = C.lights_fragment_begin.replace('vDirectionalShadowCoord[ i ]', 'vDirectionalShadowCoord[ i ] - ( defined_sewn && ! gl_FrontFacing ? directionalShadowMatrix[ i ] * vec4( normalize( vShadeN ) * 2.0 * directionalLightShadow.shadowNormalBias, 0.0 ) : vec4( 0.0 ) )');
+  C.common += '\n#ifdef SEWN\n#define defined_sewn true\n#else\n#define defined_sewn false\n#endif';
+}
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95; shadePass(r); document.body.append(r.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9bccb); const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 300);
 const sun = new THREE.DirectionalLight(0xfff0dc, 3.4); sun.position.set(-4, 7, -3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.1, far: 30 }); sun.shadow.normalBias = 0.01; scene.add(sun, sun.target, new THREE.HemisphereLight(0xbfd4ea, 0x8a7558, 1.1));
@@ -39,7 +46,7 @@ Object.assign(window, {
       if (shots.some((s) => s >= t && s < t + dt - 1e-9)) for (const s of see) {
         r.setSize(w, h); cam.aspect = w / h; cam.fov = s.fov ?? 30; H.set(P.x, s.look ?? 1.15, P.z); sun.target.position.copy(H); sun.position.set(P.x - 4, 7, P.z - 3); D.copy(A.dir).applyAxisAngle(THREE.Object3D.DEFAULT_UP, P.yaw);
         if (s.eye) { cam.position.copy(eye.p); rig.root.localToWorld(cam.position); cam.lookAt(H.copy(cam.position).add(D)); } else if (s.shoulder) { const [b, x] = s.shoulder; cam.position.set(P.x, (d.low ? 1.14 : 1.56), P.z).addScaledVector(D, -b).add(E.set(-Math.cos(yaw) * x, 0, Math.sin(yaw) * x)); cam.lookAt(H.copy(cam.position).add(D)); }
-        else { const a = (s.from ?? 0) + P.yaw; cam.position.set(P.x - Math.sin(a) * (s.dist ?? 3), s.up ?? 1.5, P.z - Math.cos(a) * (s.dist ?? 3)); cam.lookAt(H); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); r.render(scene, cam); pics.push(r.domElement.toDataURL('image/jpeg', 0.92));
+        else { const a = (s.from ?? 0) + P.yaw; cam.position.set(P.x - Math.sin(a) * (s.dist ?? 3), s.up ?? 1.5, P.z - Math.cos(a) * (s.dist ?? 3)); cam.lookAt(H); } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const L = (window as { __layers?: (draw: () => string) => string[] }).__layers, draw = (kind = 'image/jpeg') => { r.render(scene, cam); return r.domElement.toDataURL(kind, 0.92); }; if (L) pics.push(...L(() => draw('image/png'))); else pics.push(draw());
       }
     }
     return pics;
