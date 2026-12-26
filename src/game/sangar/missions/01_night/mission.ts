@@ -6,7 +6,8 @@ import { wolfKit } from '../../../team/wolf';
 import { samples } from '../../props';
 import { HINT, MISSION, WHY } from './words';
 import { wake, road, river } from './open';
-import { bazaar, gate } from './street';
+import { bazaar } from './street';
+import { gate } from './lane';
 import { door } from './door';
 const NIGHT: TaleMission = {
   id: 's01_night',
