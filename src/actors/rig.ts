@@ -10,6 +10,7 @@ import type { Steps } from './steps';
 import { Vital, type Mien } from './alive';
 import { jumper } from './knit';
 import type { Lease } from './keeper';
+import type { Limits } from './limits';
 import { live, mould } from './face';
 import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
@@ -163,6 +164,9 @@ export class Rig {
   private skip: Uint8Array;
   private bp = new THREE.Vector3();
   private bq = new THREE.Quaternion();
+  /** how the skeleton is turned to stand upright */ get upright() {
+    return this.bq;
+  }
   bs = 1;
   private mods: (THREE.Quaternion | undefined)[] = [];
   private over: Over[] = [];
@@ -204,6 +208,7 @@ export class Rig {
     return this.bowed > 0 && this.bend === this.bowed;
   }
   /** gives back what nobody steers any more: keeper.ts */ lease: Lease | null = null;
+  /** the last look at a finished pose: limits.ts */ limits: Limits | null = null;
   /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0;
   /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0];
   private hf: (HandFrame | null)[] = [null, null];
@@ -950,6 +955,7 @@ export class Rig {
     if (this.atEase) this.rests(dt, v);
     for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i);
     this.limp?.(dt);
+    this.limits?.check(real);
     if (!coarse && this.lod < 1) live(this, dt);
     mould(this);
     if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading);
@@ -1041,7 +1047,10 @@ export class Rig {
       const t = this.kick[i],
         s = i ? 'R' : 'L',
         on = t > 0 && t < 1;
-      this.mod(`${s}_Thigh` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.55, -0.95)) : qa.identity());
+      /* the thighs hang on Spine: they stay where they are when he bends, or his feet leave the ground behind him */ this.mod(
+        `${s}_Thigh` as KeyBone,
+        qa.setFromAxisAngle(X, (on ? swing(t, 0.55, -0.95) : 0) - this.bend * 0.45),
+      );
       this.mod(`${s}_Calf` as KeyBone, on ? qa.setFromAxisAngle(X, swing(t, 0.75, 0.1)) : qa.identity());
     }
     if (Math.abs(this.tilt) > 1e-4) {
@@ -1195,6 +1204,29 @@ export class Rig {
       mq[o + 3] = aw * bw - ax * bx - ay * by - az * bz;
     }
   }
+  /** The turn of each bone against its parent, read back from the finished pose. */
+  settled(i: number) {
+    const { mq, lq } = this;
+    for (const j of [i, ...this.kids[i]]) {
+      const p = this.def.bones[j].parent;
+      if (p >= 0)
+        qb.fromArray(mq, p * 4)
+          .invert()
+          .multiply(qa.fromArray(mq, j * 4))
+          .toArray(lq, j * 4);
+    }
+  }
+  /** Turns a bone of the finished pose with all that hangs on it, in model space. */
+  turn(k: KeyBone, by: THREE.Quaternion) {
+    const i = this.key[k];
+    if (i < 0) return;
+    this.settled(i);
+    qa.fromArray(this.mq, i * 4)
+      .premultiply(by)
+      .normalize()
+      .toArray(this.mq, i * 4);
+    this.refk(i, -1);
+  }
   /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation; what hangs on it (fingers, toes) is left to the caller: refk(c, -1). */
   /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0;
   /** the shoulders follow the handlebars, radians */ twist = 0;
@@ -1204,7 +1236,7 @@ export class Rig {
   private girdle = [new THREE.Quaternion(), new THREE.Quaternion()];
   private fresh = true;
   private lapse = 0;
-  private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0, out: THREE.Vector3 | null = null) {
+  solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0, out: THREE.Vector3 | null = null) {
     const { mp, mq, lq } = this;
     const A = sA.fromArray(mp, a * 3),
       Bm = sB.fromArray(mp, b * 3),

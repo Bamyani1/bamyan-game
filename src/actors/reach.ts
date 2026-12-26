@@ -565,6 +565,8 @@ export class Reach {
       r.handW[0] = r.handW[1] = 0;
       if (bike) this.astride(v, B, r, dt);
     }
+    /* his feet stay on the floor of the car, where he has put them */ if (!bike && !this.h.board && B.cabin?.())
+      for (let i = 0; i < 2; i++) if (r.footW[i] > 0.5) r.footW[i] = 1;
   }
   /** Hands round the grips, feet on the pedals or pegs. */
   reach = 0;

@@ -202,11 +202,7 @@ class Body {
     for (let i = 0; i < 2; i++) {
       const f = this.foot[i];
       if (!was) {
-        /* where it would stand without the bend */ const s = r.local('Spine', b);
-        r.local(i ? 'R_Foot' : 'L_Foot', f)
-          .sub(s)
-          .applyAxisAngle(X, -0.45 * r.bend)
-          .add(s);
+        r.local(i ? 'R_Foot' : 'L_Foot', f);
         /* he may have been in the middle of a step */ f.x = (i ? -1 : 1) * clamp(Math.abs(f.x), 0.08, 0.16);
         f.z = clamp(f.z, -0.14, 0.14);
         f.y = r.lib.ankle * r.bs + r.footY[i] * r.ikOn;

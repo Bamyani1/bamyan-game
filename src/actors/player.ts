@@ -21,6 +21,7 @@ import { clamp } from './view_math';
 import { surface } from './ground';
 import { Deeds } from './deeds';
 import { Lease } from './keeper';
+import { Limits, type Leave } from './limits';
 import { GRAV, HH, Over, R } from './over';
 import { Reach } from './reach';
 import { ruffle } from './look/ruffle';
@@ -270,9 +271,28 @@ export class Hero implements PlayerApi {
     );
     if (ok) this.who = who;
   }
+  /** What the last look at his pose lets him do now. */
+  private get leave(): Leave {
+    const now = this.deeds.now,
+      own = !now || now === 'strike' || now === 'dodge' || now === 'kneel',
+      foot = this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount;
+    return {
+      lean: own && foot && !this.posing ? 1.02 : 1.7,
+      walls: own && foot,
+      arms: own && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !this.over.hang,
+      stands: !now && foot && this.ground && !this.posing && !this.crouching && this.real < 0.1 && !this.hop && !this.over.hang,
+      clear: this.clear,
+      state: this.deeds.state,
+    };
+  }
+  private clear = (a: THREE.Vector3, b: THREE.Vector3) => {
+    const l = _v.copy(b).sub(a).length();
+    return this.g.physics.raycast(a, _v.divideScalar(l || 1), l, SOLID)?.dist ?? -1;
+  };
   /** Hands, feet and back that nobody steers go back by themselves. */
   private watch(r: Rig) {
     r.lease = new Lease(r, () => this.deeds.state);
+    r.limits = new Limits(r, () => this.leave);
   }
   private async swap(load: () => Promise<CharDef>, dress: (r: Rig) => void) {
     const old = this.rig,
