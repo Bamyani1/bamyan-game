@@ -249,6 +249,7 @@ export class Together {
   /** where he stays, and since when */ private at = { x: 1e9, z: 1e9 };
   still = 0;
   /** s that they have fought him in this place */ private shown = 0;
+  /** and s of it upright; ducking wins them back */ private stood = 0;
   /** s since anybody saw him */ unseen = 0;
   private wait = 0;
   /** how often somebody set out while he stayed */ private turns = 0;
@@ -283,7 +284,7 @@ export class Together {
     return !this.w.wall(up(m.s.position), up(this.me.position));
   }
   /** He stands there upright for so long that the next ones don't wait for their turn. */ get rooted() {
-    return this.way.bold > 1 && !this.me.crouching && this.shown > this.way.known + 4;
+    return this.way.bold > 1 && this.stood > this.way.known + 4;
   }
   /** Straight to where he hides, until they see each other. */
   private fetch(dt: number) {
@@ -319,18 +320,19 @@ export class Together {
       l = men.filter((m) => m.able && m.awake);
     if (Math.hypot(p.x - this.at.x, p.z - this.at.z) > SAME) {
       this.at = { x: p.x, z: p.z };
-      this.still = this.shown = this.turns = 0;
+      this.still = this.shown = this.stood = this.turns = 0;
       this.next();
     } else if (l.length) {
       this.still += dt;
       this.shown += dt;
+      this.stood = this.me.crouching ? Math.max(0, this.stood - 2 * dt) : this.stood + dt;
     }
     const [first, more] = this.way.range,
       open = this.w.fair.open(this.me as never),
       here = this.shown > this.way.known,
       [from, rise] = here ? [0.2, 1] : [first, 4],
       k = 1 + Math.round(Math.min(1, Math.max(0, open - from) / rise) * 4) * 0.25 * more,
-      /* upright in the open in a place they know: every rifle is on him */ bold = here && !this.me.crouching;
+      /* upright in the open in a place they know: every rifle is on him */ bold = this.stood > this.way.known;
     if (k !== this.k || bold !== this.bold) {
       this.k = k;
       this.bold = bold;
