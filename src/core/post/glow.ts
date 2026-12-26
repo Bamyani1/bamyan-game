@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { BloomEffect } from 'postprocessing';
-/** Picks out the bright parts while it halves the picture, with the same 13 looks and weights as the step it stands for. */
-const FIRST = /* glsl */ `uniform sampler2D from; uniform vec2 texel; uniform vec2 knee; varying vec2 v;
-vec3 at(float x, float y) { vec2 p = v + vec2(x, y) * texel; if (p != clamp(p, 0., 1.)) return vec3(0.); vec3 c = texture2D(from, p).rgb; return c * smoothstep(knee.x, knee.y, dot(c, vec3(.2126, .7152, .0722))); }
-void main() { gl_FragColor = vec4(.125 * (at(-1., 1.) + at(1., 1.) + at(-1., -1.) + at(1., -1.)) + .05556 * (at(-2., 2.) + at(0., 2.) + at(2., 2.) + at(-2., 0.) + at(0., 0.) + at(2., 0.) + at(-2., -2.) + at(0., -2.) + at(2., -2.)), 1.); }`;
+/** Picks out the bright parts of every pixel while it halves the picture. After the halving it would be too late: the glow around thin lamps would get weaker. */
+const FIRST = /* glsl */ `uniform sampler2D from; uniform vec2 size, knee; varying vec2 v; ivec2 p;
+vec3 at(int x, int y) { vec3 c = texelFetch(from, clamp(p + ivec2(x, y), ivec2(0), ivec2(size) - 1), 0).rgb; return c * smoothstep(knee.x, knee.y, dot(c, vec3(.2126, .7152, .0722))); }
+void main() { p = ivec2(floor(v * size - .5)); gl_FragColor = vec4(.25 * (at(0, 0) + at(1, 0) + at(0, 1) + at(1, 1)), 1.); }`;
+/** The softness that the first halving had, as four looks between the pixels: small lamps stay round and do not flicker. */
+const SOFT = /* glsl */ `uniform sampler2D from; uniform vec2 size; varying vec2 v;
+void main() { vec4 o = vec4(-.589, -.589, .589, .589) / size.xyxy; gl_FragColor = .25 * (texture2D(from, v + o.xy) + texture2D(from, v + o.zy) + texture2D(from, v + o.xw) + texture2D(from, v + o.zw)); }`;
 interface Mips {
   scene: THREE.Scene;
   camera: THREE.Camera;
@@ -14,23 +17,23 @@ interface Mips {
   upsamplingMipmaps: THREE.WebGLRenderTarget[];
 }
 type Step = THREE.Material & { inputBuffer: THREE.Texture; supportBuffer: THREE.Texture; setSize(w: number, h: number): void };
-/** Bloom without its own full-size picture of the bright parts, of which only half the size is ever used. */
-export class Glow extends BloomEffect {
-  private first = new THREE.ShaderMaterial({
+const make = (fragmentShader: string) =>
+  new THREE.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
-    uniforms: { from: { value: null }, texel: { value: new THREE.Vector2() }, knee: { value: new THREE.Vector2() } },
+    uniforms: { from: { value: null }, size: { value: new THREE.Vector2() }, knee: { value: new THREE.Vector2() } },
     vertexShader: 'varying vec2 v; void main(){ v = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1.); }',
-    fragmentShader: FIRST,
+    fragmentShader,
   });
+/** Bloom without its own full-size picture of the bright parts, of which only half the size is ever used. */
+export class Glow extends BloomEffect {
+  private first = make(FIRST);
+  private soft = make(SOFT);
   override update(r: THREE.WebGLRenderer, input: THREE.WebGLRenderTarget) {
     const m = (this as unknown as { mipmapBlurPass: Mips }).mipmapBlurPass,
-      u = this.first.uniforms,
       t = this.luminanceMaterial;
-    u.from.value = input.texture;
-    u.texel.value.set(1 / input.width, 1 / input.height);
-    u.knee.value.set(t.threshold, t.threshold + t.smoothing);
+    this.first.uniforms.knee.value.set(t.threshold, t.threshold + t.smoothing);
     const down = m.downsamplingMipmaps,
       up = m.upsamplingMipmaps;
     let from = input;
@@ -46,8 +49,15 @@ export class Glow extends BloomEffect {
       r.render(m.scene, m.camera);
       from = to;
     };
-    m.fullscreenMaterial = this.first;
-    draw(down[0]);
+    for (const [mat, to] of [
+      [this.first, up[0]],
+      [this.soft, down[0]],
+    ] as const) {
+      mat.uniforms.from.value = from.texture;
+      mat.uniforms.size.value.set(from.width, from.height);
+      m.fullscreenMaterial = mat;
+      draw(to);
+    }
     for (let i = 1; i < down.length; i++) step(down[i], m.downsamplingMaterial);
     for (let i = up.length - 1; i >= 0; i--) step(up[i], m.upsamplingMaterial, down[i]);
   }
@@ -58,5 +68,6 @@ export class Glow extends BloomEffect {
   override dispose() {
     super.dispose();
     this.first.dispose();
+    this.soft.dispose();
   }
 }
