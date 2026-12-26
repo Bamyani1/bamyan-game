@@ -199,8 +199,9 @@ def make(suit, pose, jacket):
     foot = np.array([0, lo + 0.05 * np.tan(lean) - 0.004, LOW])
     place = lambda p: np.c_[p[:, 0], foot[1] + p[:, 1] * c - p[:, 2] * s_ * 1.0, foot[2] + p[:, 2] * c + p[:, 1] * s_]
     spine = np.zeros(len(names))
-    spine[names.index("Spine2")] = 0.55
-    spine[names.index("Spine1")] = 0.45
+    spine[names.index("Spine2")] = 0.36  # it turns with the middle of the back, or its lower end stands off when he bends
+    spine[names.index("Spine1")] = 0.34
+    spine[names.index("Spine")] = 0.30
     done = {}
     for kind, x in parts:
         x.weights = np.repeat(spine[None], len(x.points), 0)
