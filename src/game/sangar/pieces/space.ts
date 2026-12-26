@@ -238,9 +238,10 @@ export interface Way {
   /** s in one place after which somebody sets out to reach him: at the earliest, at the latest */ stay: [number, number];
   /** s in their sight without a break after which they have found the range, and × what they then hit more */ range: [number, number];
   /** s in one place after which they know it: from then on they have the range as soon as he shows himself there */ known: number;
+  /** and × how much quicker and harder they hit whoever stands upright there */ bold: number;
 }
-export const HARD_WAY: Way = { stay: [9, 14], range: [4, 2.2], known: 5 },
-  KIND_WAY: Way = { stay: [14, 22], range: [6, 1.4], known: 14 },
+export const HARD_WAY: Way = { stay: [9, 14], range: [4, 2.2], known: 6, bold: 1.8 },
+  KIND_WAY: Way = { stay: [14, 22], range: [6, 1.4], known: 14, bold: 1 },
   /** s without anybody seeing him until one comes for him */ HIDDEN = 20;
 /** So far he may move and still be in the same place, m. */
 const SAME = 4;
@@ -253,13 +254,14 @@ export class Together {
   /** how often somebody set out while he stayed */ private turns = 0;
   private sent: Head | null = null;
   private k = 1;
+  private bold = false;
   /** who goes to him, and the way he asked for */ private led: { m: Head; t: number; ask: number; job: ReturnType<Stage['ground']['way']> | null } | null =
     null;
   private vain = 0;
   /** he found no way to him, twice */ onLost: (m: Head) => void = () => {};
   constructor(
     private w: Stage,
-    private me: { position: Spot3 },
+    private me: { position: Spot3; crouching?: boolean },
     private rules: Partial<Rules> & { hit?: number },
     private tries = 0,
     private way: Way = HARD_WAY,
@@ -322,11 +324,16 @@ export class Together {
     }
     const [first, more] = this.way.range,
       open = this.w.fair.open(this.me as never),
-      [from, rise] = this.shown > this.way.known ? [0.2, 1] : [first, 4],
-      k = 1 + Math.round(Math.min(1, Math.max(0, open - from) / rise) * 4) * 0.25 * more;
-    if (k !== this.k) {
+      here = this.shown > this.way.known,
+      [from, rise] = here ? [0.2, 1] : [first, 4],
+      k = 1 + Math.round(Math.min(1, Math.max(0, open - from) / rise) * 4) * 0.25 * more,
+      /* upright in the open in a place they know: every rifle is on him */ bold = here && !this.me.crouching;
+    if (k !== this.k || bold !== this.bold) {
       this.k = k;
-      this.w.set({ ...this.rules, hit: (this.rules.hit ?? 1) * k }, this.tries);
+      this.bold = bold;
+      const { react = 1, gap = 0.9, harm = 0.45, hit = 1 } = this.rules,
+        q = bold ? this.way.bold : 1;
+      this.w.set({ ...this.rules, hit: hit * k, react: react / q, gap: gap / q, harm: harm * q }, this.tries);
     }
     this.unseen = !l.length || l.some((m) => m.sees(this.me as never)) ? 0 : this.unseen + dt;
     if (this.led) return this.fetch(dt);

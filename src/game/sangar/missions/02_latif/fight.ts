@@ -34,7 +34,12 @@ type Look = ConstructorParameters<typeof Man>[1];
   /** what the gun truck bears: about three magazines, a third of that counts while it drives */ PLATES = 900,
   /** above this it was the gas bottle */ BLAST = 150,
   /** of a bullet at the man behind the gun; he has 150 */ TOUGH = 0.45,
-  /** the first two tries: they aim quicker and hit more often than elsewhere, for he has cover on every side */ FIRST = { ...HOT, react: 0.5, hit: 1.8, gap: 0.55, most: 3 },
+  /** the first two tries: they aim quicker and hit more often than elsewhere, for he has cover on every side */ FIRST = {
+    ...HOT,
+    react: 0.6,
+    hit: 1.55,
+    gap: 0.65,
+  },
   /** the lamps from the far end of the road to the crate, by their place in LAMPS */ ROW = [1, 0, 3, 2, 4, 5];
 /** The cover and the lamps of the post: they stand there all night. */
 function place(m: Run): Built {
