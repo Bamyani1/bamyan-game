@@ -271,6 +271,7 @@ async function visit(m: Run, s: Scene) {
   guest.to(1, () => room.root.localToWorld(cup.position.clone().setY(cup.position.y + 0.03)), 0.6);
   await m.wait(0.55);
   guest.keep(1, cup);
+  guest.straight();
   const mouth = guest.body(-0.035, 1.53, 0.16);
   guest.to(1, guest.body(-0.12, 1.25, 0.32), 0.6);
   await m.wait(0.5);

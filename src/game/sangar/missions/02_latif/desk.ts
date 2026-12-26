@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { Hero } from '../../../../actors/player';
+import { combat } from '../../../../combat';
 import { raise } from '../../../kit';
 import type { Run } from '../../../run';
 import { TONES } from '../../glow';
 import type { Night } from '../../night';
 import { flat, V } from '../../noise';
 import { handset } from '../../props';
+import { past } from './busy';
 import { chat, night } from './common';
 import { blink } from './lamp';
 import { ACT, AIM } from './scene_words';
@@ -126,6 +128,16 @@ export async function desk(m: Run): Promise<boolean> {
   let done = false;
   m.each(() => (signs.visibility = near() && !gone && !done ? 'hidden' : ''));
   m.after(() => (signs.visibility = ''), true);
+  /* past his shoulder and nearer: table, book and hands are in the picture, not his back */ const frame = (P.camera as unknown as { frame: { tight: number } })
+    .frame;
+  let close = false;
+  m.each((dt) => {
+    const on = near() && flat(P.position, table.position) < 1.7 && !gone && !done;
+    if (on && !close) past(m, table.position, 1.15, -0.42);
+    close = on || (close && near());
+    frame.tight += ((on ? 0.62 : 1) - frame.tight) * (1 - Math.exp(-3 * dt));
+  });
+  m.after(() => (frame.tight = 1));
   const found = fought ? null : m.until(() => n.squad.angry && !n.busy).then(() => true);
   found?.catch(() => {});
   for (k.desk ??= 0; k.desk < steps.length; k.desk++) {
@@ -172,6 +184,7 @@ async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gon
   ear.rotation.y = rest;
   ear.visible = false;
   n.busy = true;
+  past(m, at(), 1, -0.25);
   const own = P.limit,
     held = raise(g.player, handset());
   held.up();
@@ -187,6 +200,7 @@ async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gon
   m.after(stop);
   m.each(() => {
     if (!on) return;
+    /* nobody shoots at somebody who can't move */ combat(g).calm(0.3);
     P.limit = 0;
     P.peaceful = true;
     P.crouching = false;
