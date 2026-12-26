@@ -61,6 +61,7 @@ export class Hero implements PlayerApi {
   velocity = new THREE.Vector3();
   yaw = 0;
   health = 100;
+  /** wounds close by themselves; a mission can turn it off */ mends = true;
   maxHealth = 100;
   stamina = 100;
   state: PlayerApi['state'] = 'foot';
@@ -1367,7 +1368,7 @@ export class Hero implements PlayerApi {
       cam = this.camera;
     if (this.riding !== this.was) this.change();
     this.hurtT += dt;
-    if (this.hurtT > 6 && this.state !== 'dead' && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 3.2 * dt);
+    if (this.mends && this.hurtT > 6 && this.state !== 'dead' && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 3.2 * dt);
     this.comboT -= dt;
     if (this.comboT <= 0) this.combo = 0;
     if (this.hurtT > 3) this.hits = 0;
