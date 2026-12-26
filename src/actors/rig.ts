@@ -150,7 +150,7 @@ export class Rig {
   key = {} as Record<KeyBone, number>;
   /** model-space positions and rotations after the last pose */ mp: Float32Array;
   mq: Float32Array;
-  private lq: Float32Array;
+  readonly lq: Float32Array;
   private pose: Float32Array;
   private px = 0;
   private py = 0;

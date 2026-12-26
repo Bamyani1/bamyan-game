@@ -275,10 +275,13 @@ export class Hero implements PlayerApi {
   private get leave(): Leave {
     const now = this.deeds.now,
       own = !now || now === 'strike' || now === 'dodge' || now === 'kneel',
-      foot = this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount;
+      foot = this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount,
+      falls = (now === 'fall' || this.state === 'dead') && !this.limp && !this.aboard && !this.roped;
     return {
+      falls,
+      holds: !!this.reach.load && !this.reach.lift,
       lean: own && foot && !this.posing ? 1.02 : 1.7,
-      walls: own && foot,
+      walls: (own && foot) || falls,
       arms: own && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !this.over.hang,
       stands: !now && foot && this.ground && !this.posing && !this.crouching && this.real < 0.1 && !this.hop && !this.over.hang,
       clear: this.clear,

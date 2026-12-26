@@ -9,6 +9,8 @@ export interface Leave {
   /** his middle keeps clear of walls: then the rest of him has to as well */ walls: boolean;
   /** and his arms: not when they hold on to something */ arms: boolean;
   /** he stands on both feet */ stands: boolean;
+  /** he falls or lies: all of him keeps out of walls, as far as he has to slide for it */ falls: boolean;
+  /** he carries something in front of him: his hands keep out of walls too */ holds: boolean;
   /** how far it is from a to the first solid thing before b, metres; -1: nothing there */ clear(a: THREE.Vector3, b: THREE.Vector3): number;
   state: string;
 }
@@ -28,13 +30,80 @@ const V = () => new THREE.Vector3(),
 /** Radians: head against chest, chest against pelvis, hand against forearm. */
 const NECK = 78 * DEG,
   TWIST = 58 * DEG,
-  WRIST = 85 * DEG,
+  WRIST = 82 * DEG,
+  /** elbow and knee are shut this far at most: from there the flesh is in the way */ ELBOW = 148 * DEG,
+  KNEE = 155 * DEG,
   /** how thick he is there, metres */ THICK: [KeyBone, number][] = [
     ['Spine2', 0.12],
     ['L_Calf', 0.05],
     ['R_Calf', 0.05],
   ],
-  HEAD = 0.12;
+  HANDS: [KeyBone, number][] = [
+    ['L_Hand', 0.06],
+    ['R_Hand', 0.06],
+  ],
+  HOLDS = [...THICK, ...HANDS],
+  FALLS: [KeyBone, number][] = [['Head', 0.12], ['L_Forearm', 0.05], ['R_Forearm', 0.05], ...HOLDS],
+  HEAD = 0.12,
+  /** a limb that is somewhere else at once is led there in this time, seconds */ LEAD = 0.18,
+  LIMBS: KeyBone[][] = [
+    ['Spine1', 'Neck', 'Head'],
+    ['L_UpperArm', 'L_Forearm', 'L_Hand'],
+    ['R_UpperArm', 'R_Forearm', 'R_Hand'],
+    ['L_Thigh', 'L_Calf', 'L_Foot'],
+    ['R_Thigh', 'R_Calf', 'R_Foot'],
+  ];
+/** A limb of the pose before the limits: where it was one picture ago, and how far what is shown is still from what is asked. */
+class Limb {
+  private was: THREE.Vector3[] = [];
+  private shown: THREE.Quaternion[] = [];
+  private off: THREE.Quaternion[] = [];
+  private t = 0;
+  constructor(
+    private r: Rig,
+    readonly name: KeyBone,
+    private ids: number[],
+  ) {
+    for (let i = 0; i < ids.length; i++) (this.was.push(V()), this.shown.push(new THREE.Quaternion()), this.off.push(new THREE.Quaternion()));
+  }
+  /** Metres it jumped, 0: it did not. */
+  step(dt: number, fresh: boolean) {
+    const { r, ids, was, shown, off } = this,
+      B = r.def.bones,
+      hip = r.key.Pelvis * 3,
+      S = r.root.scale.y;
+    let far = 0;
+    for (let n = 0; n < ids.length; n++) {
+      a.fromArray(r.mp, ids[n] * 3).sub(b.fromArray(r.mp, hip));
+      far = Math.max(far, a.distanceTo(was[n]) * S);
+      was[n].copy(a);
+    }
+    const jump = !fresh && far > 0.14 + 5 * dt;
+    if (jump) this.t = LEAD;
+    else this.t = Math.max(0, this.t - dt);
+    const k = this.t / LEAD,
+      w = fix.on ? k * k * (3 - 2 * k) : 0;
+    if (w) r.settled(ids[0]);
+    for (let n = 0; n < ids.length; n++) {
+      const i = ids[n];
+      q.fromArray(r.mq, B[i].parent * 4)
+        .invert()
+        .multiply(q1.fromArray(r.mq, i * 4));
+      if (n && w) q.fromArray(r.lq, i * 4);
+      if (jump) off[n].copy(shown[n]).multiply(inv.copy(q).invert());
+      if (w) {
+        q.premultiply(q2.identity().slerp(off[n], w)).normalize();
+        q.toArray(r.lq, i * 4);
+        q1.fromArray(r.mq, B[i].parent * 4)
+          .multiply(q)
+          .toArray(r.mq, i * 4);
+        r.refk(i, -1);
+      }
+      shown[n].copy(q);
+    }
+    return jump ? far : 0;
+  }
+}
 export class Limits {
   /** the chest is raised this far, away from the wall `at` in the world */ private tilt = 0;
   private at = V();
@@ -44,11 +113,26 @@ export class Limits {
   private told = new Map<string, number>();
   private good: Float32Array;
   private ball = 0;
+  private limbs: Limb[];
+  private straight: THREE.Vector3[];
+  private fresh = true;
+  /** the hips, and how far what is shown is still from where they are asked to be */ private hip = {
+    p: V(),
+    q: new THREE.Quaternion(),
+    dp: V(),
+    dq: new THREE.Quaternion(),
+    t: 0,
+  };
   constructor(
     private r: Rig,
     private ask: () => Leave,
   ) {
     this.good = new Float32Array(r.mp.length + r.mq.length);
+    this.limbs = LIMBS.map((l) => l.map((k) => r.key[k]).filter((i) => i >= 0)).flatMap((l, i) => (l.length ? [new Limb(r, LIMBS[i][2], l)] : []));
+    /* the forearm goes on this way through a hand that is not bent */ this.straight = (['L_Hand', 'R_Hand'] as const).map((k) => {
+      const h = r.def.bones[r.key[k]];
+      return h ? h.pos.clone().normalize().applyQuaternion(q.copy(h.quat).invert()) : V();
+    });
     /* how much lower than the ankle the ball of the foot is when the sole lies flat */ const B = r.def.bones,
       at = (i: number, o: THREE.Vector3): THREE.Vector3 => {
         o.set(0, 0, 0);
@@ -70,6 +154,9 @@ export class Limits {
     const { r } = this,
       A = this.ask();
     this.whole(A);
+    this.hips(A, dt);
+    for (const l of this.limbs) this.say('jump', l.name, l.step(dt, this.fresh), A.state, dt);
+    this.fresh = false;
     this.joints(A, dt);
     this.walls(A, dt);
     this.feet(A, dt);
@@ -89,6 +176,33 @@ export class Limits {
     this.say('joint', 'nan', 1, A.state, 0);
     mp.set(this.good.subarray(0, n));
     mq.set(this.good.subarray(n));
+  }
+  /** The hips are led over a jump, and all of him with them. */
+  private hips(A: Leave, dt: number) {
+    const { mp, mq, key, root } = this.r,
+      H = this.hip,
+      i = key.Pelvis;
+    if (i < 0) return;
+    a.fromArray(mp, i * 3);
+    q.fromArray(mq, i * 4);
+    const far = a.distanceTo(H.p) * root.scale.y,
+      jump = !this.fresh && (far > 0.07 + 3 * dt || q.angleTo(H.q) > 0.35 + 8 * dt);
+    this.say('jump', 'Pelvis', jump ? Math.max(far, 0.01) : 0, A.state, dt);
+    const k = H.t / LEAD,
+      w = k * k * (3 - 2 * k);
+    if (jump) {
+      /* from what was shown one picture ago */ H.dp.multiplyScalar(w).add(H.p).sub(a);
+      H.dq.copy(q1.identity().slerp(H.dq, w).multiply(H.q).multiply(q2.copy(q).invert()));
+      H.t = LEAD;
+    } else H.t = Math.max(0, H.t - dt);
+    H.p.copy(a);
+    H.q.copy(q);
+    if (!H.t || !fix.on) return;
+    const x = H.t / LEAD,
+      u = x * x * (3 - 2 * x);
+    q.identity().slerp(H.dq, u);
+    for (let j = 0; j < mp.length; j += 3) b.fromArray(mp, j).sub(a).applyQuaternion(q).add(a).addScaledVector(H.dp, u).toArray(mp, j);
+    for (let j = 0; j < mq.length; j += 4) q1.fromArray(mq, j).premultiply(q).toArray(mq, j);
   }
   private joints(A: Leave, dt: number) {
     const { r } = this,
@@ -127,6 +241,10 @@ export class Limits {
       if (far > 0 && fix.on) r.turn('Spine1', q.setFromAxisAngle(UP, -Math.sign(t) * far));
     }
     this.nod(A, dt);
+    for (const s of ['L', 'R'] as const) {
+      this.hinge(`${s}_UpperArm`, `${s}_Forearm`, `${s}_Hand`, ELBOW, A, dt);
+      this.hinge(`${s}_Thigh`, `${s}_Calf`, `${s}_Foot`, KNEE, A, dt);
+    }
     this.wrist(0, A, dt);
     this.wrist(1, A, dt);
   }
@@ -152,6 +270,17 @@ export class Limits {
     r.turn('Neck', half);
     r.turn('Head', half);
   }
+  /** Elbow or knee, shut too far: it opens. */
+  private hinge(top: KeyBone, mid: KeyBone, end: KeyBone, most: number, A: Leave, dt: number) {
+    const { r } = this;
+    if (r.key[top] < 0 || r.key[end] < 0) return;
+    r.local(mid, c);
+    a.subVectors(c, r.local(top, a)).normalize();
+    b.subVectors(r.local(end, b), c).normalize();
+    const far = a.angleTo(b) - most;
+    this.say('joint', mid, far > 0.05 ? far : 0, A.state, dt);
+    if (far > 0 && fix.on) r.turn(mid, q.setFromAxisAngle(c.crossVectors(b, a).normalize(), far));
+  }
   /** The hand against the forearm: how it is bent, not how it is rolled, that lies in the forearm. */
   private wrist(i: number, A: Leave, dt: number) {
     const { r } = this,
@@ -162,9 +291,7 @@ export class Limits {
     a.fromArray(r.mp, h * 3)
       .sub(b.fromArray(r.mp, f * 3))
       .normalize();
-    r.palm(i, b)
-      .sub(c.fromArray(r.mp, h * 3))
-      .normalize();
+    b.copy(this.straight[i]).applyQuaternion(q.fromArray(r.mq, h * 4));
     const an = a.angleTo(b),
       far = an - WRIST;
     this.say('joint', `${s}_Hand`, far > 0.05 ? far : 0, A.state, dt);
@@ -187,6 +314,7 @@ export class Limits {
   /** Metres of `p` beyond the first wall, seen from the middle of his body at the same height; below 0: room that is left. `b` is then the way there. */
   private deep(A: Leave, p: THREE.Vector3, thick: number) {
     const P = this.r.root.position;
+    /* one who lies looks over what is low: the ground may rise behind him */ if (A.falls) p.y = Math.max(p.y, P.y + 0.45);
     mid.set(P.x, p.y, P.z);
     b.copy(p).sub(mid);
     const l = b.length();
@@ -215,7 +343,7 @@ export class Limits {
     if (!A.walls) return;
     this.out('Head', a);
     a.y += 0.07;
-    const in_ = this.deep(A, a, HEAD);
+    const in_ = A.falls ? -0.3 : this.deep(A, a, HEAD);
     if (in_ > 0 && !this.tilt) at.copy(b).setY(0).normalize();
     this.say('wall', 'head', in_ > 0.08 && !this.tilt ? in_ : 0, A.state, dt);
     if (fix.on) {
@@ -224,7 +352,7 @@ export class Limits {
     }
     /* chest and knees: all of him moves over */ let worst = -0.3;
     d.set(0, 0, 0);
-    for (const [k, thick] of THICK) {
+    for (const [k, thick] of A.falls ? FALLS : A.holds ? HOLDS : THICK) {
       this.out(k, a);
       const x = this.deep(A, a, thick);
       if (x > worst) {
@@ -237,11 +365,12 @@ export class Limits {
       const l = over.length();
       if (worst > 0) {
         c.copy(over).addScaledVector(d, -worst);
-        if (c.length() > 0.3) c.setLength(0.3);
+        const most = A.falls ? 1.4 : A.holds ? 0.45 : 0.3;
+        if (c.length() > most) c.setLength(most);
         over.lerp(c, up);
       } else if (l > 0) over.multiplyScalar(1 - Math.min(1, -worst / l) * back);
     }
-    for (let i = 0; i < 2; i++) this.arm(A, i, dt, up, back);
+    if (!A.falls) for (let i = 0; i < 2; i++) this.arm(A, i, dt, up, back);
   }
   /** An arm that ends in a wall is drawn back to its face. */
   private arm(A: Leave, i: number, dt: number, up: number, back: number) {
