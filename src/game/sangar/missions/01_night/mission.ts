@@ -12,6 +12,7 @@ const NIGHT: TaleMission = {
   id: 's01_night',
   ...MISSION,
   why: WHY,
+  quiet: true,
   at: 'home',
   hour: 0.35,
   traffic: 0,

@@ -1,10 +1,10 @@
-/** The robot of the first night: runs home to river, lies low when headlights come, sends the wolf, frees the old man, and creeps up at the gate. */
+/** The robot of the first night: gives the bread, runs home to river, lies low when headlights come, sends the wolf, frees the old man, and creeps up at the gate. */
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), night = (B) => B.run()?.data?.s01;
   const low = ({ g, tap }, on) => { if (g.player.crouching !== on) tap('KeyC', 0.7); };
   const label = (g) => g.interact.current?.label ?? '';
   Object.assign((window.__ch2 ??= {}), {
-    's01_night/wake': (t) => { const q = t.B.goal(); if (!q) return t.hold(); t.walk(q, 'wake'); },
+    's01_night/wake': (t) => { const q = t.B.goal(); if (/^Give/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } if (!q) return t.hold(); t.walk(q, 'wake' + Math.round(q.x)); },
     's01_night/road': (t) => {
       const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = B.goal(); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/trucks pass/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
     },

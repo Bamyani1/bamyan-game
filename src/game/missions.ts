@@ -448,7 +448,7 @@ class Missions implements MissionsApi {
         } else if (!again) this.whole = false;
         if (!again) {
           g.emit('mission:start', { id: m.id, title: m.title });
-          g.ui.banner(`${m.title}|${m.dari}`, m.why ?? m.sub, 'start');
+          if (!m.quiet) g.ui.banner(`${m.title}|${m.dari}`, m.why ?? m.sub, 'start');
         }
       });
       if (r.over) return;
