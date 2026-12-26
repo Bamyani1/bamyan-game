@@ -193,7 +193,6 @@ export const SOUNDS: Record<string, Sound> = {
     wolf_paws: s('wolf_paws', 0.6, 2.5, 1, 0.1),
   }),
   // Sangar: guns, wire and tin. A shot carries over half the valley
-  truck_gun: s('truck_gun', 1, 26, 9, 0.05),
   bolt: s('bolt', 0.7, 3, 7, 0.04),
   ricochet: s('ricochet', 0.8, 9, 6, 0.1),
   metal_hit: s('metal_hit', 0.9, 10, 8, 0.08),

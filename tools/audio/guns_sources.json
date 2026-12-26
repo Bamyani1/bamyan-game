@@ -15,14 +15,6 @@
   "item": "the-free-firearm-sound-effects-library-by-still-north-media",
   "file": "Raw Master Tracks.zip/Master Tracks/AK-47/C_19.wav"
  },
- "ff_C_20": {
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_20",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "licence": "CC0 1.0",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
-  "file": "Raw Master Tracks.zip/Master Tracks/AK-47/C_20.wav"
- },
  "ff_C_21": {
   "title": "The Free Firearm Sound Effects Library: AK-47, C_21",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -134,22 +126,6 @@
   "link": "https://archive.org/details/SSE_Library_GUNS",
   "item": "SSE_Library_GUNS",
   "file": "AUTOMATIC/GUNAuto_Bren machine gun with canyon echo_CS_USC.flac"
- },
- "mg_dull": {
-  "title": "GUNAuto_Machine gun fire; not close; dull",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "licence": "CC0 1.0",
-  "link": "https://archive.org/details/SSE_Library_GUNS",
-  "item": "SSE_Library_GUNS",
-  "file": "AUTOMATIC/GUNAuto_Machine gun fire; not close; dull_CS_USC.flac"
- },
- "mg_echo": {
-  "title": "GUNAuto_Machine gun bursts with echo",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "licence": "CC0 1.0",
-  "link": "https://archive.org/details/SSE_Library_GUNS",
-  "item": "SSE_Library_GUNS",
-  "file": "AUTOMATIC/GUNAuto_Machine gun bursts with echo_CS_USC.flac"
  },
  "rifle_reverb": {
   "title": "GUNRif_Distant rifle shot with long reverb",
@@ -288,5 +264,282 @@
   "licence": "CC0 1.0",
   "link": "https://freesound.org/s/370304/",
   "url": "https://cdn.freesound.org/previews/370/370304_5937039-hq.mp3"
+ },
+ "by_air": {
+  "title": "Bullet Fly By",
+  "author": "GO_s0unds123",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/730351/",
+  "url": "https://cdn.freesound.org/previews/730/730351_15855556-hq.mp3"
+ },
+ "by_whip": {
+  "title": "Bullet Crack.wav",
+  "author": "morganpurkis",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/386854/",
+  "url": "https://cdn.freesound.org/previews/386/386854_5937039-hq.mp3"
+ },
+ "by_real": {
+  "title": "Real Bullet Flyby Sound",
+  "author": "qubodup",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/855248/",
+  "url": "https://cdn.freesound.org/previews/855/855248_71257-hq.mp3"
+ },
+ "by_low": {
+  "title": "Whizzby",
+  "author": "Daleonfire",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/505238/",
+  "url": "https://cdn.freesound.org/previews/505/505238_150886-hq.mp3"
+ },
+ "by_long": {
+  "title": "BLLTBy_Bullet Fly By with Ricochet x 4",
+  "author": "harrisonlace",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/886465/",
+  "url": "https://cdn.freesound.org/previews/886/886465_9839964-hq.mp3"
+ },
+ "rico": {
+  "title": "Ricochet 2.wav",
+  "author": "morganpurkis",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/392975/",
+  "url": "https://cdn.freesound.org/previews/392/392975_5937039-hq.mp3"
+ },
+ "rico_22": {
+  "title": ".22 ricochet.mp3",
+  "author": "cedarstudios",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/148827/",
+  "url": "https://cdn.freesound.org/previews/148/148827_2676248-hq.mp3"
+ },
+ "hits": {
+  "title": "bullet impacts",
+  "author": "pushkin",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/144444/",
+  "url": "https://cdn.freesound.org/previews/144/144444_336074-hq.mp3"
+ },
+ "stones": {
+  "title": "Stone on Stone Hit",
+  "author": "xtra1",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/858891/",
+  "url": "https://cdn.freesound.org/previews/858/858891_18963922-hq.mp3"
+ },
+ "pebbles": {
+  "title": "Stone - Throwing pebbles",
+  "author": "Vrymaa",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/734669/",
+  "url": "https://cdn.freesound.org/previews/734/734669_13973196-hq.mp3"
+ },
+ "rubble": {
+  "title": "Foley_Impact_Stones_Strong_Debris_Stereo_DS.wav",
+  "author": "Nox_Sound",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/554148/",
+  "url": "https://cdn.freesound.org/previews/554/554148_9250976-hq.mp3"
+ },
+ "dirt": {
+  "title": "Sticks in dirt 2.wav",
+  "author": "worthahep88",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/319214/",
+  "url": "https://cdn.freesound.org/previews/319/319214_3443504-hq.mp3"
+ },
+ "knock_a": {
+  "title": "Single rock hitting wood.wav",
+  "author": "worthahep88",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/319226/",
+  "url": "https://cdn.freesound.org/previews/319/319226_3443504-hq.mp3"
+ },
+ "knock_b": {
+  "title": "Single Rock hitting wood 4.wav",
+  "author": "worthahep88",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/319227/",
+  "url": "https://cdn.freesound.org/previews/319/319227_3443504-hq.mp3"
+ },
+ "knock_c": {
+  "title": "Single Rock hitting wood 2.wav",
+  "author": "worthahep88",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/319228/",
+  "url": "https://cdn.freesound.org/previews/319/319228_3443504-hq.mp3"
+ },
+ "ply": {
+  "title": "WOODBrk_Layered Cracking Thin Plywood Board Splinters x 7",
+  "author": "harrisonlace",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/873248/",
+  "url": "https://cdn.freesound.org/previews/873/873248_9839964-hq.mp3"
+ },
+ "window": {
+  "title": "breaking_small_window.wav",
+  "author": "MikaF",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/163364/",
+  "url": "https://cdn.freesound.org/previews/163/163364_170404-hq.mp3"
+ },
+ "sheet_a": {
+  "title": "Steel_Sheet_Banging.wav",
+  "author": "mickyman5000",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/340495/",
+  "url": "https://cdn.freesound.org/previews/340/340495_4959511-hq.mp3"
+ },
+ "sheet_b": {
+  "title": "Metal Sheet Hit",
+  "author": "dmitryleeo",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/492177/",
+  "url": "https://cdn.freesound.org/previews/492/492177_10473513-hq.mp3"
+ },
+ "sheet_c": {
+  "title": "Metal Sheet Hit",
+  "author": "Stereo%20Surgeon",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/262516/",
+  "url": "https://cdn.freesound.org/previews/262/262516_2297168-hq.mp3"
+ },
+ "cases": {
+  "title": "Bouncing Shell Casings (Various Sizes)",
+  "author": "GryffDavid",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/318964/",
+  "url": "https://cdn.freesound.org/previews/318/318964_5421667-hq.mp3"
+ },
+ "in_water": {
+  "title": "BLLTImpt_Bullets hitting water",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "licence": "CC0 1.0",
+  "link": "https://archive.org/details/SSE_Library_BULLETS",
+  "item": "SSE_Library_BULLETS",
+  "file": "IMPACT/BLLTImpt_Bullets hitting water_CS_USC.flac"
+ },
+ "rico_rifle": {
+  "title": "BLLTRico_Rifle ricochets",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "licence": "CC0 1.0",
+  "link": "https://archive.org/details/SSE_Library_BULLETS",
+  "item": "SSE_Library_BULLETS",
+  "file": "RICOCHET/BLLTRico_Rifle ricochets_CS_USC.flac"
+ },
+ "on_metal": {
+  "title": "BLLTImpt_Shooting gallery; hitting metal targets",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "licence": "CC0 1.0",
+  "link": "https://archive.org/details/SSE_Library_BULLETS",
+  "item": "SSE_Library_BULLETS",
+  "file": "IMPACT/BLLTImpt_Shooting gallery; hitting metal targets_CS_USC.flac"
+ },
+ "whip": {
+  "title": "Real Steel Chain-whip  (Multiple cracks)",
+  "author": "modusmogulus",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/791469/",
+  "url": "https://cdn.freesound.org/previews/791/791469_15956618-hq.mp3"
+ },
+ "splash_a": {
+  "title": "Water splash",
+  "author": "nilbul",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/404829/",
+  "url": "https://cdn.freesound.org/previews/404/404829_262959-hq.mp3"
+ },
+ "splash_b": {
+  "title": "Rocks Thrown in Water",
+  "author": "Kraftaggregat",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/737644/",
+  "url": "https://cdn.freesound.org/previews/737/737644_9268998-hq.mp3"
+ },
+ "coat": {
+  "title": "Body_Hit_Coat_Against_Wall.wav",
+  "author": "jcdecha",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/235451/",
+  "url": "https://cdn.freesound.org/previews/235/235451_3843719-hq.mp3"
+ },
+ "boxing": {
+  "title": "BPS-BOXING-PUNCHES-Realistic-Various Body Hits.wav",
+  "author": "bspiller5",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/478155/",
+  "url": "https://cdn.freesound.org/previews/478/478155_2554042-hq.mp3"
+ },
+ "smack": {
+  "title": "Impact: Smack Body",
+  "author": "Sheyvan",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/540752/",
+  "url": "https://cdn.freesound.org/previews/540/540752_3248005-hq.mp3"
+ },
+ "leaves_a": {
+  "title": "foliage noise.WAV",
+  "author": "Eleisha01",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/687369/",
+  "url": "https://cdn.freesound.org/previews/687/687369_12698375-hq.mp3"
+ },
+ "leaves_b": {
+  "title": "shaking a tree with a stick",
+  "author": "Imp_sounds",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/840568/",
+  "url": "https://cdn.freesound.org/previews/840/840568_18292866-hq.mp3"
+ },
+ "barrel": {
+  "title": "METLImpt_Metal barrel being hit with wooden hammer;",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "licence": "CC0 1.0",
+  "link": "https://archive.org/details/SSE_Library_METAL",
+  "item": "SSE_Library_METAL",
+  "file": "IMPACT/METLImpt_Metal barrel being hit with wooden hammer;_CS_USC.flac"
+ },
+ "hammer": {
+  "title": "[ MPooman ] Hammer Sounds (SE463) (High Quality)",
+  "author": "MPooman",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/662889/",
+  "url": "https://cdn.freesound.org/previews/662/662889_14220990-hq.mp3"
+ },
+ "plate": {
+  "title": "FX_ALUMINUM_PLATE_SMALL_HITS.wav",
+  "author": "Olichite",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/238897/",
+  "url": "https://cdn.freesound.org/previews/238/238897_4024435-hq.mp3"
+ },
+ "steel": {
+  "title": "Anvil - Lokomo 125 kg - Hammer on 6mm steel 1 time short",
+  "author": "ldezem",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/386130/",
+  "url": "https://cdn.freesound.org/previews/386/386130_1655965-hq.mp3"
+ },
+ "steel_b": {
+  "title": "Metal Plate Hit 6",
+  "author": "loganzsound",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/784157/",
+  "url": "https://cdn.freesound.org/previews/784/784157_16682330-hq.mp3"
+ },
+ "leaves_c": {
+  "title": "treeshake.wav",
+  "author": "BranndyBottle",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/464693/",
+  "url": "https://cdn.freesound.org/previews/464/464693_7358035-hq.mp3"
+ },
+ "stalks": {
+  "title": "Plants or Straw hay - dried cereals",
+  "author": "Vrymaa",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/734643/",
+  "url": "https://cdn.freesound.org/previews/734/734643_13973196-hq.mp3"
  }
 }
