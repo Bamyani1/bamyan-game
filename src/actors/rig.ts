@@ -949,6 +949,7 @@ export class Rig {
     else this.was = null;
     const fours = !!T?.fours && sw > 0.5;
     if (!fours && (this.stance > 0 || this.slack > 0 || this.set > 0.001)) this.stand(dt, v);
+    if (this.slack > 0 && !fours) this.outside();
     if (!fours && (this.ikOn > 0.01 || this.squat > 0.002)) this.feet(dt);
     if (this.step > 0.01) this.brace();
     if (this.kneel > 0.001) this.genuflect(dt);
@@ -1667,6 +1668,22 @@ export class Rig {
       (this.fine ? this.give : this.lay)(`${n}_UpperArm`, qb.setFromAxisAngle(Z, 0.05 * a).multiply(qa.setFromAxisAngle(UP, 0.05 * a)));
       this.mod(`${n}_Forearm`, qa.setFromAxisAngle(UP, 0.24 * a));
       this.mod(`${n}_Hand`, qa.setFromAxisAngle(UP, 0.25 * a));
+    }
+  }
+  /** The shirt is wide: a hand that hangs nearer than this to the middle of him sinks into it, and he looks as if he had none. The arm hangs further out until it is free. */
+  private outside() {
+    let own = this.slack * (1 - this.carry);
+    for (const x of this.over) if (x.upper) own *= 1 - smooth(x.w);
+    for (let i = 0; i < 2; i++) {
+      const n = i ? 'R' : 'L',
+        out = i ? -1 : 1,
+        h = this.key[`${n}_Hand`];
+      if (h < 0) continue;
+      const hand = va.fromArray(this.mp, h * 3),
+        top = this.local(`${n}_UpperArm`, vb),
+        lack = 0.26 * this.bs - (hand.x - this.mp[this.hip * 3]) * out,
+        w = own * (1 - this.palms[i].w) * (1 - Math.min(1, this.handW[i])) * smooth((top.y - hand.y) / (0.35 * this.bs));
+      if (lack > 0 && w > 0.01) this.turn(`${n}_UpperArm`, qc.setFromAxisAngle(Z, Math.min(0.35, lack / top.distanceTo(hand)) * out * w));
     }
   }
   private slacken(dt: number, v: number, sw: number) {
