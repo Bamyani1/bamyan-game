@@ -284,7 +284,7 @@ export class List {
       const g = m.g;
       if (g.ui.blocking || !g.input.pressed('KeyT') || !this.fares().length) return;
       this.open = !this.open;
-      g.audio.play('sheet', { vol: 0.6 });
+      g.audio.play('paper', { vol: 0.6 });
       this.show();
     }, true);
     m.after(() => (m.g.ui as unknown as Panels).panel(null));

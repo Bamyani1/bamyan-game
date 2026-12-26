@@ -84,7 +84,8 @@ export const SOUNDS: Record<string, Sound> = {
   starter: s('starter', 0.8, 4, 6, 0.03),
   kick: s('kick', 0.8, 4, 6, 0.04),
   engine_off: s('engine_off', 0.7, 4, 5, 0.04),
-  hammer: s('hammer', 0.7, 9, 2, 0.03, 'amb'),
+  /** smiths at work, about three seconds */ hammer: s('hammer', 0.7, 9, 2, 0.03, 'amb'),
+  hammer_one: s('hammer_one', 0.7, 7, 4, 0.05),
   bird_lark: s('bird_lark', 0.5, 14, 1, 0.06, 'amb'),
   bird_sparrow: s('bird_sparrow', 0.45, 9, 1, 0.08, 'amb'),
   bird_magpie: s('bird_magpie', 0.45, 12, 1, 0.06, 'amb'),
@@ -124,7 +125,8 @@ export const SOUNDS: Record<string, Sound> = {
   van_close: s('van_close', 0.85, 6, 6, 0.03),
   clap: s('clap', 0.6, 4, 4, 0.05),
   snips: s('snips', 0.6, 4, 3, 0.05),
-  sheet: s('sheet', 0.65, 6, 3, 0.05),
+  /** sheet metal */ sheet: s('sheet', 0.65, 6, 3, 0.05),
+  paper: s('paper', 0.65, 3, 5, 0.05),
   pigeons_up: s('pigeons_up', 0.8, 7, 6, 0.04),
   // the outside: heard dull behind walls
   ...Object.fromEntries(
@@ -302,16 +304,16 @@ export const LIFE =
 /** What a mission of part one plays beyond the fights and things of all of them, fetched while it begins. A replay names those that are missing here. */
 export const EARLY: Record<string, string> = {
   s03_bread: 'whistle sheep owl',
-  s04_road: 'potatoes whistle hoof tyre_burst coins skid_asphalt skid_dirt',
+  s04_road: 'paper potatoes whistle hoof tyre_burst coins skid_asphalt skid_dirt',
   s05_cellars: 'spade break_open potatoes owl door_creak hammer rain_roof thunder',
-  s06_families: 'sheet sizzle string_snap hoof speaker_on speaker_off',
+  s06_families: 'paper sizzle string_snap hoof speaker_on speaker_off',
   s07_exchange: 'owl sewing door_creak sheet',
   s08_dust: 'snort saddle hoof horse school_bell gust dust_hiss',
   s09_cliff: 'school_bell',
   s10_hills: 'speaker_on speaker_off rooster gun_up',
   s12_evenings: 'potatoes hoof owl',
   s13_zuhak: 'hoof coins string_snap',
-  s14_screams: 'owl hammer sheet string_snap gun_long',
+  s14_screams: 'owl tin_blow paper string_snap gun_long',
 };
 /** Files a fight needs, fetched before it begins; in part one and the test fight nothing else, see Mixer.prepare. */
 export const FIGHT = [

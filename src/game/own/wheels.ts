@@ -928,7 +928,7 @@ export class Workshop extends Lot {
         price: serviceCost(r.look),
         run: () => {
           W.service(r);
-          this.g.audio.play('hammer', { pos: this.mid, vol: 0.5 });
+          this.g.audio.play('hammer_one', { pos: this.mid, vol: 0.5 });
           say(['Serviced', 'سرویس شد'], [`Good for ${SERVICE / 1000} km.`, `برای ${digits(SERVICE / 1000)} کیلومتر بس است.`]);
         },
       },
@@ -954,7 +954,7 @@ export class Workshop extends Lot {
           price: k.price(r.look),
           run: () => {
             W.add(r, k.id);
-            this.g.audio.play('hammer', { pos: this.mid });
+            this.g.audio.play('hammer_one', { pos: this.mid });
             say(k.t(r.look), k.note);
           },
         });
@@ -964,7 +964,7 @@ export class Workshop extends Lot {
   private fix(j: Job) {
     if (j.r) this.wheels.mend(j.r);
     else j.v?.repair();
-    this.g.audio.play('hammer', { pos: this.mid });
+    this.g.audio.play('hammer_one', { pos: this.mid });
     this.g.audio.play('ui_pay');
     this.L.done('workshop');
     this.L.friend(this.who, 1);

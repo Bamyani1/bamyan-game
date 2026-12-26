@@ -1124,7 +1124,7 @@ const M: TaleMission = {
           beat(m, END.list, { cam: face(te, -0.4) }),
           beat(m, END.brother, { cam: m.shot(lat, to(lat(), boss.position), { az: 0.4, d: 1.9, h: 1.6, look: 1.5, fov: 36 }) }),
           beat(m, END.north, { cam: m.shot(() => boss.position, to(boss.position, lat()), { az: 0.35, d: 2.2, h: 1.0, look: 0.8, fov: 38 }) }),
-          beat(m, END.receipt, { cam: face(mz, -0.3, 2.4), do: () => g.audio.play('sheet', { pos: mz.position }) }),
+          beat(m, END.receipt, { cam: face(mz, -0.3, 2.4), do: () => g.audio.play('paper', { pos: mz.position }) }),
           beat(m, END.judge, { cam: face(k, 0.3) }),
         ]);
         /* his telephone rings, and nobody answers Kabul */ let ring = 0,
