@@ -13,9 +13,12 @@ export const AIM = {
   down: p('Put the receiver down', 'He has hung up'),
   give: p(`Give ${MATE.name} the glasses back`, `They are his brother's`),
   hut: p('Go to the police post', `${TAKEN.name} must be in the hut`),
+  come: p(`Wait for ${MATE.name} and ${KAKA}`, 'They are running to the hut'),
+  call: p(`Let ${KAKA} answer the telephone`, 'Stay quiet, the caller must take him for a guard'),
+  talk: p(`Listen to ${KAKA}`, 'The caller believed him'),
   tell: p(`Give ${MATE.name} the page`, `It's about his brother`),
   gun: p(`Give ${KAKA} his rifle`, 'It is on your back'),
-} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'give' | 'hut' | 'tell' | 'gun', Goal>;
+} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'give' | 'hut' | 'come' | 'call' | 'talk' | 'tell' | 'gun', Goal>;
 export const ACT = {
   page: p('Read the book'),
   tear: p('Tear the page out'),
