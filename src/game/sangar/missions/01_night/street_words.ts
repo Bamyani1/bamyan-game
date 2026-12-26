@@ -3,9 +3,6 @@ import type { Said } from '../../../run';
 import { K, MATE, type Line } from '../../words';
 /** All that is spoken and shown in the burning bazaar, up to the mouth of the lane. */
 type Goal = [what: Pair, how: Pair, nudge?: Said];
-export const STREET_SAY = {
-  water: ['A shopkeeper', 'Water! Leave the carpets, bring water!', '', 3],
-} satisfies Record<string, Line>;
 export const KAKA = {
   help: [K, 'Arman! Over here!', '', 1.8],
   beam: [K, 'Not my back. The beam.', '', 2],
