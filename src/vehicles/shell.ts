@@ -5,7 +5,7 @@ import type { Model } from './model';
 /** The outline of a standing car as it is drawn, for the body of the hero alone, as world/faces.ts does it for houses. The solids in car.ts are simpler: bumpers, wheels and the rails of a truck stand out of them. Bulging pieces only, so that he slides round it. */
 const /** the outline is taken between these heights, metres */ LEVELS = [0.12, 0.5, 0.9, 1.35, 2.1],
   /** so far from the car it is there for him, metres */ NEAR = 1.6,
-  /** m/s: a rolling one takes him along instead */ SLOW = 0.1,
+  /** m/s: a rolling one takes him along instead, see shoved() in actors/shared.ts */ SLOW = 0.05,
   /** with his feet higher than this above its wheels he stands on it */ UP = 0.4;
 type P2 = [x: number, z: number];
 const made = new WeakMap<Model, Float32Array[]>();
@@ -74,7 +74,7 @@ export class Shells {
     }
   }
   private wants(c: Car, at: V3, more: number) {
-    if (c.gone || c.spec.bike || Math.abs(c.speed) > SLOW + more) return false;
+    if (c.gone || c.spec.bike || Math.abs(c.speed) > SLOW * (more ? 1 : 0.4)) return false;
     if (Math.hypot(c.position.x - at.x, c.position.z - at.z) > c.model.hl + NEAR + more || at.y > c.position.y + UP) return false;
     const q = c.body.rotation();
     return q.x * q.x + q.z * q.z < 0.05;

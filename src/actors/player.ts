@@ -10,7 +10,7 @@ import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
 import { CAST, type Who } from './cast';
 import { apparel, type Person } from './person';
 import { coats, Rig, character, dyed, type CharDef, type Limp } from './rig';
-import { carAt, chin, settle, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
+import { carAt, chin, settle, shared, shoved, standOff, strikeTime, velOf, type FighterNpc } from './shared';
 import { Steps, ease as spring, steps, turn } from './steps';
 import { Board, type Cabin, openDoor } from './board';
 import type { Closer } from '../fight/close';
@@ -194,8 +194,7 @@ export class Hero implements PlayerApi {
     k.enableSnapToGround(0.34);
     k.setMaxSlopeClimbAngle(0.87);
     k.setMinSlopeSlideAngle(0.92);
-    k.setApplyImpulsesToDynamicBodies(true);
-    k.setCharacterMass(75);
+    k.setApplyImpulsesToDynamicBodies(false); /* else he pushes with his whole weight 60 times a second, enough to shove a lorry */
     k.setSlideEnabled(true);
     shared.receive = (n, f, heavy) => this.receive(n, f, heavy);
     g.engine.canvas.addEventListener('mousedown', () => {
@@ -943,7 +942,10 @@ export class Hero implements PlayerApi {
     }
     if (this.pivot) {
       round = Math.max(round, 0.18);
-      /* nobody runs off backwards: his feet need the time of the turn, or they slide */ half = Math.max(half + 0.03, 0.125 + 0.1 * Math.min(1, (this.pivotBy - 1) / 1.5));
+      /* nobody runs off backwards: his feet need the time of the turn, or they slide */ half = Math.max(
+        half + 0.03,
+        0.125 + 0.1 * Math.min(1, (this.pivotBy - 1) / 1.5),
+      );
     }
     const new_ = Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4;
     if (new_) this.rig?.steps?.hurry();
@@ -1313,11 +1315,17 @@ export class Hero implements PlayerApi {
       this.body.setTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z }, false);
       this.g.physics.world.propagateModifiedBodyPositionsToColliders();
     }
-    this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE));
+    const car = this.col.isEnabled() ? shoved(this.g, this.p, R, dt, this.cars) : null,
+      pass = car ? this.past : undefined;
+    if (car) {
+      v.x += car.x;
+      v.z += car.z;
+    }
+    this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE), pass);
     let o = this.kcc.computedMovement();
     if (this.ground && o.x * v.x + o.z * v.z < (v.x * v.x + v.z * v.z) * 0.6) {
       /* the solver loses a step now and then on flat floors: once more without the push down (found by the train thread) */ v.y = 0;
-      this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE));
+      this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE), pass);
       o = this.kcc.computedMovement();
     }
     this.p.x += o.x;
@@ -1377,6 +1385,8 @@ export class Hero implements PlayerApi {
     this.velocity.set((this.p.x - px) / dt, (this.p.y - py) / dt, (this.p.z - pz) / dt);
     this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z });
   }
+  /** pieces of the cars that shove him now */ private cars = new Set<number>();
+  private past = (c: { handle: number }) => !this.cars.has(c.handle);
   /** people he touches now, and the side on which he goes round somebody right in front of him */ private by: FighterNpc[] = [];
   private round = 1;
   private skirt = 0;
