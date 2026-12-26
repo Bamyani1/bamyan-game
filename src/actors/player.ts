@@ -14,6 +14,7 @@ import { apparel, type Person } from './person';
 import { coats, Rig, character, dyed, SETTLE, type CharDef, type Limp } from './rig';
 import { carAt, chin, settle, shared, shoved, standOff, strikeTime, velOf, type FighterNpc } from './shared';
 import { Steps, ease as spring, steps, turn } from './steps';
+import { Sets } from './sets';
 import { Board, type Cabin, openDoor } from './board';
 import type { Closer } from '../fight/close';
 import { wool } from './winter';
@@ -208,7 +209,7 @@ export class Hero implements PlayerApi {
     const r = (this.rig = new Rig(def, lib, this.root));
     if (this.g.q.get('scarf') === 'up') wears([...r.full, ...r.low], { up: true }); /* over his nose, to look at it */
     if (st) {
-      r.steps = new Steps(st);
+      r.steps = new Sets(st);
       r.foresee = this.foresee;
     }
     this.watch(r);
@@ -2068,7 +2069,10 @@ export class Hero implements PlayerApi {
       /* with recorded steps the feet know the way themselves */ r.back = back;
       r.legYaw += (Math.max(-1.25, Math.min(1.25, ly * T)) - r.legYaw) * e(10);
       const f = Math.min(1, this.real / SPRINT);
-      r.roll += (Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T - r.roll) * e(7);
+      /* recorded steps lean by themselves; a round of steps was run straight on, so he leans into the bend as his speed asks for, up to 10 degrees in a run and 16 in a sprint */
+      const even = r.steps instanceof Sets && r.steps.straight && !this.mount,
+        most = 0.17 + 0.11 * Math.min(1, Math.max(0, this.real - 4) / 2);
+      r.roll += ((even ? -most * Math.tanh((this.real * this.yawV) / 9.81 / most) : Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T) - r.roll) * e(7);
       const acc = this.wish.m * this.gait - this.s;
       r.pitch +=
         ((this.skid.on || (this.down > 0 && this.ground && !this.limp)
@@ -2076,7 +2080,7 @@ export class Hero implements PlayerApi {
           : this.strafe || this.atk
             ? 0
             : (r.carry > 0.5 ? -0.05 : 0) /* against the weight in his arms */ +
-              T * Math.max(-0.09, Math.min(0.1, acc * 0.022)) +
+              (even ? 1 : T) * Math.max(-0.09, Math.min(0.1, acc * 0.022)) +
               Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) -
           r.pitch) *
         e(6);
