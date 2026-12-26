@@ -44,6 +44,10 @@ export class Glow {
     this.mesh.name = 'sangar-glow';
     this.mesh.matrixAutoUpdate = false;
   }
+  /** Where the player looks from. */
+  get eye() {
+    return this.g.camera.position;
+  }
   begin() {
     this.n = this.i = 0;
   }
@@ -83,44 +87,50 @@ export class Glow {
   /** A ring that lies on the ground, soft on the inner side. `y`: the height he stands at, for roofs and platforms. `soft`: without an edge on the outer side too. */
   ring(x: number, z: number, r: number, wide: number, t: Tone, k: number, y?: number, soft = false) {
     const N = Math.max(40, Math.min(72, Math.round(r * 7))),
-      W = this.g.world;
-    if (r < 0.05 || k <= 0.004 || this.full((N + 1) * 3, N * 4)) return;
+      W = this.g.world,
+      cut = soft
+        ? [
+            [-1, 0],
+            [-0.55, 0.16],
+            [-0.2, 0.6],
+            [0, 1],
+            [0.12, 0.5],
+            [0.32, 0],
+          ]
+        : [
+            [-1, 0],
+            [-0.18, 1],
+            [0, 0.25],
+          ],
+      M = cut.length;
+    if (r < 0.05 || k <= 0.004 || this.full((N + 1) * M, N * (M - 1) * 2)) return;
     const o = this.n,
       h = y === undefined ? null : y;
     for (let i = 0; i <= N; i++) {
       const a = (i / N) * Math.PI * 2,
         s = Math.sin(a),
         c = Math.cos(a);
-      for (const [q, b] of soft
-        ? [
-            [Math.max(0, r - wide), 0],
-            [r, 1],
-            [r + wide * 0.45, 0],
-          ]
-        : [
-            [Math.max(0, r - wide), 0],
-            [r - wide * 0.18, 1],
-            [r, 0.25],
-          ]) {
-        const X = x + s * q,
+      for (const [e, b] of cut) {
+        const q = Math.max(0, r + wide * e),
+          X = x + s * q,
           Z = z + c * q;
         this.v(X, (h !== null && h > W.heightAt(X, Z) + 0.5 ? h : W.heightAt(X, Z)) + UP, Z, t, k * b);
       }
     }
     for (let i = 0; i < N; i++)
-      for (let j = 0; j < 2; j++) {
-        const a = o + i * 3 + j;
-        this.tri(a, a + 1, a + 3);
-        this.tri(a + 1, a + 4, a + 3);
+      for (let j = 0; j < M - 1; j++) {
+        const a = o + i * M + j;
+        this.tri(a, a + 1, a + M);
+        this.tri(a + 1, a + M + 1, a + M);
       }
   }
-  /** How far his steps are heard: a hair line when he creeps, a clear line when he creeps fast, a broad band when he walks, broader still when he runs. */
+  /** How far his steps are heard: a narrow shine when he creeps, wider and fainter the louder he is. */
   steps(p: V3, r: number, t: Tone) {
     const at = (a: number, b: number) => Math.max(0, Math.min(1, (r - a) / (b - a))),
       fast = at(2.7, 3.2),
       walk = at(3.2, 6),
       run = at(6, 21);
-    this.ring(p.x, p.z, r, 0.14 + 0.4 * fast + 0.8 * walk + 1.1 * run, t, 0.17 - 0.03 * walk - 0.03 * run, p.y);
+    this.ring(p.x, p.z, r, 0.5 + 0.7 * fast + 0.8 * walk + 2 * run, t, 0.1 - 0.02 * fast - 0.01 * walk - 0.01 * run, p.y, true);
   }
   /** What lies in front of a lamp: a pool of light, soft all round. Without `lamp` a plain field, brightest along its edges. `stop`: how far each ray of the fan gets, from one side to the other. */
   field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number, lamp = false, stop?: ArrayLike<number>) {
@@ -201,6 +211,31 @@ export class Glow {
       this.v(p.x + this.right.x * c + this.up.x * s, p.y + this.right.y * c + this.up.y * s, p.z + this.right.z * c + this.up.z * s, t, 0);
     }
     for (let i = 0; i < N; i++) this.tri(o, o + 1 + i, o + 1 + ((i + 1) % N));
+  }
+  /** A lamp that faces the eye: a bright middle that dies away without an edge. */
+  lamp(p: V3, r: number, t: Tone, k: number) {
+    const N = 14;
+    if (k <= 0.004 || this.full(N * 3 + 1, N * 5)) return;
+    const e = this.g.camera.matrixWorld.elements,
+      o = this.v(p.x, p.y, p.z, t, k);
+    for (const [u, b] of [
+      [0.25, 0.42],
+      [0.55, 0.1],
+      [1, 0],
+    ])
+      for (let i = 0; i < N; i++) {
+        const c = Math.cos((i / N) * Math.PI * 2) * r * u,
+          s = Math.sin((i / N) * Math.PI * 2) * r * u;
+        this.v(p.x + e[0] * c + e[4] * s, p.y + e[1] * c + e[5] * s, p.z + e[2] * c + e[6] * s, t, k * b);
+      }
+    for (let i = 0; i < N; i++) {
+      const n = (i + 1) % N;
+      this.tri(o, o + 1 + i, o + 1 + n);
+      for (const q of [o + 1, o + 1 + N]) {
+        this.tri(q + i, q + N + i, q + n);
+        this.tri(q + n, q + N + i, q + N + n);
+      }
+    }
   }
   /** The light of a lamp on a wall: a soft round spot that lies flat on it. `n`: where the wall faces. */
   spot(p: V3, n: V3, r: number, t: Tone, k: number) {
