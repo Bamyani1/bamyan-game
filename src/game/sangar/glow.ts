@@ -78,8 +78,8 @@ export class Glow {
   private full(v: number, t: number) {
     return this.n + v > MOST || this.i + t * 3 > this.ix.length;
   }
-  /** A ring that lies on the ground, soft on the inner side. `y`: the height he stands at, for roofs and platforms. */
-  ring(x: number, z: number, r: number, wide: number, t: Tone, k: number, y?: number) {
+  /** A ring that lies on the ground, soft on the inner side. `y`: the height he stands at, for roofs and platforms. `soft`: without an edge on the outer side too. */
+  ring(x: number, z: number, r: number, wide: number, t: Tone, k: number, y?: number, soft = false) {
     const N = Math.max(40, Math.min(72, Math.round(r * 7))),
       W = this.g.world;
     if (r < 0.05 || k <= 0.004 || this.full((N + 1) * 3, N * 4)) return;
@@ -89,11 +89,17 @@ export class Glow {
       const a = (i / N) * Math.PI * 2,
         s = Math.sin(a),
         c = Math.cos(a);
-      for (const [q, b] of [
-        [Math.max(0, r - wide), 0],
-        [r - wide * 0.18, 1],
-        [r, 0.25],
-      ]) {
+      for (const [q, b] of soft
+        ? [
+            [Math.max(0, r - wide), 0],
+            [r, 1],
+            [r + wide * 0.45, 0],
+          ]
+        : [
+            [Math.max(0, r - wide), 0],
+            [r - wide * 0.18, 1],
+            [r, 0.25],
+          ]) {
         const X = x + s * q,
           Z = z + c * q;
         this.v(X, (h !== null && h > W.heightAt(X, Z) + 0.5 ? h : W.heightAt(X, Z)) + UP, Z, t, k * b);
