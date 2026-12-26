@@ -2,6 +2,7 @@
 // node tools/qa/watch.mjs s01_night [--step 3] [--until 4 | --secs 60] [--fps 5] [--jan 2.2] [--from 20] [--out out] [--size 1280x720] [--title] [--lane fists | round | bullets] [--beat]   needs a running game: URL_BASE, else port 5199
 //   f/00012.jpg   the screen; the number is the picture, log.json says at which second it was and what happened
 //   j/00012.jpg   with --jan: the same moment, seen from this many metres before him, a little to the side; the side changes every 6 s
+//   --until 4      the last step that is filmed
 //   --title       as he plays it: no test address, New game from the title.   --lane: how he takes the two men in the lane (bot.mjs), else the lamp first.   --beat: he is beaten once in every step
 //   log.json      for every picture: second, step, place, camera, words, goal, keys, black, control; and every sound with its second
 // The clock is moved by hand, 60 steps a second, so a slow computer shows the same film. On a free Mac: npm run cloud -- --mac <branch> "watch.mjs s01_night --jan 2.2"
@@ -176,7 +177,7 @@ function stage({ JAN, UNTIL, BEAT, LANE }) {
         toast: text('.b-toast, .b-card, .b-banner'),
         key: g.interact.current?.label ?? '',
         men: g.npcs.list.filter((q) => q.position.distanceTo(P.position) < 45).length,
-        over: R ? (R.step >= UNTIL ? 'until' : '') : B.ev.some((q) => q[0] === 'mission:pass') ? 'pass' : '',
+        over: R ? (R.step > UNTIL ? 'until' : '') : B.ev.some((q) => q[0] === 'mission:pass') ? 'pass' : '',
         lost: B.ev.filter((q) => q[0] === 'mission:fail').length,
         tele: B.auto?.tele.length ?? 0,
         err: B.auto?.err ?? '',
