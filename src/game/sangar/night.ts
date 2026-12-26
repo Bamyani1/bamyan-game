@@ -74,7 +74,7 @@ const ROUNDS: Way[] = [
   ],
   [
     { x: 185, z: -224 },
-    { x: 140, z: -219, wait: 4 },
+    { x: 145, z: -220, wait: 4 },
     /* halfway back he looks behind him */ { x: 163, z: -222.6, wait: 2.5, yaw: 1.4 },
   ],
   [
@@ -114,7 +114,7 @@ const DOORS: [number, number][] = [
   [170, -221],
 ];
 /** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute in all. */
-const ROAD: Partial<Rules> = { hunt: 18, miss: 6, most: 3, react: 0.6, giveUp: false },
+const ROAD: Partial<Rules> = { sight: 14, hunt: 18, miss: 6, most: 3, react: 0.6, giveUp: false },
   /** the longer he stays in their eyes the surer they are, from so many seconds of running on: whoever gets behind a wall at once is only grazed */ HEAT: [
     number,
     Partial<Rules>,
