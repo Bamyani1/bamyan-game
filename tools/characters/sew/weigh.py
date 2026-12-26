@@ -168,6 +168,9 @@ def main(poses_file, old_file, learned_file, fine, done, out):
     weights["trousers"] = round_leg(weights["trousers"], at["trousers"])
     z = np.load(f"{fine}/shirt.npz")
     weights["shirt"], back["shirt"] = follow(weights["shirt"], z, weights["vest"], at["vest"], np.load(f"{fine}/vest.npz"))
+    # where both skirts meet at the slit, the front one lies over the back one
+    edge = np.array(z["names"])[z["piece"]] == "back"
+    back["shirt"] = np.maximum(back["shirt"], 0.3 * edge * ease((np.abs(z["flat"][:, 0]) - 0.24) / 0.08) * ease((0.40 - z["flat"][:, 1]) / 0.06))
     back["trousers"] = 1.8 * ease((at["trousers"][:, 1] - 0.38) / 0.12)
     stand = dict(zip(names, poses["free"][0][:, :3, 3]))
     weights["shirt"] = round_arm(weights["shirt"], at["shirt"], z, stand)
@@ -311,12 +314,12 @@ def round_arm(w, x, shirt, joints):
 
 # How wide and how deep the clothes stay, by height: all layers alike, so that none comes through another.
 TRUNK = ([0.40, 0.75, 0.88, 1.00, 1.10, 1.20, 1.30, 1.40, 1.46], [0.90, 0.88, 0.89, 0.86, 0.88, 0.91, 0.95, 0.96, 1], [0.86, 0.84, 0.83, 0.83, 0.86, 0.89, 0.94, 0.98, 1])
-LEG = ([0.08, 0.14, 0.22, 0.32, 0.42, 0.50, 0.60, 0.72, 0.86], [0.92, 0.80, 0.70, 0.70, 0.74, 0.78, 0.84, 0.88, 0.89], [0.98, 0.96, 0.96, 0.96, 0.92, 0.86, 0.84, 0.84, 0.83])
-SLEEVE = ([0, 0.06, 0.14, 0.24, 0.30, 0.40, 0.52], [0.86, 0.80, 0.80, 0.76, 0.76, 0.80, 0.95])
+LEG = ([0.08, 0.13, 0.19, 0.32, 0.42, 0.50, 0.60, 0.72, 0.86], [0.92, 1.00, 1.10, 1.02, 0.98, 0.97, 1.00, 0.98, 0.90], [0.98, 1.04, 1.18, 1.18, 1.12, 1.04, 1.00, 0.94, 0.84])
+SLEEVE = ([0, 0.06, 0.14, 0.24, 0.30, 0.40, 0.46, 0.52], [1.02, 1.06, 1.08, 1.06, 1.08, 1.16, 1.12, 0.98])
 
 
 def slimmer(x, w, joints, legs):
-    """Takes the clothes in round his trunk, arms and (for trousers) legs, where he stands. w: how each point follows the bones."""
+    """Takes the clothes in round his trunk and lets the sleeves and trouser legs fall wide, where he stands. w: how each point follows the bones."""
     j = lambda n: joints["Bip01_" + n]
     share = lambda *n: w[:, [BONES.index(b) for b in n]].sum(1)
     line = lambda y, *n: np.stack([np.interp(y, *zip(*sorted((j(b)[1], j(b)[c]) for b in n))) for c in (0, 2)], 1)
