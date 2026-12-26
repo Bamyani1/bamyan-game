@@ -99,8 +99,8 @@ const ROUNDS: Way[] = [
 ];
 /** Two men at each of the far pickups: x, z, yaw. They talk and see nothing until somebody calls; when its cable is out they go home. */
 const PAIRS: [lamp: string, x: number, z: number, yaw: number][] = [
-  ['light2', 235.6, -265.2, 0.9],
-  ['light2', 236.7, -264.3, -2.2],
+  ['light2', 240.7, -265.6, 0.9],
+  ['light2', 241.8, -264.7, -2.2],
   ['light3', 288.2, -242.6, 0.9],
   ['light3', 289.3, -241.7, -2.2],
 ];
