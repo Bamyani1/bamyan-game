@@ -135,8 +135,10 @@ async function opens(m: Run, c: Cast) {
       far = flat(p, d);
     if (!comes && (now || time > LOOKS || (time > 9 && far < 7) || (time > 1 && (flat(p, en.position) < CLOSE || flat(p, a.position) < CLOSE || far > 17))))
       run();
-    return comes && flat(t.position, p) < 1.15;
+    return comes && flat(t.position, p) < 1.4;
   });
+  /* he stops and strikes; his brain would raise the butt again */ t.brain = null;
+  t.ts = 0;
   third.want = 0;
   await m.wait(0.07);
 }
@@ -178,7 +180,11 @@ async function struck(m: Run, c: Cast) {
   }
   /* out of the picture, on his other side */ const f = facing(P.position, d);
   night(m).dog.place(P.position.x + Math.sin(f) * 0.3 + Math.cos(f) * 2.7, P.position.z + Math.cos(f) * 0.3 - Math.sin(f) * 2.7, f);
-  /* a boot on the rifle */ soon(m, 0.9, () => {
+  /* a step back from who falls before his feet */ soon(m, 0.3, () => {
+    const l = facing(P.position, t.position);
+    void go(m, t, [{ x: P.position.x + Math.sin(l) * 1.9, z: P.position.z + Math.cos(l) * 1.9 }], 1.2).then(() => t.faceTo(P.position.clone()));
+  });
+  /* a boot on the rifle */ soon(m, 1.5, () => {
     const l = facing(P.position, d),
       q = (gun as { position: THREE_V } | null)?.position ?? { x: P.position.x + Math.sin(l + 1.1) * 1.3, z: P.position.z + Math.cos(l + 1.1) * 1.3 };
     void go(m, t, [q], 1.3).then(() => t.faceTo(P.position.clone()));
@@ -259,6 +265,7 @@ async function leave(m: Run, c: Cast) {
     [a, b] = c.men,
     t = c.third!.n;
   low.at = null;
+  low.sees = en;
   const bed = (q: Person, x: number, z: number) => {
     const o = V();
     q.brain = null;
@@ -286,7 +293,7 @@ async function leave(m: Run, c: Cast) {
   await m.wait(0.7);
   const said = m.say(...TAKE.key);
   let time = 0;
-  await m.until((dt) => (time += dt) > 7.5 || (inside > 1 && time > 4));
+  await m.until((dt) => (time += dt) > 6.5 || (inside > 1 && time > 4));
   await said;
   for (const [q, s] of [
     [qa, 1],
@@ -302,8 +309,10 @@ async function leave(m: Run, c: Cast) {
     chat(m, TAKE.wolf);
   };
   void D.chase(v, { shots, to: { x: -64.5, z: -158.5 }, most: 3 });
+  /* he can crawl while it drives off */ g.player.setControl(true);
   time = 0;
-  await m.until((dt) => (time += dt) > 5.5);
+  await m.until((dt) => (time += dt) > 5);
+  low.sees = null;
   /* it drives on out of the town by itself */ m.each(() => {
     if (flat(v.position, g.player.position) < 90 || m.cars.get('taken') !== v) return;
     dismiss(m, en, qa, a, b, t);
@@ -318,6 +327,5 @@ async function leave(m: Run, c: Cast) {
     v.remove();
   });
   night(m).busy = false;
-  g.player.setControl(true);
 }
 type THREE_V = ReturnType<typeof V>;
