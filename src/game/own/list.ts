@@ -95,19 +95,19 @@ export const hasCloth = (o: Own | undefined, slot: Slot, c: Cloth) => !c.price |
 /** Friends pay a little less: 2 % for each step of friendship, 10 % at most. */
 export const forFriend = (n: number, friend = 0) => Math.round((n * (1 - 0.02 * Math.max(0, Math.min(5, friend)))) / 5) * 5;
 /** The offers begin on the second day. One thing in the clothes shop costs a quarter less, a new one each day. */
-export function clothOffer(day: number): string {
+export function clothOffer(day: number, fit: (slot: Slot, c: Cloth) => unknown = () => true): string {
   if (day < 1) return '';
-  const l = CLOTHES.flatMap((c) => c.list.filter((q) => q.price).map((q) => `${c.slot}:${q.id}`));
+  const l = CLOTHES.flatMap((c) => c.list.filter((q) => q.price && fit(c.slot, q)).map((q) => `${c.slot}:${q.id}`));
   return l[Math.floor(lot(day, 'cloth') * l.length)];
 }
 /** Coats are cheap while nobody needs one. */
-export const clothPrice = (slot: Slot, c: Cloth, day: number, cold: number, friend: number) =>
-  forFriend(c.price * (clothOffer(day) === `${slot}:${c.id}` ? 0.75 : 1) * (slot === 'over' && c.price > 500 && cold < 0.1 && day > 0 ? 0.85 : 1), friend);
-/** How warm he is dressed, 0 to 1. */
-export const warmth = (w: Wear) =>
+export const clothPrice = (slot: Slot, c: Cloth, offer: boolean, day: number, cold: number, friend: number) =>
+  forFriend(c.price * (offer ? 0.75 : 1) * (slot === 'over' && c.price > 500 && cold < 0.1 && day > 0 ? 0.85 : 1), friend);
+/** How warm he is dressed, 0 to 1. `wool`: his own jacket is a wool one. */
+export const warmth = (w: Wear, wool = false) =>
   Math.min(
     1,
-    ({ none: 0, brown: 0.2, black: 0.2, coat: 0.65, chapan: 0.75 } as Record<string, number>)[w.over] +
+    (wool ? 0.7 : ({ none: 0, brown: 0.2, black: 0.2, coat: 0.65, chapan: 0.75 } as Record<string, number>)[w.over]) +
       (w.head === 'bare' ? 0 : 0.2) +
       (w.scarf === 'none' ? 0 : 0.1),
   );

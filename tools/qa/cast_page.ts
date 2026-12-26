@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { cam, g, lit, r, scene, sun, toSun } from './morning';
 import { Rig, character } from '../../src/actors/rig';
-import { scarfUp } from '../../src/actors/jan';
+import { SNOWY, dye, wears } from '../../src/actors/jan';
 import { CAST, type Look, type Who } from '../../src/actors/cast';
 import { apparel, variant } from '../../src/actors/person';
 import { ARMY, FOLK, type Being, type Folk, type Rank } from '../../src/actors/people';
@@ -12,7 +12,9 @@ const named = (o: string) => (CAST[o as Who] ?? FOLK[o as Folk] ?? ARMY[o.split(
 type One = string | (Look & { clip?: string; yaw?: number });
 let rigs: Rig[] = [];
 Object.assign(window, {
-  THREE, __rigs: () => rigs, __scarf: (on: boolean) => rigs.map((o) => scarfUp(o.full, on)),
+  THREE, __rigs: () => rigs, __scarf: (on: boolean) => rigs.map((o) => wears([...o.full, ...o.low], { up: on })),
+  /** The new Jan: other colours (jacket, trousers, shirt, scarf), snow on him, scarf up, backpack on. */
+  __jan: (o: { dye?: (number | undefined)[]; snow?: number; up?: boolean; pack?: boolean }) => { if (o.dye) dye(o.dye); if (o.snow !== undefined) SNOWY.value = o.snow; const { up, pack } = o; if (up !== undefined) rigs.forEach((r) => wears([...r.full, ...r.low], { up })); if (pack !== undefined) rigs.forEach((r) => wears([...r.full, ...r.low], { pack })); },
   async __line(list: One[], gap = 0.85) {
     for (const o of rigs) { scene.remove(o.root); o.dispose(); } rigs = [];
     for (const [i, o] of list.entries()) {

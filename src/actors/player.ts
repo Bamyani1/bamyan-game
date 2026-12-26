@@ -7,7 +7,8 @@ import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Knees, type Leaf } from './moves';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
-import { HURT, PACK, heroFile, scarfUp } from './jan';
+import { HURT, PACK, heroFile, wears } from './jan';
+import { JanDay } from './jan_day';
 import { CAST, type Who } from './cast';
 import { apparel, type Person } from './person';
 import { coats, Rig, character, dyed, type CharDef, type Limp } from './rig';
@@ -205,7 +206,7 @@ export class Hero implements PlayerApi {
   async init() {
     const [{ def, lib }, st] = await Promise.all([character(this.g, 'hero'), steps(this.g)]);
     const r = (this.rig = new Rig(def, lib, this.root));
-    if (this.g.q.get('scarf') === 'up') scarfUp(r.full, true); /* over his nose, to look at it */
+    if (this.g.q.get('scarf') === 'up') wears([...r.full, ...r.low], { up: true }); /* over his nose, to look at it */
     if (st) {
       r.steps = new Steps(st);
       r.foresee = this.foresee;
@@ -309,8 +310,12 @@ export class Hero implements PlayerApi {
     };
   }
   /** metres that what he wears on his back stands out behind his chest: it keeps out of walls too */ get pack() {
-    return this.who === 'jan' && heroFile(this.g.q) === 'jan' ? PACK : 0;
+    return this.day?.on ? PACK : 0;
   }
+  /** snow on him, his scarf and his backpack through the day */ private get day() {
+    return this.who === 'jan' && heroFile(this.g.q) === 'jan' ? (this.days ??= new JanDay()) : null;
+  }
+  private days: JanDay | null = null;
   /** the walls round him */ readonly room = new Room(
     () => this.g.physics,
     () => this.position,
@@ -1493,6 +1498,7 @@ export class Hero implements PlayerApi {
     if (this.comboT <= 0) this.combo = 0;
     if (this.hurtT > 3) this.hits = 0;
     this.marked(dt);
+    this.day?.step(dt, this);
     this.stun = Math.max(0, this.stun - dt);
     this.safe = Math.max(0, this.safe - dt);
     if (this.riding || this.limp?.step(dt)) return;

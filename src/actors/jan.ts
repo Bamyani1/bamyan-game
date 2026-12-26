@@ -7,6 +7,18 @@ export const isJan = (name: string) => /^jan_/.test(name);
 export const heroFile = (q?: URLSearchParams) => (q && q.get('hero') !== 'old' ? 'jan' : 'hero');
 /** How badly he has been hurt lately, 0 to 1: dust, then a grazed cheek, then a cut in his brow. The hero of the game sets it. */
 export const HURT = { value: 0 };
+/** Snow that lies on him, 0 to 1. */
+export const SNOWY = { value: 0 };
+/** 1: without his backpack */ const BARE = { value: 0 };
+/** Other colours of jacket, trousers, shirt and scarf: the colour, and how bright that cloth is in his pictures; 0 leaves it as it is. */
+export const DYES = { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) };
+const BRIGHT = [0.0223, 0.0211, 0.0094, 0.0730], GEAR = 5;
+/** Which piece a point belongs to is what its mark has behind the point, in twentieths: 1 to 4 as in DYES, 5 his backpack. */
+const worn = (w: number) => Math.round((w - Math.floor(w)) * 20);
+export function dye(c: (number | undefined)[]) {
+  const k = new THREE.Color();
+  c.forEach((h, i) => (h == null ? DYES.value[i].set(0, 0, 0, 0) : (k.set(h), DYES.value[i].set(k.r, k.g, k.b, BRIGHT[i]))));
+}
 /** metres that his backpack stands out behind his chest */ export const PACK = 0.33;
 /** The hair is cut out where its picture is this dense, */ const CORE = 0.45;
 /** and what is thinner there is drawn over it once more, half clear, by this material: soft ends without stairs. */ export const fringes = new WeakMap<THREE.Material, THREE.Material>();
@@ -69,14 +81,14 @@ const WOUND = /* glsl */ `
 
 /** `u` and the pieces of the program of everybody else come from dress() in look/shade.ts. `apart`: from the middle of the face to an eye, metres. */
 export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUniform>, phys: string, frag: string, far: boolean, apart = 0.0335, fringe = false) {
-  const hair = /_hair$/.test(m.name), D = (m.defines ??= {}) as Record<string, string>; if (hair) D.J_HAIR = ''; if (far) D.P_FAR = ''; else if (/_head$/.test(m.name)) { D.J_HEAD = ''; m.metalness = 0; }
+  const hair = /_hair$/.test(m.name), D = (m.defines ??= {}) as Record<string, string>; if (hair) D.J_HAIR = ''; if (far) D.P_FAR = ''; else if (/_head$/.test(m.name)) { D.J_HEAD = ''; m.metalness = 0; } else if (/_cloth$/.test(m.name)) { D.J_CLOTH = ''; m.metalness = 0; /* there the blue of the picture is the shade without his backpack */ }
   if (hair) { m.alphaTest = fringe ? 0.03 : CORE; m.roughness = 0.62; m.envMapIntensity = 0.5; } else m.normalScale.set(1, 1); /* baked for the frame that the program makes from the uv */
   if (hair && !far && !fringe) {
     const own = m.userData; m.userData = {}; const f = m.clone(); m.userData = own;
     f.transparent = true; f.depthWrite = false; (f.defines = { ...D }).J_FRINGE = CORE.toFixed(2); fringes.set(m, jan(f, u, phys, frag, far, apart, true));
   }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { pApart: { value: apart }, pHurt: HURT });
+    Object.assign(s.uniforms, u, { pApart: { value: apart }, pHurt: HURT, pSnowy: SNOWY, pBare: BARE, pDyes: DYES });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBd; varying vec4 vBd;\n#ifdef J_HAIR\nattribute vec4 aFlow; varying vec3 vFlow; varying float vShade;\n#endif').replace('#include <skinnormal_vertex>', /* glsl */`#include <skinnormal_vertex>
       vBd = aBd;
       #ifdef J_HAIR
@@ -87,7 +99,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         vFlow = normalMatrix * flow;
       #endif`).replace('#include <project_vertex>', /* glsl */`#include <project_vertex>
       if ( aBd.w > 3.5 && - mvPosition.z < 0.3 && length( mvPosition.xyz ) < 0.3 ) gl_Position = vec4( 0.0, 0.0, 9.0, 1.0 ); /* out of his own eyes he does not see them */`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, pHurt;\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, pHurt, pSnowy, pBare; uniform vec4 pDyes[ 4 ];\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       float weave = 0.0;
       #ifdef J_HAIR
@@ -99,6 +111,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         #endif
       #else
         pEyeK = step( 3.5, vBd.w ) * step( vBd.w, 4.5 ); pSkin = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ); weave = 1.0 - step( 0.5, vBd.w ) * step( vBd.w, 4.5 );${EYE}
+        { int part = int( fract( vBd.w + 0.02 ) * 20.0 ) - 1; if ( part >= 0 && part < 4 && pDyes[ part ].a > 0.0 ) diffuseColor.rgb = pDyes[ part ].rgb * min( 2.6, pow( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / pDyes[ part ].a, part == 3 ? 1.0 : 0.7 ) ); } /* cloth of the shop */
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.14 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.93, 0.825, 0.755 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 0.93, 0.94, 0.96 ), vec3( 0.56, 0.60, 0.65 ), smoothstep( 0.03, 0.2, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
         #ifdef J_HEAD
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( vec3( g ) * vec3( 0.78, 0.75, 0.74 ), diffuseColor.rgb, max( pEyeK, smoothstep( 0.014, 0.060, g ) ) ); } /* painted hair is black like the strips over it */
@@ -114,7 +127,11 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       #ifdef J_HAIR
         pOcc = mix( vShade, 0.6, 0.6 * pBlur );
       #elif defined( USE_ROUGHNESSMAP )
-        pOcc = mix( texelRoughness.r, 1.0, 0.3 * weave );
+        pOcc = texelRoughness.r;
+        #ifdef J_CLOTH
+        pOcc = mix( pOcc, texelRoughness.b, pBare );
+        #endif
+        pOcc = mix( pOcc, 1.0, 0.3 * weave );
       #endif`)
       .replace('#include <normal_fragment_begin>', /* glsl */`#include <normal_fragment_begin>
       pGeo = normal;
@@ -130,6 +147,16 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         normal = pBump( normal, - vViewPosition, b );
       }
       #endif`)
+      .replace('#include <lights_physical_fragment>', /* glsl */`
+      if ( pSnowy > 0.01 ) { /* snow lies on hair, shoulders and backpack, and sticks to the boots */
+        float up = dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ), n = texture2D( pMap, vBd.xz * 2.3 + vBd.y ).b, f = texture2D( pMap, vBd.xz * 9.0 + vBd.yx * vec2( 4.0, 3.0 ) ).b;
+        float lie = smoothstep( 0.95 - 0.75 * pSnowy, 1.25 - 0.55 * pSnowy, up + 0.8 * ( n - 0.5 ) + 0.9 * ( f - 0.5 ) ) * smoothstep( 0.3, 0.7, vBd.y ), foot = smoothstep( 0.22, 0.02, vBd.y + 0.2 * ( n - 0.5 ) ) * smoothstep( 0.46, 0.62, f );
+        #ifndef J_HAIR
+        lie *= 1.0 - max( pSkin, pEyeK ); foot *= 1.0 - max( pSkin, pEyeK );
+        #endif
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.70, 0.74, 0.80 ), min( 0.92, max( lie, 0.75 * foot ) * pSnowy * 1.5 ) );
+      }
+      #include <lights_physical_fragment>`)
       .replace('#include <opaque_fragment>', /* glsl */`${HAIR}
       #ifdef J_HEAD
         outgoingLight -= totalSpecular * 0.85 * ( 1.0 - smoothstep( 0.012, 0.035, diffuseColor.g ) ); /* brows and beard do not shine like skin */
@@ -173,34 +200,37 @@ export function marks(g: THREE.BufferGeometry, bind: Float32Array, hair: boolean
     for (let i = 0; i < c.count; i++) for (let k = 0; k < 4; k++) o[i * 4 + k] = Math.round(c.getComponent(i, k) * 255);
     g.setAttribute('aFlow', new THREE.BufferAttribute(o, 4, true));
   }
-  for (let i = 0; i < c.count; i++) bind[i * 4 + 3] = hair ? 0 : Math.round(c.getX(i) * 255);
+  for (let i = 0; i < c.count; i++) bind[i * 4 + 3] = hair ? 0 : Math.round(c.getX(i) * 255) + Math.round(c.getY(i) * 255) / 20;
   g.deleteAttribute('color_1');
-  if (!hair) scarf(g, bind);
+  if (!hair) sort(g, bind);
 }
-/** The upper roll of the scarf comes first in the list of triangles and the scarf over the nose last, so that a range of the list draws one of them and not the other. */
-function scarf(g: THREE.BufferGeometry, bind: Float32Array) {
+/** The list of triangles in four parts, of which not all are drawn at once: the upper roll of the scarf, the scarf over the nose, the backpack, and the rest. */
+type Parts = Record<'roll' | 'mask' | 'pack' | 'rest', number[]>;
+function sort(g: THREE.BufferGeometry, bind: Float32Array) {
   const ix = g.index;
   if (!ix) return;
-  const part: number[][] = [[], [], []];
+  const o: Parts = { roll: [], mask: [], pack: [], rest: [] };
   for (let i = 0; i < ix.count; i += 3) {
-    const k = bind[ix.getX(i) * 4 + 3];
-    part[k === ROLL ? 0 : k === MASK ? 2 : 1].push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
+    const k = bind[ix.getX(i) * 4 + 3], w = worn(k);
+    o[w === GEAR ? 'pack' : Math.floor(k) === ROLL ? 'roll' : Math.floor(k) === MASK ? 'mask' : 'rest'].push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
   }
-  if (!part[2].length) return;
-  const all = part.flat();
-  g.setIndex(new THREE.BufferAttribute(bind.length / 4 > 65535 ? new Uint32Array(all) : new Uint16Array(all), 1));
-  g.userData.scarf = [part[0].length, part[0].length + part[1].length, part[2].length];
-  g.setDrawRange(0, g.userData.scarf[1]);
+  if (!o.mask.length && !o.pack.length) return;
+  g.setIndex(new THREE.BufferAttribute(bind.length / 4 > 65535 ? new Uint32Array(ix.count) : new Uint16Array(ix.count), 1));
+  g.userData.parts = o;
+  lay(g);
 }
-/** Pulls the scarf over his nose or down to his neck. True when he has such a scarf. */
-export function scarfUp(meshes: THREE.Mesh[], on: boolean) {
-  let has = false;
-  for (const { geometry: g } of meshes) {
-    const s = g.userData.scarf as number[] | undefined;
-    if (!s) continue;
-    has = true;
-    if (on) g.setDrawRange(s[0], s[1] - s[0] + s[2]);
-    else g.setDrawRange(0, s[1]);
-  }
-  return has;
+function lay(g: THREE.BufferGeometry) {
+  const o = g.userData.parts as Parts, ix = g.index!, all = [...o.rest, ...(STATE.up ? o.mask : o.roll), ...(STATE.pack ? o.pack : [])];
+  ix.array.set(all);
+  ix.needsUpdate = true;
+  g.setDrawRange(0, all.length);
+}
+const STATE = { up: false, pack: true };
+/** The scarf over his nose or down to his neck, his backpack on or off. True when he has such things. */
+export function wears(meshes: THREE.Mesh[], o: Partial<typeof STATE>) {
+  Object.assign(STATE, o);
+  BARE.value = STATE.pack ? 0 : 1;
+  const L = new Set(meshes.map((m) => m.geometry).filter((g) => g.userData.parts));
+  L.forEach(lay);
+  return L.size > 0;
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../core/types';
 import { character, dyed, type CharDef, type MeshDef } from './rig';
-import { heroFile } from './jan';
+import { dye, heroFile } from './jan';
 /** What the hero wears: one thing for each part of the body, by the ids below. */
 export interface Wear {
   suit: string;
@@ -29,6 +29,26 @@ const HEAD: Record<string, { file: string; part: RegExp; dye?: number }> = {
 const SCARF: Record<string, number | undefined> = { check: undefined, wine: 0x9c4a44, green: 0x6f8a68, dark: 0x5c5e66 };
 /** The beige of his own clothes, for a body from another file. */
 const BEIGE = 0xcfc6a8;
+/** What the new Jan has: another colour for a piece of his own clothes and its name in the shop. Nothing else is cut for him yet, so the shop keeps the rest back. */
+const OWN: Record<Slot, Record<string, { name: string; trousers?: number; cloth?: number }>> = {
+  suit: {
+    beige: { name: 'Dark shirt, grey trousers' },
+    white: { name: 'White shirt, grey trousers', cloth: 0xb3ac9d },
+    blue: { name: 'Blue shirt, dark blue trousers', cloth: 0x4a5764, trousers: 0x202430 },
+    olive: { name: 'Olive shirt and trousers', cloth: 0x3d3e32, trousers: 0x2b2c25 },
+    grey: { name: 'Grey shirt, black trousers', cloth: 0x5f6062, trousers: 0x19191c },
+  },
+  over: { brown: { name: 'Brown wool jacket' }, black: { name: 'Black wool jacket', cloth: 0x1c1c20 } },
+  head: { bare: { name: 'No hat' } },
+  scarf: {
+    check: { name: 'Checked' },
+    wine: { name: 'Wine red', cloth: 0x55302d },
+    green: { name: 'Green', cloth: 0x3d4a40 },
+    dark: { name: 'Dark grey', cloth: 0x2d2e32 },
+  },
+};
+/** The name in the shop of what fits the hero of this game; undefined: it does not fit him. */
+export const fits = (q: URLSearchParams, slot: Slot, c: { id: string; name: string }) => (heroFile(q) === 'jan' ? OWN[slot][c.id]?.name : c.name);
 const nameOf = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name;
 /** His scarf is sewn to lie on his own waistcoat. The other coats have a thicker collar: at the nape it moves out over it. */
 function wider(m: MeshDef): MeshDef {
@@ -68,7 +88,7 @@ export function outfit(g: Game, w: Wear): Promise<CharDef> {
   let p = made.get(key);
   if (p) return p;
   p = (async () => {
-    if (heroFile(g.q) === 'jan') return (await character(g, 'hero')).def; /* the new Jan wears his own clothes: nothing of the wardrobe is cut for him yet */
+    if (heroFile(g.q) === 'jan') return (await character(g, 'hero')).def; 
     const [h, b, c] = await Promise.all([character(g, 'hero'), character(g, over.file), hat ? character(g, hat.file) : null]);
     const H = h.def,
       B = b.def,
@@ -96,6 +116,8 @@ export function outfit(g: Game, w: Wear): Promise<CharDef> {
 }
 /** The colours of an outfit on the materials of its parts. */
 export function colours(w: Wear) {
+  const mine = OWN.suit[w.suit];
+  dye([OWN.over[w.over]?.cloth, mine?.trousers, mine?.cloth, OWN.scarf[w.scarf]?.cloth]);
   const over = OVER[w.over] ?? OVER.brown,
     suit = SUIT[w.suit] ?? (over.own ? undefined : BEIGE),
     skin = over.own ? undefined : 0xf0e2d4;

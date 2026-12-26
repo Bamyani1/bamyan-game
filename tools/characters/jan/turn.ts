@@ -19,7 +19,7 @@ window.fetch = async (what, how) => {
 
 async function start() {
   const { cam, g, ground, lit, r, scene, sun, toSun } = await import('../../qa/morning');
-  const { Rig, character } = await import('../../../src/actors/rig'), { scarfUp } = await import('../../../src/actors/jan');
+  const { Rig, character } = await import('../../../src/actors/rig'), { wears } = await import('../../../src/actors/jan');
   type Man = InstanceType<typeof Rig>;
   const enter = async (name: string) => { const { def, lib } = await character(g, name), o = new Rig(def, lib); if (!o.full.length) throw new Error(`no ${name}`); lit(o.root); scene.add(o.root); return o; };
   const jan = await enter('jan');
@@ -52,7 +52,7 @@ async function start() {
   o.addEventListener('start', () => { view = '' as typeof view; views(); });
   press('move', Object.keys(MOVES), (n) => n === move, (n) => { move = n as typeof move; });
   press('more', ['Scarf up', 'Old hero', 'Chosen picture'], (n) => (n === 'Scarf up' ? up : n === 'Chosen picture' ? !$('pick').hidden : !!old?.root.visible), (n) => {
-    if (n === 'Scarf up') scarfUp(jan.full, (up = !up));
+    if (n === 'Scarf up') wears([...jan.full, ...jan.low], { up: (up = !up) });
     else if (n === 'Chosen picture') { const i = $('pick').querySelector('img')!; $('pick').hidden = !$('pick').hidden; i.addEventListener('load', frame, { once: true }); if (!i.src) i.src = './picked.jpg'; frame(); }
     else if (old) { scene.remove(old.root); old.dispose(); old = null; look((view = 'Body')); views(); }
     else { const b = $('old-hero'); b.textContent = 'Loading'; void enter('hero').then((m) => { old = m; b.setAttribute('aria-pressed', 'true'); look((view = 'Body')); views(); }).finally(() => { b.textContent = 'Old hero'; }); }

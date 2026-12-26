@@ -40,6 +40,9 @@ BUDGET = {
     'canvas': (3000, 'gear', 1, CLOTH, 520), 'base': (250, 'gear', 1, CLOTH, 60), 'webbing': (1500, 'gear', 1, CLOTH, 160), 'strap': (700, 'gear', 1, CLOTH, 140), 'zip': (300, 'gear', 1.2, HARD, 0), 'cream': (40, 'gear', 1.2, CLOTH, 0), 'plastic': (450, 'gear', 1, HARD, 0), 'steel': (220, 'gear', 1, HARD, 60), 'rope': (900, 'gear', 1, CLOTH, 120),
     'skin': (0, 'head', 1, SKIN, 900), 'cap': (0, '', 1, HARD, 500),
 }
+PACK = 'canvas base webbing strap zip cream plastic steel rope'.split()  # what comes off with his backpack
+"""The piece of clothing a key belongs to, for other colours in the shop: jacket, trousers, shirt, scarf, backpack. The same numbers as in jan.ts."""
+WORN = dict(wool=1, trousers=2, shirt=3, scarf=4, scarfroll=4, scarfup=4, fringe=4, **{k: 5 for k in PACK})
 SIZE = dict(head=2048, cloth=2048, gear=1024, far=1024)
 """Joints of the game and the parts of the face of MakeHuman that move with them (weights.default.json, CC0)."""
 FACE = {'MJaw': 'jaw', 'MBottomLip': 'oris01', 'MUpperLip': 'oris05', 'MMouth': ''}
@@ -156,7 +159,7 @@ def unseen(G, look, rays=22):
 
     def count(job):
         free = {k: np.zeros(len(G[k].P)) for k in G if k != 'eye'}; T, away = job
-        keys = [k for k in free if k != away]; P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
+        keys = [k for k in free if k not in away]; P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
         for k in keys:
             n = normals(P[k], G[k].F)
             for side in (1, -1):
@@ -164,7 +167,7 @@ def unseen(G, look, rays=22):
                     d = np.where((n @ d * side)[:, None] > 0, d, -d); on = np.abs((n * d).sum(1)) > .1
                     hit = s.run((P[k] + n * side * .0012).astype(np.float32)[on], d.astype(np.float32)[on], query='OCCLUDED'); free[k][np.where(on)[0][hit < 0]] += 1
         return free
-    free = [*side_by_side(count, [(T, w) for T in look.values() for w in ('scarfup', 'scarfroll')])]; free = {k: sum(f[k] for f in free) for k in free[0]}  # the scarf round the neck and over the nose
+    free = [*side_by_side(count, [(T, w) for T in look.values() for w in (['scarfup'], ['scarfroll'], ['scarfup', *PACK])])]; free = {k: sum(f[k] for f in free) for k in free[0]}  # the scarf round the neck and over the nose, and without the backpack
     for k in free:
         if k == 'skin': free[k][G[k].P[:, 2] > 1.49] = 9
         if k == 'trousers': free[k][(G[k].P[:, 2] > .33) & (G[k].P[:, 2] < .97)] = 9  # the legs are seen from all sides when he spreads them
@@ -224,7 +227,7 @@ mix = lambda T, uv: T[:, 0] * (1 - uv[:, :1] - uv[:, 1:]) + T[:, 1] * uv[:, :1] 
 
 
 class Baker:
-    def __init__(self, G, look, tex): self.G, self.look, self.tex, self.cache = G, look, tex, {}; self.near = {k: scene(m.P[m.F]) for k, m in G.items()}; self.all, self.up = (scene(np.concatenate([m.P[m.F] for k, m in G.items() if k != away])) for away in ('scarfup', 'scarfroll')); self.dirs = around(28, 5); self.trees = {}
+    def __init__(self, G, look, tex): self.G, self.look, self.tex, self.cache = G, look, tex, {}; self.near = {k: scene(m.P[m.F]) for k, m in G.items()}; self.all, self.up, self.bare = (scene(np.concatenate([m.P[m.F] for k, m in G.items() if k not in away])) for away in (['scarfup'], ['scarfroll'], ['scarfup', *PACK])); self.dirs = around(28, 5); self.trees = {}
     def picture(self, name, repeat, per):
         """A picture of cloth, made as coarse as it can be shown: `per` points of the target for one round of it."""
         n = max(8, int(2 ** np.ceil(np.log2(max(per, 8))))); k = (name, n)
@@ -244,7 +247,7 @@ class Baker:
             if key not in self.trees: self.trees[key] = (cKDTree(np.c_[m.P, m.N * .02]), np.zeros(len(m.P), int)); self.trees[key][1][m.F.ravel()] = np.repeat(np.arange(len(m.F)), 3)
             i = self.trees[key][0].query(np.c_[P[lost], N[lost] * .02])[1]; t = self.trees[key][1][i]; tri[lost] = t; c = (m.F[t] == i[:, None]).argmax(1); at[lost] = np.c_[c == 1, c == 2]
         return tri, at
-    def bake(self, low, key, uv, n, per_metre, shade=True):
+    def bake(self, low, key, uv, n, per_metre, shade=True, bare=False):
         """Colour, bumps, roughness, metal and shade of the triangles of one key in a picture of n x n: the places and their values."""
         m, s = self.G[key], self.look.get(key, dict(rough=.9)); tri, B = raster(uv.astype(np.float64), n); y, x = np.where(tri >= 0); t, b = tri[y, x], B[y, x]; b = np.clip(b, 0, 1); b /= np.maximum(b.sum(1, keepdims=True), 1)
         F = low.F[t]; P, N = mix(low.P[F], b), unit(mix(low.N[F], b)); f, h = self.find(key, P, N); H = m.F[f]; Nh = unit(mix(m.N[H], h)); Ph = mix(m.P[H], h); to = mix(m.uv[f], h) / s.get('size', 1); per = per_metre * s['size'] if 'size' in s else 4096
@@ -262,12 +265,15 @@ class Baker:
         if shade:  # every second point is enough; the rest is smoothed over
             Hn = unit(mix(m.N[H], h)); on = (x + y) % 2 == 0; O = (Ph + Hn * .0012).astype(np.float32)[on]; Hn = Hn[on]
 
-            def free(dirs):
+            def free(dirs, near=self.up if key == 'scarfup' else self.all):
                 got, all_ = np.zeros(len(O)), np.zeros(len(O))
-                for d in dirs: d = np.where((Hn @ d)[:, None] > 0, d, -d); w = (Hn * d).sum(1); got += w * ((self.up if key == 'scarfup' else self.all).run(O, d.astype(np.float32), np.full(len(O), .22, np.float32), query='OCCLUDED') < 0); all_ += w
+                for d in dirs: d = np.where((Hn @ d)[:, None] > 0, d, -d); w = (Hn * d).sum(1); got += w * (near.run(O, d.astype(np.float32), np.full(len(O), .22, np.float32), query='OCCLUDED') < 0); all_ += w
                 return got, all_
             got, all_ = (sum(q) for q in zip(*(side_by_side(free, np.array_split(self.dirs, 4)) if len(O) > 5e4 else [free(self.dirs)])))
-            occ = np.zeros((n, n), np.float32); w = np.zeros((n, n), np.float32); occ[y[on], x[on]] = got / np.maximum(all_, 1e-6); w[y[on], x[on]] = 1; r = 2.2; occ = cv2.GaussianBlur(occ, (0, 0), r) / np.maximum(cv2.GaussianBlur(w, (0, 0), r), 1e-4); occ = occ[y, x]
+
+            def smooth(v): o = np.zeros((n, n), np.float32); w = np.zeros((n, n), np.float32); o[y[on], x[on]] = v; w[y[on], x[on]] = 1; r = 2.2; return (cv2.GaussianBlur(o, (0, 0), r) / np.maximum(cv2.GaussianBlur(w, (0, 0), r), 1e-4))[y, x]
+            occ = smooth(got / np.maximum(all_, 1e-6))
+            if bare: got, all_ = (sum(q) for q in zip(*(side_by_side(lambda d: free(d, self.bare), np.array_split(self.dirs, 4)) if len(O) > 5e4 else [free(self.dirs, self.bare)]))); blue = np.maximum(smooth(got / np.maximum(all_, 1e-6)), occ)  # the shade without his backpack
             if key == 'trousers':  # the legs stand close together only here: what they shade of each other must not stay dark when he spreads them
                 near = lambda v, lo, hi: np.clip((v - lo) / (hi - lo), 0, 1); inside = near(-N[:, 0] * np.sign(P[:, 0]), -.35, .25) * near(P[:, 2], .30, .42) * near(.125 - np.abs(P[:, 0]), 0, .03); inside = np.maximum(inside, near(.05 - np.abs(P[:, 0]), 0, .03) * near(P[:, 2], .60, .70) * near(.93 - P[:, 2], 0, .06)); occ = np.maximum(occ, occ * (1 - inside) + inside * (.62 + .38 * occ))
         else: occ = np.ones(len(t))
@@ -336,11 +342,13 @@ def skeleton(eyes):
 byte = lambda x: np.round(np.clip(x, 0, 1) * 255).astype(np.uint8)
 
 
-def atlas(baker, parts, n, per):
-    """Bakes light meshes that share a layout. parts: key, mesh, uv of its corners."""
+def atlas(baker, parts, n, per, bare=False):
+    """Bakes light meshes that share a layout. parts: key, mesh, uv of its corners. bare: the last colour of the third picture holds the shade without his backpack."""
     c, nor, orm, on = np.zeros((n, n, 3), np.float32), np.zeros((n, n, 3), np.float32) + [0, 0, 1], np.zeros((n, n, 3), np.float32) + [1, .9, 0], np.zeros((n, n), bool)
     for key, m, uv in parts:
-        y, x, *v = baker.bake(m, key, uv, n, per); new = ~on[y, x]
+        y, x, *v = baker.bake(m, key, uv, n, per, bare=bare and key in ('wool', 'leather', 'shirt', 'trousers', 'scarf')); new = ~on[y, x]
+        if bare and key in WORN: said(key, 'is', v[0].mean(0).round(4), 'on average')
+        if bare and key not in ('wool', 'leather', 'shirt', 'trousers', 'scarf'): v[2][:, 2] = v[2][:, 0]
         for im, q in zip((c, nor, orm), v): im[y[new], x[new]] = q[new]
         on[y, x] = True
     return [byte(spread(im, on)) for im in (srgb(c), nor * .5 + .5, orm)]
@@ -362,15 +370,15 @@ def main():
         keys = [k for k in light if BUDGET[k][1] == sheet]; n = SIZE[sheet]
         if sheet == 'head': m = light['skin']; keyuv = m.F.ravel(); q = np.unique(np.c_[keyuv, np.round(m.uv.reshape(-1, 2) * 16384)].astype(np.int64), axis=0, return_index=True, return_inverse=True); i = q[1]; laid, per = [(keyuv[i], q[2].reshape(-1, 3), m.uv.reshape(-1, 2)[i])], n / .75
         else: laid, per = unwrap([(light[k], BUDGET[k][2]) for k in keys], n)
-        L, U, kind = [], [], []
-        for k, (v, F, uv) in zip(keys, laid): m = light[k]; q = Mesh(m.P[v], F, m.N[v], None, m.W[v]); L.append(q); U.append(uv); kind.append(np.full(len(v), BUDGET[k][3]))
-        im = atlas(baker, [(k, q, uv[q.F]) for k, q, uv in zip(keys, L, U)], n, per)
+        L, U, kind, worn = [], [], [], []
+        for k, (v, F, uv) in zip(keys, laid): m = light[k]; q = Mesh(m.P[v], F, m.N[v], None, m.W[v]); L.append(q); U.append(uv); kind.append(np.full(len(v), BUDGET[k][3])); worn.append(np.full(len(v), WORN.get(k, 0)))
+        im = atlas(baker, [(k, q, uv[q.F]) for k, q, uv in zip(keys, L, U)], n, per, sheet == 'cloth')
         if sheet == 'head': im[0] = np.array(Image.open(found('face_col.jpg')).convert('RGB').resize((n, n)))
         for q in L: q.uv = np.zeros((len(q.F), 3, 2))
         m = join(L); uv = np.concatenate(U); sheets[sheet] = (m, uv, np.concatenate(kind), im); said('baked', sheet)
         for q, name in zip(im, ('col', 'nor', 'orm')): Image.fromarray(q).save(f'{a.out}/raw/{sheet}_{name}.png')
         mat = f.material('jan_' + sheet, f.picture(im[0], 86), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True)))
-        z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z)))
+        z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z)))
     parts.append(strips(f, D['head'], low, look)); print('near', f.write(f'{a.out}/raw/jan.glb', 'jan', parts, rest), 'triangles'); far(sheets, G, D, rest, look)
 
 
@@ -397,9 +405,9 @@ def far(sheets, G, D, rest, look):
     """One mesh and one small picture for him far away; the hair is a cap over the skull."""
     H, look = {}, dict(look, cap=dict(c=0x15110f, rough=.8)); hair = np.concatenate([x.points for x in D['head']['hair'] if x.name != 'single']); c = np.array([0, .004, 1.655]); s = G['skin']; way = unit(s.P - c); tree = cKDTree(unit(hair - c)); d = np.linalg.norm(hair - c, axis=1); dist, i = tree.query(way, k=40); r = np.percentile(d[i], 70, axis=1); on = (dist[:, 12] < .12) & (r > np.linalg.norm(s.P - c, axis=1) - .004)
     q = Mesh(np.where(on[:, None], c + way * (r + .001)[:, None], s.P), s.F, None, s.uv, s.W, np.ones((len(s.P), 3))); H['cap'] = q.keep(on[q.F].all(1)); H.update(G); L = {k: thin(m, BUDGET[k][4]) for k, m in H.items() if BUDGET[k][4]}
-    n = SIZE['far']; laid, per = unwrap([(m, 1.6 if k == 'skin' else 1) for k, m in L.items()], n); M, U, kind = [], [], []; f, baker = File(), Baker(H, look, a.tex)
-    for (k, m), (v, F, uv) in zip(L.items(), laid): M.append(Mesh(m.P[v], F, m.N[v], np.zeros((len(F), 3, 2)), m.W[v])); U.append(uv); kind.append(np.full(len(v), BUDGET[k][3]))
-    im = atlas(baker, [(k, m, uv[m.F]) for k, m, uv in zip(L, M, U)], n, per); shade = im[2][:, :, :1] / 255.; mat = f.material('jan_far', f.picture(byte(im[0] / 255. * (.55 + .45 * shade)), 82), doubleSided=True); m = join(M); z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 3] = 255
+    n = SIZE['far']; laid, per = unwrap([(m, 1.6 if k == 'skin' else 1) for k, m in L.items()], n); M, U, kind, worn = [], [], [], []; f, baker = File(), Baker(H, look, a.tex)
+    for (k, m), (v, F, uv) in zip(L.items(), laid): M.append(Mesh(m.P[v], F, m.N[v], np.zeros((len(F), 3, 2)), m.W[v])); U.append(uv); kind.append(np.full(len(v), BUDGET[k][3])); worn.append(np.full(len(v), WORN.get(k, 0)))
+    im = atlas(baker, [(k, m, uv[m.F]) for k, m, uv in zip(L, M, U)], n, per); shade = im[2][:, :, :1] / 255.; mat = f.material('jan_far', f.picture(byte(im[0] / 255. * (.55 + .45 * shade)), 82), doubleSided=True); m = join(M); z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255
     print('far', f.write(f'{a.out}/raw/jan_lod1.glb', 'jan_lod1', [f.part(m, mat, np.concatenate(U), dict(COLOR_1=z))], rest), 'triangles'); said('done')
 
 

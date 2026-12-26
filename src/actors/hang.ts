@@ -80,8 +80,9 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
       si = g.attributes.skinIndex,
       sw = g.attributes.skinWeight,
       name = ([m.mat].flat()[0] as THREE.Material).name,
-      scarf = /_cowl/.test(name);
-    if (!bd || !si || /^(woman|w_|c_dress|girl|jan_)|_(head|hat|cap|opacity|hair|beard)/.test(name)) continue;
+      own = /^jan_/.test(name),
+      scarf = own || /_cowl/.test(name);
+    if (!bd || !si || /^(woman|w_|c_dress|girl)|_(head|hat|cap|opacity|hair|beard)|^jan_(?!cloth|far)/.test(name)) continue;
     const J = new Uint16Array(si.count * 4),
       W = new Float32Array(si.count * 4),
       split = /_(coat|chapan)$/.test(name),
@@ -104,10 +105,16 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         f = 0,
         low = 0;
       if (scarf) {
-        if (z < 0.05 || y > 1.42) continue;
-        k = step((1.42 - y) / 0.07);
+        const top = own ? 1.37 : 1.42;
+        if (z < 0.05 || y > top || (own && Math.round((bd.getW(i) % 1) * 20) !== 4)) continue;
+        k = step((top - y) / 0.07) * (own ? 0.85 : 1);
         a = b = ROUND.length + (x > 0 ? 0 : 1);
-        low = step((1.32 - y) / 0.1);
+        if (own) {
+          a = ROUND.length;
+          b = a + 1;
+          f = step(0.5 - x / 0.12); /* one cloth with a point in the middle, not two ends */
+        }
+        low = step((top - 0.1 - y) / 0.1);
       } else {
         if (bd.getW(i) !== cloth || y > 0.93 || Math.abs(x) > 0.36) continue;
         k = step((0.93 - y) / 0.1);
@@ -131,15 +138,15 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
       if (k <= 0) continue;
       any = true;
       const w = new Map<number, number>(),
-        own = [0, 1, 2, 3]
+        most = [0, 1, 2, 3]
           .map((c) => [J[i * 4 + c], W[i * 4 + c]])
           .sort((p, q) => q[1] - p[1])
           .slice(0, 2),
-        sum = own[0][1] + own[1][1] || 1,
+        sum = most[0][1] + most[1][1] || 1,
         add = (j: number, v: number) => {
           if (v > 0) w.set(j, (w.get(j) ?? 0) + v);
         };
-      for (const [j, v] of own) add(j, (v / sum) * (1 - k));
+      for (const [j, v] of most) add(j, (v / sum) * (1 - k));
       for (const [j, v] of [
         [a, 1 - f],
         [b, f],

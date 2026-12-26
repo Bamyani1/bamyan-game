@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DYES } from '../../actors/jan';
 import type { GunView } from './gun';
 /** Arms and gun have a lens of their own and lie in the front 2 % of the depth, in the same scene and the same drawing as everything else: so lamps light them like people, and no wall ever cuts into them. */
 const SLICE = 0.02,
@@ -12,6 +13,9 @@ const STEEL = `
  float top = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), pure = 1.0 - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)) / max(top, 1e-4);
  diffuseColor.rgb *= 1.0 - 0.62 * uTip.w * smoothstep(0.05, 0.2, top) * (1.0 - smoothstep(0.12, 0.3, pure)) * (1.0 - vTip);
  diffuseColor.g += uWood * smoothstep(0.55, 0.8, pure) * max(0.0, diffuseColor.r - diffuseColor.g);`;
+/** The lower third of the picture of his arms is the wool of the jacket, up to the leather of the cuff: it has the colour that he bought. */
+const WOOL = `
+ if (pDyes[0].a > 0.0 && vMapUv.y > 0.667 && vMapUv.x < 0.895) diffuseColor.rgb = pDyes[0].rgb * min(2.6, pow(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) / pDyes[0].a, 0.7));`;
 export class Layer {
   private u = {
     uLens: { value: new THREE.Vector4(1, 0, 0, 0) },
@@ -31,7 +35,7 @@ export class Layer {
   dress(m: THREE.MeshStandardMaterial, worn = false) {
     m.defines = { ...(m.defines ?? {}), SHADOW_SHIFT: '(uSpot - gSp)' };
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.u);
+      Object.assign(s.uniforms, this.u, { pDyes: DYES });
       s.vertexShader =
         'uniform vec4 uLens, uTip; varying float vTip;\n' +
         s.vertexShader.replace(
@@ -40,11 +44,11 @@ export class Layer {
             (worn ? '0.0;' : 'step(uTip.x, position.z) * step(abs(position.x), uTip.y) * smoothstep(uTip.z - 0.1, uTip.z + 0.1, position.y);'),
         );
       s.fragmentShader =
-        'uniform vec3 uSpot; uniform vec4 uTip; uniform float uWood; varying float vTip;\n' +
+        'uniform vec4 pDyes[4]; uniform vec3 uSpot; uniform vec4 uTip; uniform float uWood; varying float vTip;\n' +
         s.fragmentShader
           .replace(
             '#include <map_fragment>',
-            '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.68, 0.55), vTip);' + (worn ? '' : STEEL) + LIFT,
+            '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.68, 0.55), vTip);' + (worn ? WOOL : STEEL) + LIFT,
           )
           .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += lift + diffuseColor.rgb * 0.035 * vTip;');
     };
