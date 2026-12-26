@@ -51,6 +51,7 @@ interface Attack {
   HOP = 6.6;
 const _v = new THREE.Vector3(),
   _w = new THREE.Vector3(),
+  _slip = new THREE.Vector3(),
   _d = new THREE.Vector3(),
   DOWN = new THREE.Vector3(0, -1, 0);
 const approach = (a: number, b: number, d: number) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
@@ -270,6 +271,21 @@ export class Hero implements PlayerApi {
       },
     );
     if (ok) this.who = who;
+  }
+  private slip = new THREE.Vector3();
+  /** Only the rim of him rests on an edge, there is nothing under his middle: he slides off to the open side, unless he walks back. */
+  private slips(dt: number) {
+    const o = _slip.set(0, 0, 0),
+      ray = (x: number, z: number) => !this.g.physics.raycast(_w.set(this.p.x + x, this.p.y + 0.4, this.p.z + z), DOWN, 0.75, SOLID | G.PROP | G.VEHICLE);
+    if (this.state === 'foot' && !this.guide && !this.busy && !this.posing && !this.over.vault && !this.over.hang && !this.skid.on && ray(0, 0))
+      for (let i = 0; i < 8; i++) {
+        const x = Math.sin(i * 0.7854),
+          z = Math.cos(i * 0.7854);
+        if (ray(x * 0.26, z * 0.26)) o.set(o.x + x, 0, o.z + z);
+      }
+    const back = o.normalize().x * this.wish.x + o.z * this.wish.z;
+    o.multiplyScalar(back * this.wish.m > -0.1 ? 1.6 : 0);
+    this.slip.lerp(o, 1 - Math.exp(-9 * dt));
   }
   /** What the last look at his pose lets him do now. */
   private get leave(): Leave {
@@ -1250,6 +1266,8 @@ export class Hero implements PlayerApi {
         const run = Math.hypot(this.mx, this.mz);
         if (run > 0.1) fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6;
       }
+      if (!t) this.slips(dt);
+      else this.slip.set(0, 0, 0);
     }
     {
       /* the ground ends here: the edge of the map stops him like a wall */ const l = Math.hypot(this.mx, this.mz);
@@ -1257,6 +1275,7 @@ export class Hero implements PlayerApi {
         this.mx = this.mz = this.kx = this.kz = 0;
     }
     const v = _v.set((this.mx + this.kx) * dt, fall * dt, (this.mz + this.kz) * dt);
+    if (this.ground) v.addScaledVector(this.slip, dt);
     this.reach.room(v, dt);
     if (this.owe > 0.001) {
       /* a stair took him ahead of his pace: the next steps are shorter by that much */ const far = Math.hypot(v.x, v.z),
@@ -2007,7 +2026,9 @@ export class Hero implements PlayerApi {
               const a = g.physics.raycast(_v, DOWN, 1.25, SOLID);
               if (a && a.normal.y > 0.5 && a.point.y > y + 0.03) y = a.point.y;
             }
-            r.footY[i] = Math.max(-0.4, Math.min(0.4, y - this.root.position.y));
+            const at = y - this.root.position.y;
+            /* over an edge there is no ground for this foot: it stays beside the other one */ r.footY[i] =
+              at < -0.32 && this.real < 0.4 ? 0 : Math.max(-0.4, Math.min(0.4, at));
           } else {
             r.footY[i] = 0;
             r.footN[i].set(0, 1, 0);
