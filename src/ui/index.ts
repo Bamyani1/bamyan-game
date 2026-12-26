@@ -1061,6 +1061,7 @@ export class Hud implements UiApi {
     ];
     if (this.placeEl.classList.contains('on')) full.push([0, h - (this.keptLow - 3) * R, 2 * R + this.placeEl.offsetWidth, h - (this.keptLow - 6) * R]);
     if (this.toasts.childElementCount) full.push([w - 23.5 * R, 0, w, 2 * R + this.toasts.offsetHeight]);
+    /* what lies on the ground in front of him has its sign before him, not over his head */ let him: Box | null = null;
     if (!P.vehicle && P.state === 'foot') {
       const y = (up: number) => {
           v.copy(P.position);
@@ -1071,7 +1072,7 @@ export class Hud implements UiApi {
         a = y(P.crouching ? 1.6 : 1.85),
         b = y(0),
         x = (v.x * 0.5 + 0.5) * w;
-      if (v.z < 1 && b > a) full.push([x - (b - a) * 0.2, a, x + (b - a) * 0.2, b]);
+      if (v.z < 1 && b > a) full.push((him = [x - (b - a) * 0.2, a, x + (b - a) * 0.2, b]));
     }
     for (const m of [...this.marks.values()].filter((q) => !q.el.hidden).sort((a, b) => rank(a) - rank(b) || a.far! - b.far!)) {
       const sx = m.sx!,
@@ -1084,7 +1085,7 @@ export class Hud implements UiApi {
             t = up ? y - H + 0.85 * R : y - 0.85 * R;
           return [x, t, x + W, t + H];
         },
-        hits = (b: Box) => full.filter((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+        hits = (b: Box) => full.filter((q) => !(m.small && q === him) && b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
       const tries: (() => [number, boolean, boolean] | null)[] = [
         () => [m.sy!, !!m.up, false],
         () => [m.sy!, !m.up, false],

@@ -305,7 +305,7 @@ export class Night {
     for (const q of this.glints)
       if (q.on()) {
         const k = Math.max(0, Math.sin(g.time * 2.4)) ** 6;
-        l.flash(q.p, 0.05 + 0.13 * k, TONES.lamp, 0.35 + 1.5 * k, 4);
+        l.flash(q.p, 0.08 + 0.3 * k, TONES.lamp, 0.4 + 1.8 * k, 4);
       }
     this.eyes.draw(l);
     l.end();
@@ -354,12 +354,14 @@ export async function begin(m: Run, dark = true) {
 export function show(m: Run, p: V3) {
   const g = m.g,
     P = g.player;
+  const off = () => wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw);
+  /* he sees it already */ if (Math.abs(off()) < 0.5) return;
   let t = 0;
   m.each((dt) => {
     if (t > 1.6) return;
     t += dt;
     if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2) t = 9;
-    else P.camera.yaw += wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw) * (1 - Math.exp(-4 * dt));
+    else P.camera.yaw += off() * (1 - Math.exp(-4 * dt));
   });
 }
 /** A cut to another place, a little later. */

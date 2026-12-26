@@ -31,7 +31,8 @@ export const TIMES: Record<How, [number, number]> = {
   /** with both hands: so long they hold it together, then he comes up with it; when he gets his own, 0..1 of that; so much longer the view takes into his eyes, seconds */ HOLD = 0.35,
   RISE = 0.7,
   OWN = 0.8,
-  SLOW = 0.3;
+  SLOW = 0.3,
+  /** m/s he may walk while he comes up with it */ CALM = 1.5;
 /** how far he goes for it; how near he stands to it, metres */ const WALK = 1.6,
   NEAR = [0.36, 0.6],
   FAR = WALK + NEAR[1] + 0.2,
@@ -547,7 +548,7 @@ class Grasp {
   private held = new Map<V3, V3>();
   private hit(r: Rig) {
     this.touched = true;
-    this.loose();
+    /* with both hands on it he stays until it is his */ if (!this.me.on2) this.loose();
     const o = this.o.thing,
       w = this.who;
     if (o && !(this.o.how === 'press' || this.o.how === 'turn')) {
@@ -601,7 +602,11 @@ class Grasp {
       if (!t || !K.from) K.from = { p: R.worldToLocal(o.position.clone()), q: o.quaternion.clone().premultiply(q2.copy(R.quaternion).invert()) };
       at.p.lerpVectors(K.from.p, CHEST.p, k);
       at.q.slerpQuaternions(K.from.q, CHEST.q, k);
-      if (t) this.lay();
+      if (t) {
+        this.lay();
+        if (this.guide) this.loose();
+        if (B.hero) B.hero.limit = CALM;
+      }
       this.along(o, k);
       return this.passed();
     }
@@ -713,7 +718,7 @@ class Grasp {
     const w = this.who;
     if (isHero(w)) {
       if (w.guide === this.guide) w.guide = null;
-      if (this.run) w.limit = this.limit;
+      if (this.run || this.me.on2) w.limit = this.limit;
     }
     this.guide = null;
   }

@@ -38,7 +38,7 @@ const ROAD: Pair = ['Run down to the main road'],
 /** Each names a place or a thing he can see, on the map or before him; the second line says the one thing to do there. */
 export const GOAL = {
   bread: [[`Give ${WOLF.name} his bread`], ['He sits by the lamp, here in the yard'], [N, 'Come, eat.']],
-  radio: [['Listen to the radio'], ['It stands by the lamp, here in the yard']],
+  radio: [['Listen to the radio'], ['It stands beside the lamp, on the doorstep']],
   look: [['Go to the yard gate'], [`${WOLF.name} hears something. Look down into the valley`], [N, 'Something is out there. From the gate we can see it.']],
   down: [ROAD, ['Round the wall, down through the fields and over the stream'], [N, 'Down through the fields and over the stream.']],
   run: [ROAD, [`Your friend ${MATE.name} needs you. His house is across the river`], [N, 'Round the house, down through the fields and over the stream.']],
