@@ -1338,7 +1338,7 @@ export class Rig {
   private vx = 0;
   private vz = 0;
   /** how much longer his steps are than the recorded ones, eased */ private warp = 0;
-  private lock = [0, 1].map(() => ({ on: false, lost: false, px: 0, pz: 0, x: 0, z: 0, was: false }));
+  private lock = [0, 1].map(() => ({ on: false, lost: false, far: 1, px: 0, pz: 0, x: 0, z: 0, was: false }));
   private follow(T: Steps, dt: number) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const P = this.root.position,
@@ -1462,19 +1462,23 @@ export class Rig {
         if (d > (T.leads ? 0.3 : 0.2)) {
           o.on = false;
           o.lost = true;
+          o.far = d;
           if (d > 0.6) o.x = o.z = 0;
         }
       } else {
         const e = Math.exp(-(busy ? 20 : 13) * dt);
         o.x *= e;
         o.z *= e;
+        if (o.lost && this.speed < 2.5 && Math.hypot(o.x, o.z) < 0.04) o.lost = false; /* the quick step is made: he stands on it again */
       }
     }
     for (let i = 0; i < 2; i++) {
       const o = this.lock[i];
-      if (Math.hypot(o.x, o.z) < 0.001) continue;
+      const d = Math.hypot(o.x, o.z);
+      if (d < 0.001) continue;
       const n = i ? 'R' : 'L',
         t = sT[i].fromArray(mp, F[i] * 3);
+      if (o.lost && T.down[i] && !busy) t.y += (1.2 * d * Math.max(0, 1 - d / o.far)) / S; /* a foot that has to come along is lifted, not dragged */
       t.x += (o.x * c - o.z * s) / S;
       t.z += (o.x * s + o.z * c) / S;
       this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t);
