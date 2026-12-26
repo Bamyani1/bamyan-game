@@ -81,7 +81,7 @@ class Zoo {
   private scan = 1;
   private trainT = 4;
   /** seconds until another man with donkeys, another pair of oxen may come */ private rest = { train: 0, team: 0 };
-  private shops: number[] = [];
+  private shops: P2[] = [];
   private ropes!: THREE.InstancedMesh;
   private pet: Head | null = null;
   private petT = 0;
@@ -114,17 +114,17 @@ class Zoo {
   /** Beasts are kept here: fields close by, and neither the bazaar nor a main road. */
   private farm(x: number, z: number) {
     const w = this.g.world,
-      S = this.shops;
+      rows = (w as unknown as { shops?: P2[] }).shops ?? [];
+    /* the shop rows arrive with the town */ if (this.shops.length < rows.length || !this.shops.length)
+      this.shops = [...rows, ...w.buildings.filter((b) => b.k === 'shop').map((b) => ({ x: b.p[0], z: b.p[1] }))];
     let n = 0;
     for (let k = 0; k < 16; k++) if (w.fieldAt(x + Math.cos(k * 0.785) * (k < 8 ? 25 : 45), z + Math.sin(k * 0.785) * (k < 8 ? 25 : 45)) > 0.4) n++;
     if (n < 3 || w.nearestRoad(x, z, 26, 7)) return false;
-    for (let i = 0; i < S.length; i += 2) if (Math.hypot(S[i] - x, S[i + 1] - z) < 60) return false;
-    return true;
+    return !this.shops.some((q) => Math.hypot(q.x - x, q.z - z) < 60);
   }
   init() {
     const g = this.g;
     listen(g);
-    for (const b of g.world.buildings) if (b.k === 'shop') this.shops.push(b.p[0], b.p[1]);
     g.on('valley:enter', ({ i, k }) => {
       this.huts.set(tileKey(i, k), plots(g.world, i, k));
     });

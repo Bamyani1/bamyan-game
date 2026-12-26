@@ -22,6 +22,7 @@ const DAY = [
   ['day side street', 330, -80, 0],
   ['day new town', 502, 199, 0.8],
   ['day village', 300, 300, 3.1],
+  ['day pasture', 0, 0, 0],
   ['day home', -643, -578, 0.6],
   ['day cliff road', -330, -600, -1.6],
   ['day gholghola', 736, 745, 0.6],
@@ -157,7 +158,12 @@ try {
       );
   for (const h of hours)
     for (const [name, x, z, yaw] of DAY.filter((d) => ask(d[0]))) {
-      await go(x, z, yaw, h);
+      if (name === 'day pasture') {
+        const q = await p.evaluate(() => window.__game.zoo.flocks.map((f) => f.path.at(-1)));
+        console.log(`\n${q.length} flocks, on pasture at ${q.map((v) => `${Math.round(v.x)},${Math.round(v.z)}`).join('  ')}`);
+        if (!q.length) continue;
+        await go(q[0].x, q[0].z + 45, Math.PI, h);
+      } else await go(x, z, yaw, h);
       await p.waitForTimeout(12000);
       await note(p, hours.length > 1 ? `${name} ${h}` : name);
     }
