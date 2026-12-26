@@ -115,7 +115,9 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         a = 0,
         b = 0,
         f = 0,
-        low = 0;
+        low = 0,
+        past = -1,
+        turned = 0;
       if (scarf) {
         if (z < 0.05 || y > 1.42) continue;
         k = step((1.42 - y) / 0.07);
@@ -140,11 +142,11 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         f = d / Math.abs(Math.atan2(Math.sin(ROUND[b] - ROUND[a]), Math.cos(ROUND[b] - ROUND[a])));
         if (front && cut > 0 && fore !== (a < 3)) {
           /* the edge of one piece reaches past the other */ if (fore ? a > 3 && a < 7 : a < 3) {
-            a = x > 0 ? 3 : 7;
-            b = (a + 1) % ROUND.length;
+            past = x > 0 ? (fore ? 3 : 4) : fore ? 0 : 7;
+            turned = cut;
           }
         }
-        if (a === 3 || a === 7) f += ((a === 3 ? !fore : fore) ? 1 - f : -f) * cut;
+        if (past < 0 && (a === 3 || a === 7)) f += ((a === 3 ? !fore : fore) ? 1 - f : -f) * cut;
         else if (split && a === 1) f = x > 0 ? 1 : 0; /* open in front */
       }
       if (k <= 0) continue;
@@ -160,9 +162,11 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         };
       for (const [j, v] of own) add(j, (v / sum) * (1 - k));
       for (const [j, v] of [
-        [a, 1 - f],
-        [b, f],
+        [a, (1 - f) * (1 - turned)],
+        [b, f * (1 - turned)],
+        [past, turned],
       ]) {
+        if (j < 0) continue;
         add(n0 + j * 2, v * k * (1 - low));
         add(n0 + j * 2 + 1, v * k * low);
       }

@@ -364,6 +364,14 @@ def follow(w, shirt, top_w, top_x, vest):
     under, behind = ease((0.055 - d[:, 0]) / 0.03) * inside, ease((0.07 - d[:, 0]) / 0.03) * inside
     for _ in range(12):
         under, behind = (under + links @ under) / 2, (behind + links @ behind) / 2
+    # near the hem of the waistcoat all layers of a fold stand equally far behind, or the inner one is drawn over the outer one
+    turn = lambda p: np.arctan2(p[:, 0], p[:, 2])
+    sides = np.linspace(-np.pi, np.pi, 25)
+    low = np.array([top_x[(turn(top_x) >= a) & (turn(top_x) < b), 1].min() for a, b in zip(sides, sides[1:])])
+    over = x[:, 1] - np.interp(turn(x), (sides[1:] + sides[:-1]) / 2, low, period=2 * np.pi)
+    arm = np.bincount(shirt["weld"], w[:, [BONES.index(f"{S}_{b}") for S in "LR" for b in ("UpperArm", "Forearm", "Hand")]].sum(1), len(x)) / np.maximum(np.bincount(shirt["weld"], minlength=len(x)), 1)
+    near = ease((0.16 - over) / 0.06) * (arm < 0.3)
+    behind = behind * (1 - near) + ease((over + 0.005) / 0.03) * near
     q = 1 / (d + 1e-3) ** 2
     theirs = (top_w[i] * (q / q.sum(1, keepdims=True))[..., None]).sum(1)
     weld = shirt["weld"]
