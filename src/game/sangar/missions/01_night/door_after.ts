@@ -285,20 +285,25 @@ async function back(m: Run, l: Person) {
     void go(m, l, [HIS], 1).catch(() => {});
   });
 }
-/** The view goes a little to the side, so that he doesn't stand before the one he talks with; the mouse ends it at once. */
+/** Once he stands still, the view goes to the side until he no longer hides the one he talks with; the mouse ends it at once. */
 function past(m: Run, l: Person) {
   const g = m.g,
-    P = g.player,
-    to = facing(P.position, l.position),
+    P = g.player as unknown as Hero,
     away = (a: number) => Math.cos(a - HIS.yaw),
-    /* the camera behind him keeps away from the wall */ a = away(to + 0.5) < away(to - 0.5) ? to + 0.5 : to - 0.5;
-  let t = 0;
+    wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  let t = 0,
+    side = 0,
+    his = false;
   m.each((dt) => {
-    if (t > 1.8) return;
-    t += dt;
-    const d = a - P.camera.yaw;
-    if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2) t = 9;
-    else P.camera.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-3 * dt));
+    his ||= Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2;
+    if (his) return;
+    if (Math.hypot(P.velocity.x, P.velocity.z) > 0.4 || !near(m, l.position, 3)) t = side = 0;
+    else t += dt;
+    if (!t || t > 2.2) return;
+    const to = facing(P.position, l.position),
+      /* the nearer they are, the farther round */ by = Math.asin(Math.min(0.95, 0.85 / Math.max(0.1, flat(P.position, l.position))));
+    /* the camera behind him keeps away from the wall */ side ||= away(to + by) < away(to - by) ? 1 : -1;
+    P.camera.yaw += wrap(to + side * by - P.camera.yaw) * (1 - Math.exp(-3 * dt));
   });
 }
 /** For the last picture they stand at the wall, Jan on the side he was on. */
