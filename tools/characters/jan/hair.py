@@ -69,9 +69,9 @@ def volume(p):
     d = p - MID
     top = soft((d[:, 2] - 0.02) / 0.06)
     front = soft((-d[:, 1] - 0.02) / 0.06)
-    low = soft((0.036 - d[:, 2]) / 0.080)
+    low = soft((0.052 - d[:, 2]) / 0.105)
     behind = soft((d[:, 1] - 0.03) / 0.05)
-    corner = soft((np.abs(d[:, 0]) - 0.026) / 0.036) * soft((d[:, 2] - 0.030) / 0.035)  # round, not a box
+    corner = soft((np.abs(d[:, 0]) - 0.026) / 0.036) * soft((d[:, 2] + 0.012) / 0.085)  # round, not a box
     return 0.016 - 0.007 * corner + 0.009 * top + 0.004 * top * front + 0.019 * low * (1 - 0.40 * behind - 0.45 * soft((0.015 - d[:, 1]) / 0.05)) + 0.008 * behind
 
 
@@ -207,7 +207,7 @@ def make(tree, points, faces, over, weights, names, seed=5):
     inside = lambda q: line[ways.query(unit(q - MID))[1]]  # degrees above the hairline
     out = []
 
-    def lay(name, gap, most, cards, layer, thick, m, kinds, loose=1.0, short=(0.0, 0.0), only=None, reach=None, dark=1.0, lift=None, free=0.0, root=0.3, up=0.0):
+    def lay(name, gap, most, cards, layer, thick, m, kinds, loose=1.0, short=(0.0, 0.0), only=None, reach=None, dark=1.0, lift=None, free=0.0, root=0.3, up=0.0, ears=1.0):
         """One layer of locks. layer: how high in the hair they lie; thick: half width of a lock; reach: length in steps instead of down to the neck; up: the roots lie on the hair below, this high in it."""
         rng = np.random.default_rng([seed, len(out)])  # each layer by itself, so that a change to one leaves the others
         roots = spread(points, faces, over if only is None else only, gap, rng, most)
@@ -247,7 +247,7 @@ def make(tree, points, faces, over, weights, names, seed=5):
         P, A, S, N, T, W, K, H = (np.concatenate(x) for x in (P, A, S, N, T, W, K, H))
         bad = ((np.abs(P[..., 0]) < 0.062) & (P[..., 1] < -0.045) & (P[..., 2] < 1.668)).any(1)
         ear = ((np.abs(P[..., 0]) > 0.066) & (np.abs(P[..., 1] - 0.002) < 0.017) & (P[..., 2] > 1.585) & (P[..., 2] < 1.632)).any(1)  # most of it falls behind the ears
-        q = ~bad & ~(ear & (rng.random(len(P)) < (0.90 if cards > 1 else 1.0)))
+        q = ~bad & ~(ear & (rng.random(len(P)) < (0.90 if cards > 1 else ears)))
         out.append(strips(skull, name, P[q], A[q], S[q], N[q], T[q], W[q], K[q], H[q], weights, names))
         print(name, n, "locks", q.sum(), "strips", q.sum() * (m - 1) * 2, "triangles")
 
@@ -263,6 +263,7 @@ def make(tree, points, faces, over, weights, names, seed=5):
     lay("loose", 0.0150, 74, 1, (0.92, 1.20), 0.0034, 18, [2, 3, 4], 1.3, (0.0, 0.10), aside)
     lay("single", 0.0180, 34, 1, (0.92, 1.25), 0.0050, 18, [7], 1.3, (0.0, 0.10), aside)
     lay("side", 0.0050, 54, 1, (0.06, 0.32), 0.0055, 7, [6], 0.8, only=np.where((angle > 38) & (angle < 92) & (over < 13), over, -1), reach=(7, 13), root=1.0, lift=0.05)  # flat on the skin before the ears
+    lay("fall", 0.0070, 16, 1, (0.55, 0.95), 0.0042, 14, [4, 5, 7], 0.9, only=np.where((angle > 58) & (angle < 84) & (over > 1) & (over < 16), over, -1), reach=(13, 21), lift=0.35, ears=0.25)  # a few strands over the front of the ears
     crown = np.where((mid[:, 2] > MID[2] + 0.050) & (mid[:, 1] > -0.050), above, -1)
     lay("crown", 0.0080, 130, 1, (0.86, 1.02), 0.0115, 12, [0, 1, 2, 4], 0.7, only=crown, reach=(17, 30), lift=0.0, root=0.7, up=0.80)  # seen from behind him all the time: no scalp between the locks
     crest = np.where((np.abs(mid[:, 0]) < 0.034) & (np.abs(mid[:, 1] - 0.012) < 0.055) & (mid[:, 2] > MID[2] + 0.050), above, -1)

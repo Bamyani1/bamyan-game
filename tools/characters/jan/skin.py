@@ -381,7 +381,7 @@ def join(head, R):
     d, t, b = y - a, a - b, b - e
     # the temple and the skull behind the ear carry only broken pieces of hair and ear in the pictures: plain skin there
     ear = soft(cv2.GaussianBlur(thin(head), (0, 0), 3 * px) / 0.25)
-    bald = np.maximum(soft((x - 0.051) / 0.012) * soft((z - 1.612) / 0.014) * soft((0.010 - P[..., 1]) / 0.01), soft((P[..., 1] - 0.006) / 0.012)) * (1 - ear) * face
+    bald = np.maximum(soft((x - 0.051) / 0.012) * soft((z - 1.612 + 0.028 * soft((P[..., 1] + 0.056) / 0.010)) / 0.014) * soft((0.010 - P[..., 1]) / 0.01), soft((P[..., 1] - 0.006) / 0.012)) * (1 - ear) * face
     spread_ = soft((x - 0.044) / 0.016) * (1 - ear)
     calm = lambda q, k: q * (1 - k) + q.mean(2, keepdims=True) * k
     side = soft((x - 0.052) / 0.014) * (1 - above * 0.4)  # towards the ears the pictures are stretched
@@ -537,7 +537,8 @@ def grown(head, c, m, dense, seed=8):
     x, z = P[..., 0], P[..., 2]
     front = soft((-0.055 - P[..., 1]) / 0.02) * (head.tkind[np.maximum(head.who, 0)] == 0) * head.on
     grey = np.array([0.016, 0.0115, 0.010])
-    shade = cv2.GaussianBlur((0.34 * dense).astype(np.float32), (0, 0), 5 * S / 2048)[..., None]
+    c = c + (((c @ np.array([0.3, 0.59, 0.11]))[..., None] * np.array([1.12, 0.98, 0.90])) - c) * cv2.GaussianBlur((0.6 * dense).astype(np.float32), (0, 0), 6 * S / 2048)[..., None]  # no red between the hairs
+    shade = cv2.GaussianBlur((0.42 * dense).astype(np.float32), (0, 0), 5 * S / 2048)[..., None]
     c = c * (1 - shade) + np.array([0.044, 0.036, 0.031]) * shade
     roots = np.argwhere((rng.random(dense.shape) < dense * 0.021 * (2048 / S) ** 1.2 * (1 + 0.5 * (z < m[17][2])) ) & (dense > 0.02))
     y, u = roots[:, 0], roots[:, 1]
@@ -580,9 +581,9 @@ def scalp(head, over, seed=6):
     """How dark his own hair makes the skin: full under the locks, single short hairs along the line where they begin, thin whiskers before the ear. over: degrees above that line."""
     rng, S, P = np.random.default_rng(seed), head.on.shape[0], head.P
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
-    whisker = soft(1.25 - np.abs(y + 0.033 + 0.10 * (1.60 - z)) / np.interp(z, [1.585, 1.64], [0.005, 0.010])) * soft((z - 1.580) / 0.030) * soft((1.665 - z) / 0.01) * (x > 0.05)
+    whisker = soft(1.25 - np.abs(y + 0.022 + 0.10 * (1.60 - z)) / np.interp(z, [1.585, 1.64], [0.0055, 0.014])) * soft((z - 1.582) / 0.030) * soft((1.675 - z) / 0.01) * (x > 0.05)
     line = soft((over + 9) / 9) * soft((16 - over) / 4) * (z > 1.60)
-    there = np.maximum(line, 0.45 * whisker) * head.on
+    there = np.maximum(line, 0.80 * whisker) * head.on
     roots = np.argwhere(rng.random(over.shape) < there * 0.016 * (2048 / S) ** 2)
     v, u = roots[:, 0], roots[:, 1]
     q, N, w = P[v, u], head.N[v, u], (whisker * (over < 2))[v, u][:, None]
@@ -592,7 +593,7 @@ def scalp(head, over, seed=6):
     way -= N * (way * N).sum(1, keepdims=True)
     way /= np.linalg.norm(way, axis=1, keepdims=True)
     hair = np.clip(strokes(head, (v, u), way, rng.uniform(0.005, 0.011, len(v)) * (1 + 0.4 * w[:, 0]), rng.uniform(0.35, 0.8, len(v)) + 0.3 * w[:, 0]), 0, 1)
-    shade = np.maximum(soft((over + 8.5 - 3 * _grain(P)) / 13) ** 1.2, 0.12 * whisker)
+    shade = np.maximum(soft((over + 8.5 - 3 * _grain(P)) / 13) ** 1.2, np.interp(z, [1.59, 1.625], [0.35, 0.80]) * whisker)
     return np.maximum(0.985 * shade, 0.9 * hair * np.maximum(0.45 + 0.55 * soft((over + 5) / 8), whisker))
 
 
