@@ -1,0 +1,13 @@
+[
+ {
+  "source": "Microsoft Rocketbox Avatar Library",
+  "author": "Microsoft Corporation",
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "used": {
+   "avatars": ["Male_Adult_02", "Male_Adult_05", "Male_Adult_10", "Male_Adult_14"],
+   "files": "Export/<name>_facial.fbx"
+  },
+  "changes": "18 face shapes turned into moves of the face joints and stored as whole numbers in src/actors/face.ts (tools/characters/moods)."
+ }
+]
