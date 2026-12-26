@@ -159,10 +159,26 @@ def glass_down(): blows('glass_down', [('cup', t, .4) for t in (3.95, 5.57, 10.1
 def bread_stack(): blows('bread_stack', [('bread_bag', .46, .5), ('bread_bag', 4.47, .5), ('bread_bag', 9.02, .4), ('bread', .26, .6)], -20.5, lo=60, tail=.2)
 
 
+def both(name, A, B, lu, g, at=.0, tail=.15, **o):
+    """Two real blows in one: the second a little later and quieter."""
+    T = [(blow(*a, **o), blow(*b, **o)) for a, b in zip(A, B)]; put(name, [fade(stack((0, x / np.abs(x).max()), (at, g * y / np.abs(y).max())), .0015, tail) for x, y in T], lu, [], ceil=-3, kbps=80)
+def sickle():
+    """A handful of stalks is cut through; behind it the sweep of a blade in a meadow."""
+    both('sickle', [('stalks', t, .42) for t in (1.7, 2.08, 2.42, 4.48, 6.6, 7.68, 9.5, 10.6, 11.7, 14.8, 18.86, 23.5)], [('scythe', t, .5) for t in (3.1, 6, 7.55, 8.95, 10.34, 11.8, 13.5, 15.2, 16.9, 18.2, 19.75, 21.6)], -16.8, .5, lo=220)
+def sheaf():
+    """A bundle of straw is pressed together, tied and set down."""
+    T = []
+    for i, (a, b) in enumerate(zip((2.38, 5.95, 9.86, 12.42, 15.36, 17.9, 20.44, 6.7), (11.95, 13.84, 14.56, 15.2, 19.58, 22.54, 24.02, 17.24))):
+        k, x, y, z = i % 3, blow('straw', a, .7, 90, tail=.25), blow('bundle', b, .4, 90), blow('bread_bag', (.46, 4.47, 9.02)[i % 3], .3, 60, 900)
+        T.append(fade(stack((0, x / np.abs(x).max()), (.06, .7 * y / np.abs(y).max()), (.05 + .01 * k, .7 * z / np.abs(z).max())), .0015, .2))
+    put('sheaf', T, -14, [], ceil=-3, kbps=80)
+def dishes(): blows('dishes', [('plates', t, .8) for t in (.61, 1.84, 3.63, 4.66, 5.52, 6.09, 8.03, 9.12, 10.78, 12.01, 12.94)], -19, lo=180, tail=.25)
+
+
 
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
             bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',), flock_bells=('col_flock',),
-    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'), coals=('charcoal',), sewing=('tailor',), spade=('dig_a', 'dig_b'), pour=('pour_a', 'pour_b'), glass_down=('cup', 'cup_a', 'cup_b', 'cup_c', 'cup_d'), bread_stack=('bread_bag', 'bread'))
+    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'), coals=('charcoal',), sewing=('tailor',), spade=('dig_a', 'dig_b'), pour=('pour_a', 'pour_b'), glass_down=('cup', 'cup_a', 'cup_b', 'cup_c', 'cup_d'), bread_stack=('bread_bag', 'bread'), sickle=('stalks', 'scythe'), sheaf=('straw', 'bundle', 'bread_bag'), dishes=('plates',))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
