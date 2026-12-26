@@ -235,7 +235,6 @@ def at(name, lu, parts, ceil=-2, kbps=None, lo=60, hi=15000, a=.003):
     out(name, [bit(k, t, d, lo, hi, a=a, b=d * .4, lead=.01) for k, t, d in parts], lu, [p[0] for p in parts], ceil, kbps)
 
 
-def kick(): out('kick', [stack((0, bit('moto10', 6.05, 1.2, 50, 12000, a=.02, b=.5)), (.0, bit('shift', 5.4, .3, 100, 9000, 1, .5)))], -22, ['moto10', 'shift'])
 HOOD = [5.18, 7.62, 8.02, 9.65, 12.25]
 def bike_bell(): at('bike_bell', -24, [('bikebell', t, 1.7) for t in (.25, 8.33, 16.55)], -4, lo=700)
 def shutter_roll(): at('shutter_roll', -24, [('roll2', t, 2.9) for t in (5.2, 17.0, 29.05)], -3, a=.03)

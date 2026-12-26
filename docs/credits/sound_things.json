@@ -520,6 +520,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/kick.m4a",
+  "title": "motorcycle kick-starts, idles for warm-up, and rides away",
+  "author": "chromakei",
+  "link": "https://freesound.org/s/516621/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/lamp_switch.m4a",
   "title": "Lightswitch being turned on/off from various distances",
   "author": "a3poify",

@@ -295,6 +295,10 @@ def eng_single_1():
 
 def horn_car(): x = load(get('fiesta'), 1, 2.02, 2.95); x = flt(x, 'high', 180); e = edge(x, .05); put('horn_car', [fade(x[max(0, e - n(.003)):][:n(.72)], .004, .06)], -12.3, [], ceil=-2, kbps=96)
 
+def kick():
+    """The lever goes down and the motor catches on the same push."""
+    x = bare('kickstart', 26.78, 1.75, 60, 14000, a=.02, b=.55); k = n(.27); x[:k] *= np.linspace(2.2, 1, k); put('kick', [x], -16.3, [], ceil=-3, kbps=96)
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -344,7 +348,8 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'eng_twostroke_2': ('moped',),
         'eng_single_0': ('tenere',),
         'eng_single_1': ('tenere',),
-        'horn_car': ('fiesta',)}
+        'horn_car': ('fiesta',),
+        'kick': ('kickstart',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 

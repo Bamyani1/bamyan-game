@@ -222,7 +222,7 @@
 "ir_room":{},
 "ir_street":{},
 "ir_valley":{},
-"kick":{"slot":1.25,"takes":1},
+"kick":{"slot":1.791995,"takes":1},
 "kids_far":{"loop":[0.12,14.0],"half":1},
 "kite":{"loop":[0.12,4.0]},
 "knock":{"slot":0.335011,"takes":8},
