@@ -43,6 +43,8 @@ const ROUNDS: Stop[][] = [
 const LOCK = { x: -92, z: -160.5, up: 1.1, at: 2.2, shots: 5 },
   CALM = 4.5,
   /** metres to the lane from which the next men may be put there unseen */ NEXT = 22;
+/** At the first go: he may make a mistake, but not two. */
+const FIRST = { ...HOT, hit: 1.22, react: 0.78, harm: 0.74 };
 /** Four men with rifles search the shops, far enough from the engineer to shoot. Two aim at him at once, they go round his cover and search for him. */
 export const patrol: Step = {
   id: 'patrol',
@@ -60,7 +62,7 @@ export const patrol: Step = {
       kind = m.tries > 1,
       noise = new Noise(g),
       glow = new Glow(g),
-      S = new Squad(m, noise, kind ? KIND : HOT);
+      S = new Squad(m, noise, kind ? KIND : FIRST);
     n.eyes.list = [];
     if (!gun(m)) arm(m);
     g.scene.add(glow.mesh);
