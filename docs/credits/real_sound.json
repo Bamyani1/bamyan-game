@@ -72,22 +72,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/blast_far.m4a",
-  "title": "R09-47-Booming Blast",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Explosions",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/blast_far.m4a",
-  "title": "R11-53-Explosive Blast",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Explosions",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/blast_small.m4a",
   "title": "R28-38-Eleven Large Explosions",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -1000,70 +984,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/gun_auto.m4a",
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_42",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_auto.m4a",
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_28",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_auto_far.m4a",
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_17",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_auto_far.m4a",
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_23",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_auto_far.m4a",
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_24",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_auto_tail.m4a",
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_31",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_auto_tail.m4a",
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_37",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_auto_tail.m4a",
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_38",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/gun_down.m4a",
   "title": "R21-42-Heavy Fabric Rustling",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -1520,54 +1440,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/gun_machine.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_20",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_machine.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_22",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_machine_far.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_23",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_machine_far.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_25",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_machine_tail.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_24",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_machine_tail.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_26",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/gun_mp5.m4a",
   "title": "The Free Firearm Sound Effects Library: Carl Gustav M45, G_25",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -1730,54 +1602,6 @@
  {
   "what": "audio/gun_ready.m4a",
   "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_6",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_rifle.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_22",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_rifle.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_21",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_rifle_far.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_23",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_rifle_far.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_25",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_rifle_tail.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_24",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_rifle_tail.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_26",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
   "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
   "licence": "CC0 1.0",

@@ -94,10 +94,6 @@ def split(o, low=.48, top=.34):
     """The same part below 235 Hz and above 2 kHz in every take."""
     f = lambda k, at: sosfiltfilt(butter(2, at, k, fs=SR, output='sos'), o, axis=0); lo, hi = f('low', 235), f('high', 2000); mid = o - lo - hi; e = lambda y: (y ** 2).sum() + 1e-12; m = e(mid) / (1 - low - top)
     return mid + lo * np.sqrt(low * m / e(lo)) + hi * np.sqrt(top * m / e(hi))
-def foe_ak():
-    """The same shots for the men on the other side: one ear, the crack and a hard middle, nothing of the blow that only he feels."""
-    T = [stack((0, squash(bit(a, t, .1, 1500, 15000, r, 1, a=.0004, b=.08), .5) * .8), (0, die(squash(bit(b, u, .3, 130, 7000, r, 1, a=.0006, b=.22), .5), .09))) for (a, b, t, u), r in zip(shots10(), (1, .97, 1.02, .985, 1.03, .96, 1.01, .99, 1.025, .975))]
-    put('foe_ak', T, -12, ['g_C_28', 'g_C_42', 'g_C_25', 'g_C_39'], ceil=-2, kbps=96)
 def own_ak_work():
     """The bolt beside his cheek: back, and home again."""
     B = [('g_C_0', .31), ('g_C_12', .21), ('g_C_0', 1.25), ('g_C_12', .89)]; F = [('g_C_1', .35), ('g_C_13', .16), ('g_C_1', .96), ('g_C_14', .56)]

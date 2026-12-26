@@ -19,12 +19,12 @@ export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   dari: 'شهر غلغله',
   sub: ['Night and the first snow. The whole valley goes up to Shahr-e Gholghola.', 'شب و برف اول. تمام دره طرف شهر غلغله بالا می‌رود.'],
   why: [
-    'The explosives are harmless, the guns are silent and the road is ours. Tonight Qader is alone on his hill. Take his hill and bring him down alive.',
+    'The explosives are harmless, the guns are silent and the road is ours. Tonight Jawad is alone on his hill. Take his hill and bring him down alive.',
     'مواد انفجاری از کار افتاده، توپ‌ها خاموش است و سرک بسته است. امشب هیچ‌کس به کمک قادر نمی‌آید و او هیچ چیز را تهدید کرده نمی‌تواند. تپه‌اش را می‌گیریم و خودش را زنده پایین می‌آوریم.',
   ],
 };
 export const HINT: Pair = [
-  'Qader sits on Shahr-e Gholghola. Tonight the valley comes for him, out of the ground.',
+  'Jawad sits on Shahr-e Gholghola. Tonight the valley comes for him, out of the ground.',
   'قادر سر شهر غلغله شیشته است. امشب دره از زیر زمین پشتش می‌آید.',
 ];
 /** The friends who can go up with him, all grown men of the bazaar. */
@@ -58,7 +58,7 @@ export const CARPET = {
   said: [K, "Then it's settled. It's eight o'clock. We go into the tunnel.", 'پس گپ خلاص شد. ساعت هشت زیر زمین می‌رویم.'],
   alive: [
     ME,
-    'One more thing. Qader comes down that hill alive. The valley will judge him, not a bullet.',
+    'One more thing. Jawad comes down that hill alive. The valley will judge him, not a bullet.',
     'یک گپ دیگر. قادر از آن تپه زنده پایین می‌آید. دره سرش فیصله می‌کند، نه مرمی.',
   ],
   joke: [LATIF, 'Alive. I have a question for him about my brother.', 'زنده. مه فقط می‌خواهم پرسان کنم که برادرم کجاست.'],
@@ -204,7 +204,7 @@ export const CLIMB = {
   path: [PAL, 'Now the path. Two sangars, and then the top.', 'حالا راه. دو سنگر، و باز سر تپه.'],
   low: [PAL, 'The lower one is empty. Up!', 'سنگر پایین خالی شد. بالا!'],
   back: [PAL, 'Shots behind them. That is Yusuf! They came up the back of the hill.', 'از پشت‌شان فیر است. یوسف است! از پشت تپه بالا شده‌اند.'],
-  high: [PAL, 'The upper one too. Only Qader is left.', 'سنگر بالا هم. فقط خودش مانده.'],
+  high: [PAL, 'The upper one too. Only Jawad is left.', 'سنگر بالا هم. فقط خودش مانده.'],
   wolf: [ME, 'Gorgak! You found us.', 'گرگک! پیدا کردی ما را.'],
   push: [PAL, "They won't move. We're going in. Cover us!", 'از جای‌شان نمی‌خیزند. ما پیش می‌رویم. پشت ما را بگیر!'],
   bullets: [PAL, 'Take their magazines. You will need them.', 'شاجورهای‌شان را بگیر. به کارت می‌آید.'],
@@ -214,7 +214,7 @@ export const CLIMB = {
 export const TOP = {
   taught: [
     B,
-    'Jan Mohsen! Latif! I showed you this hill when you were boys. I know where you put your feet.',
+    'Arman Mohsen! Sohrab! I showed you this hill when you were boys. I know where you put your feet.',
     'جان محسن! لطیف! این تپه را مه در خوردی به شما نشان دادم. می‌دانم پای‌تان را کجا می‌مانید.',
   ],
   left: [B, 'First the wall, then the gap. You did that when you were ten.', 'اول دیوار، باز رخنه. ده‌ساله که بودی همین کار را می‌کردی.'],
@@ -230,7 +230,7 @@ export const TOP = {
   safe: [PAL, 'Your bullets only hit his sandbags. And we want him alive.', 'مرمی‌هایت در بوجی‌هایش می‌ماند. و ما او را زنده می‌خواهیم.'],
   now: [PAL, "He's looking at me. Now, the wolf!", 'طرف مه سیل می‌کند. حالا، گرگ!'],
   off: [B, 'Take him off! Take the wolf off me!', 'دورش کنید! گرگ را از سرم دور کنید!'],
-  over: [ME, "It's over, Qader.", 'خلاص شد، قادر.'],
+  over: [ME, "It's over, Jawad.", 'خلاص شد، قادر.'],
   clever: [B, 'You were never this clever alone.', 'تو تنها هیچ وقت این‌قدر هوشیار نبودی.'],
   alone: [ME, 'No. And tonight I was not alone.', 'نه. و امشب تنها نبودم.'],
 } satisfies Record<string, Said>;
@@ -238,7 +238,7 @@ export const TOP = {
 export const END = {
   cliff: [
     K,
-    'Qader. You put explosives in the Buddha cliff and called this valley your hostage.',
+    'Jawad. You put explosives in the Buddha cliff and called this valley your hostage.',
     'قادر. تو به صخره بودا مواد انفجاری بسته کردی و گفتی این دره گروگان تو است.',
   ],
   flour: [
@@ -251,7 +251,7 @@ export const END = {
     'You wrote my name on a list because I teach. Twenty-three of us lived in a cave.',
     'نام مره در لست نوشتی، چون معلم استم. بیست و سه نفر ما در مغاره زندگی کردیم.',
   ],
-  brother: [LATIF, 'And my brother? Is Enayat still alive?', 'و برادرم؟ عنایت کجاست؟'],
+  brother: [LATIF, 'And my brother? Is Farhad still alive?', 'و برادرم؟ عنایت کجاست؟'],
   north: [B, 'In the north. Alive. They need him more than they ever needed me.', 'در شمال. زنده است. او را از مه کرده زیادتر کار دارند.'],
   receipt: [
     MARZIA,
@@ -267,7 +267,7 @@ export const END = {
   bamyan: [VOICE, 'Bamyan? ... Bamyan, answer!', 'بامیان؟ ... بامیان، جواب بده!'],
   nobody: [ME, 'Nobody answers.', 'هیچ‌کس جواب نمی‌دهد.'],
   roofs: [K, 'Look down. A lamp on every roof.', 'پایین را سیل کن. سر هر بام یک چراغ.'],
-  key: [LATIF, "After Gholghola, I said. I have Enayat's glasses. Now I drive.", 'گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم.'],
+  key: [LATIF, "After Gholghola, I said. I have Farhad's glasses. Now I drive.", 'گفته بودم، بعد از غلغله. حالا مه دریوری می‌کنم.'],
   where: [JAN, 'North.', 'شمال.'],
 } satisfies Record<string, Said>;
 
@@ -281,7 +281,7 @@ export const GOAL = {
     ['Go to the ladder and press {E}', 'پیش زینه برو و {E} را بزن'],
   ],
   sign: [
-    ['Give Kaka Qurban the signal with your lamp', 'با چراغت به کاکا قربان اشاره بده'],
+    ['Give Kaka Rahim the signal with your lamp', 'با چراغت به کاکا قربان اشاره بده'],
     ['Go to the edge of the houses and press {E}', 'تا لب خانه‌ها برو و {E} را بزن'],
   ],
   foot: [
@@ -331,7 +331,7 @@ export const GOAL = {
     ['He is standing in the yard and is not shooting', 'در حویلی ایستاده و فیر نمی‌کند'],
   ],
   qader: [
-    ['Get to Qader at the top', 'سر تپه پیش قادر برو'],
+    ['Get to Jawad at the top', 'سر تپه پیش قادر برو'],
     ['He shoots well. Stay behind the walls', 'خوب فیر می‌کند. پشت دیوارها باش'],
   ],
   send: [
@@ -339,11 +339,11 @@ export const GOAL = {
     ['Hold {Z}, look at the marked sandbags and choose "Go there"', '{Z} را بگیر، طرف بوجی‌های نشانی‌شده سیل کن و «آنجا بروین» را انتخاب کن'],
   ],
   wolf: [
-    ['Send Gorgak at Qader', 'گرگک را سر قادر روان کن'],
-    ['Press {1} while Qader looks at your friend', 'تا قادر طرف رفیقت سیل می‌کند، {1} را بزن'],
+    ['Send Gorgak at Jawad', 'گرگک را سر قادر روان کن'],
+    ['Press {1} while Jawad looks at your friend', 'تا قادر طرف رفیقت سیل می‌کند، {1} را بزن'],
   ],
   take: [
-    ["Take Qader's rifle", 'تفنگ قادر را بگیر'],
+    ["Take Jawad's rifle", 'تفنگ قادر را بگیر'],
     ['He is down and alive. Go to him and press {E}', 'افتاده و زنده است. پیشش برو و {E} را بزن'],
   ],
   phone: [
@@ -404,7 +404,7 @@ export const TEACH = {
   cover: ['{C} behind sandbags or a wall: they cannot hit you there', 'پشت بوجی یا دیوار {C}: آنجا به تو نمی‌خورد'],
   help: ['A friend is down: go to him and press {E} to help him up', 'رفیقت افتاده: پیشش برو و {E} را بزن تا بلند شود'],
   sign: ['Hold {Z}, look at a place and choose "Go there"', '{Z} را بگیر، طرف یک جا سیل کن و «آنجا بروین» را انتخاب کن'],
-  wolf: ['{1}: Gorgak pulls Qader down', '{1}: گرگک قادر را می‌اندازد'],
+  wolf: ['{1}: Gorgak pulls Jawad down', '{1}: گرگک قادر را می‌اندازد'],
   guard: ['{1}: Gorgak pulls the nearest guard down', '{1}: گرگک نزدیک‌ترین پیره‌دار را می‌اندازد'],
 } satisfies Record<string, Pair>;
 export const METER = { light: ['The light follows Gorgak', 'نور پشت گرگک است'] as Pair, aim: ['Your friend aims', 'رفیقت نشانه می‌گیرد'] as Pair };
@@ -423,13 +423,13 @@ export const TIP = {
     'با {Z} رفیق‌هایت را پیش روان کن، و تا پیره‌دارها طرف آن‌ها سیل می‌کنند فیر کن.',
   ] as Pair,
   top: [
-    'Do not go up to Qader alone. Send your friend to the empty sangar on the left with {Z}, then Gorgak with {1}.',
+    'Do not go up to Jawad alone. Send your friend to the empty sangar on the left with {Z}, then Gorgak with {1}.',
     'تنها پیش قادر بالا نرو. با {Z} رفیقت را به سنگر خالی دست راست روان کن، باز با {1} گرگک را.',
   ] as Pair,
 };
 /** Why it was lost. */
 export const LOST = {
-  alone: ['Qader was faster. He knew which way you would come.', 'قادر تیزتر بود. می‌داند که تو چطور می‌آیی.'] as Pair,
+  alone: ['Jawad was faster. He knew which way you would come.', 'قادر تیزتر بود. می‌داند که تو چطور می‌آیی.'] as Pair,
   down: ['You fell on the hill.', 'سر تپه افتادی.'] as Pair,
 };
 /** After the end, for the card with the numbers. */
