@@ -39,6 +39,8 @@ export const CLIPS = { /** the player's kick with the gun in his hands */ boot: 
   WALL = 1.3,
   BACK = 2.4,
   GIRTH = 0.3;
+/** m: one who may not shoot steps in from this far, and is ready again after so many s (and up to one more) */ const LUNGE = 2,
+  AGAIN = 1.1;
 /** Health that a soldier's kick takes, and the player's with the gun in his hands. */ const KICK = 10,
   BOOT = 16;
 /** m: from so far behind a man he can be taken. Within 1.6 m a man feels somebody at his back and is sure of it in under a second (mind/senses.ts): the offer begins a step before that. */ const REACH = 1.85,
@@ -397,7 +399,7 @@ export class Close implements Closer {
       if (!w.men.has(m) || !m.alive || n.floored || n.limp || !r || (!K.done && bodies(g).flinch(r).shaken > 0.4)) {
         /* hit or thrown meanwhile: he leaves it */ this.kick = null;
         if (r && m.alive && !n.limp) r.stop(false, 0.15);
-        this.next.set(m, now + 2 + Math.random());
+        this.next.set(m, now + (m.fire === 'hold' ? AGAIN : 2) + Math.random());
         this.dazed.set(m, now + 0.6);
         return;
       }
@@ -443,7 +445,7 @@ export class Close implements Closer {
       }
       if (K.t >= K.end) {
         this.kick = null;
-        this.next.set(m, now + 2 + Math.random());
+        this.next.set(m, now + (m.fire === 'hold' ? AGAIN : 2) + Math.random());
         this.turn = now + 0.7;
         this.dazed.set(m, max(now, K.open));
       }
@@ -457,7 +459,7 @@ export class Close implements Closer {
       if (m.side !== 'them' || !m.alive || m.resting || now < (this.next.get(m) ?? 0)) continue;
       const n = m.person,
         p = n.position,
-        d = hypot(hp.x - p.x, hp.z - p.z);
+        d = hypot(hp.x - p.x, hp.z - p.z) - (m.fire === 'hold' ? LUNGE - ARM : 0);
       if (d > bd || abs(hp.y - p.y) > 1 || !n.rig) continue;
       const h = M.of(m);
       if (!h?.awake || !h.senses.traces.get(w.me)?.sees || bodies(g).flinch(n.rig).shaken > 0.3) continue;
