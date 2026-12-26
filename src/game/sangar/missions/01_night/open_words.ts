@@ -50,7 +50,7 @@ export const GOAL = {
   below: [['Get through under the bridge'], ['Stay low in the dark, round the pillar'], [N, 'Round the pillar, close to the bridge.']],
   leave: [['Wait until the light has passed'], ['Stay under the bridge'], [N, 'Not yet. The light.']],
   leave_go: [['Get away from the bridge'], ['Now! Run along the bank to the houses'], [N, 'Now. To the houses.']],
-  bank: [['Get to the street'], ['Wait behind the house until the light has passed']],
+  bank: [['Get to the street'], ['Wait behind the house until the light has passed'], [N, 'Not yet. The light.']],
   bank_go: [['Get to the street'], ['Now! Round the last house'], [N, 'Now. Round the last house.']],
 } satisfies Record<string, Goal>;
 export const TEACH = {

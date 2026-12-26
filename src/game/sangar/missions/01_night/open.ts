@@ -125,7 +125,7 @@ export const wake: Step = {
       }
     });
     await m.wait(0.8);
-    const call = raise(P, phone(), true);
+    const call = raise(P, phone());
     g.audio.play('phone_ring', { vol: 0.6 });
     m.after(() => call.end());
     void (async () => {
@@ -136,7 +136,6 @@ export const wake: Step = {
       if (m.over) return;
       g.audio.play('radio_off', { vol: 0.5 });
       call.down();
-      soon(m, 0.7, () => call.end());
       for (const l of DEAD) await speak(l);
       said = true;
     })().catch(() => {});
@@ -252,6 +251,15 @@ export const river: Step = {
       lamp = (n.lamp = n.lights.add(LAMP)),
       men = MEN.map((way, i) => n.guard('bridge' + i, i, way, 15));
     new Below(m);
+    /* once found he is shot at from the bridge for as long as he stands in the light */ const beam = {
+      at: () => (lamp.lit && n.eyes.hot > 0 ? lamp.pos : null),
+      yaw: () => lamp.yaw,
+      half: 0.22,
+      far: 64,
+      up: 2,
+    };
+    n.eyes.list.push(beam);
+    m.after(() => (n.eyes.list = n.eyes.list.filter((e) => e !== beam)), true);
     goal(m, GOAL.river);
     m.tip = TIP.river;
     const both = () => {
@@ -307,7 +315,7 @@ export const river: Step = {
       },
     });
     m.after(() => g.interact.remove('send'), true);
-    /** One goal while he has to wait, another at the moment to go. */
+    /** One goal while he has to wait, another at the moment to go. Once he is on his way it stays. */
     const turn = (now: boolean, yes: (typeof GOAL)['under'], no: (typeof GOAL)['under']) => {
       if (now === go) return;
       go = now;
@@ -336,7 +344,7 @@ export const river: Step = {
       if (way !== 'under') return near(m, SHORE, 5);
       if (part === 'in') {
         const q = men[0];
-        /* he walks to the middle, or stands there for a while yet */ turn(q.i === 1 && (q.busy || q.t > 4.5), GOAL.under_go, GOAL.under);
+        /* he walks to the middle, or stands there for a while yet */ if (!near(m, IN, 12)) turn(q.i === 1 && (q.busy || q.t > 4.5), GOAL.under_go, GOAL.under);
         if (under(m)) {
           step('below', PILLAR, LABEL.under);
           goal(m, GOAL.below);
@@ -358,12 +366,12 @@ export const river: Step = {
         if (near(m, LEAVE, 2.2)) step('out', OVER, LABEL.out);
       } else if (part === 'out') {
         const q = men[1];
-        if (near(m, LEAVE, 4)) turn(!q.busy && q.i === 1 && lamp.open(LEAVE, OVER, 4, 0.8), GOAL.leave_go, GOAL.leave);
+        if (near(m, LEAVE, 1.9)) turn(!q.busy && q.i === 1 && lamp.open(LEAVE, OVER, 4, 0.8), GOAL.leave_go, GOAL.leave);
         if (near(m, OVER, 5)) {
           step('away', ROUND, LABEL.far);
           /* now nobody looks at the shallows: he comes through the water by himself */ void D.goTo(SHORE.x - 2, SHORE.z - 1, { run: true });
         }
-      } else if (near(m, OVER, 5)) turn(lamp.open(OVER, ROUND, 4, 0.5) && lamp.open(ROUND, { x: -221, z: -113.8 }, 4, 2.6), GOAL.bank_go, GOAL.bank);
+      } else if (near(m, OVER, 2.2)) turn(lamp.open(OVER, ROUND, 4, 0.5) && lamp.open(ROUND, { x: -221, z: -113.8 }, 4, 2.6), GOAL.bank_go, GOAL.bank);
       else if (!round && near(m, ROUND, 3)) {
         round = true;
         m.mark('goal', on(m, SHORE), 'objective', LABEL.far, true);
