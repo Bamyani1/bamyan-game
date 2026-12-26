@@ -23,3 +23,17 @@ export function bots() {
 export const limit = 600, half = 'bazaar', why = /doctor|help|Jan/;
 /** Stands in the biggest fire until it is too much. */
 export const lose = async (t) => { await t.open('qa&mission=s01_night&step=3'); await t.until('in the bazaar', () => __bot.step() === 's01_night/bazaar' && !__bot.scene(), 90); await t.ev(() => { const f = __bot.run().data.s01.fires.list[1].at; setInterval(() => { if (__game.player.state === 'foot') __game.player.teleport(f.x, f.z); }, 300); }); };
+/** As he plays it: no test address, New game from the title, beaten once in every step, then on into the second mission without a card. */
+export const jobs = {
+  'menu-s01_night': async (t) => {
+    const next = () => t.ev(async () => { const { next: n } = await import('/src/core/next.ts'); return { on: n.on, test: n.test }; });
+    await t.open(''); t.ok('the old view at the title', !(await next()).on); await t.nap(1); await t.p.click('[data-id=sangar]');
+    if (!(await t.until('it begins', () => __bot.step() === 's01_night/wake', 90))) return;
+    const a = await next(); t.ok('the new view in the mission, no test', a.on && !a.test, JSON.stringify(a));
+    await t.until('he walks', () => !__bot.scene() && __game.player.state === 'foot', 60); await t.p.keyboard.press('KeyN', { delay: 120 }); await t.nap(0.5); t.ok('N does nothing', (await next()).on);
+    await t.ev(() => { const w = (window.__lost = { beaten: [], cards: [] }); let at = 0; __game.on('mission:pass', () => (w.pass = __game.time)); setInterval(() => { const g = __game, s = __bot.step(), r = __bot.run(), c = document.querySelector('.b-banner.end'); if (w.pass && c?.offsetParent) w.cards.push(c.innerText.slice(0, 60)); if (!r || r.over || !/^s01/.test(s) || !r.mission.steps[r.step].back && r.step || w.beaten.includes(s) || __bot.scene() || g.player.state !== 'foot') return (at = 0); if (!at) at = g.time; else if (g.time - at > 6) { w.beaten.push(s); at = 0; g.player.damage(1e4); } }, 200); });
+    let n = 0; await t.play(limit + 300, async () => { if (!n++) await t.autopilot(bots); }, () => t.passed('s01_night'));
+    const lost = await t.ev(() => __lost.beaten); t.ok('played to the end, beaten once in every step', (await t.passed('s01_night')) && lost.length > 3, lost.join(' '));
+    t.ok('the second mission begins', !!(await t.until('mission two', () => /^s02_latif/.test(__bot.step()), 60))); const c = await t.ev(() => __lost.cards); t.ok('no card between', !c.length, c[0]); t.ok('the old view there', !(await next()).on);
+  },
+};
