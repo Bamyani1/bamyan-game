@@ -8,7 +8,7 @@ for k, (item, name) in SRC.items():
 json.dump(INFO, open(D + '/info.json', 'w')); sys.argv = [sys.argv[0], D, 'none']
 import life
 from life import cut, mix, unit, thump, pack, np, n, filt, fade, R, ROOT
-from dsp import SR
+from dsp import SR, write_index
 HIT = dict(dirt=(6.82, 7.59, 8.64, 10.13, 10.9, 11.44), grass=(4.42, 4.77, 5.10, 5.45, 6.16), gravel=(4.26, 5.82, 6.42, 6.94, 7.53, 7.89), hard=(2.89, 3.29, 3.67, 4.86, 5.27), water=(.91, 4.49, 4.85, 6.97), wood=(2.18, 2.78, 3.06, 3.61, 4.82))
 # band, how much of the weight of the horse is under the click, length, loudness
 SET = dict(dirt=(70, 5200, .5, .24, -25), grass=(60, 4200, .55, .24, -27), gravel=(90, 9000, .35, .3, -26), hard=(110, 9500, .22, .26, -25), water=(90, 9000, .3, .36, -25), wood=(70, 7000, .5, .3, -25))
@@ -21,4 +21,4 @@ def call(up, seed):  # no free recording of a man who whistles for his horse was
 pack('horse_call', [call(1, 3), call(1.04, 5)], -22)
 p = ROOT + '/docs/credits/audio.json'; c = json.load(open(p)); names = {f'audio/hoof_{k}.m4a': k for k in HIT}; names['audio/horse_breath.m4a'] = 'breath'; keys = ('title', 'author', 'licence', 'licenceUrl')
 c['recorded'] = [r for r in c['recorded'] if r['file'] not in names] + [dict(file=f, **{q: INFO[k][q] for q in keys}, source=INFO[k]['page'], changes='cut into single beats, filtered, denoised, a low thump under it, loudness matched') for f, k in names.items()]; open(p, 'w').write(json.dumps(c, indent=1, ensure_ascii=False) + '\n')
-parts = json.load(open(ROOT + '/tools/audio/build/index_parts.json')); mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in parts.items() if k.startswith('hoof_') or k in ('horse_breath', 'horse_call')}); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
+parts = json.load(open(ROOT + '/tools/audio/build/index_parts.json')); mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in parts.items() if k.startswith('hoof_') or k in ('horse_breath', 'horse_call')}); write_index(man)

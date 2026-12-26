@@ -195,7 +195,7 @@ def lamp_switch(): put('lamp_switch', [stack((0, bit('msw', t, .16, 150, 14000, 
 if __name__ == '__main__':
     F = {k: f for k, f in list(globals().items()) if callable(f) and getattr(f, '__module__', '') == '__main__' and f.__code__.co_argcount == 0 and (k.startswith(('own_', 'foe_', 'radio_', 'car_', 'lamp_')))}
     for q in WANT or F: F[q]()
-    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
+    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); write_index(man)
     how = 'cut out, filtered, pitched, faded, put on top of each other, loudness matched'
     for file, mine in (('part1_sound', lambda q: q.startswith('own_kaka')), ('try_sound', lambda q: not q.startswith('own_kaka'))):
         cp = f'{ROOT}/docs/credits/{file}.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; U = {q: ks for q, ks in real.USED.items() if mine(q)}; new = {f'audio/{q}.m4a' for q in U}

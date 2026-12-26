@@ -1,5 +1,6 @@
-"""Sounds cut from recordings of today with their full range: his rifle and its echo, steps on earth, a big fire, wind and crickets at night, and the last stroke of a fight.
-Usage: python field.py <folder for the recordings> [names]. Missing recordings are fetched (field_sources.json)."""
+"""Sounds cut from recordings of today with their full range, and the tools for more of them.
+Usage: python field.py <folder for the recordings> [names]. Missing recordings are fetched (field_sources.json).
+A file of another team begins with `from field import *`, adds its own sources with SRC.update(...) and ends with finish(team, ...)."""
 import sys, os, json, subprocess, urllib.request, urllib.parse
 DIR, MINE = sys.argv[1], sys.argv[2:]; sys.argv = sys.argv[:2]
 from own import *
@@ -183,10 +184,18 @@ def act_end():
 USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_end=(), act_bed=('iron',),
             run_asphalt=('road', 'soil'), step_asphalt=('shoes', 'soil'), blast=('ex10', 'ex13', 'bang', 'single', 'rubble'), glass_break=('pane_a', 'pane_b', 'pane_c'), body_fall=('fall_a', 'fall_b', 'fall_c', 'fall_d', 'jacket'), hit=('punches', 'fist_a', 'fist_b', 'jacket'), hit_hard=('punches', 'fist_a', 'fist_b', 'jacket'),
             grunt=('fighter', 'efforts'), hurt=('efforts', 'pain_b'), call_hurt=('pain_a', 'pain_b'), breath=('gasp',), own_kaka_tail=('mosin_23', 'mosin_24', 'mosin_25', 'mosin_26'))
+def finish(team, names, used, src, how=None):
+    """Manifest and credits of a team's sounds. A sound made anew leaves the credits of whoever made it before."""
+    mp = AUDIO + 'manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); write_index(man); C = ROOT + '/docs/credits/'; new = {f'audio/{q}.m4a' for q in names}
+    for f in sorted(os.listdir(C)):
+        r = json.load(open(C + f)); k = [e for e in r if not (isinstance(e, dict) and e.get('what') in new)] if isinstance(r, list) else r
+        if len(k) != len(r): json.dump(k, open(C + f, 'w'), indent=1, ensure_ascii=False)
+    cp = f'{C}sound_{team}.json'; old = json.load(open(cp)) if os.path.exists(cp) else []
+    rec = old + [dict(what=f'audio/{q}.m4a', **{a: src[k][a] for a in ('title', 'author', 'link', 'licence')}, changes=(how or {}).get(q, 'cut out, filtered, put on top of each other, looped or faded, loudness matched')) for q in names for k in used[q]]
+    json.dump(sorted(rec, key=lambda r: (r['what'], r['title'])), open(cp, 'w'), indent=1, ensure_ascii=False)
+
+
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
-    mp = AUDIO + 'manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
-    cp = ROOT + '/docs/credits/sound_field.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; new = {f'audio/{q}.m4a' for q in names}
-    rec = [r for r in old if r['what'] not in new] + [dict(what=f'audio/{q}.m4a', **{a: SRC[k][a] for a in ('title', 'author', 'link', 'licence')}, changes='slowed, every stroke softened into a swell, looped, loudness matched' if q == 'act_bed' else 'cut out, filtered, put on top of each other, looped or faded, loudness matched') for q in names for k in USED[q]]
-    json.dump(sorted(rec, key=lambda r: (r['what'], r['title'])), open(cp, 'w'), indent=1, ensure_ascii=False)
+    finish('field', names, USED, SRC, {'act_bed': 'slowed, every stroke softened into a swell, looped, loudness matched'})

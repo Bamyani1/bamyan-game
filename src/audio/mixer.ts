@@ -1,5 +1,5 @@
 import type { LoopHandle, SoundOpts, Volume } from '../core/types';
-import { ALIAS, FIGHT, HALF, LIFE, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
+import { ALIAS, FIGHT, LIFE, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 
 export interface Meta {
   loop?: [number, number];
@@ -8,6 +8,7 @@ export interface Meta {
   rpm?: number;
   bar?: number;
   /** seconds at which it may begin */ ins?: number[];
+  /** nothing above 9 kHz (46 dB down, measured by dsp.save): unpacked at half the rate it takes half the room */ half?: 1;
   bars?: number;
   /** where the file lies, if not beside the others */ url?: string;
 }
@@ -487,7 +488,7 @@ export class Mixer {
     if (!m || this.missing.has(name)) return null;
     try {
       const b = await this.bytes(name),
-        buf = await (HALF.has(name) ? this.half : this.ctx).decodeAudioData(b.slice(0)),
+        buf = await (m.half ? this.half : this.ctx).decodeAudioData(b.slice(0)),
         clip: Clip = { buf, meta: m, from: m.loop?.[0] ?? 0, len: m.loop?.[1] ?? buf.duration, at: [], lens: [], dur: m.slot ?? buf.duration };
       if (m.slot && m.takes) {
         const d = buf.getChannelData(0),
