@@ -32,20 +32,28 @@ export const BRIDGE = {
 } satisfies Record<string, Line>;
 type Goal = [what: Pair, how: Pair, nudge?: Said];
 const ROAD: Pair = ['Run down to the main road'],
-  ACROSS: Pair = ['Cross the river by the west bridge'],
+  ACROSS: Pair = ['Cross the river beside the west bridge'],
   UNDER: Pair = ['Go under the bridge'],
   STREET: Pair = ['Run to the bazaar road'];
 /** Each names a place or a thing he can see, on the map or before him; the second line says the one thing to do there. */
 export const GOAL = {
   bread: [[`Give ${WOLF.name} his bread`], ['He sits by the lamp, here in the yard'], [N, 'Come, eat.']],
   look: [['Go to the yard gate'], [`${WOLF.name} hears something. Look down into the valley`], [N, 'Something is out there. From the gate we can see it.']],
-  run: [ROAD, [`${MATE.name} is in danger. His house is in the bazaar, across the river`], [N, 'Round the house, down through the fields and over the stream.']],
+  run: [
+    ROAD,
+    [`${MATE.name} is in danger. His house is in the bazaar, across the river`],
+    [N, 'Round the house, down through the fields and over the stream.'],
+  ],
   corner: [ROAD, ['Go between the houses in front of you'], [N, 'Between the houses, to the road.']],
   trucks: [['Hide behind the corner'], ['Stay low until all five trucks have passed'], [N, "Get down behind the corner. They mustn't see us."]],
-  road: [['Go to the river by the west bridge'], ['Cross the main road and go behind the big house'], [N, 'Over the road, behind the big house, then down to the river.']],
+  road: [
+    ['Go to the river near the west bridge'],
+    ['Cross the main road and go behind the big house'],
+    [N, 'Over the road, behind the big house, then down to the river.'],
+  ],
   river: [
     ACROSS,
-    [`Send ${WOLF.name} to draw the light away, or sneak under the bridge alone`],
+    [`The bridge is guarded. Send ${WOLF.name} to draw the light away, or sneak under it alone`],
     [N, `${WOLF.name} can draw the light away. Or I go under the bridge.`],
   ],
   wait: [ACROSS, [`Wait here. ${WOLF.name} is drawing the light away`]],

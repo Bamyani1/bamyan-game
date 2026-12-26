@@ -979,7 +979,9 @@ export class Hud implements UiApi {
       const side = Math.max(m.half, rem()) + 0.4 * rem();
       const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad;
       const hide =
-        /* without a small map everything he is sent to stands in the picture */ (m.map && !(d < (m.near ?? 0)) && (m.kind === 'place' || g.settings.map !== 'off')) ||
+        /* without a small map everything he is sent to stands in the picture */ (m.map &&
+          !(d < (m.near ?? 0)) &&
+          (m.kind === 'place' || g.settings.map !== 'off')) ||
         (ph && !enemy) ||
         (this.busy && m.kind === 'story') ||
         d < (m.beam ? 5 : 2.5) ||

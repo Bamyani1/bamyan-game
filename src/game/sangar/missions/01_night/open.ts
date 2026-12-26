@@ -110,6 +110,8 @@ export const wake: Step = {
     n.busy = false;
     D.freeze(false);
     D.heel();
+    P.camera.yaw = OUTSIDE.yaw;
+    P.camera.pitch = -0.12;
     let said = false,
       since = 0;
     head(m, GOAL.run, [GATEWAY, CORNER, EDGE, GLADE, RIDGE, WEST, ...TO_NOOK], LABEL.road);
@@ -131,7 +133,9 @@ export const wake: Step = {
       for (const l of DEAD) await speak(l);
       said = true;
     })().catch(() => {});
-    /* anywhere at the lower edge of the plain: nothing in the picture tells him one point of it */ await m.until(() => near(m, RIDGE, 18) || P.position.x + P.position.z > RIDGE.x + RIDGE.z);
+    /* anywhere at the lower edge of the plain: nothing in the picture tells him one point of it */ await m.until(
+      () => near(m, RIDGE, 18) || P.position.x + P.position.z > RIDGE.x + RIDGE.z,
+    );
     await m.until(() => said);
     chat(m, CAVES);
     await m.wait(2.2);

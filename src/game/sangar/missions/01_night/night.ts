@@ -34,7 +34,11 @@ export const goal = (m: Run, [t, d, nudge]: Goal, way: false | [number, number][
 /** A goal he travels to: the map shows the way, and at its end the sign. */
 export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pair) => {
   m.data.way = way;
-  goal(m, g, way.map((p) => [p.x, p.z]));
+  goal(
+    m,
+    g,
+    way.map((p) => [p.x, p.z]),
+  );
   m.mark('goal', on(m, way.at(-1)!), 'objective', label, true);
 };
 export const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
