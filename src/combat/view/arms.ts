@@ -109,7 +109,7 @@ export class Arms {
       const m = q.material as THREE.MeshStandardMaterial;
       if (!dressed.has(m)) {
         dressed.add(m);
-        this.layer.dress(m);
+        this.layer.dress(m, (q as THREE.SkinnedMesh).isSkinnedMesh);
       }
       const s = q as THREE.SkinnedMesh;
       if (s.isSkinnedMesh) {

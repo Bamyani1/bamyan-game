@@ -468,6 +468,17 @@ export class Fx {
     return d < 0 ? this.g.world.heightAt(x, z) : y - d;
   }
 
+  private way: ReturnType<Game['physics']['aim']> | null = null;
+  /** How far it is free that way, at most `max`; 0 inside something solid. */
+  private open(p: V3, x: number, y: number, z: number, max: number) {
+    const s = (this.way ??= this.g.physics.aim(1, 0, 0));
+    s.x = x;
+    s.y = y;
+    s.z = z;
+    const d = this.g.physics.far(p.x, p.y, p.z, s, max);
+    return d < 0 ? max : d;
+  }
+
   // ---- the barrel ----
   private hot = 0;
   private mouth = V();
@@ -607,9 +618,12 @@ export class Fx {
       p[o + LONG] = (0.045 + 0.02 * k) * r * high * rnd(0.8, 1.3);
     }
     this.dye(piece(GLOW, 0.2 * r, 0.01, 0, 0, 0, 0.55, 0), [1, 0.55, 0.22]);
-    /* well ahead of the hand: right beside it cloth would burn out to white */ _q.copy(at).addScaledVector(dir, 0.5);
+    /* well ahead of the hand: right beside it cloth would burn out to white */ _q.copy(at).addScaledVector(
+      dir,
+      Math.min(0.5, Math.max(0, this.open(at, dir.x, dir.y, dir.z, 0.7) - 0.2)),
+    );
     _q.y += 0.12;
-    this.lit(_q, 17 * (weak ? 0.6 : 1), 0.034, 11);
+    this.lit(_q, 17 * (weak ? 0.6 : 1) * this.soft(_q, dir), 0.034, 11);
     const o = this.puff(WISP, _q.copy(at).addScaledVector(dir, 0.1), rnd(0.5, 0.8), 0.03, rnd(0.14, 0.2), 3.2, 0.09 - 0.055 * k, pick(16), 24 + pick(8));
     this.go(o, dir, rnd(2, 4));
     p[o + DRAG] = 6;
@@ -620,6 +634,22 @@ export class Fx {
     this.mouth.copy(at);
     this.smoulder = 0;
     this.hold(at, dir);
+  }
+  /** 0..1 for a lamp close to a wall: its light falls with the distance to the power of 1.7, so the wall never gets more than from 1 m away. */
+  private soft(p: V3, dir: V3) {
+    across(dir);
+    let d = 1;
+    for (const [a, r, u] of [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, -1, 0],
+      [0.7, 0.7, 0],
+      [0.7, -0.7, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+    ])
+      d = Math.min(d, this.open(p, dir.x * a + _r.x * r + _u.x * u, dir.y * a + _r.y * r + _u.y * u, dir.z * a + _r.z * r + _u.z * u, 1));
+    return Math.max(0.1, d) ** 1.7;
   }
   /** The view moved on: the flame goes along with the barrel, in this picture. */
   hold(at: V3, dir: V3) {
@@ -898,6 +928,18 @@ export class Fx {
       y = pane ? 0.75 + (q - 40) / 8 : 0.75 + ((q / 10) | 0) / 16;
     this.set(i, x, y, pane ? 0.125 : 0.0625, k.hole, dull, metal, deep, car);
   }
+  /** Does the surface go on for `s` to each side? Below the floor `y` nobody sees where the mark ends. */
+  private wide(at: V3, n: V3, s: number, y: number) {
+    across(n);
+    const back = n.clone().negate(),
+      q = V();
+    return [_r.clone(), _r.clone().negate(), _u.clone(), _u.clone().negate()].every((d) => {
+      q.copy(at).addScaledVector(d, s).addScaledVector(n, 0.2);
+      q.y = Math.max(q.y, y + 0.05);
+      const h = this.g.physics.raycast(q, back, 0.4);
+      return !!h && Math.abs(h.dist - 0.2) < 0.03 && h.normal.dot(n) > 0.97;
+    });
+  }
   private burn(at: V3, n: V3, size: number) {
     const i = HOLES + this.burnt;
     this.burnt = (this.burnt + 1) % BURNS;
@@ -910,19 +952,34 @@ export class Fx {
   shell(at: V3, vel: V3, kind: Gun['kind']) {
     if (!this.ready || this.g.camera.position.distanceToSquared(at) > 900) return;
     const [l, w, c] = CASES[kind],
-      o = this.born(SHELL, CASE, at.x, at.y, at.z, rnd(14, 22), w),
+      vx = vel.x + rnd(-0.35, 0.35),
+      vy = vel.y + rnd(-0.2, 0.5),
+      vz = vel.z + rnd(-0.35, 0.35),
+      v = Math.max(0.01, Math.hypot(vx, vz)),
+      q = _q.copy(at);
+    let far = this.open(q, vx / v, 0, vz / v, 6);
+    if (far < 0.01) {
+      /* the breech stands in a wall: it comes out on this side of it, or not at all */ q.x -= (vx / v) * 0.4;
+      q.z -= (vz / v) * 0.4;
+      far = this.open(q, vx / v, 0, vz / v, 6);
+      if (far < 0.01) return;
+    }
+    /* so slow that it lies still before the wall; it hops on for about half of its first way */ const drop = Math.max(0, q.y - this.floor(q.x, q.y, q.z)),
+      T = (vy + Math.sqrt(vy * vy + 19.6 * drop)) / 9.8,
+      slow = Math.min(1, Math.max(0, far - 0.06) / (v * T * 1.6 + 0.01)),
+      o = this.born(SHELL, CASE, q.x, q.y, q.z, rnd(14, 22), w),
       p = this.p;
-    p[o + VX] = vel.x + rnd(-0.35, 0.35);
-    p[o + VY] = vel.y + rnd(-0.2, 0.5);
-    p[o + VZ] = vel.z + rnd(-0.35, 0.35);
+    p[o + VX] = vx * slow;
+    p[o + VY] = vy;
+    p[o + VZ] = vz * slow;
     p[o + LONG] = l;
     p[o + F0] = p[o + F1] = c;
     p[o + LIFT] = -9.8;
     p[o + TURN] = rnd(0, 6.283);
     p[o + SPIN] = rnd(14, 30) * (Math.random() < 0.5 ? -1 : 1);
     p[o + REST] = rnd(0, 6.283);
-    p[o + FLOOR] = this.floor(at.x + vel.x * 0.4, at.y, at.z + vel.z * 0.4) + w;
-    p[o + SUN] = this.sunny(at);
+    p[o + FLOOR] = this.floor(q.x + vx * slow * T, q.y, q.z + vz * slow * T) + w;
+    p[o + SUN] = this.sunny(q);
     this.dye(o, c === 2 ? [0.42, 0.05, 0.035] : [0.6, 0.37, 0.11]);
   }
 
@@ -958,7 +1015,9 @@ export class Fx {
       [0, -1],
     ]) {
       const h = this.g.physics.raycast(_q.copy(at).setY(at.y + 0.4), _d.set(x, 0, z), r * 0.3);
-      if (h && Math.abs(h.normal.y) < 0.3) this.burn(h.point, h.normal, r * 0.42);
+      if (!h || Math.abs(h.normal.y) > 0.3) continue;
+      /* a pole or a narrow wall gets a smaller one or none */ const size = [0.42, 0.24, 0.13].find((k) => this.wide(h.point, h.normal, r * k * 0.35, y));
+      if (size) this.burn(h.point, h.normal, r * size);
     }
     for (const [z, a, t] of [
       [0.62, 1, 0.07],
@@ -1181,6 +1240,11 @@ export class Fx {
             p[o + VX] = p[o + VY] = p[o + VZ] = 0;
             if (mode === SHELL) p[o + REST] = -1 - (((p[o + REST] % 6.283) + 6.283) % 6.283);
             else p[o + REST] = -1;
+          } else if (mode === SHELL) {
+            /* the next hop may lead off a step or against one */ const t = p[o + VY] / 4.9,
+              y = this.floor(p[o + X] + p[o + VX] * t, p[o + Y] + 0.1, p[o + Z] + p[o + VZ] * t);
+            if (y > p[o + Y] + 0.09) p[o + VX] = p[o + VZ] = 0;
+            else p[o + FLOOR] = y + p[o + S0];
           }
         }
       }

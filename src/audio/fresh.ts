@@ -5,8 +5,8 @@ import type { Close } from './close';
 import type { Mixer } from './mixer';
 
 type Gait = 'crouch' | 'walk' | 'run' | 'sprint';
-/** The ground may say more than the map does: bags and roofs of the test place. */
-type Ground = Surface | 'bags' | 'roof' | 'mud' | 'snow' | 'carpet';
+/** The ground may say more than the map does. */
+type Ground = Surface | 'mud' | 'snow' | 'carpet';
 const SOFT = /^(dirt|grass|gravel|mud|snow|bags|roof)$/,
   WOOD = /^(wood|roof)$/;
 /** How loud, over all grounds, and how much of the high tones is left. */

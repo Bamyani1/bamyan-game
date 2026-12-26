@@ -1,6 +1,7 @@
 """Recorded motion on the game's skeleton, in numpy alone: reads bvh and the npz of takes.py, turns every bone the way it turned in the recording, and holds the feet to the ground."""
 import json, struct, re, os
 import numpy as np
+from scipy.interpolate import CubicSpline
 from scipy.ndimage import gaussian_filter1d
 HERE = os.path.dirname(os.path.abspath(__file__)); FPS = 30
 BODY = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'] + [f'{s}_{b}' for s in 'LR' for b in ('Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0')]
@@ -57,7 +58,8 @@ def read_bvh(f, unit_m, fps=FPS):
         elif w[0] == '}': stack.pop()
         elif w[0] == 'OFFSET' and stack[-1] >= 0: off[stack[-1]] = [float(x) for x in w[1:4]]
         elif w[0] == 'CHANNELS': order += [(stack[-1], c) for c in w[2:]]
-    dt = float(L[i + 2].split()[2]); D = np.array([l.split() for l in L[i + 3:] if l.strip()], float); step = 1 / fps / dt; T = np.arange(0, len(D) - 1, step); k = np.round(T).astype(int) if abs(step - round(step)) < 0.02 else T.astype(int); D = D[k]
+    dt = float(L[i + 2].split()[2]); D = np.array([l.split() for l in L[i + 3:] if l.strip()], float); step = 1 / fps / dt; T = np.arange(0, len(D) - 1, step); even = abs(step - round(step)) < 0.02
+    if even: D = D[np.round(T).astype(int)]
     n = len(names); loc = np.broadcast_to(np.eye(3), (len(D), n, 3, 3)).copy(); pos = np.broadcast_to(np.array(off, float), (len(D), n, 3)).copy()
     for c, (j, k) in enumerate(order):
         if k.endswith('position'): pos[:, j, 'XYZ'.index(k[0])] = D[:, c]
@@ -65,6 +67,8 @@ def read_bvh(f, unit_m, fps=FPS):
     R, P = np.zeros_like(loc), np.zeros_like(pos); p0 = np.zeros((n, 3))
     for j in range(n):
         p = par[j]; R[:, j] = loc[:, j] if p < 0 else R[:, p] @ loc[:, j]; P[:, j] = pos[:, j] if p < 0 else P[:, p] + np.einsum('fij,fj->fi', R[:, p], pos[:, j]); p0[j] = 0 if p < 0 else p0[p] + off[j]
+    if not even:   # between two recorded moments: a smooth curve, not the nearest one, which makes hands and feet stutter
+        q = m2q(R); q = np.concatenate([q[:1], q[1:] * np.cumprod(np.where((q[1:] * q[:-1]).sum(-1, keepdims=True) < 0, -1, 1), 0)]); at = np.arange(len(D)); R, P = q2m(unit(CubicSpline(at, q)(T))), CubicSpline(at, P)(T)
     return dict(names=names, R=R, P=P * unit_m, R0=np.broadcast_to(np.eye(3), (n, 3, 3)), p0=p0 * unit_m)
 
 def sides(d): return {f'{S}_{k}': v.replace('*', s) for S, s in d['side'].items() for k, v in d['limb'].items()}

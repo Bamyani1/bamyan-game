@@ -87,7 +87,7 @@ export class Shooter implements Cross {
   swap = 0;
   cool = 0;
   hot = 0;
-  private burst = 0;
+  burst = 0;
   buffer = 0;
   bloom = 0;
   shots = 0;
@@ -115,7 +115,10 @@ export class Shooter implements Cross {
   private bared: Rig | null = null;
   /** the glass hides his hands too */ private bareHands = false;
   busy = false;
-  /** the new version of all this */ private play: Play | null = null;
+  /** the new version of all this */ private made: Play | null = null;
+  private get play() {
+    return (this.made ??= new Play(this, this.g));
+  }
   saddle: Saddle | null = null;
   /** he turned this far in the saddle */ private twist = 0;
   private want = 0;
@@ -126,7 +129,7 @@ export class Shooter implements Cross {
   constructor(readonly war: War) {
     this.cover = new Cover(war.g);
     this.frag = new Thrower(war);
-    if (next.can) this.play = new Play(this, war.g);
+    if (next.can) this.made = new Play(this, war.g);
   }
   private get g(): Game {
     return this.war.g;
@@ -148,7 +151,7 @@ export class Shooter implements Cross {
         m = await gunModel(this.g, id);
       w = {
         gun,
-        held: new Held(gun, m, (s) => !next.on && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
+        held: new Held(gun, m, (s) => (!next.on || !this.play.arms || id !== 'ak') && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
         rounds: o.rounds ?? gun.mag,
         spare: o.spare ?? gun.spare,
       };
@@ -161,13 +164,13 @@ export class Shooter implements Cross {
     }
     this.hook();
     if (next.on) {
-      if (o.draw) this.draw(w);
+      if (o.draw !== false) this.draw(w);
     } else if (o.draw !== false || (!this.now && !this.next)) this.draw(w);
     return w;
   }
   /** Takes this one into his hands; null: all of them on his back. */
   draw(w: Own | null) {
-    if (next.on) return this.play!.draw(!!w);
+    if (next.on) return this.play.take(w);
     if (w === this.now && !this.swap) return;
     this.next = w;
     this.cancel();
@@ -181,7 +184,7 @@ export class Shooter implements Cross {
   }
   /** Without guns again: for the end of a mission. */
   clear() {
-    if (next.on) this.play!.reset();
+    if (next.on) this.play.reset();
     for (const w of this.own) w.held.o.removeFromParent();
     this.own = [];
     this.now = this.next = null;
@@ -218,7 +221,7 @@ export class Shooter implements Cross {
     c.keep = false;
     c.off.yaw = c.off.pitch = c.off.roll = 0;
     this.cover.clear();
-    P.peek = 0;
+    P.peek = P.lean = 0;
     c.lean.set(0, 0, 0);
     c.leanTo = 0;
     this.k = this.e = this.glass = 0;
@@ -246,6 +249,15 @@ export class Shooter implements Cross {
     if (!on) S.aims = false;
     return on;
   }
+  /** Head and waistcoat go while the view is in his eyes; without `hands` the arms too. */
+  strip(r: Rig, on: boolean, hands: boolean) {
+    if (on === !!this.bared && (!on || (this.bared === r && hands !== this.bareHands))) return;
+    this.unbare();
+    if (!on) return;
+    bare(r, true, hands);
+    this.bared = r;
+    this.bareHands = !hands;
+  }
   private unbare() {
     if (this.bared) {
       bare(this.bared, false);
@@ -257,12 +269,17 @@ export class Shooter implements Cross {
     this.hitT = 0;
     this.hitDown = s === 'down';
     this.hitHead = head;
-    if (next.on) this.play!.say(s === 'down' ? 'own_hit_last' : 'own_hit');
+    if (next.on) this.play.say(s === 'down' ? 'own_hit_last' : 'own_hit');
     else this.g.audio.play(s === 'down' ? 'hit_down' : 'hit_tick', { vol: 0.5 });
+  }
+  /** The keys that lean him out, before the dodge and the things around him see them. */
+  keys(on: boolean) {
+    const P = this.P;
+    this.cover.keys(on && !!this.now && !this.busy && !this.saddle?.mounted && P.ready && !P.skid.on, this.g.input.mouse.right);
   }
   // ---- one frame, before the body is posed ----
   pose(r: Rig, dt: number) {
-    if (next.on && !this.saddle?.mounted) return this.play!.pose(r, dt);
+    if (next.on && !this.saddle?.mounted) return this.play.pose(r, dt);
     const g = this.g,
       P = this.P,
       c = this.cam,
@@ -322,7 +339,7 @@ export class Shooter implements Cross {
       }
       if (m.wheel && !m.right) this.turn(Math.sign(m.wheel));
       if (inp.pressed('Swap') && !g.interact.current) this.turn();
-      if (inp.pressed('KeyQ') && m.right && Math.hypot(inp.move.x, inp.move.y) < 0.3) c.shoulder = -c.shoulder;
+      if (this.cover.tap && m.right) c.shoulder = -c.shoulder;
     }
     this.frag.step(dt, can && !ride && !this.loading && !(c.eye && this.e > 0.5 && glass), P.root);
     const throws = this.frag.busy,
@@ -383,9 +400,11 @@ export class Shooter implements Cross {
     const cover = this.cover,
       slide = ride ? 0 : cover.step(dt, P.position, yaw, pitch, P.crouching, aim || (this.hot > 0 && !own), c.over);
     P.peek = cover.up;
-    P.root.position.add(cover.shift);
+    P.root.position.add(cover.feet);
+    P.lean = cover.tilt;
+    c.off.roll -= cover.tilt * 0.3 * e;
     c.lean.copy(cover.shift);
-    c.leanTo = aim ? cover.side : 0;
+    c.leanTo = cover.ask || (aim ? cover.side : 0);
     if (Math.abs(slide) > 0.2) {
       r.speed = Math.max(r.speed, Math.min(1.6, Math.abs(slide)));
       r.legYaw = -1.25 * Math.sign(slide);
@@ -399,6 +418,9 @@ export class Shooter implements Cross {
       body = P.root.rotation.y;
     this.world.set(R.x - co * 0.045 + s * 0.1, R.y + this.low + 0.33, R.z + s * 0.045 + co * 0.1);
     this.from.set(R.x - co * 0.14 + s * 0.06, R.y + this.low + 0.2, R.z + s * 0.14 + co * 0.06);
+    /* his chest leans farther than his feet */ _a.subVectors(cover.shift, cover.feet);
+    this.world.add(_a);
+    this.from.addScaledVector(_a, 0.7);
     this.look(q, e);
     // the barrel follows that spot
     _b.copy(this.aim).sub(this.from);
@@ -424,7 +446,7 @@ export class Shooter implements Cross {
     _b.set(Math.sin(y) * Math.cos(h), Math.sin(h), Math.cos(y) * Math.cos(h));
     H.dir.lerp(_b, 1 - Math.exp(-(aim ? 30 : 18) * dt)).normalize();
     const v = Math.hypot(P.velocity.x, P.velocity.z),
-      up = (aim || this.hot > 0 || own) && !throws && reach,
+      up = (aim || this.hot > 0 || own || P.skid.low > 0.1) && !throws && reach,
       walls = up && !ride && !P.staggered ? g.physics.raycast(this.from, _c.copy(H.dir).applyAxisAngle(UP, body), H.length * 0.98, SOLID) : null;
     H.up = up;
     H.sights = fine && into;
@@ -512,14 +534,7 @@ export class Shooter implements Cross {
     /* his head goes when the view is about to enter it, never while one still sees him from outside */ const seen =
         !!c.eye && (own || c.into(c.eye, _a).distanceTo(this.world) < 0.24),
       glassy = this.glass > 0.45;
-    if (seen !== !!this.bared || (seen && (this.bared !== r || glassy !== this.bareHands))) {
-      this.unbare();
-      if (seen) {
-        bare(r, true, !glassy);
-        this.bared = r;
-        this.bareHands = glassy;
-      }
-    }
+    this.strip(r, seen, !glassy);
     H.o.visible = !glassy && !(c.tight && !seen);
     // how he goes with it
     P.aimYaw = (up || throws) && !ride ? yaw : null;
@@ -789,7 +804,7 @@ export class Shooter implements Cross {
       q.kind,
     );
   }
-  private finish = false;
+  finish = false;
   /** how often he has loaded, for whoever teaches it */ loads = 0;
   /** seconds he has aimed */ aimed = 0;
   reload(w = this.now) {
