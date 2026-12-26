@@ -77,7 +77,10 @@ async function measure([name, rounds]) {
     other = (key, edit, less = []) => {
       const made = new Map(
         mats.map((m) => {
+          const notes = m.userData;
+          m.userData = {};
           const c = m.clone();
+          m.userData = notes;
           c.defines = { ...m.defines };
           for (const d of less) d[0] === '+' ? (c.defines[d.slice(1)] = '') : delete c.defines[d];
           c.userData = m.userData;
