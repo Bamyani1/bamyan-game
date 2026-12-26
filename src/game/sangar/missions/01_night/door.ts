@@ -8,7 +8,7 @@ import type { CameraShot } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { B } from '../../words';
-import { better, behind, Daze, dismiss, facing, fell, FIRE, go, lose, Low, ready, rises, TAIL, type Cast } from './door_cast';
+import { better, behind, Daze, dismiss, facing, fell, FIRE, go, loots, lose, Low, type Lost, ready, rises, TAIL, type Cast } from './door_cast';
 import { from } from './door_place';
 import { fire, store } from './door_after';
 import { GOAL, TAKE } from './door_words';
@@ -169,8 +169,7 @@ async function struck(m: Run, c: Cast) {
     P.teleport(p.x, p.z, facing(p, d));
     t.position.set(p.x + x, P.position.y, p.z + z);
   }
-  let gun: { position: THREE_V } | null = null;
-  void lose(m).then((o) => (gun = o));
+  void lose(m).then((o) => (m.data.lost = o));
   fell(m, t.position);
   P.damage(Math.max(0, P.health - 38));
   for (const k of (m.data.lane?.men ?? []) as { n: Person; id: string; remove?(): void }[]) {
@@ -186,7 +185,7 @@ async function struck(m: Run, c: Cast) {
   });
   /* a boot on the rifle */ soon(m, 1.5, () => {
     const l = facing(P.position, d),
-      q = (gun as { position: THREE_V } | null)?.position ?? { x: P.position.x + Math.sin(l + 1.1) * 1.3, z: P.position.z + Math.cos(l + 1.1) * 1.3 };
+      q = (m.data.lost as Lost | null)?.o.position ?? { x: P.position.x + Math.sin(l + 1.1) * 1.3, z: P.position.z + Math.cos(l + 1.1) * 1.3 };
     void go(m, t, [q], 1.3).then(() => t.faceTo(P.position.clone()));
   });
   en.look = P.position;
@@ -286,14 +285,24 @@ async function leave(m: Run, c: Cast) {
     q.act = null;
     q.floor = null;
   }
-  c.third!.gun.removeFromParent();
+  /* the last one shuts the house */ g.audio.play('door_close', { pos: V(c.house.at.x, c.house.y + 1, c.house.at.z), vol: 0.6 });
+  let shut = 0;
+  m.each((dt) => {
+    shut = Math.min(1, shut + dt / 1.2);
+    c.house.leaf.rotation.y = -2.95 * (1 - shut * shut * (3 - 2 * shut));
+    c.glow = 1 - shut;
+  });
   let inside = 0;
   void qa.getIn(v, 1).then(() => inside++);
-  void t.getIn(v, 2, { run: true }).then(() => inside++);
+  void loots(m, t, c.third!.gun, (m.data.lost as Lost | null) ?? null).then(async (done) => {
+    await t.getIn(v, 2, { run: true });
+    done();
+    inside++;
+  });
   await m.wait(0.7);
   const said = m.say(...TAKE.key);
   let time = 0;
-  await m.until((dt) => (time += dt) > 6.5 || (inside > 1 && time > 4));
+  await m.until((dt) => (time += dt) > 7 || (inside > 1 && time > 4));
   await said;
   for (const [q, s] of [
     [qa, 1],
