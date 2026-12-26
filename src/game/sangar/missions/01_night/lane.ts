@@ -12,7 +12,8 @@ import type { Light } from '../../lights';
 import { flat, Noise } from '../../noise';
 import { LANE, MEN, STREET_MEN, WAY } from './place';
 import type { Stop } from '../../../../combat/mind/mind';
-import { wolfOn } from './wolf_on';
+import { SEND } from './patrol_words';
+import { wolfOn } from '../../pieces/wolf_on';
 import { ready as readyDoor } from './door_cast';
 import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
@@ -161,6 +162,8 @@ async function fight(m: Run, l: Lane) {
   }, true);
   wolfOn(
     m,
+    night(m).dog,
+    SEND,
     S,
     () => H.dog,
     (k) => {

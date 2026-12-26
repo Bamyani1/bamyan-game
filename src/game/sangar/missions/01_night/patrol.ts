@@ -11,10 +11,11 @@ import { stalls } from './street_place';
 import { ready } from './lane';
 import { List } from './list';
 import { NAME } from './lane_words';
-import { KEYS, LOST, PATROL_SAY, SAY } from './patrol_words';
+import { KEYS, LOST, PATROL_SAY, SAY, SEND } from './patrol_words';
 import { LABEL, NOTE } from './words';
 import { at, begin, chat, goal, head, near, night, note, on, show, soon, type V3 } from './night';
-import { wolfOn } from './wolf_on';
+import { HOT, KIND } from '../../pieces/aim';
+import { wolfOn } from '../../pieces/wolf_on';
 type Look = ConstructorParameters<typeof Man>[1];
 /** Where he takes up the way again after a loss: beside Kaka's house, behind the first cart. */
 export const AGAIN = { x: -119.5, z: -160.2, yaw: 1.97 };
@@ -37,8 +38,6 @@ const ROUNDS: Stop[][] = [
     { x: -70, z: -177.5, wait: 5, yaw: -1.6 },
   ],
 ];
-/** They are good at it: quicker, surer, and one hit in the open costs him a third of his health. */
-const HOT = { hit: 1.35, react: 0.7, harm: 0.75, gap: 0.7 };
 /** Seconds until they notice anything: they shoot a lock off first, and he sees what their rifles do. */
 const LOCK = { x: -92, z: -160.5, up: 1.1, at: 2.2, shots: 5 },
   CALM = 4.5,
@@ -60,16 +59,7 @@ export const patrol: Step = {
       kind = m.tries > 1,
       noise = new Noise(g),
       glow = new Glow(g),
-      S = new Squad(m, noise, {
-        sight: kind ? 17 : 23,
-        hunt: kind ? 12 : 18,
-        flank: true,
-        back: true,
-        giveUp: false,
-        most: kind ? 1 : 2,
-        miss: kind ? 0 : 6,
-        ...(kind ? {} : HOT),
-      });
+      S = new Squad(m, noise, kind ? KIND : HOT);
     n.eyes.list = [];
     if (!gun(m)) arm(m);
     g.scene.add(glow.mesh);
@@ -88,7 +78,7 @@ export const patrol: Step = {
     m.data.patrol = S;
     S.gloom = 0.8;
     S.reach = () => 70;
-    wolfOn(m, S, () => (kind ? 2 : 1));
+    wolfOn(m, night(m).dog, SEND, S, () => (kind ? 2 : 1));
     const first = S.men[0],
       lock = on(m, LOCK, LOCK.up),
       lines: { a: V3; t: number }[] = [];

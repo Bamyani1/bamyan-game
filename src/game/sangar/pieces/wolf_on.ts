@@ -1,18 +1,17 @@
 import * as THREE from 'three';
-import { SOLID } from '../../../../core/physics';
-import type { Run } from '../../../run';
-import type { Man, Squad } from '../../guards';
-import { flat, V } from '../../noise';
-import { night } from './night';
-import { SEND } from './patrol_words';
+import type { Pair } from '../../../core/read';
+import { SOLID } from '../../../core/physics';
+import type { Run } from '../../run';
+import type { Man, Squad } from '../guards';
+import { flat, V } from '../noise';
+import type { Gorgak } from '../../team/wolf';
 /** Metres from which he may be sent, and how near the middle of the picture the man has to stand. */
 const FAR = 24,
   MIDDLE = 0.93;
 /** Gorgak pulls a man down when he is sent, `most` times in one try and never by himself. `bite`: just before the man falls. */
-export function wolfOn(m: Run, S: Squad, most: () => number, bite: (k: Man) => void = () => {}) {
+export function wolfOn(m: Run, D: Gorgak, label: Pair, S: Squad, most: () => number, bite: (k: Man) => void = () => {}) {
   const g = m.g,
     P = g.player,
-    D = night(m).dog,
     { foes, onSeize, marks } = D.o,
     way = V(),
     eye = V();
@@ -58,7 +57,7 @@ export function wolfOn(m: Run, S: Squad, most: () => number, bite: (k: Man) => v
     id: 'wolf-at',
     pos: () => P.position,
     r: 4,
-    label: SEND,
+    label,
     priority: 1,
     enabled: () => !busy && sent < most() && P.state === 'foot' && !!(aim = pick()),
     run: () => {

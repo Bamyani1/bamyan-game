@@ -12,6 +12,7 @@ import { aim0, hold, letGo, worn } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
 import { flat, V, wrap } from '../../noise';
+import { ahead, purpose } from '../../pieces/aim';
 import { Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
@@ -44,17 +45,7 @@ export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pa
   leads(m, way);
 };
 /** Gorgak runs ahead on this way, from the point he has not passed yet, and waits where he loses sight of him. */
-export function leads(m: Run, way: { x: number; z: number }[]) {
-  const P = m.g.player.position,
-    near = way.reduce((b, w, i) => (flat(w, P) < flat(way[b], P) ? i : b), 0),
-    rest = way.slice(Math.min(near + 1, way.length - 1));
-  void night(m)
-    .dog.track(
-      rest.map((w) => [w.x, w.z]),
-      { lead: true, wait: 16 },
-    )
-    .catch(() => {});
-}
+export const leads = (m: Run, way: { x: number; z: number }[]) => ahead(m, night(m).dog, way);
 export const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
 /** A little later, on the clock of the game. */
 export const soon = (m: Run, secs: number, f: () => void) => {
@@ -361,13 +352,7 @@ export const there = async (m: Run, ...l: Person[]) => {
 };
 export const night = (m: Run) => m.data.s01 as Night;
 /** What tonight is about, over every goal. */
-export function about(m: Run, t: Pair | null) {
-  const ui = m.g.ui;
-  ui.purpose(t);
-  /* where all of it leads: a small sign over the house, whenever he looks that way */ if (t === PURPOSE.both)
-    ui.mark({ id: 'home', pos: on(m, DOOR, 2), kind: 'place', label: LABEL.home });
-  else ui.unmark('home');
-}
+export const about = (m: Run, t: Pair | null) => purpose(m, t, t === PURPOSE.both ? { pos: on(m, DOOR, 2), label: LABEL.home } : undefined);
 /** The night, if he has come in the middle of it. */
 export async function begin(m: Run, dark = true) {
   if (!m.data.s01) {
