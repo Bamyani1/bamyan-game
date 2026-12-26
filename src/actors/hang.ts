@@ -6,12 +6,14 @@ import type { BoneDef, CharDef, MeshDef } from './rig';
 const DEG = Math.PI / 180,
   ROUND = [-70, -25, 25, 70, 110, 155, -155, -110].map((a) => a * DEG),
   STRIPS = ROUND.length + 2;
-/** Strips that hold on to the next one; at the sides the shirt is open. */
-const LINKS = [0, 1, 2, 4, 5, 6],
+/** Strips that hold on to the next one; at the sides (the last two) most shirts are open, but a sewn one is closed. */
+const LINKS = [0, 1, 2, 4, 5, 6, 3, 7],
+  next = (a: number) => (a + 1) % ROUND.length,
   MID = LINKS.map((a) => {
-    const m = Math.atan2(Math.sin(ROUND[a]) + Math.sin(ROUND[a + 1]), Math.cos(ROUND[a]) + Math.cos(ROUND[a + 1]));
+    const m = Math.atan2(Math.sin(ROUND[a]) + Math.sin(ROUND[next(a)]), Math.cos(ROUND[a]) + Math.cos(ROUND[next(a)]));
     return { sin: Math.sin(m), cos: Math.cos(m) };
   }),
+  OPEN = LINKS.slice(0, 6),
   half = new Float64Array(3);
 /** Bind height over the ground, half width and half depth (front, back) of the skirt at the belt, in the middle and at the hem, for hips 0.864 m high. */
 const SHAPE = [
@@ -27,7 +29,7 @@ const SHAPE = [
 /** How much of the push of a leg the cloth keeps as speed: with all of it a running man threw his shirt up level, like a board. */
 const KEEP = 0.15;
 /** So far the hem may sink into the leg of sewn trousers, which are drawn behind it: the cloth bends down over the leg and does not stand out. */
-const SINK = 0.05;
+const SINK = 0.03;
 const THIGH = 0.116,
   CALF = 0.088,
   H0 = 0.864;
@@ -40,20 +42,6 @@ const step = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
   return t * t * (3 - 2 * t);
 };
-/** For every point, whether its piece of cloth lies in front: a piece is what triangles hold together. */
-function fronts(g: THREE.BufferGeometry) {
-  const bd = g.attributes.aBd,
-    ix = g.index!,
-    up = Int32Array.from({ length: bd.count }, (_, i) => i),
-    root = (i: number) => {
-      while (up[i] !== i) i = up[i] = up[up[i]];
-      return i;
-    };
-  for (let i = 0; i < ix.count; i += 3) for (let c = 1; c < 3; c++) up[root(ix.getX(i + c))] = root(ix.getX(i));
-  const sum = new Float32Array(bd.count);
-  for (let i = 0; i < bd.count; i++) sum[root(i)] += bd.getZ(i);
-  return Array.from(up, (_, i) => sum[root(i)] > 0);
-}
 const isBone = (n: string) => n.startsWith('cloth_');
 
 /** Adds the bones to a character and gives them the cloth that hangs: call it when the points know where they are (aBd). `cloth` is the mark of cloth there. */
@@ -97,12 +85,11 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
     const J = new Uint16Array(si.count * 4),
       W = new Float32Array(si.count * 4),
       split = /_(coat|chapan)$/.test(name),
-      /* sewn from pieces, front and back are not one sheet */ made = /_body$/.test(name) && !!([m.mat].flat()[0] as THREE.Material).userData.sewn;
+      /* its side seams are closed */ made = /_body$/.test(name) && !!([m.mat].flat()[0] as THREE.Material).userData.sewn;
     let any = false,
       foot = 9;
     if (!scarf) for (let i = 0; i < si.count; i++) if (bd.getW(i) === cloth && Math.abs(bd.getX(i)) < 0.36 * u) foot = Math.min(foot, bd.getY(i) / u);
     if (foot < 0.4) continue; /* one piece with the trousers: no skirt */
-    const front = made ? fronts(g) : null;
     for (let i = 0; i < si.count; i++) {
       for (let c = 0; c < 4; c++) {
         J[i * 4 + c] = si.getComponent(i, c);
@@ -115,9 +102,7 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         a = 0,
         b = 0,
         f = 0,
-        low = 0,
-        past = -1,
-        turned = 0;
+        low = 0;
       if (scarf) {
         if (z < 0.05 || y > 1.42) continue;
         k = step((1.42 - y) / 0.07);
@@ -128,8 +113,8 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         k = step((0.93 - y) / 0.1);
         low = step((0.76 - y) / 0.11);
         const t = Math.atan2(x, z),
-          cut = step(((made ? 0.77 : 0.8) - y) / 0.06),
-          fore = front ? front[i] : z > 0.005;
+          cut = made ? 0 : step((0.8 - y) / 0.06),
+          fore = z > 0.005;
         let d = 1e9;
         ROUND.forEach((r, j) => {
           const e = Math.atan2(Math.sin(t - r), Math.cos(t - r));
@@ -140,13 +125,7 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         });
         b = (a + 1) % ROUND.length;
         f = d / Math.abs(Math.atan2(Math.sin(ROUND[b] - ROUND[a]), Math.cos(ROUND[b] - ROUND[a])));
-        if (front && cut > 0 && fore !== (a < 3)) {
-          /* the edge of one piece reaches past the other */ if (fore ? a > 3 && a < 7 : a < 3) {
-            past = x > 0 ? (fore ? 3 : 4) : fore ? 0 : 7;
-            turned = cut;
-          }
-        }
-        if (past < 0 && (a === 3 || a === 7)) f += ((a === 3 ? !fore : fore) ? 1 - f : -f) * cut;
+        if (a === 3 || a === 7) f += ((a === 3 ? !fore : fore) ? 1 - f : -f) * cut;
         else if (split && a === 1) f = x > 0 ? 1 : 0; /* open in front */
       }
       if (k <= 0) continue;
@@ -162,11 +141,9 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         };
       for (const [j, v] of own) add(j, (v / sum) * (1 - k));
       for (const [j, v] of [
-        [a, (1 - f) * (1 - turned)],
-        [b, f * (1 - turned)],
-        [past, turned],
+        [a, 1 - f],
+        [b, f],
       ]) {
-        if (j < 0) continue;
         add(n0 + j * 2, v * k * (1 - low));
         add(n0 + j * 2 + 1, v * k * low);
       }
@@ -274,7 +251,7 @@ function plan(def: CharDef): Plan | null {
       leg,
     };
   });
-  plans.set(B, (r = { strips, turn, legs, pel, u, slim: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 0.88 : 1 }));
+  plans.set(B, (r = { strips, turn, legs, pel, u, slim: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 0.95 : 1 }));
   return r;
 }
 
@@ -316,6 +293,7 @@ export class Hang {
   step(dt: number, mp: Float32Array, mq: Float32Array, root: THREE.Object3D, yaw: number | null) {
     const { strips, turn, legs, pel, u, slim } = this.plan,
       { x, v, t, o0 } = this,
+      links = slim < 1 ? LINKS : OPEN,
       S = root.scale.y || 1,
       n = Math.min(4, Math.max(1, Math.round(dt * 60))),
       h = dt / n;
@@ -440,16 +418,17 @@ export class Hang {
         x[i + 2] += v[i + 2] * h;
       }
       for (let pass = 0; pass < 2; pass++) {
-        for (const a of LINKS)
+        for (const a of links)
           for (let k = 0; k < 2; k++) {
             const p = (a * 2 + k) * 3,
-              q = p + 6,
+              q = (next(a) * 2 + k) * 3,
+              most = a % 4 === 3 ? 1.6 : 1.12,
               dx = x[q] - x[p],
               dy = x[q + 1] - x[p + 1],
               dz = x[q + 2] - x[p + 2],
               l = Math.hypot(dx, dy, dz) || 1e-6,
-              r = v1.copy(strips[a].p[k + 1]).distanceTo(strips[a + 1].p[k + 1]),
-              w = l > r * 1.12 ? r * 1.12 : l < r * 0.5 ? r * 0.5 : l;
+              r = v1.copy(strips[a].p[k + 1]).distanceTo(strips[next(a)].p[k + 1]),
+              w = l > r * most ? r * most : l < r * 0.5 ? r * 0.5 : l;
             if (w === l) continue;
             const f = ((l - w) / l) * 0.5;
             x[p] += dx * f;
@@ -459,10 +438,10 @@ export class Hang {
             x[q + 1] -= dy * f;
             x[q + 2] -= dz * f;
           }
-        /* a knee that comes between two strips takes both along */ LINKS.forEach((a, i) => {
+        /* a knee that comes between two strips takes both along */ links.forEach((a, i) => {
           for (let k = 0; k < 2; k++) {
             const p = (a * 2 + k) * 3,
-              q = p + 6;
+              q = (next(a) * 2 + k) * 3;
             for (let c = 0; c < 3; c++) half[c] = (x[p + c] + x[q + c]) * 0.5;
             const X0 = half[0],
               Y0 = half[1],

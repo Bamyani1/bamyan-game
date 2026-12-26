@@ -149,6 +149,15 @@ def study(poses_file, coarse, moved, out):
     np.savez(out, **{f"{g}_{k}": v for g, q in r.items() for k, v in q.items()})
 
 
+def sheet_of(fine, done, g):
+    """A drape, with the slits of the shirt sewn shut as finish.py left them."""
+    z = dict(np.load(f"{fine}/{g}.npz"))
+    if g == "shirt":
+        z["weld"] = np.load(f"{done}/shirt_weld.npy")
+        z["tris"] = z["weld"][z["corners"]]
+    return z
+
+
 def main(poses_file, old_file, learned_file, fine, done, out):
     """python weigh.py <poses.json> <old.json> <learned.npz> <fine drape> <folder of finish.py> <new.json>"""
     names, poses = move.game_bones(poses_file)
@@ -163,21 +172,18 @@ def main(poses_file, old_file, learned_file, fine, done, out):
     assert old["joints"] == names
     weights, back, at = {}, {}, {}
     for g in MAY:
-        z = np.load(f"{fine}/{g}.npz")
+        z = sheet_of(fine, done, g)
         weights[g], at[g] = carry(learned[g], z["flat"], z["piece"]), z["film"][-1][z["weld"]].astype(float)
     weights["trousers"] = round_leg(weights["trousers"], at["trousers"])
-    z = np.load(f"{fine}/shirt.npz")
+    z = sheet_of(fine, done, "shirt")
     weights["shirt"], back["shirt"] = follow(weights["shirt"], z, weights["vest"], at["vest"], np.load(f"{fine}/vest.npz"))
-    # where both skirts meet at the slit, the front one lies over the back one
-    edge = np.array(z["names"])[z["piece"]] == "back"
-    back["shirt"] = np.maximum(back["shirt"], 0.3 * edge * ease((np.abs(z["flat"][:, 0]) - 0.24) / 0.08) * ease((0.40 - z["flat"][:, 1]) / 0.06))
     back["trousers"] = 1.8 * ease((at["trousers"][:, 1] - 0.38) / 0.12)
     stand = dict(zip(names, poses["free"][0][:, :3, 3]))
     weights["shirt"] = round_arm(weights["shirt"], at["shirt"], z, stand)
     inward = {"trousers": drawn_in(np.load(f"{fine}/trousers.npz")) * 0.018 * ease((at["trousers"][:, 1] - 0.48) / 0.14)[:, None], "shirt": drawn_in(z) * 0.006 * back["shirt"][:, None]}
     z = np.load(f"{fine}/scarf.npz")
     for g, rounds in (("trousers", 20), ("vest", 20), ("shirt", 60)):
-        weights[g] = evened(weights[g], np.load(f"{fine}/{g}.npz"), rounds)
+        weights[g] = evened(weights[g], sheet_of(fine, done, g), rounds)
     weights["scarf"] = collar(z["film"][-1][z["weld"]])
     parts = []
     for sheet in ("body", "vest", "cowl"):
@@ -194,6 +200,12 @@ def main(poses_file, old_file, learned_file, fine, done, out):
                 q["pos"][on] += inward[g][q["of"][on, 1]]
             if g in back:
                 low[on] = back[g][q["of"][on, 1]]
+            if on.any():  # what is sewn together stays together
+                weld = sheet_of(fine, done, g)["weld"][q["of"][on, 1]]
+                n = np.maximum(np.bincount(weld), 1)
+                for a in (q["pos"], w):
+                    a[on] = np.stack([np.bincount(weld, c) / n for c in a[on].T], 1)[weld]
+                low[on] = (np.bincount(weld, low[on]) / n)[weld]
         if sheet == "body":
             low[kept] = 0.6 * ease((body["pos"][v][:, 1] * old["M"][0] + old["M"][13] - 0.045) / 0.02) * np.isin(body["si"][v][:, 0], [names.index(f"Bip01_{s}_{b}") for s in "LR" for b in ("Foot", "Toe0")])
             low[kept] += gloves(body, v, names, poses["free"], old["M"][0])

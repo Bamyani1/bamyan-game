@@ -20,6 +20,7 @@ import patterns
 from mathutils.bvhtree import BVHTree
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, map_coordinates
+from scipy.spatial import cKDTree
 from scipy.signal import fftconvolve
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -210,6 +211,20 @@ def move_kept(old, colour, relief, done, uv, tris, to, tone):
     done[iy, ix] = True
 
 
+def close(c, x):
+    """Sews the side slits of the shirt shut: the points of the back edge become those of the front edge."""
+    named = lambda n: np.flatnonzero(c.piece == c.names.index(n))
+    front, back = named("front"), named("back")
+    for side in ("slitL", "slitR"):
+        near = lambda of: of[cKDTree(c.lines["front"][side]).query(c.flat[of])[0] < 1e-4]
+        a, b = near(front), near(back)
+        d, i = cKDTree(c.flat[a]).query(c.flat[b])
+        assert d.max() < 0.004, d.max()
+        x[c.weld[a[i]]] = (x[c.weld[a[i]]] + x[c.weld[b]]) / 2
+        c.weld[b] = c.weld[a[i]]
+    c.tris = c.weld[c.corners]
+
+
 def finish(scans, out, old, *specs):
     h = float(os.environ.get("SPACING", 6)) / 1000
     poses = []
@@ -225,6 +240,10 @@ def finish(scans, out, old, *specs):
         x, hid = layers.put_right({n: dict(x=c.film[k], tris=c.tris, of=c.of, names=c.names) for n, c in clothes.items()}, patterns.COVERED)
         x["shirt"] = layers.armpits(x["shirt"], clothes["shirt"].tris, clothes["shirt"].weld, np.array(clothes["shirt"].names)[clothes["shirt"].piece])
         x["shirt"] = layers.calm(x["shirt"], clothes["shirt"].flat, clothes["shirt"].weld, np.array(clothes["shirt"].names)[clothes["shirt"].piece], x["trousers"], clothes["trousers"].tris)
+        c = clothes["shirt"]
+        x["shirt"] = layers.tuck(x["shirt"], c.tris, np.isin(c.of, [c.names.index("front"), c.names.index("back")]), x["vest"], clothes["vest"].tris)
+        close(c, x["shirt"])
+        np.save(f"{out}/shirt_weld.npy", clothes["shirt"].weld)
         for n, c in clothes.items():
             c.film[k] = x[n]
             gone[n] &= hid.get(n, False)
@@ -254,6 +273,8 @@ def finish(scans, out, old, *specs):
                 v = np.maximum(v, openness(x, -n, solid, st))
             for _ in range(2):
                 v = (v + links @ v) / 2
+            if c.name == "shirt":  # the skirt swings: no dark spot where it touches a leg in this one pose
+                v = np.maximum(v, 0.62 * (x[:, 1] < 0.80))
             pose.setdefault("open", {})[c.name] = np.clip(v / 0.92, 0, 1)
         print(pose["name"], "shade done", flush=True)
 
