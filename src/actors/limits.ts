@@ -126,34 +126,50 @@ export class Limits {
       this.say('joint', 'twist', far > 0.05 ? far : 0, A.state, dt);
       if (far > 0 && fix.on) r.turn('Spine1', q.setFromAxisAngle(UP, -Math.sign(t) * far));
     }
-    this.bent('Spine2', 'Neck', 'Head', NECK, A, dt);
-    for (const s of ['L', 'R'] as const) this.bent(`${s}_Forearm`, null, `${s}_Hand`, WRIST, A, dt);
+    this.nod(A, dt);
+    this.wrist(0, A, dt);
+    this.wrist(1, A, dt);
   }
-  /** The bone `k` is turned against `from` no further than `most`; `via` takes half of what is too much. */
-  private bent(from: KeyBone, via: KeyBone | null, k: KeyBone, most: number, A: Leave, dt: number) {
+  /** The head against the chest; the neck takes half of what is too much. */
+  private nod(A: Leave, dt: number) {
     const { r } = this,
       B = r.def.bones,
-      f = r.key[from],
-      i = r.key[k];
-    if (f < 0 || i < 0) return;
+      f = r.key.Spine2,
+      i = r.key.Head;
     q2.identity();
     for (let l = i; l >= 0 && l !== f; l = B[l].parent) q2.premultiply(B[l].quat);
     /* where it would be without any bend */ q.fromArray(r.mq, f * 4).multiply(q2);
     q1.fromArray(r.mq, i * 4);
     const an = q.angleTo(q1),
-      far = an - most;
-    this.say('joint', k, far > 0.05 ? far : 0, A.state, dt);
+      far = an - NECK;
+    this.say('joint', 'Head', far > 0.05 ? far : 0, A.state, dt);
     if (far <= 0 || !fix.on) return;
     inv
       .copy(q1)
       .slerp(q, far / an)
       .multiply(q1.invert());
-    if (via) {
-      q.identity().slerp(inv, 0.5);
-      const half = q.clone();
-      r.turn(via, half);
-      r.turn(k, half);
-    } else r.turn(k, inv.clone());
+    const half = q.identity().slerp(inv, 0.5).clone();
+    r.turn('Neck', half);
+    r.turn('Head', half);
+  }
+  /** The hand against the forearm: how it is bent, not how it is rolled, that lies in the forearm. */
+  private wrist(i: number, A: Leave, dt: number) {
+    const { r } = this,
+      s = i ? 'R' : 'L',
+      h = r.key[`${s}_Hand`],
+      f = r.key[`${s}_Forearm`];
+    if (h < 0 || f < 0) return;
+    a.fromArray(r.mp, h * 3)
+      .sub(b.fromArray(r.mp, f * 3))
+      .normalize();
+    r.palm(i, b)
+      .sub(c.fromArray(r.mp, h * 3))
+      .normalize();
+    const an = a.angleTo(b),
+      far = an - WRIST;
+    this.say('joint', `${s}_Hand`, far > 0.05 ? far : 0, A.state, dt);
+    if (far <= 0 || !fix.on) return;
+    r.turn(`${s}_Hand`, q.setFromAxisAngle(c.crossVectors(b, a).normalize(), far));
   }
   /** World, from model space. */
   private out(k: KeyBone, o: THREE.Vector3) {
