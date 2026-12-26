@@ -43,7 +43,7 @@ const LOOKS: Record<string, Look[]> = {
     { m: 'man_a+man_c', shirt: 0x6e7a80, legs: 0x6e7a80, hat: 0xa09890, wrap: 0x77808a, stubble: 0.5, age: 0.35 },
   ],
   elder_man: [
-    { m: 'elder_man', age: 0.8 },
+    { m: 'elder_man+friends/c_plain_kaka', age: 0.8 },
     { m: 'h_old+c_chapan', shirt: 0xf2ece0, legs: 0xf2ece0, over: 0x7a5a48, hat: 0xf4efe4, age: 0.9 },
     { m: 'elder_man+c_coat', shirt: 0xcfc8b8, legs: 0xcfc8b8, over: 0x5a534c, hat: 0x7b8087, age: 0.8 },
     { m: 'h_old+man_c', shirt: 0xb8b2a4, legs: 0xb8b2a4, hat: 0x8f8579, wrap: 0xb8a88c, age: 1 },

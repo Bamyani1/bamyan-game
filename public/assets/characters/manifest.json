@@ -712,6 +712,32 @@
     "triangles": 675,
     "sizeKB": 44
    }
+  },
+  "friends/c_plain_kaka": {
+   "file": "friends/c_plain_kaka.glb",
+   "triangles": 28230,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 794,
+   "lod1": {
+    "file": "friends/c_plain_kaka_lod1.glb",
+    "triangles": 1932,
+    "sizeKB": 58
+   }
+  },
+  "friends/c_plain_latif": {
+   "file": "friends/c_plain_latif.glb",
+   "triangles": 23568,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 1168,
+   "lod1": {
+    "file": "friends/c_plain_latif_lod1.glb",
+    "triangles": 1662,
+    "sizeKB": 49
+   }
   }
  },
  "animations": {
