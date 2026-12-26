@@ -1,0 +1,86 @@
+{
+ "ak_range": {
+  "title": "Rifle Gun Shot AK47. close recording in a shooting range.",
+  "author": "felix.blume",
+  "link": "https://freesound.org/s/136399/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/136/136399_1661766-hq.mp3"
+ },
+ "saiga": {
+  "title": "Izhmash Saiga MK Ver. 030",
+  "author": "areniporgen",
+  "link": "https://freesound.org/s/698984/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/698/698984_15072041-hq.mp3"
+ },
+ "ak_42": {
+  "title": "The Free Firearm Sound Effects Library: AK-47, C_42",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AK-47/C_42.wav"
+ },
+ "ak_39": {
+  "title": "The Free Firearm Sound Effects Library: AK-47, C_39",
+  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
+  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
+  "licence": "CC0 1.0",
+  "item": "the-free-firearm-sound-effects-library-by-still-north-media",
+  "file": "Raw Master Tracks.zip/Master Tracks/AK-47/C_39.wav"
+ },
+ "boots": {
+  "title": "Footsteps Rock - Wet boots, walk & run",
+  "author": "Vrymaa",
+  "link": "https://freesound.org/s/770085/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/770/770085_13973196-hq.mp3"
+ },
+ "soil": {
+  "title": "Footsteps - Gritty Soil - Walk Fast then Run.wav",
+  "author": "UnplugTheFridge",
+  "link": "https://freesound.org/s/529224/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/529/529224_1138214-hq.mp3"
+ },
+ "bonfire": {
+  "title": "Burning Laurel Leaves, Bredenbury, Herefordshire, UK - Bonfire",
+  "author": "david.j.pitt",
+  "link": "https://archive.org/details/aporee_52843_60375",
+  "licence": "Public Domain Mark 1.0",
+  "item": "aporee_52843_60375",
+  "file": "BurningLaurelLeaves.mp3"
+ },
+ "campfire": {
+  "title": "Buryanek State Recreation Area - Camp Fire",
+  "author": "Matt Todd",
+  "link": "https://archive.org/details/aporee_57170_65434",
+  "licence": "Public Domain Mark 1.0",
+  "item": "aporee_57170_65434",
+  "file": "CampFireBuryanekStateRecreationArea202206052045.mp3"
+ },
+ "rumble": {
+  "title": "FIREBurn_Fire burning with rumble; without crackle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_FIRE",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_FIRE",
+  "file": "BURNING/FIREBurn_Fire burning with rumble; without crackle_CS_USC.flac"
+ },
+ "night": {
+  "title": "Buis-les-Baronnies, Auvergne-Rhône-Alpes, Frankrijk - Crickets at night near Le Derboux",
+  "author": "Jillis Molenaar",
+  "link": "https://archive.org/details/aporee_70552_82256",
+  "licence": "Public Domain Mark 1.0",
+  "item": "aporee_70552_82256",
+  "file": "FranceMoulinDeCostLeDerbouxNightCricketsStereoBlumlein.wav"
+ },
+ "canigou": {
+  "title": "Pic du Canigou, France - Sound of Wind on top of the Canigou Mountain",
+  "author": "David Lagarde",
+  "link": "https://archive.org/details/aporee_65562_75723",
+  "licence": "Public Domain Mark 1.0",
+  "item": "aporee_65562_75723",
+  "file": "tramontanesurlescaillouxausommetduCanigou.wav"
+ }
+}
