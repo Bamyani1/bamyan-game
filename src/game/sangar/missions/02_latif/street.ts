@@ -6,6 +6,7 @@ import { flat, V } from '../../noise';
 import { soon } from '../../pieces/soon';
 import { begin, chat, dusk, night, tip, up } from './common';
 import { ROOF } from './place';
+import type { Room } from './tea_room';
 import { carter } from './way_cart';
 import { entrance } from './way_homes';
 import { Arm } from './way_signs';
@@ -77,6 +78,12 @@ export const roof: Step = {
       last = CORNERS[2];
     let dt = 0.016;
     m.each((t) => (dt = t), true);
+    /* out of the door the floor of the tea house carries him no longer */ const room = m.data.tea?.room as Room | undefined;
+    m.each(() => {
+      if (r.floor === null || (room && !room.gone && room.in(r.position).z < 1.7)) return;
+      r.floor = null;
+      r.through = 0;
+    });
     /* the arm towards the road */ r.act = (rig) => arm.draw(rig, dt, 1);
     void g.ui.fade(0, 0.6);
     tip(m, n);
