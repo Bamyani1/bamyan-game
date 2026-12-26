@@ -21,7 +21,7 @@ const TEXT = {
     name: ['Bandage'],
     full: ['You carry enough bandages'],
     more: ['One more bandage'],
-    hold: 'Hold {H} to bandage',
+    hold: '{H}',
     teach: ['Wounds stay. Hold {H} to bandage yourself'],
   } as unknown as { label: Pair; name: Pair; full: Pair; more: Pair; hold: string; teach: Pair },
   /** below this share of his health the key is named */ HURT = 0.7,
