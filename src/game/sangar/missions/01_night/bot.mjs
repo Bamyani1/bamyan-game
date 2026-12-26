@@ -26,6 +26,7 @@ export function bots() {
       if (/^Knock/.test(label(g))) { hold(); tap('KeyE', 0.6); return; }
       if (care?.count && (P.health < 60 || care.k) && !men.some((k) => k.sees)) { low(t, true); return hold('KeyH'); }
       if (S.angry) {
+        W.calm = g.time;
         if (flat(m.pos, p) < 2.2) { low(t, false); look(m); hold('KeyW'); if (tap.hit === undefined || g.time - tap.hit > 0.5) { tap.hit = g.time; M.leftHit = true; } return; }
         /* no bullet left and one man alone close by: at him, before he shoots again */ if (!(r?.out && r.shots < 3) && flat(m.pos, p) < 8 && !men.some((k) => k !== m && flat(k.pos, p) < 16 && clear(k))) { low(t, false); return walk({ x: m.pos.x, y: m.pos.y, z: m.pos.z }, 'at' + m.id + Math.round(g.time), true, 0.6); }
         const seen = men.find((k) => clear(k)); if (/^Send/.test(label(g))) { tap('KeyE', 0.7); return hold(); }
@@ -33,7 +34,7 @@ export function bots() {
         /* behind the next cart, on the side they are not on */ const S0 = W.hide && g.time - W.hideT < 4 ? W.hide : ((W.hideT = g.time), (W.hide = [[-115.5, -162.5], [-108, -168.5], [-103.5, -162], [-98.5, -174], [-91.5, -178.5], [-88.5, -168.2], [-82, -175], [-80, -184], [-72, -181]].map(([x, z]) => { const l = Math.hypot(x - m.pos.x, z - m.pos.z) || 1; return { x: x + ((x - m.pos.x) / l) * 1.3, y: p.y, z: z + ((z - m.pos.z) / l) * 1.3 }; }).filter((q) => flat(q, m.pos) > 7).sort((a, b) => flat(a, p) - flat(b, p))[0])); if (S0 && flat(S0, p) > 0.8) { low(t, false); return walk(S0, 'hide' + Math.round(S0.x), true, 0.5); } low(t, true); return hold();
       }
       low(t, true); if (men[0].s.resting) return hold();
-      const free = (k) => men.every((q) => q === k || flat(q.pos, p) > 19 || faces(q) < 0.1), prey = men.filter((k) => faces(k) < -0.1 && flat(k.pos, p) < 26 && free(k))[0];
+      const free = (k) => men.every((q) => q === k || flat(q.pos, p) > 19 || faces(q) < 0.1), prey = men.filter((k) => faces(k) < -0.1 && flat(k.pos, p) < 26 && free(k))[0] ?? /* he can't wait for ever */ (g.time - (W.calm ??= g.time) > 60 ? men[0] : null); if (prey && g.time - W.calm < 60) W.calm = g.time;
       if (men.length === 1 && flat(m.pos, p) < 20 && clear(m)) { look(m); if (/^Send/.test(label(g))) { tap('KeyE', 0.7); return hold(); } }
       if (!prey) return hold(); const y = prey.n.yaw; walk({ x: prey.pos.x - Math.sin(y) * 0.9, y: prey.pos.y, z: prey.pos.z - Math.cos(y) * 0.9 }, 'prey' + prey.id, false, 0.4);
     },
@@ -61,7 +62,7 @@ export function bots() {
     's01_night/fire': (t) => { const { g, B, hold, walk } = t, q = B.goal(); if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
   });
 }
-export const limit = 600, half = 'bazaar', why = /doctor|help|Arman/;
+export const limit = 600, /* it is meant to be hard: a careful player may lose this often on his way */ losses = 3, half = 'bazaar', why = /doctor|help|Arman/;
 /** Stands in the biggest fire until it is too much. */
 export const lose = async (t) => { await t.open('qa&mission=s01_night&step=3'); await t.until('in the bazaar', () => __bot.step() === 's01_night/bazaar' && !__bot.scene(), 90); await t.ev(() => { const f = __bot.run().data.s01.fires.list[1].at; setInterval(() => { if (__game.player.state === 'foot') __game.player.teleport(f.x, f.z); }, 300); }); };
 /** As he plays it: no test address, New game from the title, beaten once in every step, then on into the second mission without a card. */
