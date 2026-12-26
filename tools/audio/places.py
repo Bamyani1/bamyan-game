@@ -202,6 +202,12 @@ def dishes(): blows('dishes', [('plates', t, .8) for t in (.61, 1.84, 3.63, 4.66
 
 # ---------- rooms ----------
 def reel(): bed('reel', 13, -29.1, [(span('old_reel', .4, 14, 300, 16000), 0)], xf=1, kbps=80)
+def tandoor():
+    """The fire in the clay oven: a low roar without cracks, and behind it the cracks of a wood fire, held down."""
+    bed('tandoor', 32, -26.5, [(ears(span('rumble', .5, 36, 40), span('rumble', 7, 36, 40)), 0), (even(span('stove_open', 60, 36, 150), .03, .7), -4)], xf=4)
+def stove():
+    """The small iron stove of a room: single cracks, soft fire between them."""
+    bed('stove', 42, -31.5, [(even(span('stove_small', 3, 46, 80), .12, .6), 0), (span('stove_open', 8, 46, 80, 9000), -2)], xf=4, kbps=96)
 def kite():
     """A real kite at the sea, close by; the paper of a sheet in the wind over it."""
     k = span('kite_sea', 5, 23, 260); k = k + 1.5 * flt(k, 'high', 1500, 1); bed('kite', 20, -28.3, [(even(k, .12, .6), 0), (even(span('paper_wind', 17, 23, 500), .2, .75), -4)], xf=3, calm=.4)
@@ -219,7 +225,7 @@ def pigeons_up():
 
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
             bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',), flock_bells=('col_flock',),
-    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'), coals=('charcoal',), sewing=('tailor',), spade=('dig_a', 'dig_b'), pour=('pour_a', 'pour_b'), glass_down=('cup', 'cup_a', 'cup_b', 'cup_c', 'cup_d'), bread_stack=('bread_bag', 'bread'), sickle=('stalks', 'scythe'), sheaf=('straw', 'bundle', 'bread_bag'), dishes=('plates',), guests=('teahouse',), sizzle=('frying',), broom=('besom',), reel=('old_reel',), kite=('kite_sea', 'paper_wind'), snips=('shears', 'tin_sheet'), potatoes=('apples',), sluice=('lock', 'gate_water'), pigeons_up=('flock_a', 'flock_b', 'flock_c', 'dove_up', 'dove_up_b'), sheet=('tin_sheet', 'tin_cover'))
+    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'), coals=('charcoal',), sewing=('tailor',), spade=('dig_a', 'dig_b'), pour=('pour_a', 'pour_b'), glass_down=('cup', 'cup_a', 'cup_b', 'cup_c', 'cup_d'), bread_stack=('bread_bag', 'bread'), sickle=('stalks', 'scythe'), sheaf=('straw', 'bundle', 'bread_bag'), dishes=('plates',), guests=('teahouse',), sizzle=('frying',), broom=('besom',), tandoor=('rumble', 'stove_open'), stove=('stove_small', 'stove_open'), reel=('old_reel',), kite=('kite_sea', 'paper_wind'), snips=('shears', 'tin_sheet'), potatoes=('apples',), sluice=('lock', 'gate_water'), pigeons_up=('flock_a', 'flock_b', 'flock_c', 'dove_up', 'dove_up_b'), sheet=('tin_sheet', 'tin_cover'))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
