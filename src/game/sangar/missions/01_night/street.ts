@@ -10,7 +10,7 @@ import { ready } from './lane';
 import { thief, wreck } from './street_folk';
 import { Kaka } from './street_kaka';
 import { KAKA, KEYS, NAME, SAY } from './street_words';
-import { at, begin, chat, head, near, night, on, soon } from './night';
+import { at, begin, chat, goal, head, near, night, on, soon } from './night';
 
 export const bazaar: Step = {
   id: 'bazaar',
@@ -82,6 +82,7 @@ async function taken(m: Run, k: Kaka) {
   /* on the side of the road, not between the two */ const dog = night(m).dog,
     p = h.position;
   void dog.stay(p.x + 0.4, p.z + 2.3, -1).catch(() => {});
+  goal(m, SAY.stay);
   await m.until(() => !!k.gun);
   soon(m, 1.4, () => {
     chat(m, KAKA.father, KAKA.three);
