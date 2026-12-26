@@ -1,6 +1,7 @@
 """Sounds of places: water, wind, leaves, animals, the bazaar, work. Usage: python places.py <folder for the recordings> [names]. Missing recordings are fetched (places_sources.json)."""
 from field import *
 import field
+from scipy.signal import resample_poly
 SRC.update(json.load(open(HERE + '/places_sources.json')))
 
 
@@ -146,6 +147,25 @@ def broom(): bed('broom', 21.35, -29.9, [(span('besom', 3.72, 21.5, 220), 0)], x
 def sheet():
     """Thin sheet metal is lifted, bends and is put down."""
     blows('sheet', [('tin_sheet', t, d) for t, d in ((3.07, 1.2), (3.61, 1), (7.09, .85), (8.94, .85), (9.82, 1.2), (11.86, 1.3), (13.76, .75), (18.3, 1.2))] + [('tin_cover', t, 1.1) for t in (.23, 1.48, 5.31)], -14, lo=110, tail=.35)
+def potatoes():
+    """Potatoes roll out of a sack: apples that fell one by one, close behind each other."""
+    P = [blow('apples', t, d, 70) for t, d in ((.35, .16), (2.1, .16), (3.62, .2), (4.71, .16), (6.79, .2), (8.3, .26), (10.15, .16), (11.5, .24), (13.37, .16))]; P = [q / rms(q, 0, .04) for q in P]; T = []
+    for i in range(8):
+        g = np.random.default_rng(210 + i); m = 9 + i % 4; at = np.sort(np.concatenate([[0], g.beta(1.2, 1.9, m - 1) * 1.15])); at = np.maximum.accumulate(at + np.arange(m) * .012); k = np.concatenate([g.permutation(9), g.permutation(9)])[:m]
+        T.append(fade(stack(*[(float(a), float(g.uniform(.35, 1)) * P[j]) for a, j in zip(at, k)]), .0015, .1))
+    put('potatoes', T, -14.5, [], ceil=-3, kbps=72)
+def sluice():
+    """The board of a sluice moves in its frame, and the water comes."""
+    T = []
+    for i, (t, w) in enumerate(((1.52, 2), (20.62, 12), (34, 22), (30.4, 32))):
+        d, q = blow('lock', t, .85, 110, 12000, tail=.3, look=.3), span('gate_water', w, 1.7, 130).mean(1); q = fade(q, .3, .7); T.append(fade(stack((0, d / rms(d, 0, .8)), (.4 + .04 * i, 1.1 * q / rms(q, .4, 1))), .002, .5))
+    put('sluice', T, -16.5, [], ceil=-3, kbps=96)
+def snips():
+    """The tinsmith's shears: big scissors, a little slower than they were, and the tin that trembles with each cut."""
+    T = []
+    for i, t in enumerate((3.69, 4.33, 5.01, 5.86, 6.62, 7.23, 8.53, 9.38, 10.26, 11.27)):
+        x = resample_poly(blow('shears', t, .72, 300, tail=.12), 5, 4); y = blow('tin_sheet', (14.94, 15.4, 16.55, 17.28, 18.31)[i % 5], .4, 350, tail=.25); T.append(fade(stack((0, x / np.abs(x).max()), (.02, .3 * y / np.abs(y).max())), .0015, .15))
+    put('snips', T, -20.5, [], ceil=-3, kbps=80)
 def coals(): bed('coals', 38, -33, [(span('charcoal', 69, 41, 420), 0)], kbps=96, ceil=-4)
 def sewing(): bed('sewing', 40, -28.7, [(span('tailor', 7.5, 43, 130), 0)], calm=.3)
 def spade():
@@ -195,7 +215,7 @@ def pigeons_up():
 
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
             bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',), flock_bells=('col_flock',),
-    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'), coals=('charcoal',), sewing=('tailor',), spade=('dig_a', 'dig_b'), pour=('pour_a', 'pour_b'), glass_down=('cup', 'cup_a', 'cup_b', 'cup_c', 'cup_d'), bread_stack=('bread_bag', 'bread'), sickle=('stalks', 'scythe'), sheaf=('straw', 'bundle', 'bread_bag'), dishes=('plates',), guests=('teahouse',), sizzle=('frying',), broom=('besom',), pigeons_up=('flock_a', 'flock_b', 'flock_c', 'dove_up', 'dove_up_b'), sheet=('tin_sheet', 'tin_cover'))
+    dough_pat=('dough_punch',), dough_slap=('kneading',), hammer=('smiths', 'anvil_a'), coals=('charcoal',), sewing=('tailor',), spade=('dig_a', 'dig_b'), pour=('pour_a', 'pour_b'), glass_down=('cup', 'cup_a', 'cup_b', 'cup_c', 'cup_d'), bread_stack=('bread_bag', 'bread'), sickle=('stalks', 'scythe'), sheaf=('straw', 'bundle', 'bread_bag'), dishes=('plates',), guests=('teahouse',), sizzle=('frying',), broom=('besom',), snips=('shears', 'tin_sheet'), potatoes=('apples',), sluice=('lock', 'gate_water'), pigeons_up=('flock_a', 'flock_b', 'flock_c', 'dove_up', 'dove_up_b'), sheet=('tin_sheet', 'tin_cover'))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
