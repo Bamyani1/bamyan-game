@@ -1,9 +1,11 @@
 """Builds the store of recorded steps that src/actors/steps.ts picks from: public/assets/characters/steps.bin and steps.json.
 python steps.py <work folder>    clips/ in it comes from takes.py, `motion` holds the bvh files (docs/credits/v3_steps.json says where all of it comes from).
 python steps.py <work folder> <motion folder> --renew <folder of an older store>    takes that store without the takes of DROP, brings its runners to one posture and puts the takes of NEW behind it (docs/credits/v3_steps.json names the commit with the older store).
+python steps.py --made <folder of an older store>    that store with nothing but its takes of KEEP, and behind them the movements in made.npz: needs no other file.
 python steps.py <work folder> <motion folder> --add    keeps the store as it is and puts the takes of MORE behind it, measured by the same mean and spread: needs only the files of MORE."""
 import sys, functools
 from markers import *
+import made as makers
 W = sys.argv[1]; MO = sys.argv[2] if len(sys.argv) > 2 else f'{W}/motion'; OUT = f'{HERE}/../../public/assets/characters'
 E = f'{MO}/emm/ex/DataEMM/emm'; A = f'{MO}/accad'
 sk = Skeleton()
@@ -14,11 +16,12 @@ def acc(n, f):
     if m[0] == 'M': s = read_bvh(f'{A}/{m}_bvh/{m}_A1_Stand.bvh', 0.01); t['R0'], t['p0'] = s['R'][0], s['P'][0]   # the men's files have no upright rest pose of their own, so it is taken from a man who stands still
     return t, ACCAD, False
 SPRINTER = dict(Pelvis='root', Spine='lowerback', Spine1='upperback', Spine2='thorax', Neck='neck', Head='head', **sides(dict(side=dict(L='l', R='r'), limb=dict(Clavicle='*shoulderjoint', UpperArm='*humerus', Forearm='*radius', Hand='*hand', Thigh='*femur', Calf='*tibia', Foot='*foot', Toe0='*toes'))))
+made = lambda n, f: (makers.read_made(n, f), makers.SOMA, False)
 eric = lambda n, f: (read_bvh(f'{A}/old/{n}.bvh', 0.01, f), SPRINTER, False)
 @functools.lru_cache(8)
 def bath(n, f):
     who, what = n.split('_', 1); belt = BELT[who][what]; d = f'{MO}/bath/{who}'; t = read_markers(f'{d}_{what}_1.c3d', f'{d}_Static_1.c3d', f, belt); return t, SELF, False
-from takes_list import TAKES, MORE, NEW, DROP, POSTURE, STIFF, BELT, BENDS
+from takes_list import TAKES, MORE, NEW, KEEP, DROP, POSTURE, STIFF, BELT, BENDS
 
 def root(sk, R, hip):
     """The way over the ground (x, z), and the direction he faces, both without the sway of a single step."""
@@ -164,14 +167,15 @@ def gather(takes, at=0):
         if times > 1: R, hip = loop(R, hip, times)
         if curve: R, hip = bend(R, hip, curve); n = f'{n}_curve{curve:g}'
         con = ground(sk, R, hip)
-        manner(sk, R, hip, n, tag)
+        if read == 'made': makers.put_right(sk, R, hip, n, tag, con)
+        else: manner(sk, R, hip, n, tag)
         lo, hi = int(a * FPS), len(R) if b is None else min(len(R), int(b * FPS)); p, yaw = root(sk, R, hip); X = sk.fk(R, hip)
         f = features(X, hip, p, yaw); c, s = np.cos(yaw), np.sin(yaw); w = [0, 1, 0]; inv = rot('y', -yaw); G = R.copy(); G = np.einsum('fij,fbjk->fbik', inv, G)
         loc = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, len(BODY))], 1); q = m2q(loc)
         for i in range(1, len(q)): q[i] *= np.where((q[i] * q[i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
         dx = hip[:, 0] - p[:, 0]; dz = hip[:, 2] - p[:, 1]; h = np.stack([dx * c - dz * s, hip[:, 1] - sk.p0[0, 1], dx * s + dz * c], -1)
         v = np.zeros((len(R), 3)); d = np.diff(p, axis=0) * FPS; v[:-1, 0] = d[:, 0] * c[:-1] - d[:, 1] * s[:-1]; v[:-1, 1] = d[:, 0] * s[:-1] + d[:, 1] * c[:-1]; v[:-1, 2] = np.diff(yaw) * FPS; v[-1] = v[-2]
-        sp = gaussian_filter1d(np.linalg.norm(v[:, :2], axis=1), 6); hands = np.maximum(X[:, I['L_Hand'], 1], X[:, I['R_Hand'], 1]); odd = hands > (1.4 if tag == 'strafe' else np.interp(sp, [1.5, 2.2], [1.08, 1.45])); ok = np.zeros(len(R), bool); ok[lo:hi] = True; ok &= gaussian_filter1d(odd.astype(float), 6) < 0.02   # hands that wave, scratch or hold something: not for walking
+        sp = gaussian_filter1d(np.linalg.norm(v[:, :2], axis=1), 6); hands = np.maximum(X[:, I['L_Hand'], 1], X[:, I['R_Hand'], 1]); odd = hands > (1.4 if tag == 'strafe' else np.interp(sp, [1.5, 2.2], [1.08, 1.45])); ok = np.zeros(len(R), bool); ok[lo:hi] = True; ok &= (gaussian_filter1d(odd.astype(float), 6) < 0.02) | (read == 'made')   # hands that wave, scratch or hold something: not for walking
         for x, y in ((int(a), int(b)) for a, b in runs(ok, 30)): Q.append(q[x:y]); H.append(h[x:y]); V.append(v[x:y]); C.append(con[x:y]); F.append(f[x:y]); parts.append(dict(name=n, from_=at, to=at + y - x, tag=tag, sec=round(x / FPS + late, 1))); at += y - x
         print(f'kept {ok.sum() / max(1, hi - lo):.2f}', end=' '); print(f'{n:26s} {hi - lo:5d} frames  speed {np.median(sp):.2f} / {np.percentile(sp, 95):.2f}  size {k:.3f}', flush=True)
     return (*(np.concatenate(x) for x in (Q, H, V, C, F)), parts)
@@ -200,18 +204,18 @@ def walked(sk, Q, H, V):
     for i in range(1, len(BODY)): R[:, i] = R[:, sk.par[i]] @ L[:, i]
     return R, p + np.einsum('fij,fj->fi', T, H) + [0, sk.p0[0, 1], 0], p[:, [0, 2]], yaw
 
-def renew(old):
+def renew(old, new=NEW, keep=lambda n: n not in DROP):
     """An older store without the takes of DROP, its runners in one posture, and behind it the takes of NEW. Its measure (mean, spread) stays, so that the choice of a walking step stays what it was."""
     J = json.load(open(f'{old}/steps.json')); b = open(f'{old}/steps.bin', 'rb').read(); N, B = J['frames'], len(BODY); at = np.cumsum([0] + [k * N for k in (B * 6, 6, 6, 27, 1)]); cut = lambda i, t, *k: np.frombuffer(b[at[i]:at[i + 1]], t).reshape(N, *k)
     q, h, v, g, c = cut(0, '<i2', B, 3), cut(1, '<i2', 3), cut(2, '<i2', 3), cut(3, 'i1', 27), cut(4, 'u1'); mean, std = np.array(J['mean']), np.array(J['std']); known = lambda F: np.clip((F - mean) / std * 28, -127, 127).round().astype('i1'); out, parts, n = [], [], 0
     for p in J['parts']:
-        if p['name'] in DROP: continue
+        if not keep(p['name']): continue
         s = slice(p['from'], p['to']); piece = [q[s].tobytes(), h[s], v[s], g[s], c[s]]; R, hip, way, yaw = walked(sk, unpack(q[s]), h[s] / 16384, v[s] / 1024)
         if manner(sk, R, hip, p['name'], p['tag']):
             G = np.einsum('fji,fbjk->fbik', rot('y', yaw), R); L = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, B)], 1)
             H = np.einsum('fji,fj->fi', rot('y', yaw), hip - np.stack([way[:, 0], 0 * yaw + sk.p0[0, 1], way[:, 1]], 1)); piece[0] = pack(m2q(L)); piece[1] = (H * 16384).round().astype('<i2'); F = features(sk.fk(R, hip), hip, way, yaw); piece[3] = g[s].copy(); piece[3][:, :15] = known(F)[:, :15]
         out.append(piece); parts.append(dict(p, **{'from': n, 'to': n + p['to'] - p['from']})); n += p['to'] - p['from']
-    Q, H, V, C, F, more = gather(NEW, n); out.append([pack(Q), (H * 16384).round().astype('<i2'), (V * 1024).round().astype('<i2'), known(F), (C[:, 0] + 2 * C[:, 1]).astype('u1')]); total = n + len(Q)
+    Q, H, V, C, F, more = gather(new, n); out.append([pack(Q), (H * 16384).round().astype('<i2'), (V * 1024).round().astype('<i2'), known(F), (C[:, 0] + 2 * C[:, 1]).astype('u1')]); total = n + len(Q)
     with open(f'{OUT}/steps.bin', 'wb') as o:
         for i in range(5): o.write(b''.join(x[i] if isinstance(x[i], bytes) else x[i].tobytes() for x in out))
     J.pop('base', 0); J.update(frames=total, parts=parts + name(more)); json.dump(J, open(f'{OUT}/steps.json', 'w'), separators=(',', ':')); print(N, 'before,', n, 'kept,', total, 'now,', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
@@ -225,4 +229,4 @@ def main():
     with open(f'{OUT}/steps.bin', 'wb') as o: o.write(pack(Q) + (H * 16384).round().astype('<i2').tobytes() + (V * 1024).round().astype('<i2').tobytes() + G.tobytes() + (C[:, 0] + 2 * C[:, 1]).astype('u1').tobytes())
     json.dump(dict(frames=len(Q), fps=FPS, bones=['Bip01_' + b for b in BODY], mean=[round(x, 5) for x in mean], std=[round(x, 5) for x in std], parts=name(parts)), open(f'{OUT}/steps.json', 'w'), separators=(',', ':'))
     print(len(Q), 'frames', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
-if __name__ == '__main__': renew(sys.argv[sys.argv.index('--renew') + 1]) if '--renew' in sys.argv else add() if '--add' in sys.argv else main()
+if __name__ == '__main__': renew(sys.argv[2], makers.takes(), lambda n: n.startswith(KEEP)) if W == '--made' else renew(sys.argv[sys.argv.index('--renew') + 1]) if '--renew' in sys.argv else add() if '--add' in sys.argv else main()

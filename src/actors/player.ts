@@ -919,6 +919,7 @@ export class Hero implements PlayerApi {
   /** Which way the chest looks while the feet go anywhere, for somebody who aims; null: he looks where he goes. */ aimYaw: number | null = null;
   /** he goes no faster than this, m/s */ limit = 1e9;
   /** He sets off out of a stand into another direction: he moves at once, but his body comes round in two steps, not like a door. */ private pivot = false;
+  /** and how far round, radians */ private pivotBy = 0;
   private walk(dt: number, tx: number, tz: number, yaw: number, half: number, round: number, braking = false) {
     const o = this.go,
       goes = this.tick === o.at + 1;
@@ -932,8 +933,14 @@ export class Hero implements PlayerApi {
     o.at = this.tick;
     const far = Math.abs(wrap(yaw - this.yaw));
     if (!braking || far < 0.15 || Math.hypot(tx, tz) < 0.1) this.pivot = false;
-    else if (this.s < 1 && far > 1) this.pivot = true;
-    if (this.pivot) round = Math.max(round, 0.18);
+    else if (this.s < 1 && far > 1) {
+      if (!this.pivot) this.pivotBy = far;
+      this.pivot = true;
+    }
+    if (this.pivot) {
+      round = Math.max(round, 0.18);
+      /* nobody runs off backwards: his feet need the time of the turn, or they slide */ half = Math.max(half + 0.03, 0.125 + 0.1 * Math.min(1, (this.pivotBy - 1) / 1.5));
+    }
     const new_ = Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4;
     if (new_) this.rig?.steps?.hurry();
     Object.assign(o, { tx, tz, yaw, half, round });
@@ -1930,7 +1937,7 @@ export class Hero implements PlayerApi {
     if (this.reach.lift) r.carry = this.reach.lift.held;
     else r.carry += ((this.reach.arms ? 1 : 0) - r.carry) * e(9);
     this.knees.step(dt);
-    r.squat = this.riding || this.busy || this.skid.on ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
+    r.squat = this.riding || this.busy || this.skid.on ? 0 : this.knees.x;
     {
       this.reach.stoop(dt, r, down);
       const act =
