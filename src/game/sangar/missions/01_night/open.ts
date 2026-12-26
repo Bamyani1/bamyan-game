@@ -5,7 +5,7 @@ import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import type { Line } from '../../words';
 import { at, begin, chat, goal, later, near, on, soon } from './night';
-import { Below, IN, LAMP, LEAVE, MEN, Offer, OVER, PILLAR, ROUND, TO_BANK, TO_NOOK, under, Valley, Wash, YardRadio } from './open_place';
+import { Below, GLADE, IN, LAMP, LEAVE, MEN, Offer, OUTSIDE, OVER, PILLAR, ROUND, TO_BANK, TO_NOOK, under, Valley, Wash, YardRadio } from './open_place';
 import { BRIDGE, CALL, CAVES, DEAD, GOAL, LABEL, TEACH, TIP, YARD } from './open_words';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
 /** Bread for Gorgak, in the light of the lamp. He keeps his hands and his feet: no scene. */
@@ -97,7 +97,15 @@ export const wake: Step = {
       g.audio.play('horn_truck', { pos: on(m, { x: -260, z: 140 }, 2), vol: 0.6 });
     });
     await m.scene([
-      { secs: 6.2, cam: VIEW(h.y), do: () => D.freeze(true) },
+      {
+        secs: 6.2,
+        cam: VIEW(h.y),
+        do: () => {
+          at(m, OUTSIDE);
+          D.place(OUTSIDE.x - 0.5, OUTSIDE.z - 1.8, OUTSIDE.yaw);
+          D.freeze(true);
+        },
+      },
       { secs: 2.6, do: () => chat(m, YARD.trucks) },
     ]);
     n.busy = false;
@@ -120,6 +128,10 @@ export const wake: Step = {
       if (way === 2 && near(m, EDGE, 7)) {
         way = 3;
         goal(m, GOAL.down);
+        m.mark('goal', on(m, GLADE), 'objective', LABEL.home, true);
+      }
+      if (way === 3 && (near(m, GLADE, 7) || near(m, RIDGE, 25))) {
+        way = 4;
         m.mark('goal', on(m, RIDGE), 'objective', LABEL.home, true);
       }
     });
