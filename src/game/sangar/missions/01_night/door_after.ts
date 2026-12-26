@@ -1,10 +1,11 @@
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import type { Rig } from '../../../../actors/rig';
+import { reach } from '../../../../actors/grasp';
 import { mood } from '../../../../actors/moods';
 import { num, type Pair } from '../../../../core/read';
 import type { V3 } from '../../../../core/types';
-import type { Hand, Run, Step } from '../../../run';
+import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { COUNT } from '../../words';
 import { facing, go, latif, Low, ready, type Cast } from './door_cast';
@@ -18,26 +19,12 @@ const FIRE = { x: -38.6, z: -161.4 },
   MINE = { x: -41.1, z: -160 },
   /** seconds on hands and knees before he can stand up */ KNEES = 12;
 const mate = (m: Run) => m.people.get('mate') as unknown as Person | undefined;
-/** Something in his hand before he goes on: the arm if there is one that reaches, and a short time for it. */
-async function hand(m: Run, k: Hand, p: V3) {
-  const h = (m.g.player as { hand?: (k: Hand, p: V3) => Promise<unknown> | void }).hand?.(k, p),
-    low = m.data.low as Low | undefined;
-  if (h) return void (await Promise.race([h.catch(() => {}), m.wait(0.5)]));
-  if (!low) return m.wait(0.3);
-  let t = 0;
-  await m.until((dt) => {
-    t += dt;
-    low.hand = { p: V(p.x, p.y, p.z), w: Math.sin(Math.min(1, t / 0.8) * Math.PI) };
-    return t > 0.4;
-  });
-  soon(m, 0.4, () => (low.hand = null));
-}
 /** Slow and on the ground, he finds the glasses, the key, and the one behind the door. */
 export const store: Step = {
   id: 'store',
   back: async (m) => {
     at(m, { ...DOWN, yaw: facing(DOWN, { x: -43.3, z: -158.9 }) });
-    await begin(m);
+    (await begin(m)).dog.remove();
     ready(m, true);
     m.data.low = new Low(m);
   },
@@ -105,39 +92,46 @@ export const store: Step = {
       m.after(() => g.interact.remove(id), true);
     };
     use('glasses', lens, 1.9, LABEL.glasses, async () => {
-      await hand(m, 'take', lens);
+      const touch = () => g.audio.play('sherd', { pos: lens, vol: 0.35 });
+      if (!(await m.guard(reach(P, { how: 'take', at: c.lens, thing: c.lens, touch })))) return;
       c.lens.visible = false;
-      g.audio.play('sherd', { pos: lens, vol: 0.35 });
       done.glasses = true;
     });
     use('key', foot, 1.7, LABEL.key, async () => {
-      await hand(m, 'lift', foot);
-      s.key.visible = true;
-      g.audio.play('stone', { pos: foot, vol: 0.7 });
       let k = 0;
-      await m.until((dt) => {
-        k = Math.min(1, k + dt / 0.6);
-        s.step.position.z = 0.36 + 0.34 * k;
-        s.step.rotation.y = 0.16 * k;
-        return k === 1;
-      });
-      await hand(m, 'take', foot);
+      const touch = () => {
+        s.key.visible = true;
+        g.audio.play('stone', { pos: foot, vol: 0.7 });
+        m.each((dt) => {
+          k = Math.min(1, k + dt / 0.6);
+          s.step.position.z = 0.36 + 0.34 * k;
+          s.step.rotation.y = 0.16 * k;
+        });
+      };
+      if (!s.key.visible && !(await m.guard(reach(P, { how: 'lift', at: foot, touch })))) return;
+      if (!(await m.guard(reach(P, { how: 'take', at: s.key, thing: s.key, touch: () => g.audio.play('metal_hit', { pos: foot, vol: 0.3 }) })))) return;
       s.key.visible = false;
-      g.audio.play('metal_hit', { pos: foot, vol: 0.3 });
       done.key = true;
     });
     use('open', face, 1.9, LABEL.open, async () => {
-      await hand(m, 'turn', face);
-      g.audio.play('door_wood_lock', { pos: face, vol: done.key ? 1 : 0.5 });
+      const lock = () => g.audio.play('door_wood_lock', { pos: face, vol: done.key ? 1 : 0.5 });
       if (!done.key) {
-        shake(c, 1);
-        return m.wait(0.7);
+        const touch = () => {
+          lock();
+          shake(c, 1);
+        };
+        return void (await m.guard(reach(P, { how: 'turn', at: face, touch })));
       }
-      await m.wait(0.7);
+      let k = -1;
+      const touch = () => {
+        lock();
+        k = 0;
+      };
+      if (!(await m.guard(reach(P, { how: 'turn', at: face, touch }))) && k < 0) return;
+      await m.wait(0.3);
       g.audio.play('door_wood_open', { pos: face });
       done.open = true;
       void runs(m, l, c).catch(() => {});
-      let k = 0;
       await m.until((dt) => {
         k = Math.min(1, k + dt / 0.35);
         s.leaf.rotation.y = 2.1 * k * k;
@@ -193,7 +187,7 @@ export const fire: Step = {
   back: async (m) => {
     const s = { x: -44, z: -164, yaw: facing({ x: -44, z: -164 }, FAR) };
     at(m, s);
-    await begin(m);
+    (await begin(m)).dog.remove();
     const c = ready(m, true);
     c.lens.visible = false;
     c.store.leaf.rotation.y = 2.1;
@@ -215,11 +209,13 @@ export const fire: Step = {
     await m.wait(0.7);
     /* he puts them into his hands without a word */ const o = c.lens;
     o.visible = true;
+    const his = () => l.position.clone().add(V(Math.sin(l.yaw) * 0.32, 1.12, Math.cos(l.yaw) * 0.32));
+    await m.guard(reach(P, { how: 'give', at: his, thing: o, to: l }));
     l.root.add(o);
     let t = 0;
     l.act = (r: Rig, dt: number) => turns(r, o, (t += dt));
     mood(l, 'grief', 1);
-    await m.wait(1.6);
+    await m.wait(1);
     l.faceTo(null);
     void go(m, l, [{ x: -44.6, z: -168 }, { x: -42.2, z: -161 }, HIS], 1.35)
       .then(() => {

@@ -72,7 +72,7 @@ async function opens(m: Run, c: Cast) {
   g.audio.play('door_wood_open', { pos: V(d.x, c.house.y + 1, d.z), vol: 1 });
   m.each((dt) => {
     k = Math.min(1, k + dt / 1.1);
-    c.house.leaf.rotation.y = 2.5 * k * k * (3 - 2 * k);
+    c.house.leaf.rotation.y = 2.95 * k * k * (3 - 2 * k);
     c.glow = k;
     time += dt;
   });
@@ -152,7 +152,8 @@ async function struck(m: Run, c: Cast) {
     P.teleport(p.x, p.z, facing(p, d));
     t.position.set(p.x + x, P.position.y, p.z + z);
   }
-  void lose(m);
+  let gun: { position: THREE_V } | null = null;
+  void lose(m).then((o) => (gun = o));
   fell(m, t.position);
   P.damage(Math.max(0, P.health - 38));
   for (const k of (m.data.lane?.men ?? []) as { n: Person; id: string; remove?(): void }[]) {
@@ -160,9 +161,11 @@ async function struck(m: Run, c: Cast) {
     dismiss(m, k.n);
     g.ui.unmark(k.id);
   }
-  /* he steps round him, between him and the rifle */ const l = facing(P.position, d),
-    beside = { x: P.position.x + Math.sin(l + 1.1) * 1.15, z: P.position.z + Math.cos(l + 1.1) * 1.15 };
-  void go(m, t, [beside], 1.3).then(() => t.faceTo(P.position.clone()));
+  /* a boot on the rifle */ soon(m, 0.9, () => {
+    const l = facing(P.position, d),
+      q = (gun as { position: THREE_V } | null)?.position ?? { x: P.position.x + Math.sin(l + 1.1) * 1.3, z: P.position.z + Math.cos(l + 1.1) * 1.3 };
+    void go(m, t, [q], 1.3).then(() => t.faceTo(P.position.clone()));
+  });
   en.look = P.position;
   await m.wait(1.5);
   const side = (q: Person, s: number) => void go(m, q, [{ x: TAIL.x + Math.cos(c.house.at.yaw) * s, z: TAIL.z - Math.sin(c.house.at.yaw) * s }], 1.35);
@@ -278,6 +281,7 @@ async function leave(m: Run, c: Cast) {
     v.remove();
   }, true);
   soon(m, 14, () => {
+    /* he is hurt and stays away for the rest of the night */ D.remove();
     dismiss(m, en, qa, a, b, t);
     if (m.cars.get('taken') !== v) return;
     m.cars.delete('taken');

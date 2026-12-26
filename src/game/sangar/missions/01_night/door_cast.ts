@@ -15,7 +15,7 @@ import { rifle } from '../../props';
 import { MATE, TAKEN } from '../../words';
 import { DOWN, TRUCK } from './place';
 import { night, on, SLUNG, there } from './night';
-import { doorway, from, glasses, grips, HOUSE, lean, LENS, lifted, STORE, wall, type Door, type Spot } from './door_place';
+import { doorway, from, glasses, grips, HOUSE, lean, LENS, lifted, STORE, type Door, type Spot } from './door_place';
 import { SOMEONE } from './door_words';
 
 export type P2 = { x: number; z: number };
@@ -42,9 +42,9 @@ export function ready(m: Run, after = false): Cast {
   const was = cast(m);
   if (was) return was;
   const g = m.g,
-    d = wall(m, HOUSE),
-    house = doorway(m, d, { lit: true, open: after ? 2.5 : 0 }),
-    store = doorway(m, wall(m, STORE)),
+    d = HOUSE,
+    house = doorway(m, d, { lit: true, open: after ? 2.95 : 0 }),
+    store = doorway(m, STORE),
     lens = glasses(),
     c: Cast = { house, store, lens, glow: after ? 0.6 : 0, men: [], palm: 0, there: Promise.resolve() };
   m.data.door = c;
@@ -111,9 +111,9 @@ function light(m: Run, c: Cast) {
     c.house.in.emissiveIntensity = 0.75 * c.glow;
     if (c.glow > 0.01 && !lamp) lamp = h?.lantern?.(true) ?? null;
     if (!lamp) return;
-    const q = from(c.house.at, 0.75, 0);
+    const q = from(c.house.at, 1, 0);
     lamp.pos.set(q.x, c.house.y + 1.9, q.z);
-    lamp.k = c.glow * 0.5;
+    lamp.k = c.glow * 0.7;
   }, true);
   m.after(() => lamp && h.lantern(false));
 }
@@ -199,14 +199,14 @@ export function better(m: Run, c: Cast): P2 | null {
     }
   return best;
 }
-/** Kaka's rifle flies out of his hands, and nobody can pick it up. */
-export async function lose(m: Run) {
+/** Kaka's rifle flies out of his hands, and nobody can pick it up. The thing that lies there, if it has come. */
+export async function lose(m: Run): Promise<THREE.Object3D | null> {
   const g = m.g,
     P = g.player as unknown as Hero,
     h = P.rig?.bone('R_Hand', V()) ?? P.position.clone();
   m.data.rifle?.drop();
   const k = await gunModel(g, 'enfield').catch(() => null);
-  if (!k || m.over) return;
+  if (!k || m.over) return null;
   const o = new THREE.Object3D();
   o.position.copy(h);
   o.rotation.set(0.3, P.yaw + 0.9, 0.4);
@@ -216,7 +216,7 @@ export async function lose(m: Run) {
     c = Math.cos(P.yaw),
     L = await combat(g).drops.drop('enfield', 0, o, { x: s * 2.2 + c * 0.8, y: 1, z: c * 2.2 - s * 0.8 }, k);
   g.interact.remove(L.key);
-  m.data.fallen = () => combat(g).drops.gone(L);
+  return L.m.o;
 }
 /** Struck down: he falls by his own weight and stays there. */
 export function fell(m: Run, by: P2) {
@@ -230,7 +230,6 @@ export function fell(m: Run, by: P2) {
 /** Down on the ground from now on: he drags himself along, and on his hands and knees he rests. No fists, no jump. `at` is what he looks up to. */
 export class Low {
   at: THREE.Vector3 | null = null;
-  /** his right hand goes there, 0..1 */ hand: { p: THREE.Vector3; w: number } | null = null;
   private on = true;
   private P: Hero;
   /** on his hands and knees, and for how long he has not moved */ private up = false;
@@ -271,19 +270,6 @@ export class Low {
       r.lookYaw = Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a))));
       r.lookPitch = 0.55;
     }
-    const h = this.hand,
-      q = r.palms[1];
-    if (!h) return;
-    const x = h.p.x - P.position.x,
-      z = h.p.z - P.position.z,
-      s = Math.sin(P.yaw),
-      c = Math.cos(P.yaw);
-    q.w = h.w;
-    q.dir = 1;
-    q.p.set(x * c - z * s, h.p.y - P.position.y + 0.03, x * s + z * c);
-    q.f.set(0.1, -0.3, 0.95).normalize();
-    q.n.set(0, -1, 0.1).normalize();
-    q.grip = 0.35 * h.w;
   }
   /** Up on his feet. */ end() {
     if (!this.on) return;
@@ -295,7 +281,6 @@ export class Low {
     P.crouching = false;
     P.limit = 1e9;
     if (!r) return;
-    r.palms[1].w = 0;
     if (this.m.over) return r.stop(undefined, 0.2);
     P.limit = 0.9;
     void r.play('getup_front', { from: HALF, speed: 1.15, fade: 0.35, fadeOut: 0.35 });

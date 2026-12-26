@@ -8,9 +8,9 @@ export interface Spot {
   z: number;
   yaw: number;
 }
-/** On the lane side of the brothers' house; the wall itself is found by a ray, because it stands a little askew. */
-export const HOUSE: Spot = { x: -45.4, z: -158.3, yaw: 1.3 },
-  STORE: Spot = { x: -46.1, z: -154.7, yaw: 1.3 },
+/** On the lane side of the brothers' house, on two of its straight pieces of wall, a hand before what one bumps into. */
+export const HOUSE: Spot = { x: -45.29, z: -157.35, yaw: 1.567 },
+  STORE: Spot = { x: -45.69, z: -154.66, yaw: 1.19 },
   /** where Enayat's glasses fell */ LENS = { x: -43.3, z: -158.9 },
   /** where Latif can't run any more */ FAR = { x: -47.5, z: -178 };
 /** So far out from a wall, so far to the left as seen by who stands with his back to it. */
@@ -19,16 +19,6 @@ export const from = (d: Spot, f: number, s: number, yaw = 0) => ({
   x: d.x + Math.sin(d.yaw) * f + Math.cos(d.yaw) * s,
   z: d.z + Math.cos(d.yaw) * f - Math.sin(d.yaw) * s,
 });
-export function wall(m: Run, d: Spot): Spot {
-  const g = m.g,
-    y = g.world.floorAt(-42, d.z) + 1.2,
-    into = V(-1, 0, 0),
-    hit = [-0.5, 0.5].map((k) => g.physics.raycast(V(-42, y, d.z + k), into, 7, 2)?.point);
-  if (!hit[0] || !hit[1]) return d;
-  const [a, b] = hit as THREE.Vector3[];
-  const yaw = Math.atan2(b.z - a.z, a.x - b.x);
-  /* the clay stands out a little before what one bumps into */ return from({ x: (a.x + b.x) / 2, z: d.z, yaw }, 0.1, 0, yaw);
-}
 const black = once(() => std(0x050403, 1));
 /** The passage behind the front door, painted: a lamp on a shelf, clay walls, a carpet. */
 const passage = () => {
