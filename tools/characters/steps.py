@@ -18,7 +18,7 @@ eric = lambda n, f: (read_bvh(f'{A}/old/{n}.bvh', 0.01, f), SPRINTER, False)
 @functools.lru_cache(8)
 def bath(n, f):
     who, what = n.split('_', 1); belt = BELT[who][what]; d = f'{MO}/bath/{who}'; t = read_markers(f'{d}_{what}_1.c3d', f'{d}_Static_1.c3d', f, belt); return t, SELF, False
-from takes_list import TAKES, MORE, NEW, DROP, POSTURE, BELT, BENDS
+from takes_list import TAKES, MORE, NEW, DROP, POSTURE, STIFF, BELT, BENDS
 
 def root(sk, R, hip):
     """The way over the ground (x, z), and the direction he faces, both without the sway of a single step."""
@@ -36,9 +36,9 @@ def loop(R, hip, times):
     q = m2q(e); q *= np.where(q[..., 3:] < 0, -1, 1); a = 2 * np.arccos(np.clip(q[..., 3], -1, 1)); ax = unit(q[..., :3]); H = hip[:-1] + (hip[0, 1] - hip[-1, 1]) * k[:, None] * [0, 1, 0]
     S = np.stack([q2m(np.concatenate([ax * np.sin(a * t / 2)[:, None], np.cos(a * t / 2)[:, None]], -1)) @ R[i] for i, t in enumerate(k)]); return np.concatenate([S] * times), np.concatenate([H + d * i for i in range(times)])
 
-def posture(sk, R, hip, lean, lift):
-    """Runners of different sources, brought to one way of running: the upper body leans `lean` further ahead and the hips ride `lift` higher, over the same feet."""
-    p, yaw = root(sk, R, hip); v = gaussian_filter1d(np.linalg.norm(np.gradient(p, axis=0), axis=1) * FPS, 6); w = np.clip((v - 1.2) / 1.2, 0, 1); w = w * w * (3 - 2 * w); X = sk.fk(R, hip); feet = {s: X[:, I[f'{s}_Foot']].copy() for s in 'LR'}; axis = np.stack([np.cos(yaw), 0 * yaw, -np.sin(yaw)], 1)
+def posture(sk, R, hip, lean, lift, slow=False):
+    """Runners of different sources, brought to one way of running: the upper body leans `lean` further ahead and the hips ride `lift` higher, over the same feet. `slow`: at every speed, not only when he runs."""
+    p, yaw = root(sk, R, hip); v = gaussian_filter1d(np.linalg.norm(np.gradient(p, axis=0), axis=1) * FPS, 6); w = np.clip((v - 1.2) / 1.2, 0, 1); w = w * w * (3 - 2 * w) if not slow else 0 * w + 1; X = sk.fk(R, hip); feet = {s: X[:, I[f'{s}_Foot']].copy() for s in 'LR'}; axis = np.stack([np.cos(yaw), 0 * yaw, -np.sin(yaw)], 1)
     for b, n in enumerate(BODY):
         k = {'Pelvis': 0, 'Spine': 0.35, 'Spine1': 0.7, 'Neck': 0.7, 'Head': 0.2}.get(n, 0 if n[2:] in ('Thigh', 'Calf', 'Foot', 'Toe0') else 1); a = w * lean * k / 2; R[:, b] = q2m(np.concatenate([axis * np.sin(a)[:, None], np.cos(a)[:, None]], 1)) @ R[:, b]
     hip[:, 1] += lift * w
@@ -52,6 +52,23 @@ def arms(sk, R, hip):
         for b in (arm, fore, hand): R[:, b] = T @ R[:, b]
         u = np.einsum('fij,fj->fi', T, u); f = np.einsum('fij,fj->fi', T, unit(X[:, hand] - X[:, fore])); T = turn(unit(np.cross(f, u)), less(np.arccos(np.clip((u * f).sum(1), -1, 1)), 1.45, 0.4))
         for b in (fore, hand): R[:, b] = T @ R[:, b]
+
+def loose(sk, R, hip):
+    """The man of O3DE turns his toes in and hangs his arms like sticks: toes and knees go out, the elbows bend a little. A foot that stands turns about its own ankle, so it stands as still as before."""
+    X = sk.fk(R, hip); yaw = root(sk, R, hip)[1]; unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True); turn = lambda axis, a: q2m(np.concatenate([axis * np.sin(a / 2)[:, None], np.cos(a / 2)[:, None]], 1)); one = np.ones(len(R)); up = np.tile([0., 1, 0], (len(R), 1)); ahead = np.stack([np.sin(yaw), 0 * yaw, np.cos(yaw)], 1); left = np.stack([np.cos(yaw), 0 * yaw, -np.sin(yaw)], 1)
+    for s, o in (('L', 1), ('R', -1)):
+        thigh, calf, foot, toe, arm, fore, hand = (I[f'{s}_{n}'] for n in ('Thigh', 'Calf', 'Foot', 'Toe0', 'UpperArm', 'Forearm', 'Hand')); T, K = turn(up, 0.2 * o * one), turn(unit(X[:, thigh] - X[:, foot]), 0.12 * o * one)
+        for b in (foot, toe): R[:, b] = T @ R[:, b]
+        for b in (thigh, calf): R[:, b] = K @ R[:, b]
+        u, f = unit(X[:, fore] - X[:, arm]), unit(X[:, hand] - X[:, fore]); more = np.exp(-(np.arccos(np.clip((u * f).sum(1), -1, 1)) / 0.6) ** 2); back = turn(left, 0.08 * more); T = turn(unit(np.cross(u, ahead - left * 0.35 * o)), 0.3 * more) @ back
+        R[:, arm] = back @ R[:, arm]
+        for b in (fore, hand): R[:, b] = T @ R[:, b]
+def manner(sk, R, hip, name, tag):
+    """What is put right in a recording once his feet are found. True if anything was."""
+    fix = next((POSTURE[k] for k in POSTURE if name.startswith(k)), None); stiff = name in STIFF
+    if stiff: loose(sk, R, hip)
+    if fix and tag in ('run', 'crouch'): posture(sk, R, hip, *fix, slow=tag == 'crouch'); return True
+    return stiff
 
 def bend(R, hip, rate):
     """A straight run led round a curve, `rate` radians a second: he turns a little with every moment and leans into it as his speed asks for."""
@@ -101,9 +118,8 @@ def gather(takes, at=0):
         if read in ('bath', 'sprint'): arms(sk, R, hip)
         if times > 1: R, hip = loop(R, hip, times)
         if curve: R, hip = bend(R, hip, curve); n = f'{n}_curve{curve:g}'
-        fix = next((POSTURE[k] for k in POSTURE if n.startswith(k)), None)
         con = ground(sk, R, hip)
-        if fix and tag == 'run': posture(sk, R, hip, *fix)
+        manner(sk, R, hip, n, tag)
         lo, hi = int(a * FPS), len(R) if b is None else min(len(R), int(b * FPS)); p, yaw = root(sk, R, hip); X = sk.fk(R, hip)
         f = features(X, hip, p, yaw); c, s = np.cos(yaw), np.sin(yaw); w = [0, 1, 0]; inv = rot('y', -yaw); G = R.copy(); G = np.einsum('fij,fbjk->fbik', inv, G)
         loc = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, len(BODY))], 1); q = m2q(loc)
@@ -145,9 +161,9 @@ def renew(old):
     q, h, v, g, c = cut(0, '<i2', B, 3), cut(1, '<i2', 3), cut(2, '<i2', 3), cut(3, 'i1', 27), cut(4, 'u1'); mean, std = np.array(J['mean']), np.array(J['std']); known = lambda F: np.clip((F - mean) / std * 28, -127, 127).round().astype('i1'); out, parts, n = [], [], 0
     for p in J['parts']:
         if p['name'] in DROP: continue
-        s = slice(p['from'], p['to']); piece = [q[s].tobytes(), h[s], v[s], g[s], c[s]]; fix = next((POSTURE[k] for k in POSTURE if p['name'].startswith(k)), None)
-        if fix and p['tag'] == 'run':
-            R, hip, way, yaw = walked(sk, unpack(q[s]), h[s] / 16384, v[s] / 1024); posture(sk, R, hip, *fix); G = np.einsum('fji,fbjk->fbik', rot('y', yaw), R); L = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, B)], 1)
+        s = slice(p['from'], p['to']); piece = [q[s].tobytes(), h[s], v[s], g[s], c[s]]; R, hip, way, yaw = walked(sk, unpack(q[s]), h[s] / 16384, v[s] / 1024)
+        if manner(sk, R, hip, p['name'], p['tag']):
+            G = np.einsum('fji,fbjk->fbik', rot('y', yaw), R); L = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, B)], 1)
             H = np.einsum('fji,fj->fi', rot('y', yaw), hip - np.stack([way[:, 0], 0 * yaw + sk.p0[0, 1], way[:, 1]], 1)); piece[0] = pack(m2q(L)); piece[1] = (H * 16384).round().astype('<i2'); F = features(sk.fk(R, hip), hip, way, yaw); piece[3] = g[s].copy(); piece[3][:, :15] = known(F)[:, :15]
         out.append(piece); parts.append(dict(p, **{'from': n, 'to': n + p['to'] - p['from']})); n += p['to'] - p['from']
     Q, H, V, C, F, more = gather(NEW, n); out.append([pack(Q), (H * 16384).round().astype('<i2'), (V * 1024).round().astype('<i2'), known(F), (C[:, 0] + 2 * C[:, 1]).astype('u1')]); total = n + len(Q)

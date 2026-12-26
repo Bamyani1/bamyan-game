@@ -36,4 +36,6 @@ AGAIN = [x for x in TAKES if x[1] in ('sty', 'emm') or x[0].startswith('Male1_')
 NEW += AGAIN
 DROP = ('Male1_C03_Run', 'Female1_C03_Run', *(x[0] for x in AGAIN))
 """How much further ahead a source leans, radians, and how much higher its hips ride, metres, so that all run like one man."""
-POSTURE = dict(P006_sprint=(0.15, 0), P006=(0.06, 0), Male1=(-0.06, 0.03), Male2=(0, 0.01), Female1=(-0.06, 0.02), m_run_fast_02=(-0.14, 0), m_run_fast_01=(0.05, 0.02))
+POSTURE = dict(Crouched=(-0.17, 0), P006_sprint=(0.15, 0), P006=(0.06, 0), Male1=(-0.06, 0.03), Male2=(0, 0.01), Female1=(-0.06, 0.02), m_run_fast_02=(-0.14, 0), m_run_fast_01=(0.05, 0.02))
+
+STIFF = ('Walk1', 'WalkStopTurn1', 'WalkPivotTurn1', 'TurnOnSpot1', 'Acceleration1', 'Circles1', 'Run1', 'RunPivotTurn1', 'FreeRoaming2')   # the man of O3DE: toes turned in, arms like sticks
