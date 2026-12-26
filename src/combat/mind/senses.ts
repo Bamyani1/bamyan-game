@@ -18,7 +18,7 @@ export interface Trace {
 const eye = V(),
   to = V();
 /** Metres at which steps at this speed (m/s) are heard; the ring on the screen counts with the same. */
-export const carry = (v: number, low: boolean) => (v < 0.35 ? 0 : low ? (v <= 1.75 ? 2.6 : 4) : v <= 1.9 ? 6 : v <= 4.4 ? 12 : 21);
+export const carry = (v: number, low: boolean) => (v < 0.35 ? 0 : low ? (v <= 1.75 ? 2.6 : 3.2) : v <= 1.9 ? 6 : v <= 4.4 ? 12 : 21);
 /** How far this one is heard now. Over the sights the player sets his feet as if he walked. */
 export const steps = (f: Fighter) => {
   const v = Math.hypot(f.velocity.x, f.velocity.z);
