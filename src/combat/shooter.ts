@@ -115,7 +115,10 @@ export class Shooter implements Cross {
   private bared: Rig | null = null;
   /** the glass hides his hands too */ private bareHands = false;
   busy = false;
-  /** the new version of all this */ private play: Play | null = null;
+  /** the new version of all this */ private made: Play | null = null;
+  private get play() {
+    return (this.made ??= new Play(this, this.g));
+  }
   saddle: Saddle | null = null;
   /** he turned this far in the saddle */ private twist = 0;
   private want = 0;
@@ -126,7 +129,7 @@ export class Shooter implements Cross {
   constructor(readonly war: War) {
     this.cover = new Cover(war.g);
     this.frag = new Thrower(war);
-    if (next.can) this.play = new Play(this, war.g);
+    if (next.can) this.made = new Play(this, war.g);
   }
   private get g(): Game {
     return this.war.g;
@@ -148,7 +151,7 @@ export class Shooter implements Cross {
         m = await gunModel(this.g, id);
       w = {
         gun,
-        held: new Held(gun, m, (s) => (!next.on || !this.play!.arms || id !== 'ak') && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
+        held: new Held(gun, m, (s) => (!next.on || !this.play.arms || id !== 'ak') && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
         rounds: o.rounds ?? gun.mag,
         spare: o.spare ?? gun.spare,
       };
@@ -167,7 +170,7 @@ export class Shooter implements Cross {
   }
   /** Takes this one into his hands; null: all of them on his back. */
   draw(w: Own | null) {
-    if (next.on) return this.play!.take(w);
+    if (next.on) return this.play.take(w);
     if (w === this.now && !this.swap) return;
     this.next = w;
     this.cancel();
@@ -181,7 +184,7 @@ export class Shooter implements Cross {
   }
   /** Without guns again: for the end of a mission. */
   clear() {
-    if (next.on) this.play!.reset();
+    if (next.on) this.play.reset();
     for (const w of this.own) w.held.o.removeFromParent();
     this.own = [];
     this.now = this.next = null;
@@ -266,12 +269,12 @@ export class Shooter implements Cross {
     this.hitT = 0;
     this.hitDown = s === 'down';
     this.hitHead = head;
-    if (next.on) this.play!.say(s === 'down' ? 'own_hit_last' : 'own_hit');
+    if (next.on) this.play.say(s === 'down' ? 'own_hit_last' : 'own_hit');
     else this.g.audio.play(s === 'down' ? 'hit_down' : 'hit_tick', { vol: 0.5 });
   }
   // ---- one frame, before the body is posed ----
   pose(r: Rig, dt: number) {
-    if (next.on && !this.saddle?.mounted) return this.play!.pose(r, dt);
+    if (next.on && !this.saddle?.mounted) return this.play.pose(r, dt);
     const g = this.g,
       P = this.P,
       c = this.cam,
