@@ -120,7 +120,7 @@ const note = async (p, name) => {
     await p.evaluate(() => window.__look?.());
     await p.screenshot({ path: `${out}/${n.replaceAll(' ', '_')}.jpg`, type: 'jpeg', quality: 88, timeout: 200000 });
   };
-  /* the first pictures of a page have no houses: their looks are still being prepared */ for (let i = warm ? 1 : 5; i > 0; i--) {
+  /* the first pictures of a page have no houses: their looks are still being prepared */ for (let i = warm ? 1 : 10; i > 0; i--) {
     await take(name);
     await p.waitForTimeout(400);
   }

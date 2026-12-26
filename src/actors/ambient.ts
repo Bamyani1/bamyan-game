@@ -720,8 +720,11 @@ export class Ambient {
     if (day?.birth(X, Z, dx, dz, off, q.index, k, rd.w, town)) return;
     if (town && day && this.folk.shelter.born(X, Z, see)) return;
     if (town && roll < 0.14 && !(day && day.late()) && this.folk.seller(X, Z, see)) return;
-    if (town && roll < 0.24 && !(day && day.late()) && this.keeper(X, Z, see)) return;
-    if (town && roll < 0.24 && (!day || (day.hour > 7.6 && day.hour < 18.8))) {
+    /* of the few in the bazaar most have a trade: first the shops get their keepers */ if (town && roll < 0.36 && !(day && day.late())) {
+      if (this.keeper(X, Z, see)) return;
+      if (roll > 0.22) return;
+    }
+    if (town && roll < 0.22 && (!day || (day.hour > 7.6 && day.hour < 18.8))) {
       const c = this.shopFront(X, Z);
       if (c) {
         const s = this.add('shop', this.model(['man_a', 'man_b', 'man_c', 'elder_man']), c.x, c.z, c.yaw, { b: c.b });
@@ -729,7 +732,7 @@ export class Ambient {
         return;
       }
     }
-    /* outside the bazaar people are on their way: few stop to talk, nobody sits or plays by an empty road */ if (roll < (town ? 0.34 : 0.05)) {
+    /* outside the bazaar people are on their way: few stop to talk, nobody sits or plays by an empty road */ if (roll < (town ? 0.44 : 0.05)) {
       const ms = R() < 0.72 || (this.day.on && this.day.late()) ? MEN : WOMEN,
         d = 0.62 + R() * 0.15;
       if (
@@ -772,7 +775,7 @@ export class Ambient {
       }
       return;
     }
-    if (roll < (town ? 0.38 : urb > 0.4 ? 0.07 : 0.05)) {
+    if (roll < (town ? 0.48 : urb > 0.4 ? 0.07 : 0.05)) {
       // With the back to a wall when there is one, never on the road.
       const sd = Math.sign(off),
         at = (e: number) => [bx - dz * sd * e, bz0 + dx * sd * e] as const;
@@ -792,7 +795,7 @@ export class Ambient {
       void s.p.play(low(), { loop: true });
       return;
     }
-    if (roll < (town ? 0.42 : urb > 0.4 ? 0.13 : 0.05)) {
+    if (roll < (town ? 0.52 : urb > 0.4 ? 0.13 : 0.05)) {
       if ((day && !day.kids()) || this.adults || this.parked(X + dx * 1.2, Z + dz * 1.2)) return;
       const n = R() < 0.35 ? 3 : 2,
         girls = R() < 0.4;
