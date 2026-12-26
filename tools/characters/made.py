@@ -59,7 +59,7 @@ def part(M, k):
 def usual(M, wide=12): return q2m(unit(gaussian_filter1d(even(m2q(M)), wide, axis=0, mode='nearest')))
 
 BENT = 0.78   # how much of the crouched back of the makers' own is left
-ARMS = dict(UpperArm=(0.15, -1, -0.02), Forearm=(-0.3, -0.95, 0.85))   # out from the body, up, ahead: elbows by the ribs, hands low and ready
+ARMS = dict(UpperArm=(0.15, -1, -0.4), Forearm=(-0.25, -0.8, 0.9))   # out from the body, up, ahead: elbows by the ribs, hands low and ready
 @functools.lru_cache(1)
 def back(sk):
     """How a crouched man holds his back and head."""
