@@ -1,7 +1,8 @@
-"""Shapes MakeHuman's head (CC0) after a front picture: his own sliders first, then a soft pull for the rest.
+"""Shapes MakeHuman's head (CC0) after pictures of one man: his own sliders first, then a soft pull for the rest.
 
-python face.py <mpfb data> <face.task of MediaPipe> <front.png> <work dir> <out.npz> [rounds]
+python face.py <mpfb data> <face.task of MediaPipe> <work dir> <out.npz> <rounds> <front.png> [more views.png ...]
 Both faces are read by the same landmark finder, so its habits cancel out. Only the shape is taken, no colour.
+The front picture counts most; the other views give the depth.
 """
 
 import glob
@@ -15,13 +16,14 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from scipy.interpolate import RBFInterpolator
 from scipy.optimize import lsq_linear
+from scipy.spatial import cKDTree
 
 import base
 
 FAR = 17.0  # camera to face in decimetres
 PARTS = ("cheek", "chin", "eyes", "eyebrows", "forehead", "head", "mouth", "nose")
 SKIP = ("age", "head-trans", "bag", "cleft", "neck", "laugh", "dimples", "push", "angle-in", "angle-out", "eyebrows")
-CHEEK = {"cheek/{s}-cheek-volume-incr": 0.35, "cheek/{s}-cheek-inner-incr": 0.15}  # fuller than the picture, as asked
+CHEEK = {"cheek/{s}-cheek-volume-incr": 0.24, "cheek/{s}-cheek-inner-incr": 0.12}  # fuller than the picture, as asked
 
 
 def target(data, path, n):
@@ -91,12 +93,16 @@ class Studio:
         p.inputs["Base Color"].default_value, p.inputs["Roughness"].default_value = (*c, 1), 0.6
         return m
 
-    def draw(self, points, eyes, path):
+    def draw(self, points, eyes, path, turn=np.eye(3)):
         for o in [o for o in bpy.data.objects if o.type == "MESH"]:
             bpy.data.objects.remove(o)
+        pole = eyes.mean(0) - [0, 0.25, 0.75]
+        spin = lambda q: (q - pole) @ turn.T + pole
+        points, look = spin(points), turn @ [0, 0, 1.0]
+        self.camera_z = eyes.mean(0)[2]
         v = np.c_[points[:, 0], -points[:, 2], points[:, 1]]
         self.middle = np.r_[0, 0, eyes.mean(0)[1] - 0.25]
-        self.camera.location, self.camera.rotation_euler = (0, -FAR - eyes[0, 2], self.middle[2]), (np.pi / 2, 0, 0)
+        self.camera.location, self.camera.rotation_euler = (0, -FAR - self.camera_z, self.middle[2]), (np.pi / 2, 0, 0)
         mesh = bpy.data.meshes.new("head")
         mesh.from_pydata(v.tolist(), [], self.faces.tolist())
         for m in self.colours:
@@ -104,15 +110,24 @@ class Studio:
         mesh.polygons.foreach_set("material_index", np.where(self.lip, 3, np.where(self.brow, 4, 0)))
         mesh.shade_smooth()
         self.scene.collection.objects.link(bpy.data.objects.new("head", mesh))
-        for e in eyes:
-            for r, back, k in ((0.118, 0, 1), (0.0605, 0.0625, 2)):
-                bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r, location=(e[0], -e[2] - back, e[1]))
+        for e in spin(eyes):
+            for r, out, k in ((0.118, 0, 1), (0.0605, 0.0625, 2)):
+                q = e + look * out
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r, location=(q[0], -q[2], q[1]))
                 bpy.context.object.data.materials.append(self.colours[k])
                 bpy.context.object.data.shade_smooth()
         self.scene.render.filepath = path
         bpy.ops.render.render(write_still=True)
         self.tree = BVHTree.FromPolygons(v.tolist(), self.faces.tolist())
         self.v = v
+
+    def normals(self):
+        """Per point, in the camera's axes: x right, y up, z to the camera."""
+        q = self.v[self.faces]
+        n = np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1])
+        out = np.stack([np.bincount(self.faces.ravel(), np.repeat(n[:, k], 4), len(self.v)) for k in range(3)], 1)
+        out /= np.linalg.norm(out, axis=1, keepdims=True) + 1e-12
+        return np.c_[out[:, 0], out[:, 2], -out[:, 1]]
 
     def project(self, p):
         """Points (x right, y up, z to the camera) to pixels."""
@@ -141,64 +156,100 @@ def similarity(a, b):
     return lambda p: (p - ma) @ r.T * k + mb
 
 
-def main(data, task, picture, work, out, rounds="4"):
+def stance(x, p):
+    """How a head with points x (3D) is turned when its marks lie at p (pixels, y down)."""
+    q = np.c_[p[:, 0], -p[:, 1]]
+    m = np.linalg.lstsq(np.c_[x, np.ones(len(x))], q, rcond=None)[0][:3].T
+    a, b = m
+    a = a / np.linalg.norm(a)
+    b = b / np.linalg.norm(b)
+    c = np.cross(a, b)
+    u, _, vt = np.linalg.svd(np.array([a, b, c / np.linalg.norm(c)]))
+    return u @ vt
+
+
+def main(data, task, work, out, rounds, *pictures):
     points, _, faces = base.read_obj(f"{data}/3dobjs/base.obj")
     base.shape(points, data)
     quads = np.array([f if len(f) == 4 else f + [f[-1]] for g, f, _ in faces if g == "body"])
     eye = [sorted({i for g, f, _ in faces if g == f"joint-{s}-eye" for i in f}) for s in "lr"]
-    top = points[quads].mean(1)[:, 1] > points[eye[0], 1].mean() - 2.6
-    quads = quads[top]
-    import json
-
-    paint = lambda n: json.load(gzip.open(f"{data}/uv_layers/{n}.json.gz"))
+    quads = quads[points[quads].mean(1)[:, 1] > points[eye[0], 1].mean() - 2.6]
     names, moves = sliders(data, len(points))
-    print(len(names), "sliders")
-    on = np.zeros(len(points), bool)
-    on[np.unique(quads)] = True
-    lipmove = np.abs(target(data, "mouth/mouth-lowerlip-volume-incr", len(points)) + target(data, "mouth/mouth-upperlip-volume-incr", len(points))).sum(1) > 0.004
-    lip = lipmove[quads].all(1)
-    studio = Studio(quads, lip, np.zeros(len(quads), bool))
-    goal = marks(task, picture)
-    amount, extra, first = np.zeros(len(names)), np.zeros_like(points), points.copy()
     log = lambda *a: print(*a, flush=True)
-    for turn in range(int(rounds)):
+    log(len(names), "sliders,", len(pictures), "pictures")
+    near = np.unique(quads)
+    lip = (np.abs(target(data, "mouth/mouth-lowerlip-volume-incr", len(points)) + target(data, "mouth/mouth-upperlip-volume-incr", len(points))).sum(1) > 0.004)[quads].all(1)
+    studio = Studio(quads, lip, np.zeros(len(quads), bool), 760)
+    goals = [marks(task, p) for p in pictures]
+    log("faces found:", [g is not None for g in goals])
+    twin = cKDTree(points[near]).query(points[near] * [-1, 1, 1])[1]
+    amount, extra, first = np.zeros(len(names)), np.zeros_like(points), points.copy()
+    turns = [np.eye(3)] * len(goals)
+    spot = None  # where each mark lies on the head
+    rounds = int(rounds)
+    for turn in range(rounds):
         now = first + np.tensordot(amount, moves, 1) + extra
         eyes = np.array([now[e].mean(0) for e in eye])
-        studio.camera_z = eyes[0, 2]
-        studio.draw(now, eyes, f"{work}/face_{turn}.png")
-        seen = marks(task, f"{work}/face_{turn}.png")
-        if seen is None:
-            raise SystemExit("no face found on the drawing")
-        want = similarity(goal, seen)(goal)
-        err = np.linalg.norm(want - seen, axis=1)
-        log("round", turn, "mean error", (err.mean() / studio.size * 380).round(1), "mm, worst", (err.max() / studio.size * 380).round(2))
-        hits = [(i, h) for i in range(468) if (h := studio.under(seen[i]))]
-        idx = np.array([i for i, _ in hits])
-        f, w = np.array([h[0] for _, h in hits]), np.array([h[1] for _, h in hits])
-        at = lambda m: (m[f] * w[..., None]).sum(1)
-        d = FAR + studio.camera_z - at(now)[:, 2]
-        pix = studio.size / 2 / 1.9 * FAR / d
-        need = np.c_[(want - seen)[idx, 0] / pix, -(want - seen)[idx, 1] / pix]
-        if turn < int(rounds) - 2:
-            A = np.array([at(m)[:, :2].ravel() for m in moves]).T
-            keep = np.linalg.norm(A, axis=0) > 1e-3
-            soft = 0.22
-            fit = lsq_linear(np.r_[A[:, keep], soft * np.eye(keep.sum())], np.r_[(need.ravel() + A[:, keep] @ amount[keep]), np.zeros(keep.sum())], (0, 0.9))
-            amount[keep] = fit.x
-        else:
+        rows, wish, pulls = [], [], []
+        for k, goal in enumerate(goals):
+            if goal is None:
+                continue
+            if k and spot is not None and turn < 3:
+                turns[k] = stance(spot, goal[:468]) if turn < 2 else turns[k] @ stance(spot, seen_before[k][:468]).T @ stance(spot, goal[:468])
+            studio.draw(now, eyes, f"{work}/face_{turn}_{k}.png", turns[k])
+            seen = marks(task, f"{work}/face_{turn}_{k}.png")
+            if seen is None:
+                log("round", turn, "view", k, "no face found on the drawing")
+                continue
+            if turn == 0 and k == 0:
+                seen_before = {}
+            seen_before[k] = seen
+            hits = [(i, h) for i in range(468) if (h := studio.under(seen[i]))]
+            idx = np.array([i for i, _ in hits])
+            f, w = np.array([h[0] for _, h in hits]), np.array([h[1] for _, h in hits])
+            at = lambda m: (m[f] * w[..., None]).sum(1)
+            here, face = at(now), at(studio.normals())
+            if k == 0:
+                spot = np.zeros((468, 3))
+                spot[idx] = here
+            open_ = face[:, 2] > (0.0 if k == 0 else 0.3)
+            idx, f, w = idx[open_], f[open_], w[open_]
+            want = similarity(goal[idx], seen[idx])(goal)
+            err = np.linalg.norm(want - seen, axis=1)[idx] / studio.size * 380
+            log("round", turn, "view", k, "turned", np.degrees(np.arctan2(turns[k][0, 2], turns[k][2, 2])).round(), "mean error", err.mean().round(1), "mm, worst", err.max().round(1))
             here = at(now)
-            pull = RBFInterpolator(here, np.c_[need, np.zeros(len(need))], smoothing=0.02, kernel="thin_plate_spline", neighbors=120)
-            near = np.where(on)[0]
-            from scipy.spatial import cKDTree
-
-            gap = cKDTree(here).query(now[near])[0]
-            fade = np.clip(1 - (gap - 0.12) / 0.55, 0, 1)
-            move = pull(now[near]) * (fade * fade * (3 - 2 * fade))[:, None]
-            move[:, 0] = np.clip(move[:, 0], -0.12, 0.12)
-            extra[near] += np.clip(move, -0.12, 0.12)
-            for e in eye:
-                extra[e] = 0
-                extra[e] += pull(eyes)[eye.index(e)] * [1, 1, 0]
+            pix = studio.size / 2 / 1.9 * FAR / (FAR + 0.0)
+            need = np.c_[(want - seen)[idx, 0] / pix, -(want - seen)[idx, 1] / pix]
+            share = 1.0 if k == 0 else 0.55
+            for a in (0, 1):
+                axis = turns[k][a]
+                rows.append(share * np.array([at(m) @ axis for m in moves]).T)
+                wish.append(share * need[:, a])
+                pulls.append((idx, here, np.repeat(axis[None], len(idx), 0), need[:, a], np.full(len(idx), share)))
+        A, y = np.concatenate(rows), np.concatenate(wish)
+        if turn < rounds - 2:
+            keep = np.linalg.norm(A, axis=0) > 1e-3
+            soft = 0.30
+            fit = lsq_linear(np.r_[A[:, keep], soft * np.eye(keep.sum())], np.r_[y + A[:, keep] @ amount[keep], np.zeros(keep.sum())], (0, 0.9))
+            amount[keep] = fit.x
+            continue
+        # what the sliders cannot do: every mark pulls its own place, as far as the views agree
+        I, H, X, N, Sh = (np.concatenate(c) for c in zip(*pulls))
+        place, pull_ = [], []
+        for i in np.unique(I):
+            on = I == i
+            M = X[on] * Sh[on, None]
+            place.append(H[on].mean(0))
+            pull_.append(np.linalg.solve(M.T @ M + 0.12 * np.eye(3), M.T @ (N[on] * Sh[on])))
+        place, pull_ = np.array(place), np.array(pull_)
+        pull = RBFInterpolator(place, pull_, smoothing=0.04, kernel="thin_plate_spline", neighbors=120)
+        gap = cKDTree(place).query(now[near])[0]
+        fade = np.clip(1 - (gap - 0.12) / 0.55, 0, 1)
+        move = np.clip(pull(now[near]), -0.12, 0.12) * (fade * fade * (3 - 2 * fade))[:, None]
+        move = move * 0.6 + move[twin] * [-1, 1, 1] * 0.4
+        extra[near] += move
+        for e in eye:
+            extra[e] = extra[e] * 0 + pull(eyes)[eye.index(e)] * [1, 1, 0.5]
     for k, v in sorted(zip(names, amount), key=lambda x: -x[1])[:22]:
         log(" ", k, v.round(2))
     move = np.tensordot(amount, moves, 1) + extra
@@ -207,8 +258,9 @@ def main(data, task, picture, work, out, rounds="4"):
         for s in "lr":
             move += k * target(data, path.format(s=s), len(points))
     now = first + move
-    studio.draw(now, np.array([now[e].mean(0) for e in eye]), f"{work}/face_done.png")
-    np.savez(out, move=move, sliders=np.array(names), amount=amount)
+    for k in range(len(goals)):
+        studio.draw(now, np.array([now[e].mean(0) for e in eye]), f"{work}/face_done_{k}.png", turns[k])
+    np.savez(out, move=move, sliders=np.array(names), amount=amount, turns=np.array(turns))
 
 
 if __name__ == "__main__":
