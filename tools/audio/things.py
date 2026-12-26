@@ -147,9 +147,10 @@ def engine_off():
 
 
 # ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
-def held(k, a, b, f, to, hi=16000, h=1, lo=30, q=0):
-    """A stretch of a motor that fires f times a second, brought to exactly `to`: the phase of its firing is followed and drawn straight."""
+def held(k, a, b, f, to, hi=16000, h=1, lo=30, q=0, way=None):
+    """A stretch of a motor that fires f times a second, brought to exactly `to`: the phase of its firing is followed and drawn straight. `way`: what it fires at which second, where it speeds up or slows down."""
     x = flt(even(flt(load(get(k), 1, a, b), 'high', lo)[:, None], .5, .6)[:, 0], 'low', hi, 1); x = gate(x, q, .1) if q else x
+    if way: s = np.cumsum(np.interp(a + np.arange(len(x)) / SR, *zip(*way)) / f); x = np.interp(np.interp(np.arange(1, s[-1]), s, np.arange(len(x))), np.arange(len(x)), x)
     p = np.unwrap(np.angle(hilbert(sosfiltfilt(butter(2, (f * h * .88, f * h * 1.12), 'band', fs=SR, output='sos'), x)))) / (2 * np.pi * h); w = np.hanning(n(.25) | 1); p = np.convolve(np.pad(p, len(w) // 2, 'edge'), w / w.sum(), 'same')[len(w) // 2:][:len(x)]; p = np.maximum.accumulate(p) + np.arange(len(p)) * 1e-9; e = n(.2)
     return np.interp(np.interp(np.arange(p[e], p[-e], to / SR), p, np.arange(len(x))), np.arange(len(x)), x)
 
@@ -228,6 +229,16 @@ def cabin():
     """The body of the car booms over the road."""
     save('cabin', level(chain([flt(road_('tyres', 34), 'low', 700, 1)], 2.5), -24, -3), loop=True, kbps=80)
 
+def eng_petrol_0(): x = turns([held('renault', a, b, 25.3, 25.3, h=4) for a, b in ((0, 2.9), (27.3, 29.9))], 25.3, 20, seg=1.2); x = x + .4 * ring(x, 'high', 300, 1); motor('eng_petrol_0', 759, x, x)
+
+def eng_petrol_1():
+    """On the level with the foot on it, and rolling out with the foot off."""
+    motor('eng_petrol_1', 2460, turns([held('renault', 57, 73.8, 82, 82)], 82, 9), turns([held('renault', 76, 81.9, 82, 82, way=((76, 95), (76.5, 91), (77, 87), (78, 80), (79, 76), (80, 71), (81, 69), (82, 68)))], 82, 9))
+
+def eng_petrol_2():
+    """Pulling through a whole gear, and the same gear with the foot off, both drawn to one speed."""
+    motor('eng_petrol_2', 4200, turns([held('renault', 44.6, 48.9, 140, 140, way=((44.5, 122), (45, 128), (46, 145), (47, 160), (48, 174), (49, 187)))], 140, 7, seg=1.4), turns([held('renault', 50.4, 54.8, 140, 140, way=((50.4, 132.5), (52, 128), (53.5, 122), (54.8, 117)))], 140, 7, seg=1.4))
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -262,7 +273,10 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'roll_dirt': ('gravel_a', 'gravel_b', 'gravel_c'),
         'skid_asphalt': ('skid_old', 'skid_volvo', 'skid_maxima'),
         'roll_asphalt': ('tyres', 'gravel_b'),
-        'cabin': ('tyres',)}
+        'cabin': ('tyres',),
+        'eng_petrol_0': ('renault',),
+        'eng_petrol_1': ('renault',),
+        'eng_petrol_2': ('renault',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
