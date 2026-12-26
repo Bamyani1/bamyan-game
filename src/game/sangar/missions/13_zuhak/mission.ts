@@ -530,15 +530,16 @@ async function leaving(m: Run) {
     for (const q of guns) q.o.removeFromParent();
   });
   men.gap = 1;
+  men.side = 0.4;
   men.march([...way(32, 41).reverse(), ...way(19, 32).reverse()].slice(1) as P2[], 2.1, 1.35, /* the heap is 85 m along this way */ 88);
   const lay = (q: (typeof guns)[0]) => {
     q.down = true;
-    const a = n * 2.4,
-      r = 0.12 + (n % 4) * 0.09;
+    /* side by side, four in a layer, never quite in line */ const a = 0.5 + (((n * 7) % 5) - 2) * 0.11 + (n % 3 ? 0 : PI),
+      r = ((n % 4) - 1.5) * 0.17;
     q.s.n.held = null;
     g.scene.attach(q.o);
     q.o.matrixAutoUpdate = true;
-    q.o.position.set(heap.x + sin(a) * r, y + 0.05 + n * 0.035, heap.z + cos(a) * r);
+    q.o.position.set(heap.x + cos(0.5) * r, y + 0.05 + (n >> 2) * 0.06, heap.z - sin(0.5) * r);
     q.o.rotation.set(0.05, a, PI / 2);
     n++;
     g.audio.play('load_down', { pos: q.o.position, vol: 0.7 });
