@@ -1,9 +1,8 @@
-"""python sew.py <garment> <body.npz> <joints.json> <out folder> [finished garments below ...] [over:<garment on top>]
+"""python sew.py <garment> <body.npz> <pose.npz> <out folder> [finished garments below ...] [over:<garment on top>]
 
 Cuts, sews and drapes one garment. With over: a finished garment settles under the one on top, from where it lay.
 SPACING is the distance of the points in mm (6)."""
 
-import json
 import os
 import sys
 
@@ -26,9 +25,10 @@ def face_outwards(c, skin, normal):
             c.corners[piece == k] = c.corners[piece == k][:, ::-1]
 
 
-def main(name, body_file, joints_file, out, *others):
+def main(name, body_file, pose_file, out, *others):
     h = float(os.environ.get("SPACING", 6)) / 1000
-    joints = {pose: {k: np.array(v) for k, v in p.items()} for pose, p in json.load(open(joints_file)).items()}
+    p = np.load(pose_file)
+    joints = {pose: dict(zip(p["names"], p[pose][:, :3, 3])) for pose in ("bind", "pose")}
     g = getattr(patterns, name)(h, joints)
     c = g.build()
     z = np.load(body_file)

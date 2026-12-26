@@ -146,8 +146,8 @@ TROUSERS = dict(waist=1.0, ankle=0.06, rise=0.42, top=0.40, bottom=0.19, knee=0.
 def trousers(h, joints):
     s, g = TROUSERS, Garment(h)
     L, crotch = s["waist"] - s["ankle"] + s["extra"], s["waist"] - s["ankle"] + s["extra"] - s["rise"]
-    foot = {S: joints["stand"][f"Bip01_{S}_Foot"] for S in "LR"}
-    knee = {S: joints["stand"][f"Bip01_{S}_Calf"] for S in "LR"}
+    foot = {S: joints["pose"][f"Bip01_{S}_Foot"] for S in "LR"}
+    knee = {S: joints["pose"][f"Bip01_{S}_Calf"] for S in "LR"}
     for S, sx in (("L", 1), ("R", -1)):
         for name, front in (("F", 1), ("B", -1)):
 
