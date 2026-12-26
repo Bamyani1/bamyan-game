@@ -105,6 +105,10 @@ export class Held {
   phase = 0;
   /** Extra handling speed. */ quick = 1;
   /** 0 on his back or in the belt, 1 in his hands */ drawn = 1;
+  /** he has it in one hand already: from there it comes, not from his back; in the space of the body */ start: {
+    p: THREE.Vector3;
+    q: THREE.Quaternion;
+  } | null = null;
   // where it is
   /** 0 low .. 1 at the shoulder, and 0..1 through the sights */ k = 0;
   s = 0;
@@ -480,7 +484,10 @@ export class Held {
     at.q.multiply(qa.setFromEuler(E.set(-T[0] * low, T[1] * low, T[2] * low)));
     if (this.drawn < 1) {
       const x = soft(this.drawn);
-      if (this.short) {
+      if (this.start) {
+        b.copy(this.start.p);
+        qa.copy(this.start.q);
+      } else if (this.short) {
         b.set(C.x - 0.2, C.y - 0.42, C.z + 0.02);
         facing(c.set(0.05, -0.98, 0.2).normalize(), 0, qa);
       } else {
@@ -490,7 +497,7 @@ export class Held {
       at.p.lerpVectors(b, at.p, x);
       qa.slerp(at.q, x);
       at.q.copy(qa);
-    }
+    } else this.start = null;
     this.o.position.copy(at.p);
     this.o.quaternion.copy(at.q);
     this.hands(r);
@@ -727,7 +734,7 @@ export class Held {
       P.grip = g.grip;
       P.index = i && x === 'home' && !k ? 0.42 : g.grip;
       P.dir = 1;
-      P.w = this.drawn >= 1 ? 1 : i ? soft(clamp(this.drawn * 3, 0, 1)) : soft(clamp(this.drawn * 2 - 1, 0, 1));
+      P.w = this.drawn >= 1 || (i && this.start) ? 1 : i ? soft(clamp(this.drawn * 3, 0, 1)) : soft(clamp(this.drawn * 2 - 1, 0, 1));
       P.elbow = this.elbow[i];
     }
   }

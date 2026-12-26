@@ -27,7 +27,7 @@ const old: How = { walk: 'walk_old', swing: 0.7 },
 /** The people of Bamyan in Sangar, each the same in every mission: `put(m, 'haji', at)`. Who they are: characters.md in the project's plan. */
 export const FOLK = {
   /** keeps the tea house: the Kaka of the old missions, as he is */
-  kaka: be(0, 'elder_man', 'Kaka Qurban', { m: 'elder_man', age: 0.8 }),
+  kaka: be(0, 'elder_man', 'Kaka Qurban', { m: 'elder_man+friends/c_plain_kaka', age: 0.8 }),
   /** 71, the neighbour under the beam: tall and bony, a faded green chapan */
   haji: be(
     66,

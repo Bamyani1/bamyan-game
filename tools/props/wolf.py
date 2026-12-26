@@ -102,7 +102,13 @@ def coat(p, n):
 def tufts(p, n):
     """Three longer tufts inside each ear, at its inner edge."""
     x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]; return sm(0.1, 0.5, n[..., 2]) * sum(np.exp(-(((x - a) / 2.2) ** 2 + ((y - b) / 3) ** 2)) for a, b in ((13, 237), (15, 243), (17.5, 249)))
-def seam(p): return np.exp(-(((np.abs(p[..., 0]) - 16) / 9) ** 2 + ((p[..., 1] - 230) / 9) ** 2 + ((p[..., 2] - 121) / 6) ** 2))  # behind the ears, where face and neck are joined
+def seam(p):
+    """1 where hair begins that falls over the line where face and neck are joined, all round the neck."""
+    global JOIN
+    if JOIN is None:
+        _, i = np.unique(np.round(FV, 1), axis=0, return_inverse=True); i = i.reshape(-1); E = np.sort(i[np.concatenate([FT[:, [0, 1]], FT[:, [1, 2]], FT[:, [2, 0]]])], 1); e, n = np.unique(E, axis=0, return_counts=True); on = np.isin(i, e[n == 1]) & (FV[:, 2] < 140); JOIN = cKDTree(FV[on]); print('join', on.sum(), 'points', FV[on].min(0).round(), FV[on].max(0).round())
+    return np.exp(-(JOIN.query(p + np.array([0, 0, -4.0]))[0] / 6) ** 2)
+JOIN = None
 def length(p, n):
     """Length of the hair in units; 0 where nothing grows."""
     x, y, z, head, tail, leg = zones(p); d = dorsal(p); l = 12 + 4 * sm(0.1, 0.8, d) + 7 * sm(5, 42, z) * (1 - sm(56, 104, z)) + 2 * sm(-60, -95, z) + 3 * sm(-0.4, -0.9, d); limb = leg * (1 - sm(96, 136, y)); l = l * (1 - limb) + limb * (7 + 5 * sm(14, 104, y)) * (1 - 0.45 * sm(16, 6, y)); l = l + 5 * leg * sm(0.1, 0.7, -n[..., 2]) * sm(40, 100, y) * np.where(z > 0, 1, 0.6); l = l * (1 - tail) + tail * (17 - 6 * sm(-108, -92, z) - 3 * sm(-200, -228, z))
@@ -211,8 +217,8 @@ def locks(N=8, w=128, h=256):
 if not AGAIN: Image.fromarray(locks()).save(f'{OUT}/wolf_f.webp', lossless=True)
 lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
 def thin(p, n):
-    """Fewer strips where nobody looks, the belly and the inside of the legs; more down the legs and behind the ears, where face and neck are joined."""
-    leg = zones(p)[5]; return (1 + 3 * seam(p)) * (1 + 0.6 * leg) * (1 - 0.5 * (1 - leg) * sm(-0.55, -0.9, dorsal(p)) * (p[:, 2] < 70)) * (1 - 0.5 * leg * sm(0.1, 0.5, -n[:, 0] * np.sign(p[:, 0])))
+    """Fewer strips where nobody looks, the belly and the inside of the legs; more down the legs and where face and neck are joined."""
+    leg = zones(p)[5]; return (1 + 4 * seam(p)) * (1 + 0.6 * leg) * (1 - 0.5 * (1 - leg) * sm(-0.55, -0.9, dorsal(p)) * (p[:, 2] < 70)) * (1 - 0.5 * leg * sm(0.1, 0.5, -n[:, 0] * np.sign(p[:, 0])))
 def grow(count, wide, seed, fine=True):
     """Strips of hair over the skin, thickest where the hair is long. Each keeps the joints of its root."""
     R = np.random.default_rng(seed); V = np.concatenate([BV, FV]); N = np.concatenate([BN, FN]); Wt = np.concatenate([BW, FW]); T = np.concatenate([BT, FT[~inside] + len(BV)]); A = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) / 2; c = V[T].mean(1); L = length(c, unit(N[T].mean(1))); bare = nose(c) + lips(c); eye = np.linalg.norm((np.stack([np.abs(c[:, 0]), c[:, 1], c[:, 2]], -1) - EYE) / np.array([1.3, 1.0, 1.6]), axis=-1) < 3.6; ok = (bare < 0.4) & ~eye & ~((c[:, 1] < 5) | ((c[:, 1] < 9) & (N[T].mean(1)[:, 1] < -0.3))); w = A * ok / (np.maximum(2, L) * (0.22 * L + 0.9)) * (0.3 + 0.7 * sm(3, 12, L)) * (sm(1.8, 2.8, L) if fine else sm(2.8, 6, L)) * thin(c, unit(N[T].mean(1)))

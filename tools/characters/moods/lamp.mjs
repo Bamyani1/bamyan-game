@@ -7,15 +7,15 @@ const [, , out = 'refs/lamp', where = 's02_latif:0', most = 12, stills = 1] = pr
   [id, at] = where.split(':');
 /** key of the line: who feels what, how much */
 const LAMP = {
-  came: [['kaka', 'grief', 0.6]],
+  came: [['kaka', 'grief', 1]],
   took: [['latif', 'grief', 1]],
-  where: [['latif', 'cold_anger', 0.6]],
+  where: [['latif', 'cold_anger', 1]],
   tonight: [
     ['jan', 'ask', 0.5],
     ['latif', 'closed', 1],
   ],
   teapot: [
-    ['kaka', 'complain', 0.7],
+    ['kaka', 'complain', 1],
     ['jan', 'finally', 0.4],
   ],
 };
@@ -50,10 +50,10 @@ try {
         for (const f of l) f(now);
       };
       /* once the game is loaded the clock is ours */
-      const wait = setInterval(() => {
+      let ours = null; /* the screen texts are made anew while the game loads */
+      setInterval(() => {
         const g = window.__game;
-        if (!g?.ui?.say || !g.missions) return;
-        clearInterval(wait);
+        if (!g?.ui?.say || !g.missions || g.ui.say === ours) return;
         const key = {},
           say = g.ui.say.bind(g.ui),
           walk = (o, d = 0) => {
@@ -64,7 +64,7 @@ try {
         void import('/src/actors/moods.ts').then((m) => (window.__moods = m));
         void import('/src/actors/face.ts').then((m) => (window.__face = m));
         if (words) void import(words).then(walk);
-        g.ui.say = (who, t, ...r) => {
+        g.ui.say = ours = (who, t, ...r) => {
           if (window.__ready) window.__take();
           const k = key[text(t)];
           L.push({ who: text(who), text: text(t), key: k });
@@ -95,8 +95,10 @@ try {
       }, n),
     shot = (name) => p.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 88, timeout: 180000 });
   let seen = 0;
+  const about = () => p.evaluate(() => `${__game.time.toFixed(1)} s, step ${__game.missions?.run?.step?.id ?? '?'}, own words ${__lines.length}`);
   for (let i = 0; i < 600 && seen < +most; i++) {
     if ((await p.evaluate(() => __lines.length)) === seen) {
+      if (i % 40 === 0) console.log('waiting:', await about());
       await run(10);
       continue;
     }

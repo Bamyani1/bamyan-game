@@ -15,6 +15,8 @@ export const TONES = {
   spark: [1.1, 0.85, 0.5] as Tone,
   lamp: [1, 0.8, 0.46] as Tone,
 };
+/** Rays in a field of light, less one. */
+export const FAN = 14;
 export class Glow {
   mesh: THREE.Mesh;
   private p = new Float32Array(MOST * 3);
@@ -78,8 +80,8 @@ export class Glow {
   private full(v: number, t: number) {
     return this.n + v > MOST || this.i + t * 3 > this.ix.length;
   }
-  /** A ring that lies on the ground, soft on the inner side. `y`: the height he stands at, for roofs and platforms. */
-  ring(x: number, z: number, r: number, wide: number, t: Tone, k: number, y?: number) {
+  /** A ring that lies on the ground, soft on the inner side. `y`: the height he stands at, for roofs and platforms. `soft`: without an edge on the outer side too. */
+  ring(x: number, z: number, r: number, wide: number, t: Tone, k: number, y?: number, soft = false) {
     const N = Math.max(40, Math.min(72, Math.round(r * 7))),
       W = this.g.world;
     if (r < 0.05 || k <= 0.004 || this.full((N + 1) * 3, N * 4)) return;
@@ -89,11 +91,17 @@ export class Glow {
       const a = (i / N) * Math.PI * 2,
         s = Math.sin(a),
         c = Math.cos(a);
-      for (const [q, b] of [
-        [Math.max(0, r - wide), 0],
-        [r - wide * 0.18, 1],
-        [r, 0.25],
-      ]) {
+      for (const [q, b] of soft
+        ? [
+            [Math.max(0, r - wide), 0],
+            [r, 1],
+            [r + wide * 0.45, 0],
+          ]
+        : [
+            [Math.max(0, r - wide), 0],
+            [r - wide * 0.18, 1],
+            [r, 0.25],
+          ]) {
         const X = x + s * q,
           Z = z + c * q;
         this.v(X, (h !== null && h > W.heightAt(X, Z) + 0.5 ? h : W.heightAt(X, Z)) + UP, Z, t, k * b);
@@ -114,9 +122,9 @@ export class Glow {
       run = at(6, 21);
     this.ring(p.x, p.z, r, 0.14 + 0.4 * fast + 0.8 * walk + 1.1 * run, t, 0.17 - 0.03 * walk - 0.03 * run, p.y);
   }
-  /** What lies in front of a lamp: a pool of light, soft all round. Without `lamp` a plain field, brightest along its edges. */
-  field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number, lamp = false) {
-    const A = 14,
+  /** What lies in front of a lamp: a pool of light, soft all round. Without `lamp` a plain field, brightest along its edges. `stop`: how far each ray of the fan gets, from one side to the other. */
+  field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number, lamp = false, stop?: ArrayLike<number>) {
+    const A = FAN,
       R = 9,
       W = this.g.world;
     if (k <= 0.004 || this.full((A + 1) * (R + 1), A * R * 2)) return;
@@ -129,7 +137,7 @@ export class Glow {
         e = lamp ? (1 - u * u) ** 1.5 : Math.abs(u) > 0.99 ? 1.7 : 0.55;
       for (let j = 0; j <= R; j++) {
         const v = j / R,
-          q = 1.2 + v * (r - 1.2),
+          q = Math.min(1.2 + v * (r - 1.2), stop ? stop[i] : r),
           X = x + s * q,
           Z = z + c * q;
         this.v(X, W.heightAt(X, Z) + UP, Z, t, k * e * (lamp ? Math.min(1, v * 4) * (1 - v) ** 1.3 : j === R ? 0.15 : 1 - v * 0.45));

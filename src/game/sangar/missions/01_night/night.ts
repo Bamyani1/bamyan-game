@@ -11,12 +11,13 @@ import { Glow, TONES } from '../../glow';
 import { aim0, hold, letGo, worn } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
-import { flat, V } from '../../noise';
+import { flat, V, wrap } from '../../noise';
+import { Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
 import { THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
-import { COLUMN, FIRES, TRUCK } from './place';
+import { CLOTH, COLUMN, FIRES, TRUCK } from './place';
 import { type Pair } from '../../../../core/read';
 import type { Said } from '../../../run';
 import { NOTE } from './words';
@@ -28,8 +29,19 @@ export const say = (l: Line, o: Beat = {}): Beat => ({ who: l[0], text: l[1], da
 export const chat = (m: Run, ...ls: Line[]) => {
   for (const l of ls) void m.g.ui.say(l[0], l[1], l[2], l[3]);
 };
-/** `way`: none on the ground, but where the road is the right way. */
-export const goal = (m: Run, [t, d, nudge]: readonly [Pair, Pair, Said?], way: false | undefined = false) => m.goal(t, d, { nudge, way });
+type Goal = readonly [what: Pair, how: Pair, nudge?: Said];
+/** `way`: drawn on the map, by these points. */
+export const goal = (m: Run, [t, d, nudge]: Goal, way: false | [number, number][] = false) => m.goal(t, d, { nudge, way });
+/** A goal he travels to: the map shows the way, and at its end the sign. */
+export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pair) => {
+  m.data.way = way;
+  goal(
+    m,
+    g,
+    way.map((p) => [p.x, p.z]),
+  );
+  m.mark('goal', on(m, way.at(-1)!), 'objective', label, true);
+};
 export const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
 /** A little later, on the clock of the game. */
 export const soon = (m: Run, secs: number, f: () => void) => {
@@ -70,12 +82,11 @@ export class Night {
   column: Vehicle[] = [];
   lamp: Light | null = null;
   busy = false;
-  private hp = 100;
-  private calm = 0;
   private boom = 6;
   private heat = 0;
   private told = false;
   roofs: Flame[] = [];
+  /** wounds stay tonight */ mend: Mend;
   constructor(public m: Run) {
     const g = m.g;
     void g.audio.prepare?.('guns');
@@ -88,6 +99,8 @@ export class Night {
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
     this.folk = new Panic(m);
+    this.mend = new Mend(m);
+    for (const p of CLOTH) this.mend.lay(p);
     m.each((dt) => this.update(dt), true);
     m.after(() => {
       this.fires.clear();
@@ -276,10 +289,6 @@ export class Night {
         }
       }
     } else this.heat = 0;
-    if (P.health < this.hp - 0.5) this.calm = 0;
-    else this.calm += dt;
-    if (this.calm > 3 && P.state !== 'dead' && P.health < P.maxHealth) P.heal(12 * dt);
-    this.hp = P.health;
     for (const v of [...this.column])
       if (v.position.x > -10) {
         this.column.splice(this.column.indexOf(v), 1);
@@ -334,6 +343,18 @@ export async function begin(m: Run, dark = true) {
   }
   m.g.audio.music('tense');
   return night(m);
+}
+/** The view turns to a place by itself, unless he moves the mouse. */
+export function show(m: Run, p: V3) {
+  const g = m.g,
+    P = g.player;
+  let t = 0;
+  m.each((dt) => {
+    if (t > 1.6) return;
+    t += dt;
+    if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2) t = 9;
+    else P.camera.yaw += wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw) * (1 - Math.exp(-4 * dt));
+  });
 }
 /** A cut to another place, a little later. */
 export async function later(m: Run, f: () => void) {

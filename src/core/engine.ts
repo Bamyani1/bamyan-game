@@ -86,6 +86,9 @@ function patchLight() {
  #else
  gSn = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz);
  #endif
+ #ifdef SEWN
+ if (!gl_FrontFacing) gSn = -gSn; /* the inside of a fold does not shade itself */
+ #endif
 #endif
 #ifdef USE_CSM
  vec3 gWp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz; vec3 gWn = (vec4(geometryNormal, 0.0) * viewMatrix).xyz; gCS = texture2D(tCloudSh, (gWp.xz - gCloudSun.xy * gWp.y - gCloudSun.zw) / 20000.0 + 0.5).r;
@@ -270,7 +273,6 @@ export class Engine {
     /** hour of the evening, after midnight counted on: 25 is one o'clock */ gHour: { value: 12 },
     /** the same for the shops, 0 while a mission keeps them open */ gShop: { value: 12 },
     /** 1 in full daylight, 0 at night: scales anything that fakes daylight. */ gDay: { value: 1 },
-    /** 1: cloth without the added light at its edges (core/next.ts) */ gPlain: { value: 0 },
     gBounce: { value: new THREE.Color() },
     /** the room nearest to the player: middle of its floor and the daylight in it; direction of its width, half width, half depth. People in it are lit by its walls (actors/indoors.ts) */ gRoomA:
       { value: new THREE.Vector4(0, -999, 0, 0) },
@@ -736,9 +738,8 @@ export class Engine {
     this.rest = 8;
     this.fit();
   }
-  /** The test fight: no added light at the edges of cloth, and no dark halo of the gun on a wall, whose depth lies in the front 2 % (combat/view). */
+  /** No dark halo of the gun on a wall, whose depth lies in the front 2 % (combat/view). */
   private trial() {
-    this.uniforms.gPlain.value = next.on ? 1 : 0;
     const m = this.ao?.effectShaderQuad?.material as THREE.ShaderMaterial | undefined,
       a = 'float(sampleDepth != depth)';
     if (!m || m.userData.gun) return;

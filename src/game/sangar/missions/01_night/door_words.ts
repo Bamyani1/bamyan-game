@@ -3,15 +3,22 @@ import type { Said } from '../../../run';
 import { B, MATE, N, TAKEN, type Line } from '../../words';
 const L = MATE.name,
   E = TAKEN.name;
+/** Nobody reads his name before Jan Mohsen says it. */
+export const SOMEONE = 'A man at the door';
 /** At the door of the brothers. */
 export const TAKE = {
-  hands: [B, 'Careful with his hands.', '', 2.4],
+  hands: [SOMEONE, 'Careful with his hands.', '', 2.4],
   spelled: [E, 'You have spelled my name wrong on your list.', '', 3.4],
-  not: [B, "Not that one. He's from here.", '', 2.8],
+  not: [SOMEONE, "Not that one. He's from here.", '', 2.8],
   who: [N, '... Qader?', '', 2.2],
   roof: [B, 'Go home, Jan. How is your roof?', '', 3.2],
   key: [E, 'Jan. The key to the storeroom is under the step. He will be angry.', '', 4.6],
   wolf: [N, 'Gorgak!', '', 1.6],
+} satisfies Record<string, Line>;
+/** At the storeroom. */
+export const STORE_SAY = {
+  me: [N, "Latif. It's me.", '', 1.8],
+  shout: [L, 'Enayat!', '', 1.8],
 } satisfies Record<string, Line>;
 /** By the fire, afterwards. */
 export const AFTER = {
@@ -25,29 +32,40 @@ export const LATER = 'Eleven nights later';
 export type Goal = [what: Pair, how: Pair, nudge?: Said];
 export const NEAR: Pair = ["Go back to the brothers' house", ''];
 export const GOAL = {
+  door: [
+    [`Go to ${L}'s door`, ''],
+    [`${L} and his brother ${E} are in this house`, ''],
+  ],
   glasses: [
     [`Pick up ${E}'s glasses`, ''],
-    ['They fell in the dust before the house', ''],
+    ['They lie in the dust in front of the door', ''],
     [N, 'His glasses.', ''],
   ],
   key: [
-    ['Find the key to the storeroom', ''],
-    ['It is under the step of the storeroom door', ''],
+    ['Get the key to the storeroom', ''],
+    ['Round the corner of the house, under the step of the storeroom door', ''],
     [N, 'Under the step, he said.', ''],
   ],
   open: [
-    ['Open the storeroom', ''],
-    ['Somebody is knocking from inside', ''],
+    ['Open the storeroom door', ''],
+    [`${L} is locked in. He is knocking from inside`, ''],
   ],
   mate: [
-    [`Go to ${L}`, ''],
-    ['He ran after the truck', ''],
+    [`Follow ${L}`, ''],
+    ['He ran up the lane after the truck', ''],
     [N, "He won't catch it.", ''],
+  ],
+  sit: [
+    [`Sit down beside ${L}`, ''],
+    ['He is going to the small fire in front of the house', ''],
   ],
 } satisfies Record<string, Goal>;
 export const LABEL = {
   glasses: ['Pick up the glasses', ''],
-  key: ['Look under the step', ''],
-  open: ['Unlock the door', ''],
+  key: ['Feel under the step', ''],
+  open: ['Open the door', ''],
   mate: [L, ''],
+  sit: ['Sit down', ''],
 } satisfies Record<string, Pair>;
+/** Twelve seconds after the blow. */
+export const STAND: Pair = ['{C} Stand up', ''];

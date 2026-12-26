@@ -1,8 +1,9 @@
 // Films a mission of Sangar whole, through the player's own camera and with everything on the screen, played by the good robot (missions.mjs, bot.mjs).
-// node tools/qa/watch.mjs s01_night [--step 3] [--until 4 | --secs 60] [--fps 5] [--jan 2.2] [--from 20] [--out out] [--size 1280x720] [--title] [--loud] [--beat]   needs a running game: URL_BASE, else port 5199
+// node tools/qa/watch.mjs s01_night [--step 3] [--until 4 | --secs 60] [--fps 5] [--jan 2.2] [--from 20] [--out out] [--size 1280x720] [--title] [--under] [--lane fists | round | bullets] [--beat]   needs a running game: URL_BASE, else port 5199
 //   f/00012.jpg   the screen; the number is the picture, log.json says at which second it was and what happened
 //   j/00012.jpg   with --jan: the same moment, seen from this many metres before him, a little to the side; the side changes every 6 s
-//   --title       as he plays it: no test address, New game from the title.   --loud: without a shot, with his fists.   --beat: he is beaten once in every step
+//   --until 4      the last step that is filmed
+//   --title       as he plays it: no test address, New game from the title.   --lane: how he takes the two men in the lane (bot.mjs), else the lamp first.   --under: the first night's way under the bridge.   --beat: he is beaten once in every step
 //   log.json      for every picture: second, step, place, camera, words, goal, keys, black, control; and every sound with its second
 // The clock is moved by hand, 60 steps a second, so a slow computer shows the same film. On a free Mac: npm run cloud -- --mac <branch> "watch.mjs s01_night --jan 2.2"
 // It proves how it looks to somebody who plays well. Not speed, not feel, not sound.
@@ -43,7 +44,7 @@ function early() {
   });
 }
 
-function stage({ JAN, UNTIL, BEAT, LOUD }) {
+function stage({ JAN, UNTIL, BEAT, LANE }) {
   const g = window.__game,
     e = g.engine,
     P = g.player,
@@ -52,7 +53,7 @@ function stage({ JAN, UNTIL, BEAT, LOUD }) {
     V = g.player.position.constructor,
     seen = new WeakMap(),
     sounds = [];
-  if (LOUD) window.__loud = true;
+  if (LANE) window.__lane = LANE;
   const beaten = new Set();
   let calm = 0;
   const beat = () => {
@@ -148,6 +149,8 @@ function stage({ JAN, UNTIL, BEAT, LOUD }) {
         on = pic && i === n - 1;
         await __clock.step();
         if (BEAT) beat();
+        /* nobody goes on looking into the sky he has shot at */ if (!g.input.mouse.right && !B.scene() && Math.abs(P.camera.pitch) > 0.35)
+          P.camera.pitch *= 0.95;
         css(1000 / 60);
         t += 1 / 60;
       }
@@ -176,7 +179,7 @@ function stage({ JAN, UNTIL, BEAT, LOUD }) {
         toast: text('.b-toast, .b-card, .b-banner'),
         key: g.interact.current?.label ?? '',
         men: g.npcs.list.filter((q) => q.position.distanceTo(P.position) < 45).length,
-        over: R ? (R.step >= UNTIL ? 'until' : '') : B.ev.some((q) => q[0] === 'mission:pass') ? 'pass' : '',
+        over: B.ev.some((q) => q[0] === 'mission:pass') ? 'pass' : R?.step > UNTIL ? 'until' : '',
         lost: B.ev.filter((q) => q[0] === 'mission:fail').length,
         tele: B.auto?.tele.length ?? 0,
         err: B.auto?.err ?? '',
@@ -207,7 +210,13 @@ told('ready');
 await p.evaluate(`(${part('inject')})()`);
 await p.evaluate(`(${bots})()`);
 await p.evaluate(`(${soft(String(bot.bots))})()`);
-await p.evaluate(stage, { JAN, UNTIL, BEAT: has('--beat'), LOUD: has('--loud') });
+if (has('--under')) {
+  const file = path.resolve(import.meta.dirname, '../../src/game/sangar/missions/01_night/bot_river.mjs'),
+    way = fs.readFileSync(file, 'utf8').match(/^const WAY = \[[\s\S]*?^\];/m)?.[0] ?? '',
+    { under } = await import(pathToFileURL(file).href);
+  await p.evaluate(`{ ${way} (${soft(String(under))})(); }`);
+}
+await p.evaluate(stage, { JAN, UNTIL, BEAT: has('--beat'), LANE: opt('--lane', '') });
 await p.evaluate(`(${soft(part('autopilot'))})()`);
 if (has('--title')) await p.click('[data-id=sangar]');
 const log = [],
@@ -226,7 +235,7 @@ for (let i = 0; i * EVERY < SECS * 60; i++) {
   const k = [s.step, s.goal, s.scene, s.lost, s.tele, s.err].join(' · ');
   if (k !== was) told(`${s.t} s`, (was = k), JSON.stringify(s.at));
   if (i % 100 === 0) await save();
-  if (s.over && (s.over === 'until' || log.filter((q) => q.over === 'pass').length > 25)) break;
+  if (s.over && (s.over === 'until' || s.t - log.find((q) => q.over === 'pass').t > 48) /* the title and the first pictures of the next mission */) break;
 }
 await save();
 told('end', errors.length, 'notes in the console');

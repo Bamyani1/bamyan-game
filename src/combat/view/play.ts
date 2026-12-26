@@ -33,11 +33,11 @@ const wrap = (a: number) => {
 /** seconds from the key to the first shot; until the hands begin to bring it up; until the view leaves his eyes when he puts it away, until it hangs on his back */
 const FIRST = 0.55,
   BEGIN = 0.1,
-  LEAVE = 0.22,
+  LEAVE = 0.13,
   HUNG = 0.6,
   /** half the picture without a scope, for its × */ TAN = Math.tan(THREE.MathUtils.degToRad(29)),
   /** over so many metres before a wall the gun goes out of the way */ GIVE = 0.3,
-  /** he begins to work the bolt so long after the shot */ RACK = 0.12;
+  /** he begins to work the bolt so long after the shot */ RACK = 0.2;
 /** Guns that lie in his own arms; every other one is held by the arms of his body, seen out of his eyes. */
 const VIEWS: Partial<Record<GunId, GunView>> = { ak: AK, enfield: KAKA };
 /** Sounds of the test, and what is heard while there is none by that name. */
@@ -131,6 +131,7 @@ export class Play {
         this.g.engine.adopt(m.o);
         m.o.traverse((q) => (q.userData.early = true));
         l.push(m.o);
+        if (on) for (const p of m.parts.values()) l.push(this.dark(p.o as THREE.Mesh));
       }
     return l;
   }
@@ -336,6 +337,10 @@ export class Play {
       W.crouch = P.crouching ? 1 : 0;
       W.wall = H.wall;
       W.side = s.cover.out;
+      const { x, z } = P.velocity,
+        a = c.lookYaw;
+      W.ahead = x * Math.sin(a) + z * Math.cos(a);
+      W.right = z * Math.sin(a) - x * Math.cos(a);
       this.clips(dt, w, A, own, throws);
       A.step(dt);
     }
@@ -451,7 +456,7 @@ export class Play {
       this.blown = true;
       A.play('blow', 0.06);
     } else if (!kicks) this.blown = false;
-    if (this.hand && T.over && T.clip === c && c !== 'rest' && c !== 'idle') A.play('rest', 0.12);
+    if (this.hand && T.over && T.clip === c && c !== 'rest' && c !== 'idle') A.play('rest', c === 'draw' ? 0.24 : 0.12);
   }
   /** One strip or a whole magazine goes in. */
   private fill(w: Own, v: GunView) {
@@ -678,12 +683,21 @@ export class Play {
     if (!w) return;
     layer(w, 0);
     for (const p of w.held.m.parts.values()) {
-      const q = new THREE.Mesh((p.o as THREE.Mesh).geometry, SHADE);
-      q.castShadow = true;
-      q.raycast = () => {};
+      const q = this.dark(p.o as THREE.Mesh);
       p.o.add(q);
       this.shades.push(q);
     }
+  }
+  private darks = new WeakMap<THREE.Object3D, THREE.Mesh>();
+  /** The shadow of one part of a gun, and nothing else of it. */
+  private dark(o: THREE.Mesh) {
+    let q = this.darks.get(o);
+    if (!q) {
+      this.darks.set(o, (q = new THREE.Mesh(o.geometry, SHADE)));
+      q.castShadow = true;
+      q.raycast = () => {};
+    }
+    return q;
   }
   private shoot(w: Own, eyes: boolean) {
     const { s, g, P } = this,
