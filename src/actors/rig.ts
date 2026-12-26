@@ -1053,7 +1053,10 @@ export class Rig {
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w);
     const side = va.set(Math.cos(this.lookYaw), 0, -Math.sin(this.lookYaw)),
       up = this.lookPitch + 0.12 * this.stepW; /* the recorded men look at the ground before them */
-    this.mod('Spine', qa.setFromAxisAngle(X, this.bend * 0.45));
+    /* bending low he folds in the hips, as recorded: the pelvis takes over what the small of his back can't */ const low = this.bend * 0.45,
+      hips = low * smooth((this.bend - 0.25) / 0.45);
+    this.mod('Pelvis', qa.setFromAxisAngle(X, hips));
+    this.mod('Spine', qa.setFromAxisAngle(X, low - hips));
     this.mod(
       'Spine1',
       qa

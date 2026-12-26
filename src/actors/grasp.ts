@@ -100,6 +100,7 @@ class Body {
   private low = 0;
   private more = 0;
   private extra = 0;
+  /** the hand he doesn't need leans on its knee; null: nobody has asked yet */ leans: boolean | null = null;
   private bend0 = 0;
   private pose0: Pose = null;
   private over: Lay | null = null;
@@ -152,7 +153,7 @@ class Body {
       r.bend = this.bend0;
       r.crouch = 0;
     }
-    if (!(isHero(w) ? w.pose : this.pose0)) for (const i of this.hands) r.palms[i].w = r.palms[i].dir = 0;
+    if (!(isHero(w) ? w.pose : this.pose0)) for (const i of this.leans ? [0, 1] : this.hands) r.palms[i].w = r.palms[i].dir = 0;
   }
   /** Where the hands are to go, seen from him, and how the knees and the back bring them there. */
   stoop(r: Rig, dt: number, free: boolean, walks = false) {
@@ -179,7 +180,7 @@ class Body {
     }
     const low = this.low * back;
     r.crouch = this.hero ? Math.max(r.crouch, low) : low;
-    const lean = Math.min(1.45, this.lean + this.extra) * back;
+    /* crouched, his chest is far forward already */ const lean = Math.min(1.45 - 0.33 * this.low, this.lean + this.extra) * back;
     if (this.hero) r.bow(lean);
     else r.bend = Math.max(this.bend0, lean);
     if (free) r.busy = Math.max(r.busy, 0.9 * back);
@@ -191,6 +192,17 @@ class Body {
     r.lookPitch += (clamp(Math.atan2(g.y - e.y, Math.max(0.15, flat)) + r.bend + (this.on2 ? 0.35 : 0), -0.75, 0.6) - r.lookPitch) * this.look;
     r.eyeYaw *= 1 - this.look;
     r.eyePitch += (-0.12 - r.eyePitch) * this.look;
+    const j = 1 - this.hands[0],
+      o = r.palms[j];
+    this.leans ??= free && this.hands.length < 2 && !o.w && !r.handW[j] && r.carry < 0.01;
+    if (!this.leans) return;
+    const s = j ? -1 : 1;
+    r.local(j ? 'R_Calf' : 'L_Calf', o.p).add(a.set(s * 0.07, 0.07, -0.07));
+    o.f.set(-s * 0.35, -0.55, 0.75).normalize();
+    o.n.set(-s * 0.6, -0.75, -0.25).normalize();
+    o.grip = 0.35;
+    o.elbow = undefined;
+    o.w = o.dir = ease((low - 0.4) / 0.5);
   }
   /** `still`: he neither walks nor turns. */
   feet(r: Rig, dt: number, still: boolean) {
@@ -344,6 +356,7 @@ class Grasp {
       (r, dt) => this.step(r, dt),
       (r) => this.follow(r),
     );
+    if (this.run || this.sat) this.me.leans = false;
     const y = Math.atan2(dx, dz),
       side = o.side ? (o.side === 'left' ? 0 : 1) : wrap(y - who.yaw) > (o.how === 'press' || o.how === 'turn' ? 0.25 : 0.5) ? 0 : 1;
     this.me.hands = this.how === 'lift' || this.how === 'both' ? [0, 1] : [side];
