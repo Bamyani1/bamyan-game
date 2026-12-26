@@ -188,14 +188,6 @@ def walk(name, parts, lu, heel=.35, grit=None, sec=.36, lo=90, hi=14000, clean=1
 
 
 ROLL = [1.1, 3.3, 5.4, 7.7, 9.6, 12.2, 14.1, 16.7, 19.2]
-def step_gravel(): walk('step_gravel', [('gravel1', 14, 64, 10), ('gravel3', 1, 41, 8)], -26, .3)
-def step_rock(): walk('step_rock', [('stone', .5, 34.5, 14)], -25.7, .35, ('climb', ROLL, .2, 1200), .32)
-def step_wood(): walk('step_wood', [('wood1', .2, 7.8, 5), ('wood3', .5, 25.5, 9)], -25.5, .55, sec=.36, lo=60)
-def step_mud(): walk('step_mud', [('mud', 7, 33, 14)], -25.5, .4, sec=.42, lo=80, hi=3800)
-def run_gravel(): walk('run_gravel', [('gravelrun', .4, 14, 8), ('sq2', .4, 14, 5)], -24, .55, sec=.3)
-def run_rock(): walk('run_rock', [('hard1', .5, 14, 7), ('stone', .5, 34.5, 5)], -24, .6, ('climb', [t + 20 for t in ROLL], .3, 1000), .3)
-def run_water(): walk('run_water', [('water2', 3.3, 11.5, 9)], -23, .3, sec=.42, lo=80, clean=.8)
-def scuff(): out('scuff', [bit('sq1', t, .5, 300, 13000, a=.05, b=.35, clean=1) for t, _ in spots('sq1', 2, 36, 7, .8, 300, 9000, .4)], -27, ['sq1'], -4)
 def land(): H = spots('muffled', .5, 21, 6, .25, 45, 2600); D = spots('dirt1', .5, 24, 6); out('land', [stack((0, bit('softpunch', S[0], .3, 40, 900, .8, .8, a=.002)), (0, bit('dirt1', D[i][0], .34, 90, 12000, .92, 1, a=.002, lead=.012)), (.05, bit('dirt1', D[(i + 2) % 6][0], .3, 120, 12000, 1.05, .5, a=.003)), (.02, bit('clo4', 4.2 + i * 2.6, .4, 300, 11000, 1, .4, a=.01, clean=1)), (.08, bit('climb', ROLL[i], .5, 900, 13000, 1, .3, a=.03))) for i, S in enumerate(spots('softpunch', .3, 11, 6, .4, 60, 3000))], -21, ['softpunch', 'dirt1', 'clo4', 'climb'])
 def land_hard(): F = [('falldirt', 1), ('fallgravel', 1), ('jump1', 2)]; T = [(k, t) for k, c in F for t, _ in spots(k, 0, len(src(k)) / SR, c, .8, 60, 7000, .5)]; P = spots('softpunch', .3, 11, 4, .4, 60, 3000); out('land_hard', [stack((0, bit('softpunch', P[i][0], .4, 35, 700, .62, 1.1, a=.002)), (0, bit(k, t, .8, 50, 12000, .95, 1, a=.002, lead=.012)), (.1, bit('deb1', 3 + 3 * i, .8, 700, 12000, 1.1, .3, a=.05))) for i, (k, t) in enumerate(T)], -18.5, ['softpunch', 'falldirt', 'fallgravel', 'jump1', 'deb1'])
 def gear(): out('gear', [bit('leath', t, .32, 250, 13000, a=.01, b=.2, clean=1.1) for t, _ in spots('leath', 1, 41, 8, .5, 300, 9000, .25)], -31, ['leath'], -8)

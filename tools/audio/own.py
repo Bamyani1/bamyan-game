@@ -157,8 +157,6 @@ def own_hit_last():
 
 
 # ---------- his own body: a hand on the wall, cloth, two boots that land; bags and a clay roof ----------
-def own_step_bags(): C = [t for t, _ in spots('canvas', 1, 40, 8, .6, 100, 8000, .25)]; H = [t for t, _ in spots('muffled', .5, 21, 8, .25, 45, 2600)]; put('own_step_bags', [stack((0, bit('canvas', C[i], .3, 120, 6000, .95, .9, a=.004, clean=1)), (0, bit('muffled', H[i], .2, 90, 320, 1, .9, a=.003, lead=.012)), (.04, bit('climb', ROLL[i], .26, 1200, 9000, 1.2, .22, a=.03, b=.2))) for i in range(8)], -24, ['canvas', 'muffled', 'climb'], -3, 72)
-def own_step_roof(): S = [t for t, _ in spots('dirt1', .5, 24, 9, .24, 120, 9000, .2)]; H = [t for t, _ in spots('muffled', .5, 21, 9, .25, 45, 2600)]; put('own_step_roof', [stack((0, bit('dirt1', S[i], .26, 120, 7000, 1.05, .8, a=.003, lead=.012, clean=1.2)), (0, bit('muffled', H[i], .28, 95, 210, .95, 1.1, a=.003, b=.22, lead=.012)), (.03, bit('climb', ROLL[i], .24, 900, 12000, 1.1, .3, a=.02, b=.18))) for i in range(9)], -24, ['dirt1', 'muffled', 'climb'], -3, 72)
 
 
 # ---------- radio, car, lamp ----------
