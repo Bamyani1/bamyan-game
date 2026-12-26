@@ -26,11 +26,11 @@
  "characters": {
   "hero": {
    "file": "hero.glb",
-   "triangles": 49678,
+   "triangles": 50370,
    "height": 1.764,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 1951,
+   "sizeKB": 2050,
    "lod1": {
     "file": "hero_lod1.glb",
     "triangles": 2450,

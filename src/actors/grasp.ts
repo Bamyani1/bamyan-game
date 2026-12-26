@@ -132,7 +132,7 @@ class Body {
     const w = this.who,
       r = w.rig!;
     this.on = true;
-    this.bend0 = r.bend;
+    this.bend0 = r.bent;
     if (isHero(w)) {
       this.pose0 = w.pose;
       this.posed0 = w.posed;
