@@ -6,6 +6,7 @@ JUMPER = dict(hem=0.885, rib=0.065, waist=0.258, top=1.482, low=0.312, chest=0.3
 JUMPER["sleeve"] = dict(cap=0.09, long=0.475, wide=0.222, end=0.130, cuff=0.110, band=0.070, gather=0.24, reach=0.455)
 
 ARMPIT = 14  # how often the armpit is smoothed (dress.py)
+CUFF_END, WRIST = 0.018, 2.7  # past the wrist; how square the end of the cuff is (dress.py)
 OWN_SHOES = True
 HIDDEN = 0.945  # jeans above this height may never be seen (marks.py)
 

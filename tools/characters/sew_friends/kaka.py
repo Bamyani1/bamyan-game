@@ -12,10 +12,10 @@ def measures(tool, m):
 
     import cut
 
-    shirt = dict(hem=0.52, top=1.485, low=0.42, ahead=0.04, chest=0.31, slit=0.25, neck=0.078, shoulder=(0.214, 0.047), deep=0.255, collar=(0.21, 0.034), sleeve=dict(cap=0.08, wide=0.23, long=0.497, reach=0.477, cuff=0.124))
+    shirt = dict(hem=0.514, tail=0.03, top=1.485, low=0.45, ahead=0.04, chest=0.285, slit=0.27, neck=0.078, shoulder=(0.194, 0.045), deep=0.255, collar=(0.21, 0.034), sleeve=dict(cap=0.08, wide=0.20, long=0.497, reach=0.477, cuff=0.124))
     P.shirt = lambda h, joints: cut.top(h, joints, shirt, P.COTTON, P.CUFF)
     P.TROUSERS.update(ankle=0.10, bottom=0.185, knee=0.28, extra=0.03)
-    P.VEST.update(hem=0.83, gap=0.034, shoulder=(0.160, 0.054), chest=0.272, low=0.315, v=0.33, neck=0.084)
+    P.VEST.update(hem=0.83, gap=0.034, shoulder=(0.148, 0.053), chest=0.262, low=0.315, v=0.33, neck=0.084)
     P.COTTON.worn = 0.055
     sewn = P.vest
 
@@ -53,6 +53,7 @@ def finish(m):
 INSIDE = 0.093  # his legs under the shirt: the game keeps the hanging shirt 11.6 cm away from the middle of the thigh
 BUTTON = 0.030  # from the edge, as paint.py draws them
 ARMPIT = 14  # how often the armpit is smoothed (dress.py)
+CUFF_END, WRIST = 0.015, 2.7  # past the wrist; how square the end of his cuff is (dress.py)
 SLITS = True  # his shirt hangs free (dress.py)
 OWN_SHOES = False  # he wears the sandals of elder_man, not the shoes of c_plain that his trousers were sewn round
 HIDDEN = 0.88  # trousers above this height may never be seen (marks.py)

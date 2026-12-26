@@ -184,10 +184,14 @@ def to_wrist(x, arm):
 
         middle, half = lambda lo, hi: (lo + hi) / 2, lambda lo, hi: (hi - lo) / 2
         t = (x - start) @ d
-        his, sleeve = oval(h, 0.0, 0.03), oval(x[mine] - start, -0.12, 0.10)
+        slid = min(getattr(M, "CUFF_END", 1) - np.percentile(t[mine], 99.5), 0)  # a cuff that slid over the hand goes back to the wrist
+        print(S, "cuff pushed up by", round(-slid * 1000), "mm")
+        x += np.outer(slid * step(-0.20, -0.04, t) * mine, d)
+        t = (x - start) @ d
+        his, sleeve = oval(h, 0.0, 0.045), oval(x[mine] - start, -0.12, 0.10)
         x += ((his(t, middle) - sleeve(t, middle)) * (step(-0.11, -0.02, t) * mine)[:, None]) @ u
         off = (x - start) @ u.T - his(t, middle)
-        r = np.linalg.norm(off / (his(t, half) + 0.005), axis=1)
+        r = np.linalg.norm(off / (his(t, half) + 0.005), ord=getattr(M, "WRIST", 2), axis=1)  # 2 is an oval, more is squarer
         more = np.maximum(1 / np.maximum(r, 0.2) - 1, 0) * step(-0.07, -0.015, t) * mine
         x += (off * more[:, None]) @ u
     return x

@@ -171,6 +171,7 @@ Object.assign(window, {
     if (v.count) ground.visible = false;
     if (dark) scene.environment = null;
     scene.background = dark ? new THREE.Color(0x2a3446) : day;
+    scene.traverse((o) => (o as THREE.Light).isLight && o !== sun && o !== sky && (o.visible = !dark));
     renderer.render(scene, camera);
     scene.environment = env;
     let count = 0;
