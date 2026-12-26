@@ -201,12 +201,12 @@ export class Camera implements CameraRig {
     if (g.q.get('cam')) this.mode = 'free';
     if (next.can) g.on('next:change', () => this.anew());
   }
-  /** the view he had chosen before the new version began */ private before: number | null = null;
+  /** the view he had chosen before the new version began */ private prior: number | null = null;
   private anew() {
     this.own.reset();
-    if (next.on) this.before ??= this.view;
-    this.view = next.on ? 1 : ((this.before ?? 1) as typeof this.view);
-    if (!next.on) this.before = null;
+    if (next.on) this.prior ??= this.view;
+    this.view = next.on ? 1 : ((this.prior ?? 1) as typeof this.view);
+    if (!next.on) this.prior = null;
     this.eye = null;
     this.scope = 0;
     this.speed = null;
