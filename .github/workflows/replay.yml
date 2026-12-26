@@ -8,6 +8,7 @@ on:
       branch: { description: Branch or commit to test, required: true, default: next }
       missions: { description: 'Names as for npm run replay, "all" for everything, "changed" for what the branch can have touched since next', required: true, default: all }
       fast: { description: '1: the game has its own clock, as fast as the computer can. 0: the real clock', default: '1' }
+      side: { description: 'Computers at the same time, of the 40 that all threads share', default: '40' }
 permissions: { contents: read }
 env: { BRANCH: '${{ inputs.branch || github.sha }}', MISSIONS: "${{ inputs.missions || 'dust' }}" }
 jobs:
@@ -41,7 +42,7 @@ jobs:
     name: ${{ matrix.job }}
     runs-on: ubuntu-24.04-arm # twice as fast as ubuntu-latest
     timeout-minutes: 45 # the longest mission, s04_road, needs about 6
-    strategy: { fail-fast: false, max-parallel: 40, matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' } }
+    strategy: { fail-fast: false, max-parallel: "${{ fromJSON(inputs.side || '40') }}", matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' } }
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ needs.plan.outputs.sha }}' }
