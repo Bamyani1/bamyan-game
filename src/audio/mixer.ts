@@ -1035,9 +1035,20 @@ export class Mixer {
   /** Call a few times a second. */
   drift() {
     const now = this.ctx.currentTime;
+    this.rest();
     for (const d of this.drifts) if (now > d.next && this.live < CAP - 2) this.part(d, false);
   }
 
+  /** Long loops: how many sound now, and since when none does. */ private long = new Map<string, { n: number; since: number }>();
+  /** A long loop nobody has heard for a minute and a half leaves the memory; it is fetched again when it is wanted. */
+  private rest() {
+    const now = this.ctx.currentTime;
+    for (const [n, q] of this.long)
+      if (!q.n && now - q.since > 90) {
+        this.long.delete(n);
+        this.clips.delete(n);
+      }
+  }
   /** Endless loop with its own nodes. Starts as soon as the file is there. */
   loop(name0: string, o?: SoundOpts): LoopHandle {
     const name = name0 in SOUNDS ? name0 : (ALIAS[name0] ?? name0),
@@ -1067,8 +1078,13 @@ export class Mixer {
     const gk = new Knob(this.ctx, g.gain, 0);
     let rk: Knob | null = null,
       df: Drift | null = null;
+    let held: { n: number; since: number } | null = null;
     void this.load(S?.file ?? name).then((c) => {
       if (!c || dead) return;
+      if (c.buf.duration > 20) {
+        this.long.set(S?.file ?? name, (held = this.long.get(S?.file ?? name) ?? { n: 0, since: 0 }));
+        held.n++;
+      }
       if (DRIFT.has(S?.file ?? name) && c.meta.loop && !o?.held) {
         df = { c, g, rate } as Drift;
         this.part(df, true);
@@ -1106,6 +1122,7 @@ export class Mixer {
       stop: (f = 0.2) => {
         if (dead) return;
         dead = true;
+        if (held && !--held.n) held.since = this.ctx.currentTime + f;
         gk.to(0, Math.max(0.01, f / 4));
         src?.stop(this.ctx.currentTime + f + 0.1);
         if (df) {
