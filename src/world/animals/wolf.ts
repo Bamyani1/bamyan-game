@@ -19,8 +19,33 @@ const TAU = Math.PI * 2,
   wrap = (p: number) => p - Math.floor(p);
 export type Rest = 'stand' | 'sit' | 'lie' | 'sleep';
 /** Things he does once, in seconds. */
-export const ACTS = { howl: 5.2, shake: 1.3, sniff: 2.6, growl: 2.4, bark: 0.5, bite: 0.55, tug: 2.6, yelp: 0.6, stretch: 2.8, yawn: 1.9 } as const;
+export const ACTS = {
+  howl: 5.2,
+  shake: 1.3,
+  sniff: 2.6,
+  growl: 2.4,
+  bark: 0.5,
+  bite: 0.55,
+  tug: 2.6,
+  yelp: 0.6,
+  stretch: 2.8,
+  yawn: 1.9,
+  hit: 1.1,
+  eat: 3.2,
+} as const;
 export type Act = keyof typeof ACTS;
+/** Part of `eat` at which his teeth close on the bread. */
+export const TAKES = 0.4;
+/** From the joint of the head to between the front teeth, metres. */
+const TEETH = new THREE.Vector3(0, -0.078, 0.187);
+/** Head up for food held high: how far it tips, for a height over the ground under him. */
+const tips = (h: number) => 0.12 - 0.72 * sm(0.72, 1, h);
+/** So far ahead of his middle his food should be, held this high, for the neck to reach it with ease. */
+export const eats = (h: number) => {
+  const a = tips(h),
+    up = h - 0.72 - (TEETH.y * cos(a) - TEETH.z * sin(a));
+  return 0.27 + TEETH.y * sin(a) + TEETH.z * cos(a) + Math.sqrt(max(0.01, 0.32 ** 2 - up * up));
+};
 
 interface File {
   bones: [string, number, [number, number, number]][];
@@ -126,6 +151,31 @@ function strips(buf: ArrayBuffer, at: number, [o, n]: [number, number]) {
   return even(g);
 }
 
+/** A line on the skin from the nape to the withers, a little to the left of the middle, where a hand lies: corners of the skin, and how thick the coat stands there. */
+const NAPE = [0.5, 0.45, 0.4, 0.35, 0.3, 0.25],
+  THICK = [0.012, 0.014, 0.018, 0.022, 0.024, 0.022],
+  lines = new WeakMap<THREE.BufferGeometry, number[]>();
+function nape(g: THREE.BufferGeometry) {
+  const P = g.getAttribute('position');
+  let l = lines.get(g);
+  if (!l) {
+    l = NAPE.map((z) => {
+      let best = 0,
+        top = -1e9;
+      for (let i = 0; i < P.count; i++) {
+        const y = P.getY(i) - 4 * hypot(P.getX(i) - 0.025, P.getZ(i) - z);
+        if (y > top) {
+          top = y;
+          best = i;
+        }
+      }
+      return best;
+    });
+    lines.set(g, l);
+  }
+  return l;
+}
+
 /** One way of holding himself; angles in radians, + tips forward or to his left, lengths in metres. */
 const CH = [
   'y',
@@ -162,7 +212,7 @@ const pose = (o: Partial<Pose> = {}): Pose => {
 /** z and height of a paw beside its place when he stands, how far the bone above it leans, turn of the paw, and how far out to the side. */
 type Set4 = [number, number, number, number, number];
 const STILL: Record<Rest, { p: Pose; f: Set4; h: Set4 }> = {
-  stand: { p: pose({ neck1: 0.24, neck2: 0.12, head: -0.16, tail: -0.95, curl: 0.05 }), f: [0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0] },
+  stand: { p: pose({ neck1: 0.27, neck2: -0.18, head: 0.1, tail: -0.95, curl: 0.05 }), f: [0, 0, 0, 0, 0], h: [0, 0, 0, 0, 0] },
   sit: {
     p: pose({ y: -0.425, z: -0.02, pitch: -0.86, loin: 0.06, back: 0.1, chest: 0.12, neck1: 0.42, neck2: 0.24, head: 0.02, tail: -0.16, curl: 0.02 }),
     f: [-0.045, 0, 0.03, 0, 0],
@@ -232,6 +282,8 @@ export class Wolf {
   /** ears back, tail down */ meek = 0;
   /** tail wags */ glad = 0;
   /** what he looks at in the world, or null */ eye: V | null = null;
+  /** what he takes with his teeth while he eats, in the world */ food: V | null = null;
+  /** 0..1 a hand lies on his neck, and it gives way */ press = 0;
   /** height of the ground at a place */ ground: (x: number, z: number, y: number) => number = () => 0;
   /** in the air: 0 as he leaves the ground .. 1 as he lands; null on his feet */ air: number | null = null;
   /** paws that touched the ground in this step */ steps: { x: number; y: number; z: number; fore: boolean }[] = [];
@@ -240,6 +292,7 @@ export class Wolf {
   private bones: File['bones'] = [];
   private id = new Map<string, number>();
   private bind: V[] = [];
+  /** the same joint on the other side */ private other: number[] = [];
   private p: V[] = [];
   private q: Q[] = [];
   private sk!: THREE.Skeleton;
@@ -283,6 +336,7 @@ export class Wolf {
       this.p.push(new THREE.Vector3(...b));
       this.q.push(new THREE.Quaternion());
     });
+    this.other = f.bones.map(([n], i) => this.id.get(n.replace(/^([FH])L_/, '$1R_').replace(/_L$/, '_R')) ?? i);
     for (const [fore, s] of [
       [true, 'L'],
       [true, 'R'],
@@ -582,10 +636,13 @@ export class Wolf {
       if (this.actT >= ACTS[this.act]) this.act = null;
       else this.perform(o, this.act, this.actT, st);
     }
+    o.neck1 += 0.08 * this.press;
+    o.head -= 0.05 * this.press;
     if (this.air !== null) this.fly(o, this.air);
     this.gaze(dt, o);
     this.settle(dt, o);
     this.wagging(dt, o);
+    this.toFood(o);
     this.build(o, F, H);
     this.root.matrix.compose(this.position, _q.setFromAxisAngle(Y, this.yaw), _s.setScalar(this.scale));
     this.root.updateMatrixWorld(true);
@@ -699,7 +756,84 @@ export class Wolf {
       o.head -= 0.35 * w;
       o.lid = max(o.lid, w);
       o.earB += 0.6 * w;
+    } else if (a === 'hit') {
+      /* the shoulder gives way, he goes down on it and is up again */ const k = sm(0, 0.16, t) * (1 - sm(0.45, T, t));
+      o.y -= 0.13 * k;
+      o.pitch += 0.3 * k;
+      o.roll += 0.34 * k;
+      o.bend += 0.22 * k;
+      o.neck1 += 0.5 * k;
+      o.tilt += 0.5 * k;
+      o.jaw += 0.55 * sm(0, 0.12, t) * (1 - sm(0.3, 0.7, t));
+      o.earB += k;
+      o.lid = max(o.lid, k);
+      this.free = 1 - k;
+    } else if (a === 'eat') {
+      const take = TAKES * T,
+        chew = sm(take + 0.25, take + 0.45, t) * (1 - sm(T - 0.55, T - 0.35, t));
+      this.stretch = sm(0.05, 0.55, t) * (1 - sm(take + 0.12, take + 0.6, t));
+      this.short = 0.055 * (1 - sm(0.75, take - 0.12, t)) + 0.012 * S(2.6) * (1 - sm(0.5, 0.8, t));
+      o.jaw += 0.42 * sm(0.75, take - 0.12, t) * (1 - sm(take - 0.08, take, t)) + 0.2 * chew * abs(S(1.1));
+      o.snarl += 0.5 * sm(0.8, take, t) * (1 - sm(take, take + 0.2, t));
+      o.tilt += 0.1 * chew * S(1.1);
+      o.earB += 0.35 * this.stretch;
+      o.lid = max(o.lid, 0.45 * chew);
+      this.free = 1 - max(this.stretch, 0.8 * chew);
     }
+  }
+  /** 0..1 how far he reaches for his food, and how many metres he stays short of it */ private stretch = 0;
+  private short = 0;
+  private teeth(out: V) {
+    const i = this.id.get('head')!;
+    return out.copy(TEETH).applyQuaternion(this.q[i]).add(this.p[i]);
+  }
+  /** Between his front teeth, in the world. */
+  mouth(out: V) {
+    return this.teeth(out).multiplyScalar(this.scale).applyAxisAngle(Y, this.yaw).add(this.position);
+  }
+  /** Neck, and a little of the whole body, bring his teeth to the food; the head stays nearly level. */
+  private toFood(o: Pose) {
+    const w = this.stretch,
+      f = this.food;
+    this.stretch = 0;
+    if (!f || w <= 0) return;
+    this.trunk(o);
+    const from = this.teeth(new THREE.Vector3()),
+      to = f.clone().sub(this.position).applyAxisAngle(Y, -this.yaw).divideScalar(this.scale);
+    to.z -= this.short;
+    to.lerpVectors(from, to, w);
+    const level = mix(o.pitch + o.neck1 + o.neck2 + o.head, tips(f.y - this.position.y), w),
+      K = ['neck1', 'neck2', 'look', 'z', 'pitch'] as const,
+      EASY = [1, 0.8, 1, 0.03, 0.12],
+      at = new THREE.Vector3(),
+      miss = new THREE.Vector3(),
+      J = K.map(() => new THREE.Vector3()),
+      put = () => {
+        o.head = level - o.pitch - o.neck1 - o.neck2;
+        this.trunk(o);
+        return this.teeth(at);
+      };
+    for (let n = 0; n < 7; n++) {
+      miss.copy(to).sub(put());
+      if (miss.lengthSq() < 4e-6) break;
+      const was = at.clone();
+      K.forEach((k, i) => {
+        o[k] += 0.01;
+        J[i].copy(put()).sub(was).divideScalar(0.01);
+        o[k] -= 0.01;
+      });
+      _m.identity();
+      const e = _m.elements;
+      for (let a = 0; a < 3; a++)
+        for (let b = 0; b < 3; b++) e[b * 4 + a] = J.reduce((q, j, i) => q + EASY[i] * j.getComponent(a) * j.getComponent(b), a === b ? 1e-3 : 0);
+      miss.applyMatrix4(_m.invert());
+      K.forEach((k, i) => (o[k] += clamp(EASY[i] * J[i].dot(miss), -0.5, 0.5)));
+      o.neck1 = clamp(o.neck1, -1.05, 1.35);
+      o.neck2 = clamp(o.neck2, -0.75, 0.9);
+      o.z = clamp(o.z, -0.12, 0.14);
+      o.pitch = clamp(o.pitch, -0.3, 0.2);
+    }
+    put();
   }
   /** how far the head is free to look about */ private free = 1;
   private bow = 0;
@@ -803,8 +937,7 @@ export class Wolf {
     q.premultiply(this.q[k]);
     this.p[i].copy(this.bind[i]).sub(this.bind[k]).applyQuaternion(this.q[k]).add(this.p[k]);
   }
-  /** Joints from a pose, in his own space: trunk, neck and head, tail, then each leg reaches for its paw. */
-  private build(o: Pose, F: [Rest, number][], H: [Rest, number][]) {
+  private trunk(o: Pose) {
     _d.set(this.sideways, o.y, o.z);
     const b = o.bend / 3,
       L = o.look;
@@ -815,6 +948,10 @@ export class Wolf {
     this.set('neck1', 'chest', o.neck1, L * 0.24, -o.roll * 0.3);
     this.set('neck2', 'neck1', o.neck2, L * 0.3, 0);
     this.set('head', 'neck2', o.head, L * 0.46, o.tilt);
+  }
+  /** Joints from a pose, in his own space: trunk, neck and head, tail, then each leg reaches for its paw. */
+  private build(o: Pose, F: [Rest, number][], H: [Rest, number][]) {
+    this.trunk(o);
     this.set('jaw', 'head', -0.55 + o.jaw, 0, 0);
     this.set('tongue1', 'jaw', 0.1 - 0.05 * o.pant, 0, 0);
     this.set('tongue2', 'tongue1', 0.12 + 0.35 * o.pant, 0, 0);
@@ -957,6 +1094,43 @@ export class Wolf {
       _r.makeTranslation(-this.bind[i].x, -this.bind[i].y, -this.bind[i].z);
       _m.multiply(_r).toArray(M, i * 16);
     }
+  }
+  /** Where a palm lies on his coat, 0 at the nape .. 1 at the withers, on his left (1) or right (-1): hair ends stand up between the fingers. `n`: the way out of his skin. */
+  coat(u: number, side: number, out: V, n: V) {
+    const g = this.f.geo.skin,
+      l = nape(g),
+      k = clamp(u, 0, 1) * (l.length - 1),
+      i = min(l.length - 2, Math.floor(k)),
+      P = g.getAttribute('position'),
+      N = g.getAttribute('normal'),
+      J = g.getAttribute('skinIndex'),
+      W = g.getAttribute('skinWeight');
+    out.set(0, 0, 0);
+    n.set(0, 0, 0);
+    for (const [q, w] of [
+      [i, 1 - k + i],
+      [i + 1, k - i],
+    ]) {
+      const v = l[q];
+      for (let c = 0; c < 4; c++) {
+        const e = w * W.getComponent(v, c),
+          j = side < 0 ? this.other[J.getComponent(v, c)] : J.getComponent(v, c);
+        if (!e) continue;
+        /* he is the same on both sides, but his neck may be turned: the corner of the left is laid over to the right before it is moved */ _a.set(
+          P.getX(v) * side,
+          P.getY(v),
+          P.getZ(v),
+        )
+          .sub(this.bind[j])
+          .applyQuaternion(this.q[j])
+          .add(this.p[j]);
+        _b.set(N.getX(v) * side, N.getY(v), N.getZ(v)).applyQuaternion(this.q[j]);
+        out.addScaledVector(_a.addScaledVector(_b, THICK[q]), e);
+        n.addScaledVector(_b, e);
+      }
+    }
+    n.normalize().applyAxisAngle(Y, this.yaw);
+    return out.multiplyScalar(this.scale).applyAxisAngle(Y, this.yaw).add(this.position);
   }
   /** Place of a joint in the world, for hands that stroke him, for sounds and for what he holds. */
   joint(n: string, out: V) {

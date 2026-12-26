@@ -1,0 +1,13 @@
+{
+ "third_party": [
+  {
+   "file": "animals/wolf.bin (shape of the body, mouth, teeth and eyes)",
+   "title": "Fully Rigged IK/FK Wolf",
+   "author": "stephenmmichie",
+   "url": "https://sketchfab.com/3d-models/e96cb4ad45ef4766a02a305ce8d652b8",
+   "licence": "CC BY 4.0",
+   "changes": "as in v3_animals.json; new for Sangar: all his hair grown again from the same skin, longer on legs, ears and withers, and movements for being hit and for eating out of a hand",
+   "made with": "tools/props/wolf.py --again"
+  }
+ ]
+}

@@ -42,10 +42,15 @@ const wrap = (a: number) => {
   a = (a + Math.PI) % (2 * Math.PI);
   return a < 0 ? a + Math.PI : a - Math.PI;
 };
-const slung = (rx: number, rz: number, x: number, y: number) =>
-  worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz, 'ZXY')).setPosition(x, y, -0.15));
-/** A long gun on his back: muzzle down and within his outline, so that it never lies over the picture; in the saddle muzzle up, clear of the horse. */ const BACK =
-    slung(Math.PI / 2, -0.15, -0.1, -0.17),
+const slung = (rx: number, rz: number, x: number, y: number, z = -0.15) =>
+  worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz, 'ZXY')).setPosition(x, y, z));
+/** A long gun on his back: muzzle down and within his outline, so that it never lies over the picture; in the saddle muzzle up, clear of the horse. A stock that lies high over the grip needs more room, or it sinks into his waistcoat. */ const BACK =
+    new Map<string, THREE.Matrix4>(),
+  onBack = (w: Own) => {
+    let m = BACK.get(w.gun.id);
+    if (!m) BACK.set(w.gun.id, (m = slung(Math.PI / 2, -0.15, -0.1, -0.17, -0.15 - clamp((w.held.m.at('butt')?.y ?? 0) + 0.005, 0, 0.055))));
+    return m;
+  },
   SADDLE = slung(-Math.PI / 2, 0.42, 0.075, -0.3);
 const TAN = Math.tan(THREE.MathUtils.degToRad(29)),
   HOLDS = 4.5;
@@ -151,7 +156,7 @@ export class Shooter implements Cross {
         m = await gunModel(this.g, id);
       w = {
         gun,
-        held: new Held(gun, m, (s) => (!next.on || !this.play.arms || id !== 'ak') && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
+        held: new Held(gun, m, (s) => (!next.on || !this.play.owns(id)) && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
         rounds: o.rounds ?? gun.mag,
         spare: o.spare ?? gun.spare,
       };
@@ -564,7 +569,7 @@ export class Shooter implements Cross {
       o.visible = show;
       if (show) {
         if (o.parent !== this.P.root) this.P.root.add(o);
-        r.inHand(o, 'Spine2', this.saddle?.mounted ? SADDLE : BACK);
+        r.inHand(o, 'Spine2', this.saddle?.mounted ? SADDLE : onBack(w));
       }
     }
   }

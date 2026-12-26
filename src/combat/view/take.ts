@@ -1,25 +1,6 @@
 import * as THREE from 'three';
-/** The one recorded movement of the arms (8.1 s), cut into clips. Read 60 times a second, so that a clip can stand still at any moment and blend out of any pose. */
-export type Clip = 'rest' | 'idle' | 'shot' | 'load' | 'empty' | 'draw' | 'up' | 'away' | 'blow';
-/** From, to in the recording, seconds; then stretches that run faster: from, to, how much. A `to` before `from` runs backwards. */
-const CUT: Record<Clip, [from: number, to: number, ...fast: [number, number, number][]]> = {
-  rest: [0, 0],
-  shot: [0, 0.2333, [0, 0.2333, 1.75]],
-  empty: [0.2333, 3.2333, [0.2333, 0.6, 1.15], [1.2333, 1.3, 2], [2.4, 2.5667, 2.2]],
-  load: [3.2667, 5.0667, [4.2333, 4.3, 2]],
-  away: [5.1, 5.4333],
-  up: [5.4333, 5.1],
-  draw: [5.4333, 6.6, [5.9667, 6.0667, 1.6]],
-  idle: [6.6333, 7.3667],
-  blow: [7.4, 8.1],
-};
-/** What happens at which moment of the recording. */
-export const MOMENT = {
-  empty: { out: 0.9, full: 1.62, bolt: 2.27, free: 2.75 },
-  load: { out: 3.88, full: 4.6, free: 4.72 },
-  draw: { bolt: 5.85 },
-  blow: { hit: 7.5 },
-};
+import type { Clip, GunView } from './gun';
+/** The one recorded movement of a gun and his arms, cut into clips. Read 60 times a second, so that a clip can stand still at any moment and blend out of any pose. */
 const RATE = 60,
   q = new THREE.Quaternion(),
   p = new THREE.Quaternion();
@@ -40,7 +21,9 @@ export class Take {
   private rate = 1;
   private fade = 0;
   private long = 0.1;
-  constructor(root: THREE.Object3D, a: THREE.AnimationClip) {
+  private cut: GunView['cut'];
+  constructor(root: THREE.Object3D, a: THREE.AnimationClip, view: GunView) {
+    this.cut = view.cut;
     this.count = Math.floor(a.duration * RATE + 1e-3) + 1;
     const read: ((t: number) => ArrayLike<number>)[] = [];
     for (const k of a.tracks) {
@@ -69,7 +52,7 @@ export class Take {
       });
     /* it was drawn in straight lines from pose to pose: their corners are rounded, all but those of the shot */ const first = Math.ceil(0.25 * RATE);
     let b = d.slice();
-    for (let r = 0; r < 4; r++) {
+    for (let r = 0; r < view.soft; r++) {
       for (let n = first; n < this.count - 1; n++) for (let j = n * W; j < (n + 1) * W; j++) d[j] = b[j - W] * 0.25 + b[j] * 0.5 + b[j + W] * 0.25;
       b = d.slice();
     }
@@ -81,21 +64,24 @@ export class Take {
   play(c: Clip, fade = 0.1, rate = 1) {
     this.from.set(this.pose);
     this.clip = c;
-    this.t = CUT[c][0];
+    this.t = this.now[0];
     this.rate = rate;
     this.long = Math.max(1e-3, fade);
     this.fade = fade > 0 ? 1 : 0;
   }
+  private get now() {
+    return this.cut[this.clip] ?? this.cut.rest;
+  }
   get over() {
-    const [a, b] = CUT[this.clip];
+    const [a, b] = this.now;
     return b >= a ? this.t >= b : this.t <= b;
   }
   /** 0..1 */ get done() {
-    const [a, b] = CUT[this.clip];
+    const [a, b] = this.now;
     return a === b ? 1 : (this.t - a) / (b - a);
   }
   step(dt: number) {
-    const [a, b, ...fast] = CUT[this.clip];
+    const [a, b, ...fast] = this.now;
     let k = this.rate;
     for (const [x, y, f] of fast) if (this.t >= x - 1e-4 && this.t < y) k *= f;
     if (this.clip === 'idle') this.t = a + ((this.t - a + dt * k) % (b - a));

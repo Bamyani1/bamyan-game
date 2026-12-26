@@ -3,11 +3,9 @@ import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { headless } from '../vehicles/cabin';
 import { next } from '../core/next';
 import { PACE, link } from '../combat/view/link';
-import type { Game, PlayerApi, Surface, System, Vehicle } from '../core/types';
-import { MADE } from '../combat/stuff';
+import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
-import { Climb, Knees, Lift, Push, Release, type Edge, type Leaf } from './moves';
-import { ShutIn } from './shut';
+import { Knees, type Leaf } from './moves';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
 import { CAST, type Who } from './cast';
 import { apparel, type Person } from './person';
@@ -15,17 +13,16 @@ import { coats, Rig, character, dyed, type CharDef, type Limp } from './rig';
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, type FighterNpc } from './shared';
 import { Steps, ease as spring, steps, turn } from './steps';
 import { Board, type Cabin, openDoor } from './board';
-import { Hold } from './hold';
 import type { Closer } from '../fight/close';
 import { wool } from './winter';
 import { Mind } from './mind';
 import { Skid, slides } from './skid';
 import { clamp } from './view_math';
+import { surface } from './ground';
+import { GRAV, HH, Over, R } from './over';
+import { Reach } from './reach';
 
-const R = 0.28,
-  HH = 0.58,
-  GRAV = 13.5,
-  WALK = 1.5,
+const WALK = 1.5,
   JOG = 3.6,
   SPRINT = 6.4,
   CROUCH = 1.25;
@@ -46,31 +43,17 @@ interface Attack {
   limb: 'L_Hand' | 'R_Hand' | 'L_Foot' | 'R_Foot';
   /** a kick with the gun in his hands */ boot?: boolean;
 }
-/** the highest edge he can pull himself up to */ const REACH = 2.05;
 /** a dodge: seconds, and speed at its start in m/s */ const DODGE = 0.34,
   HOP = 6.6;
 const _v = new THREE.Vector3(),
   _w = new THREE.Vector3(),
   _d = new THREE.Vector3(),
-  _q = new THREE.Quaternion(),
   DOWN = new THREE.Vector3(0, -1, 0);
 const approach = (a: number, b: number, d: number) => (a < b ? Math.min(b, a + d) : Math.max(b, a - d));
 const ease = (x: number) => x * x * (3 - 2 * x),
   _o = [0, 0, 0];
 
-/** What a two-wheeler tells its rider, vehicle space. */
-interface Bike {
-  look?: string;
-  cabin?(): unknown;
-  /** how far beside it he stands */ wide?: number;
-  foot?: number;
-  steer?: number;
-  handAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null;
-  footAt?(i: number, out: THREE.Vector3): THREE.Vector3 | null;
-  barTurn?(d: THREE.Vector3): THREE.Vector3;
-}
-const _box = new THREE.Box3(),
-  _hang = new THREE.Euler(),
+const _hang = new THREE.Euler(),
   _back = new THREE.Vector3();
 export class Hero implements PlayerApi {
   root = new THREE.Group();
@@ -84,20 +67,20 @@ export class Hero implements PlayerApi {
   vehicle: Vehicle | null = null;
   camera: Camera;
   rig: Rig | null = null;
-  private body!: RAPIER.RigidBody;
+  body!: RAPIER.RigidBody;
   private col!: RAPIER.Collider;
   private kcc!: RAPIER.KinematicCharacterController;
-  private p = new THREE.Vector3();
+  p = new THREE.Vector3();
   private pp = new THREE.Vector3();
-  private s = 0;
-  private real = 0;
-  private vy = 0;
+  s = 0;
+  real = 0;
+  vy = 0;
   private kx = 0;
   private kz = 0;
-  private mx = 0;
-  private mz = 0;
+  mx = 0;
+  mz = 0;
   private strafe = false;
-  private wish = { x: 0, z: 0, m: 0 };
+  wish = { x: 0, z: 0, m: 0 };
   private gait = JOG;
   /** m/s of the version that is on */ private get jog() {
     return next.on ? PACE.run : JOG;
@@ -105,28 +88,20 @@ export class Hero implements PlayerApi {
   private get dash() {
     return next.on ? PACE.sprint : SPRINT;
   }
-  /** 0..1 down on one knee, because he crouches and stands still */ private bow = 0;
-  private bowT = 0;
   private stood = 9;
   private sprinting = false;
   private walking = false;
   crouching = false;
   /** down on one hip out of a sprint: skid.ts */ readonly skid = new Skid();
-  private sitT = 0;
-  private rests = false;
   private low = 0;
   private yawV = 0;
-  private ground = true;
-  private air = 0;
-  private fallV = 0;
+  ground = true;
   private held = 0;
-  private jumpBuf = 0;
-  private jumpT = -1;
   private tired = false;
-  private rest = 0;
-  private wade = false;
-  private tick = 0;
-  private slope = 0;
+  rest = 0;
+  wade = false;
+  tick = 0;
+  slope = 0;
   private lost = 0;
   private atk: Attack | null = null;
   private combo = 0;
@@ -136,22 +111,16 @@ export class Hero implements PlayerApi {
   private lock: FighterNpc | null = null;
   private guardT = 0;
   private guarding = false;
-  private dodge = 0;
+  dodge = 0;
   private dx = 0;
   private dz = 0;
-  private stun = 0;
-  private down = 0;
-  private safe = 0;
+  stun = 0;
+  down = 0;
+  safe = 0;
   private hurtT = 9;
   private hits = 0;
-  private vault: Climb | null = null;
-  private hang: Climb | null = null;
-  private knees = new Knees();
-  private lift: Lift | null = null;
-  private letGo: Release | null = null;
-  private girth = 0.2;
-  private load: THREE.Object3D | null = null;
-  private busy = false;
+  knees = new Knees();
+  busy = false;
   private was = false;
   private hidden = false;
   private subj: Subject;
@@ -159,13 +128,41 @@ export class Hero implements PlayerApi {
   private mind: Mind | null = null;
   private hold = 0;
   private stance = false;
-  constructor(private g: Game) {
+  /** walls, jumps and landings: over.ts */ readonly over = new Over(this);
+  /** loads, doors, cars and saddles: reach.ts */ readonly reach = new Reach(this);
+  /** Takes a load in his arms, or lets it go (null). */
+  carry(o: THREE.Object3D | null) {
+    this.reach.carry(o);
+  }
+  /** Starts to get in by the door on this side (1 left), or out of it to a place in the world. */
+  climb(on: Vehicle, side: 1 | -1, to: THREE.Vector3 | null = null, turn = 0) {
+    return this.reach.climb(on, side, to, turn);
+  }
+  /** Down on one knee beside something, both hands free, and up again. */
+  kneel(on: boolean) {
+    return this.reach.kneel(on);
+  }
+  /** what lies in his arms */ get load() {
+    return this.reach.load;
+  }
+  get kneeling() {
+    return this.reach.kneeling;
+  }
+  /** Takes somebody from behind without a sound: true once he lies there. */
+  takeDown(q: Person) {
+    return this.reach.takeDown(q);
+  }
+  /** From where he is now into the seat, or out of it, in this many seconds. */
+  glide(on: Vehicle, dur: number, low: boolean) {
+    this.reach.glide(on, dur, low);
+  }
+  constructor(readonly g: Game) {
     this.camera = new Camera(g);
     this.root.name = 'player';
     if (next.can)
       g.on('next:change', () => {
-        this.bow = this.bowT = 0;
-        if (this.rig && !this.knee) this.rig.kneel = 0;
+        this.reach.bow = this.reach.bowT = 0;
+        if (this.rig && !this.reach.knee) this.rig.kneel = 0;
         this.limit = 1e9;
         this.crouching = this.walking = this.tired = false;
         this.stamina = 100;
@@ -221,10 +218,10 @@ export class Hero implements PlayerApi {
       this.camera.own.foot(left);
       this.g.emit('footstep', {
         pos: this.position.clone(),
-        surface: this.wade ? 'water' : this.surface(),
+        surface: this.wade ? 'water' : surface(this.g, this.p),
         run: this.real > 2.4,
         player: true,
-        ...(next.on && { gait: this.low > 0.5 ? 'crouch' : this.real > 5 ? 'sprint' : this.real > 2.4 ? 'run' : 'walk' }),
+        ...(next.on && { gait: this.low > 0.5 ? 'crouch' : (this.led?.v ?? this.real) > 5 ? 'sprint' : (this.led?.v ?? this.real) > 2.4 ? 'run' : 'walk' }),
       });
     };
     const h = this.g.world.anchors.get('home');
@@ -309,22 +306,8 @@ export class Hero implements PlayerApi {
     return true;
   }
   /** In a vehicle, also while a scene has taken the controls away. */
-  private get riding() {
+  get riding() {
     return !!this.vehicle && this.state !== 'dead';
-  }
-  private surface(): Surface {
-    const w = this.g.world,
-      { x, y, z } = this.p,
-      high = y - w.heightAt(x, z);
-    if (next.on) {
-      const c = this.g.physics.raycast(this.p.clone().setY(y + 0.3), DOWN, 0.7)?.collider,
-        m = c && MADE.get(c.handle);
-      if (m === 'earth') return 'bags';
-      if (m === 'wood') return 'wood';
-      if (m) return 'rock';
-      /* nobody wrote it down and it is as high as a house */ if (c && high > 1.9) return 'roof';
-    }
-    return high > 0.6 ? 'rock' : w.surfaceAt(x, z);
   }
 
   // ---- contract ----
@@ -332,13 +315,13 @@ export class Hero implements PlayerApi {
     this.limp?.end();
     this.limp = null;
     this.skid.end(this.rig, null);
-    this.rests = false;
+    this.reach.rests = false;
     this.aboard?.off?.();
-    if (this.board && this.board.t > 0) this.unboard();
+    if (this.board && this.board.t > 0) this.reach.unboard();
     this.guide = null;
-    /* nobody leads him on to where he was going */ this.walked.length = 0;
-    this.shut = null;
-    this.vain.again = false;
+    /* nobody leads him on to where he was going */ this.over.walked.length = 0;
+    this.over.shut = null;
+    this.over.vain.again = false;
     const w = this.g.world;
     const yy = y ?? w.floorAt(x, z);
     this.p.set(x, yy + 0.03, z);
@@ -346,12 +329,12 @@ export class Hero implements PlayerApi {
     this.position.copy(this.p);
     this.vy = 0;
     this.s = this.real = this.kx = this.kz = this.mx = this.mz = 0;
-    this.air = 0;
+    this.over.air = 0;
     this.ground = true;
-    this.fallV = 0;
-    this.vault = null;
-    if (this.hang && this.rig) this.hang.free(this.rig);
-    this.hang = null;
+    this.over.fallV = 0;
+    this.over.vault = null;
+    if (this.over.hang && this.rig) this.over.hang.free(this.rig);
+    this.over.hang = null;
     if (yaw !== undefined) this.yaw = yaw;
     this.go.at = -9;
     /* a turn he had begun is forgotten */ this.velocity.set(0, 0, 0);
@@ -372,9 +355,7 @@ export class Hero implements PlayerApi {
     this.ground = true;
     this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true);
   }
-  private trail = new THREE.Vector3();
-  private feel = 0;
-  private felt = false;
+  trail = new THREE.Vector3();
   /** No punches while a ball or a tool is in play. */
   peaceful = false;
   /** He carries a rifle: no fists. While he aims he walks slowly and faces where the view looks. The rifle itself is in game/sangar. */ gun: {
@@ -427,7 +408,7 @@ export class Hero implements PlayerApi {
     this.endAttack();
     if (!o.upper) {
       this.skid.on = false;
-      this.rests = false;
+      this.reach.rests = false;
     }
     this.busy = !o.upper;
     this.riseT = 0;
@@ -450,8 +431,7 @@ export class Hero implements PlayerApi {
     });
   }
   private token = {};
-  /** what he sits on now, and the time until he goes on from the squat between standing and sitting */ private sitting: 'sit_ground' | 'sit_chair' | null =
-    null;
+  /** what he sits on now, and the time until he goes on from the squat between standing and sitting */ sitting: 'sit_ground' | 'sit_chair' | null = null;
   private sinkT = 0;
   private riseT = 0;
   damage(n: number, from?: THREE.Vector3) {
@@ -488,40 +468,6 @@ export class Hero implements PlayerApi {
   heal(n: number) {
     if (this.state !== 'dead') this.health = Math.min(this.maxHealth, this.health + n);
   }
-  /** A long load lies across both forearms. */ private across = false;
-  carry(o: THREE.Object3D | null) {
-    if (this.load && !o) {
-      if (this.load.parent === this.root) this.g.scene.attach(this.load);
-      if (this.state === 'foot' && !this.lift && !this.riding) this.letGo = new Release(this.load, this.girth);
-    }
-    this.load = o;
-    this.lift = null;
-    if (o) {
-      this.letGo = null;
-      let near = false;
-      if (o.parent && this.state === 'foot' && !this.riding) {
-        o.getWorldPosition(_w).sub(this.p);
-        near = Math.hypot(_w.x, _w.z) < 2 && _w.y > -0.5 && _w.y < 1.5;
-      }
-      o.updateWorldMatrix(true, false);
-      const lies = o.matrixWorld.clone();
-      o.removeFromParent();
-      o.position.set(0, 1.05, 0.4);
-      o.rotation.set(0, 0, 0);
-      o.updateMatrixWorld(true);
-      _box.setFromObject(o).getSize(_v);
-      this.across = _v.z > _v.x * 1.3;
-      this.girth = Math.max(0.1, Math.min(0.32, (this.across ? _v.z : _v.x) / 2));
-      if (near) {
-        const size = _v.clone();
-        lies.decompose(o.position, o.quaternion, _d);
-        this.lift = new Lift(o, size, this.across ? Math.PI / 2 : 0);
-      } else if (this.across) o.rotation.y = Math.PI / 2;
-      this.root.add(o);
-      this.endAttack();
-      this.crouching = false;
-    }
-  }
   respawn(x: number, z: number, yaw = 0) {
     this.rig?.stop(undefined, 0.01);
     this.health = this.maxHealth;
@@ -538,12 +484,12 @@ export class Hero implements PlayerApi {
     this.thud = 0;
     this.sitting = null;
     this.sinkT = this.riseT = 0;
-    this.lift = null;
-    this.letGo = null;
+    this.reach.lift = null;
+    this.reach.letGo = null;
     this.rig?.jolt.still();
     this.knees.still();
     this.camera.release();
-    this.guide = this.slide = null;
+    this.guide = this.reach.slide = null;
     this.teleport(x, z, yaw);
   }
 
@@ -552,233 +498,9 @@ export class Hero implements PlayerApi {
   guide: { x: number; z: number; yaw: number; /** the door his hand opens */ hand: Cabin | null; side: number } | null = null;
   /** seconds the player has been pulling the other way */ resist = 0;
   /** Into a car or out of it by its door: board.ts */ board: Board | null = null;
-  private boardOn: Vehicle | null = null;
   /** The car has him: he can do nothing else. */ get boarding() {
     const B = this.board;
     return !!B && B.t < B.dur;
-  }
-  /** Starts to get in by the door on this side (1 left), or out of it to a place in the world. Called just before he changes; false: this one has no cabin. */
-  climb(on: Vehicle, side: 1 | -1, to: THREE.Vector3 | null = null, turn = 0) {
-    const c = (on as unknown as { cabin?(): Cabin | null }).cabin?.(),
-      r = this.rig;
-    if (!c || !r) return false;
-    on.root.updateWorldMatrix(true, false);
-    this.unboard();
-    this.slide = null;
-    this.board = new Board(c, !!to, r, this.root, side, to ? on.root.worldToLocal(_v.copy(to)) : _v.set(0, 0, 0), turn);
-    this.board.held = to ? 0 : this.grip;
-    this.grip = 0;
-    this.boardOn = on;
-    return true;
-  }
-  private unboard() {
-    const r = this.rig;
-    if (!this.board) return;
-    const left = !this.board.done;
-    this.board = this.boardOn = null;
-    if (!r) return;
-    r.still = false;
-    if (!left) return;
-    r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = 0;
-    r.bend = r.elbows = 0;
-    if (this.riding) void r.play('drive', { fade: 0.1, loop: true });
-  }
-  /** One picture further on the way: the car carries him, and his last step is his own. */
-  private aboardStep(B: Board, dt: number, r: Rig) {
-    if (this.state === 'dead' || this.down > 0 || (!B.out && !this.riding) || (B.out && this.riding)) return this.unboard();
-    if (B.step(dt, r)) {
-      B.place(this.root, r);
-      r.still = true;
-      if (!B.out || B.t < B.dur * 0.5) this.wheel(this.boardOn!, r, 0);
-    } else if (r.still) {
-      r.still = false;
-      if (B.out) {
-        this.trail.copy(this.seenP).sub(this.root.position);
-        this.root.position.copy(this.seenP);
-      }
-    }
-  }
-  /** Down on one knee beside something, both hands free, and up again. Resolves when he is there. */ private knee = false;
-  private kneeDone: (() => void) | null = null;
-  kneel(on: boolean) {
-    this.kneeDone?.();
-    this.kneeDone = null;
-    this.knee = on;
-    if (on) {
-      this.endAttack();
-      this.crouching = false;
-    }
-    const w = this.rig?.kneel ?? 0;
-    return (on ? w >= 1 : w <= 0) ? Promise.resolve() : new Promise<void>((r) => (this.kneeDone = r));
-  }
-  get kneeling() {
-    return this.knee || (!this.bow && (this.rig?.kneel ?? 0) > 0);
-  }
-  /** Takes somebody from behind without a sound and lets him down on his back: hold.ts. True once he lies there; false at once when it can't be done from here. */ private grab: {
-    h: Hold;
-    q: Person;
-    done: (ok: boolean) => void;
-    told: boolean;
-  } | null = null;
-  takeDown(q: Person): Promise<boolean> {
-    const r = this.rig,
-      g = this.g,
-      P = q.position,
-      a = q.yaw,
-      w = g.world;
-    if (!r || !q.rig || this.grab || this.board || this.aboard || this.state !== 'foot' || this.busy || !this.ground || q.floored || this.p.distanceTo(P) > 2.2)
-      return Promise.resolve(false);
-    // he goes down backwards and needs the room for it
-    const bx = -Math.sin(a),
-      bz = -Math.cos(a),
-      low = _v.set(P.x, P.y + 0.6, P.z);
-    if (g.physics.raycast(low, _w.set(bx, 0, bz), 1.9, SOLID) || Math.abs(w.floorAt(P.x + bx * 1.5, P.z + bz * 1.5, P.y + 0.5) - P.y) > 0.35)
-      return Promise.resolve(false);
-    this.endAttack();
-    this.crouching = false;
-    this.s = this.mx = this.mz = 0;
-    this.busy = true;
-    const h = new Hold({ root: this.root, rig: r }, { root: q.root, rig: q.rig }, (x, z) => w.floorAt(x, z, P.y + 0.5));
-    q.seize(h);
-    this.aboard = { p: this.p.clone(), yaw: this.yaw, off: () => this.letDown() };
-    return new Promise((done) => (this.grab = { h, q, done, told: false }));
-  }
-  private letDown() {
-    const G = this.grab;
-    if (!G) return;
-    this.grab = null;
-    this.aboard = null;
-    this.busy = false;
-    G.h.end();
-    if (!G.told) {
-      G.done(G.q.down);
-      G.q.unhand();
-    }
-  }
-  private grabStep(dt: number, r: Rig) {
-    const G = this.grab!,
-      o = this.aboard;
-    if (this.state !== 'foot' || !o || this.rig !== r) return this.letDown();
-    this.safe = Math.max(this.safe, 0.3);
-    r.loose = false;
-    G.h.man(dt);
-    o.p.copy(this.root.position);
-    o.p.y += 0.02;
-    o.yaw = this.root.rotation.y;
-    if (!G.told && G.q.down) {
-      G.told = true;
-      G.done(true);
-    }
-    if (G.h.done) this.letDown();
-  }
-  /** His hands on the wheel: vehicles/cabin.ts */ private wheel(v: Vehicle, r: Rig, dt: number) {
-    const q = v as unknown as { model?: { wheel?: unknown }; hold(r: Rig, root: THREE.Object3D, dt: number): void };
-    if (!q.model?.wheel) return false;
-    this.root.updateMatrixWorld();
-    q.hold(r, this.root, dt);
-    return true;
-  }
-  private slide: {
-    t: number;
-    dur: number;
-    p: THREE.Vector3;
-    q: THREE.Quaternion;
-    on: Vehicle;
-    out: boolean;
-    low: boolean;
-    /** where feet and hands were, in the vehicle's space */ was: THREE.Vector3[] | null;
-  } | null = null;
-  private seenP = new THREE.Vector3();
-  private seenQ = new THREE.Quaternion();
-  private grip = 0;
-  private gripOn: Cabin | null = null;
-  private gripI = 0;
-  /** From where he is now into the seat, or out of it, in this many seconds. Called just before he changes. */
-  glide(on: Vehicle, dur: number, low: boolean) {
-    const r = this.rig,
-      was = !low && r ? (['L_Foot', 'R_Foot', 'L_Hand', 'R_Hand'] as const).map((k) => on.root.worldToLocal(r.bone(k, new THREE.Vector3()))) : null;
-    this.slide = {
-      t: 0,
-      dur,
-      on,
-      low,
-      was,
-      out: this.vehicle === on,
-      p: on.root.worldToLocal(this.seenP.clone()),
-      q: on.root.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.seenQ),
-    };
-  }
-  /** Under a roof the head goes down before the body goes in, and comes up after it is out. */
-  private blend(s: NonNullable<Hero['slide']>, dt: number) {
-    s.t += dt / s.dur;
-    if (s.t >= 1) {
-      this.slide = null;
-      if (s.was && s.out && this.rig) {
-        const r = this.rig;
-        r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = 0;
-      }
-      return;
-    }
-    const t = s.t,
-      over = ease(s.low ? (s.out ? Math.min(1, t / 0.8) : Math.max(0, (t - 0.15) / 0.85)) : t),
-      up = ease(s.low ? (s.out ? Math.max(0, (t - 0.3) / 0.7) : Math.min(1, t / 0.7)) : t);
-    const o = this.root;
-    s.on.root.localToWorld(_v.copy(s.p));
-    s.on.root.getWorldQuaternion(_q).multiply(s.q);
-    o.position.set(_v.x + (o.position.x - _v.x) * over, _v.y + (o.position.y - _v.y) * up, _v.z + (o.position.z - _v.z) * over);
-    o.quaternion.copy(_q.slerp(o.quaternion, over));
-    o.updateMatrixWorld();
-    if (s.was && this.rig) this.astraddle(s, this.rig);
-    else if (!s.out && this.rig)
-      for (const w of [this.rig.handW, this.rig.footW]) {
-        w[0] *= over;
-        w[1] *= over;
-      }
-  }
-
-  /** On or off a two-wheeler: one foot stays on the ground beside it, the other leg swings over the back of the saddle, the hands stay with the bars. */
-  private astraddle(s: NonNullable<Hero['slide']>, r: Rig) {
-    const B = s.on as unknown as Bike,
-      t = Math.min(1, s.t),
-      c = s.was!,
-      side = s.out ? (this.root.position.x === 0 ? 1 : Math.sign(s.on.root.worldToLocal(_w.copy(this.position)).x) || 1) : Math.sign(s.p.x) || 1;
-    const near = side > 0 ? 0 : 1;
-    for (let i = 0; i < 2; i++) {
-      const u =
-          i === near
-            ? ease(Math.max(0, Math.min(1, s.out ? t / 0.35 : (t - 0.6) / 0.4)))
-            : ease(Math.max(0, Math.min(1, s.out ? (t - 0.12) / 0.8 : (t - 0.08) / 0.72))),
-        a = _v.copy(c[i]),
-        b = _d;
-      if (s.out) {
-        b.set(side * (B.wide ?? 0.62) + (i ? -0.1 : 0.1), 0.1, c[i].z * 0.3 - 0.2);
-        s.on.root.localToWorld(b);
-        b.y = this.position.y + 0.1;
-        s.on.root.worldToLocal(b);
-      } else if (!B.footAt?.(i, b)) continue;
-      if (!s.out && i === near)
-        a.y += (0.1 - a.y) * ease(Math.min(1, t / 0.16)); /* he may have been in the middle of a step: this foot comes down and carries him */
-      const o = r.footT[i],
-        arch = Math.sin(Math.PI * u);
-      o.lerpVectors(a, b, u);
-      if (i !== near) {
-        r.bend = Math.max(r.bend, 0.62 * arch);
-        /* chest down over the tank while the leg goes round */ o.y += Math.max(0, 1.02 - (a.y + b.y) / 2) * arch;
-        o.z -= (B.look === 'cargo' ? 0.05 : 0.62) * arch; /* a box stands behind that saddle: the knee goes over it */
-      } else o.y += 0.07 * arch;
-      s.on.root.localToWorld(o);
-      this.root.worldToLocal(o);
-      r.footW[i] = s.out ? 1 - ease(Math.max(0, (t - 0.8) / 0.2)) : 1;
-      const p = r.palms[i],
-        g = ease(Math.min(1, t / 0.45));
-      if (s.out) {
-        if (B.handAt?.(i, _d)) {
-          s.on.root.localToWorld(_d);
-          this.root.worldToLocal(p.p.copy(_d));
-          p.w = i === near ? 1 - ease(Math.min(1, t / 0.75)) : 1 - g;
-        } else p.w = 0;
-      } else p.w *= g;
-    }
   }
 
   // ---- damage and combat ----
@@ -801,7 +523,7 @@ export class Hero implements PlayerApi {
     this.g.emit('player:dead', {});
   }
   private receive(n: number, from: THREE.Vector3, heavy: boolean): 'hit' | 'block' | 'parry' | 'miss' {
-    if (this.state !== 'foot' || this.down > 0 || this.safe > 0 || this.vault) return 'miss';
+    if (this.state !== 'foot' || this.down > 0 || this.safe > 0 || this.over.vault) return 'miss';
     if (this.dodge > 0) return 'miss';
     const a = Math.abs(wrap(Math.atan2(from.x - this.p.x, from.z - this.p.z) - this.yaw));
     if (this.guarding && a < 1.3) {
@@ -883,7 +605,7 @@ export class Hero implements PlayerApi {
   }
   private fallYaw: number | null = null;
   private thud = 0;
-  private endAttack() {
+  endAttack() {
     if (this.atk) {
       this.atk = null;
       if (this.rig) this.rig.jolt.coil = 0;
@@ -930,7 +652,7 @@ export class Hero implements PlayerApi {
   /** `boot`: a kick at this man with the gun in his hands. */
   private attack(heavy: boolean, boot: FighterNpc | null = null) {
     const r = this.rig;
-    if (!r || this.load) return;
+    if (!r || this.reach.load) return;
     const B = boot ? Hero.close?.boot(r, boot) : null,
       third = this.combo === 2 && !heavy && !B,
       kick = !!B || (heavy && this.combo % 2 === 0);
@@ -1054,7 +776,7 @@ export class Hero implements PlayerApi {
   }
 
   // ---- a dodge is one long step: the near foot goes ahead, the other one follows ----
-  private hop: { foot: [THREE.Vector3, THREE.Vector3]; lead: number; down: boolean; y: number } | null = null;
+  hop: { foot: [THREE.Vector3, THREE.Vector3]; lead: number; down: boolean; y: number } | null = null;
   private hopOut = 0;
   private hopFrom() {
     const r = this.rig;
@@ -1114,11 +836,11 @@ export class Hero implements PlayerApi {
       !this.riding &&
       !this.boarding &&
       !this.busy &&
-      !this.load &&
-      !this.lift &&
-      !this.grab &&
-      !this.hang &&
-      !this.slide &&
+      !this.reach.load &&
+      !this.reach.lift &&
+      !this.reach.grab &&
+      !this.over.hang &&
+      !this.reach.slide &&
       !this.kneeling &&
       !this.roped &&
       this.down <= 0
@@ -1132,17 +854,22 @@ export class Hero implements PlayerApi {
   }
   /** Which way the chest looks while the feet go anywhere, for somebody who aims; null: he looks where he goes. */ aimYaw: number | null = null;
   /** he goes no faster than this, m/s */ limit = 1e9;
-  private walk(dt: number, tx: number, tz: number, yaw: number, half: number, round: number) {
-    const o = this.go;
-    if (this.tick !== o.at + 1) {
+  private walk(dt: number, tx: number, tz: number, yaw: number, half: number, round: number, braking = false) {
+    const o = this.go,
+      goes = this.tick === o.at + 1;
+    if (this.led && (!goes || !braking || !this.keeps(tx, tz))) this.unlead();
+    if (!goes) {
       o.x = this.mx;
       o.z = this.mz;
       o.ax = o.az = 0;
       o.w = this.yawV;
     }
     o.at = this.tick;
-    if (Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4) this.rig?.steps?.hurry();
+    const new_ = Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4;
+    if (new_) this.rig?.steps?.hurry();
     Object.assign(o, { tx, tz, yaw, half, round });
+    if (new_ && braking && !this.led) this.brakes(tx, tz);
+    if (this.led) return this.follow(dt);
     spring(o.x, o.ax, tx, half, dt, _o);
     o.x = _o[1];
     o.ax = _o[2];
@@ -1154,6 +881,63 @@ export class Hero implements PlayerApi {
     o.w = _o[1];
     this.mx = o.x;
     this.mz = o.z;
+    this.s = Math.hypot(o.x, o.z);
+  }
+  /** A recording leads his feet and his place: he brakes until he stands, or plants a foot and runs back. Where he was going when it began. */
+  private led: { x: number; z: number; /** how fast he came: the steps he brakes with sound like it */ v: number } | null = null;
+  private keeps(tx: number, tz: number) {
+    const L = this.led!,
+      v = Math.hypot(tx, tz);
+    return (
+      !!this.rig?.steps?.leads &&
+      this.ground &&
+      this.stuck < 0.3 &&
+      (Math.hypot(L.x, L.z) > 0.1 ? v > 0.1 && (L.x * tx + L.z * tz) / (v * Math.hypot(L.x, L.z)) > 0.9 : v < 0.1)
+    );
+  }
+  private unlead() {
+    this.led = null;
+    this.rig?.steps?.free();
+  }
+  /** The keys are let go in a run, or pressed for the way back: if a recording fits and the ground ahead is free and level, it leads. */
+  private brakes(tx: number, tz: number) {
+    const T = this.rig?.steps,
+      o = this.go,
+      v = Math.hypot(o.x, o.z),
+      to = Math.hypot(tx, tz);
+    if (!T || !this.ground || v < 2.5 || this.stuck > 0.1 || (to > 0.1 && (o.x * tx + o.z * tz) / (v * to) > -0.5)) return;
+    const S = this.rig!.bs * this.rig!.root.scale.y,
+      far = Steps.way(v) * 1.25 + 0.4,
+      P = this.g.physics,
+      d = _v.set(o.x / v, 0, o.z / v),
+      x = this.p.x + d.x * far,
+      z = this.p.z + d.z * far;
+    for (const y of [0.45, 1.1]) if (P.raycast(_w.set(this.p.x, this.p.y + y, this.p.z), d, far, SOLID | G.PROP | G.VEHICLE | G.NPC)) return;
+    const f = P.raycast(_w.set(x, this.p.y + 0.6, z), DOWN, 1.2, SOLID);
+    if (!f || Math.abs(f.point.y - this.p.y) > 0.12 * far) return;
+    if (T.brake(o.x / S, o.z / S, to > 0.1 ? Math.atan2(tx, tz) : null)) this.led = { x: tx, z: tz, v };
+  }
+  private follow(dt: number) {
+    const o = this.go,
+      S = this.rig!.bs * this.rig!.root.scale.y,
+      more = this.rig!.steps!.lead(dt, _o),
+      [x, z, yaw, w] = _o;
+    if (Math.hypot(this.led!.x, this.led!.z) > 0.1) {
+      this.yaw = yaw + wrap(this.yaw - yaw) * Math.exp(-dt / 0.06);
+      o.w = w;
+    } else {
+      turn(this.yaw, o.w, o.yaw, o.round, dt, _o);
+      this.yaw = _o[0];
+      o.w = _o[1];
+    }
+    o.ax = more ? (x * S - o.x) / dt : 0;
+    o.az = more ? (z * S - o.z) / dt : 0;
+    o.x = this.mx = x * S;
+    o.z = this.mz = z * S;
+    if (!more) {
+      if (Math.hypot(this.led!.x, this.led!.z) < 0.1) o.x = o.z = this.mx = this.mz = 0;
+      this.led = null;
+    }
     this.s = Math.hypot(o.x, o.z);
   }
   /** how long a stop takes, set when the keys are let go: from a walk 0.3 m, from a jog 0.9 m, from a sprint 2 m, so that the braking steps of the recordings fit */ private halt = 0;
@@ -1200,23 +984,19 @@ export class Hero implements PlayerApi {
     if (this.aboard || this.limp) {
       this.ground = true;
       this.vy = 0;
-      this.s = this.real = this.air = this.fallV = 0;
+      this.s = this.real = this.over.air = this.over.fallV = 0;
       this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z });
       return;
     }
     if (this.roped) {
       this.vy = -1;
-      this.s = this.real = this.air = 0;
+      this.s = this.real = this.over.air = 0;
       this.ground = true;
       this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z });
       return;
     }
     this.tick++;
-    this.track();
-    if (this.vault) {
-      this.stepVault(dt);
-      return;
-    }
+    if (this.over.fixed(dt)) return;
     const w = this.g.world;
     if (this.tick % 6 === 0) {
       this.wade = !(w.frozen && w.atLakes) && w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3;
@@ -1229,7 +1009,7 @@ export class Hero implements PlayerApi {
           ? (w.heightAt(this.p.x + sx, this.p.z + sz) - w.heightAt(this.p.x - sx, this.p.z - sz)) / (2 * e)
           : -(this.gn.x * sx + this.gn.z * sz) / (e * this.gn.y);
     }
-    const up = this.lift;
+    const up = this.reach.lift;
     const free = this.state === 'foot' && !this.boarding && !this.busy && this.stun <= 0 && this.down <= 0 && !up;
     const m = free ? this.wish.m : 0;
     let ts = m * this.gait;
@@ -1247,7 +1027,7 @@ export class Hero implements PlayerApi {
       this.s = v * 0.5;
     } else if (this.skid.on) {
       const K = this.skid;
-      if (!K.step(dt, this.slope, this.real) || this.air > 0.25) this.getOn();
+      if (!K.step(dt, this.slope, this.real) || this.over.air > 0.25) this.reach.getOn();
       this.mx = K.x * K.v;
       this.mz = K.z * K.v;
       this.s = K.v;
@@ -1310,6 +1090,7 @@ export class Hero implements PlayerApi {
             : ((this.halt = 0),
               top > this.jog ? 0.2 : (next.on ? 0.085 : 0.1) + 0.04 * Math.min(1, Math.max(0, (ts - 1.5) / 1.5))) /* a walk answers at once */,
         air ? 0.4 : 0.11 + 0.05 * Math.min(1, this.s / SPRINT),
+        !air && !(next.on && link.gun.eyes),
       );
     } else if (this.strafe) {
       // facing the opponent while the feet go anywhere
@@ -1349,15 +1130,7 @@ export class Hero implements PlayerApi {
     const kd = Math.exp(-(this.ground ? 6.5 : 1.5) * dt);
     this.kx *= kd;
     this.kz *= kd;
-    if (this.jumpT >= 0) {
-      this.jumpT -= dt;
-      if (this.jumpT < 0) {
-        this.vy = next.on ? Math.sqrt(2 * GRAV * PACE.jump) + GRAV * 0.5 * dt : 4.75;
-        this.ground = false;
-        this.air = 0.12;
-        this.fallV = 0;
-      }
-    }
+    this.over.leap(dt);
     this.vy = this.ground && this.vy <= 0 ? -2.2 : this.vy - GRAV * dt;
     if (this.vy > 0) this.kcc.disableSnapToGround();
     else this.kcc.enableSnapToGround(this.ground ? 0.34 : 0.06);
@@ -1461,15 +1234,15 @@ export class Hero implements PlayerApi {
     } else this.held = 0;
     const hit = this.kcc.computedGrounded() || this.held > 0.15 || (this.ground && block);
     if (this.vy > 0 && o.y < this.vy * dt * 0.4) this.vy = 0;
-    if (!this.ground) this.fallV = Math.max(this.fallV, Math.min(-this.vy, down));
+    if (!this.ground) this.over.fallV = Math.max(this.over.fallV, Math.min(-this.vy, down));
     if (hit && this.vy <= 0) {
-      if (!this.ground && this.air > 0.1) this.land(this.fallV);
+      if (!this.ground && this.over.air > 0.1) this.over.land(this.over.fallV);
       this.ground = true;
-      this.air = 0;
-      this.fallV = 0;
+      this.over.air = 0;
+      this.over.fallV = 0;
     } else {
-      this.air += dt;
-      if (this.air > 0.1) {
+      this.over.air += dt;
+      if (this.over.air > 0.1) {
         if (this.ground) this.vy = Math.max(this.vy, -2.2);
         this.ground = false;
       }
@@ -1564,185 +1337,6 @@ export class Hero implements PlayerApi {
       return;
     }
   }
-  /** Hands, feet or a knee on something, for whoever makes it heard. */
-  private touch(kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide', hard: number) {
-    if (next.on) this.g.emit('body:move', { kind, pos: this.position.clone(), surface: this.wade ? 'water' : this.surface(), hard: clamp(hard) });
-  }
-  private land(v: number) {
-    this.g.emit('player:land', { speed: v });
-    this.camera.own.land(v);
-    this.touch('land', (v - 1.5) / 7);
-    const r = this.rig;
-    this.knees.land(v);
-    if (v > 9.4) this.damage((v - 9.4) * 11);
-    if (this.state === 'dead') return;
-    if (v > 10.5) {
-      this.stun = 0;
-      this.down = 0;
-      this.knock(_w.copy(this.p).add(_d.set(Math.sin(this.yaw), 0, Math.cos(this.yaw))), 0.5);
-      this.camera.shake(0.8, 0.4);
-      return;
-    }
-    if (v > 6.6) {
-      this.stun = 0.38;
-      this.s *= 0.3;
-      r?.play('land', { fade: 0.05, speed: 1.15 });
-      this.camera.shake(0.4, 0.25);
-    } else if (this.s < 1) r?.play('land', { fade: 0.06, speed: 1.6, from: 0.05, fadeOut: 0.3 });
-    else r?.stop(false, 0.16);
-  }
-  /** Something in front of him that he can get over or onto. */
-  /** What he can climb or step over from p, looking that way, at the speed s. */
-  private wall(p: THREE.Vector3, yaw: number, s: number): Edge | null {
-    const P = this.g.physics;
-    const d = _d.set(Math.sin(yaw), 0, Math.cos(yaw));
-    const range = R + 0.45 + s * 0.17;
-    let h = null;
-    for (const y of [0.42, 0.8]) {
-      h = P.raycast(_v.set(p.x, p.y + y, p.z), d, range);
-      if (h && Math.abs(h.normal.y) < 0.5 && -(h.normal.x * d.x + h.normal.z * d.z) > 0.55) break;
-      h = null;
-    }
-    if (!h) return null;
-    // the top: looked for from just above a low wall first, so that a roof does not hide it; then as high as his hands reach
-    const hx = h.point.x,
-      hz = h.point.z;
-    const down = (k: number, y = 1.7) => P.raycast(_v.set(hx + d.x * k, p.y + y, hz + d.z * k), DOWN, y + 2.8);
-    let from = 1.7,
-      t = down(0.16);
-    if (!t || t.dist < 0.02 || from - t.dist > 1.15) {
-      from = REACH + 0.25;
-      t = down(0.16, from);
-      if (!t || t.dist < 0.2 || t.normal.y < 0.75) return null;
-    }
-    const ht = from - t.dist,
-      top = p.y + ht;
-    if (ht < 0.36 || ht > REACH || (from === 1.7 && t.dist < 0.02)) return null;
-    if (P.raycast(_v.set(p.x, top + 0.45, p.z), d, h.dist + 1.1)) return null;
-    if (P.raycast(_v.set(p.x, p.y + 1, p.z), _w.set(0, 1, 0), Math.max(1.25, ht + 0.7))) return null;
-    let thick = 0.16;
-    while (thick < 1) {
-      const q = down(thick + 0.1, from);
-      if (!q || p.y + from - q.dist < top - 0.2) break;
-      thick += 0.1;
-    }
-    const beyond = Math.max(1, thick + 0.5),
-      f = down(beyond, from),
-      fy = f ? p.y + from - f.dist : -1e9;
-    const over = ht <= 1.15 ? !!f && fy < top - 0.3 && fy > p.y - 1.6 : thick < 0.45;
-    const b = !over
-      ? new THREE.Vector3(hx + d.x * 0.42, top, hz + d.z * 0.42)
-      : ht <= 1.15
-        ? new THREE.Vector3(hx + d.x * beyond, fy, hz + d.z * beyond)
-        : new THREE.Vector3(hx + d.x * (thick + 0.36), Math.max(fy, top - 0.75), hz + d.z * (thick + 0.36));
-    if (
-      this.g.physics.world.intersectionWithShape(
-        { x: b.x, y: b.y + HH + R + 0.1, z: b.z },
-        { x: 0, y: 0, z: 0, w: 1 },
-        new RAPIER.Capsule(HH * 0.9, R * 0.85),
-        undefined,
-        groups(0xffff, SOLID),
-      )
-    )
-      return null;
-    return { from: p.clone(), to: b, dir: d.clone(), edge: new THREE.Vector3(hx, top, hz), top, thick, over, speed: s };
-  }
-  private tryVault() {
-    const yaw = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw,
-      e = this.wall(this.p, yaw, this.s);
-    if (!e) return false;
-    if (this.hang && this.rig) this.hang.free(this.rig);
-    this.endAttack();
-    this.vault = this.hang = new Climb(e);
-    this.touch(this.vault.high ? 'climb' : 'vault', this.vault.high ? 0.7 : 0.25 + 0.1 * this.s);
-    this.after = this.vault.high ? 0 : e.over ? Math.max(this.s > 1 ? 2 : 0, this.s * 0.9) : Math.min(this.s, 1.5);
-    this.yaw = yaw;
-    return true;
-  }
-  /** Four jumps at the same place, one soon after the other: perhaps he is shut in, in a yard without a gate or a gap between houses. Then he goes back to where he walked before. */
-  private vain = {
-    n: 0,
-    t: 0,
-    p: new THREE.Vector3(),
-    /** what the searches from here said: shut in, or a way out. One search alone sees a narrow passage or misses it, as its grid happens to lie. */ shut: 0,
-    open: 0,
-    again: false,
-  };
-  private shut: ShutIn | null = null;
-  private walked: THREE.Vector3[] = [];
-  /** the hand on a door */ private atDoor = new Push();
-  private inVain() {
-    const o = this.vain,
-      t = this.g.time;
-    if (t - o.t > 6 || o.p.distanceTo(this.p) > 5) {
-      o.n = o.shut = 0;
-      o.p.copy(this.p);
-    }
-    o.t = t;
-    if (++o.n < 4 || this.shut || o.again || !this.walked.length) return;
-    o.n = o.open = 0;
-    this.search();
-  }
-  private search() {
-    this.shut = new ShutIn(this.g.physics, this.p, (p, yaw) => this.wall(p, yaw, 0)?.to ?? null);
-  }
-  private track() {
-    const W = this.walked,
-      l = W[W.length - 1];
-    if (this.ground && this.tick % 15 === 0 && (!l || l.distanceTo(this.p) > 1.5)) {
-      W.push(this.p.clone());
-      if (W.length > 60) W.shift();
-    }
-    if (this.vain.again && this.ground && !this.vault) {
-      this.vain.again = false;
-      this.search();
-    }
-    const S = this.shut;
-    if (!S) return;
-    const r = S.step(25);
-    if (r === null) return;
-    this.shut = null;
-    if (!S.has(this.p, 2)) return;
-    const o = this.vain;
-    if (r) o.shut++;
-    else o.open++;
-    if (o.shut < 2) {
-      /* two of up to five searches must agree */ o.again = o.open < 4;
-      return;
-    }
-    if (!r) return;
-    o.shut = 0;
-    let b: THREE.Vector3 | null = null;
-    for (let i = W.length - 1; i >= 0 && !b; i--) if (!S.has(W[i], 2)) b = W[i];
-    if (!b) return;
-    const to = b.clone(),
-      ui = this.g.ui;
-    void ui.fade(1, 0.3).then(() => {
-      if (this.state === 'foot' && S.has(this.p, 2)) this.teleport(to.x, to.z, this.yaw, to.y);
-      return ui.fade(0, 0.4);
-    });
-  }
-  /** how fast he goes on after a wall, m/s */ private after = 0;
-  private stepVault(dt: number) {
-    const v = this.vault!;
-    v.t += dt / v.dur;
-    v.at(Math.min(1, v.t), this.p);
-    this.real = this.after;
-    this.body.setNextKinematicTranslation({ x: this.p.x, y: this.p.y + HH + R, z: this.p.z });
-    if (v.t < 1) return;
-    this.s = this.after;
-    this.vy = -1;
-    this.air = 0;
-    this.vault = null;
-    const f = this.g.physics.raycast(_w.set(this.p.x, this.p.y + 0.3, this.p.z), DOWN, 0.6, SOLID);
-    this.ground = !!f;
-    if (f) {
-      this.g.emit('player:land', { speed: 2.5 });
-      this.knees.land(v.e.over ? 2.6 : 1.2);
-      this.camera.own.land(v.e.over ? 2.6 : 1.2);
-      this.touch('land', v.e.over ? 0.2 : 0.05);
-    }
-  }
 
   // ---- per frame ----
   private cold = false;
@@ -1778,7 +1372,7 @@ export class Hero implements PlayerApi {
         this.state === 'foot' &&
         !this.locked &&
         !this.boarding &&
-        !this.grab &&
+        !this.reach.grab &&
         !this.kneeling &&
         (cam.mode === 'follow' || cam.mode === 'photo') &&
         g.ui.blocking !== true &&
@@ -1838,15 +1432,15 @@ export class Hero implements PlayerApi {
         this.wish.z = dz / d;
       }
       this.wish.m = d > 0.05 ? 1 : 0;
-      if (this.crouching && this.headroom()) this.crouching = false;
+      if (this.crouching && this.over.headroom()) this.crouching = false;
     } else this.resist = 0;
     // gait and stamina
     if (free) {
       if (inp.pressed('AltLeft') || inp.pressed('AltRight')) this.walking = !this.walking;
-      if (inp.pressed('KeyC') && !this.load) {
-        if (this.skid.on) this.getOn(true);
-        else if (this.sprinting && this.canSkid()) this.slideOff();
-        else this.crouching = !this.crouching || !this.headroom();
+      if (inp.pressed('KeyC') && !this.reach.load) {
+        if (this.skid.on) this.reach.getOn(true);
+        else if (this.sprinting && this.over.canSkid()) this.over.slideOff();
+        else this.crouching = !this.crouching || !this.over.headroom();
       }
     }
     const run =
@@ -1855,12 +1449,12 @@ export class Hero implements PlayerApi {
       inp.down('ShiftLeft') &&
       m > 0.4 &&
       !this.tired &&
-      !this.load &&
+      !this.reach.load &&
       !this.wade &&
       !this.skid.on &&
       (next.on ? !link.gun.still : !this.gun?.aim) &&
       !(this.faces && !(my > 0 && Math.abs(mx) <= my * 1.01));
-    if (run && this.crouching && this.headroom()) this.crouching = false;
+    if (run && this.crouching && this.over.headroom()) this.crouching = false;
     const sprint = run && this.s > 2 && !(this.strafe && !(next.on && this.gun));
     this.sprinting = sprint;
     if (sprint) {
@@ -1881,7 +1475,7 @@ export class Hero implements PlayerApi {
         ? next.on
           ? PACE.crouch
           : CROUCH
-        : this.load
+        : this.reach.load
           ? 1.45
           : run
             ? this.dash
@@ -1896,29 +1490,9 @@ export class Hero implements PlayerApi {
       this.crouching = false;
       this.gait = run ? this.mount.run : this.mount.walk;
     }
-    this.sitDown(dt, free, m);
+    this.reach.sitDown(dt, free, m);
     this.setHeight(this.crouching);
-    // jump and vault
-    this.jumpBuf -= dt;
-    if (free && !photo && inp.pressed('Space')) this.jumpBuf = 0.14;
-    if (this.mount) this.jumpBuf = 0;
-    if (this.jumpBuf > 0 && !this.vault && !this.busy && this.stun <= 0 && this.jumpT < 0 && this.dodge <= 0 && this.ground && !this.load) {
-      this.jumpBuf = 0;
-      this.inVain();
-      if (!this.tryVault() && !(this.crouching && !this.headroom())) {
-        this.skid.end(this.rig, null);
-        this.crouching = false;
-        this.endAttack();
-        this.jumpT = this.s > 2 || next.on ? 0.05 : 0.11;
-        this.knees.gather(this.s > 2 ? 1.1 : 2);
-        const js = this.rig?.lib.get('jump_start');
-        this.rig?.play('jump_start', { fade: 0.11, from: js ? js.dur * (this.s > 2 ? 0.55 : 0.4) : 0, hold: true, speed: 1.1 });
-        this.stamina = Math.max(0, this.stamina - 5);
-        this.rest = 0;
-      }
-    }
-    if (this.air > 0.32 && !this.vault && !this.busy && !this.rig?.playing('fall')) this.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 });
-    if (this.ground && this.jumpT < 0 && this.air === 0 && (this.rig?.playing('fall') || this.rig?.playing('jump_start'))) this.rig?.stop(false, 0.14);
+    this.over.jump(dt, free, photo);
     // fighting
     this.arms?.keys?.(free && !photo);
     this.fight(dt, free && !photo);
@@ -1939,48 +1513,8 @@ export class Hero implements PlayerApi {
       this.go.at = -9;
     }
   }
-  private headroom() {
-    return !this.g.physics.raycast(_v.set(this.p.x, this.p.y + 0.6, this.p.z), _w.set(0, 1, 0), 1.2);
-  }
   /** 0..1: crouched behind a low wall he comes up to shoot over it (combat/cover.ts). */ peek = 0;
   /** radians he leans out to the right, from the same */ lean = 0;
-  private canSkid() {
-    const c = this.rig?.lib.clips.has('slide_in');
-    return !!c && this.s > 4.3 && this.ground && !this.vault && !this.wade && !this.mount && !this.busy && this.dodge <= 0 && this.slope < 0.35 && this.stamina > 12;
-  }
-  private slideOff() {
-    this.endAttack();
-    this.stamina -= 10;
-    this.rest = 0;
-    this.crouching = true;
-    this.skid.go(this.rig!, this.mx / this.s, this.mz / this.s, this.s);
-    this.touch('slide', 0.7);
-    if (!next.on) this.g.audio.play('scuff', { pos: this.position, vol: 0.9 });
-  }
-  /** Out of the slide: on at a run when he is asked to, else he stays low. */
-  private getOn(up = this.g.input.down('ShiftLeft') && this.wish.m > 0.4) {
-    up &&= this.headroom();
-    this.crouching = !up;
-    this.skid.end(this.rig, up);
-  }
-  /** C held while he stands still: he sits down on the ground, and gets up for whatever comes next. */
-  private sitDown(dt: number, free: boolean, m: number) {
-    const I = this.g.input;
-    if (this.rests) {
-      if (this.state !== 'foot' || this.sitting !== 'sit_ground') this.rests = false;
-      else if (this.stun <= 0 && (Math.hypot(I.move.x, I.move.y) > 0.3 || I.pressed('KeyC') || I.pressed('Space') || I.mouse.rightHit || I.mouse.leftHit)) {
-        this.rests = this.crouching = false;
-        void this.play(null);
-      }
-      return;
-    }
-    const still = free && this.crouching && I.down('KeyC') && m < 0.05 && this.real < 0.3 && this.ground && !this.busy && !this.load && !I.mouse.right && I.use !== 'hands';
-    this.sitT = still ? this.sitT + dt : 0;
-    if (this.sitT < 0.55) return;
-    this.sitT = 0;
-    void this.play('sit_ground', { loop: true });
-    this.rests = true;
-  }
   private setHeight(low: boolean) {
     const h = low ? 0.3 : HH;
     if (h === this.hh) return;
@@ -1993,14 +1527,14 @@ export class Hero implements PlayerApi {
       this.lock = this.buf = null;
       this.hold = 0;
       this.stance = this.guarding = false;
-      this.strafe = this.gun.aim && on && !this.load;
+      this.strafe = this.gun.aim && on && !this.reach.load;
       if (
         on &&
         this.g.input.pressed('KeyQ') &&
         this.stun <= 0 &&
         this.down <= 0 &&
         this.ground &&
-        !this.vault &&
+        !this.over.vault &&
         this.dodge <= 0 &&
         this.wish.m > 0.3 &&
         !this.skid.on &&
@@ -2023,9 +1557,9 @@ export class Hero implements PlayerApi {
         this.stun <= 0 &&
         this.down <= 0 &&
         this.ground &&
-        !this.vault &&
+        !this.over.vault &&
         !this.busy &&
-        !this.load &&
+        !this.reach.load &&
         this.dodge <= 0
       ) {
         const t = this.pick(true, 2.2),
@@ -2042,11 +1576,12 @@ export class Hero implements PlayerApi {
       armed = inp.locked || inp.usingPad || this.g.q.has('qa');
     this.bufT -= dt;
     if (this.bufT < 0) this.buf = null;
-    const can = on && armed && !this.vault && this.stun <= 0 && this.down <= 0 && !this.busy && this.ground && this.dodge <= 0 && !this.load && !this.skid.on;
+    const can =
+      on && armed && !this.over.vault && this.stun <= 0 && this.down <= 0 && !this.busy && this.ground && this.dodge <= 0 && !this.reach.load && !this.skid.on;
     this.lock = this.pick(true, this.lock ? 7 : 5.5);
     if (m.left) this.hold += dt;
     else this.hold = 0;
-    const q = on && inp.down('KeyQ') && !this.load && !this.peaceful;
+    const q = on && inp.down('KeyQ') && !this.reach.load && !this.peaceful;
     if (this.peaceful) {
       this.hold = 0;
       this.lock = null;
@@ -2065,7 +1600,17 @@ export class Hero implements PlayerApi {
       this.buf = null;
       this.attack(b === 'heavy');
     }
-    if (on && !this.peaceful && inp.pressed('KeyQ') && !this.load && !this.skid.on && this.stun <= 0 && this.down <= 0 && this.ground && !this.vault) {
+    if (
+      on &&
+      !this.peaceful &&
+      inp.pressed('KeyQ') &&
+      !this.reach.load &&
+      !this.skid.on &&
+      this.stun <= 0 &&
+      this.down <= 0 &&
+      this.ground &&
+      !this.over.vault
+    ) {
       this.guardT = this.g.time;
       if (this.wish.m > 0.3 && this.dodge <= 0 && this.stamina > 8) {
         this.endAttack();
@@ -2078,13 +1623,13 @@ export class Hero implements PlayerApi {
       }
     }
     const g0 = this.guarding;
-    this.guarding = q && !this.atk && this.stun <= 0 && this.down <= 0 && !this.vault;
+    this.guarding = q && !this.atk && this.stun <= 0 && this.down <= 0 && !this.over.vault;
     if (this.guarding && !g0) {
       this.rig?.play('block', { upper: true, fade: 0.09 });
       this.stance = false;
     } else if (!this.guarding && g0) this.rig?.stop(true, 0.18);
     const near = !!this.lock && this.lock.position.distanceTo(this.p) < 5 && !(this.gait > this.jog);
-    this.strafe = (this.guarding || (near && !!this.lock)) && !this.load && !this.crouching;
+    this.strafe = (this.guarding || (near && !!this.lock)) && !this.reach.load && !this.crouching;
     const st = near && !this.guarding && !this.atk && !this.busy && this.stun <= 0 && this.ground && !this.crouching;
     if (st && !this.stance) {
       this.rig?.play('punch_l', { upper: true, from: 0, to: 0.02, speed: 0.01, hold: true, fade: 0.25 });
@@ -2100,24 +1645,24 @@ export class Hero implements PlayerApi {
     this.limp?.end();
     this.limp = null;
     const r = this.rig;
-    this.hang = null;
-    this.letGo = null;
+    this.over.hang = null;
+    this.reach.letGo = null;
     if (this.was) {
       this.guide = null;
       this.endAttack();
-      r?.stop(undefined, this.slide || this.board ? 0.25 : 0.05);
+      r?.stop(undefined, this.reach.slide || this.board ? 0.25 : 0.05);
       this.col.setEnabled(false);
-      this.vault = null;
+      this.over.vault = null;
       this.busy = false;
       this.stun = this.down = 0;
       this.crouching = false;
       this.guarding = false;
       this.stance = false;
-      if (this.load) this.carry(null);
+      if (this.reach.load) this.carry(null);
       const k = this.vehicle!.kind;
       if (!this.board) {
         r?.play((this.vehicle as unknown as { cabin?(): unknown }).cabin?.() || (k !== 'motorbike' && k !== 'zarang') ? 'drive' : 'ride', {
-          fade: this.slide ? this.slide.dur * 0.7 : 0.02,
+          fade: this.reach.slide ? this.reach.slide.dur * 0.7 : 0.02,
           loop: true,
         });
         const c = (this.vehicle as unknown as { cabin?(): Cabin | null }).cabin?.();
@@ -2132,14 +1677,14 @@ export class Hero implements PlayerApi {
         }
       }
       this.s = this.real = 0;
-      this.seat = this.vehicle!.root.getObjectByName('seat') ?? null;
+      this.reach.seat = this.vehicle!.root.getObjectByName('seat') ?? null;
     } else {
       this.col.setEnabled(true);
-      if (!this.board) r?.stop(undefined, this.slide ? this.slide.dur * 0.8 : 0.2);
+      if (!this.board) r?.stop(undefined, this.reach.slide ? this.reach.slide.dur * 0.8 : 0.2);
       if (r) {
         r.handW[0] = r.handW[1] = r.footW[0] = r.footW[1] = 0;
-        if (!this.slide?.was) r.palms[0].w = r.palms[1].w = 0;
-        r.bend = r.elbows = r.twist = this.reach = r.palms[0].miss = r.palms[1].miss = 0;
+        if (!this.reach.slide?.was) r.palms[0].w = r.palms[1].w = 0;
+        r.bend = r.elbows = r.twist = this.reach.reach = r.palms[0].miss = r.palms[1].miss = 0;
       }
       if (this.state === 'dead') {
         this.teleportSoft(_w.copy(this.position).add(_d.set(Math.cos(this.yaw) * 1.7, 0.3, -Math.sin(this.yaw) * 1.7)), this.yaw);
@@ -2147,68 +1692,7 @@ export class Hero implements PlayerApi {
       }
     }
   }
-  private seat: THREE.Object3D | null = null;
-  /** Puts the hips on the seat and the hands on the wheel. */
-  private sit(v: Vehicle, dt: number) {
-    const r = this.rig,
-      o = this.seat ?? v.root;
-    o.getWorldPosition(this.root.position);
-    v.root.getWorldQuaternion(this.root.quaternion);
-    if (!r) return;
-    const hip = r.local('Pelvis', _v);
-    const low = v.kind === 'motorbike' || v.kind === 'zarang' || v.kind === 'truck' ? 0 : Math.max(0, r.local('Head', _d).y - hip.y - 0.5);
-    /* tall people slide down so the head clears the roof */ const y = (hip.y > 0.05 ? hip.y : 0.5) + low,
-      B = v as unknown as Bike;
-    if (v.kind === 'motorbike') {
-      /* a foot on the ground: the hips slide off to that side */ const f = B.foot ?? 0;
-      this.root.position.add(_d.set(0.05 * f, -0.035 * f, 0).applyQuaternion(this.root.quaternion));
-    }
-    this.root.position.sub(_w.set(hip.x, y - 0.1 + (this.seat ? 0 : -0.55), hip.z).applyQuaternion(this.root.quaternion));
-    this.root.updateMatrixWorld();
-    const w = (v as unknown as { model?: { wheel?: { pos: THREE.Vector3; axis: THREE.Vector3 } | null } }).model?.wheel,
-      bike = v.kind === 'motorbike' || v.kind === 'zarang';
-    if (w && !bike)
-      (v as unknown as { hold(r: Rig, root: THREE.Object3D, dt: number): void }).hold(r, this.root, dt); /* hands on the wheel: vehicles/cabin.ts */
-    else {
-      r.handW[0] = r.handW[1] = 0;
-      if (bike) this.astride(v, B, r, dt);
-    }
-  }
-  /** Hands round the grips, feet on the pedals or pegs. */
-  private reach = 0;
   private lap = false;
-  private astride(v: Vehicle, B: Bike, r: Rig, dt: number) {
-    const push = B.look === 'bicycle';
-    const far = Math.max(r.palms[0].miss, r.palms[1].miss);
-    this.reach = Math.max(0, Math.min(0.35, this.reach + (far > 0.02 ? Math.min(2.5, far * 25) : -0.3) * dt));
-    /* full lock: he leans after the grip */ r.elbows = push ? 0.75 : 0.9;
-    r.twist = (B.steer ?? 0) * (push ? 0.7 : 0.4);
-    r.bend = (push ? 0.3 : 0.12) + this.reach;
-    for (let i = 0; i < 2; i++) {
-      const o = r.palms[i],
-        x = i ? -1 : 1;
-      if (B.handAt?.(i, _d)) {
-        v.root.localToWorld(_d);
-        this.root.worldToLocal(o.p.copy(_d));
-        if (push) {
-          o.f.set(x * 0.3, -0.5, 0.8);
-          o.n.set(-x * 0.55, -0.8, -0.3);
-        } else {
-          o.f.set(x * 0.12, -0.3, 0.94);
-          o.n.set(0, -0.95, -0.3);
-        }
-        B.barTurn?.(o.f);
-        B.barTurn?.(o.n);
-        o.f.normalize();
-        o.w = o.dir = o.grip = 1;
-      } else o.w = 0;
-      if (B.footAt?.(i, _d)) {
-        v.root.localToWorld(_d);
-        this.root.worldToLocal(r.footT[i].copy(_d));
-        r.footW[i] = 1;
-      } else if (!B.cabin?.()) r.footW[i] = 0;
-    }
-  }
   private teleportSoft(w: THREE.Vector3, yaw: number) {
     const y = this.g.physics.groundY(w.x, w.y + 1, w.z, 4) ?? this.g.world.floorAt(w.x, w.z, w.y);
     const cy = this.camera.yaw;
@@ -2229,7 +1713,7 @@ export class Hero implements PlayerApi {
       this.pp.copy(v.position);
       this.yaw = v.yaw;
       this.velocity.copy(velOf(v));
-      this.sit(v, dt);
+      this.reach.sit(v, dt);
     } else {
       if (this.root.parent !== g.scene) g.scene.add(this.root);
       this.root.position.copy(this.position);
@@ -2248,13 +1732,13 @@ export class Hero implements PlayerApi {
         this.root.quaternion.setFromEuler(_hang.set(-this.roped.lean, this.yaw, 0, 'YXZ'));
       }
     }
-    if (this.board && r && dt > 0) this.aboardStep(this.board, dt, r);
-    else if (this.slide) this.blend(this.slide, dt);
-    this.seenP.copy(this.root.position);
-    this.seenQ.copy(this.root.quaternion);
+    if (this.board && r && dt > 0) this.reach.aboardStep(this.board, dt, r);
+    else if (this.reach.slide) this.reach.blend(this.reach.slide, dt);
+    this.reach.seenP.copy(this.root.position);
+    this.reach.seenQ.copy(this.root.quaternion);
     if (next.on) this.tell(dt);
     if (r && dt > 0) this.animate(dt, r);
-    if (r && this.load && !this.lift) r.hold(this.load, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06);
+    if (r && this.reach.load && !this.reach.lift) r.hold(this.reach.load, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw;
     sb.speed = v ? v.speed : this.real;
     sb.crouch = this.low + 1.15 * ease(this.skid.low);
@@ -2293,7 +1777,7 @@ export class Hero implements PlayerApi {
   /** What the view has to know of him, before he is posed. */
   private tell(dt: number) {
     const o = this.camera.me,
-      v = this.vault,
+      v = this.over.vault,
       down = this.ground && !v;
     this.stood = down ? this.stood + dt : 0;
     /* the last bit of a fall, still in the picture, is no step down */ const on = down && this.stood > 0.04;
@@ -2305,21 +1789,12 @@ export class Hero implements PlayerApi {
     o.slide = this.skid.low;
     o.bow = this.rig?.kneel ?? 0;
     o.ground = on;
-    o.air = on ? 0 : this.air;
+    o.air = on ? 0 : this.over.air;
     o.climb = v ? clamp(v.t) : -1;
-    o.gone = this.state === 'dead' || this.down > 0 || !!this.limp || !!this.grab || !!this.roped;
+    o.aboard = !!this.aboard;
+    o.gone = this.state === 'dead' || this.down > 0 || !!this.limp || !!this.reach.grab || !!this.roped;
     const t = on ? null : this.g.physics.raycast(_v.set(o.pos.x, o.pos.y + 0.4, o.pos.z), DOWN, 8, SOLID);
     o.floor = t ? Math.min(o.pos.y, t.point.y) : on ? o.pos.y : o.pos.y - 8;
-  }
-  /** Crouched and still he goes down on one knee behind his wall, as the soldiers do; to aim or to go on he comes up. */
-  private stoop(dt: number, r: Rig, down: boolean) {
-    const on = next.on && down && this.ground && !this.vault && this.real < 0.3 && this.wish.m < 0.05 && this.stun <= 0 && this.ready && !this.mount,
-      was = this.bowT;
-    if (!on && !was) return;
-    this.bowT = clamp(was + (on ? dt / 0.42 : -dt / (this.wish.m > 0.05 ? 0.2 : 0.3)));
-    this.bow = ease(this.bowT);
-    r.kneel = this.bow;
-    if (on && was < 0.75 && this.bowT >= 0.75) this.touch('kneel', 0.3);
   }
   /** On a rope or a wall: something else moves him. `lean` is how far he lies back from his feet. */ roped: {
     p: THREE.Vector3;
@@ -2329,32 +1804,36 @@ export class Hero implements PlayerApi {
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
   pose: ((r: Rig, dt: number) => void) | null = null;
   posed: ((r: Rig) => void) | null = null;
-  /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: { /** what is in his hands */ now?: unknown; keys?(on: boolean): void; pose(r: Rig, dt: number): void; posed(r: Rig): void } | null =
-    null;
+  /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: {
+    /** what is in his hands */ now?: unknown;
+    keys?(on: boolean): void;
+    pose(r: Rig, dt: number): void;
+    posed(r: Rig): void;
+  } | null = null;
   private animate(dt: number, r: Rig) {
     const g = this.g,
       e = (k: number) => 1 - Math.exp(-k * dt);
-    const down = this.crouching && !(this.peek > 0.4 && this.headroom());
+    const down = this.crouching && !(this.peek > 0.4 && this.over.headroom());
     this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9);
     r.crouch = r.steps?.duck(down && !this.riding && !this.mount) && !this.mount ? 0 : this.low;
-    if (this.lift) r.carry = this.lift.held;
-    else r.carry += ((this.load ? 1 : 0) - r.carry) * e(9);
+    if (this.reach.lift) r.carry = this.reach.lift.held;
+    else r.carry += ((this.reach.load ? 1 : 0) - r.carry) * e(9);
     this.knees.step(dt);
     r.squat = this.riding || this.busy || this.skid.on ? 0 : this.knees.x + (r.crouch < this.low ? 0.13 * this.low : 0);
     {
-      this.stoop(dt, r, down);
+      this.reach.stoop(dt, r, down);
       const act =
         (this.busy && !(this.sitting && this.sinkT <= 0)) ||
         this.riseT > 0 ||
-        !!this.vault ||
-        !!this.hang ||
+        !!this.over.vault ||
+        !!this.over.hang ||
         !this.ground ||
-        !!this.lift ||
-        !!this.letGo ||
+        !!this.reach.lift ||
+        !!this.reach.letGo ||
         this.boarding ||
-        !!this.grab ||
+        !!this.reach.grab ||
         this.kneeling ||
-        !!this.slide ||
+        !!this.reach.slide ||
         this.stun > 0 ||
         this.down > 0 ||
         this.dodge > 0 ||
@@ -2365,7 +1844,7 @@ export class Hero implements PlayerApi {
     r.heading = (this.riding && !this.boarding) || this.mount || this.roped ? null : this.yaw;
     this.skid.show(dt, r);
     r.tilt += (this.lean - r.tilt) * e(30);
-    r.loose = !this.ground || this.busy || this.skid.on || this.dodge > 0 || !!this.hang || !!this.slide;
+    r.loose = !this.ground || this.busy || this.skid.on || this.dodge > 0 || !!this.over.hang || !!this.reach.slide;
     if (this.riding) {
       r.stance = 0;
       r.speed = 0;
@@ -2375,8 +1854,8 @@ export class Hero implements PlayerApi {
       r.roll *= 1 - e(8);
       r.pitch *= 1 - e(8);
     } else {
-      r.stance = !this.arms?.now || !this.ground || this.load ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
-      const v = this.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25;
+      r.stance = !this.arms?.now || !this.ground || this.reach.load ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
+      const v = this.over.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25;
       r.speed += (v - r.speed) * e(18);
       let ly = 0,
         back = false;
@@ -2397,14 +1876,22 @@ export class Hero implements PlayerApi {
         ((this.skid.on
           ? -Math.atan(this.slope) /* he lies along the ground */
           : this.strafe || this.atk
-          ? 0
-          : (r.carry > 0.5 ? -0.05 : 0) /* against the weight in his arms */ +
-            T * Math.max(-0.09, Math.min(0.1, acc * 0.022)) +
-            Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) -
+            ? 0
+            : (r.carry > 0.5 ? -0.05 : 0) /* against the weight in his arms */ +
+              T * Math.max(-0.09, Math.min(0.1, acc * 0.022)) +
+              Math.max(-0.03, Math.min(0.09, this.slope * 0.13)) * Math.min(1, this.real)) -
           r.pitch) *
         e(6);
       const seatish =
-        this.busy || this.skid.on || r.playing('fall') || r.playing('jump_start') || !!this.hang || !!this.slide || this.boarding || !!this.grab || r.kneel > 0.05;
+        this.busy ||
+        this.skid.on ||
+        r.playing('fall') ||
+        r.playing('jump_start') ||
+        !!this.over.hang ||
+        !!this.reach.slide ||
+        this.boarding ||
+        !!this.reach.grab ||
+        r.kneel > 0.05;
       const ik = this.ground && !seatish && !this.roped ? 1 - 0.35 * f : 0;
       r.ikOn += (ik - r.ikOn) * e(12);
       if (r.ikOn > 0.02) {
@@ -2438,37 +1925,21 @@ export class Hero implements PlayerApi {
       }
       const h = this.guide?.hand;
       if (h) {
-        this.gripOn = h;
-        this.gripI = this.guide!.side;
+        this.reach.gripOn = h;
+        this.reach.gripI = this.guide!.side;
       }
-      this.grip += ((h ? 1 : 0) - this.grip) * e(16);
-      if (this.grip > 0.03 && this.gripOn && !this.board) openDoor(this.gripOn, this.gripI ? -1 : 1, r, this.root, this.grip);
+      this.reach.grip += ((h ? 1 : 0) - this.reach.grip) * e(16);
+      if (this.reach.grip > 0.03 && this.reach.gripOn && !this.board) openDoor(this.reach.gripOn, this.reach.gripI ? -1 : 1, r, this.root, this.reach.grip);
       else {
-        if (this.gripOn) {
-          if (!this.board) r.palms[this.gripI].w = r.palms[this.gripI].dir = 0;
-          this.gripOn = null;
+        if (this.reach.gripOn) {
+          if (!this.board) r.palms[this.reach.gripI].w = r.palms[this.reach.gripI].dir = 0;
+          this.reach.gripOn = null;
         }
         this.fist(r);
       }
       r.fight += (((this.strafe && !this.gun) || this.atk || (this.stun > 0 && !!this.lock) ? 1 : 0) - r.fight) * e(9);
       this.hopStep(r, dt);
-      // coming down from a jump, both feet reach for the ground before it is there
-      let near = 0;
-      if (!this.ground && this.vy < 0 && this.s < 2 && !this.hang && !this.busy) {
-        const h = g.physics.raycast(_v.copy(this.root.position).setY(this.root.position.y + 0.3), DOWN, 1.1, SOLID);
-        if (h) near = 1 - Math.min(1, Math.max(0, (h.dist - 0.35) / 0.6));
-      }
-      this.feel += (near - this.feel) * e(near > this.feel ? 14 : 9);
-      if (this.feel > 0.01 && !this.hop && !this.hang) {
-        this.felt = true;
-        for (let i = 0; i < 2; i++) {
-          r.footT[i].set(i ? -0.1 : 0.1, r.lib.ankle * r.bs + 0.02, i ? -0.03 : 0.07);
-          r.footW[i] = this.feel;
-        }
-      } else if (this.felt) {
-        this.felt = false;
-        if (!this.hop && !this.hang) r.footW[0] = r.footW[1] = 0;
-      }
+      this.over.reachDown(dt, r);
     }
     // what he notices and feels: eyes and head, face, breath, hands that are free (actors/mind.ts)
     {
@@ -2492,26 +1963,26 @@ export class Hero implements PlayerApi {
       s.free =
         this.ready &&
         this.ground &&
-        !this.letGo &&
+        !this.reach.letGo &&
         (!this.pose || this.pose === this.daily) &&
-        this.grip < 0.03 &&
+        this.reach.grip < 0.03 &&
         this.dodge <= 0 &&
         !this.mount &&
         cam.mode !== 'photo';
-      s.strain = this.atk || this.vault || this.hang || this.lift ? 1 : 0;
+      s.strain = this.atk || this.over.vault || this.over.hang || this.reach.lift ? 1 : 0;
       s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08);
       s.voice = this.voice;
       m.step(dt, r, this.position, cam);
     }
     const cam = this.camera;
     if (this.kneeling) {
-      r.kneel = Math.max(0, Math.min(1, r.kneel + (this.knee && this.state === 'foot' ? dt : -dt) / 0.8));
-      if (this.kneeDone && r.kneel === (this.knee ? 1 : 0)) {
-        this.kneeDone();
-        this.kneeDone = null;
+      r.kneel = Math.max(0, Math.min(1, r.kneel + (this.reach.knee && this.state === 'foot' ? dt : -dt) / 0.8));
+      if (this.reach.kneeDone && r.kneel === (this.reach.knee ? 1 : 0)) {
+        this.reach.kneeDone();
+        this.reach.kneeDone = null;
       }
     }
-    if (this.grab) this.grabStep(dt, r);
+    if (this.reach.grab) this.reach.grabStep(dt, r);
     if (cam.mode === 'photo' && !r.playing('photo')) {
       r.play('photo', { upper: true });
     } else if (cam.mode !== 'photo' && r.playing('photo') && !this.busy) r.stop(true, 0.2);
@@ -2519,33 +1990,33 @@ export class Hero implements PlayerApi {
     if (next.on && !this.riding) this.camera.sight(dt);
     this.arms?.pose(r, dt);
     this.mind?.hands(r);
-    if (this.hang && !this.riding && !this.hang.pose(r, this.root, this.hang.t, dt)) this.hang = null;
-    const up = this.lift;
+    if (this.over.hang && !this.riding && !this.over.hang.pose(r, this.root, this.over.hang.t, dt)) this.over.hang = null;
+    const up = this.reach.lift;
     if (up) up.before(r, this.root, dt);
-    else if (this.letGo && (this.state !== 'foot' || this.load || !this.letGo.before(r, this.root, dt))) {
-      this.letGo = null;
+    else if (this.reach.letGo && (this.state !== 'foot' || this.reach.load || !this.reach.letGo.before(r, this.root, dt))) {
+      this.reach.letGo = null;
       r.palms[0].w = r.palms[1].w = 0;
     }
     if (!this.riding) {
       const at =
-        !up && !this.letGo && !this.load && !this.hang && !this.busy && this.ground && !this.atk
+        !up && !this.reach.letGo && !this.reach.load && !this.over.hang && !this.busy && this.ground && !this.atk
           ? ((g.world as unknown as { leaves?: { near(x: number, z: number): Leaf | null } }).leaves?.near(this.p.x, this.p.z) ?? null)
           : null;
-      this.atDoor.pose(r, this.root, at && Math.abs(at.hy - 1 - this.p.y) < 1 ? at : null, this.velocity.x, this.velocity.z, dt);
+      this.reach.atDoor.pose(r, this.root, at && Math.abs(at.hy - 1 - this.p.y) < 1 ? at : null, this.velocity.x, this.velocity.z, dt);
     }
     const B = this.board;
     if (B) {
-      const v = this.boardOn as unknown as { model?: { wheel?: unknown } };
+      const v = this.reach.boardOn as unknown as { model?: { wheel?: unknown } };
       B.pose(this.root, r, !!v.model?.wheel && (!B.out || B.t < B.dur * 0.5));
-      if (B.done) this.unboard();
+      if (B.done) this.reach.unboard();
     }
     r.update(dt);
     this.posed?.(r);
     this.arms?.posed(r);
     if (up) {
-      up.after(r, this.root, this.across ? 0 : 0.02, this.across ? 0.02 : 0.06);
+      up.after(r, this.root, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
       if (up.done) {
-        this.lift = null;
+        this.reach.lift = null;
         r.palms[0].w = r.palms[1].w = 0;
       }
     }

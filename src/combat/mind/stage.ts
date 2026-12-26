@@ -22,6 +22,7 @@ export interface Rules {
   flank: boolean;
   grenades: boolean;
   back: boolean;
+  /** One of the last may drop his gun and walk away. */ giveUp: boolean;
   /** 0..1: how much of a step can be heard there. */ quiet(p: { x: number; z: number }): number;
 }
 export const RULES: Rules = {
@@ -39,8 +40,12 @@ export const RULES: Rules = {
   flank: true,
   grenades: true,
   back: true,
+  giveUp: true,
   quiet: () => 1,
 };
+
+/** What he says: the old calls, and those only `combat:shout` knows. */
+export type Say = Cry | 'run' | 'hold' | 'search' | 'give_up';
 
 export interface Sign {
   kind: 'aim' | 'flank' | 'grenade' | 'hit';
@@ -65,6 +70,7 @@ export interface Stage {
   wall(a: V3, b: V3): boolean;
   camera(): { p: V3; d: V3 } | null;
   flying(): readonly Flying[];
+  /** An enemy says something; `to`: the place he means. */ tell(by: Soldier, say: Say, to?: V3): void;
   random(): number;
   /** Where one of ours is being helped up. */ guarded(): { x: number; z: number; r: number } | null;
   /** Whom the player shoots at. */ aimed: Fighter | null;

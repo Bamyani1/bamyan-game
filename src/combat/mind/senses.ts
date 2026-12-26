@@ -1,5 +1,7 @@
+import { next } from '../../core/next';
 import type { V3 } from '../../core/types';
 import type { Fighter, Soldier } from '../types';
+import { PACE, link } from '../view/link';
 import { V, flat, type Stage } from './stage';
 import { clamp, turn } from './ground';
 
@@ -16,10 +18,12 @@ export interface Trace {
 
 const eye = V(),
   to = V();
-/** Metres at which steps are heard: standing, crouching, walking, jogging, running. */
+/** Metres at which steps at this speed (m/s) are heard; the ring on the screen counts with the same. */
+export const carry = (v: number, low: boolean) => (v < 0.35 ? 0 : low ? (v <= 1.75 ? 2.6 : 3.2) : v <= 1.9 ? 6 : v <= 4.4 ? 12 : 21);
+/** How far this one is heard now. Over the sights the player sets his feet as if he walked. */
 export const steps = (f: Fighter) => {
   const v = Math.hypot(f.velocity.x, f.velocity.z);
-  return v < 0.35 ? 0 : f.crouching ? 2.6 : v < 1.9 ? 6 : v < 4.4 ? 12 : 21;
+  return carry(f.id === 'player' && !f.crouching && link.gun.ads > 0.5 ? Math.min(v, PACE.walk) : v, f.crouching);
 };
 
 /** Eyes and ears of one man. He sees in a cone, badly at its edge, in the dark and when the other one crouches; and he needs a moment to be sure. */
@@ -98,7 +102,8 @@ export class Senses {
       t.sure = Math.min(1, t.sure + dt / (secs * k));
       return;
     }
-    const r = steps(f) * this.w.rules.quiet(f.position);
+    /* who walks hears his own feet, not somebody who creeps behind him */ const own = next.on && f.crouching && this.s.moving ? 0.7 : 1,
+      r = steps(f) * own * this.w.rules.quiet(f.position);
     if (r > l) {
       t.sure = Math.max(t.sure, Math.min(0.9, t.sure + (1.2 - l / r) * 0.9 * dt));
       t.at.copy(f.position);

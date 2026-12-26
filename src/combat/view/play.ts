@@ -8,11 +8,15 @@ import { G as GROUP, SOLID } from '../../core/physics';
 import { SHADE } from '../../core/shade';
 import type { Game } from '../../core/types';
 import { Held, type Eye } from '../arm';
+import { gunModel } from '../models';
 import type { Own, Shooter } from '../shooter';
-import type { Struck } from '../types';
+import { sights } from '../sights';
+import type { GunId, Struck } from '../types';
+import { AK } from './ak';
 import { Arms } from './arms';
+import type { GunView } from './gun';
+import { KAKA } from './kaka';
 import { link } from './link';
-import { MOMENT } from './take';
 /** The gun of the new version (core/next.ts): when it is in his hands, when the view belongs in his eyes, shots, loading, and what the body does meanwhile for its shadow. */
 const V = () => new THREE.Vector3(),
   UP = new THREE.Vector3(0, 1, 0),
@@ -32,8 +36,10 @@ const FIRST = 0.55,
   LEAVE = 0.22,
   HUNG = 0.6,
   /** half the picture without a scope, for its × */ TAN = Math.tan(THREE.MathUtils.degToRad(29)),
-  /** m: a wall nearer than this pushes the gun down, over so many metres */ LONG = 0.92,
-  GIVE = 0.3;
+  /** over so many metres before a wall the gun goes out of the way */ GIVE = 0.3,
+  /** he begins to work the bolt so long after the shot */ RACK = 0.12;
+/** Guns that lie in his own arms; every other one is held by the arms of his body, seen out of his eyes. */
+const VIEWS: Partial<Record<GunId, GunView>> = { ak: AK, enfield: KAKA };
 /** Sounds of the test, and what is heard while there is none by that name. */
 const OLD: Record<string, string> = {
   own_ak_dry: 'gun_dry',
@@ -42,11 +48,23 @@ const OLD: Record<string, string> = {
   own_ak_bolt: 'bolt_back',
   own_ak_draw: 'gun_up',
   own_ak_away: 'gun_up',
+  own_kaka_dry: 'gun_dry',
+  own_kaka_bolt: 'bolt_back',
+  own_kaka_clip: 'clip_in',
+  own_kaka_draw: 'gun_up',
+  own_kaka_away: 'gun_up',
   own_hit: 'hit_tick',
   own_hit_last: 'hit_down',
 };
 export class Play {
-  /** his arms and the AK in them; every other gun is held by the arms of his own body, seen out of his eyes */ arms: Arms | null = null;
+  /** his arms with each gun that has a view of its own */ private kit: Partial<Record<GunId, Arms>> = {};
+  /** those with the gun in his hands, else those with the AK */ get arms(): Arms | null {
+    return this.armsOf(this.mine) ?? this.kit.ak ?? null;
+  }
+  /** This gun is seen, heard and loaded here, not by the arms of his body. */
+  owns(id: GunId) {
+    return !!this.kit[id];
+  }
   /** the gun he takes next time; the one he changes to */ private pick: Own | null = null;
   private to: Own | null = null;
   private eye: Eye = { p: V(), dir: V(), k: 0 };
@@ -69,6 +87,8 @@ export class Play {
   private inside: Own | null = null;
   private shades: THREE.Mesh[] = [];
   private flame = 0;
+  /** a shot is out, the bolt not worked yet */ private rack = false;
+  /** the arms were in the last picture */ private seen = false;
   private near = V();
   /** what the last shot did, for tests */ log: { t: number; at: THREE.Vector3 }[] = [];
   constructor(
@@ -82,15 +102,37 @@ export class Play {
   }
   /** Loads arms and gun and shows them to the chip once, under the loading screen. */
   private async ready() {
-    const m = (await this.g.assets.model('arms/demo_ak.glb')) as unknown as ConstructorParameters<typeof Arms>[1] | null;
-    if (!m) return [];
-    const a = (this.arms = new Arms(this.g, m));
-    this.g.engine.adopt(a.o);
-    for (const q of a.things) q.userData.early = true;
-    a.hang(false);
-    this.g.scene.add(a.o);
-    this.g.engine.placed.push(() => a.send());
-    return [a.o];
+    type Model = ConstructorParameters<typeof Arms>[1] | null;
+    const load = (n: string) => this.g.assets.model(n) as unknown as Promise<Model>,
+      ids = Object.keys(VIEWS) as GunId[],
+      [jan, ...models] = await Promise.all([load('arms/jan.glb'), ...ids.map((id) => load(VIEWS[id]!.model))]),
+      l = await this.lying();
+    if (!jan) return l;
+    models.forEach((m, i) => {
+      if (!m) return;
+      const a = new Arms(this.g, m, jan, VIEWS[ids[i]]!);
+      this.g.engine.adopt(a.o);
+      for (const q of a.things) q.userData.early = true;
+      a.hang(false);
+      this.g.scene.add(a.o);
+      this.g.engine.placed.push(() => a.send());
+      this.kit[ids[i]] = a;
+      l.push(a.o);
+    });
+    return l;
+  }
+  /** The guns missions give him, with and without their fine sights: else the first one stays unseen until its pictures are on the chip. */
+  private async lying() {
+    const l: THREE.Object3D[] = [];
+    for (const id of ['enfield', 'ak'] as GunId[])
+      for (const on of [true, false]) {
+        const m = await gunModel(this.g, id);
+        sights(id, m)?.show(on);
+        this.g.engine.adopt(m.o);
+        m.o.traverse((q) => (q.userData.early = true));
+        l.push(m.o);
+      }
+    return l;
   }
   private get P() {
     return this.g.player as unknown as Hero;
@@ -103,7 +145,7 @@ export class Play {
     return this.pick && l.includes(this.pick) ? this.pick : (l.find((w) => w.gun.id === 'ak') ?? l[0] ?? null);
   }
   private armsOf(w: Own | null) {
-    return w?.gun.id === 'ak' ? this.arms : null;
+    return (w && this.kit[w.gun.id]) ?? null;
   }
   say(n: string, vol = 1) {
     if (SOUNDS[n]) this.g.audio.play(n, { vol });
@@ -123,12 +165,11 @@ export class Play {
     s.now = s.next = this.pick = this.to = null;
     s.swap = 0;
     this.show(null);
-    this.hand = this.want = this.racked = this.began = this.sights = this.blown = false;
+    this.hand = this.want = this.racked = this.began = this.sights = this.blown = this.rack = false;
     this.t = 9;
     this.lost = this.drawn = this.due = this.more = this.flame = this.told = this.run = 0;
     this.s.war.fx.eye = null;
-    this.arms?.still();
-    this.arms?.hang(false);
+    this.lay();
     G.out = G.eyes = G.still = G.body = false;
     G.ads = 0;
     G.speed = 1;
@@ -171,9 +212,16 @@ export class Play {
     }
     this.pick = this.to;
     this.to = null;
-    this.hand = this.sights = false;
-    this.arms?.still();
+    this.hand = this.sights = this.racked = false;
+    this.lay();
     this.draw(true);
+  }
+  /** Nothing of it before his eyes. */
+  private lay() {
+    for (const a of Object.values(this.kit)) {
+      a.still();
+      a.hang(false);
+    }
   }
   /** Takes it into his hands or hangs it on his back. `quick`: he wants to shoot. */
   draw(on: boolean, quick = false) {
@@ -192,10 +240,10 @@ export class Play {
     if (!A) this.g.audio.play('gun_up', { pos: this.P.position, vol: 0.6 });
     else if (on) {
       this.racked ||= quick;
-      this.say(this.racked ? 'own_ak_raise' : 'own_ak_draw');
+      this.say(A.view.sound + (this.racked ? '_raise' : '_draw'));
     } else {
       A.play('away', 0.06);
-      this.say('own_ak_away');
+      this.say(A.view.sound + '_away');
     }
   }
   /** One picture, after the camera knows where he looks and before the body is posed. */
@@ -219,7 +267,6 @@ export class Play {
     this.lost = free ? 0 : this.lost + dt;
     if (!free) {
       if (C.climb) this.lost = Math.min(this.lost, 0.1);
-      if (P.vehicle || P.state !== 'foot') this.want = false;
       s.cancel();
       if (this.lost > 0.15) {
         this.hand = G.out = G.eyes = false;
@@ -250,7 +297,9 @@ export class Play {
     inp.use = 'gun';
     const q = w.gun,
       H = w.held,
-      up = this.hand && !this.to && this.t > FIRST;
+      /* while he works the bolt after the first draw his finger is not at the trigger */ racks =
+        !!A && A.take.clip === 'draw' && A.take.t < (A.view.free.draw ?? 0),
+      up = this.hand && !this.to && this.t > FIRST && !racks;
     G.body = !A;
     s.now = w;
     s.next = this.to;
@@ -278,7 +327,7 @@ export class Play {
     // sights
     const glass = !!q.aim.scope,
       sights = aim && !(s.loading > 0 && (A || !q.load.each)) && this.t > 0.3 && H.wall < 0.5;
-    if (sights && !this.sights && A) this.say('own_ak_raise', 0.7);
+    if (sights && !this.sights && A) this.say(A.view.sound + '_raise', 0.7);
     this.sights = sights;
     if (A) {
       const W = A.wish;
@@ -287,7 +336,7 @@ export class Play {
       W.crouch = P.crouching ? 1 : 0;
       W.wall = H.wall;
       W.side = s.cover.out;
-      this.clips(dt, w, own, throws);
+      this.clips(dt, w, A, own, throws);
       A.step(dt);
     }
     const k = soft(A ? A.k : H.s);
@@ -295,7 +344,7 @@ export class Play {
     s.e = C.into;
     G.ads = k;
     G.still = aim || press || s.hot > 0.65 || (s.loading > 0 && this.slow);
-    G.lens = A ? 48 : glass ? THREE.MathUtils.radToDeg(2 * Math.atan(TAN / q.aim.scope!)) : q.aim.fov + 5;
+    G.lens = A ? A.view.lens : glass ? THREE.MathUtils.radToDeg(2 * Math.atan(TAN / q.aim.scope!)) : q.aim.fov + 5;
     const wide = Math.tan((next.lens * Math.PI) / 360),
       zoom = Math.tan((G.lens * Math.PI) / 360) / wide;
     G.speed = 1 + (zoom * (g.settings.aim ?? 1) - 1) * k;
@@ -320,7 +369,7 @@ export class Play {
     this.body(r, dt, w, yaw, pitch, aim || s.hot > 0 || P.skid.low > 0.1, throws, dash);
     if (!A) H.sights = sights && (own || C.into > 0.35);
     s.spread(dt, q, Math.hypot(P.velocity.x, P.velocity.z), k);
-    if (A) this.trigger(dt, w, live && up, m.left);
+    if (A) this.trigger(dt, w, A, live && up, m.left);
     else this.pull(dt, w, live && up, m.left, m.leftHit);
     H.step(dt);
     H.place(r, dt);
@@ -363,9 +412,9 @@ export class Play {
     this.kick(1 / 60, null, 0, 0);
   }
   /** Which clip runs, and what it tells on its way. */
-  private clips(dt: number, w: Own, own: boolean, throws: boolean) {
-    const A = this.arms!,
-      T = A.take,
+  private clips(dt: number, w: Own, A: Arms, own: boolean, throws: boolean) {
+    const T = A.take,
+      v = A.view,
       s = this.s,
       C = link.cam,
       see = own || C.into > 0.3;
@@ -378,72 +427,73 @@ export class Play {
     }
     if (own && !this.began && this.hand) A.drop = 1;
     if (this.began) A.drop = clamp(A.drop + (this.hand && see && !throws && !C.climb ? -dt / 0.17 : own && this.hand && !throws ? 0 : dt / 0.16));
-    const at = T.t,
-      c = T.clip;
-    if (c === 'draw' && !this.told && at >= MOMENT.draw.bolt) {
-      this.told = 1;
-      this.say('own_ak_bolt');
+    if (this.rack && s.since >= RACK) {
+      this.rack = false;
+      if (this.hand && !s.loading) {
+        this.told = 0;
+        A.play('bolt', 0.05);
+      }
     }
-    if (s.loading && (c === 'load' || c === 'empty')) {
-      const M = MOMENT[c];
-      A.round = c === 'load' || at < M.out || at > M.full - 0.5;
-      if (this.told < 1 && at >= M.out) {
-        this.told = 1;
-        this.say('own_ak_out');
-      }
-      if (this.told < 2 && at >= M.full) {
-        this.told = 2;
-        this.say('own_ak_in');
-        const n = Math.min(w.gun.mag - w.rounds, w.spare);
-        w.rounds += n;
-        w.spare -= n;
-        w.held.open = false;
-      }
-      if (this.told < 3 && c === 'empty' && at >= MOMENT.empty.bolt) {
-        this.told = 3;
-        this.say('own_ak_bolt');
-      }
-      if (at >= M.free) s.loading = 0;
-    } else if (s.loading) s.loading = 0;
+    const at = T.t,
+      c = T.clip,
+      beats = v.beats[c];
+    while (beats && this.told < beats.length && at >= beats[this.told][0]) {
+      const [, sound, does] = beats[this.told++];
+      if (sound) this.say(sound.startsWith('bolt_') ? sound : `${v.sound}_${sound}`);
+      if (does === 'eject' && this.seen) this.shell(w, A);
+      if (does === 'fill' && s.loading) this.fill(w, v);
+    }
+    A.round = !(c === 'empty' && v.bare && at > v.bare[0] && at < v.bare[1]);
+    if (s.loading && ((c !== 'load' && c !== 'empty') || at >= (v.free[c] ?? 0))) s.loading = 0;
     const kicks = this.P.booting,
       a = (this.P as unknown as { atk: { t: number; hit: number } | null }).atk;
     if (kicks && !this.blown && a && a.hit - a.t < 0.13) {
       this.blown = true;
       A.play('blow', 0.06);
     } else if (!kicks) this.blown = false;
-    if (this.hand && T.over && c !== 'rest' && c !== 'idle') A.play('rest', 0.12);
+    if (this.hand && T.over && T.clip === c && c !== 'rest' && c !== 'idle') A.play('rest', 0.12);
   }
-  private reload(w: Own) {
+  /** One strip or a whole magazine goes in. */
+  private fill(w: Own, v: GunView) {
+    const n = Math.min(v.strip ?? w.gun.mag, w.gun.mag - w.rounds, w.spare);
+    w.rounds += n;
+    w.spare -= n;
+    w.held.open = false;
+  }
+  private reload(w: Own, A: Arms) {
     const s = this.s,
-      empty = !w.rounds;
-    if (s.loading || w.spare <= 0 || w.rounds >= w.gun.mag) return;
+      strip = A.view.strip,
+      room = w.gun.mag - w.rounds,
+      /* two strips, or an empty gun whose bolt must be pulled */ empty = strip ? Math.min(room, w.spare) > strip : !w.rounds;
+    if (s.loading || this.rack || (A.take.clip === 'bolt' && A.take.t < (A.view.free.bolt ?? 0)) || w.spare <= 0 || room <= 0) return;
     s.loading = 1;
     s.loads++;
     this.told = 0;
     this.slow = true;
     s.buffer = 0;
     w.held.stop();
-    w.held.work(empty ? 'empty' : 'load', empty ? 2.7 : 1.7);
-    this.arms?.play(empty ? 'empty' : 'load', 0.1);
+    const [a, b] = A.view.cut[empty ? 'empty' : 'load'];
+    w.held.work(empty ? 'empty' : 'load', (b - a) * 0.92);
+    A.play(empty ? 'empty' : 'load', 0.1);
   }
-  private trigger(dt: number, w: Own, can: boolean, left: boolean) {
+  private trigger(dt: number, w: Own, A: Arms, can: boolean, left: boolean) {
     const s = this.s,
       inp = this.g.input,
       press = s.buffer > 0;
     s.cool = Math.max(-dt, s.cool - dt);
     if (!can || s.loading) return;
-    if (inp.pressed('KeyR') || (!w.rounds && s.since > 0.3 && w.spare > 0)) return this.reload(w);
-    if (!(left || press) || this.P.booting) return;
+    if (inp.pressed('KeyR') || (!w.rounds && s.since > 0.3 && w.spare > 0)) return this.reload(w, A);
+    if (!(press || (left && w.gun.fire === 'auto')) || this.P.booting) return;
     if (!w.rounds) {
       if (press) {
         s.buffer = 0;
         s.dry = 0;
-        this.say('own_ak_dry');
+        this.say(A.view.sound + '_dry');
       }
       return;
     }
     s.hot = 0.9;
-    /* the barrel comes up from a sprint or from before a wall first */ if (s.cool > 1e-4 || (this.arms && (this.arms.run > 0.3 || w.held.wall > 0.75))) return;
+    /* the barrel comes up from a sprint or from before a wall first */ if (s.cool > 1e-4 || A.run > 0.3 || w.held.wall > 0.75) return;
     if (next.version === 'aim' && link.cam.into < 0.9 && w.held.k < 0.62) return;
     s.buffer = 0;
     this.due = 1;
@@ -580,7 +630,7 @@ export class Play {
     this.lastY = yaw;
     this.lastP = pitch;
     if (eyes) {
-      const l = A ? LONG : H.length,
+      const l = A ? A.view.long : H.length,
         n = g.physics.raycast(s.world, s.dir, l, SOLID | GROUP.VEHICLE);
       H.wall = n ? clamp((l - n.dist) / GIVE) : 0;
     } else {
@@ -598,7 +648,8 @@ export class Play {
       foot = c.mode === 'follow' && !this.P.vehicle,
       show = !!w && foot && !s.busy && !C.climb && C.into > 0.8 && (this.began || !this.hand) && (this.hand || this.t < LEAVE + 0.15);
     if (A) A.hang(show);
-    else this.arms?.hang(false);
+    for (const a of Object.values(this.kit)) if (a !== A) a.hang(false);
+    this.seen = show;
     this.g.engine.focus.near = A || !w || s.glass || w.gun.aim.scope ? 0 : C.into * soft(w.held.s);
     /* he is seen from outside until the view is about to enter his head */ const r = this.P.rig,
       inside = !A && !!w && foot && !s.busy && C.into > 0 && this.g.camera.position.distanceTo(_a.copy(c.own.eye).add(link.gun.lean)) < 0.5;
@@ -671,9 +722,9 @@ export class Play {
     s.war.flash(mouth, eyes && A ? A.dir(_b).clone() : d.clone(), q, s.war.me);
     fx.eye = null;
     this.flame = 0.06;
-    if (A && SOUNDS.own_ak) {
-      g.audio.play('own_ak', { rate: 0.985 + Math.random() * 0.03 });
-      if (w.rounds < 5) this.say('own_ak_low', 0.5 + (5 - w.rounds) * 0.1);
+    if (A && SOUNDS[A.view.sound]) {
+      g.audio.play(A.view.sound, { rate: 0.985 + Math.random() * 0.03 });
+      if (w.rounds < 5 && q.fire === 'auto') this.say(A.view.sound + '_low', 0.5 + (5 - w.rounds) * 0.1);
     } else {
       g.audio.play(q.sound, { pos: mouth, rate: 0.985 + Math.random() * 0.03 });
       if (w.rounds < 6 && w.rounds > 0 && q.mag > 9) g.audio.play('gun_dry', { pos: mouth, vol: 0.12 + (6 - w.rounds) * 0.05 });
@@ -681,11 +732,12 @@ export class Play {
     H.fire();
     H.open = !w.rounds && !!H.ways.slide;
     if (H.ways.work) {
-      if (w.rounds || q.fire === 'pump') H.work('work', q.gap * 0.96, (e) => e === 'shell' && s.shell(w));
+      if (w.rounds || q.fire === 'pump') H.work('work', q.gap * 0.96, (e) => e === 'shell' && !(eyes && A) && s.shell(w));
     } else if (eyes && A) this.shell(w, A);
     else if (q.id !== 'double') s.shell(w);
     A?.play('shot', 0.03);
     A?.shot(this.more);
+    this.rack = !!A?.view.cut.bolt;
     const K = q.kick,
       L = K.path,
       i = this.more,

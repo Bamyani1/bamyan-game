@@ -346,7 +346,8 @@ export function phone() {
   return m;
 }
 const _h = new THREE.Vector3(),
-  _r = new THREE.Vector3();
+  _r = new THREE.Vector3(),
+  /** the elbow of a hand at the mouth */ LOW = new THREE.Vector3(-0.42, -0.9, 0.05).normalize();
 const soft = (k: number) => k * k * (3 - 2 * k);
 type Posed = {
   root: THREE.Object3D;
@@ -401,6 +402,7 @@ export class Raise {
       p.f.set(0.6, -0.1, 0.75 - 0.4 * k).normalize();
       p.n.set(0.65, 0, -0.5).normalize();
       p.grip = 0.55;
+      p.elbow = LOW;
     } else {
       p.w = k;
       p.p.set(_h.x - 0.115, _h.y + 0.03, _h.z + 0.035);
@@ -427,7 +429,10 @@ export class Raise {
       if (w.pose === this.steer) {
         w.pose = w.posed = null;
         const r = (w as unknown as { rig: Rig | null }).rig;
-        if (r) r.palms[1].w = r.elbows = 0;
+        if (r) {
+          r.palms[1].w = r.elbows = 0;
+          r.palms[1].elbow = undefined;
+        }
       }
     } else if (w.act === this.steer) w.act = null;
   }

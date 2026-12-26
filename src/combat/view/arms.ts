@@ -3,27 +3,13 @@ import type { Game } from '../../core/types';
 import { next } from '../../core/next';
 import { Layer } from './layer';
 import { link, VIEW } from './link';
-import { Take, type Clip } from './take';
-/** His arms and the AK as he sees them himself. Model by bumstrum, CC BY (docs/credits/try_arms.json). */
+import type { Clip, GunView, Pose } from './gun';
+import { Take } from './take';
+/** His arms (jan.glb, docs/credits/part1_arms.json) and one gun as he sees them himself. */
 const V = () => new THREE.Vector3(),
   clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   soft = (x: number) => x * x * (3 - 2 * x),
   TAU = Math.PI * 2;
-/** One unit of the model in metres: its AK is 94.3 cm long. */
-const UNIT = 0.943 / 110.354;
-/** Places on the gun in the space of its part `base`: +z ahead, +x to his left. */
-const REAR = new THREE.Vector3(0, 14.69, 22.03),
-  FRONT = new THREE.Vector3(0, 14.64, 64.46),
-  MUZZLE = new THREE.Vector3(0, 8.92, 76),
-  EJECT = new THREE.Vector3(-1.9, 10.4, 17);
-/** A pose: the rear sight in the space of the camera (right, up, ahead; m), then muzzle up, muzzle to the left, tilt to the left, degrees. */
-type Pose = [x: number, y: number, z: number, up: number, left: number, tilt: number];
-const HIP: Pose = [0.1, -0.082, 0.36, 1, 2.5, -2],
-  SIGHTS: Pose = [0, 0, 0.27, 0, 0, 0],
-  CROUCH: Pose = [0.085, -0.092, 0.33, 0.5, 5, 7],
-  SPRINT: Pose = [0.11, -0.17, 0.33, 2, 48, 14],
-  LOAD: Pose = [0.09, -0.055, 0.37, 5, 7, 9],
-  WALL: Pose = [0.1, -0.12, 0.28, -25, 14, 6];
 /** The front post is made twice as wide: at this size of picture it would be a line of one pixel. */
 const post = (g: THREE.BufferGeometry) => {
   const p = g.attributes.position;
@@ -61,7 +47,17 @@ export class Arms {
   /** in the scene: what is drawn */ readonly o = new THREE.Group();
   /** beside it: the skeleton and the parts of the gun, near nought, so that far from the middle of the map nothing trembles */ private rig: THREE.Object3D;
   readonly take: Take;
-  readonly layer = new Layer();
+  readonly layer: Layer;
+  private rear = V();
+  private front = V();
+  private muzzle = V();
+  private eject = V();
+  /** forearms: wrist, how it stands at rest, the two joints that follow it */ private fore: {
+    wrist: THREE.Object3D;
+    rest: THREE.Quaternion;
+    a: THREE.Bone;
+    b: THREE.Bone;
+  }[] = [];
   private pairs: { from: THREE.Object3D; to: THREE.Mesh }[] = [];
   private skin: THREE.SkinnedMesh | null = null;
   private base: THREE.Object3D;
@@ -97,30 +93,31 @@ export class Arms {
   constructor(
     private g: Pick<Game, 'engine' | 'scene' | 'camera'>,
     model: { scene: THREE.Object3D; animations: THREE.AnimationClip[] },
+    jan: { scene: THREE.Object3D },
+    readonly view: GunView,
   ) {
     const rig = (this.rig = model.scene),
       dressed = new Set<THREE.Material>();
+    this.layer = new Layer(view);
+    this.rear.fromArray(view.rear);
+    this.front.fromArray(view.front);
+    this.muzzle.fromArray(view.muzzle);
+    this.eject.fromArray(view.eject);
     rig.updateMatrixWorld(true);
     this.base = rig.getObjectByName('base')!;
     this.bullet = rig.getObjectByName('bullet') ?? null;
     const meshes: THREE.Mesh[] = [];
     rig.traverse((q) => void ((q as THREE.Mesh).isMesh && meshes.push(q as THREE.Mesh)));
+    this.wear(jan.scene);
     for (const q of meshes) {
       const m = q.material as THREE.MeshStandardMaterial;
-      if (!dressed.has(m)) {
-        dressed.add(m);
-        this.layer.dress(m, (q as THREE.SkinnedMesh).isSkinnedMesh);
-      }
-      const s = q as THREE.SkinnedMesh;
-      if (s.isSkinnedMesh) {
-        s.removeFromParent();
-        s.bindMode = THREE.DetachedBindMode;
-        s.bindMatrix.identity();
-        s.bindMatrixInverse.identity();
-        this.skin = s;
-        this.show1(s);
-      } else {
-        if (q.parent?.name === 'base') {
+      if ((q as THREE.SkinnedMesh).isSkinnedMesh) q.removeFromParent();
+      else {
+        if (!dressed.has(m)) {
+          dressed.add(m);
+          this.layer.dress(m);
+        }
+        if (view.sound === 'own_ak' && q.parent?.name === 'base') {
           post(q.geometry);
           /* its steel is brighter than that of the other guns */ m.color.multiplyScalar(0.62);
         }
@@ -134,9 +131,54 @@ export class Arms {
     this.o.name = 'own_arms';
     this.o.visible = false;
     this.o.matrixAutoUpdate = false;
-    this.take = new Take(rig, model.animations[0]);
+    this.take = new Take(rig, model.animations[0], view);
     rig.updateMatrixWorld(true);
-    this.zero.copy(REAR).applyMatrix4(this.base.matrixWorld);
+    this.zero.copy(this.rear).applyMatrix4(this.base.matrixWorld);
+  }
+  /** Jan's arms on the skeleton of this gun: the joints have the same names and the same rest. */
+  private wear(jan: THREE.Object3D) {
+    let from: THREE.SkinnedMesh | null = null;
+    jan.traverse((q) => void ((q as THREE.SkinnedMesh).isSkinnedMesh && (from = q as THREE.SkinnedMesh)));
+    const j = from as THREE.SkinnedMesh | null;
+    if (!j) return;
+    const bones = j.skeleton.bones.map((b) => {
+      let o = this.rig.getObjectByName(b.name) as THREE.Bone | undefined;
+      if (!o) {
+        o = new THREE.Bone();
+        o.name = b.name;
+        o.position.copy(b.position);
+        this.rig.getObjectByName(b.parent!.name)!.add(o);
+      }
+      return o;
+    });
+    const m = (j.material as THREE.MeshStandardMaterial).clone(),
+      s = new THREE.SkinnedMesh(j.geometry, m);
+    this.layer.dress(m, true);
+    s.name = j.name;
+    s.bindMode = THREE.DetachedBindMode;
+    s.skeleton = new THREE.Skeleton(bones, j.skeleton.boneInverses);
+    this.skin = s;
+    this.show1(s);
+    for (const [w, t] of [
+      ['L_wrist_03', 'L_twist'],
+      ['R_wrist_026', 'R_twist'],
+    ])
+      this.fore.push({
+        wrist: this.rig.getObjectByName(w)!,
+        rest: jan.getObjectByName(w)!.quaternion.clone().invert(),
+        a: this.rig.getObjectByName(t + 1) as THREE.Bone,
+        b: this.rig.getObjectByName(t + 2) as THREE.Bone,
+      });
+  }
+  /** The skin of the forearm goes a third and two thirds of the way when the wrist turns about it. */
+  private twist() {
+    for (const { wrist, rest, a, b } of this.fore) {
+      const q = this.q.multiplyQuaternions(wrist.quaternion, rest),
+        t = 2 * Math.atan2(q.z, q.w),
+        turn = Math.atan2(Math.sin(t), Math.cos(t));
+      a.rotation.z = turn / 3;
+      b.rotation.z = (turn * 2) / 3;
+    }
   }
   private show1(m: THREE.Mesh) {
     m.frustumCulled = false;
@@ -151,7 +193,7 @@ export class Arms {
   }
   /** One shot. `more`: how many right before it. */
   shot(more: number) {
-    const f = more ? 0.72 : 1,
+    const f = (more ? 0.72 : 1) * this.view.kick,
       s = soft(this.k),
       side = (Math.random() * 2 - 1) * (1 - 0.5 * s);
     this.back.v += (1.05 - 0.2 * s) * f;
@@ -175,7 +217,7 @@ export class Arms {
       c = link.cam,
       go = (x: number, on: boolean, up: number, down: number) => clamp(x + (on ? dt / up : -dt / down));
     this.t += dt;
-    this.k = go(this.k, w.sights, 0.24, 0.2);
+    this.k = go(this.k, w.sights, this.view.up, this.view.up * 0.84);
     this.run = go(this.run, w.sprint, 0.2, 0.17);
     this.low += (w.crouch - this.low) * (1 - Math.exp(-10 * dt));
     this.wall += (w.wall - this.wall) * (1 - Math.exp(-13 * dt));
@@ -200,6 +242,8 @@ export class Arms {
       r = soft(this.run) * (1 - s),
       w = soft(clamp(this.wall)),
       P = this.pose,
+      { hip: HIP, crouch: CROUCH, sights: SIGHTS, load: LOAD, sprint: SPRINT, wall: WALL } = this.view.poses,
+      UNIT = this.view.unit,
       mix = (to: Pose, k: number) => {
         for (let i = 0; i < 6; i++) P[i] += (to[i] - P[i]) * k;
       };
@@ -257,7 +301,7 @@ export class Arms {
     const d = soft(clamp(this.drop));
     P[1] -= d * 0.2;
     P[3] -= d * 14;
-    const slope = Math.atan2(FRONT.y - REAR.y, FRONT.z - REAR.z);
+    const slope = Math.atan2(this.front.y - this.rear.y, this.front.z - this.rear.z);
     this.e.set((P[3] * Math.PI) / 180 - slope, (P[4] * Math.PI) / 180, (P[5] * Math.PI) / 180);
     /* from the model, whose front is +z, to the camera, which looks along -z */ this.own
       .makeRotationFromEuler(this.e)
@@ -272,6 +316,7 @@ export class Arms {
     const o = this.o,
       c = this.g.camera;
     o.visible = show;
+    this.twist();
     this.rig.updateMatrixWorld(true);
     this.place();
     c.updateMatrixWorld();
@@ -304,11 +349,11 @@ export class Arms {
   }
   /** The same in the world, where the world's lens shows it at the same spot of the picture. */
   mark(n: 'muzzle' | 'eject', out: THREE.Vector3) {
-    return this.layer.seen(this.local(n === 'muzzle' ? MUZZLE : EJECT, out)).applyMatrix4(this.cam);
+    return this.layer.seen(this.local(n === 'muzzle' ? this.muzzle : this.eject, out)).applyMatrix4(this.cam);
   }
   /** Where a place is in the picture, in pixels from its middle (right, down); rows: height of the picture. */
   pixel(n: 'rear' | 'front' | 'muzzle' | 'eject', rows: number): [number, number] {
-    const p = this.local({ rear: REAR, front: FRONT, muzzle: MUZZLE, eject: EJECT }[n], this.p),
+    const p = this.local(this[n], this.p),
       f = rows / 2 / Math.tan((VIEW.arms * Math.PI) / 360);
     return [(p.x / -p.z) * f, (-p.y / -p.z) * f];
   }
@@ -317,9 +362,9 @@ export class Arms {
     return this.o.children as THREE.Mesh[];
   }
   /** the way the barrel points as it is seen */ dir(out: THREE.Vector3) {
-    this.local(MUZZLE, out);
+    this.local(this.muzzle, out);
     this.layer.seen(out);
-    this.layer.seen(this.local(this.p.set(MUZZLE.x, MUZZLE.y, MUZZLE.z - 30), this.p));
+    this.layer.seen(this.local(this.p.copy(this.muzzle).setZ(this.muzzle.z - 30), this.p));
     return out.sub(this.p).normalize().transformDirection(this.cam);
   }
 }

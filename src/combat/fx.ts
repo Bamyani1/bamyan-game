@@ -171,6 +171,7 @@ const V = () => new THREE.Vector3(),
   _r = V(),
   _q = V(),
   _c = V(),
+  _o = V(),
   M = new THREE.Matrix4(),
   I = new THREE.Matrix4(),
   ray = new THREE.Raycaster(),
@@ -181,6 +182,8 @@ const BRICK: Kind = { ...K.stone, dust: [0.5, 0.31, 0.21], hole: [0.42, 0.2, 0.1
 const rnd = (a = 0, b = 1) => a + Math.random() * (b - a),
   pick = (n: number) => (Math.random() * n) | 0,
   smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+/** How fast a case comes back from a wall. */
+const BACK = 0.3;
 /** Two directions across n. */
 const across = (n: V3) => {
   _u.set(0, 1, 0);
@@ -468,15 +471,21 @@ export class Fx {
     return d < 0 ? this.g.world.heightAt(x, z) : y - d;
   }
 
+  private inside(x: number, y: number, z: number) {
+    return this.g.physics.far(x, y, z, (this.down ??= this.g.physics.aim(0, -1, 0)), 0.01) === 0;
+  }
   private way: ReturnType<Game['physics']['aim']> | null = null;
   /** How far it is free that way, at most `max`; 0 inside something solid. */
   private open(p: V3, x: number, y: number, z: number, max: number) {
-    const s = (this.way ??= this.g.physics.aim(1, 0, 0));
-    s.x = x;
-    s.y = y;
-    s.z = z;
-    const d = this.g.physics.far(p.x, p.y, p.z, s, max);
+    const d = this.g.physics.far(p.x, p.y, p.z, this.aimed(_o.set(x, y, z)), max);
     return d < 0 ? max : d;
+  }
+  private aimed(d: V3) {
+    const s = (this.way ??= this.g.physics.aim(1, 0, 0));
+    s.x = d.x;
+    s.y = d.y;
+    s.z = d.z;
+    return s;
   }
 
   // ---- the barrel ----
@@ -557,7 +566,7 @@ export class Fx {
     }
     _q.copy(at).addScaledVector(dir, 0.14);
     _q.y += 0.05;
-    this.lit(_q, 26 * big * (weak ? 0.6 : 1), 0.06, 8 + 4 * big);
+    this.lit(_q, 26 * big * (weak ? 0.6 : 1) * (own ? this.soft(_q, dir) : 1), 0.06, 8 + 4 * big);
     if (dist > 70) return;
     const sun = this.sunny(at),
       more = Math.min(1.5, smoke * big) * (own ? 0.7 - 0.45 * sight : 1);
@@ -635,21 +644,21 @@ export class Fx {
     this.smoulder = 0;
     this.hold(at, dir);
   }
-  /** 0..1 for a lamp close to a wall: its light falls with the distance to the power of 1.7, so the wall never gets more than from 1 m away. */
+  /** 0..1 for a lamp close to a wall: its light falls with the distance to the power of 1.7, so a wall beside him never gets more than from 1.6 m away. */
   private soft(p: V3, dir: V3) {
     across(dir);
-    let d = 1;
-    for (const [a, r, u] of [
-      [1, 0, 0],
-      [0, 1, 0],
-      [0, -1, 0],
-      [0.7, 0.7, 0],
-      [0.7, -0.7, 0],
-      [0, 0, 1],
-      [0, 0, -1],
+    let k = 1;
+    for (const [a, r, u, max] of [
+      [1, 0, 0, 1.6],
+      [0, 1, 0, 1.6],
+      [0, -1, 0, 1.6],
+      [0.7, 0.7, 0, 1.6],
+      [0.7, -0.7, 0, 1.6],
+      [0, 0, 1, 1],
+      [0, 0, -1, 1],
     ])
-      d = Math.min(d, this.open(p, dir.x * a + _r.x * r + _u.x * u, dir.y * a + _r.y * r + _u.y * u, dir.z * a + _r.z * r + _u.z * u, 1));
-    return Math.max(0.1, d) ** 1.7;
+      k = Math.min(k, this.open(p, dir.x * a + _r.x * r + _u.x * u, dir.y * a + _r.y * r + _u.y * u, dir.z * a + _r.z * r + _u.z * u, max) / max);
+    return Math.max(0.06, k) ** 1.7;
   }
   /** The view moved on: the flame goes along with the barrel, in this picture. */
   hold(at: V3, dir: V3) {
@@ -833,7 +842,8 @@ export class Fx {
     if (far > 80) return;
     const chips = Math.round(k.chips * few * lod * rnd(0.7, 1.3));
     for (let i = 0; i < chips; i++) {
-      const z = k.size * rnd(0.35, 1.25) ** 1.4,
+      /* the first few are crumbs that can be seen falling from across a street */ const crumb = i < 4 && k.long < 2 && !!k.mark && l.stuff !== 'glass',
+        z = k.size * (crumb ? rnd(0.4, 0.65) * (1 + Math.min(1.6, far / 9)) : rnd(0.35, 1.25) ** 1.4),
         o = this.born(CHIP, SMALL, at.x + n.x * 0.02, at.y + n.y * 0.02, at.z + n.z * 0.02, rnd(1.6, 4), z);
       spray(o, rnd(1.2, 5.5) * f, ground ? 0.5 : 0.85);
       p[o + VY] += ground ? 1 : 0.6;
@@ -855,7 +865,7 @@ export class Fx {
               : l.stuff === 'water'
                 ? [0.8, 0.85, 0.9]
                 : k.hole,
-        rnd(0.8, 1.25),
+        crumb ? rnd(0.5, 0.7) : rnd(0.8, 1.25),
       );
       if (l.stuff === 'water') p[o + LIFE] = 0.6;
     }
@@ -928,17 +938,29 @@ export class Fx {
       y = pane ? 0.75 + (q - 40) / 8 : 0.75 + ((q / 10) | 0) / 16;
     this.set(i, x, y, pane ? 0.125 : 0.0625, k.hole, dull, metal, deep, car);
   }
-  /** Does the surface go on for `s` to each side? Below the floor `y` nobody sees where the mark ends. */
-  private wide(at: V3, n: V3, s: number, y: number) {
+  /** Does the surface go on for `s` to every side? What stands out of it only hides the mark; where it falls back the mark would hang in the air. Below the floor `y` nobody sees where it ends. */
+  private wide(at: V3, n: V3, s: number, y = -1e5) {
     across(n);
-    const back = n.clone().negate(),
-      q = V();
-    return [_r.clone(), _r.clone().negate(), _u.clone(), _u.clone().negate()].every((d) => {
-      q.copy(at).addScaledVector(d, s).addScaledVector(n, 0.2);
+    const x = _r.clone(),
+      z = _u.clone(),
+      back = n.clone().negate(),
+      q = V(),
+      deep = 0.26 + 0.04 * s;
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      q.copy(at)
+        .addScaledVector(x, Math.cos(a) * s)
+        .addScaledVector(z, Math.sin(a) * s)
+        .addScaledVector(n, 0.2);
       q.y = Math.max(q.y, y + 0.05);
-      const h = this.g.physics.raycast(q, back, 0.4);
-      return !!h && Math.abs(h.dist - 0.2) < 0.03 && h.normal.dot(n) > 0.97;
-    });
+      if (this.g.physics.far(q.x, q.y, q.z, this.aimed(back), deep) < 0) return false;
+    }
+    return true;
+  }
+  /** A burn as wide as the place allows: smaller on something narrow or near an edge, none on a pole. */
+  private scorch(at: V3, n: V3, sizes: number[], y?: number) {
+    const size = sizes.find((k) => this.wide(at, n, k * 0.35, y));
+    if (size) this.burn(at, n, size);
   }
   private burn(at: V3, n: V3, size: number) {
     const i = HOLES + this.burnt;
@@ -964,21 +986,33 @@ export class Fx {
       far = this.open(q, vx / v, 0, vz / v, 6);
       if (far < 0.01) return;
     }
-    /* so slow that it lies still before the wall; it hops on for about half of its first way */ const drop = Math.max(0, q.y - this.floor(q.x, q.y, q.z)),
-      T = (vy + Math.sqrt(vy * vy + 19.6 * drop)) / 9.8,
-      slow = Math.min(1, Math.max(0, far - 0.06) / (v * T * 1.6 + 0.01)),
-      o = this.born(SHELL, CASE, q.x, q.y, q.z, rnd(14, 22), w),
+    const near = this.g.camera.position.distanceToSquared(q) < 225,
+      /* at the wall it turns back the way it came, which is free */ hit = Math.max(0, far - 0.04);
+    let under = this.floor(q.x, q.y, q.z);
+    for (let i = 0, last = under; near && i < 3; i++, last = under) {
+      /* where it comes down depends on how deep it falls, and the other way round */ const T =
+          (vy + Math.sqrt(vy * vy + 19.6 * Math.max(0, q.y - last))) / 9.8,
+        way = (v * T <= hit ? v * T : hit - (v * T - hit) * BACK) / v;
+      under = this.floor(q.x + vx * way, q.y, q.z + vz * way);
+      if (Math.abs(under - last) < 0.05) break;
+    }
+    const o = this.born(SHELL, CASE, q.x, q.y, q.z, rnd(14, 22), w),
       p = this.p;
-    p[o + VX] = vx * slow;
+    p[o + VX] = vx;
     p[o + VY] = vy;
-    p[o + VZ] = vz * slow;
+    p[o + VZ] = vz;
+    if (far < 6) {
+      p[o + NX] = -vx / v;
+      p[o + NX + 2] = -vz / v;
+      p[o + ND] = p[o + NX] * (q.x + (vx / v) * hit) + p[o + NX + 2] * (q.z + (vz / v) * hit);
+    }
     p[o + LONG] = l;
     p[o + F0] = p[o + F1] = c;
     p[o + LIFT] = -9.8;
     p[o + TURN] = rnd(0, 6.283);
     p[o + SPIN] = rnd(14, 30) * (Math.random() < 0.5 ? -1 : 1);
     p[o + REST] = rnd(0, 6.283);
-    p[o + FLOOR] = this.floor(q.x + vx * slow * T, q.y, q.z + vz * slow * T) + w;
+    p[o + FLOOR] = under + w;
     p[o + SUN] = this.sunny(q);
     this.dye(o, c === 2 ? [0.42, 0.05, 0.035] : [0.6, 0.37, 0.11]);
   }
@@ -1006,7 +1040,7 @@ export class Fx {
         d = 0.6;
       up.set(w.heightAt(at.x - d, at.z) - w.heightAt(at.x + d, at.z), 2 * d, w.heightAt(at.x, at.z - d) - w.heightAt(at.x, at.z + d)).normalize();
       if (up.y < 0.75 || Math.abs(w.heightAt(at.x, at.z) - y) > 0.2) up.set(0, 1, 0);
-      this.burn(foot, up, r * 0.62);
+      this.scorch(foot.clone(), up.clone(), [r * 0.62, r * 0.36, r * 0.2]);
     }
     for (const [x, z] of [
       [1, 0],
@@ -1016,8 +1050,7 @@ export class Fx {
     ]) {
       const h = this.g.physics.raycast(_q.copy(at).setY(at.y + 0.4), _d.set(x, 0, z), r * 0.3);
       if (!h || Math.abs(h.normal.y) > 0.3) continue;
-      /* a pole or a narrow wall gets a smaller one or none */ const size = [0.42, 0.24, 0.13].find((k) => this.wide(h.point, h.normal, r * k * 0.35, y));
-      if (size) this.burn(h.point, h.normal, r * size);
+      this.scorch(h.point, h.normal, [r * 0.42, r * 0.24, r * 0.13], y);
     }
     for (const [z, a, t] of [
       [0.62, 1, 0.07],
@@ -1227,11 +1260,26 @@ export class Fx {
         p[o + Y] += p[o + VY] * d;
         p[o + Z] += p[o + VZ] * d;
         p[o + TURN] += p[o + SPIN] * d;
+        if (mode === SHELL && p[o + X] * p[o + NX] + p[o + Z] * p[o + NX + 2] < p[o + ND]) {
+          p[o + VX] *= -BACK;
+          p[o + VZ] *= -BACK;
+          p[o + X] += p[o + VX] * d;
+          p[o + Z] += p[o + VZ] * d;
+          p[o + ND] = -1e4;
+        }
         if (mode === PUFF) p[o + SPIN] *= 1 - Math.min(1, d);
         if (mode !== PUFF && mode !== DASH && p[o + Y] < p[o + FLOOR] && p[o + VY] < 0) {
           p[o + Y] = p[o + FLOOR];
           const v = -p[o + VY],
             hop = mode === SHELL ? 0.38 : 0.28;
+          /* it came in from the side of something: back out of it */ if (mode === SHELL)
+            for (let j = 0; this.inside(p[o + X], p[o + Y] + 0.02, p[o + Z]); j++) {
+              p[o + X] -= p[o + VX] / 60;
+              p[o + Z] -= p[o + VZ] / 60;
+              if (j < 30) continue;
+              p[o + LIFE] = age;
+              break;
+            }
           p[o + VY] = v * hop;
           p[o + VX] *= 0.55;
           p[o + VZ] *= 0.55;
@@ -1241,8 +1289,11 @@ export class Fx {
             if (mode === SHELL) p[o + REST] = -1 - (((p[o + REST] % 6.283) + 6.283) % 6.283);
             else p[o + REST] = -1;
           } else if (mode === SHELL) {
-            /* the next hop may lead off a step or against one */ const t = p[o + VY] / 4.9,
-              y = this.floor(p[o + X] + p[o + VX] * t, p[o + Y] + 0.1, p[o + Z] + p[o + VZ] * t);
+            /* the next hop may lead off a step or against one */ let t = p[o + VY] / 4.9;
+            const to = -(p[o + VX] * p[o + NX] + p[o + VZ] * p[o + NX + 2]),
+              gap = p[o + X] * p[o + NX] + p[o + Z] * p[o + NX + 2] - p[o + ND];
+            if (to * t > gap) t = gap / to - (t - gap / to) * BACK;
+            const y = this.floor(p[o + X] + p[o + VX] * t, p[o + Y] + 0.1, p[o + Z] + p[o + VZ] * t);
             if (y > p[o + Y] + 0.09) p[o + VX] = p[o + VZ] = 0;
             else p[o + FLOOR] = y + p[o + S0];
           }
@@ -1381,7 +1432,7 @@ vec4 cell(float s,float f){ if(s<2.5){ float i=s*24.+f; return vec4(mod(i,12.),f
 void main(){ vec2 q=position.xy*2.; vec3 c=iP.xyz,o; float s=floor(iF.x/64.),f=iF.x-s*64.,z=iP.w,al=iC.a; vec3 e=c-cameraPosition; float D=length(e); e/=max(D,.001);
   if(dot(iQ.xyz,iQ.xyz)>1e-6){ vec3 x=normalize(iQ.xyz),y=cross(x,e); float l=length(y); y/=max(l,.001); if(s>6.5&&s<7.5){ bool far=iQ.w>.5; float w=uPx*D*(far?1.2:.75); if(w>z){ al*=max(z/w,far?.75:.35); z=w; } } if(s>3.5&&s<4.5) al*=smoothstep(.1,.55,l); if(s>5.5&&s<6.5&&f>37.5) { o=x*q.y*iQ.w-y*q.x*z; } else o=x*q.x*iQ.w+y*q.y*z; }
   else { float a=cos(iQ.w),b=sin(iQ.w); vec2 r=mat2(a,b,-b,a)*q; vec3 R=vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x),U=vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y); if(s>5.5&&s<6.5) z=max(z,uPx*D*.6); o=(R*r.x+U*r.y)*z; }
-  if(s<3.5) al*=smoothstep(z*.25,z*1.2+.15,D); /* not in the eye */ vW=c+o; vO=o/max(z,.001); vU=q; vC=vec4(iC.rgb,al); vF=iF; vN=iN; vK=s; vec2 u=vec2(q.x*.5+.5,.5-q.y*.5); float k=floor(f+.001); vec4 A=cell(s,k),B=cell(s,min(k+1.,s<2.5?23.:s<3.5?31.:k)); vT=vec4(A.xy+u*A.zw,B.xy+u*B.zw); vM=f-k;
+  if(s<3.5) al*=smoothstep(z*.25,z*1.2+.15,D)*mix(smoothstep(z*.7,z*2.,D),1.,smoothstep(.6,1.3,D)); /* not in the eye; within reach never more than a quarter of the picture */ vW=c+o; vO=o/max(z,.001); vU=q; vC=vec4(iC.rgb,al); vF=iF; vN=iN; vK=s; vec2 u=vec2(q.x*.5+.5,.5-q.y*.5); float k=floor(f+.001); vec4 A=cell(s,k),B=cell(s,min(k+1.,s<2.5?23.:s<3.5?31.:k)); vT=vec4(A.xy+u*A.zw,B.xy+u*B.zw); vM=f-k;
   vec3 h=lampAt-c; vL=lampC*.3183/(.12+dot(h,h)); h=bulbAt-c; vL+=bulbC*.3183/(.3+dot(h,h)); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
 const FRAG = /* glsl */ `uniform sampler2D sheet; uniform vec3 sun,amb,gSunDir,fogC; uniform float fogD; varying vec2 vU; varying vec4 vT,vC,vF,vN; varying vec3 vW,vO,vL; varying float vM,vK;
 vec3 hot(float h){ return h*h*vec3(15.,15.*mix(.2,.74,h),15.*mix(.015,.42,h*h)); }

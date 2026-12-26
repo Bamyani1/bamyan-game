@@ -1,14 +1,107 @@
 import { lamp } from '../../../kit';
 import type { Run } from '../../../run';
-import { Glow, TONES } from '../../glow';
+import * as THREE from 'three';
+import { SOLID } from '../../../../core/physics';
+import { Glow, glowSample, TONES } from '../../glow';
 import { flat, V } from '../../noise';
+import type { LoopHandle, V3, Vehicle } from '../../../../core/types';
 import { radio } from '../../props';
 import { LAMP as LIGHT } from './place';
-/** The light on the bridge comes to rest for some seconds on the near bank, away from the crossing beside it. */
-export const LAMP = { ...LIGHT, swing: -0.62, away: 7 };
-/** Beside the bridge: where he waits, and where he comes out on the other side. */
-export const UNDER = { x: -253, z: -109 },
-  OVER = { x: -243, z: -99 };
+/** The lamp stands on the deck, back from the parapet, so that the water beside the bridge lies in its shadow (`near` metres). It sweeps the shallows and the bank before the houses, then rests a while on the road (`away`): the moment to go, on both ways. */
+export const LAMP = { ...LIGHT, x: -262.8, z: -82.9, base: 1.98, reach: 62, near: 7.5, away: 5 };
+/** Round the houses to the corner at the main road, and behind the big house to the bank: a mark never stands behind a wall. */
+export const TO_NOOK = [
+    { x: -349, z: -184 },
+    { x: -341, z: -166.5 },
+    { x: -320.5, z: -162.5 },
+  ],
+  TO_BANK = [
+    { x: -274, z: -164.5 },
+    { x: -244, z: -160 },
+    { x: -226, z: -143 },
+    { x: -226.5, z: -135 },
+    { x: -229, z: -127.5 },
+  ];
+/** Under the bridge: in from the bank, the water beside the pillar, where he waits for the light, the dark corner behind the houses, and round the last one. */
+export const IN = { x: -269, z: -90 },
+  PILLAR = { x: -265.4, z: -87.6 },
+  LEAVE = { x: -259.6, z: -85.2 },
+  OVER = { x: -231, z: -105 },
+  ROUND = { x: -230, z: -113.4 };
+/** The two men: one end of the bridge, and the parapet above the water. `look`: where he looks when he stands there, `rest`: for how many seconds. */
+export const MEN: { x: number; z: number; look: { x: number; z: number }; rest: number }[][] = [
+  [
+    { x: -274.9, z: -88.9, look: { x: -270, z: -98 }, rest: 3.5 },
+    { x: -268.1, z: -86.7, look: { x: -250, z: -96 }, rest: 7 },
+  ],
+  [
+    { x: -249, z: -81, look: { x: -238, z: -72 }, rest: 4 },
+    { x: -260.8, z: -84.5, look: { x: -255, z: -104 }, rest: 5 },
+  ],
+];
+/** Has he the deck over his head? */
+export const under = (m: Run) => {
+  const p = m.g.player.position;
+  return Math.hypot(p.x + 266, p.z + 82) < 14 && m.g.world.floorAt(p.x, p.z) > p.y + 0.9;
+};
+/** What the bridge has below its deck: a pillar nobody walks through, and drops that fall from the edge into the water. */
+export class Below {
+  private glow: Glow;
+  private drops: { p: V3; t: number; every: number; fell: boolean }[] = [];
+  constructor(private m: Run) {
+    const g = m.g,
+      b = g.world.bridges.find((q) => flat(q, LAMP) < 12);
+    this.glow = new Glow(g);
+    g.scene.add(this.glow.mesh);
+    g.engine.adopt(this.glow.mesh);
+    m.after(() => {
+      this.glow.mesh.removeFromParent();
+      this.glow.mesh.geometry.dispose();
+    });
+    if (!b) return;
+    const wall = g.physics.staticBox(b.x, b.y - 2.4, b.z, b.w / 2 - 0.3, 1.3, 0.55, b.yaw);
+    m.after(() => g.physics.world.removeCollider(wall, true));
+    const s = Math.sin(b.yaw),
+      c = Math.cos(b.yaw);
+    for (const [x, z] of DRIPS)
+      this.drops.push({ p: V(b.x + c * x + s * z, b.y - 1.1, b.z - s * x + c * z), t: Math.abs(x * z) % 2, every: 1.7 + (Math.abs(x + z) % 1.9), fell: false });
+    m.each((dt) => this.update(dt), true);
+  }
+  private update(dt: number) {
+    const g = this.m.g,
+      l = this.glow,
+      near = flat(g.player.position, LAMP) < 22;
+    l.begin();
+    if (near)
+      for (const d of this.drops) {
+        d.t += dt;
+        if (d.t > d.every) {
+          d.t = 0;
+          d.fell = false;
+        }
+        const y = g.world.heightAt(d.p.x, d.p.z) + WATER,
+          fall = Math.sqrt((d.p.y - y) / 4.9);
+        if (d.t < fall) {
+          const h = d.p.y - 4.9 * d.t * d.t;
+          l.streak(V(d.p.x, h, d.p.z), V(d.p.x, h + 0.05 + d.t * 0.16, d.p.z), 0.005, TONES.beam, 0.35);
+        } else if (!d.fell) {
+          d.fell = true;
+          g.audio.play('step_water', { pos: V(d.p.x, y, d.p.z), vol: 0.16, rate: 1.9 + Math.random() * 0.5 });
+        }
+      }
+    l.end();
+  }
+}
+/** Metres of water over its bed there; and where it drips, from the middle of the bridge. */
+const WATER = 0.25,
+  DRIPS = [
+    [-7.3, 4.2],
+    [-7.6, 1.6],
+    [-6.7, -1.9],
+    [-7.7, -3.4],
+    [-5.9, 2.7],
+    [-7.2, -5.6],
+  ];
 /** The quarters of the valley, from the furthest to the nearest: middle, half the width and depth, how many lamps. */
 const QUARTERS: [number, number, number, number, number][] = [
   [140, -205, 120, 55, 50],
@@ -119,12 +212,84 @@ export class Valley {
     l.end();
   }
 }
+const COLS = 12,
+  ROWS = 5;
+/** Headlights on the walls of the houses: they run over them while a truck comes by. */
+export class Wash {
+  private mesh: THREE.Mesh;
+  private pos = new Float32Array(2 * (COLS + 1) * (ROWS + 1) * 3);
+  private col = new Float32Array(this.pos.length);
+  constructor(private m: Run) {
+    const g = m.g,
+      q = new THREE.BufferGeometry();
+    for (const [n, a] of [
+      ['position', this.pos],
+      ['color', this.col],
+    ] as const)
+      q.setAttribute(n, new THREE.BufferAttribute(a, 3).setUsage(THREE.DynamicDrawUsage));
+    q.setIndex([]);
+    this.mesh = new THREE.Mesh(q, glowSample().material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 19;
+    this.mesh.name = 'sangar-wash';
+    g.scene.add(this.mesh);
+    g.engine.adopt(this.mesh);
+    m.after(() => {
+      this.mesh.removeFromParent();
+      q.dispose();
+    }, true);
+  }
+  /** The two nearest that still come towards him. */
+  update(cars: Vehicle[]) {
+    const g = this.m.g,
+      P = g.player.position,
+      ix: number[] = [],
+      d = V(),
+      o = V(),
+      W = COLS + 1,
+      list = cars
+        .filter((c) => flat(c.position, P) < 75)
+        .sort((a, b) => flat(a.position, P) - flat(b.position, P))
+        .slice(0, 2);
+    list.forEach((c, n) => {
+      const v0 = n * W * (ROWS + 1),
+        far: number[] = [];
+      o.set(c.position.x + Math.sin(c.yaw) * 3.4, c.position.y + 0.9, c.position.z + Math.cos(c.yaw) * 3.4);
+      for (let j = 0; j <= ROWS; j++)
+        for (let i = 0; i <= COLS; i++) {
+          const u = (i / COLS) * 2 - 1,
+            v = j / ROWS,
+            a = c.yaw + u * 0.45,
+            e = -0.02 + v * 0.2,
+            k = (v0 + j * W + i) * 3;
+          d.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+          const h = g.physics.raycast(o, d, 55, SOLID),
+            wall = !!h && Math.abs(h.normal.y) < 0.6;
+          far.push(wall ? h.dist : -1);
+          if (wall) h.point.addScaledVector(h.normal, 0.03).toArray(this.pos, k);
+          const b = wall ? (0.5 * (1 - u * u) * (1 - v) ** 1.2) / (1 + h.dist / 22) : 0;
+          TONES.beam.forEach((t, q) => (this.col[k + q] = t * b));
+        }
+      for (let j = 0; j < ROWS; j++)
+        for (let i = 0; i < COLS; i++) {
+          const q = [j * W + i, j * W + i + 1, (j + 1) * W + i, (j + 1) * W + i + 1],
+            l = q.map((k) => far[k]);
+          if (Math.min(...l) < 0 || Math.max(...l) - Math.min(...l) > 3.5) continue;
+          ix.push(v0 + q[0], v0 + q[1], v0 + q[2], v0 + q[1], v0 + q[3], v0 + q[2]);
+        }
+    });
+    const q = this.mesh.geometry;
+    q.setIndex(ix);
+    q.attributes.position.needsUpdate = q.attributes.color.needsUpdate = true;
+    this.mesh.visible = ix.length > 0;
+  }
+}
 /** The small radio by the lamp plays until the voice comes. */
 export class YardRadio {
-  private el = new Audio();
+  private el: LoopHandle | null;
   constructor(
     private m: Run,
-    public p: ReturnType<typeof V>,
+    public p: V3,
   ) {
     const g = m.g,
       o = radio(),
@@ -137,20 +302,13 @@ export class YardRadio {
       g.engine.adopt(q);
       m.after(() => q.removeFromParent());
     }
-    this.el.src = g.assets.base + 'audio/dambura.m4a';
-    this.el.loop = true;
-    this.el.volume = 0;
-    void this.el.play().catch(() => {});
-    m.each(() => {
-      if (!this.el.paused) this.el.volume = Math.min(1, (0.5 * g.settings.master * g.settings.sfx) / (1 + g.player.position.distanceTo(p) * 0.25));
-    }, true);
-    m.on('game:pause', ({ on }) => (on || this.off ? this.el.pause() : void this.el.play().catch(() => {})));
+    this.el = g.audio.loop('radio_small', { pos: p });
     m.after(() => this.stop(false));
   }
-  private off = false;
+  /** It breaks off in the middle of a note. */
   stop(heard = true) {
-    this.off = true;
-    this.el.pause();
-    if (heard) this.m.g.audio.play('radio_off', { pos: this.p, vol: 1 });
+    this.el?.stop(0.01);
+    this.el = null;
+    if (heard) this.m.g.audio.play('radio_small_off', { pos: this.p, vol: 1 });
   }
 }
