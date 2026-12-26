@@ -8,9 +8,11 @@ import { num, type Pair } from '../../../../core/read';
 import type { V3 } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
+import { G, SOLID } from '../../../../core/physics';
 import { COUNT } from '../../words';
-import { facing, go, latif, Low, ready, type Cast } from './door_cast';
-import { FAR, from, holds, Title } from './door_place';
+import { sugar, teas } from './door_things';
+import { facing, off, go, latif, Low, ready, type Cast } from './door_cast';
+import { carries, FAR, from, holds, Title } from './door_place';
 import { AFTER, BACK, GOAL, LABEL, LATER, NEAR, STAND, STORE_SAY, type Goal } from './door_words';
 import { Both } from './door_talk';
 import { DOWN } from './place';
@@ -61,13 +63,7 @@ export const store: Step = {
       if (I.pressed('KeyC') || I.pressed('Space') || I.down('ShiftLeft') || done.open) stands(m);
     }, true);
     m.teach('stand', STAND, { when: () => t > KNEES && !!m.data.low, done: () => !m.data.low });
-    knocks(m, c, () => !done.open && !m.data.answered);
-    m.each(() => {
-      if (m.data.answered || !near(m, face, 2.1)) return;
-      m.data.answered = true;
-      g.ui.hush();
-      chat(m, STORE_SAY.me);
-    });
+    knocks(m, c, () => !done.open && !m.data.calls);
     m.stay({ x: -44, z: -165, y: P.position.y, yaw: 0 }, 30, NEAR, { secs: 1e9 });
     const next = () => {
       const k = (['glasses', 'key', 'open'] as const).find((q) => !done[q]);
@@ -109,6 +105,7 @@ export const store: Step = {
       if (!(await takes(m, 'take', lens, touch, c.lens))) return;
       c.lens.visible = false;
       done.glasses = true;
+      chat(m, STORE_SAY.lens);
     });
     use('key', foot, 1.7, LABEL.key, async () => {
       let k = 0;
@@ -140,6 +137,7 @@ export const store: Step = {
       /* he pulls himself up by the door */ if (m.data.low) {
         await m.wait(stands(m));
       }
+      await hesitates(m, c, face);
       let k = -1;
       const touch = () => {
         lock();
@@ -149,11 +147,19 @@ export const store: Step = {
       await m.wait(0.3);
       g.audio.play('door_wood_open', { pos: face });
       done.open = true;
+      s.in.emissiveIntensity = 0.55;
+      const p = from(d, 0.27, 0.27),
+        cups = V(p.x, s.y + 0.13, p.z);
+      teas(m, cups, d.yaw);
       void runs(m, l, c).catch(() => {});
       await m.until((dt) => {
         k = Math.min(1, k + dt / 0.35);
         s.leaf.rotation.y = -2.1 * k * k;
         return k === 1;
+      });
+      /* he is out; what he leaves behind still steams */ await m.until(() => flat(l.position, d) > 2.2);
+      await m.scene([{ secs: 2.6, cam: () => m.shot(() => cups, d.yaw, { az: 0.75, to: -0.1, d: 0.85, push: 0.12, h: 0.36, look: 0.09, fov: 34 }) }], {
+        stand: 0,
       });
     });
     next();
@@ -161,6 +167,60 @@ export const store: Step = {
     stands(m);
   },
 };
+/** The key is in his hand, and he can't turn it yet: he has to tell him. */
+async function hesitates(m: Run, c: Cast, face: V3) {
+  const g = m.g,
+    P = g.player as unknown as Hero,
+    d = c.store.at,
+    key = c.store.key,
+    home = key.parent,
+    was = key.position.clone(),
+    p = from(d, 0.95, 0.12),
+    a = V();
+  let t = 0;
+  m.each((dt) => void (t += dt), true);
+  g.ui.hush();
+  P.lies(on(m, p), facing(p, face));
+  key.visible = true;
+  P.root.add(key);
+  P.pose = (r: Rig) => {
+    const k = Math.min(1, t / 0.7),
+      q = r.palms[1];
+    r.local('Spine2', a);
+    q.w = k * k * (3 - 2 * k);
+    q.dir = 1;
+    q.p.set(-0.1, a.y - 0.14, a.z + 0.3);
+    q.f.set(0.35, 0.2, 0.9).normalize();
+    q.n.set(0.35, 0.8, -0.45).normalize();
+    q.grip = 0.4;
+    r.lookYaw = 0;
+    /* down to the key, and up to the door when he answers */ r.lookPitch = m.data.answered ? -0.05 : -0.6 * q.w;
+    r.palm(1, a);
+    key.position.copy(a).add(a.set(0.02, 0.022, 0.03));
+  };
+  const side = [1.15, -1.15, 0.8, -0.8, 1.5, -1.5].find(
+    (e) => !g.physics.raycast(V(p.x, c.store.y + 1.4, p.z), V(Math.sin(P.yaw + e), 0, Math.cos(P.yaw + e)), 1.5, SOLID | G.VEHICLE | G.PROP),
+  );
+  try {
+    await m.scene(
+      [
+        { secs: 1, cam: () => m.shot(() => P.position, P.yaw, { az: side ?? 1.15, d: 1.25, h: 1.45, look: 1.35, fov: 38, push: 0.2, dur: 9 }) },
+        say(STORE_SAY.call, { do: () => (m.data.calls = true) }),
+        { quiet: 2.8, do: () => mood(P, 'ashamed', 0.8) },
+        say(STORE_SAY.me, { do: () => (m.data.answered = true) }),
+      ],
+      { stand: 0 },
+    );
+  } finally {
+    m.data.calls = m.data.answered = true;
+    P.pose = null;
+    if (P.rig) P.rig.palms[1].w = 0;
+    mood(P, 'calm', 0);
+    key.visible = false;
+    home?.add(key);
+    key.position.copy(was);
+  }
+}
 const stands = (m: Run) => {
   const low = m.data.low as Low | undefined;
   m.data.low = null;
@@ -194,6 +254,7 @@ function knocks(m: Run, c: Cast, on: () => boolean) {
 async function runs(m: Run, l: Person, c: Cast) {
   const d = c.store.at;
   m.data.runs = true;
+  sugar(m, l);
   soon(m, 4.4, () => chat(m, STORE_SAY.shout));
   /* a moment in the doorway, face to face */ const cam = m.g.player.camera;
   let t = 0;
@@ -221,10 +282,11 @@ export const fire: Step = {
     const c = ready(m, true);
     c.lens.visible = false;
     c.store.leaf.rotation.y = -2.1;
-    latif(m, { ...FAR, yaw: 3 });
+    sugar(m, latif(m, { ...FAR, yaw: 3 }));
   },
   enter: async (m) => {
     about(m, null);
+    m.data.sits = false;
     const g = m.g,
       P = g.player as unknown as Hero,
       l = mate(m)!,
@@ -245,16 +307,22 @@ export const fire: Step = {
     /* no longer in one hand, as the grasp left them: both hands turn them */ l.held = null;
     o.matrixAutoUpdate = true;
     l.root.add(o);
+    const bag = m.data.sugar as THREE.Object3D;
     let t = 0;
-    l.act = (r: Rig, dt: number) => holds(r, o, (t += dt), 0.9);
+    l.act = (r: Rig, dt: number) => {
+      holds(r, o, (t += dt), 0.5);
+      carries(r, bag, 0, 0);
+    };
     mood(l, 'grief', 1);
     await m.wait(1);
     l.faceTo(null);
-    const two = new Both(m, l, o);
+    const two = new Both(m, l, o, bag);
     goal(m, GOAL.back);
     m.mark('goal', () => l.position, 'objective', LABEL.mate);
     await back(m, l);
-    two.stands = true;
+    void l.play('sit_ground', { loop: true });
+    two.sits = m.data.sits = true;
+    await m.wait(0.9);
     await m.until(() => near(m, l.position, 2.8));
     g.ui.unmark('goal');
     m.did();
@@ -282,7 +350,7 @@ async function back(m: Run, l: Person) {
   let off = 0;
   m.each((dt) => {
     off = flat(l.position, HIS) > 0.45 && flat(P.position, HIS) > 0.8 ? off + dt : 0;
-    if (off < 0.8 || l.brain) return;
+    if (off < 0.8 || l.brain || m.data.sits) return;
     off = 0;
     void go(m, l, [HIS], 1).catch(() => {});
   });
@@ -308,70 +376,107 @@ function past(m: Run, l: Person) {
     P.camera.yaw += wrap(to + side * by - P.camera.yaw) * (1 - Math.exp(-3 * dt));
   });
 }
-/** For the last picture they stand at the wall, Jan on the side he was on. */
+/** For the last picture they sit side by side at the wall, Jan on the side he was on. */
 function beside(m: Run, l: Person) {
   const P = m.g.player as unknown as Hero,
     { x, z } = HIS,
     [n, c] = [Math.sin(HIS.yaw), Math.cos(HIS.yaw)],
     s = (P.position.x - x) * -c + (P.position.z - z) * n < 0 ? -1 : 1,
-    p = { x: x + n * 0.1 - c * s, z: z + c * 0.1 + n * s };
+    p = { x: x + n * 0.05 - c * s * 0.95, z: z + c * 0.05 + n * s * 0.95 };
   l.brain = null;
   l.ts = 0;
   l.position.copy(on(m, HIS));
+  l.faceTo(from(HIS, 4, 0) as unknown as V3);
   P.crouching = false;
-  P.lies(on(m, p), facing(p, HIS));
+  P.lies(on(m, p), HIS.yaw);
+  void P.play('sit_ground', { loop: true });
+  m.after(() => P.play(null));
 }
 async function talk(m: Run, l: Person, title: Title, two: Both) {
   const g = m.g,
     P = g.player as unknown as Hero,
     /* from the lane, the wall behind them: both faces in the light of the fire */ both = () => {
       const mid = P.position.clone().add(l.position).multiplyScalar(0.5);
-      return m.shot(() => mid, HIS.yaw, { az: 0, d: 2.5, h: 1.5, look: 1.38, fov: 34, push: 0.15, dur: 6 });
+      return m.shot(() => mid, HIS.yaw, { az: 0, d: 2.35, h: 0.95, look: 0.78, fov: 34, push: 0.25, dur: 16 });
+    },
+    /* past whoever stands before him */ his = () => {
+      const p = l.position,
+        side = [0.45, -0.45, 0.85, -0.85].find((e) => {
+          const c = { x: p.x + Math.sin(l.yaw + e) * 1.5, z: p.z + Math.cos(l.yaw + e) * 1.5 };
+          return off(P.position, p, c) > 0.45;
+        });
+      return m.shot(() => p, l.yaw, { az: side ?? 1.1, d: 1.5, h: 0.92, look: 0.72, fov: 36, push: 0.2, dur: 7 });
+    },
+    /* when he walks off, the next line waits for him */ live = async (...l1: Parameters<Run['scene']>[0]) => {
+      for (const b of l1) {
+        await m.until(() => near(m, l.position, 5));
+        await m.scene([b]);
+      }
     };
-  const live = [
-    say(AFTER.locked, { live: true, do: () => two.say('locked') }),
-    { live: true, quiet: 1.6, do: () => two.say('still') },
+  await live(say(AFTER.locked, { live: true, do: () => two.say('locked') }));
+  await m.scene(
+    [
+      {
+        secs: 6.4,
+        cam: his,
+        do: () => {
+          two.say('sugar');
+          soon(m, 2.4, () => mood(l, 'grief', 1));
+        },
+      },
+    ],
+    { stand: 0 },
+  );
+  await live(
+    { live: true, quiet: 1.2, do: () => two.say('still') },
     say(AFTER.who, { live: true, do: () => two.say('who') }),
-    {
+    { live: true, quiet: 2.2, do: () => mood(P, 'ashamed', 1) },
+    say(AFTER.dark, {
       live: true,
-      quiet: 2.2,
       do: () => {
-        mood(P, 'ashamed', 1);
+        mood(l, 'closed', 0.7);
         two.say('dark');
       },
-    },
-    say(AFTER.dark, { live: true }),
-    { live: true, quiet: 1, do: () => two.say('still') },
+    }),
+    { live: true, quiet: 2.8 },
     say(AFTER.see, { live: true, do: () => two.say('see') }),
-  ];
-  /* when he walks off, the next line waits for him */ for (const b of live) {
-    await m.until(() => near(m, l.position, 5));
-    await m.scene([b]);
-  }
+  );
   await m.until(() => near(m, l.position, 3.4) && P.state === 'foot');
   await m.scene([
-    say(AFTER.bring, {
+    {
+      secs: 1.6,
       cam: both,
       do: () => {
         beside(m, l);
         mood(P, 'closed', 1);
-        two.say('bring');
+      },
+    },
+    say(AFTER.bring, { do: () => two.say('bring') }),
+    { quiet: 0.8 },
+    say(AFTER.many, {
+      do: () => {
+        mood(l, 'cold_anger', 0.7);
+        two.say('many');
       },
     }),
-    { secs: 1.6 },
+    say(AFTER.none, { do: () => two.say('none') }),
+    { quiet: 0.7 },
+    say(AFTER.start, { do: () => two.say('start') }),
+    { secs: 1.4 },
     {
-      secs: 7.5,
+      secs: 8.6,
       cam: {
         from: [-90, g.world.heightAt(-90, -120) + 34, -110],
         to: [-86, g.world.heightAt(-90, -120) + 41, -104],
         look: [-90, 14, -175],
         fov: 46,
-        dur: 12,
+        dur: 14,
         ease: 'linear',
       },
       do: () => {
         soon(m, 0.9, () => title.show('SANGAR', true));
-        soon(m, 6.1, () => title.hide());
+        /* far off in the hills, once: he is alive */ soon(m, 3.6, () => g.audio.play('wolf_howl', { pos: V(-60, g.world.heightAt(-90, -120) + 60, -210) }));
+        soon(m, 7.2, () => title.hide());
       },
     },
     {

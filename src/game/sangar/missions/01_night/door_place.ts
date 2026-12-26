@@ -124,7 +124,7 @@ export function doorway(m: Run, d: Spot, o1: { open?: number; lit?: boolean } = 
   m.after(() => o.removeFromParent());
   return { at: d, leaf, in: inside, slide, key, y };
 }
-/** The glasses of the engineer: thick round lenses in a dark frame. They look along +z. */
+/** The glasses of the engineer: thick round lenses in a dark frame, one of them cracked. They look along +z. */
 export function glasses() {
   const o = new THREE.Group(),
     M = mats();
@@ -134,6 +134,24 @@ export function glasses() {
     mesh(box(0.003, 0.004, 0.13), M.dark, s * 0.06, 0.006, -0.066, o);
   }
   mesh(box(0.018, 0.004, 0.004), M.dark, 0, 0.006, 0, o);
+  /* from where it struck the stone, a little off the middle */ for (const [a, l] of [
+    [0.3, 0.015],
+    [1.5, 0.018],
+    [2.5, 0.025],
+    [3.7, 0.026],
+    [4.6, 0.022],
+    [5.5, 0.015],
+  ])
+    mesh(
+      box(l, 0.0007, 0.004)
+        .translate(l / 2, 0, 0)
+        .rotateZ(a),
+      mats().cloth,
+      0.041,
+      0.005,
+      0,
+      o,
+    );
   return o;
 }
 const a = V(),
@@ -213,6 +231,29 @@ export function holds(r: Rig, o: THREE.Object3D, t: number, up: number) {
     P.n.set(-s * 0.85, 0.45, 0).normalize();
     P.grip = 0.55;
   }
+}
+const HANG = V(0.2, -0.37, 0.12),
+  LOOK = V(0.05, -0.17, 0.31),
+  CHEST = V(0.03, -0.13, 0.2),
+  LAP = V(0.1, -0.34, 0.27);
+/** The bag of sugar in his left hand, after `holds`: `up` 1 before his eyes, 2 pressed to his chest; `lap` 1 it lies before him and the hand is free. */
+export function carries(r: Rig, o: THREE.Object3D, up: number, lap: number) {
+  const L = r.palms[0];
+  r.local('Spine2', a);
+  b.copy(HANG)
+    .lerp(LOOK, Math.min(1, up))
+    .lerp(CHEST, Math.max(0, up - 1))
+    .lerp(LAP, lap);
+  o.position.set(b.x, a.y + b.y, a.z + b.z);
+  o.rotation.set(-0.25 * Math.min(1, up), 0.25, 0);
+  const w = 1 - lap;
+  if (w < 0.02) return;
+  L.w = Math.max(L.w, w);
+  L.dir = 1;
+  L.p.lerp(d.set(o.position.x + 0.052, o.position.y - 0.01, o.position.z - 0.01), w);
+  L.f.lerp(d.set(-0.35, 0.15, 0.92), w).normalize();
+  L.n.lerp(d.set(-0.95, 0.1, -0.2), w).normalize();
+  L.grip = 0.55;
 }
 /** A title over the picture; `p` is a second, small line. */
 export class Title {

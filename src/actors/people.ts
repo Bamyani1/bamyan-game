@@ -606,6 +606,7 @@ for (const b of [...Object.values(FOLK), ...Object.values(ARMY).flat()]) if (b.l
 const LEAD: Record<number, How> = {
   60: { swing: 1.1, hands: 4 },
   61: { stoop: 0.05, swing: 0.8, hands: 2 },
+  1061: { stoop: 0.05, swing: 0.8, hands: 2 },
   62: { walk: 'walk_fast', pace: 1.5, hands: 3, idle: 'idle' },
   63: { ...calm, swing: 0.5, pace: 1.05, idle: 'idle' },
 };

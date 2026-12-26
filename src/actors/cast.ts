@@ -132,6 +132,19 @@ export const CAST = {
     build: [1, 1],
     way: ROYA,
   }),
+  /** he on the night they took him: a wine-red scarf wound round his neck */
+  enayat_taken: role(1061, 'man_b', {
+    m: 'heads/h_enayat+c_coat+g_goatee+c_coat2:cowl',
+    shirt: 0xeee8dc,
+    legs: 0x4a4b50,
+    over: 0x363c46,
+    wrap: 0xb0483c,
+    dust: 0.1,
+    hat: 0x8f8579,
+    stubble: 0.3,
+    age: 0.42,
+    build: [1.04, 0.93],
+  }),
   ali_porter: role(1064, 'man_a', {
     m: 'h_ali+c_plain',
     hat: 0x9a9184,

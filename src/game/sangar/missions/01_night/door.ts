@@ -11,6 +11,7 @@ import { B } from '../../words';
 import { better, behind, Daze, dismiss, facing, fell, FIRE, go, HE, loots, lose, Low, mark, type Lost, off, ready, rises, TAIL, type Cast } from './door_cast';
 import { from, type Spot } from './door_place';
 import { fire, store } from './door_after';
+import { marble } from './door_things';
 import { GOAL, TAKE } from './door_words';
 import { arm } from './gun';
 import { AWAY, DOWN } from './place';
@@ -306,6 +307,30 @@ async function struck(m: Run, c: Cast) {
         az = clear(V(p.x, p.y + 1.4, p.z), yaw, [0.12, -0.25, 0.45, -0.6, 0.8, -0.95], 1.7, -0.25, qa);
       return m.shot(() => p, yaw, { az, d: 1.7, h: 1.15, look: 1.52, fov: 34 });
     };
+  /* a marble falls out of Qader's hand and rolls to Jan, who closes his fingers over it */ const lies = V(),
+    dust = (): CameraShot => {
+      const y = facing(P.position, qa.position),
+        r = P.position,
+        x = r.x + Math.sin(y) * 0.62,
+        z = r.z + Math.cos(y) * 0.62;
+      lies.set(x, g.world.floorAt(x, z), z);
+      const at = lies.clone().setY(lies.y + 0.3),
+        e =
+          [1.25, -1.25, 0.9, -0.9, 1.7, -1.7, 2.2, -2.2].find((q) => free(at, V(x + Math.sin(y + q) * 1.25, at.y + 0.2, z + Math.cos(y + q) * 1.25), 0.3)) ??
+          1.25,
+        from = (l: number): [number, number, number] => [x + Math.sin(y + e) * l, lies.y + 0.42, z + Math.cos(y + e) * l];
+      return { from: from(1.3), to: from(1.1), look: [x + Math.sin(y) * 0.1, lies.y + 0.12, z + Math.cos(y) * 0.1], fov: 40, dur: 5.2, ease: 'linear' };
+    },
+    drops = () => {
+      const h = qa.rig?.bone('R_Hand', V()) ?? V(qa.position.x, qa.position.y + 0.9, qa.position.z),
+        w = V(P.position.x - h.x, 0, P.position.z - h.z).normalize();
+      m.data.marble = marble(m, h.addScaledVector(w, 0.12), lies);
+    },
+    takes = async () => {
+      const o = m.data.marble as THREE.Object3D;
+      await low.reach(lies, () => {}, o);
+      o.visible = false;
+    };
   await m.scene(
     [
       { secs: 1.5, cam: ground, do: () => (third.want = 1) },
@@ -321,7 +346,8 @@ async function struck(m: Run, c: Cast) {
         cam: roof,
         do: () => mood(qa, 'long_smile', 1, 8),
       }),
-      { secs: 1.2 },
+      { secs: 2.6, cam: dust, do: () => drops() },
+      say(TAKE.marble, { do: () => void takes().catch(() => {}) }),
     ],
     { stand: 0 },
   );

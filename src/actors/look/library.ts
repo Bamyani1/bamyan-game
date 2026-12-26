@@ -425,6 +425,16 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
       }))),
     );
   }
+  /* 'c_coat2:cowl' is only the scarf of that file */ if (!p && model.includes(':')) {
+    const [file, part] = model.split(':');
+    defs.set(
+      model,
+      (p = character(g, file).then(({ def, lib }) => ({
+        def: { ...def, meshes: def.meshes.filter((q) => ([q.mat].flat()[0] as THREE.Material).name.endsWith('_' + part)) },
+        lib,
+      }))),
+    );
+  }
   if (!p && model.endsWith('~')) defs.set(model, (p = character(g, model.slice(0, -1)).then(({ def, lib }) => ({ def: straight(def), lib }))));
   if (!p)
     defs.set(

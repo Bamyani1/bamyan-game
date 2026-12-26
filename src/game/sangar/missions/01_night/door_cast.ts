@@ -72,7 +72,7 @@ export function ready(m: Run, after = false): Cast {
       g.engine.adopt(gun);
       return { n, gun };
     };
-  const en = (c.en = inside('enayat', TAKEN.name, as('enayat'), -1.7, 0)),
+  const en = (c.en = inside('enayat', TAKEN.name, as('enayat_taken'), -1.7, 0)),
     qa = (c.qa = inside('qader', SOMEONE, as('qader'), -3.3, 0)),
     a = man(0, -0.8, 0.1),
     b = man(1, -2.5, -0.1),

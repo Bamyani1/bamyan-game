@@ -12,11 +12,14 @@ export const TAKE = {
   not: [SOMEONE, "Not that one. He's from here.", '', 2.8],
   who: [N, '... Jawad?', '', 2.2],
   roof: [B, 'Go home, Arman. How is your roof?', '', 3.2],
+  marble: [N, 'Our marble. He still has it.', '', 2.6],
   key: [E, 'Arman. The key to the storeroom is under the step. He will be angry.', '', 4.6],
   wolf: [N, 'Gorgak!', '', 1.6],
 } satisfies Record<string, Line>;
 /** At the storeroom. */
 export const STORE_SAY = {
+  lens: [N, 'One lens is cracked.', '', 1.9],
+  call: [L, 'Farhad? Is it over?', '', 2.4],
   me: [N, "Sohrab. It's me.", '', 1.8],
   shout: [L, 'Farhad!', '', 1.8],
 } satisfies Record<string, Line>;
@@ -27,6 +30,9 @@ export const AFTER = {
   dark: [N, 'It was dark.', '', 2.2],
   see: [L, "He can't see a thing without these.", '', 3],
   bring: [N, "Then we'll bring them to him.", '', 3],
+  many: [L, 'How many bullets have you got?', '', 2.6],
+  none: [N, 'None.', '', 1.6],
+  start: [L, 'Then we start with that.', '', 2.8],
 } satisfies Record<string, Line>;
 export const LATER = 'Eleven nights later';
 export type Goal = [what: Pair, how: Pair, nudge?: Said];
@@ -50,7 +56,7 @@ export const GOAL = {
   ],
   open: [
     ['Open the storeroom door', ''],
-    [`${L} is locked in. He is knocking from inside`, ''],
+    ['The key fits. Somebody hammers on it from inside', ''],
   ],
   mate: [
     [`Follow ${L}`, ''],

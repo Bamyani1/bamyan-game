@@ -18,6 +18,7 @@ import { ready as readyDoor } from './door_cast';
 import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
 import { hardy } from './lane_fists';
+import { hammers, trembles } from './lane_house';
 import type { Line } from '../../words';
 import { KEYS, LOST, MEN_SAY, NAME, SAY } from './lane_words';
 import { at, begin, chat, goal, near, night, show, soon } from './night';
@@ -326,7 +327,12 @@ export const gate: Step = {
     });
     m.teach('hit', KEYS.hit, { when: () => (!gun(m)?.left || !drawn()) && l.men.some((k) => !k.down && k.sees && near(m, k.pos, 12)) });
     g.audio.music('quiet');
-    soon(m, 0.8, () => calm() && chat(m, MEN_SAY.order, MEN_SAY.tired));
+    hammers(m, () => true);
+    soon(m, 0.8, () => calm() && chat(m, MEN_SAY.voice, MEN_SAY.order));
+    /* the lessons come between the two talks */ soon(m, 15, () => calm() && chat(m, MEN_SAY.young, MEN_SAY.old));
+    soon(m, 27, () => calm() && chat(m, MEN_SAY.tired));
     await fight(m, l);
+    g.ui.unmark('goal');
+    await trembles(m);
   },
 };

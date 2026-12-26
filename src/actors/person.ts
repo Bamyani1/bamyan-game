@@ -301,7 +301,7 @@ const lookOf = (model: string, k: number, has: Record<string, unknown>): Look =>
     l.m
       .replace('~', '')
       .split('+')
-      .every((f) => has[f])
+      .every((f) => has[f.split(':')[0]])
     ? l
     : { m: model, shirt: c, legs: c, over: c, hat: c, wrap: c };
 };
