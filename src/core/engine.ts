@@ -76,11 +76,6 @@ function patchLight() {
     'lights_fragment_begin',
     'IncidentLight directLight;',
     `IncidentLight directLight; float gCS = 1.0;
-#if defined(TEST_SIDE) && !defined(PERSON) && !defined(USE_CLEARCOAT)
- #define WORTH(l) (l.color != vec3(0.0) && dot(geometryNormal, l.direction) > 0.0)
-#else
- #define WORTH(l) (l.color != vec3(0.0))
-#endif
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
  gSp = cameraPosition + (vec4(geometryPosition, 0.0) * viewMatrix).xyz;
  #ifdef SHADOW_SHIFT
@@ -154,21 +149,9 @@ uniform sampler2D dfgLUT;
   );
   cut('lights_physical_pars_fragment', 'texture2D( dfgLUT, vec2( roughness, dotNV ) ).rg', 'gDfg(vec2(roughness, dotNV))');
   cut('lights_fragment_begin', 'texture2D( dfgLUT, vec2( material.roughness, dotNVms ) ).rg', 'gDfg(vec2(material.roughness, dotNVms))');
-  // lamps that are off or out of reach, and the sun in full shadow, add nothing: skip their work
-  cut('lights_fragment_begin', 'RE_Direct( directLight,', 'if (WORTH(directLight)) RE_Direct( directLight,');
-  cut(
-    'lights_fragment_begin',
-    'getPointLightInfo( pointLight, geometryPosition, directLight );',
-    `
-    #ifdef TEST_OLD
-    directLight.color = vec3(0.0); if (pointLight.color != vec3(0.0)) getPointLightInfo( pointLight, geometryPosition, directLight );
-    #elif defined(TEST_LONG)
-    getPointLightInfo( pointLight, geometryPosition, directLight );
-    #else
-    lampInfo( pointLight, geometryPosition, directLight );
-    #endif
-    `,
-  );
+  // lamps that are off or out of reach, and the sun in full shadow, add nothing: skip their work. A test before the lamp's own sum costs more than the sum
+  cut('lights_fragment_begin', 'RE_Direct( directLight,', 'if (directLight.color != vec3(0.0)) RE_Direct( directLight,');
+  cut('lights_fragment_begin', 'getPointLightInfo( pointLight, geometryPosition, directLight );', 'lampInfo( pointLight, geometryPosition, directLight );');
   cut(
     'lights_pars_begin',
     'void getPointLightInfo(',

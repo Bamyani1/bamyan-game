@@ -171,13 +171,7 @@ async function measure([name, rounds, only]) {
       };
     for (const k of [1, 2, 4]) T[`slant filter ${k} instead of 8`] = [slant(k), slant(8)];
   }
-  for (const [k, d] of Object.entries({
-    'nothing changed': ['+TEST_0'],
-    'as in next': ['+TEST_OLD'],
-    'long lamp sum': ['+TEST_LONG'],
-    'side test': ['+TEST_SIDE'],
-  }))
-    T['TEST ' + k] = other(k, same, d);
+  T['nothing changed, to see how sure these numbers are'] = other('same', same, ['+SAME']);
   if (name === 'in:trees') T['the nearest far trees first'] = [() => (e.view.anyOrder = true), () => (e.view.anyOrder = false)];
   for (const k in T) if (!k.match(only)) delete T[k];
   g.paused = true;
