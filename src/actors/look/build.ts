@@ -1162,7 +1162,7 @@ export function join(h: CharDef, w: CharDef): CharDef {
     lips: f.lips.map(k),
     all: f.all.map(k),
   };
-  return { bones, meshes: mix(h.meshes, w.meshes), low: mix(h.low, w.low), base: w.base, height: h.height, face, girth: w.girth };
+  return { bones, meshes: mix(h.meshes, w.meshes), low: mix(h.low, w.low), base: w.base, height: h.height, tall: w.tall, face, girth: w.girth };
 }
 /** One more thing on him, such as glasses: a file of its own on the same bones. */
 /** His scarf is sewn to lie on his own waistcoat. The other coats have a thicker collar: at the nape it moves out over it. */

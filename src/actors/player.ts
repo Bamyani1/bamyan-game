@@ -481,6 +481,7 @@ export class Hero implements PlayerApi {
       this.sinkT = 0;
       if (this.sitting && was !== clip) {
         this.token = {};
+        this.rig.sits = '';
         if (clip === 'sit_ground') {
           this.sinkT = 0.44;
           return this.rig.play('squat', { fade: 0.46, hold: true });
@@ -1978,7 +1979,7 @@ export class Hero implements PlayerApi {
     /** what is in his hands */ now?: unknown;
     keys?(on: boolean): void;
     pose(r: Rig, dt: number): void;
-    posed(r: Rig): void;
+    posed(r: Rig, dt?: number): void;
   } | null = null;
   private animate(dt: number, r: Rig) {
     const g = this.g,
@@ -2139,7 +2140,9 @@ export class Hero implements PlayerApi {
       s.free =
         this.ready && this.ground && !this.reach.letGo && !this.posing && this.reach.grip < 0.03 && this.dodge <= 0 && !this.mount && cam.mode !== 'photo';
       s.strain = this.atk || this.over.vault || this.over.hang || this.reach.lift ? 1 : 0;
-      s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08);
+      s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.65, this.real * 0.1);
+      s.way = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw;
+      s.low = this.crouching && this.ground && this.state === 'foot' && !this.kneeling;
       s.voice = this.voice;
       m.step(dt, r, this.position, cam);
     }
@@ -2183,7 +2186,7 @@ export class Hero implements PlayerApi {
     r.update(dt);
     this.posed?.(r);
     for (const l of this.lays) if (l.on) l.posed?.(r);
-    this.arms?.posed(r);
+    this.arms?.posed(r, dt);
     if (up) {
       up.after(r, this.root, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
       if (up.done) {

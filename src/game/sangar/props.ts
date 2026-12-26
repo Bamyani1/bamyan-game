@@ -57,7 +57,11 @@ export function rifle(plain = false) {
   );
   mesh(wood, plain ? M.dark : M.wood, 0, 0, 0, o);
   mesh(iron, M.dark, 0, 0, 0, o);
-  if (plain) for (const c of o.children) c.castShadow = false;
+  if (plain) {
+    /* its sling, seen only while the rifle hangs on somebody's back: Person lays it round him */ const s = (o.userData.strap = mesh(wood, M.strap, 0, 0, 0, o));
+    s.visible = false;
+    for (const c of o.children) c.castShadow = false;
+  }
   return o;
 }
 /** A searchlight on its post, light along +z of the head. Origin at the foot of the post. */

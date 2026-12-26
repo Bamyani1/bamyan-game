@@ -31,6 +31,7 @@ import head as heads, poses, skin, wear
 START = time.time()
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 gl = lambda p: np.c_[p[:, 0], p[:, 2], -p[:, 1]]
+TALLER, NAMES = .07, []
 CLOTH, SKIN, HARD, EYE, ROLL, MASK = 0, 1, 2, 4, 5, 6  # the same numbers as in src/actors/look/shade.ts and jan.ts
 """Key: triangles near, picture it is baked into, how much finer than the rest there, kind of surface, triangles far away."""
 BUDGET = {
@@ -311,8 +312,8 @@ class File:
         if orm: p.update(metallicRoughnessTexture=orm, metallicFactor=1, roughnessFactor=1)
         self.j['materials'].append(dict(name=name, pbrMetallicRoughness=p, **({'normalTexture': nor} if nor else {}), **k)); return len(self.j['materials']) - 1
     def part(self, m, material, uv, extra):
-        i = np.argsort(-m.W, 1)[:, :4]; w = np.take_along_axis(m.W, i, 1); w /= w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); i[q == 0] = 0
-        at = dict(POSITION=self.put(gl(m.P).astype(np.float32), 5126, 'VEC3', box=True), NORMAL=self.put(gl(m.N).astype(np.float32), 5126, 'VEC3'), TEXCOORD_0=self.put(uv.astype(np.float32), 5126, 'VEC2'), JOINTS_0=self.put(i.astype(np.uint8), 5121, 'VEC4'), WEIGHTS_0=self.put(q.astype(np.uint8), 5121, 'VEC4', True), **{k: self.put(v.astype(np.uint8), 5121, 'VEC4', True) for k, v in extra.items()})
+        P, N = taller(m.P, m.N, m.W, NAMES); i = np.argsort(-m.W, 1)[:, :4]; w = np.take_along_axis(m.W, i, 1); w /= w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); i[q == 0] = 0
+        at = dict(POSITION=self.put(gl(P).astype(np.float32), 5126, 'VEC3', box=True), NORMAL=self.put(gl(N).astype(np.float32), 5126, 'VEC3'), TEXCOORD_0=self.put(uv.astype(np.float32), 5126, 'VEC2'), JOINTS_0=self.put(i.astype(np.uint8), 5121, 'VEC4'), WEIGHTS_0=self.put(q.astype(np.uint8), 5121, 'VEC4', True), **{k: self.put(v.astype(np.uint8), 5121, 'VEC4', True) for k, v in extra.items()})
         return dict(attributes=at, indices=self.put(m.F.astype(np.uint32).ravel(), 5125, 'SCALAR'), material=material)
     def write(self, path, name, parts, rest):
         nodes, skin, bind = rest; self.j['meshes'] = [dict(name=name, primitives=parts)]; nodes = json.loads(json.dumps(nodes)); k = next(i for i, x in enumerate(nodes) if 'mesh' in x); nodes[k] = dict(name=name, mesh=0, skin=0)
@@ -320,6 +321,20 @@ class File:
         self.b += b'\0' * (-len(self.b) % 4); self.j['buffers'] = [dict(byteLength=len(self.b))]; t = json.dumps(self.j).encode(); t += b' ' * (-len(t) % 4)
         open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(self.b)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(self.b), b'BIN\0') + self.b)
         return sum(self.j['accessors'][p['indices']]['count'] // 3 for p in parts)
+
+
+LEGS = re.compile(r'(Thigh|Calf|Foot|Toe0|Pelvis)$')
+
+
+def rise(z, slope=False):
+    """How far a point of the legs at this height goes up. The skeleton of the game has short legs (hip 0.864 m for a man of 1.76 m): TALLER makes them right, the boots stay as they are."""
+    lo, hi = .13, .86; r = np.clip((z - lo) / (hi - lo), 0, 1)
+    return TALLER * ((.7 + 1.8 * r * (1 - r)) / (hi - lo) * ((z > lo) & (z < hi)) if slope else .7 * r + .3 * r * r * (3 - 2 * r))
+
+
+def taller(P, N, W, names):
+    k = W[:, [bool(LEGS.search(n)) for n in names]].sum(1) / np.maximum(W.sum(1), 1e-9); P, N = P.copy(), N.copy(); N[:, 2] /= 1 + k * rise(P[:, 2], True); P[:, 2] += k * rise(P[:, 2]) + (1 - k) * TALLER
+    return P, unit(N)
 
 
 def skeleton(eyes):
@@ -336,7 +351,11 @@ def skeleton(eyes):
     for s, e in zip('LR', new): N[at[f'Bip01_{s}Eye']][:3, 3] = e
     for i in skin:
         if under(i): nodes[i]['translation'] = (np.linalg.inv(N[parent[i]]) @ N[i])[:3, 3].tolist()
-    return nodes, skin, np.stack([N[i] for i in skin])
+    M = {i: w.copy() for i, w in N.items()}
+    for i in skin: M[i][1, 3] += rise(N[i][1, 3]) if LEGS.search(nodes[i]['name']) or N[i][1, 3] < .2 else TALLER
+    for i in skin: nodes[i]['translation'] = ((np.linalg.inv(M[parent[i]]) if parent.get(i) in M else np.linalg.inv(world(parent[i])) if i in parent else np.eye(4)) @ M[i])[:3, 3].tolist()
+    NAMES[:] = [nodes[i]['name'] for i in skin]
+    return nodes, skin, np.stack([M[i] for i in skin])
 
 
 byte = lambda x: np.round(np.clip(x, 0, 1) * 255).astype(np.uint8)
