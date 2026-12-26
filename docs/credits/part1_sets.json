@@ -136,54 +136,6 @@
   "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  },
  {
-  "what": "audio/sets/door_wood_blows.m4a",
-  "title": "G31-39-Locked Door",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_31_Doors",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/door_wood_blows.m4a",
-  "title": "R09-14-Wooden Bangs",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Doors",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/door_wood_lock.m4a",
-  "title": "MECHLock_Lock opens; could be door; gun or other small_CS_USC",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/door_wood_lock.m4a",
-  "title": "R30-22-Wood Door Hardware Variety",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Doors",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/door_wood_open.m4a",
-  "title": "G31-08-Wooden Door Sounds",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_31_Doors",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/door_wood_open.m4a",
-  "title": "R26-05-Very Large Door Creaks",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Creaks",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
   "what": "audio/sets/door_wood_shut.m4a",
   "title": "G31-02-Wooden Door Open and Slam",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -304,14 +256,6 @@
   "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  },
  {
-  "what": "audio/sets/phone_ring.m4a",
-  "title": "R19-53-Old Telephone Ringing",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Communications",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
   "what": "audio/sets/plug_in.m4a",
   "title": "MECHClik_Metal clicks; several takes_CS_USC",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -400,30 +344,6 @@
   "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  },
  {
-  "what": "audio/sets/truck_pass.m4a",
-  "title": "G14-07-Low Rumbling Truck",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/truck_pass.m4a",
-  "title": "G14-10-Loud Old Truck",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/truck_pass.m4a",
-  "title": "R03-27-Large Old Truck By Closer",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Trucks",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
   "what": "audio/sets/truck_stop.m4a",
   "title": "R03-33-Large Old Truck In and Stop",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -432,42 +352,10 @@
   "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  },
  {
-  "what": "audio/sets/trucks_far.m4a",
-  "title": "G14-07-Low Rumbling Truck",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/trucks_far.m4a",
-  "title": "G14-10-Loud Old Truck",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
   "what": "audio/sets/wire_cut.m4a",
   "title": "MECHClik_Metal clicks; several takes_CS_USC",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/SSE_Library_MECHANICAL",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/wolf_eat.m4a",
-  "title": "ANMLWcat_Lion eating with a low growl_CS_USC",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_ANIMALS",
-  "licence": "CC0 1.0",
-  "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
- },
- {
-  "what": "audio/sets/wolf_eat.m4a",
-  "title": "R15-28-Chewing Sounds",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Voices_Mixed",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, pitched, faded, put on top of each other, loudness matched"
  }
