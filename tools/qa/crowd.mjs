@@ -120,8 +120,9 @@ const note = async (p, name) => {
       await p.evaluate(() => window.__look?.());
       await p.screenshot({ path: `${out}/${n.replaceAll(' ', '_')}.jpg`, type: 'jpeg', quality: 88, timeout: 200000 });
     };
-  /* houses come from a worker with a clock of its own */ for (let n = -1, k = 0, i = 0; k < 3 && i < 25; i++) {
-    await new Promise((r) => setTimeout(r, 1000));
+  /* a worker with a clock of its own cuts the houses, the game asks for them and hangs them in */ for (let n = -1, k = 0, i = 0; k < 4 && i < 25; i++) {
+    await new Promise((r) => setTimeout(r, 700));
+    await p.waitForTimeout(400);
     const m = await near();
     k = m === n && m ? k + 1 : 0;
     n = m;
