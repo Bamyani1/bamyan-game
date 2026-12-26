@@ -1777,7 +1777,6 @@ export class Rig {
   /** he waits with the weight on one leg: how long he has stood, how far he is in it, and on which leg, 1 the right one to -1 the left one */ private stoodFor = 0;
   private slack = 0;
   private leg = 1;
-  private legTo = 1;
   private headed = 0;
   private dangling = false;
   private stoodAt = new THREE.Vector3();
@@ -1829,15 +1828,15 @@ export class Rig {
       turned < 0.4 * dt + 1e-5 &&
       !this.loose &&
       !this.still &&
+      !this.steps?.ducks &&
       this.crouch + this.kneel + this.step + this.fight + this.squat + this.footW[0] + this.footW[1] < 0.05 &&
       !this.over.some((x) => !x.upper && !x.out);
     this.stoodFor = easy ? this.stoodFor + dt : 0;
     const on = this.stoodFor > 0.8;
     this.slack += ((on ? 1 : 0) - this.slack) * (1 - Math.exp(-(on ? 2.6 : 11) * dt));
     if (this.slack < 0.002 && !on) this.slack = 0;
-    if (!this.slack) this.leg = this.legTo;
-    if (on && Math.floor(this.stoodFor / 17) !== Math.floor((this.stoodFor - dt) / 17)) this.legTo = -this.legTo;
-    this.leg += Math.max(-1.1 * dt, Math.min(1.1 * dt, this.legTo - this.leg));
+    /* the foot that is ahead already becomes the free one, and it stays so: he does not change his feet while he waits */ if (!on && !this.slack)
+      this.leg = this.mp[this.key.L_Foot * 3 + 2] < this.mp[this.key.R_Foot * 3 + 2] ? -1 : 1;
   }
   /** Both feet are held in the world and go to their places in steps, one after the other, also when he turns; none of them slides there. */
   private stand(dt: number, v: number) {
@@ -1881,7 +1880,7 @@ export class Rig {
       worst = 0;
     for (let i = 0; i < 2; i++) {
       const o = H[i],
-        /* the leg that carries him stands under him, the other one ahead and turned out */ free = i ? this.legTo < 0 : this.legTo > 0,
+        /* the leg that carries him stands under him, the other one ahead and turned out */ free = i ? this.leg < 0 : this.leg > 0,
         slack = !gun && !g,
         x = (mp[hip] + (slack ? (i ? -1 : 1) * (free ? 0.115 : 0.085) : i ? -0.125 : 0.1 - 0.015 * g) * s) * S,
         z = (mp[hip + 2] + (slack ? (free ? 0.075 : -0.035) : (i ? -0.17 : 0.2) * g) * s) * S;

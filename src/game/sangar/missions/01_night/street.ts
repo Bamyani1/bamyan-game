@@ -7,13 +7,14 @@ import type { CameraShot } from '../../../../core/types';
 import type { Rig } from '../../../../actors/rig';
 import type { Line } from '../../words';
 import { mood } from '../../../../actors/moods';
-import { ALONG, BLAST, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
+import { ALONG, BLAST, BLAZES, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, TIP } from './words';
 import { arm } from './gun';
 import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
 import { by, lf } from './street_beam';
 import { Kaka } from './street_kaka';
+import { LAMP } from './open_place';
 import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
 import { ONWARD } from './street_talk';
@@ -24,7 +25,9 @@ export const bazaar: Step = {
   id: 'bazaar',
   back: async (m) => {
     at(m, { ...SHORE, yaw: 1.7 });
-    (await begin(m)).dog.place(SHORE.x - 1.5, SHORE.z);
+    const n = await begin(m);
+    n.dog.place(SHORE.x - 1.5, SHORE.z);
+    /* still on the bridge behind him */ n.lamp = n.lights.add(LAMP);
   },
   enter: async (m) => {
     const n = await begin(m),
@@ -71,8 +74,7 @@ function blast(m: Run) {
   g.audio.play('glass_break', { pos: p });
   g.audio.play('deaf', { vol: 4 });
   g.player.camera.shake(0.7, 0.9);
-  n.fires.add(BLAST);
-  n.fires.add({ ...BLAST, x: BLAST.x - 1.6, z: BLAST.z - 2.8, y: g.world.heightAt(BLAST.x, BLAST.z) + 3.5, size: 3.8, smoke: 1.4 });
+  n.burn(BLAZES);
 }
 /** The key is held at the free end of the beam; then Jan gives him his hand. */
 async function freed(m: Run, k: Kaka, view: View) {
@@ -194,12 +196,24 @@ async function taken(m: Run, k: Kaka, view: View) {
   else his();
   /* not in front of the barrel */ soon(m, 2.5, () => dog.heel());
   m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
-  h.look = on(m, BLAST, 1.5);
   soon(m, 3.2, () => chat(m, KAKA.back));
-  /* only when he is well on his way does the old man get up; he doesn't run */ let up = false;
+  stays(m, k);
+}
+/** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */
+function stays(m: Run, k: Kaka) {
+  const h = k.h;
+  h.look = on(m, BLAST, 1.5);
+  let up = false;
   m.each(() => {
     if (up || near(m, h.position, 25)) return;
     up = true;
     void k.leave(HOMEWARD).catch(() => {});
   }, true);
+}
+/** For who comes back to the street after a loss: the cart in the road, and Kaka where he stood when he had given the rifle away. */
+export function behind(m: Run) {
+  wreck(m);
+  const k = new Kaka(m);
+  k.done();
+  stays(m, k);
 }

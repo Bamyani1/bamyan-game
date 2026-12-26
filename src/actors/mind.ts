@@ -336,7 +336,6 @@ export class Mind {
   private smiles = 0;
   private heard = false;
   private mine = '';
-  private itch = '';
   private said = false;
   private sg: Sign = 0;
   private next: Sign = 0;
@@ -566,7 +565,7 @@ export class Mind {
     {
       const a =
         !s.off && !s.riding && t < this.hailT && this.hailer ? wrap(Math.atan2(this.hailer.position.x - pos.x, this.hailer.position.z - pos.z) - s.yaw) : 0;
-      const side = s.low && still && !s.aim ? this.hy * 0.4 : a * 0.55;
+      const side = s.low && still && !s.aim ? 0 : a * 0.55;
       this.chest += ((Math.abs(a) > (still ? 2.4 : 1.5) ? 0 : clamp(side, -0.45, 0.45)) - this.chest) * e(s.low ? 2 : 4);
       V.turn = this.chest;
     }
@@ -631,20 +630,11 @@ export class Mind {
       if (!want) this.sEnd = 0;
       else if (this.next !== want) this.begin(want, 1e9);
     }
-    // waiting: now and then he rubs his cold hands and blows into them, or scratches himself, but not while he hides
-    /* nor while somebody speaks: a hand at his head would be an answer */ if (shared.says) {
-      this.habit = Math.max(this.habit, 6);
-      if (this.itch && r.playing(this.itch)) r.stop(true, 0.45);
-      this.itch = '';
-    }
-    if (this.sg === 0 && can && still && r.crouch + r.kneel < 0.05 && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) {
-      this.habit = 14 + R() * 16;
-      if (this.cold > 0.4) this.begin(5, 3.5);
-      else if (this.air < 0.3) {
-        const n = ['scratch', 'dust_off', 'idle_look'].filter((x) => r.lib.clips.has(x));
-        this.itch = n[Math.floor(R() * n.length)] ?? '';
-        if (this.itch) void r.play(this.itch, { upper: true, loop: false, fade: 0.4, fadeOut: 0.5 });
-      }
+    // in the cold he rubs his hands now and then; without a reason they stay still
+    /* nor while somebody speaks: a hand at his face would be an answer */ if (shared.says) this.habit = Math.max(this.habit, 6);
+    if (this.sg === 0 && can && still && !s.low && r.crouch + r.kneel < 0.05 && this.cold > 0.4 && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) {
+      this.habit = 30 + R() * 30;
+      this.begin(5, 3.5);
     }
     if (((!still || s.low) && this.sg >= 5) || (this.sg === 1 && s.speed > 3.2)) this.sEnd = 0;
     if (!can && this.sg !== 0) {
@@ -668,11 +658,8 @@ export class Mind {
     V.nod += blow * 0.12;
     if (this.sg === 1) V.bow += 0.14 * this.sw;
     V.duck = H.duck;
-    const down = H.rest === 3 ? smooth(H.w) : 0;
     r.shiftX = H.x;
-    r.shiftY = H.y - 0.05 * H.duck - 0.13 * down;
-    if (down > 0.01) r.bow(0.45 * down);
-    /* bent over his hand he still looks ahead */ r.lookPitch += 0.55 * down;
+    r.shiftY = H.y - 0.05 * H.duck;
   }
   /** His own hands, after everything else that poses him: a gun, a load or a door has them when the palms are not as he left them. Daily life lets idle palms sink, which is not taking them. */
   hands(r: Rig) {

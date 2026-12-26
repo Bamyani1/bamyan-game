@@ -37,6 +37,7 @@ export class Store {
   /** how fast each moment goes on, m/s: the numbers it is known by stop telling speeds apart near 3.5 m/s */ sp: Float32Array;
   /** steps a second around each moment, counted where one foot passes the other; 0 where that cannot be told */ cad: Float32Array;
   /** a running step: both feet leave the ground within half a second of it */ run: Uint8Array;
+  /** first and last moment of the stretch in which somebody stands still on both feet, two numbers for each moment; -1 where nobody does */ calm: Int32Array;
   readonly n: number;
   readonly bones: string[];
   readonly mean: number[];
@@ -147,6 +148,15 @@ export class Store {
         /* sideways the feet close up and part again: nothing passes */ if (Math.abs(V[i * 3]) < 1.5 * Math.abs(V[i * 3 + 1])) cad[i] = ((pass[b] - pass[a]) * 30) / (b - a);
       }
     }
+    this.calm = new Int32Array(n * 2).fill(-1);
+    for (const p of j.parts)
+      for (let i = p.from, a = -1; i <= p.to; i++) {
+        const on = i < p.to && C[i] === 3 && sp[i] < 0.12 && Math.abs(V[i * 3 + 2]) < 0.25 * 1024;
+        if (on && a < 0) a = i;
+        if (on || a < 0) continue;
+        if (i - a > 5) for (let k = a; k < i; k++) this.calm.set([a, i - 1], k * 2);
+        a = -1;
+      }
     this.other = j.bones.map((x) => j.bones.indexOf(x.replace(/_([LR])_/, (_, s) => (s === 'L' ? '_R_' : '_L_'))));
   }
   private kept: Turn[] | null = null;
@@ -323,6 +333,8 @@ export class Steps {
   /** seconds between two looks for a better moment */ every = 0.1;
   /** how badly the shown moment fits, for tests */ cost = 0;
   jumps = 0;
+  /** he stands and goes on standing: no other moment is looked for, the recording slows down to a tenth and goes to and fro in the stretch it is in. At full speed his weight would rock from foot to foot like a dance. */ private rests = false;
+  /** how fast it goes then, 1 on to -1 back */ private sway = 1;
   /** when each half second of the store was last shown, by his own clock: out of two steps that fit alike he takes the one not seen for longest, so that a long run does not repeat itself */ private seen: Float32Array;
   private clock = 100;
   private B: number;
@@ -381,6 +393,9 @@ export class Steps {
   /** On hands and knees. False: there are no such steps. */ crawl(on: boolean) {
     this.allow = on && this.floor ? this.floor : this.up;
     return !!this.floor;
+  }
+  /** Crouched, on his feet. */ get ducks() {
+    return !!this.low && this.allow === this.low;
   }
   get fours() {
     return !!this.floor && this.allow === this.floor;
@@ -802,6 +817,20 @@ export class Steps {
     mul(_b, 0, p, b * 4, _a, 0);
   }
 
+  /** Does he stand, and want nothing else? The recordings of people who stand last only some seconds: looked for anew at each end, he would never be still. */
+  private stands(x: number, z: number, speed: number) {
+    const A = this.ahead,
+      i = this.at | 0;
+    return (
+      !this.led &&
+      !this.fresh &&
+      speed < 0.05 &&
+      this.s.calm[i * 2] >= 0 &&
+      !!(this.s.tag[i] & this.allow) &&
+      Math.hypot(A[6] - x, A[7] - z) < 0.03 &&
+      Math.abs(wrap(A[8] - this.yaw)) < (this.rests ? 0.35 : 0.2)
+    );
+  }
   /** One picture further. x, z, yaw: where the game has him now; speed: how fast he goes, metres a second for a person of this size. */
   update(dt: number, x: number, z: number, yaw: number, speed: number) {
     if (Math.hypot(x - this.x, z - this.z) > 1.2) this.reset(x, z, yaw);
@@ -810,7 +839,8 @@ export class Steps {
     this.wait -= dt;
     this.clock += dt;
     if (speed > 0.5) this.seen[(this.at | 0) >> 4] = this.clock;
-    if (!L && (this.fresh || (this.wait <= 0 && this.glide < 0.5) || S.end[this.at | 0] - this.at < 5)) {
+    this.rests = this.stands(x, z, speed);
+    if (!L && !this.rests && (this.fresh || (this.wait <= 0 && this.glide < 0.5) || S.end[this.at | 0] - this.at < 5)) {
       this.find();
       this.wait = this.every * (0.9 + 0.2 * Math.random());
     }
@@ -834,7 +864,19 @@ export class Steps {
       this.dx = vx / own;
       this.dz = vz / own;
     }
-    this.at = Math.min(S.end[i], this.at + dt * 30 * this.rate * (1 - 0.72 * this.glide));
+    if (this.rests) {
+      const a = S.calm[i * 2],
+        b = S.calm[i * 2 + 1];
+      const near = this.at > b - 6 ? -1 : this.at < a + 6 ? 1 : 0;
+      this.sway += (0.1 * (near || Math.sign(this.sway)) - this.sway) * (1 - Math.exp(-(near ? 6 : 1.6) * dt));
+      this.at = clamp(this.at + dt * 30 * this.sway, a, b);
+      vx *= this.sway;
+      vz *= this.sway;
+      vw *= this.sway;
+    } else {
+      this.sway = 1;
+      this.at = Math.min(S.end[i], this.at + dt * 30 * this.rate * (1 - 0.72 * this.glide));
+    }
     if (L) this.at += clamp(L.f - this.at, -3, 3) * ek; /* in step with the game */
     vx *= this.rate * this.stride;
     vz *= this.rate * this.stride;

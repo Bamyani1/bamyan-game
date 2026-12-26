@@ -19,7 +19,7 @@ import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
 import { THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
-import { CLOTH, COLUMN, DOOR, FIRES, TRUCK } from './place';
+import { BLAZES, CLOTH, COLUMN, DOOR, FIRES, TRUCK } from './place';
 import { type Pair } from '../../../../core/read';
 import type { Said } from '../../../run';
 import { LABEL, NOTE, PURPOSE } from './words';
@@ -87,7 +87,8 @@ export class Night {
     const g = m.g;
     void g.audio.prepare?.('guns');
     this.fires = new Fires(g);
-    for (const f of FIRES) this.fires.add({ ...f, y: f.roof ? g.world.heightAt(f.x, f.z) + f.roof : undefined });
+    this.burn(FIRES);
+    /* come back after the bazaar, the house there has gone up already */ if (m.step > m.mission.steps.findIndex((s) => s.id === 'bazaar')) this.burn(BLAZES);
     this.eyes = new Eyes(m);
     this.lights = new Lights(m);
     this.lights.onFound = () => this.eyes.raise();
@@ -106,6 +107,10 @@ export class Night {
       g.ui.meter(null);
       for (const v of this.column) v.remove();
     });
+  }
+  burn(l: typeof BLAZES) {
+    const w = this.m.g.world;
+    for (const f of l) this.fires.add({ ...f, y: f.roof ? w.heightAt(f.x, f.z) + f.roof : undefined });
   }
   /** Gorgak comes with him. A bark turns the light on the bridge, and every guard who hears it. */
   async wolf() {

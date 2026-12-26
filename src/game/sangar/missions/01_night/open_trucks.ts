@@ -14,6 +14,10 @@ import { NOOK } from './place';
 /** Where the third truck comes to a stand, where its man stands with his light, and where he looks first. */
 const STOP = -173,
   STAND = { x: -309.5, z: -161.2 },
+  /** whoever is not to be seen from there has hidden further back: he comes round the corner, and on between the houses */ ROUND = [
+    { x: -318.5, z: -162.6 },
+    { x: -332, z: -164.8 },
+  ],
   FROM = -0.75,
   /** the light stays so far beside him, radians */ SHORT = 0.13;
 /** Two on each open bed, back to back. */
@@ -109,6 +113,7 @@ export class Convoy {
     this.stands = true;
     g.audio.play('truck_stop', { pos: v.position.clone() });
     goal(m, GOAL.still);
+    /* it must not call him away from where he lies */ if (flat(P.position, NOOK) > 3) g.ui.unmark('goal');
     const he = this.men.get(v)![1],
       gun = he.held!.o,
       aim = aim0();
@@ -167,6 +172,18 @@ export class Convoy {
     }, true);
     await this.goes(he, STAND.x, STAND.z);
     lit = true;
+    /** from there his light falls on him */ const finds = () => {
+      const c = chest(),
+        d = flat(c, he.position);
+      dir.set(c.x - he.position.x, 0, c.z - he.position.z).normalize();
+      return d < 16 && !g.physics.raycast(V(he.position.x, c.y + 0.3, he.position.z), dir, Math.max(0.1, d - 0.9), SOLID);
+    };
+    const back: { x: number; z: number }[] = [];
+    for (const q of ROUND) {
+      if (out || finds()) break;
+      back.unshift(back.length ? ROUND[0] : STAND);
+      await this.goes(he, q.x, q.z);
+    }
     /* along the wall in three goes, the last one slow */ for (const [to, secs, rest] of [
       [-0.5, 1.4, 0.5],
       [-0.3, 1.2, 0.8],
@@ -190,7 +207,7 @@ export class Convoy {
     lit = false;
     he.faceTo(null);
     const foot = { x: v.position.x - 1.9, z: v.position.z + 1.2 };
-    await this.goes(he, foot.x, foot.z);
+    for (const q of [...back, foot]) await this.goes(he, q.x, q.z);
     he.act = null;
     he.held = { o: gun, k: 'Spine2', off: SLUNG };
     await this.hop(he, v, false);
@@ -205,8 +222,9 @@ export class Convoy {
   private async goes(q: Person, x: number, z: number) {
     let t = 0,
       there = false;
+    const most = 3 + flat(q.position, { x, z });
     void q.walkTo(x, z, { stop: 0.5 }).then(() => (there = true));
-    await this.m.until((dt) => there || (t += dt) > 6);
+    await this.m.until((dt) => there || (t += dt) > most);
   }
   /** Somebody beats against the wall of the last truck from inside while it rolls past. */
   private async knocks(v: Vehicle) {

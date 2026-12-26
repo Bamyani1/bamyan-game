@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Rig } from './rig';
 
-/** What a man does while he crouches or hides: he looks to one side and to the other, keeps an eye on whoever hunts him, ducks before a light, shifts his weight and puts a hand on the wall, on his knee or on the ground. Nothing comes at even times. The closer the danger, the less of him moves: at last only his eyes. */
+/** What a man does while he crouches or hides: he looks to one side and to the other, keeps an eye on whoever hunts him, ducks before a light, shifts his weight and lays a hand on the wall or on his knee. Nothing comes at even times. The closer the danger, the less of him moves: at last only his eyes. */
 const R = Math.random,
   wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)),
   smooth = (x: number) => {
@@ -18,8 +18,8 @@ export const shines = (p: THREE.Vector3, yaw: number, half: number, far: number)
 /** What passes close by and would see him move, though it hunts nobody: the trucks at the corner. Told anew each step, the nearest only. */
 let passer: { x: number; y: number; z: number; far: number } | null = null;
 export const passes = (p: THREE.Vector3, far: number) => void (passer = { x: p.x, y: p.y, z: p.z, far });
-/** 0 none, 1 on the wall, 2 on the knee, 3 on the ground */
-export type Rest = 0 | 1 | 2 | 3;
+/** 0 none, 1 on the wall, 2 on the knee */
+export type Rest = 0 | 1 | 2;
 export interface Around {
   on: boolean;
   still: boolean;
@@ -57,8 +57,6 @@ export class Hide {
   private ty = 0;
   private vx = 0;
   private vy = 0;
-  private restT = 0;
-  private next: Rest = 0;
 
   step(dt: number, o: Around) {
     const e = (k: number) => 1 - Math.exp(-k * dt);
@@ -134,10 +132,10 @@ export class Hide {
     const back = this.yaw !== 0 && R() < 0.72;
     if (back) {
       this.yaw = this.pitch = 0;
-      this.t = o.still ? 0.9 + 4.6 * R() * R() : 1.8 + 5 * R();
+      this.t = o.still ? 3 + 6 * R() : 1.8 + 5 * R();
     } else {
       if (this.yaw !== 0 || R() < 0.66) this.s = -this.s;
-      this.yaw = this.s * (o.still ? 0.35 + 0.65 * R() : 0.25 + 0.4 * R());
+      this.yaw = this.s * (0.25 + 0.4 * R());
       this.pitch = (R() - 0.6) * 0.16;
       this.t = 0.45 + 1.7 * R();
     }
@@ -146,9 +144,9 @@ export class Hide {
   private weight(dt: number, o: Pick<Around, 'still'>) {
     if (this.stood < 0.5) this.tx = this.ty = 0;
     else if ((this.shiftT -= dt) < 0) {
-      this.tx = (this.tx > 0 || (this.tx === 0 && R() < 0.5) ? -1 : 1) * (0.018 + 0.03 * R());
-      this.ty = -0.025 * R();
-      this.shiftT = 3.5 + 8 * R();
+      this.tx = (this.tx > 0 || (this.tx === 0 && R() < 0.5) ? -1 : 1) * (0.006 + 0.008 * R());
+      this.ty = -0.006 * R();
+      this.shiftT = 8 + 10 * R();
     }
     const k = 1 - 0.8 * this.hush,
       w = o.still ? 3.2 : 9;
@@ -157,21 +155,20 @@ export class Hide {
     this.vy += (w * w * (this.ty * k - this.y) - 2 * w * this.vy) * dt;
     this.y += this.vy * dt;
   }
+  /** One hand finds the wall beside him or else his knee, and stays there until he moves. */
   private hand(dt: number, o: Around) {
     const can = o.on && o.free && this.stood > 0.9;
-    /* where he must not move the hand stays as it is */ if (can && this.hush < 0.6 && (this.restT -= dt) < 0) {
-      this.next = this.rest || this.next ? 0 : R() < 0.7 ? 2 : 3;
-      this.side = R() < 0.65 ? 1 : -1;
-      if (!this.rest) for (const s of [1, -1]) if (o.wall(s, this.spot, this.out)) ((this.next = 1), (this.side = s));
-      this.restT = this.next === 3 ? 2.5 + 4 * R() : this.next ? 5 + 9 * R() : 1.5 + 5 * R();
-      if (this.next && !this.rest) this.rest = this.next;
+    if (can && !this.rest) {
+      this.rest = 2;
+      this.side = 1;
+      for (const s of [1, -1])
+        if (o.wall(s, this.spot, this.out)) {
+          this.rest = 1;
+          this.side = s;
+        }
     }
-    if (!can) this.next = 0;
-    this.w += ((can && this.next === this.rest && this.rest ? 1 : 0) - this.w) * e_(dt, can ? 3.4 : 8);
-    if (this.w < 0.02 && this.next !== this.rest) {
-      this.w = 0;
-      this.rest = 0;
-    }
+    this.w += ((can ? 1 : 0) - this.w) * e_(dt, can ? 3.4 : 8);
+    if (!can && this.w < 0.02) this.w = this.rest = 0;
   }
 }
 const e_ = (dt: number, k: number) => 1 - Math.exp(-k * dt);
@@ -197,7 +194,7 @@ export function lay(r: Rig, h: Hide) {
       .normalize();
     o.n.copy(b_).negate();
     o.elbow = low.set(0.3 * x, -0.9, -0.35);
-  } else if (h.rest === 2) {
+  } else {
     r.local(i ? 'R_Calf' : 'L_Calf', o.p);
     r.local(i ? 'R_Thigh' : 'L_Thigh', a_);
     b_.copy(o.p).sub(a_).normalize();
@@ -209,13 +206,7 @@ export function lay(r: Rig, h: Hide) {
       .normalize();
     o.n.set(0, -1, 0).addScaledVector(o.f, o.f.y).normalize();
     o.elbow = low.set(0.55 * x, -0.7, -0.45);
-  } else {
-    r.local('Pelvis', a_);
-    o.p.set(a_.x + x * 0.25, 0.045, a_.z + 0.42);
-    o.f.set(x * 0.25, -0.12, 1).normalize();
-    o.n.set(0, -1, 0).addScaledVector(o.f, o.f.y).normalize();
   }
-  if (h.rest === 3) o.elbow = undefined;
   o.dir = 1;
   o.grip = h.rest === 2 ? 0.3 : 0.1;
   o.w = w;
