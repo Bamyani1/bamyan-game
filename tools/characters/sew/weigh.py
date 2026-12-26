@@ -193,6 +193,7 @@ def main(poses_file, old_file, learned_file, fine, done, out):
                 low[on] = back[g][q["of"][on, 1]]
         if sheet == "body":
             low[kept] = 0.6 * ease((body["pos"][v][:, 1] * old["M"][0] + old["M"][13] - 0.045) / 0.02) * np.isin(body["si"][v][:, 0], [names.index(f"Bip01_{s}_{b}") for s in "LR" for b in ("Foot", "Toe0")])
+            low[kept] += gloves(body, v, names, poses["free"], old["M"][0])
         top = np.argsort(-w, 1)[:, :4]
         sw = np.take_along_axis(w, top, 1)
         sw = np.round(sw / np.maximum(sw.sum(1, keepdims=True), 1e-9) * 255)
@@ -217,6 +218,24 @@ def main(poses_file, old_file, learned_file, fine, done, out):
 def ease(t):
     t = np.clip(t, 0, 1)
     return t * t * (3 - 2 * t)
+
+
+def gloves(body, v, names, stand, size):
+    """How far each point of his hands is inside a fingerless glove: 0.5 is its edge, and 2 cm on either side it is 0 and 1. The game reads it from the depth, which the hands do not need."""
+    M = np.linalg.solve(stand[1], stand[0])[:, :3, 3]
+    out = np.zeros(len(v))
+    for S in "LR":
+        j = lambda n: names.index(f"Bip01_{S}_{n}")
+        own = [j(n) for n in ("Hand", *(f"Finger{k}{i}" for k in range(5) for i in ("", 1, 2)))]
+        most = body["si"][v, body["sw"][v].argmax(1)]
+        for k in range(5):
+            a, b, c = (M[j(f"Finger{k}{i}")] for i in ("", 1, 2))
+            edge = b + (c - b) * (0.35 if k else 0.25)
+            far = ((body["pos"][v] - edge) @ ((c - b) / np.linalg.norm(c - b))) * size
+            on = np.isin(most, [j(f"Finger{k}{i}") for i in ("", 1, 2)])
+            out[on] = np.clip(0.5 - far[on] / 0.04, 0, 1)
+        out[most == j("Hand")] = 1
+    return out
 
 
 def ankle(S, names, stand, body, uv, v, kept, size):

@@ -101,7 +101,7 @@ export function colours(w: Wear) {
     const n = m.name,
       d = { dust: 0.5 };
     if (/_head/.test(n)) return dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 });
-    if (/_body/.test(n)) return dyed(m, `hero:${w.suit}`, { ...d, cloth: suit, trouser: suit, skin });
+    if (/_body/.test(n)) return dyed(m, `hero:${w.suit}`, { ...d, cloth: suit, trouser: suit, skin, glove: over.own });
     if (/_(vest|coat)/.test(n)) return dyed(m, `hero:${w.over}`, { ...d, cloth: over.dye });
     if (/_hat/.test(n)) return dyed(m, `hero:${w.head}`, { dust: 0.3, cloth: HEAD[w.head]?.dye });
     if (/_cowl/.test(n)) return dyed(m, `hero:${w.scarf}`, { ...d, cloth: SCARF[w.scarf] });
