@@ -3,6 +3,7 @@
 python face.py <mpfb data> <face.task of MediaPipe> <work dir> <out.npz> <rounds> <front.png> [more views.png ...]
 Both faces are read by the same landmark finder, so its habits cancel out. Only the shape is taken, no colour.
 The front picture counts most; the other views give the depth.
+This gives a likeness only; fit.py takes it from here to the approved pictures.
 """
 
 import glob

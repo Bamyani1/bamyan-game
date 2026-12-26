@@ -4,11 +4,12 @@ import cv2
 import numpy as np
 from scipy.interpolate import RBFInterpolator
 
+from trousers import HIGH, LOW, RELIEF
 from skin import bands, fill, linear, normals, raster, smooth, soft, spread, srgb
 
 TONE = np.array([0.3, 0.55, 0.15])
 # right of the picture and away from the camera
-VIEWS = {"front": ((1, 0, 0), (0, 1, 0)), "back": ((-1, 0, 0), (0, -1, 0)), "left": ((0, 1, 0), (-1, 0, 0)), "right": ((0, -1, 0), (1, 0, 0))}
+VIEWS = {"front": ((1, 0, 0), (0, 1, 0)), "look": ((1, 0, 0), (0, 1, 0)), "back": ((-1, 0, 0), (0, -1, 0)), "left": ((0, 1, 0), (-1, 0, 0)), "right": ((0, -1, 0), (1, 0, 0))}
 
 
 def unfold(points, faces, seams=None, margin=0.004, angle=None):
@@ -125,7 +126,7 @@ def lay(flat, picture, view, marks, block=(), bend=20.0, sharp=3.0, back=None, e
     return colour, weight
 
 
-def even(flat, layers, weights, kinds, goals, wide=0.045, fold=0.5, broad=0.3, grain=1.0, fresh=None, steps=(1.5, 5, 12, 30), near_by=0.6, join=6, top=0.8):
+def even(flat, layers, weights, kinds, goals, wide=0.045, fold=0.5, broad=0.3, grain=1.0, fresh=None, steps=(1.5, 5, 12, 30), near_by=0.6, join=6, top=0.8, most=0.45, deep=1.2):
     """Joins the views and evens the light out. kinds: which material a pixel is; goals: its colour (linear). fold, broad, grain: how much of the medium, large and fine changes stay. near_by, join: how closely unseen places follow what is around them, and how softly they begin."""
     px = flat.metre
     keep, w0 = [], []
@@ -151,7 +152,7 @@ def even(flat, layers, weights, kinds, goals, wide=0.045, fold=0.5, broad=0.3, g
         y = np.where(seen[..., None], y, 0) * near + (fresh + around * near_by) * (1 - near)
     a = smooth(y, flat.on, 0.007 * px)[0]
     b = smooth(y, flat.on, 0.035 * px)[0]
-    y = np.clip(y - a, -1.2, top) * grain + np.clip((a - b) * fold, -0.45, 0.45) + b
+    y = np.clip(y - a, -deep, top) * grain + np.clip((a - b) * fold, -most, most) + b
     goal = np.array(goals)[np.clip(kinds, 0, len(goals) - 1)]
     return np.exp(y) * goal, y @ TONE, seen
 
@@ -247,6 +248,7 @@ JACKET = {
 TROUSERS = {
     "front": ("trousers_front_back_1", (0, 0, 1360, 1530), [((-0.1464, 0.9608), (430, 119)), ((-0.0008, 0.9608), (678, 156)), ((0.1464, 0.9608), (924, 119)), ((-0.1504, 0.9225), (420, 201)), ((-0.0008, 0.9225), (678, 212)), ((0.1512, 0.9225), (934, 201)), ((-0.0853, 0.9392), (531, 184)), ((0.0853, 0.9392), (823, 184)), ((-0.0008, 0.7367), (682, 543)), ((-0.1847, 0.7683), (366, 505)), ((-0.1416, 0.7667), (444, 511)), ((-0.1603, 0.7167), (427, 592)), ((-0.1981, 0.7108), (361, 584)), ((-0.1651, 0.5775), (433, 811)), ((-0.1816, 0.5775), (374, 804)), ((0.1425, 0.7692), (914, 508)), ((0.1848, 0.7658), (993, 508)), ((0.1642, 0.7117), (931, 592)), ((0.1924, 0.7117), (995, 581)), ((0.1642, 0.5775), (920, 811)), ((0.1854, 0.5775), (985, 804)), ((-0.1847, 0.5), (385, 891)), ((-0.1893, 0.3917), (371, 1102)), ((-0.192, 0.275), (368, 1299)), ((-0.1769, 0.2025), (371, 1412)), ((-0.0367, 0.5), (596, 898)), ((-0.0305, 0.4458), (585, 997)), ((-0.0401, 0.3917), (585, 1102)), ((-0.0371, 0.2917), (589, 1271)), ((-0.0566, 0.2025), (547, 1412)), ((-0.015, 0.6333), (641, 680)), ((-0.0287, 0.5583), (614, 806)), ((0.1886, 0.5), (974, 891)), ((0.1883, 0.3917), (988, 1102)), ((0.1877, 0.25), (990, 1328)), ((0.17, 0.2025), (976, 1405)), ((0.0356, 0.5), (765, 898)), ((0.0394, 0.4458), (772, 997)), ((0.0372, 0.3917), (776, 1102)), ((0.0427, 0.2917), (800, 1285)), ((0.0574, 0.2025), (821, 1419)), ((0.0188, 0.6333), (726, 680)), ((0.0327, 0.5583), (748, 806)), ((-0.1751, 0.8458), (392, 321)), ((-0.1764, 0.7958), (385, 412)), ((0.1751, 0.8458), (972, 321)), ((0.1773, 0.7958), (976, 412))]),
     "back": ("trousers_front_back_1", (1360, 0, 2720, 1530), [((-0.0008, 0.9608), (2036, 106)), ((-0.0008, 0.9225), (2036, 175)), ((-0.1464, 0.9608), (1798, 123)), ((0.1464, 0.9608), (2287, 123)), ((-0.1504, 0.9225), (1787, 197)), ((0.1512, 0.9225), (2294, 197)), ((-0.0802, 0.9392), (1873, 152)), ((0.0802, 0.9392), (2207, 152)), ((-0.0008, 0.7367), (2038, 543)), ((-0.1847, 0.7683), (1742, 494)), ((-0.1215, 0.7667), (1787, 497)), ((-0.1433, 0.7208), (1776, 584)), ((-0.1914, 0.7108), (1734, 581)), ((-0.1622, 0.5792), (1804, 804)), ((-0.1874, 0.5775), (1742, 804)), ((0.1215, 0.7667), (2287, 499)), ((0.1848, 0.7667), (2339, 497)), ((0.1358, 0.7233), (2305, 584)), ((0.1971, 0.7108), (2353, 578)), ((0.1622, 0.5792), (2270, 799)), ((0.1816, 0.5775), (2336, 804)), ((-0.1847, 0.5), (1745, 905)), ((-0.1795, 0.3917), (1734, 1102)), ((-0.1876, 0.3083), (1721, 1257)), ((-0.188, 0.2375), (1724, 1349)), ((-0.1769, 0.2025), (1748, 1419)), ((-0.0338, 0.5), (1960, 905)), ((-0.0353, 0.3917), (1945, 1102)), ((-0.0436, 0.2917), (1939, 1257)), ((-0.0522, 0.2025), (1911, 1412)), ((-0.015, 0.6333), (2001, 680)), ((-0.0287, 0.5583), (1977, 821)), ((0.1857, 0.5), (2339, 905)), ((0.1883, 0.3917), (2350, 1102)), ((0.1892, 0.275), (2356, 1271)), ((0.1734, 0.2025), (2336, 1419)), ((0.0356, 0.5), (2129, 905)), ((0.0392, 0.3917), (2139, 1102)), ((0.0389, 0.2917), (2142, 1257)), ((0.0592, 0.2025), (2160, 1419)), ((0.0188, 0.6333), (2080, 680)), ((0.0327, 0.5583), (2111, 821)), ((-0.1751, 0.8458), (1766, 299)), ((-0.1764, 0.7958), (1756, 412)), ((0.1751, 0.8458), (2318, 299)), ((0.1773, 0.7958), (2334, 412))]),
+    "look": ("S3_final_look", (448, 3213, 2320, 5530), [((-0.004, 0.885), (1367, 3325)), ((-0.004, 0.8425), (1367, 3452)), ((-0.004, 0.8), (1375, 3579)), ((-0.0008, 0.737), (1378, 3773)), ((-0.1847, 0.7683), (780, 3688)), ((-0.1416, 0.7667), (916, 3729)), ((-0.1603, 0.7167), (881, 3856)), ((-0.1981, 0.7108), (769, 3818)), ((-0.1651, 0.5775), (914, 4274)), ((-0.1816, 0.5775), (822, 4252)), ((0.1425, 0.7692), (1835, 3709)), ((0.1848, 0.7658), (1978, 3699)), ((0.1642, 0.7117), (1868, 3853)), ((0.1924, 0.7117), (1978, 3823)), ((0.1642, 0.5775), (1830, 4267)), ((0.1854, 0.5775), (1920, 4252)), ((-0.1897, 0.6781), (754, 3960)), ((-0.187, 0.6055), (784, 4184)), ((-0.183, 0.5062), (822, 4483)), ((-0.1826, 0.4308), (807, 4708)), ((-0.1824, 0.3805), (819, 4857)), ((-0.1846, 0.2772), (780, 5066)), ((-0.1775, 0.2062), (799, 5208)), ((-0.0063, 0.712), (1345, 3856)), ((-0.0105, 0.6684), (1322, 3990)), ((-0.0249, 0.5813), (1263, 4259)), ((-0.0324, 0.5062), (1228, 4483)), ((-0.0366, 0.4559), (1215, 4633)), ((-0.0409, 0.3906), (1233, 4827)), ((-0.0458, 0.3071), (1222, 5006)), ((-0.0556, 0.21), (1203, 5201)), ((0.0078, 0.6878), (1416, 3930)), ((0.0173, 0.6297), (1452, 4110)), ((0.0245, 0.5861), (1494, 4244)), ((0.0334, 0.4911), (1546, 4528)), ((0.0362, 0.4609), (1561, 4618)), ((0.0404, 0.4006), (1536, 4797)), ((0.0449, 0.322), (1543, 4977)), ((0.0546, 0.2174), (1569, 5186)), ((0.1882, 0.6781), (1987, 3960)), ((0.1866, 0.6055), (1957, 4184)), ((0.1835, 0.5413), (1920, 4379)), ((0.1828, 0.481), (1935, 4558)), ((0.1812, 0.4308), (1942, 4708)), ((0.1824, 0.3805), (1940, 4857)), ((0.1843, 0.2772), (1984, 5066)), ((0.1782, 0.21), (1957, 5201))]),
     "left": ("trousers_left_pocket_1", (0, 0, 1360, 1530), [((-0.1325, 0.9608), (512, 159)), ((0.0908, 0.9608), (836, 106)), ((-0.1325, 0.9225), (512, 208)), ((0.0925, 0.9225), (853, 184)), ((-0.01, 0.9392), (726, 156)), ((-0.0935, 0.7683), (570, 499)), ((0.0823, 0.7667), (791, 497)), ((-0.1007, 0.725), (558, 567)), ((0.055, 0.7167), (782, 570)), ((-0.0131, 0.7108), (670, 585)), ((-0.0745, 0.5775), (561, 795)), ((0.0606, 0.5775), (778, 795)), ((-0.1325, 0.8458), (509, 328)), ((-0.1342, 0.8042), (512, 391)), ((-0.1196, 0.7083), (529, 539)), ((-0.1044, 0.6), (547, 736)), ((-0.0839, 0.525), (550, 863)), ((-0.0733, 0.4667), (571, 975)), ((-0.0615, 0.4167), (596, 1046)), ((-0.0591, 0.35), (618, 1145)), ((-0.0691, 0.2667), (613, 1299)), ((-0.0669, 0.2025), (611, 1391)), ((0.0975, 0.85), (884, 285)), ((0.1033, 0.8042), (874, 391)), ((0.0885, 0.75), (839, 497)), ((0.0726, 0.6667), (813, 623)), ((0.076, 0.6), (804, 792)), ((0.0851, 0.5333), (799, 863)), ((0.0893, 0.4583), (811, 975)), ((0.089, 0.4), (820, 1074)), ((0.0994, 0.35), (818, 1173)), ((0.1011, 0.2833), (818, 1314)), ((0.0894, 0.2025), (782, 1419))]),
 }
 # places on one boot by itself (0 upper, 1 sole): toe to the right, toe to the left, from the front and from behind
@@ -313,6 +315,9 @@ def jacket(points, faces, uv, part, wide, elbow, cuff, folder, out, size=2048):
     got = list(shots(f, JACKET, folder, away=BUTTONS))
     (_, front), (_, back), *_ = got
     trunk = f.part == 0
+    for _, w in got:  # the top of the shoulders is seen by no picture, only smeared
+        w *= 1 - soft((f.N[..., 2] - 0.66) / 0.16)
+        w *= cv2.morphologyEx((w > 0.02).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41)))  # no lonely slivers
     out_, z = np.abs(f.P[..., 0]), f.P[..., 2]
     front *= np.where(trunk, soft((0.192 - out_) / 0.015), soft((out_ - np.interp(z, [1.15, 1.20, 1.36, 1.40], [0.0, 0.185, 0.200, 0.24])) / 0.01))
     back *= np.where(trunk, soft((np.interp(z, [1.0, 1.25, 1.32], [0.185, 0.160, 0.21]) - out_) / 0.02), soft((out_ - np.interp(z, [1.15, 1.20, 1.36, 1.40], [0.0, 0.185, 0.200, 0.24])) / 0.01))
@@ -326,12 +331,16 @@ def jacket(points, faces, uv, part, wide, elbow, cuff, folder, out, size=2048):
     round_ = 0.78 * np.sqrt(np.maximum(0, 1 - np.minimum(1, np.abs(t - elbow[0]) / elbow[1]) ** 2.6))
     kinds = np.where(arm & ((np.abs(g - 0.28) < round_) | (t > cuff[0])), 1, 0)
     fresh = swatch(f"{folder}/jacket_front_back_1.jpg", (1930, 560, 2160, 800), 0.159, f)
-    c, y, seen = even(f, [a for a, _ in got], [b for _, b in got], kinds, WOOL, fresh=fresh, top=1.5)
-    px = f.metre
+    c, y, seen = even(f, [a for a, _ in got], [b for _, b in got], kinds, WOOL, fresh=fresh, grain=0.62, top=0.75)
+    px, rng = f.metre, np.random.default_rng(8)
+    fibres = cv2.GaussianBlur(y, (0, 0), 0.0008 * px) - cv2.GaussianBlur(y, (0, 0), 0.0055 * px)
+    felt = sum(k * cv2.GaussianBlur(rng.normal(size=y.shape).astype(np.float32), (0, 0), s) * s * 3.5 for k, s in ((0.6, 0.55), (0.5, 1.1), (0.3, 2.2)))
+    change = np.where(kinds == 1, 0, 0.13 * np.clip(felt, -2, 2) - 0.6 * fibres)  # felted wool: loose fibres stay quiet, the grain carries
+    c, y = c * np.exp(change)[..., None], y + change
     fine = y - cv2.GaussianBlur(y, (0, 0), 0.0035 * px)
     fold = cv2.GaussianBlur(y, (0, 0), 0.0015 * px) - level(y, f.on, 0.018 * px)
-    h = np.where(kinds == 1, 0.00012, 0.00030) * np.clip(fine, -0.8, 0.6) + 0.0011 * np.clip(fold, -0.6, 0.5)
-    rough = np.where(kinds == 1, 0.50 - 0.25 * np.clip(fold, -0.3, 0.3) + 0.1 * np.clip(fine, -0.5, 0.5), 0.95)
+    h = np.where(kinds == 1, 0.00012, 0.00019) * np.clip(fine, -0.8, 0.6) + 0.0011 * np.clip(fold, -0.6, 0.5)
+    rough = np.where(kinds == 1, 0.72 - 0.20 * np.clip(fold, -0.3, 0.3) + 0.1 * np.clip(fine, -0.5, 0.5), 0.95)
     save(f"{out}/jacket_col.jpg", srgb(rim(f, c)))
     save(f"{out}/jacket_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
     save(f"{out}/jacket_rough.jpg", np.repeat(rough[..., None], 3, 2), 88)
@@ -339,7 +348,7 @@ def jacket(points, faces, uv, part, wide, elbow, cuff, folder, out, size=2048):
 
 
 BUTTONS = [("jacket_front_back_1", x, y, 21, (0, 46)) for x, y in ((616, 608), (612, 759), (611, 907), (602, 1060))] + [("jacket_front_back_1", x, y, 17, (0, -34) if y > 1000 else (32, 0)) for x, y in ((593, 1217), (477, 619), (883, 619))]
-WOOL = [np.array([0.0315, 0.0262, 0.0222]), np.array([0.018, 0.0135, 0.0115])]
+WOOL = [np.array([0.0262, 0.0226, 0.0198]), np.array([0.0165, 0.0125, 0.0108])]
 
 
 def backpack(points, faces, uv, kind, folder, out, size=2048):
@@ -366,7 +375,7 @@ def backpack(points, faces, uv, kind, folder, out, size=2048):
     save(f"{out}/pack_col.jpg", srgb(rim(f, c)))
     tile = fresh[: size // 4, : size // 4]  # the shoulder straps wear the same canvas, mirrored so that it repeats
     tile = np.concatenate([tile, tile[:, ::-1]], 1)
-    save(f"{out}/strap_col.jpg", srgb(0.42 * np.exp(np.concatenate([tile, tile[::-1]]) * 0.6)))
+    save(f"{out}/strap_col.jpg", srgb(0.42 * np.exp(np.concatenate([tile, tile[::-1]]) * 0.22)))
     save(f"{out}/pack_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
     return f, c
 
@@ -378,39 +387,57 @@ def cloud(size, soft_, seed=4):
     return cv2.resize(a / a.std() * 0.5, (size, size), interpolation=cv2.INTER_CUBIC)
 
 
-BAG = [np.array([0.0335, 0.0425, 0.0545]), np.array([0.052, 0.040, 0.030]), np.array([0.42, 0.33, 0.21]), np.array([0.052, 0.036, 0.026])]
+BAG = [np.array([0.0385, 0.0445, 0.0545]), np.array([0.052, 0.040, 0.030]), np.array([0.42, 0.33, 0.21]), np.array([0.052, 0.036, 0.026])]
 
 
 def trousers(points, faces, uv, folder, out, size=2048):
-    """Colour and relief of the trousers, laid on the drawn places of trousers.py. His right side is the picture of the left one, turned round."""
+    """Colour and relief of the trousers, laid on the drawn places of trousers.py; the front is the picked look itself. His right side is the picture of the left one, turned round.
+    The large creases go back to trousers.py as a small picture of heights."""
     f = Flat(points, faces, uv, size)
     name, (x0, y0, x1, y1), marks = TROUSERS["left"]
     im = cv2.imread(f"{folder}/{name}.jpg")[y0:y1, x0:x1, ::-1]
     (c0, w0), (c1, w1) = shots(f, {k: TROUSERS[k] for k in ("front", "back")}, folder)
+    ((c4, w4),) = shots(f, {"look": TROUSERS["look"]}, folder, back=(255, 0, 255), sharp=1.6)
     c2, w2 = lay(f, im, "left", {0: marks})
     c3, w3 = lay(f, im[:, ::-1].copy(), "right", {0: [((-u, z), (x1 - x0 - 1 - x, y)) for (u, z), (x, y) in marks]})
     x, y, z = f.P[..., 0], f.P[..., 1], f.P[..., 2]
     w2, w3 = w2 * (x > 0.02), w3 * (x < -0.02)
+    ahead = -f.N[..., 1]
+    w0, w4, w1 = w0 * soft((ahead - 0.22) / 0.25), w4 * soft((ahead - 0.30) / 0.25), w1 * soft((-ahead - 0.22) / 0.25)  # nothing of the ground beside the legs
     pocket = soft((np.abs(x) - 0.115) / 0.02) * soft((z - 0.555) / 0.02) * soft((0.80 - z) / 0.02)  # pockets come from the side only
     side = np.maximum(w2, w3)
-    w0, w1 = (w * (1 - pocket * soft(side / 0.2)) for w in (w0, w1))
-    w2, w3 = (w * np.maximum(pocket, 1 - soft(np.maximum(w0, w1) / 0.25)) for w in (w2, w3))
+    w4 = w4 * soft((0.79 - z) / 0.03) * soft((z - 0.205) / 0.006)
+    w0 = w0 * (1 - soft(w4 / 0.12))
+    w0, w1, w4 = (w * (1 - pocket * soft(side / 0.2)) for w in (w0, w1, w4))
+    w2, w3 = (w * np.maximum(pocket, 1 - soft(np.maximum(np.maximum(w0, w1), w4) / 0.55)) for w in (w2, w3))
     fresh = swatch(f"{folder}/trousers_front_back_1.jpg", (1720, 835, 1880, 930), 0.093, f)
-    c, h_, seen = even(f, [c0, c1, c2, c3], [w0, w1, w2, w3], np.zeros_like(f.part), [COTTON], wide=0.16, fold=0.85, broad=0.6, grain=1.1, fresh=fresh)
-    worn = (np.exp(-(((z - 0.50) / 0.10) ** 2)) + 0.6 * np.exp(-(((z - 0.70) / 0.09) ** 2))) * soft((-y + 0.02) / 0.06) * np.clip(0.6 + 0.6 * cloud(size, 70, 8), 0, 1)
-    dust = 0.8 * soft((0.30 - z) / 0.10) * np.clip(0.6 + 0.8 * cloud(size, 40, 9), 0, 1)
-    k = np.clip(0.36 * worn + 0.36 * dust, 0, 0.6)[..., None]
-    c = c * (1 - k) + np.array([0.052, 0.0505, 0.0455]) * np.exp(0.8 * h_)[..., None] * k
+    c, h_, seen = even(f, [c0, c1, c2, c3, c4], [w0, w1, w2, w3, w4], np.zeros_like(f.part), [COTTON], wide=0.16, fold=1.0, broad=0.35, grain=1.0, fresh=fresh)
     px = f.metre
+    # light falls from above: what is bright leans up, so the way down adds up to the shape of the creases
+    known = cv2.GaussianBlur(seen.astype(np.float32), (0, 0), 0.006 * px) ** 2
+    lean = (cv2.GaussianBlur(h_, (0, 0), 0.0036 * px) - level(h_, f.on, 0.032 * px)) * known
+    tall = (HIGH - LOW) / size
+    high = np.cumsum((np.clip(lean, -0.7, 0.7) * f.on)[::-1], 0)[::-1] * tall * 1.0
+    on = f.on.astype(np.float32)
+    down = lambda a: cv2.sepFilter2D(a.astype(np.float32), -1, np.ones(1), cv2.getGaussianKernel(int(0.022 / tall) * 6 + 1, 0.022 / tall))
+    high = (high - down(high * on) / np.maximum(down(on), 0.05)) * on
+    high = cv2.GaussianBlur(high, (0, 0), 0.0030 * px) * np.interp(z, [0.20, 0.215, 0.56, 0.74, 0.80, 0.86], [0.2, 1.0, 1.0, 0.7, 0.35, 0.0]) * (1 - 0.8 * pocket)
+    small = cv2.resize(rim(f, np.repeat(high[..., None], 3, 2), 20)[..., 0], (384, 768), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(RELIEF, np.clip(small / 0.024 * 65535 + 32768, 0, 65535).astype(np.uint16))
+    worn = (np.exp(-(((z - 0.48) / 0.08) ** 2)) + 0.5 * np.exp(-(((z - 0.68) / 0.08) ** 2))) * soft((-y + 0.02) / 0.06) * np.clip(0.6 + 0.6 * cloud(size, 70, 8), 0, 1)
+    dust = 0.7 * soft((0.30 - z) / 0.10) * np.clip(0.6 + 0.8 * cloud(size, 40, 9), 0, 1)
+    k = np.clip(0.16 * worn + 0.30 * dust, 0, 0.5)[..., None]
+    c = c * np.exp(-0.40 * lean)[..., None]  # half of the shade now comes from the shape
+    c = c * (1 - k) + np.array([0.040, 0.039, 0.036]) * np.exp(0.6 * h_)[..., None] * k
     fine = h_ - cv2.GaussianBlur(h_, (0, 0), 0.0025 * px)
-    fold = cv2.GaussianBlur(h_, (0, 0), 0.0012 * px) - level(h_, f.on, 0.020 * px)
-    h = 0.00012 * np.clip(fine, -0.8, 0.6) + 0.0016 * np.clip(fold, -0.5, 0.5)
+    fold = cv2.GaussianBlur(h_, (0, 0), 0.0012 * px) - level(h_, f.on, 0.008 * px)
+    h = 0.00010 * np.clip(fine, -0.8, 0.6) + 0.0008 * np.clip(fold, -0.5, 0.5)
     save(f"{out}/trousers_col.jpg", srgb(rim(f, c)))
     save(f"{out}/trousers_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
     return f, c
 
 
-COTTON = np.array([0.0215, 0.0215, 0.0245])
+COTTON = np.array([0.0150, 0.0156, 0.0196])
 
 
 def boot(points, faces, uv, part, folder, out, size=2048):
@@ -482,7 +509,7 @@ def shirt(points, faces, uv, folder, out, size=1024):
     y, x = np.mgrid[0:size, 0:size]
     knit = np.sin(x * 1.9) * np.sin(y * 1.9 + 0.9 * np.sin(x * 0.95))
     fresh = np.repeat((0.05 * knit + 0.05 * rng.normal(size=(size, size)))[..., None], 3, 2).astype(np.float32)
-    c, h_, _ = even(f, [c0], [w0], np.zeros_like(f.part), [np.array([0.0118, 0.0114, 0.0138])], wide=0.08, fold=1.2, broad=0.5, fresh=fresh)
+    c, h_, _ = even(f, [c0], [w0], np.zeros_like(f.part), [np.array([0.0090, 0.0088, 0.0118])], wide=0.08, fold=1.2, broad=0.5, fresh=fresh)
     px = f.metre
     fold = cv2.GaussianBlur(h_, (0, 0), 0.003 * px) - level(h_, f.on, 0.022 * px)
     h = 0.0022 * np.clip(fold, -0.5, 0.5) + 0.00008 * knit
@@ -491,8 +518,46 @@ def shirt(points, faces, uv, folder, out, size=1024):
     return f, c
 
 
-def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scratch/pose_", hard="/mnt/project-files/characters/base/hard_poses/hard_poses.npz"):
-    """All pictures of the clothes and hands. work: holds body.npz, face3.npz and the dress.pkl of build.py; out: must hold face_col.jpg, the hands take its colour."""
+# the scarf round his neck: (right, up) on him in metres, (x, y) in the picture
+SCARF = {
+    "front": ("scarf_neck_front_back_1", (0, 700, 1360, 1530), [((0, 1.468), (650, 1064)), ((0, 1.448), (650, 1112)), ((0, 1.420), (650, 1155)), ((-0.060, 1.500), (495, 985)), ((0.060, 1.500), (800, 990)), ((-0.0785, 1.535), (446, 880)), ((0.0785, 1.535), (925, 870)), ((-0.098, 1.482), (398, 1030)), ((0.098, 1.482), (975, 1010)), ((-0.080, 1.416), (436, 1200)), ((0.080, 1.416), (928, 1190)), ((-0.065, 1.377), (482, 1300)), ((0.065, 1.377), (880, 1285)), ((-0.049, 1.341), (520, 1405)), ((0.049, 1.341), (820, 1400)), ((-0.021, 1.303), (596, 1500)), ((0.021, 1.303), (745, 1490)), ((-0.050, 1.452), (520, 1090)), ((0.050, 1.452), (785, 1092))]),
+    "back": ("scarf_neck_front_back_1", (1360, 600, 2720, 1100), [((0, 1.545), (2040, 784)), ((0, 1.517), (2035, 852)), ((0, 1.488), (2030, 975)), ((-0.060, 1.537), (1870, 800)), ((0.060, 1.537), (2210, 800)), ((-0.092, 1.480), (1722, 975)), ((0.092, 1.480), (2345, 965)), ((-0.080, 1.515), (1790, 865)), ((0.080, 1.515), (2280, 865))]),
+    "left": ("scarf_neck_left_right_1", (0, 700, 1360, 1530), [((-0.076, 1.468), (520, 1040)), ((-0.094, 1.425), (460, 1130)), ((-0.050, 1.485), (650, 1040)), ((0.0, 1.515), (790, 945)), ((0.050, 1.540), (890, 870)), ((0.085, 1.500), (1000, 960)), ((0.045, 1.478), (920, 1080)), ((-0.010, 1.462), (850, 1150)), ((-0.115, 1.283), (560, 1490)), ((-0.103, 1.341), (690, 1330))]),
+    "right": ("scarf_neck_left_right_1", (1360, 700, 2720, 1530), [((0.076, 1.468), (2230, 1040)), ((0.094, 1.425), (2270, 1130)), ((0.050, 1.485), (2080, 1050)), ((0.0, 1.515), (1950, 960)), ((-0.050, 1.540), (1850, 875)), ((-0.085, 1.500), (1735, 965)), ((-0.045, 1.478), (1815, 1080)), ((0.010, 1.462), (1880, 1160)), ((0.115, 1.283), (2190, 1490)), ((0.103, 1.341), (2050, 1330))]),
+}
+# pulled over his nose; one picture serves both sides
+MASK = {
+    "front": ("scarf_overface_front_left_1", (0, 400, 1360, 1100), [((0, 1.6225), (690, 540)), ((0, 1.578), (690, 650)), ((0, 1.534), (690, 765)), ((0, 1.491), (690, 868)), ((0, 1.468), (690, 925)), ((0.043, 1.613), (812, 564)), ((-0.043, 1.613), (568, 560)), ((0.075, 1.61), (888, 606)), ((-0.075, 1.61), (484, 592)), ((0.069, 1.571), (885, 690)), ((-0.069, 1.571), (490, 690)), ((0.063, 1.532), (868, 780)), ((-0.063, 1.532), (506, 780)), ((0.05, 1.493), (830, 860)), ((-0.05, 1.493), (550, 860)), ((0.053, 1.459), (828, 925)), ((-0.053, 1.459), (556, 925))]),
+    "left": ("scarf_overface_front_left_1", (1360, 400, 2720, 1100), [((-0.133, 1.622), (1746, 540)), ((-0.129, 1.578), (1734, 650)), ((-0.111, 1.534), (1764, 765)), ((-0.081, 1.491), (1822, 868)), ((-0.075, 1.468), (1840, 912)), ((-0.11, 1.613), (1797, 560)), ((-0.08, 1.61), (1862, 582)), ((-0.043, 1.602), (1946, 607)), ((-0.009, 1.585), (2023, 634)), ((0.016, 1.568), (2080, 658)), ((-0.09, 1.532), (1815, 765)), ((-0.058, 1.532), (1885, 765)), ((-0.034, 1.532), (1945, 762)), ((-0.008, 1.529), (2005, 752)), ((0.015, 1.524), (2065, 738)), ((-0.052, 1.493), (1893, 850)), ((-0.032, 1.497), (1935, 830)), ((-0.009, 1.5), (1985, 805)), ((0.017, 1.502), (2045, 775))]),
+}
+MASK["right"] = (*MASK["left"][:2], [((-a, b), at) for (a, b), at in MASK["left"][2]])
+GAUZE = np.array([0.043, 0.043, 0.0425])
+
+
+def scarf(points, faces, uv, folder, out, name="scarf", views=SCARF, size=2048, plain=((520, 1335, 575, 1400), 0.022), hair=1.0, tone=1.0):
+    """Colour and relief of the scarf. points: as he stands; faces of rolls and point in one list. plain: piece of cloth for the unseen places and its metres; hair: behind this line the picture shows his hair."""
+    f = Flat(points, faces, uv, size)
+    got = []
+    for (view, v), (c, w) in zip(views.items(), shots(f, views, folder, edge=0.0015, sharp=2.0, bend=8.0, back=(206, 206, 204))):
+        lab = cv2.cvtColor(np.clip(srgb(c), 0, 1).astype(np.float32), cv2.COLOR_RGB2LAB)
+        w = w * ~cv2.dilate(((np.hypot(lab[..., 1], lab[..., 2]) > 13) & (w > 0)).astype(np.uint8), np.ones((9, 9))).astype(bool)  # skin and hair of the picture
+        got.append((c, w * soft((hair - f.P[..., 1]) / 0.012)))
+    first = len(got) - 2  # the sides fill what front and back leave open
+    front = np.max([w for _, w in got[:first]], 0)
+    got = got[:first] + [(c, w * (1 - soft(front / 0.3))) for c, w in got[first:]]
+    fresh = swatch(f"{folder}/{views['front'][0]}.jpg", *plain, f) * 0.7
+    c, h_, seen = even(f, [a for a, _ in got], [b for _, b in got], np.zeros_like(f.part), [GAUZE * tone], wide=0.05, fold=1.0, broad=0.55, fresh=fresh, near_by=0.8, top=0.9, most=1.3, deep=1.9)
+    px = f.metre
+    fine = h_ - cv2.GaussianBlur(h_, (0, 0), 0.0008 * px)
+    fold = cv2.GaussianBlur(h_, (0, 0), 0.0035 * px) - level(h_, f.on, 0.016 * px)
+    h = 0.00010 * np.clip(fine, -0.6, 0.6) + 0.0012 * np.clip(fold, -0.5, 0.5)
+    save(f"{out}/{name}_col.jpg", srgb(rim(f, c)))
+    save(f"{out}/{name}_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
+    return f, c
+
+
+def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scratch/pose_", hard="/mnt/project-files/characters/base/hard_poses/hard_poses.npz", only="jacket,pack,boots,trousers,shirt,scarf,hand"):
+    """All pictures of the clothes and hands. work: holds body.npz, face3.npz and the dress.pkl of build.py; out: must hold face_col.jpg, the hands take its colour. only: which parts."""
     import pickle
 
     import bpy  # noqa: F401  (must come before wear, it brings bmesh)
@@ -503,27 +568,49 @@ def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scr
     import wear
 
     suit, D = wear.Suit(f"{work}/body.npz"), pickle.load(open(f"{work}/dress.pkl", "rb"))
-    p, c = D["jacket"]["flat"]
-    elbow, _ = cut.suit_length(suit)
-    end = cut.round_arm(p.rest[(p.sleeve > 0.6) & (p.points[:, 0] > 0)], suit, "L", 1)[1].max()
     pose = poses.load(f"{sewing}stand.npz", f"{sewing}aim.npz", hard)[2]["stand"]
-    stand = [wear.bend(a.points, a.weights, pose) for a in (p, c)]
-    faces = p.faces + [[i + len(p.points) for i in f] for f in c.faces]
-    jacket(np.concatenate(stand), faces, list(p.uv) + list(c.uv), np.r_[p.part, np.zeros(len(c.faces), int)], cut.WIDE, (elbow + 0.012, 0.068), (end - cut.CUFF, end), pictures, out)
-    backpack(*D["pack"]["flat"], pictures, out)
-    points, faces, uv, part = D["boots"]["flat"]
-    boot(points, faces, uv, np.array(part), pictures, out)
-    for make, a in ((trousers, D["trousers"]["cotton"][0]), (shirt, D["shirt"]["jersey"][0])):
-        make(a.points, a.faces, a.uv, pictures, out)
-    h = head.Head(suit, f"{work}/body.npz", f"{work}/face3.npz")
-    h.relax = lambda p: None  # the pictures show straight fingers
-    h = h.skin(fine=0)[1]
-    face = linear(cv2.imread(f"{out}/face_col.jpg")[900:1300, 500:1500, ::-1] / 255.0).reshape(-1, 3)
-    left = [i for i, f in enumerate(h.faces) if h.points[f, 0].mean() > 0]
-    hand(h.points, [h.faces[i] for i in left], [h.uv[i] for i in left], suit.joint, np.median(face[face.mean(1) > 0.05], 0) * [0.86, 0.80, 0.80], pictures, out)
+    only = only.split(",")
+    if "jacket" in only:
+        p, c = D["jacket"]["flat"]
+        elbow, _ = cut.suit_length(suit)
+        end = cut.round_arm(p.rest[(p.sleeve > 0.6) & (p.points[:, 0] > 0)], suit, "L", 1)[1].max()
+        stand = [wear.bend(a.points, a.weights, pose) for a in (p, c)]
+        faces = p.faces + [[i + len(p.points) for i in f] for f in c.faces]
+        jacket(np.concatenate(stand), faces, list(p.uv) + list(c.uv), np.r_[p.part, np.zeros(len(c.faces), int)], cut.WIDE, (elbow + 0.012, 0.068), (end - cut.CUFF, end), pictures, out)
+    if "pack" in only:
+        backpack(*D["pack"]["flat"], pictures, out)
+    if "boots" in only:
+        points, faces, uv, part = D["boots"]["flat"]
+        boot(points, faces, uv, np.array(part), pictures, out)
+    if "trousers" in only:
+        a = D["trousers"]["cotton"][0]
+        trousers(a.plain, a.faces, a.uv, pictures, out)
+    if "shirt" in only:
+        a = D["shirt"]["jersey"][0]
+        shirt(a.points, a.faces, a.uv, pictures, out)
+    if "scarf" in only:
+        from scarf import make
+
+        worn = D["scarf"]["scarf"]
+        up = [x for x in make(suit, pose, D["shirt"]["jersey"], over=True)["scarf"] if x.name == "mask"]
+        for pieces, how in ((worn, {}), (up, {"name": "scarfup", "views": MASK, "plain": ((600, 600, 790, 790), 0.075), "hair": 0.012, "tone": 0.95})):
+            p, f, uv, k = [], [], [], 0
+            for x in pieces:
+                p.append(wear.bend(x.points, x.weights, pose))
+                f += [[i + k for i in q] for q in x.faces]
+                uv += list(x.uv)
+                k += len(x.points)
+            scarf(np.concatenate(p), f, uv, pictures, out, **how)
+    if "hand" in only:
+        h = head.Head(suit, f"{work}/body.npz", f"{work}/face3.npz")
+        h.relax = lambda p: None  # the pictures show straight fingers
+        h = h.skin(fine=0)[1]
+        face = linear(cv2.imread(f"{out}/face_col.jpg")[900:1300, 500:1500, ::-1] / 255.0).reshape(-1, 3)
+        left = [i for i, f in enumerate(h.faces) if h.points[f, 0].mean() > 0]
+        hand(h.points, [h.faces[i] for i in left], [h.uv[i] for i in left], suit.joint, np.median(face[face.mean(1) > 0.05], 0) * [0.72, 0.66, 0.66], pictures, out)
 
 
 if __name__ == "__main__":
     import sys
 
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:4], **({"only": sys.argv[4]} if len(sys.argv) > 4 else {}))

@@ -1,6 +1,9 @@
 """Jan's trousers: dark grey work trousers. Cut as rings round hips and legs, so that waist, fly and crotch lie cleanly. Colour, seams and small creases are laid on by cloth.py."""
 
+import os
+
 import bpy  # noqa: F401  (must come before wear, it brings bmesh)
+import cv2
 import numpy as np
 
 from fall import fall, soft_noise
@@ -10,6 +13,7 @@ WAIST, BAND, TOP, HEM = 0.962, 0.040, 0.800, 0.200
 ARC, INNER = 48, 16  # steps from the middle of the front round the outside to the middle of the back, and along the inside
 HIPS, LEG = 26, 92  # rows
 LOW, HIGH = 0.190, 0.970  # heights at the two ends of the drawn cloth
+RELIEF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "trousers_relief.png")  # heights of the creases, read off the pictures by cloth.py
 # half widths and middle over height
 HIP = np.array([[0.8, 0.18, 0.128, 0.097], [0.84, 0.172, 0.133, 0.101], [0.88, 0.16, 0.134, 0.099], [0.92, 0.149, 0.133, 0.092], [0.97, 0.142, 0.13, 0.084]])
 LIMB = np.array(
@@ -131,18 +135,30 @@ def make(suit, bodies=None):
     hold = (z > 0.86) | (z < HEM + 0.010)
 
     def longer(m, d):
-        # cut longer than its way: gathers above the boot, a few folds behind the knee and at the seat
-        much = np.interp(m[:, 2], [HEM, HEM + 0.015, 0.29, 0.38, 0.47, 0.55, 0.68, 0.78, 0.84], [1.0, 1.085, 1.075, 1.045, 1.04, 1.015, 1.01, 1.02, 1.0])
+        # cut a little longer than its way, so that it hangs loose behind the knee and over the boot; the creases come from the pictures
+        much = np.interp(m[:, 2], [HEM, HEM + 0.015, 0.27, 0.36, 0.47, 0.55, 0.68, 0.78, 0.84], [1.0, 1.020, 1.018, 1.006, 1.010, 1.004, 1.004, 1.010, 1.0])
         return 1 + (much - 1) * np.abs(d[:, 2]) ** 1.5 * (0.35 + 1.3 * soft_noise(m, 0.11, 8))
 
     n = p.normals()
-    turn = np.arctan2(p.points[:, 0] - side * 0.11, -p.points[:, 1])
-    lean = np.sin(2 * np.pi * z / 0.062 + 2 * turn) + np.sin(2 * np.pi * z / 0.071 - 2 * turn + side)  # folds lean both ways and cross
-    begin = p.points + n * (0.0022 * lean * ease((0.60 - z) / 0.15) * ~hold)[:, None]
     inner = (p.points - n * np.interp(z, [0.3, 0.6, 0.8], [0.009, 0.005, 0.002])[:, None], n)
-    p.points = fall(p.points, p.faces, hold, *inner, longer, weight=0.30, bend=2.5e-6, stay=0.8, worn=0.09, seconds=1.8, thick=0.0, side=np.where(z < TOP - 0.03, side, 0), seed=3, start=begin)
+    p.points = fall(p.points, p.faces, hold, *inner, longer, weight=0.30, bend=3e-5, stay=0.8, worn=0.03, seconds=1.2, thick=0.0, side=np.where(z < TOP - 0.03, side, 0), seed=3)
     p.soften(1, 0.4)
+    p.plain = p.points.copy()  # the pictures are laid on the plain cut
+    crease(p)
     return p.soften_weights(14)
+
+
+def crease(p):
+    """Lifts the cloth by the picture of its creases."""
+    if not os.path.exists(RELIEF):
+        return
+    h = (cv2.imread(RELIEF, cv2.IMREAD_UNCHANGED).astype(np.float32) - 32768) / 65535 * 0.024
+    n, total, count = p.normals(), np.zeros(len(p.points)), np.zeros(len(p.points))
+    for f, t in zip(p.faces, p.uv):
+        x, y = np.clip(t[:, 0] * h.shape[1] - 0.5, 0, h.shape[1] - 1), np.clip(t[:, 1] * h.shape[0] - 0.5, 0, h.shape[0] - 1)
+        total[f] += cv2.remap(h, x.astype(np.float32)[None], y.astype(np.float32)[None], cv2.INTER_LINEAR)[0]
+        count[f] += 1
+    p.points = p.points + n * (total / np.maximum(count, 1))[:, None]
 
 
 def finish(p):

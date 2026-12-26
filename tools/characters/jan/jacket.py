@@ -7,7 +7,7 @@ from fall import fall, skin
 from shirt import calm
 from wear import Piece, Sheet, button, flap, grid, patch, ribbon, solid, up
 
-HEM, BAND, CUFF = 0.845, 0.055, 0.062
+HEM, BAND, CUFF = 0.845, 0.055, 0.053
 # the open front, from the look: height, right edge, left edge
 OPEN = np.array([[1.46, -0.085, 0.085], [1.41, -0.085, 0.085], [1.35, -0.072, 0.066], [1.276, -0.067, 0.056], [1.04, -0.080, 0.070], [0.84, -0.092, 0.082]])
 ARM = ("UpperArm", "Forearm", "Hand", "Finger")
@@ -106,7 +106,7 @@ def make(suit, pose, bodies):
         far = np.linalg.norm(J[f"{S}_Forearm"] - J[f"{S}_UpperArm"]) + np.linalg.norm(J[f"{S}_Hand"] - J[f"{S}_Forearm"])
         d = q - c
         rad = np.linalg.norm(d, axis=1)
-        goal = np.interp(t / far, [0, 0.15, 0.35, 0.55, 0.80, 0.93, 1.0], [0.056, 0.055, 0.053, 0.052, 0.050, 0.048, 0.047])
+        goal = np.interp(t / far, [0, 0.15, 0.35, 0.55, 0.80, 0.93, 1.0], [0.056, 0.055, 0.053, 0.052, 0.050, 0.047, 0.044])
         a = c + d / np.maximum(rad, 1e-9)[:, None] * np.maximum(rad + 0.005, goal)[:, None]
         k = (smooth((sleeve - 0.45) / 0.5) * (q[:, 0] * s > 0))[:, None]
         out = out * (1 - k) + a * k
@@ -129,6 +129,7 @@ def make(suit, pose, bodies):
     far = along[:, 0].max()
     cuff, band, collar = (sleeve > 0.5) & (along[:, 0] > far - CUFF), (rest[:, 2] < HEM + BAND * 0.6) & (sleeve < 0.5), (rest[:, 2] > 1.40) & (np.abs(rest[:, 0]) < 0.125) & (sleeve < 0.3)
     pins = cuff | band | collar
+    stand = clear(stand, p.faces, bodies, (rest[:, 2] > 1.37) & (np.abs(rest[:, 0]) < 0.15) & (sleeve < 0.4))
     # threads: more cloth along the sleeves, most above the cuff and in the elbow
     from scipy.spatial import cKDTree
 
@@ -157,6 +158,30 @@ def make(suit, pose, bodies):
     p.points = up(np.einsum("vij,vj->vi", np.linalg.inv(M[:, :3, :3]), gl(hung) - M[:, :3, 3]))
     p.sleeve, p.along = sleeve, along[:, 0] / far
     return p
+
+
+def clear(points, faces, bodies, where, gap=0.005):
+    """The neck of the jacket is held in place while the rest falls, so it must lie outside the shirt from the start."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    tree = BVHTree.FromPolygons(np.asarray(bodies[0]).tolist(), [[int(i) for i in f] for f in bodies[1]])
+    need, way = np.zeros(len(points)), np.zeros_like(points)
+    for i in np.flatnonzero(where):
+        d = points[i, :2] - [0, 0.005]
+        r = np.linalg.norm(d)
+        way[i, :2] = d / r
+        hit = tree.ray_cast(Vector((*(way[i, :2] * 0.3 + [0, 0.005]), points[i, 2])), Vector(-way[i]), 0.3)[3]
+        if hit is not None and points[i, 1] > -0.05:
+            need[i] = np.clip(0.3 - hit + gap - r, 0, 0.03)
+    e = np.unique(np.sort(np.concatenate([np.c_[f, np.roll(f, -1)] for f in map(np.array, faces)]), 1), axis=0)
+    for _ in range(12):  # carried on softly into the cloth around it
+        s, n = np.zeros(len(points)), np.zeros(len(points))
+        for a, b in (e.T, e.T[::-1]):
+            np.add.at(s, a, need[b])
+            np.add.at(n, a, 1)
+        need = np.maximum(need, s / np.maximum(n, 1) * 0.97)
+    return points + way * need[:, None]
 
 
 def neckline(p):
@@ -198,7 +223,7 @@ def collar(p):
     O /= np.linalg.norm(O, axis=1, keepdims=True)
     tip = np.abs(2 * s - 1) ** 2.4  # 1 at the two points of the collar
     side = np.sign(2 * s - 1)
-    fall_ = 0.054 + 0.030 * tip
+    fall_ = 0.054 + 0.022 * tip
     rows = [(-0.003, 0.0), (-0.004, 0.010), (-0.003, 0.020), (0.000, 0.028), (0.005, 0.032), (0.011, 0.031)]
     pts = []
     for o, h in rows:
@@ -211,7 +236,7 @@ def collar(p):
 
     tree = BVHTree.FromPolygons(p.points.tolist(), p.faces)
     down = np.c_[O * 0.75, np.full(N, -1.0)]
-    down += np.c_[side * tip * 1.7, -0.25 * tip, 0.35 * tip]
+    down += np.c_[side * tip * 1.05, -0.25 * tip, 0.20 * tip]
     down /= np.linalg.norm(down, axis=1, keepdims=True)
     for k in np.linspace(0, 1, 8)[1:]:
         q = crest + down * (fall_ * k)[:, None]
@@ -220,7 +245,7 @@ def collar(p):
             n = np.array(n)
             n = n if n @ np.r_[O[i], 0.4] > 0 else -n
             off = (q[i] - np.array(hit)) @ n
-            gap = 0.021 - 0.010 * k
+            gap = 0.013 - 0.005 * k
             if off < gap:
                 q[i] += n * (gap - off)
             elif k > 0.5:
@@ -343,11 +368,15 @@ def finish(p, suit):
         E = Sheet(p, np.c_[g, t], on & (np.abs(g) < 2.6))
         seam = Sheet(p, np.c_[np.where(g < 0, g + 2 * np.pi, g), t], on & (np.abs(g) > 0.05))
         end = t[on].max()
-        leather.append(patch(f"cuff{S}", _both(E, seam), lambda v: -np.pi, lambda v: np.pi, end - CUFF, end - 0.0015, 48, 8, 0.0030, sink=0.002))
+        leather.append(patch(f"cuff{S}", _both(E, seam), lambda v: -np.pi, lambda v: np.pi, end - CUFF, end - 0.0012, 48, 8, 0.0017, sink=0.002))
         mid, h = far[0] + 0.012, 0.068
         round_ = lambda v: 0.78 * np.sqrt(np.maximum(0, 1 - (np.abs(v - mid) / h) ** 2.6))
         leather.append(patch(f"elbow{S}", E, lambda v: 0.28 - round_(v), lambda v: 0.28 + round_(v), mid - h, mid + h, 16, 0, 0.0022, steps=(1 - np.cos(np.linspace(0.12, np.pi - 0.12, 22))) / 2))
-    return drawn(p, collar(p), cloth, leather, horn, suit)
+    out = drawn(p, collar(p), cloth, leather, horn, suit)
+    for x in {id(x): x for k in out.values() for x in k}.values():  # open in front, its two corners hang lower than its sides
+        a, y, z = x.points[:, 0], x.points[:, 1], x.points[:, 2]
+        x.points[:, 2] = z - np.where(a > 0, 0.017, 0.012) * smooth((1.06 - z) / 0.20) * smooth((-y - 0.02) / 0.08) * smooth((0.185 - np.abs(a)) / 0.11)
+    return out
 
 
 class _both:
@@ -385,7 +414,8 @@ def drawn(p, c, cloth, leather, horn, suit):
     q = p.rest
     r = np.hypot(q[:, 0], q[:, 1] - 0.01)
     turn = np.arctan2(q[:, 0], -(q[:, 1] - 0.01))
-    trunk = np.c_[0.02 + 0.55 + turn * 0.165, q[:, 2] - HEM + 0.02 + 0.9 * np.maximum(0, 0.155 - r) * smooth((q[:, 2] - 1.28) / 0.08)]
+    reach = 0.155 + 0.048 * np.abs(np.sin(turn)) ** 5  # the tops of the shoulders lie nearly level and need their own room
+    trunk = np.c_[0.02 + 0.55 + turn * 0.165, q[:, 2] - HEM + 0.012 + 0.9 * np.maximum(0, reach - r) * smooth((q[:, 2] - 1.28) / 0.08)]
     arms = {k: round_arm(q, suit, S, s) for S, s, k in (("L", 1, 1), ("R", -1, 2))}
     p.uv = []
     for f, k in zip(p.faces, kind):
