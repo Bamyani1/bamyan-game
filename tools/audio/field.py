@@ -10,7 +10,7 @@ SRC = json.load(open(HERE + '/field_sources.json')); AUDIO = ROOT + '/public/ass
 def get(k):
     v = SRC[k]; p = f'{DIR}/field_{k}{os.path.splitext(v["file"] if "file" in v else v["url"])[1]}'
     if not os.path.exists(p):
-        assert v['licence'].startswith(('CC0', 'Public Domain')), (k, v['licence']); u = v.get('url') or f'https://archive.org/download/{v["item"]}/{urllib.parse.quote(v["file"])}'
+        assert v['licence'].startswith(('CC0', 'Public Domain', 'made with Google AI')), (k, v['licence']); u = v.get('url') or f'https://archive.org/download/{v["item"]}/{urllib.parse.quote(v["file"])}'
         with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'game-audio-fetch/1.0'}), timeout=300) as r: d = r.read()
         open(p, 'wb').write(d)
     return p
@@ -121,9 +121,13 @@ def step_asphalt(): road('step_asphalt', 14, 'shoes', (.5, 60), -21, .34, .18, .
 
 
 def blast():
-    """A sharp crack, the body of a real explosion, its echo between the houses, and what comes down afterwards."""
-    put('blast', [stack((0, cut('bang', 9.21, 2.6, 34, g=p, a=.0008, b=1.9, rate=r)), (0, cut('single', 1.47, 3.1, 30, g=q, a=.0006, b=2.2, rate=r)), (0, .8 * flt(cut('single', 1.47, 1.2, 28, 160, a=.001, b=.9, rate=.72 * r), 'low', 110)), (.38, cut('rubble', d, 2.7, 300, g=.2, a=.35, b=1.6))) for p, q, r, d in ((1, .7, 1, 3), (.7, 1, .93, 7), (.95, .85, 1.07, 11), (.8, .95, .88, 15))], -8.2, [], ceil=-1, kbps=112)
-def glass_break(): put('glass_break', [cut(k, t, s, 160, 18000, a=.0008, b=.8) for k, t, s in (('pane_a', .3, 1.6), ('pane_b', .08, 1.7), ('pane_c', 2.22, 1.7), ('pane_c', 7.85, 1.7))], -14.3, [], ceil=-1, kbps=112)
+    """A sharp crack, the heavy body of an explosion that sinks instead of standing still, the roar with its high tones, and what comes down afterwards."""
+    T = []
+    for (k, t), d, r in zip((('ex10', 3.19), ('ex10', 9.76), ('ex10', 24.68), ('ex13', 19.98)), (3, 7, 11, 15), (.92, .97, .89, .95)):
+        body = cut(k, t, 3.6, 30, 5200, a=.0008, b=2, rate=r); body = 1.35 * body * np.exp(-np.arange(len(body)) / SR / 2.4)
+        T.append(stack((0, body), (0, cut('bang', 9.21, 2.7, 700, g=.55, a=.0006, b=1.9, rate=r + .08)), (0, cut('single', 1.47, 3.4, 40, g=.55, a=.0005, b=2.4, rate=r)), (.35, cut('rubble', d, 3.2, 300, g=.2, a=.3, b=1.9))))
+    put('blast', T, -7.4, [], ceil=-1, kbps=112)
+def glass_break(): put('glass_break', [cut(k, t, s, 120, 18000, a=.0008, b=.7) for k, t, s in (('pane_a', .3, 1.6), ('pane_b', .08, 1.7), ('pane_c', 2.22, 1.7), ('pane_c', 7.85, 1.7))], -13.3, [], ceil=-1, kbps=112)
 
 
 def cloth_(i, sec, g): return cut('jacket', 1.5 + 2.1 * i, sec, 350, g=g, a=.02, b=sec * .7)
@@ -133,8 +137,8 @@ BLOWS = (.22, 3.5, 4.45, 6.5, 8.04, 11.18, 14.01, 16.45, 20.06, 21.7, 22.32, 23.
 def blow(i, sec, r, snap, low):
     """A real punch on a body; the edge of the skin and the weight behind it come from two closer recordings."""
     f = FISTS[i % 3]; return stack((0, cut('punches', BLOWS[i], sec, 50, 14000, a=.0008, b=sec * .6, rate=r)), (0, cut(*f, .09, 1800, 18000, g=snap, a=.0005, b=.06, rate=r)), (.002, cut(*f, sec, 36, 170, g=low, a=.001, b=sec * .6, rate=r * .85)), (.012, cloth_(i, sec * .9, .2)))
-def hit(): put('hit', [blow(i, .34, (1, .96, 1.05)[i % 3], .3, .5) for i in range(10)], -12.9, [], ceil=-1, kbps=80)
-def hit_hard(): put('hit_hard', [blow(i, .5, (.86, .9)[i % 2], .4, 1) for i in range(10, 16)], -10.5, [], ceil=-1, kbps=80)
+def hit(): put('hit', [blow(i, .34, (1, .96, 1.05)[i % 3], .16, .7) for i in range(10)], -12.9, [], ceil=-1, kbps=80)
+def hit_hard(): put('hit_hard', [blow(i, .5, (.86, .9)[i % 2], .16, 1.3) for i in range(10, 16)], -10.5, [], ceil=-1, kbps=80)
 
 
 def cries(name, T, lu, kbps=80):
@@ -156,6 +160,18 @@ def own_kaka_tail():
     put('own_kaka_tail', T, -17, [], ceil=-3, kbps=112)
 
 
+def smooth(x, sec): return np.sqrt(sosfiltfilt(butter(1, 1 / sec, 'low', fs=SR, output='sos'), (x ** 2).mean(1)).clip(1e-8))
+def even(x, sec, k): e = smooth(x, sec); m = np.median(e); return x * (m / np.maximum(e, m * .05))[:, None] ** k
+def mid(x, lo, hi, o=1): return sosfiltfilt(butter(o, (lo, hi), 'band', fs=SR, output='sos'), x, axis=0)
+def act_bed():
+    """The slow piece behind Sangar's fights. Every stroke of it becomes a swell that nobody hears begin; it comes and goes four times in 84 s, and a small speaker can play it."""
+    L = 84; g = np.random.default_rng(2); t = np.arange(n(14)) / SR; h = g.standard_normal((len(t), 2)) * ((1 - np.exp(-t / 1.1)) * np.exp(-t / 3.2))[:, None]; h /= np.sqrt((h ** 2).sum(0)); full = lambda x: np.sqrt((x ** 2).mean()) + 1e-9
+    x = even(load(get('iron'), 2, 0, 108), 2.5, .75); x = np.stack([fftconvolve(x[:, c], h[:, c])[:len(x)] for c in (0, 1)], 1); x = mid(x, 55, 4200, 2); x = x + 2.2 * mid(x, 320, 2600)
+    d = mid(x, 45, 160, 2); d = d / np.abs(d).max(); o = mid(np.tanh(d * 4) ** 2 * np.sign(d), 130, 700, 2); x = x + o * full(x) * .45 / full(o)
+    x = even(round_(x[n(4):], L, 5), 1.5, .8); t = np.arange(n(L)) / SR; e = .12 + sum(k * np.exp(-.5 * ((t - p - s) / (5.2 * w)) ** 2) for p, k, w in ((10, 1, 1), (33, .85, 1), (56, 1, 1.2), (75, .6, .7)) for s in (-L, 0, L))
+    save('act_bed', level(x / full(x) * e[:, None], -18, -1.5), loop=True, kbps=96, ins=[0, 22, 43, 66])
+
+
 def act_end():
     """The last stroke of a fight: the hardest bar beginning of all layers at once, left to ring."""
     A = AUDIO + 'act_'; mix = sum(np.resize(load(A + k + '.m4a')[n(PAD):n(PAD) + n(20.4878)], (n(20.4878), 2)) * g for k, g in (('low', .4), ('pulse', .7), ('drum', .9), ('big', .85), ('riff', .9)))
@@ -164,13 +180,13 @@ def act_end():
     save('act_end', fade(y[:n(4.6)], .001, 1.5), kbps=128)
 
 
-USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_end=(),
-            run_asphalt=('road', 'soil'), step_asphalt=('shoes', 'soil'), blast=('bang', 'single', 'rubble'), glass_break=('pane_a', 'pane_b', 'pane_c'), body_fall=('fall_a', 'fall_b', 'fall_c', 'fall_d', 'jacket'), hit=('punches', 'fist_a', 'fist_b', 'jacket'), hit_hard=('punches', 'fist_a', 'fist_b', 'jacket'),
+USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_end=(), act_bed=('iron',),
+            run_asphalt=('road', 'soil'), step_asphalt=('shoes', 'soil'), blast=('ex10', 'ex13', 'bang', 'single', 'rubble'), glass_break=('pane_a', 'pane_b', 'pane_c'), body_fall=('fall_a', 'fall_b', 'fall_c', 'fall_d', 'jacket'), hit=('punches', 'fist_a', 'fist_b', 'jacket'), hit_hard=('punches', 'fist_a', 'fist_b', 'jacket'),
             grunt=('fighter', 'efforts'), hurt=('efforts', 'pain_b'), call_hurt=('pain_a', 'pain_b'), breath=('gasp',), own_kaka_tail=('mosin_23', 'mosin_24', 'mosin_25', 'mosin_26'))
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
     mp = AUDIO + 'manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
     cp = ROOT + '/docs/credits/sound_field.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; new = {f'audio/{q}.m4a' for q in names}
-    rec = [r for r in old if r['what'] not in new] + [dict(what=f'audio/{q}.m4a', **{a: SRC[k][a] for a in ('title', 'author', 'link', 'licence')}, changes='cut out, filtered, put on top of each other, looped or faded, loudness matched') for q in names for k in USED[q]]
+    rec = [r for r in old if r['what'] not in new] + [dict(what=f'audio/{q}.m4a', **{a: SRC[k][a] for a in ('title', 'author', 'link', 'licence')}, changes='slowed, every stroke softened into a swell, looped, loudness matched' if q == 'act_bed' else 'cut out, filtered, put on top of each other, looped or faded, loudness matched') for q in names for k in USED[q]]
     json.dump(sorted(rec, key=lambda r: (r['what'], r['title'])), open(cp, 'w'), indent=1, ensure_ascii=False)

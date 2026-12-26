@@ -7,6 +7,7 @@ export interface Meta {
   takes?: number;
   rpm?: number;
   bar?: number;
+  /** seconds at which it may begin */ ins?: number[];
   bars?: number;
   /** where the file lies, if not beside the others */ url?: string;
 }

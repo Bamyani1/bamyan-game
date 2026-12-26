@@ -1056,8 +1056,8 @@
 "takes": 6
 },
 "glass_break": {
-"slot": 1.45,
-"takes": 3
+"slot": 1.741995,
+"takes": 4
 },
 "bullet_leaves": {
 "slot": 0.27,
@@ -1068,7 +1068,7 @@
 "takes": 7
 },
 "blast": {
-"slot": 3.25,
+"slot": 3.641995,
 "takes": 4
 },
 "blast_small": {
@@ -1771,5 +1771,17 @@
 40.0
 ]
 },
-"act_end": {}
+"act_end": {},
+"act_bed": {
+"ins": [
+0,
+22,
+43,
+66
+],
+"loop": [
+0.12,
+84.0
+]
+}
 }

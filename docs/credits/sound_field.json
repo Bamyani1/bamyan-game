@@ -1,5 +1,13 @@
 [
  {
+  "what": "audio/act_bed.m4a",
+  "title": "Slow Iron, music behind the fights",
+  "author": "Google AI (Lyria 4)",
+  "link": "https://www.flowmusic.app/song/a0b3f5d1-07f7-4670-b8e6-cef88801d81e",
+  "licence": "made with Google AI",
+  "changes": "slowed, every stroke softened into a swell, looped, loudness matched"
+ },
+ {
   "what": "audio/blast.m4a",
   "title": "DIRTMvmt_Falling rock & dirt debris",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -12,6 +20,22 @@
   "title": "Exploding washing machine",
   "author": "anderlk",
   "link": "https://freesound.org/s/618489/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/blast.m4a",
+  "title": "R30-06-Big Crisp Explosions",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Explosions",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/blast.m4a",
+  "title": "R30-07-Big Explosions Some Debris",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Explosions",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },

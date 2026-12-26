@@ -301,7 +301,7 @@ export const LIFE =
   /^(guests|cheer|pigeons_up|potatoes|spade|sluice|sickle|sheaf|snips|sheet|dough_|bread_|ball_|hoof|horse_|saddle|snort|paddle|boat_|string_snap|bike_bell|whistle|shutter_roll|stamp)/;
 /** Files with nothing above 9 kHz (more than 46 dB down, measured): unpacked at half the rate they take half the room. */
 export const HALF = new Set(
-  'act_high act_low bite blast_far breath_hard cabin call call_long cat cheer chough chukar cow crow dambura ditch dog donkey door_creak flock_bells generator goat guests hen hoopoe horse_breath kids_far owl own_kaka_draw paddle pigeon plane_idle plane_in plane_run roll_asphalt rooster run_gravel samovar sheep step_grass step_snow stove thunder wind_high wind_holes wolf_growl wolf_howl wolf_pant'.split(
+  'act_bed act_high act_low bite blast_far breath_hard cabin call call_long cat cheer chough chukar cow crow dambura ditch dog donkey door_creak flock_bells generator goat guests hen hoopoe horse_breath kids_far owl own_kaka_draw paddle pigeon plane_idle plane_in plane_run roll_asphalt rooster run_gravel samovar sheep step_grass step_snow stove thunder wind_high wind_holes wolf_growl wolf_howl wolf_pant'.split(
     ' ',
   ),
 );
@@ -320,7 +320,7 @@ export const FIGHT = [
   ...['cloth', 'cloth_big', 'gear', 'scuff', 'land', 'land_hard', 'sack', 'pickup', 'dog', 'wind', 'crickets'],
   ...['0off', '0on', '1off', '1on', '2off', '2on'].map((n) => 'eng_diesel_' + n),
   ...['roll_dirt', 'roll_asphalt', 'skid_asphalt', 'suspension', 'engine_off', 'handbrake', 'shift', 'door_open', 'door_close'],
-  ...['low', 'pulse', 'drum', 'big', 'riff', 'high'].map((n) => 'act_' + n),
+  ...['act_bed', 'act_low'],
   ...['ui_click', 'ui_hover', 'ui_objective', 'ui_toast', 'ui_fail', 'ui_start', 'ui_pass'],
 ];
 /** Short names other modules may use. */

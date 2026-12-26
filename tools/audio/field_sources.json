@@ -263,5 +263,28 @@
   "licence": "CC0 1.0",
   "item": "SSE_Library_FIGHT",
   "file": "IMPACT/FGHTImpt_Body hits; boxing punches; very noisy_CS_USC.flac"
+ },
+ "ex10": {
+  "title": "R30-06-Big Crisp Explosions",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Explosions",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Explosions",
+  "file": "R30-06-Big Crisp Explosions.flac"
+ },
+ "ex13": {
+  "title": "R30-07-Big Explosions Some Debris",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Explosions",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Explosions",
+  "file": "R30-07-Big Explosions Some Debris.flac"
+ },
+ "iron": {
+  "title": "Slow Iron, music behind the fights",
+  "author": "Google AI (Lyria 4)",
+  "link": "https://www.flowmusic.app/song/a0b3f5d1-07f7-4670-b8e6-cef88801d81e",
+  "licence": "made with Google AI",
+  "url": "https://media.flowmusic.app/clips/a0b3f5d1-07f7-4670-b8e6-cef88801d81e.m4a"
  }
 }
