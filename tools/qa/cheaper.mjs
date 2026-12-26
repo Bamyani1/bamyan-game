@@ -19,10 +19,9 @@ export const TERRAIN = [
     ['mix(.25,1.,smoothstep(.15,.75,gCrop.x)); float thin=', 'mix(.25,1.,smoothstep(.15,.75,gCrop.x)); if(on>0.){ float thin='],
     ['cc*=1.-.28*(1.-smoothstep(.3,.55,thin))*on; }', 'cc*=1.-.28*(1.-smoothstep(.3,.55,thin))*on; } }'],
     [
-      'float foot=smoothstep(.35,.62,ns(vWp.xz*.013+pr*.2))*(1.-smoothstep(.22,.5,edge/(1.+dist*.0012)+(n3-.5)*.25));',
-      'float en=edge/(1.+dist*.0012), foot=1.-smoothstep(.22,.5,en+(n3-.5)*.25), path=1.-smoothstep(.28,.75,en+(n3-.5)*.3); if(foot>0.) foot*=smoothstep(.35,.62,ns(vWp.xz*.013+pr*.2)); if(path>0.) path*=smoothstep(.35,.55,ns(vWp.xz*.021+4.));',
+      'float foot=smoothstep(.35,.62,ns(vWp.xz*.013+pr*.2))*(1.-smoothstep(.22,.5,edge/(1.+dist*.0012)+(n3-.5)*.25)); foot*=1.-.75*smoothstep(50.,220.,dist); float path=(1.-smoothstep(.28,.75,edge/(1.+dist*.0012)+(n3-.5)*.3))*smoothstep(.35,.55,ns(vWp.xz*.021+4.));',
+      'float en=edge/(1.+dist*.0012), foot=1.-smoothstep(.22,.5,en+(n3-.5)*.25), path=1.-smoothstep(.28,.75,en+(n3-.5)*.3); if(foot>0.) foot*=smoothstep(.35,.62,ns(vWp.xz*.013+pr*.2)); if(path>0.) path*=smoothstep(.35,.55,ns(vWp.xz*.021+4.)); foot*=1.-.75*smoothstep(50.,220.,dist);',
     ],
-    ['float path=(1.-smoothstep(.28,.75,edge/(1.+dist*.0012)+(n3-.5)*.3))*smoothstep(.35,.55,ns(vWp.xz*.021+4.));', ''],
     [
       'float tn_=ns(vWp.xz*.011+2.), tg=abs(fract(tn_*7.)-.5); float tw_=',
       'float ty=smoothstep(.02,.3,urb+.25*smoothstep(.55,.7,n2)); if(ty>0.){ float tg=abs(fract(ns(vWp.xz*.011+2.)*7.)-.5); float tw_=',

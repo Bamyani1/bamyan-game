@@ -61,17 +61,7 @@ const COUNT = () => {
       const d = Math.hypot(x - P.x, z - P.z);
       if (d > 95 || !show) return;
       const r = w.nearestRoad(x, z, 20);
-      list.push({
-        from,
-        kind,
-        x: +x.toFixed(1),
-        z: +z.toFixed(1),
-        d: Math.round(d),
-        road: r ? +(r.dist - r.road.w / 2).toFixed(1) : null,
-        urb: +w.urbanAt(x, z).toFixed(2),
-        field: +w.fieldAt(x, z).toFixed(2),
-        seen: seen(x, y, z),
-      });
+      list.push({ from, kind, x: +x.toFixed(1), z: +z.toFixed(1), d: Math.round(d), road: r ? +(r.dist - r.road.w / 2).toFixed(1) : null, urb: +w.urbanAt(x, z).toFixed(2), field: +w.fieldAt(x, z).toFixed(2), seen: seen(x, y, z) });
     };
   for (const p of g.npcs.list) {
     if (p.gone) continue;
@@ -123,15 +113,8 @@ const note = async (p, name) => {
     e[1] += +o.seen;
   }
   const sum = (f) => `${r.list.filter(f).length} (${r.list.filter((o) => f(o) && o.seen).length} seen)`;
-  console.log(
-    `\n${name}  (${Math.round((Date.now() - T0) / 1000)} s)  hour ${r.hour}  at ${r.at}  step ${r.step}\n  people ${sum((o) => isMan(o) && o.kind !== 'inside')}   animals ${sum((o) => !isMan(o) && o.from !== 'birds')}   birds ${sum((o) => o.from === 'birds')}`,
-  );
-  console.log(
-    '  ' +
-      Object.entries(by)
-        .map(([k, [n, s]]) => `${k} ${n}/${s}`)
-        .join(', '),
-  );
+  console.log(`\n${name}  (${Math.round((Date.now() - T0) / 1000)} s)  hour ${r.hour}  at ${r.at}  step ${r.step}\n  people ${sum((o) => isMan(o) && o.kind !== 'inside')}   animals ${sum((o) => !isMan(o) && o.from !== 'birds')}   birds ${sum((o) => o.from === 'birds')}`);
+  console.log('  ' + Object.entries(by).map(([k, [n, s]]) => `${k} ${n}/${s}`).join(', '));
   if (!shots) return;
   const take = async (n) => {
     await p.evaluate(() => window.__look?.());
