@@ -40,9 +40,24 @@ export function probe() {
     RISE = 0.36;
   const res = (window.__inwall = { frames: 0, near: 0, bad: 0, kinds: {}, cases: {}, core: {}, ms: 0, worst: [], errors: [] });
   let g, P, T, RP, G, W, D, mine, a, b, c, c2, m, im, last, gone;
+  const SOFT = new Set([15, 22, 29, 30, 38]);
   const solid = (n) => ((0xffff << 16) | n) >>> 0,
     raw = new WeakMap(),
     placed = new WeakMap();
+  const read = (at) => {
+    if (at.getX) return at.array;
+    if (!raw.has(at)) {
+      const gl = g.engine.renderer.getContext(),
+        C = { 5126: Float32Array, 5122: Int16Array, 5123: Uint16Array, 5121: Uint8Array }[at.type],
+        held = gl.getParameter(gl.ARRAY_BUFFER_BINDING),
+        src = new C(at.count * at.itemSize);
+      gl.bindBuffer(gl.ARRAY_BUFFER, at.buffer);
+      gl.getBufferSubData(gl.ARRAY_BUFFER, 0, src);
+      gl.bindBuffer(gl.ARRAY_BUFFER, held);
+      raw.set(at, src);
+    }
+    return raw.get(at);
+  };
   /** The corners of a mesh in the world. Houses keep theirs in the graphics chip only. */
   const corners = (o, k) => {
     const pos = o.geometry.attributes.position;
@@ -51,20 +66,6 @@ export function probe() {
     const key = m.elements.join(),
       was = !k && placed.get(o);
     if (was && was.key === key && was.pos === pos && g.time - was.t < 30) return was.p;
-    const read = (at) => {
-      if (at.getX) return at.array;
-      if (!raw.has(at)) {
-        const gl = g.engine.renderer.getContext(),
-          C = { 5126: Float32Array, 5122: Int16Array, 5123: Uint16Array, 5121: Uint8Array }[at.type],
-          held = gl.getParameter(gl.ARRAY_BUFFER_BINDING),
-          src = new C(at.count * at.itemSize);
-        gl.bindBuffer(gl.ARRAY_BUFFER, at.buffer);
-        gl.getBufferSubData(gl.ARRAY_BUFFER, 0, src);
-        gl.bindBuffer(gl.ARRAY_BUFFER, held);
-        raw.set(at, src);
-      }
-      return raw.get(at);
-    };
     const src = pos.getX ? null : read(pos),
       /* what a closed shop has taken in, and stalls that are not there now (GOES_IN in town/material.ts) */ goes = o.geometry.attributes.aE,
       e = goes && gone && /^(town|village)0$/.test(o.name) ? read(goes) : null;
@@ -127,6 +128,8 @@ export function probe() {
         S.copy(geo.boundingSphere).applyMatrix4(m);
         if (S.radius < 0.12 || !(Math.hypot(S.center.x - cx, S.center.z - cz) < r + S.radius)) continue;
         const p = corners(o, k),
+          /* cloth, light, twigs, meat and greens (SOFT in world/town/faces.ts) give way */ soft =
+            /^(town|village)\d$/.test(o.name) && geo.attributes.aD ? read(geo.attributes.aD) : null,
           out = [];
         for (let t = first; t + 2 < end; t += 3) {
           const i = 3 * (idx ? idx[t] : t),
@@ -134,6 +137,7 @@ export function probe() {
             l = 3 * (idx ? idx[t + 2] : t + 2);
           if (Math.max(p[i], p[j], p[l]) < cx - r || Math.min(p[i], p[j], p[l]) > cx + r) continue;
           if (Math.max(p[i + 2], p[j + 2], p[l + 2]) < cz - r || Math.min(p[i + 2], p[j + 2], p[l + 2]) > cz + r) continue;
+          if (soft && SOFT.has(soft[4 * (i / 3)])) continue;
           if (coarse && fine.some((q) => p[i] > q.min.x && p[i] < q.max.x && p[i + 2] > q.min.z && p[i + 2] < q.max.z)) continue;
           if (Math.max(p[i + 1], p[j + 1], p[l + 1]) < cy - 4 || Math.min(p[i + 1], p[j + 1], p[l + 1]) > cy + 5) continue;
           if (p[i] === p[j] && p[i] === p[l] && p[i + 2] === p[j + 2] && p[i + 2] === p[l + 2]) continue;

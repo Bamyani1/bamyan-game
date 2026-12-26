@@ -12,7 +12,7 @@ export interface Faces {
   /** lower than this he steps on it */ STEP = 0.36,
   /** and he is no taller */ TALL = 2.1,
   /** metres round a twig or a stalk, which bends */ TWIG = 0.1;
-const SOFT = new Set<number>([L.CLOTH, L.EMIT, L.BRUSH, L.STRAW, L.MEAT, L.GREENS]);
+const SOFT = new Set<number>([L.CLOTH, L.EMIT, L.BRUSH, L.MEAT, L.GREENS]);
 const normal = (p: ArrayLike<number>, a: number, b: number, c: number) => {
   const ux = p[b] - p[a],
     uy = p[b + 1] - p[a + 1],
