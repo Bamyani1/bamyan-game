@@ -189,6 +189,33 @@ def gun_down(): row('gun_down', mono([away_(i + 3, r, 1) for i, r in enumerate(R
 def gun_aim(): row('gun_aim', mono([raise_(i, r, 1) for i, r in enumerate(RATE)]), -24.9, .5, -6)
 
 
+# ---------- the guns of later missions: near, from other streets, and what the land sends back ----------
+def ff(letter, **shots): return [(f'ff_{letter}_{k[1:]}', t) for k, l in shots.items() for t in l]
+CLOSE = dict(D=ff('D', _31=(7.17, 12.545), _32=(.7, 5.645)), D2=ff('D', _27=(.501, 4.785, 10.159), _29=(.631, 5.573)), B=ff('B', _24=(1.305, 6.729), _23=(1.044, 4.635)), W=ff('W', _29=(.575, 11.53), _27=(.74, 8.828)), M=ff('M', _19=(2.377, 11.147), _21=(1.032, 8.106)), G=ff('G', _31=(.307, 3.498, 6.725), _25=(.188, 2.977)), A=ff('A', _42=(.938, 4.999), _41=(1.141, 5.053, 10.001)), X=ff('X', _41=(1.006, 4.905, 9.0), _40=(1.752, 5.653, 10.089)), O=ff('O', _19=(1.199, 21.326), _18=(1.475, 21.599), _20=(1.137, 5.21)), K=ff('K', _22=(.84, 7.443), _21=(.68, 4.22)))
+DOWN = dict(D=ff('D', _25=(.742, 4.214), _23=(.491, 3.576), _26=(.415, 3.642), _24=(.547, 3.907)), B=ff('B', _21=(1.81, 6.902), _15=(.533, 9.271), _22=(1.495, 6.579), _16=(1.604, 6.97)), W=ff('W', _23=(.92, 9.792), _22=(.682, 9.554), _25=(.706, 7.339), _24=(.752, 7.381)), M=ff('M', _23=(.972, 9.892), _24=(.784, 9.7), _25=(1.072, 9.359), _26=(2.105, 10.392)), G=ff('G', _13=(.231, 2.999, 5.811), _19=(.527, 2.438), _14=(.445, 3.211), _20=(.345,)), A=ff('A', _39=(1.042, 5.114), _33=(1.335, 5.406), _40=(.982, 6.096), _34=(1.539, 6.653)), X=ff('X', _32=(1.048, 5.488), _30=(1.379, 5.535), _33=(.93, 5.37), _31=(1.082, 5.24)), O=ff('O', _15=(1.09, 7.413), _14=(1.225, 7.551), _17=(.896, 6.767), _16=(1.159, 7.032)), K=ff('K', _17=(.904, 7.054), _15=(.611, 5.521), _18=(.77, 3.346), _16=(.966, 5.877)))
+JIT = (1, .975, 1.02, .99, 1.015, .965, 1.03, .985); RANGE = tuple(('range_rifle', t) for t in OLD_AIR); GLOCK = tuple(('glock', t) for t in (.024, 1.63, 3.197)); SAIGA = tuple(('saiga', t) for t in (.09, 4.33, 9.76))
+#            air of a real place     its own shot   air   own   edge  push  length  near / far / answer in dB            the answer: rate, low
+GUNS = dict(m4=((('ar_a', .074),), 'D', 1.06, 1.04, .7, 1.2, .32, -7.2, -10, -10.8, 1.12, .1), m16=((('ar_a', .074),), 'D2', .97, .95, .65, 1.2, .34, -6.4, -9.5, -10.1, 1.05, .12), m249=((('m240', .07),), 'D', 1.1, .9, .7, .8, .3, -6.6, -9, -9.7, 1.02, .2),
+            scar=((('g3', .024),), 'B', 1.06, 1.05, .65, 1.1, .36, -6.1, -9, -8.8, 1, .2), m24=(RANGE, 'W', 1, .97, .7, 1.3, .48, -6.2, -8.4, -9.2, .95, .25), long=(RANGE, 'M', 1.1, 1.05, .7, 1, .42, -6.2, -9, -9, .98, .22), m82=((('fifty', .024),), 'B', .82, .68, .7, 4.5, .55, -3, -7, -8.5, .8, .45),
+            heavy=((('fifty', .024),), 'M', 1.02, .78, .7, 2.8, .4, -4.6, -7.5, -9, .86, .4), mp5=(GLOCK, 'G', 1.12, 1.05, .7, .6, .26, -8.6, -11, -10, 1.2, 0), m1911=(GLOCK, 'A', .86, .95, .7, .95, .34, -6.7, -11, -11.8, 1.12, .08), pistol=(GLOCK, 'X', 1, 1, .7, .5, .3, -7.6, -12, -10, 1.16, 0),
+            pump=(SAIGA, 'O', 1.04, 1, .6, .6, .45, -4.6, -9.5, -8.5, .92, .3), shotgun=(SAIGA, 'K', .95, .95, .65, .3, .42, -6.1, -10, -7.9, .96, .25))
+def other(g):
+    """Its own shot from a close microphone, the air of a place where such a round was really fired, and the push below."""
+    air, own, ra, ro, edge_, push, sec, lu = GUNS[g][:8]; T = []
+    for i, r in enumerate(JIT):
+        k, t = air[i % len(air)]; c = CLOSE[own]
+        T.append(stack((0, die_(cut(k, t, sec, 50, 18000, a=.0006, b=sec * .5, rate=ra * r, lead=.001), .11, .05)), (0, die_(cut(*c[i % len(c)], .3, 500, 18000, a=.0004, b=.1, rate=ro * r, lead=.001), .035) * edge_), (0, die_(cut(*SAIGA[i % 3], sec, 32, 170, a=.0006, rate=.85 * r, lead=.001), .09) * push)))
+    near('gun_' + g, T, lu)
+def other_far(g): own = GUNS[g][1][0]; far(f'gun_{g}_far', DOWN[own], GUNS[g][8], GUNS[g][3], min(.14, .05 + .03 * GUNS[g][5]))
+LANDS = (('rifles_dist', 1.88, .7), ('rifles_far', 10.48, .7), ('rifles_dist', 14.59, .7), ('rifles_dist', 4.99, 1.1), ('rifles_dist', 20.73, 1.1), ('rifles_far', 19.87, .7))
+def other_tail(g):
+    lu, rate, low = GUNS[g][9:12]; j = list(GUNS).index(g); T = valley([(k, t, rate * r, h) for (k, t, h), r in zip((LANDS + LANDS)[j % 6:][:4], (1, .96, 1.04, .98))])
+    if low: T = [stack((0, y), (.02, low * answer('burst_echo', BURST[i % 4], 2.4, 45, 300, rate=rate * .9, wait=.06, hold=.6))) for i, y in enumerate(T)]
+    row(f'gun_{g}_tail', T, lu, .8, -3)
+for g_ in GUNS:
+    for tail_, f_ in (('', other), ('_far', other_far), ('_tail', other_tail)): globals()[f'gun_{g_}{tail_}'] = lambda f=f_, g=g_: f(g)
+
+
 SHOT = tuple(f'ff_{k}' for k in 'C_17 C_19 C_21 C_22 C_23 C_24'.split()); LAND = ('shot_83', 'shot_86'); MOSIN = tuple(f'ff_M_{i}' for i in range(19, 23))
 USED = dict(gun_auto_far=(*SHOT, 'burst_echo', 'cannon_far'), gun_machine_far=('ff_M_24', 'ff_M_26', 'ff_W_22', 'ff_W_24', 'burst_echo', 'cannon_far'), gun_rifle_far=('ff_M_23', 'ff_M_25', 'ff_W_23', 'ff_W_25', 'burst_echo', 'cannon_far'),
             gun_auto_tail=('rifles_dist', 'rifles_far', *LAND), gun_machine_tail=('bren_far', 'bren_canyon', 'burst_echo', *LAND), gun_rifle_tail=('rifles_dist', 'rifle_reverb', *LAND), blast_far=('bomb_far', 'burst_echo', 'boom_far'),
@@ -200,6 +227,7 @@ USED = dict(gun_auto_far=(*SHOT, 'burst_echo', 'cannon_far'), gun_machine_far=('
             own_kaka=('range_rifle', 'ff_M_20', 'ff_M_22', 'woods', 'saiga'), own_kaka_bolt=('bolt_work',), bolt=('bolt_work',), bolt_back=('bolt_work',), bolt_fwd=('bolt_work',),
             own_ak_raise=('jacket', 'gun_foley', 'coat'), own_kaka_raise=('jacket', 'gun_foley', 'coat'), gun_aim=('jacket', 'gun_foley', 'coat'),
             **{q: ('jacket', 'gun_foley', 'gun_moved', 'coat') for q in ('own_ak_draw', 'own_ak_away', 'own_kaka_draw', 'own_kaka_away', 'gun_up', 'gun_down')})
+for g_, v_ in GUNS.items(): USED[f'gun_{g_}'] = tuple({k for k, _ in (*v_[0], *CLOSE[v_[1]], *SAIGA)}); USED[f'gun_{g_}_far'] = ('burst_echo', 'cannon_far', *{k for k, _ in DOWN[v_[1][0]]}); USED[f'gun_{g_}_tail'] = ('rifles_dist', 'rifles_far', *LAND, *(('burst_echo',) if v_[11] else ()))
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
