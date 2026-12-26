@@ -169,7 +169,8 @@ def main(poses_file, old_file, learned_file, fine, done, out):
     z = np.load(f"{fine}/shirt.npz")
     weights["shirt"], back["shirt"] = follow(weights["shirt"], z, weights["vest"], at["vest"], np.load(f"{fine}/vest.npz"))
     back["trousers"] = 1.8 * ease((at["trousers"][:, 1] - 0.38) / 0.12)
-    weights["shirt"] = round_arm(weights["shirt"], at["shirt"], z, dict(zip(names, poses["free"][0][:, :3, 3])))
+    stand = dict(zip(names, poses["free"][0][:, :3, 3]))
+    weights["shirt"] = round_arm(weights["shirt"], at["shirt"], z, stand)
     inward = {"trousers": drawn_in(np.load(f"{fine}/trousers.npz")) * 0.018 * ease((at["trousers"][:, 1] - 0.48) / 0.14)[:, None], "shirt": drawn_in(z) * 0.006 * back["shirt"][:, None]}
     z = np.load(f"{fine}/scarf.npz")
     for g, rounds in (("trousers", 20), ("vest", 20), ("shirt", 60)):
@@ -185,6 +186,7 @@ def main(poses_file, old_file, learned_file, fine, done, out):
         for k, g in enumerate(("trousers", "shirt", "vest", "scarf")):
             on = q["of"][:, 0] == k
             w[on] = weights[g][q["of"][on, 1]]
+            q["pos"][on] = slimmer(q["pos"][on], w[on], stand, g == "trousers")
             if g in inward:
                 q["pos"][on] += inward[g][q["of"][on, 1]]
             if g in back:
@@ -286,6 +288,42 @@ def round_arm(w, x, shirt, joints):
         k = 0.85 * ease((cKDTree(seam).query(x[on])[0] - 0.02) / 0.08)[:, None]
         out[on] = w[on] * (1 - k) + mine * k
     return out
+
+
+# How wide and how deep the clothes stay, by height: all layers alike, so that none comes through another.
+TRUNK = ([0.40, 0.75, 0.88, 1.00, 1.10, 1.20, 1.30, 1.40, 1.46], [0.90, 0.88, 0.89, 0.86, 0.88, 0.91, 0.95, 0.96, 1], [0.86, 0.84, 0.83, 0.83, 0.86, 0.89, 0.94, 0.98, 1])
+LEG = ([0.08, 0.14, 0.22, 0.32, 0.42, 0.50, 0.60, 0.72, 0.86], [0.92, 0.80, 0.70, 0.70, 0.74, 0.78, 0.84, 0.88, 0.89], [0.98, 0.96, 0.96, 0.96, 0.92, 0.86, 0.84, 0.84, 0.83])
+SLEEVE = ([0, 0.06, 0.14, 0.24, 0.30, 0.40, 0.52], [0.86, 0.80, 0.80, 0.76, 0.76, 0.80, 0.95])
+
+
+def slimmer(x, w, joints, legs):
+    """Takes the clothes in round his trunk, arms and (for trousers) legs, where he stands. w: how each point follows the bones."""
+    j = lambda n: joints["Bip01_" + n]
+    share = lambda *n: w[:, [BONES.index(b) for b in n]].sum(1)
+    line = lambda y, *n: np.stack([np.interp(y, *zip(*sorted((j(b)[1], j(b)[c]) for b in n))) for c in (0, 2)], 1)
+
+    def drawn(mid, table):
+        f = np.stack([np.interp(x[:, 1], table[0], t) for t in table[1:]], 1)
+        y = x.copy()
+        y[:, [0, 2]] = mid + (x[:, [0, 2]] - mid) * f
+        return y
+
+    out, left = np.zeros_like(x), np.ones(len(x))
+    for S in "LR":
+        if legs:
+            k = ease(share(S + "_Thigh", S + "_Calf", S + "_Foot") / 0.8)
+            out += k[:, None] * drawn(line(x[:, 1], S + "_Thigh", S + "_Calf", S + "_Foot"), LEG)
+            left -= k
+        a, e, h = j(S + "_UpperArm"), j(S + "_Forearm"), j(S + "_Hand")
+        u = np.linalg.norm(e - a)
+        t1, t2 = (np.clip(((x - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1) for p, q in ((a, e), (e, h)))
+        p1, p2 = a + t1[:, None] * (e - a), e + t2[:, None] * (h - e)
+        fore = np.linalg.norm(x - p2, axis=1) < np.linalg.norm(x - p1, axis=1)
+        near, t = np.where(fore[:, None], p2, p1), np.where(fore, u + t2 * np.linalg.norm(h - e), t1 * u)
+        k = ease(share(S + "_UpperArm", S + "_Forearm", S + "_Hand") / 0.9)
+        out += k[:, None] * (near + (x - near) * np.interp(t, *SLEEVE)[:, None])
+        left -= k
+    return out + left[:, None] * drawn(line(x[:, 1], "Pelvis", "Spine2", "Neck"), TRUNK)
 
 
 def drawn_in(z):
