@@ -1,0 +1,73 @@
+{
+ "beck_wide": {
+  "url": "https://cdn.freesound.org/previews/324/324207_985466-hq.mp3",
+  "title": "StreamCloseSclolex.wav",
+  "author": "Sclolex",
+  "link": "https://freesound.org/s/324207/",
+  "licence": "CC0 1.0"
+ },
+ "gurgle": {
+  "url": "https://cdn.freesound.org/previews/642/642776_457982-hq.mp3",
+  "title": "RIVER gurgling detailed.wav",
+  "author": "nicoproson",
+  "link": "https://freesound.org/s/642776/",
+  "licence": "CC0 1.0"
+ },
+ "torrent": {
+  "url": "https://cdn.freesound.org/previews/414/414906_428137-hq.mp3",
+  "title": "Rapid Mountain River Close.wav",
+  "author": "DanGasior",
+  "link": "https://freesound.org/s/414906/",
+  "licence": "CC0 1.0"
+ },
+ "beck_close": {
+  "url": "https://cdn.freesound.org/previews/840/840079_2205380-hq.mp3",
+  "title": "WATRFlow_Little Dale Beck stream river close_thaighaudio_2025",
+  "author": "thaighaudio",
+  "link": "https://freesound.org/s/840079/",
+  "licence": "CC0 1.0"
+ },
+ "frogs_a": {
+  "url": "https://static.inaturalist.org/sounds/950440.wav",
+  "title": "Marsh Frog, recorded by an iNaturalist observer",
+  "author": "Yves Bas",
+  "link": "https://www.inaturalist.org/observations/205080680",
+  "licence": "CC BY 4.0"
+ },
+ "frogs_b": {
+  "url": "https://static.inaturalist.org/sounds/1288498.wav",
+  "title": "Marsh Frog, recorded by an iNaturalist observer",
+  "author": "Igor Shelpiakov",
+  "link": "https://www.inaturalist.org/observations/258926250",
+  "licence": "CC BY 4.0"
+ },
+ "poplars": {
+  "item": "aporee_13863_30109",
+  "file": "berlinTempelhofPappeln141122.mp3",
+  "title": "Tempelhofer Feld, Berlin, Deutschland - wind in poplar trees",
+  "author": "udo noll",
+  "link": "https://archive.org/details/aporee_13863_30109",
+  "licence": "CC BY 3.0"
+ },
+ "owl_a": {
+  "url": "https://static.inaturalist.org/sounds/1234518.wav",
+  "title": "Little Owl, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/248379585",
+  "licence": "CC0 1.0"
+ },
+ "owl_b": {
+  "url": "https://static.inaturalist.org/sounds/1234517.wav",
+  "title": "Little Owl, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/248379585",
+  "licence": "CC0 1.0"
+ },
+ "strong": {
+  "url": "https://cdn.freesound.org/previews/518/518090_4838691-hq.mp3",
+  "title": "Strong Wind 03.wav",
+  "author": "Tim_Verberne",
+  "link": "https://freesound.org/s/518090/",
+  "licence": "CC0 1.0"
+ }
+}
