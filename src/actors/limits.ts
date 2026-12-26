@@ -9,8 +9,8 @@ export interface Leave {
   /** his middle keeps clear of walls: then the rest of him has to as well */ walls: boolean;
   /** and his arms: not when they hold on to something */ arms: boolean;
   /** he stands on both feet */ stands: boolean;
-  /** he falls or lies: all of him keeps out of walls, as far as he has to slide for it */ falls: boolean;
-  /** he carries something in front of him: his hands keep out of walls too */ holds: boolean;
+  /** which parts keep out of a wall and how far he moves over for it: he is up, he bends for a thing, he carries it, he falls or lies */ how:
+    'up' | 'bends' | 'holds' | 'falls';
   /** how far it is from a to the first solid thing before b, metres; -1: nothing there */ clear(a: THREE.Vector3, b: THREE.Vector3): number;
   state: string;
 }
@@ -30,10 +30,10 @@ const V = () => new THREE.Vector3(),
 /** Radians: head against chest, chest against pelvis, hand against forearm. */
 const NECK = 78 * DEG,
   TWIST = 58 * DEG,
-  WRIST = 82 * DEG,
+  WRIST = 78 * DEG,
   /** elbow and knee are shut this far at most: from there the flesh is in the way */ ELBOW = 148 * DEG,
   KNEE = 155 * DEG,
-  /** how thick he is there, metres */ THICK: [KeyBone, number][] = [
+  /** how thick he is there, metres */ BODY: [KeyBone, number][] = [
     ['Spine2', 0.12],
     ['L_Calf', 0.05],
     ['R_Calf', 0.05],
@@ -42,8 +42,12 @@ const NECK = 78 * DEG,
     ['L_Hand', 0.06],
     ['R_Hand', 0.06],
   ],
-  HOLDS = [...THICK, ...HANDS],
-  FALLS: [KeyBone, number][] = [['Head', 0.12], ['L_Forearm', 0.05], ['R_Forearm', 0.05], ...HOLDS],
+  HOW: Record<Leave['how'], { parts: [KeyBone, number][]; most: number }> = {
+    up: { parts: BODY, most: 0.3 },
+    bends: { parts: [['Head', 0.12], ...BODY], most: 0.35 },
+    holds: { parts: [...BODY, ...HANDS], most: 0.45 },
+    falls: { parts: [['Head', 0.12], ['L_Forearm', 0.05], ['R_Forearm', 0.05], ...BODY, ...HANDS], most: 1.4 },
+  },
   HEAD = 0.12,
   /** a limb that is somewhere else at once is led there in this time, seconds */ LEAD = 0.18,
   LIMBS: KeyBone[][] = [
@@ -110,6 +114,7 @@ export class Limits {
   /** the whole body moves over this far in the world */ private over = V();
   /** and down to the ground */ private down = 0;
   private hands = [V(), V()];
+  private led = [V(), V()];
   private told = new Map<string, number>();
   private good: Float32Array;
   private ball = 0;
@@ -314,7 +319,7 @@ export class Limits {
   /** Metres of `p` beyond the first wall, seen from the middle of his body at the same height; below 0: room that is left. `b` is then the way there. */
   private deep(A: Leave, p: THREE.Vector3, thick: number) {
     const P = this.r.root.position;
-    /* one who lies looks over what is low: the ground may rise behind him */ if (A.falls) p.y = Math.max(p.y, P.y + 0.45);
+    /* one who lies looks over what is low: the ground may rise behind him */ if (A.how === 'falls') p.y = Math.max(p.y, P.y + 0.45);
     mid.set(P.x, p.y, P.z);
     b.copy(p).sub(mid);
     const l = b.length();
@@ -338,12 +343,16 @@ export class Limits {
       c.copy(at).applyQuaternion(inv.copy(r.root.quaternion).invert());
       r.turn('Spine1', q.setFromAxisAngle(d.set(-c.z, 0, c.x).normalize(), this.tilt));
     };
+    const moved = this.tilt > 0 || over.lengthSq() > 0;
+    if (moved) for (let i = 0; i < 2; i++) this.led[i].fromArray(r.mp, r.key[i ? 'R_Hand' : 'L_Hand'] * 3);
     if (this.tilt) straighten();
     if (over.lengthSq() > 0) this.move(over);
+    /* a hand that holds on to something stays there */ for (let i = 0; moved && i < 2; i++) if (r.palms[i].w > 0.05) this.reach(i, r.palms[i].w);
     if (!A.walls) return;
     this.out('Head', a);
     a.y += 0.07;
-    const in_ = A.falls ? -0.3 : this.deep(A, a, HEAD);
+    const { parts, most } = HOW[A.how],
+      in_ = A.how === 'falls' || A.how === 'bends' ? -0.3 : this.deep(A, a, HEAD);
     if (in_ > 0 && !this.tilt) at.copy(b).setY(0).normalize();
     this.say('wall', 'head', in_ > 0.08 && !this.tilt ? in_ : 0, A.state, dt);
     if (fix.on) {
@@ -352,7 +361,7 @@ export class Limits {
     }
     /* chest and knees: all of him moves over */ let worst = -0.3;
     d.set(0, 0, 0);
-    for (const [k, thick] of A.falls ? FALLS : A.holds ? HOLDS : THICK) {
+    for (const [k, thick] of parts) {
       this.out(k, a);
       const x = this.deep(A, a, thick);
       if (x > worst) {
@@ -365,12 +374,19 @@ export class Limits {
       const l = over.length();
       if (worst > 0) {
         c.copy(over).addScaledVector(d, -worst);
-        const most = A.falls ? 1.4 : A.holds ? 0.45 : 0.3;
         if (c.length() > most) c.setLength(most);
         over.lerp(c, up);
       } else if (l > 0) over.multiplyScalar(1 - Math.min(1, -worst / l) * back);
     }
-    if (!A.falls) for (let i = 0; i < 2; i++) this.arm(A, i, dt, up, back);
+    if (A.how !== 'falls') for (let i = 0; i < 2; i++) this.arm(A, i, dt, up, back);
+  }
+  private reach(i: number, w: number) {
+    const { r } = this,
+      s = i ? 'R' : 'L',
+      h = r.key[`${s}_Hand`];
+    r.settled(r.key[`${s}_UpperArm`]);
+    r.solve(r.key[`${s}_UpperArm`], r.key[`${s}_Forearm`], h, a.fromArray(r.mp, h * 3).lerp(this.led[i], w));
+    r.refk(h, -1);
   }
   /** An arm that ends in a wall is drawn back to its face. */
   private arm(A: Leave, i: number, dt: number, up: number, back: number) {

@@ -2384,7 +2384,7 @@ export class Person implements FighterNpc {
     r.lookPitch = this.lookP;
     const ik = D < 16 * by && !this.sat && this.downT <= 0 && this.vy === 0 && Math.abs(this.position.y - this.gy) < 0.3 ? 1 : 0;
     r.ikOn += (ik - r.ikOn) * e(8);
-    if (r.ikOn > 0.05) {
+    if (r.ikOn > 0.05 || (r.kneel > 0.05 && D < 16 * by)) {
       const s = Math.sin(this.yaw),
         c = Math.cos(this.yaw);
       for (let i = 0; i < 2; i++)

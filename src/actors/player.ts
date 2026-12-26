@@ -276,12 +276,12 @@ export class Hero implements PlayerApi {
     const now = this.deeds.now,
       own = !now || now === 'strike' || now === 'dodge' || now === 'kneel',
       foot = this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount,
+      bends = now === 'lift' || now === 'setdown',
       falls = (now === 'fall' || this.state === 'dead') && !this.limp && !this.aboard && !this.roped;
     return {
-      falls,
-      holds: !!this.reach.load && !this.reach.lift,
+      how: falls ? 'falls' : bends ? 'bends' : this.reach.load ? 'holds' : 'up',
       lean: own && foot && !this.posing ? 1.02 : 1.7,
-      walls: (own && foot) || falls,
+      walls: ((own || bends) && foot) || falls,
       arms: own && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !this.over.hang,
       stands: !now && foot && this.ground && !this.posing && !this.crouching && this.real < 0.1 && !this.hop && !this.over.hang,
       clear: this.clear,
@@ -1981,7 +1981,7 @@ export class Hero implements PlayerApi {
         r.kneel > 0.05;
       const ik = this.ground && !seatish && !this.roped ? 1 - 0.35 * f : 0;
       r.ikOn += (ik - r.ikOn) * e(12);
-      if (r.ikOn > 0.02) {
+      if (r.ikOn > 0.02 || r.kneel > 0.05) {
         const s = Math.sin(this.yaw),
           c = Math.cos(this.yaw);
         for (let i = 0; i < 2; i++) {

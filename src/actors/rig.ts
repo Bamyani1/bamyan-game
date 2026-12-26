@@ -946,7 +946,8 @@ export class Rig {
     if (this.stance > 0 || this.slack > 0 || this.set > 0.001) this.stand(dt, v);
     if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt);
     if (this.step > 0.01) this.brace();
-    if (this.kneel > 0.001) this.genuflect();
+    if (this.kneel > 0.001) this.genuflect(dt);
+    else this.under[0] = this.under[1] = 0;
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
@@ -1792,30 +1793,34 @@ export class Rig {
       this.refk(F[i], -1);
     }
   }
+  /** how high the ground is under his feet while he kneels */ private under = [0, 0];
   /** The left foot goes ahead, the right one back onto its toes, and the hips come down between them. */
-  private genuflect() {
+  private genuflect(dt: number) {
     const k = this.key,
       F = [k.L_Foot, k.R_Foot],
       O = [k.L_Toe0, k.R_Toe0],
       w = Math.min(1, this.kneel),
       s = this.bs,
       mp = this.mp,
-      hip = this.hip * 3;
+      hip = this.hip * 3,
+      G = this.under;
     if (F[0] < 0 || k.L_Thigh < 0) return;
+    /* on a slope one foot is higher than the other */ for (let i = 0; i < 2; i++)
+      G[i] += (Math.max(-0.25, Math.min(0.25, this.footY[i])) - G[i]) * (1 - Math.exp(-12 * dt));
     const y = this.lib.ankle * s,
       hx = mp[hip],
       hz = mp[hip + 2],
       a = smooth(w / 0.55),
       b = smooth((w - 0.22) / 0.6);
-    sT[0].fromArray(mp, F[0] * 3).lerp(va.set(hx + 0.13 * s, y, hz + 0.37 * s), a).y += 0.07 * Math.sin(Math.PI * a) * s;
-    sT[1].fromArray(mp, F[1] * 3).lerp(va.set(hx - 0.1 * s, y + 0.05 * s, hz - 0.37 * s), b).y += 0.05 * Math.sin(Math.PI * b) * s;
+    sT[0].fromArray(mp, F[0] * 3).lerp(va.set(hx + 0.13 * s, y + G[0], hz + 0.37 * s), a).y += 0.07 * Math.sin(Math.PI * a) * s;
+    sT[1].fromArray(mp, F[1] * 3).lerp(va.set(hx - 0.1 * s, y + 0.05 * s + G[1], hz - 0.37 * s), b).y += 0.05 * Math.sin(Math.PI * b) * s;
     /* so far down that the right knee just rests on the ground */ const T = k.R_Thigh * 3,
       K = k.R_Calf * 3,
       long = (p: number, q: number) => Math.hypot(mp[p] - mp[q], mp[p + 1] - mp[q + 1], mp[p + 2] - mp[q + 2]),
       l1 = long(T, K),
       l2 = long(K, F[1] * 3),
       knee = 0.055 * s,
-      ahead = hz - 0.37 * s + Math.sqrt(Math.max(0, l2 * l2 - (y + 0.05 * s - knee) ** 2)) - mp[T + 2],
+      ahead = hz - 0.37 * s + Math.sqrt(Math.max(0, l2 * l2 - (y + 0.05 * s + G[1] - knee) ** 2)) - mp[T + 2],
       down = Math.max(0, mp[T + 1] - knee - Math.sqrt(Math.max(0, l1 * l1 - ahead * ahead))) * smooth((w - 0.08) / 0.92);
     for (let i = 1; i < mp.length; i += 3) mp[i] -= down;
     for (let i = 0; i < 2; i++) {
