@@ -52,7 +52,7 @@ export const DOOR = { x: -44, z: -157.4, yaw: 1.57 },
   SAT = { x: -42, z: -158.4 };
 export const MEN: { x: number; z: number; yaw: number }[] = [
   { x: -43.4, z: -159.9, yaw: 0.25 },
-  { x: -42.2, z: -156.4, yaw: -1.5 },
+  { x: -40.4, z: -155.8, yaw: 0.9 },
 ];
 /** The column comes down the main road, over the bridge and into the bazaar. */
 export const COLUMN: P2[] = [
