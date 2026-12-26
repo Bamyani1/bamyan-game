@@ -69,5 +69,295 @@
   "author": "Tim_Verberne",
   "link": "https://freesound.org/s/518090/",
   "licence": "CC0 1.0"
+ },
+ "sparrow_a": {
+  "url": "https://static.inaturalist.org/sounds/1551526.wav",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Sam Eh",
+  "link": "https://www.inaturalist.org/observations/294598634",
+  "licence": "CC BY 4.0"
+ },
+ "sparrow_b": {
+  "url": "https://static.inaturalist.org/sounds/1062998.wav",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Karim Haddad",
+  "link": "https://www.inaturalist.org/observations/218604014",
+  "licence": "CC BY 4.0"
+ },
+ "sparrow_c": {
+  "url": "https://static.inaturalist.org/sounds/1582596.wav",
+  "title": "House Sparrow, recorded by an iNaturalist observer",
+  "author": "Liam Steele",
+  "link": "https://www.inaturalist.org/observations/301237489",
+  "licence": "CC BY 4.0"
+ },
+ "lark_a": {
+  "url": "https://static.inaturalist.org/sounds/1516339.wav",
+  "title": "Skylark, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/288437146",
+  "licence": "CC0 1.0"
+ },
+ "lark_b": {
+  "url": "https://static.inaturalist.org/sounds/1464262.wav",
+  "title": "Skylark, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/281328387",
+  "licence": "CC0 1.0"
+ },
+ "lark_c": {
+  "url": "https://static.inaturalist.org/sounds/1496154.wav",
+  "title": "Skylark, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/285593832",
+  "licence": "CC0 1.0"
+ },
+ "crested_a": {
+  "url": "https://static.inaturalist.org/sounds/1747041.wav",
+  "title": "Crested Lark, recorded by an iNaturalist observer",
+  "author": "Yves Bas",
+  "link": "https://www.inaturalist.org/observations/335582102",
+  "licence": "CC BY 4.0"
+ },
+ "crested_b": {
+  "url": "https://static.inaturalist.org/sounds/1164656.wav",
+  "title": "Crested Lark, recorded by an iNaturalist observer",
+  "author": "Martin Scheuch",
+  "link": "https://www.inaturalist.org/observations/236141237",
+  "licence": "CC BY 4.0"
+ },
+ "crested_c": {
+  "url": "https://static.inaturalist.org/sounds/598147.wav",
+  "title": "Crested Lark, recorded by an iNaturalist observer",
+  "author": "Daniel Linzbauer",
+  "link": "https://www.inaturalist.org/observations/148836418",
+  "licence": "CC BY 4.0"
+ },
+ "swift_a": {
+  "url": "https://static.inaturalist.org/sounds/749679.wav",
+  "title": "Common Swift, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/169151159",
+  "licence": "CC0 1.0"
+ },
+ "swift_b": {
+  "url": "https://static.inaturalist.org/sounds/742491.m4a",
+  "title": "Common Swift, recorded by an iNaturalist observer",
+  "author": "Gijs Romijn",
+  "link": "https://www.inaturalist.org/observations/167960192",
+  "licence": "CC BY 4.0"
+ },
+ "crow_a": {
+  "url": "https://static.inaturalist.org/sounds/1229526.wav",
+  "title": "Carrion Crow, recorded by an iNaturalist observer",
+  "author": "Gianni Del Bufalo bygdb",
+  "link": "https://www.inaturalist.org/observations/247335755",
+  "licence": "CC BY 4.0"
+ },
+ "crow_b": {
+  "url": "https://static.inaturalist.org/sounds/852911.mp3",
+  "title": "Carrion Crow, recorded by an iNaturalist observer",
+  "author": "Peter Eriksen",
+  "link": "https://www.inaturalist.org/observations/192441875",
+  "licence": "CC BY 4.0"
+ },
+ "crow_c": {
+  "url": "https://static.inaturalist.org/sounds/2177144.wav",
+  "title": "Carrion Crow, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/404258123",
+  "licence": "CC0 1.0"
+ },
+ "chough_a": {
+  "url": "https://static.inaturalist.org/sounds/1850636.m4a",
+  "title": "Red-billed Chough, recorded by an iNaturalist observer",
+  "author": "iNaturalist observer, name not given",
+  "link": "https://www.inaturalist.org/observations/348712885",
+  "licence": "CC0 1.0"
+ },
+ "chough_b": {
+  "url": "https://static.inaturalist.org/sounds/175394.wav",
+  "title": "Red-billed Chough, recorded by an iNaturalist observer",
+  "author": "Fogt",
+  "link": "https://www.inaturalist.org/observations/71806353",
+  "licence": "CC BY 4.0"
+ },
+ "dove_a": {
+  "url": "https://static.inaturalist.org/sounds/1365019.wav",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/269169949",
+  "licence": "CC BY 4.0"
+ },
+ "dove_b": {
+  "url": "https://static.inaturalist.org/sounds/1365018.wav",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Andrew Skotnicki",
+  "link": "https://www.inaturalist.org/observations/269169949",
+  "licence": "CC BY 4.0"
+ },
+ "dove_c": {
+  "url": "https://static.inaturalist.org/sounds/135703.wav",
+  "title": "Rock Dove, recorded by an iNaturalist observer",
+  "author": "Richard Littauer",
+  "link": "https://www.inaturalist.org/observations/59278950",
+  "licence": "CC BY 4.0"
+ },
+ "mistral": {
+  "url": "https://cdn.freesound.org/previews/81/81798_280284-hq.mp3",
+  "title": "Silencyo_CC_Wind Mistral_gusts_dry grassinsects_distant cars.aif",
+  "author": "silencyo",
+  "link": "https://freesound.org/s/81798/",
+  "licence": "CC0 1.0"
+ },
+ "desert": {
+  "url": "https://cdn.freesound.org/previews/457/457159_806506-hq.mp3",
+  "title": "Desert binaural Wind.WAV",
+  "author": "Benbojangles",
+  "link": "https://freesound.org/s/457159/",
+  "licence": "CC0 1.0"
+ },
+ "kokand": {
+  "item": "aporee_70600_82331",
+  "file": "kokandbazaar1.mp3",
+  "title": "Kokand, Fergana Region, Uzbekistan - Kokand Bazaar",
+  "author": "( nula.cc )",
+  "link": "https://archive.org/details/aporee_70600_82331",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "kutaisi": {
+  "item": "aporee_65631_75799",
+  "file": "bazaar1.mp3",
+  "title": "13 Michael Lermontov Street, Kutaisi 4600, Georgia - General sound environment of the central bazaar in Kutaisi, Georgia",
+  "author": "( nula.cc )",
+  "link": "https://archive.org/details/aporee_65631_75799",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "tin": {
+  "url": "https://cdn.freesound.org/previews/771/771981_2771755-hq.mp3",
+  "title": "Medium rain on a tin roof",
+  "author": "Sassaby",
+  "link": "https://freesound.org/s/771981/",
+  "licence": "CC0 1.0"
+ },
+ "storm": {
+  "url": "https://cdn.freesound.org/previews/796/796529_3557494-hq.mp3",
+  "title": "Dry storm thunders",
+  "author": "fran_marenco",
+  "link": "https://freesound.org/s/796529/",
+  "licence": "CC0 1.0"
+ },
+ "beeches": {
+  "item": "aporee_58350_66941",
+  "file": "Langelandsoundofrainonleaves.mp3",
+  "title": "4WVP+JF Tranekær, Danmark - Langeland sound of rain on leaves",
+  "author": "audiotraction",
+  "link": "https://archive.org/details/aporee_58350_66941",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "village": {
+  "url": "https://cdn.freesound.org/previews/692/692083_11335579-hq.mp3",
+  "title": "Village sound - birds in June",
+  "author": "HighPeakEmma",
+  "link": "https://freesound.org/s/692083/",
+  "licence": "CC0 1.0"
+ },
+ "ditchwater": {
+  "item": "aporee_24886_28876",
+  "file": "SoundMap2014082834.mp3",
+  "title": "南華村, Ji'an Township - irrigation waterways",
+  "author": "Wu,Tsan-Cheng",
+  "link": "https://archive.org/details/aporee_24886_28876",
+  "licence": "CC BY 3.0"
+ },
+ "downpour": {
+  "item": "aporee_57852_66223",
+  "file": "busstationutenaheavyrain.mp3",
+  "title": "Utena, Lithuania, heavy rain",
+  "author": "alas23/sala",
+  "link": "https://archive.org/details/aporee_57852_66223",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "meadow": {
+  "url": "https://cdn.freesound.org/previews/692/692048_2061858-hq.mp3",
+  "title": "summer meadow near village in the morning",
+  "author": "Garuda1982",
+  "link": "https://freesound.org/s/692048/",
+  "licence": "CC0 1.0"
+ },
+ "prairie": {
+  "title": "WIND_Jim Cook?s wind; bluster; prairie wind",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_WIND",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_WIND",
+  "file": "GENERAL/WIND_Jim Cook?s wind; bluster; prairie wind_CS_USC.wav"
+ },
+ "whistling": {
+  "title": "WIND_Whistling wind; good rumble",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_WIND",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_WIND",
+  "file": "GENERAL/WIND_Whistling wind; good rumble_CS_USC.wav"
+ },
+ "whistle_b": {
+  "title": "R22-20-Whistling Wind Level Varies",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Nature_Wind",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Nature_Wind",
+  "file": "R22-20-Whistling Wind Level Varies.wav"
+ },
+ "kids_a": {
+  "title": "CRWDChld_Young children walla at school or playground",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/SSE_Library_CROWDS",
+  "licence": "CC0 1.0",
+  "item": "SSE_Library_CROWDS",
+  "file": "CHILDREN/CRWDChld_Young children walla at school or playground_CS_USC.wav"
+ },
+ "kids_b": {
+  "title": "R08-12-Kids Playing Outside",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/Red_Library_Crowds_Children",
+  "licence": "CC0 1.0",
+  "item": "Red_Library_Crowds_Children",
+  "file": "R08-12-Kids Playing Outside.wav"
+ },
+ "wheatfield": {
+  "url": "https://cdn.freesound.org/previews/38/38976_226484-hq.mp3",
+  "title": "WIND, Wind through Wheatfield.wav",
+  "author": "Uganda",
+  "link": "https://freesound.org/s/38976/",
+  "licence": "CC0 1.0"
+ },
+ "fall_small": {
+  "url": "https://cdn.freesound.org/previews/698/698306_9250976-hq.mp3",
+  "title": "Ambiance_Waterfall_Small_Close_Loop_02_Stereo",
+  "author": "Nox_Sound",
+  "link": "https://freesound.org/s/698306/",
+  "licence": "CC0 1.0"
+ },
+ "fall_wide": {
+  "url": "https://cdn.freesound.org/previews/828/828404_10711943-hq.mp3",
+  "title": "Waterfall, distance, thunderous bass",
+  "author": "Sandy-Ogilvie",
+  "link": "https://freesound.org/s/828404/",
+  "licence": "CC0 1.0"
+ },
+ "lapping": {
+  "url": "https://cdn.freesound.org/previews/568/568819_97550-hq.mp3",
+  "title": "200906 Water waves lapping, lake, gentle, close, PEC 9am.flac",
+  "author": "TRP",
+  "link": "https://freesound.org/s/568819/",
+  "licence": "CC0 1.0"
+ },
+ "col_flock": {
+  "url": "https://cdn.freesound.org/previews/724/724967_14889307-hq.mp3",
+  "title": "small flock of sheep, bells at the Col Perjuret",
+  "author": "Sacha.Julien",
+  "link": "https://freesound.org/s/724967/",
+  "licence": "CC0 1.0"
  }
 }

@@ -151,59 +151,6 @@ def foot():
     pack('pickup', [pick(i) for i in range(3)], -26); pack('sherd', [clay(i) for i in range(3)], -22); glass = lambda i: fade(modal(.9, [(2350 * (1 + .05 * i), .5, .6), (3910 * (1 + .04 * i), .35, .4), (5480, .2, .25), (7300, .12, .15)], R(430 + i)), .0005, .2); pack('tea', [glass(i) for i in range(3)], -27)
 
 
-def nature():
-    N = n(24); g = R(500)
-    def band(sec, seed, fc, q): return noise_loop(sec, seed, lambda f: np.exp(-(np.log(f / fc) / q) ** 2))
-    out = np.zeros((N, 2)); gust = slow(24, 501, .32, .35, 1, 1.3)
-    for c in (0, 1): g2 = gust * .75 + .25 * slow(24, 502 + c, .6); out[:, c] = band(24, 505 + c, 130, .8) * g2 + .5 * band(24, 507 + c, 420, .7) * g2 ** 1.8 + .18 * band(24, 509 + c, 1500, .8) * g2 ** 2.6
-    save('wind', level(out, -26), loop=True, kbps=96)
-    out = np.zeros((n(20), 2)); gust = slow(20, 520, .45, .2, 1, 1.4); t = np.arange(n(20)) / SR
-    for c in (0, 1):
-        g2 = np.clip(gust * .7 + .3 * slow(20, 521 + c, .8), 0, 1); y = band(20, 523 + c, 210, .8) * g2 + .5 * band(20, 525 + c, 900, .9) * g2 ** 2
-        for f, s in ((318, 1), (486, 2), (742, 3)): # whistling edges: narrow noise whose level follows the gust
-            y += .55 * band(20, 530 + s + 7 * c, f, .045) * slow(20, 540 + s, .5, 0, 1, 2) * g2 ** 2.2
-        out[:, c] = y
-    save('wind_high', level(out, -24), loop=True, kbps=96)
-    out = np.zeros((n(16), 2)); gust = slow(16, 550, .5, .15, 1, 1.5)  # poplar leaves: thousands of dry flutters
-    for c in (0, 1):
-        fl = noise_loop(16, 553 + c, lambda f: np.exp(-((f - 9) / 6) ** 2)); fl = np.clip(.65 + .28 * fl, 0, None); y = band(16, 555 + c, 4300, .55) * fl * gust + .35 * band(16, 557 + c, 1300, .8) * gust ** 1.5; r = np.zeros(n(16))
-        for _ in range(5200): k = n(.006); q = np.arange(k) / SR; i = g.integers(len(r)); r[(i + np.arange(k)) % len(r)] += np.sin(2 * np.pi * g.uniform(2600, 7800) * q) * np.exp(-q / .0011) * g.uniform(.1, 1) ** 2 * gust[i] ** 1.5
-        out[:, c] = y / y.std() + .55 * r / r.std()
-    save('leaves', level(out, -28), loop=True, kbps=96)
-    out = np.zeros((n(16), 2))  # river: broadband rush plus bubbles that rise in pitch
-    for c in (0, 1):
-        y = noise_loop(16, 560 + c, lambda f: f ** -.45 / (1 + (f / 2600) ** 2) * (f > 90)) * slow(16, 562 + c, 2, .8, 1.1); r = np.zeros(n(16))
-        for _ in range(3400): f0 = np.exp(g.uniform(np.log(320), np.log(2300))); d = g.uniform(.006, .035) * (700 / f0) ** .4; q = np.arange(n(d * 5)) / SR; r[(g.integers(len(r)) + np.arange(len(q))) % len(r)] += np.sin(2 * np.pi * (f0 * q + f0 * 1.6 * q * q)) * np.exp(-q / d) * g.uniform(.05, 1) ** 2
-        out[:, c] = y / y.std() + .75 * r / r.std()
-    save('river', level(loopfilt(out, 'high', 90, 1), -26), loop=True, kbps=96)
-
-
-def life():
-    chirps()
-
-
-def chirps():
-    """Bird phrases by swept sines, after the general shape of lark, sparrow, and magpie-like calls."""
-    def tone(f0, f1, d, bend=0., am=0.): t = t_(d); u = t / d; f = f0 + (f1 - f0) * u + bend * np.sin(np.pi * u); return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * u) ** .7 * (1 - am * (.5 + .5 * np.sin(2 * np.pi * 95 * t)))
-    def lark(i):
-        g = R(700 + i); y = np.zeros(n(2.4)); at = 0.
-        while at < 2.1:
-            f = g.uniform(2600, 4600); r = int(g.integers(1, 6)); d = g.uniform(.03, .09); e = f + g.uniform(-900, 900); b = g.uniform(-500, 700)
-            for _ in range(r):
-                if at < 2.25: put(y, tone(f, e, d, b), at, g.uniform(.5, 1)); at += d + g.uniform(.012, .03)
-            at += g.uniform(.03, .16)
-        return fade(y, .005, .1)
-    def sparrow(i):
-        g = R(730 + i); y = np.zeros(n(1.5)); at = 0.
-        for _ in range(int(g.integers(2, 6))): f = g.uniform(3000, 3700); put(y, tone(f, f - g.uniform(200, 700), g.uniform(.07, .11), g.uniform(500, 1100)) + .3 * tone(f * 2, f * 1.9, .07)[:1] , at, g.uniform(.6, 1)); at += g.uniform(.18, .32)
-        return fade(y, .003, .08)
-    def magpie(i):
-        g = R(760 + i); y = np.zeros(n(1.3)); at = 0.
-        for _ in range(int(g.integers(6, 11))): d = .05; q = burst(g, d, 1500, 4300, .02, .006) + .6 * tone(2300, 1900, d, 300, .8); put(y, q, at, g.uniform(.7, 1)); at += g.uniform(.085, .105)
-        return fade(y, .003, .06)
-    pack('bird_lark', [lark(i) for i in range(5)], -26); pack('bird_sparrow', [sparrow(i) for i in range(5)], -26); pack('bird_magpie', [magpie(i) for i in range(3)], -26)
-
-
-G_ = dict(engines=engines, vehicle=vehicle, foot=foot, nature=nature, life=life)
+G_ = dict(engines=engines, vehicle=vehicle, foot=foot)
 if __name__ == '__main__':
     for k in sys.argv[1:] or G_: G_[k]()

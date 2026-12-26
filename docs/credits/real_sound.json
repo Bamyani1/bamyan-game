@@ -24,22 +24,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/bird_lark.m4a",
-  "title": "Crested Lark, recorded by an iNaturalist observer",
-  "author": "Daniel Linzbauer",
-  "link": "https://www.inaturalist.org/observations/148836418",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bird_lark.m4a",
-  "title": "Eurasian Skylark, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/288437146",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/bird_magpie.m4a",
   "title": "28130 Saint-Martin-de-Nigelles, France - Anxious magpie",
   "author": "Vincent Duseigne",
@@ -53,22 +37,6 @@
   "author": "kaoss012",
   "link": "https://archive.org/details/aporee_60699_69756",
   "licence": "Public Domain Mark 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bird_sparrow.m4a",
-  "title": "House Sparrow, recorded by an iNaturalist observer",
-  "author": "Sam Eh",
-  "link": "https://www.inaturalist.org/observations/294598634",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bird_sparrow.m4a",
-  "title": "House Sparrow, recorded by an iNaturalist observer",
-  "author": "Karim Haddad",
-  "link": "https://www.inaturalist.org/observations/218604014",
-  "licence": "CC BY 4.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
@@ -384,22 +352,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/chough.m4a",
-  "title": "Red-billed Chough, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/348712885",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/chough.m4a",
-  "title": "Red-billed Chough, recorded by an iNaturalist observer",
-  "author": "Fogt",
-  "link": "https://www.inaturalist.org/observations/71806353",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/chukar.m4a",
   "title": "Chukar, recorded by an iNaturalist observer",
   "author": "Carolyn Koehn",
@@ -560,22 +512,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/crow.m4a",
-  "title": "Hooded Crow, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/404258123",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/crow.m4a",
-  "title": "Hooded Crow, recorded by an iNaturalist observer",
-  "author": "Peter Eriksen",
-  "link": "https://www.inaturalist.org/observations/192441875",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/dishes.m4a",
   "title": "R17-08-Bottles and Dishes",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -612,22 +548,6 @@
   "title": "The Free Firearm Sound Effects Library: Walther PPQ, X_19",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
   "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/dust_hiss.m4a",
-  "title": "G56-14-Dry Wind Gusts",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/dust_hiss.m4a",
-  "title": "FEETMisc_Mountain climbing; much dirt debris & clothing",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_FOOTSTEPS",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -820,30 +740,6 @@
   "title": "G13-20-Small Motorcycle",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/fall_far.m4a",
-  "title": "猴洞坑瀑布,礁溪鄉白雲村,Jiaoxi Township - waterfall",
-  "author": "Wu,Tsan-Cheng",
-  "link": "https://archive.org/details/aporee_34317_39529",
-  "licence": "CC BY 3.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/fall_near.m4a",
-  "title": "5343 Old Spicewood Springs Rd, Austin, TX 78731, USA - Lower Bull Creek Waterfall, Austin Texas",
-  "author": "xalexkellerx",
-  "link": "https://archive.org/details/aporee_45481_51637",
-  "licence": "Public Domain Mark 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/flock_bells.m4a",
-  "title": "ANMLFarm_Sheep bleating and walking with bells ringing",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_ANIMALS",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -1800,14 +1696,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/lap.m4a",
-  "title": "Rixensart, Belgique - Lapping on the lake",
-  "author": "Vincent Duseigne",
-  "link": "https://archive.org/details/aporee_33344_38351",
-  "licence": "CC BY 3.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/line_ring.m4a",
   "title": "ALRMClok_Mechanical alarm clock ringing; two different",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -1869,22 +1757,6 @@
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Guns_Misc",
   "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/pigeon.m4a",
-  "title": "Rock Dove, recorded by an iNaturalist observer",
-  "author": "Andrew Skotnicki",
-  "link": "https://www.inaturalist.org/observations/269169949",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/pigeon.m4a",
-  "title": "Rock Dove, recorded by an iNaturalist observer",
-  "author": "Andrew Skotnicki",
-  "link": "https://www.inaturalist.org/observations/269169949",
-  "licence": "CC BY 4.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
@@ -1964,30 +1836,6 @@
   "title": "The Free Firearm Sound Effects Library: Benelli Nova, O_5",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
   "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/rain_ground.m4a",
-  "title": "R22-22-Rain Falls on Wet Surface",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Nature_Rain",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/rain_leaves.m4a",
-  "title": "Sirutėnai, Lithuania, rain on leaves",
-  "author": "alas23/sala",
-  "link": "https://archive.org/details/aporee_66409_76780",
-  "licence": "Public Domain Mark 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/rain_roof.m4a",
-  "title": "R22-21-Rain on Hard Surface",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Nature_Rain",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -2560,22 +2408,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/swifts.m4a",
-  "title": "Common Swift, recorded by an iNaturalist observer",
-  "author": "Gijs Romijn",
-  "link": "https://www.inaturalist.org/observations/167960192",
-  "licence": "CC BY 4.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/swifts.m4a",
-  "title": "Common Swift, recorded by an iNaturalist observer",
-  "author": "iNaturalist observer, name not given",
-  "link": "https://www.inaturalist.org/observations/169151159",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/switch.m4a",
   "title": "The Free Firearm Sound Effects Library: AK-47, C_6",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -2656,22 +2488,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/wheat.m4a",
-  "title": "R17-27-Horses in Tall Grass",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Animals_Horses_3",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/wheat.m4a",
-  "title": "G56-29-Light Wind",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/whizz.m4a",
   "title": "R21-43-Whip Cracks",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2700,22 +2516,6 @@
   "title": "WEAPWhip_Whip swishes; several",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/SSE_Library_WEAPONS",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/wind_high.m4a",
-  "title": "WIND_Cold Arctic wind",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_WIND",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/wind_high.m4a",
-  "title": "G55-06-Desolate Wind",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },

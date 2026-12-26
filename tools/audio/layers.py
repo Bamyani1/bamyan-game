@@ -262,10 +262,6 @@ def eng_twostroke_2(): real.motor('eng_twostroke_2', 'moto1', 40, 50, 78.5, 4710
 
 
 # ---------- wind and dry grass ----------
-def wind_high(): loop('wind_high', -24, 20, [('warctic', 6, 80, 11000, 1), ('gwdes', 8, 60, 6000, .5)], 2.5, 96, .4, 26)
-def gust(): loop('gust', -26, 24, [('gwblow', 6, 60, 12000, 1)], 2.5, 96, 0, 27)
-def wheat(): loop('wheat', -28, 14, [('hgrass', .6, 900, 10000, 1), ('gwlight', 8, 500, 9000, .5)], 2, 80, .85, 2.3)
-def dust_hiss(): loop('dust_hiss', -28, 14, [('gwdry', 20, 900, 13000, 1), ('climb', 30, 2500, 14000, .35)], 2, 80, .6, 12)
 
 
 

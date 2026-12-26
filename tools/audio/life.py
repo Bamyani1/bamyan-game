@@ -92,8 +92,6 @@ def whistle():
 
 # ---------- farm ----------
 def spade(): pack('spade', [mix(1.15, (unit(cut('dig', a - .02, a + .42, 70, 6000, den=1.3, b_=.15)), 0, 1), (unit(cut('dirt', b, b + .3, 90, 4000, den=1.2)), .55, .5), (thump(70, .05), .56, .35)) for a, b in ((.77, 2.88), (5.65, 3.21), (7.92, 4.45), (13.01, 1.31))], -24)
-def ditch():
-    L = 8.4; a = lap(cut('gurgle', 1.1, 10.5, 140, 5500), L, .9); b = lap(cut('stream', 4, 13.4, 400, 8000), L, .9); save('ditch', level(a * db(-27 - lufs(a)) + b * db(-34 - lufs(b)), -28), loop=True)
 def sluice(): pack('sluice', [mix(1.9, (unit(cut('door', a, a + .7, 90, 3200, a_=.05, b_=.15)), 0, .5), (thump(88, .05), .62, .6), (unit(cut('gurgle', b, b + 1.3, 120, 5000, a_=.25, b_=.5)), .55, .8)) for a, b in ((.1, .4), (.8, 2.7))], -24)
 def sickle():
     g = R(12); out = []
@@ -169,7 +167,7 @@ def pigeons_up():
     pack('pigeons_up', out, -22)
 
 
-ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, ball_kick, ball_shot, ball_bounce, ball_wall, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, handcart, sewing, generator, broom, clap, snips, sheet, pigeons_up]
+ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, ball_kick, ball_shot, ball_bounce, ball_wall, cheer, whistle, spade, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, handcart, sewing, generator, broom, clap, snips, sheet, pigeons_up]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY: NOW[0] = f.__name__; f()
 
