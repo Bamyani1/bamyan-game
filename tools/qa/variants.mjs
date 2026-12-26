@@ -1,4 +1,4 @@
-// What the parts of a surface's shader cost: node tools/qa/variants.mjs [terrain ...] [--t 1] [--rounds 6] [--places yard,road]   needs a graphics chip and a computer that does nothing else
+// What the parts of a surface's shader cost: node tools/qa/variants.mjs [terrain in:trees ...] [--t 1] [--rounds 6] [--places yard,road]   needs a graphics chip and a computer that does nothing else
 // Draws the same place with the surface as it is and with one part of its shader left out, in turn, so a warm chip changes nothing.
 import path from 'path';
 import { build, preview } from 'vite';
@@ -65,8 +65,9 @@ async function measure([name, rounds]) {
     gl = e.renderer.getContext(),
     px = new Uint8Array(4),
     list = [];
-  S.traverse((o) => o.isMesh && o.name === name && o.material.isMeshStandardMaterial && list.push([o, o.material]));
-  const mats = [...new Set(list.map(([, m]) => m))],
+  const all = name.startsWith('in:') && S.children.find((o) => (o.name || o.children[0]?.name) === name.slice(3));
+  (all || S).traverse((o) => o.isMesh && (all || o.name === name) && !Array.isArray(o.material) && list.push([o, o.material]));
+  const mats = [...new Set(list.map(([, m]) => m))].filter((m) => m.isMeshStandardMaterial),
     nap = (ms) => new Promise((r) => setTimeout(r, ms)),
     time = (k = 8) => {
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -89,13 +90,13 @@ async function measure([name, rounds]) {
             m.onBeforeCompile(s, r);
             const was = s.fragmentShader;
             s.fragmentShader = edit(was);
-            if (!less.length && was === s.fragmentShader) console.error('nothing changed:', key);
+            if (!less.length && was === s.fragmentShader && name === 'terrain') console.error('nothing changed:', key);
           };
           c.customProgramCacheKey = () => m.customProgramCacheKey() + key;
           return [m, c];
         }),
       );
-      return [() => list.forEach(([o, m]) => (o.material = made.get(m))), () => list.forEach(([o, m]) => (o.material = m))];
+      return [() => list.forEach(([o, m]) => (o.material = made.get(m) ?? m)), () => list.forEach(([o, m]) => (o.material = m))];
     },
     same = (s) => s,
     off = (cond) => (s) => s.replace(cond, 'if(false)'),
@@ -107,6 +108,22 @@ async function measure([name, rounds]) {
   const lamps = [];
   S.traverseVisible((o) => (o.isPointLight || o.isSpotLight) && o.intensity > 0 && lamps.push([o, o.intensity]));
   T['lamps, on everything'] = [() => lamps.forEach(([o]) => (o.intensity = 0)), () => lamps.forEach(([o, i]) => (o.intensity = i))];
+  if (all) {
+    const by = {};
+    for (const [o, m] of list) (by[`${o.name || 'no name'} (${m.name}${m.transparent ? ', see-through' : ''})`] ??= []).push([o, o.visible]);
+    for (const [k, l] of Object.entries(by)) T['only ' + k] = [() => l.forEach(([o]) => (o.visible = false)), () => l.forEach(([o, v]) => (o.visible = v))];
+  }
+  if (name !== 'terrain') {
+    const lit = '#include <lights_fragment_begin>';
+    T['all light on it'] = other('dark', (s) =>
+      s
+        .replace(
+          lit,
+          'IncidentLight directLight; vec3 iblIrradiance=vec3(0.), radiance=vec3(0.), irradiance=vec3(.2), clearcoatRadiance=vec3(0.), geometryClearcoatNormal=normal, geometryPosition=-vViewPosition, geometryNormal=normal, geometryViewDir=normalize(vViewPosition);',
+        )
+        .replace('#include <lights_fragment_maps>', ''),
+    );
+  }
   if (name === 'terrain') {
     const cut = (s) => {
       const a = s.indexOf('vec2 uvw=(vWp.xz-uAt.xy)'),
