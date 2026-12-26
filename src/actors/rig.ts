@@ -9,6 +9,7 @@ import { throng, type Far } from './throng';
 import type { Steps } from './steps';
 import { Vital, type Mien } from './alive';
 import { jumper } from './knit';
+import type { Lease } from './keeper';
 import { live, mould } from './face';
 import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
@@ -194,21 +195,15 @@ export class Rig {
   footW = [0, 0];
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()];
   bend = 0;
-  /** what of it a climb, a load or a door handle has asked for with `bow`: it goes back by itself */ private bowed = 0;
-  /** Bends his back at least this far, for this picture. */
+  /** what of it was asked for with `bow` */ private bowed = 0;
+  /** Bends his back at least this far, for this picture; from then on it straightens by itself. */
   bow(v: number) {
     if (v > this.bend) this.bend = this.bowed = v;
   }
-  /** The bend of his back without what will go back by itself. */ get bent() {
-    return this.bowed && this.bend === this.bowed ? 0 : this.bend;
+  get bows() {
+    return this.bowed > 0 && this.bend === this.bowed;
   }
-  /** Once a picture, before anything bends him: he straightens up again, unless somebody else has taken his back meanwhile. */
-  unbow(dt: number) {
-    if (this.bowed && this.bend === this.bowed) this.bend *= Math.exp(-9 * dt);
-    else this.bowed = 0;
-    if (this.bowed && this.bend < 0.002) this.bend = 0;
-    if (this.bowed) this.bowed = this.bend;
-  }
+  /** gives back what nobody steers any more: keeper.ts */ lease: Lease | null = null;
   /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0;
   /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0];
   private hf: (HandFrame | null)[] = [null, null];
@@ -643,6 +638,22 @@ export class Rig {
   playing(name?: string) {
     return this.over.some((x) => !x.out && (!name || x.c.name === name));
   }
+  /** Names of the clips that go on until somebody ends them. */ lasting() {
+    return this.over.filter((x) => !x.out && (x.hold || x.loop)).map((x) => x.c.name);
+  }
+  /** A clip has the whole body. */ get whole() {
+    return this.over.some((x) => !x.upper && !x.out);
+  }
+  /** Ends this clip alone. */
+  let(name: string, fade: number) {
+    for (const x of this.over)
+      if (x.c.name === name && !x.out) {
+        x.out = true;
+        x.fout = fade;
+        x.done?.();
+        x.done = null;
+      }
+  }
   /** Seconds into the newest clip on a layer. */
   time(upper = false) {
     for (let i = this.over.length - 1; i >= 0; i--) if (this.over[i].upper === upper && !this.over[i].out) return this.over[i].t;
@@ -745,6 +756,8 @@ export class Rig {
 
   /** Advances clocks and rebuilds the pose. `coarse` skips fingers, toes and face. */
   update(dt: number, coarse = false) {
+    const real = dt;
+    this.lease?.look(dt);
     this.jolt.step(dt);
     if (this.freeze > 0) {
       this.freeze -= dt;
@@ -942,6 +955,10 @@ export class Rig {
     if (this.lod < 1) this.cloth?.step(dt, this.mp, this.mq, this.root, this.heading);
     else this.cloth?.rest();
     this.write();
+    const own = this.bows;
+    if (own) this.bend = this.bend < 0.002 ? 0 : this.bend * Math.exp(-9 * real);
+    this.lease?.close();
+    this.bowed = own ? this.bend : 0;
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => {
     const i = this.key[k];

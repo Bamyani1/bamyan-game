@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { link } from '../combat/view/link';
 import type { Game, V3 } from '../core/types';
-import type { Hero } from './player';
+import type { Hero, Lay } from './player';
 import type { Rig } from './rig';
 /** He winds a strip of cloth round his left forearm and pulls it tight. Only the upper body: he may stand, crouch or walk meanwhile. */
 export interface Bind {
@@ -178,9 +178,7 @@ class Binding implements Bind {
   private over = false;
   private told = false;
   private cloth: Cloth;
-  private pose0: Hero['pose'];
-  private posed0: Hero['posed'];
-  private lent: boolean;
+  private lay: Lay;
   private seen: number;
   private subs: (() => void)[] = [];
   private from = [V(), V()];
@@ -193,12 +191,7 @@ class Binding implements Bind {
     this.done = new Promise((f) => (this.tell = f));
     this.seen = g.time;
     this.cloth = new Cloth(g, r);
-    this.pose0 = who.pose;
-    this.posed0 = who.posed;
-    this.lent = who.lent;
-    who.pose = this.pose;
-    who.posed = this.posed;
-    who.lent = true;
+    this.lay = who.lay(this.pose, this.posed);
     for (const i of [0, 1]) r.palm(i, this.from[i]);
     for (const e of ['mission:fail', 'mission:start', 'player:dead'] as const) this.subs.push(g.on(e, () => this.stop()));
     this.watch();
@@ -207,13 +200,12 @@ class Binding implements Bind {
   private watch() {
     const look = () => {
       if (this.over) return;
-      if (this.g.time - this.seen > 0.5 || this.who.pose !== this.pose) this.end(false);
+      if (this.g.time - this.seen > 0.5 || !this.lay.on) this.end(false);
       else setTimeout(look, 200);
     };
     setTimeout(look, 200);
   }
   private pose = (r: Rig, dt: number) => {
-    this.pose0?.(r, dt);
     if (this.over) return;
     this.seen = this.g.time;
     const P = this.who;
@@ -263,7 +255,6 @@ class Binding implements Bind {
   };
   private left = V(0.75, -0.6, -0.25);
   private posed = (r: Rig) => {
-    this.posed0?.(r);
     if (this.over) return;
     const { loose } = this.cloth;
     loose.visible = !this.sunk && this.k < TIGHT && this.t > 0.12 && link.cam.into < 0.5;
@@ -290,20 +281,8 @@ class Binding implements Bind {
     if (this.over) return;
     this.over = true;
     this.subs.forEach((f) => f());
-    const P = this.who,
-      r = P.rig;
-    if (P.pose === this.pose) {
-      P.pose = this.pose0;
-      if (r && !this.pose0) {
-        for (const o of r.palms) {
-          o.w = o.dir = 0;
-          o.elbow = undefined;
-        }
-        r.bend = 0;
-      }
-    }
-    if (P.posed === this.posed) P.posed = this.posed0;
-    P.lent = this.lent;
+    const P = this.who;
+    this.lay.off();
     if (now.get(P) === this) now.delete(P);
     if (ok) {
       /* it stays on his arm, in place of an older one */ unbind(P);

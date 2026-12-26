@@ -275,7 +275,7 @@ export class Over {
     const r = this.h.rig;
     this.h.knees.land(v);
     if (v > 9.4) this.h.damage((v - 9.4) * 11);
-    if (this.h.state === 'dead') return;
+    if (this.h.state === 'dead' || this.h.limp) return;
     if (v > 10.5) {
       this.h.stun = 0;
       this.h.down = 0;
@@ -283,6 +283,7 @@ export class Over {
       this.h.camera.shake(0.8, 0.4);
       return;
     }
+    /* lying, or in a scene: that clip goes on */ if (this.h.down > 0 || this.h.busy) return;
     if (v > 6.6) {
       this.h.stun = 0.38;
       this.h.s *= 0.3;
@@ -441,6 +442,26 @@ export class Over {
       this.h.camera.own.land(v.e.over ? 2.6 : 1.2);
       this.touch('land', v.e.over ? 0.2 : 0.05);
     }
+  }
+  /** He is taken off the wall half way: back down on his side of it, or down on the other. */
+  letGo() {
+    const v = this.vault,
+      h = this.h;
+    if (!v) return;
+    this.vault = null;
+    if (this.hang && h.rig) this.hang.free(h.rig);
+    this.hang = null;
+    this.air = this.fallV = 0;
+    if (h.limp || h.riding) return;
+    const { from, to } = v.e,
+      past = v.t > (v.high ? 0.62 : 0.5),
+      s = past ? to : from;
+    h.place(s.x, past ? Math.max(to.y, h.p.y) : h.p.y, s.z, h.yaw, true);
+    h.ground = false;
+    this.air = 0.12;
+  }
+  /** between the key and the ground let go */ get leaps() {
+    return this.jumpT >= 0;
   }
   /** One step of the body; true when a wall leads it and nothing else moves him. */
   fixed(dt: number) {
