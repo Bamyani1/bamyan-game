@@ -207,11 +207,12 @@ def make(tree, points, faces, over, weights, names, seed=5):
     inside = lambda q: line[ways.query(unit(q - MID))[1]]  # degrees above the hairline
     out = []
 
-    def lay(name, gap, most, cards, layer, thick, m, kinds, loose=1.0, short=(0.0, 0.0), only=None, reach=None, dark=1.0, lift=None, free=0.0, root=0.3):
-        """One layer of locks. layer: how high in the hair they lie; thick: half width of a lock; reach: length in steps instead of down to the neck."""
+    def lay(name, gap, most, cards, layer, thick, m, kinds, loose=1.0, short=(0.0, 0.0), only=None, reach=None, dark=1.0, lift=None, free=0.0, root=0.3, up=0.0):
+        """One layer of locks. layer: how high in the hair they lie; thick: half width of a lock; reach: length in steps instead of down to the neck; up: the roots lie on the hair below, this high in it."""
         rng = np.random.default_rng([seed, len(out)])  # each layer by itself, so that a change to one leaves the others
         roots = spread(points, faces, over if only is None else only, gap, rng, most)
         n = len(roots)
+        roots = roots + skull.off(roots)[1] * up * volume(roots)[:, None]
         high, ahead = soft((roots[:, 2] - 1.66) / 0.07), soft((-0.035 - roots[:, 1]) / 0.035)
         end = np.where(roots[:, 1] > 0.03, 1.528, 1.545) + 0.009 * rng.normal(size=n) + (short[0] + (short[1] - short[0]) * rng.random(n)) * high + 0.03 * rng.random(n) ** 2
         phase = field(roots, 9, 3.1) * 6 + rng.normal(0, 0.30, n)
@@ -262,6 +263,10 @@ def make(tree, points, faces, over, weights, names, seed=5):
     lay("loose", 0.0150, 74, 1, (0.92, 1.20), 0.0034, 18, [2, 3, 4], 1.3, (0.0, 0.10), aside)
     lay("single", 0.0180, 34, 1, (0.92, 1.25), 0.0050, 18, [7], 1.3, (0.0, 0.10), aside)
     lay("side", 0.0050, 54, 1, (0.06, 0.32), 0.0055, 7, [6], 0.8, only=np.where((angle > 38) & (angle < 92) & (over < 13), over, -1), reach=(7, 13), root=1.0, lift=0.05)  # flat on the skin before the ears
+    crown = np.where((mid[:, 2] > MID[2] + 0.050) & (mid[:, 1] > -0.050), above, -1)
+    lay("crown", 0.0080, 130, 1, (0.86, 1.02), 0.0115, 12, [0, 1, 2, 4], 0.7, only=crown, reach=(17, 30), lift=0.0, root=0.7, up=0.80)  # seen from behind him all the time: no scalp between the locks
+    crest = np.where((np.abs(mid[:, 0]) < 0.034) & (np.abs(mid[:, 1] - 0.012) < 0.055) & (mid[:, 2] > MID[2] + 0.050), above, -1)
+    lay("crest", 0.0058, 60, 1, (0.92, 1.06), 0.0085, 10, [0, 1, 2], 0.7, only=crest, reach=(12, 20), lift=0.0, root=0.7, up=0.80)
     return out
 
 

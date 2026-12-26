@@ -532,7 +532,7 @@ export class Hero implements PlayerApi {
     if (this.state !== 'dead') this.health = Math.min(this.maxHealth, this.health + n);
   }
   respawn(x: number, z: number, yaw = 0) {
-    HURT.value = 0;
+    if (this.state === 'dead') HURT.value = 0;
     this.rig?.stop(undefined, 0.01);
     this.health = this.maxHealth;
     this.stamina = 100;
