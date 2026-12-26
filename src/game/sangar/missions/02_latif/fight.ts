@@ -208,7 +208,7 @@ export const fight: Step = {
       if (w.t < 0 || w.left === was) return;
       if (was < 0) g.audio.music('chase');
       was = w.left;
-      m.goal(...AIM.hold, { left: () => w.left, nudge: STILL });
+      m.goal(...AIM.hold, { left: () => w.left, nudge: was === 1 ? STILL : undefined });
     });
     await m.until(() => w.over);
     g.ui.unmark('ak');
