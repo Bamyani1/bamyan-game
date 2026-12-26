@@ -42,3 +42,7 @@ KEEP = ('Male1_A11_', 'Male1_A12_', 'Male2_A11_', 'Male2_A12_')
 POSTURE = dict(Crouched=(-0.17, 0), P006_sprint=(0.24, 0), P006=(0.06, 0), Male1=(-0.06, 0.03), Male2=(0, 0.01), Female1=(-0.06, 0.02), m_run_fast_02=(-0.14, 0), m_run_fast_01=(0.05, 0.02))
 
 STIFF = ('Walk1', 'WalkStopTurn1', 'WalkPivotTurn1', 'TurnOnSpot1', 'Acceleration1', 'Circles1', 'Run1', 'RunPivotTurn1', 'FreeRoaming2')   # the man of O3DE: toes turned in, arms like sticks
+"""For steps.py --recorded: what of an older store is used, all but the takes of OTHERS, and the even steps in it that are led round: take, its second, first moment, moments of two steps, how often."""
+UPRIGHT = ('walk', 'run', 'turn', 'any', 'strafe', 'stand')
+OTHERS = ('Female1_', 'Male1_B6_WalkBackwards', 'Male1_C06_StandToRunBack', 'Male1_C07_RunBack', 'Male1_C08_RunBackToStand', 'm_idle_neutral_03', 'm_idle_neutral_06', 'm_idle_neutral_08', 'strafe')
+ROUND = [('Male1_C03_Run', 0.0, 12, 19, 14), ('WalkPivotTurn1', 0.4, 80, 30, 10)]

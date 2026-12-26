@@ -2,6 +2,7 @@
 python steps.py <work folder>    clips/ in it comes from takes.py, `motion` holds the bvh files (docs/credits/v3_steps.json says where all of it comes from).
 python steps.py <work folder> <motion folder> --renew <folder of an older store>    takes that store without the takes of DROP, brings its runners to one posture and puts the takes of NEW behind it (docs/credits/v3_steps.json names the commit with the older store).
 python steps.py --made <folder of an older store>    that store with nothing but its takes of KEEP, and behind them the movements in made.npz and those with a rifle in gun.npz: needs no other file.
+python steps.py --recorded <folder of an older store>    standing, walking and running as people were recorded, from that store and with nothing put right by us, and behind them what the store of today has crouched, on the floor and with a rifle.
 python steps.py <work folder> <motion folder> --add    keeps the store as it is and puts the takes of MORE behind it, measured by the same mean and spread: needs only the files of MORE."""
 import sys, functools
 from markers import *
@@ -21,7 +22,7 @@ eric = lambda n, f: (read_bvh(f'{A}/old/{n}.bvh', 0.01, f), SPRINTER, False)
 @functools.lru_cache(8)
 def bath(n, f):
     who, what = n.split('_', 1); belt = BELT[who][what]; d = f'{MO}/bath/{who}'; t = read_markers(f'{d}_{what}_1.c3d', f'{d}_Static_1.c3d', f, belt); return t, SELF, False
-from takes_list import TAKES, MORE, NEW, KEEP, DROP, POSTURE, STIFF, BELT, BENDS
+from takes_list import TAKES, MORE, NEW, KEEP, DROP, POSTURE, STIFF, BELT, BENDS, UPRIGHT, OTHERS, ROUND
 
 def root(sk, R, hip):
     """The way over the ground (x, z), and the direction he faces, both without the sway of a single step."""
@@ -154,6 +155,15 @@ def features(X, hip, p, yaw):
     k = np.arange(1, 31)[:, None]; g = min(6, n - 1); p = np.concatenate([p, p[-1] + (p[-1] - p[-1 - g]) / g * k]); y = np.concatenate([yaw, yaw[-1] + (yaw[-1] - yaw[-1 - g]) / g * k[:, 0]])   # after its end a recording goes on as it went
     at = [np.arange(n) + k for k in (10, 20, 30)]; F += [loc(p[a] - p[:n]) for a in at]; F += [np.stack([np.sin(y[a] - yaw), np.cos(y[a] - yaw)], -1) for a in at]; return np.concatenate(F, -1)
 
+def moments(sk, R, hip, X, p, yaw):
+    """What the store keeps of a movement: turns of the bones, place of the hips, speed, and what each moment is known by."""
+    f = features(X, hip, p, yaw); c, s = np.cos(yaw), np.sin(yaw); w = [0, 1, 0]; inv = rot('y', -yaw); G = R.copy(); G = np.einsum('fij,fbjk->fbik', inv, G)
+    loc = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, len(BODY))], 1); q = m2q(loc)
+    for i in range(1, len(q)): q[i] *= np.where((q[i] * q[i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
+    dx = hip[:, 0] - p[:, 0]; dz = hip[:, 2] - p[:, 1]; h = np.stack([dx * c - dz * s, hip[:, 1] - sk.p0[0, 1], dx * s + dz * c], -1)
+    v = np.zeros((len(R), 3)); d = np.diff(p, axis=0) * FPS; v[:-1, 0] = d[:, 0] * c[:-1] - d[:, 1] * s[:-1]; v[:-1, 1] = d[:, 0] * s[:-1] + d[:, 1] * c[:-1]; v[:-1, 2] = np.diff(yaw) * FPS; v[-1] = v[-2]
+    return q, h, v, f
+
 def gather(takes, at=0):
     Q, H, V, C, F, parts = [], [], [], [], [], []
     for n, read, a, b, times, tag, pace, curve in ((*x, *(1, 0)[len(x) - 6:]) for x in takes):
@@ -171,11 +181,7 @@ def gather(takes, at=0):
         if read == 'made': makers.put_right(sk, R, hip, n, tag, con)
         elif read != 'gun': manner(sk, R, hip, n, tag)
         lo, hi = int(a * FPS), len(R) if b is None else min(len(R), int(b * FPS)); p, yaw = root(sk, R, hip); X = sk.fk(R, hip)
-        f = features(X, hip, p, yaw); c, s = np.cos(yaw), np.sin(yaw); w = [0, 1, 0]; inv = rot('y', -yaw); G = R.copy(); G = np.einsum('fij,fbjk->fbik', inv, G)
-        loc = np.stack([G[:, 0]] + [np.swapaxes(G[:, sk.par[i]], -1, -2) @ G[:, i] for i in range(1, len(BODY))], 1); q = m2q(loc)
-        for i in range(1, len(q)): q[i] *= np.where((q[i] * q[i - 1]).sum(-1, keepdims=True) < 0, -1, 1)
-        dx = hip[:, 0] - p[:, 0]; dz = hip[:, 2] - p[:, 1]; h = np.stack([dx * c - dz * s, hip[:, 1] - sk.p0[0, 1], dx * s + dz * c], -1)
-        v = np.zeros((len(R), 3)); d = np.diff(p, axis=0) * FPS; v[:-1, 0] = d[:, 0] * c[:-1] - d[:, 1] * s[:-1]; v[:-1, 1] = d[:, 0] * s[:-1] + d[:, 1] * c[:-1]; v[:-1, 2] = np.diff(yaw) * FPS; v[-1] = v[-2]
+        q, h, v, f = moments(sk, R, hip, X, p, yaw)
         sp = gaussian_filter1d(np.linalg.norm(v[:, :2], axis=1), 6); hands = np.maximum(X[:, I['L_Hand'], 1], X[:, I['R_Hand'], 1]); odd = hands > (1.4 if tag == 'strafe' else np.interp(sp, [1.5, 2.2], [1.08, 1.45])); ok = np.zeros(len(R), bool); ok[lo:hi] = True; ok &= (gaussian_filter1d(odd.astype(float), 6) < 0.02) | (read in ('made', 'gun'))   # hands that wave, scratch or hold something: not for walking
         for x, y in ((int(a), int(b)) for a, b in runs(ok, 30)): Q.append(q[x:y]); H.append(h[x:y]); V.append(v[x:y]); C.append(con[x:y]); F.append(f[x:y]); parts.append(dict(name=n, from_=at, to=at + y - x, tag=tag, sec=round(x / FPS + late, 1))); at += y - x
         print(f'kept {ok.sum() / max(1, hi - lo):.2f}', end=' '); print(f'{n:26s} {hi - lo:5d} frames  speed {np.median(sp):.2f} / {np.percentile(sp, 95):.2f}  size {k:.3f}', flush=True)
@@ -221,13 +227,39 @@ def renew(old, new=NEW, keep=lambda n: n not in DROP):
         for i in range(5): o.write(b''.join(x[i] if isinstance(x[i], bytes) else x[i].tobytes() for x in out))
     J.pop('base', 0); J.update(frames=total, parts=parts + name(more)); json.dump(J, open(f'{OUT}/steps.json', 'w'), separators=(',', ':')); print(N, 'before,', n, 'kept,', total, 'now,', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
 
-def main():
-    Q, H, V, C, F, parts = gather(TAKES + MORE); groups = [(0, 3), (3, 6), (6, 9), (9, 12), (12, 15), (15, 17), (17, 19), (19, 21), (21, 27)]; mean = F.mean(0); mean[[0, 3, 6, 9, 12]] = 0; mean[15:21:2] = 0; mean[21:27:2] = 0; std = np.zeros(27)
-    m = lambda i, j: (mean[i] + mean[j]) / 2
-    for i in (1, 2, 7, 8): mean[i] = mean[i + 3 if i < 6 else i + 3] = m(i, i + 3)      # left and right alike, so that a mirrored moment weighs the same
+def measure(F):
+    """The mean and the spread of what moments are known by: left and right alike, so that a mirrored moment weighs the same."""
+    groups = [(0, 3), (3, 6), (6, 9), (9, 12), (12, 15), (15, 17), (17, 19), (19, 21), (21, 27)]; mean = F.mean(0); mean[[0, 3, 6, 9, 12]] = 0; mean[15:27:2] = 0; std = np.zeros(27)
+    for i in (1, 2, 7, 8): mean[i] = mean[i + 3] = (mean[i] + mean[i + 3]) / 2
     for a, b in groups: std[a:b] = F[:, a:b].std(0).mean()
-    std[0:6] = std[0:6].mean(); std[6:12] = std[6:12].mean(); G = np.clip((F - mean) / std * 28, -127, 127).round().astype('i1')
+    std[0:6] = std[0:6].mean(); std[6:12] = std[6:12].mean(); return mean, std
+
+def recorded(old):
+    """People as they were recorded: the upright takes of an older store as they are, the even steps of ROUND again and again, and all of today's store that is not upright and empty-handed."""
+    kinds = (('<i2', len(BODY) * 3, 2), ('<i2', 3, 2), ('<i2', 3, 2), ('i1', 27, 1), ('u1', 1, 1)); got, parts, n = [], [], 0
+    def put(piece, p):
+        nonlocal n
+        m = len(piece[4]); got.append(piece); parts.append(dict(p, **{'from': n, 'to': n + m})); n += m
+    for folder in (old, OUT):
+        J = json.load(open(f'{folder}/steps.json')); b = np.fromfile(f'{folder}/steps.bin', 'u1'); N, o, X = J['frames'], 0, []
+        for t, k, z in kinds: X.append(b[o:o + N * k * z].view(t).reshape(N, k)); o += N * k * z
+        X[3] = X[3] / 28 * np.array(J['std']) + np.array(J['mean'])
+        for p in J['parts']:
+            if (p['tag'] in UPRIGHT) != (folder == old) or folder == old and p['name'].startswith(OTHERS): continue
+            piece = [x[p['from']:p['to']] for x in X]; put(piece, p)
+            for name_, sec, at, long, times in ROUND if folder == old else ():
+                if (name_, sec) != (p['name'], p['sec']): continue
+                R, hip, _, yaw = walked(sk, unpack(piece[0].reshape(-1, len(BODY), 3)), piece[1] / 16384, piece[2] / 1024); T = rot('y', -yaw[at:at + long + 1].mean() * np.ones(long + 1)); cut = slice(at, at + long + 1)
+                r, hip = loop(np.einsum('fij,fbjk->fbik', T, R[cut]), np.einsum('fij,fj->fi', T, hip[cut]), times); con = ground(sk, r, hip); q, h, v, f = (x[long:-long] for x in moments(sk, r, hip, sk.fk(r, hip), *root(sk, r, hip))); con = con[long:-long]
+                put([np.frombuffer(pack(q), '<i2').reshape(len(q), -1), (h * 16384).round(), (v * 1024).round(), f, (con[:, :1] + 2 * con[:, 1:])], dict(name=f'{name_}_round', tag=p['tag'], sec=round(sec + at / FPS, 1)))
+    F = np.concatenate([x[3] for x in got]); mean, std = measure(F)
+    with open(f'{OUT}/steps.bin', 'wb') as o:
+        for i, (t, _, _) in enumerate(kinds): o.write((np.clip((F - mean) / std * 28, -127, 127).round() if i == 3 else np.concatenate([x[i] for x in got])).astype(t).tobytes())
+    json.dump(dict(frames=n, fps=FPS, bones=['Bip01_' + b for b in BODY], mean=[round(x, 5) for x in mean], std=[round(x, 5) for x in std], parts=parts), open(f'{OUT}/steps.json', 'w'), separators=(',', ':')); print(n, 'frames', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
+
+def main():
+    Q, H, V, C, F, parts = gather(TAKES + MORE); mean, std = measure(F); G = np.clip((F - mean) / std * 28, -127, 127).round().astype('i1')
     with open(f'{OUT}/steps.bin', 'wb') as o: o.write(pack(Q) + (H * 16384).round().astype('<i2').tobytes() + (V * 1024).round().astype('<i2').tobytes() + G.tobytes() + (C[:, 0] + 2 * C[:, 1]).astype('u1').tobytes())
     json.dump(dict(frames=len(Q), fps=FPS, bones=['Bip01_' + b for b in BODY], mean=[round(x, 5) for x in mean], std=[round(x, 5) for x in std], parts=name(parts)), open(f'{OUT}/steps.json', 'w'), separators=(',', ':'))
     print(len(Q), 'frames', round(os.path.getsize(f'{OUT}/steps.bin') / 1e6, 2), 'MB')
-if __name__ == '__main__': renew(sys.argv[2], makers.takes() + guns.takes(), lambda n: n.startswith(KEEP)) if W == '--made' else renew(sys.argv[sys.argv.index('--renew') + 1]) if '--renew' in sys.argv else add() if '--add' in sys.argv else main()
+if __name__ == '__main__': recorded(sys.argv[2]) if W == '--recorded' else renew(sys.argv[2], makers.takes() + guns.takes(), lambda n: n.startswith(KEEP)) if W == '--made' else renew(sys.argv[sys.argv.index('--renew') + 1]) if '--renew' in sys.argv else add() if '--add' in sys.argv else main()

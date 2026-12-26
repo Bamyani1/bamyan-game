@@ -23,7 +23,7 @@ interface Turn {
   to: number;
   by: number;
 }
-/** Steps, thirty moments a second, on the game's skeleton: made ones, and recorded crawling. Built by tools/characters/steps.py. */
+/** Steps, thirty moments a second, on the game's skeleton: recorded ones, and made ones for crouching and for a rifle. Built by tools/characters/steps.py. */
 export class Store {
   /** turns of the bones, place of the hips under him, speed (side, ahead, turning), what the moment is known by, feet on the ground */ q: Int16Array;
   h: Int16Array;
