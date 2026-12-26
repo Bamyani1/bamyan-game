@@ -10,8 +10,18 @@ export interface Faces {
 /** Added to the number of a shop: what is taken in when it closes. */ export const GOODS = 2048;
 /** Metres along one piece. */ const PIECE = 8,
   /** lower than this he steps on it */ STEP = 0.36,
-  /** and he is no taller */ TALL = 2.1;
-const SOFT = new Set<number>([L.CLOTH, L.EMIT, L.BRUSH, L.MEAT, L.GREENS]);
+  /** and he is no taller */ TALL = 2.1,
+  /** metres round a twig or a stalk, which bends */ TWIG = 0.1;
+const SOFT = new Set<number>([L.CLOTH, L.EMIT, L.BRUSH, L.STRAW, L.MEAT, L.GREENS]);
+const normal = (p: ArrayLike<number>, a: number, b: number, c: number) => {
+  const ux = p[b] - p[a],
+    uy = p[b + 1] - p[a + 1],
+    uz = p[b + 2] - p[a + 2],
+    vx = p[c] - p[a],
+    vy = p[c + 1] - p[a + 1],
+    vz = p[c + 2] - p[a + 2];
+  return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+};
 /** floors: first and last vertex and the floor of each shop, whose inside belongs to the street. */
 export function faces(m: MB, T: Town, floors: number[]): Faces {
   const { p, d, e } = m,
@@ -59,6 +69,7 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
         s = floor(a);
       /* soft things, and the rooms of houses, which have solids of their own */ if (SOFT.has(d[a * 4])) continue;
       if (s === null && d[a * 4 + 2] === 252) continue;
+      if (m.slim.some((v, i) => !(i & 1) && a >= v && a < m.slim[i + 1])) continue;
       const lo = Math.min(p[a * 3 + 1], p[b * 3 + 1], p[c * 3 + 1]),
         hi = Math.max(p[a * 3 + 1], p[b * 3 + 1], p[c * 3 + 1]),
         g = Math.max(s ?? -1e9, T.height(p[a * 3], p[a * 3 + 2]));
@@ -74,13 +85,17 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
     const r = root(of[keep[t]]),
       o = keep[t] * 3,
       y = p[o + 1] - base[(t / 3) | 0],
-      q = (box[r] ??= [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]);
+      q = (box[r] ??= [1e9, -1e9, 1e9, -1e9, 1e9, -1e9, 0]);
     if (p[o] < q[0]) q[0] = p[o];
     if (p[o] > q[1]) q[1] = p[o];
     if (y < q[2]) q[2] = y;
     if (y > q[3]) q[3] = y;
     if (p[o + 2] < q[4]) q[4] = p[o + 2];
     if (p[o + 2] > q[5]) q[5] = p[o + 2];
+    if (t % 3) continue;
+    const b = keep[t + 1] * 3,
+      c = keep[t + 2] * 3;
+    q[6] += Math.hypot(...normal(p, o, b, c)) / 2;
   }
   const pieces = new Map<string, number[]>();
   for (let t = 0; t < keep.length; t += 3) {
@@ -91,15 +106,8 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
       q = box[root(of[keep[t]])],
       wide = Math.max(q[1] - q[0], q[5] - q[4]);
     /* it hangs, it is low, or it is small */ if (q[2] > 0.75 || q[3] < STEP + 0.05 || wide < (q[3] - q[2] > 1 ? 0.06 : 0.22)) continue;
-    const ux = p[b] - p[a],
-      uy = p[b + 1] - p[a + 1],
-      uz = p[b + 2] - p[a + 2],
-      vx = p[c] - p[a],
-      vy = p[c + 1] - p[a + 1],
-      vz = p[c + 2] - p[a + 2],
-      nx = uy * vz - uz * vy,
-      ny = uz * vx - ux * vz,
-      nz = ux * vy - uy * vx,
+    if (q[6] < TWIG * Math.hypot(q[1] - q[0], q[3] - q[2], q[5] - q[4])) continue;
+    const [nx, ny, nz] = normal(p, a, b, c),
       l = Math.hypot(nx, ny, nz);
     if (l < 1e-5 || Math.abs(ny) > 0.7 * l || Math.max(p[a + 1], p[b + 1], p[c + 1]) < g + 0.1) continue;
     const w3 = e[keep[t] * 4 + 3],

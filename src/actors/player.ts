@@ -1242,6 +1242,16 @@ export class Hero implements PlayerApi {
       this.mz += uz * o * k * 0.35;
       shared.nudge?.(n, -ux * o * dt * 0.4, -uz * o * dt * 0.4);
     }
+    /* round a post */ const go = Math.hypot(this.mx, this.mz);
+    let past = 0;
+    if (go > 0.6 && this.ground && !this.atk && !this.strafe) past = this.room.past(this.p, this.mx / go, this.mz / go, Math.sign(this.skirt));
+    this.skirt += (past - this.skirt) * (1 - Math.exp(-(past ? 14 : 7) * dt));
+    if (Math.abs(this.skirt) > 0.02) {
+      const x = this.mx,
+        k = 0.65 * this.skirt;
+      this.mx -= this.mz * k;
+      this.mz += x * k;
+    }
     const tie = this.mount?.rope;
     if (tie) {
       const dx = px - tie.x,
@@ -1290,7 +1300,7 @@ export class Hero implements PlayerApi {
         this.owe -= pay;
       } else this.owe = 0;
     }
-    const tight = this.room.free(this.p, R, _w);
+    const tight = this.room.free(this.p, this.hh, R, _w);
     if (tight) {
       this.p.add(tight.clampLength(0, 1.2 * dt));
       this.body.setTranslation({ x: this.p.x, y: this.p.y + this.hh + R, z: this.p.z }, false);
@@ -1362,6 +1372,7 @@ export class Hero implements PlayerApi {
   }
   /** people he touches now, and the side on which he goes round somebody right in front of him */ private by: FighterNpc[] = [];
   private round = 1;
+  private skirt = 0;
   private gn = new THREE.Vector3(0, 1, 0);
   private hh = HH;
   private stepped = 0;

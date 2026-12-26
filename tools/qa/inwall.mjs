@@ -16,7 +16,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..'),
 /** Runs in the page from its start, waits for the game. window.__inwall then holds the numbers. */
 export function probe() {
   const NOT =
-    /^(own_arms|trees|throng|animals|air_|smallbugs|light|ground|nature|fx_|birds|name_boards)|terrain|\/far|firelight|grass|sky|crowd|road|cloth|smoke/;
+    /^(own_arms|trees|throng|animals|air_|smallbugs|small|npc:|light|ground|nature|fx_|birds|name_boards)|terrain|\/far|firelight|grass|sky|crowd|road|cloth|smoke/;
   /** thickness of each part, metres; `b`: the point lies between two joints */
   const PARTS = [
       ['head', 'Head', 0.1, null, 0.07],
@@ -39,7 +39,7 @@ export function probe() {
     ],
     RISE = 0.36;
   const res = (window.__inwall = { frames: 0, near: 0, bad: 0, kinds: {}, cases: {}, core: {}, ms: 0, worst: [], errors: [] });
-  let g, P, T, RP, G, W, D, mine, a, b, c, c2, m, im, last;
+  let g, P, T, RP, G, W, D, mine, a, b, c, c2, m, im, last, gone;
   const solid = (n) => ((0xffff << 16) | n) >>> 0,
     raw = new WeakMap(),
     placed = new WeakMap();
@@ -50,28 +50,37 @@ export function probe() {
     if (o.isInstancedMesh) (o.getMatrixAt(k, im), m.multiply(im));
     const key = m.elements.join(),
       was = !k && placed.get(o);
-    if (was && was.key === key && was.pos === pos) return was.p;
-    let src = null;
-    if (!pos.getX) {
-      src = raw.get(pos);
-      if (!src) {
+    if (was && was.key === key && was.pos === pos && g.time - was.t < 30) return was.p;
+    const read = (at) => {
+      if (at.getX) return at.array;
+      if (!raw.has(at)) {
         const gl = g.engine.renderer.getContext(),
-          C = { 5126: Float32Array, 5122: Int16Array, 5123: Uint16Array }[pos.type],
-          held = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
-        src = new C(pos.count * pos.itemSize);
-        gl.bindBuffer(gl.ARRAY_BUFFER, pos.buffer);
+          C = { 5126: Float32Array, 5122: Int16Array, 5123: Uint16Array, 5121: Uint8Array }[at.type],
+          held = gl.getParameter(gl.ARRAY_BUFFER_BINDING),
+          src = new C(at.count * at.itemSize);
+        gl.bindBuffer(gl.ARRAY_BUFFER, at.buffer);
         gl.getBufferSubData(gl.ARRAY_BUFFER, 0, src);
         gl.bindBuffer(gl.ARRAY_BUFFER, held);
-        raw.set(pos, src);
+        raw.set(at, src);
       }
-    }
+      return raw.get(at);
+    };
+    const src = pos.getX ? null : read(pos),
+      /* what a closed shop has taken in, and stalls that are not there now (GOES_IN in town/material.ts) */ goes = o.geometry.attributes.aE,
+      e = goes && gone && /^(town|village)0$/.test(o.name) ? read(goes) : null;
     const p = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) {
       if (src) a.fromArray(src, i * pos.itemSize);
       else a.fromBufferAttribute(pos, i);
+      if (e && e[i * 4 + 3] > 3) {
+        const w = e[i * 4 + 3],
+          n = 4 * (e[i * 4 + 2] + (w % 4) * 256);
+        a.x += gone[n] * (w >> 2) * 0.04;
+        a.z += gone[n + 1] * (w >> 2) * 0.04;
+      } else if (e && e[i * 4 + 2] + e[i * 4 + 3] && gone[4 * (1024 + e[i * 4 + 2] + 256 * e[i * 4 + 3])] > 0.5) a.set(0, -99, 0);
       a.applyMatrix4(m).toArray(p, i * 3);
     }
-    if (!k) placed.set(o, { key, pos, p });
+    if (!k) placed.set(o, { key, pos, p, t: g.time });
     return p;
   };
   /** A second physics world, made of the triangles that are drawn round a place. */
@@ -324,6 +333,7 @@ export function probe() {
     P = g.player;
     T = window.THREE ?? (await import('three'));
     ({ RAPIER: RP, G } = await import('/src/core/physics.ts'));
+    gone = (await import('/src/world/town/material.ts')).takenIn?.image.data;
     W = g.world;
     [a, b, c, c2] = [1, 2, 3, 4].map(() => new T.Vector3());
     [m, im] = [1, 2].map(() => new T.Matrix4());

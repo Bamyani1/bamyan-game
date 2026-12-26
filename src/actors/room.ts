@@ -14,6 +14,8 @@ const V = () => new THREE.Vector3(),
   q1 = new THREE.Quaternion(),
   turn = new THREE.Quaternion(),
   UP = V().set(0, 1, 0),
+  STILL = { x: 0, y: 0, z: 0, w: 1 },
+  FACES = groups(0xffff, G.FACE),
   WHAT = groups(0xffff, SOLID | G.VEHICLE | G.PROP | G.FACE),
   /** with a long gun he reaches so far, metres */ WIDE = 1.05;
 /** What is lower than this he steps on: no wall for a foot. */ export const RISE = 0.36;
@@ -33,6 +35,7 @@ export class Room {
   /** how far his chest leans out beside a wall; his hips go half of it */ lean = V();
   private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
   private round = new RAPIER.Capsule(0.2, WIDE);
+  private body = new RAPIER.Capsule(0.58, 0.28);
   constructor(
     private physics: () => Physics,
     /** where he stands */ private stands: () => THREE.Vector3,
@@ -60,20 +63,63 @@ export class Room {
     d.z = dz;
     return this.ph.world.castRayAndGetNormal(this.ray, far, true, undefined, WHAT, undefined, this.own());
   }
-  /** The way out for his middle when a wall has come nearer than `wide`: he was set down there, or the wall as it is drawn has only just come. Null where there is room. */
-  free(p: THREE.Vector3, wide: number, out: THREE.Vector3) {
+  /** The way out, level, when he, standing at `p`, half so high without the round ends and so thick, is in the wall as it is drawn: he was set down there, or that wall has only just come. Null where there is room. In a wall he could not move at all. */
+  free(p: THREE.Vector3, half: number, r: number, out: THREE.Vector3) {
     if (!this.near) return null;
+    const body = this.body;
+    body.halfHeight = half;
+    body.radius = r + 0.004;
     out.set(0, 0, 0);
-    for (let i = 0; i < 8; i++)
-      for (const h of [0.45, 1.3]) {
-        const x = Math.sin(i * 0.7854),
-          z = Math.cos(i * 0.7854),
-          t = this.cast(p.x + out.x, p.y + h, p.z + out.z, x, 0, z, wide * 1.5);
-        if (!t || t.timeOfImpact < 0.01 || Math.abs(t.normal.y) > 0.6) continue;
-        const into = wide + t.timeOfImpact * (t.normal.x * x + t.normal.z * z);
-        if (into > 0.01) out.add(c.set(t.normal.x * into, 0, t.normal.z * into));
+    for (let i = 0; i < 4; i++) {
+      let deep = 0.002;
+      c.copy(p).add(out).y += half + r + 0.006;
+      this.ph.world.intersectionsWithShape(
+        c,
+        STILL,
+        body,
+        (o) => {
+          const t = o.contactShape(body, c, STILL, 0);
+          if (!t || -t.distance <= deep) return true;
+          const flat = Math.hypot(t.normal1.x, t.normal1.z);
+          if (flat < 0.5) return true;
+          deep = -t.distance;
+          n.set(t.normal1.x / flat, 0, t.normal1.z / flat).multiplyScalar(Math.min(0.3, deep / flat + 0.004));
+          return true;
+        },
+        undefined,
+        FACES,
+      );
+      if (deep <= 0.002) break;
+      out.add(n);
+    }
+    return out.lengthSq() > 1e-6 ? out : null;
+  }
+  /** A post, a ladder or the end of a wall right in his way, (x, z) of length 1: the side on which he gets past, 1 right, -1 left, and how much, 0..1. */
+  past(p: THREE.Vector3, x: number, z: number, last: number) {
+    if (!this.near) return 0;
+    let to = 0.8;
+    const ray = (s: number, far: number) => {
+      let l = far;
+      for (const h of [0.45, 1.1]) {
+        const t = this.cast(p.x - z * s, p.y + h, p.z + x * s, x, 0, z, l);
+        if (t && Math.abs(t.normal.y) < 0.6) l = t.timeOfImpact;
       }
-    return out.lengthSq() > 1e-4 ? out : null;
+      return l;
+    };
+    for (const s of [0, 0.2, -0.2]) to = Math.min(to, ray(s, 0.8));
+    if (to >= 0.8) return 0;
+    /* how many steps of 19 cm to that side until he has room, as wide as he is */ const steps = (s: number) => {
+      let free = 0;
+      for (let i = -1; i < 5; i++) {
+        free = ray(i * 0.19 * s, to + 0.35) >= to + 0.35 ? free + 1 : 0;
+        if (free === 3) return i - 1;
+      }
+      return 9;
+    };
+    const r = steps(1),
+      l = steps(-1),
+      side = Math.min(r, l) > 3 ? 0 : r === l ? last || 1 : r < l + (last < 0 ? 0 : 0.5) - (last > 0 ? 0 : 0.5) ? 1 : -1;
+    return side * Math.min(1, (0.8 - to) / 0.35);
   }
   /** Metres that `p`, so thick, lies in the first wall on the way to it; `out` is then the way out, level. Below 0: so much room is left, at most SPARE. */
   deep(p: THREE.Vector3, thick: number, out: THREE.Vector3) {
