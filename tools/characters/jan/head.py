@@ -4,6 +4,7 @@ import numpy as np
 from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
 
+from skin import layout
 from wear import Piece, curve, solid
 
 # marks of MediaPipe's face map
@@ -48,7 +49,7 @@ class Head:
     def __init__(self, suit, path, spots):
         z, s = np.load(path), np.load(spots)
         self.suit, self.names = suit, suit.names
-        self.p, self.w = suit.points, suit.weights
+        self.p, self.w, self.uv, self.quv = suit.points, suit.weights, z['uv'], z['quad_uv'][z['group'] == list(z['groups']).index('body')]
         self.mark = (self.p[s["mark_face"]] * s["mark_weight"][..., None]).sum(1)
         self.skull = self.names.index("Head")
         on = self.w[suit.skin][:, :, self.skull].mean(1) > 0.2
@@ -184,7 +185,11 @@ class Head:
     def skin(self):
         """Head and neck, fine enough to be painted, and both hands."""
         used, f = np.unique(self.suit.skin, return_inverse=True)
-        whole = Piece("skin", self.p[used], [list(dict.fromkeys(q)) for q in f.reshape(-1, 4).tolist()], self.w[used], self.names)
+        corner = self.uv[self.quv]
+        uv = layout(self.uv)(corner, np.repeat(corner.mean(1, keepdims=True), 4, 1))[0]
+        same = [list(dict.fromkeys(q)) for q in f.reshape(-1, 4).tolist()]
+        whole = Piece("skin", self.p[used], same, self.w[used], self.names)
+        whole.uv = [t[: len(q)] for t, q in zip(uv, same)]
         arm = [i for i, n in enumerate(self.names) if any(a in n for a in ("UpperArm", "Forearm", "Hand", "Finger"))]
         up_ = (whole.points[:, 2] > 1.40) & (whole.weights[:, arm].sum(1) < 0.3)
         far = np.zeros(len(whole.points), bool)
@@ -194,13 +199,14 @@ class Head:
             far |= ((whole.points - b) @ d > -0.075) & (whole.points[:, 0] * (1 if s == "L" else -1) > 0.2)
         out = []
         for name, on, fine in (("head", up_, 2), ("hands", far, 1)):
-            faces = [q for q in whole.faces if on[q].all()]
+            pick = [i for i, q in enumerate(whole.faces) if on[q].all()]
+            faces = [whole.faces[i] for i in pick]
             u, i = np.unique(np.concatenate(faces), return_inverse=True)
             cut = np.cumsum([0] + [len(q) for q in faces])
-            piece = Piece(name, whole.points[u], [i[a:b].tolist() for a, b in zip(cut, cut[1:])], whole.weights[u], self.names).finer(fine)
-            piece.uv = [np.zeros((len(q), 2)) for q in piece.faces]
+            piece = Piece(name, whole.points[u], [i[a:b].tolist() for a, b in zip(cut, cut[1:])], whole.weights[u], self.names)
+            piece.uv = [whole.uv[i] for i in pick]
+            piece = piece.finer(fine)
             out.append(piece)
-        out[0].colour = self.paint(out[0].points)
         tone = np.array([0.205, 0.102, 0.063])
         n = np.array([noise.noise(Vector(q * 60)) for q in out[1].points])
         out[1].colour = tone * (1 + 0.10 * n)[:, None]
@@ -394,7 +400,7 @@ def _part(p, f):
 
 def make(suit, body, spots):
     h, rng = Head(suit, body, spots), np.random.default_rng(22)
-    done = dict(skin=h.skin(), eye=h.eyes(), brow=h.brows(rng) + h.lashes(rng) + h.beard(rng), hair=hair(h, rng))
+    done = dict(skin=h.skin(), eye=h.eyes(), brow=h.lashes(rng), hair=hair(h, rng))
     for x in done["skin"][:1] + done["eye"] + done["brow"] + done["hair"]:  # the look has a larger head than the bare body
         x.points = NAPE + (x.points - NAPE) * (1 + (SIZE - 1) * soft((x.points[:, 2] - 1.44) / 0.07))[:, None]
     return done

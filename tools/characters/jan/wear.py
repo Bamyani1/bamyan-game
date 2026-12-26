@@ -39,6 +39,8 @@ class Piece:
         m = bpy.data.meshes.new(self.name)
         m.from_pydata(self.points.tolist(), [], self.faces)
         m.update()
+        if self.uv is not None:
+            m.uv_layers.new().data.foreach_set("uv", np.concatenate(self.uv).ravel())
         o = bpy.data.objects.new(self.name, m)
         (collection or bpy.context.scene.collection).objects.link(o)
         for i in np.where(self.weights.max(0) > 0)[0]:
@@ -62,8 +64,13 @@ class Piece:
                     weights[v.index, at[g.group]] = g.weight
         weights /= np.maximum(weights.sum(1, keepdims=True), 1e-9)
         faces = [list(p.vertices) for p in m.polygons]
+        p = cls(name or o.name, points, faces, weights, names)
+        if m.uv_layers:
+            uv = np.zeros(2 * len(m.loops))
+            m.uv_layers[0].data.foreach_get("uv", uv)
+            p.uv = np.split(uv.reshape(-1, 2), np.cumsum([len(f) for f in faces])[:-1])
         e.to_mesh_clear()
-        return cls(name or o.name, points, faces, weights, names)
+        return p
 
     def cut(self, place, away):
         """Cuts along a plane and drops the side that `away` points to."""
