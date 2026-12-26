@@ -66,8 +66,8 @@ def pigeon():
 
 # ---------- the bazaar, dust ----------
 def bazaar():
-    """The bazaar of Kokand under the open sky; behind it the talk of a second one, so that no sentence stands out."""
-    bed('bazaar', 44, -26.1, [(span('kokand', 316, 48, 110), 0), (even(span('kutaisi', 200, 48, 250), .3, .5), -5)], xf=4, calm=.35)
+    """The bazaar of Kokand under the open sky; behind it another lane of it, so that no sentence stands out."""
+    bed('bazaar', 44, -26.1, [(even(span('kokand', 354, 48, 110), .25, .4), 0), (even(span('kokand', 189, 48, 250), .3, .5)[:, ::-1], -7)], xf=4, calm=.35)
 def dust_hiss():
     """Sand and dry grass that a storm drives over open ground, without the rumble in the microphone."""
     x = span('mistral', 68, 40.2, 900); d = span('desert', 830, 40.2, 900); bed('dust_hiss', 36, -30, [(x, 0), (d, -5)], xf=4, calm=.25)
@@ -99,7 +99,7 @@ def rain_ground():
 def ears(a, b): return np.stack([a[:, 0], b[:, 0]], 1)
 def wind_high():
     """Wind over a bare plain, another part of it in each ear; the high tones of a storm in dry grass lie far behind."""
-    w = ears(span('prairie', 2, 34, 70), span('prairie', 37, 34, 70)); bed('wind_high', 30, -25.6, [(w, 0), (span('mistral', 8, 34, 1500), -11)], xf=4, calm=.3)
+    w = ears(span('prairie', 2, 34, 70), span('prairie', 37, 34, 70)); bed('wind_high', 30, -25.6, [(w, 0), (span('mistral', 8, 34, 3000), -20)], xf=4, calm=.3)
 def wind_holes():
     """Wind that whistles in the caves of the cliff."""
     a, b = span('whistling', 1, 28, 120), span('whistling', 29, 28, 120); w = span('whistle_b', .2, 15.8, 200); w = np.concatenate([w[:n(12.8)], w])[:n(28)]
@@ -116,9 +116,14 @@ def lap():
     bed('lap', 40, -26.9, [(even(span('lapping', 5, 44, 110), 1.5, .35), 0), (even(span('lapping', 84, 44, 110), 1.5, .35), 0)], xf=4, kbps=96)
 
 
+def flock_bells():
+    """A small flock that grazes, bells without a herder's calls; its second half stands behind the first."""
+    bed('flock_bells', 44, -26, [(even(span('col_flock', 3, 48, 180), 2, .4), 0), (even(span('col_flock', 55, 48, 180), 2, .4)[:, ::-1], -2)], xf=4)
+
+
 
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
-            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',))
+            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',), birds=('lark_a', 'sparrow_c', 'village'), wheat=('wheatfield',), ditch=('ditchwater',), rain_ground=('downpour',), wind_high=('mistral', 'prairie'), wind_holes=('whistling', 'whistle_b'), kids_far=('kids_a', 'kids_b'), fall_near=('fall_small',), fall_far=('fall_wide',), lap=('lapping',), flock_bells=('col_flock',))
 
 if __name__ == '__main__':
     names = MINE or list(USED)

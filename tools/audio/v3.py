@@ -1,5 +1,5 @@
 """v3 sounds: synthesis and CC0 cuts. Usage: python -I tools/audio/v3.py <download dir> <work dir> [name ...]
-Run after recorded.py and life.py: hammer, bazaar and coals replace theirs, with talk taken out.
+Run after recorded.py and life.py: hammer and coals replace theirs, with talk taken out.
 The first download dir holds info.json of the new CC0 files; the stream recording comes from the older audio_dl.
 Adds its entries to public/assets/audio/manifest.json and writes docs/credits/v3_sound.json."""
 import sys, os, json, subprocess, datetime
@@ -19,7 +19,7 @@ if os.path.exists(OLD): INFO['stream'] = json.load(open(OLD))['stream']
 
 
 # the library recordings open with a spoken take number: nothing before these seconds is ever used
-HEAD = dict(cows=1.9, cat=2.3, thunder=0.8, thunder2=1.9, bell=0.9, whistlew=10.0, kids=0.6, kids2=0.6, horse=0.8, door1=0.4, door2=0.1, hens=0.3, frogs=0.2, stream=2.0)
+HEAD = dict(cows=1.9, cat=2.3, bell=0.9, kids=0.6, kids2=0.6, horse=0.8, door1=0.4, door2=0.1, hens=0.3)
 
 
 def rd(key, a=0.0, b=600.0):
@@ -101,53 +101,6 @@ def gear():
 
 
 # ---------- weather ----------
-def drops(sec, seed, count, lo, hi, dmin, dmax, amp=3.0):
-    g = R(seed); y = np.zeros(n(sec))
-    for _ in range(count):
-        f = np.exp(g.uniform(np.log(lo), np.log(hi))); d = g.uniform(dmin, dmax); k = n(d * 6); t = np.arange(k) / SR
-        wrap(y, np.sin(2 * np.pi * f * t + g.uniform(0, 6)) * np.exp(-t / d) * np.minimum(1, t / .0004), g.uniform(0, sec), g.uniform(.1, 1) ** amp)
-    return y
-
-
-def rain_ground():
-    y = noise_loop(9, 301, lambda f: (f > 250) * f ** -.35 / (1 + (f / 5200) ** 2)) * slow(9, 302, 1.5, .85, 1.1)
-    p = drops(9, 303, 3600, 700, 4200, .0012, .004) + .6 * drops(9, 304, 500, 180, 520, .006, .015)
-    bed('rain_ground', y * .7 + p / p.std() * .75, -26)
-
-
-def rain_roof():
-    g = R(310); y = np.zeros(n(9))
-    for _ in range(1100):  # tin sheets and wooden eaves
-        f = g.choice([410, 620, 880, 1270, 1800]) * g.uniform(.94, 1.06); h = modal(.12, [(f, g.uniform(.025, .08), 1), (f * 2.31, .02, .35)], g); wrap(y, h * np.minimum(1, t_(.12) / .0005), g.uniform(0, 9), g.uniform(.05, 1) ** 2.5)
-    for _ in range(60): wrap(y, modal(.3, [(g.uniform(170, 300), .12, 1)], g) * np.minimum(1, t_(.3) / .001), g.uniform(0, 9), g.uniform(.3, 1))  # gutter drips
-    base = noise_loop(9, 311, lambda f: (f > 150) * f ** -.6 / (1 + (f / 2200) ** 2))
-    bed('rain_roof', y / y.std() * .8 + base * .55, -26)
-
-
-def rain_leaves():
-    y = noise_loop(8, 320, lambda f: (f > 900) * f ** -.2 / (1 + (f / 7000) ** 4)) * slow(8, 321, 2.5, .7, 1.15)
-    p = drops(8, 322, 2400, 1500, 6500, .0008, .0025, 2.5)
-    bed('rain_leaves', y * .6 + p / p.std() * .8, -28)
-
-
-def dust_hiss():
-    y = noise_loop(8, 330, lambda f: np.exp(-((np.log(f) - np.log(3600)) / .75) ** 2)) * slow(8, 331, 1.2, .25, 1, 1.5)
-    p = drops(8, 332, 2600, 2500, 8000, .0005, .0015, 3); env_ = slow(8, 331, 1.2, .2, 1, 1.5)
-    bed('dust_hiss', y * .8 + p / p.std() * env_ * .7, -28)
-
-
-def gust():
-    a = noise_loop(14, 340, lambda f: (f > 60) * f ** -.7 / (1 + (f / 420) ** 3)); b = noise_loop(14, 341, lambda f: np.exp(-((np.log(f) - np.log(820)) / .45) ** 2))
-    e = slow(14, 342, .3, .04, 1, 2.2); e2 = np.roll(e, n(.5))
-    bed('gust', quiet_start(a * e + b * e2 ** 2 * .5), -26, kbps=96)
-
-
-def wheat():
-    y = noise_loop(11, 350, lambda f: np.exp(-((np.log(f) - np.log(4200)) / .6) ** 2)); y2 = noise_loop(11, 351, lambda f: np.exp(-((np.log(f) - np.log(2100)) / .5) ** 2))
-    w = slow(11, 352, .45, .08, 1, 1.8); w2 = np.roll(w, n(.7)); ticks = drops(11, 353, 2200, 2800, 9000, .0006, .0018, 2.5)
-    bed('wheat', y * w + y2 * w2 * .7 + ticks / ticks.std() * w * .28, -28)
-
-
 def plane():
     t = t_(8); y = np.zeros(len(t))
     for h, a in ((1, 1), (2, .8), (3, .45), (4, .35), (6, .18), (9, .08)): y += a * np.sin(2 * np.pi * 88 * h * t + h) * (1 + .12 * np.sin(2 * np.pi * 7.5 * t + h))
@@ -163,19 +116,6 @@ def tone(f, amp, harm=((1, 1),)):
 def env(k, att, rel): e = np.ones(k); i, j = n(att), n(rel); e[:i] = np.linspace(0, 1, i) ** 1.5; e[-j:] *= np.linspace(1, 0, j) ** 1.5; return e
 
 
-def swifts():
-    out = []
-    for i in range(4):
-        g = R(400 + i); y = np.zeros(n(2.4))
-        for _ in range(int(g.integers(4, 7))):  # a small party screaming past
-            at = g.uniform(0, 1.6); base = g.uniform(4400, 6000); amp = g.uniform(.25, 1)
-            for _ in range(int(g.integers(1, 4))):
-                d = g.uniform(.16, .42); k = n(d); t = np.arange(k) / SR; f = base * (1.08 - .2 * t / d) + 260 * np.sin(2 * np.pi * g.uniform(45, 70) * t)
-                put(y, tone(f, env(k, .03, .08), ((1, 1), (1.5, .18))) * (1 + .45 * np.sin(2 * np.pi * g.uniform(80, 130) * t)), at, amp); at += d + g.uniform(.03, .1)
-        out.append(fade(y, .01, .1))
-    pack('swifts', out, -28)
-
-
 def hoopoe():
     out = []
     for i in range(3):
@@ -184,16 +124,6 @@ def hoopoe():
             k = n(.11); t = np.arange(k) / SR; f = f0 * (1 + .04 * np.sin(np.pi * t / t[-1])); put(y, tone(f, env(k, .025, .05), ((1, 1), (2, .12), (3, .03))) + .02 * band(g.standard_normal(k), 400, 1400) * env(k, .02, .04), .05 + j * .2)
         out.append(fade(y, .005, .08))
     pack('hoopoe', out, -28)
-
-
-def owl():
-    out = []
-    for i in range(3):
-        g = R(430 + i); y = np.zeros(n(1.7)); f0 = g.uniform(330, 370)
-        for at, d, a, m in ((.04, .2, .7, 1.0), (.42, .55, 1.0, 1.08)):
-            k = n(d); t = np.arange(k) / SR; f = f0 * m * (1 + .07 * np.sin(np.pi * np.minimum(1, t / d * 1.6)) - .08 * (t / d) ** 2); put(y, tone(f, env(k, .05, d * .55), ((1, 1), (2, .1), (3, .02))) + .05 * band(g.standard_normal(k), 250, 800) * env(k, .05, .1), at, a)
-        out.append(fade(y, .01, .15))
-    pack('owl', out, -28)
 
 
 def turkey():
@@ -222,15 +152,6 @@ def cow():
     x = gate(band(rd('cows', -1.9), 70, 3600), 1.6); pack('cow', [fade(x[n(a):n(b)], .05, .25) for a, b in ((2.0, 4.6), (8.3, 10.6), (10.8, 13.6), (13.8, 15.5))], -23); USED['cow'] = ['cows']
 def horse(): cut('horse', 'horse', 3, .5, 3.0, 180, 7500, -23, den=1.2)
 def cat(): cut('cat', 'cat', 4, .25, 1.6, 300, 6000, -27, den=1.2, gap=.12, thr=.05)
-def frog(): cut('frog', 'frogs', 5, .1, 1.4, 250, 4500, -28, den=1.6, gap=.14)
-
-
-def thunder():
-    out = []
-    for key, d in (('thunder', 9.0), ('thunder2', 8.0)):
-        x = band(rd(key), 32, 1800); h = n(.5); e = np.sqrt((x[:len(x) // h * h].reshape(-1, h) ** 2).mean(1)); a = max(0, min(e.argmax() * .5 - 1.5, len(x) / SR - d))
-        out.append(fade(x[n(a):n(a + d)], .25, 2.5))
-    pack('thunder', out, -22); USED['thunder'] = ['thunder', 'thunder2']
 
 
 def school_bell():
@@ -250,14 +171,6 @@ def kids():
     y = a / a.std() + .7 * np.roll(b, n(3.1)) / b.std(); y = loopfilt(loopfilt(y, 'high', 350, 2), 'low', 2100, 3)
     g = R(77); k = n(.9); h = np.zeros(len(y)); h[:k] = band(g.standard_normal(k) * np.exp(-np.arange(k) / n(.22)), 300, 2000); wet = np.fft.irfft(np.fft.rfft(y) * np.fft.rfft(h), len(y))
     bed('kids_far', y / y.std() * .6 + wet / wet.std() * .7, -28); USED['kids_far'] = ['kids', 'kids2']
-
-
-def wind_holes():
-    x = rd('whistlew'); L = min(14.0, len(x) / SR - 3); x = seamless(band(x, 120, 3200), L, 2.5); bed('wind_holes', loopfilt(x, 'high', 150, 2), -28); USED['wind_holes'] = ['whistlew']
-
-
-def river_fast():
-    x = rd('stream', 0, 30); L = min(12.0, len(x) / SR - 2); x = seamless(x, L, 1.8); bed('river_fast', loopfilt(x, 'high', 110, 2), -26); USED['river_fast'] = ['stream']
 
 
 # ---------- recut from the earlier downloads, so that nobody can be heard talking ----------
@@ -282,14 +195,6 @@ def hammer():
     pack('hammer', out, -24)
 
 
-def bazaar():
-    def loop(x): y = x[:n(26)].copy(); k = n(3); w = np.linspace(0, np.pi / 2, k)[:, None]; y[:k] = x[:k] * np.sin(w) + x[n(26):n(29)] * np.cos(w); return y
-    x, y = (loop(src(k, a, a + 30, 2)) for k, a in (('aporee_42907_48916', 15), ('aporee_33725_38795', 18))); m = x * db(-26 - dsp.lufs(x)) + y[:, ::-1] * db(-27 - dsp.lufs(y))
-    # the same murmur three times over, a third of the loop apart, so no word can be followed
-    m = m + np.roll(m, len(m) // 3, 0)[:, ::-1] * .9 + np.roll(m, -len(m) // 3, 0) * .9
-    bed('bazaar', band(np.concatenate([m, m, m]), 150, 3400)[len(m):2 * len(m)], -26, kbps=96)
-
-
 def coals():
     x = gate(band(src_life('coal', 19.6, 34.0), 1100, 12000, 6), .9)[n(1):n(13.4)]
     bed('coals', seamless(x, 11, .6), -33, kbps=56)
@@ -300,7 +205,7 @@ def src_life(key, a, b):
     return np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
 
 
-ALL = [hammer, bazaar, coals, step_mud, step_carpet, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell, hens, cow, horse, cat, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
+ALL = [hammer, coals, step_mud, step_carpet, gear, plane, hoopoe, turkey, bike_bell, hens, cow, horse, cat, school_bell, door_creak, kids]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()
@@ -311,5 +216,5 @@ mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man
 cp = ROOT + '/docs/credits/v3_sound.json'; old = json.load(open(cp)) if os.path.exists(cp) else []
 rec = [dict(what=f'audio/{f}.m4a', title=INFO[k]['title'], author=INFO[k]['author'], link=INFO[k]['page'], licence=INFO[k]['licence'], changes='cut, filtered, denoised, looped or mixed, loudness matched') for f, ks in USED.items() for k in ks]
 rec = [r for r in old if r['what'].startswith('audio/') and r['what'][6:-4] not in USED] + rec
-rec.append(dict(what='new synthesised files in public/assets/audio: step_mud, step_carpet, gear, rain_*, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell', title='synthesis', author='tools/audio/v3.py, written for this game', link=None, licence='same as the project', retrieved=str(datetime.date.today())))
+rec.append(dict(what='new synthesised files in public/assets/audio: step_mud, step_carpet, gear, plane, hoopoe, turkey, bike_bell', title='synthesis', author='tools/audio/v3.py, written for this game', link=None, licence='same as the project', retrieved=str(datetime.date.today())))
 json.dump(rec, open(cp, 'w'), indent=1, ensure_ascii=False)

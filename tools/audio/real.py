@@ -75,15 +75,8 @@ def calls(name, parts, lu, lo, hi, sec, k=1.6, order=3):
     pack(name, out, lu, kbps=56); use(name, *[p[0] for p in parts])
 
 
-def bird_sparrow(): calls('bird_sparrow', [('pass_dome_05', t) for t in (0, 9, 15, 18, 21)] + [('pass_dome_07', 6)], -26.2, 1700, 10000, 2.6)
-def bird_lark(): calls('bird_lark', [('gale_cris_09', 3), ('gale_cris_09', 0), ('alau_arve_02', 9), ('alau_arve_02', 21), ('alau_arve_02', 48)], -26.2, 1600, 9500, 2.9)
 def bird_magpie(): calls('bird_magpie', [('mag1', 9), ('mag1', 72), ('mag1', 27), ('mag4', 33), ('mag4', 12)], -26.6, 1300, 9000, 2.2)
 def hoopoe(): calls('hoopoe', [('upup_epop_07', t) for t in (36, 12, 18, 27)], -28, 380, 1500, 2.8)
-def swifts(): calls('swifts', [('apus_apus_03', 3), ('apus_apus_10', 30), ('apus_apus_10', 6), ('apus_apus_10', 15), ('apus_apus_03', 6)], -28.2, 2800, 10000, 2.9)
-def owl(): calls('owl', [('athe_noct_10', 12), ('athe_noct_09', 0), ('athe_noct_10', 27), ('athe_noct_10', 48)], -28.9, 600, 5000, 2.8)
-def chough(): calls('chough', [('pyrr_pyrr_06', 3), ('pyrr_pyrr_06', 6), ('pyrr_pyrr_12', 21), ('pyrr_pyrr_06', 0)], -26, 1100, 8000, 2.7)
-def crow(): calls('crow', [('corv_corn_13', 0), ('corv_corn_13', 3), ('corv_corn_08', 0)], -25, 500, 5500, 2.7)
-def pigeon(): calls('pigeon', [('colu_livi_11', t) for t in (0, 12, 3)] + [('colu_livi_12', t) for t in (9, 3)], -28, 170, 1600, 2.9)
 def chukar(): calls('chukar', [('alec_chuk_13', 3), ('alec_chuk_02', 12), ('alec_chuk_02', 15)], -26, 500, 6000, 2.9)
 
 
@@ -101,13 +94,6 @@ def bed(name, key, a, L, lu, lo=80, hi=14000, ch=1, xf=2.0, kbps=64, flat=.7):
     x = rd(key, a, a + L + xf + .5, ch); x = band(even(x, flat), lo, hi, 1); save(name, level(seamless(x, L, xf), lu, -4), loop=True, kbps=kbps); use(name, key)
 
 
-def leaves(): bed('leaves', 'pop5', 2, 28, -27.8, 300, 13000, 2, 3, 96, .5)
-def rain_ground(): bed('rain_ground', 'rainwet', 1.2, 11.5, -26, 90, 12000, xf=1.8)
-def rain_leaves(): bed('rain_leaves', 'rleaf1', 12, 20, -28, 250, 13000, kbps=64)
-def rain_roof(): bed('rain_roof', 'rainhard2', 2, 18, -26, 90, 11000)
-def fall_near(): bed('fall_near', 'fall2', 5, 18, -24, 90, 13000)
-def fall_far(): bed('fall_far', 'roar1', 20, 18, -25, 50, 5000, kbps=56)
-def lap(): bed('lap', 'lap1', 24, 24, -28, 120, 9000, flat=.35)
 
 
 # ---------- herds, doors, blows ----------
@@ -140,7 +126,6 @@ def guests(): bed('guests', 'murmconst', 3, 30, -29, 130, 1900, kbps=48, flat=.6
 def dishes(): blows('dishes', [('dishes2', 1, 28, 6), ('dishes1', 1, 17.5, 2)], -27, .5, 300, 9000, 1.2)
 
 
-def flock_bells(): bed('flock_bells', 'sheepbells', 2, 24, -26, 200, 9000, kbps=56, flat=.5)
 def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
 def knock(): auto('knock', 'knock4', 8, -23, .27, 80, 7000, apart=.18)
 def paddle(): steps('paddle', [('water1', .5, 28.5, 120, 4200)], 8, -27, .5, .32, soft=2600)
@@ -179,7 +164,7 @@ def eng_diesel_2(): motor('eng_diesel_2', 'trucklow', 12.5, 18.5, 84, 2520, *LU[
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, parry, stove, samovar, guests, dishes, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
+ALL = {f.__name__: f for f in (step_grass, step_snow, step_water, step_carpet, bird_magpie, hoopoe, chukar, goat, knock, paddle, boat_bump, parry, stove, samovar, guests, dishes, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
 def finish():
     """manifest and credits"""
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)

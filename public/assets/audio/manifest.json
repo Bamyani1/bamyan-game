@@ -124,7 +124,7 @@
 "fall_far":{"loop":[0.12,40.0]},
 "fall_near":{"loop":[0.12,38.0]},
 "fire_big":{"loop":[0.12,40.0]},
-"flock_bells":{"loop":[0.12,24.0],"half":1},
+"flock_bells":{"loop":[0.12,44.0]},
 "foe_ak":{"slot":0.341995,"takes":10},
 "foe_run":{"slot":0.311995,"takes":11},
 "foe_run_soft":{"slot":0.311995,"takes":12},

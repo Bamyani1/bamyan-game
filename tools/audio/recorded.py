@@ -36,10 +36,6 @@ takes('sheep', 'Corner of a sheep field in summer.ogg', [(4.85, 6.3), (9.9, 11.6
 takes('donkey', '157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav', [(.2, 11.9)], 120, 7500, -21, 2, pad_=0, strength=1.2)
 takes('hammer', 'aporee_22317_25900', [(30.3, 33.3), (33.6, 36.6), (36.9, 39.9), (41.2, 44.0)], 650, 9500, -24, 3, strength=2.6)
 
-x = rd('aporee_49157_56020', 40, 63, 2); save('river', level(loopfilt(seamless(x, 20, 2), 'high', 80, 2), -26), loop=True, kbps=96); USED['river'] = ['aporee_49157_56020']
-x = rd('Birdsong mild sunny day.ogg', 11.5, 35.5, 2); x = filt(x, 'high', 1100, 4); save('birds', level(seamless(x, 21, 2.5), -28), loop=True, kbps=96); USED['birds'] = ['Birdsong mild sunny day.ogg']
-# Two markets on top of each other: a busy murmur in which no single conversation can be followed
-x = seamless(rd('aporee_42907_48916', 15, 45, 2), 26, 3); y = seamless(rd('aporee_33725_38795', 18, 48, 2), 26, 3); m = x * db(-26 - lufs(x)) + y[:, ::-1] * db(-27 - lufs(y)); save('bazaar', level(loopfilt(m, 'high', 150, 2), -26), loop=True, kbps=96); USED['bazaar'] = ['aporee_42907_48916', 'aporee_33725_38795']
 
 LIC = {'http://creativecommons.org/licenses/by/3.0/': 'CC BY 3.0', 'https://creativecommons.org/licenses/by/3.0/': 'CC BY 3.0'}
 AUTH = {'157763 felix-blume a-donkey-is-braying-in-his-enclosure-in-south-of-france.wav': 'Felix Blume', 'Corner of a sheep field in summer.ogg': 'earthcalling (pdsounds.org)', 'Birdsong mild sunny day.ogg': 'stephan (pdsounds.org)'}

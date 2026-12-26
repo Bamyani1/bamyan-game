@@ -47,42 +47,6 @@
    "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
   },
   {
-   "file": "audio/river.m4a",
-   "title": "Ardeshir Palace, Fars Province, Iran. - Stream by the Ardeshir Palace",
-   "author": "jamiemccarthy72",
-   "licence": "Public Domain Mark 1.0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/mark/1.0/",
-   "source": "https://archive.org/details/aporee_49157_56020",
-   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
-  },
-  {
-   "file": "audio/birds.m4a",
-   "title": "Birdsong mild sunny day.ogg",
-   "author": "stephan (pdsounds.org)",
-   "licence": "Public domain",
-   "licenceUrl": null,
-   "source": "https://commons.wikimedia.org/wiki/File:Birdsong_mild_sunny_day.ogg",
-   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
-  },
-  {
-   "file": "audio/bazaar.m4a",
-   "title": "Tehran Province, Tehran, Sayyed Vali, Iran - Grand Bazaar Wagons",
-   "author": "carsten stabenow",
-   "licence": "Public Domain Mark 1.0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/mark/1.0/",
-   "source": "https://archive.org/details/aporee_42907_48916",
-   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
-  },
-  {
-   "file": "audio/bazaar.m4a",
-   "title": "Empress Market, Karachi, Pakistan - Walkthrough of Empress Market",
-   "author": "Chris Weaver",
-   "licence": "Public Domain Mark 1.0",
-   "licenceUrl": "http://creativecommons.org/publicdomain/mark/1.0/",
-   "source": "https://archive.org/details/aporee_33725_38795",
-   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
-  },
-  {
    "file": "audio/bite.m4a",
    "title": "Eating snacks.ogg",
    "author": "earthcalling",
@@ -332,24 +296,6 @@
    "licence": "CC0 1.0",
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source": "https://archive.org/details/SSE_Library_DIRT_SAND",
-   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
-  },
-  {
-   "file": "audio/ditch.m4a",
-   "title": "R13-57-Heavy Water Gurgles",
-   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-   "licence": "CC0 1.0",
-   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://archive.org/details/Red_Library_Water_1",
-   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
-  },
-  {
-   "file": "audio/ditch.m4a",
-   "title": "WATRFlow_Mountain stream gurgling and splashing",
-   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-   "licence": "CC0 1.0",
-   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://archive.org/details/SSE_Library_WATER",
    "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
   },
   {
