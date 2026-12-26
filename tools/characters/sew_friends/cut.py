@@ -22,7 +22,7 @@ def top(h, joints, s, body, stiff):
         low = s["low"] - front * s.get("ahead", 0)  # how far the side seam runs to the front on its way down
         corner, n_hem = (low - (0.02 if slit else 0), slit), 2 * round(low / h)
         sides = [
-            ("hem", (-low, 0), (low, 0), 0, n_hem),
+            ("hem", (-low, 0), (low, 0), -s.get("tail", 0) / (2 * low), n_hem),
             *([("slitL", (low, 0), corner, 0, None)] if slit else []),
             ("sideL", corner, arm, 0, n_side),
             ("armL", arm, tip, 0.10, n_arm),
