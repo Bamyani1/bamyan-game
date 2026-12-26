@@ -647,6 +647,45 @@
     "triangles": 949,
     "sizeKB": 46
    }
+  },
+  "enemy/c_coat_guard": {
+   "file": "enemy/c_coat_guard.glb",
+   "triangles": 12406,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 690,
+   "lod1": {
+    "file": "enemy/c_coat_guard_lod1.glb",
+    "triangles": 1421,
+    "sizeKB": 74
+   }
+  },
+  "enemy/c_plain_run": {
+   "file": "enemy/c_plain_run.glb",
+   "triangles": 12346,
+   "height": 1.62,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 435,
+   "lod1": {
+    "file": "enemy/c_plain_run_lod1.glb",
+    "triangles": 1758,
+    "sizeKB": 74
+   }
+  },
+  "enemy/c_chapan_long": {
+   "file": "enemy/c_chapan_long.glb",
+   "triangles": 12819,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 3,
+   "sizeKB": 562,
+   "lod1": {
+    "file": "enemy/c_chapan_long_lod1.glb",
+    "triangles": 1835,
+    "sizeKB": 78
+   }
   }
  },
  "animations": {

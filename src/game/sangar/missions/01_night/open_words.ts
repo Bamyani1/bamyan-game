@@ -23,10 +23,12 @@ export const DEAD = [
 ] satisfies Line[];
 export const CAVES: Line = ['A neighbour', 'Wrong way, son! To the caves!', '', 2.6];
 export const BRIDGE = {
-  see: [N, 'Guards. And a light on the water.', '', 2.4],
+  see: [N, "Two guards and a lamp. And it's dark under the bridge.", '', 3],
   stay: [N, `Stay, ${WOLF.name}. Wait for me.`, '', 2],
-  go: [N, 'Go.', '', 1.2],
-  dog: [FAR, 'Only a dog.', '', 2],
+  go: [N, `Go, ${WOLF.name}. Make some noise.`, '', 2],
+  dog: [FAR, 'There! Ah. Only a dog.', '', 2],
+  sock: [FAR, 'My left sock is wet. Only the left.', '', 2.8],
+  dry: ['Second guard', 'Then stand on the right one.', '', 2.4],
 } satisfies Record<string, Line>;
 type Goal = [what: Pair, how: Pair, nudge?: Said];
 const HOME: Pair = [`Get to ${MATE.name}'s house`];
@@ -39,12 +41,15 @@ export const GOAL = {
   trucks: [['Let the trucks pass'], ['Stay down behind the corner'], [N, "Get down. They mustn't see us."]],
   road: [HOME, ['Cross the road'], [N, 'Over the road, then to the river.']],
   round: [HOME, ['Behind the big house, to the river'], [N, 'Behind the big house, then down to the river.']],
-  river: [['Get across the river'], [`Send ${WOLF.name} to draw the light, or slip past the bridge alone`], [N, 'The shallows, or right past the bridge.']],
+  river: [['Get across the river'], [`Send ${WOLF.name} to draw the light, or go under the bridge alone`], [N, 'The shallows, or under the bridge.']],
   wait: [['Wait until the light turns away'], ['Stay down on the bank']],
   shallow: [['Get across the river'], ['Now! Straight through the water'], [N, 'Through the water, straight across.']],
-  under: [['Slip past the bridge'], ['Stay down until the light swings away, then straight across']],
-  under_go: [['Slip past the bridge'], ['Now! Go!']],
-  bank: [['Get away from the bridge'], ['Along the bank, before the light comes back']],
+  under: [['Get under the bridge'], ['Stay low and wait until the guard walks off'], [N, 'When he turns his back.']],
+  under_go: [['Get under the bridge'], ['Now! Into the water, close to the bridge'], [N, 'Now. Into the water.']],
+  below: [['Get through under the bridge'], ['Stay low in the dark, round the pillar'], [N, 'Round the pillar, close to the bridge.']],
+  leave: [['Wait until the light has passed'], ['Stay under the bridge'], [N, 'Not yet. The light.']],
+  leave_go: [['Get away from the bridge'], ['Now! Run along the bank to the houses'], [N, 'Now. To the houses.']],
+  bank: [['Get away from the bridge'], ['Behind the houses, to the street']],
 } satisfies Record<string, Goal>;
 export const TEACH = {
   give: ['{E} to give him the bread'],
@@ -54,7 +59,7 @@ export const TEACH = {
 } satisfies Record<string, Pair>;
 export const TIP = {
   trucks: ['Stay behind the corner and keep down until all five trucks are past.'],
-  river: [`Go when the light has turned away. ${WOLF.name}'s bark holds it longest.`],
+  river: [`The light can't see under the bridge. In the shallows, let ${WOLF.name} bark first.`],
 } satisfies Record<string, Pair>;
 export const LABEL = {
   wolf: [WOLF.name],
@@ -63,7 +68,8 @@ export const LABEL = {
   home: [`To ${MATE.name}'s house`],
   corner: ['Behind the corner'],
   shallow: ['The shallows'],
-  under: ['Past the bridge'],
+  under: ['Under the bridge'],
+  out: ['Behind the houses'],
   far: ['Other bank'],
   send: [`Send ${WOLF.name}`],
 } satisfies Record<string, Pair>;

@@ -470,7 +470,7 @@ export class Gorgak {
       z = h.z + cos(w) * 2.6 + cos(y) * lead;
     }
     const l = flat(p, { x, z }),
-      resting = fast < 0.4 && (gun ? l < (B.speed < 0.1 ? 0.9 : 0.4) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
+      resting = fast < 0.4 && (gun ? l < (B.speed < 0.1 && link.gun.ads < 0.3 ? 0.9 : 0.35) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
       on = (x - p.x) * sin(y) + (z - p.z) * cos(y);
     if (resting) {
       this.rest(dt);
@@ -1077,7 +1077,9 @@ export class Gorgak {
     if (this.pat || (P.pose && P.pose !== P.daily)) return;
     const side = Math.sign((P.position.x - p.x) * cos(B.yaw) - (P.position.z - p.z) * sin(B.yaw)) || 1,
       hands = new Hands(),
-      turned = new THREE.Quaternion();
+      turned = new THREE.Quaternion(),
+      down = V(),
+      there = V(-0.35 * side, 0.1, 1).normalize();
     let face = 0;
     B.do(null);
     B.rest = 'sit';
@@ -1090,25 +1092,22 @@ export class Gorgak {
         if (pat.t > 0.6 && pat.t < 5.6) {
           const c = ((pat.t - 0.6) % 2.45) / 2.45,
             u = c < 0.68 ? sm(0, 0.68, c) : 1 - sm(0.68, 1, c),
-            up = c > 0.68 ? 0.05 * sin(((c - 0.68) / 0.32) * Math.PI) : 0;
+            up = c > 0.68 ? 0.035 * sin(((c - 0.68) / 0.32) * Math.PI) : 0;
           B.coat(0.05 + 0.85 * u, side, h0, h1);
           h0.addScaledVector(h1, up);
           B.press += ((up > 0.01 ? 0.2 : 1) - B.press) * (1 - exp(-7 * dt));
-          const flat = h1.negate().applyQuaternion(turned.copy(r.root.quaternion).invert());
-          hands.world(side > 0 ? 1 : 0, h0, { grip: 0.1, n: flat, quick: 14 });
+          down.copy(h1).negate().applyQuaternion(turned.copy(r.root.quaternion).invert());
+          hands.world(side > 0 ? 1 : 0, h0, { grip: 0.1, n: down, quick: 14 });
           /* he goes down to him; the other hand scratches his chest, below the muzzle */ B.joint('neck1', h0);
-          const out = 0.13 * side,
+          const out = 0.115 * side,
             on = 0.09 + 0.012 * sin(pat.t * 11);
           h0.x += cos(B.yaw) * out + sin(B.yaw) * on;
           h0.z += -sin(B.yaw) * out + cos(B.yaw) * on;
           h0.y -= 0.1;
           r.palms[side > 0 ? 0 : 1].elbow = h2.set(0.4 * side, -0.9, 0.05);
           hands.world(side > 0 ? 0 : 1, h0, {
-            grip: 0.3,
-            n: h1
-              .set(-cos(B.yaw) * side - sin(B.yaw) * 0.35, 0.1, sin(B.yaw) * side - cos(B.yaw) * 0.35)
-              .normalize()
-              .clone(),
+            grip: 0.18,
+            n: there,
             quick: 12,
           });
           hands.crouch(1);
@@ -1137,7 +1136,7 @@ export class Gorgak {
     const go = q.t < 5.8 && P.resist < 0.35 && P.state === 'foot';
     if (!go && q.t < 5.8) q.t = 5.8;
     P.guide = go
-      ? { x: B.position.x + s * 0.12 + c * out, z: B.position.z + c * 0.12 - s * out, yaw: atan2(-c * q.side, s * q.side), hand: null, side: 1 }
+      ? { x: B.position.x - s * 0.05 + c * out, z: B.position.z - c * 0.05 - s * out, yaw: atan2(-c * q.side, s * q.side), hand: null, side: 1 }
       : null;
     if (q.t > 6.5) this.letBe();
   }
