@@ -167,6 +167,7 @@ export class Shooter implements Cross {
         this.g.engine.adopt(m.o);
       }
       w.held.aside = new Aside(this.P.room);
+      this.P.room.lean = this.cover.shift;
       w.held.open = !w.rounds;
       if (!w.held.short) w.held.worn = onBack(w);
       this.own.push(w);
@@ -406,6 +407,7 @@ export class Shooter implements Cross {
       cp = Math.cos(pitch);
     this.dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
     // behind a wall: up over it or out beside it, with his feet
+    this.cover.wide = this.e < 0.5;
     const cover = this.cover,
       slide = ride ? 0 : cover.step(dt, P.position, yaw, pitch, P.crouching, aim || (this.hot > 0 && !own), c.over);
     P.peek = cover.up;

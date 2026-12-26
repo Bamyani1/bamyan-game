@@ -6,6 +6,7 @@ const V = () => new THREE.Vector3(),
   b = V(),
   c = V(),
   n = V(),
+  from = V(),
   axis = V(),
   hub = V(),
   move = V(),
@@ -29,6 +30,7 @@ export function follow(o: THREE.Vector3, to: THREE.Vector3, dt: number, fast: nu
 
 export class Room {
   /** something stands so near that he could touch it */ near = false;
+  /** how far his chest leans out beside a wall; his hips go half of it */ lean = V();
   private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
   private round = new RAPIER.Capsule(0.2, WIDE);
   constructor(
@@ -75,8 +77,11 @@ export class Room {
   }
   /** Metres that `p`, so thick, lies in the first wall on the way to it; `out` is then the way out, level. Below 0: so much room is left, at most SPARE. */
   deep(p: THREE.Vector3, thick: number, out: THREE.Vector3) {
-    const o = this.at,
-      dx = p.x - o.x,
+    const w = 0.55 + 0.45 * Math.max(0, Math.min(1, (p.y - this.at.y - 0.9) / 0.4)),
+      o = from.copy(this.at);
+    o.x += this.lean.x * w;
+    o.z += this.lean.z * w;
+    const dx = p.x - o.x,
       dz = p.z - o.z,
       l = Math.hypot(dx, dz);
     if (!this.near || l < 0.03) return -SPARE;
@@ -101,6 +106,7 @@ export class Room {
 export class Aside {
   private by = new THREE.Quaternion();
   private off = V();
+  private low = 1;
   constructor(private room: Room) {}
   /** `p`, `r` place it in the space of `root`; `butt` and `tip` are its ends in its own; `k`: how much of it is wanted. */
   keep(root: THREE.Object3D, p: THREE.Vector3, r: THREE.Quaternion, butt: THREE.Vector3, tip: THREE.Vector3, k: number, dt: number) {
@@ -110,39 +116,44 @@ export class Aside {
     if (this.room.near && k > 0.01) {
       q.copy(root.quaternion).multiply(r);
       hub.copy(p).applyQuaternion(root.quaternion).add(root.position);
-      const low = b.subVectors(tip, butt).applyQuaternion(q).normalize().y < -0.12 ? -1 : 1;
-      for (let i = 0; i < 5; i++) {
+      /* the way it once went it keeps, or it would swing through the wall */ if (Math.abs(by.w) > 0.999)
+        this.low = b.subVectors(tip, butt).applyQuaternion(q).normalize().y < -0.12 ? -1 : 1;
+      for (let i = 0; i < 6; i++) {
+        /* the grip itself first: all of it comes back to him */ const grip = this.room.deep(b.copy(hub).add(move), 0.05, n);
+        if (grip > 0.004) move.addScaledVector(n, grip);
+        if (move.length() > 0.3) move.setLength(0.3);
         let worst = 0.004,
           lever = 0;
         for (const s of [1, 0.72, 0.45, 0]) {
           a.lerpVectors(butt, tip, s).applyQuaternion(q).applyQuaternion(turn);
           const x = this.room.deep(b.copy(a).add(hub).add(move), 0.03, n);
-          if (x <= worst) continue;
+          if (x <= worst || a.length() < 0.16) continue;
           worst = x;
           lever = a.length();
           c.copy(a);
           axis.copy(n);
         }
-        if (worst <= 0.004) break;
-        if (lever < 0.16) {
-          move.addScaledVector(axis, worst);
-          continue;
-        }
+        if (!lever) break;
         const is = c.dot(axis) / lever,
           to = Math.min(0.97, is + worst / lever);
         /* straight at a wall it has to know whether up or down */ n.copy(axis)
-          .addScaledVector(UP, 0.4 * low * Math.max(0, -is))
+          .addScaledVector(UP, 0.4 * this.low * Math.max(0, -is))
           .normalize();
         n.crossVectors(c, n).normalize();
         turn.premultiply(q1.setFromAxisAngle(n, Math.min(1.2, (Math.asin(to) - Math.asin(Math.max(-1, is))) * 1.05)));
       }
-      if (move.length() > 0.2) move.setLength(0.2);
       if (k < 1) (turn.slerp(q1.identity(), 1 - k), move.multiplyScalar(k));
     }
     const far = by.angleTo(turn),
       out = turn.angleTo(q1.identity()) > by.angleTo(q1) - 1e-3;
-    if (far > 1e-3) by.slerp(turn, out ? Math.min(1, (12 * dt) / far) : 1 - Math.exp(-7 * dt));
-    else by.copy(turn);
+    const fast = Math.min(1, (30 * dt) / Math.max(far, 1e-3));
+    if (far < 1e-3) by.copy(turn);
+    else if (out) by.slerp(turn, fast);
+    else {
+      by.slerp(turn, 1 - Math.exp(-7 * dt));
+      /* no resting in a wall on the way back */ a.copy(tip).applyQuaternion(q).applyQuaternion(by).add(hub).add(off);
+      if (this.room.deep(a, 0.03, n) > 0.03) by.slerp(turn, fast);
+    }
     follow(off, move, dt, 3);
     if (Math.abs(by.w) > 0.999999 && off.lengthSq() < 1e-8) return;
     q.copy(root.quaternion).invert();

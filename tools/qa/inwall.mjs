@@ -39,7 +39,7 @@ export function probe() {
     ],
     RISE = 0.36;
   const res = (window.__inwall = { frames: 0, near: 0, bad: 0, kinds: {}, cases: {}, core: {}, ms: 0, worst: [], errors: [] });
-  let g, P, T, RP, G, W, D, mine, a, b, c, m, im, last;
+  let g, P, T, RP, G, W, D, mine, a, b, c, c2, m, im, last;
   const solid = (n) => ((0xffff << 16) | n) >>> 0,
     raw = new WeakMap(),
     placed = new WeakMap();
@@ -136,8 +136,17 @@ export function probe() {
   };
   /** How deep `p` with its thickness is behind the first wall, seen from his middle at that height. */
   const depth = (w, p, thick, y0, mask, own) => {
+    const d = behind(w, P.position, p, thick, y0, mask, own);
+    if (!d || !P.lean) return d;
+    /* leaning out beside a wall his chest is round the corner: seen from there */ P.rig.bone('Spine2', c2);
     const o = P.position,
-      l = Math.hypot(p.x - o.x, p.z - o.z);
+      l = Math.hypot(c2.x - o.x, c2.z - o.z);
+    if (l > 0.04 && cast(w, o.x, c2.y, o.z, (c2.x - o.x) / l, 0, (c2.z - o.z) / l, l, mask, own)) return d;
+    const e = behind(w, c2, p, thick, y0, mask, own);
+    return e && e.into < d.into ? e : e ? d : null;
+  };
+  const behind = (w, o, p, thick, y0, mask, own) => {
+    const l = Math.hypot(p.x - o.x, p.z - o.z);
     if (l < 0.04) return null;
     const dx = (p.x - o.x) / l,
       dz = (p.z - o.z) / l,
@@ -189,28 +198,39 @@ export function probe() {
   const guns = () => {
     const l = [];
     P.root.traverse((o) => {
-      if (!/^gun_/.test(o.name) || !o.visible) return;
+      if (!/^gun_/.test(o.name) || !o.visible || !seen(o)) return;
+      o.updateWorldMatrix(true, false);
       let e = o.userData.ends;
       if (!e) {
-        const box = new T.Box3(),
-          one = new T.Box3(),
-          inv = new T.Matrix4().copy(o.matrixWorld).invert();
+        const inv = new T.Matrix4().copy(o.matrixWorld).invert(),
+          all = [],
+          box = new T.Box3();
         o.traverse((q) => {
-          if (q.isMesh && q.geometry.attributes.position?.getX)
-            box.union(one.setFromBufferAttribute(q.geometry.attributes.position).applyMatrix4(q.matrixWorld).applyMatrix4(inv));
+          const v = q.isMesh && q.geometry.attributes.position;
+          if (!v?.getX) return;
+          m.multiplyMatrices(inv, q.matrixWorld);
+          for (let i = 0; i < v.count; i++) all.push(new T.Vector3().fromBufferAttribute(v, i).applyMatrix4(m));
         });
+        box.setFromPoints(all);
         const s = box.getSize(new T.Vector3()),
-          mid = box.getCenter(new T.Vector3()),
           k = s.x > s.y ? (s.x > s.z ? 'x' : 'z') : s.y > s.z ? 'y' : 'z';
         e = o.userData.ends = [0.03, 0.3, 0.7, 0.97].map((f) => {
-          const v = mid.clone();
-          v[k] = box.min[k] + s[k] * f;
-          return v;
+          const at = box.min[k] + s[k] * f;
+          return new T.Box3().setFromPoints(all.filter((v) => Math.abs(v[k] - at) < s[k] * 0.03)).getCenter(new T.Vector3());
         });
       }
       for (const v of e) l.push(v.clone().applyMatrix4(o.matrixWorld));
     });
     return l;
+  };
+  /** Out of his own eyes only the shadow of him and of his gun is drawn. */
+  const seen = (o) => {
+    let is = false;
+    o.traverseVisible((q) => {
+      if (is || !q.isMesh || !(q.layers.mask & 1)) return;
+      is = [q.material].flat().some((m) => m.colorWrite && m.visible && m.name !== 'shade');
+    });
+    return is;
   };
   const look = () => {
     if (!P.rig || P.riding || P.state === 'dead' || !P.root.visible || g.paused) return;
@@ -227,7 +247,6 @@ export function probe() {
     const mask = solid(G.STATIC | G.VEHICLE | G.PROP);
     let near = false;
     for (let i = 0; i < 8 && !near; i++) near = !!cast(D.w, o.x, o.y + 0.9, o.z, Math.sin(i * 0.7854), 0, Math.cos(i * 0.7854), 0.75);
-    if (near) res.near++;
     /* did his middle go through something that is drawn? */ if (last && o.distanceTo(last) < 1) {
       const l = Math.hypot(o.x - last.x, o.z - last.z);
       if (l > 0.003)
@@ -240,6 +259,8 @@ export function probe() {
     }
     last = (last ?? new T.Vector3()).copy(o);
     if (!near) return;
+    if (!seen(P.root)) return void (res.eyes = (res.eyes ?? 0) + 1);
+    res.near++;
     let worst = 0;
     const how = state(),
       check = (name, p, thick) => {
@@ -287,7 +308,7 @@ export function probe() {
     T = window.THREE ?? (await import('three'));
     ({ RAPIER: RP, G } = await import('/src/core/physics.ts'));
     W = g.world;
-    [a, b, c] = [1, 2, 3].map(() => new T.Vector3());
+    [a, b, c, c2] = [1, 2, 3, 4].map(() => new T.Vector3());
     [m, im] = [1, 2].map(() => new T.Matrix4());
     /* after everybody has moved him: just before the picture */ const draw = g.engine.render.bind(g.engine);
     g.engine.render = (...x) => {
@@ -310,7 +331,11 @@ export function cases() {
   const L = {},
     wall = [[0, 1.2, 5, 0.2, 3]],
     side = (x) => [[x + Math.sign(x) * 0.2, 0, 0.2, 12, 3]],
-    add = (n, walls, at, does, secs, more = {}) => (L[n] = { walls, at, does, secs, ...more });
+    add = (n, walls, at, does, secs, more = {}) => {
+      L[n] = { walls, at, does, secs, ...more };
+      /* the older guns, seen from behind him: there it is in his hands from the start */ if (more.gun && does.some((d) => d[1] === 'KeyV'))
+        L[`${n}, from behind`] = { walls, at, does: does.filter((d) => d[1] !== 'KeyV'), secs, gun: 2 };
+    };
   const pace = { walk: 'KeyW AltLeft', jog: 'KeyW', sprint: 'KeyW ShiftLeft' };
   for (const [how, k] of Object.entries(pace)) {
     for (const [n, a] of [
@@ -616,7 +641,6 @@ export async function course(list) {
       for (const k of [...held]) if (!l.includes(k)) (held.delete(k), I.sim(k, false));
       for (const k of l) if (!held.has(k)) (held.add(k), I.sim(k, true));
     };
-  next.use(g, true);
   g.missions.life.on = false;
   P.pose = P.posed = P.daily = null;
   g.vehicles.setTraffic?.(0);
@@ -634,9 +658,10 @@ export async function course(list) {
     P.stun = P.down = 0;
     P.crouching = false;
     P.health = P.stamina = 100;
+    if (next.on !== (q.gun !== 2)) (guns.clear(), next.use(g, q.gun !== 2), await step());
     if (q.gun && !guns.own.length) await guns.give('enfield', { spare: 200, draw: false });
     if (!q.gun && guns.own.length) guns.clear();
-    if (guns.own.length) guns.draw(null);
+    if (guns.own.length) guns.draw(q.gun === 2 ? guns.own[0] : null);
     const made = q.walls.map(([x, z, hx, hz, h, yaw = 0]) => {
       const m = new T.Mesh(new T.BoxGeometry(hx * 2, h + 0.3, hz * 2), new T.MeshStandardMaterial({ color: 0xa08560 })),
         c = ph.staticBox(X + x, y0 + h / 2 - 0.15, Z + z, hx, (h + 0.3) / 2, hz, yaw);

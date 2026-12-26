@@ -54,7 +54,7 @@ const NECK = 66 * DEG,
     bends: { parts: WHOLE, most: 0.35 },
     holds: { parts: [...BODY, ...HANDS], most: 0.45 },
     falls: { parts: [...WHOLE, ['L_Forearm', 0.05], ['R_Forearm', 0.05], ['L_Foot', 0.05], ['R_Foot', 0.05], ...HANDS], most: 1.4 },
-    climbs: { parts: [['Head', 0.12], ...TRUNK], most: 0.15 },
+    climbs: { parts: WHOLE, most: 0.24 },
     led: { parts: WHOLE, most: 0.2 },
   },
   HEAD = 0.12,
@@ -518,7 +518,7 @@ export class Limits {
         put(to, el);
       }
     }
-    follow(o, to, dt, 9);
+    follow(o, to, dt, 20);
     follow(e, el, dt, 6);
     if (o.lengthSq() < 1e-6) o.set(0, 0, 0);
     if (e.lengthSq() < 1e-6) e.set(0, 0, 0);
