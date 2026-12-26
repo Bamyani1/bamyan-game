@@ -42,7 +42,7 @@ export const GOAL = {
   river: [['Get across the river'], [`Send ${WOLF.name} to draw the light, or slip past the bridge alone`], [N, 'The shallows, or right past the bridge.']],
   wait: [['Wait until the light turns away'], ['Stay down on the bank']],
   shallow: [['Get across the river'], ['Now! Straight through the water'], [N, 'Through the water, straight across.']],
-  under: [['Slip past the bridge'], ['Wait until the light swings away, then straight across']],
+  under: [['Slip past the bridge'], ['Stay down until the light swings away, then straight across']],
   under_go: [['Slip past the bridge'], ['Now! Go!']],
   bank: [['Get away from the bridge'], ['Along the bank, before the light comes back']],
 } satisfies Record<string, Goal>;

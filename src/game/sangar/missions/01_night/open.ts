@@ -257,10 +257,10 @@ export const river: Step = {
         void (async () => {
           for (let i = 0; i < 3 && !n.barked && !m.over; i++) {
             if (i) D.place(...BARK, 0);
-            /* something stood in his way */ await D.lure(...BARK);
+            /* something stood in his way */ await Promise.race([D.lure(...BARK), m.wait(6)]);
           }
           if (n.lamp) D.heel();
-        })();
+        })().catch(() => {});
       },
     });
     m.after(() => g.interact.remove('send'), true);
