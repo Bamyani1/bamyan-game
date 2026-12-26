@@ -55,6 +55,7 @@ export class Battle {
     });
     // the voice comes with the text; from the first one on the bare cries of the enemy are no longer spoken
     g.on('combat:call', ({ by, cry }) => {
+      if (g.audio.voices?.busy(true)) return;
       const v = VOICE[cry as Cry] ?? MORE[cry] ?? VOICE.who;
       this.called = true;
       this.fresh.cry(by as Body, cry, v[0], v[1], true);

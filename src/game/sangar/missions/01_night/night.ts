@@ -1,3 +1,4 @@
+import { voices } from './voices';
 import { soon } from '../../pieces/soon';
 import { combat } from '../../../../combat';
 import { next, VERSIONS } from '../../../../core/next';
@@ -30,6 +31,11 @@ export const say = (l: Line, o: Beat = {}): Beat => ({ who: l[0], text: l[1], da
 /** Lines while he plays on. */
 export const chat = (m: Run, ...ls: Line[]) => {
   for (const l of ls) void m.g.ui.say(l[0], l[1], l[2], l[3]);
+};
+/** So long at least, and until nobody talks any more. */
+export const talked = (m: Run, secs: number) => {
+  let t = 0;
+  return m.until((dt) => (t += dt) >= secs && (!m.g.ui.talking || t > secs + 8));
 };
 type Goal = readonly [what: Pair, how: Pair, nudge?: Said];
 /** `way`: drawn on the map, by these points. */
@@ -86,6 +92,8 @@ export class Night {
   constructor(public m: Run) {
     const g = m.g;
     void g.audio.prepare?.('guns');
+    void g.audio.voices?.add('s01_night', voices(m));
+    m.after(() => void g.audio.voices?.add('s01_night', null), true);
     this.fires = new Fires(g);
     this.burn(FIRES);
     /* come back after the bazaar, the house there has gone up already */ if (m.step > m.mission.steps.findIndex((s) => s.id === 'bazaar')) this.burn(BLAZES);
