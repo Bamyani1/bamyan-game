@@ -208,8 +208,7 @@ export class Valley {
       if (on) {
         const d = flat(ROOF, c),
           p = V(ROOF.x, ROOF.y, ROOF.z);
-        l.flash(p, 0.6 + d * 0.0034, TONES.fire, 1.5 * this.k);
-        l.flash(p, 2 + d * 0.014, TONES.lamp, 0.4 * this.k);
+        l.lamp(p, 2 + d * 0.012, TONES.fire, 1.7 * this.k);
       }
       /* two flashes of the headlights */ const a = this.lampT - 2.4,
         wink = a > 0 && (a < 0.3 || (a > 0.6 && a < 0.95)) ? 5 : 1;

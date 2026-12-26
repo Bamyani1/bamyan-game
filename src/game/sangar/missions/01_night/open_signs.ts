@@ -116,13 +116,14 @@ export class Son {
       P = m.g.player.position;
     if (he.gone || !this.here) return;
     if (!this.said) {
-      if (near(m, he.position, 9)) {
+      if (near(m, he.position, 15)) {
         this.said = true;
         he.look = P;
         chat(m, this.line);
       } else if ((this.walks -= dt) <= 0) {
         this.walks = 0.8;
-        void he.walkTo(P.x, P.z, { stop: 2 });
+        /* a step to the side, so that Arman's own back doesn't hide him */ const y = Math.atan2(P.x - he.position.x, P.z - he.position.z);
+        void he.walkTo(P.x + Math.cos(y) * 2.4, P.z - Math.sin(y) * 2.4, { stop: 1.5 });
       }
       return;
     }
