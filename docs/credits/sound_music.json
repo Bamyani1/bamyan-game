@@ -8,6 +8,94 @@
   "changes": "two half tones deeper, every stroke softened into a swell, looped, loudness matched"
  },
  {
+  "what": "audio/dambura.m4a",
+  "title": "03-Tar-D4.wav",
+  "author": "--DeletedUser--",
+  "link": "https://freesound.org/s/200317/",
+  "licence": "CC0 1.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_01)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_03)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_09)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_10)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_23)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_53)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_55)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_56)",
+  "author": "DJ Okay",
+  "link": "https://archive.org/details/a-gt-85",
+  "licence": "CC BY 4.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Baglama_D1N",
+  "author": "fcerim",
+  "link": "https://freesound.org/s/719281/",
+  "licence": "CC0 1.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
+  "what": "audio/dambura.m4a",
+  "title": "Wooden Table Finger Tapping",
+  "author": "Narooy",
+  "link": "https://freesound.org/s/486006/",
+  "licence": "CC0 1.0",
+  "changes": "single strokes tuned and cut, played as our own tune"
+ },
+ {
   "what": "audio/music_title.m4a",
   "title": "Acoustic String Instrument Sample Library (rubab RBB_01)",
   "author": "DJ Okay",
@@ -34,14 +122,6 @@
  {
   "what": "audio/music_title.m4a",
   "title": "Acoustic String Instrument Sample Library (rubab RBB_10)",
-  "author": "DJ Okay",
-  "link": "https://archive.org/details/a-gt-85",
-  "licence": "CC BY 4.0",
-  "changes": "single strokes tuned, cut and played as our own piece over the slowed hum of Slow Iron"
- },
- {
-  "what": "audio/music_title.m4a",
-  "title": "Acoustic String Instrument Sample Library (rubab RBB_24)",
   "author": "DJ Okay",
   "link": "https://archive.org/details/a-gt-85",
   "licence": "CC BY 4.0",
@@ -217,7 +297,7 @@
  },
  {
   "what": "audio/ui_objective.m4a",
-  "title": "Acoustic String Instrument Sample Library (rubab RBB_24)",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_23)",
   "author": "DJ Okay",
   "link": "https://archive.org/details/a-gt-85",
   "licence": "CC BY 4.0",
@@ -281,7 +361,7 @@
  },
  {
   "what": "audio/ui_pass.m4a",
-  "title": "Acoustic String Instrument Sample Library (rubab RBB_24)",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_23)",
   "author": "DJ Okay",
   "link": "https://archive.org/details/a-gt-85",
   "licence": "CC BY 4.0",
@@ -369,7 +449,7 @@
  },
  {
   "what": "audio/ui_start.m4a",
-  "title": "Acoustic String Instrument Sample Library (rubab RBB_24)",
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_23)",
   "author": "DJ Okay",
   "link": "https://archive.org/details/a-gt-85",
   "licence": "CC BY 4.0",
