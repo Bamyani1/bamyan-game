@@ -3,7 +3,7 @@ import { combat } from '../../../../combat';
 import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, TIP } from './words';
-import { arm, gun } from './gun';
+import { arm } from './gun';
 import { ready } from './lane';
 import { thief, wreck } from './street_folk';
 import { Kaka } from './street_kaka';
@@ -82,6 +82,9 @@ async function taken(m: Run, k: Kaka) {
   const g = m.g,
     h = k.h;
   let had = Infinity;
+  /* on the side of the road, not between the two */ const dog = night(m).dog,
+    p = h.position;
+  void dog.stay(p.x + 0.4, p.z + 2.3, -1).catch(() => {});
   await m.until(() => !!k.gun);
   soon(m, 1.4, () => {
     chat(m, KAKA.father, KAKA.three);
@@ -89,13 +92,19 @@ async function taken(m: Run, k: Kaka) {
   });
   await m.until(() => k.stage === 'offers');
   const [what, how, nudge] = SAY.rifle;
-  await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'take' });
+  await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'take', on: k.held });
   k.give();
   had = g.time;
   g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 });
   soon(m, 0.6, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
   arm(m);
-  m.teach('rifle', KEYS.rifle, { when: () => !!gun(m)?.out && g.time > had + 3 && g.time < had + 12, done: () => !!combat(g).guns.now });
+  /* out of the old man's hands into his own, not onto his back */ const guns = combat(g).guns;
+  void m
+    .until(() => guns.own.length > 0)
+    .then(() => guns.draw(guns.own[0]))
+    .catch(() => {});
+  dog.heel();
+  m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
   h.look = on(m, BLAST, 1.5);
   chat(m, KAKA.go, KAKA.course);
   /* only when he is well on his way does the old man get up; he doesn't run */ let up = false;
