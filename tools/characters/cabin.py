@@ -27,7 +27,7 @@ CARS = dict(
     tractor=car((0, 1.22, -.75), (.132, .762, -.343), (-.22, .762, -.364), .5, .6, 2.32, gap=.12, stand=1.35, grab=(.24, 1.36, .06), step=.6),
     roller=car((0, 1.27, -.12), (.132, .917, .287), (-.22, .917, .266), .92, .82, 2.55, gap=.24, stand=1.45, grab=(.86, 1.62, .6), step=.82),
 )
-USED = dict(in_low=0, out_low=1, in_mid=3, out_mid=1, in_truck=3, out_truck=0)   # the best try of each
+USED = dict(in_low=0, out_low=1, in_mid=3, out_mid=1, in_van=2, out_van=1, in_bus=1, out_bus=0, in_truck=3, out_truck=0)   # the best try of each
 Y = lambda a: rot('y', a)
 
 class Scene:
