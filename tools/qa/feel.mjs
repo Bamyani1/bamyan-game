@@ -123,6 +123,13 @@ function recorder() {
       o.apply(this, a);
       drawn = '';
     };
+    const G = g.engine.gate?.press,
+      send = G?.send;
+    if (send)
+      G.send = function (t) {
+        note(`packs ${t.name || t.source?.data?.src || '?'} ${t.image?.width}x${t.image?.height}`);
+        send.call(this, t);
+      };
     R.find = () => {
       if (!sent.length) return [];
       const m = new Map(sent.splice(0)),
