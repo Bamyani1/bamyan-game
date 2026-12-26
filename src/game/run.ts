@@ -70,6 +70,8 @@ export class Run {
   /** a step has ended with its goal still up: done, unless the next step goes on with the same one */ private due = 0;
   /** how often he has lost at this checkpoint: from the third time on a mission may be kinder */ tries = 0;
   /** what to do better next time, for a loss that gives no advice of its own */ tip: Pair | null = null;
+  /** the screen is still black: a loss now is only noted down, see Missions.light */ dark = false;
+  missed: [why: Pair, tip?: Pair] | null = null;
   /** what the card at the end of a mission of Sangar counts */ facts: Fact[] = [];
   constructor(
     public g: Game,
@@ -118,7 +120,8 @@ export class Run {
   }
   /** Lost: what happened, and what to do next time. */
   fail(why: Pair, tip = this.tip ?? undefined) {
-    if (!this.over) {
+    if (this.dark) this.missed ??= [why, tip];
+    else if (!this.over) {
       this.stop();
       this.onFail(this, why, tip);
     }
