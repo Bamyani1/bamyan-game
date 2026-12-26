@@ -7,7 +7,7 @@ import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Knees, type Leaf } from './moves';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
-import { HURT, scarfUp } from './jan';
+import { HURT, PACK, heroFile, scarfUp } from './jan';
 import { CAST, type Who } from './cast';
 import { apparel, type Person } from './person';
 import { coats, Rig, character, dyed, type CharDef, type Limp } from './rig';
@@ -308,7 +308,9 @@ export class Hero implements PlayerApi {
       state: this.deeds.state,
     };
   }
-  /** metres that what he wears on his back stands out behind his chest: it keeps out of walls too */ pack = 0;
+  /** metres that what he wears on his back stands out behind his chest: it keeps out of walls too */ get pack() {
+    return this.who === 'jan' && heroFile(this.g.q) === 'jan' ? PACK : 0;
+  }
   /** the walls round him */ readonly room = new Room(
     () => this.g.physics,
     () => this.position,

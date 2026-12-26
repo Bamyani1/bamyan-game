@@ -7,6 +7,7 @@ export const isJan = (name: string) => /^jan_/.test(name);
 export const heroFile = (q?: URLSearchParams) => (q && q.get('hero') !== 'old' ? 'jan' : 'hero');
 /** How badly he has been hurt lately, 0 to 1: dust, then a grazed cheek, then a cut in his brow. The hero of the game sets it. */
 export const HURT = { value: 0 };
+/** metres that his backpack stands out behind his chest */ export const PACK = 0.33;
 /** Kinds of surface besides those of look/shade.ts: the upper roll of the scarf, and the scarf pulled over the nose. Only one of the two is drawn. */
 const ROLL = 5,
   MASK = 6;

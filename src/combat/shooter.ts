@@ -48,12 +48,15 @@ const slung = (rx: number, rz: number, x: number, y: number, z = -0.15) =>
   worn('Spine2', new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz, 'ZXY')).setPosition(x, y, z));
 /** A long gun on his back: muzzle down and within his outline, so that it never lies over the picture; in the saddle muzzle up, clear of the horse. A stock that lies high over the grip needs more room, or it sinks into his waistcoat. */ const BACK =
     new Map<string, THREE.Matrix4>(),
-  onBack = (w: Own) => {
-    let m = BACK.get(w.gun.id);
-    if (!m) BACK.set(w.gun.id, (m = slung(Math.PI / 2, -0.15, -0.1, -0.17, -0.15 - clamp((w.held.m.at('butt')?.y ?? 0) + 0.005, 0, 0.055))));
+  /* `pack`: he has a backpack on, and it hangs across that, clear of his arms */ onBack = (w: Own, pack: number) => {
+    const k = w.gun.id + (pack ? '+' : ''),
+      high = clamp((w.held.m.at('butt')?.y ?? 0) + 0.005, 0, 0.055);
+    let m = BACK.get(k);
+    if (!m) BACK.set(k, (m = pack ? slung(Math.PI / 2, -0.46, -0.06, -0.14, -0.05 - pack - high * 0.6) : slung(Math.PI / 2, -0.15, -0.1, -0.17, -0.15 - high)));
     return m;
   },
-  SADDLE = slung(-Math.PI / 2, 0.42, 0.075, -0.3);
+  SADDLE = slung(-Math.PI / 2, 0.42, 0.075, -0.3),
+  RIDING = slung(-Math.PI / 2, 0.42, 0.075, -0.3, -0.42);
 const TAN = Math.tan(THREE.MathUtils.degToRad(29)),
   HOLDS = 4.5;
 
@@ -169,7 +172,7 @@ export class Shooter implements Cross {
       w.held.aside = new Aside(this.P.room);
       this.P.room.lean = this.cover.shift;
       w.held.open = !w.rounds;
-      if (!w.held.short) w.held.worn = onBack(w);
+      if (!w.held.short) w.held.worn = onBack(w, this.P.pack);
       this.own.push(w);
     }
     this.hook();
@@ -575,7 +578,7 @@ export class Shooter implements Cross {
       o.visible = show;
       if (show) {
         if (o.parent !== this.P.root) this.P.root.add(o);
-        r.inHand(o, 'Spine2', this.saddle?.mounted ? SADDLE : onBack(w));
+        r.inHand(o, 'Spine2', this.saddle?.mounted ? (this.P.pack ? RIDING : SADDLE) : onBack(w, this.P.pack));
       }
     }
   }
