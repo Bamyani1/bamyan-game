@@ -2281,9 +2281,9 @@ export class Hero implements PlayerApi {
       r.busy += ((act ? 1 : 0) - r.busy) * e(act ? 14 : 5);
     }
     r.heading = (this.riding && !this.boarding) || this.mount || this.roped ? null : this.yaw;
-    r.stance = !!this.gun?.aim && this.strafe && this.ground && !this.riding;
     r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.hang || !!this.slide;
     if (this.riding) {
+      r.stance = false;
       r.speed = 0;
       r.ikOn = 0;
       r.legYaw = 0;
@@ -2291,6 +2291,7 @@ export class Hero implements PlayerApi {
       r.roll *= 1 - e(8);
       r.pitch *= 1 - e(8);
     } else {
+      r.stance = !!this.gun?.aim && this.strafe && this.ground;
       const v = this.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25;
       r.speed += (v - r.speed) * e(18);
       let ly = 0,
