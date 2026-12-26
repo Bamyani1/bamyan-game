@@ -28,7 +28,8 @@ export function bots() {
       if (care?.count && (P.health < 60 || care.k) && !men.some((k) => k.sees)) { low(t, true); return hold('KeyH'); }
       if (S.angry) {
         W.calm = g.time;
-        if (flat(m.pos, p) < 2.2) { low(t, false); look(m); hold('KeyW'); if (tap.hit === undefined || g.time - tap.hit > 0.5) { tap.hit = g.time; M.leftHit = true; } return; }
+        /* he boxes as in the lane: guards against about every second kick, and mixes heavy blows in */ if (!W.sees) { W.sees = true; g.on('npc:swing', () => { if (Math.random() < 0.5) W.guard = g.time + 0.45; }); }
+        if (flat(m.pos, p) < 2.2) { low(t, false); look(m); if (g.time < (W.guard ?? 0)) return hold('KeyQ'); hold(flat(m.pos, p) > 1.35 ? 'KeyW' : ''); if (!W.hit || g.time - W.hit > 0.42) { W.hit = g.time; if (Math.random() < 0.4) M.rightHit = true; else M.leftHit = true; } return; }
         /* no bullet left and one man alone close by: at him, before he shoots again */ if (!(r?.out && r.shots < 3) && flat(m.pos, p) < 8 && !men.some((k) => k !== m && flat(k.pos, p) < 16 && clear(k))) { low(t, false); return walk({ x: m.pos.x, y: m.pos.y, z: m.pos.z }, 'at' + m.id + Math.round(g.time), true, 0.6); }
         const seen = men.find((k) => clear(k)); if (/^Send/.test(label(g))) { tap('KeyE', 0.7); return hold(); }
         if (seen && r?.out && r.shots < 3) { hold(); look(seen); M.right = true; W.aim ||= g.time; if (r.ready && r.guns?.k > 0.95 && g.time - W.aim > 1.1) { M.leftHit = true; W.aim = 0; } return; }

@@ -44,7 +44,7 @@ const LOCK = { x: -92, z: -160.5, up: 1.1, at: 2.2, shots: 5 },
   CALM = 4.5,
   /** metres to the lane from which the next men may be put there unseen */ NEXT = 22;
 /** At the first go: he may make a mistake, but not two. */
-const FIRST = { ...HOT, hit: 1.22, react: 0.78, harm: 0.74 };
+const FIRST = { ...HOT, hit: 1.12, react: 0.85, harm: 0.72 };
 /** Four men with rifles search the shops, far enough from the engineer to shoot. Two aim at him at once, they go round his cover and search for him. */
 export const patrol: Step = {
   id: 'patrol',
@@ -78,7 +78,7 @@ export const patrol: Step = {
       k.s.rest(true);
       S.men.push(k);
     });
-    /* they ward off blows, but not as hard as the men in the lane: these shoot as well */ hardy(m, S.men, true);
+    /* nobody walks up to a man with a rifle and beats him down */ hardy(m, S.men, kind);
     m.data.patrol = S;
     S.gloom = 0.8;
     S.reach = () => 70;
