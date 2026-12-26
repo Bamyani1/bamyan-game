@@ -7,15 +7,15 @@ const [, , out = 'refs/lamp', where = 's02_latif:0', most = 12, stills = 1] = pr
   [id, at] = where.split(':');
 /** key of the line: who feels what, how much */
 const LAMP = {
-  came: [['kaka', 'grief', 0.6]],
+  came: [['kaka', 'grief', 1]],
   took: [['latif', 'grief', 1]],
-  where: [['latif', 'cold_anger', 0.6]],
+  where: [['latif', 'cold_anger', 1]],
   tonight: [
     ['jan', 'ask', 0.5],
     ['latif', 'closed', 1],
   ],
   teapot: [
-    ['kaka', 'complain', 0.7],
+    ['kaka', 'complain', 1],
     ['jan', 'finally', 0.4],
   ],
 };

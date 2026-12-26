@@ -97,6 +97,7 @@ const V = new THREE.Vector3(),
 export class Flame {
   k = 1;
   at: V3;
+  /** what of its light reaches the ground: less from a roof */ glow = 1;
   seed = Math.random();
   constructor(
     public b: Blaze,
@@ -150,7 +151,9 @@ export class Fires {
       }
   }
   add(b: Blaze) {
-    const f = new Flame(b, b.y ?? this.g.world.heightAt(b.x, b.z));
+    const y = this.g.world.heightAt(b.x, b.z),
+      f = new Flame(b, b.y ?? y);
+    f.glow = 1 / (1 + 0.6 * Math.max(0, f.at.y - y));
     this.list.push(f);
     this.dirty = true;
     return f;
@@ -256,7 +259,7 @@ export class Fires {
             x = f.at.x + Math.cos(a) * u + Math.sin(a) * v,
             z = f.at.z - Math.sin(a) * u + Math.cos(a) * v;
           p.push(x, W.heightAt(x, z) + 0.06, z);
-          l.push((1 - q) ** 1.8, f.seed, f.k);
+          l.push((1 - q) ** 1.8 * f.glow, f.seed, f.k);
         }
       for (let i = 0; i < RINGS; i++)
         for (let j = 0; j < RAYS; j++) {
@@ -321,7 +324,7 @@ export class Fires {
       l.color.setHex(0xff9345);
       l.distance = 34;
       l.decay = 1.7;
-      l.intensity = 36 * f.b.size * f.k * fl;
+      l.intensity = 36 * f.b.size * f.k * f.glow * fl;
     });
     const want = near
       .filter((n) => n.f.at.distanceTo(c) < 70)

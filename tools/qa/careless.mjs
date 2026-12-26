@@ -101,10 +101,10 @@ async function careless(o) {
       A.i++;
       return A.i >= A.way.length;
     }
-    if (now() - A.t > 9) return null;
+    if (now() - A.t > 12) return null;
     P.camera.yaw = Math.atan2(q.x - P.position.x, q.z - P.position.z);
     const slow = now() - A.t;
-    t.hold('KeyW', run ? 'ShiftLeft' : '', slow > 1.5 ? (Math.floor(slow / 1.5) % 2 ? 'KeyD' : 'KeyA') : '');
+    t.hold('KeyW', run ? 'ShiftLeft' : '', slow > 1.5 ? (Math.floor(slow / 1.5) % 2 ? 'KeyD' : 'KeyA') : '', slow > 3 && slow % 1.2 < 0.3 ? 'Space' : '');
     return false;
   };
   const stray = (metres) => {
@@ -197,10 +197,9 @@ async function careless(o) {
         act = { ...act, way, i: 0, k: -1, again: at() };
         return true;
       }
-      if (r === null) {
-        find('FAIL', `went ${act.kind} and can't get out of there again`, { from: act.from });
-        end('trapped');
-      } else if (act.again)
+      /* a drop nobody climbs is no trap while there is a way on: if there is none, the good robot gets stuck here, and that is a FAIL */
+      if (r === null) find('NOTE', `went ${act.kind}, no way leads back up from here, he goes on`, { from: act.from });
+      else if (act.again)
         find('NOTE', `went ${act.kind}; at ${act.again[0]},${act.again[2]} the same steps did not lead back, another way did`, { from: act.from });
       act = null;
       return false;

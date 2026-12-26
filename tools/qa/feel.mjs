@@ -4,6 +4,8 @@
 //   race/race         45 seconds of one step of a chapter two mission (mission/step), played by its bot from chapter2.mjs
 //   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
 //   --twice           every scene twice, and which numbers of the two are more than a tenth apart
+//   --cost            the mission is stopped every 12 seconds and each part of the picture is switched off in turn, as in cost.mjs: what the chip works for just there. Its table of pictures a second means nothing then
+//   --names           names the thing in the world that each picture and shape belongs to; looking for it costs a few ms of script
 //   --look            a picture every 5 seconds: to see what was measured, never while measuring
 //   --out dir         raw frames of every scene, default work/feel
 //   --save file.json  the summary, to compare a later version with
@@ -110,6 +112,30 @@ function recorder() {
         return o.apply(this, a);
       };
     };
+  /* --names */ const sent = [];
+  let drawn = '';
+  R.watch = (g) => {
+    const r = g.engine.renderer,
+      o = r.renderBufferDirect;
+    r.renderBufferDirect = function (...a) {
+      const x = a[4];
+      drawn = [x?.parent?.parent?.name, x?.parent?.name, x?.name, a[3]?.name].filter(Boolean).join('/');
+      o.apply(this, a);
+      drawn = '';
+    };
+    R.find = () => {
+      if (!sent.length) return [];
+      const m = new Map(sent.splice(0)),
+        l = [];
+      g.scene.traverse((x) => {
+        for (const q of x.geometry ? [x.geometry.index, ...Object.values(x.geometry.attributes)] : []) {
+          const k = m.get(q?.array ?? q?.data?.array);
+          if (k) l.push(`${k} of ${[x.parent?.parent?.name, x.parent?.name, x.name].filter(Boolean).join('/')}`);
+        }
+      });
+      return l;
+    };
+  };
   count('shaderSource', ([o, t]) => names.set(o, ['NAME', 'TYPE'].map((k) => t.match(new RegExp(`#define SHADER_${k} (\\S+)`))?.[1]).find(Boolean) ?? 'own'));
   count('attachShader', ([p, o]) => names.set(p, names.get(o)));
   count('linkProgram', ([p]) => {
@@ -119,7 +145,7 @@ function recorder() {
   const picture = (a) => {
     const o = a.find((x) => x && typeof x === 'object'),
       w = o?.src?.split('/').pop().slice(0, 40) ?? (o?.width ? `${o.width}x${o.height}` : o?.byteLength ? `${Math.round(o.byteLength / 1024)} KB` : '');
-    if ((o?.width ?? 0) * (o?.height ?? 0) > 6e4 || (o?.byteLength ?? 0) > 6e4) note('picture ' + w);
+    if ((o?.width ?? 0) * (o?.height ?? 0) > 6e4 || (o?.byteLength ?? 0) > 6e4) note('picture ' + w + (drawn && ' of ' + drawn));
   };
   for (const k of [
     'texImage2D',
@@ -138,7 +164,8 @@ function recorder() {
   count('bufferData', (a) => {
     const b = typeof a[1] === 'number' ? a[1] : (a[1]?.byteLength ?? 0);
     n.buf += b;
-    if (b > 2e5) note(`shape ${Math.round(b / 1024)} KB`);
+    if (R.find && b > 5e4 && a[1]?.buffer) sent.push([a[1], `shape ${Math.round(b / 1024)} KB`]);
+    else if (b > 2e5) note(`shape ${Math.round(b / 1024)} KB`);
   });
   count('bufferSubData', (a) => {
     n.buf += a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : (a[2]?.byteLength ?? 0);
@@ -220,6 +247,7 @@ function recorder() {
         qz: c.quaternion.z,
         qw: c.quaternion.w,
       });
+      if (R.find) n.who.push(...R.find());
       if (n.who.length) f.who = n.who;
       if (R.tale) {
         const r = g.missions.run;
@@ -589,7 +617,7 @@ const why = (f, prev) => {
     w.push(
       `(${Object.entries(who.reduce((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {}))
         .map(([k, c]) => (c > 1 ? c + ' ' : '') + k)
-        .slice(0, 8)
+        .slice(0, has('--names') ? 30 : 8)
         .join('; ')})`,
     );
   return w.join(', ') || 'between two frames (worker, memory, other programs)';
@@ -638,8 +666,86 @@ async function robot(id) {
       .replace(/await import\('[^']*route\.ts'\)/, '{ DIGY: 0, line: [] }');
   return `(() => { ${turn} (${part('inject')})(); (${soft(own.bots.toString())})(); void (${auto})(); })()`;
 }
+/** In the page, the game stopped: the same picture again and again, whole and with one part left out. */
+function costs() {
+  const g = window.__game,
+    e = g.engine,
+    r = g.missions.run;
+  if (!r || r.over || g.ui.blocking || g.paused || +(document.querySelector('.b-fade')?.style.opacity || 0) > 0) return null;
+  const gl = e.renderer.getContext(),
+    px = new Uint8Array(4),
+    S = g.scene,
+    sm = e.renderer.shadowMap,
+    P = e.composer.passes,
+    was = e.scale,
+    dyn = e.dynamic;
+  g.paused = true;
+  e.dynamic = false;
+  const size = (k) => () => {
+      e.scale = k;
+      e.resize();
+    },
+    time = (k = 6) => {
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const a = performance.now();
+      for (let i = 0; i < k; i++) e.render(0.0167);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return (performance.now() - a) / k;
+    },
+    hide = (l) => {
+      const o = l.filter((x) => x.visible);
+      return [() => o.forEach((x) => (x.visible = false)), () => o.forEach((x) => (x.visible = true))];
+    };
+  size(1)();
+  const T = {
+    'picture at 85 %': [size(0.85), size(1)],
+    'shadow maps': [() => (sm.autoUpdate = false), () => (sm.autoUpdate = true)],
+    'contact shade': [() => (e.ao.enabled = false), () => (e.ao.enabled = true)],
+  };
+  const kind = (o) =>
+      /^npc/.test(o.name) || o.name === 'throng' ? 'people' : /^veh/.test(o.name) ? 'cars' : o.name.replace(/[ :_]?-?\d+/g, '') || 'things without a name',
+    kinds = {};
+  for (const o of S.children) if (o.visible && !o.isLight && !o.isCamera) (kinds[kind(o)] ??= []).push(o);
+  for (const [k, l] of Object.entries(kinds)) T['without ' + k] = hide(l);
+  const all = [];
+  S.traverse((o) => o.isMesh && all.push(o));
+  T['without far trees'] = hide(all.filter((o) => o.name.startsWith('far_') && o.name !== 'far_houses'));
+  T['without see-through things'] = hide(all.filter((o) => [o.material].flat().some((m) => m.transparent)));
+  time(12);
+  const out = {},
+    base = [];
+  for (const [k, [on, off]] of Object.entries(T)) {
+    const a = time();
+    on();
+    time(2);
+    const v = time();
+    off();
+    time(2);
+    const c = time();
+    base.push(a, c);
+    out[k] = (a + c) / 2 - v;
+  }
+  size(was)();
+  e.dynamic = dyn;
+  g.paused = false;
+  base.sort((x, y) => x - y);
+  let lamps = 0;
+  S.traverseVisible((o) => (o.isPointLight || o.isSpotLight) && o.intensity > 0 && lamps++);
+  const i = e.renderer.info.render,
+    p = g.player.position;
+  return {
+    step: r.mission.steps[r.step].id,
+    at: [p.x, p.z].map(Math.round),
+    full: base[base.length >> 1],
+    out,
+    calls: i.calls,
+    tris: i.triangles,
+    lamps,
+    passes: P.filter((x) => x.enabled).length,
+  };
+}
 const line = (k, o) =>
-  `  ${k.padEnd(9)} ${String(o.secs).padStart(6)} s ${String(o.fps).padStart(5)} fps, over 25 ms ${String(r1((100 * o.late) / Math.max(1, o.n))).padStart(4)} %, over 50 ms ${String(o.over50).padStart(3)}, longest ${String(o.frame.max).padStart(6)} ms, chip ${o.gpu.mid}/${o.gpu.p99}, script ${o.cpu.mid}/${o.cpu.p99}, size ${o.scale} % (least ${o.minScale}), ${o.calls.mid} calls, ${o.tris} M triangles`;
+  `  ${k.padEnd(9)} ${String(o.secs).padStart(6)} s ${String(o.fps).padStart(5)} fps, over 25 ms ${String(r1((100 * o.late) / Math.max(1, o.n))).padStart(4)} %, over 50 ms ${String(o.over50).padStart(3)}, longest ${String(o.frame.max).padStart(6)} ms, chip busy ${o.busy}, with waiting ${o.gpu.mid}/${o.gpu.p99}, script ${o.cpu.mid}/${o.cpu.p99}, size ${o.scale} % (least ${o.minScale}), ${o.calls.mid} calls, ${o.tris} M triangles`;
 
 /** What macOS notes down: how long every program has kept the graphics chip busy, in ms. The chip times above also hold the waiting. */
 const chip = () =>
@@ -769,6 +875,7 @@ async function story(p, id, only, sid) {
     __rec.tale = id;
     __game.on('mission:pass', (e) => e.id === id && (__rec.passed = performance.now()));
   }, id);
+  if (has('--names')) await p.evaluate(() => __rec.watch(__game));
   if (cdp) {
     await cdp.send('Profiler.enable');
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
@@ -792,10 +899,24 @@ async function story(p, id, only, sid) {
   const t0 = Date.now(),
     most = Math.min(SECS === 99 ? 600 : SECS, 900) * 1000;
   let end = false,
-    n = 0;
+    n = 0,
+    next = 9;
   while (!end && Date.now() - t0 < most) {
     await p.waitForTimeout(has('--look') ? 5000 : 1000);
     if (has('--look')) await p.screenshot({ path: file(`-${String(++n).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 60, scale: 'css' });
+    if (has('--cost') && ++n >= next) {
+      const c = await p.evaluate(costs);
+      next = n + (c ? 12 : 1);
+      if (c)
+        console.log(
+          `${c.step} at ${c.at}: ${r1(c.full)} ms a whole picture, ${c.calls} calls, ${r1(c.tris / 1e6)} M triangles, ${c.lamps} lamps. Saved ` +
+            Object.entries(c.out)
+              .filter(([, v]) => Math.abs(v) > 0.25)
+              .sort((a, b) => b[1] - a[1])
+              .map(([k, v]) => `${k} ${r1(v)}`)
+              .join(', '),
+        );
+    }
     end = await p.evaluate(
       ([id, only]) => {
         const r = __game.missions.run,
@@ -834,6 +955,22 @@ async function story(p, id, only, sid) {
     .filter(([, v]) => v > 0.5)
     .map(([k, v]) => `${k} ${Math.round(v)} %`)
     .join(', ');
+  /* what the chip really worked, waiting left out */ const work = (F) => {
+    let ms = 0,
+      count = 0,
+      from = 0;
+    for (const x of use) {
+      const inside = (q) => q.t - T >= from * 1000 && q.t - T < x.s * 1000,
+        l = F.filter(inside).length;
+      if (l) {
+        ms += (x.game * l) / got.f.filter(inside).length;
+        count += l;
+      }
+      from = x.s;
+    }
+    return r1(ms / Math.max(1, count));
+  };
+  o.busy = work(open);
   o.passed = got.passed;
   o.fails = got.fails;
   o.helped = got.tele.length;
@@ -847,6 +984,7 @@ async function story(p, id, only, sid) {
       ),
     ]),
   );
+  for (const [k, v] of Object.entries(o.steps)) v.busy = work(open.filter((x) => x.step === k));
   const dark = got.f.filter((x) => x.hid);
   o.dark = { longest: r1(Math.max(0, ...dark.map((x) => x.dt))), over50: dark.filter((x) => x.dt > 50).length };
   console.log(

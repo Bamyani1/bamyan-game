@@ -1,21 +1,21 @@
 /** The robot of the way under the bridge: waits for each "Now!", goes in, along the pillar and out again. */
-const WAY = [
-  [-256, -118],
-  [-262.5, -106, 'wait'],
-  [-269, -90.5],
-  [-267.6, -86],
-  [-265.5, -87.7],
-  [-262.9, -85.2],
-  [-259.6, -85.2, 'wait'],
-  [-256.5, -86.3, 'run'],
-  [-250.5, -90, 'run'],
-  [-242, -99, 'run'],
-  [-231, -105, 'run', 'wait'],
-  [-230, -113.4, 'run'],
-  [-221, -113.8, 'run'],
-  [-213, -112.5, 'run'],
-];
 export function under() {
+  const WAY = [
+    [-256, -118],
+    [-262.5, -106, 'wait'],
+    [-269, -90.5],
+    [-267.6, -86],
+    [-265.5, -87.7],
+    [-262.9, -85.2],
+    [-259.6, -85.2, 'wait'],
+    [-256.5, -86.3, 'run'],
+    [-250.5, -90, 'run'],
+    [-242, -99, 'run'],
+    [-231, -105, 'run', 'wait'],
+    [-230, -113.4, 'run'],
+    [-221, -113.8, 'run'],
+    [-213, -112.5, 'run'],
+  ];
   Object.assign((window.__ch2 ??= {}), {
     's01_night/river': ({ g, B, T, hold, walk, tap }) => {
       const P = g.player,
