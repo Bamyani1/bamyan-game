@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { G, RAPIER, groups } from '../core/physics';
+import { next } from '../core/next';
 import type { Game } from '../core/types';
+import { reach } from '../actors/grasp';
+import type { Hero } from '../actors/player';
 import { GUNS } from './guns';
 import { gunModel, plain, type Model } from './models';
 import type { GunId } from './types';
@@ -8,6 +11,7 @@ import type { GunId } from './types';
 const V = () => new THREE.Vector3(),
   a = V(),
   b = V(),
+  hold = V(),
   q = new THREE.Quaternion(),
   MOST = 12,
   OWN = 1 << 15;
@@ -107,7 +111,11 @@ export class Drops {
       label: [`Pick up: ${en}`, `گرفتن: ${fa}`],
       enabled: () => L.t > 0.6 && g.player.state === 'foot',
       run: () => {
-        if (this.take(id, L.rounds, L.eggs) !== false) this.gone(L);
+        const touch = () => {
+          if (this.list.includes(L) && this.take(id, L.rounds, L.eggs) !== false) this.gone(L);
+        };
+        if (next.on) void reach(g.player as unknown as Hero, { how: 'take', at: () => hold.copy(o.position).setY(o.position.y + 0.03), touch });
+        else touch();
       },
     });
     while (this.list.length > MOST) this.gone(this.list[0]);
