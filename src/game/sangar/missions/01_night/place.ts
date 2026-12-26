@@ -39,7 +39,7 @@ export const ROUNDS: P2[][] = [
   ],
 ];
 /** Before the burning house, where the roof beam came down on Kaka Qurban: his head to the road. */
-export const KAKA_AT = { x: -126.6, z: -156.4, yaw: -0.19 },
+export const KAKA_AT = { x: -125.9, z: -155.4, yaw: -0.98 },
   LANE = { x: -53, z: -187.5, yaw: 0.4 };
 /** From the bank through the gap to the road, along it, past the burning cart, to him. */
 export const ALONG = [GAP, ROADSIDE, { x: -168, z: -121 }, { x: -138, z: -143.5 }, KAKA_AT];
@@ -137,30 +137,8 @@ export const UPHILL: Runner[] = [
     at: 1.4,
     name: 'A neighbour',
   },
-  {
-    model: 'man_c',
-    look: 1,
-    from: [-604, -490],
-    way: [
-      [-617, -512],
-      [-620, -562],
-      [-638, -602],
-    ],
-    at: 5,
-  },
-  {
-    model: 'woman_b',
-    look: 1,
-    from: [-602, -487],
-    way: [
-      [-615, -509],
-      [-618, -560],
-      [-636, -602],
-    ],
-    at: 5.7,
-  },
 ];
-/** The bazaar empties towards the fields in the west. */
+/** The last ones in the bazaar flee towards the fields in the west; everybody else is hidden or gone. */
 export const STREET: Runner[] = [
   {
     model: 'man_a',
@@ -184,17 +162,6 @@ export const STREET: Runner[] = [
     at: 0.6,
   },
   {
-    model: 'man_c',
-    look: 3,
-    from: [-128, -144],
-    way: [
-      [-150, -130],
-      [-184, -106],
-      [-214, -84],
-    ],
-    at: 1.5,
-  },
-  {
     model: 'elder_man',
     look: 1,
     from: [-165, -128],
@@ -215,28 +182,6 @@ export const STREET: Runner[] = [
       [-216, -83],
     ],
     at: 5,
-  },
-  {
-    model: 'man_b',
-    look: 2,
-    from: [-116, -152],
-    way: [
-      [-146, -133],
-      [-180, -109],
-      [-214, -85],
-    ],
-    at: 5.5,
-  },
-  {
-    model: 'man_a',
-    look: 5,
-    from: [-141, -140],
-    way: [
-      [-162, -124],
-      [-192, -103],
-      [-222, -78],
-    ],
-    at: 8,
   },
 ];
 /** The carpet shop, whose door he comes out of with what is not his; where he hears the shout; and away. The man who shouts stands before his own burning shop. */
@@ -277,27 +222,5 @@ export const STREET2: Runner[] = [
       [-198, -98],
     ],
     at: 0.7,
-  },
-  {
-    model: 'man_a',
-    look: 3,
-    from: [-92, -170],
-    way: [
-      [-112, -156],
-      [-152, -128],
-      [-202, -94],
-    ],
-    at: 2,
-  },
-  {
-    model: 'woman_a',
-    look: 4,
-    from: [-70, -186],
-    way: [
-      [-104, -164],
-      [-146, -135],
-      [-196, -100],
-    ],
-    at: 3.4,
   },
 ];
