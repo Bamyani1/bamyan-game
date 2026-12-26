@@ -105,8 +105,8 @@ const WATER = 0.25,
   ];
 /** Short, short, long: the lamp on the roof tonight, and the one at Jawad's belt. 0 or 1 after so many seconds. */
 export const signal = (t: number) => ((t > 0 && t < 0.22) || (t > 0.5 && t < 0.72) || (t > 1 && t < 1.9) ? 1 : 0);
-/** The roof from which somebody signals, beside the west bridge. */
-const ROOF = { x: -267, z: -147, y: 20.4 };
+/** The roof from which somebody signals: the highest one before the trees, so that it is seen from the yard. */
+const ROOF = { x: -403, z: -288, y: 21.8 };
 /** The quarters of the valley, from the furthest to the nearest: middle, half the width and depth, how many lamps. */
 const QUARTERS: [number, number, number, number, number][] = [
   [140, -205, 120, 55, 50],
@@ -204,15 +204,15 @@ export class Valley {
         l.flash(s.p, 0.35 + d * 0.0013, TONES.lamp, s.k * this.k);
         l.flash(s.p, 1.4 + d * 0.007, TONES.lamp, 0.12 * s.k * this.k);
       }
-      const on = signal(this.lampT);
+      const on = Math.max(signal(this.lampT), signal(this.lampT - 3));
       if (on) {
         const d = flat(ROOF, c),
           p = V(ROOF.x, ROOF.y, ROOF.z);
-        l.flash(p, 0.6 + d * 0.0042, TONES.fire, 1.5 * this.k);
-        l.flash(p, 2 + d * 0.016, TONES.lamp, 0.4 * this.k);
+        l.flash(p, 0.6 + d * 0.0034, TONES.fire, 1.5 * this.k);
+        l.flash(p, 2 + d * 0.014, TONES.lamp, 0.4 * this.k);
       }
       /* two flashes of the headlights */ const a = this.lampT - 2.4,
-        wink = a > 0 && (a < 0.25 || (a > 0.5 && a < 0.8)) ? 3.2 : 1;
+        wink = a > 0 && (a < 0.3 || (a > 0.6 && a < 0.95)) ? 5 : 1;
       if (this.come >= 0)
         for (let i = 0; i < 14; i++) {
           const q = this.road[Math.floor((this.come - i * 21) / 2)];
@@ -224,9 +224,9 @@ export class Valley {
           for (const w of [-1, 1]) {
             const u = V(q[0] + Math.cos(q[2]) * w, y, q[1] - Math.sin(q[2]) * w);
             l.cone(u, q[2], 0.03, 18, 0.2, TONES.beam, 0.12 * this.k);
-            l.flash(u, (0.3 + d * 0.0019) * (i ? 1 : Math.sqrt(wink)), TONES.beam, 1.6 * this.k * (i ? 1 : wink));
+            l.flash(u, (0.3 + d * 0.0019) * (i > 1 ? 1 : Math.sqrt(wink)), TONES.beam, 1.6 * this.k * (i > 1 ? 1 : wink));
           }
-          l.flash(p, 1.5 + d * 0.008 * (i ? 1 : Math.sqrt(wink)), TONES.beam, 0.16 * this.k * (i ? 1 : wink));
+          l.flash(p, 1.5 + d * 0.008 * (i > 1 ? 1 : Math.sqrt(wink)), TONES.beam, 0.16 * this.k * (i > 1 ? 1 : wink));
         }
     }
     l.end();

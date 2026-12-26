@@ -126,7 +126,7 @@ export const wake: Step = {
     P.camera.pitch = -0.12;
     let said = false,
       since = 0;
-    const son = new Son(m, () => said, CAVES);
+    const son = new Son(m, CAVES);
     head(m, GOAL.down, [GATEWAY, CORNER, EDGE, GLADE, ...TO_WEST, WEST, ...TO_NOOK], LABEL.road);
     n.folk.start(UPHILL);
     m.teach('map', TEACH.map, { done: () => g.input.pressed('KeyM') || g.time > (since ||= g.time) + 12 });
@@ -159,15 +159,13 @@ export const wake: Step = {
       await m.wait(0.5);
       call.down();
       said = true;
+      son.come(m.data.way);
     })().catch(() => {});
     /* anywhere at the lower edge of the plain: nothing in the picture tells him one point of it */ await m.until(
       () => near(m, RIDGE, 18) || P.position.x + P.position.z > RIDGE.x + RIDGE.z,
     );
     await m.until(() => said);
-    /* he met him somewhere else, or not at all */ if (!son.said) {
-      son.said = true;
-      if (near(m, son.at, 40)) chat(m, CAVES);
-    }
+    await m.until(() => son.met);
     await m.wait(0.6);
     valley.clear();
   },
@@ -385,7 +383,8 @@ export const river: Step = {
       run: () => {
         sent = true;
         n.barked = false;
-        chat(m, BRIDGE.go);
+        g.ui.hush();
+        m.warn([BRIDGE.go[0], BRIDGE.go[1], '']);
         goal(m, GOAL.wait);
         void (async () => {
           /* his hands round his head, for a moment */ if (!near(m, D.position, 3)) D.place(P.position.x - 1, P.position.z - 0.6);

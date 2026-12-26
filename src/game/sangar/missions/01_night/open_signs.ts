@@ -5,11 +5,12 @@ import type { V3 } from '../../../../core/types';
 import { lamp } from '../../../kit';
 import type { Run } from '../../../run';
 import { Glow, TONES } from '../../glow';
+import { SOLID } from '../../../../core/physics';
 import { flat, V } from '../../noise';
 import type { Line } from '../../words';
 import { chat, near, on, soon } from './night';
 import { GLADE, signal } from './open_place';
-import { CORNER, EDGE } from './place';
+import { EDGE } from './place';
 
 /** The same song in the houses of the neighbours; it breaks off everywhere at once, and what comes after it comes out of every window. */
 export class Neighbours {
@@ -39,21 +40,23 @@ const HOUSES = [
   [-586, -598],
 ];
 
-const WALK = [GLADE, { x: -596, z: -478 }, EDGE, { x: -624, z: -545 }, { x: -624, z: -574 }, { x: -640, z: -596 }, { x: -668, z: -650 }];
-/** An old neighbour comes up from the valley with his mother on his back. He stops before Arman until the call is over and he has said what he has to say. */
+/** Where he goes when he has said it: past Arman, up to the yard and on to the cliff. */
+const UP = [EDGE, { x: -624, z: -545 }, { x: -624, z: -574 }, { x: -640, z: -596 }, { x: -668, z: -650 }];
+/** An old neighbour comes up from the valley with his mother on his back, straight towards Arman, and says what he has to say. */
 export class Son {
   private he: Person;
   private she: Person;
-  private to = 1;
-  private busy = false;
+  private to = 0;
+  private walks = 0;
+  private t = 0;
+  said = false;
+  private here = false;
   constructor(
     private m: Run,
-    private free: () => boolean,
     private line: Line,
   ) {
     const p = on(m, GLADE),
-      yaw = Math.atan2(WALK[1].x - p.x, WALK[1].z - p.z),
-      at = { x: p.x, z: p.z, y: p.y, yaw };
+      at = { x: p.x, z: p.z, y: p.y, yaw: 0 };
     this.he = m.person('son', 'elder_man', line[0], at, { look: 3 }) as unknown as Person;
     this.she = m.person('mother', 'woman_c', '', at, { look: 87 }) as unknown as Person;
     void this.she.play('sit_chair', { loop: true });
@@ -68,12 +71,8 @@ export class Son {
     };
     this.she.act = clings;
     this.he.act = carries;
-    m.each(() => this.update(), true);
+    m.each((dt) => this.update(dt), true);
     m.after(() => this.clear());
-  }
-  said = false;
-  get at() {
-    return this.he.position;
   }
   clear() {
     for (const q of [this.she, this.he]) {
@@ -83,35 +82,56 @@ export class Son {
       this.m.people.delete(q.id);
     }
   }
-  private update() {
+  /** From behind a house on his way if there is one, else far enough off in the dark. */
+  come(way: { x: number; z: number }[]) {
+    const { m } = this,
+      g = m.g,
+      P = g.player.position,
+      eye = g.camera.position,
+      dots: { x: number; z: number }[] = [],
+      from = way.reduce((b, w, i) => (flat(w, P) < flat(way[b], P) ? i : b), 0);
+    let a: { x: number; z: number } = P;
+    for (const w of way.slice(from + 1)) {
+      const d = flat(a, w);
+      for (let k = 0; k < d; k += 3) dots.push({ x: a.x + ((w.x - a.x) * k) / d, z: a.z + ((w.z - a.z) * k) / d });
+      a = w;
+    }
+    const far = dots.filter((q) => flat(q, P) > 26 && flat(q, P) < 52),
+      hidden = far.find((q) => {
+        const u = on(m, q, 1.4).sub(eye),
+          l = u.length();
+        return !!g.physics.raycast(eye, u.divideScalar(l), l - 0.5, SOLID);
+      }),
+      p = on(m, hidden ?? far.at(-1) ?? GLADE);
+    this.he.stands(p, Math.atan2(P.x - p.x, P.z - p.z));
+    this.here = true;
+    this.t = m.g.time;
+  }
+  /** He has met him, or will not. */
+  get met() {
+    return this.said || (this.here && this.m.g.time > this.t + 12);
+  }
+  private update(dt: number) {
     const { he, m } = this,
       P = m.g.player.position;
-    if (he.gone) return;
-    if (!this.said && near(m, he.position, 9)) {
-      if (this.busy) {
-        this.busy = false;
-        void he.walkTo(he.position.x, he.position.z);
-      }
-      he.faceTo(P.clone());
-      if (this.free()) {
+    if (he.gone || !this.here) return;
+    if (!this.said) {
+      if (near(m, he.position, 9)) {
         this.said = true;
-        chat(m, this.line);
         he.look = P;
+        chat(m, this.line);
+      } else if ((this.walks -= dt) <= 0) {
+        this.walks = 0.8;
+        void he.walkTo(P.x, P.z, { stop: 2 });
       }
       return;
     }
-    if (this.busy) return;
-    const w = WALK[this.to];
-    if (!w) {
-      if (flat(he.position, P) > 60) this.clear();
-      return;
-    }
-    he.faceTo(null);
-    this.busy = true;
-    void he.walkTo(w.x, w.z, { stop: 1 }).then(() => {
-      if (this.busy) this.busy = false;
-      if (flat(he.position, w) < 2.5) this.to++;
-    });
+    const w = UP[this.to];
+    if (!w || flat(he.position, P) > 70) return this.clear();
+    if ((this.walks -= dt) > 0) return;
+    this.walks = 1.5;
+    if (flat(he.position, w) < 3) this.to++;
+    else void he.walkTo(w.x, w.z, { stop: 1 });
   }
 }
 const BACK = { behind: 0.27, up: 0.52 },
