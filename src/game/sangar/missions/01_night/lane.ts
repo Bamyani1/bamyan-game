@@ -3,12 +3,15 @@ import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import { rank } from '../../../../actors/people';
 import { combat } from '../../../../combat';
+import { places } from '../../../../combat/calls';
+import { bark } from '../../../../ui/bark';
 import type { Run, Step } from '../../../run';
 import { Glow } from '../../glow';
 import { Man, Squad } from '../../guards';
 import type { Light } from '../../lights';
 import { flat, Noise } from '../../noise';
 import { LANE, MEN } from './place';
+import { ready as readyDoor } from './door_cast';
 import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
 import { hardy } from './lane_fists';
@@ -30,7 +33,7 @@ export function ready(m: Run): Lane {
   const n = night(m),
     g = m.g,
     noise = new Noise(g),
-    squad = new Squad(m, noise, { sight: m.tries > 1 ? SIGHT_AGAIN : SIGHT, flank: false, back: false, giveUp: false, most: 1, hunt: 40 }),
+    squad = new Squad(m, noise, { sight: m.tries > 1 ? SIGHT_AGAIN : SIGHT, flank: false, back: false, giveUp: false, most: 1, hunt: 40, miss: hard(m).miss }),
     lamp = n.lights.add(LAMP),
     l: Lane = { men: squad.men, squad, noise, lamp };
   m.after(() => noise.clear());
@@ -38,7 +41,17 @@ export function ready(m: Run): Lane {
   /* the goal already names it */ g.ui.unmark(LAMP.id);
   MEN.forEach((q, i) => {
     const { model, look } = rank('soldier', i),
-      k = new Man(squad, model as Look, look, [q]);
+      k = new Man(
+        squad,
+        model as Look,
+        look,
+        i
+          ? [q]
+          : [
+              { ...q, wait: hard(m).back },
+              { ...q, ...LOOKS },
+            ],
+      );
     /* near the engineer nobody shoots */ k.s.fire = 'hold';
     k.s.rest(true);
     squad.men.push(k);
@@ -50,10 +63,20 @@ export function ready(m: Run): Lane {
   m.data.lamp = lamp;
   return l;
 }
-/** Seconds between two times that one of them is sent at him, and until the second one follows the first. */
+/** What makes the lane hard, and what it is for somebody who has lost here twice. */
+const HARD = {
+    /** seconds until the second one follows the first */ second: 1.5,
+    /** so long he stands against both */ pair: 7,
+    /** Gorgak helps below this share of his health: against both, against the last one */ two: 0.4,
+    one: 0.3,
+    /** the one at the corner turns his back for so long, then looks into the lane */ back: 8,
+    /** seconds until one misses the other */ miss: 5,
+  },
+  EASY = { second: 3.5, pair: 5, two: 0.5, one: 0.35, back: 10, miss: 0 },
+  LOOKS = { yaw: -2.6, wait: 3 },
+  hard = (m: Run) => (m.tries > 1 ? EASY : HARD);
+/** Seconds between two times that one of them is sent at him. */
 const AGAIN = 1,
-  SECOND = 3.5,
-  /** so long he stands against both */ PAIR = 5,
   /** the lane without the lamp, and beside its light */ DARK = 0.12,
   DIM = 0.35;
 async function fight(m: Run, l: Lane) {
@@ -62,6 +85,7 @@ async function fight(m: Run, l: Lane) {
     g = m.g,
     P = g.player as unknown as Hero,
     W = combat(g),
+    H = hard(m),
     glow = new Glow(g);
   g.scene.add(glow.mesh);
   g.engine.adopt(glow.mesh);
@@ -83,6 +107,9 @@ async function fight(m: Run, l: Lane) {
     struck = true;
     g.audio.music('chase');
   };
+  const shout = (t: string, k = S.alive[0]) => k && bark(g, k.n as Person, t);
+  /* so that they can name it */ places([{ at: [LAMP.x, LAMP.z], r: 6, name: 'truck' }]);
+  m.after(() => places([]), true);
   /** They know that he is there. */
   const found = () => {
     if (known >= 0) return;
@@ -98,7 +125,8 @@ async function fight(m: Run, l: Lane) {
   n.lights.onCut = () => {
     if (known >= 0) return;
     g.ui.hush();
-    chat(m, MEN_SAY.dark, MEN_SAY.look);
+    shout(MEN_SAY.dark);
+    chat(m, MEN_SAY.look);
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
@@ -140,7 +168,7 @@ async function fight(m: Run, l: Lane) {
     W.onNoise((_, _loud, by) => {
       if (by !== W.me || heard || known >= 0 || lamp.cut) return;
       heard = true;
-      chat(m, MEN_SAY.shot);
+      shout(MEN_SAY.shot);
     }),
     true,
   );
@@ -171,6 +199,7 @@ async function fight(m: Run, l: Lane) {
     if (!holds && !held) crept = P.crouching;
     if (holds !== held) {
       held = holds;
+      /* a hand on his mouth */ if (holds) g.ui.hush();
       /* he goes on as low as he came */ if (!holds && !S.angry && P.state === 'foot') P.crouching = crept;
       for (const k of S.alive) if (!k.n.caught && !k.head?.awake) k.s.rest(holds);
     }
@@ -181,23 +210,23 @@ async function fight(m: Run, l: Lane) {
     up.forEach((k, i) => {
       const h = k.head;
       if (!h?.awake || h.squad.phase !== 'fight' || h.nerve < 0.45 || g.time - h.squad.shotT < 2.2) return;
-      if ((i && (known < 0 || g.time - known < SECOND)) || g.time - (sent.get(k) ?? -9) < AGAIN) return;
+      if ((i && (known < 0 || g.time - known < H.second)) || g.time - (sent.get(k) ?? -9) < AGAIN) return;
       sent.set(k, g.time);
       h.take('press');
     });
     /* for a moment he has both on him, then Gorgak takes the second one; the last one only when it goes badly */ if (!dog && known >= 0) {
       const k = up[up.length - 1],
-        weak = P.health < P.maxHealth * (up.length > 1 ? 0.5 : 0.35);
+        weak = P.health < P.maxHealth * (up.length > 1 ? H.two : H.one);
       both = up.length > 1 && flat(k.pos, P.position) < 3 ? both + dt : 0;
-      if (k && (weak || both > PAIR) && flat(k.pos, P.position) < 12) {
+      if (k && (weak || both > H.pair) && flat(k.pos, P.position) < 12) {
         dog = k;
         void n.dog.seize(k.n).then(() => n.dog.heel());
-        chat(m, MEN_SAY.dog);
+        shout(MEN_SAY.dog, k);
       }
     }
     glow.begin();
     if (known < 0) noise.draw(glow);
-    S.draw(glow);
+    /* a man in his grip has let go of his torch */ for (const k of S.men) if (!k.n.caught) k.draw(glow);
     glow.end();
   });
   await m.until(() => !S.alive.length);
@@ -236,8 +265,9 @@ export const gate: Step = {
     arm(m);
   },
   enter: async (m) => {
-    const n = await begin(m),
-      g = m.g,
+    const n = await begin(m);
+    /* they stand behind the closed door from now on */ readyDoor(m);
+    const g = m.g,
       P = g.player,
       l = ready(m),
       calm = () => !l.squad.angry,

@@ -7,7 +7,7 @@ import { as } from '../../../../actors/cast';
 import { gunModel } from '../../../../combat/models';
 import type { Run } from '../../../run';
 import { clamp, ease, Hands } from '../../../life/hands';
-import { mats, mesh, once, std } from '../../../life/things';
+import { canvasTex, mats, mesh, once, std } from '../../../life/things';
 import { V } from '../../noise';
 import { K } from '../../words';
 import { on } from './night';
@@ -24,7 +24,26 @@ const LONG = 3.6,
   CRAWL = 0.62,
   /** seconds from his belly up to sitting */ SIT = 1.2;
 const burnt = once(() => std(0x17120f, 1)),
-  rag = once(() => std(0x8b8375, 1, { side: THREE.DoubleSide }));
+  /** an old shawl, dark, with two pale stripes along each edge */ rag = once(() =>
+    std(0xffffff, 1, {
+      side: THREE.DoubleSide,
+      map: canvasTex(128, 256, (x) => {
+        x.fillStyle = '#37393d';
+        x.fillRect(0, 0, 128, 256);
+        for (let i = 0; i < 256; i += 2) {
+          x.fillStyle = i % 4 ? 'rgba(255,245,225,0.05)' : 'rgba(0,0,0,0.12)';
+          x.fillRect(0, i, 128, 1);
+        }
+        x.fillStyle = '#9c8b6c';
+        for (const [at, w] of [
+          [8, 5],
+          [18, 2],
+        ])
+          for (const q of [at, 128 - at - w]) x.fillRect(q, 0, w, 256);
+        for (const q of [10, 20, 234, 244]) x.fillRect(0, q, 128, 3);
+      }),
+    }),
+  );
 /** A squared roof beam, its far end burnt, and what came down with it. Origin at the end on the step, the beam along +x. */
 function timber() {
   const o = new THREE.Group(),
@@ -98,23 +117,30 @@ class Cloth {
       for (let i = 0; i <= NU; i++, n++) {
         const u = (i / NU) * 2 - 1,
           v = j / NV,
-          z = -0.36 + v * 1.21,
+          z = -0.42 + v * 1.3,
+          /* the butt hangs lower than the barrel */ thick = 1 - clamp((z + 0.35) / 0.5),
+          mid = 0.05 - 0.11 * thick,
+          half = 0.064 + 0.044 * thick,
           fold = Math.sin(v * 23 + u * 5) * 0.5 + Math.sin(v * 9 - u * 11) * 0.5,
           a = u * Math.PI * 1.12,
-          tight = (1 - 0.45 * v) * (1 + 0.12 * fold);
-        p0.set(Math.sin(a) * 0.042 * tight, -0.012 - Math.cos(a) * 0.082 * tight, z)
+          tight = 1 + 0.1 * fold;
+        p0.set(Math.sin(a) * 0.042 * tight, mid - Math.cos(a) * half * tight, z)
           .applyQuaternion(gun.quaternion)
           .add(gun.position);
         const s = Math.abs(u) * 0.3,
           out = Math.min(s, 0.08) + fold * 0.012,
           k = ease(open * 1.7 - (1 - v) * 0.7);
-        p1.set(0, -0.062, z)
+        p1.set(0, mid - half, z)
           .applyQuaternion(gun.quaternion)
           .add(gun.position)
           .addScaledVector(flat, Math.sign(u) * out);
         p1.y -= Math.max(0, s - 0.08) + 0.02 * Math.abs(fold);
         p0.lerp(p1, k);
-        p1.set(-0.12 + (v - 0.5) * 0.85 + u * 0.07 + fold * 0.03, 0.018 + 0.03 * Math.abs(fold), 0.68 + u * 0.21 + fold * 0.03 * v);
+        /* dropped, not spread out */ p1.set(
+          -0.14 + (v - 0.5) * 0.55 + u * 0.09 + Math.sin(v * 15 + u * 2) * 0.035,
+          0.014 + 0.085 * (1 - 0.7 * u * u) * (0.5 + 0.5 * Math.sin(v * 21 + u * 4)) * (1 - 0.6 * Math.abs(v * 2 - 1)) + 0.012 * Math.abs(fold),
+          0.6 + u * 0.17 + Math.sin(v * 11) * 0.05,
+        );
         p0.lerp(p1, ease(fall * 1.5 - Math.abs(u) * 0.3 - v * 0.2));
         p.setXYZ(n, p0.x, p0.y, p0.z);
       }
@@ -196,6 +222,8 @@ export class Kaka {
     const p = this.h.position;
     return V(p.x, p.y + 0.5, p.z);
   }
+  /** The middle of the rifle, where a hand takes it. */
+  held = () => (this.gun ? this.gun.localToWorld(V(0, 0, 0.12)) : this.spot);
   /** Jan takes the free end; he can look round meanwhile and walks on when it is done. */
   async lift() {
     const m = this.m,
@@ -244,6 +272,35 @@ export class Kaka {
     } finally {
       off();
     }
+    this.face();
+  }
+  /** Jan turns to the old man, and the view with him; a step or the mouse ends it at once. */
+  private face() {
+    const g = this.m.g,
+      P = g.player as unknown as Hero,
+      c = P.camera,
+      wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x)),
+      s = Math.sin(KAKA_AT.yaw),
+      z = Math.cos(KAKA_AT.yaw),
+      /* where the old man will sit */ to = { x: KAKA_AT.x + s * CLEAR, z: KAKA_AT.z + z * CLEAR },
+      yaw = Math.atan2(to.x - P.position.x, to.z - P.position.z),
+      guide = { x: P.position.x, z: P.position.z, yaw, hand: null, side: 0 };
+    let t = 0,
+      over = false;
+    const end = () => {
+      over = true;
+      if (P.guide === guide) P.guide = null;
+    };
+    this.m.after(end, true);
+    this.m.each((dt) => {
+      if (over) return;
+      const I = g.input;
+      if ((t += dt) > 1.6 || Math.hypot(I.move.x, I.move.y) > 0.3 || Math.abs(I.mouse.dx) + Math.abs(I.mouse.dy) > 6) return end();
+      P.guide = guide;
+      const k = 1 - Math.exp(-3.2 * Math.min(1, t * 2) * dt);
+      /* he sits at the side of the picture, not behind Jan */ c.yaw += wrap(yaw + 0.4 - c.yaw) * k;
+      c.pitch += (-0.24 - c.pitch) * k;
+    });
   }
   private update(dt: number) {
     /* the beam */ const b = this.beam;
@@ -274,9 +331,10 @@ export class Kaka {
   /** Seconds until the rifle lies open in his hands. */ private static readonly TIMES = { reach: SIT + 0.5, out: SIT + 1.5, open: SIT + 2.9 };
   /** The rifle has gone over to Jan. */
   give() {
+    const o = this.gun;
     this.stage = 'empty';
-    this.gun?.removeFromParent();
     this.gun = null;
+    return o;
   }
   /** He gets up, leaves the cloth where it lies, and walks. */
   async leave(way: readonly (readonly [number, number])[]) {
@@ -333,10 +391,10 @@ export class Kaka {
       fall = clamp((t - T.open + 0.25) / 0.7),
       gives = ease((t - T.open - 0.2) / 0.7);
     r.local('Spine2', p2);
-    /* out from under the coat, over his knees, up to Jan */ p0.set(-0.27, 0.2, 0.02);
+    /* out from under the coat, over his knees, up to Jan */ p0.set(-0.3, 0.4, 0.04);
     p1.set(-0.24, p2.y - 0.2, p2.z + 0.33);
     p0.lerp(p1, out);
-    p0.y += Math.sin(out * Math.PI) * 0.07;
+    p0.y += Math.sin(out * Math.PI) * 0.12;
     p1.set(-0.22, p2.y + 0.02, p2.z + 0.46);
     p0.lerp(p1, gives);
     qa.copy(COAT).slerp(qb.copy(KNEES), out);

@@ -1,33 +1,39 @@
+import { jobs as river } from './bot_river.mjs';
 /** The robot of the first night: gives the bread, runs home to river, lies low when headlights come, sends the wolf, frees the old man, creeps up at the gate, and lets Latif out. */
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), night = (B) => B.run()?.data?.s01;
   const low = ({ g, tap }, on) => { if (g.player.crouching !== on) tap('KeyC', 0.7); };
+  /* the mark stands at the end of a way: he goes from point to point, as the map shows it */ const next = (B, g) => { const q = B.goal(), r = B.run(), W = r?.data?.way, p = g.player.position; if (!q || !W || flat(W.at(-1), q) > 1) return q; const L = r.data.led?.of === W ? r.data.led : (r.data.led = { of: W, i: W.reduce((b, w, i) => (flat(w, p) < flat(W[b], p) ? i : b), 0) }); while (L.i < W.length - 1 && flat(W[L.i], p) < 4) L.i++; return { x: W[L.i].x, y: g.world.floorAt(W[L.i].x, W[L.i].z), z: W[L.i].z }; };
   const label = (g) => g.interact.current?.label ?? '';
   Object.assign((window.__ch2 ??= {}), {
-    's01_night/wake': (t) => { const q = t.B.goal(); if (/^Give/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } if (!q) return t.hold(); t.walk(q, 'wake' + Math.round(q.x)); },
+    's01_night/wake': (t) => { const q = next(t.B, t.g); if (/^Give/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } if (!q) return t.hold(); t.walk(q, 'wake' + Math.round(q.x)); },
     's01_night/road': (t) => {
-      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = B.goal(); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/trucks pass/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
+      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = next(B, g); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/Hide behind/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
     },
     's01_night/river': (t) => {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
     },
-    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^(Lift|Take the rifle)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
+    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = next(B, g); const w = B.run().data; if (/^(Lift|Take)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 1.5; return; } if (g.time < (w.hand ?? 0)) return hold(); /* a step breaks the reach off */ if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
     /* window.__lane: how he goes about it. Without it the lamp first, then a man each with the bullets left and his fists; 'fists' shoots into the sky; 'round' goes behind the guest house and never shoots */
     's01_night/gate': (t) => {
       const { g, B, T, hold, walk, tap } = t, L = B.run().data.lane, how = window.__lane ?? 'lamp', M = g.input.mouse, P = g.player, p = P.position, c = P.camera; if (!L) return hold();
-      const W = (L.bot ??= { t: g.time, way: 0, hit: 0, shot: 0, ways: [[-65, -182.5], [-72, -174.5], [-69, -166.5], [-64.5, -158.5], [-56.5, -157], [-48.5, -161.5]] }), men = L.men.filter((k) => !k.down).sort((a, b) => flat(a.pos, p) - flat(b.pos, p)), r = B.run().data.rifle, m = men[0]; if (!m) return hold();
+      const W = (L.bot ??= { t: g.time, way: 0, hit: 0, shot: 0, ways: [[-65, -182.5], [-72, -174.5], [-69, -166.5], [-64.5, -158.5], [-56.5, -157], [-52, -159]] }), men = L.men.filter((k) => !k.down).sort((a, b) => flat(a.pos, p) - flat(b.pos, p)), r = B.run().data.rifle, m = men[0]; if (!m) return hold();
       if (!W.sees) { W.sees = true; g.on('npc:swing', () => { if (Math.random() < 0.5) W.guard = g.time + 0.45; }); }
       const aware = L.squad.angry, left = r?.out ? 3 - r.shots : 0, d = flat(m.pos, p), shoot = (x, y, z, wait) => { const e = g.camera.position, dx = x - e.x, dy = y - e.y, dz = z - e.z, n = Math.hypot(dx, dz); if (!W.aim || g.time - W.last > 0.5) { W.aim = g.time; W.slow = 1 + Math.random() * 0.9; W.off = [0, 0].map(() => (Math.random() + Math.random() + Math.random() - 1.5) * 0.014); /* a hand that shakes: 0.4° */ } W.last = g.time; hold(); c.yaw = Math.atan2(dx, dz) + W.off[0]; c.pitch = Math.atan2(dy, n) + W.off[1]; M.right = true; if (r.ready && r.guns?.k > 0.95 && g.time - W.aim > wait * W.slow) { M.leftHit = true; W.aim = 0; W.shot++; } };
+      /* he binds himself when nobody is near him */ const care = B.run().data.s01.mend; if (care?.count && (P.health < 60 || care.k) && (!aware || d > 5) && !men.some((k) => k.n.caught)) { M.right = false; return hold('KeyH'); }
       if (/^Knock/.test(label(g)) && how !== 'bullets') { hold(); M.right = false; tap('KeyE', 0.6); return; }
       if (how === 'fists' && left > 0) return shoot(p.x + Math.sin(-0.4) * 20, p.y + 30, p.z + Math.cos(-0.4) * 20, 0.3);
-      if (how !== 'round' && how !== 'fists' && left > 0 && !L.lamp.cut) { low(t, true); return shoot(L.lamp.lens.x, L.lamp.lens.y, L.lamp.lens.z, 1.4); }
+      if (how !== 'round' && how !== 'fists' && left > 0 && !L.lamp.cut) { low(t, true); if (how === 'lamp' && !aware && g.time - W.t < 9) return hold(); /* he hears them out */ return shoot(L.lamp.lens.x, L.lamp.lens.y, L.lamp.lens.z, 1.4); }
       if (left > 0 && how !== 'round' && (aware || how === 'bullets') && d > 2.2 && d < 26) { const q = m.s.chest(g.camera.position.clone()), e = g.camera.position, v = q.clone().sub(e), n = v.length(), wall = g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); if (!wall) { low(t, false); return shoot(q.x, q.y, q.z, 1); } }
       M.right = false;
       if (aware) { low(t, false); if (d > 7) return hold(); c.yaw = Math.atan2(m.pos.x - p.x, m.pos.z - p.z); const slow = window.__clumsy; if (g.time < (W.guard ?? 0) && !slow) return hold('KeyQ'); /* he sees about every second kick coming */ hold(d > 1.35 ? 'KeyW' : ''); if (d < 1.9 && T() - W.hit > (slow ? 0.95 : 0.42)) { W.hit = T(); if (Math.random() < 0.3) M.rightHit = true; else M.leftHit = true; } return; }
       if (how === 'round' && W.way < W.ways.length) { const [x, z] = W.ways[W.way], far = Math.hypot(x - p.x, z - p.z); if (far < 1.2) W.way++; low(t, W.way > 2); walk({ x, y: p.y, z }, 'round' + W.way, W.way < 3, 0.5); return; }
+      /* only while the man at the corner turns his back */ const c0 = L.men[0]; if (how === 'round' && !W.gone && !c0.down) { if (c0.i !== 0 || c0.rest < 5.5) { low(t, true); return hold(); } W.gone = true; }
       low(t, true); const y = m.n.yaw; walk({ x: m.pos.x - Math.sin(y) * 0.9, y: m.pos.y, z: m.pos.z - Math.cos(y) * 0.9 }, 'man', false, 0.4);
     },
-    's01_night/taken': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^(Pick up the glasses|Look under|Unlock)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); walk(q, 'taken' + Math.round(q.x * 3), false, 1); },
+    's01_night/taken': (t) => { const { g, B, hold, walk } = t, q = B.goal(); const p = g.player.position, c = g.player.camera, front = { x: -41.2, y: p.y, z: -156.6 }; if (!q) return hold(); low(t, false); if (flat(front, p) > 1.2) return walk(front, 'taken', false, 1); hold(); c.yaw = Math.atan2(q.x - p.x, q.z - p.z); },
+    's01_night/store': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(), w = B.run().data; if (g.time < (w.hand ?? 0)) return hold(); if (w.low) tap('KeyC', 2); if (/^(Pick up the glasses|Feel under|Open the door)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 2.4; return; } if (!q) return hold(); walk(q, 'store' + Math.round(q.x * 3), false, 1); },
+    's01_night/fire': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^Sit down/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
   });
 }
 export const limit = 600, half = 'bazaar', why = /doctor|help|Jan/;
@@ -46,6 +52,7 @@ const lane = (how, least = 0.8) => async (t) => {
   const won = got.filter((o) => o.won), mid = (k) => won.map((o) => o[k]).sort((a, b) => a - b)[won.length >> 1]; t.ok(`${how}: won ${won.length} of ${N}`, won.length >= N * least, `middle ${mid('secs')} s, health ${mid('health')}`); t.ok('on his own feet', !got.some((o) => o.tele)); if (how === 'round') t.ok('no shot', !got.some((o) => o.shots));
 };
 export const jobs = {
+  ...river,
   'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'),
   'menu-s01_night': async (t) => {
     const next = () => t.ev(async () => { const { next: n } = await import('/src/core/next.ts'); return { on: n.on, test: n.test }; });

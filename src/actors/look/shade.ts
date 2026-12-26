@@ -110,7 +110,7 @@ function detailMap() {
 const PHYS = THREE.ShaderChunk.lights_physical_pars_fragment
   .replace(
     'vec3 irradiance = dotNL * directLight.color;',
-    'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * mix( smoothstep( -0.04, 0.26, dot( pGeo, directLight.direction ) ), 1.0, max( pSkin, pEyeK ) ) * directLight.color; /* no bright flecks on folds of cloth that the sun only just touches */ float pLV = dot( directLight.direction, geometryViewDir ), pNV = saturate( dot( geometryNormal, geometryViewDir ) ), pS = pLV - dotNL * pNV; if ( pEar > 0.0 ) { float bk = saturate( - pLV ); pThru += directLight.color * bk * bk * pEar; } irradiance *= mix( 1.0, 0.86 + 0.40 * pS / ( pS > 0.0 ? max( max( dotNL, pNV ), 0.05 ) : 1.0 ), pMatt ); /* threads shade each other: cloth is flatter than a smooth ball and does not darken so much to its edge (Oren and Nayar) */',
+    'vec3 wrapN = pWrap * pSkin; vec3 irradiance = saturate( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrapN ) / ( ( 1.0 + wrapN ) * ( 1.0 + wrapN * 0.6 ) ) ) * mix( smoothstep( -0.04, 0.26, dot( pGeo, directLight.direction ) ), 1.0, max( pSkin, pEyeK ) ) * directLight.color; /* no bright flecks on folds of cloth that the sun only just touches */ float pLV = dot( directLight.direction, geometryViewDir ), pNV = saturate( dot( geometryNormal, geometryViewDir ) ), pS = pLV - dotNL * pNV; if ( pEar > 0.0 ) { float bk = saturate( - pLV ); pThru += directLight.color * bk * bk * pEar; } if ( pMouth > 0.5 ) pThru += directLight.color * saturate( pLV ); /* light that falls in between the lips from the front */ irradiance *= mix( 1.0, 0.86 + 0.40 * pS / ( pS > 0.0 ? max( max( dotNL, pNV ), 0.05 ) : 1.0 ), pMatt ); /* threads shade each other: cloth is flatter than a smooth ball and does not darken so much to its edge (Oren and Nayar) */',
   )
   .replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += dotNL * directLight.color * specularBRDF');
 const GLOSS = /* glsl */ `
@@ -183,7 +183,7 @@ const lady = (n: string, kind: Part['kind']) => (kind === 'body' ? /^(woman_[ab]
 /** What a piece of cloth is: 1 a hat with the loose end of a turban, 2 the sewn hem of a scarf, 3 a shawl, 4 a winter coat. */
 const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_shawl$/.test(n) ? 3 : /^(woman|w_).*_opacity/.test(n) ? 2 : 0);
 /** What it is made of: 1 wool, 0 cotton, -1 glass or metal, which shines as its file says. A new piece is known by the end of its name. */
-const stuff = (m: THREE.MeshStandardMaterial) =>
+export const stuff = (m: THREE.MeshStandardMaterial) =>
   /_(ring|equipment)|^g_/.test(m.name) ? -1 : /_(vest|coat|shawl|cowl)|^winter_jacket/.test(m.name) || PAKOL.test(m.name) ? 1 : 0;
 const PAKOL = /^(h_beard|man_c)_hat/;
 /** Skin, cloth and hair of a person on top of the painted textures. Clones need this again. */
@@ -279,6 +279,11 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         '#include <project_vertex>',
         '#include <project_vertex>\n#ifdef USE_SKINNING\n/* the hem of the scarf lies on the sleeves, it does not sink into them */\nif (pLady > 0.5) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.08 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\n#endif',
       );
+    if (p.far)
+      s.vertexShader = s.vertexShader.replace(
+        '#include <skinnormal_vertex>',
+        '#include <skinnormal_vertex>\n/* the turned-in edge of a hem looks at the ground and darkened the whole cloth above it, see crowdGeo() */ if ((aBd.w < 0.5 || abs(aBd.w - 3.0) < 0.5) && objectNormal.y < -0.15) objectNormal = normalize(vec3(objectNormal.x, -0.15, objectNormal.z));',
+      );
     if (p.kind === 'cloth')
       s.vertexShader = s.vertexShader.replace(
         '#include <project_vertex>',
@@ -326,7 +331,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.06, 0.036 ), br * ( 0.05 + 0.20 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
           float mouth = pMouth = k1 * step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
-          { float ml = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, ml * mix( vec3( 2.1, 0.62, 0.55 ), vec3( 1.1, 1.05, 0.92 ), smoothstep( 0.16, 0.30, ml ) ), mouth ); } /* dark red, and the teeth stay bright */
+          { float ml = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, ml * mix( vec3( 2.1, 0.62, 0.55 ), vec3( 1.1, 1.05, 0.92 ), smoothstep( 0.16, 0.30, ml ) ), mouth ); diffuseColor.rgb += mouth * vec3( 0.050, 0.014, 0.011 ) * ( 1.0 - smoothstep( 0.04, 0.2, ml ) ); } /* dark red, and the teeth stay bright */
         #endif
         #ifdef P_HEAD
           if ( pFringe > 0.5 && k1 > 0.5 ) { /* parted hair under the edge of the scarf */
@@ -504,7 +509,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       if ( pWool > 0.0 ) outgoingLight += pWool * ( totalDiffuse / max( diffuseColor.rgb, vec3( 0.004 ) ) * ( diffuseColor.rgb + 0.03 ) * 0.47 * pow( 1.0 - saturate( dot( pGeo, normalize( vViewPosition ) ) ), 4.0 ) - reflectedLight.directSpecular * 0.7 ); /* fine hairs on the edge of wool catch the light that falls there */
         #ifdef P_HEAD
       if ( pEar > 0.0 ) outgoingLight += pThru * diffuseColor.rgb * vec3( 0.20, 0.060, 0.030 ) * ( 0.12 + 0.88 * ( 1.0 - saturate( dot( pGeo, normalize( vViewPosition ) ) ) ) ); /* a lamp behind the ear shines through it */
-      if ( pMouth > 0.5 ) outgoingLight = ( totalDiffuse + diffuseColor.rgb * irradiance * 0.22 + totalSpecular * 0.05 ) * vec3( 1.25, 0.95, 0.85 ); /* no sky inside an open mouth */
+      if ( pMouth > 0.5 ) outgoingLight = ( totalDiffuse + diffuseColor.rgb * irradiance * 0.22 + diffuseColor.rgb * pThru * 0.10 + totalSpecular * 0.05 ) * vec3( 1.25, 0.95, 0.85 ); /* no sky inside an open mouth */
         #endif
       #endif
       #ifdef USE_CSM

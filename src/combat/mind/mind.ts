@@ -1,4 +1,5 @@
 import type { Fighter, Soldier } from '../types';
+import { link } from '../view/link';
 import { LOW, TALL, turn, type Job, type Spot, type View, type Want } from './ground';
 import { Senses } from './senses';
 import { Squad, type Known, type Role } from './squad';
@@ -581,7 +582,8 @@ export class Mind {
       on = () => this.squad.phase === 'fight' && f.alive && this.nerve > 0.4 && w.time() - this.squad.shotT > 2 && flat(s.position, k.at) < far;
     /* he may not shoot: up to him with his fists, and not so easily shaken off */ const bare = s.fire === 'hold',
       far = flat(s.position, k.at) + (bare ? 25 : 6);
-    let room = bare ? 1.3 : 9;
+    let room = bare ? 1.3 : 9,
+      side = w.random() < 0.5 ? -1 : 1;
     this.say(bare ? 'seen' : 'cover_me', 0, bare ? k.at.clone() : undefined);
     if (flat(s.position, k.at) > 3) yield* this.wait(FIRST, () => !on());
     this.spot = null;
@@ -602,8 +604,10 @@ export class Mind {
         continue;
       }
       /* the last steps straight at him: the map knows no place close beside a wall or a cart */ const p = s.position,
-        short = bare && flat(p, k.at) < 4 && !w.ground.wall(p.x, p.y + 0.5, p.z, k.at.x, k.at.y + 0.5, k.at.z),
-        r = short ? { way: [{ x: k.at.x, z: k.at.z }] } : yield* this.answer(w.ground.way(p, k.at));
+        round = bare ? this.beside(k, (side = -side)) : null,
+        was = k.at.clone(),
+        short = !round && bare && flat(p, k.at) < 4 && !w.ground.wall(p.x, p.y + 0.5, p.z, k.at.x, k.at.y + 0.5, k.at.z),
+        r = short ? { way: [{ x: k.at.x, z: k.at.z }] } : yield* this.answer(w.ground.way(p, round ?? k.at));
       if (!r?.way.length) {
         s.low(false);
         s.look(k.at);
@@ -611,15 +615,42 @@ export class Mind {
         break;
       }
       this.doing = 'close';
-      yield* this.walk(r.way, { run: flat(s.position, k.at) > (bare ? 2.5 : 12), until: () => all() || !on() });
+      yield* this.walk(r.way, { run: flat(s.position, k.at) > (bare ? 2.5 : 12), until: () => all() || !on() || (!!round && flat(k.at, was) > 2) });
       this.doing = 'fight';
-      if (!all()) {
+      if (!round && !all()) {
         s.look(k.at);
         yield* this.wait(0.6, all);
       }
     }
     this.role = 'hold';
     this.stayT = w.time() + 6;
+  }
+  /** With bare hands not in a queue and not straight into a gun: where another one is at him already he comes from the other side, and in front of a raised gun he runs from side to side. */
+  private beside(k: Known, side: number): V3 | null {
+    const w = this.w,
+      p = this.s.position,
+      c = k.at,
+      l = flat(p, c),
+      mine = Math.atan2(p.x - c.x, p.z - c.z),
+      free = (q: V3) => !w.ground.wall(c.x, c.y + 0.5, c.z, q.x, c.y + 0.5, q.z),
+      o = this.squad.men.find((q) => q !== this && q.able && q.role === 'press' && flat(q.s.position, c) < Math.min(l, 3));
+    if (o && l > 1.8) {
+      const his = Math.atan2(o.s.position.x - c.x, o.s.position.z - c.z),
+        d = turn(mine - his),
+        s = Math.sign(d) || side;
+      if (Math.abs(d) < 1.7)
+        for (const e of [s, -s]) {
+          const q = V(c.x + Math.sin(his + e * 2.3) * 2.2, c.y, c.z + Math.cos(his + e * 2.3) * 2.2);
+          if (!free(q)) continue;
+          this.say('flank', 0, q.clone());
+          return q;
+        }
+      return null;
+    }
+    if (l < 8 || k.foe !== w.fighters.player || link.gun.ads < 0.5 || !this.sees(k.foe)) return null;
+    const a = mine - side * Math.min(0.5, 1.8 / (l - 4.5)),
+      q = V(c.x + Math.sin(a) * (l - 4.5), p.y, c.z + Math.cos(a) * (l - 4.5));
+    return w.ground.wall(p.x, p.y + 0.5, p.z, q.x, p.y + 0.5, q.z) ? null : q;
   }
   /** Nothing to hide behind: he kneels, shoots, and is somewhere else after that. */
   private *open(k: Known): Deed {

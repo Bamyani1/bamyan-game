@@ -6,6 +6,8 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter as blur
 
 N = 2048
 LEATHER, RUBBED = np.array((78, 54, 37), np.float32), np.array((128, 98, 72), np.float32)
+# middle and half width in the picture
+NAILS = ((256, 210, 36), (573, 178, 43), (1417, 166, 35), (1405, 463, 38), (1842, 464, 38))
 
 
 def hero(path):
@@ -45,6 +47,23 @@ def noise(rng, s):
     return a / a.std()
 
 
+def nails(y, x):
+    """where they are, their colour, and the dark line round them; the finger tips point down in the picture"""
+    on, colour, rim = np.zeros((N, N), np.float32), np.zeros((N, N, 3), np.float32), np.zeros((N, N), np.float32)
+    for u, v, r in NAILS:
+        dx, dy = np.abs(x - u) / r, (y - v) / r
+        off = ((dx**2.5 + np.abs(dy) ** 2.5) ** 0.4 - 1) * r
+        tip = np.clip((dy - 0.62) / 0.07, 0, 1)[..., None]
+        moon = 0.5 * np.clip((-0.5 - dy) / 0.15, 0, 1)[..., None]
+        c = np.array((208, 156, 137), np.float32) * (1 - moon) + np.array((220, 186, 166), np.float32) * moon
+        c = c * (1 - tip) + np.array((222, 204, 180), np.float32) * tip
+        here = off < 4
+        colour[here] = c[here]
+        on = np.maximum(on, np.clip(0.5 - off / 3, 0, 1) * 0.9)
+        rim = np.maximum(rim, np.exp(-(((off - 2.5) / 3) ** 2)))
+    return on, colour, rim
+
+
 def paint(src, body, SLEEVE, SKIN, EDGE, path):
     m = src.j['materials'][3]
     big = lambda t: np.asarray(src.picture(t).resize((N, N), Image.BICUBIC)).astype(np.float32)
@@ -79,13 +98,14 @@ def paint(src, body, SLEEVE, SKIN, EDGE, path):
     # skin: evenly lit, with the pores, knuckles and nails of the original
     q = kind == 2
     tone = skin * np.exp(np.clip(local(q, 45), -0.5, 0.45)[..., None] * 0.62 * np.array((0.8, 1, 1.15), np.float32))
-    nail = np.clip((c0[..., 2] / np.maximum(c0[..., 0], 1) - 0.62) / 0.12, 0, 1) * (y < 0.26 * N)
-    tone = tone * (1 - nail[..., None]) + np.array((196, 156, 134), np.float32) * nail[..., None]
+    nail = nails(y, x)
+    tone = tone * (1 - nail[0][..., None]) + nail[1] * nail[0][..., None]
+    tone *= (1 - 0.42 * nail[2])[..., None]
     tone *= (1 + 0.022 * fine + 0.03 * mid + 0.03 * wide)[..., None]
     under = np.exp(-np.clip(along - lip, 0, 9) / 0.7) * (along > 5) + np.exp(-np.clip(30.6 - along, 0, 9) / 0.5) * (along > 5)
     tone *= (1 - 0.38 * np.clip(under, 0, 1) * (y > 0.45 * N))[..., None]
     col[q], rough[q] = tone[q], (0.56 + 0.03 * mid + 0.02 * fine)[q]
-    rough[q & (nail > 0.5)] = 0.4
+    rough[q & (nail[0] > 0.5)] = 0.3
     # shirt: thin crinkled cotton, threads of about half a millimetre
     q = kind == 1
     weave = 0.5 * np.sin(x * 2 * np.pi / 3.1) + 0.5 * np.sin(y * 2 * np.pi / 3.3)

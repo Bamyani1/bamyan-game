@@ -254,6 +254,18 @@ export class Arms {
     P[1] -= 0.012 * arc;
     P[5] += 3.5 * arc;
     P[3] += 1.6 * arc;
+    const W = this.view.work;
+    if (W && this.take.clip === 'bolt') {
+      const b = soft(clamp((this.take.t - W.from) / 0.2)) * soft(clamp((W.to - this.take.t) / 0.26));
+      mix(W.pose, s * b);
+      /* the recording lifts it towards his hand */ P[1] -= 0.016 * b * (1 - s);
+    }
+    const B = this.view.blow;
+    if (B && this.take.clip === 'blow') {
+      const x = this.take.t - B.hit,
+        b = x < 0 ? soft(clamp(1 + x / 0.07)) - 0.35 * Math.sin(Math.PI * clamp(1 + x / 0.12)) : 1 - soft(clamp((x - 0.05) / 0.34));
+      for (let i = 0; i < 6; i++) P[i] += B.add[i] * b;
+    }
     mix(LOAD, this.tend.x * (1 - r));
     mix(SPRINT, r);
     mix(WALL, w * (1 - 0.35 * r));

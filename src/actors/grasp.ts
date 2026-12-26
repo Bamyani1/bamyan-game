@@ -18,6 +18,8 @@ export interface Reach {
 export const TIMES: Record<How, [number, number]> = { take: [0.45, 0.9], press: [0.3, 0.55], turn: [0.4, 0.8], lift: [0.5, 1.2], give: [0.5, 1] };
 /** in passing: the whole of it, seconds, and how fast he runs meanwhile, m/s */ const RUN = 0.6,
   RUNS = 2.6;
+/** a long gun he keeps: up before his chest, then until the one he shoots with is in his hands, seconds at most */ const UP = 0.48,
+  INTO = 0.6;
 /** how far he goes for it; how near he stands to it, metres */ const WALK = 1.6,
   NEAR = [0.36, 0.6],
   FAR = WALK + NEAR[1] + 0.2,
@@ -27,10 +29,23 @@ export const TIMES: Record<How, [number, number]> = { take: [0.45, 0.9], press: 
   KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyC', 'KeyF', 'KeyQ'];
 type Pose = ((r: Rig, dt: number) => void) | null;
 type Held = Person['held'];
+/** in the space of his body */ interface Place {
+  p: V3;
+  q: THREE.Quaternion;
+}
+/** what of combat/shooter.ts and arm.ts is needed here */ interface Guns {
+  now: Own | null;
+  own: Own[];
+}
+interface Own {
+  held: { o: THREE.Object3D; start?: Place | null };
+}
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   X = V(1),
   a = V(),
   b = V(),
+  d0 = V(),
+  /** the palm of the right hand on a long gun, metres from its grip */ GRIP = V(0, -0.045, -0.02),
   q = new THREE.Quaternion(),
   M = new THREE.Matrix4(),
   M2 = new THREE.Matrix4();
@@ -269,6 +284,7 @@ class Grasp {
   private stand = V();
   private yaw = 0;
   private pushed: number;
+  /** seconds since the key */ private since0 = 0;
   private subs: (() => void)[] = [];
   private guide: Hero['guide'] = null;
   private limit = 1e9;
@@ -340,11 +356,21 @@ class Grasp {
       this.from = { o: o.thing.parent, m: o.thing.matrix.clone() };
       this.grab(who.rig, o.thing, this.me.hands[0], true);
     }
-    for (const e of ['mission:fail', 'mission:start', 'player:dead'] as const) this.subs.push(g.on(e, () => this.stop()));
+    for (const e of ['mission:fail', 'mission:start', 'player:dead'] as const)
+      this.subs.push(
+        g.on(e, () => {
+          if (!this.keeps) return this.stop();
+          this.keeps.t = 0;
+          this.end();
+        }),
+      );
     this.watch();
   }
   /** Until the hand is there. */ get open() {
     return !this.touched && !this.off;
+  }
+  /** He has touched it, and his hand is still his own. */ get holds() {
+    return this.touched && !this.over && !this.keeps && !!this.who.rig;
   }
   same(o: Reach) {
     return this.open && o.how === this.o.how && (o.at === this.o.at || pointOf(o, a).distanceTo(this.spot) < 0.35);
@@ -378,17 +404,19 @@ class Grasp {
       P = w.position,
       gone = P.distanceTo(this.last) > 1 + 12 * dt;
     this.last.copy(P);
+    this.since0 += dt;
     if (gone) return true;
     if (!isHero(w)) return w.down || w.floored;
     const I = this.g.input,
       m = Math.hypot(I.move.x, I.move.y),
-      fresh = m > 0.6 && this.pushed < 0.3;
+      /* a key that was down already when he pressed E is no wish to leave */ fresh = m > 0.6 && this.pushed < 0.3;
     if (!fresh) this.pushed = Math.min(this.pushed, m < 0.15 ? 0 : 1);
     return (
       w.state === 'dead' ||
       (w as unknown as { down: number }).down > 0 ||
       !!w.vehicle ||
-      (w.state === 'foot' && (fresh || w.resist > 0.1 || I.mouse.leftHit || I.mouse.rightHit || KEYS.some((k) => I.pressed(k))))
+      (w.state === 'foot' &&
+        (fresh || (w.resist > 0.1 && (this.pushed < 0.3 || this.since0 > 1)) || I.mouse.leftHit || I.mouse.rightHit || KEYS.some((k) => I.pressed(k))))
     );
   }
   private step(r: Rig, dt: number) {
@@ -407,13 +435,15 @@ class Grasp {
       this.since += dt;
       const left = this.off ? 0.3 : this.T[1],
         t = this.since / left;
-      if (t >= 1) return this.end();
-      if (this.o.how === 'lift' && !this.off) {
+      if (this.keeps ? this.up(dt) : t >= 1) return this.end();
+      if (this.keeps) {
+        /* `up` has moved him */
+      } else if (this.o.how === 'lift' && !this.off) {
         /* up at his own pace, then he holds it, then the hands leave it */ B.up =
           Math.min(0.72, this.since / 0.85) + 0.28 * ease(1 - (left - this.since) / 0.3);
         B.v = clamp(1 - (left - this.since) / 0.6);
       } else B.v = B.up = t;
-      this.home(B);
+      if (!this.keeps) this.home(B);
     } else {
       const d = Math.hypot(this.stand.x - w.position.x, this.stand.z - w.position.z),
         near = this.run ? this.ahead() < 0.75 : d < 0.3 && Math.abs(wrap(this.yaw - w.yaw)) < 1,
@@ -475,6 +505,58 @@ class Grasp {
   }
   private took = false;
   private from: { o: THREE.Object3D | null; m: THREE.Matrix4 } | null = null;
+  /** What he took stays in his hand, comes up before his chest, and there becomes the gun he shoots with. `t`: seconds since `ready` was called. */
+  private keeps: { o: THREE.Object3D; ready: () => void; t: number; grip: V3; q: THREE.Quaternion; at: Place; told: () => void } | null = null;
+  keep(o: THREE.Object3D, ready: () => void) {
+    const r = this.who.rig!,
+      E = this.g.engine;
+    this.grab(r, o, this.me.hands[0]);
+    this.T[1] = UP;
+    this.since = 0;
+    /* where his palm is on it */ const grip = o.worldToLocal(r.root.localToWorld(r.palm(this.me.hands[0], V())));
+    /* a new gun hangs on his back first: not seen before this one is gone */ const hide = () => {
+      if (this.keeps && this.keeps.t >= 0) for (const w of this.guns?.own ?? []) w.held.o.visible = false;
+    };
+    E.placed.push(hide);
+    this.subs.push(() => (E.placed = E.placed.filter((f) => f !== hide)));
+    return new Promise<void>((told) => (this.keeps = { o, ready, t: -1, grip, q: o.quaternion.clone(), at: { p: V(), q: new THREE.Quaternion() }, told }));
+  }
+  private get guns() {
+    return (this.who as unknown as { arms: Guns | null }).arms;
+  }
+  private up(dt: number) {
+    const K = this.keeps!,
+      B = this.me,
+      t = Math.min(1, this.since / UP);
+    B.up = t;
+    B.v = t * 0.44;
+    if (K.t >= 0) K.t += dt;
+    else if (t >= 1) {
+      K.t = 0;
+      K.ready();
+    }
+    const i = B.hands[0],
+      p = B.goal[i];
+    if (!this.held.has(p)) this.held.set(p, p.clone());
+    p.copy(this.held.get(p)!).lerp(a.set(i ? -0.1 : 0.1, 1.16, 0.34), ease(t));
+    if (K.t < 0) return false;
+    const w = this.guns?.now;
+    /* it goes on from here, not from his back */ if (w && 'start' in w.held) w.held.start = K.at;
+    return !!w || K.t > INTO;
+  }
+  /** Muzzle up over his left shoulder, the wood in his palm. */
+  private across(r: Rig) {
+    const { o, grip, q: q0, at } = this.keeps!,
+      k = ease(this.me.up);
+    /* the hand slides back to the grip */ d0.copy(grip).lerp(GRIP, k);
+    a.set(0.42, 0.86, 0.28).normalize();
+    b.set(0, 0.3, -1).cross(a).normalize();
+    M.makeBasis(b, V().crossVectors(a, b), a);
+    o.quaternion.copy(q0).slerp(q.setFromRotationMatrix(M).premultiply(r.root.quaternion), k);
+    r.root.localToWorld(r.palm(this.me.hands[0], o.position)).sub(d0.multiply(o.scale).applyQuaternion(o.quaternion));
+    at.q.copy(r.root.quaternion).invert().multiply(o.quaternion);
+    r.root.worldToLocal(at.p.copy(o.position));
+  }
   /** From now on the thing keeps its place in this hand. */
   private grab(r: Rig, o: THREE.Object3D, i: number, near = false) {
     o.updateWorldMatrix(true, false);
@@ -490,6 +572,7 @@ class Grasp {
   }
   /** After the body has its pose: the thing goes where the hand is. */
   private follow(r: Rig, w: Hero | Person = this.who) {
+    if (this.keeps) return void (w === this.who && !this.over && this.keeps.o.parent === this.g.scene && this.across(r));
     const o = this.o.thing;
     if (this.o.how === 'give' && (w === this.who) === this.touched) return;
     if (!o || !this.took || this.over) return;
@@ -554,9 +637,9 @@ class Grasp {
   }
   /** Whatever happens, it ends: even far away, where nobody is posed. */
   private watch() {
-    const left = this.T[0] + this.T[1] + 1;
     const look = () => {
       if (this.over) return;
+      const left = this.T[0] + this.T[1] + (this.keeps ? 2.2 : 1);
       if (this.g.time - this.t0 < left && !this.me.lost) return void setTimeout(look, 120);
       if (this.open) {
         this.touched = true;
@@ -571,8 +654,14 @@ class Grasp {
     if (this.over) return;
     const o = this.o.thing;
     if (o && this.took && this.o.how === 'take') this.away(o);
-    if (o && this.took && this.other) this.keep(this.other, o);
+    if (o && this.took && this.other) this.stays(this.other, o);
     this.over = true;
+    const K = this.keeps;
+    if (K) {
+      this.away(K.o);
+      if (K.t < 0) K.ready();
+      K.told();
+    }
     this.loose();
     this.subs.forEach((f) => f());
     const w = this.who;
@@ -583,7 +672,7 @@ class Grasp {
     this.tell(this.touched);
   }
   /** What was given stays with him who has it now. */
-  private keep(B: Body, o: THREE.Object3D) {
+  private stays(B: Body, o: THREE.Object3D) {
     const w = B.who,
       r = w.rig;
     if (!r || o.parent !== this.g.scene) return;
@@ -639,3 +728,11 @@ export function reach(who: Hero | Person, o: Reach): Promise<boolean> {
 }
 /** His hand is on its way to something. */
 export const reaching = (who: Hero | Person) => !!now.get(who)?.open;
+/** Right after the touch of a `take`: a long gun does not vanish, he comes up with it before his chest. Then `ready` is called once: there he gets the one he shoots with, drawn, and this one goes as soon as he has that. */
+export function keep(who: Hero | Person, o: THREE.Object3D, ready: () => void): Promise<void> {
+  const G = now.get(who);
+  if (G?.holds) return G.keep(o, ready);
+  o.removeFromParent();
+  ready();
+  return Promise.resolve();
+}

@@ -156,7 +156,7 @@ export const GOAL = {
   ],
   bazaar: [
     HOME,
-    ['Through the bazaar. Keep away from the flames', 'از بین بازار. از آتش دور باش'],
+    ['Along the bazaar road, away from the flames', 'از بین بازار. از آتش دور باش'],
     [N, `Along the bazaar road. ${L} lives beside the big guest house.`, `سر سرک بازار پیش برویم. ${MATE.dari} پهلوی مهمان‌خانه کلان زندگی می‌کند.`],
   ],
   beam: [
@@ -166,7 +166,7 @@ export const GOAL = {
   ],
   lane: [
     HOME,
-    ['Into the lane beside the big guest house', 'به کوچه پهلوی مهمان‌خانه کلان'],
+    ['Turn into the lane beside the big guest house', 'به کوچه پهلوی مهمان‌خانه کلان'],
     [N, 'The lane beside the big guest house.', 'کوچه پهلوی مهمان‌خانه کلان.'],
   ],
   gate: [
@@ -210,6 +210,7 @@ export const LABEL = {
   way: [`To ${L}'s house`, `طرف خانه ${MATE.dari}`],
   haji: ['Haji Murad', 'حاجی مراد'],
   home: [`${L}'s house`, `خانه ${MATE.dari}`],
+  lane: ['The lane'],
   far: ['Other bank', 'آن طرف دریا'],
   send: [`Send ${WOLF.name}`, `${WOLF.dari} را روان کن`],
   lift: ['Lift the beam', 'چوب را بالا کن'],
