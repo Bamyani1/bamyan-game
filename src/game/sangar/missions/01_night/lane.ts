@@ -73,6 +73,8 @@ async function fight(m: Run, l: Lane) {
   let known = -1,
     struck = false,
     heard = false,
+    held = false,
+    crept = false,
     both = 0,
     dog: Man | null = null;
   const sent = new Map<Man, number>();
@@ -165,6 +167,13 @@ async function fight(m: Run, l: Lane) {
     S.lit = lamp.lit;
     S.gloom = lamp.cut ? DARK : DIM;
     S.update(dt);
+    /* the other one notices nothing while he holds the first: a clean grab is worth a second one */ const holds = S.men.some((k) => k.n.caught);
+    if (!holds && !held) crept = P.crouching;
+    if (holds !== held) {
+      held = holds;
+      /* he goes on as low as he came */ if (!holds && !S.angry && P.state === 'foot') P.crouching = crept;
+      for (const k of S.alive) if (!k.n.caught && !k.head?.awake) k.s.rest(holds);
+    }
     g.ui.meter(S.sus > 0.05 && !S.angry && P.state === 'foot' ? NAME.sees : null, S.sus, 1);
     /* he has three bullets tonight, and no gun of theirs */ for (const q of W.drops.list) g.interact.remove(q.key);
     const up = S.alive.sort((a, b) => flat(a.pos, P.position) - flat(b.pos, P.position));
@@ -242,14 +251,15 @@ export const gate: Step = {
     for (const k of l.men) k.s.rest(false);
     goal(m, SAY.lamp);
     m.tip = LOST;
-    const drawn = () => !!combat(g).guns.now;
-    m.teach('lean', KEYS.lean, { when: () => calm() && drawn() && near(m, LANE, 7), done: () => Math.abs((P as unknown as Hero).lean) > 0.1 });
-    m.teach('lamp', KEYS.lamp, { when: () => calm() && drawn() && !lamp.cut, done: () => (gun(m)?.shots ?? 1) > 0 });
+    const W = combat(g).guns,
+      drawn = () => !!W.now;
+    m.teach('lamp', KEYS.lamp, { when: () => calm() && !lamp.cut && near(m, LANE, 9), done: () => (gun(m)?.shots ?? 1) > 0 || (drawn() && W.k > 0.9) });
+    m.teach('lean', KEYS.lean, { when: () => calm() && drawn() && !lamp.cut && near(m, LANE, 7), done: () => Math.abs((P as unknown as Hero).lean) > 0.1 });
     m.teach('behind', KEYS.behind, {
       when: () => calm() && l.men.some((k) => !k.down && back(k, P.position) && near(m, k.pos, 9)),
       done: () => P.crouching && l.men.some((k) => near(m, k.pos, 4)),
     });
-    m.teach('hit', KEYS.hit, { when: () => !drawn() && l.men.some((k) => !k.down && k.sees && near(m, k.pos, 5)) });
+    m.teach('hit', KEYS.hit, { when: () => !gun(m)?.left && l.men.some((k) => !k.down && k.sees && near(m, k.pos, 5)) });
     g.audio.music('quiet');
     soon(m, 0.8, () => calm() && chat(m, MEN_SAY.order, MEN_SAY.tired));
     await fight(m, l);

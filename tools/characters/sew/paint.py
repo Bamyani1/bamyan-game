@@ -189,7 +189,7 @@ def shirt(s):
 
 def trousers(s):
     s.base = TROUSERS
-    s.crumple(0.0015, 0.065, 61, 0.55 + 0.9 * np.exp(-(((s.y - 0.47) / 0.12) ** 2)))
+    s.crumple(0.0030, 0.10, 61, 0.55 + 0.9 * np.exp(-(((s.y - 0.47) / 0.12) ** 2)))
     s.seam("out1", "out2", stitch=0.007, seed=21)
     s.seam("in", stitch=0.007, seed=22)
     s.seam("rise", stitch=0.007, seed=23)
@@ -198,8 +198,8 @@ def trousers(s):
     if s.name.startswith("F"):
         s.dirt += 0.75 * knee * (0.35 + 0.65 * noise(s.p, 0.05, 74))
         s.colour *= 1 + 0.10 * knee[:, None]
-    hem = np.exp(-s.y / 0.10)
-    s.dirt += hem * (0.45 + 0.55 * noise(s.p, 0.05, 75))
+    hem = np.exp(-s.y / 0.11)
+    s.dirt += 1.5 * hem * (0.35 + 0.65 * noise(s.p, 0.05, 75))
 
 
 def vest(s):

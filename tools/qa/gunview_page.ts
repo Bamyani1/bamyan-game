@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { Fx } from '../../src/combat/fx';
 import { GUNS } from '../../src/combat/guns';
+import { AK } from '../../src/combat/view/ak';
 import { Arms } from '../../src/combat/view/arms';
+import { KAKA } from '../../src/combat/view/kaka';
 import { link, VIEW } from '../../src/combat/view/link';
 import { Assets } from '../../src/core/assets';
 import { Engine } from '../../src/core/engine';
@@ -20,7 +22,7 @@ const wall = box(0, 1.6, -30, 4, 3.2, 0.4, lay(plaster, 2, 1.6)); P.world.step()
 const lamps = [[-4, 3.4, 9], [6, 3.6, 13]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffc68a, 0, 16, 1.7); l.position.set(x, y, z); scene.add(l); const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd8a0 })); b.position.copy(l.position); scene.add(b); return { l, b }; });
 for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffc68a, 0, 13, 1.7); l.position.set(0, -500, 0); scene.add(l); }
 const fx = new Fx(g); for (const m of await fx.warm()) scene.add(m);
-const model = (await assets.model('arms/demo_ak.glb'))!, arms = new Arms(g, model as never); scene.add(arms.o); E.placed.push(() => arms.send()); E.adopt(scene);
+const view = new URLSearchParams(location.search).get('gun') === 'kaka' ? KAKA : AK, model = (await assets.model(view.model))!, arms = new Arms(g, model as never, (await assets.model('arms/jan.glb')) as never, view); scene.add(arms.o); E.placed.push(() => arms.send()); E.adopt(scene);
 const pm = new THREE.PMREMGenerator(E.renderer), sky = (top: number[], mid: number[], low: number[]) => { const q = new THREE.Scene(), o = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: { value: top }, b: { value: mid }, c: { value: low } }, vertexShader: 'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 a,b,c; varying vec3 v; void main(){ float y=normalize(v).y; gl_FragColor=vec4(y>0.?mix(b,a,pow(y,.5)):c,1.); }' })); q.add(o); return { env: pm.fromScene(q).texture, o }; };
 const DAY = sky([0.3, 0.62, 1.5], [1.5, 1.75, 2.0], [0.75, 0.6, 0.42]), NIGHT = sky([0.006, 0.009, 0.02], [0.016, 0.02, 0.032], [0.006, 0.006, 0.007]);
 for (const d of [DAY.o, NIGHT.o]) { d.scale.setScalar(200); d.renderOrder = 1; (d.material as THREE.Material).depthWrite = false; d.frustumCulled = false; scene.add(d); }
@@ -30,7 +32,7 @@ const set = (night: boolean) => { const U = E.uniforms, sun = night ? new THREE.
 const step = (dt: number) => { clock += dt; fx.update(dt); arms.step(dt); cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(eye.x + Math.sin(yaw) * Math.cos(pitch), eye.y + Math.sin(pitch), eye.z + Math.cos(yaw) * Math.cos(pitch)); hang(); if (shown) fx.hold(arms.mark('muzzle', m0), arms.dir(d0)); E.uniforms.gTime.value = clock; };
 let shown = true; const hang = () => arms.hang(shown);
 const m0 = new THREE.Vector3(), d0 = new THREE.Vector3();
-const shoot = (n = 0) => { const q = GUNS.ak; hang(); arms.mark('muzzle', m0); arms.dir(d0); fx.eye = { k: arms.k }; fx.flash(m0, d0, q, true); fx.eye = null; arms.play('shot', 0.03); arms.shot(n); };
+const shoot = (n = 0) => { const q = view === KAKA ? GUNS.enfield : GUNS.ak; hang(); arms.mark('muzzle', m0); arms.dir(d0); fx.eye = { k: arms.k }; fx.flash(m0, d0, q, true); fx.eye = null; arms.play('shot', 0.03); arms.shot(n); };
 Object.assign(window, { THREE, E, fx, arms, link, scene, VIEWS: VIEW, __set: set, __step: step, __shoot: shoot, __wall: (d: number) => { wall.position.z = d < 0 ? -30 : d + 0.2; }, __look: (y: number, p: number) => { yaw = y; pitch = p; }, __eye: eye, __show: (on: boolean) => { shown = on; },
   __draw: async (fov = 60, n = 1) => { cam.fov = fov; cam.near = 0.05; cam.updateProjectionMatrix(); hang(); E.focus.near = 0; for (let i = 0; i < n; i++) E.render(0.001); const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight; E.render(0); c.getContext('2d')!.drawImage(E.canvas, 0, 0, c.width, c.height); return c; } });
 set(true); step(1 / 60); document.title = 'ready';

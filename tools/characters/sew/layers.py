@@ -77,6 +77,10 @@ def put_right(clothes, covered):
         d = cKDTree(x["shirt"][piece == "cuff" + side]).query(x["shirt"])[0]
         roll = np.clip((0.075 - d) / 0.03, 0, 1) * (piece == "sleeve" + side)
         x["shirt"] = ironed(x["shirt"], neighbours(len(d), c["tris"]), roll, 60)
+    c = clothes["trousers"]
+    at, rim = x["trousers"], rim_of(len(x["trousers"]), c["tris"])
+    d = cKDTree(at[rim & (at[:, 1] < 0.3)]).query(at)[0]
+    x["trousers"] = ironed(at, neighbours(len(at), c["tris"]), np.clip((0.09 - d) / 0.04, 0, 1) * ~rim, 25)
     for name, tops in OVER.items():
         c = clothes[name]
         may = np.isin(c["of"], [c["names"].index(p) for p in covered]) if name == "shirt" else np.ones(len(x[name]), bool)

@@ -25,6 +25,8 @@ const WARNING = 62,
 /** Whoever fights or drives has only half an eye for it: the clock of a line goes so fast. */
 const HANDS_FULL = 0.8;
 const KEEP = 40;
+/** A warning of so few words says what to do now: it does not wait behind a longer one. */
+const order = (l: Line) => l.text.trim().split(/\s+/).length <= 6;
 export class Speech {
   /** what was said, the newest last, for the pause menu */ readonly past: Said[] = [];
   /** lines the player never got to read, for the tests */ readonly cut: string[] = [];
@@ -60,7 +62,7 @@ export class Speech {
       h = this.q[0];
     if (!l) return;
     l.now = warning;
-    if (warning && h?.now) {
+    if (warning && h?.now && (!order(l) || order(h))) {
       /* one after the other */ let i = 1;
       while (this.q[i]?.now) i++;
       this.q.splice(i, 0, l);
