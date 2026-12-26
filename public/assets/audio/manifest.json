@@ -54,7 +54,7 @@
 "call":{"slot":0.59,"takes":10,"half":1},
 "call_hurt":{"slot":1.201995,"takes":6},
 "call_long":{"slot":1.25,"takes":4,"half":1},
-"calm_cliff":{},
+"calm_cliff":{"half":1},
 "calm_evening":{},
 "calm_lakes":{},
 "calm_morning":{},
