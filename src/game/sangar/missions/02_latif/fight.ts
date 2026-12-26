@@ -67,7 +67,7 @@ export const fight: Step = {
     g.ui.toast(...NOTE.fight(n.left, n.lights.live.length));
     let was = -1,
       t = 0,
-      a = 0;
+      told = false;
     m.each((dt) => {
       t += dt;
       if (safe() || t > 25) g.ui.unmark('cover');
@@ -77,12 +77,8 @@ export const fight: Step = {
         g.ui.meter(NOTE.left(l), l, n.total);
         m.goal(...GOAL.hold, { left: () => n.left, nudge: STUCK.hold });
       }
-      if (a === 0 && t > 6) {
-        a = 1;
-        m.warn(chat(n.sees(P.position) ? FIGHT.seen : FIGHT.alone));
-      }
-      if (a === 1 && t > 40) {
-        a = 2;
+      if (!told && t > 40) {
+        told = true;
         g.ui.toast(...NOTE.bottle);
         g.ui.mark({ id: 'gas', pos: () => n.bottle?.pos ?? P.position, kind: 'place', label: DO.gas });
       }
@@ -120,7 +116,6 @@ export const truck: Step = {
       g.ui.mark({ id: 'gas', pos: () => n.bottle?.pos ?? P.position, kind: 'place', label: DO.gas });
       m.after(() => g.ui.unmark('gas'));
       n.squad.saw(P.position);
-      if (n.sees(P.position)) m.warn(chat(FIGHT.heavy));
       m.each(() => {
         if (!n.truck && !n.trap) n.squad.saw(P.position);
       });
@@ -128,7 +123,7 @@ export const truck: Step = {
     }
     g.ui.unmark('gas');
     g.ui.unmark('cover');
-    m.goal(...GOAL.stop, { left: () => n.truck!.car.health, nudge: STUCK.stop });
+    m.goal(...GOAL.stop, { left: () => n.truck!.car.health });
     g.ui.toast(...NOTE.truck);
     m.each(() => {
       const v = n.truck!.car;

@@ -1,16 +1,19 @@
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
-import { DARK, type Keep } from '../../night';
+import { DARK } from '../../night';
+import { purpose } from '../../pieces/aim';
 import { begin, dusk, night, tip } from './common';
-import { HALF, POST, ROOFS } from './place';
-import { DO, NOTE, STUCK, TEACH, WAY } from './words';
-/** In front of the door his friend went up by. */
-const doorstep = (m: Run) => {
-  const q = ROOFS[(m.data.keep as Keep).roof ?? 'low'];
-  m.put({ x: q.door[0], z: q.door[1], y: m.g.world.floorAt(...q.door), yaw: 1.7 });
+import { HALF, LOOK, POST, ROOF } from './place';
+import { DO, NOTE, PURPOSE, STUCK, TEACH, WAY } from './words';
+/** Set down at a checkpoint, nobody near him. */
+const back = (at: { x: number; z: number }, free = true) => (m: Run) => {
+  dusk(m);
+  if (m.data.tak) return;
+  begin(m, true, free ? at : undefined);
+  m.put({ ...at, y: m.g.world.floorAt(at.x, at.z), yaw: 1.7 });
 };
-/** The road to the post, as far as `x` (then nobody may be after him) or to the hut itself. Unseen he has time for the book there; hunted he still gets to the crate. */
-async function road(m: Run, x = 1e9) {
+/** The road to the post, as far as `x` (then nobody may be after him) or to the hut itself. `first`: past the checkpoint, from one dark place to the next. Unseen he has time for the book there; hunted he still gets to the crate. */
+async function road(m: Run, x = 1e9, first = false) {
   const g = m.g,
     P = g.player,
     n = night(m),
@@ -18,7 +21,6 @@ async function road(m: Run, x = 1e9) {
     p = at(POST),
     half = at(HALF),
     dark = DARK.map(at),
-    first = x < 1e9,
     near = () => flat(P.position, p) < 34;
   let was = '',
     on = false,
@@ -39,11 +41,12 @@ async function road(m: Run, x = 1e9) {
     if (/part [0-2]/.test(was) && i > 2 && i < 7) m.did();
     was = k;
     if (past) {
+      /* the sign of the goal takes over */ if (near()) purpose(m, PURPOSE);
       m.goal(...NOTE.goal(c, near()), { way: false, nudge: STUCK.post });
       return m.mark('goal', p, 'objective', DO.post, true);
     }
     const [title, how] = WAY[i];
-    m.goal(title, how, { way: false, nudge: STUCK.past[i < 3 ? 0 : i < 7 ? 1 : 2] });
+    m.goal(title, how, { way: false });
     m.mark('goal', i > 4 ? half : dark[i < 2 ? 0 : 1], 'objective', i > 4 ? DO.past : i < 2 ? DO.hide : DO.bags, true);
   };
   show();
@@ -66,27 +69,6 @@ async function road(m: Run, x = 1e9) {
     return d < 5.5 && (hot || !n.squad.alive.some((q) => flat(q.pos, p) < 11 && q.mind !== 'look'));
   });
 }
-export const cross: Step = {
-  id: 'cross',
-  back: (m) => {
-    dusk(m);
-    if (!m.data.tak) {
-      begin(m);
-      doorstep(m);
-    }
-  },
-  enter: (m) => road(m, 124),
-};
-export const half: Step = {
-  id: 'half',
-  back: (m) => {
-    dusk(m);
-    if (!m.data.tak) {
-      const low = (m.data.keep as Keep | undefined)?.roof !== 'tall';
-      begin(m, true, low ? HALF : undefined);
-      if (low) m.put({ x: HALF.x, z: HALF.z, y: m.g.world.floorAt(HALF.x, HALF.z), yaw: 1.7 });
-      else doorstep(m);
-    }
-  },
-  enter: (m) => road(m),
-};
+export const cross: Step = { id: 'cross', back: back({ x: ROOF.door[0], z: ROOF.door[1] }, false), enter: (m) => road(m, 124, true) };
+export const half: Step = { id: 'half', back: back(HALF), enter: (m) => road(m, LOOK.x - 2) };
+export const look: Step = { id: 'look', back: back(LOOK), enter: (m) => road(m) };

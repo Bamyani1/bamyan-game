@@ -63,7 +63,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
   /* another start of the game */ START = {
     occupied: 'town=occupied&t=10',
     latif: 'mission=s02_latif&step=2',
-    roof: 'mission=s02_latif&step=5',
+    roof: 'mission=s02_latif&step=6',
     practice: 'range=ak&t=10',
   },
   /* a mission of Sangar, whole or one step */ tale = (s) => /^s\d\d_[a-z]+(\/[a-z_]+)?$/.test(s),
