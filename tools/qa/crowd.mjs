@@ -87,7 +87,8 @@ const COUNT = () => {
 const T0 = Date.now(),
   b = await launch(),
   all = {};
-let bad = 0;
+let bad = 0,
+  warm = false;
 const open = async (q) => {
   const t0 = Date.now(),
     p = await b.newPage({ viewport: { width: 1280, height: 720 } });
@@ -115,26 +116,15 @@ const note = async (p, name) => {
   console.log(`\n${name}  (${Math.round((Date.now() - T0) / 1000)} s)  hour ${r.hour}  at ${r.at}  step ${r.step}\n  people ${sum((o) => isMan(o) && o.kind !== 'inside')}   animals ${sum((o) => !isMan(o) && o.from !== 'birds')}   birds ${sum((o) => o.from === 'birds')}`);
   console.log('  ' + Object.entries(by).map(([k, [n, s]]) => `${k} ${n}/${s}`).join(', '));
   if (!shots) return;
-  /** Part of the buildings around him that are hung in with all their detail. */
-  const near = () =>
-      p.evaluate(() => {
-        const g = window.__game,
-          P = g.player.position,
-          L = g.world.buildings.filter((b) => Math.hypot(b.p[0] - P.x, b.p[1] - P.z) < 80),
-          M = (g.scene.getObjectByName('town')?.children ?? []).filter((c) => c.name === 'town0').map((c) => (c.geometry.boundingBox ?? c.geometry.computeBoundingBox(), c.geometry.boundingBox));
-        return L.length ? L.filter((b) => M.some((m) => b.p[0] > m.min.x - 3 && b.p[0] < m.max.x + 3 && b.p[1] > m.min.z - 3 && b.p[1] < m.max.z + 3)).length / L.length : 1;
-      }),
-    take = async (n) => {
-      await p.evaluate(() => window.__look?.());
-      await p.screenshot({ path: `${out}/${n.replaceAll(' ', '_')}.jpg`, type: 'jpeg', quality: 88, timeout: 200000 });
-    };
-  /* a worker with a clock of its own cuts the houses, the game asks for them and hangs them in */ let k = await near();
-  for (let i = 0; k < 0.95 && i < 60; i++) {
-    await new Promise((r) => setTimeout(r, 700));
-    await p.waitForTimeout(300);
-    k = await near();
+  const take = async (n) => {
+    await p.evaluate(() => window.__look?.());
+    await p.screenshot({ path: `${out}/${n.replaceAll(' ', '_')}.jpg`, type: 'jpeg', quality: 88, timeout: 200000 });
+  };
+  /* the first pictures of a page have no houses: their looks are still being prepared */ for (let i = warm ? 1 : 5; i > 0; i--) {
+    await take(name);
+    await p.waitForTimeout(400);
   }
-  if (k < 0.95) console.log(`  only ${Math.round(k * 100)} % of the houses are there`);
+  warm = true;
   await take(name);
   await p.evaluate(() => {
     const g = window.__game,
