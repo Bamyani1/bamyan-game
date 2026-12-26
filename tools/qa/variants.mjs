@@ -171,6 +171,24 @@ async function measure([name, rounds, only]) {
       };
     for (const k of [1, 2, 4]) T[`slant filter ${k} instead of 8`] = [slant(k), slant(8)];
   }
+  const x = gl.getExtension('EXT_texture_filter_anisotropic'),
+    slanted = new Set();
+  g.scene.traverse((o) => {
+    for (const m of [o.material].flat())
+      for (const u of Object.values((m && e.renderer.properties.get(m).uniforms) || {}))
+        for (const t of [u?.value].flat()) if (t?.isTexture && t.anisotropy > 1) slanted.add(t);
+  });
+  const filter = (k) => () => {
+    for (const t of slanted) {
+      const q = e.renderer.properties.get(t).__webglTexture,
+        to = t.isDataArrayTexture || t.isCompressedArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
+      if (!q) continue;
+      gl.bindTexture(to, q);
+      gl.texParameterf(to, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(k, t.anisotropy));
+    }
+    e.renderer.resetState();
+  };
+  for (const k of [2, 4]) T[`slant filter ${k} on every surface`] = [filter(k), filter(16)];
   T['nothing changed, to see how sure these numbers are'] = other('same', same, ['+SAME']);
   if (name === 'in:trees') T['the nearest far trees first'] = [() => (e.view.anyOrder = true), () => (e.view.anyOrder = false)];
   for (const k in T) if (!k.match(only)) delete T[k];
