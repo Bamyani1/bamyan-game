@@ -1,0 +1,178 @@
+"""Clothes for Jan, cut from the close suit of the MakeHuman body (CC0).
+
+Everything is in Blender's axes here: x to his left, -y to the front, z up, metres.
+A piece carries: points, faces, uv per face corner, joint weights per point.
+"""
+
+import bmesh
+import bpy
+import numpy as np
+
+
+def up(p):
+    return np.c_[p[:, 0], -p[:, 2], p[:, 1]]
+
+
+class Suit:
+    """The close suit, the body under it and the joints."""
+
+    def __init__(self, path):
+        z = np.load(path)
+        groups = list(z["groups"])
+        self.points, self.weights = up(z["points"]), z["weights"]
+        self.names = [str(n)[6:] for n in z["names"]]
+        self.quads = z["quads"][z["group"] == groups.index("helper-tights")]
+        self.skin = z["quads"][z["group"] == groups.index("body")]
+        self.joint = {n: up(z["bind"][i : i + 1, :3, 3])[0] for i, n in enumerate(self.names)}
+
+    def mesh(self, name="suit"):
+        used, faces = np.unique(self.quads, return_inverse=True)
+        return Piece(name, self.points[used], [list(dict.fromkeys(f)) for f in faces.reshape(-1, 4).tolist()], self.weights[used], self.names)
+
+
+class Piece:
+    def __init__(self, name, points, faces, weights, names):
+        self.name, self.points, self.faces, self.weights, self.names = name, np.asarray(points, float), faces, np.asarray(weights, float), names
+        self.uv = None
+
+    def object(self, collection=None):
+        m = bpy.data.meshes.new(self.name)
+        m.from_pydata(self.points.tolist(), [], self.faces)
+        m.update()
+        o = bpy.data.objects.new(self.name, m)
+        (collection or bpy.context.scene.collection).objects.link(o)
+        for i in np.where(self.weights.max(0) > 0)[0]:
+            g = o.vertex_groups.new(name=self.names[i])
+            for v in np.where(self.weights[:, i] > 1e-4)[0]:
+                g.add([int(v)], float(self.weights[v, i]), "REPLACE")
+        return o
+
+    @classmethod
+    def take(cls, o, names, name=None):
+        """Reads an object back, with all its modifiers."""
+        dep = bpy.context.evaluated_depsgraph_get()
+        e = o.evaluated_get(dep)
+        m = e.to_mesh()
+        points = np.array([v.co[:] for v in m.vertices])
+        weights = np.zeros((len(points), len(names)))
+        at = [names.index(g.name) if g.name in names else -1 for g in o.vertex_groups]
+        for v in m.vertices:
+            for g in v.groups:
+                if g.group < len(at) and at[g.group] >= 0:
+                    weights[v.index, at[g.group]] = g.weight
+        weights /= np.maximum(weights.sum(1, keepdims=True), 1e-9)
+        faces = [list(p.vertices) for p in m.polygons]
+        e.to_mesh_clear()
+        return cls(name or o.name, points, faces, weights, names)
+
+    def cut(self, place, away):
+        """Cuts along a plane and drops the side that `away` points to."""
+        o = self.object()
+        b = bmesh.new()
+        b.from_mesh(o.data)
+        bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=place, plane_no=away, clear_outer=True, dist=1e-5)
+        return self._back(b, o)
+
+    def without(self, bones, most=0.3):
+        """Leaves out what hangs on these joints."""
+        on = self.weights[:, [i for i, n in enumerate(self.names) if any(b in n for b in bones)]].sum(1) < most
+        faces = [f for f in self.faces if on[f].all()]
+        used, inv = np.unique(np.concatenate(faces), return_inverse=True)
+        at = np.cumsum([0] + [len(f) for f in faces])
+        return Piece(self.name, self.points[used], [inv[a:b].tolist() for a, b in zip(at, at[1:])], self.weights[used], self.names)
+
+    def finer(self, levels=1):
+        o = self.object()
+        m = o.modifiers.new("s", "SUBSURF")
+        m.levels, m.boundary_smooth = levels, "PRESERVE_CORNERS"
+        p = Piece.take(o, self.names, self.name)
+        bpy.data.objects.remove(o)
+        return p
+
+    def _back(self, b, o):
+        b.to_mesh(o.data)
+        b.free()
+        p = Piece.take(o, self.names, self.name)
+        bpy.data.objects.remove(o)
+        return p
+
+    def normals(self):
+        m = bpy.data.meshes.new("n")
+        m.from_pydata(self.points.tolist(), [], self.faces)
+        m.update()
+        n = np.array([v.normal[:] for v in m.vertices])
+        bpy.data.meshes.remove(m)
+        return n
+
+    def around(self):
+        """Neighbours of every point as a sparse mean, and the points on open edges."""
+        from scipy.sparse import coo_matrix, diags
+
+        a, b, count = [], [], {}
+        for f in self.faces:
+            for i, j in zip(f, f[1:] + f[:1]):
+                k = (min(i, j), max(i, j))
+                count[k] = count.get(k, 0) + 1
+        for i, j in count:
+            a += [i, j]
+            b += [j, i]
+        n = len(self.points)
+        m = coo_matrix((np.ones(len(a)), (a, b)), (n, n)).tocsr()
+        edge = np.zeros(n, bool)
+        for (i, j), c in count.items():
+            if c == 1:
+                edge[[i, j]] = True
+        return diags(1 / np.maximum(np.asarray(m.sum(1)).ravel(), 1)) @ m, edge
+
+    def soften(self, rounds, amount=0.5, keep=None):
+        m, edge = self.around()
+        hold = edge if keep is None else keep
+        for _ in range(rounds):
+            q = m @ self.points
+            self.points = np.where(hold[:, None], self.points, self.points * (1 - amount) + q * amount)
+        return self
+
+    def soften_weights(self, rounds, amount=0.5):
+        m, _ = self.around()
+        for _ in range(rounds):
+            self.weights = self.weights * (1 - amount) + (m @ self.weights) * amount
+        return self
+
+
+class Surface:
+    """Finds places on a piece by its flat picture (uv), for pockets, patches and straps."""
+
+    def __init__(self, piece):
+        from scipy.spatial import cKDTree
+
+        self.p, self.n = piece, piece.normals()
+        tri, tuv = [], []
+        for f, t in zip(piece.faces, piece.uv):
+            for k in range(1, len(f) - 1):
+                tri.append((f[0], f[k], f[k + 1]))
+                tuv.append((t[0], t[k], t[k + 1]))
+        self.tri, self.tuv = np.array(tri), np.array(tuv, float)
+        self.tree = cKDTree(self.tuv.mean(1))
+
+    def at(self, uv):
+        uv = np.atleast_2d(np.asarray(uv, float))
+        near = self.tree.query(uv, 14)[1]
+        out_p, out_n, out_w = np.zeros((len(uv), 3)), np.zeros((len(uv), 3)), np.zeros((len(uv), self.p.weights.shape[1]))
+        for i, q in enumerate(uv):
+            t = self.tuv[near[i]]
+            a, b, c = t[:, 0], t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]
+            d = b[:, 0] * c[:, 1] - b[:, 1] * c[:, 0]
+            d = np.where(np.abs(d) < 1e-12, 1e-12, d)
+            r = q - a
+            u, v = (r[:, 0] * c[:, 1] - r[:, 1] * c[:, 0]) / d, (b[:, 0] * r[:, 1] - b[:, 1] * r[:, 0]) / d
+            miss = np.maximum.reduce([-u, -v, u + v - 1, np.zeros_like(u)])
+            k = int(np.argmin(miss))
+            w = np.clip([1 - u[k] - v[k], u[k], v[k]], 0, 1)
+            w /= w.sum()
+            f = self.tri[near[i][k]]
+            out_p[i], out_n[i], out_w[i] = w @ self.p.points[f], w @ self.n[f], w @ self.p.weights[f]
+        return out_p, out_n / np.maximum(np.linalg.norm(out_n, axis=1, keepdims=True), 1e-9), out_w
+
+
+def grid(nu, nv):
+    return [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]
