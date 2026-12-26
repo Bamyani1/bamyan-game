@@ -19,6 +19,7 @@ const V = () => new THREE.Vector3(),
   WHAT = groups(0xffff, SOLID | G.VEHICLE | G.PROP | G.FACE),
   /** with a long gun he reaches so far, metres */ WIDE = 1.05;
 /** What is lower than this he steps on: no wall for a foot. */ export const RISE = 0.36;
+/** Stuck between a post and something else he goes to the side more than ahead. */ const WEDGE = 5;
 /** Free room is told up to this far, metres. */ export const SPARE = 0.12;
 
 /** `o` goes to `to`: out of a wall as fast as a limb can go, metres a second, and back without haste. */
@@ -95,8 +96,9 @@ export class Room {
     return out.lengthSq() > 1e-6 ? out : null;
   }
   /** A post or a ladder right in his way, (x, z) of length 1, with room on both sides of it, so that a wall whose end he walks up to still stops him: the side on which he gets past, 1 right, -1 left, and how much, 0..1. */
-  past(p: THREE.Vector3, x: number, z: number, last: number) {
+  past(p: THREE.Vector3, x: number, z: number, last: number, stuck: boolean) {
     if (!this.near) return 0;
+    /* on his way round it already */ const on = Math.abs(last) > 1;
     let to = 0.8;
     const ray = (s: number, far: number) => {
       let l = far;
@@ -106,8 +108,30 @@ export class Room {
       }
       return l;
     };
+    /* a thin post, and before it a gap too narrow for him: with room behind the post he goes round that one */ const wedge = () => {
+      const free = (u: number) => ray(u, to + 0.35) >= to + 0.35,
+        STEP = 0.035;
+      for (const s of on ? [Math.sign(last)] : [1, -1]) {
+        let u = 0,
+          thin = 0,
+          gap = 0;
+        if (free(0)) while (u < 0.42 && free(u * s)) u += STEP;
+        else while (u > -0.25 && !free((u - STEP) * s)) u -= STEP;
+        if (u >= 0.42 || u <= -0.25) continue;
+        while (thin < 0.17 && !free((u + thin) * s)) thin += STEP;
+        if (thin >= 0.17 || ![0.05, 0.17, 0.29, 0.41, 0.53].every((v) => free((u + thin + v) * s))) continue;
+        while (!on && gap < 0.6 && free((u - STEP - gap) * s)) gap += 0.05;
+        if (gap < 0.6) return s * WEDGE;
+      }
+      return 0;
+    };
     for (const s of [0, 0.2, -0.2]) to = Math.min(to, ray(s, 0.8));
-    if (to >= 0.8) return 0;
+    if (to >= 0.8) {
+      if (!stuck) return 0;
+      const beside = (s: number) => Math.min(...[0.24, 0.275, 0.31].map((u) => ray(u * s, 0.8)));
+      to = on ? beside(Math.sign(last)) : Math.max(beside(1), beside(-1));
+      return to < 0.4 ? wedge() : 0;
+    }
     /* how many steps of 19 cm to that side until he has room, as wide as he is */ const steps = (s: number) => {
       let free = 0;
       for (let i = -1; i < 5; i++) {
@@ -118,8 +142,8 @@ export class Room {
     };
     const r = steps(1),
       l = steps(-1),
-      side = r + l > 6 ? 0 : r === l ? last || 1 : r < l + (last < 0 ? 0 : 0.5) - (last > 0 ? 0 : 0.5) ? 1 : -1;
-    return side * Math.min(1, (0.8 - to) / 0.35);
+      side = r + l > 6 ? 0 : r === l ? Math.sign(last) || 1 : r < l + (last < 0 ? 0 : 0.5) - (last > 0 ? 0 : 0.5) ? 1 : -1;
+    return side ? side * Math.min(1, (0.8 - to) / 0.35) : stuck ? wedge() : 0;
   }
   /** Metres that `p`, so thick, lies in the first wall on the way to it; `out` is then the way out, level. Below 0: so much room is left, at most SPARE. */
   deep(p: THREE.Vector3, thick: number, out: THREE.Vector3) {

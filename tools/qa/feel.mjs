@@ -6,6 +6,7 @@
 //   --twice           every scene twice, and which numbers of the two are more than a tenth apart
 //   --cost            the mission is stopped every 12 seconds and each part of the picture is switched off in turn, as in cost.mjs: what the chip works for just there. Its table of pictures a second means nothing then
 //   --inside trees    with --cost: only the pieces of this part, with how many stand there and their triangles; "in the shadow maps" is left out of those only
+//   --parts player   with --cost: only the lines with one of these words (a,b), each measured eight times, and once more with the camera close in front of the hero, as in a talk
 //   --names           names the thing in the world that each picture and shape belongs to; looking for it costs a few ms of script
 //   --look            a picture every 5 seconds: to see what was measured, never while measuring
 //   --out dir         raw frames of every scene, default work/feel
@@ -682,7 +683,7 @@ async function robot(id) {
   return `(() => { ${turn} (${part('inject')})(); (${soft(own.bots.toString())})(); void (${auto})(); })()`;
 }
 /** In the page, the game stopped: the same picture again and again, whole and with one part left out. */
-function costs(inside) {
+function costs([inside, parts]) {
   const g = window.__game,
     e = g.engine,
     r = g.missions.run;
@@ -717,11 +718,41 @@ function costs(inside) {
     'shadow maps': [() => (sm.autoUpdate = false), () => (sm.autoUpdate = true)],
     'contact shade': [() => (e.ao.enabled = false), () => (e.ao.enabled = true)],
   };
-  const kind = (o) =>
-      /^npc/.test(o.name) || o.name === 'throng' ? 'people' : /^veh/.test(o.name) ? 'cars' : o.name.replace(/[ :_]?-?\d+/g, '') || 'things without a name',
+  const named = (o) => {
+      let n = o.name;
+      o.traverse((q) => (n ||= q.name || [q.material].flat()[0]?.name || ''));
+      return n;
+    },
+    kind = (o) =>
+      /^npc/.test(o.name) || o.name === 'throng' ? 'people' : /^veh/.test(o.name) ? 'cars' : named(o).replace(/[ :_]?-?\d+/g, '') || 'things without a name',
     kinds = {};
   for (const o of S.children) if (o.visible && !o.isLight && !o.isCamera) (kinds[kind(o)] ??= []).push(o);
   for (const [k, l] of Object.entries(kinds)) T['without ' + k] = hide(l);
+  const last = P.filter((x) => x.enabled).at(-1);
+  P.forEach(
+    (x, i) =>
+      i &&
+      x !== last &&
+      x.enabled &&
+      x !== e.ao &&
+      (T[`step ${i} of the finished picture (${(x.effects ?? []).map((q) => q.name).join(', ') || x.name})`] = [
+        () => (x.enabled = false),
+        () => (x.enabled = true),
+      ]),
+  );
+  {
+    const flat = new window.THREE.MeshBasicMaterial({ color: 0x8a7a66 }),
+      lamps = [];
+    S.traverseVisible((o) => (o.isPointLight || o.isSpotLight) && o.intensity > 0 && lamps.push([o, o.intensity]));
+    T['surfaces in one colour'] = [() => (S.overrideMaterial = flat), () => (S.overrideMaterial = null)];
+    T['the light of all lamps'] = [() => lamps.forEach(([o]) => (o.intensity = 0)), () => lamps.forEach(([o, i]) => (o.intensity = i))];
+  }
+  T['nothing but the last steps'] = hide(S.children.filter((o) => !o.isLight && !o.isCamera));
+  for (const [k, l] of Object.entries(kinds)) {
+    const cast = [];
+    for (const o of l) o.traverse((q) => q.isMesh && q.castShadow && cast.push(q));
+    if (cast.length) T[`shadow maps without ${k}`] = [() => cast.forEach((o) => (o.castShadow = false)), () => cast.forEach((o) => (o.castShadow = true))];
+  }
   const all = [];
   S.traverse((o) => o.isMesh && all.push(o));
   T['without far trees'] = hide(all.filter((o) => o.name.startsWith('far_') && o.name !== 'far_houses'));
@@ -744,17 +775,41 @@ function costs(inside) {
   }
   time(12);
   const out = {},
-    base = [];
-  for (const [k, [on, off]] of Object.entries(T)) {
-    const a = time();
-    on();
-    time(2);
-    const v = time();
-    off();
-    time(2);
-    const c = time();
-    base.push(a, c);
-    out[k] = (a + c) / 2 - v;
+    base = [],
+    list = Object.entries(T).filter(([k]) => !parts || parts.split(',').some((w) => k.includes(w))),
+    round = (note, n) => {
+      for (const [k, [on, off]] of list) {
+        const all = [];
+        for (let i = 0; i < n; i++) {
+          const a = time();
+          on();
+          time(2);
+          const v = time();
+          off();
+          time(2);
+          const c = time();
+          base.push(a, c);
+          all.push((a + c) / 2 - v);
+        }
+        all.sort((x, y) => x - y);
+        out[k + note] = (all[(n - 1) >> 1] + all[n >> 1]) / 2;
+      }
+    };
+  round('', parts ? 8 : 1);
+  if (parts) {
+    const C = g.camera,
+      at = C.position.clone(),
+      turn = C.quaternion.clone(),
+      h = g.player.position,
+      w = g.player.yaw ?? 0;
+    C.position.set(h.x + 1.5 * Math.sin(w), h.y + 1.45, h.z + 1.5 * Math.cos(w));
+    C.lookAt(h.x, h.y + 1.25, h.z);
+    C.updateMatrixWorld(true);
+    time(12);
+    round(', camera close', 8);
+    C.position.copy(at);
+    C.quaternion.copy(turn);
+    C.updateMatrixWorld(true);
   }
   size(was)();
   e.dynamic = dyn;
@@ -993,15 +1048,15 @@ async function story(p, id, only, sid) {
     await p.waitForTimeout(has('--look') ? 5000 : 1000);
     if (has('--look')) await p.screenshot({ path: file(`-${String(++n).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 60, scale: 'css' });
     if (has('--cost') && ++n >= next) {
-      const c = await p.evaluate(costs, opt('--inside'));
+      const c = await p.evaluate(costs, [opt('--inside'), opt('--parts')]);
       next = n + (c ? 12 : 1);
       if (c)
         console.log(
           `${c.step} at ${c.at}: ${r1(c.full)} ms a whole picture, ${c.calls} calls, ${r1(c.tris / 1e6)} M triangles, ${c.lamps} lamps. Saved ` +
             Object.entries(c.out)
-              .filter(([, v]) => Math.abs(v) > 0.25)
+              .filter(([, v]) => opt('--parts') || Math.abs(v) > 0.25)
               .sort((a, b) => b[1] - a[1])
-              .map(([k, v]) => `${k} ${r1(v)}`)
+              .map(([k, v]) => `${k} ${opt('--parts') ? v.toFixed(2) : r1(v)}`)
               .join(', '),
         );
     }
