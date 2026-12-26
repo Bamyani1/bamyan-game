@@ -99,7 +99,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         vFlow = normalMatrix * flow;
       #endif`).replace('#include <project_vertex>', /* glsl */`#include <project_vertex>
       if ( aBd.w > 3.5 && - mvPosition.z < 0.3 && length( mvPosition.xyz ) < 0.3 ) gl_Position = vec4( 0.0, 0.0, 9.0, 1.0 ); /* out of his own eyes he does not see them */`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, pHurt, pSnowy, pBare; uniform vec4 pDyes[ 4 ];\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, pHurt, pSnowy, pBare; uniform vec4 pDyes[ 4 ];\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0, pWhite = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       float weave = 0.0;
       #ifdef J_HAIR
@@ -151,7 +151,9 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       if ( pSnowy > 0.01 ) { /* snow lies on hair, shoulders and backpack, and sticks to the boots */
         float up = dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ), n = texture2D( pMap, vBd.xz * 2.3 + vBd.y ).b, f = texture2D( pMap, vBd.xz * 9.0 + vBd.yx * vec2( 4.0, 3.0 ) ).b;
         float lie = smoothstep( 0.95 - 0.75 * pSnowy, 1.25 - 0.55 * pSnowy, up + 0.8 * ( n - 0.5 ) + 0.9 * ( f - 0.5 ) ) * smoothstep( 0.3, 0.7, vBd.y ), foot = smoothstep( 0.22, 0.02, vBd.y + 0.2 * ( n - 0.5 ) ) * smoothstep( 0.46, 0.62, f );
-        #ifndef J_HAIR
+        #ifdef J_HAIR
+        lie *= 0.8; pWhite = min( 1.0, lie * pSnowy * 1.5 );
+        #else
         lie *= 1.0 - max( pSkin, pEyeK ); foot *= 1.0 - max( pSkin, pEyeK );
         #endif
         diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.70, 0.74, 0.80 ), min( 0.92, max( lie, 0.75 * foot ) * pSnowy * 1.5 ) );
@@ -162,7 +164,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         outgoingLight -= totalSpecular * 0.85 * ( 1.0 - smoothstep( 0.012, 0.035, diffuseColor.g ) ); /* brows and beard do not shine like skin */
       #endif
       #ifdef J_HAIR
-      outgoingLight += dot( reflectedLight.indirectDiffuse, vec3( 0.33 ) ) * vec3( 1.62, 1.50, 1.38 ) * pOcc - reflectedLight.indirectDiffuse * pOcc; /* the sky does not turn black hair blue */
+      outgoingLight += dot( reflectedLight.indirectDiffuse, vec3( 0.33 ) ) * mix( vec3( 1.62, 1.50, 1.38 ), vec3( 0.96, 1.02, 1.10 ), pWhite ) * pOcc - reflectedLight.indirectDiffuse * pOcc; /* the sky does not turn black hair blue */
       #else
       outgoingLight -= totalSpecular * 0.55 * weave; /* cotton and wool, not leather */
       outgoingLight += reflectedLight.indirectDiffuse * ( 1.5 * weave + 0.42 * pSkin ) * pOcc; /* his dark clothes keep their colour and folds in the shade */

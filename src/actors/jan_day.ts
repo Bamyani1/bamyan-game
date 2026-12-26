@@ -17,7 +17,7 @@ export class JanDay {
       room = world.roomSound?.kind ?? '',
       car = !!p.vehicle && !OPEN.test(p.vehicle.kind),
       snow = room || car ? 0 : sky.snow;
-    SNOWY.value = snow > 0.1 ? Math.min(MOST, SNOWY.value + (dt * snow) / 110) : Math.max(0, SNOWY.value - dt / (room || car ? 45 : 240));
+    SNOWY.value = snow > 0.1 ? Math.min(MOST, SNOWY.value + (dt * snow) / 110) : Math.max(0, SNOWY.value - dt / (sky.season !== 'winter' ? 4 : room || car ? 24 : 240));
     this.t -= dt;
     if (this.t > 0 && r === this.rig) return;
     this.t = 0.25;
