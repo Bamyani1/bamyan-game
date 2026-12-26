@@ -22,6 +22,7 @@ LONG = 32.11  # forearm; one unit is about 7.6 mm of him
 FINGERS = ('thumb', 'point', 'middle', 'ring', 'pink')
 WIDE, HAND, SLEEVE = 2048, 2048, 1024
 BOX = (0.006, 0.618, 0.490, 0.915)  # the left sleeve in the picture of the jacket; the right one lies 0.492 further
+HIGH, SHOULDER = 0.17, 0.285  # above the elbow, in metres: the sleeve of his jacket is kept up to the first and goes on as a plain tube up to the second
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 
@@ -90,6 +91,33 @@ def part(piece, keep):
     return p
 
 
+def longer(sleeve, d, elbow, shift, sides=40, rows=4):
+    """a plain tube from the open upper end of the sleeve to the shoulder, or a blow with the rifle would show that end"""
+    turn = frame(d, np.array([0.0, 0.0, 1.0]))
+    p = (sleeve.points - elbow) @ turn
+    rim = np.flatnonzero(p[:, 0] > HIGH - 0.03)
+    mid = (p[rim, 1:].max(0) + p[rim, 1:].min(0)) / 2
+    angle, r = np.arctan2(*(p[rim, 1:] - mid).T), np.linalg.norm(p[rim, 1:] - mid, axis=1)
+    want = np.arange(sides) / sides * 2 * np.pi - np.pi
+    near = np.abs((angle[:, None] - want + np.pi) % (2 * np.pi) - np.pi) < 0.25
+    wide = np.array([r[k].max() for k in near.T])
+    wide = sum(np.roll(wide, k) for k in (-1, 0, 1)) / 3 + 0.002
+    n, k = len(sleeve.points), np.linspace(0, 1, rows)
+    along = HIGH - 0.02 + k * (SHOULDER - HIGH + 0.02)
+    ring = np.stack([np.sin(want), np.cos(want)], 1) * wide[:, None]
+    q = np.concatenate([np.c_[np.full(sides, a), mid + ring * (1 - 0.2 * t)] for a, t in zip(along, k)])
+    v = BOX[3] - 0.035 - 0.10 * np.abs(want) / np.pi  # there and back again over the plain wool above the elbow, so there is no seam
+    at = lambda a, b: n + a * sides + b % sides
+    uv = lambda a, b: [0.12 + shift + (along[a] - along[0]) * 0.7, v[b % sides]]
+    for a in range(rows - 1):
+        for b in range(sides):
+            c = [(a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1)]
+            sleeve.faces.append([at(*x) for x in c])
+            sleeve.uv.append(np.array([uv(*x) for x in c]))
+    sleeve.points = np.r_[sleeve.points, elbow + q @ turn.T]
+    sleeve.weights = np.r_[sleeve.weights, np.repeat(sleeve.weights[rim].mean(0)[None], len(q), 0)]
+
+
 def pieces(D, suit):
     """hands, sleeves and cuffs in his own space, uv already in the common picture"""
     out, high = [], HAND + SLEEVE
@@ -100,16 +128,19 @@ def pieces(D, suit):
     half = len(D['jacket']['flat'][0].points)
     for S, sign in (('L', 1), ('R', -1)):
         a, b = suit.joint[f'{S}_Forearm'], suit.joint[f'{S}_Hand']
-        d = unit(b - a)
+        d, up = unit(b - a), unit(suit.joint[f'{S}_UpperArm'] - a)
         far = lambda p: (p - a) @ d
         r = lambda p: np.linalg.norm(p - a - far(p)[:, None] * d, axis=1)
         i = np.arange(len(wool.points))
         fore = (wool.points[:, 0] * sign > 0.2) & (far(wool.points) > 0.05)
         layer = (i < half) if r(wool.points[fore & (i < half)]).mean() > r(wool.points[fore & (i >= half)]).mean() else (i >= half)
-        sleeve = part(wool, layer & (wool.points[:, 0] * sign > 0.25) & (far(wool.points) > -0.12))
+        shift = 0 if sign > 0 else 0.492
+        inside = {i for f, t in zip(wool.faces, wool.uv) if ((t >= [BOX[0] + shift, BOX[1]]) & (t <= [BOX[2] + shift, BOX[3]])).all() for i in f}
+        sleeve = part(wool, layer & np.isin(i, list(inside)) & ((wool.points - a) @ up < HIGH))
+        sleeve = fewer(sleeve, 0.36)
+        longer(sleeve, up, a, shift)
         cuff = next(x for x in D['jacket']['leather'] if x.name == f'cuff{S}')
-        for x in (fewer(sleeve, 0.36), cuff):
-            shift = 0 if sign > 0 else 0.492
+        for x in (sleeve, cuff):
             x.uv = [np.c_[(t[:, 0] - shift - BOX[0]) / (BOX[2] - BOX[0]), (HAND + np.clip((t[:, 1] - BOX[1]) / (BOX[3] - BOX[1]), 0, 1) * SLEEVE) / high] for t in x.uv]
             out.append((x, 'cuff' if x.name.startswith('cuff') else 'wool'))
         inside = wear.Piece('lining', cuff.points, [f[::-1] for f in cuff.faces], cuff.weights, cuff.names)  # one looks into it from the front
