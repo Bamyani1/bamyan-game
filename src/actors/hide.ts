@@ -15,6 +15,9 @@ const beams: Beam[] = [];
 export const shines = (p: THREE.Vector3, yaw: number, half: number, far: number) => {
   if (beams.length < 12) beams.push({ x: p.x, y: p.y, z: p.z, yaw, half, far });
 };
+/** What passes close by and would see him move, though it hunts nobody: the trucks at the corner. Told anew each step, the nearest only. */
+let passer: { x: number; y: number; z: number; far: number } | null = null;
+export const passes = (p: THREE.Vector3, far: number) => void (passer = { x: p.x, y: p.y, z: p.z, far });
 /** 0 none, 1 on the wall, 2 on the knee, 3 on the ground */
 export type Rest = 0 | 1 | 2 | 3;
 export interface Around {
@@ -74,14 +77,17 @@ export class Hide {
     beams.length = 0;
     this.duck += ((o.on ? near : 0) - this.duck) * e(near > this.duck ? 9 : 2.2);
     const far = o.foe ? Math.hypot(o.foe.position.x - o.pos.x, o.foe.position.z - o.pos.z) : 99,
-      hush = !o.on ? 0 : Math.max(near * 1.6, smooth((17 - far) / 9));
+      by = passer,
+      fear = by ? smooth((2 * (by.far - Math.hypot(by.x - o.pos.x, by.z - o.pos.z))) / by.far) : 0,
+      hush = !o.on ? 0 : Math.max(near * 1.6, smooth((17 - far) / 9), fear);
+    passer = null;
     this.hush += (Math.min(1, hush) - this.hush) * e(4);
     this.stood = o.on && o.still ? this.stood + dt : 0;
-    this.watch(dt, o, lamp, near, far);
+    this.watch(dt, o, lamp, near, far, fear > 0 ? by : null);
     this.weight(dt, o);
     this.hand(dt, o);
   }
-  private watch(dt: number, o: Around, lamp: Beam | null, near: number, far: number) {
+  private watch(dt: number, o: Around, lamp: Beam | null, near: number, far: number, by: typeof passer) {
     if (!o.on) {
       this.yaw = this.pitch = 0;
       this.at = null;
@@ -91,7 +97,7 @@ export class Hide {
     }
     // the one who hunts him, or the light: a look, away again, and back
     if ((this.eyeT -= dt) <= 0) {
-      if (this.at || (!lamp && !(far < 32))) {
+      if (this.at || (!lamp && !by && !(far < 32))) {
         this.at = null;
         this.eyeT = (far < 12 ? 0.5 : 1.2) + 2.6 * R() * R();
       } else {
@@ -102,6 +108,7 @@ export class Hide {
     if (this.at) {
       if (lamp && near > 0.2) this.look.set(lamp.x, lamp.y, lamp.z);
       else if (o.foe) this.look.copy(o.foe.position).setY(o.foe.position.y + 1.5);
+      else if (by) this.look.set(by.x, by.y, by.z);
       else this.at = null;
     }
     // about him: one side, sometimes further round or the other side at once, then ahead for a while
@@ -138,7 +145,7 @@ export class Hide {
   }
   private hand(dt: number, o: Around) {
     const can = o.on && o.free && this.stood > 0.9;
-    if (can && (this.restT -= dt) < 0) {
+    /* where he must not move the hand stays as it is */ if (can && this.hush < 0.6 && (this.restT -= dt) < 0) {
       this.next = this.rest || this.next ? 0 : R() < 0.7 ? 2 : 3;
       this.side = R() < 0.65 ? 1 : -1;
       if (!this.rest) for (const s of [1, -1]) if (o.wall(s, this.spot, this.out)) ((this.next = 1), (this.side = s));

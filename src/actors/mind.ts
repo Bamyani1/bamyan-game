@@ -554,7 +554,7 @@ export class Mind {
       tp = clamp(tp, -0.5, 0.45);
     }
     // the eyes are there at once, the head follows like a weight on a spring
-    if (s.low && !brisk) share *= 1 - 0.65 * H.hush;
+    if (s.low && !brisk) share *= 1 - 0.8 * H.hush;
     const w = brisk ? 11 : o_ ? 7 : 4.5,
       gy = ty * share,
       gp = tp * share;
