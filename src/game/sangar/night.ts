@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Person } from '../../actors/person';
 import { combat } from '../../combat';
+import type { Rules } from '../../combat/mind';
 import { GunTruck } from '../../combat/truck';
 import { rank } from '../../actors/people';
 import type { Rig } from '../../actors/rig';
@@ -14,6 +15,7 @@ import { Hud } from './hud';
 import { Lights, type Light, type Site } from './lights';
 import { flat, Noise, V, type Source } from './noise';
 import { Orders } from './orders';
+import { hardy } from './pieces/hardy';
 import { CARE, Mend } from './pieces/mend';
 import { barrier, generator, sandbags } from './props';
 import { Rifle } from './rifle';
@@ -41,8 +43,8 @@ export const SITES: Site[] = [
     yaw: -1.45,
     base: -1.35,
     swing: 0.75,
-    round: 15,
-    away: 6,
+    round: 14,
+    away: 4,
     /* the door of the low roof is just outside: there he can watch it first */ reach: 27,
   },
   { id: 'light2', name: LIGHTS.light2, x: 239, z: -262, yaw: -1.62, base: -1.45, swing: 0.5, round: 12 },
@@ -69,12 +71,13 @@ const POLE = { x: 97.6, z: -219.4, yaw: -Math.PI / 2 + 0.05, l: 4.5 };
 type Way = { x: number; z: number; wait?: number; yaw?: number }[];
 const ROUNDS: Way[] = [
   /* he looks into the lane for a long time: the moment to pass behind him */ [
-    { x: 109, z: -208, wait: 12 },
+    { x: 109, z: -208, wait: 8 },
     { x: 104, z: -213.5, wait: 2 },
   ],
   [
     { x: 185, z: -224 },
     { x: 140, z: -219, wait: 4 },
+    /* halfway back he looks behind him */ { x: 163, z: -222.6, wait: 2.5, yaw: 1.4 },
   ],
   [
     { x: 122, z: -251 },
@@ -83,6 +86,7 @@ const ROUNDS: Way[] = [
   [
     { x: 246, z: -233.5 },
     { x: 277, z: -236.5, wait: 4 },
+    { x: 262, z: -228, wait: 2, yaw: -1.4 },
   ],
   [{ x: 251, z: -235.3, yaw: -1.3 }],
   [
@@ -103,6 +107,10 @@ const DOORS: [number, number][] = [
   [334, -241],
   [170, -221],
 ];
+/** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute. */
+const ROAD: Partial<Rules> = { hunt: 28, miss: 6, most: 3, hit: 2.4, react: 0.6, gap: 0.6, harm: 0.6, giveUp: false },
+  /** metres within which everybody hears an alarm */ HEARD = 85,
+  /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
 /** One night in the bazaar: all that sounds, shines and shoots, from the first step to the last. */
 export class Night {
   noise: Noise;
@@ -129,6 +137,10 @@ export class Night {
   /** what found him last, and who hit him last */ how: 'light' | 'man' | null = null;
   struck: 'truck' | 'man' | null = null;
   private howT = -99;
+  private rules: Partial<Rules> = { ...ROAD };
+  /** men who have nothing to do until somebody calls */ idle = new Set<Man>();
+  private stood: { q: Man; till: number }[] = [];
+  /** where he was set down; null: he has set off */ private from: { x: number; z: number } | null = { x: 1e9, z: 0 };
   constructor(
     public m: Run,
     public keep: Keep,
@@ -136,7 +148,7 @@ export class Night {
     const g = m.g;
     this.noise = new Noise(g);
     combat(g).calm(4);
-    this.squad = new Squad(m, this.noise);
+    this.squad = new Squad(m, this.noise, this.rules);
     this.squad.doors = DOORS;
     this.lights = new Lights(m);
     this.glow = new Glow(g);
@@ -398,13 +410,17 @@ export class Night {
   }
   /** `free`: nobody stands near this place, he has just come back to a checkpoint there. */
   guards(free?: { x: number; z: number }) {
-    ROUNDS.forEach((r, i) => {
-      if (this.keep.down?.includes(i) || (free && r.some((q) => flat(q, free) < 16))) return;
+    ROUNDS.forEach((w, i) => {
+      if (this.keep.down?.includes(i)) return;
+      /* he begins his round at its far end */ const far = free ? w.reduce((b, q, k) => (flat(q, free) > flat(w[b], free) ? k : b), 0) : 0,
+        r = [...w.slice(far), ...w.slice(0, far)];
+      if (free && flat(r[0], free) < 16) return;
       const { model, look } = rank('soldier', i),
         k = new Man(this.squad, model as 'looter_a', look, r);
       k.no = i;
       this.squad.men.push(k);
     });
+    hardy(this.m, this.squad.men, this.m.tries > 1);
   }
   lookout(p: V3, yaw: number) {
     const m = this.m,
@@ -446,13 +462,15 @@ export class Night {
   }
   private rang = -99;
   private found(h: Light, p: V3, twice: boolean) {
+    if (this.from) return;
     const g = this.m.g;
     this.how = 'light';
     this.howT = g.time;
     this.squad.saw(p);
     if (this.fight) return;
     /* they know anyway */ g.audio.play('ui_fail', { vol: 0.35 });
-    const n = this.squad.rouse(p, 85);
+    this.squad.raise(p, null, HEARD);
+    const n = Math.min(2, this.squad.alive.filter((q) => flat(q.pos, p) < HEARD).length);
     if (twice) {
       if (g.time - this.rang < 20) return;
       this.rang = g.time;
@@ -465,9 +483,40 @@ export class Night {
     /* a light brings the men: it was the light */ if (seen && g.time - this.howT > 6) this.how = 'man';
     this.squad.saw(p);
     if (this.fight) return;
+    this.alarm(p);
     g.audio.music('chase');
     this.call(20);
     if (seen) this.once('seen', () => g.ui.toast(...NOTE.seen));
+  }
+  /** Everybody within hearing takes up his rifle, and those who are near shoot from where they stand. */
+  private alarm(p: V3) {
+    for (const q of this.squad.alive) {
+      const d = flat(q.pos, p);
+      if (d > HEARD) continue;
+      if (this.idle.delete(q)) q.s.rest(false);
+      q.head?.wake(0.1 + Math.random() * 0.4);
+      if (d > 50) continue;
+      q.s.post = { x: q.pos.x, z: q.pos.z, r: STAND.r };
+      this.stood.push({ q, till: this.m.g.time + STAND.secs });
+    }
+  }
+  private loose() {
+    const now = this.m.g.time;
+    this.stood = this.stood.filter((o) => {
+      if (o.till > now && !this.fight) return true;
+      o.q.s.post = null;
+      return false;
+    });
+  }
+  /** Set down at a checkpoint nobody finds him until he sets off. */
+  private peace() {
+    const p = this.m.g.player.position,
+      a = this.from;
+    if (!a || this.fight) return;
+    const d = flat(p, a);
+    if (d > 6) this.from = { x: p.x, z: p.z };
+    else if (d > 2 || this.rifle.shots > (this.keep.shots ?? 0)) return void (this.from = null);
+    combat(this.m.g).calm(0.3);
   }
   private shot(p: V3) {
     this.keep.shots = this.rifle.shots;
@@ -481,16 +530,16 @@ export class Night {
     const p = this.m.g.player.position,
       d = this.dark,
       h = this.lights.list[0],
-      q = this.squad.men.find((o) => o.no === 0),
-      on = (v: number, late: number) => h.open({ x: 75.5, z: -212.3 }, { x: 88, z: -216.5 }, v, late);
+      q = this.squad.men.find((o) => o.no === 0);
     const i = h && !h.cut && p.x < 79 ? 0 : q && !q.down && p.x < 104 ? 1 : 2;
     if (i > d.i || p.x < 66) d.i = i;
     d.at = d.i < 2 && flat(p, DARK[d.i]) < 2.2;
-    d.open = d.at && (d.i ? q!.i === 0 && q!.rest > 12 : on(1.25, 4.5) && on(1.25, 6) && on(3.6, 1.5));
+    d.open = d.at && (d.i ? q!.free(DARK[1], { x: 108, z: -221 }) : h.now({ x: 75.5, z: -212.3 }, { x: 88, z: -216.5 }));
   }
   /** They all come: four men, and two more for every pickup that still runs. */
   wake(p: V3) {
     this.fight = this.lights.over = true;
+    for (const k of Object.keys(this.rules)) delete this.rules[k as keyof Rules];
     const S = this.squad,
       all = 4 + 2 * this.lights.live.length,
       more = Math.max(0, all - S.alive.length),
@@ -560,6 +609,8 @@ export class Night {
       free = P.state === 'foot' && !scene && !g.ui.blocking;
     this.homes();
     this.settle();
+    this.loose();
+    this.peace();
     this.shake(g.time);
     if (!scene) this.time += dt;
     this.keep.t = this.time;
