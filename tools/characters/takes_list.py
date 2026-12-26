@@ -35,7 +35,7 @@ NEW = [
 AGAIN = [x for x in TAKES if x[1] in ('sty', 'emm') or x[0].startswith('Male1_B6_')]   # read once more, because they used to stutter: played at another pace, the nearest recorded moment was taken
 NEW += AGAIN
 """Left out: two runs beside the runner's; three runs backwards with deep knees and a swinging back; a turn that throws an arm out."""
-DROP = ('Male1_C03_Run', 'Female1_C03_Run', 'Male1_C07_RunBack', 'Male1_C06_StandToRunBack', 'Male1_C08_RunBackToStand', 'Female1_C17_RunTurnAround', *(x[0] for x in AGAIN))
+DROP = ('Male1_C03_Run', 'Female1_C03_Run', 'Male1_C07_RunBack', 'Male1_C06_StandToRunBack', 'Male1_C08_RunBackToStand', 'Female1_C17_RunTurnAround', 'Female1_C16_RunTurnRight135', *(x[0] for x in AGAIN))
 """How much further ahead a source leans, radians, and how much higher its hips ride, metres, so that all run like one man."""
 POSTURE = dict(Crouched=(-0.17, 0), P006_sprint=(0.15, 0), P006=(0.06, 0), Male1=(-0.06, 0.03), Male2=(0, 0.01), Female1=(-0.06, 0.02), m_run_fast_02=(-0.14, 0), m_run_fast_01=(0.05, 0.02))
 

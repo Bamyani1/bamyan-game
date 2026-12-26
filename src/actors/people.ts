@@ -333,7 +333,7 @@ export const FOLK = {
     'man_c',
     'Qader',
     {
-      m: 'h_beard+man_c',
+      m: 'heads/h_qader+man_c',
       shirt: 0x6a6a68,
       legs: 0x6a6a68,
       over: 0x55524c,
