@@ -313,18 +313,18 @@ async function struck(m: Run, c: Cast) {
       return m.shot(() => p, yaw, { az, d: 1.7, h: 1.15, look: 1.52, fov: 34 });
     };
   /* a marble falls out of Qader's hand and rolls to Jan, who closes his fingers over it */ const lies = V(),
-    dust = (): CameraShot => {
+    /** So far beyond the marble, seen from Jan, to its left, over the ground. */ by = (f: number, l: number, h: number) => {
       const y = facing(P.position, qa.position),
-        r = P.position,
-        spot = (f: number, l: number, h: number) => V(r.x + Math.sin(y) * f + Math.cos(y) * l, r.y + h, r.z + Math.cos(y) * f - Math.sin(y) * l);
-      lies.copy(spot(0.86, -0.08, 0));
-      lies.y = g.world.floorAt(lies.x, lies.z);
-      /* from the boots of the other, close over the ground: it rolls in, stops, and his hand closes over it */ const at = (f: number, l: number, h: number) =>
-          spot(0.86 + f, -0.08 + l, h).setY(lies.y + h),
-        s = [0.3, -0.3, 0.55, -0.55].find((q) => free(at(0.75, q, 0.3), at(0, 0, 0.12), 0)) ?? 0.3;
-      return { from: at(0.8, s, 0.32).toArray(), to: at(0.62, s * 0.8, 0.24).toArray(), look: at(-0.05, 0, 0.07).toArray(), fov: 36, dur: 3.6, ease: 'linear' };
+        q = V(P.position.x + Math.sin(y) * (0.86 + f) + Math.cos(y) * (l - 0.08), 0, P.position.z + Math.cos(y) * (0.86 + f) - Math.sin(y) * (l - 0.08));
+      return q.setY(g.world.floorAt(P.position.x, P.position.z) + h);
+    },
+    /* from the boots of the other, close over the ground: it rolls in, stops, and his hand closes over it */ dust = (): CameraShot => {
+      const s = [0.3, -0.3, 0.55, -0.55].find((q) => free(by(0.75, q, 0.3), by(0, 0, 0.12), 0)) ?? 0.3;
+      return { from: by(0.8, s, 0.32).toArray(), to: by(0.62, s * 0.8, 0.24).toArray(), look: by(-0.05, 0, 0.07).toArray(), fov: 36, dur: 3.6, ease: 'linear' };
     },
     drops = () => {
+      lies.copy(by(0, 0, 0));
+      lies.y = g.world.floorAt(lies.x, lies.z);
       const h = qa.rig?.bone('R_Hand', V()) ?? V(qa.position.x, qa.position.y + 0.9, qa.position.z),
         w = V(P.position.x - h.x, 0, P.position.z - h.z).normalize();
       m.data.marble = marble(m, h.addScaledVector(w, 0.12), lies);
