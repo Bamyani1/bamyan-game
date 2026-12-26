@@ -3,6 +3,7 @@
 //   shot    his gun six times, then a burst of 12      foe    the same gun 10, 20, 30, 60 m away      men    a running soldier 5, 10, 20, 25 m away
 //   kaka    the old rifle, its bolt, strip, draw      calls   shouts at 10 and 20 m      hits   what he hits, last man      gaits   crouch, walk, run, sprint      hands   loading, draw, raise, rattle
 //   body    vault, climb, land, kneel      things   radio, brakes, lamp      fight   20 s, four men, he runs and shoots      last   the last man falls, 6 s      deaf   dull ears for 4 s, a gun at 10 m all the time
+//   --solo=gun_,own_ak or --mute=gun_,own_ak   only these sounds are heard, or all but these; everything else plays on in silence, so that two runs can be laid beside each other. --raw saves what comes before the limiter
 //   --log=ears.json [--from=19 --to=85]   plays again what watch.mjs --ears wrote down of a mission, second by second, and saves it as log_street_<v>
 // Loudness: K-weighted, the loudest tenth of a second (LUFS), without the bed; "over" is above the night bed of the same version. Nobody hears anything here: it says how loud and how different, never how good.
 import fs from 'fs';
@@ -13,7 +14,8 @@ import { launch } from './browser.mjs';
 const args = process.argv.slice(2),
   opt = (n, d) => args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d,
   [out = '/tmp/sound/bench', want = 'shot'] = args.filter((a) => !a.startsWith('--')),
-  mp3 = args.includes('--mp3');
+  mp3 = args.includes('--mp3'),
+  before = args.includes('--raw') ? 2 : 0;
 const ALL = ['shot', 'kaka', 'foe', 'men', 'calls', 'hits', 'gaits', 'hands', 'body', 'things', 'fight', 'last', 'deaf'],
   log = opt('log') && JSON.parse(fs.readFileSync(opt('log'), 'utf8')),
   names = log ? ['log'] : want === 'all' ? ALL : want.split(','),
@@ -36,6 +38,7 @@ const sys = create(g), { m } = window.__audio; sys.init?.(); await m.ctx.resume(
 const r = new AudioWorkletNode(m.ctx, 'rec', { numberOfInputs: 2, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' }); m.meter.connect(r, 0, 0); m.out.connect(r, 0, 1); r.connect(m.ctx.destination);
 let rec = [], take = false; r.port.onmessage = (e) => { if (take) rec.push(e.data); };
 let last = performance.now(); setInterval(() => { const n = performance.now(), dt = Math.min(0.1, (n - last) / 1000); last = n; g.time += dt; sys.late?.(dt); }, 16);
+/* a group alone */ { const q = new URLSearchParams(location.search), only = q.get('solo'), not = q.get('mute'), re = (t) => new RegExp('^(' + t.split(',').join('|') + ')'), src = m.source.bind(m), names = new Map(); if (only || not) m.source = (c, ...a) => { const s = src(c, ...a); if (!names.has(c)) for (const [n, k] of m.clips) names.set(k, n); const n = names.get(c) ?? ''; if (only ? re(only).test(n) : !re(not).test(n)) return s; const z = m.ctx.createGain(), to = s.connect.bind(s); z.gain.value = 0; to(z); s.connect = (d) => z.connect(d); return s; }; }
 /* every voice is watched: played, refused, cut off by another */ const tell = { asked: {}, silent: {}, cut: {}, loud: {}, why: [] }, names = new Map(), lv = new Map(), inner = m.shot.bind(m), add = (o, n) => (o[n] = (o[n] ?? 0) + 1), pool = () => [...(m.all ?? m.ch), ...m.flat];
 m.shot = (n, ...a) => { const now = m.ctx.currentTime, was = pool().map((c) => [c, c.src, c.end, c.gone]), old = m.heard.push; m.heard.push = function (e) { for (const c of pool()) if (c.src && !lv.has(c.src)) lv.set(c.src, [e[1], now, c.end]); return old.call(this, e); }; const ok = inner(n, ...a); m.heard.push = old; if (!n.endsWith('_tail') && !n.endsWith('_far')) add(tell.asked, n); if (!ok) { add(tell.silent, n); if (tell.why.length < 40) tell.why.push(n + '@' + now.toFixed(2)); } for (const [c, s, e, g] of was) if (s && !g && (c.src !== s || c.gone) && e > now + 0.05) { add(tell.cut, names.get(s) ?? '?'); const [l, f, z] = lv.get(s) ?? [0, 0, 1]; /* still well heard */ if (l * 10 ** ((-2.5 * (now - f)) / Math.max(0.05, z - f)) > 0.03) add(tell.loud, names.get(s) ?? '?'); } for (const c of pool()) if (c.src && !names.has(c.src)) names.set(c.src, n); return ok; };
 const SPACE = { valley: [0, 0, 0, 0, 0, 0], street: [0, 0, 0, 0, 0, 0.8], room: [0, 0, 1, 0.6, 1, 0] }, NIGHT = [['wind', 0.5], ['crickets', 0.2], ['leaves', 0.12]], DAY = [['wind', 0.4], ['bazaar', 1]];
@@ -249,7 +252,7 @@ try {
     p.on('console', (m) => {
       if (['error', 'warning'].includes(m.type()) && !/404/.test(m.text())) console.log(v, m.text().slice(0, 200));
     });
-    await p.goto(`${srv.resolvedUrls.local[0]}sound-bench?qa&m=${mission}&v=${v}`);
+    await p.goto(`${srv.resolvedUrls.local[0]}sound-bench?qa&m=${mission}&v=${v}${['solo', 'mute'].map((k) => (opt(k) ? `&${k}=${encodeURIComponent(opt(k))}` : '')).join('')}`);
     await p.waitForFunction('document.title==="ready"', null, { timeout: 90000 });
     if (log) await p.evaluate((l) => (window.log = l), log);
     const files = await p.evaluate('fetched()');
@@ -347,8 +350,8 @@ try {
         }
         const raw = Buffer.alloc((r.x.length / 4) * 8);
         for (let i = 0; i < r.x.length / 4; i++) {
-          raw.writeFloatLE(r.x[i * 4], i * 8);
-          raw.writeFloatLE(r.x[i * 4 + 1], i * 8 + 4);
+          raw.writeFloatLE(r.x[i * 4 + before], i * 8);
+          raw.writeFloatLE(r.x[i * 4 + before + 1], i * 8 + 4);
         }
         execFileSync(
           'ffmpeg',

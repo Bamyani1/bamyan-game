@@ -1,0 +1,513 @@
+"""Sounds of doors, cars, telephones, tools and the other things people handle, cut from recordings with their full range.
+Usage: python things.py <folder for the recordings> [names]. Missing recordings are fetched (things_sources.json).
+A name with sets/ in front belongs to src/audio/sets.ts: its cuts are written there, its loudness and distance are kept."""
+from field import *
+import re
+from scipy.signal import hilbert, iirnotch, filtfilt
+SRC.update(json.load(open(HERE + '/things_sources.json'))); os.makedirs(AUDIO + 'sets', exist_ok=True); SETS_TS = ROOT + '/src/audio/sets.ts'; SRC['sum'] = dict(title='Ringing ears, computed', author='Bamyan', link='tools/audio/things.py', licence='own work')
+
+
+# ---------- wooden doors ----------
+def door_wood_open():
+    """The latch, the leaf that comes free of its frame, the hinge, and a last small knock where it comes to rest."""
+    T = [stack((0, cut('cottage', l, .3, 70, a=.0008, b=.18)), (0, cut('spanish', w, .7, 45, 1500, g=.75, b=.5)), (at, cut('cottage', c, s, 200, g=k, a=.03, b=.3, rate=r)), (e, cut('cottage', z, .3, 80, 5000, g=.22, b=.2)))
+         for l, w, at, c, s, k, r, e, z in ((8.004, 19.6, .13, 11.806, .95, .5, .94, 1.12, 28.622), (14.048, 22.34, .16, 9.227, .44, .42, .72, .92, 9.688), (18.608, 27.08, .1, 29.438, 1.3, .55, 1.0, 1.3, 27.67), (16.136, 7.95, .2, 6.44, 1.18, .38, .86, 1.3, 27.036))]
+    put('sets/door_wood_open', T, -20, [], ceil=-2, kbps=96)
+def door_wood_lock():
+    """The key or the hand works in the old lock, then the bolt falls and the wood answers."""
+    T = [stack((0, cut('keys', k, q, 200, g=.8, a=.004, b=.08)), (q - .04, cut('castle', b, .55, 60, g=1, a=.0008, b=.4)), (q - .04, cut('keys', c, .3, 500, g=.45, a=.0005, b=.2)))
+         for k, q, b, c in ((3.023, .36, 40.787, 10.803), (8.715, .3, 43.115, 9.588), (1.235, .3, 45.018, 14.165), (24.305, .3, 38.53, 19.179), (6.892, .26, 48.258, 25.978))]
+    put('sets/door_wood_lock', T, -21, [], ceil=-2, kbps=96)
+POUND = (2.988, 5.228, 8.284, 10.953, 14.485, 22.15, 24.412, 26.602, 29.134, 32.157, 37.597, 47.118, 52.087, 57.327)
+def door_wood_blows():
+    """A fist on old planks from inside, each blow with all its wood, and the latch that jumps in its hook."""
+    put('sets/door_wood_blows', [stack((0, cut('pound', t, .62, 58, g=1, a=.0008, b=.42)), (0, cut('pound', t, .5, 350, g=.45, a=.0008, b=.35)), (.012, cut('rattle', q, .16, 700, g=.2, a=.002, b=.1))) for t, q in zip(POUND, (.41, .61, .79, .99, 1.75, 1.93, 2.99, 3.15, 3.58, 3.75, 4.95, 5.21, .61, 3.15))], -16, [], ceil=-1.5, kbps=96)
+
+
+# ---------- the telephone in his hand, the trucks of the night ----------
+def phone_ring():
+    """His own phone: it buzzes in the hand and rings out of its small speaker, and stops as he answers."""
+    ring = cut('huawei', .075, .98, 250, 16000, a=.0015, b=.05); buzz = cut('buzz', 1.86, .98, 90, 9000, g=.55, a=.004, b=.05); put('sets/phone_ring', [stack((0, ring), (.01, buzz))], -16, [], ceil=-3, kbps=112)
+PASS = ('army', 14.2, 1), ('convoy', 94.5, 1), ('army', 55.6, 1), ('hill', 8.55, 1), ('convoy', 48.6, .94)
+
+def truck_pass():
+    """Seven seconds of a truck that comes, is there after 2.6 and goes: five different ones, for five go by."""
+    T = []
+    for k, at, r in PASS:
+        x = load(get(k), 1, at - 2.6 * r, at + 4.6 * r); x = np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)[:n(6.8)]; x = flt(x, 'high', 38); t = np.arange(len(x)) / SR; near = 5 / np.hypot(5, 7 * (t - 2.6))
+        x = x + .5 * flt(x, 'high', 2500, 1); x = x / rms(x, 2.4, 2.8) * .1; T.append(fade(x * near ** .55, .8, 2))
+    put('sets/truck_pass', T, -13, [], ceil=-1.5, kbps=96)
+
+def on(a, b, xf):
+    """One piece runs into the next."""
+    k = n(xf); w = np.sin(np.linspace(0, np.pi / 2, k)); return np.concatenate([a[:-k], a[-k:] * w[::-1] + b[:k] * w, b[k:]])
+
+def truck_stop():
+    """A lorry rolls in, its brakes squeal, it stands after two seconds, lets its air out and goes on idling: five different ones."""
+    seq = lambda a, b: load(get('truck_seq'), 1, a, b); T = []
+    for x in (load(get('bus_in'), 1, 21.25, 25.65), load(get('truck_full'), 1, 25.05, 29.4), load(get('lorry_br'), 1, 9.05, 13.45), on(on(seq(76, 78.1), seq(138.2, 139.7), .3), seq(186, 187.5), .3),
+              stack((0, on(seq(178.4, 180.4), seq(181.5, 184.2), .3)), (1.95, fade(flt(load(get('air_loud'), 1, 0, 1.6), 'high', 300) * .12, .004, .3)))):
+        x = flt(x, 'high', 38)[:n(4.3)]; x = x / rms(x, .2, 1.8); deep = flt(seq(103, 107.4), 'low', 85)[:len(x)]; x = x + deep / rms(deep, 0, 4) * max(0, .4 - rms(flt(x, 'low', 85), 0, 4))
+        e = np.sqrt(np.maximum(flt(x * x, 'low', 16, 1), 1e-9)); T.append(fade(x * np.minimum(1, 1.1 / e) ** .85, .3, 1.1))  # the air does not drown the motor
+    put('sets/truck_stop', T, -14, [], ceil=-1.5, kbps=96)
+
+def line_dead():
+    """The line clicks off and nobody is there: the click and the empty line after it, off the tape of an old answering machine."""
+    f = lambda a, b: (lambda x: x[int(np.argmax(np.abs(x[:n(.06)]) > .25 * np.abs(x[:n(.06)]).max())) - n(.002):])(flt(flt(load(get('phone_line'), 1, a - .02, b), 'high', 300), 'low', 3400)); far = flt(flt(load(get('phone_line'), 1, 5.3, 6.7), 'high', 300), 'low', 3400)
+    loud = lambda x, g: x * np.interp(np.arange(len(x)) / SR, (.11, .2), (g, 1))
+    put('sets/line_dead', [fade(loud(on(f(a, b), far, .25)[:n(1.62)], g), .001, .45) for a, b, g in ((2.912, 4.2, .5), (8.058, 9.4, .3))], -23, [], ceil=-4, kbps=64)
+
+def trucks_far():
+    """The same column long before it is there: motors behind walls, no single one of them."""
+    x = load(get('convoy'), 2, 3.4, 44.2); x = flt(flt(x, 'high', 42), 'low', 1700, 1); x = even(x, 1.6, .85); save('sets/trucks_far', level(round_(x, 36, 4).mean(1), -22, -3), loop=True, kbps=80)
+
+def wolf_eat():
+    """Gorgak eats bread out of a hand: teeth, crust and a wet mouth."""
+    put('sets/wolf_eat', [cut('chew', t, 1.7, 130, 18000, a=.012, b=.35, rate=r) for t, r in ((1.12, .9), (3.68, .88), (5.02, .92))], -22, [], ceil=-3, kbps=96)
+
+
+# ---------- the beam over Kaka, the rifle in its cloth ----------
+def beam_fall():
+    """A roof beam comes down on rubble: its weight in the ground, the long wood that jumps once, and stones and splinters that settle after it."""
+    T = [stack((0, cut('log', b, 1.0, 38, 3500, g=1.3, a=.0008, b=.7, rate=r)), (0, cut('logs', .526, .8, 60, 1500, g=.5, a=.001, b=.6, rate=r + .1)), (0, cut('plank', p, 1.3, 90, g=.9, a=.0006, b=.7, rate=r + .02)), (.05, cut('fall', f, 1.9, 160, g=.42, a=.01, b=1.1)), (.42, cut('logs', d, 1.5, 250, g=.3, a=.004, b=.9)), (1.15, cut('rubble', q, .9, 300, g=.18, a=.004, b=.5)))
+         for b, p, r, f, d, q in ((3.904, 3.849, .8, 6.081, 4.325, 13.055), (11.057, 11.506, .78, 2.923, 6.393, 5.151))]
+    put('sets/beam_fall', T, -14, [], ceil=-1.2, kbps=112)
+
+def beam_lift():
+    """Hands under the beam: it scrapes over the stones, the wood takes the strain, dust and grit run down."""
+    T = [stack((0, cut('rubble', a, 1.2, 160, g=.8, a=.02, b=.5, rate=.9)), (.12, cut('creaks', c, 1.35, 140, g=.45, a=.05, b=.4, rate=.8)), (.1, cut('spanish', s, 1.4, 90, 4000, g=.8, a=.08, b=.5, rate=.75)), (.0, cut('log', l, .7, 45, 700, g=.55, a=.03, b=.5, rate=.8)), (.9, cut('rubble', q, .9, 500, g=.3, a=.03, b=.6)))
+         for a, c, s, l, q in ((4.208, 1.4, 17.88, 8.558, 1.828), (.93, 17.0, 34.6, 7.288, 10.853))]
+    put('sets/beam_lift', T, -19, [], ceil=-2, kbps=96)
+
+def cloth_gun():
+    """An old rifle comes out of a blanket: two folds are thrown back, wood and iron touch the hand."""
+    T = [stack((0, cut('blanket', a, 1.1, 120, g=.8, a=.06, b=.4)), (.85, cut('blanket', b, 1.2, 120, g=1, a=.08, b=.5)), (1.25, cut('garand', c, .5, 180, g=.45, a=.001, b=.35))) for a, b, c in ((6.914, 7.75, 2.178), (4.85, 12.55, 5.363))]
+    put('sets/cloth_gun', T, -23, [], ceil=-3, kbps=96)
+
+
+# ---------- switches: the small radio, the lamp, the lights of a whole quarter ----------
+def radio_small_off():
+    """The knob of a real radio as it cuts its own noise off."""
+    put('sets/radio_small_off', [stack((0, cut('radio_a', 2.522, .3, 150, a=.0006, b=.2))), stack((0, cut('radio_b', 2.058, .22, 250, a=.0006, b=.15))), stack((0, cut('radio_b', 5.136, .22, 250, a=.0006, b=.15)))], -23, [], ceil=-4, kbps=80)
+
+def lamp_switch(): put('lamp_switch', [(lambda c: c + 1.6 * flt(c, 'low', 1300, 1))(cut(k, t, s, 90, a=.0006, b=s * .7)) for k, t, s in (('switch_a', .202, .34), ('switch_a', 1.8, .4), ('switch_a', 5.248, .34), ('switch_b', 2.756, .3), ('switch_b', 7.528, .3))], -23, [], ceil=-4, kbps=80)
+
+def power_off():
+    """The big switch falls at once, for the lights go with it; what still hums in the lines sinks after it."""
+    T = [stack((0, cut(k, t, 1.1, 40, g=1, a=.0008, b=.8, rate=r)), (.0, cut('hum', .1, 2.2, 45, 1800, g=.24, a=.12, b=1.7, rate=q))) for k, t, r, q in (('breaker_a', 1.601, .85, 1), ('breaker_b', 1.364, .9, .94), ('breaker_a', .185, .82, 1.06))]
+    put('power_off', T, -13, [], ceil=-2, kbps=80)
+
+def power_on():
+    """The switch goes home and the lines begin to hum."""
+    h = load(get('breaker_b'), 1, 3, 6.2); h = flt(flt(h, 'high', 45), 'low', 3000, 1); h = h / rms(h, 0, 3) * .1; b = load(get('hum'), 1, .1, 2.3); b = b / rms(b, 0, .5) * .1; w = lambda x, up, end: fade(x, up, end)
+    put('power_on', [stack((0, cut('breaker_a', t, 1, 40, g=1, a=.0008, b=.7, rate=r)), (.06, .3 * w(b[:n(2)], .35, 1.3)), (.06, .25 * w(h[:n(2)], .3, 1.1))) for t, r in ((.185, .9), (1.601, .95))], -11, [], ceil=-2, kbps=80)
+
+def radio_small():
+    """Our own dambura (tools/audio/dambura.py) out of a real small radio: what its noise sounds like is what its loudspeaker does to everything."""
+    m = json.load(open(AUDIO + 'manifest.json'))['dambura']['loop']; x = load(AUDIO + 'dambura.m4a', 1)[n(m[0]):][:n(m[1])]; h = load(get('static'), 1, .6, 6); N = 4096; f = np.arange(0, len(h) - N, N // 2)
+    S = np.sqrt((np.abs(np.fft.rfft(np.stack([h[i:i + N] * np.hanning(N) for i in f]), axis=1)) ** 2).mean(0)); S = np.convolve(S, np.hanning(41) / 20, 'same'); S = np.minimum(S / np.percentile(S, 96), 1); q = np.fft.rfftfreq(len(x), 1 / SR)
+    x = np.tanh(x / rms(x, 0, 20) * .9); y = np.fft.irfft(np.fft.rfft(x) * np.interp(q, np.fft.rfftfreq(N, 1 / SR), S) * np.where(q > 200, 1, 0), len(x)); w = np.zeros(len(x)); L = n(4.6); k = n(.5); a = np.sin(np.linspace(0, np.pi / 2, k))
+    for i in range(int(np.ceil(len(x) / (L - k)))): s = h[n(.1 * (i % 7)):][:L].copy(); s = s[::-1] if i % 2 else s; s[:k] *= a; s[-k:] *= a[::-1]; j = (np.arange(L) + i * (L - k)) % len(x); np.add.at(w, j, s * (i * (L - k) < len(x)))
+    save('sets/radio_small', level(y / rms(y, 0, 20) * .1 + w / rms(w, 0, 20) * .1 * db(-23), -24, -3), loop=True, kbps=72)
+
+def ears_ring():
+    """No blow at its start: it is there when the rest has gone, and goes slowly."""
+    t = t_(5); f = lambda hz_, d: np.sin(2 * np.pi * np.cumsum(hz_ * (1 - .018 * t / 5)) / SR + d); y = (f(3600, 0) + .7 * f(4100, 1) + .25 * f(3607, 2)) * np.exp(-t / 1.7) * (1 - np.exp(-t / .16)); put('sets/ears_ring', [fade(y * .1, .05, 1.2)], -24, [], ceil=-6, kbps=64)
+
+
+# ---------- horns: one steady toot each, for the mixer holds its middle when he leans on it ----------
+def horn_truck():
+    """The two-toned air horn of a lorry on a country road."""
+    x = gate(flt(load(get('lorry_horn'), 1, 27.3, 28.8), 'high', 150), 1.2, .05); e = edge(x, .37); y = x[max(0, e - n(.004)):][:n(.8)]; y = np.interp(np.arange(0, len(y) - 1, .9), np.arange(len(y)), y); put('horn_truck', [fade(y[:n(.88)], .004, .16)], -11, [], ceil=-2, kbps=96)
+
+
+# ---------- the car he drives: doors, gear stick, handbrake ----------
+def bare(k, at, sec, lo, hi=16000, g=1.0, a=.0008, b=None, rate=1.0, q=1.3, lead=.002):
+    """A piece as in cut, but the steady noise of the yard around the car is taken out first."""
+    s = max(0, at - 1.5); x = gate(flt(load(get(k), 1, s, at + sec * rate + 1.5), 'high', lo), q, .05); e = edge(x, at - s); y = x[max(0, e - n(lead)):][:n(sec * rate) + 1]
+    if hi < 16000: y = flt(y, 'low', hi)
+    if rate != 1: y = np.interp(np.arange(0, len(y) - 1, rate), np.arange(len(y)), y)
+    w = n(.05); y = y[:n(sec)]; return fade(y / (np.sqrt(np.convolve(y ** 2, np.ones(w) / w, 'same').max()) + 1e-9) * .1 * g, a, b or sec * .5)
+
+def door_open():
+    """The handle is pulled, the lock lets go, the leaf swings out on its hinges."""
+    put('door_open', [bare(k, t, s, 60, b=.4, rate=r) for k, t, s, r in (('ram', .601, 1.1, 1), ('saloon', 15.482, .7, 1), ('saloon', 21.903, .8, 1), ('saloon', 32.581, .75, .95), ('various', 9.254, .75, 1))], -13.7, [], ceil=-2, kbps=96)
+
+def door_close():
+    """A door that is pushed shut: the lock, the sheet metal, the air inside the car."""
+    put('door_close', [bare(k, t, .62, 45, b=.4, rate=r) for k, t, r in (('wagon', 1.771, 1), ('wagon', 2.686, 1), ('wagon', 4.849, 1), ('wagon', 6.293, 1), ('wagon', 3.906, 1), ('saloon', 10.032, 1), ('saloon', 18.947, 1), ('saloon', 25.579, .97), ('ram', 6.578, 1), ('pickup', 8.017, 1))], -11, [], ceil=-1.5, kbps=96)
+
+def van_open():
+    """The sliding door of a van: the handle, the rollers in their rail, the stop at the end."""
+    put('van_open', [bare('various', 3.18, 2.7, 60, b=.5), stack((0, bare('vandoor', 2.731, .4, 90, b=.3, g=.8)), (.05, bare('various', 10.9, 3.4, 60, a=.05, b=.5)))], -17, [], ceil=-2, kbps=96)
+
+def van_close():
+    """The same door runs back in its rail and falls into the lock."""
+    x = lambda k, at, a, b, w: fade(gate(flt(load(get(k), 1, 0, b + .5), 'high', 45), 1.3, .05)[n(a):n(b)], w, .5)
+    put('van_close', [x('sliding', 1.7, .86, 2.7, .25), x('various', 16.07, 15.25, 17.0, .25)], -11, [], ceil=-1.5, kbps=96)
+
+def shift(): put('shift', [bare('lever', t, .62, 70, b=.32, q=1.1) for t in (2.6, 5.35, 7.75, 9.35, 11.7, 17.1, 19.15, 21.35, 23.2, 24.7, 28.15, 29.75)], -19, [], ceil=-4, kbps=80)
+
+def handbrake(): put('handbrake', [bare(k, t, s, 130, b=.12, q=q) for k, t, s, q in (('hb_a', .28, .8, 1), ('hb_b', .11, .42, 1.4), ('hb_c', 6.72, .5, 1.2), ('hb_c', 10.45, .5, 1.2), ('hb_d', .43, .5, 1.3))], -16.6, [], ceil=-4, kbps=80)
+
+def car_handbrake(): put('car_handbrake', [bare(k, t, s, 130, b=.12, q=q) for k, t, s, q in (('hb_b', 2.41, .42, 1.4), ('hb_e', 1.8, .85, 1.3), ('hb_c', 2.65, .6, 1.2), ('hb_f', 7.12, .5, 1.4))], -23, [], ceil=-4, kbps=80)
+
+def wire_cut():
+    """The jaws bite through and the wire springs away."""
+    put('sets/wire_cut', [stack((0, bare('cutter', t, .55, 180, b=.35, q=1, rate=r)), (.004, bare('cutter', .856, .5, 90, 1400, g=.3, b=.35, q=1, rate=r * s))) for t, r, s in ((.02, 1, 1), (1.641, 1, .93), (2.696, .97, 1.06), (3.692, 1, .97), (5.463, 1, 1.03), (6.448, .95, 1.1))], -20, [], ceil=-2, kbps=96)
+
+def starter():
+    """The starter turns the motor over and it catches; the running motor comes up under the end."""
+    put('starter', [bare(k, t, 1.5, 45, a=.001, b=.75, q=.5) for k, t in (('chl', 1.08), ('dav', .07), ('land', .56), ('ram_d', 3.2))], -15.9, [], ceil=-2, kbps=96)
+
+def engine_off():
+    """The motor is cut: its last strokes, and it shakes itself still."""
+    T = [fade(gate(flt(load(get(k), 1, a - 1.5, a + s + 1), 'high', 38), .4, .05)[n(1.5):n(1.5 + s)], .06, f) for k, a, s, f in (('chl', 16.2, 1.15, .5), ('vw', 99.75, 1.3, .4), ('stut', 20.05, 2.2, .7))]; put('engine_off', T, -17.2, [], ceil=-2, kbps=96)
+
+
+# ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
+def held(k, a, b, f, to, hi=16000, h=1, lo=30, q=0, way=None, w=.12):
+    """A stretch of a motor that fires f times a second, brought to exactly `to`: the phase of its firing is followed and drawn straight. `way`: what it fires at which second, where it speeds up or slows down."""
+    x = flt(even(flt(load(get(k), 1, a, b), 'high', lo)[:, None], .5, .6)[:, 0], 'low', hi, 1); x = gate(x, q, .1) if q else x
+    if way: s = np.cumsum(np.interp(a + np.arange(len(x)) / SR, *zip(*way)) / f); x = np.interp(np.interp(np.arange(1, s[-1]), s, np.arange(len(x))), np.arange(len(x)), x)
+    p = np.unwrap(np.angle(hilbert(sosfiltfilt(butter(2, (f * h * (1 - w), f * h * (1 + w)), 'band', fs=SR, output='sos'), x)))) / (2 * np.pi * h); v = np.hanning(n(.25) | 1); p = np.convolve(np.pad(p, len(v) // 2, 'edge'), v / v.sum(), 'same')[len(v) // 2:][:len(x)]; p = np.maximum.accumulate(p) + np.arange(len(p)) * 1e-9; e = n(.2)
+    return np.interp(np.interp(np.arange(p[e], p[-e], to / SR), p, np.arange(len(x))), np.arange(len(x)), x)
+
+def turns(P, f, L, strokes=4, seed=1, seg=2.0, xf=.22):
+    """Pieces of one motor laid behind each other in a ring, always at the same stroke, in no order that comes back."""
+    c = strokes * SR / f; N = round(L * f / strokes); m = int(c); g = np.random.default_rng(seed)
+    def mean(x): i = np.arange(int(len(x) / c) - 1)[:, None] * c + np.arange(m); return flt(np.tile(np.interp(i, np.arange(len(x)), x).mean(0), 3), 'low', 900)[m:2 * m]
+    T = [mean(x) for x in P]; F0 = np.fft.rfft(T[0]); off = [int(np.argmax(np.fft.irfft(np.fft.rfft(t) * np.conj(F0), m))) for t in T]; J = max(1, round(N / max(1, round(seg * f / strokes)))); at = np.round(np.linspace(0, N, J + 1)).astype(int); out = np.zeros(round(N * c)); last = (-1, -9e9); W = n(xf)
+    for j in range(J):
+        d = int((at[j + 1] - at[j]) * c) + W; best = None
+        for _ in range(60):
+            i = int(g.choice(len(P), p=np.array([len(x) for x in P]) / sum(len(x) for x in P))); room = int((len(P[i]) - d - off[i] - 2) / c)
+            if room < 0: continue
+            s = off[i] + int(g.integers(0, room + 1)) * c
+            if i != last[0] or abs(s - last[1]) > .4 * SR: best = (i, s); break
+            best = (i, s)
+        i, s = last = best; y = np.interp(s + np.arange(d), np.arange(len(P[i])), P[i]); w = np.sin(np.linspace(0, np.pi / 2, W)) ** 1.4; y[:W] *= w; y[-W:] *= w[::-1]; np.add.at(out, (round(at[j] * c) + np.arange(d)) % len(out), y)
+    return out
+
+def motor(name, rpm, on, off, lu=(-20.1, -22.1), kbps=80):
+    for w, x, u in (('on', on, lu[0]), ('off', off, lu[1])): save(name + w, level(x, u, -2), loop=True, rpm=rpm, kbps=kbps, coder='fast')
+
+def eng_diesel_0():
+    x = turns([held('vw', a, b, 30, 30, h=2) for a, b in ((16.4, 20.2), (68.7, 74.6), (96.3, 99.7))], 30, 20); x = x + .6 * ring(x, 'low', 110); motor('eng_diesel_0', 900, pull(x, 30, .6), x)
+
+
+# ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
+def ring(x, *a): m = min(len(x), n(1)); return flt(np.concatenate([x[-m:], x, x[:m]]), *a)[m:-m]
+def pull(x, f, k, seed=5):
+    """The same motor with a load on it: under its own strokes go those of a lorry that works up a long hill, at the same speed."""
+    y = turns([held('hill', .2, 14, 84.5, f)], f, len(x) / SR, seed=seed)[:len(x)]; y = ring(y, 'low', 9000); y = np.pad(y, (0, len(x) - len(y))); return x / rms(x, 0, 5) + k * y / rms(y, 0, 5)
+
+def eng_diesel_1(): x = turns([held('vw', 29.8, 34.6, 60, 60)], 60, 9, seg=1.5); motor('eng_diesel_1', 1800, pull(x, 60, .8), ring(x, 'low', 2600, 1))
+
+def eng_diesel_2(): x = turns([held('vw', 77.4, 80.2, 83, 84), held('vw', 26.6, 29.3, 84, 84)], 84, 7, seg=1.0); motor('eng_diesel_2', 2520, pull(x, 84, .8), ring(x, 'low', 2600, 1))
+
+
+# ---------- wheels: brakes, springs, tyres on the ground ----------
+def chain(P, xf):
+    """Pieces that run into one another, and the last one into the first."""
+    k = n(xf); L = sum(len(p) - k for p in P); out = np.zeros(L); at = 0
+    for p in P: y = p.copy(); w = np.sin(np.linspace(0, np.pi / 2, k)); y[:k] *= w; y[-k:] *= w[::-1]; np.add.at(out, (at + np.arange(len(y))) % L, y); at += len(p) - k
+    return out
+
+def piece(k, a, b, lo, hi=16000, q=0, flat=.8, win=.25): x = flt(load(get(k), 1, a, b), 'high', lo); x = gate(x, q, .1) if q else x; x = even((flt(x, 'low', hi, 1) if hi < 16000 else x)[:, None], win, flat)[:, 0]; return x / rms(x, 0, len(x) / SR) * .1
+
+def car_brake():
+    """Old brakes squeak in a low voice, the car stands, its springs rock once."""
+    T = [stack((0, fade(gate(flt(load(get(k), 1, a - 1, a + s + 1), 'high', 110), 1, .06)[n(1):n(1 + s)] * g, .07, .4)), (s - .32, bare('ride', q, .3, 60, 1500, g=.5, b=.2))) for k, a, s, g, q in (('squeak', 4.1, 1.6, 1, 3.243), ('squeak', 7.75, 1.4, 1.6, 353.439), ('lorry_br', 9.75, 1.45, 1, 342.913))]; put('car_brake', T, -21, [], ceil=-3, kbps=96)
+
+def suspension():
+    """A wheel drops into a hole: the spring knocks, the empty body rattles once."""
+    H = (353.439, 342.913, 371.74, 348.628); R = (3.574, 3.243, .998, 204.847, 222.542, 241.84, 245.2, 116.777, 256.572, 342.913, 348.628, 351.129)
+    put('suspension', [stack((0, bare('ride', t, .5, 110, b=.32, q=1.2)), (0, bare('ride', H[i % 4], .3, 45, 420, g=.8, b=.2, rate=(1, .92, 1.08)[i // 4]))) for i, t in enumerate(R)], -14.8, [], ceil=-2, kbps=96)
+
+def roll_dirt():
+    """Tyres on a gravel road, stones that jump against the metal."""
+    x = piece('gravel_b', .9, 19.7, 45, flat=.35); y = piece('gravel_a', .1, 12.7, 200, flat=.3); y = chain([y, y[::-1]], 1)[:len(x)]; z = piece('gravel_c', 5, 23.8, 700, flat=.35); z = z[:len(x)]; y, z = (np.pad(q, (0, len(x) - len(q)), 'wrap') for q in (y, z)); v = x + .5 * y + .5 * z; v = v + .5 * flt(v, 'high', 3500, 1); save('roll_dirt', level(chain([v], 1.8), -23.8, -3), loop=True, kbps=96)
+
+def skid_asphalt():
+    """Tyres that slide over dry asphalt, three cars, none longer than a moment."""
+    save('skid_asphalt', level(chain([piece('skid_old', 3.05, 5.3, 180, q=.6), piece('skid_volvo', 7.62, 9.35, 400, q=1), piece('skid_maxima', 6.12, 7.15, 400, q=1), piece('skid_old', .1, 1.55, 180, q=.6)], .3), -20, -2), loop=True, kbps=96)
+
+def road_(k, lo):
+    """The road without the whine of the motor and of the recorder in it."""
+    x = piece(k, 1, 27, lo, flat=.4)
+    for f, q in ((83.1, 6), (2388.8, 14)): x = filtfilt(*iirnotch(f, q, SR), x)
+    return x
+
+def roll_asphalt():
+    """Tyres on a fast dry road, as they are heard from the seat, and a little sand under them."""
+    x = flt(road_('tyres', 90), 'high', 90); x = x + 2.4 * flt(x, 'high', 420, 1) + 5 * flt(x, 'high', 1800, 1); s = piece('gravel_b', .9, 19.7, 3000, flat=.8); s = chain([s, s[::-1]], .8)[:len(x)]
+    save('roll_asphalt', level(chain([x / rms(x, 0, 9) + .22 * s / rms(s, 0, 9)], 2.5), -24, -3), loop=True, kbps=96)
+
+def cabin():
+    """The body of the car booms over the road."""
+    save('cabin', level(chain([flt(road_('tyres', 34), 'low', 700, 1)], 2.5), -24, -3), loop=True, kbps=80)
+
+CAR = -19, -21
+def eng_petrol_0(): x = turns([held('renault', a, b, 25.3, 25.3, h=4) for a, b in ((0, 2.9), (27.3, 29.9))], 25.3, 20, seg=1.2); x = x + .4 * ring(x, 'high', 300, 1); motor('eng_petrol_0', 759, x, x, CAR)
+
+def eng_petrol_1():
+    """On the level with the foot on it, and rolling out with the foot off."""
+    motor('eng_petrol_1', 2460, turns([held('renault', 57, 73.8, 82, 82)], 82, 9), turns([held('renault', 76, 81.9, 82, 82, way=((76, 95), (76.5, 91), (77, 87), (78, 80), (79, 76), (80, 71), (81, 69), (82, 68)))], 82, 9), CAR)
+
+def eng_petrol_2():
+    """Pulling through a whole gear, and the same gear with the foot off, both drawn to one speed."""
+    motor('eng_petrol_2', 4200, turns([held('renault', 44.6, 48.9, 140, 140, way=((44.5, 122), (45, 128), (46, 145), (47, 160), (48, 174), (49, 187)))], 140, 7, seg=1.4), turns([held('renault', 50.4, 54.8, 140, 140, way=((50.4, 132.5), (52, 128), (53.5, 122), (54.8, 117)))], 140, 7, seg=1.4), CAR)
+
+
+# ---------- sheet metal: what a car does to a wall ----------
+def crash_light():
+    """A bumper or a wing touches: thin metal, the frame behind it, one thing that rattles on."""
+    D = (.379, .965, 3.779, 4.071, 9.254, 15.021, 17.228, 19.244, 20.618, 21.858); B = (1.771, 2.686, 4.849, 6.293, 3.906)
+    put('crash_light', [stack((0, cut('duct', t, .62, 120, a=.0008, b=.4, rate=(1.1, 1.25, 1)[i % 3])), (0, bare('wagon', B[i % 5], .35, 45, 700, g=.8, b=.25, rate=1.05)), (.02, cut('duct', 5.707 + .75 * i, .5, 900, g=.25, a=.004, b=.35, rate=1.3))) for i, t in enumerate(D)], -11, [], ceil=-1.5, kbps=96)
+
+def crash_mid():
+    """A blow that bends the frame: the thump, the sheet metal that folds, glass, pieces on the road."""
+    T = [('smash', .414, 9.0, 1.27, 1.771, .9, 1.0), ('glass_car', .05, 8.6, .866, 2.686, .4, .8), ('smash', .414, 19.2, .509, 4.849, .7, .82), ('metal', 12.626, 17.9, 1.559, 6.293, .9, .9), ('smash', .414, 10.1, .334, 3.906, .8, 1.15), ('metal', 20.8, 9.7, .866, 1.771, 1.0, .85)]
+    put('crash_mid', [stack((0, bare('wagon', w, .5, 38, 500, g=1.1, b=.35, rate=r * .8)), (0, cut(k, t, 1.35, 60, a=.0008, b=.8, rate=r)), (.03, cut('metal', m, 1.1, 150, g=.5, a=.01, b=.8, rate=1.1)), (.05, cut('glass_car', q, .5, 1200, g=gl * .4, a=.003, b=.35)), (.0, cut('duct', d, .5, 100, g=.5, a=.0008, b=.35, rate=.8))) for (k, t, m, q, w, gl, r), d in zip(T, (17.228, 15.021, 19.244, 21.858, 4.071, 20.618))], -7.6, [], ceil=-1, kbps=112)
+
+def crash_heavy():
+    """The whole front goes: it folds, slides on, and drops what it has lost."""
+    T = [('smash', .414, 8.03, .9, .334), ('glass_car', .05, 16.66, .72, .866), ('smash', .414, 17.6, .74, .509), ('metal', 12.626, 9.1, .7, .05)]
+    put('crash_heavy', [stack((0, bare('wagon', w, .6, 34, 300, g=1.2, b=.4, rate=.62)), (0, cut(k, t, 1.9, 45, a=.0008, b=1.3, rate=r)), (.02, cut('metal', m, 2.5, 60, g=.9, a=.004, b=1.5, rate=.92)), (.06, cut('glass_car', q, 1.6, 700, g=.4, a=.004, b=1.0)), (0, cut('duct', d, .7, 80, g=.7, a=.0008, b=.5, rate=.62))) for (k, t, m, r, q), w, d in zip(T, (1.771, 2.686, 4.849, 6.293), (17.228, 21.858, 19.244, 15.021))], -7.4, [], ceil=-1, kbps=112)
+
+def wreck():
+    """A car that rolls over: again and again metal on stone, until it lies."""
+    T = [stack((0, cut(k, t, 1.6, 40, a=.0008, b=1.1, rate=r)), (0, cut('metal', m, 4.1, 50, a=.01, b=1.7)), *((q, stack((0, bare('wagon', w, .5, 34, 400, g=.9, b=.35, rate=.66)), (0, cut('duct', d, .7, 80, g=.8, a=.0008, b=.5, rate=.66)))) for q, w, d in H), (.3, cut('glass_car', .05, 1.9, 900, g=.35, a=.02, b=1.2)))
+         for k, t, r, m, H in (('smash', .414, .8, 7.9, ((.02, 1.771, 17.228), (1.05, 2.686, 21.858), (1.9, 4.849, 15.021), (2.75, 6.293, 9.254))), ('glass_car', .334, .7, 16.6, ((.02, 4.849, 19.244), (.9, 6.293, 20.618), (2.0, 1.771, 17.228), (2.6, 3.906, 4.071))))]; put('wreck', T, -6.3, [], ceil=-1, kbps=112)
+
+def eng_buggy_1():
+    """An air-cooled four in an open buggy: the foot on it, and the car that holds it back."""
+    on = held('dune', 56, 62.1, 100, 100, way=((55.6, 78), (56, 84.4), (56.8, 89.2), (57.6, 93.2), (58, 97.6), (58.8, 104.8), (59.2, 108.4), (59.6, 106.8), (60.4, 100), (61.2, 94.4), (61.6, 94.8), (62, 98.4)))
+    off = [held('dune', 97, 99.4, 100, 100, way=((96.8, 124), (97.2, 114.4), (97.6, 110), (98, 104.4), (98.4, 100), (98.8, 100.8), (99.2, 99.6))), held('dune', 14.1, 16.4, 100, 100, way=((14, 130.4), (14.4, 121.6), (14.8, 115.2), (15.2, 110.4), (15.6, 104), (16, 100.4), (16.4, 94.4)))]
+    motor('eng_buggy_1', 3000, turns([on], 100, 8), turns(off, 100, 8, seg=1.0), (-20, -21))
+
+def eng_buggy_2():
+    on = [held('dune', 67.4, 68.7, 144, 144, way=((67.2, 153), (68.5, 151.6))), held('dune', 69.6, 71.1, 144, 144, way=((69.2, 143.2), (69.6, 143.6), (70, 153), (70.4, 153), (70.8, 151.2)))]
+    off = [held('dune', 95.6, 97.3, 144, 144, way=((95.6, 154), (96, 144.4), (96.4, 133.2), (96.8, 124), (97.2, 114.4))), held('dune', 63, 65.2, 144, 144, way=((63.2, 130.8), (63.6, 130), (64, 127.6), (64.4, 120.8), (64.8, 118.4), (65.2, 119.2)))]
+    motor('eng_buggy_2', 4320, turns(on, 144, 6, seg=.6, xf=.12), turns(off, 144, 6, seg=.8, xf=.15), (-20, -21))
+
+def eng_twostroke_0(): x = turns([held('moped', a, b, 50, 50, way=w) for a, b, w in ((51.6, 54.1, ((51.5, 49.6), (54, 49.4))), (41.9, 43.8, ((42.2, 51.2), (43, 48.8), (43.4, 48.4))))], 25, 20, strokes=2, seg=1.1); motor('eng_twostroke_0', 1500, x, x, (-20, -22))
+
+def eng_twostroke_1():
+    """The moped pulls away; it rolls towards the house with the throttle shut."""
+    motor('eng_twostroke_1', 4020, turns([held('moped', 27.6, 29.8, 67, 67, way=((27.6, 53.7), (28, 59.9), (28.4, 65.6), (28.8, 73.1), (29.2, 78.8), (29.6, 84.3), (30, 93.9)))], 67, 8, strokes=2, seg=.9), turns([held('moped', 31.7, 33.6, 67, 67, way=((31.6, 90.8), (32, 80.2), (32.4, 69), (32.8, 61), (33.2, 57), (33.6, 56.5)))], 67, 8, strokes=2, seg=.9), (-20, -22))
+
+def eng_twostroke_2():
+    on = [held('moped', 29.1, 30.85, 95, 95, way=((29.2, 78.8), (29.6, 84.3), (30, 93.9), (30.4, 102.9), (30.8, 109.1))), held('moped', 20.1, 20.95, 95, 95, way=((20, 58.9), (20.2, 64.5), (20.5, 73.1), (20.7, 80.2), (21, 83.6)))]
+    motor('eng_twostroke_2', 5700, turns(on, 95, 6, strokes=2, seg=.7, xf=.12), turns([held('moped', 30.9, 32.3, 95, 95, way=((30.8, 109.1), (31.2, 100.4), (31.6, 90.8), (32, 80.2), (32.4, 69)))], 95, 6, strokes=2, seg=.7, xf=.12), (-20, -22))
+
+def beat(x, L, xf, f):
+    """A motor that never beats quite evenly keeps its own time; it is closed where its end falls into the beat of its beginning."""
+    k = n(xf); a = n(L); z = max(range(a - n(1 / f), min(a + n(1 / f), len(x) - k), 8), key=lambda q: np.corrcoef(flt(x[:k], 'low', 900)[::4], flt(x[q - n(.1):q + k + n(.1)], 'low', 900)[n(.1):n(.1) + k][::4])[0, 1]); y = x[:z].copy(); w = np.linspace(0, 1, k); y[:k] = x[:k] * w ** .7 + x[z:z + k] * (1 - w) ** .7; return y
+
+def eng_single_0(): x = flt(load(get('tenere'), 1, .3, 24.4), 'high', 34); x = beat(even(x[:, None], .6, .7)[:, 0], 22, .16, 14.4); motor('eng_single_0', 1728, x, x, (-20, -22))
+
+def eng_single_1():
+    """The throttle opens, twice, drawn to one speed."""
+    x = turns([held('tenere', 26.1, 28.1, 26, 26, h=4, w=.09, way=((26, 20.7), (26.2, 22.5), (26.4, 23.8), (26.6, 24.6), (27, 25.2), (27.4, 26.5), (27.8, 28), (28, 29.5))), held('tenere', 31.2, 33.4, 26, 26, h=4, w=.09, way=((31, 20.5), (31.2, 21.5), (31.6, 21.9), (32, 22.3), (32.2, 23.2), (32.4, 24.7), (32.6, 26.6), (32.8, 28.9), (33, 30.9), (33.2, 32.3), (33.4, 34)))], 26, 9, strokes=1, seg=.9, xf=.15); motor('eng_single_1', 3120, x, ring(x, 'low', 1800, 1), (-20, -22))
+
+def horn_car(): x = load(get('fiesta'), 1, 2.02, 2.95); x = flt(x, 'high', 180); e = edge(x, .05); put('horn_car', [fade(x[max(0, e - n(.003)):][:n(.72)], .004, .06)], -12.3, [], ceil=-2, kbps=96)
+
+def kick():
+    """The lever goes down and the motor catches on the same push."""
+    x = bare('kickstart', 26.78, 1.75, 60, 14000, a=.02, b=.55); k = n(.27); x[:k] *= np.linspace(2.2, 1, k); put('kick', [x], -16.3, [], ceil=-3, kbps=96)
+
+def plane_in():
+    """In the seat of a small Cessna that climbs, drawn from 2520 turns to the 2350 that the game counts from."""
+    x = flt(load(get('cessna_in'), 1, 100, 150), 'high', 34); x = x - .68 * flt(x, 'low', 170, 1); r = 2350 / 2520; x = np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x); x = even(x[:, None], .8, .6)[:, 0]; save('plane_in', level(beat(x, 30, 1.2, 39.17), -20, -3), loop=True, rpm=2350, kbps=96)
+
+def talk(rows, lu, name): put(name, [fade(flt(load(get(k), 1), 'high', 180)[n(a):n(a + d)], .0015, b) for k, a, d, b in rows], lu, [], ceil=-3, kbps=80)
+
+def radio_on():
+    """The key of a hand radio goes down and its channel opens."""
+    talk((('talk_a', .062, .165, .02), ('talk_b', .012, .088, .012), ('talk_c', .086, .082, .015), ('talk_d', .266, .06, .02)), -20.8, 'radio_on')
+
+def radio_off():
+    """The key is let go: the burst of noise before the channel shuts."""
+    talk((('talk_a', .47, .264, .015), ('talk_b', 0, .222, .02), ('talk_c', .06, .33, .05), ('talk_d', 0, .33, .02)), -21, 'radio_off')
+
+def skid_dirt():
+    """Locked wheels plough through loose stones, from two places."""
+    A = piece('dirt_slide', 1.15, 3.35, 60, win=.35, flat=.75); B = piece('stone_stop', .2, .82, 60, win=.3); C = flt(piece('dirt_slide', 1.0, 3.3, 60, win=.35, flat=.75), 'high', 70); z = lambda x, r: np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x)
+    x = chain([A, B, z(C[n(.3):n(1.6)], .92), z(B, 1.08), z(A[n(.5):], 1.07)], .22); save('skid_dirt', level(even(x[:, None], .5, .6)[:, 0], -21, -3), loop=True, kbps=96)
+
+def hits(name, k, at, sec, lu, lo=55, up=0, g=1.0, b=.12): T = [cut(k, t - .012, sec, lo, 16000, a=.001, b=b) for t in at]; put(name, [x + up * flt(x, 'high', 1800, 1) for x in T], lu, [], ceil=-2, kbps=80)
+
+def ball_kick(): hits('ball_kick', 'football', (.985, 2.242, 3.943, 5.15, 6.492, 9.505, 11.017, 17.532, 24.701, 25.903, 30.029, 32.543), .3, -16, up=.7)
+
+def ball_shot(): hits('ball_shot', 'football', (8.084, 19.004, 20.53, 22.137, 27.41, 28.777), .36, -11, up=1.2, b=.16)
+
+def ball_bounce():
+    """Light touches of the same ball."""
+    hits('ball_bounce', 'football', (12.274, 13.032, 13.925, 14.699, 15.482, 16.305, 23.534), .26, -17)
+
+def ball_wall(): hits('ball_wall', 'ball_hall', (1.255, 1.61, 1.86, 2.119, 2.638, 3.132), .21, -14.1, 110, .8, b=.1)
+
+def steam():
+    """A valve blows off. The middle can go on without end; played once, it opens and dies away as it did."""
+    f = lambda a, b: (lambda x: x - .55 * flt(x, 'high', 4500, 1))(flt(load(get('valve'), 1, a, b), 'high', 250)); on, x = f(6.22, 7.5), f(9.5, 17.3); x /= rms(x, .2, 1); on *= .8 / rms(on, .9, 1.2); a, L, k = n(.8), n(4.6), n(.35); w = np.sin(np.linspace(0, np.pi / 2, k))
+    q = [flt(x, 'low', 1500), flt(x, 'band', (1500, 4000), 1), flt(x, 'high', 4000)]; m = sum(even(v[:, None], .4, 1)[:, 0] for v in q); m *= .9 / rms(m, .3, 5); y = m[:a + L].copy(); y[-k:] = y[-k:] * w[::-1] + m[a - k:a] * w; z = x[a + L:a + L + n(1.9)] * .9 / rms(x[a + L:], 0, .3); z[:k] = z[:k] * w + m[a:a + k] * w[::-1]; j = len(on) - k; y = np.concatenate([y, z]); o = np.zeros(j + len(y)); o[:len(on)] = on * np.concatenate([np.ones(j), w[::-1]]); y[:k] *= w; o[j:] += y
+    save('steam', level(fade(o, .003, 1.5), -29, -3), kbps=112); INDEX['steam']['loop'] = [round((j + a) / SR, 5), 4.6]
+
+def bike_bell(): put('bike_bell', [cut('bell_thumb', t, 2.1, 300, 16000, a=.001, b=1.1) for t in (.594, 2.876, 7.474, 11.075, 17.9, 22.834, 30.733, 38.588)], -8.5, [], ceil=-2, kbps=96)
+
+def coins(): put('coins', [cut('coin_table', t, s, 160, a=.001, b=.4) for t, s in ((1.497, 1.0), (6.413, .95), (10.372, .75), (11.0, 1.2), (14.647, .75), (19.491, .8), (21.172, .9), (22.856, .85), (24.21, 1.2), (28.1, 1.1))], -15.9, [], ceil=-3, kbps=96)
+
+def eng_single_2(): x = turns([held('ride_small', a, a + 7, 36, 36, h=4, w=.06, lo=66, way=((60, 37.6), (66.2, 37.5), (75.2, 36.8), (81.2, 36.3), (87.2, 35.8), (96.2, 34.9), (100, 34.7))) for a in (66, 74, 82, 90)], 36, 9, strokes=1, seg=1.8, xf=.2); motor('eng_single_2', 4320, x, ring(x, 'low', 1800, 1), (-20, -22))
+
+def eng_buggy_0(): x = turns([held('beetle', a, a + 2.9, 45, 45, w=.1) for a in (4.9, 7.4, 9.8)], 45, 20, seg=1.6, xf=.2); x = ring(x, 'low', 2200, 1); motor('eng_buggy_0', 1350, x, x, (-20, -21))
+
+def plane_low(): x = turns([held('cessna_idle', a, a + 9, 35.2, 39, h=4, w=.06, way=((7, 38), (9, 37.5), (12, 35.75), (15, 35.25), (18, 34.8), (21, 35), (24, 35.5), (33, 35.25), (36, 35), (42, 35.2))) for a in (11, 20, 29)], 39, 22, seg=2.4, xf=.3); x = ring(x, 'low', 700, 1); save('plane_low', level(x, -20, -3), loop=True, rpm=1170, kbps=96)
+
+def plane():
+    """A small plane under power, heard from the ground."""
+    x = turns([held('cessna_out', a, b, 26.3, 26.3, h=6, w=.07, lo=45, way=((40, 25.5), (41, 25.8), (42.5, 26.2), (44, 26.7), (45, 26.8), (46, 26.7), (47, 26), (48, 24.9), (50, 24.6), (51, 23.7), (52, 22.4), (53, 21.8), (54, 21.7), (57, 21.5), (59, 20.8), (60, 20.8))) for a, b in ((41.4, 46.6), (53, 59.5))], 26.3, 20, strokes=1, seg=2, xf=.5); save('plane', level(x, -26, -3), loop=True, kbps=96)
+
+def generator():
+    """One small diesel generator, half a minute of it."""
+    x = even(flt(load(get('genset'), 1, 68, 104), 'high', 30)[:, None], .8, .7)[:, 0]; save('generator', level(beat(x[n(16):], 14, 2, 25.9), -27, -3), loop=True, kbps=96)
+
+def shutter(): put('shutter', [cut('slr', t, .42, 170, a=.001, b=.2) for t in (.9, 3.866, 6.1, 10.91, 15.36, 16.06, 18.807, 19.795)], -12.3, [], ceil=-1.2, kbps=80)
+
+def paddle(): put('paddle', [bare('oars', t, .75, 80, a=.004, b=.4, q=.7) for t in (9.03, 17.4, 19.38, 21.9, 25.68, 29.35, 30.35, 32.65, 33.6, 36.37, 38.35, 40.15, 41.54, 41.93, 44.17, 45.15)], -17.8, [], ceil=-3, kbps=80)
+
+def boat_bump():
+    """Oar and hull knock together, heard from inside a wooden boat."""
+    put('boat_bump', [bare('rowboat', t, .55, 60, a=.001, b=.35, q=.8) for t in (18.151, 18.968, 23.1, 25.568, 32.74, 35.359, 38.561, 45.643, 47.771)], -15.6, [], ceil=-2, kbps=80)
+
+def line_ring():
+    """An old desk telephone rings once and its bells die away."""
+    x = flt(load(get('bell_w48'), 1), 'high', 250); x = x - .4 * flt(x, 'high', 5000, 1); e = edge(x, .02); put('line_ring', [fade(x[max(0, e - n(.002)):][:n(3.1)], .002, 1.9)], -12.2, [], ceil=-3, kbps=112)
+
+def stamp(): put('stamp', [cut('stamp_a', .488, .45, 50, a=.001, b=.25), cut('stamp_b', 4.57, .6, 50, a=.001, b=.35), *(cut('stamp_c', t, .62, 60, a=.001, b=.25) for t in (1.0, 3.038, 3.818, 4.462))], -13.1, [], ceil=-1.5, kbps=80)
+
+def string_snap(): put('string_snap', [cut('strings', t, .42, 90, a=.0008, b=.3) for t in (6.528, 8.15, 11.572, 13.921, 24.368, 33.487)], -16.1, [], ceil=-1.5, kbps=80)
+
+def shutter_roll():
+    """Shop shutters are pushed up or pulled down, four different ones."""
+    r = lambda a, b: (lambda x: x + flt(x, 'high', 1200, 1))(flt(load(get('shop_roll'), 1, a, b), 'high', 45)); T = [fade(r(1.38, 4.5), .02, .12), fade(r(5.14, 8.5), .01, .5), *(fade(flt(load(get(k), 1, a, b), 'high', 60), .01, e) for k, a, b, e in (('shop_a', 0, 2.75, .4), ('shop_b', 1.72, 3.93, .5), ('shop_c', .26, 2.94, .5)))]
+    put('shutter_roll', T, -16.1, [], ceil=-3, kbps=96)
+
+
+def door_creak(): put('door_creak', [bare('creaky', t, s, 70, a=.01, b=e, q=.8) for t, s, e in ((.08, 2.1, .25), (4.4, .85, .2), (6.6, 2.55, .3), (11.02, .75, .2), (11.75, .9, .25), (13.2, .85, .25))], -16.1, [], ceil=-3, kbps=80)
+
+def load_down():
+    """A heavy bag lands on earth."""
+    put('load_down', [*(cut('bag', t, .75, 40, a=.001, b=.45) for t in (1.27, 12.84, 17.94, 21.27, 26.618, 28.867, 34.974, 40.581)), cut('sandbag', 1.968, .65, 40, a=.001, b=.4)], -10.2, [], ceil=-1.5, kbps=80)
+
+def load_up():
+    """The same bags are gripped and lifted off the ground."""
+    x = lambda k, a, b, f=.05, e=.3: fade(gate(flt(load(get(k), 1, max(0, a - 1.2), b + 1), 'high', 70), .9, .06)[n(min(a, 1.2)):][:n(b - a)], f, e)
+    y = x; x = lambda *a: y(*a) + .8 * flt(y(*a), 'low', 500, 1); put('load_up', [x('bag', 9.98, 10.75), x('bag', 15.4, 16.1), x('bag', 22.6, 23.7), x('bag', 31.15, 32.0), x('bag', 36.8, 37.9), x('bag', 37.75, 38.75), x('sandbag', .08, .95)], -16.9, [], ceil=-2, kbps=80)
+
+def handcart():
+    """A wooden cart on two wheels rattles over a rough road, half a minute of it."""
+    save('handcart', level(round_(even(flt(load(get('oxcart'), 1, 5, 46), 'high', 80)[:, None], .16, .55), 32, 2)[:, 0], -26.5, -3), loop=True, kbps=80)
+
+def knock(): put('knock', [cut('knuckles', t, .27, 60, a=.0008, b=.15) for t in (.386, .76, 2.559, 2.844, 4.217, 4.527, 6.348, 6.657, 6.951, 8.313, 10.119, 10.458, 10.768)], -15.1, [], ceil=-1.5, kbps=80)
+
+
+USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
+        'sets/phone_ring': ('huawei', 'buzz'),
+        'sets/truck_pass': ('army', 'convoy', 'hill'),
+        'sets/trucks_far': ('convoy',),
+        'sets/truck_stop': ('bus_in', 'truck_full', 'lorry_br', 'truck_seq', 'air_loud'),
+        'sets/line_dead': ('phone_line',),
+        'sets/wolf_eat': ('chew',),
+        'sets/ears_ring': ('sum',),
+        'sets/beam_fall': ('log', 'plank', 'fall', 'logs', 'rubble'),
+        'sets/beam_lift': ('rubble', 'creaks', 'spanish', 'log'),
+        'sets/cloth_gun': ('blanket', 'garand'),
+        'sets/radio_small_off': ('radio_a', 'radio_b'),
+        'lamp_switch': ('switch_a', 'switch_b'),
+        'power_off': ('breaker_a', 'breaker_b', 'hum'),
+        'power_on': ('breaker_a', 'breaker_b', 'hum'),
+        'sets/radio_small': ('static',),
+        'horn_truck': ('lorry_horn',),
+        'door_open': ('ram', 'saloon', 'various'),
+        'door_close': ('wagon', 'saloon', 'ram', 'pickup'),
+        'van_open': ('various', 'vandoor'),
+        'van_close': ('sliding', 'various'),
+        'shift': ('lever',),
+        'handbrake': ('hb_a', 'hb_b', 'hb_c', 'hb_d'),
+        'car_handbrake': ('hb_b', 'hb_c', 'hb_e', 'hb_f'),
+        'sets/wire_cut': ('cutter',),
+        'starter': ('chl', 'dav', 'land', 'ram_d'),
+        'engine_off': ('chl', 'vw', 'stut'),
+        'eng_diesel_0': ('vw', 'hill'),
+        'eng_diesel_1': ('vw', 'hill'),
+        'eng_diesel_2': ('vw', 'hill'),
+        'car_brake': ('squeak', 'lorry_br', 'ride'),
+        'suspension': ('ride',),
+        'roll_dirt': ('gravel_a', 'gravel_b', 'gravel_c'),
+        'skid_asphalt': ('skid_old', 'skid_volvo', 'skid_maxima'),
+        'roll_asphalt': ('tyres', 'gravel_b'),
+        'cabin': ('tyres',),
+        'eng_petrol_0': ('renault',),
+        'eng_petrol_1': ('renault',),
+        'eng_petrol_2': ('renault',),
+        'crash_light': ('duct', 'wagon'),
+        'crash_mid': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
+        'crash_heavy': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
+        'wreck': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
+        'eng_buggy_1': ('dune',),
+        'eng_buggy_2': ('dune',),
+        'eng_twostroke_0': ('moped',),
+        'eng_twostroke_1': ('moped',),
+        'eng_twostroke_2': ('moped',),
+        'eng_single_0': ('tenere',),
+        'eng_single_1': ('tenere',),
+        'horn_car': ('fiesta',),
+        'kick': ('kickstart',),
+        'plane_in': ('cessna_in',),
+        'radio_on': ('talk_a', 'talk_b', 'talk_c', 'talk_d'),
+        'radio_off': ('talk_a', 'talk_b', 'talk_c', 'talk_d'),
+        'skid_dirt': ('dirt_slide', 'stone_stop'),
+        'ball_kick': ('football',),
+        'ball_shot': ('football',),
+        'ball_bounce': ('football',),
+        'ball_wall': ('ball_hall',),
+        'steam': ('valve',),
+        'bike_bell': ('bell_thumb',),
+        'coins': ('coin_table',),
+        'eng_single_2': ('ride_small',),
+        'eng_buggy_0': ('beetle',),
+        'plane_low': ('cessna_idle',),
+        'plane': ('cessna_out',),
+        'generator': ('genset',),
+        'shutter': ('slr',),
+        'paddle': ('oars',),
+        'boat_bump': ('rowboat',),
+        'line_ring': ('bell_w48',),
+        'stamp': ('stamp_a', 'stamp_b', 'stamp_c'),
+        'string_snap': ('strings',),
+        'shutter_roll': ('shop_roll', 'shop_a', 'shop_b', 'shop_c'),
+        'door_creak': ('creaky',),
+        'load_down': ('bag', 'sandbag'),
+        'load_up': ('bag', 'sandbag'),
+        'handcart': ('oxcart',),
+        'knock': ('knuckles',)}
+HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
+
+
+def motors(names):
+    """A motor's loop with the foot down and the one with the foot off are credited each for itself: only the first holds the lorry on the hill."""
+    U = {k + w: tuple(s for s in v if w != 'off' or s != 'hill') for k, v in USED.items() for w in (('on', 'off') if k.startswith('eng_') else ('',))}; return [k for q in names for k in ((q + 'on', q + 'off') if q.startswith('eng_') else (q,))], U
+def lines(parts):
+    """The cuts of the sounds in sets.ts: slot, takes, loop and half are new, the numbers somebody chose stay."""
+    t = open(SETS_TS).read()
+    for k, m in parts.items():
+        k = k[5:]; q = re.search(rf"^  {k}: \{{ url: '[^']*', (.*?) \}},\n", t, re.M); keep = re.sub(r'(slot|takes|half): [\d.]+(, )?|loop: \[[^\]]*\](, )?', '', q[1]); t = t.replace(q[0], f"  {k}: {{ url: 'sets/{k}.m4a', " + ', '.join(f'{a}: {b}' for a, b in m.items()) + f', {keep} }},\n')
+    open(SETS_TS, 'w').write(t)
+
+
+if __name__ == '__main__':
+    names = [next(k for k in USED if k.split('/')[-1] == q.split('/')[-1]) for q in MINE] or list(USED)
+    for q in names: globals()[q.split('/')[-1]]()
+    lines({k: dsp.INDEX.pop(k) for k in list(dsp.INDEX) if k.startswith('sets/')}); finish('things', *motors(names), SRC, HOW)
