@@ -1027,7 +1027,8 @@ async function story(p, id, only, sid) {
   if (has('--trace')) {
     const raw = await b.stopTracing();
     fs.writeFileSync(file('-trace.json'), raw);
-    for (const h of inside(raw, got.f, page0)) console.log(`  ${h.ms} ms at ${h.t} s\n    ${h.work.join('\n    ')}`);
+    if (raw.length > 5e8) console.log('  the trace is too long to be read here: play one step alone');
+    else for (const h of inside(raw, got.f, page0)) console.log(`  ${h.ms} ms at ${h.t} s\n    ${h.work.join('\n    ')}`);
   }
   if (cdp) {
     const { profile } = await cdp.send('Profiler.stop');
