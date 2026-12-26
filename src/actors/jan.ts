@@ -162,7 +162,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       #include <lights_physical_fragment>`)
       .replace('#include <lights_fragment_end>', /* glsl */`#include <lights_fragment_end>
       #ifdef J_CLOTH
-      { float g = fract( vBd.w + 0.02 ) * 20.0, thighs = step( 1.5, g ) * step( g, 2.99 ) * smoothstep( 0.080, 0.045, abs( vBd.x ) ) * smoothstep( 0.10, 0.07, vBd.z ) * smoothstep( - 0.09, - 0.065, vBd.z ) * smoothstep( 0.80, 0.74, vBd.y ) * smoothstep( 0.46, 0.58, vBd.y ); reflectedLight.directDiffuse *= 1.0 - 0.9 * thighs; reflectedLight.directSpecular *= 1.0 - 0.9 * thighs; } /* a fire throws no shadow: it would shine between his legs */
+      { float g = fract( vBd.w + 0.02 ) * 20.0, thighs = step( 1.5, g ) * step( g, 2.99 ) * smoothstep( 0.080, 0.045, abs( vBd.x ) ) * smoothstep( 0.10, 0.07, vBd.z ) * smoothstep( - 0.09, - 0.065, vBd.z ) * smoothstep( 0.80, 0.74, vBd.y ) * smoothstep( 0.46, 0.58, vBd.y ); reflectedLight.directDiffuse *= 1.0 - 0.9 * thighs; reflectedLight.directSpecular *= 1.0 - 0.9 * thighs; reflectedLight.indirectDiffuse *= 1.0 - 0.45 * thighs * smoothstep( 0.045, 0.020, abs( vBd.x ) ); } /* a fire throws no shadow: it would shine between his legs, where the sky does not reach either */
       #endif`)
       .replace('#include <opaque_fragment>', /* glsl */`${HAIR}
       #ifdef J_HEAD
