@@ -34,7 +34,7 @@ const LATIF: Record<Beat, (t: number) => Mien> = {
     who: (t) => mien({ to: t < 1.5 ? 1 : 0, up: -0.1 }),
     dark: (t) => mien({ to: t < 0.5 ? 0 : -0.5, up: -0.5, bend: 0.24 }),
     see: () => mien({ to: 0.85, up: -0.35, turn: 0.4 }),
-    bring: (t) => mien({ to: t < 1.7 ? 0.8 : 0, up: -0.05, bend: 0.02, turn: t < 1.7 ? 0.5 : 0 }),
+    /* no farther round: the camera wants his face */ bring: (t) => mien({ to: t < 1.5 ? 0.25 : 0, up: -0.05, bend: 0.02 }),
   };
 const h = V();
 /** One of the two: goes over softly from one look to the next. */
