@@ -253,10 +253,10 @@ def make(tree, points, faces, over, weights, names, seed=5):
 
     above = np.where((over > 10) | (points[faces].mean(1)[:, 1] > -0.02), over, -1)  # only fine strips grow at the line itself
     lay("under", 0.0110, 145, 1, (0.40, 0.80), 0.012, 12, [0, 1, 4], 0.6, only=above, dark=0.9, lift=0.12)
-    lay("edge", 0.0042, 300, 1, (0.20, 0.80), 0.0042, 7, [6], 1.5, only=np.where(over < 13, over, -1), reach=(8, 17), root=1.0, free=0.15)
+    lay("edge", 0.0034, 430, 1, (0.20, 0.80), 0.0036, 7, [6], 1.5, only=np.where(over < 13, over, -1), reach=(8, 17), root=1.0, free=0.15)
     mid = points[faces].mean(1)
     angle = np.degrees(np.abs(np.arctan2(mid[:, 0], 0.004 - mid[:, 1])))
-    lay("middle", 0.0048, 46, 1, (0.35, 0.80), 0.0045, 13, [2, 3, 6], 0.7, only=np.where((np.abs(mid[:, 0] - PART) < 0.016) & (mid[:, 1] < -0.045) & (over < 26), over, -1), reach=(22, 34), lift=0.95, root=0.9)
+    lay("middle", 0.0042, 60, 1, (0.35, 0.80), 0.0040, 13, [6], 0.7, only=np.where((np.abs(mid[:, 0] - PART) < 0.016) & (mid[:, 1] < -0.045) & (over < 26), over, -1), reach=(22, 34), lift=0.95, root=0.9)
     lay("deep", 0.0165, 80, 3, (0.45, 0.75), 0.0095, 13, [0, 1, 2, 3], 1.0, (0.0, 0.06), above)
     lay("locks", 0.0145, 112, 3, (0.78, 1.10), 0.0072, 18, [0, 2, 2, 3, 4, 5], 1.2, (0.0, 0.09), above)
     aside = np.where((np.abs(mid[:, 0]) > 0.035) | (mid[:, 1] > -0.02), above, -1)

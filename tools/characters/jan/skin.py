@@ -581,7 +581,7 @@ def scalp(head, over, seed=6):
     rng, S, P = np.random.default_rng(seed), head.on.shape[0], head.P
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
     whisker = soft(1.25 - np.abs(y + 0.033 + 0.10 * (1.60 - z)) / np.interp(z, [1.585, 1.64], [0.005, 0.010])) * soft((z - 1.580) / 0.030) * soft((1.665 - z) / 0.01) * (x > 0.05)
-    line = soft((over + 6) / 9) * soft((16 - over) / 4) * (z > 1.60)
+    line = soft((over + 9) / 9) * soft((16 - over) / 4) * (z > 1.60)
     there = np.maximum(line, 0.45 * whisker) * head.on
     roots = np.argwhere(rng.random(over.shape) < there * 0.016 * (2048 / S) ** 2)
     v, u = roots[:, 0], roots[:, 1]
@@ -592,7 +592,7 @@ def scalp(head, over, seed=6):
     way -= N * (way * N).sum(1, keepdims=True)
     way /= np.linalg.norm(way, axis=1, keepdims=True)
     hair = np.clip(strokes(head, (v, u), way, rng.uniform(0.005, 0.011, len(v)) * (1 + 0.4 * w[:, 0]), rng.uniform(0.35, 0.8, len(v)) + 0.3 * w[:, 0]), 0, 1)
-    shade = np.maximum(soft((over + 1 - 3 * _grain(P)) / 11) ** 1.2, 0.12 * whisker)
+    shade = np.maximum(soft((over + 8.5 - 3 * _grain(P)) / 13) ** 1.2, 0.12 * whisker)
     return np.maximum(0.985 * shade, 0.9 * hair * np.maximum(0.45 + 0.55 * soft((over + 5) / 8), whisker))
 
 
