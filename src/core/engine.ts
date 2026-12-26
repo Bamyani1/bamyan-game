@@ -216,17 +216,20 @@ class Grade extends Effect {
   constructor() {
     super(
       'Grade',
-      /* glsl */ `uniform float sat, con, hurt, grain, desat; float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }
+      /* glsl */ `uniform float sat, con, hurt, grain, desat; uniform vec3 daze; float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }
     void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ vec3 c = i.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat * mix(.74, 1., smoothstep(.0, .12, l)) * (1.0 - desat)); c = pow(clamp(c, 0., 1.), vec3(.4545)); c = mix(c, c * c * (3. - 2. * c), con); c = pow(c, vec3(2.2)); c = mix(c * vec3(.99,.99,1.015), c * vec3(1.035,1.0,.955), smoothstep(.1,.75,l));
-      float e = length(uv - .5) * 1.4; c = mix(c, vec3(.45,.02,.0), hurt * smoothstep(.35,1.0,e)); c += (rnd(uv) - .5) * grain * sqrt(max(dot(c, vec3(.2126,.7152,.0722)), 0.) + .0005); o = vec4(clamp(c, 0., 1.), i.a); }`,
+      float e = length(uv - .5) * 1.4; c = mix(c, vec3(.45,.02,.0), hurt * smoothstep(.35,1.0,e));
+      if (daze.x + daze.y > 0.) c = pow(mix(pow(max(c, 0.), vec3(.4545)), vec3(.024,.012,.008), mix(daze.x, daze.y, clamp((length((uv - vec2(.5,.48)) / vec2(.7071,.7354)) - daze.z) / (1. - daze.z), 0., 1.))), vec3(2.2));
+      c += (rnd(uv) - .5) * grain * sqrt(max(dot(c, vec3(.2126,.7152,.0722)), 0.) + .0005); o = vec4(clamp(c, 0., 1.), i.a); }`,
       {
         blendFunction: BlendFunction.NORMAL,
-        uniforms: new Map([
+        uniforms: new Map<string, THREE.Uniform>([
           ['sat', new THREE.Uniform(1.2)],
           ['con', new THREE.Uniform(0.52)],
           ['hurt', new THREE.Uniform(0)],
           ['grain', new THREE.Uniform(0.018)],
           ['desat', new THREE.Uniform(0)],
+          ['daze', new THREE.Uniform(new THREE.Vector3())],
         ]),
       },
     );
@@ -546,6 +549,11 @@ export class Engine {
     this.csm.updateFrustums();
   }
   private up!: Upscale;
+  /** After a blow: `blur` as a part of the picture's height, how dark it is in the middle and at the edge, and where the edge begins. */
+  daze(blur: number, mid: number, edge: number, from: number) {
+    this.up.blur = blur;
+    (this.grade.uniforms.get('daze')!.value as THREE.Vector3).set(mid, edge, from);
+  }
   /** Number of pixels the world is drawn with. With fewer of them the last step sharpens more, so that the picture looks as crisp as before: measured against one drawn with every pixel of the screen. */
   private fit() {
     this.up.sharp = 0.4 + 0.87 * (1 - this.scale);

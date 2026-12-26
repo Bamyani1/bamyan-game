@@ -206,10 +206,10 @@ export class Small {
       if (wet > 0.25 && wet < 0.9 && some('wagtail', 3, 1)) this.put('wagtail', x, z, 1);
       else if (wet > 0.3 && wet < 0.9 && some('redshank', 2, L.atLakes ? 0.4 : 0.01)) this.put('redshank', x, z, 1 + +(R() < 0.5));
       else if (wet > 0.25) continue;
-      else if (u > 0.12 && n('sparrow') < 16) this.put('sparrow', x, z, 6);
-      else if (f > 0.5 && n('crow') < 7 && R() < 0.5) {
+      else if (u > 0.12 && n('sparrow') < 7) this.put('sparrow', x, z, 6);
+      else if (f > 0.5 && n('crow') < 2 && R() < 0.5) {
         const q = 2.2;
-        this.put('crow', P.x + sx * r * q, P.z + sz * r * q, 5);
+        this.put('crow', P.x + sx * r * q, P.z + sz * r * q, 3);
       } else if (f > 0.4 && some('hoopoe', 1, 0.4)) this.put('hoopoe', x, z, 1);
       else if (f > 0.25 && n('magpie') < 2) this.put('magpie', x, z, 1);
       else if (u < 0.06 && f < 0.1) {
