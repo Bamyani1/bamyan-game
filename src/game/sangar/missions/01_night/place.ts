@@ -38,8 +38,13 @@ export const ROUNDS: P2[][] = [
     [-248, -80],
   ],
 ];
-export const HAJI = { x: -127.2, z: -150.6, yaw: 2.4 },
+/** Before the burning house, where the roof beam came down on Kaka Qurban: his head to the road. */
+export const KAKA_AT = { x: -126.6, z: -156.4, yaw: -0.19 },
   LANE = { x: -53, z: -187.5, yaw: 0.4 };
+/** From the bank through the gap to the road, along it, past the burning cart, to him. */
+export const ALONG = [GAP, ROADSIDE, { x: -168, z: -121 }, { x: -138, z: -143.5 }, KAKA_AT];
+/** A hand cart on its side in the middle of the road: the small fire there burns on it. */
+export const CART = { x: -140.5, z: -139.5, yaw: 0.9 };
 /** The side of Latif's house on the lane beside the guest house; their truck before it, its nose to the bazaar; where they knock him down, and where he sits with Latif afterwards. */
 export const DOOR = { x: -44, z: -157.4, yaw: 1.57 },
   TRUCK = { x: -42.8, z: -165, yaw: -2.85 },
@@ -68,23 +73,23 @@ export const AWAY: P2[] = [
   [20, -209],
   [150, -223],
 ];
-/** What burns in the bazaar, at the fronts of the shops along the road (street/west.ts). */
+/** What burns in the bazaar: under the porches and in the arches of the shops along the road (street/west.ts), 1.5 m before their back walls. */
 export const FIRES: (Blaze & { roof?: number })[] = [
-  { x: -159.5, z: -137.5, yaw: 0.54, wide: 9, size: 3.2 },
+  { x: -159, z: -136.8, yaw: 0.6, wide: 9, size: 3.2 },
   { x: -160.5, z: -139.8, yaw: 0.54, wide: 6, size: 3.4, roof: 3.4, smoke: 1.4 },
-  { x: -150.4, z: -122.0, yaw: 0.44, wide: 6, size: 2.6 },
+  { x: -151.1, z: -123, yaw: 0.6, wide: 6, size: 2.8 },
   { x: -140.5, z: -139.5, yaw: 0.6, wide: 1.6, size: 1.5, smoke: 0.7 },
-  { x: -112.5, z: -169.5, yaw: 0.68, wide: 8, size: 3.6, sky: 70 },
+  { x: -112, z: -168.8, yaw: 0.6, wide: 8, size: 3.6, sky: 70 },
   { x: -113.6, z: -171.8, yaw: 0.68, wide: 7, size: 4.4, roof: 3.3, smoke: 1.5 },
-  { x: -114.4, z: -146.7, yaw: 0.58, wide: 5, size: 2.4 },
-  { x: -83.2, z: -168.0, yaw: 0.58, wide: 9, size: 3.2 },
+  { x: -115.1, z: -147.7, yaw: 0.6, wide: 5, size: 2.4 },
+  { x: -83.9, z: -169, yaw: 0.6, wide: 9, size: 3.2 },
   { x: -61, z: -201.9, yaw: 0.57, wide: 7, size: 2.8 },
   { x: -38.6, z: -161.4, wide: 1.8, size: 2.3, smoke: 0.7 },
   { x: 62, z: -236, wide: 8, size: 6, smoke: 1.3, sky: 95 },
   { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
 ];
 /** The house that goes up when he runs past. */
-export const BLAST = { x: -124.1, z: -161.6, yaw: 0.56, wide: 6, size: 3.6 };
+export const BLAST = { x: -123.6, z: -160.9, yaw: 0.6, wide: 6, size: 3.6 };
 /** Neighbours on their way to the caves in the cliff. */
 export const UPHILL: Runner[] = [
   {
@@ -221,6 +226,23 @@ export const STREET: Runner[] = [
     ],
     at: 8,
   },
+];
+/** The carpet shop, whose door he comes out of with what is not his; where he hears the shout; and away. The man who shouts stands before his own burning shop. */
+export const CARPETS = {
+  from: [-141.2, -129.4] as P2,
+  stop: [-146.5, -132.6] as P2,
+  way: [
+    [-172, -114],
+    [-206, -89],
+    [-228, -66],
+  ] as P2[],
+  owner: { x: -151.9, z: -127.6, yaw: 1.9 },
+};
+/** Kaka goes home over the bridge, he doesn't run. */
+export const HOMEWARD: P2[] = [
+  [-150, -131],
+  [-184, -106],
+  [-214, -84],
 ];
 export const STREET2: Runner[] = [
   {
