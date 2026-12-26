@@ -6,16 +6,10 @@ import type { TaleInfo } from './sangar/info';
 import { Guide, type Help, type Lesson } from './guide';
 import { reach, type How, type Reach } from '../actors/grasp';
 import type { Hero } from '../actors/player';
+import { mood, type Mood } from '../actors/moods';
 import { combat } from '../combat';
 import { minds } from '../combat/mind';
 import type { Soldier } from '../combat/types';
-/** What a face can say. */
-export type Mood =
-  'calm' | 'recognise' | 'ashamed' | 'moved' | 'ask' | 'grief' | 'closed' | 'cold_anger' | 'shout' | 'finally' | 'long_smile' | 'complain' | 'afraid' | 'pain';
-type Face = Npc | Game['player'];
-/* found by itself as soon as the file is there; until then faces stay as they are */ const MOODS = Object.values(
-  import.meta.glob<{ mood?: (who: Face, what: Mood, power?: number, secs?: number) => void }>('../actors/moods.ts', { eager: true }),
-)[0];
 /** Thrown into a step when its mission fails, restarts or is replaced. */
 export class Stop extends Error {}
 /** enter runs first; then update runs each frame until it returns true; exit always runs. A step with `back` is a checkpoint: `back` puts the world in order when play resumes there. */
@@ -45,6 +39,7 @@ export interface Mission extends Partial<TaleInfo> {
   /** who gives the money, and what for */ paid?: Pair;
   steps: Step[];
 }
+type Face = Npc | Game['player'];
 /** Who speaks, the English line, the Dari line where there is one. */
 export type Said = [who: string, en: string, fa?: string];
 export interface Beat {
@@ -56,7 +51,7 @@ export interface Beat {
   do?: () => void;
   /** he keeps his controls and the signs on the screen; `cam` does not count */ live?: boolean;
   /** for so many seconds nobody speaks and the camera stays as it is */ quiet?: number;
-  mood?: [who: Face | (() => Face | null | undefined), what: Mood, power?: number];
+  /** a face; it stays until the next mood, 'calm' ends it */ mood?: [who: Face | (() => Face | null | undefined), what: Mood, power?: number];
 }
 /** A talk on the way, see `walk`. */
 interface Talk {
@@ -567,7 +562,7 @@ export class Run {
         if (b.mood) {
           const [who, what, power] = b.mood,
             w = typeof who === 'function' ? who() : who;
-          if (w) MOODS?.mood?.(w, what, power);
+          if (w) mood(w, what, power);
         }
         if (this.skipAll) continue;
         if (b.quiet) {
