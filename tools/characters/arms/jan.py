@@ -15,7 +15,7 @@ from glb import Glb, Out
 ROOT = Path(__file__).resolve().parents[3]
 AK, HERO = ROOT / 'public/assets/arms/demo_ak.glb', ROOT / 'public/assets/characters/hero.glb'
 LONG, HALF, BEND = 32.11, 1000, -2.0  # forearm; numbers of the islands on the right arm; the sleeve is stretched from here on
-EDGE = 21.0  # the sleeve ends so far from the elbow; the glove begins at 30, one unit is 8.5 mm
+EDGE = 30.2  # the sleeve ends so far from the elbow, over the edge of the glove at 30; one unit is 8.5 mm
 SLEEVE, SKIN = (24, 25), (11, 13, 14, 15, 16, 17)  # islands of the picture, numbered by their first point
 FINGERS = ('thumb', 'point', 'middle', 'ring', 'pink')
 
@@ -123,7 +123,7 @@ def sleeve(m, names, A):
         cuff = np.clip((b - (EDGE - 4.3)) / 0.5, 0, 1)
         loose = np.maximum(off * 0.8, 0.55) + k * (0.15 + (1 - cuff) * 0.75 * fold + cuff * (0.5 + 0.12 * np.sin(5 * y)))
         low = np.where(b > EDGE - 1.2, np.minimum(b, EDGE), b)
-        R = arm(np.maximum(low, 7.2), y) + np.where(rim & (b > EDGE - 3), 0.05, loose)
+        R = arm(np.maximum(low, 7.2), y) + np.where(rim & (b > EDGE - 3), 0.3, np.maximum(loose, 0.6))
         R = np.where(b < 6, r[c] + (R - r[c]) * k, R)
         q[c] = np.stack([np.cos(y) * R * sign, np.sin(y) * R, -b], 1)
         P[c] = q[c] @ E[:3, :3].T + E[:3, 3]
@@ -135,6 +135,10 @@ def sleeve(m, names, A):
         u = np.clip((a[fore] - 2) / 5, 0, 1)
         w[:, at['elbow']] += w[:, at['arm']] * u
         w[:, at['arm']] *= 1 - u
+        u = np.clip((a[fore] - EDGE + 0.5) / 2.5, 0, 1)  # what lies in the sleeve does not bend with the wrist, or it comes through the cloth
+        hand = [i for i, n in enumerate(names) if n.startswith((f'{s}_wrist', f'{s}_palm'))]
+        w[:, at['elbow']] += (w[:, hand] * (1 - u)[:, None]).sum(1)
+        w[:, hand] *= u[:, None]
         x, e = np.clip(a[fore] / 32.11 * 3, 0, 2), w[:, at['elbow']].copy()
         w[:, at['elbow']] = e * np.clip(1 - x, 0, 1)
         w[:, at['twist1']] = e * (1 - np.abs(x - 1)).clip(0, 1)
