@@ -33,6 +33,7 @@ async function bread(m: Run) {
   m.did();
   g.interact.remove('bread');
   g.ui.unmark('goal');
+  goal(m, GOAL.radio);
   const loaf = crust(),
     hand = new Offer(P as Hero, loaf);
   m.after(() => {
