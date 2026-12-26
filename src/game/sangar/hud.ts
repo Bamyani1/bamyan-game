@@ -117,10 +117,11 @@ export class Hud {
     });
     const c = s.fight ? null : s.noise.cover,
       move = s.noise.ring > 1,
-      lit = s.lights.lit;
-    this.cover.classList.toggle('on', lit || s.lights.covered || (!!c && move));
+      lit = !s.fight && s.lights.lit,
+      covered = !s.fight && s.lights.covered;
+    this.cover.classList.toggle('on', lit || covered || (!!c && move));
     this.cover.classList.toggle('bad', lit);
-    const say = lit ? NOTE.onYou : s.lights.covered ? NOTE.behind : c ? NOTE.unheard : null;
+    const say = lit ? NOTE.onYou : covered ? NOTE.behind : c ? NOTE.unheard : null;
     if (say) this.both(this.cover, say);
   }
   /** English, and the Dari after it in the same row. */

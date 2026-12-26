@@ -215,6 +215,11 @@ export class Hidden {
     this.gun = null;
     return o;
   }
+  /** Long ago: the board stands open and his hands hang down. */
+  emptied() {
+    this.lift(1);
+    this.gone = 9;
+  }
   get offers() {
     return this.g > 1.1;
   }

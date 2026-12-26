@@ -1,6 +1,8 @@
 import { jobs as river } from './bot_river.mjs';
 import { jobs as rude } from './bot_rude.mjs';
 import { rifle } from './bot_rifle.mjs';
+import { trucks } from './bot_trucks.mjs';
+import { same } from './bot_same.mjs';
 /** The robot of the first night: gives the bread, runs home to river, lies low when headlights come, sends the wolf, frees the old man, creeps up at the gate, and lets Latif out. */
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), night = (B) => B.run()?.data?.s01;
@@ -94,8 +96,8 @@ const street = (lost, least) => async (t) => {
 };
 export const jobs = {
   ...river,
-  ...rude, ...rifle(bots),
-  'round-s01_night': lane('round'), /* hard on purpose: many rounds, or chance decides */ 'fists-s01_night': lane('fists', 0.1, 10, 0, 0.7), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.05, 16, 0, 0.6), 'lamp-s01_night': lane('lamp', 0.25, 8), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 2),
+  ...rude, ...rifle(bots), ...trucks(bots), ...same(bots),
+  'round-s01_night': lane('round'), /* hard on purpose: many rounds, or chance decides */ 'fists-s01_night': lane('fists', 0.1, 10, 0, 0.7), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.05, 16, 0, 0.6), 'lamp-s01_night': lane('lamp', 0.12, 16), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 2),
   'patrol-s01_night': street(0, 0.33), 'again-patrol-s01_night': street(2, 0.8),
   /** After a fall he walks with the recorded steps again: once he is up after the blow at the door, and after he was beaten. */
   'steps-s01_night': async (t) => {

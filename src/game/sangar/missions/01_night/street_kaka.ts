@@ -7,7 +7,7 @@ import type { Run } from '../../../run';
 import { clamp } from '../../../life/hands';
 import { V } from '../../noise';
 import { K } from '../../words';
-import { KAKA_AT } from './place';
+import { BLAST, KAKA_AT } from './place';
 import { BACK, Beam, by, GRIP, rubble } from './street_beam';
 import { GETUP, KNEES, Low, STANDS, type Off } from './street_lie';
 import { DIG, Hidden } from './street_rifle';
@@ -107,6 +107,15 @@ export class Kaka {
   give() {
     this.stage = 'empty';
     return this.things.give();
+  }
+  /** All of it is behind him: he stands on the road, the floor of his porch is open. */
+  done() {
+    const { x, z } = this.out;
+    this.clear();
+    this.stage = 'empty';
+    this.things.emptied();
+    this.h.position.set(x, this.m.g.world.floorAt(x, z), z);
+    this.h.yaw = this.h.root.rotation.y = Math.atan2(BLAST.x - x, BLAST.z - z);
   }
   /** Over to the porch, onto his knee, and up again with the rifle and the box. */
   async digs() {

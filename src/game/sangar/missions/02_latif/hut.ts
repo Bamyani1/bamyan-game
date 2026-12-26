@@ -3,6 +3,7 @@ import { box, canvasTex, mats, mesh, once, std } from '../../../life/things';
 import type { Run } from '../../../run';
 import { V } from '../../noise';
 import { begin, night } from './common';
+import { left } from './fight';
 declare module '../../night' {
   interface Keep {
     /** the gun truck burnt out here: x, z, yaw */ wreck?: [number, number, number];
@@ -97,7 +98,7 @@ export function hut(m: Run) {
 export function late(m: Run) {
   const n = begin(m, false),
     w = n.keep.wreck;
-  n.trucks();
+  left(m);
   if (w) {
     const v = m.car('guntruck', 'hilux', { x: w[0], z: w[1], y: m.g.world.floorAt(w[0], w[1]), yaw: w[2] }, { color: 0x5d5646, locked: true });
     Object.assign(v, { dead: true, health: 0 });
