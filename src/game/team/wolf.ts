@@ -469,8 +469,10 @@ export class Gorgak {
       x = h.x + sin(w) * 2.6 + sin(y) * lead;
       z = h.z + cos(w) * 2.6 + cos(y) * lead;
     }
+    const out = P.vehicle ? null : this.aside(dt, x, z);
+    if (out) ({ x, z } = out);
     const l = flat(p, { x, z }),
-      resting = fast < 0.4 && (gun ? l < (B.speed < 0.1 && link.gun.ads < 0.3 ? 0.9 : 0.35) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
+      resting = fast < 0.4 && !this.veiled && (gun ? l < (B.speed < 0.1 && link.gun.ads < 0.3 ? 0.9 : 0.35) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
       on = (x - p.x) * sin(y) + (z - p.z) * cos(y);
     if (resting) {
       this.rest(dt);
@@ -493,6 +495,30 @@ export class Gorgak {
         if (this.nav.open(p.x, p.z, e.x, e.z, p.y)) this.errand = e;
       }
     }
+  }
+  /** He stands where the camera looks at the hero from: s, and that he has to leave. */ private veilT = 0;
+  private veiled = false;
+  /** His place, if it lies between the camera and the hero, moved out to the side of it. */
+  private aside(dt: number, x: number, z: number) {
+    const h = this.g.player.position,
+      c = this.g.camera.position,
+      p = this.position,
+      l = flat(c, h);
+    /* in the hero's own eyes the way of the camera back out is kept free */ const y =
+        l > 0.8 ? atan2(c.x - h.x, c.z - h.z) : this.g.player.camera.yaw + Math.PI,
+      back = max(l, 3.3) + 0.9,
+      along = (q: { x: number; z: number }) => (q.x - h.x) * sin(y) + (q.z - h.z) * cos(y),
+      off = (q: { x: number; z: number }) => (q.x - h.x) * cos(y) - (q.z - h.z) * sin(y),
+      within = (q: { x: number; z: number }, wide: number) => along(q) > 0.05 && along(q) < back && abs(off(q)) < wide;
+    this.veilT = within(p, 1) ? this.veilT + dt : 0;
+    if (this.veilT > 0.35) this.veiled = true;
+    else if (!within(p, 1.15)) this.veiled = false;
+    if (!this.veiled && !within({ x, z }, 1.15)) return null;
+    const s = Math.sign(off(p)) || this.side,
+      free = (k: number) => ({ x: h.x + cos(y) * 1.35 * k - sin(y) * 0.45, z: h.z - sin(y) * 1.35 * k - cos(y) * 0.45 }),
+      a = free(s),
+      b = free(-s);
+    return this.nav.open(h.x, h.z, a.x, a.z, h.y) || !this.nav.open(h.x, h.z, b.x, b.z, h.y) ? a : b;
   }
   /** The hero stands still: first he only looks about, then he sits, later he lies down. */
   private rest(dt: number) {

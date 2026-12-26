@@ -157,6 +157,7 @@ export class Mixer {
   /** Sources sounding now. */ live = 0;
   private clips = new Map<string, Clip>();
   private raw = new Map<string, ArrayBuffer>();
+  private coming = new Map<string, { meta?: Meta; clip: Promise<Clip | null> }>();
   private index: Record<string, Meta> = {};
   private base: string;
   private missing = new Set<string>();
@@ -456,9 +457,18 @@ export class Mixer {
   drop(name: string) {
     this.clips.delete(name);
   }
-  async load(name: string): Promise<Clip | null> {
+  /** Two who ask for the same file at once share one download. */
+  load(name: string): Promise<Clip | null> {
     const had = this.clips.get(name);
-    if (had) return had;
+    if (had) return Promise.resolve(had);
+    const m = this.index[name],
+      on = this.coming.get(name);
+    if (on && on.meta === m) return on.clip;
+    const clip = this.unpack(name).finally(() => this.coming.get(name)?.clip === clip && this.coming.delete(name));
+    this.coming.set(name, { meta: m, clip });
+    return clip;
+  }
+  private async unpack(name: string): Promise<Clip | null> {
     const m = this.index[name];
     if (!m || this.missing.has(name)) return null;
     try {

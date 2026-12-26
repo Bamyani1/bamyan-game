@@ -137,13 +137,13 @@ class Body {
       this.low = Math.max(this.low, deep * go);
       /* what the arm is still too short: more of the back, begun softly */ this.more +=
         (clamp(need * 26, -0.3, 6) * go - this.more) * (1 - Math.exp(-dt * 30));
-      this.extra = clamp(this.extra + this.more * dt, 0, 0.8);
+      this.extra = clamp(this.extra + this.more * dt, 0, 1);
       this.lean = Math.max(this.lean * 0.98, (0.62 * deep + (y < 1.3 ? 0.07 : 0)) * go);
       this.lean = Math.min(this.lean, 1.2);
     }
     const low = this.low * back;
     r.crouch = this.hero ? Math.max(r.crouch, low) : low;
-    r.bend = Math.max(this.bend0, Math.min(1.25, this.lean + this.extra) * back);
+    r.bend = Math.max(this.bend0, Math.min(1.45, this.lean + this.extra) * back);
     if (free) r.busy = Math.max(r.busy, 0.9 * back);
     /* his eyes are on it until he has it */ this.look += ((this.up > 0.35 ? 0 : 1) - this.look) * (1 - Math.exp(-dt * 10));
     const g = this.goal[this.hands[0]],
@@ -269,6 +269,7 @@ class Grasp {
   private stand = V();
   private yaw = 0;
   private pushed: number;
+  /** seconds since the key */ private since0 = 0;
   private subs: (() => void)[] = [];
   private guide: Hero['guide'] = null;
   private limit = 1e9;
@@ -363,7 +364,7 @@ class Grasp {
     const both = this.me.hands.length > 1,
       far = this.o.to
         ? Math.min(d, 0.5)
-        : clamp(d, both ? 0.42 : NEAR[0], both || this.o.how === 'press' ? 0.52 : this.spot.y - this.start.y < 0.5 ? 0.72 : NEAR[1]),
+        : clamp(d, both ? 0.42 : NEAR[0], both || this.o.how === 'press' ? 0.52 : this.spot.y - this.start.y < 0.5 && d < 0.85 ? 0.72 : NEAR[1]),
       out = both ? 0 : Math.asin(clamp(0.13 / far, 0, 0.35)) * (side ? -1 : 1);
     this.stand.set(this.spot.x - x * far, 0, this.spot.z - z * far);
     this.yaw = Math.atan2(x, z) - out;
@@ -378,17 +379,19 @@ class Grasp {
       P = w.position,
       gone = P.distanceTo(this.last) > 1 + 12 * dt;
     this.last.copy(P);
+    this.since0 += dt;
     if (gone) return true;
     if (!isHero(w)) return w.down || w.floored;
     const I = this.g.input,
       m = Math.hypot(I.move.x, I.move.y),
-      fresh = m > 0.6 && this.pushed < 0.3;
+      /* a key that was down already when he pressed E is no wish to leave */ fresh = m > 0.6 && this.pushed < 0.3;
     if (!fresh) this.pushed = Math.min(this.pushed, m < 0.15 ? 0 : 1);
     return (
       w.state === 'dead' ||
       (w as unknown as { down: number }).down > 0 ||
       !!w.vehicle ||
-      (w.state === 'foot' && (fresh || w.resist > 0.1 || I.mouse.leftHit || I.mouse.rightHit || KEYS.some((k) => I.pressed(k))))
+      (w.state === 'foot' &&
+        (fresh || (w.resist > 0.1 && (this.pushed < 0.3 || this.since0 > 1)) || I.mouse.leftHit || I.mouse.rightHit || KEYS.some((k) => I.pressed(k))))
     );
   }
   private step(r: Rig, dt: number) {

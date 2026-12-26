@@ -1,7 +1,7 @@
 // The careless robot: plays a mission of Sangar with the good robot (bot.mjs, missions.mjs) and makes the mistakes of a hurried player on top. It finds what blocks and what drags, never whether something is fun, clear or fair.
 // Usage: node tools/qa/careless.mjs s10_hills [5 runs] [--seed 3] [--step 4: this step alone, 120 s] [--with upright,loses] [--steps: every checkpoint alone]   or: careless.mjs all
 //        npm run replay -- careless:s10_hills     careless:s10_hills.3 plays only step 3 (counted from 0), careless:s10_hills.steps every checkpoint alone, careless:s10_hills.seed7 one run
-// Mistakes: upright never crouches, idle does nothing for 20 to 45 s, back goes back 25 to 60 m and returns, hasty runs, skips scenes and leaves talks, deaf presses no key that was just taught for 60 s, loses is beaten once at each checkpoint.
+// Mistakes: upright never crouches, idle does nothing for 20 to 45 s, back goes 20 to 60 m back or to the side and returns, hasty runs, skips scenes and leaves talks, deaf presses no key that was just taught for 60 s, loses is beaten once at each checkpoint.
 // After two losses in one step he listens and plays that step well. He is never helped: where the good robot would be put at its goal, he may look for a way round on his own feet, or the run ends there.
 // FAIL blocks or breaks, NOTE drags. SHOTS=1: a picture at each finding. REAL=1: the real clock. Results: work/careless/<id>.json
 import fs from 'fs';
@@ -70,6 +70,26 @@ async function careless(o) {
     };
   };
 
+  /** Points of a way round everything solid, or null. */
+  const route = (to) => {
+    const p = P.position,
+      pts = [{ x: p.x, z: p.z }];
+    let y = p.y;
+    for (let i = 0; i < 6; i++) {
+      const a = pts[pts.length - 1],
+        d = flat(a, to),
+        f = Math.min(1, 45 / (d || 1)),
+        l = nav.path(a.x, a.z, a.x + (to.x - a.x) * f, a.z + (to.z - a.z) * f, y);
+      for (let j = 0; j < 400 && !l.length; j++) nav.step(4);
+      if (!l.length) return null;
+      pts.push(...l.map(([x, z]) => ({ x, z })));
+      const b = pts[pts.length - 1];
+      y = g.world.floorAt(b.x, b.z, y + 1.5);
+      if (flat(b, to) < 3) break;
+      if (flat(a, b) < 1) return null;
+    }
+    return pts.slice(1);
+  };
   /** Goes along points on his own feet, with no wall in his way unless there is one. False: he can't. */
   const follow = (t, A, run) => {
     const q = A.way[A.i];
@@ -97,13 +117,34 @@ async function careless(o) {
     if (d < 6) return null;
     return { kind: 'back', way, i: 0, wait: span(2, 9), metres: Math.round(d), run: roll() < 0.5, from: at() };
   };
+  /** Off to one side, wherever that leads, until something stops him. He comes back by his own steps, or by any way there is. */
+  const aside = (metres) => {
+    const c = crumbs[Math.max(0, crumbs.length - 6)] ?? P.position,
+      { x, z } = P.position,
+      yaw = Math.atan2(x - c.x, z - c.z) + (roll() < 0.5 ? -1 : 1) * span(0.9, 2.2);
+    return {
+      kind: 'aside',
+      way: [],
+      trail: [{ x, z }],
+      yaw,
+      metres: Math.round(metres),
+      until: now() + metres / 3 + 6,
+      i: 0,
+      wait: span(2, 9),
+      from: at(),
+      x,
+      z,
+      t0: now(),
+    };
+  };
   /** A mistake that takes his whole attention. True while it lasts. */
   const busy = (t) => {
     const T = now();
     if (!act) {
       if (has('idle') && T > nextIdle) act = { kind: 'idle', until: T + span(20, 45) };
       else if (P.state === 'foot' && ((has('back') && T > nextBack) || (has('hasty') && g.ui.talking && !spoke && roll() < 0.35))) {
-        act = stray(has('back') && T > nextBack ? span(25, 60) : span(8, 15));
+        const far = has('back') && T > nextBack;
+        act = far && roll() < 0.5 ? aside(span(20, 45)) : stray(far ? span(25, 60) : span(8, 15));
         nextBack = T + (act ? span(60, 150) : 12);
       }
       spoke = !!g.ui.talking;
@@ -121,15 +162,21 @@ async function careless(o) {
       act = null;
       return false;
     }
+    if (act.kind === 'aside' && !act.stand && !act.home) {
+      const p = P.position;
+      if (flat(act.trail[act.trail.length - 1], p) > 0.8) act.trail.push({ x: p.x, z: p.z });
+      if (flat(act, p) > 0.6) Object.assign(act, { x: p.x, z: p.z, t0: T });
+      if (T > act.until || T - act.t0 > 2.5 || flat(act.trail[0], p) > act.metres) act.stand = T + act.wait;
+      P.camera.yaw = act.yaw;
+      t.hold('KeyW', 'ShiftLeft', T - act.t0 > 1.2 ? 'Space' : '');
+      return true;
+    }
     if (act.stand) {
       t.hold();
       if (T > act.stand) {
         act.stand = 0;
         act.home = true;
-        act.way = act.way
-          .slice(0, act.i)
-          .reverse()
-          .concat(act.last ?? []);
+        act.way = (act.trail ?? act.way.slice(0, act.i)).slice().reverse();
         act.i = 0;
         act.k = -1;
       }
@@ -145,7 +192,15 @@ async function careless(o) {
       return true;
     }
     if (act.home) {
-      if (r === null) find('NOTE', `went back ${act.metres} m and could not return the way he came`, { from: act.from });
+      const way = r === null && !act.again && route(act.way[act.way.length - 1]);
+      if (way) {
+        act = { ...act, way, i: 0, k: -1, again: at() };
+        return true;
+      }
+      /* a drop nobody climbs is no trap while there is a way on: if there is none, the good robot gets stuck here, and that is a FAIL */
+      if (r === null) find('NOTE', `went ${act.kind}, no way leads back up from here, he goes on`, { from: act.from });
+      else if (act.again)
+        find('NOTE', `went ${act.kind}; at ${act.again[0]},${act.again[2]} the same steps did not lead back, another way did`, { from: act.from });
       act = null;
       return false;
     }
@@ -162,25 +217,8 @@ async function careless(o) {
       n = (ways.get(k) ?? 0) + 1;
     ways.set(k, n);
     const p = P.position,
-      to = { x: e.to[0], z: e.to[1] };
-    let way = null;
-    if (/foot/.test(e.why) && n < 3 && P.state === 'foot') {
-      const pts = [{ x: p.x, z: p.z }];
-      let y = p.y;
-      for (let i = 0; i < 6; i++) {
-        const a = pts[pts.length - 1],
-          d = flat(a, to),
-          f = Math.min(1, 45 / (d || 1)),
-          l = nav.path(a.x, a.z, a.x + (to.x - a.x) * f, a.z + (to.z - a.z) * f, y);
-        for (let j = 0; j < 400 && !l.length; j++) nav.step(4);
-        if (!l.length) break;
-        pts.push(...l.map(([x, z]) => ({ x, z })));
-        const b = pts[pts.length - 1];
-        y = g.world.floorAt(b.x, b.z, y + 1.5);
-        if (flat(b, to) < 3 || i === 5) way = pts.slice(1);
-        if (way || flat(a, b) < 1) break;
-      }
-    }
+      to = { x: e.to[0], z: e.to[1] },
+      way = /foot/.test(e.why) && n < 3 && P.state === 'foot' ? route(to) : null;
     if (way) {
       const all = [p, ...way];
       act = { kind: 'round', way, i: 0, to: e.to, from: at(), run: true, metres: Math.round(way.reduce((s, q, i) => s + flat(q, all[i]), 0)) };
@@ -233,6 +271,7 @@ async function careless(o) {
     kill = null;
     act = null;
     crumbs.length = 0;
+    /* a new try counts from its beginning */ if (S) S.still = 0;
     if (S && !meant) {
       S.lost++;
       if (S.lost >= 2) calm = true;

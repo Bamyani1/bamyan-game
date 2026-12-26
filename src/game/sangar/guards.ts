@@ -101,7 +101,7 @@ export class Man {
     return this.head?.senses.traces.get(combat(this.q.m.g).me);
   }
   /** 0..1: how nearly he has noticed him. */ get sus() {
-    return this.head?.awake ? 0 : (this.eye?.sure ?? 0);
+    return this.head?.awake || this.s.resting || this.n.caught ? 0 : (this.eye?.sure ?? 0);
   }
   get sees() {
     return !!this.eye?.sees;
@@ -249,7 +249,7 @@ export class Man {
   draw(l: Glow) {
     const n = this.n,
       c = this.q.m.g.camera.position;
-    if (this.down || n.floored || !n.rig || n.position.distanceToSquared(c) > 8100) return;
+    if (this.down || n.floored || n.caught || !n.rig || n.position.distanceToSquared(c) > 8100) return;
     const s = Math.sin(n.yaw),
       k = Math.cos(n.yaw);
     n.rig.bone('Spine2', a);
@@ -258,8 +258,9 @@ export class Man {
     a.y += 0.1;
     b.subVectors(c, a);
     const f = Math.max(0, (b.x * s + b.z * k) / (b.length() || 1));
-    l.flash(a, 0.06 + f * 0.07, TONES.lamp, 0.3 + f * 1.1);
-    l.flash(a, 0.8, TONES.lamp, 0.03 + f * 0.05);
+    /* near by a small lamp, not a white ball */ const far = Math.min(1, n.position.distanceTo(c) / 12);
+    l.flash(a, (0.06 + f * 0.07) * (0.35 + 0.65 * far), TONES.lamp, (0.3 + f * 1.1) * (0.3 + 0.7 * far));
+    l.flash(a, 0.8, TONES.lamp, (0.03 + f * 0.05) * (0.3 + 0.7 * far));
     l.field(n.position.x, n.position.z, n.yaw, 0.42, 9, TONES.lamp, 0.2, true);
   }
 }

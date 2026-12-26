@@ -88,6 +88,14 @@ export class Climb {
   private out = 0;
   private ankle = 0.1;
   /** the palms are led from here */ private mine = false;
+  /** where they were, and for how long they are led */ private was: ({
+    p: THREE.Vector3;
+    f: THREE.Vector3;
+    n: THREE.Vector3;
+    w: number;
+    grip: number;
+  } | null)[] = [null, null];
+  private led = 0;
   /** 0 out of a stand, 1 out of a run: then the foot needs longer up to the wall and rises late, under the hip and not through it */ private fast: number;
   constructor(public e: Edge) {
     this.h = e.top - e.from.y;
@@ -208,18 +216,24 @@ export class Climb {
               : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2 + 0.1 * q) * (1 - part(u, 0.5, 0.68));
       this.spot(0.06, i ? -0.24 : 0.24, e.top + 0.015 - this.ankle, _a);
       const o = r.palms[i];
-      if (o.w > 0.01 && !this.mine) {
-        /* a gun has them: only the arm goes there */ root.worldToLocal(r.handT[i].copy(_a));
-        r.handW[i] = w;
-        continue;
-      }
+      if (!this.mine) this.was[i] = o.w > 0.01 ? { p: o.p.clone(), f: o.f.clone(), n: o.n.clone(), w: o.w, grip: o.grip } : null;
       root.worldToLocal(o.p.copy(_a));
       o.f.set(i ? 0.25 : -0.25, 0.1, 1).normalize();
       o.n.set(0, -1, 0.1).normalize();
       o.dir = 1;
       o.grip = 0.12;
       o.w = w;
+      const b = this.was[i],
+        k = ease(this.led / 0.17);
+      if (b && k < 1) {
+        /* the hand was up already, in a greeting or at a gun: it goes on from there and doesn't drop first */ o.w = b.w + (w - b.w) * k;
+        o.p.lerpVectors(b.p, _c.copy(o.p), k);
+        o.f.lerpVectors(b.f, _c.copy(o.f), k).normalize();
+        o.n.lerpVectors(b.n, _c.copy(o.n), k).normalize();
+        o.grip = b.grip + (0.12 - b.grip) * k;
+      }
     }
+    this.led += dt;
     this.mine = true;
     r.bend = Math.max(r.bend, this.high ? 0.8 * part(u, 0.34, 0.6) * (1 - part(u, 0.74, 0.96)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)));
     return true;
@@ -251,7 +265,8 @@ export class Over {
   private felt = false;
   /** Hands, feet or a knee on something, for whoever makes it heard. */
   touch(kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide', hard: number) {
-    if (next.on) this.h.g.emit('body:move', { kind, pos: this.h.position.clone(), surface: this.h.wade ? 'water' : surface(this.h.g, this.h.p), hard: clamp(hard) });
+    if (next.on)
+      this.h.g.emit('body:move', { kind, pos: this.h.position.clone(), surface: this.h.wade ? 'water' : surface(this.h.g, this.h.p), hard: clamp(hard) });
   }
   land(v: number) {
     this.h.g.emit('player:land', { speed: v });
@@ -449,7 +464,7 @@ export class Over {
   jump(dt: number, free: boolean, photo: boolean) {
     this.jumpBuf -= dt;
     if (free && !photo && this.h.g.input.pressed('Space')) this.jumpBuf = 0.14;
-    if (this.h.mount) this.jumpBuf = 0;
+    if (this.h.mount || this.h.limit < 1) this.jumpBuf = 0;
     if (this.jumpBuf > 0 && !this.vault && !this.h.busy && this.h.stun <= 0 && this.jumpT < 0 && this.h.dodge <= 0 && this.h.ground && !this.h.load) {
       this.jumpBuf = 0;
       this.inVain();
@@ -493,7 +508,18 @@ export class Over {
   }
   canSkid() {
     const c = this.h.rig?.lib.clips.has('slide_in');
-    return !!c && this.h.s > 4.3 && this.h.ground && !this.vault && !this.h.wade && !this.h.mount && !this.h.busy && this.h.dodge <= 0 && this.h.slope < 0.35 && this.h.stamina > 12;
+    return (
+      !!c &&
+      this.h.s > 4.3 &&
+      this.h.ground &&
+      !this.vault &&
+      !this.h.wade &&
+      !this.h.mount &&
+      !this.h.busy &&
+      this.h.dodge <= 0 &&
+      this.h.slope < 0.35 &&
+      this.h.stamina > 12
+    );
   }
   slideOff() {
     this.h.endAttack();
