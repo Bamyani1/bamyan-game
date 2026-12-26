@@ -36,7 +36,8 @@ export const COME: P2[] = [
   [-2366, -62],
   [-2402, -72],
 ];
-export const START = { x: -2726, z: -76, yaw: -1.9 };
+/** Past the last birches, so that no trunk stands before the camera. */
+export const START = { x: -2734, z: -79.2, yaw: -1.9 };
 export const HILL = signs(
   [
     [-2741, -82],

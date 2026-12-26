@@ -132,7 +132,9 @@ async function meet(m: Run) {
     },
   ]);
   void P.play(null);
-  m.put(spot(m, { ...BESIDE, yaw: face(BESIDE, STAND2[0]) }));
+  const y = face(BESIDE, STAND2[0]);
+  m.put(spot(m, { ...BESIDE, yaw: y }));
+  /* at his left hand, not between him and the camera */ D.place(BESIDE.x + cos(y) * 1.3 + sin(y) * 0.6, BESIDE.z - sin(y) * 1.3 + cos(y) * 0.6, y);
   D.freeze(false);
   D.heel();
 }
