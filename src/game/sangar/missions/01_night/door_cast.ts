@@ -183,7 +183,30 @@ function open(m: Run, p: P2, c: Cast) {
     const a = (i * Math.PI) / 4;
     if (!free({ x: p.x + Math.sin(a) * 1.3, z: p.z + Math.cos(a) * 1.3 }, 0.5, 0, SOLID | G.PROP | G.VEHICLE)) return false;
   }
-  return flat(p, d) < 9;
+  /* farther off a stall stands behind him, where the view needs room */ return flat(p, d) < 4.8 && aside(p, d) && aside(falls(p), d);
+}
+/** How far a point lies from the straight way between two others. */
+export const off = (p: P2, a: P2, b: P2) => {
+  const x = b.x - a.x,
+    z = b.z - a.z,
+    k = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1)));
+  return Math.hypot(p.x - a.x - x * k, p.z - a.z - z * k);
+};
+/** Where Qader stops before the door. */
+export const HE = from(HOUSE, 1.7, 0.2);
+/** So far to the front and to the left of who lies there and looks at Qader. */
+export const mark = (p: P2, front: number, left: number) => {
+  const f = facing(p, HE);
+  return { x: p.x + Math.sin(f) * front + Math.cos(f) * left, z: p.z + Math.cos(f) * front - Math.sin(f) * left };
+};
+/** He is struck from behind on his left and falls about here. */
+const falls = (p: P2) => mark(p, 0.7, -0.7);
+/** They lead Enayat from the door to the truck. He lies beside that way, and none of them comes between him and the one who stands before the door. */
+function aside(p: P2, d: Spot) {
+  const out = from(d, 2, 1.2);
+  if (off(p, out, TAIL) < 2.2) return false;
+  for (let k = 0.2; k <= 1; k += 0.2) if (off({ x: out.x + (TAIL.x - out.x) * k, z: out.z + (TAIL.z - out.z) * k }, p, HE) < 0.9) return false;
+  return true;
 }
 /** The nearest such place, null when he is at one already. */
 export function better(m: Run, c: Cast): P2 | null {
@@ -206,8 +229,8 @@ export function better(m: Run, c: Cast): P2 | null {
   o: THREE.Object3D;
   lift(): void;
 }
-/** Kaka's rifle flies out of his hands, and Jan can't pick it up. The thing that lies there, if it has come. */
-export async function lose(m: Run): Promise<Lost | null> {
+/** Kaka's rifle flies out of his hands that way, and Jan can't pick it up. The thing that lies there, if it has come. */
+export async function lose(m: Run, to: number): Promise<Lost | null> {
   const g = m.g,
     P = g.player as unknown as Hero,
     h = P.rig?.bone('R_Hand', V()) ?? P.position.clone();
@@ -219,10 +242,8 @@ export async function lose(m: Run): Promise<Lost | null> {
   o.rotation.set(0.3, P.yaw + 0.9, 0.4);
   g.engine.adopt(k.o);
   const { combat } = await import('../../../../combat'),
-    s = Math.sin(P.yaw),
-    c = Math.cos(P.yaw),
     drops = combat(g).drops,
-    L = await drops.drop('enfield', 0, o, { x: s * 2.2 + c * 0.8, y: 1, z: c * 2.2 - s * 0.8 }, k);
+    L = await drops.drop('enfield', 0, o, { x: Math.sin(to) * 2.3, y: 1, z: Math.cos(to) * 2.3 }, k);
   g.interact.remove(L.key);
   return {
     o: L.m.o,
@@ -253,7 +274,11 @@ export async function loots(m: Run, t: Person, own: THREE.Object3D, lost: Lost |
     if (has) lost?.o.removeFromParent();
   };
   m.after(done);
-  if (!lost || flat(t.position, lost.o.position) > 1.6) return done;
+  if (!lost) return done;
+  const q = lost.o.position,
+    l = flat(t.position, q);
+  if (l > 6) return done;
+  /* it fell a little farther off */ if (l > 0.9) await go(m, t, [{ x: q.x + ((t.position.x - q.x) / l) * 0.5, z: q.z + ((t.position.z - q.z) / l) * 0.5 }], 2);
   t.faceTo(lost.o.position.clone());
   void t.play('pickup', { speed: 1.25 });
   await m.wait(0.6);
