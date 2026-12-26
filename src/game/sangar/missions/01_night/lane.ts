@@ -85,6 +85,7 @@ const HARD = {
   hard = (m: Run) => (m.tries > 1 ? EASY : HARD);
 /** Seconds between two times that one of them is sent at him. */
 const AGAIN = 1,
+  /** m: so near the men in the street notice him themselves once there is an alarm */ NOTICE = 20,
   /** the lane without the lamp, and beside its light */ DARK = 0.12,
   DIM = 0.35;
 async function fight(m: Run, l: Lane) {
@@ -136,15 +137,14 @@ async function fight(m: Run, l: Lane) {
   const call = () => {
     if (called) return;
     called = true;
-    const more = l.behind.filter((k) => !k.down);
-    if (!more.length) return;
-    soon(m, H.call, () => {
-      if (!S.alive.some((k) => !l.behind.includes(k))) return;
-      came = true;
-      m.warn(MEN_SAY.come);
-      for (const k of more) k.s.rest(false);
-      S.raise(P.position, null, 1e9);
-    });
+    soon(m, H.call, come);
+  };
+  const come = () => {
+    if (came || !l.behind.some((k) => !k.down) || !S.alive.some((k) => !l.behind.includes(k))) return;
+    came = true;
+    m.warn(MEN_SAY.come);
+    for (const k of l.behind) if (!k.down) k.s.rest(false);
+    S.raise(P.position, null, 1e9);
   };
   hardy(m, S.men, H === EASY);
   n.lights.busy = true;
@@ -232,6 +232,7 @@ async function fight(m: Run, l: Lane) {
     const up = S.alive.sort((a, b) => flat(a.pos, P.position) - flat(b.pos, P.position));
     if (up.some((k) => k.sees && k.head?.awake)) found();
     if (known >= 0) call();
+    /* they don't sleep until he stands before them */ if (l.behind.some((k) => !k.down && flat(k.pos, P.position) < (known >= 0 ? NOTICE : 6))) come();
     up.forEach((k, i) => {
       const h = k.head;
       if (!h?.awake || h.squad.phase !== 'fight' || h.nerve < 0.45 || g.time - h.squad.shotT < 2.2) return;

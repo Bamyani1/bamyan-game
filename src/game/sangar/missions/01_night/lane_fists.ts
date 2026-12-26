@@ -9,7 +9,7 @@ import { soon } from './night';
 const FIST = 27,
   /** a heavy blow, it always goes through */ HEAVY = 25,
   /** what the thick coat leaves of a blow */ COAT = 0.6,
-  /** how often he wards off a plain blow: the first, the second and the later ones in a row */ WARD = [0.35, 0.6, 0.8],
+  /** how often he wards off a plain blow: the first, the second and the later ones in a row */ WARD = [0.42, 0.75, 0.92],
   /** s into a kick from which on a plain blow doesn't stop it any more: guard, step back, or hit hard */ BEGUN = 0.14,
   /** what a kick of theirs takes on top of the 10 in fight/close.ts */ BOOT = 6;
 /** `easy`: for somebody who has lost here twice. The two men may not shoot, but they are no sandbags: they ward off plain blows and kick back at once, a heavy blow goes through, and what they land hurts. */
@@ -26,9 +26,13 @@ export function hardy(m: Run, men: Man[], easy = false) {
     k.s.take = (w) => {
       if (w.by !== me || w.damage > FIST) return take(w);
       /* nobody is beaten on the ground */ if (k.n.floored || k.n.limp) return null;
-      met ||= !!k.head?.awake;
-      if (!met) return take(w);
       const now = g.time;
+      /* the first blow out of the dark is free; then he knows, also while he is still dazed */ for (const s of [0.6, 1.3])
+        soon(m, s, () => !k.down && !k.s.resting && k.head?.wake(0.05));
+      if (!met) {
+        met = true;
+        if (!k.head?.awake) return take(w);
+      }
       if (!easy && w.damage < HEAVY && close(g).kicking(k.s) > BEGUN) {
         g.emit('npc:hit', { npc: k.n as unknown as Npc, pos: k.pos.clone(), blocked: true });
         return null;
