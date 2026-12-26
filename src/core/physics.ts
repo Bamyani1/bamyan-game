@@ -92,6 +92,12 @@ export class Physics {
       .setFriction(0.8)
       .setCollisionGroups(groups(G.STATIC, 0xffff));
   }
+  /** A stone or a post as it is drawn, from the points of it in the world. */
+  hullDesc(v: Float32Array) {
+    return (RAPIER.ColliderDesc.convexHull(v) ?? RAPIER.ColliderDesc.ball(0.01).setTranslation(v[0], v[1], v[2]))
+      .setFriction(0.8)
+      .setCollisionGroups(groups(G.STATIC, 0xffff));
+  }
   /** Static collider that exists only while the focus is within about 110 m. Use for the thousands of buildings, walls, trees. */
   stream(x: number, z: number, r: number, make: () => RAPIER.ColliderDesc, tag?: unknown) {
     const k = `${Math.floor(x / 64)},${Math.floor(z / 64)}`;

@@ -5,10 +5,11 @@ import type { Props } from './props';
 import { voidBig, voidSmall } from './sdf';
 type GY = (x: number, z: number) => number;
 type Solid = (x: number, y: number, z: number, hx: number, hy: number, hz: number) => void;
+type Rock = (points: Float32Array) => void;
 const MUD = 0xb08a68,
   STONE = [0xb4906a, 0xa07c55, 0xbf9e78, 0x9c6e50];
 /** Mud-brick shelter on a stone footing, open towards the niche, with a light roof. x0..x1 along the cliff, z0 back wall, z1 open front. */
-export function shed(P: Props, m: THREE.Matrix4, gy: GY, solid: Solid, x0: number, x1: number, z0: number, z1: number, seed: number) {
+export function shed(P: Props, m: THREE.Matrix4, gy: GY, solid: Solid, rock: Rock, x0: number, x1: number, z0: number, z1: number, seed: number) {
   const R = rng(seed),
     n = Math.max(2, Math.round((x1 - x0) / 5.8)),
     bay = (x1 - x0) / n;
@@ -86,14 +87,15 @@ export function shed(P: Props, m: THREE.Matrix4, gy: GY, solid: Solid, x0: numbe
         y = gy(x, zz),
         h = 0.45 + R() * 0.55;
       for (const d of [-0.3, 0.3]) P.box([x + d, y + 0.06, -zz], [0.14, 0.14, 1.3], 'wood', 0x7b6144, [0, 0, 0], m);
+      const n = P.p.length;
       P.blob([x, y + 0.12 + h * 0.44, -zz], [0.5 + R() * 0.16, h * 0.52, 0.45 + R() * 0.16], 'stone', STONE[(R() * 4) | 0], 0.6, m, [R() * 0.2, R() * 6, 0], 3);
-      solid(x, y + h / 2, zz, 0.45, h / 2 + 0.1, 0.42);
+      rock(P.since(n));
       P.box([x, y + 0.2, -(zz + 0.67)], [0.2, 0.13, 0.012], 'plain', 0xe6e1d3, [0.1, 0, 0], m);
     }
   }
 }
 /** Heap of broken rock from the statue that was never sorted, half under white sheets held down with stones. Calls `rock` for the loose blocks. */
-export function heap(P: Props, m: THREE.Matrix4, gy: GY, solid: Solid, cx: number, cz: number, r: number, h: number, seed: number) {
+export function heap(P: Props, m: THREE.Matrix4, gy: GY, solid: Solid, rock: Rock, cx: number, cz: number, r: number, h: number, seed: number) {
   const R = rng(seed),
     top = (x: number, z: number) => {
       const q = Math.min(1, Math.hypot((x - cx) / r, (z - cz) / (r * 0.7)));
@@ -104,8 +106,10 @@ export function heap(P: Props, m: THREE.Matrix4, gy: GY, solid: Solid, cx: numbe
       q = Math.sqrt(R()) * 1.02,
       x = cx + Math.cos(a) * r * q,
       z = cz + Math.sin(a) * r * 0.7 * q,
-      s = 0.24 + R() * R() * 0.75;
+      s = 0.24 + R() * R() * 0.75,
+      n = P.p.length;
     P.blob([x, top(x, z) - s * 0.12, -z], [s, s * 0.72, s * 0.85], 'stone', STONE[(R() * 4) | 0], 0.7, m, [R(), R() * 6, R()], 1);
+    if (s > 0.4) rock(P.since(n));
   }
   // a sheet draped over the south half: a grid that hangs a little above the stones
   const n = 14,

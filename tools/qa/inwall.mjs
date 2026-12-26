@@ -260,12 +260,14 @@ export function probe() {
         const inv = new T.Matrix4().copy(o.matrixWorld).invert(),
           all = [],
           box = new T.Box3();
-        o.traverse((q) => {
-          const v = q.isMesh && q.geometry.attributes.position;
-          if (!v?.getX) return;
-          m.multiplyMatrices(inv, q.matrixWorld);
-          for (let i = 0; i < v.count; i++) all.push(new T.Vector3().fromBufferAttribute(v, i).applyMatrix4(m));
+        /* only its largest part: a magazine may be on its way to the ground */ let big = null;
+        const count = (q) => (q?.isMesh && q.geometry.attributes.position?.getX ? q.geometry.attributes.position.count : 0);
+        o.traverseVisible((q) => {
+          if (count(q) > count(big)) big = q;
         });
+        m.multiplyMatrices(inv, big.matrixWorld);
+        const v = big.geometry.attributes.position;
+        for (let i = 0; i < v.count; i++) all.push(new T.Vector3().fromBufferAttribute(v, i).applyMatrix4(m));
         box.setFromPoints(all);
         const s = box.getSize(new T.Vector3()),
           k = s.x > s.y ? (s.x > s.z ? 'x' : 'z') : s.y > s.z ? 'y' : 'z';

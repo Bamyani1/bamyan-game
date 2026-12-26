@@ -10,7 +10,7 @@ import { basis, dig, fragments, handrails, lantern, projector, room, scaffold, s
 import { cap, frame, layout, type Layout } from './layout';
 import { Buf, clamp, Field, lerp, n3, Path, rng, smooth, toLocal, toWorld, type Frame, type MeshData } from './lib';
 import { Projection } from './projection';
-import { Props, propMaterial, stoneMaterial, stones, stoneTex } from './props';
+import { hard, Props, propMaterial, stoneMaterial, stones, stoneTex } from './props';
 import { rockMaterial, shared, type RockShared, type TexSet } from './rock';
 import { anchors as steel, boards, canopy, heap, place, rope, shed } from './site';
 import { DIG, DIGY, floorY, HALF, HW, LAMPS, pads, pieces, PLAT, TOP, wins } from './route';
@@ -695,7 +695,8 @@ class Heritage implements System, HeritageApi {
       solid = (f: Frame, x: number, y: number, z: number, hx: number, hy: number, hz: number) => {
         const q = toWorld(f, x, y, z);
         this.g.physics.staticBox(q[0], q[1], q[2], hx, hy, hz, Math.atan2(f.nx, f.nz));
-      };
+      },
+      rock = (v: Float32Array) => void this.g.physics.world.createCollider(this.g.physics.hullDesc(v));
     /** Scaffold feet: a post at every pole and the one bay with a low brace, the rest is open to walk through. */
     const legs = (f: Frame, x0: number, nb: number, zs: number[], braced: number[]) => {
       for (let i = 0; i <= nb; i++) for (const z of zs) solid(f, x0 + i * 2, 1.1, z, 0.05, 1.1, 0.05);
@@ -715,7 +716,7 @@ class Heritage implements System, HeritageApi {
       scaffold(P, bB, gy(B), 5.4, 3, 8.2, 10, 18, R);
       shores(P, bB, gy(B));
       P.sky = 1;
-      fragments(P, bB, gy(B), R, (x, y, z) => solid(B, x, y, z, 0.6, 0.55, 0.55));
+      fragments(P, bB, gy(B), R, rock);
       this.put(P.mesh(this.prop, 'scaffold-big'), B.ox, B.oz, 420);
       legs(B, 5.4, 3, [8.2, 10], [8.2]);
     }
@@ -733,7 +734,7 @@ class Heritage implements System, HeritageApi {
       windowBars(P, bB);
       P.sky = 0.3;
       P.lamp = 0.45;
-      handrails(P, bB);
+      handrails(P, bB, (v) => void this.g.physics.world.createCollider(this.g.physics.hullDesc(v).setFriction(0).setCollisionGroups(groups(G.FACE, G.PLAYER))));
       P.sky = 0.12;
       P.lamp = 0.55;
       dig(P, bB, R);
@@ -743,10 +744,10 @@ class Heritage implements System, HeritageApi {
       const P = new Props(),
         g = gy(B),
         so = (x: number, y: number, z: number, a: number, b: number, c: number) => solid(B, x, y, z, a, b, c);
-      shed(P, bB, g, so, -54, -19, -22, -14, 12);
-      shed(P, bB, g, so, 27, 38, -22, -14, 13);
-      heap(P, bB, g, so, -13.5, -18.5, 3.6, 1.9, 21);
-      heap(P, bB, g, so, 20.5, -15.5, 2.8, 1.5, 22);
+      shed(P, bB, g, so, rock, -54, -19, -22, -14, 12);
+      shed(P, bB, g, so, rock, 27, 38, -22, -14, 13);
+      heap(P, bB, g, so, rock, -13.5, -18.5, 3.6, 1.9, 21);
+      heap(P, bB, g, so, rock, 20.5, -15.5, 2.8, 1.5, 22);
       for (const l of [
         [-56, -47, -38.5],
         [-34.5, -26, -17],
@@ -854,7 +855,6 @@ class Heritage implements System, HeritageApi {
       } else y -= s * 0.6 * Math.min(0.8, w.slopeAt(x, z));
       if (!on && w.roadAt(x, z) > 0.05) continue;
       put(x, y, z, s);
-      if (s > 0.6) this.g.physics.stream(x, z, s, () => this.g.physics.boxDesc(x, y, z, s * 0.7, s * 0.6, s * 0.7, 0));
     }
     // big fallen blocks close the back corners, where the plateau was cut
     for (const e of [-9.5, this.lay.L + 9.5])
@@ -863,7 +863,6 @@ class Heritage implements System, HeritageApi {
           y = w.heightAt(x, z),
           s = 2 + R() * 3.2;
         put(x, y, z, s);
-        this.g.physics.stream(x, z, s, () => this.g.physics.boxDesc(x, y, z, s * 0.7, s * 0.6, s * 0.7, 0));
       }
     for (const west of [true, false])
       for (let i = 0; i < 9; i++) {
@@ -884,7 +883,9 @@ class Heritage implements System, HeritageApi {
         const q = toWorld(f, x, 0, z);
         put(q[0], w.heightAt(q[0], q[2]), q[2], 0.1 + R() * R() * 0.75);
       }
-    for (const o of stones(new Float32Array(L), this.grey, 128, 0.3)) {
+    const all = stones(new Float32Array(L), this.grey, 128, 0.3);
+    hard(this.g.physics, all, 0.6);
+    for (const o of all) {
       const c = o.boundingSphere!.center;
       this.put(o, c.x, c.z, o.name === 'pebbles' ? 130 : 260);
     }
@@ -980,14 +981,9 @@ class Heritage implements System, HeritageApi {
       return e;
     });
     this.markers(c.stones, () => plain.forEach((e) => (e.r0 = 70))).catch((e) => console.error('marker stones', e));
-    for (let i = 0; i < c.rubble.length; i += 5) {
-      const r = c.rubble[i + 3];
-      if (r > 0.7) {
-        const [x, y, z] = c.rubble.subarray(i, i + 3);
-        this.g.physics.stream(x, z, r, () => this.g.physics.boxDesc(x, y, z, r * 0.68, r * 0.6, r * 0.68, 0));
-      }
-    }
-    for (const o of stones(c.rubble, stoneMaterial(this.sh, 0xae987a), 90, 0.35)) {
+    const rubble = stones(c.rubble, stoneMaterial(this.sh, 0xae987a), 90, 0.35);
+    hard(this.g.physics, rubble, 0.6);
+    for (const o of rubble) {
       const q = o.boundingSphere!.center;
       this.put(o, q.x, q.z, o.name === 'pebbles' ? 110 : 330);
     }
