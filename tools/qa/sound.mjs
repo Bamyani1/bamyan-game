@@ -36,8 +36,8 @@ const sys = create(g), { m } = window.__audio; sys.init?.(); await m.ctx.resume(
 const r = new AudioWorkletNode(m.ctx, 'rec', { numberOfInputs: 2, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' }); m.meter.connect(r, 0, 0); m.out.connect(r, 0, 1); r.connect(m.ctx.destination);
 let rec = [], take = false; r.port.onmessage = (e) => { if (take) rec.push(e.data); };
 let last = performance.now(); setInterval(() => { const n = performance.now(), dt = Math.min(0.1, (n - last) / 1000); last = n; g.time += dt; sys.late?.(dt); }, 16);
-/* every voice is watched: played, refused, cut off by another */ const tell = { asked: {}, silent: {}, cut: {}, why: [] }, names = new Map(), inner = m.shot.bind(m), add = (o, n) => (o[n] = (o[n] ?? 0) + 1), pool = () => [...(m.all ?? m.ch), ...m.flat];
-m.shot = (n, ...a) => { const now = m.ctx.currentTime, was = pool().map((c) => [c, c.src, c.end]), ok = inner(n, ...a); if (!n.endsWith('_tail') && !n.endsWith('_far')) add(tell.asked, n); if (!ok) { add(tell.silent, n); if (tell.why.length < 40) tell.why.push(n + '@' + now.toFixed(2)); } for (const [c, s, e] of was) if (s && c.src !== s && e > now + 0.05) add(tell.cut, names.get(s) ?? '?'); for (const c of pool()) if (c.src && !names.has(c.src)) names.set(c.src, n); return ok; };
+/* every voice is watched: played, refused, cut off by another */ const tell = { asked: {}, silent: {}, cut: {}, loud: {}, why: [] }, names = new Map(), lv = new Map(), inner = m.shot.bind(m), add = (o, n) => (o[n] = (o[n] ?? 0) + 1), pool = () => [...(m.all ?? m.ch), ...m.flat];
+m.shot = (n, ...a) => { const now = m.ctx.currentTime, was = pool().map((c) => [c, c.src, c.end, c.gone]), old = m.heard.push; m.heard.push = function (e) { for (const c of pool()) if (c.src && !lv.has(c.src)) lv.set(c.src, [e[1], now, c.end]); return old.call(this, e); }; const ok = inner(n, ...a); m.heard.push = old; if (!n.endsWith('_tail') && !n.endsWith('_far')) add(tell.asked, n); if (!ok) { add(tell.silent, n); if (tell.why.length < 40) tell.why.push(n + '@' + now.toFixed(2)); } for (const [c, s, e, g] of was) if (s && !g && (c.src !== s || c.gone) && e > now + 0.05) { add(tell.cut, names.get(s) ?? '?'); const [l, f, z] = lv.get(s) ?? [0, 0, 1]; /* still well heard */ if (l * 10 ** ((-2.5 * (now - f)) / Math.max(0.05, z - f)) > 0.03) add(tell.loud, names.get(s) ?? '?'); } for (const c of pool()) if (c.src && !names.has(c.src)) names.set(c.src, n); return ok; };
 const SPACE = { valley: [0, 0, 0, 0, 0, 0], street: [0, 0, 0, 0, 0, 0.8], room: [0, 0, 1, 0.6, 1, 0] }, NIGHT = [['wind', 0.5], ['crickets', 0.2], ['leaves', 0.12]], DAY = [['wind', 0.4], ['bazaar', 1]];
 const P = (d, a = 0.78, y = 1.4) => V(Math.sin(a) * d, y, -Math.cos(a) * d), at = V(0.2, 1.45, -0.6), rnd = (a, b) => a + Math.random() * (b - a);
 const K = { g, m, P, at, wait, V, rnd, play: (n, o) => g.audio.play(n, o), mark: null,
@@ -48,7 +48,7 @@ const K = { g, m, P, at, wait, V, rnd, play: (n, o) => g.audio.play(n, o), mark:
   bed: (d) => (d ? DAY : NIGHT).map(([n, v]) => m.loop(n, { vol: v })) };
 window.play = async (code, place, bed) => {
   g.emit('next:change', {}); m.space(...SPACE[place]); g.audio.music(null); g.audio.action?.(null); seed = 7; const beds = bed ? K.bed(bed === 'day') : []; await wait(bed ? 1600 : 700); m.space(...SPACE[place]);
-  Object.assign(tell, { asked: {}, silent: {}, cut: {}, why: [] }); if (m.lost) m.lost.clear?.(); const marks = [], lim = [], t0 = m.ctx.currentTime; let top = 0; K.mark = (n) => marks.push([n, m.ctx.currentTime]); K.shut = async () => { for (const b of beds) b.stop(0.1); };
+  Object.assign(tell, { asked: {}, silent: {}, cut: {}, loud: {}, why: [] }); if (m.lost) m.lost.clear?.(); const marks = [], lim = [], t0 = m.ctx.currentTime; let top = 0; K.mark = (n) => marks.push([n, m.ctx.currentTime]); K.shut = async () => { for (const b of beds) b.stop(0.1); };
   const eye = setInterval(() => { lim.push([m.ctx.currentTime, red.reduction]); top = Math.max(top, (m.all ?? m.ch).filter((c) => c.src && c.end > m.ctx.currentTime).length); }, 10);
   rec = []; take = true; await new Function('K', 'const {g,m,P,at,wait,V,rnd,play,mark,me,tick,man,step,gait}=K;return (async()=>{' + code + '})()')(K); await wait(500); take = false; clearInterval(eye); for (const b of beds) b.stop(0.1); g.npcs.list.length = 0;
   const start = rec[0][0], n = rec.reduce((a, x) => a + x[1].length, 0), all = new Float32Array(n); let i = 0; for (const x of rec) { all.set(x[1], i); i += x[1].length; } const first = start - 64 * 128 / m.ctx.sampleRate, u = new Uint8Array(all.buffer), s = []; for (let k = 0; k < u.length; k += 32768) s.push(String.fromCharCode.apply(null, u.subarray(k, k + 32768)));
@@ -340,6 +340,7 @@ try {
             silentSteps: sum(r.tell.silent, S),
             silent: r.tell.silent,
             cut: r.tell.cut,
+            cutWhileLoud: r.tell.loud,
             top: r.top,
             gaps: r.gaps,
           });
