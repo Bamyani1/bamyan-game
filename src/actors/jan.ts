@@ -5,6 +5,8 @@ import * as THREE from 'three';
 export const isJan = (name: string) => /^jan_/.test(name);
 /** The hero of the game is the new Jan; ?hero=old shows him as he was, for comparing. The line-up pages have no such address: there `hero` is the old one and `jan` the new one. */
 export const heroFile = (q?: URLSearchParams) => (q && q.get('hero') !== 'old' ? 'jan' : 'hero');
+/** How badly he has been hurt lately, 0 to 1: dust, then a grazed cheek, then a cut in his brow. The hero of the game sets it. */
+export const HURT = { value: 0 };
 /** Kinds of surface besides those of look/shade.ts: the upper roll of the scarf, and the scarf pulled over the nose. Only one of the two is drawn. */
 const ROLL = 5,
   MASK = 6;
@@ -49,12 +51,25 @@ const WET = /* glsl */ `
           outgoingLight += irradiance * vec3( 0.36, 0.43, 0.52 ) * ( 0.34 * sky * ( 1.0 - smoothstep( 6.0, 7.5, pLook.x ) ) + 0.05 * smoothstep( 0.1, 0.6, h ) ) * mix( 0.55, 1.0, pOcc );
         }`;
 
+/** Dust and blood on his face, by the distance from the middle between his eyes, metres. */
+const WOUND = /* glsl */ `
+        if ( pHurt > 0.01 && pEyeK < 0.5 ) {
+          vec2 q = vBd.xy - vec2( 0.0, pEye.y ), c = mat2( 0.88, 0.47, -0.47, 0.88 ) * ( q - vec2( 0.047, -0.031 ) ), b = q - vec2( -0.0455, 0.0195 ), r = q - vec2( -0.0525, 0.0135 ); float skin = pSkin * smoothstep( -0.045, -0.015, vBd.z - pEye.z );
+          float n = texture2D( pMap, vBd.xy * 9.0 + vBd.z * 3.0 ).g, w = 0.6 * texture2D( pMap, vBd.xy * 2.1 + vBd.z ).b + 0.4 * texture2D( pMap, vBd.xy * 7.0 ).b, lines = 0.65 * texture2D( pMap, vec2( c.x * 2.2 + 0.3, c.y * 22.0 ) ).b + 0.35 * texture2D( pMap, vec2( c.x * 5.0, c.y * 40.0 ) ).b;
+          float dirt = smoothstep( 0.46, 0.60, w + 0.06 * smoothstep( 0.02, -0.07, q.y ) ) * smoothstep( 0.0, 0.4, pHurt ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.42 + vec3( 0.040, 0.031, 0.022 ), 0.72 * dirt * pSkin );
+          float in1 = length( c / vec2( 0.023, 0.013 ) ), raw = smoothstep( 0.25, 0.6, pHurt ) * skin, soft = smoothstep( 1.0, 0.2, in1 + 0.35 * ( n - 0.5 ) ), torn = smoothstep( 1.05, 0.6, in1 + 0.35 * ( n - 0.5 ) ) * smoothstep( 0.46, 0.60, lines );
+          diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.80, 0.42, 0.38 ), 0.85 * soft * raw ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.060, 0.010, 0.008 ), 0.85 * torn * raw );
+          float along = dot( b, vec2( 0.62, 0.78 ) ), off = abs( dot( b, vec2( -0.78, 0.62 ) ) - 6.0 * along * along ), cut = smoothstep( 0.0021, 0.0006, off + 0.0008 * ( n - 0.5 ) + 0.10 * max( 0.0, abs( along ) - 0.004 ) ) * smoothstep( 0.0115, 0.0085, abs( along ) );
+          float x = r.x + 0.0022 * sin( r.y * 80.0 ) + 0.14 * r.y, run = smoothstep( 0.0019, 0.0007, abs( x ) + 0.0008 * ( n - 0.5 ) - 0.022 * min( 0.0, r.y + 0.028 ) ) * smoothstep( 0.003, -0.001, r.y ) * smoothstep( -0.056, -0.050, r.y );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.050, 0.0055, 0.0045 ), 0.94 * max( cut, run ) * smoothstep( 0.55, 0.8, pHurt ) * skin );
+        }`;
+
 /** `u` and the pieces of the program of everybody else come from dress() in look/shade.ts. `apart`: from the middle of the face to an eye, metres. */
 export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUniform>, phys: string, frag: string, far: boolean, apart = 0.0335) {
   const hair = /_hair$/.test(m.name), D = (m.defines ??= {}) as Record<string, string>; if (hair) D.J_HAIR = ''; if (far) D.P_FAR = ''; else if (/_head$/.test(m.name)) { D.J_HEAD = ''; m.metalness = 0; }
   if (hair) { m.alphaTest = 0.4; m.roughness = 0.62; m.envMapIntensity = 0.5; } else m.normalScale.set(1, 1); /* baked for the frame that the program makes from the uv */
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { pApart: { value: apart } });
+    Object.assign(s.uniforms, u, { pApart: { value: apart }, pHurt: HURT });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBd; varying vec4 vBd;\n#ifdef J_HAIR\nattribute vec4 aFlow; varying vec3 vFlow; varying float vShade;\n#endif').replace('#include <skinnormal_vertex>', /* glsl */`#include <skinnormal_vertex>
       vBd = aBd;
       #ifdef J_HAIR
@@ -65,7 +80,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         vFlow = normalMatrix * flow;
       #endif`).replace('#include <project_vertex>', /* glsl */`#include <project_vertex>
       if ( aBd.w > 3.5 && - mvPosition.z < 0.3 && length( mvPosition.xyz ) < 0.3 ) gl_Position = vec4( 0.0, 0.0, 9.0, 1.0 ); /* out of his own eyes he does not see them */`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay;\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, pHurt;\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       float weave = 0.0;
       #ifdef J_HAIR
@@ -78,8 +93,10 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         #ifdef J_HEAD
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( vec3( g ) * vec3( 0.78, 0.75, 0.74 ), diffuseColor.rgb, max( pEyeK, smoothstep( 0.010, 0.030, g ) ) ); } /* painted hair is black like the strips over it */
         #endif
+        #ifdef J_HEAD${WOUND}
+        #endif
         #ifndef P_FAR
-        { float f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, low = 1.0 - smoothstep( 0.03, 0.55, vBd.y ), dust = clamp( ( low + 0.08 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * pAge.z * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ) * ( 1.0 - 0.5 * ( 1.0 - weave ) ) * ( 1.0 - 0.6 * pCold ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.4 ); }
+        { float f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, low = 1.0 - smoothstep( 0.03, 0.55, vBd.y ), dust = clamp( ( low + 0.08 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * ( pAge.z + 0.5 * pHurt ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ) * ( 1.0 - 0.5 * ( 1.0 - weave ) ) * ( 1.0 - 0.6 * pCold ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.4 ); }
         diffuseColor.rgb *= mix( 1.0, 0.84 + 0.28 * texture2D( pMap, vMapUv * 38.0 ).r, weave );
         #endif
       #endif`)
@@ -125,7 +142,12 @@ ${WET}
       #ifdef USE_CSM
       outgoingLight += reflectedLight.indirectDiffuse * 1.6 * ( 1.0 - gF ) * pOcc; /* light walls close by: no black figures in rooms */
       #endif
-      { float dk = pow( 1.0 - gDay, 6.0 ), e = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ); outgoingLight += dk * vec3( 0.62, 0.78, 1.0 ) * ( diffuseColor.rgb * 0.085 * up + 0.06 * e * e * e * up ); } /* by night the sky draws his edge, as for everybody */
+      { /* by night the sky draws his edge, as for everybody, and his dark clothes keep a little colour of their own. One bright point on a seam or a strand would only flicker: left out */
+        float dk = pow( 1.0 - gDay, 6.0 ), e = 1.0 - saturate( dot( normalize( mix( pGeo, normal, 0.35 ) ), normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ), edge = 0.05 * e * e * e * ( 1.0 - smoothstep( 0.05, 0.22, fwidth( e ) ) );
+        #ifdef J_HAIR
+        edge *= 0.3; outgoingLight -= 0.5 * dk * reflectedLight.directDiffuse; /* black in the beam of a lamp too */
+        #endif
+        vec3 own = pow( diffuseColor.rgb, vec3( 0.7 ) ) * mix( 0.085, 0.09, weave ); outgoingLight += dk * up * ( mix( own, vec3( dot( own, vec3( 0.33 ) ) ), 0.3 * pSkin ) * mix( vec3( 0.62, 0.78, 1.0 ), vec3( 0.80, 0.78, 0.74 ), pSkin ) + vec3( 0.62, 0.78, 1.0 ) * edge ); }
       outgoingLight = max( outgoingLight, vec3( 0.0 ) ); /* less than nothing turns blue in the film curve */
       #include <opaque_fragment>`);
   };

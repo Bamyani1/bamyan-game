@@ -213,6 +213,7 @@ def pictures(folder, m, seen):
     cloth = cloth * (np.array([0.93, 0.94, 0.96]) * (1 - g) + np.array([0.56, 0.60, 0.65]) * g)
     cloth = cloth * [2.0, 1.66, 1.46]  # his own program lifts dark cloth in the shade, the one of the guns does not
     hand = hand * [1.0, 0.95, 0.86]
+    hand = hand * 0.72 + 0.28 * (hand @ [0.3, 0.59, 0.11])[..., None]  # by a fire skin turns red in that program
     colour = skin.srgb(np.concatenate([hand, cloth])) * 255
     normal = np.concatenate([size(read('hand_nor'), HAND, HAND), sleeve('jacket_nor')])
     h, w = colour.shape[0] // 2, WIDE // 2

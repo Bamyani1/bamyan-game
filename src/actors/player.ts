@@ -7,7 +7,7 @@ import type { Game, PlayerApi, System, Vehicle } from '../core/types';
 import { Camera, wrap, type Subject } from './camera';
 import { Knees, type Leaf } from './moves';
 import { FIRST, colours, outfit, sameWear, type Wear } from './outfits';
-import { scarfUp } from './jan';
+import { HURT, scarfUp } from './jan';
 import { CAST, type Who } from './cast';
 import { apparel, type Person } from './person';
 import { coats, Rig, character, dyed, type CharDef, type Limp } from './rig';
@@ -532,6 +532,7 @@ export class Hero implements PlayerApi {
     if (this.state !== 'dead') this.health = Math.min(this.maxHealth, this.health + n);
   }
   respawn(x: number, z: number, yaw = 0) {
+    HURT.value = 0;
     this.rig?.stop(undefined, 0.01);
     this.health = this.maxHealth;
     this.stamina = 100;
@@ -1453,6 +1454,11 @@ export class Hero implements PlayerApi {
 
   // ---- per frame ----
   private cold = false;
+  /** Dust and wounds come with a blow and stay for some minutes after he has mended. */
+  private marked(dt: number) {
+    const now = Math.min(1, Math.max(0, (92 - this.health) / 62));
+    HURT.value = now > HURT.value ? Math.min(now, HURT.value + 4 * dt) : Math.max(now, HURT.value - dt / 150);
+  }
   /** the name under which he speaks: his mouth moves with those lines */ voice = 'Jan Mohsen';
   update(dt: number) {
     {
@@ -1478,6 +1484,7 @@ export class Hero implements PlayerApi {
     this.comboT -= dt;
     if (this.comboT <= 0) this.combo = 0;
     if (this.hurtT > 3) this.hits = 0;
+    this.marked(dt);
     this.stun = Math.max(0, this.stun - dt);
     this.safe = Math.max(0, this.safe - dt);
     if (this.riding || this.limp?.step(dt)) return;
