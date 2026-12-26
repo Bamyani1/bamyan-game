@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
 import { Act, type Info } from './act';
 import { Hands, V, ease } from './hands';
@@ -32,19 +33,12 @@ export class Seat extends Sit {
     return ['Sit down here', 'اینجا بشین'];
   }
   build(root: THREE.Group): Promise<void> {
-    const p = this.prop('charpai', 0, 0, -0.38, Math.PI / 2);
-    this.solid(0, 0.22, -0.42, 0.9, 0.2, 0.36);
+    this.solid(0, 0.22, -0.66, 0.95, 0.2, 0.32);
     void root;
-    return p.then(() => {});
+    /* its long side behind his knees, and as high as a chair */ return this.prop('charpai', 0, 0, -0.62).then((o) => void (o && (o.scale.y = 0.75)));
   }
   begin() {
-    void this.g.player.play('sit_chair', { loop: true });
-  }
-  end() {
-    super.end();
-    const q = this.w(0, 0, 0.35),
-      P = this.g.player as unknown as { place(x: number, y: number, z: number, yaw: number, soft?: boolean): void };
-    P.place(q.x, this.g.world.floorAt(q.x, q.z, this.spot.y + 0.4), q.z, this.spot.yaw, true);
+    void (this.g.player as unknown as Hero).play('sit_chair', { loop: true, before: true });
   }
 }
 /** Hand pump: a few strokes, then drink from the hand. */

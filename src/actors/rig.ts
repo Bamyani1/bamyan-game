@@ -17,7 +17,7 @@ import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
 import { sameSkin, joinShade, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
 export * from './look/build';
-import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, type Library } from './look/library';
+import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, SETTLE, type Library } from './look/library';
 export * from './look/library';
 
 const _v = new THREE.Vector3(),
@@ -25,7 +25,7 @@ const _v = new THREE.Vector3(),
   _s = new THREE.Vector3();
 
 const LEAPS = new Set(['jump_start', 'fall']);
-/** he gets up from his belly over his hands, and his arms are as long as those of the clip */ const FRONT = 'getup_front';
+/** between lying or sitting and standing his longer legs lift him only as far as they are straight */ const LIFTS = new Set(['getup_front', ...SETTLE]);
 /** here the hips lie on a seat or on the ground, however long the legs are */ const SEATED = /^(sit_|ride|drive)/;
 interface Over {
   c: Clip;
@@ -39,6 +39,7 @@ interface Over {
   upper: boolean;
   hold: boolean;
   end: number;
+  /** the whole of it so far ahead of him, metres */ z: number;
   done: (() => void) | null;
 }
 /** What moves a body that falls by its own weight; false once he stands again. */
@@ -55,6 +56,7 @@ export interface PlayOpts {
   from?: number;
   to?: number;
   hold?: boolean;
+  /** his body this far ahead of where he is, metres: he stands before the seat he sits on */ z?: number;
 }
 const SHOULDERS = ['L_Clavicle', 'R_Clavicle', 'L_UpperArm', 'R_UpperArm'] as const,
   DEEP = 1;
@@ -164,7 +166,7 @@ export class Rig {
   private pz = 0;
   private li: Int16Array;
   private hip: number;
-  /** how long his legs are against those of the clips; everything over the hips has the size of the clips */ private tall: number;
+  /** how long his legs are against those of the clips; everything over the hips has the size of the clips */ readonly tall: number;
   private bones: THREE.Bone[];
   private sk: THREE.Skeleton[] = [];
   private dirty: boolean[] = [];
@@ -654,6 +656,7 @@ export class Rig {
         upper,
         hold: !!o.hold,
         end: Math.min(o.to ?? c.dur, c.dur),
+        z: o.z ?? 0,
         done: loop ? null : res,
       });
       if (loop) res();
@@ -667,6 +670,10 @@ export class Rig {
         x.done?.();
         x.done = null;
       }
+  }
+  /** He has been moved by `z` under the clips that play: they stay where they are. */
+  leaves(z: number) {
+    for (const x of this.over) x.z -= z;
   }
   /** Speed of the whole-body clip that plays now, from here on. */
   tempo(name: string, rate: number) {
@@ -703,7 +710,7 @@ export class Rig {
     return -1;
   }
 
-  private sample(c: Clip, t: number, w: number, mask: Float32Array | null, coarse: boolean) {
+  private sample(c: Clip, t: number, w: number, mask: Float32Array | null, coarse: boolean, ahead = 0) {
     if (w <= 0.001) return;
     const B = this.lib.names.length,
       P = this.pose,
@@ -750,12 +757,12 @@ export class Rig {
         y = p[o + 1] * a1 + p[e + 1] * a,
         /* how much of the longer legs lifts his hips: nothing on a seat, all when he stands */ up = seat
           ? 0
-          : c.name === FRONT
+          : LIFTS.has(c.name)
             ? smooth((y + 0.36) / 0.36)
             : 1 + y / HIPS;
       this.px += ((p[o] * a1 + p[e] * a) * k - this.px) * w;
       this.py += (y + (up - 1) * (this.tall - 1) * HIPS - this.py) * w;
-      this.pz += ((p[o + 2] * a1 + p[e + 2] * a) * k - this.pz) * w;
+      this.pz += ((p[o + 2] * a1 + p[e + 2] * a) * k + ahead - this.pz) * w;
     }
   }
   /** Speaking 0..1, and where the eyes look beyond the head, in radians. */ talk = 0;
@@ -974,7 +981,7 @@ export class Rig {
           this.over.splice(i--, 1);
           continue;
         }
-        this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse);
+        this.sample(x.c, x.loop && !x.c.loop ? x.t % x.c.dur : x.t, smooth(x.w), x.upper ? L.upper : null, coarse, x.z);
         if (LEAPS.has(x.c.name)) {
           /* these clips fling out both arms and tuck in both legs: here the arms stay near the body, until a fall gets long, and a jump out of a run keeps the stride: his own recorded step, played slowly, or the run clip */ const w =
             smooth(x.w) * (x.c.name === 'fall' ? 1 - smooth((x.t - 0.35) / 0.6) : 1);
@@ -1003,7 +1010,7 @@ export class Rig {
     this.slacken(dt, v, sw);
     this.fk();
     if (T && this.own > 0.01) this.headUp(this.own * smooth((v - 0.8) / 1.6));
-    if (this.tall > 1 && this.over.some((x) => x.c.name === FRONT)) this.toes();
+    if (this.tall > 1 && this.over.some((x) => LIFTS.has(x.c.name))) this.toes();
     if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);

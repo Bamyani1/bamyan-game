@@ -11,7 +11,7 @@ import { HURT, PACK, heroFile, wears } from './jan';
 import { JanDay } from './jan_day';
 import { CAST, type Who } from './cast';
 import { apparel, type Person } from './person';
-import { coats, Rig, character, dyed, type CharDef, type Limp } from './rig';
+import { coats, Rig, character, dyed, SETTLE, type CharDef, type Limp } from './rig';
 import { carAt, chin, settle, shared, shoved, standOff, strikeTime, velOf, type FighterNpc } from './shared';
 import { Steps, ease as spring, steps, turn } from './steps';
 import { Board, type Cabin, openDoor } from './board';
@@ -400,6 +400,9 @@ export class Hero implements PlayerApi {
     this.over.hang = null;
     if (yaw !== undefined) this.yaw = yaw;
     this.go.at = -9;
+    this.fresh = 0.3;
+    if (this.riseT > 0) this.rig?.stop(undefined, 0.1);
+    this.riseT = 0;
     /* a turn he had begun is forgotten */ this.velocity.set(0, 0, 0);
     this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true);
     this.root.position.copy(this.p);
@@ -450,20 +453,23 @@ export class Hero implements PlayerApi {
     this.locked = !on;
   }
   private locked = false;
-  play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number } = {}) {
+  /** `before`: he stands with his back to the seat, else he is where it is. */
+  play(clip: string | null, o: { loop?: boolean; upper?: boolean; speed?: number; before?: boolean } = {}) {
     if (!this.rig) return Promise.resolve();
     if (!clip) {
       const r = this.rig,
-        up = this.sitting;
+        up = this.sitting,
+        there = this.sinkT <= 0;
       this.sitting = null;
       this.sinkT = 0;
       if (up && !this.riding && this.state !== 'dead') {
-        /* up through a squat, or straight up from a seat */ if (up === 'sit_ground') {
-          void r.play('squat', { fade: 0.36, hold: true });
-          this.riseT = 0.46;
-        } else r.stop(undefined, 0.5);
-        this.stun = Math.max(this.stun, up === 'sit_ground' ? 0.85 : 0.4);
+        if (there && (up === 'sit_ground' || this.behind)) this.getUp(r, up === 'sit_ground');
+        else {
+          r.stop(undefined, 0.5);
+          this.stun = Math.max(this.stun, 0.4);
+        }
       } else r.stop();
+      this.behind = false;
       this.busy = false;
       this.stance = false;
       return Promise.resolve();
@@ -482,9 +488,13 @@ export class Hero implements PlayerApi {
       if (this.sitting && was !== clip) {
         this.token = {};
         this.rig.sits = '';
-        if (clip === 'sit_ground') {
-          this.sinkT = 0.44;
-          return this.rig.play('squat', { fade: 0.46, hold: true });
+        this.behind = !!o.before;
+        const down = this.rig.lib.clips.get(clip === 'sit_ground' ? 'to_ground' : 'to_chair');
+        /* somebody has just put him there: he sits already */ if (this.fresh > 0) return this.rig.play(clip, { ...o, fade: 0.01, z: this.behind ? this.back : 0 });
+        if (down && (clip === 'sit_ground' || this.behind)) {
+          const from = this.low > 0.5 && !this.behind ? 0.6 : 0;
+          this.sinkT = (down.dur - from) / 1.25 - 0.45;
+          return this.rig.play(down.name, { from, speed: 1.25, fade: from ? 0.4 : 0.25, hold: true });
         }
         return this.rig.play(clip, { ...o, fade: 0.55 });
       }
@@ -497,13 +507,37 @@ export class Hero implements PlayerApi {
   private token = {};
   /** what he sits on now, and the time until he goes on from the squat between standing and sitting */ sitting: 'sit_ground' | 'sit_chair' | null = null;
   private sinkT = 0;
+  /** his seat is behind the place where he stands */ private behind = false;
+  private get back() {
+    return -0.4 * this.rig!.tall;
+  }
+  /** put somewhere else a moment ago, seconds left */ private fresh = 0;
+  /** From the ground over one hand and his feet, and he stands a little ahead of where he sat; from a seat straight up. */
+  private getUp(r: Rig, ground: boolean) {
+    const s = 0.2 * r.tall,
+      d = s * r.bs,
+      x = this.p.x + Math.sin(this.yaw) * d,
+      z = this.p.z + Math.cos(this.yaw) * d,
+      y = this.g.world.floorAt(x, z, this.p.y + 0.4);
+    const hit = (h: number) =>
+      this.g.physics.raycast(_v.set(this.p.x, this.p.y + h, this.p.z), _w.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), d + R + 0.05, SOLID | G.PROP | G.VEHICLE | G.NPC);
+    let ahead = 0;
+    if (ground && this.ground && Math.abs(y - this.p.y) < 0.15 && !hit(0.35) && !hit(1.2)) {
+      this.place(x, y, z, this.yaw);
+      r.leaves(s);
+      ahead = -s;
+    }
+    void r.play(ground ? 'from_ground' : 'from_chair', { from: ground ? 0.3 : 0.1, speed: ground ? 1.5 : 1.25, fade: 0.3, hold: true, z: ahead });
+    this.riseT = ground ? 1.5 : 1.05;
+    this.stun = Math.max(this.stun, this.riseT - 0.2);
+  }
   /** seconds until he stands after sitting on the ground */ riseT = 0;
   /** Somebody else has his body: he does not sit any more, whatever clip that one plays. */
   unseat() {
     this.sitting = null;
     this.sinkT = this.riseT = 0;
     this.reach.rests = false;
-    for (const k of ['squat', 'sit_ground', 'sit_chair']) this.rig?.let(k, 0.25);
+    for (const k of [...SETTLE, 'sit_ground', 'sit_chair']) this.rig?.let(k, 0.25);
   }
   damage(n: number, from?: THREE.Vector3) {
     if (this.state === 'dead' || n <= 0 || this.g.q.has('god')) return;
@@ -1518,18 +1552,8 @@ export class Hero implements PlayerApi {
       this.g.emit('body:fall', { pos: this.position.clone() });
       this.camera.shake(0.35, 0.2);
     }
-    if (this.riseT > 0 && this.rig) {
-      /* one hand pushes him up from the ground */ const o = this.rig.palms[1],
-        w = Math.sin(Math.PI * Math.min(1, (0.5 - this.riseT) / 0.5));
-      o.p.set(-0.3, 0.05, -0.08);
-      o.f.set(-0.5, -0.1, 0.85).normalize();
-      o.n.set(0, -1, 0);
-      o.dir = 1;
-      o.grip = 0.05;
-      o.w = w;
-      this.rig.bow(0.3 * w);
-    }
-    if (this.sinkT > 0 && (this.sinkT -= dt) <= 0 && this.sitting) void this.rig?.play('sit_ground', { loop: true, fade: 0.55 });
+    this.fresh -= dt;
+    if (this.sinkT > 0 && (this.sinkT -= dt) <= 0 && this.sitting) void this.rig?.play(this.sitting, { loop: true, fade: 0.5, z: this.behind ? this.back : 0 });
     if (this.riseT > 0 && (this.riseT -= dt) <= 0 && !this.sitting) this.rig?.stop(false, 0.36);
     if (this.down > 0) {
       const o = this.down;

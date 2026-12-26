@@ -26,6 +26,7 @@ export abstract class Act {
   people: Person[] = [];
   r = 2.2;
   /** the player is held in place */ locks = true;
+  /** he goes there on his own feet before it begins */ walks = false;
   /** a small thing along the way, not in the journal */ small = false;
   protected cols: RAPIER.Collider[] = [];
   constructor(public L: Life) {}
