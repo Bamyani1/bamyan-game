@@ -2,6 +2,7 @@ import * as THREE from 'three';
 /** Leaf pictures lie in columns 2 to 4 of a sheet of 4 x 4. Outlines: x, y, x, y ... in 512ths of a picture, column by column (tools/props/leaf_outline.py). */
 const SIDE = 512;
 /** How far the fourth corner of a card may lie off its plane, in card widths. */ const FLAT = 0.05;
+const within = (v: number, a: number, b: number) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 /** The same tree with its leaf cards cut to the outline of the leaves. Two thirds of a card are empty, ten cards lie behind each other, and the graphics chip works for every dot of them. */
 export function cutLeaves(geo: THREE.BufferGeometry, outlines: number[][]) {
   const I = geo.index!.array,
@@ -29,8 +30,8 @@ export function cutLeaves(geo: THREE.BufferGeometry, outlines: number[][]) {
       n = line.length / 2,
       n0 = corners.length / 8;
     for (let e = 0; e < n; e++) {
-      const s = line[e * 2] / SIDE,
-        t = line[e * 2 + 1] / SIDE;
+      const s = within(line[e * 2] / SIDE, c.left, c.right),
+        t = within(line[e * 2 + 1] / SIDE, c.top, c.bottom);
       corners.push(...c.at, (1 - s) * (1 - t), s * (1 - t), (1 - s) * t, s * t);
     }
     for (let e = 1; e < n - 1; e++) index.push(n0, n0 + (c.turned ? e + 1 : e), n0 + (c.turned ? e : e + 1));
@@ -48,7 +49,7 @@ export function cutLeaves(geo: THREE.BufferGeometry, outlines: number[][]) {
       at = [-1, -1, -1, -1];
     if (x < 1) return null;
     for (let e = 0; e < 4; e++) {
-      if (Math.abs(u[e] - Math.round(u[e])) + Math.abs(v[e] - Math.round(v[e])) > 0.01) return null;
+      if (Math.abs(u[e] - Math.round(u[e])) + Math.abs(v[e] - Math.round(v[e])) > 0.03) return null;
       at[Math.round(u[e]) - x + 2 * (Math.round(v[e]) - y)] = q[e];
     }
     if (at.length !== 4 || at.includes(-1)) return null;
@@ -62,7 +63,8 @@ export function cutLeaves(geo: THREE.BufferGeometry, outlines: number[][]) {
     if (off > wide * FLAT * FLAT) return null;
     const [a, b, c] = [I[k], I[k + 1], I[k + 2]],
       turn = (uv.getX(b) - uv.getX(a)) * (uv.getY(c) - uv.getY(a)) - (uv.getX(c) - uv.getX(a)) * (uv.getY(b) - uv.getY(a));
-    return { at, x, y, turned: turn < 0 };
+    /* a card leaves out the outermost dots of its picture */
+    return { at, x, y, turned: turn < 0, left: Math.min(...u) - x, right: Math.max(...u) - x, top: Math.min(...v) - y, bottom: Math.max(...v) - y };
   }
   const out = new THREE.BufferGeometry(),
     count = corners.length / 8,
