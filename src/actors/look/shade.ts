@@ -326,7 +326,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           { float br = k1 * exp( -pow( ( fp.y - 0.0165 ) / 0.0075, 2.0 ) ) * ( 1.0 - smoothstep( 0.045, 0.055, abs( fp.x ) ) ) * step( 0.0, fp.z ) * ( 1.0 - smoothstep( 0.03, 0.10, dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.06, 0.036 ), br * ( 0.05 + 0.20 * texture2D( pMap, vMapUv * vec2( 40.0, 14.0 ) ).a ) ); } /* skin shows between the hairs of the brows */
           float mouth = pMouth = k1 * step( vMapUv.x, 0.36 ) * step( max( 0.58, 0.48 + 0.55 * vMapUv.x ), vMapUv.y );
           pSkin = k1 * ( 1.0 - mouth );
-          diffuseColor.rgb *= 1.0 - 0.45 * mouth;
+          { float ml = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, ml * mix( vec3( 2.1, 0.62, 0.55 ), vec3( 1.1, 1.05, 0.92 ), smoothstep( 0.16, 0.30, ml ) ), mouth ); } /* dark red, and the teeth stay bright */
         #endif
         #ifdef P_HEAD
           if ( pFringe > 0.5 && k1 > 0.5 ) { /* parted hair under the edge of the scarf */
@@ -507,9 +507,9 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #endif
       #endif
       #ifdef USE_CSM
-      outgoingLight += reflectedLight.indirectDiffuse * 1.6 * ( 1.0 - gF ); /* light walls close by: no black figures in rooms */
+      outgoingLight += reflectedLight.indirectDiffuse * 2.6 * ( 1.0 - gF ); /* light walls close by: no black figures in rooms */
       #endif
-      { /* by night the sky draws the edge of a man, so that he stands out from a dark wall */ float dk = pow( 1.0 - gDay, 6.0 ), e = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
+      { /* by night the sky draws the edge of a man, so that he stands out from a dark wall */ float dk = pow( 1.0 - gDay, 6.0 ) * ( 1.0 - pMouth ), e = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
         outgoingLight += dk * vec3( 0.62, 0.78, 1.0 ) * ( diffuseColor.rgb * 0.085 * up + 0.06 * e * e * e * up ); }
       #include <opaque_fragment>`,
       );

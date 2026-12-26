@@ -1,3 +1,4 @@
+import { next } from '../../core/next';
 import type { V3 } from '../../core/types';
 import type { Fighter, Soldier } from '../types';
 import { PACE, link } from '../view/link';
@@ -101,7 +102,8 @@ export class Senses {
       t.sure = Math.min(1, t.sure + dt / (secs * k));
       return;
     }
-    const r = steps(f) * this.w.rules.quiet(f.position);
+    /* who walks hears his own feet, not somebody who creeps behind him */ const own = next.on && f.crouching && this.s.moving ? 0.7 : 1,
+      r = steps(f) * own * this.w.rules.quiet(f.position);
     if (r > l) {
       t.sure = Math.max(t.sure, Math.min(0.9, t.sure + (1.2 - l / r) * 0.9 * dt));
       t.at.copy(f.position);

@@ -338,7 +338,18 @@ export class Reach {
       P = q.position,
       a = q.yaw,
       w = g.world;
-    if (!r || !q.rig || this.grab || this.h.board || this.h.aboard || this.h.state !== 'foot' || this.h.busy || !this.h.ground || q.floored || this.h.p.distanceTo(P) > 2.2)
+    if (
+      !r ||
+      !q.rig ||
+      this.grab ||
+      this.h.board ||
+      this.h.aboard ||
+      this.h.state !== 'foot' ||
+      this.h.busy ||
+      !this.h.ground ||
+      q.floored ||
+      this.h.p.distanceTo(P) > 2.2
+    )
       return Promise.resolve(false);
     // he goes down backwards and needs the room for it
     const bx = -Math.sin(a),
@@ -510,7 +521,17 @@ export class Reach {
       }
       return;
     }
-    const still = free && this.h.crouching && I.down('KeyC') && m < 0.05 && this.h.real < 0.3 && this.h.ground && !this.h.busy && !this.load && !I.mouse.right && I.use !== 'hands';
+    const still =
+      free &&
+      this.h.crouching &&
+      I.down('KeyC') &&
+      m < 0.05 &&
+      this.h.real < 0.3 &&
+      this.h.ground &&
+      !this.h.busy &&
+      !this.load &&
+      !I.mouse.right &&
+      I.use !== 'hands';
     this.sitT = still ? this.sitT + dt : 0;
     if (this.sitT < 0.55) return;
     this.sitT = 0;
@@ -580,7 +601,16 @@ export class Reach {
   }
   /** Crouched and still he goes down on one knee behind his wall, as the soldiers do; to aim or to go on he comes up. */
   stoop(dt: number, r: Rig, down: boolean) {
-    const on = next.on && down && this.h.ground && !this.h.over.vault && this.h.real < 0.3 && this.h.wish.m < 0.05 && this.h.stun <= 0 && this.h.ready && !this.h.mount,
+    const on =
+        next.on &&
+        down &&
+        this.h.ground &&
+        !this.h.over.vault &&
+        this.h.real < 0.3 &&
+        this.h.wish.m < 0.05 &&
+        this.h.stun <= 0 &&
+        this.h.ready &&
+        !this.h.mount,
       was = this.bowT;
     if (!on && !was) return;
     this.bowT = clamp(was + (on ? dt / 0.42 : -dt / (this.h.wish.m > 0.05 ? 0.2 : 0.3)));
