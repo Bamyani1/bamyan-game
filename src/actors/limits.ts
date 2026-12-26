@@ -28,7 +28,7 @@ const V = () => new THREE.Vector3(),
   clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x)),
   DEG = Math.PI / 180;
 /** Radians: head against chest, chest against pelvis, hand against forearm. */
-const NECK = 78 * DEG,
+const NECK = 66 * DEG,
   TWIST = 58 * DEG,
   WRIST = 78 * DEG,
   /** elbow and knee are shut this far at most: from there the flesh is in the way */ ELBOW = 148 * DEG,
@@ -164,6 +164,11 @@ export class Limits {
     this.fresh = false;
     this.joints(A, dt);
     this.walls(A, dt);
+    /* last, because a wall moves the arms */ for (const i of [0, 1]) {
+      const s = i ? 'R' : 'L';
+      this.hinge(`${s}_UpperArm`, `${s}_Forearm`, `${s}_Hand`, ELBOW, A, dt);
+      this.wrist(i, A, dt);
+    }
     this.feet(A, dt);
   }
   /** A number that is none would make him vanish: then the last good picture stays. */
@@ -246,12 +251,7 @@ export class Limits {
       if (far > 0 && fix.on) r.turn('Spine1', q.setFromAxisAngle(UP, -Math.sign(t) * far));
     }
     this.nod(A, dt);
-    for (const s of ['L', 'R'] as const) {
-      this.hinge(`${s}_UpperArm`, `${s}_Forearm`, `${s}_Hand`, ELBOW, A, dt);
-      this.hinge(`${s}_Thigh`, `${s}_Calf`, `${s}_Foot`, KNEE, A, dt);
-    }
-    this.wrist(0, A, dt);
-    this.wrist(1, A, dt);
+    for (const s of ['L', 'R'] as const) this.hinge(`${s}_Thigh`, `${s}_Calf`, `${s}_Foot`, KNEE, A, dt);
   }
   /** The head against the chest; the neck takes half of what is too much. */
   private nod(A: Leave, dt: number) {
