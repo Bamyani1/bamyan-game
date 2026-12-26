@@ -1,0 +1,9 @@
+old walk: 671 pictures, middle 16.7, 95% 17.9, 99% 18.4, worst 20.8 ms, late (over 20 ms) 0.1 %
+old fight: 5256 pictures, middle 16.7, 95% 17.7, 99% 18.4, worst 334.2 ms, late (over 20 ms) 0.2 %
+old longest: fight 0.12 s: 113.5 | fight 0.17 s: 334.2 | fight 23.93 s: 95.2  {"state":"card","won":true,"secs":87.39589307389274,"hits":29,"shots":184,"scale":1,"calls":339,"programs":195}
+new walk: 593 pictures, middle 16.7, 95% 17.7, 99% 18.2, worst 19.5 ms, late (over 20 ms) 0.0 %
+new fight: 4412 pictures, middle 16.7, 95% 17.8, 99% 18.6, worst 92 ms, late (over 20 ms) 0.2 %
+new longest: fight 0.27 s: 92  {"state":"card","won":true,"secs":73.56740000000187,"hits":18,"shots":115,"scale":1,"calls":341,"programs":196}
+aim walk: 593 pictures, middle 16.7, 95% 17.7, 99% 18.1, worst 18.6 ms, late (over 20 ms) 0.0 %
+aim fight: 2509 pictures, middle 16.7, 95% 17.7, 99% 18.5, worst 20.9 ms, late (over 20 ms) 0.1 %
+aim longest: -  {"state":"card","won":true,"secs":41.81770000000028,"hits":22,"shots":124,"scale":1,"calls":522,"programs":196}

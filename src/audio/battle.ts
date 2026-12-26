@@ -1,44 +1,152 @@
 import * as THREE from 'three';
+import { next } from '../core/next';
 import type { Game } from '../core/types';
 import type { Cry, Fighter } from '../combat/types';
 import type { Action } from './action';
+import type { Fresh } from './fresh';
 import type { Mixer } from './mixer';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 /** Which cry of the fight is which voice; loading and "he is down" stay unspoken. */
-const VOICE: Partial<Record<Cry, ['call' | 'call_long' | 'call_hurt', number]>> = { who: ['call', 0.8], seen: ['call_long', 1], lost_him: ['call', 0.7], help: ['call_long', 1], flank: ['call', 0.9], cover_me: ['call', 1], grenade: ['call_long', 1.1], back: ['call_long', 0.9], clear: ['call', 0.8] };
+const VOICE: Partial<Record<Cry, ['call' | 'call_long' | 'call_hurt', number]>> = {
+  who: ['call', 0.8],
+  seen: ['call_long', 1],
+  lost_him: ['call', 0.7],
+  help: ['call_long', 1],
+  flank: ['call', 0.9],
+  cover_me: ['call', 1],
+  grenade: ['call_long', 1.1],
+  back: ['call_long', 0.9],
+  clear: ['call', 0.8],
+};
 const FAR = ['gun_auto', 'gun_machine', 'gun_rifle', 'gun_m4'];
 type Body = Fighter & { person?: { model: string } };
 
 /** The battle round the player, beyond the guns themselves: other fighting far off, men calling, cases on the ground, his own heart and breath. */
 export class Battle {
-  private war = 0; private burst: { name: string; p: THREE.Vector3; left: number; t: number; gap: number } | null = null; private next = 3; private boom = 6; private side = Math.random() * 6.28;
-  private callT = 0; private spoke = new Map<string, number>(); private painT = 0; private beat = 0; private puff = 0; private due: { t: number; p: THREE.Vector3; big: boolean }[] = [];
-  constructor(private g: Game, private m: Mixer, private act: Action) {
-    g.on('combat:cry', ({ by, cry }) => { const v = VOICE[cry]; if (v) this.call(by, v[0], v[1]); });
-    g.on('combat:hurt', ({ who, struck }) => { if (who.id === 'player' || g.time < this.painT || (struck !== 'down' && Math.random() < 0.4)) return; this.painT = g.time + 0.35; this.voice(who, 'call_hurt', struck === 'down' ? 1 : 0.7); });
+  private war = 0;
+  private burst: { name: string; p: THREE.Vector3; left: number; t: number; gap: number } | null = null;
+  private next = 3;
+  private boom = 6;
+  private side = Math.random() * 6.28;
+  private callT = 0;
+  private spoke = new Map<string, number>();
+  private painT = 0;
+  private beat = 0;
+  private puff = 0;
+  /** the new version of the test fight */ fresh: Fresh | null = null;
+  private due: { t: number; p: THREE.Vector3; big: boolean }[] = [];
+  constructor(
+    private g: Game,
+    private m: Mixer,
+    private act: Action,
+  ) {
+    g.on('combat:cry', ({ by, cry }) => {
+      const v = VOICE[cry];
+      if (v && next.on) this.fresh?.cry(by as Body, cry, v[0], v[1]);
+      else if (v) this.call(by, v[0], v[1]);
+    });
+    g.on('combat:hurt', ({ who, struck }) => {
+      if (who.id === 'player' || g.time < this.painT || (struck !== 'down' && Math.random() < 0.4)) return;
+      this.painT = g.time + 0.35;
+      this.voice(who, 'call_hurt', struck === 'down' ? 1 : 0.7);
+    });
     // a rifle throws its case out at once, others when they are worked
-    g.on('combat:shot', ({ by, at, gun }) => { if (!by || !gun?.kind || this.due.length > 8 || this.due[this.due.length - 1]?.t > g.time + 0.52 || m.dist(at.x, at.y, at.z) > 14) return; const late = gun.fire === 'bolt' || gun.kind === 'shotgun' ? 1.1 : 0.5; this.due.push({ t: g.time + late + rnd(0, 0.12), p: by.position.clone(), big: gun.kind === 'machine' || gun.kind === 'sniper' }); });
+    g.on('combat:shot', ({ by, at, gun }) => {
+      if (!by || !gun?.kind || this.due.length > 8 || this.due[this.due.length - 1]?.t > g.time + 0.52 || m.dist(at.x, at.y, at.z) > 14) return;
+      const late = gun.fire === 'bolt' || gun.kind === 'shotgun' ? 1.1 : 0.5;
+      this.due.push({ t: g.time + late + rnd(0, 0.12), p: by.position.clone(), big: gun.kind === 'machine' || gun.kind === 'sniper' });
+    });
   }
-  private voice(who: Fighter, name: string, vol: number) { if ((who as Body).person?.model.startsWith('woman')) return false; let h = 0; for (const c of who.id) h = (h * 31 + c.charCodeAt(0)) | 0; const p = who.position; return this.m.shot(name, vol, 0.88 + (Math.abs(h) % 9) * 0.024, true, p.x, p.y + 1.5, p.z); }
+  private voice(who: Fighter, name: string, vol: number) {
+    if ((who as Body).person?.model.startsWith('woman')) return false;
+    let h = 0;
+    for (const c of who.id) h = (h * 31 + c.charCodeAt(0)) | 0;
+    const p = who.position;
+    return this.m.shot(name, vol, 0.88 + (Math.abs(h) % 9) * 0.024, true, p.x, p.y + 1.5, p.z);
+  }
   /** One voice at a time, and nobody twice in a short while. */
-  private call(who: Fighter, name: string, vol: number) { const t = this.g.time; if (t < this.callT || t < (this.spoke.get(who.id) ?? 0)) return; if (this.voice(who, name, vol)) { this.callT = t + 1.3; this.spoke.set(who.id, t + 5); if (this.spoke.size > 60) this.spoke.clear(); } }
+  private call(who: Fighter, name: string, vol: number) {
+    const t = this.g.time;
+    if (t < this.callT || t < (this.spoke.get(who.id) ?? 0)) return;
+    if (this.voice(who, name, vol)) {
+      this.callT = t + 1.3;
+      this.spoke.set(who.id, t + 5);
+      if (this.spoke.size > 60) this.spoke.clear();
+    }
+  }
   /** Bursts from other streets, always from about the same side, answered now and then. */
   private far(dt: number, inside: boolean) {
-    const k = this.act.now, want = this.act.front ?? (k === 'fight' || k === 'seen' ? 0.6 : k === 'search' ? 0.2 : 0); this.war += (want - this.war) * Math.min(1, dt / 4); const w = this.war, m = this.m; if (w < 0.06) return;
-    const b = this.burst; if (b) { if ((b.t -= dt) <= 0) { b.t = b.gap * rnd(0.95, 1.08); const v = w * (inside ? 0.35 : 0.8); m.shot(b.name + '_far', v, 0.97, true, b.p.x, b.p.y, b.p.z, 170, 0, inside ? 500 : 1500); if (--b.left <= 0) { m.shot(b.name + '_tail', v * 0.8, 0.95, true, b.p.x, b.p.y, b.p.z, 170, 0, inside ? 500 : 1300); this.burst = null; } } }
-    else if ((this.next -= dt) <= 0) {
-      this.next = rnd(1.5, 5) / Math.max(0.3, w); this.side += rnd(-0.25, 0.25); const a = this.side + (Math.random() < 0.3 ? rnd(0.5, 1) : 0), d = rnd(320, 520), x = m.lx + Math.sin(a) * d, z = m.lz + Math.cos(a) * d, one = Math.random() < 0.3;
-      this.burst = { name: one ? 'gun_rifle' : FAR[(Math.random() * FAR.length) | 0], p: new THREE.Vector3(x, this.g.world.heightAt(x, z) + 3, z), left: one ? 1 + ((Math.random() * 3) | 0) : 3 + ((Math.random() * 6) | 0), t: 0, gap: one ? rnd(0.5, 1.1) : 0.1 };
+    const k = this.act.now,
+      want = this.act.front ?? (k === 'fight' || k === 'seen' ? 0.6 : k === 'search' ? 0.2 : 0);
+    this.war += (want - this.war) * Math.min(1, dt / 4);
+    const w = this.war,
+      m = this.m;
+    if (w < 0.06) return;
+    const b = this.burst;
+    if (b) {
+      if ((b.t -= dt) <= 0) {
+        b.t = b.gap * rnd(0.95, 1.08);
+        const v = w * (inside ? 0.35 : 0.8);
+        m.shot(b.name + '_far', v, 0.97, true, b.p.x, b.p.y, b.p.z, 170, 0, inside ? 500 : 1500);
+        if (--b.left <= 0) {
+          m.shot(b.name + '_tail', v * 0.8, 0.95, true, b.p.x, b.p.y, b.p.z, 170, 0, inside ? 500 : 1300);
+          this.burst = null;
+        }
+      }
+    } else if ((this.next -= dt) <= 0) {
+      this.next = rnd(1.5, 5) / Math.max(0.3, w);
+      this.side += rnd(-0.25, 0.25);
+      const a = this.side + (Math.random() < 0.3 ? rnd(0.5, 1) : 0),
+        d = rnd(320, 520),
+        x = m.lx + Math.sin(a) * d,
+        z = m.lz + Math.cos(a) * d,
+        one = Math.random() < 0.3;
+      this.burst = {
+        name: one ? 'gun_rifle' : FAR[(Math.random() * FAR.length) | 0],
+        p: new THREE.Vector3(x, this.g.world.heightAt(x, z) + 3, z),
+        left: one ? 1 + ((Math.random() * 3) | 0) : 3 + ((Math.random() * 6) | 0),
+        t: 0,
+        gap: one ? rnd(0.5, 1.1) : 0.1,
+      };
     }
-    if ((this.boom -= dt * w) <= 0) { this.boom = rnd(8, 18); const a = this.side + rnd(-0.5, 0.5), x = m.lx + Math.sin(a) * 600, z = m.lz + Math.cos(a) * 600; m.shot('blast_far', 0.5 * w, 0.9, true, x, this.g.world.heightAt(x, z), z, undefined, 0, inside ? 300 : 900); }
+    if ((this.boom -= dt * w) <= 0) {
+      this.boom = rnd(8, 18);
+      const a = this.side + rnd(-0.5, 0.5),
+        x = m.lx + Math.sin(a) * 600,
+        z = m.lz + Math.cos(a) * 600;
+      m.shot('blast_far', 0.5 * w, 0.9, true, x, this.g.world.heightAt(x, z), z, undefined, 0, inside ? 300 : 900);
+    }
   }
   /** Below half his strength he hears his heart; when it is worse, his breath. */
   private body(dt: number) {
-    const P = this.g.player, h = P.health / P.maxHealth; if (!(h > 0 && h <= 0.5) || P.state === 'dead' || !this.act.now) return; const k = 1 - h / 0.5, p = P.position;
-    if ((this.beat -= dt) <= 0) { this.beat = 0.92 - 0.38 * k; this.m.shot('heart', 0.35 + 0.65 * k, 1, false); } if (h < 0.36 && P.stamina >= 45 && (this.puff -= dt) <= 0) { this.puff = rnd(1.9, 2.4) - 0.5 * k; this.m.shot('breath_hard', 0.5 + 0.5 * k, 1, true, p.x, p.y + 1.6, p.z); }
+    const P = this.g.player,
+      h = P.health / P.maxHealth;
+    if (!(h > 0 && h <= 0.5) || P.state === 'dead' || !(this.act.now || next.on)) return;
+    const k = 1 - h / 0.5,
+      p = P.position;
+    if ((this.beat -= dt) <= 0) {
+      this.beat = 0.92 - 0.38 * k;
+      this.m.shot('heart', 0.35 + 0.65 * k, 1, false);
+    }
+    if (h < 0.36 && P.stamina >= 45 && (this.puff -= dt) <= 0) {
+      this.puff = rnd(1.9, 2.4) - 0.5 * k;
+      this.m.shot('breath_hard', 0.5 + 0.5 * k, 1, true, p.x, p.y + 1.6, p.z);
+    }
+  }
+  reset() {
+    this.due.length = 0;
+    this.burst = null;
+    this.war = this.callT = this.painT = 0;
+    this.spoke.clear();
   }
   update(dt: number, inside: boolean) {
-    const t = this.g.time; while (this.due.length && this.due[0].t <= t) { const q = this.due.shift()!; this.m.shot('shell', q.big ? 0.9 : 0.6, q.big ? 0.8 : 1.05, true, q.p.x, q.p.y + 0.05, q.p.z); } this.far(dt, inside); this.body(dt);
+    const t = this.g.time;
+    while (this.due.length && this.due[0].t <= t) {
+      const q = this.due.shift()!;
+      this.m.shot('shell', q.big ? 0.9 : 0.6, q.big ? 0.8 : 1.05, true, q.p.x, q.p.y + 0.05, q.p.z);
+    }
+    if (!next.on) this.far(dt, inside);
+    this.body(dt);
   }
 }

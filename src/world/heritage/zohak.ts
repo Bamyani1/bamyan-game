@@ -8,13 +8,40 @@ import { rockMaterial, type RockShared, type TexSet } from './rock';
 import { AREA, heights, MID } from './zohak.plan';
 import type { ZohakFar, ZohakIn, ZohakNear } from './zohak.shape';
 /** Metres at which each thing is made and dropped again, and where the models take over from each other. */
-const SEE = 6500, NEAR = 1700, DROP = 2600, FINE = 70, MIDDLE = 620;
-interface Deps { sh: RockShared; big: Frame; small: Frame; rock: TexSet; brick: TexSet; geometry: (m: MeshData) => THREE.BufferGeometry; run: <T>(job: { t: 'zohak' } & ZohakIn) => Promise<T> }
+const SEE = 6500,
+  NEAR = 1700,
+  DROP = 2600,
+  FINE = 70,
+  MIDDLE = 620;
+interface Deps {
+  sh: RockShared;
+  big: Frame;
+  small: Frame;
+  rock: TexSet;
+  brick: TexSet;
+  geometry: (m: MeshData) => THREE.BufferGeometry;
+  run: <T>(job: { t: 'zohak' } & ZohakIn) => Promise<T>;
+}
 /* The middle model casts the shadows for the fine one too, drawn in by a hand (rock by a metre) so that it never darkens what it stands for. */
 /** Shown from `lo` to `hi` metres from the camera. */
-interface Range { lo: { value: number }; hi: { value: number } }
-interface Piece { d: MeshData; m: THREE.Mesh | null; fine: boolean }
-interface Solid { pos: Float32Array; idx: Uint32Array; x: number; z: number; r: number; fix: boolean; c: RAPIER.Collider | null }
+interface Range {
+  lo: { value: number };
+  hi: { value: number };
+}
+interface Piece {
+  d: MeshData;
+  m: THREE.Mesh | null;
+  fine: boolean;
+}
+interface Solid {
+  pos: Float32Array;
+  idx: Uint32Array;
+  x: number;
+  z: number;
+  r: number;
+  fix: boolean;
+  c: RAPIER.Collider | null;
+}
 const HEAD = /* glsl */ `uniform float zLo,zHi; float zN(){ return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); }
       /* river stones of the footings: x how high the stone stands out of the mud, y its tone, zw which way its face leans */ vec4 cob(vec2 p){ vec2 i=floor(p), f=fract(p), o=vec2(0.); float a=9., t=0.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), r=vec2(h3(vec3(i+g,1.)),h3(vec3(i+g,2.))); vec2 e=(f-g-r*.6-.2)*vec2(1.+r.y*.35,1.25+r.x*.4); float d=dot(e,e); if(d<a){ a=d; o=e; t=h3(vec3(i+g,5.)); } } return vec4(smoothstep(.42,.2,a),t,o); }
       /* bricks set back in the wall: bands of teeth and stepped lozenges between them, as on the towers of the Kalu side. u: metres round, v: metres over the footing */
@@ -30,56 +57,359 @@ const PAINT = /* glsl */ `{ float st=vK.z*4., brick=smoothstep(1.4,1.6,st), way=
         vec3 c=mix(mix(rk,soil,way),bk,brick); occ*=1.-.5*hole; gSh*=1.-.5*hole; diffuseColor.rgb=c; gOcc=occ; gR=clamp(ar.g,.8,1.); }`;
 
 export class Zohak {
-  group = new THREE.Group(); stats = { far: 0, near: 0, maxStep: 0, solids: 0 }; /** the path to the plateau and the way on to the citadel: x, y, z, yaw every 1.5 m; empty until somebody was near */ lines: Float32Array[] = []; private mats: THREE.MeshStandardMaterial[]; private ranges: Range[] = []; private shade: THREE.MeshDepthMaterial; private far: THREE.Mesh | null = null; private keep = 0; private all = 0; private ground: ZohakFar['ground'] | null = null; private busy = false; private wait = 0; private tries = 0;
-  private pieces: Piece[] = []; private solids: Solid[] = []; private live = new Set<Solid>(); private shown = 0; private fine = 0; private t = 1; private walk = false; private want = false; private none = false;
-  constructor(private g: Game, private d: Deps) {
-    this.mats = [0, 1, 2].map((i) => this.material(i)); this.shade = new THREE.MeshDepthMaterial(); this.shade.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 k;').replace('#include <begin_vertex>', 'vec3 transformed=position-normal*(k.z<.4?1.3:.27);'); }; this.shade.customProgramCacheKey = () => 'heritage-zohak-shade'; this.group.name = 'zohak'; g.scene.add(this.group); if (g.q.has('qa')) (window as unknown as { __zohak: Zohak }).__zohak = this;
+  group = new THREE.Group();
+  stats = { far: 0, near: 0, maxStep: 0, solids: 0 };
+  /** the path to the plateau and the way on to the citadel: x, y, z, yaw every 1.5 m; empty until somebody was near */ lines: Float32Array[] = [];
+  private mats: THREE.MeshStandardMaterial[];
+  private ranges: Range[] = [];
+  private shade: THREE.MeshDepthMaterial;
+  private far: THREE.Mesh | null = null;
+  private keep = 0;
+  private all = 0;
+  private ground: ZohakFar['ground'] | null = null;
+  private busy = false;
+  private wait = 0;
+  private tries = 0;
+  private pieces: Piece[] = [];
+  private solids: Solid[] = [];
+  private live = new Set<Solid>();
+  private shown = 0;
+  private fine = 0;
+  private t = 1;
+  private walk = false;
+  private want = false;
+  private none = false;
+  constructor(
+    private g: Game,
+    private d: Deps,
+  ) {
+    this.mats = [0, 1, 2].map((i) => this.material(i));
+    this.shade = new THREE.MeshDepthMaterial();
+    this.shade.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 k;')
+        .replace('#include <begin_vertex>', 'vec3 transformed=position-normal*(k.z<.4?1.3:.27);');
+    };
+    this.shade.customProgramCacheKey = () => 'heritage-zohak-shade';
+    this.group.name = 'zohak';
+    g.scene.add(this.group);
+    if (g.q.has('qa')) (window as unknown as { __zohak: Zohak }).__zohak = this;
   }
   /** The mud shader of the other ruins with its own colours. One program, three ranges. */
   private material(i: number) {
-    const { d } = this, r: Range = { lo: { value: 0 }, hi: { value: 1e9 } }, m = rockMaterial(d.sh, null, d.big, d.small, 'mud', d.rock, d.brick), make = m.onBeforeCompile; this.ranges[i] = r; m.name = 'heritage-zohak';
-    m.onBeforeCompile = (s, gl) => { make.call(m, s, gl); s.uniforms.zLo = r.lo; s.uniforms.zHi = r.hi; const put = (a: string, b: string) => { if (!s.fragmentShader.includes(a)) console.error('zohak shader: missing', a); s.fragmentShader = s.fragmentShader.replace(a, () => b); };
-      put('vec3 tri(sampler2D t', HEAD + '\n      vec3 tri(sampler2D t'); put('vec3 P=vWp;', 'vec3 P=vWp; { /* one model gives way to the next in patches a few metres wide, not in dots; for a short way both are there, so no hole opens */ float zd=length(cameraPosition-P), zn=.88+.12*smoothstep(.15,.85,v3(P*.35)*.7+v3(P*1.9)*.3); if(zd<zLo*(zn-.05)||zd>=zHi*zn) discard; }'); put('tq=P*.45;', 'tq=P*.72;'); put('mw=smoothstep(.54,.7,f3(P*.33+20.))*.85;', 'mw=smoothstep(1.4,1.6,vK.z*4.);'); put('gLamp=vK.z;', 'gLamp=0.;'); put('vec3(1.12,1.,.84),.42);', 'vec3(1.12,1.,.84),.42); ' + PAINT); };
-    m.customProgramCacheKey = () => 'heritage-zohak'; this.g.engine.adoptMaterial(m); return m;
+    const { d } = this,
+      r: Range = { lo: { value: 0 }, hi: { value: 1e9 } },
+      m = rockMaterial(d.sh, null, d.big, d.small, 'mud', d.rock, d.brick),
+      make = m.onBeforeCompile;
+    this.ranges[i] = r;
+    m.name = 'heritage-zohak';
+    m.onBeforeCompile = (s, gl) => {
+      make.call(m, s, gl);
+      s.uniforms.zLo = r.lo;
+      s.uniforms.zHi = r.hi;
+      const put = (a: string, b: string) => {
+        if (!s.fragmentShader.includes(a)) console.error('zohak shader: missing', a);
+        s.fragmentShader = s.fragmentShader.replace(a, () => b);
+      };
+      put('vec3 tri(sampler2D t', HEAD + '\n      vec3 tri(sampler2D t');
+      put(
+        'vec3 P=vWp;',
+        'vec3 P=vWp; { /* one model gives way to the next in patches a few metres wide, not in dots; for a short way both are there, so no hole opens */ float zd=length(cameraPosition-P), zn=.88+.12*smoothstep(.15,.85,v3(P*.35)*.7+v3(P*1.9)*.3); if(zd<zLo*(zn-.05)||zd>=zHi*zn) discard; }',
+      );
+      put('tq=P*.45;', 'tq=P*.72;');
+      put('mw=smoothstep(.54,.7,f3(P*.33+20.))*.85;', 'mw=smoothstep(1.4,1.6,vK.z*4.);');
+      put('gLamp=vK.z;', 'gLamp=0.;');
+      put('vec3(1.12,1.,.84),.42);', 'vec3(1.12,1.,.84),.42); ' + PAINT);
+    };
+    m.customProgramCacheKey = () => 'heritage-zohak';
+    this.g.engine.adoptMaterial(m);
+    return m;
   }
   /** Something small with the same shader, for the loading screen. */
-  warm(): THREE.Object3D[] { const g = new THREE.PlaneGeometry(0.01, 0.01); g.setAttribute('k', new THREE.BufferAttribute(new Uint8Array(16).fill(255), 4, true)); const m = new THREE.Mesh(g, this.mats[0]); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = this.shade; return [m]; }
-  private mesh(d: MeshData, i: number, name: string) { const m = new THREE.Mesh(this.d.geometry(d), this.mats[i]); m.name = name; m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); return m; }
-  /** Still being made, though it stands close to here: a jump waits for it in the dark. */
-  coming(x: number, z: number) { return !this.none && this.wait <= 0 && Math.hypot(x - MID.x, z - MID.z) < NEAR && (this.shown < 1 || this.fine < 1); }
-  private ask() {
-    const { g } = this, i = tileAt(MID.x), k = tileAt(MID.z); this.busy = true; if (!g.world.valley?.tiles.some((t) => t[0] === i && t[1] === k)) { this.none = true; return; /* the map has no ground there */ }
-    this.d.run<ZohakFar>({ t: 'zohak', part: 'far', url: new URL(`${import.meta.env.BASE_URL}data/valley/${i}_${k}.bin`, location.href).href }).then((r) => { this.busy = false; this.tries = 0; this.ground = r.ground; this.keep = r.keep; this.all = r.mesh.idx.length; this.far = this.mesh(r.mesh, 2, 'zohakFar'); this.t = 1; },
-      (e) => { this.wait = Math.min(120, 4 * 2 ** this.tries++); this.busy = false; console.warn('Shahr-e Zuhak', e); });
+  warm(): THREE.Object3D[] {
+    const g = new THREE.PlaneGeometry(0.01, 0.01);
+    g.setAttribute('k', new THREE.BufferAttribute(new Uint8Array(16).fill(255), 4, true));
+    const m = new THREE.Mesh(g, this.mats[0]);
+    m.castShadow = m.receiveShadow = true;
+    m.customDepthMaterial = this.shade;
+    return [m];
   }
-  private detail() { this.want = this.busy = true; this.d.run<ZohakNear>({ t: 'zohak', part: 'near', ground: this.ground! }).then((r) => { this.busy = false; if (!this.want) return; const add = (l: MeshData[], fine: boolean) => { for (const d of l) this.pieces.push({ d, m: null, fine }); }; add(r.mid, false); add(r.near, true); this.solids = [...r.solid.map((s) => ({ ...s, fix: false, c: null })), ...r.way.map((s) => ({ ...s, fix: true, c: null }))]; if (!this.walk) { this.walk = true; this.floors(r); } }, (e) => { this.wait = 30; this.busy = this.want = false; console.error('Shahr-e Zuhak', e); }); }
-  private drop() { this.want = false; for (const p of this.pieces) if (p.m) { p.m.removeFromParent(); p.m.geometry.dispose(); } for (const s of this.live) this.g.physics.world.removeCollider(s.c!, false); this.pieces = []; this.solids = []; this.live.clear(); this.shown = this.fine = 0; }
+  private mesh(d: MeshData, i: number, name: string) {
+    const m = new THREE.Mesh(this.d.geometry(d), this.mats[i]);
+    m.name = name;
+    m.receiveShadow = true;
+    m.matrixAutoUpdate = false;
+    this.group.add(m);
+    return m;
+  }
+  /** Still being made, though it stands close to here: a jump waits for it in the dark. */
+  coming(x: number, z: number) {
+    return !this.none && this.wait <= 0 && Math.hypot(x - MID.x, z - MID.z) < NEAR && (this.shown < 1 || this.fine < 1);
+  }
+  private ask() {
+    const { g } = this,
+      i = tileAt(MID.x),
+      k = tileAt(MID.z);
+    this.busy = true;
+    if (!g.world.valley?.tiles.some((t) => t[0] === i && t[1] === k)) {
+      this.none = true;
+      return; /* the map has no ground there */
+    }
+    this.d.run<ZohakFar>({ t: 'zohak', part: 'far', url: new URL(`${import.meta.env.BASE_URL}data/valley/${i}_${k}.bin`, location.href).href }).then(
+      (r) => {
+        this.busy = false;
+        this.tries = 0;
+        this.ground = r.ground;
+        this.keep = r.keep;
+        this.all = r.mesh.idx.length;
+        this.far = this.mesh(r.mesh, 2, 'zohakFar');
+        this.t = 1;
+      },
+      (e) => {
+        this.wait = Math.min(120, 4 * 2 ** this.tries++);
+        this.busy = false;
+        console.warn('Shahr-e Zuhak', e);
+      },
+    );
+  }
+  private detail() {
+    this.want = this.busy = true;
+    this.d.run<ZohakNear>({ t: 'zohak', part: 'near', ground: this.ground! }).then(
+      (r) => {
+        this.busy = false;
+        if (!this.want) return;
+        const add = (l: MeshData[], fine: boolean) => {
+          for (const d of l) this.pieces.push({ d, m: null, fine });
+        };
+        add(r.mid, false);
+        add(r.near, true);
+        this.solids = [...r.solid.map((s) => ({ ...s, fix: false, c: null })), ...r.way.map((s) => ({ ...s, fix: true, c: null }))];
+        if (!this.walk) {
+          this.walk = true;
+          this.floors(r);
+        }
+      },
+      (e) => {
+        this.wait = 30;
+        this.busy = this.want = false;
+        console.error('Shahr-e Zuhak', e);
+      },
+    );
+  }
+  private drop() {
+    this.want = false;
+    for (const p of this.pieces)
+      if (p.m) {
+        p.m.removeFromParent();
+        p.m.geometry.dispose();
+      }
+    for (const s of this.live) this.g.physics.world.removeCollider(s.c!, false);
+    this.pieces = [];
+    this.solids = [];
+    this.live.clear();
+    this.shown = this.fine = 0;
+  }
   /** What feet stand on: the beds of the paths, and the edge of the plateau where the heights of the map are too low. Stays for good. */
   private floors(r: ZohakNear) {
-    this.lines = r.lines; const w = this.g.world, [L] = r.lines, tris = new Map<number, number[]>(), key = (a: number, b: number) => a * 4096 + b + 1000; r.way.forEach((s, q) => { const p = s.pos; for (let i = 0; i < s.idx.length; i += 3) { const [a, b, c] = [s.idx[i] * 3, s.idx[i + 1] * 3, s.idx[i + 2] * 3]; for (let u = Math.floor(Math.min(p[a], p[b], p[c]) / 3); u <= Math.max(p[a], p[b], p[c]) / 3; u++) for (let v = Math.floor(Math.min(p[a + 2], p[b + 2], p[c + 2]) / 3); v <= Math.max(p[a + 2], p[b + 2], p[c + 2]) / 3; v++) { const k = key(u, v), l = tris.get(k); if (l) l.push(q, i); else tris.set(k, [q, i]); } } });
-    const full = heights(r.full), lift = heights({ ...r.full, h: r.lift }), x1 = AREA.x0 + (AREA.n - 1) * 2, z1 = AREA.z0 + (AREA.m - 1) * 2;
-    const surf = (x: number, z: number, y: number) => { if (x < AREA.x0 || x > x1 || z < AREA.z0 || z > z1) return null; let h: number | null = lift(x, z) > 0.05 ? full(x, z) : null; if (h !== null && h > y + 1) h = null; const l = tris.get(key(Math.floor(x / 3), Math.floor(z / 3))); if (l) for (let j = 0; j < l.length; j += 2) { const s = r.way[l[j]], p = s.pos, a = s.idx[l[j + 1]] * 3, b = s.idx[l[j + 1] + 1] * 3, c = s.idx[l[j + 1] + 2] * 3, ax = p[b] - p[a], az = p[b + 2] - p[a + 2], bx = p[c] - p[a], bz = p[c + 2] - p[a + 2], q = ax * bz - bx * az; if (Math.abs(q) < 1e-6) continue; const px = x - p[a], pz = z - p[a + 2], u = (px * bz - bx * pz) / q, v = (ax * pz - px * az) / q; if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue; const o = p[a + 1] + (p[b + 1] - p[a + 1]) * u + (p[c + 1] - p[a + 1]) * v; if (o <= y + 1 && (h === null || o > h)) h = o; } return h; }; w.floors.push(surf);
-    for (const l of r.lines) for (let i = 0; i < l.length; i += 12) w.clear.push([l[i], l[i + 2], 3]); const at = (n: string, x: number, y: number, z: number, yaw: number) => w.setAnchor(n, x, z, yaw, (surf(x, z, y + 0.5) ?? y) + 0.03); at('zohak_start', L[0], L[1], L[2], L[3]); at('zohak_gate', ...r.gate); at('zohak_top', ...r.top); /* where the old path passes the patterned tower of the lower works, and its last bend before the round rooms */ const face = (n: string, X: number, Z: number, d: number) => { let b = 0, e = 1e9; for (let i = 0; i < L.length; i += 4) { const q = Math.abs(Math.hypot(L[i] - X, L[i + 2] - Z) - d); if (q < e) { e = q; b = i; } } at(n, L[b], L[b + 1], L[b + 2], Math.atan2(X - L[b], Z - L[b + 2])); }; face('zohak_tower', 14119, -409, 13); { /* nine metres before the tunnel */ const [X, , Z] = r.gate; let b = 0, e = 1e9; for (let i = 0; i < L.length; i += 4) { const q = Math.hypot(L[i] - X, L[i + 2] - Z); if (q < e) { e = q; b = i; } } b = Math.max(0, b - 24); at('zohak_door', L[b], L[b + 1], L[b + 2], Math.atan2(X - L[b], Z - L[b + 2])); } face('zohak_rooms', 13996, -445, 45);
-    const B = r.blocks, P = this.g.physics; for (let i = 0; i < B.length; i += 4) { const [x, y, z, s] = B.subarray(i, i + 4); P.stream(x, z, s, () => P.boxDesc(x, y, z, s * 0.8, s * 0.65, s * 0.75)); }
+    this.lines = r.lines;
+    const w = this.g.world,
+      [L] = r.lines,
+      tris = new Map<number, number[]>(),
+      key = (a: number, b: number) => a * 4096 + b + 1000;
+    r.way.forEach((s, q) => {
+      const p = s.pos;
+      for (let i = 0; i < s.idx.length; i += 3) {
+        const [a, b, c] = [s.idx[i] * 3, s.idx[i + 1] * 3, s.idx[i + 2] * 3];
+        for (let u = Math.floor(Math.min(p[a], p[b], p[c]) / 3); u <= Math.max(p[a], p[b], p[c]) / 3; u++)
+          for (let v = Math.floor(Math.min(p[a + 2], p[b + 2], p[c + 2]) / 3); v <= Math.max(p[a + 2], p[b + 2], p[c + 2]) / 3; v++) {
+            const k = key(u, v),
+              l = tris.get(k);
+            if (l) l.push(q, i);
+            else tris.set(k, [q, i]);
+          }
+      }
+    });
+    const full = heights(r.full),
+      lift = heights({ ...r.full, h: r.lift }),
+      x1 = AREA.x0 + (AREA.n - 1) * 2,
+      z1 = AREA.z0 + (AREA.m - 1) * 2;
+    const surf = (x: number, z: number, y: number) => {
+      if (x < AREA.x0 || x > x1 || z < AREA.z0 || z > z1) return null;
+      let h: number | null = lift(x, z) > 0.05 ? full(x, z) : null;
+      if (h !== null && h > y + 1) h = null;
+      const l = tris.get(key(Math.floor(x / 3), Math.floor(z / 3)));
+      if (l)
+        for (let j = 0; j < l.length; j += 2) {
+          const s = r.way[l[j]],
+            p = s.pos,
+            a = s.idx[l[j + 1]] * 3,
+            b = s.idx[l[j + 1] + 1] * 3,
+            c = s.idx[l[j + 1] + 2] * 3,
+            ax = p[b] - p[a],
+            az = p[b + 2] - p[a + 2],
+            bx = p[c] - p[a],
+            bz = p[c + 2] - p[a + 2],
+            q = ax * bz - bx * az;
+          if (Math.abs(q) < 1e-6) continue;
+          const px = x - p[a],
+            pz = z - p[a + 2],
+            u = (px * bz - bx * pz) / q,
+            v = (ax * pz - px * az) / q;
+          if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) continue;
+          const o = p[a + 1] + (p[b + 1] - p[a + 1]) * u + (p[c + 1] - p[a + 1]) * v;
+          if (o <= y + 1 && (h === null || o > h)) h = o;
+        }
+      return h;
+    };
+    w.floors.push(surf);
+    for (const l of r.lines) for (let i = 0; i < l.length; i += 12) w.clear.push([l[i], l[i + 2], 3]);
+    const at = (n: string, x: number, y: number, z: number, yaw: number) => w.setAnchor(n, x, z, yaw, (surf(x, z, y + 0.5) ?? y) + 0.03);
+    at('zohak_start', L[0], L[1], L[2], L[3]);
+    at('zohak_gate', ...r.gate);
+    at('zohak_top', ...r.top);
+    /* where the old path passes the patterned tower of the lower works, and its last bend before the round rooms */ const face = (
+      n: string,
+      X: number,
+      Z: number,
+      d: number,
+    ) => {
+      let b = 0,
+        e = 1e9;
+      for (let i = 0; i < L.length; i += 4) {
+        const q = Math.abs(Math.hypot(L[i] - X, L[i + 2] - Z) - d);
+        if (q < e) {
+          e = q;
+          b = i;
+        }
+      }
+      at(n, L[b], L[b + 1], L[b + 2], Math.atan2(X - L[b], Z - L[b + 2]));
+    };
+    face('zohak_tower', 14119, -409, 13);
+    {
+      /* nine metres before the tunnel */ const [X, , Z] = r.gate;
+      let b = 0,
+        e = 1e9;
+      for (let i = 0; i < L.length; i += 4) {
+        const q = Math.hypot(L[i] - X, L[i + 2] - Z);
+        if (q < e) {
+          e = q;
+          b = i;
+        }
+      }
+      b = Math.max(0, b - 24);
+      at('zohak_door', L[b], L[b + 1], L[b + 2], Math.atan2(X - L[b], Z - L[b + 2]));
+    }
+    face('zohak_rooms', 13996, -445, 45);
+    const B = r.blocks,
+      P = this.g.physics;
+    for (let i = 0; i < B.length; i += 4) {
+      const [x, y, z, s] = B.subarray(i, i + 4);
+      P.stream(x, z, s, () => P.boxDesc(x, y, z, s * 0.8, s * 0.65, s * 0.75));
+    }
   }
   /** One collider for each frame, the nearest first: hundreds of small ones at once would stop the picture. What somebody already stands on or beside (a jump on the map, a loaded game) comes without waiting. */
   private solid(x: number, z: number) {
-    const t0 = performance.now(), make = (s: Solid) => { s.c = this.g.physics.world.createCollider(RAPIER.ColliderDesc.trimesh(s.pos, s.idx, s.fix ? RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES : undefined).setFriction(0.9).setCollisionGroups(groups(G.STATIC, 0xffff))); this.live.add(s); };
-    let best: Solid | null = null, bd = 62; const now: Solid[] = []; for (const s of this.solids) { const d = Math.hypot(s.x - x, s.z - z) - s.r; if (s.c) { if (d > 85) { this.g.physics.world.removeCollider(s.c, false); s.c = null; this.live.delete(s); return; } } else if (d < 1) now.push(s); else if (d - (s.fix ? 15 : 0) < bd) { bd = d - (s.fix ? 15 : 0); best = s; } }
-    if (now.length) { now.sort((a, b) => +b.fix - +a.fix); for (const s of now) { make(s); if (performance.now() - t0 > 2) break; } } else if (best) make(best); this.stats.solids = this.live.size;
+    const t0 = performance.now(),
+      make = (s: Solid) => {
+        s.c = this.g.physics.world.createCollider(
+          RAPIER.ColliderDesc.trimesh(s.pos, s.idx, s.fix ? RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES : undefined)
+            .setFriction(0.9)
+            .setCollisionGroups(groups(G.STATIC, 0xffff)),
+        );
+        this.live.add(s);
+      };
+    let best: Solid | null = null,
+      bd = 62;
+    const now: Solid[] = [];
+    for (const s of this.solids) {
+      const d = Math.hypot(s.x - x, s.z - z) - s.r;
+      if (s.c) {
+        if (d > 85) {
+          this.g.physics.world.removeCollider(s.c, false);
+          s.c = null;
+          this.live.delete(s);
+          return;
+        }
+      } else if (d < 1) now.push(s);
+      else if (d - (s.fix ? 15 : 0) < bd) {
+        bd = d - (s.fix ? 15 : 0);
+        best = s;
+      }
+    }
+    if (now.length) {
+      now.sort((a, b) => +b.fix - +a.fix);
+      for (const s of now) {
+        make(s);
+        if (performance.now() - t0 > 2) break;
+      }
+    } else if (best) make(best);
+    this.stats.solids = this.live.size;
   }
   update(dt: number) {
-    const t0 = performance.now(), { g } = this, c = g.camera.position, d = Math.hypot(c.x - MID.x, c.z - MID.z); this.wait -= dt; this.t += dt; if (d > SEE + 500 && !this.far) return;
-    if (!this.busy && this.wait <= 0) { if (!this.far && d < SEE) this.ask(); else if (this.far && !this.want && d < NEAR) this.detail(); } if (this.want && !this.busy && d > DROP) this.drop();
-    if (!this.far) return; this.group.visible = d < SEE + 500;
-    // one piece for each frame goes to the graphics card; it is drawn once out of sight of the range, so nothing waits later
-    let ready = true, sharp = true; for (const p of this.pieces) if (!p.m) { if (!p.fine) ready = false; sharp = false; p.m = this.mesh(p.d, p.fine ? 0 : 1, 'zohak'); if (!p.fine) { p.m.castShadow = true; p.m.customDepthMaterial = this.shade; } p.m.frustumCulled = false; const m = p.m; m.onAfterRender = () => { m.frustumCulled = true; m.onAfterRender = () => {}; }; break; }
-    const some = this.pieces.length > 0; this.shown = some && ready ? Math.min(1, this.shown + dt) : 0; this.fine = some && sharp ? Math.min(1, this.fine + dt) : 0; const M = MIDDLE * smooth(0, 1, this.shown), F = FINE * smooth(0, 1, this.fine), [a, b, f] = this.ranges; a.hi.value = b.lo.value = F; b.hi.value = f.lo.value = M;
-    if (this.t > 0.15 || M < MIDDLE || F < FINE) {
-      this.t = 0; const far = this.far, own = g.world.known(MID.x, MID.z); far.geometry.setDrawRange(0, own ? this.keep : this.all); let out = M < 1;
-      for (const p of this.pieces) if (p.m) { const q = p.d.box, near = Math.hypot(Math.max(0, q[0] - c.x, c.x - q[3]), Math.max(0, q[1] - c.y, c.y - q[4]), Math.max(0, q[2] - c.z, c.z - q[5])), end = Math.hypot(Math.max(c.x - q[0], q[3] - c.x), Math.max(c.z - q[2], q[5] - c.z)); p.m.visible = near < (p.fine ? F : M) || !p.m.frustumCulled; if (!p.fine && end > M * 0.88) out = true; }
-      far.visible = out; far.castShadow = M < 1;
+    const t0 = performance.now(),
+      { g } = this,
+      c = g.camera.position,
+      d = Math.hypot(c.x - MID.x, c.z - MID.z);
+    this.wait -= dt;
+    this.t += dt;
+    if (d > SEE + 500 && !this.far) return;
+    if (!this.busy && this.wait <= 0) {
+      if (!this.far && d < SEE) this.ask();
+      else if (this.far && !this.want && d < NEAR) this.detail();
     }
-    const p = g.player?.position, x = typeof p?.x === 'number' ? p.x : c.x, z = typeof p?.z === 'number' ? p.z : c.z; if (this.solids.length && Math.hypot(x - MID.x, z - MID.z) < 700) this.solid(x, z); const ms = performance.now() - t0; if (ms > this.stats.maxStep) this.stats.maxStep = ms;
+    if (this.want && !this.busy && d > DROP) this.drop();
+    if (!this.far) return;
+    this.group.visible = d < SEE + 500;
+    // one piece for each frame goes to the graphics card; it is drawn once out of sight of the range, so nothing waits later
+    let ready = true,
+      sharp = true;
+    for (const p of this.pieces)
+      if (!p.m) {
+        if (!p.fine) ready = false;
+        sharp = false;
+        p.m = this.mesh(p.d, p.fine ? 0 : 1, 'zohak');
+        if (!p.fine) {
+          p.m.castShadow = true;
+          p.m.customDepthMaterial = this.shade;
+        }
+        p.m.frustumCulled = false;
+        const m = p.m;
+        m.onAfterRender = () => {
+          m.frustumCulled = true;
+          m.onAfterRender = () => {};
+        };
+        break;
+      }
+    const some = this.pieces.length > 0;
+    this.shown = some && ready ? Math.min(1, this.shown + dt) : 0;
+    this.fine = some && sharp ? Math.min(1, this.fine + dt) : 0;
+    const M = MIDDLE * smooth(0, 1, this.shown),
+      F = FINE * smooth(0, 1, this.fine),
+      [a, b, f] = this.ranges;
+    a.hi.value = b.lo.value = F;
+    b.hi.value = f.lo.value = M;
+    if (this.t > 0.15 || M < MIDDLE || F < FINE) {
+      this.t = 0;
+      const far = this.far,
+        own = g.world.known(MID.x, MID.z);
+      far.geometry.setDrawRange(0, own ? this.keep : this.all);
+      let out = M < 1;
+      for (const p of this.pieces)
+        if (p.m) {
+          const q = p.d.box,
+            near = Math.hypot(Math.max(0, q[0] - c.x, c.x - q[3]), Math.max(0, q[1] - c.y, c.y - q[4]), Math.max(0, q[2] - c.z, c.z - q[5])),
+            end = Math.hypot(Math.max(c.x - q[0], q[3] - c.x), Math.max(c.z - q[2], q[5] - c.z));
+          p.m.visible = near < (p.fine ? F : M) || !p.m.frustumCulled;
+          if (!p.fine && end > M * 0.88) out = true;
+        }
+      far.visible = out;
+      far.castShadow = M < 1;
+    }
+    const p = g.player?.position,
+      x = typeof p?.x === 'number' ? p.x : c.x,
+      z = typeof p?.z === 'number' ? p.z : c.z;
+    if (this.solids.length && Math.hypot(x - MID.x, z - MID.z) < 700) this.solid(x, z);
+    const ms = performance.now() - t0;
+    if (ms > this.stats.maxStep) this.stats.maxStep = ms;
   }
 }
