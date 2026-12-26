@@ -176,3 +176,77 @@ class Surface:
 
 def grid(nu, nv):
     return [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]
+
+
+class Sheet(Surface):
+    """Part of a piece laid flat with two numbers a point, such as (x, z) for the front of a jacket."""
+
+    def __init__(self, piece, flat, keep):
+        from scipy.spatial import cKDTree
+
+        self.p, self.n = piece, piece.normals()
+        tri = [(f[0], f[k], f[k + 1]) for f in piece.faces if keep[f].all() for k in range(1, len(f) - 1)]
+        self.tri = np.array(tri)
+        self.tuv = np.asarray(flat, float)[self.tri]
+        self.tree = cKDTree(self.tuv.mean(1))
+
+
+def patch(name, sheet, left, right, low, high, nu=14, nv=16, thick=0.003, puff=0.0, sink=0.004, steps=None):
+    """A sewn-on piece of cloth: between two edges (functions of height), raised by `thick`, its rim sunk into the cloth below."""
+    v = np.linspace(0, 1, nv) if steps is None else np.asarray(steps, float)
+    nv = len(v)
+    u = np.linspace(0, 1, nu)
+    V = low + (high - low) * v
+    L, R = np.array([left(x) for x in V]), np.array([right(x) for x in V])
+    uv = np.stack([L[:, None] + (R - L)[:, None] * u, np.repeat(V[:, None], nu, 1)], -1).reshape(-1, 2)
+    p, n, w = sheet.at(uv)
+    lift = thick + puff * (np.sin(np.pi * v)[:, None] * np.sin(np.pi * u)).ravel() ** 0.5
+    top = p + n * lift[:, None]
+    i = np.arange(nu * nv).reshape(nv, nu)
+    rim = np.r_[i[0], i[1:, -1], i[-1, :-1][::-1], i[1:-1, 0][::-1]]
+    under = p[rim] - n[rim] * sink
+    faces = grid(nu, nv)
+    k, m = nu * nv, len(rim)
+    faces += [[rim[a], k + a, k + (a + 1) % m, rim[(a + 1) % m]] for a in range(m)]
+    out = Piece(name, np.r_[top, under], [[int(a) for a in f] for f in faces], np.r_[w, w[rim]], sheet.p.names)
+    flat = np.stack([uv[:, 0], uv[:, 1]], 1)
+    flat = np.r_[flat, flat[rim]]
+    out.uv = [flat[f] for f in out.faces]
+    return out
+
+
+def button(name, at, normal, up_, size, names, weights, high=0.0035):
+    """A round button with a raised rim and a sunk middle."""
+    n = normal / np.linalg.norm(normal)
+    a = np.cross(up_, n)
+    a /= np.linalg.norm(a)
+    b = np.cross(n, a)
+    ring = np.linspace(0, 2 * np.pi, 20, endpoint=False)
+    profile = [(1.0, 0.0), (1.0, 0.7), (0.9, 1.0), (0.74, 1.0), (0.62, 0.62), (0.0, 0.55)]
+    pts = [at + n * (h * high) + (a * np.cos(t) + b * np.sin(t)) * size * r for r, h in profile[:-1] for t in ring] + [at + n * high * profile[-1][1]]
+    k = len(ring)
+    faces = [[j * k + i, j * k + (i + 1) % k, (j + 1) * k + (i + 1) % k, (j + 1) * k + i] for j in range(len(profile) - 2) for i in range(k)]
+    faces += [[(len(profile) - 2) * k + i, (len(profile) - 2) * k + (i + 1) % k, len(pts) - 1] for i in range(k)]
+    out = Piece(name, np.array(pts), faces, np.repeat(weights[None], len(pts), 0), names)
+    out.uv = [np.zeros((len(f), 2)) for f in faces]
+    return out
+
+
+def join(name, pieces):
+    pts, faces, uv, w, k = [], [], [], [], 0
+    for p in pieces:
+        pts.append(p.points)
+        w.append(p.weights)
+        faces += [[int(i) + k for i in f] for f in p.faces]
+        uv += list(p.uv) if p.uv is not None else [np.zeros((len(f), 2)) for f in p.faces]
+        k += len(p.points)
+    out = Piece(name, np.concatenate(pts), faces, np.concatenate(w), pieces[0].names)
+    out.uv = uv
+    return out
+
+
+def bend(points, weights, pose):
+    """Points in Blender's axes, moved by the joints."""
+    import poses
+
+    return up(poses.bend(np.c_[points[:, 0], points[:, 2], -points[:, 1]], weights, pose))
