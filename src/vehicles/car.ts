@@ -44,6 +44,7 @@ const a = new THREE.Vector3(),
   q1 = new THREE.Quaternion(),
   q2 = new THREE.Quaternion();
 const RAYS = groups(0xffff, SOLID);
+type Solid = Pick<Car, 'position' | 'fwd' | 'model'>;
 /** Two wheels stand on two pairs of feelers, this far from the middle: inside the body, so that a wall beside it is never taken for ground. */ const TWIN = 0.17;
 let seq = 0;
 export class Car implements Vehicle {
@@ -327,12 +328,12 @@ export class Car implements Vehicle {
   private thin = false;
   ghostly(on: boolean) {
     if (on === this.thin) return;
-    if (!on && this.x.list.some((q) => q !== this && q.position.distanceToSquared(this.position) < 400 && Math.max(...this.gap(q)) < 0.1)) return;
+    if (!on && this.x.list.some((q) => q !== this && this.inside(q, 0.1))) return;
     this.thin = on;
     for (const c of this.cols) c.setCollisionGroups(groups(G.VEHICLE, on ? SOLID | G.PLAYER : 0xffff));
   }
   /** Air between this car and another, along its nose and beside it. */
-  gap(q: Car): [number, number] {
+  gap(q: Solid): [number, number] {
     const dx = q.position.x - this.position.x,
       dz = q.position.z - this.position.z,
       k = Math.abs(q.fwd.dot(this.fwd)),
@@ -341,6 +342,10 @@ export class Car implements Vehicle {
       Math.abs(dx * this.fwd.x + dz * this.fwd.z) - this.model.hl - q.model.hl * k - q.model.hw * n,
       Math.abs(dx * this.left.x + dz * this.left.z) - this.model.hw - q.model.hl * n - q.model.hw * k,
     ];
+  }
+  /** Has another car, or one that is about to appear, in its own body. */
+  inside(q: Solid, air = 0) {
+    return q.position.distanceToSquared(this.position) < 400 && Math.max(...this.gap(q)) < air;
   }
   setKin(on: boolean, v = 0) {
     if (on === this.kin) return;

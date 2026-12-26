@@ -252,6 +252,8 @@ export class Brain {
       return;
     }
     this.ghost -= dt;
+    /* two on rails can slide into each other. On their wheels they would be thrown apart: they drive out of each other first */
+    if (c.kin && this.mode === 'traffic' && far < BUILT && this.x.list.some((q) => q !== c && c.inside(q))) this.ghost = Math.max(this.ghost, 0.3);
     const near =
       far < (c.kin ? 56 : 66) ||
       (this.mode === 'flee' && far < 85) ||
