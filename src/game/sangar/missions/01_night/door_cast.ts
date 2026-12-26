@@ -460,34 +460,28 @@ export async function rises(m: Run): Promise<Low> {
 }
 /** What he sees after the blow: his eyes fall shut for a moment, then the edges stay dark and swim. */
 export class Daze {
-  private e = document.createElement('div');
   private lid = 0;
   private to = 0;
   /** 1 right after the blow, 0 when it is over */ k = 0;
   private t = 0;
-  constructor(m: Run) {
-    this.e.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0';
-    m.g.ui.over(this.e);
+  constructor(private m: Run) {
     m.each((dt) => this.step(dt), true);
-    m.after(() => m.g.ui.over(null));
+    m.after(() => m.g.engine.daze(0, 0, 0, 0));
   }
   /** Shut at once, open again after so many seconds. */
   blow() {
     this.lid = 1;
     this.to = 0.16;
     this.k = 1;
+    /* the scene that follows gives map and texts back */ this.m.g.ui.hud(false);
   }
   private step(dt: number) {
     if (this.k <= 0) return;
     this.t += dt;
     if ((this.to -= dt) < 0) this.lid = Math.max(0, this.lid - dt / 0.7);
     this.k = Math.max(0, this.k - dt / 24);
-    const swim = this.k * (0.8 + 0.2 * Math.sin(this.t * 2.1)),
-      hole = 62 - 34 * swim;
-    this.e.style.opacity = '1';
-    this.e.style.background = `radial-gradient(ellipse at 50% 52%, rgba(6,3,2,${(this.lid ** 0.7).toFixed(3)}) ${Math.round(hole * 0.5)}%, rgba(6,3,2,${Math.max(this.lid, 0.86 * swim).toFixed(3)}) 100%)`;
-    this.e.style.backdropFilter = this.k > 0.55 ? `blur(${((this.k - 0.55) * 11).toFixed(1)}px)` : '';
-    if (this.k <= 0) this.e.style.opacity = '0';
+    const swim = this.k * (0.8 + 0.2 * Math.sin(this.t * 2.1));
+    this.m.g.engine.daze(Math.max(0, this.k - 0.55) * 0.0135, this.lid ** 0.7, Math.max(this.lid, 0.86 * swim), 0.31 - 0.17 * swim);
   }
 }
 /** He is Latif, behind the storeroom door or wherever he is wanted. */
