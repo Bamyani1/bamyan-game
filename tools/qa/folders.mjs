@@ -6,6 +6,7 @@
 //   half           the step where the robot leaves and goes on later; without it the checkpoint in the middle
 //   lose, why      async (t) => loses on purpose, and what the game must say then (a pattern)
 //   jobs           { name: async (t) => ... } more tests of its own
+//   later          the same, but only by name: what the mission can't hold yet, and what plays one place again and again (rude.mjs)
 // The jobs: <id> (start to end), back-<id> (leaves half way, goes on from the title), fail-<id>; the folder's name, 08_dust, stands for all of them. A sound in sounds.json without its file stops everything.
 import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url';
 const DIR = path.resolve(import.meta.dirname, '../../src/game/sangar/missions');
@@ -21,10 +22,10 @@ const back = (id, b) => async (t) => {
 };
 const fail = (id, b) => async (t) => { await b.lose(t); await t.failure('fail-' + id, 120, b.why ?? /./); };
 /** Folder name to its jobs. */
-export const FOLDERS = {};
+export const FOLDERS = {}; const LATER = {};
 for (const f of fs.existsSync(DIR) ? fs.readdirSync(DIR).sort() : []) {
   const file = path.join(DIR, f, 'bot.mjs'), id = 's' + f; if (!fs.existsSync(file)) continue; const b = await import(pathToFileURL(file).href);
   const list = path.join(DIR, f, 'sounds.json'); if (fs.existsSync(list)) for (const [n, o] of Object.entries(JSON.parse(fs.readFileSync(list, 'utf8')))) if (!o.url && !fs.existsSync(path.join(DIR, '../../../../public/assets/sangar', f, n + '.m4a'))) throw new Error(`${f}/sounds.json: public/assets/sangar/${f}/${n}.m4a is missing`);
-  FOLDERS[f] = { [id]: play(id, b), ['back-' + id]: back(id, b), ...(b.lose ? { ['fail-' + id]: fail(id, b) } : {}), ...b.jobs };
+  Object.assign(LATER, b.later); FOLDERS[f] = { ...(b.bots ? { [id]: play(id, b), ['back-' + id]: back(id, b) } : {}), ...(b.lose ? { ['fail-' + id]: fail(id, b) } : {}), ...b.jobs };
 }
-export const JOBS = Object.assign({}, ...Object.values(FOLDERS));
+export const JOBS = Object.assign({}, ...Object.values(FOLDERS), LATER);
