@@ -16,7 +16,7 @@ import { MATE } from '../../words';
 const CORNERS: [number, number][] = [
     [8, -206.2],
     [37.5, -208.4],
-    [53, -209.4],
+    [54.2, -207.8],
   ],
   /** the walled-up shop under the low roof; its stairs are inside */ STAIRS: [number, number] = [64.8, -206.6];
 /** On the street before the tea house, past its platforms, out of the light. */
@@ -50,7 +50,9 @@ async function leads(m: Run, r: Person, arm: Arm) {
     r.faceTo(P);
     if (c !== last) await m.until(() => flat(P, r.position) < 6 || P.x > x);
   }
-  /* here he holds him back with his arm */ arm.sign = 'wait';
+  /* here he holds him back with his arm, for a moment: then one sees the cart and why */ arm.sign = 'wait';
+  await m.wait(2.6);
+  arm.sign = null;
 }
 export const roof: Step = {
   id: 'roof',

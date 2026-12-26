@@ -1,3 +1,4 @@
+import { combat } from '../../../../combat';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { DARK } from '../../night';
@@ -35,6 +36,7 @@ async function road(m: Run, x = 1e9) {
     if (P.position.x > x && !hot) return true;
     return d < 5.5 && (hot || !n.squad.alive.some((q) => flat(q.pos, p) < 11 && q.mind !== 'look'));
   });
+  /* he has made it: nobody hits him while he reaches for the rifle */ if (n.squad.angry && P.position.x > LOOK.x) combat(g).calm(3.5);
 }
 const door = back({ x: ROOF.door[0], z: ROOF.door[1] }, false);
 export const cross: Step = {

@@ -157,7 +157,7 @@ export class Night {
   struck: 'truck' | 'man' | null = null;
   private howT = -99;
   private rules: Partial<Rules> = { ...ROAD, ...HEAT[0][1] };
-  private heat = { t: 0, i: 0 };
+  private heat = { t: 0, i: 0, ran: -9 };
   /** men who have nothing to do until somebody calls, and their pickup */ idle = new Map<Man, string>();
   private stood: { q: Man; till: number }[] = [];
   /** where he was set down; null: he has set off */ private from: { x: number; z: number } | null = { x: 1e9, z: 0 };
@@ -451,13 +451,17 @@ export class Night {
       this.idle.clear();
       return;
     }
-    /* for one who runs on past them it goes fast; for one who turns back or ducks there is time to get away */ const on =
-      this.m.g.player.velocity.x > 2 ? 1 : 0.45;
-    h.t = this.squad.angry && this.squad.alive.some((q) => q.sees) ? Math.min(9, h.t + dt * on) : Math.max(0, h.t - dt * 3);
-    const i = HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0);
-    if (i === h.i) return;
+    const now = this.m.g.time;
+    if (this.m.g.player.velocity.x > 2) h.ran = now;
+    /* for one who runs on past them it goes fast and three of them aim at him; one who turns back or ducks has time to get away from a single gun */ const on =
+        now - h.ran < 1.5,
+      seen = this.squad.angry && this.squad.alive.some((q) => q.sees);
+    h.t = !seen ? Math.max(0, h.t - dt * 3) : on ? Math.min(9, h.t + dt) : Math.min(h.t, HEAT[2][0]) + (h.t < HEAT[2][0] - 0.1 ? dt * 0.45 : -dt);
+    const i = HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0),
+      most = on ? ROAD.most : 1;
+    if (i === h.i && most === this.rules.most) return;
     h.i = i;
-    Object.assign(this.rules, HEAT[i][1]);
+    Object.assign(this.rules, HEAT[i][1], { most });
     this.squad['rule']();
   }
   /** Set down at a checkpoint nobody finds him until he sets off. */
