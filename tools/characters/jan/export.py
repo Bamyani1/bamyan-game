@@ -150,6 +150,7 @@ def unseen(G, look, rays=22):
                     hit = s.run((P[k] + n * side * .0012).astype(np.float32)[on], d.astype(np.float32)[on], query='OCCLUDED'); free[k][np.where(on)[0][hit < 0]] += 1
     for k in free:
         if k == 'skin': free[k][G[k].P[:, 2] > 1.49] = 9
+        if k == 'trousers': free[k][(G[k].P[:, 2] > .33) & (G[k].P[:, 2] < .97)] = 9  # the legs are seen from all sides when he spreads them
         G[k] = G[k].keep((free[k][G[k].F] >= (3 if k == 'shirt' else 1)).any(1))
     e = G['eye']; G['eye'] = e.keep((e.N[e.F][:, :, 1].mean(1) < .1))
     return G
@@ -244,6 +245,8 @@ class Baker:
             Hn = unit(mix(m.N[H], h)); on = (x + y) % 2 == 0; O = (Ph + Hn * .0012).astype(np.float32)[on]; Hn = Hn[on]; got, all_ = np.zeros(on.sum()), np.zeros(on.sum())
             for d in self.dirs: d = np.where((Hn @ d)[:, None] > 0, d, -d); w = (Hn * d).sum(1); got += w * ((self.up if key == 'scarfup' else self.all).run(O, d.astype(np.float32), np.full(len(O), .22, np.float32), query='OCCLUDED') < 0); all_ += w
             occ = np.zeros((n, n), np.float32); w = np.zeros((n, n), np.float32); occ[y[on], x[on]] = got / np.maximum(all_, 1e-6); w[y[on], x[on]] = 1; r = 2.2; occ = cv2.GaussianBlur(occ, (0, 0), r) / np.maximum(cv2.GaussianBlur(w, (0, 0), r), 1e-4); occ = occ[y, x]
+            if key == 'trousers':  # the legs stand close together only here: what they shade of each other must not stay dark when he spreads them
+                near = lambda v, lo, hi: np.clip((v - lo) / (hi - lo), 0, 1); inside = near(-N[:, 0] * np.sign(P[:, 0]), -.35, .25) * near(P[:, 2], .30, .42) * near(.125 - np.abs(P[:, 0]), 0, .03); inside = np.maximum(inside, near(.05 - np.abs(P[:, 0]), 0, .03) * near(P[:, 2], .60, .70) * near(.93 - P[:, 2], 0, .06)); occ = np.maximum(occ, occ * (1 - inside) + inside * (.62 + .38 * occ))
         else: occ = np.ones(len(t))
         return y, x, c, nor, np.c_[occ, rough, blue]
 

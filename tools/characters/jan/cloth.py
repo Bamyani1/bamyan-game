@@ -445,7 +445,9 @@ def trousers(points, faces, uv, folder, out, size=2048):
     w0 = w0 * (1 - soft(w4 / 0.12))
     w0, w1, w4 = (w * (1 - pocket * soft(side / 0.2)) for w in (w0, w1, w4))
     w2, w3 = (w * np.maximum(pocket, 1 - soft(np.maximum(np.maximum(w0, w1), w4) / 0.55)) for w in (w2, w3))
-    fresh = swatch(f"{folder}/trousers_front_back_1.jpg", (1720, 835, 1880, 930), 0.093, f)
+    between = np.maximum(soft((-f.N[..., 0] * np.sign(x) - 0.10) / 0.30), soft((-f.N[..., 2] - 0.25) / 0.30)) * soft((z - 0.42) / 0.08) * soft((0.86 - z) / 0.03)  # no picture sees the cloth between the legs: plain there
+    w0, w1, w2, w3, w4 = (w * (1 - between) for w in (w0, w1, w2, w3, w4))
+    fresh = 0.45 * swatch(f"{folder}/trousers_front_back_1.jpg", (1772, 838, 1932, 933), 0.093, f)
     c, h_, seen = even(f, [c0, c1, c2, c3, c4], [w0, w1, w2, w3, w4], np.zeros_like(f.part), [COTTON], wide=0.16, fold=1.0, broad=0.35, grain=1.0, fresh=fresh)
     px = f.metre
     # light falls from above: what is bright leans up, so the way down adds up to the shape of the creases
@@ -467,6 +469,7 @@ def trousers(points, faces, uv, folder, out, size=2048):
     fine = h_ - cv2.GaussianBlur(h_, (0, 0), 0.0025 * px)
     fold = cv2.GaussianBlur(h_, (0, 0), 0.0012 * px) - level(h_, f.on, 0.008 * px)
     h = 0.00010 * np.clip(fine, -0.8, 0.6) + 0.0008 * np.clip(fold, -0.5, 0.5)
+    c = c * (1 + np.array([0.52, 0.44, 0.32]) * (1 - soft((c.mean(2) - 0.014) / 0.030))[..., None])  # his picture was taken in the shade: the dark parts lighter, the dusty ones as they are
     save(f"{out}/trousers_col.jpg", srgb(rim(f, c)))
     save(f"{out}/trousers_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
     return f, c

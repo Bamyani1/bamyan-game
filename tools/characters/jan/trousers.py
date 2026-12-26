@@ -72,7 +72,7 @@ def rings():
                 q = (r - HIPS) / LEG
                 mid = (back - front) / 2
                 x, y = np.r_[x, np.zeros(INNER)], np.r_[y, mid + (back + front) / 2 * np.cos(under[1:])]
-                start = np.r_[np.full(ARC + 1, TOP), TOP - 0.058 * np.sin(under[1:])]
+                start = np.r_[np.full(ARC + 1, TOP), TOP - 0.042 * np.sin(under[1:])]
                 zz = start + (HEM - start) * q
                 cx, cy, w, d = table(LIMB, zz)
                 a = np.radians(np.r_[-50 + 280 * t, 230 + 80 * np.arange(1, INNER + 1) / INNER])
@@ -145,7 +145,21 @@ def make(suit, bodies=None):
     p.soften(1, 0.4)
     p.plain = p.points.copy()  # the pictures are laid on the plain cut
     crease(p)
-    return p.soften_weights(14)
+    p.soften_weights(14)
+    follow(p)
+    return p.soften_weights(4)
+
+
+def follow(p):
+    """Each leg of the cloth goes with its own thigh, and the crotch between them stays with the hips: no folds through each other when he spreads his legs."""
+    x, z = p.plain[:, 0], p.plain[:, 2]
+    hips = [i for i, n in enumerate(p.names) if n.endswith("Pelvis")][0]
+    down, mid = ease((0.82 - z) / 0.04), (1 - ease(np.abs(x) / 0.075)) * ease((z - 0.63) / 0.16)
+    for s, side in ((1, "L"), (-1, "R")):
+        for i in [i for i, n in enumerate(p.names) if f"_{side}_" in n.replace(" ", "_") and ("Thigh" in n or "Calf" in n)]:
+            give = p.weights[:, i] * np.where(x * s < 0, down, 0.62 * mid)
+            p.weights[:, i] -= give
+            p.weights[:, hips] += give
 
 
 def crease(p):

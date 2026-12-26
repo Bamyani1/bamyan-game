@@ -18,12 +18,9 @@ window.fetch = async (what, how) => {
 };
 
 async function start() {
-  const { cam, g, ground, r, scene, sun } = await import('../../qa/morning');
+  const { cam, g, ground, lit, r, scene, sun, toSun } = await import('../../qa/morning');
   const { Rig, character } = await import('../../../src/actors/rig'), { scarfUp } = await import('../../../src/actors/jan');
   type Man = InstanceType<typeof Rig>;
-  const day = { value: 1 }, toSun = { value: new THREE.Vector3() };
-  /** The engine of the game hands its materials the hour of the day, and the hair its shade from a spot nearer to the sun; here it is always morning. */
-  const lit = (o: THREE.Object3D) => o.traverse((m) => { for (const k of [(m as THREE.Mesh).material ?? []].flat()) if (!k.userData.day) { k.userData.day = true; const was = k.onBeforeCompile, key = k.customProgramCacheKey.call(k); k.onBeforeCompile = (s, x) => { was.call(k, s, x); s.uniforms.gDay = day; if (/_hair$/.test(k.name)) { s.uniforms.toSun = toSun; s.vertexShader = 'uniform vec3 toSun;\n' + s.vertexShader.replace('#include <shadowmap_vertex>', 'worldPosition.xyz += toSun * 0.035;\n#include <shadowmap_vertex>'); } }; k.customProgramCacheKey = () => key; } });
   const enter = async (name: string) => { const { def, lib } = await character(g, name), o = new Rig(def, lib); if (!o.full.length) throw new Error(`no ${name}`); lit(o.root); scene.add(o.root); return o; };
   const jan = await enter('jan');
   let old: Man | null = null;
