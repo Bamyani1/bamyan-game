@@ -282,6 +282,7 @@ try {
           G = new Map(),
           low = (a, z) => r.lim.filter(([t]) => t >= a && t < z).map((q) => -q[1]),
           file = `${out}/${name}_${place}_${v}`;
+        if (log) console.log(`the first second lies at ${r.marks[0][1].toFixed(3)} s in the file`);
         r.marks.forEach(([n, t], i) => {
           if (!G.has(n)) G.set(n, []);
           G.get(n).push([t, r.marks[i + 1]?.[1] ?? end]);
