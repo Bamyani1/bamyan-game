@@ -5,6 +5,7 @@
 //   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
 //   --twice           every scene twice, and which numbers of the two are more than a tenth apart
 //   --cost            the mission is stopped every 12 seconds and each part of the picture is switched off in turn, as in cost.mjs: what the chip works for just there. Its table of pictures a second means nothing then
+//   --inside trees    with --cost: only the pieces of this part, with how many stand there and their triangles; "in the shadow maps" is left out of those only
 //   --names           names the thing in the world that each picture and shape belongs to; looking for it costs a few ms of script
 //   --look            a picture every 5 seconds: to see what was measured, never while measuring
 //   --out dir         raw frames of every scene, default work/feel
@@ -66,7 +67,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
   /* a mission of Sangar, whole or one step */ tale = (s) => /^s\d\d_[a-z]+(\/[a-z_]+)?$/.test(s),
   own = (s) => s in BATTLE || s in FLY || s in START || s === 'wolf' || s === 'nowolf',
   pick = av.flatMap((a, i) =>
-    /* the value of an option is no scene */ !/^--(build|versus|bots|against|secs|out|save|size)$/.test(av[i - 1] ?? '') &&
+    /* the value of an option is no scene */ !/^--(build|versus|bots|against|secs|out|save|size|inside)$/.test(av[i - 1] ?? '') &&
     (a === 'battle' || ALL.includes(a) || a in MORE || a in HOURS || a === 'buggy' || own(a) || tale(a) || /^[a-z]+\/[a-z]+$/.test(a))
       ? a === 'battle'
         ? ['people100', 'battle10', 'battle20', 'battle30']
@@ -123,6 +124,13 @@ function recorder() {
       o.apply(this, a);
       drawn = '';
     };
+    const G = g.engine.gate?.press,
+      send = G?.send;
+    if (send)
+      G.send = function (t) {
+        note(`packs ${t.name || t.source?.data?.src || '?'} ${t.image?.width}x${t.image?.height}`);
+        send.call(this, t);
+      };
     R.find = () => {
       if (!sent.length) return [];
       const m = new Map(sent.splice(0)),
@@ -667,7 +675,7 @@ async function robot(id) {
   return `(() => { ${turn} (${part('inject')})(); (${soft(own.bots.toString())})(); void (${auto})(); })()`;
 }
 /** In the page, the game stopped: the same picture again and again, whole and with one part left out. */
-function costs() {
+function costs(inside) {
   const g = window.__game,
     e = g.engine,
     r = g.missions.run;
@@ -711,6 +719,22 @@ function costs() {
   S.traverse((o) => o.isMesh && all.push(o));
   T['without far trees'] = hide(all.filter((o) => o.name.startsWith('far_') && o.name !== 'far_houses'));
   T['without see-through things'] = hide(all.filter((o) => [o.material].flat().some((m) => m.transparent)));
+  if (inside) {
+    for (const k of Object.keys(T)) delete T[k];
+    const top = S.children.find((o) => o.name === inside);
+    T['without ' + inside] = hide([top]);
+    const each = [];
+    top?.traverse((o) => o.isMesh && o.visible && o.count !== 0 && each.push(o));
+    const cast = each.filter((o) => o.castShadow);
+    T['nothing of it in the shadow maps'] = [() => cast.forEach((o) => (o.castShadow = false)), () => cast.forEach((o) => (o.castShadow = true))];
+    each.forEach((o, i) => {
+      const n = o.count ?? 1,
+        q = o.geometry;
+      T[
+        `piece ${i} (${o.name || [o.material].flat()[0].name || 'no name'}, ${n} of ${Math.round((q.index?.count ?? q.attributes.position.count) / 3)} triangles${o.castShadow ? ', casts' : ''}${o.renderOrder ? ', order ' + o.renderOrder : ''})`
+      ] = hide([o]);
+    });
+  }
   time(12);
   const out = {},
     base = [];
@@ -905,7 +929,7 @@ async function story(p, id, only, sid) {
     await p.waitForTimeout(has('--look') ? 5000 : 1000);
     if (has('--look')) await p.screenshot({ path: file(`-${String(++n).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 60, scale: 'css' });
     if (has('--cost') && ++n >= next) {
-      const c = await p.evaluate(costs);
+      const c = await p.evaluate(costs, opt('--inside'));
       next = n + (c ? 12 : 1);
       if (c)
         console.log(

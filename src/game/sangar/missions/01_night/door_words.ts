@@ -33,31 +33,31 @@ export type Goal = [what: Pair, how: Pair, nudge?: Said];
 export const NEAR: Pair = ["Go back to the brothers' house", ''];
 export const GOAL = {
   door: [
-    ['Get to the door', ''],
-    [`${L} and ${E} live in this house`, ''],
+    [`Go to ${L}'s door`, ''],
+    [`${L} and his brother ${E} are in this house`, ''],
   ],
   glasses: [
     [`Pick up ${E}'s glasses`, ''],
-    ['They fell in the dust before the house', ''],
+    ['They lie in the dust in front of the door', ''],
     [N, 'His glasses.', ''],
   ],
   key: [
-    ['Find the key to the storeroom', ''],
-    ['It is under the step of the storeroom door', ''],
+    ['Get the key to the storeroom', ''],
+    ['Round the corner of the house, under the step of the storeroom door', ''],
     [N, 'Under the step, he said.', ''],
   ],
   open: [
-    ['Open the storeroom', ''],
-    ['Somebody is knocking from inside', ''],
+    ['Open the storeroom door', ''],
+    [`${L} is locked in. He is knocking from inside`, ''],
   ],
   mate: [
-    [`Go to ${L}`, ''],
-    ['He ran after the truck', ''],
+    [`Follow ${L}`, ''],
+    ['He ran up the lane after the truck', ''],
     [N, "He won't catch it.", ''],
   ],
   sit: [
-    [`Go to ${L}`, ''],
-    ['Sit down with him at the fire', ''],
+    [`Sit down beside ${L}`, ''],
+    ['He is going to the small fire in front of the house', ''],
   ],
 } satisfies Record<string, Goal>;
 export const LABEL = {
