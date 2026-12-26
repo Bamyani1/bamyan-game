@@ -449,7 +449,7 @@ export class Over {
   jump(dt: number, free: boolean, photo: boolean) {
     this.jumpBuf -= dt;
     if (free && !photo && this.h.g.input.pressed('Space')) this.jumpBuf = 0.14;
-    if (this.h.mount) this.jumpBuf = 0;
+    if (this.h.mount || this.h.limit < 1) this.jumpBuf = 0;
     if (this.jumpBuf > 0 && !this.vault && !this.h.busy && this.h.stun <= 0 && this.jumpT < 0 && this.h.dodge <= 0 && this.h.ground && !this.h.load) {
       this.jumpBuf = 0;
       this.inVain();
