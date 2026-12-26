@@ -236,7 +236,7 @@
 "music_explore":{"bar":1.428571,"bars":40,"loop":[0.12,57.142857]},
 "music_finale":{"bar":1.706161,"bars":36},
 "music_tense":{"bar":2.608696,"bars":16,"loop":[0.12,41.739138]},
-"music_title":{"bar":2.142857,"bars":24,"loop":[0.12,51.428571]},
+"music_title":{"bar":2.0,"loop":[0.12,84.0]},
 "owl":{"slot":3.571134,"takes":4,"half":1},
 "own_ak":{"slot":0.381995,"takes":8},
 "own_ak_away":{"slot":0.841995,"takes":4},

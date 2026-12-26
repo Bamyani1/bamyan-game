@@ -1,5 +1,6 @@
 """Music and the signals of the screens, out of real recordings. Usage: python score.py <folder for the recordings> [names]. Missing recordings are fetched (score_sources.json)."""
 from field import *
+from functools import lru_cache
 SRC.update(json.load(open(HERE + '/score_sources.json')))
 for k, v in SRC.items():  # field.py fetches what is free of conditions; the rubab asks for its maker's name, which stands in the credits
     p = f'{DIR}/field_{k}.flac'
@@ -25,8 +26,8 @@ def act_low():
     src = load(get('iron')); L = 48 * BAR; o = np.zeros((n(L + 45), 2)); at = 0
     for i, (a, b, g) in enumerate(((36.6, 47, 1), (20.2, 30, 1), (12.4, 17, .5), (37, 46.8, .95), (20.6, 29.5, 1), (12.8, 16.8, .45), (36.8, 46.5, 1), (20.2, 29, 1))):
         p = even(fade(tuned(src[n(a):n(b)], -2), .4, .8), 1.2, .8); y = mist(p / full(p), 1.8, 3.6, 20 + i); y *= g / full(y[:len(p)]); k = n(at); y = y[:len(o) - k]; o[k:k + len(y)] += y; at += len(p) / SR * .86
-    o = mid(o, 48, 1800, 2); o = overtones(o + 1.6 * mid(o, 260, 1500), .4); x = even(round_(o[n(5):], L, 5), 1.5, .7); t = np.arange(n(L)) / SR
-    x = x / full(x) * (1 + .3 * np.cos(2 * np.pi * (t - 9) * 2 / L) + .12 * np.cos(2 * np.pi * (t - 30) * 5 / L))[:, None]; save('act_low', press(x, -20.9, -3), loop=True, kbps=72, bar=BAR, beat=.182927)
+    o = mid(o, 48, 1800, 2); o = overtones(o + 1.6 * mid(o, 260, 1500), .4); x = round_(even(o, 1.5, .7)[n(5):], L, 5); t = np.arange(n(L)) / SR
+    x = x / full(x) * (1 + .3 * np.cos(2 * np.pi * (t - 9) * 2 / L) + .12 * np.cos(2 * np.pi * (t - 30) * 5 / L))[:, None]; save('act_low', press(x, -20.9, -3), loop=True, kbps=72, coder='fast', bar=BAR, beat=.182927)
 
 
 # ---------- the signals of the screens: the same few strings, struck once or twice, and things of wood and paper ----------
@@ -75,11 +76,34 @@ def ui_pay():
     put('ui_pay', T, -19, [], ceil=-3, kbps=80)
 
 
+# ---------- the first screen ----------
+@lru_cache(maxsize=None)
+def note(midi, i):
+    """One note of three real instruments at once: the rubab gives the edge, the oud the body, the baglama the ring."""
+    near = lambda l: min(l, key=lambda q: abs(q[1] - midi)); k, m, at = near((('rubab_03', 47, .02), ('rubab_24', 47, .02), ('rubab_10', 52, .02), ('rubab_09', 51, .02)) if i % 2 else (('rubab_01', 47, .02), ('rubab_10', 52, 1.13), ('rubab_09', 51, .02)))
+    o, q = near((('oud_g', 43), ('oud_a', 45), ('oud_c', 48))); long = dict(oud_g=1.4, oud_a=2.7, oud_c=1.5)[o] * 2 ** ((q - midi) / 12)
+    return stack((0, string(k, at, .95, midi - m, .8)), (.002, string(o, .03, long, midi - q, .75, hi=6000)), (.004, string('baglama', .0, 1.9 * 2 ** ((50 - midi) / 12), midi - 50, .4, bright=.8)), (0, pick(i, .1)))
+
+
+def music_title():
+    """The first screen: a low hum as in the fights' slow piece, a gut string now and then, and single strokes with long silences between them. Nothing to hum along to."""
+    L = 84; src = load(get('iron')); fl = np.zeros((n(L + 45), 2)); at = 0
+    for i, (a, b, g) in enumerate(((36.6, 47, 1), (20.2, 30, .9), (37, 46.8, 1), (12.4, 17, .5), (20.6, 29.5, .9), (36.8, 46.5, 1), (12.8, 16.8, .5), (37, 47, 1), (20.2, 29, .9), (36.6, 47, 1), (20.4, 30, .9))):
+        p = even(fade(tuned(src[n(a):n(b)], -2), .4, .8), 1.2, .8); y = mist(p / full(p), 1.8, 3.6, 60 + i); y *= g / full(y[:len(p)]); k = n(at); y = y[:max(0, len(fl) - k)]; fl[k:k + len(y)] += y; at += len(p) / SR * .86
+    fl = overtones(mid(fl, 48, 2600, 2) + 2 * mid(fl, 300, 2200), .4); fl = round_(even(fl, 1.5, .7)[n(5):], L, 5); t = np.arange(n(L)) / SR; fl = fl / full(fl) * (.75 + .25 * np.cos(2 * np.pi * (t - 14) * 3 / L))[:, None]
+    dry, far = np.zeros((n(L), 2)), np.zeros((n(L), 2)); G = np.random.default_rng(4)
+    for at, m, v in ((2, 45, .8), (3.15, 50, 1), (11.6, 50, .7), (12.9, 48, .75), (20.2, 45, .9), (28.3, 45, .7), (29.3, 50, .85), (31.6, 51, .7), (33.2, 50, .6), (43, 43, .85), (44.2, 45, .75), (52.4, 50, .8), (53.1, 45, .55), (61.8, 48, .7), (63, 50, .85), (64.4, 45, .75), (73.6, 45, .6), (74.8, 50, .55)):
+        y = note(m, int(at)); y = y * (1 - .55 * np.exp(-np.arange(len(y)) / SR / .16)); add(dry, y, n(at + G.normal(0, .02)), v, -.12); add(far, y, n(at), v, .12)
+    for at, s, v in ((2, -4, .72), (20.2, -4, .6), (31.6, -3, .5), (43, -6, .62), (63, -4, .68)): y = string('gutbass', .38, 8.5, s, 1, 4, lo=40, bright=2.5); add(dry, y, n(at), v * .9); add(far, y, n(at), v * .4)
+    wet = reverb(far, ir(5, 4.2, 140, 4500, 9, pre=.03)); x = dry + wet * full(dry) / full(wet) * 1.15 + fl * full(dry) * 1.5
+    save('music_title', level(x, -19.5, -2), loop=True, kbps=96, coder='fast', bar=2.0)
+
+
 PICK = ('rubab_53', 'rubab_55', 'rubab_56')
-USED = dict(act_low=('iron',), ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_24', 'baglama', *PICK), ui_toast=('rubab_09', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_03', 'rubab_24', 'rubab_10', 'baglama', *PICK),
+USED = dict(act_low=('iron',), music_title=('iron', 'gutbass', 'rubab_01', 'rubab_03', 'rubab_09', 'rubab_10', 'rubab_24', 'oud_g', 'oud_a', 'oud_c', 'baglama', *PICK), ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_24', 'baglama', *PICK), ui_toast=('rubab_09', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_03', 'rubab_24', 'rubab_10', 'baglama', *PICK),
             ui_pass=('gutbass', 'rubab_03', 'rubab_24', 'rubab_10', 'baglama', 'tar', *PICK), ui_fail=('gutbass', 'rubab_09', 'rubab_03', *PICK), ui_click=('chess', 'fingers'), ui_hover=('fingers',), ui_pay=('notes', 'notes2', 'coins'))
-HOW = dict(act_low='two half tones deeper, every stroke softened into a swell, looped, loudness matched')
+HOW = dict(act_low='two half tones deeper, every stroke softened into a swell, looped, loudness matched', music_title='single strokes tuned, cut and played as our own piece over the slowed hum of Slow Iron')
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
-    finish('music', names, USED, SRC, HOW)
+    p = ROOT + '/docs/credits/radio.json'; radio = open(p).read(); finish('music', names, USED, SRC, HOW); open(p, 'w').write(radio)  # what the radio plays, not a credit: finish() would take a piece made anew off the air
