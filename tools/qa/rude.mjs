@@ -61,9 +61,9 @@ export function rude() {
   };
   window.__rude = { flat, dash, charge, stand };
 }
-/** TRIES times the steps `steps` of mission `id` in the way `how` (window.__how), and he may get through at most `most` times. `see`: what else to write down, in the page. */
+/** TRIES times the steps `steps` of mission `id` in the way `how` (window.__how), and he may get through at most `most` of them, and at least `least`. `see`: what else to write down, in the page. */
 export const tries =
-  ({ id, steps, how, bots, most = 1 / 8, secs = 150, see = () => ({}) }) =>
+  ({ id, steps, how, bots, most = 1 / 8, least = 0, secs = 150, see = () => ({}) }) =>
   async (t) => {
     const N = +process.env.TRIES || 8,
       got = [];
@@ -90,7 +90,7 @@ export const tries =
       t.log(steps[0], how, i + 1, JSON.stringify(got.at(-1)));
     }
     const won = got.filter((o) => o.through).length;
-    t.ok(`${how} from ${steps[0]}: got through ${won} of ${N}`, got.length === N && won <= Math.ceil(N * most), got.map((o) => (o.through ? `${o.secs} s, health ${o.health}` : o.late ? 'still there' : 'lost')).join(' | '));
+    t.ok(`${how} from ${steps[0]}: got through ${won} of ${N}`, got.length === N && won <= Math.ceil(N * most) && won >= N * least, got.map((o) => (o.through ? `${o.secs} s, health ${o.health}` : o.late ? 'still there' : 'lost')).join(' | '));
   };
 /** No key at each of these checkpoints for a minute: nobody comes, nothing is lost. `calm`: in the page, whether nobody is after him. */
 export const idle =

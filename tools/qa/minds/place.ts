@@ -13,7 +13,7 @@ const CARS: Record<string, [number, number, number][]> = { corner: [[73.2, -212.
 
 export class Place {
   physics = new Physics(); x: number; z: number; private f: File;
-  constructor(public name: string, dir: string) { this.f = JSON.parse(gunzipSync(fs.readFileSync(`${dir}/${name}.json.gz`)).toString()); this.x = this.f.x; this.z = this.f.z; }
+  /** `bare`: without the sandbags and cars of the old fights */ constructor(public name: string, dir: string, private bare = false) { this.f = JSON.parse(gunzipSync(fs.readFileSync(`${dir}/${name}.json.gz`)).toString()); this.x = this.f.x; this.z = this.f.z; }
   async build() {
     const p = this.physics, f = this.f; await p.init(); const w = p.world;
     for (const o of f.out) {
@@ -23,7 +23,7 @@ export class Place {
     const n = f.N, v = new Float32Array(n * n * 3), ix: number[] = []; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) v.set([f.x + (i - (n >> 1)) * f.S, f.h[k * n + i], f.z + (k - (n >> 1)) * f.S], (k * n + i) * 3);
     for (let k = 0; k < n - 1; k++) for (let i = 0; i < n - 1; i++) { const a = k * n + i; ix.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     w.createCollider(RAPIER.ColliderDesc.trimesh(v, new Uint32Array(ix)).setCollisionGroups(groups(G.TERRAIN, 0xffff)));
-    for (const [x, z, yaw, l] of BAGS[this.name] ?? []) p.staticBox(x, this.height(x, z) + 0.44, z, l * 0.25, 0.46, 0.2, yaw); for (const [x, z, yaw] of CARS[this.name] ?? []) p.staticBox(x, this.height(x, z) + 0.75, z, 0.9, 0.72, 2.2, yaw);
+    for (const [x, z, yaw, l] of (!this.bare && BAGS[this.name]) || []) p.staticBox(x, this.height(x, z) + 0.44, z, l * 0.25, 0.46, 0.2, yaw); for (const [x, z, yaw] of (!this.bare && CARS[this.name]) || []) p.staticBox(x, this.height(x, z) + 0.75, z, 0.9, 0.72, 2.2, yaw);
     w.step(); return this;
   }
   height(x: number, z: number) {
