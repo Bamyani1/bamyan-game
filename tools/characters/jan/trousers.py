@@ -27,8 +27,8 @@ def make(suit, bodies):
     z, a, side, cx, cy = leg(p.points, suit)
     # wider than the leg: table of half widths over height, sideways and front to back
     H = [0.10, 0.20, 0.30, 0.42, 0.50, 0.60, 0.70, 0.78, 0.88, 0.99]
-    wide = np.interp(z, H, [0.066, 0.072, 0.073, 0.071, 0.071, 0.080, 0.090, 0.094, 0, 0])
-    deep = np.interp(z, H, [0.072, 0.080, 0.082, 0.080, 0.082, 0.092, 0.101, 0.106, 0, 0])
+    wide = np.interp(z, H, [0.070, 0.080, 0.083, 0.084, 0.085, 0.090, 0.095, 0.095, 0, 0])
+    deep = np.interp(z, H, [0.076, 0.086, 0.088, 0.089, 0.090, 0.096, 0.102, 0.106, 0, 0])
     q = p.points.copy()
     dx, dy = q[:, 0] - cx, q[:, 1] - cy
     r = np.hypot(dx, dy)
@@ -59,11 +59,11 @@ def make(suit, bodies):
     def longer(m, d):
         v = np.abs(d[:, 2])
         z = m[:, 2]
-        much = np.interp(z, [HEM, HEM + 0.02, 0.32, 0.42, 0.50, 0.60, 0.72, 0.80, 0.9], [1.0, 1.17, 1.15, 1.09, 1.06, 1.035, 1.03, 1.02, 1.0])
+        much = np.interp(z, [HEM, HEM + 0.02, 0.32, 0.42, 0.50, 0.60, 0.72, 0.80, 0.9], [1.0, 1.11, 1.08, 1.03, 1.015, 1.01, 1.01, 1.01, 1.0])
         return 1 + (much - 1) * v
 
     body, normal = skin(*bodies) if bodies else (np.zeros((0, 3)),) * 2
-    p.points = fall(p.points, p.faces, pins, body, normal, longer, weight=0.30, bend=1.2e-5, stay=4, worn=0.10, seconds=1.5, side=np.where(z0 < CROTCH, side, 0))
+    p.points = fall(p.points, p.faces, pins, body, normal, longer, weight=0.30, bend=1.2e-5, stay=4, worn=0.06, seconds=1.5, side=np.where(z0 < CROTCH, side, 0))
     return p.soften_weights(6)
 
 
@@ -102,7 +102,9 @@ def finish(p):
     band = Sheet(p, np.c_[np.where(a < 0, a + 2 * np.pi, a), q[:, 2]], top)
     out.append(patch("band", band, lambda z: 0.03, lambda z: 2 * np.pi - 0.03, WAIST - 0.038, WAIST - 0.001, 90, 5, 0.003, sink=0.002))
     front, back = Sheet(p, q[:, [0, 2]], (n[:, 1] < 0.1) & (q[:, 2] > 0.78)), Sheet(p, q[:, [0, 2]], (n[:, 1] > -0.1) & (q[:, 2] > 0.78))
-    out.append(patch("fly", front, lambda z: 0.0, lambda z: 0.034 * min(1, ((z - 0.835) / 0.03 + 0.02)) ** 0.5, 0.836, WAIST - 0.04, 8, 20, 0.0018, sink=0.002))
+    out.append(patch("fly", front, lambda z: 0.0, lambda z: 0.036 * min(1, ((z - 0.789) / 0.035 + 0.02)) ** 0.5, 0.790, 0.840, 8, 14, 0.0018, sink=0.002))
+    for sheet in (front, back):  # the seam in the middle
+        out.append(patch("seam", sheet, lambda z: -0.0022, lambda z: 0.0022, 0.782, 0.840, 4, 12, 0.0014, sink=0.003))
     for s in (1, -1):
         out.append(flap("back", back, *sorted((s * 0.052, s * 0.142)), 0.868, 0.036, thick=0.004, corner=0.008))
     return dict(cotton=[p] + out)

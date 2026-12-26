@@ -168,6 +168,39 @@ def stance(x, p):
     return u @ vt
 
 
+MM = 0.0095  # one millimetre in MakeHuman's measure
+# measured against the picture afterwards: lids too open, lips too thin, jaw a little narrow. marks, millimetres to the side, up, forward, reach
+TRIM = [
+    ([161, 160, 159, 158, 157], (0, -2.2, 0), 3.4),
+    ([163, 144, 145, 153, 154], (0, 0.45, 0), 2.6),
+    ([40, 39, 37, 0], (0, 1.5, 0.6), 4.0),
+    ([91, 181, 84, 17], (0, -1.8, 0.7), 4.2),
+    ([132, 58, 172], (-3.0, 0, 0), 22),
+    ([147, 213, 192], (-1.6, 0, 0.8), 15),
+]
+OTHER = {161: 388, 160: 387, 159: 386, 158: 385, 157: 384, 163: 390, 144: 373, 145: 374, 153: 380, 154: 381, 40: 270, 39: 269, 37: 267, 0: 0, 91: 321, 181: 405, 84: 314, 17: 17, 132: 361, 58: 288, 172: 397, 147: 376, 213: 433, 192: 416}
+
+
+def trim(points, near, mark, eyes, radius=0.150):
+    """Small last corrections, alike on both sides; the lids stay outside the eyeballs."""
+    out = np.zeros_like(points)
+    for ids, way, reach in TRIM:
+        both = [([*ids], np.array(way, float)), ([OTHER[i] for i in ids], np.array(way, float) * [-1, 1, 1])]
+        k = [np.exp(-((cKDTree(np.concatenate([mark[i][:-1] + (mark[i][1:] - mark[i][:-1]) * t for t in np.linspace(0, 1, 5)])).query(points[near])[0] / (reach * MM)) ** 2)) for i, _ in both]
+        s = np.maximum(k[0] + k[1], 1e-12)
+        top = np.maximum(k[0], k[1])
+        out[near] += (top * k[0] / s)[:, None] * both[0][1] * MM + (top * k[1] / s)[:, None] * both[1][1] * MM
+    q = points[near] + out[near]
+    for e in eyes:
+        d = q - e
+        r = np.linalg.norm(d, axis=1)
+        was = np.linalg.norm(points[near] - e, axis=1)
+        low = (r < np.minimum(was, radius + 0.012)) & (was < 0.25)
+        q[low] = e + d[low] / r[low, None] * np.minimum(was, radius + 0.012)[low, None]
+    out[near] = q - points[near]
+    return out
+
+
 def main(data, task, work, out, rounds, *pictures):
     points, _, faces = base.read_obj(f"{data}/3dobjs/base.obj")
     base.shape(points, data)
@@ -258,9 +291,16 @@ def main(data, task, work, out, rounds, *pictures):
         for s in "lr":
             move += k * target(data, path.format(s=s), len(points))
     now = first + move
+    eyes = np.array([now[e].mean(0) for e in eye])
+    studio.draw(now, eyes, f"{work}/face_marks.png")
+    seen = marks(task, f"{work}/face_marks.png")
+    under = [studio.under(p) for p in seen[:468]]
+    f, w = np.array([h[0] for h in under]), np.array([h[1] for h in under])
+    move += trim(now, near, (now[f] * w[..., None]).sum(1), eyes)
+    now = first + move
     for k in range(len(goals)):
         studio.draw(now, np.array([now[e].mean(0) for e in eye]), f"{work}/face_done_{k}.png", turns[k])
-    np.savez(out, move=move, sliders=np.array(names), amount=amount, turns=np.array(turns))
+    np.savez(out, move=move, sliders=np.array(names), amount=amount, turns=np.array(turns), mark_face=f, mark_weight=w)
 
 
 if __name__ == "__main__":

@@ -128,6 +128,7 @@ def make(suit):
     last = (len(q) - 1) * n
     sole += [[last + j, last + (j + 1), last + (n - 2 - j), last + (n - 1 - j)] for j in range(n // 2 - 1)]
     g = np.stack(np.meshgrid(np.arange(n) / n * 0.8, np.arange(len(q)) * 0.006), -1).reshape(-1, 2)
+    sole = [k[::-1] for k in sole]
     rubber = Piece("sole", q.reshape(-1, 3), sole, np.zeros((len(g), len(names))), names)
     rubber.uv = [g[k] for k in sole]
     add("rubber", rubber)
@@ -175,7 +176,7 @@ def make(suit):
             for q in L:
                 w = weights(q.points, side)
                 pts = np.c_[s * (MID_X + q.points[:, 1]), HEEL_Y - q.points[:, 0], q.points[:, 2]]
-                o = Piece(f"{side}_{q.name}", pts, [list(f) if s < 0 else list(f)[::-1] for f in q.faces], w, names)
-                o.uv = [u if s < 0 else u[::-1] for u in q.uv]
+                o = Piece(f"{side}_{q.name}", pts, [list(f) if s > 0 else list(f)[::-1] for f in q.faces], w, names)
+                o.uv = [u if s > 0 else u[::-1] for u in q.uv]
                 done.setdefault(kind, []).append(o)
     return done

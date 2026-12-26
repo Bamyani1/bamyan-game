@@ -79,9 +79,10 @@ def front(below, tip, half, gap, seed, nu=49, nv=40):
     i = np.arange(n).reshape(nv, nu)
     rim = np.r_[i[:, 0], i[-1, 1:], i[:-1, -1][::-1]]
     faces = f + [[k + n for k in g[::-1]] for g in f] + [[int(rim[k]), int(rim[k]) + n, int(rim[k + 1]) + n, int(rim[k + 1])] for k in range(len(rim) - 1)]
-    # threads lie along the two edges of the point
+    # flat picture: metres from the two edges of the point, along which the bands are woven
     e = np.arctan2(half, 1.462 - tip[1])
-    uv = np.stack([(x - tip[0]) * np.cos(np.pi / 4) + (z - tip[1]) * np.sin(np.pi / 4), -(x - tip[0]) * np.sin(np.pi / 4) + (z - tip[1]) * np.cos(np.pi / 4)], -1).reshape(-1, 2)
+    dx, dz = x - tip[0], z - tip[1]
+    uv = np.stack([dz * np.sin(e) + dx * np.cos(e), dz * np.sin(e) - dx * np.cos(e)], -1).reshape(-1, 2)
     return np.r_[a, q.reshape(-1, 3)], faces, np.r_[uv, uv], p
 
 

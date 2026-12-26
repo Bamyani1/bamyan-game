@@ -197,14 +197,24 @@ def make(suit, pose, jacket):
         x.weights = np.repeat(spine[None], len(x.points), 0)
         x.points = unbend(place(x.points), x.weights, pose)
         done.setdefault(kind, []).append(x)
+    for x in done["canvas"]:  # dust and wear, most below and on the edges
+        d = np.array([noise.noise(Vector(q * 16)) + 0.6 * noise.noise(Vector(q * 45)) for q in x.points])
+        k = np.clip(0.30 + 0.9 * d, 0, 1)[:, None] * 0.55
+        x.colour = (1 - k) + k * np.array([1.05, 0.80, 0.58])
     # shoulder straps, over the jacket
     from scipy.spatial import cKDTree
 
     look = cKDTree(V)
+    calm = near.copy()
+    calm[:, [i for i, a in enumerate(names) if any(k in a for k in ("UpperArm", "Forearm", "Hand", "Finger"))]] = 0  # straps do not follow the arms
+    calm = np.where(calm.sum(1, keepdims=True) > 0.05, calm / np.maximum(calm.sum(1, keepdims=True), 1e-9), spine)
 
-    def worn(kind, name, made, soft_=12):
-        d, i = look.query(made[0], soft_)
-        w = near[i].mean(1)
+    def worn(kind, name, made, tied=False):
+        d, i = look.query(made[0], 40)
+        w = calm[i].mean(1)
+        if tied:  # the far end is sewn to the bag
+            t = (np.arange(len(w)) / len(w))[:, None] ** 2
+            w = w * (1 - t) + spine * t
         x = solid(name, made, w, names)
         x.points = unbend(x.points, w, pose)
         done.setdefault(kind, []).append(x)
@@ -247,8 +257,38 @@ def make(suit, pose, jacket):
             r = np.radians(-62 + 122 * a)  # from the chest round under the arm to the back
             got.append(cast(np.array([s * 0.05, 0.01, z]), np.array([s * np.cos(r), np.sin(r), 0]), 0.0022))
         line, nn = smooth_line(got, 5, 44)
-        worn("webbing", "strap", ribbon(line, nn, 0.025, 0.0024))
+        worn("webbing", "strap", ribbon(line, nn, 0.025, 0.0024), True)
         got = [(end, en)] + [cast(np.array([end[0] + s * 0.006 * a, 0.0, 0]) + np.array([0, 0, end[2] - 0.02 - 0.13 * a]), np.array([0, -1.0, 0]), 0.0040) for a in np.linspace(0, 1, 16)]
         line, nn = smooth_line(got, 3, 24)
         worn("webbing", "end", ribbon(line, nn, 0.025, 0.0024))
+    over_straps(jacket, [x for k in ("canvas", "webbing") for x in done[k] if x.name == "shoulder"], look, cloth, pose)
     return done
+
+
+def over_straps(jacket, straps, look, cloth, pose):
+    """The collar lies on top of the shoulder straps."""
+    k, V, G = 0, [], []
+    for x in straps:
+        V.append(bend(x.points, x.weights, pose))
+        G += [[i + k for i in f] for f in x.faces]
+        k += len(x.points)
+    tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), G)
+    from scipy.spatial import cKDTree
+
+    for c in jacket["wool"]:
+        if c.name != "collar":
+            continue
+        p = bend(c.points, c.weights, pose)
+        need, way = np.zeros(len(p)), np.zeros_like(p)
+        row = np.arange(len(p)) % (61 * 13) // 61  # the first six rows stand at the neck
+        for i, q in enumerate(p):
+            n = np.array(cloth.find_nearest(Vector(q))[1])
+            n = n if n @ (q - [0, 0.01, 1.25]) > 0 else -n
+            way[i] = n
+            hit = tree.ray_cast(Vector(q + n * 0.05), Vector(-n), 0.09)[0]
+            if hit is not None and row[i] > 5:
+                need[i] = max(0.0, (np.array(hit) - q) @ n + 0.0035)
+        near = cKDTree(p).query_ball_point(p, 0.016)
+        most = np.array([need[j].max() for j in near])
+        d = np.array([most[j].mean() for j in near])
+        c.points = unbend(p + way * (np.minimum(d, 0.018) * np.clip((row - 4.5) / 3, 0, 1))[:, None], c.weights, pose)
