@@ -2028,7 +2028,7 @@ export class Hero implements PlayerApi {
       r.roll *= 1 - e(8);
       r.pitch *= 1 - e(8);
     } else {
-      r.stance = !this.arms?.now || !this.ground || this.reach.load ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
+      r.stance = !this.arms?.now || !this.ground || this.reach.load || r.bears.w > 0 ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
       const v = this.over.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25;
       r.speed += (v - r.speed) * e(18);
       let ly = 0,

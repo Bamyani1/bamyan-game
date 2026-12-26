@@ -909,9 +909,10 @@ export class Rig {
       this.sample(L.get('idle'), this.idleT, 1, null, coarse);
       T.write(this.pose, (this.stepBone ??= Int16Array.from(T.s.bones, (n) => L.idx.get(n) ?? -1)));
       this.straight();
-      if (this.manner > 0) {
-        /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, this.manner * (1 - mv), L.upper, coarse);
-        this.sample(L.get(this.idle), this.idleT, this.manner * (1 - this.swing) * mv, L.arms, coarse);
+      const own = this.manner * (1 - smooth(this.bears.w));
+      if (own > 0) {
+        /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, own * (1 - mv), L.upper, coarse);
+        this.sample(L.get(this.idle), this.idleT, own * (1 - this.swing) * mv, L.arms, coarse);
       }
       this.px = T.hx * this.tall;
       this.py = T.hy * this.tall;
@@ -1021,6 +1022,7 @@ export class Rig {
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
     if (T && !coarse && this.own > 0.01) this.loosely(v);
     if (this.atEase) this.rests(dt, v);
+    this.bearing(dt, T);
     for (let i = 0; i < 2; i++) if (this.palms[i].w > 0.01) this.touch(i);
     this.limp?.(dt);
     this.limits?.check(real);
@@ -1824,6 +1826,7 @@ export class Rig {
       sw > 0.5 &&
       this.heading !== null &&
       this.stance <= 0 &&
+      this.bears.w <= 0 &&
       v < 0.12 &&
       turned < 0.4 * dt + 1e-5 &&
       !this.loose &&
@@ -2171,6 +2174,26 @@ export class Rig {
           .toArray(this.lq, k.j * 4);
       });
       this.refk(F.h, -1);
+    }
+  }
+  /** How his own arms carry a rifle in the steps he takes, before the hands are laid on it: how far they do (0..1), the right palm and how it is turned (x fingers, y palm), and the way to each elbow. */
+  readonly bears = { w: 0, p: new THREE.Vector3(), q: new THREE.Quaternion(), elbow: [new THREE.Vector3(), new THREE.Vector3()] };
+  private bearing(dt: number, T: Steps | null) {
+    const B = this.bears,
+      F = this.frameOf(1),
+      on = T?.armed && F ? this.own : 0;
+    B.w += Math.max(-dt / 0.2, Math.min(dt / 0.35, on - B.w));
+    if (B.w <= 0 || !F) return;
+    B.q.fromArray(this.mq, F.h * 4);
+    B.p.copy(F.palm).multiplyScalar(this.bs).applyQuaternion(B.q).add(tN.fromArray(this.mp, F.h * 3));
+    B.q.multiply(tR.copy(F.inv).invert());
+    for (let i = 0; i < 2; i++) {
+      const a = this.key[i ? 'R_UpperArm' : 'L_UpperArm'] * 3,
+        f = this.key[i ? 'R_Forearm' : 'L_Forearm'] * 3;
+      B.elbow[i]
+        .fromArray(this.mp, f)
+        .sub(tN.fromArray(this.mp, a))
+        .normalize();
     }
   }
   /** Puts a palm on its target, turns it and curls the fingers. */

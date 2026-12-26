@@ -623,8 +623,7 @@ export class Person implements FighterNpc {
   private pendingAnim: [string, PlayOpts] | null = null;
   private lookP = 0;
   private lowDown(r: Rig) {
-    const duck = r.steps?.s.only('crouch');
-    return r.crouch > 0.5 || (r.stepping && !!duck && r.steps!.allow === duck);
+    return r.crouch > 0.5 || (r.stepping && !!r.steps?.ducks);
   }
   /** while he hides beside the hero */ private hide: Hide | null = null;
   private lookYw = 0;

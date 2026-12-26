@@ -30,7 +30,7 @@ export class Store {
   v: Int16Array;
   f: Int8Array;
   c: Uint8Array;
-  tag: Uint8Array;
+  tag: Uint16Array;
   /** the last moment of the recording it belongs to */ end: Int32Array;
   /** the least and the most of each number in every RUN moments: most of the store can be passed over by looking at these */ lo: Int8Array;
   hi: Int8Array;
@@ -86,7 +86,7 @@ export class Store {
     o += n * D;
     this.c = new Uint8Array(b, o, n);
     this.end = new Int32Array(n);
-    this.tag = new Uint8Array(n);
+    this.tag = new Uint16Array(n);
     for (const p of j.parts) {
       this.end.fill(p.to - 1, p.from, p.to);
       this.tag.fill(1 << this.tags.indexOf(p.tag), p.from, p.to);
@@ -165,7 +165,7 @@ export class Store {
     if (this.kept) return this.kept;
     const out: Turn[] = (this.kept = []),
       { v, sp } = this,
-      no = this.only('crouch', 'crawl', 'stand');
+      no = this.only('crouch', 'crawl', 'stand', 'gunlow', 'gunaim');
     for (const p of this.parts) {
       if (this.tag[p.from] & no) continue;
       const n = p.to - p.from,
@@ -316,7 +316,7 @@ export class Steps {
   /** 1 while he is in the air: the step he is in goes on slowly and no other is looked for */ glide = 0;
   /** he walks: no running steps */ private walks = false;
   private now = 0;
-  /** which recordings may be used */ allow = 0xff;
+  /** which recordings may be used */ allow = 0xffff;
   /** where the recording has taken him, in the world; it stays near the place where the game has him */ x = 0;
   z = 0;
   yaw = 0;
@@ -373,32 +373,56 @@ export class Steps {
     this.o = new Float64Array(this.B * 3);
     this.w = new Float64Array(this.B * 3);
     this.pose = new Float64Array(this.B * 4);
-    this.low = s.only('crouch');
+    this.guns = s.only('gun', 'gunrun', 'gunaim', 'gunlow');
+    this.low = s.only('crouch', 'gunlow');
     this.floor = s.only('crawl');
-    this.fast = s.only('run');
-    this.up = 0xff & ~(this.low | this.floor);
-    this.allow = this.up;
+    this.fast = s.only('run', 'gunrun');
+    this.aims = s.only('gunaim');
+    this.up = 0xffff & ~(this.low | this.floor);
+    this.allow = this.up & ~this.guns;
   }
   private low: number;
   /** on hands and knees */ private floor: number;
   private fast: number;
   /** all upright steps */ private up: number;
+  /** with a rifle in both hands: never mirrored, or he would hold it left-handed; and of these the ones over the sights */ private guns: number;
+  private aims: number;
+  private bears: 0 | 1 | 2 = 0;
+  private slow = false;
+  private choose(of: number) {
+    const m = this.guns && this.bears && !(of & this.floor) ? of & this.guns & (this.bears > 1 ? this.aims | this.low : ~this.aims) : of & ~this.guns;
+    this.allow = this.slow && of === this.up && m & ~this.fast ? m & ~this.fast : m;
+  }
+  /** all crouched ones, all on hands and knees, or all upright ones */ private get way() {
+    return this.allow & this.low ? this.low : this.allow & this.floor ? this.floor : this.up;
+  }
   /** He only walks: nobody leans into a sprint for three steps. */ calm(on: boolean) {
-    if (this.allow & this.up) this.allow = on ? this.allow & ~this.fast : this.allow | this.fast;
+    this.slow = on;
+    this.choose(this.way);
   }
   /** Crouched or upright. False: there are no crouched steps. */ duck(on: boolean) {
-    this.allow = on && this.low ? this.low : this.up;
+    this.choose(on && this.low ? this.low : this.up);
     return !!this.low;
   }
   /** On hands and knees. False: there are no such steps. */ crawl(on: boolean) {
-    this.allow = on && this.floor ? this.floor : this.up;
+    this.choose(on && this.floor ? this.floor : this.up);
     return !!this.floor;
   }
+  /** A rifle in both hands: 0 none, 1 held low, 2 at the shoulder. */ arm(on: 0 | 1 | 2) {
+    if (on === this.bears) return;
+    this.bears = on;
+    this.led = null;
+    this.wait = 0;
+    this.choose(this.way);
+  }
+  /** The step he is in was made with a rifle: its arms hold one. */ get armed() {
+    return !!(this.s.tag[this.at | 0] & this.guns);
+  }
   /** Crouched, on his feet. */ get ducks() {
-    return !!this.low && this.allow === this.low;
+    return !!(this.allow & this.low);
   }
   get fours() {
-    return !!this.floor && this.allow === this.floor;
+    return !!(this.allow & this.floor);
   }
   /** Starts anew at this place. */
   reset(x: number, z: number, yaw: number) {
@@ -614,13 +638,14 @@ export class Steps {
       mir = false;
     for (const p of S.parts) {
       if (!(S.tag[p.from] & this.allow)) continue;
-      const hi = p.to - 12;
-      for (let i = p.from, stop = 0, a = true, b = true; i < hi; i++) {
+      const hi = p.to - 12,
+        both = !(S.tag[p.from] & this.guns);
+      for (let i = p.from, stop = 0, a = true, b = both; i < hi; i++) {
         if (i >= stop) {
           const k = (i / RUN) | 0;
           stop = Math.min(hi, (k + 1) * RUN);
           a = this.least(k, _q, best);
-          b = this.least(k, _m, best);
+          b = both && this.least(k, _m, best);
           if (!a && !b) {
             i = stop - 1;
             continue;
@@ -677,7 +702,7 @@ export class Steps {
       long = 1,
       more = 0;
     for (const b of S.brakes) {
-      if (!b.by !== (to === null)) continue;
+      if (!b.by !== (to === null) || !(S.tag[b.from] & this.allow)) continue;
       let way = 0,
         left = 0;
       for (let i = b.to - 1; i >= b.from; i--) {
@@ -685,7 +710,7 @@ export class Steps {
         way += u / 30;
         left += to === null ? 1 : 1 / haste(u);
         if (i > b.last) continue;
-        for (let m = 0; m < 2; m++) {
+        for (let m = 0; m < (S.tag[i] & this.guns ? 1 : 2); m++) {
           const off = to === null ? 0 : wrap(goal - (m ? -b.by : b.by));
           if (Math.abs(off) > 0.9) continue;
           const q = m ? _m : _q;

@@ -99,10 +99,13 @@ def near(sk, R, hip):
         rest = unit(u * [0, 1, 1]) * np.cos(b)[:, None]; rest[:, 0] = np.sin(b) * o; Q = T @ between(u, rest) @ np.swapaxes(T, -1, -2)
         for c in ('UpperArm', 'Forearm', 'Hand'): R[:, I[f'{s}_{c}']] = Q @ R[:, I[f'{s}_{c}']]
 
+def on_ground(X, C):
+    """Who walks always has a foot on the ground: one moment without it, and all of it would count as a run."""
+    u = np.stack([np.linalg.norm(np.gradient(gaussian_filter1d(X[:, I[s + '_Toe0']], 1, axis=0), axis=0), axis=-1) for s in 'LR'], 1); no = ~C.any(1); C[no, u[no].argmin(1)] = True
+
 def put_right(sk, R, hip, name, tag, C):
     v = gaussian_filter1d(np.linalg.norm(np.gradient(gaussian_filter1d(hip[:, [0, 2]], 4, axis=0), axis=0), axis=1) * FPS, 3); yaw = facing(sk, R, hip)
     if tag == 'crouch': low(sk, R, hip, yaw, v)
     elif tag == 'run': high(sk, R, hip, yaw)
     if tag not in ('crouch', 'stand'): near(sk, R, hip)
-    if tag != 'run' and name[0] != 'J':   # who walks always has a foot on the ground: one moment without it, and all of it would count as a run
-        X = sk.fk(R, hip); u = np.stack([np.linalg.norm(np.gradient(gaussian_filter1d(X[:, I[s + '_Toe0']], 1, axis=0), axis=0), axis=-1) for s in 'LR'], 1); no = ~C.any(1); C[no, u[no].argmin(1)] = True
+    if tag != 'run' and name[0] != 'J': on_ground(sk.fk(R, hip), C)
