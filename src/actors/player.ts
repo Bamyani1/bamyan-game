@@ -2024,7 +2024,8 @@ export class Hero implements PlayerApi {
               _v.x += fx * k;
               _v.z += fz * k;
               const a = g.physics.raycast(_v, DOWN, 1.25, SOLID);
-              if (a && a.normal.y > 0.5 && a.point.y > y + 0.03) y = a.point.y;
+              const up = (-(h.normal.x * fx + h.normal.z * fz) * k) / h.normal.y; /* the hillside itself is no stair */
+              if (a && a.normal.y > 0.5 && a.point.y > y + up + 0.03) y = a.point.y - up;
             }
             const at = y - this.root.position.y;
             /* over an edge there is no ground for this foot: it stays beside the other one */ r.footY[i] =
