@@ -191,3 +191,75 @@ export const OLD: Space = {
 export const SPACES = { old: OLD, new: NEW };
 /** Is it time for this wave? `since`: s since the last one began, `alive`: how many are left of all, `out`: all of the last ones are out. */
 export const due = (w: Wave, since: number, alive: number, out: boolean) => (out && alive <= (w.when ?? 99)) || since > (w.most ?? 1e9);
+
+/** What the men of a fight do together, on top of what each of them thinks: nobody may stay in one place, and nobody may stand in the open. The simulation runs the same. */
+export interface Head {
+  s: { alive: boolean; position: { x: number; z: number } };
+  able: boolean;
+  awake: boolean;
+  goal: unknown;
+  role: string;
+  nerve: number;
+  take(r: 'flank' | 'near' | 'press'): void;
+}
+export interface Stage {
+  men: readonly Head[];
+  set(o: object, tries?: number): void;
+  fair: { open(f: never): number };
+}
+export interface Way {
+  /** s in one place after which somebody sets out to reach him: at the earliest, at the latest */ stay: [number, number];
+  /** s in their sight without a break after which they have found the range, and × what they then hit more */ range: [number, number];
+}
+export const HARD_WAY: Way = { stay: [9, 14], range: [4, 2.2] },
+  KIND_WAY: Way = { stay: [14, 22], range: [6, 1.4] };
+/** So far he may move and still be in the same place, m. */
+const SAME = 4;
+export class Together {
+  /** where he stays, and since when */ private at = { x: 1e9, z: 1e9 };
+  still = 0;
+  private wait = 0;
+  private sent: Head | null = null;
+  private k = 1;
+  constructor(
+    private w: Stage,
+    private me: { position: { x: number; z: number } },
+    private rules: Partial<Rules> & { hit?: number },
+    private tries = 0,
+    private way: Way = HARD_WAY,
+    private random: () => number = Math.random,
+  ) {
+    this.next();
+    w.set(rules, tries);
+  }
+  private next() {
+    const [a, b] = this.way.stay;
+    this.wait = a + this.random() * (b - a);
+  }
+  /** `men`: those who are at their places and think for themselves. */
+  update(dt: number) {
+    const p = this.me.position,
+      l = this.w.men.filter((m) => m.able && m.awake);
+    if (Math.hypot(p.x - this.at.x, p.z - this.at.z) > SAME) {
+      this.at = { x: p.x, z: p.z };
+      this.still = 0;
+      this.next();
+    } else if (l.length) this.still += dt;
+    const [from, more] = this.way.range,
+      open = this.w.fair.open(this.me as never),
+      k = 1 + Math.round(Math.min(1, Math.max(0, open - from) / 4) * 4) * 0.25 * more;
+    if (k !== this.k) {
+      this.k = k;
+      this.w.set({ ...this.rules, hit: (this.rules.hit ?? 1) * k }, this.tries);
+    }
+    if (this.still < this.wait || !l.length) return;
+    const d = (m: Head) => Math.hypot(m.s.position.x - p.x, m.s.position.z - p.z),
+      free = l.filter((m) => !m.goal && m.role === 'hold').sort((a, b) => d(a) - d(b)),
+      /* the same one goes on, else the nearest; one stays and keeps him down */ m = this.sent && free.includes(this.sent) ? this.sent : free[0];
+    if (!m) return;
+    this.still = 0;
+    this.next();
+    m.take(this.sent === m || l.length < 2 ? (d(m) > 22 ? 'near' : 'flank') : 'flank');
+    this.sent = m;
+  }
+}

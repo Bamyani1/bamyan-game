@@ -32,7 +32,7 @@ async function trials({ file, jobs }) {
     const { Place } = await srv.ssrLoadModule('/tools/qa/minds/place.ts'), { trial, furnish } = await srv.ssrLoadModule('/tools/qa/minds/trial.ts'), all = await srv.ssrLoadModule('/' + file), kinds = await srv.ssrLoadModule('/src/game/sangar/pieces/aim.ts'), places = {};
     for (const { name, walls, kind, bare, ...j } of jobs) {
       const space = bare ? { ...all[name], there: [] } : all[name], place = (places[name] ??= furnish(await new Place(walls, DIR, true).build(), space));
-      const r = { ...trial(place, space, { ...j, rules: kind && kinds[kind] }), name };
+      const r = { ...trial(place, space, { ...j, kind, rules: kind && kinds[kind], tries: kind === 'KIND' ? 2 : j.tries }), name };
       if (process.send) process.send(r); else console.log(r.events, '\n', { ...r, events: undefined, dist: r.dist.length });
     }
   } finally { await srv.close(); }

@@ -4,7 +4,7 @@ import type { Rules } from '../../../src/combat/mind/stage';
 import type { Level } from '../../../src/combat/levels';
 import { GUNS } from '../../../src/combat/guns';
 import { PACE } from '../../../src/combat/view/link';
-import { due, GAP, type P, type Space } from '../../../src/game/sangar/pieces/space';
+import { due, GAP, HARD_WAY, KIND_WAY, Together, type P, type Space } from '../../../src/game/sangar/pieces/space';
 import type { Place } from './place';
 import { DT, flat, hands, Sim, V, visible, wrap, type Body, type Care, type Grunt } from './sim';
 
@@ -13,6 +13,7 @@ export interface Trial {
   seed: number;
   how: How;
   rules?: Partial<Rules>;
+  /** they work together: pieces/space.ts */ kind?: string;
   /** how often he has lost here */ tries?: number;
   level?: Level;
   /** bandages he has; null: wounds close by themselves */ cloth?: number | null;
@@ -121,7 +122,8 @@ function stand(s: Sim) {
 
 export function trial(place: Place, space: Space, o: Trial): Result {
   const care: Care | null = o.cloth === null || o.cloth === undefined ? null : { cloth: o.cloth, gives: 40, secs: 3, t: 0, used: 0 },
-    s = new Sim(place, { seed: o.seed, play: 'cover', rules: { ...space.rules, ...o.rules }, level: o.level, tries: o.tries, log: o.log }),
+    rules = { ...space.rules, ...o.rules },
+    s = new Sim(place, { seed: o.seed, play: 'cover', rules, level: o.level, tries: o.tries, log: o.log }),
     me = s.me,
     [x, z] = space.stand,
     W = space.waves,
@@ -141,6 +143,7 @@ export function trial(place: Place, space: Space, o: Trial): Result {
     if (q.by?.side === 'them') dist.push(flat(q.by.position, me.position));
     return shoot(q);
   };
+  const pack = o.kind ? new Together(s.minds as never, me, rules, o.tries, o.kind === 'KIND' ? KIND_WAY : HARD_WAY, s.rnd) : null;
   let opposite = 0,
     looked = 0,
     frame = 0,
@@ -184,6 +187,7 @@ export function trial(place: Place, space: Space, o: Trial): Result {
         { run: true },
       );
     }
+    pack?.update(DT);
     s.step(DT, (dt) => me.alive && play(dt));
     for (const m of men) if (!m.on && !m.n.moving) free(m);
     most = Math.max(most, s.minds.fair.aiming(me));
