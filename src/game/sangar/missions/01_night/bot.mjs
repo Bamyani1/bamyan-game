@@ -11,7 +11,7 @@ export function bots() {
     's01_night/river': (t) => {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
     },
-    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^(Lift|Take)/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
+    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^(Lift|Take)/.test(label(g))) { hold(); window.__still = g.time + 1.5; tap('KeyE', 0.8); return; } if (g.time < (window.__still ?? 0)) return hold(); /* a hand on its way: a step would call it back */ if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
     /* window.__lane: how he goes about it. Without it the lamp first, then a man each with the bullets left and his fists; 'fists' shoots into the sky; 'round' goes behind the guest house and never shoots */
     's01_night/gate': (t) => {
       const { g, B, T, hold, walk, tap } = t, L = B.run().data.lane, how = window.__lane ?? 'lamp', M = g.input.mouse, P = g.player, p = P.position, c = P.camera; if (!L) return hold();

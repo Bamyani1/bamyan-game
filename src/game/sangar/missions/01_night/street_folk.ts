@@ -73,10 +73,13 @@ export function thief(m: Run) {
 }
 /** What burns in the middle of the road. */
 export function wreck(m: Run) {
+  const g = m.g,
+    c = g.physics.staticBox(CART.x, on(m, CART).y + 0.4, CART.z, 0.45, 0.4, 0.85, CART.yaw);
+  m.after(() => g.physics.world.removeCollider(c, false));
   void m.g.assets.instance('props/hand_cart.glb').then((o) => {
     if (!o || m.over) return;
-    o.position.copy(on(m, CART, 0.42));
-    o.rotation.set(0, CART.yaw, 1.45, 'YXZ');
+    o.position.copy(on(m, CART, 0));
+    o.rotation.y = CART.yaw;
     m.g.scene.add(o);
     m.g.engine.adopt(o);
     m.after(() => o.removeFromParent());
