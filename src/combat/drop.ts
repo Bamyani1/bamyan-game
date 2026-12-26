@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, RAPIER, groups } from '../core/physics';
 import { next } from '../core/next';
 import type { Game } from '../core/types';
-import { reach } from '../actors/grasp';
+import { keep, reach } from '../actors/grasp';
 import type { Hero } from '../actors/player';
 import { GUNS } from './guns';
 import { gunModel, plain, type Model } from './models';
@@ -112,7 +112,14 @@ export class Drops {
       enabled: () => L.t > 0.6 && g.player.state === 'foot',
       run: () => {
         const touch = () => {
-          if (this.list.includes(L) && this.take(id, L.rounds, L.eggs) !== false) this.gone(L);
+          if (!this.list.includes(L)) return;
+          const P = g.player as unknown as Hero,
+            has = P.arms as unknown as { now: unknown; own: { gun: { id: GunId } }[] } | null,
+            get = () => this.take(id, L.rounds, L.eggs);
+          /* the first in his hands: he comes up with this very one */ if (next.on && !has?.now && !has?.own.some((w) => w.gun.id === id)) {
+            this.gone(L, true);
+            void keep(P, o, get);
+          } else if (get() !== false) this.gone(L);
         };
         if (next.on) void reach(g.player as unknown as Hero, { how: 'take', at: () => hold.copy(o.position).setY(o.position.y + 0.03), touch });
         else touch();
@@ -125,9 +132,9 @@ export class Drops {
     if (L.body) this.g.physics.world.removeRigidBody(L.body);
     L.body = null;
   }
-  gone(L: Lying) {
+  gone(L: Lying, stays = false) {
     this.rest(L);
-    L.m.o.removeFromParent();
+    if (!stays) L.m.o.removeFromParent();
     this.g.interact.remove(L.key);
     this.list = this.list.filter((x) => x !== L);
   }
