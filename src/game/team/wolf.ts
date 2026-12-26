@@ -943,7 +943,7 @@ export class Gorgak {
         was.copy(c);
       }
       const d = flat(c, p);
-      if ((t += this.dt) > (o.most ?? 3) || (t > 1.2 && d < (o.near ?? 5))) break;
+      if ((t += this.dt) > (o.most ?? 1.9) || (t > 1.2 && d < (o.near ?? 5))) break;
       this.move(c.x - way.x * 2.9, c.z - way.z * 2.9, PACE.sprint, 0.6);
       if ((bark -= this.dt) < 0) {
         bark = 0.55 + Math.random() * 0.3;
