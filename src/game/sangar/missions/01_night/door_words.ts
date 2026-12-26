@@ -34,16 +34,16 @@ export const NEAR: Pair = ["Go back to the brothers' house", ''];
 export const GOAL = {
   door: [
     [`Go to ${L}'s door`, ''],
-    [`${L} and his brother ${E} are in this house`, ''],
+    [`${L} and his brother ${E} live in this house`, ''],
   ],
   glasses: [
     [`Pick up ${E}'s glasses`, ''],
-    ['They lie in the dust in front of the door', ''],
+    ['They glint in the dust, to the right of the front door', ''],
     [N, 'His glasses.', ''],
   ],
   key: [
     ['Get the key to the storeroom', ''],
-    ['Round the corner of the house, under the step of the storeroom door', ''],
+    ['Under the step of the smaller door, left of the front door', ''],
     [N, 'Under the step, he said.', ''],
   ],
   open: [

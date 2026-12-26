@@ -224,6 +224,7 @@ export interface MarkerOpts {
   /** in the picture only from this near, in metres; the maps always show it. Nobody is sent there, unless `map` is set too */ near?: number;
   kind?: 'objective' | 'story' | 'enemy' | 'vehicle' | 'place';
   /** world light column */ beam?: boolean;
+  /** a small thing on the ground: the sign stands low over it, until he is beside it */ small?: boolean;
   /** on the maps only, with `near` also in the picture from that near */ map?: boolean;
   /** Facing, drawn as a sight cone on the minimap. */ facing?: () => number;
   /** Sight cone length in metres. */ sight?: number;
