@@ -112,7 +112,7 @@ export class Glow {
       fast = at(2.7, 3.2),
       walk = at(3.2, 6),
       run = at(6, 21);
-    this.ring(p.x, p.z, r, 0.14 + 0.3 * fast + 0.66 * walk + 1.1 * run, t, 0.4 + 0.2 * fast - 0.22 * walk - 0.13 * run, p.y);
+    this.ring(p.x, p.z, r, 0.14 + 0.4 * fast + 0.8 * walk + 1.1 * run, t, 0.17 - 0.03 * walk - 0.03 * run, p.y);
   }
   /** What lies in front of a lamp: a pool of light, soft all round. Without `lamp` a plain field, brightest along its edges. */
   field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number, lamp = false) {

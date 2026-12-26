@@ -223,7 +223,9 @@ export class Mind {
   }
   /** He is back, maybe somewhere else: no old place, no old foe in his eyes. */
   fresh() {
+    /* after his kick he goes on, he does not kneel down before him */ const fists = this.role === 'press' && this.s.fire === 'hold';
     this.calm();
+    if (fists && this.squad.phase !== 'calm') this.role = 'press';
     this.spot = this.hurt = this.heard = this.foe = null;
     this.late.length = this.bad.length = this.stuck = 0;
     this.noCover = 0;
@@ -579,9 +581,10 @@ export class Mind {
     /* he may not shoot: up to him with his fists, and not so easily shaken off */ const bare = s.fire === 'hold',
       far = flat(s.position, k.at) + (bare ? 25 : 6);
     let room = bare ? 1.3 : 9;
-    this.say(bare ? 'seen' : 'cover_me');
-    yield* this.wait(FIRST, () => !on());
+    this.say(bare ? 'seen' : 'cover_me', 0, bare ? k.at.clone() : undefined);
+    if (flat(s.position, k.at) > 3) yield* this.wait(FIRST, () => !on());
     this.spot = null;
+    s.low(false);
     while (on()) {
       if (all()) {
         s.low(false);

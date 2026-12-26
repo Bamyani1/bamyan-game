@@ -70,10 +70,11 @@ def manner(sk, R, hip, name, tag):
     if fix and tag in ('run', 'crouch'): posture(sk, R, hip, *fix, slow=tag == 'crouch'); return True
     return stiff
 
+LEAN = (15, 19)   # degrees, at a run and at a sprint
 def bend(R, hip, rate):
-    """A straight run led round a curve, `rate` radians a second: he turns a little with every moment and leans into it as his speed asks for."""
+    """A straight run led round a curve, `rate` radians a second: he turns a little with every moment and leans into it as his speed asks for, but no further than LEAN: the game turns quicker than anybody runs, and there the full lean looks like a motorbike."""
     n = len(R); a = np.minimum(1, np.arange(n) / 15) * rate / FPS; yaw = np.cumsum(a); d = np.diff(hip, axis=0, prepend=hip[:1]); T = rot('y', yaw); d = np.einsum('fij,fj->fi', T, d * [1, 0, 1]); v = np.linalg.norm(gaussian_filter1d(d, 6, axis=0), axis=1) * FPS
-    way = np.cumsum(d, axis=0); tilt = -np.arctan(v * a * FPS / 9.81); ahead = np.stack([np.sin(yaw), 0 * yaw, np.cos(yaw)], 1); L = q2m(np.concatenate([ahead * np.sin(tilt / 2)[:, None], np.cos(tilt / 2)[:, None]], 1)); up = np.einsum('fij,fj->fi', L, np.stack([0 * yaw, hip[:, 1], 0 * yaw], 1))
+    way = np.cumsum(d, axis=0); most = np.radians(np.interp(v, (4.5, 6), LEAN)); tilt = -most * np.tanh(np.arctan(v * a * FPS / 9.81) / most); ahead = np.stack([np.sin(yaw), 0 * yaw, np.cos(yaw)], 1); L = q2m(np.concatenate([ahead * np.sin(tilt / 2)[:, None], np.cos(tilt / 2)[:, None]], 1)); up = np.einsum('fij,fj->fi', L, np.stack([0 * yaw, hip[:, 1], 0 * yaw], 1))
     return np.einsum('fij,fbjk->fbik', L @ T, R), hip[:1] * [1, 0, 1] + way + up
 
 def local(sk, R): return np.stack([R[:, 0]] + [np.swapaxes(R[:, sk.par[i]], -1, -2) @ R[:, i] for i in range(1, len(BODY))], 1)
