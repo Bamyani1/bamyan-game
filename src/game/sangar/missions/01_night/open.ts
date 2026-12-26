@@ -115,7 +115,7 @@ export const wake: Step = {
     P.camera.pitch = -0.12;
     let said = false,
       since = 0;
-    head(m, GOAL.run, [GATEWAY, CORNER, EDGE, GLADE, RIDGE, WEST, ...TO_NOOK], LABEL.road);
+    head(m, GOAL.down, [GATEWAY, CORNER, EDGE, GLADE, RIDGE, WEST, ...TO_NOOK], LABEL.road);
     n.folk.start(UPHILL);
     m.teach('map', TEACH.map, { done: () => g.input.pressed('KeyM') || g.time > (since ||= g.time) + 12 });
     m.teach('run', TEACH.run, { done: () => flat(P.velocity, V()) > 4 });
@@ -129,6 +129,12 @@ export const wake: Step = {
       call.up(1e9);
       for (const l of CALL) await speak(l);
       if (m.over) return;
+      /* the same goal, and now he knows what for */ if (m.mission.steps[m.step] === wake)
+        goal(
+          m,
+          GOAL.run,
+          m.data.way.map((p: { x: number; z: number }) => [p.x, p.z]),
+        );
       g.audio.play('radio_off', { vol: 0.5 });
       call.down();
       for (const l of DEAD) await speak(l);
@@ -209,7 +215,7 @@ export const road: Step = {
       return t > 21 || (t > 6 && n.column.every((v) => v.position.z > NOOK.z + 16));
     });
     head(m, GOAL.road, [NOOK, ...TO_BANK, BANK], LABEL.bank);
-    /* or along the road, until the lamp on the bridge is before him */ await m.until(() => near(m, BANK, 9) || near(m, LAMP, 50));
+    /* or along the road, until the lamp on the bridge is before him */ await m.until(() => near(m, BANK, 5) || near(m, LAMP, 46));
   },
 };
 /** The view turns to a place by itself, unless he moves the mouse. */
@@ -321,6 +327,7 @@ export const river: Step = {
         told = true;
         chat(m, BRIDGE.dog);
         goal(m, GOAL.shallow);
+        m.mark('goal', on(m, SHORE), 'objective', LABEL.far);
       }
       if (!way && near(m, IN, 24)) {
         way = 'under';
@@ -356,13 +363,13 @@ export const river: Step = {
         const q = men[1];
         if (near(m, LEAVE, 1.9)) turn(!q.busy && q.i === 1 && lamp.open(LEAVE, OVER, 4, 0.8), GOAL.leave_go, GOAL.leave);
         if (near(m, OVER, 5)) {
-          step('away', ROUND, LABEL.far);
+          step('away', ROUND, LABEL.street);
           /* now nobody looks at the shallows: he comes through the water by himself */ void D.goTo(SHORE.x - 2, SHORE.z - 1, { run: true });
         }
       } else if (near(m, OVER, 2.2)) turn(lamp.open(OVER, ROUND, 4, 0.5) && lamp.open(ROUND, { x: -221, z: -113.8 }, 4, 2.6), GOAL.bank_go, GOAL.bank);
       else if (!round && near(m, ROUND, 3)) {
         round = true;
-        m.mark('goal', on(m, SHORE), 'objective', LABEL.far);
+        m.mark('goal', on(m, SHORE), 'objective', LABEL.street);
       }
       return near(m, SHORE, 5);
     });
