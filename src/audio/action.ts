@@ -170,7 +170,7 @@ export class Action {
     }
     p.setTargetAtTime(to, at, tc);
   }
-  private voice(name: string, into: GainNode, at: number, loop: boolean, skip = 0): Voice | null {
+  private voice(name: string, into: GainNode, at: number, loop: boolean, skip?: number): Voice | null {
     const c = this.m.clip(name);
     if (!c) return null;
     const src = this.m.source(c, loop),
@@ -178,7 +178,7 @@ export class Action {
     gain.gain.value = 0;
     src.connect(gain);
     gain.connect(into);
-    src.start(at, c.from + skip + (loop && this.t0 ? (((at - this.t0) % c.len) + c.len) % c.len : 0));
+    src.start(at, c.from + (skip ?? (loop && this.t0 ? (((at - this.t0) % c.len) + c.len) % c.len : 0)));
     return { src, gain, to: 0, off: Infinity };
   }
   private stop(v: Voice) {
