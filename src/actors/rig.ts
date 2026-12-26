@@ -1338,6 +1338,7 @@ export class Rig {
   private vx = 0;
   private vz = 0;
   /** how much longer his steps are than the recorded ones, eased */ private warp = 0;
+  /** seconds he has stood on both feet */ private standT = 0;
   private lock = [0, 1].map(() => ({ on: false, lost: false, far: 1, px: 0, pz: 0, x: 0, z: 0, was: false }));
   private follow(T: Steps, dt: number) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -1469,7 +1470,19 @@ export class Rig {
         const e = Math.exp(-(busy ? 20 : 13) * dt);
         o.x *= e;
         o.z *= e;
-        if (o.lost && this.speed < 2.5 && Math.hypot(o.x, o.z) < 0.04) o.lost = false; /* the quick step is made: he stands on it again */
+        if (o.lost && this.speed < 2.5 && Math.hypot(o.x, o.z) < 0.02) o.lost = false; /* the quick step is made: he stands on it again */
+      }
+    }
+    // he has come to a stand with his feet too close or across: one after the other they step to where he stands well
+    const [l, r] = this.lock;
+    this.standT = l.on && r.on && this.speed < 0.15 ? this.standT + dt : 0;
+    if (this.standT > 0.18) {
+      const o = Math.hypot(l.x, l.z) > Math.hypot(r.x, r.z) ? l : r,
+        d = Math.hypot(o.x, o.z);
+      if (d > 0.045) {
+        o.on = false;
+        o.lost = true;
+        o.far = d;
       }
     }
     for (let i = 0; i < 2; i++) {
