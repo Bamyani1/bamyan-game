@@ -135,7 +135,7 @@ class Body {
     if (this.v <= 0) {
       this.low = Math.max(this.low, deep * go);
       /* what the arm is still too short: more of the back, begun softly */ this.more +=
-        (clamp(need * 26, -0.3, 5) * go - this.more) * (1 - Math.exp(-dt * 30));
+        (clamp(need * 26, -0.3, 6) * go - this.more) * (1 - Math.exp(-dt * 30));
       this.extra = clamp(this.extra + this.more * dt, 0, 0.8);
       this.lean = Math.max(this.lean * 0.98, (0.62 * deep + (y < 1.3 ? 0.07 : 0)) * go);
       this.lean = Math.min(this.lean, 1.2);
@@ -157,7 +157,7 @@ class Body {
   feet(r: Rig, dt: number, still: boolean) {
     const o = r.root,
       was = this.firm;
-    this.firm = clamp(was + (still ? dt / 0.14 : -dt / 0.1));
+    this.firm = clamp(was + (still && this.v < 0.6 ? dt / 0.14 : -dt / 0.12));
     if (!was && !this.firm) return;
     const deep = this.low;
     for (let i = 0; i < 2; i++) {
@@ -168,6 +168,8 @@ class Body {
           .sub(s)
           .applyAxisAngle(X, -0.45 * r.bend)
           .add(s);
+        /* he may have been in the middle of a step */ f.x = (i ? -1 : 1) * clamp(Math.abs(f.x), 0.08, 0.16);
+        f.z = clamp(f.z, -0.14, 0.14);
         f.y = r.lib.ankle * r.bs + r.footY[i] * r.ikOn;
         o.localToWorld(f);
       }
@@ -357,13 +359,15 @@ class Grasp {
   /** Where he stands for it, and which way he looks: the thing before the shoulder of that hand. */
   private place(side: number, x: number, z: number, d: number) {
     const both = this.me.hands.length > 1,
-      far = this.o.to ? Math.min(d, 0.5) : clamp(d, both ? 0.42 : NEAR[0], both || this.o.how === 'press' ? 0.52 : NEAR[1]),
+      far = this.o.to
+        ? Math.min(d, 0.5)
+        : clamp(d, both ? 0.42 : NEAR[0], both || this.o.how === 'press' ? 0.52 : this.spot.y - this.start.y < 0.5 ? 0.72 : NEAR[1]),
       out = both ? 0 : Math.asin(clamp(0.13 / far, 0, 0.35)) * (side ? -1 : 1);
     this.stand.set(this.spot.x - x * far, 0, this.spot.z - z * far);
     this.yaw = Math.atan2(x, z) - out;
     if (this.run) {
       /* past it, not onto it */ const s = side ? 1 : -1;
-      this.stand.set(this.spot.x + z * 0.34 * -s + x * 1.4, 0, this.spot.z - x * 0.34 * -s + z * 1.4);
+      this.stand.set(this.spot.x + z * 0.24 * -s + x * 1.4, 0, this.spot.z - x * 0.24 * -s + z * 1.4);
     }
   }
   /** Pulls the other way, falls or is put somewhere else. */
@@ -421,7 +425,7 @@ class Grasp {
     B.reach(r);
     if (!this.touched && !this.off && B.u >= 1) {
       this.late += dt;
-      if (!free || B.miss < THERE || this.late > LATE || this.run) this.hit(r);
+      if (!free || B.miss < THERE || this.late > LATE || (this.run && this.ahead() < 0)) this.hit(r);
     }
   }
   /** How far the thing still is before him, metres. */
