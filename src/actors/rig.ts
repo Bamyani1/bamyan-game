@@ -983,6 +983,7 @@ export class Rig {
     }
     this.slacken(dt, v, sw);
     this.fk();
+    if (T && this.own > 0.01) this.headUp(this.own * smooth((v - 0.8) / 1.6));
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
@@ -1012,6 +1013,23 @@ export class Rig {
     if (own) this.bend = this.bend < 0.002 ? 0 : this.bend * Math.exp(-9 * real);
     this.lease?.close();
     this.bowed = own ? this.bend : 0;
+  }
+  /** from ear to ear, seen from the head bone */ private ears: THREE.Vector3 | null = null;
+  /** The body of a runner rocks and leans into a bend, his head stays level: neck and head take the tilt to the side back. */
+  private headUp(w: number) {
+    const h = this.key.Head,
+      bones = this.def.bones;
+    if (h < 0 || w < 0.01) return;
+    if (!this.ears) {
+      const q = new THREE.Quaternion();
+      for (let i = h; i >= 0; i = bones[i].parent) q.premultiply(bones[i].quat);
+      this.ears = new THREE.Vector3(1, 0, 0).applyQuaternion(q.premultiply(this.upright).invert());
+    }
+    const e = vd.copy(this.ears).applyQuaternion(qa.fromArray(this.mq, h * 4)),
+      a = -Math.asin(Math.max(-1, Math.min(1, e.y))) * 0.85 * w,
+      ax = ve.crossVectors(e, UP).normalize();
+    this.turn('Neck', tR.setFromAxisAngle(ax, a * 0.5));
+    this.turn('Head', tR);
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => {
     const i = this.key[k];
@@ -1822,7 +1840,7 @@ export class Rig {
         o.a = a + wrap(o.a - a) * held;
         o.t = 1;
       }
-      va.set(P.x + x * c + z * n, y + (slack ? (i ? -1 : 1) * (free ? 0.42 : 0.16) : i ? -0.25 - 0.37 * g : 0.1), P.z + z * c - x * n);
+      va.set(P.x + x * c + z * n, y + (slack ? (i ? -1 : 1) * (free ? 0.3 : 0.16) : i ? -0.25 - 0.37 * g : 0.1), P.z + z * c - x * n);
       const d = Math.hypot(va.x - o.x, va.z - o.z),
         a = Math.abs(wrap(va.y - o.a)),
         off = Math.max(d / 0.07, a / 0.4);

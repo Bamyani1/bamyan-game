@@ -2139,7 +2139,8 @@ export class Hero implements PlayerApi {
       s.free =
         this.ready && this.ground && !this.reach.letGo && !this.posing && this.reach.grip < 0.03 && this.dodge <= 0 && !this.mount && cam.mode !== 'photo';
       s.strain = this.atk || this.over.vault || this.over.hang || this.reach.lift ? 1 : 0;
-      s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.5, this.real * 0.08);
+      s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.65, this.real * 0.1);
+      s.way = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw;
       s.voice = this.voice;
       m.step(dt, r, this.position, cam);
     }

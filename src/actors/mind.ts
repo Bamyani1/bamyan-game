@@ -192,6 +192,7 @@ export interface Self {
   /** both hands are his own: nothing held, carried, climbed or steered */ free: boolean;
   /** lifts, climbs or strikes, 0..1 */ strain: number;
   /** how far the head may turn, radians */ reach: number;
+  /** where he wants to go, a direction in the world */ way: number;
   voice: string;
 }
 const UP = new THREE.Vector3(0, 1, 0),
@@ -273,6 +274,7 @@ export class Mind {
     free: true,
     strain: 0,
     reach: 1.15,
+    way: 0,
     voice: '',
   };
   /** breath he owes, 0..1; pain that stays; what the weather does to him */ air = 0;
@@ -520,6 +522,11 @@ export class Mind {
         tp = cam.pitch * 0.6;
         if (Math.abs(ty) > 1.9) ty = 0;
         share = 0.9;
+        /* who stands looks where the camera looks, who runs looks where he goes, and into a bend before the body turns */ const go =
+            s.riding || s.aim || s.fight ? 0 : clamp((s.speed - 0.6) / 1.8),
+          to = wrap(s.way - s.yaw);
+        ty += ((Math.abs(to) > 2.4 ? 0 : clamp(to, -0.4, 0.4)) - ty) * go;
+        tp *= 1 - 0.6 * go;
         // nothing to look at: the eyes wander, more when he stands
         if (!s.aim && (this.idleT -= dt) < 0) {
           const away = this.iy === 0 && this.ip === 0;
@@ -529,8 +536,8 @@ export class Mind {
           this.ip = away ? (R() - 0.6) * 0.14 : 0;
         }
         if (s.aim) this.iy = this.ip = 0;
-        ty += this.iy;
-        tp += this.ip;
+        ty += this.iy * (1 - 0.7 * go);
+        tp += this.ip * (1 - 0.7 * go);
       }
       ty = clamp(ty, -s.reach, s.reach);
       tp = clamp(tp, -0.5, 0.45);
