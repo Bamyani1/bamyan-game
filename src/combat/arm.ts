@@ -114,7 +114,7 @@ export class Held {
     q: THREE.Quaternion;
     /** with the left hand too */ both?: boolean;
   } | null = null;
-  /** where it hangs on his back, measured from Spine2: his hand goes there first, and the gun comes round his right side */ worn: THREE.Matrix4 | null = null;
+  /** puts a thing where the gun hangs on his back: his hand goes there first, and the gun comes round his right side */ worn: ((r: Rig, o: THREE.Object3D) => void) | null = null;
   // where it is
   /** 0 low .. 1 at the shoulder, and 0..1 through the sights */ k = 0;
   s = 0;
@@ -523,15 +523,15 @@ export class Held {
     r.steady = Math.min(1, this.drawn) * (1 - this.slung) * (this.short ? 0.6 * k : 0.7 + 0.25 * k - (others ? 0.35 * run : 0));
     r.aimPitch = clamp(-Math.asin(clamp(d.y, -1, 1)) * 0.32, -0.3, 0.3) * u;
   }
-  /** Off his back or onto it, x 0..1: past his right hip, muzzle down, then up before him. */
+  /** Off his back or onto it, x 0..1: past his right shoulder, muzzle up, then down before him. */
   private round(r: Rig, x: number) {
     const { at, chest: C, tmp } = this,
-      /* it turns later than it moves, or the barrel goes through his thigh */ y = x ** 1.6;
-    r.inHand(tmp, 'Spine2', this.worn!);
+      /* it turns later than it moves, or the barrel goes through his head */ y = x ** 1.6;
+    this.worn!(r, tmp);
     tmp.matrix.decompose(tmp.position, tmp.quaternion, tmp.scale);
-    b.set(C.x - 0.46, C.y - 0.3, C.z - 0.08);
-    facing(c.set(-0.32, -0.86, 0.38).normalize(), 0.2, qb);
-    /* one bend through the place at his hip */ tmp.position.lerp(b, x);
+    b.set(C.x - 0.6, C.y - 0.24, C.z - 0.08);
+    facing(c.set(-0.3, 0.9, 0.3).normalize(), 0, qb);
+    /* one bend through the place beside his arm */ tmp.position.lerp(b, x);
     at.p.copy(tmp.position.lerp(b.lerp(at.p, x), x));
     tmp.quaternion.slerp(qb, y);
     at.q.copy(tmp.quaternion.slerp(qb.slerp(at.q, y), y));

@@ -1978,7 +1978,7 @@ export class Hero implements PlayerApi {
     /** what is in his hands */ now?: unknown;
     keys?(on: boolean): void;
     pose(r: Rig, dt: number): void;
-    posed(r: Rig): void;
+    posed(r: Rig, dt?: number): void;
   } | null = null;
   private animate(dt: number, r: Rig) {
     const g = this.g,
@@ -2183,7 +2183,7 @@ export class Hero implements PlayerApi {
     r.update(dt);
     this.posed?.(r);
     for (const l of this.lays) if (l.on) l.posed?.(r);
-    this.arms?.posed(r);
+    this.arms?.posed(r, dt);
     if (up) {
       up.after(r, this.root, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
       if (up.done) {
