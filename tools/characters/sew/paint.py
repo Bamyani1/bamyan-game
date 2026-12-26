@@ -97,9 +97,9 @@ class Sheet:
             self.high += deep / 1.8**k * ridge
             self.colour *= 1 + 0.10 * (ridge - 0.3)[:, None]
 
-    def seam(self, *names, stitch=0.006, on=1.0, seed=1):
+    def seam(self, *names, stitch=0.006, on=1.0, seed=1, dark=0.45):
         d, s = self.side(*names)
-        self.colour *= 1 - 0.45 * (np.exp(-((d / 0.0013) ** 2)) * on)[:, None]
+        self.colour *= 1 - dark * (np.exp(-((d / 0.0013) ** 2)) * on)[:, None]
         self.high += 0.0008 * step(0.0, 0.0018, d) * (1 - step(0.007, 0.0085, d)) * on
         self.pucker(d, s, seed=seed)
         if stitch:
@@ -155,13 +155,12 @@ def shirt(s):
     s.base = SHIRT
     s.crumple(0.0014, 0.06)
     if s.name in ("front", "back"):
-        s.seam("sideL", "sideR", seed=3)
+        s.seam("sideL", "slitL", "sideR", "slitR", seed=3, dark=0.15)
         s.seam("topL", "topR", stitch=0.005, seed=4)
         s.seam("armL", "armR", seed=5)
         s.seam("neck", stitch=0.0, seed=6)
         s.hem("hem", wide=0.022, seed=7)
-        s.hem("slitL", "slitR", wide=0.012, seed=8)
-        side, _ = s.side("sideL", "sideR")
+        side, _ = s.side("sideL", "sideR", "slitL", "slitR")
         # the pocket in the side seam: a slit held with a bar at both ends
         for y in (0.335, 0.475):
             on = band(s.y, y, 0.0012) * (side < 0.014)
