@@ -96,70 +96,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/bolt.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_3",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bolt.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_4",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bolt.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_5",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bolt.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_6",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bolt_back.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_4",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bolt_back.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_3",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bolt_fwd.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_6",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/bolt_fwd.m4a",
-  "title": "The Free Firearm Sound Effects Library: Mosin Nagant, M_5",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/break_open.m4a",
   "title": "The Free Firearm Sound Effects Library: Model 12, K_0",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -828,30 +764,6 @@
   "title": "G28-10-Indoor Crowd Murmur - Constant",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/GOLD_TAPE_28_29_30_Crowds",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_aim.m4a",
-  "title": "R18-14-Heavy Clothing Movement in Room",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_2",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_down.m4a",
-  "title": "R21-42-Heavy Fabric Rustling",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_2",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_down.m4a",
-  "title": "R28-36-Handling and Rattling Rifle",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Guns_Misc",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -1572,22 +1484,6 @@
   "title": "The Free Firearm Sound Effects Library: Model 12, K_17",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
   "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_up.m4a",
-  "title": "R21-42-Heavy Fabric Rustling",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Foley_Props_2",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/gun_up.m4a",
-  "title": "R28-36-Handling and Rattling Rifle",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Guns_Misc",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },

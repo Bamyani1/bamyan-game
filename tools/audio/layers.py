@@ -113,16 +113,11 @@ def breath_out(): out('breath_out', [bit('hbr2', a, d, 200, 8000, a=.05, b=.5, c
 def scope_up(): out('scope_up', [stack((0, bit('clo4', t, .26, 200, 9000, g=.8, a=.05, clean=1)), (.17, bit('g_C_6', .35, .07, 900, 14000, r, .5, a=.001, b=.05))) for t, r in ((3, 1.3), (8, 1.4), (13, 1.25))], -30, ['clo4', 'g_C_6'], -8)
 def hit_tick(): out('hit_tick', [bit(k, t, .045, 1800, 14000, r, a=.0005, b=.035) for k, t, r in (('g_C_3', .352, 1.25), ('g_C_3', 1.18, 1.25), ('g_C_6', .352, 1.2))], -24, ['g_C_3', 'g_C_6'], -4)
 def hit_down(): out('hit_down', [stack((0, bit('g_C_3', t, .05, 1200, 12000, .95, .8, a=.0005, b=.04)), (.055, bit('g_C_6', .352, .06, 900, 12000, .75, 1, a=.0005, b=.05)), (.055, bit('softpunch', onsets('softpunch', 60, 3000, .3)[0], .09, 80, 500, 1.2, .7, a=.001, b=.07))) for t in (.352, 1.18)], -22, ['g_C_3', 'g_C_6', 'softpunch'], -3)
-def bolt_back(): hand('bolt_back', [('g_M_4', .78, .5), ('g_M_3', .6, .5)])
-def bolt_fwd(): hand('bolt_fwd', [('g_M_6', .7, .5), ('g_M_5', .76, .5)])
 def clip_in(): hand('clip_in', [('g_M_1', 3.2, 1.15), ('g_M_1', 5.8, 1.1)], -23)
 def break_open(): hand('break_open', [('g_K_0', 1.3, .5), ('g_K_0', 4.1, .5)])
 def break_shut(): hand('break_shut', [('g_K_1', .95, .45), ('g_K_5', 1.0, .5)])
 def belt_in(): hand('belt_in', [('g_C_15', .4, 1.1), ('g_C_16', .4, 1.1)], -23)
 def switch(): hand('switch', [('g_C_6', 0), ('g_C_3', 0), ('g_C_5', 1)], -25, .16)
-def gun_up(): out('gun_up', [stack((0, bit('clo5', a, .5, 150, 9000, g=.7, a=.05, clean=1)), (.16, bit('gunhand', b, .4, 150, 12000, g=.55, a=.02, clean=1.2))) for a, b in ((2, 4), (6, 9), (11, 15))], -27, ['clo5', 'gunhand'], -4)
-def gun_down(): out('gun_down', [stack((0, bit('gunhand', b, .4, 150, 9000, g=.45, a=.02, clean=1.2)), (.12, bit('clo5', a, .5, 150, 8000, g=.7, a=.05, clean=1))) for a, b in ((4, 6.5), (8.5, 12), (14, 20))], -28, ['clo5', 'gunhand'], -4)
-def gun_aim(): out('gun_aim', [bit('clo4', a, .34, 150, 8000, a=.06, clean=1) for a in (3, 8, 13, 18)], -32, ['clo4'], -8)
 
 
 # ---------- where bullets land ----------
@@ -274,7 +269,6 @@ def shots(name, near, tail, lu, body, low=1.0, g=.3, c=5):
     out(name, [whole(k, t, body, *T[i % len(T)], low, g) for i, (k, t) in enumerate(N)], lu, near + tail, kbps=88)
 
 
-def bolt(): out('bolt', [stack((0, bit('g_M_4', .78, .42, 90, 16000, 1.1, b=.1)), (.36, bit('g_M_6', .7, .42, 90, 16000, 1.1, b=.1))), stack((0, bit('g_M_3', .6, .42, 90, 16000, 1.1, b=.1)), (.36, bit('g_M_5', .76, .42, 90, 16000, 1.1, b=.1)))], -21, ['g_M_3', 'g_M_4', 'g_M_5', 'g_M_6'], -3)
 def reload(): out('reload', [stack((0, bit('g_M_4', .78, .5, 90, 16000, b=.1)), (.6, bit('g_M_1', a, 1.15, 90, 16000, b=.2)), (1.65, bit('gunhand', q, .4, 150, 12000, g=.5, a=.02, clean=1.2))) for a, q in ((3.2, 4), (5.8, 9))], -22, ['g_M_4', 'g_M_1', 'gunhand'], -3)
 def dry(): hand('dry', [('g_C_7', 0), ('g_M_10', 0), ('g_X_19', 0)], -24, .16)
 def gun_ready(): out('gun_ready', [stack((0, bit('g_M_4', .78, .5, 60, 12000, .72, b=.12)), (.42, bit('g_M_6', .7, .55, 60, 12000, .72, b=.2)))], -18, ['g_M_4', 'g_M_6'], -2)

@@ -541,5 +541,40 @@
   "licence": "CC0 1.0",
   "link": "https://freesound.org/s/734643/",
   "url": "https://cdn.freesound.org/previews/734/734643_13973196-hq.mp3"
+ },
+ "range_rifle": {
+  "title": "Rifle Shots",
+  "author": "bananplyte",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/452154/",
+  "url": "https://cdn.freesound.org/previews/452/452154_6175868-hq.mp3"
+ },
+ "woods": {
+  "title": "a loud gunshot in the woods",
+  "author": "florianreichelt",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/563015/",
+  "url": "https://cdn.freesound.org/previews/563/563015_6253486-hq.mp3"
+ },
+ "bolt_work": {
+  "title": "Mosin Nagant Bolt Action Cycle",
+  "author": "Zott820",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/370345/",
+  "url": "https://cdn.freesound.org/previews/370/370345_2558531-hq.mp3"
+ },
+ "gun_foley": {
+  "title": "Pistol foley sounds",
+  "author": "GluonFish",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/867734/",
+  "url": "https://cdn.freesound.org/previews/867/867734_8958583-hq.mp3"
+ },
+ "gun_moved": {
+  "title": "A pistol being moved around and handled w/ foley",
+  "author": "ser%C3%B8ut%C5%8Dnin--depriv%C9%99d",
+  "licence": "CC0 1.0",
+  "link": "https://freesound.org/s/725400/",
+  "url": "https://cdn.freesound.org/previews/725/725400_7157894-hq.mp3"
  }
 }
