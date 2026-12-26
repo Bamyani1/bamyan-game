@@ -226,22 +226,39 @@ export function fell(m: Run, by: P2) {
   bodies(m.g).by({ dir: V((p.x - by.x) / l, 0, (p.z - by.z) / l), zone: 'head', bone: 'Head', power: 1.1 }, () => P.knock(V(by.x, p.y, by.z), 1.2));
   if (P.limp) (P.limp as Down).waits = true;
 }
-/** On hands and knees from now on: slow, no fists, no jump. `at` is what he looks up to. */
+/** the moment of getting up from the belly at which a man is on his hands and knees, s */ const HALF = 0.9;
+/** Down on the ground from now on: he drags himself along, and on his hands and knees he rests. No fists, no jump. `at` is what he looks up to. */
 export class Low {
   at: THREE.Vector3 | null = null;
   /** his right hand goes there, 0..1 */ hand: { p: THREE.Vector3; w: number } | null = null;
   private on = true;
   private P: Hero;
+  /** on his hands and knees, and for how long he has not moved */ private up = false;
+  private rest = 1;
   constructor(private m: Run) {
     const P = (this.P = m.g.player as unknown as Hero);
     P.peaceful = true;
-    P.limit = 0.75;
+    P.limit = 0.55;
     P.crouching = true;
     P.pose = (r) => this.pose(r);
-    m.each(() => {
-      if (this.on) P.crouching = true;
-    }, true);
+    this.props(true, 0.12);
+    m.each((dt) => this.step(dt), true);
     m.after(() => this.end());
+  }
+  private step(dt: number) {
+    if (!this.on) return;
+    const P = this.P,
+      v = Math.hypot(P.velocity.x, P.velocity.z);
+    P.crouching = true;
+    this.rest = v > 0.08 ? 0 : this.rest + dt;
+    this.props(this.rest > 0.45, 0.45);
+  }
+  private props(up: boolean, fade: number) {
+    const r = this.P.rig;
+    if (!r || up === this.up) return;
+    this.up = up;
+    if (up) void r.play('getup_front', { from: HALF, speed: 0.0001, hold: true, fade });
+    else r.stop(undefined, fade);
   }
   private pose(r: Rig) {
     const P = this.P;
@@ -268,15 +285,24 @@ export class Low {
     q.n.set(0, -1, 0.1).normalize();
     q.grip = 0.35 * h.w;
   }
-  end() {
+  /** Up on his feet. */ end() {
     if (!this.on) return;
     this.on = false;
-    const P = this.P;
+    const P = this.P,
+      r = P.rig;
     P.peaceful = false;
-    P.limit = 1e9;
     P.pose = null;
     P.crouching = false;
-    if (P.rig) P.rig.palms[1].w = 0;
+    P.limit = 1e9;
+    if (!r) return;
+    r.palms[1].w = 0;
+    if (this.m.over) return r.stop(undefined, 0.2);
+    P.limit = 0.9;
+    void r.play('getup_front', { from: HALF, speed: 1.15, fade: 0.35, fadeOut: 0.35 });
+    let t = 0;
+    this.m.each((dt) => {
+      if (t < 1 && (t += dt) >= 1) P.limit = 1e9;
+    }, true);
   }
 }
 /** From lying to hands and knees: he begins to get up and stops half way. */
@@ -287,7 +313,7 @@ export async function rises(m: Run): Promise<Low> {
     await m.until(() => D.fall.ready || P.limp !== D);
     D.fall.rise();
     let t = 0;
-    await m.until((dt) => (t += dt) > HALF || P.limp !== D);
+    await m.until((dt) => (t += dt * 1.35) > HALF || P.limp !== D);
     if (P.limp === D) {
       const p = P.position.clone(),
         y = P.yaw;
@@ -295,11 +321,8 @@ export async function rises(m: Run): Promise<Low> {
       P.lies(p, y, true);
     }
   }
-  const low = new Low(m);
-  P.rig?.stop(undefined, 0.45);
-  return low;
+  return new Low(m);
 }
-/** seconds until a man who gets up is on his hands and knees */ const HALF = 0.75;
 /** What he sees after the blow: his eyes fall shut for a moment, then the edges stay dark and swim. */
 export class Daze {
   private e = document.createElement('div');

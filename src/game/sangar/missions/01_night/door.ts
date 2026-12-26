@@ -95,6 +95,12 @@ async function opens(m: Run, c: Cast) {
   });
   soon(m, 4.6, () => (en.look = qa.position));
   soon(m, 5, () => chat(m, TAKE.spelled));
+  /* nobody waits for the end of his sentence */ soon(m, 7.4, () => {
+    if (comes) return;
+    void go(m, a, [from(d, 2.3, 2), from(d, 2.9, 3)], 0.75);
+    void go(m, en, [from(d, 2, 1.2), from(d, 2.6, 2.1)], 0.7);
+    void go(m, b, [from(d, 1.7, 0.4), from(d, 2.2, 1.4)], 0.7);
+  });
   const run = () => {
     comes = true;
     const p = behind(m);
