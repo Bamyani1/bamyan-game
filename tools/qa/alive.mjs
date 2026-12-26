@@ -1,5 +1,5 @@
 // Is he alive? The hero in the real game, from near: face, body and hands as rows of pictures over time, with the clock moved by hand.
-// node tools/qa/alive.mjs [wait blink talk run hurt ... cost] --out dir [--url http://localhost:5199/] [--query '&quality=high'] [--size 960x540]
+// node tools/qa/alive.mjs [wait hide blink talk run hurt ... cost] --out dir [--url http://localhost:5199/] [--query '&quality=high'] [--size 960x540]
 //   Each scene gives one sheet for each of its views (face, body, hands, play) and whole-screen pictures at the moments it names.
 //   Only the frames that become pictures are drawn, so it works without a graphics chip: about a second for each picture.
 import fs from 'fs'; import path from 'path'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
@@ -20,6 +20,8 @@ function stage() {
   const S = {
     /** he stands and waits */
     wait: { secs: 14, every: 20, views: ['face', 'body'], shots: [6], set: () => { quiet(); street(...HERE); }, hands: () => {} },
+    /** he crouches with C and stays down */
+    hide: { secs: 14, every: 20, views: ['body'], shots: [6, 13], set: () => { quiet(); street(...HERE); }, hands: plan([[0.3, 'KeyC'], [0.4, '']]) },
     /** the same, eight pictures a second: how a blink and a glance look */
     blink: { secs: 4, every: 4, views: ['face'], set: () => { quiet(); street(...HERE); }, hands: () => {} },
     /** he speaks with a man, then listens */
