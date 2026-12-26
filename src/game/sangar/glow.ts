@@ -106,6 +106,11 @@ export class Glow {
         this.tri(a + 1, a + 4, a + 3);
       }
   }
+  /** How far his steps are heard: a hair line when he creeps, a clear line when he creeps fast, a broad band when he walks, broader still when he runs. */
+  steps(p: V3, r: number, t: Tone) {
+    const at = (a: number, b: number) => Math.max(0, Math.min(1, (r - a) / (b - a)));
+    this.ring(p.x, p.z, r, 0.16 + 0.34 * at(2.7, 3.2) + 0.6 * at(3.2, 6) + 0.7 * at(6, 21), t, 0.6 + 0.3 * at(2.7, 3.2) + 0.2 * at(3.2, 6), p.y);
+  }
   /** What lies in front of a lamp: a pool of light, soft all round. Without `lamp` a plain field, brightest along its edges. */
   field(x: number, z: number, yaw: number, half: number, r: number, t: Tone, k: number, lamp = false) {
     const A = 14,

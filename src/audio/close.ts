@@ -26,7 +26,7 @@ const OPEN = 20000;
 /** Said twice within this many seconds, it was one: gun, steps and body may each report the same thing. */
 const ONCE: Record<string, number> = { own_ak: 0.04, own_ak_rattle: 0.16, own_hit: 0.03, own_hit_last: 0.05 };
 
-/** Test fight: what he does himself. It does not come from a place in the world but from him, so it stays the same wherever the camera is, and the street, the room or the valley answers it. */
+/** What he does himself. It does not come from a place in the world but from him, so it stays the same wherever the camera is, and the street, the room or the valley answers it. */
 export class Close {
   private voices: Voice[] = [];
   private takes = new Map<string, number[]>();
@@ -54,7 +54,7 @@ export class Close {
     }
   }
   has(name: string) {
-    return name.startsWith('own_') || name.startsWith('radio_');
+    return name.startsWith('own_') || name === 'radio_on' || name === 'radio_off';
   }
   get busy() {
     const now = this.m.ctx.currentTime;
