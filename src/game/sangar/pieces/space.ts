@@ -5,6 +5,7 @@ export interface Cover {
   at: P;
   yaw: number;
   /** half of its length along x, of its height and of its depth, before it is turned, m */ half: [number, number, number];
+  /** m above the ground, for a roof */ up?: number;
 }
 /** Hangs on its mast at `at`; `y` above the ground, m. */
 export interface Lamp {
@@ -14,9 +15,10 @@ export interface Lamp {
 export interface Comer {
   /** here his own head takes over */ at: P;
   /** he sets out here, out of sight, and runs along these points */ from: P[];
+  /** a key of ARMY in actors/people.ts */ rank?: 'recruit' | 'raider' | 'soldier' | 'sergeant';
 }
 export interface Wave {
-  id: 'west' | 'north' | 'east' | 'south' | 'ring' | 'more';
+  /** a word of its own in each fight */ id: string;
   /** s after the wave has begun until the first is at his place; the others follow `GAP` apart */ t: number;
   /** begins when so many of the last ones are left */ when?: number;
   /** or so many s after the last one began */ most?: number;
@@ -34,16 +36,17 @@ export interface Rules {
   most?: number;
 }
 export interface Space {
-  id: 'old' | 'new';
+  id: string;
   start: { at: P; yaw: number };
   /** the crate with the guns, and how it is turned */ crate: { at: P; yaw: number };
   /** where he stands when the fight begins, for the simulation */ stand: P;
   cover: Cover[];
+  /** what others set down there and one can hide behind: only the simulation has to be told */ there?: Cover[];
   lamps: Lamp[];
   rules: Rules;
   waves: Wave[];
   /** a call for a quiet moment after so many s, and its words */ tip?: { t: number; say: string };
-  /** men call out, his friend warns him */ words: boolean;
+  /** men call out, his friend warns him */ words?: boolean;
 }
 export const GAP = 0.7,
   /** the fight ends at the latest after so many s */ LIMIT = 100,

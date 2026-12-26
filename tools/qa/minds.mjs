@@ -2,6 +2,8 @@
 //   node tools/qa/minds.mjs [100]            so many fights of each kind, side by side on all processors
 //     --play still,run,cover,hide,slip  --place post,bazaar,village (hide and slip: always corner)  --men 6  --friends 0  --tries 0  --level normal (easy, hard)  --secs 90  --calm (they do not know yet that he is there)
 //     --log <seed>            one fight, line by line: who calls what and when (with one --play and one --place)
+//   node tools/qa/minds.mjs --space <file> [--name POST] [100]    the fights of a mission, wave after wave, as its *.space.ts has them: against somebody careful, one who runs at them and one who stays and shoots
+//     --how cover,charge,stand  --kind HOT,KIND (from pieces/aim.ts; else the rules of the file)  --cloth 1 (bandages he has; else wounds close by themselves)  --walls post  --there (the men stand at their places at once)  --bare (without what others set down there)  --log <seed>
 //   node tools/qa/minds.mjs --take x,z <name>    takes a new piece of the town out of the running game (BLIND=1)
 // It ends with an error when somebody gets stuck, too many aim at once, hits follow each other without a pause, or a fight is over too soon.
 import { fork } from 'child_process'; import { availableParallelism } from 'os'; import fs from 'fs'; import path from 'path'; import { gzipSync } from 'zlib'; import { createServer } from 'vite';
@@ -23,7 +25,43 @@ async function take(at, name) {
   } finally { await b.close(); await srv.close(); }
 }
 
-if (process.send) process.on('message', async (jobs) => { await work(jobs); process.exit(0); });
+/** Fights of a *.space.ts: only this part knows of them, tools/qa/minds/trial.ts plays them. */
+async function trials({ file, jobs }) {
+  const srv = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
+  try {
+    const { Place } = await srv.ssrLoadModule('/tools/qa/minds/place.ts'), { trial, furnish } = await srv.ssrLoadModule('/tools/qa/minds/trial.ts'), all = await srv.ssrLoadModule('/' + file), kinds = await srv.ssrLoadModule('/src/game/sangar/pieces/aim.ts'), places = {};
+    for (const { name, walls, kind, bare, ...j } of jobs) {
+      const space = bare ? { ...all[name], there: [] } : all[name], place = (places[name] ??= furnish(await new Place(walls, DIR, true).build(), space));
+      const r = { ...trial(place, space, { ...j, rules: kind && kinds[kind] }), name };
+      if (process.send) process.send(r); else console.log(r.events, '\n', { ...r, events: undefined, dist: r.dist.length });
+    }
+  } finally { await srv.close(); }
+}
+const fan = async (jobs, pack) => { const cores = Math.min(jobs.length, availableParallelism()), all = []; await Promise.all(Array.from({ length: cores }, (_, c) => new Promise((ok, no) => { const k = fork(import.meta.filename, { stdio: 'inherit' }); k.on('message', (r) => all.push(r)); k.on('exit', (e) => (e ? no(new Error('a worker stopped')) : ok())); k.send(pack(jobs.filter((_, i) => i % cores === c))); }))); return all; };
+async function spaces() {
+  const file = path.relative(ROOT, path.resolve(opt('space'))), text = fs.readFileSync(path.join(ROOT, file), 'utf8'), names = opt('name')?.split(',') ?? [...text.matchAll(/^(?:\/\*\*.*?\*\/ )?export const ([A-Z_]+) =/gm)].map((m) => m[1]);
+  const n = +(av.find((a, i) => /^\d+$/.test(a) && !av[i - 1]?.startsWith('--')) ?? 100), hows = opt('how', 'cover,charge,stand').split(','), kinds = opt('kind', '').split(','), walls = opt('walls', path.basename(file).split('.')[0]), cloth = has('cloth') ? +opt('cloth') : null, more = { walls, cloth, tries: +opt('tries', 0), level: opt('level', 'normal'), there: has('there'), bare: has('bare') };
+  if (!fs.existsSync(`${DIR}/${walls}.json.gz`)) { console.log(`no walls: BLIND=1 node tools/qa/minds.mjs --take <x,z> ${walls}`); process.exit(1); }
+  if (has('log')) return trials({ file, jobs: [{ name: names[0], how: hows[0], kind: kinds[0], seed: +opt('log'), log: true, ...more }] });
+  const jobs = names.flatMap((name) => hows.flatMap((how) => kinds.flatMap((kind) => Array.from({ length: n }, (_, i) => ({ name, how, kind, seed: i + 1, ...more }))))), t0 = Date.now(), all = [];
+  for (const kind of kinds) for (const r of await fan(jobs.filter((j) => j.kind === kind), (jobs) => ({ file, jobs }))) all.push({ ...r, kind });
+  const mid = (l, q = 0.5) => { l = [...l].sort((a, b) => a - b); return l[Math.min(l.length - 1, Math.floor(l.length * q))] ?? 0; }; let bad = 0;
+  for (const name of names) for (const how of hows) for (const kind of kinds) {
+    const l = all.filter((r) => r.name === name && r.how === how && r.kind === kind), won = l.filter((r) => r.won !== null), late = l.filter((r) => r.won === null && r.dead === null), pc = Math.round((100 * won.length) / l.length), secs = mid(won.map((r) => r.won)), dist = mid(l.flatMap((r) => r.dist)), opp = (100 * l.reduce((s, r) => s + r.opposite, 0)) / l.length, stuck = l.filter((r) => r.stuck.length);
+    const [lo, hi] = how !== 'cover' ? [0, 12] : kind === 'HOT' ? [45, 70] : [85, 98], line = (ok, t) => { if (!ok) bad++; console.log(`  ${ok ? 'PASS' : 'FAIL'} ${t}`); }, seeds = (q) => q.slice(0, 6).map((r) => r.seed).join(', ');
+    console.log(`\n${name} ${how}${kind ? ' ' + kind : ''}: ${l.length} fights`);
+    line(pc >= lo && pc <= hi, `won ${pc} of 100 (${lo} to ${hi}); lost after ${mid(l.filter((r) => r.dead).map((r) => r.dead))} s, health left ${mid(won.map((r) => r.health))}, bandaged or hit ${(l.reduce((s, r) => s + r.hits, 0) / l.length).toFixed(1)} times`);
+    if (how === 'cover') { line(secs >= 60 && secs <= 120, `a won fight ${secs} s (60 to 120), nine of ten under ${mid(won.map((r) => r.won), 0.9)}`); line(dist >= 15 && dist <= 30, `shot at from ${dist.toFixed(0)} m (15 to 30)`); line(opp < 5, `men on opposite sides ${opp.toFixed(1)} % of the time (under 5)`); }
+    line(!late.length, `without an end ${late.length}${late.length ? `: seeds ${seeds(late)}, ${late.slice(0, 3).map((r) => r.left.join(' + ')).join(' | ')}` : ''}`);
+    line(!stuck.length, `stuck ${stuck.length}${stuck.length ? `: seeds ${seeds(stuck)}, ${stuck.slice(0, 3).map((r) => r.stuck[0]).join(' | ')}` : ''}`);
+    const aimed = Math.max(...l.map((r) => r.most)); line(aimed <= 2, `at most ${aimed} aimed at him at once`);
+    const near = l.filter((r) => r.reached !== null); if (how !== 'charge') console.log(`       somebody within 10 m of him in ${near.length}, first after ${mid(near.map((r) => r.reached))} s`);
+  }
+  console.log(`\n${((Date.now() - t0) / 1000).toFixed(0)} s. ${bad ? bad + ' FAILED' : 'ALL PASS'}`); process.exit(bad ? 1 : 0);
+}
+
+if (process.send) process.on('message', async (jobs) => { await (jobs.file ? trials(jobs) : work(jobs)); process.exit(0); });
+else if (has('space')) await spaces();
 else if (has('take')) { await take(opt('take'), av.at(-1)); process.exit(0); }
 else {
   const n = +(av.find((a, i) => /^\d+$/.test(a) && !av[i - 1]?.startsWith('--')) ?? 100), plays = opt('play', 'still,run,cover,hide,slip').split(','), places = opt('place', 'post,bazaar,village').split(','), more = { men: +opt('men', 6), friends: +opt('friends', 0), tries: +opt('tries', 0), level: opt('level', 'normal'), secs: +opt('secs', 90), calm: has('calm') };
