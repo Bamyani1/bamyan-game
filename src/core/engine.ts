@@ -165,14 +165,14 @@ uniform sampler2D dfgLUT;
     #elif defined(TEST_LONG)
     getPointLightInfo( pointLight, geometryPosition, directLight );
     #else
-    gLamp( pointLight, geometryPosition, directLight );
+    lampInfo( pointLight, geometryPosition, directLight );
     #endif
     `,
   );
   cut(
     'lights_pars_begin',
     'void getPointLightInfo(',
-    `void gLamp(const in PointLight l, const in vec3 at, out IncidentLight light) { vec3 v = l.position - at; float d = dot(v, v), q = l.distance > 0.0 ? d / (l.distance * l.distance) : 0.0, w = saturate(1.0 - q * q); light.direction = v * inversesqrt(d); light.color = l.color * (w * w / max(pow(d, 0.5 * l.decay), 0.01)); light.visible = true; }
+    `void lampInfo(const in PointLight l, const in vec3 at, out IncidentLight light) { vec3 v = l.position - at; float d = dot(v, v), q = l.distance > 0.0 ? d / (l.distance * l.distance) : 0.0, w = saturate(1.0 - q * q); light.direction = v * inversesqrt(d); light.color = l.color * (w * w / max(pow(d, 0.5 * l.decay), 0.01)); light.visible = true; }
   void getPointLightInfo(`,
   );
   C.lights_fragment_begin += /* glsl */ `
