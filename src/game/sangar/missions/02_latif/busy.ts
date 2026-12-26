@@ -12,7 +12,7 @@ interface Grip {
   grip: number;
 }
 /** He looks past his own shoulder at somebody he stands before: the view turns a little to the side that is free, unless he moves the mouse. */
-export function past(m: Run, to: V3) {
+export function past(m: Run, to: V3, far = 0.95) {
   const g = m.g,
     P = g.player,
     way = Math.atan2(to.x - P.position.x, to.z - P.position.z),
@@ -29,7 +29,7 @@ export function past(m: Run, to: V3) {
         );
       return (g.physics.raycast(head, d, 3.4)?.dist ?? 3.4) - (near ? 2 : 0);
     },
-    turn = room(way + 0.95) + 0.5 >= room(way - 0.95) ? 0.95 : -0.95;
+    turn = room(way + far) + 0.5 >= room(way - far) ? far : -far;
   let t = 0;
   m.each((dt) => {
     if (t > 2.2) return;

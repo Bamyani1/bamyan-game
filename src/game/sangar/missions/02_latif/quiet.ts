@@ -30,7 +30,7 @@ const FROM: [number, number][] = [
 ];
 /** Where Kaka gets his rifle, and where Sohrab stands by himself after the list. */
 const OPEN = { x: 249.4, z: -237 },
-  ASIDE = { x: 254.6, z: -236.2 };
+  ASIDE = { x: 256, z: -233.6 };
 /** A place out of his sight, not next to him. */
 function unseen(m: Run, not?: V3) {
   const g = m.g,
@@ -122,6 +122,7 @@ export const quiet: Step = {
       }
     });
     r.look = at();
+    past(m, phone, 0.5);
     await m.until((dt) => (t += dt) > 5 && flat(k.position, phone) < 0.8);
     k.faceTo(table.position);
     k.look = eyes(P);
