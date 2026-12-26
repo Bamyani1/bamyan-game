@@ -67,6 +67,7 @@ export class Sling {
   private tmp = new THREE.Object3D();
   private sway = V();
   private was = V();
+  private mid = V();
   constructor(
     private m: Model,
     id: string,
@@ -253,6 +254,7 @@ export class Sling {
       this.was.copy(_a);
       this.sway.multiplyScalar(Math.exp(-dt * 7)).sub(_b.multiplyScalar(0.7)).clampLength(0, 0.07);
     }
+    r.local('Spine', this.mid);
     /* what the bones say about its two ends, against where the gun is */
     const dA = V(),
       dB = V();
@@ -267,6 +269,9 @@ export class Sling {
       for (const e of [0, 1]) {
         _c.copy(A).addScaledVector(way, s).addScaledVector(flat, e ? 1 : -1).addScaledVector(this.sway, low);
         _c.y -= sag * low;
+        /* it lies on his belly, not in it */
+        const x = (_c.x - this.mid.x) / 0.2;
+        if (k < 1 && Math.abs(x) < 1 && _c.y > this.mid.y - 0.3 && _c.z > this.mid.z - 0.05) _c.z = Math.max(_c.z, this.mid.z + 0.165 * Math.sqrt(1 - x * x));
         if (k > 0) {
           const q = this.knots[i];
           this.moved(q.w, e ? q.r : q.l, _d)

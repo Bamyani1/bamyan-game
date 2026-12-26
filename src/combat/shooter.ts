@@ -553,7 +553,7 @@ export class Shooter implements Cross {
   }
   /** The other guns hang on his back, and each on its sling. */
   posed(r: Rig, dt = 0) {
-    if (this.busy && this.P.vehicle) {
+    if (this.busy && this.P.vehicle && this.P.vehicle.kind !== 'motorbike') {
       for (const w of this.own) {
         w.held.o.visible = false;
         if (w.sling) w.sling.band.visible = false;
