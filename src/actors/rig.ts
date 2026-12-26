@@ -2194,6 +2194,11 @@ export interface Palm {
   /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3;
 }
 const REST = [new THREE.Vector3(0.62, -0.25, -0.74), new THREE.Vector3(-0.62, -0.25, -0.74), new THREE.Vector3(0.4, -0.75, -0.5)];
+/** The elbow is a hinge about this axis of the upper arm. */
+const HINGE = new THREE.Vector3(0, 0, -1),
+  /** how much of the turn of a hand lies in the forearm; how far a hand turns outwards, radians */ WRING = 0.5,
+  /** and how much the upper arm rolls: all of it would pull the sleeve out of the armhole */ ROLL = 0.4,
+  TURN = 1.9;
 const palm = (): Palm => ({ p: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1), n: new THREE.Vector3(0, -1, 0), w: 0, dir: 0, grip: 0, miss: 0, held: 0 });
 interface HandFrame {
   h: number;
@@ -3912,6 +3917,7 @@ export class Rig {
             .lerp(o.elbow, o.w)
         : null,
     );
+    this.wring(i, F.h, o.w);
     this.refk(F.h, -1);
     o.miss = tC
       .copy(F.palm)
@@ -3919,6 +3925,38 @@ export class Rig {
       .applyQuaternion(tR.fromArray(mq, F.h * 4))
       .add(tN.fromArray(mp, F.h * 3))
       .distanceTo(o.p); /* the elbow has used tC */
+  }
+  /** The hand has its turn; here the arm above it gets its share. The upper arm rolls until its hinge fits the bend of the elbow, the forearm takes most of the
+   *  turn of the hand, the wrist the rest: without this the whole turn sat in the wrist and wrung the sleeve like a cloth, and it changed with the step below it. */
+  private wring(i: number, h: number, w: number) {
+    const { mp, mq, lq } = this,
+      B = this.def.bones,
+      a = this.key[i ? 'R_UpperArm' : 'L_UpperArm'],
+      f = this.key[i ? 'R_Forearm' : 'L_Forearm'],
+      U = sA.fromArray(mp, f * 3).sub(sB.fromArray(mp, a * 3)).normalize(),
+      V = sB.fromArray(mp, h * 3).sub(sC.fromArray(mp, f * 3)).normalize(),
+      H = sC.copy(U).cross(V),
+      bent = H.length(),
+      A = qa.fromArray(mq, a * 4);
+    if (bent > 0.15) {
+      const now = sD.copy(HINGE).applyQuaternion(A);
+      now.addScaledVector(U, -now.dot(U)).normalize();
+      H.divideScalar(bent);
+      const r = Math.atan2(sP.copy(now).cross(H).dot(U), now.dot(H));
+      A.premultiply(qb.setFromAxisAngle(U, Math.max(-1.2, Math.min(1.2, r)) * smooth((bent - 0.15) / 0.55) * ROLL * w)).normalize();
+      A.toArray(mq, a * 4);
+      qb.fromArray(mq, B[a].parent * 4).invert().multiply(A).toArray(lq, a * 4);
+    }
+    const F = qb.copy(A).multiply(B[f].quat);
+    F.premultiply(qc.setFromUnitVectors(sD.copy(B[h].pos).normalize().applyQuaternion(F), V));
+    const d = qc.copy(F).multiply(B[h].quat).invert().premultiply(tR.fromArray(mq, h * 4)),
+      side = i ? 1 : -1;
+    let t = 2 * Math.atan2(d.x * V.x + d.y * V.y + d.z * V.z, d.w) * side;
+    t -= 2 * Math.PI * Math.floor((t + TURN) / (2 * Math.PI));
+    F.premultiply(d.setFromAxisAngle(V, t * side * WRING)).normalize();
+    d.fromArray(mq, f * 4).slerp(F, w).toArray(mq, f * 4);
+    F.copy(A).invert().multiply(d).toArray(lq, f * 4);
+    d.invert().multiply(tR).toArray(lq, h * 4);
   }
   /** Hands at rest, given up at once for anything else that needs them. */
   private rests(dt: number, v: number) {

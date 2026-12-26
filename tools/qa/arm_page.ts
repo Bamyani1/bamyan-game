@@ -45,6 +45,7 @@ Object.assign(window, {
     return pics;
   },
   __meshes: () => rig.full.map((m) => [m.name, (m.material as THREE.Material).name, m.geometry.index!.count / 3]),
+  __rig: () => rig,
   __time: (id: GunId) => GUNS[id].load.empty,
   /** How far each palm stays from its place, metres. */ __miss: () => rig.palms.map((p) => p.miss),
 });
