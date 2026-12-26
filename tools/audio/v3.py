@@ -227,11 +227,6 @@ def school_bell():
     x = band(rd('bell'), 300, 8000); a = events(x, 1, .3, 4.0, .4)[0][0]; pack('school_bell', [fade(x[n(a):n(a + 4)], .005, 1.2)], -26); USED['school_bell'] = ['bell']
 
 
-def door_creak():
-    out = []
-    for key in ('door1', 'door2'):
-        x = gate(band(rd(key), 90, 7000), 1.2); a = events(x, 1, .15, 3.0, .9, .1)[0][0]; out.append(fade(x[n(a):n(min(a + 3.2, len(x) / SR))], .01, .2))
-    pack('door_creak', out, -27); USED['door_creak'] = ['door1', 'door2']
 
 
 def kids():
@@ -290,7 +285,7 @@ def src_life(key, a, b):
     return np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
 
 
-ALL = [hammer, bazaar, coals, step_mud, step_carpet, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, swifts, hoopoe, owl, turkey, hens, cow, horse, cat, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
+ALL = [hammer, bazaar, coals, step_mud, step_carpet, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, swifts, hoopoe, owl, turkey, hens, cow, horse, cat, frog, thunder, school_bell, kids, wind_holes, river_fast]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()

@@ -248,6 +248,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/door_creak.m4a",
+  "title": "Creaking wooden door 01",
+  "author": "xkeril",
+  "link": "https://freesound.org/s/613945/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/door_open.m4a",
   "title": "Various Vehicle Door Sounds",
   "author": "Robo9418",
@@ -1064,6 +1072,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/sherd.m4a",
+  "title": "25-01-10 Sweeping up shards",
+  "author": "phonoflora",
+  "link": "https://freesound.org/s/784824/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/shift.m4a",
   "title": "S07-08 Car gear shift lever.wav",
   "author": "craigsmith",
@@ -1076,6 +1092,38 @@
   "title": "Camera Shutter Fire: 1970's SLR",
   "author": "animationIsaac",
   "link": "https://freesound.org/s/234116/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shutter_roll.m4a",
+  "title": "G31-40-Rumbling Door",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_31_Doors",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shutter_roll.m4a",
+  "title": "Rolling shutter",
+  "author": "Areti18",
+  "link": "https://freesound.org/s/394947/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shutter_roll.m4a",
+  "title": "Rolling shutters down",
+  "author": "Areti18",
+  "link": "https://freesound.org/s/394951/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shutter_roll.m4a",
+  "title": "Van/shop Shutter.wav",
+  "author": "darranambler",
+  "link": "https://freesound.org/s/350641/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },

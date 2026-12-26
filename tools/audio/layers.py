@@ -203,7 +203,6 @@ def cloth_big(): out('cloth_big', [bit(k, t, .8, 150, 13000, a=.08, b=.5, clean=
 def gear(): out('gear', [bit('leath', t, .32, 250, 13000, a=.01, b=.2, clean=1.1) for t, _ in spots('leath', 1, 41, 8, .5, 300, 9000, .25)], -31, ['leath'], -8)
 def sack(): out('sack', [stack((0, bit('canvas', t, .5, 60, 11000, a=.004, clean=1)), (0, bit('softpunch', P[0], .25, 45, 600, .8, .6, a=.003))) for (t, _), P in zip(spots('canvas', 1, 40, 5, .8, 100, 8000, .4), spots('softpunch', .3, 11, 5, .4, 60, 3000))], -22, ['canvas', 'softpunch'])
 def pickup(): out('pickup', [stack((0, bit('canvas', t, .3, 250, 12000, a=.02, g=.8, clean=1)), (.06, bit('gunhand', q[0], .16, 400, 9000, 1.1, .35, a=.003, clean=1.2))) for (t, _), q in zip(spots('canvas', 1, 40, 5, .6, 300, 9000, .3), spots('gunhand', 1, 25, 5, .4, 400, 9000))], -26, ['canvas', 'gunhand'], -4)
-def sherd(): out('sherd', [bit('pott', t, .7, 500, 16000, a=.001, clean=1) for t, _ in spots('pott', .1, 17, 4, .7, 600, 12000, .3)], -24, ['pott'], -4)
 
 
 # ---------- fists: the blow is a deep thud, skin and cloth at once ----------
@@ -236,7 +235,6 @@ def at(name, lu, parts, ceil=-2, kbps=None, lo=60, hi=15000, a=.003):
 
 
 HOOD = [5.18, 7.62, 8.02, 9.65, 12.25]
-def shutter_roll(): at('shutter_roll', -24, [('roll2', t, 2.9) for t in (5.2, 17.0, 29.05)], -3, a=.03)
 def horn(name, key, a, d, lu, lo, hi, rate=1.0): out(name, [bit(key, a, d, lo, hi, rate, a=.012, b=.05, lead=0)], lu, [key])
 def horn_moto(): horn('horn_moto', 'hornc', 5.12, .47, -18.4, 250, 10000, 1.12)
 
