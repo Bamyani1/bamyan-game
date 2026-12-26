@@ -1,138 +1,226 @@
 import * as THREE from 'three';
-import type { Palm, Rig } from '../../../../actors/rig';
+import type { Rig } from '../../../../actors/rig';
 import type { Run } from '../../../run';
 import { gunModel } from '../../../../combat/models';
-import { clamp, ease } from '../../../life/hands';
+import { clamp, ease, Hands } from '../../../life/hands';
 import { canvasTex, mesh, once, std } from '../../../life/things';
 import { V } from '../../noise';
-/** Kaka stands and takes his father's rifle from under his coat, folds the cloth off it and holds it out. */
-/** an old shawl, dark, with two pale stripes along each edge */ const rag = once(() =>
-  std(0xffffff, 1, {
-    side: THREE.DoubleSide,
-    map: canvasTex(128, 256, (x) => {
-      x.fillStyle = '#37393d';
-      x.fillRect(0, 0, 128, 256);
-      for (let i = 0; i < 256; i += 2) {
-        x.fillStyle = i % 4 ? 'rgba(255,245,225,0.05)' : 'rgba(0,0,0,0.12)';
-        x.fillRect(0, i, 128, 1);
+import { KAKA_AT } from './place';
+import { by } from './street_beam';
+/** Under a loose board of the tea house's floor: the rifle of Kaka's father, and a small box with room for four bullets. Three are in it. */
+const /** he kneels so far from the hole, before the edge of the porch */ ARM = 0.66,
+  HOLE = { l: -2.98, f: 1.3 },
+  LONG = 1.36,
+  WIDE = 0.25;
+/** There he kneels, and which way he looks. */
+export const DIG = { ...by(HOLE.l + ARM, HOLE.f), yaw: KAKA_AT.yaw - Math.PI / 2 };
+
+const boards = once(() =>
+  std(0xffffff, 0.95, {
+    map: canvasTex(512, 96, (x) => {
+      x.fillStyle = '#6d5038';
+      x.fillRect(0, 0, 512, 96);
+      for (let i = 0; i < 260; i++) {
+        const y = (i * 37) % 96;
+        x.fillStyle = i % 3 ? 'rgba(30,18,8,0.16)' : 'rgba(190,150,105,0.1)';
+        x.fillRect((i * 91) % 512, y, 60 + ((i * 53) % 190), 1 + (i % 2));
       }
-      x.fillStyle = '#9c8b6c';
-      for (const [at, w] of [
-        [8, 5],
-        [18, 2],
-      ])
-        for (const q of [at, 128 - at - w]) x.fillRect(q, 0, w, 256);
-      for (const q of [10, 20, 234, 244]) x.fillRect(0, q, 128, 3);
+      x.fillStyle = 'rgba(12,8,4,0.9)';
+      for (const q of [14, 498]) for (const y of [24, 72]) x.fillRect(q - 3, y - 3, 6, 6);
     }),
   }),
 );
-const NU = 12,
-  NV = 16,
-  p0 = V(0, 0, 0),
+/** The dark between the joists: a wall of earth on the far side, nothing below. */
+const dark = once(
+  () =>
+    new THREE.MeshBasicMaterial({
+      map: canvasTex(256, 64, (x) => {
+        const g = x.createLinearGradient(0, 0, 0, 64);
+        g.addColorStop(0, '#020101');
+        g.addColorStop(0.7, '#090503');
+        g.addColorStop(1, '#1d120a');
+        x.fillStyle = g;
+        x.fillRect(0, 0, 256, 64);
+      }),
+    }),
+);
+/** The box: tin, with faded green felt, and four beds pressed into it by the same bullets for forty years. */
+const W = 0.176,
+  D = 0.112,
+  H = 0.03,
+  /** from one bed to the next */ STEP = 0.038,
+  bed = (i: number) => (i - 1.5) * STEP;
+const tin = once(() => std(0x4a4f46, 0.5, { metalness: 0.6 })),
+  brass = once(() => std(0xc99a45, 0.32, { metalness: 0.75, emissive: 0x3a2508 })),
+  copper = once(() => std(0xb06a3c, 0.35, { metalness: 0.7, emissive: 0x2a1206 })),
+  felt = once(() =>
+    std(0xffffff, 1, {
+      map: canvasTex(704, 448, (x) => {
+        x.fillStyle = '#4d6350';
+        x.fillRect(0, 0, 704, 448);
+        for (let i = 0; i < 5000; i++) {
+          x.fillStyle = i % 2 ? 'rgba(255,255,230,0.05)' : 'rgba(0,0,0,0.08)';
+          x.fillRect((i * 97) % 704, (i * 61) % 448, 3, 2);
+        }
+        for (let i = 0; i < 4; i++) {
+          const at = 352 + (bed(i) / W) * 704,
+            line = (w: number) => {
+              x.beginPath();
+              x.roundRect(at - w, 58, 2 * w, 230, 6);
+              x.roundRect(at - w * 0.62, 270, w * 1.24, 122, w * 0.6);
+            };
+          line(33);
+          x.fillStyle = '#26352a';
+          x.fill();
+          line(26);
+          x.fillStyle = '#141d16';
+          x.fill();
+        }
+      }),
+    }),
+  );
+const round = once(() => {
+  const line = (q: number[][]) =>
+    new THREE.LatheGeometry(
+      q.map(([r, y]) => new THREE.Vector2(r, y)),
+      16,
+    ).translate(0, -0.039, 0);
+  return {
+    geo: line([
+      [0, 0],
+      [0.0067, 0],
+      [0.0067, 0.0016],
+      [0.0056, 0.0022],
+      [0.0058, 0.004],
+      [0.0051, 0.044],
+      [0.0043, 0.048],
+      [0.0043, 0.056],
+    ]),
+    tip: line([
+      [0.004, 0.055],
+      [0.004, 0.063],
+      [0.0032, 0.07],
+      [0.0018, 0.076],
+      [0, 0.078],
+    ]),
+  };
+});
+class Box {
+  o = new THREE.Group();
+  private lid = new THREE.Group();
+  constructor() {
+    const part = (w: number, h: number, d: number, x: number, y: number, z: number, m = tin()) => {
+        const q = mesh(new THREE.BoxGeometry(w, h, d), m);
+        q.position.set(x, y, z);
+        return q;
+      },
+      bottom = mesh(new THREE.PlaneGeometry(W - 0.006, D - 0.006).rotateX(-Math.PI / 2), felt());
+    bottom.position.y = H * 0.55;
+    this.o.add(part(W, 0.003, D, 0, 0.0015, 0), bottom);
+    for (const s of [-1, 1]) this.o.add(part(0.003, H, D, (s * W) / 2, H / 2, 0), part(W, H, 0.003, 0, H / 2, (s * D) / 2));
+    for (let i = 0; i < 3; i++) {
+      const b = new THREE.Group(),
+        { geo, tip } = round();
+      b.add(mesh(geo, brass()), mesh(tip, copper()));
+      /* the points away from him: the same way as in the felt */ b.rotation.x = Math.PI / 2;
+      b.position.set(bed(i), H * 0.55 + 0.004, 0.001);
+      this.o.add(b);
+    }
+    this.lid.position.set(0, H, -D / 2);
+    this.lid.add(part(W + 0.004, 0.003, D + 0.004, 0, 0.0015, D / 2), part(W + 0.004, 0.009, 0.002, 0, -0.003, D + 0.002));
+    this.o.add(this.lid);
+  }
+  /** Its hinge is on Kaka's side: whoever stands before him sees into it. */
+  set open(v: number) {
+    this.lid.rotation.x = -1.95 * v;
+  }
+}
+
+const p0 = V(0, 0, 0),
   p1 = V(0, 0, 0),
   p2 = V(0, 0, 0),
   dir = V(0, 0, 0),
-  flat = V(0, 0, 0),
   side = V(0, 0, 0),
   up = V(0, 0, 0),
-  Y = V(0, 1, 0),
   M4 = new THREE.Matrix4(),
-  qa = new THREE.Quaternion(),
-  qb = new THREE.Quaternion();
-/** The cloth round the rifle: wound about it, open over his hands, on the ground. All in the space of his body. */
-class Cloth {
-  o: THREE.Mesh;
-  private g = new THREE.PlaneGeometry(1, 1, NU, NV);
-  constructor() {
-    this.o = mesh(this.g, rag());
-    this.o.frustumCulled = false;
-  }
-  /** `open` 0..1 from the muzzle to the butt, `fall` 0..1 from his hands to the ground. */
-  shape(gun: THREE.Object3D, open: number, fall: number) {
-    const p = this.g.attributes.position;
-    dir.set(0, 0, 1).applyQuaternion(gun.quaternion);
-    flat.set(-dir.z, 0, dir.x).normalize();
-    for (let j = 0, n = 0; j <= NV; j++)
-      for (let i = 0; i <= NU; i++, n++) {
-        const u = (i / NU) * 2 - 1,
-          v = j / NV,
-          z = -0.42 + v * 1.3,
-          /* the butt hangs lower than the barrel */ thick = 1 - clamp((z + 0.35) / 0.5),
-          mid = 0.05 - 0.11 * thick,
-          half = 0.064 + 0.044 * thick,
-          fold = Math.sin(v * 23 + u * 5) * 0.5 + Math.sin(v * 9 - u * 11) * 0.5,
-          a = u * Math.PI * 1.12,
-          tight = 1 + 0.1 * fold;
-        p0.set(Math.sin(a) * 0.042 * tight, mid - Math.cos(a) * half * tight, z)
-          .applyQuaternion(gun.quaternion)
-          .add(gun.position);
-        const s = Math.abs(u) * 0.3,
-          out = Math.min(s, 0.08) + fold * 0.012,
-          k = ease(open * 1.7 - (1 - v) * 0.7);
-        p1.set(0, mid - half, z)
-          .applyQuaternion(gun.quaternion)
-          .add(gun.position)
-          .addScaledVector(flat, Math.sign(u) * out);
-        p1.y -= Math.max(0, s - 0.08) + 0.02 * Math.abs(fold);
-        p0.lerp(p1, k);
-        /* dropped, not spread out */ p1.set(
-          -0.14 + (v - 0.5) * 0.55 + u * 0.09 + Math.sin(v * 15 + u * 2) * 0.035,
-          0.014 + 0.085 * (1 - 0.7 * u * u) * (0.5 + 0.5 * Math.sin(v * 21 + u * 4)) * (1 - 0.6 * Math.abs(v * 2 - 1)) + 0.012 * Math.abs(fold),
-          0.42 + u * 0.15 + Math.sin(v * 11) * 0.05,
-        );
-        p0.lerp(p1, ease(fall * 1.5 - Math.abs(u) * 0.3 - v * 0.2));
-        p.setXYZ(n, p0.x, p0.y, p0.z);
-      }
-    p.needsUpdate = true;
-    this.g.computeVertexNormals();
-  }
-}
-/** The rifle lies this way: `d` along the barrel, `at` the point of it that his right hand holds, `HELD` metres before the grip. */
-const HELD = 0.42;
-function lay(o: THREE.Object3D, at: THREE.Vector3, q: THREE.Quaternion) {
-  o.quaternion.copy(q);
-  o.position.copy(at).addScaledVector(dir.set(0, 0, 1).applyQuaternion(q), -HELD);
-}
-const turn = (x: number, y: number, z: number, out: THREE.Quaternion) => {
-  dir.set(x, y, z).normalize();
-  side.crossVectors(Y, dir).normalize();
-  up.crossVectors(dir, side);
-  return out.setFromRotationMatrix(M4.makeBasis(side, up, dir));
-};
-/** Upright behind his right side, the muzzle down, and level before his belt. */
-const COAT = turn(-0.06, -0.98, -0.12, new THREE.Quaternion()),
-  BELT = turn(-0.99, 0.05, 0.1, new THREE.Quaternion());
-const under = (q: Palm, p: THREE.Vector3, w: number, x: number) => {
-  q.p.copy(p);
-  q.f.set(x * 0.25, 0.1, 1).normalize();
-  q.n.set(0, 1, 0);
-  q.dir = 1;
-  q.grip = 0.62;
-  q.w = w;
-};
-/** Seconds after he stands: his hand is at it, it is out, the cloth is open. */ const REACH = 0.5,
-  OUT = 1.5,
-  OPEN = 2.9;
-export class Bundle {
+  qa = new THREE.Quaternion();
+/** The rifle lies this way: `at` is the point of it that a hand holds, `HELD` metres before the grip. */
+const HELD = 0.42,
+  turn = (x: number, y: number, z: number, back = 0) => {
+    dir.set(x, y, z).normalize();
+    side.crossVectors(V(0, 1, back), dir).normalize();
+    up.crossVectors(dir, side);
+    return new THREE.Quaternion().setFromRotationMatrix(M4.makeBasis(side, up, dir));
+  };
+/** Level before him with the muzzle to his right, and upright at his left side with the butt on the ground. */
+const LEVEL = turn(-1, 0.02, 0.06),
+  STANDING = turn(0.06, 0.99, -0.1, 1);
+const span = (t: number, a: number, b: number) => ease((t - a) / (b - a));
+/** Seconds after he has begun to kneel: the board is over, the rifle is out, it lies on the floor, the box is out, he stands. */
+const FLIP = [1.0, 1.9],
+  GUN = [2.5, 3.4],
+  LAID = 4.0,
+  TIN = [4.5, 5.1],
+  RISE = [5.2, 6.3];
+export class Hidden {
   gun: THREE.Object3D | null = null;
-  /** he holds it out */ offers = false;
-  readonly cloth = new Cloth();
+  /** he stands with the closed box in his hand */ ready = false;
+  /** he opens the box and shows it */ shows = false;
+  /** seconds since the box is put away; then he holds the rifle out */ private g = -1;
+  readonly box = new Box();
   private rifle: THREE.Object3D | null = null;
+  private board = new THREE.Group();
+  private hole: THREE.Mesh;
+  private open = 0;
   private gone = 0;
+  private hands = new Hands();
+  private said = 0;
   constructor(
     private m: Run,
     private body: () => THREE.Object3D,
   ) {
-    void gunModel(m.g, 'enfield').then((q) => {
-      m.g.engine.adopt(q.o);
+    const g = m.g;
+    void gunModel(g, 'enfield').then((q) => {
+      g.engine.adopt(q.o);
       this.rifle = q.o;
     });
-    m.after(() => this.cloth.o.removeFromParent());
+    const p = by(HOLE.l, HOLE.f),
+      y = (this.floor = g.physics.groundY(p.x, g.world.floorAt(KAKA_AT.x, KAKA_AT.z) + 1.2, p.z, 3) ?? g.world.floorAt(p.x, p.z)),
+      far = by(HOLE.l - WIDE / 2, HOLE.f);
+    this.hole = new THREE.Mesh(new THREE.PlaneGeometry(LONG - 0.03, WIDE - 0.02).rotateX(-Math.PI / 2), dark());
+    this.hole.position.set(p.x, y + 0.006, p.z);
+    const plank = mesh(new THREE.BoxGeometry(LONG, 0.024, WIDE), boards());
+    plank.position.set(0, 0.012, -WIDE / 2);
+    this.board.position.set(far.x, y + 0.004, far.z);
+    this.board.add(plank);
+    this.board.rotation.order = 'YXZ';
+    for (const o of [this.hole, this.board]) {
+      /* seen as he sees it: x along the porch, z away from him */ o.rotation.y = DIG.yaw;
+      g.scene.add(o);
+      g.engine.adopt(o);
+      m.after(() => o.removeFromParent());
+    }
+    m.after(() => this.box.o.removeFromParent());
+  }
+  private floor: number;
+  /** How far the board is turned over, 0..1: it lies on its back behind the hole then. */
+  private lift(v: number) {
+    this.board.rotation.x = Math.PI * v;
   }
   give() {
     const o = this.gun;
     this.gun = null;
     return o;
+  }
+  get offers() {
+    return this.g > 1.1;
+  }
+  /** Jan has the bullets, the rifle is next. */
+  putAway() {
+    if (this.g >= 0) return;
+    this.g = 0;
+    this.shows = false;
+    this.box.o.removeFromParent();
   }
   /** Seconds since Jan took it. */ get empty() {
     return this.gone;
@@ -144,44 +232,84 @@ export class Bundle {
     R.grip = L.grip = 0.62 - 0.5 * ease((this.gone - 0.28) / 0.25);
     r.bend *= Math.exp(-2 * dt);
   }
-  /** `t`: seconds since he stands. */
-  step(r: Rig, t: number) {
-    if (!this.rifle) return;
+  private sound(n: number, at: number, t: number, name: string, vol: number) {
+    if (this.said !== n || t < at) return;
+    this.said++;
+    this.m.g.audio.play(name, { pos: this.board.position, vol });
+  }
+  /** `t`: seconds since he began to kneel. */
+  step(r: Rig, t: number, dt: number) {
     const o = this.rifle,
-      [L, R] = r.palms;
-    if (!this.gun) {
+      h = this.hands,
+      body = this.body(),
+      y = this.floor - body.position.y,
+      stands = span(t, RISE[0], RISE[1]),
+      flip = clamp((t - FLIP[0]) / (FLIP[1] - FLIP[0])) ** 1.5;
+    if (!o) return;
+    r.kneel = span(t, 0, 0.9) * (1 - stands);
+    this.lift(flip);
+    this.sound(0, FLIP[0] + 0.05, t, 'door_creak', 0.6);
+    this.sound(1, FLIP[1], t, 'beam_fall', 0.18);
+    this.sound(2, GUN[0], t, 'gun_up', 0.5);
+    this.sound(3, LAID, t, 'gun_up', 0.35);
+    if (t > GUN[0] - 0.05 && !this.gun && this.g < 0) {
       this.gun = o;
-      this.body().add(o, this.cloth.o);
-      this.m.g.engine.adopt(this.cloth.o);
-      this.m.g.audio.play('cloth_gun', { pos: this.body().position });
+      body.add(o);
     }
-    const out = ease((t - REACH) / (OUT - REACH)),
-      open = clamp((t - OUT) / (OPEN - OUT)),
-      fall = clamp((t - OPEN + 0.25) / 0.7),
-      gives = ease((t - OPEN - 0.2) / 0.7);
+    if (t > TIN[0] - 0.05 && !this.box.o.parent && this.g < 0) {
+      body.add(this.box.o);
+      this.m.g.engine.adopt(this.box.o);
+    }
     r.local('Spine2', p2);
-    /* from behind his hip round to the front, then out to Jan */ p0.set(-0.25, p2.y - 0.36, -0.17);
-    p1.set(-0.24, p2.y - 0.3, p2.z + 0.3);
-    p0.lerp(p1, out);
-    p0.x -= Math.sin(out * Math.PI) * 0.2;
-    p1.set(-0.22, p2.y - 0.14, p2.z + 0.45);
-    p0.lerp(p1, gives);
-    qa.copy(COAT).slerp(qb.copy(BELT), out);
-    lay(o, p0, qa);
-    /* held out he has it by the middle: both ends are free for Jan's hands */ p0.addScaledVector(dir.set(0, 0, 1).applyQuaternion(qa), -0.13 * gives);
-    p0.y -= 0.035 * out;
-    under(R, p0, clamp(t / 0.4), -1);
-    /* round the upright barrel the hand closes from the side */ R.n.set(-1 + out, out, 0.3 * (1 - out)).normalize();
-    /* the left hand strokes the cloth back from the middle to the butt, then goes under it */ const strokes = ease(open * 1.15),
-      z = 0.24 - 0.5 * strokes * (1 - gives) - 0.15 * gives,
-      above = Math.sin(clamp(open * 1.1) * Math.PI);
-    p1.set(0, -0.045 + 0.13 * above, z)
-      .applyQuaternion(o.quaternion)
-      .add(o.position);
-    under(L, p1, ease((t - REACH - 0.35) / 0.5), 1);
-    L.n.set(0, 1 - 1.9 * above, -0.25 * above).normalize();
-    r.bend = 0.04 + 0.05 * gives;
-    this.cloth.shape(o, open, fall);
-    if (t > OPEN + 0.9) this.offers = true;
+    if (this.g >= 0) this.g += dt;
+    const gives = span(this.g, 0.05, 1);
+    /* out of the hole, onto the floor before it, up at his left side, out to Jan */ p0.set(0, y - 0.09, ARM);
+    p0.lerp(p1.set(0, y + 0.24, ARM - 0.14), span(t, GUN[0], GUN[1]));
+    p0.lerp(p1.set(0, y + 0.045, ARM - 0.24), span(t, GUN[1], LAID));
+    p0.lerp(p1.set(0.36, 0.83, 0.2), stands);
+    p0.lerp(p1.set(-0.05, p2.y - 0.14, p2.z + 0.45), gives);
+    qa.copy(LEVEL).slerp(STANDING, stands).slerp(LEVEL, gives);
+    o.quaternion.copy(qa);
+    o.position.copy(p0).addScaledVector(dir.set(0, 0, 1).applyQuaternion(qa), -HELD);
+    /* the box comes up in his right hand and stays before his chest */ const lifted = span(t, TIN[0], TIN[1]),
+      b = this.box.o;
+    b.position.set(-0.2, y - 0.05, ARM);
+    b.position.lerp(p1.set(-0.2, y + 0.2, ARM - 0.12), lifted);
+    b.position.lerp(p1.set(-0.1, p2.y - 0.1, p2.z + 0.36), stands);
+    this.open += ((this.shows ? 1 : 0) - this.open) * (1 - Math.exp(-(this.shows ? 7 : 16) * dt));
+    this.box.open = this.open;
+    if (t < FLIP[1]) {
+      /* both hands at the near edge of the board, over with it */ const a = Math.PI * Math.min(flip, 0.62);
+      for (const i of [0, 1]) {
+        p1.set(i ? -0.22 : 0.22, y + 0.03 + Math.sin(a) * WIDE, ARM + WIDE / 2 - Math.cos(a) * WIDE);
+        if (t > 0.35) h.body(i, p1, { f: FRONT, n: DOWN, grip: 0.55 });
+      }
+    } else if (t < RISE[0]) {
+      const gun = t < LAID + 0.1;
+      /* one hand before the bolt, one at the barrel; then the right one goes for the box */ h.body(0, p1.set(0.16, 0.03, 0).add(p0), {
+        f: FRONT,
+        n: DOWN,
+        grip: 0.65,
+      });
+      if (gun) h.body(1, p1.set(-0.2, 0.03, 0).add(p0), { f: FRONT, n: DOWN, grip: 0.65 });
+      else h.body(1, p1.copy(b.position).add(OVER), { f: FRONT, n: DOWN, grip: 0.5 });
+    } else if (this.g < 0) {
+      h.body(0, p1.copy(p0).addScaledVector(dir.set(0, 0, 1).applyQuaternion(qa), 0.06), { f: LEFT_F, n: LEFT_N, grip: 0.7, quick: 30 });
+      /* from above it, to under it */ p1.copy(b.position).addScaledVector(OVER, 1 - 1.75 * stands);
+      h.body(1, p1, { f: PALM, n: stands > 0.5 ? UP : DOWN, grip: 0.3, quick: 30 });
+    } else {
+      for (const i of [0, 1]) h.body(i, p1.set(i ? -0.2 : 0.2, -0.045, 0).add(p0), { f: FRONT, n: UP, grip: 0.62, quick: 18 });
+    }
+    h.bend(0.06 + 0.3 * r.kneel);
+    h.look = stands < 1 ? -0.55 : this.shows ? -0.35 : null;
+    h.apply(r, dt);
+    if (t > RISE[1]) this.ready = true;
   }
 }
+const FRONT = V(0, 0.25, 1).normalize(),
+  DOWN = V(0, -1, 0),
+  UP = V(0, 1, 0),
+  OVER = V(0, 0.045, 0),
+  PALM = V(0.35, 0.1, 1).normalize(),
+  LEFT_F = V(-0.5, 0.1, 0.9).normalize(),
+  LEFT_N = V(-0.9, 0, -0.45).normalize();

@@ -10,8 +10,8 @@ import { K } from '../../words';
 import { KAKA_AT } from './place';
 import { BACK, Beam, by, GRIP, rubble } from './street_beam';
 import { GETUP, KNEES, Low, STANDS, type Off } from './street_lie';
-import { Bundle } from './street_rifle';
-/** Kaka under the roof beam before the burning house. He crawls out while Jan holds it, comes to his hands and knees, gets up with Jan's hand and takes out his father's rifle. What Jan does is in street_lift.ts. */
+import { DIG, Hidden } from './street_rifle';
+/** Kaka under the roof beam before the burning house. He crawls out while Jan holds it, comes to his hands and knees, gets up with Jan's hand and fetches his father's rifle from under the floor. What Jan does is in street_lift.ts. */
 const /** how far he crawls, and how much faster than the recorded man */ CLEAR = 1.4,
   HASTE = 1.5,
   /** nobody helps him: so long he rests on his knees, seconds */ ALONE = 9;
@@ -26,9 +26,9 @@ const RISE = [
 export class Kaka {
   h: Person;
   beam: Beam;
-  things: Bundle;
-  /** the beam lies on him, he crawls, he is on his hands and knees, he gets up, he stands, Jan has the rifle */ stage:
-    'under' | 'out' | 'knees' | 'rises' | 'stands' | 'empty' = 'under';
+  things: Hidden;
+  /** the beam lies on him, he crawls, he is on his hands and knees, he gets up, he stands, he opens the floor, Jan has the rifle */ stage:
+    'under' | 'out' | 'knees' | 'rises' | 'stands' | 'digs' | 'empty' = 'under';
   /** metres he has crawled */ way = 0;
   /** seconds on his way up */ risen = 0;
   /** seconds in this stage */ t = 0;
@@ -46,7 +46,7 @@ export class Kaka {
       h = (this.h = m.person('kaka', role.model, K, { ...KAKA_AT, y }, { look: role.look }) as unknown as Person);
     this.ground = y;
     this.beam = new Beam(m);
-    this.things = new Bundle(m, () => h.root);
+    this.things = new Hidden(m, () => h.root);
     for (const o of [this.beam.o, rubble(m)]) {
       g.scene.add(o);
       g.engine.adopt(o);
@@ -75,14 +75,14 @@ export class Kaka {
   /** Where the marker stands, and where the key works. */
   get spot() {
     const p = this.h.position;
-    return V(p.x, p.y + (this.stage === 'stands' ? 1.1 : 0.6), p.z);
+    return V(p.x, p.y + (this.stage === 'under' || this.stage === 'out' || this.stage === 'knees' ? 0.6 : 1.1), p.z);
   }
   /** The free end of the beam. */
   get end() {
     return this.beam.at(GRIP, 0.12, 0, V(0, 0, 0));
   }
   get offers() {
-    return this.stage === 'stands' && this.things.offers;
+    return this.stage === 'digs' && this.things.offers;
   }
   private go(s: Kaka['stage']) {
     this.stage = s;
@@ -107,14 +107,39 @@ export class Kaka {
     this.stage = 'empty';
     return this.things.give();
   }
-  /** He leaves the cloth where it lies, and walks. */
+  /** Over to the porch, onto his knee, and up again with the rifle and the box. */
+  async digs() {
+    const { h, m, things } = this,
+      p = h.position;
+    h.act = null;
+    if (h.rig) h.rig.palms[0].w = h.rig.palms[1].w = h.rig.bend = 0;
+    h.faceTo(null);
+    await h.play(null);
+    let there = false,
+      t = 0;
+    void h.walkTo(DIG.x, DIG.z, { stop: 0.25 }).then(() => (there = true));
+    await m.until((dt) => (t += dt) > 7 || there);
+    this.go('digs');
+    const from = [p.x, p.z];
+    let k = 0;
+    /* the last step exactly to the board */ m.each((dt) => {
+      if (this.stage !== 'digs' || things.ready) return;
+      k = clamp(k + dt * 2);
+      p.x = from[0] + (DIG.x - from[0]) * k;
+      p.z = from[1] + (DIG.z - from[1]) * k;
+      h.yaw += Math.atan2(Math.sin(DIG.yaw - h.yaw), Math.cos(DIG.yaw - h.yaw)) * (1 - Math.exp(-9 * dt));
+    }, true);
+    h.act = (r, dt) => this.pose(r, dt);
+    await m.until(() => things.ready);
+    h.faceTo(m.g.player.position);
+  }
+  /** He goes home. */
   async leave(way: readonly (readonly [number, number])[]) {
     const { h, m } = this;
     h.act = null;
     if (h.rig) h.rig.palms[0].w = h.rig.palms[1].w = h.rig.bend = 0;
     h.look = null;
     h.faceTo(null);
-    if (this.things.cloth.o.parent) m.g.scene.attach(this.things.cloth.o);
     await h.play(null);
     for (const [x, z] of way) if (!(await m.guard(h.walkTo(x, z, { stop: 1.2 })))) return;
   }
@@ -122,7 +147,7 @@ export class Kaka {
     this.t += dt;
     this.beam.step(dt, this.pull, this.stage === 'under' ? this.push * 0.0035 : 0);
     /* on the ground, whatever solid thing lies on him or beside him: else he climbs the beam */ this.h.floor =
-      this.stage === 'stands' || this.stage === 'empty' ? null : this.ground;
+      this.stage === 'under' || this.stage === 'out' || this.stage === 'knees' || this.stage === 'rises' ? this.ground : null;
     if (this.stage !== 'out' && this.stage !== 'knees' && this.stage !== 'rises') return;
     const p = this.h.position,
       [x0, z0, a] = this.from,
@@ -143,7 +168,8 @@ export class Kaka {
   }
   private pose(r: Rig, dt: number) {
     const { h, stage } = this;
-    if (stage === 'stands') return this.things.step(r, this.t - 0.35);
+    if (stage === 'stands') return;
+    if (stage === 'digs') return this.things.step(r, this.t, dt);
     if (stage === 'empty') return this.things.letGo(r, dt);
     if (!this.store || !r.lib.clips.has(GETUP)) return;
     h.sat = true;

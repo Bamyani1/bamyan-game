@@ -227,8 +227,8 @@ export async function lift(m: Run, k: Kaka, view: View, first: () => void) {
   free();
 }
 
-/** Kaka is on his hands and knees, and Jan gives him his hand. Without it he gets up alone after a while. */
-export async function raise(m: Run, k: Kaka, view: View) {
+/** Kaka is on his hands and knees, and Jan gives him his hand. Without it he gets up alone after a while. Jan would hold him up further, but he won't have it. */
+export async function raise(m: Run, k: Kaka, view: View, stands: () => void) {
   const g = m.g,
     P = g.player as unknown as Hero,
     hands = new Hands(),
@@ -260,6 +260,12 @@ export async function raise(m: Run, k: Kaka, view: View) {
         b.addScaledVector(out.set(P.position.x - b.x, 0, P.position.z - b.z).normalize(), 0.09);
         hands.world(0, b, { f: V(-0.1, 0.35, 1).normalize(), n: V(-0.35, 0.8, 0.4).normalize(), grip: 0.4, quick: 14 });
         hands.bend(0.12 * Math.sin(Math.PI * clamp(x / 1.8)));
+      } else if (near && k.t < 1.1) {
+        /* an arm round his back */ k.h.rig?.bone('Spine2', b);
+        b.addScaledVector(out.set(P.position.x - b.x, 0, P.position.z - b.z).normalize(), 0.06);
+        b.x -= Math.sin(k.h.yaw) * 0.17;
+        b.z -= Math.cos(k.h.yaw) * 0.17;
+        hands.world(0, b, { f: V(-0.1, 0.1, 1).normalize(), n: V(-0.6, 0, 0.8).normalize(), grip: 0.15, quick: 9 });
       }
       hands.apply(r, dt);
     },
@@ -288,7 +294,7 @@ export async function raise(m: Run, k: Kaka, view: View) {
       }
       P.guide = null;
       const q = k.h.rig?.palms[0];
-      if (q && k.stage !== 'stands') q.w = 0;
+      if (q) q.w = 0;
     };
   m.after(free, true);
   const off = key(
@@ -314,6 +320,19 @@ export async function raise(m: Run, k: Kaka, view: View) {
       if ((near > 0.65 && Math.hypot(P.position.x - p.x, P.position.z - p.z) < 0.16) || t > 3.2) k.up();
     }
     return k.stage === 'stands';
+  });
+  stands();
+  /* his hand on Jan's chest: no */ const no = k.h.rig?.palms[0];
+  await m.until(() => {
+    if (no && on) {
+      no.p.set(0.26, 1.22, 0.36);
+      no.f.set(0.1, 1, 0.25).normalize();
+      no.n.set(0.75, 0, 0.65).normalize();
+      no.dir = 1;
+      no.grip = 0.1;
+      no.w = ease((k.t - 0.7) / 0.35) * ease((2.1 - k.t) / 0.4);
+    }
+    return k.t > (on ? 2.1 : 0.6);
   });
   off();
   free();

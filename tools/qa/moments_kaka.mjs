@@ -97,7 +97,7 @@ const play = (after) =>
       after +
       ')(g, u, hands, "", A); } }',
   )().play;
-const LONG = 24;
+const LONG = 44;
 export const moments = {
   stand: { ...base, secs: LONG, play: play(`(g, u, hands, k) => hands.keys(k)`) },
   round: { ...base, secs: LONG, play: play(`(g, u, hands, k) => { hands.keys(k); hands.mouse(7 * Math.sin(u * .5), 0); }`) },

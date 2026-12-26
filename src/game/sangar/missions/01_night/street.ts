@@ -1,7 +1,11 @@
+import * as THREE from 'three';
 import type { Run, Step } from '../../../run';
 import { combat } from '../../../../combat';
 import { keep } from '../../../../actors/grasp';
 import type { Hero } from '../../../../actors/player';
+import type { CameraShot } from '../../../../core/types';
+import type { Rig } from '../../../../actors/rig';
+import type { Line } from '../../words';
 import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, TIP } from './words';
@@ -50,8 +54,8 @@ export const bazaar: Step = {
     k.call(5);
     const view = new View(m, k);
     await freed(m, k, view);
-    await taken(m, k);
     view.show(null);
+    await taken(m, k);
     /* he has it in his hands and is on his way */ await m.until(() => !near(m, k.h.position, 5));
   },
 };
@@ -86,27 +90,72 @@ async function freed(m: Run, k: Kaka, view: View) {
   });
   goal(m, SAY.up);
   m.mark('goal', () => k.spot, 'objective', NAME.kaka);
-  await raise(m, k, view);
+  await raise(m, k, view, () => {
+    mood(k.h, 'calm', 0);
+    chat(m, KAKA.legs);
+  });
   g.ui.unmark('goal');
   m.did();
 }
-/** He stands, takes it out of its cloth and doesn't look at Jan. Jan takes it out of his hands. */
+/** Close to the box in his hand, to Arman's eyes, to his own. */
+const seen = (m: Run, k: Kaka, what: 'box' | 'jan' | 'kaka', dur: number): CameraShot => {
+  const g = m.g,
+    P = g.player as unknown as Hero,
+    box = k.things.box.o.getWorldPosition(new THREE.Vector3()),
+    to = new THREE.Vector3().subVectors(P.position, k.h.position).setY(0).normalize(),
+    face = (r: Rig, back: number, side: number): CameraShot => {
+      const e = r.bone('Head', new THREE.Vector3()),
+        x = e.x + to.x * back + to.z * side,
+        z = e.z + to.z * back - to.x * side;
+      return {
+        from: [x, e.y + 0.04, z],
+        to: [x - to.x * back * 0.06, e.y + 0.04, z - to.z * back * 0.06],
+        look: [e.x, e.y + 0.03, e.z],
+        fov: 34,
+        dur,
+        ease: 'linear',
+      };
+    };
+  if (what === 'jan') return face(P.rig!, -0.95, 0.42);
+  if (what === 'kaka') return face(k.h.rig!, 0.95, 0.42);
+  const at = (d: number, h: number): [number, number, number] => [box.x + to.x * d, box.y + h, box.z + to.z * d];
+  return { from: at(0.24, 0.4), to: at(0.17, 0.3), look: at(0, 0.01), fov: 36, dur, ease: 'linear' };
+};
+/** He brings it from under the floor of his tea house. In the box is room for four. */
 async function taken(m: Run, k: Kaka) {
   const g = m.g,
     h = k.h,
+    P = g.player as unknown as Hero,
     dog = night(m).dog;
   let had = Infinity;
   goal(m, SAY.stay);
-  await m.until(() => !!k.gun);
-  soon(m, 1.4, () => {
-    chat(m, KAKA.father, KAKA.three);
-    mood(h, 'afraid', 0.7);
-  });
+  m.mark('goal', () => k.spot, 'objective', NAME.kaka);
+  await k.digs();
+  await m.until(() => near(m, h.position, 3.2) && P.state === 'foot');
+  /* a step nearer, face to face */ const p = P.position,
+    a = Math.atan2(p.x - h.position.x, p.z - h.position.z);
+  P.guide = { x: h.position.x + Math.sin(a) * 1.05, z: h.position.z + Math.cos(a) * 1.05, yaw: a + Math.PI, hand: null, side: 0 };
+  let t = 0;
+  await m.until((dt) => (t += dt) > 1.1);
+  P.guide = null;
+  g.ui.unmark('goal');
+  const line = ([who, text, dari, secs]: Line) => ({ who, text, dari, secs });
+  await m.scene(
+    [
+      { ...line(KAKA.three), cam: () => seen(m, k, 'box', 6.2), do: () => (k.things.shows = true) },
+      { ...line(KAKA.father), mood: [h, 'afraid', 0.5] },
+      { quiet: 1 },
+      { secs: 1.5, cam: () => seen(m, k, 'jan', 1.5) },
+      { ...line(KAKA.ask), cam: () => seen(m, k, 'kaka', 2.4), do: () => (k.things.shows = false) },
+    ],
+    { stand: 0.5 },
+  );
+  k.things.putAway();
   await m.until(() => k.offers);
   const [what, how, nudge] = SAY.rifle;
   await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'both', on: k.gun! });
   const rifle = k.give();
-  /* the cloth it was wrapped in, when he has looked at the rifle */ soon(m, 6, () => night(m).mend.add());
+  /* a clean cloth from his shop, when he has looked at the rifle */ soon(m, 6, () => night(m).mend.add());
   had = g.time;
   soon(m, 0.35, () => g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 }));
   soon(m, 1, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
