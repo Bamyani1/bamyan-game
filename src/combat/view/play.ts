@@ -378,6 +378,7 @@ export class Play {
     s.spread(dt, q, Math.hypot(P.velocity.x, P.velocity.z), k);
     if (A) this.trigger(dt, w, A, live && up, m.left);
     else this.pull(dt, w, live && up, m.left, m.leftHit);
+    H.ducked = P.crouching;
     H.step(dt);
     H.place(r, dt);
     s.frag.pose(r);

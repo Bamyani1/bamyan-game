@@ -502,6 +502,7 @@ export class Shooter implements Cross {
       if (L0.elbow) rein.elbow.copy(L0.elbow);
     }
     const bend = r.bend;
+    H.ducked = P.crouching && !ride;
     H.step(dt);
     H.place(r, dt);
     this.frag.pose(r);

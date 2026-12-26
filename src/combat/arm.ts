@@ -28,6 +28,8 @@ const facing = (d: THREE.Vector3, roll: number, out: THREE.Quaternion) => {
   out.setFromRotationMatrix(M.makeBasis(side, up, d));
   return roll ? out.multiply(qb.setFromAxisAngle(a.set(0, 0, 1), roll)) : out;
 };
+/** Aiming on bent knees he lifts his chest this far out of the crouch, radians. */
+const RISE = 0.45;
 /** Pulled back to nought like a thing on a spring. */
 class Spring {
   x = 0;
@@ -114,6 +116,9 @@ export class Held {
     q: THREE.Quaternion;
     /** with the left hand too */ both?: boolean;
   } | null = null;
+  /** he aims on bent knees */ ducked = false;
+  private down = 0;
+  /** how much further his chest leans forward then than upright, radians */ private fold = 0;
   /** puts a thing where the gun hangs on his back: his hand goes there first, and the gun comes round his right side */ worn: ((r: Rig, o: THREE.Object3D) => void) | null = null;
   // where it is
   /** 0 low .. 1 at the shoulder, and 0..1 through the sights */ k = 0;
@@ -339,6 +344,10 @@ export class Held {
       r.local('L_UpperArm', a).sub(r.local('R_UpperArm', b));
       this.girth += (Math.atan2(-a.z, a.x) - this.girth) * q;
       this.knee = soft(clamp(r.kneel, 0, 1));
+    } else {
+      this.down += ((this.ducked ? 1 : 0) - this.down) * (1 - Math.exp(-8 * dt));
+      r.local('Neck', a).sub(r.local('Spine2', b));
+      this.fold += (Math.max(0, Math.atan2(a.z, a.y) - 0.3) * this.down - this.fold) * (1 - Math.exp(-14 * dt));
     }
     r.local('Spine2', a);
     if (!this.had) {
@@ -384,11 +393,12 @@ export class Held {
       }
     }
     /* at the shoulder: the butt in the hollow under the collar bone, a pistol before the right eye with both arms */ facing(d, 0, sh.q);
-    if (this.short) {
-      sh.p.set(C.x - 0.05, C.y + 0.19, C.z + 0.02).addScaledVector(d, 0.47);
-    } else {
-      sh.p.set(C.x - (others ? 0.138 : 0.18), C.y + this.high, C.z + 0.085).sub(a.copy(this.butt).applyQuaternion(sh.q));
-    }
+    if (this.short) sh.p.set(-0.05, 0.19, 0.02);
+    else sh.p.set(others ? -0.138 : -0.18, this.high, 0.085);
+    if (this.fold > 0.001) sh.p.applyAxisAngle(a.set(1, 0, 0), this.fold);
+    sh.p.add(C);
+    if (this.short) sh.p.addScaledVector(d, 0.47);
+    else sh.p.sub(a.copy(this.butt).applyQuaternion(sh.q));
     if (this.w > 0.01) {
       const w = soft(clamp(this.w, 0, 1));
       sh.p.y -= 0.12 * w;
@@ -517,7 +527,7 @@ export class Held {
       for (const q of r.palms) q.w *= 1 - w;
     }
     /* the chest behind it */ const u = Math.max(k, 0) * (1 - eye * 0.5);
-    r.bend = this.short ? 0.05 * u : (others ? 0.13 + 0.14 * this.knee : 0.09) * u;
+    r.bend = (this.short ? 0.05 : others ? 0.13 + 0.14 * this.knee : 0.09) * u - RISE * this.down * k;
     r.twist = (this.short ? -0.1 : -0.37) * u;
     if (this.worn && this.own && !this.start && this.drawn < 0.6) r.twist -= 0.3 * Math.sin((Math.PI * this.drawn) / 0.6);
     r.steady = Math.min(1, this.drawn) * (1 - this.slung) * (this.short ? 0.6 * k : 0.7 + 0.25 * k - (others ? 0.35 * run : 0));
