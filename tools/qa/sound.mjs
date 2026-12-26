@@ -3,6 +3,7 @@
 //   shot    his gun six times, then a burst of 12      foe    the same gun 10, 20, 30, 60 m away      men    a running soldier 5, 10, 20, 25 m away
 //   kaka    the old rifle, its bolt, strip, draw      calls   shouts at 10 and 20 m      hits   what he hits, last man      gaits   crouch, walk, run, sprint      hands   loading, draw, raise, rattle
 //   body    vault, climb, land, kneel      things   radio, brakes, lamp      fight   20 s, four men, he runs and shoots      last   the last man falls, 6 s      deaf   dull ears for 4 s, a gun at 10 m all the time
+//   --log=ears.json [--from=19 --to=85]   plays again what watch.mjs --ears wrote down of a mission, second by second, and saves it as log_street_<v>
 // Loudness: K-weighted, the loudest tenth of a second (LUFS), without the bed; "over" is above the night bed of the same version. Nobody hears anything here: it says how loud and how different, never how good.
 import fs from 'fs';
 import path from 'path';
@@ -14,7 +15,8 @@ const args = process.argv.slice(2),
   [out = '/tmp/sound/bench', want = 'shot'] = args.filter((a) => !a.startsWith('--')),
   mp3 = args.includes('--mp3');
 const ALL = ['shot', 'kaka', 'foe', 'men', 'calls', 'hits', 'gaits', 'hands', 'body', 'things', 'fight', 'last', 'deaf'],
-  names = want === 'all' ? ALL : want.split(','),
+  log = opt('log') && JSON.parse(fs.readFileSync(opt('log'), 'utf8')),
+  names = log ? ['log'] : want === 'all' ? ALL : want.split(','),
   versions = opt('v', 'new').split(','),
   places = opt('place', 'street').split(','),
   mission = opt('mission', 's01_night');
@@ -79,6 +81,15 @@ const bare = {
 };
 
 const SCENES = {
+  log: `const [A,B]=${JSON.stringify([+opt('from', 0), +opt('to', 1e9)])},L=log.filter((c)=>c[0]<=B),vec=(o)=>o?.pos?{...o,pos:V(...o.pos)}:(o??{}),loops=new Map(),{action,close}=window.__audio,rank=m.rank;let about=null;
+    m.occluded=()=>!!about?.wall;m.his=()=>!!about?.his;m.echo=()=>about?.echo||null;m.rank=(n,x,z,p)=>about&&about.rank!==4?about.rank:p;
+    await Promise.all([...new Set(L.filter((c)=>/^(shot|play|own|part|loop)$/.test(c[1])).flatMap((c)=>{const n=c[1]==='loop'?c[2][1]:c[2][0];return [n,n+'_tail',n+'_work',n+'_far'];}))].filter((n)=>m.has(n)).map((n)=>m.load(n)));await m.load('blast_far');
+    const see=([x,y,z,a,b,c])=>{g.camera.position.set(x,y,z);g.camera.lookAt(x+a,y+b,z+c);g.camera.updateMatrixWorld();g.player.position.set(x,y-1.6,z);},
+      calm={listener:see,space:(a)=>m.space(...a),duck:(a)=>m.duck(...a),cabin:(a)=>m.cabin(...a),mood:([k])=>(mood=k),loop:([q,n,o])=>loops.set(q,{n,o:vec(o)}),set:([q,v])=>{const h=loops.get(q);if(!h)return;h.h?h.h.set(vec(v)):Object.assign(h.o,vec(v));},stop:([q,f])=>{loops.get(q)?.h?.stop(f);loops.delete(q);}};let mood=null;
+    let i=0;for(;i<L.length&&L[i][0]<A;i++)calm[L[i][1]]?.(L[i][2]);const go=(l)=>(l.h=m.loop(l.n,l.o));loops.forEach(go);await wait(1500);
+    const t0=m.ctx.currentTime;mark('log');for(;i<L.length;i++){const [t,k,a,w]=L[i],ms=(t0+t-A-m.ctx.currentTime)*1000;if(ms>4)await wait(ms);about=w??null;
+      if(k==='shot')m.shot(...a);else if(k==='play')m.play(a[0],vec(a[1]));else if(k==='own')close.play(a[0],vec(a[1]));else if(k==='part')close.sound(a[0],a[1]);else if(k==='mood')g.audio.action?.(a[0]);else if(calm[k]){calm[k](a);if(k==='loop')go(loops.get(a[0]));}else m[k]?.(...a);about=null;}
+    loops.forEach((l)=>l.h?.stop(.3));m.rank=rank;await wait(400);`,
   shot: `mark('one');for(let i=0;i<6;i++){if(i)mark('one');me();await wait(2600);}mark('burst');for(let i=0;i<12;i++){me();await wait(100);}mark('after');await wait(2200);`,
   kaka: `for(let i=0;i<6;i++){mark('one');play('own_kaka',{pos:at});await wait(2900);}for(const n of ['bolt','clip','dry','draw','away','raise'])for(let i=0;i<3;i++){mark(n);play('own_kaka_'+n);await wait(1300);}for(const n of ['bolt_back','bolt_fwd'])for(let i=0;i<3;i++){mark(n);play(n,{pos:at,vol:.9});await wait(900);}`,
   foe: `for(const d of [10,20,30,60])for(let i=0;i<4;i++){mark('gun '+d+' m');play('gun_auto',{pos:P(d)});await wait(1700);}`,
@@ -240,6 +251,7 @@ try {
     });
     await p.goto(`${srv.resolvedUrls.local[0]}sound-bench?qa&m=${mission}&v=${v}`);
     await p.waitForFunction('document.title==="ready"', null, { timeout: 90000 });
+    if (log) await p.evaluate((l) => (window.log = l), log);
     const files = await p.evaluate('fetched()');
     console.log(
       `${v}: ${files.length} files loaded so far, ${(files.reduce((a, f) => a + f[1], 0) / 1048576).toFixed(2)} MB; a fight needs ${await p.evaluate('need()')}; unpacked ${(await p.evaluate('held()')).toFixed(0)} MB`,
@@ -270,6 +282,7 @@ try {
           G = new Map(),
           low = (a, z) => r.lim.filter(([t]) => t >= a && t < z).map((q) => -q[1]),
           file = `${out}/${name}_${place}_${v}`;
+        if (log) console.log(`the first second lies at ${r.marks[0][1].toFixed(3)} s in the file`);
         r.marks.forEach(([n, t], i) => {
           if (!G.has(n)) G.set(n, []);
           G.get(n).push([t, r.marks[i + 1]?.[1] ?? end]);

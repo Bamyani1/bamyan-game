@@ -425,7 +425,7 @@ export class Ambience {
       ind,
       ind * (1 - nearCliff) * rooms.ring,
       shut,
-      (this.lane += ((1 - ind) * step(0.8, 3.2, walls) - this.lane) * Math.min(1, e * 3)),
+      (this.lane += ((1 - ind) * step(0.8, 3.2, walls) - this.lane) * (1 - Math.exp(-e / 1.6))),
     );
     // Exposure: how far the listener stands above the lowest ground around.
     let low = 1e9;

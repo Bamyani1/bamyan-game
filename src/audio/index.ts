@@ -284,7 +284,7 @@ export function create(g: Game): System {
     c = new THREE.Vector3();
   let slow = 0,
     half = 0;
-  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, veh, amb, radio, api } });
+  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, close, veh, amb, radio, api } });
   if (g.q.has('qa') && g.q.has('listen')) void import('./listen').then((l) => l.listen(g));
   return {
     name: 'audio',

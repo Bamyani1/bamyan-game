@@ -1,5 +1,6 @@
-"""Sounds cut from recordings of today with their full range: his rifle and its echo, steps on earth, a big fire, wind and crickets at night, and the last stroke of a fight.
-Usage: python field.py <folder for the recordings> [names]. Missing recordings are fetched (field_sources.json)."""
+"""Sounds cut from recordings of today with their full range, and the tools for more of them.
+Usage: python field.py <folder for the recordings> [names]. Missing recordings are fetched (field_sources.json).
+A file of another team begins with `from field import *`, adds its own sources with SRC.update(...) and ends with finish(team, ...)."""
 import sys, os, json, subprocess, urllib.request, urllib.parse
 DIR, MINE = sys.argv[1], sys.argv[2:]; sys.argv = sys.argv[:2]
 from own import *
@@ -10,7 +11,7 @@ SRC = json.load(open(HERE + '/field_sources.json')); AUDIO = ROOT + '/public/ass
 def get(k):
     v = SRC[k]; p = f'{DIR}/field_{k}{os.path.splitext(v["file"] if "file" in v else v["url"])[1]}'
     if not os.path.exists(p):
-        assert v['licence'].startswith(('CC0', 'Public Domain')), (k, v['licence']); u = v.get('url') or f'https://archive.org/download/{v["item"]}/{urllib.parse.quote(v["file"])}'
+        assert v['licence'].startswith(('CC0', 'Public Domain', 'made with Google AI')), (k, v['licence']); u = v.get('url') or f'https://archive.org/download/{v["item"]}/{urllib.parse.quote(v["file"])}'
         with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'game-audio-fetch/1.0'}), timeout=300) as r: d = r.read()
         open(p, 'wb').write(d)
     return p
@@ -83,8 +84,8 @@ def pick(on, c, sec):
     med = np.percentile([l for _, l in on], 70); q = [(abs(l - med), t, min(sec, (on[i + 1][0] if i + 1 < len(on) else t + sec) - t)) for i, (t, l) in enumerate(on)]; q = sorted([z for z in q if z[2] > .2])[:c]; assert len(q) == c, len(q); return [(t, r) for _, t, r in q]
 
 
-def ground(name, c, body, grit, lu, sec, k, weight):
-    X, on = feet(get('boots'), *body); Y, om = feet(get('soil'), *grit); P = pick(on, c, sec); Q = pick(om, c, sec); T = []
+def ground(name, c, body, grit, lu, sec, k, weight, key='boots'):
+    X, on = feet(get(key), *body); Y, om = feet(get('soil'), *grit); P = pick(on, c, sec); Q = pick(om, c, sec); T = []
     for (t, r), (u, q) in zip(P, Q):
         f = lambda x, t, r: (lambda y: fade(y / (np.sqrt(np.convolve(y ** 2, np.ones(n(.05)) / n(.05), 'same').max()) + 1e-9) * .1, .003, min(.12, r * .5)))(x[n(t - .012):n(t - .012 + r)])
         a, b = f(X, t, r), f(Y, u, q); lowp = flt(a, 'low', 150); T.append(stack((0, a), (0, weight * lowp), (.004, k * b)))
@@ -108,6 +109,69 @@ def crickets():
 def wind():
     x = flt(load(get('canigou'), 2, 60, 126), 'high', 170, 2); x = x + 3 * flt(x, 'high', 900, 1); save('wind', level(round_(x, 40, 4), -26.1, -3), loop=True, kbps=112)
 
+# ---------- the burning street and the fight in the lane ----------
+def cut(k, at, sec, lo=60, hi=16000, g=1.0, a=.002, b=None, rate=1.0, lead=.006):
+    """One piece from the first moment of a blow near `at`, its loudest 50 ms brought to one level."""
+    x = load(get(k), 1, max(0, at - .2), at + sec * rate + .3); e = edge(x, min(at, .2)) if at else 0; y = x[max(0, e - n(lead)):][:n(sec * rate) + 1]
+    y = flt(y, 'high', lo); y = flt(y, 'low', hi) if hi < 18000 else y
+    if rate != 1: y = np.interp(np.arange(0, len(y) - 1, rate), np.arange(len(y)), y)
+    y = y[:n(sec)]; w = n(.05); return fade(y / (np.sqrt(np.convolve(y ** 2, np.ones(w) / w, 'same').max()) + 1e-9) * .1 * g, a, b or sec * .5)
+def road(name, c, key, at, lu, sec, k, weight): ground(name, c, at, (24, 38.6) if name[0] == 'r' else (1, 24), lu, sec, k, weight, key)
+def run_asphalt(): road('run_asphalt', 12, 'road', (.3, 9.3), -19.9, .3, .22, .6)
+def step_asphalt(): road('step_asphalt', 14, 'shoes', (.5, 60), -21, .34, .18, .5)
+
+
+def blast():
+    """A sharp crack, the heavy body of an explosion that sinks instead of standing still, the roar with its high tones, and what comes down afterwards."""
+    T = []
+    for (k, t), d, r in zip((('ex10', 3.19), ('ex10', 9.76), ('ex10', 24.68), ('ex13', 19.98)), (3, 7, 11, 15), (.92, .97, .89, .95)):
+        body = cut(k, t, 3.6, 30, 5200, a=.0008, b=2, rate=r); body = 1.35 * body * np.exp(-np.arange(len(body)) / SR / 2.4)
+        T.append(stack((0, body), (0, cut('bang', 9.21, 2.7, 700, g=.55, a=.0006, b=1.9, rate=r + .08)), (0, cut('single', 1.47, 3.4, 40, g=.55, a=.0005, b=2.4, rate=r)), (.35, cut('rubble', d, 3.2, 300, g=.2, a=.3, b=1.9))))
+    put('blast', T, -7.4, [], ceil=-1, kbps=112)
+def glass_break(): put('glass_break', [cut(k, t, s, 120, 18000, a=.0008, b=.7) for k, t, s in (('pane_a', .3, 1.6), ('pane_b', .08, 1.7), ('pane_c', 2.22, 1.7), ('pane_c', 7.85, 1.7))], -13.3, [], ceil=-1, kbps=112)
+
+
+def cloth_(i, sec, g): return cut('jacket', 1.5 + 2.1 * i, sec, 350, g=g, a=.02, b=sec * .7)
+def body_fall(): put('body_fall', [stack((0, cut(k, t, .95, 40, 18000, a=.002, b=.5, rate=r)), (.02, cloth_(i, .5, .25))) for i, (k, t, r) in enumerate((('fall_a', .35, 1), ('fall_b', .44, 1), ('fall_c', .02, 1), ('fall_d', .84, 1), ('fall_d', 8.46, 1), ('fall_a', .35, .9)))], -15.4, [], ceil=-1.5, kbps=80)
+FISTS = (('fist_a', .06), ('fist_a', .38), ('fist_b', 2.16))
+BLOWS = (.22, 3.5, 4.45, 6.5, 8.04, 11.18, 14.01, 16.45, 20.06, 21.7, 22.32, 23.38, 25.3, 26.53, 29.95, 32.78)
+def blow(i, sec, r, snap, low):
+    """A real punch on a body; the edge of the skin and the weight behind it come from two closer recordings."""
+    f = FISTS[i % 3]; return stack((0, cut('punches', BLOWS[i], sec, 50, 14000, a=.0008, b=sec * .6, rate=r)), (0, cut(*f, .09, 1800, 18000, g=snap, a=.0005, b=.06, rate=r)), (.002, cut(*f, sec, 36, 170, g=low, a=.001, b=sec * .6, rate=r * .85)), (.012, cloth_(i, sec * .9, .2)))
+def hit(): put('hit', [blow(i, .34, (1, .96, 1.05)[i % 3], .16, .7) for i in range(10)], -12.9, [], ceil=-1, kbps=80)
+def hit_hard(): put('hit_hard', [blow(i, .5, (.86, .9)[i % 2], .16, 1.3) for i in range(10, 16)], -10.5, [], ceil=-1, kbps=80)
+
+
+def cries(name, T, lu, kbps=80):
+    """Whole cries without words, from the breath before one to the silence after it."""
+    T_ = []
+    for k, t, d in T: s = max(0, t - .4); x = gate(flt(load(get(k), 1, s, t + d + .4), 'high', 90), 1.1, .06); T_.append(fade(x[n(max(0, t - .04 - s)):n(t + d + .12 - s)], .012, .11))
+    put(name, T_, lu, [], ceil=-2, kbps=kbps)
+def grunt(): cries('grunt', [('fighter', t, d) for t, d in ((.54, .2), (5.37, .19), (9.07, .25), (13.75, .2), (18.28, .19), (23.51, .2))] + [('efforts', t, d) for t, d in ((.17, .26), (3.02, .23), (7.36, .25), (8.74, .21))], -18.5)
+def hurt(): cries('hurt', [('efforts', t, d) for t, d in ((4.26, .25), (5.61, .49), (10.13, .34), (11.65, .36), (13.37, .6))] + [('pain_b', t, d) for t, d in ((.69, .33), (1.99, .34), (3.93, .35), (5.37, .55))], -16)
+def call_hurt(): cries('call_hurt', [('pain_a', t, d) for t, d in ((10.39, .89), (19.28, .85), (21.85, .89), (7.14, 1.0))] + [('pain_b', t, d) for t, d in ((4.54, .46), (6.83, .51))], -16.7)
+def breath(): cries('breath', [('gasp', t, .9) for t in (13.5, 14.1, 19.2, 20.8, 22.65, 24.5, 36.3, 38.35)], -26.2)
+
+
+def own_kaka_tail():
+    """What the land answers to the old rifle, with its high tones."""
+    T = []
+    for i, t in ((23, .96), (25, 9.35), (24, 9.69), (26, 10.38), (25, 18.75)):
+        x = load(get(f'mosin_{i}'), 2, t - .1, t + 3.1); y = flt(x[edge(x, .1) + n(.05):][:n(2.85)], 'high', 90); s = np.arange(len(y)) / SR; T.append(fade(y * np.exp(-np.maximum(0, s - 1) / .7)[:, None] + .3 * flt(y, 'high', 2500, 1), .025, .9))
+    put('own_kaka_tail', T, -17, [], ceil=-3, kbps=112)
+
+
+def smooth(x, sec): return np.sqrt(sosfiltfilt(butter(1, 1 / sec, 'low', fs=SR, output='sos'), (x ** 2).mean(1)).clip(1e-8))
+def even(x, sec, k): e = smooth(x, sec); m = np.median(e); return x * (m / np.maximum(e, m * .05))[:, None] ** k
+def mid(x, lo, hi, o=1): return sosfiltfilt(butter(o, (lo, hi), 'band', fs=SR, output='sos'), x, axis=0)
+def act_bed():
+    """The slow piece behind Sangar's fights. Every stroke of it becomes a swell that nobody hears begin; it comes and goes four times in 84 s, and a small speaker can play it."""
+    L = 84; g = np.random.default_rng(2); t = np.arange(n(14)) / SR; h = g.standard_normal((len(t), 2)) * ((1 - np.exp(-t / 1.1)) * np.exp(-t / 3.2))[:, None]; h /= np.sqrt((h ** 2).sum(0)); full = lambda x: np.sqrt((x ** 2).mean()) + 1e-9
+    x = even(load(get('iron'), 2, 0, 108), 2.5, .75); x = np.stack([fftconvolve(x[:, c], h[:, c])[:len(x)] for c in (0, 1)], 1); x = mid(x, 55, 4200, 2); x = x + 2.2 * mid(x, 320, 2600)
+    d = mid(x, 45, 160, 2); d = d / np.abs(d).max(); o = mid(np.tanh(d * 4) ** 2 * np.sign(d), 130, 700, 2); x = x + o * full(x) * .45 / full(o)
+    x = even(round_(x[n(4):], L, 5), 1.5, .8); t = np.arange(n(L)) / SR; e = .12 + sum(k * np.exp(-.5 * ((t - p - s) / (5.2 * w)) ** 2) for p, k, w in ((10, 1, 1), (33, .85, 1), (56, 1, 1.2), (75, .6, .7)) for s in (-L, 0, L))
+    save('act_bed', level(x / full(x) * e[:, None], -18, -1.5), loop=True, kbps=96, ins=[0, 22, 43, 66])
+
 
 def act_end():
     """The last stroke of a fight: the hardest bar beginning of all layers at once, left to ring."""
@@ -117,11 +181,21 @@ def act_end():
     save('act_end', fade(y[:n(4.6)], .001, 1.5), kbps=128)
 
 
-USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_end=())
+USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_end=(), act_bed=('iron',),
+            run_asphalt=('road', 'soil'), step_asphalt=('shoes', 'soil'), blast=('ex10', 'ex13', 'bang', 'single', 'rubble'), glass_break=('pane_a', 'pane_b', 'pane_c'), body_fall=('fall_a', 'fall_b', 'fall_c', 'fall_d', 'jacket'), hit=('punches', 'fist_a', 'fist_b', 'jacket'), hit_hard=('punches', 'fist_a', 'fist_b', 'jacket'),
+            grunt=('fighter', 'efforts'), hurt=('efforts', 'pain_b'), call_hurt=('pain_a', 'pain_b'), breath=('gasp',), own_kaka_tail=('mosin_23', 'mosin_24', 'mosin_25', 'mosin_26'))
+def finish(team, names, used, src, how=None):
+    """Manifest and credits of a team's sounds. A sound made anew leaves the credits of whoever made it before."""
+    mp = AUDIO + 'manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); write_index(man); C = ROOT + '/docs/credits/'; new = {f'audio/{q}.m4a' for q in names}
+    for f in sorted(os.listdir(C)):
+        r = json.load(open(C + f)); k = [e for e in r if not (isinstance(e, dict) and e.get('what') in new)] if isinstance(r, list) else r
+        if len(k) != len(r): json.dump(k, open(C + f, 'w'), indent=1, ensure_ascii=False)
+    cp = f'{C}sound_{team}.json'; old = json.load(open(cp)) if os.path.exists(cp) else []
+    rec = old + [dict(what=f'audio/{q}.m4a', **{a: src[k][a] for a in ('title', 'author', 'link', 'licence')}, changes=(how or {}).get(q, 'cut out, filtered, put on top of each other, looped or faded, loudness matched')) for q in names for k in used[q]]
+    json.dump(sorted(rec, key=lambda r: (r['what'], r['title'])), open(cp, 'w'), indent=1, ensure_ascii=False)
+
+
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
-    mp = AUDIO + 'manifest.json'; man = json.load(open(mp)); man.update(dsp.INDEX); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
-    cp = ROOT + '/docs/credits/sound_field.json'; old = json.load(open(cp)) if os.path.exists(cp) else []; new = {f'audio/{q}.m4a' for q in names}
-    rec = [r for r in old if r['what'] not in new] + [dict(what=f'audio/{q}.m4a', **{a: SRC[k][a] for a in ('title', 'author', 'link', 'licence')}, changes='cut out, filtered, put on top of each other, looped or faded, loudness matched') for q in names for k in USED[q]]
-    json.dump(sorted(rec, key=lambda r: (r['what'], r['title'])), open(cp, 'w'), indent=1, ensure_ascii=False)
+    finish('field', names, USED, SRC, {'act_bed': 'slowed, every stroke softened into a swell, looped, loudness matched'})

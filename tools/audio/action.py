@@ -192,7 +192,7 @@ for k, f in [(k, f) for k, f in globals().items() if k.startswith('act_') and ca
 def finish():
     """manifest and credits"""
     import json
-    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(INDEX); json.dump(dict(sorted(man.items())), open(mp, 'w'), separators=(',', ':'))
+    mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update(INDEX); write_index(man)
     src = [('Acoustic String Instrument Sample Library (rubab)', 'DJ Okay', 'https://archive.org/details/a-gt-85', 'CC BY 4.0'), ('VSCO 2 Community Edition (strings, brass, drums)', 'Versilian Studios', 'https://versilian-studios.com/vsco-community/', 'CC0 1.0'), ('Versilian Community Sample Library (lute, hand drums, darbuka, bass drum)', 'Versilian Studios', 'https://versilian-studios.com/vcsl/', 'CC0 1.0')]
     names = sorted(k for k in man if k.startswith('act_')); rows = [dict(what=f'audio/{k}.m4a', title=t, author=a, link=l, licence=c, changes='single notes and strokes tuned, cut and played as our own piece (tools/audio/action.py)') for k in names for t, a, l, c in src if 'rubab' not in t or k in ('act_riff', 'act_won')]
     json.dump(rows, open(ROOT + '/docs/credits/action_music.json', 'w'), indent=1, ensure_ascii=False)
