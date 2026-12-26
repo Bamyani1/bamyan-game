@@ -98,7 +98,15 @@ export function probe() {
         mat = [o.material].flat()[0],
         geo = o.geometry,
         pos = geo.attributes.position;
-      if (NOT.test(name) || !pos || !mat || /Shader|Basic|Sprite/.test(mat.type) || (mat.transparent && !/glass/i.test(mat.name))) return;
+      if (
+        NOT.test(name) ||
+        !pos ||
+        (pos.getX && !pos.array && !pos.data) ||
+        !mat ||
+        /Shader|Basic|Sprite/.test(mat.type) ||
+        (mat.transparent && !/glass/i.test(mat.name))
+      )
+        return;
       if (P.reach.load === o || P.vehicle?.root === o) return;
       if (!geo.boundingSphere) geo.computeBoundingSphere();
       const idx = geo.index?.array,
@@ -248,6 +256,7 @@ export function probe() {
     if (kase === '') return;
     if (kase !== D?.kase || !D || Math.hypot(o.x - D.x, o.z - D.z) > 4 || g.time - D.t > 1.5 || g.time < D.t) {
       D?.w.free();
+      D = null;
       D = Object.assign(drawn(o.x, o.z, 7, o.y), { kase });
       last = null;
     }
