@@ -21,6 +21,7 @@ import { clamp } from './view_math';
 import { surface } from './ground';
 import { GRAV, HH, Over, R } from './over';
 import { Reach } from './reach';
+import { ruffle } from './look/ruffle';
 
 const WALK = 1.5,
   JOG = 3.6,
@@ -1766,6 +1767,7 @@ export class Hero implements PlayerApi {
     }
     if (r) {
       r.bone('Head', sb.head);
+      ruffle(dt, sb.head, g.time);
     }
     sb.eyeYaw = this.camera.yaw;
     if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb);
