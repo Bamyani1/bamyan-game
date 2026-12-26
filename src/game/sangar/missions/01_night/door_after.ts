@@ -251,7 +251,7 @@ export const fire: Step = {
     const two = new Both(m, l, o);
     goal(m, GOAL.back);
     m.mark('goal', () => l.position, 'objective', LABEL.mate);
-    await go(m, l, [{ x: -44.6, z: -168 }, { x: -43.9, z: -161.4 }, HIS], () => (flat(P.position, HIS) < flat(l.position, HIS) - 1 ? 2.4 : 1.6));
+    await back(m, l);
     two.stands = true;
     await m.until(() => near(m, l.position, 2.8));
     g.ui.unmark('goal');
@@ -263,6 +263,28 @@ export const fire: Step = {
     await talk(m, l, title, two);
   },
 };
+/** Back to the wall. If somebody stands on his place he stops before it, and takes it as soon as it is free, also when he has been pushed away. */
+async function back(m: Run, l: Person) {
+  const P = m.g.player;
+  let there = false,
+    held = 0;
+  void go(m, l, [{ x: -44.6, z: -168 }, { x: -43.9, z: -161.4 }, HIS], () => (flat(P.position, HIS) < flat(l.position, HIS) - 1 ? 2.4 : 1.6)).then(
+    () => (there = true),
+  );
+  await m.until((dt) => {
+    held = flat(l.position, HIS) < 1.6 && l.speed < 0.2 ? held + dt : 0;
+    return there || held > 0.8 || (flat(P.position, HIS) < 0.6 && flat(l.position, P.position) < 1.15);
+  });
+  l.brain = null;
+  l.ts = 0;
+  let off = 0;
+  m.each((dt) => {
+    off = flat(l.position, HIS) > 0.45 && flat(P.position, HIS) > 0.8 ? off + dt : 0;
+    if (off < 0.8 || l.brain) return;
+    off = 0;
+    void go(m, l, [HIS], 1).catch(() => {});
+  });
+}
 /** The view goes a little to the side, so that he doesn't stand before the one he talks with; the mouse ends it at once. */
 function past(m: Run, l: Person) {
   const g = m.g,
@@ -279,15 +301,18 @@ function past(m: Run, l: Person) {
     else P.camera.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-3 * dt));
   });
 }
-/** For the last picture he stands beside him, on the side he was on. */
+/** For the last picture they stand at the wall, Jan on the side he was on. */
 function beside(m: Run, l: Person) {
   const P = m.g.player as unknown as Hero,
-    { x, z } = l.position,
+    { x, z } = HIS,
     [n, c] = [Math.sin(HIS.yaw), Math.cos(HIS.yaw)],
     s = (P.position.x - x) * -c + (P.position.z - z) * n < 0 ? -1 : 1,
     p = { x: x + n * 0.1 - c * s, z: z + c * 0.1 + n * s };
+  l.brain = null;
+  l.ts = 0;
+  l.position.copy(on(m, HIS));
   P.crouching = false;
-  P.lies(on(m, p), facing(p, l.position));
+  P.lies(on(m, p), facing(p, HIS));
 }
 async function talk(m: Run, l: Person, title: Title, two: Both) {
   const g = m.g,
@@ -296,7 +321,7 @@ async function talk(m: Run, l: Person, title: Title, two: Both) {
       const mid = P.position.clone().add(l.position).multiplyScalar(0.5);
       return m.shot(() => mid, HIS.yaw, { az: 0, d: 2.5, h: 1.5, look: 1.38, fov: 34, push: 0.15, dur: 6 });
     };
-  await m.scene([
+  const live = [
     say(AFTER.locked, { live: true, do: () => two.say('locked') }),
     { live: true, quiet: 1.6, do: () => two.say('still') },
     say(AFTER.who, { live: true, do: () => two.say('who') }),
@@ -311,8 +336,12 @@ async function talk(m: Run, l: Person, title: Title, two: Both) {
     say(AFTER.dark, { live: true }),
     { live: true, quiet: 1, do: () => two.say('still') },
     say(AFTER.see, { live: true, do: () => two.say('see') }),
-  ]);
-  /* he may have walked off meanwhile */ await m.until(() => near(m, l.position, 3.4));
+  ];
+  /* when he walks off, the next line waits for him */ for (const b of live) {
+    await m.until(() => near(m, l.position, 5));
+    await m.scene([b]);
+  }
+  await m.until(() => near(m, l.position, 3.4) && P.state === 'foot');
   await m.scene([
     say(AFTER.bring, {
       cam: both,
