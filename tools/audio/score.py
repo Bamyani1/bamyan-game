@@ -1,5 +1,6 @@
 """Music and the signals of the screens, out of real recordings. Usage: python score.py <folder for the recordings> [names]. Missing recordings are fetched (score_sources.json)."""
 from field import *
+import re
 from functools import lru_cache
 SRC.update(json.load(open(HERE + '/score_sources.json')))
 for k, v in SRC.items():  # field.py fetches what is free of conditions; the rubab asks for its maker's name, which stands in the credits
@@ -36,9 +37,9 @@ def mono(k): return load(get(k), 1)
 def string(k, at, sec, semi=0, g=1.0, b=None, lo=60, hi=15000, bright=1.8):
     """One stroke on a real string, from its first moment until the hand comes back."""
     x = mono(k); e = edge(x, max(at, .02)); y = flt(flt(x[max(0, e - n(.004)):][:n(sec * 2 ** (semi / 12)) + 200], 'high', lo), 'low', hi); y = tuned(y, semi)[:n(sec)]; y = y + bright * flt(y, 'high', 2600, 1)
-    w = n(.05); return fade(y / (np.sqrt(np.convolve(y ** 2, np.ones(w) / w, 'same').max()) + 1e-9) * .1 * g, .002, b or sec * .7)
-TUNE = dict(rubab_01=46.92, rubab_03=47, rubab_09=50.96, rubab_10=52.12, rubab_23=46.82, oud_g=43.04, oud_a=45.06, oud_c=48.06, baglama=49.98, tar=62.08, gutbass=42.06)  # measured; 60 is the middle C. Strokes with two strings out of tune are left out
-def tone(k, midi, sec, g=1.0, at=None, **o): return string(k, dict(tar=.05, gutbass=.38, baglama=0, rubab_23=1.12, oud_g=.03, oud_a=.03).get(k, .02) if at is None else at, sec, midi - TUNE[k], g, **o)
+    w = n(.05); return fade(y / (np.sqrt(np.convolve(y ** 2, np.ones(w) / w, 'same').max()) + 1e-9) * .1 * g, .002, min(b or sec * .7, len(y) / SR * .9))
+TUNE = dict(rubab_01=46.92, rubab_03=47, rubab_10=52.12, rubab_11=69.64, rubab_20=57.64, rubab_61=68.48, rubab_70=48.28, rubab_71=66.16, oud_g=43.04, oud_a=45.06, oud_c=48.06, baglama=49.98, tar=62.08, gutbass=42.06)  # measured; 60 is the middle C. Strokes in which other strings speak louder than the one struck are left out; rubab_10 is a D with its fifth, good for a D alone
+def tone(k, midi, sec, g=1.0, at=None, **o): return string(k, dict(tar=.05, gutbass=.38, baglama=0, oud_g=.03, oud_a=.03).get(k, .02) if at is None else at, sec, midi - TUNE[k], g, **o)
 def low_(sec, midi, g=1.0): return tone('gutbass', midi, sec, g, lo=45)
 def a2(sec=.98, g=1.0, k='rubab_03'): return tone(k, 45, sec, g)
 def d3(sec=.98, g=1.0): return tone('rubab_10', 50, sec, g)
@@ -54,17 +55,17 @@ def around(y, wet, sec, seed=5):
 
 def ui_objective():
     """A new goal: two strokes on the rubab, the lower one first."""
-    put('ui_objective', [around(stack((0, a2(.9, .75, k)), (t, d3(.98)), (t + .004, d3_long(1.5, .5)), (0, pick(i, .16)), (t, pick(i + 1, .22))), .3, 1.9) for i, (k, t) in enumerate((('rubab_03', .17), ('rubab_23', .16), ('rubab_01', .18)))], -13.4, [], ceil=-3, kbps=96)
-def ui_toast(): put('ui_toast', [around(stack((0, tone(k, 50, .7, 1, at, b=.55)), (.003, d3_long(.7, d)), (0, pick(i, .1))), .3, 1.2) for i, (k, at, d) in enumerate((('rubab_10', .02, .35), ('rubab_10', 1.13, .3), ('rubab_09', .02, .5)))], -16.9, [], ceil=-3, kbps=80)
+    put('ui_objective', [around(stack((0, a2(.9, .75, k)), (t, d3(.98)), (t + .004, d3_long(1.5, .5)), (0, pick(i, .16)), (t, pick(i + 1, .22))), .3, 1.9) for i, (k, t) in enumerate((('rubab_03', .17), ('rubab_01', .16), ('rubab_01', .18)))], -13.4, [], ceil=-3, kbps=96)
+def ui_toast(): put('ui_toast', [around(stack((0, tone(k, 50, .7, 1, at, b=.55)), (.003, d3_long(.7, d)), (0, pick(i, .1))), .3, 1.2) for i, (k, at, d) in enumerate((('rubab_10', .02, .35), ('rubab_10', 1.13, .3), ('rubab_70', 0, .5)))], -16.9, [], ceil=-3, kbps=80)
 def ui_start():
     """A mission begins: the lowest string first, then the hand goes slowly up over the others."""
-    put('ui_start', [around(stack((0, low_(2.8, 38)), (.03, a2(.98, .5)), (.36, a2(.98, .6, 'rubab_23')), (.68, d3(.98, .85)), (.684, d3_long(1.95, .55)), (0, pick(0, .12)), (.36, pick(1, .1)), (.68, pick(2, .2))), .35, 2.8)], -13.3, [], ceil=-3, kbps=128)
+    put('ui_start', [around(stack((0, low_(2.8, 38)), (.03, a2(.98, .5)), (.36, a2(.98, .6, 'rubab_01')), (.68, d3(.98, .85)), (.684, d3_long(1.95, .55)), (0, pick(0, .12)), (.36, pick(1, .1)), (.68, pick(2, .2))), .35, 2.8)], -13.3, [], ceil=-3, kbps=128)
 def ui_pass():
     """It is done: one slow stroke over all strings, open and left to ring."""
-    put('ui_pass', [around(stack((0, low_(3.5, 38, .9)), (.07, a2(.98, .7)), (.15, d3(.98, .8)), (.155, d3_long(1.95, .6)), (.24, d4(3.3, .55)), (1.1, a2(.98, .35, 'rubab_23')), (1.34, d3(.98, .4)), (.07, pick(0, .14)), (.155, pick(1, .18)), (.24, pick(2, .16)), (1.34, pick(1, .08))), .4, 3.6)], -10.8, [], ceil=-2, kbps=128)
+    put('ui_pass', [around(stack((0, low_(3.5, 38, .9)), (.07, a2(.98, .7)), (.15, d3(.98, .8)), (.155, d3_long(1.95, .6)), (.24, d4(3.3, .55)), (1.1, a2(.98, .35, 'rubab_01')), (1.34, d3(.98, .4)), (.07, pick(0, .14)), (.155, pick(1, .18)), (.24, pick(2, .16)), (1.34, pick(1, .08))), .4, 3.6)], -10.8, [], ceil=-2, kbps=128)
 def ui_fail():
     """It went wrong, or they have found him: one low string at once, half a tone too high, and it sinks to its place."""
-    put('ui_fail', [around(stack((0, low_(1.2, 39)), (0, tone('rubab_09', 39, .5, .55, b=.4)), (.62, low_(2.8, 38, .75)), (.63, a2(.98, .3)), (0, pick(1, .16)), (.62, pick(2, .1))), .35, 3.6)], -13.2, [], ceil=-3, kbps=128)
+    put('ui_fail', [around(stack((0, low_(1.2, 39)), (0, tone('rubab_03', 39, .5, .55, b=.4)), (.62, low_(2.8, 38, .75)), (.63, a2(.98, .3)), (0, pick(1, .16)), (.62, pick(2, .1))), .35, 3.6)], -13.2, [], ceil=-3, kbps=128)
 
 
 def ui_click():
@@ -84,7 +85,7 @@ def ui_pay():
 @lru_cache(maxsize=None)
 def note(midi, i):
     """One note of three real instruments at once: the rubab gives the edge, the oud the body, the baglama the ring."""
-    near = lambda l: min(l, key=lambda q: abs(TUNE[q[0]] - midi)); k, at = near(((('rubab_03', .02), ('rubab_10', .02), ('rubab_09', .02)), (('rubab_01', .02), ('rubab_10', 1.13), ('rubab_09', 1.1)))[i % 2])
+    near = lambda l: min(l, key=lambda q: abs(TUNE[q[0]] - midi)); k, at = near(((('rubab_03', .02), ('rubab_70', 0)), (('rubab_01', .02), ('rubab_70', 0)))[i % 2]) if midi != 50 else (('rubab_10', .02), ('rubab_10', 1.13))[i % 2]
     o, sec = near((('oud_g', 1.4), ('oud_a', 2.7), ('oud_c', 1.5))); up = lambda q: 2 ** ((TUNE[q] - midi) / 12)
     return stack((0, tone(k, midi, .95, .8, at)), (.002, tone(o, midi, sec * up(o), .75, hi=6000)), (.004, tone('baglama', midi, 1.9 * up('baglama'), .4, bright=.8)), (0, pick(i, .1)))
 
@@ -104,11 +105,11 @@ def music_title():
 
 
 # ---------- the man who plays in the tea house and in the street ----------
-RUB = (('rubab_10', .02), ('rubab_01', .02), ('rubab_09', .02), ('rubab_03', .02), ('rubab_10', 1.13), ('rubab_23', 1.12), ('rubab_09', 1.1))
+RUB = (('rubab_01', .02), ('rubab_70', 0), ('rubab_03', .02), ('rubab_20', 0), ('rubab_71', 0), ('rubab_61', 0), ('rubab_11', 0))
 @lru_cache(maxsize=None)
 def finger(midi, i, sec, bright):
-    """A stroke on a long-necked lute: the nearest of two recorded lutes, and one of seven rubab strokes, so that no two of the same note are alike."""
-    q, a = RUB[i % 7]
+    """A stroke on a long-necked lute: the nearest of two recorded lutes, and one of the three nearest rubab strokes, so that no two of the same note are alike."""
+    q, a = sorted(RUB, key=lambda q: abs(TUNE[q[0]] - midi))[i % 3]
     return stack((0, tone('baglama' if midi < 57 else 'tar', midi, sec, b=sec * .5, bright=bright)), (.002 * (i % 3), tone(q, midi, min(sec, .7), .45 + .1 * (i % 2), a, bright=bright)), (0, pick(i, .14)))
 
 
@@ -127,10 +128,48 @@ def dambura():
     save('dambura', level(o, -13.9, -2), loop=True, kbps=96, coder='fast')
 
 
+# ---------- walking about: the notes stand in calm.py ----------
+@lru_cache(maxsize=None)
+def plectrum(midi, kind, r):
+    """A stroke on the rubab. The skin and the plectrum come from the nearest recorded rubab strokes, never the same one twice in a row; an oud or a tar lets the note ring on, a baglama or a tar gives the bright edge. d firm, u light, s soft."""
+    k, at = sorted(RUB, key=lambda q: abs(TUNE[q[0]] - midi))[r % 3]; sec, hi, edge_ = dict(d=(2.0, 15000, .4), u=(1.3, 13000, .26), s=(2.6, 7000, .12))[kind]
+    ring = 'tar' if midi > 55 else min(('oud_g', 'oud_a', 'oud_c'), key=lambda q: abs(TUNE[q] - midi)); had = dict(tar=3.8, oud_g=1.4, oud_a=2.7, oud_c=1.5)[ring] * 2 ** ((TUNE[ring] - midi) / 12); room = dict(rubab_11=1, rubab_20=1, rubab_70=.5, rubab_71=.8).get(k, .85) * 2 ** ((TUNE[k] - midi) / 12)
+    y = stack((0, tone(k, midi, min(room, sec), 1, at, hi=hi, bright=3.2)), (.003, tone(ring, midi, min(sec, had), .5 if midi > 47 else .35, hi=min(hi, 10000), bright=3.5)), (.002, tone('baglama' if midi < 60 else 'tar', midi, min(sec, 1.9 * 2 ** ((50 - midi) / 12)), .3 if kind == 's' else .5, bright=2.5)), (0, pick(r, edge_ * (.8 + .1 * (r % 5))))); return y / np.abs(y).max()
+def dambura_(midi, kind, r): y = finger(midi, r, dict(d=1.9, u=1.2, s=1.9)[kind], dict(d=1.6, u=1.2, s=.3)[kind]); return y / np.abs(y).max()
+@lru_cache(maxsize=None)
+def ney(i):
+    """A phrase of a real ney, from breath to breath, brought down to D: it leans on A."""
+    a, b = ((1.95, 8.0), (8.85, 14.0), (14.9, 20.3), (21.9, 27.9))[i]; x = load(get('ney'), 1, a, b); y = tuned(flt(x, 'high', 150), -5.8); y = fade(y, .05, .7); return y / np.abs(y).max()
+def hum_(chord, sec, seed):
+    """Low strings left to ring until no stroke can be heard any more."""
+    o = np.zeros((n(sec + 14), 2)); g = np.random.default_rng(seed)
+    for m in chord:
+        x = np.zeros((n(sec), 2)); t = g.uniform(0, 1.5)
+        while t < sec - 1: y = tone('gutbass' if m < 50 else 'oud_a', m, min(3.5, sec - t), bright=0, lo=40, hi=700); y = np.stack([y, y], 1); i = n(t); y = y[:len(x) - i]; x[i:i + len(y)] += y; t += g.uniform(2.2, 3.2)
+        y = mist(x, 2.2, 3, seed % 1000 + m); o[:min(len(o), len(y))] += y[:len(o)] / full(y) * (1 if m < 50 else .6)
+    return overtones(o + 1.2 * mid(o, 45, 90, 2), .3)
+
+
+def walk(name):
+    import calm
+    calm.PLAY.update(rubab=plectrum, dambura=dambura_, ney=ney, hum=hum_, room=load(AUDIO + 'ir_niche.m4a')); y = getattr(calm, name)(); save('calm_' + name, y, kbps=88, coder='fast')
+    p = ROOT + '/docs/credits/radio.json'; L = open(p).read().split('\n'); f = f'"audio/calm_{name}.m4a"'; L = [re.sub(r'"secs":[\d.]+,"lufs":-?[\d.]+', f'"secs":{len(y) / SR:.1f},"lufs":{lufs(y):.1f}', l) if f in l else l for l in L]; open(p, 'w').write('\n'.join(L))
+def calm_morning(): walk('morning')
+def calm_noon(): walk('noon')
+def calm_evening(): walk('evening')
+def calm_night(): walk('night')
+def calm_cliff(): walk('cliff')
+def calm_lakes(): walk('lakes')
+
+
 PICK = ('rubab_53', 'rubab_55', 'rubab_56')
-USED = dict(act_low=('iron',), music_title=('iron', 'gutbass', 'rubab_01', 'rubab_03', 'rubab_09', 'rubab_10', 'oud_g', 'oud_a', 'oud_c', 'baglama', *PICK), dambura=('baglama', 'tar', 'rubab_01', 'rubab_03', 'rubab_09', 'rubab_10', 'rubab_23', 'fingers', *PICK), ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_23', 'baglama', *PICK), ui_toast=('rubab_09', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_03', 'rubab_23', 'rubab_10', 'baglama', *PICK),
-            ui_pass=('gutbass', 'rubab_03', 'rubab_23', 'rubab_10', 'baglama', 'tar', *PICK), ui_fail=('gutbass', 'rubab_09', 'rubab_03', *PICK), ui_click=('chess', 'fingers'), ui_hover=('fingers',), ui_pay=('notes', 'notes2', 'coins'))
+RUBAB = tuple(dict.fromkeys(q for q, _ in RUB)) + ('baglama', 'tar', 'oud_g', 'oud_a', 'oud_c', *PICK)
+NIGHTLY = RUBAB + ('gutbass',)
+USED = dict(act_low=('iron',), music_title=('iron', 'gutbass', 'rubab_01', 'rubab_03', 'rubab_70', 'rubab_10', 'oud_g', 'oud_a', 'oud_c', 'baglama', *PICK), dambura=('baglama', 'tar', *(q for q, _ in RUB), 'fingers', *PICK), calm_morning=NIGHTLY, calm_noon=('baglama', 'tar', *(q for q, _ in RUB), *PICK), calm_evening=NIGHTLY + ('ney',), calm_night=NIGHTLY, calm_cliff=('ney', 'gutbass', 'oud_a'), calm_lakes=NIGHTLY, ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_01', 'baglama', *PICK), ui_toast=('rubab_70', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', *PICK),
+            ui_pass=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', 'tar', *PICK), ui_fail=('gutbass', 'rubab_03', *PICK), ui_click=('chess', 'fingers'), ui_hover=('fingers',), ui_pay=('notes', 'notes2', 'coins'))
 HOW = dict(act_low='two half tones deeper, every stroke softened into a swell, looped, loudness matched', dambura='single strokes tuned and cut, played as our own tune', music_title='single strokes tuned, cut and played as our own piece over the slowed hum of Slow Iron')
+WALK = 'single strokes and phrases tuned and cut, played as our own piece in the answer of a real room'
+HOW.update({q: WALK for q in USED if q.startswith('calm_')})
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
