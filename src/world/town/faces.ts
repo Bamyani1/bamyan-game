@@ -105,7 +105,7 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
       c = keep[t + 2] * 3,
       q = box[root(of[keep[t]])],
       wide = Math.max(q[1] - q[0], q[5] - q[4]);
-    /* it hangs, it is low, or it is small */ if (q[2] > 0.75 || q[3] < STEP + 0.05 || wide < (q[3] - q[2] > 1 ? 0.06 : 0.22)) continue;
+    /* it hangs, it is low, or it is small */ if (q[2] > 0.75 || q[3] < STEP + 0.05 || wide < (q[3] - q[2] > 1 ? 0.035 : 0.22)) continue;
     if (q[6] < TWIG * Math.hypot(q[1] - q[0], q[3] - q[2], q[5] - q[4])) continue;
     const [nx, ny, nz] = normal(p, a, b, c),
       l = Math.hypot(nx, ny, nz);
