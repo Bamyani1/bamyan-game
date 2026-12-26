@@ -23,6 +23,7 @@ export interface Rules {
   grenades: boolean;
   back: boolean;
   /** One of the last may drop his gun and walk away. */ giveUp: boolean;
+  /** Seconds until a calm man misses a mate who fell without a sound, and goes to look; 0: never. */ miss: number;
   /** 0..1: how much of a step can be heard there. */ quiet(p: { x: number; z: number }): number;
 }
 export const RULES: Rules = {
@@ -41,6 +42,7 @@ export const RULES: Rules = {
   grenades: true,
   back: true,
   giveUp: true,
+  miss: 0,
   quiet: () => 1,
 };
 

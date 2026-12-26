@@ -348,7 +348,7 @@ export function phone() {
 const _h = new THREE.Vector3(),
   _r = new THREE.Vector3(),
   /** the elbow of a hand at the mouth */ LOW = new THREE.Vector3(-0.42, -0.9, 0.05).normalize(),
-  /** and at the ear */ EAR = new THREE.Vector3(-0.5, -0.8, 0.3).normalize();
+  /** and at the ear */ EAR = new THREE.Vector3(-0.45, -0.65, 0.6).normalize();
 const soft = (k: number) => k * k * (3 - 2 * k);
 type Posed = {
   root: THREE.Object3D;
@@ -406,8 +406,8 @@ export class Raise {
       p.elbow = LOW;
     } else {
       p.w = k;
-      p.p.set(_h.x - 0.115, _h.y + 0.03, _h.z + 0.035);
-      p.f.set(0.1, 0.9, -0.3).normalize();
+      /* the fingers point up and back, so that the wrist is before the shoulder and not on it */ p.p.set(_h.x - 0.115, _h.y + 0.02, _h.z + 0.06);
+      p.f.set(0.12, 0.72, -0.6).normalize();
       p.n.set(1, 0, 0.1).normalize();
       p.grip = 0.5;
       r.elbows = 0.95 * k;

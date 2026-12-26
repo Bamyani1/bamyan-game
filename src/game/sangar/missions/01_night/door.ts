@@ -30,6 +30,7 @@ const taken: Step = {
   },
   enter: async (m) => {
     const c = ready(m);
+    night(m).mend.end();
     m.g.audio.music(null);
     night(m).eyes.list = [];
     goal(m, GOAL.door);

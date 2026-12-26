@@ -15,11 +15,11 @@ export const MEN_SAY = {
 export const EMPTY: Said = [N, 'Empty. Fists.', ''];
 export const SAY = {
   lamp: [
-    ['Get to the door'],
-    ['Shoot out the lamp, or go round the guest house'],
+    [`Get past the two guards at ${MATE.name}'s door`],
+    ['Shoot out the lamp on the truck, or sneak round the guest house, past the small fire'],
     [N, 'One bullet for the lamp. Or round the guest house, past the small fire, to their backs.', ''],
   ],
-  men: [['Stop the two men at the door'], ["They mustn't shoot, but they hit hard"], [N, 'Hit them, and keep your guard up.', '']],
+  men: [['Knock out the two guards'], ["They mustn't shoot tonight, but they hit hard"], [N, 'Hit them, and keep your guard up.', '']],
 } as unknown as Record<'lamp' | 'men', Goal>;
 export const KEYS = {
   lean: ['Hold {Q} or {E} to lean out'],
