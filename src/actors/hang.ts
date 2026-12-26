@@ -232,7 +232,7 @@ function plan(def: CharDef): Plan | null {
     turn = new Map<number, THREE.Quaternion>();
   for (const i of [pel, at('Spine2'), legs[0][0], legs[1][0]]) turn.set(i, bind(i)[1].invert());
   const u = bind(pel)[0].y / H0,
-    sewn = def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn);
+    sewn = def.meshes.some((m) => (([{ name: n, userData: d }]) => /_body$/.test(n) && !!d.sewn)([m.mat].flat() as THREE.Material[]));
   const strips = Array.from({ length: STRIPS }, (_, i): Strip => {
     const f = first + i * 2,
       on = B[f].parent,

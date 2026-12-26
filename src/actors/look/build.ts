@@ -553,7 +553,9 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
     }
   }
   const u = (y1 - y0) / 1.764;
-  sleeveless(vest, bones, u, y0);
+  const own = body.geo.attributes._back; /* made for a sewn waistcoat */
+  body.geo.deleteAttribute('_back');
+  if (!own) sleeveless(vest, bones, u, y0);
   const vp = vest.geo.attributes.position,
     vi = vest.geo.attributes.skinIndex,
     vw = vest.geo.attributes.skinWeight;
@@ -619,7 +621,8 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
     near[i] = b;
     const hem = Math.min(1, Math.max(0, ((y - v0) / (v1 - v0) - 0.4) / 0.2));
     /* only chest and shoulders */ K[i] = k * hem;
-    if (b >= 0)
+    if (own) back[i] = own.getX(i) * 2;
+    else if (b >= 0)
       back[i] =
         hem *
         Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) *
@@ -884,6 +887,7 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
     J: number[] = [],
     W: number[] = [],
     I: number[] = [];
+  const made = L.some(sewn);
   for (const m of L) {
     if (m.joints.some((j) => !at.has(j))) return null;
     const rel = (k: number, o: THREE.Matrix4) => o.copy(L[0].inv[at.get(m.joints[k])!]).invert().multiply(m.inv[k]);
@@ -900,10 +904,10 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
     /* wide trousers bulge through the hem of the shirt where nobody sees it: in the shadow they are slimmer there. unit: one metre in the numbers of this mesh */
     const ys = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => Array.from({ length: a.count }, (_, i) => a.getY(i)).reduce(([l, h], y) => [Math.min(l, y), Math.max(h, y)], [9e9, -9e9]),
       tall = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => ys(a)[1] - ys(a)[0],
-      unit = sewn(m) && g.aBd ? tall(p) / tall(g.aBd) : 1;
+      unit = made && g.aBd ? tall(p) / tall(g.aBd) : 1;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
-      if (sewn(m) && g.aBd.getW(i) === TROUSER) v.addScaledVector(n0.fromBufferAttribute(g.normal, i), -0.045 * unit * Math.min(1, Math.max(0, (g.aBd.getY(i) - 0.38) / 0.1)));
+      if (made && g.aBd?.getW(i) === TROUSER) v.addScaledVector(n0.fromBufferAttribute(g.normal, i), -0.045 * unit * Math.min(1, Math.max(0, (g.aBd.getY(i) - 0.38) / 0.1)));
       v.applyMatrix4(M);
       P.push(v.x, v.y, v.z);
       for (let c = 0; c < 4; c++) {
@@ -915,8 +919,8 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
       n = x ? x.count : p.count;
     /* what lies under other sewn clothes may come through where nobody sees it: it throws no shadow on them */
     const bd = g.aBd,
-      ab = sewn(m) ? g.aBack : null,
-      under = (i: number) => !!ab && (bd.getW(i) === TROUSER ? bd.getY(i) > 0.5 : bd.getW(i) === CLOTH && ab.getX(i) > 0.95);
+      ab = made ? (g.aBack ?? null) : null,
+      under = (i: number) => !!ab && (bd.getW(i) === TROUSER ? bd.getY(i) > 0.5 : bd.getW(i) === CLOTH && ab.getX(i) > (sewn(m) ? 0.95 : 0.3));
     for (let i = 0; i < n; i += 3) {
       const t = [0, 1, 2].map((c) => (x ? x.getX(i + c) : i + c));
       if (!t.every(under)) for (const c of t) I.push(o + c);

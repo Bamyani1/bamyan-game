@@ -12,6 +12,11 @@ const add = (a, type, norm) => d.createAccessor().setArray(a).setType(type).setN
 const whole = (v, Kind, most) => Kind.from(v, (x) => Math.round(Math.max(-1, Math.min(1, x)) * most));
 for (const q of JSON.parse(fs.readFileSync(file)).parts) {
   const was = mesh.listPrimitives().find((p) => p.getMaterial().getName() === q.name);
+  if (q.worn) {
+    /* today's body, only moved under the new clothes */
+    was.setAttribute('POSITION', add(whole(q.pos, Int16Array, 32767), 'VEC3', true)).setAttribute('JOINTS_0', add(Uint8Array.from(q.si), 'VEC4', false)).setAttribute('WEIGHTS_0', add(Uint8Array.from(q.sw), 'VEC4', true)).setAttribute('_BACK', add(Uint8Array.from(q.back, (v) => Math.round(v * 127)), 'SCALAR', true));
+    continue;
+  }
   const m = was.getMaterial();
   m.setExtras({ ...m.getExtras(), sewn: 1 });
   m.getBaseColorTexture().setImage(fs.readFileSync(q.c)).setMimeType('image/webp');
