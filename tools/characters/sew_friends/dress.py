@@ -133,7 +133,7 @@ def round_neck(x):
     turn = np.abs((a[:, None] - b + np.pi) % (2 * np.pi) - np.pi)
     near = (turn < 0.22) & (np.abs(x[on, 1][:, None] - NECK[:, 1]) < 0.014)
     push = np.maximum(np.where(near, s, 0).max(1) + 0.005 - r, 0)
-    push[push > 0.016] = 0  # the skin under the shirt widens to the shoulders, and stays hidden
+    push[push > np.where(x[on, 1] > 1.465, 0.028, 0.016)] = 0  # the skin under the shirt widens to the shoulders, and stays hidden
     far, by = cKDTree(x[on]).query(x[on], k=24)
     k = np.exp(-((far / 0.012) ** 2))
     push = np.maximum((push[by] * k).sum(1) / k.sum(1), 0.8 * push) * step(1.42, 1.44, x[on, 1])
@@ -278,7 +278,7 @@ for g in names:
             trust = np.maximum(trust, 0.3 * sleeves * (np.sign(x[:, 0]) == (1 if S == "L" else -1)) * step(-0.06, -0.03, t))
     w = smooth_weights(x, tris, w, trust, 80)
     if g == "shirt":
-        moved = round_neck(to_wrist(x, sleeves))
+        moved = to_wrist(x, sleeves) if getattr(M, "FREE_NECK", False) else round_neck(to_wrist(x, sleeves))
     elif g == "trousers" and M.OWN_SHOES:
         moved = clear(x, x[:, 1] < 0.2, SHOES, 0.009)
     else:

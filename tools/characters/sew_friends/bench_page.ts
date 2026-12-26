@@ -7,7 +7,8 @@ import { FIRST, colours, outfit } from '../../../src/actors/outfits';
 import { CAST, type Look, type Who } from '../../../src/actors/cast';
 import { FOLK, type Folk } from '../../../src/actors/people';
 import { apparel } from '../../../src/actors/person';
-import { Rig, character } from '../../../src/actors/rig';
+import { Rig, character, coats } from '../../../src/actors/rig';
+import { wool } from '../../../src/actors/winter';
 
 THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;';
 // Marks of the points (__marks): 1 cloth, 2 cloth that lies under other cloth, 3 anything else. Magenta is 2, and the inside of 1. Without marks nothing changes.
@@ -60,6 +61,7 @@ interface One {
   /** walks or runs at so many metres a second */ v?: number;
   yaw?: number;
   /** the clip that he comes from: `t` is then the time since the change, which takes 0.6 s */ before?: string;
+  /** in the cold months: the jacket that the game sews over the shirt */ cold?: boolean;
   /** turns on the spot, radians a second */ turn?: number;
 }
 interface View {
@@ -93,13 +95,15 @@ Object.assign(window, {
       const being = typeof o.who === 'string' ? (CAST[o.who as Who] ?? FOLK[o.who as Folk]) : undefined,
         look = typeof o.who === 'string' ? being?.is : o.who,
         hero = o.who === 'hero',
-        { def, lib } = hero ? { def: await outfit(g, FIRST), lib: (await character(g, 'hero')).lib } : await character(g, look!.m),
-        rig = new Rig(def, lib);
+        { def, lib } = hero ? { def: await outfit(g, FIRST), lib: (await character(g, 'hero')).lib } : await character(g, look!.m);
+      if (o.cold) await coats(def, false);
+      const rig = new Rig(def, lib);
       if (hero) rig.setMaterial(colours(FIRST));
       else if (being?.look !== 0) {
         apparel(rig, JSON.stringify(o.who), look!);
         if (look!.build) rig.root.scale.set(look!.build[1], look!.build[0], look!.build[1]);
       }
+      if (o.cold) rig.warm(wool(3), false);
       rig.root.position.x = (i - (list.length - 1) / 2) * gap;
       rig.root.rotation.y = rig.heading = o.yaw ?? 0;
       const step = () => {

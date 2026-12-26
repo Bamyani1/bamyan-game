@@ -53,6 +53,7 @@ def finish(m):
 INSIDE = 0.093  # his legs under the shirt: the game keeps the hanging shirt 11.6 cm away from the middle of the thigh
 BUTTON = 0.030  # from the edge, as paint.py draws them
 ARMPIT = 14  # how often the armpit is smoothed (dress.py)
+FREE_NECK = True  # his collar stands free of the neck as it was sewn (dress.py)
 CUFF_END, WRIST = 0.015, 2.7  # past the wrist; how square the end of his cuff is (dress.py)
 SLITS = True  # his shirt hangs free (dress.py)
 OWN_SHOES = False  # he wears the sandals of elder_man, not the shoes of c_plain that his trousers were sewn round
