@@ -2248,7 +2248,7 @@ export class Hero implements PlayerApi {
   /** Activities steer the hands and back just before the pose is built, and place what is held just after. */
   pose: ((r: Rig, dt: number) => void) | null = null;
   posed: ((r: Rig) => void) | null = null;
-  /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: { /** what is in his hands */ now?: unknown; pose(r: Rig, dt: number): void; posed(r: Rig): void } | null =
+  /** The guns in his hands, after anything else that poses him: combat/shooter.ts. */ arms: { pose(r: Rig, dt: number): void; posed(r: Rig): void } | null =
     null;
   private animate(dt: number, r: Rig) {
     const g = this.g,
@@ -2291,7 +2291,7 @@ export class Hero implements PlayerApi {
       r.roll *= 1 - e(8);
       r.pitch *= 1 - e(8);
     } else {
-      r.stance = !this.arms?.now || !this.ground || this.load ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
+      r.stance = !(this.arms as { now?: unknown } | null)?.now || !this.ground || this.load ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
       const v = this.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25;
       r.speed += (v - r.speed) * e(18);
       let ly = 0,
