@@ -49,30 +49,30 @@ def around(y, wet, sec, seed=5):
 
 def ui_objective():
     """A new goal: two strokes on the rubab, the lower one first."""
-    put('ui_objective', [around(stack((0, a2(.9, .75, k)), (t, d3(.98)), (t + .004, d3_long(1.5, .5)), (0, pick(i, .16)), (t, pick(i + 1, .22))), .3, 1.9) for i, (k, t) in enumerate((('rubab_03', .17), ('rubab_24', .16), ('rubab_01', .18)))], -16.4, [], ceil=-3, kbps=96)
-def ui_toast(): put('ui_toast', [around(stack((0, string(k, at, .7, s, 1, .55)), (.003, d3_long(.7, d)), (0, pick(i, .1))), .3, 1.2) for i, (k, at, s, d) in enumerate((('rubab_10', .02, -2, .35), ('rubab_10', 1.13, -2, .3), ('rubab_09', .02, -1, .5)))], -19.9, [], ceil=-3, kbps=80)
+    put('ui_objective', [around(stack((0, a2(.9, .75, k)), (t, d3(.98)), (t + .004, d3_long(1.5, .5)), (0, pick(i, .16)), (t, pick(i + 1, .22))), .3, 1.9) for i, (k, t) in enumerate((('rubab_03', .17), ('rubab_24', .16), ('rubab_01', .18)))], -13.4, [], ceil=-3, kbps=96)
+def ui_toast(): put('ui_toast', [around(stack((0, string(k, at, .7, s, 1, .55)), (.003, d3_long(.7, d)), (0, pick(i, .1))), .3, 1.2) for i, (k, at, s, d) in enumerate((('rubab_10', .02, -2, .35), ('rubab_10', 1.13, -2, .3), ('rubab_09', .02, -1, .5)))], -16.9, [], ceil=-3, kbps=80)
 def ui_start():
     """A mission begins: the lowest string first, then the hand goes slowly up over the others."""
-    put('ui_start', [around(stack((0, low_(2.8, -4)), (.03, a2(.98, .5)), (.36, a2(.98, .6, 'rubab_24')), (.68, d3(.98, .85)), (.684, d3_long(1.95, .55)), (0, pick(0, .12)), (.36, pick(1, .1)), (.68, pick(2, .2))), .35, 2.8)], -16.3, [], ceil=-3, kbps=128)
+    put('ui_start', [around(stack((0, low_(2.8, -4)), (.03, a2(.98, .5)), (.36, a2(.98, .6, 'rubab_24')), (.68, d3(.98, .85)), (.684, d3_long(1.95, .55)), (0, pick(0, .12)), (.36, pick(1, .1)), (.68, pick(2, .2))), .35, 2.8)], -13.3, [], ceil=-3, kbps=128)
 def ui_pass():
     """It is done: one slow stroke over all strings, open and left to ring."""
-    put('ui_pass', [around(stack((0, low_(3.5, -4, .9)), (.07, a2(.98, .7)), (.15, d3(.98, .8)), (.155, d3_long(1.95, .6)), (.24, d4(3.3, .55)), (1.1, a2(.98, .35, 'rubab_24')), (1.34, d3(.98, .4)), (.07, pick(0, .14)), (.155, pick(1, .18)), (.24, pick(2, .16)), (1.34, pick(1, .08))), .4, 3.6)], -13.8, [], ceil=-2, kbps=128)
+    put('ui_pass', [around(stack((0, low_(3.5, -4, .9)), (.07, a2(.98, .7)), (.15, d3(.98, .8)), (.155, d3_long(1.95, .6)), (.24, d4(3.3, .55)), (1.1, a2(.98, .35, 'rubab_24')), (1.34, d3(.98, .4)), (.07, pick(0, .14)), (.155, pick(1, .18)), (.24, pick(2, .16)), (1.34, pick(1, .08))), .4, 3.6)], -10.8, [], ceil=-2, kbps=128)
 def ui_fail():
     """It went wrong, or they have found him: one low string at once, half a tone too high, and it sinks to its place."""
-    put('ui_fail', [around(stack((0, low_(1.2, -3)), (0, string('rubab_09', .02, .5, -12, .55, .4)), (.62, low_(2.8, -4, .75)), (.63, a2(.98, .3)), (0, pick(1, .16)), (.62, pick(2, .1))), .35, 3.6)], -16.2, [], ceil=-3, kbps=128)
+    put('ui_fail', [around(stack((0, low_(1.2, -3)), (0, string('rubab_09', .02, .5, -12, .55, .4)), (.62, low_(2.8, -4, .75)), (.63, a2(.98, .3)), (0, pick(1, .16)), (.62, pick(2, .1))), .35, 3.6)], -13.2, [], ceil=-3, kbps=128)
 
 
 def ui_click():
     """A wooden piece set down on a wooden board."""
     T = [stack((0, cut('chess', t, .17, 90, 17000, a=.0008, b=.12)), (0, cut('fingers', u, .12, 1500, 18000, g=.45, a=.001, b=.09))) for t, u in zip((3.82, 4.03, 4.3, 4.6, 19.37, 22.34, 24.39, 30.11, 35.67, 40.94, 43.9, 46.74), (19.93, 20.1, 30.6, 30.77, 31.09, 53.36, 64.57, 64.88, 65.04, 52.73, 19.75, 52.88))]
-    put('ui_click', T, -21, [], ceil=-3, kbps=72)
+    put('ui_click', T, -18, [], ceil=-3, kbps=72)
 def ui_hover():
     """A fingertip on the same board."""
-    put('ui_hover', [cut('fingers', t, .11, 110, 15000, a=.002, b=.08) for t in (19.75, 19.93, 20.1, 20.26, 20.43, 30.77, 30.92, 31.09, 31.27, 52.42, 52.73, 64.88)], -32, [], ceil=-10, kbps=64)
+    put('ui_hover', [cut('fingers', t, .11, 110, 15000, a=.002, b=.08) for t in (19.75, 19.93, 20.1, 20.26, 20.43, 30.77, 30.92, 31.09, 31.27, 52.42, 52.73, 64.88)], -29, [], ceil=-10, kbps=64)
 def ui_pay():
     """Notes counted off a bundle, and two coins put on top."""
     T = [stack((0, cut('notes', a, .2, 250, 17000, a=.004, b=.1)), (.17, cut('notes', b, .2, 250, 17000, g=.8, a=.004, b=.1)), (.33, cut('notes2', c, .3, 200, 17000, g=.9, a=.004, b=.2)), (.52, cut('coins', d, .4, 400, 17000, g=.5, a=.001, b=.3))) for a, b, c, d in ((.2, .33, 1.72, .87), (1.25, 1.39, 3.21, 1.48), (2.88, 3.0, 1.41, 2.17), (5.42, 5.78, 1.72, 3.92))]
-    put('ui_pay', T, -22, [], ceil=-3, kbps=80)
+    put('ui_pay', T, -19, [], ceil=-3, kbps=80)
 
 
 PICK = ('rubab_53', 'rubab_55', 'rubab_56')
