@@ -326,7 +326,10 @@ async function struck(m: Run, c: Cast) {
     { stand: 0 },
   );
   P.setControl(false);
-  P.camera.yaw = facing(P.position, TAIL);
+  /* at the cut Gorgak comes to his other side: neither before the view nor before the truck */ const y = facing(P.position, TAIL),
+    r = P.position;
+  night(m).dog.place(r.x + Math.sin(y) * 0.9 - Math.cos(y) * 1.6, r.z + Math.cos(y) * 0.9 + Math.sin(y) * 1.6, y);
+  P.camera.yaw = y;
   P.camera.pitch = -0.02;
 }
 /** He can only turn his head while the truck takes the engineer away. */
@@ -378,7 +381,7 @@ async function leave(m: Run, c: Cast) {
   await m.wait(0.7);
   const said = m.say(...TAKE.key);
   let time = 0;
-  await m.until((dt) => (time += dt) > 7 || (inside > 1 && time > 4));
+  await m.until((dt) => (time += dt) > 9 || (inside > 1 && time > 4));
   await said;
   for (const [q, s] of [
     [qa, 1],
