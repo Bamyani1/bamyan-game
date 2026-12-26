@@ -69,12 +69,9 @@ def gun(name, near, far, tail, lu=-13, body=.42, low=1.0, sub=None, nmax=7, nf=4
     out(f'gun_{name}_tail', [bit(k, t + .035, 2.3, 60, 6000, low, a=.05, b=2.0) for k, t in pick(tail, nt)], lu - 7, tail, ceil=-4, kbps=56)
 
 
-def gun_auto(): gun('auto', ['g_C_42', 'g_C_28'], ['g_C_17', 'g_C_23', 'g_C_24'], ['g_C_31', 'g_C_37', 'g_C_38'], body=.34)
-def gun_rifle(): gun('rifle', ['g_M_22', 'g_M_21'], ['g_M_23', 'g_M_25'], ['g_M_24', 'g_M_26'], body=.55)
 def gun_long(): gun('long', ['g_W_28', 'g_W_29', 'g_W_26'], ['g_W_23', 'g_W_25'], ['g_W_22', 'g_W_24'], body=.55)
 def gun_pistol(): gun('pistol', ['g_X_40', 'g_X_41'], ['g_X_31', 'g_X_33'], ['g_X_30', 'g_X_32'], -14, .36)
 def gun_shotgun(): gun('shotgun', ['g_K_21', 'g_K_19', 'g_K_22'], ['g_K_16', 'g_K_18'], ['g_K_15', 'g_K_17'], body=.55)
-def gun_machine(): gun('machine', ['g_M_20', 'g_M_22'], ['g_M_23', 'g_M_25'], ['g_M_24', 'g_M_26'], body=.3, low=1.07)
 def gun_heavy(): gun('heavy', ['g_M_22', 'g_W_28'], ['g_M_25', 'g_W_25'], ['g_M_26', 'g_W_24'], -12, .5, .72, sub='ex10')
 
 
