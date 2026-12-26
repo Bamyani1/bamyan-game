@@ -3159,6 +3159,7 @@ export class Rig {
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
+    if (this.stance || this.set > 0.001) this.stand(dt, v);
     if (this.ikOn > 0.01 || this.squat > 0.002) this.feet(dt);
     if (this.step > 0.01) this.brace();
     if (this.kneel > 0.001) this.genuflect();
@@ -3697,6 +3698,94 @@ export class Rig {
       );
       qa.fromArray(this.mq, F[i] * 4)
         .premultiply(qc)
+        .toArray(this.mq, F[i] * 4);
+      this.refk(F[i], -1);
+    }
+  }
+  /** he stands behind a gun: the left foot ahead, the right one back and turned out, the knees soft */ stance = false;
+  private set = 0;
+  /** how much the feet are held */ private firm = 0;
+  private stood = [0, 1].map(() => ({ x: 0, z: 0, a: 0, fx: 0, fz: 0, fa: 0, t: 1 }));
+  /** Both feet are held in the world and go to their places in steps, one after the other, also when he turns; none of them slides there. */
+  private stand(dt: number, v: number) {
+    const k = this.key,
+      F = [k.L_Foot, k.R_Foot],
+      O = [k.L_Toe0, k.R_Toe0],
+      mp = this.mp,
+      h = this.heading;
+    if (F[0] < 0 || O[0] < 0 || k.L_Thigh < 0) return;
+    const on =
+      this.stance && h !== null && v < 0.15 && !this.loose && !this.still && this.crouch < 0.3 && this.squat < 0.09 && this.kneel < 0.05 && !this.over.some((x) => !x.upper && !x.out);
+    if (!on && this.set <= 0.001) {
+      this.set = 0;
+      return;
+    }
+    const s = this.bs,
+      S = this.root.scale.y || 1,
+      P = this.root.position,
+      y = h ?? this.root.rotation.y,
+      c = Math.cos(y),
+      n = Math.sin(y),
+      hip = this.hip * 3,
+      toe = (i: number) => Math.atan2(mp[O[i] * 3] - mp[F[i] * 3], mp[O[i] * 3 + 2] - mp[F[i] * 3 + 2]),
+      H = this.stood,
+      wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)),
+      held = this.firm;
+    this.set = on ? Math.min(1, this.set + dt / 0.4) : this.set * Math.exp(-11 * dt);
+    this.firm = on ? 1 : held * Math.exp(-11 * dt);
+    let far = -1,
+      worst = 0;
+    for (let i = 0; i < 2; i++) {
+      const o = H[i],
+        x = (mp[hip] + (i ? -0.125 : 0.085) * s) * S,
+        z = (mp[hip + 2] + (i ? -0.17 : 0.2) * s) * S;
+      if (on && held < 1) {
+        /* from where the feet are in the picture */ const fx = mp[F[i] * 3] * S,
+          fz = mp[F[i] * 3 + 2] * S,
+          a = y + toe(i);
+        o.x = P.x + fx * c + fz * n + (o.x - P.x - fx * c - fz * n) * held;
+        o.z = P.z + fz * c - fx * n + (o.z - P.z - fz * c + fx * n) * held;
+        o.a = a + wrap(o.a - a) * held;
+        o.t = 1;
+      }
+      va.set(P.x + x * c + z * n, y + (i ? -0.62 : 0.1), P.z + z * c - x * n);
+      const d = Math.hypot(va.x - o.x, va.z - o.z),
+        a = Math.abs(wrap(va.y - o.a)),
+        off = Math.max(d / 0.1, a / 0.4);
+      if (o.t < 1) {
+        far = -2;
+        o.t = Math.min(1, o.t + dt / 0.24);
+        const e = smooth(o.t);
+        o.x = o.fx + (va.x - o.fx) * e;
+        o.z = o.fz + (va.z - o.fz) * e;
+        o.a = o.fa + wrap(va.y - o.fa) * e;
+        if (o.t >= 1) this.onStep?.(i === 0);
+      } else if (on && far > -2 && off > Math.max(1, worst)) {
+        far = i;
+        worst = off;
+      }
+    }
+    if (far >= 0) {
+      const o = H[far];
+      o.fx = o.x;
+      o.fz = o.z;
+      o.fa = o.a;
+      o.t = 0;
+    }
+    const w = this.firm;
+    for (let i = 0; i < 2; i++) {
+      const o = H[i],
+        x = (o.x - P.x) / S,
+        z = (o.z - P.z) / S;
+      sT[i].fromArray(mp, F[i] * 3).lerp(va.set(x * c - z * n, this.lib.ankle * s + Math.sin(Math.PI * o.t) * 0.05 * s, x * n + z * c), w);
+    }
+    for (let i = 1; i < mp.length; i += 3) mp[i] -= 0.035 * s * smooth(this.set);
+    for (let i = 0; i < 2; i++) {
+      const m = i ? 'R' : 'L',
+        a = wrap(H[i].a - y - toe(i)) * w;
+      this.solve(k[`${m}_Thigh`], k[`${m}_Calf`], F[i], sT[i].clone());
+      qa.fromArray(this.mq, F[i] * 4)
+        .premultiply(tR.setFromAxisAngle(UP, a))
         .toArray(this.mq, F[i] * 4);
       this.refk(F[i], -1);
     }

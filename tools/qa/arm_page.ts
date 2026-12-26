@@ -30,7 +30,7 @@ Object.assign(window, {
   /** Plays `d` for some seconds, 60 steps a second, and gives pictures at the times asked for. */
   __play(d: Do, secs: number, shots: number[], see: See[], w: number, h: number) {
     const A = held!, P = { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }, dt = 1 / 60, pics: string[] = [], eye: Eye = { p: new THREE.Vector3(), dir: new THREE.Vector3(), k: d.eye ?? 0 }, yaw = d.yaw ?? 0, pitch = d.pitch ?? 0, v = d.v ?? 0, dir = d.dir ?? 0; sounds.length = 0; T = new Steps(T.s); rig.steps = T; rig.heading = 0; T.duck(!!d.low); rig.squat = d.low ? 0.13 : 0; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0;
-    A.stop(); A.up = !!d.up; A.sights = !!d.sights; A.run = d.run ?? 0; A.wall = d.wall ?? 0; const want = { x: Math.sin(dir) * v, z: Math.cos(dir) * v }, face = v > 0 && !d.up && !d.eye ? dir : yaw, todo = [...(d.at ?? [])]; bare(rig, (d.eye ?? 0) > 0.5);
+    A.stop(); rig.stance = !!d.up; A.up = !!d.up; A.sights = !!d.sights; A.run = d.run ?? 0; A.wall = d.wall ?? 0; const want = { x: Math.sin(dir) * v, z: Math.cos(dir) * v }, face = v > 0 && !d.up && !d.eye ? dir : yaw, todo = [...(d.at ?? [])]; bare(rig, (d.eye ?? 0) > 0.5);
     rig.foresee = (B) => { Steps.times.forEach((t, i) => { ease(P.vx, P.ax, want.x, 0.17, t, o); B[i * 3] = P.x + o[0]; ease(P.vz, P.az, want.z, 0.17, t, o); B[i * 3 + 1] = P.z + o[0]; turn(P.yaw, P.w, face, 0.16, t, q); B[i * 3 + 2] = q[0]; }); };
     for (let n = 0; n <= secs * 60; n++) {
       const t = n * dt; while (todo.length && todo[0][0] <= t) { const [, k] = todo.shift()!; if (k === 'fire') A.fire(); else A.work(k, k === 'work' ? A.gun.gap : k === 'empty' ? A.gun.load.empty : A.gun.load.time); }

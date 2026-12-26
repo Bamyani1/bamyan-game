@@ -2281,6 +2281,7 @@ export class Hero implements PlayerApi {
       r.busy += ((act ? 1 : 0) - r.busy) * e(act ? 14 : 5);
     }
     r.heading = (this.riding && !this.boarding) || this.mount || this.roped ? null : this.yaw;
+    r.stance = !!this.gun?.aim && this.strafe && this.ground && !this.riding;
     r.loose = !this.ground || this.busy || this.dodge > 0 || !!this.hang || !!this.slide;
     if (this.riding) {
       r.speed = 0;
