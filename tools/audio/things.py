@@ -336,11 +336,13 @@ def steam():
     q = [flt(x, 'low', 1500), flt(x, 'band', (1500, 4000), 1), flt(x, 'high', 4000)]; m = sum(even(v[:, None], .4, 1)[:, 0] for v in q); m *= .9 / rms(m, .3, 5); y = m[:a + L].copy(); y[-k:] = y[-k:] * w[::-1] + m[a - k:a] * w; z = x[a + L:a + L + n(1.9)] * .9 / rms(x[a + L:], 0, .3); z[:k] = z[:k] * w + m[a:a + k] * w[::-1]; j = len(on) - k; y = np.concatenate([y, z]); o = np.zeros(j + len(y)); o[:len(on)] = on * np.concatenate([np.ones(j), w[::-1]]); y[:k] *= w; o[j:] += y
     save('steam', level(fade(o, .003, 1.5), -29, -3), kbps=112); INDEX['steam']['loop'] = [round((j + a) / SR, 5), 4.6]
 
-def bike_bell(): put('bike_bell', [cut('bell_thumb', t, 2.1, 300, 16000, a=.001, b=1.1) for t in (.594, 2.876, 7.474, 11.075, 17.9, 22.834, 30.733, 38.588)], -17.3, [], ceil=-3, kbps=96)
+def bike_bell(): put('bike_bell', [cut('bell_thumb', t, 2.1, 300, 16000, a=.001, b=1.1) for t in (.594, 2.876, 7.474, 11.075, 17.9, 22.834, 30.733, 38.588)], -8.5, [], ceil=-2, kbps=96)
 
 def coins(): put('coins', [cut('coin_table', t, s, 160, a=.001, b=.4) for t, s in ((1.497, 1.0), (6.413, .95), (10.372, .75), (11.0, 1.2), (14.647, .75), (19.491, .8), (21.172, .9), (22.856, .85), (24.21, 1.2), (28.1, 1.1))], -15.9, [], ceil=-3, kbps=96)
 
 def eng_single_2(): x = turns([held('ride_small', a, a + 7, 36, 36, h=4, w=.06, lo=66, way=((60, 37.6), (66.2, 37.5), (75.2, 36.8), (81.2, 36.3), (87.2, 35.8), (96.2, 34.9), (100, 34.7))) for a in (66, 74, 82, 90)], 36, 9, strokes=1, seg=1.8, xf=.2); motor('eng_single_2', 4320, x, ring(x, 'low', 1800, 1), (-20, -22))
+
+def eng_buggy_0(): x = turns([held('beetle', a, a + 2.9, 45, 45, w=.1) for a in (4.9, 7.4, 9.8)], 45, 20, seg=1.6, xf=.2); x = ring(x, 'low', 2200, 1); motor('eng_buggy_0', 1350, x, x, (-20, -21))
 
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
@@ -404,7 +406,8 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'steam': ('valve',),
         'bike_bell': ('bell_thumb',),
         'coins': ('coin_table',),
-        'eng_single_2': ('ride_small',)}
+        'eng_single_2': ('ride_small',),
+        'eng_buggy_0': ('beetle',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 

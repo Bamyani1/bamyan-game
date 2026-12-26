@@ -251,7 +251,6 @@ def loop(name, lu, L, parts, xf=1.5, kbps=64, flat=.7, wide=None):
 
 
 def plane(): loop('plane', -26, 14, [('cess2', 14, 60, 4500, 1)], 2)
-def eng_buggy_0(): real.motor('eng_buggy_0', 'caridle', 2.5, 13.5, 28.95, 870, -20, -21, hi=13000)
 
 
 # ---------- wind and dry grass ----------
