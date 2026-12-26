@@ -172,7 +172,7 @@ export async function lift(m: Run, k: Kaka, view: View, first: () => void) {
         P.crouching = false;
         P.pose = pose;
         P.guide = { ...stand, yaw: FACE, hand: null, side: 0 };
-        view.show({ k: 0.62, yaw: KAKA_AT.yaw + Math.PI + 0.42, pitch: -0.2 });
+        view.show({ k: 0.62, yaw: KAKA_AT.yaw + Math.PI + 0.8, pitch: -0.2 });
         if (!told) first();
         told = true;
       },
@@ -239,7 +239,7 @@ export async function raise(m: Run, k: Kaka, view: View) {
   let on = false,
     t = 0,
     w = 0;
-  view.show({ k: 0.6, yaw: KAKA_AT.yaw + Math.PI + 0.3, pitch: -0.2 });
+  view.show({ k: 0.6, yaw: KAKA_AT.yaw + Math.PI + 0.7, pitch: -0.2 });
   const pose = (r: Rig, dt: number) => {
       const x = k.risen,
         go = k.stage === 'knees' || x < 1.9;

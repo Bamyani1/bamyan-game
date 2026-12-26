@@ -6,7 +6,7 @@ import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, TIP } from './words';
 import { arm } from './gun';
-import { ready } from './lane';
+import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
 import { by } from './street_beam';
 import { Kaka } from './street_kaka';
@@ -34,6 +34,7 @@ export const bazaar: Step = {
     show(m, on(m, GAP));
     m.tip = TIP.fire;
     const k = new Kaka(m);
+    stalls(m);
     thief(m);
     wreck(m);
     let ran = false;
@@ -51,9 +52,7 @@ export const bazaar: Step = {
     await freed(m, k, view);
     await taken(m, k);
     view.show(null);
-    head(m, GOAL.lane, [Kaka.past, LANE], LABEL.lane);
-    /* what waits in the lane is put there while he can't see it */ ready(m);
-    await m.until(() => near(m, LANE, 7));
+    /* he has it in his hands and is on his way */ await m.until(() => !near(m, k.h.position, 5));
   },
 };
 /** The next house goes up while he is on his way to him. */
@@ -82,7 +81,7 @@ async function freed(m: Run, k: Kaka, view: View) {
     mood(k.h, 'pain', 0.7);
     soon(m, 4.5, () => {
       mood(k.h, 'complain');
-      chat(m, KAKA.roof);
+      chat(m, KAKA.glasses);
     });
   });
   goal(m, SAY.up);
@@ -125,7 +124,7 @@ async function taken(m: Run, k: Kaka) {
   /* not in front of the barrel */ soon(m, 2.5, () => dog.heel());
   m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
   h.look = on(m, BLAST, 1.5);
-  chat(m, KAKA.go, KAKA.course);
+  soon(m, 3.2, () => chat(m, KAKA.back));
   /* only when he is well on his way does the old man get up; he doesn't run */ let up = false;
   m.each(() => {
     if (up || near(m, h.position, 25)) return;

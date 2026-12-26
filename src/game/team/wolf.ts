@@ -162,9 +162,9 @@ export class Gorgak {
   scout(x: number, z: number) {
     return this.start('scout', this.scouting(x, z));
   }
-  /** Follows a trail with his nose down and waits for the hero whenever he is too far behind. */
-  track(points: [number, number][], o: { wait?: number } = {}) {
-    return this.start('track', this.tracking(points, o.wait ?? 13));
+  /** Follows a trail with his nose down and waits for the hero whenever he is too far behind. `lead`: he knows the way: he runs ahead, stops, looks back and barks for him. */
+  track(points: [number, number][], o: { wait?: number; lead?: boolean } = {}) {
+    return this.start('track', this.tracking(points, o.wait ?? 13, !!o.lead));
   }
   /** Shows himself there and barks, so that the men come after him, then he is off and comes back in a wide turn. */
   lure(x: number, z: number, to?: [number, number]) {
@@ -855,7 +855,7 @@ export class Gorgak {
     this.look(P.position.clone().setY(P.position.y + 1.6), 2);
     return ok;
   }
-  private *tracking(l: [number, number][], wait: number): Generator<void, boolean> {
+  private *tracking(l: [number, number][], wait: number, lead: boolean): Generator<void, boolean> {
     const B = this.body,
       P = this.g.player;
     let nose = 0;
@@ -872,11 +872,11 @@ export class Gorgak {
           }
           B.rest = 'stand';
         }
-        if ((nose -= this.dt) < 0) {
+        if (!lead && (nose -= this.dt) < 0) {
           nose = 3.4 + Math.random() * 2.5;
           B.do('sniff');
         }
-        if (this.move(x, z, B.doing === 'sniff' ? 1.15 : max(2.7, this.hv + 0.9), 0.7)) break;
+        if (this.move(x, z, B.doing === 'sniff' ? 1.15 : max(lead ? 4 : 2.7, this.hv + (lead ? 1.6 : 0.9)), lead ? 1.6 : 0.7)) break;
         if (this.stuckT > 6) return false;
         yield;
       }

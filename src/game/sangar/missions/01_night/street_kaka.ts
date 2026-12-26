@@ -12,7 +12,7 @@ import { BACK, Beam, by, GRIP, rubble } from './street_beam';
 import { GETUP, KNEES, Low, STANDS, type Off } from './street_lie';
 import { Bundle } from './street_rifle';
 /** Kaka under the roof beam before the burning house. He crawls out while Jan holds it, comes to his hands and knees, gets up with Jan's hand and takes out his father's rifle. What Jan does is in street_lift.ts. */
-const /** how far he crawls, and how much faster than the recorded man */ CLEAR = 1.95,
+const /** how far he crawls, and how much faster than the recorded man */ CLEAR = 1.4,
   HASTE = 1.5,
   /** nobody helps him: so long he rests on his knees, seconds */ ALONE = 9;
 /** Seconds on his way up, and where in the recording he is then: slow until his foot stands, then Jan pulls. */
@@ -173,7 +173,7 @@ export class Kaka {
   /** how far the recording had taken him when he began to get up from his knees */ private base: [number, number] = [0, 0];
   /** Metres from the middle of the beam's way to his feet: the beam may come down. */
   get safe() {
-    return this.stage !== 'under' && (this.stage !== 'out' || this.way > 1.4);
+    return this.stage !== 'under' && (this.stage !== 'out' || this.way > 1.25);
   }
   /** Beside him on the side of the road, where Jan kneels down to him. */
   beside(side: number, ahead: number) {

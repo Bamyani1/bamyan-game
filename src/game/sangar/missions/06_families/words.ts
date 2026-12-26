@@ -114,7 +114,7 @@ export const END = {
   ],
   cliff: [
     `${B}, by loudspeaker`,
-    'Commander Qader here. You took my flour. Do this once more, and look at your cliff.',
+    'Commander Jawad here. You took my flour. Do this once more, and look at your cliff.',
     'قومندان قادر استم. آرد مرا گرفتید. یک بار دیگر این کار را بکنید، باز صخره‌تان را سیل کنید.',
     5.6,
   ],

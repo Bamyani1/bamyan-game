@@ -56,6 +56,15 @@ export const MEN: { x: number; z: number; yaw: number }[] = [
   { x: -43.4, z: -159.9, yaw: 0.25 },
   { x: -40.4, z: -155.8, yaw: 0.9 },
 ];
+/** One more walks the way round the guest house, where one would like to come from behind. */
+export const WAY = [
+    { x: -72.5, z: -176, wait: 5, yaw: 2.6 },
+    { x: -66, z: -160.5, wait: 4, yaw: 1.2 },
+  ],
+  /** Two who are still busy in the street. */ STREET_MEN = [
+    { x: -93, z: -174, yaw: -1.1 },
+    { x: -96, z: -168, yaw: 0.6 },
+  ];
 /** The column comes down the main road, over the bridge and into the bazaar. */
 export const COLUMN: P2[] = [
   [-333, -620],

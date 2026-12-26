@@ -13,9 +13,9 @@ export const YARD = {
   trucks: [N, 'Trucks.', '', 1.8],
 } satisfies Record<string, Line>;
 export const CALL = [
-  [LP, "Jan! They're at our gate!", '', 2.2],
+  [LP, "Arman! They're at our gate!", '', 2.2],
   [N, 'Whose gate? Yours? Why?', '', 2],
-  [EP, 'Good evening, Jan. Come and take my brother away from here. Not me. Him.', '', 4.8],
+  [EP, 'Good evening, Arman. Come and take my brother away from here. Not me. Him.', '', 4.8],
 ] satisfies Line[];
 export const DEAD = [
   [N, `${TAKEN.name}? ${TAKEN.name}!`, '', 1.8],
@@ -31,22 +31,29 @@ export const BRIDGE = {
   dry: ['Second guard', 'Then stand on the right one.', '', 2.4],
 } satisfies Record<string, Line>;
 type Goal = [what: Pair, how: Pair, nudge?: Said];
-const ROAD: Pair = ['Run down to the main road'],
+const HOUSE: Pair = [`Run to ${MATE.name}'s house`],
   ACROSS: Pair = ['Cross the river beside the west bridge'],
   UNDER: Pair = ['Go under the bridge'],
   STREET: Pair = ['Run to the bazaar road'];
 /** Each names a place or a thing he can see, on the map or before him; the second line says the one thing to do there. */
 export const GOAL = {
   bread: [[`Give ${WOLF.name} his bread`], ['He sits by the lamp, here in the yard'], [N, 'Come, eat.']],
-  radio: [['Listen to the radio'], ['It stands beside the lamp, on the doorstep']],
-  look: [['Go to the yard gate'], [`${WOLF.name} hears something. Look down into the valley`], [N, 'Something is out there. From the gate we can see it.']],
-  down: [ROAD, ['Round the wall, down through the fields and over the stream'], [N, 'Down through the fields and over the stream.']],
-  run: [ROAD, [`Your friend ${MATE.name} needs you. His house is across the river`], [N, 'Round the house, down through the fields and over the stream.']],
-  corner: [ROAD, ['Go between the houses in front of you'], [N, 'Between the houses, to the road.']],
-  trucks: [['Hide behind the corner of this house'], ['Trucks are coming. Go to the marked corner and stay low'], [N, "Get down behind the corner. They mustn't see us."]],
+  look: [['Look down into the valley'], [`${WOLF.name} hears something. Go to the yard gate`], [N, 'Something is out there. From the gate we can see it.']],
+  down: [[`${MATE.name} is calling you`], [`Listen while you run. Follow ${WOLF.name} down the hill`]],
+  run: [
+    HOUSE,
+    [`Across the fields, over the main road and the river. ${WOLF.name} knows the way`],
+    [N, 'Round the house, down through the fields and over the stream.'],
+  ],
+  corner: [HOUSE, ['Go between the houses in front of you, to the main road'], [N, 'Between the houses, to the road.']],
+  trucks: [
+    ['Hide behind the corner of this house'],
+    ['Trucks with soldiers are coming. Go to the marked corner and stay low'],
+    [N, "Get down behind the corner. They mustn't see us."],
+  ],
   road: [
     ['Go to the river near the west bridge'],
-    ['Cross the main road and go behind the big house'],
+    [`Cross the main road and go behind the big house. Follow ${WOLF.name}`],
     [N, 'Over the road, behind the big house, then down to the river.'],
   ],
   river: [

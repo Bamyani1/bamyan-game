@@ -354,7 +354,7 @@ export class Post {
     this.saidT = this.t;
     g.ui.hush();
     this.sound('radio_on', { vol: 0.6 });
-    void g.ui.say('Latif', [t], undefined, 1.6).then(() => this.sound('radio_off', { vol: 0.5 }));
+    void g.ui.say('Sohrab', [t], undefined, 1.6).then(() => this.sound('radio_off', { vol: 0.5 }));
   }
   private arm(r: Runner) {
     const g = this.g;

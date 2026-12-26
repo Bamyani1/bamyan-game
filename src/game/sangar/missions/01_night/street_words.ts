@@ -1,25 +1,26 @@
 import type { Pair } from '../../../../core/read';
 import type { Said } from '../../../run';
-import { K, N, type Line } from '../../words';
+import { K, MATE, type Line } from '../../words';
 /** All that is spoken and shown in the burning bazaar, up to the mouth of the lane. */
 type Goal = [what: Pair, how: Pair, nudge?: Said];
 export const STREET_SAY = {
   water: ['A shopkeeper', 'Water! Leave the carpets, bring water!', '', 3],
 } satisfies Record<string, Line>;
 export const KAKA = {
-  help: [K, 'Jan! Over here!', '', 1.8],
+  help: [K, 'Arman! Over here!', '', 1.8],
   beam: [K, 'Not my back. The beam.', '', 2],
-  roof: [K, 'Forty years I said this roof needs repairing.', '', 3],
-  father: [K, "It was my father's.", '', 2],
-  three: [K, 'Three bullets. Bring it back.', '', 2.4],
-  go: [N, "I'll go.", '', 1.4],
-  course: [K, "Of course you'll go.", '', 2],
+  glasses: [K, 'Sixty glasses. I washed them this evening.', '', 3.2],
+  legs: [K, `I have two legs. ${MATE.name} has nobody.`, '', 3],
+  three: [K, 'Three bullets.', '', 1.6],
+  father: [K, 'My father never fired it at a man. I was proud of that.', '', 3.8],
+  ask: [K, "Don't ask.", '', 1.6],
+  back: [K, 'Bring it back yourself.', '', 2.4],
 } satisfies Record<string, Line>;
 export const SAY = {
-  beam: [['Lift the beam off Kaka Qurban'], ['At the free end of the beam, by the road'], [K, 'Here, Jan! In front of the burning house!', '']],
-  up: [[`Help ${K} up`], ['Give him your hand']],
-  stay: [['Stay with Kaka Qurban'], ['He has something for you']],
-  rifle: [['Take the rifle from Kaka Qurban'], ['He holds it out to you'], [K, 'Jan! The rifle.', '']],
+  beam: [['Lift the beam off Kaka Rahim'], ['At the free end of the beam, by the road'], [K, 'Here, Arman! In front of the burning house!', '']],
+  up: [['Help Kaka Rahim up'], ['Give him your hand']],
+  stay: [['Stay with Kaka Rahim'], ['He has something for you']],
+  rifle: [['Take the rifle from Kaka Rahim'], ['He holds it out to you'], [K, 'Arman! The rifle.', '']],
 } as unknown as Record<'beam' | 'up' | 'stay' | 'rifle', Goal>;
 export const KEYS = {
   rifle: ['Hold {RightClick} to aim. {V} puts the gun away'],
