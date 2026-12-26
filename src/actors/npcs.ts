@@ -27,7 +27,6 @@ export function create(g: Game): System {
     turnT: 0,
     panic(p, r, from) {
       for (const q of people) if (q !== from && !q.story && !q.hostile && !q.down && q.position.distanceTo(p) < r) q.alarm(p);
-      for (const a of amb.animals) if (a.a.pos.distanceTo(p) < r * 0.7) a.a.scare(p);
     },
   };
   /** The next look in turn whose head nobody within 15 m wears; young men may borrow from each other's looks. */
