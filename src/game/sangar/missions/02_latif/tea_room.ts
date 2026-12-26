@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { box, canvasTex, lathe, mats, mesh, once, rod, std } from '../../../life/things';
 import type { Run } from '../../../run';
+import { CS, HALF as EDGE } from '../../../../world/town/layout';
 import { TONES, type Glow } from '../../glow';
 import { V } from '../../noise';
 import { radio } from '../../props';
@@ -142,6 +143,21 @@ export interface Room {
   /** of the candle */ glow: number;
   gone: boolean;
   end(): void;
+}
+/** On the black screen: until the house itself stands. The room lies across two cells of the town, and coming from far away the picture would open on bare walls. */
+export function stands(m: Run, room: Room) {
+  const cell = (v: number) => Math.floor((v + EDGE) / CS),
+    keys = [
+      [0, 0],
+      [0, -7],
+      [2 * room.middle, 0],
+      [2 * room.middle, -7],
+    ].map(([x, z]) => {
+      const p = room.at(x, z);
+      return `0,${cell(p.x)},${cell(p.z)}`;
+    });
+  let t = 0;
+  return m.until((dt) => (t += dt) > 12 || keys.every((k) => m.g.world.made.has(k)));
 }
 /** The tea house tonight: shut and dark to the street, one wall burnt, the dambura without strings, and the plan of the way on the counter. */
 export async function furnish(m: Run): Promise<Room> {
