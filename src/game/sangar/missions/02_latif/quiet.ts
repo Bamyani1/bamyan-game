@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import { combat } from '../../../../combat';
@@ -6,12 +6,11 @@ import { gunModel } from '../../../../combat/models';
 import type { Game } from '../../../../core/types';
 import { raise } from '../../../kit';
 import type { Run, Step } from '../../../run';
-import { SLUNG } from '../../hold';
 import { flat, V } from '../../noise';
 import { handset } from '../../props';
 import { K } from '../../words';
 import { Box } from '../01_night/street_rifle';
-import { Busy, past, sees } from './busy';
+import { Busy, gives, past, sees } from './busy';
 import { night } from './common';
 import { desk } from './desk';
 import { hut, late } from './hut';
@@ -136,13 +135,17 @@ export const quiet: Step = {
     ring = false;
     ear.visible = false;
     kaka.to(1, null);
-    const hold = raise(k, handset());
+    const hold = raise(k, handset()),
+      ears = k.act!;
+    /* he has bent over the table for it, and stands up straight with it */ k.act = (o, dt) => ((o.bend *= Math.exp(-6 * dt)), ears(o, dt));
     hold.up();
     m.after(() => (ear.visible = true));
     await m.wait(0.9);
     await m.say(...AFTER.bamyan);
     await m.say(...AFTER.quiet);
     hold.end();
+    /* it leaves his elbows up at the ear */ k.rig!.elbows = 0;
+    k.rig!.palms[1].elbow = undefined;
     k.act = (o, dt) => kaka.act(o, dt);
     kaka.to(1, at, 0.7);
     await m.wait(0.5);
@@ -177,14 +180,6 @@ async function letter(m: Run, mate: Busy) {
     ACT.tell,
     2.1,
     () => r.position,
-    {
-      hand: 'press',
-      on: () =>
-        r.position
-          .clone()
-          .lerp(P.position, 0.35)
-          .setY(r.position.y + 1.15),
-    },
   );
   for (const o of [page, list]) {
     g.scene.add(o);
@@ -194,6 +189,11 @@ async function letter(m: Run, mate: Busy) {
   list.visible = false;
   past(m, r.position);
   g.audio.play('paper', { pos: r.position });
+  /* out of his jacket, its face to Sohrab */ await gives(m, page, r, {
+    from: V(-0.02, 1.2, 0.16),
+    lay: [new THREE.Euler(-1.2, 0, 0), new THREE.Euler(-0.5, 0, 0)],
+    grip: V(0, 0, 0.09),
+  });
   mate.to(1, mate.body(-0.09, 1.2, 0.3), 0.6);
   mate.to(0, mate.body(0.11, 1.18, 0.3), 0.6);
   /* the page before his eyes, its face to him */ const hangs = { page: true, list: false };
@@ -238,6 +238,7 @@ async function letter(m: Run, mate: Busy) {
   mate.to(1, () => list.position, 0.5);
   await bow(1.6);
   await m.wait(0.25);
+  mate.straight();
   g.audio.play('paper', { pos: r.position });
   hangs.list = true;
   mate.to(1, mate.body(-0.09, 1.2, 0.3), 0.6);
@@ -280,22 +281,19 @@ async function back(m: Run, kaka: Busy) {
     ACT.gun,
     2.1,
     () => k.position,
-    {
-      hand: 'press',
-      on: () =>
-        k.position
-          .clone()
-          .lerp(P.position, 0.35)
-          .setY(k.position.y + 1.1),
-    },
   );
   g.scene.add(gun);
   g.engine.adopt(gun);
   m.after(() => gun.removeFromParent());
   g.audio.play('gun_ready', { pos: k.position, vol: 0.5 });
-  kaka.across = gun;
   past(m, k.position);
   own(g);
+  /* off his back, over the shoulder, and across */ await gives(m, gun, k, {
+    from: V(-0.24, 1.36, 0.02),
+    lay: [new THREE.Euler(-1.3, 0, 0), new THREE.Euler(0, Math.PI / 2, 0, 'YXZ')],
+    grip: V(0, -0.03, 0.14),
+  });
+  kaka.bears(gun);
   sees(m, k, gun.position);
   await m.wait(1);
   let t = 0;
@@ -303,26 +301,28 @@ async function back(m: Run, kaka: Busy) {
   await m.wait(1);
   await m.say(...AFTER.scratch);
   await m.until((dt) => (kaka.lift = Math.max(0, (t -= dt) / 0.8)) <= 0);
-  /* on his back with it, and the box out of his vest */ kaka.across = null;
-  gun.removeFromParent();
-  k.root.add(gun);
-  k.held = { o: gun, k: 'Spine2', off: SLUNG };
+  /* on his back with it, and the box out of his vest */ kaka.bears(gun, true);
+  await m.wait(0.9);
   const box = new Box();
   kaka.upright = true;
-  kaka.to(0, kaka.body(0.1, 1.16, 0.12), 0.6);
-  await m.wait(0.5);
   g.scene.add(box.o);
   g.engine.adopt(box.o);
   m.after(() => box.o.removeFromParent());
-  let up = 0;
-  m.each((dt) => {
+  /* his hand goes into the vest first and comes out with it */ let up = -0.7;
+  box.o.visible = false;
+  const lies = (dt: number) => {
     up = Math.min(1, up + dt / 0.6);
-    k.root.localToWorld(box.o.position.set(0.03, 1.12, 0.14 + 0.2 * up));
+    if (up > 0 && up < 1) box.o.visible = true;
+    const e = Math.max(0, up);
+    k.root.localToWorld(box.o.position.set(0.07 - 0.04 * e, 1.12, 0.13 + 0.21 * e));
     box.o.rotation.set(0.45, k.yaw, 0, 'YXZ');
-  });
+    box.o.updateMatrixWorld();
+  };
+  lies(0);
+  m.each(lies);
   kaka.to(0, () => box.o.localToWorld(V(0.05, -0.012, 0)), 0.75);
   sees(m, k, box.o.position);
-  await m.wait(0.7);
+  await m.wait(1.1);
   t = 0;
   await m.until((dt) => ((box.open = Math.min(1, (t += dt) / 0.6)), t > 0.7));
   /* his thumb on the empty place */ kaka.to(1, () => box.o.localToWorld(V(-0.05, 0.035, 0.02)), 0.35);
