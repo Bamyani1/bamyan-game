@@ -715,14 +715,14 @@
   },
   "friends/c_plain_kaka": {
    "file": "friends/c_plain_kaka.glb",
-   "triangles": 28230,
+   "triangles": 28204,
    "height": 1.536,
    "rigScale": 1,
    "materials": 2,
-   "sizeKB": 794,
+   "sizeKB": 792,
    "lod1": {
     "file": "friends/c_plain_kaka_lod1.glb",
-    "triangles": 1932,
+    "triangles": 1929,
     "sizeKB": 58
    }
   },
@@ -735,7 +735,7 @@
    "sizeKB": 1168,
    "lod1": {
     "file": "friends/c_plain_latif_lod1.glb",
-    "triangles": 1662,
+    "triangles": 1669,
     "sizeKB": 49
    }
   }
