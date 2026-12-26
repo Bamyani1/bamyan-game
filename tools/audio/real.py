@@ -127,7 +127,6 @@ def paddle(): steps('paddle', [('water1', .5, 28.5, 120, 4200)], 8, -27, .5, .32
 def boat_bump(): auto('boat_bump', 'knock3', 4, -23, .4, 60, 900, apart=.25)
 
 
-def skid_dirt(): bed('skid_dirt', 'dirtskids', 8.75, 1.9, -21, 150, 11000, xf=.6, flat=.9)
 
 
 # ---------- engines: a steady stretch of a real motor, brought to one exact speed ----------
@@ -149,13 +148,9 @@ def motor(name, key, a, b, f0, rpm, lu, lu_off, lo=28, hi=9000, L=3.4, k=.9):
 
 
 LU = {'petrol_0': (-20.1, -22.1), 'petrol_1': (-20.0, -22.1), 'petrol_2': (-20.1, -22.0), 'single_1': (-20.1, -22.1)}  # as loud as the motors they replace, with the foot down and off
-def eng_petrol_0(): motor('eng_petrol_0', 'caridle', 2.5, 13.5, 28.95, 870, *LU['petrol_0'])
-def eng_petrol_1(): motor('eng_petrol_1', 'car30', 19, 31, 30.2, 1812, *LU['petrol_1'])
-def eng_petrol_2(): motor('eng_petrol_2', 'landrover', 33, 38.5, 86, 2580, *LU['petrol_2'], hi=3800, L=2.4)
-def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (bird_magpie, hoopoe, chukar, goat, knock, paddle, boat_bump, stove, samovar, guests, dishes, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_single_1)}
+ALL = {f.__name__: f for f in (bird_magpie, hoopoe, chukar, goat, knock, paddle, boat_bump, stove, samovar, guests, dishes)}
 def finish():
     """manifest and credits"""
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)

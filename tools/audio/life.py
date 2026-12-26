@@ -76,11 +76,6 @@ def bread_stack():
 # ---------- football ----------
 def ball(a, d, hi, r=1.0): x = unit(cut('ball', a, a + .3, 60, hi, rate=r)); return x * np.exp(-t_(1)[:len(x)] / d)
 B = [3.0, 5.23, 6.21, 10.31, 11.39, 13.81, 16.02, 18.27]
-def ball_kick(): pack('ball_kick', [mix(.3, (ball(a, .035, 5000, .8), 0, .9), (thump(105 + 8 * i, .03), .001, .45), (unit(cut('slap', 4.83, 4.9, 700, 4500)), 0, .4)) for i, a in enumerate(B[:4])], -25)
-def ball_shot(): pack('ball_shot', [mix(.35, (ball(a, .05, 7000, .74), 0, .8), (thump(84 + 6 * i, .045), .001, .55), (unit(cut('slaps', s, s + .12, 500, 6000)), 0, .5)) for i, (a, s) in enumerate(zip(B[4:], (1.785, 2.95, 4.11, 5.22)))], -20)
-def ball_bounce():
-    g = R(8); pack('ball_bounce', [mix(.3, (ball(a, .045, 3000, .84), 0, 1), (thump(120, .02), 0, .4), (unit(grains(g, .07, 40, 900, 4500, .0008, .003, 1.4)), .004, .14)) for a in (B[1], B[3], B[5], B[7])], -26)
-def ball_wall(): pack('ball_wall', [cut('board', a - .008, a + .42, 70, 7500, den=1.2, b_=.2) for a in (2.26, 5.56, 9.57, 14.08)], -23)
 def cheer():
     k = lambda a, r=1: unit(cut('kids', a, a + 2.4, 250, 6500, a_=.15, b_=1.1, rate=r)); m = lambda a, r=1: unit(cut('men', a, a + 2.2, 110, 6500, a_=.03, b_=.8, rate=r)); w = lambda a: unit(cut('whoop', a, a + 1.3, 200, 6500, den=1.2, a_=.05, b_=.4))
     pack('cheer', [mix(2.6, (m(.1), 0, 1), (m(8.45, .94), .06, .7), (k(6.0), .1, .3), (w(3.6), .5, .25)), mix(2.6, (m(8.45), 0, 1), (m(.1, 1.06), .05, .7), (k(12.0, .97), .1, .3), (w(15.2), .3, .25)), mix(2.6, (m(12.9), 0, .8), (m(8.45, 1.07), .08, .8), (k(20.0), .1, .35), (w(2.1), .2, .25))], -23)
@@ -167,7 +162,7 @@ def pigeons_up():
     pack('pigeons_up', out, -22)
 
 
-ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, ball_kick, ball_shot, ball_bounce, ball_wall, cheer, whistle, spade, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, handcart, sewing, generator, broom, clap, snips, sheet, pigeons_up]
+ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, string_snap, load_up, load_down, handcart, sewing, generator, broom, clap, snips, sheet, pigeons_up]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY: NOW[0] = f.__name__; f()
 

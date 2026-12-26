@@ -1,5 +1,45 @@
 [
  {
+  "what": "audio/ball_bounce.m4a",
+  "title": "Soccer kicks.wav",
+  "author": "padpad",
+  "link": "https://freesound.org/s/515908/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/ball_kick.m4a",
+  "title": "Soccer kicks.wav",
+  "author": "padpad",
+  "link": "https://freesound.org/s/515908/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/ball_shot.m4a",
+  "title": "Soccer kicks.wav",
+  "author": "padpad",
+  "link": "https://freesound.org/s/515908/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/ball_wall.m4a",
+  "title": "Ball bounce",
+  "author": "Luisa_Sanchez",
+  "link": "https://freesound.org/s/813419/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/bike_bell.m4a",
+  "title": "bicycle_bell.wav",
+  "author": "madvedj",
+  "link": "https://freesound.org/s/380694/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/cabin.m4a",
   "title": "Tire noise on the highway / Bruit des pneus sur l'autoroute",
   "author": "ViveleVent",
@@ -64,6 +104,110 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/coins.m4a",
+  "title": "Pieces examined on table",
+  "author": "mateusboga",
+  "link": "https://freesound.org/s/264605/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_heavy.m4a",
+  "title": "Car Crash",
+  "author": "squareal",
+  "link": "https://freesound.org/s/237375/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_heavy.m4a",
+  "title": "Car Crash (with Glass)",
+  "author": "magnuswaker",
+  "link": "https://freesound.org/s/592388/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_heavy.m4a",
+  "title": "Duct impacts",
+  "author": "j1987",
+  "link": "https://freesound.org/s/178835/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_heavy.m4a",
+  "title": "R29-28-Large Metal Vehicle Crashes.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/487143/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_heavy.m4a",
+  "title": "auto old station wagon ext door close slam sweet heavy rattle chunky various other side of car offmic duller.wav",
+  "author": "kyles",
+  "link": "https://freesound.org/s/450766/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_light.m4a",
+  "title": "Duct impacts",
+  "author": "j1987",
+  "link": "https://freesound.org/s/178835/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_light.m4a",
+  "title": "auto old station wagon ext door close slam sweet heavy rattle chunky various other side of car offmic duller.wav",
+  "author": "kyles",
+  "link": "https://freesound.org/s/450766/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_mid.m4a",
+  "title": "Car Crash",
+  "author": "squareal",
+  "link": "https://freesound.org/s/237375/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_mid.m4a",
+  "title": "Car Crash (with Glass)",
+  "author": "magnuswaker",
+  "link": "https://freesound.org/s/592388/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_mid.m4a",
+  "title": "Duct impacts",
+  "author": "j1987",
+  "link": "https://freesound.org/s/178835/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_mid.m4a",
+  "title": "R29-28-Large Metal Vehicle Crashes.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/487143/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/crash_mid.m4a",
+  "title": "auto old station wagon ext door close slam sweet heavy rattle chunky various other side of car offmic duller.wav",
+  "author": "kyles",
+  "link": "https://freesound.org/s/450766/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/door_close.m4a",
   "title": "auto old station wagon ext door close slam sweet heavy rattle chunky various other side of car offmic duller.wav",
   "author": "kyles",
@@ -116,6 +260,54 @@
   "title": "open and close door from outside RAM 1500",
   "author": "PostProdDog",
   "link": "https://freesound.org/s/537844/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_0off.m4a",
+  "title": "Car Engine Start",
+  "author": "yfjesse",
+  "link": "https://freesound.org/s/734252/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_0on.m4a",
+  "title": "Car Engine Start",
+  "author": "yfjesse",
+  "link": "https://freesound.org/s/734252/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_1off.m4a",
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_1on.m4a",
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_2off.m4a",
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_buggy_2on.m4a",
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -192,6 +384,150 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/eng_petrol_0off.m4a",
+  "title": "Renault 19 underhood acceleration",
+  "author": "lovretta",
+  "link": "https://freesound.org/s/141240/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_0on.m4a",
+  "title": "Renault 19 underhood acceleration",
+  "author": "lovretta",
+  "link": "https://freesound.org/s/141240/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_1off.m4a",
+  "title": "Renault 19 underhood acceleration",
+  "author": "lovretta",
+  "link": "https://freesound.org/s/141240/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_1on.m4a",
+  "title": "Renault 19 underhood acceleration",
+  "author": "lovretta",
+  "link": "https://freesound.org/s/141240/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_2off.m4a",
+  "title": "Renault 19 underhood acceleration",
+  "author": "lovretta",
+  "link": "https://freesound.org/s/141240/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_petrol_2on.m4a",
+  "title": "Renault 19 underhood acceleration",
+  "author": "lovretta",
+  "link": "https://freesound.org/s/141240/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_0off.m4a",
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_0on.m4a",
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_1off.m4a",
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_1on.m4a",
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_2off.m4a",
+  "title": "G13-20-Small Motorcycle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_single_2on.m4a",
+  "title": "G13-20-Small Motorcycle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_0off.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_0on.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_1off.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_1on.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_2off.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_twostroke_2on.m4a",
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/engine_off.m4a",
   "title": "Diesel engine Startup and Stutdown",
   "author": "roboroo",
@@ -248,10 +584,26 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/horn_car.m4a",
+  "title": "Car horn (Ford Fiesta)",
+  "author": "Jokerman83",
+  "link": "https://freesound.org/s/732545/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/horn_truck.m4a",
   "title": "ss poids lourd et klaxon ortf.wav",
   "author": "ghl7636",
   "link": "https://freesound.org/s/632789/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/kick.m4a",
+  "title": "motorcycle kick-starts, idles for warm-up, and rides away",
+  "author": "chromakei",
+  "link": "https://freesound.org/s/516621/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -272,6 +624,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/plane_in.m4a",
+  "title": "PLANE_CESSNA152_TAKEOFF_FLIGHT.wav",
+  "author": "keng-wai-chane-chick-te",
+  "link": "https://freesound.org/s/444354/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/power_off.m4a",
   "title": "Switch.Big.Power.wav",
   "author": "jessepash",
@@ -316,6 +676,70 @@
   "title": "switch big breaker metal click on, off.flac",
   "author": "kyles",
   "link": "https://freesound.org/s/451933/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_off.m4a",
+  "title": "End radio transmission",
+  "author": "ReadeOnly",
+  "link": "https://freesound.org/s/47646/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_off.m4a",
+  "title": "Radio Sign Off / Squelch",
+  "author": "JovianSounds",
+  "link": "https://freesound.org/s/524205/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_off.m4a",
+  "title": "Walkie Talkie Beep",
+  "author": "SoundBiterSFX",
+  "link": "https://freesound.org/s/732209/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_off.m4a",
+  "title": "Walkie-talkie end of transmission",
+  "author": "LukaCafuka",
+  "link": "https://freesound.org/s/760245/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_on.m4a",
+  "title": "End radio transmission",
+  "author": "ReadeOnly",
+  "link": "https://freesound.org/s/47646/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_on.m4a",
+  "title": "Radio Sign Off / Squelch",
+  "author": "JovianSounds",
+  "link": "https://freesound.org/s/524205/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_on.m4a",
+  "title": "Walkie Talkie Beep",
+  "author": "SoundBiterSFX",
+  "link": "https://freesound.org/s/732209/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/radio_on.m4a",
+  "title": "Walkie-talkie end of transmission",
+  "author": "LukaCafuka",
+  "link": "https://freesound.org/s/760245/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -624,6 +1048,22 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/skid_dirt.m4a",
+  "title": "CAR_TYRES_SLIDING_ON_DIRT_2",
+  "author": "TomaszBuga",
+  "link": "https://freesound.org/s/728817/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/skid_dirt.m4a",
+  "title": "auto car or van stop brake skid gravel short.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637161/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/starter.m4a",
   "title": "Diesel Start-Idle-Revs MZ000004.wav",
   "author": "DAVESTALKER",
@@ -652,6 +1092,14 @@
   "title": "Ram 5.9 cummins-startup-idle.m4a",
   "author": "Therancher01",
   "link": "https://freesound.org/s/610771/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/steam.m4a",
+  "title": "Air (or steam) pressure release",
+  "author": "brunoboselli",
+  "link": "https://freesound.org/s/457294/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -692,6 +1140,46 @@
   "title": "Various Vehicle Door Sounds",
   "author": "Robo9418",
   "link": "https://freesound.org/s/873238/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wreck.m4a",
+  "title": "Car Crash",
+  "author": "squareal",
+  "link": "https://freesound.org/s/237375/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wreck.m4a",
+  "title": "Car Crash (with Glass)",
+  "author": "magnuswaker",
+  "link": "https://freesound.org/s/592388/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wreck.m4a",
+  "title": "Duct impacts",
+  "author": "j1987",
+  "link": "https://freesound.org/s/178835/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wreck.m4a",
+  "title": "R29-28-Large Metal Vehicle Crashes.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/487143/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/wreck.m4a",
+  "title": "auto old station wagon ext door close slam sweet heavy rattle chunky various other side of car offmic duller.wav",
+  "author": "kyles",
+  "link": "https://freesound.org/s/450766/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  }

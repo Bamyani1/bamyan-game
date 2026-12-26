@@ -6,6 +6,27 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/405/405086_612689-hq.mp3"
  },
+ "ball_hall": {
+  "title": "Ball bounce",
+  "author": "Luisa_Sanchez",
+  "link": "https://freesound.org/s/813419/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/813/813419_17552599-hq.mp3"
+ },
+ "beetle": {
+  "title": "Car Engine Start",
+  "author": "yfjesse",
+  "link": "https://freesound.org/s/734252/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/734/734252_2391840-hq.mp3"
+ },
+ "bell_thumb": {
+  "title": "bicycle_bell.wav",
+  "author": "madvedj",
+  "link": "https://freesound.org/s/380694/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/380/380694_3301290-hq.mp3"
+ },
  "blanket": {
   "title": "Thick Bed Cover Sheet Blanket Ruffle (16-44.1).wav",
   "author": "cmorris035",
@@ -41,6 +62,21 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/407/407304_612689-hq.mp3"
  },
+ "cessna_idle": {
+  "title": "G03-09-Light Plane Cessna Idles",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_03_Aircraft-Light_Planes",
+  "file": "G03-09-Light Plane Cessna Idles.flac"
+ },
+ "cessna_in": {
+  "title": "PLANE_CESSNA152_TAKEOFF_FLIGHT.wav",
+  "author": "keng-wai-chane-chick-te",
+  "link": "https://freesound.org/s/444354/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/444/444354_7522579-hq.mp3"
+ },
  "chew": {
   "title": "Dog Chewing",
   "author": "SecureSubset",
@@ -54,6 +90,13 @@
   "link": "https://freesound.org/s/500193/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/500/500193_10730768-hq.mp3"
+ },
+ "coin_table": {
+  "title": "Pieces examined on table",
+  "author": "mateusboga",
+  "link": "https://freesound.org/s/264605/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/264/264605_2476748-hq.mp3"
  },
  "convoy": {
   "title": "G15-04-Army Convoy.wav",
@@ -90,6 +133,27 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/443/443319_2417207-hq.mp3"
  },
+ "dirt_slide": {
+  "title": "CAR_TYRES_SLIDING_ON_DIRT_2",
+  "author": "TomaszBuga",
+  "link": "https://freesound.org/s/728817/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/728/728817_2364780-hq.mp3"
+ },
+ "duct": {
+  "title": "Duct impacts",
+  "author": "j1987",
+  "link": "https://freesound.org/s/178835/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/178/178835_367313-hq.mp3"
+ },
+ "dune": {
+  "title": "S07-14 VW dune buggy starts & drives around.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675200/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/675/675200_2524442-hq.mp3"
+ },
  "fall": {
   "title": "Foley_Wood_Log_Small_Fall_CloseGround_Stereo_DR05.wav",
   "author": "Nox_Sound",
@@ -97,12 +161,33 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/554/554128_9250976-hq.mp3"
  },
+ "fiesta": {
+  "title": "Car horn (Ford Fiesta)",
+  "author": "Jokerman83",
+  "link": "https://freesound.org/s/732545/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/732/732545_9898393-hq.mp3"
+ },
+ "football": {
+  "title": "Soccer kicks.wav",
+  "author": "padpad",
+  "link": "https://freesound.org/s/515908/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/515/515908_7345129-hq.mp3"
+ },
  "garand": {
   "title": "GUNMech_M1 GARAND HANDLING_MP.wav",
   "author": "MPierluissi",
   "link": "https://freesound.org/s/460850/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/460/460850_4986614-hq.mp3"
+ },
+ "glass_car": {
+  "title": "Car Crash (with Glass)",
+  "author": "magnuswaker",
+  "link": "https://freesound.org/s/592388/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/592/592388_11537497-hq.mp3"
  },
  "gravel_a": {
   "title": "Tires on Gravel Road 1",
@@ -195,6 +280,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/776/776567_16019975-hq.mp3"
  },
+ "kickstart": {
+  "title": "motorcycle kick-starts, idles for warm-up, and rides away",
+  "author": "chromakei",
+  "link": "https://freesound.org/s/516621/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/516/516621_7553603-hq.mp3"
+ },
  "land": {
   "title": "Landrover--Safari Diesel_Engin",
   "author": "D.jones",
@@ -236,6 +328,20 @@
   "link": "https://freesound.org/s/632789/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/632/632789_2606212-hq.mp3"
+ },
+ "metal": {
+  "title": "R29-28-Large Metal Vehicle Crashes.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/487143/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/487/487143_2524442-hq.mp3"
+ },
+ "moped": {
+  "title": "moped-start-go-return-stop.WAV",
+  "author": "ahnoj",
+  "link": "https://freesound.org/s/127592/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/127/127592_2321845-hq.mp3"
  },
  "mustang": {
   "title": "Classic Car Ford Mustang Gear Stick.wav",
@@ -300,12 +406,27 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/829/829092_13632576-hq.mp3"
  },
+ "renault": {
+  "title": "Renault 19 underhood acceleration",
+  "author": "lovretta",
+  "link": "https://freesound.org/s/141240/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/141/141240_581937-hq.mp3"
+ },
  "ride": {
   "title": "ride inside mostly empty delivery truck heavy pothole chain rattles and back door open close.flac",
   "author": "kyles",
   "link": "https://freesound.org/s/455823/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/455/455823_612689-hq.mp3"
+ },
+ "ride_small": {
+  "title": "G13-20-Small Motorcycle",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
+  "licence": "CC0 1.0",
+  "item": "GOLD_TAPE_13_13.1_Cars",
+  "file": "G13-20-Small Motorcycle.flac"
  },
  "rubble": {
   "title": "Wood and Metal Rubble Steps",
@@ -349,6 +470,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/819/819037_5287430-hq.mp3"
  },
+ "smash": {
+  "title": "Car Crash",
+  "author": "squareal",
+  "link": "https://freesound.org/s/237375/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/237/237375_1502374-hq.mp3"
+ },
  "spanish": {
   "title": "Old Spanish House Doors Open and Close",
   "author": "EpicWizard",
@@ -369,6 +497,13 @@
   "link": "https://freesound.org/s/620944/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/620/620944_6803900-hq.mp3"
+ },
+ "stone_stop": {
+  "title": "auto car or van stop brake skid gravel short.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637161/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/637/637161_612689-hq.mp3"
  },
  "stut": {
   "title": "Diesel engine Startup and Stutdown",
@@ -391,12 +526,54 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/372/372003_4681702-hq.mp3"
  },
+ "talk_a": {
+  "title": "Walkie Talkie Beep",
+  "author": "SoundBiterSFX",
+  "link": "https://freesound.org/s/732209/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/732/732209_15857333-hq.mp3"
+ },
+ "talk_b": {
+  "title": "Radio Sign Off / Squelch",
+  "author": "JovianSounds",
+  "link": "https://freesound.org/s/524205/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/524/524205_9561949-hq.mp3"
+ },
+ "talk_c": {
+  "title": "End radio transmission",
+  "author": "ReadeOnly",
+  "link": "https://freesound.org/s/47646/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/47/47646_545448-hq.mp3"
+ },
+ "talk_d": {
+  "title": "Walkie-talkie end of transmission",
+  "author": "LukaCafuka",
+  "link": "https://freesound.org/s/760245/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/760/760245_16236894-hq.mp3"
+ },
+ "tenere": {
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "link": "https://freesound.org/s/510231/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/510/510231_2053141-hq.mp3"
+ },
  "tyres": {
   "title": "Tire noise on the highway / Bruit des pneus sur l'autoroute",
   "author": "ViveleVent",
   "link": "https://freesound.org/s/817389/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/817/817389_14749645-hq.mp3"
+ },
+ "valve": {
+  "title": "Air (or steam) pressure release",
+  "author": "brunoboselli",
+  "link": "https://freesound.org/s/457294/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/457/457294_300738-hq.mp3"
  },
  "vandoor": {
   "title": "Van door.wav",

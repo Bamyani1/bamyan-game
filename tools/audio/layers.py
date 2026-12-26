@@ -192,16 +192,9 @@ def at(name, lu, parts, ceil=-2, kbps=None, lo=60, hi=15000, a=.003):
     out(name, [bit(k, t, d, lo, hi, a=a, b=d * .4, lead=.01) for k, t, d in parts], lu, [p[0] for p in parts], ceil, kbps)
 
 
-def kick(): out('kick', [stack((0, bit('moto10', 6.05, 1.2, 50, 12000, a=.02, b=.5)), (.0, bit('shift', 5.4, .3, 100, 9000, 1, .5)))], -22, ['moto10', 'shift'])
 HOOD = [5.18, 7.62, 8.02, 9.65, 12.25]
-def crash_light(): M = [.32, 3.45, 6.9]; out('crash_light', [stack((0, bit('crsh10', t, .6, 60, 14000, 1.05 - .04 * i, a=.001, b=.4)), (.01, bit('int3', 8 + i, .35, 700, 8000, 1.1, .3, a=.004)), *([(0, bit('metl1', M[i // 2 % 3], .5, 200, 7000, 1.1, .3, a=.002))] if i % 2 == 0 else [])) for i, t in enumerate(HOOD)], -20, ['crsh10', 'int3', 'metl1'])
-def crash_mid(): P = [('crsh8', 15.4, 1.5), ('crsh6', 10.98, 1.3), ('crashcans', 7.34, 1.4), ('crsh7', 6.95, 1.5), ('crsh4', .33, 1.4)]; G = onsets('glass1', 1000, 16000, 1.5, 14, 14); out('crash_mid', [stack((0, bit(k, t, d, 45, 14000, a=.001, b=.7)), (0, bit('crsh10', HOOD[i], .5, 40, 5000, .75, .8, a=.001)), (.06, bit('glass1', G[i], .9, 800, 15000, 1, .22, a=.002))) for i, (k, t, d) in enumerate(P)], -15.5, ['crsh8', 'crsh6', 'crashcans', 'crsh7', 'crsh4', 'crsh10', 'glass1'], kbps=80)
-def crash_heavy(): P = [('crsh1', .06, 2.6), ('crsh3', .33, 2.6), ('crashtruck', 13.74, 2.1), ('crashrail', 6.85, 1.85)]; B = onsets('ex10'); out('crash_heavy', [stack((0, bit(k, t, d, 40, 15000, a=.001, b=1.1)), (0, bit('ex10', B[i % len(B)], .7, 28, 200, .9, .8, a=.002)), (.12, bit('glass3', onsets('glass3', 300, 16000, 1.2, 12, 14)[i % 3], 1.3, 600, 16000, 1, .25, a=.002))) for i, (k, t, d) in enumerate(P)], -14, ['crsh1', 'crsh3', 'crashtruck', 'crashrail', 'ex10', 'glass3'], kbps=88)
-def wreck(): out('wreck', [stack((0, bit('crashroll', 1.22, 4.2, 40, 14000, a=.002, b=1.6)), (0, bit('crsh2', .2, 2.1, 40, 15000, 1, .8, a=.001))), stack((0, bit('crashroll', 4.4, 4.2, 40, 14000, a=.002, b=1.6)), (0, bit('crsh1', .62, 2.4, 40, 15000, 1, .8, a=.001)))], -14, ['crashroll', 'crsh2', 'crsh1'], kbps=88)
-def bike_bell(): at('bike_bell', -24, [('bikebell', t, 1.7) for t in (.25, 8.33, 16.55)], -4, lo=700)
 def shutter_roll(): at('shutter_roll', -24, [('roll2', t, 2.9) for t in (5.2, 17.0, 29.05)], -3, a=.03)
 def horn(name, key, a, d, lu, lo, hi, rate=1.0): out(name, [bit(key, a, d, lo, hi, rate, a=.012, b=.05, lead=0)], lu, [key])
-def horn_car(): horn('horn_car', 'horna', 6.45, .62, -16.3, 200, 9000)
 def horn_moto(): horn('horn_moto', 'hornc', 5.12, .47, -18.4, 250, 10000, 1.12)
 
 
@@ -214,23 +207,13 @@ def loop(name, lu, L, parts, xf=1.5, kbps=64, flat=.7, wide=None):
     save(name, level(np.stack([side(0), side(wide)], 1) if wide else side(0), lu, -3), loop=True, kbps=kbps); use(name, *[p[0] for p in parts])
 
 
-def steam(): loop('steam', -29, 2.2, [('steam1', 13.8, 900, 11000, 1)], .5, flat=.9)
 def plane(): loop('plane', -26, 14, [('cess2', 14, 60, 4500, 1)], 2)
-def eng_single_0(): real.motor('eng_single_0', 'gocart', 4, 24, 13.6, 1632, -20, -22)
-def eng_single_2(): real.motor('eng_single_2', 'moto8', 10.2, 15.3, 88, 5280, -20, -22, hi=6000, L=2.4)
-def eng_buggy_0(): real.motor('eng_buggy_0', 'caridle', 2.5, 13.5, 28.95, 870, -20, -21, hi=13000)
-def eng_buggy_1(): real.motor('eng_buggy_1', 'buggy', 58.2, 62.8, 25, 3060, -20, -21, hi=11000, L=2.2)
-def eng_buggy_2(): real.motor('eng_buggy_2', 'buggy', 64, 67.6, 32, 4164, -20, -21, hi=11000, L=1.6)
-def eng_twostroke_0(): real.motor('eng_twostroke_0', 'moto9', 28.3, 33.4, 27.2, 1632, -20, -22, L=2.4)
-def eng_twostroke_1(): real.motor('eng_twostroke_1', 'moto5', .2, 7.3, 36.6, 2190, -20, -22, L=2.4)
-def eng_twostroke_2(): real.motor('eng_twostroke_2', 'moto1', 40, 50, 78.5, 4710, -20, -22)
 
 
 # ---------- wind and dry grass ----------
 
 
 def siren(): loop('siren', -20, .2971 * 14, [('siren1', 3, 350, 9000, 1)], .2971 * 2, flat=.8)
-def coins(): at('coins', -26, [('coin1', .32, .55), ('coin1', .8, 1.1), ('coin1', 2.8, .9)], -4, lo=600)
 
 
 # ---------- the wolf ----------
