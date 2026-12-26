@@ -202,5 +202,35 @@
   "author": "Richard Littauer",
   "link": "https://www.inaturalist.org/observations/59278950",
   "licence": "CC BY 4.0"
+ },
+ "mistral": {
+  "url": "https://cdn.freesound.org/previews/81/81798_280284-hq.mp3",
+  "title": "Silencyo_CC_Wind Mistral_gusts_dry grassinsects_distant cars.aif",
+  "author": "silencyo",
+  "link": "https://freesound.org/s/81798/",
+  "licence": "CC0 1.0"
+ },
+ "desert": {
+  "url": "https://cdn.freesound.org/previews/457/457159_806506-hq.mp3",
+  "title": "Desert binaural Wind.WAV",
+  "author": "Benbojangles",
+  "link": "https://freesound.org/s/457159/",
+  "licence": "CC0 1.0"
+ },
+ "kokand": {
+  "item": "aporee_70600_82331",
+  "file": "kokandbazaar1.mp3",
+  "title": "Kokand, Fergana Region, Uzbekistan - Kokand Bazaar",
+  "author": "nula.cc",
+  "link": "https://archive.org/details/aporee_70600_82331",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "kutaisi": {
+  "item": "aporee_65631_75799",
+  "file": "bazaar1.mp3",
+  "title": "Kutaisi, Georgia - General sound environment of the central bazaar",
+  "author": "nula.cc",
+  "link": "https://archive.org/details/aporee_65631_75799",
+  "licence": "Public Domain Mark 1.0"
  }
 }

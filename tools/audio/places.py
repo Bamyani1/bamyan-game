@@ -64,8 +64,17 @@ def pigeon():
     voices('pigeon', birds_of(('dove_a', ((.59, 1.15), (4.73, 1.54), (7.82, 1.36), (10.68, .96), (16.67, 2.24))), ('dove_b', ((5.24, .85), (12.59, 1.74))), ('dove_c', ((3.46, 1.17), (5.3, 2.09), (8.18, .73)))), -18.8, 150, 3000, tail=.25)
 
 
+# ---------- the bazaar, dust ----------
+def bazaar():
+    """The bazaar of Kokand under the open sky; behind it the talk of a second one, so that no sentence stands out."""
+    bed('bazaar', 44, -26.1, [(span('kokand', 316, 48, 110), 0), (even(span('kutaisi', 200, 48, 250), .3, .5), -5)], xf=4, calm=.35)
+def dust_hiss():
+    """Sand and dry grass that a storm drives over open ground, without the rumble in the microphone."""
+    x = span('mistral', 68, 40.2, 900); d = span('desert', 830, 40.2, 900); bed('dust_hiss', 36, -30, [(x, 0), (d, -5)], xf=4, calm=.25)
+
+
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
-            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'))
+            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
