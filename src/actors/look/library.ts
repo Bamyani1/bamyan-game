@@ -437,7 +437,7 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
           ]);
           await MeshoptSimplifier.ready;
           const def = a && readDef(a.scene, b?.scene);
-          if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(model)) grown(def);
+          if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(model.split('/').pop()!)) grown(def);
           if (def) return { def, lib: L.lib };
           if (model !== 'man_a') return character(g, 'man_a');
         }

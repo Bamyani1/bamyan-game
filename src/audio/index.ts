@@ -54,7 +54,7 @@ export function create(g: Game): System {
     music: (s) => {
       lost = null;
       if (next.on && !s && fired) m.still(4);
-      music.set(s);
+      music.set(s === 'quiet' ? null : s);
     },
     get mood() {
       return action.now === 'fight' || action.now === 'seen' || action.now === 'chase' ? 'chase' : music.want;

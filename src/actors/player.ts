@@ -1718,6 +1718,7 @@ export class Hero implements PlayerApi {
     o.ground = on;
     o.air = on ? 0 : this.over.air;
     o.climb = v ? clamp(v.t) : -1;
+    o.aboard = !!this.aboard;
     o.gone = this.state === 'dead' || this.down > 0 || !!this.limp || !!this.reach.grab || !!this.roped;
     const t = on ? null : this.g.physics.raycast(_v.set(o.pos.x, o.pos.y + 0.4, o.pos.z), DOWN, 8, SOLID);
     o.floor = t ? Math.min(o.pos.y, t.point.y) : on ? o.pos.y : o.pos.y - 8;
