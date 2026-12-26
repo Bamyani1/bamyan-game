@@ -302,7 +302,7 @@ export function fell(m: Run, by: P2) {
   bodies(m.g).by({ dir: V((p.x - by.x) / l, 0, (p.z - by.z) / l), zone: 'head', bone: 'Head', power: 1.1 }, () => P.knock(V(by.x, p.y, by.z), 1.2));
   if (P.limp) (P.limp as Down).waits = true;
 }
-/** the moment of getting up from the belly at which a man is on his hands and knees, s */ const HALF = 0.9,
+/** the moment of getting up from the belly at which a man is on his hands and knees, s */ const HALF = 0.8,
   /** how one gets up who is hurt, [seconds, moment of the recording]: a foot under him, a short rest on the knee, up */ RISE = [
     [0, HALF],
     [0.5, 1.2],
