@@ -26,11 +26,11 @@
  "characters": {
   "hero": {
    "file": "hero.glb",
-   "triangles": 49474,
+   "triangles": 50370,
    "height": 1.764,
    "rigScale": 1,
    "materials": 5,
-   "sizeKB": 2002,
+   "sizeKB": 2050,
    "lod1": {
     "file": "hero_lod1.glb",
     "triangles": 2450,
@@ -711,6 +711,32 @@
     "file": "heads/h_qader_lod1.glb",
     "triangles": 675,
     "sizeKB": 44
+   }
+  },
+  "friends/c_plain_kaka": {
+   "file": "friends/c_plain_kaka.glb",
+   "triangles": 28204,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 2,
+   "sizeKB": 792,
+   "lod1": {
+    "file": "friends/c_plain_kaka_lod1.glb",
+    "triangles": 1929,
+    "sizeKB": 58
+   }
+  },
+  "friends/c_plain_latif": {
+   "file": "friends/c_plain_latif.glb",
+   "triangles": 23568,
+   "height": 1.536,
+   "rigScale": 1,
+   "materials": 1,
+   "sizeKB": 1168,
+   "lod1": {
+    "file": "friends/c_plain_latif_lod1.glb",
+    "triangles": 1669,
+    "sizeKB": 49
    }
   }
  },

@@ -15,8 +15,9 @@ import { ready as readyDoor } from './door_cast';
 import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
 import { hardy } from './lane_fists';
+import type { Line } from '../../words';
 import { KEYS, LOST, MEN_SAY, NAME, SAY } from './lane_words';
-import { at, begin, chat, goal, near, night, soon } from './night';
+import { at, begin, chat, goal, near, night, show, soon } from './night';
 type Look = ConstructorParameters<typeof Man>[1];
 /** The two men at Latif's door, their truck with the lamp, and what lies in the lane. */
 export interface Lane {
@@ -41,17 +42,7 @@ export function ready(m: Run): Lane {
   /* the goal already names it */ g.ui.unmark(LAMP.id);
   MEN.forEach((q, i) => {
     const { model, look } = rank('soldier', i),
-      k = new Man(
-        squad,
-        model as Look,
-        look,
-        i
-          ? [q]
-          : [
-              { ...q, wait: hard(m).back },
-              { ...q, ...LOOKS },
-            ],
-      );
+      k = new Man(squad, model as Look, look, [i ? q : { ...q, wait: hard(m).back }]);
     /* near the engineer nobody shoots */ k.s.fire = 'hold';
     k.s.rest(true);
     squad.men.push(k);
@@ -65,15 +56,17 @@ export function ready(m: Run): Lane {
 }
 /** What makes the lane hard, and what it is for somebody who has lost here twice. */
 const HARD = {
-    /** seconds until the second one follows the first */ second: 1.5,
+    /** seconds until the second one follows the first */ second: 0.6,
     /** so long he stands against both */ pair: 7,
     /** Gorgak helps below this share of his health: against both, against the last one */ two: 0.4,
     one: 0.3,
     /** the one at the corner turns his back for so long, then looks into the lane */ back: 8,
     /** seconds until one misses the other */ miss: 5,
+    /** bandages he has at least in a new try */ cloth: 1,
   },
-  EASY = { second: 3.5, pair: 5, two: 0.5, one: 0.35, back: 10, miss: 0 },
-  LOOKS = { yaw: -2.6, wait: 3 },
+  EASY = { second: 3.5, pair: 5, two: 0.5, one: 0.35, back: 10, miss: 0, cloth: 2 },
+  /** he may stand where the lane begins for so many seconds, his hand not yet on the mouse, and nobody finds him */ GRACE = 30,
+  LOOKS = { yaw: -2.15, wait: 3 },
   hard = (m: Run) => (m.tries > 1 ? EASY : HARD);
 /** Seconds between two times that one of them is sent at him. */
 const AGAIN = 1,
@@ -107,7 +100,12 @@ async function fight(m: Run, l: Lane) {
     struck = true;
     g.audio.music('chase');
   };
-  const shout = (t: string, k = S.alive[0]) => k && bark(g, k.n as Person, t);
+  let cried = -9;
+  const shout = (t: string, k = S.alive[0]) => {
+      cried = g.time;
+      if (k) bark(g, k.n as Person, t);
+    },
+    /** One voice at a time. */ then = (l: Line, when = () => true) => soon(m, cried + 2 - g.time, () => when() && chat(m, l));
   /* so that they can name it */ places([{ at: [LAMP.x, LAMP.z], r: 6, name: 'truck' }]);
   m.after(() => places([]), true);
   /** They know that he is there. */
@@ -115,18 +113,18 @@ async function fight(m: Run, l: Lane) {
     if (known >= 0) return;
     known = g.time;
     g.ui.hush();
-    chat(m, MEN_SAY.who);
+    then(MEN_SAY.who);
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
-  hardy(m, S.men);
+  hardy(m, S.men, H === EASY);
   n.lights.busy = true;
   n.lights.onFound = (_, p) => S.raise(p);
   n.lights.onCut = () => {
     if (known >= 0) return;
     g.ui.hush();
     shout(MEN_SAY.dark);
-    chat(m, MEN_SAY.look);
+    then(MEN_SAY.look, () => known < 0);
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
@@ -189,10 +187,18 @@ async function fight(m: Run, l: Lane) {
     });
     m.after(() => g.interact.remove(id), true);
   }
+  const from = P.position.clone(),
+    since = g.time;
+  let begun = false;
   m.each((dt) => {
     if (!dt) return;
     noise.update(dt);
-    S.lit = lamp.lit;
+    if (!begun) {
+      begun = flat(P.position, from) > 2 || (gun(m)?.shots ?? 0) > 0 || S.angry || g.time - since > GRACE;
+      if (begun) S.men[0].round.push({ ...MEN[0], ...LOOKS });
+      else Object.assign(lamp, { ear: 0, rest: 1 });
+    }
+    S.lit = begun && lamp.lit;
     S.gloom = lamp.cut ? DARK : DIM;
     S.update(dt);
     /* the other one notices nothing while he holds the first: a clean grab is worth a second one */ const holds = S.men.some((k) => k.n.caught);
@@ -263,6 +269,7 @@ export const gate: Step = {
     (await begin(m)).dog.place(LANE.x - 1.5, LANE.z - 1);
     ready(m);
     arm(m);
+    night(m).mend.least(hard(m).cloth);
   },
   enter: async (m) => {
     const n = await begin(m);
@@ -277,19 +284,32 @@ export const gate: Step = {
     n.eyes.hot = n.eyes.ear = 0;
     if (!gun(m)) arm(m);
     combat(g).calm(2);
-    /* it begins to rest beside him */ Object.assign(lamp, { t: RESTS, yaw: LAMP.base - LAMP.swing });
+    /* it begins to rest beside him, and what it saw before he could act doesn't count */ Object.assign(lamp, {
+      t: RESTS,
+      yaw: LAMP.base - LAMP.swing,
+      ear: 0,
+      rest: 2,
+    });
     for (const k of l.men) k.s.rest(false);
     goal(m, SAY.lamp);
+    /* the two men, their truck and its lamp: what the goal speaks of */ show(m, lamp.lens);
     m.tip = LOST;
-    const W = combat(g).guns,
+    const from = g.time + 3,
+      W = combat(g).guns,
       drawn = () => !!W.now;
-    m.teach('lamp', KEYS.lamp, { when: () => calm() && !lamp.cut && near(m, LANE, 9), done: () => (gun(m)?.shots ?? 1) > 0 || (drawn() && W.k > 0.9) });
-    m.teach('lean', KEYS.lean, { when: () => calm() && drawn() && !lamp.cut && near(m, LANE, 7), done: () => Math.abs((P as unknown as Hero).lean) > 0.1 });
+    m.teach('lamp', KEYS.lamp, {
+      when: () => g.time > from && !g.ui.talking && calm() && !lamp.cut && near(m, LANE, 9),
+      done: () => (gun(m)?.shots ?? 1) > 0 || (drawn() && W.k > 0.9),
+    });
+    m.teach('lean', KEYS.lean, {
+      when: () => g.time > from && calm() && drawn() && !lamp.cut && near(m, LANE, 7),
+      done: () => Math.abs((P as unknown as Hero).lean) > 0.1,
+    });
     m.teach('behind', KEYS.behind, {
       when: () => calm() && l.men.some((k) => !k.down && back(k, P.position) && near(m, k.pos, 9)),
       done: () => P.crouching && l.men.some((k) => near(m, k.pos, 4)),
     });
-    m.teach('hit', KEYS.hit, { when: () => !gun(m)?.left && l.men.some((k) => !k.down && k.sees && near(m, k.pos, 5)) });
+    m.teach('hit', KEYS.hit, { when: () => (!gun(m)?.left || !drawn()) && l.men.some((k) => !k.down && k.sees && near(m, k.pos, 12)) });
     g.audio.music('quiet');
     soon(m, 0.8, () => calm() && chat(m, MEN_SAY.order, MEN_SAY.tired));
     await fight(m, l);

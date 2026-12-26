@@ -194,6 +194,21 @@ export class Rig {
   footW = [0, 0];
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()];
   bend = 0;
+  /** what of it a climb, a load or a door handle has asked for with `bow`: it goes back by itself */ private bowed = 0;
+  /** Bends his back at least this far, for this picture. */
+  bow(v: number) {
+    if (v > this.bend) this.bend = this.bowed = v;
+  }
+  /** The bend of his back without what will go back by itself. */ get bent() {
+    return this.bowed && this.bend === this.bowed ? 0 : this.bend;
+  }
+  /** Once a picture, before anything bends him: he straightens up again, unless somebody else has taken his back meanwhile. */
+  unbow(dt: number) {
+    if (this.bowed && this.bend === this.bowed) this.bend *= Math.exp(-9 * dt);
+    else this.bowed = 0;
+    if (this.bowed && this.bend < 0.002) this.bend = 0;
+    if (this.bowed) this.bowed = this.bend;
+  }
   /** working stance 0..1: left foot forward under the chest, hips back and low */ step = 0;
   /** leg swing for a kick, 0..1 through the motion, per leg */ kick = [0, 0];
   private hf: (HandFrame | null)[] = [null, null];
@@ -1035,6 +1050,7 @@ export class Rig {
     }
     this.jolt.bend(this.give);
     if (this.fine) this.vital.bend(this.give, this.lay);
+    this.dangle();
     // whole body: walking direction, then lean about the feet
     qc.setFromAxisAngle(Z, this.roll)
       .multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step)))
@@ -1350,7 +1366,8 @@ export class Rig {
   private vx = 0;
   private vz = 0;
   /** how much longer his steps are than the recorded ones, eased */ private warp = 0;
-  private lock = [0, 1].map(() => ({ on: false, lost: false, px: 0, pz: 0, x: 0, z: 0, was: false }));
+  /** seconds he has stood on both feet */ private standT = 0;
+  private lock = [0, 1].map(() => ({ on: false, lost: false, far: 1, px: 0, pz: 0, x: 0, z: 0, was: false }));
   private follow(T: Steps, dt: number) {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const P = this.root.position,
@@ -1474,19 +1491,35 @@ export class Rig {
         if (d > (T.leads ? 0.3 : 0.2)) {
           o.on = false;
           o.lost = true;
+          o.far = d;
           if (d > 0.6) o.x = o.z = 0;
         }
       } else {
         const e = Math.exp(-(busy ? 20 : 13) * dt);
         o.x *= e;
         o.z *= e;
+        if (o.lost && this.speed < 2.5 && Math.hypot(o.x, o.z) < 0.02) o.lost = false; /* the quick step is made: he stands on it again */
+      }
+    }
+    // he has come to a stand with his feet too close or across: one after the other they step to where he stands well
+    const [l, r] = this.lock;
+    this.standT = l.on && r.on && this.speed < 0.15 ? this.standT + dt : 0;
+    if (this.standT > 0.18) {
+      const o = Math.hypot(l.x, l.z) > Math.hypot(r.x, r.z) ? l : r,
+        d = Math.hypot(o.x, o.z);
+      if (d > 0.045) {
+        o.on = false;
+        o.lost = true;
+        o.far = d;
       }
     }
     for (let i = 0; i < 2; i++) {
       const o = this.lock[i];
-      if (Math.hypot(o.x, o.z) < 0.001) continue;
+      const d = Math.hypot(o.x, o.z);
+      if (d < 0.001) continue;
       const n = i ? 'R' : 'L',
         t = sT[i].fromArray(mp, F[i] * 3);
+      if (o.lost && T.down[i] && !busy) t.y += (1.2 * d * Math.max(0, 1 - d / o.far)) / S; /* a foot that has to come along is lifted, not dragged */
       t.x += (o.x * c - o.z * s) / S;
       t.z += (o.x * s + o.z * c) / S;
       this.solve(k[`${n}_Thigh`], k[`${n}_Calf`], F[i], t);
@@ -1538,9 +1571,24 @@ export class Rig {
   private leg = 1;
   private legTo = 1;
   private headed = 0;
+  private dangling = false;
   private stoodAt = new THREE.Vector3();
   /** how much the feet are held */ private firm = 0;
   private stood = [0, 1].map(() => ({ x: 0, z: 0, a: 0, fx: 0, fz: 0, fa: 0, t: 1 }));
+  /** While he waits the arms hang nearer to him, the palms to his thighs and not to the front. */
+  private dangle() {
+    if (!this.slack && !this.dangling) return;
+    this.dangling = this.slack > 0;
+    let own = this.slack * (1 - this.carry);
+    for (const x of this.over) if (x.upper) own *= 1 - smooth(x.w);
+    for (let i = 0; i < 2; i++) {
+      const a = (i ? 1 : -1) * own * (1 - this.palms[i].w),
+        n = i ? 'R' : 'L';
+      (this.fine ? this.give : this.lay)(`${n}_UpperArm`, qb.setFromAxisAngle(Z, 0.05 * a).multiply(qa.setFromAxisAngle(UP, 0.05 * a)));
+      this.mod(`${n}_Forearm`, qa.setFromAxisAngle(UP, 0.24 * a));
+      this.mod(`${n}_Hand`, qa.setFromAxisAngle(UP, 0.25 * a));
+    }
+  }
   private slacken(dt: number, v: number, sw: number) {
     const h = this.heading ?? 0,
       turned = Math.abs(Math.atan2(Math.sin(h - this.headed), Math.cos(h - this.headed)));

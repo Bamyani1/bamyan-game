@@ -413,9 +413,10 @@ def poses(gun, ak, rec):
     solid = lambda lo, hi, *more: Solid([part('base'), part('mag'), *more], (-20, -16, lo), (16, 24, hi))
     c, tip, out = right.chain, right.tip, {}
     w, v = rec.pose(left, [0.0])
-    w[0, :3, 3] += [0, 1.5, -2]
+    # low enough that no fingertip stands beside the front sight when he aims
+    w[0, :3, 3] += [0.6, -2.0, -2]
     q = left.chain
-    out['fore'] = fit(left, w[0], v[0], solid(12, 62), [q[f][i] for f in FINGERS for i in (1, 2)] + [q['middle'][0], q['ring'][0]], loose_=1.5, hold=(4, 1))
+    out['fore'] = fit(left, w[0], v[0], solid(12, 62), [q[f][i] for f in FINGERS for i in (1, 2)] + [q['middle'][0], q['ring'][0]], loose_=1.8, hold=(1.5, 0.6))
     w, v = rec.pose(right, [0.0, 0.8])
     out['grip'] = fit(
         right,
@@ -441,7 +442,12 @@ def poses(gun, ak, rec):
     for name, roll, back in (('down', 0, 0), ('up', RAISED, 0), ('back', RAISED, BACK)):
         m = w[1].copy()
         m[:3, 3] = knob(roll, back) - m[:3, :3] @ inside
-        out[name] = fit(right, m, v[1], solid(-34, 26, bolt(roll, back)), c['point'] + c['middle'] + c['thumb'][2:], loose_=1.3, hold=(2, 0.6))
+        # the knob lies in the hand: two fingers pass in front of it and close round the stalk above and below, the thumb over its back
+        mid, turn = knob(roll, back), spin('z', roll)
+        o, u, f = np.array([-0.78, -0.62, 0]), np.array([-0.62, 0.78, 0]), np.array([0, 0, 1])
+        want = ((tip['point'], -1.5 * o + 1.2 * u + 0.5 * f), (c['point'][2], 0.7 * u + 1.9 * f), (tip['middle'], -1.5 * o - 1.2 * u + 0.5 * f), (c['middle'][2], -0.8 * u + 1.9 * f), (tip['thumb'], -0.9 * o + 0.9 * u - 1.5 * f))
+        close = [(k, (0, 0, 0), mid + turn @ to, 1.0) for k, to in want]
+        out[name] = fit(right, m, v[1], solid(-34, 26, bolt(roll, back)), c['point'][1:] + c['middle'][1:] + c['thumb'][2:], close, loose_=2.6, hold=(3, 0.6), steps=120)
         out[name][2]['knob mm'] = round(float(np.linalg.norm(right.skin(right.fk(*out[name][:2])) - knob(roll, back), axis=1).min() - 1.05) * UNIT * 1000, 1)
     top = TOP[1] / UNIT + 5 * STEP / UNIT + 0.6
     open_, near = bolt(RAISED, BACK), (0, 0, 0)

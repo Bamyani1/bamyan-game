@@ -12,12 +12,13 @@ import { COUNT } from '../../words';
 import { facing, FIRE, go, latif, Low, ready, type Cast } from './door_cast';
 import { FAR, from, Title, turns } from './door_place';
 import { AFTER, GOAL, LABEL, LATER, NEAR, STAND, STORE_SAY, type Goal } from './door_words';
+import { Sitters } from './door_talk';
 import { DOWN } from './place';
-import { at, begin, chat, goal, near, night, on, say, soon, there } from './night';
+import { at, begin, chat, goal, near, night, on, say, show, soon, there } from './night';
 /** Where the two sit, by the fire beside the house. */
 const HIS = { x: -40.3, z: -159.1 },
   MINE = { x: -41.1, z: -160 },
-  /** seconds on hands and knees before he can stand up */ KNEES = 12;
+  /** seconds on hands and knees before he can stand up */ KNEES = 7;
 /** Takes it, from the ground or on his feet. False: he did something else first. */
 async function takes(m: Run, how: 'take' | 'lift', at: V3, touch: () => void, thing?: THREE.Object3D) {
   const low = m.data.low as Low | null;
@@ -44,7 +45,7 @@ export const store: Step = {
       low = m.data.low as Low,
       lens = c.lens.position.clone(),
       face = V(from(d, 0.25, 0).x, s.y + 1.1, from(d, 0.25, 0).z),
-      lockAt = V(from(d, 0.2, -0.38).x, s.y + 1.11, from(d, 0.2, -0.38).z),
+      lockAt = V(from(d, 0.2, 0.38).x, s.y + 1.11, from(d, 0.2, 0.38).z),
       foot = V(from(d, 0.5, 0).x, s.y + 0.2, from(d, 0.5, 0).z),
       l = latif(m, { ...from(d, -0.9, 0), yaw: d.yaw }, s.y),
       done = { glasses: false, key: false, open: false },
@@ -72,8 +73,11 @@ export const store: Step = {
       if (!k) return;
       const [what, how, nudge]: Goal = GOAL[k];
       m.goal(what, how, { way: false, nudge });
-      m.mark('goal', { glasses: lens, key: foot, open: face }[k]);
+      const p = { glasses: lens, key: foot, open: face }[k];
+      m.mark('goal', p, 'objective', undefined, k === 'open' ? false : 'small');
+      if (k !== 'open') show(m, p);
     };
+    night(m).glints = [{ p: lens.clone().add(V(0, 0.05, 0)), on: () => !done.glasses && !busy.on }];
     const use = (k: keyof typeof done, p: V3, r: number, label: Pair, run: () => Promise<void>) => {
       const id = 'door-' + k;
       g.interact.add({
@@ -111,7 +115,7 @@ export const store: Step = {
         s.key.visible = true;
         g.audio.play('stone', { pos: foot, vol: 0.7 });
         m.each((dt) => {
-          k = Math.min(1, k + dt / 0.6);
+          k = done.key ? Math.max(0, k - dt / 0.5) : Math.min(1, k + dt / 0.6);
           s.step.position.z = 0.36 + 0.34 * k;
           s.step.rotation.y = 0.16 * k;
         });
@@ -129,27 +133,26 @@ export const store: Step = {
           lock();
           shake(c, 1);
         };
-        if (!m.data.low) return void (await m.guard(reach(P, { how: 'turn', at: lockAt, touch })));
+        if (!m.data.low) return void (await m.guard(reach(P, { how: 'turn', side: 'left', at: lockAt, touch })));
         touch();
         return m.wait(0.7);
       }
       /* he pulls himself up by the door */ if (m.data.low) {
-        stands(m);
-        await m.wait(1.05);
+        await m.wait(stands(m));
       }
       let k = -1;
       const touch = () => {
         lock();
         k = 0;
       };
-      if (!(await m.guard(reach(P, { how: 'turn', at: lockAt, touch }))) && k < 0) return;
+      if (!(await m.guard(reach(P, { how: 'turn', side: 'left', at: lockAt, touch }))) && k < 0) return;
       await m.wait(0.3);
       g.audio.play('door_wood_open', { pos: face });
       done.open = true;
       void runs(m, l, c).catch(() => {});
       await m.until((dt) => {
         k = Math.min(1, k + dt / 0.35);
-        s.leaf.rotation.y = 2.1 * k * k;
+        s.leaf.rotation.y = -2.1 * k * k;
         return k === 1;
       });
     });
@@ -158,11 +161,11 @@ export const store: Step = {
     stands(m);
   },
 };
-function stands(m: Run) {
+const stands = (m: Run) => {
   const low = m.data.low as Low | undefined;
   m.data.low = null;
-  low?.end();
-}
+  return low?.end() ?? 0;
+};
 /** how far the leaf still shakes, for each door */ const shakes = new WeakMap<Cast, { k: number }>();
 const shake = (c: Cast, k: number) => {
   const s = shakes.get(c);
@@ -177,23 +180,35 @@ function knocks(m: Run, c: Cast, on: () => boolean) {
   let t = 0.5,
     n = 0;
   m.each((dt) => {
-    if (c.store.leaf.rotation.y > 0.1) return;
+    if (c.store.leaf.rotation.y < -0.1) return;
     if (on() && (t -= dt) < 0) {
       t = ++n % 4 ? 0.36 : 1.7 + Math.random();
       s.k = 1;
       m.g.audio.play('door_wood_blows', { pos: face, vol: 1 });
     }
     s.k *= Math.exp(-9 * dt);
-    c.store.leaf.rotation.y = Math.abs(Math.sin(s.k * 14)) * 0.022 * s.k;
+    c.store.leaf.rotation.y = -Math.abs(Math.sin(s.k * 14)) * 0.022 * s.k;
   });
 }
 /** Past him and up the lane, as far as his legs carry him. */
 async function runs(m: Run, l: Person, c: Cast) {
   const d = c.store.at;
   m.data.runs = true;
-  soon(m, 3.4, () => chat(m, STORE_SAY.shout));
-  await m.wait(0.25);
-  await go(m, l, [from(d, 0.9, 0), { x: -43.4, z: -156.6 }, { x: -42.4, z: -160.5 }, { x: -44.6, z: -168 }, FAR], 5);
+  soon(m, 4.4, () => chat(m, STORE_SAY.shout));
+  /* a moment in the doorway, face to face */ const cam = m.g.player.camera;
+  let t = 0;
+  m.each((dt) => {
+    if ((t += dt) > 1.3) return;
+    const a = facing(m.g.player.position, l.position) - cam.yaw;
+    cam.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-3 * dt));
+  }, true);
+  l.look = m.g.player.position;
+  await go(m, l, [from(d, 0.32, -0.3)], 1.6);
+  l.faceTo(m.g.player.position.clone());
+  await m.wait(0.75);
+  l.faceTo(null);
+  l.look = null;
+  await go(m, l, [from(d, 0.9, -0.2), from(d, 1.9, 0.2), { x: -43.4, z: -156.6 }, { x: -42.4, z: -160.5 }, { x: -44.6, z: -168 }, FAR], 5);
   mood(l, 'grief', 1);
 }
 /** The two by the fire, and then the name of the story over the valley. */
@@ -205,7 +220,7 @@ export const fire: Step = {
     (await begin(m)).dog.remove();
     const c = ready(m, true);
     c.lens.visible = false;
-    c.store.leaf.rotation.y = 2.1;
+    c.store.leaf.rotation.y = -2.1;
     latif(m, { ...FAR, yaw: 3 });
   },
   enter: async (m) => {
@@ -234,7 +249,7 @@ export const fire: Step = {
     mood(l, 'grief', 1);
     await m.wait(1);
     l.faceTo(null);
-    void go(m, l, [{ x: -44.6, z: -168 }, { x: -42.2, z: -161 }, HIS], 1.35)
+    void go(m, l, [{ x: -44.6, z: -168 }, { x: -42.2, z: -161 }, HIS], () => (flat(P.position, HIS) < flat(l.position, HIS) - 1 ? 2.9 : 1.6))
       .then(() => {
         l.faceTo(V(FIRE.x, l.position.y, FIRE.z));
         return m.wait(0.8);
@@ -247,12 +262,11 @@ export const fire: Step = {
     const seat = on(m, MINE);
     goal(m, GOAL.sit);
     m.mark('goal', seat, 'objective');
-    await sits(m, l, seat);
-    await talk(m, l, title);
+    await talk(m, l, title, await sits(m, l, seat, o));
   },
 };
 /** He sits down himself, when he wants to. */
-async function sits(m: Run, l: Person, seat: V3) {
+async function sits(m: Run, l: Person, seat: V3, o: THREE.Object3D) {
   const g = m.g,
     P = g.player as unknown as Hero;
   let hit = false;
@@ -262,7 +276,7 @@ async function sits(m: Run, l: Person, seat: V3) {
     r: 1.8,
     label: LABEL.sit,
     priority: 6,
-    enabled: () => !hit && !!m.data.sits && P.state === 'foot',
+    enabled: () => !hit && P.state === 'foot',
     run: () => (hit = true),
   });
   m.after(() => g.interact.remove('door-sit'), true);
@@ -295,10 +309,12 @@ async function sits(m: Run, l: Person, seat: V3) {
     cam.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-2.2 * dt));
     cam.pitch += (-0.08 - cam.pitch) * (1 - Math.exp(-2.2 * dt));
   });
-  l.look = P.position;
   await m.wait(1.8);
+  /* whoever is first waits for the other */ await m.until(() => !!m.data.sits);
+  await m.wait(0.8);
+  return new Sitters(m, l, o);
 }
-async function talk(m: Run, l: Person, title: Title) {
+async function talk(m: Run, l: Person, title: Title, two: Sitters) {
   const g = m.g,
     P = g.player as unknown as Hero,
     /* from beside the fire: both faces in its light */ both = () => {
@@ -306,21 +322,25 @@ async function talk(m: Run, l: Person, title: Title) {
       return m.shot(() => mid, facing(mid, FIRE), { az: 0.86, d: 1.75, h: 0.95, look: 0.8, fov: 35, push: 0.12, dur: 6 });
     };
   await m.scene([
-    say(AFTER.locked, { live: true }),
-    { live: true, quiet: 2.5, do: () => (l.look = null) },
-    say(AFTER.who, { live: true, do: () => (l.look = P.position) }),
-    { live: true, quiet: 2.2, do: () => mood(P, 'ashamed', 1) },
+    say(AFTER.locked, { live: true, do: () => two.say('locked') }),
+    { live: true, quiet: 1.6, do: () => two.say('still') },
+    say(AFTER.who, { live: true, do: () => two.say('who') }),
+    {
+      live: true,
+      quiet: 2.2,
+      do: () => {
+        mood(P, 'ashamed', 1);
+        two.say('dark');
+      },
+    },
     say(AFTER.dark, { live: true }),
-    { live: true, quiet: 1.3, do: () => (l.look = null) },
-    say(AFTER.see, { live: true }),
+    { live: true, quiet: 1, do: () => two.say('still') },
+    say(AFTER.see, { live: true, do: () => two.say('see') }),
     say(AFTER.bring, {
       cam: both,
       do: () => {
         mood(P, 'closed', 1);
-        P.pose = (r) => {
-          r.lookYaw = 0;
-          r.lookPitch = -0.12;
-        };
+        two.say('bring');
       },
     }),
     { secs: 1.6 },

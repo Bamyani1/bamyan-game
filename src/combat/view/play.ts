@@ -33,11 +33,11 @@ const wrap = (a: number) => {
 /** seconds from the key to the first shot; until the hands begin to bring it up; until the view leaves his eyes when he puts it away, until it hangs on his back */
 const FIRST = 0.55,
   BEGIN = 0.1,
-  LEAVE = 0.22,
+  LEAVE = 0.13,
   HUNG = 0.6,
   /** half the picture without a scope, for its × */ TAN = Math.tan(THREE.MathUtils.degToRad(29)),
   /** over so many metres before a wall the gun goes out of the way */ GIVE = 0.3,
-  /** he begins to work the bolt so long after the shot */ RACK = 0.12;
+  /** he begins to work the bolt so long after the shot */ RACK = 0.2;
 /** Guns that lie in his own arms; every other one is held by the arms of his body, seen out of his eyes. */
 const VIEWS: Partial<Record<GunId, GunView>> = { ak: AK, enfield: KAKA };
 /** Sounds of the test, and what is heard while there is none by that name. */
@@ -235,6 +235,7 @@ export class Play {
     this.s.cancel();
     const A = this.armsOf(this.mine);
     if (on) {
+      this.s.busy = false;
       this.s.now = this.mine;
       this.s.wide = this.mine.gun.wide.hip * 1.4;
     }
@@ -275,7 +276,7 @@ export class Play {
       } else this.began = false;
       return this.none(r);
     }
-    if (s.busy) {
+    /* while it hangs on his back his hands belong to others */ if (s.busy && (this.hand || this.want)) {
       s.busy = false;
       if (this.want) {
         this.hand = false;
@@ -284,8 +285,8 @@ export class Play {
       }
     }
     const live = s.free && c.mode === 'follow' && g.ui.blocking !== true && g.started;
-    if (live && inp.pressed('KeyV')) this.draw(!this.hand);
-    else if (live && !this.hand && (m.right || m.leftHit) && !P.booting) this.draw(true, true);
+    if (live && inp.pressed('KeyV') && !(w.spent && !this.hand)) this.draw(!this.hand);
+    else if (live && !this.hand && !w.spent && (m.right || m.leftHit) && !P.booting) this.draw(true, true);
     if (live && s.own.length > 1 && !m.right) {
       if (m.wheel) this.turn(Math.sign(m.wheel));
       else if (inp.pressed('Swap') && !g.interact.current) this.turn(1);
@@ -337,6 +338,10 @@ export class Play {
       W.crouch = P.crouching ? 1 : 0;
       W.wall = H.wall;
       W.side = s.cover.out;
+      const { x, z } = P.velocity,
+        a = c.lookYaw;
+      W.ahead = x * Math.sin(a) + z * Math.cos(a);
+      W.right = z * Math.sin(a) - x * Math.cos(a);
       this.clips(dt, w, A, own, throws);
       A.step(dt);
     }
@@ -452,7 +457,7 @@ export class Play {
       this.blown = true;
       A.play('blow', 0.06);
     } else if (!kicks) this.blown = false;
-    if (this.hand && T.over && T.clip === c && c !== 'rest' && c !== 'idle') A.play('rest', 0.12);
+    if (this.hand && T.over && T.clip === c && c !== 'rest' && c !== 'idle') A.play('rest', c === 'draw' ? 0.24 : 0.12);
   }
   /** One strip or a whole magazine goes in. */
   private fill(w: Own, v: GunView) {
@@ -747,7 +752,7 @@ export class Play {
     else if (q.id !== 'double') s.shell(w);
     A?.play('shot', 0.03);
     A?.shot(this.more);
-    this.rack = !!A?.view.cut.bolt;
+    /* an empty gun without more rounds is only put away */ this.rack = !!A?.view.cut.bolt && w.rounds + w.spare > 0;
     const K = q.kick,
       L = K.path,
       i = this.more,
@@ -774,8 +779,8 @@ export class Play {
       at,
       V()
         .copy(R)
-        .multiplyScalar(4.4 + Math.random())
-        .addScaledVector(U, 0.9 + Math.random() * 0.6)
+        /* thrown out by his hand it is slower than by the gas */ .multiplyScalar(A.view.cut.bolt ? 1.1 + Math.random() * 0.4 : 4.4 + Math.random())
+        .addScaledVector(U, (A.view.cut.bolt ? 1.5 : 0.9) + Math.random() * 0.6)
         .add(this.P.velocity),
       w.gun.kind,
     );

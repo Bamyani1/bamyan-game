@@ -21,6 +21,7 @@ import { clamp } from './view_math';
 import { surface } from './ground';
 import { GRAV, HH, Over, R } from './over';
 import { Reach } from './reach';
+import { ruffle } from './look/ruffle';
 
 const WALK = 1.5,
   JOG = 3.6,
@@ -207,7 +208,7 @@ export class Hero implements PlayerApi {
     r.setMaterial((m) => {
       let c = own.get(m);
       if (!c) {
-        c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 });
+        c = dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5, glove: /_body/.test(m.name) });
         own.set(m, c);
       }
       return c;
@@ -1399,7 +1400,7 @@ export class Hero implements PlayerApi {
       o.dir = 1;
       o.grip = 0.05;
       o.w = w;
-      this.rig.bend = Math.max(this.rig.bend, 0.3 * w);
+      this.rig.bow(0.3 * w);
     }
     if (this.sinkT > 0 && (this.sinkT -= dt) <= 0 && this.sitting) void this.rig?.play('sit_ground', { loop: true, fade: 0.55 });
     if (this.riseT > 0 && (this.riseT -= dt) <= 0 && !this.sitting) this.rig?.stop(false, 0.36);
@@ -1766,6 +1767,7 @@ export class Hero implements PlayerApi {
     }
     if (r) {
       r.bone('Head', sb.head);
+      ruffle(dt, sb.head, g.time);
     }
     sb.eyeYaw = this.camera.yaw;
     if (dt > 0 || this.camera.mode === 'cinematic') this.camera.update(dt, sb);
@@ -1820,6 +1822,7 @@ export class Hero implements PlayerApi {
   private animate(dt: number, r: Rig) {
     const g = this.g,
       e = (k: number) => 1 - Math.exp(-k * dt);
+    r.unbow(dt);
     const down = this.crouching && !(this.peek > 0.4 && this.over.headroom());
     this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9);
     r.crouch = r.steps?.duck(down && !this.riding && !this.mount) && !this.mount ? 0 : this.low;

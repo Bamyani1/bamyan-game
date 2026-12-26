@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bind, unbind, type Bind } from '../../../actors/bind';
 import type { Hero } from '../../../actors/player';
 import { combat } from '../../../combat';
 import type { Pair } from '../../../core/read';
@@ -8,19 +9,19 @@ import { mats, mesh, rod } from '../../life/things';
 import type { Run } from '../../run';
 /** In a mission that asks for it wounds don't close by themselves. He carries a few bandages, finds more on the way, and binds himself while he holds a key: that takes a moment in which he has no gun and hardly moves, and a hit breaks it off. */
 export interface Care {
-  /** with how many he begins, also after a loss, and the most he can carry */ start: number;
+  /** with how many he begins, and the most he can carry */ start: number;
   most: number;
   /** health that one gives back, and the seconds it takes */ gives: number;
   secs: number;
   /** m/s meanwhile */ pace: number;
 }
-export const CARE: Care = { start: 2, most: 3, gives: 45, secs: 3, pace: 1.5 };
+export const CARE: Care = { start: 0, most: 2, gives: 40, secs: 3, pace: 1.5 };
 const TEXT = {
     label: ['Take the bandage'],
     name: ['Bandage'],
     full: ['You carry enough bandages'],
     more: ['One more bandage'],
-    hold: 'Hold {H} to bandage',
+    hold: '{H}',
     teach: ['Wounds stay. Hold {H} to bandage yourself'],
   } as unknown as { label: Pair; name: Pair; full: Pair; more: Pair; hold: string; teach: Pair },
   /** below this share of his health the key is named */ HURT = 0.7,
@@ -50,6 +51,7 @@ export class Mend {
   private on = true;
   private busy = false;
   /** one press, one bandage */ private spent = false;
+  private wrap: Bind | null = null;
   private had: ReturnType<typeof combat>['guns']['now'] = null;
   private hp: number;
   private root = el('div', 'b-care');
@@ -79,6 +81,10 @@ export class Mend {
   }
   private get low() {
     return this.P.health < this.P.maxHealth * HURT;
+  }
+  /** A new try after he had been given one: he has at least so many. */
+  least(n: number) {
+    this.count = Math.max(this.count, n);
   }
   /** Somebody gives him one. */
   add() {
@@ -124,6 +130,7 @@ export class Mend {
     this.on = false;
     this.stop();
     this.P.mends = true;
+    unbind(this.P);
     this.root.remove();
     this.css.remove();
   }
@@ -175,9 +182,10 @@ export class Mend {
     }
     P.limit = this.care.pace;
     /* first the gun has to be out of his hands */ if (guns.on) return;
-    if (!this.k) void P.play('dust_off', { upper: true, loop: true });
+    this.wrap ??= bind(P, this.care.secs);
     this.k += dt / this.care.secs;
     if (this.k < 1) return;
+    this.wrap = null;
     this.count--;
     this.used++;
     P.heal(this.care.gives);
@@ -192,8 +200,9 @@ export class Mend {
     this.busy = false;
     this.k = 0;
     P.limit = 1e9;
+    this.wrap?.stop();
+    this.wrap = null;
     if (P.state === 'dead') return;
-    P.rig?.stop(true, 0.2);
     if (this.had) combat(this.m.g).guns.draw(this.had);
     this.had = null;
   }

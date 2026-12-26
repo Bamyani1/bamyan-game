@@ -1,0 +1,42 @@
+[
+  {
+    "what": "characters/friends/c_plain_kaka and c_plain_latif: the body under the clothes (tools/characters/sew_friends)",
+    "title": "MakeHuman base mesh, targets and weights, from the add-on MPFB 2.0.18",
+    "author": "MakeHuman team",
+    "link": "https://static.makehumancommunity.org/mpfb.html",
+    "licence": "CC0 1.0",
+    "changes": "fitted to the bones of the two, as the body on which the clothes are draped; it is not drawn in the game"
+  },
+  {
+    "what": "characters/friends/c_plain_kaka: shirt and trousers",
+    "title": "Rough Linen",
+    "author": "colormass (photography), Rico Cilliers (processing)",
+    "link": "https://polyhaven.com/a/rough_linen",
+    "licence": "CC0 1.0",
+    "changes": "made even, coloured and baked into the cloth"
+  },
+  {
+    "what": "characters/friends/c_plain_kaka: waistcoat; characters/friends/c_plain_latif: jumper",
+    "title": "Caban",
+    "author": "colormass (photography), Rico Cilliers (processing)",
+    "link": "https://polyhaven.com/a/caban",
+    "licence": "CC0 1.0",
+    "changes": "made even, coloured and baked into the cloth; the knitted stitches are painted by our own tool"
+  },
+  {
+    "what": "characters/friends/c_plain_latif: jeans",
+    "title": "Denim Fabric 03",
+    "author": "colormass (photography), Rico Cilliers (processing)",
+    "link": "https://polyhaven.com/a/denim_fabric_03",
+    "licence": "CC0 1.0",
+    "changes": "made even, coloured and baked into the cloth"
+  },
+  {
+    "what": "characters/friends/c_plain_kaka and c_plain_latif: hands, shoes and sandals",
+    "title": "Microsoft Rocketbox Avatar Library",
+    "author": "Microsoft Corporation",
+    "link": "https://github.com/microsoft/Microsoft-Rocketbox",
+    "licence": "MIT",
+    "changes": "taken over from today's c_plain and elder_man (characters.json), pictures toned"
+  }
+]

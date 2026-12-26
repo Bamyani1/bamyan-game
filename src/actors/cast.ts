@@ -52,6 +52,7 @@ export const FACES = {
   /* the clothes of the three kinds of enemies, their hands; and the head of the runner */ 'enemy/c_coat_guard': [173, 131, 103],
   'enemy/c_plain_run': [173, 131, 103],
   'enemy/c_chapan_long': [173, 131, 103],
+  'friends/c_plain_latif': [173, 131, 103],
   looter_a: [168, 127, 98],
 } satisfies Record<string, [number, number, number]>;
 /** her step is short and quick; he keeps his hands behind his back as he had to for years, his head low, and looks around */ const ROYA = {
@@ -66,7 +67,7 @@ export const FACES = {
 /** The named people of Sangar. This is the one place for their looks: `npcs.spawn({ ...as('latif'), x, z })`, and `Hero.become('latif')` for those one can play. Jan Mohsen's clothes are in outfits.ts. */
 export const CAST = {
   /** 24, mechanic and driver: stocky, jeans with oil at the knees, a rust-red sweater, hair cut short */
-  latif: role(60, 'man_a', { m: 'h_short+c_plain~', shirt: 0x8a8678, legs: 0x5a6a86, knit: 0x6a4436, dust: 0.25, stubble: 0.4, age: 0.1, build: [1, 1.07] }),
+  latif: role(60, 'man_a', { m: 'h_short+friends/c_plain_latif', dust: 0.25, stubble: 0.4, age: 0.1, build: [1, 1.1] }),
   /** 39, his elder brother, the engineer: tall and thin, a dark wool coat over a white shirt, a trimmed beard, thick glasses */
   enayat: role(61, 'man_b', {
     m: 'heads/h_enayat+c_coat+g_goatee',

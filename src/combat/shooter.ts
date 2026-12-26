@@ -28,6 +28,7 @@ export interface Own {
   held: Held;
   rounds: number;
   spare: number;
+  /** empty for good: it stays on his back */ spent?: boolean;
 }
 const V = () => new THREE.Vector3(),
   UP = new THREE.Vector3(0, 1, 0),
@@ -165,6 +166,7 @@ export class Shooter implements Cross {
         this.g.engine.adopt(m.o);
       }
       w.held.open = !w.rounds;
+      if (!w.held.short) w.held.worn = onBack(w);
       this.own.push(w);
     }
     this.hook();

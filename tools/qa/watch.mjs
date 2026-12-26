@@ -179,7 +179,7 @@ function stage({ JAN, UNTIL, BEAT, LANE }) {
         toast: text('.b-toast, .b-card, .b-banner'),
         key: g.interact.current?.label ?? '',
         men: g.npcs.list.filter((q) => q.position.distanceTo(P.position) < 45).length,
-        over: R ? (R.step > UNTIL ? 'until' : '') : B.ev.some((q) => q[0] === 'mission:pass') ? 'pass' : '',
+        over: B.ev.some((q) => q[0] === 'mission:pass') ? 'pass' : R?.step > UNTIL ? 'until' : '',
         lost: B.ev.filter((q) => q[0] === 'mission:fail').length,
         tele: B.auto?.tele.length ?? 0,
         err: B.auto?.err ?? '',
@@ -235,7 +235,7 @@ for (let i = 0; i * EVERY < SECS * 60; i++) {
   const k = [s.step, s.goal, s.scene, s.lost, s.tele, s.err].join(' · ');
   if (k !== was) told(`${s.t} s`, (was = k), JSON.stringify(s.at));
   if (i % 100 === 0) await save();
-  if (s.over && (s.over === 'until' || log.filter((q) => q.over === 'pass').length > 25)) break;
+  if (s.over && (s.over === 'until' || s.t - log.find((q) => q.over === 'pass').t > 48) /* the title and the first pictures of the next mission */) break;
 }
 await save();
 told('end', errors.length, 'notes in the console');

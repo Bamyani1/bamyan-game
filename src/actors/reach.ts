@@ -98,7 +98,7 @@ export class Lift {
     const low = clamp((1 - _a.y) / 0.9),
       c = part(t, 0, GRAB) * (1 - part(t, GRAB, UPRIGHT - 0.1)) * low;
     r.crouch = Math.max(r.crouch, c);
-    r.bend = Math.max(r.bend, 0.7 * c);
+    r.bow(0.7 * c);
     /* first straight up and to the body, then forward into the arms */ n.set(
       _a.x + (this.p1.x - _a.x) * k,
       _a.y + (this.p1.y - _a.y) * k,
@@ -155,7 +155,7 @@ export class Release {
     if (far > 1.25 || !this.o.parent || _a.z < 0.1 || this.rest > 0.08 || this.t > 1.3) this.from = Math.max(0, this.from - dt / 0.3);
     const w = ease(this.from) * ease(this.t / 0.16);
     r.crouch = Math.max(r.crouch, w * low);
-    r.bend = Math.max(r.bend, 0.55 * w * low);
+    r.bow(0.55 * w * low);
     for (let i = 0; i < 2; i++) hold(r, i, _a, this.half, 0.06, w);
     return this.from > 0;
   }
@@ -209,7 +209,7 @@ export class Push {
     o.grip = 0.08;
     o.w = ease(this.w);
     /* he leans in as far as his arm is too short */ this.lean = clamp(this.lean + (on ? (o.miss - 0.02) * 14 : -this.lean * 6) * dt, 0, 0.34);
-    r.bend = Math.max(r.bend, (0.1 + this.lean) * o.w);
+    r.bow((0.1 + this.lean) * o.w);
   }
 }
 
@@ -486,7 +486,7 @@ export class Reach {
         arch = Math.sin(Math.PI * u);
       o.lerpVectors(a, b, u);
       if (i !== near) {
-        r.bend = Math.max(r.bend, 0.62 * arch);
+        r.bow(0.62 * arch);
         /* chest down over the tank while the leg goes round */ o.y += Math.max(0, 1.02 - (a.y + b.y) / 2) * arch;
         o.z -= (B.look === 'cargo' ? 0.05 : 0.62) * arch; /* a box stands behind that saddle: the knee goes over it */
       } else o.y += 0.07 * arch;

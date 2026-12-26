@@ -11,7 +11,7 @@ import { Glow, TONES } from '../../glow';
 import { aim0, hold, letGo, worn } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
-import { flat, V } from '../../noise';
+import { flat, V, wrap } from '../../noise';
 import { Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
@@ -85,6 +85,7 @@ export class Night {
   private boom = 6;
   private heat = 0;
   private told = false;
+  /** what flashes up in the light of the fires, so that he finds it */ glints: { p: V3; on: () => boolean }[] = [];
   roofs: Flame[] = [];
   /** wounds stay tonight */ mend: Mend;
   constructor(public m: Run) {
@@ -301,6 +302,11 @@ export class Night {
     for (const v of this.column) this.beams(l, v);
     const t = m.cars.get('taken');
     if (t && (t as unknown as { beam: boolean }).beam) this.beams(l, t);
+    for (const q of this.glints)
+      if (q.on()) {
+        const k = Math.max(0, Math.sin(g.time * 2.4)) ** 6;
+        l.flash(q.p, 0.05 + 0.13 * k, TONES.lamp, 0.35 + 1.5 * k, 4);
+      }
     this.eyes.draw(l);
     l.end();
   }
@@ -343,6 +349,18 @@ export async function begin(m: Run, dark = true) {
   }
   m.g.audio.music('tense');
   return night(m);
+}
+/** The view turns to a place by itself, unless he moves the mouse. */
+export function show(m: Run, p: V3) {
+  const g = m.g,
+    P = g.player;
+  let t = 0;
+  m.each((dt) => {
+    if (t > 1.6) return;
+    t += dt;
+    if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2) t = 9;
+    else P.camera.yaw += wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw) * (1 - Math.exp(-4 * dt));
+  });
 }
 /** A cut to another place, a little later. */
 export async function later(m: Run, f: () => void) {

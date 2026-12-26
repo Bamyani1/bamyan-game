@@ -45,10 +45,10 @@ export function ready(m: Run, after = false): Cast {
   if (was) return was;
   const g = m.g,
     d = HOUSE,
-    house = doorway(m, d, { lit: true, left: true, open: after ? -2.95 : 0 }),
+    house = doorway(m, d, { lit: true, open: 0 }),
     store = doorway(m, STORE),
     lens = glasses(),
-    c: Cast = { house, store, lens, glow: after ? 0.6 : 0, men: [], palm: 0, there: Promise.resolve() };
+    c: Cast = { house, store, lens, glow: 0, men: [], palm: 0, there: Promise.resolve() };
   m.data.door = c;
   lens.position.copy(on(m, LENS, 0.03));
   lens.rotation.set(-0.35, 2.4, 0.12);
@@ -130,12 +130,13 @@ export function dismiss(m: Run, ...l: (Person | undefined)[]) {
   }
 }
 /** Straight along these points, also out through a door, and then he stands. */
-export function go(m: Run, q: Person, way: P2[], speed = 1.3): Promise<void> {
+export function go(m: Run, q: Person, way: P2[], pace: number | (() => number) = 1.3): Promise<void> {
   let i = 0;
   return new Promise((ok) => {
     q.brain = () => {
       const p = way[i],
-        d = flat(q.position, p);
+        d = flat(q.position, p),
+        speed = typeof pace === 'number' ? pace : pace();
       if (d < (i < way.length - 1 ? 0.35 : 0.12)) {
         /* out of the door the walls and the ground are real again */ q.through = 0;
         q.floor = null;
@@ -201,8 +202,12 @@ export function better(m: Run, c: Cast): P2 | null {
     }
   return best;
 }
-/** Kaka's rifle flies out of his hands, and nobody can pick it up. The thing that lies there, if it has come. */
-export async function lose(m: Run): Promise<THREE.Object3D | null> {
+/** what lies on the ground, until somebody lifts it */ export interface Lost {
+  o: THREE.Object3D;
+  lift(): void;
+}
+/** Kaka's rifle flies out of his hands, and Jan can't pick it up. The thing that lies there, if it has come. */
+export async function lose(m: Run): Promise<Lost | null> {
   const g = m.g,
     P = g.player as unknown as Hero,
     h = P.rig?.bone('R_Hand', V()) ?? P.position.clone();
@@ -216,9 +221,50 @@ export async function lose(m: Run): Promise<THREE.Object3D | null> {
   const { combat } = await import('../../../../combat'),
     s = Math.sin(P.yaw),
     c = Math.cos(P.yaw),
-    L = await combat(g).drops.drop('enfield', 0, o, { x: s * 2.2 + c * 0.8, y: 1, z: c * 2.2 - s * 0.8 }, k);
+    drops = combat(g).drops,
+    L = await drops.drop('enfield', 0, o, { x: s * 2.2 + c * 0.8, y: 1, z: c * 2.2 - s * 0.8 }, k);
   g.interact.remove(L.key);
-  return L.m.o;
+  return {
+    o: L.m.o,
+    lift: () => drops.gone(L, true),
+  };
+}
+const CARRIED = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0.08, 0));
+/** The one who struck takes Kaka's rifle with him, his own on his back: it goes on their list in the police post. */
+export async function loots(m: Run, t: Person, own: THREE.Object3D, lost: Lost | null) {
+  let has = false,
+    up = 0;
+  const lay = new THREE.Quaternion(),
+    palm = V();
+  t.act = (r: Rig, dt: number) => {
+    r.inHand(own, 'Spine2', SLUNG);
+    if (!has || !lost) return;
+    /* from how it lay to how one carries it along: by the middle, the muzzle ahead */ up = Math.min(1, up + dt / 0.6);
+    const k = THREE.MathUtils.smoothstep(up, 0, 1);
+    lost.o.quaternion.slerpQuaternions(lay, CARRIED, k);
+    r.palm(1, palm);
+    lost.o.position
+      .set(0, -0.02, -0.2 * k)
+      .applyQuaternion(lost.o.quaternion)
+      .add(palm);
+  };
+  const done = () => {
+    own.removeFromParent();
+    if (has) lost?.o.removeFromParent();
+  };
+  m.after(done);
+  if (!lost || flat(t.position, lost.o.position) > 1.6) return done;
+  t.faceTo(lost.o.position.clone());
+  void t.play('pickup', { speed: 1.25 });
+  await m.wait(0.6);
+  lost.lift();
+  lay.copy(t.root.quaternion).invert().multiply(lost.o.quaternion);
+  lost.o.matrixAutoUpdate = true;
+  t.root.add(lost.o);
+  has = true;
+  await m.wait(0.5);
+  t.faceTo(null);
+  return done;
 }
 /** Struck down: he falls by his own weight and stays there. */
 export function fell(m: Run, by: P2) {
@@ -228,10 +274,18 @@ export function fell(m: Run, by: P2) {
   bodies(m.g).by({ dir: V((p.x - by.x) / l, 0, (p.z - by.z) / l), zone: 'head', bone: 'Head', power: 1.1 }, () => P.knock(V(by.x, p.y, by.z), 1.2));
   if (P.limp) (P.limp as Down).waits = true;
 }
-/** the moment of getting up from the belly at which a man is on his hands and knees, s */ const HALF = 0.9;
+/** the moment of getting up from the belly at which a man is on his hands and knees, s */ const HALF = 0.9,
+  /** how one gets up who is hurt, [seconds, moment of the recording]: a foot under him, a short rest on the knee, up */ RISE = [
+    [0, HALF],
+    [0.5, 1.2],
+    [0.75, 1.27],
+    [1.15, 1.52],
+    [1.5, 1.95],
+  ];
 /** Down on the ground from now on: he drags himself along, and on his hands and knees he rests. No fists, no jump. `at` is what he looks up to. */
 export class Low {
   at: THREE.Vector3 | null = null;
+  /** only his eyes go there */ sees: { position: THREE.Vector3 } | null = null;
   /** his right hand is on its way there, 0..1 */ private to: { p: THREE.Vector3; w: number } | null = null;
   private on = true;
   private P: Hero;
@@ -301,12 +355,13 @@ export class Low {
     const P = this.P;
     r.steps?.crawl(true);
     r.kneel = 0;
-    if (this.at) {
-      const x = this.at.x - P.position.x,
-        z = this.at.z - P.position.z,
+    const eyes = this.at ?? this.sees?.position;
+    if (eyes) {
+      const x = eyes.x - P.position.x,
+        z = eyes.z - P.position.z,
         a = Math.atan2(x, z) - P.yaw;
       r.lookYaw = Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a))));
-      r.lookPitch = 1;
+      r.lookPitch = this.at ? 1 : 0.6;
     }
     if (!this.to) return;
     const q = r.palms[1],
@@ -322,8 +377,8 @@ export class Low {
     q.n.set(0, -1, -0.1).normalize();
     q.grip = 0.35;
   }
-  /** Up on his feet. */ end() {
-    if (!this.on) return;
+  /** Up on his feet: so many seconds until he can go. */ end(): number {
+    if (!this.on) return 0;
     this.on = false;
     const P = this.P,
       r = P.rig;
@@ -331,14 +386,33 @@ export class Low {
     P.pose = null;
     P.crouching = false;
     P.limit = 1e9;
-    if (!r) return;
-    if (this.m.over) return r.stop(undefined, 0.2);
-    P.limit = 0.9;
-    void r.play('getup_front', { from: HALF, speed: 1.15, fade: 0.35, fadeOut: 0.35 });
+    if (!r) return 0;
+    if (this.m.over) {
+      r.stop(undefined, 0.2);
+      return 0;
+    }
+    /* he does not travel on folded legs */ P.limit = 0;
+    this.m.after(() => (P.limit = 1e9));
+    /* the recording that holds him on his hands and knees goes on */ this.props(true, 0.25);
+    const last = RISE.at(-1)!;
     let t = 0;
     this.m.each((dt) => {
-      if (t < 1 && (t += dt) >= 1) P.limit = 1e9;
+      if (t >= last[0]) return;
+      if ((t += dt) >= last[0]) {
+        P.limit = 1e9;
+        r.stop(false, 0.35);
+        return;
+      }
+      const k = RISE.findIndex((q) => q[0] > t),
+        [t0, c0] = RISE[k - 1],
+        [t1, c1] = RISE[k],
+        u = (t - t0) / (t1 - t0);
+      /* led by the clock of the game, however fast the pictures come */ r.tempo(
+        'getup_front',
+        Math.max(0, Math.min(4, (c0 + (c1 - c0) * u - r.time()) / Math.max(dt, 1e-3))),
+      );
     }, true);
+    return last[0];
   }
 }
 /** From lying to hands and knees: he begins to get up and stops half way. */
