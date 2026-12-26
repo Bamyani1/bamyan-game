@@ -349,6 +349,7 @@ export class YardRadio {
   constructor(
     private m: Run,
     public p: V3,
+    /** the lamp beside it, and its song */ home = true,
   ) {
     const g = m.g,
       o = radio(),
@@ -358,12 +359,12 @@ export class YardRadio {
     if (down) p.y = down.point.y;
     o.position.copy(p);
     l.position.copy(p).add(V(-0.45, 0, 0.1));
-    for (const q of [o, l]) {
+    for (const q of home ? [o, l] : [o]) {
       g.scene.add(q);
       g.engine.adopt(q);
       m.after(() => q.removeFromParent());
     }
-    this.el = g.audio.loop('radio_small', { pos: p });
+    this.el = home ? g.audio.loop('radio_small', { pos: p }) : null;
     m.after(() => this.stop(false));
   }
   /** It breaks off in the middle of a note. */

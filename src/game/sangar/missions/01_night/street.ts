@@ -9,6 +9,7 @@ import { arm } from './gun';
 import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
 import { Kaka } from './street_kaka';
+import { ONWARD } from './street_talk';
 import { KAKA, KEYS, NAME, SAY } from './street_words';
 import { at, begin, chat, goal, head, near, night, on, show, soon } from './night';
 
@@ -48,6 +49,7 @@ export const bazaar: Step = {
     k.call(5);
     await freed(m, k);
     await taken(m, k);
+    head(m, ONWARD, [KAKA_AT, LANE], LABEL.way);
     /* he has it in his hands and is on his way */ await m.until(() => !near(m, k.h.position, 5));
   },
 };
