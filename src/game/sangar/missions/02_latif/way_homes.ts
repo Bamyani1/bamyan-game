@@ -11,13 +11,13 @@ import { LAW, RADIO } from './way_words';
 /** Shops walled up long ago, where people live now, each by the first corner of its front. Two on the way to the roof, three on the dark road. */
 const HOMES: [number, number][] = [
   [5, -200.3],
-  [48.3, -224.9],
-  [148.2, -234.6],
-  [171, -216.5],
-  [194.6, -238.3],
+  [36.1, -223.5],
+  [144.7, -234.3],
+  [166.6, -216.1],
+  [198.2, -238.6],
 ];
 /** The house where no radio speaks. */
-export const SILENT: [number, number] = [34, -203.3];
+export const SILENT: [number, number] = [41.4, -204.1];
 /** The voice speaks, then it is quiet, s; so far it hides his steps, m. */
 const SPEAKS = 6,
   PAUSE = 8,
@@ -98,7 +98,7 @@ class Home {
     set.position.set(x + 0.18, y + 0.04, 0.24);
     o.add(set);
     m.g.engine.adopt(o);
-    doorway(m, { ...at(DOOR.x, 0), yaw } as Spot);
+    doorway(m, { ...at(DOOR.x, 0), yaw });
     this.before = at(x, 1.1);
     const c = at(x, 0.35);
     this.p = V(c.x, f.u.fy + y + h / 2, c.z);
@@ -140,7 +140,7 @@ function silent(n: Night, f: Front) {
   const { m } = n,
     { g } = m,
     { o, at, yaw } = wall(n, f, [DOOR]),
-    door = doorway(m, { ...at(DOOR.x, 0), yaw } as Spot, { open: -1.05 }),
+    door = doorway(m, { ...at(DOOR.x, 0), yaw }, { open: -1.05 }),
     blue = std(BLUE, 0.8);
   door.leaf.traverse((q) => {
     const e = q as THREE.Mesh;
@@ -180,12 +180,35 @@ function silent(n: Night, f: Front) {
     m.after(() => c.removeFromParent());
   });
 }
+/** A front door that somebody opens for himself. */
+export interface Way {
+  /** before it, in the middle */ at: Spot;
+  open: (on: boolean) => void;
+}
+const fronts = (F: Fronts, [x, z]: [number, number]) => F.list.reduce((b, q) => (Math.hypot(q.u.x - x, q.u.z - z) < Math.hypot(b.u.x - x, b.u.z - z) ? q : b));
+/** A walled-up shop with nothing but its door. */
+export function entrance(n: Night, F: Fronts, p: [number, number]): Way {
+  const { m } = n,
+    { o, at, yaw } = wall(n, fronts(F, p), [DOOR]),
+    { leaf } = doorway(m, { ...at(DOOR.x, 0), yaw });
+  m.g.engine.adopt(o);
+  let to = 0;
+  m.each((dt) => {
+    leaf.rotation.y += (to - leaf.rotation.y) * Math.min(1, dt * 5);
+  }, true);
+  return {
+    at: { ...at(DOOR.x, 0.8), yaw },
+    open: (on) => {
+      to = on ? -1.7 : 0;
+      m.g.audio.play(on ? 'door_open' : 'door_close', { pos: V(at(DOOR.x, 0).x, o.position.y + 1, at(DOOR.x, 0).z), vol: 0.6 });
+    },
+  };
+}
 /** All of them; only the nearest one speaks, so that there are never two voices. */
 export function homes(n: Night, F: Fronts) {
-  const by = ([x, z]: [number, number]) => F.list.reduce((b, q) => (Math.hypot(q.u.x - x, q.u.z - z) < Math.hypot(b.u.x - x, b.u.z - z) ? q : b)),
-    all = HOMES.map((q, i) => new Home(n, by(q), i)),
+  const all = HOMES.map((q, i) => new Home(n, fronts(F, q), i)),
     P = n.m.g.player.position;
-  silent(n, by(SILENT));
+  silent(n, fronts(F, SILENT));
   n.m.each((dt) => {
     if (n.fight) for (const h of all) h.s.quiet = true;
     else if (!all.some((h) => h.s.sounding)) {

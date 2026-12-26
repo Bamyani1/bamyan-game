@@ -18,8 +18,10 @@ import { CARE, Mend } from './pieces/mend';
 import { barrier, generator, sandbags } from './props';
 import { Rifle } from './rifle';
 import { BANG, Bottle, stopFor } from './trap';
+import { POST } from './missions/02_latif/place';
 import { DO, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
 import { homes } from './missions/02_latif/way_homes';
+import { signs } from './missions/02_latif/way_signs';
 import { MATE } from './words';
 type V3 = THREE.Vector3;
 export interface Keep {
@@ -94,6 +96,13 @@ const ROUNDS: Way[] = [
     { x: 212, z: -186, wait: 5 },
   ],
 ];
+/** Two men at each of the far pickups: x, z, yaw. They talk and see nothing until somebody calls; when its cable is out they go home. */
+const PAIRS: [lamp: string, x: number, z: number, yaw: number][] = [
+  ['light2', 235.6, -265.2, 0.9],
+  ['light2', 236.7, -264.3, -2.2],
+  ['light3', 288.2, -242.6, 0.9],
+  ['light3', 289.3, -241.7, -2.2],
+];
 /** Where more of them come from when the bazaar wakes. */
 const DOORS: [number, number][] = [
   [318, -240],
@@ -107,8 +116,8 @@ const DOORS: [number, number][] = [
   [334, -241],
   [170, -221],
 ];
-/** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute. */
-const ROAD: Partial<Rules> = { hunt: 28, miss: 6, most: 3, hit: 3.6, react: 0.6, giveUp: false },
+/** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute in all. */
+const ROAD: Partial<Rules> = { hunt: 18, miss: 6, most: 3, hit: 3.6, react: 0.6, giveUp: false },
   /** the longer he stays in their eyes the surer they are, from so many seconds on: whoever gets behind a wall at once is only grazed */ HEAT: [
     number,
     Partial<Rules>,
@@ -147,7 +156,7 @@ export class Night {
   private howT = -99;
   private rules: Partial<Rules> = { ...ROAD, ...HEAT[0][1] };
   private heat = { t: 0, i: 0 };
-  /** men who have nothing to do until somebody calls */ idle = new Set<Man>();
+  /** men who have nothing to do until somebody calls, and their pickup */ idle = new Map<Man, string>();
   private stood: { q: Man; till: number }[] = [];
   /** where he was set down; null: he has set off */ private from: { x: number; z: number } | null = { x: 1e9, z: 0 };
   constructor(
@@ -180,6 +189,7 @@ export class Night {
     this.lights.onFound = (h, p, twice) => this.found(h, p, twice);
     this.lights.onCut = (h, shot) => {
       this.keep.cut = [...(this.keep.cut ?? []), h.p.id];
+      if (!shot && !this.fight) this.home(h.p.id);
       const [t, s] = shot ? NOTE.shotOut(h.p.name) : NOTE.dark(h.p.name, 3 - this.lights.live.length);
       g.ui.toast(t, s);
     };
@@ -219,7 +229,7 @@ export class Night {
     f.free = true;
     f.now();
   }
-  private shops() {
+  shops() {
     return ((this.m.g.npcs as unknown as { ambient?: { folk?: { fronts?: Fronts | null } } }).ambient?.folk?.fronts ?? null) as Fronts | null;
   }
   sees(p: { x: number; z: number }) {
@@ -318,7 +328,31 @@ export class Night {
       k.no = i;
       this.squad.men.push(k);
     });
+    /* at the post itself they come in the groups of the fight */ if (!free || flat(free, POST) > 10) this.pairs();
     hardy(this.m, this.squad.men, this.m.tries > 1);
+  }
+  private pairs() {
+    PAIRS.forEach(([lamp, x, z, yaw], i) => {
+      const no = ROUNDS.length + i;
+      if (this.keep.down?.includes(no) || this.keep.cut?.includes(lamp)) return;
+      const { model, look } = rank('soldier', no),
+        k = new Man(this.squad, model as 'looter_a', look, [{ x, z, yaw }]);
+      k.no = no;
+      k.s.rest(true);
+      void k.n.play(i % 2 ? 'talk_a' : 'idle', { loop: true });
+      this.idle.set(k, lamp);
+      this.squad.men.push(k);
+    });
+  }
+  /** Their pickup is dead: they go and look for somebody who can mend it, and don't come back tonight. */
+  private home(lamp: string) {
+    for (const [k, l] of this.idle) {
+      if (l !== lamp || k.down) continue;
+      this.idle.delete(k);
+      const far = DOORS.reduce((b, d) => (flat(k.pos, { x: d[0], z: d[1] }) < flat(k.pos, { x: b[0], z: b[1] }) ? d : b));
+      void k.n.play(null);
+      void k.n.walkTo(far[0], far[1], { stop: 1 }).then(() => !k.down && !this.fight && k.s.resting && k.leave());
+    }
   }
   lookout(p: V3, yaw: number) {
     const m = this.m,
@@ -327,7 +361,7 @@ export class Night {
     this.firm = false;
     const n = (this.mate = this.friend('mate', { x: p.x, y: p.y, z: p.z, yaw }));
     n.floor = p.y;
-    void n.play('sit_ground', { loop: true });
+    signs(this, n);
     this.hud.orders = true;
     g.ui.mark({ id: 'mate', pos: () => p, kind: 'place', label: [MATE.name, MATE.dari], near: 60 });
     m.after(() => g.ui.unmark('mate'));
@@ -392,7 +426,10 @@ export class Night {
     for (const q of this.squad.alive) {
       const d = flat(q.pos, p);
       if (d > HEARD) continue;
-      if (this.idle.delete(q)) q.s.rest(false);
+      if (this.idle.delete(q)) {
+        q.s.rest(false);
+        void q.n.play(null);
+      }
       q.head?.wake(0.1 + Math.random() * 0.4);
       if (d > 50) continue;
       q.s.post = { x: q.pos.x, z: q.pos.z, r: STAND.r };
@@ -590,19 +627,7 @@ export class Night {
     l.begin();
     for (const f of this.more) f(l);
     if (P.state !== 'scripted' && !this.busy) {
-      const n = this.noise,
-        r = n.ring;
-      /* in the fight they know where he is: no rings */ if (!this.fight) {
-        if (r > 0.3 && P.state === 'foot')
-          l.ring(P.position.x, P.position.z, r, Math.min(0.9, 0.22 + r * 0.045), n.cover ? TONES.safe : TONES.mine, n.cover ? 0.9 : 0.8, P.position.y);
-        for (const s of n.sources) {
-          const d = flat(s.plan.at, P.position);
-          if (d > s.plan.r + 45) continue;
-          const on = s.sounding,
-            b = s.plan.blows ? Math.max(0, 1 - Math.abs(s.beat) * 2.4) : 0.4;
-          l.ring(s.plan.at.x, s.plan.at.z, s.plan.r, 0.45, TONES.noise, on ? 0.45 + b * 0.45 : 0.12);
-        }
-      }
+      /* in the fight they know where he is, and while something louder sounds nobody hears him */ if (!this.fight && !this.noise.cover) this.noise.draw(l);
       this.lights.draw(l);
       this.orders.draw(l);
       if (this.trap && this.bottle && !this.bottle.gone && !this.truck?.fate) l.ring(this.trap.x, this.trap.z, BANG * 0.7, 0.8, TONES.heard, 0.8);

@@ -1,0 +1,143 @@
+import type * as THREE from 'three';
+import type { Person } from '../../../../actors/person';
+import type { Rig } from '../../../../actors/rig';
+import type { LoopHandle } from '../../../../core/types';
+import { bark } from '../../../../ui/bark';
+import type { Run } from '../../../run';
+import { TONES } from '../../glow';
+import type { Night } from '../../night';
+import { flat, V } from '../../noise';
+import { entrance } from './way_homes';
+import { CART } from './way_words';
+/** Out of the lane before the checkpoint and down the road, away from the town; and his own front door. */
+const LANE = { x: 78.5, z: -231, yaw: 0 },
+  WAY = [
+    [77.5, -221.5],
+    [70.5, -217.2],
+  ],
+  DOOR: [number, number] = [52.1, -225.3],
+  /** the cart before him, and its handles, m */ AHEAD = 1.35,
+  GRIP = { x: 0.3, y: 0.86, z: 0.5 };
+/** A man with a loaded hand cart wants to leave the town. The searchlight catches him, somebody shouts and shoots into the air, he lets go of the cart and runs home. The cart stays as cover. Returns a function that starts it, and says whether it is over. */
+export function carter(m: Run, n: Night) {
+  const g = m.g,
+    F = n.shops(),
+    home = F ? entrance(n, F, DOOR) : null,
+    at = V();
+  let o: THREE.Object3D | null = null,
+    he: Person | null = null,
+    loop: LoopHandle | null = null,
+    push = false,
+    over = false,
+    yaw = 0;
+  void Promise.all([g.assets.instance('props/hand_cart.glb'), g.assets.instance('props/sack_pile.glb')]).then(([c, s]) => {
+    if (!c || m.over) return;
+    if (s) {
+      s.position.y = 0.62;
+      s.scale.setScalar(0.62);
+      c.add(s);
+    }
+    c.visible = false;
+    g.scene.add(c);
+    g.engine.adopt(c);
+    m.after(() => c.removeFromParent());
+    o = c;
+  });
+  m.after(() => loop?.stop(0.1));
+  const roll = () => {
+    if (!he || !o || !push) return;
+    yaw = he.yaw;
+    at.set(he.position.x + Math.sin(yaw) * AHEAD, 0, he.position.z + Math.cos(yaw) * AHEAD);
+    at.y = g.world.floorAt(at.x, at.z, he.position.y + 0.5);
+    o.position.copy(at);
+    o.rotation.y = yaw;
+    o.visible = true;
+    loop?.set({ pos: at });
+  };
+  const hands = (r: Rig) => {
+    if (push)
+      for (const i of [0, 1]) {
+        const h = r.palms[i],
+          s = i ? -1 : 1;
+        h.p.set(s * GRIP.x, GRIP.y, GRIP.z);
+        h.f.set(0, -0.2, 1).normalize();
+        h.n.set(0, -1, 0);
+        h.dir = 1;
+        h.grip = 0.9;
+        h.w = 1;
+      }
+  };
+  /** He lets go: from now on it stands there. */
+  const drop = () => {
+    push = false;
+    loop?.stop(0.1);
+    loop = null;
+    const c = g.physics.staticBox(at.x, at.y + 0.5, at.z, 0.5, 0.5, 1.12, yaw);
+    m.after(() => g.physics.world.removeCollider(c, false));
+  };
+  const lamp = () => n.lights.list[0];
+  /** the light holds him, wherever he is */ const hold = () => {
+    if (he && !he.gone) lamp()?.turn(he.position, 0.6);
+  };
+  const play = async () => {
+    const y = g.world.floorAt(LANE.x, LANE.z);
+    he = m.person('carter', 'man_c', '', { ...LANE, y }, { look: 2 }) as unknown as Person;
+    he.act = hands;
+    push = true;
+    loop = g.audio.loop('handcart', { pos: V(LANE.x, y, LANE.z), vol: 0.8 });
+    m.each(roll, true);
+    for (const [x, z] of WAY) await m.guard(he.walkTo(x, z, { stop: 0.6 }));
+    let held = true;
+    m.each(() => {
+      if (held) hold();
+    }, true);
+    await m.wait(0.7);
+    const l = lamp(),
+      gun = l ? l.pos.clone() : V(88, y, -222);
+    gun.y += 2;
+    bark(g, 'carter_guard', CART.stop, { at: gun });
+    await m.wait(1.5);
+    /* into the air, high over the roofs */ const up = V(gun.x - 14, gun.y + 26, gun.z + 6);
+    let k = 1;
+    g.audio.play('foe_ak', { pos: gun, vol: 1 });
+    n.more.push((q) => {
+      if (k > 0) q.streak(gun, up, 0.03, TONES.fire, (k -= 0.09));
+    });
+    drop();
+    bark(g, 'carter_guard2', CART.shot, { at: gun });
+    const d = home?.at ?? { x: 56, z: -223 };
+    he.faceTo(null);
+    home?.open(true);
+    await m.guard(Promise.race([he.walkTo(d.x, d.z, { run: true, stop: 0.45 }), m.wait(11)]));
+    held = false;
+    he.remove();
+    m.people.delete('carter');
+    home?.open(false);
+  };
+  return {
+    get over() {
+      return over;
+    },
+    start() {
+      void play()
+        .catch(() => {})
+        .finally(() => (over = true));
+    },
+    /** He was here before: only the cart stands on the road. */
+    stands() {
+      const [x, z] = WAY[1];
+      yaw = -1.9;
+      at.set(x + Math.sin(yaw) * AHEAD, 0, z + Math.cos(yaw) * AHEAD);
+      at.y = g.world.floorAt(at.x, at.z);
+      const wait = () => {
+        if (!o || o.visible) return;
+        o.position.copy(at);
+        o.rotation.y = yaw;
+        o.visible = true;
+      };
+      m.each(wait, true);
+      drop();
+      over = true;
+    },
+  };
+}
