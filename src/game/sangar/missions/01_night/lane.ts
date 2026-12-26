@@ -177,6 +177,7 @@ async function fight(m: Run, l: Lane) {
     if (!holds && !held) crept = P.crouching;
     if (holds !== held) {
       held = holds;
+      /* a hand on his mouth */ if (holds) g.ui.hush();
       /* he goes on as low as he came */ if (!holds && !S.angry && P.state === 'foot') P.crouching = crept;
       for (const k of S.alive) if (!k.n.caught && !k.head?.awake) k.s.rest(holds);
     }
@@ -203,7 +204,7 @@ async function fight(m: Run, l: Lane) {
     }
     glow.begin();
     if (known < 0) noise.draw(glow);
-    S.draw(glow);
+    /* a man in his grip has let go of his torch */ for (const k of S.men) if (!k.n.caught) k.draw(glow);
     glow.end();
   });
   await m.until(() => !S.alive.length);
