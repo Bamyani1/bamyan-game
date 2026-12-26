@@ -13,6 +13,9 @@ import { Rig } from '../rig';
 
 // ---- skeleton ----
 
+/** hips over the ground on the skeleton the clips were made for, metres */
+export const HIPS = 0.864;
+
 /** One clip resampled to 30 fps. q: frames x bones x 4 (local), p: frames x 3 (offset of the hip bone from rest). */
 export interface Clip {
   name: string;
@@ -55,6 +58,7 @@ export interface CharDef {
   /** one body that casts the shadow of all solid parts, full and low */ shade?: [THREE.BufferGeometry | null, THREE.BufferGeometry | null];
   base: THREE.Matrix4;
   height: number;
+  /** longer legs than those of the clips, see Rig.tall */ tall?: number;
   face?: FaceDef;
   /** the skirts over crossed legs (1) and over bent knees (2) */ laps?: (THREE.BufferGeometry | undefined)[];
   /** how wide the body is along each bone, three numbers a bone */ girth?: Float32Array;
@@ -451,6 +455,7 @@ export function character(g: Game, model: string): Promise<{ def: CharDef; lib: 
           await MeshoptSimplifier.ready;
           const def = a && readDef(a.scene, b?.scene);
           if (def && /^(hero|man_|elder|h_|c_(coat|chapan|plain)|looter|police)/.test(file.split('/').pop()!)) grown(def);
+          if (def && file === 'jan') def.tall = def.bones.find((b) => b.name === 'Bip01_Pelvis')!.pos.y / HIPS;
           if (def?.meshes.some(sewn)) def.whole = () => character(g, 'c_plain').then((r) => r.def);
           if (def) return { def, lib: L.lib };
           if (model !== 'man_a') return character(g, 'man_a');

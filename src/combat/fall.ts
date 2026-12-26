@@ -206,7 +206,7 @@ export class Fall {
       turns2.set(turns);
     }
     P.set(x, y, z);
-    this.doll = new Doll(at, turns, (B[g.key.Pelvis].pos.y * g.bs * this.S) / 0.864);
+    this.doll = new Doll(at, turns, (B[g.key.Pelvis].pos.y * g.bs * this.S) / 0.864 / (g.def.tall ?? 1));
     this.doll.moving(at2, turns2, dt);
     const idle = g.lib.get('idle'),
       m = g.mq;

@@ -17,7 +17,7 @@ import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
 import { sameSkin, joinShade, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
 export * from './look/build';
-import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, type Library } from './look/library';
+import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, type Library } from './look/library';
 export * from './look/library';
 
 const _v = new THREE.Vector3(),
@@ -25,6 +25,8 @@ const _v = new THREE.Vector3(),
   _s = new THREE.Vector3();
 
 const LEAPS = new Set(['jump_start', 'fall']);
+/** he gets up from his belly over his hands, and his arms are as long as those of the clip */ const FRONT = 'getup_front';
+/** here the hips lie on a seat or on the ground, however long the legs are */ const SEATED = /^(sit_|ride|drive)/;
 interface Over {
   c: Clip;
   t: number;
@@ -162,6 +164,7 @@ export class Rig {
   private pz = 0;
   private li: Int16Array;
   private hip: number;
+  /** how long his legs are against those of the clips; everything over the hips has the size of the clips */ private tall: number;
   private bones: THREE.Bone[];
   private sk: THREE.Skeleton[] = [];
   private dirty: boolean[] = [];
@@ -282,6 +285,7 @@ export class Rig {
     const s = new THREE.Vector3();
     def.base.decompose(this.bp, this.bq, s);
     this.bs = s.y || 1;
+    this.tall = def.tall ?? 1;
     for (let i = 0; i < this.body; i++) {
       const r: number[] = [];
       for (let j = i + 1; j < this.body; j++) {
@@ -738,9 +742,13 @@ export class Rig {
       const p = c.p,
         o = i0 * 3,
         e = i1 * 3;
-      this.px += (p[o] * a1 + p[e] * a - this.px) * w;
-      this.py += (p[o + 1] * a1 + p[e + 1] * a - this.py) * w;
-      this.pz += (p[o + 2] * a1 + p[e + 2] * a - this.pz) * w;
+      const seat = SEATED.test(c.name),
+        k = seat ? 1 : this.tall,
+        y = p[o + 1] * a1 + p[e + 1] * a,
+        /* how much of the longer legs lifts his hips: nothing on a seat, all when he stands */ up = seat ? 0 : c.name === FRONT ? smooth((y + 0.36) / 0.36) : 1 + y / HIPS;
+      this.px += ((p[o] * a1 + p[e] * a) * k - this.px) * w;
+      this.py += (y + (up - 1) * (this.tall - 1) * HIPS - this.py) * w;
+      this.pz += ((p[o + 2] * a1 + p[e + 2] * a) * k - this.pz) * w;
     }
   }
   /** Speaking 0..1, and where the eyes look beyond the head, in radians. */ talk = 0;
@@ -779,9 +787,9 @@ export class Rig {
     K.set(P);
     T.write(P, to);
     this.straight();
-    this.px += (T.hx - this.px) * w;
-    this.py += (T.hy - this.py) * w;
-    this.pz += (T.hz - this.pz) * w;
+    this.px += (T.hx * this.tall - this.px) * w;
+    this.py += (T.hy * this.tall - this.py) * w;
+    this.pz += (T.hz * this.tall - this.pz) * w;
     for (const j of to) {
       if (j < 0) continue;
       const k = j * 4,
@@ -813,7 +821,7 @@ export class Rig {
     const L = this.lib;
     this.idleT += dt;
     this.breathe(dt, !coarse && this.lod < 1);
-    const size = this.bs * this.root.scale.y,
+    const size = this.bs * this.root.scale.y * this.tall,
       v = Math.max(0, this.speed) / size;
     /* short legs take more steps */ const cw = this.crouch;
     // gait: blend the two clips around the current speed, and advance the cycle by distance so that feet stay planted
@@ -824,7 +832,7 @@ export class Rig {
     if (this.heading === null || !this.steps) this.stepW = this.stepping ? 1 : 0;
     else {
       if (this.stepW <= 0 && this.stepping) {
-        const k = this.bs * this.root.scale.y,
+        const k = size,
           p = this.root.position;
         this.steps.reset(p.x / k, p.z / k, this.heading);
         this.lastX = p.x;
@@ -895,9 +903,9 @@ export class Rig {
         /* own arms and shoulders over the recorded steps */ this.sample(L.get(this.idle), this.idleT, this.manner * (1 - mv), L.upper, coarse);
         this.sample(L.get(this.idle), this.idleT, this.manner * (1 - this.swing) * mv, L.arms, coarse);
       }
-      this.px = T.hx;
-      this.py = T.hy;
-      this.pz = T.hz;
+      this.px = T.hx * this.tall;
+      this.py = T.hy * this.tall;
+      this.pz = T.hz * this.tall;
     } else if (cw < 0.999) {
       this.sample(L.get(this.idle), this.idleT, 1, null, coarse);
       if (mv > 0) {
@@ -983,6 +991,7 @@ export class Rig {
     }
     this.slacken(dt, v, sw);
     this.fk();
+    if (this.tall > 1 && this.over.some((x) => x.c.name === FRONT)) this.toes();
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
@@ -1138,8 +1147,8 @@ export class Rig {
       bq = qc.multiply(this.bq),
       s = this.bs;
     if (T) {
-      bp.x += T.ox * s * own;
-      bp.z += T.oz * s * own;
+      bp.x += T.ox * s * own * this.tall;
+      bp.z += T.oz * s * own * this.tall;
     }
     if (this.calm > 0) this.settle(bq);
     // place and turn of every bone from its parent, in plain numbers: this runs for 80 bones of everybody in sight
@@ -1471,7 +1480,7 @@ export class Rig {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
     const P = this.root.position,
       h = this.heading ?? this.root.rotation.y,
-      S = this.bs * this.root.scale.y,
+      S = this.bs * this.root.scale.y * this.tall,
       k = 1 - Math.exp(-20 * dt);
     if (this.still) {
       const f = Math.exp(-8 * dt),
@@ -1898,6 +1907,17 @@ export class Rig {
   /** how high the ground is under his feet while he kneels */ private under = [0, 0];
   /** 0..1: he is on hands and knees */ four = 0;
   private raised = 0;
+  /** Longer legs would push the tips of his boots into the ground: the knees bend a little more. */
+  private toes() {
+    const k = this.key;
+    for (const s of ['L', 'R'] as const) {
+      const f = k[`${s}_Foot`],
+        low = 0.004 - this.mp[k[`${s}_Toe0`] * 3 + 1];
+      if (low <= 0) continue;
+      this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, sT[0].fromArray(this.mp, f * 3).setY(this.mp[f * 3 + 1] + low));
+      this.refk(f, -1);
+    }
+  }
   /** On hands and knees: the recording lies a little deep on this body. Knees and toes rest on the ground, and the hands stay on it. */
   private paws(dt: number, on: boolean) {
     const k = this.key,
