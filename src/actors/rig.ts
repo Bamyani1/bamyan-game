@@ -2207,6 +2207,9 @@ interface HandFrame {
   /** the turns `to` are for this grip */ grip: number;
   joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion; to: THREE.Quaternion }[];
 }
+const SPINE = ['Spine1', 'Spine2'] as const,
+  UPRIGHT = 0.13,
+  GIRDLE = ['L_Clavicle', 'R_Clavicle'] as const;
 const tQ = new THREE.Quaternion(),
   tR = new THREE.Quaternion(),
   tM = new THREE.Matrix4(),
@@ -3155,6 +3158,14 @@ export class Rig {
               i--;
             }
       }
+    let whole = 1;
+    if (this.steady > 0) for (const x of this.over) whole *= 1 - smooth(x.w);
+    this.lapse = dt;
+    this.calm += (this.steady * whole - this.calm) * (1 - Math.exp(-9 * dt));
+    if (this.calm < 0.003 && this.steady <= 0) {
+      this.calm = 0;
+      this.fresh = true;
+    }
     this.fk();
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
@@ -3202,6 +3213,38 @@ export class Rig {
     }
     this.fine = on;
   }
+  /** How far the back leans forward with the chest turned like this, radians. */
+  private leans(chest: THREE.Quaternion) {
+    const d = va.fromArray(this.def.flat!.pos, this.key.Neck * 3).applyQuaternion(chest);
+    return Math.atan2(d.z, d.y);
+  }
+  /** The swing of the chest about its average is taken back above the waist (the thighs hang on Spine), that of the collar bones where they are; the head keeps its own way. */
+  private settle(root: THREE.Quaternion) {
+    const { li, pose, mean } = this,
+      is = tQ.copy(root);
+    for (const j of [this.hip, this.key.Spine, this.key.Spine1, this.key.Spine2]) if (li[j] >= 0) is.multiply(qa.fromArray(pose, li[j] * 4));
+    const f = this.fresh ? 1 : 1 - Math.exp(-this.lapse / 0.7);
+    mean.slerp(is, f);
+    GIRDLE.forEach((k, i) => {
+      const j = li[this.key[k]] * 4;
+      if (j < 0) return;
+      qa.fromArray(pose, j);
+      this.girdle[i].slerp(qa, f);
+      qa.slerp(this.girdle[i], this.calm).toArray(pose, j);
+    });
+    this.fresh = false;
+    const low = Math.min(1, this.crouch + this.squat * 8) /* bent knees need a bent back */,
+      upright = Math.max(-0.4, Math.min(0.3, UPRIGHT - this.leans(mean))) * this.calm * (1 - low),
+      back = is.invert().premultiply(mean).premultiply(qa.setFromAxisAngle(X, upright));
+    if (back.w < 0) back.set(-back.x, -back.y, -back.z, -back.w);
+    const far = 2 * Math.acos(Math.min(1, back.w)),
+      w = this.calm * Math.min(1, 0.6 / Math.max(far, 1e-4)); /* never more than he can turn in the waist */
+    qa.identity().slerp(back, w / 2);
+    for (const k of SPINE) this.give(k, qa);
+    qa.identity().slerp(back.invert(), w / 2);
+    this.give('Neck', qa);
+    this.give('Head', qa);
+  }
   private fk() {
     const { mp, mq, lq, li, pose } = this;
     const yaw = (w: number) => qa.setFromAxisAngle(UP, this.lookYaw * w);
@@ -3245,6 +3288,7 @@ export class Rig {
       bp.x += T.ox * s * own;
       bp.z += T.oz * s * own;
     }
+    if (this.calm > 0) this.settle(bq);
     // place and turn of every bone from its parent, in plain numbers: this runs for 80 bones of everybody in sight
     const { parent, pos } = this.def.flat!,
       hip = this.hip,
@@ -3360,6 +3404,12 @@ export class Rig {
   /** Two-bone reach: root a, middle b, end c go to target t. The end keeps its own rotation; what hangs on it (fingers, toes) is left to the caller: refk(c, -1). */
   /** where the elbows point when the hands hold handlebars, 0 = as in the clip */ elbows = 0;
   /** the shoulders follow the handlebars, radians */ twist = 0;
+  /** 0..1: the chest no longer turns and rocks with his steps, as when both hands carry something heavy; set by `Held` */ steady = 0;
+  /** the same, eased, and where the chest points on average */ private calm = 0;
+  private mean = new THREE.Quaternion();
+  private girdle = [new THREE.Quaternion(), new THREE.Quaternion()];
+  private fresh = true;
+  private lapse = 0;
   private solve(a: number, b: number, c: number, t: THREE.Vector3, knee = false, side = 0, out: THREE.Vector3 | null = null) {
     const { mp, mq, lq } = this;
     const A = sA.fromArray(mp, a * 3),

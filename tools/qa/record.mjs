@@ -1,9 +1,9 @@
 // Short films of the running game: movement, guns, a fight, a car. node tools/qa/record.mjs [scene ...] --out dir [--live] [--size 960x540] [--fps 30] [--quality high]
-//   needs URL_BASE=http://localhost:PORT of a running dev server; --live records in real time (a computer with a graphics chip) and writes frame times, without it the clock is moved by hand
+//   needs URL_BASE=http://localhost:PORT or --base http://localhost:PORT of a running dev server; --live records in real time (a computer with a graphics chip) and writes frame times, without it the clock is moved by hand
 import fs from 'fs'; import path from 'path'; import { spawn } from 'child_process'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
 const av = process.argv.slice(2), opt = (k, d) => { const i = av.indexOf(k); return i < 0 ? d : av[i + 1]; }, LIVE = av.includes('--live'), OUT = path.resolve(opt('--out', 'work/record')), [W, H] = opt('--size', '960x540').split('x').map(Number), FPS = +opt('--fps', 30);
 fs.mkdirSync(OUT, { recursive: true }); process.env.LONG ??= '60';
-const names = av.filter((a, i) => !a.startsWith('--') && !(av[i - 1] ?? '').match(/^--(out|size|fps|quality)$/));
+const names = av.filter((a, i) => !a.startsWith('--') && !(av[i - 1] ?? '').match(/^--(out|size|fps|quality|base)$/));
 
 function stage() {
   const g = window.__game, I = g.input, held = new Set(), M = I.mouse; let G = null, w = null, V = g.player.position.constructor;
@@ -30,7 +30,7 @@ function stage() {
 
 const b = await launch(), p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: LIVE ? 2 : 1 }); p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => { if (m.type() === 'error') console.log('error:', m.text().slice(0, 300)); }); await p.routeWebSocket(/.*/, () => {});
 if (!LIVE) await p.addInitScript(clock); const t0 = Date.now();
-await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5311'}/?qa&t=10&quality=${opt('--quality', 'high')}`); await p.waitForFunction('window.__ready', null, { timeout: 600000 }); console.log('ready after', Math.round((Date.now() - t0) / 1000), 's');
+await p.goto(`${opt('--base', process.env.URL_BASE ?? 'http://localhost:5311')}/?qa&t=10&quality=${opt('--quality', 'high')}`); await p.waitForFunction('window.__ready', null, { timeout: 600000 }); console.log('ready after', Math.round((Date.now() - t0) / 1000), 's');
 await p.evaluate(stage); await p.evaluate(() => { if (!window.__clock) return; __game.engine.dynamic = false; }); await p.evaluate(() => __rec.open());
 const all = await p.evaluate(() => __rec.names);
 for (const n of names.length ? names : all) {
