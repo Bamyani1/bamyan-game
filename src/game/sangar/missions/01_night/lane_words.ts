@@ -19,7 +19,7 @@ export const SAY = {
     ['Shoot out the lamp, or go round the guest house'],
     [N, 'One bullet for the lamp. Or round the guest house, past the small fire, to their backs.', ''],
   ],
-  men: [['Knock out the two guards'], ["They mustn't shoot tonight, but they hit hard"], [N, 'Hit them, and keep your guard up.', '']],
+  men: [['Stop the two guards at the door'], ["They mustn't shoot tonight. Use the rifle or your fists"], [N, 'Hit them, and keep your guard up.', '']],
 } as unknown as Record<'lamp' | 'men', Goal>;
 export const KEYS = {
   lean: ['Hold {Q} or {E} to lean out'],
