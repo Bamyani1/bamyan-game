@@ -5,7 +5,26 @@ import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import type { Line } from '../../words';
 import { at, begin, chat, goal, head, later, near, on, show, soon } from './night';
-import { Below, GLADE, IN, LAMP, LEAVE, MEN, Offer, OUTSIDE, OVER, PILLAR, ROUND, TO_BANK, TO_NOOK, under, Valley, Wash, YardRadio } from './open_place';
+import {
+  Below,
+  GLADE,
+  IN,
+  LAMP,
+  LEAVE,
+  MEN,
+  Offer,
+  OUTSIDE,
+  OVER,
+  PILLAR,
+  ROUND,
+  TO_BANK,
+  TO_NOOK,
+  TO_WEST,
+  under,
+  Valley,
+  Wash,
+  YardRadio,
+} from './open_place';
 import { BRIDGE, CALL, CAVES, DEAD, GOAL, LABEL, TEACH, TIP, YARD } from './open_words';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
 /** Bread for Gorgak, in the light of the lamp. He keeps his hands and his feet: no scene. */
@@ -115,7 +134,7 @@ export const wake: Step = {
     P.camera.pitch = -0.12;
     let said = false,
       since = 0;
-    head(m, GOAL.down, [GATEWAY, CORNER, EDGE, GLADE, RIDGE, WEST, ...TO_NOOK], LABEL.road);
+    head(m, GOAL.down, [GATEWAY, CORNER, EDGE, GLADE, ...TO_WEST, WEST, ...TO_NOOK], LABEL.road);
     n.folk.start(UPHILL);
     m.teach('map', TEACH.map, { done: () => g.input.pressed('KeyM') || g.time > (since ||= g.time) + 12 });
     m.teach('run', TEACH.run, { done: () => flat(P.velocity, V()) > 4 });
