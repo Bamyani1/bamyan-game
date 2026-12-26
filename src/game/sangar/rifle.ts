@@ -22,10 +22,11 @@ export class Rifle {
   /** He has it from now on. */ get out() {
     return this.has;
   }
-  take() {
+  /** `back`: it hangs on his back, he draws it himself. */
+  take(o: { back?: boolean; rounds?: number; spare?: number } = {}) {
     if (this.has) return;
     this.has = true;
-    void this.guns.give(KAKA, { spare: SPARE });
+    void this.guns.give(KAKA, { rounds: o.rounds, spare: o.spare ?? SPARE, draw: !o.back });
     this.guns.onShot = (s: Struck) => {
       this.shots++;
       if (s) this.hits++;

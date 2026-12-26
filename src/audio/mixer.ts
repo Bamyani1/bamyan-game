@@ -693,7 +693,8 @@ export class Mixer {
   /** Fetches what a scene will need, so that its first sound is heard. */
   async prepare(what: SoundSet) {
     while (!this.ready) await new Promise((r) => setTimeout(r, 200));
-    if (next.can && what === 'guns') return (this.post ??= this.loadAll(POST.filter((f) => this.has(f))));
+    if (next.can && what === 'guns') await (this.post ??= this.loadAll(POST.filter((f) => this.has(f))));
+    if (next.post && what === 'guns') return;
     await this.loadAll(
       Object.values(SOUNDS)
         .filter((s) => s.set === what)
