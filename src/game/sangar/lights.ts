@@ -6,7 +6,7 @@ import { combat } from '../../combat';
 import { PACE } from '../../combat/view/link';
 import { ball, Thing } from '../../combat/thing';
 import type { Run } from '../run';
-import { TONES, type Glow } from './glow';
+import { FAN, TONES, type Glow } from './glow';
 import { flat, V, wrap } from './noise';
 import { battery, searchlight } from './props';
 import { DO } from './missions/02_latif/words';
@@ -238,6 +238,21 @@ export class Light {
       this.s.found(this, P.position);
     }
   }
+  private stop = new Float32Array(FAN + 1);
+  /** How far each ray gets along the ground before a wall stands in it. */
+  private walls(half: number) {
+    const g = this.s.m.g;
+    for (let i = 0; i <= FAN; i++) {
+      const a = this.yaw + ((i / FAN) * 2 - 1) * half;
+      u0.set(this.pos.x + Math.sin(a) * this.reach, 0, this.pos.z + Math.cos(a) * this.reach);
+      u0.y = g.world.heightAt(u0.x, u0.z) + 0.4;
+      u1.subVectors(u0, this.lens);
+      const L = u1.length();
+      const h = g.physics.raycast(this.lens, u1.divideScalar(L), L, G.STATIC, this.car.body);
+      this.stop[i] = Math.max(0, (h ? h.dist : L) - (this.p.near ?? 0));
+    }
+    return this.stop;
+  }
   draw(l: Glow, far: number) {
     if (this.cut || far > 170) return;
     const k = Math.min(1, (170 - far) / 40),
@@ -245,7 +260,17 @@ export class Light {
       t = hot ? TONES.found : TONES.beam;
     const d = this.p.near ?? 0,
       r = this.reach - d;
-    l.field(this.pos.x + Math.sin(this.yaw) * d, this.pos.z + Math.cos(this.yaw) * d, this.yaw, (HALF * this.reach) / r, r, t, k * 0.34, true);
+    l.field(
+      this.pos.x + Math.sin(this.yaw) * d,
+      this.pos.z + Math.cos(this.yaw) * d,
+      this.yaw,
+      (HALF * this.reach) / r,
+      r,
+      t,
+      k * 0.34,
+      true,
+      this.walls(HALF),
+    );
     l.cone(this.lens, this.yaw, this.pitch * 0.5, 17, HALF, t, k * 0.075);
     l.flash(this.lens, 0.2, TONES.beam, 1.5 * k);
     l.flash(this.lens, 0.75, TONES.beam, 0.22 * k);
