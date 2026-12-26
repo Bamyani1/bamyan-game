@@ -26,6 +26,8 @@ const SHAPE = [
   ];
 /** How much of the push of a leg the cloth keeps as speed: with all of it a running man threw his shirt up level, like a board. */
 const KEEP = 0.15;
+/** So far the hem may sink into the leg of sewn trousers, which are drawn behind it: the cloth bends down over the leg and does not stand out. */
+const SINK = 0.05;
 const THIGH = 0.116,
   CALF = 0.088,
   H0 = 0.864;
@@ -455,7 +457,7 @@ export class Hang {
             const X0 = half[0],
               Y0 = half[1],
               Z0 = half[2];
-            this.legs(half, 0, MID[i], 0.004);
+            this.legs(half, 0, MID[i], 0.004 + (k && slim < 1 ? SINK * (1 - 0.55 * sit) * u : 0));
             const dx = half[0] - X0,
               dy = half[1] - Y0,
               dz = half[2] - Z0;
@@ -479,7 +481,7 @@ export class Hang {
             const p = (i * 2 + k) * 3;
             if (i < ROUND.length) {
               for (let c = 0; c < 3; c++) push[p + c] -= x[p + c];
-              this.legs(x, p, s);
+              this.legs(x, p, s, k && slim < 1 ? SINK * (1 - 0.55 * sit) * u : 0);
               for (let c = 0; c < 3; c++) push[p + c] += x[p + c];
               if (s.back && sit > 0) for (let c = 0; c < 3; c++) x[p + c] += (t[p + c] - x[p + c]) * sit;
             } else {
