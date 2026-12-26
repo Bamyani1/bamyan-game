@@ -850,7 +850,7 @@ export class Steps {
       this.z = z + (dz / e) * this.slack;
     }
     let a = wrap(yaw - this.yaw);
-    a -= clamp(a * (1 - Math.exp(-7 * dt)), -(0.4 * Math.abs(vw) + 0.25 * speed + 0.03) * dt, (0.4 * Math.abs(vw) + 0.25 * speed + 0.03) * dt);
+    a -= clamp(a * (1 - Math.exp(-12 * dt)), -(0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt, (0.4 * Math.abs(vw) + 1.2 * speed + 0.03) * dt);
     a = clamp(a, -this.turnSlack, this.turnSlack);
     this.yaw = yaw - a;
     this.turn = -a;

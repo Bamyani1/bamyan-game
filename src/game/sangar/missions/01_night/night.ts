@@ -11,7 +11,7 @@ import { Glow, TONES } from '../../glow';
 import { aim0, hold, letGo, worn } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
-import { flat, V } from '../../noise';
+import { flat, V, wrap } from '../../noise';
 import { Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
@@ -343,6 +343,18 @@ export async function begin(m: Run, dark = true) {
   }
   m.g.audio.music('tense');
   return night(m);
+}
+/** The view turns to a place by itself, unless he moves the mouse. */
+export function show(m: Run, p: V3) {
+  const g = m.g,
+    P = g.player;
+  let t = 0;
+  m.each((dt) => {
+    if (t > 1.6) return;
+    t += dt;
+    if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2) t = 9;
+    else P.camera.yaw += wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw) * (1 - Math.exp(-4 * dt));
+  });
 }
 /** A cut to another place, a little later. */
 export async function later(m: Run, f: () => void) {

@@ -89,11 +89,11 @@ export function doorway(m: Run, d: Spot, o1: { open?: number; lit?: boolean } = 
   for (const s of [-1, 1]) mesh(box(0.13, H + 0.1, 0.32), M.wood, s * (W / 2 + 0.06), 0.1 + H / 2, 0.06, o);
   mesh(box(W + 0.5, 0.16, 0.36), M.wood, 0, H + 0.2, 0.06, o);
   const leaf = new THREE.Group();
-  leaf.position.set(W / 2, 0.13, 0.17);
+  leaf.position.set(-W / 2, 0.13, 0.17);
   leaf.rotation.y = o1.open ?? 0;
-  for (let i = 0; i < 5; i++) mesh(box(W / 5 - 0.012, H - 0.04, 0.035), M.wood, -W * (0.1 + i * 0.2), H / 2, 0, leaf);
-  for (const h of [0.3, 1.6]) mesh(box(W - 0.06, 0.13, 0.03), M.wood, -W / 2, h, 0.03, leaf);
-  mesh(box(0.05, 0.2, 0.03), M.iron, -W + 0.1, 0.98, 0.035, leaf);
+  for (let i = 0; i < 5; i++) mesh(box(W / 5 - 0.012, H - 0.04, 0.035), M.wood, W * (0.1 + i * 0.2), H / 2, 0, leaf);
+  for (const h of [0.3, 1.6]) mesh(box(W - 0.06, 0.13, 0.03), M.wood, W / 2, h, 0.03, leaf);
+  mesh(box(0.05, 0.2, 0.03), M.iron, W - 0.1, 0.98, 0.035, leaf);
   o.add(leaf);
   const step = mesh(box(W + 0.2, 0.13, 0.36), M.stone, 0, 0.065, 0.36, o),
     key = new THREE.Group();
@@ -180,15 +180,15 @@ export function grips(r: Rig, root: THREE.Object3D, yaw: number, arm: THREE.Vect
   P.grip = 0.6;
 }
 /** Both hands hold a small thing in the lap and turn it. */
-export function turns(r: Rig, o: THREE.Object3D, t: number) {
+export function turns(r: Rig, o: THREE.Object3D, t: number, lift = 0) {
   r.local('Spine2', a);
-  o.position.set(0, a.y - 0.13, a.z + 0.3);
+  o.position.set(0, a.y - 0.13 + lift, a.z + 0.3 + lift * 0.25);
   o.rotation.set(0.75 + Math.sin(t * 0.8) * 0.3, Math.PI + Math.sin(t * 0.55) * 0.5, 0);
   r.palms.forEach((P, i) => {
     const s = i ? -1 : 1;
     P.w = 1;
     P.dir = 1;
-    P.p.set(s * 0.085, o.position.y - 0.012, o.position.z - 0.02);
+    P.p.set(s * 0.062, o.position.y - 0.012, o.position.z - 0.02);
     P.f.set(-s * 0.45, 0.1, 0.85).normalize();
     P.n.set(-s * 0.85, 0.45, 0).normalize();
     P.grip = 0.55;

@@ -1,3 +1,4 @@
+import { GLOVES } from '../actors/look/shade';
 import { reading, digits, outOf, readTime, took, type Fact, type Pair } from '../core/read';
 import { Vector3, type Material } from 'three';
 import type { Game, MissionInfo, MissionsApi, System, Vehicle } from '../core/types';
@@ -801,7 +802,9 @@ class Missions implements MissionsApi {
       for (const c of due) c.ok();
     }
     if (this.loss && this.loss.me !== this.token) this.cardOff(this.loss);
-    this.arms.update(dt, this.inTale || !!this.run?.mission.tale);
+    const tale = this.inTale || !!this.run?.mission.tale;
+    GLOVES.value = tale ? 1 : 0;
+    this.arms.update(dt, tale);
     this.run?.tick(dt);
     this.lead.update(dt);
     this.free.update(dt);

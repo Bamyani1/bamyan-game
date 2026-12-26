@@ -165,6 +165,7 @@ export class Shooter implements Cross {
         this.g.engine.adopt(m.o);
       }
       w.held.open = !w.rounds;
+      if (!w.held.short) w.held.worn = onBack(w);
       this.own.push(w);
     }
     this.hook();

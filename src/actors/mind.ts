@@ -558,14 +558,17 @@ export class Mind {
     const W = senses.words;
     r.talk += ((shared.says === s.voice ? 1 : 0) - r.talk) * e(8);
     if (talk) r.words = W.mouth;
-    if (talk && !this.said && s.free && !taken && s.speed < 2.6 && !r.playing() && this.sg === 0) {
+    if (talk && !this.said && s.free && !taken && s.speed < 2.6 && r.crouch + r.kneel < 0.3 && !r.playing() && this.sg === 0) {
       const n = ['talk_a', 'talk_b', 'talk_c', 'talk_d', 'talk_e'].filter((x) => r.lib.clips.has(x));
       if (n.length && R() < 0.5) {
         this.mine = n[Math.floor(R() * n.length)];
         void r.play(this.mine, { upper: true, loop: false, fade: 0.35, fadeOut: 0.5, speed: 0.9 });
       }
     }
-    if (!talk && this.said && this.mine && r.playing(this.mine)) r.stop(true, 0.45);
+    /* bent low a talking hand would point at the ground */ if ((r.crouch + r.kneel > 0.3 || (!talk && this.said)) && this.mine && r.playing(this.mine)) {
+      r.stop(true, 0.45);
+      this.mine = '';
+    }
     if (!talk && !r.playing(this.mine)) this.mine = '';
     this.said = talk;
     if (talk && W.beat > 0.96 && this.nodT > 0.9 && R() < 0.16) this.nod(W.loud ? 0.06 : 0.04, 0.36);
@@ -607,8 +610,8 @@ export class Mind {
       if (!want) this.sEnd = 0;
       else if (this.next !== want) this.begin(want, 1e9);
     }
-    // waiting: now and then he rubs his cold hands and blows into them, or scratches himself
-    if (this.sg === 0 && can && still && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) {
+    // waiting: now and then he rubs his cold hands and blows into them, or scratches himself, but not while he hides
+    if (this.sg === 0 && can && still && r.crouch + r.kneel < 0.05 && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) {
       this.habit = 14 + R() * 16;
       if (this.cold > 0.4) this.begin(5, 3.5);
       else if (this.air < 0.3) {
