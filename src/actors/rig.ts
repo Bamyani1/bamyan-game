@@ -2189,6 +2189,7 @@ export interface Palm {
   w: number;
   dir: number;
   grip: number;
+  /** the first finger by itself: beside the trigger */ index?: number;
   miss: number;
   /** how far a target is cut back while the body still turns to it */ held: number;
   /** where the elbow points, when it must not find its own way */ elbow?: THREE.Vector3;
@@ -2205,6 +2206,7 @@ interface HandFrame {
   inv: THREE.Quaternion;
   palm: THREE.Vector3;
   /** the turns `to` are for this grip */ grip: number;
+  index: number;
   joints: { j: number; ax: THREE.Vector3; bind: THREE.Quaternion; to: THREE.Quaternion }[];
 }
 const SPINE = ['Spine1', 'Spine2'] as const,
@@ -3777,7 +3779,15 @@ export class Rig {
       h = this.heading;
     if (F[0] < 0 || O[0] < 0 || k.L_Thigh < 0) return;
     const on =
-      this.stance > 0 && h !== null && v < 0.15 && !this.loose && !this.still && this.crouch < 0.3 && this.squat < 0.09 && this.kneel < 0.05 && !this.over.some((x) => !x.upper && !x.out);
+      this.stance > 0 &&
+      h !== null &&
+      v < 0.15 &&
+      !this.loose &&
+      !this.still &&
+      this.crouch < 0.3 &&
+      this.squat < 0.09 &&
+      this.kneel < 0.05 &&
+      !this.over.some((x) => !x.upper && !x.out);
     if (!on && this.set <= 0.001) {
       this.set = 0;
       return;
@@ -3968,7 +3978,7 @@ export class Rig {
         ax.applyQuaternion(qa.copy(bn[j].quat).invert());
       }
     }
-    return (this.hf[i] = { h, inv, palm: bn[f2].pos.clone().multiplyScalar(0.9).addScaledVector(n, 0.025), grip: NaN, joints });
+    return (this.hf[i] = { h, inv, palm: bn[f2].pos.clone().multiplyScalar(0.9).addScaledVector(n, 0.025), grip: NaN, index: NaN, joints });
   }
   /** How far the collar bone follows a reach; without it the sleeve is pulled out of the waistcoat. */ shrug = 1;
   private clav = [-2, -2];
@@ -4032,9 +4042,11 @@ export class Rig {
       tR.setFromRotationMatrix(tM.makeBasis(o.f, tN, tC.copy(o.f).cross(tN))).multiply(F.inv);
       q.slerp(tR, o.dir * o.w).toArray(mq, F.h * 4);
     }
-    if (F.grip !== o.grip) {
+    const first = o.index ?? o.grip;
+    if (F.grip !== o.grip || F.index !== first) {
       F.grip = o.grip;
-      for (const k of F.joints) k.to.setFromAxisAngle(k.ax, 0.12 + o.grip * 1.05).multiply(k.bind);
+      F.index = first;
+      F.joints.forEach((k, n) => k.to.setFromAxisAngle(k.ax, 0.12 + (n < 3 ? first : o.grip) * 1.05).multiply(k.bind));
     }
     for (const k of F.joints)
       if (o.w > 0.999) k.to.toArray(lq, k.j * 4);
@@ -4086,8 +4098,14 @@ export class Rig {
       B = this.def.bones,
       a = this.key[i ? 'R_UpperArm' : 'L_UpperArm'],
       f = this.key[i ? 'R_Forearm' : 'L_Forearm'],
-      U = sA.fromArray(mp, f * 3).sub(sB.fromArray(mp, a * 3)).normalize(),
-      V = sB.fromArray(mp, h * 3).sub(sC.fromArray(mp, f * 3)).normalize(),
+      U = sA
+        .fromArray(mp, f * 3)
+        .sub(sB.fromArray(mp, a * 3))
+        .normalize(),
+      V = sB
+        .fromArray(mp, h * 3)
+        .sub(sC.fromArray(mp, f * 3))
+        .normalize(),
       H = sC.copy(U).cross(V),
       bent = H.length(),
       A = qa.fromArray(mq, a * 4);
@@ -4098,18 +4116,32 @@ export class Rig {
       const r = Math.atan2(sP.copy(now).cross(H).dot(U), now.dot(H));
       A.premultiply(qb.setFromAxisAngle(U, Math.max(-1.2, Math.min(1.2, r)) * smooth((bent - 0.15) / 0.55) * ROLL * w)).normalize();
       A.toArray(mq, a * 4);
-      qb.fromArray(mq, B[a].parent * 4).invert().multiply(A).toArray(lq, a * 4);
+      qb.fromArray(mq, B[a].parent * 4)
+        .invert()
+        .multiply(A)
+        .toArray(lq, a * 4);
     }
     const F = qb.copy(A).multiply(B[f].quat);
     F.premultiply(qc.setFromUnitVectors(sD.copy(B[h].pos).normalize().applyQuaternion(F), V));
-    const d = qc.copy(F).multiply(B[h].quat).invert().premultiply(tR.fromArray(mq, h * 4)),
+    const d = qc
+        .copy(F)
+        .multiply(B[h].quat)
+        .invert()
+        .premultiply(tR.fromArray(mq, h * 4)),
       side = i ? 1 : -1;
     let t = 2 * Math.atan2(d.x * V.x + d.y * V.y + d.z * V.z, d.w) * side;
     t -= 2 * Math.PI * Math.floor((t + TURN) / (2 * Math.PI));
     F.premultiply(d.setFromAxisAngle(V, t * side * WRING)).normalize();
-    d.fromArray(mq, f * 4).slerp(F, w).toArray(mq, f * 4);
-    F.copy(A).invert().multiply(d).toArray(lq, f * 4);
-    d.invert().multiply(tR).toArray(lq, h * 4);
+    d.fromArray(mq, f * 4)
+      .slerp(F, w)
+      .toArray(mq, f * 4);
+    F.copy(A)
+      .invert()
+      .multiply(d)
+      .toArray(lq, f * 4);
+    d.invert()
+      .multiply(tR)
+      .toArray(lq, h * 4);
   }
   /** Hands at rest, given up at once for anything else that needs them. */
   private rests(dt: number, v: number) {
