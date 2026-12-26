@@ -200,10 +200,6 @@ def bike_bell():
 
 # ---------- from recordings (CC0) ----------
 def hens(): cut('hen', 'hens', 6, .15, 1.4, 250, 7000, -26, gap=.16)
-def cow():
-    # four clean moos picked by eye; the file also holds a voice and a stretch of noise
-    x = gate(band(rd('cows', -1.9), 70, 3600), 1.6); pack('cow', [fade(x[n(a):n(b)], .05, .25) for a, b in ((2.0, 4.6), (8.3, 10.6), (10.8, 13.6), (13.8, 15.5))], -23); USED['cow'] = ['cows']
-def horse(): cut('horse', 'horse', 3, .5, 3.0, 180, 7500, -23, den=1.2)
 def cat(): cut('cat', 'cat', 4, .25, 1.6, 300, 6000, -27, den=1.2, gap=.12, thr=.05)
 def frog(): cut('frog', 'frogs', 5, .1, 1.4, 250, 4500, -28, den=1.6, gap=.14)
 
@@ -283,7 +279,7 @@ def src_life(key, a, b):
     return np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
 
 
-ALL = [hammer, bazaar, coals, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell, hens, cow, horse, cat, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
+ALL = [hammer, bazaar, coals, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, bike_bell, hens, cat, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()

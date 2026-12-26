@@ -13,12 +13,11 @@ HIT = dict(dirt=(6.82, 7.59, 8.64, 10.13, 10.9, 11.44), grass=(4.42, 4.77, 5.10,
 # band, how much of the weight of the horse is under the click, length, loudness
 SET = dict(dirt=(70, 5200, .5, .24, -25), grass=(60, 4200, .55, .24, -27), gravel=(90, 9000, .35, .3, -26), hard=(110, 9500, .22, .26, -25), water=(90, 9000, .3, .36, -25), wood=(70, 7000, .5, .3, -25))
 for k, hits in HIT.items(): lo, hi, w, sec, loud = SET[k]; pack('hoof_' + k, [mix(sec + .06, (unit(cut(k, a - .014, a + sec, lo, hi, den=1.4, b_=.09)), 0, 1), (thump(82 + 6 * i, .028), .008, w)) for i, a in enumerate(hits)], loud)
-pack('horse_breath', [cut('breath', a, b, 140, 8000, den=1.2, a_=.08, b_=.25) for a, b in ((.5, 2.2), (4.05, 5.75), (7.6, 9.3))], -28)
 def call(up, seed):  # no free recording of a man who whistles for his horse was found: a clean tone that jumps up and falls, with air in it
     sec = .95; t = np.arange(n(sec)) / SR; f = np.interp(t, [0, .07, .16, .34, .40, .62, .95], [1500, 1750, 1720, 1700, 2550 * up, 2480 * up, 1650]); f *= 1 + .006 * np.sin(2 * np.pi * 6.2 * t); a = np.interp(t, [0, .03, .30, .345, .40, .70, .95], [0, .8, .75, .25, 1, .8, 0]); x = np.sin(2 * np.pi * np.cumsum(f) / SR); g = R(seed).standard_normal(len(t)); air = filt(filt(g, 'high', 1400, 2), 'low', 4200, 2); x = (x + .06 * np.sin(4 * np.pi * np.cumsum(f) / SR) + .10 * air / np.abs(air).max()) * a; y = np.concatenate([x, np.zeros(n(.5))])
     for d, q in ((.043, .12), (.071, .09), (.113, .07), (.19, .05), (.31, .03)): y[n(d):n(d) + len(x)] += x * q
     return fade(y, .002, .2)
 pack('horse_call', [call(1, 3), call(1.04, 5)], -22)
-p = ROOT + '/docs/credits/audio.json'; c = json.load(open(p)); names = {f'audio/hoof_{k}.m4a': k for k in HIT}; names['audio/horse_breath.m4a'] = 'breath'; keys = ('title', 'author', 'licence', 'licenceUrl')
+p = ROOT + '/docs/credits/audio.json'; c = json.load(open(p)); names = {f'audio/hoof_{k}.m4a': k for k in HIT}; keys = ('title', 'author', 'licence', 'licenceUrl')
 c['recorded'] = [r for r in c['recorded'] if r['file'] not in names] + [dict(file=f, **{q: INFO[k][q] for q in keys}, source=INFO[k]['page'], changes='cut into single beats, filtered, denoised, a low thump under it, loudness matched') for f, k in names.items()]; open(p, 'w').write(json.dumps(c, indent=1, ensure_ascii=False) + '\n')
-parts = json.load(open(ROOT + '/tools/audio/build/index_parts.json')); mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in parts.items() if k.startswith('hoof_') or k in ('horse_breath', 'horse_call')}); write_index(man)
+parts = json.load(open(ROOT + '/tools/audio/build/index_parts.json')); mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in parts.items() if k.startswith('hoof_') or k == 'horse_call'}); write_index(man)

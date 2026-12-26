@@ -188,11 +188,7 @@ def walk(name, parts, lu, heel=.35, grit=None, sec=.36, lo=90, hi=14000, clean=1
 
 
 ROLL = [1.1, 3.3, 5.4, 7.7, 9.6, 12.2, 14.1, 16.7, 19.2]
-def land(): H = spots('muffled', .5, 21, 6, .25, 45, 2600); D = spots('dirt1', .5, 24, 6); out('land', [stack((0, bit('softpunch', S[0], .3, 40, 900, .8, .8, a=.002)), (0, bit('dirt1', D[i][0], .34, 90, 12000, .92, 1, a=.002, lead=.012)), (.05, bit('dirt1', D[(i + 2) % 6][0], .3, 120, 12000, 1.05, .5, a=.003)), (.02, bit('clo4', 4.2 + i * 2.6, .4, 300, 11000, 1, .4, a=.01, clean=1)), (.08, bit('climb', ROLL[i], .5, 900, 13000, 1, .3, a=.03))) for i, S in enumerate(spots('softpunch', .3, 11, 6, .4, 60, 3000))], -21, ['softpunch', 'dirt1', 'clo4', 'climb'])
-def land_hard(): F = [('falldirt', 1), ('fallgravel', 1), ('jump1', 2)]; T = [(k, t) for k, c in F for t, _ in spots(k, 0, len(src(k)) / SR, c, .8, 60, 7000, .5)]; P = spots('softpunch', .3, 11, 4, .4, 60, 3000); out('land_hard', [stack((0, bit('softpunch', P[i][0], .4, 35, 700, .62, 1.1, a=.002)), (0, bit(k, t, .8, 50, 12000, .95, 1, a=.002, lead=.012)), (.1, bit('deb1', 3 + 3 * i, .8, 700, 12000, 1.1, .3, a=.05))) for i, (k, t) in enumerate(T)], -18.5, ['softpunch', 'falldirt', 'fallgravel', 'jump1', 'deb1'])
 def gear(): out('gear', [bit('leath', t, .32, 250, 13000, a=.01, b=.2, clean=1.1) for t, _ in spots('leath', 1, 41, 8, .5, 300, 9000, .25)], -31, ['leath'], -8)
-def sack(): out('sack', [stack((0, bit('canvas', t, .5, 60, 11000, a=.004, clean=1)), (0, bit('softpunch', P[0], .25, 45, 600, .8, .6, a=.003))) for (t, _), P in zip(spots('canvas', 1, 40, 5, .8, 100, 8000, .4), spots('softpunch', .3, 11, 5, .4, 60, 3000))], -22, ['canvas', 'softpunch'])
-def pickup(): out('pickup', [stack((0, bit('canvas', t, .3, 250, 12000, a=.02, g=.8, clean=1)), (.06, bit('gunhand', q[0], .16, 400, 9000, 1.1, .35, a=.003, clean=1.2))) for (t, _), q in zip(spots('canvas', 1, 40, 5, .6, 300, 9000, .3), spots('gunhand', 1, 25, 5, .4, 400, 9000))], -26, ['canvas', 'gunhand'], -4)
 def sherd(): out('sherd', [bit('pott', t, .7, 500, 16000, a=.001, clean=1) for t, _ in spots('pott', .1, 17, 4, .7, 600, 12000, .3)], -24, ['pott'], -4)
 
 

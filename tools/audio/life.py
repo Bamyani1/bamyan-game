@@ -54,8 +54,6 @@ def bite():
 def slurp(g, sec):  # hot tea drawn in with air: hiss broken up by small bubbles, rising
     k = n(sec); t = np.linspace(0, 1, k); a = np.interp(np.arange(k), np.arange(0, k + n(.02), n(.02)), g.uniform(.15, 1, len(np.arange(0, k + n(.02), n(.02)))) ** 1.6)
     return unit(filt(filt(g.standard_normal(k), 'band', [1300, 5200], 2) * (.5 + .5 * t), 'band', [900, 6500], 1) * a * np.minimum(1, t / .3) * np.minimum(1, (1 - t) / .08))
-def sip():
-    g = unit(cut('gulp', .05, .3, 60, 3500)); r = R(71); pack('sip', [mix(1.0, (slurp(r, q), 0, .7), (unit(cut('drink', a, a + q, 350, 7500, den=2.2, a_=.06, b_=.1)), 0, .45), (g if i != 1 else resample_poly(g, 11, 10), q + .13, .3)) for i, (a, q) in enumerate(((3.12, .42), (3.4, .5), (5.0, .36)))], -30)
 def glass_down(): pack('glass_down', [cut('cup', a - .012, a + .34, 160, 11000, den=1.4) for a in (3.95, 5.58, 10.13, 11.5)], -27)
 def pour(): pack('pour', [cut('mug', 7.3, 9.95, 260, 9000, den=1.6, a_=.12, b_=.2), cut('wine', 7.4, 9.95, 260, 9000, den=1.8, a_=.12, b_=.2)], -28)
 def sizzle():
@@ -116,7 +114,6 @@ def potatoes():
 def hoof(): pack('hoof', [mix(.26, (unit(cut('hoof', a - .012, a + .16, 70, 4200, den=1.6)), 0, 1), (thump(110 + 7 * i, .02), .006, .35)) for i, a in enumerate(HOOF)], -27)
 HOOF = [6.15, 7.27, 8.34, 10.5, 12.7, 13.07]
 def saddle(): pack('saddle', [cut('leather', a, b, 120, 5200, den=1.3, a_=.05, b_=.25) for a, b in ((2.35, 3.5), (6.65, 7.85), (15.9, 17.0), (19.8, 20.9))], -28)
-def snort(): pack('snort', [cut('snort', a, b, 110, 7500, den=1.5, a_=.02, b_=.12, rate=1.06) for a, b in ((1.99, 2.44), (4.3, 4.78), (6.13, 6.68), (8.48, 8.96))], -24)
 
 
 # ---------- kite ----------
@@ -147,10 +144,6 @@ def handcart():
 def sewing(): x = cut('sewing', 37.0, 53.5, 180, 9000, den=1.1); L = match(x, 13.4, .8); save('sewing', level(lap(x, L, .25), -29, -3), loop=True)
 def generator(): x = cut('engine', 8, 18, 45, 2400, 1); L = match(x, 8, .3); save('generator', level(lap(x, L, .25), -27, -3), loop=True)
 def broom(): save('broom', level(lap(cut('broom', 6.42, 17.4, 350, 9000, den=1.3), 10.25, .3), -30, -3), loop=True)
-def clap():
-    g = R(51); C = [2.14, 2.85, 3.93, 4.16, 4.38, 5.06, 7.35, 8.02, 8.96, 9.2]; out = []
-    for k in range(5): out.append(mix(.4, *[(unit(cut('clap', C[i] - .008, C[i] + .13, 250, 8000, den=1.2, rate=g.uniform(.92, 1.1))), g.uniform(0, .028), g.uniform(.45, 1)) for i in g.choice(10, 4, replace=False)]))
-    pack('clap', out, -25)
 def snips():
     g = R(61); pack('snips', [mix(.75, *[(unit(reson(cut('snip', a, a + .3, 500, 9000, rate=.8), f, .07) + reson(cut('snip', a, a + .3, 500, 9000, rate=.8), f * 1.62, .05) + .5 * cut('snip', a, a + .3, 500, 9000, rate=.8)), .0 + .34 * j, 1 - .1 * j) for j in (0, 1)], (burst(g, .06, 2500, 9000, .006), .29, .25)) for a, f in ((1.0, 1900), (1.72, 2150), (2.52, 1750), (4.74, 2000))], -27)
 def sheet():

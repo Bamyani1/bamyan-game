@@ -136,7 +136,6 @@ def dishes(): blows('dishes', [('dishes2', 1, 28, 6), ('dishes1', 1, 17.5, 2)], 
 
 
 def flock_bells(): bed('flock_bells', 'sheepbells', 2, 24, -26, 200, 9000, kbps=56, flat=.5)
-def goat(): auto('goat', 'goats', 5, -24, 1.6, 250, 8000, apart=1.8)
 def knock(): auto('knock', 'knock4', 8, -23, .27, 80, 7000, apart=.18)
 def paddle(): steps('paddle', [('water1', .5, 28.5, 120, 4200)], 8, -27, .5, .32, soft=2600)
 def boat_bump(): auto('boat_bump', 'knock3', 4, -23, .4, 60, 900, apart=.25)
@@ -174,7 +173,7 @@ def eng_diesel_2(): motor('eng_diesel_2', 'trucklow', 12.5, 18.5, 84, 2520, *LU[
 def eng_single_1(): motor('eng_single_1', 'smallmoto', 70, 95, 36, 4320, *LU['single_1'])
 
 
-ALL = {f.__name__: f for f in (bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, goat, knock, paddle, boat_bump, stove, samovar, guests, dishes, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
+ALL = {f.__name__: f for f in (bird_sparrow, bird_lark, bird_magpie, hoopoe, swifts, owl, chough, crow, pigeon, chukar, leaves, rain_ground, rain_leaves, rain_roof, fall_near, fall_far, lap, flock_bells, knock, paddle, boat_bump, stove, samovar, guests, dishes, starter, skid_dirt, eng_petrol_0, eng_petrol_1, eng_petrol_2, eng_diesel_0, eng_diesel_1, eng_diesel_2, eng_single_1)}
 def finish():
     """manifest and credits"""
     mp = ROOT + '/public/assets/audio/manifest.json'; man = json.load(open(mp)); man.update({k: v for k, v in dsp.INDEX.items()}); dsp.write_index(man)

@@ -8,14 +8,6 @@
   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
  },
  {
-  "what": "audio/horse.m4a",
-  "title": "G38-07-Horse Whinnies",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_38_Horses",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
- },
- {
   "what": "audio/cat.m4a",
   "title": "G12-36-Cat Meows",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -76,14 +68,6 @@
   "title": "R08-11-Many Children Playing",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Crowds_Children",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
- },
- {
-  "what": "audio/cow.m4a",
-  "title": "G12-16-Cows Mooing",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_12_Animals",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
  },
