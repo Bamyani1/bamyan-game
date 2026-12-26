@@ -105,9 +105,9 @@ def fire_big():
     e = np.sqrt(sosfiltfilt(butter(1, .25, 'low', fs=SR, output='sos'), (c ** 2).mean(1)).clip(1e-9)); c = c * (np.minimum(np.median(e) / e, 3) ** .6)[:, None]
     x = x + 1.2 * flt(x, 'high', 3500, 1); save('fire_big', level(round_(x * db(-21 - lufs(x)) + c * db(-20 - lufs(c)) + r * db(-38 - lufs(r)), 40, 3), -32.9, -2), loop=True, kbps=128)
 def crickets():
-    x = flt(load(get('night'), 2, 100, 166), 'high', 200); save('crickets', level(round_(x, 40, 3), -28, -3), loop=True, kbps=112)
+    x = flt(load(get('night'), 2, 100, 166), 'high', 200); save('crickets', level(round_(x[n(8.5):], 20, 3), -28, -3), loop=True, kbps=112)
 def wind():
-    x = flt(load(get('canigou'), 2, 60, 126), 'high', 170, 2); x = x + 3 * flt(x, 'high', 900, 1); save('wind', level(round_(x, 40, 4), -26.1, -3), loop=True, kbps=112)
+    x = flt(load(get('canigou'), 2, 60, 126), 'high', 170, 2); x = x + 3 * flt(x, 'high', 900, 1); save('wind', level(round_(x[n(7):], 20, 4), -26.1, -3), loop=True, kbps=112)
 
 # ---------- the burning street and the fight in the lane ----------
 def cut(k, at, sec, lo=60, hi=16000, g=1.0, a=.002, b=None, rate=1.0, lead=.006):

@@ -352,7 +352,7 @@ def plane():
 
 def generator():
     """One small diesel generator, half a minute of it."""
-    x = even(flt(load(get('genset'), 1, 68, 104), 'high', 30)[:, None], .8, .7)[:, 0]; save('generator', level(beat(x, 30, 2, 25.9), -27, -3), loop=True, kbps=96)
+    x = even(flt(load(get('genset'), 1, 68, 104), 'high', 30)[:, None], .8, .7)[:, 0]; save('generator', level(beat(x[n(16):], 14, 2, 25.9), -27, -3), loop=True, kbps=96)
 
 def shutter(): put('shutter', [cut('slr', t, .42, 170, a=.001, b=.2) for t in (.9, 3.866, 6.1, 10.91, 15.36, 16.06, 18.807, 19.795)], -12.3, [], ceil=-1.2, kbps=80)
 

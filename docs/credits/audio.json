@@ -198,15 +198,6 @@
    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
    "source": "https://archive.org/details/Red_Library_Carts",
    "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
-  },
-  {
-   "file": "audio/generator.m4a",
-   "title": "R16-55-Outdoor Small Gas Engine",
-   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-   "licence": "CC0 1.0",
-   "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://archive.org/details/Red_Library_Machines_1",
-   "changes": "cut, filtered, denoised, looped or mixed, loudness matched"
   }
  ],
  "synthetic": {
