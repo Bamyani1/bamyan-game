@@ -1,64 +1,64 @@
 [
- {
-  "what": "planes/small.glb: small high-wing propeller plane",
-  "title": "Plane",
-  "author": "osmosikum (Sketchfab)",
-  "link": "https://sketchfab.com/3d-models/cedc8a07370747f7b0d14400cdf2faf9",
-  "copied from": "Objaverse, https://huggingface.co/datasets/allenai/objaverse",
-  "licence": "CC BY 4.0",
-  "licence link": "https://creativecommons.org/licenses/by/4.0/",
-  "changes": "brought to real size; pilot's door, ailerons, flaps, wheels and nose leg cut free so that they move; four seats and two control yokes instead of one wide place in each row; rods at wing and tail tips left out; six materials packed into one; new glass",
-  "made with": "tools/props/planes.py",
-  "retrieved": "2026-12-25"
- },
- {
-  "what": "planes/twin.glb: passenger plane with two propellers",
-  "title": "Dornier Do 228",
-  "author": "helijah (Sketchfab), Emmanuel Baranger",
-  "link": "https://sketchfab.com/3d-models/f24b42d883e744118244d29f5867bdea",
-  "copied from": "Objaverse, https://huggingface.co/datasets/allenai/objaverse",
-  "licence": "CC BY 4.0",
-  "licence link": "https://creativecommons.org/licenses/by/4.0/",
-  "changes": "right side used for both sides, so that the open doors are shut; pilot's door, propellers, rudder, elevator, ailerons, flaps, wheels and nose leg cut free so that they move; edges of the paint made smooth, maker's marks taken off, the name Bamyan written on both sides; cabin seats and a ladder added; pilots' seats and yokes from the small plane; instrument pictures packed into one",
-  "made with": "tools/props/planes.py",
-  "retrieved": "2026-12-25"
- },
- {
-  "what": "audio/plane_idle.m4a, plane_low.m4a",
-  "title": "R17-03 Prop Plane Idles and Revs",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Aircraft_Props",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
- },
- {
-  "what": "audio/plane_run.m4a",
-  "title": "R03-04 Airplane Engine Steady",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
- },
- {
-  "what": "audio/plane_start.m4a",
-  "title": "R02-33 Airplane Start Ups",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
- },
- {
-  "what": "audio/plane_touch.m4a",
-  "title": "R02-24 Airplane Tire Skid",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
- },
- {
-  "what": "audio/plane_horn.m4a",
-  "author": "made for this project (tools/audio/planes.py)",
-  "link": "",
-  "licence": "project"
- }
+  {
+    "what": "planes/small.glb: small high-wing propeller plane",
+    "title": "Plane",
+    "author": "osmosikum (Sketchfab)",
+    "link": "https://sketchfab.com/3d-models/cedc8a07370747f7b0d14400cdf2faf9",
+    "copied from": "Objaverse, https://huggingface.co/datasets/allenai/objaverse",
+    "licence": "CC BY 4.0",
+    "licence link": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "brought to real size; pilot's door, ailerons, flaps, wheels and nose leg cut free so that they move; four seats and two control yokes instead of one wide place in each row; rods at wing and tail tips left out; six materials packed into one; new glass",
+    "made with": "tools/props/planes.py",
+    "retrieved": "2026-12-25"
+  },
+  {
+    "what": "planes/twin.glb: passenger plane with two propellers",
+    "title": "Dornier Do 228",
+    "author": "helijah (Sketchfab), Emmanuel Baranger",
+    "link": "https://sketchfab.com/3d-models/f24b42d883e744118244d29f5867bdea",
+    "copied from": "Objaverse, https://huggingface.co/datasets/allenai/objaverse",
+    "licence": "CC BY 4.0",
+    "licence link": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "right side used for both sides, so that the open doors are shut; pilot's door, propellers, rudder, elevator, ailerons, flaps, wheels and nose leg cut free so that they move; edges of the paint made smooth, maker's marks taken off, the name Bamyan written on both sides; cabin seats and a ladder added; pilots' seats and yokes from the small plane; instrument pictures packed into one",
+    "made with": "tools/props/planes.py",
+    "retrieved": "2026-12-25"
+  },
+  {
+    "what": "audio/plane_idle.m4a",
+    "title": "R17-03 Prop Plane Idles and Revs",
+    "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+    "link": "https://archive.org/details/Red_Library_Aircraft_Props",
+    "licence": "CC0 1.0",
+    "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
+  },
+  {
+    "what": "audio/plane_run.m4a",
+    "title": "R03-04 Airplane Engine Steady",
+    "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+    "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
+    "licence": "CC0 1.0",
+    "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
+  },
+  {
+    "what": "audio/plane_start.m4a",
+    "title": "R02-33 Airplane Start Ups",
+    "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+    "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
+    "licence": "CC0 1.0",
+    "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
+  },
+  {
+    "what": "audio/plane_touch.m4a",
+    "title": "R02-24 Airplane Tire Skid",
+    "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+    "link": "https://archive.org/details/Red_Library_Aircraft_Misc",
+    "licence": "CC0 1.0",
+    "changes": "cut, filtered, looped, loudness matched (tools/audio/planes.py)"
+  },
+  {
+    "what": "audio/plane_horn.m4a",
+    "author": "made for this project (tools/audio/planes.py)",
+    "link": "",
+    "licence": "project"
+  }
 ]

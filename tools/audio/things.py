@@ -344,6 +344,12 @@ def eng_single_2(): x = turns([held('ride_small', a, a + 7, 36, 36, h=4, w=.06, 
 
 def eng_buggy_0(): x = turns([held('beetle', a, a + 2.9, 45, 45, w=.1) for a in (4.9, 7.4, 9.8)], 45, 20, seg=1.6, xf=.2); x = ring(x, 'low', 2200, 1); motor('eng_buggy_0', 1350, x, x, (-20, -21))
 
+def plane_low(): x = turns([held('cessna_idle', a, a + 9, 35.2, 39, h=4, w=.06, way=((7, 38), (9, 37.5), (12, 35.75), (15, 35.25), (18, 34.8), (21, 35), (24, 35.5), (33, 35.25), (36, 35), (42, 35.2))) for a in (11, 20, 29)], 39, 22, seg=2.4, xf=.3); x = ring(x, 'low', 700, 1); save('plane_low', level(x, -20, -3), loop=True, rpm=1170, kbps=96)
+
+def plane():
+    """A small plane under power, heard from the ground."""
+    x = turns([held('cessna_out', a, b, 26.3, 26.3, h=6, w=.07, lo=45, way=((40, 25.5), (41, 25.8), (42.5, 26.2), (44, 26.7), (45, 26.8), (46, 26.7), (47, 26), (48, 24.9), (50, 24.6), (51, 23.7), (52, 22.4), (53, 21.8), (54, 21.7), (57, 21.5), (59, 20.8), (60, 20.8))) for a, b in ((41.4, 46.6), (53, 59.5))], 26.3, 20, strokes=1, seg=2, xf=.5); save('plane', level(x, -26, -3), loop=True, kbps=96)
+
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
@@ -407,7 +413,9 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'bike_bell': ('bell_thumb',),
         'coins': ('coin_table',),
         'eng_single_2': ('ride_small',),
-        'eng_buggy_0': ('beetle',)}
+        'eng_buggy_0': ('beetle',),
+        'plane_low': ('cessna_idle',),
+        'plane': ('cessna_out',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 

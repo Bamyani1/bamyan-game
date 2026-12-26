@@ -624,10 +624,26 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/plane.m4a",
+  "title": "G03-08-Light Plane Cessna Lands.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/437756/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/plane_in.m4a",
   "title": "PLANE_CESSNA152_TAKEOFF_FLIGHT.wav",
   "author": "keng-wai-chane-chick-te",
   "link": "https://freesound.org/s/444354/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/plane_low.m4a",
+  "title": "G03-09-Light Plane Cessna Idles",
+  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
+  "link": "https://archive.org/details/GOLD_TAPE_03_Aircraft-Light_Planes",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },

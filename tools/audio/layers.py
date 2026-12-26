@@ -250,7 +250,6 @@ def loop(name, lu, L, parts, xf=1.5, kbps=64, flat=.7, wide=None):
     save(name, level(np.stack([side(0), side(wide)], 1) if wide else side(0), lu, -3), loop=True, kbps=kbps); use(name, *[p[0] for p in parts])
 
 
-def plane(): loop('plane', -26, 14, [('cess2', 14, 60, 4500, 1)], 2)
 
 
 # ---------- wind and dry grass ----------

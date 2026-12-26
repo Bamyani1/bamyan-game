@@ -148,11 +148,6 @@ def wheat():
     bed('wheat', y * w + y2 * w2 * .7 + ticks / ticks.std() * w * .28, -28)
 
 
-def plane():
-    t = t_(8); y = np.zeros(len(t))
-    for h, a in ((1, 1), (2, .8), (3, .45), (4, .35), (6, .18), (9, .08)): y += a * np.sin(2 * np.pi * 88 * h * t + h) * (1 + .12 * np.sin(2 * np.pi * 7.5 * t + h))
-    y = y / y.std() + .9 * noise_loop(8, 360, lambda f: (f > 80) * f ** -.6 / (1 + (f / 900) ** 2))
-    bed('plane', quiet_start(y), -26, kbps=128)
 
 
 # ---------- birds and beasts that no recording gave ----------
@@ -295,7 +290,7 @@ def src_life(key, a, b):
     return np.frombuffer(subprocess.run([FF, '-v', 'error', '-ss', str(a), '-t', str(b - a), '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
 
 
-ALL = [hammer, bazaar, coals, step_mud, step_carpet, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, plane, swifts, hoopoe, owl, turkey, hens, cow, horse, cat, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
+ALL = [hammer, bazaar, coals, step_mud, step_carpet, gear, rain_ground, rain_roof, rain_leaves, dust_hiss, gust, wheat, swifts, hoopoe, owl, turkey, hens, cow, horse, cat, frog, thunder, school_bell, door_creak, kids, wind_holes, river_fast]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY:
         try: f()
