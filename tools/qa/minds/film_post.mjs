@@ -107,11 +107,36 @@ const beside = {
     g.input.mouse.left = s % 4 > 2 && s % 0.6 < 0.1;
   },
 };
+/** The same through his own eyes: down, up, aiming, shooting and loading behind three of the sandbag walls. */
+const eyes = {
+  play(g, s, hands) {
+    const P = g.player,
+      w = g.missions.run?.data?.waves,
+      at = [
+        [246.4, -233.3, 222, -224],
+        [250.8, -232, 242, -212],
+        [258.5, -232.6, 288, -238],
+      ][Math.min(2, Math.floor(Math.max(0, s - 20) / 12))];
+    if (window.__at !== at[0]) {
+      window.__at = at[0];
+      P.teleport(at[0], at[1], Math.atan2(at[2] - at[0], at[3] - at[1]));
+    }
+    const m = w?.all.filter((q) => q.stage === 'on' && q.s?.alive).sort((a, b) => a.n.position.distanceTo(P.position) - b.n.position.distanceTo(P.position))[0],
+      t = m ? m.n.position : { x: at[2], z: at[3] },
+      low = s % 8 < 4;
+    hands.turn(Math.atan2(t.x - P.position.x, t.z - P.position.z), low ? 0.02 : -0.03);
+    if (P.crouching !== low && s > 1 && s % 1 < 0.02) hands.tap('KeyC');
+    g.input.mouse.right = s % 4 > 1 && s % 4 < 3.4;
+    g.input.mouse.left = s % 4 > 2 && s % 4 < 3.2 && s % 0.4 < 0.1;
+    if (s % 16 > 15.9) hands.tap('KeyR');
+  },
+};
 const alone = (cut, step) => ({
   name: 'set',
   toString: () => `set(g) { window.__bot = { state: () => ({ s: g.missions.run?.mission.steps[g.missions.run.step]?.id }) }; window.__first = g.missions.run; void g.missions.go(g.missions.run.mission, ${step}, { keep: { roof: 'low', cut: ${JSON.stringify(cut)} } }); }`,
 });
 export const moments = {
+  eyes: { query: 'qa&god&mission=s02_latif&step=6', secs: 58, set: alone([], 6), ...shared, ...eyes },
   beside: { query: 'qa&god&mission=s02_latif&step=6', secs: 75, set: alone([], 6), ...shared, ...beside },
   signs: { query: 'qa&god&mission=s02_latif&step=6', secs: 56, set: alone([], 6), ...shared, ...stand },
   signs_dark: { query: 'qa&god&mission=s02_latif&step=6', secs: 60, set: alone(['light2', 'light3'], 6), ...shared, ...stand },
