@@ -28,7 +28,7 @@ const VOICE: Record<Cry, Voice> = {
 };
 /** What only a call with a text says. */
 const MORE: Record<string, Voice> = { run: ['call_long', 1.1], hold: ['call', 0.8], search: ['call', 0.6], give_up: ['call', 0.7] };
-const FAR = ['gun_auto', 'gun_machine', 'gun_rifle', 'gun_m4'];
+const FAR = ['gun_auto', 'gun_machine', 'gun_m4'];
 type Body = Fighter & { person?: { model: string } };
 
 /** The battle round the player, beyond the guns themselves: other fighting far off, men calling, cases on the ground, his own heart and breath. */
@@ -113,7 +113,7 @@ export class Battle {
         p: new THREE.Vector3(x, this.g.world.heightAt(x, z) + 3, z),
         left: one ? 1 + ((Math.random() * 3) | 0) : 3 + ((Math.random() * 6) | 0),
         t: 0,
-        gap: one ? rnd(0.5, 1.1) : 0.1,
+        gap: one ? rnd(1.2, 2.2) : 0.1,
       };
     }
     if ((this.boom -= dt * w) <= 0) {
