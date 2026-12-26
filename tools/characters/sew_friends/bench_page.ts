@@ -10,6 +10,12 @@ import { apparel } from '../../../src/actors/person';
 import { Rig, character } from '../../../src/actors/rig';
 
 THREE.ShaderChunk.common += '\nuniform vec4 uGSnow;';
+// Marks of the points (__marks): 1 cloth, 2 cloth that lies under other cloth, 3 anything else. Magenta is 2, and the inside of 1. Without marks nothing changes.
+THREE.ShaderChunk.fog_pars_vertex += '\nattribute float aMark; varying float vMark;';
+THREE.ShaderChunk.fog_vertex += '\nvMark = aMark;';
+THREE.ShaderChunk.fog_pars_fragment += '\nvarying float vMark;';
+THREE.ShaderChunk.dithering_fragment +=
+  '\nif ( vMark > 0.5 ) gl_FragColor = vMark > 1.98 && vMark < 2.02 || vMark < 1.02 && ! gl_FrontFacing ? vec4( 1., 0., 1., 1. ) : vec4( vec3( 0.25 + 0.3 * gl_FragColor.g ), 1. );';
 // Tone as Grade in core/engine.ts
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
   'vec3 CustomToneMapping( vec3 color ) { return color; }',
@@ -35,7 +41,8 @@ sun.shadow.normalBias = 0.01;
 scene.add(sun, sun.target, sky);
 {
   const s = new THREE.Scene();
-  const fragmentShader = 'varying vec3 d; void main() { float y = normalize( d ).y; gl_FragColor = vec4( y < 0. ? vec3( .52, .40, .28 ) : mix( vec3( .62, .66, .68 ), vec3( .20, .32, .50 ), sqrt( y ) ), 1. ); }';
+  const fragmentShader =
+    'varying vec3 d; void main() { float y = normalize( d ).y; gl_FragColor = vec4( y < 0. ? vec3( .52, .40, .28 ) : mix( vec3( .62, .66, .68 ), vec3( .20, .32, .50 ), sqrt( y ) ), 1. ); }';
   const vertexShader = 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }';
   s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader, fragmentShader })));
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(s, 0, 0.1, 100).texture;
@@ -52,6 +59,8 @@ interface One {
   /** seconds into the clip, or walked */ t?: number;
   /** walks or runs at so many metres a second */ v?: number;
   yaw?: number;
+  /** the clip that he comes from: `t` is then the time since the change, which takes 0.6 s */ before?: string;
+  /** turns on the spot, radians a second */ turn?: number;
 }
 interface View {
   /** 0 is from the front */ from: number;
@@ -62,15 +71,16 @@ interface View {
   fov?: number;
   w: number;
   h: number;
-  /** count and draw in magenta what lies under the top layer: skin and lower cloth, see `lower` */ count?: boolean;
+  /** counts what is drawn in magenta: a lower layer, or the inside of the cloth, see __marks */ count?: boolean;
   /** black shapes before a night sky */ black?: boolean;
 }
 let rigs: Rig[] = [];
-const parts = () => rigs.flatMap((r) => {
-  const l: THREE.SkinnedMesh[] = [];
-  r.root.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && o.visible && l.push(o as THREE.SkinnedMesh));
-  return l;
-});
+const parts = () =>
+  rigs.flatMap((r) => {
+    const l: THREE.SkinnedMesh[] = [];
+    r.root.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && o.visible && l.push(o as THREE.SkinnedMesh));
+    return l;
+  });
 const nameOf = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material[0] : m.material).name;
 Object.assign(window, {
   async __line(list: One[], { gap = 0.9 }: { gap?: number }) {
@@ -92,19 +102,35 @@ Object.assign(window, {
       }
       rig.root.position.x = (i - (list.length - 1) / 2) * gap;
       rig.root.rotation.y = rig.heading = o.yaw ?? 0;
-      if (o.clip) void rig.play(o.clip, { loop: true, fade: 0.01 });
+      const step = () => {
+        rig.speed = o.v ?? 0;
+        rig.root.rotation.y = rig.heading += (o.turn ?? 0) / 30;
+        rig.update(1 / 30);
+        rig.root.updateMatrixWorld(true);
+      };
+      if (o.before) {
+        void rig.play(o.before, { loop: true, fade: 0.01 });
+        for (let k = 0; k < 20; k++) step();
+      }
+      if (o.clip) void rig.play(o.clip, { loop: true, fade: o.before ? 0.6 : 0.01 });
       scene.add(rig.root);
       rigs.push(rig);
       const n = Math.round((o.t ?? 1.667) * 30);
-      for (let k = 0; k < n; k++) {
-        rig.speed = o.v ?? 0;
-        rig.update(1 / 30);
-        rig.root.updateMatrixWorld(true);
-      }
+      for (let k = 0; k < n; k++) step();
+    }
+  },
+  /** marks of the points by the name of their material, from marks.py */
+  __marks(marks: Record<string, number[]>) {
+    for (const m of parts()) {
+      const n = m.geometry.attributes.position.count,
+        of = marks[nameOf(m)] ?? new Array(n).fill(3);
+      if (of.length !== n) throw new Error(`${nameOf(m)}: ${of.length} marks for ${n} points`);
+      m.geometry.setAttribute('aMark', new THREE.BufferAttribute(Float32Array.from(of), 1));
     }
   },
   __dump() {
-    const list = (a?: THREE.BufferAttribute) => (a ? Array.from({ length: a.count * a.itemSize }, (_, i) => a.getComponent((i / a.itemSize) | 0, i % a.itemSize)) : []);
+    const list = (a?: THREE.BufferAttribute) =>
+      a ? Array.from({ length: a.count * a.itemSize }, (_, i) => a.getComponent((i / a.itemSize) | 0, i % a.itemSize)) : [];
     return JSON.stringify(
       parts().map((m) => {
         const a = m.geometry.attributes as Record<string, THREE.BufferAttribute>;
@@ -142,11 +168,24 @@ Object.assign(window, {
     const dark = !!v.black,
       env = scene.environment;
     sun.visible = sky.visible = ground.visible = !dark;
+    if (v.count) ground.visible = false;
     if (dark) scene.environment = null;
     scene.background = dark ? new THREE.Color(0x2a3446) : day;
     renderer.render(scene, camera);
     scene.environment = env;
-    return { url: renderer.domElement.toDataURL('image/jpeg', 0.93), count: 0 };
+    let count = 0;
+    if (v.count) {
+      const gl = renderer.getContext(),
+        px = new Uint8Array(v.w * v.h * 4);
+      gl.readPixels(0, 0, v.w, v.h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const hit = (i: number) => (px[i] > 200 && px[i + 1] < 60 && px[i + 2] > 200 ? 1 : 0),
+        row = v.w * 4;
+      // lone points along a seam are not a hole: a point counts with six of its eight neighbours
+      for (let i = row + 4; i < px.length - row - 4; i += 4)
+        if (hit(i) && hit(i - 4) + hit(i + 4) + hit(i - row - 4) + hit(i - row) + hit(i - row + 4) + hit(i + row - 4) + hit(i + row) + hit(i + row + 4) > 5)
+          count++;
+    }
+    return { url: renderer.domElement.toDataURL('image/jpeg', 0.93), count };
   },
 });
 document.title = 'ready';

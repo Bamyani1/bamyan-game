@@ -19,7 +19,7 @@ def write(m, out):
     names = list(clothes)
     save = {"names": names}
     for n, c in clothes.items():
-        save.update({f"{n}_x": c.film[0], f"{n}_tris": c.tris, f"{n}_of": c.of, f"{n}_pieces": c.names, f"{n}_flat": c.flat, f"{n}_weld": c.weld})
+        save.update({f"{n}_x": c.film[0], f"{n}_tris": c.tris, f"{n}_of": c.of, f"{n}_pieces": c.names, f"{n}_flat": c.flat, f"{n}_weld": c.weld, f"{n}_corners": c.corners, f"{n}_piece": c.piece})
     for sheet, members in m.SHEETS.items():
         G, I = [], []
         for n in members:

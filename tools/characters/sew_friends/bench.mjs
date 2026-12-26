@@ -15,6 +15,7 @@ try {
   await page.waitForFunction('document.title === "ready"', null, { timeout: 60000 });
   for (const job of JSON.parse(fs.readFileSync(process.argv[2]))) {
     await page.evaluate((l) => __line(l.people, l), job);
+    if (job.marks) await page.evaluate((m) => __marks(m), JSON.parse(fs.readFileSync(job.marks)));
     if (job.dump) await page.evaluate(() => __see({ from: 0, dist: 4, up: 1.3, look: 1, w: 64, h: 64 })); // the bones reach the picture only when it is drawn
     if (job.dump) fs.writeFileSync(job.dump, await page.evaluate(() => __dump()));
     for (const { out, ...v } of job.views ?? []) {
