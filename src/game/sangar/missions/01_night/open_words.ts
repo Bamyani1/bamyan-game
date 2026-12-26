@@ -40,9 +40,17 @@ export const GOAL = {
   bread: [[`Give ${WOLF.name} his bread`], ['He sits by the lamp, here in the yard'], [N, 'Come, eat.']],
   look: [['Look down into the valley'], [`${WOLF.name} hears something. Go to the yard gate`], [N, 'Something is out there. From the gate we can see it.']],
   down: [[`${MATE.name} is calling you`], [`Listen while you run. Follow ${WOLF.name} down the hill`]],
-  run: [HOUSE, [`Across the fields, over the main road and the river. ${WOLF.name} knows the way`], [N, 'Round the house, down through the fields and over the stream.']],
+  run: [
+    HOUSE,
+    [`Across the fields, over the main road and the river. ${WOLF.name} knows the way`],
+    [N, 'Round the house, down through the fields and over the stream.'],
+  ],
   corner: [HOUSE, ['Go between the houses in front of you, to the main road'], [N, 'Between the houses, to the road.']],
-  trucks: [['Hide behind the corner of this house'], ['Trucks with soldiers are coming. Go to the marked corner and stay low'], [N, "Get down behind the corner. They mustn't see us."]],
+  trucks: [
+    ['Hide behind the corner of this house'],
+    ['Trucks with soldiers are coming. Go to the marked corner and stay low'],
+    [N, "Get down behind the corner. They mustn't see us."],
+  ],
   road: [
     ['Go to the river near the west bridge'],
     [`Cross the main road and go behind the big house. Follow ${WOLF.name}`],

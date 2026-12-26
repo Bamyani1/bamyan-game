@@ -6,7 +6,7 @@ import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, TIP } from './words';
 import { arm } from './gun';
-import { ready } from './lane';
+import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
 import { Kaka } from './street_kaka';
 import { KAKA, KEYS, NAME, SAY } from './street_words';
@@ -32,6 +32,7 @@ export const bazaar: Step = {
     show(m, on(m, GAP));
     m.tip = TIP.fire;
     const k = new Kaka(m);
+    stalls(m);
     thief(m);
     wreck(m);
     let ran = false;
@@ -47,9 +48,7 @@ export const bazaar: Step = {
     k.call(5);
     await freed(m, k);
     await taken(m, k);
-    head(m, GOAL.lane, [KAKA_AT, LANE], LABEL.lane);
-    /* what waits in the lane is put there while he can't see it */ ready(m);
-    await m.until(() => near(m, LANE, 7));
+    /* he has it in his hands and is on his way */ await m.until(() => !near(m, k.h.position, 5));
   },
 };
 /** The next house goes up while he is on his way to him. */
