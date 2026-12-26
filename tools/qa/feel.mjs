@@ -722,6 +722,24 @@ function costs(inside) {
     kinds = {};
   for (const o of S.children) if (o.visible && !o.isLight && !o.isCamera) (kinds[kind(o)] ??= []).push(o);
   for (const [k, l] of Object.entries(kinds)) T['without ' + k] = hide(l);
+  const last = P.filter((x) => x.enabled).at(-1);
+  P.forEach(
+    (x, i) =>
+      i &&
+      x !== last &&
+      x.enabled &&
+      x !== e.ao &&
+      (T[`step ${i} of the finished picture (${(x.effects ?? []).map((q) => q.name).join(', ') || x.name})`] = [
+        () => (x.enabled = false),
+        () => (x.enabled = true),
+      ]),
+  );
+  T['nothing but the last steps'] = hide(S.children.filter((o) => !o.isLight && !o.isCamera));
+  for (const [k, l] of Object.entries(kinds)) {
+    const cast = [];
+    for (const o of l) o.traverse((q) => q.isMesh && q.castShadow && cast.push(q));
+    if (cast.length) T[`shadow maps without ${k}`] = [() => cast.forEach((o) => (o.castShadow = false)), () => cast.forEach((o) => (o.castShadow = true))];
+  }
   const all = [];
   S.traverse((o) => o.isMesh && all.push(o));
   T['without far trees'] = hide(all.filter((o) => o.name.startsWith('far_') && o.name !== 'far_houses'));
