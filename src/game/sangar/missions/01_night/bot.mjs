@@ -77,20 +77,21 @@ const lane = (how, least = 0.3) => async (t) => {
   }
   const won = got.filter((o) => o.won), mid = (k) => won.map((o) => o[k]).sort((a, b) => a - b)[won.length >> 1]; t.ok(`${how}: won ${won.length} of ${N}`, won.length >= N * least, `middle ${mid('secs')} s, health ${mid('health')}`); t.ok('on his own feet', !got.some((o) => o.tele));
 };
+/** The street with the four riflemen, by somebody who hides and creeps, TRIES times: at the first go, or after he has lost there `lost` times. */
+const street = (lost, least) => async (t) => {
+  const N = +process.env.TRIES || 6, got = []; await t.open('qa&mission=s01_night&step=4'); await t.autopilot(bots);
+  for (let i = 0; i < N; i++) {
+    if (i || lost) await t.ev((n) => { const M = __game.missions; if (!n) return M.start('s01_night', 4); M.lost = { id: 's01_night', step: 4, n }; M.go(M.run.mission, 4, {}, true); }, lost); if (!(await t.until('in the street', () => __bot.step() === 's01_night/patrol' && !__bot.scene() && __bot.run() !== window.__try, 90))) break; await t.ev(() => { window.__try = __bot.run(); window.__from = __game.time; window.__found = 0; });
+    const o = await t.until('it ends', () => { const g = __game, r = window.__try, S = r.data.patrol; if (S?.angry) window.__found ||= Math.round(g.time - window.__from); return (r.over || __bot.run() !== r || !/patrol/.test(__bot.step())) && { won: !r.over && __bot.run() === r, secs: Math.round(g.time - window.__from), found: window.__found, health: Math.round(g.player.health), left: S?.alive.length, shots: r.data.rifle?.shots, tele: __bot.auto.tele.length }; }, 150);
+    got.push(o || { late: await t.ev(() => ({ at: __game.player.position.toArray().map(Math.round), men: __bot.run()?.data.patrol?.alive.map((k) => [...k.pos.toArray().map(Math.round), k.mind]) })) }); t.log('patrol', i + 1, JSON.stringify(got.at(-1)));
+  }
+  const won = got.filter((o) => o.won).length; t.ok(`with a plan: won ${won} of ${N}`, won >= N * least, got.map((o) => (o.won ? `${o.secs} s, health ${o.health}` : 'lost')).join(' | '));
+};
 export const jobs = {
   ...river,
   ...rude,
   'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'), 'lamp-s01_night': lane('lamp'),
-  /** The street with the three riflemen, by somebody who hides and creeps: TRIES times. */
-  'patrol-s01_night': async (t) => {
-    const N = +process.env.TRIES || 6, got = []; await t.open('qa&mission=s01_night&step=4'); await t.autopilot(bots);
-    for (let i = 0; i < N; i++) {
-      if (i) await t.ev(() => __game.missions.start('s01_night', 4)); if (!(await t.until('in the street', () => __bot.step() === 's01_night/patrol' && !__bot.scene() && __bot.run() !== window.__try, 90))) break; await t.ev(() => { window.__try = __bot.run(); window.__from = __game.time; window.__found = 0; });
-      const o = await t.until('it ends', () => { const g = __game, r = window.__try, S = r.data.patrol; if (S?.angry) window.__found ||= Math.round(g.time - window.__from); return (r.over || __bot.run() !== r || !/patrol/.test(__bot.step())) && { won: !r.over && __bot.run() === r, secs: Math.round(g.time - window.__from), found: window.__found, health: Math.round(g.player.health), left: S?.alive.length, shots: r.data.rifle?.shots, tele: __bot.auto.tele.length }; }, 150);
-      got.push(o || { late: await t.ev(() => ({ at: __game.player.position.toArray().map(Math.round), men: __bot.run()?.data.patrol?.alive.map((k) => [...k.pos.toArray().map(Math.round), k.mind]) })) }); t.log('patrol', i + 1, JSON.stringify(got.at(-1)));
-    }
-    const won = got.filter((o) => o.won).length; t.ok(`with a plan: won ${won} of ${N}`, won >= N * 0.6, got.map((o) => (o.won ? `${o.secs} s, health ${o.health}` : 'lost')).join(' | '));
-  },
+  'patrol-s01_night': street(0, 0.33), 'again-patrol-s01_night': street(2, 0.8),
   /** After a fall he walks with the recorded steps again: once he is up after the blow at the door, and after he was beaten. */
   'steps-s01_night': async (t) => {
     const up = () => { const P = __game.player; return P.state === 'foot' && !P.limp && !__bot.scene() && { steps: P.rig.stepping, w: +P.rig.stepW.toFixed(2) }; };
