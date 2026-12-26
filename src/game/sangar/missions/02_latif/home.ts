@@ -83,7 +83,7 @@ async function marble(m: Run) {
     over = side({ az: -2.45, d: 1.45, h: 1.8, look: 1.42, fov: 50, to: 0.04, push: 0.04 });
   await m.scene([
     { cam: palm(0.05, 1.2), secs: 3.4 },
-    { cam: over, secs: 1.7, do: () => r.faceTo(P.position) },
+    /* the hand is shut before he has turned round */ { cam: over, secs: 0.75, do: () => r.faceTo(P.position) },
     { cam: palm(0, 1.05), secs: 1.2, do: () => (hand.shut = true) },
     { cam: over, secs: 2.6, do: () => (hand.want = 0) },
   ]);
@@ -127,7 +127,8 @@ export const home: Step = {
     await m.until(() => !!r.rig);
     void g.ui.fade(0, 0.8);
     m.goal(...GOAL.home);
-    m.mark('goal', () => r.position, 'objective', [MATE.name, MATE.dari]);
+    const follow = () => m.mark('goal', () => r.position, 'objective', [MATE.name, MATE.dari]);
+    follow();
     const { hand, alone } = STOPS;
     void r.walkTo(hand.him.x, hand.him.z, { stop: 0.3 });
     await m.until(() => P.position.x < hand.me);
@@ -135,6 +136,7 @@ export const home: Step = {
     await marble(m);
     /* he has seen nothing, and goes on without him */ r.faceTo(null);
     void r.walkTo(alone.him.x, alone.him.z, { stop: 0.6 });
+    follow();
     await m.until(() => P.position.x < alone.me || flat(P.position, to) < 5);
     m.facts = [
       [COUNT.time, took(n.time)],
