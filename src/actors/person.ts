@@ -7,6 +7,7 @@ import { coats, Rig, character, library, type Limp, type PlayOpts, dyed, seated,
 import { carAt, chin, settle, shared, standOff, strikeTime, velOf, rel, type FighterNpc } from './shared';
 import { wrap } from './camera';
 import { Steps, steps, type Store } from './steps';
+import { Sets } from './sets';
 import { FACES, roleOf, type Look } from './cast';
 import { being } from './people';
 import { things } from './things';
@@ -2303,7 +2304,8 @@ export class Person implements FighterNpc {
       on = !!this.store && D < (r.steps ? 17 : 15) && !this.sat && !this.down && !this.gone && r.walk !== 'walk_old';
     if (on && !L.has(this) && L.size < (this.hostile || this.story ? 12 : 7)) {
       L.add(this);
-      r.steps ??= new Steps(this.store!);
+      r.steps ??= new Sets(this.store!);
+      if (r.steps.quick === 1) r.steps.quick = 0.94 + 0.12 * Math.random();
       r.foresee = this.foresee;
       r.steps.every = this.sharp ? 0.12 : 0.2;
     } else if (!on && L.delete(this)) r.stepping = false;

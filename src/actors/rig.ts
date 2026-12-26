@@ -1181,6 +1181,14 @@ export class Rig {
     }
     this.jolt.bend(this.give);
     if (this.fine) this.vital.bend(this.give, this.lay);
+    /* in a bend the chest rights itself a little and the head keeps level */ if (Math.abs(this.roll) > 0.01)
+      for (const [k, w] of [
+        ['Spine1', 0.15],
+        ['Spine2', 0.15],
+        ['Neck', 0.25],
+        ['Head', 0.25],
+      ] as const)
+        this.give(k, qb.setFromAxisAngle(Z, -this.roll * w));
     // whole body: walking direction, then lean about the feet
     qc.setFromAxisAngle(Z, this.roll)
       .multiply(qb.setFromAxisAngle(X, this.pitch * (1 - this.step)))

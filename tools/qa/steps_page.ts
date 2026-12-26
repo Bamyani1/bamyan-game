@@ -6,6 +6,7 @@ import { shadePass } from '../../src/core/shade';
 import type { Game } from '../../src/core/types';
 import { Rig, character, dyed } from '../../src/actors/rig';
 import { Steps, ease, steps, turn } from '../../src/actors/steps';
+import { Sets } from '../../src/actors/sets';
 import { Board, type Cabin } from '../../src/actors/board';
 import { Hands } from '../../src/vehicles/cabin';
 import { DOORS, REAR } from '../../src/vehicles/doors';
@@ -34,12 +35,12 @@ Object.assign(window, {
     const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', fragmentShader: 'varying vec3 d; void main() { float y = normalize( d ).y; gl_FragColor = vec4( y < 0. ? vec3( .52, .40, .28 ) : mix( vec3( .62, .66, .68 ), vec3( .20, .32, .50 ), sqrt( y ) ), 1. ); }' })));
     scene.environment = new THREE.PMREMGenerator(r).fromScene(s, 0, 0.1, 100).texture; sun.color.setRGB(1, 0.95, 0.85); sun.intensity = 7.2; sun.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(9); hemi.intensity = 1; hemi.color.setRGB(1.1, 0.86, 0.62); hemi.groundColor.setRGB(1.6, 1.25, 0.9); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 0.93;
   },
-  /** a model, a friend, or model#look as the street wears it */ async __load(model: string) { const who = CAST[model as Who]?.is ?? (/#/.test(model) ? variant(model.split('#')[0], +model.split('#')[1]) : undefined), [{ def, lib }, s] = await Promise.all([character(g, who?.m ?? model), steps(g)]); if (!s) throw new Error('no steps'); rig?.dispose(); rig = new Rig(def, lib); if (who) { apparel(rig, model, who); if (who.build) rig.root.scale.set(who.build[1], who.build[0], who.build[1]); } else rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); scene.add(rig.root); T = new Steps(s); (window as any).rig = rig; (window as any).T = T; return s.parts; },
+  /** a model, a friend, or model#look as the street wears it */ async __load(model: string) { const who = CAST[model as Who]?.is ?? (/#/.test(model) ? variant(model.split('#')[0], +model.split('#')[1]) : undefined), [{ def, lib }, s] = await Promise.all([character(g, who?.m ?? model), steps(g)]); if (!s) throw new Error('no steps'); rig?.dispose(); rig = new Rig(def, lib); if (who) { apparel(rig, model, who); if (who.build) rig.root.scale.set(who.build[1], who.build[0], who.build[1]); } else rig.setMaterial((m) => dyed(m, 'hero', { age: 0.15, stubble: 0.35, dust: 0.5 })); scene.add(rig.root); T = new Sets(s); (window as any).rig = rig; (window as any).T = T; return s.parts; },
   /** A moment of the store as it is. */
   __raw(at: number, mirror: boolean) { rig.steps = T; rig.heading = 0; rig.loose = true; rig.foresee = null; T.update = () => {}; T.at = at; T.mirror = mirror; const S = T as any; S.o.fill(0); S.raw(at, mirror, S.pose); const h = S.hips(at, mirror, [0, 0, 0]); T.hx = h[0]; T.hy = h[1]; T.hz = h[2]; T.ox = T.oz = T.turn = 0; rig.root.position.set(0, 0, 0); rig.root.rotation.y = 0; rig.update(1 / 60); rig.root.updateMatrixWorld(true); },
   /** Plays keys at 60 steps a second; gives back the numbers of each step, and pictures at the times asked for. */
   __play(keys: Key[], secs: number, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number; turn?: boolean }) {
-    Object.assign(P, { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }); T = new Steps(T.s); rig.squat = 0; T.duck(!!keys[0].low); rig.steps = T; (window as any).T = T; rig.heading = 0; rig.loose = false; rig.root.position.set(0, 0, 0); const dt = 1 / 60, log: number[][] = [], pics: string[] = []; let want = { x: 0, z: 0, yaw: 0 };
+    Object.assign(P, { x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, yaw: 0, w: 0 }); T = new Sets(T.s); rig.squat = 0; T.duck(!!keys[0].low); rig.steps = T; (window as any).T = T; rig.heading = 0; rig.loose = false; rig.root.position.set(0, 0, 0); const dt = 1 / 60, log: number[][] = [], pics: string[] = []; let want = { x: 0, z: 0, yaw: 0 };
     rig.foresee = (A) => { Steps.times.forEach((t, i) => { ease(P.vx, P.ax, want.x, HV, t, o); A[i * 3] = P.x + o[0]; ease(P.vz, P.az, want.z, HV, t, o); A[i * 3 + 1] = P.z + o[0]; turn(P.yaw, P.w, want.yaw, HY, t, q); A[i * 3 + 2] = q[0]; }); };
     for (let n = 0; n < secs * 60; n++) {
       const t = n * dt; let k = keys[0]; for (const e of keys) if (e.t <= t) k = e; want = { x: Math.sin(k.dir) * k.v, z: Math.cos(k.dir) * k.v, yaw: k.look ?? (k.v > 0.1 ? k.dir : want.yaw) };
@@ -69,7 +70,7 @@ Object.assign(window, {
   },
   /** A man is taken from behind. */
   async __hold(model: string, shots: number[], view: { w: number; h: number; from: number; dist: number; up: number }) {
-    const { def, lib } = await character(g, model), he = new Rig(def, lib); scene.add(he.root); he.root.position.set(0, 0, 0); rig.root.position.set(0.15, 0, -0.85); rig.root.rotation.y = 0.15; rig.steps = T = new Steps(T.s); rig.heading = 0.15; he.heading = 0; const dt = 1 / 60, pics: string[] = []; for (let n = 0; n < 40; n++) { he.update(dt); rig.update(dt); }
+    const { def, lib } = await character(g, model), he = new Rig(def, lib); scene.add(he.root); he.root.position.set(0, 0, 0); rig.root.position.set(0.15, 0, -0.85); rig.root.rotation.y = 0.15; rig.steps = T = new Sets(T.s); rig.heading = 0.15; he.heading = 0; const dt = 1 / 60, pics: string[] = []; for (let n = 0; n < 40; n++) { he.update(dt); rig.update(dt); }
     const H = new Hold({ root: rig.root, rig }, { root: he.root, rig: he }); for (let n = 0; !H.done; n++) { H.guard(dt); he.update(dt); he.root.updateMatrixWorld(true); H.man(dt); rig.update(dt); rig.root.updateMatrixWorld(true); if (shots.some((s) => s >= n * dt && s < (n + 1) * dt - 1e-9)) pics.push(shoot(0, -0.45, view.from, view.dist, view.up, view.w, view.h, 0.8)); } H.end(); scene.remove(he.root); he.dispose(); return pics;
   },
   /** A car straight from the side, so that its edges can be read: 160 dots a metre, the ground at the lower edge, z 0 in the middle. */
