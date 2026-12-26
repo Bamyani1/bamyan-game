@@ -100,7 +100,7 @@ export async function desk(m: Run): Promise<boolean> {
       await m.use(...AIM.page, at, ACT.page, NEAR, before(page, table), { name: ACT.book, hand: 'press', on: at });
       await read('page', 0.8);
       if (gone) return;
-      m.chat([AT.gun, AT.taken, AT.north].map(chat));
+      /* he has just read the rest himself on the page */ m.chat([chat(AT.north)]);
       await m.use(...AIM.tear, at, ACT.tear, NEAR, before(page, table), { name: ACT.book, hand: 'take', on: at });
       paper();
       off();
@@ -122,6 +122,10 @@ export async function desk(m: Run): Promise<boolean> {
     m.each(() => {
       if (near()) for (const h of n.lights.live) if (flat(h.pos, table.position) < 80) h.turn(road, 1);
     });
+  /* the signs of the night are for the way: here they would lie over the paper */ const signs = (n.hud as unknown as { root: HTMLElement }).root.style;
+  let done = false;
+  m.each(() => (signs.visibility = near() && !gone && !done ? 'hidden' : ''));
+  m.after(() => (signs.visibility = ''), true);
   const found = fought ? null : m.until(() => n.squad.angry && !n.busy).then(() => true);
   found?.catch(() => {});
   for (k.desk ??= 0; k.desk < steps.length; k.desk++) {
@@ -139,6 +143,7 @@ export async function desk(m: Run): Promise<boolean> {
   blink(m);
   answer(m);
   await m.wait(4.8);
+  done = true;
   n.busy = false;
   return true;
 }

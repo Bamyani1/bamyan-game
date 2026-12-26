@@ -6,9 +6,11 @@ import type { Beat, Run, Step } from '../../../run';
 import { V } from '../../noise';
 import { Night, type Keep } from '../../night';
 import { purpose } from '../../pieces/aim';
+import { build } from '../../pieces/cover';
 import { desk, rack, wirebox } from '../../props';
 import type { Line } from '../../words';
 import { AID, BOX, CLOTH, CRATE, DESK, POST, ROOF } from './place';
+import { POST as COVER } from './post.space';
 import { DO, NOTE, PURPOSE, TIP } from './words';
 type V3 = THREE.Vector3;
 /** A place on the roof of the house at `house`. */
@@ -54,6 +56,7 @@ export function begin(m: Run, all = true, free?: { x: number; z: number }) {
   }
   if (k.roof) up(m, n);
   props(m);
+  /* the walls and the dark lamps of the post stand there all night */ m.data.post = build(m, COVER);
   purpose(m, PURPOSE, { pos: V(POST.x, g.world.floorAt(POST.x, POST.z) + 2, POST.z), label: DO.post });
   m.after(() => purpose(m, null));
   return n;
