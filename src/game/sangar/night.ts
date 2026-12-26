@@ -120,12 +120,13 @@ const ROAD: Partial<Rules> = { hunt: 18, miss: 6, most: 3, react: 0.6, giveUp: f
     Partial<Rules>,
   ][] = [
     [0, { hit: 1.8, harm: 0.2, gap: 1 }],
-    [3.5, { hit: 3.6, harm: 0.55, gap: 0.5 }],
-    [6.5, { hit: 3.6, harm: 0.95, gap: 0.35 }],
+    [3, { hit: 3.6, harm: 0.55, gap: 0.5 }],
+    [5.5, { hit: 3.6, harm: 0.95, gap: 0.35 }],
   ],
+  /** s after a light has found him in which he can still creep out of it before they all come */ GRACE = 9,
   /** metres within which everybody hears an alarm */ HEARD = 85,
   /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
-/** A guard this near when the fight begins is in it at once, as in fight.ts. */
+/** A guard this near goes to look at what a light has found, and is in the fight at the post from its first moment, as in fight.ts. */
 const NEAR = 45;
 /** Over the arches before the checkpoint, on the very edge of the roof: from the street behind the car, from the sandbags and from the generator one sees his whole arm against the sky. */
 const EDGE = V(80, 12.42, -209.7);
@@ -382,17 +383,23 @@ export class Night {
     } else this.clock = Math.max(4, this.clock - less);
   }
   private rang = -99;
-  private found(h: Light, p: V3, twice: boolean) {
+  private since = -99;
+  private found(h: Light, p: V3, again: boolean) {
     if (this.from) return;
     const g = this.m.g;
+    if (!again) this.since = g.time;
+    /* one sweep that stays on him is not yet the second time */ const twice = again && g.time - this.since > GRACE;
     this.how = 'light';
     this.howT = g.time;
     this.squad.saw(p);
     if (this.fight) return;
     /* they know anyway */ g.audio.play('ui_fail', { vol: 0.35 });
-    /* the first time two go and look, the second time they all know */ if (twice) this.squad.raise(p, null, HEARD);
-    else this.squad.rouse(p, HEARD);
-    const n = Math.min(2, this.squad.alive.filter((q) => flat(q.pos, p) < HEARD).length);
+    /* the first time those who are near go and look, the second time they all know */ if (twice) this.squad.raise(p, null, HEARD);
+    else {
+      this.squad.rouse(p, NEAR);
+      h.ear = 0;
+    }
+    const n = Math.min(2, this.squad.alive.filter((q) => flat(q.pos, p) < NEAR).length);
     if (twice) {
       if (g.time - this.rang < 20) return;
       this.rang = g.time;
@@ -445,7 +452,7 @@ export class Night {
       return;
     }
     /* for one who runs on past them it goes fast; for one who turns back or ducks there is time to get away */ const on =
-      this.m.g.player.velocity.x > 3 ? 1 : 0.4;
+      this.m.g.player.velocity.x > 2 ? 1 : 0.45;
     h.t = this.squad.angry && this.squad.alive.some((q) => q.sees) ? Math.min(9, h.t + dt * on) : Math.max(0, h.t - dt * 3);
     const i = HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0);
     if (i === h.i) return;
