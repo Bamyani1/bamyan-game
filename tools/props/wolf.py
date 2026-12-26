@@ -1,13 +1,14 @@
 """Gorgak the wolf: python3 tools/props/wolf.py <wolf.glb> <public/assets/animals>
 Body: "Fully Rigged IK/FK Wolf" by stephenmmichie, CC BY 4.0 (docs/credits/v3_animals.json). It comes without any colour or fur.
 This gives it our joints and size, paints the coat into one picture, grows the fur as thin strips of hair, and writes wolf.bin with its pictures.
+python3 tools/props/wolf.py --again <public/assets/animals> grows only the hair anew, from the skin in wolf.bin; the model and bpy are not needed.
 Needs `pip install bpy numpy pillow scipy`. All lengths here are the units of the source model, S makes them metres."""
 import sys, json, struct, math
-import numpy as np, bpy
+import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt, gaussian_filter
-SRC, OUT = sys.argv[1:3]; S = 0.0039; UP, FWD = 2.4, 15.0; rng = np.random.default_rng(7)
+AGAIN = sys.argv[1] == '--again'; SRC, OUT = sys.argv[1:3]; S = 0.0039; UP, FWD = 2.4, 15.0; rng = np.random.default_rng(7)
 
 # ---- joints: name, parent, place (x left, y up, z to the nose)
 J = [('hips', -1, (0, 178, -62)), ('spine1', 0, (0, 183, -34)), ('spine2', 1, (0, 184, 2)), ('chest', 2, (0, 182, 46)), ('neck1', 3, (0, 180, 92)), ('neck2', 4, (0, 198, 112)), ('head', 5, (0, 218, 130)),
@@ -36,7 +37,9 @@ def noise(p, seed=0):
     return r
 
 # ---- the source: corners with place, picture place and joints
-bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=SRC)
+if not AGAIN:
+    import bpy
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=SRC)
 def part(name, fine=0, keep=1.0):
     o = bpy.data.objects[name]; o = o.copy(); o.data = o.data.copy(); bpy.context.scene.collection.objects.link(o); o.parent = None; o.modifiers.clear(); o.animation_data_clear(); bpy.context.view_layer.objects.active = o; o.select_set(True)
     m = o.modifiers.new('w', 'WELD'); m.merge_threshold = 0.004; bpy.ops.object.modifier_apply(modifier='w')
@@ -102,7 +105,8 @@ def length(p, n):
     cheek = sm(17, 26, x) * (1 - sm(222, 236, y)); f = 1.9 + 4.5 * sm(160, 134, z) + 9 * cheek * sm(160, 142, z) + 6 * sm(140, 128, z); f = f * (1 - 0.6 * np.exp(-((y - 231) / 5) ** 2) * sm(8, 14, x)); ear = ears(p); f = f * (1 - ear) + ear * (2.4 + 2.5 * sm(0.2, 0.6, n[..., 2])) * (1 - 0.5 * sm(242, 256, y)); l = l * (1 - 0.62 * sm(100, 124, z) * sm(212, 236, y)); return l * (1 - head) + f * head
 
 # ---- skin
-FV, FW, FT, FU = part('Object_19', 1); BV, BW, BT, BU = part('Object_20'); PV = {}
+if not AGAIN:
+    FV, FW, FT, FU = part('Object_19', 1); BV, BW, BT, BU = part('Object_20'); PV = {}
 def nose(p): x = np.abs(p[..., 0]); return sm(0, 1.6, p[..., 2] - 176.6 - np.maximum(0, 199 - p[..., 1]) * 0.9 + np.maximum(0, x - 4.5) * -1.2 + 0.5 * (noise(p * 0.8, 9) - 0.5))
 def islands(T, U):
     """Numbers the pieces of the picture sheet."""
@@ -124,17 +128,25 @@ def smooth(V, T, n):
     I = np.concatenate([np.full(len(s), i) for i, s in enumerate(A)]); K = np.concatenate([np.array(list(s), int) for s in A if s]); m = np.bincount(I, minlength=len(V))[:, None]; Q = V.copy()
     for _ in range(n): q = np.zeros_like(Q); np.add.at(q, I, Q[K]); Q = q / np.maximum(1, m)
     return Q
-FW, BW = weigh(FV, FW), weigh(BV, BW); FN, BN = normals(FV, FT), normals(BV, BT); t = cKDTree(BV); d, i = t.query(FV); m = d < 0.35; a = unit(FN[m] + BN[i[m]]); FN[m] = a; BN[i[m]] = a; FW[m] = BW[i[m]]
-def rim(T): e, n = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0, return_counts=True); return e[n == 1]
-E = rim(BT); a, d = BV[E[:, 0]], BV[E[:, 1]] - BV[E[:, 0]]
-for i in np.unique(rim(FT)):  # the finer edge of the face is laid on the edge of the neck, or the sky shows through behind the ears
-    t = np.clip(((FV[i] - a) * d).sum(1) / np.maximum(1e-9, (d * d).sum(1)), 0, 1); r = np.linalg.norm(a + t[:, None] * d - FV[i], axis=1); k = r.argmin(); q = t[k]
-    if r[k] < 3: FV[i] = a[k] + q * d[k]; FN[i] = unit(BN[E[k, 0]] * (1 - q) + BN[E[k, 1]] * q); FW[i] = BW[E[k, 0]] * (1 - q) + BW[E[k, 1]] * q
-def area(a, b): return np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
-e, g = BV[BT[:, 1:]] - BV[BT[:, :1]], BU[:, 1:] - BU[:, :1]; k = area(g[:, 0], g[:, 1]) / np.maximum(1e-9, np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)); bad = np.where((k < 0.12 * np.median(k)) & (np.linalg.norm(e, axis=2).max(1) > 6))[0]; print('without a place in the picture', len(bad), BV[BT[bad]].mean(1).round().tolist())
-for t in bad:  # a few corners of the source share one point of the picture: they take the places their neighbours use
-    c = [[BU[q, m] for q, m in zip(*np.where(BT == v)) if q not in bad] for v in BT[t]]
-    if all(c): BU[t] = min(((a, b, d) for a in c[0] for b in c[1] for d in c[2]), key=lambda z: np.ptp(np.array(z), 0).sum())
+if not AGAIN:
+    FW, BW = weigh(FV, FW), weigh(BV, BW); FN, BN = normals(FV, FT), normals(BV, BT); t = cKDTree(BV); d, i = t.query(FV); m = d < 0.35; a = unit(FN[m] + BN[i[m]]); FN[m] = a; BN[i[m]] = a; FW[m] = BW[i[m]]
+    def rim(T): e, n = np.unique(np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0, return_counts=True); return e[n == 1]
+    E = rim(BT); a, d = BV[E[:, 0]], BV[E[:, 1]] - BV[E[:, 0]]
+    for i in np.unique(rim(FT)):  # the finer edge of the face is laid on the edge of the neck, or the sky shows through behind the ears
+        t = np.clip(((FV[i] - a) * d).sum(1) / np.maximum(1e-9, (d * d).sum(1)), 0, 1); r = np.linalg.norm(a + t[:, None] * d - FV[i], axis=1); k = r.argmin(); q = t[k]
+        if r[k] < 3: FV[i] = a[k] + q * d[k]; FN[i] = unit(BN[E[k, 0]] * (1 - q) + BN[E[k, 1]] * q); FW[i] = BW[E[k, 0]] * (1 - q) + BW[E[k, 1]] * q
+    def area(a, b): return np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+    e, g = BV[BT[:, 1:]] - BV[BT[:, :1]], BU[:, 1:] - BU[:, :1]; k = area(g[:, 0], g[:, 1]) / np.maximum(1e-9, np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)); bad = np.where((k < 0.12 * np.median(k)) & (np.linalg.norm(e, axis=2).max(1) > 6))[0]; print('without a place in the picture', len(bad), BV[BT[bad]].mean(1).round().tolist())
+    for t in bad:  # a few corners of the source share one point of the picture: they take the places their neighbours use
+        c = [[BU[q, m] for q, m in zip(*np.where(BT == v)) if q not in bad] for v in BT[t]]
+        if all(c): BU[t] = min(((a, b, d) for a in c[0] for b in c[1] for d in c[2]), key=lambda z: np.ptp(np.array(z), 0).sum())
+else:
+    # skin and joints as they lie in wolf.bin; only the hair is grown again
+    BIN = open(f'{OUT}/wolf.bin', 'rb').read(); n = struct.unpack('<I', BIN[:4])[0]; OLD = json.loads(BIN[4:4 + n]); PARTS = {k: {a: np.frombuffer(BIN, t, c, 4 + n + o) for a, (o, c, t) in q.items()} for k, q in OLD['parts'].items()}
+    a = PARTS['skin']; V = a['position'].reshape(-1, 3) / S - np.array([0, UP, FWD]); N = unit(a['normal'].reshape(-1, 4)[:, :3] / 32767.0); U = a['uv'].reshape(-1, 2).astype(float); T = a['index'].reshape(-1, 3).astype(int); Wt = np.zeros((len(V), len(J)))
+    for k in range(4): np.add.at(Wt, (np.arange(len(V)), a['skinIndex'].reshape(-1, 4)[:, k]), a['skinWeight'].reshape(-1, 4)[:, k] / 255.0)
+    ends = np.where(np.maximum.accumulate(T.max(1))[:-1] < np.minimum.accumulate(T.min(1)[::-1])[::-1][1:])[0] + 1; nb, nf = ends[:2]; print('triangles: body', nb, 'face', nf - nb, 'mouth and eyes', len(T) - nf)  # the parts lie one after the other and share no corner
+    BV = FV = V; BN = FN = N; BW = FW = Wt; BT, FT = T[:nb], T[nb:nf]; FU = (U[FT] - np.array([0.5, 0])) * np.array([2, 1])
 fi = islands(FT, FU); inside = np.zeros(len(FT), bool)
 for r in np.unique(fi):
     q = fi == r; c = FV[FT[q]].reshape(-1, 3); inside[q] = c[:, 1].max() < 210 and FU[q][..., 0].max() < 0.36
@@ -162,23 +174,25 @@ def fur_skin(V, N, T, U, kind, sel=None):
     img[y, x] = c; hgt[y, x] = h; rough[y, x] = r; got[y, x] = True
 INNER = cKDTree(FV[FT[inside]].reshape(-1, 3))
 def lips(p): d, _ = INNER.query(p); return (1 - sm(0.4, 1.0, d + 0.5 * (noise(p * 0.9, 8) - 0.5)))
-g = BU[:, 1:] - BU[:, :1]; k = area(g[:, 0], g[:, 1]) / np.maximum(1e-9, np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)); fur_skin(BV, BN, BT, BU, 'body', k < 4 * np.median(k))  # a few tiny corners behind the ears are spread over the shoulder's place
-fur_skin(FV, FN, FT, FU, 'face', ~inside)
-x, y, p = raster(sheet(FU[inside], 'face'), FV[FT[inside]]); img[y, x] = mix(srgb(0x6d3a3a), srgb(0x3a2224), noise(p * 0.5, 6)); hgt[y, x] = noise(p * 1.2, 7); rough[y, x] = 0.38; got[y, x] = True
-MOUTH = []
-for name, kind in (('Object_11', 'upper'), ('Object_7', 'lower'), ('Object_17', 'tongue')):
-    V, Wt, T, U = part(name); N = normals(V, T); Wt = weigh(V, Wt); MOUTH.append((V, Wt, T, U, N, kind)); q = smooth(V, T, 10); out = ((V - q) * N).sum(1); tooth = sm(0.9, 1.7, np.linalg.norm(V - q, axis=1)) * (kind != 'tongue'); x, y, p, k = raster(sheet(U, kind), V[T], tooth[T][..., None]); k = sm(0.3, 0.6, k[:, 0]); gum = mix(srgb(0x8c4a48), srgb(0x3f2526), sm(0.45, 0.7, noise(p * 0.35, 4))) if kind != 'tongue' else mix(srgb(0xb0605f), srgb(0x9c4f52), noise(p * 1.4, 4)); c = mix(gum, mix(srgb(0xe2d6bc), srgb(0xb79f78), noise(p * 0.4, 14) * 0.5), k); img[y, x] = c; hgt[y, x] = 0.5 + 0.25 * (noise(p * 2.2, 15) - 0.5) * (1 - k); rough[y, x] = 0.34 - 0.08 * k; got[y, x] = True
-EV, EW, ET, EU = [], [], [], []; n0 = 0
-for name in ('Object_13', 'Object_15'):
-    V, Wt, T, U = part(name); sgn = np.sign(V[:, 0].mean()); c = V.mean(0); u = np.stack([(V[:, 0] - c[0]) / 5.6 + 0.5, (V[:, 1] - c[1]) / 5.6 + 0.5], -1); EV.append(V); w = np.zeros_like(Wt); w[:, ID['head']] = 1; EW.append(w); ET.append(T + n0); EU.append(u[T]); n0 += len(V)
-EV, EW, ET, EU = map(np.concatenate, (EV, EW, ET, EU)); EN = unit(np.array([0, 0, 1.0]) + 0.16 * (EV - np.where(EV[:, :1] > 0, 1, -1) * np.array([10.2, 0, 0]) - np.array([0, 218.3, 154])) * np.array([1, 1, 0]) + np.sign(EV[:, :1]) * np.array([0.35, 0, 0]))
-yy, xx = np.mgrid[0:H, 0:W]; uu, vv = (((xx + 0.5) / W - 0.5) * 2 - 0.74) / 0.2, ((yy + 0.5) / H - 0.08) / 0.2; q = (np.abs(uu - 0.5) < 0.6) & (np.abs(vv - 0.5) < 0.6); r = np.hypot(uu - 0.5, vv - 0.5) * 5.6; a = np.arctan2(vv - 0.5, uu - 0.5)
-ray = noise(np.stack([a * 9, r * 0.8, 0 * r], -1), 41); iris = mix(mix(srgb(0xb98834), srgb(0x7a4e1c), ray), srgb(0x3b2310), sm(1.7, 2.15, r)); iris = mix(iris, srgb(0xd9b45e), 0.45 * np.exp(-((r - 1.0) / 0.3) ** 2)); eye = mix(iris, srgb(0x050404), 1 - sm(0.62, 0.78, r)); eye = mix(eye, srgb(0x2a1a14), sm(2.05, 2.3, r)); img[q] = eye[q]; hgt[q] = 0.5; rough[q] = 0.08; got |= q
-# colours run on past the edges of the pieces, so that no seam shows when the picture is seen small
-i = distance_transform_edt(~got, return_distances=False, return_indices=True); img, hgt, rough = img[i[0], i[1]], hgt[i[0], i[1]], rough[i[0], i[1]]
-gy, gx = np.gradient(gaussian_filter(hgt, 0.6)); nm = unit(np.stack([-gx * 1.5, gy * 1.5, np.ones_like(gx)], -1))
+if not AGAIN:
+    g = BU[:, 1:] - BU[:, :1]; k = area(g[:, 0], g[:, 1]) / np.maximum(1e-9, np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1)); fur_skin(BV, BN, BT, BU, 'body', k < 4 * np.median(k))  # a few tiny corners behind the ears are spread over the shoulder's place
+    fur_skin(FV, FN, FT, FU, 'face', ~inside)
+    x, y, p = raster(sheet(FU[inside], 'face'), FV[FT[inside]]); img[y, x] = mix(srgb(0x6d3a3a), srgb(0x3a2224), noise(p * 0.5, 6)); hgt[y, x] = noise(p * 1.2, 7); rough[y, x] = 0.38; got[y, x] = True
+    MOUTH = []
+    for name, kind in (('Object_11', 'upper'), ('Object_7', 'lower'), ('Object_17', 'tongue')):
+        V, Wt, T, U = part(name); N = normals(V, T); Wt = weigh(V, Wt); MOUTH.append((V, Wt, T, U, N, kind)); q = smooth(V, T, 10); out = ((V - q) * N).sum(1); tooth = sm(0.9, 1.7, np.linalg.norm(V - q, axis=1)) * (kind != 'tongue'); x, y, p, k = raster(sheet(U, kind), V[T], tooth[T][..., None]); k = sm(0.3, 0.6, k[:, 0]); gum = mix(srgb(0x8c4a48), srgb(0x3f2526), sm(0.45, 0.7, noise(p * 0.35, 4))) if kind != 'tongue' else mix(srgb(0xb0605f), srgb(0x9c4f52), noise(p * 1.4, 4)); c = mix(gum, mix(srgb(0xe2d6bc), srgb(0xb79f78), noise(p * 0.4, 14) * 0.5), k); img[y, x] = c; hgt[y, x] = 0.5 + 0.25 * (noise(p * 2.2, 15) - 0.5) * (1 - k); rough[y, x] = 0.34 - 0.08 * k; got[y, x] = True
+    EV, EW, ET, EU = [], [], [], []; n0 = 0
+    for name in ('Object_13', 'Object_15'):
+        V, Wt, T, U = part(name); sgn = np.sign(V[:, 0].mean()); c = V.mean(0); u = np.stack([(V[:, 0] - c[0]) / 5.6 + 0.5, (V[:, 1] - c[1]) / 5.6 + 0.5], -1); EV.append(V); w = np.zeros_like(Wt); w[:, ID['head']] = 1; EW.append(w); ET.append(T + n0); EU.append(u[T]); n0 += len(V)
+    EV, EW, ET, EU = map(np.concatenate, (EV, EW, ET, EU)); EN = unit(np.array([0, 0, 1.0]) + 0.16 * (EV - np.where(EV[:, :1] > 0, 1, -1) * np.array([10.2, 0, 0]) - np.array([0, 218.3, 154])) * np.array([1, 1, 0]) + np.sign(EV[:, :1]) * np.array([0.35, 0, 0]))
+    yy, xx = np.mgrid[0:H, 0:W]; uu, vv = (((xx + 0.5) / W - 0.5) * 2 - 0.74) / 0.2, ((yy + 0.5) / H - 0.08) / 0.2; q = (np.abs(uu - 0.5) < 0.6) & (np.abs(vv - 0.5) < 0.6); r = np.hypot(uu - 0.5, vv - 0.5) * 5.6; a = np.arctan2(vv - 0.5, uu - 0.5)
+    ray = noise(np.stack([a * 9, r * 0.8, 0 * r], -1), 41); iris = mix(mix(srgb(0xb98834), srgb(0x7a4e1c), ray), srgb(0x3b2310), sm(1.7, 2.15, r)); iris = mix(iris, srgb(0xd9b45e), 0.45 * np.exp(-((r - 1.0) / 0.3) ** 2)); eye = mix(iris, srgb(0x050404), 1 - sm(0.62, 0.78, r)); eye = mix(eye, srgb(0x2a1a14), sm(2.05, 2.3, r)); img[q] = eye[q]; hgt[q] = 0.5; rough[q] = 0.08; got |= q
+    # colours run on past the edges of the pieces, so that no seam shows when the picture is seen small
+    i = distance_transform_edt(~got, return_distances=False, return_indices=True); img, hgt, rough = img[i[0], i[1]], hgt[i[0], i[1]], rough[i[0], i[1]]
+    gy, gx = np.gradient(gaussian_filter(hgt, 0.6)); nm = unit(np.stack([-gx * 1.5, gy * 1.5, np.ones_like(gx)], -1))
 to8 = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8)
-Image.fromarray(to8(img)).save(f'{OUT}/wolf_a.webp', quality=90, method=6); Image.fromarray(to8(nm * 0.5 + 0.5)).save(f'{OUT}/wolf_n.webp', quality=88, method=6); Image.fromarray(to8(np.stack([np.zeros_like(rough), rough, np.zeros_like(rough)], -1))[::2, ::2]).save(f'{OUT}/wolf_r.webp', quality=80)
+if not AGAIN:
+    Image.fromarray(to8(img)).save(f'{OUT}/wolf_a.webp', quality=90, method=6); Image.fromarray(to8(nm * 0.5 + 0.5)).save(f'{OUT}/wolf_n.webp', quality=88, method=6); Image.fromarray(to8(np.stack([np.zeros_like(rough), rough, np.zeros_like(rough)], -1))[::2, ::2]).save(f'{OUT}/wolf_r.webp', quality=80)
 
 # ---- hair: a picture with eight locks, root at the bottom, and strips that carry them
 def locks(N=8, w=128, h=256):
@@ -190,7 +204,7 @@ def locks(N=8, w=128, h=256):
             for dx in range(-5, 6):
                 X = np.round(x).astype(int) + dx; e = np.clip(r - np.abs(X - x) + 0.5, 0, 1) * sm(-0.02, 0.36, yy / h) * (1 - 0.45 * t) * (t < 1) * (yy >= start) * (X >= 2) * (X < w - 2); X = np.clip(X, 0, w - 1) + k * w; m = e > a[yy, X] * 1.0; l[yy[m], X[m]] = shade[m]; a[yy, X] = np.maximum(a[yy, X], e)
     l = np.where(a > 0, l, 0); i = distance_transform_edt(a <= 0, return_distances=False, return_indices=True); l = l[i[0], i[1]]; return np.dstack([to8(l)] * 3 + [to8(a)])[::-1]
-Image.fromarray(locks()).save(f'{OUT}/wolf_f.webp', lossless=True)
+if not AGAIN: Image.fromarray(locks()).save(f'{OUT}/wolf_f.webp', lossless=True)
 lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
 def grow(count, wide, seed, fine=True):
     """Strips of hair over the skin, thickest where the hair is long. Each keeps the joints of its root."""
@@ -222,9 +236,13 @@ def flat(items):
     for V, N, Wt, T, uv in items:
         k = np.concatenate([T.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 16384)], 1).astype(np.int64); _, f, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); v = T.reshape(-1)[f]; Ps.append(V[v]); Ns.append(N[v]); Us.append(uv.reshape(-1, 2)[f]); Ws.append(Wt[v]); Ts.append(inv.reshape(-1, 3) + o); o += len(f)
     return [np.concatenate(q) for q in (Ps, Ns, Us, Ws, Ts)]
-MO = [(V, N, Wt, T, sheet(U, k)) for V, Wt, T, U, N, k in MOUTH]; EY = (EV, EN, EW, ET, sheet(EU, 'eye'))
-write('skin', *flat([(BV, BN, BW, BT, sheet(BU, 'body')), (FV, FN, FW, FT, sheet(FU, 'face')), *MO, EY]))
+if AGAIN:
+    for k, q in OLD['parts'].items(): head['parts'][k] = {a: put(PARTS[k][a]) for a in q}
+else:
+    MO = [(V, N, Wt, T, sheet(U, k)) for V, Wt, T, U, N, k in MOUTH]; EY = (EV, EN, EW, ET, sheet(EU, 'eye'))
+    write('skin', *flat([(BV, BN, BW, BT, sheet(BU, 'body')), (FV, FN, FW, FT, sheet(FU, 'face')), *MO, EY]))
 strips('fur', *grow(int(sys.argv[3]) if len(sys.argv) > 3 else 13000, 1.0, 1))
 strips('fur_far', *grow(2200, 2.1, 2, False))
-low = [(lambda V, Wt, T, U: (lambda n: (V - n * mix(np.clip(0.22 * length(V, n) - 1.6, -1.2, 3)[:, None], np.full((len(V), 1), 0.0 if k == 'body' else -1.0), sm(96, 104, V[:, 2]) if k == 'body' else np.ones(len(V))) + 1.0 * (k == 'body') * n * sm(110, 118, V[:, 2])[:, None], n, weigh(V, Wt), T, sheet(U, k)))(normals(V, T)))(*part(o, 0, r)) for o, k, r in (('Object_20', 'body', 0.3), ('Object_19', 'face', 0.3))]; write('shade', *flat(low))
+if not AGAIN:
+    low = [(lambda V, Wt, T, U: (lambda n: (V - n * mix(np.clip(0.22 * length(V, n) - 1.6, -1.2, 3)[:, None], np.full((len(V), 1), 0.0 if k == 'body' else -1.0), sm(96, 104, V[:, 2]) if k == 'body' else np.ones(len(V))) + 1.0 * (k == 'body') * n * sm(110, 118, V[:, 2])[:, None], n, weigh(V, Wt), T, sheet(U, k)))(normals(V, T)))(*part(o, 0, r)) for o, k, r in (('Object_20', 'body', 0.3), ('Object_19', 'face', 0.3))]; write('shade', *flat(low))
 h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(f'{OUT}/wolf.bin', 'wb').write(struct.pack('<I', len(h)) + h + bytes(blob)); print('wolf.bin', (len(blob) + len(h)) // 1024, 'KB')
