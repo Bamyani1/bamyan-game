@@ -71,8 +71,9 @@ const HARD = {
     one: 0.3,
     /** the one at the corner turns his back for so long, then looks into the lane */ back: 8,
     /** seconds until one misses the other */ miss: 5,
+    /** bandages he has at least in a new try */ cloth: 1,
   },
-  EASY = { second: 3.5, pair: 5, two: 0.5, one: 0.35, back: 10, miss: 0 },
+  EASY = { second: 3.5, pair: 5, two: 0.5, one: 0.35, back: 10, miss: 0, cloth: 2 },
   LOOKS = { yaw: -2.6, wait: 3 },
   hard = (m: Run) => (m.tries > 1 ? EASY : HARD);
 /** Seconds between two times that one of them is sent at him. */
@@ -263,6 +264,7 @@ export const gate: Step = {
     (await begin(m)).dog.place(LANE.x - 1.5, LANE.z - 1);
     ready(m);
     arm(m);
+    night(m).mend.least(hard(m).cloth);
   },
   enter: async (m) => {
     const n = await begin(m);
