@@ -223,7 +223,9 @@ export class Mind {
   }
   /** He is back, maybe somewhere else: no old place, no old foe in his eyes. */
   fresh() {
+    /* after his kick he goes on, he does not kneel down before him */ const fists = this.role === 'press' && this.s.fire === 'hold';
     this.calm();
+    if (fists && this.squad.phase !== 'calm') this.role = 'press';
     this.spot = this.hurt = this.heard = this.foe = null;
     this.late.length = this.bad.length = this.stuck = 0;
     this.noCover = 0;
@@ -231,6 +233,7 @@ export class Mind {
   }
   /** Not in a fight yet: who is that over there? */
   private notice(now: number) {
+    if (this.wakeT >= 0) return;
     for (const t of this.senses.traces.values()) {
       if (t.sure >= 1) {
         if (this.quietT < 0) {
@@ -580,8 +583,9 @@ export class Mind {
       far = flat(s.position, k.at) + (bare ? 25 : 6);
     let room = bare ? 1.3 : 9;
     this.say(bare ? 'seen' : 'cover_me', 0, bare ? k.at.clone() : undefined);
-    yield* this.wait(FIRST, () => !on());
+    if (flat(s.position, k.at) > 3) yield* this.wait(FIRST, () => !on());
     this.spot = null;
+    s.low(false);
     while (on()) {
       if (all()) {
         s.low(false);
@@ -597,11 +601,13 @@ export class Mind {
         } else yield;
         continue;
       }
-      const r = yield* this.answer(w.ground.way(s.position, k.at));
+      /* the last steps straight at him: the map knows no place close beside a wall or a cart */ const p = s.position,
+        short = bare && flat(p, k.at) < 4 && !w.ground.wall(p.x, p.y + 0.5, p.z, k.at.x, k.at.y + 0.5, k.at.z),
+        r = short ? { way: [{ x: k.at.x, z: k.at.z }] } : yield* this.answer(w.ground.way(p, k.at));
       if (!r?.way.length) {
         s.low(false);
         s.look(k.at);
-        if (yield* this.wait(1.5, all)) continue;
+        if ((yield* this.wait(1.5, all)) || bare) continue;
         break;
       }
       this.doing = 'close';

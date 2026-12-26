@@ -4,18 +4,12 @@ import { digits, readTime, titleTime, type Fact, type Pair } from '../core/read'
 import { spot, vec, type At, type Spot } from './kit';
 import type { TaleInfo } from './sangar/info';
 import { Guide, type Help, type Lesson } from './guide';
+import { reach, type How, type Reach } from '../actors/grasp';
+import type { Hero } from '../actors/player';
+import { mood, type Mood } from '../actors/moods';
 import { combat } from '../combat';
 import { minds } from '../combat/mind';
 import type { Soldier } from '../combat/types';
-/** What a face can say. */
-export type Mood =
-  'calm' | 'recognise' | 'ashamed' | 'moved' | 'ask' | 'grief' | 'closed' | 'cold_anger' | 'shout' | 'finally' | 'long_smile' | 'complain' | 'afraid' | 'pain';
-type Face = Npc | Game['player'];
-/* found by itself as soon as the file is there; until then faces stay as they are */ const MOODS = Object.values(
-  import.meta.glob<{ mood?: (who: Face, what: Mood, power?: number, secs?: number) => void }>('../actors/moods.ts', { eager: true }),
-)[0];
-/** What his hand does first when he uses something. */
-export type Hand = 'take' | 'press' | 'turn' | 'lift' | 'give';
 /** Thrown into a step when its mission fails, restarts or is replaced. */
 export class Stop extends Error {}
 /** enter runs first; then update runs each frame until it returns true; exit always runs. A step with `back` is a checkpoint: `back` puts the world in order when play resumes there. */
@@ -45,6 +39,7 @@ export interface Mission extends Partial<TaleInfo> {
   /** who gives the money, and what for */ paid?: Pair;
   steps: Step[];
 }
+type Face = Npc | Game['player'];
 /** Who speaks, the English line, the Dari line where there is one. */
 export type Said = [who: string, en: string, fa?: string];
 export interface Beat {
@@ -56,7 +51,11 @@ export interface Beat {
   do?: () => void;
   /** he keeps his controls and the signs on the screen; `cam` does not count */ live?: boolean;
   /** for so many seconds nobody speaks and the camera stays as it is */ quiet?: number;
-  mood?: [who: Face | (() => Face | null | undefined), what: Mood, power?: number];
+  /** what a face shows; it stays until the next mood or the end of the mission, `'calm', 0` gives back the everyday face */ mood?: [
+    who: Face | (() => Face | null | undefined),
+    what: Mood,
+    power?: number,
+  ];
 }
 /** A talk on the way, see `walk`. */
 interface Talk {
@@ -440,7 +439,7 @@ export class Run {
     label: Pair,
     r = 2.4,
     /** where the key works, if not at the marker */ at: Where = w,
-    o: Help & { name?: Pair; hand?: Hand } = {},
+    o: Help & { name?: Pair; /** his hand goes there first */ hand?: How; /** what it touches, if not the place where the key works */ on?: Reach['at'] } = {},
   ) {
     const g = this.g;
     this.goal(text, detail, o);
@@ -456,11 +455,13 @@ export class Run {
       priority: 5,
       enabled: () => !g.player.vehicle && !going,
       run: () => {
-        const reach = o.hand && (g.player as { hand?: (kind: Hand, at: V3) => Promise<unknown> | void }).hand?.(o.hand, this.at(at));
-        if (!reach) return void (hit = true);
+        if (!o.hand) return void (hit = true);
         going = true;
-        const there = () => (hit = true);
-        Promise.race([reach, this.wait(0.5)]).then(there, there);
+        /* broken off before the touch: he can press again */ void reach(g.player as unknown as Hero, {
+          how: o.hand,
+          at: o.on ?? (() => this.at(at)),
+          touch: () => (hit = true),
+        }).then(() => (going = false));
       },
     });
     const off = () => g.interact.remove(id);
@@ -565,7 +566,10 @@ export class Run {
         if (b.mood) {
           const [who, what, power] = b.mood,
             w = typeof who === 'function' ? who() : who;
-          if (w) MOODS?.mood?.(w, what, power);
+          if (w) {
+            mood(w, what, power);
+            this.after(() => mood(w, 'calm', 0));
+          }
         }
         if (this.skipAll) continue;
         if (b.quiet) {

@@ -1,0 +1,10 @@
+[
+ {
+  "what": "arms/jan.glb",
+  "title": "sniper animated",
+  "author": "DJMaesen (bumstrum)",
+  "link": "https://sketchfab.com/3d-models/eae1ba5b43ae4bc89b0647fb5d8a2d27",
+  "licence": "CC BY 4.0",
+  "changes": "only the mesh of arms and gloves is used: moved onto the skeleton of arms/demo_ak.glb, sleeve made longer with folds and a cuff, four joints added in the forearms, pictures painted anew as Jan's skin, the cloth of his shirt and brown leather (tools/characters/arms/jan.py, paint.py)"
+ }
+]

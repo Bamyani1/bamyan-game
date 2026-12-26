@@ -156,7 +156,7 @@ export class Shooter implements Cross {
         m = await gunModel(this.g, id);
       w = {
         gun,
-        held: new Held(gun, m, (s) => (!next.on || !this.play.arms || id !== 'ak') && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
+        held: new Held(gun, m, (s) => (!next.on || !this.play.owns(id)) && this.g.audio.play(s, { pos: this.P.position, vol: 0.9 }), true),
         rounds: o.rounds ?? gun.mag,
         spare: o.spare ?? gun.spare,
       };

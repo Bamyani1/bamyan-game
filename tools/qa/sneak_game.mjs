@@ -36,7 +36,7 @@ async function test(O) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  next.can = O.on;
+  next.here = O.on;
   next.version = O.on ? 'new' : 'old';
   g.npcs.setAmbient(0);
   g.vehicles.setTraffic(0);
@@ -137,7 +137,8 @@ async function test(O) {
             near = 0;
           for (let j = 0; j < 60 * 22; j++) {
             const p = k.pos;
-            /* before a walking one he waits until they would meet */ if (way !== 'view' || !walks || j > 60 * 4)
+            /* before a walking one he waits until they would meet, behind him until he has gone by */
+            if (way === 'behind' || !walks || (way === 'view' ? j > 60 * 4 : p.z > field.z - 13.5 / (O.on ? 2 : 1.25)))
               go(way === 'behind' ? { x: p.x, z: p.z - 0.6 } : at(9, across));
             await tick(noise, S);
             speed = Math.max(speed, Math.hypot(P.velocity.x, P.velocity.z));
@@ -271,6 +272,7 @@ async function test(O) {
         P.camera.yaw = 0;
         if (how) keys('KeyW');
         noise.update(1 / 60);
+        /* the thin ring: over the sights */ if (how === 'slow') noise.ring = 2.6;
         l.begin();
         noise.draw(l);
         l.end();

@@ -221,7 +221,7 @@ export class Hero implements PlayerApi {
         surface: this.wade ? 'water' : surface(this.g, this.p),
         run: this.real > 2.4,
         player: true,
-        ...(next.on && { gait: this.low > 0.5 ? 'crouch' : this.real > 5 ? 'sprint' : this.real > 2.4 ? 'run' : 'walk' }),
+        ...(next.on && { gait: this.low > 0.5 ? 'crouch' : (this.led?.v ?? this.real) > 5 ? 'sprint' : (this.led?.v ?? this.real) > 2.4 ? 'run' : 'walk' }),
       });
     };
     const h = this.g.world.anchors.get('home');
@@ -854,17 +854,22 @@ export class Hero implements PlayerApi {
   }
   /** Which way the chest looks while the feet go anywhere, for somebody who aims; null: he looks where he goes. */ aimYaw: number | null = null;
   /** he goes no faster than this, m/s */ limit = 1e9;
-  private walk(dt: number, tx: number, tz: number, yaw: number, half: number, round: number) {
-    const o = this.go;
-    if (this.tick !== o.at + 1) {
+  private walk(dt: number, tx: number, tz: number, yaw: number, half: number, round: number, braking = false) {
+    const o = this.go,
+      goes = this.tick === o.at + 1;
+    if (this.led && (!goes || !braking || !this.keeps(tx, tz))) this.unlead();
+    if (!goes) {
       o.x = this.mx;
       o.z = this.mz;
       o.ax = o.az = 0;
       o.w = this.yawV;
     }
     o.at = this.tick;
-    if (Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4) this.rig?.steps?.hurry();
+    const new_ = Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4;
+    if (new_) this.rig?.steps?.hurry();
     Object.assign(o, { tx, tz, yaw, half, round });
+    if (new_ && braking && !this.led) this.brakes(tx, tz);
+    if (this.led) return this.follow(dt);
     spring(o.x, o.ax, tx, half, dt, _o);
     o.x = _o[1];
     o.ax = _o[2];
@@ -876,6 +881,63 @@ export class Hero implements PlayerApi {
     o.w = _o[1];
     this.mx = o.x;
     this.mz = o.z;
+    this.s = Math.hypot(o.x, o.z);
+  }
+  /** A recording leads his feet and his place: he brakes until he stands, or plants a foot and runs back. Where he was going when it began. */
+  private led: { x: number; z: number; /** how fast he came: the steps he brakes with sound like it */ v: number } | null = null;
+  private keeps(tx: number, tz: number) {
+    const L = this.led!,
+      v = Math.hypot(tx, tz);
+    return (
+      !!this.rig?.steps?.leads &&
+      this.ground &&
+      this.stuck < 0.3 &&
+      (Math.hypot(L.x, L.z) > 0.1 ? v > 0.1 && (L.x * tx + L.z * tz) / (v * Math.hypot(L.x, L.z)) > 0.9 : v < 0.1)
+    );
+  }
+  private unlead() {
+    this.led = null;
+    this.rig?.steps?.free();
+  }
+  /** The keys are let go in a run, or pressed for the way back: if a recording fits and the ground ahead is free and level, it leads. */
+  private brakes(tx: number, tz: number) {
+    const T = this.rig?.steps,
+      o = this.go,
+      v = Math.hypot(o.x, o.z),
+      to = Math.hypot(tx, tz);
+    if (!T || !this.ground || v < 2.5 || this.stuck > 0.1 || (to > 0.1 && (o.x * tx + o.z * tz) / (v * to) > -0.5)) return;
+    const S = this.rig!.bs * this.rig!.root.scale.y,
+      far = Steps.way(v) * 1.25 + 0.4,
+      P = this.g.physics,
+      d = _v.set(o.x / v, 0, o.z / v),
+      x = this.p.x + d.x * far,
+      z = this.p.z + d.z * far;
+    for (const y of [0.45, 1.1]) if (P.raycast(_w.set(this.p.x, this.p.y + y, this.p.z), d, far, SOLID | G.PROP | G.VEHICLE | G.NPC)) return;
+    const f = P.raycast(_w.set(x, this.p.y + 0.6, z), DOWN, 1.2, SOLID);
+    if (!f || Math.abs(f.point.y - this.p.y) > 0.12 * far) return;
+    if (T.brake(o.x / S, o.z / S, to > 0.1 ? Math.atan2(tx, tz) : null)) this.led = { x: tx, z: tz, v };
+  }
+  private follow(dt: number) {
+    const o = this.go,
+      S = this.rig!.bs * this.rig!.root.scale.y,
+      more = this.rig!.steps!.lead(dt, _o),
+      [x, z, yaw, w] = _o;
+    if (Math.hypot(this.led!.x, this.led!.z) > 0.1) {
+      this.yaw = yaw + wrap(this.yaw - yaw) * Math.exp(-dt / 0.06);
+      o.w = w;
+    } else {
+      turn(this.yaw, o.w, o.yaw, o.round, dt, _o);
+      this.yaw = _o[0];
+      o.w = _o[1];
+    }
+    o.ax = more ? (x * S - o.x) / dt : 0;
+    o.az = more ? (z * S - o.z) / dt : 0;
+    o.x = this.mx = x * S;
+    o.z = this.mz = z * S;
+    if (!more) {
+      if (Math.hypot(this.led!.x, this.led!.z) < 0.1) o.x = o.z = this.mx = this.mz = 0;
+      this.led = null;
+    }
     this.s = Math.hypot(o.x, o.z);
   }
   /** how long a stop takes, set when the keys are let go: from a walk 0.3 m, from a jog 0.9 m, from a sprint 2 m, so that the braking steps of the recordings fit */ private halt = 0;
@@ -1028,6 +1090,7 @@ export class Hero implements PlayerApi {
             : ((this.halt = 0),
               top > this.jog ? 0.2 : (next.on ? 0.085 : 0.1) + 0.04 * Math.min(1, Math.max(0, (ts - 1.5) / 1.5))) /* a walk answers at once */,
         air ? 0.4 : 0.11 + 0.05 * Math.min(1, this.s / SPRINT),
+        !air && !(next.on && link.gun.eyes),
       );
     } else if (this.strafe) {
       // facing the opponent while the feet go anywhere

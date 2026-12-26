@@ -1,24 +1,7 @@
-/** Kaka's rifle in his own view: numbers only. Model and movement: tools/props/kaka.py; its rest and its joints are those of demo_ak.glb. */
-type V = [x: number, y: number, z: number];
-type Pose = [x: number, y: number, z: number, up: number, left: number, tilt: number];
-/** Goes to arms.ts together with the job `gun`. */
-export interface GunView {
-  model: string;
-  /** m */ unit: number;
-  /** in units of the model, in the space of `base` */ rear: V;
-  front: V;
-  muzzle: V;
-  eject: V;
-  /** pale front sight: from z on, |x| under half, above y */ tip: { z: number; half: number; y: number } | null;
-  poses: Record<'hip' | 'sights' | 'crouch' | 'sprint' | 'load' | 'wall', Pose>;
-  /** seconds of the recording */ cut: Record<string, [from: number, to: number, speed?: number]>;
-  moment: Record<string, Record<string, number>>;
-  sounds: Record<string, string>;
-  /** s to the sights */ up: number;
-  /** × that of the AK */ kick: number;
-}
+import type { GunView } from './gun';
+/** Kaka's rifle. Model and movement: tools/props/kaka.py (docs/credits/part1_kaka.json). */
 export const KAKA: GunView = {
-  model: 'assets/arms/kaka.glb',
+  model: 'arms/kaka.glb',
   unit: 0.943 / 110.354,
   rear: [0, 10.66, 43.7],
   front: [0, 10.09, 92.5],
@@ -33,25 +16,47 @@ export const KAKA: GunView = {
     load: [0.055, -0.095, 0.7, -1, 7, 9],
     wall: [0.1, -0.2, 0.42, 38, 12, 6],
   },
+  work: { pose: [0.05, -0.095, 0.63, 2, 2, 5], from: 0.42, to: 1.22 },
   cut: {
     rest: [0, 0],
     shot: [0, 0.3],
-    bolt: [0.4, 1.35],
+    /* begins 0.12 s after the shot by itself */ bolt: [0.4, 1.35],
     load: [1.5, 4],
     empty: [4.15, 7.45],
     away: [7.6, 8],
     draw: [8.1, 8.85],
+    up: [8.1, 8.85, [8.1, 8.85, 1.4]],
     idle: [8.95, 9.95],
     blow: [10.1, 11],
   },
-  /* `bolt` begins 0.12 s after the shot by itself: free is 0.92 s after it */ moment: {
-    bolt: { up: 0.62, eject: 0.72, back: 0.74, shut: 1, free: 1.2 },
-    load: { back: 1.91, in: 2.77, full: 3.08, strip: 3.5, shut: 3.65, free: 3.95 },
-    empty: { back: 4.52, in: 5.25, half: 5.52, strip: 5.55, in2: 6.26, full: 6.53, strip2: 6.91, shut: 7.06, free: 7.38 },
-    draw: { up: 8.6 },
-    blow: { hit: 10.22 },
+  beats: {
+    bolt: [
+      [0.56, 'bolt'],
+      [0.72, '', 'eject'],
+    ],
+    load: [
+      [1.86, 'bolt_back'],
+      [2.25, 'clip'],
+      [3.08, '', 'fill'],
+      [3.62, 'bolt_fwd'],
+    ],
+    empty: [
+      [4.47, 'bolt_back'],
+      [4.73, 'clip'],
+      [5.52, '', 'fill'],
+      [5.74, 'clip'],
+      [6.53, '', 'fill'],
+      [7.03, 'bolt_fwd'],
+    ],
   },
-  sounds: { shot: 'gun_rifle', back: 'bolt_back', shut: 'bolt_fwd', in: 'clip_in', full: 'strip_press', strip: 'strip_fall' },
+  /* 0.92 s after the shot */ free: { bolt: 1.2, load: 3.95, empty: 7.38, draw: 8.6, up: 8.6 },
+  strip: 5,
+  sound: 'own_kaka',
+  soft: 0,
   up: 0.27,
   kick: 1.6,
+  lens: 42,
+  long: 1.2,
+  dull: 1.25,
+  wood: 0.05,
 };
