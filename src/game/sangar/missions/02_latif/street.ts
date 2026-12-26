@@ -9,7 +9,7 @@ import { ROOF } from './place';
 import { carter } from './way_cart';
 import { entrance } from './way_homes';
 import { Arm } from './way_signs';
-import { ARM, FOLLOW } from './way_words';
+import { FOLLOW } from './way_words';
 import { ROAD } from './words';
 import { MATE } from '../../words';
 /** Where he waits for Arman. The second one is before the silent house, the third is the last corner before the light. */
@@ -89,7 +89,6 @@ export const roof: Step = {
     await m.until(() => P.position.x > 63 || (cart.over && flat(P.position, r.position) < 9));
     arm.sign = null;
     r.faceTo(null);
-    m.chat([ARM]);
     climb(m, n, r, door, stairs?.open);
     await m.until(() => !n.squad.angry && P.state === 'foot' && P.position.x > last[0] - 4);
     m.did();

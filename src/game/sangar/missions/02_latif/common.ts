@@ -9,7 +9,7 @@ import { purpose } from '../../pieces/aim';
 import { build } from '../../pieces/cover';
 import { desk, rack, wirebox } from '../../props';
 import type { Line } from '../../words';
-import { AID, BOX, CLOTH, CRATE, DESK, POST, ROOF } from './place';
+import { AID, BOX, CRATE, DESK, POST, ROOF } from './place';
 import { POST as COVER } from './post.space';
 import { DO, NOTE, PURPOSE, TIP } from './words';
 type V3 = THREE.Vector3;
@@ -96,7 +96,6 @@ function props(m: Run) {
     });
   m.data.box = set(wirebox(), BOX.x, BOX.z, 0.13);
   m.data.desk = set(desk(), DESK.x, DESK.z, 0.13);
-  night(m).mend.lay(CLOTH);
   night(m).mend.lay(AID);
   /* the crate is full of bullets too: nobody has to end the fight with an empty rifle */ const n = night(m),
     at = V(CRATE.x, c.position.y + 0.4, CRATE.z);

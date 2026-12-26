@@ -6,7 +6,7 @@ import { purpose } from '../../pieces/aim';
 import { begin, dusk, night, tip } from './common';
 import { HALF, LOOK, POST, ROOF } from './place';
 import { carter } from './way_cart';
-import { REACH } from './way_words';
+import { ARM, REACH } from './way_words';
 import { DO, NOTE, PURPOSE, STUCK, TEACH } from './words';
 /** Set down at a checkpoint, nobody near him. */
 const back =
@@ -27,7 +27,10 @@ async function road(m: Run, x = 1e9) {
   /* the goal itself says where the post is */ purpose(m, PURPOSE);
   m.goal(...REACH, { way: false, nudge: STUCK.post });
   m.mark('goal', p, 'objective', DO.post, 'small');
-  m.teach('stone', TEACH.stone, { when: () => P.state === 'foot' && !n.squad.angry && P.crouching && flat(P.position, DARK[1]) < 5 });
+  const calm = () => P.state === 'foot' && !n.squad.angry;
+  m.teach('arm', ARM, { when: () => calm() && !!n.mate && P.position.x > 58 && P.position.x < 110, done: () => P.position.x > 92 });
+  m.teach('dark', TEACH.dark, { when: () => calm() && P.position.x > 130 && P.position.x < 180 });
+  m.teach('stone', TEACH.stone, { when: () => calm() && P.crouching && flat(P.position, DARK[1]) < 5 });
   await m.until(() => {
     const d = flat(P.position, p),
       hot = n.squad.angry;

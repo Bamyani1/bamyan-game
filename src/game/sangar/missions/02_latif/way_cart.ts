@@ -105,7 +105,7 @@ export function carter(m: Run, n: Night) {
       if (held) hold();
     }, true);
     await m.wait(0.7);
-    bark(g, 'carter_guard', CART.stop, { at: gun });
+    bark(g, 'carter_guard', CART, { at: gun });
     await m.wait(1.5);
     /* into the air, high over the roofs */ const up = V(gun.x - 14, gun.y + 26, gun.z + 6);
     let k = 1;
@@ -114,7 +114,6 @@ export function carter(m: Run, n: Night) {
       if (k > 0) q.streak(gun, up, 0.03, TONES.fire, (k -= 0.09));
     });
     drop();
-    bark(g, 'carter_guard2', CART.shot, { at: gun });
     const d = home?.at ?? { x: 56, z: -223 };
     he.faceTo(null);
     home?.open(true);

@@ -128,6 +128,8 @@ const ROAD: Partial<Rules> = { sight: 14, hunt: 11, miss: 6, most: 3, react: 0.6
   /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
 /** A guard this near goes to look at what a light has found, and is in the fight at the post from its first moment, as in fight.ts. */
 const NEAR = 45;
+/** within so many metres of him somebody could hear steps, and the screen says what hides them */
+const CLOSE = 32;
 /** Over the arches before the checkpoint, on the very edge of the roof: from the street behind the car, from the sandbags and from the generator one sees his whole arm against the sky. */
 const EDGE = V(80, 12.42, -209.7);
 /** One night in the bazaar: all that sounds, shines and shoots, from the first step to the last. */
@@ -597,7 +599,7 @@ export class Night {
       noise: this.noise,
       lights: this.lights,
       fight: this.fight,
-      clear: this.sees(P.position),
+      heard: this.squad.alive.some((q) => !q.s.resting && flat(q.pos, P.position) < CLOSE),
       busy: scene || P.state === 'dead',
     });
   }
