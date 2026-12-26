@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { next } from '../../core/next';
 import { G, SOLID } from '../../core/physics';
 import type { Vehicle } from '../../core/types';
 import { combat } from '../../combat';
+import { PACE } from '../../combat/view/link';
 import { ball, Thing } from '../../combat/thing';
 import type { Run } from '../run';
 import { TONES, type Glow } from './glow';
@@ -166,6 +168,13 @@ export class Light {
       if (Math.abs(wrap(w - this.at(this.t + late + s))) < HALF + 0.05) return false;
     }
     return true;
+  }
+  /** "Now, go": the beam does not come over him from `a` to `b`, whether he runs or creeps, at once or after a thought of up to `late` seconds and a little more. */
+  now(a: { x: number; z: number }, b: { x: number; z: number }, late = 4.5) {
+    if (this.cut) return true;
+    /* it has just looked elsewhere and is not back in its swing */ if (Math.abs(wrap(this.yaw - this.at(this.t))) > 0.1) return false;
+    const low = next.on ? PACE.crouch : 1.25;
+    return this.open(a, b, low, late) && this.open(a, b, low, late + 1.5) && this.open(a, b, next.on ? PACE.run : 3.6, 1.5);
   }
   private off = 0;
   private dist = 99;
