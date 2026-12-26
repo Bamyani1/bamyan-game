@@ -31,12 +31,12 @@ class Palm {
     P.pose = (r, dt) => this.pose(r, dt);
     P.posed = (r) => {
       r.palm(1, this.o.position);
-      this.o.position.y += 0.03;
+      /* the fingers close round it and it sinks among them */ this.o.position.y += 0.03 - 0.018 * this.grip;
     };
   }
   private pose(r: Rig, dt: number) {
     this.k += Math.sign(this.want - this.k) * Math.min(Math.abs(this.want - this.k), dt / 0.8);
-    this.grip += ((this.shut ? 1 : 0.2) - this.grip) * (1 - Math.exp(-14 * dt));
+    this.grip += ((this.shut ? 1 : 0.2) - this.grip) * (1 - Math.exp(-7 * dt));
     const p = r.palms[1],
       k = this.k * this.k * (3 - 2 * this.k),
       h = r.local('Head', this.at);
@@ -44,9 +44,10 @@ class Palm {
     p.dir = 1;
     p.p.set(h.x - 0.13, h.y - 0.62 + 0.24 * k, h.z + 0.12 + 0.2 * k);
     p.f.set(0.4, 0.12, 0.9).normalize();
-    p.n.set(0.1, 1, -0.1).normalize();
+    /* the fist turns over, thumb up */ const g = Math.max(0, (this.grip - 0.6) / 0.4);
+    p.n.set(0.1 + 1.1 * g, 1 - 0.75 * g, -0.1).normalize();
     p.grip = this.grip;
-    this.o.visible = this.k > 0.6 && this.grip < 0.93;
+    this.o.visible = this.k > 0.6 && this.grip < 0.9;
   }
   end() {
     this.o.removeFromParent();
@@ -72,9 +73,9 @@ async function marble(m: Run) {
   P.limit = 0;
   m.each(() => {
     if (!lit?.pos) return;
-    hand.o.getWorldPosition(at);
+    P.rig && P.root.localToWorld(P.rig.palm(1, at));
     lit.pos.copy(at).setY(at.y + 0.6);
-    lit.k = k += ((hand.o.visible ? 0.22 : 0) - k) * 0.08;
+    lit.k = k += ((hand.want ? 0.22 : 0) - k) * 0.08;
   }, true);
   /* he comes to a stand first, or the picture is taken where he no longer is */ await m.wait(0.5);
   hand.want = 1;

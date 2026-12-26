@@ -74,7 +74,7 @@ const ROUNDS: Way[] = [
   ],
   [
     { x: 185, z: -224 },
-    { x: 140, z: -219, wait: 4 },
+    { x: 145, z: -220, wait: 4 },
     /* halfway back he looks behind him */ { x: 163, z: -222.6, wait: 2.5, yaw: 1.4 },
   ],
   [
@@ -114,19 +114,22 @@ const DOORS: [number, number][] = [
   [170, -221],
 ];
 /** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute in all. */
-const ROAD: Partial<Rules> = { hunt: 18, miss: 6, most: 3, react: 0.6, giveUp: false },
-  /** the longer he stays in their eyes the surer they are, from so many seconds on: whoever gets behind a wall at once is only grazed */ HEAT: [
+const ROAD: Partial<Rules> = { sight: 14, hunt: 11, miss: 6, most: 3, react: 0.6, giveUp: false },
+  /** the longer he stays in their eyes the surer they are, from so many seconds of running on: whoever gets behind a wall at once is only grazed */ HEAT: [
     number,
     Partial<Rules>,
   ][] = [
     [0, { hit: 1.8, harm: 0.2, gap: 1 }],
-    [3.5, { hit: 3.6, harm: 0.55, gap: 0.5 }],
-    [6.5, { hit: 3.6, harm: 0.95, gap: 0.35 }],
+    [2.5, { hit: 3.6, harm: 0.6, gap: 0.5 }],
+    [4.8, { hit: 3.6, harm: 1, gap: 0.35 }],
   ],
+  /** s after a light has found him in which he can still creep out of it before they all come */ GRACE = 9,
   /** metres within which everybody hears an alarm */ HEARD = 85,
   /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
-/** A guard this near when the fight begins is in it at once, as in fight.ts. */
+/** A guard this near goes to look at what a light has found, and is in the fight at the post from its first moment, as in fight.ts. */
 const NEAR = 45;
+/** within so many metres of him somebody could hear steps, and the screen says what hides them */
+const CLOSE = 32;
 /** Over the arches before the checkpoint, on the very edge of the roof: from the street behind the car, from the sandbags and from the generator one sees his whole arm against the sky. */
 const EDGE = V(80, 12.42, -209.7);
 /** One night in the bazaar: all that sounds, shines and shoots, from the first step to the last. */
@@ -156,7 +159,7 @@ export class Night {
   struck: 'truck' | 'man' | null = null;
   private howT = -99;
   private rules: Partial<Rules> = { ...ROAD, ...HEAT[0][1] };
-  private heat = { t: 0, i: 0 };
+  private heat = { t: 0, i: 0, ran: -9 };
   /** men who have nothing to do until somebody calls, and their pickup */ idle = new Map<Man, string>();
   private stood: { q: Man; till: number }[] = [];
   /** where he was set down; null: he has set off */ private from: { x: number; z: number } | null = { x: 1e9, z: 0 };
@@ -382,17 +385,27 @@ export class Night {
     } else this.clock = Math.max(4, this.clock - less);
   }
   private rang = -99;
-  private found(h: Light, p: V3, twice: boolean) {
+  private since = -99;
+  private found(h: Light, p: V3, again: boolean) {
     if (this.from) return;
     const g = this.m.g;
+    if (!again) this.since = g.time;
+    /* one sweep that stays on him is not yet the second time */ const twice = again && g.time - this.since > GRACE;
     this.how = 'light';
     this.howT = g.time;
     this.squad.saw(p);
     if (this.fight) return;
-    /* they know anyway */ g.audio.play('ui_fail', { vol: 0.35 });
-    /* the first time two go and look, the second time they all know */ if (twice) this.squad.raise(p, null, HEARD);
-    else this.squad.rouse(p, HEARD);
-    const n = Math.min(2, this.squad.alive.filter((q) => flat(q.pos, p) < HEARD).length);
+    if (this.squad.angry) {
+      /* they are after him already: only their own eyes keep them there */ h.ear = 0;
+      return;
+    }
+    g.audio.play('ui_fail', { vol: 0.35 });
+    /* the first time those who are near go and look, the second time they all know */ if (twice) this.squad.raise(p, null, HEARD);
+    else {
+      this.squad.rouse(p, NEAR);
+      h.ear = 0;
+    }
+    const n = Math.min(2, this.squad.alive.filter((q) => flat(q.pos, p) < NEAR).length);
     if (twice) {
       if (g.time - this.rang < 20) return;
       this.rang = g.time;
@@ -444,11 +457,17 @@ export class Night {
       this.idle.clear();
       return;
     }
-    h.t = this.squad.angry && this.squad.alive.some((q) => q.sees) ? Math.min(9, h.t + dt) : Math.max(0, h.t - dt * 3);
-    const i = HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0);
-    if (i === h.i) return;
+    const now = this.m.g.time;
+    if (this.m.g.player.velocity.x > 2) h.ran = now;
+    /* for one who runs on past them it goes fast and three of them aim at him; one who turns back or ducks has time to get away from a single gun */ const on =
+        now - h.ran < 1.5,
+      seen = this.squad.angry && this.squad.alive.some((q) => q.sees);
+    h.t = !seen ? Math.max(0, h.t - dt * 3) : on ? Math.min(9, h.t + dt) : Math.min(h.t, HEAT[2][0]) + (h.t < HEAT[2][0] - 0.1 ? dt * 0.45 : -dt);
+    const i = HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0),
+      most = on ? ROAD.most : 1;
+    if (i === h.i && most === this.rules.most) return;
     h.i = i;
-    Object.assign(this.rules, HEAT[i][1]);
+    Object.assign(this.rules, HEAT[i][1], { most });
     this.squad['rule']();
   }
   /** Set down at a checkpoint nobody finds him until he sets off. */
@@ -580,7 +599,7 @@ export class Night {
       noise: this.noise,
       lights: this.lights,
       fight: this.fight,
-      clear: this.sees(P.position),
+      heard: this.squad.alive.some((q) => !q.s.resting && flat(q.pos, P.position) < CLOSE),
       busy: scene || P.state === 'dead',
     });
   }

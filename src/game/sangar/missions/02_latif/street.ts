@@ -6,6 +6,7 @@ import { flat, V } from '../../noise';
 import { soon } from '../../pieces/soon';
 import { begin, chat, dusk, night, tip, up } from './common';
 import { ROOF } from './place';
+import type { Room } from './tea_room';
 import { carter } from './way_cart';
 import { entrance } from './way_homes';
 import { Arm } from './way_signs';
@@ -16,7 +17,7 @@ import { MATE } from '../../words';
 const CORNERS: [number, number][] = [
     [8, -206.2],
     [37.5, -208.4],
-    [53, -209.4],
+    [54.2, -207.8],
   ],
   /** the walled-up shop under the low roof; its stairs are inside */ STAIRS: [number, number] = [64.8, -206.6];
 /** On the street before the tea house, past its platforms, out of the light. */
@@ -50,7 +51,9 @@ async function leads(m: Run, r: Person, arm: Arm) {
     r.faceTo(P);
     if (c !== last) await m.until(() => flat(P, r.position) < 6 || P.x > x);
   }
-  /* here he holds him back with his arm */ arm.sign = 'wait';
+  /* here he holds him back with his arm, for a moment: then one sees the cart and why */ arm.sign = 'wait';
+  await m.wait(2.6);
+  arm.sign = null;
 }
 export const roof: Step = {
   id: 'roof',
@@ -75,6 +78,12 @@ export const roof: Step = {
       last = CORNERS[2];
     let dt = 0.016;
     m.each((t) => (dt = t), true);
+    /* out of the door the floor of the tea house carries him no longer */ const room = m.data.tea?.room as Room | undefined;
+    m.each(() => {
+      if (r.floor === null || (room && !room.gone && room.in(r.position).z < 1.7)) return;
+      r.floor = null;
+      r.through = 0;
+    });
     /* the arm towards the road */ r.act = (rig) => arm.draw(rig, dt, 1);
     void g.ui.fade(0, 0.6);
     tip(m, n);
@@ -82,7 +91,7 @@ export const roof: Step = {
     m.goal(...FOLLOW);
     m.mark('goal', () => V(r.position.x, r.position.y + 1.2, r.position.z), 'objective', [MATE.name], 'small');
     void leads(m, r, arm).catch(() => {});
-    /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ await m.until(() => P.position.x > last[0] - 17);
+    /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ await m.until(() => P.position.x > last[0] - 28);
     cart.start();
     await m.until(() => P.position.x > 63 || (cart.over && flat(P.position, r.position) < 9));
     arm.sign = null;

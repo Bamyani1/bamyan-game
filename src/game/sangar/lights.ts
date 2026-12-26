@@ -304,11 +304,11 @@ export class Lights {
     h.turn(p);
     this.onFound(h, p.clone(), twice);
   }
-  /** Something that all of them near enough turn to. */
-  turn(p: V3, r: number, secs = 7) {
+  /** Something that all of them near enough turn to. `ahead`: not if it lies behind them, they would sweep over him on the way. */
+  turn(p: V3, r: number, secs = 7, ahead = false) {
     let n = 0;
     for (const h of this.live)
-      if (flat(h.pos, p) < r) {
+      if (flat(h.pos, p) < r && (!ahead || Math.cos(Math.atan2(p.x - h.pos.x, p.z - h.pos.z) - h.p.base) > 0)) {
         h.turn(p, secs);
         n++;
       }

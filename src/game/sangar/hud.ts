@@ -23,7 +23,7 @@ const el = (tag: string, cls = '', parent?: Element | null, text?: string) => {
   return e;
 };
 const SIGN: [Order, string, Pair][] = [
-    ['dark', '2', ['Dark', 'تاریکی']],
+    ['dark', '2', ['Lamps out', 'تاریکی']],
     ['stone', '3', ['Stone', 'سنگ']],
   ],
   PADK: Record<Order, string> = { dark: '▲', stone: '▶' };
@@ -70,8 +70,8 @@ export class Hud {
   private clearCorner(c: [number, number]) {
     (this.g.ui as unknown as { keptOff: [number, number] }).keptOff = c;
   }
-  /** `clear`: his friend sees this place and counts for him. */
-  update(dt: number, s: { rifle: Rifle; orders: Orders; noise: Noise; lights: Lights; clear: boolean; busy: boolean; fight: boolean }) {
+  /** `heard`: somebody is near enough to hear his steps, so the noises that hide them matter. */
+  update(dt: number, s: { rifle: Rifle; orders: Orders; noise: Noise; lights: Lights; heard: boolean; busy: boolean; fight: boolean }) {
     const g = this.g;
     this.root.classList.toggle('off', s.busy);
     if (s.busy) return;
@@ -98,9 +98,9 @@ export class Hud {
     }
     /* the noises whose reach he stands in, the nearest in time first */ const P = g.player.position,
       l: Source[] =
-        s.clear && !s.fight
+        s.heard && !s.fight
           ? s.noise.sources
-              .filter((q) => Math.hypot(q.plan.at.x - P.x, q.plan.at.z - P.z) < q.plan.r + 14 && !q.quiet)
+              .filter((q) => Math.hypot(q.plan.at.x - P.x, q.plan.at.z - P.z) < q.plan.r && !q.quiet && (q.sounding || q.wait < 3))
               .sort((a, b) => a.wait - b.wait)
               .slice(0, 3)
           : [];
@@ -109,19 +109,17 @@ export class Hud {
       e.hidden = !q;
       if (!q) return;
       const on = q.sounding,
-        far = Math.hypot(q.plan.at.x - P.x, q.plan.at.z - P.z) > q.plan.r;
-      e.classList.toggle('on', on && !far);
-      e.classList.toggle('soon', !on && q.wait < 3 && !far);
-      this.both(e.firstElementChild as HTMLElement, far ? [`${q.plan.name[0]} (come nearer)`, `${q.plan.name[1]} (نزدیک بیا)`] : q.plan.name);
-      (e.lastElementChild as HTMLElement).textContent = on ? `now, ${Math.ceil(q.left)} s` : `in ${Math.ceil(q.wait)} s`;
+        [name, fa] = q.plan.name;
+      e.classList.toggle('on', on);
+      e.classList.toggle('soon', !on);
+      this.both(e.firstElementChild as HTMLElement, on ? [`${name} hides your steps`, fa] : [`${name} is about to start`, fa]);
+      (e.lastElementChild as HTMLElement).textContent = `${Math.ceil(on ? q.left : q.wait)} s`;
     });
-    const c = s.fight ? null : s.noise.cover,
-      move = s.noise.ring > 1,
-      lit = !s.fight && s.lights.lit,
+    const lit = !s.fight && s.lights.lit,
       covered = !s.fight && s.lights.covered;
-    this.cover.classList.toggle('on', lit || covered || (!!c && move));
+    this.cover.classList.toggle('on', lit || covered);
     this.cover.classList.toggle('bad', lit);
-    const say = lit ? NOTE.onYou : covered ? NOTE.behind : c ? NOTE.unheard : null;
+    const say = lit ? NOTE.onYou : covered ? NOTE.behind : null;
     if (say) this.both(this.cover, say);
   }
   /** English, and the Dari after it in the same row. */

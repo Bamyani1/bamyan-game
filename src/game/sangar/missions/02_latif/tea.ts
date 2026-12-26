@@ -13,7 +13,7 @@ import { K, type Line } from '../../words';
 import { show } from '../01_night/night';
 import { begin, dusk, night } from './common';
 import { ACT, AIM, SPOILT } from './scene_words';
-import { Busy, sees } from './busy';
+import { Busy, past, sees } from './busy';
 import { furnish, PLAN, STAND, tea as full, Torch, type Room } from './tea_room';
 import { ROAD, TEA } from './words';
 const /** m/s: he strolls, and faster than this he runs */ STROLL = 1.5,
@@ -173,8 +173,9 @@ async function sign(m: Run, s: Scene) {
     room.under = Math.min(1, t * 1.4) * (0.85 + 0.15 * Math.sin(t * 9));
     room.side = Math.sin(t * 1.7) * 0.9;
   });
-  /* the light on the floor and the door, past the towels over the counter */ show(m, room.at(-3.4, 2));
+  /* the glasses in Sohrab's hand; when the door opens, the view goes there and takes in the counter too */ past(m, room.at(...STAND.guest));
   for (const p of [kaka.who, mate.who]) sees(m, p, door);
+  m.goal(...AIM.hide, { way: false });
   g.interact.add({
     id: 'hide',
     pos: hand,
@@ -194,6 +195,7 @@ async function sign(m: Run, s: Scene) {
           mate.to(0, null);
           mate.to(1, null);
           room.lens.visible = false;
+          m.did();
           g.audio.play('cloth', { pos: P.position });
         },
       }),
@@ -241,11 +243,13 @@ async function visit(m: Run, s: Scene) {
     mate.to(1, mate.body(-0.27, 0.86, 0.1), 1);
   }
   watch(m, s);
+  m.goal(...AIM.still, { way: false });
   g.audio.play('door_wood_open', { pos: room.at(room.middle - 0.7, -0.4, 1.1), vol: 1.2 });
   torch.o.visible = torch.on = true;
   guest.keep(0, torch.o);
   guest.to(0, guest.body(0.2, 1.2, 0.36), 0.8);
   torch.set(room.at(room.middle, -2, 0.1));
+  show(m, room.at(room.middle - 1.2, 0));
   let t = 0;
   await m.until((dt) => {
     room.under = Math.max(0, 1 - t * 4);
@@ -263,7 +267,6 @@ async function visit(m: Run, s: Scene) {
   torch.aim.copy(room.at(-1.7, -3.4, 1));
   for (const p of [mate.who, kaka.who]) p.look = null;
   await m.guard(n.walkTo(by.x, by.z, { stop: 0.5 }));
-  show(m, room.at(3, -2.6));
   await m.guard(n.walkTo(to.x, to.z, { stop: 0.12 }));
   n.faceTo(room.at(PLAN.lamps[1].x, spot.x < -3 ? spot.z : PLAN.lamps[1].z));
   await m.wait(0.5);
@@ -271,7 +274,10 @@ async function visit(m: Run, s: Scene) {
   guest.to(1, () => room.root.localToWorld(cup.position.clone().setY(cup.position.y + 0.03)), 0.6);
   await m.wait(0.55);
   guest.keep(1, cup);
-  const mouth = guest.body(-0.035, 1.53, 0.16);
+  guest.straight();
+  guest.drinks = true;
+  sees(m, n, room.at(cup.position.x, cup.position.z, 1.35));
+  const mouth = guest.body(-0.05, 1.41, 0.2);
   guest.to(1, guest.body(-0.12, 1.25, 0.32), 0.6);
   await m.wait(0.5);
   guest.to(1, mouth, 0.6);
@@ -307,6 +313,7 @@ async function visit(m: Run, s: Scene) {
   n.faceTo(room.at(PLAN.wrong.x, PLAN.wrong.z));
   await m.wait(0.35);
   guest.keep(1, null);
+  guest.drinks = false;
   await guest.move(1, cup, PLAN.wrong, 0.45, 0.02, 0.03);
   g.audio.play('glass_down', { pos: n.position, vol: 1.2 });
   await m.wait(0.3);
@@ -321,6 +328,7 @@ async function visit(m: Run, s: Scene) {
   g.audio.play('door_wood_open', { pos: room.at(room.middle - 0.7, -0.4, 1.1), vol: 0.7, rate: 0.8 });
   m.data.guest = null;
   s.now = 'after';
+  m.did();
   P.limit = STROLL;
   P.peaceful = true;
   for (const p of all) p.remove();
