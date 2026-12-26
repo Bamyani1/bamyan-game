@@ -44,7 +44,7 @@ The player chooses easy, normal or hard (`../levels.ts`, one table for all of Sa
 
 ## Test
 
-`node tools/qa/minds.mjs 60` (half a minute, no browser): real walls of the bazaar, the police post and a village, a player who stands, runs, or shoots back; and the shop corner of Latif's Roof (`corner`), where one guard has found a man without a gun who hides badly (`hide`) or gets away (`slip`): it must end within 100 s (170 on easy and after losses), and never go 30 s without a hit or a step. `--log <seed>` tells one fight line by line. After a change here all of them must pass.
+`node tools/qa/minds.mjs 60` (half a minute, no browser): real walls of the bazaar, the police post and a village, a player who stands, runs, or shoots back; and the shop corner of Sohrab's Roof (`corner`), where one guard has found a man without a gun who hides badly (`hide`) or gets away (`slip`): it must end within 100 s (170 on easy and after losses), and never go 30 s without a hit or a step. `--log <seed>` tells one fight line by line. After a change here all of them must pass.
 
 Read for ideas, nothing copied: yuka and dive (MIT) have no cover and no squads; `@alife-sdk/ai` (MIT) wants cover points set by hand; recast (MIT) adds 340 KB for a map that knows no cover. The numbers follow talks about Uncharted 2, F.E.A.R., Halo and The Last of Us.
 

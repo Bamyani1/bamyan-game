@@ -1,6 +1,7 @@
 import type { World } from '../world/world';
 import { atLakes } from '../world/amir/data';
 import { here as city } from '../city';
+import { called } from '../game/sangar/words';
 /** Places of Bamyan: names for the map and the corner sign, and the guide book. Positions from OpenStreetMap (ODbL); every guide text has its source. */
 export interface Place {
   id: string;
@@ -776,7 +777,21 @@ const PLAIN: [string, string, number, number, string, number, number][] = [
   ['Minivan stop', 'ایستگاه مینی‌بس', 191, 18762, 'bus', 2, 25],
   ['Swan boats', 'قایق‌ها', 838, 18733, 'lake', 1, 22],
 ];
-export const PLACES: Place[] = [...GUIDE, ...PLAIN.map(([en, fa, x, z, k, imp, r], i) => ({ id: 'p' + i, en, fa, x, z, k, imp, r }))];
+export const PLACES: Place[] = [
+  ...GUIDE,
+  ...PLAIN.map(([name, fa, x, z, k, imp, r], i) => ({
+    id: 'p' + i,
+    get en() {
+      return called(name);
+    },
+    fa,
+    x,
+    z,
+    k,
+    imp,
+    r,
+  })),
+];
 /** Quarters: the nearest one names the part of town you are in. */
 export const QUARTERS: [string, string, number, number, number][] = [
   ['Bazaar', 'بازار', 100, -235, 300],

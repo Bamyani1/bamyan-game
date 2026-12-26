@@ -15,21 +15,21 @@ export const HINT: Pair = [
   `${MATE.dari} بعد از نیم‌شب زنگ می‌زند: ${THEM.dari} پیش دروازه‌اش است.`,
 ];
 export const WHY: Pair = [
-  `${THEM.Group} wants to rule the whole country. Tonight it takes Bamyan. Jan must reach ${L}'s house before the soldiers take his brother ${TAKEN.name}.`,
+  `${THEM.Group} wants to rule the whole country. Tonight it takes Bamyan. Arman must reach ${L}'s house before the soldiers take his brother ${TAKEN.name}.`,
   `${MATE.dari} و برادرش ${TAKEN.dari} در خطر استند. جان باید پیش از آن که عسکرها ${TAKEN.dari} را ببرند، به خانه‌شان برسد.`,
 ];
 /** On the telephone, while he runs. */
 export const CALL = [
   [
     LP,
-    `Jan! Wake up. ${THEM.group[0].toUpperCase()}${THEM.group.slice(1)} is in town. They're at our gate!`,
+    `Arman! Wake up. ${THEM.group[0].toUpperCase()}${THEM.group.slice(1)} is in town. They're at our gate!`,
     `جان! بیدار شو. ${THEM.dari} به شهر آمده. پیش دروازه ما استند!`,
     4.6,
   ],
   [N, 'At your gate? Why yours?', 'پیش دروازه شما؟ چرا از شما؟', 2.4],
   [
     LP,
-    `They want my brother. They're calling ${TAKEN.name}'s name. Come quick, Jan! They…`,
+    `They want my brother. They're calling ${TAKEN.name}'s name. Come quick, Arman! They…`,
     `برادرم را می‌خواهند. نام ${TAKEN.dari} را صدا می‌کنند. زود بیا، ج`,
     4.4,
   ],
@@ -93,12 +93,12 @@ export const TAKE = {
   hands: ['A voice', 'Careful with his hands. The commander needs his hands.', 'دست‌هایش را احتیاط کن. قومندان به دست‌هایش کار دارد.', 3.8],
   spelled: [TAKEN.name, 'You have spelled my name wrong on your list.', 'نام مرا در لست غلط نوشته کرده‌اید.', 3],
   jan: [N, `${TAKEN.name}!`, `${TAKEN.dari}!`, 1.6],
-  stay: [TAKEN.name, `Stay down, Jan. Look after my brother. He can even burn water.`, `از جایت نخیز، جان. متوجه برادرم باش. او آب را هم می‌سوزاند.`, 4.6],
+  stay: [TAKEN.name, `Stay down, Arman. Look after my brother. He can even burn water.`, `از جایت نخیز، جان. متوجه برادرم باش. او آب را هم می‌سوزاند.`, 4.6],
   wolf: [N, `${WOLF.name}, no!`, `${WOLF.dari}، نی!`, 1.8],
   sorry: [N, "I couldn't stop them. I'm sorry.", 'ایستادشان کرده نتوانستم. ببخش.', 3],
   why: [
     L,
-    `They need him, Jan. He built the telephones and the radio. With ${TAKEN.name} they can listen to the whole country.`,
+    `They need him, Arman. He built the telephones and the radio. With ${TAKEN.name} they can listen to the whole country.`,
     `به او ضرورت دارند، جان. تلفون و رادیو را او ساخته. با ${TAKEN.dari} گپ تمام وطن را شنیده می‌توانند.`,
     6,
   ],
