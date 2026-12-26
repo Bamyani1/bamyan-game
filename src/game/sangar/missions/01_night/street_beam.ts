@@ -8,11 +8,11 @@ import { KAKA_AT } from './place';
 /** The roof beam that came down on Kaka: its burnt end on crates in the porch, its sound end on a lump of the wall at the side of the road, and he lies under it. */
 export const LONG = 4.55,
   /** from its upper end to him */ BACK = 3.05,
-  /** the upper end lies this high */ REST = 1.085,
+  /** the upper end lies this high */ REST = 1.1,
   /** how steep it lies, and when Jan holds it */ LIES = -0.199,
   UP = -0.052,
   /** from its upper end to Jan's hands */ GRIP = LONG - 0.13,
-  /** the line of the beam runs over the small of his back, this far ahead of his hips */ LINE = 0.12;
+  /** the line of the beam runs over the small of his back, this far ahead of his hips */ LINE = 0.09;
 const HALF = 0.088,
   LUMP = 4.02;
 const noise = (a: number) => {

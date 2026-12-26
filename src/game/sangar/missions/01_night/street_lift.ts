@@ -238,13 +238,16 @@ export async function raise(m: Run, k: Kaka, view: View) {
     out = V(0, 0, 0);
   let on = false,
     t = 0,
+    near = 0,
     w = 0;
-  view.show({ k: 0.6, yaw: KAKA_AT.yaw + Math.PI + 0.25, pitch: -0.2 });
+  view.show({ k: 0.66, yaw: KAKA_AT.yaw + Math.PI + 0.8, pitch: -0.2 });
   const pose = (r: Rig, dt: number) => {
       const x = k.risen,
-        go = k.stage === 'knees' || x < 1.9;
-      if (go) {
-        /* down to him, then up with him: out of the knees */ lead(r, 'pickup', x > 0.5 ? 1.0 + 0.36 * ease((x - 0.5) / 1.3) : 0.36 * ease(t / 0.6), dt);
+        c = k.beside(0.82, 0.24);
+      /* first he walks to him, then he stoops */ near += near || k.stage !== 'knees' || Math.hypot(P.position.x - c.x, P.position.z - c.z) < 0.55 ? dt : 0;
+      if (near > 0 && near <= dt * 1.5) void r.play('pickup', { hold: true, speed: 1e-4, fade: 0.25 });
+      if (near && (k.stage === 'knees' || x < 1.9)) {
+        /* down to him, then up with him: out of the knees */ lead(r, 'pickup', x > 0.5 ? 1.0 + 0.36 * ease((x - 0.5) / 1.3) : 0.36 * ease(near / 0.6), dt);
         meet(dt);
         /* his right hand has Kaka's left hand, his left is under Kaka's arm */ hands.world(1, a, {
           f: V(0.35, 0.1, 1).normalize(),
@@ -267,7 +270,7 @@ export async function raise(m: Run, k: Kaka, view: View) {
       a.set(c.x, y, c.z);
       const r = k.h.rig;
       if (!r) return;
-      w = Math.max(0, Math.min(1, w + (k.risen > 1.75 ? -dt * 3.5 : t > 0.45 ? dt * 3 : 0)));
+      w = Math.max(0, Math.min(1, w + (k.risen > 1.75 ? -dt * 3.5 : near > 0.35 ? dt * 3 : 0)));
       const q = r.palms[0];
       r.root.worldToLocal(palm.copy(a));
       q.p.copy(palm);
@@ -301,14 +304,14 @@ export async function raise(m: Run, k: Kaka, view: View) {
       P.crouching = false;
       P.pose = pose;
       P.guide = { ...k.beside(0.82, 0.24), yaw: FACE, hand: null, side: 0 };
-      void P.rig?.play('pickup', { hold: true, speed: 1e-4, fade: 0.25 });
+      view.show({ k: 0.6, yaw: KAKA_AT.yaw + Math.PI + 0.25, pitch: -0.2 });
     },
   );
   await m.until((dt) => {
     t += dt;
     if (on && k.stage === 'knees') {
       const p = k.beside(0.82, 0.24);
-      if ((t > 0.9 && Math.hypot(P.position.x - p.x, P.position.z - p.z) < 0.16) || t > 2.6) k.up();
+      if ((near > 0.65 && Math.hypot(P.position.x - p.x, P.position.z - p.z) < 0.16) || t > 3.2) k.up();
     }
     return k.stage === 'stands';
   });
