@@ -15,6 +15,7 @@ import type { Hold } from './hold';
 import { Ride } from './ride';
 import { even } from './even';
 import { senses } from './mind';
+import { chief, Hide } from './hide';
 
 const _v = new THREE.Vector3(),
   _w = new THREE.Vector3(),
@@ -621,6 +622,11 @@ export class Person implements FighterNpc {
   private token = {};
   private pendingAnim: [string, PlayOpts] | null = null;
   private lookP = 0;
+  private lowDown(r: Rig) {
+    const duck = r.steps?.s.only('crouch');
+    return r.crouch > 0.5 || (r.stepping && !!duck && r.steps!.allow === duck);
+  }
+  /** while he hides beside the hero */ private hide: Hide | null = null;
   private lookYw = 0;
   look: THREE.Vector3 | null = null;
   private acc = 0;
@@ -722,15 +728,14 @@ export class Person implements FighterNpc {
         g.engine.adopt(this.root);
         r.onStep = () => {
           const v = this.speed,
-            duck = r.steps?.s.only('crouch');
+            low = r.kneel > 0.5 || this.lowDown(r);
           if (this.camD < 25)
             g.emit('footstep', {
               pos: this.position.clone(),
               surface: g.world.surfaceAt(this.position.x, this.position.z),
               run: v > 2.4,
               player: false,
-              gait:
-                r.crouch > 0.5 || r.kneel > 0.5 || (r.stepping && !!duck && r.steps!.allow === duck) ? 'crouch' : v > 5 ? 'sprint' : v > 2.4 ? 'run' : 'walk',
+              gait: low ? 'crouch' : v > 5 ? 'sprint' : v > 2.4 ? 'run' : 'walk',
             });
         };
         const how = being(tint)?.how,
@@ -2359,14 +2364,32 @@ export class Person implements FighterNpc {
     const heed = this.heedT > 0;
     let at = heed ? this.heedP : this.look;
     if (!at && typeof P?.x === 'number' && !scared && ((this.story && this.position.distanceTo(P) < 5.5) || (!this.story && this.notices(P, this.acc)))) at = P;
-    if (at && !this.down && this.downT <= 0) {
+    /* a friend who hides beside him looks about, at what is to be feared, and now and then at him */
+    const hides =
+        !!chief && this.story && !this.hostile && !scared && !this.down && this.downT <= 0 && !this.sat && D < 18 && this.duckT <= 0 && this.lowDown(r),
+      H = hides ? (this.hide ??= new Hide()) : null;
+    if (H) {
+      H.follow(this.acc, { on: true, still: this.speed < 0.15, turns: 0 }, chief!);
+      if (!this.look && !heed) at = H.at ?? (at === P && Math.sin(g.time * 0.6 + this.seed * 20) > 0.6 ? P : null);
+    }
+    if (H || this.hide) {
+      r.shiftX = H?.x ?? 0;
+      r.shiftY = H ? H.y - 0.05 * H.duck : 0;
+      r.vital.duck = H?.duck ?? 0;
+      if (!H) this.hide = null;
+    }
+    if (H && !at) {
+      hy = H.yaw;
+      hp = H.pitch + 0.2 * (1 - H.duck);
+    } else if (at && !this.down && this.downT <= 0) {
       hy = wrap(Math.atan2(at.x - this.position.x, at.z - this.position.z) - this.yaw);
       hp = Math.atan2(at.y - this.position.y, Math.max(0.8, Math.hypot(at.x - this.position.x, at.z - this.position.z)));
       if (Math.abs(hy) > (heed ? 2.6 : 1.75)) hy = hp = 0;
       /* a call from behind: over the shoulder */ hy = Math.max(-1.1, Math.min(1.1, hy));
     }
-    this.lookYw += (hy - this.lookYw) * e(4);
-    this.lookP += (Math.max(-0.4, Math.min(0.4, hp)) - this.lookP) * e(4);
+    const some = H ? 1 - 0.8 * H.hush : 1;
+    this.lookYw += (hy * some - this.lookYw) * e(4);
+    this.lookP += (Math.max(-0.4, Math.min(0.4, hp * some)) - this.lookP) * e(4);
     r.lookYaw = this.lookYw;
     r.lookPitch = this.lookP;
     const ik = D < 16 * by && !this.sat && this.downT <= 0 && this.vy === 0 && Math.abs(this.position.y - this.gy) < 0.3 ? 1 : 0;

@@ -31,6 +31,8 @@ export interface Around {
   /** a wall within reach of his left (1) or right (-1) hand */ wall(side: number, at: THREE.Vector3, out: THREE.Vector3): boolean;
 }
 
+/** The hero's own, while he hides: his friends beside him go by it. */
+export let chief: Hide | null = null;
 export class Hide {
   /** where he looks beside the way he would look anyway, radians */ yaw = 0;
   pitch = 0;
@@ -47,7 +49,8 @@ export class Hide {
   private t = 1;
   private s = 1;
   private eyeT = 0;
-  private look = new THREE.Vector3();
+  /** what is to be feared just now: a light, a man, a truck */ private danger = new THREE.Vector3();
+  private threat = false;
   private stood = 0;
   private shiftT = 2;
   private tx = 0;
@@ -83,11 +86,27 @@ export class Hide {
     passer = null;
     this.hush += (Math.min(1, hush) - this.hush) * e(4);
     this.stood = o.on && o.still ? this.stood + dt : 0;
-    this.watch(dt, o, lamp, near, far, fear > 0 ? by : null);
+    const what = near > 0.2 ? lamp : (o.foe?.position ?? (fear > 0 ? by : null));
+    this.threat = !!what;
+    if (what) this.danger.set(what.x, what.y + (what === o.foe?.position ? 1.5 : 0), what.z);
+    this.watch(dt, o, far < 12);
     this.weight(dt, o);
     this.hand(dt, o);
+    if (o.on) chief = this;
+    else if (chief === this) chief = null;
   }
-  private watch(dt: number, o: Around, lamp: Beam | null, near: number, far: number, by: typeof passer) {
+  /** One who hides beside him: the same fear a moment later, but his own glances, and his hands stay where they are. */
+  follow(dt: number, o: Pick<Around, 'on' | 'still' | 'turns'>, to: Hide) {
+    const e = 1 - Math.exp(-3 * dt);
+    this.duck += (to.duck - this.duck) * e;
+    this.hush += (to.hush - this.hush) * e;
+    this.threat = to.threat;
+    this.danger.copy(to.danger);
+    this.stood = o.still ? this.stood + dt : 0;
+    this.watch(dt, o, to.hush > 0.8);
+    this.weight(dt, o);
+  }
+  private watch(dt: number, o: Pick<Around, 'on' | 'still' | 'turns'>, close: boolean) {
     if (!o.on) {
       this.yaw = this.pitch = 0;
       this.at = null;
@@ -97,20 +116,15 @@ export class Hide {
     }
     // the one who hunts him, or the light: a look, away again, and back
     if ((this.eyeT -= dt) <= 0) {
-      if (this.at || (!lamp && !by && !(far < 32))) {
+      if (this.at || !this.threat) {
         this.at = null;
-        this.eyeT = (far < 12 ? 0.5 : 1.2) + 2.6 * R() * R();
+        this.eyeT = (close ? 0.5 : 1.2) + 2.6 * R() * R();
       } else {
-        this.at = this.look;
-        this.eyeT = 0.8 + 1.8 * R() * (far < 12 ? 1.4 : 1);
+        this.at = this.danger;
+        this.eyeT = 0.8 + 1.8 * R() * (close ? 1.4 : 1);
       }
     }
-    if (this.at) {
-      if (lamp && near > 0.2) this.look.set(lamp.x, lamp.y, lamp.z);
-      else if (o.foe) this.look.copy(o.foe.position).setY(o.foe.position.y + 1.5);
-      else if (by) this.look.set(by.x, by.y, by.z);
-      else this.at = null;
-    }
+    if (!this.threat) this.at = null;
     // about him: one side, sometimes further round or the other side at once, then ahead for a while
     if (o.turns > 1.2) {
       this.yaw = this.pitch = 0;
@@ -129,7 +143,7 @@ export class Hide {
     }
   }
   /** From one leg to the other, slowly, over feet that stay. */
-  private weight(dt: number, o: Around) {
+  private weight(dt: number, o: Pick<Around, 'still'>) {
     if (this.stood < 0.5) this.tx = this.ty = 0;
     else if ((this.shiftT -= dt) < 0) {
       this.tx = (this.tx > 0 || (this.tx === 0 && R() < 0.5) ? -1 : 1) * (0.018 + 0.03 * R());
