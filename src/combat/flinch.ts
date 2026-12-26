@@ -35,6 +35,7 @@ export class Flinch {
   private live = false;
   private dip = 0;
   private dipV = 0;
+  /** s until the next bullet that passes can make him duck again */ private wait = 0;
   /** what he holds: a child of his root, put in his hands before the body is posed */ held: THREE.Object3D | null = null;
   /** 0..1: how much of his aim is gone just now */ shaken = 0;
   /** 0..1: how badly the leg carries him just now */ lame = 0;
@@ -114,6 +115,33 @@ export class Flinch {
     this.live = true;
     if (!g.limp) g.limp = this.on;
   }
+  /** A bullet went by, `gap` metres from his head; `off`: from there to him, in the world. He pulls head and shoulders away and down: 0.13 s down, up again in half a second. */
+  near(gap: number, off: V3) {
+    const g = this.g;
+    if (this.wait > 0 || (g.limp && g.limp !== this.on)) return;
+    this.wait = 0.22;
+    const k = Math.max(0.55, Math.min(1, 1.25 - gap * 0.55)),
+      low = Math.max(g.crouch, g.kneel);
+    d.copy(off as THREE.Vector3)
+      .setY(0)
+      .applyQuaternion(q.copy(g.root.quaternion).invert());
+    if (d.lengthSq() < 1e-4) d.set(Math.random() < 0.5 ? 1 : -1, 0, 0);
+    d.normalize();
+    x.crossVectors(UP, d);
+    /* over to that side, and always forward behind his gun */ const f = (b2: KeyBone, side: number, bow: number) =>
+      this.push(at(b2), (x.x * side + bow) * k, 0, x.z * side * k);
+    f('Spine1', 0.1, 0.12);
+    f('Spine2', 0.12, 0.14);
+    f('Neck', 0.1, 0.16);
+    f('Head', 0.08, 0.1);
+    /* 1.76 m/s take him 0.1 m down, 3.2 take him 0.18; one who kneels has less to go */ this.dipV = Math.max(
+      this.dipV,
+      3.2 * k * (1 - 0.65 * low) * Math.max(0, 1 - this.dip / 0.2),
+    );
+    this.shaken = Math.max(this.shaken, 0.45 * k);
+    this.live = true;
+    if (!g.limp) g.limp = this.on;
+  }
   private push(i: number, ax: number, ay: number, az: number) {
     if (i < 0) return;
     const w = PARTS[i][1] * 1.75,
@@ -131,7 +159,7 @@ export class Flinch {
     this.a.fill(0);
     this.v.fill(0);
     this.live = false;
-    this.dip = this.dipV = 0;
+    this.dip = this.dipV = this.wait = 0;
     if (this.g.limp === this.on) {
       this.g.limp = null;
       this.g.squat = 0;
@@ -141,6 +169,7 @@ export class Flinch {
     const { a: A, v: S, g } = this,
       { mp, mq } = g;
     let most = 0;
+    this.wait -= dt;
     const n = Math.max(1, Math.ceil(dt / 0.01)),
       h = dt / n;
     for (let i = 0; i < PARTS.length; i++) {

@@ -5,8 +5,17 @@ import { Fair } from './fair';
 import { COVER, Ground } from './ground';
 import { Mind, type Stop } from './mind';
 import { Squad } from './squad';
-import { RULES, V, flat, type Rules, type Sign, type Stage, type V3 } from './stage';
-export type { Rules, Sign, Stop, Mind };
+import { RULES, V, flat, type Rules, type Say, type Sign, type Stage, type V3 } from './stage';
+export type { Rules, Say, Sign, Stop, Mind };
+declare module '../../core/types' {
+  interface Events {
+    /** What one of the enemies says, before he does it. `say`: the words of Cry, and run hold search give_up. `to`: where he will go or throw. */ 'combat:shout': {
+      by: Soldier;
+      say: string;
+      to?: V3;
+    };
+  }
+}
 
 export interface Join {
   /** men with the same word belong together; else those who stand near each other do */ squad?: string;
@@ -21,6 +30,7 @@ export interface World {
   cars(): Iterable<{ position: V3; speed: number }>;
   random?(): number;
   /** how hard he wants it */ level?(): Hard;
+  tell?(by: Soldier, say: Say, to?: V3): void;
 }
 const mid = V();
 
@@ -65,6 +75,9 @@ export class Minds implements Stage {
   }
   flying() {
     return this.combat.flying;
+  }
+  tell(by: Soldier, say: Say, to?: V3) {
+    this.world.tell?.(by, say, to);
   }
   random() {
     return this.world.random?.() ?? Math.random();
@@ -271,6 +284,7 @@ export function minds(g: Game, combat?: Combat): Minds {
       },
       cars: () => g.vehicles.list,
       level: () => level(g),
+      tell: (by, say, to) => g.emit('combat:shout', { by, say, to }),
     },
     combat,
   );

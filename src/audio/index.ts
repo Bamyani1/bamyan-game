@@ -65,8 +65,8 @@ export function create(g: Game): System {
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),
     music: (s) => {
       lost = null;
-      /* 'quiet': none until the mission asks for another one, not even in a fight */ action.none = (s as string) === 'quiet';
-      music.set(action.none ? null : s);
+      /* 'quiet': none until the mission asks for another one, not even in a fight */ action.none = s === 'quiet';
+      music.set(s === 'quiet' ? null : s);
     },
     get mood() {
       return action.now === 'fight' || action.now === 'seen' || action.now === 'chase' ? 'chase' : music.want;

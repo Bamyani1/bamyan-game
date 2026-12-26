@@ -10,7 +10,8 @@ const ONE = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kac
 const EACH = Object.fromEntries(Object.entries(FOLDERS).map(([f, j]) => [f, Object.keys(j)])), LATIF = ['play', 'fight', 'empty', 'loud', 'title', 'saves', 'free'].map((n) => 'sangar:' + n); /* Latif's Roof has a player of its own, sangar.mjs */
 const GROUP = { chapter1: ONE, chapter2: [...TWO, ...TWO.map((n) => 'back-' + n), ...LOST], ...EACH, '02_latif': LATIF, sangar: [...LATIF, ...Object.values(EACH).flat()] }, ALL = [...GROUP.sangar, ...GROUP.chapter2, ...ONE];
 const list = process.argv.includes('--list'), pick = process.argv.slice(2).filter((n) => n !== '--list'), jobs = pick.length ? pick.flatMap((n) => GROUP[n] ?? n) : [...ALL], bad = [];
-if (list) { console.log(JSON.stringify([...new Set(jobs)].filter((n) => !/^pad:(foot|ride)$/.test(n)))); process.exit(0); } // only the names, for GitHub. Its computers cannot keep 60 steps a second, and these two measure by the real clock: a cloud machine of Claude can (BLIND=1 npm run replay -- pad:foot pad:ride)
+const FIRST = ['s04_road', 'dust-s04_road', 'guest', 's14_screams', 'sangar:play', 'photo', 'race', 'light', 'kachalu', 's08_dust', 's13_zuhak', 's10_hills'], rank = (n) => (FIRST.indexOf(n) + 1 || 99); /* the longest first: a full run ends when the last one does */
+if (list) { console.log(JSON.stringify([...new Set(jobs)].sort((a, b) => rank(a) - rank(b)))); process.exit(0); } // only the names, for GitHub
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5290, hmr: false } }); await server.listen(); const url = server.resolvedUrls.local[0].replace(/\/$/, '');
 const run = (job) => new Promise((done) => {
