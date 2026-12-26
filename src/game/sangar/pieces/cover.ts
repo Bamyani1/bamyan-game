@@ -448,6 +448,9 @@ export class Waves {
   /** Who still stands, also those who have not come yet. */ get left() {
     return this.all.filter((r) => !r.s || r.s.alive).length;
   }
+  /** All of them are in the world. */ get ready() {
+    return this.all.every((r) => !!r.s);
+  }
   /** `calm`: s until the first group. */
   begin(calm = 0) {
     if (this.on) return;
@@ -497,6 +500,7 @@ export class Waves {
     r.t = 1;
     r.s.rest(false);
     minds(this.m.g).alarm();
+    minds(this.m.g).of(r.s)?.wake(0.1);
   }
   /** He finds no way to the hero: while nobody looks he comes out where one of them came from. */
   private round(h: Head) {
