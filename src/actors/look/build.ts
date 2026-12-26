@@ -5,7 +5,7 @@ import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.j
 import { jacket } from '../winter';
 import { pack } from '../throng';
 import { even } from '../even';
-import { CLOTH, SKIN, SHOE, TROUSER, EYE, type Dye, type Part, hemOf, dress, made } from './shade';
+import { CLOTH, SKIN, SHOE, TROUSER, EYE, type Dye, type Part, hemOf, dress, made, stuff } from './shade';
 import type { BoneDef, CharDef, MeshDef } from './library';
 
 // ---- faces ----
@@ -928,6 +928,15 @@ function pixels(t: THREE.Texture | null) {
   return v;
 }
 export const crowds = new Map<string, THREE.BufferGeometry | null>();
+/** Where the faces round each point look, whatever the file says. */
+const ownNormals = (geo: THREE.BufferGeometry) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', geo.attributes.position);
+  g.setIndex(geo.index);
+  g.computeVertexNormals();
+  return g.attributes.normal;
+};
+/** the mean of the picture that spots the dust, see dress() */ const MEAN = 0.63;
 /** A person far away as one mesh: the colours of cloth and skin sit in its points, so it needs no picture and is drawn together with all the others. */
 export function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour: number; hem: number } | null): THREE.BufferGeometry | null {
   const L = low.map((d, i) => ({ d, m: mats[i] as THREE.MeshStandardMaterial })).filter((q) => !cutout(q.d));
@@ -949,18 +958,25 @@ export function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour:
       hem = part ? hemOf(part) : 0.96;
     const px = pixels(m.map),
       dye = (m.userData.dye ?? {}) as Dye,
+      wool = stuff(m) > 0,
       g = d.geo.attributes,
       uv = g.uv,
       bd = g.aBd;
     if (!px || !uv || !bd || d.joints.some((j) => !at.has(j))) return null;
     M.copy(low[0].inv[at.get(d.joints[0])!]).invert().multiply(d.inv[0]);
     N.getNormalMatrix(M);
+    let own: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined;
     const o = P.length / 3,
       n = g.position.count;
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(g.position, i).applyMatrix4(M);
       P.push(v.x, v.y, v.z);
       v.fromBufferAttribute(g.normal, i).applyMatrix3(N).normalize();
+      /* the turned-in edge of a hem looks at the ground and made the whole cloth above it black at night: there the faces themselves say where it looks */
+      if (bd.getW(i) === CLOTH && v.y < -0.15) {
+        v.fromBufferAttribute((own ??= ownNormals(d.geo)), i).applyMatrix3(N);
+        v.setY(Math.max(v.y, -0.15 * v.length())).normalize();
+      }
       Q.push(v.x, v.y, v.z);
       for (let k = 0; k < 4; k++) {
         J.push(at.get(d.joints[g.skinIndex.getComponent(i, k)]) ?? 0);
@@ -984,12 +1000,19 @@ export function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour:
       else if (h !== undefined) c.multiply(t.set(h));
       if (kind === SKIN) {
         /* as close by, see dress() */ const g = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
-        c.lerp(t.setRGB(g * 1.06, g * 0.99, g * 0.93), 0.24);
-        c.r *= 0.92;
-        c.g *= 0.87;
-        c.b *= 0.82;
+        c.lerp(t.setRGB(g * 1.06, g * 0.99, g * 0.93), 0.28).multiply(t.setRGB(0.69, 0.615, 0.585));
+        if (/_body/.test(m.name)) c.multiply(t.setRGB(0.86, 0.8, 0.7));
       }
-      if (kind !== SKIN && kind !== EYE) c.lerp(t.setRGB(0.34, 0.26, 0.18), 0.5 * (dye.dust ?? 0.35) * (1 - Math.min(1, Math.max(0, bd.getY(i) / 0.62))));
+      if (kind !== SKIN && kind !== EYE && !/_head/.test(m.name)) {
+        /* dust as close by, with its mean instead of its spots */ const y = bd.getY(i),
+          low = 1 - THREE.MathUtils.smoothstep(y, 0.05, 0.62),
+          knee = kind === TROUSER ? 0.5 * Math.exp(-(((y - 0.5) / 0.09) ** 2)) : 0;
+        c.lerp(
+          t.setRGB(0.42, 0.32, 0.22).multiplyScalar(0.55 + 0.5 * MEAN),
+          0.75 * Math.min(1, (low + knee + 0.12) * (0.35 + 0.95 * MEAN)) * (dye.dust ?? 0.35) * (kind === SHOE ? 0.45 : 1),
+        );
+      }
+      if (kind === CLOTH && wool) c.multiplyScalar(0.93); /* the shade between its threads */
       C.push(c.r, c.g, c.b);
     }
     const x = d.geo.index,
