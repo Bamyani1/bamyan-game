@@ -5,6 +5,7 @@
 //   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
 //   --twice           every scene twice, and which numbers of the two are more than a tenth apart
 //   --cost            the mission is stopped every 12 seconds and each part of the picture is switched off in turn, as in cost.mjs: what the chip works for just there. Its table of pictures a second means nothing then
+//   --names           names the thing in the world that each picture and shape belongs to; looking for it costs a few ms of script
 //   --look            a picture every 5 seconds: to see what was measured, never while measuring
 //   --out dir         raw frames of every scene, default work/feel
 //   --save file.json  the summary, to compare a later version with
@@ -111,6 +112,30 @@ function recorder() {
         return o.apply(this, a);
       };
     };
+  /* --names */ const sent = [];
+  let drawn = '';
+  R.watch = (g) => {
+    const r = g.engine.renderer,
+      o = r.renderBufferDirect;
+    r.renderBufferDirect = function (...a) {
+      const x = a[4];
+      drawn = [x?.parent?.parent?.name, x?.parent?.name, x?.name, a[3]?.name].filter(Boolean).join('/');
+      o.apply(this, a);
+      drawn = '';
+    };
+    R.find = () => {
+      if (!sent.length) return [];
+      const m = new Map(sent.splice(0)),
+        l = [];
+      g.scene.traverse((x) => {
+        for (const q of x.geometry ? [x.geometry.index, ...Object.values(x.geometry.attributes)] : []) {
+          const k = m.get(q?.array ?? q?.data?.array);
+          if (k) l.push(`${k} of ${[x.parent?.parent?.name, x.parent?.name, x.name].filter(Boolean).join('/')}`);
+        }
+      });
+      return l;
+    };
+  };
   count('shaderSource', ([o, t]) => names.set(o, ['NAME', 'TYPE'].map((k) => t.match(new RegExp(`#define SHADER_${k} (\\S+)`))?.[1]).find(Boolean) ?? 'own'));
   count('attachShader', ([p, o]) => names.set(p, names.get(o)));
   count('linkProgram', ([p]) => {
@@ -120,7 +145,7 @@ function recorder() {
   const picture = (a) => {
     const o = a.find((x) => x && typeof x === 'object'),
       w = o?.src?.split('/').pop().slice(0, 40) ?? (o?.width ? `${o.width}x${o.height}` : o?.byteLength ? `${Math.round(o.byteLength / 1024)} KB` : '');
-    if ((o?.width ?? 0) * (o?.height ?? 0) > 6e4 || (o?.byteLength ?? 0) > 6e4) note('picture ' + w);
+    if ((o?.width ?? 0) * (o?.height ?? 0) > 6e4 || (o?.byteLength ?? 0) > 6e4) note('picture ' + w + (drawn && ' of ' + drawn));
   };
   for (const k of [
     'texImage2D',
@@ -139,7 +164,8 @@ function recorder() {
   count('bufferData', (a) => {
     const b = typeof a[1] === 'number' ? a[1] : (a[1]?.byteLength ?? 0);
     n.buf += b;
-    if (b > 2e5) note(`shape ${Math.round(b / 1024)} KB`);
+    if (R.find && b > 5e4 && a[1]?.buffer) sent.push([a[1], `shape ${Math.round(b / 1024)} KB`]);
+    else if (b > 2e5) note(`shape ${Math.round(b / 1024)} KB`);
   });
   count('bufferSubData', (a) => {
     n.buf += a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : (a[2]?.byteLength ?? 0);
@@ -221,6 +247,7 @@ function recorder() {
         qz: c.quaternion.z,
         qw: c.quaternion.w,
       });
+      if (R.find) n.who.push(...R.find());
       if (n.who.length) f.who = n.who;
       if (R.tale) {
         const r = g.missions.run;
@@ -590,7 +617,7 @@ const why = (f, prev) => {
     w.push(
       `(${Object.entries(who.reduce((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {}))
         .map(([k, c]) => (c > 1 ? c + ' ' : '') + k)
-        .slice(0, 8)
+        .slice(0, has('--names') ? 30 : 8)
         .join('; ')})`,
     );
   return w.join(', ') || 'between two frames (worker, memory, other programs)';
@@ -848,6 +875,7 @@ async function story(p, id, only, sid) {
     __rec.tale = id;
     __game.on('mission:pass', (e) => e.id === id && (__rec.passed = performance.now()));
   }, id);
+  if (has('--names')) await p.evaluate(() => __rec.watch(__game));
   if (cdp) {
     await cdp.send('Profiler.enable');
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
