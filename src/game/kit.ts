@@ -391,7 +391,7 @@ export class Raise {
   }
   private hand(r: Rig, dt: number) {
     this.left -= dt;
-    this.k = Math.max(0, Math.min(1, this.k + (this.left > 0 ? dt : -dt) / (this.glass ? 0.75 : 0.5)));
+    this.k = Math.max(0, Math.min(1, this.k + (this.left > 0 ? dt : -dt) / 0.75));
     const k = soft(this.k),
       p = r.palms[1];
     if (!this.glass && this.used && this.k === 0) return this.end();
@@ -405,12 +405,15 @@ export class Raise {
       p.grip = 0.55;
       p.elbow = LOW;
     } else {
-      p.w = k;
-      /* the fingers point up and back, so that the wrist is before the shoulder and not on it */ p.p.set(_h.x - 0.115, _h.y + 0.02, _h.z + 0.06);
-      p.f.set(0.12, 0.72, -0.6).normalize();
+      /* by way of his pocket, up and down: straight from the swing of a run the arm would fly out */ const up = soft(Math.max(0, this.k - 0.4) / 0.6);
+      p.w = soft(Math.min(1, this.k / 0.4));
+      /* the fingers point up and back, so that the wrist is before the shoulder and not on it */ p.p
+        .set(_h.x - 0.17, _h.y - 0.56, _h.z + 0.14)
+        .lerp(_r.set(_h.x - 0.115, _h.y + 0.02, _h.z + 0.06), up);
+      p.f.set(0.35 - 0.23 * up, -0.15 + 0.87 * up, 0.9 - 1.5 * up).normalize();
       p.n.set(1, 0, 0.1).normalize();
       p.grip = 0.5;
-      r.elbows = 0.95 * k;
+      r.elbows = 0.95 * p.w;
       /* down, not out to the side; it doesn't follow the swing of a run */ p.elbow = EAR;
     }
   }
@@ -418,7 +421,7 @@ export class Raise {
     r.palm(1, this.o.position);
     if (this.glass) this.o.rotation.x = -0.8 * soft(Math.max(0, this.k * 2 - 1));
     else {
-      this.o.visible = this.k > 0.1;
+      this.o.visible = this.k > 0.3;
       this.o.position.x += 0.012;
       this.o.rotation.set(-0.35, 0, 0.06);
     }
