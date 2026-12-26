@@ -49,3 +49,7 @@ The player chooses easy, normal or hard (`../levels.ts`, one table for all of Sa
 Read for ideas, nothing copied: yuka and dive (MIT) have no cover and no squads; `@alife-sdk/ai` (MIT) wants cover points set by hand; recast (MIT) adds 340 KB for a map that knows no cover. The numbers follow talks about Uncharted 2, F.E.A.R., Halo and The Last of Us.
 
 `node tools/qa/soldiers.mjs --place post|bazaar|village` (some minutes, a browser; three side by side ran out of 16 GB): the same in the running game with `../soldier.ts`, six against three and the hero. What each did, what it costs, and pictures from 4 m; `--bare` leaves the pictures out. It lists every call with its act and the seconds between. `--row duck,give_up,fists` draws one man in eight stills instead.
+
+## Without shots, and at night
+- `rules.miss`: seconds until a calm man misses a mate who fell without a sound. He calls, goes there, and from the moment he stands before him all of them search. 0, the default: never.
+- Men who may not shoot (`fire: 'hold'`) don't queue: where one is at the player already, the next comes from the other side. Before a raised gun they run from side to side.
