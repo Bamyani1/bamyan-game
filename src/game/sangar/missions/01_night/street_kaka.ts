@@ -8,86 +8,39 @@ import { as } from '../../../../actors/cast';
 import { gunModel } from '../../../../combat/models';
 import type { Run } from '../../../run';
 import { clamp, ease, Hands } from '../../../life/hands';
-import { canvasTex, mats, mesh, once, std } from '../../../life/things';
+import { canvasTex, mesh, once, std } from '../../../life/things';
 import { V } from '../../noise';
 import { K } from '../../words';
 import { on } from './night';
 import { KAKA_AT } from './place';
+import { BACK, LIES, REST, rubble, timber } from './street_beam';
+import { lie, LIFT, Lying } from './street_lie';
 /** Kaka Qurban under a beam before the burning house: Jan lifts it, he crawls out on his belly, sits up and takes his father's rifle out of its cloth. Nothing here takes the player's controls. */
-const LONG = 3.6,
-  /** from the end that rests on the step of the shop to his back, and to Jan's hands */ BACK = 1.8,
-  GRIP = 2.75,
-  /** height of that end, and how steep the beam lies: on his back, lifted, on the ground */ REST = 0.37,
-  LIES = 0,
-  UP = 0.215,
-  DOWN = -0.078,
+const /** from the upper end of the beam to Jan's hands */ GRIP = 3.3,
+  /** how steep it lies when it is lifted: his back is free then */ UP = 0.03,
   /** how far he crawls, and how fast */ CLEAR = 1.9,
   CRAWL = 0.62,
   /** seconds from his belly up to sitting */ SIT = 1.2;
-const burnt = once(() => std(0x17120f, 1)),
-  /** an old shawl, dark, with two pale stripes along each edge */ rag = once(() =>
-    std(0xffffff, 1, {
-      side: THREE.DoubleSide,
-      map: canvasTex(128, 256, (x) => {
-        x.fillStyle = '#37393d';
-        x.fillRect(0, 0, 128, 256);
-        for (let i = 0; i < 256; i += 2) {
-          x.fillStyle = i % 4 ? 'rgba(255,245,225,0.05)' : 'rgba(0,0,0,0.12)';
-          x.fillRect(0, i, 128, 1);
-        }
-        x.fillStyle = '#9c8b6c';
-        for (const [at, w] of [
-          [8, 5],
-          [18, 2],
-        ])
-          for (const q of [at, 128 - at - w]) x.fillRect(q, 0, w, 256);
-        for (const q of [10, 20, 234, 244]) x.fillRect(0, q, 128, 3);
-      }),
+/** an old shawl, dark, with two pale stripes along each edge */ const rag = once(() =>
+  std(0xffffff, 1, {
+    side: THREE.DoubleSide,
+    map: canvasTex(128, 256, (x) => {
+      x.fillStyle = '#37393d';
+      x.fillRect(0, 0, 128, 256);
+      for (let i = 0; i < 256; i += 2) {
+        x.fillStyle = i % 4 ? 'rgba(255,245,225,0.05)' : 'rgba(0,0,0,0.12)';
+        x.fillRect(0, i, 128, 1);
+      }
+      x.fillStyle = '#9c8b6c';
+      for (const [at, w] of [
+        [8, 5],
+        [18, 2],
+      ])
+        for (const q of [at, 128 - at - w]) x.fillRect(q, 0, w, 256);
+      for (const q of [10, 20, 234, 244]) x.fillRect(0, q, 128, 3);
     }),
-  );
-/** A squared roof beam, its far end burnt, and what came down with it. Origin at the end on the step, the beam along +x. */
-function timber() {
-  const o = new THREE.Group(),
-    M = mats(),
-    piece = (x0: number, x1: number, w: number) => {
-      const g = new THREE.BoxGeometry(x1 - x0, w, w * 1.1, 6, 1, 1).translate((x0 + x1) / 2, 0, 0),
-        p = g.attributes.position;
-      /* hewn with an axe, not sawn */ for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 + 0.09 * Math.sin(p.getX(i) * 7.3 + p.getZ(i) * 21)));
-      g.computeVertexNormals();
-      return g;
-    };
-  mesh(piece(0, 2.5, 0.17), M.wood, 0, 0, 0, o);
-  mesh(piece(2.5, LONG, 0.15), burnt(), 0, 0, 0, o);
-  return o;
-}
-function rubble(m: Run) {
-  const o = new THREE.Group(),
-    M = mats(),
-    s = Math.sin(KAKA_AT.yaw),
-    c = Math.cos(KAKA_AT.yaw);
-  /* poles of the same roof, lumps of its clay: so far to his left, so far ahead */ for (const [l, f, turn, r, len] of [
-    [-0.9, -1.1, 0.4, 0.035, 2.2],
-    [0.7, -1.3, -0.5, 0.03, 1.9],
-    [1.7, -0.7, 1.9, 0.04, 1.6],
-    [-1.6, -0.5, 1.2, 0.03, 1.3],
-  ]) {
-    const q = mesh(new THREE.CylinderGeometry(r * 0.8, r, len, 7).rotateZ(Math.PI / 2), l > 0 ? burnt() : M.wood, 0, 0, 0, o);
-    q.position.copy(on(m, { x: KAKA_AT.x + c * l + s * f, z: KAKA_AT.z - s * l + c * f }, r));
-    q.rotation.y = KAKA_AT.yaw + turn;
-  }
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4,
-      d = 0.9 + ((i * 37) % 10) * 0.11,
-      f = -0.5 - Math.abs(Math.cos(a)) * d,
-      l = Math.sin(a) * d * 1.3,
-      r = 0.05 + ((i * 53) % 7) * 0.014,
-      q = mesh(new THREE.IcosahedronGeometry(r, 0), M.clay, 0, 0, 0, o);
-    q.position.copy(on(m, { x: KAKA_AT.x + c * l + s * f, z: KAKA_AT.z - s * l + c * f }, r * 0.45));
-    q.rotation.set(a, a * 2, 0);
-    q.scale.y = 0.7;
-  }
-  return o;
-}
+  }),
+);
 const NU = 12,
   NV = 16,
   p0 = V(0, 0, 0),
@@ -202,7 +155,7 @@ export class Kaka {
     }
     m.after(() => {
       this.cloth.o.removeFromParent();
-      (g.player as unknown as Hero).camera.frame.tight = 1;
+      if (this.nearer) (g.player as unknown as Hero).camera.frame.tight = 1;
     });
     void steps(g).then((s) => (this.store = s));
     void gunModel(g, 'enfield').then((q) => {
@@ -215,6 +168,12 @@ export class Kaka {
   }
   private store: Awaited<ReturnType<typeof steps>> = null;
   private rifle: THREE.Object3D | null = null;
+  private lying: Lying | null = null;
+  private lift0 = 0;
+  /** until then he calls and stretches his hand out, see `call` */ private calls = 0;
+  call(secs: number) {
+    this.calls = this.m.g.time + secs;
+  }
   /** A place under the beam, metres from its end on the step. */
   private along(d: number, ahead = 0) {
     const s = Math.sin(KAKA_AT.yaw),
@@ -249,7 +208,7 @@ export class Kaka {
             grip[i].set(d, -0.085, 0).applyEuler(this.beam.rotation).add(this.beam.position);
             hands.world(i, grip[i], { f, n, grip: 0.7 });
           }
-        /* from the knees, not from the back */ if (holds) hands.crouch(1 - 0.75 * clamp(this.slope / UP));
+        /* from the knees, not from the back */ if (holds) hands.crouch(1 - 0.75 * clamp((this.slope - LIES) / (UP - LIES)));
         hands.apply(r, dt);
       },
       off = () => {
@@ -264,7 +223,7 @@ export class Kaka {
       await m.wait(0.3);
       this.lifting = true;
       g.audio.play('beam_lift', { pos: this.beam.position });
-      await m.until(() => this.slope > UP * 0.75);
+      await m.until(() => this.slope > UP - 0.05);
       this.stage = 'out';
       t = 0;
       await m.until((dt) => (t += dt) > 5 || this.way > 1.2);
@@ -306,21 +265,31 @@ export class Kaka {
   }
   /** While the rifle goes over, the view comes nearer and round to the side: his back would hide both their hands. The mouse ends it. */
   private side = 0;
+  private nearer = false;
   private aside(dt: number) {
     const g = this.m.g,
       P = g.player as unknown as Hero,
       c = P.camera,
       M = g.input.mouse,
       d = wrap(c.yaw - Math.atan2(this.h.position.x - P.position.x, this.h.position.z - P.position.z));
-    c.frame.tight += ((this.side && Math.abs(this.side) < 2 ? 0.68 : 1) - c.frame.tight) * (1 - Math.exp(-5 * dt));
+    /* afterwards the fists in the lane need this frame */ if (this.nearer) {
+      const to = Math.abs(this.side) === 1 ? 0.68 : 1;
+      c.frame.tight += (to - c.frame.tight) * (1 - Math.exp(-5 * dt));
+      if (to === 1 && c.frame.tight > 0.99) {
+        c.frame.tight = 1;
+        this.nearer = false;
+      }
+    }
     if (!this.side) {
-      if (this.stage === 'offers' && reaching(P)) this.side = d < 0 ? -1 : 1;
+      if (this.stage === 'offers' && reaching(P)) {
+        this.side = d < 0 ? -1 : 1;
+        this.nearer = true;
+      }
       return;
     }
-    if (Math.abs(this.side) > 1 || this.gone > 0.95 || (this.stage === 'offers' && !reaching(P) && !this.gone) || Math.abs(M.dx) + Math.abs(M.dy) > 6) {
-      this.side = this.stage === 'offers' ? 0 : 2;
-      return;
-    }
+    /* broken off: the next try turns the view again */ if (this.stage === 'offers' && !reaching(P)) this.side = 0;
+    else if (this.gone > 0.95 || Math.abs(M.dx) + Math.abs(M.dy) > 6) this.side = 2;
+    if (Math.abs(this.side) !== 1) return;
     const k = 1 - Math.exp(-5 * dt);
     c.yaw += wrap(this.side * 0.72 - d) * k;
     c.pitch += (-0.2 - c.pitch) * k;
@@ -332,8 +301,8 @@ export class Kaka {
     else if (this.drop) {
       const was = this.slope;
       this.drop += dt * 4.6;
-      this.slope = Math.max(DOWN, was - this.drop * dt);
-      if (this.slope === DOWN && was > DOWN) this.m.g.audio.play('beam_fall', { pos: b.position });
+      this.slope = Math.max(LIES, was - this.drop * dt);
+      if (this.slope === LIES && was > LIES) this.m.g.audio.play('beam_fall', { pos: b.position });
     }
     b.rotation.set(0, KAKA_AT.yaw, this.slope);
     /* his way out */ const h = this.h;
@@ -343,14 +312,17 @@ export class Kaka {
       this.way = Math.min(CLEAR, this.way + this.v * dt);
       h.position.x = KAKA_AT.x + Math.sin(KAKA_AT.yaw) * this.way;
       h.position.z = KAKA_AT.z + Math.cos(KAKA_AT.yaw) * this.way;
-      h.position.y = this.m.g.world.floorAt(h.position.x, h.position.z);
+      h.position.y = this.m.g.world.floorAt(h.position.x, h.position.z) + LIFT * (this.lift0 = Math.min(1, this.lift0 + dt / 0.5));
       if (left < 0.02) {
         this.stage = 'sits';
         this.t = 0;
         void h.rig?.play('sit_ground', { loop: true, fade: SIT });
         h.faceTo(this.m.g.player.position);
       }
-    } else if (this.stage !== 'under') this.t += dt;
+    } else if (this.stage !== 'under') {
+      this.t += dt;
+      if (this.lift0 > 0) h.position.y = this.m.g.world.floorAt(h.position.x, h.position.z) + LIFT * (this.lift0 = Math.max(0, this.lift0 - dt / SIT));
+    }
   }
   /** Seconds until the rifle lies open in his hands. */ private static readonly TIMES = { reach: SIT + 0.5, out: SIT + 1.5, open: SIT + 2.9 };
   /** The rifle has gone over to Jan. */
@@ -373,9 +345,21 @@ export class Kaka {
   }
   private pose(r: Rig, dt: number) {
     const h = this.h;
-    if (this.stage === 'under' || this.stage === 'out') {
+    if (this.stage === 'under') {
+      if (!this.store) return;
+      if (!this.lying) {
+        this.lying = new Lying();
+        lie(r, this.store, 0.01);
+      }
+      r.ikOn = 0;
+      const g = this.m.g;
+      this.lying.step(h, r, dt, g.player.position, g.time < this.calls);
+      return;
+    }
+    if (this.stage === 'out') {
       if (!this.store) return;
       if (!r.steps) {
+        /* out of lying still into the recorded crawl */ r.stop(false, 0.55);
         r.steps = new Steps(this.store);
         r.steps.crawl(true);
         r.foresee = (A) =>
@@ -387,6 +371,8 @@ export class Kaka {
       }
       r.stepping = true;
       r.ikOn = 0;
+      r.bend = 0;
+      r.palms[1].w *= Math.exp(-7 * dt);
       return;
     }
     /* from his belly straight up to sitting, not by way of standing */ r.stepping = !(h.sat ||= this.t > SIT + 0.1);
