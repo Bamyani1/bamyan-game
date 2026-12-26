@@ -125,11 +125,6 @@ def reel():
 
 
 # ---------- porter and minivan ----------
-def handcart():
-    g = R(41); L = 5; a = lap(even(cut('cart', 15.5, 21.4, 80, 4000)), L, .7); y = np.zeros((n(L), 2))
-    for _ in range(520): d = g.uniform(.0008, .004); k = n(d * 5); t = np.arange(k) / SR; add(y, np.sin(2 * np.pi * np.exp(g.uniform(6.6, 8.6)) * t) * np.exp(-t / d) * g.standard_normal(k), g.integers(n(L)), g.uniform(.1, 1) ** 3)
-    for i in range(12): add(y, thump(g.uniform(95, 150), .02, .12) * .5 + burst(g, .12, 700, 3000, .008) * .25, i * n(L) / 12 + g.integers(n(.12)), g.uniform(.4, 1))
-    b = y[:, 0]; save('handcart', level(a * db(-28 - lufs(a)) + b * db(-29 - lufs(b)), -26, -3), loop=True)
 
 
 # ---------- bazaar ----------
@@ -159,7 +154,7 @@ def pigeons_up():
     pack('pigeons_up', out, -22)
 
 
-ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, handcart, sewing, broom, clap, snips, sheet, pigeons_up]
+ALL = [bite, sip, glass_down, pour, sizzle, coals, dough_pat, dough_slap, tandoor, bread_stack, cheer, whistle, spade, ditch, sluice, sickle, sheaf, potatoes, hoof, saddle, snort, kite, reel, sewing, broom, clap, snips, sheet, pigeons_up]
 for f in ALL:
     if not ONLY or f.__name__ in ONLY: NOW[0] = f.__name__; f()
 

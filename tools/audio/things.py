@@ -364,7 +364,7 @@ def boat_bump():
 
 def line_ring():
     """An old desk telephone rings once and its bells die away."""
-    x = flt(load(get('bell_w48'), 1), 'high', 250); x = x - .4 * flt(x, 'high', 5000, 1); e = edge(x, .02); put('line_ring', [fade(x[max(0, e - n(.002)):][:n(3.1)], .002, 1.9)], -15.7, [], ceil=-3, kbps=112)
+    x = flt(load(get('bell_w48'), 1), 'high', 250); x = x - .4 * flt(x, 'high', 5000, 1); e = edge(x, .02); put('line_ring', [fade(x[max(0, e - n(.002)):][:n(3.1)], .002, 1.9)], -12.2, [], ceil=-3, kbps=112)
 
 def stamp(): put('stamp', [cut('stamp_a', .488, .45, 50, a=.001, b=.25), cut('stamp_b', 4.57, .6, 50, a=.001, b=.35), *(cut('stamp_c', t, .62, 60, a=.001, b=.25) for t in (1.0, 3.038, 3.818, 4.462))], -13.1, [], ceil=-1.5, kbps=80)
 
@@ -387,6 +387,12 @@ def load_up():
     """The same bags are gripped and lifted off the ground."""
     x = lambda k, a, b, f=.05, e=.3: fade(gate(flt(load(get(k), 1, max(0, a - 1.2), b + 1), 'high', 70), .9, .06)[n(min(a, 1.2)):][:n(b - a)], f, e)
     y = x; x = lambda *a: y(*a) + .8 * flt(y(*a), 'low', 500, 1); put('load_up', [x('bag', 9.98, 10.75), x('bag', 15.4, 16.1), x('bag', 22.6, 23.7), x('bag', 31.15, 32.0), x('bag', 36.8, 37.9), x('bag', 37.75, 38.75), x('sandbag', .08, .95)], -16.9, [], ceil=-2, kbps=80)
+
+def handcart():
+    """A wooden cart on two wheels rattles over a rough road, half a minute of it."""
+    save('handcart', level(round_(even(flt(load(get('oxcart'), 1, 5, 46), 'high', 80)[:, None], .16, .55), 32, 2)[:, 0], -26.5, -3), loop=True, kbps=80)
+
+def knock(): put('knock', [cut('knuckles', t, .27, 60, a=.0008, b=.15) for t in (.386, .76, 2.559, 2.844, 4.217, 4.527, 6.348, 6.657, 6.951, 8.313, 10.119, 10.458, 10.768)], -15.1, [], ceil=-1.5, kbps=80)
 
 
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
@@ -465,7 +471,9 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'sherd': ('shards',),
         'door_creak': ('creaky',),
         'load_down': ('bag', 'sandbag'),
-        'load_up': ('bag', 'sandbag')}
+        'load_up': ('bag', 'sandbag'),
+        'handcart': ('oxcart',),
+        'knock': ('knuckles',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
