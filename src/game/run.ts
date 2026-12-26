@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { SOLID } from '../core/physics';
 import type { CameraShot, Game, Npc, NpcModel, V3, Vehicle, VehicleKind } from '../core/types';
 import { digits, readTime, titleTime, type Fact, type Pair } from '../core/read';
 import { spot, vec, type At, type Spot } from './kit';
@@ -524,32 +523,6 @@ export class Run {
       { hold: true },
     );
   }
-  /** Whoever walks when a scene takes the controls takes a last step or two, if the ground goes on there. */
-  private coast() {
-    const g = this.g,
-      P = g.player as Game['player'] & { guide?: object | null; locked?: boolean },
-      v = P.state === 'foot' && this.mission.tale && !P.guide && !P.crouching && !P.mount ? Math.hypot(P.velocity.x, P.velocity.z) : 0;
-    P.setControl(false);
-    if (v < 0.6) return;
-    const p = P.position,
-      l = Math.min(1.3, v * 0.3),
-      x = p.x + (P.velocity.x / v) * l,
-      z = p.z + (P.velocity.z / v) * l,
-      way = new THREE.Vector3(P.velocity.x / v, 0, P.velocity.z / v);
-    if (Math.abs(g.world.floorAt(x, z, p.y + 0.6) - p.y) > 0.5 || g.physics.raycast(p.clone().setY(p.y + 0.8), way, l + 0.5, SOLID)) return;
-    const to = { x, z, yaw: P.yaw, hand: null, side: 0 };
-    P.guide = to;
-    P.state = 'foot';
-    let t = 0;
-    const end = () => {
-      if (P.guide === to) P.guide = null;
-      if (P.locked && P.state === 'foot') P.setControl(false);
-    };
-    this.until((dt) => {
-      g.input.take('KeyE');
-      return (t += dt) > 0.6 || !P.locked || P.guide !== to || P.state !== 'foot' || Math.hypot(p.x - x, p.z - z) > l + 0.5;
-    }).then(end, end);
-  }
   /** Cutscene. Enter goes to the next line, holding it skips the rest. In Sangar its last picture stands for a second after the last word; `stand: 0` for a scene that runs straight on into play. */
   async scene(beats: Beat[], o: { stand?: number } = {}) {
     const g = this.g,
@@ -565,7 +538,7 @@ export class Run {
         held = true;
         g.ui.hud(false);
         g.ui.letterbox(true);
-        this.coast();
+        g.player.setControl(false);
       },
       give = () => {
         if (!held) return;
