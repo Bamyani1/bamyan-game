@@ -3,7 +3,6 @@ import { give, samples } from './loads';
 import type { Game, NpcModel } from '../core/types';
 import type { Nav } from './nav';
 import { Person, low, type Ctx } from './person';
-import { Animal, type Kind } from './animals';
 import { WHO, pickLine } from './lines';
 import { shared } from './shared';
 import { Day } from './day';
@@ -14,7 +13,7 @@ import { Guests } from './guests';
 import { ditchCells, ditchKey } from '../world/ground';
 import { piled, solids, type ShopAt } from '../world/town/rooms/plan';
 
-type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'herd' | 'stand' | 'wait' | 'task' | 'inside';
+type Job = 'walk' | 'chat' | 'shop' | 'sit' | 'farm' | 'kid' | 'carry' | 'stand' | 'wait' | 'task' | 'inside';
 /** People standing together: one has the word, the others listen. */
 interface Talk {
   all: Person[];
@@ -87,8 +86,6 @@ export class Ambient {
   density = 1;
   /** people of a mission who take the place of some of the street, so that there are never more */ apart = 0;
   souls: Soul[] = [];
-  animals: { a: Animal; g: number }[] = [];
-  private flocks: { herd: Soul | null; list: Animal[]; home: { x: number; z: number; r: number } }[] = [];
   private t = 0;
   private at: Map<number, [number, number][]> = new Map();
   private lx = 1e9;
@@ -110,7 +107,6 @@ export class Ambient {
   private talkT = 0;
   private busyTalk = false;
   private near: Person | null = null;
-  private aT = 2;
   day: Day;
   folk: Folk;
   indoors: Indoors;
@@ -314,9 +310,7 @@ export class Ambient {
         ? 'shop'
         : s.job === 'farm'
           ? 'farm'
-          : s.job === 'herd'
-            ? 'herd'
-            : p.model === 'boy'
+          : p.model === 'boy'
               ? 'boy'
               : p.girl
                 ? 'girl'
@@ -337,9 +331,6 @@ export class Ambient {
   }
   clear() {
     for (const s of [...this.souls]) this.drop(s);
-    for (const a of this.animals) a.a.remove();
-    this.animals = [];
-    this.flocks = [];
   }
   /** Inside a stall, a cart or another solid thing; only known near the player, where colliders exist. */
   solid(x: number, z: number) {
@@ -466,7 +457,6 @@ export class Ambient {
     const i = this.souls.indexOf(s);
     if (i >= 0) this.souls.splice(i, 1);
     if (s.b >= 0) this.used.delete(s.b);
-    for (const f of this.flocks) if (f.herd === s) f.herd = null;
   }
   add(job: Job, who: NpcModel | 'girl', x: number, z: number, yaw: number, o: Partial<Soul> = {}, look = '') {
     if (this.adults && (who === 'girl' || who === 'boy')) who = who === 'girl' ? this.model(WOMEN) : this.model(MEN);
@@ -531,7 +521,7 @@ export class Ambient {
         urb = g.world.urbanAt(P.x, P.z);
       const free = this.day.on || typeof g.missions?.active !== 'string';
       /* missions keep their small crowd */ this.want = Math.round(
-        (free ? this.day.want(shop * 1.5, urb) : 8 + 34 * Math.min(1, shop / 14) + 6 * urb) * this.density,
+        (free ? this.day.want(shop * 1.5, urb) : 3 + 30 * Math.min(1, shop / 14) + 3 * urb) * this.density,
       );
       this.want += this.indoors.n;
       this.want = Math.min(this.busy > 1.1 ? 104 : 96, Math.round(this.want * (1 - 0.55 * this.rain)));
@@ -568,19 +558,6 @@ export class Ambient {
     this.day.update(dt);
     this.indoors.update(dt);
     this.guests.update(dt);
-    this.aT -= dt;
-    if (this.aT <= 0) {
-      this.aT = 2.5;
-      this.beasts(P);
-    }
-    for (const a of this.animals) if (!a.g) a.a.update(dt, null);
-    for (const f of this.flocks) {
-      if (f.herd) {
-        f.home.x = f.herd.p.position.x + Math.sin(f.herd.p.yaw) * 5;
-        f.home.z = f.herd.p.position.z + Math.cos(f.herd.p.yaw) * 5;
-      }
-      for (const a of f.list) a.update(dt, f.list);
-    }
   }
   private pickNear(P: THREE.Vector3) {
     if (this.busyTalk) return;
@@ -683,7 +660,7 @@ export class Ambient {
     const roll = R();
     if (w.fieldAt(x, z) > 0.6 && w.urbanAt(x, z) < 0.3 && !this.nav.inBuilding(x, z, 1)) {
       const farms = this.souls.filter((s) => s.job === 'farm').length;
-      if (farms < 4 && roll < 0.55 && this.day.fields() && see(x, z) && w.wetAt(x, z) < 0.3) {
+      if (farms < 2 && roll < 0.55 && this.day.fields() && see(x, z) && w.wetAt(x, z) < 0.3) {
         const s = this.add('farm', this.model(['man_a', 'man_b', 'man_c', 'elder_man']), x, z, R() * 6);
         void s.p.play('work_dig', { loop: true, speed: 0.85 + R() * 0.2 });
         const o = new THREE.Mesh(this.props.spade, this.props.wood);
@@ -752,14 +729,16 @@ export class Ambient {
         return;
       }
     }
-    if (roll < (town ? 0.5 : 0.12)) {
+    /* outside the bazaar people are on their way: few stop to talk, nobody sits or plays by an empty road */ if (roll < (town ? 0.34 : 0.05)) {
       const ms = R() < 0.72 || (this.day.on && this.day.late()) ? MEN : WOMEN,
         d = 0.62 + R() * 0.15;
       if (
         this.solid(X - dx * d, Z - dz * d) ||
         this.solid(X + dx * d, Z + dz * d) ||
         this.parked(X - dx * d, Z - dz * d) ||
-        this.parked(X + dx * d, Z + dz * d)
+        this.parked(X + dx * d, Z + dz * d) ||
+        !this.offRoad(X - dx * d, Z - dz * d, 0.3) ||
+        !this.offRoad(X + dx * d, Z + dz * d, 0.3)
       )
         return;
       const A = this.add('chat', this.model(ms), X - dx * d, Z - dz * d, along),
@@ -793,7 +772,7 @@ export class Ambient {
       }
       return;
     }
-    if (roll < (town ? 0.55 : 0.2)) {
+    if (roll < (town ? 0.38 : urb > 0.4 ? 0.07 : 0.05)) {
       // With the back to a wall when there is one, never on the road.
       const sd = Math.sign(off),
         at = (e: number) => [bx - dz * sd * e, bz0 + dx * sd * e] as const;
@@ -813,7 +792,7 @@ export class Ambient {
       void s.p.play(low(), { loop: true });
       return;
     }
-    if (roll < (urb > 0.25 ? 0.62 : 0.24)) {
+    if (roll < (town ? 0.42 : urb > 0.4 ? 0.13 : 0.05)) {
       if ((day && !day.kids()) || this.adults || this.parked(X + dx * 1.2, Z + dz * 1.2)) return;
       const n = R() < 0.35 ? 3 : 2,
         girls = R() < 0.4;
@@ -910,8 +889,8 @@ export class Ambient {
     const u = k.f.u,
       yaw = k.f.yaw,
       at = (a: number, c: number) => [u.x + u.ax * a - u.az * c, u.z + u.az * a + u.ax * c] as const;
-    if (R() < 0.6) {
-      const n = R() < 0.4 ? 2 : 1,
+    if (R() < 0.35) {
+      const n = R() < 0.3 ? 2 : 1,
         fem = R() < 0.4 && !(this.day.on && this.day.late());
       for (let i = 0; i < n; i++) {
         const along = u.w / 2 + (i - (n - 1) / 2) * 0.8,
@@ -1384,82 +1363,6 @@ export class Ambient {
           go(s.off, s.dir, s.sp);
         }
         break;
-      }
-      case 'herd': {
-        const d = Math.hypot(s.hx - p.position.x, s.hz - p.position.z);
-        if (d < 1 || p.stuck > 3) {
-          p.stuck = 0;
-          s.rest = 6 + R() * 14;
-          const a = R() * 6.28,
-            x = p.position.x + Math.cos(a) * 14,
-            z = p.position.z + Math.sin(a) * 14;
-          if (w.slopeAt(x, z) < 0.45 && w.wetAt(x, z) < 0.3 && !this.nav.inBuilding(x, z, 2)) {
-            s.hx = x;
-            s.hz = z;
-          }
-        } else go(s.hx, s.hz, 0.8);
-        break;
-      }
-    }
-  }
-  private beasts(P: THREE.Vector3) {
-    const g = this.g,
-      w = g.world;
-    for (const x of [...this.animals])
-      if (!x.g && Math.hypot(x.a.pos.x - P.x, x.a.pos.z - P.z) > 140) {
-        x.a.remove();
-        this.animals.splice(this.animals.indexOf(x), 1);
-      }
-    for (const f of [...this.flocks])
-      if (Math.hypot(f.home.x - P.x, f.home.z - P.z) > 170) {
-        f.list.forEach((a) => a.remove());
-        this.flocks.splice(this.flocks.indexOf(f), 1);
-      }
-    if (this.density < 0.1) return;
-    const spot = (lo: number, hi: number, ok: (x: number, z: number) => boolean) => {
-      for (let i = 0; i < 14; i++) {
-        const a = R() * 6.28,
-          r = lo + R() * (hi - lo),
-          x = P.x + Math.cos(a) * r,
-          z = P.z + Math.sin(a) * r;
-        if (
-          w.wetAt(x, z) < 0.2 &&
-          !ditch(x, z, 1.6) &&
-          w.slopeAt(x, z) < 0.35 &&
-          !this.nav.inBuilding(x, z, 0.8) &&
-          !this.parked(x, z, 0.8) &&
-          ok(x, z) &&
-          this.hidden(x, w.heightAt(x, z), z, r)
-        )
-          return [x, z];
-      }
-      return null;
-    };
-    const n = (k: Kind) => this.animals.filter((a) => !a.g && a.a.kind === k).length;
-    const urb = w.urbanAt(P.x, P.z);
-    const put = (k: Kind, c: number, r: number, ok: (x: number, z: number) => boolean) => {
-      const s = spot(28, 90, ok);
-      if (!s) return;
-      for (let i = 0; i < c; i++)
-        this.animals.push({ a: new Animal(g, k, s[0] + (R() - 0.5) * r * 0.6, s[1] + (R() - 0.5) * r * 0.6, { x: s[0], z: s[1], r }), g: 0 });
-    };
-    if (n('dog') < 2 && urb > 0.1) put('dog', 1, 14, (x, z) => !!w.nearestRoad(x, z, 18));
-    if (n('chicken') < 4 && urb > 0.15) put('chicken', 4, 3.5, (x, z) => (w.nearestRoad(x, z, 30)?.dist ?? 0) > 5);
-    if (n('donkey') < 1)
-      put('donkey', 1, 3, (x, z) => {
-        const q = w.nearestRoad(x, z, 14);
-        return !!q && q.dist > q.road.w / 2 + 1.5;
-      });
-    if (!this.flocks.length && urb < 0.6 && R() < 0.4) {
-      const s = spot(45, 100, (x, z) => w.urbanAt(x, z) < 0.2 && (w.fieldAt(x, z) < 0.3 || w.cropAt(x, z) === 3));
-      if (s) {
-        const herd = this.add('herd', this.model(['man_a', 'elder_man', 'man_c']), s[0], s[1], R() * 6, { rest: 5 });
-        const home = { x: s[0], z: s[1], r: 4.5 };
-        const list = Array.from(
-          { length: 9 },
-          (_, i) => new Animal(g, i % 4 === 3 ? 'goat' : 'sheep', s[0] + (R() - 0.5) * 8, s[1] + 4 + (R() - 0.5) * 8, home),
-        );
-        this.flocks.push({ herd, list, home });
       }
     }
   }

@@ -249,7 +249,7 @@ export class Day {
   want(shop: number, urb: number) {
     const h = this.hour;
     if (this.amb.folk.week.order?.crowd(h) === 0) return 0;
-    return Math.max(3, 110 * Math.min(1, shop / 14) * curve(TOWN, h) * this.amb.folk.week.crowd(h) + (6 + 4 * urb) * curve(LAND, h) - this.others);
+    return Math.max(this.late() ? 0 : 2, 48 * Math.min(1, shop / 14) * curve(TOWN, h) * this.amb.folk.week.crowd(h) + (3 + 3 * urb) * curve(LAND, h) - this.others);
   }
   start(mem: Record<string, number>, deeds: Record<string, string> = {}) {
     this.mem = mem;

@@ -80,6 +80,8 @@ class Zoo {
   private tried = new Map<number, number>();
   private scan = 1;
   private trainT = 4;
+  /** seconds until another man with donkeys, another pair of oxen may come */ private rest = { train: 0, team: 0 };
+  private shops: number[] = [];
   private ropes!: THREE.InstancedMesh;
   private pet: Head | null = null;
   private petT = 0;
@@ -106,9 +108,23 @@ class Zoo {
   /** Game hour, 0..24. */ get hour() {
     return (this.g.sky as unknown as { time: number }).time;
   }
+  /** A mission runs: no beasts on the roads and none that work beside them. */ get story() {
+    return typeof this.g.missions?.active === 'string';
+  }
+  /** Beasts are kept here: fields close by, and neither the bazaar nor a main road. */
+  private farm(x: number, z: number) {
+    const w = this.g.world,
+      S = this.shops;
+    let n = 0;
+    for (let k = 0; k < 16; k++) if (w.fieldAt(x + Math.cos(k * 0.785) * (k < 8 ? 25 : 45), z + Math.sin(k * 0.785) * (k < 8 ? 25 : 45)) > 0.4) n++;
+    if (n < 3 || w.nearestRoad(x, z, 26, 7)) return false;
+    for (let i = 0; i < S.length; i += 2) if (Math.hypot(S[i] - x, S[i + 1] - z) < 60) return false;
+    return true;
+  }
   init() {
     const g = this.g;
     listen(g);
+    for (const b of g.world.buildings) if (b.k === 'shop') this.shops.push(b.p[0], b.p[1]);
     g.on('valley:enter', ({ i, k }) => {
       this.huts.set(tileKey(i, k), plots(g.world, i, k));
     });
@@ -231,15 +247,15 @@ class Zoo {
       R = rnd(4711),
       homes = w.buildings.filter((b) => b.k === 'mud'),
       out: Flock[] = [];
-    for (let i = 0; i < 900 && out.length < 6; i++) {
+    for (let i = 0; i < 900 && out.length < 3; i++) {
       const b = homes[Math.floor(R() * homes.length)];
       if (!b) break;
       const hx = b.p[0],
         hz = b.p[1];
-      if (Math.abs(hx) > 1750 || Math.abs(hz) > 1750 || w.urbanAt(hx, hz) > 0.75 || out.some((f) => Math.hypot(f.path[0].x - hx, f.path[0].z - hz) < 420))
+      if (Math.abs(hx) > 1750 || Math.abs(hz) > 1750 || !this.farm(hx, hz) || out.some((f) => Math.hypot(f.path[0].x - hx, f.path[0].z - hz) < 700))
         continue;
       const p = this.pasture(hx, hz, R);
-      if (p) out.push(new Flock(this, p, out.length === 0 ? 60 : 16 + Math.floor(R() * 14), Math.floor(R() * 1e6)));
+      if (p) out.push(new Flock(this, p, out.length === 0 ? 34 : 14 + Math.floor(R() * 10), Math.floor(R() * 1e6)));
     }
     this.flocks = out;
   }
@@ -251,10 +267,10 @@ class Zoo {
       this.tried.set(t, n + 1);
       const R = rnd(1 + t * 40 + n),
         p = H[Math.floor(R() * H.length)].p;
-      if (this.flocks.some((f) => Math.hypot(f.path[0].x - p[0], f.path[0].z - p[1]) < 600)) return;
-      const way = this.pasture(p[0], p[1], R);
+      if (this.flocks.some((f) => Math.hypot(f.path[0].x - p[0], f.path[0].z - p[1]) < 1000)) return;
+      const way = this.farm(p[0], p[1]) && this.pasture(p[0], p[1], R);
       if (way) {
-        const f = new Flock(this, way, 14 + Math.floor(R() * 20), Math.floor(R() * 1e6));
+        const f = new Flock(this, way, 12 + Math.floor(R() * 12), Math.floor(R() * 1e6));
         f.tile = t;
         this.flocks.push(f);
         this.tried.set(t, 40);
@@ -441,15 +457,19 @@ class Zoo {
       a = turn(Math.atan2(P.x - b.x, P.z - b.z) - b.yaw);
     b.lookTo = d < r && Math.abs(a) < 2 && b.clip !== 'graze' && b.clip !== 'sleep' && b.clip !== 'drink' ? clamp(a, -1, 1) : 0;
   }
-  // ---- yards: cows, goats and donkeys tied behind the houses, dogs in the shade
+  // ---- yards: cows, goats and donkeys tied behind farmhouses by day, in the stable at night; a dog in the shade
   private fillYards(P: THREE.Vector3) {
     const g = this.g,
       w = g.world,
       B = w.buildings,
-      at = (i: number): Plot | undefined => (i < HUT ? B[i] : this.huts.get(Math.floor(i / HUT))?.[i % HUT]);
+      at = (i: number): Plot | undefined => (i < HUT ? B[i] : this.huts.get(Math.floor(i / HUT))?.[i % HUT]),
+      hr = this.hour,
+      night = hr < 5.3 || hr > 20,
+      seldom = (x: number, z: number) => this.fresh > 0 || this.hidden(x, z, 3, 25);
     for (const [i, l] of this.yards) {
       const p = at(i)?.p;
-      if (!p || Math.hypot(p[0] - P.x, p[1] - P.z) > 125) {
+      const away = (l[0].b.kind !== 'dog' && night) || (l[0].o && (this.story || hr < 7 || hr > 18));
+      if (!p || Math.hypot(p[0] - P.x, p[1] - P.z) > 125 || (away && l.every((h) => seldom(h.b.x, h.b.z)))) {
         for (const h of l) {
           this.c.drop(h.b);
           h.o?.removeFromParent();
@@ -473,14 +493,19 @@ class Zoo {
           if (Math.abs(h.p[0] - P.x) < 95 && Math.abs(h.p[1] - P.z) < 95) this.near.push(t * HUT + n);
         });
     }
-    const cap = 16;
+    const cap = 7;
     for (let t = 0; t < 14 && this.near.length; t++) {
       const i = this.near.pop()!,
         q = at(i);
-      if (!q || this.yards.has(i) || this.tied.length > cap || (q.k !== 'mud' && w.urbanAt(q.p[0], q.p[1]) < 0.45)) continue;
+      if (!q || this.yards.has(i) || this.tied.length >= cap || (q.k !== 'mud' && w.urbanAt(q.p[0], q.p[1]) < 0.45)) continue;
       const town = q.k !== 'mud';
       const s = (q.s * 7919) % 1;
-      if (s > (town ? 0.22 : 0.45)) continue;
+      if (s > (town ? 0.03 : 0.16)) continue;
+      const dog = !town && s >= 0.115 && s < 0.145;
+      /* in town only a loaded donkey that waits for its man, and only one */ if (
+        town ? this.story || hr < 8 || hr > 17 || this.tied.some((h) => h.o) : (night && !dog) || !this.farm(q.p[0], q.p[1])
+      )
+        continue;
       const p = q.p;
       let A = 0;
       for (let k = 0; k < p.length; k += 2) {
@@ -511,11 +536,11 @@ class Zoo {
         )
           continue;
         const r = w.nearestRoad(x, z, 14);
-        if (r && r.dist < r.road.w / 2 + 2) continue;
+        if (r && r.dist < r.road.w / 2 + (town ? 2 : 4.5)) continue;
         bl = l;
         best = { x, z, nx, nz };
       }
-      if (!best) continue;
+      if (!best || (Math.hypot(best.x - P.x, best.z - P.z) < 70 && !seldom(best.x, best.z))) continue;
       const l: Head[] = [],
         R = rnd(1 + Math.floor(q.s * 1e6)),
         add = (k: Beastly, off: number, out: number, scale: number, rope: boolean) => {
@@ -537,32 +562,31 @@ class Zoo {
           this.tied.push(h);
           return h;
         };
-      if (town && s < 0.045) add('horse', 0, 0.3, 1, true).still = 'idle';
-      else if (town) {
+      if (town) {
         const d = add('donkey', 0, 0.2, 0.95 + R() * 0.1, true);
         d.still = 'idle';
         d.o = load((['cans', 'bags', 'bale', 'sheaf', 'saddle'] as const)[Math.floor(R() * 5)]);
         d.o.matrixAutoUpdate = false;
         g.scene.add(d.o);
         g.engine.adopt(d.o);
-      } else if (s < 0.13) {
+      } else if (s < 0.04) {
         const c = add('cow', 0, 0.2, 0.94 + R() * 0.1, true);
         if (R() < 0.55) {
           const y = add('cow', 1.9, 0.3, 0.55, false);
           y.b.coat = c.b.coat;
         }
-      } else if (s < 0.24) add('donkey', 0, 0, 0.95 + R() * 0.1, true);
-      else if (s < 0.34) {
+      } else if (s < 0.07) add('donkey', 0, 0, 0.95 + R() * 0.1, true);
+      else if (s < 0.1) {
         add('goat', -0.8, 0, 1, true);
         add('goat', 0.9, 0.3, 0.9, false);
         if (R() < 0.6) add('goat', 1.9, 0.1, 0.55, false);
-      } else if (s < 0.38) {
+      } else if (s < 0.115) {
         add('sheep', -0.6, 0, 1, true);
         add('sheep', 0.7, 0.2, 0.95, true);
-      } else if (s < 0.42) add('dog', 0, -0.3, 1.02, false);
+      } else if (dog) add('dog', 0, -0.3, 1.02, false);
       else add('cat', 0, -1.2, 1, false);
       const u = (q.s * 104729) % 1;
-      if (!town && u < 0.5 && this.fowl.list.length < 34)
+      if (!town && !night && u < 0.5 && this.fowl.list.length < 10)
         this.hens.set(
           i,
           this.fowl.flock(best.x + best.nz * 1.2, best.z - best.nx * 1.2, 2.6, u * 2, {
@@ -835,18 +859,22 @@ class Zoo {
     for (const h of this.tied) this.yard(h, dt);
     for (const f of this.flocks) f.update(dt, P, hr);
     this.trainT -= dt;
+    this.rest.train -= dt;
+    this.rest.team -= dt;
     if (this.trainT < 0) {
       this.trainT = 9;
-      if (this.trains.length < 2 && hr > 6 && hr < 18.8) this.send(P);
-      if (!this.team && hr > 6.8 && hr < 17.5) this.yoke(P);
+      if (!this.story && !this.trains.length && this.rest.train < 0 && hr > 6 && hr < 18.8) this.send(P);
+      if (!this.story && !this.team && this.rest.team < 0 && hr > 6.8 && hr < 17.5) this.yoke(P);
     }
     for (const t of [...this.trains])
-      if (!t.update(dt, P)) {
+      if (!t.update(dt, P) || (this.story && this.fresh > 0)) {
         t.end();
+        this.rest.train = 150 + Math.random() * 150;
         this.trains.splice(this.trains.indexOf(t), 1);
       }
-    if (this.team && !this.team.update(dt, P, hr < 6.5 || hr > 18)) {
+    if (this.team && (!this.team.update(dt, P, hr < 6.5 || hr > 18 || this.story) || (this.story && this.fresh > 0))) {
       this.team.end();
+      this.rest.team = 240;
       this.team = null;
     }
     this.wild.update(dt, P);
@@ -907,6 +935,7 @@ class Zoo {
       if (this.fresh <= 0 && !this.hidden(s.x, s.z, 13)) continue;
       const p = this.g.vehicles.route(s.clone().setY(w.heightAt(s.x, s.z)), t.clone().setY(w.heightAt(t.x, t.z)));
       if (!Array.isArray(p) || p.length < 6) continue;
+      /* not through the bazaar */ if (p.some(([x, z]) => w.urbanAt(x, z) > 0.5 && w.nearestRoad(x, z, 4, 7))) continue;
       this.trains.push(new Train(this, p, q.road.w, this.trains.length ? !this.trains[0].ride : Math.random() < 0.5));
       return;
     }
@@ -959,6 +988,11 @@ class Flock {
       [a, b, c] = this.path,
       r = g.vehicles.route(_a.set(a.x, w.heightAt(a.x, a.z), a.z).clone(), _b.set(b.x, w.heightAt(b.x, b.z), b.z).clone());
     const l: P2[] = [a, ...(Array.isArray(r) ? r.map(([x, z]) => ({ x, z })) : []), b, c];
+    /* not driven through streets: they come from the last house before the fields */ for (let i = l.length - 3; i >= 0; i--)
+      if (w.urbanAt(l[i].x, l[i].z) > 0.55) {
+        l.splice(0, i + 1);
+        break;
+      }
     let L = 0;
     for (let i = 1; i < l.length; i++)
       L += Math.hypot(l[i].x - l[i - 1].x, l[i].z - l[i - 1].z); /* a real flock's pace gives time for some 330 m between sunrise and grazing */
@@ -1066,7 +1100,7 @@ class Flock {
     const R0 = this.n * 0.13 + 7,
       jump = this.last >= 0 && Math.abs(u - this.last) * this.len > 25,
       deep = z.snow > 0.35,
-      over = u <= 0.001 && !(deep ? hr > 8 && hr < 16.3 : (hr > 5 && hr < 12) || (hr > 18 && hr < 20.8));
+      over = (z.story && u < 0.999) || (u <= 0.001 && !(deep ? hr > 8 && hr < 16.3 : (hr > 5 && hr < 12) || (hr > 18 && hr < 20.8)));
     this.last = u;
     // Home for the night: they stay as long as someone could see them go.
     if (d > 420 || (this.heads.length && over && (jump || (d > 40 && this.unseen(R0))))) {
@@ -1365,7 +1399,7 @@ class Train {
     const h = z.hour,
       kinds: Load[] = h < 10 ? ['cans', 'bags', 'bale', 'brush'] : h < 15 ? ['sheaf', 'bags', 'bale', 'cans'] : ['brush', 'sheaf', 'bags', 'brush'],
       k = kinds[Math.floor(Math.random() * 4)],
-      n = this.ride ? 1 + +(Math.random() < 0.4) : k === 'cans' ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 2);
+      n = this.ride ? 1 + +(Math.random() < 0.4) : k === 'cans' ? 1 : 1 + Math.floor(Math.random() * 2);
     for (let i = 0; i < n; i++) {
       const b = z.c.add('donkey');
       b.scale = 0.95 + Math.random() * 0.1;
