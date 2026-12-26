@@ -252,12 +252,16 @@ export class Low {
     const P = this.P,
       v = Math.hypot(P.velocity.x, P.velocity.z);
     P.crouching = true;
-    if (this.at) {
-      const a = facing(P.position, this.at) - P.yaw;
-      P.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-2.5 * dt));
-    }
+    if (this.at && !this.to) this.turn(this.at, 2.5, dt);
     this.rest = v > 0.1 && P.state === 'foot' ? 0 : this.rest + dt;
     this.props(this.rest > 0.45, 0.45);
+  }
+  /** Set down anew with the yaw: his steps write over a yaw that is only assigned. */
+  private turn(to: { x: number; z: number }, fast: number, dt: number) {
+    const P = this.P,
+      p = P.position,
+      a = facing(p, to) - P.yaw;
+    P.place(p.x, p.y - 0.02, p.z, P.yaw + Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-fast * dt)));
   }
   /** Stretches a hand out for something on the ground. It comes along if it is a `thing`. */
   async reach(p: THREE.Vector3, touch: () => void, thing?: THREE.Object3D) {
@@ -270,8 +274,7 @@ export class Low {
     await this.m.until((dt) => {
       t += dt;
       this.rest = 1;
-      const a = facing(P.position, p) - P.yaw;
-      P.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-9 * dt));
+      this.turn(p, 9, dt);
       const k = t < 0.6 ? t / 0.6 : 1 - (t - 0.6) / 0.6;
       to.w = k * k * (3 - 2 * k);
       if (t > 0.55 && !told) {

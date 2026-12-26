@@ -154,7 +154,7 @@ export const store: Step = {
       });
     });
     next();
-    await m.until(() => done.glasses && done.open);
+    /* also until the last one has cleared its own mark */ await m.until(() => done.glasses && done.open && !busy.on);
     stands(m);
   },
 };
