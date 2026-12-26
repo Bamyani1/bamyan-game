@@ -34,6 +34,9 @@ class Spring {
   still() {
     this.x = this.v = 0;
   }
+  /** heavier: swings further and slower */ heavy(k: number) {
+    this.w /= k;
+  }
 }
 /** What he wants, set anew in each picture. */
 export interface Wish {
@@ -42,6 +45,8 @@ export interface Wish {
   crouch: number;
   /** 0..1 a wall right before the barrel */ wall: number;
   /** m he leans */ side: number;
+  /** m/s he goes ahead and to the right, as he looks */ ahead: number;
+  right: number;
 }
 export class Arms {
   /** in the scene: what is drawn */ readonly o = new THREE.Group();
@@ -67,7 +72,7 @@ export class Arms {
   private low = 0;
   private wall = 0;
   drop = 1;
-  readonly wish: Wish = { sights: false, sprint: false, crouch: 0, wall: 0, side: 0 };
+  readonly wish: Wish = { sights: false, sprint: false, crouch: 0, wall: 0, side: 0, ahead: 0, right: 0 };
   private t = 0;
   private wasUp = false;
   private back = new Spring(23, 0.62);
@@ -76,8 +81,10 @@ export class Arms {
   private yaw = new Spring(24, 0.55);
   private tilt = new Spring(20, 0.5);
   private settle = new Spring(26, 0.5);
-  private lagX = new Spring(13, 0.8);
-  private lagY = new Spring(13, 0.8);
+  private lagX = new Spring(11, 0.5);
+  private lagY = new Spring(12, 0.55);
+  /** his speed as the rifle follows it, a little late */ private went = { ahead: 0, right: 0 };
+  private haul = { ahead: new Spring(12, 0.6), right: new Spring(12, 0.6) };
   private lean = new Spring(9, 0.9);
   private land = new Spring(17, 0.62);
   private float = new Spring(7, 1);
@@ -99,6 +106,7 @@ export class Arms {
     const rig = (this.rig = model.scene),
       dressed = new Set<THREE.Material>();
     this.layer = new Layer(view);
+    for (const s of [this.back, this.lift, this.flip, this.yaw, this.tilt]) s.heavy(view.heavy);
     this.rear.fromArray(view.rear);
     this.front.fromArray(view.front);
     this.muzzle.fromArray(view.muzzle);
@@ -196,15 +204,17 @@ export class Arms {
     const f = (more ? 0.72 : 1) * this.view.kick,
       s = soft(this.k),
       side = (Math.random() * 2 - 1) * (1 - 0.5 * s);
-    this.back.v += (1.05 - 0.2 * s) * f;
+    this.back.v += ((1.05 - 0.2 * s) * f) / Math.sqrt(this.view.heavy);
     this.lift.v += (0.4 + 0.13 * s) * f;
     this.flip.v += (1.5 + 0.1 * s) * f;
     this.yaw.v += side * 0.5;
     this.tilt.v += (0.9 + side * 0.8) * (1 - 0.6 * s);
   }
   still() {
-    for (const s of [this.back, this.lift, this.flip, this.yaw, this.tilt, this.settle, this.lagX, this.lagY, this.lean, this.land, this.float, this.tend])
+    for (const s of [this.back, this.lift, this.flip, this.yaw, this.tilt, this.settle, this.lagX, this.lagY, this.lean, this.land, this.float, this.tend, this.haul.ahead, this.haul.right])
       s.still();
+    this.went.ahead = this.wish.ahead;
+    this.went.right = this.wish.right;
     this.k = this.run = this.low = this.wall = 0;
     this.drop = 1;
     this.wasUp = false;
@@ -226,10 +236,15 @@ export class Arms {
       this.settle.v += 0.13;
     } else if (this.k < 0.6) this.wasUp = false;
     for (const s of [this.back, this.lift, this.flip, this.yaw, this.tilt, this.settle]) s.step(dt);
-    this.lagX.step(dt, clamp(c.turn.yaw * 0.02, -0.075, 0.075));
-    this.lagY.step(dt, clamp(c.turn.pitch * 0.018, -0.055, 0.055));
+    this.lagX.step(dt, clamp(c.turn.yaw * 0.027, -0.15, 0.15));
+    this.lagY.step(dt, clamp(c.turn.pitch * 0.024, -0.09, 0.09));
     this.lean.step(dt, clamp(c.side, -1, 1));
-    this.land.step(dt, c.land);
+    this.land.step(dt, Math.sqrt(c.land));
+    for (const k of ['ahead', 'right'] as const) {
+      const d = w[k] - this.went[k];
+      this.went[k] += d * (1 - Math.exp(-6 * dt));
+      this.haul[k].step(dt, clamp(d * 0.0065, -0.022, 0.022));
+    }
     this.float.step(dt, Math.min(1, c.air * 2.2));
     this.step2 += (Math.min(1, c.pace / 4.2) - this.step2) * (1 - Math.exp(-8 * dt));
     const c1 = this.take.clip;
@@ -295,15 +310,20 @@ export class Arms {
     const h = 1 - 0.9 * s,
       D = 180 / Math.PI;
     P[4] -= this.lagX.x * D * h * 0.9;
-    P[0] += this.lagX.x * 0.22 * h;
+    P[0] += this.lagX.x * 0.16 * h;
     P[5] -= this.lagX.x * D * h * 0.6;
     P[3] -= this.lagY.x * D * h * 0.8;
     P[1] -= this.lagY.x * 0.2 * h;
     P[5] -= this.lean.x * (3.2 - 2.4 * s) * (1 - r);
     P[0] -= this.lean.x * 0.006 * h;
     const l = this.land.x * next.bob * (1 - 0.6 * s);
-    P[1] -= l * 0.035 - this.float.x * 0.012 * h * next.bob;
-    P[3] -= l * 4 - this.float.x * 1.5 * h * next.bob;
+    P[2] -= this.haul.ahead.x * h;
+    P[1] -= Math.abs(this.haul.ahead.x) * 0.35 * h;
+    P[3] += this.haul.ahead.x * 55 * h;
+    P[0] -= this.haul.right.x * h;
+    P[5] -= this.haul.right.x * 90 * h;
+    P[1] -= l * 0.063 - this.float.x * 0.012 * h * next.bob;
+    P[3] -= l * 8.7 - this.float.x * 1.5 * h * next.bob;
     // the shot, and the sights coming to rest
     P[2] -= this.back.x;
     P[1] += this.lift.x + this.settle.x * 0.6;

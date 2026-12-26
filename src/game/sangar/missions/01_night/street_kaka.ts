@@ -331,9 +331,10 @@ export class Kaka {
   /** Seconds until the rifle lies open in his hands. */ private static readonly TIMES = { reach: SIT + 0.5, out: SIT + 1.5, open: SIT + 2.9 };
   /** The rifle has gone over to Jan. */
   give() {
+    const o = this.gun;
     this.stage = 'empty';
-    this.gun?.removeFromParent();
     this.gun = null;
+    return o;
   }
   /** He gets up, leaves the cloth where it lies, and walks. */
   async leave(way: readonly (readonly [number, number])[]) {
