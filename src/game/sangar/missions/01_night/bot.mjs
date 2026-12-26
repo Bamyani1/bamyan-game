@@ -99,7 +99,7 @@ export const jobs = {
   ...river,
   ...rude, ...rifle(bots), ...trucks(bots), ...same(bots),
   ...voices(bots),
-  'round-s01_night': lane('round'), /* hard on purpose: many rounds, or chance decides */ 'fists-s01_night': lane('fists', 0.1, 10, 0, 0.7), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.05, 16, 0, 0.6), 'lamp-s01_night': lane('lamp', 0.12, 16), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 2),
+  'round-s01_night': lane('round', 0.12, 8), /* hard on purpose: many rounds, or chance decides */ 'fists-s01_night': lane('fists', 0.1, 10, 0, 0.7), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.05, 16, 0, 0.6), 'lamp-s01_night': lane('lamp', 0.12, 16), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 2),
   'patrol-s01_night': street(0, 0.33), 'again-patrol-s01_night': street(2, 0.8),
   /** After a fall he walks with the recorded steps again: once he is up after the blow at the door, and after he was beaten. */
   'steps-s01_night': async (t) => {
