@@ -7,6 +7,8 @@ import type { Rig } from '../../actors/rig';
 import { Hands } from '../life/hands';
 import type { Run } from '../run';
 import { senses } from '../../actors/mind';
+import { link } from '../../combat/view/link';
+import { next } from '../../core/next';
 import { ACTS, eats, PACE, TAKES, Wolf, wolfFile, type Act } from '../../world/animals/wolf';
 /** Gorgak at Jan Mohsen's side. By himself he keeps near, looks about, rests when the hero rests and warns of men he smells. Every order gives a promise: true when it is done, false when it could not be done or another order came. He cannot be killed: hurt, he runs off and comes back later. */
 
@@ -44,8 +46,7 @@ const { sin, cos, abs, min, max, hypot, atan2, exp } = Math,
   b = V(),
   h0 = V(),
   h1 = V(),
-  h2 = V(),
-  DOWN = V(0, -1, 0);
+  h2 = V();
 type P2 = { x: number; z: number };
 const flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z),
   sm = (e: number, f: number, x: number) => {
@@ -461,8 +462,15 @@ export class Gorgak {
       x = h.x - sin(y) * 6 + cos(y) * 2.4 * this.side;
       z = h.z - cos(y) * 6 - sin(y) * 2.4 * this.side;
     }
+    /* gun in hand he goes ahead on the left, where the hero sees him through his own eyes, and out of the line of fire when he aims */ const gun =
+      next.on && link.gun.out && !P.vehicle;
+    if (gun) {
+      const w = P.camera.yaw + (link.gun.ads > 0.3 ? 0.87 : 0.52);
+      x = h.x + sin(w) * 2.6 + sin(y) * lead;
+      z = h.z + cos(w) * 2.6 + cos(y) * lead;
+    }
     const l = flat(p, { x, z }),
-      resting = fast < 0.4 && (B.speed < 0.1 ? d < 3.4 : l < 0.7),
+      resting = fast < 0.4 && (gun ? l < (B.speed < 0.1 && link.gun.ads < 0.3 ? 0.9 : 0.35) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
       on = (x - p.x) * sin(y) + (z - p.z) * cos(y);
     if (resting) {
       this.rest(dt);
@@ -943,7 +951,7 @@ export class Gorgak {
         was.copy(c);
       }
       const d = flat(c, p);
-      if ((t += this.dt) > (o.most ?? 3) || (t > 1.2 && d < (o.near ?? 5))) break;
+      if ((t += this.dt) > (o.most ?? 1.9) || (t > 1.2 && d < (o.near ?? 5))) break;
       this.move(c.x - way.x * 2.9, c.z - way.z * 2.9, PACE.sprint, 0.6);
       if ((bark -= this.dt) < 0) {
         bark = 0.55 + Math.random() * 0.3;
@@ -1068,7 +1076,11 @@ export class Gorgak {
       p = B.position;
     if (this.pat || (P.pose && P.pose !== P.daily)) return;
     const side = Math.sign((P.position.x - p.x) * cos(B.yaw) - (P.position.z - p.z) * sin(B.yaw)) || 1,
-      hands = new Hands();
+      hands = new Hands(),
+      turned = new THREE.Quaternion(),
+      down = V(),
+      there = V(-0.35 * side, 0.1, 1).normalize();
+    let face = 0;
     B.do(null);
     B.rest = 'sit';
     this.patT = 7;
@@ -1080,33 +1092,33 @@ export class Gorgak {
         if (pat.t > 0.6 && pat.t < 5.6) {
           const c = ((pat.t - 0.6) % 2.45) / 2.45,
             u = c < 0.68 ? sm(0, 0.68, c) : 1 - sm(0.68, 1, c),
-            up = c > 0.68 ? 0.05 * sin(((c - 0.68) / 0.32) * Math.PI) : 0;
-          B.joint('neck2', h0);
-          B.joint('chest', h1);
-          h0.lerp(h1, 0.15 + 0.75 * u);
-          h0.x += cos(B.yaw) * side * 0.06 - sin(B.yaw) * 0.07;
-          h0.z += -sin(B.yaw) * side * 0.06 - cos(B.yaw) * 0.07;
-          h0.y += 0.125 + up;
-          hands.world(side > 0 ? 1 : 0, h0, { grip: 0.14, n: DOWN, quick: 9 });
+            up = c > 0.68 ? 0.035 * sin(((c - 0.68) / 0.32) * Math.PI) : 0;
+          B.coat(0.05 + 0.85 * u, side, h0, h1);
+          h0.addScaledVector(h1, up);
+          B.press += ((up > 0.01 ? 0.2 : 1) - B.press) * (1 - exp(-7 * dt));
+          down.copy(h1).negate().applyQuaternion(turned.copy(r.root.quaternion).invert());
+          hands.world(side > 0 ? 1 : 0, h0, { grip: 0.1, n: down, quick: 14 });
           /* he goes down to him; the other hand scratches his chest, below the muzzle */ B.joint('neck1', h0);
-          const out = 0.13 * side,
+          const out = 0.115 * side,
             on = 0.09 + 0.012 * sin(pat.t * 11);
           h0.x += cos(B.yaw) * out + sin(B.yaw) * on;
           h0.z += -sin(B.yaw) * out + cos(B.yaw) * on;
           h0.y -= 0.1;
           r.palms[side > 0 ? 0 : 1].elbow = h2.set(0.4 * side, -0.9, 0.05);
           hands.world(side > 0 ? 0 : 1, h0, {
-            grip: 0.3,
-            n: h1
-              .set(-cos(B.yaw) * side - sin(B.yaw) * 0.35, 0.1, sin(B.yaw) * side - cos(B.yaw) * 0.35)
-              .normalize()
-              .clone(),
+            grip: 0.18,
+            n: there,
             quick: 12,
           });
           hands.crouch(1);
-          hands.look = 0.25;
-        }
+          hands.look = 0.3;
+        } else B.press *= exp(-5 * dt);
         hands.apply(r, dt);
+        if (r.palms[side > 0 ? 1 : 0].w > 0.05) {
+          /* he looks him in the face */ const q = r.root.worldToLocal(B.joint('muzzle', h0));
+          face += (max(-0.9, min(0.9, atan2(q.x, q.z))) - face) * (1 - exp(-4 * dt));
+          r.lookYaw = face;
+        }
       },
     });
     P.pose = pat.pose;
@@ -1118,13 +1130,13 @@ export class Gorgak {
       B = this.body,
       s = sin(B.yaw),
       c = cos(B.yaw),
-      out = 0.56 * q.side;
+      out = 0.71 * q.side;
     q.t += dt;
     this.still = max(this.still, 1);
     const go = q.t < 5.8 && P.resist < 0.35 && P.state === 'foot';
     if (!go && q.t < 5.8) q.t = 5.8;
     P.guide = go
-      ? { x: B.position.x + s * 0.12 + c * out, z: B.position.z + c * 0.12 - s * out, yaw: atan2(-c * q.side, s * q.side), hand: null, side: 1 }
+      ? { x: B.position.x - s * 0.05 + c * out, z: B.position.z - c * 0.05 - s * out, yaw: atan2(-c * q.side, s * q.side), hand: null, side: 1 }
       : null;
     if (q.t > 6.5) this.letBe();
   }
@@ -1134,5 +1146,6 @@ export class Gorgak {
     P.lent = false;
     P.guide = null;
     this.pat = null;
+    this.body.press = 0;
   }
 }

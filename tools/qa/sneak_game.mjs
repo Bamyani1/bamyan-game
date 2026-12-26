@@ -175,12 +175,10 @@ async function test(O) {
       c = { yes: 0, no: 0, creepFound: 0, runFound: 0, creepLit: 0, runLit: 0, wrongNoFound: 0 };
     for (let i = 0; i < O.n * 6 && c.yes < O.n; i++) {
       await set(a);
-      const wait = Math.floor(Math.random() * 60 * 12);
-      for (let j = 0; j < wait; j++) {
-        h.ear = 0;
-        await tick(L);
-      }
-      h.ear = 0;
+      /* some other moment of its swing */ h.t = Math.random() * 100;
+      h.aimT = h.ear = h.rest = 0;
+      h.yaw = h.at(h.t);
+      await tick(L);
       const yes = h.now(a, b),
         how = i % 2 ? 'run' : 'creep';
       if (!yes) {
@@ -209,8 +207,6 @@ async function test(O) {
         noise = new Noise(g),
         S = new Squad(m, noise),
         r = () => (Math.random() - 0.5) * 2,
-        a = at(r() * 7, r() * 10),
-        b = at(r() * 7, r() * 10),
         k = S.add([
           { ...at(r() * 6, r() * 8), wait: 8 + Math.random() * 12 },
           { ...at(r() * 6, r() * 8), wait: 8 + Math.random() * 12 },
@@ -220,8 +216,17 @@ async function test(O) {
       for (let j = 0; j < 200 && !k.n.rig; j++) await tick(noise, S);
       const wait = Math.floor(Math.random() * 60 * 5);
       for (let j = 0; j < wait; j++) await tick(noise, S);
-      const l = flat(a, b);
-      if (l < 4 || !k.free(a, b)) {
+      let a, b;
+      for (let j = 0; j < 60; j++) {
+        const p = at(r() * 7, r() * 10),
+          q = at(r() * 7, r() * 10);
+        if (flat(p, q) < 4) continue;
+        c.asked = (c.asked ?? 0) + 1;
+        if (!k.free(p, q)) continue;
+        [a, b] = [p, q];
+        break;
+      }
+      if (!a) {
         c.no++;
         noise.clear();
         await end(m);

@@ -1728,5 +1728,41 @@
 "foe_ak": {
 "slot": 0.341995,
 "takes": 10
+},
+"own_kaka": {
+"slot": 0.541995,
+"takes": 7
+},
+"own_kaka_work": {
+"slot": 0.241995,
+"takes": 4
+},
+"own_kaka_tail": {
+"slot": 2.841995,
+"takes": 5
+},
+"own_kaka_dry": {
+"slot": 0.261995,
+"takes": 3
+},
+"own_kaka_bolt": {
+"slot": 1.041995,
+"takes": 4
+},
+"own_kaka_clip": {
+"slot": 1.241995,
+"takes": 3
+},
+"own_kaka_draw": {
+"slot": 0.891995,
+"takes": 4
+},
+"own_kaka_away": {
+"slot": 0.841995,
+"takes": 4
+},
+"own_kaka_raise": {
+"slot": 0.461995,
+"takes": 4
 }
 }
