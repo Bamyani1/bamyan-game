@@ -11,7 +11,7 @@ export const HURT = { value: 0 };
 export const SNOWY = { value: 0 };
 /** 1: without his backpack */ const BARE = { value: 0 };
 /** Other colours of jacket, trousers, shirt and scarf: the colour, and how bright that cloth is in his pictures; 0 leaves it as it is. */
-export const DYES = { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) };
+export const DYES = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) };
 const BRIGHT = [0.0223, 0.0211, 0.0094, 0.0730], GEAR = 5;
 /** Which piece a point belongs to is what its mark has behind the point, in twentieths: 1 to 4 as in DYES, 5 his backpack. */
 const worn = (w: number) => Math.round((w - Math.floor(w)) * 20);
