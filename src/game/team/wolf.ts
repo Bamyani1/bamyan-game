@@ -470,7 +470,7 @@ export class Gorgak {
       z = h.z + cos(w) * 2.6 + cos(y) * lead;
     }
     const l = flat(p, { x, z }),
-      resting = fast < 0.4 && (gun ? l < (B.speed < 0.1 ? 0.9 : 0.4) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
+      resting = fast < 0.4 && (gun ? l < (B.speed < 0.1 && link.gun.ads < 0.3 ? 0.9 : 0.35) : B.speed < 0.1 ? d < 3.4 : l < 0.7),
       on = (x - p.x) * sin(y) + (z - p.z) * cos(y);
     if (resting) {
       this.rest(dt);
