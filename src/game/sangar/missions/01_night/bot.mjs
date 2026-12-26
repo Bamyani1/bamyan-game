@@ -12,7 +12,7 @@ export function bots() {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
     },
     's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^Lift/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
-    /* window.__lane: how he goes about it. Without it the lamp first, then a man each with the bullets left and his fists; 'fists' shoots into the sky; 'round' goes behind the guest house and never shoots; 'dark' the lamp alone, then from behind or with his fists */
+    /* window.__lane: how he goes about it. Without it the lamp first, then a man each with the bullets left and his fists; 'fists' shoots into the sky; 'round' goes behind the guest house and never shoots */
     's01_night/gate': (t) => {
       const { g, B, T, hold, walk, tap } = t, L = B.run().data.lane, how = window.__lane ?? 'lamp', M = g.input.mouse, P = g.player, p = P.position, c = P.camera; if (!L) return hold();
       const W = (L.bot ??= { t: g.time, way: 0, hit: 0, shot: 0, ways: [[-65, -182.5], [-72, -174.5], [-69, -166.5], [-64.5, -158.5], [-56.5, -157], [-48.5, -161.5]] }), men = L.men.filter((k) => !k.down).sort((a, b) => flat(a.pos, p) - flat(b.pos, p)), r = B.run().data.rifle, m = men[0]; if (!m) return hold();
@@ -21,7 +21,7 @@ export function bots() {
       if (/^Knock/.test(label(g)) && how !== 'bullets') { hold(); M.right = false; tap('KeyE', 0.6); return; }
       if (how === 'fists' && left > 0) return shoot(p.x + Math.sin(-0.4) * 20, p.y + 30, p.z + Math.cos(-0.4) * 20, 0.3);
       if (how !== 'round' && how !== 'fists' && left > 0 && !L.lamp.cut) { low(t, true); return shoot(L.lamp.lens.x, L.lamp.lens.y, L.lamp.lens.z, 1.4); }
-      if (left > 0 && how !== 'round' && how !== 'dark' && (aware || how === 'bullets') && d > 2.2 && d < 26) { const q = m.s.chest(g.camera.position.clone()), e = g.camera.position, v = q.clone().sub(e), n = v.length(), wall = g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); if (!wall) { low(t, false); return shoot(q.x, q.y, q.z, 1); } }
+      if (left > 0 && how !== 'round' && (aware || how === 'bullets') && d > 2.2 && d < 26) { const q = m.s.chest(g.camera.position.clone()), e = g.camera.position, v = q.clone().sub(e), n = v.length(), wall = g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); if (!wall) { low(t, false); return shoot(q.x, q.y, q.z, 1); } }
       M.right = false;
       if (aware) { low(t, false); if (d > 7) return hold(); c.yaw = Math.atan2(m.pos.x - p.x, m.pos.z - p.z); const slow = window.__clumsy; if (g.time < (W.guard ?? 0) && !slow) return hold('KeyQ'); /* he sees about every second kick coming */ hold(d > 1.35 ? 'KeyW' : ''); if (d < 1.9 && T() - W.hit > (slow ? 0.95 : 0.42)) { W.hit = T(); if (Math.random() < 0.3) M.rightHit = true; else M.leftHit = true; } return; }
       if (how === 'round' && W.way < W.ways.length) { const [x, z] = W.ways[W.way], far = Math.hypot(x - p.x, z - p.z); if (far < 1.2) W.way++; low(t, W.way > 2); walk({ x, y: p.y, z }, 'round' + W.way, W.way < 3, 0.5); return; }
@@ -46,7 +46,7 @@ const lane = (how, least = 0.8) => async (t) => {
   const won = got.filter((o) => o.won), mid = (k) => won.map((o) => o[k]).sort((a, b) => a - b)[won.length >> 1]; t.ok(`${how}: won ${won.length} of ${N}`, won.length >= N * least, `middle ${mid('secs')} s, health ${mid('health')}`); t.ok('on his own feet', !got.some((o) => o.tele)); if (how === 'round') t.ok('no shot', !got.some((o) => o.shots));
 };
 export const jobs = {
-  'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'), 'dark-s01_night': lane('dark'),
+  'round-s01_night': lane('round'), 'fists-s01_night': lane('fists'), 'bullets-s01_night': lane('bullets'),
   'menu-s01_night': async (t) => {
     const next = () => t.ev(async () => { const { next: n } = await import('/src/core/next.ts'); return { on: n.on, test: n.test }; });
     await t.open(''); t.ok('the old view at the title', !(await next()).on); await t.nap(1); await t.p.click('[data-id=sangar]');

@@ -35,6 +35,7 @@ function stage({ PW, PH, EVERY, COLS, PICS }) {
     sit: { n: 240, key: 10, hands: both(tap('KeyZ', 10), tap('KeyX', 140)) },
     chair: { n: 200, key: 10, hands: (i) => { if (i === 10) void P.play('sit_chair', { loop: true }); if (i === 120) void P.play(null); } },
     bike: { n: 330, key: 10, bike: true, hands: both(tap('KeyF', 10), tap('KeyF', 200)) },
+    slidelow: { n: 130, key: 45, slow: 40 /* 25 pictures a second: he must not stay sitting afterwards */, hands: (i) => keys(i > 4 && i < 53 ? (i > 44 && i < 48 ? ['KeyW', 'ShiftLeft', 'KeyC'] : i > 47 ? ['KeyW'] : ['KeyW', 'ShiftLeft']) : []) },
     door: { n: 170, key: 10, door: 2, hands: (i) => { P.walking = i < 168; keys(i > 9 && i < 150 ? ['KeyW'] : []); } }, doorrun: { n: 130, key: 10, door: 5, hands: both(go(5, 110, true)) },
     eat: { n: 330, close: true, key: 10, hands: (i) => { if (i === 10) { life().put('naan'); life().eat('naan'); } } },
     drink: { n: 330, close: true, key: 10, hands: (i) => { if (i === 10) { life().put('water'); life().eat('water'); } } },
@@ -49,7 +50,7 @@ function stage({ PW, PH, EVERY, COLS, PICS }) {
     for (i = 0; i < N; i++) { const shot = PICS && i % EVERY === 0; look = shot ? () => { const c = g.camera; c.position.set(cx + 0.3 + (s.door ? -1.2 : 0), cy + (s.close ? 1.45 : 1.2), Z + (s.close ? 2.2 : s.door ? 2.6 : 4.3)); c.fov = 42; c.updateProjectionMatrix(); c.up.set(0, 1, 0); c.lookAt(cx + 0.3, cy + (s.close ? 1.3 : 0.85), Z); c.updateMatrixWorld(); } : null;
       await C.step(() => { clear(); s.tick?.(); s.hands(i, s); if (s.near && !jumped && X + s.boxes[0][0] - s.boxes[0][1] - P.position.x < s.near) { jumped = true; key = i; I.sim('Space', true); } else if (s.near && jumped && i === key + 3) I.sim('Space', false); }, () => {
         cx += (P.position.x - cx) * 0.2; cy += (P.position.y - cy) * 0.12; const r = P.rig, f = {}; for (const k of BONES) f[k] = r.bone(k, v).toArray(); const ground = ['L_Foot', 'R_Foot'].map((k) => { const q = f[k], t = g.physics.raycast(v.set(q[0], q[1] + 0.5, q[2]), new T.Vector3(0, -1, 0), 6, 0x0003); return t ? t.point.y : null; });
-        out.push({ b: f, ground, root: P.root.position.toArray(), load: s.o ? s.o.getWorldPosition(new T.Vector3()).toArray() : null, state: P.state, air: !P.ground, clips: r.over.map((o) => o.c.name + (o.out ? '-' : '')).join(' ') }); if (shot) { const k = i / EVERY, a = (k % COLS) * PW, b = ((k / COLS) | 0) * PH; x.drawImage(e.canvas, a, b, PW, PH); x.fillStyle = '#0009'; x.fillRect(a, b, 170, 18); x.fillStyle = '#fff'; x.fillText(`${Math.round(((i - key) / 60) * 1000)} ms ${ev.filter((q) => q[0] > i - EVERY && q[0] <= i).map((q) => q[1]).join(' ')}`, a + 4, b + 13); } });
+        out.push({ b: f, ground, root: P.root.position.toArray(), load: s.o ? s.o.getWorldPosition(new T.Vector3()).toArray() : null, state: P.state, air: !P.ground, clips: r.over.map((o) => o.c.name + (o.out ? '-' : '')).join(' ') }); if (shot) { const k = i / EVERY, a = (k % COLS) * PW, b = ((k / COLS) | 0) * PH; x.drawImage(e.canvas, a, b, PW, PH); x.fillStyle = '#0009'; x.fillRect(a, b, 170, 18); x.fillStyle = '#fff'; x.fillText(`${Math.round(((i - key) / 60) * 1000)} ms ${ev.filter((q) => q[0] > i - EVERY && q[0] <= i).map((q) => q[1]).join(' ')}`, a + 4, b + 13); } }, s.slow);
     }
     look = null; keys([]); I.sim('Space', false); off.forEach((f) => f()); if (life()?.cur) life().stop(); life()?.endMeal(); undo.forEach((f) => f()); void P.play(null); return { f: out, ev, key, sheet: PICS ? cv.toDataURL('image/jpeg', 0.88) : null };
   } };
@@ -62,7 +63,7 @@ function judge({ f, ev, key }) {
   const l = []; for (let i = 2; i < f.length; i++) for (const k of B) { const j = len(vel(i, k).map((q, n) => q - vel(i - 1, k)[n])); if (j > 0.06) l.push([ms(i - key), k, cm(j)]); } l.sort((a, b) => b[2] - a[2]); o.jumps = l.length; o.worst = l.slice(0, 4).map((q) => q.join(' '));
   let under = 0, when = 0, slide = 0; for (let i = 1; i < f.length; i++) for (const [n, k] of ['L_Foot', 'R_Foot'].entries()) { const a = f[i].b[k], b = f[i - 1].b[k], y = f[i].ground[n]; if (y === null) continue; const h = a[1] - y; if (h < under) { under = h; when = i; } if (h < 0.13 && Math.abs(a[1] - b[1]) < 0.004) slide += Math.hypot(a[0] - b[0], a[2] - b[2]); } o.underCm = cm(under) + (under < -0.02 ? ` at ${ms(when - key)}` : ''); o.slideCm = cm(slide);
   if (f[0].load) { let j = 0, at = 0, far = 0; for (let i = 2; i < f.length; i++) { const d = len(f[i].load.map((q, n) => q - 2 * f[i - 1].load[n] + f[i - 2].load[n])); if (d > j) { j = d; at = i; } } o.load = { jumpCm: cm(j), at: ms(at - key) }; void far; }
-  o.events = ev.map(([i, k]) => `${ms(i - key)} ${k}`); return o;
+  const left = f.at(-1).clips; if (left) o.left = left; o.events = ev.map(([i, k]) => `${ms(i - key)} ${k}`); return o;
 }
 
 fs.mkdirSync(OUT, { recursive: true }); let dist = opt('--dist'); if (!dist) { dist = path.join(OUT, 'dist'); await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } }); }
