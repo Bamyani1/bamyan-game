@@ -510,7 +510,7 @@ async function leaving(m: Run) {
     d = D(m),
     P = g.player,
     W = g.world,
-    heap = { x: GATE.x + 5.2, z: GATE.z + 4.6 },
+    /* beside the path */ heap = { x: GATE.x + 4.4, z: GATE.z + 5.8 },
     men = new Crew(
       m,
       'gone',
@@ -530,10 +530,7 @@ async function leaving(m: Run) {
     for (const q of guns) q.o.removeFromParent();
   });
   men.gap = 1;
-  men.march([...way(32, 41).reverse(), ...way(19, 32).reverse()].slice(1) as P2[], 2.1, 1.35);
-  men.folk.forEach((s) => {
-    s.s += 34;
-  });
+  men.march([...way(32, 41).reverse(), ...way(19, 32).reverse()].slice(1) as P2[], 2.1, 1.35, /* the heap is 85 m along this way */ 88);
   const lay = (q: (typeof guns)[0]) => {
     q.down = true;
     const a = n * 2.4,
@@ -552,7 +549,7 @@ async function leaving(m: Run) {
   void P.play(null);
   const eye = ground(g, GATE.x + 11, GATE.z + 5.5, 2.1),
     look2 = ground(g, GATE.x + 1, GATE.z + 1, 1.1),
-    low = ground(g, heap.x + 2.6, heap.z + 1.6, 1.0),
+    low = ground(g, heap.x + 1.6, heap.z + 2.6, 1.0),
     pile: [number, number, number] = [heap.x, y + 0.3, heap.z];
   await m.scene([
     { secs: 6, cam: { from: eye.toArray(), to: [eye.x - 1.5, eye.y + 0.3, eye.z], look: look2.toArray(), fov: 46, dur: 6, ease: 'linear' } },

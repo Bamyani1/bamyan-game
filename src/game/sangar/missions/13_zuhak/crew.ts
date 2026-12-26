@@ -109,8 +109,8 @@ export class Crew {
       this.put(s, x, z, atan2(q.dx, q.dz));
     });
   }
-  /** Along a way of their own, one after the other; `onEnd` for each. */
-  march(pts: [number, number][], gap: number, pace: number) {
+  /** Along a way of their own, one after the other, the first of them already `from` metres along it. */
+  march(pts: [number, number][], gap: number, pace: number, from = 0) {
     this.head = null;
     this.way = [];
     for (const [x, z] of pts) this.add(x, z, 0);
@@ -118,7 +118,7 @@ export class Crew {
     this.folk.forEach((s, k) => {
       this.free(s);
       s.does = 'trail';
-      s.s = -k * gap;
+      s.s = from - k * gap;
       s.yaw = k % 2 ? 1 : -1;
       const q = this.at(max(0, s.s));
       this.put(s, q.x + q.dx * min(0, s.s), q.z + q.dz * min(0, s.s), atan2(q.dx, q.dz));
