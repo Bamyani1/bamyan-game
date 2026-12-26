@@ -220,6 +220,7 @@ interface Plan {
   legs: number[][];
   pel: number;
   u: number;
+  /** sewn trousers are cut close to the leg: the shirt may come nearer */ slim: number;
 }
 const plans = new WeakMap<BoneDef[], Plan | null>();
 function plan(def: CharDef): Plan | null {
@@ -267,7 +268,7 @@ function plan(def: CharDef): Plan | null {
       leg,
     };
   });
-  plans.set(B, (r = { strips, turn, legs, pel, u }));
+  plans.set(B, (r = { strips, turn, legs, pel, u, slim: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 0.8 : 1 }));
   return r;
 }
 
@@ -306,7 +307,7 @@ export class Hang {
   }
   /** After the pose, before the bones go out. `yaw` null: something carries him, a car or a seat, and the air stands still for him. */
   step(dt: number, mp: Float32Array, mq: Float32Array, root: THREE.Object3D, yaw: number | null) {
-    const { strips, turn, legs, pel, u } = this.plan,
+    const { strips, turn, legs, pel, u, slim } = this.plan,
       { x, v, t, o0 } = this,
       S = root.scale.y || 1,
       n = Math.min(4, Math.max(1, Math.round(dt * 60))),
@@ -326,7 +327,7 @@ export class Hang {
         L.d.fromArray(mp, legs[s][k + 1] * 3).sub(L.a);
         L.l = L.d.length() || 1;
         L.d.divideScalar(L.l);
-        L.r = (k ? CALF : THIGH * (U.y < 0.6 ? 1 + 0.2 * step((0.6 - U.y) / 0.4) : 1 - 0.24 * step((L.d.y + 0.75) / 0.5))) * u;
+        L.r = (k ? CALF : THIGH * (U.y < 0.6 ? 1 + 0.2 * step((0.6 - U.y) / 0.4) : 1 - 0.24 * step((L.d.y + 0.75) / 0.5))) * u * slim;
         /* thighs flatten in a seat; on somebody who lies the shirt rests on the trousers */ L.n.crossVectors(L.d, X);
         if (L.n.lengthSq() < 0.01) L.n.set(0, 0, 1);
         L.n.normalize();

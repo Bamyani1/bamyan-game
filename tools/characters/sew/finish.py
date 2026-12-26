@@ -27,6 +27,7 @@ from scipy.sparse.csgraph import connected_components
 FULL = int(os.environ.get("SIZE", 2048))
 TRIANGLES = int(os.environ.get("TRIANGLES", 22500))
 SHEETS = {"body": (("shirt", "trousers"), 1), "vest": (("vest",), 2), "cowl": (("scarf",), 2)}  # what lies on it, and how much smaller than SIZE it is
+SHOE = np.array([0.42, 0.36, 0.31])  # darker than the dusty ground he walks on
 KEPT = 0.00125  # metres of cloth that take as much room as one texel of his hands and shoes
 ORDER = ("trousers", "shirt", "vest", "scarf")
 # How much finer than the average a garment is, in triangles for each m2.
@@ -188,7 +189,7 @@ def charts(file):
     return out
 
 
-def move_kept(old, colour, relief, done, uv, tris, to):
+def move_kept(old, colour, relief, done, uv, tris, to, tone):
     """Copies one of his hands or shoes from the picture of today to its new place, with a rim."""
     n = len(colour)
     hit = raster(to, tris, n, 0.0)[0] >= 0
@@ -201,7 +202,7 @@ def move_kept(old, colour, relief, done, uv, tris, to):
     for name, into in (("c", colour), ("n", relief)):
         z = np.asarray(Image.open(old.replace(".json", f"_body_{name}.webp")).convert("RGB"), np.float32) / 255
         if name == "c":
-            z = np.where(z < 0.04045, z / 12.92, ((z + 0.055) / 1.055) ** 2.4)
+            z = np.where(z < 0.04045, z / 12.92, ((z + 0.055) / 1.055) ** 2.4) * tone
         else:
             z = z * 2 - 1
         c = [at[:, 1] * z.shape[0] - 0.5, at[:, 0] * z.shape[1] - 0.5]
@@ -366,7 +367,7 @@ def finish(scans, out, old, *specs):
                         a, b = n1 + r * len(e), n1 + (r + 1) * len(e)
                         T += [np.c_[a + j, a + i, b + i], np.c_[a + j, b + i, b + j]]
             for (v, t, q), (_, place) in zip(kept, put[len(parts) :]):
-                move_kept(old, colour, relief, done, q, t, (q * wide0 + place) / texel)
+                move_kept(old, colour, relief, done, q, t, (q * wide0 + place) / texel, SHOE if len(v) < 800 else 1)
                 O.append(np.c_[np.full(len(v), -1), v])
                 V.append(np.zeros((len(v), 3)))
                 N.append(np.zeros((len(v), 3)))
