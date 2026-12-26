@@ -198,7 +198,6 @@ export const SOUNDS: Record<string, Sound> = {
   ricochet: s('ricochet', 0.8, 9, 6, 0.1),
   metal_hit: s('metal_hit', 0.9, 10, 8, 0.08),
   gun_ready: s('gun_ready', 1, 16, 9, 0.02),
-  wire_cut: s('wire_cut', 0.8, 4, 8, 0.03),
   line_ring: s('line_ring', 0.8, 7, 9, 0),
   power_off: s('power_off', 0.8, 0, 8, 0),
   power_on: s('power_on', 0.7, 0, 8, 0),

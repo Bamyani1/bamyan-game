@@ -48,6 +48,13 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/817/817395_16752880-hq.mp3"
  },
+ "chl": {
+  "title": "Diesel engine starting revving and stopping",
+  "author": "chlund",
+  "link": "https://freesound.org/s/500193/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/500/500193_10730768-hq.mp3"
+ },
  "convoy": {
   "title": "G15-04-Army Convoy.wav",
   "author": "craigsmith",
@@ -69,6 +76,20 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/218/218163_2737063-hq.mp3"
  },
+ "cutter": {
+  "title": "Wirecutter 2",
+  "author": "Sheyvan",
+  "link": "https://freesound.org/s/523292/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/523/523292_3248005-hq.mp3"
+ },
+ "dav": {
+  "title": "Diesel Start-Idle-Revs MZ000004.wav",
+  "author": "DAVESTALKER",
+  "link": "https://freesound.org/s/443319/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/443/443319_2417207-hq.mp3"
+ },
  "fall": {
   "title": "Foley_Wood_Log_Small_Fall_CloseGround_Stereo_DR05.wav",
   "author": "Nox_Sound",
@@ -82,6 +103,69 @@
   "link": "https://freesound.org/s/460850/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/460/460850_4986614-hq.mp3"
+ },
+ "gravel_a": {
+  "title": "Tires on Gravel Road 1",
+  "author": "OBXJohn",
+  "link": "https://freesound.org/s/251661/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/251/251661_3719168-hq.mp3"
+ },
+ "gravel_b": {
+  "title": "Tires on Gravel Road 2",
+  "author": "OBXJohn",
+  "link": "https://freesound.org/s/251662/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/251/251662_3719168-hq.mp3"
+ },
+ "gravel_c": {
+  "title": "auto car driving on gravel ext deep bassy.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637162/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/637/637162_612689-hq.mp3"
+ },
+ "hb_a": {
+  "title": "Handbrake On.wav",
+  "author": "NHumphrey",
+  "link": "https://freesound.org/s/200974/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/200/200974_3430035-hq.mp3"
+ },
+ "hb_b": {
+  "title": "Hand Brake",
+  "author": "mhtaylor67",
+  "link": "https://freesound.org/s/126043/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/126/126043_2258946-hq.mp3"
+ },
+ "hb_c": {
+  "title": "civic parking brake.wav",
+  "author": "jrssandoval",
+  "link": "https://freesound.org/s/67136/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/67/67136_908488-hq.mp3"
+ },
+ "hb_d": {
+  "title": "handbrake on.wav",
+  "author": "greatsoundstube",
+  "link": "https://freesound.org/s/629323/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/629/629323_13885154-hq.mp3"
+ },
+ "hb_e": {
+  "title": "412_parkingbrake.wav",
+  "author": "Mihacappy",
+  "link": "https://freesound.org/s/879609/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/879/879609_10594370-hq.mp3"
+ },
+ "hb_f": {
+  "title": "Car parking brake tighten and loosen .wav",
+  "author": "devy32",
+  "link": "https://freesound.org/s/439251/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/439/439251_6072659-hq.mp3"
  },
  "hill": {
   "title": "truck big diesel engine work up a hill sustained rev and pass by2.flac",
@@ -111,6 +195,20 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/776/776567_16019975-hq.mp3"
  },
+ "land": {
+  "title": "Landrover--Safari Diesel_Engin",
+  "author": "D.jones",
+  "link": "https://freesound.org/s/521892/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/521/521892_11431915-hq.mp3"
+ },
+ "lever": {
+  "title": "S07-08 Car gear shift lever.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675264/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/675/675264_2524442-hq.mp3"
+ },
  "log": {
   "title": "big log on dirt throwing.wav",
   "author": "KrystianPawlowski",
@@ -125,12 +223,33 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/811/811116_3797507-hq.mp3"
  },
+ "lorry_br": {
+  "title": "Truck Brakes.wav",
+  "author": "KnapfordMaster98",
+  "link": "https://freesound.org/s/192170/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/192/192170_3396493-hq.mp3"
+ },
  "lorry_horn": {
   "title": "ss poids lourd et klaxon ortf.wav",
   "author": "ghl7636",
   "link": "https://freesound.org/s/632789/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/632/632789_2606212-hq.mp3"
+ },
+ "mustang": {
+  "title": "Classic Car Ford Mustang Gear Stick.wav",
+  "author": "mincedbeats",
+  "link": "https://freesound.org/s/630543/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/630/630543_723858-hq.mp3"
+ },
+ "pickup": {
+  "title": "truck pickup door open close real nice slam.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/450225/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/450/450225_612689-hq.mp3"
  },
  "plank": {
   "title": "wood plank impact ground hits forest bouncing",
@@ -160,12 +279,33 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/267/267457_1027116-hq.mp3"
  },
+ "ram": {
+  "title": "open and close door from outside RAM 1500",
+  "author": "PostProdDog",
+  "link": "https://freesound.org/s/537844/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/537/537844_6911631-hq.mp3"
+ },
+ "ram_d": {
+  "title": "Ram 5.9 cummins-startup-idle.m4a",
+  "author": "Therancher01",
+  "link": "https://freesound.org/s/610771/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/610/610771_13385150-hq.mp3"
+ },
  "rattle": {
   "title": "locked door",
   "author": "-+Fugu+-",
   "link": "https://freesound.org/s/829092/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/829/829092_13632576-hq.mp3"
+ },
+ "ride": {
+  "title": "ride inside mostly empty delivery truck heavy pothole chain rattles and back door open close.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/455823/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/455/455823_612689-hq.mp3"
  },
  "rubble": {
   "title": "Wood and Metal Rubble Steps",
@@ -174,6 +314,41 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/878/878286_16682330-hq.mp3"
  },
+ "saloon": {
+  "title": "car door open close blyth 21 6 12.flac",
+  "author": "TRP",
+  "link": "https://freesound.org/s/577502/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/577/577502_97550-hq.mp3"
+ },
+ "skid_maxima": {
+  "title": "Nissan Maxima handbrake turn (04-25-2009).wav",
+  "author": "audible-edge",
+  "link": "https://freesound.org/s/71741/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/71/71741_995351-hq.mp3"
+ },
+ "skid_old": {
+  "title": "R03-19-Old Auto Tire Skid.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/481668/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/481/481668_2524442-hq.mp3"
+ },
+ "skid_volvo": {
+  "title": "AE0090 Volvo 740 GLE handbrake turn 01.flac",
+  "author": "audible-edge",
+  "link": "https://freesound.org/s/76804/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/76/76804_995351-hq.mp3"
+ },
+ "sliding": {
+  "title": "Ford 115 T350 - Side door sliding shut (from interrior)",
+  "author": "Sadiquecat",
+  "link": "https://freesound.org/s/819037/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/819/819037_5287430-hq.mp3"
+ },
  "spanish": {
   "title": "Old Spanish House Doors Open and Close",
   "author": "EpicWizard",
@@ -181,12 +356,26 @@
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/376/376932_2291325-hq.mp3"
  },
+ "squeak": {
+  "title": "R04-08-Car with Squeaky Brakes.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/481702/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/481/481702_2524442-hq.mp3"
+ },
  "static": {
   "title": "FM Radio scrub",
   "author": "rthijs",
   "link": "https://freesound.org/s/620944/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/620/620944_6803900-hq.mp3"
+ },
+ "stut": {
+  "title": "Diesel engine Startup and Stutdown",
+  "author": "roboroo",
+  "link": "https://freesound.org/s/436793/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/436/436793_3206727-hq.mp3"
  },
  "switch_a": {
   "title": "Modern light switch",
@@ -201,5 +390,40 @@
   "link": "https://freesound.org/s/372003/",
   "licence": "CC0 1.0",
   "url": "https://cdn.freesound.org/previews/372/372003_4681702-hq.mp3"
+ },
+ "tyres": {
+  "title": "Tire noise on the highway / Bruit des pneus sur l'autoroute",
+  "author": "ViveleVent",
+  "link": "https://freesound.org/s/817389/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/817/817389_14749645-hq.mp3"
+ },
+ "vandoor": {
+  "title": "Van door.wav",
+  "author": "LOVEBURD",
+  "link": "https://freesound.org/s/329624/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/329/329624_5735740-hq.mp3"
+ },
+ "various": {
+  "title": "Various Vehicle Door Sounds",
+  "author": "Robo9418",
+  "link": "https://freesound.org/s/873238/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/873/873238_15176424-hq.mp3"
+ },
+ "vw": {
+  "title": "vw diesel engine.mp3",
+  "author": "Evilmikie",
+  "link": "https://freesound.org/s/448217/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/448/448217_8690770-hq.mp3"
+ },
+ "wagon": {
+  "title": "auto old station wagon ext door close slam sweet heavy rattle chunky various other side of car offmic duller.wav",
+  "author": "kyles",
+  "link": "https://freesound.org/s/450766/",
+  "licence": "CC0 1.0",
+  "url": "https://cdn.freesound.org/previews/450/450766_612689-hq.mp3"
  }
 }

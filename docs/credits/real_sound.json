@@ -360,22 +360,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/cabin.m4a",
-  "title": "VEHInt_Steady car driving; Could be interior or",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_VEHICLES",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/cabin.m4a",
-  "title": "G13-35-Rattling Car",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/call.m4a",
   "title": "R21-22-Cowboy Shouts at Cattle",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -608,46 +592,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/door_close.m4a",
-  "title": "G31-14-Car Door",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_31_Doors",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/door_close.m4a",
-  "title": "VEHDoor_Car door movement",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_VEHICLES",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/door_close.m4a",
-  "title": "R15-14-Soft Punches",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Fights",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/door_open.m4a",
-  "title": "G31-44-Car Door Opening Twice",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_31_Doors",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/door_open.m4a",
-  "title": "VEHDoor_Car door movement",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_VEHICLES",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/dry.m4a",
   "title": "The Free Firearm Sound Effects Library: AK-47, C_7",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -732,54 +676,6 @@
   "title": "VEHAtv_VW dune buggy starts & drives around",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/SSE_Library_VEHICLES",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/eng_diesel_0off.m4a",
-  "title": "G40-14-Diesel Engine",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_40_Motors",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/eng_diesel_0on.m4a",
-  "title": "G40-14-Diesel Engine",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_40_Motors",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/eng_diesel_1off.m4a",
-  "title": "G14-25-Truck Idling and Stop",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/eng_diesel_1on.m4a",
-  "title": "G14-25-Truck Idling and Stop",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/eng_diesel_2off.m4a",
-  "title": "R20-30-Truck Drives in Low Gear",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Trucks",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/eng_diesel_2on.m4a",
-  "title": "R20-30-Truck Drives in Low Gear",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Trucks",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -924,14 +820,6 @@
   "title": "G13-20-Small Motorcycle",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/engine_off.m4a",
-  "title": "G14-25-Truck Idling and Stop",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_14_Trucks",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -1752,14 +1640,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/handbrake.m4a",
-  "title": "G13.1-19-Car with Handbrake",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/hit_down.m4a",
   "title": "The Free Firearm Sound Effects Library: AK-47, C_3",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -2224,30 +2104,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/roll_asphalt.m4a",
-  "title": "VEHInt_Steady car driving; Could be interior or",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_VEHICLES",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/roll_dirt.m4a",
-  "title": "FEETMisc_Mountain climbing; much dirt debris & clothing",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_FOOTSTEPS",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/roll_dirt.m4a",
-  "title": "R16-21-Large Truck on Gravel",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Trucks",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/run_gravel.m4a",
   "title": "R10-17-Running On Gravel",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
@@ -2408,14 +2264,6 @@
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
  {
-  "what": "audio/shift.m4a",
-  "title": "VEHMisc_Car gear shift lever",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_VEHICLES",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
   "what": "audio/shot_grey.m4a",
   "title": "The Free Firearm Sound Effects Library: AK-47, C_42",
   "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
@@ -2460,22 +2308,6 @@
   "title": "G44-07-Emergency Siren",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/GOLD_TAPE_44_Sirens",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/skid_asphalt.m4a",
-  "title": "VEHSkid_Several skids in parking structure; small",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_VEHICLES",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/skid_asphalt.m4a",
-  "title": "G39-21-Tire Squeals",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_39_Miscellaneous",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -2580,14 +2412,6 @@
   "title": "R15-14-Soft Punches",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Fights",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/starter.m4a",
-  "title": "G13-01-Car Starter",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -2732,30 +2556,6 @@
   "title": "R09-67-Small Crackling Fire",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/Red_Library_Fire",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/suspension.m4a",
-  "title": "R10-40-Muffled Running or Jogging",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Footsteps_2",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/suspension.m4a",
-  "title": "G13-35-Rattling Car",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/suspension.m4a",
-  "title": "G13-39-Creaky Car Doors and Footsteps",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/GOLD_TAPE_13_13.1_Cars",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },
@@ -2916,38 +2716,6 @@
   "title": "G55-06-Desolate Wind",
   "author": "USC School of Cinematic Arts / Sunset Editorial collection",
   "link": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/wire_cut.m4a",
-  "title": "R28-36-Handling and Rattling Rifle",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/Red_Library_Guns_Misc",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/wire_cut.m4a",
-  "title": "MECHSwtch_Footsteps; turning off several light switches",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_MECHANICAL",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/wire_cut.m4a",
-  "title": "The Free Firearm Sound Effects Library: AK-47, C_7",
-  "author": "Still North Media (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney)",
-  "link": "https://archive.org/details/the-free-firearm-sound-effects-library-by-still-north-media",
-  "licence": "CC0 1.0",
-  "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
- },
- {
-  "what": "audio/wire_cut.m4a",
-  "title": "CHAINMvmt_Rattling chains or spurs; high metal clinks",
-  "author": "USC School of Cinematic Arts / Sunset Editorial collection",
-  "link": "https://archive.org/details/SSE_Library_CHAINS",
   "licence": "CC0 1.0",
   "changes": "cut, filtered, denoised, looped or put behind each other, loudness matched"
  },

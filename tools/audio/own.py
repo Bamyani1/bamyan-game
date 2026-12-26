@@ -162,8 +162,6 @@ def click(t, r, g=1.0): return bit('metclik', t, .06, 500, 12000, r, g, a=.0005,
 MC = lambda c: [t for t, _ in spots('metclik', .3, 23, c, .25, 500, 9000, .06)]
 def radio_on(): M = MC(6); put('radio_on', [stack((0, click(M[i], 1.1)), (.03, bit('stat', t, .22, 450, 3600, g=.42, a=.004, b=.12)), (.03, bit('stat', t, .05, 900, 3400, g=.5, a=.001, b=.03))) for i, t in enumerate((6.05, 7.4, 9.2))], -21, ['metclik', 'stat'], -4, 72)
 def radio_off(): M = MC(6); put('radio_off', [stack((0, bit('stat', t, .1, 450, 3600, g=.4, a=.004, b=.02)), (.085, click(M[i + 3], .92)), (.1, bit('stat', t + .6, .04, 700, 3000, g=.2, a=.001, b=.03))) for i, t in enumerate((6.3, 8.1, 10))], -22, ['metclik', 'stat'], -4, 72)
-def car_brake(): put('car_brake', [stack((0, bit('sqbrake', t, 1.2, 350, 7000, r, .8, a=.12, b=.35)), (.0, bit('int2', 8 + 3 * i, 1.2, 90, 1800, .9, .6, a=.1, b=.5)), (1.05, bit('muffled', H, .24, 90, 300, .85, .6, a=.004))) for i, (t, r, (H, _)) in enumerate(zip((11, 12.6, 16), (.95, 1, .9), spots('muffled', .5, 21, 3, .25, 45, 2600)))], -21, ['sqbrake', 'int2', 'muffled'], -3, 72)
-def car_handbrake(): put('car_handbrake', [stack((0, bit('hbrake', t, .5, 200, 14000, r, 1, a=.004, b=.2)), (.36, bit('g_M_6', .7, .12, 120, 6000, .8, .35, b=.1))) for t, r in ((11.0, 1), (16.8, 1), (11.0, .93))], -23, ['hbrake', 'g_M_6'], -4, 72)
 
 
 if __name__ == '__main__':

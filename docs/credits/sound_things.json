@@ -1,5 +1,253 @@
 [
  {
+  "what": "audio/cabin.m4a",
+  "title": "Tire noise on the highway / Bruit des pneus sur l'autoroute",
+  "author": "ViveleVent",
+  "link": "https://freesound.org/s/817389/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/car_brake.m4a",
+  "title": "R04-08-Car with Squeaky Brakes.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/481702/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/car_brake.m4a",
+  "title": "Truck Brakes.wav",
+  "author": "KnapfordMaster98",
+  "link": "https://freesound.org/s/192170/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/car_brake.m4a",
+  "title": "ride inside mostly empty delivery truck heavy pothole chain rattles and back door open close.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/455823/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/car_handbrake.m4a",
+  "title": "412_parkingbrake.wav",
+  "author": "Mihacappy",
+  "link": "https://freesound.org/s/879609/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/car_handbrake.m4a",
+  "title": "Car parking brake tighten and loosen .wav",
+  "author": "devy32",
+  "link": "https://freesound.org/s/439251/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/car_handbrake.m4a",
+  "title": "Hand Brake",
+  "author": "mhtaylor67",
+  "link": "https://freesound.org/s/126043/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/car_handbrake.m4a",
+  "title": "civic parking brake.wav",
+  "author": "jrssandoval",
+  "link": "https://freesound.org/s/67136/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/door_close.m4a",
+  "title": "auto old station wagon ext door close slam sweet heavy rattle chunky various other side of car offmic duller.wav",
+  "author": "kyles",
+  "link": "https://freesound.org/s/450766/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/door_close.m4a",
+  "title": "car door open close blyth 21 6 12.flac",
+  "author": "TRP",
+  "link": "https://freesound.org/s/577502/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/door_close.m4a",
+  "title": "open and close door from outside RAM 1500",
+  "author": "PostProdDog",
+  "link": "https://freesound.org/s/537844/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/door_close.m4a",
+  "title": "truck pickup door open close real nice slam.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/450225/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/door_open.m4a",
+  "title": "Various Vehicle Door Sounds",
+  "author": "Robo9418",
+  "link": "https://freesound.org/s/873238/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/door_open.m4a",
+  "title": "car door open close blyth 21 6 12.flac",
+  "author": "TRP",
+  "link": "https://freesound.org/s/577502/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/door_open.m4a",
+  "title": "open and close door from outside RAM 1500",
+  "author": "PostProdDog",
+  "link": "https://freesound.org/s/537844/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_0off.m4a",
+  "title": "vw diesel engine.mp3",
+  "author": "Evilmikie",
+  "link": "https://freesound.org/s/448217/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_0on.m4a",
+  "title": "truck big diesel engine work up a hill sustained rev and pass by2.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637914/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_0on.m4a",
+  "title": "vw diesel engine.mp3",
+  "author": "Evilmikie",
+  "link": "https://freesound.org/s/448217/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_1off.m4a",
+  "title": "vw diesel engine.mp3",
+  "author": "Evilmikie",
+  "link": "https://freesound.org/s/448217/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_1on.m4a",
+  "title": "truck big diesel engine work up a hill sustained rev and pass by2.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637914/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_1on.m4a",
+  "title": "vw diesel engine.mp3",
+  "author": "Evilmikie",
+  "link": "https://freesound.org/s/448217/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_2off.m4a",
+  "title": "vw diesel engine.mp3",
+  "author": "Evilmikie",
+  "link": "https://freesound.org/s/448217/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_2on.m4a",
+  "title": "truck big diesel engine work up a hill sustained rev and pass by2.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637914/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/eng_diesel_2on.m4a",
+  "title": "vw diesel engine.mp3",
+  "author": "Evilmikie",
+  "link": "https://freesound.org/s/448217/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/engine_off.m4a",
+  "title": "Diesel engine Startup and Stutdown",
+  "author": "roboroo",
+  "link": "https://freesound.org/s/436793/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/engine_off.m4a",
+  "title": "Diesel engine starting revving and stopping",
+  "author": "chlund",
+  "link": "https://freesound.org/s/500193/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/engine_off.m4a",
+  "title": "vw diesel engine.mp3",
+  "author": "Evilmikie",
+  "link": "https://freesound.org/s/448217/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/handbrake.m4a",
+  "title": "Hand Brake",
+  "author": "mhtaylor67",
+  "link": "https://freesound.org/s/126043/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/handbrake.m4a",
+  "title": "Handbrake On.wav",
+  "author": "NHumphrey",
+  "link": "https://freesound.org/s/200974/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/handbrake.m4a",
+  "title": "civic parking brake.wav",
+  "author": "jrssandoval",
+  "link": "https://freesound.org/s/67136/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/handbrake.m4a",
+  "title": "handbrake on.wav",
+  "author": "greatsoundstube",
+  "link": "https://freesound.org/s/629323/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/horn_truck.m4a",
   "title": "ss poids lourd et klaxon ortf.wav",
   "author": "ghl7636",
@@ -68,6 +316,46 @@
   "title": "switch big breaker metal click on, off.flac",
   "author": "kyles",
   "link": "https://freesound.org/s/451933/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/roll_asphalt.m4a",
+  "title": "Tire noise on the highway / Bruit des pneus sur l'autoroute",
+  "author": "ViveleVent",
+  "link": "https://freesound.org/s/817389/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/roll_asphalt.m4a",
+  "title": "Tires on Gravel Road 2",
+  "author": "OBXJohn",
+  "link": "https://freesound.org/s/251662/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/roll_dirt.m4a",
+  "title": "Tires on Gravel Road 1",
+  "author": "OBXJohn",
+  "link": "https://freesound.org/s/251661/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/roll_dirt.m4a",
+  "title": "Tires on Gravel Road 2",
+  "author": "OBXJohn",
+  "link": "https://freesound.org/s/251662/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/roll_dirt.m4a",
+  "title": "auto car driving on gravel ext deep bassy.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/637162/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
@@ -208,6 +496,14 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/sets/ears_ring.m4a",
+  "title": "Ringing ears, computed",
+  "author": "Bamyan",
+  "link": "tools/audio/things.py",
+  "licence": "own work",
+  "changes": ""
+ },
+ {
   "what": "audio/sets/phone_ring.m4a",
   "title": "FX LuMu cellphone ringtone Huawei Y6 fx old phone.wav",
   "author": "LudwigMueller",
@@ -280,10 +576,122 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/sets/wire_cut.m4a",
+  "title": "Wirecutter 2",
+  "author": "Sheyvan",
+  "link": "https://freesound.org/s/523292/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/sets/wolf_eat.m4a",
   "title": "Dog Chewing",
   "author": "SecureSubset",
   "link": "https://freesound.org/s/817395/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/shift.m4a",
+  "title": "S07-08 Car gear shift lever.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/675264/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/skid_asphalt.m4a",
+  "title": "AE0090 Volvo 740 GLE handbrake turn 01.flac",
+  "author": "audible-edge",
+  "link": "https://freesound.org/s/76804/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/skid_asphalt.m4a",
+  "title": "Nissan Maxima handbrake turn (04-25-2009).wav",
+  "author": "audible-edge",
+  "link": "https://freesound.org/s/71741/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/skid_asphalt.m4a",
+  "title": "R03-19-Old Auto Tire Skid.wav",
+  "author": "craigsmith",
+  "link": "https://freesound.org/s/481668/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/starter.m4a",
+  "title": "Diesel Start-Idle-Revs MZ000004.wav",
+  "author": "DAVESTALKER",
+  "link": "https://freesound.org/s/443319/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/starter.m4a",
+  "title": "Diesel engine starting revving and stopping",
+  "author": "chlund",
+  "link": "https://freesound.org/s/500193/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/starter.m4a",
+  "title": "Landrover--Safari Diesel_Engin",
+  "author": "D.jones",
+  "link": "https://freesound.org/s/521892/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/starter.m4a",
+  "title": "Ram 5.9 cummins-startup-idle.m4a",
+  "author": "Therancher01",
+  "link": "https://freesound.org/s/610771/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/suspension.m4a",
+  "title": "ride inside mostly empty delivery truck heavy pothole chain rattles and back door open close.flac",
+  "author": "kyles",
+  "link": "https://freesound.org/s/455823/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/van_close.m4a",
+  "title": "Ford 115 T350 - Side door sliding shut (from interrior)",
+  "author": "Sadiquecat",
+  "link": "https://freesound.org/s/819037/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/van_close.m4a",
+  "title": "Various Vehicle Door Sounds",
+  "author": "Robo9418",
+  "link": "https://freesound.org/s/873238/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/van_open.m4a",
+  "title": "Van door.wav",
+  "author": "LOVEBURD",
+  "link": "https://freesound.org/s/329624/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/van_open.m4a",
+  "title": "Various Vehicle Door Sounds",
+  "author": "Robo9418",
+  "link": "https://freesound.org/s/873238/",
   "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  }

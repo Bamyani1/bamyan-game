@@ -3,7 +3,8 @@ Usage: python things.py <folder for the recordings> [names]. Missing recordings 
 A name with sets/ in front belongs to src/audio/sets.ts: its cuts are written there, its loudness and distance are kept."""
 from field import *
 import re
-SRC.update(json.load(open(HERE + '/things_sources.json'))); os.makedirs(AUDIO + 'sets', exist_ok=True); SETS_TS = ROOT + '/src/audio/sets.ts'
+from scipy.signal import hilbert, iirnotch, filtfilt
+SRC.update(json.load(open(HERE + '/things_sources.json'))); os.makedirs(AUDIO + 'sets', exist_ok=True); SETS_TS = ROOT + '/src/audio/sets.ts'; SRC['sum'] = dict(title='Ringing ears, computed', author='Bamyan', link='tools/audio/things.py', licence='own work')
 
 
 # ---------- wooden doors ----------
@@ -90,6 +91,10 @@ def radio_small():
     for i in range(int(np.ceil(len(x) / (L - k)))): s = h[n(.1 * (i % 7)):][:L].copy(); s = s[::-1] if i % 2 else s; s[:k] *= a; s[-k:] *= a[::-1]; j = (np.arange(L) + i * (L - k)) % len(x); np.add.at(w, j, s * (i * (L - k) < len(x)))
     save('sets/radio_small', level(y / rms(y, 0, 20) * .1 + w / rms(w, 0, 20) * .1 * db(-23), -24, -3), loop=True, kbps=72)
 
+def ears_ring():
+    """No blow at its start: it is there when the rest has gone, and goes slowly."""
+    t = t_(5); f = lambda hz_, d: np.sin(2 * np.pi * np.cumsum(hz_ * (1 - .018 * t / 5)) / SR + d); y = (f(3600, 0) + .7 * f(4100, 1) + .25 * f(3607, 2)) * np.exp(-t / 1.7) * (1 - np.exp(-t / .16)); put('sets/ears_ring', [fade(y * .1, .05, 1.2)], -24, [], ceil=-6, kbps=64)
+
 
 # ---------- horns: one steady toot each, for the mixer holds its middle when he leans on it ----------
 def horn_truck():
@@ -97,11 +102,139 @@ def horn_truck():
     x = gate(flt(load(get('lorry_horn'), 1, 27.3, 28.8), 'high', 150), 1.2, .05); e = edge(x, .37); y = x[max(0, e - n(.004)):][:n(.8)]; y = np.interp(np.arange(0, len(y) - 1, .9), np.arange(len(y)), y); put('horn_truck', [fade(y[:n(.88)], .004, .16)], -11, [], ceil=-2, kbps=96)
 
 
+# ---------- the car he drives: doors, gear stick, handbrake ----------
+def bare(k, at, sec, lo, hi=16000, g=1.0, a=.0008, b=None, rate=1.0, q=1.3, lead=.002):
+    """A piece as in cut, but the steady noise of the yard around the car is taken out first."""
+    s = max(0, at - 1.5); x = gate(flt(load(get(k), 1, s, at + sec * rate + 1.5), 'high', lo), q, .05); e = edge(x, at - s); y = x[max(0, e - n(lead)):][:n(sec * rate) + 1]
+    if hi < 16000: y = flt(y, 'low', hi)
+    if rate != 1: y = np.interp(np.arange(0, len(y) - 1, rate), np.arange(len(y)), y)
+    w = n(.05); y = y[:n(sec)]; return fade(y / (np.sqrt(np.convolve(y ** 2, np.ones(w) / w, 'same').max()) + 1e-9) * .1 * g, a, b or sec * .5)
+
+def door_open():
+    """The handle is pulled, the lock lets go, the leaf swings out on its hinges."""
+    put('door_open', [bare(k, t, s, 60, b=.4, rate=r) for k, t, s, r in (('ram', .601, 1.1, 1), ('saloon', 15.482, .7, 1), ('saloon', 21.903, .8, 1), ('saloon', 32.581, .75, .95), ('various', 9.254, .75, 1))], -13.7, [], ceil=-2, kbps=96)
+
+def door_close():
+    """A door that is pushed shut: the lock, the sheet metal, the air inside the car."""
+    put('door_close', [bare(k, t, .62, 45, b=.4, rate=r) for k, t, r in (('wagon', 1.771, 1), ('wagon', 2.686, 1), ('wagon', 4.849, 1), ('wagon', 6.293, 1), ('wagon', 3.906, 1), ('saloon', 10.032, 1), ('saloon', 18.947, 1), ('saloon', 25.579, .97), ('ram', 6.578, 1), ('pickup', 8.017, 1))], -11, [], ceil=-1.5, kbps=96)
+
+def van_open():
+    """The sliding door of a van: the handle, the rollers in their rail, the stop at the end."""
+    put('van_open', [bare('various', 3.18, 2.7, 60, b=.5), stack((0, bare('vandoor', 2.731, .4, 90, b=.3, g=.8)), (.05, bare('various', 10.9, 3.4, 60, a=.05, b=.5)))], -17, [], ceil=-2, kbps=96)
+
+def van_close():
+    """The same door runs back in its rail and falls into the lock."""
+    x = lambda k, at, a, b, w: fade(gate(flt(load(get(k), 1, 0, b + .5), 'high', 45), 1.3, .05)[n(a):n(b)], w, .5)
+    put('van_close', [x('sliding', 1.7, .86, 2.7, .25), x('various', 16.07, 15.25, 17.0, .25)], -11, [], ceil=-1.5, kbps=96)
+
+def shift(): put('shift', [bare('lever', t, .62, 70, b=.32, q=1.1) for t in (2.6, 5.35, 7.75, 9.35, 11.7, 17.1, 19.15, 21.35, 23.2, 24.7, 28.15, 29.75)], -19, [], ceil=-4, kbps=80)
+
+def handbrake(): put('handbrake', [bare(k, t, s, 130, b=.12, q=q) for k, t, s, q in (('hb_a', .28, .8, 1), ('hb_b', .11, .42, 1.4), ('hb_c', 6.72, .5, 1.2), ('hb_c', 10.45, .5, 1.2), ('hb_d', .43, .5, 1.3))], -16.6, [], ceil=-4, kbps=80)
+
+def car_handbrake(): put('car_handbrake', [bare(k, t, s, 130, b=.12, q=q) for k, t, s, q in (('hb_b', 2.41, .42, 1.4), ('hb_e', 1.8, .85, 1.3), ('hb_c', 2.65, .6, 1.2), ('hb_f', 7.12, .5, 1.4))], -23, [], ceil=-4, kbps=80)
+
+def wire_cut():
+    """The jaws bite through and the wire springs away."""
+    put('sets/wire_cut', [stack((0, bare('cutter', t, .55, 180, b=.35, q=1, rate=r)), (.004, bare('cutter', .856, .5, 90, 1400, g=.3, b=.35, q=1, rate=r * s))) for t, r, s in ((.02, 1, 1), (1.641, 1, .93), (2.696, .97, 1.06), (3.692, 1, .97), (5.463, 1, 1.03), (6.448, .95, 1.1))], -20, [], ceil=-2, kbps=96)
+
+def starter():
+    """The starter turns the motor over and it catches; the running motor comes up under the end."""
+    put('starter', [bare(k, t, 1.5, 45, a=.001, b=.75, q=.5) for k, t in (('chl', 1.08), ('dav', .07), ('land', .56), ('ram_d', 3.2))], -15.9, [], ceil=-2, kbps=96)
+
+def engine_off():
+    """The motor is cut: its last strokes, and it shakes itself still."""
+    T = [fade(gate(flt(load(get(k), 1, a - 1.5, a + s + 1), 'high', 38), .4, .05)[n(1.5):n(1.5 + s)], .06, f) for k, a, s, f in (('chl', 16.2, 1.15, .5), ('vw', 99.75, 1.3, .4), ('stut', 20.05, 2.2, .7))]; put('engine_off', T, -17.2, [], ceil=-2, kbps=96)
+
+
+# ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
+def held(k, a, b, f, to, hi=16000, h=1, lo=30, q=0):
+    """A stretch of a motor that fires f times a second, brought to exactly `to`: the phase of its firing is followed and drawn straight."""
+    x = flt(even(flt(load(get(k), 1, a, b), 'high', lo)[:, None], .5, .6)[:, 0], 'low', hi, 1); x = gate(x, q, .1) if q else x
+    p = np.unwrap(np.angle(hilbert(sosfiltfilt(butter(2, (f * h * .88, f * h * 1.12), 'band', fs=SR, output='sos'), x)))) / (2 * np.pi * h); w = np.hanning(n(.25) | 1); p = np.convolve(np.pad(p, len(w) // 2, 'edge'), w / w.sum(), 'same')[len(w) // 2:][:len(x)]; p = np.maximum.accumulate(p) + np.arange(len(p)) * 1e-9; e = n(.2)
+    return np.interp(np.interp(np.arange(p[e], p[-e], to / SR), p, np.arange(len(x))), np.arange(len(x)), x)
+
+def turns(P, f, L, strokes=4, seed=1, seg=2.0, xf=.22):
+    """Pieces of one motor laid behind each other in a ring, always at the same stroke, in no order that comes back."""
+    c = strokes * SR / f; N = round(L * f / strokes); m = int(c); g = np.random.default_rng(seed)
+    def mean(x): i = np.arange(int(len(x) / c) - 1)[:, None] * c + np.arange(m); return flt(np.tile(np.interp(i, np.arange(len(x)), x).mean(0), 3), 'low', 900)[m:2 * m]
+    T = [mean(x) for x in P]; F0 = np.fft.rfft(T[0]); off = [int(np.argmax(np.fft.irfft(np.fft.rfft(t) * np.conj(F0), m))) for t in T]; J = max(1, round(N / max(1, round(seg * f / strokes)))); at = np.round(np.linspace(0, N, J + 1)).astype(int); out = np.zeros(round(N * c)); last = (-1, -9e9); W = n(xf)
+    for j in range(J):
+        d = int((at[j + 1] - at[j]) * c) + W; best = None
+        for _ in range(60):
+            i = int(g.choice(len(P), p=np.array([len(x) for x in P]) / sum(len(x) for x in P))); room = int((len(P[i]) - d - off[i] - 2) / c)
+            if room < 0: continue
+            s = off[i] + int(g.integers(0, room + 1)) * c
+            if i != last[0] or abs(s - last[1]) > .4 * SR: best = (i, s); break
+            best = (i, s)
+        i, s = last = best; y = np.interp(s + np.arange(d), np.arange(len(P[i])), P[i]); w = np.sin(np.linspace(0, np.pi / 2, W)) ** 1.4; y[:W] *= w; y[-W:] *= w[::-1]; np.add.at(out, (round(at[j] * c) + np.arange(d)) % len(out), y)
+    return out
+
+def motor(name, rpm, on, off, lu=(-20.1, -22.1), kbps=80):
+    for w, x, u in (('on', on, lu[0]), ('off', off, lu[1])): save(name + w, level(x, u, -2), loop=True, rpm=rpm, kbps=kbps, coder='fast')
+
+def eng_diesel_0():
+    x = turns([held('vw', a, b, 30, 30, h=2) for a, b in ((16.4, 20.2), (68.7, 74.6), (96.3, 99.7))], 30, 20); x = x + .6 * ring(x, 'low', 110); motor('eng_diesel_0', 900, pull(x, 30, .6), x)
+
+
+# ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
+def ring(x, *a): m = min(len(x), n(1)); return flt(np.concatenate([x[-m:], x, x[:m]]), *a)[m:-m]
+def pull(x, f, k, seed=5):
+    """The same motor with a load on it: under its own strokes go those of a lorry that works up a long hill, at the same speed."""
+    y = turns([held('hill', .2, 14, 84.5, f)], f, len(x) / SR, seed=seed)[:len(x)]; y = ring(y, 'low', 9000); y = np.pad(y, (0, len(x) - len(y))); return x / rms(x, 0, 5) + k * y / rms(y, 0, 5)
+
+def eng_diesel_1(): x = turns([held('vw', 29.8, 34.6, 60, 60)], 60, 9, seg=1.5); motor('eng_diesel_1', 1800, pull(x, 60, .8), ring(x, 'low', 2600, 1))
+
+def eng_diesel_2(): x = turns([held('vw', 77.4, 80.2, 83, 84), held('vw', 26.6, 29.3, 84, 84)], 84, 7, seg=1.0); motor('eng_diesel_2', 2520, pull(x, 84, .8), ring(x, 'low', 2600, 1))
+
+
+# ---------- wheels: brakes, springs, tyres on the ground ----------
+def chain(P, xf):
+    """Pieces that run into one another, and the last one into the first."""
+    k = n(xf); L = sum(len(p) - k for p in P); out = np.zeros(L); at = 0
+    for p in P: y = p.copy(); w = np.sin(np.linspace(0, np.pi / 2, k)); y[:k] *= w; y[-k:] *= w[::-1]; np.add.at(out, (at + np.arange(len(y))) % L, y); at += len(p) - k
+    return out
+
+def piece(k, a, b, lo, hi=16000, q=0, flat=.8, win=.25): x = flt(load(get(k), 1, a, b), 'high', lo); x = gate(x, q, .1) if q else x; x = even((flt(x, 'low', hi, 1) if hi < 16000 else x)[:, None], win, flat)[:, 0]; return x / rms(x, 0, len(x) / SR) * .1
+
+def car_brake():
+    """Old brakes squeak in a low voice, the car stands, its springs rock once."""
+    T = [stack((0, fade(gate(flt(load(get(k), 1, a - 1, a + s + 1), 'high', 110), 1, .06)[n(1):n(1 + s)] * g, .07, .4)), (s - .32, bare('ride', q, .3, 60, 1500, g=.5, b=.2))) for k, a, s, g, q in (('squeak', 4.1, 1.6, 1, 3.243), ('squeak', 7.75, 1.4, 1.6, 353.439), ('lorry_br', 9.75, 1.45, 1, 342.913))]; put('car_brake', T, -21, [], ceil=-3, kbps=96)
+
+def suspension():
+    """A wheel drops into a hole: the spring knocks, the empty body rattles once."""
+    H = (353.439, 342.913, 371.74, 348.628); R = (3.574, 3.243, .998, 204.847, 222.542, 241.84, 245.2, 116.777, 256.572, 342.913, 348.628, 351.129)
+    put('suspension', [stack((0, bare('ride', t, .5, 110, b=.32, q=1.2)), (0, bare('ride', H[i % 4], .3, 45, 420, g=.8, b=.2, rate=(1, .92, 1.08)[i // 4]))) for i, t in enumerate(R)], -14.8, [], ceil=-2, kbps=96)
+
+def roll_dirt():
+    """Tyres on a gravel road, stones that jump against the metal."""
+    x = piece('gravel_b', .9, 19.7, 45, flat=.35); y = piece('gravel_a', .1, 12.7, 200, flat=.3); y = chain([y, y[::-1]], 1)[:len(x)]; z = piece('gravel_c', 5, 23.8, 700, flat=.35); z = z[:len(x)]; y, z = (np.pad(q, (0, len(x) - len(q)), 'wrap') for q in (y, z)); v = x + .5 * y + .5 * z; v = v + .5 * flt(v, 'high', 3500, 1); save('roll_dirt', level(chain([v], 1.8), -23.8, -3), loop=True, kbps=96)
+
+def skid_asphalt():
+    """Tyres that slide over dry asphalt, three cars, none longer than a moment."""
+    save('skid_asphalt', level(chain([piece('skid_old', 3.05, 5.3, 180, q=.6), piece('skid_volvo', 7.62, 9.35, 400, q=1), piece('skid_maxima', 6.12, 7.15, 400, q=1), piece('skid_old', .1, 1.55, 180, q=.6)], .3), -20, -2), loop=True, kbps=96)
+
+def road_(k, lo):
+    """The road without the whine of the motor and of the recorder in it."""
+    x = piece(k, 1, 27, lo, flat=.4)
+    for f, q in ((83.1, 6), (2388.8, 14)): x = filtfilt(*iirnotch(f, q, SR), x)
+    return x
+
+def roll_asphalt():
+    """Tyres on a fast dry road, as they are heard from the seat, and a little sand under them."""
+    x = flt(road_('tyres', 90), 'high', 90); x = x + 2.4 * flt(x, 'high', 420, 1) + 5 * flt(x, 'high', 1800, 1); s = piece('gravel_b', .9, 19.7, 3000, flat=.8); s = chain([s, s[::-1]], .8)[:len(x)]
+    save('roll_asphalt', level(chain([x / rms(x, 0, 9) + .22 * s / rms(s, 0, 9)], 2.5), -24, -3), loop=True, kbps=96)
+
+def cabin():
+    """The body of the car booms over the road."""
+    save('cabin', level(chain([flt(road_('tyres', 34), 'low', 700, 1)], 2.5), -24, -3), loop=True, kbps=80)
+
+
 USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
         'sets/truck_pass': ('army', 'convoy', 'hill'),
         'sets/trucks_far': ('convoy',),
         'sets/wolf_eat': ('chew',),
+        'sets/ears_ring': ('sum',),
         'sets/beam_fall': ('log', 'plank', 'fall', 'logs', 'rubble'),
         'sets/beam_lift': ('rubble', 'creaks', 'spanish', 'log'),
         'sets/cloth_gun': ('blanket', 'garand'),
@@ -110,10 +243,32 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'power_off': ('breaker_a', 'breaker_b', 'hum'),
         'power_on': ('breaker_a', 'breaker_b', 'hum'),
         'sets/radio_small': ('static',),
-        'horn_truck': ('lorry_horn',)}
+        'horn_truck': ('lorry_horn',),
+        'door_open': ('ram', 'saloon', 'various'),
+        'door_close': ('wagon', 'saloon', 'ram', 'pickup'),
+        'van_open': ('various', 'vandoor'),
+        'van_close': ('sliding', 'various'),
+        'shift': ('lever',),
+        'handbrake': ('hb_a', 'hb_b', 'hb_c', 'hb_d'),
+        'car_handbrake': ('hb_b', 'hb_c', 'hb_e', 'hb_f'),
+        'sets/wire_cut': ('cutter',),
+        'starter': ('chl', 'dav', 'land', 'ram_d'),
+        'engine_off': ('chl', 'vw', 'stut'),
+        'eng_diesel_0': ('vw', 'hill'),
+        'eng_diesel_1': ('vw', 'hill'),
+        'eng_diesel_2': ('vw', 'hill'),
+        'car_brake': ('squeak', 'lorry_br', 'ride'),
+        'suspension': ('ride',),
+        'roll_dirt': ('gravel_a', 'gravel_b', 'gravel_c'),
+        'skid_asphalt': ('skid_old', 'skid_volvo', 'skid_maxima'),
+        'roll_asphalt': ('tyres', 'gravel_b'),
+        'cabin': ('tyres',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 
 
+def motors(names):
+    """A motor's loop with the foot down and the one with the foot off are credited each for itself: only the first holds the lorry on the hill."""
+    U = {k + w: tuple(s for s in v if w != 'off' or s != 'hill') for k, v in USED.items() for w in (('on', 'off') if k.startswith('eng_') else ('',))}; return [k for q in names for k in ((q + 'on', q + 'off') if q.startswith('eng_') else (q,))], U
 def lines(parts):
     """The cuts of the sounds in sets.ts: slot, takes, loop and half are new, the numbers somebody chose stay."""
     t = open(SETS_TS).read()
@@ -125,4 +280,4 @@ def lines(parts):
 if __name__ == '__main__':
     names = [next(k for k in USED if k.split('/')[-1] == q.split('/')[-1]) for q in MINE] or list(USED)
     for q in names: globals()[q.split('/')[-1]]()
-    lines({k: dsp.INDEX.pop(k) for k in list(dsp.INDEX) if k.startswith('sets/')}); finish('things', names, USED, SRC, HOW)
+    lines({k: dsp.INDEX.pop(k) for k in list(dsp.INDEX) if k.startswith('sets/')}); finish('things', *motors(names), SRC, HOW)
