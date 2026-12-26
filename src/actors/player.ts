@@ -105,6 +105,7 @@ export class Hero implements PlayerApi {
   /** down on one hip out of a sprint: skid.ts */ readonly skid = new Skid();
   private low = 0;
   private yawV = 0;
+  /** how far he leans into a long bend, radians */ private bank = 0;
   ground = true;
   private held = 0;
   private tired = false;
@@ -2069,10 +2070,14 @@ export class Hero implements PlayerApi {
       /* with recorded steps the feet know the way themselves */ r.back = back;
       r.legYaw += (Math.max(-1.25, Math.min(1.25, ly * T)) - r.legYaw) * e(10);
       const f = Math.min(1, this.real / SPRINT);
-      /* recorded steps lean by themselves; a round of steps was run straight on, so he leans into the bend as his speed asks for, up to 10 degrees in a run and 16 in a sprint */
-      const even = r.steps instanceof Sets && r.steps.straight && !this.mount,
-        most = 0.17 + 0.11 * Math.min(1, Math.max(0, this.real - 4) / 2);
-      r.roll += ((even ? -most * Math.tanh((this.real * this.yawV) / 9.81 / most) : Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T) - r.roll) * e(7);
+      /* a quick turn is made with a foot and not with the body: only in a long bend he leans, from the feet, 2 degrees in a run and 4 in a sprint; it comes slowly and is gone as soon as he runs straight */
+      const even = r.steps instanceof Sets && r.steps.straight && !this.mount;
+      if (even) {
+        const most = 0.04 + 0.025 * Math.min(1, Math.max(0, this.real - 4) / 2),
+          to = -most * Math.tanh((this.real * this.yawV) / 3);
+        this.bank += (to - this.bank) * e(to * this.bank >= 0 && Math.abs(to) > Math.abs(this.bank) ? 3 : 16);
+      }
+      r.roll += ((even ? this.bank : Math.max(-0.24, Math.min(0.24, -this.yawV * f * 0.085)) * T) - r.roll) * e(even ? 12 : 7);
       const acc = this.wish.m * this.gait - this.s;
       r.pitch +=
         ((this.skid.on || (this.down > 0 && this.ground && !this.limp)
