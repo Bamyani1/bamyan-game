@@ -3,7 +3,7 @@ import { reaching } from '../../../../actors/grasp';
 import type { Hero } from '../../../../actors/player';
 import type { Person } from '../../../../actors/person';
 import type { Palm, Rig } from '../../../../actors/rig';
-import { Steps, steps } from '../../../../actors/steps';
+import { steps } from '../../../../actors/steps';
 import { as } from '../../../../actors/cast';
 import { gunModel } from '../../../../combat/models';
 import type { Run } from '../../../run';
@@ -14,12 +14,12 @@ import { K } from '../../words';
 import { on } from './night';
 import { KAKA_AT } from './place';
 import { BACK, LIES, REST, rubble, timber } from './street_beam';
-import { lie, LIFT, Lying } from './street_lie';
+import { Crawl, Lying } from './street_lie';
 /** Kaka Qurban under a beam before the burning house: Jan lifts it, he crawls out on his belly, sits up and takes his father's rifle out of its cloth. Nothing here takes the player's controls. */
 const /** from the upper end of the beam to Jan's hands */ GRIP = 3.3,
   /** how steep it lies when it is lifted: his back is free then */ UP = 0.03,
-  /** how far he crawls, and how fast */ CLEAR = 1.9,
-  CRAWL = 0.62,
+  /** how far he crawls, and how much faster than the recorded man */ CLEAR = 1.9,
+  HASTE = 1.35,
   /** seconds from his belly up to sitting */ SIT = 1.2;
 /** an old shawl, dark, with two pale stripes along each edge */ const rag = once(() =>
   std(0xffffff, 1, {
@@ -41,6 +41,7 @@ const /** from the upper end of the beam to Jan's hands */ GRIP = 3.3,
     }),
   }),
 );
+const LEGS = ['L_Calf', 'R_Calf', 'L_Foot', 'R_Foot', 'L_Toe0', 'R_Toe0'] as const;
 const NU = 12,
   NV = 16,
   p0 = V(0, 0, 0),
@@ -134,7 +135,6 @@ export class Kaka {
   private slope = LIES;
   private drop = 0;
   private way = 0;
-  private v = 0;
   private t = 0;
   private gone = 0;
   private cloth = new Cloth();
@@ -169,7 +169,9 @@ export class Kaka {
   private store: Awaited<ReturnType<typeof steps>> = null;
   private rifle: THREE.Object3D | null = null;
   private lying: Lying | null = null;
-  private lift0 = 0;
+  private rise = 0;
+  private crawl: Crawl | null = null;
+  private off: [number, number, number] = [0, 0, 0];
   /** until then he calls and stretches his hand out, see `call` */ private calls = 0;
   call(secs: number) {
     this.calls = this.m.g.time + secs;
@@ -199,6 +201,7 @@ export class Kaka {
       n = V(0, 1, 0);
     let holds = false,
       t = 0;
+    this.calls = 0;
     P.crouching = false;
     P.guide = { ...to, yaw, hand: null, side: 0 };
     const pose = (r: Rig, dt: number) => {
@@ -306,14 +309,15 @@ export class Kaka {
     }
     b.rotation.set(0, KAKA_AT.yaw, this.slope);
     /* his way out */ const h = this.h;
-    if (this.stage === 'out') {
-      const left = CLEAR - this.way;
-      this.v += (Math.min(CRAWL, 0.15 + left * 2.2) - this.v) * (1 - Math.exp(-5 * dt));
-      this.way = Math.min(CLEAR, this.way + this.v * dt);
-      h.position.x = KAKA_AT.x + Math.sin(KAKA_AT.yaw) * this.way;
-      h.position.z = KAKA_AT.z + Math.cos(KAKA_AT.yaw) * this.way;
-      h.position.y = this.m.g.world.floorAt(h.position.x, h.position.z) + LIFT * (this.lift0 = Math.min(1, this.lift0 + dt / 0.5));
-      if (left < 0.02) {
+    if (this.stage === 'out' && this.crawl) {
+      const s = Math.sin(KAKA_AT.yaw),
+        c = Math.cos(KAKA_AT.yaw),
+        [x, z, turned] = this.off;
+      this.way = z;
+      h.position.set(KAKA_AT.x + c * x + s * z, 0, KAKA_AT.z - s * x + c * z);
+      h.position.y = this.m.g.world.floorAt(h.position.x, h.position.z);
+      h.yaw = KAKA_AT.yaw + turned;
+      if (this.crawl.done) {
         this.stage = 'sits';
         this.t = 0;
         void h.rig?.play('sit_ground', { loop: true, fade: SIT });
@@ -321,7 +325,12 @@ export class Kaka {
       }
     } else if (this.stage !== 'under') {
       this.t += dt;
-      if (this.lift0 > 0) h.position.y = this.m.g.world.floorAt(h.position.x, h.position.z) + LIFT * (this.lift0 = Math.max(0, this.lift0 - dt / SIT));
+      const r = h.rig;
+      if (!r || this.t > SIT + 1) return;
+      /* between lying and sitting his legs swing under him: he rises for it as one does from his knees */ let low = 0.05;
+      for (const k of LEGS) low = Math.min(low, r.mp[r.key[k] * 3 + 1]);
+      this.rise += (Math.max(0, 0.05 - low) - this.rise) * (1 - Math.exp(-14 * dt));
+      h.position.y = this.m.g.world.floorAt(h.position.x, h.position.z) + this.rise * clamp((SIT + 1 - this.t) / 0.5);
     }
   }
   /** Seconds until the rifle lies open in his hands. */ private static readonly TIMES = { reach: SIT + 0.5, out: SIT + 1.5, open: SIT + 2.9 };
@@ -347,10 +356,7 @@ export class Kaka {
     const h = this.h;
     if (this.stage === 'under') {
       if (!this.store) return;
-      if (!this.lying) {
-        this.lying = new Lying();
-        lie(r, this.store, 0.01);
-      }
+      this.lying ??= new Lying(r, this.store, 0.01);
       r.ikOn = 0;
       const g = this.m.g;
       this.lying.step(h, r, dt, g.player.position, g.time < this.calls);
@@ -358,23 +364,16 @@ export class Kaka {
     }
     if (this.stage === 'out') {
       if (!this.store) return;
-      if (!r.steps) {
-        /* out of lying still into the recorded crawl */ r.stop(false, 0.55);
-        r.steps = new Steps(this.store);
-        r.steps.crawl(true);
-        r.foresee = (A) =>
-          Steps.times.forEach((t, i) => {
-            A[i * 3] = h.position.x + Math.sin(h.yaw) * this.v * t;
-            A[i * 3 + 1] = h.position.z + Math.cos(h.yaw) * this.v * t;
-            A[i * 3 + 2] = h.yaw;
-          });
-      }
-      r.stepping = true;
+      this.crawl ??= new Crawl(r, this.store, CLEAR, HASTE, 0.45);
+      this.crawl.step(dt, this.off);
       r.ikOn = 0;
-      r.bend = 0;
+      r.bend = r.lookPitch = r.lookYaw = 0;
       r.palms[1].w *= Math.exp(-7 * dt);
       return;
     }
+    r.handW[0] = r.handW[1] = clamp(1 - this.t / 0.5);
+    /* no foot is pulled to the ground before he sits */ if (this.t < SIT + 0.3) r.ikOn = 0;
+    r.palms[1].elbow = undefined;
     /* from his belly straight up to sitting, not by way of standing */ r.stepping = !(h.sat ||= this.t > SIT + 0.1);
     this.unwrap(r, dt);
   }
