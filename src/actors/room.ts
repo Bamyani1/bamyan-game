@@ -94,7 +94,7 @@ export class Room {
     }
     return out.lengthSq() > 1e-6 ? out : null;
   }
-  /** A post, a ladder or the end of a wall right in his way, (x, z) of length 1: the side on which he gets past, 1 right, -1 left, and how much, 0..1. */
+  /** A post or a ladder right in his way, (x, z) of length 1, with room on both sides of it, so that a wall whose end he walks up to still stops him: the side on which he gets past, 1 right, -1 left, and how much, 0..1. */
   past(p: THREE.Vector3, x: number, z: number, last: number) {
     if (!this.near) return 0;
     let to = 0.8;
@@ -118,7 +118,7 @@ export class Room {
     };
     const r = steps(1),
       l = steps(-1),
-      side = Math.min(r, l) > 3 ? 0 : r === l ? last || 1 : r < l + (last < 0 ? 0 : 0.5) - (last > 0 ? 0 : 0.5) ? 1 : -1;
+      side = r + l > 6 ? 0 : r === l ? last || 1 : r < l + (last < 0 ? 0 : 0.5) - (last > 0 ? 0 : 0.5) ? 1 : -1;
     return side * Math.min(1, (0.8 - to) / 0.35);
   }
   /** Metres that `p`, so thick, lies in the first wall on the way to it; `out` is then the way out, level. Below 0: so much room is left, at most SPARE. */
