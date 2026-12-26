@@ -235,6 +235,7 @@ export class Play {
     this.s.cancel();
     const A = this.armsOf(this.mine);
     if (on) {
+      this.s.busy = false;
       this.s.now = this.mine;
       this.s.wide = this.mine.gun.wide.hip * 1.4;
     }
@@ -275,7 +276,7 @@ export class Play {
       } else this.began = false;
       return this.none(r);
     }
-    if (s.busy) {
+    /* while it hangs on his back his hands belong to others */ if (s.busy && (this.hand || this.want)) {
       s.busy = false;
       if (this.want) {
         this.hand = false;
@@ -284,8 +285,8 @@ export class Play {
       }
     }
     const live = s.free && c.mode === 'follow' && g.ui.blocking !== true && g.started;
-    if (live && inp.pressed('KeyV')) this.draw(!this.hand);
-    else if (live && !this.hand && (m.right || m.leftHit) && !P.booting) this.draw(true, true);
+    if (live && inp.pressed('KeyV') && !(w.spent && !this.hand)) this.draw(!this.hand);
+    else if (live && !this.hand && !w.spent && (m.right || m.leftHit) && !P.booting) this.draw(true, true);
     if (live && s.own.length > 1 && !m.right) {
       if (m.wheel) this.turn(Math.sign(m.wheel));
       else if (inp.pressed('Swap') && !g.interact.current) this.turn(1);
@@ -778,8 +779,8 @@ export class Play {
       at,
       V()
         .copy(R)
-        .multiplyScalar(4.4 + Math.random())
-        .addScaledVector(U, 0.9 + Math.random() * 0.6)
+        /* thrown out by his hand it is slower than by the gas */ .multiplyScalar(A.view.cut.bolt ? 1.1 + Math.random() * 0.4 : 4.4 + Math.random())
+        .addScaledVector(U, (A.view.cut.bolt ? 1.5 : 0.9) + Math.random() * 0.6)
         .add(this.P.velocity),
       w.gun.kind,
     );

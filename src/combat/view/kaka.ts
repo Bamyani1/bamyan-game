@@ -10,13 +10,13 @@ export const KAKA: GunView = {
   tip: { z: 92, half: 0.32, y: 9.65 },
   poses: {
     hip: [0.1, -0.1, 0.65, 1, 2.5, -2],
-    sights: [0, 0, 0.47, 0, 0, 0],
+    /* a hair below the middle, so that the sight does not cover what he shoots at */ sights: [0, -0.002, 0.47, -0.25, 0, 0],
     crouch: [0.085, -0.11, 0.62, 0.5, 5, 7],
-    sprint: [0.1, -0.15, 0.55, 0, 42, 13],
+    sprint: [0.07, -0.1, 0.66, 14, 22, 4],
     load: [0.055, -0.095, 0.7, -1, 7, 9],
     wall: [0.1, -0.2, 0.42, 38, 12, 6],
   },
-  work: { pose: [0.05, -0.095, 0.63, 2, 2, 5], from: 0.42, to: 1.22 },
+  work: { pose: [0.03, -0.075, 0.74, 1, 6, 9], from: 0.42, to: 1.22 },
   blow: { add: [-0.06, 0.05, 0.2, 4, 30, -16], hit: 10.22 },
   cut: {
     rest: [0, 0],
