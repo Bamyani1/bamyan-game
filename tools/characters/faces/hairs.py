@@ -7,7 +7,7 @@ rng = np.random.default_rng(sum(map(ord, who))); im = Image.open(f).convert('RGB
 sm = lambda p, q, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - p) / (q - p), 0, 1)); hi, lo = H.get('high', 0) * MM, H.get('low', 0) * MM
 def thick(d, y):
     """how many hairs grow here, 0..1; d is the way from the middle"""
-    top = np.interp(d, [0, 14, 60, 104, 135, 180, 240, 300, 345, 400], [768, 758, 752, 778, 822, 834, 812, 762, 650, 560]) - hi; end = np.interp(d, [0, 90, 170, 260, 330, 400], [1030, 1022, 990, 930, 850, 740]) + lo
+    top = np.interp(d, [0, 14, 60, 104, 135, 180, 240, 300, 345, 400], [768, 758, 752, 778, 822, 834, 812, 762, 650, 560]) - hi * sm(70, 150, d); end = np.interp(d, [0, 90, 170, 260, 330, 400], [1030, 1022, 990, 930, 850, 740]) + lo
     o = sm(-14, 40, y - top) * sm(-10, 46, end - y) * sm(412, 380, d) * (1 - .35 * np.exp(-((d - 150) / 34) ** 2 - ((y - 850) / 40) ** 2))
     lip = ((d / 118) ** 2 + ((y - 829) / 33) ** 2) ** .5; o *= sm(.94, 1.12, lip); bare = np.exp(-((d - 58) / 26) ** 2 - ((y - 884) / 16) ** 2); return o * (1 - .8 * bare)
 n = H['n']; d = rng.uniform(0, 412, n * 3); y = rng.uniform(560, 1080, n * 3); on = rng.random(n * 3) < thick(d, y) * np.where((y < 815) & (d < 112), 1, .75); d, y = d[on][:n], y[on][:n]; layers = [Image.new('L', (900 * Z, 620 * Z), 0) for _ in range(6)]; pens = [ImageDraw.Draw(q) for q in layers]; X0, Y0 = 572, 520

@@ -9,6 +9,6 @@
     "Medical_Male_01"
    ]
   },
-  "changes": "Enayat's face: laid over the head with the cap and shaped further (tools/characters/faces), beard painted hair by hair."
+  "changes": "Enayat's face: laid over the head with the cap and shaped further (tools/characters/faces), beard painted hair by hair. Qader's head is h_beard (see v3_people.json) with its own skin picture and beard cards made in code (faces/strands.py)."
  }
 ]
