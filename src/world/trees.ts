@@ -74,11 +74,11 @@ const WIND = /* glsl */ `uniform float uTime; uniform vec2 uWind;
 const SELF = (when: string, sun: string, sky: string) => /* glsl */ `#include <lights_fragment_end>
   ${when} { reflectedLight.directDiffuse *= ${sun}; reflectedLight.indirectDiffuse *= ${sky}; }\n`;
 const uSelf = { value: new THREE.Vector3(...SELF_SHADE) };
-/** Shadow maps: only whether this dot is a hole, the same holes as in the lit leaf. Eight layers of leaves lie over each other there, twelve million dots in a grove, so nothing else is worked out. */
+/** Shadow maps: only whether this dot is a hole. The leaf is read plainly, not from a sharper copy as in the lit picture: with ten leaves behind each other that alone took 4 of 30 ms in a grove, and nobody sees it in a shadow. */
 const HOLES = /* glsl */ `if (vMapUv.x >= .25) {
     float there = uSeas.y > 0. ? seas(vIn.xyz, bareOf(vH0, ${FRUIT('vC.y')}), vDist * .0011) : 2.;
     vec2 tx = vMapUv * vec2(textureSize(map, 0)), a = dFdx(tx), b = dFdy(tx); float lod = max(0., .5 * log2(max(dot(a, a), dot(b, b))));
-    if (there < .5 || (there < 1.5 ? textureLod(map, vMapUv, 4.5).a <= .16 : texture2D(map, vMapUv, -1.).a < mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85))) discard;
+    if (there < .5 || (there < 1.5 ? textureLod(map, vMapUv, 4.5).a <= .16 : texture2D(map, vMapUv).a < mix(.45, .24 + .44 * ign(gl_FragCoord.xy + 17.), smoothstep(1.2, 3.2, lod) * .85))) discard;
   }`;
 /** One material for the near and middle meshes. fade = Vector4(in start, in end, out start, out end), metres. */
 /** Poplar bark: pale cream above, darker and furrowed near the ground. low = 0 at the foot, 1 from 2.5 m up. */
