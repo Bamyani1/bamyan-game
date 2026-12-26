@@ -272,5 +272,6 @@ export const truck: Step = {
     await m.until(() => n.left === 0);
     g.audio.music(null);
     await m.wait(2.4);
+    /* the burnt car stands there for the rest of the night */ if (t.fate === 'burnt') n.keep.wreck = [v.position.x, v.position.z, v.yaw];
   },
 };
