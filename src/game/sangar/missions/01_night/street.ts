@@ -1,14 +1,16 @@
 import type { Run, Step } from '../../../run';
 import { combat } from '../../../../combat';
+import { keep } from '../../../../actors/grasp';
+import type { Hero } from '../../../../actors/player';
 import { mood } from '../../../../actors/moods';
-import { ALONG, BLAST, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
+import { ALONG, BLAST, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, TIP } from './words';
 import { arm } from './gun';
 import { ready } from './lane';
 import { thief, wreck } from './street_folk';
 import { Kaka } from './street_kaka';
 import { KAKA, KEYS, NAME, SAY } from './street_words';
-import { at, begin, chat, goal, near, night, on, soon } from './night';
+import { at, begin, chat, goal, head, near, night, on, soon } from './night';
 
 export const bazaar: Step = {
   id: 'bazaar',
@@ -26,18 +28,14 @@ export const bazaar: Step = {
     }
     n.eyes.list = [];
     n.lamp?.silence();
-    goal(m, GOAL.bazaar, undefined);
+    head(m, GOAL.bazaar, [SHORE, ...ALONG, LANE], LABEL.way);
     m.tip = TIP.fire;
-    /* the mark goes ahead of him along the road, never through a house */ let i = 0;
-    m.mark('goal', () => on(m, ALONG[i]), 'objective', LABEL.way, true);
     const k = new Kaka(m);
     thief(m);
     wreck(m);
     let ran = false;
     m.each(() => {
-      const x = g.player.position.x;
-      while (i < ALONG.length - 1 && (near(m, ALONG[i], i ? 7 : 3) || x > ALONG[i].x + 4)) i++;
-      if (ran || !i) return;
+      if (ran || !(near(m, GAP, 3) || g.player.position.x > GAP.x + 4)) return;
       ran = true;
       /* all at once: later the street is empty, and nobody runs into his first shots */ n.folk.start([...STREET, ...STREET2]);
     });
@@ -47,10 +45,9 @@ export const bazaar: Step = {
     m.warn([KAKA.help[0], KAKA.help[1]]);
     await freed(m, k);
     await taken(m, k);
-    goal(m, GOAL.lane, undefined);
-    m.mark('goal', () => on(m, LANE), 'objective', LABEL.way, true);
+    head(m, GOAL.lane, [KAKA_AT, LANE], LABEL.lane);
     /* what waits in the lane is put there while he can't see it */ ready(m);
-    await m.until(() => near(m, LANE, 5));
+    await m.until(() => near(m, LANE, 7));
   },
 };
 /** The next house goes up while he is on his way to him. */
@@ -85,6 +82,7 @@ async function taken(m: Run, k: Kaka) {
   /* on the side of the road, not between the two */ const dog = night(m).dog,
     p = h.position;
   void dog.stay(p.x + 0.4, p.z + 2.3, -1).catch(() => {});
+  goal(m, SAY.stay);
   await m.until(() => !!k.gun);
   soon(m, 1.4, () => {
     chat(m, KAKA.father, KAKA.three);
@@ -93,17 +91,22 @@ async function taken(m: Run, k: Kaka) {
   await m.until(() => k.stage === 'offers');
   const [what, how, nudge] = SAY.rifle;
   await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'take', on: k.held });
-  k.give();
+  const rifle = k.give();
   /* the cloth it was wrapped in */ night(m).mend.add();
   had = g.time;
   g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 });
   soon(m, 0.6, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
-  arm(m);
-  /* out of the old man's hands into his own, not onto his back */ const guns = combat(g).guns;
-  void m
-    .until(() => guns.own.length > 0)
-    .then(() => guns.draw(guns.own[0]))
-    .catch(() => {});
+  /* out of the old man's hands into his own, not onto his back */ const guns = combat(g).guns,
+    his = () => {
+      if (m.over) return;
+      arm(m);
+      void m
+        .until(() => guns.own.length > 0)
+        .then(() => guns.draw(guns.own[0]))
+        .catch(() => {});
+    };
+  if (rifle) void keep(g.player as unknown as Hero, rifle, his);
+  else his();
   dog.heel();
   m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
   h.look = on(m, BLAST, 1.5);

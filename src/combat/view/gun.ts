@@ -17,6 +17,7 @@ export interface GunView {
   /** pale front sight: from z on, |x| under half, above y */ tip: { z: number; half: number; y: number };
   poses: Record<'hip' | 'sights' | 'crouch' | 'sprint' | 'load' | 'wall', Pose>;
   /** over the sights he takes it from the eye to work the bolt; from, to: that movement in the recording */ work?: { pose: Pose; from: number; to: number };
+  /** the blow: so much is added at the second it hits, and as much the other way right before */ blow?: { add: Pose; hit: number };
   cut: Record<Exclude<Clip, 'bolt'>, Cut> & { bolt?: Cut };
   beats: Partial<Record<Clip, Beat[]>>;
   /** from here on he can shoot again */ free: Partial<Record<Clip, number>>;
@@ -26,6 +27,7 @@ export interface GunView {
   /** the recording is smoothed so many times */ soft: number;
   /** s to the sights */ up: number;
   /** × the kick of the AK */ kick: number;
+  /** × the time it takes to come home after a shot */ heavy: number;
   /** degrees, the world over the sights */ lens: number;
   /** m, a wall nearer than this turns the barrel away */ long: number;
   /** how much duller its steel is than in the file */ dull: number;

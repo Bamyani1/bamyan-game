@@ -4,7 +4,7 @@ import { flat, V, wrap } from '../../noise';
 import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import type { Line } from '../../words';
-import { at, begin, chat, goal, later, near, on, soon } from './night';
+import { at, begin, chat, goal, head, later, near, on, soon } from './night';
 import { Below, GLADE, IN, LAMP, LEAVE, MEN, Offer, OUTSIDE, OVER, PILLAR, ROUND, TO_BANK, TO_NOOK, under, Valley, Wash, YardRadio } from './open_place';
 import { BRIDGE, CALL, CAVES, DEAD, GOAL, LABEL, TEACH, TIP, YARD } from './open_words';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
@@ -33,6 +33,7 @@ async function bread(m: Run) {
   m.did();
   g.interact.remove('bread');
   g.ui.unmark('goal');
+  goal(m, GOAL.radio);
   const loaf = crust(),
     hand = new Offer(P as Hero, loaf);
   m.after(() => {
@@ -79,8 +80,7 @@ export const wake: Step = {
     D.act('growl');
     chat(m, YARD.what);
     goal(m, GOAL.look);
-    m.mark('goal', on(m, GATEWAY), 'objective', LABEL.yard, true);
-    m.teach('run', TEACH.run, { done: () => flat(P.velocity, V()) > 4 });
+    m.mark('goal', on(m, GATEWAY), 'objective', LABEL.yard);
     await m.wait(1.2);
     D.heel();
     await m.until(() => near(m, GATEWAY, 6));
@@ -113,26 +113,12 @@ export const wake: Step = {
     D.heel();
     P.camera.yaw = OUTSIDE.yaw;
     P.camera.pitch = -0.12;
-    goal(m, GOAL.run);
-    m.mark('goal', on(m, CORNER), 'objective', LABEL.home, true);
+    let said = false,
+      since = 0;
+    head(m, GOAL.down, [GATEWAY, CORNER, EDGE, GLADE, RIDGE, WEST, ...TO_NOOK], LABEL.road);
     n.folk.start(UPHILL);
-    let way = 1,
-      said = false;
-    m.each(() => {
-      if (way === 1 && near(m, CORNER, 5)) {
-        way = 2;
-        m.mark('goal', on(m, EDGE), 'objective', LABEL.home, true);
-      }
-      if (way === 2 && near(m, EDGE, 7)) {
-        way = 3;
-        goal(m, GOAL.down);
-        m.mark('goal', on(m, GLADE), 'objective', LABEL.home, true);
-      }
-      if (way === 3 && (near(m, GLADE, 7) || near(m, RIDGE, 25))) {
-        way = 4;
-        m.mark('goal', on(m, RIDGE), 'objective', LABEL.home, true);
-      }
-    });
+    m.teach('map', TEACH.map, { done: () => g.input.pressed('KeyM') || g.time > (since ||= g.time) + 12 });
+    m.teach('run', TEACH.run, { done: () => flat(P.velocity, V()) > 4 });
     await m.wait(0.8);
     const call = raise(P, phone());
     g.audio.play('phone_ring', { vol: 0.6 });
@@ -143,12 +129,20 @@ export const wake: Step = {
       call.up(1e9);
       for (const l of CALL) await speak(l);
       if (m.over) return;
+      /* the same goal, and now he knows what for */ if (m.mission.steps[m.step] === wake)
+        goal(
+          m,
+          GOAL.run,
+          m.data.way.map((p: { x: number; z: number }) => [p.x, p.z]),
+        );
       g.audio.play('radio_off', { vol: 0.5 });
       call.down();
       for (const l of DEAD) await speak(l);
       said = true;
     })().catch(() => {});
-    await m.until(() => near(m, RIDGE, 7));
+    /* anywhere at the lower edge of the plain: nothing in the picture tells him one point of it */ await m.until(
+      () => near(m, RIDGE, 18) || P.position.x + P.position.z > RIDGE.x + RIDGE.z,
+    );
     await m.until(() => said);
     chat(m, CAVES);
     await m.wait(2.2);
@@ -189,18 +183,15 @@ export const road: Step = {
       v.remove();
     });
     n.eyes.list = [];
-    goal(m, GOAL.corner);
-    for (const q of TO_NOOK) {
-      m.mark('goal', on(m, q), 'objective', LABEL.home, true);
-      await m.until(() => near(m, q, 5) || near(m, NOOK, 4.5));
-    }
+    head(m, GOAL.corner, [WEST, ...TO_NOOK], LABEL.road);
+    await m.until(() => near(m, TO_NOOK.at(-1)!, 7) || (P.position.x > NOOK.x - 3 && P.position.z > -185));
     const wash = new Wash(m);
     n.roll(5, 404, 9);
     goal(m, GOAL.trucks);
     m.tip = TIP.trucks;
     m.teach('crouch', TEACH.down, { done: () => P.crouching });
     n.growl(on(m, { x: -306, z: -200 }));
-    m.mark('goal', on(m, NOOK), 'objective', LABEL.corner);
+    m.mark('goal', on(m, NOOK), 'objective', LABEL.corner, 'here');
     let t = 0,
       shook = 0;
     const far = g.audio.loop('trucks_far', { pos: on(m, NOOK, 1), vol: 0 }),
@@ -223,14 +214,8 @@ export const road: Step = {
       }
       return t > 21 || (t > 6 && n.column.every((v) => v.position.z > NOOK.z + 16));
     });
-    goal(m, GOAL.road);
-    for (const q of TO_BANK) {
-      m.mark('goal', on(m, q), 'objective', LABEL.home, true);
-      await m.until(() => near(m, q, 5) || near(m, BANK, 5));
-      if (q === TO_BANK[0]) goal(m, GOAL.round);
-    }
-    m.mark('goal', on(m, BANK), 'objective', LABEL.home, true);
-    await m.until(() => near(m, BANK, 5));
+    head(m, GOAL.road, [NOOK, ...TO_BANK, BANK], LABEL.bank);
+    /* or along the road, until the lamp on the bridge is before him */ await m.until(() => near(m, BANK, 5) || near(m, LAMP, 46));
   },
 };
 /** The view turns to a place by itself, unless he moves the mouse. */
@@ -272,8 +257,8 @@ export const river: Step = {
     goal(m, GOAL.river);
     m.tip = TIP.river;
     const both = () => {
-      m.mark('goal', on(m, SHORE), 'objective', LABEL.shallow, true);
-      m.mark('under', on(m, IN), 'objective', LABEL.under, true);
+      m.mark('goal', on(m, SHORE), 'objective', LABEL.shallow);
+      m.mark('under', on(m, IN), 'objective', LABEL.under, 'here');
     };
     both();
     m.after(() => g.ui.unmark('under'), true);
@@ -308,7 +293,7 @@ export const river: Step = {
       r: 4,
       label: LABEL.send,
       priority: 1,
-      enabled: () => !way && near(m, BANK, 16) && P.state === 'foot',
+      enabled: () => !way && near(m, BANK, 26) && P.state === 'foot',
       run: () => {
         way = 'dog';
         g.ui.unmark('under');
@@ -330,10 +315,10 @@ export const river: Step = {
       go = now;
       goal(m, now ? yes : no);
     };
-    const step = (next: typeof part, p: { x: number; z: number }, label: (typeof LABEL)['under']) => {
+    const step = (next: typeof part, p: { x: number; z: number }, label: (typeof LABEL)['under'], beam: false | 'here' = false) => {
       part = next;
       go = null;
-      m.mark('goal', on(m, p), 'objective', label, true);
+      m.mark('goal', on(m, p), 'objective', label, beam);
     };
     let past = false,
       round = false;
@@ -342,13 +327,14 @@ export const river: Step = {
         told = true;
         chat(m, BRIDGE.dog);
         goal(m, GOAL.shallow);
+        m.mark('goal', on(m, SHORE), 'objective', LABEL.far);
       }
       if (!way && near(m, IN, 24)) {
         way = 'under';
         chat(m, BRIDGE.stay);
         void D.stay(BANK.x - 1.5, BANK.z - 1);
         g.ui.unmark('under');
-        step('in', IN, LABEL.under);
+        step('in', IN, LABEL.under, 'here');
       }
       if (way !== 'under') return near(m, SHORE, 5);
       if (part === 'in') {
@@ -377,13 +363,13 @@ export const river: Step = {
         const q = men[1];
         if (near(m, LEAVE, 1.9)) turn(!q.busy && q.i === 1 && lamp.open(LEAVE, OVER, 4, 0.8), GOAL.leave_go, GOAL.leave);
         if (near(m, OVER, 5)) {
-          step('away', ROUND, LABEL.far);
+          step('away', ROUND, LABEL.street);
           /* now nobody looks at the shallows: he comes through the water by himself */ void D.goTo(SHORE.x - 2, SHORE.z - 1, { run: true });
         }
       } else if (near(m, OVER, 2.2)) turn(lamp.open(OVER, ROUND, 4, 0.5) && lamp.open(ROUND, { x: -221, z: -113.8 }, 4, 2.6), GOAL.bank_go, GOAL.bank);
       else if (!round && near(m, ROUND, 3)) {
         round = true;
-        m.mark('goal', on(m, SHORE), 'objective', LABEL.far, true);
+        m.mark('goal', on(m, SHORE), 'objective', LABEL.street);
       }
       return near(m, SHORE, 5);
     });

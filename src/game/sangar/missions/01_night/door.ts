@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import { mood } from '../../../../actors/moods';
@@ -7,7 +8,7 @@ import type { CameraShot } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { B } from '../../words';
-import { better, behind, Daze, dismiss, facing, fell, go, lose, Low, ready, rises, TAIL, type Cast } from './door_cast';
+import { better, behind, Daze, dismiss, facing, fell, FIRE, go, lose, Low, ready, rises, TAIL, type Cast } from './door_cast';
 import { from } from './door_place';
 import { fire, store } from './door_after';
 import { GOAL, TAKE } from './door_words';
@@ -86,7 +87,7 @@ async function opens(m: Run, c: Cast) {
   g.audio.play('door_wood_open', { pos: V(d.x, c.house.y + 1, d.z), vol: 1 });
   m.each((dt) => {
     k = Math.min(1, k + dt / 1.1);
-    c.house.leaf.rotation.y = 2.95 * k * k * (3 - 2 * k);
+    c.house.leaf.rotation.y = -2.95 * k * k * (3 - 2 * k);
     c.glow = k;
     time += dt;
   });
@@ -202,10 +203,22 @@ async function struck(m: Run, c: Cast) {
       const y = facing(P.position, qa.position),
         r = P.position,
         s = Math.sin(y),
-        k = Math.cos(y);
+        k = Math.cos(y),
+        spot = (e: number, d: number, h: number) => V(r.x + Math.sin(y + Math.PI + e) * d, r.y + h, r.z + Math.cos(y + Math.PI + e) * d),
+        free = (a: THREE.Vector3, b: THREE.Vector3, more = 0) => {
+          const w = b.clone().sub(a),
+            l = w.length();
+          return !m.g.physics.raycast(a, w.divideScalar(l), l + more, SOLID | G.VEHICLE | G.PROP);
+        },
+        eyes = V(qa.position.x, qa.position.y + 1.6, qa.position.z);
+      /* behind him, or as far round as the truck and the walls leave room */ const e =
+        [0.39, -0.39, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2].find((q) => {
+          const c = spot(q, 1.84, 0.72);
+          return flat(c, FIRE) > 1.6 && free(V(r.x, r.y + 0.6, r.z), c, 0.4) && free(c, eyes);
+        }) ?? 0.39;
       return {
-        from: [r.x - s * 1.7 - k * 0.7, r.y + 0.72, r.z - k * 1.7 + s * 0.7],
-        to: [r.x - s * 1.6 - k * 0.65, r.y + 0.74, r.z - k * 1.6 + s * 0.65],
+        from: spot(e, 1.84, 0.72).toArray(),
+        to: spot(e, 1.73, 0.74).toArray(),
         look: [r.x + s * 2 + k * 0.25, r.y + 1.0, r.z + k * 2 - s * 0.25],
         fov: 50,
         dur: 6,
