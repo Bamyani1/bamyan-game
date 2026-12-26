@@ -898,6 +898,18 @@ export class Fx {
       y = pane ? 0.75 + (q - 40) / 8 : 0.75 + ((q / 10) | 0) / 16;
     this.set(i, x, y, pane ? 0.125 : 0.0625, k.hole, dull, metal, deep, car);
   }
+  /** Does the surface go on for `s` to each side? Below the floor `y` nobody sees where the mark ends. */
+  private wide(at: V3, n: V3, s: number, y: number) {
+    across(n);
+    const back = n.clone().negate(),
+      q = V();
+    return [_r.clone(), _r.clone().negate(), _u.clone(), _u.clone().negate()].every((d) => {
+      q.copy(at).addScaledVector(d, s).addScaledVector(n, 0.2);
+      q.y = Math.max(q.y, y + 0.05);
+      const h = this.g.physics.raycast(q, back, 0.4);
+      return !!h && Math.abs(h.dist - 0.2) < 0.03 && h.normal.dot(n) > 0.97;
+    });
+  }
   private burn(at: V3, n: V3, size: number) {
     const i = HOLES + this.burnt;
     this.burnt = (this.burnt + 1) % BURNS;
@@ -958,7 +970,9 @@ export class Fx {
       [0, -1],
     ]) {
       const h = this.g.physics.raycast(_q.copy(at).setY(at.y + 0.4), _d.set(x, 0, z), r * 0.3);
-      if (h && Math.abs(h.normal.y) < 0.3) this.burn(h.point, h.normal, r * 0.42);
+      if (!h || Math.abs(h.normal.y) > 0.3) continue;
+      /* a pole or a narrow wall gets a smaller one or none */ const size = [0.42, 0.24, 0.13].find((k) => this.wide(h.point, h.normal, r * k * 0.35, y));
+      if (size) this.burn(h.point, h.normal, r * size);
     }
     for (const [z, a, t] of [
       [0.62, 1, 0.07],
