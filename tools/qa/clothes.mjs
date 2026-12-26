@@ -82,12 +82,14 @@ async function film([name, [d, from, long, clip], N, dist, W, H, most]) {
     let shirt = 0,
       legs = 0;
     const spots = [];
-    for (let k = 0; k < a.length; k += 4) {
-      const s = a[k] > 128 && through(b, k),
-        l = a[k + 2] > 128 && through(c, k);
-      if (s) shirt++;
-      if (l) legs++;
-      if ((s || l) && spots.length < 4000) spots.push(k / 4);
+    const s = (k) => a[k] > 128 && through(b, k),
+      l = (k) => a[k + 2] > 128 && through(c, k),
+      /* a line two dots wide is the edge of a hem or slit */ wide = (f, k) => f(k) && f(k - 4) && f(k + 4) && f(k - W * 4) && f(k + W * 4);
+    for (let k = W * 4; k < a.length - W * 4; k += 4) {
+      if (wide(s, k)) shirt++;
+      else if (wide(l, k)) legs++;
+      else continue;
+      if (spots.length < 4000) spots.push(k / 4);
     }
     const x = (i % 5) * 400,
       y = Math.floor(i / 5) * 400,
