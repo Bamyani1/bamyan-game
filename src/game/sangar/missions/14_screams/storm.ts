@@ -141,7 +141,7 @@ class Far {
     if ((this.tin -= dt) < 0) {
       this.tin = 6 + Math.random() * 7;
       const p = this.lamps[3];
-      for (let i = 0; i < 4; i++) window.setTimeout(() => this.sound('hammer', p, 0.7), i * 420);
+      for (let i = 0; i < 4; i++) window.setTimeout(() => this.sound('tin_blow', p, 0.35), i * 420);
     }
   }
   draw(l: Glow, t: number) {

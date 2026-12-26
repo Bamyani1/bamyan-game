@@ -122,7 +122,7 @@ export class List {
     e.append(c);
     const off = () => e.remove();
     m.after(off);
-    g.audio.play('paper_take', { pos: V().copy(g.player.position) });
+    g.audio.play('paper', { pos: V().copy(g.player.position) });
     g.ui.hush();
     await m.wait(1.2);
     for (const l of [LIST_SAY.mine, LIST_SAY.crossed]) await m.guard(g.ui.say(l[0], l[1], l[2], l[3]));

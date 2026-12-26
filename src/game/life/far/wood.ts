@@ -332,7 +332,7 @@ export class Wood extends Act {
       this.chips.o.position.set(0, top, Z);
       this.chips.update(1, true, 0.6);
     }
-    g.audio.play('hammer', { pos: p, rate: 0.55, vol: 0.9 });
+    g.audio.play('hammer_one', { pos: p, rate: 0.55, vol: 0.9 });
     if (!ok || this.power < lo) {
       this.mode = 'stuck';
       this.weak = Math.min(0.3, this.weak + (ok ? 0.14 : 0.05));
