@@ -84,7 +84,7 @@ export const roof: Step = {
     m.goal(...FOLLOW);
     m.mark('goal', () => V(r.position.x, r.position.y + 1.2, r.position.z), 'objective', [MATE.name], 'small');
     void leads(m, r, arm).catch(() => {});
-    /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ await m.until(() => P.position.x > last[0] - 17);
+    /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ await m.until(() => P.position.x > last[0] - 28);
     cart.start();
     await m.until(() => P.position.x > 63 || (cart.over && flat(P.position, r.position) < 9));
     arm.sign = null;
