@@ -49,7 +49,7 @@ async function taken(m: Run) {
   n.eyes.list = [];
   const d = wall(m, HOUSE),
     st = wall(m, STORE),
-    house = doorway(m, d, 1.95),
+    house = doorway(m, d, 3),
     store = doorway(m, st),
     tail = V(TRUCK.x - Math.sin(TRUCK.yaw) * 3.4, 0, TRUCK.z - Math.cos(TRUCK.yaw) * 3.4),
     mid = { x: (d.x + tail.x) / 2 + 0.5, z: (d.z + tail.z) / 2 };
@@ -76,7 +76,7 @@ async function taken(m: Run) {
     en = stand('enayat', TAKEN.name, from(d, 0.9, 0.5), lane),
     kin = from(d, 0.5, -1.12),
     qa = stand('qader', B, kin, facing(kin, tail) - 0.5),
-    a = man('take0', 2, from(d, 0.5, 1.25), lane),
+    a = man('take0', 2, from(d, 0.7, 1.3), lane),
     b = man('take1', 3, from(d, 1.55, -0.05), lane),
     c = man('take2', 4, by(-0.3, -1.3), P.yaw);
   const all = [en, qa, a.n, b.n, c.n],
@@ -173,7 +173,7 @@ async function taken(m: Run) {
       say(TAKE.who, { cam: () => m.shot(() => P.position, P.yaw, { az: 0.5, d: 2, h: 0.5, look: 0.35, fov: 38 }) }),
       say(TAKE.roof, { cam: () => boss({ az: facing(qa.position, P.position) - qa.yaw + 0.25, d: 1.6, h: 1.4, look: 1.5, fov: 36 })() }),
       say(TAKE.key, {
-        cam: () => m.shot(() => en.position, v.yaw + Math.PI, { az: 0.25, d: 2.9, h: 0.9, look: 0.7, fov: 38 }),
+        cam: () => m.shot(() => v.position, v.yaw + Math.PI, { az: 0.22, d: 4.6, h: 1.75, look: 1.62, fov: 34 }),
         do: () => {
           palm = 0;
           bed(en, 0, -1.2);
@@ -198,7 +198,7 @@ async function taken(m: Run) {
         },
       },
       say(TAKE.wolf, {
-        cam: () => m.shot(() => D.position.clone().add(V(-0.9, 0, -3.4)), 0.6, { az: 0.9, d: 5.6, h: 1, look: 0.6, fov: 46 }),
+        cam: () => m.shot(() => D.position.clone().add(V(-0.9, 0, -3.4)), 0.6, { az: 0.9, d: 3.2, h: 1, look: 0.6, fov: 56 }),
         do: () => {
           const p = v.position.clone().setY(v.position.y + 1.6);
           for (let i = 0; i < 4; i++) soon(m, i * 0.11, () => g.audio.play('gun_auto', { pos: p }));
