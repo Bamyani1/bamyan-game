@@ -8,10 +8,13 @@ import type { Hero } from '../../../../actors/player';
 import type { Rig } from '../../../../actors/rig';
 import type { LoopHandle, V3, Vehicle } from '../../../../core/types';
 import { radio } from '../../props';
-import { LAMP as LIGHT } from './place';
+import { CORNER, LAMP as LIGHT } from './place';
 /** The lamp stands on the deck, back from the parapet, so that the water beside the bridge lies in its shadow (`near` metres). It sweeps the shallows and the bank before the houses, then rests a while on the road (`away`): the moment to go, on both ways. */
 export const LAMP = { ...LIGHT, x: -262.8, z: -82.9, base: 1.98, reach: 62, near: 7.5, away: 5 };
 /** Round the houses to the corner at the main road, and behind the big house to the bank: a mark never stands behind a wall. */
+/** Outside the gate, where he stands when the view comes back to him. */
+export const OUTSIDE = { x: -640.5, z: -586.5, yaw: Math.atan2(CORNER.x + 640.5, CORNER.z + 586.5) },
+  /** Over the stream east of the trees: between them it is black. */ GLADE = { x: -566, z: -451 };
 export const TO_NOOK = [
     { x: -349, z: -184 },
     { x: -341, z: -166.5 },

@@ -1,3 +1,4 @@
+import { mood } from '../../../../actors/moods';
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import { gunModel } from '../../../../combat/models';
@@ -290,13 +291,21 @@ const ROOF: TaleMission = {
             false,
           );
         await m.scene([
-          say(TEA.came, { cam: c.both }),
-          say(TEA.took, { cam: d.b }),
-          say(TEA.where, { cam: d.b }),
-          say(TEA.tonight, { cam: c.a }),
-          say(TEA.teapot, { cam: c.both, do: () => mine.up(1.4) }),
+          say(TEA.came, { cam: c.b, mood: [k, 'grief', 1] }),
+          say(TEA.took, { cam: d.b, mood: [r, 'grief', 1] }),
+          say(TEA.where, { cam: d.b, mood: [r, 'cold_anger', 1] }),
+          say(TEA.tonight, { cam: c.a, mood: [P, 'ask', 0.5], do: () => mood(r, 'closed', 1) }),
+          say(TEA.teapot, {
+            cam: c.b,
+            mood: [k, 'complain', 1],
+            do: () => {
+              mine.up(1.4);
+              mood(P, 'finally', 0.4);
+            },
+          }),
         ]);
         await m.guard(g.ui.fade(1, 0.4));
+        mood(P, 'calm', 0);
         k.remove();
         m.people.delete('kaka');
         r.remove();

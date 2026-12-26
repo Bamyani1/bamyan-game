@@ -43,8 +43,13 @@ export const KAKA_AT = { x: -126.6, z: -156.4, yaw: -0.19 },
   LANE = { x: -53, z: -187.5, yaw: 0.4 };
 /** From the bank through the gap to the road, along it, past the burning cart, to him. */
 export const ALONG = [GAP, ROADSIDE, { x: -168, z: -121 }, { x: -138, z: -143.5 }, KAKA_AT];
-/** A hand cart on its side in the middle of the road: the small fire there burns on it. */
-export const CART = { x: -140.5, z: -139.5, yaw: 0.9 };
+/** A hand cart left in the middle of the road: the small fire there burns on it. */
+export const CART = { x: -140.5, z: -139.5, yaw: 2.17 };
+/** Clean cloth to bind a wound with, in the lane: behind the first cover, and on the way round the guest house. */
+export const CLOTH = [
+  { x: -56.6, z: -182.6, yaw: 0.9 },
+  { x: -70.2, z: -170.6, yaw: 0.2 },
+];
 /** The side of Latif's house on the lane beside the guest house; their truck before it, its nose to the bazaar; where they knock him down, and where he sits with Latif afterwards. */
 export const DOOR = { x: -44, z: -157.4, yaw: 1.57 },
   TRUCK = { x: -42.8, z: -165, yaw: -2.85 },
@@ -78,7 +83,7 @@ export const FIRES: (Blaze & { roof?: number })[] = [
   { x: -159, z: -136.8, yaw: 0.6, wide: 9, size: 3.2 },
   { x: -160.5, z: -139.8, yaw: 0.54, wide: 6, size: 3.4, roof: 3.4, smoke: 1.4 },
   { x: -151.1, z: -123, yaw: 0.6, wide: 6, size: 2.8 },
-  { x: -140.5, z: -139.5, yaw: 0.6, wide: 1.6, size: 1.5, smoke: 0.7 },
+  { x: -140.5, z: -139.5, yaw: 0.6, wide: 1.5, size: 1.5, roof: 0.72, smoke: 0.7 },
   { x: -112, z: -168.8, yaw: 0.6, wide: 8, size: 3.6, sky: 70 },
   { x: -113.6, z: -171.8, yaw: 0.68, wide: 7, size: 4.4, roof: 3.3, smoke: 1.5 },
   { x: -115.1, z: -147.7, yaw: 0.6, wide: 5, size: 2.4 },
@@ -89,7 +94,7 @@ export const FIRES: (Blaze & { roof?: number })[] = [
   { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
 ];
 /** The house that goes up when he runs past. */
-export const BLAST = { x: -123.6, z: -160.9, yaw: 0.6, wide: 6, size: 3.6 };
+export const BLAST = { x: -123.6, z: -160.9, yaw: 0.6, wide: 6, size: 3 };
 /** Neighbours on their way to the caves in the cliff. */
 export const UPHILL: Runner[] = [
   {

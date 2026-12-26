@@ -40,6 +40,7 @@ export class Squad {
   /** one of them has thought about giving up */ gave = false;
   private seenT: number[] = [];
   private downT = -99;
+  /** who fell without a sound, when the others miss him, and who goes to look */ private lost: { m: Mind; t: number; by: Mind | null } | null = null;
   private searchT = 0;
   /** when somebody was last sent forward */ private sentT = 0;
   constructor(
@@ -121,6 +122,7 @@ export class Squad {
       led = m === this.leader,
       dist = (o: Mind) => flat(o.s.position, m.s.position);
     if (led) this.leader = this.up[0] ?? null;
+    if (this.phase === 'calm' && this.w.rules.miss && this.lost?.m !== m) this.lost = { m, t: now + this.w.rules.miss, by: null };
     if (this.phase !== 'fight' || !this.leader) return;
     if (led) this.shaken = now + 5;
     const by = this.up.filter((o) => dist(o) < 15).sort((p, q) => dist(p) - dist(q))[0] ?? (led ? this.leader : null);
@@ -153,7 +155,8 @@ export class Squad {
       if (!k.seen && now - k.t < 0.9 && k.foe.alive) {
         /* they guess for a moment where he runs */ k.at.addScaledVector(k.vel, dt * 0.7);
       }
-    if (this.phase === 'calm') return;
+    if (this.phase === 'calm') return this.miss(now);
+    this.lost = null;
     const k = this.main,
       last = k ? now - k.t : 1e9;
     /* friends do not search, they go on with the hero */ if (this.side === 'us' && last > 8) return this.end();
@@ -183,6 +186,29 @@ export class Squad {
       this.planT = 0.7 + this.w.random() * 0.4;
       if (this.phase === 'fight' && k) this.plan(k, now);
     }
+  }
+  /** Nobody answers: the nearest one goes there, and from the moment he stands before him all of them search. */
+  private miss(now: number) {
+    const l = this.lost;
+    if (!l || now < l.t) return;
+    const p = l.m.s.position,
+      by = l.by?.able ? l.by : this.up.filter((m) => !m.ours && flat(m.s.position, p) < 25).sort((a, b) => flat(a.s.position, p) - flat(b.s.position, p))[0];
+    if (!by) return;
+    if (flat(by.s.position, p) < 2.6 && l.by && now > l.t + 1.5) {
+      this.lost = null;
+      by.say('down');
+      this.learn(this.w.fighters.player, p, false);
+      this.phase = 'search';
+      this.since = this.lostT = now;
+      this.searchT = now + 4;
+      this.there = true;
+      this.seenAt = [];
+      for (const m of this.up) m.wake(m === by ? 0.3 : 0.8);
+      return;
+    }
+    if (l.by === by && by.doing === 'look') return;
+    l.by = by;
+    by.hear(p, 40, null);
   }
   /** Over: they go home. */
   end() {
