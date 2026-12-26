@@ -1806,10 +1806,17 @@ export class Rig {
       hx = mp[hip],
       hz = mp[hip + 2],
       a = smooth(w / 0.55),
-      b = smooth((w - 0.22) / 0.6),
-      down = 0.425 * s * smooth((w - 0.08) / 0.92);
+      b = smooth((w - 0.22) / 0.6);
     sT[0].fromArray(mp, F[0] * 3).lerp(va.set(hx + 0.13 * s, y, hz + 0.37 * s), a).y += 0.07 * Math.sin(Math.PI * a) * s;
     sT[1].fromArray(mp, F[1] * 3).lerp(va.set(hx - 0.1 * s, y + 0.05 * s, hz - 0.37 * s), b).y += 0.05 * Math.sin(Math.PI * b) * s;
+    /* so far down that the right knee just rests on the ground */ const T = k.R_Thigh * 3,
+      K = k.R_Calf * 3,
+      long = (p: number, q: number) => Math.hypot(mp[p] - mp[q], mp[p + 1] - mp[q + 1], mp[p + 2] - mp[q + 2]),
+      l1 = long(T, K),
+      l2 = long(K, F[1] * 3),
+      knee = 0.055 * s,
+      ahead = hz - 0.37 * s + Math.sqrt(Math.max(0, l2 * l2 - (y + 0.05 * s - knee) ** 2)) - mp[T + 2],
+      down = Math.max(0, mp[T + 1] - knee - Math.sqrt(Math.max(0, l1 * l1 - ahead * ahead))) * smooth((w - 0.08) / 0.92);
     for (let i = 1; i < mp.length; i += 3) mp[i] -= down;
     for (let i = 0; i < 2; i++) {
       const n = i ? 'R' : 'L';
