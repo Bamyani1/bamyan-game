@@ -221,16 +221,46 @@
   "item": "aporee_70600_82331",
   "file": "kokandbazaar1.mp3",
   "title": "Kokand, Fergana Region, Uzbekistan - Kokand Bazaar",
-  "author": "nula.cc",
+  "author": "( nula.cc )",
   "link": "https://archive.org/details/aporee_70600_82331",
   "licence": "Public Domain Mark 1.0"
  },
  "kutaisi": {
   "item": "aporee_65631_75799",
   "file": "bazaar1.mp3",
-  "title": "Kutaisi, Georgia - General sound environment of the central bazaar",
-  "author": "nula.cc",
+  "title": "13 Michael Lermontov Street, Kutaisi 4600, Georgia - General sound environment of the central bazaar in Kutaisi, Georgia",
+  "author": "( nula.cc )",
   "link": "https://archive.org/details/aporee_65631_75799",
   "licence": "Public Domain Mark 1.0"
+ },
+ "tin": {
+  "url": "https://cdn.freesound.org/previews/771/771981_2771755-hq.mp3",
+  "title": "Medium rain on a tin roof",
+  "author": "Sassaby",
+  "link": "https://freesound.org/s/771981/",
+  "licence": "CC0 1.0"
+ },
+ "storm": {
+  "url": "https://cdn.freesound.org/previews/796/796529_3557494-hq.mp3",
+  "title": "Dry storm thunders",
+  "author": "fran_marenco",
+  "link": "https://freesound.org/s/796529/",
+  "licence": "CC0 1.0"
+ },
+ "beeches": {
+  "item": "aporee_58350_66941",
+  "file": "Langelandsoundofrainonleaves.mp3",
+  "title": "4WVP+JF Tranekær, Danmark - Langeland sound of rain on leaves",
+  "author": "audiotraction",
+  "link": "https://archive.org/details/aporee_58350_66941",
+  "licence": "Public Domain Mark 1.0"
+ },
+ "barley": {
+  "item": "aporee_32967_37871",
+  "file": "walhainventorge070814h30.mp3",
+  "title": "1457 Walhain, Belgique - Wind in barley",
+  "author": "Vincent Duseigne",
+  "link": "https://archive.org/details/aporee_32967_37871",
+  "licence": "CC BY 3.0"
  }
 }

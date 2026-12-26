@@ -216,6 +216,22 @@
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  },
  {
+  "what": "audio/rain_leaves.m4a",
+  "title": "Tranekær, Danmark - Langeland sound of rain on leaves",
+  "author": "A",
+  "link": "https://archive.org/details/aporee_58350_66941",
+  "licence": "Public Domain",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/rain_roof.m4a",
+  "title": "Medium rain on a tin roof",
+  "author": "Sassaby",
+  "link": "https://freesound.org/s/771981/",
+  "licence": "CC0 1.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
   "what": "audio/river.m4a",
   "title": "RIVER gurgling detailed.wav",
   "author": "nicoproson",
@@ -261,6 +277,14 @@
   "author": "Gijs Romijn",
   "link": "https://www.inaturalist.org/observations/167960192",
   "licence": "CC BY 4.0",
+  "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
+ },
+ {
+  "what": "audio/thunder.m4a",
+  "title": "Dry storm thunders",
+  "author": "fran_marenco",
+  "link": "https://freesound.org/s/796529/",
+  "licence": "CC0 1.0",
   "changes": "cut out, filtered, put on top of each other, looped or faded, loudness matched"
  }
 ]

@@ -73,8 +73,19 @@ def dust_hiss():
     x = span('mistral', 68, 40.2, 900); d = span('desert', 830, 40.2, 900); bed('dust_hiss', 36, -30, [(x, 0), (d, -5)], xf=4, calm=.25)
 
 
+# ---------- weather ----------
+# A bed that the game plays at no place in the world was a file with one ear, 3 dB louder in both ears than its number says; the new ones have two.
+def rain_roof(): bed('rain_roof', 32, -22.7, [(span('tin', 64, 36, 70), 0)])
+def rain_leaves(): bed('rain_leaves', 34, -24.7, [(span('beeches', 578, 38, 150), 0)])
+def thunder():
+    """Dry thunder over hills: each roll whole, until the land is quiet again."""
+    T = []
+    for t, d in ((33.4, 10.2), (46.4, 10.6), (69.1, 5.6), (162.5, 10.6), (179.4, 6.6), (193.4, 8.2)): T.append(fade(flt(load(get('storm'), 1, t, t + d), 'high', 32), .05, 2.4))
+    put('thunder', T, -13.2, [], ceil=-1.5, kbps=80)
+
+
 USED = dict(river=('beck_wide', 'gurgle'), river_fast=('torrent', 'beck_close'), leaves=('poplars',), frog=('frogs_a', 'frogs_b'), owl=('owl_a', 'owl_b'), gust=('strong',),
-            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'))
+            bird_sparrow=('sparrow_a', 'sparrow_b', 'sparrow_c'), bird_lark=('lark_a', 'lark_b', 'lark_c', 'crested_a', 'crested_b', 'crested_c'), swifts=('swift_a', 'swift_b'), crow=('crow_a', 'crow_b', 'crow_c'), chough=('chough_a', 'chough_b'), pigeon=('dove_a', 'dove_b', 'dove_c'), bazaar=('kokand', 'kutaisi'), dust_hiss=('mistral', 'desert'), rain_roof=('tin',), rain_leaves=('beeches',), thunder=('storm',))
 
 if __name__ == '__main__':
     names = MINE or list(USED)
