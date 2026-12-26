@@ -55,18 +55,25 @@
   "link": "https://freesound.org/s/533766/",
   "licence": "CC0 1.0"
  },
- "coins2": {
-  "url": "https://cdn.freesound.org/previews/425/425473_717697-hq.mp3",
-  "title": "Handling Money (coins)",
-  "author": "Nakhas",
-  "link": "https://freesound.org/s/425473/",
+ "oud_g": {
+  "url": "https://cdn.freesound.org/previews/172/172682_3222989-hq.mp3",
+  "title": "g2.wav",
+  "author": "hammondman",
+  "link": "https://freesound.org/s/172682/",
   "licence": "CC0 1.0"
  },
- "woodpiece": {
-  "url": "https://cdn.freesound.org/previews/822/822567_71257-hq.mp3",
-  "title": "Small Wood Piece Sound",
-  "author": "qubodup",
-  "link": "https://freesound.org/s/822567/",
+ "oud_a": {
+  "url": "https://cdn.freesound.org/previews/172/172683_3222989-hq.mp3",
+  "title": "a2.wav",
+  "author": "hammondman",
+  "link": "https://freesound.org/s/172683/",
+  "licence": "CC0 1.0"
+ },
+ "oud_c": {
+  "url": "https://cdn.freesound.org/previews/172/172684_3222989-hq.mp3",
+  "title": "c3.wav",
+  "author": "hammondman",
+  "link": "https://freesound.org/s/172684/",
   "licence": "CC0 1.0"
  },
  "rubab_01": {
@@ -101,13 +108,13 @@
   "item": "a-gt-85",
   "file": "RBB_10.flac"
  },
- "rubab_24": {
-  "title": "Acoustic String Instrument Sample Library (rubab RBB_24)",
+ "rubab_23": {
+  "title": "Acoustic String Instrument Sample Library (rubab RBB_23)",
   "author": "DJ Okay",
   "link": "https://archive.org/details/a-gt-85",
   "licence": "CC BY 4.0",
   "item": "a-gt-85",
-  "file": "RBB_24.flac"
+  "file": "RBB_23.flac"
  },
  "rubab_53": {
   "title": "Acoustic String Instrument Sample Library (rubab RBB_53)",

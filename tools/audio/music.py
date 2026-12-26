@@ -1,4 +1,4 @@
-"""Original score for the game, rendered from the instruments. Usage: python music.py [title explore tense chase finale]"""
+"""Original score for the game, rendered from the instruments. Usage: python music.py [explore tense chase finale]"""
 import sys, json
 from instruments import *
 
@@ -95,16 +95,6 @@ P68 = [1, .22, .6, .85, .28, .62]
 DM, CM, BbM, GmM, AmM = [38, 50, 57, 62, 65], [36, 48, 55, 60, 64], [34, 46, 53, 58, 62], [31, 43, 55, 58, 62], [33, 45, 52, 57, 60]
 
 
-def title():
-    p = Piece('title', 24, 6, 168, 11); pl = [.8, 0, .4, .55, 0, .35]; form = [DR[:1] * 4, T1, T2, C1, T1, T2]
-    for i, ph in enumerate(form):
-        for j, b in enumerate(ph): p.strum(i * 4 + j, b, pl if i else [.7, 0, .45, 0, .4, 0], ghost=0, orn=.45, vol=.8)
-    p.lead(8, T2, 'ney', 12, .7); p.lead(12, C1, 'ney', 24, .6); p.lead(20, T2, 'ney', 12, .8); p.lead(16, [[(0, 6)], [(A, 6)], [(C, 3), (A, 3)], [(G, 6)]], 'ghay', 0, .5, pan=-.3)
-    for b in range(0, 24, 2): p.drums(b, [(0, 'B', .7), (5, 'k', .18)] if b % 4 else [(0, 'B', .8), (3, 'D', .3)])
-    p.pads([(0, 4, DM), (4, 2, DM), (6, 2, AmM), (8, 2, BbM), (10, 2, CM), (12, 2, DM), (14, 2, GmM), (16, 2, DM), (18, 2, AmM), (20, 2, BbM), (22, 2, CM)], .45)
-    p.finish(dict(dambura=(-20, .7), ney=(-24, 1.3), ghay=(-28, 1.2), drum=(-29, .8), pad=(-26, .5)), -18, .30, (2.6, 2.3))
-
-
 def explore():
     p = Piece('explore', 40, 6, 252, 21); form = [DR, A1, A2, B1, B2, C1, C2, A1, A2, B2]
     for i, ph in enumerate(form):
@@ -174,4 +164,4 @@ def finale():
 
 
 if __name__ == '__main__':
-    for k in sys.argv[1:] or ['title', 'explore', 'tense', 'chase', 'finale']: globals()[k]()
+    for k in sys.argv[1:] or ['explore', 'tense', 'chase', 'finale']: globals()[k]()
