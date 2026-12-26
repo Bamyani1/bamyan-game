@@ -117,17 +117,20 @@ class Cloth {
       for (let i = 0; i <= NU; i++, n++) {
         const u = (i / NU) * 2 - 1,
           v = j / NV,
-          z = -0.36 + v * 1.21,
+          z = -0.42 + v * 1.3,
+          /* the butt hangs lower than the barrel */ thick = 1 - clamp((z + 0.35) / 0.5),
+          mid = 0.05 - 0.11 * thick,
+          half = 0.064 + 0.044 * thick,
           fold = Math.sin(v * 23 + u * 5) * 0.5 + Math.sin(v * 9 - u * 11) * 0.5,
           a = u * Math.PI * 1.12,
-          tight = (1 - 0.45 * v) * (1 + 0.12 * fold);
-        p0.set(Math.sin(a) * 0.042 * tight, -0.012 - Math.cos(a) * 0.082 * tight, z)
+          tight = 1 + 0.1 * fold;
+        p0.set(Math.sin(a) * 0.042 * tight, mid - Math.cos(a) * half * tight, z)
           .applyQuaternion(gun.quaternion)
           .add(gun.position);
         const s = Math.abs(u) * 0.3,
           out = Math.min(s, 0.08) + fold * 0.012,
           k = ease(open * 1.7 - (1 - v) * 0.7);
-        p1.set(0, -0.062, z)
+        p1.set(0, mid - half, z)
           .applyQuaternion(gun.quaternion)
           .add(gun.position)
           .addScaledVector(flat, Math.sign(u) * out);
@@ -269,6 +272,35 @@ export class Kaka {
     } finally {
       off();
     }
+    this.face();
+  }
+  /** Jan turns to the old man, and the view with him; a step or the mouse ends it at once. */
+  private face() {
+    const g = this.m.g,
+      P = g.player as unknown as Hero,
+      c = P.camera,
+      wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x)),
+      s = Math.sin(KAKA_AT.yaw),
+      z = Math.cos(KAKA_AT.yaw),
+      /* where the old man will sit */ to = { x: KAKA_AT.x + s * CLEAR, z: KAKA_AT.z + z * CLEAR },
+      yaw = Math.atan2(to.x - P.position.x, to.z - P.position.z),
+      guide = { x: P.position.x, z: P.position.z, yaw, hand: null, side: 0 };
+    let t = 0,
+      over = false;
+    const end = () => {
+      over = true;
+      if (P.guide === guide) P.guide = null;
+    };
+    this.m.after(end, true);
+    this.m.each((dt) => {
+      if (over) return;
+      const I = g.input;
+      if ((t += dt) > 1.6 || Math.hypot(I.move.x, I.move.y) > 0.3 || Math.abs(I.mouse.dx) + Math.abs(I.mouse.dy) > 6) return end();
+      P.guide = guide;
+      const k = 1 - Math.exp(-3.2 * Math.min(1, t * 2) * dt);
+      /* he sits at the side of the picture, not behind Jan */ c.yaw += wrap(yaw + 0.4 - c.yaw) * k;
+      c.pitch += (-0.24 - c.pitch) * k;
+    });
   }
   private update(dt: number) {
     /* the beam */ const b = this.beam;
@@ -358,10 +390,10 @@ export class Kaka {
       fall = clamp((t - T.open + 0.25) / 0.7),
       gives = ease((t - T.open - 0.2) / 0.7);
     r.local('Spine2', p2);
-    /* out from under the coat, over his knees, up to Jan */ p0.set(-0.27, 0.2, 0.02);
+    /* out from under the coat, over his knees, up to Jan */ p0.set(-0.3, 0.4, 0.04);
     p1.set(-0.24, p2.y - 0.2, p2.z + 0.33);
     p0.lerp(p1, out);
-    p0.y += Math.sin(out * Math.PI) * 0.07;
+    p0.y += Math.sin(out * Math.PI) * 0.12;
     p1.set(-0.22, p2.y + 0.02, p2.z + 0.46);
     p0.lerp(p1, gives);
     qa.copy(COAT).slerp(qb.copy(KNEES), out);

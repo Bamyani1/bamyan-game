@@ -350,7 +350,9 @@ export class Hud implements UiApi {
   }
   private ground: Way;
   private path: boolean | [number, number][] | null = null;
-  way(w: boolean | [number, number][] | null) {
+  /** arrows lie on the ground too */ private arrowsOn = true;
+  way(w: boolean | [number, number][] | null, ground = true) {
+    this.arrowsOn = ground;
     if (w === this.path) return;
     this.path = w;
     this.routeT = 0;
@@ -772,7 +774,7 @@ export class Hud implements UiApi {
     const show = this.hudOn && g.started && !this.menus.open;
     this.hudEl.classList.toggle('off', !show);
     this.beams.update(dt, show);
-    this.ground.update(this.route, show && !!this.path && g.settings.way !== false && p0.camera?.mode !== 'photo');
+    this.ground.update(this.route, show && !!this.path && this.arrowsOn && g.settings.way !== false && p0.camera?.mode !== 'photo');
     this.hurt = Math.max(0, this.hurt - dt * 0.9);
     const p = g.player,
       ok = typeof p.position?.x === 'number';
@@ -977,13 +979,15 @@ export class Hud implements UiApi {
       const side = Math.max(m.half, rem()) + 0.4 * rem();
       const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad;
       const hide =
-        m.map ||
+        /* without a small map everything he is sent to stands in the picture */ (m.map &&
+          !(d < (m.near ?? 0)) &&
+          (m.kind === 'place' || g.settings.map !== 'off')) ||
         (ph && !enemy) ||
         (this.busy && m.kind === 'story') ||
         d < (m.beam ? 5 : 2.5) ||
         (enemy && (d > 90 || off)) ||
         (m.kind === 'place' && off) ||
-        d > (m.near ?? 1e9);
+        (!m.map && d > (m.near ?? 1e9));
       m.el.hidden = hide;
       if (hide) continue;
       if (off) {
@@ -1134,7 +1138,7 @@ export class Hud implements UiApi {
     if (this.waypoint) return this.goal(this.waypoint);
     for (const k of ['objective', 'story'])
       for (const m of this.marks.values())
-        if ((m.kind ?? 'objective') === k && !m.near /* only shown close by: nobody is sent there */) return this.goal(at(m.pos));
+        if ((m.kind ?? 'objective') === k && (m.map || !m.near) /* only shown close by: nobody is sent there */) return this.goal(at(m.pos));
     return null;
   }
   arrows() {

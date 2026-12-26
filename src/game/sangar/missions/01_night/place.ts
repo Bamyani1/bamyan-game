@@ -45,6 +45,11 @@ export const KAKA_AT = { x: -126.6, z: -156.4, yaw: -0.19 },
 export const ALONG = [GAP, ROADSIDE, { x: -168, z: -121 }, { x: -138, z: -143.5 }, KAKA_AT];
 /** A hand cart left in the middle of the road: the small fire there burns on it. */
 export const CART = { x: -140.5, z: -139.5, yaw: 2.17 };
+/** Clean cloth to bind a wound with, in the lane: behind the first cover, and on the way round the guest house. */
+export const CLOTH = [
+  { x: -56.6, z: -182.6, yaw: 0.9 },
+  { x: -70.2, z: -170.6, yaw: 0.2 },
+];
 /** The side of Latif's house on the lane beside the guest house; their truck before it, its nose to the bazaar; where they knock him down, and where he sits with Latif afterwards. */
 export const DOOR = { x: -44, z: -157.4, yaw: 1.57 },
   TRUCK = { x: -42.8, z: -165, yaw: -2.85 },
@@ -89,7 +94,7 @@ export const FIRES: (Blaze & { roof?: number })[] = [
   { x: 252, z: -246, wide: 9, size: 7, smoke: 1.3 },
 ];
 /** The house that goes up when he runs past. */
-export const BLAST = { x: -123.6, z: -160.9, yaw: 0.6, wide: 6, size: 3.6 };
+export const BLAST = { x: -123.6, z: -160.9, yaw: 0.6, wide: 6, size: 3 };
 /** Neighbours on their way to the caves in the cliff. */
 export const UPHILL: Runner[] = [
   {

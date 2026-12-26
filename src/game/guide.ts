@@ -65,13 +65,14 @@ export class Guide {
   constructor(
     private g: Game,
     private mission: string,
+    /** the way is shown on the maps alone */ private map = false,
   ) {}
   /** A new goal, or the same one in other words: only a new one starts to count again. */
   aim(text: Pair | null, detail: Pair | undefined, help: Help, fresh: boolean) {
     this.help = help;
     this.on = !!text;
     this.keys = keysIn(detail);
-    this.g.ui.way(text ? (help.way ?? true) : null);
+    this.g.ui.way(text ? (help.way ?? true) : null, !this.map);
     if (detail?.[0] !== this.how) {
       this.how = detail?.[0];
       this.t = 0;

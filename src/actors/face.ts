@@ -168,7 +168,7 @@ export function live(r: Rig, dt: number) {
       o[i * 3 + 1] += y * s;
       o[i * 3 + 2] += z * s;
     },
-    day = r.smile * (1 - 0.7 * Math.max(M.sad, M.sneer)) * (1 - p),
+    day = r.smile * (1 - 0.7 * Math.max(M.sad, M.sneer)) * Math.max(0, 1 - 2.5 * p), // gone early: half a grief with half a smile reads as joy
     sm = day + (f ? f.smile : 0),
     /** the part of it at eyes, cheeks and brows */ se = day + (f ? f.smile * f.eyes : 0),
     sq = Math.min(1, M.squint + 0.35 * se);
