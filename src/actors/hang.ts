@@ -38,6 +38,20 @@ const step = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
   return t * t * (3 - 2 * t);
 };
+/** For every point, whether its piece of cloth lies in front: a piece is what triangles hold together. */
+function fronts(g: THREE.BufferGeometry) {
+  const bd = g.attributes.aBd,
+    ix = g.index!,
+    up = Int32Array.from({ length: bd.count }, (_, i) => i),
+    root = (i: number) => {
+      while (up[i] !== i) i = up[i] = up[up[i]];
+      return i;
+    };
+  for (let i = 0; i < ix.count; i += 3) for (let c = 1; c < 3; c++) up[root(ix.getX(i + c))] = root(ix.getX(i));
+  const sum = new Float32Array(bd.count);
+  for (let i = 0; i < bd.count; i++) sum[root(i)] += bd.getZ(i);
+  return Array.from(up, (_, i) => sum[root(i)] > 0);
+}
 const isBone = (n: string) => n.startsWith('cloth_');
 
 /** Adds the bones to a character and gives them the cloth that hangs: call it when the points know where they are (aBd). `cloth` is the mark of cloth there. */
@@ -80,11 +94,13 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
     if (!bd || !si || /^(woman|w_|c_dress|girl)|_(head|hat|cap|opacity|hair|beard)/.test(name)) continue;
     const J = new Uint16Array(si.count * 4),
       W = new Float32Array(si.count * 4),
-      split = /_(coat|chapan)$/.test(name);
+      split = /_(coat|chapan)$/.test(name),
+      /* sewn from pieces, front and back are not one sheet */ made = /_body$/.test(name) && !!([m.mat].flat()[0] as THREE.Material).userData.sewn;
     let any = false,
       foot = 9;
     if (!scarf) for (let i = 0; i < si.count; i++) if (bd.getW(i) === cloth && Math.abs(bd.getX(i)) < 0.36 * u) foot = Math.min(foot, bd.getY(i) / u);
     if (foot < 0.4) continue; /* one piece with the trousers: no skirt */
+    const front = made ? fronts(g) : null;
     for (let i = 0; i < si.count; i++) {
       for (let c = 0; c < 4; c++) {
         J[i * 4 + c] = si.getComponent(i, c);
@@ -108,7 +124,8 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         k = step((0.93 - y) / 0.1);
         low = step((0.76 - y) / 0.11);
         const t = Math.atan2(x, z),
-          cut = step((0.8 - y) / 0.06);
+          cut = step(((made ? 0.87 : 0.8) - y) / 0.06),
+          fore = front ? front[i] : z > 0.005;
         let d = 1e9;
         ROUND.forEach((r, j) => {
           const e = Math.atan2(Math.sin(t - r), Math.cos(t - r));
@@ -119,7 +136,13 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         });
         b = (a + 1) % ROUND.length;
         f = d / Math.abs(Math.atan2(Math.sin(ROUND[b] - ROUND[a]), Math.cos(ROUND[b] - ROUND[a])));
-        if (a === 3 || a === 7) f += ((a === 3 ? z < 0.005 : z > 0.005) ? 1 - f : -f) * cut;
+        if (front && cut > 0 && fore !== (a < 3)) {
+          /* the edge of one piece reaches past the other */ if (fore ? a > 3 && a < 7 : a < 3) {
+            a = x > 0 ? 3 : 7;
+            b = (a + 1) % ROUND.length;
+          }
+        }
+        if (a === 3 || a === 7) f += ((a === 3 ? !fore : fore) ? 1 - f : -f) * cut;
         else if (split && a === 1) f = x > 0 ? 1 : 0; /* open in front */
       }
       if (k <= 0) continue;
@@ -197,6 +220,7 @@ interface Plan {
   legs: number[][];
   pel: number;
   u: number;
+  /** the trousers under it are wide: more than the leg keeps the cloth away */ wide: number;
 }
 const plans = new WeakMap<BoneDef[], Plan | null>();
 function plan(def: CharDef): Plan | null {
@@ -244,7 +268,7 @@ function plan(def: CharDef): Plan | null {
       leg,
     };
   });
-  plans.set(B, (r = { strips, turn, legs, pel, u }));
+  plans.set(B, (r = { strips, turn, legs, pel, u, wide: def.meshes.some((m) => ([m.mat].flat()[0] as THREE.Material).userData.sewn) ? 1.2 : 1 }));
   return r;
 }
 
@@ -283,7 +307,7 @@ export class Hang {
   }
   /** After the pose, before the bones go out. `yaw` null: something carries him, a car or a seat, and the air stands still for him. */
   step(dt: number, mp: Float32Array, mq: Float32Array, root: THREE.Object3D, yaw: number | null) {
-    const { strips, turn, legs, pel, u } = this.plan,
+    const { strips, turn, legs, pel, u, wide } = this.plan,
       { x, v, t, o0 } = this,
       S = root.scale.y || 1,
       n = Math.min(4, Math.max(1, Math.round(dt * 60))),
@@ -303,7 +327,7 @@ export class Hang {
         L.d.fromArray(mp, legs[s][k + 1] * 3).sub(L.a);
         L.l = L.d.length() || 1;
         L.d.divideScalar(L.l);
-        L.r = (k ? CALF : THIGH * (U.y < 0.6 ? 1 + 0.2 * step((0.6 - U.y) / 0.4) : 1 - 0.24 * step((L.d.y + 0.75) / 0.5))) * u;
+        L.r = (k ? CALF : THIGH * (U.y < 0.6 ? 1 + 0.2 * step((0.6 - U.y) / 0.4) : 1 - 0.24 * step((L.d.y + 0.75) / 0.5))) * u * wide;
         /* thighs flatten in a seat; on somebody who lies the shirt rests on the trousers */ L.n.crossVectors(L.d, X);
         if (L.n.lengthSq() < 0.01) L.n.set(0, 0, 1);
         L.n.normalize();

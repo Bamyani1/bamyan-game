@@ -523,11 +523,19 @@ function sleeveless(m: MeshDef, bones: { name: string }[], u: number, y0: number
   m.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4));
   m.geo.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
 }
+/** Clothes from tools/characters/sew know already how to lie on each other. */
+export const sewn = (m: MeshDef) => !!([m.mat].flat()[0] as THREE.Material).userData.sewn;
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
 export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)),
     body = by(/_body$/),
     vest = by(/_vest$/);
+  if (body && sewn(body)) {
+    const back = body.geo.attributes._back;
+    if (back) body.geo.setAttribute('aBack', back);
+    body.geo.deleteAttribute('_back');
+    return;
+  }
   if (!body || !vest || body.joints.length !== vest.joints.length) return;
   const bp = body.geo.attributes.position,
     vn = vest.geo.attributes.normal,
@@ -896,7 +904,7 @@ export function joinShade(d: MeshDef[]): THREE.BufferGeometry | null {
         W.push(sw.getComponent(i, c));
       }
     }
-    const x = (m.mid ?? m.geo).index,
+    const x = ((!sewn(m) && m.mid) || m.geo).index, /* folds would throw shadows on themselves */
       n = x ? x.count : p.count;
     for (let i = 0; i < n; i++) I.push(o + (x ? x.getX(i) : i));
   }

@@ -7,7 +7,7 @@ from scipy.spatial import cKDTree
 
 # What lies under what, and how far inside the upper edge the lower cloth goes on.
 OVER = {"shirt": ("vest",), "trousers": ("shirt",)}
-STRIP = {"shirt": 0.07, "trousers": 0.33}  # the skirt of the shirt flies up when he runs
+STRIP = {"shirt": 0.07, "trousers": 0.60}  # the skirt of the shirt flies up when he runs
 GAP = 0.006
 
 

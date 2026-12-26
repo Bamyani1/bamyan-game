@@ -7,7 +7,7 @@ import { standinDef, standinClips } from '../standin';
 import { Hang, hang, outward } from '../hang';
 import { even } from '../even';
 import { CLOTH } from './shade';
-import { type FaceDef, prepare, tuck, slim, straight, thin, join, extra, grown } from './build';
+import { type FaceDef, prepare, tuck, slim, straight, thin, join, extra, grown, sewn } from './build';
 import { Rig } from '../rig';
 
 // ---- skeleton ----
@@ -235,7 +235,7 @@ function readDef(scene: THREE.Object3D, low?: THREE.Object3D | null): CharDef | 
   const face = prepare(bones, meshes, far, world),
     box = new THREE.Box3().setFromObject(scene);
   if (skinned) {
-    for (const m of [...meshes, ...far]) if (/_cowl/.test(([m.mat].flat()[0] as THREE.Material).name)) outward(m.geo);
+    for (const m of [...meshes, ...far]) if (/_cowl/.test(([m.mat].flat()[0] as THREE.Material).name) && !sewn(m)) outward(m.geo);
     hang(bones, meshes, world, CLOTH);
     meshes.forEach((m) => thin(m));
     far.forEach((m) => thin(m, 0.55));
