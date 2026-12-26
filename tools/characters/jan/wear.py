@@ -142,7 +142,8 @@ class Piece:
 class Surface:
     """Finds places on a piece by its flat picture (uv), for pockets, patches and straps."""
 
-    def __init__(self, piece):
+    def __init__(self, piece, wrap=0.0):
+        """wrap: how wide the flat picture is when its two ends meet, so that a patch can cross the seam."""
         from scipy.spatial import cKDTree
 
         self.p, self.n = piece, piece.normals()
@@ -152,6 +153,8 @@ class Surface:
                 tri.append((f[0], f[k], f[k + 1]))
                 tuv.append((t[0], t[k], t[k + 1]))
         self.tri, self.tuv = np.array(tri), np.array(tuv, float)
+        if wrap:
+            self.tri, self.tuv = np.r_[self.tri, self.tri], np.r_[self.tuv, self.tuv + [wrap, 0]]
         self.tree = cKDTree(self.tuv.mean(1))
 
     def at(self, uv):
@@ -279,3 +282,61 @@ def bend(points, weights, pose):
     import poses
 
     return up(poses.bend(np.c_[points[:, 0], points[:, 2], -points[:, 1]], weights, pose))
+
+
+def tube(line, radius, sides=8, closed=False, flat=1.0, up_=(0, 0, 1)):
+    """A cord or strap along a line. `flat` below 1 presses it. Returns points, faces, and (round, along) per point."""
+    line = np.asarray(line, float)
+    way = np.roll(line, -1, 0) - np.roll(line, 1, 0) if closed else np.gradient(line, axis=0)
+    way /= np.linalg.norm(way, axis=1, keepdims=True) + 1e-12
+    a = np.cross(way[0], up_)
+    a = np.cross(way[0], (1, 0.3, 0)) if np.linalg.norm(a) < 1e-3 else a
+    side = []
+    for w in way:
+        a = a - w * (a @ w)
+        a /= np.linalg.norm(a) + 1e-12
+        side.append(a)
+    side = np.array(side)
+    if closed:
+        # shares the leftover twist out over the ring
+        w = way[0]
+        e = side[-1] - w * (side[-1] @ w)
+        twist = np.arctan2(np.cross(e, side[0]) @ w, e @ side[0])
+        t = np.linspace(0, twist, len(line))[:, None]
+        side = side * np.cos(t) + np.cross(way, side) * np.sin(t)
+    top = np.cross(side, way)
+    c = np.linspace(0, 2 * np.pi, sides, endpoint=False)
+    r = np.broadcast_to(radius, len(line))[:, None, None]
+    p = line[:, None] + r * (side[:, None] * np.cos(c)[None, :, None] + top[:, None] * np.sin(c)[None, :, None] * flat)
+    n = len(line)
+    faces = [[i * sides + j, i * sides + (j + 1) % sides, (i + 1) % n * sides + (j + 1) % sides, (i + 1) % n * sides + j] for i in range(n if closed else n - 1) for j in range(sides)]
+    if not closed:
+        faces += [list(range(sides))[::-1], [(n - 1) * sides + j for j in range(sides)]]
+    way_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    uv = np.c_[np.tile(c, n) * np.mean(radius), np.repeat(way_, sides)]
+    return p.reshape(-1, 3), [f[::-1] for f in faces], uv
+
+
+def curve(points, n=40, closed=False):
+    """A smooth line through these points, evenly spaced."""
+    from scipy.interpolate import CubicSpline
+
+    p = np.asarray(points, float)
+    if closed:
+        p = np.r_[p, p[:1]]
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1) ** 0.5)]
+    s = CubicSpline(d, p, bc_type="periodic" if closed else "natural")
+    q = s(np.linspace(0, d[-1], n * 8 + 1))
+    w = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    t = np.linspace(0, w[-1], n + 1 if closed else n)
+    q = np.stack([np.interp(t, w, q[:, k]) for k in range(3)], 1)
+    return q[:-1] if closed else q
+
+
+def solid(name, made, weights, names):
+    """A finished part from (points, faces, uv per point); weights: one row for all, or one a point."""
+    p, f, uv = made
+    w = np.asarray(weights, float)
+    out = Piece(name, p, [[int(i) for i in q] for q in f], np.repeat(w[None], len(p), 0) if w.ndim == 1 else w, names)
+    out.uv = [np.asarray(uv)[q] for q in out.faces]
+    return out
