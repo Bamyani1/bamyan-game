@@ -40,7 +40,7 @@ export function probe() {
     ],
     RISE = 0.36;
   const res = (window.__inwall = { frames: 0, near: 0, bad: 0, kinds: {}, cases: {}, core: {}, ms: 0, worst: [], errors: [] });
-  let g, P, T, RP, G, W, D, mine, a, b, c, c2, m, im, last, gone, turn;
+  let g, P, T, RP, G, W, D, mine, a, b, c, c2, m, im, last, gone, turn, mid;
   const SOFT = new Set([15, 22, 29, 30, 38]);
   const solid = (n) => ((0xffff << 16) | n) >>> 0,
     raw = new WeakMap(),
@@ -66,7 +66,7 @@ export function probe() {
     if (o.isInstancedMesh) (o.getMatrixAt(k, im), m.multiply(im));
     const key = m.elements.join(),
       was = !k && placed.get(o);
-    if (was && was.key === key && was.pos === pos && g.time - was.t < 30) return was.p;
+    if (was && was.key === key && was.pos === pos && was.v === pos.version && g.time - was.t < 30) return was.p;
     const src = pos.getX ? null : read(pos),
       /* what a closed shop has taken in, and stalls that are not there now (GOES_IN in town/material.ts) */ goes = o.geometry.attributes.aE,
       e = goes && gone && /^(town|village)0$/.test(o.name) ? read(goes) : null;
@@ -82,7 +82,7 @@ export function probe() {
       } else if (e && e[i * 4 + 2] + e[i * 4 + 3] && gone[4 * (1024 + e[i * 4 + 2] + 256 * e[i * 4 + 3])] > 0.5) a.set(0, -99, 0);
       a.applyMatrix4(m).toArray(p, i * 3);
     }
-    if (!k) placed.set(o, { key, pos, p, t: g.time });
+    if (!k) placed.set(o, { key, pos, v: pos.version, p, t: g.time });
     return p;
   };
   /** A second physics world, made of the triangles that are drawn round a place. */
@@ -154,14 +154,15 @@ export function probe() {
         );
         names.set(co.handle, name + (mat.name && !name.endsWith(mat.name) ? ':' + mat.name : ''));
         if (!o.isInstancedMesh && !/^(town|village|heritage)/.test(name))
-          moves.push({ o, co, from: o.matrixWorld.clone().invert(), last: o.matrixWorld.clone(), on: true });
+          moves.push({ o, co, from: o.matrixWorld.clone().invert(), last: o.matrixWorld.clone(), v: pos.version, on: true });
       }
     });
     w.step();
     return { w, names, moves, x: cx, z: cz, t: g.time };
   };
-  /** Cars and doors have gone on since then, and things were taken away. */
+  /** Cars and doors have gone on since then, things were taken away, and earth was dug (true: all of it anew). */
   const carry = () => {
+    if (D.moves.some((q) => q.o.geometry.attributes.position?.version !== q.v)) return true;
     let is = false;
     for (const q of D.moves) {
       let on = true,
@@ -179,6 +180,7 @@ export function probe() {
       is = true;
     }
     if (is) D.w.step();
+    return false;
   };
   window.__drawn = drawn;
   const ray = { origin: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: 0, z: 0 } };
@@ -189,7 +191,7 @@ export function probe() {
   };
   /** How deep `p` with its thickness is behind the first wall, seen from his middle at that height. */
   const depth = (w, p, thick, y0, mask, own) => {
-    const d = behind(w, P.position, p, thick, y0, mask, own);
+    const d = behind(w, P.roped ? mid : P.position, p, thick, y0, mask, own);
     if (!d || !P.lean) return d;
     /* leaning out beside a wall his chest is round the corner: seen from there */ P.rig.bone('Spine2', c2);
     const o = P.position,
@@ -287,16 +289,16 @@ export function probe() {
   };
   const look = () => {
     if (!P.rig || P.riding || P.state === 'dead' || !P.root.visible || g.paused) return;
-    const o = P.position,
+    /* on a rope his place is behind his feet, in the rock */ const o = P.roped ? P.rig.bone('Pelvis', mid).setY(P.position.y) : P.position,
       own = P.body,
       kase = window.__case;
     if (kase === '') return;
-    if (kase !== D?.kase || !D || Math.hypot(o.x - D.x, o.z - D.z) > 4 || g.time - D.t > 1.5 || g.time < D.t) {
+    if (kase !== D?.kase || !D || Math.hypot(o.x - D.x, o.z - D.z) > 4 || g.time - D.t > 1.5 || g.time < D.t || carry()) {
       D?.w.free();
       D = null;
       D = Object.assign(drawn(o.x, o.z, 7, o.y), { kase });
       last = null;
-    } else carry();
+    }
     res.frames++;
     const mask = solid(G.STATIC | G.VEHICLE | G.PROP);
     let near = false;
@@ -397,7 +399,7 @@ export function probe() {
     ({ RAPIER: RP, G } = await import('/src/core/physics.ts'));
     gone = (await import('/src/world/town/material.ts')).takenIn?.image.data;
     W = g.world;
-    [a, b, c, c2] = [1, 2, 3, 4].map(() => new T.Vector3());
+    [a, b, c, c2, mid] = [1, 2, 3, 4, 5].map(() => new T.Vector3());
     [m, im] = [1, 2].map(() => new T.Matrix4());
     turn = new T.Quaternion();
     /* after everybody has moved him: just before the picture */ const draw = g.engine.render.bind(g.engine);
