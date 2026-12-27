@@ -144,7 +144,7 @@ const K: Record<Stuff, Kind> = {
   water: { dust: [0.7, 0.75, 0.8], hole: [0, 0, 0], much: 0.5, wide: 0.3, chips: 18, size: 0.011, long: 1, sparks: 0 },
   leaves: { dust: [0.3, 0.33, 0.18], hole: [0, 0, 0], much: 0.3, wide: 0.24, chips: 9, size: 0.018, long: 1.7, sparks: 0 },
   cloth: { dust: [0.5, 0.45, 0.38], hole: [0.1, 0.09, 0.08], much: 0.6, wide: 0.34, chips: 3, size: 0.007, long: 4, sparks: 0, mark: [8, 6, 0.05, 1, 0, 0.05] },
-  body: { dust: [0.47, 0.41, 0.33], hole: [0, 0, 0], much: 1.25, wide: 0.52, chips: 8, size: 0.007, long: 4, sparks: 0 },
+  body: { dust: [0.47, 0.41, 0.33], hole: [0, 0, 0], much: 1, wide: 0.43, chips: 8, size: 0.007, long: 4, sparks: 0 },
 };
 /** The flame of each kind of gun, m: length, width, star from the front, smoke. */
 const FLASH: Record<Gun['kind'], [number, number, number, number]> = {
