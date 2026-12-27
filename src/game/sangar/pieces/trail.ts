@@ -30,6 +30,8 @@ const TILES = 5,
     const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
     return s - Math.floor(s);
   };
+/** How far the way swings out between two signs, metres, 0..1 on the way from one to the next. */
+const sway = (i: number, u: number) => Math.sin(Math.min(1, u) * Math.PI) * 0.3 * Math.sin(i * 2.3 + u * 5);
 /** Pictures side by side: a paw, two cloven hooves, bare wet earth, a metre of trodden wet grass, blood. Toes point down in the picture, ahead on the ground. */
 const print = once(() => {
   const m = new THREE.MeshStandardMaterial({
@@ -126,7 +128,7 @@ const tile = (g: THREE.BufferGeometry, k: number) => {
   for (let i = 0; i < u.count; i++) u.setX(i, (k + 0.02 + u.getX(i) * 0.96) / TILES);
   return g;
 };
-const paw = once(() => tile(new THREE.PlaneGeometry(0.27, 0.27).rotateX(-Math.PI / 2), 0)),
+const paw = once(() => tile(new THREE.PlaneGeometry(0.3, 0.3).rotateX(-Math.PI / 2), 0)),
   hoof = once(() => tile(new THREE.PlaneGeometry(0.13, 0.13).rotateX(-Math.PI / 2), 1)),
   drops = once(() => tile(new THREE.PlaneGeometry(0.42, 0.42).rotateX(-Math.PI / 2), 4));
 const hair = once(() => std(0x938d84, 1)),
@@ -240,15 +242,22 @@ export class Trail {
         big = s.kind === 'bed' ? 1.7 : 0.85;
       this.earth(s, yaw, big, P, U, I);
       this.clear(s.x, s.z, big + 0.2);
+      /* the prints stay on the way he went, also round a bend */ const step = (f: number, r: number) => {
+        const o = f < 0 ? signs[i - 1] : signs[i + 1],
+          l = o ? flat(s, o) : 1,
+          c = o ? ((o.z - s.z) / l) * Math.sign(f || 1) : fz,
+          d = o ? (-(o.x - s.x) / l) * Math.sign(f || 1) : -fx,
+          u = Math.abs(f) / l,
+          w = r + (o ? sway(f < 0 ? i - 1 : i, f < 0 ? 1 - u : u) : 0);
+        return { x: s.x - d * f + c * w, z: s.z + c * f + d * w, yaw: Math.atan2(-d, c) };
+      };
       for (let k = 0; k < STEPS; k++) {
-        const f = -0.9 + k * 0.5,
-          r = (k % 2 ? 0.17 : -0.17) + Math.sin(k * 1.7 + i) * 0.05;
-        this.home.push(this.lay(s.x + fx * f + fz * r, s.z + fz * f - fx * r, yaw + (rnd(k, i) - 0.5) * 0.3));
+        const q = step(-0.9 + k * 0.42, (k % 2 ? 0.15 : -0.15) + Math.sin(k * 1.7 + i) * 0.04);
+        this.home.push(this.lay(q.x, q.z, q.yaw + (rnd(k, i) - 0.5) * 0.3));
       }
       for (let k = 0; k < (s.blood ?? 0) * 4; k++) {
-        const f = -0.5 + rnd(k, i + 90) * 3.4,
-          r = (rnd(k, i + 91) - 0.5) * 0.5;
-        this.red.push({ i, at: this.lay(s.x + fx * f + fz * r, s.z + fz * f - fx * r, rnd(k, i + 92) * 6.28) });
+        const q = step(-0.5 + rnd(k, i + 90) * 3, (rnd(k, i + 91) - 0.5) * 0.5);
+        this.red.push({ i, at: this.lay(q.x, q.z, rnd(k, i + 92) * 6.28) });
       }
       const o = thing(s.kind);
       if (o) {
@@ -297,7 +306,7 @@ export class Trail {
         n = Math.max(2, Math.round(l / PIECE));
       for (let k = i ? 1 : 0; k <= n; k++) {
         const u = k / n,
-          w = Math.sin(u * Math.PI) * 0.3 * Math.sin(i * 2.3 + u * 5);
+          w = sway(i, u);
         this.line.push({ x: s.x + (o.x - s.x) * u + cx * w, z: s.z + (o.z - s.z) * u + cz * w, cx, cz, i: u < 0.5 ? i : i + 1 });
         if (k % 2) this.clear(s.x + (o.x - s.x) * u + cx * w, s.z + (o.z - s.z) * u + cz * w, 0.42);
         for (const a of [0.02, 0.5, 0.98]) U.push((3 + a) / TILES, (run + (u * l) / 1) % 1e3);
