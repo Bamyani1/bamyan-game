@@ -123,9 +123,8 @@ export const around: Step = {
     if (k) await called(m, H, k);
     await m.wait(0.8);
     /* behind the hill, so that he turns that way */ const l = flat(P.position, TRUCK);
-    g.audio.play('starter', {
-      pos: V(P.position.x + ((TRUCK.x - P.position.x) / l) * 14, P.position.y, P.position.z + ((TRUCK.z - P.position.z) / l) * 14),
-      vol: 0.8,
+    g.audio.play('truck_cold', {
+      pos: V(P.position.x + ((TRUCK.x - P.position.x) / l) * 24, P.position.y, P.position.z + ((TRUCK.z - P.position.z) / l) * 24),
     });
     await m.wait(1.4);
     await tell(m, 'm3-114');
