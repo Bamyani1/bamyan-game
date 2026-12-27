@@ -877,12 +877,12 @@ export class Hud implements UiApi {
   }
   /** The mission sets this when the view would make a good photograph. */
   /** Focal length, hour and blur under the frame of the free camera. */
-  photoInfo(t: string, time: boolean) {
+  photoInfo(t: string, time: boolean, more = '') {
     const [p, b] = [...this.ph.children].slice(-2);
     b.textContent = t;
     keyed(
       p as HTMLElement,
-      `Click or E takes the picture. Scroll zooms. ${time ? 'Z and X change the time. ' : ''}T changes the blur. P lowers the camera.`,
+      `Click or E takes the picture. Scroll zooms. ${more}${time ? 'Z and X change the time. ' : ''}T changes the blur. P lowers the camera.`,
       this.g.input.usingPad,
     );
   }

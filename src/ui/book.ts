@@ -157,7 +157,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
     if (a.go) r.onclick = a.go;
   };
   const job = (a: (typeof all)[number]): Line => {
-    const view = a.icon === 'camera';
+    const view = a.id.startsWith('view-');
     return {
       id: a.id,
       icon: a.icon,

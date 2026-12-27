@@ -29,6 +29,7 @@ import { Loom, Pakhsa, Sorting, Tyre } from './craft';
 import { Knock, Pump, Scope, Seat } from './small';
 import { Marbles, Parcels, Tour } from './town';
 import { Guide } from './guide';
+import { Envelope, Photographer } from './old';
 import { housesBy, inside, treesBy } from './far/land';
 import { farJobs } from './far';
 import { meetings } from './meet';
@@ -70,6 +71,7 @@ export class Life {
   private sit!: Sit;
   views: Views | null = null;
   guide: Guide | null = null;
+  readonly old = new Envelope(this);
   wheels: Wheels;
   market: Market;
   constructor(
@@ -158,6 +160,7 @@ export class Life {
       new Pakhsa(this),
       new Tyre(this),
       new Parcels(this),
+      new Photographer(this, this.old),
       new ClothesShop(this),
       new Seller(this),
       new Workshop(this),
@@ -317,6 +320,7 @@ export class Life {
     this.soon.length = 0;
     if (!this.off) this.day.end();
     this.stop();
+    this.old.off();
     this.endMeal();
     if (this.on) this.wheels.leave();
     this.on = false;
@@ -635,6 +639,7 @@ export class Life {
     this.days(g.sky.time, dt);
     if (this.save.own?.yard && earn(this.save.own, dt)) this.store();
     this.guide?.update(dt);
+    this.old.update(dt);
     this.wheels.update(dt);
     this.knock?.update(dt);
     {
