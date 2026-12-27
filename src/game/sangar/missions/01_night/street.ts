@@ -7,7 +7,7 @@ import type { CameraShot } from '../../../../core/types';
 import type { Rig } from '../../../../actors/rig';
 import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, BLAZES, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
-import { GOAL, LABEL, TIP } from './words';
+import { GOAL, LABEL, PURPOSE, TIP } from './words';
 import { arm } from './gun';
 import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
@@ -18,9 +18,9 @@ import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
 import { cries, says, saying, talk } from './act';
 import { line } from './script';
-import { both, cut, face } from './shots';
+import { both, cut, during, face } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
-import { at, begin, goal, head, near, night, on, say, show, soon } from './night';
+import { about, at, begin, goal, head, near, night, on, say, show, soon } from './night';
 
 export const bazaar: Step = {
   id: 'bazaar',
@@ -40,6 +40,7 @@ export const bazaar: Step = {
     }
     n.eyes.list = [];
     n.lamp?.silence();
+    about(m, PURPOSE.both);
     head(m, GOAL.bazaar, [SHORE, ...ALONG, LANE], LABEL.way);
     show(m, on(m, GAP));
     m.tip = TIP.fire;
@@ -128,8 +129,8 @@ async function asked(m: Run, k: Kaka) {
           h.look = p;
         },
       }),
-      say(line('5.6'), { cam: him, do: () => cut(m, 4.6, () => both(m, h, P, { d: 2.1 })) }),
-      say(line('5.7'), { cam: his, do: () => cut(m, 5.2, him) }),
+      say(line('5.6'), { cam: him, do: () => cut(m, 0.7, () => both(m, h, P, { d: 2.1 })) }),
+      say(line('5.7'), { cam: his, do: () => cut(m, 0.66, him) }),
       say(line('5.8'), { cam: him }),
     ],
     { stand: 0 },
@@ -171,9 +172,9 @@ async function taken(m: Run, k: Kaka, view: View) {
         cam: () => him(),
         do: () => {
           P.guide = { ...k.meet(), hand: null, side: 0 };
-          soon(m, 2.6, () => (k.things.shows = true));
-          cut(m, 3.2, () => box(m, k));
-          cut(m, 6.6, him);
+          during(m, 0.37, () => (k.things.shows = true));
+          cut(m, 0.39, () => box(m, k));
+          cut(m, 0.74, him);
         },
       }),
       /* he has counted the empty places */ say(line('5.10'), { cam: () => face(m, P, { crowd: [h], d: 1.1 }) }),

@@ -93,7 +93,6 @@ export const LABEL = {
   way: [`To ${L}'s house`, `طرف خانه ${MATE.dari}`],
   haji: ['Haji Murad', 'حاجی مراد'],
   home: [`${L}'s house`, `خانه ${MATE.dari}`],
-  lane: ['The lane'],
   far: ['Other bank', 'آن طرف دریا'],
   send: [`Send ${WOLF.name}`, `${WOLF.dari} را روان کن`],
   lift: ['Lift the beam', 'چوب را بالا کن'],

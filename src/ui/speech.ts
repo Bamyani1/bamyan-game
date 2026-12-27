@@ -1,5 +1,5 @@
 import type { Game, Spoken } from '../core/types';
-import { readTime, type Pair } from '../core/read';
+import { heardTime, readTime, type Pair } from '../core/read';
 /** All that people say on screen: how long a line stands, when the next one comes, and what was said before. */
 export interface Line {
   who: string;
@@ -20,8 +20,9 @@ export interface Said {
 }
 /** Between two lines nothing stands there, so that everybody sees a new one has come. */
 const PAUSE = 0.2,
-  /** a line stands so much longer than its voice, and waits so long for a shout to end */ AFTER = 0.3,
-  LET = 2.5;
+  /** the same after a voice */ ANSWER = 0.1,
+  /** a line waits so long for a shout to end */ LET = 2.5,
+  /** and so long for its own voice to be unpacked */ LATE = 6;
 /** In a fight a line of up to so many letters is a warning and comes at once. A longer one tells the story: it waits for a quiet moment, but not for ever. */
 const WARNING = 62,
   LONGEST = 8;
@@ -126,8 +127,9 @@ export class Speech {
   }
   /** Seconds it stands there. */
   time(l: Line) {
-    const v = l.voice?.secs ?? 0;
-    return Math.max(v ? v + AFTER : l.secs, readTime(l.text, this.g.settings.dari ? l.dari : ''));
+    const v = l.voice?.secs ?? 0,
+      dari = this.g.settings.dari ? l.dari : '';
+    return v && !dari ? heardTime(l.text, v) : Math.max(v, l.secs, readTime(l.text, dari));
   }
   private keep(l: Line) {
     this.past.push({ who: l.who, text: l.text, dari: l.dari });
@@ -185,7 +187,7 @@ export class Speech {
       l.t = 1e-4;
       return false;
     }
-    l.t += scene || !this.full ? dt : dt * HANDS_FULL;
+    l.t += scene || l.voice || !this.full ? dt : dt * HANDS_FULL;
     const next = !o.menu() && l.t > 0.15 && key('pressed');
     this.hold = key('down') ? this.hold + dt : 0;
     if (this.hold > 0.7) {
@@ -196,9 +198,10 @@ export class Speech {
       this.hush();
       return false;
     }
-    if (l.t > this.time(l) || next) {
+    const coming = l.voice?.on && !l.voice.secs && l.t < LATE;
+    if ((l.t > this.time(l) && !coming) || next) {
       this.q.shift();
-      this.rest = next ? 0 : PAUSE;
+      this.rest = next ? 0 : l.voice?.secs ? ANSWER : PAUSE;
       this.clear();
       if (this.q.length) g.audio.duck(true);
       this.end(l);

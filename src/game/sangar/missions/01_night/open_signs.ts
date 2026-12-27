@@ -349,7 +349,7 @@ export function spray(m: Run, at: () => THREE.Vector3) {
     if (t > 2.4) return void (glow.mesh.visible = false);
     t += dt;
     if (t < 1.1)
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 9; i++) {
         const y = Math.random() * 7,
           s = 1.2 + Math.random() * 1.8;
         drops.push({
@@ -364,7 +364,7 @@ export function spray(m: Run, at: () => THREE.Vector3) {
       d.v.y -= 9.8 * dt;
       const o = d.p.clone();
       d.p.addScaledVector(d.v, dt);
-      if (d.p.y > at().y) glow.streak(o, d.p, 0.006, TONES.beam, 0.4);
+      if (d.p.y > at().y) glow.streak(o, d.p, 0.0035, TONES.beam, 0.14);
     }
     glow.end();
   }, true);
