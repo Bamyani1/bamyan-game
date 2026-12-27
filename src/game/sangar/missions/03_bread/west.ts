@@ -28,8 +28,10 @@ const OLD = { x: -2701.3, z: -160.1, yaw: -2.3 },
   /** the three come out of the valley far apart, each on his way up */ COME = [
     [{ x: -2651, z: -170 }, { x: -2672, z: -167.5, how: 'up', wait: 1.6 }, { x: -2684, z: -164.6 }, { x: -2693.6, z: -162 }],
     [{ x: -2656, z: -152 }, { x: -2679, z: -150.5, how: 'up', wait: 1.4 }, { x: -2690.5, z: -157.6 }],
-    [{ x: -2648, z: -187 }, { x: -2668, z: -183, how: 'up', wait: 2.2 }, { x: -2689, z: -174 }],
+    [{ x: -2650, z: -134 }, { x: -2669, z: -139, how: 'up', wait: 2.2 }, { x: -2688, z: -145 }],
   ] as const,
+  /** past the dog, with all three of them in one picture */ VIEW = { from: { x: -2703.2, z: -161.5 }, look: { x: -2665, z: -156 } },
+  /** so far their lights are seen from up here, in lengths of sight */ LIGHTS = 10,
   /** so near, and they see a fire or hear a radio, metres */ TELLS = 15;
 /** Coarse cloth in squares, for the blanket and round the bread. */
 const plaid = once(
@@ -269,16 +271,15 @@ async function lanterns(m: Run) {
     { S } = hill(m);
   c.barks = false;
   await m.wait(1.3);
+  S.glows = LIGHTS;
   const men = COME.map(([p], i) => S.add(i, { ...p, yaw: -1.6 }));
   men.forEach((k, i) => void k.walk(COME[i].slice(1) as never));
   day(m).fog.thin(15, 18, 105);
   c.old.faceTo(on(m, COME[0][0]));
   await tell(m, 'm3-12');
-  const o = c.old.position,
-    way = face(o, COME[0][1]);
   await m.scene([
     beat(m, 'm3-13', {
-      cam: { from: [o.x - Math.sin(way) * 2.4 + 0.8, o.y + 1.8, o.z - Math.cos(way) * 2.4 + 0.8], look: [COME[0][1].x, o.y + 1, COME[0][1].z], fov: 42, dur: 9 },
+      cam: { from: on(m, VIEW.from, 1.35).toArray(), look: [VIEW.look.x, on(m, VIEW.from).y - 2.6, VIEW.look.z], fov: 42, dur: 9 },
     }),
     beat(m, 'm3-14'),
     beat(m, 'm3-15'),
@@ -390,6 +391,7 @@ async function away(m: Run) {
     await m.wait(11);
     one.look(null);
     H.hunt(1);
+    m.each((dt) => (H.S.glows += (3 - H.S.glows) * dt * 0.3), true);
   })().catch(() => {});
   await m.until(() => flat(P.position, OLD) > 7);
   say(m, 'm3-21');
