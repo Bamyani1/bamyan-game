@@ -1,7 +1,6 @@
 // Hands on things, and the way onto and off what carries him: loads, doors, cars, saddles. The feet and hands go to real places and the body follows.
 import * as THREE from 'three';
 import { SOLID } from '../core/physics';
-import { next } from '../core/next';
 import type { Vehicle } from '../core/types';
 import { Board, type Cabin } from './board';
 import { Hold } from './hold';
@@ -649,7 +648,6 @@ export class Reach {
   /** Crouched and still he goes down on one knee behind his wall, as the soldiers do; to aim or to go on he comes up. */
   stoop(dt: number, r: Rig, down: boolean) {
     const on =
-        next.on &&
         down &&
         this.h.ground &&
         !this.h.over.vault &&

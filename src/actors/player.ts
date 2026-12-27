@@ -407,7 +407,7 @@ export class Hero implements PlayerApi {
     if (this.riseT > 0) this.rig?.stop(undefined, 0.1);
     this.riseT = 0;
     /* a turn he had begun is forgotten */ this.velocity.set(0, 0, 0);
-    this.body.setTranslation({ x, y: this.p.y + HH + R, z }, true);
+    this.body.setTranslation({ x, y: this.p.y + this.hh + R, z }, true);
     this.root.position.copy(this.p);
     this.root.rotation.set(0, this.yaw, 0);
     if (!this.was) this.camera.reset(yaw); // leaving a car glides, everything else cuts
@@ -1682,6 +1682,7 @@ export class Hero implements PlayerApi {
     this.hh = h;
     this.col.setHalfHeight(h);
     this.body.setTranslation({ x: this.p.x, y: this.p.y + h + R, z: this.p.z }, false);
+    /* now, not with the next step of the physics: else he sinks into the ground, and it throws him aside */ this.g.physics.world.propagateModifiedBodyPositionsToColliders();
   }
   private fight(dt: number, on: boolean) {
     if (this.gun) {

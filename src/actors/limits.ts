@@ -126,6 +126,7 @@ export class Limits {
   /** the chest is raised this far, away from the wall `at` in the world */ private tilt = 0;
   private at = V();
   /** the whole body moves over this far in the world */ private over = V();
+  /** and did when he began to go down: his feet stay there */ private stood = V();
   /** and down to the ground */ private down = 0;
   /** so far a hand, an elbow and a foot are kept out of a wall */ private hands = [V(), V()];
   private elbows = [V(), V()];
@@ -411,16 +412,18 @@ export class Limits {
     }
     if (!fix.on) d.set(0, 0, 0);
     if (d.length() > most) d.setLength(most);
+    if (A.how === 'low') d.lerp(this.stood, 1 - r.hunker);
     follow(over, d, dt, A.how === 'falls' ? 5 : 3);
+    if (A.how !== 'low') this.stood.copy(over);
     const moved = this.tilt > 0 || over.lengthSq() > 0;
-    if (over.lengthSq() > 0) {
-      this.move(over);
-      /* down over his feet: they stay */ if (A.how === 'low')
-        for (const [t, k, f] of [LIMBS[3], LIMBS[4]].map((l) => l.map((n) => r.key[n]))) {
-          r.settled(t);
-          r.solve(t, k, f, b.fromArray(r.mp, f * 3).sub(this.way(over, a)));
-          r.refk(f, -1);
-        }
+    if (over.lengthSq() > 0) this.move(over);
+    if (A.how === 'low' && a.copy(over).sub(this.stood).lengthSq() > 1e-6) {
+      const by = this.way(a, c);
+      for (const [t, k, f] of [LIMBS[3], LIMBS[4]].map((l) => l.map((n) => r.key[n]))) {
+        r.settled(t);
+        r.solve(t, k, f, b.fromArray(r.mp, f * 3).sub(by));
+        r.refk(f, -1);
+      }
     }
     /* a hand that holds on to something stays there */ for (let i = 0; moved && i < 2; i++)
       if (r.palms[i].w > 0.05 || A.how === 'climbs') this.reach(i, A.how === 'climbs' ? 1 : r.palms[i].w);
