@@ -153,8 +153,8 @@ export class Torch {
       ) < 0.16;
     if (lamp) {
       /* what it falls on throws light back at everything round it */ const near = Math.min(1.1, Math.max(0.35, far * 0.5));
-      lamp.pos.copy(body ? from.copy(lens).add(to) : w ? w.point : from.copy(lens).addScaledVector(dir, 11)).addScaledVector(dir, body ? -1.1 : w ? -near : 0);
-      lamp.k += ((body ? 0.6 : w ? 0.42 * near : 0.25) - lamp.k) * (1 - Math.exp(-10 * dt));
+      lamp.pos.copy(body ? from.copy(lens).add(to) : w ? w.point : from.copy(lens).addScaledVector(dir, 11)).addScaledVector(dir, body ? -2.4 : w ? -near : 0);
+      lamp.k += ((body ? 0.45 : w ? 0.42 * near : 0.25) - lamp.k) * (1 - Math.exp(-10 * dt));
     }
     if (this.done && this.sight.part > 0.12 && (this.hit -= dt) <= 0) {
       this.hit = 0.3;

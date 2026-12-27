@@ -98,7 +98,7 @@ export const LABEL = {
   yard: ['The gate'],
   road: ['The main road'],
   bank: ['The river'],
-  corner: ['Behind the corner'],
+  corner: ['Behind the house'],
   light: ['The light on the bridge'],
   far: ['The other bank'],
   send: [`Send ${WOLF.name}`],
