@@ -123,7 +123,7 @@ export async function shots(m: Run, men: Guard[]) {
           },
         },
         say(line('4.7'), {
-          cam: () => face(m, two.n, { d: 1.5, h: 0.05, az: [0.5, -0.5, 0.8, -0.8], crowd: [one.n] }),
+          cam: () => face(m, two.n, { d: 1.5, h: 0.05, az: [0.85, 0.5, -0.5, -0.8], crowd: [one.n] }),
           do: () => {
             shine(m, () => two.n, 0.4);
             cut(m, 0.5, () => {
@@ -175,7 +175,7 @@ export async function shots(m: Run, men: Guard[]) {
             g.audio.play('wolf_bark', { pos: from, vol: 1.6 });
             soon(m, 0.6, () => g.audio.play('wolf_bark', { pos: from, vol: 1.6 }));
             soon(m, 0.3, () => {
-              mood(P, 'finally', 1.8, 5);
+              mood(P, 'finally', 2.2, 5);
               body?.to('heart');
             });
             soon(m, 1.7, comes);
@@ -183,21 +183,20 @@ export async function shots(m: Run, men: Guard[]) {
         },
         {
           /* and there he comes along the dark bank, unhurt */ secs: 1.9,
-          cam: () => {
-            const a = on(m, RUN[0]),
-              b = on(m, RUN[1]);
-            return {
-              from: [b.x + 1.9, b.y + 1.15, b.z + 0.7],
-              look: [(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.3, (a.z + b.z) / 2],
-              lookTo: [b.x - 1, b.y + 0.35, b.z - 0.4],
-              fov: 40,
-              dur: 1.7,
-              ease: 'linear',
+          /* from the side, and the view goes with him */ cam: () => {
+            const p = (k: number, up: number, side = 0): [number, number, number] => {
+              const [a, b] = RUN,
+                x = a.x + (b.x - a.x) * k,
+                z = a.z + (b.z - a.z) * k,
+                y = dir(a, b);
+              return [x - Math.cos(y) * side, m.g.world.floorAt(x, z) + up, z + Math.sin(y) * side];
             };
+            return { from: p(0.8, 0.75, 5), look: p(0.25, 0.45), lookTo: p(1, 0.45), fov: 30, dur: 1.75, ease: 'linear' };
           },
           do: () => {
             comes();
-            shine(m, () => ({ position: D.position, yaw: dir(RUN[0], RUN[1]) }) as unknown as Hero, 1.1);
+            shine(m, () => ({ position: D.position, yaw: dir(RUN[0], RUN[1]) + 0.8 }) as unknown as Hero, 1.2);
+            D.look(on(m, { x: 2 * RUN[1].x - RUN[0].x, z: 2 * RUN[1].z - RUN[0].z }, 0.6), 3);
           },
         },
       ],
@@ -224,6 +223,32 @@ export function low(m: Run, D: { position: V3 }, dur: number, up = 0) {
       m.g.world.floorAt(mid.x + Math.sin(a) * 1.9, mid.z + Math.cos(a) * 1.9) < P.y + 0.6,
     az = [1.1, -1.1, 1.35, -1.35, 0.8, -0.8, 1.7, -1.7].find((e) => free(yaw + e)) ?? 1.1;
   return m.shot(() => mid, yaw, { az, d: 1.95 + up, h: 0.98 + up * 0.3, look: 0.82 + up * 0.13, fov: 42, push: 0.25, dur });
+}
+/** Laughing he turns his face away and holds his hands before it, for as long as the water flies. */
+function shields(P: Hero) {
+  let t = 0;
+  const lay = P.lay((r: Rig, dt: number) => {
+    t += dt;
+    const k = THREE.MathUtils.smoothstep(t, 0.7, 1) * (1 - THREE.MathUtils.smoothstep(t, 2.1, 2.7));
+    if (!k && t < 1) return;
+    for (const i of [0, 1] as const) {
+      const s = i ? -1 : 1,
+        p = r.palms[i];
+      p.w = Math.max(p.w, k);
+      p.dir = 1;
+      p.p.set(s * 0.17, 1.38 + (i ? 0.08 : 0), 0.4);
+      p.f.set(-s * 0.25, 0.95, 0.15).normalize();
+      p.n.set(0, -0.15, 0.98).normalize();
+      p.grip = 0.1;
+    }
+    r.bend = -0.14 * k;
+    r.lookYaw = 0.6 * k;
+    r.lookPitch = -0.2 * k;
+    if (t > 2.8) {
+      r.palms[0].w = r.palms[1].w = 0;
+      lay.off();
+    }
+  });
 }
 /** Gorgak comes out of the river, into his arms, and shakes all of it over him. */
 export async function home(m: Run) {
@@ -261,12 +286,14 @@ export async function home(m: Run) {
         n.live = false;
         /* close, so that his hands reach him */ D.place(P.x + Math.sin(H.yaw) * 0.95, P.z + Math.cos(H.yaw) * 0.95, H.yaw + Math.PI);
         D.look(P.clone().setY(P.y + 1), 12);
-        /* that he is all right: it stands in his face */ cut(m, 0.19, () =>
-          face(m, H, { d: 1.1, h: -0.22, look: -0.03, az: [0.45, -0.45, 0.7, -0.7, 0.9, -0.9] }),
-        );
+        /* that he is all right: it stands in his face */ cut(m, 0.19, () => {
+          shine(m, () => H, 0.75, 0.7, FIRELIGHT);
+          return face(m, H, { d: 1.1, h: -0.22, look: -0.03, az: [0.45, -0.45, 0.7, -0.7, 0.9, -0.9] });
+        });
         /* stop it: he jumps up, and the two of them from farther off */ during(m, 0.55, () => {
           up();
-          shakes();
+          soon(m, 0.3, shakes);
+          shields(H);
         });
         cut(m, 0.55, () => low(m, D, 7, 1));
       },

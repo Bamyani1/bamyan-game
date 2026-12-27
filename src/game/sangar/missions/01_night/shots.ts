@@ -126,10 +126,10 @@ export function knees(m: Run, P: Hero, dog: { position: V3 }) {
         p.p.set(s * 0.13, h + (i ? 0.03 : 0), Math.min(0.62, Math.max(0.35, far - 0.42)));
         p.f.set(-s * 0.35, 0.1, 0.93).normalize();
         p.n.set(-s, -0.1, -0.1).normalize();
-        p.grip = 0.35;
+        p.grip = 0.12;
       }
       r.lookYaw = 0;
-      r.lookPitch = -0.35 * u;
+      r.lookPitch = -0.2 * u;
       if (!down && k === 0 && P.pose === pose) {
         P.pose = null;
         r.palms[0].w = r.palms[1].w = 0;
