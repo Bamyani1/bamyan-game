@@ -139,7 +139,7 @@ export class Input {
     } catch (e) {
       if (!raw || (e as Error).name !== 'NotSupportedError') return;
       this.never = true;
-      if (!this.locked) this.lock();
+      /* not when a map has opened while the browser was still answering */ if (this.want && !this.locked) this.lock();
     }
   }
   unlock() {
