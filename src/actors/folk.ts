@@ -560,6 +560,26 @@ export class Folk {
     s.p.floor = f.u.fy;
     this.rest(s, f);
   }
+  /** The keeper comes out before his shop, turns to (x, z), and goes back in when it is over. */
+  out(s: Soul, f: Front, x: number, z: number, there: () => void, over: () => boolean) {
+    const way = f.way ?? undefined,
+      [ix, iz] = this.mid(f, 0.52, way),
+      [ox, oz] = this.mid(f, 1.45, way),
+      [px, pz] = this.post(f);
+    f.held = true;
+    void s.p.play(null);
+    this.plan(s, [
+      this.walk(s, ix, iz, 0.25),
+      this.walk(s, ox, oz, 0.2),
+      this.turn(s, Math.atan2(x - ox, z - oz)),
+      this.run(there),
+      over,
+      this.walk(s, ix, iz, 0.25),
+      this.walk(s, px, pz, 0.3),
+      this.turn(s, f.yaw),
+      this.run(() => this.settle(s, f)),
+    ]);
+  }
   /** He comes along the street, or is let in by the back when the shop is shallow. */
   private arrive(f: Front) {
     const A = this.amb,
