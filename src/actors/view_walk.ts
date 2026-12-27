@@ -173,8 +173,10 @@ export class Behind {
     if (over > 0.02) this.pos.y += c.sweep(this.pos, UP, 0.5 * over, c.feeler, SOLID);
     this.lift += 0.25 * over;
     this.fov += 8 * k + 8 * hard;
-    /* only as far as it stands beside him */ const face = 0.62 * hard * clamp(this.out / 0.6, -1, 1);
-    this.face = soft ? spring(this.face, this.faceV, face, 0.16, dt) : face;
+    /* it looks his way no more than it takes to keep him beside the middle, so that he never hides what is before him */ const x = (this.pos.x - c.pivot.x) * right.x + (this.pos.z - c.pivot.z) * right.z,
+      deep = (this.pos.x - c.pivot.x) * right.z - (this.pos.z - c.pivot.z) * right.x,
+      face = k * Math.sign(x) * clamp(Math.atan2(Math.abs(x), Math.max(Math.abs(deep), 0.05)) - 0.5, 0, 0.62);
+    this.face = soft ? spring(this.face, this.faceV, face, 0.06, dt) : face;
     this.turn = this.swing + this.face;
   }
   /** metres to the side while he crouches behind something and the view looks past it, 0: as always */ private past = 0;
