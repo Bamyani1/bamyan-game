@@ -1390,7 +1390,7 @@ export class Car implements Vehicle {
       this.dustAcc +=
         dt *
         (V * (1.5 + this.skid * 2.2) + this.skid * this.throttle * 22) *
-        (S.wild ? 1.5 : 1) *
+        (S.wild ? 2.4 : 1) *
         amt *
         (wet ? 1 : 0.3) *
         (1 - Math.min(1, Math.max(this.x.g.sky.wet, this.x.g.sky.lie * 1.5) * 2.5)) *
@@ -1432,9 +1432,9 @@ export class Car implements Vehicle {
               this.vel.x * 0.16 + this.left.x * sd + rnd(0.7),
               0.35 + Math.random() * (0.5 + k * 1.1),
               this.vel.z * 0.16 + this.left.z * sd + rnd(0.7),
-              (0.45 + 0.75 * k + this.skid * 0.4) * big,
+              (0.45 + 0.75 * k + this.skid * 0.4) * (S.wild ? 0.9 : big),
               (0.35 + 0.65 * k + this.skid * 0.3) *
-                0.8 *
+                (S.wild ? 1.1 : 0.8) *
                 (this.surface === 'asphalt' && this.skid < 0.3 ? 0.35 : 1) *
                 (D > 90 ? 1.3 : 1) *
                 (this.brain?.mode === 'flee' ? 0.4 : 1) /* whoever follows must see the car in its dust */,

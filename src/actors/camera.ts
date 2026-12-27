@@ -850,8 +850,8 @@ export class Camera implements CameraRig {
       vp = Math.max(-1.2, this.sp - this.lift);
     _f.set(Math.sin(vy) * Math.cos(vp), Math.sin(vp), Math.cos(vy) * Math.cos(vp));
     const base = s.vehicle
-      ? (s.bike ? 4.3 : Math.max(6.3, s.len * 1.32)) * (near ? 0.8 : 1.08) -
-        Math.min(this.wild ? 1.6 : 1.1, v * (this.wild ? 0.06 : 0.04)) /* fast: the view widens and the car stays as near, so the roadside rushes by */ +
+      ? (s.bike ? 4.3 : Math.max(this.wild ? 5.8 : 6.3, s.len * 1.32)) * (near ? 0.8 : 1.08) -
+        Math.min(this.wild ? 2.4 : 1.1, v * (this.wild ? 0.1 : 0.04)) /* fast: the view widens and the car stays as near, so the roadside rushes by */ +
         this.lag
       : (near ? 2.05 - 0.4 * this.inside : 3.5 - 1.55 * this.inside) +
         Math.min(0.45, v * 0.07) * (1 - this.inside) +
