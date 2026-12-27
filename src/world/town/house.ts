@@ -1022,14 +1022,14 @@ function shell(m: MB, H: House, T: Town, lod: number) {
         m.world();
       }
     } else {
-      const h = 0.24 + H.s * 0.22;
+      const h = rim(H)[0];
       m.mat(P.wall, P.tint);
       sweep(m, C, [-0.02, top - 0.05, 0.01, top + h - 0.08, -0.05, top + h, -0.2, top + h, -0.28, top + h - 0.07, -0.34, top - 0.05], 0.13);
     }
     if (H.dome) m.mat(L.ROOF, P.tint);
     roof(m, P, top - 0.03, 0.36);
   } else {
-    const pa = hipped(H) ? 0.02 : 0.35 + H.s * 0.4;
+    const pa = hipped(H) ? 0.02 : rim(H)[0] - 0.07;
     m.mat(P.wall, P.tint).weather(H.y, top + pa);
     sweep(m, C, [0, top - 0.02, 0, top + pa]);
     m.weather();
@@ -1686,6 +1686,11 @@ function mosque(m: MB, H: House, lod: number) {
     }
 }
 /** Hipped sheet-metal roof on newer public buildings. */
+/** How far the wall stands up around a flat roof: height, inner and outer side. */
+export const rim = (H: House): [number, number, number] => {
+  if (!isMud(H)) return [hipped(H) ? 0 : 0.42 + H.s * 0.4, -0.22, 0.05];
+  return [look(H).eave === 3 ? 0.24 + H.s * 0.22 : 0, -0.28, 0];
+};
 const hipped = (H: House) => H.p.length === 8 && ((H.k === 'civic' && H.s < 0.8) || (H.k === 'modern' && (H.s * 13.7) % 1 < 0.14));
 function hip(m: MB, H: House, P: Plan, lod: number) {
   let a = 0;

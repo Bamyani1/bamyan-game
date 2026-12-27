@@ -3,7 +3,7 @@ import { backSolids } from './rooms/back';
 import { covers } from './rooms/covers';
 import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
-import { cornersOf, plan, roomFor, wooden } from './house';
+import { cornersOf, plan, rim, roomFor, wooden } from './house';
 import { noise3, pick, rng, type Rnd } from './mb';
 import { rampLength } from '../strips';
 import type { Building, Road, WorldJson } from '../world';
@@ -14,7 +14,7 @@ import { flight, isTall, porch } from './yards/hotel';
 import { here } from '../../city';
 import { arcades } from './street/arcade';
 import { terraces, west } from './street/west';
-import { INN, OUT, PIER } from './rooms/arches';
+import { front, HEAD, INN, OUT, PIER } from './rooms/arches';
 import { covers as lanes } from './street/cover';
 import { cutBack, fill } from './yards/cut';
 import { named } from './street/named';
@@ -1367,9 +1367,11 @@ export class Town {
       this.fbox(u, 0, u.fy, -di, t, u.fy + u.h1, 0);
       this.fbox(u, w - t, u.fy, -di, w, u.fy + u.h1, 0);
       if (u.back) backSolids(this, u);
-      else this.fbox(u, 0, u.fy, -u.d, w, u.fy + u.h1, -di);
+      else this.fbox(u, 0, u.fy, -u.d, w, u.top - 0.3, -di);
       this.fbox(u, 0, u.fy + u.h1 - 0.6, -di, w, u.top - 0.3, 0);
     } else this.fbox(u, 0, u.fy, -u.d, w, u.top - 0.3, 0);
+    if (!u.of) this.fbox(u, 0, u.top - 0.4, front(u) - 0.24, w, u.top + 0.07, front(u) + 0.07);
+    /* the arched walk before it has a roof or a terrace */ if (u.face === 2) this.fbox(u, 0, u.fy + u.h1, 0, w, front(u) ? u.top - 0.3 : u.fy + u.h1 + HEAD, OUT);
     const [x, z] = Town.pt(u, w / 2, (2.05 - (u.open && !u.lite ? 4 : 0)) / 2);
     this.floor(x, z, u.ax, u.az, w / 2, (2.05 + (u.open && !u.lite ? 4 : 0)) / 2, u.fy);
   }
@@ -3009,6 +3011,7 @@ export class Town {
       H.steps = (this.out.boxes.length - H.col[0]) / 7;
       if (H.walk !== undefined) {
         roomColliders(this, H);
+        this.rims(H);
         continue;
       }
       if (H.qala || (H.k === 'mud' && H.h > 5)) this.extra(H);
@@ -3023,6 +3026,7 @@ export class Town {
         const S = this.rectOfPoly(q.p);
         this.box(S.x, q.y + q.h / 2, S.z, S.hw, q.h / 2, S.hd, Math.atan2(-S.az, S.ax));
       }
+      this.rims(H);
       const R = this.rectOfPoly(H.p);
       const y0 = H.lo - 0.3,
         y1 = H.y + H.h;
@@ -3042,6 +3046,19 @@ export class Town {
     }
     this.who = null;
     this.colEnd = [this.out.boxes.length, this.out.hulls.length];
+  }
+  /** The low wall around a flat roof that he can climb to. */
+  private rims(H: House) {
+    if (H.h > 5 || H.dome || H.k === 'construction') return;
+    const [h, z0, z1] = rim(H),
+      n = H.p.length;
+    for (let i = 0; h && i < n; i += 2) {
+      const [x, z] = [H.p[i], H.p[i + 1]],
+        dx = H.p[(i + 2) % n] - x,
+        dz = H.p[(i + 3) % n] - z,
+        l = Math.hypot(dx, dz);
+      if (l > 0.3) this.fbox({ x, z, ax: dx / l, az: dz / l }, 0, H.y + H.h - 0.1, z0, l, H.y + H.h + h, z1);
+    }
   }
   private colEnd: [number, number] = [0, 0];
   /** Towers and gallery posts. */
