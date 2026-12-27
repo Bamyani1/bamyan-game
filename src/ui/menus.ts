@@ -71,7 +71,7 @@ const KEYS: [string, [string[], string][]][] = [
       [['J'], 'Journal: things to do'],
       [['G'], 'Guide book of real places'],
       [['T'], 'Taxi work, in a car'],
-      [['H'], 'On foot: Gorgak waits here or comes back'],
+      [['N'], 'On foot: Gorgak and Sohrab wait here or come back'],
     ],
   ],
   [
@@ -163,7 +163,7 @@ const PADS: typeof KEYS = [
       [['View'], 'Map'],
       [['Menu'], 'Pause'],
       [['D-pad up'], 'Journal, bag and guide book'],
-      [['RB'], 'On foot: Gorgak waits here or comes back'],
+      [['LB', 'RB'], 'On foot, together: Gorgak and Sohrab wait here or come back'],
     ],
   ],
   [
