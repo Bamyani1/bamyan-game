@@ -1225,7 +1225,10 @@ export function create(g: Game): System {
         R = field.reach.value;
       dirty = false;
       const W = w();
-      const first = last.x > 1e8;
+      const first = last.x > 1e8,
+        cut = !first && p.distanceTo(last) > 10,
+        t0 = performance.now();
+      if (cut) now = null;
       last.copy(p);
       field.clear();
       todo = [];
@@ -1240,6 +1243,8 @@ export function create(g: Game): System {
             todo.push([i, k]);
             work(true);
           }
+          /* the view was cut: what is near stands there in the very first picture, and the short halt falls into the cut */
+          if (cut && d < 30 && !cache.has(`${i},${k}`) && performance.now() - t0 < 60) for (const _ of sow(i, k));
           const c = cache.get(`${i},${k}`);
           if (c) field.near(c, d);
           if (!c || stale.has(`${i},${k}`)) todo.push([i, k]);

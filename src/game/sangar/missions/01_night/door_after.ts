@@ -195,8 +195,8 @@ async function hesitates(m: Run, c: Cast, leaf: V3) {
         say(line('9.3'), {
           do: () => {
             m.data.answered = true;
-            /* what he can't say stands in his face */ cut(m, 0.5, () => face(m, P, { d: 1.1 }));
-            during(m, 0.5, () => mood(P, 'ashamed', 1, 6));
+            /* what he can't say stands in his face */ cut(m, 0.59, () => face(m, P, { d: 1.1 }));
+            during(m, 0.59, () => mood(P, 'ashamed', 1, 6));
           },
         }),
         /* he can't say it through a door */ { quiet: 1.8, do: () => mood(P, 'ashamed', 1) },

@@ -172,9 +172,9 @@ async function taken(m: Run, k: Kaka, view: View) {
         cam: () => him(),
         do: () => {
           P.guide = { ...k.meet(), hand: null, side: 0 };
-          during(m, 0.37, () => (k.things.shows = true));
-          cut(m, 0.39, () => box(m, k));
-          cut(m, 0.74, him);
+          during(m, 0.29, () => (k.things.shows = true));
+          cut(m, 0.31, () => box(m, k));
+          cut(m, 0.78, him);
         },
       }),
       /* he has counted the empty places */ say(line('5.10'), { cam: () => face(m, P, { crowd: [h], d: 1.1 }) }),

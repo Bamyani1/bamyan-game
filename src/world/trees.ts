@@ -795,13 +795,14 @@ export async function createTrees(g: Game) {
     shared.uCast.value.set(now.cast * 0.75, now.cast);
   };
   glide(true);
+  /** Metres from one picture to the next that nobody walks or drives: the view was cut. */ const CUT = 10;
   /** Meshes only for trees in view (with room for 3 m of walking and 6 degrees of turning); shadows for all trees around. */
   const place = () => {
     const cam = g.camera,
       p = cam.position;
     cam.getWorldDirection(dir);
     if (p.distanceTo(last) < 3 && dir.dot(lastDir) > 0.9945 && cam.fov === lastFov) return;
-    const jump = p.distanceTo(last) > 30;
+    const jump = p.distanceTo(last) > CUT;
     last.copy(p);
     lastDir.copy(dir);
     lastFov = cam.fov;
@@ -1158,7 +1159,7 @@ export async function createTrees(g: Game) {
       shared.uEye.value.copy(g.camera.position);
       leaves(Math.min(0.1, g.engine.uniforms.gTime.value - t0));
       t0 = g.engine.uniforms.gTime.value;
-      if (first) {
+      /* after a cut everything has to stand there in the very first picture */ if (first || g.camera.position.distanceTo(last) > CUT) {
         place();
         placeFar();
         first = false;
