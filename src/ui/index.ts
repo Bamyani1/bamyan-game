@@ -165,6 +165,8 @@ export class Hud implements UiApi {
   private timeLeft: number | null = null;
   private hudOn = true;
   private hurt = 0;
+  private blow = new THREE.Vector3();
+  private hitFrom: THREE.Vector3 | null = null;
   private ban0 = 0;
   private banT = 0;
   /** A mission title is up: speech waits for it. */ private shown = false;
@@ -238,8 +240,9 @@ export class Hud implements UiApi {
       this.cc.s = 0;
       this.menus.dirty = true;
     };
-    g.on('player:damage', ({ n }) => {
+    g.on('player:damage', ({ n, from }) => {
       this.hurt = Math.min(1, this.hurt + 0.25 + n / 60);
+      this.hitFrom = from ? this.blow.copy(from) : null;
     });
     g.on('player:dead', () => {
       this.hurt = 1;
@@ -805,6 +808,12 @@ export class Hud implements UiApi {
       low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 1.5 * scene : 0;
     const hu = g.engine.grade.uniforms.get('hurt');
     if (hu) hu.value = Math.min(1, this.hurt + low * (calm() ? 1 : 0.8 + 0.2 * Math.sin(g.time * 5)));
+    const sd = g.engine.grade.uniforms.get('side')?.value as THREE.Vector3 | undefined;
+    if (sd) {
+      const b = this.hurt > 0.01 && this.hitFrom,
+        a = b ? p0.camera.yaw - Math.atan2(b.x - p.position.x, b.z - p.position.z) : 0;
+      sd.set(Math.sin(a), Math.cos(a), b ? this.hurt / (this.hurt + low) : 0);
+    }
     this.speech(dt);
     this.title(dt);
     if (g.started) this.rest(dt);

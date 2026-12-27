@@ -549,7 +549,7 @@ export class Hero implements PlayerApi {
     if (this.state === 'dead' || n <= 0 || this.g.q.has('god')) return;
     this.health = Math.max(0, this.health - n);
     this.hurtT = 0;
-    this.g.emit('player:damage', { n });
+    this.g.emit('player:damage', { n, from });
     this.camera.shake(Math.min(0.9, 0.25 + n * 0.02), 0.3);
     if (this.health <= 0) {
       this.die(from);

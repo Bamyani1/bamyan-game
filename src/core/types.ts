@@ -419,7 +419,7 @@ export interface Events {
   /** his blow is on its way */ 'npc:swing': { pos: V3 };
   'npc:talk': { npc: Npc };
   /** the player lent somebody a hand */ 'folk:helped': { who: string };
-  'player:damage': { n: number };
+  'player:damage': { n: number; from?: THREE.Vector3 };
   'player:dead': Record<string, never>;
   'player:punch': { pos: V3; hit: boolean };
   /** the fist starts */ 'player:swing': { pos: V3 };
