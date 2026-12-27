@@ -23,18 +23,19 @@ const WAYS: Way[] = [
   {
     id: 'run_cliff',
     title: 'The cliff ride',
-    note: 'On horseback under the cliff, past the great niche and back over the slope, against the clock.',
+    note: 'On horseback under the cliff, past the great niche and back round the old cemetery, against the clock.',
     look: 'horse',
     host: ['man_b', 'The horse keeper'],
     every: 160,
     start: 58,
     // prettier-ignore
     pts: [
-      [-656, -600], [-656, -584], [-664, -566], [-672, -560], [-700, -560], [-709, -568], [-716, -585], [-732, -597], [-760, -603], [-808, -599], [-876, -604],
+      [-640, -586], [-656, -584], [-664, -568], [-672, -560], [-700, -560], [-740, -568], [-775, -574], [-795, -582], [-805, -597], [-876, -604],
       [-900, -596], [-924, -580], [-956, -575], [-996, -560], [-1028, -560], [-1039, -565], [-1050, -580], [-1057, -600], [-1059, -616], [-1054, -627], [-1048, -631], [-896, -674],
       [-872, -684], [-853, -700], [-838, -724], [-819, -747], [-802, -758], [-776, -774], [-756, -791], [-712, -810], [-668, -825], [-644, -822], [-608, -812],
-      [-552, -812], [-534, -811], [-525, -805], [-528, -798], [-547, -780], [-556, -766], [-557.5, -759], [-560, -752], [-563, -738], [-584, -719], [-608, -711], [-643, -676],
-      [-649, -644], [-656, -624], [-656, -584], [-664, -566], [-672, -560], [-700, -560], [-709, -568],
+      [-552, -812], [-534, -811], [-525, -805], [-528, -798], [-547, -780], [-556, -766], [-557.5, -759], [-560, -752], [-563, -738], [-580, -715], [-589, -690],
+      [-593, -650], [-594, -628], [-598, -612], [-606, -602], [-608, -592], [-616, -586], [-640, -586], [-656, -584], [-664, -568], [-672, -560],
+      [-700, -560], [-740, -568],
     ],
   },
   {
@@ -57,7 +58,7 @@ const WAYS: Way[] = [
   {
     id: 'run_ghol',
     title: 'Round Gholghola',
-    note: 'A buggy, the tracks round the hill of Gholghola and the clock. Yours if you bring one, or a lent one.',
+    note: 'A buggy, the tracks and fields round the hill of Gholghola, and the clock. Yours if you bring one, or a lent one.',
     look: 'buggy',
     host: ['man_c', 'The buggy man'],
     every: 210,
@@ -96,7 +97,7 @@ class TimeRun extends Trial {
   find() {
     const a = this.arches,
       p = this.line0.at(this.way.start, a.half + 4);
-    return this.L.ground(this.way.id, p.x, p.z, 0, 24) ?? { ...p, y: this.g.world.heightAt(p.x, p.z) };
+    return this.L.ground(this.way.id, p.x, p.z, 0, 45) ?? { ...p, y: this.g.world.heightAt(p.x, p.z) };
   }
   can() {
     return super.can() && (this.way.look !== 'horse' || !!this.horses().length);

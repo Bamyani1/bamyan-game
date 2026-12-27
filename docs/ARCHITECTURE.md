@@ -218,7 +218,7 @@ A story of its own beside the first one, with its own entry in the title menu an
 `src/game/race`: rounds through gates in free play, and the pieces the story's race (`chapter2/race.ts`) shares with them.
 - `course.ts`: `lay(run, points, gates)` puts the gates up on a black screen and takes them away with the run; `Lap` says how far he is and which gate he missed. `field.ts`: the five riders, their start, pace and the people who watch.
 - `trial.ts`: `Trial`, the act all rounds are made of: curtain, start, clock, gates with the difference to his best time, T to start again, X beside the mount to give up, finish. `Act.races` is true for them: friends and Gorgak wait, hurts do not end them.
-- `valley.ts`: the valley race for prize money; each win makes the others a little faster. `timed.ts`: rounds against his own best time; a new one is one entry in `WAYS`. The line must keep 1 m from walls: houses on the map have yard walls that the map does not show.
+- `valley.ts`: the valley race for prize money; each win makes the others a little faster. `timed.ts`: rounds against his own best time; a new one is one entry in `WAYS`. The line must keep 1 m from walls: houses on the map have yard walls that the map does not show. No round crosses the cemetery below the cliff.
 - Best times are in the save as `times`, by the id of the act: seconds, the time at each gate, races won.
 
 ## Rooms one can walk into
