@@ -48,6 +48,8 @@ export const walled = (g: Game, x: number, z: number) =>
         [0, -0.7],
       ].some(([a, c]) => inside(b.p, x + a, z + c)),
   );
+/** From the middle of the way to the post of a gate there; `wide`: at least so far. */
+export const halfAt = (g: Game, p: { x: number; z: number }, wide = 0) => Math.max(wide, (g.world.nearestRoad(p.x, p.z, 10, 0)?.road.w ?? 7) / 2 + 0.7);
 /** Sets the gates up, at `at` metres along the round; each moves a little to where there is room. Only on a black screen: the cars of the street go. */
 export function lay(
   m: Run,
@@ -60,10 +62,7 @@ export function lay(
   for (const v of [...g.vehicles.list]) if (!v.story && v.driver === 'ai') v.remove();
   const line = new Line(pts),
     gates: Course['gates'] = [];
-  const half = (s: number) => {
-    const p = line.at(s);
-    return Math.max(o.wide ?? 0, (W.nearestRoad(p.x, p.z, 10, 0)?.road.w ?? 7) / 2 + 0.7);
-  };
+  const half = (s: number) => halfAt(g, line.at(s), o.wide);
   const stand = (s: number, tall?: number) => {
     for (let k = 0; k < 24; k++) {
       const q = s + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 3,

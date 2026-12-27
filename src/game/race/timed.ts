@@ -1,0 +1,146 @@
+import type { Pair } from '../../core/read';
+import type { NpcModel } from '../../core/types';
+import { riding } from '../../horses';
+import { BASE } from '../../vehicles/specs';
+import type { Best } from '../free';
+import type { Life } from '../life';
+import type { Info } from '../life/act';
+import { Line } from '../chapter2/line';
+import type { Run } from '../run';
+import { halfAt, lay, type Course, type Lap } from './course';
+import { Trial, clock, type Mount } from './trial';
+interface Way {
+  id: string;
+  title: string;
+  note: string;
+  look: 'horse' | 'buggy';
+  host: [NpcModel, string];
+  /** metres from one gate to the next */ every: number;
+  /** metres from the first point to the start */ start: number;
+  /** the round; it runs on a little past the start, where it ends */ pts: [number, number][];
+}
+const WAYS: Way[] = [
+  {
+    id: 'run_cliff',
+    title: 'The cliff ride',
+    note: 'On horseback under the cliff, past the great niche and back over the slope, against the clock.',
+    look: 'horse',
+    host: ['man_b', 'The horse keeper'],
+    every: 160,
+    start: 58,
+    // prettier-ignore
+    pts: [
+      [-656, -600], [-656, -584], [-664, -566], [-672, -560], [-700, -560], [-709, -568], [-716, -585], [-732, -597], [-760, -603], [-808, -589], [-876, -587],
+      [-924, -577], [-956, -575], [-996, -560], [-1028, -560], [-1039, -565], [-1050, -580], [-1057, -600], [-1059, -616], [-1054, -627], [-1048, -631], [-896, -674],
+      [-872, -684], [-853, -700], [-838, -724], [-819, -747], [-802, -758], [-776, -774], [-756, -791], [-712, -810], [-668, -825], [-644, -822], [-608, -812],
+      [-552, -812], [-534, -811], [-525, -805], [-528, -798], [-547, -780], [-551, -772], [-553, -752], [-560, -740], [-584, -719], [-608, -711], [-643, -676],
+      [-649, -644], [-656, -624], [-656, -584], [-664, -566], [-672, -560], [-700, -560], [-709, -568],
+    ],
+  },
+  {
+    id: 'run_fields',
+    title: 'The field ride',
+    note: 'On horseback from the bazaar over the terraces in the east and back, against the clock.',
+    look: 'horse',
+    host: ['man_b', 'The horse keeper'],
+    every: 190,
+    start: 72,
+    // prettier-ignore
+    pts: [
+      [96, -52], [99, -68], [111, -84], [287, -83], [326, -63], [337, -33], [347, -24], [359, -20], [519, -20], [543, -25], [559, -32], [575, -32], [599, -27],
+      [631, -10], [647, -7], [667, 3], [755, 5], [775, 14], [807, 23], [823, 33], [851, 55], [875, 65], [923, 112], [944, 123], [944, 128], [931, 144], [883, 188],
+      [860, 219], [851, 224], [839, 223], [827, 217], [799, 194], [755, 166], [743, 156], [708, 120], [691, 80], [683, 71], [599, 66], [583, 72], [563, 94],
+      [555, 94], [539, 84], [487, 32], [475, 24], [427, 32], [351, 36], [267, 15], [247, 5], [227, 1], [187, 0], [159, 4], [119, 3], [112, -4], [96, -52],
+      [99, -68], [111, -84], [200, -84],
+    ],
+  },
+  {
+    id: 'run_ghol',
+    title: 'Round Gholghola',
+    note: 'A buggy, the tracks round the hill of Gholghola and the clock. Yours if you bring one, or a lent one.',
+    look: 'buggy',
+    host: ['man_c', 'The buggy man'],
+    every: 210,
+    start: 46,
+    // prettier-ignore
+    pts: [
+      [750, 835], [743, 823], [725, 771], [716, 755], [687, 727], [675, 707], [666, 643], [651, 607], [639, 559], [618, 515], [611, 471], [595, 407], [586, 367],
+      [583, 343], [565, 311], [554, 275], [542, 251], [543, 243], [547, 235], [553, 230], [561, 227], [585, 228], [604, 233], [617, 236], [637, 232], [661, 225],
+      [697, 248], [717, 248], [741, 254], [761, 251], [793, 251], [849, 243], [929, 243], [941, 248], [966, 270], [1025, 271], [1037, 276], [1137, 371],
+      [1146, 383], [1149, 391], [1149, 487], [1153, 515], [1152, 547], [1143, 563], [1124, 587], [1114, 639], [1087, 675], [1071, 719], [1045, 751], [1017, 770],
+      [969, 771], [941, 767], [925, 772], [821, 875], [809, 882], [801, 881], [785, 869], [750, 835], [743, 823], [725, 771], [716, 755],
+    ],
+  },
+];
+/** A round against his own best time, on a horse or in a buggy. */
+class TimeRun extends Trial {
+  info: Info;
+  protected host: [NpcModel, string];
+  private line0: Line;
+  constructor(
+    L: Life,
+    private way: Way,
+  ) {
+    super(L);
+    this.info = { id: way.id, title: way.title, icon: 'flag', note: [way.note], hours: [6, 19] };
+    this.host = way.host;
+    this.line0 = new Line(way.pts);
+  }
+  protected get aim(): Pair {
+    return [this.record ? `Beat your best: ${this.record}` : 'Set your first time'];
+  }
+  protected get arches() {
+    const p = this.line0.at(this.way.start);
+    return { ...p, half: halfAt(this.g, p) };
+  }
+  find() {
+    const a = this.arches,
+      p = this.line0.at(this.way.start, a.half + 4);
+    return this.L.ground(this.way.id, p.x, p.z, 0, 24) ?? { ...p, y: this.g.world.heightAt(p.x, p.z) };
+  }
+  can() {
+    return super.can() && (this.way.look !== 'horse' || !!this.horses().length);
+  }
+  label(): Pair {
+    return [this.way.look === 'horse' ? 'Ride against the clock' : 'Drive against the clock'];
+  }
+  private horses() {
+    return (riding()?.list ?? []).filter((h) => !h.taken && !h.story);
+  }
+  protected lay(run: Run) {
+    const len = this.line0.len - this.way.start,
+      at: number[] = [];
+    for (let s = this.way.start + this.way.every; s < len - this.way.every * 0.6; s += this.way.every) at.push(s);
+    return lay(run, this.way.pts, at, { start: this.way.start });
+  }
+  protected async saddle(run: Run, c: Course): Promise<Mount> {
+    const g = this.g,
+      at = c.line.at(c.start - 7);
+    if (this.way.look === 'buggy')
+      return this.take('buggy', at, () => run.car('lent', BASE.buggy, { ...at, y: g.world.floorAt(at.x, at.z) }, { keep: true, look: 'buggy' }));
+    const R = riding()!;
+    if (g.player.vehicle) g.vehicles.exit();
+    if (R.cur) R.leave(true);
+    const far = (h: { p: { x: number; z: number } }) => Math.hypot(h.p.x - at.x, h.p.z - at.z),
+      horse = this.horses().sort((a, b) => far(a) - far(b))[0];
+    horse.put(at.x, at.z, at.yaw);
+    horse.wind = 1;
+    await R.board(horse, true);
+    return { look: 'horse', horse };
+  }
+  protected line(lap: Lap, n: number): Pair {
+    return [`${clock(this.t)} · gate ${Math.min(lap.next + 1, n)} of ${n}`];
+  }
+  protected home() {
+    this.g.ui.count(clock(this.t), 2.2);
+    this.g.audio.play('whistle', { vol: 0.7 });
+  }
+  protected told(before: Best | undefined) {
+    const d = before ? this.t - before.best : 0;
+    this.g.ui.toast(
+      [`${this.info.title}: ${clock(this.t)}`],
+      [!before ? 'Your first time. Now beat it.' : d < 0 ? `Your best time, by ${(-d).toFixed(1)} seconds.` : `Your best is still ${clock(before.best)}.`],
+    );
+  }
+}
+export const timed = (L: Life) => WAYS.map((w) => new TimeRun(L, w));
