@@ -18,7 +18,7 @@ import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
 import { cries, says, saying, talk } from './act';
 import { line } from './script';
-import { both, cut, face } from './shots';
+import { both, cut, during, face } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
 import { at, begin, goal, head, near, night, on, say, show, soon } from './night';
 
@@ -128,8 +128,8 @@ async function asked(m: Run, k: Kaka) {
           h.look = p;
         },
       }),
-      say(line('5.6'), { cam: him, do: () => cut(m, 4.6, () => both(m, h, P, { d: 2.1 })) }),
-      say(line('5.7'), { cam: his, do: () => cut(m, 5.2, him) }),
+      say(line('5.6'), { cam: him, do: () => cut(m, 0.7, () => both(m, h, P, { d: 2.1 })) }),
+      say(line('5.7'), { cam: his, do: () => cut(m, 0.66, him) }),
       say(line('5.8'), { cam: him }),
     ],
     { stand: 0 },
@@ -171,9 +171,9 @@ async function taken(m: Run, k: Kaka, view: View) {
         cam: () => him(),
         do: () => {
           P.guide = { ...k.meet(), hand: null, side: 0 };
-          soon(m, 2.6, () => (k.things.shows = true));
-          cut(m, 3.2, () => box(m, k));
-          cut(m, 6.6, him);
+          during(m, 0.37, () => (k.things.shows = true));
+          cut(m, 0.39, () => box(m, k));
+          cut(m, 0.74, him);
         },
       }),
       /* he has counted the empty places */ say(line('5.10'), { cam: () => face(m, P, { crowd: [h], d: 1.1 }) }),

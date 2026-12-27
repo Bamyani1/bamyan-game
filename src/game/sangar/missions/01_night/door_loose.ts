@@ -102,7 +102,7 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
     },
     say(line('8.8'), {
       cam: () => face(m, en, { d: 1.15, crowd, h: -0.1, look: 0 }),
-      do: () => cut(m, 4.2, () => face(m, P, { d: 0.95, crowd: [en, a, b, c.qa!, c.third!.n] })),
+      do: () => cut(m, 0.63, () => face(m, P, { d: 0.95, crowd: [en, a, b, c.qa!, c.third!.n] })),
     }),
   ];
 }

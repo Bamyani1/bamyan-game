@@ -4,19 +4,19 @@ import type { Rig } from '../../../../actors/rig';
 import { mood } from '../../../../actors/moods';
 import type { CameraShot, V3 } from '../../../../core/types';
 import type { Run } from '../../../run';
-import { flat, V } from '../../noise';
+import { V } from '../../noise';
 import { muzzle } from '../../hold';
-import { near, night, on, say, soon, type Guard } from './night';
+import { night, on, say, soon, type Guard } from './night';
 import { spray } from './open_signs';
 import { SHORE } from './place';
 import { line } from './script';
-import { cut, face, knees, shine } from './shots';
+import { cut, during, face, knees, shine } from './shots';
 /** Gorgak in the light and the rifles on him, the shot, the silence, and that he comes back: scene 4 of the script. */
 /** Where he barks at them, near enough to be seen from the bridge; where he runs along the bank; where he waits out of sight. */
 const STAGE = { x: -275, z: -99 },
   RUN = [
-    { x: -257, z: -133.5 },
-    { x: -239, z: -127.5 },
+    { x: -248, z: -130 },
+    { x: -233.5, z: -125.3 },
   ],
   FAR = { x: -312, z: -128 };
 /** The two on the bridge, both with a free view of him. */
@@ -75,7 +75,9 @@ export async function shots(m: Run, men: Guard[]) {
     spot = on(m, STAGE),
     lamp = n.lamp!,
     [one, two] = men,
-    lit = (k = 1.1) => shine(m, () => ({ position: D.position, yaw: dir(D.position, lamp.pos) }) as unknown as Hero, k, 0.35, LAMPLIGHT);
+    lit = (k = 1.1) => shine(m, () => ({ position: spot, yaw: dir(spot, lamp.pos) }) as unknown as Hero, k, 0.35, LAMPLIGHT);
+  /** over the shoulder of him who shoots */ const over = () =>
+    past(m, two.n.position, spot, { back: 1.15, side: -0.5, up: 1.72, look: 0.35, fov: 22, dur: 3 });
   let body: ReturnType<typeof feels> | null = null;
   const off = () => {
     n.live = false;
@@ -92,7 +94,7 @@ export async function shots(m: Run, men: Guard[]) {
       [
         {
           /* everything in one picture: he barks in the light, and before him the lamp and the rifles */ secs: 2.2,
-          cam: () => past(m, spot, on(m, AIMS[0], 0.6), { back: 2.6, side: 0.95, up: 0.75, look: 0.5, fov: 36, dur: 2.6, push: 0.3 }),
+          cam: () => past(m, spot, on(m, AIMS[0], 0.6), { back: 4.4, side: 1.25, up: 0.6, look: 0.35, fov: 23, dur: 2.6, push: 0.5 }),
           do: () => {
             n.live = true;
             men.forEach((q, i) => {
@@ -115,9 +117,9 @@ export async function shots(m: Run, men: Guard[]) {
           cam: () => face(m, two.n, { d: 1.5, h: 0.05, az: [0.5, -0.5, 0.8, -0.8], crowd: [one.n] }),
           do: () => {
             shine(m, () => two.n, 0.4);
-            cut(m, 0.95, () => {
+            cut(m, 0.5, () => {
               lit(1.4);
-              return past(m, two.n.position, spot, { back: 1.15, side: -0.5, up: 1.72, look: 0.35, fov: 22, dur: 3 });
+              return over();
             });
           },
         }),
@@ -141,22 +143,30 @@ export async function shots(m: Run, men: Guard[]) {
           },
         }),
         {
-          /* what he sees: their light on the bank, and nobody in it */ secs: 2.4,
-          cam: () => past(m, P.position, spot, { back: 2.3, side: 0.5, up: 1.7, look: 0.8, fov: 19, dur: 2.8 }),
+          /* their light lies on the bank, and nobody stands in it any more */ secs: 2.2,
+          cam: over,
           do: () => {
+            lit(1.4);
             body?.to('sink');
+          },
+        },
+        {
+          secs: 1.8,
+          cam: () => face(m, P, { d: 1.15, h: 0.02, fov: 34, dur: 2.4 }),
+          do: () => {
+            shine(m, () => P);
             mood(P, 'afraid', 1, 5);
           },
         },
-        { secs: 1.7, cam: () => face(m, P, { d: 1.15, h: 0.02, fov: 34, dur: 5 }) },
         {
-          /* the same face, and now it hears him */ quiet: 2.3,
+          /* now he hears him: all of it falls off him */ secs: 2.6,
+          cam: () => face(m, P, { d: 1.6, h: 0, look: -0.14, fov: 38, dur: 3 }),
           do: () => {
             const from = on(m, RUN[0], 1);
             g.audio.play('wolf_bark', { pos: from, vol: 1.6 });
             soon(m, 0.6, () => g.audio.play('wolf_bark', { pos: from, vol: 1.6 }));
-            soon(m, 0.35, () => {
-              mood(P, 'finally', 1, 4);
+            soon(m, 0.3, () => {
+              mood(P, 'finally', 1.35, 5);
               body?.to('heart');
             });
           },
@@ -178,7 +188,7 @@ export async function shots(m: Run, men: Guard[]) {
           do: () => {
             D.place(RUN[0].x, RUN[0].z, dir(RUN[0], RUN[1]));
             void D.goTo(RUN[1].x, RUN[1].z, { run: true }).catch(() => {});
-            shine(m, () => ({ position: D.position, yaw: dir(RUN[0], RUN[1]) }) as unknown as Hero, 0.8);
+            shine(m, () => ({ position: D.position, yaw: dir(RUN[0], RUN[1]) }) as unknown as Hero, 1.1);
           },
         },
       ],
@@ -211,9 +221,7 @@ export async function home(m: Run) {
   const n = night(m),
     D = n.dog,
     H = m.g.player as unknown as Hero,
-    P = H.position,
-    [who, text] = line('4.9'),
-    /* where he says: stop it */ enough = ((await m.g.audio.voices?.long(who, text)) || 11) * 0.62;
+    P = H.position;
   const shakes = () => {
     if (m.over) return;
     D.act('shake');
@@ -225,7 +233,7 @@ export async function home(m: Run) {
   await m.scene([
     {
       secs: 1.5,
-      cam: () => past(m, P, D.position, { back: 1.9, side: 0.75, up: 1.25, look: 0.5, fov: 40, dur: 1.8 }),
+      cam: () => low(m, { position: V(P.x + Math.sin(H.yaw) * 1.1, P.y, P.z + Math.cos(H.yaw) * 1.1) }, 1.8, 0.8),
       do: () => {
         n.live = true;
         D.place(SHORE.x - 7, SHORE.z - 6);
@@ -244,11 +252,14 @@ export async function home(m: Run) {
         n.live = false;
         /* close, so that his hands reach him */ D.place(P.x + Math.sin(H.yaw) * 0.95, P.z + Math.cos(H.yaw) * 0.95, H.yaw + Math.PI);
         D.look(P.clone().setY(P.y + 1), 12);
-        soon(m, enough, () => {
+        /* that he is all right: it stands in his face */ cut(m, 0.19, () =>
+          face(m, H, { d: 1.15, h: -0.08, look: -0.05, az: [0.6, -0.6, 0.85, -0.85, 0.35, -0.35] }),
+        );
+        /* stop it: he jumps up, and the two of them from farther off */ during(m, 0.55, () => {
           up();
           shakes();
         });
-        /* he jumps up: now the two of them from farther off */ cut(m, enough, () => low(m, D, 7, 1));
+        cut(m, 0.55, () => low(m, D, 7, 1));
       },
     }),
   ]);

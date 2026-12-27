@@ -327,7 +327,13 @@ async function struck(m: Run, c: Cast) {
       say(line('8.3'), { do: () => soon(m, 0.7, () => (third.want = 0)) }),
       say(line('8.4'), { cam: his, do: () => (qa.name = B) }),
       say(line('8.5'), { cam: roof }),
-      say(line('8.6'), { cam: his, do: () => cut(m, 3, () => face(m, en, { d: 1.7, crowd: [a, b, qa, t], fov: 38 })) }),
+      say(line('8.6'), {
+        cam: his,
+        do: () => {
+          /* he looks at Farhad when he names him, and then it is Jawad's turn */ cut(m, 0.21, () => face(m, en, { d: 1.7, crowd: [a, b, qa, t], fov: 38 }));
+          cut(m, 0.47, his);
+        },
+      }),
       say(line('8.7'), { cam: roof }),
       { secs: 1.6, cam: his },
       ...loose(m, c, low),

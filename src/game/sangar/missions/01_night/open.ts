@@ -331,7 +331,7 @@ async function guards(m: Run, [a, b]: { n: Person; busy: boolean }[]) {
             e.look = to.clone();
           }
           shine(m, () => a.n, 0.4);
-          cut(m, 3.4, first);
+          cut(m, 0.5, first);
         },
       }),
       say(line('4.2'), { cam: second, do: () => shine(m, () => b.n, 0.4) }),
