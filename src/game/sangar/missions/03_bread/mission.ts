@@ -1,3 +1,4 @@
+import { fireSamples } from '../../../../world/fire';
 import type { Run } from '../../../run';
 import { wolfKit } from '../../../team/wolf';
 import { glowSample } from '../../glow';
@@ -44,7 +45,7 @@ const BREAD: TaleMission = {
   ],
   warm: async () => {
     const g = (window as unknown as { __game: Run['g'] }).__game;
-    return [glowSample(), ...trailSamples(), ...breadSamples(), ...(await wolfKit(g))];
+    return [glowSample(), ...trailSamples(), ...breadSamples(), ...(await fireSamples(g)), ...(await wolfKit(g))];
   },
   steps: [west, sheep, search, bread, around, truck].map(saves),
 };

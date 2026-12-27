@@ -22,3 +22,21 @@ export const START: P2 = { x: -2676, z: -166, yaw: -1.26 },
   DOWN = way([-2768, -54], [-2712.5, -46.5], [-2708.5, -43], [-2690, -40]),
   /** on the field path, hidden from the pass by the trees */ TRUCK: P2 = { x: -2672, z: -12, yaw: Math.PI / 2 },
   ROAD = way([-2672, -12], [-2655, -21], [-2636, -28], [-2523, -757]);
+/** Two kinds of rock, 1 broad and 2 higher; where, turned how, and how big. From the crest down through the dip, along the foot of the ridge and up to the pass, and a second way behind the ridge. */
+export const BOULDERS: [kind: 1 | 2, x: number, z: number, yaw: number, size: number][] = [
+  [1, -2793.5, -117.5, 0.9, 0.95],
+  [2, -2788, -108.5, 2.1, 0.8],
+  [1, -2781.5, -101.5, 0.2, 0.95],
+  [2, -2773.5, -94, 1.2, 0.85],
+  [1, -2775, -84, 1.7, 1],
+  [2, -2780.5, -75.5, 0.4, 0.85],
+  [1, -2773.5, -67, 1.1, 0.95],
+  [2, -2806.5, -107, 0.6, 0.85],
+  [1, -2812, -94, 1.5, 0.95],
+  [2, -2812.5, -78, 2.6, 0.9],
+  [1, -2815.5, -61, 0.5, 1],
+  [2, -2799, -43, 1, 0.85],
+  [1, -2784.5, -47, 2, 0.95],
+];
+/** Where Gorgak howls: both ends and the back of the small ridge, and the rocks above the hollow. */
+export const HOWLS = way([-2783, -97], [-2794, -72], [-2804, -48], [-2806, -128]);

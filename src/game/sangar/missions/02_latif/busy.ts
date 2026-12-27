@@ -11,7 +11,8 @@ type V3 = THREE.Vector3;
 type Spot = () => V3;
 interface Grip {
   at: Spot;
-  f?: V3;
+  /** where the fingers point and the palm looks, beside his body; left out: the hand hangs as it likes */ f?: V3;
+  n?: V3;
   grip: number;
 }
 /** He looks past his own shoulder at somebody he stands before: the view turns a little to the side that is free, unless he moves the mouse. `down`: and so far down, to what his hands do. */
@@ -147,7 +148,7 @@ export class Busy {
     this.carry(r, dt);
     /* nobody else bends his knees or straightens them */ if (this.low > 0 || this.bent) r.crouch = this.low;
     this.bent = this.low > 0;
-    this.at.forEach((q, i) => q && this.hands.world(i, q.at(), { f: q.f, grip: q.grip, quick: 14 }));
+    this.at.forEach((q, i) => q && this.hands.world(i, q.at(), { f: q.f, n: q.n, grip: q.grip, quick: 14 }));
     this.hands.apply(r, dt);
     if (this.drinks) r.palms[1].elbow = HANGS;
     this.keeps.forEach((o, i) => {
@@ -204,6 +205,11 @@ export class Busy {
   /** A hand goes there and stays. */
   to(i: 0 | 1, at: Spot | null, grip = 0.5) {
     this.at[i] = at && { at, grip };
+  }
+  /** Something small lies in his hand before him: the wrist is straight, the sleeve stays behind the hand. */
+  before(i: 0 | 1, x: number, y: number, z: number, grip = 0.5) {
+    const s = i ? 1 : -1;
+    this.at[i] = { at: this.body(x, y, z), grip, f: V(0.5 * s, 0.2, 0.85).normalize(), n: V(0.62 * s, 0.6, -0.5).normalize() };
   }
   /** Has it in his hand from now on. Null: it stays where it is. */
   keep(i: 0 | 1, o: THREE.Object3D | null) {

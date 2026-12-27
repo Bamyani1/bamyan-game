@@ -1,0 +1,324 @@
+import { combat } from '../../../../combat';
+import type { Stop } from '../../../../combat/mind';
+import { rank } from '../../../../actors/people';
+import { SOLID } from '../../../../core/physics';
+import type { Run } from '../../../run';
+import type { Gorgak } from '../../../team/wolf';
+import { Man, Squad } from '../../guards';
+import { flat, Noise, V, wrap } from '../../noise';
+import { HOT, KIND } from '../../pieces/aim';
+import { day, kept, type P2 } from './common';
+import { LINES } from './lines';
+import { Nets } from './nets';
+import { Pal, type Order } from './pal';
+import { HOWLS } from './place';
+import { say, type Id } from './say';
+/** Where each of the six walks on the bare top. The last two of the first list are in the ravine when the false trail has worked. */
+const ROUNDS: [no: number, round: Stop[]][] = [
+    [
+      0,
+      [
+        { x: -2785, z: -101, wait: 4, yaw: 0.6 },
+        { x: -2777, z: -89, wait: 6, yaw: 0.9 },
+        { x: -2786, z: -104, wait: 5, yaw: -2.6 },
+      ],
+    ],
+    [
+      1,
+      [
+        { x: -2770.5, z: -79, wait: 9, yaw: 2.9 },
+        { x: -2777, z: -80, wait: 5, yaw: -2.7 },
+      ],
+    ],
+    [
+      2,
+      [
+        { x: -2778, z: -65, wait: 5, yaw: 3 },
+        { x: -2769.5, z: -59, wait: 6, yaw: 2.8 },
+      ],
+    ],
+    [
+      4,
+      [
+        { x: -2811, z: -99, wait: 5, yaw: -0.4 },
+        { x: -2818, z: -84, wait: 5 },
+        { x: -2811, z: -101, wait: 6, yaw: 2.6 },
+      ],
+    ],
+    [
+      3,
+      [
+        { x: -2763, z: -111, wait: 6, yaw: -1.7 },
+        { x: -2770, z: -100, wait: 4 },
+      ],
+    ],
+    [
+      5,
+      [
+        { x: -2806, z: -143, wait: 6, yaw: 2.8 },
+        { x: -2786, z: -147, wait: 5, yaw: 2 },
+        { x: -2797, z: -138, wait: 5, yaw: 0.1 },
+      ],
+    ],
+  ],
+  IN_RAVINE = [3, 5],
+  /** the nets hang on these */ NETS = [1, 4, 2];
+/** What he meets at first, and after two losses. */
+const FIRST = { ...HOT, miss: 0, back: false, sight: 30, hunt: 45, lazy: 26, aim: 0.55 },
+  AGAIN = { ...KIND, back: false, sight: 24, hunt: 30, lazy: 45, aim: 0.35 };
+/** s they run after Gorgak when he comes past, and when they only see him; how many at once */
+const RUN = 8.5,
+  GLIMPSE = 4,
+  MOST = 3,
+  /** m from the man he passes in which others come along */ WITH = 12,
+  /** m a howl carries, less each time: they know it by then */ HOWL = [46, 34, 24],
+  /** m at which they see him run alone */ SEE = 24,
+  /** s until their eyes are used to the light after the fog */ BLINK = 14;
+type Why = 'wait' | 'bait' | 'net' | 'pull' | 'turn' | 'off';
+export class Hunters {
+  readonly S: Squad;
+  readonly noise: Noise;
+  readonly nets: Nets;
+  readonly pal: Pal;
+  readonly easy: boolean;
+  private does = new Map<Man, { why: Why; till: number }>();
+  private words: { k: Id; by: Man | null; till: number }[] = [];
+  private said = new Set<Id>();
+  private howls = 0;
+  private t = 0;
+  private pressT = 0;
+  private spot = V();
+  private still = 0;
+  constructor(
+    private m: Run,
+    private D: Gorgak,
+    /** he hangs in a net, he is free again, he is gone */ private on: (k: 'caught' | 'freed' | 'gone') => void,
+  ) {
+    const g = m.g,
+      keep = kept(m);
+    this.easy = m.tries > 1;
+    const { aim, lazy: _, ...rules } = this.easy ? AGAIN : FIRST,
+      noise = (this.noise = new Noise(g)),
+      S = (this.S = new Squad(m, noise, rules));
+    m.after(() => noise.clear());
+    S.reach = () => 70;
+    for (const [no, round] of ROUNDS) {
+      if (keep.ravine && IN_RAVINE.includes(no)) continue;
+      const { model, look } = rank('soldier', no),
+        k = new Man(S, model as 'looter_a', look, round);
+      k.no = no;
+      S.men.push(k);
+      this.take(k, 'wait', 1e9);
+    }
+    S.onRaise = (_p, by, seen) => {
+      if (!seen) return;
+      this.call('m3-95', by);
+      this.call('m3-96');
+      this.call('m3-97');
+    };
+    this.nets = new Nets(
+      m,
+      D,
+      NETS.slice(keep.cut).flatMap((no) => S.men.filter((k) => k.no === no)),
+      aim,
+      {
+        busy: (k, on) => (on ? this.take(k, this.nets.caught ? 'pull' : 'net', 1e9) : this.let(k)),
+        thrown: () => this.call('m3-103'),
+        caught: () => {
+          this.pal.held = true;
+          this.call('m3-104');
+          if (!this.said.has('m3-106')) this.mine('m3-106');
+          this.on('caught');
+        },
+        pulls: () => this.call('m3-105'),
+        freed: () => {
+          this.pal.held = false;
+          this.mine('m3-107', true);
+          this.on('freed');
+        },
+        gone: () => this.on('gone'),
+      },
+    );
+    this.pal = new Pal(m, D, S, HOWLS, {
+      go: () => this.mine('m3-94'),
+      there: (o) => this.there(o),
+      rests: (beside) => beside && !S.angry && (this.said.has('m3-108') ? this.mine('m3-109') : this.mine('m3-108')),
+    });
+    D.o.foes = () => (this.pal.order || S.angry ? [] : S.alive.map((k) => k.n));
+    m.after(
+      combat(g).onNoise((_at, _loud, by) => {
+        if (by !== combat(g).me) return;
+        if (this.pal.shield && S.angry) this.call('m3-100');
+        this.pal.bang();
+      }),
+      true,
+    );
+    const glow = (l: Parameters<Squad['draw']>[0]) => {
+      S.draw(l);
+      if (g.player.state === 'foot') noise.draw(l);
+      const o = this.pal.free && this.pal.aim;
+      if (o && o.kind !== 'past') l.ring(o.at.x, o.at.z, o.kind === 'howl' ? 1.1 : 0.7, 0.2, [0.5, 0.75, 1], 0.8);
+    };
+    day(m).extra.add(glow);
+    m.after(() => day(m).extra.delete(glow), true);
+    m.each((dt) => this.update(dt));
+  }
+  /** The fog has gone: now they look about. */
+  begin() {
+    let t = 0;
+    this.m.each((dt) => (this.S.gloom = 0.2 + 0.8 * Math.min(1, (t += dt) / BLINK) ** 2));
+    for (const [k, j] of this.does) if (j.why === 'wait') this.let(k);
+  }
+  private take(k: Man, why: Why, till: number) {
+    if (!k.s.resting) k.s.rest(true);
+    this.does.set(k, { why, till });
+  }
+  /** Back to his round or into the fight; `look`: there he saw something last. */
+  private let(k: Man, look?: P2) {
+    if (!this.does.delete(k) || k.down) return;
+    k.n.faceTo(null);
+    void k.n.walkTo(k.pos.x, k.pos.z);
+    k.s.rest(false);
+    if (this.S.angry) k.head?.wake(0.4);
+    else if (look) k.head?.hear(V(look.x, k.pos.y, look.z), 70, null);
+  }
+
+  // ---- what they say ----
+  /** One after the other over their heads, each time by the man with this voice; when he has fallen the nearest one says it. */
+  private call(k: Id, by: Man | null = null, secs = 6) {
+    if (this.said.has(k)) return;
+    this.said.add(k);
+    this.words.push({ k, by: by ?? this.voice(k), till: this.m.g.time + secs });
+  }
+  private voice(k: Id): Man | null {
+    const q = this.S.men[['one', 'two', 'three', 'four'].indexOf(LINES[k][0])];
+    return q && !q.down ? q : this.nearest();
+  }
+  nearest(p: P2 = this.m.g.player.position): Man | null {
+    return this.S.alive.sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0] ?? null;
+  }
+  private mine(k: Id, now = false) {
+    if (!now && this.said.has(k)) return;
+    this.said.add(k);
+    say(this.m, k, { now });
+  }
+  private speak() {
+    const w = this.words[0];
+    if (w && (!w.by || w.by.down || this.m.g.time > w.till || day(this.m).said.shout(w.k, w.by.n))) this.words.shift();
+  }
+
+  // ---- what Gorgak does to them ----
+  private there(o: Order) {
+    const { D, S, m } = this,
+      now = m.g.time;
+    if (o.kind === 'past') {
+      if (o.k.down) return;
+      for (const k of S.alive
+        .filter((q) => flat(q.pos, o.k.pos) < WITH)
+        .sort((a, b) => flat(a.pos, o.k.pos) - flat(b.pos, o.k.pos))
+        .slice(0, MOST))
+        this.after(k, RUN);
+    } else if (o.kind === 'howl') {
+      const r = HOWL[Math.min(this.howls++, 2)] * (this.easy ? 1.25 : 1);
+      for (const k of S.alive) {
+        if (this.does.has(k) || flat(k.pos, D.position) > r) continue;
+        if (k.head?.awake) {
+          /* in the fight he only turns round for a moment */ this.take(k, 'turn', now + 2.6);
+          k.n.faceTo(D.position.clone());
+        } else k.head?.hear(D.position, 80, null);
+      }
+      this.call(this.howls > 1 ? 'm3-102' : 'm3-101', this.nearest(D.position));
+    }
+  }
+  /** He runs after Gorgak for a while. */
+  private after(k: Man, secs: number) {
+    const j = this.does.get(k);
+    if (j && j.why !== 'bait') return;
+    this.take(k, 'bait', this.m.g.time + secs);
+    this.call('m3-98');
+  }
+  private sees(k: Man) {
+    const p = this.D.position,
+      l = flat(k.pos, p);
+    if (l > SEE || (l > 5 && Math.abs(wrap(Math.atan2(p.x - k.pos.x, p.z - k.pos.z) - k.n.yaw)) > 1)) return false;
+    const a = V(k.pos.x, k.pos.y + 1.6, k.pos.z),
+      b = V(p.x, p.y + 0.6, p.z).sub(a),
+      d = b.length();
+    return !this.m.g.physics.raycast(a, b.divideScalar(d), d - 0.4, SOLID);
+  }
+  private busy(why: Why) {
+    let n = 0;
+    for (const j of this.does.values()) if (j.why === why) n++;
+    return n;
+  }
+
+  // ---- each frame ----
+  private update(dt: number) {
+    const { S, D, nets, pal } = this,
+      P = this.m.g.player,
+      now = this.m.g.time;
+    this.noise.update(dt);
+    S.update(dt);
+    pal.update(dt);
+    nets.update(dt);
+    this.speak();
+    if ((this.t -= dt) > 0) return;
+    this.t = 0.25;
+    const shield = pal.shield,
+      alone = !shield && !nets.caught && !D.gone && flat(D.position, P.position) > 6;
+    for (const [k, j] of this.does) {
+      if (k.down) this.does.delete(k);
+      else if (j.why === 'turn' && now > j.till) this.let(k);
+      else if (j.why === 'bait') {
+        if (now > j.till || !alone) this.let(k, D.position);
+        else if (!nets.try(k) && flat(k.pos, D.position) > 1.8) void k.n.walkTo(D.position.x, D.position.z, { run: true, stop: 1.5 });
+      }
+    }
+    for (const k of S.alive) k.s.fire = shield ? 'hold' : 'free';
+    if (alone) for (const k of S.alive) if (!this.does.has(k) && this.busy('bait') < MOST && this.sees(k)) this.after(k, GLIMPSE);
+    if (nets.caught) nets.come(S.alive.sort((a, b) => flat(a.pos, D.position) - flat(b.pos, D.position)));
+    if (shield && S.angry) this.close(now);
+    this.idle(0.25);
+  }
+  /** They must not shoot: whoever has a net comes near enough to throw it, or the nearest one with his bare hands. */
+  private close(now: number) {
+    const { S, nets, D } = this,
+      up = S.alive.filter((k) => k.head?.awake && !this.does.has(k));
+    if (up.length) this.call('m3-99');
+    for (const k of up) if (nets.has(k) && nets.try(k)) return;
+    if (now < this.pressT || nets.caught) return;
+    this.pressT = now + 2;
+    const l = up.sort((a, b) => flat(a.pos, D.position) - flat(b.pos, D.position)),
+      k = l.find((q) => nets.has(q)) ?? l[0];
+    if (k && !l.some((q) => q.head?.role === 'press')) k.head?.take('press');
+  }
+  /** Whoever only sits there is found: they go through the place where he has been for so long. */
+  private idle(dt: number) {
+    const p = this.m.g.player.position;
+    if (flat(p, this.spot) > 7) {
+      this.spot.copy(p);
+      this.still = 0;
+    } else if ((this.still += dt) > (this.easy ? AGAIN : FIRST).lazy && !this.S.angry && !this.busy('wait')) {
+      this.still -= 14;
+      this.S.rouse(p, 90);
+    }
+  }
+  /** Called off: they run back over the hill. */
+  leave() {
+    const m = this.m,
+      P = m.g.player.position;
+    combat(m.g).calm(30);
+    this.words = [];
+    this.S.alive.forEach((k, i) => {
+      this.take(k, 'off', 1e9);
+      k.n.faceTo(null);
+      void m
+        .wait(0.3 * i)
+        .then(() => k.n.walkTo(-2806 + i * 5, -146 - i * 3, { run: true, stop: 2 }))
+        .catch(() => {});
+    });
+    m.each(() => {
+      for (const k of this.S.alive) if (flat(k.pos, P) > 62) k.leave();
+    }, true);
+  }
+}

@@ -10,6 +10,7 @@ import { flat, V } from '../../noise';
 import { purpose } from '../../pieces/aim';
 import type { Trail } from '../../pieces/trail';
 import { Rifle } from '../../rifle';
+import { boulders } from './boulders';
 import { Fog } from './fog';
 import type { Flock } from './flock';
 import type { P2 } from './place';
@@ -75,6 +76,7 @@ class Morning {
     this.keep = { ravine: false, cut: 0, ...structuredClone(m.data.keep ?? {}) };
     this.fog = new Fog(m);
     this.said = lines(m);
+    void boulders(m).catch(() => {});
     next.use(g, true);
     m.after(() => {
       purpose(m, null);
