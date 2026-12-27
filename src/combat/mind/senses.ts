@@ -22,6 +22,7 @@ const eye = V(),
 export const carry = (v: number, low: boolean) => (v < 0.35 ? 0 : low ? (v <= 1.75 ? 2.6 : 3.2) : v <= 1.9 ? 6 : v <= 4.4 ? 12 : 21);
 /** How far this one is heard now. Over the sights the player sets his feet as if he walked. */
 export const steps = (f: Fighter) => {
+  if (f.loud !== undefined) return f.loud;
   const v = Math.hypot(f.velocity.x, f.velocity.z);
   return carry(f.id === 'player' && !f.crouching && link.gun.ads > 0.5 ? Math.min(v, PACE.walk) : v, f.crouching);
 };

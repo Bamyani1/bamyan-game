@@ -47,10 +47,10 @@ export class Flinch {
       return Int16Array.from(B.keys()).filter((i) => (on[i] ||= B[i].parent >= 0 && on[B[i].parent]));
     });
   }
-  hit(blow: Blown) {
+  hit(blow: Blown, much = 1) {
     const g = this.g,
       { zone = 'chest', bone = 'Spine2', power = 1 } = blow,
-      k = Math.min(1.7, 0.55 + 0.45 * power) * (0.8 + Math.random() * 0.45);
+      k = Math.min(1.7, 0.55 + 0.45 * power) * (0.8 + Math.random() * 0.45) * much;
     if (blow.dir) d.copy(blow.dir as THREE.Vector3);
     else d.set(0, 0, 1);
     d.applyQuaternion(q.copy(g.root.quaternion).invert()).normalize();
