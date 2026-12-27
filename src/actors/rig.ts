@@ -1020,6 +1020,7 @@ export class Rig {
     if (T && this.own > 0.01) this.headUp(this.own * smooth((v - 0.8) / 1.6));
     if (this.tall > 1 && this.over.some((x) => LIFTS.has(x.c.name))) this.toes();
     if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
+    /* before the steps get his feet back: a picture later both of them jumped for a moment as he stood up */ if (this.hunker <= 0.001) this.spots = null;
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
@@ -1029,7 +1030,6 @@ export class Rig {
     if (!fours && (this.ikOn > 0.01 || this.squat > 0.002)) this.feet(dt);
     if (this.step > 0.01) this.brace();
     if (this.hunker > 0.001) this.sinks(dt);
-    else this.spots = null;
     if (this.kneel > 0.001) this.genuflect(dt);
     else if (!this.spots) this.under[0] = this.under[1] = 0;
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
@@ -2094,6 +2094,8 @@ export class Rig {
         lost: false,
         px: P.x + (vb.x * c + vb.z * n) * S,
         pz: P.z + (vb.z * c - vb.x * n) * S,
+        x: ((vb.x - mp[t]) * c + (vb.z - mp[t + 2]) * n) * S,
+        z: ((vb.z - mp[t + 2]) * c - (vb.x - mp[t]) * n) * S,
       });
     }
     const dx = (mx - mp[hip]) * w,
