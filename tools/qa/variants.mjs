@@ -33,7 +33,16 @@ try {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 812 }, deviceScaleFactor: 2 }),
     p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('ERROR', e.message));
-  p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 600)));
+  p.on('console', (m) => (m.type() === 'error' || /^shaders in/.test(m.text())) && console.log(m.type() === 'error' ? 'ERROR' : '', m.text().slice(0, 600)));
+  /* which shaders may leave out points: the chip can't rely on them to hide what is behind */
+  await p.addInitScript(() => {
+    const P = WebGL2RenderingContext.prototype,
+      drop = P.deleteShader;
+    P.deleteShader = function (s) {
+      if (s) s.cuts = /discard/.test(this.getExtension('WEBGL_debug_shaders')?.getTranslatedShaderSource(s) ?? '');
+      return drop.call(this, s);
+    };
+  });
   await p.goto(`${url}/?qa&t=${hour}&cam=${PLACES.yard}`);
   await p.waitForFunction('window.__ready', null, { timeout: 300000 });
   for (const [place, cam] of Object.entries(PLACES).filter(([k]) => where.includes(k))) {
@@ -189,6 +198,51 @@ async function measure([name, rounds, only]) {
     e.renderer.resetState();
   };
   for (const k of [2, 4]) T[`slant filter ${k} on every surface`] = [filter(k), filter(16)];
+  {
+    /* the order in which solid things are drawn: the same shaders one after the other, as in core/gate.ts, or others */
+    const R = e.renderer,
+      prog = (m) => R.properties.get(m).currentProgram,
+      id = (a) => prog(a.material)?.id ?? 0,
+      cuts = (a) => +!!(prog(a.material)?.fragmentShader?.cuts || a.material.alphaTest > 0);
+    let was = new Map(),
+      now = new Map(),
+      frame = -1;
+    /** how near the nearest thing with this shader is: from the picture before */
+    const near = (a) => {
+      if (R.info.render.frame !== frame) [was, now, frame] = [now, new Map(), R.info.render.frame];
+      const k = id(a);
+      now.set(k, Math.min(now.get(k) ?? Infinity, a.z));
+      return was.get(k) ?? 0;
+    };
+    const sort =
+        (...keys) =>
+        (a, b) => {
+          let d = a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder;
+          for (const k of keys) d ||= k(a) - k(b);
+          return d || a.material.id - b.material.id || a.materialVariant - b.materialVariant || a.z - b.z || a.id - b.id;
+        },
+      z = (a) => a.z,
+      back = () => R.setOpaqueSort(sort(id));
+    back();
+    const O = {
+      'order: the same, made anew': [id],
+      'order: solid shaders first': [cuts, id],
+      'order: solid first, then the nearest shader': [cuts, near, id],
+      'order: the nearest shader first': [near, id],
+      'order: solid first, then only the nearest thing': [cuts, z],
+      'order: the nearest thing first': [z],
+      'order: the farthest thing first': [(a) => -a.z],
+      'order: what leaves out points first': [(a) => -cuts(a), id],
+    };
+    for (const [k, l] of Object.entries(O)) T[k] = [() => R.setOpaqueSort(sort(...l)), back];
+    const l = list.filter(([o]) => o.visible && prog(o.material));
+    console.log(
+      'shaders in the scene that leave out points:',
+      new Set(l.filter(([o]) => cuts({ material: o.material })).map(([o]) => prog(o.material).id)).size,
+      'of',
+      new Set(l.map(([o]) => prog(o.material).id)).size,
+    );
+  }
   T['nothing changed, to see how sure these numbers are'] = other('same', same, ['+SAME']);
   /* asked by the camera thread: the test that lets people and leaves dissolve in front of the lens, while nobody dissolves */
   const dissolve = (who) => (s) =>
