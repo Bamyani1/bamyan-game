@@ -12,13 +12,13 @@ import { from, type Spot } from './door_place';
 import { fire, store } from './door_after';
 import { marble } from './door_things';
 import { HELD, loose, sides } from './door_loose';
-import { GOAL } from './door_words';
+import { GOAL, TAKES } from './door_words';
 import { cries, told } from './act';
 import { line } from './script';
 import { cut, face } from './shots';
 import { arm } from './gun';
 import { AWAY, DOWN } from './place';
-import { at, begin, goal, near, night, say, SLUNG, soon, truck } from './night';
+import { at, begin, goal, near, night, note, say, SLUNG, soon, truck } from './night';
 /** So near he has to be before it opens; so near the blow falls at once; and so long he may stand and look. */
 const OPENS = 12,
   CLOSE = 1.1,
@@ -235,6 +235,7 @@ async function struck(m: Run, c: Cast) {
   t.position.set(behind.x, P.position.y, behind.z);
   t.yaw = facing(behind, P.position);
   const left = mark(P.position, 0.3, 1.5);
+  const rounds: number = m.data.rifle?.left ?? 0;
   void lose(m, facing(P.position, left)).then((o) => (m.data.lost = o));
   fell(m, behind);
   P.damage(Math.max(0, P.health - 38));
@@ -244,6 +245,9 @@ async function struck(m: Run, c: Cast) {
   /* a boot beside the rifle, at the edge of what Jan sees */ soon(m, 0.9, () => {
     void go(m, t, [mark(P.position, -0.2, 1.5), mark(P.position, 0.55, 1.35)], 1.3).then(() => t.faceTo(P.position.clone()));
   });
+  /* what he has not shot they take: later there is no bullet left */ for (let i = 0; i < rounds; i++)
+    soon(m, 2.3 + i * 0.55, () => g.audio.play(i % 2 ? 'bolt_fwd' : 'bolt_back', { pos: t.position }));
+  if (rounds) soon(m, 2.3, () => note(m, TAKES));
   en.look = P.position;
   await m.wait(1.5);
   /* they hold him aside, so that the other one can come out */ const [toLeft, toRight] = sides(HELD, facing(HELD, P.position));

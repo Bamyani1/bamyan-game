@@ -17,3 +17,5 @@ export const LABEL = {
   mate: [L],
 } satisfies Record<string, Pair>;
 export const STAND: Pair = ['{C} Stand up', ''];
+/** Whoever still has bullets loses them here. */
+export const TAKES: [Pair, Pair] = [['They empty your rifle'], ['A soldier takes the last bullets out of it']];

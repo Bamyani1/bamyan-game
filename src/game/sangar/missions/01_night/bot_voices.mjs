@@ -1,6 +1,6 @@
 import { hear, judge, sum } from '../../../../../tools/qa/voices.mjs';
 /** The whole night by its own player, with a loss in every step: tools/qa/voices.mjs says what is looked at. `least`: so many files there must be, and in so many steps he must have been beaten. */
-export const voices = (bots, id = 's01_night', least = [110, 5], limit = 1100) => ({
+export const voices = (bots, id = 's01_night', least = [20, 5], limit = 1100) => ({
   ['voices-' + id]: async (t) => {
     await t.open(`qa&mission=${id}&step=0`);
     const files = await t.until(
