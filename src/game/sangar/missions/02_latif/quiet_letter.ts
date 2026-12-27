@@ -22,7 +22,7 @@ function falls(m: Run, o: THREE.Object3D, from: V3, to: V3) {
   });
 }
 /** The list of the prisoners, and the commander's list that falls out of the pocket with it. */
-export async function letter(m: Run, mate: Busy, kaka: Busy) {
+export async function letter(m: Run, mate: Busy, kaka: Busy, away: () => boolean) {
   const g = m.g,
     P = g.player as unknown as Hero,
     r = mate.who,
@@ -79,6 +79,7 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
   await talk('8.15', '8.16');
   r.look = P.position;
   await talk('8.17');
+  await m.until(() => !away());
   /* the commander's list has been in the same pocket: it falls between them, a step from Arman's feet */ const d = r.position.clone().sub(P.position).setY(0),
     l = d.length() || 1,
     floor = P.position.clone().addScaledVector(d.divideScalar(l), Math.min(0.62, l * 0.6));
@@ -93,8 +94,8 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
   if (flat(r.position, floor) > 0.6) {
     r.faceTo(null);
     let t = 0;
-    void r.walkTo(floor.x + d.x * 0.42, floor.z + d.z * 0.42, { stop: 0.15 });
-    await m.until((dt) => (t += dt) > 5 || flat(r.position, floor) < 0.6);
+    void r.walkTo(floor.x + d.x * 0.42, floor.z + d.z * 0.42, { stop: 0.15, run: flat(r.position, floor) > 3 });
+    await m.until((dt) => (t += dt) > 7 || flat(r.position, floor) < 0.6);
   }
   r.faceTo(floor);
   let b = 0;
@@ -113,9 +114,10 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
   end();
   await m.wait(0.3);
   r.faceTo(P.position);
+  await m.until(() => !away());
   await m.scene(
     [
-      beat('8.18', { cam: see(r, 1.1), do: () => (apart(m, r), light(), during('8.18', [0.42, () => (r.look = P.position)])) }),
+      beat('8.18', { cam: see(r, 1.1), do: () => (r.follow(null), apart(m, r), light(), during('8.18', [0.42, () => (r.look = P.position)])) }),
       beat('8.19', { cam: see(P, 1.05) }),
       beat('8.20', { cam: see(r, 1.05) }),
       /* what he keeps to himself */ { quiet: 1.4, do: () => mood(P, 'ashamed', 1) },

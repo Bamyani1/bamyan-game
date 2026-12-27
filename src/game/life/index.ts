@@ -16,6 +16,7 @@ import { GOODS } from './goods';
 import { item, mesh, naanGeo, naanMat } from './things';
 import { BolaniStall, FruitCart, Tea } from './food';
 import { Bakery } from './bakery';
+import { races } from '../race';
 import { Football } from './football';
 import { Gate, Hoe, Reap } from './farm';
 import { Donkey } from './donkey';
@@ -114,6 +115,7 @@ export class Life {
       new Tea(this),
       new Bakery(this),
       new Football(this),
+      ...races(this),
       new Hoe(this),
       new Gate(this),
       new Reap(this),
@@ -261,13 +263,13 @@ export class Life {
       r: 3,
       label: ['', ''],
       priority: 9,
-      enabled: () => !!this.cur && !g.player.vehicle,
+      enabled: () => !!this.cur && !this.cur.races && !g.player.vehicle,
       run: () => {},
     });
     g.on('player:damage', ({ n }) => {
       const c = this.cur,
         again = g.time - this.ouch < 6;
-      if (!c || this.riding) return;
+      if (!c || c.races || this.riding) return;
       this.ouch = g.time;
       /* one small knock on the way is no reason to lose the work; a fight is */ if (n < 30 && !again && c.knocked()) return;
       this.stop();
@@ -338,7 +340,7 @@ export class Life {
         z: a.spot.z,
         open: !a.why(),
         n: this.log[a.info.id]?.n ?? 0,
-        best: this.log[a.info.id]?.best,
+        best: a.record ?? this.log[a.info.id]?.best,
       }))
       .concat((this.views?.list ?? []) as never[]);
   }
@@ -708,7 +710,7 @@ export class Life {
         yaw = c.spot.yaw + c.at.yaw - P.yaw;
       P.place(p.x + (q.x - p.x) * e, c.spot.y, p.z + (q.z - p.z) * e, P.yaw + Math.atan2(Math.sin(yaw), Math.cos(yaw)) * e);
     }
-    const car = this.riding,
+    const car = this.riding || (c.races && !!P.aboard),
       photo = P.camera.mode === 'photo';
     if (!photo) g.input.use = car ? '' : 'hands';
     if (g.input.pressed('KeyX') && !car && !photo && !g.ui.blocking) {
