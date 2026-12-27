@@ -5,7 +5,7 @@ import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import type { Line } from '../../words';
 import { about, at, begin, chat, goal, head, later, near, night, on, show, soon, talked } from './night';
-import { Below, GLADE, LAMP, MEN, Offer, OUTSIDE, STEP, TO_BANK, TO_NOOK, TO_WEST, Valley, Wash, YardRadio } from './open_place';
+import { Below, GLADE, LAMP, MEN, Offer, OUT, OUTSIDE, STEP, TO_BANK, TO_NOOK, TO_WEST, Valley, Wash, YardRadio } from './open_place';
 import { PURPOSE } from './words';
 import { ALONE_SAY, BRIDGE, CALL, CAVES, GOAL, HALT, LABEL, PASSED, TEACH, TIP, YARD } from './open_words';
 import { Neighbours, Son, spray } from './open_signs';
@@ -179,7 +179,7 @@ const VIEW = (y: number) => ({
   dur: 11.6,
   ease: 'linear' as const,
 });
-/** The middle of the main road beside the corner where he lies. */
+/** The middle of the main road beside the house where he hides. */
 const ROADSIDE_X = -305,
   /** east of it he stands in the open before the trucks */ ROAD_EDGE = -311.5;
 export const road: Step = {
@@ -206,7 +206,7 @@ export const road: Step = {
     });
     n.eyes.list = [];
     head(m, GOAL.corner, [WEST, ...TO_NOOK], LABEL.road);
-    await m.until(() => near(m, TO_NOOK.at(-1)!, 7) || (P.position.x > NOOK.x - 3 && P.position.z > -185));
+    await m.until(() => near(m, TO_NOOK.at(-1)!, 7) || (P.position.x > NOOK.x + 1 && P.position.z > -185));
     const wash = new Wash(m);
     n.roll(5, 404, 9);
     const line = new Convoy(m);
@@ -236,7 +236,7 @@ export const road: Step = {
       wash.update(n.column);
       if (!there && near(m, NOOK, 3)) {
         there = true;
-        void D.stay(NOOK.x - 0.9, NOOK.z + 0.35, 1.7).catch(() => {});
+        void D.stay(NOOK.x - 0.7, NOOK.z - 1, 0.6).catch(() => {});
         /* he has found it: from now on he looks at the trucks */ m.mark('goal', on(m, NOOK), 'objective', LABEL.corner);
       }
       const past = n.column.filter((q) => q.position.z > NOOK.z + 6).length;
@@ -270,7 +270,7 @@ export const road: Step = {
       return (t > 75 && !line.stands) || (line.done && n.column.every((v) => v.position.z > NOOK.z + 16));
     });
     D.heel();
-    head(m, GOAL.road, [NOOK, ...TO_BANK, BANK], LABEL.bank);
+    head(m, GOAL.road, [NOOK, ...OUT, ...TO_BANK, BANK], LABEL.bank);
     /* or along the road, until the lamp on the bridge is before him */ await m.until(() => near(m, BANK, 5) || near(m, LAMP, 46));
   },
 };
@@ -314,7 +314,7 @@ export const river: Step = {
       P = g.player,
       D = n.dog,
       lamp = (n.lamp = n.lights.add(LAMP)),
-      men = MEN.map((way, i) => n.guard('bridge' + i, i, way, 15));
+      men = MEN.map((way, i) => n.guard('bridge' + i, i, way, 40));
     new Below(m);
     D.heel();
     /* once found he is shot at from the bridge for as long as he stands in the light */ const beam = {

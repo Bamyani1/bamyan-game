@@ -43,7 +43,7 @@ export class Senses {
   /** How far he could see this one in good conditions. */
   range(f: Fighter, awake: boolean) {
     const lit = clamp(f.lit, 0, 1);
-    return awake ? 75 * (0.32 + 0.68 * lit) * (f.crouching ? 0.85 : 1) : (8 + (this.w.rules.sight - 8) * lit) * (f.crouching ? 0.6 : 1);
+    return awake ? 75 * (0.32 + 0.68 * lit) * (f.crouching ? 0.85 : 1) : (8 + (this.w.rules.sight - 8) * lit) * (f.crouching ? 0.8 : 1);
   }
   update(dt: number, foes: Fighter[], awake: boolean) {
     this.past += dt;
@@ -99,6 +99,7 @@ export class Senses {
       if (v < 0.3) secs *= 1.35;
       else if (v > 3) secs *= 0.7;
       if (awake) secs *= 0.4;
+      else if (f.crouching) secs *= 1.2;
       t.sure = Math.min(1, t.sure + dt / (secs * k));
       return;
     }

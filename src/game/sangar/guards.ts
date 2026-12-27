@@ -135,7 +135,7 @@ export class Man {
       way = this.going ? flat(p, q) : 0,
       heard = carry(v, true),
       there = q.yaw ?? (way ? Math.atan2(q.x - p.x, q.z - p.z) : this.faced),
-      max = h.senses.range(me, false) * (me.crouching ? 1 : 0.6);
+      max = h.senses.range(me, false) * (me.crouching ? 1 : 0.8);
     for (let t = 0; t <= T; t += 0.4) {
       const u = way ? Math.min(1, (t * 1.5) / way) : 1,
         x = p.x + (q.x - p.x) * (way ? u : 0),

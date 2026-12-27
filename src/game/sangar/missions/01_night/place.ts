@@ -10,7 +10,7 @@ export const GATEWAY = { x: -643.5, z: -583.4 },
   RIDGE = { x: -560, z: -420 };
 /** West of the main road, behind the houses there, the corner from which he sees the road, and where he comes out beyond it. */
 export const WEST = { x: -362, z: -196, yaw: 1.0 },
-  NOOK = { x: -317, z: -163.3 };
+  /** behind the house at the main road: no light of the trucks or from the corner gets there */ NOOK = { x: -321.2, z: -165.3 };
 /** Behind the big house and out to the river road: its yard is closed on every side. */
 export const DETOUR = [
   { x: -274, z: -164.5 },

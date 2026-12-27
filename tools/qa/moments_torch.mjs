@@ -1,4 +1,4 @@
-/** The soldier who searches the wall at the trucks, seen by Arman: from the corner, from a few steps behind it, and upright. On a free Mac: npm run cloud -- --mac <branch> "moment.mjs tools/qa/moments_torch.mjs round --fps 3 --skip 12 --size 1280x720 --out out" */
+/** The soldier who searches the wall at the trucks, seen by Arman: low in the light, low and upright behind the wall, low in the dark, and upright in the light. On a free Mac: npm run cloud -- --mac <branch> "moment.mjs tools/qa/moments_torch.mjs light --fps 3 --skip 12 --size 1280x720 --out out" */
 const at = (spot) => ({
   query: 'qa&mission=s01_night&step=1&spot=' + spot,
   secs: 36,
@@ -16,12 +16,11 @@ const at = (spot) => ({
       he = r.people.get('crew21');
     if (s > 2.5 && !W.n) {
       W.n = 1;
-      P.teleport(-319.5, -162.8, 1.6);
+      P.teleport(-327, -164.2, 1.6);
     }
     if (r.data.s01.column.length && s > 3 && W.n < 2) {
       W.n = 2;
       P.teleport(x, z, 1.45);
-      if (up) r.data.s01.dog.calm = () => {};
     }
     if (W.n < 2) return;
     P.crouching = !up;
@@ -87,7 +86,8 @@ const mouth = {
 export const moments = {
   men,
   mouth,
-  nook: at('-317,-163.3,0'),
-  round: at('-321.5,-163.5,0'),
-  up: at('-321.5,-163.5,1'),
+  light: at('-318.5,-162.6,0'),
+  wall: at('-321.2,-165.3,0'),
+  dark: at('-334,-167.5,0'),
+  up: at('-318.5,-162.6,1'),
 };

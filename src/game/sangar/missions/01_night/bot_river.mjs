@@ -76,13 +76,13 @@ export const jobs = {
       t.ok(`${way}: not without Gorgak`, o && (o.lost || /river/.test(o.step)), JSON.stringify(o));
     }
   },
-  /* the third truck stops: whoever stays down is not found, whoever walks in the light is */
+  /* the third truck stops: whoever stays behind the wall is not found, whoever comes out into the light is */
   'halt-s01_night': async (t) => {
     await t.open('qa&mission=s01_night&step=1');
     await t.autopilot(bots);
     for (const moves of [false, true]) {
       if (moves) await t.ev(() => __game.missions.start('s01_night', 1));
-      if (!(await t.until('the truck stops', () => /Don.t move/.test(__bot.obj()), 90))) return;
+      if (!(await t.until('the truck stops', () => /Stay behind|He has seen/.test(__bot.obj()), 90))) return;
       await t.ev((on) => {
         window.__try = __bot.run();
         window.__walks = on;
@@ -92,7 +92,11 @@ export const jobs = {
         () => {
           const r = window.__try,
             g = __game;
-          if (window.__walks && r.data.s01.dog.calmed) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd' }));
+          if (window.__walks && !r.people.get('crew21')?.aboard) {
+            window.__walks = false;
+            __bot.stop();
+            g.player.teleport(-319.5, -162.3);
+          }
           const lost = r.over || __bot.run() !== r;
           return (
             (lost || /Go to the river/.test(__bot.obj()) || !/road/.test(__bot.step())) && {
@@ -105,8 +109,7 @@ export const jobs = {
         },
         120,
       );
-      await t.ev(() => dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd' })));
-      t.ok(moves ? 'whoever moves is shot' : 'whoever stays down is not found', o && (moves ? o.lost : !o.lost && o.health > 90), JSON.stringify(o));
+      t.ok(moves ? 'whoever comes out into the light is shot' : 'whoever stays behind the wall is not found', o && (moves ? o.lost : !o.lost && o.health > 90), JSON.stringify(o));
     }
   },
 };

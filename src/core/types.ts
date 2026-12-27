@@ -339,7 +339,7 @@ export interface VoiceHandle extends LoopHandle {
 export type ActionMood = 'hide' | 'search' | 'fight' | 'chase';
 export type Volume = 'master' | 'music' | 'action' | 'sfx';
 /** How a line is spoken, or what it comes through. */
-export type VoiceWay = 'talk' | 'low' | 'whisper' | 'shout' | 'phone' | 'radio' | 'door';
+export type VoiceWay = 'talk' | 'low' | 'whisper' | 'shout' | 'phone' | 'radio' | 'radios' | 'door';
 /** The spoken lines of a mission: `<base><file>.m4a`, and `<base>list.json` names the files that are there. */
 export interface VoiceSet {
   base: string;

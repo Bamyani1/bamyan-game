@@ -17,7 +17,7 @@ const all: [Said | string, string, VoiceWay][] = [
   [GOAL.bread[2], '1', 'low'],
   [YARD.slow, '2', 'low'],
   [YARD.law, '3', 'radio'],
-  [YARD.all, '3a', 'radio'],
+  [YARD.all, '3a', 'radios'],
   [YARD.what, '4', 'low'],
   [GOAL.look[2], '5', 'low'],
   [YARD.trucks, '6', 'whisper'],

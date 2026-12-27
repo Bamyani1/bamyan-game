@@ -1,34 +1,37 @@
 import * as THREE from 'three';
-import type { Hero } from '../../../../actors/player';
 import type { Person } from '../../../../actors/person';
 import { SOLID } from '../../../../core/physics';
 import { mats } from '../../../life/things';
 import type { Run } from '../../../run';
-import type { Gorgak } from '../../../team/wolf';
+import type { V3 } from '../../../../core/types';
 import { TONES, type Glow } from '../../glow';
 import type { Aim } from '../../hold';
-import { flat, V, wrap } from '../../noise';
+import { V, wrap } from '../../noise';
+import { Sight } from '../../sight';
 import { NAME } from './lane_words';
 /** A torch under the barrel of a man who searches, and his eyes. The light goes where the gun points, and only what it falls on is lit. */
 const LENS = V(0, 0.004, 0.71),
   /** metres it reaches */ REACH = 26,
   /** the barrel turns so far to each side of his body, radians, and hangs down so much */ TURNS = 0.75,
   DIP = -0.13,
-  /** half of what he looks at, radians, and how far he makes out a man who stands, and one who creeps */ WIDE = 1.15,
-  STANDS = 20,
-  CREEPS = 13,
-  /** heads lower than this are hidden among stones and shadows, metres */ LOW = 1.32,
+  /** half of what he looks at, radians, and how far he makes out a man in full light, metres */ WIDE = 1.15,
+  SEES = 32,
+  /** so sure he goes to look, and from then on he needs so many seconds more */ HALF = 0.5,
+  SURE = 1.5,
   WHITE = new THREE.Color(1, 0.93, 0.8);
 export class Torch {
   /** where he wants the light, or null: to and fro over his way */ want: number | null = null;
-  /** the way to him: direction and metres */ to = 0;
-  far = 99;
-  /** nothing stands between them */ clear = false;
+  /** how much of Arman he sees, and how light he is */ sight: Sight;
+  bright = 0;
+  /** he has seen something, there: whoever leads him takes it back */ saw = false;
+  last = V();
+  private armed = true;
+  /** where his light falls */ private spot: V3 | null = null;
   /** 0 .. 1 he has found him */ sus = 0;
   found: () => void = () => {};
   private done = false;
   private gone = false;
-  private hit = 0;
+  private hit = 0.35;
   private t = 0;
   private body = new THREE.Group();
   private lamp;
@@ -38,11 +41,12 @@ export class Torch {
     private gun: THREE.Object3D,
     private aim: Aim,
     private glow: Glow,
-    private dog: Gorgak,
+    /** what else throws light on somebody there, 0..1 */ private light: (p: V3) => number,
   ) {
     const g = m.g,
       tube = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.014, 0.13, 12).rotateX(Math.PI / 2).translate(0, LENS.y, LENS.z - 0.07), mats().dark),
       head = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.017, 0.03, 14).rotateX(Math.PI / 2).translate(0, LENS.y, LENS.z - 0.012), mats().dark);
+    this.sight = new Sight(g);
     this.body.add(tube, head);
     gun.add(this.body);
     g.engine.adopt(this.body);
@@ -50,6 +54,9 @@ export class Torch {
     if (this.lamp) this.lamp.k = 0;
     m.each((dt) => this.step(dt), true);
     m.after(() => this.off());
+  }
+  /** where his light points now */ get yaw() {
+    return this.he.yaw + this.aim.yaw;
   }
   off() {
     if (this.gone) return;
@@ -66,38 +73,42 @@ export class Torch {
       e = 1 - Math.exp(-6 * dt);
     this.t += dt;
     this.looks(dt);
-    const want = this.done ? this.to : (this.want ?? he.yaw + 0.42 * Math.sin(this.t * 1.5));
+    const want = this.done ? this.sight.to : (this.want ?? he.yaw + 0.42 * Math.sin(this.t * 1.5));
     if (this.done || this.want !== null) he.faceTo(V(he.position.x + Math.sin(want) * 5, he.position.y, he.position.z + Math.cos(want) * 5));
     else he.faceTo(null);
     aim.yaw += (Math.max(-TURNS, Math.min(TURNS, wrap(want - he.yaw))) - aim.yaw) * e;
-    aim.pitch += ((this.done ? -Math.atan2(0.5, this.far) : DIP) - aim.pitch) * e;
+    aim.pitch += ((this.done ? -Math.atan2(0.5, this.sight.far) : DIP) - aim.pitch) * e;
     this.shine(dt);
   }
-  /** What he sees: whoever stands, at once when he is near; whoever creeps, a little later; who lies low and still, never. */
+  /** Light on Arman: of the night and its fires, of the torch itself, and what comes back from the place it falls on. */
+  private lit(P: V3) {
+    to.copy(P)
+      .setY(P.y + 0.9)
+      .sub(lens);
+    const l = to.length(),
+      off = to.angleTo(ray),
+      near = this.spot ? Math.max(0, 1 - this.spot.distanceTo(P) / 3) : 0;
+    return Math.min(1, this.light(P) + (l < REACH ? Math.max(0, Math.min(1, (0.21 - off) / 0.09)) : 0) + 0.35 * near);
+  }
+  /** He sees what a man would see. Half sure he turns to it and goes to look; quite sure he shoots. */
   private looks(dt: number) {
-    const { he, m } = this,
+    const { he, m, sight } = this,
       g = m.g,
-      P = g.player as unknown as Hero,
-      eye = from.set(he.position.x, he.position.y + 1.6, he.position.z);
-    if (P.rig) P.rig.bone('Head', head);
-    else head.set(P.position.x, P.position.y + (P.crouching ? 1 : 1.65), P.position.z);
-    /* also the least of him: his chest, if his head is behind something */ this.to = Math.atan2(P.position.x - he.position.x, P.position.z - he.position.z);
-    this.far = flat(P.position, he.position);
-    dir.subVectors(head, eye);
-    const l = dir.length();
-    this.clear = !g.physics.raycast(eye, dir.divideScalar(l || 1), Math.max(0.1, l - 0.45), SOLID);
+      P = g.player.position;
+    from.set(he.position.x, he.position.y + 1.6, he.position.z);
+    this.bright = this.lit(P);
+    let rate = sight.rate(dt, from, { yaw: he.yaw + this.aim.yaw * 0.5, reach: SEES, wide: WIDE, lit: this.bright });
     if (this.done) return;
-    const low = head.y - P.position.y < LOW,
-      moves = Math.hypot(P.velocity.x, P.velocity.z) > 0.4,
-      steps = Math.hypot(g.input.move.x, g.input.move.y) > 0.2,
-      side = Math.abs(wrap(this.to - he.yaw - this.aim.yaw * 0.5)),
-      /* beside him he is noticed also out of the corner of his eye */ sees = this.clear && side < (this.far < 3 ? 1.9 : WIDE) && P.state === 'foot';
-    if (steps && this.dog.calmed) this.dog.calm(0);
-    let rate = -0.5;
-    if (sees && !low && this.far < STANDS) rate = 1 / (0.3 + this.far * 0.07);
-    else if (sees && moves && this.far < CREEPS) rate = 1 / (0.5 + this.far * 0.05);
-    this.sus = Math.max(0, this.sus + (rate > 0 && m.tries > 1 ? rate * 0.6 : rate) * dt);
+    if (m.tries > 1) rate *= 0.7;
+    /* he makes sure of it before he shoots: time to get out of his light */ if (this.sus >= HALF && sight.far > 4) rate = Math.min(rate, HALF / SURE);
+    this.sus = Math.max(0, this.sus + (rate || -0.35) * dt);
     g.ui.meter(this.sus > 0.05 ? NAME.sees : null, this.sus, 1);
+    if (rate && this.sus > 0.3) this.last.copy(P);
+    if (this.sus < 0.3) this.armed = true;
+    if (this.sus >= HALF && this.armed) {
+      this.armed = false;
+      this.saw = true;
+    }
     if (this.sus < 1) return;
     this.done = true;
     g.ui.meter(null);
@@ -109,7 +120,7 @@ export class Torch {
       c = g.camera.position;
     gun.updateWorldMatrix(true, false);
     lens.copy(LENS).applyMatrix4(gun.matrixWorld);
-    dir.set(0, 0, 1).transformDirection(gun.matrixWorld);
+    ray.copy(dir.set(0, 0, 1).transformDirection(gun.matrixWorld));
     /* from his shoulder: close to a wall the barrel may stand in it */ from.copy(lens).addScaledVector(dir, -0.75);
     const w = g.physics.raycast(from, dir, REACH, SOLID),
       far = (w ? w.dist : REACH) - 0.75,
@@ -130,12 +141,22 @@ export class Torch {
       l.spot(to, w.normal, r * 1.9, TONES.beam, 0.1);
       l.spot(to, w.normal, r, TONES.beam, 0.34);
     }
+    this.spot = w ? w.point : null;
+    /* somebody stands in it: it falls on him, and the picture shows it */ const body =
+      this.sight.part > 0.12 &&
+      this.sight.far < far &&
+      ray.angleTo(
+        to
+          .copy(m.g.player.position)
+          .setY(m.g.player.position.y + 0.9)
+          .sub(lens),
+      ) < 0.16;
     if (lamp) {
       /* what it falls on throws light back at everything round it */ const near = Math.min(1.1, Math.max(0.35, far * 0.5));
-      lamp.pos.copy(w ? w.point : from.copy(lens).addScaledVector(dir, 11)).addScaledVector(dir, w ? -near : 0);
-      lamp.k += ((w ? 0.42 * near : 0.25) - lamp.k) * (1 - Math.exp(-10 * dt));
+      lamp.pos.copy(body ? from.copy(lens).add(to) : w ? w.point : from.copy(lens).addScaledVector(dir, 11)).addScaledVector(dir, body ? -1.1 : w ? -near : 0);
+      lamp.k += ((body ? 0.6 : w ? 0.42 * near : 0.25) - lamp.k) * (1 - Math.exp(-10 * dt));
     }
-    if (this.done && (this.hit -= dt) <= 0) {
+    if (this.done && this.sight.part > 0.12 && (this.hit -= dt) <= 0) {
       this.hit = 0.3;
       g.audio.play('gun_auto', { pos: lens });
       l.flash(lens, 0.34, TONES.fire, 1.4, 5, g.time * 60);
@@ -149,4 +170,4 @@ const lens = V(),
   dir = V(),
   from = V(),
   to = V(),
-  head = V();
+  ray = V();
