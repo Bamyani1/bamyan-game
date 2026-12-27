@@ -30,7 +30,7 @@ interface Told {
 export class Nets {
   caught = false;
   private on = new Map<Man, THREE.Object3D>();
-  private fly: { k: Man; t: number; from: V3 | null; to: V3; o: THREE.Mesh; secs: number } | null = null;
+  private fly: { k: Man; t: number; from: V3 | null; to: V3; o: THREE.Mesh; secs: number; down?: boolean } | null = null;
   private rest = 0;
   private over: THREE.Mesh | null = null;
   private pull: Man[] = [];
@@ -139,7 +139,7 @@ export class Nets {
       f.to.set(p.x + Math.sin(D.body.yaw) * v, 0, p.z + Math.cos(D.body.yaw) * v);
       f.to.y = m.g.world.floorAt(f.to.x, f.to.z) + 0.5;
       f.o.visible = true;
-      m.g.audio.play('cloth_big', { pos: f.from, vol: 0.7 });
+      m.g.audio.play('net_throw', { pos: f.from });
     }
     const u = Math.min(1, (f.t - LETS) / f.secs);
     f.o.position.lerpVectors(f.from, f.to, u);
@@ -147,6 +147,8 @@ export class Nets {
     f.o.scale.setScalar(0.3 + 0.7 * Math.min(1, u * 1.4));
     f.o.rotation.set(0.5 * (1 - u), f.t * 3, 0.3 * (1 - u));
     if (u < 1) return;
+    if (!f.down) m.g.audio.play('net_fall', { pos: f.to });
+    f.down = true;
     if (f.t < THROW) return;
     this.fly = null;
     this.rest = PAUSE;
@@ -198,6 +200,7 @@ export class Nets {
       this.told.busy(k, true);
     }
   }
+  private drag: ReturnType<Run['g']['audio']['loop']> | null = null;
   private stepT = 0;
   private growl = 0;
   private pulling(dt: number) {
@@ -224,7 +227,10 @@ export class Nets {
         void k.n.walkTo(q.x + s * (far < 1.4 ? 1.2 : 0), q.z + c * (far < 1.4 ? 1.2 : 0), { run: far > 3, stop: 0.2 });
       });
     }
-    if (there.length && !this.cutting) {
+    const goes = !!there.length && !this.cutting;
+    this.drag ??= g.audio.loop('net_drag', { pos: p, vol: 0 });
+    this.drag.set({ pos: p, vol: goes ? 1 : 0 });
+    if (goes) {
       if (!this.way) this.told.pulls(there);
       const v = PULL[there.length - 1] * dt;
       this.way += v;
@@ -270,8 +276,8 @@ export class Nets {
       P.setControl(false);
       P.teleport(P.position.x, P.position.z, Math.atan2(D.position.x - P.position.x, D.position.z - P.position.z), P.position.y);
       const done = P.play('pickup');
-      await m.wait(0.5);
-      m.g.audio.play('cloth_big', { pos: D.position, vol: 0.8 });
+      await m.wait(0.2);
+      m.g.audio.play('net_cut', { pos: D.position });
       await m.guard(done);
     } finally {
       this.cutting = false;
@@ -293,6 +299,8 @@ export class Nets {
     this.caught = false;
     this.over?.removeFromParent();
     this.over = null;
+    this.drag?.stop();
+    this.drag = null;
     for (const r of this.ropes) {
       r.o.removeFromParent();
       r.o.geometry.dispose();

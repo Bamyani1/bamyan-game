@@ -94,7 +94,7 @@ export class Flock {
   }
   /** The nearest to a place, and from there on it goes its own way. */
   send(from: P2, way: P2[], v = 0.8) {
-    const s = [...this.list].sort((a, b) => flat(a.b, from) - flat(b.b, from))[0];
+    const s = this.list.filter((q) => !q.way.length).sort((a, b) => flat(a.b, from) - flat(b.b, from))[0];
     s.way = [...way];
     s.pace = v;
     return new Promise<void>((f) => (s.done = f));

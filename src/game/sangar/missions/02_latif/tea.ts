@@ -193,6 +193,7 @@ async function sign(m: Run, s: Scene) {
   });
   view(m, room);
   for (const p of [kaka.who, mate.who]) sees(m, p, door);
+  /* he turns with the thing in one hand, the other one hangs */ mate.to(0, null);
   m.goal(...AIM.hide, { way: false });
   /* he brings them over to Arman, who stays where he is, and goes back to his own place before the soldier is there */ const far = V()
     .subVectors(mate.who.position, P.position)

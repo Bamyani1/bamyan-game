@@ -116,6 +116,7 @@ export function bots() {
     const how = window.__how,
       R = window.__rude;
     if (!/^(dash|charge|stand)$/.test(how ?? '')) return careful(t);
+    /* before the lanterns come the first scene only waits for him */ if (step === 'west' && !t.B.run().data.tracks?.S.list.length) return careful(t);
     if (how === 'dash') return R.dash(DASH[step])(t);
     const men = (t.B.run().data.tracks?.S.list ?? []).map((k) => k.pos);
     if (!men.length) return R.dash(DASH[step])(t);
@@ -162,8 +163,8 @@ const again = (step, n) => async (t) => {
 export const jobs = {};
 /** Runs by name, no group plays them. */
 export const later = {
-  'dash-west-s03_bread': run('west', 'dash', { most: 0, secs: 120 }),
-  'stand-west-s03_bread': run('west', 'stand', { most: 0, secs: 120 }),
+  'dash-west-s03_bread': run('west', 'dash', { most: 0 }),
+  'stand-west-s03_bread': run('west', 'stand', { most: 0 }),
   'dash-sheep-s03_bread': run('sheep', 'dash', { most: 0, secs: 230 }),
   'stand-sheep-s03_bread': run('sheep', 'stand', { most: 0 }),
   'charge-sheep-s03_bread': run('sheep', 'charge', { most: 1 / 8 }),

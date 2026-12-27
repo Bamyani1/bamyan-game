@@ -215,13 +215,13 @@ export function create(g: Game): System {
   g.on('photo', () => m.shot('shutter', 1, 1, false));
   g.on('mission:start', ({ id }) => {
     if (!partOne(id)) {
-      m.forget('part one');
+      m.release();
       m.shot('ui_start', 1, 1, false);
       return;
     }
     m.shed();
     music.clear();
-    if (SETS) void m.things(SETS);
+    if (SETS) void m.things(SETS, id);
     void m.prepare('guns', true).then(() => m.loadAll((EARLY[id] ?? '').split(' ').filter((n) => m.has(n))));
   });
   g.on('combat:blast', ({ at: p }) => {
