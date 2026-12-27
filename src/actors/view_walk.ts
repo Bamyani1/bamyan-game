@@ -128,10 +128,28 @@ export class Behind {
     this.keep(dt, S, n, L, vy, mx, mz, cut);
     this.uncover(cut ? 0 : dt, S, n, mx, mz);
     this.pos.copy(S).addScaledVector(n, this.dist);
+    this.shoulder(cut ? 0 : dt, vy);
     const w = c.world;
     if (s.pos.y > w.heightAt(s.pos.x, s.pos.z) - 0.4) this.pos.y = Math.max(this.pos.y, w.heightAt(this.pos.x, this.pos.z) + 0.28);
     c.want = want0;
     c.dist = this.dist;
+  }
+  /** m the view stands farther out than the line from his neck */ private out = 0;
+  private outV = { v: 0 };
+  /** the last wall behind him was a car or a roof of cloth, which the view may enter for a moment */ private soft = false;
+  /** With a wall right behind him the view would show only his back: it goes to his shoulder and sees wider. */
+  private shoulder(dt: number, yaw: number) {
+    const c = this.c,
+      k = clamp(2.2 - this.dist) * (1 - this.inside),
+      hand = Math.sign(this.side) || 1,
+      right = _f.set(-Math.cos(yaw), 0, Math.sin(yaw)),
+      now = (this.pos.x - c.pivot.x) * right.x + (this.pos.z - c.pivot.z) * right.z,
+      want = hand * k * Math.max(0, VIEW.close - now * hand),
+      out = dt > 0 ? spring(this.out, this.outV, want, 0.18, dt) : want,
+      m = Math.abs(out);
+    this.out = m > 0.01 ? Math.sign(out) * Math.min(m, c.sweep(this.pos, _p.copy(right).multiplyScalar(Math.sign(out)), m, c.feeler, this.soft ? SOLID : undefined)) : out;
+    this.pos.addScaledVector(right, this.out);
+    this.fov += 8 * k;
   }
   /** metres to the side while he crouches behind something and the view looks past it, 0: as always */ private past = 0;
   /** How many of seven looks into the picture go far, from a place `side` metres beside him; -1: something stands there. */
@@ -281,6 +299,7 @@ export class Behind {
           break;
         }
       }
+    this.soft = car;
     const was = this.dist;
     if (cut) {
       this.dist = goal;
