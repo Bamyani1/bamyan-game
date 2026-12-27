@@ -289,7 +289,7 @@ export class Low {
     const P = (this.P = m.g.player as unknown as Hero);
     P.peaceful = true;
     P.limit = 0.55;
-    P.crouching = true;
+    P.crouching = P.fours = true;
     P.pose = (r) => this.pose(r);
     this.props(true, 0.05);
     m.each((dt) => this.step(dt), true);
@@ -378,7 +378,7 @@ export class Low {
       r = P.rig;
     P.peaceful = false;
     P.pose = null;
-    P.crouching = false;
+    P.crouching = P.fours = false;
     P.limit = 1e9;
     if (!r) return 0;
     if (this.m.over) {
