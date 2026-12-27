@@ -83,7 +83,7 @@ class Morning {
       next.use(g, false);
     });
     this.rifle = new Rifle(g, () => this.shot(), 'ak');
-    this.rifle.take({ back: true, rounds: MAG, spare: MAG });
+    this.rifle.take({ back: true, rounds: MAG, spare: 2 * MAG });
     m.after(() => this.rifle.drop());
     this.glow = new Glow(g);
     g.scene.add(this.glow.mesh);
