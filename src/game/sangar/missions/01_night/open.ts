@@ -99,7 +99,7 @@ export const wake: Step = {
     void neighbour(m, old)
       .then(() => (heard = true))
       .catch(() => {});
-    await m.until(() => heard || saying(m, '1.4'));
+    /* he goes when he knows whom they want */ await m.until(() => heard || saying(m, '1.6'));
     goal(m, GOAL.look);
     m.mark('goal', on(m, GATEWAY), 'objective', LABEL.yard);
     D.heel();
