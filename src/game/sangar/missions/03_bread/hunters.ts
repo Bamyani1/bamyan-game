@@ -20,23 +20,23 @@ const ROUNDS: [no: number, round: Stop[]][] = [
     [
       0,
       [
-        { x: -2785, z: -100, wait: 4, yaw: 0.6 },
-        { x: -2778, z: -88, wait: 7, yaw: 0.9 },
-        { x: -2791, z: -90, wait: 7, yaw: -1.2 },
+        { x: -2790, z: -97, wait: 4, yaw: 0.6 },
+        { x: -2785, z: -89, wait: 6, yaw: 0.9 },
+        { x: -2797, z: -89, wait: 8, yaw: -1.2 },
       ],
     ],
     [
       1,
       [
-        { x: -2770.5, z: -79, wait: 9, yaw: 2.9 },
-        { x: -2777, z: -80, wait: 5, yaw: -2.7 },
+        { x: -2766, z: -80, wait: 8, yaw: 2.9 },
+        { x: -2769, z: -72, wait: 8, yaw: 0.3 },
       ],
     ],
     [
       2,
       [
-        { x: -2778, z: -65, wait: 5, yaw: 3 },
-        { x: -2769.5, z: -59, wait: 6, yaw: 2.8 },
+        { x: -2783, z: -62, wait: 6, yaw: 2.6 },
+        { x: -2771, z: -57, wait: 8, yaw: 1.3 },
       ],
     ],
     [
@@ -50,8 +50,8 @@ const ROUNDS: [no: number, round: Stop[]][] = [
     [
       3,
       [
-        { x: -2763, z: -111, wait: 6, yaw: -1.7 },
-        { x: -2770, z: -100, wait: 4 },
+        { x: -2761, z: -111, wait: 6, yaw: -1.7 },
+        { x: -2762, z: -100, wait: 5, yaw: 0.8 },
       ],
     ],
     [
@@ -66,7 +66,7 @@ const ROUNDS: [no: number, round: Stop[]][] = [
   IN_RAVINE = [3, 5],
   /** the nets hang on these */ NETS = [1, 4, 2];
 /** What he meets at first, and after two losses. */
-const FIRST = { ...HOT, miss: 0, back: false, most: 3, hit: 1.8, gap: 0.55, sight: 27, hunt: 45, lazy: 36, aim: 0.55 },
+const FIRST = { ...HOT, miss: 0, back: false, most: 3, hit: 1.6, gap: 0.55, sight: 25, hunt: 32, lazy: 36, aim: 0.55 },
   AGAIN = { ...KIND, back: false, sight: 20, hunt: 24, lazy: 50, aim: 0.25 },
   /** × how long they stand and look one way: long enough to creep to the next rock */ STANDS = 1.6;
 /** s they run after Gorgak when he comes past, and when they only see him; how many at once */
@@ -180,9 +180,13 @@ export class Hunters {
   }
   /** The fog has gone: now they look about. */
   begin() {
+    const P = this.m.g.player.position,
+      from = P.clone();
     let t = 0;
     this.m.each((dt) => {
-      /* whoever has seen him once does not lose him to the light again */ t = this.S.angry ? BLINK : t + dt;
+      /* the morning waits for him: while he only looks at them from where the fog has left him, nobody finds him */ this.off ||=
+        flat(P, from) > 2 || this.S.angry;
+      /* whoever has seen him once does not lose him to the light again */ t = this.S.angry ? BLINK : this.off ? t + dt : 0;
       this.S.gloom = t < BLINK ? 0.2 + 0.8 * (t / BLINK) ** 2 : 1;
     });
     for (const [k, j] of this.does) if (j.why === 'wait') this.let(k);
@@ -341,6 +345,7 @@ export class Hunters {
   }
   /** Whoever only sits there is found: they go through the place where he has been for so long. */
   private idle(dt: number) {
+    if (!this.off) return;
     const p = this.m.g.player.position;
     if (flat(p, this.spot) > 7) {
       this.spot.copy(p);
@@ -362,6 +367,7 @@ export class Hunters {
     }
   }
   private over = false;
+  /** he has set off */ private off = false;
   /** And run back over the hill. */
   leave() {
     const m = this.m,
