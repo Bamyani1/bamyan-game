@@ -18,7 +18,7 @@ import { Input } from '../core/input';
 import { useKeys } from '../core/keymap';
 import { rumble } from '../core/rumble';
 import { keep } from './album';
-import { face, gist, hands, key as keyName, keyed, lead, tight, type Doing } from './keys';
+import { face, gist, hands, key as keyName, keyed, lead, lesson, type Doing } from './keys';
 import { called } from '../game/sangar/words';
 import { link } from '../combat/view/link';
 import { minds } from '../combat/mind';
@@ -284,10 +284,9 @@ export class Hud implements UiApi {
     keyed(this.objD, en(this.det), this.g.input.usingPad);
     this.fa(this.objF, this.goalT);
     this.fa(this.objE, this.det);
-    const short = en(this.det) && gist(en(this.det));
-    keyed(this.objG, short, this.g.input.usingPad);
-    this.objG.hidden = !short;
-    this.fa(this.objH, short ? [short, gist(fa(this.det))] : null);
+    const pad = this.g.input.usingPad;
+    this.objG.hidden = !gist(this.objG, en(this.det), pad);
+    this.objH.hidden = this.objG.hidden || !this.g.settings.dari || !gist(this.objH, fa(this.det), pad);
   }
   private why = false;
   /** What a whole mission is about: it is said once, over the first goal, and each new goal first comes large into the middle. null: goals are only written in the corner. */
@@ -394,7 +393,7 @@ export class Hud implements UiApi {
     this.lesT0 = 0;
     this.lesson = t;
     this.les.hidden = false;
-    keyed(this.lesT, tight(t[0]), this.g.input.usingPad);
+    lesson(this.lesT, t[0], this.g.input.usingPad);
     this.fa(this.lesF, t);
   }
   private ground: Way;

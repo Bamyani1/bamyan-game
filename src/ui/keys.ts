@@ -59,40 +59,42 @@ const PICS = import.meta.glob('./keypics/*.svg', { eager: true, query: '?raw', i
 export const face = (e: HTMLElement, name: string, pad: boolean) => {
   if (e.dataset.key === name + pad) return;
   e.dataset.key = name + pad;
-  const f = (pad ? PADS : MICE)[name],
+  const f = (pad ? PADS : MICE)[name] ?? (pad ? undefined : MICE[name[0].toUpperCase() + name.slice(1)]),
     pic = f && PICS[`./keypics/${f}.svg`];
   e.classList.toggle('pic', !!pic);
   if (pic) {
-    e.innerHTML = pic.replace(/#FFFFFF/gi, '#f4eedf').replace(/#E73246/gi, '#ffa432');
+    e.innerHTML = pic.replace('<svg ', '<svg viewBox="0 0 64 64" ').replace(/#FFFFFF/gi, '#f4eedf').replace(/#E73246/gi, '#ffa432');
     e.setAttribute('aria-label', name);
   } else e.textContent = name;
 };
-/** Sentences of a text; the one that names a key is the one that helps now. */
 const lines = (t: string) => t.split(/(?<=[.!?])\s+/),
-  KEYED = /\{\w+\}|\b(?:[Pp]ress|[Hh]old) (?:[A-Z]|Shift|Space|Enter)\b/,
-  bare = (t: string) => t.replace(/\.$/, '');
-/** Of a notice: the line with a key, or the first one. */
+  bare = (t: string) => t.replace(/\.$/, ''),
+  /* with its keys in braces, however the text names them */ keysOf = (t: string, pad: boolean) => (/\{/.test(marked(t, pad)) ? marked(bare(t), pad) : ''),
+  trim = (t: string) =>
+    FA.test(t)
+      ? t
+      : t
+          .replace(/^(.*\}[,\s]+[^:{]+|[A-Z]\w+ (?!\{).*\}): .*$/, '$1')
+          .replace(/^Press (?=\{)/, '')
+          .replace(/, (?:then )?(hold )?(?=\{)/g, (_, h) => '\u2003' + (h ? 'Hold ' : ''))
+          .replace(/\}(?:: | to | is )(\w)/g, (_, c) => '} ' + c.toUpperCase());
+/** Of a notice: the sentence with a key, or the first one. */
 export const lead = (t: string) => {
   const l = lines(t);
-  return l.length < 2 ? t : bare(l.find((q) => KEYED.test(q)) ?? l[0]);
+  return l.length < 2 ? t : bare(l.find((q) => keysOf(q, false)) ?? l[0]);
 };
-const trim = (t: string) =>
-  t
-    .replace(/^(.*\}[,\s]+[^:{]+|[A-Z]\w+ (?!\{).*\}): .*$/, '$1')
-    .replace(/^Press (?=\{)/, '')
-    .replace(/, (?:then )?(hold )?(?=\{)/g, (_, h) => '\u2003' + (h ? 'Hold ' : ''))
-    .replace(/\}(?:: | to | is )(\w)/g, (_, c) => '} ' + c.toUpperCase());
 /** A lesson as keys and a word or two: "Hold {Shift} to run" becomes "Hold {Shift} Run". */
-export const tight = (t: string) => {
-  if (FA.test(t)) return t;
-  const l = lines(t).filter((q) => /\{\w+\}/.test(q));
-  return l.length ? l.map((q) => trim(bare(q))).join('\u2003') : lead(t);
+export const lesson = (e: HTMLElement, t: string, pad: boolean) => {
+  const l = lines(t)
+    .map((q) => keysOf(q, pad))
+    .filter(Boolean);
+  put(e, l.length ? l.map(trim).join('\u2003') : lead(t), pad);
 };
 /** What of the second line of a goal has to stand on the screen: a key that no prompt shows, a number, or two or three words. The rest waits for the reminder. */
-export const gist = (t: string) => {
-  const l = lines(t).filter((q) => (KEYED.test(q) && !/[Pp]ress \{?[EF]\}?/.test(q)) || /[\d۰-۹]/.test(q.replace(/\{\w+\}/g, '')));
-  if (!l.length) return t.split(' ').length < 4 && !KEYED.test(t) ? bare(t) : '';
-  return l.map((q) => (FA.test(q) ? q : trim(bare(q)))).join('\u2003');
+export const gist = (e: HTMLElement, t: string, pad: boolean) => {
+  const l = lines(t).filter((q) => (keysOf(q, pad) && !/[Pp]ress \{?[EF]\b/.test(q)) || /[\d۰-۹]/.test(q.replace(/\{\w+\}/g, '')));
+  put(e, l.length ? l.map((q) => trim(marked(bare(q), pad))).join('\u2003') : t.split(' ').length < 4 && !keysOf(t, pad) ? bare(t) : '', pad);
+  return !!e.childNodes.length;
 };
 const LINES: [RegExp, string][] = [
   [/Press B to eat or drink/, 'D-pad up opens your bag'],
@@ -135,6 +137,7 @@ const LINES: [RegExp, string][] = [
   [/\b([Hh]old|[Pp]ress) 2\b/, '$1 {D-pad up}'],
   [/\b([Hh]old|[Pp]ress) 3\b/, '$1 {D-pad right}'],
   [/[Ll]eft click/g, '{RT}'],
+  [/\bA and D\b/, '{Stick}'],
 ];
 /** The hint with its keys in braces, for the keyboard or the controller. */
 /** Dari hints name each key in braces themselves. */ const FA = /[\u0600-\u06ff]/,
