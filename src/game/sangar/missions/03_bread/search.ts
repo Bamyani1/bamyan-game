@@ -297,7 +297,7 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
   const told = tell(m, 'm3-69a');
   await m.wait(0.5);
   for (const k of both) k.look(there);
-  await Promise.all([told, m.wait(1.6)]);
+  await Promise.all([told, m.wait(2.6)]);
   down = true;
   if (wrong) {
     done = true;
@@ -339,6 +339,7 @@ export const search: Step = {
       H = hill(m),
       { fog } = day(m),
       ear = new Listen(m, H);
+    void g.audio.prepare?.('wolf');
     g.audio.music(null);
     H.hold = true;
     fog.thin(7, 16, 240);
@@ -350,7 +351,7 @@ export const search: Step = {
       rang = false;
     const near = stones(m);
     const nets = new Snares(m, NETS, (at, r) => {
-      H.S.hear(at, r);
+      /* they think the wolf is in it, and run */ H.S.hear(at, r, 2, 3.3);
       say(m, 'm3-59', { at: () => at, now: true });
       if (rang) return;
       rang = true;

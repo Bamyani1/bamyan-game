@@ -69,7 +69,7 @@ export class Seeker {
   private pace = PACE;
   private t = 0;
   private done: ((there: boolean) => void) | null = null;
-  private heard: { at: THREE.Vector3; t: number; there: number } | null = null;
+  private heard: { at: THREE.Vector3; t: number; there: number; v: number } | null = null;
   private to: P2 | null = null;
   private lift = 0;
   private want = 0;
@@ -138,13 +138,13 @@ export class Seeker {
     this.way = [];
   }
   /** He has heard something there. */
-  hear(at: P2) {
+  hear(at: P2, v = GOES) {
     if (this.state === 'found' || this.deaf || !this.up) return false;
     if (this.heard && flat(this.heard.at, at) < 3) {
       this.heard.at.set(at.x, 0, at.z);
       return true;
     }
-    /* already on his way: he turns there without standing still again */ this.heard = { at: V(at.x, 0, at.z), t: this.heard ? HEARS : 0, there: 0 };
+    /* already on his way: he turns there without standing still again */ this.heard = { at: V(at.x, 0, at.z), t: this.heard ? HEARS : 0, there: 0, v };
     this.state = 'listen';
     return true;
   }
@@ -186,7 +186,7 @@ export class Seeker {
       h.t += dt;
       want = 1;
       if (h.t < HEARS) face = h.at;
-      else if (!h.there && flat(p, h.at) > 1.6 && h.t < 16) this.go(h.at, GOES, dt);
+      else if (!h.there && flat(p, h.at) > 1.6 && h.t < 16) this.go(h.at, h.v, dt);
       else if ((h.there += dt) < LOOKS) face = this.round(Math.atan2(h.at.x - p.x, h.at.z - p.z), h.there);
       else {
         this.heard = null;
@@ -361,13 +361,13 @@ export class Seekers {
   nearest(p: P2 = this.m.g.player.position) {
     return [...this.list].filter((s) => s.up).sort((x, y) => flat(x.pos, p) - flat(y.pos, p))[0] as Seeker | undefined;
   }
-  /** A noise: the nearest `most` within `r` metres turn and go there. How many heard it. */
-  hear(at: P2, r: number, most = 2) {
+  /** A noise: the nearest `most` within `r` metres turn and go there, `v` m/s. How many heard it. */
+  hear(at: P2, r: number, most = 2, v = GOES) {
     return this.list
       .filter((s) => s.up && flat(s.pos, at) < r)
       .sort((x, y) => flat(x.pos, at) - flat(y.pos, at))
       .slice(0, most)
-      .filter((s) => s.hear(at)).length;
+      .filter((s) => s.hear(at, v)).length;
   }
   /** One has found him, and all the others come too. */
   raise(by: Seeker) {

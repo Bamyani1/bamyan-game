@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Hero } from '../../../../actors/player';
 import type { V3 } from '../../../../core/types';
 import { mesh, once, std } from '../../../life/things';
 import type { Run } from '../../../run';
@@ -16,6 +17,7 @@ const /** half of the whole width, and of the net, metres */ HALF = 3.1,
   /** at a walk he sees it from here */ SEES = 3.4,
   /** the bells reach so far, and it rings no more than once in so many seconds */ RINGS = 70,
   AGAIN = 7,
+  /** his foot hangs in it, seconds */ TANGLED = 2.4,
   CUTS = 2.5,
   HIGH = 0.3;
 const cordMat = once(() => std(0x8d8468, 1)),
@@ -155,7 +157,11 @@ export class Snares {
     if (k.cut === 1) say(this.m, 'm3-58');
   }
   private ring(s: Snare) {
-    const g = this.m.g;
+    const g = this.m.g,
+      P = g.player as unknown as Hero;
+    /* his foot is in the meshes */ P.limit = 0.7;
+    const loose = () => (P.limit = 1e9);
+    void this.m.wait(TANGLED).then(loose, loose);
     s.rung = this.last = g.time;
     const b = g.audio.loop('flock_bells', { pos: s.o.position, vol: 1.6, rate: 1.5, ref: 9 });
     void this.m.wait(1.5).then(
