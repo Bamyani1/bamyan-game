@@ -336,7 +336,7 @@ export const TIP = {
 } satisfies Record<string, Pair>;
 export const TEACH = {
   creep: ['{C} to crouch: they hear and see you less', '{C} خم رفتن: کمتر می‌بینند و می‌شنوند'],
-  sign: ['Look at the marker and press {Z}: your friends go there', 'طرف نشان ببین و {Z} را بزن: رفیق‌هایت آنجا می‌روند'],
-  come: ['Look into the distance and press {Z}: they come back to you', 'باز {Z} را بزن: پس پیش تو می‌آیند'],
+  sign: ['{Z}: send your friends where you look', 'طرف نشان ببین و {Z} را بزن: رفیق‌هایت آنجا می‌روند'],
+  come: ['{Z}: call them back, looking far away', 'باز {Z} را بزن: پس پیش تو می‌آیند'],
 } satisfies Record<string, Pair>;
 export const FACTS = { plan: ['Plan', 'نقشه'], quiet: ['Crews that saw you', 'توپ‌هایی که ترا دیدند'] } satisfies Record<string, Pair>;

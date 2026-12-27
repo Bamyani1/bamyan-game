@@ -75,6 +75,8 @@ export class Sign {
   private px = 0;
   private gap = 1;
   private t = 0;
+  /** seconds the name of a gun he has just taken still stands */ private named = 0;
+  private which = '';
   private up = false;
   constructor(private war: War) {
     this.css.textContent = CSS;
@@ -148,6 +150,11 @@ export class Sign {
       _p.copy(G.stop).project(g.camera);
       this.stop.style.transform = `translate(${((_p.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px,${((0.5 - _p.y * 0.5) * innerHeight).toFixed(1)}px)`;
     }
+    if (w.gun.id !== this.which) {
+      this.which = w.gun.id;
+      this.named = 3.5;
+    }
+    this.names.hidden = (this.named -= dt) <= 0;
     if ((this.t -= dt) > 0) return;
     this.t = 0.06;
     const pad = g.input.usingPad,
