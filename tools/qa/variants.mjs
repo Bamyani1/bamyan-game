@@ -1,5 +1,6 @@
 // What the parts of a surface's shader cost: node tools/qa/variants.mjs [terrain in:trees ...] [--t 1] [--rounds 6] [--places yard,road] [--only words]   needs a graphics chip and a computer that does nothing else
 // Draws the same place with the surface as it is and with one part of its shader left out, in turn, so a warm chip changes nothing.
+import fs from 'fs';
 import path from 'path';
 import { build, preview } from 'vite';
 process.env.QUIET_OK = '1';
@@ -22,6 +23,9 @@ const PLACES = {
   road: [-321, 1.9, -164, -270, 1.2, -164],
   river: [-245, 1.9, -130, -215, 1.2, -112],
   bazaar: [-154, 1.9, -132, -125, 1.2, -154],
+  /* the road from Bamyan to the Foladi valley */ west: [-2600, 1.9, 1600, -2660, 1.2, 1635],
+  fields: [-3100, 1.9, 1900, -3160, 1.2, 1935],
+  foladi: [-3560, 1.9, 2180, -3620, 1.2, 2206],
 };
 await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
 const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5312, host: 'localhost' } }),
@@ -59,6 +63,8 @@ try {
       window.__cam.splice(0, 6, ...c);
     }, cam);
     await p.waitForTimeout(6000);
+    fs.mkdirSync('out', { recursive: true });
+    await p.screenshot({ path: `out/${place}.jpg`, type: 'jpeg', quality: 80 });
     for (const name of names) {
       const r = await p.evaluate(measure, [name, rounds, only]);
       console.log(`\n${place}, ${name}: ${r.full.toFixed(1)} ms a whole picture, ${r.lamps} lamps. Saved`);
