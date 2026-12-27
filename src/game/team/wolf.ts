@@ -774,6 +774,7 @@ export class Gorgak {
     }
     this.wish += off;
   }
+  /** the side he steps to at an edge, until he is past it */ private edge = 0;
   /** Walls and cars push him back. Going against one for long, he asks for another way. */
   private bounds(x: number, z: number, dt: number) {
     const B = this.body,
@@ -814,6 +815,18 @@ export class Gorgak {
     else {
       p.x = x;
       p.z = z;
+      /* his nose at the edge of a pillar or a corner: a step to the side where it is open */ const c = cos(B.yaw),
+        n = sin(B.yaw),
+        e = this.stuckT > 0.1 ? this.edge : 0,
+        k = (e ? [0.2, 0.4, 0.6, -0.2, -0.4, -0.6].map((k) => k * e) : [0.2, -0.2, 0.4, -0.4, 0.6, -0.6]).find((k) => !this.nav.solid(x + c * k, z - n * k, p.y) && free(x + c * k, z - n * k));
+      if (k) {
+        this.edge = Math.sign(k);
+        const l = min(abs(k), 1.3 * dt) * this.edge;
+        if (!this.nav.solid(x + c * l, z - n * l, p.y)) {
+          p.x += c * l;
+          p.z -= n * l;
+        }
+      }
     }
     B.speed *= exp(-6 * dt);
     this.stuckT += dt;

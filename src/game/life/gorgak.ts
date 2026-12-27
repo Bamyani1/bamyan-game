@@ -57,6 +57,7 @@ export class Along {
     this.drop();
     this.wolf = new Gorgak(this.L.g, new Wolf(f), { x, z, yaw }, { stroked: () => !this.L.cur /* E belongs to the work */ });
     tame.add(this.wolf.body);
+    /* people in the bazaar have something to say about him */ this.talks.wolf = () => this.wolf && this.on ? this.wolf.position : null;
     return this.wolf;
   }
   drop() {
@@ -64,6 +65,7 @@ export class Along {
     tame.delete(this.wolf.body);
     this.wolf.remove();
     this.wolf = null;
+    this.talks.wolf = null;
     this.aside = null;
   }
   take() {
@@ -142,6 +144,9 @@ export class Along {
         if (nav.open(p.x, p.z, x, z, p.y)) return { x, z };
       }
     return null;
+  }
+  private get talks() {
+    return (this.L.g.npcs as unknown as { ambient: { talks: { wolf: (() => { x: number; z: number } | null) | null } } }).ambient.talks;
   }
   private get nav() {
     return (this.L.g.npcs as unknown as { nav: { open(x: number, z: number, X: number, Z: number, y: number): boolean } }).nav;
