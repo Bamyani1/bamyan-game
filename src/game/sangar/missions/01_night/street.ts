@@ -20,7 +20,7 @@ import { cries, says, talk } from './act';
 import { line } from './script';
 import { both, cut, face } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
-import { at, begin, goal, head, near, night, on, say, show, soon, talked } from './night';
+import { at, begin, goal, head, near, night, on, say, show, soon } from './night';
 
 export const bazaar: Step = {
   id: 'bazaar',
@@ -134,8 +134,8 @@ async function asked(m: Run, k: Kaka) {
           h.look = p;
         },
       }),
-      say(line('5.6'), { cam: him }),
-      say(line('5.7'), { cam: his }),
+      say(line('5.6'), { cam: him, do: () => cut(m, 4.6, () => both(m, h, P, { d: 2.1 })) }),
+      say(line('5.7'), { cam: his, do: () => cut(m, 5.2, him) }),
       say(line('5.8'), { cam: him }),
     ],
     { stand: 0 },
@@ -213,10 +213,10 @@ async function taken(m: Run, k: Kaka, view: View) {
   /* not in front of the barrel */ soon(m, 2.5, () => dog.heel());
   m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
   h.look = g.player.position;
-  soon(m, 1.2, () => says(m, '5.12', '5.13'));
-  void talked(m, 2)
-    .then(() => stays(m, k))
-    .catch(() => {});
+  /* when he has it in his own hands */ let since = 0;
+  await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));
+  await m.scene([say(line('5.12'), { cam: () => face(m, P, { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
+  stays(m, k);
 }
 /** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */
 function stays(m: Run, k: Kaka) {

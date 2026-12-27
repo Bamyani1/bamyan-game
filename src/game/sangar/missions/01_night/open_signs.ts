@@ -9,8 +9,10 @@ import { SOLID } from '../../../../core/physics';
 import { flat, V } from '../../noise';
 import { mood } from '../../../../actors/moods';
 import { talk } from './act';
-import { near, on, soon } from './night';
-import { SCRIPT } from './script';
+import { near, on, say, soon } from './night';
+import { line, SCRIPT } from './script';
+import { face, shine } from './shots';
+import type { Hero } from '../../../../actors/player';
 import { GLADE, signal } from './open_place';
 import { EDGE } from './place';
 
@@ -42,6 +44,7 @@ const HOUSES = [
   [-586, -598],
 ];
 
+const dry = (m: Run, p: { x: number; z: number }) => m.g.world.wetAt(p.x, p.z) < 0.5;
 /** Where he goes when he has said it: past Arman, up to the yard and on to the cliff. */
 const UP = [EDGE, { x: -624, z: -545 }, { x: -624, z: -574 }, { x: -640, z: -596 }, { x: -668, z: -650 }],
   /** behind the west wall of the yard: he stands on something there, and looks over it */ WALL = { x: -652.68, z: -566.6, yaw: Math.PI / 2 },
@@ -169,6 +172,33 @@ export class Neighbour {
   get met() {
     return this.said || (this.here && !this.met0 && this.m.g.time > this.t + 12);
   }
+  private talks = false;
+  /** Face to face for a moment, out of breath both of them. */
+  private async stop() {
+    const { m, he } = this,
+      H = m.g.player as unknown as Hero,
+      P = H.position;
+    this.talks = true;
+    void he.walkTo(he.position.x, he.position.z);
+    await m.scene(
+      [
+        say(line('2.8'), {
+          cam: () => face(m, H, { d: 1.3, crowd: [he] }),
+          do: () => {
+            const a = Math.atan2(he.position.x - P.x, he.position.z - P.z),
+              d = Math.min(2.2, flat(he.position, P));
+            H.crouching = false;
+            H.lies(P.clone(), a);
+            he.stands(on(m, { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d }), a + Math.PI);
+            shine(m, () => H);
+          },
+        }),
+        say(line('2.9'), { cam: () => face(m, he, { d: 1.6, crowd: [H], fov: 38 }), do: () => shine(m, () => he, 0.4) }),
+      ],
+      { stand: 0 },
+    );
+    this.said = true;
+  }
   private update(dt: number) {
     const { he, m } = this,
       P = m.g.player.position;
@@ -182,14 +212,14 @@ export class Neighbour {
       if (near(m, he.position, 16)) {
         this.met0 = true;
         he.look = P;
-        void talk(m, ['2.7', '2.8', '2.9'])
-          .then(() => (this.said = true))
-          .catch(() => {});
+        void talk(m, ['2.7']).catch(() => {});
       }
     }
     if (!this.said) {
+      if (this.talks) return;
       if ((this.walks -= dt) > 0) return;
-      this.walks = 0.8;
+      this.walks = 0.4;
+      if (this.met0 && near(m, he.position, 6.5) && dry(m, P) && dry(m, he.position)) return void this.stop().catch(() => {});
       /* he stops where Arman can hear him; a step to the side, so that Arman's own back doesn't hide him */ if (this.met0 && near(m, he.position, 5)) {
         void he.walkTo(he.position.x, he.position.z);
         he.faceTo(P);

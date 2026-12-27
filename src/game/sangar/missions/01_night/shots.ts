@@ -1,5 +1,7 @@
+import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
+import type { Rig } from '../../../../actors/rig';
 import { G, SOLID } from '../../../../core/physics';
 import type { CameraShot, V3 } from '../../../../core/types';
 import type { Run } from '../../../run';
@@ -52,4 +54,63 @@ export function cut(m: Run, secs: number, shot: () => CameraShot) {
     const c = m.g.player.camera;
     if (c.mode === 'cinematic' && !m.over) void c.cinematic([shot()], { hold: true });
   });
+}
+const MOON = new THREE.Color(0xb9ccff);
+/** The night is too dark for a face: a soft light on it, from the side of his nose, for as long as the scene lasts. `tone`: moonlight, if it isn't given. */
+export function shine(m: Run, q: () => Who, k = 0.35, side = 0.8, tone?: THREE.Color) {
+  const h = m.g.heritage,
+    L = h?.lantern?.(true, tone ?? MOON);
+  if (!L) return;
+  let t = 0,
+    idle = 0,
+    on = true;
+  L.k = 0;
+  const off = () => {
+    if (on) h.lantern(false);
+    on = false;
+  };
+  m.after(off);
+  m.each((dt) => {
+    if (!on) return;
+    t += dt;
+    idle = m.g.player.camera.mode === 'cinematic' ? 0 : idle + dt;
+    if (t > 1.5 && idle > 0.1) return off();
+    const w = q(),
+      a = w.yaw + side;
+    L.k = k * Math.min(1, t / 0.3);
+    L.pos.copy(head(w)).add(V(Math.sin(a) * 1.7, 0.55, Math.cos(a) * 1.7));
+  }, true);
+}
+/** Down on one knee before Gorgak, both hands at his neck; also while the keys are taken from him. The answer lets him up again. */
+export function knees(m: Run, P: Hero, dog: { position: V3 }) {
+  let k = 0,
+    down = true;
+  const d = V(),
+    pose = (r: Rig, dt: number) => {
+      k = Math.max(0, Math.min(1, k + (down ? dt : -dt) / 0.7));
+      const u = k * k * (3 - 2 * k);
+      r.kneel = u;
+      d.copy(dog.position).sub(P.position);
+      const far = Math.hypot(d.x, d.z),
+        h = d.y + 0.72;
+      for (const i of [0, 1] as const) {
+        const s = i ? -1 : 1,
+          p = r.palms[i];
+        p.w = u;
+        p.dir = 1;
+        p.p.set(s * 0.13, h + (i ? 0.03 : 0), Math.min(0.62, Math.max(0.35, far - 0.42)));
+        p.f.set(-s * 0.35, 0.1, 0.93).normalize();
+        p.n.set(-s, -0.1, -0.1).normalize();
+        p.grip = 0.35;
+      }
+      r.lookYaw = 0;
+      r.lookPitch = -0.35 * u;
+      if (!down && k === 0 && P.pose === pose) {
+        P.pose = null;
+        r.palms[0].w = r.palms[1].w = 0;
+      }
+    };
+  P.crouching = false;
+  P.pose = pose;
+  return () => (down = false);
 }

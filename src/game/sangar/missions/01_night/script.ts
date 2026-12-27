@@ -66,7 +66,7 @@ export const SCRIPT = {
   ),
   '4.6': say(ONE, 'What was that? Turn the light over there!', 'shout', 'afraid'),
   '4.7': say(TWO, "It's a wolf! Shoot it!", 'shout', 'shout'),
-  '4.8': say(N, `${G}...!`, 'shout', 'shout'),
+  '4.8': say(N, `${G}...!`, 'shout', 'afraid'),
   '4.9': say(
     N,
     "You're back? Thank God you're all right. For a moment I was afraid something had happened... Stop it, stop it, you've soaked me! Easy, easy.",
@@ -145,7 +145,7 @@ export const SCRIPT = {
   '8.7': say(B, "The world is a strange place. One day he had work for me, and today I have work for him. Don't worry.", 'low', 'long_smile'),
   '8.8': say(F, `Arman! I leave ${S} in your hands. From tonight on you are his brother!`, 'shout', 'grief'),
   '8.9': say(SOLDIER, 'Stop talking! Get in!', 'shout', 'cold_anger'),
-  '8.10': say(N, `${G}, don't go! No! Come back! ${G}! ${G}!`, 'shout', 'shout'),
+  '8.10': say(N, `${G}, don't go! No! Come back! ${G}! ${G}!`, 'shout', 'grief'),
   /* 9. The key and Sohrab */
   '9.1': say(S, `${F}! ${F}! Open the door! What happened? Please!`, 'door'),
   '9.2': say(N, `${S}, it's me. Arman.`, 'low', 'ashamed'),

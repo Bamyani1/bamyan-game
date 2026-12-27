@@ -48,7 +48,15 @@ function stage() {
       if (l?.t > 0 && said.at(-1)?.text !== l.text) said.push({ at: +g.time.toFixed(1), step: __bot.step(), who: l.who, text: l.text });
     }
     on = false;
-    return { step: __bot.step(), n: g.missions.run?.step ?? -1, obj: __bot.obj(), scene: !!__bot.scene(), at: g.player.position.toArray().map((x) => +x.toFixed(1)), state: g.player.state, err: __bot.auto?.err };
+    return {
+      step: __bot.step(),
+      n: g.missions.run?.step ?? -1,
+      obj: __bot.obj(),
+      scene: !!__bot.scene(),
+      at: g.player.position.toArray().map((x) => +x.toFixed(1)),
+      state: g.player.state,
+      err: __bot.auto?.err,
+    };
   };
 }
 const b = await launch(),
