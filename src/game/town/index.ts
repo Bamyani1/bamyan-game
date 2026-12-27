@@ -71,6 +71,9 @@ export class Occupation implements TownApi {
   get hunted() {
     return !!this.state && (this.held || this.parties.some((p) => p.busy));
   }
+  get chased() {
+    return !!this.state && this.parties.some((p) => p.mode === 'chase' || p.mode === 'fight');
+  }
   guards(p: { x: number; z: number } = this.g.player.position) {
     return Math.min(1e9, ...this.parties.flatMap((q) => q.up.map((m) => flat(m.pos, p))));
   }
@@ -157,7 +160,7 @@ export class Occupation implements TownApi {
     g.vehicles.clearHeat();
     g.vehicles.heatEnabled = free;
     g.npcs.setAmbient(0.8);
-    /* no music where music is forbidden: one hears the street, the boots and the loudspeaker */ g.audio.music(free ? 'explore' : null);
+    /* no tune for a stroll where music is forbidden: src/audio/action.ts plays the music of the nights, by how near the soldiers are */ g.audio.music(free ? 'explore' : null);
     g.sky.rate = 0.5;
     g.scene.add(this.glow.mesh, this.stakes, ...this.sheets);
     if (!this.rules.order.school)
