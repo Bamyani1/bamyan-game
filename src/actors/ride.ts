@@ -19,7 +19,7 @@ const V = () => new THREE.Vector3(),
 export class Ride {
   private static all = new Set<Ride>();
   private door: number;
-  stage: 'walk' | 'door' | 'in' | 'sit' | 'open' | 'out' = 'walk';
+  stage: 'walk' | 'in' | 'sit' | 'out' = 'walk';
   /** true once he sits, false when the car left without him */ readonly sits: Promise<boolean>;
   private told!: (ok: boolean) => void;
   private left: (() => void)[] = [];
@@ -33,7 +33,6 @@ export class Ride {
   private hip = V();
   private feet = [V(), V()];
   private goal = V().setX(1e9);
-  private rush = 0;
   private leave = false;
   private trail = V();
   private spot = V();
@@ -68,10 +67,10 @@ export class Ride {
   /** Null: this one has no such seat, or his body is not there yet. */
   static to(p: Person, v: Vehicle, seat: number, run = false) {
     const c = (v as Car).cabin?.(seat);
-    return c && p.rig ? new Ride(p, v as Car, c, seat, run) : null;
+    return c && p.rig && Board.way(c, false, p.rig) ? new Ride(p, v as Car, c, seat, run) : null;
   }
   /** The car has his body. */ get inside() {
-    return this.stage !== 'walk' && this.stage !== 'door';
+    return this.stage !== 'walk';
   }
   /** Beside the door, clear of it when it swings open: to the left and to the front of the middle of the car. */
   private get beside(): [number, number] {
@@ -227,22 +226,6 @@ export class Ride {
         p.position.set(a.x, p.position.y, a.z); /* something stands in the way: nobody waits for ever */
       }
       if (queue || !(last && rests && (d < 0.28 || (this.t > 25 && d < 2)))) return false;
-      this.stage = 'door';
-      this.t = 0;
-      c.move(this.side, true);
-      a.set(...c.seat);
-      p.faceTo(c.root.localToWorld(a).clone());
-      return false;
-    }
-    if (this.stage === 'door') {
-      if (Math.abs(car.speed) > 2) {
-        this.stage = 'walk';
-        c.move(this.side, false);
-        p.faceTo(null);
-        return false;
-      }
-      if (this.t < 0.28) return false;
-      p.faceTo(null);
       this.t = 0;
       this.stage = 'in';
       this.board(false);
@@ -278,7 +261,7 @@ export class Ride {
       r.heading = null;
       r.roll = car.sway.x * -0.8;
       r.bend = car.sway.z * 0.8;
-      if (this.leave && !p.down) this.ready(dt);
+      if (this.leave && !p.down) this.ready();
     }
     p.root.getWorldPosition(p.position);
     p.yaw = this.stage === 'out' && this.B && this.B.t >= this.B.dur ? yaw + this.turn : yaw;
@@ -301,17 +284,8 @@ export class Ride {
     }
   }
   /** The door opens once the car stands; with a wall in front of it he goes out by the other one. */
-  private ready(dt: number) {
+  private ready() {
     const { p, car, c } = this;
-    if (this.stage === 'open') {
-      if ((this.rush += dt) > 0.28) {
-        this.t = 0;
-        this.stage = 'out';
-        this.leave = false;
-        this.board(true);
-      }
-      return;
-    }
     if (Math.abs(car.speed) > 1.2 || this.taken) return;
     const [l, f] = this.beside,
       free = p.vehicles.stand;
@@ -327,9 +301,10 @@ export class Ride {
       this.world(l, f, this.spot);
       this.spot.y = p.floorAt(this.spot);
     }
-    this.rush = 0;
-    this.stage = 'open';
-    c.move(this.side, true);
+    this.t = 0;
+    this.stage = 'out';
+    this.leave = false;
+    this.board(true);
   }
   /** His own man again, where he stands. */
   end(ok: boolean) {
@@ -349,12 +324,9 @@ export class Ride {
       p.stands(a, this.stage === 'out' ? this.car.yaw + this.turn : p.yaw);
       r.still = false;
       r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = r.palms[0].dir = r.palms[1].dir = 0;
-      r.bend = r.pitch = r.roll = r.elbows = 0;
+      r.bend = r.pitch = r.roll = r.elbows = r.footK = 0;
     }
-    if (this.stage === 'walk' || this.stage === 'door') {
-      p.faceTo(null);
-      if (this.stage === 'door') this.c.move(this.side, false);
-    }
+    if (this.stage === 'walk') p.faceTo(null);
     this.told(ok && this.stage !== 'walk');
     for (const f of this.left) f();
   }

@@ -38,6 +38,7 @@ export function bots() {
       };
     if (!H || document.querySelector('.b-lb')) return hold();
     W.t0 ??= g.time;
+    if (H.S.angry) W.found ??= Math.round(g.time - W.t0);
     const D = m.data.s03.dog,
       men = H.S.alive.filter((k) => !k.n.floored && !k.n.caught).sort((a, b) => flat(a.pos, p) - flat(b.pos, p)),
       near = men[0],
@@ -105,8 +106,25 @@ export function bots() {
       say('waits');
       const k = block[0];
       if (H.pal.free && g.time - W.sent > 3) {
-        look(k.pos, 1.1);
-        if (/^Gorgak: (run|howl)/.test(label) && tap('KeyE', 1)) ((W.sent = g.time), say(label));
+        /* a howl from somewhere else turns them round, best from behind them */ const e = g.camera.position,
+          up = H.pal.perches
+            .map((q) => ({ x: q.x, y: g.world.floorAt(q.x, q.z), z: q.z, l: flat(q, k.pos) }))
+            .filter((q) => {
+              const v = e
+                  .clone()
+                  .set(q.x, q.y + 0.8, q.z)
+                  .sub(e),
+                n = v.length();
+              return q.l < 40 && flat(q, p) > 12 && flat(q, to) > 14 && !g.physics.raycast(e, v.divideScalar(n), n - 0.8, 1);
+            })
+            .sort((a, b) => b.l - a.l)[0],
+          howl = up && (W.n ?? 0) % 2 === 0;
+        look(howl ? up : k.pos, howl ? 0.8 : 1.1);
+        if ((howl ? /^Gorgak: howl/ : /^Gorgak: run/).test(label) && tap('KeyE', 1)) {
+          W.sent = g.time;
+          W.n = (W.n ?? 0) + 1;
+          say(label);
+        }
       }
       return;
     }
@@ -114,15 +132,21 @@ export function bots() {
     say('to rock ' + W.i);
     walk({ x, y: p.y, z }, 'rock' + W.i, false, 0.5);
   };
+  /* as if he had lost here twice already: all but the first try */ if (window.__how === 'again') {
+    const M = __game.missions,
+      start = M.start.bind(M);
+    M.start = (id, step) => ((M.lost = { id, step, n: 2 }), start(id, step, true));
+  }
   Object.assign((window.__ch2 ??= {}), {
     's03_bread/around': (t) => {
       const how = window.__how,
         H = t.B.run().data.hill,
         R = window.__rude;
-      if (!how || how === 'careful') return careful(t);
+      if (!how || how === 'careful' || how === 'again') return careful(t);
       if (!H) return t.hold();
       if (how === 'dash') return R.dash([[-2768, -54]])(t);
       const men = H.S.alive.map((k) => k.pos);
+      if (!men.length && H.nets.caught) return careful(t);
       if (!men.length) return R.dash([[-2768, -54]])(t);
       return how === 'stand' ? R.stand(t, men, t.B.run().data.s03.rifle) : R.charge(t, men);
     },
@@ -138,9 +162,11 @@ const run = (how, o = {}) =>
     see: () => {
       const H = __try.data.hill;
       return {
+        found: window.__hill?.found,
         men: H?.S.alive.length,
         sent: H?.pal.sent,
         nets: H?.nets.left,
+        tries: __try.tries,
         lost: __bot.ev.filter((e) => e[0] === 'mission:fail').at(-1)?.[2]?.[0],
         told: (window.__hill?.told ?? [])
           .map((q) => q.join(' '))
@@ -157,4 +183,5 @@ export const later = {
   'charge-around-s03_bread': run('charge'),
   'stand-around-s03_bread': run('stand'),
   'careful-around-s03_bread': run('careful', { most: 1, least: 3 / 8 }),
+  'again-around-s03_bread': run('again', { most: 1, least: 5 / 8 }),
 };

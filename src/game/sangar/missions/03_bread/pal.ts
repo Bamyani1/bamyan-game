@@ -9,7 +9,7 @@ import { SEND } from './around_words';
 /** Arman points, and Gorgak goes: past a man, up to a place to howl from, or just there. Then he comes back and has to get his breath. */
 export type Order = { kind: 'past'; k: Man } | { kind: 'howl' | 'there'; at: P2 };
 /** m he is sent, s he rests beside Arman after it, and s he keeps away from a gun that has just been fired */
-const FAR = 42,
+const FAR = 48,
   RESTS = 8,
   /** he can run so long beside Arman, s, then he has to lie down for so long */ BREATH = 6.5,
   LIES = 5,
@@ -64,7 +64,7 @@ export class Pal {
     );
   }
   /** Beside Arman: they want him alive, so nobody shoots. */ get shield() {
-    return !this.order && !this.shy && flat(this.D.position, this.m.g.player.position) < 4.5;
+    return !this.order && !this.shy && flat(this.D.position, this.m.g.player.position) < 4;
   }
   private pick(): Order | null {
     const g = this.m.g,
@@ -81,14 +81,14 @@ export class Pal {
       o: Order | null = null;
     for (const k of this.S.alive) {
       if (flat(k.pos, P) > FAR) continue;
-      const q = seen(k.pos.x, k.pos.y + 1.2, k.pos.z);
+      /* a head over the edge of the ground is enough */ const q = seen(k.pos.x, k.pos.y + (k.low ? 1 : 1.6), k.pos.z);
       if (q > best) [best, o] = [q, { kind: 'past', k }];
     }
     if (o) return o;
     for (const at of this.perches) {
       const l = flat(at, P);
       if (l < 9 || l > FAR + 20) continue;
-      const q = seen(at.x, g.world.floorAt(at.x, at.z) + 0.8, at.z);
+      const q = seen(at.x, g.world.floorAt(at.x, at.z) + 2.4, at.z);
       if (q > best) [best, o] = [q, { kind: 'howl', at }];
     }
     if (o) return o;

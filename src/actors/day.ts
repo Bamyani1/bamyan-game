@@ -237,7 +237,7 @@ export class Day {
     private spawn: (m: NpcModel, x: number, z: number, yaw: number) => Person,
   ) {
     this.bag = [satchel(0.285), satchel(0.245)];
-    this.kin = new Kin(amb.folk, (m, k) => MEN[m * 5 + k]);
+    this.kin = new Kin(amb.folk, (m, k) => MEN[m * 5 + (k % 5)]);
     g.on('npc:hit', (e) => {
       if (this.on) this.wrong(e.npc as Person);
     });
@@ -286,9 +286,9 @@ export class Day {
     const [m, t] = p.who.split(':'),
       i = ['man_a', 'man_b', 'man_c', 'elder_man'].indexOf(m),
       f = s && this.amb.folk.front(s);
-    if (f || s?.title) return `${MEN[i * 5 + +t]}, ${f ? this.amb.folk.trade(f) : s!.title}`;
+    if (f || s?.title) return `${MEN[i * 5 + (+t % 5)]}, ${f ? this.amb.folk.trade(f) : s!.title}`;
     if (s && s.b >= 0) return `${MEN[(s.b * 7) % 15]}, shopkeeper`;
-    return m === 'boy' ? BOYS[+t] : i < 0 ? 'Passer-by' : MEN[i * 5 + +t];
+    return m === 'boy' ? BOYS[+t] : i < 0 ? 'Passer-by' : MEN[i * 5 + (+t % 5)];
   }
   feel(p: Person) {
     return this.mem[this.key(p)] ?? 0;
@@ -745,12 +745,13 @@ export class Day {
         }
         break;
       }
-    if (shared.engaged || this.quiet() || this.mood?.hush() || P.state !== 'foot' || g.ui.blocking) return;
+    if (shared.engaged || this.quiet() || this.mood?.hush() || P.state !== 'foot' || g.ui.blocking || this.amb.talks.on) return;
     // somebody the player passes speaks first
     if (this.said <= 0)
       for (const s of near) {
         const q = s.p,
           d = q.position.distanceTo(p);
+        /* they have a voice of their own */ if (this.amb.talks.mine(s)) continue;
         if (d > 3.3 || (this.cool.get('g' + this.key(q)) ?? 0) > g.time) continue;
         this.cool.set('g' + this.key(q), g.time + 120);
         const f = this.feel(q);

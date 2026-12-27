@@ -1,4 +1,4 @@
-import type { LoopHandle, SoundOpts, Volume } from '../core/types';
+import type { LoopHandle, SoundOpts, V3, VoiceHandle, Volume } from '../core/types';
 import { ALIAS, FIGHT, LIFE, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 
 export interface Meta {
@@ -148,6 +148,24 @@ function close(c: Clip) {
     }
   }
 }
+const tracks = new WeakMap<AudioBuffer, Float32Array>();
+/** How loud a recording is, 50 times a second, 1 at its loudest. */
+function loudness(b: AudioBuffer) {
+  let l = tracks.get(b);
+  if (l) return l;
+  const d = b.getChannelData(0),
+    n = Math.floor(b.sampleRate / 50);
+  l = new Float32Array(Math.ceil(d.length / n));
+  let top = 1e-6;
+  for (let i = 0; i < l.length; i++) {
+    let e = 0;
+    for (let k = i * n; k < Math.min(d.length, (i + 1) * n); k++) e += d[k] * d[k];
+    top = Math.max(top, (l[i] = Math.sqrt(e / n)));
+  }
+  for (let i = 0; i < l.length; i++) l[i] /= top;
+  tracks.set(b, l);
+  return l;
+}
 interface Drift {
   c: Clip;
   g: GainNode;
@@ -163,6 +181,7 @@ interface Placed {
   lp: BiquadFilterNode;
   k: Knob;
   ref: number;
+  /** a voice is told each time whether a wall is between */ wall?: (on: boolean) => void;
 }
 
 export class Mixer {
@@ -173,7 +192,8 @@ export class Mixer {
   ambTone: BiquadFilterNode;
   reverbIn: GainNode;
   farIn: GainNode;
-  /** spoken lines */ speech: GainNode;
+  /** spoken lines, before and after they are evened out */ speech: GainNode;
+  voiced: GainNode;
   /** where everything goes that is not on him or on his car */ outside: GainNode;
   meter: AnalyserNode;
   private lim: DynamicsCompressorNode;
@@ -270,7 +290,15 @@ export class Mixer {
     const hush = G(this.world);
     this.ambTone.connect(hush);
     this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), action: G(this.world), ui: G(this.out) };
-    this.speech = G(this.world);
+    /* voices stand above everything else, so what sticks out of a shout is pressed down here and doesn't crackle further on */ const even =
+      c.createDynamicsCompressor();
+    even.threshold.value = -10;
+    even.knee.value = 8;
+    even.ratio.value = 5;
+    even.attack.value = 0.003;
+    even.release.value = 0.15;
+    even.connect((this.voiced = G(this.world, 0.74)));
+    this.speech = G(even);
     const glass = this.lowpass();
     glass.connect(this.bus.sfx);
     this.outside = G(glass);
@@ -575,11 +603,11 @@ export class Mixer {
     const v = this.vol,
       q = (x: number) => x * x;
     this.k.master.to(q(v.master) * 2.1, 0.05);
-    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.talks ? 0.45 : this.ducked ? 0.74 : 1), 0.3);
-    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.6 : 1), 0.3);
+    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.talks ? 0.32 : this.ducked ? 0.74 : 1), 0.3);
+    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.35 : 1), 0.3);
     this.k.sfx.to(q(v.sfx), 0.18);
-    this.k.speech.to(q(v.sfx) * 1.15, 0.05);
-    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.6 : 1), 0.2);
+    this.k.speech.to(q(v.sfx) * 1.82, 0.05);
+    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.42 : 1), 0.2);
     this.k.ui.to(q(v.sfx) * 0.42, 0.05);
   }
   /** Which way a sound takes: what lies beyond the glass goes through it. */
@@ -1016,18 +1044,21 @@ export class Mixer {
     this.loading.add(file);
     void this.load(file).finally(() => this.loading.delete(file));
   }
-  /** A few times a second: one placed loop gets the dulling its distance and the walls ask for. */
+  /** A few times a second: one placed loop gets the dulling its distance and the walls ask for; whoever speaks gets it each time. */
   dull() {
     const n = this.placed.length;
-    for (let i = 0; i < Math.min(3, n); i++) {
-      const q = this.placed[(this.turn = (this.turn + 1) % n)],
-        pos = q.p;
-      const x = pos.positionX?.value ?? 0,
-        y = pos.positionY?.value ?? 0,
-        z = pos.positionZ?.value ?? 0,
-        d = this.dist(x, y, z);
-      q.k.to(d > this.close && d < 90 && (this.occluded?.(x, y, z) ?? false) ? 700 : airCut(d, q.ref), 0.2);
-    }
+    for (let i = 0; i < Math.min(3, n); i++) this.dim(this.placed[(this.turn = (this.turn + 1) % n)]);
+    for (const q of this.placed) if (q.wall) this.dim(q);
+  }
+  private dim(q: Placed) {
+    const pos = q.p,
+      x = pos.positionX?.value ?? 0,
+      y = pos.positionY?.value ?? 0,
+      z = pos.positionZ?.value ?? 0,
+      d = this.dist(x, y, z),
+      wall = d > this.close && d < 90 && (this.occluded?.(x, y, z) ?? false);
+    q.k.to(wall ? 700 : airCut(d, q.ref), 0.2);
+    q.wall?.(wall);
   }
 
   /** A part of a long loop, faded in at equal power. */
@@ -1176,6 +1207,88 @@ export class Mixer {
           },
           (f + 0.3) * 1000,
         );
+      },
+    };
+  }
+  /** Asks for these sounds; true when all of them are here. They stay a minute and a half after the last question. */
+  hold(names: string[]) {
+    let all = true;
+    for (const n of names) {
+      const f = SOUNDS[n]?.file ?? n;
+      this.want(f);
+      this.lend(f);
+      all &&= this.clips.has(f);
+    }
+    return all;
+  }
+  /** A recorded voice from its place, from second `at` on. It is not changed in any way; only distance and walls dull it. */
+  voice(name: string, o: { pos: V3; vol?: number; at?: number }): VoiceHandle | null {
+    const S = SOUNDS[name],
+      file = S?.file ?? name,
+      c = this.clips.get(file),
+      ctx = this.ctx,
+      from = o.at ?? 0;
+    if (!c || ctx.state !== 'running' || from >= c.buf.duration) return null;
+    const ref = S?.ref || 5,
+      base = S?.vol ?? 1,
+      { x, y, z } = o.pos,
+      g = ctx.createGain(),
+      lp = this.lowpass(),
+      p = this.panner(ref),
+      src = this.source(c, false),
+      t0 = ctx.currentTime,
+      loud = loudness(c.buf);
+    let vol = o.vol ?? 1,
+      shut = false,
+      over = false;
+    g.gain.value = 0;
+    lp.frequency.value = airCut(this.dist(x, y, z), ref);
+    src.connect(g);
+    g.connect(lp);
+    lp.connect(p);
+    p.connect(this.way(S, true, x, y, z));
+    this.place(p, x, y, z);
+    const gk = new Knob(ctx, g.gain, 0),
+      k = new Knob(ctx, lp.frequency, lp.frequency.value),
+      go = (tc = 0.06) => gk.to(vol * base * (shut ? 0.6 : 1), tc),
+      q: Placed = {
+        p,
+        lp,
+        ref,
+        k,
+        wall: (on) => {
+          shut = on;
+          go(0.15);
+        },
+      };
+    this.placed.push(q);
+    this.dim(q);
+    go(0.004);
+    this.lend(file, 1);
+    const end = src.onended;
+    src.onended = (e) => {
+      end?.call(src, e);
+      over = true;
+      this.lend(file, -1);
+      const i = this.placed.indexOf(q);
+      if (i >= 0) this.placed.splice(i, 1);
+      for (const n of [g, lp, p]) n.disconnect();
+    };
+    src.start(t0, from);
+    this.heard.push([name, +(vol * base).toFixed(3)]);
+    return {
+      secs: c.buf.duration,
+      level: () => (over ? 0 : (loud[Math.floor((from + ctx.currentTime - t0) * 50)] ?? 0)),
+      set: (n) => {
+        if (n.vol !== undefined) vol = n.vol;
+        if (n.pos) this.place(p, n.pos.x, n.pos.y, n.pos.z);
+        go();
+      },
+      stop: (f = 0.1) => {
+        if (over) return;
+        vol = 0;
+        gk.to(0, Math.max(0.01, f / 4));
+        src.stop(ctx.currentTime + f + 0.05);
       },
     };
   }

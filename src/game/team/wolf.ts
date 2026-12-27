@@ -29,6 +29,7 @@ export interface WolfOptions {
   onBack?: () => void;
   /** he puts the men he finds on the map and in the picture */ marks?: boolean;
   /** seconds he stays away when hurt */ away?: number;
+  /** may he be stroked just now? */ stroked?: () => boolean;
 }
 export interface Hunt {
   to?: P2;
@@ -136,7 +137,15 @@ export class Gorgak {
       r: 1.9,
       label: ['Stroke Gorgak', 'گرگک را نوازش کن'],
       priority: 0.02,
-      enabled: () => !this.gone && this.deed === 'heel' && this.patT <= 0 && !this.near && g.player.state === 'foot' && this.still > 0.6 && body.speed < 0.2,
+      enabled: () =>
+        !this.gone &&
+        this.o.stroked?.() !== false &&
+        this.deed === 'heel' &&
+        this.patT <= 0 &&
+        !this.near &&
+        g.player.state === 'foot' &&
+        this.still > 0.6 &&
+        body.speed < 0.2,
       run: () => self.stroke(),
     });
   }

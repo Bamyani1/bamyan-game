@@ -9,6 +9,7 @@ import { Cord } from '../../../chapter2/rope';
 import type { Man } from '../../guards';
 import { worn } from '../../hold';
 import { flat, V } from '../../noise';
+import type { P2 } from './place';
 import { net, spread } from './props';
 import { CUT } from './around_words';
 /** The nets they have left: on the belt of a man, through the air, over Gorgak, and away with him until Arman cuts it. */
@@ -36,6 +37,7 @@ export class Nets {
   private ropes: Cord[] = [];
   private way = 0;
   private exit = 0;
+  private since = 0;
   private cutting = false;
   constructor(
     private m: Run,
@@ -163,7 +165,8 @@ export class Nets {
     D.heel();
     D.freeze(true);
     D.body.rest = 'lie';
-    D.act('yelp');
+    m.g.audio.play('wolf_yelp', { pos: D.position, vol: 0.9 });
+    this.since = m.g.time;
     this.over = spread(1.15, 0.52);
     m.g.scene.add(this.over);
     m.g.engine.adopt(this.over);
@@ -180,7 +183,7 @@ export class Nets {
     for (const l of [AWAY, AWAY / 2, 5])
       for (let i = 0; i < 16; i++) {
         const w = from + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.39;
-        if (nav.open(p.x, p.z, p.x + Math.sin(w) * l, p.z + Math.cos(w) * l, p.y)) return w;
+        if (nav.open(p.x, p.z, p.x + Math.sin(w) * l, p.z + Math.cos(w) * l, p.y) && bare(this.m, p, w, l)) return w;
       }
     return from;
   }
@@ -233,10 +236,12 @@ export class Nets {
         return;
       }
     }
-    const o = this.over!;
-    o.position.copy(p).setY(p.y + 0.02);
-    o.rotation.y = w;
-    o.scale.set(1 + 0.03 * Math.sin(g.time * 9), 1, 1 + 0.03 * Math.cos(g.time * 7));
+    const o = this.over!,
+      /* he goes down under it */ up = 1 + 0.7 * Math.max(0, 1 - (g.time - this.since) / 0.9);
+    o.position.copy(p);
+    o.rotation.set(0, w, 0);
+    o.scale.set(1 + 0.03 * Math.sin(g.time * 9), up, 1 + 0.03 * Math.cos(g.time * 7));
+    lean(m, o);
     this.pull.forEach((k, i) => {
       const on = there.includes(k) && !!k.n.rig;
       let r = this.ropes[i];
@@ -302,6 +307,17 @@ export class Nets {
   }
 }
 type V3 = THREE.Vector3;
+/** Nothing but the ground on this way: nobody is pulled over a boulder. */
+function bare(m: Run, p: P2, w: number, l: number) {
+  const g = m.g.world;
+  for (let i = 1; i <= l; i++)
+    for (const e of [-0.8, 0.8]) {
+      const x = p.x + Math.sin(w) * i + Math.cos(w) * e,
+        z = p.z + Math.cos(w) * i - Math.sin(w) * e;
+      if (g.floorAt(x, z) - g.heightAt(x, z) > 0.2) return false;
+    }
+  return true;
+}
 /** It lies as the ground lies. */
 function lean(m: Run, o: THREE.Object3D) {
   const p = o.position,
