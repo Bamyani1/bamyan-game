@@ -140,7 +140,7 @@ export class Eyes {
       if (q.near) {
         l.flash(q.a, 0.055, TONES.fire, 3, 9, 1);
         l.flash(q.a, 0.035, TONES.beam, 3);
-        l.flash(q.a, 0.3, TONES.fire, 0.5);
+        l.lamp(q.a, 0.26, TONES.fire, 0.6);
       } else l.flash(q.a, 0.32, TONES.fire, 1.2, 5, q.t * 60);
     }
   }
