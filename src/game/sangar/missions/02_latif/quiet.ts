@@ -93,9 +93,25 @@ export function faces(m: Run, all: (Person | Hero)[]) {
     two:
       (a: Person | Hero, b: Person | Hero, d = 2.1) =>
       () => ((seen = a), both(m, a, b, { d, crowd: rest(a, b) })),
-    light: () => shine(m, () => seen, 0.5, 0.8),
+    light: (k = 0.55) => shine(m, () => seen, k, 0.8),
   };
 }
+/** At a cut: he stands turned to somebody. */
+const turn = (q: Person | Hero, to: { position: V3 }) => {
+  q.yaw = Math.atan2(to.position.x - q.position.x, to.position.z - q.position.z);
+  if ('faceTo' in q) {
+    (q as Person).faceTo(null);
+    (q as Person).root.rotation.y = q.yaw;
+  }
+};
+/** At a cut: an arm's length between Arman and somebody he has given something to, and face to face. */
+const apart = (m: Run, q: Person, d = 1.05) => {
+  const P = m.g.player as unknown as Hero,
+    w = V(P.position.x - q.position.x, 0, P.position.z - q.position.z).normalize(),
+    p = V(q.position.x + w.x * d, 0, q.position.z + w.z * d);
+  P.lies(p.setY(m.g.world.floorAt(p.x, p.z)), Math.atan2(-w.x, -w.z));
+  turn(q, P);
+};
 export const quiet: Step = {
   id: 'quiet',
   back: (m) => {
@@ -210,7 +226,7 @@ async function phone(m: Run, mate: Busy, kaka: Busy) {
     put = () => (down ??= (up ?? lifts()).then(puts)).catch(() => {});
   await m.scene(
     [
-      beat('8.1', { cam: see(r), do: () => (together(m, r, k), light()) }),
+      beat('8.1', { cam: see(r), do: () => (mate.straight(), together(m, r, k), light()) }),
       beat('8.2', { cam: see(P), do: () => soon(m, 2.6, () => (ring = true)) }),
       beat('8.3', { cam: see(k), do: () => (ring = true) }),
       { secs: 2.8, cam: two(P, r), do: () => (lift(), (r.look = k.position)) },
@@ -219,13 +235,13 @@ async function phone(m: Run, mate: Busy, kaka: Busy) {
       beat('8.6', { cam: two(P, r, 1.9) }),
       beat('8.7', { cam: see(k, 1.05) }),
       { secs: 1.6, cam: () => face(m, k, { d: 1.7, fov: 42, az: [0.9, 1.2, -0.9, -1.2] }), do: put },
-      beat('8.8', { cam: see(r), do: () => (together(m, r, k), (r.look = k.position)) }),
-      beat('8.9', { cam: see(k) }),
-      beat('8.10', { cam: see(P) }),
-      beat('8.11', { cam: two(k, P, 2) }),
+      beat('8.8', { cam: see(r), do: () => (together(m, r, k), turn(r, k), (r.look = k.position)) }),
+      beat('8.9', { cam: see(k), do: () => turn(k, r) }),
+      beat('8.10', { cam: see(P), do: () => (turn(P, k), (k.look = P.position)) }),
+      beat('8.11', { cam: two(k, P, 2), do: () => turn(k, P) }),
       beat('8.12', { cam: see(P, 1.1) }),
-      beat('8.13', { cam: see(r, 1.1), do: () => (r.look = P.position) }),
-      beat('8.14', { cam: see(P, 1.1), do: () => cut(m, 4.4, see(r, 1.15)) }),
+      beat('8.13', { cam: see(r, 1.1), do: () => (turn(r, P), (r.look = P.position)) }),
+      beat('8.14', { cam: see(P, 1.1), do: () => (turn(P, r), cut(m, 4.4, see(r, 1.15))) }),
     ],
     { stand: 0.6 },
   );
@@ -305,7 +321,7 @@ async function letter(m: Run, mate: Busy, kaka: Busy) {
   k.look = r.position;
   await m.scene(
     [
-      beat('8.15', { cam: see(r), do: () => (light(), sees(m, r, page.position), soon(m, 1, () => (r.look = k.position))) }),
+      beat('8.15', { cam: see(r), do: () => (apart(m, r), light(), sees(m, r, page.position), soon(m, 1, () => (r.look = k.position))) }),
       beat('8.16', { cam: see(k) }),
       beat('8.17', { cam: see(r, 1.1), do: () => (r.look = P.position) }),
       {
@@ -407,7 +423,7 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
   let away: Promise<void> = Promise.resolve();
   await m.scene(
     [
-      beat('8.21', { cam: two(P, k, 2), do: light }),
+      beat('8.21', { cam: two(P, k, 2), do: () => (apart(m, k), light()) }),
       beat('8.22', {
         cam: see(k),
         do: () => {
@@ -418,17 +434,28 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
       }),
       beat('8.23', { cam: see(P, 1.1), do: () => (k.look = P.position) }),
       beat('8.24', {
-        cam: () => m.shot(crate.position, r.yaw, { az: 0.75, d: 2.6, h: 1.35, look: 0.75, fov: 44, to: 0.05, push: 0.35, dur: 9 }),
+        cam: () => m.shot(crate.position.clone(), Math.PI, { az: -0.75, d: 2.5, h: 1.4, look: 0.8, fov: 46, to: 0.05, push: 0.3, dur: 9 }),
         do: () => {
           lift = 0;
           soon(m, 0.4, () => kaka.bears(gun, true));
-          away = takes(m, mate, crate, HERE.mate);
+          away = takes(m, mate, crate);
           away.catch(() => {});
         },
       }),
       /* and they go, the crate between his arms */ {
-        secs: 3,
-        cam: () => m.shot(crate.position, r.yaw, { az: 0.35, d: 3.6, h: 1.6, look: 1.05, fov: 46, to: 0.05, push: -0.3, dur: 5 }),
+        secs: 3.4,
+        cam: () => m.shot(V(252, P.position.y, -237.3), 0, { az: -0.62, d: 5.4, h: 1.75, look: 1.05, fov: 42, to: 0.05, push: 0.3, dur: 6 }),
+        do: () => {
+          k.look = null;
+          for (const [q, x, z] of [
+            [r, 251.6, -234.6],
+            [k, 247.6, -237.8],
+          ] as const) {
+            q.look = null;
+            q.faceTo(null);
+            void q.walkTo(x, z, { stop: 0.3 }).catch(() => {});
+          }
+        },
       },
     ],
     { stand: 0 },

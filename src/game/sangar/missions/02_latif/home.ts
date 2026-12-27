@@ -16,8 +16,8 @@ import { HOME } from './place';
 import { faces } from './quiet';
 import { said } from './voices';
 import { GOAL, LAMPS_OUT } from './words';
-/** Arman is asked as soon as he is past `me` (x); then Sohrab goes on by himself, as far as `on`. */
-const ASKED = { me: 98.5, him: { x: 93.6, z: -212.9 }, on: { x: 60, z: -211.6 } };
+/** Here Sohrab stands still and asks him; then he goes on by himself, as far as `on`. */
+const ASKED = { him: { x: 93.6, z: -212.9 }, on: { x: 60, z: -211.6 } };
 /** on the road beside the raised pavement, whose edge is full of crates */ const START = { x: 109, z: -214.2, yaw: -1.57 };
 const STROLL = 1.55;
 /** Sohrab stands still with the crate and asks him once more. What Arman did not tell stands only in his face. */
@@ -32,7 +32,7 @@ async function asked(m: Run, r: Person) {
   await m.wait(0.7);
   await m.scene(
     [
-      beat('9.1', { cam: see(r), do: light }),
+      beat('9.1', { cam: see(r), do: () => light(0.9) }),
       beat('9.2', { cam: see(P) }),
       /* he waits */ { secs: 2.2, cam: see(r, 1.1), do: () => mood(r, 'closed', 1) },
       { secs: 1.8, cam: see(P, 1.05), do: () => mood(P, 'ashamed', 1) },
@@ -82,8 +82,10 @@ export const home: Step = {
     m.goal(...GOAL.home);
     const follow = () => m.mark('goal', () => r.position, 'objective', [MATE.name, MATE.dari]);
     follow();
-    void r.walkTo(ASKED.him.x, ASKED.him.z, { stop: 0.3 });
-    await m.until(() => P.position.x < ASKED.me && flat(P.position, r.position) < 7);
+    await m.guard(r.walkTo(ASKED.him.x, ASKED.him.z, { stop: 0.3 }));
+    /* he waits for him */ r.faceTo(P.position);
+    r.look = P.position;
+    await m.until(() => flat(P.position, r.position) < 2.3);
     g.ui.unmark('goal');
     await asked(m, r);
     /* he doesn't wait for him */ follow();

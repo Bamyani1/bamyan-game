@@ -32,8 +32,8 @@ export function bullets() {
   o.add(lid);
   return o;
 }
-/** Sohrab opens it, sees what is in there, and carries it away before him. */
-export async function takes(m: Run, mate: Busy, crate: THREE.Object3D, to: { x: number; z: number }) {
+/** Sohrab opens it, sees what is in there, and takes it up before him. */
+export async function takes(m: Run, mate: Busy, crate: THREE.Object3D) {
   const r = mate.who,
     lid = crate.getObjectByName('lid')!;
   let t = 0;
@@ -47,13 +47,10 @@ export async function takes(m: Run, mate: Busy, crate: THREE.Object3D, to: { x: 
   m.g.audio.play('door_wood_open', { pos: crate.position, vol: 0.25 });
   await till(1.2, (k) => (lid.rotation.x = -1.9 * k));
   mate.to(0, null);
-  await till(3, () => {});
-  await till(3.3, (k) => (lid.rotation.x = -1.9 * (1 - k)));
+  await till(3.4, () => {});
+  await till(3.7, (k) => (lid.rotation.x = -1.9 * (1 - k)));
   bears(m, mate, crate, 1.3);
-  await till(4.6, (k) => (mate.low = 1 - Math.max(0, k * 1.6 - 0.6)));
-  r.look = null;
-  r.faceTo(null);
-  void r.walkTo(to.x, to.z, { stop: 0.3 }).catch(() => {});
+  await till(5, (k) => (mate.low = 1 - Math.max(0, k * 1.6 - 0.6)));
 }
 /** He has the crate before his belly from now on, a hand on each side. `secs`: how long it takes until it is up there; for the first third he only gets hold of it. */
 export function bears(m: Run, mate: Busy, crate: THREE.Object3D, secs = 0) {
