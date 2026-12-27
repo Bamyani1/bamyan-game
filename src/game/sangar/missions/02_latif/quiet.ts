@@ -167,75 +167,65 @@ async function phone(m: Run, mate: Busy, kaka: Busy) {
       g.audio.play('phone_ring', { pos: at() });
     }
   });
-  let hold: ReturnType<typeof raise> | null = null;
   /** He goes to it and has it at his ear. */
   const lifts = async () => {
-    k.look = null;
-    await m.guard(k.walkTo(spot.x, spot.z, { stop: 0.12 }));
-    k.faceTo(table.position);
-    kaka.to(1, at, 0.7);
-    await m.wait(0.7);
-    ring = false;
-    ear.visible = false;
-    m.after(() => (ear.visible = true));
-    kaka.to(1, null);
-    hold = raise(k, handset());
-    const ears = k.act!;
-    /* he has bent over the table for it, and stands up straight with it */ k.act = (o, dt) => ((o.bend *= Math.exp(-6 * dt)), ears(o, dt));
-    hold.up();
-  };
-  let done: Promise<void> = Promise.resolve();
-  const listen = (on: boolean) => void (r.look = on ? k.position : P.position);
+      k.look = null;
+      void k.walkTo(spot.x, spot.z, { stop: 0.12 }).catch(() => {});
+      let t = 0;
+      await m.until((dt) => (t += dt) > 3 || flat(k.position, spot) < 0.2);
+      k.faceTo(table.position);
+      kaka.to(1, at, 0.7);
+      await m.wait(0.7);
+      ring = ear.visible = false;
+      m.after(() => (ear.visible = true));
+      kaka.to(1, null);
+      const hold = raise(k, handset()),
+        ears = k.act!;
+      /* he has bent over the table for it, and stands up straight with it */ k.act = (o, dt) => ((o.bend *= Math.exp(-6 * dt)), ears(o, dt));
+      hold.up();
+      return hold;
+    },
+    puts = async (hold: ReturnType<typeof raise>) => {
+      hold.end();
+      /* it leaves his elbows up at the ear */ k.rig!.elbows = 0;
+      k.rig!.palms[1].elbow = undefined;
+      k.act = (o, dt) => kaka.act(o, dt);
+      kaka.to(1, at, 0.7);
+      await m.wait(0.5);
+      ear.visible = true;
+      g.audio.play('line_dead', { pos: at(), vol: 0.3 });
+      kaka.to(1, null);
+      k.faceTo(P.position);
+      k.look = r.position;
+    };
+  let up: ReturnType<typeof lifts> | null = null,
+    down: Promise<void> | null = null;
+  const lift = () => (up ??= lifts()).catch(() => {}),
+    put = () => (down ??= (up ?? lifts()).then(puts)).catch(() => {});
   await m.scene(
     [
-      beat('8.1', {
-        cam: () => (together(m, r, k), see(r)()),
-        do: () => shine(m, () => seen, 0.35, 0.8),
-      }),
-      beat('8.2', { cam: see(P), do: () => soon(m, 3, () => (ring = true)) }),
-      beat('8.3', {
-        cam: see(k),
-        do: () => {
-          ring = true;
-          done = m.wait(2.4).then(lifts);
-          done.catch(() => {});
-        },
-      }),
-      { secs: 2.6, cam: two(P, r), do: () => listen(true) },
-      beat('8.4', { cam: () => m.shot(k.position, k.yaw, { az: Math.PI * 0.72, d: 2.3, h: 1.65, look: 1.4, fov: 42, to: 0.05, push: 0.25, dur: 9 }) }),
+      beat('8.1', { cam: see(r), do: () => (together(m, r, k), shine(m, () => seen, 0.4, 0.8)) }),
+      beat('8.2', { cam: see(P), do: () => soon(m, 2.6, () => (ring = true)) }),
+      beat('8.3', { cam: see(k), do: () => (ring = true) }),
+      { secs: 2.8, cam: two(P, r), do: () => (lift(), (r.look = k.position)) },
+      beat('8.4', { cam: () => face(m, k, { d: 1.7, fov: 40, az: [-0.9, -1.2, 0.9, 1.2, -0.6, 0.6] }) }),
       beat('8.5', { cam: see(k, 1.15) }),
       beat('8.6', { cam: two(P, r, 1.9) }),
       beat('8.7', { cam: see(k, 1.05) }),
-    ],
-    { stand: 0 },
-  );
-  await m.guard(done);
-  const up = hold as ReturnType<typeof raise> | null;
-  up?.end();
-  /* it leaves his elbows up at the ear */ k.rig!.elbows = 0;
-  k.rig!.palms[1].elbow = undefined;
-  k.act = (o, dt) => kaka.act(o, dt);
-  kaka.to(1, at, 0.7);
-  await m.wait(0.5);
-  ear.visible = true;
-  g.audio.play('line_dead', { pos: at(), vol: 0.3 });
-  kaka.to(1, null);
-  k.faceTo(P.position);
-  await m.guard(k.walkTo(HERE.kaka.x, HERE.kaka.z, { stop: 0.15 }));
-  k.faceTo(P.position);
-  listen(true);
-  await m.scene(
-    [
-      beat('8.8', { cam: () => (together(m, r, k), (r.look = k.position), see(r)()) }),
+      { secs: 1.6, cam: () => face(m, k, { d: 1.7, fov: 42, az: [0.9, 1.2, -0.9, -1.2] }), do: put },
+      beat('8.8', { cam: see(r), do: () => (together(m, r, k), (r.look = k.position)) }),
       beat('8.9', { cam: see(k) }),
       beat('8.10', { cam: see(P) }),
       beat('8.11', { cam: two(k, P, 2) }),
       beat('8.12', { cam: see(P, 1.1) }),
-      beat('8.13', { cam: see(r, 1.1), do: () => listen(false) }),
+      beat('8.13', { cam: see(r, 1.1), do: () => (r.look = P.position) }),
       beat('8.14', { cam: see(P, 1.1), do: () => cut(m, 4.4, see(r, 1.15)) }),
     ],
     { stand: 0.6 },
   );
+  put();
+  await m.guard(down!);
+  /* skipped: they have not come together yet */ if (flat(k.position, HERE.kaka) > 0.3) together(m, r, k);
 }
 /** The list of the prisoners, and the commander's list that falls out of the pocket with it. */
 async function letter(m: Run, mate: Busy, kaka: Busy) {

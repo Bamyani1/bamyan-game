@@ -78,7 +78,8 @@ const RUN = 8.5,
   /** m at which they see him run alone */ SEE = 24,
   /** m from which they can hit him and spare the wolf */ SURE = 8.5,
   /** m within which nobody may see him go down from the pass */ CLOSE = 42,
-  /** s until their eyes are used to the light after the fog */ BLINK = 14;
+  /** s until their eyes are used to the light after the fog */ BLINK = 14,
+  /** what is left of a blow: they are dressed for the mountain, and only one after the other comes near, because of the wolf */ COAT = 0.42;
 /** the ring that shows where Gorgak would go */ const BLUE: Tone = [0.5, 0.75, 1];
 type Why = 'wait' | 'bait' | 'net' | 'pull' | 'turn' | 'off';
 export class Hunters {
@@ -127,7 +128,7 @@ export class Hunters {
       this.call('m3-96');
       this.call('m3-97');
     };
-    /* nobody runs up to a man with a rifle and beats him down */ hardy(m, S.men, this.easy);
+    /* nobody runs up to a man with a rifle and beats him down */ hardy(m, S.men, this.easy, this.easy ? undefined : COAT);
     this.nets = new Nets(
       m,
       D,
