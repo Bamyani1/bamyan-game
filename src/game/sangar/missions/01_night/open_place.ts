@@ -32,6 +32,21 @@ export const TO_NOOK = [
     { x: -321, z: -161.8 },
     { x: -311, z: -161.5 },
   ],
+  /** round the back of the house, along the road and over it behind the last truck */ BEHIND = [
+    { x: -324, z: -170.5 },
+    { x: -332, z: -171 },
+    { x: -342.5, z: -174 },
+    { x: -342.5, z: -186.5 },
+    { x: -326, z: -187.5 },
+    { x: -318, z: -199 },
+    { x: -315.5, z: -219.5 },
+    { x: -304, z: -223.5 },
+    { x: -291, z: -221 },
+  ],
+  /** then over the field, beside the trucks that stand there, to the big house */ FIELD = [
+    { x: -286, z: -207 },
+    { x: -278, z: -178 },
+  ],
   TO_BANK = [
     { x: -274, z: -164.5 },
     { x: -244, z: -160 },

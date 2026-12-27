@@ -9,8 +9,9 @@ import { flat, V, wrap } from '../../noise';
 import { rifle } from '../../props';
 import { rank } from '../../../../actors/people';
 import { cries, says, told } from './act';
-import { goal, night, on, SLUNG } from './night';
-import { CAUGHT, GOAL, TIP } from './open_words';
+import { goal, head, night, on, SLUNG } from './night';
+import { BEHIND } from './open_place';
+import { CAUGHT, GOAL, LABEL, TIP } from './open_words';
 import { NOOK } from './place';
 /** Where the third truck comes to a stand, where its man stands with his light, and where he looks first. */
 const STOP = -173,
@@ -42,6 +43,9 @@ export class Convoy {
   private n;
   /** the truck stands and he searches the wall */ stands = false;
   done = false;
+  /** he has gone round the house and is behind them all; and over the road */ slipped = false;
+  past = false;
+  private torch: Torch | null = null;
   /** the man who searches has found him */ private out = false;
   constructor(private m: Run) {
     const g = m.g;
@@ -53,6 +57,7 @@ export class Convoy {
       this.glow.mesh.removeFromParent();
       this.glow.mesh.geometry.dispose();
     }, true);
+    void this.knocks(this.n.column.at(-1)!).catch(() => {});
     this.n.column.forEach((v, i) => {
       if (v.kind !== 'truck')
         this.men.set(
@@ -121,6 +126,7 @@ export class Convoy {
     n.halt(held);
     this.stands = true;
     g.audio.play('truck_stop', { pos: v.position.clone() });
+    if (this.past) return;
     goal(m, GOAL.still);
     /* it must not call him away from where he lies */ if (flat(P.position, NOOK) > 3) g.ui.unmark('goal');
     const he = this.men.get(v)![1],
@@ -135,7 +141,8 @@ export class Convoy {
     aim.k = 1;
     he.act = (r: Rig) => hold(r, gun, aim);
     says(m, '3.3', '3.4');
-    const torch = new Torch(m, he, gun, aim, this.glow, (p) => n.bright(p));
+    this.tells();
+    const torch = (this.torch = new Torch(m, he, gun, aim, this.glow, (p) => n.bright(p)));
     torch.found = () => {
       this.out = true;
       m.tip = torch.bright > 0.55 ? TIP.lit : TIP.close;
@@ -180,17 +187,39 @@ export class Convoy {
     this.sits(he, v, SEATS[1]);
     await m.until(() => !g.ui.talking);
     await m.wait(0.3);
+    /* he is behind them already: they stand there until he is out of sight */ if (this.past) return;
     n.go(held);
     this.stands = false;
     this.done = true;
-    void this.knocks(n.column.at(-1)!).catch(() => {});
+  }
+  /** While he searches the lane the way behind the last truck is free; whoever stays in his corner is safe too, if he keeps out of the light. */
+  private tells() {
+    if (this.past) return;
+    this.n.dog.heel();
+    head(this.m, GOAL.slip, BEHIND, LABEL.over);
+  }
+  /** He is north of them all. `over`: beyond the road as well. */
+  slips(over: boolean) {
+    if (!this.stands && !this.done) return;
+    this.slipped = true;
+    this.past ||= over;
+  }
+  /** Out of sight: nothing of them comes on to the bridge any more. */
+  ends() {
+    const { m, n } = this;
+    this.out = true;
+    this.torch?.off();
+    for (const v of n.column.splice(0)) {
+      m.cars.delete(v.id);
+      v.remove();
+    }
   }
   /** He has seen something there: his light goes to it, he follows it, and looks round the place. */
   private async search(he: Person, torch: Torch) {
     const { m } = this,
       p = he.position;
     torch.saw = false;
-    goal(m, GOAL.seen);
+    if (!this.past) goal(m, GOAL.seen);
     const there = () => Math.atan2(torch.last.x - p.x, torch.last.z - p.z);
     let t = 0;
     void he.walkTo(p.x, p.z);
@@ -215,7 +244,7 @@ export class Convoy {
       [0, 0.8, 0.2],
     ])
       if (!this.out && !torch.saw) await this.turns(torch, a + d, secs, rest);
-    if (!this.out && !torch.saw) goal(m, GOAL.still);
+    if (!this.out && !torch.saw) this.tells();
   }
   /** Found: he runs after him and shoots whenever he sees him. */
   private async hunts(he: Person, torch: Torch) {
@@ -261,11 +290,11 @@ export class Convoy {
       return there || this.out || torch.saw || (t += dt) > most;
     });
   }
-  /** Somebody beats against the wall of the last truck from inside while it rolls past. */
+  /** Somebody beats against the wall of the last truck from inside while it rolls past, or when Arman comes by behind it. */
   private async knocks(v: Vehicle) {
     const { m } = this,
       g = m.g;
-    await m.until(() => v.position.z > NOOK.z - 22);
+    await m.until(() => (this.stands && flat(m.g.player.position, v.position) < 14) || (this.done && !this.past && v.position.z > NOOK.z - 22));
     let said = false;
     for (let i = 0; i < 6 && v.position.z < NOOK.z + 34; i++) {
       for (let k = 0; k < 3; k++) {
