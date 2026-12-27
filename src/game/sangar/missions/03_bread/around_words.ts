@@ -1,9 +1,10 @@
 import type { Pair } from '../../../../core/read';
 /** What stands on the screen while they get off the hill. */
 type Goal = [what: Pair, how: Pair];
-export const GOAL: Record<'pass' | 'net', Goal> = {
+export const GOAL: Record<'pass' | 'net' | 'shake', Goal> = {
   pass: [['Get to the pass with Gorgak'], ['Go from rock to rock. Gorgak can pull the men away']],
   net: [['Cut Gorgak free'], ['They are dragging him away. Go to him and press {E}']],
+  shake: [['Shake them off'], ['They must not see which way you go down. Get behind a rock and out of their eyes, or beat them']],
 };
 export const PASS_SIGN: Pair = ['The pass'];
 /** What Gorgak does there where Arman looks. */

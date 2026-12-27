@@ -97,16 +97,23 @@ export const around: Step = {
     m.teach('near', TEACH.near, { when: () => H.S.angry && H.pal.shield });
     m.teach('rest', TEACH.rest, { when: () => H.pal.down > 0, done: () => H.pal.down <= 0 });
     let music = false,
-      alone = false;
+      alone = false,
+      shake = false;
     m.each(() => {
       if (H.S.angry !== music) g.audio.music((music = H.S.angry) ? 'chase' : null);
+      const s = !hangs && near(m, PASS, 9) && H.chased;
+      if (s !== shake) {
+        shake = s;
+        if (s) m.goal(...GOAL.shake);
+        else if (!hangs) go();
+      }
       if (!alone && !H.S.alive.length) {
         alone = true;
         say(m, 'm3-110', { at: H.S.men.at(-1)!.pos.clone() });
         say(m, 'm3-112', { at: H.S.men.at(-1)!.pos.clone() });
       }
     });
-    await m.until(() => near(m, PASS, THERE) && !hangs && !H.pal.order && !H.pal.held && flat(D.position, P.position) < WITH);
+    await m.until(() => near(m, PASS, THERE) && !hangs && !H.pal.order && !H.pal.held && !H.chased && flat(D.position, P.position) < WITH);
     m.did();
     g.audio.music(null);
     g.ui.unmark('pass');

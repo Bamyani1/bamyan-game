@@ -111,6 +111,7 @@ const planks = once(() => {
     return m;
   }),
   lit = once(() => std(0xffe2b0, 0.1, { transparent: true, opacity: 0.45, emissive: 0xffa445, emissiveIntensity: 0.5, name: 'glass_lit' })),
+  back = once(() => new THREE.MeshBasicMaterial({ color: 0x4a3418, fog: false })),
   flame = once(() => new THREE.MeshBasicMaterial({ color: 0xffc46a, fog: false })),
   wax = once(() => std(0xe8dcc0, 0.6, { emissive: 0xff9a40, emissiveIntensity: 0.25 }));
 /** Cloth that hangs before a window: folds, and a hem that is not straight. */
@@ -201,6 +202,14 @@ export async function furnish(m: Run): Promise<Room> {
     root.add(o);
     return o;
   });
+  /* the front wall over the door has fine cracks between its triangles: the night must not shine through */ mesh(
+    new THREE.PlaneGeometry(W, 0.7).rotateY(Math.PI),
+    back(),
+    -W / 2,
+    3.05,
+    IN + 0.07,
+    root,
+  ).castShadow = false;
   for (const x of [-W + 2.85, -2.85]) mesh(hung(), wool(), x, 1.62, IN - 0.05, root);
   const black = mesh(new THREE.PlaneGeometry(3.1, 3.3), soot(), -0.412, 1.5, -1.75, root);
   black.rotation.y = -Math.PI / 2;

@@ -76,6 +76,7 @@ const RUN = 8.5,
   /** m a howl carries, less each time: they know it by then */ HOWL = [46, 34, 24],
   /** m at which they see him run alone */ SEE = 24,
   /** m from which they can hit him and spare the wolf */ SURE = 6.5,
+  /** m within which nobody may see him go down from the pass */ CLOSE = 42,
   /** s until their eyes are used to the light after the fog */ BLINK = 14;
 /** the ring that shows where Gorgak would go */ const BLUE: Tone = [0.5, 0.75, 1];
 type Why = 'wait' | 'bait' | 'net' | 'pull' | 'turn' | 'off';
@@ -205,6 +206,13 @@ export class Hunters {
     const q = this.S.men[['one', 'two', 'three', 'four'].indexOf(LINES[k][0])];
     return q && !q.down ? q : this.nearest();
   }
+  /** Somebody is on his heels: an awake man near enough has had him in his eyes a moment ago. */
+  get chased() {
+    const p = this.m.g.player.position;
+    if (this.S.alive.some((k) => k.head?.awake && k.sees && flat(k.pos, p) < CLOSE)) this.seenT = this.m.g.time;
+    return this.m.g.time - this.seenT < 2.5;
+  }
+  private seenT = -99;
   nearest(p: P2 = this.m.g.player.position): Man | null {
     return this.S.alive.sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0] ?? null;
   }
