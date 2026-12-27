@@ -175,7 +175,7 @@ const film = async (id, st) => {
   let k = 0;
   while (!st.over && k < 14) {
     const on = await p.evaluate(() => { const T = window.__game.npcs.ambient.talks; return [T.on, T.run?.i, window.__near, !!T.meet]; }).catch(() => []);
-    if (on[0] || on[3]) {
+    if (on[0] || on[3] || (id === 'eggs' && k < 5 && await p.evaluate(() => { const m = window.__game.npcs.ambient.talks.casts?.find((c) => c.p.id === 'eggs')?.men.get('eggs'); return !!m && m.p.position.distanceTo(window.__game.player.position) < 5; }).catch(() => false))) {
       const n = `out/${id}_${String(k++).padStart(2, '0')}.jpg`;
       await p.screenshot({ path: n, type: 'jpeg', quality: 80 }).catch(() => {});
       console.log(n, JSON.stringify(on));
@@ -226,8 +226,15 @@ const MOMENTS = {
     g.npcs.ambient.add('walk', 'man_b', c.x - 9, c.z + 5, 1.5);
   },
   eggs: async () => {
-    const s = await q.until2(() => T.casts?.find((c) => c.p.id === 'eggs')?.men.get('eggs'), 20);
-    g.player.teleport(s.p.position.x + Math.sin(s.p.yaw) * 1.5, s.p.position.z + Math.cos(s.p.yaw) * 1.5, 0);
+    await q.near('tray', 6);
+    const s = await q.until2(() => T.casts?.find((c) => c.p.id === 'eggs')?.men.get('eggs'), 60);
+    if (!s) return;
+    await q.until(() => s.p.rig, 20);
+    const p = s.p.position, y = s.p.yaw;
+    g.player.teleport(p.x + Math.sin(y) * 5, p.z + Math.cos(y) * 5, y + Math.PI);
+    const aim = setInterval(() => { if (g.player.camera) g.player.camera.yaw = Math.atan2(p.x - g.player.position.x, p.z - g.player.position.z); }, 30);
+    g.input.sim('KeyW', true);
+    void q.until(() => T.on === 'eggs', 9).then((v) => { clearInterval(aim); g.input.sim('KeyW', false); console.log('EGGS', v, p.distanceTo(g.player.position)); });
   },
   run: async () => {
     g.player.teleport(70, -217, Math.PI / 2);
