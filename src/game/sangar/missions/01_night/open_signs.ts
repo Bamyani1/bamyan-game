@@ -182,7 +182,14 @@ export class Neighbour {
       H = m.g.player as unknown as Hero,
       P = H.position;
     this.talks = true;
-    void he.walkTo(he.position.x, he.position.z);
+    /* he stays where he is, whatever way he was on */ let spot = he.position.clone();
+    he.follow(null);
+    he.faceTo(P);
+    m.each(() => {
+      if (this.said || he.gone) return;
+      he.ts = 0;
+      he.position.set(spot.x, he.position.y, spot.z);
+    }, true);
     await m.scene(
       [
         say(line('2.8'), {
@@ -192,9 +199,8 @@ export class Neighbour {
               d = 1.9;
             H.crouching = false;
             H.lies(P.clone(), a);
-            const q = on(m, { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d });
-            he.stands(q, a + Math.PI);
-            /* and there he stays */ void he.walkTo(q.x, q.z);
+            spot = on(m, { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d });
+            he.stands(spot, a + Math.PI);
             he.faceTo(P);
             shine(m, () => H);
           },
