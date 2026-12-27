@@ -33,7 +33,12 @@ try {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 812 }, deviceScaleFactor: 2 }),
     p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('ERROR', e.message));
-  p.on('console', (m) => (m.type() === 'error' || /^shaders in/.test(m.text())) && console.log(m.type() === 'error' ? 'ERROR' : '', m.text().slice(0, 600)));
+  p.on(
+    'console',
+    (m) =>
+      (m.type() === 'error' || /^shaders in/.test(m.text())) &&
+      console.log(m.type() === 'error' ? 'ERROR' : '', m.text().slice(0, m.type() === 'error' ? 600 : 4000)),
+  );
   /* which shaders may leave out points: the chip can't rely on them to hide what is behind */
   await p.addInitScript(() => {
     const P = WebGL2RenderingContext.prototype,
@@ -86,6 +91,7 @@ async function measure([name, rounds, only]) {
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       return (performance.now() - a) / k;
     },
+    from = new Map(),
     other = (key, edit, less = []) => {
       const made = new Map(
         mats.map((m) => {
@@ -103,6 +109,7 @@ async function measure([name, rounds, only]) {
             if (!less.length && was === s.fragmentShader && name === 'terrain') console.error('nothing changed:', key);
           };
           c.customProgramCacheKey = () => m.customProgramCacheKey() + key;
+          from.set(c, m);
           return [m, c];
         }),
       );
@@ -224,16 +231,36 @@ async function measure([name, rounds, only]) {
       z = (a) => a.z,
       back = () => R.setOpaqueSort(sort(id));
     back();
-    const O = {
-      'order: the same, made anew': [id],
-      'order: solid shaders first': [cuts, id],
-      'order: solid first, then the nearest shader': [cuts, near, id],
-      'order: the nearest shader first': [near, id],
-      'order: solid first, then only the nearest thing': [cuts, z],
-      'order: the nearest thing first': [z],
-      'order: the farthest thing first': [(a) => -a.z],
-      'order: what leaves out points first': [(a) => -cuts(a), id],
-    };
+    const first = new Map();
+    list.forEach(([o]) => prog(o.material) && first.set(prog(o.material).id, first.get(prog(o.material).id) ?? first.size));
+    const scene = (a) => first.get(id(a)) ?? 999,
+      O = {
+        'order: the same, made anew': [id],
+        'order: the nearest shader first': [near, id],
+        'order: what leaves out points first': [(a) => -cuts(a), id],
+        'order: as the things lie in the scene': [scene],
+      };
+    const [on, off] = other('same2', same, ['+SAME']),
+      old = (a) => prog(from.get(a.material) ?? a.material)?.id ?? 0;
+    T['nothing changed, new materials in the old order'] = [() => (on(), R.setOpaqueSort(sort(old))), () => (off(), back())];
+    const says = new Map();
+    for (const [o] of list)
+      if (o.visible && prog(o.material))
+        says.set(id(o), `${says.get(id(o)) ? '' : (o.name || o.parent?.name || '?') + '/' + o.material.name}${says.get(id(o)) ?? ''}`);
+    const show = (f) =>
+        [...says]
+          .sort((a, b) => f(a[0]) - f(b[0]))
+          .map(([k, n]) => `${n}${[...l0].some(([o]) => id(o) === k && cuts(o)) ? '*' : ''}`)
+          .join(', '),
+      l0 = list;
+    console.log(
+      'shaders in the game order:',
+      show((k) => k),
+    );
+    console.log(
+      'shaders in the scene order:',
+      show((k) => first.get(k)),
+    );
     for (const [k, l] of Object.entries(O)) T[k] = [() => R.setOpaqueSort(sort(...l)), back];
     const l = list.filter(([o]) => o.visible && prog(o.material));
     console.log(
