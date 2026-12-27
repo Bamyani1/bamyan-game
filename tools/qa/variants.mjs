@@ -90,7 +90,7 @@ async function measure([name, rounds, only]) {
           c.onBeforeCompile = (s, r) => {
             m.onBeforeCompile(s, r);
             const was = s.fragmentShader;
-            s.fragmentShader = edit(was);
+            s.fragmentShader = edit(was, s);
             if (!less.length && was === s.fragmentShader && name === 'terrain') console.error('nothing changed:', key);
           };
           c.customProgramCacheKey = () => m.customProgramCacheKey() + key;
@@ -206,6 +206,21 @@ async function measure([name, rounds, only]) {
 #endif
 #include <lights_fragment_begin>`,
     );
+  /* the same for pillars and hanging cloth in the shader of all houses */
+  T['test for pillars on the houses'] = other('post', (t, s) => {
+    if (!t.includes('diffuseColor.rgb*=tcol;')) return t;
+    const c = g.camera ?? e.camera,
+      at = c.position;
+    s.uniforms.uTHim = { value: [at.x, at.y - 0.6, at.z, 0.45] };
+    s.uniforms.uTPost = { value: [at.x + 900, at.z, 0.4, 1, at.x - 900, at.z, 0.4, 1] };
+    return t.replace('void main() {', 'uniform vec4 uTHim, uTPost[2];\nvoid main() {').replace(
+      'diffuseColor.rgb*=tcol;',
+      `if(uTHim.w>0.){ float nK=0.,fl=uTHim.y-1.675*uTHim.w;
+        if(dot(normalize(vNormal),viewMatrix[1].xyz)<.7) for(int i=0;i<2;i++) nK=max(nK,uTPost[i].w*(1.-smoothstep(uTPost[i].z-.12,uTPost[i].z,distance(vWp.xz,uTPost[i].xy)))*smoothstep(fl+.02,fl+.1,vWp.y)*(1.-smoothstep(fl+2.4,fl+2.9,vWp.y)));
+        if(nK>0.&&1.-nK<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }
+      diffuseColor.rgb*=tcol;`,
+    );
+  });
   T['dissolve test on people'] = other('gone1', dissolve(['PERSON']));
   T['dissolve test on leaves'] = other('gone2', dissolve(['PLANT']));
   T['dissolve test on people and leaves'] = other('gone3', dissolve(['PERSON', 'PLANT']));
