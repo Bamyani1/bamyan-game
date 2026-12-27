@@ -26,15 +26,15 @@ const { sin, cos, min, max, PI } = Math,
     [3.3, -1.5],
   ],
   /** the great empty niche */ CLIFF = { x: -1005, z: -719 },
-  /** the road round behind it, and from where one sees that and both niches */ ROUND = [
+  /** the road over the plain and in behind it, and from where one sees that and both niches */ ROUND = [
+    [-1480, -560],
+    [-1475, -621],
     [-1472, -683],
     [-1475, -748],
     [-1470, -803],
     [-1460, -872],
-    [-1443, -935],
-    [-1416, -975],
-    [-1367, -1015],
   ].map(([x, z]) => ({ x, z })),
+  /** below in the fields, no tree before the cliff */ HOME = { x: -2652, z: -64 },
   VALLEY = { x: -1250, z: 100 };
 const film = (m: Run, from: V3, look: V3, fov: number, o: Partial<CameraShot> = {}) => {
   m.g.ui.chart(false);
@@ -230,10 +230,19 @@ export const truck: Step = {
     D.look(on(m, L.at(L.s + 60), 1.4), 5);
     D.act('bark');
     await m.wait(1.5);
-    L.jump(ROUND, 205);
-    film(m, on(m, VALLEY, 30), on(m, L.at(235), 4), 5, { lookTo: [-900, 70, -850], fovTo: 40, dur: 6.5 });
+    L.jump(ROUND, 75);
+    const eye = on(m, VALLEY, 30).toArray(),
+      [near, on1] = [100, 135].map((k) => on(m, L.at(k), 5).toArray());
+    g.ui.chart(false);
+    void c.cinematic(
+      [
+        { from: eye, look: near, lookTo: on1, fov: 5, fovTo: 6, dur: 3.4, ease: 'linear' },
+        { from: eye, look: on1, lookTo: [-900, 70, -850], fov: 6, fovTo: 40, dur: 3.2 },
+      ],
+      { hold: true, cut: true },
+    );
     say(m, 'm3-127');
-    await m.wait(7);
+    await m.wait(6);
     L.gone();
     for (let i = 0; i < 5; i++)
       void m.wait(0.9 + i * 1.35).then(() => g.audio.play('flock_bells', { pos: V(h.x - 30, h.y + 6, h.z - 24), vol: 0.8, rate: 0.92 + 0.07 * (i % 3) }));
@@ -252,9 +261,8 @@ export const truck: Step = {
 
     new Tread(m, () => P.position, 0.42);
     new Tread(m, () => D.position, 0.3);
-    const end = goal(m, P.position);
     say(m, 'm3-130');
-    await m.reach(S.home, undefined, [end.x, end.z], { r: 3, foot: true });
+    await m.reach(S.home, undefined, [HOME.x, HOME.z], { r: 3, foot: true });
     await last(m);
   },
 };
@@ -297,19 +305,6 @@ async function afraid(m: Run, D: NonNullable<ReturnType<typeof day>['dog']>, o: 
   D.heel();
 }
 type V3Like = { localToWorld(v: V3): V3 };
-/** 32 m on, wherever the ground falls most gently to the valley. */
-function goal(m: Run, p: V3) {
-  let best = { x: p.x + 32, z: p.z },
-    low = 1e9;
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * 2 * PI,
-      q = { x: p.x + sin(a) * 32, z: p.z + cos(a) * 32 },
-      y = on(m, q).y - p.y,
-      cost = Math.abs(y + 2) + 1.5 * max(0, sin(a - Math.atan2(CLIFF.x - p.x, CLIFF.z - p.z) + PI / 2) * -1);
-    if (cost < low) ((low = cost), (best = q));
-  }
-  return best;
-}
 /** Gorgak stops, looks toward the cliff and howls. From far away something answers. */
 async function last(m: Run) {
   const g = m.g,
@@ -319,14 +314,16 @@ async function last(m: Run) {
     P = g.player as unknown as Hero,
     a = Math.atan2(CLIFF.x - p.x, CLIFF.z - p.z),
     far = V(p.x + sin(a) * 70, p.y + 12, p.z + cos(a) * 70),
-    /* the picture is taken from the side where nobody stands before him */ h = P.position,
-    s = sin(a) * (h.z - p.z) - cos(a) * (h.x - p.x) > 0 ? 1 : -1,
-    from = a + s * 2.2;
+    /** round him, metres off and radians from where he looks */ by = (r: number, w: number, up = 0) =>
+      on(m, { x: p.x + sin(a + w) * r, z: p.z + cos(a + w) * r }, up);
+  P.setControl(false);
+  g.ui.hud(false);
+  /* one beside the other, nobody before the picture */ const h = by(1.15, -1.75);
+  P.teleport(h.x, h.z, a);
+  B.put(p.x, p.z, a, p.y);
   void D.stay(p.x, p.z, a, 'stand');
   D.look(far, 14);
-  g.player.setControl(false);
-  g.ui.hud(false);
-  film(m, on(m, { x: p.x + sin(from) * 2.7, z: p.z + cos(from) * 2.7 }, 0.7), V(p.x + sin(a) * 1.1, p.y + 0.95, p.z + cos(a) * 1.1), 44, { dur: 16 });
+  film(m, by(3, 2.25, 0.75), by(0.8, -0.5, 1), 46, { to: by(3.15, 2.3, 0.78).toArray(), dur: 9 });
   await m.wait(1);
   D.act('howl');
   await m.wait(4.8);
