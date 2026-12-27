@@ -5,7 +5,6 @@ import { keep } from '../../../../actors/grasp';
 import type { Hero } from '../../../../actors/player';
 import type { CameraShot } from '../../../../core/types';
 import type { Rig } from '../../../../actors/rig';
-import type { Line } from '../../words';
 import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, BLAZES, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, TIP } from './words';
@@ -17,9 +16,11 @@ import { Kaka } from './street_kaka';
 import { LAMP } from './open_place';
 import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
-import { ONWARD } from './street_talk';
-import { KAKA, KEYS, NAME, SAY } from './street_words';
-import { at, begin, chat, goal, head, near, night, on, show, soon } from './night';
+import { cries, says, saying, talk } from './act';
+import { line } from './script';
+import { both, cut, face } from './shots';
+import { KEYS, NAME, ONWARD, SAY } from './street_words';
+import { at, begin, goal, head, near, night, on, say, show, soon } from './night';
 
 export const bazaar: Step = {
   id: 'bazaar',
@@ -55,8 +56,9 @@ export const bazaar: Step = {
     await m.until(() => near(m, KAKA_AT, 17));
     blast(m);
     await m.wait(1.2);
-    m.warn([KAKA.help[0], KAKA.help[1]]);
-    k.call(5);
+    cries(m, '5.2');
+    k.call(7);
+    says(m, '5.3');
     const view = new View(m, k);
     await freed(m, k, view);
     await taken(m, k, view);
@@ -84,47 +86,55 @@ async function freed(m: Run, k: Kaka, view: View) {
   void dog.stay(p.x, p.z, 2).catch(() => {});
   goal(m, SAY.beam);
   m.mark('goal', () => k.end, 'objective', NAME.kaka);
-  await lift(m, k, view, () => {
-    m.warn([KAKA.beam[0], KAKA.beam[1]]);
-    mood(k.h, 'pain', 0.7);
-    soon(m, 4.5, () => {
-      mood(k.h, 'complain');
-      chat(m, KAKA.glasses);
-    });
-  });
+  await m.until(() => near(m, k.h.position, 5) || near(m, k.end, 3));
+  /* nobody touches the beam before he has begun to say what hurts, nor him before he has said it */ let said = false;
+  void talk(m, ['5.4'])
+    .then(() => (said = true))
+    .catch(() => {});
+  await m.until(() => said || saying(m, '5.4'));
+  await lift(m, k, view, () => mood(k.h, 'pain', 0.7));
+  await m.until(() => said);
   goal(m, SAY.up);
   m.mark('goal', () => k.spot, 'objective', NAME.kaka);
-  await raise(m, k, view, () => {
-    mood(k.h, 'calm', 0);
-    chat(m, KAKA.legs);
-  });
+  await raise(m, k, view, () => mood(k.h, 'calm', 0));
   g.ui.unmark('goal');
   m.did();
+  await asked(m, k);
 }
-/** Close to the box in his hand, to Arman's eyes, to his own. */
-const seen = (m: Run, k: Kaka, what: 'box' | 'jan' | 'kaka', dur: number): CameraShot => {
-  const g = m.g,
-    P = g.player as unknown as Hero,
-    box = k.things.box.o.getWorldPosition(new THREE.Vector3()),
-    to = new THREE.Vector3().subVectors(P.position, k.h.position).setY(0).normalize(),
-    face = (r: Rig, back: number, side: number): CameraShot => {
-      const e = r.bone('Head', new THREE.Vector3()),
-        x = e.x + to.x * back + to.z * side,
-        z = e.z + to.z * back - to.x * side;
-      return {
-        from: [x, e.y + 0.04, z],
-        to: [x - to.x * back * 0.06, e.y + 0.04, z - to.z * back * 0.06],
-        look: [e.x, e.y + 0.03, e.z],
-        fov: 34,
-        dur,
-        ease: 'linear',
-      };
-    };
-  if (what === 'jan') return face(P.rig!, -0.85, 0.3);
-  if (what === 'kaka') return face(k.h.rig!, 0.95, 0.42);
-  const at = (d: number, h: number): [number, number, number] => [box.x + to.x * d, box.y + h, box.z + to.z * d];
-  return { from: at(0.24, 0.4), to: at(0.17, 0.3), look: at(0, 0.01), fov: 36, dur, ease: 'linear' };
+/** Close to the box in his hand. */
+const box = (m: Run, k: Kaka): CameraShot => {
+  const b = k.things.box.o.getWorldPosition(new THREE.Vector3()),
+    to = new THREE.Vector3().subVectors(m.g.player.position, k.h.position).setY(0).normalize(),
+    at = (d: number, h: number): [number, number, number] => [b.x + to.x * d, b.y + h, b.z + to.z * d];
+  return { from: at(0.24, 0.4), to: at(0.17, 0.3), look: at(0, 0.01), fov: 36, dur: 6.2, ease: 'linear' };
 };
+/** Up on his feet he hears that Arman has nothing in his hands. */
+async function asked(m: Run, k: Kaka) {
+  const P = m.g.player as unknown as Hero,
+    h = k.h,
+    p = P.position,
+    him = () => face(m, h, { crowd: [P], d: 1.15 }),
+    his = () => face(m, P, { crowd: [h], d: 1.15 });
+  await m.until(() => k.stage === 'stands' && P.state === 'foot');
+  await m.scene(
+    [
+      say(line('5.5'), {
+        cam: () => both(m, P, h, { d: 2.2 }),
+        do: () => {
+          const a = Math.atan2(h.position.x - p.x, h.position.z - p.z);
+          P.crouching = false;
+          P.lies(p.clone(), a);
+          h.yaw = h.root.rotation.y = a + Math.PI;
+          h.look = p;
+        },
+      }),
+      say(line('5.6'), { cam: him, do: () => cut(m, 4.6, () => both(m, h, P, { d: 2.1 })) }),
+      say(line('5.7'), { cam: his, do: () => cut(m, 5.2, him) }),
+      say(line('5.8'), { cam: him }),
+    ],
+    { stand: 0 },
+  );
+}
 /** He brings it from under the floor of his tea house. In the box is room for four. */
 async function taken(m: Run, k: Kaka, view: View) {
   const g = m.g,
@@ -154,21 +164,21 @@ async function taken(m: Run, k: Kaka, view: View) {
   let t = 0;
   await m.until((dt) => (t += dt) > 1.1);
   g.ui.unmark('goal');
-  const line = ([who, text, dari, secs]: Line) => ({ who, text, dari, secs });
+  const him = () => face(m, h, { crowd: [P], d: 1.1 });
   await m.scene(
     [
-      {
-        ...line(KAKA.three),
-        cam: () => seen(m, k, 'box', 6.2),
+      say(line('5.9'), {
+        cam: () => him(),
         do: () => {
           P.guide = { ...k.meet(), hand: null, side: 0 };
-          k.things.shows = true;
+          soon(m, 2.6, () => (k.things.shows = true));
+          cut(m, 3.2, () => box(m, k));
+          cut(m, 6.6, him);
         },
-      },
-      { ...line(KAKA.father), mood: [h, 'afraid', 0.5] },
-      { quiet: 1 },
-      { secs: 1.5, cam: () => seen(m, k, 'jan', 1.5) },
-      { ...line(KAKA.ask), cam: () => seen(m, k, 'kaka', 2.4), do: () => (k.things.shows = false) },
+      }),
+      /* he has counted the empty places */ say(line('5.10'), { cam: () => face(m, P, { crowd: [h], d: 1.1 }) }),
+      { quiet: 0.8 },
+      say(line('5.11'), { cam: him, do: () => (k.things.shows = false) }),
     ],
     { stand: 0.5 },
   );
@@ -176,8 +186,8 @@ async function taken(m: Run, k: Kaka, view: View) {
   k.things.putAway();
   await m.until(() => k.offers);
   view.show(null);
-  const [what, how, nudge] = SAY.rifle;
-  await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { nudge, name: NAME.kaka, hand: 'both', on: k.gun! });
+  const [what, how] = SAY.rifle;
+  await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { name: NAME.kaka, hand: 'both', on: k.gun! });
   const rifle = k.give();
   /* a clean cloth from his shop, when he has looked at the rifle */ soon(m, 6, () => night(m).mend.add());
   had = g.time;
@@ -196,7 +206,10 @@ async function taken(m: Run, k: Kaka, view: View) {
   else his();
   /* not in front of the barrel */ soon(m, 2.5, () => dog.heel());
   m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
-  soon(m, 3.2, () => chat(m, KAKA.back));
+  h.look = g.player.position;
+  /* when he has it in his own hands */ let since = 0;
+  await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));
+  await m.scene([say(line('5.12'), { cam: () => face(m, P, { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
   stays(m, k);
 }
 /** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */
