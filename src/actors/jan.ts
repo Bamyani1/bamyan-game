@@ -69,7 +69,7 @@ const WET = /* glsl */ `
 /** Dust and blood on his face, by the distance from the middle between his eyes, metres. */
 const WOUND = /* glsl */ `
         if ( pHurt > 0.01 && pEyeK < 0.5 ) {
-          vec2 q = vBd.xy - vec2( 0.0, pEye.y ), c = mat2( 0.88, 0.47, -0.47, 0.88 ) * ( q - vec2( 0.047, -0.031 ) ), b = q - vec2( -0.0455, 0.0195 ), r = q - vec2( -0.0525, 0.0135 ); float skin = pSkin * smoothstep( -0.045, -0.015, vBd.z - pEye.z );
+          vec2 q = ( vBd.xy - vec2( 0.0, pEye.y ) ) * 1.054, c = mat2( 0.88, 0.47, -0.47, 0.88 ) * ( q - vec2( 0.047, -0.031 ) ), b = q - vec2( -0.0455, 0.0195 ), r = q - vec2( -0.0525, 0.0135 ); float skin = pSkin * smoothstep( -0.045, -0.015, vBd.z - pEye.z );
           float n = texture2D( pMap, vBd.xy * 9.0 + vBd.z * 3.0 ).g, w = 0.6 * texture2D( pMap, vBd.xy * 2.1 + vBd.z ).b + 0.4 * texture2D( pMap, vBd.xy * 7.0 ).b, lines = 0.65 * texture2D( pMap, vec2( c.x * 2.2 + 0.3, c.y * 22.0 ) ).b + 0.35 * texture2D( pMap, vec2( c.x * 5.0, c.y * 40.0 ) ).b;
           float dirt = smoothstep( 0.46, 0.60, w + 0.06 * smoothstep( 0.02, -0.07, q.y ) ) * smoothstep( 0.0, 0.4, pHurt ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.42 + vec3( 0.040, 0.031, 0.022 ), 0.72 * dirt * pSkin );
           float in1 = length( c / vec2( 0.023, 0.013 ) ), raw = smoothstep( 0.25, 0.6, pHurt ) * skin, soft = smoothstep( 1.0, 0.2, in1 + 0.35 * ( n - 0.5 ) ), torn = smoothstep( 1.05, 0.6, in1 + 0.35 * ( n - 0.5 ) ) * smoothstep( 0.46, 0.60, lines );
