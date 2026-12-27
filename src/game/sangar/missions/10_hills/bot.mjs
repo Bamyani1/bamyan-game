@@ -3,7 +3,7 @@ export function bots() {
   window.__ch2 ??= {}; const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), label = (g) => String(g.interact.current?.label ?? ''), D = (B) => B.run()?.data;
   const press = ({ g, hold, tap }, re) => { if (!re.test(label(g))) return false; hold(); tap('KeyE', 0.9); return true; };
   const look = (g, p, up = 1.15) => { const c = g.camera.position, dx = p.x - c.x, dz = p.z - c.z; g.player.camera.yaw = Math.atan2(dx, dz); g.player.camera.pitch = Math.atan2(p.y + up - c.y, Math.hypot(dx, dz)); };
-  const sees = (g, p, up = 1.15, from = g.camera.position) => { const c = from.clone(), d = c.clone().set(p.x, p.y + up, p.z).sub(c), l = d.length(); return !g.physics.raycast(c, d.divideScalar(l), l - 0.6); };
+  const sees = (g, p, up = 1.15, from = g.camera.position) => { const c = from.clone(), d = c.clone().set(p.x, p.y + up, p.z).sub(c), l = d.length(); return !g.physics.raycast(c, d.divideScalar(l), l - 0.1); };
   /** What shows of a man, chest before head: over sandbags only the head of one who kneels. Metres above his feet, 0 when nothing does, or when the big gun or a sandbag stands before his own barrel. */
   const shows = (g, s) => { const P = g.player, mouth = P.position.clone(); mouth.y += P.crouching ? 0.95 : 1.4; for (const part of ['chest', 'eyes']) { const up = s[part](mouth.clone()).y - s.position.y; if (sees(g, s.position, up) && sees(g, s.position, up, mouth)) return up; } return 0; };
   /** Along the way that the mission shows, until he is near the gun; true while he walks. */
@@ -19,11 +19,17 @@ export function bots() {
     }
     if (!cover.at) return false; g.input.mouse.right = false; if (flat(p, cover.at) > 0.8) walk(cover.at, 'cover', !P.crouching, 0.6); else { hold(); if (!P.crouching) tap('KeyC', 0.9); } return true;
   };
+  /** His last rounds are gone: he picks up a gun of the fallen, there is always something left in it. False when he has enough or none lies near. */
+  const fetch = (t) => {
+    const { g, hold, tap, walk, T } = t, P = g.player, A = P.arms; if (!A || A.own.reduce((n, w) => n + w.rounds + w.spare, 0) > 2) return false; if (fetch.key && T() - fetch.t > 15) { (fetch.no ??= new Set()).add(fetch.key); fetch.key = ''; }
+    const far = (q) => flat(q.m.o.position, P.position), q = A.war.drops.list.filter((d) => d.rounds > 0 && !fetch.no?.has(d.key) && far(d) < 45 && Math.abs(d.m.o.position.y - P.position.y) < 5).sort((a, b) => far(a) - far(b))[0]; if (!q) return false; if (fetch.key !== q.key) { fetch.key = q.key; fetch.t = T(); }
+    g.input.mouse.right = false; if (/^Pick up/.test(label(g))) { hold(); tap('KeyE', 0.9); return true; } if (P.crouching) tap('KeyC', 0.9); walk({ x: q.m.o.position.x, y: P.position.y, z: q.m.o.position.z }, q.key, far(q) > 5, 0.3); return true;
+  };
   /** From where he stands if he sees one, else nearer. */
   const shoot = (t, men, stay = false, post = null) => {
-    if (!stay && cover(t, men)) return; const { g, hold, tap, walk, T } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < (stay ? 62 : 32) && shows(g, q)); if (!s) { g.input.mouse.right = false; if (stay || !l.length || P.health < 65) return hold(); if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'foe', false, 0.9); /* close enough to see him, whatever he kneels behind */ }
+    if ((!stay && cover(t, men)) || fetch(t)) return; const { g, hold, tap, walk, T } = t, P = g.player, l = men.filter((s) => s.alive).sort((a, b) => flat(a.position, P.position) - flat(b.position, P.position)), s = l.find((q) => flat(q.position, P.position) < (stay ? 62 : 32) && shows(g, q)); if (!s) { g.input.mouse.right = false; if (stay || !l.length || P.health < 65) return hold(); if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'foe', false, 0.9); /* close enough to see him, whatever he kneels behind */ }
     /* neither hits the other round the corner: as a person would, he goes to another place */ if (shoot.n !== l.length) { shoot.n = l.length; shoot.since = T(); } if (!stay && T() - shoot.since > 14) { if (T() - shoot.since > 18) shoot.since = T(); g.input.mouse.right = false; if (P.crouching) tap('KeyC', 0.9); return void walk(round(post, P.position, l[0].position), 'other', false, 0.9); }
-    look(g, s.position, shows(g, s)); g.input.mouse.right = true; hold(); if (P.gun?.reloading) return; if (T() - (shoot.t ?? 0) > 1.3) { shoot.t = T(); g.input.mouse.leftHit = true; }
+    look(g, s.position, shows(g, s)); g.input.mouse.right = true; hold(); if (P.gun?.reloading) return; /* the shield of the gun or a sandbag before him takes the bullet: he waits until the cross is on the man */ if (!stay && !P.arms?.foe) return; if (T() - (shoot.t ?? 0) > 1.3) { shoot.t = T(); g.input.mouse.leftHit = true; }
   };
   /** Behind his back, slowly, and then the key. */
   const creep = (t, post) => {
