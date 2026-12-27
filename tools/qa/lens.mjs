@@ -1,6 +1,6 @@
 // The view behind him on foot in Sangar, filmed and measured: how much of the picture he fills, whether he stands in front of the way he goes, who walks through the picture, how the view answers the hand.
 // node tools/qa/lens.mjs [street night lane corner room crowd fists ...] --out dir [--fps 10] [--size 960x540] [--set '{"walk":[50,3.3]}': other numbers for VIEW]   needs a running game: URL_BASE, else port 5199
-//   <scene>/00012.jpg  whole screens; numbers.json  for each scene: he (width, height, middle, head of the picture), hides (share of the time he covers a man 15 and 30 m ahead), others (share of the picture people fill who are nearer than he), way (m), calm (largest turn of the view that no hand made, degrees a second)
+//   <scene>/00012.jpg  whole screens; numbers.json  for each scene: he (width, height, middle, head of the picture), hides (how much he covers while he walks: of the wolf 5 m ahead, of a man 15 and 30 m ahead), others (share of the picture people fill who are nearer than he), way (m), calm (largest turn of the view that no hand made, degrees a second)
 // The clock is moved by hand, 60 steps a second: the same film on a slow computer. BLIND=1 for numbers alone. On a free Mac: npm run cloud -- --mac <branch> "lens.mjs street night"
 import fs from 'fs';
 import path from 'path';
@@ -21,6 +21,7 @@ async function stage(SET) {
     P = g.player,
     C = P.camera,
     V3 = P.position.constructor,
+    THREE = window.THREE ?? (await import('/node_modules/three/build/three.module.js')),
     { next } = await import('/src/core/next.ts'),
     { VIEW } = await import('/src/combat/view/link.ts'),
     { combat } = await import('/src/combat/index.ts'),
@@ -71,6 +72,7 @@ async function stage(SET) {
         if (hostile) c.setHostile(true, { aggro: 40 });
       }
     };
+  const HIDE = [-321.87, -165.31, 1.551];
   /** stand, walk, look round, run, stop, turn back */
   const tour = [[0, ''], [1, 'KeyW'], [3, 'KeyW', 35], [4.2, 'KeyW', -45], [5.4, 'KeyW'], [6.4, 'KeyW ShiftLeft'], [8.4, 'KeyW ShiftLeft', 40], [9.4, 'KeyW ShiftLeft', -30], [10.4, ''], [11.4, 'KeyD'], [12.6, 'KeyS'], [13.8, 'KeyW', 0, -12], [14.8, 'KeyW', 0, 18], [15.8, '']];
   const S = {
@@ -79,6 +81,8 @@ async function stage(SET) {
     /** along the shop fronts, close to the wall, and round a corner */
     corner: { secs: 11, set: () => (hour(10), road(420, -262, 60, -232)), hands: () => plan([[0, ''], [0.6, 'KeyW KeyD'], [2.4, 'KeyW'], [4, 'KeyW', -80], [5.1, 'KeyW'], [6.4, 'KeyW', 90], [8.2, 'KeyW'], [9.6, '', 110], [10.6, '']]) },
     crouch: { secs: 9, set: () => (hour(22), road(300, -240, 700, -262)), hands: () => plan([[0, ''], [0.5, 'KeyC'], [0.7, ''], [1.4, 'KeyW'], [4, 'KeyW', 40], [5, 'KeyW KeyA'], [6.4, 'KeyC KeyW'], [6.6, 'KeyW ShiftLeft'], [8.4, '']]) },
+    /** crouched behind the wall of mission one, while the trucks pass beyond its corner */
+    hide: { secs: 5, set: () => { hour(22); const [x, z, y] = HIDE; at(x, z, y); }, hands: () => plan([[0, ''], [0.3, 'KeyC'], [0.5, '']]) },
     /** the tea house: in, round, along the wall */
     room: { secs: 12, set: () => { hour(20); const h = g.world.halls.find((q) => q.kind === 'teahouse') ?? g.world.halls[0]; P.teleport(h.x, h.z, 0, h.y); C.reset(0); }, hands: () => plan([[0, ''], [0.8, '', 60], [2.8, 'KeyW'], [4, 'KeyW', 70], [6, 'KeyS'], [7, 'KeyA', -60], [8.6, 'KeyD'], [10, '', 90], [11.4, '']]) },
     fists: { secs: 12, set: () => (hour(10), road(300, -240, 700, -262), men(2, 4, true)), hands: () => { const p = plan([[0, ''], [0.6, 'KeyW'], [1.4, '', 0, 0, 'hit'], [1.8, ''], [2.2, '', 0, 0, 'hit'], [2.7, ''], [3.1, 'KeyA', 30, 0, 'hit'], [3.6, 'KeyA', 30], [4.4, '', 0, 0, 'hit'], [5, 'KeyQ'], [6, '', 40, 0, 'hit'], [6.5, 'KeyW', 0], [7.2, '', 0, 0, 'hit'], [7.8, ''], [8.4, '', 0, 0, 'hit'], [9, 'KeyS'], [10.4, '']]); return (s) => (p(s), (P.health = Math.max(P.health, 60))); } },
@@ -105,6 +109,25 @@ async function stage(SET) {
       }
       return b.n ? { x0: (b.x0 + 1) / 2, x1: (b.x1 + 1) / 2, top: (1 - b.y1) / 2, low: (1 - b.y0) / 2 } : null;
     },
+    /** his body between the view and a place: limbs as thick lines, metres */ LIMBS = [['Head', 'Head', 0.13], ['Neck', 'Pelvis', 0.2], ['L_UpperArm', 'L_Forearm', 0.07], ['R_UpperArm', 'R_Forearm', 0.07], ['L_Forearm', 'L_Hand', 0.06], ['R_Forearm', 'R_Hand', 0.06], ['L_Thigh', 'L_Calf', 0.1], ['R_Thigh', 'R_Calf', 0.1]],
+    line = new THREE.Line3(),
+    limb = new THREE.Line3(),
+    u = new V3(),
+    w = new V3(),
+    covers = (x, y, z) => {
+      line.set(cam.position, a.set(x, y, z));
+      return LIMBS.some(([p, q, r]) => {
+        P.rig.bone(p, limb.start);
+        P.rig.bone(q, limb.end);
+        let d = 9;
+        for (let i = 0; i <= 8; i++) {
+          limb.at(i / 8, u);
+          line.closestPointToPoint(u, true, w);
+          d = Math.min(d, u.distanceTo(w));
+        }
+        return d < r;
+      });
+    },
     clip = (x) => Math.max(0, Math.min(1, x)),
     part = (b) => (b ? (clip(b.x1) - clip(b.x0)) * (clip(b.low) - clip(b.top)) : 0);
   let yaw = 0,
@@ -127,17 +150,21 @@ async function stage(SET) {
         by = (Math.hypot(Math.atan2(Math.sin(y - yaw), Math.cos(y - yaw)), p - pitch) * 57.3 * 60).toFixed(1);
       yaw = y;
       pitch = p;
-      const spot = (m) => {
+      const spot = (m, lo = 0.15, step = 0.38) => {
           const X = P.position.x + Math.sin(C.yaw) * m,
             Z = P.position.z + Math.cos(C.yaw) * m;
+          const F = g.world.floorAt(X, Z);
+          let hid = 0;
+          for (let i = 0; i < 5; i++) for (let k = -1; k <= 1; k++) hid += covers(X - Math.cos(C.yaw) * k * 0.2, F + lo + i * step, Z + Math.sin(C.yaw) * k * 0.2) / 15;
           a.set(X, g.world.floorAt(X, Z) + 1.2, Z).project(cam);
           const x = (a.x + 1) / 2,
             t = (1 - a.y) / 2;
-          return [+x.toFixed(3), +t.toFixed(3), !!he && x > he.x0 && x < he.x1 && t > he.top && t < he.low];
+          return [+x.toFixed(3), +t.toFixed(3), +hid.toFixed(2)];
         },
         d = cam.position.distanceTo(P.position);
       return {
         he,
+        wolf: spot(5, 0.2, 0.15),
         near: spot(15),
         far: spot(30),
         turn: +by,
@@ -221,7 +248,7 @@ for (const n of names.length ? names : all) {
     walk = H.filter((q) => q.v > 1);
   out[n] = {
     he: { wide: mid((q) => q.he.x1 - q.he.x0, 0.5, H), high: mid((q) => q.he.low - q.he.top, 0.5, H), middle: mid((q) => (q.he.x0 + q.he.x1) / 2, 0.5, H), head: mid((q) => q.he.top, 0.5, H), feet: mid((q) => q.he.low, 0.5, H) },
-    hides: { m15: r3(walk.filter((q) => q.near[2]).length / (walk.length || 1)), m30: r3(walk.filter((q) => q.far[2]).length / (walk.length || 1)) },
+    hides: { wolf: r3(walk.reduce((n, q) => n + q.wolf[2], 0) / (walk.length || 1)), m15: r3(walk.reduce((n, q) => n + q.near[2], 0) / (walk.length || 1)), m30: r3(walk.reduce((n, q) => n + q.far[2], 0) / (walk.length || 1)) },
     others: { worst: mid((q) => q.others, 1), much: r3(l.filter((q) => q.others > 0.2).length / l.length) },
     d: [mid((q) => q.d, 0.05), mid((q) => q.d), mid((q) => q.d, 0.95)],
     up: mid((q) => q.up),
