@@ -84,6 +84,10 @@ class Limb {
   ) {
     for (let i = 0; i < ids.length; i++) (this.was.push(V()), this.shown.push(new THREE.Quaternion()), this.off.push(new THREE.Quaternion()));
   }
+  /** how much of a jump is still to be led over, 1..0 */ get late() {
+    const k = this.t / LEAD;
+    return fix.on ? k * k * (3 - 2 * k) : 0;
+  }
   /** Metres it jumped, 0: it did not. */
   step(dt: number, fresh: boolean) {
     const { r, ids, was, shown, off } = this,
@@ -99,8 +103,7 @@ class Limb {
     const jump = !fresh && far > 0.14 + 5 * dt;
     if (jump) this.t = LEAD;
     else this.t = Math.max(0, this.t - dt);
-    const k = this.t / LEAD,
-      w = fix.on ? k * k * (3 - 2 * k) : 0;
+    const w = this.late;
     if (w) r.settled(ids[0]);
     for (let n = 0; n < ids.length; n++) {
       const i = ids[n];
@@ -133,6 +136,8 @@ export class Limits {
   private feets = [V(), V()];
   private kept = new Float32Array(22);
   private led = [V(), V()];
+  /** the same for his feet in a climb, and how firmly they stand on the wall */ private trod = [V(), V()];
+  private firm = [0, 0];
   private told = new Map<string, number>();
   private good: Float32Array;
   private ball = 0;
@@ -371,7 +376,11 @@ export class Limits {
     if (!R) this.tilt -= this.tilt * back;
     if (this.tilt < 0.002) this.tilt = 0;
     const seen = !!R?.near;
-    for (let i = 0; i < 2; i++) this.led[i].fromArray(r.mp, r.key[i ? 'R_Hand' : 'L_Hand'] * 3);
+    for (let i = 0; i < 2; i++) {
+      this.led[i].fromArray(r.mp, r.key[i ? 'R_Hand' : 'L_Hand'] * 3);
+      this.trod[i].fromArray(r.mp, r.key[i ? 'R_Foot' : 'L_Foot'] * 3);
+      this.firm[i] = A.how === 'climbs' && fix.on ? clamp((r.footW[i] - 0.9) / 0.05, 0, 1) : 0;
+    }
     /* the head: he straightens up */ if (this.tilt) {
       c.copy(at).applyQuaternion(inv.copy(r.root.quaternion).invert());
       r.turn('Spine1', q.setFromAxisAngle(d.set(-c.z, 0, c.x).normalize(), this.tilt));
@@ -427,6 +436,7 @@ export class Limits {
     }
     /* a hand that holds on to something stays there */ for (let i = 0; moved && i < 2; i++)
       if (r.palms[i].w > 0.05 || A.how === 'climbs') this.reach(i, A.how === 'climbs' ? 1 : r.palms[i].w);
+    /* and a foot on the wall he climbs */ for (let i = 0; moved && i < 2; i++) if (this.firm[i]) this.stand(i);
     for (let i = 0; i < 2; i++) {
       this.leg(on ? R : null, i, dt);
       this.arm(on ? R : null, A, i, dt);
@@ -439,6 +449,18 @@ export class Limits {
     r.settled(r.key[`${s}_UpperArm`]);
     r.solve(r.key[`${s}_UpperArm`], r.key[`${s}_Forearm`], h, a.fromArray(r.mp, h * 3).lerp(this.led[i], w));
     r.refk(h, -1);
+  }
+  /** Back to where it was led, or as near as it was on its way there. */
+  private stand(i: number) {
+    const { r } = this,
+      s = i ? 'R' : 'L',
+      f = r.key[`${s}_Foot`],
+      t = r.key[`${s}_Thigh`];
+    if (f < 0) return;
+    b.copy(this.trod[i]).lerp(r.footT[i], 1 - (this.limbs.find((l) => l.name === `${s}_Foot`)?.late ?? 0));
+    r.settled(t);
+    r.solve(t, r.key[`${s}_Calf`], f, a.fromArray(r.mp, f * 3).lerp(b, this.firm[i]), true);
+    r.refk(f, -1);
   }
   /** Into model space, a way and not a place. */
   private way(v: THREE.Vector3, o: THREE.Vector3) {
@@ -458,7 +480,7 @@ export class Limits {
         if (x > 0.003) d.addScaledVector(b, x);
       }
     if (d.length() > 0.45) d.setLength(0.45);
-    follow(o, d, dt, 6);
+    follow(o, d.multiplyScalar(1 - this.firm[i]), dt, 6);
     if (o.lengthSq() < 1e-6) return;
     const t = r.key[`${s}_Thigh`];
     r.settled(t);
