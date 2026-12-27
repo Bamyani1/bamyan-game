@@ -2,14 +2,30 @@ import type { ActionMood, Game } from '../core/types';
 import type { Knob, Mixer } from './mixer';
 import type { Music } from './music';
 
-/** One low string while he hides or is looked for, and in a fight one slow piece far behind the guns. Seconds each takes to come and to go. */
-const LOW = { file: 'act_low', in: 0.9, out: 1.2, vol: 1.4 },
-  BED = { file: 'act_bed', in: 7, out: 10, fight: 0.8, seen: 1, words: 0.6 };
-/** Seconds a level is kept after the reason for it is gone. */
-const HOLD = { fight: 6, search: 9 },
-  UNLOAD = 25,
-  HOT = new Set(['fight', 'seen', 'chase']);
-/** Missions of part one of Sangar: no jingles, and no music over a sneaking man. */
+/** What the music knows, from sneaking to running away. */
+type Level = 'calm' | 'near' | 'seen' | 'fight' | 'escape';
+type Layer = 'calm' | 'near' | 'hot' | 'drums' | 'iron';
+/** Loops on one beat, all begun as if at the same moment: any of them may come in or go at any time. Slow Iron is the heart of a fight. */
+const MIX: Record<Level, Partial<Record<Layer, number>>> = {
+  calm: { calm: 0.85 },
+  near: { near: 1 },
+  seen: { near: 0.6, hot: 0.85, iron: 0.5 },
+  fight: { hot: 0.85, drums: 0.95, iron: 1.15 },
+  escape: { hot: 1.2, drums: 1.35, iron: 0.6 },
+};
+const LAYERS: Layer[] = ['calm', 'near', 'iron', 'hot', 'drums'],
+  RANK: Record<Level, number> = { calm: 1, near: 2, seen: 3, fight: 4, escape: 5 },
+  /** seconds a level takes to come up; going down takes DOWN */ UP: Record<Level, number> = { calm: 5, near: 3, seen: 1.2, fight: 0.3, escape: 0.3 },
+  DOWN = 5;
+/** Seconds a level stays after the reason for it is gone. */
+const HOLD: Record<Level, number> = { calm: 0, near: 6, seen: 5, fight: 6, escape: 2 },
+  /** the flute plays this long, then the piece is hardly there for a while, so that nobody tires of it */ SONG = 51,
+  REST = 34,
+  /** metres to the nearest enemy, and how sure he is */ NEAR = 20,
+  WARY = 0.55,
+  RELIEF = 12,
+  UNLOAD = 25;
+/** Missions of part one of Sangar: no jingles. */
 export const partOne = (id?: string | null) => /^s\d/.test(id ?? '');
 /** The test fight has no music at all. */
 const BARE = 's00_post';
@@ -20,19 +36,27 @@ interface Voice {
   /** may stop then */ off: number;
 }
 
-/** The music of hiding and of fights. It listens to the fight by itself; a mission may set the mood with `g.audio.action(mood)`. */
+/** The music of Sangar's nights and of every fight. A mission asks for it once with `g.audio.music('tense')`, for a chase with 'chase'; from then on it follows by itself how near the enemies are and how much they know.
+ * null: silence, and only a fight is heard; 'quiet': nothing at all. Eyes the fight does not know, a lamp or headlights, tell it with `g.audio.danger(0..1)`. */
 export class Action {
-  /** What sounds now, for tests and for the lines of text. */ now: ActionMood | 'seen' | null = null;
+  /** What sounds now, for tests and for the lines of text. */ now: Level | 'relief' | null = null;
   /** 0..1: how near other fighting is; missions set it. */ front: number | null = null;
   /** The mission wants none at all: not even a fight starts it. */ none = false;
   private set: ActionMood | 'auto' | null = 'auto';
-  private low: Voice | null = null;
-  private far: { v: Voice; k: number; loud: number } | null = null;
-  private turn = 0;
-  private lowK: Knob;
-  private lowIn: GainNode;
-  private heat = { fight: -99, search: -99, seen: -99 };
-  private told = { mood: 'calm', seen: false };
+  private on = new Map<Layer, Voice>();
+  /** the beat all layers share */ private t0 = 0;
+  private since = 0;
+  private lower = 0;
+  private ease = 0;
+  private hot = 0;
+  private struck = -99;
+  private near = 99;
+  private wary = 0;
+  private eyes = { k: 0, t: -99 };
+  private room: Knob;
+  private into: GainNode;
+  private heat = { fight: -99, search: -99 };
+  private told = 'calm';
   private idle = 0;
   private fetching = false;
   private words = false;
@@ -44,16 +68,20 @@ export class Action {
     private music: Music,
     knob: (n: GainNode) => Knob,
   ) {
-    this.lowIn = m.ctx.createGain();
-    this.lowIn.connect(m.bus.action);
-    this.lowK = knob(this.lowIn);
+    this.into = m.ctx.createGain();
+    this.into.connect(m.bus.action);
+    this.room = knob(this.into);
     g.on('combat:mood', (e) => {
-      this.told = { mood: e.mood, seen: e.seen };
+      this.told = e.mood;
       this.mark();
+    });
+    g.on('combat:near', (e) => {
+      this.near = e.near;
+      this.wary = e.wary;
     });
     g.on('combat:shot', ({ at, by }) => {
       const d = m.dist(at.x, at.y, at.z);
-      if (d < 45) this.dip(by?.id === 'player' ? 0.42 : 0.3 * (1 - d / 60), 0.22);
+      if (d < 45) this.dip(by?.id === 'player' ? 0.25 : 0.15 * (1 - d / 60), 0.22);
     });
     g.on('combat:blast', ({ at }) => {
       const d = m.dist(at.x, at.y, at.z);
@@ -67,14 +95,22 @@ export class Action {
   private auto() {
     this.set = 'auto';
     this.front = null;
-    this.told = { mood: 'calm', seen: false };
-    this.heat = { fight: -99, search: -99, seen: -99 };
+    this.told = 'calm';
+    this.near = 99;
+    this.wary = this.hot = this.ease = 0;
+    this.eyes.t = -99;
+    this.heat = { fight: -99, search: -99 };
   }
-  /** The one call for missions. */
+  /** The one call for missions that want a level of their own. */
   mood(k: ActionMood | 'auto' | null, o?: { front?: number }) {
     if (o?.front !== undefined) this.front = o.front;
     this.set = k;
     this.update(0);
+  }
+  /** 0..1: how nearly somebody has found him; 1: he is found. */
+  danger(k: number) {
+    this.eyes.k = k;
+    this.eyes.t = this.g.time;
   }
   speech(on: boolean) {
     this.words = on;
@@ -83,43 +119,42 @@ export class Action {
     const now = this.m.ctx.currentTime;
     if (now > this.shock.until || k >= this.shock.k) this.shock.k = k;
     this.shock.until = Math.max(this.shock.until, now + sec);
-    this.room();
+    this.back();
   }
-  /** Shots push the low string back for a moment, and so do spoken lines. */
-  private room() {
+  /** Shots push it back for a moment; under spoken lines the mixer takes it back further. */
+  private back() {
     const now = this.m.ctx.currentTime,
-      k = now < this.shock.until ? 1 - this.shock.k : 1,
-      tc = k < 1 ? 0.02 : 0.35;
-    this.lowK.to(k * (this.words ? 0.55 : 1), tc);
+      k = now < this.shock.until ? 1 - this.shock.k : 1;
+    this.room.to(k * (this.words ? 0.8 : 1), k < 1 ? 0.02 : 0.35);
   }
   private mark() {
-    const t = this.g.time,
-      q = this.told;
-    if (q.mood === 'fight') {
-      this.heat.fight = this.heat.search = t;
-      if (q.seen) this.heat.seen = t;
-    } else if (q.mood === 'search') this.heat.search = t;
+    const t = this.g.time;
+    if (this.told === 'fight') this.heat.fight = this.heat.search = t;
+    else if (this.told === 'search') this.heat.search = t;
   }
   /** The test fight begins again. */
   reset() {
     this.auto();
     this.now = null;
-    if (this.far) this.stop(this.far.v);
-    this.far = null;
-    this.hum(false);
+    for (const v of this.on.values()) this.stop(v);
+    this.on.clear();
   }
-  /** What fits now. */
-  private judge(): Action['now'] {
+  /** What fits this moment. */
+  private judge(): Level | null {
     if (this.none || this.g.missions?.active === BARE) return null;
-    if (this.set !== 'auto') return this.set;
+    const OWN: Record<ActionMood, Level> = { hide: 'calm', search: 'seen', fight: 'fight', chase: 'escape' };
+    if (this.set !== 'auto') return this.set && OWN[this.set];
     const t = this.g.time,
-      h = this.heat,
       asked = this.tale ? this.music.want : null,
-      base = asked === 'tense' ? 'hide' : asked === 'chase' ? 'chase' : null;
-    /* in part one he needs his ears while they look for him */
-    const hot = t - h.fight < HOLD.fight ? (t - h.seen < 3 ? 'seen' : 'fight') : !this.tale && t - h.search < HOLD.search ? 'search' : null;
-    if (asked === 'chase') return hot === 'fight' || hot === 'seen' ? (this.g.player.vehicle ? 'chase' : hot) : (hot ?? 'chase');
-    return hot ?? base;
+      eyes = t - this.eyes.t < 0.5 ? this.eyes.k : 0,
+      fight = t - this.heat.fight < HOLD.fight;
+    if (asked === 'chase' || eyes >= 1) return fight && !this.g.player.vehicle ? 'fight' : 'escape';
+    if (fight) return 'fight';
+    const search = this.told === 'search' || t - this.heat.search < 1;
+    if (!this.tale) return search ? 'seen' : null;
+    if (asked !== 'tense') return null;
+    if (search || Math.max(eyes, this.wary) >= WARY) return 'seen';
+    return eyes > 0 || this.wary > 0 || this.near <= NEAR ? 'near' : 'calm';
   }
   private fade(v: Voice, to: number, at: number, tc: number) {
     const p = v.gain.gain,
@@ -134,79 +169,110 @@ export class Action {
     }
     p.setTargetAtTime(to, at, tc);
   }
-  private voice(name: string, into: GainNode, at: number, skip = 0): Voice | null {
-    const c = this.m.clip(name);
-    if (!c) return null;
-    const src = this.m.source(c, true),
-      gain = this.m.ctx.createGain();
-    gain.gain.value = 0;
-    src.connect(gain);
-    gain.connect(into);
-    src.start(at, c.from + skip);
-    return { src, gain, to: 0, off: Infinity };
-  }
   private stop(v: Voice) {
     v.src.stop();
     v.gain.disconnect();
   }
-  private hum(on: boolean) {
-    const at = this.m.ctx.currentTime + 0.05;
-    if (on && (!this.low || !this.low.to)) {
-      this.low ??= this.voice(LOW.file, this.lowIn, at);
-      if (this.low) this.fade(this.low, LOW.vol, at, LOW.in);
-    } else if (!on && this.low?.to) this.fade(this.low, 0, at, LOW.out);
-    if (this.low && at > this.low.off) {
-      this.stop(this.low);
-      this.low = null;
-    }
+  /** The next beat, at least 50 ms away. */
+  private line() {
+    const now = this.m.ctx.currentTime + 0.05;
+    if (!this.t0) return (this.t0 = now);
+    const beat = (this.m.meta('act_near')?.bar ?? 2.142857) / 4;
+    return this.t0 + Math.ceil((now - this.t0) / beat) * beat;
   }
-  /** The slow piece comes and goes over seconds, every time from another of its quiet places. Shots do not move it. */
-  private behind(dt: number, k: number) {
-    const m = this.m,
-      now = m.ctx.currentTime;
-    if (k && !this.far) {
-      const ins = m.meta(BED.file)?.ins ?? [0],
-        v = this.voice(BED.file, m.bus.action, now, ins[this.turn++ % ins.length]);
-      if (v) this.far = { v, k: 0, loud: k };
+  private layers(level: Level | null, secs: number) {
+    const now = this.m.ctx.currentTime,
+      mix = level ? { ...MIX[level] } : {};
+    if (level === 'calm' && (now - this.since) % (SONG + REST) > SONG) mix.calm = 0.3;
+    for (const l of LAYERS) {
+      const to = mix[l] ?? 0;
+      let v = this.on.get(l);
+      if (v && now > v.off) {
+        this.stop(v);
+        this.on.delete(l);
+        v = undefined;
+      }
+      if (v ? Math.abs(v.to - to) < 0.01 : !to) continue;
+      const at = this.line();
+      if (!v) {
+        const c = this.m.clip('act_' + l);
+        if (!c) continue;
+        const src = this.m.source(c, true),
+          gain = this.m.ctx.createGain();
+        gain.gain.value = 0;
+        src.connect(gain);
+        gain.connect(this.into);
+        src.start(at, c.from + ((at - this.t0) % c.len));
+        this.on.set(l, (v = { src, gain, to: 0, off: Infinity }));
+      }
+      this.fade(v, to, at, (to > v.to ? secs : DOWN) / 3);
     }
-    const f = this.far;
-    if (!f) return;
-    f.k = Math.min(1, Math.max(0, f.k + (k ? dt / BED.in : -dt / BED.out)));
-    if (k) f.loud += (k * (this.words ? BED.words : 1) - f.loud) * Math.min(1, dt / 1.5);
-    f.v.gain.gain.setTargetAtTime(f.k * f.k * f.loud, now, 0.12);
-    if (k || f.k) return;
-    this.stop(f.v);
-    this.far = null;
+    if (!this.on.size) this.t0 = 0;
   }
-  private async need(name: string) {
-    this.kept.add(name);
-    await this.m.load(name);
+  /** One sound on the next beat: the great drum when it begins, the slow chords when it is over. */
+  private once(name: string, vol: number) {
+    const c = this.m.clip(name);
+    if (!c) return;
+    const src = this.m.source(c, false),
+      gain = this.m.ctx.createGain();
+    gain.gain.value = vol;
+    src.connect(gain);
+    gain.connect(this.into);
+    src.start(this.line(), c.from);
+    src.onended = () => gain.disconnect();
   }
   /** Fetched while it is calm, so that a fight never waits for its music. */
   private async fetch() {
     if (this.fetching) return;
     this.fetching = true;
-    for (const q of [BED, LOW]) {
+    for (const q of [...LAYERS, 'strike', 'relief']) {
       if (this.idle > UNLOAD) break;
-      await this.need(q.file);
+      this.kept.add('act_' + q);
+      await this.m.load('act_' + q);
     }
     this.fetching = false;
+  }
+  /** Up at once, down only when it has been quieter for a while. */
+  private turn(dt: number) {
+    const want = this.judge(),
+      was = this.now === 'relief' ? null : this.now,
+      rank = (q: Level | null) => (q ? RANK[q] : 0),
+      now = this.m.ctx.currentTime;
+    if (this.now && RANK[this.now as Level] >= 4) this.hot += dt;
+    if (want && was && rank(want) < rank(was) && (this.lower += dt) < HOLD[was]) return;
+    this.lower = 0;
+    if (this.now === 'relief' && now < this.ease && rank(want) < 3) return;
+    if (want === this.now) return;
+    if (rank(want) >= 4 && rank(was) < 4 && this.g.time - this.struck > 20) {
+      this.struck = this.g.time;
+      this.once('act_strike', 0.9);
+    }
+    if (rank(was) >= 4 && rank(want) < 3) {
+      const over = this.hot > 8 && !this.none;
+      this.hot = 0;
+      if (over) {
+        this.now = 'relief';
+        this.ease = now + RELIEF;
+        this.once('act_relief', 1);
+        return;
+      }
+    }
+    this.now = want;
+    this.since = now;
   }
   /** Ten times a second. */
   update(dt: number) {
     const m = this.m;
     if (!m.ready || m.ctx.state !== 'running') return;
     this.mark();
-    this.room();
-    this.now = this.judge();
-    if (this.now) void this.fetch();
-    const hot = HOT.has(this.now ?? '');
-    this.hum(!!this.now && !hot);
-    this.behind(dt, hot ? (this.now === 'fight' ? BED.fight : BED.seen) : 0);
-    this.music.hush(!!this.now || !!this.far || this.none || (this.set === null && this.tale));
-    if (this.tale && this.g.missions.active !== BARE && !this.kept.size) void this.fetch();
+    this.back();
+    this.turn(dt);
+    const l = this.now === 'relief' ? null : this.now;
+    if (this.now || (this.tale && this.g.missions.active !== BARE && !this.kept.size)) void this.fetch();
+    this.layers(l, l ? UP[l] : DOWN);
+    this.music.hush(!!this.now || this.none || (this.set === null && this.tale));
     this.idle = this.now || this.tale ? 0 : this.idle + dt;
-    if (this.idle > UNLOAD && this.kept.size && !this.low && !this.far && !this.fetching) {
+    if (this.idle > UNLOAD && this.kept.size && !this.on.size && !this.fetching) {
       for (const n of this.kept) m.drop(n);
       this.kept.clear();
     }

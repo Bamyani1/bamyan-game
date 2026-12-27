@@ -330,7 +330,7 @@ export const FIGHT = [
   ...['cloth', 'cloth_big', 'gear', 'scuff', 'land', 'land_hard', 'sack', 'pickup', 'dog', 'wind', 'crickets'],
   ...['0off', '0on', '1off', '1on', '2off', '2on'].map((n) => 'eng_diesel_' + n),
   ...['roll_dirt', 'roll_asphalt', 'skid_asphalt', 'suspension', 'engine_off', 'handbrake', 'shift', 'door_open', 'door_close'],
-  ...['act_bed', 'act_low'],
+  ...['calm', 'near', 'hot', 'drums', 'iron', 'strike', 'relief'].map((n) => 'act_' + n),
   ...['ui_click', 'ui_hover', 'ui_objective', 'ui_toast', 'ui_fail', 'ui_start', 'ui_pass'],
 ];
 /** Short names other modules may use. */

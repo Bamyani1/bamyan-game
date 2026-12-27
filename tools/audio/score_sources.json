@@ -233,5 +233,19 @@
   "licence": "CC BY 4.0",
   "item": "a-gt-85",
   "file": "RBB_71.flac"
+ },
+ "shaman": {
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Shamanistic.mp3",
+  "title": "Shamanistic",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "link": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100353",
+  "licence": "CC BY 4.0"
+ },
+ "storm": {
+  "url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Stormfront.mp3",
+  "title": "Stormfront",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "link": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200043",
+  "licence": "CC BY 4.0"
  }
 }
