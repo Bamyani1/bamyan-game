@@ -59,7 +59,7 @@ async function bread(m: Run, set: YardRadio) {
 const WALL_AT = { x: -652.7, z: -566.6 };
 /** Somebody calls over the wall of the yard, and Arman hears what is coming. He keeps his feet: he can go to the gate while they talk. */
 async function neighbour(m: Run, old: Neighbour) {
-  show(m, on(m, WALL_AT, 2.5));
+  /* into the middle of the picture, or Arman's own head hides him */ show(m, on(m, WALL_AT, 2.5), 0.04);
   await old.rises();
   await talk(m, ['1.3']);
   return talk(m, ['1.4', '1.5', '1.6']);
