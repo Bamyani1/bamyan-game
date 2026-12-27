@@ -43,7 +43,7 @@ const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.
   EAR = 8.5;
 const IS: Record<Kind, (s: Soul, A: Ambient) => boolean> = {
   man: (s) => /^man_/.test(s.p.model) && s.job !== 'shop',
-  young: (s) => /^man_/.test(s.p.model) && /^(h_curly|h_short|h_wool|h_goatee|man_a)$/.test(s.p.head) && s.job !== 'shop',
+  young: (s) => /^man_/.test(s.p.model) && /^(h_curly|h_short|h_wool|h_goatee|h_dark|man_a|man_b)$/.test(s.p.head) && s.job !== 'shop',
   old: (s) => s.p.model === 'elder_man' && s.job !== 'shop',
   woman: (s) => /^woman_/.test(s.p.model) && !s.p.girl && s.job !== 'shop',
   keeper: (s, A) => s.job === 'shop' && !!A.folk.front(s) && !s.p.model.startsWith('elder'),
@@ -188,8 +188,12 @@ export class Moments {
   }
   /** Its people, if this is its moment. */
   find(s: Scene): Found | null {
-    const f = this[s.cue](s);
-    return f && [...f.men.values()].some((q) => this.sees(q.p)) ? f : null;
+    const f: Found | null = this[s.cue](s);
+    return f && (f.out || this.seen(f)) ? f : null;
+  }
+  /** No wall hides all of them from him. */
+  seen(f: Found) {
+    return [...f.men.values()].some((q) => this.sees(q.p));
   }
   private get calm() {
     return this.speed < 3.6;
@@ -244,7 +248,7 @@ export class Moments {
   drive(s: Scene) {
     const v = this.g.player.vehicle;
     if (!v || v.mute || Math.hypot(velOf(v).x, velOf(v).z) < 5) return null;
-    return s.place ? this.atHome(s, 5.2) : this.found([s.lines[0].by, this.who(s.lines[0].by, 3.4)]);
+    return s.place ? this.atHome(s, 6) : this.found([s.lines[0].by, this.who(s.lines[0].by, 3.4)]);
   }
   gun(s: Scene) {
     const t = this.g.time - this.gunAt;
@@ -307,7 +311,7 @@ export class Moments {
         return !!f && f.k < 0.05 && !f.held && f.hours[1] - h > 0.12 && f.hours[1] - h < 0.9 && !/tea|hotel|kebab|bakery/.test(f.u.trade);
       },
       a = this.calm ? this.who('merchant', 12, soon) : null,
-      b = a && this.who('young', 16, (q) => q.job === 'walk' && !q.p.carry, a.p.position);
+      b = a && this.who('young', 24, (q) => q.job === 'walk' && !q.p.carry, a.p.position);
     if (!b) return null;
     const f = this.found(['merchant', a], ['young', b])!,
       u = F.front(a)!.u,

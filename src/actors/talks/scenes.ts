@@ -37,7 +37,7 @@ export interface Scene {
   id: string;
   /** where its people are at home; without it whoever fits says it */ place?: string;
   cue: Cue;
-  /** brings the whole scene to -20 LUFS, a little below the lines of a mission; tools/audio/say.py prints it */ vol: number;
+  /** brings the whole scene to -20 LUFS, as loud as the lines of a mission; tools/audio/say.py prints it */ vol: number;
   lines: Line[];
 }
 export interface Part {
@@ -94,7 +94,17 @@ export const PLACES: Place[] = [
     ],
     thing: ['radio_bench', 2, 3.05],
   },
-  { id: 'tray', kind: 'ground', x: 182.9, z: -237.6, ax: 0.996, az: -0.086, hours: [8, 17.6], men: [{ who: 'teaboy', at: [2.2, 4.3], has: 'tray' }] },
+  {
+    id: 'tray',
+    kind: 'ground',
+    x: 182.9,
+    z: -237.6,
+    ax: 0.996,
+    az: -0.086,
+    hours: [8, 17.6],
+    /* no child is in the street then */ banned: true,
+    men: [{ who: 'teaboy', at: [2.2, 4.3], has: 'tray' }],
+  },
   {
     id: 'donkey',
     kind: 'ground',
@@ -244,7 +254,7 @@ export const SCENES: Scene[] = [
   {
     id: 'whisper',
     cue: 'whisper',
-    vol: 0.9,
+    vol: 0.75,
     lines: [{ by: 'whisperer', snd: 'say_whisper_1', at: 0, said: 'از او کوچه نرو. امشب پیرهدار زیاد است.', to: 'him' }],
   },
   {

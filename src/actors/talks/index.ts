@@ -16,7 +16,7 @@ const /** metres: they are at their posts, their voices are fetched, they cannot
   /** between two scenes of the same place */ SAME = 180,
   /** after a written line, whose answer may follow */ HUSH = 1.5,
   /** how many scenes of one kind keep their voices at hand */ KEPT = 3,
-  /** they have so long to come out or to walk up */ MEET = 22;
+  /** they have so long to come out or to walk up */ MEET = 26;
 interface Run {
   s: Scene;
   men: Map<Voice, Soul>;
@@ -107,7 +107,7 @@ export class Talks {
     this.now.bumped = null;
     return this.run?.s.cue === 'bump' && [...this.run.men.values()].some((s) => s.p === p);
   }
-  /** The scene that fits this moment and was heard longest ago. */
+  /** The scene that fits this moment: what he has just done comes first, then what was heard longest ago. */
   private look(only?: Cue) {
     const g = this.g,
       A = g.audio,
@@ -116,7 +116,7 @@ export class Talks {
       due = (s: Scene) => this.after.get(s.id) ?? 0,
       kept = new Map<Cue, number>();
     if (!A.ready || g.ui.blocking || !this.casts) return;
-    for (const s of SCENES.filter((q) => due(q) <= t && (!only || q.cue === only)).sort((a, b) => due(a) - due(b))) {
+    for (const s of SCENES.filter((q) => due(q) <= t && (!only || q.cue === only)).sort((a, b) => WAYS[a.cue].rest - WAYS[b.cue].rest || due(a) - due(b))) {
       const W = WAYS[s.cue],
         c = s.place ? this.casts.find((q) => q.p.id === s.place) : undefined;
       if (s.place && (!c || (Math.hypot(c.x - P.x, c.z - P.z) > FETCH && !c.p.men[0].walks))) continue;
@@ -158,10 +158,10 @@ export class Talks {
   }
   private wait(m: Meet, dt: number) {
     const P = this.g.player.position,
-      far = [...m.f.men.values()].some((s) => !this.fit(s) || Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z) > 24);
+      far = [...m.f.men.values()].some((s) => !this.fit(s) || Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z) > 38);
     if (far || (m.t -= dt) < 0 || this.stops(m.s.cue)) return this.part(m);
     if (m.n < m.f.out!.length || this.g.ui.blocking || this.g.time - this.written < HUSH) return;
-    if (m.f.still && !m.f.still()) return this.part(m);
+    if ((m.f.still && !m.f.still()) || !this.now.seen(m.f)) return this.part(m);
     this.meet = null;
     const c = m.s.place ? this.casts?.find((q) => q.p.id === m.s.place) : undefined;
     this.begin(m.s, m.f, c, m);

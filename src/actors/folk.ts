@@ -565,16 +565,22 @@ export class Folk {
     const way = f.way ?? undefined,
       [ix, iz] = this.mid(f, 0.52, way),
       [ox, oz] = this.mid(f, 1.45, way),
-      [px, pz] = this.post(f);
+      [px, pz] = this.post(f),
+      /* past the end of his counter: beside his place, then straight out */ [bx, bz] = this.mid(f, -1.7, way),
+      past = this.run(() => (s.p.through = 7));
     f.held = true;
     void s.p.play(null);
     this.plan(s, [
+      past,
+      this.walk(s, bx, bz, 0.3),
       this.walk(s, ix, iz, 0.25),
       this.walk(s, ox, oz, 0.2),
       this.turn(s, Math.atan2(x - ox, z - oz)),
       this.run(there),
       over,
       this.walk(s, ix, iz, 0.25),
+      past,
+      this.walk(s, bx, bz, 0.3),
       this.walk(s, px, pz, 0.3),
       this.turn(s, f.yaw),
       this.run(() => this.settle(s, f)),

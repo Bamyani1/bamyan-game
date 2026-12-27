@@ -1220,13 +1220,14 @@ export class Mixer {
       ctx = this.ctx,
       from = o.at ?? 0;
     if (!c || ctx.state !== 'running' || from >= c.buf.duration) return null;
-    const ref = S?.ref || 5,
+    const /* full level as near as the voices of the story, spoken.ts */ ref = S?.ref || 8,
       base = S?.vol ?? 1,
       { x, y, z } = o.pos,
       g = ctx.createGain(),
       lp = this.lowpass(),
       p = this.panner(ref),
       src = this.source(c, false),
+      echo = ctx.createGain(),
       t0 = ctx.currentTime,
       loud = loudness(c.buf);
     let vol = o.vol ?? 1,
@@ -1237,7 +1238,13 @@ export class Mixer {
     src.connect(g);
     g.connect(lp);
     lp.connect(p);
-    p.connect(this.way(S, true, x, y, z));
+    if (this.shutIn) p.connect(this.outside);
+    else {
+      echo.gain.value = 0.5;
+      p.connect(this.speech);
+      p.connect(echo);
+      echo.connect(this.reverbIn);
+    }
     this.place(p, x, y, z);
     const gk = new Knob(ctx, g.gain, 0),
       k = new Knob(ctx, lp.frequency, lp.frequency.value),
@@ -1254,7 +1261,7 @@ export class Mixer {
       this.lend(file, -1);
       const i = this.placed.indexOf(q);
       if (i >= 0) this.placed.splice(i, 1);
-      for (const n of [g, lp, p]) n.disconnect();
+      for (const n of [g, lp, p, echo]) n.disconnect();
     };
     src.start(t0, from);
     this.heard.push([name, +(vol * base).toFixed(3)]);
