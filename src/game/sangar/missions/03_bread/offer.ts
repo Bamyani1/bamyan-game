@@ -25,7 +25,8 @@ const /** m/s on his knee, and with haste, which frightens like a move under his
   AWAY = [1.4, 2.5],
   /** he goes back so far, in so many seconds */ BACK = 1,
   FLIGHT = 1.1,
-  /** after so many frights Gorgak forgives more */ KIND = 3;
+  /** after so many frights Gorgak forgives more, and by so many seconds longer for each: who never sits still comes through as well */ KIND = 3,
+  LONGER = 0.15;
 /** So far has he come when the light goes over the rock. */ const LIGHT = 1;
 type Mood = 'away' | 'sign' | 'look' | 'fright' | 'light' | 'end';
 export interface Offered {
@@ -148,7 +149,9 @@ export class Offer {
     this.t += dt;
     this.age += dt;
     let v = 0;
-    const watched = (this.mood === 'look' && this.age > GRACE) || (haste && this.mood !== 'light' && this.mood !== 'fright' && this.age > 0.35);
+    const watched =
+      (this.mood === 'look' && this.age > GRACE + LONGER * max(0, this.frights - KIND)) ||
+      (haste && this.mood !== 'light' && this.mood !== 'fright' && this.age > 0.35);
     if (this.mood === 'fright') {
       const k = this.age / FLIGHT;
       this.left = min(this.far, this.from + this.back * ease(k));
