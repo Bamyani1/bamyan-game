@@ -426,7 +426,7 @@ export function material(m: Model, part: Part, crowd: boolean, one?: Coat) {
   if (crowd) D.CROWD = '';
   if (part === 'far' || part === 'depth') D.FAR = '';
   if (part === 'fur') D.FUR = '';
-  if (part === 'depth') D.DEPTH = '';
+  D[part === 'depth' ? 'DEPTH' : 'BEAST'] = '';
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, WINTER);
     const skin = /* glsl */ `

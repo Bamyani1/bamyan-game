@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { link } from '../combat/view/link';
 import { next } from '../core/next';
+import { Clear } from './view_clear';
 import type { CameraRig, CameraShot, Game } from '../core/types';
 import { Eyes, body } from './view_eyes';
 import { clamp, going, lens as between, trail } from './view_math';
@@ -143,6 +144,10 @@ export class Camera implements CameraRig {
   /** He drives a light open car (Spec.wild): the view answers more to speed, pull and landings. */ private wild = false;
   /** how hard it pulls away or brakes, -1 to 1 */ private push = 0;
   private side = 0.45;
+  private clears = new Clear();
+  /** metres the view stands to his side: in the open more, or he covers his own way */ private get aside() {
+    return next.on ? 0.42 : 0.62 - 0.2 * this.inside;
+  }
   private idle = 0;
   private snap = true;
   private lag = 0;
@@ -471,7 +476,7 @@ export class Camera implements CameraRig {
   /** Free length of the boom for a view turned by `t` and raised by `l`, where he will be, and in the new version also where he is. */
   private room(yaw: number, t: number, l: number, need: number, s = 1) {
     const free = (from: THREE.Vector3) =>
-      this.boom(yaw + t, Math.max(-1.2, this.sp - l), (0.42 * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, from);
+      this.boom(yaw + t, Math.max(-1.2, this.sp - l), (this.aside * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, from);
     return next.on && !this.soon.equals(this.pivot) ? Math.min(free(this.pivot), free(this.soon)) : free(this.soon);
   }
   /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. `side`: 1 or -1, to the other one only when there is much more room. */
@@ -700,6 +705,12 @@ export class Camera implements CameraRig {
   update(dt: number, s: Subject) {
     this.frameOf(dt, s);
     if (next.on) link.placed?.(dt);
+    const p = this.g.camera.position,
+      far = Math.hypot(p.x - s.pos.x, p.z - s.pos.z),
+      foot = this.mode === 'follow' && !s.vehicle,
+      own = this.view === 2 || far < 0.5;
+    /* out of his own eyes only the wolf at his knee gives way, to the gun */ this.g.engine.uniforms.gNear.value = !foot ? 0 : own ? -1.3 : 0.5 * Math.min(far, 3.7);
+    this.clears.step(dt, this.g, s.pos, foot && !own ? far : 0);
   }
   private frameOf(dt: number, s: Subject) {
     const g = this.g,
@@ -866,7 +877,7 @@ export class Camera implements CameraRig {
     this.side = ease(
       this.side,
       this.vs,
-      s.vehicle ? 0 : (near ? 0.52 : 0.42 + s.aim * 0.12) * (1 - lens) * this.hand + this.aimed.side * lens * this.over + this.beside,
+      s.vehicle ? 0 : (near ? 0.52 : this.aside + s.aim * 0.12) * (1 - lens) * this.hand + this.aimed.side * lens * this.over + this.beside,
       0.35 - 0.24 * this.scope,
       dt,
     );

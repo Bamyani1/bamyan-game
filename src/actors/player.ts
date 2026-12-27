@@ -549,7 +549,7 @@ export class Hero implements PlayerApi {
     if (this.state === 'dead' || n <= 0 || this.g.q.has('god')) return;
     this.health = Math.max(0, this.health - n);
     this.hurtT = 0;
-    this.g.emit('player:damage', { n });
+    this.g.emit('player:damage', { n, from });
     this.camera.shake(Math.min(0.9, 0.25 + n * 0.02), 0.3);
     if (this.health <= 0) {
       this.die(from);
@@ -701,6 +701,9 @@ export class Hero implements PlayerApi {
     this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 });
   }
   /** Falls by his own weight: combat/bodies.ts. */ limp: Limp | null = null;
+  private get falls() {
+    return !!this.limp || this.state === 'dead';
+  }
   static falls: ((h: Hero, from: THREE.Vector3, dead: boolean) => Limp | null) | null = null;
   /** The body lies here now; `up`: he stands again. */
   lies(p: THREE.Vector3, yaw: number, up = false) {
@@ -1938,6 +1941,7 @@ export class Hero implements PlayerApi {
       sb.len = b ? b.max.z - b.min.z : 0;
     }
     sb.pos = v ? v.position : this.position;
+    /* where he lies, not where he was hit */ if (next.on && !v && r && this.falls) sb.pos = r.bone('Pelvis', _back).setY(this.position.y);
     sb.far = this.aboard?.far ?? 0;
     if (this.aboard?.speed) sb.speed = this.aboard.speed;
     if (this.roped) {
@@ -1975,6 +1979,7 @@ export class Hero implements PlayerApi {
     o.sprint = this.sprinting && this.real > this.jog - 0.6;
     o.low = this.low;
     o.slide = this.skid.low;
+    o.lies += ((this.falls ? 1 : 0) - o.lies) * (1 - Math.exp(-3.5 * dt));
     /* eyes: on one knee, or down over his feet, a hand higher */ o.bow = Math.max(this.rig?.kneel ?? 0, 0.55 * (this.rig?.hunker ?? 0));
     o.ground = on;
     o.air = on ? 0 : this.over.air;
@@ -2028,6 +2033,7 @@ export class Hero implements PlayerApi {
     pose(r: Rig, dt: number): void;
     posed(r: Rig, dt?: number): void;
   } | null = null;
+  /** What else hangs on him; it goes with him when he falls and the mission is over. */ readonly hung = new Set<(r: Rig) => void>();
   private animate(dt: number, r: Rig) {
     const g = this.g,
       e = (k: number) => 1 - Math.exp(-k * dt);
@@ -2241,6 +2247,7 @@ export class Hero implements PlayerApi {
     this.posed?.(r);
     for (const l of this.lays) if (l.on) l.posed?.(r);
     this.arms?.posed(r, dt);
+    for (const f of this.hung) f(r);
     if (up) {
       up.after(r, this.root, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
       if (up.done) {

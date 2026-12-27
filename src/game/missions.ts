@@ -42,7 +42,7 @@ const PROPS = [
 ];
 const KEY = 'bamyan.save';
 /** Sangar after a loss, in seconds from the loss: when it begins to get dark, when it is dark and the place is put in order, how long the reason stands at least, when the picture comes at the latest, and how long it takes to come. */
-const LOSS = { dim: 0.6, dark: 0.9, read: 2, light: 2.6, up: 0.35 };
+const LOSS = { fall: 0.8, dim: 0.6, dark: 0.9, read: 2, light: 2.6, up: 0.35 };
 /** A loss on its way back into play. */
 interface Loss {
   t0: number;
@@ -653,8 +653,12 @@ class Missions implements MissionsApi {
   }
   /** Sangar: the reason, and while it still stands there the place is put in order behind it. In play again after three seconds. */
   private async quick(r: Run, why: Pair, tip: Pair | undefined, me: number) {
-    const g = this.g,
-      loss: Loss = (this.loss = { t0: g.time, me, tip, houses: this.houses(), read: false });
+    const g = this.g;
+    if (g.player.state === 'dead') {
+      /* first it is seen how he goes down, and from where it came */ await this.till(g.time + LOSS.fall);
+      if (me !== this.token) return;
+    }
+    const loss: Loss = (this.loss = { t0: g.time, me, tip, houses: this.houses(), read: false });
     void g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { secs: 30 }).then(() => (loss.read = true));
     await this.till(loss.t0 + LOSS.dim);
     if (me !== this.token) return;

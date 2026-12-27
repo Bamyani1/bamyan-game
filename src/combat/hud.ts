@@ -355,7 +355,7 @@ export class Sign {
       cy = this.g.player.camera.yaw;
     /* never more than the three strongest at once */ const arcs: [V3, number, string, number][] = [],
       M = W.me;
-    for (const s of minds(this.g).signs) if (s.kind === 'aim') arcs.push([s.who.position, s.k, '#ffd592', 0.12 + s.k * 0.2]);
+    for (const s of minds(this.g).signs) if (s.kind === 'aim') arcs.push([s.who.position, s.k, '#ffd592', 0.2 + s.k * 0.3]);
     for (const t of W.trucks) if (t.warn >= 0) arcs.push([t.position, t.warn, '#ff8f73', 0.2 + t.warn * 0.34]);
     for (const n of W.flying) {
       const l = n.at.distanceTo(P);
@@ -376,7 +376,7 @@ export class Sign {
       const b = M.blows[i];
       b.t += dt;
       if (b.t > BLOW) M.blows.splice(i, 1);
-      else arcs.push([b.from, 1.2 * (1 - b.t / BLOW), '#ff5a3c', 0.42]);
+      else arcs.push([b.from, 1.6 * (1 - b.t / BLOW), '#ff4a2c', 0.8]);
     }
     arcs.sort((a, b) => b[1] - a[1]);
     for (const [p, k, col, w] of arcs.slice(0, 3)) this.arc(p, cy, m, r, Math.min(1, k), col, w);
