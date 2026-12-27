@@ -84,7 +84,6 @@ export const STUCK = {
     'پوسته پولیس در آخر همین سرک است. از یک پناه تا پناه دیگر می‌روم، و وقتی نور آمد صبر می‌کنم.',
   ],
   rifle: [N, "Kaka's rifle is in the long wooden crate beside the hut.", 'تفنگ کاکا در صندوق دراز چوبی پهلوی اتاقک است.'],
-  hold: [N, "Somebody's still out there. I'll look over the sandbags and find him.", 'کسی هنوز آنجاست. از سر بوجی‌ها سیل می‌کنم و پیدایش می‌کنم.'],
 } satisfies Record<string, Said>;
 /** The buttons, each at the moment he needs it. */
 export const TEACH = {

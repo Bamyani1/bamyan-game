@@ -1,6 +1,5 @@
 import type { Pair } from '../../../../core/read';
 import { K, MATE, TAKEN } from '../../words';
-import { STUCK } from './words';
 /** What stands on the papers, the goals and the buttons of the story scenes. What is spoken is in words.ts. */
 const p = (a: string, b?: string) => (b ? [[a], [b]] : [a]) as unknown;
 type Goal = [Pair, Pair];
@@ -52,4 +51,3 @@ export const PAGE = {
   rows: ['Karim, schoolteacher', 'Nasir, radio repairs', 'Yusuf, bookseller', 'and the neighbour who hid them'],
   all: 'All north, 6:00',
 };
-export { MATE, STUCK };
