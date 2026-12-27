@@ -7,6 +7,7 @@ import { Flock } from './flock';
 import { say } from './say';
 import { Seekers, type Seeker } from './seekers';
 import { LOST } from './track_words';
+import { runs } from './work';
 /** What scenes one and two share: the trail from the shepherd's fire over the high meadow, the flock up there, and the three who follow it. Made anew after each loss. */
 const at = (l: [number, number][], o: Omit<Sign, 'x' | 'z'>) => l.map(([x, z]): Sign => ({ x, z, ...o }));
 const LOW = at(
@@ -63,6 +64,7 @@ export class Hill {
   herd: Flock;
   /** the first of them has read the trail to its end */ onRead: () => void = () => {};
   /** they stop following it, for a scene or for good */ hold = false;
+  /** the last prints stay open for now: he is to choose what becomes of them */ keep = false;
   /** which print the first of them has reached */ read = 0;
   private hunting = false;
   private ran = -99;
@@ -71,15 +73,14 @@ export class Hill {
       g = m.g;
     this.S = new Seekers(m, d.fog);
     this.trail = d.trail = new Trail(m, [...LOW, ...STRIP, ...DRY], { from: 1 });
-    this.herd = new Flock(m, { x: -2768.5, z: -156 });
+    this.herd = new Flock(m, { x: -2769, z: -152.6 });
     this.S.hidden = () => this.herd.hides;
     const draw = (l: Parameters<Seekers['draw']>[0]) => this.S.draw(l);
     d.extra.add(draw);
     m.after(() => d.extra.delete(draw));
     m.each((dt) => {
-      const v = g.player.velocity;
-      if (Math.hypot(v.x, v.z) > 3.6) this.ran = g.time;
-      for (let i = FIRST; i < FIRST + COUNT; i++) if (this.trail.covered(i) < 1) this.trail.cover(i, this.trail.covered(i) + this.herd.over(this.trail.signs[i], 1.35) * TREADS * dt);
+      if (runs(m)) this.ran = g.time;
+      for (let i = FIRST; i < FIRST + (this.keep ? COUNT / 2 : COUNT); i++) if (this.trail.covered(i) < 1) this.trail.cover(i, this.trail.covered(i) + this.herd.over(this.trail.signs[i], 1.35) * TREADS * dt);
     }, true);
     this.S.onFound = (by) => this.lose(by, g.time - this.ran < 7 ? LOST.heard : LOST.seen);
     this.S.onHit = () => m.fail(...LOST.hit);

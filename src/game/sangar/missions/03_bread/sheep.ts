@@ -35,7 +35,7 @@ async function among(m: Run, H: Hill) {
     P = g.player,
     k = H.S.list[1],
     F = H.herd;
-  H.hold = true;
+  H.hold = H.keep = true;
   k.deaf = true;
   k.eyes = 0;
   const from = flat(k.pos, P.position);
@@ -49,7 +49,7 @@ async function among(m: Run, H: Hill) {
     const d = flat(k.pos, P.position),
       v = Math.hypot(P.velocity.x, P.velocity.z);
     if (d > 9 || H.S.found) return;
-    bare = F.hides && v < (d < 3 ? 0.7 : 1.7) ? Math.max(0, bare - dt * 0.6) : bare + dt;
+    bare = F.hides && v < (d < 3 ? 0.7 : 2.7) ? Math.max(0, bare - dt * 0.6) : bare + dt;
     if (bare > (close ? 0.9 : 1.6)) H.S.raise(k);
   };
   let on = true;
@@ -58,7 +58,7 @@ async function among(m: Run, H: Hill) {
   await m.until((dt) => {
     if ((t += dt) > 0.8) {
       t = 0;
-      void k.walk([{ x: P.position.x, z: P.position.z }], { pace: flat(k.pos, P.position) > 14 ? 1.9 : 1.15 });
+      void k.walk([{ x: P.position.x, z: P.position.z }], { pace: flat(k.pos, P.position) > 16 ? 2.5 : 1.25 });
     }
     return flat(k.pos, P.position) < 8;
   });
@@ -98,7 +98,7 @@ async function among(m: Run, H: Hill) {
   m.did();
   say(m, 'm3-41', { at: () => k.pos });
   say(m, 'm3-42');
-  H.hold = false;
+  H.hold = H.keep = false;
 }
 const wool = once(
   () =>

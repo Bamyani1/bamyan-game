@@ -26,7 +26,7 @@ export const WEST = {
     choose: ['Wipe out the last tracks, or lay a false trail'] as Pair,
     wipe: ['The last tracks'] as Pair,
     stick: ['A stick: false trail'] as Pair,
-    tie: ['Tie the wet scarf to the stick'] as Pair,
+    tie: ['Tie a wet strip of the scarf to it'] as Pair,
     drag: ['Drag it to the ravine'] as Pair,
     toss: ['Throw it down'] as Pair,
     ravine: ['The ravine'] as Pair,

@@ -32,6 +32,12 @@ const fumble = (r: Rig, _k: number, t: number, at: V3) => {
     q.grip = 0.5 + 0.3 * Math.sin(t * 6 + i * 2);
   }
 };
+/** Does he run? His jog alone gets to 4.4 m/s downhill, and that is still quiet. */
+export const runs = ({ g }: Run) => {
+  const P = g.player,
+    v = Math.hypot(P.velocity.x, P.velocity.z);
+  return P.state === 'foot' && (v > 4.9 || (v > 3.7 && !P.crouching && g.input.down('ShiftLeft')));
+};
 /** Is he on his knee at some work? Then he is as low as when he crouches. */
 export const kneels = (m: Run) => !!m.data.kneels;
 export function work(m: Run, o: Work): Promise<void> {

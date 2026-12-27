@@ -2,6 +2,7 @@ import type { Run } from '../../../run';
 import { crowd, pace, type Beast } from '../../../../world/animals/crowd';
 import type { LoopHandle } from '../../../../core/types';
 import { flat, V, wrap } from '../../noise';
+import { runs } from './work';
 type P2 = { x: number; z: number };
 interface Sheep {
   b: Beast;
@@ -14,13 +15,14 @@ interface Sheep {
   /** it stands and keeps looking at him */ stares: boolean;
 }
 const { hypot, min, max, exp, atan2, sin, cos, sqrt, random } = Math;
-/** m/s from which they scatter instead of going before him; how near he is then, and when he walks or creeps, metres */
-const FAST = 3.6,
-  FAR = 11,
+/** they notice him from so far when he runs, walks, creeps, metres */
+const FAR = 11,
   NEAR = 7,
   LOW = 1.05,
-  /** crouched and slower than this he may be among them, m/s */ CALM = 1.7,
-  /** m/s: driven, scattered */ DRIVEN = 1.35,
+  /** crouched and slower than this he may be among them, m/s */ CALM = 2.7,
+  /** m/s: driven from afar, from close behind, and how fast they scatter */ DRIVEN = 1.1,
+  HURRIED = 2.3,
+  /** how much of the way he drives them is their own wish */ LEANS = 0.45,
   WILD = 4.2;
 /** Sheep that keep together, go gently before somebody who walks behind them, and scatter from somebody who runs. Nobody can hurt them. */
 export class Flock {
@@ -30,6 +32,8 @@ export class Flock {
   /** they graze slowly towards this place, all of them */ drift: P2 | null = null;
   /** they have scattered, once in a while */ onScatter: (at: P2) => void = () => {};
   private wild = 0;
+  private press = 0;
+  private go = { x: 0, z: 1 };
   private voice = 3;
   /** bells round their necks: louder the more of them move */ private bells: LoopHandle | null = null;
   private loud = 0;
@@ -114,10 +118,23 @@ export class Flock {
       p = P.position,
       v = P.state === 'foot' ? hypot(P.velocity.x, P.velocity.z) : 0,
       c = this.middle,
-      runs = v > FAST && this.list.some((s) => flat(s.b, p) < FAR),
+      wilds = runs(this.m) && this.list.some((s) => flat(s.b, p) < FAR),
       R = !this.shy ? 1.8 : this.wild > 0 ? FAR : P.crouching && v < CALM ? LOW : NEAR;
     this.wild -= dt;
-    if (runs) {
+    /* how hard he pushes, 0..1, and which way: from him through their middle, a little towards where they are to go */ const gap = min(...this.list.map((s) => flat(s.b, p))),
+      drives = this.shy && R === NEAR && gap < NEAR;
+    this.press += ((drives ? max(0.08, 1 - gap / NEAR) : 0) - this.press) * (1 - exp(-4 * dt));
+    if (!drives && this.press < 0.05) this.press = 0;
+    if (drives) {
+      const l = hypot(c.x - p.x, c.z - p.z) || 1,
+        w = this.lean ? flat(this.lean, c) || 1 : 1;
+      this.go.x = (c.x - p.x) / l + (this.lean ? ((this.lean.x - c.x) / w) * LEANS : 0);
+      this.go.z = (c.z - p.z) / l + (this.lean ? ((this.lean.z - c.z) / w) * LEANS : 0);
+      const n = hypot(this.go.x, this.go.z) || 1;
+      this.go.x /= n;
+      this.go.z /= n;
+    }
+    if (wilds) {
       if (this.wild <= 0) {
         g.audio.play('sheep', { pos: c, vol: 0.9 });
         this.onScatter(c);
@@ -162,16 +179,22 @@ export class Flock {
         s.done?.();
         s.done = null;
       }
-    } else if (d < R) {
-      const f = (1 - d / R) * (wild ? 9 : 3.4);
-      add(dx, dz, f);
-      if (wild) /* each to another side */ add(-ex, -ez, 1.6);
-      else if (R > LOW) {
-        if (e > 2) add(ex, ez, f * 0.45);
-        if (this.lean && this.shy) add(this.lean.x - b.x, this.lean.z - b.z, f * 0.28);
+    } else if (wild) {
+      if (d < R) {
+        add(dx, dz, (1 - d / R) * 9);
+        /* each to another side */ add(-ex, -ez, 1.6);
       }
+    } else if (this.press > 0 && !s.stares) {
+      /* they go as one, away from him; whoever is on the wrong side of him goes round him to the others */ const k = this.press,
+        behind = (dx * this.go.x + dz * this.go.z) / d < -0.2;
+      top = DRIVEN + (HURRIED - DRIVEN) * k * k;
+      add(this.go.x, this.go.z, behind ? 0 : 0.5 + 1.9 * k);
+      if (behind) add(ex + this.go.z * 3 * Math.sign(dx * this.go.z - dz * this.go.x || 1), ez - this.go.x * 3 * Math.sign(dx * this.go.z - dz * this.go.x || 1), 1.6);
+      if (d < 2.4) add(dx, dz, (1 - d / 2.4) * 2.6);
+      if (e > 2.6) add(ex, ez, min(1.4, (e - 2.6) * 0.5));
     } else if (!wild && !s.stares) {
-      if (e > 4.6) add(ex, ez, min(0.9, 0.3 + (e - 4.6) * 0.3));
+      if (d < R) add(dx, dz, (1 - d / R) * 3.4);
+      if (e > 4.2) add(ex, ez, min(0.9, 0.3 + (e - 4.2) * 0.3));
       if (this.drift) add(this.drift.x - c.x, this.drift.z - c.z, min(0.55, flat(this.drift, c)));
     }
     if (d < 0.75) add(dx, dz, 1.4);

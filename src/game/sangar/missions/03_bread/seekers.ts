@@ -13,7 +13,7 @@ import { rifle } from '../../props';
 import { Sight } from '../../sight';
 import { THEM } from '../../words';
 import { net } from './props';
-import { kneels } from './work';
+import { kneels, runs } from './work';
 /** The men of the Dark Army who look for Gorgak in the fog, a lantern in the left hand, a rifle on the back and a net at the belt. */
 type P2 = { x: number; z: number };
 /** What the fog lets everybody see: metres. */
@@ -32,8 +32,7 @@ const PACE = 1.05,
   RUNS = 4.4,
   /** he stands and listens, then looks round where it came from, seconds */ HEARS = 1.3,
   LOOKS = 3.2,
-  /** steps faster than this are heard so far, m/s and metres */ LOUD = 3.6,
-  STEPS = 20,
+  /** his steps are heard so far when he runs, metres */ STEPS = 20,
   /** daylight in the fog, 0..1; his lantern lights somebody up so far, metres; among the sheep he sees so little of what he would see */ DAWN = 0.6,
   LIGHTS = 7,
   WOOL = 0.15,
@@ -381,9 +380,8 @@ export class Seekers {
   private update(dt: number) {
     if (this.gone) return;
     const g = this.m.g,
-      P = g.player,
-      v = Math.hypot(P.velocity.x, P.velocity.z);
-    if (dt && P.state === 'foot' && v > LOUD && (this.loud -= dt) <= 0) {
+      P = g.player;
+    if (dt && runs(this.m) && (this.loud -= dt) <= 0) {
       this.loud = 0.4;
       this.hear(P.position, STEPS);
     }
