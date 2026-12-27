@@ -1,9 +1,9 @@
-/** The hills around the lakes out to 25 km, from far.bin and far.webp (tools/geo/amir.py), and those one really sees, up to 5 km off, from the finer ring files (tools/geo/amir_ring.py). Loaded on the first trip. */
+/** The hills around the lakes out to 25 km, from far.bin and far.webp (tools/geo/amir.py). Loaded on the first trip. */
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
 import { divide } from '../../core/parts';
-import { inflate, tileAt, tileKey } from '../valley/format';
-import { noise } from '../../core/noise';
+import { inflate, TILE, tileAt, tileKey, edgeOf } from '../valley/format';
+import { lightHeight } from '../valley/light';
 import { ROW } from './data';
 /** Middle, knots per side and metres between them, as the tool writes them. */
 const X0 = 2560,
@@ -28,20 +28,14 @@ function heights(b: Uint8Array) {
   }
   return h;
 }
-/** The square round the lakes with a dot every 8 m in its pictures and a height every 16 m (tools/geo/amir_ring.py). */
-const RX = -5632,
-  RZ = 9216,
-  RING = 16384,
-  RN = 1025,
-  RGAP = 16,
-  inRing = (x: number, z: number) => x > RX && z > RZ && x < RX + RING && z < RZ + RING;
-/** Lines of the outer grid along one axis: the edges of the square, and wider and wider out to the end. */
-function lines(a: number, mid: number) {
+/** Lines of the grid along one axis: every 128 m beside the tiles, on their edges and corners, wider out to the end. a, b: the tiles' first and last edge. */
+function lines(a: number, b: number, mid: number) {
   const out: number[] = [],
-    b = a + RING;
-  for (let x = a; x <= b; x += 256) out.push(x);
+    A = a - 2 * TILE,
+    B = b + 2 * TILE;
+  for (let x = A; x <= B; x += 128) out.push(x);
   for (const s of [-1, 1]) {
-    let x = s < 0 ? a : b,
+    let x = s < 0 ? A : B,
       d = 140;
     const end = mid + s * HALF;
     while (Math.abs(end - x) > d * 1.6) {
@@ -53,126 +47,17 @@ function lines(a: number, mid: number) {
   }
   return out.sort((p, q) => p - q);
 }
-/** Heights of the square: the lowest as f32, then low and high bytes of the differences to the knots beside and above, in 2 cm. */
-function ringHeights(b: Uint8Array) {
-  const lo = new DataView(b.buffer, b.byteOffset).getFloat32(0, true),
-    S = RN * RN,
-    h = new Float32Array(S),
-    row = new Uint16Array(RN);
-  for (let k = 0, o = 0; k < RN; k++) {
-    let left = 0,
-      corner = 0;
-    for (let i = 0; i < RN; i++, o++) {
-      const up = row[i],
-        c = (b[4 + o] + (b[4 + S + o] << 8) + left + up - corner) & 0xffff;
-      corner = up;
-      left = row[i] = c;
-      h[o] = lo + c / 50;
-    }
-  }
-  return h;
-}
-/** The ground of the square outside the tiles in pieces of 256 m: every 16 m where a wall stands, 32 m on slopes, 128 m on the plain. A skirt all round hides the seams. */
-function ringMesh(h: Float32Array, has: (x: number, z: number) => boolean) {
-  const B = 16,
-    M = (RN - 1) / B,
-    p: number[] = [],
-    ix: number[] = [],
-    key: number[] = [];
-  for (let bk = 0; bk < M; bk++)
-    for (let bi = 0; bi < M; bi++) {
-      const x0 = RX + bi * 256,
-        z0 = RZ + bk * 256,
-        o0 = bk * B * RN + bi * B;
-      if (has(x0 + 128, z0 + 128)) continue;
-      const at = (i: number, k: number) => h[o0 + k * RN + i];
-      /** how far the true ground lies from a grid with only every sth knot */ const off = (s: number) => {
-        let e = 0;
-        for (let k = 0; k <= B; k++)
-          for (let i = 0; i <= B; i++) {
-            const a = Math.min(B - s, i - (i % s)),
-              b = Math.min(B - s, k - (k % s)),
-              u = (i - a) / s,
-              w = (k - b) / s,
-              y = (at(a, b) * (1 - u) + at(a + s, b) * u) * (1 - w) + (at(a, b + s) * (1 - u) + at(a + s, b + s) * u) * w;
-            e = Math.max(e, Math.abs(y - at(i, k)));
-          }
-        return e;
-      };
-      const s = off(8) < 2.2 ? 8 : off(2) < 5 ? 2 : 1,
-        V = B / s + 3,
-        o = p.length / 3,
-        q = (bk >> 2) * 16 + (bi >> 2);
-      for (let k = 0; k < V; k++)
-        for (let i = 0; i < V; i++) {
-          const a = Math.min(B, Math.max(0, (i - 1) * s)),
-            b = Math.min(B, Math.max(0, (k - 1) * s));
-          p.push(x0 + a * RGAP, at(a, b) - (i && k && i < V - 1 && k < V - 1 ? 0 : 12), z0 + b * RGAP);
-        }
-      for (let k = 0; k < V - 1; k++)
-        for (let i = 0; i < V - 1; i++) {
-          const a = o + k * V + i;
-          ix.push(a, a + V, a + 1, a + 1, a + V, a + V + 1);
-          key.push(q, q);
-        }
-    }
-  const pos = Float32Array.from(p),
-    geo = new THREE.BufferGeometry(),
-    r = divide(pos, ix, [ix.length], Uint16Array.from(key), 256),
-    up = new Int8Array((pos.length / 3) * 4);
-  for (let i = 1; i < up.length; i += 4) up[i] = 127; /* the true ones come from the picture */
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(up, 4, true));
-  geo.setIndex(new THREE.BufferAttribute(r.i, 1));
-  geo.userData.parts = r.parts;
-  return geo;
-}
-/** Colour and shape of the square from its two pictures; what is finer than 8 m is made here. soft: how many steps coarser the pictures are read, for ground whose corners lie far apart; only near, where the full ground is about to come. */
-function ringLook(tN: THREE.Texture, tC: THREE.Texture, soft: number) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1 });
-  m.name = 'amir_hills';
-  m.userData.snow = true;
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tRN: { value: tN }, tRC: { value: tC }, uSoft: { value: soft } });
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvec3 vWp; uniform sampler2D tRN,tRC; uniform float uSoft; vec4 pic(sampler2D t,vec2 p){ if(uSoft<.5) return texture2D(t,p); vec2 a=dFdx(p)*2048., b=dFdy(p)*2048.; return textureLod(t,p,max(uSoft*smoothstep(1900.,1300.,length(vViewPosition)),.5*log2(max(dot(a,a),dot(b,b))+1e-6))); } ${noise('n3')} uniform vec4 gSeason;`)
-      .replace(
-        '#include <map_fragment>',
-        /* glsl */ `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; vec2 fu=(vWp.xz-vec2(${RX}.,${RZ}.))/${RING}.; float wd=length(vViewPosition), dot_=wd*.0009, fine=1.-smoothstep(900.,3200.,wd), fine2=1.-smoothstep(150.,700.,wd);
-        vec3 nn=pic(tRN,fu).xyz; vec3 fn=vec3(nn.x*2.-1.,0.,nn.z*2.-1.); fn.y=sqrt(max(.02,1.-dot(fn.xz,fn.xz))); float wall=smoothstep(.15,.6,nn.y); vec3 fcx=pic(tRC,fu).rgb;
-        float a0=n3(vWp.xz*.037)*.6+n3(vWp.xz*.11+3.)*.4, b0=fine2>.01?n3(vWp.xz*.31)*.6+n3(vWp.xz*.9+5.)*.4:.5; vec2 side=normalize(vec2(-fn.z,fn.x)+1e-4); float along=abs(fn.x)>abs(fn.z)?vWp.z:vWp.x;
-        /* the walls: thin flat beds that step out, crossed by upright cracks */
-        float high=smoothstep(560.,700.,vWp.y), bed=mix(.5,n3(vec2(vWp.y*.19+a0*1.2,3.)),1.-smoothstep(1.4,3.2,dot_))*.55+mix(.5,n3(vec2(vWp.y*.52+a0*2.,9.)),1.-smoothstep(.4,1.,dot_))*.45, crack=smoothstep(.40,.10,abs(n3(vec2(along*.045,vWp.y*.006+1.))-.5)*4.)*.6+smoothstep(.3,.05,abs(n3(vec2(along*.13,vWp.y*.012+7.))-.5)*4.)*.4*(1.-smoothstep(.7,1.6,dot_));
-        fcx*=mix((.86+.28*a0)*mix(1.,.84+.32*b0,fine2),(.74+.52*mix(bed,.5,high*.65))*(1.-(.50+.14*high)*crack)*mix(1.,.72+.56*n3(vec2(along*.021,vWp.y*.004+4.)),high),wall);
-        fcx*=mix(vec3(.66,.64,.565),vec3(.95,.87,.81),wall);
-        fn=normalize(fn+vec3(n3(vWp.xz*.05)-.5,0.,n3(vWp.xz*.05+40.)-.5)*.34*fine*(1.-wall)*smoothstep(.0,.12,1.-fn.y)+vec3(side.x,0.,side.y)*(crack-.3)*(.5+.5*high)*wall+vec3(0.,(bed-.5)*.7*(1.-.7*high),0.)*wall);
-        fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)*.6*(1.-wall));
-        diffuseColor.rgb*=fcx; gSnowK=vec4(normalize(fn+vec3(0.,.25*(1.-wall),0.)),1.);`,
-      )
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.3; material.specularF90=.1;')
-      .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fn,0.)).xyz);');
-  };
-  return m;
-}
 export async function farHills(g: Game) {
   const base = `${import.meta.env.BASE_URL}data/amir/`,
-    T = new THREE.TextureLoader(),
-    [h, ct, rh, rn, rc] = await Promise.all([
+    L = g.world.light!,
+    [h, ct] = await Promise.all([
       fetch(base + 'far.bin')
         .then((r) => {
           if (!r.ok) throw new Error('far.bin ' + r.status);
           return inflate(r);
         })
         .then(heights),
-      T.loadAsync(base + 'far.webp'),
-      fetch(base + 'ring_h.bin')
-        .then((r) => {
-          if (!r.ok) throw new Error('ring_h.bin ' + r.status);
-          return inflate(r);
-        })
-        .then(ringHeights),
-      T.loadAsync(base + 'ring_n.webp'),
-      T.loadAsync(base + 'ring_c.webp'),
+      new THREE.TextureLoader().loadAsync(base + 'far.webp'),
     ]);
   const at = (x: number, z: number) => {
     const a = Math.min(N - 1.001, Math.max(0, (x - X0 + HALF) / GAP)),
@@ -187,17 +72,60 @@ export async function farHills(g: Game) {
   const mine = g.world.valley!.tiles.filter((t) => t[1] >= ROW),
     tiles = new Set(mine.map(([i, k]) => tileKey(i, k))),
     has = (x: number, z: number) => tiles.has(tileKey(tileAt(x), tileAt(z)));
-  const xs = lines(RX, X0),
-    zs = lines(RZ, Z0),
+  const I = mine.map((t) => t[0]),
+    K = mine.map((t) => t[1]),
+    xs = lines(edgeOf(Math.min(...I)), edgeOf(Math.max(...I) + 1), X0),
+    zs = lines(edgeOf(Math.min(...K)), edgeOf(Math.max(...K) + 1), Z0),
     W = xs.length,
     H = zs.length,
     p = new Float32Array(W * H * 3);
+  /** Height of the tiles at a corner or edge, null away from them: the light layer has every 128 m knot exactly. */
+  const rim = (x: number, z: number) => {
+    for (const [a, b] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ])
+      if (has(x + a, z + b)) return lightHeight(L, x + a * 1e-3, z + b * 1e-3);
+    return null;
+  };
+  // the hills meet the tiles exactly; the small difference fades out over the next few knots
+  const off = new Float32Array(W * H),
+    seen = new Uint8Array(W * H);
   for (let k = 0; k < H; k++)
     for (let i = 0; i < W; i++) {
-      const o = (k * W + i) * 3;
-      p[o] = xs[i];
-      p[o + 1] = at(xs[i], zs[k]);
-      p[o + 2] = zs[k];
+      const y = rim(xs[i], zs[k]);
+      if (y !== null) {
+        off[k * W + i] = y - at(xs[i], zs[k]);
+        seen[k * W + i] = 1;
+      }
+    }
+  for (let n = 0; n < 6; n++) {
+    const was = seen.slice();
+    for (let k = 1; k < H - 1; k++)
+      for (let i = 1; i < W - 1; i++) {
+        const o = k * W + i;
+        if (was[o]) continue;
+        let s = 0,
+          c = 0;
+        for (const d of [-1, 1, -W, W])
+          if (was[o + d]) {
+            s += off[o + d];
+            c++;
+          }
+        if (c) {
+          off[o] = (s / c) * 0.72;
+          seen[o] = 1;
+        }
+      }
+  }
+  for (let k = 0; k < H; k++)
+    for (let i = 0; i < W; i++) {
+      const o = k * W + i;
+      p[o * 3] = xs[i];
+      p[o * 3 + 1] = at(xs[i], zs[k]) + off[o];
+      p[o * 3 + 2] = zs[k];
     }
   const ix: number[] = [],
     key: number[] = [];
@@ -205,7 +133,7 @@ export async function farHills(g: Game) {
     for (let i = 0; i < W - 1; i++) {
       const x = (xs[i] + xs[i + 1]) / 2,
         z = (zs[k] + zs[k + 1]) / 2;
-      if (inRing(x, z)) continue;
+      if (has(x, z)) continue;
       const a = k * W + i,
         q = Math.min(7, Math.floor((z - Z0 + HALF) / (HALF / 4))) * 8 + Math.min(7, Math.floor((x - X0 + HALF) / (HALF / 4)));
       ix.push(a, a + W, a + 1, a + 1, a + W, a + W + 1);
@@ -272,15 +200,5 @@ export async function farHills(g: Game) {
   m.name = 'far';
   m.frustumCulled = false;
   g.engine.view.divide(m);
-  for (const t of [rn, rc]) {
-    t.flipY = false;
-    t.anisotropy = 8;
-    t.needsUpdate = true;
-  }
-  rc.colorSpace = THREE.SRGBColorSpace;
-  const r = new THREE.Mesh(ringMesh(rh, has), ringLook(rn, rc, 0));
-  r.name = 'far';
-  r.frustumCulled = false;
-  g.engine.view.divide(r);
-  return { meshes: [m, r], mat: ringLook(rn, rc, 2.6), own: [nt, ct, rn, rc] };
+  return { mesh: m, mat, own: [nt, ct] };
 }

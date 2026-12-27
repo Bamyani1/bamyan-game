@@ -127,7 +127,6 @@ export function told<K extends string, R extends string>(m: Run, t: Told<K, R>) 
     },
     heard = (k: K) => !!t.keeps?.().some((o) => o.heard?.includes(k));
   /** One line to its end, and once more if a warning broke it off. False: `on` was over before that. */
-  let waits: () => boolean = () => false;
   const whole = async (k: K, on: () => boolean, o?: How) => {
     for (let i = 0; i < 2; i++) {
       const n = T.cut.length;
@@ -148,13 +147,8 @@ export function told<K extends string, R extends string>(m: Run, t: Told<K, R>) 
     drop,
     heard,
     talk: async (...l: K[]) => {
-      for (const k of l) {
-        await m.until(() => !waits());
-        await whole(k, () => true);
-      }
+      for (const k of l) await whole(k, () => true);
     },
-    /** From now on no line of a talk begins as long as this is true. */
-    waits: (f: () => boolean) => void (waits = f),
     /** A talk that a loss doesn't bring back: it goes on with the line he has not heard yet, for as long as `on`. True: he has heard all of it. */
     once: async (l: K[], on: () => boolean = () => true, how?: How) => {
       for (const k of l) {

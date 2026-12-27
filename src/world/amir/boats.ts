@@ -12,9 +12,7 @@ import { wanders } from './trip';
 import { ice } from './water';
 /** What a ride costs, in afghani. */
 const FARE = 100,
-  COUNT = 26;
-/** Paint of the boats; the first one, which he takes, is white. */
-const PAINT = [0xffffff, 0xd8202a, 0xf0b40c, 0x2f9fe0, 0xf2f0ea, 0xe0408c, 0x46b83c, 0xf07a18, 0xf0b40c, 0x2f9fe0, 0xd8202a, 0xf2f0ea];
+  COUNT = 7;
 /** The seat of the rider: hips over the bench, left of the middle. */
 const SEAT = new THREE.Vector3(0.3, 0.44, -0.3),
   PEDAL = new THREE.Vector3(0.3, 0.23, 0.42);
@@ -196,7 +194,7 @@ export class Boats {
       at.z,
     );
     this.desk = { x: b.x - b.nx * 2.6, z: b.z - b.nz * 2.6, yaw: Math.atan2(-b.nx, -b.nz) };
-    for (let i = 0, k = 0; i < 90 && k < COUNT; i++) {
+    for (let i = 0, k = 0; i < 40 && k < COUNT; i++) {
       const s = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2.4 + 0.7 * Math.sin(i * 5.1),
         q = this.bank(at.x - b.nz * s, at.z + b.nx * s);
       for (let d = 1.6; d < 14; d += 0.4) {
@@ -204,21 +202,17 @@ export class Boats {
           z = q.z + q.nz * d;
         if (deep(x, z) < 0.55 || deep(x - q.nx * 1.2, z - q.nz * 1.2) < 0.3) continue;
         if (this.boats.some((o) => Math.hypot(o.x - x, o.z - z) < 2)) break;
-        const yaw = Math.atan2(-q.nx, -q.nz) + 0.22 * Math.sin(i * 2.4);
+        const yaw = Math.atan2(q.nx, q.nz) + 0.5 * Math.sin(i * 2.4);
         this.boats.push({ x, z, yaw, v: 0, turn: 0, home: [x, z, yaw], seed: i * 1.7 });
         k++;
         break;
       }
     }
-    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide, name: 'swan', userData: { snow: true } });
-    /* only the white parts take the paint */ paint.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace(
-        '#include <color_vertex>',
-        'vColor=vec4(color,1.);\n#ifdef USE_INSTANCING_COLOR\n vColor.rgb*=mix(vec3(1.),instanceColor,smoothstep(.55,.62,min(color.r,color.b)));\n#endif',
-      );
-    };
-    this.mesh = new THREE.InstancedMesh(swan(), paint, this.boats.length);
-    this.boats.forEach((_, i) => this.mesh.setColorAt(i, new THREE.Color(PAINT[i % PAINT.length])));
+    this.mesh = new THREE.InstancedMesh(
+      swan(),
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide, name: 'swan', userData: { snow: true } }),
+      this.boats.length,
+    );
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.root.add(this.mesh, this.crank);
@@ -347,11 +341,10 @@ export class Boats {
       return;
     }
     this.cam = 1;
-    /* out past the other boats, bow first */ const [hx, hz, bow] = b.home,
-      /* they lie with their bows to the quay */ hy = bow + Math.PI,
+    /* out past the other boats, bow first */ const [hx, hz, hy] = b.home,
       X = hx + Math.sin(hy) * 2,
       Z = hz + Math.cos(hy) * 2;
-    if (this.deep(X, Z) > 0.5) this.turnTo(b, { x: X, z: Z, yaw: hy }, 5, true);
+    if (this.deep(X, Z) > 0.5) this.turnTo(b, { x: X, z: Z, yaw: hy }, 3.2, true);
     (g.ui as unknown as Hud).panel({
       title: ['Swan boat', 'قایق قو'],
       keys: [

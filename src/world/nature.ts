@@ -1078,7 +1078,7 @@ export function create(g: Game): System {
         }
       }
     } else {
-      const n = (W.atLakes ? 24 : 9) * Qm;
+      const n = 9 * Qm;
       for (let i = 0; i < n; i++) {
         if (i % 8 === 7) yield;
         const x = x0 + rnd(ci, ck, i) * CELL,
@@ -1088,10 +1088,7 @@ export function create(g: Game): System {
         if (over.some((q) => onBridge(q, x, z, 0.4)) || W.surfaceAt(x, z) === 'asphalt' || W.urbanAt(x, z) > 0.75 || !W.isClear(x, z)) continue;
         const rd = W.nearestRoad(x, z, 7);
         if (rd && rd.dist < rd.road.w / 2 + 0.6) continue;
-        if (i >= 9 * Qm) {
-          /* the high plain at the lakes: small cushions and dry tufts a step or two apart */ if (r < 0.45) put(id.shrub[r < 0.22 ? 0 : 1], x, z, 0.35 + r * 0.9);
-          else put(id.dry[r < 0.72 ? 0 : 1], x, z, 0.3 + r * 0.45);
-        } else if (r < 0.2) {
+        if (r < 0.2) {
           if (r < 0.11 && id.bush.length) put(id.bush[((r * 900) | 0) % id.bush.length], x, z, 0.45 + r * 4);
           else put(id.shrub[r < 0.1 ? 0 : 1], x, z, 0.6 + r * 4.5);
         } else if (r < 0.23) put(id.thistle[r < 0.215 ? 0 : 1], x, z, 0.6 + rnd(x, z, 28) * 0.6);
