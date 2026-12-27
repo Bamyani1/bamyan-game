@@ -5,7 +5,7 @@ import { barrel, bench, bulb, crate, cup, cylinder, samovar, signBoard, takht, t
 import type { Misc, Pole } from './layout';
 import { SIGN_V, TRADES, Town } from './layout';
 import { G } from './rooms/atlas';
-import { CAL, LAND, pic } from './rooms/kit';
+import { CAL, FRUIT, LAND, openBag, pic } from './rooms/kit';
 import { daylight, type Open } from './rooms/daylight';
 import { chips, grime, wire } from './rooms/wear';
 import { pole as beam, sheet, under } from './rooms/furn';
@@ -146,7 +146,7 @@ export function bicycle(m: MB, r: Rnd) {
   m.mat(L.PLAIN, [30, 30, 30]).box(-0.1, 0.16, 0.0, -0.05, 0.19, 0.08);
   m.pop();
 }
-function cart(m: MB, r: Rnd, stall: boolean) {
+function cart(m: MB, r: Rnd, stall: boolean, potatoes = false) {
   // karachi: flat cart on four bicycle wheels
   const body = () => {
     m.mat(
@@ -175,6 +175,13 @@ function cart(m: MB, r: Rnd, stall: boolean) {
   };
   if (stall) body();
   else m.swap([[K.CART, -0.27, 0, 0, 1.5708, 1.08, 1.03, 1.08]], body);
+  if (potatoes) {
+    for (let i = 0; i < 6; i++) FRUIT.potato(m, -0.6 + (i % 3) * 0.6, 0.79, i > 2 ? 0.25 : -0.25, 1.3 + r() * 0.12, r() * 6);
+    for (const x of [-0.28, 0.02]) FRUIT.potato(m, x, 0.95, -0.04, 1.05, r() * 6);
+    for (const x of [-0.42, 0.3]) openBag(m, x, 0, 0.4, 0.46, r, () => FRUIT.potato(m, x, 0.42, 0.4, 0.98, r() * 6));
+    parasol(m, -0.2, 0.76, 0, 1.3, [196, 150, 70], [230, 226, 215], 0.05);
+    return;
+  }
   const g = pick(r, [L.REDFRUIT, L.APRICOT, L.GREENS, L.NUTS, L.POTATO, L.REDFRUIT]);
   if (r() < 0.55) {
     const G = [
@@ -304,7 +311,7 @@ export function misc(m: MB, o: Misc, T: Town, lod: number, parked: number[]) {
   }
   if (small) {
     if (o.t === 'fodder') item(m, 'fodder', o.x, o.y, o.z, o.yaw, r, 1);
-    if (o.t === 'cart' || o.t === 'stall') {
+    if (o.t === 'cart' || o.t === 'stall' || o.t === 'potatoes') {
       m.mat(L.PLANKS, [170, 165, 150]).box(-0.95, 0.6, -0.55, 0.95, 0.85, 0.55);
     }
     if (o.t === 'zarang' || o.t === 'motorbike') return;
@@ -496,6 +503,9 @@ export function misc(m: MB, o: Misc, T: Town, lod: number, parked: number[]) {
       return;
     case 'stall':
       cart(m, r, true);
+      return;
+    case 'potatoes':
+      cart(m, r, false, true);
       return;
     case 'cartold':
       wheel(m, -0.62, 0.45, 0, 0.45, 8, 0.03);

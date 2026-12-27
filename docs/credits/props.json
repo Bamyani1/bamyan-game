@@ -781,6 +781,16 @@
    ]
   },
   {
+   "name": "Chess Set",
+   "author": "Riley Queen",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/chess_set",
+   "changes": "reduced, set up as a game after some moves",
+   "used_in": [
+    "props/chess_board.glb"
+   ]
+  },
+  {
    "name": "Trees, leaves and bark of the valley",
    "author": "this project",
    "licence": "same as the project",
