@@ -15,6 +15,7 @@ import { CAUGHT, GOAL, LABEL, TIP } from './open_words';
 import { NOOK } from './place';
 /** Where the third truck comes to a stand, where its man stands with his light, and where he looks first. */
 const STOP = -173,
+  /** north of the house */ ROUNDS_IT = -184,
   STAND = { x: -309.5, z: -161.2 },
   /** his light: along the wall of the house to its corner, down the lane, over to its other side, and back to the corner. Seconds to get there, and to stay */ SWEEP: [
     { x: number; z: number },
@@ -187,7 +188,9 @@ export class Convoy {
     this.sits(he, v, SEATS[1]);
     await m.until(() => !g.ui.talking);
     await m.wait(0.3);
-    /* he is behind them already: they stand there until he is out of sight */ if (this.past) return;
+    /* they don't drive off before he is over the road, unless he dawdles; then they stand there until he is out of sight */ let t = 0;
+    await m.until((dt) => this.past || !this.slipped || (t += dt) > 30);
+    if (this.past) return;
     n.go(held);
     this.stands = false;
     this.done = true;
@@ -198,10 +201,10 @@ export class Convoy {
     this.n.dog.heel();
     head(this.m, GOAL.slip, BEHIND, LABEL.over);
   }
-  /** He is north of them all. `over`: beyond the road as well. */
+  /** He is on his way round. `over`: beyond the road, behind them all. */
   slips(over: boolean) {
     if (!this.stands && !this.done) return;
-    this.slipped = true;
+    this.slipped ||= this.m.g.player.position.z < ROUNDS_IT;
     this.past ||= over;
   }
   /** Out of sight: nothing of them comes on to the bridge any more. */
@@ -294,7 +297,7 @@ export class Convoy {
   private async knocks(v: Vehicle) {
     const { m } = this,
       g = m.g;
-    await m.until(() => (this.stands && flat(m.g.player.position, v.position) < 14) || (this.done && !this.past && v.position.z > NOOK.z - 22));
+    await m.until(() => (this.stands && flat(m.g.player.position, v.position) < 22) || (this.done && !this.past && v.position.z > NOOK.z - 22));
     let said = false;
     for (let i = 0; i < 6 && v.position.z < NOOK.z + 34; i++) {
       for (let k = 0; k < 3; k++) {

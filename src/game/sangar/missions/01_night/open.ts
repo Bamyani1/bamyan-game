@@ -248,7 +248,7 @@ export const road: Step = {
       }
       past = Math.max(past, n.column.filter((q) => q.position.z > NOOK.z + 6).length + 5 - n.column.length);
       const last = n.column.at(-1);
-      /* round the back of the house he has left them all behind him */ if (last && P.position.z < last.position.z - 5) line.slips(P.position.x > OVER);
+      if (last) line.slips(P.position.z < last.position.z - 5 && P.position.x > OVER);
       if (line.past) return true;
       if ((there || line.done) && !ahead && !line.stands && !line.slipped && past !== gone) goal(m, [GOAL.trucks[0], PASSED((gone = past), 5)]);
       if (v) far.set({ pos: v.position, vol: Math.min(0.7, t * 0.2) });
@@ -280,8 +280,9 @@ export const road: Step = {
       return (t > 75 && !line.stands) || (line.done && n.column.every((v) => v.position.z > NOOK.z + 16));
     });
     D.heel();
-    head(m, GOAL.road, line.past ? [...FIELD, ...TO_BANK, BANK] : [NOOK, ...OUT, ...TO_BANK, BANK], LABEL.bank);
-    /* or along the road, until the lamp on the bridge is before him */ await m.until(() => near(m, BANK, 12) || near(m, LAMP, 46));
+    head(m, GOAL.road, line.slipped ? [...FIELD, ...TO_BANK, BANK] : [NOOK, ...OUT, ...TO_BANK, BANK], LABEL.bank);
+    /* or along the road, until the lamp on the bridge is before him */ await m.until(() => near(m, BANK, 10) || near(m, LAMP, 46));
+    /* the last steps down to where no light falls */ if (near(m, BANK, 11)) await m.steps(on(m, BANK), 1);
     if (line.past && !line.done) line.ends();
   },
 };
