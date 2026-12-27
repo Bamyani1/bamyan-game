@@ -17,7 +17,7 @@ import { Busy, gives, past, sees } from './busy';
 import { night } from './common';
 import { desk } from './desk';
 import { hut, late } from './hut';
-import { bullets, takes } from './loot';
+import { takes } from './loot';
 import { POST } from './place';
 import { ACT, AIM } from './scene_words';
 import { reads, sheet } from './things';
@@ -32,12 +32,11 @@ const FROM: [number, number][] = [
   [262, -214],
   [214, -230],
 ];
-/** Where the three stand while they talk, between the hut and the sandbags; the small crate with the bullets stands beside the long one. */
+/** Where the three stand while they talk, between the hut and the sandbags. */
 const HERE = {
   me: { x: 251, z: -236.4 },
   mate: { x: 249.5, z: -235.9 },
   kaka: { x: 250, z: -237.4 },
-  crate: { x: 252.35, z: -238.55 },
 };
 /** A place out of his sight, not next to him. */
 function unseen(m: Run, not?: V3) {
@@ -106,13 +105,7 @@ export const quiet: Step = {
     n.rifle.sling(true);
     g.audio.music(null);
     const H = hut(m),
-      crate = bullets();
-    crate.position.set(HERE.crate.x, g.world.floorAt(HERE.crate.x, HERE.crate.z), HERE.crate.z);
-    crate.rotation.y = 0.5;
-    g.scene.add(crate);
-    g.engine.adopt(crate);
-    m.after(() => crate.removeFromParent());
-    const on = (p: V3) => ({ x: p.x, z: p.z, y: g.world.floorAt(p.x, p.z), yaw: Math.atan2(H.before.x - p.x, H.before.z - p.z) }),
+      on = (p: V3) => ({ x: p.x, z: p.z, y: g.world.floorAt(p.x, p.z), yaw: Math.atan2(H.before.x - p.x, H.before.z - p.z) }),
       door = V(H.before.x, g.world.floorAt(H.before.x, H.before.z) + 1, H.before.z);
     if (flat(P.position, H.before) > 8) {
       m.goal(...AIM.hut);
@@ -143,7 +136,7 @@ export const quiet: Step = {
     m.goal(...AIM.talk, { way: false });
     await phone(m, mate, kaka);
     await letter(m, mate, kaka);
-    await back(m, mate, kaka, crate);
+    await back(m, mate, kaka, m.data.bullets as THREE.Object3D);
   },
 };
 /** He isn't in the hut. Before Arman can say it the telephone rings, and Kaka answers as if he were one of the guards. */
@@ -387,7 +380,7 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
   r.look = null;
   r.faceTo(null);
   /* Sohrab doesn't stand about with them */ void r
-    .walkTo(crate.position.x - 0.35, crate.position.z + 0.5, { stop: 0.12 })
+    .walkTo(crate.position.x - 0.02, crate.position.z + 0.52, { stop: 0.1 })
     .then(() => (r.faceTo(crate.position), sees(m, r, crate.position)))
     .catch(() => {});
   await m.use(

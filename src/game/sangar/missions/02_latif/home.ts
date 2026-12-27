@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import { mood } from '../../../../actors/moods';
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
@@ -10,7 +11,7 @@ import { both, face, shine } from '../01_night/shots';
 import { Busy } from './busy';
 import { night } from './common';
 import { late } from './hut';
-import { bears, bullets } from './loot';
+import { bears } from './loot';
 import { HOME } from './place';
 import { said } from './voices';
 import { GOAL, LAMPS_OUT } from './words';
@@ -78,11 +79,7 @@ export const home: Step = {
     const r = n.friend('mate', { x: from.x - 1.9, y: g.world.floorAt(from.x - 1.9, from.z - 1.1), z: from.z - 1.1, yaw: from.yaw });
     g.audio.music(null);
     await m.until(() => !!r.rig);
-    const crate = bullets();
-    g.scene.add(crate);
-    g.engine.adopt(crate);
-    m.after(() => crate.removeFromParent());
-    bears(m, new Busy(m, r as unknown as Person), crate);
+    bears(m, new Busy(m, r as unknown as Person), m.data.bullets as THREE.Object3D);
     void g.ui.fade(0, 0.8);
     m.goal(...GOAL.home);
     const follow = () => m.mark('goal', () => r.position, 'objective', [MATE.name, MATE.dari]);

@@ -11,7 +11,7 @@
    "changes": "cut into single lines, silence trimmed, loudness matched, encoded as AAC (tools/audio/voices.py)"
   },
   {
-   "file": "audio/voice/s02/*.m4a (49 spoken lines and versions of mission two, numbered as in the script)",
+   "file": "audio/voice/s02/*.m4a (spoken lines of mission two, numbered as in the script)",
    "title": "The spoken lines of mission two",
    "author": "Speech generated with Google Gemini 3.8 Flash TTS from this project's own text",
    "licence": "Generated for this project; Google claims no ownership of generated content",

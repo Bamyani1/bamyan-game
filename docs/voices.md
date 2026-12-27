@@ -1,6 +1,6 @@
 # Spoken voices
 
-Every spoken line is one file: `public/assets/audio/voice/<mission>/<number>.m4a`, for mission one `s01`, for mission two `s02`. The numbers are those of the script. Which line has which number, and whether it is whispered, shouted or comes out of a telephone, stands in the mission's `voices.ts`; for mission one in `01_night/script.ts`, together with the feeling his face shows while he says it. Its lines are numbered by scene and line: `8.3.m4a` is the third line of scene 8, `3.x.m4a` the one for who is found there.
+Every spoken line is one file: `public/assets/audio/voice/<mission>/<number>.m4a`, for mission one `s01`, for mission two `s02`. The numbers are those of the script. Which line has which number, and whether it is whispered, shouted or comes out of a telephone, stands in the mission's script: `01_night/script.ts` and `02_latif/script.ts`, together with the feeling his face shows while he says it, and `03_bread/say.ts`. The lines of the first two are numbered by scene and line: `8.3.m4a` is the third line of scene 8, `4.x.m4a` the one for who is found there, `4.y.m4a` for who has got away.
 
 ## Put in another recording
 
@@ -11,7 +11,7 @@ It cuts the silence, brings all lines to the same loudness and replaces only the
 
 ## Take another version of a line
 
-Some lines of mission two have two or three versions, all of them in the folder. `PICK` in `02_latif/words.ts` says which one is spoken: change the number there, and the words on the screen change with the voice. Mission three has the same in `03_bread/say.ts`, `PICK` for single lines and `SET` for lines that belong together.
+Some lines of mission three have two or three versions, all of them in the folder. `PICK` in `03_bread/say.ts` says which one is spoken, `SET` the same for lines that belong together: change the number there, and the words on the screen change with the voice.
 
 ## What the game does with it
 

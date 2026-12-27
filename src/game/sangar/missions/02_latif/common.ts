@@ -8,7 +8,8 @@ import { Night, type Keep } from '../../night';
 import { purpose } from '../../pieces/aim';
 import { build } from '../../pieces/cover';
 import { desk, rack, wirebox } from '../../props';
-import { AID, BOX, CRATE, DESK, POST, ROOF } from './place';
+import { bullets } from './loot';
+import { AID, BOX, BULLETS, CRATE, DESK, POST, ROOF } from './place';
 import { POST as COVER } from './post.space';
 import { Law, overhear, voices } from './voices';
 import { DO, NOTE, PURPOSE, TIP } from './words';
@@ -93,6 +94,7 @@ function props(m: Run) {
       g.engine.adopt(o);
     });
   m.data.box = set(wirebox(), BOX.x, BOX.z, 0.13);
+  m.data.bullets = set(bullets(), BULLETS.x, BULLETS.z, 0.02);
   m.data.desk = set(desk(), DESK.x, DESK.z, 0.13);
   night(m).mend.lay(AID);
   /* the crate is full of bullets too: nobody has to end the fight with an empty rifle */ const n = night(m),
