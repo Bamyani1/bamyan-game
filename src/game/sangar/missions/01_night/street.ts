@@ -179,7 +179,7 @@ async function taken(m: Run, k: Kaka, view: View) {
   await m.until(() => k.offers);
   view.show(null);
   const [what, how] = SAY.rifle;
-  await m.use(what, how, () => k.spot, NAME.rifle, 2.1, undefined, { name: NAME.kaka, hand: 'both', on: k.gun! });
+  /* also over the beam, when he comes back from that side */ await m.use(what, how, () => k.spot, NAME.rifle, 2.6, undefined, { name: NAME.kaka, hand: 'both', on: k.gun! });
   const rifle = k.give();
   /* a clean cloth from his shop, when he has looked at the rifle */ soon(m, 6, () => night(m).mend.add());
   had = g.time;
