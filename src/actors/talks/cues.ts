@@ -215,7 +215,7 @@ export class Moments {
   tea(s: Scene) {
     const f = this.calm ? this.atHome(s, 11) : null,
       b = f?.men.get('teaboy')?.p.position,
-      m = b && this.who('stranger', 11, (q) => q.job === 'walk' && !q.p.carry, b);
+      m = b && this.who('stranger', 18, (q) => q.job === 'walk' && !q.p.carry, b);
     if (!f || !m) return null;
     f.men.set('stranger', m);
     f.out = [this.upTo(m, b, 1.35)];

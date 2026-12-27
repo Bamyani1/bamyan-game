@@ -34,7 +34,10 @@ export class Cast {
     const F = amb.folk;
     if (p.kind === 'shop') this.f = F.fronts!.list.find((f) => placeOf('shop', f.u.x, f.u.z) === p) ?? null;
     if (p.kind === 'stall') this.q = F.stalls!.list.find((q) => placeOf('stall', q.x, q.z) === p) ?? null;
-    const [x, z] = this.at(this.f ? this.f.u.w / 2 : (p.thing?.[1] ?? p.men[0].at?.[0] ?? 0), this.p.thing?.[2] ?? 0.4),
+    const [x, z] = this.at(
+        this.f ? this.f.u.w / 2 : (p.thing?.[1] ?? p.men[0].at?.[0] ?? 0),
+        this.p.thing?.[2] ?? (p.kind === 'ground' ? p.men[0].at?.[1] : undefined) ?? 0.4,
+      ),
       [a, b] = this.at(this.f ? this.f.u.w / 2 : 0, 6);
     this.x = x;
     this.z = z;
