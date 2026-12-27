@@ -321,7 +321,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float gDay;\n' +
+        '#include <common>\nuniform float gDay, gEdge;\n' +
           (p.kind === 'body'
             ? 'uniform float pSat;\n/* the body that throws the shadow has the skirt of somebody who stands: look above it */\n#define SHADOW_SHIFT vec3( 0.0, pLady > 0.5 && pSat > 0.5 && vBd.w < 0.5 ? 0.42 * ( 1.0 - smoothstep( 0.62, 0.80, vBd.y ) ) : 0.0, 0.0 )\n'
             : '') +
@@ -543,7 +543,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       outgoingLight += reflectedLight.indirectDiffuse * 2.6 * ( 1.0 - gF ); /* light walls close by: no black figures in rooms */
       #endif
       { /* by night the sky draws the edge of a man, so that he stands out from a dark wall */ float dk = pow( 1.0 - gDay, 6.0 ) * ( 1.0 - pMouth ), e = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
-        outgoingLight += dk * vec3( 0.62, 0.78, 1.0 ) * ( diffuseColor.rgb * 0.085 * up + 0.06 * e * e * e * up ); }
+        outgoingLight += dk * vec3( 0.62, 0.78, 1.0 ) * ( diffuseColor.rgb * 0.085 * up + 0.06 * gEdge * e * e * e * up ); }
       #include <opaque_fragment>`,
       );
   };

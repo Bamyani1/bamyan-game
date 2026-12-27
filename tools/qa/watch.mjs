@@ -295,7 +295,7 @@ await p.routeWebSocket(/.*/, () => {});
 await p.addInitScript(clock);
 await p.addInitScript(early);
 if (has('--ears')) await p.addInitScript(ears);
-await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/${has('--title') ? '' : `?qa&mission=${id}${STEP ? '&step=' + STEP : ''}`}`, {
+await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/${has('--title') ? '' : `?qa&mission=${id}${STEP ? '&step=' + STEP : ''}${opt('--q', '') && '&' + opt('--q', '')}`}`, {
   timeout: 200000,
 });
 await p.waitForFunction('window.__ready', null, { timeout: 600000, polling: 500 });

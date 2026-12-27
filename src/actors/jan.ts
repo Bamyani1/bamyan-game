@@ -99,7 +99,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         vFlow = normalMatrix * flow;
       #endif`).replace('#include <project_vertex>', /* glsl */`#include <project_vertex>
       if ( aBd.w > 3.5 && - mvPosition.z < 0.3 && length( mvPosition.xyz ) < 0.3 ) gl_Position = vec4( 0.0, 0.0, 9.0, 1.0 ); /* out of his own eyes he does not see them */`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, pHurt, pSnowy, pBare; uniform vec4 pDyes[ 4 ];\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0, pWhite = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, gEdge, pHurt, pSnowy, pBare; uniform vec4 pDyes[ 4 ];\n' + frag.replace('pWrap = vec3( 0.20, 0.13, 0.105 )', 'pWrap = vec3( 0.175, 0.135, 0.120 )') + BENT + '\n#ifdef J_HAIR\nvarying vec3 vFlow; varying float vShade; float pBlur = 0.0, pWhite = 0.0;\n#define SHADOW_SHIFT ( inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix ) * 0.035 ) /* hairs side by side do not shade each other, that would glitter */\n#endif').replace('#include <lights_physical_pars_fragment>', phys.replace('vec3( dot( geometryNormal, directLight.direction ) )', 'pBent( geometryNormal, directLight.direction )'))
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
       float weave = 0.0;
       #ifdef J_HAIR
@@ -189,7 +189,7 @@ ${WET}
       outgoingLight += reflectedLight.indirectDiffuse * 1.6 * ( 1.0 - gF ) * pOcc; /* light walls close by: no black figures in rooms */
       #endif
       { /* by night the sky draws his edge, as for everybody, and his dark clothes keep a little colour of their own. One bright point on a seam or a strand would only flicker: left out */
-        float dk = pow( 1.0 - gDay, 6.0 ), e = 1.0 - saturate( dot( normalize( mix( pGeo, normal, 0.35 ) ), normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ), edge = 0.05 * e * e * e * ( 1.0 - smoothstep( 0.05, 0.22, fwidth( e ) ) );
+        float dk = pow( 1.0 - gDay, 6.0 ), e = 1.0 - saturate( dot( normalize( mix( pGeo, normal, 0.35 ) ), normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ), edge = 0.05 * gEdge * e * e * e * ( 1.0 - smoothstep( 0.05, 0.22, fwidth( e ) ) );
         #ifdef J_HAIR
         edge *= 0.3; outgoingLight -= 0.5 * dk * reflectedLight.directDiffuse; /* black in the beam of a lamp too */
         #endif

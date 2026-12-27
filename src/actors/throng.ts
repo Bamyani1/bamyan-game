@@ -30,7 +30,7 @@ const NIGHT = /* glsl */ `#ifdef USE_CSM
 outgoingLight += reflectedLight.indirectDiffuse * 2.6 * (1.0 - gF);
 #endif
 { float dk = pow(1.0 - gDay, 6.0), e = 1.0 - saturate(dot(normal, normalize(vViewPosition))), up = 0.4 + 0.6 * saturate(dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
-outgoingLight += dk * vec3(0.62, 0.78, 1.0) * (diffuseColor.rgb * 0.085 * up + 0.06 * e * e * e * up); }
+outgoingLight += dk * vec3(0.62, 0.78, 1.0) * (diffuseColor.rgb * 0.085 * up + 0.06 * gEdge * e * e * e * up); }
 #include <opaque_fragment>`;
 function skin<M extends THREE.Material>(m: M, bones: THREE.Texture) {
   m.onBeforeCompile = (s) => {
@@ -46,7 +46,7 @@ function skin<M extends THREE.Material>(m: M, bones: THREE.Texture) {
     after('beginnormal_vertex', 'objectNormal = mat3(gSk) * objectNormal;');
     after('begin_vertex', 'transformed = (gSk * vec4(transformed, 1.0)).xyz;');
     after('color_vertex', 'vColor.rgb *= vColor.rgb;'); // stored as square roots
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay;').replace('#include <opaque_fragment>', NIGHT);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gDay, gEdge;').replace('#include <opaque_fragment>', NIGHT);
   };
   m.customProgramCacheKey = () => 'throng';
   return m;

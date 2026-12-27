@@ -228,8 +228,8 @@ class Grade extends Effect {
   constructor() {
     super(
       'Grade',
-      /* glsl */ `uniform float sat, con, hurt, grain, desat; uniform vec3 daze, side; float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }
-    void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ vec3 c = i.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat * mix(.74, 1., smoothstep(.0, .12, l)) * (1.0 - desat)); c = pow(clamp(c, 0., 1.), vec3(.4545)); c = mix(c, c * c * (3. - 2. * c), con); c = pow(c, vec3(2.2)); c = mix(c * vec3(.99,.99,1.015), c * vec3(1.035,1.0,.955), smoothstep(.1,.75,l));
+      /* glsl */ `uniform float sat, con, hurt, grain, desat, toe; uniform vec3 daze, side; float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }
+    void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ vec3 c = i.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat * mix(.74, 1., smoothstep(.0, .12, l)) * (1.0 - desat)); c = pow(clamp(c, 0., 1.), vec3(.4545)); if (toe > 0.) c = pow(max(c, .0005), vec3(1. - .4 * toe * (1. - smoothstep(.04, .4, max(c.r, max(c.g, c.b)))))); c = mix(c, c * c * (3. - 2. * c), con); c = pow(c, vec3(2.2)); c = mix(c * vec3(.99,.99,1.015), c * vec3(1.035,1.0,.955), smoothstep(.1,.75,l));
       float e = length(uv - .5) * 1.4; float hs = mix(1., clamp(.1 + 1.4 * dot((uv - .5) / max(length(uv - .5), .001), side.xy), 0., 1.3), side.z); c = mix(c, vec3(.45,.02,.0), min(1., hurt * hs) * smoothstep(.35,1.0,e));
       if (daze.x + daze.y > 0.) c = pow(mix(pow(max(c, 0.), vec3(.4545)), vec3(.024,.012,.008), mix(daze.x, daze.y, clamp((length((uv - vec2(.5,.48)) / vec2(.7071,.7354)) - daze.z) / (1. - daze.z), 0., 1.))), vec3(2.2));
       c += (rnd(uv) - .5) * grain * sqrt(max(dot(c, vec3(.2126,.7152,.0722)), 0.) + .0005); o = vec4(clamp(c, 0., 1.), i.a); }`,
@@ -241,6 +241,7 @@ class Grade extends Effect {
           ['hurt', new THREE.Uniform(0)],
           ['grain', new THREE.Uniform(0.018)],
           ['desat', new THREE.Uniform(0)],
+          /* 0..1 how far the dark parts of a night are opened, the bright ones stay */ ['toe', new THREE.Uniform(0)],
           ['daze', new THREE.Uniform(new THREE.Vector3())],
           /* where the last hit came from in the picture, and how much the red keeps to that side */ ['side', new THREE.Uniform(new THREE.Vector3())],
         ]),
@@ -289,6 +290,7 @@ export class Engine {
     /** hour of the evening, after midnight counted on: 25 is one o'clock */ gHour: { value: 12 },
     /** the same for the shops, 0 while a mission keeps them open */ gShop: { value: 12 },
     /** 1 in full daylight, 0 at night: scales anything that fakes daylight. */ gDay: { value: 1 },
+    /** × the edge the night sky draws round people */ gEdge: { value: 1 },
     gBounce: { value: new THREE.Color() },
     /** the room nearest to the player: middle of its floor and the daylight in it; direction of its width, half width, half depth. People in it are lit by its walls (actors/indoors.ts) */ gRoomA:
       { value: new THREE.Vector4(0, -999, 0, 0) },
