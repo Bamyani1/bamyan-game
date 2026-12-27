@@ -38,7 +38,7 @@ const PACE = 1.05,
   WOOL = 0.15,
   /** from here on he comes to look, and needs at least so long to be sure, seconds */ HALF = 0.5,
   SURE = 1.5,
-  /** a lantern glows through the fog so many times as far as one sees */ GLOWS = 3,
+  GLOWS = 3,
   /** the palm of the lantern hand from his chest: on the ground, low, up */ HAND = [V(0.24, -0.74, 0.5), V(0.27, -0.4, 0.17), V(0.27, 0.3, 0.4)],
   FINGERS = [V(0, -0.9, 0.45), V(-0.1, -0.85, 0.5), V(-0.2, 0.75, 0.62)],
   PALM = [V(-0.75, -0.45, -0.4), V(-0.95, -0.25, -0.1), V(-0.45, -0.55, 0.7)],
@@ -316,13 +316,13 @@ export class Seeker {
       if (b.y < y) o.position.y += y - b.y;
     }
   }
-  draw(l: Glow, sight: number) {
+  draw(l: Glow, sight: number, glows: number) {
     if (!this.up || this.flame < 0.02) return;
     const g = this.m.g;
     this.lantern.updateWorldMatrix(true, false);
     this.light(a);
     const d = a.distanceTo(g.camera.position),
-      k = clamp(1 - d / (sight * GLOWS)) ** 1.4 * this.flame * (0.94 + 0.06 * Math.sin(g.time * 11 + this.i0 * 2)),
+      k = clamp(1 - d / (sight * glows)) ** 1.4 * this.flame * (0.94 + 0.06 * Math.sin(g.time * 11 + this.i0 * 2)),
       /* drops of the fog scatter it: the further, the wider and the softer */ wide = clamp(d / sight, 0, 2);
     if (k <= 0.004) return;
     b.subVectors(g.camera.position, a).normalize();
@@ -340,6 +340,7 @@ export class Seekers {
   /** once: this one has seen him */ onFound: (by: Seeker) => void = () => {};
   /** once: Arman has struck or shot */ onHit: () => void = () => {};
   found: Seeker | null = null;
+  /** a lantern glows through the fog so many times as far as one sees */ glows = GLOWS;
   private loud = 0;
   private shine: { pos: THREE.Vector3; k: number } | null = null;
   private gone = false;
@@ -417,7 +418,7 @@ export class Seekers {
   }
   /** Between begin() and end() of the glow. */
   draw(l: Glow) {
-    for (const s of this.list) s.draw(l, this.fog.sight);
+    for (const s of this.list) s.draw(l, this.fog.sight, this.glows);
   }
   /** Those with these numbers leave the hill, or all of them. */
   drop(...who: number[]) {

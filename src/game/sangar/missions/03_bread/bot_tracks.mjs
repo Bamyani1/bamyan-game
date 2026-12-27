@@ -116,7 +116,10 @@ export function bots() {
     const how = window.__how,
       R = window.__rude;
     if (!/^(dash|charge|stand)$/.test(how ?? '')) return careful(t);
-    /* before the lanterns come the first scene only waits for him */ if (step === 'west' && !t.B.run().data.tracks?.S.list.length) return careful(t);
+    /* before the lanterns come the first scene only waits for him */ if (step === 'west' && !t.B.run().data.tracks?.S.list.length) {
+      t.g.input.mouse.right = false;
+      return careful(t);
+    }
     if (how === 'dash') return R.dash(DASH[step])(t);
     const men = (t.B.run().data.tracks?.S.list ?? []).map((k) => k.pos);
     if (!men.length) return R.dash(DASH[step])(t);

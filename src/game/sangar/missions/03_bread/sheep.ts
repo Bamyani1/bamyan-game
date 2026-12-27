@@ -243,7 +243,9 @@ export const sheep: Step = {
       { x: -2692, z: -153 },
       { x: -2692, z: -170 },
     ].forEach((p, i) => H.S.add(i, { ...p, yaw: -1.6 }));
-    H.hunt(BACK);
+    /* whoever only stands there is left in peace */ const p = m.g.player.position,
+      from = p.clone();
+    m.each(() => flat(p, from) > 2 && H.hunt(BACK), true);
   },
   enter: async (m) => {
     const g = m.g,
