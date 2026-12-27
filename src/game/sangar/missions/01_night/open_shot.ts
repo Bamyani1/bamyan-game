@@ -106,6 +106,7 @@ export async function shots(m: Run, men: Guard[]) {
           cam: () => past(m, spot, on(m, AIMS[0], 0.6), { back: 5, side: 1.3, up: 0.6, look: 0.4, fov: 20, dur: 2.6, push: 0.5 }),
           do: () => {
             n.live = true;
+            /* before his face is seen */ P.crouching = false;
             men.forEach((q, i) => {
               const at = on(m, AIMS[i]);
               q.busy = true;
