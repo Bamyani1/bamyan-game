@@ -114,7 +114,8 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         { int part = int( fract( vBd.w + 0.02 ) * 20.0 ) - 1; if ( part >= 0 && part < 4 && pDyes[ part ].a > 0.0 ) diffuseColor.rgb = pDyes[ part ].rgb * min( 2.6, pow( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / pDyes[ part ].a, part == 3 ? 1.0 : 0.7 ) ); } /* cloth of the shop */
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.14 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.93, 0.825, 0.755 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 0.93, 0.94, 0.96 ), vec3( 0.56, 0.60, 0.65 ), smoothstep( 0.03, 0.2, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
         #ifdef J_HEAD
-        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( vec3( g ) * vec3( 0.78, 0.75, 0.74 ), diffuseColor.rgb, max( pEyeK, smoothstep( 0.014, 0.060, g ) ) ); } /* painted hair is black like the strips over it */
+        pMouth = pSkin * max( step( 0.83, vMapUv.x ) * step( vMapUv.y, 0.135 ), smoothstep( 1.1, 0.8, length( ( vMapUv - vec2( 0.498, 0.340 ) ) / vec2( 0.058, 0.040 ) ) ) ); /* the inside of his mouth, where it lies in his picture */
+        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( vec3( g ) * vec3( 0.78, 0.75, 0.74 ), diffuseColor.rgb, max( max( pEyeK, pMouth ), smoothstep( 0.014, 0.060, g ) ) ); } /* painted hair is black like the strips over it */
         #endif
         diffuseColor.rgb *= 1.0 - 0.9 * pSkin * smoothstep( 1.555, 1.525, vBd.y ) * step( abs( vBd.x ), 0.24 ); /* no light falls under the collar */
         #ifdef J_HEAD${WOUND}
@@ -194,6 +195,9 @@ ${WET}
         edge *= 0.3; outgoingLight -= 0.5 * dk * reflectedLight.directDiffuse; /* black in the beam of a lamp too */
         #endif
         vec3 own = pow( diffuseColor.rgb, vec3( 0.7 ) ) * mix( 0.085, 0.09, weave ); outgoingLight += dk * up * ( 1.0 - 0.75 * thighs ) * ( mix( own, vec3( dot( own, vec3( 0.33 ) ) ), 0.3 * pSkin ) * mix( vec3( 0.62, 0.78, 1.0 ), vec3( 0.80, 0.78, 0.74 ), pSkin ) + vec3( 0.62, 0.78, 1.0 ) * edge ); }
+      #ifdef J_HEAD
+      outgoingLight = mix( outgoingLight, dot( outgoingLight, vec3( 0.3, 0.59, 0.11 ) ) * vec3( 1.75, 0.76, 0.66 ), 0.85 * pMouth ); /* no blue sky in there */
+      #endif
       outgoingLight = max( outgoingLight, vec3( 0.0 ) ); /* less than nothing turns blue in the film curve */
       #include <opaque_fragment>`);
   };
