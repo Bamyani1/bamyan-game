@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { twoFaced } from '../../../../core/plain';
+import type { Hero } from '../../../../actors/player';
 import type { V3 } from '../../../../core/types';
 import { el } from '../../../../ui/index';
 import { canvasTex } from '../../../life/things';
@@ -7,9 +8,10 @@ import type { Run } from '../../../run';
 import type { Squad } from '../../guards';
 import { V } from '../../noise';
 import { blank, canvas } from '../../pieces/paper_look';
-import { cries, once, says } from './act';
-import { on } from './night';
-import type { No } from './script';
+import { cries, says } from './act';
+import { on, say } from './night';
+import { line, type No } from './script';
+import { face, shine } from './shots';
 import { LIST, SAY } from './patrol_words';
 /** Whoever sneaks past them all finds it here, before the lane. */
 const DROPPED = { x: -65.5, z: -183.8 };
@@ -134,13 +136,22 @@ export class List {
     g.audio.play('paper', { pos: V().copy(g.player.position) });
     g.ui.hush();
     await m.wait(1.2);
-    m.data.keep = { ...m.data.keep, heard: ((m.data.keep?.heard ?? []) as string[]).filter((k) => !READS.includes(k as No)) };
-    await Promise.race([once(m, READS, () => !this.S.angry), m.until(() => this.S.angry)]);
-    /* they came while he read: the rest of it when they are gone */ if (this.S.angry)
-      void m
-        .until(() => !this.S.angry)
-        .then(() => once(m, READS))
-        .catch(() => {});
+    /* nobody comes while he reads */ const men = this.S.men.filter((k) => !k.down && !k.s.resting),
+      him = g.player as unknown as Hero;
+    for (const k of men) k.s.rest(true);
+    try {
+      await m.scene(
+        READS.map((k, i) =>
+          say(line(k), {
+            cam: () => face(m, him, { d: 1.35 - i * 0.15, fov: 38 }),
+            do: () => !i && shine(m, () => him, 0.4, 0.6),
+          }),
+        ),
+        { stand: 0 },
+      );
+    } finally {
+      for (const k of men) if (!k.down) k.s.rest(false);
+    }
     e.style.opacity = '0';
     void m.wait(0.6).then(off, off);
   }
