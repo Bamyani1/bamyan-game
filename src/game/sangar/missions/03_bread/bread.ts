@@ -275,20 +275,6 @@ export const bread: Step = {
       B.alert += (1 - B.alert) * (1 - Math.exp(-8 * dt));
     });
     let sore = 1;
-    const tries = (async () => {
-      await tell(m, 'm3-89');
-      await m.wait(0.6);
-      there = false;
-      m.each(() => {
-        if (sore) B.limp = sore;
-      });
-      const o = at(m, 2.7, -1.15);
-      void D.goTo(o.x, o.z, { stop: 0.3 });
-      await m.wait(1.6);
-      say(m, 'm3-90');
-      await m.wait(3);
-      sore = 0;
-    })();
     let k = 0;
     const sun = (l: Glow) => {
       l.field(at(m, -0.4).x, at(m, -0.4).z, SITE.yaw, 0.9, 6.5, TONES.lamp, 1.7 * k, true);
@@ -297,11 +283,17 @@ export const bread: Step = {
     d.extra.add(sun);
     m.each((dt) => (k = Math.min(1, k + dt / 5)), true);
     m.after(() => d.extra.delete(sun));
-    const arms = (async () => {
-      if (d.laid) await m.use(S.arm, undefined, () => d.laid?.o.position ?? P.position, S.arm, 2);
-      await gunUp(m);
-    })();
-    await Promise.all([tries, arms]);
+    await tell(m, 'm3-89');
+    there = false;
+    m.each(() => {
+      if (sore) B.limp = sore;
+    });
+    const o = at(m, 2.7, -1.15);
+    void D.goTo(o.x, o.z, { stop: 0.3 });
+    const walks = m.wait(4.2).then(() => (sore = 0));
+    void m.wait(1.2).then(() => say(m, 'm3-90'));
+    if (d.laid) await m.use(S.arm, undefined, () => d.laid?.o.position ?? P.position, S.arm, 2);
+    await Promise.all([walks, gunUp(m)]);
     say(m, 'm3-91');
     D.heel();
     d.fog.thin(d.fog.sight, FOG[2], 14, null);

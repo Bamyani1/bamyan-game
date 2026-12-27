@@ -167,25 +167,31 @@ export const truck: Step = {
 
     await m.use(S.look, undefined, () => boxes[0].o.position, S.lid, 2.2);
     const o = boxes[0].o,
-      aside = o.localToWorld(V(-1.45, 0, -0.15));
-    void D.goTo(aside.x, aside.z, { stop: 0.3 });
+      aside = o.localToWorld(V(-2.3, 0, 2.2));
+    /* out of the picture */ void D.goTo(aside.x, aside.z, { stop: 0.3 });
     bare(m);
     await lift(m, boxes[0]);
     const from = o.localToWorld(V(0.5, 1.85, 0.85)),
       down = o.localToWorld(V(-0.02, 0.4, -0.12));
-    /* no arm of his before the picture */ const back = o.localToWorld(V(0.95, 0, 1.75));
-    P.teleport(back.x, back.z, o.rotation.y + PI);
+    /* no arm of his before the picture, and afterwards he has crate and wolf before him */ const back = o.localToWorld(V(1.6, 0, 1.15)),
+      sees = o.rotation.y + Math.atan2(-2.7, -1.2);
+    P.teleport(back.x, back.z, sees);
     film(m, from, down, 46, { to: o.localToWorld(V(0.35, 1.7, 0.7)).toArray(), dur: 9 });
     say(m, 'm3-121');
     say(m, 'm3-122');
     await m.wait(3);
-    say(m, 'm3-123');
-    c.release();
+    c.release({ cut: true });
+    c.reset(sees + 0.35);
     g.ui.chart(true);
-    await afraid(m, D, o);
+    let off = false;
+    /* he may go on to the truck meanwhile */ void (async () => {
+      await tell(m, 'm3-123');
+      if (!off) await afraid(m, D, o);
+    })().catch(() => {});
 
     const tail = () => L.world(0, 0, TAIL - 0.7);
     await m.use(S.last, undefined, () => L.world(0, BED + 0.7, TAIL - 0.5), S.lid, 1.8, tail);
+    off = true;
     P.setControl(false);
     P.teleport(tail().x, tail().z, yaw);
     bare(m);
