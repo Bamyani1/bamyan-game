@@ -58,8 +58,31 @@ const men = {
     P.camera.pitch = -0.05;
   },
 };
+/** The man who reads the list, close to his face while he is heard. */
+const mouth = {
+  query: 'qa&god&mission=s01_night&step=4',
+  secs: 9,
+  wait(g) {
+    return !!g.missions.run?.data?.patrol && !!g.player.rig && window.__audio?.voices.sets.get('s01_night')?.files.size > 100;
+  },
+  set() {},
+  play(g) {
+    const he = [...g.missions.run.people.values()].find((q) => q.said && q.rig),
+      l = g.ui.talk.q[0];
+    if (!he || !l?.t || l.text === window.__said) return;
+    window.__said = l.text;
+    const p = he.rig.bone('Head', he.position.clone()),
+      a = he.yaw + 0.35;
+    void g.player.camera.cinematic([{ from: [p.x + Math.sin(a) * 1.1, p.y + 0.05, p.z + Math.cos(a) * 1.1], look: [p.x, p.y, p.z], dur: 30 }]);
+  },
+  note(g) {
+    const l = g.ui.talk.q[0];
+    return l ? { t: l.t, text: l.text, secs: l.voice?.secs, level: l.voice?.level } : null;
+  },
+};
 export const moments = {
   men,
+  mouth,
   nook: at('-317,-163.3,0'),
   round: at('-321.5,-163.5,0'),
   up: at('-321.5,-163.5,1'),
