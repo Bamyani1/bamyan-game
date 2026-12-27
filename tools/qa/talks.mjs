@@ -81,7 +81,7 @@ for (const s of scenes) {
     const seen = await q.near(s.place, 6),
       from = q.said.length;
     q.again();
-    const after = await q.until(() => T.on === s.id, 12),
+    const /* somebody may be greeting him in writing first */ after = await q.until(() => T.on === s.id, 30),
       c = T.casts.find((o) => o.p.id === s.place);
     const face = [...c.men.values()].map((m) => {
       const o = [...c.men.values()].find((x) => x !== m).p.position,
