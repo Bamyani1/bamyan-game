@@ -16,6 +16,7 @@ import { calls } from './fight_talk';
 import { AIM, LOST, TAKE } from './fight_words';
 import { CRATE, POST } from './place';
 import { POST as ALL, POST_DARK, POST_NO_EAST, POST_NO_NORTH } from './post.space';
+import { turns } from './stand';
 import { said } from './voices';
 import { DO, NOTE, TEACH } from './words';
 type Look = ConstructorParameters<typeof Man>[1];
@@ -185,6 +186,7 @@ export const fight: Step = {
     m.teach('shoot', TEACH.shoot, { when: () => n.squad.alive.some((q) => q.sees), done: () => n.rifle.shots > shots });
     m.teach('load', TEACH.load, { when: () => n.rifle.clip < 3 && n.rifle.spare > 0 && n.rifle.loading < 0, done: () => n.rifle.loading >= 0 });
     m.goal(...(armed() ? AIM.armed : AIM.ready), { way: false });
+    /* from the wall with the telephone his view goes to where he has to go, or to the road */ turns(m, armed() ? { x: 250, z: -222 } : CRATE);
     if (!armed()) m.mark('ak', V(CRATE.x, g.world.floorAt(CRATE.x, CRATE.z) + 0.6, CRATE.z), 'objective', TAKE);
     await settled(m);
     w.begin(calm);
