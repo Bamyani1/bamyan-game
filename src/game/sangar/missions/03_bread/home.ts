@@ -62,7 +62,7 @@ export async function tie(m: Run) {
   g.audio.play('cloth', { pos: P.position, vol: 0.7 });
   await m.until((dt) => {
     /* his hands stay at his neck until the cloth is there */ if (t < 2.4 || worn) t += dt;
-    if (!asked && t > 1.2) {
+    if (!asked && t > 1.55) {
       asked = true;
       void P.wear({ ...P.worn, scarf: 'wine' })
         .catch(() => {})

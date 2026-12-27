@@ -16,7 +16,7 @@ import { Seekers } from './seekers';
 import { LIGHT, ROCK_SAYS as S } from './bread_words';
 /** Gorgak under his rock takes the bread out of the hand. */
 const { sin, cos } = Math,
-  /** metres one sees when he comes, and when they go; on the crest they are in the next bank of it */ FOG = [15, 24, 14],
+  /** metres one sees when he comes, and when they go; on the crest they are in the next bank of it */ FOG = [20, 30, 14],
   /** where he lies, and the way the rock opens */ SITE: Required<P2> = { x: -2806.5, z: -113, yaw: -Math.PI / 2 - 0.28 },
   /** the cliff with the two empty niches, where the truck went */ CLIFF = V(-2523, 60, -757),
   /** m: here he sees him, here he can lay his gun down, and nearer he does not get on his feet */ SEES = 7.5,
@@ -70,9 +70,9 @@ function above(m: Run) {
         s = x * cos(SITE.yaw) - z * sin(SITE.yaw),
         k = Math.exp(-((s / 4) ** 2)) * man.flame * (0.92 + 0.08 * sin(m.g.time * 9));
       flame.copy(at(m, -0.6, s * 0.5, 2.35));
-      l.lamp(flame, 1.5, TONES.lamp, 1.3 * k);
+      l.lamp(flame, 1.7, TONES.lamp, 2.6 * k);
       const p = at(m, 0.2, s * 0.35);
-      l.field(p.x, p.z, SITE.yaw + s * 0.09, 0.8, 5, TONES.lamp, 1.5 * k, true);
+      l.field(p.x, p.z, SITE.yaw + s * 0.09, 0.85, 5.5, TONES.lamp, 3 * k, true);
     };
   let over = false,
     warned = 0,
@@ -296,8 +296,8 @@ export const bread: Step = {
     g.ui.chart(true);
     let k = 0;
     const sun = (l: Glow) => {
-      l.field(at(m, -0.4).x, at(m, -0.4).z, SITE.yaw, 0.9, 6.5, TONES.lamp, 0.7 * k, true);
-      l.cone(at(m, -3, 1.2, 4.6), SITE.yaw - 0.1, 0.75, 7, 0.16, TONES.beam, 0.32 * k, 0.5);
+      l.field(at(m, -0.4).x, at(m, -0.4).z, SITE.yaw, 0.9, 6.5, TONES.lamp, 1.7 * k, true);
+      l.cone(at(m, -3, 1.2, 4.6), SITE.yaw - 0.1, 0.75, 7, 0.16, TONES.beam, 0.9 * k, 0.5);
     };
     d.extra.add(sun);
     m.each((dt) => (k = Math.min(1, k + dt / 5)), true);
