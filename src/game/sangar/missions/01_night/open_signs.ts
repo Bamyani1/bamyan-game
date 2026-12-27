@@ -189,14 +189,14 @@ export class Neighbour {
           cam: () => face(m, H, { d: 1.3, crowd: [he] }),
           do: () => {
             const a = Math.atan2(he.position.x - P.x, he.position.z - P.z),
-              d = Math.min(2.2, flat(he.position, P));
+              d = 1.9;
             H.crouching = false;
             H.lies(P.clone(), a);
             he.stands(on(m, { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d }), a + Math.PI);
             shine(m, () => H);
           },
         }),
-        say(line('2.9'), { cam: () => face(m, he, { d: 1.6, crowd: [H], fov: 38 }), do: () => shine(m, () => he, 0.4) }),
+        say(line('2.9'), { cam: () => face(m, he, { d: 1.6, h: -0.12, crowd: [H], fov: 38 }), do: () => shine(m, () => he, 0.4) }),
       ],
       { stand: 0 },
     );
