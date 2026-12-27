@@ -4,7 +4,7 @@ import { link } from '../combat/view/link';
 import { next } from '../core/next';
 import type { CameraRig, CameraShot, Game } from '../core/types';
 import { Eyes, body } from './view_eyes';
-import { clamp, lens as between } from './view_math';
+import { clamp, going, lens as between, trail } from './view_math';
 import { Behind } from './view_walk';
 
 /** What the camera follows this frame. */
@@ -189,6 +189,9 @@ export class Camera implements CameraRig {
   private vl = { v: 0 };
   private vs = { v: 0 };
   private follow = new THREE.Vector3();
+  /** where it wanted to be, and which way he looked, in the picture before; and how far the view turned by itself in this one */ private goal = new THREE.Vector3();
+  private yawWas = 0;
+  private by = 0;
   private shift = new THREE.Vector3();
   want = 3.5;
   private want0 = 3.5;
@@ -568,11 +571,13 @@ export class Camera implements CameraRig {
     if (next.on && !this.g.input.usingPad) {
       /* a mouse is steady by itself */ this.sy = this.yaw;
       this.sp = this.pitch;
+      this.by = 0;
       return;
     }
     dt /= this.g.rate || 1;
     /* the hand turns the view at its own speed in a slow moment */ const k = this.view === 2 || this.eye ? 60 : 32 + 28 * this.scope;
-    this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-k * dt));
+    this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-k * dt)) + going(this.by, k, dt);
+    this.by = 0;
     this.sp = damp(this.sp, this.pitch, k, dt);
     if (this.snap) {
       this.sy = this.yaw;
@@ -734,10 +739,15 @@ export class Camera implements CameraRig {
     const back = inp.down('KeyX') && !blocked ? Math.PI : 0;
     const v = Math.abs(s.speed);
     if (s.vehicle && this.idle > (this.mount ? 5 : 2) && v > 1.5) {
-      const t = s.yaw + (this.rear > 1.6 ? Math.PI : 0);
-      this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt));
+      const t = s.yaw + (this.rear > 1.6 ? Math.PI : 0),
+        k = 1.2 + Math.min(3.2, v * 0.16),
+        y = this.yaw,
+        d = wrap(s.yaw - this.yawWas);
+      this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-k * dt)) + (Math.abs(d) < 0.4 ? going(d, k, dt) : 0) /* more is no bend: he was put somewhere else */;
+      this.by = this.yaw - y;
       this.pitch = damp(this.pitch, s.top > 2.2 ? -0.2 : -0.13, 1.6, dt);
     }
+    this.yawWas = s.yaw;
     if (!ready) this.settle(dt);
     if (next.on && !s.vehicle) return this.fresh(dt, s, back);
     const E = !s.vehicle && this.mode === 'follow' ? this.eye : null,
@@ -780,14 +790,17 @@ export class Camera implements CameraRig {
     if (this.glide === 1) {
       this.shift.copy(this.pivot).sub(_a);
       p.copy(_a);
+      this.goal.copy(_a); /* on foot nobody kept it */
     }
     if (this.snap || p.distanceToSquared(_a) > 25) p.copy(_a);
     else {
-      const kx = s.vehicle ? 26 : 20;
-      p.x = damp(p.x, _a.x, kx, dt);
-      p.z = damp(p.z, _a.z, kx, dt);
-      p.y = damp(p.y, _a.y, s.vehicle ? 9 : 10, dt);
+      /* as far behind him after a short picture as after a long one, or a car jumps on the screen each time the computer misses one */ const w = this.goal,
+        kx = s.vehicle ? 32 : 24;
+      p.x = trail(p.x, w.x, _a.x, kx, dt);
+      p.z = trail(p.z, w.z, _a.z, kx, dt);
+      p.y = trail(p.y, w.y, _a.y, s.vehicle ? 9.7 : 10.9, dt);
     }
+    this.goal.copy(_a);
     _b.copy(this.pivot);
     this.pivot.copy(p).addScaledVector(this.shift, over);
     /* its way in the next moment */ if (dt > 0) _b.subVectors(this.pivot, _b).multiplyScalar(Math.min(1, 0.16 / dt));
