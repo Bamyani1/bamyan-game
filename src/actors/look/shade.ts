@@ -186,8 +186,8 @@ export const COLD = { value: 0 };
 export const GLOVES = { value: 0 };
 /** In a long dress (body) or a scarf (head). */
 const lady = (n: string, kind: Part['kind']) => (kind === 'body' ? /^(woman_[ab]|w_|c_dress|girl)/ : /^(woman|w_|girl)/).test(n);
-/** What a piece of cloth is: 1 a hat with the loose end of a turban, 2 the sewn hem of a scarf, 3 a shawl, 4 a winter coat. */
-const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_shawl$/.test(n) ? 3 : /^(woman|w_).*_opacity/.test(n) ? 2 : 0);
+/** What a piece of cloth is: 1 a hat with the loose end of a turban, 2 the sewn hem of a scarf, 3 a shawl, 4 a winter coat, 5 a coat that belongs to the figure. */
+const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_shawl$/.test(n) ? 3 : /_coat(\.\d+)?$/.test(n) ? 5 : /^(woman|w_).*_opacity/.test(n) ? 2 : 0);
 /** What it is made of: 1 wool, 0 cotton, -1 glass or metal, which shines as its file says. A new piece is known by the end of its name. */
 export const stuff = (m: THREE.MeshStandardMaterial) =>
   /_(ring|equipment)|^g_/.test(m.name) ? -1 : /_(vest|coat|shawl|cowl)|^winter_jacket/.test(m.name) || PAKOL.test(m.name) ? 1 : 0;
@@ -465,6 +465,15 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       .replace(
         '#include <normal_fragment_begin>',
         /* glsl */ `#include <normal_fragment_begin>
+      #if defined( P_CLOTH ) && ! defined( P_FAR )
+        if ( pWear > 3.5 ) { /* a fold in the armpit turns away from the way its points look: it takes the light of the side it shows */
+          vec3 face = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); float off = dot( normal, face );
+          if ( off < 0.6 ) normal = normalize( mix( face, normal, smoothstep( - 0.2, 0.6, off ) ) );
+          #ifdef USE_NORMALMAP_TANGENTSPACE
+          tbn[ 2 ] = normal;
+          #endif
+        }
+      #endif
       pGeo = normal;
       #ifndef P_HAIR
         pMatt = ( 1.0 - max( max( pSkin, pEyeK ), max( pHairK, pHide ) ) ) * step( - 0.5, pStuff );
@@ -506,7 +515,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           #endif
         #endif
         #ifdef P_CLOTH
-          if ( pWear == 0.0 && near > 0.0 ) { /* soft folds: a waistcoat is worn wool, not a board */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k0 = vec2( B.x * 0.9 + B.z * 0.7, B.y * 1.5 - B.x * 0.6 ), kx = vec2( ( B.x + Bx.x ) * 0.9 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 1.5 - ( B.x + Bx.x ) * 0.6 ), ky = vec2( ( B.x + By.x ) * 0.9 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 1.5 - ( B.x + By.x ) * 0.6 ); float r = pSoft( k0, 3 ); b += ( vec2( pSoft( kx, 3 ), pSoft( ky, 3 ) ) - r ) * 0.02 * near; }
+          if ( ( pWear == 0.0 || pWear == 5.0 ) && near > 0.0 ) { /* soft folds: a waistcoat is worn wool, not a board */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k0 = vec2( B.x * 0.9 + B.z * 0.7, B.y * 1.5 - B.x * 0.6 ), kx = vec2( ( B.x + Bx.x ) * 0.9 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 1.5 - ( B.x + Bx.x ) * 0.6 ), ky = vec2( ( B.x + By.x ) * 0.9 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 1.5 - ( B.x + By.x ) * 0.6 ); float r = pSoft( k0, 3 ); b += ( vec2( pSoft( kx, 3 ), pSoft( ky, 3 ) ) - r ) * 0.02 * near; }
           if ( pWear == 4.0 ) { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float r = pSoft( vec2( B.x * 1.1 + B.z * 0.6, B.y * 1.7 - B.x * 0.7 ), 3 ); b += ( vec2( pSoft( vec2( ( B.x + Bx.x ) * 1.1 + ( B.z + Bx.z ) * 0.6, ( B.y + Bx.y ) * 1.7 - ( B.x + Bx.x ) * 0.7 ), 3 ), pSoft( vec2( ( B.x + By.x ) * 1.1 + ( B.z + By.z ) * 0.6, ( B.y + By.y ) * 1.7 - ( B.x + By.x ) * 0.7 ), 3 ) ) - r ) * 0.02; /* heavy cloth hangs in soft folds */
             vec2 h = pSew( B ); b += ( vec2( pSew( B + Bx ).x, pSew( B + By ).x ) - h.x ) * 0.0035; }
         #endif
