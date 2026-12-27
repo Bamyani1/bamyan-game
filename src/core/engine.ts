@@ -34,10 +34,10 @@ C.fog_pars_vertex = `#if defined(USE_FOG) && !(${LIT})\n varying vec3 vFogView;\
 C.fog_vertex = `#if defined(USE_FOG) && !(${LIT})\n vFogView = mvPosition.xyz;\n#endif`;
 C.fog_pars_fragment =
   `#if ${LIT}\n #define vFogView (-vViewPosition)\n#elif defined(USE_FOG)\n varying vec3 vFogView;\n#endif\n` +
-  '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir;\n#endif';
+  '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir;\n#ifndef AIR\n#define AIR(d) (d)\n#endif\n#endif';
 C.fog_fragment = /* glsl */ `#ifdef USE_FOG
  { vec3 fv = (vec4(vFogView, 0.0) * viewMatrix).xyz; float fd = length(fv); vec3 fdir = fv / max(fd, 1e-3); const float hk = 1.0 / 420.0; float fy = fv.y * hk; float hf = exp(-max(cameraPosition.y, 0.0) * hk) * (abs(fy) < 1e-3 ? 1.0 : (1.0 - exp(-fy)) / fy);
-   vec3 ff = 1.0 - exp(-fogDensity * fd * hf * mix(vec3(0.8, 1.18, 1.36), vec3(1.1), smoothstep(0.0013, 0.0024, fogDensity))); /* thick air is drops and flakes: it takes every colour alike */ float mu = max(dot(fdir, gSunDir), 0.0); vec3 fc = fogColor + gFogSun * (0.35 * mu * mu + 0.65 * pow(mu, 10.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, ff); }
+   vec3 ff = 1.0 - exp(-fogDensity * AIR(fd) * hf * mix(vec3(0.8, 1.18, 1.36), vec3(1.1), smoothstep(0.0013, 0.0024, fogDensity))); /* thick air is drops and flakes: it takes every colour alike */ float mu = max(dot(fdir, gSunDir), 0.0); vec3 fc = fogColor + gFogSun * (0.35 * mu * mu + 0.65 * pow(mu, 10.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, ff); }
 #endif`;
 /** Shared light code: cloud shadows, light thrown back by sunlit ground, and a fixed 5-tap shadow filter that has no grain. Lit materials get it through the CSM chunk. */
 function patchLight() {
