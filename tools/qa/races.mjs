@@ -48,6 +48,8 @@ const robot = (top) => {
   }, 50);
 };
 const look = () => ev(() => { const g = __game, A = g.missions.life.cur, P = g.player, S = g.missions.saveData; return { cur: A?.info.id ?? null, moving: !!A?.moving, state: P.state, mode: P.camera.mode, car: P.vehicle?.id ?? null, aboard: !!P.aboard, money: S.money, times: JSON.parse(JSON.stringify(S.times ?? {})), log: JSON.parse(JSON.stringify(S.log ?? {})), meter: document.querySelector('.b-meter:not([hidden])')?.textContent ?? '', pos: P.position.toArray().map((n) => Math.round(n)), hp: Math.round(P.health), riders: g.vehicles.list.filter((v) => ['nilofar', 'karim', 'yusuf', 'taher', 'sabir', 'lent'].includes(v.id)).length, bike: !!g.vehicles.get('bike'), gates: g.scene.children.filter((o) => o.name === 'race-gate').length, black: getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity, marks: [...g.ui.marks.keys()].filter((k) => k === 'goal' || k.startsWith('r-')) }; });
+/** Off again: with E from a horse, as a player does it. */
+const down = async () => { if (await ev(() => { const g = __game; if (!g.player.vehicle) return true; g.vehicles.exit(); return false; })) { await press('KeyE'); await until(() => __horses.state === 'none', 6); } await nap(1.5); };
 const go = async (id) => {
   await ev((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id), s = a.spot ?? a.find(); if (g.player.vehicle) g.vehicles.exit(); g.player.teleport(s.x, s.z, s.yaw); g.player.camera.yaw = s.yaw + 0.35; g.player.camera.pitch = -0.1; g.sky.set(10); }, id);
   await until((id) => { const a = __game.missions.life.acts.find((q) => q.info.id === id); return a.root && a.people.length && __game.interact.current?.id === 'life-' + id; }, 30, id);
@@ -96,9 +98,9 @@ try {
     if (parts.includes('again') && (await begin(id))) {
       await nap(4); await press('KeyT');
       const s = await until(() => { const a = __game.missions.life.cur; return a?.moving && a.t < 1 && a.t > 0; }, 30); ok(`${id}: T starts again`, !!s, JSON.stringify(await look()));
-      await nap(1); await ev(() => { const g = __game; if (g.player.vehicle) g.vehicles.exit(); else __horses.leave(false); }); await nap(1.5);
+      await nap(1); await down();
       ok(`${id}: beside it, still in the race`, (await look()).cur === id); await shot(id + '-5-beside'); await press('KeyE'); await nap(5); const r = await look(); ok(`${id}: E gets him on again`, !!r.car || r.aboard, JSON.stringify(r));
-      await ev(() => { const g = __game; if (g.player.vehicle) g.vehicles.exit(); else __horses.leave(false); }); await nap(1.5); await press('KeyX'); await nap(1.5);
+      await down(); await press('KeyX'); await nap(1.5);
       const q = await look(); ok(`${id}: X gives up`, !q.cur && q.state === 'foot' && !q.meter && !q.marks.length && q.gates <= 1, JSON.stringify(q));
     }
     if (parts.includes('leave') && (await begin(id))) {
