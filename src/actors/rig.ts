@@ -201,6 +201,8 @@ export class Rig {
   /** feet: ground height under each foot relative to the root, and its normal in model space */
   ikOn = 0;
   footY = [0, 0];
+  /** where a foot that has no ground goes instead, metres in the world from its place in the clip; `footOff`: how far it is by now */ footIn = [0, 1].map(() => ({ x: 0, z: 0 }));
+  footOff = [0, 1].map(() => ({ x: 0, z: 0 }));
   footN = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)];
   private fy = [0, 0];
   private drop = 0;
@@ -1788,8 +1790,14 @@ export class Rig {
     const e = 1 - Math.exp(-14 * dt),
       w = this.ikOn;
     const W = Math.min(1, w * 1.55);
-    let steep = 0;
+    let steep = 0,
+      off = 0;
     for (let i = 0; i < 2; i++) {
+      const o = this.footOff[i],
+        q = this.footIn[i];
+      o.x += (q.x - o.x) * e;
+      o.z += (q.z - o.z) * e;
+      off += Math.abs(o.x) + Math.abs(o.z);
       /* the hillside is followed at once, wherever the foot is in its step: eased, it hung 10 cm behind the ground on every way uphill. Only what sticks out of it, a stair, is eased */
       const n = this.footN[i],
         g = this.hill[i],
@@ -1806,7 +1814,7 @@ export class Rig {
     const go = smooth((this.speed - 0.6) / 1.2) * smooth(steep / 0.2);
     if (want < -0.02 && go > 0) want += (-Math.max(this.lacks(0), this.lacks(1)) - want) * go;
     this.drop += (want - this.drop) * e;
-    if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat < 0.004) return;
+    if (Math.abs(this.fy[0]) + Math.abs(this.fy[1]) + Math.abs(this.drop) + this.squat + off < 0.004) return;
     const mp = this.mp;
     const T = sT;
     T[0].fromArray(mp, F[0] * 3);
@@ -1816,6 +1824,15 @@ export class Rig {
       const t = T[i],
         low = 1 - smooth((t.y - 0.12) / 0.25);
       t.y += this.fy[i];
+      if (off > 0.004) {
+        const o = this.footOff[i],
+          S = this.root.scale.y || 1,
+          c = (Math.cos(this.root.rotation.y) * w) / S,
+          n = (Math.sin(this.root.rotation.y) * w) / S;
+        t.x += o.x * c - o.z * n;
+        t.z += o.x * n + o.z * c;
+        t.y += Math.min(0.05, 0.4 * Math.hypot(this.footIn[i].x - o.x, this.footIn[i].z - o.z));
+      }
       const s = i ? 'R' : 'L';
       this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], F[i], t);
       qc.setFromUnitVectors(
