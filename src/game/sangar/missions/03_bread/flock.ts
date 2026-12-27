@@ -101,6 +101,10 @@ export class Flock {
     s.pace = v;
     return new Promise<void>((f) => (s.done = f));
   }
+  /** Whoever was sent somewhere belongs to the flock again. */
+  back() {
+    for (const s of this.list) s.way = [];
+  }
   /** The nearest lifts its head and keeps looking at him; false: all of them graze again. */
   stare(on: boolean) {
     const P = this.m.g.player.position;
@@ -182,7 +186,7 @@ export class Flock {
       const q = s.way[0];
       top = s.pace;
       add(q.x - b.x, q.z - b.z, s.pace);
-      if (flat(b, q) < 0.35) s.way.shift();
+      if (flat(b, q) < (s.way.length > 1 ? 0.5 : 1.1)) s.way.shift();
       if (!s.way.length) {
         s.done?.();
         s.done = null;

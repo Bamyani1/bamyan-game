@@ -58,6 +58,7 @@ export function work(m: Run, o: Work): Promise<void> {
     if (k < 1) o.rest?.();
   };
   const start = () => {
+    if (on) return;
     const q = at(),
       d = flat(q, P.position) || 1,
       off = o.off ?? 0.62;
@@ -104,6 +105,7 @@ export function work(m: Run, o: Work): Promise<void> {
   }, true);
   return m
     .until((dt) => {
+      /* whoever already holds the key when it becomes possible need not press it again */ if (!on && dt && g.input.down('KeyE') && g.interact.current?.id === id) start();
       if (!on || !dt) return false;
       if (!g.input.down('KeyE') || P.state !== 'foot' || !P.guide) {
         stop();
