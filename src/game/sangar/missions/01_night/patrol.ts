@@ -123,7 +123,7 @@ export const patrol: Step = {
       true,
     );
     m.teach('creep', KEYS.behind, { when: () => !S.angry && S.alive.some((k) => near(m, k.pos, 12)), done: () => P.crouching });
-    g.audio.music('quiet');
+    g.audio.music('tense');
     let hot = false,
       calm = 0;
     await m.until((dt) => {
@@ -134,7 +134,7 @@ export const patrol: Step = {
       g.ui.meter(S.sus > 0.05 && !S.angry && P.state === 'foot' ? NAME.sees : null, S.sus, 1);
       if (S.angry !== hot) {
         hot = S.angry;
-        g.audio.music(hot ? 'chase' : 'quiet');
+        g.audio.music(hot ? 'chase' : 'tense');
         if (hot) {
           /* no more talk about lists */ g.ui.hush();
           note(m, NOTE.seen);

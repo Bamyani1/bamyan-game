@@ -175,7 +175,7 @@ export const fight: Step = {
       calm = m.tries ? AGAIN : n.keep.unread ? CAUGHT : CALM,
       shots = n.rifle.shots;
     m.tip = LOST.men;
-    g.audio.music(null);
+    g.audio.music('tense');
     if (!n.keep.unread && !m.tries) m.chat([chat(FIGHT.stay)]);
     m.teach('down', TEACH.down, { when: () => w.t > -8, done: () => P.crouching });
     m.teach('shoot', TEACH.shoot, { when: () => n.squad.alive.some((q) => q.sees), done: () => n.rifle.shots > shots });

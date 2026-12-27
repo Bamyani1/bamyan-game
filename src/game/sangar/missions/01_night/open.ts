@@ -15,7 +15,7 @@ import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } f
 async function bread(m: Run, set: YardRadio) {
   const g = m.g,
     P = g.player,
-    D = (await begin(m, false)).dog;
+    D = night(m).dog;
   let gave = false;
   goal(m, GOAL.bread);
   m.mark('goal', () => D.position, 'objective', LABEL.wolf);
