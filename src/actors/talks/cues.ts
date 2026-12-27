@@ -232,7 +232,7 @@ export class Moments {
     const p = this.bumped;
     if (!p || !this.foot) return null;
     if (s.place) {
-      const f = this.atHome(s, 3);
+      const f = this.atHome(s, TO);
       return f && [...f.men.values()].some((q) => q.p === p) ? f : null;
     }
     const v = s.lines[0].by;

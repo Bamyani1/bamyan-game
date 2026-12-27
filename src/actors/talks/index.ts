@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game, VoiceHandle } from '../../core/types';
 import type { Ambient, Soul } from '../ambient';
 import type { Person } from '../person';
+import { level } from './things';
 import { Words } from '../mind';
 import { shared } from '../shared';
 import { Cast } from './cast';
@@ -15,6 +16,7 @@ const /** metres: they are at their posts, their voices are fetched, they cannot
   BROKEN = 240,
   /** between two scenes of the same place */ SAME = 180,
   /** after a written line, whose answer may follow */ HUSH = 1.5,
+  /** so long somebody who was bumped into waits for the others to finish */ WAITS = 8,
   /** how many scenes of one kind keep their voices at hand */ KEPT = 3,
   /** they have so long to come out or to walk up */ MEET = 26;
 interface Run {
@@ -66,6 +68,10 @@ export class Talks {
   get on() {
     return this.run?.s.id ?? null;
   }
+  /** Somebody speaks, or will as soon as the others have finished. */
+  get next() {
+    return !!(this.run ?? this.jolt);
+  }
   mine(s: Soul) {
     return !!this.casts?.some((c) => c.mine(s));
   }
@@ -88,6 +94,7 @@ export class Talks {
     if (shared.says) this.written = this.g.time;
     if (this.run) this.play(dt);
     if (this.meet) this.wait(this.meet, dt);
+    for (const c of this.casts ?? []) for (const m of c.p.men) if (m.has && c.men.has(m.who)) level(c.men.get(m.who)!.p);
     if (!this.amb.day.on) return;
     this.now.update(dt);
     if ((this.t -= dt) > 0) return;
@@ -98,14 +105,31 @@ export class Talks {
     if (!F.fronts || !F.stalls) return;
     this.casts ??= PLACES.map((p) => new Cast(g, this.amb, p)).filter((c) => c.real);
     for (const c of this.casts) if (Math.hypot(c.x - P.x, c.z - P.z) < NEAR) c.tick(this.amb.asked, this.run?.cast === c);
+    this.jolted();
     this.look();
   }
-  /** Somebody of the street was bumped into. True when he says something about it himself. */
+  /** bumped into, and could not say his word yet */ private jolt: { p: Person; till: number } | null = null;
+  /** Somebody of the street was bumped into. True when he says something about it himself, now or as soon as others have finished. */
   bump(p: Person) {
-    this.now.bumped = p;
+    const his = (c: Cast) => [...c.men.values()].find((s) => s.p === p),
+      c = this.casts?.find(his),
+      s = c && SCENES.find((q) => q.cue === 'bump' && q.place === c.p.id && (this.after.get(q.id) ?? 0) <= this.g.time),
+      why = this.stops('bump');
+    if (!s || (why && why !== 'story')) return false;
+    (p.held?.o.userData.crack as (() => void) | undefined)?.();
+    const q = his(c)!;
+    q.rest = Math.max(q.rest, WAITS);
+    this.jolt = { p, till: this.g.time + WAITS };
+    this.jolted();
+    return true;
+  }
+  private jolted() {
+    const j = this.jolt;
+    if (!j) return;
+    this.now.bumped = j.p;
     this.look('bump');
     this.now.bumped = null;
-    return this.run?.s.cue === 'bump' && [...this.run.men.values()].some((s) => s.p === p);
+    if (this.run?.s.cue === 'bump' || this.g.time > j.till) this.jolt = null;
   }
   /** The scene that fits this moment: what he has just done comes first, then what was heard longest ago. */
   private look(only?: Cue) {
@@ -131,6 +155,7 @@ export class Talks {
         t - this.still < W.rest ||
         t - (this.heard.get(s.cue) ?? -1e9) < W.own ||
         (!W.first && c && c.rest > t) ||
+        shared.lines ||
         t - this.written < HUSH ||
         this.stops(s.cue)
       )
@@ -160,7 +185,7 @@ export class Talks {
     const P = this.g.player.position,
       far = [...m.f.men.values()].some((s) => !this.fit(s) || Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z) > 38);
     if (far || (m.t -= dt) < 0 || this.stops(m.s.cue)) return this.part(m);
-    if (m.n < m.f.out!.length || this.g.ui.blocking || this.g.time - this.written < HUSH) return;
+    if (m.n < m.f.out!.length || this.g.ui.blocking || shared.lines || this.g.time - this.written < HUSH) return;
     if ((m.f.still && !m.f.still()) || !this.now.seen(m.f)) return this.part(m);
     this.meet = null;
     const c = m.s.place ? this.casts?.find((q) => q.p.id === m.s.place) : undefined;
@@ -180,7 +205,6 @@ export class Talks {
       secs = l.at + 6;
     for (const q of f.men.values()) {
       /* walkers stop for it */ if (/walk|carry|kid/.test(q.job)) q.rest = Math.max(q.rest, secs);
-      if (s.cue === 'bump') (q.p.held?.o.userData.crack as (() => void) | undefined)?.();
     }
   }
   /** He can still speak. */
