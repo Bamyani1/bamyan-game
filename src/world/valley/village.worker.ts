@@ -279,6 +279,7 @@ function lay(d: TileIn) {
   const shops = tileShops(T, X, Z);
   T.bays();
   O.cells.delete(0);
+  T.gateways();
   const shift = (a: number[], n: number, xs: number[], zs: number[], keep?: (q: number) => boolean) => {
     const o: number[] = [];
     for (let q = 0; q < a.length; q += n) if (!keep || keep(q)) for (let e = 0; e < n; e++) o.push(a[q + e] + (xs.includes(e) ? X : zs.includes(e) ? Z : 0));
