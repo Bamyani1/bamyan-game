@@ -67,6 +67,7 @@ export interface CameraRig {
 }
 
 export interface PlayerApi {
+  /** metres that his backpack stands out behind him, 0 without one */ readonly pack: number;
   root: THREE.Object3D;
   /** Feet position. */
   position: V3;
@@ -425,7 +426,15 @@ export interface Events {
   /** a blow on his raised arms; parry: just in time */ 'player:block': { pos: V3; parry: boolean };
   /** a falling body reaches the ground */ 'body:fall': { pos: V3 };
   'player:land': { speed: number };
-  footstep: { pos: V3; surface: Surface; run: boolean; player: boolean; /** only in the test fight */ gait?: 'crouch' | 'walk' | 'run' | 'sprint' };
+  footstep: {
+    pos: V3;
+    surface: Surface;
+    run: boolean;
+    player: boolean;
+    /** the hero's alone */ gait?: 'crouch' | 'walk' | 'run' | 'sprint';
+    /** and his speed, m/s */ v?: number;
+  };
+  /** the hero breathes so hard that one hears it: 0..1 */ 'body:breath': { out: boolean; hard: number };
   /** the hero's hands and body on something, only in the test fight; hard: 0..1 */ 'body:move': {
     kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide';
     pos: V3;
