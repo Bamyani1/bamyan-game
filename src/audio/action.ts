@@ -19,7 +19,7 @@ const LAYERS: Layer[] = ['calm', 'near', 'iron', 'hot', 'drums'],
   DOWN = 5;
 /** Seconds a level stays after the reason for it is gone. */
 const HOLD: Record<Level, number> = { calm: 0, near: 6, seen: 5, fight: 6, escape: 2 },
-  /** the flute plays this long, then the hum alone, so that nobody hears the same bars all night */ SONG = 51,
+  /** the flute plays this long, then the piece is hardly there for a while, so that nobody tires of it */ SONG = 51,
   REST = 34,
   /** metres to the nearest enemy, and how sure he is */ NEAR = 20,
   WARY = 0.55,

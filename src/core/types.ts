@@ -369,7 +369,7 @@ export interface AudioApi {
     name: string,
     o: { pos: V3; vol?: number; at?: number },
   ): VoiceHandle | null;
-  music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
+  /** In Sangar one 'tense' is enough: the piece rises and sinks by itself with the danger. 'chase': he runs. null: no music, but a fight has its own; for bread and goodbyes. 'quiet': none, not even in a fight. */ music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
   /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;
