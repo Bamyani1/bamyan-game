@@ -140,11 +140,6 @@ export class Behind {
       this.probe = small && Math.abs(this.spin) > 1 ? 2 : 6;
       if (small) {
         c.soon.copy(c.pivot);
-        /* where he will be in 0.3 s, or at the wall before it */ const L = dt > 0 ? (Math.hypot(mx, mz) / dt) * 0.3 : 0;
-        if (L > 0.12) {
-          const go = _m.set(mx, 0, mz).normalize();
-          c.soon.addScaledVector(go, Math.max(0, c.sweep(c.pivot, go, L) - 0.05));
-        }
         c.want = want;
         /* on the side to which it swings already, never back through the wall */ c.avoid(yaw, Math.abs(c.turnTo) > 0.3 ? Math.sign(c.turnTo) : 0);
         this.hand = c.hand;
@@ -168,9 +163,8 @@ export class Behind {
       this.lift = c.liftTo;
       this.tv.v = this.lv.v = 0;
     } else {
-      /* the short way round, also through the front */ const way = wrap(c.turnTo - this.turn),
-        time = (small && this.dist < 0.9 ? 0.08 : 0.32) /* squeezed against a wall: out of it quickly */ * Math.max(1, Math.abs(way) * (c.turnTo ? 1 : 0.6));
-      this.turn = wrap(spring(this.turn, this.tv, this.turn + way, time, dt));
+      const time = (small && this.dist < 0.9 ? 0.15 : 0.32) /* squeezed against a wall: out of it quickly */ * Math.max(1, Math.abs(c.turnTo - this.turn) * (c.turnTo ? 1 : 0.6));
+      this.turn = spring(this.turn, this.tv, c.turnTo, time, dt);
       this.lift = spring(this.lift, this.lv, c.liftTo, time, dt);
     }
   }
