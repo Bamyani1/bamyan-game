@@ -382,7 +382,7 @@ export class Behind {
       this.dv.v = 0;
     } else {
       const left = goal - this.dist,
-        T = left < 0 || this.dist < 1.8 ? (post ? 0.35 : soon || (left > 0 && this.dist < 1.2 ? 0.1 : 0.2)) : 0.45;
+        T = left < 0 || this.dist < 1.8 ? (post ? 0.35 : soon || (left > 0 && left < 0.9 && this.dist < 1.2 ? 0.1 : 0.2)) : 0.45;
       /* coming out fast it brakes in time */ this.dist = spring(
         this.dist,
         this.dv,
