@@ -46,6 +46,40 @@ export function theirs(m: Run) {
   };
 }
 export const gun = (m: Run) => m.data.rifle as Rifle | undefined;
+/** Kaka's rifle as a thing that hangs on his back, once its model is there. */
+function slung(m: Run) {
+  const g = m.g,
+    P = g.player as unknown as Hero;
+  let o: THREE.Object3D | null = null,
+    sling: Sling | null = null;
+  void gunModel(g, 'enfield').then((q) => {
+    sling = new Sling(q, 'enfield');
+    for (const x of [(o = q.o), sling.band]) g.engine.adopt(x);
+  });
+  const hang = () => {
+    if (!P.rig || !o || !sling) return;
+    if (o.parent !== P.root) P.root.add(o, sling.band);
+    sling.hang(P.rig, o, P.pack);
+    sling.draw(P.rig, o, 1, P.pack);
+  };
+  return {
+    on: () => {
+      P.hung.add(hang);
+      hang();
+    },
+    off: () => {
+      P.hung.delete(hang);
+      o?.removeFromParent();
+      sling?.band.removeFromParent();
+    },
+  };
+}
+/** He has it again, without a round in it. */
+export function wears(m: Run) {
+  const back = slung(m);
+  back.on();
+  m.after(back.off);
+}
 /** Kaka's rifle on his back, with three rounds and no more. When the last one is gone it is only wood: it leaves the guns, hangs on his back, and his fists work again. `drop()` takes away both. */
 export function arm(m: Run) {
   const g = m.g,
@@ -53,37 +87,23 @@ export function arm(m: Run) {
     guns = combat(g).guns;
   gun(m)?.drop();
   const r = new Rifle(g),
-    drop = r.drop.bind(r);
+    drop = r.drop.bind(r),
+    back = slung(m);
   let worn = false,
     empty = false,
-    asked = 0,
-    o: THREE.Object3D | null = null,
-    sling: Sling | null = null;
-  void gunModel(g, 'enfield').then((q) => {
-    sling = new Sling(q, 'enfield');
-    for (const x of [(o = q.o), sling.band]) g.engine.adopt(x);
-  });
+    asked = 0;
   r.drop = () => {
     worn = false;
-    P.hung.delete(hang);
-    o?.removeFromParent();
-    sling?.band.removeFromParent();
+    back.off();
     drop();
   };
   m.data.rifle = r;
   m.after(() => r.drop());
   r.take({ back: true, rounds: 3, spare: 0 });
-  const hang = () => {
-    if (!P.rig || !o || !sling) return;
-    if (o.parent !== P.root) P.root.add(o, sling.band);
-    sling.hang(P.rig, o, P.pack);
-    sling.draw(P.rig, o, 1, P.pack);
-  };
   /** In the same picture and place, so that nobody sees the change. */ const shelve = () => {
     drop();
     worn = true;
-    P.hung.add(hang);
-    hang();
+    back.on();
   };
   /** He hangs it on his back himself first; out of the guns it goes when his hands are free. */
   const spend = () => {

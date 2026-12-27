@@ -260,35 +260,6 @@ export async function lose(m: Run, to: number, at?: V3): Promise<Lost | null> {
     lift: () => drops.gone(L, true),
   };
 }
-const CARRIED = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0.08, 0));
-/** He picks Kaka's rifle up out of the dust and looks at it. `keep` goes on with what his other hand does. */
-export async function lifts(m: Run, t: Person, lost: Lost, keep: (r: Rig, dt: number) => void) {
-  let has = false,
-    up = 0;
-  const lay = new THREE.Quaternion(),
-    palm = V();
-  t.act = (r: Rig, dt: number) => {
-    keep(r, dt);
-    if (!has) return;
-    /* from how it lay to how one carries it along: by the middle, the muzzle ahead */ up = Math.min(1, up + dt / 0.6);
-    const k = THREE.MathUtils.smoothstep(up, 0, 1);
-    lost.o.quaternion.slerpQuaternions(lay, CARRIED, k);
-    r.palm(1, palm);
-    lost.o.position
-      .set(0, -0.02, -0.2 * k)
-      .applyQuaternion(lost.o.quaternion)
-      .add(palm);
-  };
-  t.faceTo(lost.o.position.clone());
-  void t.play('pickup', { speed: 1.25 });
-  await m.wait(0.6);
-  lost.lift();
-  lay.copy(t.root.quaternion).invert().multiply(lost.o.quaternion);
-  lost.o.matrixAutoUpdate = true;
-  t.root.add(lost.o);
-  has = true;
-  m.after(() => lost.o.removeFromParent());
-}
 /** Struck down: he falls by his own weight and stays there. */
 export function fell(m: Run, by: P2) {
   const P = m.g.player as unknown as Hero,
