@@ -272,11 +272,12 @@ export async function tend(m: Run, D: Gorgak, O: Offer, band: Band, o: Tended = 
     if (busy >= 1) tell(done < CLEAN ? 'clean' : 'wind');
     band.red = 0.95 - 0.7 * clamp(done / CLEAN);
     band.wound(k);
+    /* first he wipes with the cloth, then he winds it */ O.wrapIn = done > CLEAN ? null : busy > 0.4 || done > 0 ? 1 : 0;
     band.loose.visible = done > CLEAN && k < 1;
     const rig = O.rig;
     if (band.loose.visible && rig) band.hang(k, rig.root.localToWorld(rig.palm(1, hand)), g.world.floorAt(hand.x, hand.z), t);
     B.meek += (0.35 * busy + 0.6 * pain - B.meek) * (1 - Math.exp(-6 * dt));
-    D.look(B.joint('FL_past', q).setY(q.y + 0.25 * (1 - near(busy))), 0.3);
+    D.look(B.joint('FL_past', q).setY(q.y + 0.25 * (1 - ease(busy))), 0.3);
     bar.style.setProperty('--k', String(clamp(done / (CLEAN + WIND))));
     bar.style.opacity = holds || done > 0 ? '1' : '0';
     return done >= CLEAN + WIND;
@@ -284,4 +285,9 @@ export async function tend(m: Run, D: Gorgak, O: Offer, band: Band, o: Tended = 
   g.audio.play('cloth', { pos: B.position, vol: 1 });
   off();
 }
-const near = (x: number) => ease(x);
+/** With the cloth round his leg already, for whoever begins later. */
+export const bound = (m: Run, D: Gorgak) => {
+  const b = (m.data.band ??= new Band(m, D)) as Band;
+  b.wound(1);
+  return b;
+};

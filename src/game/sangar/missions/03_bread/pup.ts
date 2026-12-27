@@ -7,6 +7,7 @@ import { box, mesh } from '../../../life/things';
 import type { Run } from '../../../run';
 import { V } from '../../noise';
 import { crust } from '../../pieces/trail';
+import { day } from './common';
 import type { Offer } from './offer';
 /** Gorgak a few weeks old: his own body, coat and joints, grown back to a pup. No open pup was found that can be loaded without an account and looks like him. */
 type File = NonNullable<Awaited<ReturnType<typeof wolfFile>>>;
@@ -107,13 +108,14 @@ async function yard(m: Run, at: { x: number; z: number; yaw: number }) {
   return o;
 }
 /** He takes the bread, and for a moment Arman sees him as he was: a pup that hangs on a piece of bread in the same hand. `gone`: what is not there then. */
-export async function memory(m: Run, O: Offer, gone: THREE.Object3D[]) {
+export async function memory(m: Run, O: Offer, gone: THREE.Object3D[], says?: () => void) {
   const g = m.g,
     P = g.player as unknown as Hero,
     was = { x: P.position.x, y: P.position.y, z: P.position.z, yaw: P.yaw },
     at = { x: was.x - 9, z: was.z + 6, yaw: was.yaw },
     [w, place] = await m.guard(Promise.all([pup(g), yard(m, at)])),
-    hour = g.sky.time,
+    fog = day(m).fog,
+    sight = fog.sight,
     veil = document.createElement('div'),
     css = document.createElement('style');
   if (!w) return;
@@ -136,7 +138,8 @@ export async function memory(m: Run, O: Offer, gone: THREE.Object3D[]) {
       O.loaf.scale.copy(size).multiplyScalar(on ? 1e-4 : 1);
       O.hand = on ? hand : null;
       g.sky.setWeather(on ? 'clear' : 'fog', 0);
-      g.sky.set(on ? 16.6 : hour, true);
+      fog.at(on ? 2500 : sight);
+      if (on) g.sky.set(16.6, true);
       const q = on ? here : was;
       P.place(q.x, q.y, q.z, was.yaw);
     };
@@ -174,6 +177,7 @@ export async function memory(m: Run, O: Offer, gone: THREE.Object3D[]) {
     cut: true,
   });
   void m.wait(0.15).then(() => (light.style.opacity = '0'));
+  void m.wait(0.9).then(() => says?.());
   await m.until((dt) => {
     t += dt;
     P.place(here.x, here.y, here.z, was.yaw);

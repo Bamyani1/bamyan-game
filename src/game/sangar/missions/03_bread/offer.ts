@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Camera } from '../../../../actors/camera';
 import type { Hero } from '../../../../actors/player';
 import type { Rig } from '../../../../actors/rig';
 import type { Run } from '../../../run';
@@ -8,6 +9,8 @@ import { TAKES } from '../../../../world/animals/wolf';
 import { crust } from '../../pieces/trail';
 import { V } from '../../noise';
 import type { P2 } from './common';
+import { cloth } from './leg';
+import { rag } from './scarf';
 /** On one knee before Gorgak, the bread in his open hand. While Gorgak looks at him he keeps still, while he looks away he comes nearer. */
 const { sin, cos, min, max, abs, PI } = Math,
   clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)),
@@ -27,15 +30,17 @@ const /** m/s on his knee, and with haste, which frightens like a move under his
 type Mood = 'away' | 'sign' | 'look' | 'fright' | 'light' | 'end';
 export interface Offered {
   /** a moment of the scene, for a line */ on?(k: 'look' | 'nearer' | 'close' | 'fright', n: number): void;
-  /** the light over the rock: true when it is gone; `stir` is called while it is there, when he moves */ light?(): { over(): boolean; stir(): void };
+  /** the light over the rock: true when it is gone; `stir` is called while it is there, when he moves */ light?(): { over(): boolean; stir(dt: number): void };
 }
 export class Offer {
   mood: Mood = 'look';
-  /** metres still to go */ left = FAR;
+  /** metres still to go */ left: number;
   frights = 0;
   /** seconds since it began, for tests */ t = 0;
   /** where the bread is, in the world */ readonly at = V(0, 0, 0);
   readonly loaf = crust();
+  /** what it was wrapped in, and which hand holds it: 0 left, 1 right */ readonly wrap = rag(cloth());
+  wrapIn: 0 | 1 | null = 0;
   private hands = new Hands();
   private age = 0;
   private secs = 1.6;
@@ -57,15 +62,26 @@ export class Offer {
     private site: Required<P2>,
     private o: Offered = {},
   ) {
-    const P = this.P;
-    P.root.add(this.loaf);
-    m.g.engine.adopt(this.loaf);
-    this.loaf.visible = false;
+    const P = this.P,
+      dx = P.position.x - site.x,
+      dz = P.position.z - site.z;
+    /* he begins where he laid down his gun */ this.far = this.left = clamp(dx * sin(site.yaw) + dz * cos(site.yaw) - NEAR, FAR - 0.2, FAR + 1.5);
+    this.slip = this.aside = dx * cos(site.yaw) - dz * sin(site.yaw);
+    for (const o of [this.loaf, this.wrap]) {
+      P.root.add(o);
+      m.g.engine.adopt(o);
+      o.visible = false;
+    }
     P.pose = this.pose;
     P.posed = this.posed;
-    m.each((dt) => this.wolf(dt));
+    m.each((dt) => {
+      this.wolf(dt);
+      this.view(dt);
+    });
     m.after(() => this.end(), true);
   }
+  private readonly far: number;
+  private readonly aside: number;
   private get P() {
     return this.m.g.player as unknown as Hero;
   }
@@ -78,7 +94,7 @@ export class Offer {
       d = left + NEAR;
     return { x: x + sin(yaw) * d + cos(yaw) * slip, z: z + cos(yaw) * d - sin(yaw) * slip, yaw: yaw + PI };
   }
-  /** metres to Gorgak's left */ private slip = 0;
+  /** metres to Gorgak's left */ private slip: number;
   /** What his hands do instead of holding the bread, asked in each frame; it tells how far his back is bent. */ work:
     ((h: Hands, r: Rig, dt: number) => number) | null = null;
   /** He shoves himself on his knee to another place, seen from Gorgak: metres before the last one, and to the side. */
@@ -135,10 +151,10 @@ export class Offer {
     const watched = (this.mood === 'look' && this.age > GRACE) || (haste && this.mood !== 'light' && this.mood !== 'fright' && this.age > 0.35);
     if (this.mood === 'fright') {
       const k = this.age / FLIGHT;
-      this.left = min(FAR, this.from + this.back * ease(k));
+      this.left = min(this.far, this.from + this.back * ease(k));
       if (k >= 1 && this.age > FLIGHT + 0.4) this.turn('look');
     } else if (this.mood === 'light') {
-      if (wants && this.age > 1) this.shine!.stir();
+      if (wants && this.age > 1) this.shine!.stir(dt);
       if (this.shine!.over()) this.turn('away');
     } else if (watched && wants) this.scare();
     else {
@@ -163,10 +179,22 @@ export class Offer {
       this.close = true;
       this.o.on?.('close', this.frights);
     }
+    this.slip = this.aside * ease(this.left / this.far);
     const was = this.gone;
     this.gone = this.left;
     if (was) this.feet += was - this.left;
     this.stand();
+  }
+  private nearer = 0;
+  /** The view comes nearer, over his right shoulder: the bread and Gorgak's ears are what he has to see. */
+  private view(dt: number) {
+    const F = (this.P.camera as Camera).frame,
+      w = this.site.yaw + PI;
+    this.nearer += ((this.holding ? 1 : 0) - this.nearer) * (1 - Math.exp(-2.5 * dt));
+    const k = this.nearer;
+    F.tight = 1 - 0.38 * k;
+    F.fov = -14 * k;
+    F.lean.set(sin(w) * 0.55 * k, -0.12 * k, cos(w) * 0.55 * k);
   }
   private close = false;
   private back = BACK;
@@ -198,7 +226,7 @@ export class Offer {
     D.look(e, 0.4);
     const stern = mood === 'look' || mood === 'fright' ? 1 : mood === 'sign' ? this.age / SIGN : 0;
     B.alert += ((mood === 'light' ? 1 : 0.85 * stern) - B.alert) * (1 - Math.exp(-9 * dt));
-    B.meek += ((mood === 'fright' ? 1 : mood === 'light' ? 0.5 : stern * 0.55 * (this.left / FAR)) - B.meek) * (1 - Math.exp(-9 * dt));
+    B.meek += ((mood === 'fright' ? 1 : mood === 'light' ? 0.5 : stern * 0.55 * (this.left / this.far)) - B.meek) * (1 - Math.exp(-9 * dt));
     /* far off he shows his teeth, near he only looks */ if (mood === 'look' && this.age < dt * 1.5 && this.left > 1.4) B.do('growl');
     if (mood === 'away' && this.age < dt * 1.5 && this.side > 0) B.do('sniff');
   }
@@ -206,18 +234,19 @@ export class Offer {
     const H = this.hands,
       scared = this.mood === 'fright' ? sin(PI * clamp(this.age / FLIGHT)) : 0,
       go = clamp(abs(this.v) / PACE);
-    this.held = clamp(this.held + (this.holding ? dt : -dt) / 0.7);
-    this.lean += (0.3 + 0.12 * go + 0.1 * (1 - this.left / FAR) - 0.3 * scared - this.lean) * (1 - Math.exp(-5 * dt));
+    this.held = clamp(this.held + (this.holding ? dt : -dt) / 1.3);
+    this.lean += (0.3 + 0.12 * go + 0.1 * (1 - this.left / this.far) - 0.3 * scared - this.lean) * (1 - Math.exp(-5 * dt));
     H.upright = true;
     if (this.work) H.bend(this.work(H, r, dt));
     else if (this.held > 0) {
-      const k = ease(this.held);
+      const k = ease(this.held / 0.4),
+        far = this.hand ? 1 : ease((this.held - 0.45) / 0.55);
       H.bend((this.hand ? 0.95 : this.lean) * k);
       const near = ease(1 - this.left / 0.9),
         low = ease(this.lower);
       /* the bread far out and low, no threat, where the view behind him sees it; the other hand on the knee that is up */ H.body(
         1,
-        this.hand ?? V(-0.33 + 0.17 * near, 0.84 - 0.1 * scared - 0.17 * low, 0.55 - 0.18 * scared + 0.09 * low),
+        this.hand ?? V(-0.02, 1, 0.19).lerp(V(-0.33 + 0.17 * near, 0.84 - 0.1 * scared - 0.17 * low, 0.55 - 0.18 * scared + 0.09 * low), far),
         {
           f: V(0.12, 0.02, 1),
           n: V(0.05, 1, 0.05),
@@ -275,8 +304,11 @@ export class Offer {
   }
   private wrist = false;
   private posed = (r: Rig) => {
+    const w = this.wrap;
+    /* both come out of his jacket */ w.visible = this.wrapIn !== null && this.held > 0.42;
+    if (w.visible) r.palm(this.wrapIn!, w.position);
     if (this.loaf.parent !== this.P.root) return;
-    this.loaf.visible = r.palms[1].w > 0.5;
+    this.loaf.visible = this.held > 0.42;
     r.palm(1, this.loaf.position);
     this.loaf.position.y += 0.022;
     this.loaf.rotation.set(0, 0.25, 0);
@@ -290,6 +322,8 @@ export class Offer {
     const P = this.P;
     this.holding = false;
     this.loaf.removeFromParent();
+    this.wrap.removeFromParent();
+    Object.assign((P.camera as Camera).frame, { tight: 1, fov: 0 }).lean.set(0, 0, 0);
     if (P.pose !== this.pose) return;
     P.pose = P.posed = null;
     if (P.rig) P.rig.palms[0].w = P.rig.palms[1].w = P.rig.footW[0] = 0;
