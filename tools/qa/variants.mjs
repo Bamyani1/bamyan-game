@@ -23,9 +23,10 @@ const PLACES = {
   road: [-321, 1.9, -164, -270, 1.2, -164],
   river: [-245, 1.9, -130, -215, 1.2, -112],
   bazaar: [-154, 1.9, -132, -125, 1.2, -154],
-  /* the road from Bamyan to the Foladi valley */ west: [-2600, 1.9, 1600, -2660, 1.2, 1635],
-  fields: [-3100, 1.9, 1900, -3160, 1.2, 1935],
-  foladi: [-3560, 1.9, 2180, -3620, 1.2, 2206],
+  /* on the road from Bamyan to the Foladi valley: he stands there too, because the ground is loaded round him */
+  west: [-2600, 1600],
+  fields: [-3100, 1900],
+  foladi: [-3560, 2180],
 };
 await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
 const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5312, host: 'localhost' } }),
@@ -55,14 +56,25 @@ try {
   await p.goto(`${url}/?qa&t=${hour}&cam=${PLACES.yard}`);
   await p.waitForFunction('window.__ready', null, { timeout: 300000 });
   for (const [place, cam] of Object.entries(PLACES).filter(([k]) => where.includes(k))) {
+    const far = cam.length < 3;
     await p.evaluate((c) => {
       const g = window.__game;
+      if (c.length < 3) {
+        const r = g.world.nearestRoad(c[0], c[1], 512),
+          q = r.road.p,
+          k = Math.min(r.k, q.length - 6),
+          a = [q[k], q[k + 2]],
+          l = Math.hypot(q[k + 3] - a[0], q[k + 5] - a[1]),
+          [x, z] = [(q[k + 3] - a[0]) / l, (q[k + 5] - a[1]) / l];
+        g.player.teleport(a[0], a[1], Math.atan2(x, z));
+        c = [a[0] - 5 * x, 2.2, a[1] - 5 * z, a[0] + 20 * x, 1.2, a[1] + 20 * z];
+      }
       g.paused = false;
       g.engine.dynamic = false;
       g.sky.frozen = true;
       window.__cam.splice(0, 6, ...c);
     }, cam);
-    await p.waitForTimeout(6000);
+    await p.waitForTimeout(far ? 60000 : 6000);
     fs.mkdirSync('out', { recursive: true });
     await p.screenshot({ path: `out/${place}.jpg`, type: 'jpeg', quality: 80 });
     for (const name of names) {
@@ -325,6 +337,15 @@ async function measure([name, rounds, only]) {
     back();
   }
   time(12);
+  /* hundreds of things: only those that cost something at a first look are timed properly */ for (const [k, [on, back]] of Object.entries(T)) {
+    if (!k.startsWith('only ')) continue;
+    const a = time(4);
+    on();
+    time(1);
+    const v = time(4);
+    back();
+    if (a - v < 0.5) delete T[k];
+  }
   const out = {},
     base = [];
   for (const [k, [on, back]] of Object.entries(T)) {
