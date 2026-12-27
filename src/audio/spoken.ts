@@ -12,12 +12,12 @@ interface Tone {
 }
 /* the files are equally loud; `vol` is set so that measured in the game talk stands at 0 dB, low at -1.5, a whisper at -3.5, a shout at +3, the telephone at 0 and the radio at -4 */
 const WAYS: Record<VoiceWay, Tone> = {
-  talk: { vol: 1, ref: 8, far: 13, room: 0.5 },
-  low: { vol: 0.84, ref: 7, far: 8, room: 0.35 },
-  whisper: { vol: 0.69, ref: 6, far: 6, room: 0.15 },
+  talk: { vol: 1, ref: 10, far: 13, room: 0.5 },
+  low: { vol: 0.66, ref: 7, far: 8, room: 0.35 },
+  whisper: { vol: 0.46, ref: 6, far: 6, room: 0.15 },
   shout: { vol: 1.48, ref: 15, far: 30, room: 1 },
-  phone: { vol: 0.66, ref: 9, far: 9, low: 340, high: 3300, dirt: 2, room: 0 },
-  radio: { vol: 0.26, ref: 5, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
+  phone: { vol: 0.5, ref: 9, far: 9, low: 340, high: 3300, dirt: 2, room: 0 },
+  radio: { vol: 0.15, ref: 5, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
   /** the same line out of several houses round him */ radios: { vol: 0.3, ref: 9, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
   door: { vol: 1.05, ref: 6, far: 8, high: 850, room: 0.4 },
 };
@@ -233,7 +233,7 @@ export class Voices {
       k = off > d ? d / off : 1;
     m.place(q.pan, m.lx + (p.x - m.lx) * k, m.ly + (p.y - m.ly) * k, m.lz + (p.z - m.lz) * k);
     const wall = d > 9 && (m.occluded?.(p.x, p.y, p.z) ?? false),
-      f = Math.min(18000, wall ? 2600 : 18000 * Math.exp(-Math.max(0, d - W.ref) / 60));
+      f = Math.min(18000, wall ? 4000 : 18000 * Math.exp(-Math.max(0, d - W.ref) / 60));
     if (first) q.air.frequency.value = f;
     else q.air.frequency.setTargetAtTime(f, m.ctx.currentTime, 0.2);
   }

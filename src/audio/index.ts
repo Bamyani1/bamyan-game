@@ -119,6 +119,7 @@ export function create(g: Game): System {
   m.volume('music', g.settings.music);
   m.volume('action', g.settings.action);
   m.volume('sfx', g.settings.sfx);
+  m.volume('voice', g.settings.voice);
 
   // Browsers start audio only after a gesture; a hidden tab goes quiet.
   const wake = () => {
