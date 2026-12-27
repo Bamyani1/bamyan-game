@@ -4,7 +4,7 @@ import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { next } from '../core/next';
 import { PACE } from '../combat/view/link';
 import type { Hero } from './player';
-import type { Rig } from './rig';
+import type { KeyBone, Rig } from './rig';
 import { ShutIn } from './shut';
 import { surface } from './ground';
 
@@ -39,8 +39,8 @@ const arc = (A: THREE.Vector3, B: THREE.Vector3, over: number, k: number, out: T
   return out;
 };
 
-/** Through heights `ys` at the times `xs`, without a stop on the way and without going past them. */
-function path(x: number, xs: number[], ys: number[]) {
+/** Through heights `ys` at the times `xs`, without a stop on the way and without going past them. `m0` and `m1`: how steep it begins and ends. */
+function path(x: number, xs: number[], ys: number[], m0 = 0, m1 = 0) {
   const n = xs.length - 1;
   if (x <= xs[0]) return ys[0];
   if (x >= xs[n]) return ys[n];
@@ -48,7 +48,8 @@ function path(x: number, xs: number[], ys: number[]) {
   while (x > xs[i + 1]) i++;
   const d = (k: number) => (ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]),
     m = (k: number) => {
-      if (k === 0 || k === n) return 0;
+      if (k === 0) return m0 * d(0) > 0 ? Math.sign(m0) * Math.min(Math.abs(m0), 2.6 * Math.abs(d(0))) : 0;
+      if (k === n) return m1 * d(n - 1) > 0 ? Math.sign(m1) * Math.min(Math.abs(m1), 2.6 * Math.abs(d(n - 1))) : 0;
       const a = d(k - 1),
         b = d(k);
       return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
@@ -59,12 +60,11 @@ function path(x: number, xs: number[], ys: number[]) {
   return ys[i] * q * q * (1 + 2 * t) + ys[i + 1] * t * t * (3 - 2 * t) + m(i) * w * t * q * q - m(i + 1) * w * t * t * q;
 }
 
-/** Up the wall and over its edge, no higher than it takes: first up, then in. */
-const rim = (A: THREE.Vector3, B: THREE.Vector3, over: number, k: number, out: THREE.Vector3) => {
-  const on = ease((k - 0.35) / 0.65),
-    up = ease(k / 0.6);
-  out.lerpVectors(A, B, on);
-  out.y = A.y + (over - A.y) * up + (B.y - over) * ease((k - 0.6) / 0.4);
+/** Up the wall and over its edge, no higher than it takes: first up, then in. `back`, 0..1: the foot comes from behind him, as in a run, and goes under his hip before it rises. */
+const rim = (A: THREE.Vector3, B: THREE.Vector3, over: number, k: number, out: THREE.Vector3, back = 0) => {
+  const q = 0.2 * back;
+  out.lerpVectors(A, B, ease((k - 0.2 * (1 - back)) / (0.8 + q)));
+  out.y = A.y + (over - A.y) * ease((k - q) / (0.75 - q * 0.6)) + (B.y - over) * ease((k - 0.75) / 0.25);
   return out;
 };
 
@@ -77,6 +77,36 @@ export interface Edge {
   thick: number;
   /** down on the other side */ over: boolean;
   speed: number;
+}
+/** Metres of the one who climbs: his hips over his soles as he stands, the longest his leg and his arm get. */
+export interface Build {
+  hip: number;
+  leg: number;
+  arm: number;
+}
+export const build = (r: Rig): Build => {
+  const long = (...l: KeyBone[]) => l.reduce((n, k) => n + r.def.bones[r.key[k]].pos.length(), 0) * r.bs * r.root.scale.y,
+    leg = long('L_Calf', 'L_Foot');
+  return { hip: r.lib.ankle * r.bs * r.root.scale.y + leg * 0.99, leg: leg * 0.985, arm: long('L_Forearm', 'L_Hand') };
+};
+/** up to this height he steps up with one foot, from there the wall carries his feet first, m */ const STEP = 0.85;
+/** the elbows point back and out while he pulls and presses */ const ELBOW = [new THREE.Vector3(0.6, -0.3, -0.74), new THREE.Vector3(-0.6, -0.3, -0.74)];
+/** Where a foot stands: from when it is on its way there, when it is there, metres past the edge, the height, and whether that is the face of the wall. */
+interface Hold {
+  go: number;
+  at: number;
+  x: number;
+  y: number;
+  wall?: boolean;
+}
+/** Hips and back on their way up: moments from 0 to 1, metres past the edge, metres over it, and how far he leans forward. */
+interface Way {
+  u: number[];
+  x: number[];
+  y: number[];
+  lean: number[];
+  /** the hands are on the edge from, until */ hands: [number, number];
+  /** of the front foot and of the other one */ feet: [Hold[], Hold[]];
 }
 /** Over a low wall with a foot and a hand on it, onto a ledge, or up a wall as high as he can reach. */
 export class Climb {
@@ -98,38 +128,91 @@ export class Climb {
     grip: number;
   } | null)[] = [null, null];
   private led = 0;
-  /** 0 out of a stand, 1 out of a run: then the foot needs longer up to the wall and rises late, under the hip and not through it */ private fast: number;
-  constructor(public e: Edge) {
-    this.h = e.top - e.from.y;
-    this.high = this.h > 1.15;
-    this.dur = this.high ? 0.76 + 0.38 * this.h : Math.max(0.44, 0.52 + 0.22 * this.h - e.speed * 0.022);
+  private way: Way;
+  /** where each foot was when it let go of its last hold */ private left: [THREE.Vector3, THREE.Vector3] = [V(), V()];
+  private tilt = [0, 0];
+  /** how far each hand has let go of the edge */ private loose = [0, 0];
+  private on = [false, false, true, true];
+  constructor(
+    public e: Edge,
+    private b: Build,
+  ) {
+    const h = (this.h = e.top - e.from.y),
+      run = Math.min(5, e.speed);
+    this.high = h > 1.15;
+    this.dur = h > STEP && !(e.over && !this.high) ? 0.7 + 0.42 * h : e.over ? 0.66 + 0.3 * h - 0.05 * run : 0.5 + 0.5 * h - 0.025 * run;
+    this.way = this.plan();
     this.side.set(e.dir.z, 0, -e.dir.x);
-    this.fast = clamp((e.speed - 1.5) / 2.5);
+  }
+  /** The hips go where hands and feet can carry them. */
+  private plan(): Way {
+    const { e, h } = this,
+      d = -Math.hypot(e.edge.x - e.from.x, e.edge.z - e.from.z),
+      end = Math.hypot(e.to.x - e.edge.x, e.to.z - e.edge.z),
+      hip = this.b.hip,
+      low = hip - h,
+      last = e.to.y - e.top,
+      k = clamp((h - 0.36) / 0.7),
+      far = Math.max(-0.3 - 0.2 * k, d - 0.12) /* up to the wall, or a little back from it to have room for the knee */,
+      on = Math.min(0.15, e.thick / 2),
+      touch = h < 0.72 ? 9 : 0.28,
+      /* out of a run the foot comes from further back */ first = 0.32 + 0.08 * clamp((e.speed - 1.5) / 2.5);
+    if (!this.high && e.over)
+      /* a foot on top of it, and down on the other side */ return {
+        u: [0, first, first + 0.2, 0.74, 1],
+        x: [d, far * 0.85, on - 0.12, on + 0.32, end],
+        y: [low, low - 0.02, Math.max(low + 0.12, 0.52), Math.max(0.5, hip + last), hip + last],
+        lean: [0, 0.3 + 0.5 * k, 0.45 + 0.4 * k, 0.3, 0.05],
+        hands: [touch, 0.48],
+        feet: [
+          [
+            { go: 0, at: first, x: on, y: 0 },
+            { go: 0.68, at: 1, x: end + 0.22, y: last },
+          ],
+          [{ go: first + 0.04, at: 0.82, x: end - 0.08, y: last }],
+        ],
+      };
+    if (h <= STEP)
+      /* one high step, the hands beside the foot */ return {
+        u: [0, first, first + 0.2, 0.78, 1],
+        x: [d, far, -0.18 - 0.08 * k, 0.16, end],
+        y: [low, low - 0.03 - 0.03 * k, low + h * 0.26, hip - 0.2 - 0.1 * k, hip],
+        lean: [0, 0.3 + 0.6 * k, 0.4 + 0.7 * k, 0.25 + 0.4 * k, 0],
+        hands: [touch, 0.52],
+        feet: [[{ go: 0, at: first, x: 0.15, y: 0 }], [{ go: 0.46, at: 0.94, x: end, y: 0 }]],
+      };
+    /* close along the wall while the arms pull, the belly to the edge, the chest over it, and up over the front foot */
+    const tall = clamp((h - 1.75) / 0.3),
+      y1 = low - 0.06 + 0.2 * tall,
+      y2 = Math.max(-0.42, y1 + 0.08),
+      y3 = Math.max(-0.02, y2 + 0.1);
+    return {
+      u: [0, 0.17, 0.4, 0.58, 0.72, 0.88, 1],
+      x: [d, Math.max(d, -0.42), -0.36, -0.34, -0.24, e.over ? end * 0.55 : 0.2, end],
+      y: [low, y1, y2, y3, Math.max(0.27, y3 + 0.05), e.over ? 0.4 : hip - 0.2, hip + last],
+      lean: [0, 0.1, 0.22, 0.9, 1.05, e.over ? 0.8 : 0.5, 0],
+      hands: [0.17 + 0.07 * tall, 0.8],
+      feet: [
+        [
+          { go: 0.05, at: 0.2, x: -0.15, y: Math.max(0.2 - h, y1 - 0.52), wall: true },
+          { go: 0.5, at: 0.68, x: on, y: 0 },
+          ...(e.over ? [{ go: 0.86, at: 1, x: end + 0.08, y: last }] : []),
+        ],
+        [
+          { go: 0.24, at: 0.4, x: -0.15, y: Math.max(0.3 - h, y2 - 0.56), wall: true },
+          { go: 0.74, at: 0.96, x: end, y: last },
+        ],
+      ],
+    };
   }
   /** Where he is, at the time u from 0 to 1. */
   at(u: number, out: THREE.Vector3) {
-    const { from, to, edge, dir, top, over } = this.e;
-    if (!this.high) {
-      const peak = over ? top - 0.14 : to.y,
-        up = over ? 0.52 : 0.72;
-      out.lerpVectors(from, to, u * 0.7 + ease(u) * 0.3);
-      out.y =
-        u < up
-          ? from.y +
-            (peak - from.y) *
-              part(u, Math.max(0.2 * Math.min(1, this.h / 0.8), 0.18 * Math.max(0, 1.2 - this.h)), up) /* the foot is up there first, then it lifts him */
-          : peak + (to.y - peak) * Math.pow((u - up) / (1 - up), 1.6);
-      return out;
-    }
-    _a.copy(edge).addScaledVector(dir, -0.3);
-    const near = part(u, 0, 0.2),
-      on = part(u, 0.56, 0.94);
-    out.set(from.x + (_a.x - from.x) * near, 0, from.z + (_a.z - from.z) * near);
-    out.x += (to.x - out.x) * on;
-    out.z += (to.z - out.z) * on;
-    /* he gathers, pulls until his belly is at the edge, presses until it is over it, and stands up over the front foot */ const L = top - from.y;
-    out.y = from.y + path(u, [0, 0.13, 0.42, 0.62, 0.8, 0.97], [0, -0.05, Math.max(0.02, L - 1.08), Math.max(0.3, L - 0.62), L - 0.3, to.y - from.y]);
-    return out;
+    const W = this.way,
+      { edge, dir, top, speed } = this.e;
+    return out
+      .copy(edge)
+      .addScaledVector(dir, path(u, W.u, W.x, speed * this.dur, speed > 1 ? this.dur : 0))
+      .setY(top + path(u, W.u, W.y) - this.b.hip);
   }
   private spot(ahead: number, side: number, y: number, out: THREE.Vector3) {
     const { edge, dir } = this.e;
@@ -139,12 +222,52 @@ export class Climb {
       .addScaledVector(this.side, side)
       .setY(y + this.ankle);
   }
+  /** Foot i below its hip; true while it stands or pushes on something. */
+  private tread(i: number, u: number, hip: THREE.Vector3, out: THREE.Vector3) {
+    const H = this.way.feet[i === this.lead ? 0 : 1],
+      { e } = this,
+      s = i ? -0.11 : 0.11;
+    let k = -1;
+    while (k + 1 < H.length && u >= H[k + 1].at) k++;
+    const n = H[k + 1];
+    if (k < 0) out.copy(this.foot![i]);
+    else this.spot(H[k].x, s, e.top + H[k].y, out);
+    if (n && u >= n.go) {
+      const f = (u - n.go) / (n.at - n.go),
+        w = Math.sin(Math.PI * f),
+        A = _d.copy(this.left[i]);
+      this.spot(n.x, s, e.top + n.y, _c);
+      if (n.wall || Math.abs(_c.y - A.y) < 0.3) arc(A, _c, Math.max(A.y, _c.y) + (n.wall ? 0 : 0.08), ease(f), out);
+      else if (k >= 0 && n.y < H[k].y) {
+        /* down off the top of it */ out.lerpVectors(A, _c, ease(f));
+        out.y = A.y + 0.04 * w + (_c.y - A.y) * ease((f - 0.2) / 0.8);
+      } else rim(A, _c, e.top + this.ankle + 0.07, f, out, k < 0 ? clamp((hip.dot(e.dir) - A.dot(e.dir)) / 0.35) : 0);
+      /* the leg swings out to the side and round the hip, not through it */ out.addScaledVector(this.side, (i ? -1 : 1) * (n.wall ? 0.03 : 0.17) * w);
+      if (out.y < e.top + this.ankle) out.addScaledVector(e.dir, -0.05 * w);
+      const r = _w.copy(out).sub(hip),
+        near = 0.4 * this.b.leg,
+        l = r.length();
+      if (l < near || l > this.b.leg) out.copy(hip).addScaledVector(r, (l < near ? near : this.b.leg) / Math.max(l, 1e-3));
+      this.tilt[i] = n.wall ? 0.75 * f : this.tilt[i] * (1 - f) - 0.25 * w;
+      return false;
+    }
+    /* higher than the leg is long: on the ground the heel comes up, on the wall the foot climbs along */ const flat = Math.hypot(hip.x - out.x, hip.z - out.z),
+      least = hip.y - Math.sqrt(Math.max(0.01, this.b.leg ** 2 - flat * flat)),
+      lift = Math.max(0, least - out.y),
+      wall = k >= 0 && !!H[k].wall;
+    out.y += lift;
+    this.left[i].copy(out);
+    this.tilt[i] = wall ? 0.75 : -Math.min(0.8, 6 * lift);
+    return wall || lift < 0.12;
+  }
   /** Feet and hands for this picture. Returns false when nothing is left to hold. */
   pose(r: Rig, root: THREE.Object3D, u: number, dt: number) {
-    const { e, h } = this;
+    const { e } = this,
+      W = this.way;
     root.updateMatrixWorld();
     if (!this.foot) {
       this.foot = [r.bone('L_Foot', V()), r.bone('R_Foot', V())];
+      this.left = [this.foot[0].clone(), this.foot[1].clone()];
       const d = (i: number) => this.foot![i].dot(e.dir);
       this.lead = d(0) > d(1) + 0.12 ? 1 : 0;
       /* the rear foot swings up, the front one pushes off */ this.ankle = r.lib.ankle * r.bs;
@@ -156,100 +279,60 @@ export class Climb {
       return false;
     }
     for (let i = 0; i < 2; i++) {
-      const s = i ? -0.11 : 0.11,
-        first = i === this.lead,
-        A = this.foot[i],
-        on = Math.min(0.16, e.thick / 2),
-        P = _b,
-        q = this.fast;
-      if (q > 0 && u * 12 + 0.25 < 1) r.bone(i ? 'R_Foot' : 'L_Foot', A); /* a foot still on its way is caught, not pulled back */
-      if (this.high) {
-        const F = first ? [0.1, 0.27, 0.42, 0.63] : [0.27, 0.5, 0.66, 0.9],
-          hip = root.position.y + r.local(i ? 'R_Thigh' : 'L_Thigh', _c).y;
-        /* the front foot finds the wall, the other one pushes off the ground and then off the wall; none is left behind by the hips */ this.spot(
-          -0.15,
-          s,
-          first ? Math.max(e.from.y + 0.2, e.top - 1.2) : Math.max(e.from.y + 0.3, e.top - 0.72),
-          _a,
-        );
-        const low = hip - 0.8 * r.bs;
-        if (u < F[2]) {
-          arc(A, _a, Math.max(A.y, _a.y), part(u, F[0], F[1]), P);
-          P.y = Math.max(P.y, low);
-        } else {
-          _a.y = Math.max(_a.y, low);
-          if (first) this.spot(on, s, e.top, _c);
-          else this.land(s, 0, _c);
-          rim(_a, _c, e.top + this.ankle + 0.05, part(u, F[2], F[3]), P);
-        }
-        if (first && e.over && u > 0.84) {
-          this.land(s, 0.1, _a);
-          arc(_c, _a, _c.y, part(u, 0.84, 1), P);
-        }
-      } else if (first) {
-        this.spot(on, s, e.top, _c);
-        arc(A, _c, e.top + this.ankle + 0.08, part(u, 0.01, 0.34 + 0.1 * q), P, 1 + 0.8 * q);
-        if (e.over && u > 0.66) {
-          this.land(s, 0.3, _a);
-          arc(_c, _a, e.top + this.ankle + 0.05, part(u, 0.66, 1), P);
-        }
-      } else {
-        this.land(s, e.over ? -0.02 : 0, _c);
-        arc(A, _c, e.top + this.ankle + 0.16, part(u, 0.33, 0.92), P);
-      }
-      const f = root.worldToLocal(r.footT[i].copy(P));
-      r.local(i ? 'R_Thigh' : 'L_Thigh', _c);
-      const z = f.z - _c.z,
-        near = 0.42 * r.bs;
-      /* never through the hip: under it, and up in front of it */ {
-        const lim = _c.y - near + (z * z) / near,
-          d = lim - f.y,
-          m = 0.08 * q;
-        f.y = d >= m ? f.y : d <= -m ? lim : lim - ((d + m) * (d + m)) / (4 * m);
-      }
-      r.footW[i] = Math.min(1, u * 12 + 0.25) * keep;
-      // hands on the edge: one for a low wall, both for a high one
-      const both = h > 0.6,
-        w =
-          h < 0.5
-            ? 0
-            : this.high
-              ? part(u, 0, 0.16) * (1 - part(u, 0.68, 0.82))
-              : (both || i !== this.lead ? 1 : 0) * part(u, 0.02, 0.2 + 0.1 * q) * (1 - part(u, 0.5, 0.68));
-      this.spot(0.06, i ? -0.24 : 0.24, e.top + 0.015 - this.ankle, _a);
-      const o = r.palms[i];
-      if (!this.mine) this.was[i] = o.w > 0.01 ? { p: o.p.clone(), f: o.f.clone(), n: o.n.clone(), w: o.w, grip: o.grip } : null;
-      root.worldToLocal(o.p.copy(_a));
-      o.f.set(i ? 0.25 : -0.25, 0.1, 1).normalize();
-      o.n.set(0, -1, 0.1).normalize();
-      o.dir = 1;
-      o.grip = 0.12;
-      o.w = w;
-      const b = this.was[i],
-        k = ease(this.led / 0.17);
-      if (b && k < 1) {
-        /* the hand was up already, in a greeting or at a gun: it goes on from there and doesn't drop first */ o.w = b.w + (w - b.w) * k;
-        o.p.lerpVectors(b.p, _c.copy(o.p), k);
-        o.f.lerpVectors(b.f, _c.copy(o.f), k).normalize();
-        o.n.lerpVectors(b.n, _c.copy(o.n), k).normalize();
-        o.grip = b.grip + (0.12 - b.grip) * k;
-      }
+      const come = Math.min(1, u * 12 + 0.25);
+      if (e.speed > 1.5 && come < 1) this.left[i].copy(r.bone(i ? 'R_Foot' : 'L_Foot', this.foot[i])); /* a foot still on its way is caught, not pulled back */
+      this.on[2 + i] = this.tread(i, u, root.localToWorld(r.local(i ? 'R_Thigh' : 'L_Thigh', _v)), _b);
+      root.worldToLocal(r.footT[i].copy(_b));
+      r.footTilt[i] = this.tilt[i] * keep;
+      r.footW[i] = come * keep;
+      this.hand(r, root, i, u, dt);
     }
     this.led += dt;
     this.mine = true;
-    r.bow(this.high ? 0.8 * part(u, 0.34, 0.6) * (1 - part(u, 0.74, 0.96)) : (0.2 + 0.35 * h) * part(u, 0, 0.3) * (1 - part(u, 0.55, 1)));
+    r.bow(path(u, W.u, W.lean));
     return true;
   }
-  /** where a foot comes down in the end */ private land(side: number, ahead: number, out: THREE.Vector3) {
-    return out
-      .copy(this.e.to)
-      .addScaledVector(this.side, side)
-      .addScaledVector(this.e.dir, ahead)
-      .setY(this.e.to.y + this.ankle);
+  /** Both hands on the edge, if it is high enough for them, for as long as his arms reach it; then they push off, and on the front knee, until he stands. */
+  private hand(r: Rig, root: THREE.Object3D, i: number, u: number, dt: number) {
+    const [from, until] = this.way.hands,
+      o = r.palms[i];
+    const low = from > 1;
+    if (!this.mine) this.was[i] = o.w > 0.01 ? { p: o.p.clone(), f: o.f.clone(), n: o.n.clone(), w: o.w, grip: o.grip } : null;
+    root.worldToLocal(this.spot(0.06, i ? -0.24 : 0.24, this.e.top + 0.015 - this.ankle, _a));
+    const far = r.local(i ? 'R_UpperArm' : 'L_UpperArm', _c).distanceTo(_a);
+    if (low) this.loose[i] = 1;
+    else if (u > until || (u > from + 0.1 && this.on[i] && far > this.b.arm + 0.05)) this.loose[i] = Math.min(1, this.loose[i] + dt / 0.22);
+    const l = ease(this.loose[i]),
+      /* too far away for it yet, the hand only goes that way */ w =
+        (low ? 0.7 * part(u, 0.1, 0.4) : part(u, 0, from) * (l ? 1 : 1 - part(far, this.b.arm + 0.05, this.b.arm + 0.4))) * (1 - part(u, 0.8, 1));
+    this.on[i] = w > 0.95 && l === 0;
+    r.local('Pelvis', _w);
+    o.p.lerpVectors(_a, _c.set(_w.x + (i ? -0.2 : 0.2), _w.y + 0.12, _w.z + 0.34), l);
+    o.f.set(i ? 0.25 : -0.25, 0.1 - 0.5 * l, 1).normalize();
+    o.n.set(0, -1, 0.1).normalize();
+    o.dir = 1 - 0.6 * l;
+    o.grip = 0.12 + 0.2 * l;
+    o.elbow = ELBOW[i];
+    o.w = w;
+    const b = this.was[i],
+      k = ease(this.led / 0.17);
+    if (!b || k >= 1) return;
+    /* the hand was up already, in a greeting or at a gun: it goes on from there and doesn't drop first */ o.w = b.w + (w - b.w) * k;
+    o.p.lerpVectors(b.p, _c.copy(o.p), k);
+    o.f.lerpVectors(b.f, _c.copy(o.f), k).normalize();
+    o.n.lerpVectors(b.n, _c.copy(o.n), k).normalize();
+    o.grip = b.grip + (0.12 - b.grip) * k;
+  }
+  /** Which hands and feet hold him in this picture: left and right hand, left and right foot. */
+  holds() {
+    return this.on;
   }
   free(r: Rig) {
-    r.footW[0] = r.footW[1] = r.handW[0] = r.handW[1] = 0;
-    if (this.mine) r.palms[0].w = r.palms[1].w = 0;
+    r.footW[0] = r.footW[1] = r.handW[0] = r.handW[1] = r.footTilt[0] = r.footTilt[1] = 0;
+    if (this.mine) {
+      r.palms[0].w = r.palms[1].w = 0;
+      r.palms[0].elbow = r.palms[1].elbow = undefined;
+    }
     this.mine = false;
   }
 }
@@ -379,7 +462,7 @@ export class Over {
     if (!e || e.top > this.sure + REACH) return false;
     if (this.hang && this.h.rig) this.hang.free(this.h.rig);
     this.h.endAttack();
-    this.vault = this.hang = new Climb(e);
+    this.vault = this.hang = new Climb(e, this.h.rig ? build(this.h.rig) : { hip: 0.93, leg: 0.82, arm: 0.52 });
     this.touch(this.vault.high ? 'climb' : 'vault', this.vault.high ? 0.7 : 0.25 + 0.1 * this.h.s);
     this.after = this.vault.high ? 0 : e.over ? Math.max(this.h.s > 1 ? 2 : 0, this.h.s * 0.9) : Math.min(this.h.s, 1.5);
     this.h.yaw = yaw;

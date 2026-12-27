@@ -2033,7 +2033,8 @@ export class Hero implements PlayerApi {
       e = (k: number) => 1 - Math.exp(-k * dt);
     r.lease?.begin(dt);
     this.room.feel(this.state !== 'dead' ? !this.riding && !this.mount && !this.aboard && !this.roped : true);
-    /* a fall switches the recorded steps off, and after it he walks with them again */ r.stepping = !this.limp;
+    /* a fall and a climb switch the recorded steps off, and after it he walks with them again: they carry his hips up to 18 cm away from where he is */ r.stepping =
+      !this.limp && !this.over.hang;
     const down = this.crouching && !(this.peek > 0.4 && this.over.headroom());
     this.low += ((down ? 1 : 0) - this.low) * e(this.peek > 0.4 ? 14 : 9);
     r.crouch = r.steps?.duck(down && !this.riding && !this.mount) && !this.mount ? 0 : this.low;
