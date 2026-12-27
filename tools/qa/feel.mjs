@@ -680,6 +680,13 @@ async function robot(id) {
     auto = soft(part('autopilot'))
       .replaceAll('requestAnimationFrame', '__raf')
       .replace(/await import\('[^']*route\.ts'\)/, '{ DIGY: 0, line: [] }');
+  if (!own.bots) {
+    /* mission two has a player of its own */ const t = fs.readFileSync(path.join(at, 'tools/qa/sangar.mjs'), 'utf8'),
+      i = t.indexOf('function bot() {');
+    return `(() => { (${t.slice(i, t.indexOf('\n}\n', i) + 2).replaceAll('requestAnimationFrame', '__raf')})();
+      Object.assign(__bot, { style: 'quiet', roof: 'low', cut: ['light1'], bottle: true });
+      __bot.auto ??= { fails: [], tele: [], err: [] }; __bot.step ??= () => { const r = __game.missions.run; return r && !r.over ? r.mission.id + '/' + r.mission.steps[r.step].id : ''; }; })()`;
+  }
   return `(() => { ${turn} (${part('inject')})(); (${soft(own.bots.toString())})(); void (${auto})(); })()`;
 }
 /** In the page, the game stopped: the same picture again and again, whole and with one part left out. */
