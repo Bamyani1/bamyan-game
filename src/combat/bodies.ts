@@ -147,8 +147,11 @@ export class Bodies {
       this.fell(p, b, false);
       return 'fell';
     }
-    if (p.rig) this.flinch(p.rig).hit(b);
+    if (p.rig) this.flinch(p.rig).hit(b, 1.4);
     return 'hurt';
+  }
+  /** Something pulls at one who lies there. */ tug(p: Person, b: Blown) {
+    if (p.limp instanceof Down) p.limp.fall.again(b, p.limp.dead);
   }
   flinch(r: Rig): Flinch {
     let f = this.flinches.get(r);

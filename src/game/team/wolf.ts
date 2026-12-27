@@ -7,8 +7,10 @@ import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
 import { Hands } from '../life/hands';
 import type { Run } from '../run';
+import { Bite } from './bite';
 import { senses } from '../../actors/mind';
 import { halves } from '../../actors/shared';
+import { combat } from '../../combat';
 import { link } from '../../combat/view/link';
 import { next } from '../../core/next';
 import { beasts } from '../../actors/view_clear';
@@ -118,6 +120,7 @@ export class Gorgak {
   private serial = 0;
   private growlT = 0;
   private stepped = false;
+  /** what the men notice of him while he goes for one of them */ private bite: Bite | null = null;
   constructor(
     private g: Game,
     public body: Wolf,
@@ -159,6 +162,7 @@ export class Gorgak {
   // ---- orders
   /** Back to the hero's side, and near him from now on. */
   heel() {
+    if (this.deed === 'away') return;
     this.stop();
     this.body.rest = 'stand';
   }
@@ -184,9 +188,11 @@ export class Gorgak {
   lure(x: number, z: number, to?: [number, number]) {
     return this.start('lure', this.luring(x, z, to));
   }
-  /** Runs at a man, springs and pulls him down. */
-  seize(f: Prey) {
-    return this.start('seize', this.seizing(f));
+  /** Runs at a man, springs and pulls him down. The others see and hear it, call out and shoot at him; `sure`: in a scene nobody does. */
+  seize(f: Prey, sure = false) {
+    const p = this.start('seize', this.seizing(f));
+    if (!sure && this.deed === 'seize') this.bite = Bite.at(this.g, this, f);
+    return p;
   }
   /** Comes and eats out of a hand that holds bread at this point, 0.6 to 1 m over the ground; it may move, he follows it. True the moment his teeth close on it and the bread may vanish. */
   feed(from: V3) {
@@ -218,13 +224,13 @@ export class Gorgak {
     this.glanceT = secs;
   }
   /** A bullet or a blow. He yelps and runs off; no other order reaches him before he is back. */
-  hurt(from: V3) {
+  hurt(from: V3, away = this.o.away ?? 45) {
     if (this.deed === 'away') return;
     this.act('yelp');
     this.sore = 1;
     this.o.onAway?.();
     const f = from.clone();
-    void this.start('away', this.fleeing(f));
+    void this.start('away', this.fleeing(f, undefined, away));
   }
   /** Ray against his trunk, for bullets: distance or -1. */
   test(o: V3, u: V3, far: number) {
@@ -275,6 +281,8 @@ export class Gorgak {
   }
   private stop(ok = false) {
     const e = this.end;
+    this.bite?.end();
+    this.bite = null;
     this.job = null;
     this.end = null;
     this.deed = 'heel';
@@ -489,12 +497,16 @@ export class Gorgak {
       x = h.x - sin(y) * 6 + cos(y) * 2.4 * this.side;
       z = h.z - cos(y) * 6 - sin(y) * 2.4 * this.side;
     }
-    /* gun in hand he goes ahead on the left, where the hero sees him through his own eyes, and out of the line of fire when he aims */ const gun =
+    /* gun in hand he goes ahead on the left, where the hero sees him through his own eyes; in a fight he keeps beside and behind him, on the side where he is, and never crosses the line of fire */ const gun =
       next.on && link.gun.out && !P.vehicle;
     if (gun) {
-      const w = P.camera.yaw + (link.gun.ads > 0.3 ? 0.87 : 0.52);
-      x = h.x + sin(w) * 2.6 + sin(y) * lead;
-      z = h.z + cos(w) * 2.6 + cos(y) * lead;
+      const c = P.camera.yaw,
+        war = link.gun.ads > 0.3 || combat(g).told.mood === 'fight',
+        s = war && (p.x - h.x) * cos(c) - (p.z - h.z) * sin(c) < 0 ? -1 : 1,
+        w = c + s * (war ? 1.9 : 0.52),
+        r = war ? 1.7 : 2.6;
+      x = h.x + sin(w) * r + sin(y) * lead;
+      z = h.z + cos(w) * r + cos(y) * lead;
     }
     const out = P.vehicle ? null : this.aside(dt, x, z);
     if (out) ({ x, z } = out);
@@ -953,6 +965,7 @@ export class Gorgak {
     for (;;) {
       if (f.down || (t += this.dt) > 25) return false;
       const d = flat(f.position, p);
+      this.bite?.comes(d);
       if (d < LEAP && B.speed > 4 && abs(turn(atan2(f.position.x - p.x, f.position.z - p.z) - B.yaw)) < 0.5) break;
       if (d < 1.2) break;
       this.move(f.position.x, f.position.z, d > 20 ? PACE.run : PACE.sprint, 0.3);
@@ -962,6 +975,7 @@ export class Gorgak {
     }
     // the leap: from here to him in a low arc, his chest is the goal
     const from = p.clone();
+    this.bite?.leaps();
     this.voice('wolf_growl', 0.8, 0);
     for (let u = 0; u < 1; u += this.dt / AIR) {
       const q = f.position,
@@ -977,6 +991,21 @@ export class Gorgak {
     if (!f.down) this.strike(f, from);
     B.put(p.x, p.z, B.yaw, this.g.world.floorAt(p.x, p.z, f.position.y + 0.5));
     B.speed = 1;
+    yield* this.pulls(f);
+    if (this.bite?.driven) {
+      /* bullets, or somebody comes to help: he lets go and is off, away from them and not to the hero */ B.do(null);
+      const q = this.bite.from,
+        w = atan2(p.x - q.x, p.z - q.z),
+        e = this.hole(w, 12, 24) ?? { x: p.x + sin(w) * 14, z: p.z + cos(w) * 14 };
+      yield* this.reach(() => e, PACE.sprint, 1.5, 5);
+    }
+    return true;
+  }
+  /** He holds the man who lies there, until he is driven off. */
+  private *pulls(f: Prey): Generator<void, void> {
+    const B = this.body,
+      p = B.position,
+      off = () => !!this.bite?.driven;
     yield* this.pause(0.35, () => {
       this.want = 0;
     });
@@ -999,27 +1028,34 @@ export class Gorgak {
       rig.bone('Spine2', mid);
       const w = atan2(out.x - mid.x, out.z - mid.z),
         at = { x: out.x + sin(w) * 0.62, z: out.z + cos(w) * 0.62 };
-      for (let k = 0; k < 2.2 && !this.move(at.x, at.z, 2.2, 0.18); k += this.dt) yield;
+      for (let k = 0; k < 2.2 && !off() && !this.move(at.x, at.z, 2.2, 0.18); k += this.dt) yield;
     }
-    for (let k = 0; k < 1.2; k += this.dt) {
+    for (let k = 0; k < 1.2 && !off(); k += this.dt) {
       const q = grip();
       this.wish = atan2(q.x - p.x, q.z - p.z);
       if (abs(turn(this.wish - B.yaw)) < 0.25) break;
       this.want = 0.3;
       yield;
     }
+    if (off()) return;
     this.voice('wolf_growl', 0.7, 0);
     B.do('tug');
-    yield* this.pause(2.5, () => {
+    let jerk = 0.3;
+    for (let t = 0; t < 2.5 && !off(); t += this.dt) {
       const q = grip();
       this.want = 0;
       this.wish = atan2(q.x - p.x, q.z - p.z);
-    });
+      if ((jerk -= this.dt) < 0) {
+        jerk = 0.45 + Math.random() * 0.25;
+        this.bite?.jerk(q, p);
+      }
+      yield;
+    }
     B.do(null);
-    return true;
   }
   private strike(f: Prey, from: V3) {
     this.g.audio.play('thud', { pos: f.position, vol: 0.8 });
+    this.bite?.strikes();
     if (this.o.onSeize) this.o.onSeize(f, from);
     else f.hit?.(999, from);
   }
@@ -1106,14 +1142,14 @@ export class Gorgak {
     return yield* this.fleeing(c.clone(), o.to);
   }
   /** Off to a place nobody sees, away for a while, and back from where nobody looks. */
-  private *fleeing(from: V3, to?: P2): Generator<void, boolean> {
+  private *fleeing(from: V3, to?: P2, away = this.o.away ?? 45): Generator<void, boolean> {
     const B = this.body,
       p = B.position,
       P = this.g.player;
     if (!to) yield* this.pause(0.3);
     const w = atan2(p.x - from.x, p.z - from.z);
     let e: P2 | null = to ?? this.hole(w, 30, 55) ?? { x: p.x + sin(w) * 45, z: p.z + cos(w) * 45 };
-    const back = this.g.time + (this.o.away ?? 45);
+    const back = this.g.time + away;
     let t = 0;
     while (e) {
       const there = this.move(e.x, e.z, to ? 6 : 7.4, 2);

@@ -27,7 +27,7 @@ const VOICE: Record<Cry, Voice> = {
   down: ['call', 0.7],
 };
 /** What only a call with a text says. */
-const MORE: Record<string, Voice> = { run: ['call_long', 1.1], hold: ['call', 0.8], search: ['call', 0.6], give_up: ['call', 0.7] };
+const MORE: Record<string, Voice> = { wolf: ['call_long', 1.1], run: ['call_long', 1.1], hold: ['call', 0.8], search: ['call', 0.6], give_up: ['call', 0.7] };
 const FAR = ['gun_auto', 'gun_machine', 'gun_m4'];
 type Body = Fighter & { person?: { model: string } };
 
@@ -61,7 +61,7 @@ export class Battle {
       this.fresh.cry(by as Body, cry, v[0], v[1], true);
     });
     g.on('combat:hurt', ({ who, struck }) => {
-      if (who.id === 'player' || g.time < this.painT || (struck !== 'down' && Math.random() < 0.4)) return;
+      if (who.id === 'player' || who.beast || g.time < this.painT || (struck !== 'down' && Math.random() < 0.4)) return;
       this.painT = g.time + 0.35;
       this.voice(who, 'call_hurt', struck === 'down' ? 1 : 0.7);
     });

@@ -372,7 +372,7 @@ export class Squad {
     );
   }
   update(dt: number) {
-    const k = this.pack?.known.get(combat(this.m.g).me),
+    /* the wolf counts only for the place */ const k = this.pack?.known.get(combat(this.m.g).me) ?? this.pack?.main,
       on = this.angry;
     if (k && k.t > this.knownT) {
       this.known.copy(k.at);
@@ -380,7 +380,7 @@ export class Squad {
     }
     if (on && !this.was) {
       const by = this.alive.find((q) => q.sees) ?? null;
-      this.onRaise(this.known, by, !!k?.seen || !!by);
+      this.onRaise(this.known, by, (!!k?.seen && !k.foe.beast) || !!by);
     }
     this.was = on;
     for (const q of this.men) q.update(dt);
