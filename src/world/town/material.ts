@@ -40,7 +40,7 @@ const THIN = /* glsl */ `if(abs(aD.z*255.-254.)<.5){ vec3 tc=cameraPosition-(mod
 export function townMaterial(t: TownTex, lv: number) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   m.name = 'town' + lv;
-  m.userData.snow = m.userData.opens = true;
+  m.userData.snow = true;
   m.shadowSide = THREE.DoubleSide;
   /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town';
   m.onBeforeCompile = (s) => {
@@ -67,7 +67,7 @@ export function townMaterial(t: TownTex, lv: number) {
       .replace(
         '#include <common>',
         /* glsl */ `#include <common>
-      varying vec2 vU; varying vec4 vC,vD; vec3 vWp; /* place in the world */ uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight,gHour,gShop; uniform vec4 gSeason; vec4 tk,tn; float tL;
+      varying vec2 vU; varying vec4 vC,vD; vec3 vWp; /* place in the world */ uniform mediump sampler2DArray tCol,tNor; uniform float gDay; uniform sampler2D tSign; uniform float gNight,gHour,gShop; uniform vec4 gSeason,gHim,gPost[2]; vec4 tk,tn; float tL;
       float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       ${noise('tns')}`,
       )
@@ -100,6 +100,10 @@ export function townMaterial(t: TownTex, lv: number) {
       if(mudw||tL==${L.MUDFAC}.||tL==${L.ROOF}.){ float lu=dot(tcol,vec3(.2126,.7152,.0722)); tcol=mix(vec3(lu),tcol,tL==${L.BRICKMUD}.?.88:.75)*1.06; } // Bamyan mud is a pale grey beige
       if(mudw) tcol=mix(vec3(dot(tcol,vec3(.4,.4,.2))),tcol,.68)*vec3(1.1,1.09,.89); /* mud in the real light is a little paler and greyer than its texture */
       if(vWp.z>12000.&&(mudw||tL==${L.MUDFAC}.||tL==${L.ROOF}.)) tcol=mix(vec3(dot(tcol,vec3(.35,.45,.2)))*vec3(1.04,1.,.9),tcol,.55)*1.32; /* at Band-e Amir they plaster with the pale lime earth of the shore */
+      if(gHim.w>0.){ /* what hides him from the lens: a pillar goes as a whole, cloth opens where his picture is (actors/view_clear.ts) */ float nK=0.,fl=gHim.y-1.675*gHim.w;
+        if(dot(normalize(vNormal),viewMatrix[1].xyz)<.7) for(int i=0;i<2;i++) nK=max(nK,gPost[i].w*(1.-smoothstep(gPost[i].z-.12,gPost[i].z,distance(vWp.xz,gPost[i].xy)))*smoothstep(fl+.02,fl+.1,vWp.y)*(1.-smoothstep(fl+2.4,fl+2.9,vWp.y)));
+        if(tL==${L.CLOTH}.||tL==${L.FABRIC}.){ vec3 nH=(viewMatrix*vec4(gHim.xyz,1.)).xyz; float nT=vViewPosition.z/-nH.z; if(nT>0.&&vViewPosition.z<-nH.z-.1) nK=max(nK,1.-smoothstep(.85,1.1,length((-vViewPosition.xy/nT-nH.xy)/vec2(.31,gHim.w)))); }
+        if(nK>0.&&1.-nK<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }
       diffuseColor.rgb*=tcol;`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(tn.z,.06,1.);')

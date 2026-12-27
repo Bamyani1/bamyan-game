@@ -432,8 +432,9 @@ export class Camera implements CameraRig {
     return !!q && !q.isInside && Math.hypot(p!.x - this.start.x, p!.y - this.start.y, p!.z - this.start.z) > 0.21;
   };
   /** the last sweep met something the view may pass for a moment: a car, a roof of cloth or goods */ car = false;
-  /** Free distance along a ray for a small ball. */
-  sweep(from: THREE.Vector3, dir: THREE.Vector3, max: number, shape = this.ball, mask: number = this.wasV ? HIDES : HIDES | G.SHELF | G.VEHICLE) {
+  /** what the last sweep met */ struck: RAPIER.Collider | null = null;
+  /** Free distance along a ray for a small ball. `slim`: posts count too. */
+  sweep(from: THREE.Vector3, dir: THREE.Vector3, max: number, shape = this.ball, mask: number = this.wasV ? HIDES : HIDES | G.SHELF | G.VEHICLE, slim = false) {
     /* on foot the view also stays out of cars and trucks */
     const o = this.start;
     o.x = from.x;
@@ -451,8 +452,9 @@ export class Camera implements CameraRig {
       groups(0xffff, mask),
       undefined,
       undefined,
-      this.wide,
+      slim ? undefined : this.wide,
     );
+    this.struck = h?.collider ?? null;
     this.car = !!h && ((h.collider.collisionGroups() >>> 16) & (G.VEHICLE | G.COVER | G.SHELF)) !== 0;
     return h ? Math.max(0, h.time_of_impact - 0.02) : max;
   }
@@ -710,7 +712,7 @@ export class Camera implements CameraRig {
       foot = this.mode === 'follow' && !s.vehicle,
       own = this.view === 2 || far < 0.5;
     /* out of his own eyes only the wolf at his knee gives way, to the gun */ this.g.engine.uniforms.gNear.value = !foot ? 0 : own ? -1.3 : 0.5 * Math.min(far, 3.7);
-    this.clears.step(dt, this.g, s, foot && !own ? far : 0);
+    this.clears.step(dt, this.g, s, foot && !own ? far : 0, next.on ? this.back.posts : []);
   }
   private frameOf(dt: number, s: Subject) {
     const g = this.g,

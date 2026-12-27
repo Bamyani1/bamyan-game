@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Post } from './view_clear';
 import { SOLID } from '../core/physics';
 import { VIEW, link } from '../combat/view/link';
 import { next } from '../core/next';
@@ -125,6 +126,7 @@ export class Behind {
       L = n.length();
     n.multiplyScalar(1 / L);
     this.keep(dt, S, n, L, vy, mx, mz, cut);
+    this.uncover(cut ? 0 : dt, S, n, mx, mz);
     this.pos.copy(S).addScaledVector(n, this.dist);
     const w = c.world;
     if (s.pos.y > w.heightAt(s.pos.x, s.pos.z) - 0.4) this.pos.y = Math.max(this.pos.y, w.heightAt(this.pos.x, this.pos.z) + 0.28);
@@ -219,6 +221,29 @@ export class Behind {
     const to = Math.min(L, d + 1.1),
       go = (m: number) => this.c.sweep(from, _p.copy(n).applyAxisAngle(UP, Math.atan(m / d)), to, this.c.feeler) >= to - 0.02;
     return go(0.4) ? go(-1.05) : go(-0.4) && go(1.05);
+  }
+  /** pillars that go because he is behind them, see view_clear.ts */ readonly posts: Post[] = [0, 1].map(() => ({ x: 0, z: 0, r: 0, t: 0, k: 0 }));
+  /** What hides him now or in a moment and is no wall makes way for his picture. */
+  private uncover(dt: number, S: THREE.Vector3, n: THREE.Vector3, mx: number, mz: number) {
+    const c = this.c,
+      L = this.dist - 0.1;
+    if (dt > 0 && L > 0.5)
+      for (const ahead of [0, 0.18, 0.32]) {
+        const from = _m.set(S.x + (mx * ahead) / dt, S.y, S.z + (mz * ahead) / dt),
+          m = _a.copy(n).applyAxisAngle(UP, clamp(this.spin * ahead, -1, 1)),
+          d = c.sweep(from, m, L, c.feeler, SOLID, true),
+          h = c.struck;
+        if (!h) continue;
+        const { halfExtents: e, radius = 9 } = h.shape as { halfExtents?: { x: number; z: number }; radius?: number },
+          half = e ? Math.max(e.x, e.z) : radius,
+          own = half < 0.9;
+        if (!own && !this.thin(from, m, d, L)) continue;
+        const t = own ? h.translation() : _p.copy(from).addScaledVector(m, d + 0.45),
+          P = this.posts,
+          p = P.find((q) => q.k > 0 && Math.hypot(q.x - t.x, q.z - t.z) < 0.6) ?? (P[0].k <= P[1].k ? P[0] : P[1]);
+        if (p.k <= 0 || own) Object.assign(p, { x: t.x, z: t.z, r: own ? (e ? Math.hypot(e.x, e.z) : radius) + 0.2 : 0.7 });
+        p.t = 0.15;
+      }
   }
   /** Nothing between him and the view: it moves in before a wall comes, and out again slowly. */
   private keep(dt: number, S: THREE.Vector3, n: THREE.Vector3, L: number, vy: number, mx: number, mz: number, cut: boolean) {
