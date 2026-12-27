@@ -13,7 +13,6 @@ import type { Life } from './index';
 const APART = ['herd', 'football', 'tour', 'kite'];
 /** Nearer than this he is with him, m. */ const HERE = 14;
 /** Further than this he does not run after him, m. */ const FAR = 90;
-/** A race goes away with the hero and brings him back. */ const races = (a: Act) => !!(a as { races?: boolean }).races;
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export class Along {
@@ -96,14 +95,14 @@ export class Along {
       w = this.on ? this.wolf : null,
       M = this.pal;
     if (!dt) return;
-    const apart = c && (c.locks || races(c) || APART.includes(c.info.id)) ? c : P.camera.mode === 'photo' ? 'photo' : null;
+    const apart = c && (c.locks || c.races || APART.includes(c.info.id)) ? c : P.camera.mode === 'photo' ? 'photo' : null;
     if (apart !== this.aside) {
       this.aside = apart;
       if (!apart) {
         if (!this.waits) w?.heel();
         M.aside(null);
       } else if (apart === 'photo') this.waits || this.behind(w);
-      else if (races(apart)) void w?.stay();
+      else if (apart.races) void w?.stay();
       else this.makeRoom(apart, w);
     }
     if (g.input.pressed('KeyN') && (w || M.mate) && P.state === 'foot' && !P.vehicle && !apart && !g.ui.blocking && !L.blocked()) this.whistle(w);
@@ -120,7 +119,7 @@ export class Along {
     )
       this.bring(w);
     this.wolf?.update(dt);
-    M.update(dt, !!c && races(c));
+    M.update(dt, !!c?.races);
   }
   /** Puts him a few steps behind the hero, out of the picture. */
   private bring(w: Gorgak) {
