@@ -175,7 +175,7 @@ export class Behind {
     this.fov += 8 * k + 8 * hard;
     /* it looks his way no more than it takes to keep him beside the middle, so that he never hides what is before him */ const x = (this.pos.x - c.pivot.x) * right.x + (this.pos.z - c.pivot.z) * right.z,
       deep = (this.pos.x - c.pivot.x) * right.z - (this.pos.z - c.pivot.z) * right.x,
-      face = k * Math.sign(x) * clamp(Math.atan2(Math.abs(x), Math.max(Math.abs(deep), 0.05)) - 0.5, 0, 0.62);
+      face = 0.78 * k * Math.sign(x) * Math.max(0, Math.atan2(Math.abs(x), Math.max(Math.abs(deep), 0.05)) - 0.5);
     this.face = soft ? this.face + clamp(spring(this.face, this.faceV, face, 0.06, dt) - this.face, -5 * dt, 5 * dt) : face;
     this.turn = this.swing + this.face;
   }
