@@ -95,12 +95,14 @@ async function stage(m: Run, boots: boolean): Promise<Scene> {
   s.mate.before(0, 0.07, 1.1, 0.3, 0.5);
   s.mate.keep(1, room.lens);
   room.lens.rotation.set(-0.5, room.yaw(-1, 0.3) - room.root.rotation.y, 0);
+  /* he holds them by their arms: the round glasses look out of his hand */ sticks(room, 0.11);
   room.lamps.forEach((o, i) => o.position.copy(boots ? PLAN.lamps[i] : PLAN.shelf[i]));
   room.pot.position.copy(boots ? PLAN.post : PLAN.pot);
   lights(m, n, s);
   await stands(m, room);
   return s;
 }
+const sticks = ({ lens }: Room, z: number) => lens.children.forEach((o) => (o.position.z += z));
 const xyz = (p: { x: number; y: number; z: number }) => ({ x: p.x, y: p.y, z: p.z });
 /** The candle behind the glasses, the torch, and the voice of the radio. */
 function lights(m: Run, n: Night, s: Scene) {
@@ -116,7 +118,8 @@ function lights(m: Run, n: Night, s: Scene) {
     /* there is one lamp that throws light: the candle has it, and the torch while it burns */ const k = torch.power;
     if (k > 0.1) lit.pos.copy(torch.at).addScaledVector(V().subVectors(torch.o.position, torch.at).normalize(), 0.55);
     else lit.pos.copy(room.at(PLAN.candle.x, PLAN.candle.z, 1.2));
-    lit.k = k > 0.1 ? 0.55 * k : 0.22;
+    /* in the pictures one wants to see their faces */ const seen = g.player.camera.mode === 'cinematic' ? 0.4 : 0.22;
+    lit.k = k > 0.1 ? 0.55 * k : seen;
   }, true);
   n.more.push((l) => {
     if (room.gone) return;
@@ -187,10 +190,10 @@ async function talk(m: Run, s: Scene) {
         do: () => {
           looks(kaka.who, P);
           looks(mate.who, kaka.who);
-          during('1.5', [0.4, to(see(P))], [0.85, to(see(mate.who, 1.1))]);
+          during('1.5', [0.4, to(see(P, 1.35))], [0.85, to(see(mate.who, 1.1))]);
         },
       }),
-      beat('1.6', { cam: see(P, 1.1), do: () => looks(mate.who, P) }),
+      beat('1.6', { cam: see(P, 1.35), do: () => looks(mate.who, P) }),
       beat('1.7', {
         cam: see(kaka.who, 1.35),
         do: () =>
@@ -214,7 +217,7 @@ async function talk(m: Run, s: Scene) {
         },
       }),
       beat('1.9', {
-        cam: see(P),
+        cam: see(P, 1.35),
         do: () => {
           looks(kaka.who, P);
           (lays = plan()).catch(() => {});
@@ -250,7 +253,7 @@ async function talk(m: Run, s: Scene) {
       }),
       beat('1.12', { cam: see(mate.who) }),
       beat('1.13', {
-        cam: () => m.shot(room.at(room.middle, -0.4), room.yaw(0, -1), { az: 0.25, d: 3, h: 1.1, look: 0.75, fov: 40, push: 0.5 }),
+        cam: () => m.shot(room.at(room.middle, -0.4), room.yaw(0, -1), { az: 0.25, d: 3.1, h: 0.9, look: 0.3, fov: 42, push: 0.5 }),
         do: () => {
           boots(m, s);
           during('1.13', [0.5, to(lens(m, s))]);
@@ -266,14 +269,15 @@ async function talk(m: Run, s: Scene) {
 /** The faces at the counter. */
 function pictures(m: Run, { kaka, mate }: Scene) {
   const P = m.g.player as unknown as Hero;
-  return { ...faces(m, [kaka.who, mate.who, P]), to: (shot: () => CameraShot) => () => void P.camera.cinematic([shot()], { hold: true }) };
+  const { see, two } = faces(m, [kaka.who, mate.who, P]);
+  return { see, two, to: (shot: () => CameraShot) => () => void P.camera.cinematic([shot()], { hold: true }) };
 }
 /** Down on the counter: three glasses with light in them, and the teapot. */
-const above = (m: Run, room: Room) => () => m.shot(room.at(-1.7, -3.18), room.yaw(-1, 0), { az: 0, d: 0.85, h: 1.62, look: 0.93, fov: 42, push: 0.1 }),
+const above = (m: Run, room: Room) => () => m.shot(room.at(-1.72, -3.06), room.yaw(-1, 0), { az: 0, d: 0.95, h: 1.68, look: 0.95, fov: 42, push: 0.1 }),
   /** What must not be found: his brother's eyeglasses in Sohrab's hand. */ lens =
     (m: Run, { room, mate }: Scene) =>
     () =>
-      m.shot(() => room.lens.getWorldPosition(V()), mate.who.yaw, { az: 0.35, d: 0.62, h: 0.22, look: 0.02, fov: 36, push: 0.08 });
+      m.shot(() => room.lens.getWorldPosition(V()), room.yaw(-1, 0.3), { az: 0.3, d: 0.6, h: 0.26, look: 0.05, fov: 34, push: 0.08 });
 /** Steps before the house, and the light of a torch under the door. */
 function boots(m: Run, s: Scene) {
   const { room, kaka, mate } = s,
@@ -391,6 +395,7 @@ async function visit(m: Run, s: Scene) {
   s.now = 'here';
   if (s.lens === 'mate') {
     s.lens = 'fist';
+    sticks(room, -0.11);
     /* the fist at his side, and the arms of the glasses still look out of it */ mate.to(0, null);
     mate.to(1, mate.body(-0.27, 0.86, 0.1), 1);
     home(s);
@@ -419,12 +424,14 @@ async function visit(m: Run, s: Scene) {
     by = room.at(room.middle + 1.2, -2.7);
   torch.aim.copy(room.at(-1.7, -3.4, 1));
   for (const p of [mate.who, kaka.who]) p.look = null;
+  const comes = n.walkTo(by.x, by.z, { stop: 0.5 });
+  comes.catch(() => {});
   /* three of them in the door */ await peek(m, 1.7, () =>
     m.shot(room.at(room.middle - 0.4, 0.4), room.yaw(0.15, -1), { az: 0, d: 4, h: 1.5, look: 1.25, fov: 40, push: 0.3 }),
   );
   view(m, room, true);
   m.goal(...AIM.still, { way: false });
-  await m.guard(n.walkTo(by.x, by.z, { stop: 0.5 }));
+  await m.guard(comes);
   await m.guard(n.walkTo(to.x, to.z, { stop: 0.12 }));
   n.faceTo(room.at(PLAN.lamps[1].x, spot.x < -3 ? spot.z : PLAN.lamps[1].z));
   await m.wait(0.5);
@@ -606,7 +613,7 @@ async function after(m: Run, s: Scene) {
   await m.wait(0.2);
   await m.scene(
     [
-      { secs: 1.5, cam: lens(m, s) },
+      /* he puts them away */ { secs: 1.4, cam: see(mate.who, 1.45) },
       beat('1.16', {
         cam: see(P),
         do: () => {
