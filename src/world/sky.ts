@@ -808,7 +808,7 @@ export class Sky implements Weather {
       if (con) con.value = 0.52 * (1 - 0.7 * S(0.1 - el, 0, 0.16));
       const toe = E.grade.uniforms.get('toe');
       if (toe) toe.value = this.clear * night;
-      U.gEdge.value = 1 + 1.6 * this.clear * night;
+      U.gEdge.value = 1 + 0.7 * this.clear * night;
     }
     E.exposure = (1 - 0.07 * hi + eye) * (1 + 0.75 * st) * (1 - 0.24 * white * (1 - night)) * (1 + 0.5 * a.sand) * (1 + 0.35 * snowy * (1 - night));
     /* the eye closes a little over white ground */ this.envMat.uniforms.gain.value = this.gain; /* in the map, because heritage sets environmentIntensity */
