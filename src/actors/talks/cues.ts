@@ -15,7 +15,7 @@ export interface Way {
 }
 export const WAYS: Record<Cue, Way> = {
   near: { own: 0, rest: 40 },
-  free: { own: 0, rest: 40 },
+  free: { own: 0, rest: 30 },
   tea: { own: 0, rest: 30 },
   wet: { own: 120, rest: 30 },
   morning: { own: 120, rest: 25 },
