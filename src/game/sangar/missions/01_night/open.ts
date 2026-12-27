@@ -352,7 +352,8 @@ function low(m: Run, D: { position: V3 }, dur: number, up = 0) {
     yaw = Math.atan2(q.x - P.x, q.z - P.z),
     from = mid.clone().setY(P.y + 0.9),
     free = (a: number) =>
-      !m.g.physics.raycast(from, V(Math.sin(a), 0, Math.cos(a)), 2.3 + up) && m.g.world.floorAt(mid.x + Math.sin(a) * 1.9, mid.z + Math.cos(a) * 1.9) < P.y + 0.6,
+      !m.g.physics.raycast(from, V(Math.sin(a), 0, Math.cos(a)), 2.3 + up) &&
+      m.g.world.floorAt(mid.x + Math.sin(a) * 1.9, mid.z + Math.cos(a) * 1.9) < P.y + 0.6,
     az = [1.1, -1.1, 1.35, -1.35, 0.8, -0.8, 1.7, -1.7].find((e) => free(yaw + e)) ?? 1.1;
   return m.shot(() => mid, yaw, { az, d: 1.95 + up, h: 0.98 + up * 0.3, look: 0.82 + up * 0.13, fov: 42, push: 0.25, dur });
 }

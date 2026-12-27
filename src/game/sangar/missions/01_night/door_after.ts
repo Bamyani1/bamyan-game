@@ -393,7 +393,13 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
           void lifts(m, l, lost, two.his).catch(() => {});
         },
       },
-      line9('9.11', () => him({ d: 1.75, look: -0.28, h: 0 })),
+      say(line('9.11'), {
+        cam: () => both(m, P, l, { d: 1.9, h: -0.05, look: -0.3 }),
+        do: () => {
+          two.say('9.11');
+          cut(m, 3, him);
+        },
+      }),
       line9('9.12', me),
       line9('9.13', him),
       { secs: 1.2 },
