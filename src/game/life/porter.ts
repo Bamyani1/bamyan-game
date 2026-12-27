@@ -452,8 +452,15 @@ export class Minivan extends Haul {
       this.chief!.remove();
       /* the plain figure at the wheel takes over */ v.horn();
       const to = V(1500, 0, -230);
-      const out = this.way(v.position.x, v.position.z, v.yaw)?.pts ?? [],
-        end = out[out.length - 1];
+      const way = this.way(v.position.x, v.position.z, v.yaw)?.pts ?? [],
+        end = way[way.length - 1];
+      /* a point every 20 m at most: two that are far apart would be joined by road, through the wall of the yard */ const out: [number, number][] = [];
+      let from: [number, number] = [v.position.x, v.position.z];
+      for (const p of way) {
+        const n = Math.ceil(Math.hypot(p[0] - from[0], p[1] - from[1]) / 20);
+        for (let i = 1; i <= n; i++) out.push([from[0] + ((p[0] - from[0]) * i) / n, from[1] + ((p[1] - from[1]) * i) / n]);
+        from = p;
+      }
       v.setAi({
         mode: 'path',
         points: [[v.position.x, v.position.z], ...out, ...this.g.vehicles.route(end ? V(end[0], 0, end[1]) : v.position, to)],
