@@ -192,7 +192,10 @@ export class Neighbour {
               d = 1.9;
             H.crouching = false;
             H.lies(P.clone(), a);
-            he.stands(on(m, { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d }), a + Math.PI);
+            const q = on(m, { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d });
+            he.stands(q, a + Math.PI);
+            /* and there he stays */ void he.walkTo(q.x, q.z);
+            he.faceTo(P);
             shine(m, () => H);
           },
         }),
