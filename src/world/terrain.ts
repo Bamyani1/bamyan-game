@@ -10,7 +10,7 @@ import { plots } from './plots';
 import { NS, corners, noise } from '../core/noise';
 import { here } from '../city';
 import { level } from '../core/plain';
-import { NORTH } from './amir/data';
+import { NORTH, ROW } from './amir/data';
 /** Ground layers: [texture set, tile metres, fallback colour]. */
 const LAYERS: [string, number, number][] = [
   ['dry_dirt', 3.2, 0xa98a64],
@@ -671,15 +671,16 @@ export class Terrain {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvec3 vWp; uniform sampler2D tFN,tFC,tFG,tFD; uniform vec4 uFar; ${noise('n3')} float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.07+3.;a*=.5;}return s;} uniform vec4 gSeason;`,
+          `#include <common>\nvec3 vWp; uniform sampler2D tFN,tFC,tFG,tFD; uniform vec4 uFar; ${noise('n3')} float fpx=0.; /* cell: metres of the widest step; steps too small for a pixel of fpx metres are left out */
+          float fb(vec2 p,float cell){float a=.5,s=0.;for(int i=0;i<5;i++){float w=1.-smoothstep(.25,.6,fpx/cell);if(w<=0.){s+=a-.015625;break;}s+=a*mix(.5,n3(p),w);p=p*2.07+3.;a*=.5;cell/=2.07;}return s;} uniform vec4 gSeason;`,
         )
         .replace(
           '#include <map_fragment>',
-          `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fn=normalize(texture2D(tFN,fu).xyz*2.-1.); float a0=fb(vWp.xz*.012), b0=fb(vWp.xz*.045+vWp.y*.03); vec3 fcx=texture2D(tFC,fu).rgb*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(fb(vWp.xz*.011+vec2(.4,0.))-a0,fb(vWp.xz*.011+vec2(0.,.4))-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=texture2D(tFG,fu); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
-          if(uFar.w>.9){ /* the ranges round Bamyan: dark crags between light scree, with the rock seen from above drawn out of its haze */ vec3 tx=texture2D(tFC,fu).rgb; float up=smoothstep(330.,900.,vWp.y+(a0-.5)*200.), ct=clamp(dot(tx,vec3(1.))/dot(textureLod(tFC,fu,4.).rgb,vec3(1.)),.5,1.7), sd=1.; { vec2 q=(vWp.xz-vec2(${RANGE[0]}.,${RANGE[1]}.))/vec2(${RANGE[2]}.,${RANGE[3]}.), e=min(q,1.-q); /* crags too small for the measured heights: light and shade of the satellite picture */ sd=mix(1.,pow(max(texture2D(tFD,q).r*1.992,.05),2.),smoothstep(0.,.05,min(e.x,e.y))); } float st=2.-2.*texture2D(tFN,fu).y;
+          `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; if(uFar.w>.9) fpx=length(vViewPosition)*length(dFdy(normalize(vViewPosition))); vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fcm=texture2D(tFC,fu).rgb; vec3 fn=normalize(texture2D(tFN,fu).xyz*2.-1.); float a0=fb(vWp.xz*.012,83.), b0=fb(vWp.xz*.045+vWp.y*.03,22.); vec3 fcx=fcm*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(fb(vWp.xz*.011+vec2(.4,0.),91.)-a0,fb(vWp.xz*.011+vec2(0.,.4),91.)-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=texture2D(tFG,fu); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
+          if(uFar.w>.9){ /* the ranges round Bamyan: dark crags between light scree, with the rock seen from above drawn out of its haze */ vec3 tx=fcm; float up=smoothstep(330.,900.,vWp.y+(a0-.5)*200.), ct=clamp(dot(tx,vec3(1.))/dot(textureLod(tFC,fu,4.).rgb,vec3(1.)),.5,1.7), sd=1.; { vec2 q=(vWp.xz-vec2(${RANGE[0]}.,${RANGE[1]}.))/vec2(${RANGE[2]}.,${RANGE[3]}.), e=min(q,1.-q); /* crags too small for the measured heights: light and shade of the satellite picture */ sd=mix(1.,pow(max(texture2D(tFD,q).r*1.992,.05),2.),smoothstep(0.,.05,min(e.x,e.y))); } float st=2.-2.*texture2D(tFN,fu).y;
             float rk=up*smoothstep(.05,.17,st+(.62-gu.z)*.22+(b0-.5)*.07+(1.-ct)*.12+max(0.,abs(sd-1.)-.12)*.35); fcx*=mix(1.,pow(ct,1.4)*.86,up*hill); fcx*=mix(1.,sd,hill*smoothstep(150.,500.,vWp.y)); fcx*=mix(vec3(1.),vec3(.88,.81,.72),up); fcx=mix(fcx,mix(vec3(.14,.1,.072),vec3(.235,.178,.13),b0*.6+gu.z*.4)*(.4+.7*ct)*(.6+.6*gu.z)*sd,rk*.8); fn=normalize(vec3(fn.x*(1.+rk*.9),fn.y,fn.z*(1.+rk*.9))); }
           float cap=uFar.w<.5?texture2D(tFN,fu).a:0., deb=0.; if(uFar.w<.5){ /* the lakes: a red-brown wall under the rim of nearly every ridge, debris below it */ cap=smoothstep(.3,.62,cap+(a0-.5)*.5); vec2 dn2=textureLod(tFN,fu,0.).xz*2.-1.; dn2/=length(dn2)+1e-3; float cr=n3(vWp.xz*.034+a0*2.)*.65+n3(vWp.xz*.011+9.)*.35 /* upright clefts */, tg=0.; for(int q=0;q<5;q++) tg+=n3((vWp.xz-dn2*float(q)*60.)*.0085+3.); tg=tg/5.+.3*(b0-.5);
-            vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=texture2D(tFC,fu).rgb; float sn=smoothstep(.42,.6,min(raw.r,raw.b)); /* the snow of July 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`,
+            vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=fcm; float sn=smoothstep(.42,.6,min(raw.r,raw.b)); /* the snow of July 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`,
         )
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.3; material.specularF90=.1;')
         .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fn,0.)).xyz);')
@@ -738,14 +739,16 @@ export class Terrain {
     const ix: number[] = [],
       back: number[] = [],
       fine: number[] = [];
+    /* the tiles of Band-e Amir lie south of the town in the same numbers, but are never shown with it: the mountains go on there */ const tiled = (x: number, z: number) =>
+      (!town || tileAt(z) < ROW) && this.tiles.has(tileKey(tileAt(x), tileAt(z)));
     /* the crests that can be seen are drawn as finely as they were measured, 40 m: wide triangles wore their crags down to soft lumps */ const split = (i: number, k: number) => {
       if (!town || i < 0 || k < 0 || i >= N || k >= N) return 1;
       const x = (at[i] + at[i + 1]) / 2,
         z = (at[k] + at[k + 1]) / 2,
         d = Math.hypot(x, z);
       if (d < 4200 || d > 30000 || p[(k * v + i) * 3 + 1] < 420) return 1;
-      if (this.tiles.has(tileKey(tileAt(x), tileAt(z)))) return 1;
-      return w.farHidden(x, z, (at[i + 1] - at[i]) / 2, (at[k + 1] - at[k]) / 2) ? 1 : d < 17000 ? 4 : 2;
+      if (tiled(x, z)) return 1;
+      return w.farHidden(x, z, (at[i + 1] - at[i]) / 2, (at[k + 1] - at[k]) / 2) ? 1 : d < 17000 && Math.max(at[i + 1] - at[i], at[k + 1] - at[k]) > 100 ? 4 : 2;
     };
     const cut = (i: number, k: number, n: number) => {
       const x0 = at[i],
@@ -788,7 +791,7 @@ export class Terrain {
         const inX = town && x >= -H && x < H,
           inZ = town && z >= -H && z < H;
         if (inX && inZ) continue;
-        if (this.tiles.has(tileKey(tileAt((x + at[i + 1]) / 2), tileAt((z + at[k + 1]) / 2)))) continue;
+        if (tiled((x + at[i + 1]) / 2, (z + at[k + 1]) / 2)) continue;
         /* the first ring is stitched below */ if ((inX && (z === H || at[k + 1] === -H)) || (inZ && (x === H || at[i + 1] === -H))) continue;
         /* the other side of the mountains, never seen from the play area: only for whoever flies */ const a = k * v + i,
           to = w.farHidden((x + at[i + 1]) / 2, (z + at[k + 1]) / 2, (at[i + 1] - x) / 2, (at[k + 1] - z) / 2) ? back : ix;
