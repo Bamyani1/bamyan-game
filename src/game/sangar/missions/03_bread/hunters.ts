@@ -1,6 +1,7 @@
 import { combat } from '../../../../combat';
-import type { Stop } from '../../../../combat/mind';
+import { minds, type Rules, type Stop } from '../../../../combat/mind';
 import { rank } from '../../../../actors/people';
+import type { Hero } from '../../../../actors/player';
 import { SOLID } from '../../../../core/physics';
 import type { Run } from '../../../run';
 import type { Gorgak } from '../../../team/wolf';
@@ -79,6 +80,8 @@ const RUN = 8.5,
   /** m from which they can hit him and spare the wolf */ SURE = 8.5,
   /** m within which nobody may see him go down from the pass */ CLOSE = 42,
   /** s until their eyes are used to the light after the fog */ BLINK = 14,
+  /** whoever stands upright on one spot in the fight: s until they have his range and s until it is at its worst; × their hits, × the pause between two */
+  RANGE = { from: 3, over: 2, hit: 4, gap: 0.3 },
   /** what is left of a blow: they are dressed for the mountain, and only one after the other comes near, because of the wolf */ COAT = 0.42;
 /** the ring that shows where Gorgak would go */ const BLUE: Tone = [0.5, 0.75, 1];
 type Why = 'wait' | 'bait' | 'net' | 'pull' | 'turn' | 'off';
@@ -177,6 +180,7 @@ export class Hunters {
     day(m).extra.add(glow);
     m.after(() => (g.ui.unmark('dog'), g.ui.unmark('perch')), true);
     m.after(() => day(m).extra.delete(glow), true);
+    m.after(() => ((g.player as unknown as Hero).mends = true), true);
     m.each((dt) => this.update(dt));
   }
   /** The fog has gone: now they look about. */
@@ -314,6 +318,7 @@ export class Hunters {
     if (nets.caught) nets.come(S.alive.sort((a, b) => flat(a.pos, D.position) - flat(b.pos, D.position)));
     if (shield && S.angry) this.close(now);
     this.idle(0.25);
+    this.range(0.25);
   }
   /** Where he is while he is away from Arman, and from where he would howl. */
   private signs() {
@@ -356,11 +361,47 @@ export class Hunters {
       this.S.rouse(p, 90);
     }
   }
+  /** On his feet in the open he is safe nowhere for long, and no wound closes there; behind a rock, low or on the move he is. Whoever frees Gorgak must stand, and whoever has lost twice may. */
+  private range(dt: number) {
+    const { S, D, nets, m } = this,
+      P = m.g.player as unknown as Hero,
+      p = P.position,
+      R = minds(m.g).rules,
+      by = S.angry && S.alive.filter((k) => k.head?.awake).sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0];
+    if (this.easy) return;
+    /* new ones when he changes how hard the game is */ if (this.fair?.of !== R) this.fair = { of: R, hit: R.hit, gap: R.gap };
+    const chest = V(p.x, p.y + 1.1, p.z);
+    if (
+      !by ||
+      P.crouching ||
+      flat(p, this.feet) > 2 ||
+      (nets.caught && flat(p, D.position) < 3) ||
+      m.g.physics.raycast(
+        chest,
+        V(by.pos.x, by.pos.y + 1.1, by.pos.z)
+          .sub(chest)
+          .normalize(),
+        3,
+        SOLID,
+      )
+    ) {
+      this.feet.copy(p);
+      this.stood = 0;
+    } else this.stood += dt;
+    const k = Math.min(1, Math.max(0, (this.stood - RANGE.from) / RANGE.over));
+    R.hit = this.fair.hit * (1 + (RANGE.hit - 1) * k);
+    R.gap = this.fair.gap * (1 + (RANGE.gap - 1) * k);
+    P.mends = !k;
+  }
+  private feet = V();
+  private stood = 0;
+  private fair: { of: Rules; hit: number; gap: number } | null = null;
   /** Called off: they stop where they are. */
   halt() {
     combat(this.m.g).calm(40);
     this.words = [];
     this.over = true;
+    (this.m.g.player as unknown as Hero).mends = true;
     for (const k of this.S.alive) {
       this.take(k, 'off', 1e9);
       k.n.faceTo(null);
