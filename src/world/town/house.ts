@@ -1494,6 +1494,7 @@ export function item(m: MB, k: string, x: number, y: number, z: number, yaw: num
       for (const q of [-0.52, 0.52]) m.rod(q, 0.14, 0, q * 0.2, 0.08, 1.15, 0.02, 5);
       break;
     case 'pipe':
+      m.solidRound(0.06, 1.1);
       m.mat(L.METAL, [120, 108, 98]);
       m.rod(0, -0.1, 0, 0, 1.05, 0, 0.055, 7);
       m.lathe(0, 1.05, 0, [0.055, 0, 0.12, 0.03, 0.01, 0.13], 7);

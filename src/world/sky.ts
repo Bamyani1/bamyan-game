@@ -880,7 +880,7 @@ export class Sky implements Weather {
       this.last = -99;
     }
   }
-  /** 0..1 how far the shadows of a night are opened and people get an edge */ clear = +(new URLSearchParams(location.search).get('clear') ?? 0) || 0;
+  /** 0..1 how far the shadows of a night are opened and people get an edge */ clear = +(new URLSearchParams(location.search).get('clear') ?? 1) || 0;
   private fill = 0;
   private gain = 1;
   private shone = 1;
