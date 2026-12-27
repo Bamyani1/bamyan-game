@@ -182,7 +182,7 @@ export abstract class Trial extends Act {
     g.ui.count('Go!', 1.1);
     g.audio.play('whistle', { vol: 0.9 });
     g.audio.music('chase');
-    if (R) R.waits = false;
+    if (R) R.waits = !(R.quiet = true);
     if (!m.horse) P.setControl(true);
     this.moving = true;
     this.away(run);
@@ -275,7 +275,7 @@ export abstract class Trial extends Act {
     run?.clean(false);
     g.ui.unmark('goal');
     g.ui.count('');
-    if (R) R.waits = false;
+    if (R) R.waits = R.quiet = false;
     if (!all) return;
     const m = this.mount;
     this.mount = null;

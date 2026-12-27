@@ -109,6 +109,7 @@ export class Riding {
     return this.cur?.body.yaw ?? 0;
   }
   /** at the start line: he waits for the word */ waits = false;
+  /** no card with the keys: it would cover the clock of a race */ quiet = false;
   /** he aims with a gun: the reins steer, not the view */ aims = false;
   /** Both reins in the left hand: the right one is free for a gun. */ oneHand(on: boolean) {
     this.seat.one = on;
@@ -519,7 +520,7 @@ export class Riding {
       if (this.state === 'on' || this.state === 'off') this.cur.body.rider = this.u > 0.45 ? 1 : 0;
       if (this.state === 'ride') {
         this.known += dt;
-        /* the corner belongs to the gun while he holds one */ this.panel(this.seat.one ? null : true);
+        /* the corner belongs to the gun while he holds one */ this.panel(this.seat.one || this.quiet ? null : true);
       }
     }
     for (const o of this.list) {
