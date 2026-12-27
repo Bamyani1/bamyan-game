@@ -386,6 +386,19 @@ export class Behind {
           }
         }
       }
+    /* he stands, and the next turn may go either way: the closer a wall is beside the line behind him, the nearer the view stays. In rooms avoid() finds the place. */ if (this.inside < 0.5 && Math.abs(this.spin) < 1)
+      for (const a of [0.05, 0.1, 0.16, 0.22])
+        for (const s of [-1, 1]) {
+          if (this.spin * s < -0.3) continue;
+          const m = _a.copy(n).applyAxisAngle(UP, a * s);
+          /* as wide as the sweep behind him: a wall right beside his neck stops that one first */ let d = this.reach(S, m, L);
+          if (this.passing) d = c.sweep(S, m, L, undefined, SOLID);
+          const to = d + 14 * (a - 0.04);
+          if (d < L - 0.05 && to < goal && !this.thin(S, m, d, L)) {
+            goal = Math.max(to, 0.1);
+            if (this.spin * s > 0.1) soon = 0.05;
+          }
+        }
     this.soft = car;
     this.aim = goal;
     const was = this.dist;
