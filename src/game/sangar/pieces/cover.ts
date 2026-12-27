@@ -14,7 +14,22 @@ import { box, canvasTex, mats, mesh, once, rod, std } from '../../life/things';
 import type { Run } from '../../run';
 import { sandbags } from '../props';
 import type { Shining } from './post_build';
-import { due, HARD_WAY, KIND_WAY, sets, Together, type Comer, type Cover, type Head, type Lamp, type Omen, type P, type Rules, type Space } from './space';
+import {
+  due,
+  HARD_WAY,
+  KIND_WAY,
+  open,
+  sets,
+  Together,
+  type Comer,
+  type Cover,
+  type Head,
+  type Lamp,
+  type Omen,
+  type P,
+  type Rules,
+  type Space,
+} from './space';
 /** A place for a fight, set up from its numbers (space.ts): what one hides behind and the lamps, and the men who come there group after group.
  *   const place = build(m, POST);                        stands there until the mission ends or `place.end()`
  *   const w = new Waves(m, POST, { place, rules: HOT });  everybody is loaded and waits out of sight
@@ -419,6 +434,14 @@ interface Runner extends Partial<Foe> {
   stage: 'wait' | 'come' | 'on';
   t: number;
   /** s that he has been too far away to fight */ off?: number;
+  /** he comes from his round through the streets */ road?: Road;
+  /** where he stands without moving, shooting or being hit, and for how many s */ idle?: { x: number; z: number; k: number; t: number };
+}
+interface Road {
+  /** s until he looks for a way again */ t: number;
+  /** how often he found none */ vain: number;
+  /** metres still to go when he looked last */ left: number;
+  job: ReturnType<ReturnType<typeof minds>['ground']['way']> | null;
 }
 interface Carried {
   /** it hangs in the shop and stays there */ still?: boolean;
@@ -430,7 +453,8 @@ interface Carried {
 }
 /** Metres at which he sees one who still waits, and that one him. */
 const FOUND = 11,
-  /** and from which on he is out of the fight */ OFF = 53;
+  /** and from which on he is out of the fight */ OFF = 53,
+  /** s in one place without a shot and without being hit: he can't get out there */ SHUT = 35;
 type Lit = Vehicle & { beam?: boolean };
 export class Waves {
   readonly total: number;
@@ -470,9 +494,8 @@ export class Waves {
       f.s.rest(true);
       if (!f.walks) this.set(r);
       else {
-        const [x, z] = r.who.from[0] ?? r.who.at;
         void f.n.play(null);
-        void f.s.go([{ x, z }], { run: true });
+        r.road = { t: 0, vain: 0, left: 1e9, job: null };
       }
     }
     /* more of them than places: they fight too */ for (const f of here) this.all.push({ ...f, who: { at: [0, 0], from: [] }, w: 0, k: 0, stage: 'on', t: 0 });
@@ -539,39 +562,84 @@ export class Waves {
     r.stage = 'come';
     r.t = 0;
     this.load(r);
+    if (r.road) return r.s!.halt();
     const way = [...r.who.from.slice(1), r.who.at].map(([x, z]) => ({ x, z }));
     if (r.who.from.length) void r.s!.go(way, { run: true }).then(() => this.free(r));
     else this.free(r);
+  }
+  /** By the streets to where his group sets out, or after it. Whoever finds no way is there as soon as nobody looks. */
+  private road(r: Runner, dt: number) {
+    const q = r.road!,
+      s = r.s!,
+      n = r.n!,
+      [x, z] = (r.stage === 'wait' && r.who.from[0]) || r.who.at,
+      to = V(x, this.m.g.world.floorAt(x, z), z);
+    if (!s.alive) return void (r.road = undefined);
+    if (n.position.distanceTo(to) < 1.5) {
+      r.road = undefined;
+      if (r.stage === 'come') this.free(r);
+      return;
+    }
+    if (q.job?.done) {
+      const o = q.job.out;
+      q.job = null;
+      if (o && o.left < 3) void s.go(o.way, { run: true });
+      else q.vain++;
+    } else if (!q.job && (q.t -= dt) <= 0) {
+      const l = s.moving ? s.togo! : 1e9;
+      if (s.moving && l > q.left - 1) q.vain++;
+      q.left = l;
+      q.t = s.moving ? 4 : 1;
+      if (q.vain > 3 && !this.seen(n.position)) {
+        s.halt();
+        n.position.copy(to);
+      } else q.job = minds(this.m.g).ground.way(n.position, to);
+    }
   }
   /** He is there: his own head takes over. */
   private free(r: Runner) {
     const was = r.stage;
     r.stage = 'on';
+    r.road = undefined;
     if (this.gone || !r.s?.alive || (was === 'on' && !r.s.resting && r.t > 0)) return;
     r.t = 1;
     r.s.rest(false);
     minds(this.m.g).alarm();
     minds(this.m.g).of(r.s)?.wake(0.1);
   }
+  /** The hero has him before his eyes. */
+  private seen(p: V3) {
+    const g = this.m.g,
+      c = g.camera.position,
+      at = V(p.x, p.y + 1.2, p.z),
+      wall = (a: V3, b: V3) => {
+        const d = b.clone().sub(a),
+          l = d.length();
+        return !!g.physics.raycast(a, d.divideScalar(l), l - 0.4, SOLID);
+      };
+    return at.clone().sub(c).normalize().dot(g.camera.getWorldDirection(V())) > 0.4 && open(c, at, wall as never);
+  }
   /** He finds no way to the hero: while nobody looks he comes out where one of them came from. */
   private round(n?: Person | null) {
     const g = this.m.g,
-      P = g.player.position,
-      seen = (x: number, y: number, z: number) => {
-        const c = g.camera.position,
-          u = V(x, y + 1.2, z).sub(c),
-          l = u.length();
-        u.divideScalar(l);
-        return u.dot(g.camera.getWorldDirection(V())) > 0.4 && !g.physics.raycast(c, u, l - 0.4, SOLID);
-      };
-    if (!n || seen(n.position.x, n.position.y, n.position.z)) return false;
+      P = g.player.position;
+    if (!n || this.seen(n.position)) return false;
     const q = this.space.waves
       .flatMap((w) => w.men.flatMap((c) => c.from.slice(0, 1)))
       .map(([x, z]) => V(x, g.world.floorAt(x, z), z))
-      .filter((p) => p.distanceTo(P) > 12 && !seen(p.x, p.y, p.z))
+      .filter((p) => p.distanceTo(P) > 12 && !this.seen(p))
       .sort((a, b) => a.distanceTo(P) - b.distanceTo(P))[0];
     if (q) n.position.copy(q);
     return !!q;
+  }
+  /** Shut in somewhere, he hears him and can do nothing. */
+  private shut(r: Runner, dt: number) {
+    const n = r.n!,
+      s = r.s!,
+      k = s.rounds + s.spare + n.health,
+      q = r.idle;
+    if (!q || q.k !== k || Math.hypot(q.x - n.position.x, q.z - n.position.z) > 2.5) r.idle = { x: n.position.x, z: n.position.z, k, t: 0 };
+    else if ((q.t += dt) > SHUT) q.t = this.round(n) ? 0 : SHUT - 2;
   }
 
   // ---- what one sees before they come ----
@@ -660,6 +728,7 @@ export class Waves {
       if (r) this.load(r);
     }
     this.signs(dt);
+    for (const r of this.all) if (r.road) this.road(r, dt);
     if (!this.on) return;
     this.t += dt;
     const g = this.m.g,
@@ -685,6 +754,7 @@ export class Waves {
       else if (r.stage === 'on' && r.s?.alive) {
         /* the streets may lead him a long way about */ r.off = Math.hypot(r.n!.position.x - P.x, r.n!.position.z - P.z) > OFF ? (r.off ?? 0) + dt : 0;
         if (r.off > 15) r.off = this.round(r.n) ? 0 : 14;
+        this.shut(r, dt);
       }
     }
     const M = minds(g);
