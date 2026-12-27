@@ -27,9 +27,11 @@ const { sin, cos, min, max, PI } = Math,
   ],
   /** the great empty niche */ CLIFF = { x: -1005, z: -719 },
   /** the road over the plain and in behind it, and from where one sees that and both niches */ ROUND = [
-    [-1480, -560],
-    [-1475, -621],
-    [-1472, -683],
+    [-1390, -545],
+    [-1425, -585],
+    [-1440, -606],
+    [-1454, -644],
+    [-1466, -684],
     [-1475, -748],
     [-1470, -803],
     [-1460, -872],
@@ -229,7 +231,7 @@ export const truck: Step = {
     await m.wait(1.5);
     L.jump(ROUND, 75);
     const eye = on(m, VALLEY, 30).toArray(),
-      [near, on1] = [100, 135].map((k) => on(m, L.at(k), 5).toArray());
+      [near, on1] = [95, 135].map((k) => on(m, L.at(k), 5).toArray());
     g.ui.chart(false);
     void c.cinematic(
       [

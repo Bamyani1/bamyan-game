@@ -5,7 +5,7 @@ import { Hands } from '../../../life/hands';
 import type { Run } from '../../../run';
 import { V } from '../../noise';
 import { chest, wrapped } from './lid';
-import { ROAD } from './place';
+import { ROAD, TRUCK } from './place';
 /** The truck with the last crate: on its way along the valley, and Arman at its tail. */
 const { sin, min, max, PI } = Math,
   clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)),
@@ -41,13 +41,6 @@ function gate(v: Vehicle) {
     m.geometry = g;
   });
 }
-/** It stands on the flat shelf north of the field path, where the side of the hill does not tip it over. */ const WAY = [
-  [-2673, -1.8],
-  [-2665, -2],
-  [-2656.5, -4.2],
-  [-2653.5, -11.5],
-  [-2651.5, -23],
-];
 export class Lorry {
   readonly v: Body;
   readonly box: ReturnType<typeof chest>;
@@ -62,10 +55,9 @@ export class Lorry {
   constructor(private m: Run) {
     const g = m.g,
       end = ROAD.at(-1)!,
-      /* it rounds the bend in a wide arc, then the long way through the valley */ p = [
-        ...WAY,
-        ...[0.035, 0.12, 0.4, 1].map((k) => [WAY[4][0] + (end.x - WAY[4][0]) * k + (k < 0.1 ? 2 : 0), WAY[4][1] + (end.z - WAY[4][1]) * k]),
-      ].map(([x, z]) => V(x, 0, z));
+      turn = ROAD.at(-2)!,
+      far = [0.035, 0.12, 0.4, 1].map((k) => ({ x: turn.x + (end.x - turn.x) * k + (k < 0.1 ? 2 : 0), z: turn.z + (end.z - turn.z) * k })),
+      p = [{ x: TRUCK.x - 8, z: TRUCK.z + 0.2 }, ...ROAD.slice(0, -1), ...far].map(({ x, z }) => V(x, 0, z));
     this.road = new THREE.CatmullRomCurve3(p, false, 'centripetal');
     this.road.arcLengthDivisions = 1500;
     this.long = this.road.getLength();
