@@ -125,6 +125,7 @@ export class Fires {
   constructor(
     private g: Game,
     /** the recording that burns, if there is one */ private sound = 'fire_big',
+    /** false: the lamps of the town are in use elsewhere, the flames only shine themselves */ lends = true,
   ) {
     const c = new THREE.PlaneGeometry(1, 1);
     this.geo.index = c.index;
@@ -146,7 +147,7 @@ export class Fires {
     this.root.add(this.mesh);
     g.scene.add(this.root);
     const town = g.scene.getObjectByName('town');
-    if (town)
+    if (town && lends)
       for (const o of town.children) {
         const l = o as THREE.PointLight;
         if (l.isPointLight && l.distance > 20) this.lamps.push({ l, d: l.distance, decay: l.decay });
