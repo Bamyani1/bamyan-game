@@ -546,6 +546,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #ifdef P_HEAD
       if ( pEar > 0.0 ) outgoingLight += pThru * diffuseColor.rgb * vec3( 0.20, 0.060, 0.030 ) * ( 0.12 + 0.88 * ( 1.0 - saturate( dot( pGeo, normalize( vViewPosition ) ) ) ) ); /* a lamp behind the ear shines through it */
       if ( pMouth > 0.5 ) outgoingLight = ( totalDiffuse + diffuseColor.rgb * irradiance * 0.22 + diffuseColor.rgb * pThru * 0.07 + totalSpecular * 0.05 ) * vec3( 1.25, 0.95, 0.85 ); /* no sky inside an open mouth */
+      if ( pMouth > 0.5 ) outgoingLight = mix( outgoingLight, dot( outgoingLight, vec3( 0.3, 0.59, 0.11 ) ) * vec3( 1.08, 1.0, 0.86 ), smoothstep( 0.0, 0.25, outgoingLight.b / max( outgoingLight.r, 1e-4 ) - 0.75 ) ); /* and no blue teeth at night */
         #endif
       #endif
       #ifdef USE_CSM

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-# The sewn collar stood up to 24 mm off his neck: in the two finished files it is drawn in to 3 mm. Whoever sews him again has to do that again.
+# The sewn collar stood up to 18 mm off his neck in front and lay 15 mm inside it at the back: in the two finished files it runs round the neck 2 to 5 mm off the skin and moves with it (its weights are those of the skin beneath). Whoever sews him again has to do that again.
 JUMPER = dict(hem=0.885, rib=0.065, waist=0.258, top=1.482, low=0.312, chest=0.322, neck=0.080, drop=0.062, shoulder=(0.245, 0.050), deep=0.240, collar=(0.205, 0.030))
 JUMPER["sleeve"] = dict(cap=0.09, long=0.475, wide=0.222, end=0.130, cuff=0.110, band=0.070, gather=0.24, reach=0.455)
 

@@ -210,6 +210,7 @@ async function taken(m: Run, k: Kaka, view: View) {
   h.look = g.player.position;
   /* when he has it in his own hands */ let since = 0;
   await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));
+  (g.player as unknown as Hero).crouching = false;
   await m.scene([say(line('5.12'), { cam: () => face(m, P, { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
   stays(m, k);
 }

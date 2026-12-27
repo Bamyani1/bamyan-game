@@ -13,7 +13,7 @@ import { GOAL, LABEL, PASSED, TEACH, TIP } from './open_words';
 import { Neighbour, Neighbours } from './open_signs';
 import { Convoy } from './open_trucks';
 import { line } from './script';
-import { both, cut, face, knees, shine } from './shots';
+import { both, cut, face, HUG, knees, shine } from './shots';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
 /** Bread for Gorgak, in the light of the lamp. He keeps his hands and his feet: no scene. */
 async function bread(m: Run, set: YardRadio) {
@@ -356,7 +356,7 @@ async function asks(m: Run) {
         cam: () => low(m, D, 13),
         do: () => {
           H.crouching = false;
-          D.place(P.x + Math.sin(a) * 0.95, P.z + Math.cos(a) * 0.95, a + Math.PI);
+          D.place(P.x + Math.sin(a) * HUG, P.z + Math.cos(a) * HUG, a + Math.PI);
           D.look(P.clone().setY(P.y + 1), 14);
           up = knees(m, H, D);
           shine(m, () => H);

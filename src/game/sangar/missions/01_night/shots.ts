@@ -25,11 +25,13 @@ function free(m: Run, a: V3, b: V3, crowd: Who[]) {
     l = w.length();
   return crowd.every((n) => off(n.position, a, b) > 0.5) && !m.g.physics.raycast(a, w.divideScalar(l), l + 0.25, SOLID | G.VEHICLE | G.PROP);
 }
-/** Where his head is. Whoever has just been put somewhere else has his bones still in the old place. */
+/** Where his head is. Whoever has just been put somewhere else has his bones still in the old place, and whoever has just got up or down is still on the way. */
 const head = (q: Who) => {
   const p = q.position,
-    h = q.rig?.bone('Head', V());
-  return h && Math.hypot(h.x - p.x, h.z - p.z) < 1.1 ? h : V(p.x, p.y + 1.6, p.z);
+    h = q.rig?.bone('Head', V()),
+    { low = 0, crouching } = q as unknown as { low?: number; /** only the hero has it */ crouching?: boolean },
+    moves = crouching !== undefined && Math.abs((crouching ? 1 : 0) - low) > 0.05;
+  return h && !moves && Math.hypot(h.x - p.x, h.z - p.z) < 1.1 ? h : V(p.x, p.y + (crouching ? 1 : 1.6), p.z);
 };
 /** His face, from the first side from which it can be seen. */
 export function face(m: Run, q: Who, o: How = {}): CameraShot {
@@ -106,7 +108,9 @@ export function shine(m: Run, q: () => Who, k = 0.35, side = 0.8, tone?: THREE.C
     L.pos.copy(head(w)).add(V(Math.sin(a) * 1.7, 0.55, Math.cos(a) * 1.7));
   }, true);
 }
-/** Down on one knee before Gorgak, both hands at his neck; also while the keys are taken from him. The answer lets him up again. */
+/** How far before him Gorgak stands then: his snout is free. */
+export const HUG = 1.04;
+/** Down on one knee before Gorgak, his head between both hands; also while the keys are taken from him. The answer lets him up again. */
 export function knees(m: Run, P: Hero, dog: { position: V3 }) {
   let k = 0,
     down = true;
@@ -117,19 +121,20 @@ export function knees(m: Run, P: Hero, dog: { position: V3 }) {
       r.kneel = u;
       d.copy(dog.position).sub(P.position);
       const far = Math.hypot(d.x, d.z),
-        h = d.y + 0.72;
+        h = d.y + 0.78;
       for (const i of [0, 1] as const) {
         const s = i ? -1 : 1,
           p = r.palms[i];
         p.w = u;
         p.dir = 1;
-        p.p.set(s * 0.13, h + (i ? 0.03 : 0), Math.min(0.62, Math.max(0.35, far - 0.42)));
-        p.f.set(-s * 0.35, 0.1, 0.93).normalize();
-        p.n.set(-s, -0.1, -0.1).normalize();
-        p.grip = 0.12;
+        p.p.set(s * 0.17, h, Math.min(0.62, Math.max(0.35, far - 0.48)));
+        p.f.set(-s * 0.2, 0.25, 0.95).normalize();
+        p.n.set(-s * 0.95, 0.2, -0.2).normalize();
+        p.grip = 0.05;
       }
       r.lookYaw = 0;
-      r.lookPitch = -0.2 * u;
+      r.lookPitch = -0.27 * u;
+      r.bend = 0.13 * u;
       if (!down && k === 0 && P.pose === pose) {
         P.pose = null;
         r.palms[0].w = r.palms[1].w = 0;
