@@ -378,12 +378,17 @@ export class Limits {
     }
     if (R && (A.how === 'up' || A.how === 'low')) {
       this.out('Head', a).y += 0.07;
-      const x = R.deep(a, HEAD, b);
-      if (x > 0 && !this.tilt) at.copy(b).negate();
+      const x = R.deep(a, HEAD, b.copy(at).negate());
       this.say('wall', 'head', x > 0.08 && !this.tilt ? x : 0, A.state, dt);
       if (fix.on) {
-        const to = clamp(this.tilt + x / 0.5, 0, 1.3);
-        this.tilt += (to - this.tilt) * (to > this.tilt ? up : back);
+        /* only what leads away from this wall helps here: in a corner he would else bend down to the ground */ c.copy(at).multiplyScalar(-this.tilt);
+        const was = Math.max(0, c.dot(b)),
+          to = clamp(was + x / 0.5, 0, 1.3);
+        c.addScaledVector(b, -was)
+          .multiplyScalar(Math.exp(-2.5 * dt))
+          .addScaledVector(b, was + (to - was) * (to > was ? up : back));
+        this.tilt = c.length();
+        if (this.tilt > 0) at.copy(c).divideScalar(-this.tilt);
       }
     } else if (this.tilt) this.tilt -= this.tilt * back;
     /* the rest of him moves over, all of it together */ d.set(0, 0, 0);
