@@ -84,7 +84,7 @@ export const roof: Step = {
       stairs = F ? entrance(n, F, STAIRS) : null,
       door = stairs?.at ?? { x: ROOF.door[0], z: ROOF.door[1] },
       cart = carter(m, n),
-      { talk, tell, unsay } = said(m),
+      { talk, tell, unsay, during } = said(m),
       found = () => n.squad.angry,
       /** What Sohrab still has to say, until somebody sees Arman. */ calmly = async (k: Parameters<typeof tell>[0]) => {
         if (!found()) await Promise.race([tell(k), m.until(found)]);
@@ -110,6 +110,10 @@ export const roof: Step = {
       arm.up = 1.38 - 0.4 * k;
       arm.draw(rig, dt, 1);
     };
+    /* no radio before the dark house, or it would hold up what they say there and at the cart */ m.each(
+      () => (m.data.telling = P.position.x > SILENT[0] - 24),
+    );
+    m.after(() => (m.data.telling = false), true);
     void g.ui.fade(0, 0.6);
     tip(m, n);
     m.goal(...FOLLOW);
@@ -150,8 +154,7 @@ export const roof: Step = {
         m.did();
         g.ui.unmark('goal');
       }
-      /* he shows both signs that he will give from up there */ arm.sign = 'wait';
-      soon(m, 5.6, () => low && (arm.sign = 'go'));
+      /* he shows both signs that he will give from up there */ during('3.1', [0.45, () => low && (arm.sign = 'wait')], [0.72, () => low && (arm.sign = 'go')]);
       await calmly('3.1');
       await m.wait(0.6);
       arm.sign = null;

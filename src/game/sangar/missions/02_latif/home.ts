@@ -5,7 +5,6 @@ import type { Hero } from '../../../../actors/player';
 import { outOf, took } from '../../../../core/read';
 import type { Run, Step } from '../../../run';
 import { flat } from '../../noise';
-import { soon } from '../../pieces/soon';
 import { COUNT, MATE } from '../../words';
 import { both } from '../01_night/shots';
 import { Busy } from './busy';
@@ -23,7 +22,7 @@ const STROLL = 1.55;
 /** Sohrab stands still with the crate and asks him once more. What Arman did not tell stands only in his face. */
 async function asked(m: Run, r: Person) {
   const P = m.g.player as unknown as Hero,
-    { beat } = said(m),
+    { beat, during } = said(m),
     { see, light } = faces(m, [P, r]);
   P.limit = 0;
   r.faceTo(P.position);
@@ -36,7 +35,10 @@ async function asked(m: Run, r: Person) {
       beat('9.2', { cam: see(P) }),
       /* he waits */ { secs: 2.2, cam: see(r, 1.1), do: () => mood(r, 'closed', 1) },
       { secs: 1.8, cam: see(P, 1.05), do: () => mood(P, 'ashamed', 1) },
-      beat('9.3', { cam: see(r, 1.1), do: () => soon(m, 1.7, () => ((r.look = null), r.faceTo(null), void r.walkTo(ASKED.on.x, ASKED.on.z, { stop: 0.6 }))) }),
+      beat('9.3', {
+        cam: see(r, 1.1),
+        do: () => during('9.3', [0.5, () => ((r.look = null), r.faceTo(null), void r.walkTo(ASKED.on.x, ASKED.on.z, { stop: 0.6 }))]),
+      }),
       { secs: 2.4, cam: () => both(m, P, r, { d: 3.2, az: [0.9, -0.9, 0.55, -0.55, 0.25] }), do: () => mood(P, 'ashamed', 1) },
     ],
     { stand: 0 },

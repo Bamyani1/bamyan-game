@@ -128,7 +128,7 @@ const looks = (a: Person, b: Person | Hero | null) => (a.look = b && b.position)
 /** Until the boots: the radio talks for everybody to hear, and they talk under it. He may walk about meanwhile. */
 async function talk(m: Run, s: Scene) {
   const { room, kaka, mate } = s,
-    { tell } = said(m),
+    { tell, during } = said(m),
     g = m.g,
     P = g.player as unknown as Hero,
     lies = (o: V3) => () => room.root.localToWorld(o.clone());
@@ -160,8 +160,15 @@ async function talk(m: Run, s: Scene) {
     t += dt;
     paper.rotation.set(-0.15, kaka.who.yaw, 0.12 * Math.sin(t * 9), 'YXZ');
   });
-  kaka.to(0, () => kaka.body(0.24 + 0.05 * Math.sin(t * 9), 1.42, 0.34)(), 0.6);
-  kaka.keep(0, paper);
+  paper.visible = false;
+  during('1.7', [
+    0.38,
+    () => {
+      paper.visible = true;
+      kaka.to(0, () => kaka.body(0.24 + 0.05 * Math.sin(t * 9), 1.42, 0.34)(), 0.6);
+      kaka.keep(0, paper);
+    },
+  ]);
   await tell('1.7');
   kaka.keep(0, null);
   kaka.to(0, null);
@@ -184,25 +191,18 @@ async function talk(m: Run, s: Scene) {
   await tell('1.9');
   looks(mate.who, null);
   await m.guard(plan);
-  const shows = (async () => {
-    for (const i of [0, 1, 2]) {
-      mate.points(0, lies(PLAN.lamps[i]));
-      await m.wait(1);
-    }
-    mate.points(0, lies(PLAN.post));
-    await m.wait(2);
-    /* a roof, somewhere up there */ mate.points(0, () => V(P.position.x, P.position.y + 3.2, P.position.z));
-    looks(mate.who, P);
-    await m.wait(2);
-    mate.to(0, null);
-  })();
-  shows.catch(() => {});
+  during(
+    '1.10',
+    ...[0, 1, 2].map((i): [number, () => void] => [0.1 + 0.13 * i, () => mate.points(0, lies(PLAN.lamps[i]))]),
+    [0.52, () => mate.points(0, lies(PLAN.post))],
+    /* a roof, somewhere up there */ [0.73, () => (mate.points(0, () => V(P.position.x, P.position.y + 3.2, P.position.z)), looks(mate.who, P))],
+  );
   await tell('1.10');
+  mate.to(0, null);
   looks(mate.who, P);
   looks(kaka.who, null);
   await tell('1.11');
   await tell('1.12');
-  await m.guard(shows);
 }
 /** From the hall over his shoulder: the counter and everybody at it. From the other side the camera stands among towels and pots. */
 function view(m: Run, room: Room) {

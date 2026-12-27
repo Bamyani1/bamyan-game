@@ -68,11 +68,11 @@ export class Law {
       for (let i = 0; i < LAW.length; i++) this.secs[i] = (await m.g.audio.voices?.long(NAME.radio, SCRIPT[LAW[i]][1])) || this.secs[i];
     });
   }
-  /** `words`: he is near enough to understand it. */
+  /** `words`: he is near enough to understand it. When somebody is about to tell him something it stays a murmur. */
   next(at: V3, words: boolean) {
     const i = this.i,
       { m } = this;
-    if (!words || m.g.ui.talking) return { secs: this.secs[i], said: false };
+    if (!words || m.data.telling || m.g.ui.talking) return { secs: this.secs[i], said: false };
     this.i = (i + 1) % LAW.length;
     m.data.radio = at;
     said(m).say(LAW[i]);

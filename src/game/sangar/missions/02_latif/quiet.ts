@@ -9,7 +9,6 @@ import { flat, V } from '../../noise';
 import { purpose } from '../../pieces/aim';
 import { soon } from '../../pieces/soon';
 import { K } from '../../words';
-import { cut } from '../01_night/shots';
 import { Busy, gives, past, sees } from './busy';
 import { night } from './common';
 import { desk } from './desk';
@@ -113,7 +112,7 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
     P = g.player as unknown as Hero,
     k = kaka.who,
     r = mate.who,
-    { beat } = said(m),
+    { beat, during } = said(m),
     { o: gun } = await m.guard(gunModel(g, 'enfield'));
   k.look = null;
   k.faceTo(P.position);
@@ -159,8 +158,7 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
         cam: see(k),
         do: () => {
           k.look = P.position;
-          soon(m, 1.4, () => ((lift = 1), sees(m, k, gun.position)));
-          cut(m, 3.2, see(k, 0.95));
+          during('8.22', [0.36, () => ((lift = 1), sees(m, k, gun.position))], [0.5, () => void P.camera.cinematic([see(k, 0.95)()], { hold: true })]);
         },
       }),
       beat('8.23', { cam: see(P, 1.1), do: () => (k.look = P.position) }),

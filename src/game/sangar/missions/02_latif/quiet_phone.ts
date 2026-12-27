@@ -3,9 +3,7 @@ import type { Hero } from '../../../../actors/player';
 import { raise } from '../../../kit';
 import type { Run } from '../../../run';
 import { flat, V } from '../../noise';
-import { soon } from '../../pieces/soon';
 import { handset } from '../../props';
-import { cut } from '../01_night/shots';
 import type { Busy } from './busy';
 import { faces, HERE, together, turn } from './stand';
 import { said } from './voices';
@@ -15,7 +13,7 @@ export async function phone(m: Run, mate: Busy, kaka: Busy) {
     P = g.player as unknown as Hero,
     r = mate.who,
     k = kaka.who,
-    { beat } = said(m),
+    { beat, during } = said(m),
     table = m.data.desk as THREE.Object3D,
     ear = table.getObjectByName('ear')!,
     at = () => ear.getWorldPosition(V()),
@@ -67,7 +65,7 @@ export async function phone(m: Run, mate: Busy, kaka: Busy) {
   await m.scene(
     [
       beat('8.1', { cam: see(r), do: () => (mate.straight(), together(m, r, k), light()) }),
-      beat('8.2', { cam: see(P), do: () => soon(m, 2.6, () => (ring = true)) }),
+      beat('8.2', { cam: see(P), do: () => during('8.2', [0.93, () => (ring = true)]) }),
       beat('8.3', { cam: see(k), do: () => (ring = true) }),
       { secs: 2.8, cam: two(P, r), do: () => (lift(), (r.look = k.position)) },
       beat('8.4', { cam: see(k, 1.7, { fov: 40, az: [-0.9, -1.2, 0.9, 1.2, -0.6, 0.6] }) }),
@@ -81,7 +79,7 @@ export async function phone(m: Run, mate: Busy, kaka: Busy) {
       beat('8.11', { cam: two(k, P, 2), do: () => turn(k, P) }),
       beat('8.12', { cam: see(P, 1.25, { az: [-0.42, 0.42, -0.75] }), do: () => turn(P, k) }),
       beat('8.13', { cam: see(r, 1.1), do: () => (turn(r, P), (r.look = P.position)) }),
-      beat('8.14', { cam: see(P, 1.1), do: () => (turn(P, r), cut(m, 4.4, see(r, 1.15))) }),
+      beat('8.14', { cam: see(P, 1.1), do: () => (turn(P, r), during('8.14', [0.45, () => void P.camera.cinematic([see(r, 1.15)()], { hold: true })])) }),
     ],
     { stand: 0.6 },
   );

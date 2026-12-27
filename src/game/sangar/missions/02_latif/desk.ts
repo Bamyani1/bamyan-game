@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CameraShot } from '../../../../core/types';
 import type { Hero } from '../../../../actors/player';
 import { combat } from '../../../../combat';
 import { raise } from '../../../kit';
@@ -15,7 +16,7 @@ import { hutDoor } from './hut';
 import { pen, reads, sheet } from './things';
 import { said } from './voices';
 import { show } from '../01_night/night';
-import { cut, face, shine } from '../01_night/shots';
+import { face, shine } from '../01_night/shots';
 declare module '../../night' {
   interface Keep {
     /** at the desk: he has the list of the prisoners, the commander's list, he has spoken */ desk?: number;
@@ -223,7 +224,8 @@ async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gon
     P.crouching = false;
   });
   await m.wait(1.1);
-  const { beat } = said(m),
+  const { beat, during } = said(m),
+    to = (shot: () => CameraShot) => () => void P.camera.cinematic([shot()], { hold: true }),
     near = (d: number, side = 1) => face(m, P, { d, h: 0, fov: 36, az: [0.5 * side, 0.8 * side, 0.25 * side, -0.5 * side, 1.2 * side], dur: 12 }),
     /** over his shoulder down the road, where the truck will come from */ road = () =>
       m.shot(P.position, Math.atan2(-1, 0.1), { az: Math.PI + 0.35, d: 2.1, h: 1.75, look: 1.45, fov: 46, to: 0.05, push: 0.25, dur: 14 }),
@@ -234,11 +236,11 @@ async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gon
       beat('6.2', { cam: () => near(1.1) }),
       beat('6.3', { cam: road }),
       beat('6.4', { cam: () => near(1.2) }),
-      beat('6.5', { cam: side, mood: [P, 'cold_anger', 0.5], do: () => cut(m, 7.5, () => near(1.05, -1)) }),
+      beat('6.5', { cam: side, mood: [P, 'cold_anger', 0.5], do: () => during('6.5', [0.42, to(() => near(1.05, -1))]) }),
       beat('6.6', { cam: () => near(1.1) }),
-      beat('6.7', { cam: road, mood: [P, 'afraid', 0.4], do: () => cut(m, 6.5, () => near(1.25)) }),
+      beat('6.7', { cam: road, mood: [P, 'afraid', 0.4], do: () => during('6.7', [0.42, to(() => near(1.25))]) }),
       beat('6.8', { cam: () => near(1) }),
-      beat('6.9', { cam: side, do: () => cut(m, 5, road) }),
+      beat('6.9', { cam: side, do: () => during('6.9', [0.61, to(road)]) }),
     ],
     { stand: 0 },
   );

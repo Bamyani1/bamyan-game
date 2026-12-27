@@ -3,7 +3,6 @@ import { mood } from '../../../../actors/moods';
 import type { Hero } from '../../../../actors/player';
 import type { Run } from '../../../run';
 import { flat, V } from '../../noise';
-import { soon } from '../../pieces/soon';
 import { type Busy, gives, past, sees } from './busy';
 import { ACT, AIM } from './scene_words';
 import { apart, faces } from './stand';
@@ -28,7 +27,7 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
     P = g.player as unknown as Hero,
     r = mate.who,
     k = kaka.who,
-    { beat } = said(m),
+    { beat, during } = said(m),
     page = sheet('page'),
     list = sheet('list'),
     { see, light } = faces(m, [P, r, k]);
@@ -94,7 +93,7 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
   k.look = r.position;
   await m.scene(
     [
-      beat('8.15', { cam: see(r), do: () => (apart(m, r), light(), sees(m, r, page.position), soon(m, 1, () => (r.look = k.position))) }),
+      beat('8.15', { cam: see(r), do: () => (apart(m, r), light(), sees(m, r, page.position), during('8.15', [0.1, () => (r.look = k.position)])) }),
       beat('8.16', { cam: see(k) }),
       beat('8.17', { cam: see(r, 1.1), do: () => (r.look = P.position) }),
       {
@@ -130,7 +129,7 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
   r.faceTo(P.position);
   await m.scene(
     [
-      beat('8.18', { cam: see(r, 1.1), do: () => (light(), soon(m, 2, () => (r.look = P.position))) }),
+      beat('8.18', { cam: see(r, 1.1), do: () => (light(), during('8.18', [0.42, () => (r.look = P.position)])) }),
       beat('8.19', { cam: see(P, 1.05) }),
       beat('8.20', { cam: see(r, 1.05) }),
       /* what he keeps to himself */ { quiet: 1.4, do: () => mood(P, 'ashamed', 1) },
