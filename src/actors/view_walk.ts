@@ -141,6 +141,8 @@ export class Behind {
   /** m the view stands farther out than the line from his neck */ private out = 0;
   private outV = { v: 0 };
   private askew = 0;
+  /** radians it looks his way from there */ private face = 0;
+  private faceV = { v: 0 };
   /** the last wall behind him was a car that drives or a roof of cloth, which the view may enter for a moment */ private soft = false;
   /** With a wall right behind him the view would show only his back: it goes to his shoulder and sees wider. With no room at all it stands beside him and looks a little his way. */
   private shoulder(dt: number, yaw: number, n: THREE.Vector3) {
@@ -165,7 +167,9 @@ export class Behind {
     this.out = m > 0.01 ? Math.sign(out) * free(Math.sign(out), m) : out;
     this.pos.addScaledVector(right, this.out);
     this.fov += 8 * k + 8 * hard;
-    /* only as far as it stands beside him */ this.turn = this.swing + 0.62 * hard * clamp(Math.abs(this.out) / VIEW.beside) * Math.sign(this.out);
+    /* only as far as it stands beside him */ const face = 0.62 * hard * clamp(this.out / VIEW.beside, -1, 1);
+    this.face = dt > 0 ? spring(this.face, this.faceV, face, 0.16, dt) : face;
+    this.turn = this.swing + this.face;
   }
   /** metres to the side while he crouches behind something and the view looks past it, 0: as always */ private past = 0;
   /** How many of seven looks into the picture go far, from a place `side` metres beside him; -1: something stands there. */
