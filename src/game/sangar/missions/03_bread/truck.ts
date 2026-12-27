@@ -27,9 +27,11 @@ const { sin, cos, min, max, PI } = Math,
   ],
   /** the great empty niche */ CLIFF = { x: -1005, z: -719 },
   /** the road over the plain and in behind it, and from where one sees that and both niches */ ROUND = [
-    [-1480, -560],
-    [-1475, -621],
-    [-1472, -683],
+    [-1390, -545],
+    [-1425, -585],
+    [-1440, -606],
+    [-1454, -644],
+    [-1466, -684],
     [-1475, -748],
     [-1470, -803],
     [-1460, -872],
@@ -159,8 +161,6 @@ export const truck: Step = {
     g.ui.hush();
     say(m, 'm3-120', { now: true });
     void crew.flee();
-    let pulls = false;
-    starter(m, L, () => pulls);
 
     await m.use(S.look, undefined, () => boxes[0].o.position, S.lid, 2.2);
     const o = boxes[0].o,
@@ -187,7 +187,6 @@ export const truck: Step = {
     const hands = grab(m, (i, out) => L.world(i ? -0.3 : 0.3, BED + 0.7, TAIL + 0.1, out), { f: V(0, 0.6, 0.9), n: V(0, -0.7, 0.7) });
     await m.until(() => crew.inside > 1);
     await m.wait(0.9);
-    pulls = true;
     L.want = 3;
     await m.wait(0.55);
     hands.off();
@@ -232,7 +231,7 @@ export const truck: Step = {
     await m.wait(1.5);
     L.jump(ROUND, 75);
     const eye = on(m, VALLEY, 30).toArray(),
-      [near, on1] = [100, 135].map((k) => on(m, L.at(k), 5).toArray());
+      [near, on1] = [95, 135].map((k) => on(m, L.at(k), 5).toArray());
     g.ui.chart(false);
     void c.cinematic(
       [
@@ -244,8 +243,8 @@ export const truck: Step = {
     say(m, 'm3-127');
     await m.wait(6);
     L.gone();
-    for (let i = 0; i < 5; i++)
-      void m.wait(0.9 + i * 1.35).then(() => g.audio.play('flock_bells', { pos: V(h.x - 30, h.y + 6, h.z - 24), vol: 0.8, rate: 0.92 + 0.07 * (i % 3) }));
+    const bells = g.audio.loop('bells_walk', { pos: V(h.x - 14, h.y + 3, h.z - 12), vol: 1 });
+    m.after(() => bells.stop(2));
     await m.wait(1.6);
     c.release();
     g.ui.chart(true);
@@ -266,15 +265,6 @@ export const truck: Step = {
     await last(m);
   },
 };
-/** The engine coughs until it is time. */
-function starter(m: Run, L: Lorry, runs: () => boolean) {
-  void (async () => {
-    while (!runs()) {
-      m.g.audio.play('starter', { pos: L.v.position, vol: 0.7, rate: 0.8 });
-      await m.wait(2.6 + Math.random());
-    }
-  })().catch(() => {});
-}
 /** Gorgak smells the straw and will not stay near it. */
 async function afraid(m: Run, D: NonNullable<ReturnType<typeof day>['dog']>, o: V3Like) {
   const B = D.body,

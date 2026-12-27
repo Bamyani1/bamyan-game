@@ -214,7 +214,8 @@ export async function tend(m: Run, D: Gorgak, O: Offer, band: Band, o: Tended = 
     pain = 0,
     jerked = false,
     fast = 0,
-    said = '';
+    said = '',
+    /** s until one hears the cloth go round again */ rolls = 1e9;
   css.textContent = CSS;
   bar.className = 'b-leg';
   document.head.append(css);
@@ -228,7 +229,11 @@ export async function tend(m: Run, D: Gorgak, O: Offer, band: Band, o: Tended = 
       if (said === k) return;
       said = k;
       o.on?.(k);
-      g.audio.play('cloth', { pos: B.position, vol: 0.7 });
+      if (k === 'clean') g.audio.play('cloth', { pos: B.position, vol: 0.7 });
+      else {
+        g.audio.play('cloth_tear', { pos: B.position, vol: 0.9 });
+        rolls = 0.9;
+      }
     },
     local = (v: V3, rig: Rig) => rig.root.worldToLocal(v);
   O.work = (H: Hands, rig: Rig, dt: number) => {
@@ -264,7 +269,13 @@ export async function tend(m: Run, D: Gorgak, O: Offer, band: Band, o: Tended = 
     }
     pain = max(0, pain - dt / 1.5);
     busy = clamp(busy + (holds ? dt : -dt) / 0.5);
-    if (holds && busy >= 1) done += dt;
+    if (holds && busy >= 1) {
+      done += dt;
+      if ((rolls -= dt) < 0) {
+        rolls = 2.4;
+        g.audio.play('bandage', { pos: B.position });
+      }
+    }
     /* he draws the leg back, and gives it again */ const back = 0.16 * sin(PI * ease(pain));
     B.position.x = home.x - sin(B.yaw) * back;
     B.position.z = home.z - cos(B.yaw) * back;

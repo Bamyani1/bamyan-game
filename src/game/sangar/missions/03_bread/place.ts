@@ -20,8 +20,8 @@ export const START: P2 = { x: -2676, z: -166, yaw: -1.26 },
   /** in the west of the bare top stands a small steep ridge */ RIDGE = way([-2783, -98], [-2804, -47]),
   /** behind it he sees down the other side */ PASS: P2 = { x: -2768, z: -54, yaw: 1.45 },
   DOWN = way([-2768, -54], [-2712.5, -46.5], [-2708.5, -43], [-2690, -40]),
-  /** on the field path, hidden from the pass by the trees */ TRUCK: P2 = { x: -2672, z: -12, yaw: Math.PI / 2 },
-  ROAD = way([-2672, -12], [-2655, -21], [-2636, -28], [-2523, -757]);
+  /** on a flat shelf above the field path, hidden from the pass by the trees */ TRUCK: P2 = { x: -2665, z: -2, yaw: Math.PI / 2 },
+  /** down between the trees, then the long way through the valley */ ROAD = way([-2665, -2], [-2656.5, -4.2], [-2653.5, -11.5], [-2651.5, -23], [-2523, -757]);
 /** Two kinds of rock, 1 broad and 2 higher; where, turned how, and how big. From the crest down through the dip, along the foot of the ridge and up to the pass, and a second way behind the ridge. */
 export const BOULDERS: [kind: 1 | 2, x: number, z: number, yaw: number, size: number][] = [
   [1, -2793.5, -117.5, 0.9, 0.95],
