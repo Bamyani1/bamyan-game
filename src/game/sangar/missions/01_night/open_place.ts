@@ -358,6 +358,7 @@ export class YardRadio {
     o.scale.setScalar(1.7);
     /* on the stone, not on the ground below it */ const down = g.physics.raycast(V(p.x, p.y + 1.6, p.z), V(0, -1, 0), 3, SOLID);
     if (down) p.y = down.point.y;
+    m.data.radio = p;
     o.position.copy(p);
     l.position.copy(p).add(V(-0.45, 0, 0.1));
     for (const q of home ? [o, l] : [o]) {

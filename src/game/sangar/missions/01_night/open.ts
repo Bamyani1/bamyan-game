@@ -4,7 +4,7 @@ import { flat, V } from '../../noise';
 import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import type { Line } from '../../words';
-import { about, at, begin, chat, goal, head, later, near, night, on, show, soon } from './night';
+import { about, at, begin, chat, goal, head, later, near, night, on, show, soon, talked } from './night';
 import { Below, GLADE, LAMP, MEN, Offer, OUTSIDE, STEP, TO_BANK, TO_NOOK, TO_WEST, Valley, Wash, YardRadio } from './open_place';
 import { PURPOSE } from './words';
 import { ALONE_SAY, BRIDGE, CALL, CAVES, GOAL, HALT, LABEL, PASSED, TEACH, TIP, YARD } from './open_words';
@@ -76,12 +76,12 @@ export const wake: Step = {
     others.stop();
     await m.wait(0.4);
     chat(m, YARD.law);
-    await m.wait(2.6);
+    await talked(m, 2.6);
     g.audio.play('lamp_switch', { pos: set.p });
     /* his is off, and it goes on all the same */ await m.wait(0.7);
     others.crack();
     chat(m, YARD.all);
-    await m.wait(2.8);
+    await talked(m, 2.8);
     const far = V(-200, 0, -240);
     D.body.rest = 'stand';
     D.look(on(m, far, 20), 8);
@@ -131,7 +131,7 @@ export const wake: Step = {
     n.folk.start(UPHILL);
     m.teach('map', TEACH.map, { done: () => g.input.pressed('KeyM') || g.time > (since ||= g.time) + 12 });
     m.teach('run', TEACH.run, { done: () => flat(P.velocity, V()) > 4 });
-    await m.wait(0.8);
+    await talked(m, 0.8);
     const call = raise(P, phone());
     g.audio.play('phone_ring', { vol: 0.6 });
     m.after(() => call.end());
@@ -298,7 +298,7 @@ async function wet(m: Run) {
   for (let i = 0; i < 4; i++) soon(m, i * 0.2, () => m.g.audio.play('step_water', { pos: D.position, vol: 0.5, rate: 1.5 + i * 0.1 }));
   await m.wait(1);
   chat(m, BRIDGE.thanks);
-  await m.wait(1.4);
+  await talked(m, 1.4);
   D.heel();
 }
 /** Only Gorgak's bark draws the light from the water. Whoever goes without it, above the bridge or below, is found and shot. */

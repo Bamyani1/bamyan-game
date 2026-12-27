@@ -8,7 +8,7 @@ import { Torch } from './open_torch';
 import { flat, V } from '../../noise';
 import { rifle } from '../../props';
 import { rank } from '../../../../actors/people';
-import { chat, goal, night, on, SLUNG } from './night';
+import { chat, goal, night, on, SLUNG, talked } from './night';
 import { GOAL, HALT } from './open_words';
 import { NOOK } from './place';
 /** Where the third truck comes to a stand, where its man stands with his light, and where he looks first. */
@@ -159,9 +159,9 @@ export class Convoy {
       if (to === -0.3) chat(m, HALT.now);
     }
     chat(m, HALT.saw);
-    await m.wait(2.1);
+    await talked(m, 2.1);
     chat(m, HALT.village);
-    await m.wait(1.5);
+    await talked(m, 1.5);
     torch.want = null;
     const foot = { x: v.position.x - 1.9, z: v.position.z + 1.2 };
     for (const q of [...back, foot]) await this.goes(he, q.x, q.z);
