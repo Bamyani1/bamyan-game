@@ -245,7 +245,7 @@ export class Rig {
   /** down over his own feet, which stay where they are, 0..1 */ hunker = 0;
   /** free metres before his knees then: his hips stay further back at a wall */ ahead = 1;
   /** where the balls of his feet stay meanwhile, in the world: place, direction, a step from there, 0..1 */ private spots:
-    { x: number; z: number; a: number; fx: number; fz: number; fa: number; t: number }[] | null = null;
+    { x: number; z: number; a: number; fx: number; fz: number; fa: number; t: number; /* how askew and how far off he may stand */ skew: number; off: number }[] | null = null;
   /** and his arms rest on the knee that is up, 0..1 */ propped = 0;
   /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk =
     'walk';
@@ -2019,7 +2019,7 @@ export class Rig {
         x = P.x + (mp[t] * c + mp[t + 2] * n) * S,
         z = P.z + (mp[t + 2] * c - mp[t] * n) * S,
         a = h + Math.atan2(mp[t] - mp[f * 3], mp[t + 2] - mp[f * 3 + 2]);
-      return { x, z, a, fx: x, fz: z, fa: a, t: 1 };
+      return { x, z, a, fx: x, fz: z, fa: a, t: 1, skew: 0, off: 0 };
     });
     const H = this.spots,
       rests = H.every((o) => o.t >= 1);
@@ -2033,8 +2033,11 @@ export class Rig {
         X = P.x + x * c + z * n,
         Z = P.z + z * c - x * n,
         a = h + side * 0.2;
-      if (rests && H[1 - i].t >= 1 && (Math.abs(wrap(o.a - a)) > 0.75 || Math.hypot(o.x - X, o.z - Z) > 0.42)) {
-        Object.assign(o, { fx: o.x, fz: o.z, fa: o.a, t: 0 });
+      const skew = Math.abs(wrap(o.a - a)),
+        off = Math.hypot(o.x - X, o.z - Z);
+      /* however he stood when he went down, that is right */ if (!o.skew) ((o.skew = Math.max(0.75, skew + 0.35)), (o.off = Math.max(0.42, off + 0.12)));
+      if (rests && H[1 - i].t >= 1 && (skew > o.skew || off > o.off)) {
+        Object.assign(o, { fx: o.x, fz: o.z, fa: o.a, t: 0, skew: 0.75, off: 0.42 });
         this.onStep?.(!i);
       }
       if (o.t < 1) {

@@ -1334,14 +1334,17 @@ export class Hero implements PlayerApi {
       }
     }
     // on the ground, move along the slope: pushing straight down into a hill eats the forward speed
-    let fall = this.vy;
+    let fall = this.vy,
+      firm = false;
     this.gn.set(0, 1, 0);
     if (this.ground && this.vy <= 0) {
       const t = this.g.physics.raycast(_w.set(this.p.x, this.p.y + 0.4, this.p.z), DOWN, 0.75, SOLID);
       if (t && t.normal.y > 0.66) {
+        firm = t.normal.y > 0.8;
         this.gn.copy(t.normal);
         const run = Math.hypot(this.mx, this.mz);
-        if (run > 0.1) fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6;
+        /* the slower he is the less his weight presses, or he slides down the slope while he stops */ if (run > 0.1 || t.dist < 0.48)
+          fall = -(this.gn.x * this.mx + this.gn.z * this.mz) / this.gn.y - 0.6 * Math.min(1, run / 0.6 + 0.02);
       }
       if (!t) this.slips(dt);
       else this.slip.set(0, 0, 0);
@@ -1381,10 +1384,12 @@ export class Hero implements PlayerApi {
       this.kcc.computeColliderMovement(this.col, v, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, groups(G.PLAYER, SOLID | G.PROP | G.VEHICLE | G.FACE), pass);
       o = this.kcc.computedMovement();
     }
+    const wh = Math.hypot(v.x, v.z);
+    /* who stands still stays: his own weight would slide him along the ground, down the gentlest slope */ if (firm && wh < 1e-4 && Math.abs(this.gn.x * o.x + this.gn.y * o.y + this.gn.z * o.z) < 0.004)
+      o.x = o.y = o.z = 0;
     this.p.x += o.x;
     this.p.y += o.y;
     this.p.z += o.z;
-    const wh = Math.hypot(v.x, v.z);
     if (this.ground && wh > 0.004 && this.tick !== this.stepped && o.x * v.x + o.z * v.z < wh * wh * 0.6) this.stepUp(v.x / wh, v.z / wh, wh);
     // held up by an edge without "ground" under the feet: no fall speed builds up, and after a moment it counts as standing
     const down = -o.y / dt,
