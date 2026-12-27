@@ -4,21 +4,21 @@ import { rank } from '../../../../actors/people';
 import type { Rig } from '../../../../actors/rig';
 import type { Npc } from '../../../../core/types';
 import { combat } from '../../../../combat';
-import { SOLID } from '../../../../core/physics';
 import { lamp } from '../../../kit';
 import type { Run } from '../../../run';
 import { TONES, type Glow } from '../../glow';
 import { SLUNG, worn } from '../../hold';
-import { flat, V, wrap } from '../../noise';
+import { flat, V } from '../../noise';
 import { rifle } from '../../props';
+import { Sight } from '../../sight';
 import { THEM } from '../../words';
 import { net } from './props';
+import { kneels, runs } from './work';
 /** The men of the Dark Army who look for Gorgak in the fog, a lantern in the left hand, a rifle on the back and a net at the belt. */
 type P2 = { x: number; z: number };
-/** What the fog lets everybody see: metres, and how near a man must be to notice Arman. */
+/** What the fog lets everybody see: metres. */
 export interface Fog {
   sight: number;
-  eyes(crouched: boolean, hidden: boolean): number;
 }
 /** `up`: he lifts the lantern and swings it round. `down`: he holds it to the ground. */
 export interface Stop extends P2 {
@@ -32,8 +32,12 @@ const PACE = 1.05,
   RUNS = 4.4,
   /** he stands and listens, then looks round where it came from, seconds */ HEARS = 1.3,
   LOOKS = 3.2,
-  /** steps faster than this are heard so far, m/s and metres */ LOUD = 3,
-  STEPS = 20,
+  /** his steps are heard so far when he runs, metres */ STEPS = 20,
+  /** daylight in the fog, 0..1; his lantern lights somebody up so far, metres; among the sheep he sees so little of what he would see */ DAWN = 0.6,
+  LIGHTS = 7,
+  WOOL = 0.15,
+  /** from here on he comes to look, and needs at least so long to be sure, seconds */ HALF = 0.5,
+  SURE = 1.5,
   /** a lantern glows through the fog so many times as far as one sees */ GLOWS = 3,
   /** the palm of the lantern hand from his chest: on the ground, low, up */ HAND = [V(0.24, -0.74, 0.5), V(0.27, -0.4, 0.17), V(0.27, 0.3, 0.4)],
   FINGERS = [V(0, -0.9, 0.45), V(-0.1, -0.85, 0.5), V(-0.2, 0.75, 0.62)],
@@ -57,6 +61,7 @@ export class Seeker {
   /** 1 as good eyes as the fog allows, 0 he sees nobody: for the one who has to pass by */ eyes = 1;
   /** he hears nothing, for scenes */ deaf = false;
   /** 0 out .. 1 burning */ flame = 1;
+  /** what his right hand does meanwhile */ right: ((r: Rig, dt: number) => void) | null = null;
   private back = new THREE.Group();
   private off = new THREE.Matrix4();
   private way: Stop[] = [];
@@ -64,7 +69,7 @@ export class Seeker {
   private pace = PACE;
   private t = 0;
   private done: ((there: boolean) => void) | null = null;
-  private heard: { at: THREE.Vector3; t: number; there: number } | null = null;
+  private heard: { at: THREE.Vector3; t: number; there: number; v: number } | null = null;
   private to: P2 | null = null;
   private lift = 0;
   private want = 0;
@@ -73,8 +78,7 @@ export class Seeker {
   private swing = 0;
   private spin = 0;
   private last = 0;
-  private clear = false;
-  private tick: number;
+  private sight: Sight;
   private slip = 0;
   constructor(
     private m: Run,
@@ -94,7 +98,7 @@ export class Seeker {
       back = this.back,
       gun = rifle(true),
       roll = net();
-    this.tick = i0 * 2;
+    this.sight = new Sight(g);
     n.foe = true;
     gun.applyMatrix4(SLUNG);
     roll.scale.setScalar(0.62);
@@ -134,15 +138,21 @@ export class Seeker {
     this.way = [];
   }
   /** He has heard something there. */
-  hear(at: P2) {
+  hear(at: P2, v = GOES) {
     if (this.state === 'found' || this.deaf || !this.up) return false;
     if (this.heard && flat(this.heard.at, at) < 3) {
       this.heard.at.set(at.x, 0, at.z);
       return true;
     }
-    /* already on his way: he turns there without standing still again */ this.heard = { at: V(at.x, 0, at.z), t: this.heard ? HEARS : 0, there: 0 };
+    /* already on his way: he turns there without standing still again */ this.heard = { at: V(at.x, 0, at.z), t: this.heard ? HEARS : 0, there: 0, v };
     this.state = 'listen';
     return true;
+  }
+  /** Whatever he has heard or seen no longer matters to him. */
+  forget() {
+    if (this.state !== 'found') this.state = 'search';
+    this.heard = this.to = null;
+    this.sus = 0;
   }
   find() {
     if (this.state === 'found' || !this.up) return;
@@ -176,7 +186,7 @@ export class Seeker {
       h.t += dt;
       want = 1;
       if (h.t < HEARS) face = h.at;
-      else if (!h.there && flat(p, h.at) > 1.6 && h.t < 16) this.go(h.at, GOES, dt);
+      else if (!h.there && flat(p, h.at) > 1.6 && h.t < 16) this.go(h.at, h.v, dt);
       else if ((h.there += dt) < LOOKS) face = this.round(Math.atan2(h.at.x - p.x, h.at.z - p.z), h.there);
       else {
         this.heard = null;
@@ -232,29 +242,30 @@ export class Seeker {
     n.tz = p.z + Math.cos(y) * d;
     n.ts = v;
   }
+  /** The same eyes as everybody's in Sangar (sight.ts): as far as the fog lets him, and further into the light of his own lantern. */
   private sees(dt: number) {
-    const g = this.m.g,
-      P = g.player,
-      p = this.pos,
-      { fog, hidden } = this.all;
     if (this.state === 'found') return;
-    const d = flat(p, P.position),
-      ok = this.eyes > 0 && P.state !== 'dead' && P.state !== 'scripted',
+    const P = this.m.g.player,
+      p = this.pos,
+      { fog, hidden } = this.all,
       inside = hidden(),
-      far = fog.eyes(P.crouching, inside) * this.eyes;
-    if (ok && d < far && ++this.tick % 6 === 0) {
-      a.set(p.x, p.y + 1.6, p.z);
-      b.set(P.position.x, P.position.y + (P.crouching ? 0.8 : 1.4), P.position.z).sub(a);
-      const l = b.length();
-      this.clear = l < 0.6 || !g.physics.raycast(a, b.divideScalar(l), l - 0.4, SOLID);
-    }
-    const side = Math.abs(wrap(Math.atan2(P.position.x - p.x, P.position.z - p.z) - this.n.yaw)),
-      /* behind his back only what is close */ reach = side < 1.25 ? far : far * 0.35;
-    if (ok && this.clear && d < reach) {
-      const moves = Math.hypot(P.velocity.x, P.velocity.z) > 0.5;
-      this.sus += (dt * (moves ? 1.3 : 0.8)) / (0.35 + 1.3 * (d / reach) ** 2);
-      if (this.sus >= 1) this.all.raise(this);
-    } else this.sus = Math.max(0, this.sus - dt * 0.45);
+      d = flat(p, P.position),
+      shine = clamp((LIGHTS - d) / 3) * this.flame,
+      k =
+        this.eyes > 0 && P.state === 'foot'
+          ? this.sight.rate(dt, a.set(p.x, p.y + 1.62, p.z), {
+              yaw: this.n.yaw,
+              reach: fog.sight * this.eyes * (inside ? WOOL : 1),
+              wide: 1.2,
+              lit: DAWN + (1 - DAWN) * shine,
+            }) * (kneels(this.m) ? 0.8 : 1)
+          : 0,
+      was = this.sus;
+    if (!k) return void (this.sus = Math.max(0, was - dt * 0.3));
+    /* half sure he goes there with his light, and Arman still has a moment to get behind something */ this.sus += was < HALF ? dt * k : Math.min(dt * k, (dt * (1 - HALF)) / SURE);
+    if (was < HALF && this.sus >= HALF) this.hear(P.position);
+    else if (was >= HALF && this.heard && d > 1.5) this.heard.at.set(P.position.x, 0, P.position.z);
+    if (this.sus >= 1) this.all.raise(this);
   }
   /** The left hand carries the lantern; to the ground his back and knees go with it. */
   private arm(r: Rig, dt: number) {
@@ -280,6 +291,7 @@ export class Seeker {
     this.last = r.speed;
     this.spin += (-this.swing * 46 - this.spin * 3.4 + acc * 0.5 + Math.sin(this.m.g.time * 8.3 + this.i0) * r.speed * 1.4) * Math.min(dt, 0.04);
     this.swing = clamp(this.swing + this.spin * Math.min(dt, 0.04), -0.6, 0.6);
+    this.right?.(r, dt);
   }
   /** After his body has been posed: the lantern hangs from where the hand really is. */
   hang() {
@@ -349,13 +361,13 @@ export class Seekers {
   nearest(p: P2 = this.m.g.player.position) {
     return [...this.list].filter((s) => s.up).sort((x, y) => flat(x.pos, p) - flat(y.pos, p))[0] as Seeker | undefined;
   }
-  /** A noise: the nearest `most` within `r` metres turn and go there. How many heard it. */
-  hear(at: P2, r: number, most = 2) {
+  /** A noise: the nearest `most` within `r` metres turn and go there, `v` m/s. How many heard it. */
+  hear(at: P2, r: number, most = 2, v = GOES) {
     return this.list
       .filter((s) => s.up && flat(s.pos, at) < r)
       .sort((x, y) => flat(x.pos, at) - flat(y.pos, at))
       .slice(0, most)
-      .filter((s) => s.hear(at)).length;
+      .filter((s) => s.hear(at, v)).length;
   }
   /** One has found him, and all the others come too. */
   raise(by: Seeker) {
@@ -376,9 +388,8 @@ export class Seekers {
   private update(dt: number) {
     if (this.gone) return;
     const g = this.m.g,
-      P = g.player,
-      v = Math.hypot(P.velocity.x, P.velocity.z);
-    if (dt && P.state === 'foot' && v > LOUD && (this.loud -= dt) <= 0) {
+      P = g.player;
+    if (dt && runs(this.m) && (this.loud -= dt) <= 0) {
       this.loud = 0.4;
       this.hear(P.position, STEPS);
     }
