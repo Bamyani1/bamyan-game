@@ -133,9 +133,8 @@ export function bots() {
     walk({ x, y: p.y, z }, 'rock' + W.i, false, 0.5);
   };
   /* as if he had lost here twice already: all but the first try */ if (window.__how === 'again') {
-    const M = __game.missions,
-      start = M.start.bind(M);
-    M.start = (id, step) => ((M.lost = { id, step, n: 2 }), start(id, step, true));
+    const M = __game.missions;
+    M.start = (id, step) => ((M.lost = { id, step, n: 2 }), void M.go(M.run.mission, step, {}, true));
   }
   Object.assign((window.__ch2 ??= {}), {
     's03_bread/around': (t) => {
