@@ -84,7 +84,7 @@ export class Battle {
   }
   /** Bursts from other streets, always from about the same side, answered now and then. */
   private far(dt: number, inside: boolean) {
-    const k = this.act.now,
+    const k = this.act.guns ? this.act.now : null,
       want = this.act.front ?? (k === 'fight' || k === 'escape' ? 0.6 : k === 'seen' ? 0.2 : 0);
     this.war += (want - this.war) * Math.min(1, dt / 4);
     const w = this.war,
@@ -129,7 +129,7 @@ export class Battle {
   private body(dt: number) {
     const P = this.g.player,
       h = P.health / P.maxHealth;
-    if (!(h > 0 && h <= 0.5) || P.state === 'dead' || !(this.act.now || this.tale)) return;
+    if (!(h > 0 && h <= 0.5) || P.state === 'dead') return;
     const k = 1 - h / 0.5,
       p = P.position;
     if ((this.beat -= dt) <= 0) {
