@@ -8,6 +8,7 @@ import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { purpose } from '../../pieces/aim';
 import { soon } from '../../pieces/soon';
+import { still, strays } from '../../pieces/strays';
 import { K, MATE } from '../../words';
 import { Busy, gives, past, sees } from './busy';
 import { night } from './common';
@@ -18,7 +19,7 @@ import { POST } from './place';
 import { phone } from './quiet_phone';
 import { letter } from './quiet_letter';
 import { ACT, AIM } from './scene_words';
-import { HERE } from './stand';
+import { HERE, solid } from './stand';
 import { said } from './voices';
 import { PURPOSE } from './words';
 type V3 = THREE.Vector3;
@@ -95,22 +96,16 @@ export const quiet: Step = {
     await m.wait(1.5);
     mate.to(0, null);
     m.goal(...AIM.talk, { way: false });
-    calls(m, r);
+    const away = strays(m, [r, k], [MATE.name]);
+    said(m).waits(away);
+    m.after(() => said(m).waits(() => false), true);
+    solid(m, k, () => still(k), false);
     await phone(m, mate, kaka);
-    await letter(m, mate, kaka);
+    solid(m, r, () => still(r), false);
+    await letter(m, mate, kaka, away);
     await back(m, mate, kaka, m.data.bullets as THREE.Object3D);
   },
 };
-/** They talk while he goes about. If he goes off, a sign shows where they are. */
-function calls(m: Run, r: Person) {
-  let far = false;
-  m.each(() => {
-    const f = flat(m.g.player.position, r.position) > (far ? 6 : 9);
-    if (f === far) return;
-    if ((far = f)) m.mark('talk', () => r.position, 'objective', [MATE.name]);
-    else m.g.ui.unmark('talk');
-  });
-}
 /** Kaka's rifle hangs no more on his back; another one he found stays with him. */
 function own(g: Game) {
   const G = combat(g).guns;

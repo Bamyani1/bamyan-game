@@ -93,7 +93,7 @@ export function book(
 /** Which part of the journal a thing to do stands in, by its sign. Signs that are not named here are work. */
 const PART: [string, string[]][] = [
   ['Work for money', []],
-  ['Games and company', ['ball', 'kite', 'marble', 'dambura', 'tea', 'donkey']],
+  ['Games and company', ['flag', 'ball', 'kite', 'marble', 'dambura', 'tea', 'donkey']],
   ['Shops and food', ['fruit', 'bolani', 'cloth', 'coin', 'wrench']],
   ['A place to sleep', ['bed', 'seat']],
   ['Views to photograph', ['camera']],
@@ -157,7 +157,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
     if (a.go) r.onclick = a.go;
   };
   const job = (a: (typeof all)[number]): Line => {
-    const view = a.icon === 'camera';
+    const view = a.id.startsWith('view-');
     return {
       id: a.id,
       icon: a.icon,

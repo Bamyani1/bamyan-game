@@ -171,7 +171,8 @@ class Head:
 LINE = np.array([[0, 29], [6, 31], [16, 32], [26, 27.5], [35, 23.5], [42, 20], [49, 14.5], [57, 8], [65, 1], [72, -4], [84, -9], [96, 6], [112, 4], [124, -14], [150, -30], [180, -34]])
 MID = np.array([0.0, 0.004, 1.655])
 PART = 0.006
-SIZE, NAPE = 1.075, np.array([0.0, 0.008, 1.50])
+SIZE, NAPE = 1.02, np.array([0.0, 0.008, 1.50])  # 15.2 cm wide, as a man of 22 has it
+LESS, BACK, LONG = 0.60, 0.010, 0.86  # how much of the hair's height stays; from where and how far the back of the skull comes in, 20.8 cm long
 
 
 def scalp(p):
@@ -192,7 +193,13 @@ def make(suit, body, spots, fine=2):
     h, rng = Head(suit, body, spots), np.random.default_rng(22)
     done = dict(skin=h.skin(fine), eye=h.eyes(fine), brow=h.lashes(rng), hair=hair(h))
     q = done["skin"][0].points  # under the hair the scalp swells, so that no sky shows between the locks
-    q += (q - MID) / np.linalg.norm(q - MID, axis=1, keepdims=True) * (0.80 * locks.volume(q) * soft((scalp(q)[2] - 9) / 22) * soft((q[:, 2] - MID[2] - 0.015) / 0.03))[:, None]
-    for x in done["skin"][:1] + done["eye"] + done["brow"] + done["hair"]:  # the look has a larger head than the bare body
-        x.points = NAPE + (x.points - NAPE) * (1 + (SIZE - 1) * soft((x.points[:, 2] - 1.44) / 0.07))[:, None]
+    q += (q - MID) / np.linalg.norm(q - MID, axis=1, keepdims=True) * (0.80 * LESS * locks.volume(q) * soft((scalp(q)[2] - 9) / 22) * soft((q[:, 2] - MID[2] - 0.015) / 0.03))[:, None]
+    skull = locks.Skull(h.tree)
+    for x in done["hair"]:
+        high, out = skull.off(x.points)  # the locks lie closer to the head, but keep their waves and the tips that turn out
+        x.points = x.points - out * ((1 - LESS) * np.clip(high, 0, locks.volume(x.points)))[:, None]
+    for x in done["skin"][:1] + done["eye"] + done["brow"] + done["hair"]:
+        p, on = x.points, 1.0 if x in done["hair"] else soft((x.points[:, 2] - 1.55) / 0.06)
+        p[:, 1] -= np.maximum(p[:, 1] - BACK, 0) * (1 - LONG) * on
+        x.points = NAPE + (p - NAPE) * (1 + (SIZE - 1) * soft((p[:, 2] - 1.44) / 0.07))[:, None]
     return done

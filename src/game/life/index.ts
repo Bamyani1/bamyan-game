@@ -16,6 +16,7 @@ import { GOODS } from './goods';
 import { item, mesh, naanGeo, naanMat } from './things';
 import { BolaniStall, FruitCart, Tea } from './food';
 import { Bakery } from './bakery';
+import { races } from '../race';
 import { Football } from './football';
 import { Gate, Hoe, Reap } from './farm';
 import { Donkey } from './donkey';
@@ -28,6 +29,7 @@ import { Loom, Pakhsa, Sorting, Tyre } from './craft';
 import { Knock, Pump, Scope, Seat } from './small';
 import { Marbles, Parcels, Tour } from './town';
 import { Guide } from './guide';
+import { Envelope, Photographer } from './old';
 import { housesBy, inside, treesBy } from './far/land';
 import { farJobs } from './far';
 import { meetings } from './meet';
@@ -70,6 +72,7 @@ export class Life {
   private sit!: Sit;
   views: Views | null = null;
   guide: Guide | null = null;
+  readonly old = new Envelope(this);
   wheels: Wheels;
   market: Market;
   /** Gorgak and Sohrab at his side */ pack: Along;
@@ -117,6 +120,7 @@ export class Life {
       new Tea(this),
       new Bakery(this),
       new Football(this),
+      ...races(this),
       new Hoe(this),
       new Gate(this),
       new Reap(this),
@@ -159,6 +163,7 @@ export class Life {
       new Pakhsa(this),
       new Tyre(this),
       new Parcels(this),
+      new Photographer(this, this.old),
       new ClothesShop(this),
       new Seller(this),
       new Workshop(this),
@@ -266,13 +271,13 @@ export class Life {
       r: 3,
       label: ['', ''],
       priority: 9,
-      enabled: () => !!this.cur && !g.player.vehicle,
+      enabled: () => !!this.cur && !this.cur.races && !g.player.vehicle,
       run: () => {},
     });
     g.on('player:damage', ({ n }) => {
       const c = this.cur,
         again = g.time - this.ouch < 6;
-      if (!c || this.riding) return;
+      if (!c || c.races || this.riding) return;
       this.ouch = g.time;
       /* one small knock on the way is no reason to lose the work; a fight is */ if (n < 30 && !again && c.knocked()) return;
       this.stop();
@@ -321,6 +326,7 @@ export class Life {
     this.soon.length = 0;
     if (!this.off) this.day.end();
     this.stop();
+    this.old.off();
     this.endMeal();
     if (this.on) this.wheels.leave();
     this.pack.leave();
@@ -345,7 +351,7 @@ export class Life {
         z: a.spot.z,
         open: !a.why(),
         n: this.log[a.info.id]?.n ?? 0,
-        best: this.log[a.info.id]?.best,
+        best: a.record ?? this.log[a.info.id]?.best,
       }))
       .concat((this.views?.list ?? []) as never[]);
   }
@@ -640,6 +646,7 @@ export class Life {
     this.days(g.sky.time, dt);
     if (this.save.own?.yard && earn(this.save.own, dt)) this.store();
     this.guide?.update(dt);
+    this.old.update(dt);
     this.wheels.update(dt);
     this.pack.update(dt);
     this.knock?.update(dt);
@@ -716,7 +723,7 @@ export class Life {
         yaw = c.spot.yaw + c.at.yaw - P.yaw;
       P.place(p.x + (q.x - p.x) * e, c.spot.y, p.z + (q.z - p.z) * e, P.yaw + Math.atan2(Math.sin(yaw), Math.cos(yaw)) * e);
     }
-    const car = this.riding,
+    const car = this.riding || (c.races && !!P.aboard),
       photo = P.camera.mode === 'photo';
     if (!photo) g.input.use = car ? '' : 'hands';
     if (g.input.pressed('KeyX') && !car && !photo && !g.ui.blocking) {

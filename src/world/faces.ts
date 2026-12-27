@@ -73,7 +73,7 @@ export class Faces {
   }
   drop(tag: string) {
     for (const k of this.keys.get(tag) ?? []) {
-      const l = this.at.get(k)!.filter((q) => {
+      const l = (this.at.get(k) ?? []).filter((q) => {
         if (q.tag !== tag) return true;
         this.out(q);
         return false;
