@@ -194,7 +194,7 @@ export class Nets {
     if (!this.caught) return;
     this.pull = this.pull.filter((k) => !k.down && !k.n.caught && !k.n.floored);
     for (const k of men) {
-      if (this.pull.length > 1) break;
+      /* of the last two one pulls, the other shoots */ if (this.pull.length >= Math.min(2, men.length - 1 || 1)) break;
       if (this.pull.includes(k) || k.down || k.n.caught || k.n.floored || flat(k.pos, this.D.position) > 60) continue;
       this.pull.push(k);
       this.told.busy(k, true);
