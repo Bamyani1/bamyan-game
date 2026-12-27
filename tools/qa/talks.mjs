@@ -95,6 +95,17 @@ const HELP = async () => {
       }
       return null;
     },
+    async keeper() {
+      const F = g.npcs.ambient.folk;
+      for (const f of F.fronts.list.filter((f) => F.fronts.open(f) && !f.held && f.u.x > 60 && f.u.x < 230)) {
+        g.player.teleport(...F.fronts.at(f.u, f.u.w / 2, 4), 0);
+        await q.nap(0.5);
+        F.keeper(f.u.x, f.u.z, () => true);
+        const s = g.npcs.ambient.souls.find((m) => m.job === 'shop' && F.front(m) === f && !T.mine(m) && !m.p.model.startsWith('elder'));
+        if (s && (await q.until(() => s.p.rig, 10))) return s;
+      }
+      return null;
+    },
     /** beside somebody, r metres off */ async by(s, r) {
       const A = g.npcs.ambient,
         o = s.p.position;
@@ -188,8 +199,9 @@ const MOMENTS = {
   run: async () => {
     g.player.teleport(70, -217, Math.PI / 2);
     await q.put(['man_a', 9, 2.5, 'h_short'], ['man_b', 11, 3.5]);
-    for (const k of ['KeyW', 'ShiftLeft']) g.input.sim(k, true);
-    return () => ['KeyW', 'ShiftLeft'].forEach((k) => g.input.sim(k, false));
+    const go = (on) => ['KeyW', 'ShiftLeft'].forEach((k) => g.input.sim(k, on));
+    go(true);
+    void q.until(() => T.on, 8).then(() => go(false));
   },
   donkey: async () => {
     await q.near('donkey', 6);
@@ -228,7 +240,7 @@ const MOMENTS = {
   },
   guarding: async () => {
     const F = g.npcs.ambient.folk,
-      u = F.front(await q.find((s) => s.job === 'shop' && F.front(s) && !s.p.model.startsWith('elder'))).u,
+      u = F.front(await q.keeper()).u,
       [x, z] = F.fronts.at(u, u.w / 2, 1.6);
     g.player.teleport(x, z, 0);
   },
@@ -242,11 +254,20 @@ const MOMENTS = {
     g.player.teleport(189, -223, 0);
     await q.nap(3);
     g.sky.set(7.95);
+    await q.nap(1);
+    const F = g.npcs.ambient.folk;
+    for (const f of F.fronts.list) if (F.fronts.open(f) && Math.hypot(f.u.x - 189, f.u.z + 218) < 12) F.keeper(f.u.x, f.u.z, () => true);
     return () => g.sky.set(10);
   },
   closing: async () => {
     g.sky.set(17.8);
     g.player.teleport(189, -223, 0);
+    await q.nap(1);
+    const A = g.npcs.ambient;
+    for (const f of A.folk.fronts.list) if (A.folk.fronts.open(f) && Math.hypot(f.u.x - 189, f.u.z + 218) < 12) A.folk.keeper(f.u.x, f.u.z, () => true);
+    const s = A.add('walk', 'man_a', 199, -224, -1.5);
+    await q.until(() => s.p.rig, 10);
+    s.p.head = 'h_short';
     return () => g.sky.set(10);
   },
 };
