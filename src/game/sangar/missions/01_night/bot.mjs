@@ -23,6 +23,7 @@ export function bots() {
     's01_night/patrol': (t) => {
       const { g, B, hold, walk, tap } = t, S = B.run().data.patrol, P = g.player, p = P.position, c = P.camera, M = g.input.mouse, care = B.run().data.s01.mend, r = B.run().data.rifle; if (!S) return hold();
       const W = (S.bot ??= {}), men = S.alive.slice().sort((a, b) => flat(a.pos, p) - flat(b.pos, p)), m = men[0]; M.right = false;
+      /* how often Gorgak went, and before the last bullet */ const dog = night(B).dog, bare = !r?.out || r.shots >= 3; if (dog.deed !== W.deed) { W.deed = dog.deed; if (dog.deed === 'seize') { W.went = (W.went ?? 0) + 1; if (bare) W.late = (W.late ?? 0) + 1; } }
       if (/^Pick up the list/.test(label(g))) { hold(); tap('KeyE', 0.8); return; }
       if (!m || /Pick up/.test(B.obj())) { low(t, false); const q = next(B, g); return q ? walk(q, 'patrol', true, 1) : hold(); }
       const e = g.camera.position, clear = (k) => { const v = k.s.chest(e.clone()).sub(e), n = v.length(); return !g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); }, look = (k) => { const v = k.s.chest(e.clone()).sub(e); c.yaw = Math.atan2(v.x, v.z); c.pitch = Math.atan2(v.y, Math.hypot(v.x, v.z)); };
@@ -90,7 +91,7 @@ const street = (lost, least) => async (t) => {
   const N = +process.env.TRIES || 6, got = []; await t.open('qa&mission=s01_night&step=4'); await t.autopilot(bots);
   for (let i = 0; i < N; i++) {
     if (i || lost) await t.ev((n) => { const M = __game.missions; if (!n) return M.start('s01_night', 4); M.lost = { id: 's01_night', step: 4, n }; M.go(M.run.mission, 4, {}, true); }, lost); if (!(await t.until('in the street', () => __bot.step() === 's01_night/patrol' && !__bot.scene() && __bot.run() !== window.__try, 90))) break; await t.ev(() => { window.__try = __bot.run(); window.__from = __game.time; window.__found = 0; });
-    const o = await t.until('it ends', () => { const g = __game, r = window.__try, S = r.data.patrol; if (S?.angry) window.__found ||= Math.round(g.time - window.__from); return (r.over || __bot.run() !== r || !/patrol/.test(__bot.step())) && { won: !r.over && __bot.run() === r, secs: Math.round(g.time - window.__from), found: window.__found, health: Math.round(g.player.health), left: S?.alive.length, shots: r.data.rifle?.shots, tele: __bot.auto.tele.length }; }, 150);
+    const o = await t.until('it ends', () => { const g = __game, r = window.__try, S = r.data.patrol; if (S?.angry) window.__found ||= Math.round(g.time - window.__from); return (r.over || __bot.run() !== r || !/patrol/.test(__bot.step())) && { won: !r.over && __bot.run() === r, secs: Math.round(g.time - window.__from), found: window.__found, health: Math.round(g.player.health), left: S?.alive.length, shots: r.data.rifle?.shots, went: S?.bot?.went ?? 0, late: S?.bot?.late ?? 0, tele: __bot.auto.tele.length }; }, 150);
     got.push(o || { late: await t.ev(() => ({ at: __game.player.position.toArray().map(Math.round), men: __bot.run()?.data.patrol?.alive.map((k) => [...k.pos.toArray().map(Math.round), k.mind]) })) }); t.log('patrol', i + 1, JSON.stringify(got.at(-1)));
   }
   const won = got.filter((o) => o.won).length; t.ok(`with a plan: won ${won} of ${N}`, won >= N * least, got.map((o) => (o.won ? `${o.secs} s, health ${o.health}` : 'lost')).join(' | '));
