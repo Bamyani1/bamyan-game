@@ -88,14 +88,22 @@ export function bots() {
       return T() - W.aim > 1.2 && use(/^Point/);
     }
     if (/Take the gun/.test(goal)) return use(/^Take/) || void to(mark('goal'), 0.8);
-    /* a lantern comes near: low and still until it is gone */ const k = H.S.nearest(),
-      sight = m.data.s03.fog.sight;
-    if (how !== 'bells' && k && flat(k.pos, p) < sight + 1.5 && k.eyes) return (low(true), hold());
+    /* a lantern comes near: low, and out of its way; from one who comes to a noise at a walk */ const k = H.S.nearest(),
+      sight = m.data.s03.fog.sight,
+      d = k ? flat(k.pos, p) : 99;
+    if (how !== 'bells' && k?.eyes && d < sight + 4) {
+      low(k.state !== 'listen' && d < sight + 1);
+      if (d > sight + 2 && k.state !== 'listen') return hold();
+      const y = Math.atan2(p.x - k.pos.x, p.z - k.pos.z),
+        on = Math.atan2(ROCK.x - p.x, ROCK.z - p.z),
+        q = y + Math.max(-0.9, Math.min(0.9, wrap(on - y)));
+      return void to({ x: p.x + Math.sin(q) * 5, z: p.z + Math.cos(q) * 5 }, 0.3);
+    }
     low(false);
     if (/^.*cut the net/.test(label) || m.data.kneels) if (!m.data.s03.keep.cut) return hold('KeyE');
-    if (how !== 'bells' && !W.called && W.i > 0) return (hold(), (W.called = tap('KeyH', 0.5)));
+    if (how !== 'bells' && !W.called && W.i > 0) return (hold(), (W.called = tap('KeyH', 0.5)), (W.since = g.time + 6));
     if (how === 'bells') return void to(ROCK, 0.4);
-    /* now and then he stands and listens */ if (g.time - W.since > 6) {
+    /* now and then he stands and listens, but not where he has just whistled */ if (g.time - W.since > 6) {
       if (g.time - W.since > 9.5) W.since = g.time;
       return hold();
     }
@@ -124,7 +132,7 @@ const run = (step, how, o = {}) =>
     secs: 260,
     see: () => {
       const H = __try.data.tracks;
-      return { wiped: H?.wiped, keep: __try.data.s03?.keep, lost: __bot.ev.filter((e) => e[0] === 'mission:fail').at(-1)?.[2]?.[0] };
+      return { wiped: H?.wiped, keep: __try.data.s03?.keep, lost: __bot.ev.filter((e) => e[0] === 'mission:fail').at(-1)?.[2] };
     },
     ...o,
   });

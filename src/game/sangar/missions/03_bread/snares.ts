@@ -52,6 +52,7 @@ interface Snare {
 }
 export class Snares {
   list: Snare[] = [];
+  /** no mark over them just now */ quiet = false;
   /** when one rang last */ last = -99;
   private met = false;
   private marked: Snare | null = null;
@@ -179,7 +180,7 @@ export class Snares {
         if (!this.met) say(m, 'm3-57', { now: true });
         this.met = s.seen = true;
       }
-      if (s.seen && d < 9) mark = s;
+      if (s.seen && d < 9 && !this.quiet) mark = s;
     }
     if (mark === this.marked) return;
     this.marked = mark;

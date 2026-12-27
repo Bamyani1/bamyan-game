@@ -185,8 +185,8 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
       both.forEach((k, i) => {
         if (stands[i]) return;
         const p = P.position,
-          a = i ? atan2(two.pos.x - p.x, two.pos.z - p.z) : 0;
-        /* the second stays a step behind the first, on his side */ const to = i ? { x: p.x + sin(a) * 1.9, z: p.z + cos(a) * 1.9 } : p,
+          a = face(p, one.pos) - 0.75;
+        /* the second comes to stand beside the first */ const to = i ? { x: p.x + sin(a) * 1.9, z: p.z + cos(a) * 1.9 } : p,
           d = flat(k.pos, p);
         if (d > (i ? 2.2 : 1.45)) void k.walk([{ x: to.x, z: to.z }], { pace: d > 9 ? 2.3 : 1.4 });
         else {
@@ -216,7 +216,8 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
   /* he stands before them; his camera is free */ const hold = () => (P.guide = { x: P.position.x, z: P.position.z, yaw: face(P.position, one.pos), hand: null, side: 0 });
   P.crouching = false;
   hold();
-  let shift = 0;
+  let shift = 0,
+    turns = 0;
   const held = { on: true };
   const free = () => {
     held.on = false;
@@ -225,6 +226,7 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
   m.after(free, true);
   m.each((dt) => {
     if (!held.on || done) return;
+    /* his view goes to them once, then it is his again */ if ((turns += dt) < 1.3) P.camera.yaw += wrap(face(P.position, one.pos) + 0.5 - P.camera.yaw) * (1 - Math.exp(-dt * 5));
     const I = g.input;
     /* he wants to run: then he runs, and they after him */ shift = I.down('ShiftLeft') && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => I.down(k)) ? shift + dt : 0;
     if (shift < 0.3) return;
@@ -278,14 +280,14 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
     there = { x: P.position.x + sin(to) * 40, z: P.position.z + cos(to) * 40 };
   let arm = 0,
     down = false;
-  P.guide!.yaw = to;
+  /* half turned, so that one sees his arm past his back */ P.guide!.yaw = to + 0.6;
   const L = P.lay((r, dt) => {
     arm += ((down ? 0 : 1) - arm) * (1 - Math.exp(-dt * 7));
     const q = r.palms[1];
     q.w = q.dir = arm;
-    q.p.set(-0.2, 1.45, 0.62);
-    q.f.set(0.02, 0.06, 1).normalize();
-    q.n.set(0.3, -0.95, 0).normalize();
+    q.p.set(-0.52, 1.46, 0.46);
+    q.f.set(-0.56, 0.06, 0.83).normalize();
+    q.n.set(0.2, -0.95, 0.1).normalize();
     q.grip = 0.35;
     if (!down || arm > 0.03) return;
     q.w = q.dir = 0;
@@ -392,10 +394,10 @@ export const search: Step = {
     m.did();
     m.goal(SEARCH.find, SEARCH.whistle);
     await m.until(() => ear.far0 < MEET && !H.S.found);
-    meeting = true;
+    meeting = nets.quiet = true;
     await met(m, H, await near);
     m.goal(SEARCH.find, SEARCH.whistle);
-    meeting = false;
+    meeting = nets.quiet = false;
     await m.until(() => ear.far0 < STOPS);
     ear.dead = true;
     /* he goes on more and more slowly */ (P as unknown as Hero).limit = 1.1;
