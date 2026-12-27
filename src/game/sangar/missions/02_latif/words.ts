@@ -20,16 +20,27 @@ export const HINT: Pair = [
   `${THEM.Group} took ${MATE.name}'s brother ${TAKEN.name} to the police post. The town's rifles are there too.`,
   `${THEM.dari} ${TAKEN.dari}، برادر ${MATE.dari} را به پوسته پولیس برد. تفنگ‌های شهر هم آنجاست.`,
 ];
+/** Which version of a line is spoken and shown, 0 the first one of the script. Change a number here, and the words on the screen and the voice change together. */
+export const PICK = { came: 0, took: 0, north: 0, mine: 0, truck: 0, wrong: 0, quiet: 0, wolf: 0, alive: 0, scratch: 0 };
+const one = (k: keyof typeof PICK, ...versions: string[]) => versions[PICK[k]] ?? versions[0];
 export const TEA = {
   came: [
     K,
-    `Eleven nights ago ${THEM.group} took our town. They closed the school and banned music.`,
+    one(
+      'came',
+      'Eleven nights now. They closed the school, they banned music. Now only this radio talks.',
+      'Eleven nights the same man has been talking. Let him talk under the tea cosy.',
+    ),
     `یازده شب پیش ${THEM.dari} شهر ما را گرفت. مکتب را بستند و موسیقی را منع کردند.`,
     5,
   ],
   took: [
     L,
-    `And they took my brother ${TAKEN.name}. He's an engineer, and they want him to work for them.`,
+    one(
+      'took',
+      `And they took my brother ${TAKEN.name}. He's an engineer, and they want him to work for them.`,
+      `They took ${TAKEN.name}, and I've got his glasses. What use is an engineer without his glasses?`,
+    ),
     `برادرم ${TAKEN.dari} را هم بردند. او انجنیر است، و می‌خواهند برایشان کار کند.`,
     5,
   ],
@@ -73,19 +84,32 @@ export const POST = {
   ],
   north: [
     N,
-    `"Taken north at six, by order of ${THEM.leader}." ${THEM.leader} leads ${THEM.group}. So ${TAKEN.name} isn't here any more.`,
+    one(
+      'north',
+      `At six, by order of ${THEM.leader}, they took him north. So ${TAKEN.name} isn't here any more.`,
+      `Six o'clock. North… We came too late, ${L}.`,
+    ),
     `«ساعت شش به امر ${THEM.leaderDari} به شمال برده شد.» ${THEM.leaderDari} کلان ${THEM.dari} است. پس ${TAKEN.dari} دیگر اینجا نیست.`,
     6.4,
   ],
   mine: [
     VOICE,
-    `You're not one of my guards. Listen, boy: this country has only one voice now, the voice of ${THEM.leader}.`,
+    one(
+      'mine',
+      "You're not one of my guards. My guards don't stand under the lamp.",
+      `You're not one of my guards. Listen, boy: this country has only one voice now, the voice of ${THEM.leader}.`,
+      'You came too late. They took him at six. Go home.',
+    ),
     `تو پیره‌دار مه نیستی. گوش کن، بچه: این وطن حالا تنها یک صدا دارد، صدای ${THEM.leaderDari}.`,
     5.6,
   ],
   truck: [
     VOICE,
-    "I'm sending you my gun truck. It'll be there in a few minutes, and then…",
+    one(
+      'truck',
+      "I've sent the gun truck. You have a few minutes. If I were you, I'd run…",
+      "I'm sending you my gun truck. It'll be there in a few minutes, and then…",
+    ),
     'موتر ماشیندارم را پیشت روان می‌کنم. سه دقیقه بعد می‌رسد، و باز…',
     3.8,
   ],
@@ -99,7 +123,7 @@ export const FIGHT = {
 } satisfies Record<string, Line>;
 export const AFTER = {
   bamyan: ['The night call', 'This is the night call. Bamyan, is all quiet?', 'زنگ شب است. بامیان، خیریت است؟', 3],
-  quiet: [K, 'All quiet here.', 'اینجا خیریت است.', 2.2],
+  quiet: [K, one('quiet', 'All quiet here.', "All quiet. We're only out of tea."), 'اینجا خیریت است.', 2.2],
   like: [N, 'You sound just like one of their guards.', 'بیخی مثل پیره‌دارهای‌شان گپ می‌زنی.', 3],
   voice: [
     K,
@@ -107,7 +131,7 @@ export const AFTER = {
     'چهل سال مهمان‌هایی داشتم که چیغ می‌زنند و پیسه نمی‌دهند. گپ زدن‌شان را یاد دارم.',
     4.4,
   ],
-  scratch: [K, 'Is that my rifle? You scratched it.', 'این تفنگ مه است؟ خط انداختی‌اش.', 3],
+  scratch: [K, one('scratch', 'Is that my rifle? You scratched it.', 'You scratched it… Well. You brought it back.'), 'این تفنگ مه است؟ خط انداختی‌اش.', 3],
   late: [
     N,
     `${TAKEN.name} was here. They took him north at six. We were four hours too late.`,
@@ -116,12 +140,21 @@ export const AFTER = {
   ],
   alive: [
     L,
-    "But he's alive. He built this country's telephones, and he won't work for them. That's my brother.",
+    one(
+      'alive',
+      `He corrected his own name. Look. That's ${TAKEN.name} all over… He's alive.`,
+      "But he's alive. He built this country's telephones, and he won't work for them. That's my brother.",
+    ),
     'مگر زنده است. تلفون‌های این وطن را او ساخته، و برایشان کار نمی‌کند. برادر مه همین است.',
     4.2,
   ],
   who: [K, 'And when they ask me who did this?', 'و اگر پرسیدند این کار کی بود؟', 3],
-  wolf: [N, `Say it was the Grey Wolf, ${TEAM.name}. That's our name from now on.`, `بگو کار ${TEAM.dari} بود. از امروز نام ما همین است.`, 4],
+  wolf: [
+    N,
+    one('wolf', "Say it was a wolf. The Grey Wolf. From tonight that's our name.", `Say it was the Grey Wolf, ${TEAM.name}. That's our name from now on.`),
+    `بگو کار ${TEAM.dari} بود. از امروز نام ما همین است.`,
+    4,
+  ],
 } satisfies Record<string, Line>;
 export const LIGHTS: Record<'light1' | 'light2' | 'light3', Pair> = {
   light1: ['Checkpoint light', 'نورافگن تلاشی'],
@@ -136,10 +169,7 @@ export const SOUNDS: Record<'shutter' | 'generator' | 'hammer', Pair> = {
 /** The goals, each with how it is done. */
 export const GOAL = {
   home: [[`Walk home with ${L}`], ['Past the checkpoint, the way you came']],
-  roof: [
-    [`Go to the low roof with ${L}`],
-    ['It is on this road, before the first searchlight. He goes up alone'],
-  ],
+  roof: [[`Go to the low roof with ${L}`], ['It is on this road, before the first searchlight. He goes up alone']],
   rifle: [
     ["Take back Kaka's rifle", 'تفنگ کاکا را پس بگیر'],
     ["It's in the crate beside the hut", 'در صندوق پهلوی اتاقک است'],
@@ -213,9 +243,7 @@ export const TIP = {
     'A guard saw you. Go round behind them, and if they see you, get behind a wall at once.',
     'یک پیره‌دار ترا دید. از پشت سرشان برو، و اگر ترا دیدند، زود پشت یک دیوار شو.',
   ],
-  hurt: [
-    'Wounds stay tonight. Get behind a wall and bandage yourself before you go on.',
-  ],
+  hurt: ['Wounds stay tonight. Get behind a wall and bandage yourself before you go on.'],
   fight: [
     'Get down behind the sandbags first. Stand up only to shoot, then get down again.',
     'اول پشت بوجی‌های ریگ خم شو. تنها برای فیر کردن بالا شو، باز خم شو.',

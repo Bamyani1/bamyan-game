@@ -7,7 +7,8 @@ import { TONES } from '../../glow';
 import { flat, V, type Source } from '../../noise';
 import { radio } from '../../props';
 import { doorway, type Spot } from '../01_night/door_place';
-import { LAW, RADIO } from './way_words';
+import type { Law } from './voices';
+import { RADIO } from './way_words';
 /** Shops walled up long ago, where people live now, each by the first corner of its front. Two on the way to the roof, three on the dark road. */
 const HOMES: [number, number][] = [
   [5, -200.3],
@@ -18,8 +19,8 @@ const HOMES: [number, number][] = [
 ];
 /** The house where no radio speaks. */
 export const SILENT: [number, number] = [41.4, -204.1];
-/** The voice speaks, then it is quiet, s; so far it hides his steps, m. */
-const SPEAKS = 6,
+/** The voice speaks as long as its sentence, then it is quiet, s; so far it hides his steps, and so near one understands it, m. */
+const SPEAKS = 7,
   PAUSE = 8,
   COVERS = 30,
   /** the nearest one within so many metres speaks */ NEAR = 60;
@@ -84,6 +85,7 @@ class Home {
     private n: Night,
     f: Front,
     i: number,
+    law: Law,
   ) {
     const { m } = n,
       M = mats(),
@@ -109,12 +111,19 @@ class Home {
       r: COVERS,
       round: SPEAKS + PAUSE,
       spans: [[0, SPEAKS]],
-      on: (k) => {
+      on: (k, s) => {
         this.loop?.stop(0.08);
         this.loop = null;
         if (k !== 'begin') return void m.g.audio.play('radio_small_off', { pos: this.p, vol: 0.4 });
-        this.loop = m.g.audio.loop('radio_small', { pos: this.p, vol: 1, ref: 7 });
-        if (flat(m.g.player.position, this.p) < 40 && !n.squad.angry) n.once('law' + i, () => m.chat([LAW]));
+        const { secs, said } = law.next(this.p, flat(m.g.player.position, this.p) < COVERS && !n.squad.angry);
+        /* from afar only a murmur, near by the words with a little of it below */ this.loop = m.g.audio.loop('radio_small', {
+          pos: this.p,
+          vol: said ? 0.22 : 1,
+          ref: 7,
+        });
+        s.t %= s.plan.round;
+        s.plan.round = secs + PAUSE;
+        s.plan.spans = [[0, secs]];
       },
     });
     this.s.quiet = true;
@@ -205,8 +214,8 @@ export function entrance(n: Night, F: Fronts, p: [number, number]): Way {
   };
 }
 /** All of them; only the nearest one speaks, so that there are never two voices. */
-export function homes(n: Night, F: Fronts) {
-  const all = HOMES.map((q, i) => new Home(n, fronts(F, q), i)),
+export function homes(n: Night, F: Fronts, law: Law) {
+  const all = HOMES.map((q, i) => new Home(n, fronts(F, q), i, law)),
     P = n.m.g.player.position;
   silent(n, fronts(F, SILENT));
   n.m.each((dt) => {

@@ -192,7 +192,8 @@ export class Mixer {
   ambTone: BiquadFilterNode;
   reverbIn: GainNode;
   farIn: GainNode;
-  /** spoken lines */ speech: GainNode;
+  /** spoken lines, before and after they are evened out */ speech: GainNode;
+  voiced: GainNode;
   /** where everything goes that is not on him or on his car */ outside: GainNode;
   meter: AnalyserNode;
   private lim: DynamicsCompressorNode;
@@ -289,7 +290,15 @@ export class Mixer {
     const hush = G(this.world);
     this.ambTone.connect(hush);
     this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), action: G(this.world), ui: G(this.out) };
-    this.speech = G(this.world);
+    /* voices stand above everything else, so what sticks out of a shout is pressed down here and doesn't crackle further on */ const even =
+      c.createDynamicsCompressor();
+    even.threshold.value = -10;
+    even.knee.value = 8;
+    even.ratio.value = 5;
+    even.attack.value = 0.003;
+    even.release.value = 0.15;
+    even.connect((this.voiced = G(this.world, 0.74)));
+    this.speech = G(even);
     const glass = this.lowpass();
     glass.connect(this.bus.sfx);
     this.outside = G(glass);
@@ -594,11 +603,11 @@ export class Mixer {
     const v = this.vol,
       q = (x: number) => x * x;
     this.k.master.to(q(v.master) * 2.1, 0.05);
-    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.talks ? 0.45 : this.ducked ? 0.74 : 1), 0.3);
-    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.6 : 1), 0.3);
+    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.talks ? 0.32 : this.ducked ? 0.74 : 1), 0.3);
+    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.35 : 1), 0.3);
     this.k.sfx.to(q(v.sfx), 0.18);
-    this.k.speech.to(q(v.sfx) * 1.15, 0.05);
-    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.6 : 1), 0.2);
+    this.k.speech.to(q(v.sfx) * 1.82, 0.05);
+    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.42 : 1), 0.2);
     this.k.ui.to(q(v.sfx) * 0.42, 0.05);
   }
   /** Which way a sound takes: what lies beyond the glass goes through it. */
@@ -1249,7 +1258,16 @@ export class Mixer {
     const gk = new Knob(ctx, g.gain, 0),
       k = new Knob(ctx, lp.frequency, lp.frequency.value),
       go = (tc = 0.06) => gk.to(vol * base * (shut ? 0.6 : 1), tc),
-      q: Placed = { p, lp, ref, k, wall: (on) => { shut = on; go(0.15); } };
+      q: Placed = {
+        p,
+        lp,
+        ref,
+        k,
+        wall: (on) => {
+          shut = on;
+          go(0.15);
+        },
+      };
     this.placed.push(q);
     this.dim(q);
     go(0.004);

@@ -10,14 +10,15 @@ interface Tone {
   /** a small loudspeaker rattles */ dirt?: number;
   /** share that comes back from walls */ room: number;
 }
+/* the files are equally loud; `vol` is set so that measured in the game talk stands at 0 dB, low at -1.5, a whisper at -3.5, a shout at +3, the telephone at 0 and the radio at -4 */
 const WAYS: Record<VoiceWay, Tone> = {
   talk: { vol: 1, ref: 8, far: 13, room: 0.5 },
-  low: { vol: 0.74, ref: 7, far: 8, room: 0.35 },
-  whisper: { vol: 0.62, ref: 6, far: 6, room: 0.15 },
-  shout: { vol: 1.3, ref: 15, far: 30, room: 1 },
-  phone: { vol: 0.8, ref: 9, far: 9, low: 340, high: 3300, dirt: 2, room: 0 },
-  radio: { vol: 0.8, ref: 5, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
-  door: { vol: 0.95, ref: 6, far: 8, high: 850, room: 0.4 },
+  low: { vol: 0.84, ref: 7, far: 8, room: 0.35 },
+  whisper: { vol: 0.69, ref: 6, far: 6, room: 0.15 },
+  shout: { vol: 1.48, ref: 15, far: 30, room: 1 },
+  phone: { vol: 0.66, ref: 9, far: 9, low: 340, high: 3300, dirt: 2, room: 0 },
+  radio: { vol: 0.26, ref: 5, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
+  door: { vol: 1.05, ref: 6, far: 8, high: 850, room: 0.4 },
 };
 /** Unpacked lines kept for the next time. */
 const KEPT = 8,
@@ -97,7 +98,8 @@ export class Voices {
     const list = (await fetch(set.base + 'list.json')
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => [])) as string[];
-    const all = list.slice(),
+    /* another mission may want only some lines of this folder */ const used = new Set(set.lines.map((l) => l[2])),
+      all = list.filter((f) => used.has(f)),
       lane = async () => {
         for (let f = all.shift(); f; f = all.shift()) {
           const r = await fetch(`${set.base}${f}.m4a`).catch(() => null);
@@ -129,6 +131,11 @@ export class Voices {
     const q = this.find(who, text);
     if (q) void this.clip(q[0], q[1]);
     return !!q;
+  }
+  /** How long this line is, s; 0 without a file. */
+  async long(who: string, text: string) {
+    const q = this.find(who, text);
+    return (q && (await this.clip(q[0], q[1]))?.duration) || 0;
   }
   /** Somebody can be heard; `aside`: only shouts over the heads. */
   busy(aside = false) {
