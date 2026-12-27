@@ -903,19 +903,13 @@ export class Rig {
     }
     const stride = (st(lo) * (1 - h) + st(hi) * h) * (1 - cw) + st(cr) * cw;
     const len = Math.max(0.25, stride * Math.max(0.45, mv));
-    const p0 = this.phase,
-      leap = this.over.some((x) => !x.out && LEAPS.has(x.c.name)),
+    const leap = this.over.some((x) => !x.out && LEAPS.has(x.c.name)),
       p1 = (v * dt) / len;
     this.phase += this.back
       ? (leap ? -0.35 : -1) * p1
       : leap
         ? Math.min(p1 * 1.2, (Math.ceil(this.phase * 2 - 0.1) / 2 - this.phase) * dt * 8)
         : p1; /* in the air he takes one long step: the legs open and stay open until he lands on the front foot */
-    if (this.onStep && (!T || cw > 0.5) && v > 0.35 && !this.over.some((x) => !x.upper && x.w > 0.6)) {
-      const a = Math.floor(p0 * 2 - 0.12),
-        b = Math.floor(this.phase * 2 - 0.12);
-      if (a !== b) this.onStep((b & 1) === 0);
-    }
     if (this.phase > 5040) this.phase -= 5040;
     if (this.phase < 0) this.phase += 5040;
     const at = (c: Clip) => ((this.phase + c.phase) / c.cycles) * c.dur;
@@ -1026,15 +1020,16 @@ export class Rig {
     if (T && this.own > 0.01) this.headUp(this.own * smooth((v - 0.8) / 1.6));
     if (this.tall > 1 && this.over.some((x) => LIFTS.has(x.c.name))) this.toes();
     if (Math.abs(this.shiftX) + Math.abs(this.shiftY) > 5e-4 && !T?.fours) this.shift();
+    /* before the steps get his feet back: a picture later both of them jumped for a moment as he stood up */ if (this.hunker <= 0.001) this.spots = null;
     if (T && sw > 0.5) this.tread(T, dt);
     else if (this.heading !== null) this.plant(dt, v);
     else this.was = null;
     const fours = !!T?.fours && sw > 0.5;
     if (!fours && (this.stance > 0 || this.set > 0.001)) this.stand(dt, v);
+    if (this.onStep) this.footfall(dt, fours || leap || this.loose || !!this.limp || this.over.some((x) => !x.upper && x.w > 0.6));
     if (!fours && (this.ikOn > 0.01 || this.squat > 0.002)) this.feet(dt);
     if (this.step > 0.01) this.brace();
     if (this.hunker > 0.001) this.sinks(dt);
-    else this.spots = null;
     if (this.kneel > 0.001) this.genuflect(dt);
     else if (!this.spots) this.under[0] = this.under[1] = 0;
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
@@ -1094,6 +1089,32 @@ export class Rig {
       ax = ve.crossVectors(e, UP).normalize();
     this.turn('Neck', tR.setFromAxisAngle(ax, a * 0.5));
     this.turn('Head', tR);
+  }
+  /** each foot: how low it gets when it stands, its height in the last picture, in the air, seconds since it was last heard */ private soles = [0, 1].map(() => ({ base: 0, y: 0, up: false, ago: 9 }));
+  /** Heard at most once in the time a foot needs to be lifted and set down again. */
+  private treads(i: number) {
+    const o = this.soles[i];
+    if (o.ago < 0.2) return;
+    o.ago = 0;
+    o.up = false;
+    this.onStep?.(i === 0);
+  }
+  /** A step is heard when the foot that was in the air comes down, whatever moves him: read from the pose itself, when it stops falling close to the ground. */
+  private footfall(dt: number, none: boolean) {
+    const k = this.key,
+      s = this.bs * this.tall;
+    if (k.L_Foot < 0 || k.L_Toe0 < 0 || dt <= 0) return;
+    for (let i = 0; i < 2; i++) {
+      const o = this.soles[i],
+        y = Math.min(this.mp[(i ? k.R_Foot : k.L_Foot) * 3 + 1] / s - 0.095, this.mp[(i ? k.R_Toe0 : k.L_Toe0) * 3 + 1] / s),
+        falls = (o.y - y) / dt;
+      o.y = y;
+      o.ago += dt;
+      o.base = none ? y : Math.min(y, o.base + 0.04 * dt);
+      if (none) o.up = false;
+      else if (y > o.base + 0.045) o.up = true;
+      if (o.up && (y < o.base + 0.008 || (y < o.base + 0.02 && falls < 0.35))) this.treads(i);
+    }
   }
   private give = (k: KeyBone, q: THREE.Quaternion) => {
     const i = this.key[k];
@@ -1516,7 +1537,7 @@ export class Rig {
         o.x = o.sx * e;
         o.z = o.sz * e;
         o.a = o.sa + (Math.max(-0.3, Math.min(0.3, this.spin * 0.12)) - o.sa) * (1 - e);
-        if (o.t >= 1 && (Math.abs(this.spin) > 0.6 || Math.hypot(o.sx, o.sz) > 0.12)) this.onStep?.(o === H[0]);
+        if (o.t >= 1 && (Math.abs(this.spin) > 0.6 || Math.hypot(o.sx, o.sz) > 0.12)) this.treads(o === H[0] ? 0 : 1);
       }
       if (!loose && o.t >= 1) {
         if (!go || mp[F[o === H[0] ? 0 : 1] * 3 + 1] <= base + 0.03 * this.bs) {
@@ -1683,10 +1704,7 @@ export class Rig {
         wx = P.x + (x * c + z * s) * S,
         wz = P.z + (z * c - x * s) * S,
         on = T.down[i] && !busy;
-      if (on && !o.was) {
-        this.onStep?.(i === 0);
-        o.lost = false;
-      }
+      if (on && !o.was) o.lost = false;
       o.was = on;
       if (on && !o.on && !o.lost) {
         o.on = true;
@@ -1887,7 +1905,7 @@ export class Rig {
         o.x = o.fx + (va.x - o.fx) * e;
         o.z = o.fz + (va.z - o.fz) * e;
         o.a = o.fa + wrap(va.y - o.fa) * e;
-        if (o.t >= 1) this.onStep?.(i === 0);
+        if (o.t >= 1) this.treads(i);
       } else if (on && far > -2 && off > Math.max(1, worst)) {
         far = i;
         worst = off;
@@ -2038,7 +2056,7 @@ export class Rig {
       /* however he stood when he went down, that is right */ if (!o.skew) ((o.skew = Math.max(0.75, skew + 0.35)), (o.off = Math.max(0.42, off + 0.12)));
       if (rests && H[1 - i].t >= 1 && (skew > o.skew || off > o.off)) {
         Object.assign(o, { fx: o.x, fz: o.z, fa: o.a, t: 0, skew: 0.75, off: 0.42 });
-        this.onStep?.(!i);
+        this.treads(i);
       }
       if (o.t < 1) {
         o.t = Math.min(1, o.t + dt / 0.26);
@@ -2076,6 +2094,8 @@ export class Rig {
         lost: false,
         px: P.x + (vb.x * c + vb.z * n) * S,
         pz: P.z + (vb.z * c - vb.x * n) * S,
+        x: ((vb.x - mp[t]) * c + (vb.z - mp[t + 2]) * n) * S,
+        z: ((vb.z - mp[t + 2]) * c - (vb.x - mp[t]) * n) * S,
       });
     }
     const dx = (mx - mp[hip]) * w,

@@ -647,6 +647,46 @@ export const BAZAAR = {
     { m: 'h_thin+c_coat', shirt: 0xb9b2a2, legs: 0xb9b2a2, over: 0x4a3f34, wrap: 0xe6dfd0, age: 1, dust: 0.3, build: [1, 0.92] },
     { ...old, stoop: 0.08 },
   ),
+  /** 40, hopes for his radio */
+  owner: be(
+    1307,
+    'man_c',
+    'The man with the radio',
+    { m: 'h_wool+c_coat', shirt: 0x9fb0bc, legs: 0x9fb0bc, over: 0x55504a, stubble: 0.6, age: 0.35, dust: 0.3, build: [0.98, 1] },
+    { idle: 'idle', hands: 2 },
+  ),
+  /** 50, calm, never smiles at his own jokes */
+  repairman: be(
+    1308,
+    'man_b',
+    'The radio repairman',
+    { m: 'h_jaw+c_plain', shirt: 0x46505e, legs: 0x33343a, hat: 0x6d6f74, stubble: 0.3, age: 0.55, dust: 0.1, build: [1, 1.02] },
+    { idle: 'idle_b', swing: 0.7 },
+  ),
+  /** 13, quick with his tray and his tongue */
+  teaboy: be(
+    1309,
+    'boy',
+    'The tea boy',
+    { m: 'boy~', shirt: 0x7a3430, legs: 0x3a4a68, over: 0x8a93a8, hat: 0xb0a48c },
+    { walk: 'walk_fast' },
+  ),
+  /** 42, carries his eggs through the crowd and hopes for the best */
+  eggs: be(
+    1310,
+    'man_a',
+    'The man with the eggs',
+    { m: 'h_goatee+c_plain', shirt: 0xc8b698, legs: 0xc8b698, hat: 0x8f8579, stubble: 0.4, age: 0.4, dust: 0.35, build: [0.96, 0.94] },
+    { idle: 'idle_look' },
+  ),
+  /** 70, proud of his donkey */
+  drover: be(
+    1311,
+    'elder_man',
+    'The old man with the donkey',
+    { m: 'h_old+c_coat', shirt: 0x8a7f68, legs: 0x8a7f68, over: 0x6b5a45, hat: 0x5a4a3c, age: 0.95, dust: 0.7, build: [0.96, 0.95] },
+    { ...old, stoop: 0.12, hands: 1 },
+  ),
 };
 export type Folk = keyof typeof FOLK;
 export type Rank = keyof typeof ARMY;
