@@ -120,7 +120,6 @@ export const truck: Step = {
       d = day(m),
       P = g.player as unknown as Hero,
       D = d.dog!,
-      B = D.body,
       c = P.camera;
     d.fog.lift(0.1);
     bound(m, D);

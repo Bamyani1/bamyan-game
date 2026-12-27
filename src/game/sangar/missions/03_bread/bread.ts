@@ -6,7 +6,7 @@ import { TONES, type Glow } from '../../glow';
 import { flat, V } from '../../noise';
 import { arrive, day, gunDown, gunUp, on, type P2 } from './common';
 import { den } from './den';
-import { Band, cloth, tend } from './leg';
+import { Band, tend } from './leg';
 import { Offer } from './offer';
 import { CREST } from './place';
 import { memory } from './pup';

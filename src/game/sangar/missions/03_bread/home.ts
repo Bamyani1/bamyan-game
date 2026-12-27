@@ -7,7 +7,7 @@ import { V } from '../../noise';
 import { scarfOf } from '../01_night/door_things';
 import { Drape } from './scarf';
 /** The way home: the red scarf round his neck, and two trails in the wet grass. */
-const { sin, cos, min, max } = Math,
+const { sin, min, max } = Math,
   clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)),
   ease = (x: number) => ((x = clamp(x)), x * x * (3 - 2 * x));
 /** Out of his jacket, over his head, round his neck: he wears it from now on. */

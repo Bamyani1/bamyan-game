@@ -9,10 +9,10 @@ import { Fires } from '../../../../world/fire';
 import { canvasTex, item, lathe, mats, mesh, once, rod, std } from '../../../life/things';
 import type { Run, Step } from '../../../run';
 import { flat, V, wrap } from '../../noise';
-import { arrive, day, drawn, face, lay, near, on } from './common';
+import { arrive, day, drawn, lay, near, on } from './common';
 import { Flock } from './flock';
 import { hill } from './hill';
-import { HERD, START } from './place';
+import { START } from './place';
 import { beat, say, tell } from './say';
 import { LOST, WEST } from './track_words';
 import { work } from './work';
@@ -266,8 +266,7 @@ async function bread(m: Run) {
 }
 /** The dog is silent, and three lights stand in the fog. */
 async function lanterns(m: Run) {
-  const g = m.g,
-    c = camp(m),
+  const c = camp(m),
     { S } = hill(m);
   c.barks = false;
   await m.wait(1.3);

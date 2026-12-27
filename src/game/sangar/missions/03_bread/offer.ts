@@ -175,7 +175,6 @@ export class Offer {
   private step(dt: number) {
     const m = this.m,
       I = m.g.input,
-      P = this.P,
       y = I.move.y,
       haste = I.down('ShiftLeft') && y > 0.3,
       wants = Math.hypot(I.move.x, y) > 0.3;
