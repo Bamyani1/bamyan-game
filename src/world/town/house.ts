@@ -1470,7 +1470,9 @@ export function item(m: MB, k: string, x: number, y: number, z: number, yaw: num
       m.mat(L.SOLAR);
       m.quad(-0.62, 0, 0.42, 0.62, 0, 0.42, 0.62, 0, -0.42, -0.62, 0, -0.42);
       m.mat(L.METAL, [185, 187, 190]).box(-0.62, -0.035, -0.42, 0.62, -0.002, 0.42, 63 - 4);
+      m.solid([-0.62, 0, 0.42, 0.62, 0, 0.42, 0.62, 0, -0.42, -0.62, 0, -0.42]);
       m.pop();
+      m.solid([-0.62, 0, 0.4, 0.62, 0, 0.4, 0.62, 0, -0.3, -0.62, 0, -0.3], true);
       break;
     case 'dome': {
       const R = 0.45 + r() * 0.3;
@@ -1498,6 +1500,7 @@ export function item(m: MB, k: string, x: number, y: number, z: number, yaw: num
       m.mat(L.MUD, [225, 220, 210]).lathe(0, -0.05, 0, [0.26, 0, 0.16, 0.12, 0.05, 0.16], 7);
       break;
     case 'tank': {
+      m.solidRound(0.55, 1.6);
       const c = r() < 0.5 ? hex(0x2c4f86) : r() < 0.5 ? hex(0x20242a) : hex(0xd6d8d4);
       m.mat(L.METAL, [140, 130, 120]);
       if (!lod)
