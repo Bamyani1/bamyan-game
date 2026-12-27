@@ -4,21 +4,21 @@ import { rank } from '../../../../actors/people';
 import type { Rig } from '../../../../actors/rig';
 import type { Npc } from '../../../../core/types';
 import { combat } from '../../../../combat';
-import { SOLID } from '../../../../core/physics';
 import { lamp } from '../../../kit';
 import type { Run } from '../../../run';
 import { TONES, type Glow } from '../../glow';
 import { SLUNG, worn } from '../../hold';
-import { flat, V, wrap } from '../../noise';
+import { flat, V } from '../../noise';
 import { rifle } from '../../props';
+import { Sight } from '../../sight';
 import { THEM } from '../../words';
 import { net } from './props';
+import { kneels } from './work';
 /** The men of the Dark Army who look for Gorgak in the fog, a lantern in the left hand, a rifle on the back and a net at the belt. */
 type P2 = { x: number; z: number };
-/** What the fog lets everybody see: metres, and how near a man must be to notice Arman. */
+/** What the fog lets everybody see: metres. */
 export interface Fog {
   sight: number;
-  eyes(crouched: boolean, hidden: boolean): number;
 }
 /** `up`: he lifts the lantern and swings it round. `down`: he holds it to the ground. */
 export interface Stop extends P2 {
@@ -32,8 +32,13 @@ const PACE = 1.05,
   RUNS = 4.4,
   /** he stands and listens, then looks round where it came from, seconds */ HEARS = 1.3,
   LOOKS = 3.2,
-  /** steps faster than this are heard so far, m/s and metres */ LOUD = 3,
+  /** steps faster than this are heard so far, m/s and metres */ LOUD = 3.6,
   STEPS = 20,
+  /** daylight in the fog, 0..1; his lantern lights somebody up so far, metres; among the sheep he sees so little of what he would see */ DAWN = 0.6,
+  LIGHTS = 7,
+  WOOL = 0.15,
+  /** from here on he comes to look, and needs at least so long to be sure, seconds */ HALF = 0.5,
+  SURE = 1.5,
   /** a lantern glows through the fog so many times as far as one sees */ GLOWS = 3,
   /** the palm of the lantern hand from his chest: on the ground, low, up */ HAND = [V(0.24, -0.74, 0.5), V(0.27, -0.4, 0.17), V(0.27, 0.3, 0.4)],
   FINGERS = [V(0, -0.9, 0.45), V(-0.1, -0.85, 0.5), V(-0.2, 0.75, 0.62)],
@@ -73,8 +78,7 @@ export class Seeker {
   private swing = 0;
   private spin = 0;
   private last = 0;
-  private clear = false;
-  private tick: number;
+  private sight: Sight;
   private slip = 0;
   constructor(
     private m: Run,
@@ -94,7 +98,7 @@ export class Seeker {
       back = this.back,
       gun = rifle(true),
       roll = net();
-    this.tick = i0 * 2;
+    this.sight = new Sight(g);
     n.foe = true;
     gun.applyMatrix4(SLUNG);
     roll.scale.setScalar(0.62);
@@ -232,29 +236,30 @@ export class Seeker {
     n.tz = p.z + Math.cos(y) * d;
     n.ts = v;
   }
+  /** The same eyes as everybody's in Sangar (sight.ts): as far as the fog lets him, and further into the light of his own lantern. */
   private sees(dt: number) {
-    const g = this.m.g,
-      P = g.player,
-      p = this.pos,
-      { fog, hidden } = this.all;
     if (this.state === 'found') return;
-    const d = flat(p, P.position),
-      ok = this.eyes > 0 && P.state !== 'dead' && P.state !== 'scripted',
+    const P = this.m.g.player,
+      p = this.pos,
+      { fog, hidden } = this.all,
       inside = hidden(),
-      far = fog.eyes(P.crouching, inside) * this.eyes;
-    if (ok && d < far && ++this.tick % 6 === 0) {
-      a.set(p.x, p.y + 1.6, p.z);
-      b.set(P.position.x, P.position.y + (P.crouching ? 0.8 : 1.4), P.position.z).sub(a);
-      const l = b.length();
-      this.clear = l < 0.6 || !g.physics.raycast(a, b.divideScalar(l), l - 0.4, SOLID);
-    }
-    const side = Math.abs(wrap(Math.atan2(P.position.x - p.x, P.position.z - p.z) - this.n.yaw)),
-      /* behind his back only what is close */ reach = side < 1.25 ? far : far * 0.35;
-    if (ok && this.clear && d < reach) {
-      const moves = Math.hypot(P.velocity.x, P.velocity.z) > 0.5;
-      this.sus += (dt * (moves ? 1.3 : 0.8)) / (0.35 + 1.3 * (d / reach) ** 2);
-      if (this.sus >= 1) this.all.raise(this);
-    } else this.sus = Math.max(0, this.sus - dt * 0.45);
+      d = flat(p, P.position),
+      shine = clamp((LIGHTS - d) / 3) * this.flame,
+      k =
+        this.eyes > 0 && P.state === 'foot'
+          ? this.sight.rate(dt, a.set(p.x, p.y + 1.62, p.z), {
+              yaw: this.n.yaw,
+              reach: fog.sight * this.eyes * (inside ? WOOL : 1),
+              wide: 1.2,
+              lit: DAWN + (1 - DAWN) * shine,
+            }) * (kneels(this.m) ? 0.8 : 1)
+          : 0,
+      was = this.sus;
+    if (!k) return void (this.sus = Math.max(0, was - dt * 0.3));
+    /* half sure he goes there with his light, and Arman still has a moment to get behind something */ this.sus += was < HALF ? dt * k : Math.min(dt * k, (dt * (1 - HALF)) / SURE);
+    if (was < HALF && this.sus >= HALF) this.hear(P.position);
+    else if (was >= HALF && this.heard && d > 1.5) this.heard.at.set(P.position.x, 0, P.position.z);
+    if (this.sus >= 1) this.all.raise(this);
   }
   /** The left hand carries the lantern; to the ground his back and knees go with it. */
   private arm(r: Rig, dt: number) {

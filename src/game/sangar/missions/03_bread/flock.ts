@@ -1,5 +1,6 @@
 import type { Run } from '../../../run';
 import { crowd, pace, type Beast } from '../../../../world/animals/crowd';
+import type { LoopHandle } from '../../../../core/types';
 import { flat, V, wrap } from '../../noise';
 type P2 = { x: number; z: number };
 interface Sheep {
@@ -14,7 +15,7 @@ interface Sheep {
 }
 const { hypot, min, max, exp, atan2, sin, cos, sqrt, random } = Math;
 /** m/s from which they scatter instead of going before him; how near he is then, and when he walks or creeps, metres */
-const FAST = 3,
+const FAST = 3.6,
   FAR = 11,
   NEAR = 7,
   LOW = 1.05,
@@ -30,6 +31,8 @@ export class Flock {
   /** they have scattered, once in a while */ onScatter: (at: P2) => void = () => {};
   private wild = 0;
   private voice = 3;
+  /** bells round their necks: louder the more of them move */ private bells: LoopHandle | null = null;
+  private loud = 0;
   constructor(
     private m: Run,
     at: P2,
@@ -51,6 +54,7 @@ export class Flock {
     }
     m.each((dt) => this.update(dt), true);
     m.after(() => {
+      this.bells?.stop(0.6);
       for (const s of this.list) c.drop(s.b);
     });
   }
@@ -71,7 +75,7 @@ export class Flock {
   /** Low and between them: nobody sees more than one back among others. */
   get hides() {
     const P = this.m.g.player;
-    return P.crouching && this.list.filter((s) => flat(s.b, P.position) < 2.8).length >= 3;
+    return P.crouching && this.list.filter((s) => flat(s.b, P.position) < 3).length >= 3;
   }
   /** Moved at once, for checkpoints. */
   place(at: P2) {
@@ -125,6 +129,10 @@ export class Flock {
       g.audio.play('sheep', { pos: c, vol: 0.35 + random() * 0.25 });
     }
     for (const s of this.list) this.step(s, dt, p, c, R);
+    const go = this.list.reduce((a, s) => a + min(1, hypot(s.vx, s.vz)), 0) / this.list.length;
+    this.loud += ((this.wild > 0 ? 1.5 : 0.3 + go * 0.6) - this.loud) * (1 - exp(-2.5 * dt));
+    this.bells ??= g.audio.loop('flock_bells', { pos: c, vol: 0, ref: 7 });
+    this.bells.set({ pos: c, vol: this.loud });
   }
   private step(s: Sheep, dt: number, p: P2, c: P2, R: number) {
     const g = this.m.g,

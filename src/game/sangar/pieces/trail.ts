@@ -13,19 +13,21 @@ export interface Sign {
   z: number;
   kind?: 'print' | 'wool' | 'bread' | 'bed';
   /** drops of blood beside the prints, 0 .. 1 */ blood?: number;
+  /** on short, dry grass: only drops from here to the next, no band and two or three prints */ dry?: boolean;
 }
 export interface TrailOptions {
   /** he stands at this sign for the first time */ onFind?(i: number, s: Sign): void;
   /** no step nearer for `after` seconds: where it is, seen through the camera, and how many metres away */ onLost?(way: Pair, metres: number, s: Sign): void;
   /** seconds */ after?: number;
   /** the first sign that is still to be found */ from?: number;
+  /** nothing of it is there yet: `show(i)` makes it, one sign after the other */ blank?: boolean;
 }
 const TILES = 5,
   FOUND = 3.4,
   /** half the width of the band in the grass, metres, and the length of its pieces */ BAND = 0.36,
   PIECE = 0.4,
-  STEPS = 12,
-  HOOVES = 16,
+  STEPS = 9,
+  HOOVES = 40,
   rnd = (i: number, k: number) => {
     const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
     return s - Math.floor(s);
@@ -128,8 +130,8 @@ const tile = (g: THREE.BufferGeometry, k: number) => {
   for (let i = 0; i < u.count; i++) u.setX(i, (k + 0.02 + u.getX(i) * 0.96) / TILES);
   return g;
 };
-const paw = once(() => tile(new THREE.PlaneGeometry(0.3, 0.3).rotateX(-Math.PI / 2), 0)),
-  hoof = once(() => tile(new THREE.PlaneGeometry(0.13, 0.13).rotateX(-Math.PI / 2), 1)),
+const paw = once(() => tile(new THREE.PlaneGeometry(0.4, 0.4).rotateX(-Math.PI / 2), 0)),
+  hoof = once(() => tile(new THREE.PlaneGeometry(0.17, 0.17).rotateX(-Math.PI / 2), 1)),
   drops = once(() => tile(new THREE.PlaneGeometry(0.42, 0.42).rotateX(-Math.PI / 2), 4));
 const hair = once(() => std(0x938d84, 1)),
   thorn = once(() => std(0x5a4a38, 0.95));
@@ -216,6 +218,7 @@ export class Trail {
     [];
   private home: THREE.Matrix4[] = [];
   private trod: number[];
+  private there: boolean[];
   private best = 1e9;
   private t = 0;
   private bare: (typeof rugs)[number][] = [];
@@ -228,6 +231,7 @@ export class Trail {
       n = signs.length;
     this.next = o.from ?? 0;
     this.trod = signs.map(() => 0);
+    this.there = signs.map(() => !o.blank);
     this.paws = new THREE.InstancedMesh(paw(), print(), n * STEPS);
     this.hooves = new THREE.InstancedMesh(hoof(), print(), n * HOOVES);
     const P: number[] = [],
@@ -239,8 +243,8 @@ export class Trail {
         yaw = Math.atan2(a.x - b.x, a.z - b.z),
         fx = Math.sin(yaw),
         fz = Math.cos(yaw),
-        big = s.kind === 'bed' ? 1.7 : 0.85;
-      this.earth(s, yaw, big, P, U, I);
+        big = s.kind === 'bed' ? 1.7 : s.dry ? 0.3 : 0.85;
+      if (!s.dry && !this.o.blank) this.earth(s, yaw, big, P, U, I);
       this.clear(s.x, s.z, big + 0.2);
       /* the prints stay on the way he went, also round a bend */ const step = (f: number, r: number) => {
         const o = f < 0 ? signs[i - 1] : signs[i + 1],
@@ -252,7 +256,7 @@ export class Trail {
         return { x: s.x - d * f + c * w, z: s.z + c * f + d * w, yaw: Math.atan2(-d, c) };
       };
       for (let k = 0; k < STEPS; k++) {
-        const q = step(-0.9 + k * 0.42, (k % 2 ? 0.15 : -0.15) + Math.sin(k * 1.7 + i) * 0.04);
+        const q = step(-0.9 + (s.dry ? 2 + k * 0.15 : k) * 0.56, (k % 2 ? 0.17 : -0.17) + Math.sin(k * 1.7 + i) * 0.04);
         this.home.push(this.lay(q.x, q.z, q.yaw + (rnd(k, i) - 0.5) * 0.3));
       }
       for (let k = 0; k < (s.blood ?? 0) * 4; k++) {
@@ -308,7 +312,7 @@ export class Trail {
         const u = k / n,
           w = sway(i, u);
         this.line.push({ x: s.x + (o.x - s.x) * u + cx * w, z: s.z + (o.z - s.z) * u + cz * w, cx, cz, i: u < 0.5 ? i : i + 1 });
-        if (k % 2) this.clear(s.x + (o.x - s.x) * u + cx * w, s.z + (o.z - s.z) * u + cz * w, 0.42);
+        if (k % 3 === 1 && !s.dry) this.clear(s.x + (o.x - s.x) * u + cx * w, s.z + (o.z - s.z) * u + cz * w, 0.55);
         for (const a of [0.02, 0.5, 0.98]) U.push((3 + a) / TILES, (run + (u * l) / 1) % 1e3);
       }
       run += l;
@@ -333,7 +337,7 @@ export class Trail {
     const p = this.band.attributes.position,
       W = this.m.g.world;
     this.line.forEach((q, k) => {
-      const w = BAND * (0.85 + 0.3 * rnd(k, 71)) * Math.max(0, 1 - this.trod[q.i] * 1.15);
+      const w = BAND * (0.85 + 0.3 * rnd(k, 71)) * (this.there[q.i] && !this.signs[q.i].dry ? Math.max(0, 1 - this.trod[q.i] * 1.15) : 0);
       for (const [j, a] of [-1, 0, 1].entries()) {
         const x = q.x + q.cx * w * a,
           z = q.z + q.cz * w * a;
@@ -379,7 +383,14 @@ export class Trail {
   cover(i: number, k: number) {
     const was = this.trod[i];
     this.trod[i] = Math.max(0, Math.min(1, k));
+    /* a flock leaves no flower standing */ if (was < 0.5 && this.trod[i] >= 0.5) this.clear(this.signs[i].x, this.signs[i].z, 2);
     if (Math.floor(was * 16) !== Math.floor(this.trod[i] * 16)) this.tread(i);
+  }
+  /** For a trail that somebody lays now: this sign is there from here on. */
+  show(i: number) {
+    if (this.there[i]) return;
+    this.there[i] = true;
+    this.tread(i);
   }
   covered(i: number) {
     return this.trod[i];
@@ -388,14 +399,14 @@ export class Trail {
     const s = this.signs[i],
       k = this.trod[i],
       none = new THREE.Matrix4().makeScale(0, 0, 0);
-    for (let j = 0; j < STEPS; j++) this.paws.setMatrixAt(i * STEPS + j, (j * 7) % STEPS < k * STEPS ? none : this.home[i * STEPS + j]);
+    for (let j = 0; j < STEPS; j++) this.paws.setMatrixAt(i * STEPS + j, !this.there[i] || (j * 7) % STEPS < k * STEPS ? none : this.home[i * STEPS + j]);
     for (let j = 0; j < HOOVES; j++)
       this.hooves.setMatrixAt(
         i * HOOVES + j,
-        j < k * HOOVES ? this.lay(s.x + (rnd(j, i + 20) - 0.5) * 2.4, s.z + (rnd(j, i + 40) - 0.5) * 2.4, rnd(j, i + 60) * 6.28) : none,
+        j < k * HOOVES ? this.lay(s.x + (rnd(j, i + 20) - 0.5) * 3.4, s.z + (rnd(j, i + 40) - 0.5) * 3.4, rnd(j, i + 60) * 6.28) : none,
       );
     this.red.forEach((q, j) => {
-      if (q.i === i) this.blood.setMatrixAt(j, (j * 5) % 7 < k * 7 ? none : q.at);
+      if (q.i === i) this.blood.setMatrixAt(j, !this.there[i] || (j * 5) % 7 < k * 7 ? none : q.at);
     });
     this.blood.instanceMatrix.needsUpdate = true;
     this.narrow();
