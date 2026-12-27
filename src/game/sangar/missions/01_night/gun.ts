@@ -49,7 +49,7 @@ export function arm(m: Run) {
     empty = true;
     for (const w of guns.own) w.spent = true;
     guns.draw(null);
-    m.warn(EMPTY);
+    g.ui.toast(...EMPTY);
   };
   m.each((dt) => {
     if (gun(m) !== r) return;

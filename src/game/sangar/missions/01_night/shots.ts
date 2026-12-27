@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+import type { Person } from '../../../../actors/person';
+import type { Hero } from '../../../../actors/player';
+import type { Rig } from '../../../../actors/rig';
+import { G, SOLID } from '../../../../core/physics';
+import type { CameraShot, V3 } from '../../../../core/types';
+import type { Run } from '../../../run';
+import { V } from '../../noise';
+import { soon } from '../../pieces/soon';
+import { off } from './door_cast';
+type Who = Pick<Person | Hero, 'rig' | 'position' | 'yaw'>;
+interface How {
+  /** sides to try, seen from the front of his face */ az?: number[];
+  d?: number;
+  h?: number;
+  look?: number;
+  fov?: number;
+  push?: number;
+  dur?: number;
+  /** nobody of these stands in the picture */ crowd?: Who[];
+}
+const SIDES = [0.42, -0.42, 0.75, -0.75, 0.1, 1.1, -1.1, 1.5, -1.5];
+/** Nothing solid and none of the others between two points. */
+function free(m: Run, a: V3, b: V3, crowd: Who[]) {
+  const w = b.clone().sub(a),
+    l = w.length();
+  return crowd.every((n) => off(n.position, a, b) > 0.5) && !m.g.physics.raycast(a, w.divideScalar(l), l + 0.25, SOLID | G.VEHICLE | G.PROP);
+}
+/** Where his head is. Whoever has just been put somewhere else has his bones still in the old place. */
+const head = (q: Who) => {
+  const p = q.position,
+    h = q.rig?.bone('Head', V());
+  return h && Math.hypot(h.x - p.x, h.z - p.z) < 1.1 ? h : V(p.x, p.y + 1.6, p.z);
+};
+/** His face, from the first side from which it can be seen. */
+export function face(m: Run, q: Who, o: How = {}): CameraShot {
+  const p = head(q),
+    d = o.d ?? 1.25,
+    h = o.h ?? 0.02,
+    az = (o.az ?? SIDES).find((e) => free(m, p, V(p.x + Math.sin(q.yaw + e) * d, p.y + h, p.z + Math.cos(q.yaw + e) * d), o.crowd ?? [])) ?? 0.42;
+  return m.shot(() => p, q.yaw, { az, d, h, look: o.look ?? -0.03, fov: o.fov ?? 34, to: 0.03, push: o.push ?? 0.08, dur: o.dur ?? 7 });
+}
+/** The two of them, from the side that is open. */
+export function both(m: Run, a: Who, b: Who, o: How = {}): CameraShot {
+  const p = head(a),
+    q = head(b),
+    mid = p.clone().add(q).multiplyScalar(0.5),
+    d = o.d ?? 2.6,
+    yaw = Math.atan2(q.x - p.x, q.z - p.z) + Math.PI / 2,
+    az =
+      (o.az ?? [0.25, -0.25, 0.55, -0.55, Math.PI + 0.25, Math.PI - 0.25, Math.PI + 0.55, Math.PI - 0.55]).find((e) =>
+        free(m, mid, V(mid.x + Math.sin(yaw + e) * d, mid.y, mid.z + Math.cos(yaw + e) * d), o.crowd ?? []),
+      ) ?? 0.25;
+  return m.shot(() => mid, yaw, { az, d, h: o.h ?? 0.05, look: o.look ?? -0.2, fov: o.fov ?? 40, to: 0.03, push: o.push ?? 0.2, dur: o.dur ?? 9 });
+}
+/** Another picture in the middle of a line, if nobody has skipped that line meanwhile. */
+export function cut(m: Run, secs: number, shot: () => CameraShot) {
+  soon(m, secs, () => {
+    const c = m.g.player.camera,
+      l = (m.g.ui as unknown as { talk: { q: { t: number }[] } }).talk.q[0];
+    if (c.mode === 'cinematic' && !m.over && l && Math.abs(l.t - secs) < 0.7) void c.cinematic([shot()], { hold: true });
+  });
+}
+const MOON = new THREE.Color(0xb9ccff);
+/** The night is too dark for a face: a soft light on it, from the side of his nose, for as long as the scene lasts. `tone`: moonlight, if it isn't given. */
+export function shine(m: Run, q: () => Who, k = 0.35, side = 0.8, tone?: THREE.Color) {
+  const h = m.g.heritage,
+    L = h?.lantern?.(true, tone ?? MOON);
+  if (!L) return;
+  let t = 0,
+    idle = 0,
+    on = true;
+  L.k = 0;
+  const off = () => {
+    if (on) h.lantern(false);
+    on = false;
+  };
+  m.after(off);
+  m.each((dt) => {
+    if (!on) return;
+    t += dt;
+    idle = m.g.player.camera.mode === 'cinematic' ? 0 : idle + dt;
+    if (t > 1.5 && idle > 0.1) return off();
+    const w = q(),
+      a = w.yaw + side;
+    L.k = k * Math.min(1, t / 0.3);
+    L.pos.copy(head(w)).add(V(Math.sin(a) * 1.7, 0.55, Math.cos(a) * 1.7));
+  }, true);
+}
+/** Down on one knee before Gorgak, both hands at his neck; also while the keys are taken from him. The answer lets him up again. */
+export function knees(m: Run, P: Hero, dog: { position: V3 }) {
+  let k = 0,
+    down = true;
+  const d = V(),
+    pose = (r: Rig, dt: number) => {
+      k = Math.max(0, Math.min(1, k + (down ? dt : -dt) / 0.7));
+      const u = k * k * (3 - 2 * k);
+      r.kneel = u;
+      d.copy(dog.position).sub(P.position);
+      const far = Math.hypot(d.x, d.z),
+        h = d.y + 0.72;
+      for (const i of [0, 1] as const) {
+        const s = i ? -1 : 1,
+          p = r.palms[i];
+        p.w = u;
+        p.dir = 1;
+        p.p.set(s * 0.13, h + (i ? 0.03 : 0), Math.min(0.62, Math.max(0.35, far - 0.42)));
+        p.f.set(-s * 0.35, 0.1, 0.93).normalize();
+        p.n.set(-s, -0.1, -0.1).normalize();
+        p.grip = 0.35;
+      }
+      r.lookYaw = 0;
+      r.lookPitch = -0.35 * u;
+      if (!down && k === 0 && P.pose === pose) {
+        P.pose = null;
+        r.palms[0].w = r.palms[1].w = 0;
+      }
+    };
+  P.crouching = false;
+  P.pose = pose;
+  return () => (down = false);
+}
