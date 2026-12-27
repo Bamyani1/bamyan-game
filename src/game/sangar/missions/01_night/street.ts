@@ -16,7 +16,7 @@ import { Kaka } from './street_kaka';
 import { LAMP } from './open_place';
 import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
-import { cries, says, talk } from './act';
+import { cries, says, saying, talk } from './act';
 import { line } from './script';
 import { both, cut, face } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
@@ -86,20 +86,14 @@ async function freed(m: Run, k: Kaka, view: View) {
   void dog.stay(p.x, p.z, 2).catch(() => {});
   goal(m, SAY.beam);
   m.mark('goal', () => k.end, 'objective', NAME.kaka);
-  let hurts = false;
-  const hurt = () => {
-    if (hurts) return;
-    hurts = true;
-    void talk(m, ['5.4']).catch(() => {});
-  };
-  void m
-    .until(() => near(m, k.h.position, 5))
-    .then(hurt)
+  await m.until(() => near(m, k.h.position, 5) || near(m, k.end, 3));
+  /* nobody touches the beam before he has begun to say what hurts, nor him before he has said it */ let said = false;
+  void talk(m, ['5.4'])
+    .then(() => (said = true))
     .catch(() => {});
-  await lift(m, k, view, () => {
-    hurt();
-    mood(k.h, 'pain', 0.7);
-  });
+  await m.until(() => said || saying(m, '5.4'));
+  await lift(m, k, view, () => mood(k.h, 'pain', 0.7));
+  await m.until(() => said);
   goal(m, SAY.up);
   m.mark('goal', () => k.spot, 'objective', NAME.kaka);
   await raise(m, k, view, () => mood(k.h, 'calm', 0));

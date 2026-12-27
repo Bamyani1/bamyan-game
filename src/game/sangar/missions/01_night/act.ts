@@ -22,6 +22,11 @@ export async function talk(m: Run, l: No[], waits: () => boolean = () => false) 
       await m.until(() => !m.g.ui.talking);
     }
 }
+/** Is it being said right now? */
+export const saying = (m: Run, k: No) => {
+  const l = (m.g.ui as unknown as { talk: { q: { text: string; t: number }[] } }).talk.q[0];
+  return l?.text === SCRIPT[k].text && l.t > 0;
+};
 /** Has he heard it, in this try or an earlier one? */
 export const heard = (m: Run, k: No) => ((m.data.keep?.heard ?? []) as No[]).includes(k);
 /** Talk that a loss doesn't bring back: it goes on with the line he has not heard yet, for as long as `on`. True: he has heard all of it. */
