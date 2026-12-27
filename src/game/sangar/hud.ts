@@ -94,7 +94,7 @@ export class Hud {
     this.clearCorner(this.orders ? [21, gun ? 17 : 11] : gun ? [15, 9] : [0, 0]);
     for (const [id] of SIGN) {
       const e = this.say[id];
-      /* in the fight only the lamps matter */ e.hidden = !this.orders || !this.known.has(id) || (s.fight && id !== 'dark');
+      /* in the fight only the lamps matter */ e.hidden = !this.orders || !this.known.has(id) || (s.fight ? id !== 'dark' : !s.heard && s.orders.darkT <= 0);
       const no = s.orders.no(id);
       e.classList.toggle('no', !!no);
       e.classList.toggle('on', id === 'dark' && s.orders.darkT > 0);
@@ -106,7 +106,7 @@ export class Hud {
           ? s.noise.sources
               .filter((q) => Math.hypot(q.plan.at.x - P.x, q.plan.at.z - P.z) < q.plan.r && !q.quiet && (q.sounding || q.wait < 3))
               .sort((a, b) => a.wait - b.wait)
-              .slice(0, 3)
+              .slice(0, 1)
           : [];
     this.rows.forEach((e, i) => {
       const q = l[i];
@@ -116,8 +116,8 @@ export class Hud {
         [name, fa] = q.plan.name;
       e.classList.toggle('on', on);
       e.classList.toggle('soon', !on);
-      this.both(e.firstElementChild as HTMLElement, on ? [`${name} hides your steps`, fa] : [`${name} is about to start`, fa]);
-      (e.lastElementChild as HTMLElement).textContent = `${Math.ceil(on ? q.left : q.wait)} s`;
+      this.both(e.firstElementChild as HTMLElement, on ? [`${name} hides your steps`, fa] : [name, fa]);
+      (e.lastElementChild as HTMLElement).textContent = `${on ? '' : 'in '}${Math.ceil(on ? q.left : q.wait)} s`;
     });
     const lit = !s.fight && s.lights.lit,
       covered = !s.fight && s.lights.covered;

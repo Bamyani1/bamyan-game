@@ -299,10 +299,10 @@ async function bread(m: Run) {
     mark = hill(m).sign(0);
   m.goal(WEST.go, WEST.bells);
   m.mark('goal', () => old.position, 'objective', undefined, 'small');
-  await m.until(() => near(m, OLD, 12));
+  await m.until(() => near(m, OLD, 18));
   say(m, 'm3-01');
   say(m, 'm3-02');
-  await m.until(() => near(m, OLD, 3.6));
+  await m.until(() => near(m, OLD, 7));
   g.ui.unmark('goal');
   old.faceTo(g.player.position);
   const story = ['m3-03', 'm3-04', 'm3-05'] as const;

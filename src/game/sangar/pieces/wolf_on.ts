@@ -15,6 +15,7 @@ export function wolfOn(m: Run, D: Gorgak, label: Pair, S: Squad, most: () => num
     { foes, onSeize, marks } = D.o,
     way = V(),
     eye = V();
+  const bitten = new Set<Man>();
   let sent = 0,
     busy = false,
     aim: Man | null = null;
@@ -43,6 +44,7 @@ export function wolfOn(m: Run, D: Gorgak, label: Pair, S: Squad, most: () => num
     const k = S.men.find((q) => q.n === f);
     if (!k || k.down) return;
     bite(k);
+    bitten.add(k);
     k.s.take({
       at: k.s.chest(V()),
       dir: new THREE.Vector3().subVectors(k.pos, from).setY(0).normalize(),
@@ -59,14 +61,15 @@ export function wolfOn(m: Run, D: Gorgak, label: Pair, S: Squad, most: () => num
     r: 4,
     label,
     priority: 1,
-    enabled: () => !busy && sent < most() && P.state === 'foot' && !!(aim = pick()),
+    enabled: () => !busy && !D.gone && D.deed === 'heel' && sent < most() && P.state === 'foot' && !!(aim = pick()),
     run: () => {
       if (!aim) return;
+      const k = aim;
       sent++;
       busy = true;
-      void D.seize(aim.n)
+      void D.seize(k.n)
         .then((ok) => {
-          /* the man was down before he came to him */ if (!ok) sent--;
+          /* the man was down before he came to him, or he was driven off before that */ if (!ok && !bitten.has(k)) sent--;
           D.heel();
         })
         .catch(() => {})

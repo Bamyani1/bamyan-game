@@ -26,7 +26,7 @@ export const post: Step = {
     tip(m, n);
     /* he sees it before he has it */ let sees: Promise<unknown> = Promise.resolve();
     void m
-      .until(() => flat(g.player.position, c) < 3.4)
+      .until(() => flat(g.player.position, c) < 6)
       .then(() => {
         if (!n.squad.angry) sees = said(m).tell('5.1');
       })

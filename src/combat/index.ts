@@ -163,13 +163,15 @@ class War implements Combat {
     if (zone) {
       const z = q.zones ?? [2.4, 0.9, 0.6, 0.65],
         damage = q.damage * reach(q, far) * { head: z[0], chest: 1, belly: z[1], arm: z[2], leg: z[3] }[zone];
+      let power = (q.kick?.push ?? 1) * (q.pellets ? 0.35 : 1);
+      /* what he hits goes down hard, but is not thrown like by a grenade */ if (s.by === this.me) power = Math.max(power, Math.min(2, power * 1.4));
       l.stuff = who?.stuff ?? 'body';
       l.normal = V().copy(d).negate();
       if (who?.board) {
         l.normal.set(0, 0, 1).applyQuaternion(who.board.root.quaternion);
         if (l.normal.dot(d) > 0) l.normal.negate();
       }
-      const b: Blow = { at, dir: d, zone, bone, damage, power: (q.kick?.push ?? 1) * (q.pellets ? 0.35 : 1), by: s.by };
+      const b: Blow = { at, dir: d, zone, bone, damage, power, by: s.by };
       if (who) l.struck = who.take(b);
       else if (fist) {
         const n = fist,

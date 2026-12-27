@@ -9,10 +9,8 @@ import { SOLID } from '../../../../core/physics';
 import { flat, V } from '../../noise';
 import { mood } from '../../../../actors/moods';
 import { talk } from './act';
-import { near, on, say, soon } from './night';
-import { line, SCRIPT } from './script';
-import { face, shine } from './shots';
-import type { Hero } from '../../../../actors/player';
+import { near, on, soon } from './night';
+import { SCRIPT } from './script';
 import { GLADE, signal } from './open_place';
 import { EDGE } from './place';
 
@@ -176,39 +174,14 @@ export class Neighbour {
     return this.said || (this.here && !this.met0 && this.m.g.time > this.t + 12);
   }
   private talks = false;
-  /** Face to face for a moment, out of breath both of them. */
+  /** He stands still for a moment and they call it to each other; Arman can run on. */
   private async stop() {
-    const { m, he } = this,
-      H = m.g.player as unknown as Hero,
-      P = H.position;
+    const { m, he } = this;
     this.talks = true;
-    /* he stays where he is, whatever way he was on */ let spot = he.position.clone();
     he.follow(null);
-    he.faceTo(P);
-    m.each(() => {
-      if (this.said || he.gone) return;
-      he.ts = 0;
-      he.position.set(spot.x, he.position.y, spot.z);
-    }, true);
-    await m.scene(
-      [
-        say(line('2.8'), {
-          cam: () => face(m, H, { d: 1.3, crowd: [he] }),
-          do: () => {
-            const a = Math.atan2(he.position.x - P.x, he.position.z - P.z),
-              d = 1.9;
-            H.crouching = false;
-            H.lies(P.clone(), a);
-            spot = on(m, { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d });
-            he.stands(spot, a + Math.PI);
-            he.faceTo(P);
-            shine(m, () => H);
-          },
-        }),
-        say(line('2.9'), { cam: () => face(m, he, { d: 1.6, h: -0.12, crowd: [H], fov: 38 }), do: () => shine(m, () => he, 0.4) }),
-      ],
-      { stand: 0 },
-    );
+    void he.walkTo(he.position.x, he.position.z);
+    he.faceTo(m.g.player.position);
+    await talk(m, ['2.8', '2.9']);
     this.said = true;
   }
   private update(dt: number) {
