@@ -1282,7 +1282,7 @@ export class Mixer {
       echo = ctx.createGain(),
       t0 = ctx.currentTime,
       loud = loudness(c.buf),
-      by = this.dist(x, y, z) < CLOSE_BY ? 1 : 0;
+      by = !this.shutIn && this.dist(x, y, z) < CLOSE_BY ? 1 : 0;
     let vol = o.vol ?? 1,
       shut = false,
       over = false;
