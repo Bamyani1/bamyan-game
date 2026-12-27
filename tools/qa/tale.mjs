@@ -57,9 +57,10 @@ function stage(bent) {
   let offered = 0;
   /* whoever has a hand's turn before him for three seconds does it, if the robot doesn't know it */ const hand = () => {
     const on = g.interact.current && !__bot.scene() && g.player.state === 'foot';
+    const offered0 = offered;
     offered = on ? offered + 1 : 0;
     if (offered === 180) g.input.sim('KeyE', true);
-    if (offered === 184 || !on) g.input.sim('KeyE', false);
+    /* only his own press: the robot may be holding the key */ if (offered === 184 || (!on && offered0 >= 180 && offered0 < 184)) g.input.sim('KeyE', false);
     if (offered > 240) offered = 0;
   };
   window.__run = async (n) => {
