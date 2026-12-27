@@ -1561,11 +1561,7 @@ export class Hero implements PlayerApi {
     this.day?.step(dt, this);
     this.stun = Math.max(0, this.stun - dt);
     this.safe = Math.max(0, this.safe - dt);
-    if (this.riding) return;
-    if (this.limp?.step(dt)) {
-      /* the gun on his back falls with him */ if (this.rig) this.arms?.posed(this.rig, dt);
-      return;
-    }
+    if (this.riding || this.limp?.step(dt)) return;
     const free =
         this.state === 'foot' &&
         !this.locked &&
@@ -2037,6 +2033,7 @@ export class Hero implements PlayerApi {
     pose(r: Rig, dt: number): void;
     posed(r: Rig, dt?: number): void;
   } | null = null;
+  /** What else hangs on him; it goes with him when he falls and the mission is over. */ readonly hung = new Set<(r: Rig) => void>();
   private animate(dt: number, r: Rig) {
     const g = this.g,
       e = (k: number) => 1 - Math.exp(-k * dt);
@@ -2250,6 +2247,7 @@ export class Hero implements PlayerApi {
     this.posed?.(r);
     for (const l of this.lays) if (l.on) l.posed?.(r);
     this.arms?.posed(r, dt);
+    for (const f of this.hung) f(r);
     if (up) {
       up.after(r, this.root, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
       if (up.done) {
