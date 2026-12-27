@@ -277,7 +277,8 @@ export class Night {
     this.far(dt);
     if (!scene) this.lights.update(dt);
     this.eyes.update(dt);
-    if (this.eyes.ear > 0.06 && !scene) g.audio.danger?.(this.eyes.ear);
+    /* the music draws near with their trucks and their guards */ const close = [...this.column, ...this.guards.map((q) => q.n)].some((q) => flat(q.position, P.position) < 25);
+    if (!scene && (close || this.eyes.ear > 0.06)) g.audio.danger?.(Math.max(0.1, this.eyes.ear));
     for (const q of this.guards) {
       q.aim.kick *= Math.exp(-8 * dt);
       const on = this.eyes.hot > 0 && !q.n.hostile ? 1 : 0;
