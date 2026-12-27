@@ -12,6 +12,9 @@ export interface Spec {
   /** four-wheel drive on loose ground */ awd?: boolean;
   /** seconds: gear change, engine follows the pedal */ change?: number;
   lag?: number;
+  /** share of the usual time his arm needs to turn the wheel */ quick?: number;
+  /** how much of the push the axle arms carry, so that the nose moves less: 0.3 */ squat?: number;
+  /** a light open car, felt more: the view answers more to speed, pull and landings, and it throws more dust */ wild?: boolean;
   steer: number;
   grip: number;
   k: number;
@@ -378,23 +381,26 @@ SPECS.buggy = {
   mass: 720,
   comY: 0.5,
   comZ: -0.2,
-  force: 4700,
-  power: 62e3,
-  top: 36,
-  brake: 8,
+  force: 5600,
+  power: 80e3,
+  top: 39,
+  brake: 8.6,
   rear: 1,
-  change: 0.2,
-  lag: 0.05,
+  change: 0.12,
+  lag: 0.035,
+  quick: 0.7,
+  squat: 0.05,
+  wild: true,
   steer: 0.62,
-  grip: 0.94,
-  loose: 1.14,
+  grip: 0.96,
+  loose: 1.2,
   k: 17,
   rest: 0.42,
   travel: 0.3,
   roll: 0.86,
   hp: 130,
   clear: 0.33,
-  gears: [10, 18, 27, 38],
+  gears: [10.5, 19, 29, 41],
   open: 0.6,
   cells: [0.022, 0.05],
   size: [1.88, 1.64, 3.6, 0.4, 0.8, 1.24, -1.16],
