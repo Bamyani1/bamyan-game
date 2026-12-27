@@ -489,7 +489,7 @@ export class Play {
       inp = this.g.input,
       press = s.buffer > 0;
     s.cool = Math.max(-dt, s.cool - dt);
-    if (!can || s.loading) return;
+    if (!can || s.loading || s.other(w)) return;
     if (inp.pressed('KeyR') || (!w.rounds && s.since > 0.3 && w.spare > 0)) return this.reload(w, A);
     if (!(press || (left && w.gun.fire === 'auto')) || this.P.booting) return;
     if (!w.rounds) {
@@ -530,6 +530,7 @@ export class Play {
       }
       return;
     }
+    if (s.other(w)) return;
     if (inp.pressed('KeyR') || (!w.rounds && s.since > 0.35 && w.spare > 0 && !H.busy)) {
       s.reload(w);
       this.slow = !!s.loading;

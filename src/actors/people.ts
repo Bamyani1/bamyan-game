@@ -597,10 +597,101 @@ export const ARMY = {
     ),
   ),
 };
+/** The men of the bazaar who speak aloud. Each keeps his voice and his look in every scene (talks/scenes.ts). */
+export const BAZAAR = {
+  /** 55, big and heavy, white with flour */
+  baker: be(
+    1301,
+    'man_b',
+    'The baker',
+    { m: 'h_stout+c_plain', shirt: 0xe9e3d4, legs: 0xe9e3d4, hat: 0xf4efe4, age: 0.62, dust: 0.05, build: [1.04, 1.16] },
+    { idle: 'idle_b', swing: 0.7 },
+  ),
+  /** 28, thin and quick, owes everybody something */
+  neighbour: be(
+    1302,
+    'man_a',
+    'The neighbour',
+    { m: 'h_curly+c_coat', shirt: 0x9fb0bc, legs: 0x9fb0bc, over: 0x6b5a45, stubble: 0.35, age: 0.08, dust: 0.3, build: [0.98, 0.9] },
+    { idle: 'idle_look', walk: 'walk_fast' },
+  ),
+  /** 45, loud, earth on his sleeves */
+  seller: be(
+    1303,
+    'man_c',
+    'The potato seller',
+    { m: 'h_goatee+man_c', shirt: 0x7c735c, legs: 0x7c735c, over: 0x4a3f34, hat: 0x5a4a3c, wrap: 0x9a7f62, stubble: 0.7, age: 0.5, dust: 0.7, build: [1, 1.05] },
+    { idle: 'idle_wait' },
+  ),
+  /** 35, dry and in no hurry */
+  customer: be(
+    1304,
+    'man_b',
+    'The customer',
+    { m: 'h_short+c_coat~', shirt: 0xb9b2a2, legs: 0x3a4a68, over: 0x3d4350, stubble: 0.5, age: 0.28, dust: 0.2, build: [1.01, 0.98] },
+    { idle: 'idle', hands: 1 },
+  ),
+  /** 74, dry, never forgets a move */
+  first: be(
+    1305,
+    'elder_man',
+    'The old man',
+    { m: 'h_white+c_chapan', shirt: 0xe6dfd0, legs: 0xe6dfd0, over: 0x5f7a66, hat: 0x8f8579, age: 1, dust: 0.25, build: [0.98, 1] },
+    { ...old, stoop: 0.06 },
+  ),
+  /** 71, his friend for fifty years */
+  second: be(
+    1306,
+    'elder_man',
+    'His old friend',
+    { m: 'h_thin+c_coat', shirt: 0xb9b2a2, legs: 0xb9b2a2, over: 0x4a3f34, wrap: 0xe6dfd0, age: 1, dust: 0.3, build: [1, 0.92] },
+    { ...old, stoop: 0.08 },
+  ),
+  /** 40, hopes for his radio */
+  owner: be(
+    1307,
+    'man_c',
+    'The man with the radio',
+    { m: 'h_wool+c_coat', shirt: 0x9fb0bc, legs: 0x9fb0bc, over: 0x55504a, stubble: 0.6, age: 0.35, dust: 0.3, build: [0.98, 1] },
+    { idle: 'idle', hands: 2 },
+  ),
+  /** 50, calm, never smiles at his own jokes */
+  repairman: be(
+    1308,
+    'man_b',
+    'The radio repairman',
+    { m: 'h_jaw+c_plain', shirt: 0x46505e, legs: 0x33343a, hat: 0x6d6f74, stubble: 0.3, age: 0.55, dust: 0.1, build: [1, 1.02] },
+    { idle: 'idle_b', swing: 0.7 },
+  ),
+  /** 13, quick with his tray and his tongue */
+  teaboy: be(
+    1309,
+    'boy',
+    'The tea boy',
+    { m: 'boy~', shirt: 0x7a3430, legs: 0x3a4a68, over: 0x8a93a8, hat: 0xb0a48c },
+    { walk: 'walk_fast' },
+  ),
+  /** 42, carries his eggs through the crowd and hopes for the best */
+  eggs: be(
+    1310,
+    'man_a',
+    'The man with the eggs',
+    { m: 'h_goatee+c_plain', shirt: 0xc8b698, legs: 0xc8b698, hat: 0x8f8579, stubble: 0.4, age: 0.4, dust: 0.35, build: [0.96, 0.94] },
+    { idle: 'idle_look' },
+  ),
+  /** 70, proud of his donkey */
+  drover: be(
+    1311,
+    'elder_man',
+    'The old man with the donkey',
+    { m: 'h_old+c_coat', shirt: 0x8a7f68, legs: 0x8a7f68, over: 0x6b5a45, hat: 0x5a4a3c, age: 0.95, dust: 0.7, build: [0.96, 0.95] },
+    { ...old, stoop: 0.12, hands: 1 },
+  ),
+};
 export type Folk = keyof typeof FOLK;
 export type Rank = keyof typeof ARMY;
 const LOOKS = new Map<number, Being>();
-for (const b of [...Object.values(FOLK), ...Object.values(ARMY).flat()]) if (b.look) LOOKS.set(b.look, b);
+for (const b of [...Object.values(FOLK), ...Object.values(BAZAAR), ...Object.values(ARMY).flat()]) if (b.look) LOOKS.set(b.look, b);
 /** The person behind a look from 40 to 99, if it is one of these. */
 /** How the four of cast.ts carry themselves; their clothes stand there. Qader walks fast and never looks down, Sardar stands still and lets others come. */
 const LEAD: Record<number, How> = {

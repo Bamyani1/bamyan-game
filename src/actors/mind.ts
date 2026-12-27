@@ -118,10 +118,10 @@ export class Words {
   private k: Key[] = [];
   private i = 0;
   private left = 0;
-  private pace = 1;
+  /** how long all shapes of the line take */ private whole = 0;
   private cur: Key = rest(0);
   /** `show`: seconds the line stays. Returns true while he speaks. */
-  step(l: { text: string; dari: string; t: number } | null, show: number, dt: number) {
+  step(l: { text: string; dari: string; t: number } | null, show: number, dt: number, /** how loud his voice is now */ level = -1) {
     const M = this.mouth;
     this.beat *= Math.exp(-dt * 7);
     if (!l || l.t <= 0) {
@@ -134,19 +134,19 @@ export class Words {
         this.id = id;
         const said = l.dari || l.text;
         this.k = keys(said);
-        let n = 0;
-        for (const k of this.k) n += k[5];
-        this.pace = clamp((show - 0.45) / Math.max(0.3, n), 0.62, 1.15);
+        this.whole = 0;
+        for (const k of this.k) this.whole += k[5];
         this.i = 0;
         this.left = 0.12;
         this.cur = rest(0);
         this.ask = /[?؟]/.test(said);
         this.loud = said.includes('!');
       }
+      /* a recorded voice may be slower than the words are read */ const pace = clamp((show - 0.45) / Math.max(0.3, this.whole), 0.62, level < 0 ? 1.15 : 2.6);
       this.left -= dt;
       while (this.left <= 0 && this.i < this.k.length) {
         const k = (this.cur = this.k[this.i++]);
-        this.left += k[5] * this.pace;
+        this.left += k[5] * pace;
         if (k[6] >= 1) this.beat = 1;
       }
       this.on = this.i < this.k.length || this.left > 0;
@@ -155,8 +155,9 @@ export class Words {
     const c = this.cur,
       e = 1 - Math.exp(-dt * 26),
       q = 1 - Math.exp(-dt * 42),
-      big = this.loud ? 1.2 : 1;
-    M.open += (c[0] * big - M.open) * e;
+      big = this.loud ? 1.2 : 1,
+      /* a voice opens the mouth by itself, the letters only shape it */ open = level < 0 ? c[0] : Math.min(1, level * 1.6) ** 0.7 * (0.95 + 0.85 * c[0]);
+    M.open += (open * big - M.open) * e;
     M.spread += (c[1] - M.spread) * e;
     M.round += (c[2] - M.round) * e;
     M.press += (c[3] - M.press) * q;
@@ -384,9 +385,7 @@ export class Mind {
       this.heartAt = this.t + (s.speed > 2.4 ? 0.15 : 0.45);
     } else this.nod(0.11, 0.42, 0.5);
   }
-  /** each breath out can be heard once he pants */ private puff = (out: boolean, hard: number) => {
-    if (out) this.g.audio.play('breath', { pos: this.g.player.position, vol: 0.25 + 0.6 * hard, rate: 0.94 + 0.12 * hard });
-  };
+  /** each breath can be heard once he pants */ private puff = (out: boolean, hard: number) => this.g.emit('body:breath', { out, hard });
   private nod(a: number, d = 0.4, wait = 0) {
     this.nodA = a;
     this.nodD = d;
@@ -420,11 +419,11 @@ export class Mind {
     this.stood = still ? this.stood + dt : 0;
     const taken = this.taken;
     // ---- what the body has been through ----
-    const sprint = !s.riding && s.speed > 6.2,
+    const sprint = !s.riding && s.speed > 5.2,
       run = !s.riding && s.speed > 3,
       debt = 1 - s.stamina / 100;
-    this.fast += sprint ? (1 - this.fast) * e(0.2) : -this.fast * e(run ? 0.07 : 0.12);
-    this.slow += sprint ? (1 - this.slow) * e(0.04) : ((run ? 0.3 : 0) - this.slow) * e(0.033);
+    this.fast += sprint ? (1 - this.fast) * e(0.2) : ((run ? 0.22 : 0) - this.fast) * e(run ? 0.07 : 0.12);
+    this.slow += sprint ? (1 - this.slow) * e(0.04) : ((run ? 0.6 : 0) - this.slow) * e(0.033);
     this.air = clamp(Math.max(0.75 * this.fast + 0.35 * this.slow, debt * 0.85) + s.strain * 0.1);
     if (s.hurtT < this.hurtWas) {
       V.startle(0, 1, 0.75);
@@ -624,7 +623,7 @@ export class Mind {
       }
     }
     if (this.spent > 0.25) this.hips = 2.6;
-    this.hips = still && this.air > 0.22 ? this.hips - dt : 0;
+    this.hips = still && this.air > 0.4 ? this.hips - dt : 0;
     const want: Sign = !can ? 0 : this.spent > 0.25 || this.hips > 0 ? 3 : this.ache > (this.sg === 4 ? 0.28 : 0.45) && s.speed < 2.6 ? 4 : 0;
     if (want !== this.sg && (this.sg === 0 || posture)) {
       if (!want) this.sEnd = 0;
@@ -632,7 +631,18 @@ export class Mind {
     }
     // in the cold he rubs his hands now and then; without a reason they stay still
     /* nor while somebody speaks: a hand at his face would be an answer */ if (shared.says) this.habit = Math.max(this.habit, 6);
-    if (this.sg === 0 && can && still && !s.low && r.crouch + r.kneel < 0.05 && this.cold > 0.4 && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) {
+    if (
+      this.sg === 0 &&
+      can &&
+      still &&
+      !s.low &&
+      r.crouch + r.kneel < 0.05 &&
+      this.cold > 0.4 &&
+      this.stood > 3 &&
+      !talk &&
+      !r.playing() &&
+      (this.habit -= dt) < 0
+    ) {
       this.habit = 30 + R() * 30;
       this.begin(5, 3.5);
     }

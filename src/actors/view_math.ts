@@ -14,6 +14,12 @@ export function trail(x: number, a: number, b: number, k: number, dt: number) {
   const lag = (b - a) / dt / k;
   return b - lag + (x - a + lag) * Math.exp(-k * dt);
 }
+/** What trail() adds to damp() when the goal itself went on by `by` in this picture. */
+export function going(by: number, k: number, dt: number) {
+  if (dt <= 0) return 0;
+  const e = Math.exp(-k * dt);
+  return by * (e - (1 - e) / (k * dt));
+}
 export const damp = (a: number, b: number, k: number, dt: number) => b + (a - b) * Math.exp(-k * dt);
 export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;

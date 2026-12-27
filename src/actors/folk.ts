@@ -14,6 +14,7 @@ import { Week } from './week';
 import { Shelter } from './shelter';
 import { Harvest } from './harvest';
 import type { Pair } from '../core/read';
+import { keeps } from './talks';
 
 /** One thing after another; true when it is done. t: seconds since it began. While somebody walks to a place his steps wait. */
 export type Step = (dt: number, t: number) => boolean;
@@ -144,11 +145,13 @@ export class Folk {
   }
   /** The same man in the same shop, in every game. */
   who(f: Front): [NpcModel, number] {
-    return [KEEPERS[Math.floor(roll(f.u, 619) * KEEPERS.length)], Math.floor(roll(f.u, 887) * 5)];
+    const b = keeps('shop', f.u.x, f.u.z);
+    return b ? [b.model, b.look] : [KEEPERS[Math.floor(roll(f.u, 619) * KEEPERS.length)], Math.floor(roll(f.u, 887) * 5)];
   }
   /** The man at a stall, the same way. */
   whoSells(q: Stall): [NpcModel, number] {
-    return [KEEPERS[Math.floor(((q.s * 619) % 1) * KEEPERS.length)], Math.floor(((q.s * 887) % 1) * 5)];
+    const b = keeps('stall', q.x, q.z);
+    return b ? [b.model, b.look] : [KEEPERS[Math.floor(((q.s * 619) % 1) * KEEPERS.length)], Math.floor(((q.s * 887) % 1) * 5)];
   }
   stallKey(q: Stall) {
     return `s${Math.round(q.x)},${Math.round(q.z)}`;
@@ -169,7 +172,9 @@ export class Folk {
   post(f: Front): [number, number] {
     const u = f.u,
       t = u.trade,
-      [x, z] = u.lite
+      [x, z] = keeps('shop', u.x, u.z)
+        ? [u.w / 2 - 0.3, -1.1]
+        : u.lite
         ? [u.w / 2, -0.9]
         : /mobile|photo|jewel|pharmacy/.test(t)
           ? [1.1, -1.9]
@@ -198,7 +203,7 @@ export class Folk {
       void s.p.play('sit_ground', { loop: true });
   }
   /** The nearest open shop without its keeper gets him, out of sight. */
-  keeper(x: number, z: number, see: (x: number, z: number) => boolean): { s: Soul; f: Front } | null {
+  keeper(x: number, z: number, see: (x: number, z: number) => boolean): { s: Soul; f: Front; /** he speaks with men of his own */ own: boolean } | null {
     if (!this.fronts) return null;
     let b: Front | null = null,
       bd = 28;
@@ -209,7 +214,7 @@ export class Folk {
         b = f;
       }
     }
-    return b && see(...this.post(b)) ? { s: this.put(b), f: b } : null;
+    return b && see(...this.post(b)) ? { s: this.put(b), f: b, own: !!keeps('shop', b.u.x, b.u.z) } : null;
   }
   /** The man behind the nearest cart or cloth that has nobody yet, out of sight; now and then somebody buys from him. */
   seller(x: number, z: number, see: (x: number, z: number) => boolean) {
@@ -260,7 +265,7 @@ export class Folk {
     );
     if (low) void s.p.play('sit_ground', { loop: true });
     const busy = A.day.on ? A.folk.week.crowd(A.day.hour) : 1,
-      n = R() < 0.4 * busy ? 1 + Math.floor(R() * 1.4 * busy) : 0;
+      n = !keeps('stall', q.x, q.z) && R() < 0.4 * busy ? 1 + Math.floor(R() * 1.4 * busy) : 0;
     for (let i = 0; i < n; i++) {
       const [cx, cz] = L.at(q, (i - (n - 1) / 2) * 0.72 + (R() - 0.5) * 0.25, 1.1 + R() * 0.2);
       if (free(cx, cz)) {
@@ -416,9 +421,11 @@ export class Folk {
           P.position.distanceTo(s.p.position) < 15 &&
           this.amb.day.feel(s.p) >= 0 &&
           !this.amb.day.quiet() &&
+          !this.amb.talks.on &&
           !this.g.ui.blocking;
       }),
       (_d, t) => {
+        if (!this.need && this.amb.talks.on) jam = false;
         if (jam && !freed && !this.need && f.to === (shut ? 1 : 0) && Math.abs(f.k - 0.45) < 0.08) {
           f.to = f.k;
           this.g.audio.play('gear', { pos: s.p.position, vol: 0.5 });
@@ -553,6 +560,32 @@ export class Folk {
     s.p.floor = f.u.fy;
     this.rest(s, f);
   }
+  /** The keeper comes out before his shop, turns to (x, z), and goes back in when it is over. */
+  out(s: Soul, f: Front, x: number, z: number, there: () => void, over: () => boolean) {
+    const way = f.way ?? undefined,
+      [ix, iz] = this.mid(f, 0.52, way),
+      [ox, oz] = this.mid(f, 1.45, way),
+      [px, pz] = this.post(f),
+      /* past the end of his counter: beside his place, then straight out */ [bx, bz] = this.mid(f, -1.7, way),
+      past = this.run(() => (s.p.through = 7));
+    f.held = true;
+    void s.p.play(null);
+    this.plan(s, [
+      past,
+      this.walk(s, bx, bz, 0.3),
+      this.walk(s, ix, iz, 0.25),
+      this.walk(s, ox, oz, 0.2),
+      this.turn(s, Math.atan2(x - ox, z - oz)),
+      this.run(there),
+      over,
+      this.walk(s, ix, iz, 0.25),
+      past,
+      this.walk(s, bx, bz, 0.3),
+      this.walk(s, px, pz, 0.3),
+      this.turn(s, f.yaw),
+      this.run(() => this.settle(s, f)),
+    ]);
+  }
   /** He comes along the street, or is let in by the back when the shop is shallow. */
   private arrive(f: Front) {
     const A = this.amb,
@@ -668,6 +701,7 @@ export class Folk {
         !!q.p.held &&
         !q.p.model.startsWith('woman') &&
         !q.steps &&
+        !this.amb.talks.mine(q) &&
         D.feel(q.p) >= 0 &&
         q.p.position.distanceTo(P) > 4 &&
         q.p.position.distanceTo(P) < 12 &&
@@ -851,7 +885,7 @@ export class Folk {
     this.t = 0.5;
     const F = this.fronts,
       h = g.sky.time;
-    if (this.cool <= 0 && !this.need && g.player.state === 'foot' && !this.amb.day.quiet() && !g.ui.blocking && R() < 0.05) this.spill();
+    if (this.cool <= 0 && !this.need && g.player.state === 'foot' && !this.amb.day.quiet() && !this.amb.talks.on && !g.ui.blocking && R() < 0.05) this.spill();
     this.doors.tick(h, P);
     if (!F) return;
     this.shelter.tick(h, P);

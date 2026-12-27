@@ -15,11 +15,13 @@ export class JanDay {
     if (!r) return;
     const { sky, world, engine } = p.g,
       room = world.roomSound?.kind ?? '',
-      car = !!p.vehicle && !OPEN.test(p.vehicle.kind),
+      B = p.board,
+      /* he takes the backpack through the door with him */ seat = B?.t && p.reach.boardOn ? !OPEN.test(p.reach.boardOn.kind) && !B.outside : null,
+      car = seat ?? (!!p.vehicle && !OPEN.test(p.vehicle.kind)),
       snow = room || car ? 0 : sky.snow;
     SNOWY.value = snow > 0.1 ? Math.min(MOST, SNOWY.value + (dt * snow) / 110) : Math.max(0, SNOWY.value - dt / (sky.season !== 'winter' ? 4 : room || car ? 24 : 240));
     this.t -= dt;
-    if (this.t > 0 && r === this.rig) return;
+    if (this.t > 0 && r === this.rig && seat === null) return;
     this.t = 0.25;
     const pack = !car && !(room && (p.sitting || (p.posing && /home|teahouse/.test(room))));
     let up = !room && !car && !p.posing && sky.snow > (this.up ? 0.2 : 0.35);

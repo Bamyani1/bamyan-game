@@ -4,7 +4,7 @@ import { link } from '../combat/view/link';
 import { next } from '../core/next';
 import type { CameraRig, CameraShot, Game } from '../core/types';
 import { Eyes, body } from './view_eyes';
-import { clamp, lens as between } from './view_math';
+import { clamp, going, lens as between, trail } from './view_math';
 import { Behind } from './view_walk';
 
 /** What the camera follows this frame. */
@@ -88,6 +88,7 @@ const HIDES = SOLID | G.COVER,
   _k = new THREE.Vector3(),
   _kq = new THREE.Quaternion(),
   _kf = new THREE.Vector3();
+const DOWN = { x: 0, y: -1, z: 0 };
 /** Smooth noise between -1 and 1: the same for the same time, so that a shake is the same in every test. */
 const hash = (i: number, s: number) => {
     const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453;
@@ -139,6 +140,8 @@ export class Camera implements CameraRig {
   dist = 3.4;
   clear = 3.4;
   private fov = 60;
+  /** He drives a light open car (Spec.wild): the view answers more to speed, pull and landings. */ private wild = false;
+  /** how hard it pulls away or brakes, -1 to 1 */ private push = 0;
   private side = 0.45;
   private idle = 0;
   private snap = true;
@@ -189,6 +192,9 @@ export class Camera implements CameraRig {
   private vl = { v: 0 };
   private vs = { v: 0 };
   private follow = new THREE.Vector3();
+  /** where it wanted to be, and which way he looked, in the picture before; and how far the view turned by itself in this one */ private goal = new THREE.Vector3();
+  private yawWas = 0;
+  private by = 0;
   private shift = new THREE.Vector3();
   want = 3.5;
   private want0 = 3.5;
@@ -466,8 +472,8 @@ export class Camera implements CameraRig {
   private room(yaw: number, t: number, l: number, need: number, s = 1) {
     return this.boom(yaw + t, Math.max(-1.2, this.sp - l), (0.42 * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, this.soon);
   }
-  /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. */
-  avoid(yaw: number) {
+  /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. `side`: 1 or -1, to the other one only when there is much more room. */
+  avoid(yaw: number, side = 0) {
     const need = 2.5 - 1.1 * this.inside,
       was = this.turnTo || this.liftTo || this.hand < 0;
     if (this.room(yaw, 0, 0, need + (was ? 0.3 : 0)) >= need - 0.05 + (was ? 0.3 : 0)) {
@@ -476,10 +482,15 @@ export class Camera implements CameraRig {
       return;
     }
     const now = this.room(yaw, this.turnTo, this.liftTo, need, this.hand);
-    if (was && now >= need - 0.05) return;
+    if (was && now >= need - 0.05) {
+      /* he comes away from the wall: back behind him step by step, before the next door frame is in between */ const far = Math.abs(this.turnTo) * 0.8 - 0.1,
+        l = AROUND.find(([t, l, s]) => Math.abs(t) < far && t * this.turnTo >= 0 && this.room(yaw, t, l, need, s) >= need);
+      if (l) [this.turnTo, this.liftTo, this.hand] = l;
+      return;
+    }
     let b = now + 0.4;
-    for (const [t, l, s] of AROUND) {
-      const d = this.room(yaw, t, l, need, s);
+    for (const [t, l, s] of side ? [...AROUND].sort((a, b) => +(a[0] * side < 0) - +(b[0] * side < 0)) : AROUND) {
+      const d = this.room(yaw, t, l, need, s) - (t * side < 0 ? 0.7 : 0);
       if (d > b) {
         b = d;
         this.turnTo = t;
@@ -563,11 +574,13 @@ export class Camera implements CameraRig {
     if (next.on && !this.g.input.usingPad) {
       /* a mouse is steady by itself */ this.sy = this.yaw;
       this.sp = this.pitch;
+      this.by = 0;
       return;
     }
     dt /= this.g.rate || 1;
     /* the hand turns the view at its own speed in a slow moment */ const k = this.view === 2 || this.eye ? 60 : 32 + 28 * this.scope;
-    this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-k * dt));
+    this.sy += wrap(this.yaw - this.sy) * (1 - Math.exp(-k * dt)) + going(this.by, k, dt);
+    this.by = 0;
     this.sp = damp(this.sp, this.pitch, k, dt);
     if (this.snap) {
       this.sy = this.yaw;
@@ -729,10 +742,15 @@ export class Camera implements CameraRig {
     const back = inp.down('KeyX') && !blocked ? Math.PI : 0;
     const v = Math.abs(s.speed);
     if (s.vehicle && this.idle > (this.mount ? 5 : 2) && v > 1.5) {
-      const t = s.yaw + (this.rear > 1.6 ? Math.PI : 0);
-      this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt));
+      const t = s.yaw + (this.rear > 1.6 ? Math.PI : 0),
+        k = 1.2 + Math.min(3.2, v * 0.16),
+        y = this.yaw,
+        d = wrap(s.yaw - this.yawWas);
+      this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-k * dt)) + (Math.abs(d) < 0.4 ? going(d, k, dt) : 0) /* more is no bend: he was put somewhere else */;
+      this.by = this.yaw - y;
       this.pitch = damp(this.pitch, s.top > 2.2 ? -0.2 : -0.13, 1.6, dt);
     }
+    this.yawWas = s.yaw;
     if (!ready) this.settle(dt);
     if (next.on && !s.vehicle) return this.fresh(dt, s, back);
     const E = !s.vehicle && this.mode === 'follow' ? this.eye : null,
@@ -768,21 +786,25 @@ export class Camera implements CameraRig {
       h = this.high * 0.75 + s.aim * 0.14 + this.aimed.up * lens + (s.vehicle ? (s.bike ? 1.35 : Math.max(1.65, s.top + 0.35)) : 1.56 - s.crouch * 0.42);
     const acc = dt > 0 ? (v - this.lastSpeed) / dt : 0;
     this.lastSpeed = v;
-    this.lag = damp(this.lag, s.vehicle ? Math.max(-0.5, Math.min(1.1, acc * 0.07 + v * 0.012)) : 0, 3, dt);
+    this.lag = damp(this.lag, s.vehicle ? Math.max(-0.5, Math.min(1.1, acc * (this.wild ? 0.12 : 0.07) + v * 0.012)) : 0, this.wild ? 4.5 : 3, dt);
+    this.push = damp(this.push, this.wild ? Math.max(-1, Math.min(1, acc / 6)) : 0, 5, dt);
     _a.copy(s.pos).add(this.lean).add(this.frame.lean);
     _a.y += h;
     const p = this.follow;
     if (this.glide === 1) {
       this.shift.copy(this.pivot).sub(_a);
       p.copy(_a);
+      this.goal.copy(_a); /* on foot nobody kept it */
     }
     if (this.snap || p.distanceToSquared(_a) > 25) p.copy(_a);
     else {
-      const kx = s.vehicle ? 26 : 20;
-      p.x = damp(p.x, _a.x, kx, dt);
-      p.z = damp(p.z, _a.z, kx, dt);
-      p.y = damp(p.y, _a.y, s.vehicle ? 9 : 10, dt);
+      /* as far behind him after a short picture as after a long one, or a car jumps on the screen each time the computer misses one */ const w = this.goal,
+        kx = s.vehicle ? 32 : 24;
+      p.x = trail(p.x, w.x, _a.x, kx, dt);
+      p.z = trail(p.z, w.z, _a.z, kx, dt);
+      p.y = trail(p.y, w.y, _a.y, s.vehicle ? 9.7 : 10.9, dt);
     }
+    this.goal.copy(_a);
     _b.copy(this.pivot);
     this.pivot.copy(p).addScaledVector(this.shift, over);
     /* its way in the next moment */ if (dt > 0) _b.subVectors(this.pivot, _b).multiplyScalar(Math.min(1, 0.16 / dt));
@@ -828,8 +850,8 @@ export class Camera implements CameraRig {
       vp = Math.max(-1.2, this.sp - this.lift);
     _f.set(Math.sin(vy) * Math.cos(vp), Math.sin(vp), Math.cos(vy) * Math.cos(vp));
     const base = s.vehicle
-      ? (s.bike ? 4.3 : Math.max(6.3, s.len * 1.32)) * (near ? 0.8 : 1.08) -
-        Math.min(1.1, v * 0.04) /* fast: the view widens and the car stays as near, so the roadside rushes by */ +
+      ? (s.bike ? 4.3 : Math.max(this.wild ? 5.8 : 6.3, s.len * 1.32)) * (near ? 0.8 : 1.08) -
+        Math.min(this.wild ? 2.4 : 1.1, v * (this.wild ? 0.1 : 0.04)) /* fast: the view widens and the car stays as near, so the roadside rushes by */ +
         this.lag
       : (near ? 2.05 - 0.4 * this.inside : 3.5 - 1.55 * this.inside) +
         Math.min(0.45, v * 0.07) * (1 - this.inside) +
@@ -911,7 +933,7 @@ export class Camera implements CameraRig {
     this.base = damp(
       this.base,
       s.vehicle
-        ? 60 + Math.min(20, Math.max(0, v - 5) * 0.72) * (1 - this.scope) - 26 * this.scope
+        ? 60 + (this.wild ? Math.min(24, Math.max(0, v - 3) * 0.95) + this.push * 3 : Math.min(20, Math.max(0, v - 5) * 0.72)) * (1 - this.scope) - 26 * this.scope
         : 58 + 9 * this.inside + Math.max(0, v - 3.8) * 2.4 - s.aim * 3,
       4 + 9 * this.scope,
       dt,
@@ -1094,15 +1116,22 @@ export class Camera implements CameraRig {
   }
   /** While he drives and the view follows by itself: in a slide it looks where the car goes, not where the nose points, and it tilts with the road on a climb and a descent. Loose ground at speed trembles a little in the picture, an eighth of a degree at most. */
   private ride(dt: number, s: Subject) {
-    const c = this.g.player.vehicle as unknown as { slip?: number; fwd?: THREE.Vector3; surface?: string } | null,
+    const c = this.g.player.vehicle as unknown as { slip?: number; fwd?: THREE.Vector3; surface?: string; spec?: { wild?: boolean }; land?: number } | null,
       v = Math.abs(s.speed);
+    this.wild = !!c?.spec?.wild && s.vehicle;
+    if (this.wild && c?.land) {
+      if (this.mode === 'follow') this.kick(DOWN, c.land);
+      c.land = 0;
+    }
     if (!c || !s.vehicle || this.mode !== 'follow') return;
     if (this.idle > (this.mount ? 5 : 2) && v > 1.5) {
       const rev = this.rear > 1.6;
       if (!rev && s.speed > 4) this.yaw += 0.6 * Math.max(-0.6, Math.min(0.6, c.slip ?? 0)) * (1 - Math.exp(-(1.2 + Math.min(3.2, v * 0.16)) * dt));
       this.pitch += Math.max(-0.3, Math.min(0.3, c.fwd?.y ?? 0)) * (rev ? -0.5 : 0.5) * (1 - Math.exp(-1.6 * dt));
     }
-    if (this.view !== 2 && v > 8 && !this.mount && this.scope < 0.01 /* never while he aims */)
-      this.shake(Math.min(1, (v - 8) / 22) * (c.surface !== 'asphalt' && c.surface !== 'wood' ? 0.2 : 0.09), 0.15);
+    const m = this.g.input.mouse,
+      calm = this.mount && (!this.wild || m.left || m.right);
+    if (this.view !== 2 && v > 8 && !calm && this.scope < 0.01 /* never while he aims */)
+      this.shake(Math.min(1, (v - 8) / 22) * (c.surface !== 'asphalt' && c.surface !== 'wood' ? 0.2 : 0.09) * (this.mount ? 0.6 : 1), 0.15);
   }
 }

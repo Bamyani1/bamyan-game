@@ -37,6 +37,8 @@ const PROPS = [
   'dambura',
   'tea_set',
   'carpet_flat',
+  'chess_board',
+  'radio_bench',
 ];
 const KEY = 'bamyan.save';
 /** Sangar after a loss, in seconds from the loss: when it begins to get dark, when it is dark and the place is put in order, how long the reason stands at least, when the picture comes at the latest, and how long it takes to come. */

@@ -11,6 +11,7 @@ import { Music } from './music';
 import { Radio } from './radio';
 import { EARLY, LIFE, SOUNDS, STATES } from './sounds';
 import type { OwnSound } from './mixer';
+import { Voices } from './spoken';
 import { VehicleSounds } from './vehicles';
 
 /** The things of part one, once that file is there. */
@@ -44,12 +45,14 @@ export function create(g: Game): System {
     close = new Close(m),
     fresh = new Fresh(g, m, close),
     battle = new Battle(g, m, action, fresh),
+    voices = new Voices(g, m),
     /** a mission of part one runs: nothing chimes at him */ tale = () => partOne(g.missions?.active);
   let ready = false,
     on = true;
   /** the piece a failed mission stopped */ let lost: Music['want'] | 'quiet' = null,
     lostT = 0;
   const api: AudioApi = {
+    voices,
     play(name, o) {
       if (!on) return;
       if (name === 'quiet') return m.still(o?.vol ?? 4);
@@ -65,15 +68,19 @@ export function create(g: Game): System {
       m.play(name, o);
     },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),
+    ready: (l) => m.hold(l),
+    clock: () => m.ctx.currentTime,
+    voice: (name, o) => (on ? m.voice(name, o) : null),
     music: (s) => {
       lost = null;
       /* 'quiet': none until the mission asks for another one, not even in a fight */ action.none = s === 'quiet';
       music.set(s === 'quiet' ? null : s);
     },
     get mood() {
-      return action.now === 'fight' || action.now === 'seen' || action.now === 'chase' ? 'chase' : music.want;
+      return action.now === 'fight' || action.now === 'escape' ? 'chase' : music.want;
     },
     action: (k, o) => action.mood(k, o),
+    danger: (k) => action.danger(k),
     duck: (d) => {
       m.duck(d);
       action.speech(d);
@@ -112,6 +119,7 @@ export function create(g: Game): System {
   m.volume('music', g.settings.music);
   m.volume('action', g.settings.action);
   m.volume('sfx', g.settings.sfx);
+  m.volume('voice', g.settings.voice);
 
   // Browsers start audio only after a gesture; a hidden tab goes quiet.
   const wake = () => {
@@ -147,10 +155,9 @@ export function create(g: Game): System {
   let under = 'dirt',
     fast = 0;
   let hurtT = 0,
-    stepN = 0,
     air = false,
     airY = 0;
-  g.on('footstep', ({ pos, surface, run, player, gait }) => {
+  g.on('footstep', ({ pos, surface, run, player, gait, v }) => {
     // rooms are carpeted, and earth turns to mud after rain
     const ground =
       player && amb.indoor > 0.55 && (surface === 'wood' || surface === 'dirt') && amb.cave < 0.3
@@ -162,8 +169,7 @@ export function create(g: Game): System {
             : surface;
     if (player) under = ground;
     if (player || tale() || (fresh.who(pos) as { foe?: boolean } | null)?.foe) {
-      fresh.step({ pos, surface, run, player, gait }, ground);
-      if (player && !tale() && ++stepN % 3 === 0) at('gear', pos, 0.4 + Math.random() * 0.4, 1, 1.1);
+      fresh.step({ pos, surface, run, player, gait, v }, ground);
       return;
     }
     at((run ? 'run_' : 'step_') + ground, pos, (run ? 1 : 0.62) * 0.65 * (0.85 + Math.random() * 0.3), run ? 1.02 : 0.97);
@@ -209,13 +215,13 @@ export function create(g: Game): System {
   g.on('photo', () => m.shot('shutter', 1, 1, false));
   g.on('mission:start', ({ id }) => {
     if (!partOne(id)) {
-      m.forget('part one');
+      m.release();
       m.shot('ui_start', 1, 1, false);
       return;
     }
     m.shed();
     music.clear();
-    if (SETS) void m.things(SETS);
+    if (SETS) void m.things(SETS, id);
     void m.prepare('guns', true).then(() => m.loadAll((EARLY[id] ?? '').split(' ').filter((n) => m.has(n))));
   });
   g.on('combat:blast', ({ at: p }) => {
@@ -285,7 +291,7 @@ export function create(g: Game): System {
     c = new THREE.Vector3();
   let slow = 0,
     half = 0;
-  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, close, veh, amb, radio, api } });
+  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, close, veh, amb, radio, voices, api } });
   if (g.q.has('qa') && g.q.has('listen')) void import('./listen').then((l) => l.listen(g));
   return {
     name: 'audio',
@@ -319,6 +325,7 @@ export function create(g: Game): System {
       g.camera.getWorldDirection(f);
       u.set(0, 1, 0).applyQuaternion(g.camera.quaternion);
       m.listener(c.x, c.y, c.z, f.x, f.y, f.z, u.x, u.y, u.z);
+      voices.update(g.paused);
       if (lost && g.time > lostT) {
         if (!music.want) api.music(lost as Music['want']);
         lost = null;
@@ -352,7 +359,6 @@ export function create(g: Game): System {
           if (fast > 0.8 && sp < 1.5 && vy > -1 && /dirt|gravel|rock/.test(under)) at('scuff', p, 0.9);
           fast = sp < 1.5 ? 0 : Math.max(0, fast - dt * 4);
         }
-        /* his breath is heard with each breath one sees: actors/mind.ts */
       }
     },
   };

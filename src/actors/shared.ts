@@ -28,7 +28,9 @@ export const shared: {
   engaged: boolean;
   /** Name on the line now being spoken. */
   says: string;
-} = { receive: null, nudge: null, horn: null, engaged: false, says: '' };
+  /** A written line is on the screen, or another waits behind it. */
+  lines: boolean;
+} = { receive: null, nudge: null, horn: null, engaged: false, says: '', lines: false };
 
 const HALF: Record<VehicleKind, [number, number]> = {
   corolla: [2.25, 0.88],

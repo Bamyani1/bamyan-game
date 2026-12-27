@@ -31,6 +31,7 @@ const KEYS: [string, [string[], string][]][] = [
     [
       [['W', 'A', 'S', 'D'], 'Walk'],
       [['Shift'], 'Run'],
+      [['Alt'], 'Walk slowly, or jog again'],
       [['Space'], 'Jump'],
       [['C'], 'Crouch and walk quietly'],
       [['Shift', 'C'], 'Slide while you run'],

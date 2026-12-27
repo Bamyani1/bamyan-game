@@ -1,40 +1,48 @@
 import type { Person } from '../../../../actors/person';
 import type { Rig } from '../../../../actors/rig';
-import { SOLID } from '../../../../core/physics';
 import type { Vehicle } from '../../../../core/types';
 import type { Run } from '../../../run';
-import { Glow, TONES } from '../../glow';
-import { aim0, hold, muzzle } from '../../hold';
-import { flat, V } from '../../noise';
+import { Glow } from '../../glow';
+import { aim0, hold } from '../../hold';
+import { Torch } from './open_torch';
+import { flat, V, wrap } from '../../noise';
 import { rifle } from '../../props';
 import { rank } from '../../../../actors/people';
-import { chat, goal, night, on, SLUNG } from './night';
-import { GOAL, HALT } from './open_words';
+import { cries, says, told } from './act';
+import { goal, night, on, SLUNG } from './night';
+import { CAUGHT, GOAL, TIP } from './open_words';
 import { NOOK } from './place';
 /** Where the third truck comes to a stand, where its man stands with his light, and where he looks first. */
 const STOP = -173,
   STAND = { x: -309.5, z: -161.2 },
-  /** whoever is not to be seen from there has hidden further back: he comes round the corner, and on between the houses */ ROUND = [
-    { x: -318.5, z: -162.6 },
-    { x: -332, z: -164.8 },
+  /** his light: along the wall of the house to its corner, down the lane, over to its other side, and back to the corner. Seconds to get there, and to stay */ SWEEP: [
+    { x: number; z: number },
+    number,
+    number,
+  ][] = [
+    [{ x: -314, z: -165.5 }, 0.8, 0.3],
+    [{ x: -324, z: -163 }, 1.8, 0.8],
+    [{ x: -332, z: -160.4 }, 1.3, 0.7],
+    [{ x: -319, z: -163.4 }, 1.6, 0.4],
   ],
-  FROM = -0.75,
-  /** the light stays so far beside him, radians */ SHORT = 0.13;
+  /** then he comes to the corner and shines round it, close past whoever stands behind the wall */ PEEK = { x: -316, z: -162.1 },
+  ROUND: typeof SWEEP = [
+    [{ x: -326, z: -163.2 }, 0.9, 0.4],
+    [{ x: -323, z: -164.6 }, 1.4, 1.5],
+    [{ x: -328, z: -160.6 }, 1, 0.5],
+  ];
 /** Two on each open bed, back to back. */
 const SEATS = [
   [0.5, 0.25],
   [-0.5, -0.5],
 ];
-/** Seconds of moving beside the light until he is found. */
-const NERVE = 0.45;
 export class Convoy {
   private men = new Map<Vehicle, Person[]>();
   private glow: Glow;
   private n;
   /** the truck stands and he searches the wall */ stands = false;
   done = false;
-  private moved = 0;
-  private hit = 0;
+  /** the man who searches has found him */ private out = false;
   constructor(private m: Run) {
     const g = m.g;
     this.n = night(m);
@@ -99,14 +107,15 @@ export class Convoy {
     };
     await this.m.until((dt) => (u = Math.min(1, u + dt / 0.8)) >= 1);
   }
-  /** The third one stops beside him, and everything behind it. A man shines along the wall; whoever moves is found. */
+  /** The third one stops beside him, and everything behind it. A man gets down and searches with his light. */
   async stop() {
     const { m, n } = this,
       g = m.g,
       P = g.player,
-      D = n.dog,
       v = n.column.find((q) => q.id === 'column2');
     if (!v) return void (this.done = true);
+    /* the man on the bed has seen him, and beats on the roof of the cab */ await m.until(() => v.position.z > STOP - 10);
+    cries(m, '3.2');
     await m.until(() => v.position.z > STOP);
     const held = n.column.filter((q) => q.position.z <= v.position.z + 0.1);
     n.halt(held);
@@ -117,11 +126,7 @@ export class Convoy {
     const he = this.men.get(v)![1],
       gun = he.held!.o,
       aim = aim0();
-    let off = FROM,
-      out = false,
-      lit = false;
     await m.wait(1.1);
-    if (flat(D.position, P.position) < 3) D.calm(30);
     await this.hop(he, v, true);
     he.stands(on(m, { x: v.position.x - 1.9, z: v.position.z + 1.2 }), -Math.PI / 2);
     he.aboard = null;
@@ -129,102 +134,132 @@ export class Convoy {
     void he.play(null);
     aim.k = 1;
     he.act = (r: Rig) => hold(r, gun, aim);
-    const spot = V(),
-      eye = V(),
-      dir = V();
-    const chest = () => V(P.position.x, P.position.y + 0.65, P.position.z);
-    m.each((dt) => {
-      const l = this.glow;
-      l.begin();
-      if (lit && !he.gone && dt) {
-        muzzle(gun, eye);
-        const to = Math.atan2(P.position.x - he.position.x, P.position.z - he.position.z),
-          c = chest(),
-          d = flat(c, he.position);
-        dir.set(c.x - eye.x, 0, c.z - eye.z).normalize();
-        const sees = !g.physics.raycast(V(eye.x, c.y + 0.3, eye.z), dir, Math.max(0.1, d - 0.9), SOLID) && d < 26,
-          steps = Math.hypot(g.input.move.x, g.input.move.y) > 0.2,
-          quiet = !steps && (D.calmed || (P.crouching && Math.hypot(P.velocity.x, P.velocity.z) < 0.4));
-        if (steps && D.calmed) D.calm(0);
-        this.moved = quiet || !sees ? Math.max(0, this.moved - dt * 0.5) : this.moved + dt;
-        if (this.moved > NERVE * (m.tries > 1 ? 2 : 1) && !out) {
-          out = true;
-          m.warn(HALT.there);
-          n.eyes.raise();
-        }
-        const yaw = out ? to : to + off;
-        he.faceTo(V(he.position.x + Math.sin(yaw) * 5, he.position.y, he.position.z + Math.cos(yaw) * 5));
-        dir.set(Math.sin(yaw), -0.06, Math.cos(yaw)).normalize();
-        const w = g.physics.raycast(eye, dir, 24, SOLID),
-          far = w ? w.dist : 24;
-        l.field(eye.x, eye.z, yaw, 0.12, far, TONES.beam, 0.4, true);
-        l.cone(eye, yaw, 0.06, Math.min(far, 14), 0.11, TONES.beam, 0.16);
-        if (w) l.spot(spot.copy(w.point).addScaledVector(w.normal, 0.03), w.normal, 0.25 + far * 0.1, TONES.beam, 0.85);
-        l.flash(eye, 0.12, TONES.beam, 1.2);
-        if (out && (this.hit -= dt) <= 0) {
-          this.hit = 0.3;
-          g.audio.play('gun_auto', { pos: eye });
-          l.flash(eye, 0.34, TONES.fire, 1.4, 5, g.time * 60);
-          P.damage(26, he.position);
-        }
-      }
-      l.end();
-    }, true);
-    await this.goes(he, STAND.x, STAND.z);
-    lit = true;
-    /** from there his light falls on him */ const finds = () => {
-      const c = chest(),
-        d = flat(c, he.position);
-      dir.set(c.x - he.position.x, 0, c.z - he.position.z).normalize();
-      return d < 16 && !g.physics.raycast(V(he.position.x, c.y + 0.3, he.position.z), dir, Math.max(0.1, d - 0.9), SOLID);
+    says(m, '3.3', '3.4');
+    const torch = new Torch(m, he, gun, aim, this.glow, (p) => n.bright(p));
+    torch.found = () => {
+      this.out = true;
+      m.tip = torch.bright > 0.55 ? TIP.lit : TIP.close;
+      cries(m, '3.x');
+      n.eyes.raise();
+      void this.hunts(he, torch).catch(() => {});
     };
-    const back: { x: number; z: number }[] = [];
-    for (const q of ROUND) {
-      if (out || finds()) break;
-      back.unshift(back.length ? ROUND[0] : STAND);
-      await this.goes(he, q.x, q.z);
+    const back = [{ x: v.position.x - 1.9, z: v.position.z + 1.2 }],
+      calm = () => !this.out && !torch.saw;
+    await this.goes(he, STAND, torch);
+    for (const [q, secs, rest] of SWEEP) if (calm()) await this.shines(he, torch, q, secs, rest);
+    if (calm()) {
+      await m.wait(0.4);
+      back.push(STAND);
+      torch.want = null;
+      await this.goes(he, PEEK, torch);
+      for (const [q, secs, rest] of ROUND) if (calm()) await this.shines(he, torch, q, secs, rest);
     }
-    /* along the wall in three goes, the last one slow */ for (const [to, secs, rest] of [
-      [-0.5, 1.4, 0.5],
-      [-0.3, 1.2, 0.8],
-      [-SHORT, 2.2, 1.1],
-    ]) {
-      const a = off;
-      let t = 0;
-      await m.until((dt) => {
-        t += dt;
-        const u = Math.min(1, t / secs);
-        off = a + (to - a) * u * u * (3 - 2 * u);
-        return t > secs + rest;
-      });
-      if (to === -0.3) chat(m, HALT.now);
+    /* back to the truck, as often as he sees nothing more */ for (let asked = false; !this.out;) {
+      if (torch.saw) {
+        back.push({ x: he.position.x, z: he.position.z });
+        await this.search(he, torch);
+        continue;
+      }
+      if (!asked) {
+        asked = true;
+        /* the driver has waited long enough; he answers as he walks back */ says(m, '3.5', '3.6', '3.7');
+        await m.wait(1.4);
+        continue;
+      }
+      torch.want = null;
+      const q = back.at(-1);
+      if (!q) break;
+      await this.goes(he, q, torch);
+      if (!torch.saw) back.pop();
     }
-    if (out) return;
-    chat(m, HALT.saw);
-    await m.wait(2.1);
-    chat(m, HALT.village);
-    await m.wait(1.5);
-    lit = false;
-    he.faceTo(null);
-    const foot = { x: v.position.x - 1.9, z: v.position.z + 1.2 };
-    for (const q of [...back, foot]) await this.goes(he, q.x, q.z);
+    if (this.out) return;
+    torch.off();
     he.act = null;
     he.held = { o: gun, k: 'Spine2', off: SLUNG };
     await this.hop(he, v, false);
     this.sits(he, v, SEATS[1]);
-    await m.wait(0.5);
+    await m.until(() => !g.ui.talking);
+    await m.wait(0.3);
     n.go(held);
-    D.calm(1);
     this.stands = false;
     this.done = true;
     void this.knocks(n.column.at(-1)!).catch(() => {});
   }
-  private async goes(q: Person, x: number, z: number) {
+  /** He has seen something there: his light goes to it, he follows it, and looks round the place. */
+  private async search(he: Person, torch: Torch) {
+    const { m } = this,
+      p = he.position;
+    torch.saw = false;
+    goal(m, GOAL.seen);
+    const there = () => Math.atan2(torch.last.x - p.x, torch.last.z - p.z);
+    let t = 0;
+    void he.walkTo(p.x, p.z);
+    await m.until((dt) => {
+      torch.want = there();
+      return this.out || (t += dt) > 1;
+    });
+    if (this.out) return;
+    const l = flat(p, torch.last),
+      far = Math.min(l - 1.2, 15);
+    if (far > 0.8) {
+      const q = { x: p.x + ((torch.last.x - p.x) * far) / l, z: p.z + ((torch.last.z - p.z) * far) / l },
+        a = there();
+      await this.goes(he, q, torch, () => {
+        /* close to it the direction says nothing */ torch.want = flat(p, torch.last) > 2 ? there() : a;
+      });
+    }
+    const a = torch.want ?? he.yaw;
+    for (const [d, secs, rest] of [
+      [0.9, 0.9, 0.5],
+      [-0.9, 1.3, 0.5],
+      [0, 0.8, 0.2],
+    ])
+      if (!this.out && !torch.saw) await this.turns(torch, a + d, secs, rest);
+    if (!this.out && !torch.saw) goal(m, GOAL.still);
+  }
+  /** Found: he runs after him and shoots whenever he sees him. */
+  private async hunts(he: Person, torch: Torch) {
+    const { m } = this,
+      P = m.g.player;
+    let t = 0,
+      step = 0;
+    await m.until((dt) => {
+      t += dt;
+      if ((step -= dt) <= 0) {
+        step = 0.5;
+        const near = torch.sight.part > 0.3 && torch.sight.far < 12;
+        void he.walkTo(near ? he.position.x : P.position.x, near ? he.position.z : P.position.z, { run: true, stop: 1.5 });
+      }
+      return t > 12 || P.state === 'dead';
+    });
+    if (P.state !== 'dead') m.fail(CAUGHT);
+  }
+  private shines(he: Person, torch: Torch, q: { x: number; z: number }, secs: number, rest: number) {
+    return this.turns(torch, Math.atan2(q.x - he.position.x, q.z - he.position.z), secs, rest);
+  }
+  /** His light goes over to that direction and stays there a while, unless it finds something on the way. */
+  private async turns(torch: Torch, yaw: number, secs: number, rest: number) {
+    const a = torch.want ?? torch.yaw,
+      d = wrap(yaw - a);
+    let t = 0;
+    await this.m.until((dt) => {
+      t += dt;
+      const u = Math.min(1, t / secs);
+      torch.want = a + d * u * u * (3 - 2 * u);
+      return this.out || torch.saw || t > secs + rest;
+    });
+  }
+  /** He walks there, until he sees something. */
+  private async goes(q: Person, { x, z }: { x: number; z: number }, torch: Torch, each = () => {}) {
+    if (this.out) return;
     let t = 0,
       there = false;
     const most = 3 + flat(q.position, { x, z });
     void q.walkTo(x, z, { stop: 0.5 }).then(() => (there = true));
-    await this.m.until((dt) => there || (t += dt) > most);
+    await this.m.until((dt) => {
+      each();
+      return there || this.out || torch.saw || (t += dt) > most;
+    });
   }
   /** Somebody beats against the wall of the last truck from inside while it rolls past. */
   private async knocks(v: Vehicle) {
@@ -239,7 +274,9 @@ export class Convoy {
       }
       if (i === 1 && !said) {
         said = true;
-        chat(m, HALT.inside);
+        void told(m, '3.8')
+          .then(() => told(m, '3.9'))
+          .catch(() => {});
       }
       await m.wait(0.55);
     }

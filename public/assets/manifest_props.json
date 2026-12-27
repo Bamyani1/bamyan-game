@@ -2109,6 +2109,66 @@
     "glass",
     "steel"
    ]
+  },
+  "chess_board": {
+   "path": "assets/props/chess_board.glb",
+   "triangles": 9404,
+   "size": [
+    0.7,
+    0.115,
+    0.52
+   ],
+   "min": [
+    -0.35,
+    0,
+    -0.26
+   ],
+   "max": [
+    0.35,
+    0.115,
+    0.26
+   ],
+   "mb": 0.178,
+   "origin": "ground centre",
+   "clips": [],
+   "note": "made by chess.mjs",
+   "materials": [
+    "chess_set_pieces_white",
+    "chess_set_board",
+    "chess_set_pieces_black"
+   ]
+  },
+  "radio_bench": {
+   "path": "assets/props/radio_bench.glb",
+   "triangles": 14696,
+   "size": [
+    2.019,
+    1.086,
+    0.692
+   ],
+   "min": [
+    -0.995,
+    0,
+    -0.297
+   ],
+   "max": [
+    1.024,
+    1.086,
+    0.395
+   ],
+   "mb": 0.299,
+   "origin": "ground centre",
+   "clips": [],
+   "note": "made by radio.mjs",
+   "materials": [
+    "small_wooden_table_01",
+    "boombox",
+    "boombox_speakers",
+    "television_02",
+    "retro_multimeter",
+    "retro_multimeter_glass",
+    "screwdriver"
+   ]
   }
  },
  "textures": {

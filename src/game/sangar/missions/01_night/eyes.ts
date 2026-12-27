@@ -1,22 +1,24 @@
-import * as THREE from 'three';
-import { SOLID } from '../../../../core/physics';
+import type * as THREE from 'three';
+import type { V3 } from '../../../../core/types';
 import type { Run } from '../../../run';
 import { TONES, type Glow } from '../../glow';
-import { flat, V, wrap } from '../../noise';
+import { V } from '../../noise';
+import { Sight } from '../../sight';
 import { LABEL, NOTE } from './words';
 /** Somebody or something that looks: headlights, a guard, a lamp. `half` is half the width it sees. */
 export interface Eye {
   at: () => THREE.Vector3 | null;
   yaw: () => number;
   half: number;
-  far: number;
+  /** metres at which it makes out a man who stands in full light */ far: number;
   /** height of the eye */ up?: number;
+  sight?: Sight;
 }
 /** Seconds in their sight before the first bullet may hit. */
-const WARNING = 0.7;
+const WARNING = 0.7,
+  EVERY = 0.12;
 const a = V(),
-  b = V(),
-  c = V();
+  b = V();
 /** Everything that could see him tonight. When he is found they shoot in his direction until he is out of sight: hard enough to run, not enough to die at once. */
 export class Eyes {
   list: Eye[] = [];
@@ -35,24 +37,16 @@ export class Eyes {
   busy = false;
   onFound: () => void = () => {};
   /** nobody sees him in the first seconds, so that a new try starts calmly */ private wait = 4;
-  constructor(private m: Run) {}
+  constructor(
+    private m: Run,
+    /** light on somebody there, 0..1 */ private light: (p: V3) => number,
+  ) {}
   private sees(e: Eye) {
     const P = this.m.g.player,
       p = e.at();
     if (!p) return 0;
-    const d = flat(p, P.position),
-      low = P.crouching,
-      far = e.far * (low ? 0.6 : 1);
-    if (d > far || (d > (low ? 0.9 : 2) && Math.abs(wrap(Math.atan2(P.position.x - p.x, P.position.z - p.z) - e.yaw())) > e.half)) return 0;
     a.copy(p).setY(p.y + (e.up ?? 1.6));
-    b.copy(P.position).setY(P.position.y + (low ? 0.7 : 1.3));
-    c.subVectors(b, a);
-    const l = c.length();
-    c.divideScalar(l || 1);
-    a.addScaledVector(c, 0.5);
-    if (this.m.g.physics.raycast(a, c, Math.max(0.1, l - 0.9), SOLID)) return 0;
-    const v = Math.hypot(P.velocity.x, P.velocity.z);
-    return (1.5 - d / far) * (low ? (v < 0.3 ? 0.25 : 0.7) : v < 0.3 ? 0.9 : 1.5);
+    return (e.sight ??= new Sight(this.m.g)).rate(EVERY, a, { yaw: e.yaw(), reach: e.far, wide: e.half, lit: this.light(P.position) });
   }
   /** Something else has found him: the light on the bridge. */
   raise() {
@@ -81,7 +75,7 @@ export class Eyes {
       return;
     }
     if ((this.t -= dt) <= 0) {
-      this.t = 0.12;
+      this.t = EVERY;
       this.rate = 0;
       let k = 0;
       for (const e of this.list) {
@@ -137,7 +131,7 @@ export class Eyes {
   }
   draw(l: Glow) {
     for (const q of this.lines) {
-      l.streak(q.a, q.b, 0.022, TONES.fire, q.t * 9);
+      l.bullet(q.a, q.b, 1 - q.t / 0.07);
       l.flash(q.a, 0.32, TONES.fire, 1.2, 5, q.t * 60);
     }
   }

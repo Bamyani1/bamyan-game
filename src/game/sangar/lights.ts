@@ -229,7 +229,7 @@ export class Light {
     }
     this.lit = this.inside && this.clear;
     const v = Math.hypot(P.velocity.x, P.velocity.z),
-      slow = (P.crouching ? (v < 0.3 ? 5 : 1.7) : v < 0.3 ? 1.1 : 0.75) * (l < 14 ? 0.6 : 1 + (l - 14) / 25);
+      slow = (P.crouching ? (v < 0.3 ? 1.9 : 1.2) : v < 0.3 ? 1.1 : 0.75) * (l < 14 ? 0.6 : 1 + (l - 14) / 25);
     this.ear = Math.max(0, Math.min(1, this.ear + (this.lit ? dt / slow : -dt * 0.4)));
     if (this.lit && this.ear > 0.5) this.turn(P.position, 3.5);
     if (this.ear >= 1 && this.rest <= 0) {
@@ -304,11 +304,11 @@ export class Lights {
     h.turn(p);
     this.onFound(h, p.clone(), twice);
   }
-  /** Something that all of them near enough turn to. */
-  turn(p: V3, r: number, secs = 7) {
+  /** Something that all of them near enough turn to. `ahead`: not if it lies behind them, they would sweep over him on the way. */
+  turn(p: V3, r: number, secs = 7, ahead = false) {
     let n = 0;
     for (const h of this.live)
-      if (flat(h.pos, p) < r) {
+      if (flat(h.pos, p) < r && (!ahead || Math.cos(Math.atan2(p.x - h.pos.x, p.z - h.pos.z) - h.p.base) > 0)) {
         h.turn(p, secs);
         n++;
       }

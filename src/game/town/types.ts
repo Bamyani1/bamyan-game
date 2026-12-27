@@ -7,6 +7,7 @@ export interface TownApi {
   /** in their hands, or asleep */ readonly held: boolean;
   /** soldiers stop or chase him, or have him */ readonly hunted: boolean;
   /** on the road to the lakes or back: nobody takes him */ travelling: boolean;
+  /** metres to the nearest soldier on his feet, from there or from the hero */ guards(p?: { x: number; z: number }): number;
   readonly state: Town | null;
   /** the hero stands in the town already; what the save says about it */ enter(state: Town, city?: City): void;
   leave(): void;

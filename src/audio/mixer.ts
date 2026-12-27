@@ -1,4 +1,4 @@
-import type { LoopHandle, SoundOpts, Volume } from '../core/types';
+import type { LoopHandle, SoundOpts, V3, VoiceHandle, Volume } from '../core/types';
 import { ALIAS, FIGHT, LIFE, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
 
 export interface Meta {
@@ -14,7 +14,7 @@ export interface Meta {
 }
 /** Decoded file. Loops run from `from` for `len` seconds; packed variations start at `at[i]`. */
 /** An entry of a mission's sounds.json: how the file is cut (Meta) and how it is played (see SOUNDS). */
-export type OwnSound = Meta & Partial<Omit<Sound, 'file' | 'set'>>;
+export type OwnSound = Meta & Partial<Omit<Sound, 'file' | 'set'>> & { /** the one mission that has it */ only?: string };
 export interface Clip {
   buf: AudioBuffer;
   meta: Meta;
@@ -72,6 +72,10 @@ const SPATIAL = 40,
   OPEN = 18000;
 /** A lowpass set this high lets everything through. */
 const CLEAR = 22050;
+/** The level of the voices after they are evened out; those of the street make the rest step back within so many metres. */
+const VOICED = 0.95,
+  CLOSE_BY = 14,
+  /** ms */ PAUSE = 1100;
 /** High tones die first with distance: the lowpass for a sound `d` metres away that is at full level within `ref`. */
 const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.max(0, d - ref) / 110));
 /** How much of a sound `d` metres away goes into the tail of the valley: none close by; far off, more than comes straight. */
@@ -148,6 +152,24 @@ function close(c: Clip) {
     }
   }
 }
+const tracks = new WeakMap<AudioBuffer, Float32Array>();
+/** How loud a recording is, 50 times a second, 1 at its loudest. */
+function loudness(b: AudioBuffer) {
+  let l = tracks.get(b);
+  if (l) return l;
+  const d = b.getChannelData(0),
+    n = Math.floor(b.sampleRate / 50);
+  l = new Float32Array(Math.ceil(d.length / n));
+  let top = 1e-6;
+  for (let i = 0; i < l.length; i++) {
+    let e = 0;
+    for (let k = i * n; k < Math.min(d.length, (i + 1) * n); k++) e += d[k] * d[k];
+    top = Math.max(top, (l[i] = Math.sqrt(e / n)));
+  }
+  for (let i = 0; i < l.length; i++) l[i] /= top;
+  tracks.set(b, l);
+  return l;
+}
 interface Drift {
   c: Clip;
   g: GainNode;
@@ -163,6 +185,7 @@ interface Placed {
   lp: BiquadFilterNode;
   k: Knob;
   ref: number;
+  /** a voice is told each time whether a wall is between */ wall?: (on: boolean) => void;
 }
 
 export class Mixer {
@@ -173,6 +196,8 @@ export class Mixer {
   ambTone: BiquadFilterNode;
   reverbIn: GainNode;
   farIn: GainNode;
+  /** spoken lines, before and after they are evened out */ speech: GainNode;
+  voiced: GainNode;
   /** where everything goes that is not on him or on his car */ outside: GainNode;
   meter: AnalyserNode;
   private lim: DynamicsCompressorNode;
@@ -201,6 +226,7 @@ export class Mixer {
     music: Knob;
     action: Knob;
     sfx: Knob;
+    speech: Knob;
     amb: Knob;
     ui: Knob;
     cave: Knob;
@@ -212,7 +238,7 @@ export class Mixer {
     glass: Knob;
     valley: Knob;
   };
-  private vol = { master: 0.8, music: 0.6, action: 0.6, sfx: 0.9 };
+  private vol = { master: 0.8, music: 0.6, action: 0.6, sfx: 0.9, voice: 0.9 };
   private ducked = false;
   private aside = false;
   /** the list of files is here */ ready = false;
@@ -268,6 +294,27 @@ export class Mixer {
     const hush = G(this.world);
     this.ambTone.connect(hush);
     this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), action: G(this.world), ui: G(this.out) };
+    /* Voices stand above everything else. The deep part, which small loudspeakers swallow, gives way to the part words are understood by; soft words are lifted, and what sticks out of a shout is pressed down here and doesn't crackle further on. */ const band =
+        (type: BiquadFilterType, f: number, dB = 0, q = 0.7) => {
+          const n = c.createBiquadFilter();
+          n.type = type;
+          n.frequency.value = f;
+          n.gain.value = dB;
+          n.Q.value = q;
+          return n;
+        },
+      press = (at: number, knee: number, ratio: number, attack: number, release: number) => {
+        const n = c.createDynamicsCompressor();
+        n.threshold.value = at;
+        n.knee.value = knee;
+        n.ratio.value = ratio;
+        n.attack.value = attack;
+        n.release.value = release;
+        return n;
+      },
+      way = [band('highpass', 100), band('lowshelf', 230, -5), band('peaking', 2900, 4.5), press(-30, 12, 3, 0.005, 0.16), press(-12, 4, 14, 0.001, 0.08)];
+    way.reduce((a, b) => (a.connect(b), b)).connect((this.voiced = G(this.world, VOICED)));
+    this.speech = G(way[0]);
     const glass = this.lowpass();
     glass.connect(this.bus.sfx);
     this.outside = G(glass);
@@ -308,6 +355,7 @@ export class Mixer {
       music: K(this.bus.music, 0.6),
       action: K(this.bus.action, 0.6),
       sfx: K(this.bus.sfx, 0.9),
+      speech: K(this.speech, 0.9),
       amb: K(this.bus.amb, 0.9),
       ui: K(this.bus.ui, 0.9),
       cave: K(cg, 0),
@@ -333,7 +381,20 @@ export class Mixer {
         air.connect(far);
         p.connect(this.outside);
       } else g.connect(this.bus.sfx);
-      const one: Channel = { gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, level: 0, from: 0, gone: false, bus: p ? this.outside : this.bus.sfx, far };
+      const one: Channel = {
+        gain: g,
+        air,
+        airK: OPEN,
+        pan: p,
+        src: null,
+        prio: 0,
+        end: 0,
+        level: 0,
+        from: 0,
+        gone: false,
+        bus: p ? this.outside : this.bus.sfx,
+        far,
+      };
       (p ? this.all : this.flat).push(one);
     }
     this.mix();
@@ -442,7 +503,7 @@ export class Mixer {
           this.raw.delete(n);
           this.missing.delete(n);
         }
-        const { vol = 1, ref = 4, prio = 4, jit = 0.05, bus = 'sfx', ...meta } = list[n];
+        const { vol = 1, ref = 4, prio = 4, jit = 0.05, bus = 'sfx', only: _, ...meta } = list[n];
         this.index[n] = { ...meta, url: meta.url ?? `${base}${n}.m4a` };
         SOUNDS[n] = { file: n, vol, ref, prio, jit, bus };
       }
@@ -469,9 +530,22 @@ export class Mixer {
     }
   }
   /** The things of part one (sets.ts): their addresses count from the audio folder, and a name may be taken. */
-  things(list: Record<string, OwnSound>) {
-    const own = Object.entries(list).map(([n, q]) => [n, { ...q, url: this.base + (q.url ?? `${n}.m4a`) }]);
-    return this.add('part one', Object.fromEntries(own), this.base, true);
+  things(list: Record<string, OwnSound>, mission: string) {
+    const of = (only?: string): Record<string, OwnSound> =>
+      Object.fromEntries(
+        Object.entries(list)
+          .filter(([, q]) => q.only === only)
+          .map(([n, q]) => [n, { ...q, url: this.base + (q.url ?? `${n}.m4a`) }]),
+      );
+    if (this.owner !== mission) this.forget(`only ${this.owner}`);
+    this.owner = mission;
+    return Promise.all([this.add('part one', of(), this.base, true), this.add(`only ${mission}`, of(mission), this.base, true)]);
+  }
+  private owner = '';
+  /** What the missions of part one brought with them. */
+  release() {
+    this.forget('part one');
+    this.forget(`only ${this.owner}`);
   }
   /** Unpacked sounds in memory, MB. */ get weight() {
     let b = 0;
@@ -546,15 +620,37 @@ export class Mixer {
     this.aside = on;
     this.mix();
   }
-  // nobody speaks aloud, so a line of text only takes the music back a little
+  talks = false;
+  private told = false;
+  private chat = 0;
+  /** Somebody is heard: music and the sounds of the place make room, what happens a little. */
+  talk(on: boolean) {
+    this.told = on;
+    this.yield();
+  }
+  private back = 0;
+  /** Between two lines the rest stays back, or it would swell in every pause. */
+  private yield() {
+    const on = this.told || this.chat > 0,
+      set = () => {
+        this.talks = on;
+        this.mix();
+      };
+    clearTimeout(this.back);
+    if (on === this.talks) return;
+    if (on) set();
+    else this.back = window.setTimeout(set, PAUSE);
+  }
+  // a line of text alone takes the music back only a little
   private mix() {
     const v = this.vol,
       q = (x: number) => x * x;
     this.k.master.to(q(v.master) * 2.1, 0.05);
-    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.ducked ? 0.74 : 1), 0.3);
-    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35, 0.3);
-    this.k.sfx.to(q(v.sfx), 0.18);
-    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1), 0.13);
+    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.talks ? 0.28 : this.ducked ? 0.74 : 1), 0.3);
+    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.3 : 1), 0.3);
+    this.k.sfx.to(q(v.sfx) * (this.talks ? 0.75 : 1), 0.18);
+    this.k.speech.to(q(v.voice) * 1.82, 0.05);
+    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.36 : 1), 0.2);
     this.k.ui.to(q(v.sfx) * 0.42, 0.05);
   }
   /** Which way a sound takes: what lies beyond the glass goes through it. */
@@ -595,7 +691,10 @@ export class Mixer {
     this.k.tone.to(Math.min(this.shutIn ? 1200 : OPEN, 18000 * Math.pow(0.05, shut)), this.shutIn ? 0.13 : 0.35);
   }
   where = { room: 0, shut: 0, street: 0 };
-  /** Made up at first, then as recorded in real places: tools/audio/echo.py. */ private rings!: Record<'cave' | 'niche' | 'room' | 'street' | 'valley', ConvolverNode>;
+  /** Made up at first, then as recorded in real places: tools/audio/echo.py. */ private rings!: Record<
+    'cave' | 'niche' | 'room' | 'street' | 'valley',
+    ConvolverNode
+  >;
   private rung: Record<string, number> = {};
   /** An echo costs work all the time, so it is joined on only where it is heard, and let go when it has died away. */
   private ringing(n: keyof Mixer['rings'], v: number) {
@@ -892,7 +991,8 @@ export class Mixer {
     if (this.heard.length > 60) this.heard.shift();
   }
   private again = false;
-  /** Files that nobody fetched before their first sound was asked for: it came late or not at all. For tests, see EARLY in sounds.ts. */ cold = new Set<string>();
+  /** Files that nobody fetched before their first sound was asked for: it came late or not at all. For tests, see EARLY in sounds.ts. */ cold =
+    new Set<string>();
   /** Not there yet: it is fetched and still played, if it comes within a third of a second. An animal of the valley may take three. */
   private later(file: string, a: Parameters<Mixer['shot']>) {
     const t = this.ctx.currentTime,
@@ -987,18 +1087,21 @@ export class Mixer {
     this.loading.add(file);
     void this.load(file).finally(() => this.loading.delete(file));
   }
-  /** A few times a second: one placed loop gets the dulling its distance and the walls ask for. */
+  /** A few times a second: one placed loop gets the dulling its distance and the walls ask for; whoever speaks gets it each time. */
   dull() {
     const n = this.placed.length;
-    for (let i = 0; i < Math.min(3, n); i++) {
-      const q = this.placed[(this.turn = (this.turn + 1) % n)],
-        pos = q.p;
-      const x = pos.positionX?.value ?? 0,
-        y = pos.positionY?.value ?? 0,
-        z = pos.positionZ?.value ?? 0,
-        d = this.dist(x, y, z);
-      q.k.to(d > this.close && d < 90 && (this.occluded?.(x, y, z) ?? false) ? 700 : airCut(d, q.ref), 0.2);
-    }
+    for (let i = 0; i < Math.min(3, n); i++) this.dim(this.placed[(this.turn = (this.turn + 1) % n)]);
+    for (const q of this.placed) if (q.wall) this.dim(q);
+  }
+  private dim(q: Placed) {
+    const pos = q.p,
+      x = pos.positionX?.value ?? 0,
+      y = pos.positionY?.value ?? 0,
+      z = pos.positionZ?.value ?? 0,
+      d = this.dist(x, y, z),
+      wall = d > this.close && d < 90 && (this.occluded?.(x, y, z) ?? false);
+    q.k.to(wall ? 700 : airCut(d, q.ref), 0.2);
+    q.wall?.(wall);
   }
 
   /** A part of a long loop, faded in at equal power. */
@@ -1147,6 +1250,105 @@ export class Mixer {
           },
           (f + 0.3) * 1000,
         );
+      },
+    };
+  }
+  /** Asks for these sounds; true when all of them are here. They stay a minute and a half after the last question. */
+  hold(names: string[]) {
+    let all = true;
+    for (const n of names) {
+      const f = SOUNDS[n]?.file ?? n;
+      this.want(f);
+      this.lend(f);
+      all &&= this.clips.has(f);
+    }
+    return all;
+  }
+  /** A recorded voice from its place, from second `at` on. It is not changed in any way; only distance and walls dull it. */
+  voice(name: string, o: { pos: V3; vol?: number; at?: number }): VoiceHandle | null {
+    const S = SOUNDS[name],
+      file = S?.file ?? name,
+      c = this.clips.get(file),
+      ctx = this.ctx,
+      from = o.at ?? 0;
+    if (!c || ctx.state !== 'running' || from >= c.buf.duration) return null;
+    const /* full level as near as the voices of the story, spoken.ts */ ref = S?.ref || 8,
+      base = (S?.vol ?? 1) * 0.6,
+      { x, y, z } = o.pos,
+      g = ctx.createGain(),
+      lp = this.lowpass(),
+      p = this.panner(ref),
+      src = this.source(c, false),
+      echo = ctx.createGain(),
+      t0 = ctx.currentTime,
+      loud = loudness(c.buf),
+      by = !this.shutIn && this.dist(x, y, z) < CLOSE_BY ? 1 : 0;
+    let vol = o.vol ?? 1,
+      shut = false,
+      over = false;
+    g.gain.value = 0;
+    lp.frequency.value = airCut(this.dist(x, y, z), ref);
+    /* these recordings are duller than those of the story */ const open = ctx.createBiquadFilter();
+    open.type = 'highshelf';
+    open.frequency.value = 2000;
+    open.gain.value = 5;
+    src.connect(open);
+    open.connect(g);
+    g.connect(lp);
+    lp.connect(p);
+    if (this.shutIn) p.connect(this.outside);
+    else {
+      echo.gain.value = 0.5;
+      p.connect(this.speech);
+      p.connect(echo);
+      echo.connect(this.reverbIn);
+    }
+    this.place(p, x, y, z);
+    const gk = new Knob(ctx, g.gain, 0),
+      k = new Knob(ctx, lp.frequency, lp.frequency.value),
+      go = (tc = 0.06) => gk.to(vol * base * (shut ? 0.6 : 1), tc),
+      q: Placed = {
+        p,
+        lp,
+        ref,
+        k,
+        wall: (on) => {
+          shut = on;
+          go(0.15);
+        },
+      };
+    this.placed.push(q);
+    this.dim(q);
+    go(0.004);
+    this.lend(file, 1);
+    const end = src.onended;
+    src.onended = (e) => {
+      end?.call(src, e);
+      over = true;
+      this.chat -= by;
+      this.yield();
+      this.lend(file, -1);
+      const i = this.placed.indexOf(q);
+      if (i >= 0) this.placed.splice(i, 1);
+      for (const n of [open, g, lp, p, echo]) n.disconnect();
+    };
+    src.start(t0, from);
+    this.chat += by;
+    this.yield();
+    this.heard.push([name, +(vol * base).toFixed(3)]);
+    return {
+      secs: c.buf.duration,
+      level: () => (over ? 0 : (loud[Math.floor((from + ctx.currentTime - t0) * 50)] ?? 0)),
+      set: (n) => {
+        if (n.vol !== undefined) vol = n.vol;
+        if (n.pos) this.place(p, n.pos.x, n.pos.y, n.pos.z);
+        go();
+      },
+      stop: (f = 0.1) => {
+        if (over) return;
+        vol = 0;
+        gk.to(0, Math.max(0.01, f / 4));
+        src.stop(ctx.currentTime + f + 0.05);
       },
     };
   }
