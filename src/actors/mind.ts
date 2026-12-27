@@ -121,7 +121,7 @@ export class Words {
   private pace = 1;
   private cur: Key = rest(0);
   /** `show`: seconds the line stays. Returns true while he speaks. */
-  step(l: { text: string; dari: string; t: number } | null, show: number, dt: number) {
+  step(l: { text: string; dari: string; t: number } | null, show: number, dt: number, /** how loud his voice is now */ level = -1) {
     const M = this.mouth;
     this.beat *= Math.exp(-dt * 7);
     if (!l || l.t <= 0) {
@@ -155,7 +155,7 @@ export class Words {
     const c = this.cur,
       e = 1 - Math.exp(-dt * 26),
       q = 1 - Math.exp(-dt * 42),
-      big = this.loud ? 1.2 : 1;
+      big = (this.loud ? 1.2 : 1) * (level < 0 ? 1 : Math.min(1.15, level * 2.2));
     M.open += (c[0] * big - M.open) * e;
     M.spread += (c[1] - M.spread) * e;
     M.round += (c[2] - M.round) * e;
@@ -632,7 +632,18 @@ export class Mind {
     }
     // in the cold he rubs his hands now and then; without a reason they stay still
     /* nor while somebody speaks: a hand at his face would be an answer */ if (shared.says) this.habit = Math.max(this.habit, 6);
-    if (this.sg === 0 && can && still && !s.low && r.crouch + r.kneel < 0.05 && this.cold > 0.4 && this.stood > 3 && !talk && !r.playing() && (this.habit -= dt) < 0) {
+    if (
+      this.sg === 0 &&
+      can &&
+      still &&
+      !s.low &&
+      r.crouch + r.kneel < 0.05 &&
+      this.cold > 0.4 &&
+      this.stood > 3 &&
+      !talk &&
+      !r.playing() &&
+      (this.habit -= dt) < 0
+    ) {
       this.habit = 30 + R() * 30;
       this.begin(5, 3.5);
     }
