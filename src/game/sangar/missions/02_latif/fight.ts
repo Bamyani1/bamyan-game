@@ -322,7 +322,7 @@ export const truck: Step = {
       t.fate = 'burnt';
     }
     await m.wait(0.7);
-    void said(m).tell('7.9', { now: true });
+    said(m).say('7.9', { now: true });
     await m.until(() => n.left === 0 && !g.ui.talking);
     g.audio.music(null);
     await m.wait(2.4);
