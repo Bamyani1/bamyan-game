@@ -33,7 +33,7 @@ def tighter(x, k, most=0.5, rest=1 / 3, soft=0.01):
         c = (a + z - gone) // 2; out += [x[i:c], x[c:c + n] * (1 - up) + x[c + gone:c + gone + n] * up]; i = c + gone + n
     return np.concatenate(out + [x[i:]])
 for f in sorted(glob.glob(src + '/*')):
-    q = re.match(r'(?:line-)?(?:m\d-)?(\d+(?:\.(?:\d+|x)(?![\da-z])|[a-z])?)(?:[-_. ]|$)', os.path.basename(f), re.I)
+    q = re.match(r'(?:line-)?(?:m\d-)?(\d+(?:\.(?:\d+|[xy])(?![\da-z])|[a-z])?)(?:[-_. ]|$)', os.path.basename(f), re.I)
     if not q or not re.search(r'\.(wav|mp3|m4a|flac|ogg)$', f): continue
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-af', 'highpass=f=70', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, '<f4').astype(float); k = SR // 50; a, z = ends(frames(x))
