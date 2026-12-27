@@ -23,7 +23,6 @@ export const next = {
   /** Switched on or off, his guns are away: before he gets one, after they are taken. */ use(g: Game, on: boolean) {
     if (this.post || on === this.here) return;
     this.here = on;
-    if (!first) this.version = g.settings.gunView ?? 'aim';
     g.emit('next:change', {});
     /* the mouse is asked for again, as the new version wants it */ if (g.input.locked) g.input.lock();
   },

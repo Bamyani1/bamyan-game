@@ -4,7 +4,6 @@ import type { Level } from '../combat/levels';
 import { useKeys } from '../core/keymap';
 import { DARI } from '../core/read';
 import { el, looks } from './index';
-import { next } from '../core/next';
 declare module '../core/types' {
   interface Settings {
     /** light of the whole picture, 1 is normal */ bright?: number;
@@ -15,7 +14,6 @@ declare module '../core/types' {
     subsBox?: boolean;
     /** how long lines and notices stay: 1 is normal, more is longer */ pace?: number;
     /** arrows on the ground to a far goal */ way?: boolean;
-    /** the gun in his hands: `aim` from behind him and through his eyes only while he aims, `new` always through his eyes */ gunView?: 'aim' | 'new';
     /** how hard the view shakes at blows, shots and blasts: 1 full, 0.5 less, 0 not at all */ shake?: number;
   }
 }
@@ -52,7 +50,6 @@ const STANDARD: Partial<Settings> = {
   subsBox: false,
   pace: 1,
   shake: 1,
-  gunView: 'aim',
   keys: {},
 };
 /** The folder with the player's own music. */
@@ -193,19 +190,6 @@ export function settings(
       (v) => (S.fov = v),
       (v) => (v ? `${v > 0 ? '+' : '−'}${Math.abs(v)}°` : 'Normal'),
       'Wider shows more to the sides',
-    );
-    seg<NonNullable<Settings['gunView']>>(
-      'With the gun in hand',
-      [
-        ['From behind', 'aim'],
-        ['Through his eyes', 'new'],
-      ],
-      () => S.gunView ?? 'aim',
-      (v) => {
-        S.gunView = v;
-        if (next.on) next.version = v;
-      },
-      'From behind: through his eyes only while you aim',
     );
     seg(
       'Camera shake',
