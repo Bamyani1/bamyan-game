@@ -280,15 +280,16 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
     there = { x: P.position.x + sin(to) * 40, z: P.position.z + cos(to) * 40 };
   let arm = 0,
     down = false;
-  /* half turned, so that one sees his arm past his back */ P.guide!.yaw = to + 0.6;
+  P.guide!.yaw = to;
   const L = P.lay((r, dt) => {
     arm += ((down ? 0 : 1) - arm) * (1 - Math.exp(-dt * 7));
     const q = r.palms[1];
     q.w = q.dir = arm;
-    q.p.set(-0.52, 1.46, 0.46);
-    q.f.set(-0.56, 0.06, 0.83).normalize();
-    q.n.set(0.2, -0.95, 0.1).normalize();
-    q.grip = 0.35;
+    /* seen a little from the side, or his back hides it */ if (!down) P.camera.yaw += wrap(to + 0.8 - P.camera.yaw) * (1 - Math.exp(-dt * 4));
+    q.p.set(-0.22, 1.47, 0.72);
+    q.f.set(0.02, 0.06, 1).normalize();
+    q.n.set(0.3, -0.95, 0).normalize();
+    q.grip = 0.12;
     if (!down || arm > 0.03) return;
     q.w = q.dir = 0;
     L.off();
