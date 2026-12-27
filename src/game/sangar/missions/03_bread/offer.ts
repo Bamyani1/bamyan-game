@@ -69,11 +69,38 @@ export class Offer {
   private get P() {
     return this.m.g.player as unknown as Hero;
   }
+  get rig() {
+    return this.P.rig;
+  }
   /** Where he kneels with so many metres to go. */
-  spot(left = this.left) {
+  spot(left = this.left, slip = this.slip) {
     const { x, z, yaw } = this.site,
       d = left + NEAR;
-    return { x: x + sin(yaw) * d, z: z + cos(yaw) * d, yaw: yaw + PI };
+    return { x: x + sin(yaw) * d + cos(yaw) * slip, z: z + cos(yaw) * d - sin(yaw) * slip, yaw: yaw + PI };
+  }
+  /** metres to Gorgak's left */ private slip = 0;
+  /** What his hands do instead of holding the bread, asked in each frame; it tells how far his back is bent. */ work:
+    ((h: Hands, r: Rig, dt: number) => number) | null = null;
+  /** He shoves himself on his knee to another place, seen from Gorgak: metres before the last one, and to the side. */
+  shove(left: number, slip: number) {
+    const a = this.left,
+      b = this.slip,
+      l = Math.hypot(left - a, slip - b) || 1;
+    let k = 0;
+    return this.m.until((dt) => {
+      this.v += ((k < 1 ? 0.3 : 0) - this.v) * (1 - Math.exp(-7 * dt));
+      k = min(1, k + (this.v * dt) / l);
+      this.left = a + (left - a) * k;
+      this.slip = b + (slip - b) * k;
+      this.feet += this.v * dt * Math.sign(a - left) || 0;
+      this.stand();
+      return k >= 1 && this.v < 0.02;
+    });
+  }
+  private stand() {
+    const P = this.P,
+      s = this.spot();
+    P.place(s.x, this.m.g.world.floorAt(s.x, s.z, P.position.y + 0.5), s.z, s.yaw);
   }
   /** Until he is there. */
   come() {
@@ -136,11 +163,10 @@ export class Offer {
       this.close = true;
       this.o.on?.('close', this.frights);
     }
-    const s = this.spot(),
-      was = this.gone;
+    const was = this.gone;
     this.gone = this.left;
     if (was) this.feet += was - this.left;
-    P.place(s.x, m.g.world.floorAt(s.x, s.z, P.position.y + 0.5), s.z, s.yaw);
+    this.stand();
   }
   private close = false;
   private back = BACK;
@@ -156,7 +182,7 @@ export class Offer {
   }
   /** What Gorgak does meanwhile: eyes, ears, teeth. */
   private wolf(dt: number) {
-    if (!this.holding) return;
+    if (!this.holding || this.work) return;
     const { D, P, mood } = this,
       B = D.body,
       h = P.position,
@@ -183,7 +209,8 @@ export class Offer {
     this.held = clamp(this.held + (this.holding ? dt : -dt) / 0.7);
     this.lean += (0.3 + 0.12 * go + 0.1 * (1 - this.left / FAR) - 0.3 * scared - this.lean) * (1 - Math.exp(-5 * dt));
     H.upright = true;
-    if (this.held > 0) {
+    if (this.work) H.bend(this.work(H, r, dt));
+    else if (this.held > 0) {
       const k = ease(this.held);
       H.bend((this.hand ? 0.95 : this.lean) * k);
       const near = ease(1 - this.left / 0.9),
@@ -203,7 +230,7 @@ export class Offer {
     }
     if (this.taking) this.lower = clamp(this.lower + dt / 1.3);
     H.apply(r, dt);
-    /* his face is with the wolf */ r.lookPitch = -0.12 - 0.2 * ease(this.lower);
+    /* his face is with the wolf */ r.lookPitch = this.work ? -0.35 : -0.12 - 0.2 * ease(this.lower);
     this.walk(r);
   };
   /** The foot stays where it stands while he shoves himself over it, then it goes ahead; the knee is drawn after. */
