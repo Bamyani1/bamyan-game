@@ -338,7 +338,28 @@ export interface VoiceHandle extends LoopHandle {
 }
 export type ActionMood = 'hide' | 'search' | 'fight' | 'chase';
 export type Volume = 'master' | 'music' | 'action' | 'sfx';
+/** How a line is spoken, or what it comes through. */
+export type VoiceWay = 'talk' | 'low' | 'whisper' | 'shout' | 'phone' | 'radio' | 'door';
+/** The spoken lines of a mission: `<base><file>.m4a`, and `<base>list.json` names the files that are there. */
+export interface VoiceSet {
+  base: string;
+  /** who ('*': whoever says it), the words as on the screen, the file, how */ lines: [who: string, text: string, file: string, way: VoiceWay][];
+  /** whose mouth it comes from, or several places at once; null: the hero's */ from(file: string, who: string): (() => V3 | null) | (() => V3 | null)[] | null;
+}
+export interface Spoken {
+  /** how long it is; 0 until it is unpacked */ readonly secs: number;
+  readonly on: boolean;
+  /** 0 .. 1, now */ readonly level: number;
+  stop(fade?: number): void;
+}
 export interface AudioApi {
+  /** spoken lines */ readonly voices?: {
+    add(id: string, set: VoiceSet | null): Promise<void>;
+    ready(who: string, text: string): boolean;
+    busy(aside?: boolean): boolean;
+    say(who: string, text: string, near?: (() => V3 | null) | null): Spoken | null;
+  };
+
   play(name: string, o?: SoundOpts): void;
   /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;

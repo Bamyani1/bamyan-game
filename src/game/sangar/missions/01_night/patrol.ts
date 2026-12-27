@@ -135,7 +135,10 @@ export const patrol: Step = {
       if (S.angry !== hot) {
         hot = S.angry;
         g.audio.music(hot ? 'chase' : 'quiet');
-        if (hot) note(m, NOTE.seen);
+        if (hot) {
+          /* no more talk about lists */ g.ui.hush();
+          note(m, NOTE.seen);
+        }
         goal(m, hot ? SAY.lose : S.alive.length ? SAY.past : SAY.on);
       }
       calm = S.angry ? 0 : calm + dt;

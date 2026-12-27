@@ -22,6 +22,7 @@ export class Neighbours {
       const d = Math.hypot(x - P.x, z - P.z);
       return V(P.x + ((x - P.x) / d) * 9, P.y + 1.5, P.z + ((z - P.z) / d) * 9);
     });
+    m.data.houses = this.at;
     this.songs = this.at.map((pos) => m.g.audio.loop('radio_small', { pos, vol: 0.22, rate: 0.97 }));
     m.after(() => this.songs.forEach((s) => s.stop(0.2)));
   }

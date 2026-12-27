@@ -7,7 +7,8 @@ import { COLD, coatSamples, character } from './rig';
 import { shared, vehicles } from './shared';
 import { frames } from './frames';
 import { openThrong } from './throng';
-import { readTime, type Pair } from '../core/read';
+import type { Pair } from '../core/read';
+import type { Line } from '../ui/speech';
 import { senses } from './mind';
 
 export function create(g: Game): System {
@@ -142,10 +143,10 @@ export function create(g: Game): System {
       if (c.turn && (c.turn.gone || c.turn.down)) c.turn = null;
       c.movers = vehicles(g).filter((v) => Math.abs(v.speed) > 1.5);
       if (g.started) amb.update(dt);
-      /* whoever has the line on screen moves the mouth */ const line =
-          (g.ui as unknown as { talk?: { q?: { who: string; text: string; dari: string; t: number; secs: number }[] } }).talk?.q?.[0] ?? null,
+      /* whoever has the line on screen moves the mouth */ const talk = (g.ui as unknown as { talk?: { q?: Line[]; time(l: Line): number } }).talk,
+        line = talk?.q?.[0] ?? null,
         W = senses.words;
-      shared.says = W.step(line, line ? Math.max(line.secs, readTime(line.text, g.settings.dari ? line.dari : '')) : 0, dt) && line ? line.who : '';
+      shared.says = W.step(line, line && talk ? talk.time(line) : 0, dt, line?.voice ? line.voice.level : -1) && line ? line.who : '';
       senses.speaker = null;
       if (shared.says) {
         let b: Person | null = null,

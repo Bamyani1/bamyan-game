@@ -11,6 +11,7 @@ import { Music } from './music';
 import { Radio } from './radio';
 import { EARLY, LIFE, SOUNDS, STATES } from './sounds';
 import type { OwnSound } from './mixer';
+import { Voices } from './spoken';
 import { VehicleSounds } from './vehicles';
 
 /** The things of part one, once that file is there. */
@@ -44,12 +45,14 @@ export function create(g: Game): System {
     close = new Close(m),
     fresh = new Fresh(g, m, close),
     battle = new Battle(g, m, action, fresh),
+    voices = new Voices(g, m),
     /** a mission of part one runs: nothing chimes at him */ tale = () => partOne(g.missions?.active);
   let ready = false,
     on = true;
   /** the piece a failed mission stopped */ let lost: Music['want'] | 'quiet' = null,
     lostT = 0;
   const api: AudioApi = {
+    voices,
     play(name, o) {
       if (!on) return;
       if (name === 'quiet') return m.still(o?.vol ?? 4);
@@ -288,7 +291,7 @@ export function create(g: Game): System {
     c = new THREE.Vector3();
   let slow = 0,
     half = 0;
-  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, close, veh, amb, radio, api } });
+  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, close, veh, amb, radio, voices, api } });
   if (g.q.has('qa') && g.q.has('listen')) void import('./listen').then((l) => l.listen(g));
   return {
     name: 'audio',
@@ -322,6 +325,7 @@ export function create(g: Game): System {
       g.camera.getWorldDirection(f);
       u.set(0, 1, 0).applyQuaternion(g.camera.quaternion);
       m.listener(c.x, c.y, c.z, f.x, f.y, f.z, u.x, u.y, u.z);
+      voices.update(g.paused);
       if (lost && g.time > lostT) {
         if (!music.want) api.music(lost as Music['want']);
         lost = null;
