@@ -582,6 +582,7 @@ export class Reach {
     this.rests = true;
   }
   seat: THREE.Object3D | null = null;
+  /** the car leans his body, vehicles/cabin.ts */ sways = false;
   /** Puts the hips on the seat and the hands on the wheel. */
   sit(v: Vehicle, dt: number) {
     const r = this.h.rig,
@@ -601,7 +602,8 @@ export class Reach {
     this.h.root.updateMatrixWorld();
     const w = (v as unknown as { model?: { wheel?: { pos: THREE.Vector3; axis: THREE.Vector3 } | null } }).model?.wheel,
       bike = v.kind === 'motorbike' || v.kind === 'zarang';
-    if (w && !bike)
+    this.sways = !!w && !bike;
+    if (this.sways)
       (v as unknown as { hold(r: Rig, root: THREE.Object3D, dt: number): void }).hold(r, this.h.root, dt); /* hands on the wheel: vehicles/cabin.ts */
     else {
       r.handW[0] = r.handW[1] = 0;
