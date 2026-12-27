@@ -384,6 +384,7 @@ export interface AudioApi {
     mood: ActionMood | 'auto' | null,
     o?: { front?: number },
   ): void;
+  /** 0..1, told again and again while it lasts: how nearly somebody the fight does not know has found him; 1: found */ danger?(k: number): void;
   setVolume(kind: Volume, v: number): void;
   /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(
     id: string,

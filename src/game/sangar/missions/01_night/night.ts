@@ -277,6 +277,7 @@ export class Night {
     this.far(dt);
     if (!scene) this.lights.update(dt);
     this.eyes.update(dt);
+    if (this.eyes.ear > 0.06 && !scene) g.audio.danger?.(this.eyes.ear);
     for (const q of this.guards) {
       q.aim.kick *= Math.exp(-8 * dt);
       const on = this.eyes.hot > 0 && !q.n.hostile ? 1 : 0;

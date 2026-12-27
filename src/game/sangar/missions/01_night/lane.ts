@@ -326,7 +326,7 @@ export const gate: Step = {
       done: () => P.crouching && l.men.some((k) => near(m, k.pos, 4)),
     });
     m.teach('hit', KEYS.hit, { when: () => (!gun(m)?.left || !drawn()) && l.men.some((k) => !k.down && k.sees && near(m, k.pos, 12)) });
-    g.audio.music('quiet');
+    g.audio.music('tense');
     hammers(m, () => true);
     soon(m, 0.8, () => calm() && chat(m, MEN_SAY.voice, MEN_SAY.order));
     /* the lessons come between the two talks */ soon(m, 15, () => calm() && chat(m, MEN_SAY.young, MEN_SAY.old));
