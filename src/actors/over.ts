@@ -1,6 +1,6 @@
 // Getting over things: which wall he can take, the climb itself, the jump and the landing. No clip fits, because it depends on where the wall is: the feet and hands go to real places and the body follows.
 import * as THREE from 'three';
-import { RAPIER, SOLID, groups } from '../core/physics';
+import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { next } from '../core/next';
 import { PACE } from '../combat/view/link';
 import type { Hero } from './player';
@@ -12,6 +12,8 @@ import { surface } from './ground';
   HH = 0.58,
   GRAV = 13.5;
 /** the highest edge he can pull himself up to */ const REACH = 2.05;
+/** a jump lifts him this far, m; and the steepest ground that carries him, as the height of its normal: 50 degrees, as in the hero's own walk */ const LEAP = 0.84,
+  FLAT = 0.64;
 const V = () => new THREE.Vector3(),
   clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   ease = (x: number) => {
@@ -292,7 +294,28 @@ export class Over {
     } else if (this.h.s < 1) r?.play('land', { fade: 0.06, speed: 1.6, from: 0.05, fadeOut: 0.3 });
     else r?.stop(false, 0.16);
   }
-  /** Something in front of him that he can get over or onto. */
+  /** the height of the last ground that carried him, or how far he has slid down since: a jump off anything else goes no higher than one from there */ private sure = 1e9;
+  /** The highest thing under him that is flat enough to stand on, or null. A steep slope, a wall or a crack that he only touches stops his fall but does not carry him. */
+  private floor() {
+    const p = this.h.p;
+    let y: number | null = null;
+    for (let i = 0; i < 17 && (y === null || y < p.y - 0.12); i++) {
+      const r = i === 0 ? 0 : i < 9 ? 0.13 : 0.25,
+        t = this.h.g.physics.raycast(
+          _v.set(p.x + r * Math.sin(i * 0.7854), p.y + 0.4, p.z + r * Math.cos(i * 0.7854)),
+          DOWN,
+          0.8,
+          SOLID | G.PROP | G.VEHICLE | G.FACE,
+        );
+      if (t && t.dist > 0.15 && t.normal.y > FLAT && (y === null || t.point.y > y)) y = t.point.y;
+    }
+    return y;
+  }
+  private feet() {
+    const y = this.floor(),
+      p = this.h.p.y;
+    this.sure = Math.min(p, y === null ? this.sure : y + 0.12);
+  }
   /** What he can climb or step over from p, looking that way, at the speed s. */
   private wall(p: THREE.Vector3, yaw: number, s: number): Edge | null {
     const P = this.h.g.physics;
@@ -330,7 +353,9 @@ export class Over {
     const beyond = Math.max(1, thick + 0.5),
       f = down(beyond, from),
       fy = f ? p.y + from - f.dist : -1e9;
+    /* where he ends there must be something to stand on, and not only the rim of a slope */ const on = down(0.42, from);
     const over = ht <= 1.15 ? !!f && fy < top - 0.3 && fy > p.y - 1.6 : thick < 0.45;
+    if (!over && (!on || on.normal.y < FLAT || Math.abs(p.y + from - on.dist - top) > 0.35)) return null;
     const b = !over
       ? new THREE.Vector3(hx + d.x * 0.42, top, hz + d.z * 0.42)
       : ht <= 1.15
@@ -351,7 +376,7 @@ export class Over {
   private tryVault() {
     const yaw = this.h.wish.m > 0.2 ? Math.atan2(this.h.wish.x, this.h.wish.z) : this.h.yaw,
       e = this.wall(this.h.p, yaw, this.h.s);
-    if (!e) return false;
+    if (!e || e.top > this.sure + REACH) return false;
     if (this.hang && this.h.rig) this.hang.free(this.h.rig);
     this.h.endAttack();
     this.vault = this.hang = new Climb(e);
@@ -387,6 +412,7 @@ export class Over {
     this.shut = new ShutIn(this.h.g.physics, this.h.p, (p, yaw) => this.wall(p, yaw, 0)?.to ?? null);
   }
   private track() {
+    if (this.h.ground && !this.vault && this.h.tick % 6 === 0) this.feet();
     const W = this.walked,
       l = W[W.length - 1];
     if (this.h.ground && this.h.tick % 15 === 0 && (!l || l.distanceTo(this.h.p) > 1.5)) {
@@ -475,7 +501,8 @@ export class Over {
     if (this.jumpT < 0) return;
     this.jumpT -= dt;
     if (this.jumpT < 0) {
-      this.h.vy = next.on ? Math.sqrt(2 * GRAV * PACE.jump) + GRAV * 0.5 * dt : 4.75;
+      const up = Math.min(next.on ? PACE.jump : LEAP, this.sure + LEAP - this.h.p.y);
+      this.h.vy = Math.sqrt(2 * GRAV * Math.max(0, up)) + GRAV * 0.5 * dt;
       this.h.ground = false;
       this.air = 0.12;
       this.fallV = 0;
@@ -489,7 +516,8 @@ export class Over {
     if (this.jumpBuf > 0 && !this.vault && !this.h.busy && this.h.stun <= 0 && this.jumpT < 0 && this.h.dodge <= 0 && this.h.ground && !this.h.load) {
       this.jumpBuf = 0;
       this.inVain();
-      if (!this.tryVault() && !(this.h.crouching && !this.headroom())) {
+      this.feet();
+      if (!this.tryVault() && this.sure + LEAP - this.h.p.y > 0.2 && !(this.h.crouching && !this.headroom())) {
         this.h.skid.end(this.h.rig, null);
         this.h.crouching = false;
         this.h.endAttack();
