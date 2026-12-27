@@ -805,7 +805,7 @@ export class Hud implements UiApi {
     const p = g.player,
       ok = typeof p.position?.x === 'number';
     /* in a scene the red does not cover the faces */ const scene = this.stage.classList.contains('b-lb') ? 0.3 : 1,
-      low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 1.1 * scene : 0;
+      low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 0.5 * scene : 0;
     const hu = g.engine.grade.uniforms.get('hurt');
     if (hu) hu.value = Math.min(1, this.hurt + low * (calm() ? 1 : 0.8 + 0.2 * Math.sin(g.time * 5)));
     const sd = g.engine.grade.uniforms.get('side')?.value as THREE.Vector3 | undefined;

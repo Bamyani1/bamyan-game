@@ -78,7 +78,10 @@ async function stage(SET) {
       return (s) => {
         if (done || s < 1) return;
         done = true;
-        P.damage(999, P.position.clone().add(new V3(Math.sin(C.yaw) * 9, 1, Math.cos(C.yaw) * 9)));
+        const by = combat(g).me,
+          at = by.chest(new V3());
+        P.health = 5;
+        by.take({ at, dir: new V3(-Math.sin(C.yaw), 0, -Math.cos(C.yaw)), zone: 'chest', bone: 'Spine2', damage: 90, power: 1.2, by: null });
       };
     };
   const HIDE = [-321.87, -165.31, 1.551];

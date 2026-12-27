@@ -23,6 +23,7 @@ export class Behind {
   /** where the way to the view begins */ readonly neck = new THREE.Vector3();
   /** the view turned or raised in a small room, radians */ turn = 0;
   lift = 0;
+  private bent = 0;
   /** free of him: his head to the view, m */ dist = 3.3;
   private at = new THREE.Vector3();
   private feet = new THREE.Vector3();
@@ -99,13 +100,14 @@ export class Behind {
       ahead = clamp((T.x - at.x) * sy + (T.z - at.z) * cy, -0.1, 0.25);
     this.lag = cut ? 0 : damp(this.lag, ahead, 5, dt);
     const want0 = (back * frame.tight - this.lag) * (pitch > 0.1 ? 1 - Math.min(0.45, (pitch - 0.1) * 0.7) : 1),
-      top = mix(TOP, LOW, b.low) - 0.55 * b.slide - 0.45 * this.lag /* he leans into a run */,
+      top = mix(mix(TOP, LOW, b.low), 0.95, b.lies) - 0.55 * b.slide - 0.45 * this.lag /* he leans into a run */,
       /* the height the picture turns about: with it his head stays at the same place in the picture whatever lens and distance */ h =
         top - (0.5 - mix(VIEW.head, ROOM[3], I)) * 2 * back * tan(this.fov) + 0.45 * clamp(pitch, 0, 0.6);
     // over which shoulder, and in a small room from which side
     c.pivot.set(at.x, this.y + h + 0.12 * off - c.own.dip.x * next.bob, at.z);
     if (cut) this.probe = this.handT = 0;
     this.round(dt, b, yaw, pitch, want0, mx, mz, cut);
+    this.lift = this.bent + 0.2 * b.lies;
     const vy = yaw + this.turn,
       vp = Math.max(-1.2, pitch - this.lift),
       cp = Math.cos(vp);
@@ -113,7 +115,7 @@ export class Behind {
     this.side = cut ? wide : spring(this.side, this.sideV, wide, this.past ? 0.5 : 0.3, dt);
     _f.set(Math.sin(vy) * cp, Math.sin(vp), Math.cos(vy) * cp);
     // from his neck to the view: a low wall behind him is no wall between them
-    const S = this.neck.copy(c.pivot).setY(c.pivot.y - h + mix(1.5, 1.2, b.low) - 0.5 * b.slide),
+    const S = this.neck.copy(c.pivot).setY(c.pivot.y - h + mix(mix(1.5, 1.2, b.low), 0.6, b.lies) - 0.5 * b.slide),
       n = _n
         .copy(c.pivot)
         .addScaledVector(_f, -want0)
@@ -200,13 +202,13 @@ export class Behind {
     }
     if (cut) {
       this.turn = c.turnTo;
-      this.lift = c.liftTo;
+      this.bent = c.liftTo;
       this.tv.v = this.lv.v = 0;
     } else {
       /* the short way round, also through the front */ const way = wrap(c.turnTo - this.turn),
         time = (small && this.dist < 0.9 ? 0.08 : 0.32) /* squeezed against a wall: out of it quickly */ * Math.max(1, Math.abs(way) * (c.turnTo ? 1 : 0.6));
       this.turn = wrap(spring(this.turn, this.tv, this.turn + way, time, dt));
-      this.lift = spring(this.lift, this.lv, c.liftTo, time, dt);
+      this.bent = spring(this.bent, this.lv, c.liftTo, time, dt);
     }
   }
   /** Nothing between him and the view: it moves in before a wall comes, and out again slowly. */

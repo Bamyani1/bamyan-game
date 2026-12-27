@@ -12,6 +12,7 @@ export interface Body {
   /** 0..1 crouched; 0..1 down on one knee */ low: number;
   bow: number;
   /** 0..1 sliding on his hip */ slide: number;
+  /** 0..1 thrown or dead on the ground */ lies: number;
   ground: boolean;
   /** seconds without ground */ air: number;
   /** height of the ground under him */ floor: number;
@@ -27,6 +28,7 @@ export const body = (): Body => ({
   low: 0,
   bow: 0,
   slide: 0,
+  lies: 0,
   ground: true,
   air: 0,
   floor: 0,

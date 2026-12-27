@@ -701,6 +701,9 @@ export class Hero implements PlayerApi {
     this.rig?.play('knockdown', { hold: true, fade: 0.12, from: at, speed: 1.15 });
   }
   /** Falls by his own weight: combat/bodies.ts. */ limp: Limp | null = null;
+  private get falls() {
+    return !!this.limp || this.state === 'dead';
+  }
   static falls: ((h: Hero, from: THREE.Vector3, dead: boolean) => Limp | null) | null = null;
   /** The body lies here now; `up`: he stands again. */
   lies(p: THREE.Vector3, yaw: number, up = false) {
@@ -1942,6 +1945,7 @@ export class Hero implements PlayerApi {
       sb.len = b ? b.max.z - b.min.z : 0;
     }
     sb.pos = v ? v.position : this.position;
+    /* where he lies, not where he was hit */ if (next.on && !v && r && this.falls) sb.pos = r.bone('Pelvis', _back).setY(this.position.y);
     sb.far = this.aboard?.far ?? 0;
     if (this.aboard?.speed) sb.speed = this.aboard.speed;
     if (this.roped) {
@@ -1979,6 +1983,7 @@ export class Hero implements PlayerApi {
     o.sprint = this.sprinting && this.real > this.jog - 0.6;
     o.low = this.low;
     o.slide = this.skid.low;
+    o.lies += ((this.falls ? 1 : 0) - o.lies) * (1 - Math.exp(-3.5 * dt));
     /* eyes: on one knee, or down over his feet, a hand higher */ o.bow = Math.max(this.rig?.kneel ?? 0, 0.55 * (this.rig?.hunker ?? 0));
     o.ground = on;
     o.air = on ? 0 : this.over.air;
