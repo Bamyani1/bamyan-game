@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { box, canvasTex, lathe, mats, mesh, once, rod, std } from '../../../life/things';
+import { box, canvasTex, mats, mesh, once, rod, std } from '../../../life/things';
 import type { Run } from '../../../run';
 import { CS, HALF as EDGE } from '../../../../world/town/layout';
 import { TONES, type Glow } from '../../glow';
@@ -22,7 +22,6 @@ export const PLAN = {
   pot: V(-1.42, TOP, -2.92),
   candle: V(-1.52, TOP, -3.26),
   radio: V(-1.43, TOP, -3.62),
-  cosy: V(-1.74, TOP, -3.6),
 };
 /** Where each of them stands, and the place between two of them where the soldier drinks. */
 export const STAND = { hero: [-2.4, -4.2], mate: [-2.35, -2.35], kaka: [-1.42, -2.48], guest: [-2.32, -3.2] } as Record<
@@ -99,7 +98,7 @@ const planks = once(() => {
         const im = x.createImageData(256, 256);
         for (let j = 0; j < 256; j++)
           for (let i = 0; i < 256; i++) {
-            const v = j / 255,
+            /* the last row lies at the door */ const v = 1 - j / 255,
               w = 0.22 + v * 0.26,
               u = Math.abs(i / 255 - 0.5) / w,
               k = Math.max(0, 1 - u * u) ** 1.5 * (1 - v) ** 1.6;
@@ -111,6 +110,7 @@ const planks = once(() => {
     return m;
   }),
   lit = once(() => std(0xffe2b0, 0.1, { transparent: true, opacity: 0.45, emissive: 0xffa445, emissiveIntensity: 0.5, name: 'glass_lit' })),
+  back = once(() => new THREE.MeshBasicMaterial({ color: 0x4a3418, fog: false })),
   flame = once(() => new THREE.MeshBasicMaterial({ color: 0xffc46a, fog: false })),
   wax = once(() => std(0xe8dcc0, 0.6, { emissive: 0xff9a40, emissiveIntensity: 0.25 }));
 /** Cloth that hangs before a window: folds, and a hem that is not straight. */
@@ -135,7 +135,6 @@ export interface Room {
   lamps: THREE.Object3D[];
   pot: THREE.Object3D;
   lens: THREE.Object3D;
-  cosy: THREE.Object3D;
   box: THREE.Object3D;
   /** 0 shut, 1 the left leaf stands open */ door: number;
   /** the light of a torch under the door, 0..1, and how far to the side */ under: number;
@@ -183,7 +182,6 @@ export async function furnish(m: Run): Promise<Room> {
     lamps: [],
     pot: new THREE.Group(),
     lens: glasses(),
-    cosy: new THREE.Group(),
     box: radio(),
     door: 0,
     under: 0,
@@ -201,28 +199,19 @@ export async function furnish(m: Run): Promise<Room> {
     root.add(o);
     return o;
   });
+  /* the front wall over the door has fine cracks between its triangles: the night must not shine through */ mesh(
+    new THREE.PlaneGeometry(W, 0.7).rotateY(Math.PI),
+    back(),
+    -W / 2,
+    3.05,
+    IN + 0.07,
+    root,
+  ).castShadow = false;
   for (const x of [-W + 2.85, -2.85]) mesh(hung(), wool(), x, 1.62, IN - 0.05, root);
   const black = mesh(new THREE.PlaneGeometry(3.1, 3.3), soot(), -0.412, 1.5, -1.75, root);
   black.rotation.y = -Math.PI / 2;
   black.castShadow = false;
   /* an upturned crate for the plan, over the small cups */ mesh(box(BOX.w, 0.085, BOX.d), M.wood, BOX.x, TOP - 0.0425, BOX.z, root);
-  const cosy = R.cosy;
-  mesh(
-    lathe([
-      [0.105, 0],
-      [0.112, 0.06],
-      [0.1, 0.17],
-      [0.06, 0.25],
-      [0.012, 0.28],
-      [0, 0.28],
-    ]),
-    M.weave,
-    0,
-    0,
-    0,
-    cosy,
-  );
-  mesh(new THREE.SphereGeometry(0.02, 10, 8), M.red, 0, 0.29, 0, cosy);
   const set = R.box;
   set.scale.setScalar(1.7);
   set.position.copy(PLAN.radio).setY(TOP + 0.102);
@@ -233,16 +222,8 @@ export async function furnish(m: Run): Promise<Room> {
   mesh(rod(0.045, 0.008, 18), M.iron, 0, 0.004, 0, candle);
   fire.castShadow = false;
   candle.position.copy(PLAN.candle);
-  root.add(cosy, set, candle, R.pot, R.lens);
-  const beam = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.4, 3)
-      .rotateX(-Math.PI / 2)
-      .translate(0, 0, -1.5)
-      .rotateY(0),
-    ray().clone(),
-  );
-  beam.geometry.attributes.uv.needsUpdate = true;
-  /* the picture begins at the door */ beam.scale.z = 1;
+  root.add(set, candle, R.pot, R.lens);
+  const beam = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3).rotateX(-Math.PI / 2).translate(0, 0, -1.5), ray().clone());
   beam.position.set(R.middle, 0.02, IN);
   root.add(beam);
   const get = async (f: string, k = 1) => {

@@ -233,6 +233,7 @@ class Missions implements MissionsApi {
     if (on) {
       this.aside ??= JSON.stringify(s);
       town?.enter(this.tale.data.towns.bamyan);
+      void this.free.dress(this.tale.wears());
       return;
     }
     if (!this.aside) return;
@@ -439,6 +440,7 @@ class Missions implements MissionsApi {
     r.data.night = (h: number) => {
       if (!g.q.get('t')) g.sky.set(h);
     };
+    /* one after the other: of two bodies loading at once only the last stays */ await this.free.dress(m.tale ? this.tale.wears(m) : {});
     await this.lead.lead(r.data.hero ?? 'jan');
     if (me !== this.token) return;
     g.sky.scene(m.sky ?? null);

@@ -881,6 +881,8 @@ export function create(g: Game): System {
     return a;
   };
   const cache = new Map<string, Cell>();
+  /** Squares whose bare spots have changed; the old plants stand until the new ones are sown. */
+  const stale = new Set<string>();
   let id!: {
     grass: number[];
     dry: number[];
@@ -1131,6 +1133,7 @@ export function create(g: Game): System {
       r: K.length ? Math.hypot(8, (y1 - y0) / 2 + 3.5) : 0,
     };
     cache.set(key, c);
+    stale.delete(key);
     if (cache.size > 900) cache.delete(cache.keys().next().value!);
   };
   /** Squares still to sow, nearest first, and the one being sown. */ let todo: [number, number][] = [],
@@ -1146,7 +1149,8 @@ export function create(g: Game): System {
     while (now || todo.length) {
       if (!now) {
         const [i, k] = todo.shift()!;
-        if (cache.has(`${i},${k}`)) continue;
+        const key = `${i},${k}`;
+        if (cache.has(key) && !stale.has(key)) continue;
         now = sow(i, k);
       }
       if (now.next().done) {
@@ -1190,7 +1194,7 @@ export function create(g: Game): System {
   ring.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); /* nearest cells first */
   /** Which cells stand around the camera, nearest first; the field then shows what is in view. */
   let lv = g.engine.level,
-    laid = 0;
+    laid: typeof rugs = [];
   const plants = () => {
     seasons();
     if (lv !== g.engine.level) {
@@ -1203,12 +1207,14 @@ export function create(g: Game): System {
       }
       dirty = true;
     }
-    if (laid !== rugs.length) {
-      laid = rugs.length;
+    if (laid.length !== rugs.length) {
+      const had = new Set(laid),
+        has = new Set(rugs);
       now = null;
-      for (const u of rugs)
+      for (const u of [...rugs.filter((q) => !had.has(q)), ...laid.filter((q) => !has.has(q))])
         for (const a of [-1, 1])
-          for (const b of [-1, 1]) cache.delete(`${Math.floor((u.x + a * Math.max(2, u.r)) / CELL)},${Math.floor((u.z + b * Math.max(2, u.r)) / CELL)}`);
+          for (const b of [-1, 1]) stale.add(`${Math.floor((u.x + a * Math.max(2, u.r)) / CELL)},${Math.floor((u.z + b * Math.max(2, u.r)) / CELL)}`);
+      laid = [...rugs];
       dirty = true;
     }
     if (now || todo.length) work();
@@ -1236,7 +1242,7 @@ export function create(g: Game): System {
           }
           const c = cache.get(`${i},${k}`);
           if (c) field.near(c, d);
-          else todo.push([i, k]);
+          if (!c || stale.has(`${i},${k}`)) todo.push([i, k]);
         }
     }
     field.show();

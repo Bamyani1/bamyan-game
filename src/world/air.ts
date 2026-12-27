@@ -479,6 +479,7 @@ class Air implements System {
     if (e.focus.want && (this.near -= dt) <= 0) {
       this.near = 0.15;
       let d = g.physics.raycast(c.position, this.look, 60)?.dist ?? 60;
+      /* the camera itself stands in the body of a wall */ if (d < 0.3) d = 60;
       const list = g.npcs?.list ?? [];
       for (let i = -1; i < list.length; i++) {
         const p = i < 0 ? g.player /* the hero too */ : list[i];

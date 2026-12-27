@@ -1,71 +1,42 @@
-import type { Sign } from '../../pieces/trail';
-/** Every place of this morning, on the real map: metres east and south of the middle of the valley. */
-type P2 = [x: number, z: number];
-const signs = (p: P2[], kinds: Record<number, Sign['kind']> = {}): Sign[] => p.map(([x, z], i) => ({ x, z, kind: kinds[i] ?? 'print' }));
-export const WEST = { x: -2216, z: 0, yaw: -1.2 },
-  /** the shepherd on the path, where the tracks begin */ HERD = { x: -2230, z: -7.5, yaw: 1.08 };
-export const PASTURE = signs(
-  [
-    [-2243, -11],
-    [-2273, -27],
-    [-2304, -41],
-    [-2335, -52],
-    [-2366, -62],
-    [-2392, -69],
-  ],
-  { 1: 'bread', 4: 'bed' },
-);
-/** The tracks that the sheep must tread out, from the east to the west. */
-export const STRIP = signs([
-  [-2403, -72.3],
-  [-2407.3, -73.4],
-  [-2411.5, -74.4],
-  [-2415.8, -75.5],
-  [-2420, -76.6],
-  [-2424.3, -77.6],
-  [-2428.6, -78.7],
-  [-2432.8, -79.8],
-]);
-export const FLOCK = { x: -2442, z: -82 },
-  BEHIND = { x: -2451, z: -84.5 },
-  STAND = { x: -2424, z: -73.5, yaw: 1.3 };
-/** The two hunters come the same way as he did. */
-export const COME: P2[] = [
-  [-2250, -15],
-  [-2304, -41],
-  [-2366, -62],
-  [-2402, -72],
+/** Every place of this morning, on the real hill (Qoul-i Akram): metres east and south of the middle of the valley, all measured on foot. */
+export interface P2 {
+  x: number;
+  z: number;
+  yaw?: number;
+}
+const way = (...l: [x: number, z: number][]): P2[] => l.map(([x, z]) => ({ x, z }));
+/** Edge of the lower meadow, the valley behind him. */
+export const START: P2 = { x: -2676, z: -166, yaw: -1.26 },
+  /** the shepherd under one tree: fire, radio, blanket, dog */ HERD: P2 = { x: -2701, z: -158, yaw: 1.88 },
+  /** up a bare slope between the trees */ UP = way([-2704, -161], [-2719, -162], [-2722.5, -159], [-2732, -164], [-2750, -164.5]),
+  /** they come up out of the valley */ LANTERNS = way([-2600, -172], [-2615, -170]),
+  /** the prints that the sheep tread out, across the high meadow */ STRIP = way([-2762, -160], [-2796, -165]),
+  /** the ground falls 15 m here: the false trail goes there */ RAVINE: P2 = { x: -2783, z: -198 },
+  RAVINE_WAY = way([-2791, -183], [-2783, -198]),
+  /** the grass ends, bare rock begins, the trail is gone */ END: P2 = { x: -2857, z: -176, yaw: 0.42 },
+  /** 8 m deeper than its edge */ HOLLOW: P2 = { x: -2830, z: -118 },
+  /** his low rock, open to the west and downhill */ ROCK: P2 = { x: -2808, z: -118, yaw: -1.57 },
+  /** the highest place, 3 m above the rock: from here one sees the cliff */ CREST: P2 = { x: -2797, z: -121, yaw: 1.9 },
+  /** in the west of the bare top stands a small steep ridge */ RIDGE = way([-2783, -98], [-2804, -47]),
+  /** behind it he sees down the other side */ PASS: P2 = { x: -2768, z: -54, yaw: 1.45 },
+  DOWN = way([-2768, -54], [-2712.5, -46.5], [-2708.5, -43], [-2690, -40]),
+  /** on a flat shelf above the field path, hidden from the pass by the trees */ TRUCK: P2 = { x: -2665, z: -2, yaw: Math.PI / 2 },
+  /** down between the trees, then the long way through the valley */ ROAD = way([-2665, -2], [-2656.5, -4.2], [-2653.5, -11.5], [-2651.5, -23], [-2523, -757]);
+/** Two kinds of rock, 1 broad and 2 higher; where, turned how, and how big. From the crest down through the dip, along the foot of the ridge and up to the pass, and a second way behind the ridge. */
+export const BOULDERS: [kind: 1 | 2, x: number, z: number, yaw: number, size: number][] = [
+  [1, -2793.5, -117.5, 0.9, 0.95],
+  [2, -2788, -108.5, 2.1, 1.2],
+  [1, -2781.5, -101.5, 0.2, 1.3],
+  [2, -2773.5, -94, 1.2, 0.85],
+  [1, -2775, -84, 1.7, 1],
+  [2, -2780.5, -75.5, 0.4, 0.85],
+  [1, -2773.5, -67, 1.1, 0.95],
+  [2, -2806.5, -107, 0.6, 0.85],
+  [1, -2812, -94, 1.5, 0.95],
+  [2, -2812.5, -78, 2.6, 0.9],
+  [1, -2815.5, -61, 0.5, 1],
+  [2, -2799, -43, 1, 0.85],
+  [1, -2784.5, -47, 2, 0.95],
 ];
-/** Past the last birches, so that no trunk stands before the camera. */
-export const START = { x: -2734, z: -79.2, yaw: -1.9 };
-export const HILL = signs(
-  [
-    [-2741, -82],
-    [-2768, -90],
-    [-2788, -83],
-  ],
-  { 1: 'wool' },
-);
-export const MOUTH = { x: -2796, z: -72, yaw: -2.4 },
-  WOLF = { x: -2826, z: -54, yaw: 1.1 },
-  /** he has found him and stands before him */ NEAR = { x: -2821.6, z: -55.5, yaw: -1.23 },
-  MEET = { x: -2824.4, z: -53, yaw: -1.9 };
-/** Their crates stand at the way in from the east, behind a knoll. */
-export const CRATES = { x: -2791, z: -39.5, yaw: 0.15 },
-  MEN = [
-    { x: -2802, z: -38, yaw: -1.1 },
-    { x: -2799.5, z: -35, yaw: -2.2 },
-  ],
-  WHEELS = { x: -2808, z: -38.5 };
-/** The ridge above the men, seen by both of them and by him: there Gorgak stands against the sky. And the rock that hides him from them while he stays low. */
-export const RIDGE: P2 = [-2804, -47],
-  ROCK = { x: -2819, z: -40 };
-/** Where Gorgak looks from, where he barks, and how he runs off from there. */
-export const LOOK: P2 = [-2817, -42],
-  BARK: P2 = [-2843, -29],
-  OFF: P2 = [-2806, -64],
-  SMELL: P2[] = [
-    [-2804, -39],
-    [-2798, -38],
-    [-2793.5, -37.6],
-  ];
+/** Where Gorgak howls: both ends and the back of the small ridge, and the rocks above the hollow. */
+export const HOWLS = way([-2783, -97], [-2794, -72], [-2804, -48], [-2806, -128]);

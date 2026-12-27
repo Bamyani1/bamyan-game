@@ -6,7 +6,7 @@ import { freeSpot, onRoad, outside, sherd, spot, vec } from './kit';
 import { Run, Stop, type Mission } from './run';
 import { Life } from './life';
 import { PhotoMode } from './photo';
-import { FIRST } from '../actors/outfits';
+import { FIRST, type Wear } from '../actors/outfits';
 import { lakeStop } from '../world/amir/stops';
 import type { Hero } from '../actors/player';
 import { CLEAN, type Own } from './own/list';
@@ -155,9 +155,9 @@ export class Free {
       if (this.active) void this.hospital();
     });
   }
-  /** The clothes of this save. */
-  async dress() {
-    await (this.g.player as unknown as Hero).wear({ ...FIRST, ...this.save.own?.wear }).catch((e) => console.warn('clothes', e));
+  /** The clothes of this save, and over them what the story has put on him. */
+  async dress(more: Partial<Wear> = {}) {
+    await (this.g.player as unknown as Hero).wear({ ...FIRST, ...this.save.own?.wear, ...more }).catch((e) => console.warn('clothes', e));
   }
   /** Puts a sherd in its place, unless this save has it already. */
   private hide(i: number) {

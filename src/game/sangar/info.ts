@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 import type { Mission, Run } from '../run';
 import type { Words } from '../../core/read';
+import type { Wear } from '../../actors/outfits';
 /** The cities of the story, and their names. */
 export const CITIES = { bamyan: ['Bamyan', 'بامیان'], mazar: ['Mazar-e Sharif', 'مزار شریف'], herat: ['Herat', 'هرات'], kabul: ['Kabul', 'کابل'] } as const;
 export type City = keyof typeof CITIES;
@@ -32,6 +33,7 @@ export interface TaleInfo {
   /** who may lead it */ heroes: HeroId[];
   /** who leads it the first time through the story; without it Jan Mohsen */ first?: HeroId;
   /** things it shows for the first time in play, drawn once while the game loads */ warm(): Object3D[] | Promise<Object3D[]>;
+  /** clothes that Jan Mohsen keeps on from its end */ wears: Partial<Wear>;
   /** what passing it changes; a function when that depends on how it went */ brings: Change | ((m: Run) => Change);
 }
 export type TaleMission = Mission & Pick<TaleInfo, 'tale' | 'city' | 'order' | 'needs' | 'hint' | 'heroes'>;

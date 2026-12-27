@@ -374,5 +374,6 @@ export async function fireSamples(g: Game) {
   q.instanceCount = 1;
   const s = new THREE.PlaneGeometry(0.1, 0.1);
   s.setAttribute('aL', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+  /* without normals, as the real one: with them it would be another shader */ s.deleteAttribute('normal');
   return [new THREE.Mesh(q, m), new THREE.Mesh(s, groundMat(g))];
 }

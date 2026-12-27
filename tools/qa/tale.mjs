@@ -40,10 +40,19 @@ function stage() {
     late = 0;
   };
   const said = (window.__said = []);
+  let offered = 0;
+  /* whoever has a hand's turn before him for three seconds does it, if the robot doesn't know it */ const hand = () => {
+    const on = g.interact.current && !__bot.scene() && g.player.state === 'foot';
+    offered = on ? offered + 1 : 0;
+    if (offered === 180) g.input.sim('KeyE', true);
+    if (offered === 184 || !on) g.input.sim('KeyE', false);
+    if (offered > 240) offered = 0;
+  };
   window.__run = async (n) => {
     for (let i = 0; i < n; i++) {
       on = i === n - 1;
       await __clock.step();
+      hand();
       const l = g.ui.talk.q[0];
       if (l?.t > 0 && said.at(-1)?.text !== l.text) said.push({ at: +g.time.toFixed(1), step: __bot.step(), who: l.who, text: l.text });
     }

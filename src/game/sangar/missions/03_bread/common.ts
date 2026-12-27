@@ -1,35 +1,26 @@
 import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
+import { combat } from '../../../../combat';
+import { gunModel } from '../../../../combat/models';
 import { next } from '../../../../core/next';
-import type { Pair } from '../../../../core/read';
-import type { Help } from '../../../guide';
-import type { Beat, Run } from '../../../run';
-import { joinWolf, type Gorgak } from '../../../team/wolf';
+import type { Run, Step } from '../../../run';
+import { joinWolf, type Gorgak, type WolfOptions } from '../../../team/wolf';
 import { Glow } from '../../glow';
 import { flat, V } from '../../noise';
 import { purpose } from '../../pieces/aim';
 import type { Trail } from '../../pieces/trail';
-import type { Line } from '../../words';
-import { Flock } from './flock';
-import { CRATES, FLOCK as HERDED } from './place';
-import { crate, net, rope } from './props';
-import { GOAL, ONE, PURPOSE, STUCK, TWO } from './words';
-export type P2 = { x: number; z: number; yaw?: number };
-const { sin, cos, atan2 } = Math;
-export const say = (l: Line, o: Beat = {}): Beat => ({ who: l[0], text: l[1], dari: l[2], secs: l[3], ...o });
-/** Lines while he plays on. */
-export const chat = (m: Run, ...ls: Line[]) => {
-  for (const l of ls) void m.g.ui.say(...l);
-};
-/** A goal of words.ts with the line of the same name for when he is stuck. */
-export const goal = (m: Run, k: keyof typeof GOAL, o: Help = {}) => {
-  const n = (STUCK as Record<string, unknown>)[k === 'hill' ? 'track' : k];
-  m.goal(...(GOAL[k] as [Pair, Pair]), { nudge: n as Help['nudge'], way: false, ...o });
-};
+import { Rifle } from '../../rifle';
+import { boulders } from './boulders';
+import { Fog } from './fog';
+import type { Flock } from './flock';
+import type { P2 } from './place';
+import { lines } from './say';
+import { HOME, PURPOSE, SHOT } from './words';
+export type { P2 } from './place';
 export const on = (m: Run, p: P2, up = 0) => V(p.x, m.g.world.floorAt(p.x, p.z) + up, p.z);
 export const spot = (m: Run, p: P2) => ({ x: p.x, z: p.z, y: m.g.world.floorAt(p.x, p.z), yaw: p.yaw ?? 0 });
 export const near = (m: Run, p: P2, r: number) => flat(m.g.player.position, p) < r;
-export const face = (a: P2, b: P2) => atan2(b.x - a.x, b.z - a.z);
+export const face = (a: P2, b: P2) => Math.atan2(b.x - a.x, b.z - a.z);
 /** Until their bodies are there and drawn: a scene must not begin with a rope in the air or a man without a head. */
 export function drawn(m: Run, who: Person[]) {
   let t = 0,
@@ -59,23 +50,41 @@ export function lay<T extends THREE.Object3D>(m: Run, o: T, p: P2, up = 0) {
   return o;
 }
 
+/** What one scene leaves behind for a later one. It counts once the next checkpoint is reached; whoever starts later without a save has the harder way. */
+export interface Kept {
+  /** the false trail worked: two of the six look for him down in the ravine */ ravine: boolean;
+  /** nets he cut in the hollow, 0 to 3 */ cut: number;
+}
+/** The six who look for Gorgak, always the same faces: `rank('soldier', i)`. In the fog the first three carry lanterns. */
+export const MEN = [0, 1, 2, 3, 4, 5],
+  LANTERNS = 3;
+/** rounds in the gun he brings from the police post, and with him */ const MAG = 30;
 /** What this morning is made of. Made anew when he comes back to a checkpoint. */
 class Morning {
-  glow: Glow;
+  readonly keep: Kept;
+  readonly fog: Fog;
+  readonly said: ReturnType<typeof lines>;
+  readonly glow: Glow;
+  readonly rifle: Rifle;
   trail: Trail | null = null;
   flock: Flock | null = null;
   dog: Gorgak | null = null;
-  men: Person[] = [];
-  /** more light on the ground, drawn each frame */ extra: ((l: Glow) => void) | null = null;
-  found = 0;
+  /** more light on the ground and in the fog, drawn each frame */ readonly extra = new Set<(l: Glow) => void>();
+  /** his gun, where he has laid it, and what is in it */ laid: { o: THREE.Object3D; rounds: number; spare: number } | null = null;
   constructor(public m: Run) {
     const g = m.g;
+    this.keep = { ravine: false, cut: 0, ...structuredClone(m.data.keep ?? {}) };
+    this.fog = new Fog(m);
+    this.said = lines(m);
+    void boulders(m).catch(() => {});
     next.use(g, true);
-    purpose(m, PURPOSE);
     m.after(() => {
       purpose(m, null);
       next.use(g, false);
     });
+    this.rifle = new Rifle(g, () => this.shot(), 'ak');
+    this.rifle.take({ back: true, rounds: MAG, spare: 2 * MAG });
+    m.after(() => this.rifle.drop());
     this.glow = new Glow(g);
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
@@ -85,8 +94,8 @@ class Morning {
       if (g.player.state !== 'scripted') {
         this.trail?.update(dt);
         this.trail?.draw(l);
-        this.extra?.(l);
       }
+      for (const f of this.extra) f(l);
       l.end();
     }, true);
     m.after(() => {
@@ -94,54 +103,77 @@ class Morning {
       this.glow.mesh.geometry.dispose();
     });
   }
-  sheep(at: P2 = HERDED) {
-    return (this.flock ??= new Flock(this.m, at));
+  /** They are together: from now on it is about getting him away. */
+  together(yes: boolean) {
+    purpose(this.m, yes ? HOME : PURPOSE);
   }
-  async wolf(at: P2) {
+  /** Until the fog has lifted a shot brings all of them. */
+  private shot() {
+    const m = this.m;
+    if (m.mission.steps[m.step].id !== 'around' && m.mission.steps[m.step].id !== 'truck') m.fail(...SHOT);
+  }
+  async wolf(at: P2, o: WolfOptions = {}) {
     if (this.dog) {
+      this.dog.o = { marks: false, ...o };
       this.dog.place(at.x, at.z, at.yaw);
       return this.dog;
     }
-    return (this.dog = await joinWolf(this.m, at, { foes: () => this.men, marks: false }));
-  }
-  /** The two of them: nets and ropes, no guns. */
-  hunters(at: P2[]) {
-    const m = this.m;
-    this.men = at.map((p, i) => {
-      const n = m.person('hunter' + i, i ? 'looter_b' : 'looter_a', i ? TWO : ONE, spot(m, p), { look: 51 + i, health: 60 }) as unknown as Person,
-        o = i ? net() : rope();
-      n.held = { o, k: 'Spine2', off: i ? NET : ROPE };
-      n.root.add(o);
-      m.g.engine.adopt(o);
-      return n;
-    });
-    return this.men;
-  }
-  part() {
-    for (const n of this.men.splice(0)) {
-      this.m.people.delete(n.id);
-      n.remove();
-    }
+    return (this.dog = await joinWolf(this.m, at, { marks: false, ...o }));
   }
 }
-const back = (x: number, y: number, z: number, e: THREE.Euler) =>
-  new THREE.Matrix4()
-    .makeRotationFromQuaternion(new THREE.Quaternion(-0.49, -0.51, -0.49, 0.51).normalize())
-    .multiply(new THREE.Matrix4().makeRotationFromEuler(e).setPosition(x, y, z));
-const NET = back(0, 0.02, -0.24, new THREE.Euler(0, 0, 0.45)),
-  ROPE = back(0.02, -0.02, -0.17, new THREE.Euler(0, Math.PI / 2, 0));
 export const day = (m: Run) => (m.data.s03 ??= new Morning(m)) as Morning;
-/** A cut to another place, a little later, once the ground there has loaded. */
-export async function cut(m: Run, p: P2, f?: () => unknown) {
-  const g = m.g;
-  await m.guard(g.ui.fade(1, 0.8));
-  g.ui.hush();
-  m.put(spot(m, p));
-  await ground(m);
-  m.put(spot(m, p));
-  await m.guard(f?.());
-  await m.wait(0.4);
+export const kept = (m: Run) => day(m).keep;
+/** Every step is a checkpoint: what he did in it stays only when he has come through. */
+export const saves = (s: Step): Step => ({
+  ...s,
+  back: async (m) => {
+    day(m).together(s.id === 'around' || s.id === 'truck');
+    await s.back?.(m);
+  },
+  exit: (m) => {
+    s.exit?.(m);
+    m.data.keep = structuredClone(day(m).keep);
+  },
+});
+/** He bends down, and at the deepest point it happens. */
+async function bend(m: Run, at: P2, f: () => unknown) {
+  const g = m.g,
+    P = g.player;
+  P.setControl(false);
+  P.teleport(P.position.x, P.position.z, flat(P.position, at) > 0.2 ? face(P.position, at) : P.yaw, P.position.y);
+  const done = P.play('pickup');
+  await m.wait(0.5);
+  await m.guard(f());
+  g.audio.play('cloth', { pos: P.position, vol: 0.5 });
+  await m.guard(done);
+  P.setControl(true);
 }
+/** He lays his gun down there. It lies as a thing on the ground until `gunUp`. */
+export async function gunDown(m: Run, at: P2) {
+  const d = day(m),
+    g = m.g;
+  if (d.laid || !d.rifle.out) return;
+  const { o } = await m.guard(gunModel(g, 'ak'));
+  await bend(m, at, () => {
+    d.laid = { o, rounds: d.rifle.clip, spare: d.rifle.spare };
+    d.rifle.drop();
+    lay(m, o, at, 0.05);
+    o.rotation.set(0, (at.yaw ?? g.player.yaw) + Math.PI / 2, Math.PI / 2);
+    g.audio.play('gun_ready', { pos: o.position, vol: 0.4 });
+  });
+}
+/** And takes it onto his back again. */
+export async function gunUp(m: Run) {
+  const d = day(m),
+    l = d.laid;
+  if (!l) return;
+  await bend(m, l.o.position, () => {
+    l.o.removeFromParent();
+    d.laid = null;
+    d.rifle.take({ back: true, rounds: l.rounds, spare: l.spare });
+  });
+}
+/** Is the gun on him, on his back or in his hands? */ export const armed = (m: Run) => !day(m).laid && combat(m.g).guns.own.length > 0;
 function ground(m: Run) {
   let t = 0,
     calm = 0;
@@ -151,13 +183,4 @@ function ground(m: Run) {
     calm = W.__valley?.busy ? 0 : calm + dt;
     return calm > 0.6 || t > 14;
   });
-}
-export function boxes(m: Run) {
-  if (m.data.boxes) return;
-  m.data.boxes = true;
-  const { x, z, yaw } = CRATES,
-    c = cos(yaw),
-    s = sin(yaw);
-  lay(m, crate(0), { x: x - c * 0.98, z: z + s * 0.98, yaw });
-  lay(m, crate(1), { x: x + c * 0.98, z: z - s * 0.98, yaw: yaw - 0.1 });
 }

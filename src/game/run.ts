@@ -12,6 +12,10 @@ import { minds } from '../combat/mind';
 import type { Soldier } from '../combat/types';
 /** Thrown into a step when its mission fails, restarts or is replaced. */
 export class Stop extends Error {}
+/* what still waits in a mission when it ends is let go of: that is no error */ globalThis.addEventListener?.(
+  'unhandledrejection',
+  (e) => e.reason instanceof Stop && e.preventDefault(),
+);
 /** enter runs first; then update runs each frame until it returns true; exit always runs. A step with `back` is a checkpoint: `back` puts the world in order when play resumes there. */
 export interface Step {
   id: string;

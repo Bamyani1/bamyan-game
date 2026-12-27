@@ -681,7 +681,7 @@ export class Hud implements UiApi {
     this.hudOn = on;
   }
   chart(on: boolean) {
-    this.mini.style.visibility = on ? '' : 'hidden';
+    this.mini.style.visibility = this.placeEl.style.visibility = on ? '' : 'hidden';
   }
   /** `hints`: what was still to be read belongs to a try that is over. */
   reset(hints = false) {
