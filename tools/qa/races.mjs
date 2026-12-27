@@ -59,6 +59,7 @@ try {
   await p.goto(`${base}/?qa`, { timeout: 120000 });
   await p.waitForFunction('window.__ready', null, { timeout: 400000 });
   await ev(() => { __game.missions.explore(); });
+  await ev(() => { const u = __game.ui, f = u.toast.bind(u); window.__said = []; u.toast = (...a) => { __said.push(a.slice(0, 2).flat().join(': ')); return f(...a); }; });
   await nap(3);
   const all = await ev(() => __game.missions.life.acts.filter((a) => a.races).map((a) => a.info.id));
   console.log('races:', all.join(' '));
@@ -72,7 +73,7 @@ try {
       await nap(1); await shot(id + '-1-start');
       if (!(await until(() => __game.missions.life.cur?.moving, 30))) { ok(`${id}: it begins`, false, JSON.stringify(await look())); continue; }
       const kind = await ev(() => __game.missions.life.cur.mount.look);
-      await ev(robot, pace || (kind === 'motorbike' ? 18.5 : 22));
+      await ev(robot, pace || (kind === 'motorbike' ? 18.5 : 16.5));
       const C = await ev(() => { const c = __game.missions.life.cur.course; return { len: Math.round(c.line.len), gates: c.gates.map((k) => Math.round(k.s)) }; });
       console.log(id, JSON.stringify(C));
       let n = -1, end = null; const seen = new Set();
@@ -87,7 +88,7 @@ try {
       await ev(() => { clearInterval(__rob.id); }); if (!end) break;
       await shot(id + '-3-finish');
       await until(() => !__game.missions.life.cur, 15); await nap(1.2);
-      const s = await look();
+      const s = await look(); console.log('  said', JSON.stringify(await ev(() => __said.slice(-3))));
       ok(`${id}: on foot at the start, all put away`, s.state === 'foot' && !s.car && !s.aboard && !s.riders && s.bike && s.gates <= 1 && !s.meter && !s.marks.length && +s.black < 0.6, JSON.stringify(s));
       ok(`${id}: best time and count are kept`, s.times[id]?.best > 0 && s.times[id].at.length === C.gates.length && s.log[id]?.n >= 1, JSON.stringify(s.times[id]));
       console.log(`  money ${m0} to ${s.money}`); await shot(id + '-4-after');
