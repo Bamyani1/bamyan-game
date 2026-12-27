@@ -9,6 +9,20 @@
 - Front-wheel drive: Corolla and estate car. Rear: van, buses, trucks, two and three wheels. Pickups and jeeps: rear on tar, all four on loose ground and climbs.
 
 - Buggy: 720 kg, engine behind the seats, rear-wheel drive, 30 cm of soft spring travel and knobbly tyres that hold 14 percent better on loose ground (`Spec.loose`). It is quicker than every other vehicle on dirt and its tail slides out about 11 degrees in a fast bend there. No source gives figures for such a home-built car: its ranges in `drive-real.mjs` are estimates from weight and power. Its arms and springs are drawn by `vehicles/links.ts` from numbers in the model file. The wheels stand free, so its solid shape is a narrow body with a bar over each axle (`Spec.open`).
+- The buggy felt sleepy and was woken up in December 2026. Only this vehicle changed:
+
+| Buggy | Before | Now |
+|---|---|---|
+| 0 to 50 km/h, tar / dry dirt | 2.8 s / 3.5 s | 2.5 s / 3 s |
+| 0 to 80 km/h on dry dirt | 6.3 s | 5.2 s |
+| 0 to 100 km/h | 8.8 s | 6.7 s |
+| Top speed | 130 km/h | 140 km/h |
+| Gear change | 0.2 s | 0.12 s |
+| His arm turns the wheel all the way, slow / at 110 km/h | 0.2 s / 0.36 s | 0.14 s / 0.25 s (`Spec.quick`) |
+| Nose up when pulling away, down when braking | 1.5 / 2 deg | 2.2 / 2.8 deg (`Spec.squat`) |
+| Angle of view at 90 km/h | 74 deg | 82 deg, and the view comes nearer, so the car stays as large |
+
+  `Spec.wild` marks it for the view and the dust: the view falls back a little when it pulls away and closes in when it brakes, a landing pushes it down once (`Car.land`, `kick()`), and the wheels throw about twice the dust and some clods. With guns on the cage the picture trembles a little too, but never while he aims or shoots. Its ranges for 0 to 50, 0 to 100 and stopping in snow were widened for this. `drive.mjs --only track,drop` measures dirt, climbs and landings.
 
 ## What hands and eyes get
 `node tools/qa/drive-feel.mjs` measures what the 40 figures above leave out, on the same test ground: how soon the car answers a key, a stick and a trigger, how calm it is near its top speed, what the camera does, and whether a stuck car gets free. Its ranges are not from real cars but from what finished driving games do; they stand at the top of the script. What was wrong in December 2026, worst first, and what it is now (Corolla unless said):

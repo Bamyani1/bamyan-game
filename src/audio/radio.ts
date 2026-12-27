@@ -152,6 +152,7 @@ export class Radio {
   private heldAt = -1;
   private quiet = false;
   private aside = false;
+  /** seconds the small set has been silent for the score */ private yields = 0;
   private slow = 1;
   constructor(
     private g: Game,
@@ -389,11 +390,14 @@ export class Radio {
         m.place(this.pan!, p.x, p.y, p.z);
       }
       const s = this.find(p.s);
-      if (s) this.set.follow(s, clock);
+      /* never two pieces at once: it is heard in the rests of the score */ const score = !!this.music.playing;
+      this.yields = score ? this.yields + 0.2 : 0;
+      if (this.yields > 2.5) this.set.hold();
+      else if (s && !score) this.set.follow(s, clock);
       this.air!.to(d > m.close && (m.occluded?.(p.x, p.y, p.z) ?? false) ? 800 : 4000, 0.2);
-      this.set.level(0.75 * Math.min(1, mus / 0.3) * Math.min(1, (REACH - d) / 12) * (this.quiet ? 0.6 : 1));
+      this.set.level(score ? 0 : 0.75 * Math.min(1, mus / 0.3) * Math.min(1, (REACH - d) / 12) * (this.quiet ? 0.6 : 1), score ? 0.6 : 0.15);
     }
-    const aside = !!this.tuned || (best >= 0 && bd < 14 && this.music.want === 'explore');
+    const aside = !!this.tuned;
     if (aside !== this.aside) m.radio((this.aside = aside));
   }
   /** For tests. */

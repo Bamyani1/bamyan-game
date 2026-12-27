@@ -143,7 +143,7 @@ def hum_(chord, sec, seed):
 
 def walk(name):
     import calm
-    calm.PLAY.update(rubab=plectrum, dambura=dambura_, ney=ney, hum=hum_, room=load(AUDIO + 'ir_niche.m4a')); y = getattr(calm, name)(); save('calm_' + name, y, kbps=88, coder='fast')
+    calm.PLAY.update(rubab=plectrum, dambura=dambura_, ney=ney, hum=hum_, drum=drum_, room=load(AUDIO + 'ir_niche.m4a')); y = getattr(calm, name)(); save('calm_' + name, y, kbps=88, coder='fast')
     p = ROOT + '/docs/credits/radio.json'; L = open(p).read().split('\n'); f = f'"audio/calm_{name}.m4a"'; L = [re.sub(r'"secs":[\d.]+,"lufs":-?[\d.]+', f'"secs":{len(y) / SR:.1f},"lufs":{lufs(y):.1f}', l) if f in l else l for l in L]; open(p, 'w').write('\n'.join(L))
 def calm_morning(): walk('morning')
 def calm_noon(): walk('noon')
@@ -151,6 +151,11 @@ def calm_evening(): walk('evening')
 def calm_night(): walk('night')
 def calm_cliff(): walk('cliff')
 def calm_lakes(): walk('lakes')
+def calm_bazaar(): walk('bazaar')
+def calm_road(): walk('road')
+def calm_fields(): walk('fields')
+def calm_stars(): walk('stars')
+def calm_dust(): walk('dust')
 
 
 # ---------- the older missions: the notes stand in music.py ----------
@@ -251,7 +256,7 @@ PICK = ('rubab_53', 'rubab_55', 'rubab_56')
 RUBAB = tuple(dict.fromkeys(q for q, _ in RUB)) + ('baglama', 'tar', 'oud_g', 'oud_a', 'oud_c', *PICK)
 NIGHTLY = RUBAB + ('gutbass',)
 BAND = ('baglama', 'tar', 'fingers', 'gutbass', 'oud_a', *(q for q, _ in RUB), *PICK, 'bendir', 'darbuka', 'darbuka_low')
-USED = dict(act_calm=('shaman', 'iron', *RUBAB), act_near=('shaman', 'iron', *RUBAB), act_hot=('shaman', *RUBAB), act_drums=('storm',), act_iron=('iron',), act_strike=('storm', 'iron'), act_relief=('shaman', *RUBAB), music_explore=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello'), music_tense=BAND + ('erhu', 'cello', 'framedrum', 'scrape'), music_chase=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), music_finale=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), music_title=('iron', 'gutbass', 'rubab_01', 'rubab_03', 'rubab_70', 'rubab_10', 'oud_g', 'oud_a', 'oud_c', 'baglama', *PICK), dambura=('baglama', 'tar', *(q for q, _ in RUB), 'fingers', *PICK), calm_morning=NIGHTLY, calm_noon=('baglama', 'tar', *(q for q, _ in RUB), *PICK), calm_evening=NIGHTLY + ('ney',), calm_night=NIGHTLY, calm_cliff=('ney', 'gutbass', 'oud_a'), calm_lakes=NIGHTLY, ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_01', 'baglama', *PICK), ui_toast=('rubab_70', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', *PICK),
+USED = dict(act_calm=('shaman', 'iron', *RUBAB), act_near=('shaman', 'iron', *RUBAB), act_hot=('shaman', *RUBAB), act_drums=('storm',), act_iron=('iron',), act_strike=('storm', 'iron'), act_relief=('shaman', *RUBAB), music_explore=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello'), music_tense=BAND + ('erhu', 'cello', 'framedrum', 'scrape'), music_chase=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), music_finale=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), music_title=('iron', 'gutbass', 'rubab_01', 'rubab_03', 'rubab_70', 'rubab_10', 'oud_g', 'oud_a', 'oud_c', 'baglama', *PICK), dambura=('baglama', 'tar', *(q for q, _ in RUB), 'fingers', *PICK), calm_morning=NIGHTLY, calm_noon=('baglama', 'tar', *(q for q, _ in RUB), *PICK), calm_evening=NIGHTLY + ('ney',), calm_night=NIGHTLY, calm_cliff=('ney', 'gutbass', 'oud_a'), calm_lakes=NIGHTLY, calm_bazaar=('baglama', 'tar', *(q for q, _ in RUB), *PICK, 'bendir', 'darbuka', 'darbuka_low'), calm_road=NIGHTLY + ('bendir', 'darbuka', 'darbuka_low'), calm_fields=NIGHTLY + ('ney',), calm_stars=('baglama', 'tar', *(q for q, _ in RUB), *PICK, 'gutbass'), calm_dust=NIGHTLY, ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_01', 'baglama', *PICK), ui_toast=('rubab_70', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', *PICK),
             ui_pass=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', 'tar', *PICK), ui_fail=('gutbass', 'rubab_03', *PICK), ui_click=('chess', 'fingers'), ui_hover=('fingers',), ui_pay=('notes', 'notes2', 'coins'))
 HOW = dict(dambura='single strokes tuned and cut, played as our own tune', music_title='single strokes tuned, cut and played as our own piece over the slowed hum of Slow Iron')
 WALK = 'single strokes and phrases tuned and cut, played as our own piece in the answer of a real room'
