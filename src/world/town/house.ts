@@ -7,7 +7,7 @@ import { domes, outline, rooms } from './yards/dome';
 import { dress, flight, floorsOf, isTall, tone } from './yards/hotel';
 import { inside, interior, openDoor, openWindow } from './yards/rooms';
 import { here } from '../../city';
-import { inPoly, type Gate, type House, type Town, type Wall } from './layout';
+import { gateSize, inPoly, type Gate, type House, type Town, type Wall } from './layout';
 import { lean, painted } from './yards/lean';
 export interface Op {
   x0: number;
@@ -1022,14 +1022,14 @@ function shell(m: MB, H: House, T: Town, lod: number) {
         m.world();
       }
     } else {
-      const h = 0.24 + H.s * 0.22;
+      const h = rim(H)[0];
       m.mat(P.wall, P.tint);
       sweep(m, C, [-0.02, top - 0.05, 0.01, top + h - 0.08, -0.05, top + h, -0.2, top + h, -0.28, top + h - 0.07, -0.34, top - 0.05], 0.13);
     }
     if (H.dome) m.mat(L.ROOF, P.tint);
     roof(m, P, top - 0.03, 0.36);
   } else {
-    const pa = hipped(H) ? 0.02 : 0.35 + H.s * 0.4;
+    const pa = hipped(H) ? 0.02 : rim(H)[0] - 0.07;
     m.mat(P.wall, P.tint).weather(H.y, top + pa);
     sweep(m, C, [0, top - 0.02, 0, top + pa]);
     m.weather();
@@ -1686,6 +1686,11 @@ function mosque(m: MB, H: House, lod: number) {
     }
 }
 /** Hipped sheet-metal roof on newer public buildings. */
+/** How far the wall stands up around a flat roof: height, inner and outer side. */
+export const rim = (H: House): [number, number, number] => {
+  if (!isMud(H)) return [hipped(H) ? 0 : 0.42 + H.s * 0.4, -0.22, 0.05];
+  return [look(H).eave === 3 ? 0.24 + H.s * 0.22 : 0, -0.28, 0];
+};
 const hipped = (H: House) => H.p.length === 8 && ((H.k === 'civic' && H.s < 0.8) || (H.k === 'modern' && (H.s * 13.7) % 1 < 0.14));
 function hip(m: MB, H: House, P: Plan, lod: number) {
   let a = 0;
@@ -2091,7 +2096,7 @@ export function gate(m: MB, G: Gate, lod: number) {
     w = G.w;
   const wood = G.s > 0 && w < 2 && r() < 0.6;
   m.mat(wood ? L.DOORPLANK : G.s > 0 && r() < 0.6 ? L.GATE : L.DOORMETAL, wood ? pick(r, DOORC) : c);
-  const h = Math.min(2.25, G.h);
+  const { h, arch, rise, top } = gateSize(G);
   if (lod) {
     m.face(0, -0.3, w, h, 0.06);
     m.quad(w, -0.3, -0.06, 0, -0.3, -0.06, 0, h, -0.06, w, h, -0.06);
@@ -2110,11 +2115,10 @@ export function gate(m: MB, G: Gate, lod: number) {
   m.mat(p).weather(G.y, G.y + h + 0.4);
   for (const x of [-0.42, w]) m.box(x, -0.7, -0.28, x + 0.42, h + 0.3, 0.28);
   m.weather();
-  if ((Math.abs(G.s) * 19.3) % 1 < 0.3) {
+  if (arch) {
     /* arch over the leaves */ const N = 10,
-      rise = Math.min(0.75, w * 0.3),
       y = (u: number) => h + rise * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)),
-      tp = h + rise + 0.5;
+      tp = top - 0.14;
     m.mat(L.MUD, [238, 216, 186]).weather(G.y, G.y + tp);
     for (let i = 0; i < N; i++) {
       const a = i / N,
@@ -2134,5 +2138,5 @@ export function gate(m: MB, G: Gate, lod: number) {
     return;
   }
   m.mat(L.PLANKS, [190, 165, 130]).box(-0.3, h, -0.2, w + 0.3, h + 0.13, 0.2);
-  m.mat(L.MUD).box(-0.44, h + 0.13, -0.32, w + 0.44, h + 0.36, 0.32);
+  m.mat(L.MUD).box(-0.44, h + 0.13, -0.32, w + 0.44, top, 0.32);
 }
