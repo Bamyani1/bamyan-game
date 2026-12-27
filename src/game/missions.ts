@@ -420,7 +420,7 @@ class Missions implements MissionsApi {
     if (!loss) await g.ui.fade(1, g.started && g.time > 0.5 ? 0.6 : 0.01);
     if (me !== this.token) return;
     old?.clean();
-    next.use(g, false);
+    next.use(g, true);
     g.ui.reset(true);
     const P = g.player;
     if (P.state === 'dead') {

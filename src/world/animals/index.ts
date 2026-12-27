@@ -99,7 +99,8 @@ class Zoo {
         g.sky.wet > 0.25 ||
         this.snow > 0.05 ||
         Math.hypot(pos.x - g.camera.position.x, pos.z - g.camera.position.z) > 45 ||
-        Math.abs(pos.y - g.world.heightAt(pos.x, pos.z)) > 0.3
+        Math.abs(pos.y - g.world.heightAt(pos.x, pos.z)) > 0.3 ||
+        /* the bank of a stream is damp */ [0, 1, 2, 3].some((k) => g.world.wetAt(pos.x + 4 * Math.sin(k * 1.571), pos.z + 4 * Math.cos(k * 1.571)) > 0.2)
       )
         return;
       for (let i = 0; i < 2; i++) this.dust?.puff(pos.x, pos.y, pos.z, 0.6, 2);
@@ -1698,7 +1699,7 @@ export class Dust {
       s.uniforms.gDay = g.engine.uniforms.gDay;
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec2 aA; varying float vA;')
-        .replace('gl_PointSize = size;', 'vA = aA.x; gl_PointSize = aA.y;');
+        .replace('gl_PointSize = size;', 'vA = aA.x * smoothstep(1., 4., -mvPosition.z); /* close to the eye it would veil him */ gl_PointSize = aA.y;');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying float vA; uniform float gDay;')
         .replace(
