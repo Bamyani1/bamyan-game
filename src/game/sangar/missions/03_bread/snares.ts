@@ -176,7 +176,7 @@ export class Snares {
         d = flat(P.position, s.at);
       if (since > AGAIN && !m.data.kneels && ((Math.abs(x) < HALF && Math.abs(z) < CORD) || d < NET)) this.ring(s);
       /* whoever runs sees it only when it rings */ if (Math.abs(z) < SEES && Math.abs(x) < HALF + 1.5 && !runs(m)) {
-        if (!this.met) say(m, 'm3-57');
+        if (!this.met) say(m, 'm3-57', { now: true });
         this.met = s.seen = true;
       }
       if (s.seen && d < 9) mark = s;
