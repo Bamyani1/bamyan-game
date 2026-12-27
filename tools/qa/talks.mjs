@@ -347,7 +347,7 @@ for (const [name, why, how] of part('stops') && (only === '' || only === 'stops'
         T = g.npcs.ambient.talks,
         { shared } = await import('/src/actors/shared.ts');
       await q.near(s.place, 6);
-      q.again();
+      q.again(s.id);
       await q.until(() => T.on, 30);
       await q.nap(0.9);
       const v = T.run?.v,
@@ -388,7 +388,7 @@ if (only === '' || only === 'stops') {
         T = g.npcs.ambient.talks,
         c = T.casts.find((o) => o.p.id === s.place);
       await q.near(s.place, 20);
-      q.again();
+      q.again(s.id);
       /* another place may be nearer */ const from20 = await q.until(() => T.on === s.id, 5);
       return { from20, d: +Math.hypot(c.x - g.player.position.x, c.z - g.player.position.z).toFixed(1) };
     }, scenes[0])
