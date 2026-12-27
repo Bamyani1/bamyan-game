@@ -62,7 +62,7 @@ export const around: Step = {
     await m.guard(d.fog.gone);
     H.begin();
     go();
-    m.teach('low', ['Crouch: they see you later'], { done: () => P.crouching });
+    m.teach('low', TEACH.low, { done: () => P.crouching });
     m.teach('send', TEACH.send, { when: () => H.pal.free, done: () => H.pal.sent > 0 });
     m.teach('near', TEACH.near, { when: () => H.S.angry && H.pal.shield });
     let music = false,

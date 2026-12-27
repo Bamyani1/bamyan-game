@@ -12,7 +12,8 @@ export const SEND: Record<'past' | 'howl' | 'there', Pair> = {
   howl: ['Gorgak: howl from there'],
   there: ['Gorgak: go there'],
 };
-export const TEACH: Record<'send' | 'near', Pair> = {
+export const TEACH: Record<'low' | 'send' | 'near', Pair> = {
+  low: ['Crouch with {C}: they see you later'],
   send: ['Look at a man, at the ridge or at the ground, {E}: Gorgak runs there'],
   near: ['Gorgak beside you: they want him alive and do not shoot'],
 };

@@ -5,6 +5,7 @@ import { SOLID } from '../../../../core/physics';
 import type { Run } from '../../../run';
 import type { Gorgak } from '../../../team/wolf';
 import { Man, Squad } from '../../guards';
+import type { Glow } from '../../glow';
 import { flat, Noise, V, wrap } from '../../noise';
 import { HOT, KIND } from '../../pieces/aim';
 import { day, kept, type P2 } from './common';
@@ -153,8 +154,7 @@ export class Hunters {
       }),
       true,
     );
-    const glow = (l: Parameters<Squad['draw']>[0]) => {
-      S.draw(l);
+    const glow = (l: Glow) => {
       if (g.player.state === 'foot') noise.draw(l);
       const o = this.pal.free && this.pal.aim;
       if (o && o.kind !== 'past') l.ring(o.at.x, o.at.z, o.kind === 'howl' ? 1.1 : 0.7, 0.2, [0.5, 0.75, 1], 0.8);
