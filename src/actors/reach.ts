@@ -167,13 +167,16 @@ export interface Leaf {
   hz: number;
   nx: number;
   nz: number;
+  /** along the leaf, to its hinge */ lx: number;
+  lz: number;
   k: number;
 }
-/** Walking into a house: the hand on the side of the leaf goes to its edge, pushes it and lets go when the way is free. */
+/** Walking into a house: the hand on the side of the leaf goes to its edge, pushes it and lets go when the way is free. On the way out it pulls the leaf by its edge. */
 export class Push {
   private w = 0;
   private side = 0;
   private lean = 0;
+  private pull = false;
   private g = V();
   pose(r: Rig, root: THREE.Object3D, d: Leaf | null, vx: number, vz: number, dt: number) {
     let on = false;
@@ -183,9 +186,12 @@ export class Push {
       root.updateMatrixWorld();
       root.worldToLocal(_a.set(d.hx, d.hy, d.hz));
       const far = Math.hypot(_a.x, _a.z);
-      on = d.k < 0.985 && _a.z > 0.1 && far < 1 + 0.1 * v && Math.abs(_a.x) < 0.6 && vx * d.nx + vz * d.nz > (this.w > 0 ? -0.1 : 0.3);
+      const go = vx * d.nx + vz * d.nz;
+      if (this.w <= 0) this.pull = go < 0;
+      on = d.k < 0.985 && _a.z > (this.pull ? 0 : 0.1) && far < (this.pull ? 1.1 + 0.2 * v : 1 + 0.1 * v) && Math.abs(_a.x) < 0.6 && (this.pull ? -go : go) > (this.w > 0 ? -0.1 : 0.3);
       if (on && this.w <= 0) {
-        this.side = _a.x > 0 ? 0 : 1;
+        _b.set(d.lx, 0, d.lz).applyQuaternion(_q.copy(root.quaternion).invert());
+        this.side = (this.pull ? _b.x : _a.x) > 0 ? 0 : 1;
         if (r.palms[this.side].w > 0.05) on = false;
         else r.palm(this.side, p);
       }
@@ -199,14 +205,19 @@ export class Push {
       s = this.side ? -1 : 1;
     if (on) {
       const n = _b.set(d!.nx, 0, d!.nz).applyQuaternion(_q.copy(root.quaternion).invert());
-      _a.addScaledVector(n, -0.035);
+      _a.addScaledVector(n, this.pull ? 0.035 : -0.035);
       p.lerp(_a, 1 - Math.exp(-(22 + 6 * v) * dt));
       o.n.copy(n);
       o.f.set(-s * 0.15, 0.9, 0.35).normalize();
+      if (this.pull) {
+        /* flat on the inner side, then round the edge as soon as there is a gap */ const k = ease(clamp((d!.k - 0.03) / 0.2));
+        o.f.set(0, 0.9 - 0.4 * k, 0).addScaledVector(n, -0.2 - 0.7 * k).normalize();
+        o.n.multiplyScalar(k - 1).addScaledVector(_c.set(d!.lx, 0, d!.lz).applyQuaternion(_q), k).normalize();
+      }
     } else p.lerp(r.palm(this.side, _c), 1 - Math.exp(-4 * dt));
     o.p.copy(p);
     o.dir = 1;
-    o.grip = 0.08;
+    o.grip = this.pull ? 0.45 : 0.08;
     o.w = ease(this.w);
     /* he leans in as far as his arm is too short */ this.lean = clamp(this.lean + (on ? (o.miss - 0.02) * 14 : -this.lean * 6) * dt, 0, 0.34);
     r.bow((0.1 + this.lean) * o.w);

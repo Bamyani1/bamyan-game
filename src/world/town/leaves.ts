@@ -99,7 +99,7 @@ export class Leaves {
   at(x: number, z: number) {
     return this.list.some((q) => Math.hypot(q.x - x, q.z - z) < 1.2);
   }
-  private grip = { hx: 0, hy: 0, hz: 0, nx: 0, nz: 0, k: 0 };
+  private grip = { hx: 0, hy: 0, hz: 0, nx: 0, nz: 0, lx: 0, lz: 0, k: 0 };
   /** The door within reach of somebody at (x, z): where on the nearer leaf a hand belongs (it moves with the leaf) and the way he pushes. The object is used again. */
   near(x: number, z: number) {
     for (const q of this.list) {
@@ -117,6 +117,8 @@ export class Leaves {
       G.hz = q.z - q.s * h * side + Math.sin(a) * e * side;
       G.nx = -Math.sin(a);
       G.nz = -Math.cos(a);
+      G.lx = Math.cos(a) * side;
+      G.lz = -Math.sin(a) * side;
       G.k = q.k;
       return G;
     }
@@ -158,7 +160,7 @@ export class Leaves {
           Math.abs(dx * q.c - dz * q.s) < 0.75
         )
           give = Math.max(0, Math.min(1, (0.66 + 0.12 * speed - o) / 0.5));
-        if (d < 1.9 && Math.abs(o) < 1.7 && (q.to || o <= 0 || give >= 1)) {
+        if (d < 1.9 && Math.abs(o) < 1.7 && (q.to || (o <= 0 && d < 0.8 + 0.22 * speed) || give >= 1)) {
           if (!q.to && !q.k) this.say(q, 'door_open', 0.55);
           q.to = 1;
           q.t = 0.9;

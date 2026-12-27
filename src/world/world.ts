@@ -197,7 +197,7 @@ export class World {
   /** front doors that open, see town/leaves.ts */ leaves?: {
     at(x: number, z: number): boolean;
     /** how far open, 0 to 1 */ far(x: number, z: number): number;
-    /** where a hand pushes the leaf */ near(x: number, z: number): { hx: number; hy: number; hz: number; nx: number; nz: number; k: number } | null;
+    /** where a hand pushes the leaf */ near(x: number, z: number): { hx: number; hy: number; hz: number; nx: number; nz: number; lx: number; lz: number; k: number } | null;
     open(x: number, z: number, s?: number): void;
   };
   /** The stalls of the street, and what makes them solid or not; set by town/index.ts. */ stalls?: {
