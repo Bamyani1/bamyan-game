@@ -30,7 +30,7 @@ export const PASSED = (n: number, of: number): Pair => [`Stay behind the wall. $
 export const TEACH = {
   walk: ['{W}{A}{S}{D} to walk, {Mouse} to look'],
   run: ['Hold {Shift} to run'],
-  map: ['The small map shows the way. {M} opens the big one'],
+  map: ['{M} to open the map'],
   down: ['{C} to crouch'],
 } satisfies Record<string, Pair>;
 /** He has run, but they are after him. */

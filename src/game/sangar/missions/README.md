@@ -53,6 +53,7 @@ m.stay(post, 25, ['Go back to the post', '...'], { why, tip });
 m.fail(why, tip);   m.tip = tip;   m.tries;   m.did();
 ```
 
+- **Short**: the goal has to be clear from its first line alone, in seven words at most. The second line comes only with the reminder and in the pause menu; at once only a key or a number in it.
 - **Stuck**: after 35 seconds without getting nearer, or 30 m in the wrong direction, goal and marker light up, the hint comes back and `nudge` is said. It waits while somebody speaks. Several nudges come one after the other.
 - **Way**: arrows on the ground lead to a goal more than 45 m away, along the roads. `way: false` draws none, also on the small map; `way: [[x, z], ...]` is a way of your own, for example from cover to cover.
 - **Dark places**: before a searchlight or a guard the first time, lead him from cover to cover: a marker behind something, "stay down here until ...", and "now go" only when somebody who creeps really gets through (`Light.open`, `Man.rest`, see `road` in 02_latif). `away` lets a light rest at one side. Lights and guards do not see through cars.
