@@ -173,6 +173,7 @@ export class Mixer {
   ambTone: BiquadFilterNode;
   reverbIn: GainNode;
   farIn: GainNode;
+  /** spoken lines */ speech: GainNode;
   /** where everything goes that is not on him or on his car */ outside: GainNode;
   meter: AnalyserNode;
   private lim: DynamicsCompressorNode;
@@ -201,6 +202,7 @@ export class Mixer {
     music: Knob;
     action: Knob;
     sfx: Knob;
+    speech: Knob;
     amb: Knob;
     ui: Knob;
     cave: Knob;
@@ -268,6 +270,7 @@ export class Mixer {
     const hush = G(this.world);
     this.ambTone.connect(hush);
     this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), action: G(this.world), ui: G(this.out) };
+    this.speech = G(this.world);
     const glass = this.lowpass();
     glass.connect(this.bus.sfx);
     this.outside = G(glass);
@@ -308,6 +311,7 @@ export class Mixer {
       music: K(this.bus.music, 0.6),
       action: K(this.bus.action, 0.6),
       sfx: K(this.bus.sfx, 0.9),
+      speech: K(this.speech, 0.9),
       amb: K(this.bus.amb, 0.9),
       ui: K(this.bus.ui, 0.9),
       cave: K(cg, 0),
@@ -333,7 +337,20 @@ export class Mixer {
         air.connect(far);
         p.connect(this.outside);
       } else g.connect(this.bus.sfx);
-      const one: Channel = { gain: g, air, airK: OPEN, pan: p, src: null, prio: 0, end: 0, level: 0, from: 0, gone: false, bus: p ? this.outside : this.bus.sfx, far };
+      const one: Channel = {
+        gain: g,
+        air,
+        airK: OPEN,
+        pan: p,
+        src: null,
+        prio: 0,
+        end: 0,
+        level: 0,
+        from: 0,
+        gone: false,
+        bus: p ? this.outside : this.bus.sfx,
+        far,
+      };
       (p ? this.all : this.flat).push(one);
     }
     this.mix();
@@ -546,15 +563,23 @@ export class Mixer {
     this.aside = on;
     this.mix();
   }
-  // nobody speaks aloud, so a line of text only takes the music back a little
+  private talks = false;
+  /** Somebody is heard: music and the sounds of the place make room, what happens stays as loud. */
+  talk(on: boolean) {
+    if (on === this.talks) return;
+    this.talks = on;
+    this.mix();
+  }
+  // a line of text alone takes the music back only a little
   private mix() {
     const v = this.vol,
       q = (x: number) => x * x;
     this.k.master.to(q(v.master) * 2.1, 0.05);
-    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.ducked ? 0.74 : 1), 0.3);
-    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35, 0.3);
+    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.talks ? 0.45 : this.ducked ? 0.74 : 1), 0.3);
+    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.6 : 1), 0.3);
     this.k.sfx.to(q(v.sfx), 0.18);
-    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1), 0.13);
+    this.k.speech.to(q(v.sfx) * 1.15, 0.05);
+    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.6 : 1), 0.2);
     this.k.ui.to(q(v.sfx) * 0.42, 0.05);
   }
   /** Which way a sound takes: what lies beyond the glass goes through it. */
@@ -595,7 +620,10 @@ export class Mixer {
     this.k.tone.to(Math.min(this.shutIn ? 1200 : OPEN, 18000 * Math.pow(0.05, shut)), this.shutIn ? 0.13 : 0.35);
   }
   where = { room: 0, shut: 0, street: 0 };
-  /** Made up at first, then as recorded in real places: tools/audio/echo.py. */ private rings!: Record<'cave' | 'niche' | 'room' | 'street' | 'valley', ConvolverNode>;
+  /** Made up at first, then as recorded in real places: tools/audio/echo.py. */ private rings!: Record<
+    'cave' | 'niche' | 'room' | 'street' | 'valley',
+    ConvolverNode
+  >;
   private rung: Record<string, number> = {};
   /** An echo costs work all the time, so it is joined on only where it is heard, and let go when it has died away. */
   private ringing(n: keyof Mixer['rings'], v: number) {
@@ -892,7 +920,8 @@ export class Mixer {
     if (this.heard.length > 60) this.heard.shift();
   }
   private again = false;
-  /** Files that nobody fetched before their first sound was asked for: it came late or not at all. For tests, see EARLY in sounds.ts. */ cold = new Set<string>();
+  /** Files that nobody fetched before their first sound was asked for: it came late or not at all. For tests, see EARLY in sounds.ts. */ cold =
+    new Set<string>();
   /** Not there yet: it is fetched and still played, if it comes within a third of a second. An animal of the valley may take three. */
   private later(file: string, a: Parameters<Mixer['shot']>) {
     const t = this.ctx.currentTime,
