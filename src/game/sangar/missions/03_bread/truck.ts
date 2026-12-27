@@ -177,8 +177,7 @@ export const truck: Step = {
     P.teleport(back.x, back.z, sees);
     film(m, from, down, 46, { to: o.localToWorld(V(0.35, 1.7, 0.7)).toArray(), dur: 9 });
     say(m, 'm3-121');
-    say(m, 'm3-122');
-    await m.wait(2.6);
+    await tell(m, 'm3-122');
     c.release({ cut: true });
     c.reset(sees + 0.35);
     g.ui.chart(true);
@@ -195,7 +194,7 @@ export const truck: Step = {
     P.teleport(tail().x, tail().z, yaw);
     bare(m);
     const hands = grab(m, (i, out) => L.world(i ? -0.3 : 0.3, BED + 0.7, TAIL + 0.1, out), { f: V(0, 0.6, 0.9), n: V(0, -0.7, 0.7) });
-    await m.until(() => crew.inside > 1);
+    /* first he says what he has read there */ await m.until(() => crew.inside > 1 && !g.ui.talking);
     await m.wait(0.2);
     L.want = 3;
     await m.wait(0.5);

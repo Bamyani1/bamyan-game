@@ -27,8 +27,7 @@ const FROM = { x: -2750.5, z: -163.6, yaw: -1.6 },
     { x: -2777, z: -214 },
   ],
   /** half of the prints are gone when one of them comes at him */ HALF = COUNT / 2,
-  /** he stands before him, metres and seconds */ ARM = 1.45,
-  STAYS = 6.5;
+  /** he stands before him, metres */ ARM = 1.45;
 /** One of them walks straight at him. Low and between the sheep nobody sees him; whoever stands up, runs or sits alone in the grass is found. */
 async function among(m: Run, H: Hill) {
   const g = m.g,
@@ -79,19 +78,25 @@ async function among(m: Run, H: Hill) {
   const side = Math.atan2(P.position.x - k.pos.x, P.position.z - k.pos.z) + 0.75;
   k.look({ x: k.pos.x + Math.sin(side) * 4, z: k.pos.z + Math.cos(side) * 4 });
   F.stare(true);
-  say(m, 'm3-37', { now: true });
-  say(m, 'm3-38');
-  await m.wait(STAYS * 0.55);
+  /* he stands there for as long as they talk */ say(m, 'm3-37', { now: true });
+  await tell(m, 'm3-38');
   g.audio.play('radio_on', { vol: 0.5 });
-  say(m, 'm3-39', { at: () => k.pos });
+  await tell(m, 'm3-39', { at: () => k.pos });
   say(m, 'm3-40');
-  await m.wait(STAYS * 0.45);
   k.look(null);
   on = false;
-  void k.walk([{ x: k.pos.x + 9, z: k.pos.z + 7 }, { x: k.pos.x + 20, z: k.pos.z + 11, how: 'up', wait: 5 }], { pace: 1.3 }).then(() => {
-    k.eyes = 1;
-    k.deaf = false;
-  });
+  void k
+    .walk(
+      [
+        { x: k.pos.x + 9, z: k.pos.z + 7 },
+        { x: k.pos.x + 20, z: k.pos.z + 11, how: 'up', wait: 5 },
+      ],
+      { pace: 1.3 },
+    )
+    .then(() => {
+      k.eyes = 1;
+      k.deaf = false;
+    });
   await m.until(() => flat(k.pos, P.position) > 5);
   g.ui.unmark('goal');
   F.stare(false);
@@ -119,7 +124,8 @@ const wool = once(
 /** The scarf round the end of the stick, wet and heavy, with one loose end. */
 function rag() {
   const o = new THREE.Group();
-  for (let i = 0; i < 4; i++) mesh(new THREE.TorusGeometry(0.036 + 0.006 * (i % 2), 0.021, 7, 14).rotateY(Math.PI / 2 + 0.2 * i).translate(i * 0.035, 0, 0), wool(), 0, 0, 0, o);
+  for (let i = 0; i < 4; i++)
+    mesh(new THREE.TorusGeometry(0.036 + 0.006 * (i % 2), 0.021, 7, 14).rotateY(Math.PI / 2 + 0.2 * i).translate(i * 0.035, 0, 0), wool(), 0, 0, 0, o);
   const g = new THREE.PlaneGeometry(0.42, 0.15, 12, 4),
     p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, 0.03 * Math.sin(p.getX(i) * 22 + p.getY(i) * 9));
@@ -212,7 +218,7 @@ async function lured(m: Run, H: Hill) {
 async function choose(m: Run, H: Hill) {
   const g = m.g,
     s = lay(m, stick(), STICK);
-  say(m, 'm3-43', { now: true });
+  /* after what they say about the wolf */ say(m, 'm3-43');
   m.goal(SHEEP.choose);
   m.mark('goal', () => H.open() ?? H.herd.middle, 'objective', SHEEP.wipe, 'small');
   m.mark('stick', on(m, STICK), 'objective', SHEEP.stick, 'small');
@@ -261,9 +267,22 @@ export const sheep: Step = {
     await m.until(() => flat(g.player.position, H.sign(FIRST)) < 7.5);
     const a = H.trail.signs[FIRST],
       b = H.trail.signs[FIRST + 1];
-    void Promise.all([0, 1, 2, 3].map((i) => F.send({ x: a.x, z: a.z + 4 }, [{ x: a.x + 0.4 - i * 0.5, z: a.z + 1.2 }, { x: a.x - 0.6, z: a.z - 0.6 - i * 0.2 }, { x: (a.x + b.x) / 2 - i * 0.5, z: a.z - 3.4 }, { x: b.x - i * 0.6, z: b.z + 0.5 }], 0.62)));
+    void Promise.all(
+      [0, 1, 2, 3].map((i) =>
+        F.send(
+          { x: a.x, z: a.z + 4 },
+          [
+            { x: a.x + 0.4 - i * 0.5, z: a.z + 1.2 },
+            { x: a.x - 0.6, z: a.z - 0.6 - i * 0.2 },
+            { x: (a.x + b.x) / 2 - i * 0.5, z: a.z - 3.4 },
+            { x: b.x - i * 0.6, z: b.z + 0.5 },
+          ],
+          0.62,
+        ),
+      ),
+    );
     await Promise.race([m.until(() => H.gone(0)), m.wait(17)]);
-    say(m, 'm3-28');
+    say(m, 'm3-28', { fits: 7 });
     F.back();
     F.shy = true;
     m.goal(SHEEP.drive, SHEEP.how);
@@ -281,7 +300,7 @@ export const sheep: Step = {
       if ((quiet -= dt) > 0 || !o || H.hold) return;
       const d = flat(F.middle, o);
       if (flat(g.player.position, F.middle) < 8 && Math.hypot(g.player.velocity.x, g.player.velocity.z) > 0.5) {
-        say(m, d > far + 2.5 && d > 9 ? 'm3-31' : DRIVE[n++ % 2]);
+        say(m, d > far + 2.5 && d > 9 ? 'm3-31' : DRIVE[n++ % 2], { fits: 1.5 });
         quiet = 13;
       }
       far = d;

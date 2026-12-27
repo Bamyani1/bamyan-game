@@ -31,6 +31,7 @@ export interface Told<K extends string, R extends string> {
 export interface How {
   /** where it comes from, when nobody stands there */ at?: V3 | (() => V3 | null);
   /** it helps only now: before everything else that is said */ now?: boolean;
+  /** a remark on what happens just now: dropped if its turn hasn't come after so many seconds */ fits?: number;
 }
 interface Shown {
   text: string;
@@ -99,9 +100,23 @@ export function told<K extends string, R extends string>(m: Run, t: Told<K, R>) 
     return [t.who[r].name, text] as const;
   };
   const say = (k: K, o?: How) => {
-      const end = g.ui.say(...line(k, o));
+      const end = g.ui.say(...line(k, o)),
+        l = T.q[T.q.length - 1];
+      if (o?.fits) {
+        let t = 0;
+        m.until((dt) => l.t > 0 || (t += dt) > o.fits! || !T.q.includes(l))
+          .then(() => l.t > 0 || drop(k))
+          .catch(() => {});
+      }
       if (o?.now) T.first(true);
       return end;
+    },
+    /** Takes it back if it still waits for its turn: did it? */
+    drop = (k: K) => {
+      const i = T.q.findIndex((l) => l.t <= 0 && l.text === t.lines[pick(k)][1]);
+      if (i < 0) return false;
+      T.q.splice(i, 1)[0].done();
+      return true;
     },
     /** Takes it back, whether it stands there or still waits. */
     unsay = (k: K) => {
@@ -129,6 +144,7 @@ export function told<K extends string, R extends string>(m: Run, t: Told<K, R>) 
     say: (k: K, o?: How) => void say(k, o),
     tell: (k: K, o?: How) => m.guard(say(k, o)),
     unsay,
+    drop,
     heard,
     talk: async (...l: K[]) => {
       for (const k of l) await whole(k, () => true);

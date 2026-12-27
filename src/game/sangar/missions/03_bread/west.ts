@@ -3,21 +3,22 @@ import { reach } from '../../../../actors/grasp';
 import { put } from '../../../../actors/people';
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
-import type { LoopHandle } from '../../../../core/types';
+import type { CameraShot, LoopHandle } from '../../../../core/types';
 import { crowd, pace } from '../../../../world/animals/crowd';
 import { Fires } from '../../../../world/fire';
 import { canvasTex, item, lathe, mats, mesh, once, rod, std } from '../../../life/things';
 import type { Run, Step } from '../../../run';
 import { flat, V, wrap } from '../../noise';
+import { both, face } from '../01_night/shots';
 import { arrive, day, drawn, lay, near, on } from './common';
 import { Flock } from './flock';
 import { hill } from './hill';
 import { START } from './place';
-import { beat, say, tell } from './say';
+import { beat, say, tell, type Id } from './say';
 import { LOST, WEST } from './track_words';
 import { work } from './work';
 /** The shepherd in the fog, the print beside his fire, his last loaf, and three lanterns that come up out of the valley. */
-const OLD = { x: -2701.3, z: -160.1, yaw: -2.3 },
+/** beyond the print, where Arman sees his face as he comes */ const OLD = { x: -2705.4, z: -161.9, yaw: 1.15 },
   FIRE = { x: -2695.2, z: -157.2 },
   RADIO = { x: -2696.9, z: -154.9, yaw: 0.5 },
   RUG = { x: -2696, z: -154.2, yaw: 0.35 },
@@ -243,17 +244,17 @@ function inHand(who: Person, o: THREE.Object3D) {
   who.held = { o, k: 'R_Hand', off: new THREE.Matrix4().makeRotationZ(-Math.PI / 2).setPosition(-0.09, -0.09, 0.02) } as never;
 }
 /** On one knee over the print, his hand in it, and the old man stands over him: here one sees what they talk about, and that there is blood. */
-async function foot(m: Run, old: Person) {
-  const g = m.g,
-    P = g.player as unknown as Hero,
+async function foot(m: Run, old: Person, rest: readonly Id[]) {
+  const P = m.g.player as unknown as Hero,
     H = hill(m),
     mark = H.sign(0),
     up = H.sign(1),
     yaw = Math.atan2(up.x - mark.x, up.z - mark.z),
-    by = (ahead: number, left: number) => ({
-      x: mark.x + Math.sin(yaw) * ahead + Math.cos(yaw) * left,
-      z: mark.z + Math.cos(yaw) * ahead - Math.sin(yaw) * left,
-    }),
+    PICTURES: Partial<Record<Id, () => CameraShot>> = {
+      'm3-03': () => both(m, P, old, { d: 2.7, h: -0.1, look: -0.45, fov: 46 }),
+      'm3-04': () => face(m, P, { d: 1.5, fov: 36 }),
+      'm3-05': () => face(m, old, { d: 1.5, h: -0.35 }),
+    },
     p = V();
   let lift = 0;
   const L = P.lay((r) => {
@@ -276,19 +277,12 @@ async function foot(m: Run, old: Person) {
   m.after(off, true);
   await m.scene(
     [
-      beat(m, 'm3-06', {
-        cam: () => m.shot(mark, yaw, { az: 0.6, d: 1.75, h: 0.5, look: 0.5, fov: 46, push: 0.2, dur: 6 }),
-        do: () => {
-          const a = by(-0.6, 0),
-            b = by(0.35, 1.25);
-          P.teleport(a.x, a.z, yaw);
-          old.position.copy(on(m, b));
-          old.faceTo(P.position);
-        },
-      }),
+      { quiet: 0.1, do: () => (P.teleport(mark.x - Math.sin(yaw) * 0.6, mark.z - Math.cos(yaw) * 0.6, yaw), old.faceTo(P.position)) },
+      ...rest.map((k) => beat(m, k, { cam: PICTURES[k] })),
+      beat(m, 'm3-06', { cam: () => m.shot(mark, yaw, { az: 0.6, d: 1.9, h: 0.55, look: 0.72, fov: 48, push: 0.2, dur: 6 }) }),
       beat(m, 'm3-07', { cam: () => m.shot(mark, yaw, { az: -1.9, d: 1, h: 1.15, look: 0, fov: 42, push: 0.15, dur: 6 }), do: () => void old.play('point') }),
       beat(m, 'm3-08', {
-        cam: () => m.shot(P.position, yaw, { az: 0.5, d: 1.5, h: 0.95, look: 0.85, fov: 38, push: 0.2, dur: 5 }),
+        cam: () => face(m, P, { d: 1.4, h: -0.05, fov: 36 }),
         /* his eyes go on along the blood, up the hill */ do: () => m.each((dt) => (lift = Math.min(1, lift + dt / 1.2))),
       }),
     ],
@@ -310,12 +304,14 @@ async function bread(m: Run) {
   await m.until(() => near(m, OLD, 3.6));
   g.ui.unmark('goal');
   old.faceTo(g.player.position);
-  for (const k of ['m3-03', 'm3-04', 'm3-05'] as const) say(m, k);
+  const story = ['m3-03', 'm3-04', 'm3-05'] as const;
+  for (const k of story) say(m, k);
   await m.use(WEST.print, undefined, mark, WEST.feel, 1.9, mark, { hand: 'press' });
-  await foot(m, old);
-  old.faceTo(c.loaf.position);
-  await m.guard(old.walkTo(LOAF.x, LOAF.z, { stop: 0.5 }));
+  /* what he has not told yet he tells in the picture */ const rest = story.filter((k) => day(m).said.drop(k));
+  await foot(m, old, rest);
+  old.faceTo(null);
   const line = tell(m, 'm3-09');
+  await m.guard(old.walkTo(LOAF.x, LOAF.z, { stop: 0.5 }));
   await m.guard(reach(old, { how: 'take', at: c.loaf, touch: () => inHand(old, c.loaf) }));
   g.audio.play('cloth', { pos: old.position, vol: 0.8 });
   old.faceTo(g.player.position);

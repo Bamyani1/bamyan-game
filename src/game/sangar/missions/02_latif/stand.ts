@@ -51,11 +51,12 @@ export function faces(m: Run, all: (Person | Hero)[]) {
     light: (k = 0.55) => shine(m, lit, k, 0),
   };
 }
-/** While somebody stands and waits, `on`, Arman can't walk into him. At his heels, or hidden behind Arman's back: the other one steps to where one sees his face past Arman's shoulder. */
+/** While somebody stands and waits, `on`, Arman can't walk into him. At his heels, or hidden behind Arman's back: once the other one steps to where one sees his face past Arman's shoulder. */
 export function solid(m: Run, r: Person, on: () => boolean) {
   const { physics, camera } = m.g;
   let steps = false,
     hid = 0,
+    once = false,
     body: ReturnType<typeof physics.staticBox> | null = null;
   const off = () => {
     if (body) physics.world.removeCollider(body, false);
@@ -65,19 +66,19 @@ export function solid(m: Run, r: Person, on: () => boolean) {
   m.each((dt) => {
     const P = m.g.player.position,
       d = flat(P, r.position);
+    if (!on()) once = false;
     if (steps || !on()) return off();
     const c = camera.getWorldDirection(V()).setY(0).normalize(),
       dx = r.position.x - P.x,
       dz = r.position.z - P.z;
     /* metres to the side of the line that the camera looks along */ hid =
       d < 4 && dx * c.x + dz * c.z > 0 && Math.abs(dz * c.x - dx * c.z) < 0.55 ? hid + dt : 0;
-    if (d > 1 && hid < 0.8) {
+    if (once || (d > 1 && hid < 0.8)) {
       if (!body && d < 1.8) body = physics.staticBox(r.position.x, r.position.y + 0.9, r.position.z, 0.45, 0.9, 0.45);
       return;
     }
     off();
-    steps = true;
-    hid = -4;
+    steps = once = true;
     r.faceTo(null);
     void r.walkTo(P.x + c.x * 1.6 - c.z * 1.1, P.z + c.z * 1.6 + c.x * 1.1, { stop: 0.15 }).then(() => {
       steps = false;

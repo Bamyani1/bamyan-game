@@ -120,9 +120,11 @@ export const roof: Step = {
     m.mark('goal', () => r.position, 'objective', [MATE.name]);
     /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ const talks = async () => {
       turns(m, { x: SILENT[0], z: SILENT[1] });
+      /* he is here: nothing calls Arman nearer */ g.ui.unmark('goal');
       await talk('2.1', '2.2', '2.3');
       cart.start();
       await talk('2.4');
+      if (led) m.mark('goal', () => r.position, 'objective', [MATE.name]);
       /* the man in the light, not behind Arman's back */ await m.until(() => cart.held || !led);
       if (led && P.position.x < cart.at.x - 3) turns(m, cart.at, 0.12);
     };
