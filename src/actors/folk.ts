@@ -701,6 +701,7 @@ export class Folk {
         !!q.p.held &&
         !q.p.model.startsWith('woman') &&
         !q.steps &&
+        !this.amb.talks.mine(q) &&
         D.feel(q.p) >= 0 &&
         q.p.position.distanceTo(P) > 4 &&
         q.p.position.distanceTo(P) < 12 &&
