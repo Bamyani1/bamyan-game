@@ -57,7 +57,7 @@ const print = once(() => {
         [84, 78, 26],
       ]) {
         const g = x.createRadialGradient(a, b, r * 0.55, a, b, r);
-        g.addColorStop(0, 'rgba(176,132,92,.5)');
+        g.addColorStop(0, 'rgba(150,118,86,.26)');
         g.addColorStop(1, 'rgba(176,132,92,0)');
         x.fillStyle = g;
         x.fillRect(a - r, b - r, r * 2, r * 2);
@@ -95,7 +95,7 @@ const print = once(() => {
           l = 12 + rnd(i, 24) * 26,
           d = (rnd(i, 25) - 0.5) * 9,
           k = 14 + rnd(i, 26) * 26;
-        x.strokeStyle = `rgba(${k * 0.9},${k * 1.15},${k * 0.55},${0.55 * (1 - u * u)})`;
+        x.strokeStyle = `rgba(${k * 1.25},${k * 1.05},${k * 0.55},${0.36 * (1 - u * u)})`;
         x.lineWidth = 2 + rnd(i, 27) * 4;
         x.beginPath();
         for (const o of [-128, 0, 128]) {
@@ -109,7 +109,7 @@ const print = once(() => {
         const q = i < 4 ? 9 + rnd(i, 31) * 9 : 2 + rnd(i, 31) * 4,
           a = rnd(i, 32) * 6.283,
           r = i < 4 ? 20 * rnd(i, 33) : 16 + 34 * rnd(i, 33);
-        x.fillStyle = `rgba(${78 + rnd(i, 34) * 26},6,5,.94)`;
+        x.fillStyle = `rgba(${112 + rnd(i, 34) * 34},8,6,.96)`;
         x.beginPath();
         x.ellipse(576 + Math.cos(a) * r, 64 + Math.sin(a) * r, q, q * (0.7 + 0.3 * rnd(i, 35)), a, 0, 6.283);
         x.fill();
@@ -130,7 +130,7 @@ const tile = (g: THREE.BufferGeometry, k: number) => {
   for (let i = 0; i < u.count; i++) u.setX(i, (k + 0.02 + u.getX(i) * 0.96) / TILES);
   return g;
 };
-const paw = once(() => tile(new THREE.PlaneGeometry(0.4, 0.4).rotateX(-Math.PI / 2), 0)),
+const paw = once(() => tile(new THREE.PlaneGeometry(0.25, 0.25).rotateX(-Math.PI / 2), 0)),
   hoof = once(() => tile(new THREE.PlaneGeometry(0.17, 0.17).rotateX(-Math.PI / 2), 1)),
   drops = once(() => tile(new THREE.PlaneGeometry(0.42, 0.42).rotateX(-Math.PI / 2), 4));
 const hair = once(() => std(0x938d84, 1)),
@@ -222,7 +222,11 @@ export class Trail {
   private best = 1e9;
   private t = 0;
   private bare: (typeof rugs)[number][] = [];
-  /** the dark earth under the prints as it was laid, and where in it each sign begins */ private mud!: { all: THREE.BufferAttribute; home: Float32Array; from: number[] };
+  /** the dark earth under the prints as it was laid, and where in it each sign begins */ private mud!: {
+    all: THREE.BufferAttribute;
+    home: Float32Array;
+    from: number[];
+  };
   constructor(
     private m: Run,
     public signs: Sign[],
@@ -265,7 +269,7 @@ export class Trail {
         const q = step(-0.9 + (s.dry ? 2 + k * 0.15 : k) * 0.56, (k % 2 ? 0.17 : -0.17) + Math.sin(k * 1.7 + i) * 0.04);
         this.home.push(this.lay(q.x, q.z, q.yaw + (rnd(k, i) - 0.5) * 0.3));
       }
-      for (let k = 0; k < (s.blood ?? 0) * 4; k++) {
+      for (let k = 0; k < (s.blood ?? 0) * 8; k++) {
         const q = step(-0.5 + rnd(k, i + 90) * 3, (rnd(k, i + 91) - 0.5) * 0.5);
         this.red.push({ i, at: this.lay(q.x, q.z, rnd(k, i + 92) * 6.28) });
       }

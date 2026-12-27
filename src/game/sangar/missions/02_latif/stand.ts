@@ -51,20 +51,41 @@ export function faces(m: Run, all: (Person | Hero)[]) {
     light: (k = 0.55) => shine(m, lit, k, 0),
   };
 }
-/** Arman has walked right up to him: he steps to where one sees his face past Arman's shoulder. `on`: as long as he stands there and waits. */
-export function makesRoom(m: Run, r: Person, on: () => boolean) {
-  let steps = false;
+/** While somebody stands and waits, `on`, Arman can't walk into him. Already at his heels: the other one steps to where one sees his face past Arman's shoulder. */
+export function solid(m: Run, r: Person, on: () => boolean) {
+  const { physics, camera } = m.g;
+  let steps = false,
+    body: ReturnType<typeof physics.staticBox> | null = null;
+  const off = () => {
+    if (body) physics.world.removeCollider(body, false);
+    body = null;
+  };
+  m.after(off);
   m.each(() => {
-    const P = m.g.player.position;
-    if (steps || !on() || flat(P, r.position) > 0.95) return;
-    const c = m.g.camera.getWorldDirection(V()).setY(0).normalize();
+    const P = m.g.player.position,
+      d = flat(P, r.position);
+    if (steps || !on()) return off();
+    if (body || d > 1.8) return;
+    if (d > 1) return void (body = physics.staticBox(r.position.x, r.position.y + 0.9, r.position.z, 0.45, 0.9, 0.45));
+    const c = camera.getWorldDirection(V()).setY(0).normalize();
     steps = true;
     r.faceTo(null);
-    void r.walkTo(P.x + c.x * 1.45 - c.z * 0.5, P.z + c.z * 1.45 + c.x * 0.5, { stop: 0.2 }).then(() => {
+    void r.walkTo(P.x + c.x * 1.5 - c.z * 0.6, P.z + c.z * 1.5 + c.x * 0.6, { stop: 0.15 }).then(() => {
       steps = false;
       if (on()) r.faceTo(P);
     });
   }, true);
+}
+/** The view turns to a place, so far to the left of it, unless he moves the mouse. */
+export function turns(m: Run, p: { x: number; z: number }, left = 0) {
+  const { player: P, input } = m.g;
+  let t = 0;
+  m.each((dt) => {
+    if (t > 2) return;
+    t += Math.abs(input.mouse.dx) + Math.abs(input.mouse.dy) > 2 ? 9 : dt;
+    const a = Math.atan2(p.x - P.position.x, p.z - P.position.z) + left - P.camera.yaw;
+    if (t < 2) P.camera.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-3.2 * dt));
+  });
 }
 /** At a cut: he stands turned to somebody. */
 export const turn = (q: Person | Hero, to: { position: V3 }) => {

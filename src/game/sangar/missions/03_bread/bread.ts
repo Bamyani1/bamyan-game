@@ -24,7 +24,10 @@ const { sin, cos } = Math,
   /** rad: he sees past his own shoulder */ VIEW = 0.55,
   PAST = 1.05,
   HOLDS = 3.75,
-  /** where he kneels at the leg and at the scarf: metres before the bread's place, and to Gorgak's left */ BESIDE = [-0.32, 0.12] as const;
+  /** where he kneels at the leg, and at the scarf with room for Gorgak's head: metres before the bread's place, and to Gorgak's left */ BESIDE = [
+    -0.18, 0.3,
+  ] as const,
+  BEFORE = [0.06, 0.36] as const;
 /** So far before Gorgak, so far to his left, so high over the ground. */
 const at = (m: Run, d: number, s = 0, up = 0) =>
   on(m, { x: SITE.x + sin(SITE.yaw) * d + cos(SITE.yaw) * s, z: SITE.z + cos(SITE.yaw) * d - sin(SITE.yaw) * s }, up);
@@ -243,7 +246,7 @@ export const bread: Step = {
     await m.use(S.leg, undefined, () => band.spot(1, 0, 0, V(0, 0, 0)), S.kneel, 1.3, [x, z]);
     await O.again(...BESIDE);
     say(m, 'm3-85');
-    film(m, [1.05, 1.35, 0.72], [0.62, 0.1, 0.2], 38, { to: [1.0, 1.2, 0.68], dur: 12 });
+    film(m, [1.55, 1.85, 1.04], [0.87, 0.1, 0.5], 43, { to: [1.5, 1.75, 1], dur: 12 });
     m.goal(S.leg);
     let bound = false;
     m.teach('bind', S.bind, { done: () => bound });
@@ -258,9 +261,9 @@ export const bread: Step = {
     await push(m, scarf, D);
     say(m, 'm3-87');
     await m.use(S.scarf, undefined, () => scarf.down.position, S.take, 1.6);
-    await O.again(...BESIDE);
+    await O.again(...BEFORE);
     D.look(at(m, 1.2, 0.1, 1.3), 4);
-    film(m, [0.6, -0.85, 1.05], [1.18, 0.1, 0.95], 44, { to: [0.66, -0.8, 1.06], dur: 9 });
+    film(m, [1.02, -1.6, 1.15], [1.02, 0.1, 0.82], 43, { to: [1.07, -1.55, 1.15], dur: 9 });
     await scarf.take(O, async () => {
       say(m, 'm3-88');
       await m.wait(2);

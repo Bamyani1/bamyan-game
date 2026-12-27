@@ -2,12 +2,11 @@ import type { Person } from '../../../../actors/person';
 import type { Spot } from '../../../kit';
 import type { Run, Step } from '../../../run';
 import type { Night } from '../../night';
-import { flat, V } from '../../noise';
+import { flat } from '../../noise';
 import { soon } from '../../pieces/soon';
-import { past } from './busy';
 import { begin, dusk, night, tip, up } from './common';
 import { ROOF } from './place';
-import { makesRoom } from './stand';
+import { solid, turns } from './stand';
 import type { Room } from './tea_room';
 import { carter } from './way_cart';
 import { entrance, SILENT } from './way_homes';
@@ -39,7 +38,7 @@ async function leads(m: Run, r: Person, arm: Arm, talk: () => Promise<void>, on:
   const P = m.g.player.position,
     last = CORNERS[CORNERS.length - 1];
   let still = false;
-  makesRoom(m, r, () => still && on());
+  solid(m, r, () => still && on());
   for (const c of CORNERS) {
     const [x, z] = c;
     if (P.x > x + 3 && c !== last) {
@@ -116,12 +115,12 @@ export const roof: Step = {
     m.goal(...FOLLOW);
     m.mark('goal', () => r.position, 'objective', [MATE.name]);
     /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ const talks = async () => {
-      past(m, V(SILENT[0], 0, SILENT[1]), 0.3);
+      turns(m, { x: SILENT[0], z: SILENT[1] });
       await talk('2.1', '2.2', '2.3');
       cart.start();
       await talk('2.4');
       /* the man in the light, not behind Arman's back */ await m.until(() => cart.held || !led);
-      if (led && P.position.x < cart.at.x - 3) past(m, cart.at, 0.3);
+      if (led && P.position.x < cart.at.x - 3) turns(m, cart.at, 0.12);
     };
     void leads(m, r, arm, talks, () => led).catch(() => {});
     await m.until(() => cart.over || P.position.x > last[0] - 6);
