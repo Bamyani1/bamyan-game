@@ -107,8 +107,9 @@ def runs(m, least):
     """Beginnings and ends of the true stretches that last long enough."""
     e = np.flatnonzero(np.diff(np.concatenate([[0], m.astype(int), [0]]))); return [(a, b) for a, b in zip(e[::2], e[1::2]) if b - a >= least]
 
-def ground(sk, R, hip, fast=0.45):
-    """Finds when each foot stands, puts the floor at 0 and takes the last sliding out. Returns contacts (frames, 2)."""
+def ground(sk, R, hip, fast=None):
+    """Finds when each foot stands, puts the floor at 0 and takes the last sliding out. Returns contacts (frames, 2). Slower than `fast` a foot stands: 0.45 m/s, and in a run 0.3 of his speed, since there it comes to rest for a moment only."""
+    if fast is None: fast = np.clip(0.3 * np.median(np.linalg.norm(np.diff(hip[:, [0, 2]], axis=0), axis=1)) * FPS, 0.45, 1.5)
     X = sk.fk(R, hip); ank0, toe0 = sk.p0[I['L_Foot'], 1], sk.p0[I['L_Toe0'], 1]; low = np.minimum(X[:, I['L_Toe0'], 1], X[:, I['R_Toe0'], 1]); hip[:, 1] += toe0 - np.percentile(low, 20); X = sk.fk(R, hip); C = np.zeros((len(R), 2), bool)
     for s, S in enumerate('LR'):
         T, A = X[:, I[S + '_Toe0']], X[:, I[S + '_Foot']]; vt, va = (np.linalg.norm(np.gradient(gaussian_filter1d(Y[:, [0, 2]], 0.7, axis=0), axis=0), axis=-1) * FPS for Y in (T, A))
