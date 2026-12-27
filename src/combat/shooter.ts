@@ -187,6 +187,14 @@ export class Shooter implements Cross {
     const i = this.own.indexOf(this.next ?? this.now!);
     this.draw(this.own[(i + by + this.own.length) % this.own.length]);
   }
+  /** Nothing is left for this gun: the next one that has something comes into his hands, after the last shot or when he pulls the trigger. Whoever takes an empty gun himself keeps it until then. */
+  other(w: Own) {
+    if (w.rounds || w.spare > 0 || !(this.dry < 0.1 || (this.since > 0.5 && this.since < 1.5))) return false;
+    const i = this.own.indexOf(w),
+      q = [...this.own.slice(i + 1), ...this.own.slice(0, i)].find((o) => !o.spent && (o.rounds > 0 || o.spare > 0));
+    if (q) this.draw(q);
+    return !!q;
+  }
   /** Without guns again: for the end of a mission. */
   clear() {
     if (next.on) this.play.reset();
@@ -486,7 +494,7 @@ export class Shooter implements Cross {
     this.cool = Math.max(0, this.cool - dt);
     if (this.puff > 0) this.puff -= dt;
     if (this.loading) this.feed(dt, w);
-    else if (live && !this.swap) {
+    else if (live && !this.swap && !this.other(w)) {
       if (inp.pressed('KeyR') || (!w.rounds && this.since > 0.35 && w.spare > 0 && !H.busy)) this.reload(w);
       this.trigger(dt, w, m.left && can && !throws, H.wall > 0.75);
     }
