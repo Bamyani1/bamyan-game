@@ -173,6 +173,8 @@ export const truck: Step = {
     await lift(m, boxes[0]);
     const from = o.localToWorld(V(0.5, 1.85, 0.85)),
       down = o.localToWorld(V(-0.02, 0.4, -0.12));
+    /* no arm of his before the picture */ const back = o.localToWorld(V(0.95, 0, 1.75));
+    P.teleport(back.x, back.z, o.rotation.y + PI);
     film(m, from, down, 46, { to: o.localToWorld(V(0.35, 1.7, 0.7)).toArray(), dur: 9 });
     say(m, 'm3-121');
     await Promise.all([m.wait(3.6), tell(m, 'm3-122')]);

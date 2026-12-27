@@ -40,7 +40,7 @@ const pressed = (x: number, z: number) => {
   return ease(clamp((wide - Math.abs(z)) / 0.07 + 0.3));
 };
 const straw = once(() => {
-  const g = new THREE.PlaneGeometry(1.53, 0.83, 90, 48).rotateX(-PI / 2),
+  const g = new THREE.PlaneGeometry(1.53, 0.83, 44, 22).rotateX(-PI / 2),
     P = g.getAttribute('position'),
     C = new Float32Array(P.count * 3);
   for (let i = 0; i < P.count; i++) {
@@ -74,7 +74,7 @@ export function chest(k: 0 | 1 | null) {
 /** Something long in a cloth, tied with cord: what one sees of it between two boards. */
 export function wrapped() {
   const o = new THREE.Group(),
-    g = new THREE.CylinderGeometry(0.17, 0.13, 1.25, 28, 60).rotateZ(PI / 2),
+    g = new THREE.CylinderGeometry(0.17, 0.13, 1.25, 20, 44).rotateZ(PI / 2),
     P = g.getAttribute('position');
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i),
