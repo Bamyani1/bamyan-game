@@ -4,6 +4,8 @@ import { combat } from '../../../../combat';
 import { keep } from '../../../../actors/grasp';
 import type { Hero } from '../../../../actors/player';
 import type { CameraShot } from '../../../../core/types';
+import { still, strays } from '../../pieces/strays';
+import { solid } from '../02_latif/stand';
 import type { Rig } from '../../../../actors/rig';
 import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, BLAZES, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
@@ -60,9 +62,11 @@ export const bazaar: Step = {
     cries(m, '5.2');
     k.call(7);
     says(m, '5.3');
+    solid(m, k.h, () => ['stands', 'digs', 'empty'].includes(k.stage) && still(k.h), false);
     const view = new View(m, k);
     await freed(m, k, view);
     await taken(m, k, view);
+    /* first what the old man has to say to him, unless he runs off at once */ await m.until(() => m.data.blessed || !near(m, k.h.position, 5));
     head(m, ONWARD, [KAKA_AT, LANE], LABEL.way);
     /* he has it in his hands and is on his way */ await m.until(() => !near(m, k.h.position, 5));
   },
@@ -116,7 +120,11 @@ async function asked(m: Run, k: Kaka) {
   await m.until(() => k.stage === 'stands');
   h.look = p;
   h.faceTo(p);
-  await talk(m, ['5.5', '5.6', '5.7']);
+  await talk(
+    m,
+    ['5.5', '5.6', '5.7'],
+    strays(m, [h], NAME.kaka, () => k.stage === 'stands'),
+  );
   void talk(m, ['5.8']).catch(() => {});
 }
 /** He brings it from under the floor of his tea house. In the box is room for four. */
@@ -194,16 +202,20 @@ async function taken(m: Run, k: Kaka, view: View) {
   /* when he has it in his own hands */ let since = 0;
   await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));
   (g.player as unknown as Hero).crouching = false;
-  void talk(m, ['5.12', '5.13']).catch(() => {});
+  void talk(m, ['5.12', '5.13'])
+    .then(() => {
+      m.data.blessed = true;
+      h.look = on(m, BLAST, 1.5);
+    })
+    .catch(() => {});
   stays(m, k);
 }
-/** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */
+/** Only when Jan is well on his way does the old man go; he doesn't run. */
 function stays(m: Run, k: Kaka) {
   const h = k.h;
-  h.look = on(m, BLAST, 1.5);
   let up = false;
   m.each(() => {
-    if (up || near(m, h.position, 25)) return;
+    if (up || !m.data.blessed || near(m, h.position, 25)) return;
     up = true;
     void k.leave(HOMEWARD).catch(() => {});
   }, true);
@@ -213,5 +225,7 @@ export function behind(m: Run) {
   wreck(m);
   const k = new Kaka(m);
   k.done();
+  m.data.blessed = true;
+  k.h.look = on(m, BLAST, 1.5);
   stays(m, k);
 }

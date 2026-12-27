@@ -60,7 +60,7 @@ export class Neighbour {
   private wall: { off(): void } | null = null;
   /** they have talked on the way */ said = false;
   private met0 = false;
-  /** s since he called to him */ private since = 0;
+  /** how near Arman has come to him */ private least = 99;
   private here = false;
   constructor(private m: Run) {
     const p = on(m, WALL);
@@ -202,13 +202,9 @@ export class Neighbour {
     }
     if (!this.said) {
       if (this.talks) return;
-      if (this.met0 && dry(m, P)) this.since += dt;
-      /* he runs on: then they shout it after each other */ if (this.since > 4 && !near(m, he.position, 12)) {
-        this.talks = true;
-        return void talk(m, ['2.8', '2.9'])
-          .then(() => (this.said = true))
-          .catch(() => {});
-      }
+      const d = flat(P, he.position);
+      if (this.met0) this.least = Math.min(this.least, d);
+      /* he runs on: then they shout it after each other, at once, or it goes to nobody */ if (this.met0 && d > Math.max(6, this.least + 2.5)) return void this.stop().catch(() => {});
       if ((this.walks -= dt) > 0) return;
       this.walks = 0.4;
       if (this.met0 && near(m, he.position, 7.5) && dry(m, P) && dry(m, he.position)) return void this.stop().catch(() => {});

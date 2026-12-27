@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Rig } from '../../../../actors/rig';
 import type { Run } from '../../../run';
+import { still } from '../../pieces/strays';
+import { solid } from '../02_latif/stand';
 import { V } from '../../noise';
 import { CART, CARPETS } from './place';
 import { SCRIPT } from './script';
@@ -34,6 +36,7 @@ export function thief(m: Run) {
     { from, stop, way, owner } = CARPETS,
     n = m.person('carpets', 'man_c', '', { x: from[0], z: from[1], y: g.world.floorAt(...from), yaw: -2.4 }, { look: 6 }) as unknown as Person,
     s = m.person('shopkeeper', 'elder_man', SCRIPT['5.1'].who, { ...owner, y: on(m, owner).y }, { look: 3 }) as unknown as Person;
+  solid(m, s, () => still(s), false);
   const rolls: (THREE.Object3D | null)[] = [null, null];
   rolls.forEach((_, i) =>
     g.assets.instance('props/carpet_rolled.glb').then((o) => {

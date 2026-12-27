@@ -32,8 +32,8 @@ export function faces(m: Run, all: (Person | Hero)[]) {
     light: (k = 0.55) => shine(m, lit, k, 0),
   };
 }
-/** While somebody stands and waits, `on`, Arman can't walk into him. At his heels, or hidden behind Arman's back: once the other one steps to where one sees his face past Arman's shoulder. */
-export function solid(m: Run, r: Person, on: () => boolean) {
+/** While somebody stands and waits, `on`, Arman can't walk into him. At his heels, or hidden behind Arman's back: once the other one steps to where one sees his face past Arman's shoulder, if he is free to go `aside`. */
+export function solid(m: Run, r: Person, on: () => boolean, aside = true) {
   const { physics, camera } = m.g;
   let steps = false,
     hid = 0,
@@ -54,8 +54,8 @@ export function solid(m: Run, r: Person, on: () => boolean) {
       dz = r.position.z - P.z;
     /* metres to the side of the line that the camera looks along */ hid =
       d < 4 && dx * c.x + dz * c.z > 0 && Math.abs(dz * c.x - dx * c.z) < 0.55 ? hid + dt : 0;
-    if (once || (d > 1 && hid < 0.8)) {
-      if (!body && d < 1.8) body = physics.staticBox(r.position.x, r.position.y + 0.9, r.position.z, 0.45, 0.9, 0.45);
+    if (once || !aside || (d > 1 && hid < 0.8)) {
+      /* never round Arman himself: he would be stuck in it */ if (!body && d < 1.8 && d > 0.75) body = physics.staticBox(r.position.x, r.position.y + 0.9, r.position.z, 0.45, 0.9, 0.45);
       return;
     }
     off();
