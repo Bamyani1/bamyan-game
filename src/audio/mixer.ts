@@ -72,6 +72,10 @@ const SPATIAL = 40,
   OPEN = 18000;
 /** A lowpass set this high lets everything through. */
 const CLEAR = 22050;
+/** The level of the voices after they are evened out; those of the street make the rest step back within so many metres. */
+const VOICED = 0.95,
+  CLOSE_BY = 14,
+  /** ms */ PAUSE = 1100;
 /** High tones die first with distance: the lowpass for a sound `d` metres away that is at full level within `ref`. */
 const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.max(0, d - ref) / 110));
 /** How much of a sound `d` metres away goes into the tail of the valley: none close by; far off, more than comes straight. */
@@ -234,7 +238,7 @@ export class Mixer {
     glass: Knob;
     valley: Knob;
   };
-  private vol = { master: 0.8, music: 0.6, action: 0.6, sfx: 0.9 };
+  private vol = { master: 0.8, music: 0.6, action: 0.6, sfx: 0.9, voice: 0.9 };
   private ducked = false;
   private aside = false;
   /** the list of files is here */ ready = false;
@@ -290,15 +294,27 @@ export class Mixer {
     const hush = G(this.world);
     this.ambTone.connect(hush);
     this.bus = { sfx: G(this.world), amb: G(this.ambTone), music: G(this.world), action: G(this.world), ui: G(this.out) };
-    /* voices stand above everything else, so what sticks out of a shout is pressed down here and doesn't crackle further on */ const even =
-      c.createDynamicsCompressor();
-    even.threshold.value = -10;
-    even.knee.value = 8;
-    even.ratio.value = 5;
-    even.attack.value = 0.003;
-    even.release.value = 0.15;
-    even.connect((this.voiced = G(this.world, 0.74)));
-    this.speech = G(even);
+    /* Voices stand above everything else. The deep part, which small loudspeakers swallow, gives way to the part words are understood by; soft words are lifted, and what sticks out of a shout is pressed down here and doesn't crackle further on. */ const band =
+        (type: BiquadFilterType, f: number, dB = 0, q = 0.7) => {
+          const n = c.createBiquadFilter();
+          n.type = type;
+          n.frequency.value = f;
+          n.gain.value = dB;
+          n.Q.value = q;
+          return n;
+        },
+      press = (at: number, knee: number, ratio: number, attack: number, release: number) => {
+        const n = c.createDynamicsCompressor();
+        n.threshold.value = at;
+        n.knee.value = knee;
+        n.ratio.value = ratio;
+        n.attack.value = attack;
+        n.release.value = release;
+        return n;
+      },
+      way = [band('highpass', 100), band('lowshelf', 230, -5), band('peaking', 2900, 4.5), press(-30, 12, 3, 0.005, 0.16), press(-12, 4, 14, 0.001, 0.08)];
+    way.reduce((a, b) => (a.connect(b), b)).connect((this.voiced = G(this.world, VOICED)));
+    this.speech = G(way[0]);
     const glass = this.lowpass();
     glass.connect(this.bus.sfx);
     this.outside = G(glass);
@@ -605,22 +621,36 @@ export class Mixer {
     this.mix();
   }
   talks = false;
-  /** Somebody is heard: music and the sounds of the place make room, what happens stays as loud. */
+  private told = false;
+  private chat = 0;
+  /** Somebody is heard: music and the sounds of the place make room, what happens a little. */
   talk(on: boolean) {
+    this.told = on;
+    this.yield();
+  }
+  private back = 0;
+  /** Between two lines the rest stays back, or it would swell in every pause. */
+  private yield() {
+    const on = this.told || this.chat > 0,
+      set = () => {
+        this.talks = on;
+        this.mix();
+      };
+    clearTimeout(this.back);
     if (on === this.talks) return;
-    this.talks = on;
-    this.mix();
+    if (on) set();
+    else this.back = window.setTimeout(set, PAUSE);
   }
   // a line of text alone takes the music back only a little
   private mix() {
     const v = this.vol,
       q = (x: number) => x * x;
     this.k.master.to(q(v.master) * 2.1, 0.05);
-    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.talks ? 0.32 : this.ducked ? 0.74 : 1), 0.3);
-    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.35 : 1), 0.3);
-    this.k.sfx.to(q(v.sfx), 0.18);
-    this.k.speech.to(q(v.sfx) * 1.82, 0.05);
-    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.42 : 1), 0.2);
+    this.k.music.to(this.aside ? 0 : q(v.music) * 1.7 * (this.talks ? 0.28 : this.ducked ? 0.74 : 1), 0.3);
+    this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.3 : 1), 0.3);
+    this.k.sfx.to(q(v.sfx) * (this.talks ? 0.75 : 1), 0.18);
+    this.k.speech.to(q(v.voice) * 1.82, 0.05);
+    this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.36 : 1), 0.2);
     this.k.ui.to(q(v.sfx) * 0.42, 0.05);
   }
   /** Which way a sound takes: what lies beyond the glass goes through it. */
@@ -1243,7 +1273,7 @@ export class Mixer {
       from = o.at ?? 0;
     if (!c || ctx.state !== 'running' || from >= c.buf.duration) return null;
     const /* full level as near as the voices of the story, spoken.ts */ ref = S?.ref || 8,
-      base = S?.vol ?? 1,
+      base = (S?.vol ?? 1) * 0.6,
       { x, y, z } = o.pos,
       g = ctx.createGain(),
       lp = this.lowpass(),
@@ -1251,13 +1281,19 @@ export class Mixer {
       src = this.source(c, false),
       echo = ctx.createGain(),
       t0 = ctx.currentTime,
-      loud = loudness(c.buf);
+      loud = loudness(c.buf),
+      by = this.dist(x, y, z) < CLOSE_BY ? 1 : 0;
     let vol = o.vol ?? 1,
       shut = false,
       over = false;
     g.gain.value = 0;
     lp.frequency.value = airCut(this.dist(x, y, z), ref);
-    src.connect(g);
+    /* these recordings are duller than those of the story */ const open = ctx.createBiquadFilter();
+    open.type = 'highshelf';
+    open.frequency.value = 2000;
+    open.gain.value = 5;
+    src.connect(open);
+    open.connect(g);
     g.connect(lp);
     lp.connect(p);
     if (this.shutIn) p.connect(this.outside);
@@ -1289,12 +1325,16 @@ export class Mixer {
     src.onended = (e) => {
       end?.call(src, e);
       over = true;
+      this.chat -= by;
+      this.yield();
       this.lend(file, -1);
       const i = this.placed.indexOf(q);
       if (i >= 0) this.placed.splice(i, 1);
-      for (const n of [g, lp, p, echo]) n.disconnect();
+      for (const n of [open, g, lp, p, echo]) n.disconnect();
     };
     src.start(t0, from);
+    this.chat += by;
+    this.yield();
     this.heard.push([name, +(vol * base).toFixed(3)]);
     return {
       secs: c.buf.duration,
