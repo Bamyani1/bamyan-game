@@ -156,15 +156,15 @@ export class Behind {
       now = (this.pos.x - c.pivot.x) * right.x + (this.pos.z - c.pivot.z) * right.z,
       /* how far the view can go to a side, `turned` from there */ free = (s: number, m: number, turned = 0) =>
         c.sweep(this.pos, _p.copy(right).multiplyScalar(s).applyAxisAngle(UP, turned), m, c.feeler, this.soft ? SOLID | G.SHELF : undefined);
+    /* a wall that was there in one picture has moved it anyway: at once to his side then, not first into his head */ const soft = dt > 0 && !this.fell;
+    if (!soft) this.outV.v = this.faceV.v = 0;
     let want = k * Math.max(0, mix(VIEW.close, VIEW.beside, hard) - now * hand);
     if (hard > 0) {
-      const room = free(hand, want);
-      /* a wall that runs askew behind him: it passes close by him */ this.askew = dt > 0 ? damp(this.askew, room < want - 0.05 ? 1 : 0, 9, dt) : +(room < want - 0.05);
+      const askew = +(free(hand, want) < want - 0.05);
+      /* a wall that runs askew behind him: it passes close by him */ this.askew = soft ? damp(this.askew, askew, 14, dt) : askew;
       this.pos.addScaledVector(n, -this.dist * hard * this.askew);
       /* what will stand at his side in a moment */ if (Math.abs(this.spin) > 0.5) want = Math.min(want, free(hand, want, clamp(this.spin * 0.2, -1, 1)));
     } else this.askew = 0;
-    /* a wall that was there in one picture has moved it anyway: at once to his side then, not first into his head */ const soft = dt > 0 && !this.fell;
-    if (!soft) this.outV.v = this.faceV.v = 0;
     const out = soft ? spring(this.out, this.outV, want * hand, mix(0.18, 0.08, hard), dt) : want * hand,
       m = Math.abs(out);
     this.out = m > 0.01 ? Math.sign(out) * free(Math.sign(out), m) : out;
@@ -173,7 +173,7 @@ export class Behind {
     if (over > 0.02) this.pos.y += c.sweep(this.pos, UP, 0.5 * over, c.feeler, SOLID);
     this.lift += 0.25 * over;
     this.fov += 8 * k + 8 * hard;
-    /* only as far as it stands beside him */ const face = 0.62 * hard * clamp(this.out / VIEW.beside, -1, 1);
+    /* only as far as it stands beside him */ const face = 0.62 * hard * clamp(this.out / 0.6, -1, 1);
     this.face = soft ? spring(this.face, this.faceV, face, 0.16, dt) : face;
     this.turn = this.swing + this.face;
   }
@@ -382,7 +382,7 @@ export class Behind {
       this.dv.v = 0;
     } else {
       const left = goal - this.dist,
-        T = left < 0 || this.dist < 1.3 ? (post ? 0.35 : soon || 0.2) : 0.45;
+        T = left < 0 || this.dist < 1.8 ? (post ? 0.35 : soon || (left > 0 && this.dist < 1.2 ? 0.1 : 0.2)) : 0.45;
       /* coming out fast it brakes in time */ this.dist = spring(
         this.dist,
         this.dv,
