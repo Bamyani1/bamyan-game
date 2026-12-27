@@ -449,6 +449,7 @@ export class Mind {
       }
       if (k.foe.beast) {
         yield* this.hunt(k);
+        yield;
         continue;
       }
       if (this.role === 'toss') {
