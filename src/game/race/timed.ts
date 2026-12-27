@@ -118,7 +118,14 @@ class TimeRun extends Trial {
     const g = this.g,
       at = c.line.at(c.start - 7);
     if (this.way.look === 'buggy')
-      return this.take('buggy', at, () => run.car('lent', BASE.buggy, { ...at, y: g.world.floorAt(at.x, at.z) }, { keep: true, look: 'buggy' }));
+      return this.take('buggy', at, () =>
+        run.car(
+          'lent',
+          BASE.buggy,
+          { ...at, y: g.world.floorAt(at.x, at.z) },
+          { keep: true, look: 'buggy', /* two kilometres of small knocks must not end it */ health: 320 },
+        ),
+      );
     const R = riding()!;
     if (g.player.vehicle) g.vehicles.exit();
     if (R.cur) R.leave(true);
