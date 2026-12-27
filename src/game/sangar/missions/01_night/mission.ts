@@ -25,6 +25,7 @@ const NIGHT: TaleMission = {
   kids: false,
   pay: 0,
   tale: 'sangar',
+  wide: 1.5,
   next: 's02_latif',
   city: 'bamyan',
   order: 1,

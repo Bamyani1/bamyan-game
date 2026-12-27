@@ -286,7 +286,7 @@ export const fire: Step = {
     await there(m, l);
     goal(m, GOAL.mate);
     m.mark('goal', () => l.position, 'objective', LABEL.mate);
-    await m.until(() => near(m, l.position, 2.4) && P.state === 'foot' && !m.data.low);
+    await m.until(() => near(m, l.position, 4) && P.state === 'foot' && !m.data.low);
     g.ui.unmark('goal');
     m.did();
     m.goal(null);

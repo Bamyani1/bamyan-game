@@ -5,7 +5,7 @@ import type { Step } from '../../../run';
 import { Glow, TONES } from '../../glow';
 import { Man, Squad } from '../../guards';
 import { Noise, V } from '../../noise';
-import { arm, gun } from './gun';
+import { arm, gun, theirs } from './gun';
 import { LANE } from './place';
 import { stalls } from './street_place';
 import { behind } from './street';
@@ -124,6 +124,7 @@ export const patrol: Step = {
         .then((all) => all && m.wait(1).then(() => once(m, ['6.7'], () => !S.angry)))
         .catch(() => {});
     }
+    const looks = theirs(m);
     let awake = false;
     const wake = () => {
       if (awake) return;
@@ -148,7 +149,7 @@ export const patrol: Step = {
       if (!dt) return false;
       noise.update(dt);
       S.update(dt);
-      /* he has three bullets tonight, and no gun of theirs */ for (const q of combat(g).drops.list) g.interact.remove(q.key);
+      looks();
       g.ui.meter(S.sus > 0.05 && !S.angry && P.state === 'foot' ? NAME.sees : null, S.sus, 1);
       if (S.angry !== hot) {
         hot = S.angry;
@@ -178,6 +179,6 @@ export const patrol: Step = {
     ready(m);
     await list.find();
     head(m, SAY.on, [P.position.clone(), LANE], LABEL.way);
-    await m.until(() => near(m, LANE, 7));
+    await m.until(() => near(m, LANE, 12));
   },
 };

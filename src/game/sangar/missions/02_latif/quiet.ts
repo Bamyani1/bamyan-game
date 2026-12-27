@@ -71,7 +71,7 @@ export const quiet: Step = {
     if (flat(P.position, H.before) > 8) {
       m.goal(...AIM.hut);
       m.mark('goal', door, 'objective');
-      await m.until(() => flat(P.position, H.before) < 6);
+      await m.until(() => flat(P.position, H.before) < 10);
       g.ui.unmark('goal');
       m.did();
     }

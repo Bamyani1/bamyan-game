@@ -6,6 +6,45 @@ import { gunModel } from '../../../../combat/models';
 import { Sling } from '../../../../combat/sling';
 import { Rifle } from '../../rifle';
 import { EMPTY } from './lane_words';
+import { reach } from '../../../../actors/grasp';
+import type { Pair } from '../../../../core/read';
+/** What he finds when he picks up one of theirs. */
+const NONE = { look: ['Look at the rifle'] as Pair, found: [['Their rifle is empty'], ['They have shot all they had. Without bullets it is no use to him']] as [Pair, Pair] };
+/** Their rifles lie there, and he can't use them: the first one he takes up shows him why. Call it in every frame. */
+export function theirs(m: Run) {
+  const g = m.g,
+    P = g.player as unknown as Hero,
+    all = new Set<string>();
+  const none = () => all.forEach((k) => g.interact.remove(k));
+  m.after(none, true);
+  return () => {
+    for (const { key, m: gun } of combat(g).drops.list) {
+      g.interact.remove(key);
+      const id = 'empty_' + key;
+      if (m.data.empty || all.has(id)) continue;
+      all.add(id);
+      g.interact.add({
+        id,
+        pos: () => gun.o.position,
+        r: 2,
+        priority: 1,
+        label: NONE.look,
+        enabled: () => !m.data.empty && P.state === 'foot',
+        run: () =>
+          void reach(P, {
+            how: 'press',
+            at: () => gun.o.position,
+            touch: () => {
+              m.data.empty = true;
+              none();
+              g.audio.play('gun_dry', { pos: gun.o.position });
+              g.ui.toast(...NONE.found);
+            },
+          }),
+      });
+    }
+  };
+}
 export const gun = (m: Run) => m.data.rifle as Rifle | undefined;
 /** Kaka's rifle on his back, with three rounds and no more. When the last one is gone it is only wood: it leaves the guns, hangs on his back, and his fists work again. `drop()` takes away both. */
 export function arm(m: Run) {
