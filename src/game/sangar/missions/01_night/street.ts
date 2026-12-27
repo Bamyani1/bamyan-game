@@ -123,7 +123,13 @@ async function asked(m: Run, k: Kaka) {
   await talk(
     m,
     ['5.5', '5.6', '5.7'],
-    strays(m, [h], NAME.kaka, () => k.stage === 'stands'),
+    strays(
+      m,
+      [h],
+      NAME.kaka,
+      () => k.stage === 'stands',
+      (off) => (off ? goal(m, SAY.stay) : m.goal(null)),
+    ),
   );
   void talk(m, ['5.8']).catch(() => {});
 }
