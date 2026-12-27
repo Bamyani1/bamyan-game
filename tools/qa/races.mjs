@@ -47,7 +47,7 @@ const robot = (top) => {
     const k = []; if (Math.random() < Math.min(1, Math.abs(e) * 2.6)) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (s < want) k.push('KeyW'); else if (s > want + 1.2) k.push('KeyS'); hold(...k);
   }, 50);
 };
-const look = () => ev(() => { const g = __game, A = g.missions.life.cur, P = g.player, S = g.missions.saveData; return { cur: A?.info.id ?? null, moving: !!A?.moving, state: P.state, mode: P.camera.mode, car: P.vehicle?.id ?? null, aboard: !!P.aboard, money: S.money, times: JSON.parse(JSON.stringify(S.times ?? {})), log: JSON.parse(JSON.stringify(S.log ?? {})), meter: document.querySelector('.b-meter:not([hidden])')?.textContent ?? '', pos: P.position.toArray().map((n) => Math.round(n)), hp: Math.round(P.health), riders: g.vehicles.list.filter((v) => ['nilofar', 'karim', 'yusuf', 'taher', 'sabir', 'bike', 'lent'].includes(v.id)).length, gates: g.scene.children.filter((o) => o.name === 'race-gate').length, black: getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity, marks: [...g.ui.marks.keys()].filter((k) => k === 'goal' || k.startsWith('r-')) }; });
+const look = () => ev(() => { const g = __game, A = g.missions.life.cur, P = g.player, S = g.missions.saveData; return { cur: A?.info.id ?? null, moving: !!A?.moving, state: P.state, mode: P.camera.mode, car: P.vehicle?.id ?? null, aboard: !!P.aboard, money: S.money, times: JSON.parse(JSON.stringify(S.times ?? {})), log: JSON.parse(JSON.stringify(S.log ?? {})), meter: document.querySelector('.b-meter:not([hidden])')?.textContent ?? '', pos: P.position.toArray().map((n) => Math.round(n)), hp: Math.round(P.health), riders: g.vehicles.list.filter((v) => ['nilofar', 'karim', 'yusuf', 'taher', 'sabir', 'lent'].includes(v.id)).length, bike: !!g.vehicles.get('bike'), gates: g.scene.children.filter((o) => o.name === 'race-gate').length, black: getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity, marks: [...g.ui.marks.keys()].filter((k) => k === 'goal' || k.startsWith('r-')) }; });
 const go = async (id) => {
   await ev((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id), s = a.spot ?? a.find(); if (g.player.vehicle) g.vehicles.exit(); g.player.teleport(s.x, s.z, s.yaw); g.player.camera.yaw = s.yaw + 0.35; g.player.camera.pitch = -0.1; g.sky.set(10); }, id);
   await until((id) => { const a = __game.missions.life.acts.find((q) => q.info.id === id); return a.root && a.people.length && __game.interact.current?.id === 'life-' + id; }, 30, id);
@@ -88,7 +88,7 @@ try {
       await shot(id + '-3-finish');
       await until(() => !__game.missions.life.cur, 15); await nap(1.2);
       const s = await look();
-      ok(`${id}: on foot at the start, all put away`, s.state === 'foot' && !s.car && !s.aboard && !s.riders && s.gates <= 1 && !s.meter && !s.marks.length && +s.black < 0.6, JSON.stringify(s));
+      ok(`${id}: on foot at the start, all put away`, s.state === 'foot' && !s.car && !s.aboard && !s.riders && s.bike && s.gates <= 1 && !s.meter && !s.marks.length && +s.black < 0.6, JSON.stringify(s));
       ok(`${id}: best time and count are kept`, s.times[id]?.best > 0 && s.times[id].at.length === C.gates.length && s.log[id]?.n >= 1, JSON.stringify(s.times[id]));
       console.log(`  money ${m0} to ${s.money}`); await shot(id + '-4-after');
     }

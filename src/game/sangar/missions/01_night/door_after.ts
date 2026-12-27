@@ -18,7 +18,9 @@ import { DOWN } from './place';
 import { PURPOSE } from './words';
 import { says, talk as speaks } from './act';
 import { wears } from './gun';
+import { still, strays } from '../../pieces/strays';
 import { past } from '../02_latif/busy';
+import { solid } from '../02_latif/stand';
 import { line, type No } from './script';
 import { cut, during, face } from './shots';
 import { about, at, begin, goal, near, night, on, say, show, soon, there } from './night';
@@ -160,6 +162,7 @@ export const store: Step = {
 };
 /** The key is in his hand, and he can't turn it yet: he has to tell him. */
 async function hesitates(m: Run, c: Cast, leaf: V3) {
+  /* once: a step away from the lock doesn't bring all of it back */ if (m.data.answered) return;
   const g = m.g,
     P = g.player as unknown as Hero,
     d = c.store.at,
@@ -338,16 +341,24 @@ function beside(m: Run, p: V3) {
 }
 /** They talk while he goes about. Pictures are only for what he keeps from him, and for the end. */
 async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
+  let fetches = false;
   const g = m.g,
     P = g.player as unknown as Hero,
     two = new Both(m, l, glasses),
+    away = strays(
+      m,
+      [l],
+      LABEL.mate,
+      () => !fetches,
+      (off) => (off ? goal(m, GOAL.mate) : m.goal(null)),
+    ),
     him = (o = {}) => face(m, l, { crowd: [P], d: 1.2, ...o }),
     me = (o = {}) => face(m, P, { crowd: [l], d: 1.2, ...o }),
     line9 = (k: Nine, cam?: () => CameraShot) => say(line(k), { cam, do: () => two.say(k) }),
     speak = async (...q: Nine[]) => {
       for (const k of q) {
         two.say(k);
-        await speaks(m, [k]);
+        await speaks(m, [k], away);
       }
     },
     /** at a cut: both on their places, with a light on them */ stood = (a: P2, b: P2, side: number) => {
@@ -357,10 +368,12 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
     };
   lit(m, HIS, OPPOSITE, 1);
   mood(l, 'grief', 1, 4);
+  solid(m, l, () => still(l), false);
   l.faceTo(P.position);
   past(m, l.position, 0.6);
   await m.wait(1);
   await speak('9.4', '9.5', '9.6', '9.7');
+  await m.until(() => !away());
   await m.scene(
     [
       say(line('9.8'), {
@@ -397,8 +410,11 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
   two.say('gun');
   two.away = true;
   glasses.visible = false;
+  fetches = true;
   const spot = await lifted(m, l);
+  fetches = false;
   await speak('9.11');
+  await m.until(() => !away());
   await m.scene(
     [
       say(line('9.12'), {

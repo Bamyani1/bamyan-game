@@ -475,9 +475,16 @@ export class Run {
       low = P.crouching,
       way = { x: t.x + (P.position.x - t.x) * k, z: t.z + (P.position.z - t.z) * k, yaw: Math.atan2(t.x - P.position.x, t.z - P.position.z), hand: null, side: 0 };
     P.guide = way;
-    let s = 0;
+    let s = 0,
+      near = d,
+      held = 0;
     try {
-      await this.until((dt) => (s += dt) > 2.4 || this.gap(w) < r * 0.75 || P.guide !== way);
+      await this.until((dt) => {
+        const g = this.gap(w);
+        held = g < near - 0.04 ? 0 : held + dt;
+        near = Math.min(near, g);
+        return (s += dt) > 2.4 || held > 0.5 || g < r * 0.75 || P.guide !== way;
+      });
     } finally {
       if (P.guide === way) P.guide = null;
       P.crouching = low;
@@ -498,7 +505,8 @@ export class Run {
     this.goal(text, detail, o);
     this.mark('goal', w, 'objective', o.name);
     let hit = false,
-      going = false;
+      going = false,
+      /** from here something stands in his way: no sign until he has moved */ shut: THREE.Vector3 | null = null;
     const id = 'mission-use',
       far = r < 4 ? r + (this.mission.wide ?? 0) : r;
     g.interact.add({
@@ -507,11 +515,12 @@ export class Run {
       r: far,
       label,
       priority: 5,
-      enabled: () => !g.player.vehicle && !going && (far === r || this.open(at, r, far)),
+      enabled: () => !g.player.vehicle && !going && (far === r || this.open(at, r, far)) && !(shut && shut.distanceTo(g.player.position) < 0.5),
       run: async () => {
         going = true;
         const there = far === r || (await this.steps(at, r).catch(() => false));
         going = false;
+        shut = there ? null : g.player.position.clone();
         if (!there || this.over) return;
         if (!o.hand) return void (hit = true);
         going = true;
