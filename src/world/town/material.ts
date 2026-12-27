@@ -40,7 +40,7 @@ const THIN = /* glsl */ `if(abs(aD.z*255.-254.)<.5){ vec3 tc=cameraPosition-(mod
 export function townMaterial(t: TownTex, lv: number) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   m.name = 'town' + lv;
-  m.userData.snow = true;
+  m.userData.snow = m.userData.opens = true;
   m.shadowSide = THREE.DoubleSide;
   /* both sides cast: no lit strip at the foot of a wall */ m.customProgramCacheKey = () => 'town';
   m.onBeforeCompile = (s) => {

@@ -48,7 +48,7 @@ function patchLight() {
   cut(
     'lights_pars_begin',
     'uniform vec2 CSM_cascades[CSM_CASCADES];',
-    'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat4 gShadowAt[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow, uGGone[4]; uniform float uGNear;\n#ifdef TRACKS\n uniform vec4 uGDrift; uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' +
+    'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat4 gShadowAt[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow, uGGone[4], uGHim; uniform float uGNear;\n#ifdef BEAST\n uniform mat4 modelMatrix;\n#endif\n#ifdef TRACKS\n uniform vec4 uGDrift; uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' +
       PROBE_GLSL,
   );
   // Pictures of one thing lie the same way on it: one place for all instead of one for each. adoptMaterial() marks the materials where that is not so.
@@ -76,18 +76,22 @@ function patchLight() {
     'lights_fragment_begin',
     'IncidentLight directLight;',
     `IncidentLight directLight; float gCS = 1.0;
-#if defined(USE_CSM) && (defined(PERSON) || defined(BEAST) || defined(PLANT))
+#if defined(USE_CSM) && (defined(PERSON) || defined(BEAST) || defined(PLANT) || defined(OPENS))
  { /* what comes between the lens and the hero dissolves, a person as a whole (actors/view_clear.ts) */
   float nK = 0.0;
-  #ifdef PERSON
+  #if defined(PERSON) || defined(BEAST)
    for (int i = 0; i < 4; i++) { vec2 nO = modelMatrix[3].xz - uGGone[i].xy; if (dot(nO, nO) < 0.06) nK = max(nK, uGGone[i].w); }
-  #else
+  #endif
+  #ifdef OPENS
+   if (uGHim.w > 0.0) { /* houses and what hangs there open where his picture is */ vec3 nH = (viewMatrix * vec4(uGHim.xyz, 1.0)).xyz; float nT = vViewPosition.z / -nH.z;
+    if (nT > 0.0 && vViewPosition.z < -nH.z - 0.25) nK = 1.0 - smoothstep(0.85, 1.1, length((-vViewPosition.xy / nT - nH.xy) / vec2(0.4, uGHim.w))); }
+  #elif !defined(PERSON)
    #ifdef PLANT
     float nW = max(uGNear, 0.0);
    #else
     float nW = abs(uGNear);
    #endif
-   if (nW > 0.0) nK = 1.0 - smoothstep(nW * 0.55, nW, vViewPosition.z);
+   if (nW > 0.0) nK = max(nK, 1.0 - smoothstep(nW * 0.55, nW, vViewPosition.z));
   #endif
   if (nK > 0.0 && 1.0 - nK <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
  }
@@ -315,6 +319,7 @@ export class Engine {
     /** prints in the snow, see tracks.ts: middle x and z, 1 / side, 1 when in use */ gTrack: { value: new THREE.Vector4() },
     /** beasts and leaves nearer to the lens than this dissolve, metres; less than 0: only beasts */ gNear: { value: 0 },
     /** people who give way to the lens: place (x, z), how far they are gone */ gGone: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+    /** the middle of the hero from his hips to his hair, and half of that height; 0: nothing opens before him */ gHim: { value: new THREE.Vector4() },
     tTrack: { value: null as THREE.Texture | null },
     tProbe: { value: null as THREE.Texture | null },
     /** see noise.ts */ tNoise: { value: noisePicture() },
@@ -404,6 +409,7 @@ export class Engine {
     u.uGTrack = this.uniforms.gTrack;
     u.uGNear = this.uniforms.gNear;
     u.uGGone = this.uniforms.gGone;
+    u.uGHim = this.uniforms.gHim;
     u.uGDrift = this.uniforms.gDrift; // the shared light code uses its own names, so a material may declare the public ones
     this.view = new View(this.csm, this.camera, r);
     this.gate = new Gate(
@@ -649,6 +655,7 @@ export class Engine {
     if (plant || m.userData.noProbe || /^(heritage|rock)/.test(m.name)) d.NO_PROBE = '';
     /* the cliff works out its own darkness inside */ if ((k === 'high' && !plant) || k === 'ultra') d.SOFT_SHADOW = '';
     /* leaves overlap many times over */ if (m.userData.part) d.PERSON = '';
+    if (m.userData.opens) d.OPENS = '';
     if (m.userData.snow) d.SNOW = '';
     if (m.userData.tracks) d.TRACKS = '';
     return d;

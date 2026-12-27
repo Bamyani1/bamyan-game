@@ -710,7 +710,7 @@ export class Camera implements CameraRig {
       foot = this.mode === 'follow' && !s.vehicle,
       own = this.view === 2 || far < 0.5;
     /* out of his own eyes only the wolf at his knee gives way, to the gun */ this.g.engine.uniforms.gNear.value = !foot ? 0 : own ? -1.3 : 0.5 * Math.min(far, 3.7);
-    this.clears.step(dt, this.g, s.pos, foot && !own ? far : 0);
+    this.clears.step(dt, this.g, s, foot && !own ? far : 0);
   }
   private frameOf(dt: number, s: Subject) {
     const g = this.g,
