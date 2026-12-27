@@ -741,8 +741,9 @@ export class Camera implements CameraRig {
     if (s.vehicle && this.idle > (this.mount ? 5 : 2) && v > 1.5) {
       const t = s.yaw + (this.rear > 1.6 ? Math.PI : 0),
         k = 1.2 + Math.min(3.2, v * 0.16),
-        y = this.yaw;
-      this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-k * dt)) + going(wrap(s.yaw - this.yawWas), k, dt);
+        y = this.yaw,
+        d = wrap(s.yaw - this.yawWas);
+      this.yaw += wrap(t - this.yaw) * (1 - Math.exp(-k * dt)) + (Math.abs(d) < 0.4 ? going(d, k, dt) : 0) /* more is no bend: he was put somewhere else */;
       this.by = this.yaw - y;
       this.pitch = damp(this.pitch, s.top > 2.2 ? -0.2 : -0.13, 1.6, dt);
     }
@@ -789,6 +790,7 @@ export class Camera implements CameraRig {
     if (this.glide === 1) {
       this.shift.copy(this.pivot).sub(_a);
       p.copy(_a);
+      this.goal.copy(_a); /* on foot nobody kept it */
     }
     if (this.snap || p.distanceToSquared(_a) > 25) p.copy(_a);
     else {
