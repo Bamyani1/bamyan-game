@@ -146,9 +146,9 @@ export async function enlist(m: Run, c: Course, list: Rider[]): Promise<Racer[]>
   return out;
 }
 /** The red one with his number. `own`: one that is there already. */
-export function mount(m: Run, c: Course, own?: Vehicle) {
+export function mount(m: Run, c: Course, own?: Vehicle, id = 'bike') {
   const at = grid(c, 5),
-    v = own ?? m.car('bike', 'motorbike', at, { keep: true, health: 130, color: BIKE });
+    v = own ?? m.car(id, 'motorbike', at, { keep: true, health: 130, color: BIKE });
   if (own) (own as Body).place(at.x, at.z, at.yaw);
   number(m, v, 6);
   return v;

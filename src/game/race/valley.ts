@@ -71,7 +71,7 @@ export class ValleyRace extends Trial {
       }),
     );
     this.fans = crowd(run, c);
-    const m = this.take('motorbike', grid(c, 5), () => mount(run, c));
+    const m = this.take('motorbike', grid(c, 5), () => mount(run, c, undefined, 'lent'));
     if (m.from) mount(run, c, m.car);
     for (const r of this.riders) {
       this.g.ui.mark({ id: 'r-' + r.id, pos: () => r.v.position, kind: 'place', map: true });
