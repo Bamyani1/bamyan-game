@@ -200,11 +200,9 @@ class Kennel extends Act {
     super(L);
   }
   find(): Spot {
-    /* in the yard, by the wall beside the door; the player stands before it and looks at it */ const h = this.L.stand('home', 60, -232),
-      c = Math.cos(h.yaw),
-      s = Math.sin(h.yaw),
-      x = h.x + 2.6 * c - 2 * s,
-      z = h.z - 2.6 * s - 2 * c;
+    /* in the yard, on the open ground beside the mattress, before the jars at the wall */ const h = this.L.stand('home', 60, -232),
+      x = h.x + 3.2 * Math.cos(h.yaw),
+      z = h.z - 3.2 * Math.sin(h.yaw);
     return { x, z, y: h.y, yaw: h.yaw + Math.PI };
   }
   label(): Pair {
