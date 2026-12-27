@@ -149,7 +149,7 @@ export const patrol: Step = {
       if (!dt) return false;
       noise.update(dt);
       S.update(dt);
-      looks();
+      for (const q of combat(g).drops.list) g.interact.remove(q.key);
       g.ui.meter(S.sus > 0.05 && !S.angry && P.state === 'foot' ? NAME.sees : null, S.sus, 1);
       if (S.angry !== hot) {
         hot = S.angry;

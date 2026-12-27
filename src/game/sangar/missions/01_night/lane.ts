@@ -203,7 +203,7 @@ async function fight(m: Run, l: Lane) {
       for (const k of S.alive) if (!k.n.caught && !k.head?.awake) k.s.rest(holds);
     }
     g.ui.meter(S.sus > 0.05 && !S.angry && P.state === 'foot' ? NAME.sees : null, S.sus, 1);
-    looks();
+    for (const q of combat(g).drops.list) g.interact.remove(q.key);
     const up = S.alive.sort((a, b) => flat(a.pos, P.position) - flat(b.pos, P.position));
     if (up.some((k) => k.sees && k.head?.awake)) found();
     if (known >= 0) call();
