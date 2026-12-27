@@ -327,6 +327,7 @@ async function measure([name, rounds, only]) {
   for (const k in T) if (!k.match(only)) delete T[k];
   g.paused = true;
   /* every shader is made before the clock runs */ for (const [k, [on, back]] of Object.entries(T)) {
+    if (/^(only|slant|all of)/.test(k)) continue;
     on();
     const late = () => list.filter(([o]) => o.visible && o.gateAsked && o.gateOk !== o.material).length;
     for (let i = 0; i < 400 && (i < 5 || late()); i++) {
