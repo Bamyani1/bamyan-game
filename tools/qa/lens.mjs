@@ -1,6 +1,7 @@
 // The view behind him on foot in Sangar, filmed and measured: how much of the picture he fills, whether he stands in front of the way he goes, who walks through the picture, how the view answers the hand.
 // node tools/qa/lens.mjs [street night corner room crowd fists falls drops fire carried wolf cloths ...] --out dir [--fps 10] [--size 960x540] [--set '{"walk":[50,3.3]}': other numbers for VIEW]   needs a running game: URL_BASE, else port 5199
 //   <scene>/00012.jpg  whole screens; numbers.json  for each scene: he (width, height, middle, head of the picture), hides (how much he covers while he walks: of the wolf 5 m ahead, of a man 15 and 30 m ahead), others (share of the picture people fill who are nearer than he), way (m), calm (largest turn of the view that no hand made, degrees a second)
+// --query 'v=old': the view of the old missions, the same films to compare; --free: as free play has set it up by itself
 // The clock is moved by hand, 60 steps a second: the same film on a slow computer. BLIND=1 for numbers alone. On a free Mac: npm run cloud -- --mac <branch> "lens.mjs street night"
 import fs from 'fs';
 import path from 'path';
@@ -13,9 +14,10 @@ const av = process.argv.slice(2),
   [W, H] = opt('--size', '960x540').split('x').map(Number),
   SET = JSON.parse(opt('--set', '{}')),
   BLIND = !!process.env.BLIND,
+  FREE = av.includes('--free'),
   names = av.filter((a, i) => !a.startsWith('--') && !(av[i - 1] ?? '').startsWith('--'));
 
-async function stage(SET) {
+async function stage([SET, FREE]) {
   const g = window.__game,
     I = g.input,
     P = g.player,
@@ -28,7 +30,7 @@ async function stage(SET) {
     { VIEWS } = await import('/src/actors/view_walk.ts').catch(() => ({}));
   Object.assign(VIEW, SET);
   if (VIEWS) Object.assign(VIEWS, SET);
-  next.use(g, true);
+  if (!FREE) next.use(g, true);
   g.vehicles.setTraffic?.(0);
   const held = new Set(),
     keys = (l) => {
@@ -122,6 +124,10 @@ async function stage(SET) {
     wolf: { secs: 5, set: async () => { hour(10); road(60, -232, 700, -262); const { Wolf, wolfFile } = await import('/src/world/animals/wolf.ts'), { beasts } = await import('/src/actors/view_clear.ts'), w = (S.wolf.w = new Wolf(await wolfFile(g))), [x, z] = place(-0.2, -3.2); w.ground = (a, b, y) => g.world.floorAt(a, b, y); g.scene.add(w.root); g.engine.adopt(w.root); beasts.add(w); w.put(x, z, C.yaw + 0.5, g.world.floorAt(x, z)); }, hands: () => { const w = S.wolf.w, p = plan([[0, '']]); return (s) => { p(s); const [x, z] = place(-0.2, -3.2 + Math.max(0, s - 1.5) * 1.1); w.put(x, z, C.yaw + 0.5, g.world.floorAt(x, z)); w.step(1 / 60); }; } },
     /** along the shirts that hang before a shop */
     cloths: { secs: 5, set: () => (hour(10), at(156.94, -216.37, 1.55)), hands: () => plan([[0, ''], [0.4, 'KeyW'], [2.8, '', 30], [3.6, '', -40], [4.6, '']]) },
+    /** along the pillars before the shops, while the view turns */
+    posts: { secs: 4.6, set: () => { hour(10); road(110, -230, 150, -230); const [x, z] = place(-6, 0); at(x, z, C.yaw); }, hands: () => plan([[0, 'KeyW', 70], [1.2, 'KeyW'], [2.4, 'KeyW', -70], [3.6, 'KeyW']]) },
+    /** into a car, another view there, away, and out of it again */
+    car: { secs: 12, set: () => { hour(10); road(420, -262, 700, -262); const [x, z] = place(-1.9, 0.4); g.vehicles.spawn('corolla', { x, z, yaw: C.yaw, id: 'lens', story: true }); }, hands: () => plan([[0, ''], [0.3, 'KeyE'], [0.5, ''], [3.4, 'KeyV'], [3.5, ''], [4, 'KeyW'], [7, 'KeyS'], [8.4, ''], [8.8, 'KeyE'], [9, ''], [11, 'KeyW']]) },
     /** somebody walks beside him, in front of him and between him and the view */
     crowd: { secs: 9, set: () => { hour(22); road(60, -232, 700, -262); const p = P.position, s = Math.sin(C.yaw), c = Math.cos(C.yaw); S.crowd.men = [[1.2, -1.4], [-1.1, -2.2], [0.5, -3], [-0.4, 2]].map(([l, f], i) => g.npcs.spawn({ model: 'man_a', look: 60 + i, x: p.x + s * f - c * l, z: p.z + c * f + s * l, yaw: C.yaw, id: 'lens' + i, story: true })); }, hands: () => { const p = plan([[0, ''], [1.2, 'KeyW'], [3.6, 'KeyW', 60], [4.8, 'KeyW', -60], [6, ''], [6.8, '', 100], [8.2, '']]); let i = 0; return (s) => { p(s); if (i++ % 30 === 0) for (const m of S.crowd.men) { const a = C.yaw, f = -0.6 + 1.4 * Math.sin(s + m.position.x); m.walkTo?.(P.position.x + Math.sin(a) * f, P.position.z + Math.cos(a) * f); } }; } },
   };
@@ -237,10 +243,10 @@ p.on('pageerror', (e) => console.log('ERROR', e.message));
 p.on('console', (m) => m.type() === 'error' && console.log('error:', m.text().slice(0, 300)));
 await p.routeWebSocket(/.*/, () => {});
 await p.addInitScript(clock);
-await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&t=10&quality=${opt('--quality', 'high')}`, { timeout: 200000 });
+await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&t=10&quality=${opt('--quality', 'high')}&${opt('--query', '')}`, { timeout: 200000 });
 await p.waitForFunction('window.__ready', null, { timeout: 900000, polling: 500 });
 told('ready');
-await p.evaluate(stage, SET);
+await p.evaluate(stage, [SET, FREE]);
 await p.evaluate(async () => {
   const e = __game.engine;
   e.dynamic = false;

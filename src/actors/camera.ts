@@ -187,7 +187,6 @@ export class Camera implements CameraRig {
   private zoom = 1;
   private zoomT = 1;
   private onShot: (() => void) | null = null;
-  private before = 1;
   private wasV = false;
   private lastSpeed = 0;
   /** 1 just after he got into or out of a vehicle, 0 a second later: the view glides over */ private glide = 0;
@@ -212,12 +211,12 @@ export class Camera implements CameraRig {
     if (g.q.get('cam')) this.mode = 'free';
     if (next.can) g.on('next:change', () => this.anew());
   }
-  /** the view he had chosen before the new version began */ private prior: number | null = null;
+  /** the view he has chosen; the new version has only one on foot */ private chosen: number | null = null;
   private anew() {
     this.own.reset();
-    if (next.on) this.prior ??= this.view;
-    this.view = next.on ? 1 : ((this.prior ?? 1) as typeof this.view);
-    if (!next.on) this.prior = null;
+    this.chosen ??= this.view;
+    this.view = next.on && !this.wasV ? 1 : this.chosen;
+    if (!next.on) this.chosen = null;
     this.eye = null;
     this.scope = 0;
     this.speed = null;
@@ -573,6 +572,7 @@ export class Camera implements CameraRig {
       this.pitch -= m.dy * k * (g.settings.invertY ? -1 : 1);
       if (inp.pressed('KeyV') && this.mode === 'follow' && !this.keep && !fresh) {
         this.view = (this.view + 1) % 3;
+        if (next.on) this.chosen = this.view;
         this.snap = this.view !== 1;
       }
     }
@@ -734,8 +734,8 @@ export class Camera implements CameraRig {
     if (s.vehicle !== this.wasV) {
       this.wasV = s.vehicle;
       this.idle = 9;
-      this.before = this.view;
       if (next.on) {
+        this.view = s.vehicle ? (this.chosen ?? 1) : 1;
         this.own.reset();
         this.unseen = true;
         this.hop = this.snap || s.vehicle ? 0 : 1;

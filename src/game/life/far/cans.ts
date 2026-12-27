@@ -7,6 +7,8 @@ import { Hands, V, clamp, ease, palmAt } from '../hands';
 import { Puffs, share } from '../things';
 import { bank, housesBy, middle } from './land';
 import { digits, type Pair } from '../../../core/read';
+import { next } from '../../../core/next';
+import { PACE } from '../../../combat/view/link';
 /** Litres in both cans, and in the barrel at the house. */
 const CANS = 40,
   BARREL = 75,
@@ -148,11 +150,12 @@ export class Cans extends Act {
       4,
     );
   }
-  /** How far the water swings: speed, sudden steps and quick turns. */
+  /** How far the water swings: speed, sudden steps and quick turns. His usual run keeps it in, in either version. */
   private shake(dt: number) {
     const p = this.g.player.position,
-      x = (p.x - this.last.x) / dt,
-      z = (p.z - this.last.z) / dt,
+      k = (next.on ? 3.6 / PACE.run : 1) / dt,
+      x = (p.x - this.last.x) * k,
+      z = (p.z - this.last.z) * k,
       jerk = Math.min(12, Math.hypot(x - this.v.x, z - this.v.z) / dt),
       v = Math.hypot(x, z);
     this.last.copy(p);
