@@ -63,23 +63,17 @@ export class Cans extends Act {
   }
   find(): Spot {
     const w = this.g.world,
-      x = -3750,
-      z = 2194;
+      x = -3722,
+      z = 2195;
     if (!w.known(x, z)) return { x, z, y: w.heightAt(x, z), yaw: 0 };
-    // the house whose way to the stream is long enough to be work and short enough to be fun
-    const far = (p: { x: number; z: number }) => {
-        const b = bank(w, p.x, p.z);
-        return b ? Math.hypot(b.x - p.x, b.z - p.z) : 1e9;
-      },
-      L = housesBy(w, x, z, 260)
-        .map((h) => middle(h.p))
-        .map((m) => ({ ...m, d: far(m) }))
-        .filter((m) => m.d > 45 && m.d < 130)
-        .sort((a, b) => Math.abs(a.d - 80) - Math.abs(b.d - 80)),
-      h = L[0] ?? { x, z },
+    // A house in the first row, 65 m from the stream. Behind it the walls of the yards, which only the finished village knows, close the way to the water.
+    const h =
+        housesBy(w, x, z, 40)
+          .map((q) => middle(q.p))
+          .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? { x, z },
       b = bank(w, h.x, h.z) ?? h,
       l = Math.hypot(b.x - h.x, b.z - h.z) || 1;
-    const s = this.L.clearing('cans_house', h.x + ((b.x - h.x) / l) * 9, h.z + ((b.z - h.z) / l) * 9),
+    const s = this.L.clearing('cans_house', h.x + ((b.x - h.x) / l) * 9, h.z + ((b.z - h.z) / l) * 9, true),
       q = bank(w, s.x, s.z);
     if (q) this.bank.set(q.x, w.heightAt(q.x, q.z), q.z);
     return s;
