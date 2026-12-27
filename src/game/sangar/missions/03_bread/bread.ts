@@ -38,6 +38,23 @@ const film = (m: Run, ...a: Parameters<typeof cam> extends [Run, ...infer R] ? R
   m.g.ui.chart(false);
   void m.g.player.camera.cinematic([cam(m, ...a)], { hold: true, cut: true });
 };
+/** His breath hurts: from far off one hears only that, near by every bit of it. Until the leg is bound. */
+function pants(m: Run, B: { position: V3 }) {
+  const [near, far] = ['wolf_hurt', 'wolf_hurt_far'].map((k) => m.g.audio.loop(k, { pos: B.position, vol: 0 }));
+  let on = true;
+  m.each(() => {
+    if (!on) return;
+    const k = Math.max(0, Math.min(1, (flat(m.g.player.position, B.position) - 4) / 9));
+    near.set({ vol: Math.cos((k * Math.PI) / 2), pos: B.position });
+    far.set({ vol: Math.sin((k * Math.PI) / 2), pos: B.position });
+  });
+  const off = (secs: number) => {
+    if (on) for (const l of [near, far]) l.stop(secs);
+    on = false;
+  };
+  m.after(() => off(0.5));
+  return () => off(3);
+}
 /** A man with a lantern goes over the rock and hears whoever moves. */
 function above(m: Run) {
   const d = day(m),
@@ -62,6 +79,8 @@ function above(m: Run) {
     held = 0,
     last = 0,
     t = 0;
+  /* it swings and creaks at each of his steps */ const was = man.pos.clone();
+  let step = 0;
   man.eyes = 0;
   man.deaf = true;
   d.extra.add(draw);
@@ -82,6 +101,12 @@ function above(m: Run) {
     });
   m.each((dt) => {
     t += dt;
+    step += flat(man.pos, was);
+    was.copy(man.pos);
+    if (!over && step > 0.7) {
+      step = 0;
+      m.g.audio.play('lantern', { pos: man.pos });
+    }
     if (warned && !over && t - last > 1.8) man.look(null);
   });
   return {
@@ -125,6 +150,7 @@ export const bread: Step = {
     B.rest = 'lie';
     B.put(SITE.x, SITE.z, SITE.yaw, B.position.y);
 
+    const eased = pants(m, B);
     /* on his feet he gets only so near */ const c = at(m, HOLDS, 0, 1),
       wall = g.physics.staticBox(c.x, c.y, c.z, 3.4, 2, 0.12, SITE.yaw),
       open = () => g.physics.world.removeCollider(wall, false);
@@ -215,6 +241,7 @@ export const bread: Step = {
     m.teach('bind', S.bind, { done: () => bound });
     await tend(m, D, O, band, { on: (k) => k === 'clean' && say(m, 'm3-86') });
     bound = true;
+    eased();
     m.did();
     O.work = (H, _, __) => {
       H.body(0, V(0.17, 0.56, 0.4), { f: V(-0.1, -0.35, 1), n: V(-0.15, -1, -0.2), grip: 0.25, quick: 5 });
