@@ -51,7 +51,6 @@ export const store: Step = {
       P = g.player as unknown as Hero,
       s = c.store,
       d = s.at,
-      low = m.data.low as Low,
       lens = c.lens.position.clone(),
       leaf = V(from(d, 0.25, 0).x, s.y + 1.1, from(d, 0.25, 0).z),
       lockAt = V(from(d, 0.2, 0.38).x, s.y + 1.11, from(d, 0.2, 0.38).z),

@@ -14,7 +14,7 @@ import { flat, V } from '../../noise';
 import { rifle } from '../../props';
 import { MATE, TAKEN } from '../../words';
 import { DOWN, TRUCK } from './place';
-import { night, on, SLUNG, there } from './night';
+import { on, SLUNG, there } from './night';
 import { doorway, from, glasses, grips, HOUSE, lean, LENS, lifted, STORE, type Door, type Spot } from './door_place';
 import { SOMEONE } from './script';
 import { belt } from './open_signs';

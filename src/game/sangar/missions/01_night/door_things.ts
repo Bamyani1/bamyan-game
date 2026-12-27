@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { Run } from '../../../run';
 import { canvasTex, mesh, once, std } from '../../../life/things';
-import { V } from '../../noise';
 import type { V3 } from '../../../../core/types';
 /** The small things that tell of these four: a marble, a scarf, and what falls into the dust. */
 const swirl = once(() =>
@@ -59,39 +58,6 @@ export function scarfOf() {
   }
   geo.computeVertexNormals();
   return mesh(geo, cloth());
-}
-/** Out of somebody's hand onto the ground, two small jumps, and then it rolls until it lies at `to`. */
-export function marble(m: Run, from: V3, to: V3) {
-  const g = m.g,
-    o = marbleOf(),
-    a = V(from.x, to.y, from.z),
-    /* it comes down a little nearer to him */ b = a.clone().lerp(to, 0.22),
-    high = Math.max(0.2, from.y - to.y),
-    fall = Math.sqrt((2 * high) / 9.8),
-    /** when it touches the ground, s */ hits = [fall, fall + 0.26, fall + 0.4],
-    end = fall + 1.7;
-  let t = 0,
-    n = 0;
-  g.scene.add(o);
-  g.engine.adopt(o);
-  m.after(() => o.removeFromParent());
-  m.each((dt) => {
-    if (t >= end) return;
-    t += dt;
-    if (n < hits.length && t >= hits[n]) g.audio.play('glass_down', { pos: b, vol: 0.55 / ++n, rate: 1.9 });
-    if (t < fall) o.position.set(a.x, from.y - 4.9 * t * t, a.z);
-    else {
-      const i = t < hits[1] ? 0 : t < hits[2] ? 1 : 2,
-        k = i > 1 ? 0 : (t - hits[i]) / (hits[i + 1] - hits[i]),
-        u = Math.min(1, (t - fall) / (end - fall));
-      o.position.lerpVectors(a, to, 1 - (1 - u) ** 2.2);
-      o.position.y += (i ? 0.03 : 0.08) * 4 * k * (1 - k);
-      o.rotation.x += (dt * (1 - u) * 1.4) / SIZE / 4;
-      o.rotation.y = 0.7;
-    }
-    o.position.y = Math.max(o.position.y, to.y) + (t < fall ? 0 : SIZE);
-  });
-  return o;
 }
 /** Lets a thing fall straight down, and there it stays. */
 export function falls(m: Run, o: THREE.Object3D, from: V3, to: V3, lands: () => void) {

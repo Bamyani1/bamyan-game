@@ -10,7 +10,6 @@ import { B } from '../../words';
 import { better, behind, Daze, dismiss, facing, fell, FIRE, go, HE, lose, Low, mark, off, ready, rises, TAIL, type Cast } from './door_cast';
 import { from, type Spot } from './door_place';
 import { fire, store } from './door_after';
-import { marble } from './door_things';
 import { HELD, loose, sides } from './door_loose';
 import { GOAL, TAKES } from './door_words';
 import { cries, told } from './act';
@@ -322,28 +321,6 @@ async function struck(m: Run, c: Cast) {
         az = clear(V(p.x, p.y + 1.4, p.z), yaw, [0.12, -0.25, 0.45, -0.6, 0.8, -0.95], 1.7, -0.25, qa);
       return m.shot(() => p, yaw, { az, d: 1.7, h: 1.15, look: 1.52, fov: 34 });
     };
-  /* a marble falls out of Qader's hand and rolls to Jan, who closes his fingers over it */ const lies = V(),
-    /** So far beyond the marble, seen from Jan, to its left, over the ground. */ by = (f: number, l: number, h: number) => {
-      const y = facing(P.position, qa.position),
-        q = V(P.position.x + Math.sin(y) * (0.86 + f) + Math.cos(y) * (l - 0.08), 0, P.position.z + Math.cos(y) * (0.86 + f) - Math.sin(y) * (l - 0.08));
-      return q.setY(g.world.floorAt(P.position.x, P.position.z) + h);
-    },
-    /* from the boots of the other, close over the ground: it rolls in, stops, and his hand closes over it */ dust = (): CameraShot => {
-      const s = [0.3, -0.3, 0.55, -0.55].find((q) => free(by(0.75, q, 0.3), by(0, 0, 0.12), 0)) ?? 0.3;
-      return { from: by(0.8, s, 0.32).toArray(), to: by(0.62, s * 0.8, 0.24).toArray(), look: by(-0.05, 0, 0.07).toArray(), fov: 36, dur: 3.6, ease: 'linear' };
-    },
-    drops = () => {
-      lies.copy(by(0, 0, 0));
-      lies.y = g.world.floorAt(lies.x, lies.z);
-      const h = qa.rig?.bone('R_Hand', V()) ?? V(qa.position.x, qa.position.y + 0.9, qa.position.z),
-        w = V(P.position.x - h.x, 0, P.position.z - h.z).normalize();
-      m.data.marble = marble(m, h.addScaledVector(w, 0.12), lies);
-    },
-    takes = async () => {
-      const o = m.data.marble as THREE.Object3D;
-      await low.reach(lies, () => {}, o);
-      o.visible = false;
-    };
   await m.scene(
     [
       { secs: 1.5, cam: ground, do: () => (third.want = 1) },
@@ -352,14 +329,6 @@ async function struck(m: Run, c: Cast) {
       say(line('8.5'), { cam: roof }),
       say(line('8.6'), { cam: his, do: () => cut(m, 3, () => face(m, en, { d: 1.7, crowd: [a, b, qa, t], fov: 38 })) }),
       say(line('8.7'), { cam: roof }),
-      {
-        secs: 3.5,
-        cam: dust,
-        do: () => {
-          drops();
-          soon(m, 2, () => void takes().catch(() => {}));
-        },
-      },
       { secs: 1.6, cam: his },
       ...loose(m, c, low),
     ],

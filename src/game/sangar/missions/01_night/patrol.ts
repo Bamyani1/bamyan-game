@@ -1,7 +1,7 @@
 import { combat } from '../../../../combat';
 import type { Stop } from '../../../../combat/mind/mind';
 import { rank } from '../../../../actors/people';
-import type { Run, Step } from '../../../run';
+import type { Step } from '../../../run';
 import { Glow, TONES } from '../../glow';
 import { Man, Squad } from '../../guards';
 import { Noise, V } from '../../noise';
