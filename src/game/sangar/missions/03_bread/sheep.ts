@@ -182,7 +182,7 @@ async function lure(m: Run, H: Hill, s: THREE.Object3D) {
       rub = 0.55;
       g.audio.play('step_grass', { pos: P.position, vol: 0.5, rate: 0.7 });
     }
-    while (i < FALSE.length && flat(P.position, FALSE[i]) < 1.9) fresh.show(i++);
+    while (i < FALSE.length && flat(P.position, FALSE[i]) < 4) fresh.show(i++);
     return i >= FALSE.length;
   });
   await m.use(SHEEP.drag, undefined, on(m, EDGE), SHEEP.toss, 2.4);
@@ -311,7 +311,7 @@ export const sheep: Step = {
     /* over the bare top the fog lies thick again */ fog.thin(fog.sight, 8, 24, null);
     m.goal(SHEEP.on);
     m.mark('goal', () => (H.trail.next < H.trail.signs.length ? H.trail.at() : on(m, END)), 'objective', undefined, 'small');
-    await m.until(() => flat(g.player.position, END) < 6);
+    await m.until(() => flat(g.player.position, END) < 12);
     F.lean = null;
     H.hold = true;
   },

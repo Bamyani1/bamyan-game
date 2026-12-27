@@ -6,6 +6,7 @@ import type { TaleInfo } from './sangar/info';
 import { Guide, type Help, type Lesson } from './guide';
 import { reach, type How, type Reach } from '../actors/grasp';
 import type { Hero } from '../actors/player';
+import { SOLID } from '../core/physics';
 import { mood, type Mood } from '../actors/moods';
 import { combat } from '../combat';
 import { minds } from '../combat/mind';
@@ -41,6 +42,7 @@ export interface Mission extends Partial<TaleInfo> {
   /** season and weather; summer and calm without it */ sky?: Parameters<Game['sky']['scene']>[0];
   next?: string;
   pay?: number;
+  /** metres by which a place counts from farther off than its step says; the last steps to a thing he goes by himself */ wide?: number;
   /** who gives the money, and what for */ paid?: Pair;
   steps: Step[];
 }
@@ -413,6 +415,7 @@ export class Run {
     const g = this.g,
       inCar = () => !o.car || g.player.vehicle === o.car;
     let was = true;
+    const r = (o.r ?? 2.5) + 2 * (this.mission.wide ?? 0);
     this.goal(text, detail, o);
     const show = () =>
       this.mark(
@@ -438,7 +441,7 @@ export class Run {
       return (
         i &&
         p.state !== 'dead' &&
-        flat(p.position, t) < (o.r ?? 2.5) &&
+        flat(p.position, t) < r &&
         Math.abs(p.position.y - t.y) < 4 &&
         !(o.foot && p.vehicle) &&
         !(o.stop && p.vehicle && Math.abs(p.vehicle.speed) > 1.2)
@@ -446,6 +449,40 @@ export class Run {
     });
     g.ui.unmark('goal');
     this.did();
+  }
+  private gap(w: Where) {
+    const t = this.at(w),
+      p = this.g.player.position;
+    return Math.hypot(t.x - p.x, t.z - p.z);
+  }
+  /** Within `r` always; farther off only if no wall stands between them. */
+  private open(w: Where, r: number, far: number) {
+    const d = this.gap(w);
+    if (d <= r || d > far + 1) return true;
+    const t = this.at(w),
+      from = this.g.player.position.clone();
+    from.y += 1;
+    const way = t.clone().setY(from.y).sub(from).normalize();
+    return !this.g.physics.raycast(from, way, d - 0.9, SOLID);
+  }
+  /** The last steps to a thing, by himself. False: he turned back, or something stood in his way. */
+  async steps(w: Where, r: number) {
+    const P = this.g.player as unknown as Hero;
+    if (this.gap(w) <= r || P.state !== 'foot') return true;
+    const t = this.at(w),
+      d = this.gap(w),
+      k = (r * 0.6) / d,
+      low = P.crouching,
+      way = { x: t.x + (P.position.x - t.x) * k, z: t.z + (P.position.z - t.z) * k, yaw: Math.atan2(t.x - P.position.x, t.z - P.position.z), hand: null, side: 0 };
+    P.guide = way;
+    let s = 0;
+    try {
+      await this.until((dt) => (s += dt) > 2.4 || this.gap(w) < r * 0.75 || P.guide !== way);
+    } finally {
+      if (P.guide === way) P.guide = null;
+      P.crouching = low;
+    }
+    return this.gap(w) <= r;
   }
   /** Goal that ends with the E key. */
   async use(
@@ -462,15 +499,20 @@ export class Run {
     this.mark('goal', w, 'objective', o.name);
     let hit = false,
       going = false;
-    const id = 'mission-use';
+    const id = 'mission-use',
+      far = r < 4 ? r + (this.mission.wide ?? 0) : r;
     g.interact.add({
       id,
       pos: typeof at === 'function' ? at : this.at(at),
-      r,
+      r: far,
       label,
       priority: 5,
-      enabled: () => !g.player.vehicle && !going,
-      run: () => {
+      enabled: () => !g.player.vehicle && !going && (far === r || this.open(at, r, far)),
+      run: async () => {
+        going = true;
+        const there = far === r || (await this.steps(at, r).catch(() => false));
+        going = false;
+        if (!there || this.over) return;
         if (!o.hand) return void (hit = true);
         going = true;
         /* broken off before the touch: he can press again */ void reach(g.player as unknown as Hero, {

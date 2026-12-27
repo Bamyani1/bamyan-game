@@ -99,12 +99,12 @@ export const home: Step = {
     await m.guard(r.walkTo(ASKED.him.x, ASKED.him.z, { stop: 0.3 }));
     /* he waits for him */ r.faceTo(P.position);
     r.look = P.position;
-    await m.until(() => flat(P.position, r.position) < 2.3);
+    await m.until(() => flat(P.position, r.position) < 4.5);
     g.ui.unmark('goal');
     ahead = false;
     await asked(m, r);
     /* he doesn't wait for him */ follow();
-    await m.until(() => P.position.x < HOME.to.x + 5 || flat(P.position, to) < 5);
+    await m.until(() => P.position.x < HOME.to.x + 5 || flat(P.position, to) < 9);
     m.facts = [
       [COUNT.time, took(n.time)],
       [LAMPS_OUT, outOf(k.cut?.length ?? 0, 3)],

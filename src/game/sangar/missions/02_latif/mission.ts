@@ -25,6 +25,7 @@ const ROOF: TaleMission = {
   kids: false,
   pay: 0,
   tale: 'sangar',
+  wide: 1.5,
   city: 'bamyan',
   order: 2,
   needs: ['s01_night'],
