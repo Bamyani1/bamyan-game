@@ -7,6 +7,7 @@ export async function boulders(m: Run) {
   const g = m.g,
     files = await m.guard(Promise.all([1, 2].map((n) => g.assets.model(`nature/rock_${n}.glb`)))),
     v = V();
+  /* far from him the ground is only roughly known: set on that, they sink or float */ await m.until(() => BOULDERS.every(([, x, z]) => g.world.known(x, z)));
   for (const [kind, x, z, yaw, size] of BOULDERS) {
     const o = files[kind - 1]!.scene.clone();
     let y = 1e9;
