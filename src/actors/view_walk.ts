@@ -151,7 +151,7 @@ export class Behind {
       near = Math.min(this.dist, this.aim),
       k = clamp(2.2 - near) * (1 - this.inside),
       hard = clamp((1.1 - near) / 0.7) * (1 - this.inside),
-      hand = Math.sign(this.side) || 1,
+      hand = this.hand,
       right = _f.set(-Math.cos(yaw), 0, Math.sin(yaw)),
       now = (this.pos.x - c.pivot.x) * right.x + (this.pos.z - c.pivot.z) * right.z,
       /* how far the view can go to a side, `turned` from there */ free = (s: number, m: number, turned = 0) =>
@@ -242,8 +242,9 @@ export class Behind {
           room = (s: number) => c.boom(yaw, pitch, VIEW.side * s, want, p) / want;
         /* in a quick turn right before a wall it stays on its side: a moment later that is the free one */ if (this.handT <= 0 && !this.past && !(this.dist < 1.2 && Math.abs(this.spin) > 1.5)) {
           const now = room(this.hand),
-            beside = (s: number) => c.sweep(c.pivot, _f.set(-Math.cos(yaw) * s, 0, Math.sin(yaw) * s), VIEW.beside + 0.1);
-          if (this.dist < 0.8 && beside(-this.hand) > beside(this.hand) + 0.25) {
+            soon = yaw + clamp(this.spin * 0.35, -0.8, 0.8),
+            beside = (s: number) => c.sweep(c.pivot, _f.set(-Math.cos(soon) * s, 0, Math.sin(soon) * s), VIEW.beside + 0.1);
+          /* chosen when the wall comes and for the way he will look then, so that the view goes over behind him */ if (Math.min(this.dist, this.aim) < 0.9 && beside(-this.hand) > beside(this.hand) + 0.25) {
             this.hand = -this.hand;
             this.handT = 0.4;
           } else if (this.hand < 0 ? room(1) > 0.97 : now < 0.8 && room(-1) > now + 0.3) {
