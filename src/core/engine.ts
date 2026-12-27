@@ -754,7 +754,7 @@ export class Engine {
         ),
       );
       this.calm = 30;
-    } else if (this.scale < 1 && (chip ? chip < this.limit * 0.65 && this.good > 4 : this.good > this.hold)) {
+    } else if (this.scale < 1 && (chip ? chip < this.limit * 0.65 && this.good > this.hold * 0.4 : this.good > this.hold)) {
       this.size(Math.min(1, this.scale + 0.06));
       this.calm = 0;
     }
