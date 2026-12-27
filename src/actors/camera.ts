@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { G, RAPIER, SOLID, groups } from '../core/physics';
 import { link } from '../combat/view/link';
 import { next } from '../core/next';
+import { Clear } from './view_clear';
 import type { CameraRig, CameraShot, Game } from '../core/types';
 import { Eyes, body } from './view_eyes';
 import { clamp, going, lens as between, trail } from './view_math';
@@ -140,6 +141,7 @@ export class Camera implements CameraRig {
   clear = 3.4;
   private fov = 60;
   private side = 0.45;
+  private clears = new Clear();
   /** metres the view stands to his side: in the open more, or he covers his own way */ private get aside() {
     return next.on ? 0.42 : 0.62 - 0.2 * this.inside;
   }
@@ -701,13 +703,11 @@ export class Camera implements CameraRig {
     this.frameOf(dt, s);
     if (next.on) link.placed?.(dt);
     const p = this.g.camera.position,
-      far = Math.hypot(p.x - s.pos.x, p.z - s.pos.z);
-    /* out of his own eyes only the wolf at his knee gives way to the gun */ this.g.engine.uniforms.gNear.value.set(
-      s.pos.x,
-      s.pos.z,
-      1,
-      this.mode !== 'follow' || s.vehicle ? 0 : this.view === 2 || far < 0.5 ? -1.9 : 0.72 * Math.min(far, 3.7),
-    );
+      far = Math.hypot(p.x - s.pos.x, p.z - s.pos.z),
+      foot = this.mode === 'follow' && !s.vehicle,
+      own = this.view === 2 || far < 0.5;
+    /* out of his own eyes only the wolf at his knee gives way, to the gun */ this.g.engine.uniforms.gNear.value = !foot ? 0 : own ? -1.3 : 0.5 * Math.min(far, 3.7);
+    this.clears.step(dt, this.g, s.pos, foot && !own ? far : 0);
   }
   private frameOf(dt: number, s: Subject) {
     const g = this.g,

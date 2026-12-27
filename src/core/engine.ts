@@ -48,7 +48,7 @@ function patchLight() {
   cut(
     'lights_pars_begin',
     'uniform vec2 CSM_cascades[CSM_CASCADES];',
-    'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat4 gShadowAt[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow, uGNear;\n#ifdef TRACKS\n uniform vec4 uGDrift; uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' +
+    'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat4 gShadowAt[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow, uGGone[4]; uniform float uGNear;\n#ifdef TRACKS\n uniform vec4 uGDrift; uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' +
       PROBE_GLSL,
   );
   // Pictures of one thing lie the same way on it: one place for all instead of one for each. adoptMaterial() marks the materials where that is not so.
@@ -77,18 +77,19 @@ function patchLight() {
     'IncidentLight directLight;',
     `IncidentLight directLight; float gCS = 1.0;
 #if defined(USE_CSM) && (defined(PERSON) || defined(BEAST) || defined(PLANT))
- #ifdef BEAST
- if (uGNear.w != 0.0) {
- #else
- if (uGNear.w > 0.0) {
- #endif
-  /* whoever comes between the lens and the hero dissolves, a person as a whole */
+ { /* what comes between the lens and the hero dissolves, a person as a whole (actors/view_clear.ts) */
+  float nK = 0.0;
   #ifdef PERSON
-   vec2 nO = modelMatrix[3].xz; float nD = distance(nO, cameraPosition.xz), nW = distance(nO, uGNear.xy) < 0.4 ? uGNear.z : uGNear.w;
+   for (int i = 0; i < 4; i++) { vec2 nO = modelMatrix[3].xz - uGGone[i].xy; if (dot(nO, nO) < 0.06) nK = max(nK, uGGone[i].w); }
   #else
-   float nD = vViewPosition.z, nW = abs(uGNear.w) * 0.7;
+   #ifdef PLANT
+    float nW = max(uGNear, 0.0);
+   #else
+    float nW = abs(uGNear);
+   #endif
+   if (nW > 0.0) nK = 1.0 - smoothstep(nW * 0.55, nW, vViewPosition.z);
   #endif
-  if (smoothstep(nW * 0.55, nW, nD) <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+  if (nK > 0.0 && 1.0 - nK <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
  }
 #endif
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -235,7 +236,7 @@ class Grade extends Effect {
       'Grade',
       /* glsl */ `uniform float sat, con, hurt, grain, desat, toe; uniform vec3 daze, side; float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }
     void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ vec3 c = i.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat * mix(.74, 1., smoothstep(.0, .12, l)) * (1.0 - desat)); c = pow(clamp(c, 0., 1.), vec3(.4545)); if (toe > 0.) c = pow(max(c, .0005), vec3(1. - .4 * toe * (1. - smoothstep(.04, .4, max(c.r, max(c.g, c.b)))))); c = mix(c, c * c * (3. - 2. * c), con); c = pow(c, vec3(2.2)); c = mix(c * vec3(.99,.99,1.015), c * vec3(1.035,1.0,.955), smoothstep(.1,.75,l));
-      float e = length(uv - .5) * 1.4; float hs = mix(1., clamp(.1 + 1.4 * dot((uv - .5) / max(length(uv - .5), .001), side.xy), 0., 1.3), side.z); c = mix(c, vec3(.45,.02,.0), min(1., hurt * hs) * smoothstep(.35,1.0,e));
+      float e = length(uv - .5) * 1.4; float hs = mix(1., clamp(.1 + 1.4 * dot((uv - .5) / max(length(uv - .5), .001), side.xy), 0., 1.3), side.z); c = mix(c, vec3(.45,.02,.0), min(1., hurt * hs) * smoothstep(.45,1.05,e));
       if (daze.x + daze.y > 0.) c = pow(mix(pow(max(c, 0.), vec3(.4545)), vec3(.024,.012,.008), mix(daze.x, daze.y, clamp((length((uv - vec2(.5,.48)) / vec2(.7071,.7354)) - daze.z) / (1. - daze.z), 0., 1.))), vec3(2.2));
       c += (rnd(uv) - .5) * grain * sqrt(max(dot(c, vec3(.2126,.7152,.0722)), 0.) + .0005); o = vec4(clamp(c, 0., 1.), i.a); }`,
       {
@@ -312,7 +313,8 @@ export class Engine {
     /** leaves: yellow, fallen, fresh green, fruit trees in flower */ gSeason: { value: new THREE.Vector4() },
     /** how much of the crops stands, how cold it is */ gCrop: { value: new THREE.Vector2(1, 0) },
     /** prints in the snow, see tracks.ts: middle x and z, 1 / side, 1 when in use */ gTrack: { value: new THREE.Vector4() },
-    /** who stands too near the lens dissolves: the hero's place (x, z), from which distance he does, from which one others do; 0 = nobody, less = only beasts (actors/camera.ts) */ gNear: { value: new THREE.Vector4() },
+    /** beasts and leaves nearer to the lens than this dissolve, metres; less than 0: only beasts */ gNear: { value: 0 },
+    /** people who give way to the lens: place (x, z), how far they are gone */ gGone: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
     tTrack: { value: null as THREE.Texture | null },
     tProbe: { value: null as THREE.Texture | null },
     /** see noise.ts */ tNoise: { value: noisePicture() },
@@ -401,6 +403,7 @@ export class Engine {
     u.uGSnow = this.uniforms.gSnow;
     u.uGTrack = this.uniforms.gTrack;
     u.uGNear = this.uniforms.gNear;
+    u.uGGone = this.uniforms.gGone;
     u.uGDrift = this.uniforms.gDrift; // the shared light code uses its own names, so a material may declare the public ones
     this.view = new View(this.csm, this.camera, r);
     this.gate = new Gate(
