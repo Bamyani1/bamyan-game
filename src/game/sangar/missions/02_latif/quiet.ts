@@ -197,8 +197,8 @@ async function letter(m: Run, mate: Busy) {
     lay: [new THREE.Euler(-1.2, 0, 0), new THREE.Euler(-0.5, 0, 0)],
     grip: V(0, 0, 0.09),
   });
-  mate.to(1, mate.body(-0.09, 1.2, 0.3), 0.6);
-  mate.to(0, mate.body(0.11, 1.18, 0.3), 0.6);
+  mate.before(1, -0.09, 1.2, 0.3, 0.6);
+  mate.before(0, 0.11, 1.18, 0.3, 0.6);
   /* the page before his eyes, its face to him */ const hangs = { page: true, list: false };
   m.each(() => {
     for (const [o, on] of [
@@ -244,8 +244,8 @@ async function letter(m: Run, mate: Busy) {
   mate.straight();
   g.audio.play('paper', { pos: r.position });
   hangs.list = true;
-  mate.to(1, mate.body(-0.09, 1.2, 0.3), 0.6);
-  mate.to(0, mate.body(0.11, 1.18, 0.3), 0.6);
+  mate.before(1, -0.09, 1.2, 0.3, 0.6);
+  mate.before(0, 0.11, 1.18, 0.3, 0.6);
   await bow(-1.8);
   const off = reads(m, 'list', () => flat(P.position, r.position) < 4);
   await m.wait(2.6);

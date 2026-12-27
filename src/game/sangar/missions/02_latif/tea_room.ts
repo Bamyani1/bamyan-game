@@ -267,21 +267,6 @@ export async function furnish(m: Run): Promise<Room> {
     const q = o as THREE.Mesh;
     if (q.isMesh && (q.material as THREE.Material).name === 'string') q.visible = false;
   });
-  /* what is left of the strings curls up from the bridge */ for (const [x, a] of [
-    [-0.006, -0.12],
-    [0.006, 0.15],
-  ])
-    lute.add(
-      mesh(
-        new THREE.TubeGeometry(
-          new THREE.CatmullRomCurve3([V(x, 0.13, 0.012), V(x, 0.3, 0.04), V(x + a * 0.6, 0.36, 0.1), V(x + a, 0.28, 0.12), V(x + a * 0.7, 0.21, 0.1)]),
-          20,
-          0.0016,
-          5,
-        ),
-        M.steel,
-      ),
-    );
   lute.position.set(-0.47, 1.2, -2.35);
   lute.rotation.set(0, -Math.PI / 2, 0.16, 'YXZ');
   g.engine.adopt(root);

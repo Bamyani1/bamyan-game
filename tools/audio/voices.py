@@ -20,7 +20,7 @@ def loud(x):
     """Only while somebody speaks: pauses don't count."""
     r = frames(ear(x), 0.05) ** 2; r = r[r > r.max() * 0.003]; return 10 * np.log10(np.mean(r[r > r.mean() * 0.1]) + 1e-12)
 for f in sorted(glob.glob(src + '/*')):
-    q = re.match(r'(?:line-)?(\d+[a-z]?)(?:[-_. ]|$)', os.path.basename(f), re.I)
+    q = re.match(r'(?:line-)?(?:m\d-)?(\d+[a-z]?)(?:[-_. ]|$)', os.path.basename(f), re.I)
     if not q or not re.search(r'\.(wav|mp3|m4a|flac|ogg)$', f): continue
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-af', 'highpass=f=70', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, '<f4').astype(float); r = frames(x); on = np.flatnonzero(r > r.max() * 0.02)
