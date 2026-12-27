@@ -18,7 +18,7 @@ import { DOWN } from './place';
 import { PURPOSE } from './words';
 import { says } from './act';
 import { line, type No } from './script';
-import { both, face } from './shots';
+import { both, cut, face } from './shots';
 import { about, at, begin, goal, near, night, on, say, show, soon, there } from './night';
 /** Where Latif stops when he has come out, and Arman before him. */
 const HIS = from(STORE, 1.7, -0.5),
@@ -191,9 +191,15 @@ async function hesitates(m: Run, c: Cast, leaf: V3) {
   try {
     await m.scene(
       [
-        { secs: 1, cam: () => m.shot(() => P.position, P.yaw, { az: side ?? 1.15, d: 1.25, h: 1.45, look: 1.35, fov: 38, push: 0.2, dur: 9 }) },
+        { secs: 1, cam: () => m.shot(() => P.position, P.yaw, { az: side ?? 1.15, d: 1.6, h: 1.5, look: 1.43, fov: 40, push: 0.15, dur: 9 }) },
         say(line('9.2'), { do: () => (m.data.calls = true) }),
-        say(line('9.3'), { do: () => (m.data.answered = true) }),
+        say(line('9.3'), {
+          do: () => {
+            m.data.answered = true;
+            /* what he can't say stands in his face */ cut(m, 3.2, () => face(m, P, { d: 1.1 }));
+            soon(m, 3.2, () => mood(P, 'ashamed', 1, 6));
+          },
+        }),
         /* he can't say it through a door */ { quiet: 1.8, do: () => mood(P, 'ashamed', 1) },
       ],
       { stand: 0 },
@@ -387,7 +393,7 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
           void lifts(m, l, lost, two.his).catch(() => {});
         },
       },
-      line9('9.11', him),
+      line9('9.11', () => him({ d: 1.75, look: -0.28, h: 0 })),
       line9('9.12', me),
       line9('9.13', him),
       { secs: 1.2 },

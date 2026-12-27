@@ -26,7 +26,12 @@ function free(m: Run, a: V3, b: V3, crowd: Who[]) {
     l = w.length();
   return crowd.every((n) => off(n.position, a, b) > 0.5) && !m.g.physics.raycast(a, w.divideScalar(l), l + 0.25, SOLID | G.VEHICLE | G.PROP);
 }
-const head = (q: Who) => q.rig?.bone('Head', V()) ?? V(q.position.x, q.position.y + 1.6, q.position.z);
+/** Where his head is. Whoever has just been put somewhere else has his bones still in the old place. */
+const head = (q: Who) => {
+  const p = q.position,
+    h = q.rig?.bone('Head', V());
+  return h && Math.hypot(h.x - p.x, h.z - p.z) < 1.1 ? h : V(p.x, p.y + 1.6, p.z);
+};
 /** His face, from the first side from which it can be seen. */
 export function face(m: Run, q: Who, o: How = {}): CameraShot {
   const p = head(q),
