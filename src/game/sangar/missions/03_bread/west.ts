@@ -25,6 +25,7 @@ import { work } from './work';
   LOAF = { x: -2697.4, z: -157.3, yaw: 0.8 },
   DOG = { x: -2695.4, z: -161.2, yaw: 1.7 },
   FEW = { x: -2707.5, z: -152.5 },
+  /** between dog and fire, in nobody's way: there he looks down at the lanterns */ LOOKS = { x: -2693.2, z: -160 },
   /** where he meets them */ MEETS = { x: -2691.9, z: -161.6 },
   /** the three come out of the valley far apart, each on his way up */ COME = [
     [
@@ -251,7 +252,7 @@ async function foot(m: Run, old: Person, rest: readonly Id[]) {
     up = H.sign(1),
     yaw = Math.atan2(up.x - mark.x, up.z - mark.z),
     PICTURES: Partial<Record<Id, () => CameraShot>> = {
-      'm3-03': () => both(m, P, old, { d: 2.7, h: -0.1, look: -0.45, fov: 46 }),
+      'm3-03': () => both(m, P, old, { d: 1 + 0.8 * flat(P.position, old.position), h: 0, look: -0.12, fov: 46 }),
       'm3-04': () => face(m, P, { d: 1.5, fov: 36 }),
       'm3-05': () => face(m, old, { d: 1.5, h: -0.35 }),
     },
@@ -333,11 +334,18 @@ async function lanterns(m: Run) {
   const men = COME.map(([p], i) => S.add(i, { ...p, yaw: -1.6 }));
   men.forEach((k, i) => void k.walk(COME[i].slice(1) as never));
   day(m).fog.thin(15, 18, 105);
-  c.old.faceTo(on(m, COME[0][0]));
+  const { old } = c,
+    valley = on(m, COME[0][0]);
+  old.faceTo(valley);
   await tell(m, 'm3-12');
   await m.scene([
     beat(m, 'm3-13', {
       cam: { from: on(m, VIEW.from, 1.35).toArray(), look: [VIEW.look.x, on(m, VIEW.from).y - 2.6, VIEW.look.z], fov: 42, dur: 9 },
+      do: () =>
+        void m.guard(old.walkTo(LOOKS.x, LOOKS.z, { stop: 0.3 })).then(
+          () => old.faceTo(valley),
+          () => {},
+        ),
     }),
     beat(m, 'm3-14'),
     beat(m, 'm3-15'),
