@@ -222,6 +222,7 @@ export class Trail {
   private best = 1e9;
   private t = 0;
   private bare: (typeof rugs)[number][] = [];
+  /** the dark earth under the prints as it was laid, and where in it each sign begins */ private mud!: { all: THREE.BufferAttribute; home: Float32Array; from: number[] };
   constructor(
     private m: Run,
     public signs: Sign[],
@@ -236,7 +237,8 @@ export class Trail {
     this.hooves = new THREE.InstancedMesh(hoof(), print(), n * HOOVES);
     const P: number[] = [],
       U: number[] = [],
-      I: number[] = [];
+      I: number[] = [],
+      from: number[] = [];
     signs.forEach((s, i) => {
       const a = signs[i + 1] ?? s,
         b = signs[i + 1] ? s : (signs[i - 1] ?? { x: s.x, z: s.z - 1 }),
@@ -244,7 +246,11 @@ export class Trail {
         fx = Math.sin(yaw),
         fz = Math.cos(yaw),
         big = s.kind === 'bed' ? 1.7 : s.dry ? 0.3 : 0.85;
-      if (!s.dry && !this.o.blank) this.earth(s, yaw, big, P, U, I);
+      from[i] = -1;
+      if (!s.dry && !this.o.blank) {
+        from[i] = P.length;
+        this.earth(s, yaw, big, P, U, I);
+      }
       this.clear(s.x, s.z, big + 0.2);
       /* the prints stay on the way he went, also round a bend */ const step = (f: number, r: number) => {
         const o = f < 0 ? signs[i - 1] : signs[i + 1],
@@ -282,6 +288,7 @@ export class Trail {
     e.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     e.setIndex(I);
     e.computeVertexNormals();
+    this.mud = { all: e.attributes.position as THREE.BufferAttribute, home: new Float32Array(P), from };
     const earth = new THREE.Mesh(e, print());
     earth.renderOrder = 1;
     this.paws.renderOrder = this.hooves.renderOrder = 2;
@@ -379,6 +386,20 @@ export class Trail {
         }
       }
   }
+  /** The dark earth of a print goes with it. */
+  private fade(i: number) {
+    const { all, home, from } = this.mud,
+      s = this.signs[i],
+      o = from[i],
+      f = Math.max(0, 1 - this.trod[i] * 1.1);
+    if (o < 0) return;
+    for (let j = o; j < o + 243; j += 3) {
+      const x = s.x + (home[j] - s.x) * f,
+        z = s.z + (home[j + 2] - s.z) * f;
+      all.setXYZ(j / 3, x, this.m.g.world.heightAt(x, z) + 0.02, z);
+    }
+    all.needsUpdate = true;
+  }
   /** How far a sign has been trodden out, 0 to 1: the paws go, small hooves come. */
   cover(i: number, k: number) {
     const was = this.trod[i];
@@ -409,6 +430,7 @@ export class Trail {
       if (q.i === i) this.blood.setMatrixAt(j, !this.there[i] || (j * 5) % 7 < k * 7 ? none : q.at);
     });
     this.blood.instanceMatrix.needsUpdate = true;
+    this.fade(i);
     this.narrow();
     this.paws.instanceMatrix.needsUpdate = this.hooves.instanceMatrix.needsUpdate = true;
   }
