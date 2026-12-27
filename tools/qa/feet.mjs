@@ -1,0 +1,42 @@
+// Does every step sound when the foot lands, and like the pace he goes at? The running game with the clock moved by hand.
+// node tools/qa/feet.mjs [walk,jog,sprint,stops,turns,low,gun] [--fps 60] [--place x,z[,yaw]] [--json file]
+// A landing is read from the bones: the lowest of ankle and ball comes down to the ground. Prints how many landings had a sound, how late it was, and which sounds were asked for.
+import fs from 'fs'; import os from 'os'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs'; import { clock } from './clock.mjs';
+const av = process.argv.slice(2), opt = (k, d) => (av.includes(k) ? av[av.indexOf(k) + 1] : d), HZ = +opt('--fps', 60), ROOT = path.resolve(import.meta.dirname, '../..'), want = (av[0] && !av[0].startsWith('--') ? av[0] : 'walk,jog,sprint,stops,turns,low,gun').split(',');
+/** [from second, keys] */
+const PLANS = {
+  walk: [8, [[0, ''], [1, 'AltLeft KeyW'], [1.1, 'KeyW'], [7, ''], [7.8, 'AltLeft'], [7.9, '']]],
+  jog: [8, [[0, ''], [1, 'KeyW'], [7, '']]],
+  sprint: [10, [[0, ''], [1, 'KeyW ShiftLeft'], [8.5, '']]],
+  stops: [16, [[0, ''], ...[0, 1, 2, 3, 4].flatMap((i) => [[1 + i * 3, i % 2 ? 'KeyW ShiftLeft' : 'KeyW'], [2.4 + i * 3 + i * 0.07, '']])]],
+  turns: [13, [[0, ''], [1, 'KeyW'], [2.5, 'KeyD'], [4, 'KeyA'], [5.5, 'KeyS'], [7, 'KeyW'], [8.5, 'KeyW KeyD'], [10, 'KeyS ShiftLeft'], [11.5, '']]],
+  low: [9, [[0, ''], [0.5, 'KeyC'], [0.6, ''], [2, 'KeyW'], [7, ''], [8, 'KeyC'], [8.1, '']]],
+  gun: [11, [[0, ''], [1, 'KeyW'], [4, 'KeyW ShiftLeft'], [7, 'Aim KeyW'], [9.5, '']]],
+};
+async function stage({ HZ, place }) {
+  const g = window.__game, P = g.player, I = g.input, V = P.position.constructor, held = new Set(), { next } = await import('/src/core/next.ts'), { Close } = await import('/src/audio/close.ts'); next.use(g, true); g.engine.render = () => {};
+  const heard = [], sound = Close.prototype.sound; Close.prototype.sound = function (n, o = {}, again) { if (again !== false) heard.push([n, +(o.vol ?? 1).toFixed(2)]); return sound.call(this, n, o, again); };
+  const steps = []; g.on('footstep', (e) => e.player && steps.push([e.gait, e.surface, e.run]));
+  const keys = (l) => { I.mouse.right = l.includes('Aim'); for (const k of [...held]) if (!l.includes(k)) { held.delete(k); I.sim(k, false); } for (const k of l) if (k && k !== 'Aim' && !held.has(k)) { held.add(k); I.sim(k, true); } }, v = new V();
+  window.__feet = {
+    async begin(gun) { keys([]); let q = place?.split(',').map(Number); if (!q) { const [a, b] = g.vehicles.route({ x: 60, y: 0, z: -232 }, { x: 700, y: 0, z: -262 }); q = [a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1])]; } P.teleport(...q); P.camera.reset(q[2] ?? 0); P.camera.yaw = q[2] ?? 0; g.vehicles.setTraffic?.(0); if (gun) { const { combat } = await import('/src/combat/index.ts'); await combat(g).guns.give('ak'); } for (let i = 0; i < 90; i++) await __clock.step(); },
+    async run(l, i, n) { const out = []; for (let j = i; j < i + n; j++) { let q = l[0]; for (const r of l) if (j / HZ >= r[0]) q = r; for (const m of [...g.npcs.list]) if (Math.hypot(m.position.x - P.position.x, m.position.z - P.position.z) < 9) m.position.x += 40; heard.length = steps.length = 0; await __clock.step(() => { keys(q[1].split(' ')); P.stamina = 100; }, null, 1000 / HZ);
+      const at = ['L_Foot', 'L_Toe0', 'R_Foot', 'R_Toe0'].flatMap((k) => { P.rig.bone(k, v); return [v.x, v.y - P.position.y, v.z]; }); out.push({ t: j / HZ, k: q[1], real: P.real, v: Math.hypot(P.velocity.x, P.velocity.z), own: P.rig.own ?? 0, part: P.rig.steps?.part?.name, down: [...(P.rig.steps?.down ?? [])], at, steps: steps.map((s) => [...s]), heard: heard.map((s) => [...s]) }); } return out; },
+  };
+}
+/** Landings by the bones: a foot that was in the air slows down on the ground. */
+function landings(L) {
+  const all = []; for (const f of [0, 6]) { const h = (l) => Math.min(l.at[f + 1] - 0.095, l.at[f + 4]), low = [...L.map(h)].sort((a, b) => a - b)[Math.floor(L.length * 0.1)]; let air = false; for (let i = 1; i < L.length; i++) { const y = h(L[i]) - low; if (y > 0.04) air = true; else if (air && y < 0.01) { air = false; all.push({ t: L[i].t, foot: f ? 'R' : 'L', i }); } } } return all.sort((a, b) => a.t - b.t);
+}
+const srv = await createServer({ root: ROOT, logLevel: 'error', cacheDir: path.join(os.tmpdir(), 'feet-vite-' + process.pid), server: { port: 5800 + Math.floor(Math.random() * 90), hmr: false } }); await srv.listen(); const b = await launch(), all = {};
+try {
+  const p = await b.newPage({ viewport: { width: 320, height: 240 } }); p.on('pageerror', (e) => console.log('ERROR', e.message)); await p.addInitScript(clock); await p.addInitScript(() => { let game; Object.defineProperty(window, '__game', { configurable: true, get: () => game, set: (g) => { game = g; if (g.engine.gate) { g.engine.gate.first = async () => {}; g.engine.gate.note = () => {}; } } }); });
+  await p.goto(`${srv.resolvedUrls.local[0]}?qa&god&t=15&quality=low`, { timeout: 90000 }); await p.waitForFunction('window.__ready', null, { timeout: 600000 }); await p.evaluate(() => __clock.take()); await p.evaluate(stage, { HZ, place: opt('--place') });
+  for (const n of want) {
+    const [secs, l] = PLANS[n], L = []; await p.evaluate((g) => __feet.begin(g), n === 'gun'); for (let i = 0; i < secs * HZ; i += 60) L.push(...(await p.evaluate(([l, i]) => __feet.run(l, i, 60), [l, i]))); all[n] = L;
+    const land = landings(L), said = L.flatMap((x) => x.steps.map((s) => ({ t: x.t, s, v: x.real, used: false }))), late = []; let mute = 0; for (const q of land) { const s = said.filter((x) => !x.used && Math.abs(x.t - q.t) < 0.16).sort((a, b) => Math.abs(a.t - q.t) - Math.abs(b.t - q.t))[0]; if (s) { s.used = true; late.push((s.t - q.t) * 1000); } else mute++; }
+    late.sort((a, b) => a - b); const c = {}; for (const x of L) for (const [q] of x.heard) c[q] = (c[q] ?? 0) + 1; const g = {}; for (const { s } of said) g[s.join('/')] = (g[s.join('/')] ?? 0) + 1; const mv = L.filter((x) => x.k.includes('Key') && x.t > 2.2);
+    console.log(n.padEnd(7), `${land.length} landings, ${said.length} step sounds, ${mute} landings silent, ${said.filter((s) => !s.used).length} sounds without a landing | sound after the landing: middle ${late[late.length >> 1]?.toFixed(0)} ms, ${late[0]?.toFixed(0)} to ${late.at(-1)?.toFixed(0)} | speed ${(mv.reduce((a, x) => a + x.real, 0) / mv.length).toFixed(1)} m/s |`, JSON.stringify(g), JSON.stringify(c));
+  }
+  if (opt('--json')) fs.writeFileSync(opt('--json'), JSON.stringify(all));
+} finally { await b.close(); await srv.close(); }
