@@ -72,6 +72,8 @@ export class Seeker {
   private heard: { at: THREE.Vector3; t: number; there: number; v: number } | null = null;
   private to: P2 | null = null;
   private lift = 0;
+  private trod = 0;
+  private high = false;
   private want = 0;
   private face = V();
   private ahead = V();
@@ -287,6 +289,12 @@ export class Seeker {
     p.p.copy(a).add(b.lerpVectors(HAND[i], HAND[j], e));
     p.f.lerpVectors(FINGERS[i], FINGERS[j], e).normalize();
     p.n.lerpVectors(PALM[i], PALM[j], e).normalize();
+    const A = this.m.g.audio;
+    if ((this.trod += r.speed * dt) > 0.72) {
+      this.trod = 0;
+      A.play('lantern', { pos: this.lantern.getWorldPosition(V()), vol: 0.6 + 0.12 * r.speed });
+    }
+    if (this.want > 0.5 !== this.high && (this.high = !this.high)) A.play('lantern_up', { pos: this.n.position });
     const acc = clamp((r.speed - this.last) / Math.max(dt, 0.004), -30, 30);
     this.last = r.speed;
     this.spin += (-this.swing * 46 - this.spin * 3.4 + acc * 0.5 + Math.sin(this.m.g.time * 8.3 + this.i0) * r.speed * 1.4) * Math.min(dt, 0.04);

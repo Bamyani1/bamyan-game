@@ -128,9 +128,9 @@ export class Snares {
           h.n.set(-a * 0.5, -0.8, -0.2).normalize();
           h.grip = 0.92;
         }
-        if (t - snip > 0.5) {
+        if (t - snip > 0.8) {
           snip = t;
-          g.audio.play('snips', { pos: hand, vol: 0.18 + 0.1 * k });
+          g.audio.play('net_cut', { pos: hand, vol: 0.5 + 0.3 * k });
         }
       },
     })
@@ -163,11 +163,12 @@ export class Snares {
     const loose = () => (P.limit = 1e9);
     void this.m.wait(TANGLED).then(loose, loose);
     s.rung = this.last = g.time;
-    const b = g.audio.loop('flock_bells', { pos: s.o.position, vol: 1.6, rate: 1.5, ref: 9 });
-    void this.m.wait(1.5).then(
-      () => b.stop(0.5),
-      () => b.stop(0.1),
-    );
+    void (async () => {
+      for (const vol of [1, 0.8, 0.5]) {
+        g.audio.play('bell_net', { pos: s.o.position, vol });
+        await this.m.wait(0.55);
+      }
+    })().catch(() => {});
     this.onRing(s.o.position, RINGS);
   }
   private update(dt: number) {
