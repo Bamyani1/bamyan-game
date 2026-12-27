@@ -5,7 +5,7 @@ import { flat, V } from '../../noise';
 import { facing, go, type Cast, type Low, type P2 } from './door_cast';
 import { from } from './door_place';
 import { falls } from './door_things';
-import { say } from './night';
+import { say, show } from './night';
 import { line } from './script';
 import { cut, face } from './shots';
 /** Enayat tears himself loose, falls on his knees before Arman and lets fall what he can still give him: the key, and with it his glasses. Then they have him again. */
@@ -43,19 +43,11 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
   return [
     {
       secs: 2.5,
-      cam: () => {
-        yaw = way();
-        const s =
-            [0.5, -0.5, 0.9, -0.9].find(
-              (e) => !g.physics.raycast(V(p.x, p.y + 0.6, p.z), V(Math.sin(yaw + Math.PI + e), 0, Math.cos(yaw + Math.PI + e)), 2.1),
-            ) ?? 0.5,
-          e = yaw + Math.PI + s,
-          at = (d: number): [number, number, number] => [p.x + Math.sin(e) * d, p.y + 0.8, p.z + Math.cos(e) * d];
-        return { from: at(1.95), to: at(1.8), look: [p.x + Math.sin(yaw) * 2, p.y + 0.95, p.z + Math.cos(yaw) * 2], fov: 52, dur: 2.5, ease: 'linear' };
-      },
+      live: true,
       do: () => {
         yaw = way();
         low.at = en.position;
+        show(m, en.position, 0.15);
         en.act = knee;
         en.faceTo(null);
         const [l, r] = sides(there(), yaw + Math.PI);
