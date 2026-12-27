@@ -234,7 +234,7 @@ function run(m: Run, i: number, quiet = false) {
     v = d.cars[i] as Vehicle & { beam: boolean };
   v.beam = true;
   d.belief.add('car' + i, MOTOR, quiet);
-  d.runs.push(m.g.audio.loop(CARS[i].kind === 'truck' ? 'eng_diesel_0off' : 'eng_petrol_0off', { pos: v.position, vol: 0.75, rate: 0.95 + i * 0.03 }));
+  d.runs.push(m.g.audio.loop(CARS[i].kind === 'truck' ? 'eng_lorry_0off' : 'eng_petrol_0off', { pos: v.position, vol: 0.75, rate: 0.95 + i * 0.03 }));
 }
 /** They stand in the dark round their friend, near the beginning. */
 const wait = (m: Run, p: { x: number; z: number }, now = true) =>
