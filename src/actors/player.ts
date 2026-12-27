@@ -55,6 +55,7 @@ interface Attack {
 /** a dodge: seconds, and speed at its start in m/s */ const DODGE = 0.34,
   HOP = 6.6;
 const _v = new THREE.Vector3(),
+  _e = new THREE.Vector3(),
   _w = new THREE.Vector3(),
   _slip = new THREE.Vector3(),
   _d = new THREE.Vector3(),
@@ -1473,6 +1474,63 @@ export class Hero implements PlayerApi {
   private owe = 0;
   private lead = new THREE.Vector3();
   private footAt = [new THREE.Vector3(), new THREE.Vector3()];
+  /** He stands at an edge and the ground under this foot is far below, or there is none: `inn` brings it to where something carries it, beside the other foot. `at`: where the clip has it. */
+  private bringIn(i: number, at: THREE.Vector3, inn: { x: number; z: number }) {
+    const P = this.root.position,
+      put = this.put[i],
+      on = (x: number, z: number) => {
+        const h = this.g.physics.raycast(_e.set(x, at.y, z), DOWN, 0.97, SOLID);
+        return !!h && h.normal.y > 0.5;
+      };
+    /* once put it stays on its spot: the sway of the clip does not move it */ if (put.on && Math.hypot(at.x - put.ax, at.z - put.az) < 0.12 && on(put.x, put.z)) {
+      inn.x = put.x - at.x;
+      inn.z = put.z - at.z;
+      return;
+    }
+    put.on = false;
+    inn.x = inn.z = 0;
+    if (on(at.x, at.z)) return;
+    this.findSpot(i, at, inn, on);
+    if (!inn.x && !inn.z) return;
+    put.on = true;
+    put.x = at.x + inn.x;
+    put.z = at.z + inn.z;
+    put.ax = at.x;
+    put.az = at.z;
+  }
+  private put = [0, 1].map(() => ({ on: false, x: 0, z: 0, ax: 0, az: 0 }));
+  private findSpot(i: number, at: THREE.Vector3, inn: { x: number; z: number }, on: (x: number, z: number) => boolean) {
+    const P = this.root.position,
+      l = Math.hypot(P.x - at.x, P.z - at.z) || 1,
+      dx = (P.x - at.x) / l,
+      dz = (P.z - at.z) / l;
+    for (let d = 0.05; d < l + 0.3; d += 0.05) {
+      if (!on(at.x + dx * d, at.z + dz * d)) continue;
+      /* not just on the rim */ if (on(at.x + dx * (d + 0.05), at.z + dz * (d + 0.05))) d += 0.05;
+      inn.x = dx * d;
+      inn.z = dz * d;
+      const o = this.footAt[1 - i],
+        x = at.x + inn.x,
+        z = at.z + inn.z;
+      if (Math.hypot(o.x - x, o.z - z) > 0.16) return;
+      /* not onto the other foot: round it, on its own side and near to where it wants to be */ const side = i ? 1 : -1,
+        sn = Math.sin(this.yaw),
+        c = Math.cos(this.yaw);
+      let best = 1e9;
+      for (let k = 0; k < 8; k++) {
+        const ax = 0.18 * Math.cos(k * 0.785),
+          az = 0.18 * Math.sin(k * 0.785),
+          X = o.x + ax,
+          Z = o.z + az,
+          far = Math.hypot(X - at.x, Z - at.z) + 2 * Math.max(0, side * (ax * c - az * sn));
+        if (far >= best || !on(X, Z)) continue;
+        best = far;
+        inn.x = X - at.x;
+        inn.z = Z - at.z;
+      }
+      return;
+    }
+  }
   private cap = new RAPIER.Capsule(HH, R - 0.01);
   /** Kerbs and stairs up to 0.32 m: lift, move forward, settle on the tread. */
   private stepUp(dx: number, dz: number, len: number) {
@@ -2140,6 +2198,17 @@ export class Hero implements PlayerApi {
             fv = Math.hypot(fx, fz);
           was.copy(_v);
           _v.y = this.root.position.y + 0.65;
+          const inn = r.footIn[i],
+            off = r.footOff[i];
+          _v.x -= off.x * r.ikOn;
+          _v.z -= off.z * r.ikOn;
+          if (this.real < 0.4) this.bringIn(i, _v, inn);
+          else {
+            inn.x = inn.z = 0;
+            this.put[i].on = false;
+          }
+          _v.x += inn.x;
+          _v.z += inn.z;
           const h = g.physics.raycast(_v, DOWN, 1.25, SOLID);
           if (h && h.normal.y > 0.5) {
             let y = h.point.y;
