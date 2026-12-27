@@ -53,11 +53,12 @@ export function both(m: Run, a: Who, b: Who, o: How = {}): CameraShot {
       ) ?? 0.25;
   return m.shot(() => mid, yaw, { az, d, h: o.h ?? 0.05, look: o.look ?? -0.2, fov: o.fov ?? 40, to: 0.03, push: o.push ?? 0.2, dur: o.dur ?? 9 });
 }
-/** Another picture in the middle of a line. */
+/** Another picture in the middle of a line, if nobody has skipped that line meanwhile. */
 export function cut(m: Run, secs: number, shot: () => CameraShot) {
   soon(m, secs, () => {
-    const c = m.g.player.camera;
-    if (c.mode === 'cinematic' && !m.over) void c.cinematic([shot()], { hold: true });
+    const c = m.g.player.camera,
+      l = (m.g.ui as unknown as { talk: { q: { t: number }[] } }).talk.q[0];
+    if (c.mode === 'cinematic' && !m.over && l && Math.abs(l.t - secs) < 0.7) void c.cinematic([shot()], { hold: true });
   });
 }
 const MOON = new THREE.Color(0xb9ccff);
