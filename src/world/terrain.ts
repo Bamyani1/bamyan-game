@@ -628,12 +628,14 @@ export class Terrain {
   /** where the camera was when the detail was last chosen: after a cut it is chosen at once */ private seen = new THREE.Vector3();
   update(dt: number) {
     this.t += dt;
-    const c = this.g.camera.position;
+    const c = this.g.camera.position,
+      w = this.g.world;
+    this.g.engine.uniforms.gAir.value = w.core && !w.atLakes ? 0.8 : 0;
     if (this.t > 0.12 || this.seen.distanceToSquared(c) > 100) {
       this.t = 0;
       this.seen.copy(c);
       this.lod(false);
-      if (this.back) this.back.visible = c.y - this.g.world.heightAt(c.x, c.z) > 45;
+      if (this.back) this.back.visible = c.y - w.heightAt(c.x, c.z) > 45;
     }
   }
   /** Only chunks with real relief cast shadows: flat fields and streets never shade anything. */
@@ -669,10 +671,7 @@ export class Terrain {
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvec3 vWp; uniform sampler2D tFN,tFC,tFG,tFD; uniform vec4 uFar; ${noise('n3')} float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.07+3.;a*=.5;}return s;} uniform vec4 gSeason;
-          /* on clear days the dry air at 2,500 m hides little: past 4 km it thickens more slowly, so that the ranges keep the colour of their rock */
-          #undef AIR
-          #define AIR(d) (uFar.w>.9&&d>4e3?mix(4e3+(d-4e3)*.2,d,smoothstep(1e-4,2.5e-4,fogDensity)):d)`,
+          `#include <common>\nvec3 vWp; uniform sampler2D tFN,tFC,tFG,tFD; uniform vec4 uFar; ${noise('n3')} float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.07+3.;a*=.5;}return s;} uniform vec4 gSeason;`,
         )
         .replace(
           '#include <map_fragment>',
