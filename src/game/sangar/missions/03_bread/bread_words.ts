@@ -8,6 +8,7 @@ export const ROCK_SAYS = {
     come: ['Hold {W} to come closer, only while he looks away'] as Pair,
     still: ["Don't move until the light is gone"] as Pair,
     leg: ['Bind his leg'] as Pair,
+    kneel: ['Kneel down beside him'] as Pair,
     bind: ['Hold {H} to clean the leg and bind it'] as Pair,
     scarf: ['Take the scarf'] as Pair,
     take: ['Take it'] as Pair,

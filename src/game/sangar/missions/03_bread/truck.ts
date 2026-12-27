@@ -167,35 +167,39 @@ export const truck: Step = {
 
     await m.use(S.look, undefined, () => boxes[0].o.position, S.lid, 2.2);
     const o = boxes[0].o,
-      aside = o.localToWorld(V(-1.45, 0, -0.15));
-    void D.goTo(aside.x, aside.z, { stop: 0.3 });
+      aside = o.localToWorld(V(-2.3, 0, 2.2));
+    /* out of the picture */ void D.goTo(aside.x, aside.z, { stop: 0.3 });
     bare(m);
     await lift(m, boxes[0]);
     const from = o.localToWorld(V(0.5, 1.85, 0.85)),
       down = o.localToWorld(V(-0.02, 0.4, -0.12));
-    /* no arm of his before the picture */ const back = o.localToWorld(V(0.95, 0, 1.75));
-    P.teleport(back.x, back.z, o.rotation.y + PI);
+    /* no arm of his before the picture, and afterwards he has crate and wolf before him */ const back = o.localToWorld(V(1.6, 0, 1.15)),
+      sees = o.rotation.y + Math.atan2(-2.7, -1.2);
+    P.teleport(back.x, back.z, sees);
     film(m, from, down, 46, { to: o.localToWorld(V(0.35, 1.7, 0.7)).toArray(), dur: 9 });
     say(m, 'm3-121');
-    await Promise.all([m.wait(3.6), tell(m, 'm3-122')]);
-    say(m, 'm3-123');
-    const stand = o.localToWorld(V(0.62, 0, 1.05));
-    P.teleport(stand.x, stand.z, o.rotation.y + PI);
-    film(m, o.localToWorld(V(-1.5, 1.3, 3.3)), o.localToWorld(V(-0.35, 0.5, -0.3)), 46, { to: o.localToWorld(V(-1.7, 1.25, 3.15)).toArray(), dur: 9 });
-    await afraid(m, D, o);
-    c.release();
+    say(m, 'm3-122');
+    await m.wait(2.6);
+    c.release({ cut: true });
+    c.reset(sees + 0.35);
     g.ui.chart(true);
+    let off = false;
+    /* he may go on to the truck meanwhile */ void (async () => {
+      await tell(m, 'm3-123');
+      if (!off) await afraid(m, D, o);
+    })().catch(() => {});
 
     const tail = () => L.world(0, 0, TAIL - 0.7);
     await m.use(S.last, undefined, () => L.world(0, BED + 0.7, TAIL - 0.5), S.lid, 1.8, tail);
+    off = true;
     P.setControl(false);
     P.teleport(tail().x, tail().z, yaw);
     bare(m);
     const hands = grab(m, (i, out) => L.world(i ? -0.3 : 0.3, BED + 0.7, TAIL + 0.1, out), { f: V(0, 0.6, 0.9), n: V(0, -0.7, 0.7) });
     await m.until(() => crew.inside > 1);
-    await m.wait(0.9);
+    await m.wait(0.2);
     L.want = 3;
-    await m.wait(0.55);
+    await m.wait(0.5);
     hands.off();
     P.setControl(true);
     say(m, 'm3-125', { now: true });
@@ -236,35 +240,30 @@ export const truck: Step = {
     D.look(on(m, L.at(L.s + 60), 1.4), 5);
     D.act('bark');
     await m.wait(1.5);
-    L.jump(ROUND, 75);
+    L.jump(ROUND, 100);
     const eye = on(m, VALLEY, 30).toArray(),
-      [near, on1] = [95, 135].map((k) => on(m, L.at(k), 5).toArray());
+      [near, on1] = [106, 135].map((k) => on(m, L.at(k), 5).toArray());
     g.ui.chart(false);
     void c.cinematic(
       [
-        { from: eye, look: near, lookTo: on1, fov: 5, fovTo: 6, dur: 3.4, ease: 'linear' },
-        { from: eye, look: on1, lookTo: [-900, 70, -850], fov: 6, fovTo: 40, dur: 3.2 },
+        { from: eye, look: near, lookTo: on1, fov: 5, fovTo: 6, dur: 1.3, ease: 'linear' },
+        { from: eye, look: on1, lookTo: [-1060, 60, -780], fov: 6, fovTo: 17, dur: 1.4 },
       ],
       { hold: true, cut: true },
     );
     say(m, 'm3-127');
-    await m.wait(6);
+    await m.wait(3.2);
+    c.release();
+    g.ui.chart(true);
     L.gone();
     const bells = g.audio.loop('bells_walk', { pos: V(h.x - 14, h.y + 3, h.z - 12), vol: 1 });
     m.after(() => bells.stop(2));
     await m.wait(1.6);
-    c.release();
-    g.ui.chart(true);
 
     await m.use(S.scarf, undefined, () => P.position, S.tie, 9);
-    const f = P.position,
-      y = P.yaw;
-    film(m, on(m, { x: f.x + sin(y + 0.35) * 1.9, z: f.z + cos(y + 0.35) * 1.9 }, 1.5), V(f.x, f.y + 1.35, f.z), 40, { dur: 6 });
     say(m, 'm3-128');
     bare(m);
     await tie(m);
-    c.release();
-    g.ui.chart(true);
 
     new Tread(m, () => P.position, 0.42);
     new Tread(m, () => D.position, 0.3);
@@ -309,20 +308,10 @@ async function last(m: Run) {
     D = day(m).dog!,
     B = D.body,
     p = B.position,
-    P = g.player as unknown as Hero,
     a = Math.atan2(CLIFF.x - p.x, CLIFF.z - p.z),
-    far = V(p.x + sin(a) * 70, p.y + 12, p.z + cos(a) * 70),
-    /** round him, metres off and radians from where he looks */ by = (r: number, w: number, up = 0) =>
-      on(m, { x: p.x + sin(a + w) * r, z: p.z + cos(a + w) * r }, up);
-  P.setControl(false);
-  bare(m);
-  g.ui.hud(false);
-  /* one beside the other, nobody before the picture */ const h = by(1.15, -1.75);
-  P.teleport(h.x, h.z, a);
-  B.put(p.x, p.z, a, p.y);
+    far = V(p.x + sin(a) * 70, p.y + 12, p.z + cos(a) * 70);
   void D.stay(p.x, p.z, a, 'stand');
   D.look(far, 14);
-  film(m, by(3, 2.25, 0.75), by(0.8, -0.5, 1), 46, { to: by(3.15, 2.3, 0.78).toArray(), dur: 9 });
   await m.wait(1);
   D.act('howl');
   await m.wait(4.8);

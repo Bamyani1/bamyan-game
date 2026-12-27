@@ -22,8 +22,8 @@ export function bots() {
       O = m.data.offer,
       how = window.__how;
     if (/Lay your gun/.test(goal)) return use(/^Lay the gun/) || void to(mark(), 0.5);
-    if (/Bind his leg/.test(goal)) return hold('KeyH');
-    if (/Take the scarf/.test(goal)) return use(/^Take it/) || hold();
+    /* a mark: he has to kneel down there first */ if (/Bind his leg/.test(goal)) return mark() ? use(/^Kneel/) || void to(mark(), 0.7) : hold('KeyH');
+    if (/Take the scarf/.test(goal)) return use(/^Take it/) || void to(mark(), 0.8);
     if (/Take your gun/.test(goal)) return use(/gun/i) || void to(mark(), 0.7);
     if (O && O.mood !== 'end') {
       const W = (window.__bread = window.__bread?.of === m ? window.__bread : { of: m, from: g.time, frights: 0, was: '' });

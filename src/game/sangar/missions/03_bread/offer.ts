@@ -114,6 +114,39 @@ export class Offer {
       return k >= 1 && this.v < 0.02;
     });
   }
+  /** From where he stands down on his knee again, at that place. */
+  async again(left: number, slip: number) {
+    const { P, wrap } = this,
+      { x, z, yaw } = this.site,
+      dx = P.position.x - x,
+      dz = P.position.z - z,
+      a = dx * sin(yaw) + dz * cos(yaw) - NEAR,
+      b = dx * cos(yaw) - dz * sin(yaw),
+      from = P.yaw,
+      turn = Math.atan2(sin(yaw + PI - from), cos(yaw + PI - from));
+    let k = 0;
+    P.root.add(wrap);
+    P.pose = this.pose;
+    P.posed = this.posed;
+    this.v = this.moves = 0;
+    P.setControl(false);
+    void P.kneel(true);
+    await this.m.until((dt) => {
+      k = min(1, k + dt / 0.7);
+      this.left = a + (left - a) * ease(k);
+      this.slip = b + (slip - b) * ease(k);
+      const s = this.spot();
+      P.place(s.x, this.m.g.world.floorAt(s.x, s.z, P.position.y + 0.5), s.z, from + turn * ease(k));
+      return k >= 1;
+    });
+    P.setControl(true);
+  }
+  /** Up from his knee; his hands and feet are his own. */
+  rise() {
+    this.work = null;
+    this.end();
+    void this.P.kneel(false);
+  }
   private stand() {
     const P = this.P,
       s = this.spot();
@@ -296,9 +329,9 @@ export class Offer {
     this.taking = true;
     B.do('sniff');
     m.g.audio.play('wolf_paws', { pos: B.position, vol: 0.2 });
-    await m.wait(2.7);
+    await m.wait(1.9);
     /* the hand behind the bread */ this.wrist = true;
-    await m.wait(1.3);
+    await m.wait(1);
     this.wrist = false;
     B.food = this.at;
     B.do('eat');
@@ -308,7 +341,7 @@ export class Offer {
   private wrist = false;
   private posed = (r: Rig) => {
     const w = this.wrap;
-    /* both come out of his jacket */ w.visible = this.wrapIn !== null && this.held > 0.42;
+    /* both come out of his jacket */ w.visible = this.wrapIn !== null && (this.held > 0.42 || !!this.work);
     if (w.visible) r.palm(this.wrapIn!, w.position);
     if (this.loaf.parent !== this.P.root) return;
     this.loaf.visible = this.held > 0.42;

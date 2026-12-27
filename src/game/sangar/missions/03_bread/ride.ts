@@ -162,9 +162,9 @@ export function grab(m: Run, at: (i: number, out: V3) => V3, o: { bend?: number;
   m.after(() => layer.off());
   return { off: () => (want = 0), now: () => layer.off() };
 }
-/** seconds: he hangs there, his eyes are at the gap, and stones under the wheels */ const HANGS = 6,
-  PEEK = [2.1, 5],
-  BUMPS = [1.6, 2.5, 3.5, 4.2, 5.4];
+/** seconds: he hangs there, his eyes are at the gap, and stones under the wheels */ const HANGS = 3.6,
+  PEEK = [0.8, 3.1],
+  BUMPS = [0.6, 1.4, 2.2, 3];
 /** He hangs on at the tail, looks through the gap, and falls off. */
 export async function hang(m: Run, L: Lorry, sees: () => void) {
   const g = m.g,
