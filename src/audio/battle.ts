@@ -136,7 +136,7 @@ export class Battle {
       this.beat = 0.92 - 0.38 * k;
       this.m.shot('heart', 0.35 + 0.65 * k, 1, false);
     }
-    if (h < 0.36 && P.stamina >= 45 && (this.puff -= dt) <= 0) {
+    if (h < 0.36 && this.g.time - this.fresh.panted > 2.5 && (this.puff -= dt) <= 0) {
       this.puff = rnd(1.9, 2.4) - 0.5 * k;
       this.m.shot('breath_hard', 0.5 + 0.5 * k, 1, true, p.x, p.y + 1.6, p.z);
     }
