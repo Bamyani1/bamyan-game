@@ -84,7 +84,7 @@ function patchLight() {
   #endif
   #ifdef OPENS
    if (uGHim.w > 0.0) { /* houses and what hangs there open where his picture is */ vec3 nH = (viewMatrix * vec4(uGHim.xyz, 1.0)).xyz; float nT = vViewPosition.z / -nH.z;
-    if (nT > 0.0 && vViewPosition.z < -nH.z - 0.25) nK = 1.0 - smoothstep(0.85, 1.1, length((-vViewPosition.xy / nT - nH.xy) / vec2(0.4, uGHim.w))); }
+    if (nT > 0.0 && vViewPosition.z < -nH.z - 0.1) nK = 1.0 - smoothstep(0.85, 1.1, length((-vViewPosition.xy / nT - nH.xy) / vec2(0.31, uGHim.w))); }
   #elif !defined(PERSON)
    #ifdef PLANT
     float nW = max(uGNear, 0.0);
