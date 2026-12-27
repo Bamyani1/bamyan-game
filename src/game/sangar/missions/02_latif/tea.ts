@@ -192,7 +192,7 @@ async function talk(m: Run, s: Scene) {
         do: () => {
           looks(kaka.who, P);
           looks(mate.who, kaka.who);
-          during('1.5', [0.4, to(see(P, 1.35))], [0.85, to(see(mate.who, 1.1))]);
+          during('1.5', [0.35, to(see(P, 1.35))], [0.85, to(see(mate.who, 1.1))]);
         },
       }),
       beat('1.6', { cam: see(P, 1.35), do: () => looks(mate.who, P) }),
@@ -237,9 +237,9 @@ async function talk(m: Run, s: Scene) {
             [
               0.72,
               () => {
-                /* a roof, somewhere up there */ mate.points(0, () => V(P.position.x, P.position.y + 3.2, P.position.z));
+                /* a roof, somewhere up there */ mate.points(0, () => V(P.position.x, P.position.y + 2.55, P.position.z));
                 looks(mate.who, P);
-                to(see(mate.who, 1.5))();
+                to(see(mate.who, 2))();
               },
             ],
           );
@@ -258,7 +258,7 @@ async function talk(m: Run, s: Scene) {
         cam: () => m.shot(room.at(room.middle, -0.4), room.yaw(0, -1), { az: 0.25, d: 3.1, h: 0.9, look: 0.3, fov: 42, push: 0.5 }),
         do: () => {
           boots(m, s);
-          during('1.13', [0.5, to(lens(m, s))]);
+          during('1.13', [0.58, to(lens(m, s))]);
         },
       }),
     ],
@@ -438,23 +438,20 @@ async function visit(m: Run, s: Scene) {
   n.faceTo(room.at(PLAN.lamps[1].x, spot.x < -3 ? spot.z : PLAN.lamps[1].z));
   await m.wait(0.5);
   const cup = room.lamps[1];
-  guest.to(1, () => room.root.localToWorld(cup.position.clone().setY(cup.position.y + 0.03)), 0.6);
+  guest.grasps(cup);
   await m.wait(0.55);
-  guest.keep(1, cup);
   guest.straight();
-  guest.drinks = true;
+  guest.drinks(cup);
   sees(m, n, room.at(cup.position.x, cup.position.z, 1.35));
-  const mouth = guest.body(-0.05, 1.41, 0.2);
-  guest.to(1, guest.body(-0.12, 1.25, 0.32), 0.6);
   await m.wait(0.5);
-  guest.to(1, mouth, 0.6);
+  guest.drinks(cup, true);
   torch.aim.copy(room.at(PLAN.radio.x, PLAN.radio.z, 1.05));
   await m.wait(0.55);
   /* so near one sees that he likes it */ void peek(m, 1.9, () => face(m, n, { d: 0.95, fov: 36, crowd: [kaka.who, mate.who, P] })).catch(() => {});
   g.audio.play('sip', { pos: n.position, vol: 1.2 });
   full(cup, false);
   await m.wait(0.9);
-  guest.to(1, guest.body(-0.12, 1.2, 0.32), 0.6);
+  guest.drinks(cup);
   n.faceTo(null);
   n.look = kaka.who.position;
   torch.aim.copy(eyes(kaka.who));
@@ -480,8 +477,7 @@ async function visit(m: Run, s: Scene) {
   n.look = null;
   n.faceTo(room.at(PLAN.wrong.x, PLAN.wrong.z));
   await m.wait(0.35);
-  guest.keep(1, null);
-  guest.drinks = false;
+  guest.drinks(null);
   await guest.move(1, cup, PLAN.wrong, 0.45, 0.02, 0.03);
   g.audio.play('glass_down', { pos: n.position, vol: 1.2 });
   await m.wait(0.3);
