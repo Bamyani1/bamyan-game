@@ -26,7 +26,11 @@ export const TO_WEST = [
 export const TO_NOOK = [
     { x: -349, z: -184 },
     { x: -341, z: -166.5 },
-    { x: -320.5, z: -162.5 },
+    { x: -328, z: -164.2 },
+  ],
+  /** from there round the corner of the house to the road */ OUT = [
+    { x: -321, z: -161.8 },
+    { x: -311, z: -161.5 },
   ],
   TO_BANK = [
     { x: -274, z: -164.5 },

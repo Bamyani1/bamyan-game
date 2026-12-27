@@ -18,6 +18,7 @@ const WAYS: Record<VoiceWay, Tone> = {
   shout: { vol: 1.48, ref: 15, far: 30, room: 1 },
   phone: { vol: 0.66, ref: 9, far: 9, low: 340, high: 3300, dirt: 2, room: 0 },
   radio: { vol: 0.26, ref: 5, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
+  /** the same line out of several houses round him */ radios: { vol: 0.3, ref: 9, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
   door: { vol: 1.05, ref: 6, far: 8, high: 850, room: 0.4 },
 };
 /** Unpacked lines kept for the next time. */

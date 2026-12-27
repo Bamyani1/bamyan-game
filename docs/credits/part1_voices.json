@@ -2,7 +2,7 @@
  "retrieved": "2026-12-26",
  "recorded": [
   {
-   "file": "audio/voice/s01/*.m4a (117 spoken lines, numbered as in the script)",
+   "file": "audio/voice/s01/*.m4a (spoken lines, numbered as in the script)",
    "title": "The spoken lines of mission one",
    "author": "Speech generated with Google Gemini 3.8 Flash TTS from this project's own text",
    "licence": "Generated for this project; Google claims no ownership of generated content",

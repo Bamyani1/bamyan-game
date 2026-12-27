@@ -13,7 +13,7 @@ export function bots() {
   Object.assign((window.__ch2 ??= {}), {
     's01_night/wake': (t) => { const q = /radio/.test(t.B.obj()) ? null : next(t.B, t.g); if (/^Give/.test(label(t.g))) { t.hold(); t.tap('KeyE', 1); return; } if (!q || flat(q, t.g.player.position) < 1.8) return t.hold(); t.walk(q, 'wake' + Math.round(q.x)); },
     's01_night/road': (t) => {
-      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = next(B, g); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/Hide behind|Don.t move/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
+      const { g, B, hold, walk } = t, n = night(B), p = g.player.position, q = next(B, g); if (!q || !n) return hold(); if (n.eyes.hot > 0 || (/Hide behind|Stay behind|He has seen/.test(B.obj()) && flat(q, p) < 2)) { low(t, true); return hold(); } low(t, false); walk(q, 'road' + Math.round(q.x));
     },
     's01_night/river': (t) => {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
@@ -54,7 +54,7 @@ export function bots() {
       /* he binds himself when nobody is near him */ const care = B.run().data.s01.mend; if (care?.count && (P.health < 60 || care.k) && (!aware || d > 5) && !men.some((k) => k.n.caught)) { M.right = false; return hold('KeyH'); }
       if (/^Knock/.test(label(g)) && how !== 'bullets') { hold(); M.right = false; tap('KeyE', 0.6); return; }
       if (how === 'fists' && left > 0) return shoot(p.x + Math.sin(-0.4) * 20, p.y + 30, p.z + Math.cos(-0.4) * 20, 0.3);
-      if (how !== 'round' && how !== 'fists' && left > 0 && !L.lamp.cut) { low(t, true); if (how === 'lamp' && !aware && g.time - W.t < 9) return hold(); /* he hears them out */ return shoot(L.lamp.lens.x, L.lamp.lens.y, L.lamp.lens.z, 1.4); }
+      if (how !== 'round' && how !== 'fists' && left > 0 && !L.lamp.cut) { low(t, true); if (how === 'lamp' && !aware && g.time - W.t < (window.__lane ? 9 : 27)) return hold(); /* he hears them out */ return shoot(L.lamp.lens.x, L.lamp.lens.y, L.lamp.lens.z, 1.4); }
       if (left > 0 && how !== 'round' && (aware || how === 'bullets') && d > 2.2 && d < 26) { const q = m.s.chest(g.camera.position.clone()), e = g.camera.position, v = q.clone().sub(e), n = v.length(), wall = g.physics.raycast(e, v.divideScalar(n), n - 0.5, 1); if (!wall) { low(t, false); return shoot(q.x, q.y, q.z, 1); } }
       M.right = false;
       /* the hint on the screen says it: Gorgak takes one of them */ if (aware && how !== 'fists') { if (/^Send/.test(label(g))) { tap('KeyE', 0.7); return hold(); } if (d > 7) c.yaw = Math.atan2(m.pos.x - p.x, m.pos.z - p.z); }
@@ -65,7 +65,7 @@ export function bots() {
       low(t, true); const y = m.n.yaw; walk({ x: m.pos.x - Math.sin(y) * 0.9, y: m.pos.y, z: m.pos.z - Math.cos(y) * 0.9 }, 'man', false, 0.4);
     },
     's01_night/taken': (t) => { const { g, B, hold, walk } = t, q = B.goal(); const p = g.player.position, c = g.player.camera, front = { x: -41.2, y: p.y, z: -156.6 }; if (!q) return hold(); low(t, false); /* round the corner of the blue shed first */ if (p.z < -172 && p.x < -51.5) return walk({ x: -50, y: p.y, z: -179 }, 'corner', false, 1); if (flat(front, p) > 1.2) return walk(front, 'taken', false, 1); hold(); c.yaw = Math.atan2(q.x - p.x, q.z - p.z); },
-    's01_night/store': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(), w = B.run().data; if (g.time < (w.hand ?? 0)) return hold(); if (w.low) tap('KeyC', 2); if (/^(Pick up the glasses|Feel under|Open the door)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 2.4; return; } if (!q) return hold(); walk(q, 'store' + Math.round(q.x * 3), false, 1); },
+    's01_night/store': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(), w = B.run().data; if (g.time < (w.hand ?? 0)) return hold(); if (w.low) tap('KeyC', 2); if (/^(Pick up the key|Open the door)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 2.4; return; } if (!q) return hold(); walk(q, 'store' + Math.round(q.x * 3), false, 1); },
     's01_night/fire': (t) => { const { g, B, hold, walk } = t, q = B.goal(); if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
   });
 }

@@ -1,7 +1,7 @@
 import { combat } from '../../../../combat';
 import type { Stop } from '../../../../combat/mind/mind';
 import { rank } from '../../../../actors/people';
-import type { Run, Step } from '../../../run';
+import type { Step } from '../../../run';
 import { Glow, TONES } from '../../glow';
 import { Man, Squad } from '../../guards';
 import { Noise, V } from '../../noise';
@@ -13,9 +13,10 @@ import { ready } from './lane';
 import { hardy } from '../../pieces/hardy';
 import { List } from './list';
 import { NAME } from './lane_words';
-import { KEYS, LOST, PATROL_SAY, SAY, SEND } from './patrol_words';
+import { heard, once } from './act';
+import { KEYS, LOST, SAY, SEND } from './patrol_words';
 import { LABEL, NOTE } from './words';
-import { at, begin, chat, goal, head, near, night, note, on, show, soon, type V3 } from './night';
+import { at, begin, goal, head, near, night, note, on, show, soon, type V3 } from './night';
 import { HOT, KIND } from '../../pieces/aim';
 import { wolfOn } from '../../pieces/wolf_on';
 type Look = ConstructorParameters<typeof Man>[1];
@@ -40,8 +41,18 @@ const ROUNDS: Stop[][] = [
     { x: -70, z: -177.5, wait: 5, yaw: -1.6 },
   ],
 ];
-/** Seconds until they notice anything: they shoot a lock off first, and he sees what their rifles do. */
-const LOCK = { x: -92, z: -160.5, up: 1.1, at: 2.2, shots: 5 },
+/** The two with the list stand face to face in the middle of the street, until they have talked about it. */
+const TALK: Stop[] = [
+    { x: -97, z: -170, wait: 24, yaw: 2.18 },
+    { x: -95, z: -171.4, wait: 23, yaw: -0.96 },
+  ],
+  /** seconds until they notice anything: they shoot a lock off first, and he sees what their rifles do */ LOCK = {
+    x: -92,
+    z: -160.5,
+    up: 1.1,
+    at: 0.9,
+    shots: 5,
+  },
   CALM = 4.5,
   /** metres to the lane from which the next men may be put there unseen */ NEXT = 22;
 /** At the first go: he may make a mistake, but not two. */
@@ -74,9 +85,10 @@ export const patrol: Step = {
       glow.mesh.removeFromParent();
       glow.mesh.geometry.dispose();
     }, true);
+    const talks = !heard(m, '6.6');
     ROUNDS.forEach((r, i) => {
       const { model, look } = rank('soldier', i + 2),
-        k = new Man(S, model as Look, look, r);
+        k = new Man(S, model as Look, look, talks && TALK[i] ? [TALK[i], ...r] : [...r]);
       k.s.rest(true);
       S.men.push(k);
     });
@@ -94,7 +106,6 @@ export const patrol: Step = {
     show(m, first.pos);
     n.dog.heel();
     const list = new List(m, S);
-    chat(m, PATROL_SAY.read, PATROL_SAY.have);
     first.n.faceTo(lock);
     for (let i = 0; i < LOCK.shots; i++)
       soon(m, LOCK.at + i * 0.11, () => {
@@ -103,9 +114,16 @@ export const patrol: Step = {
         g.audio.play('ricochet', { pos: lock, vol: 0.6 });
         lines.push({ a, t: 0.07 });
       });
-    soon(m, CALM + 0.6, () => {
-      if (!S.angry) chat(m, PATROL_SAY.why, PATROL_SAY.long, PATROL_SAY.low);
-    });
+    if (talks) {
+      const [a, b] = S.men;
+      soon(m, LOCK.at + 0.9, () => !awake && a.n.faceTo(b.pos));
+      /* the long stop only once */ soon(m, 45, () => [a, b].forEach((k) => k.round.shift()));
+      void m
+        .wait(2.3)
+        .then(() => once(m, ['6.1', '6.2', '6.3', '6.4', '6.5', '6.6'], () => !S.angry && [a, b].every((k) => !k.down && !k.n.caught)))
+        .then((all) => all && m.wait(1).then(() => once(m, ['6.7'], () => !S.angry)))
+        .catch(() => {});
+    }
     let awake = false;
     const wake = () => {
       if (awake) return;
@@ -123,7 +141,7 @@ export const patrol: Step = {
       true,
     );
     m.teach('creep', KEYS.behind, { when: () => !S.angry && S.alive.some((k) => near(m, k.pos, 12)), done: () => P.crouching });
-    g.audio.music('quiet');
+    g.audio.music('tense');
     let hot = false,
       calm = 0;
     await m.until((dt) => {
@@ -134,7 +152,7 @@ export const patrol: Step = {
       g.ui.meter(S.sus > 0.05 && !S.angry && P.state === 'foot' ? NAME.sees : null, S.sus, 1);
       if (S.angry !== hot) {
         hot = S.angry;
-        g.audio.music(hot ? 'chase' : 'quiet');
+        g.audio.music(hot ? 'chase' : 'tense');
         if (hot) {
           /* no more talk about lists */ g.ui.hush();
           note(m, NOTE.seen);

@@ -8,8 +8,19 @@ type Gait = 'crouch' | 'walk' | 'run' | 'sprint';
 type Ground = Surface | 'mud' | 'snow' | 'carpet';
 const SOFT = /^(dirt|grass|gravel|mud|snow|bags|roof)$/,
   WOOD = /^(wood|roof)$/;
-/** How loud, over all grounds, and how much of the high tones is left. */
-const GAIT: Record<Gait, [vol: number, top: number]> = { crouch: [0.14, 1500], walk: [0.35, 9000], run: [0.6, 20000], sprint: [1.05, 20000] };
+/** At which speeds, m/s, how loud over all grounds, and how much his clothes and his backpack move with it. */
+const PACE = [
+  [0, 0.18, 0.12, 0],
+  [1.5, 0.35, 0.25, 0.14],
+  [4.2, 0.72, 0.6, 0.5],
+  [6, 1.15, 0.95, 0.95],
+];
+const pace = (v: number, k: number) => {
+  const i = v < 1.5 ? 1 : v < 4.2 ? 2 : 3,
+    [a, b] = [PACE[i - 1], PACE[i]];
+  return a[k] + (b[k] - a[k]) * Math.min(1, Math.max(0, (v - a[0]) / (b[0] - a[0])));
+};
+const USUAL: Record<Gait, number> = { crouch: 1.5, walk: 1.5, run: 4.2, sprint: 6 };
 /** Calls that cannot wait until another voice is done. */
 const URGENT = /^(seen|flank|grenade|help)$/;
 /** A sound of others at `d` metres: `near` is its level at 10 m, and it falls by half as many decibels as in nature, so that a man at 20 m is still there. */
@@ -20,6 +31,7 @@ export class Fresh {
   private men = new Map<string, { x: number; z: number; t: number }>();
   private left = false;
   private landed = -9;
+  /** when he was last heard panting */ panted = -9;
   private voiceT = 0;
   private spoke = new Map<string, number>();
   constructor(
@@ -30,6 +42,7 @@ export class Fresh {
     g.on('body:move', (e) => {
       this.body(e.kind, e.surface, e.hard);
     });
+    g.on('body:breath', ({ out, hard }) => this.breath(out, hard));
     // Steps, shots and calls of the three nearest men come before everything else.
     m.rank = (name, x, z, prio) => {
       if (/^(call|gun_)/.test(name)) return name.endsWith('_tail') ? 5 : name.endsWith('_far') ? 9 : 10;
@@ -57,8 +70,8 @@ export class Fresh {
     }
     return best;
   }
-  step(e: { pos: V3; surface: Surface; run: boolean; player: boolean; gait?: Gait }, ground: string) {
-    if (e.player) return this.mine(e.gait ?? (e.run ? 'run' : 'walk'), ground as Ground);
+  step(e: { pos: V3; surface: Surface; run: boolean; player: boolean; gait?: Gait; v?: number }, ground: string) {
+    if (e.player) return this.mine(e.gait ?? (e.run ? 'run' : 'walk'), ground as Ground, e.v);
     const m = this.m,
       p = e.pos,
       d = m.dist(p.x, p.y, p.z);
@@ -78,17 +91,32 @@ export class Fresh {
     const v = carry(d, foe ? 0.62 : 0.52) * (0.92 + Math.random() * 0.16) * Math.min(1, (27 - d) / 3);
     m.shot(name, v, e.run ? 1.01 : 0.97, true, p.x, p.y, p.z, d + 1, 0, m.air(d, 7));
   }
-  private mine(gait: Gait, ground: Ground) {
+  private mine(gait: Gait, ground: Ground, v = USUAL[gait]) {
     const c = this.c,
+      low = gait === 'crouch',
       quick = gait === 'run' || gait === 'sprint',
-      [vol, top] = GAIT[gait],
-      name = ground === 'bags' ? 'own_step_bags' : ground === 'roof' ? 'own_step_roof' : (quick ? 'run_' : 'step_') + ground;
+      name = ground === 'bags' ? 'own_step_bags' : ground === 'roof' ? 'own_step_roof' : (quick ? 'run_' : 'step_') + ground,
+      /* he makes room for whoever speaks */ room = this.m.talks ? 0.5 : 1,
+      weight = low ? 0 : Math.max(0, pace(v, 1) - 0.6) * 0.75,
+      some = () => 0.85 + Math.random() * 0.3;
     this.left = !this.left;
-    const side = this.left ? -0.14 : 0.14,
-      v = vol * (0.93 + Math.random() * 0.14);
-    c.sound(this.m.known(name), { vol: v, top, side, rate: gait === 'sprint' ? 1.03 : gait === 'crouch' ? 0.95 : 1 });
-    c.sound('cloth', { vol: gait === 'sprint' ? 0.9 : gait === 'run' ? 0.5 : gait === 'walk' ? 0.25 : 0.12, side: -side });
+    const side = this.left ? -0.14 : 0.14;
+    c.sound(this.m.known(name), {
+      vol: (low ? 0.14 : pace(v, 1)) * (0.93 + Math.random() * 0.14) * (this.m.talks ? 0.75 : 1),
+      top: low ? 1500 : quick ? 20000 : 9000,
+      side,
+      rate: low ? 0.95 : 1,
+    });
+    if (weight > 0 && ground !== 'water') c.sound('land', { vol: weight * room, top: 260, side });
+    c.sound('cloth', { vol: (low ? 0.12 : pace(v, 2)) * room, side: -side });
+    /* the backpack comes down after him */ if (this.g.player.pack) c.sound('gear', { vol: (low ? 0.06 : pace(v, 3)) * some() * room, delay: 0.035, top: 7000 });
     if (gait === 'sprint' && link.gun.out) c.play('own_ak_rattle');
+  }
+  /** In and out while he pants, louder and quicker the harder he does; almost gone while somebody speaks. */
+  private breath(out: boolean, hard: number) {
+    const v = (0.3 + 1.1 * hard) * (this.m.talks ? 0.35 : 1) * (0.9 + Math.random() * 0.2);
+    this.panted = this.g.time;
+    this.c.sound(out ? 'breath' : 'breath_in', { vol: out ? v : v * 0.5, rate: out ? 0.94 + 0.12 * hard : 1 + 0.35 * hard, top: 5000 + 7000 * hard });
   }
   private body(kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide', surface: Surface, hard: number) {
     const c = this.c,

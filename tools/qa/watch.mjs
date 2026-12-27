@@ -5,7 +5,7 @@
 //   --until 4      the last step that is filmed
 //   --title       as he plays it: no test address, New game from the title.   --lane: how he takes the two men in the lane (bot.mjs), else the lamp first.   --under: the first night's way under the bridge.   --beat: he is beaten once in every step
 //   --ears        ears.json: everything the game asks of its mixer, with its second, for tools/qa/sound.mjs --log
-//   log.json      for every picture: second, step, place, camera, words, goal, keys, black, control; and every sound with its second
+//   log.json      for every picture: second, step, place, camera, words, goal, keys, black, control, music; and every sound with its second
 // The clock is moved by hand, 60 steps a second, so a slow computer shows the same film. On a free Mac: npm run cloud -- --mac <branch> "watch.mjs s01_night --jan 2.2"
 // It proves how it looks to somebody who plays well. Not speed, not feel, not sound.
 import fs from 'fs';
@@ -273,6 +273,7 @@ function stage({ JAN, UNTIL, BEAT, LANE }) {
         lost: B.ev.filter((q) => q[0] === 'mission:fail').length,
         tele: B.auto?.tele.length ?? 0,
         err: B.auto?.err ?? '',
+        music: window.__audio?.action?.now ?? '',
       };
     },
     near,
@@ -324,7 +325,7 @@ for (let i = 0; i * EVERY < SECS * 60; i++) {
     await p.screenshot({ path: path.join(OUT, 'f', name), type: 'jpeg', quality: 82 });
     if (JAN) fs.writeFileSync(path.join(OUT, 'j', name), Buffer.from(await p.evaluate(() => __watch.near()), 'base64'));
   }
-  const k = [s.step, s.goal, s.scene, s.lost, s.tele, s.err].join(' · ');
+  const k = [s.step, s.goal, s.scene, s.lost, s.tele, s.err, s.music].join(' · ');
   if (k !== was) told(`${s.t} s`, (was = k), JSON.stringify(s.at));
   if (i % 100 === 0) await save();
   if (s.over && (s.over === 'until' || s.t - log.find((q) => q.over === 'pass').t > 48) /* the title and the first pictures of the next mission */) break;

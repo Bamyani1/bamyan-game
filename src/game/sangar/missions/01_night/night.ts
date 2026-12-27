@@ -1,3 +1,4 @@
+import { acts } from './act';
 import { voices } from './voices';
 import { soon } from '../../pieces/soon';
 import { combat } from '../../../../combat';
@@ -14,6 +15,7 @@ import { aim0, hold, letGo } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
 import { flat, V, wrap } from '../../noise';
+import { burns, DARK, shone } from '../../sight';
 import { ahead, purpose } from '../../pieces/aim';
 import { Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
@@ -22,7 +24,6 @@ import { THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
 import { BLAZES, CLOTH, COLUMN, DOOR, FIRES, TRUCK } from './place';
 import { type Pair } from '../../../../core/read';
-import type { Said } from '../../../run';
 import { LABEL, NOTE, PURPOSE } from './words';
 export type V3 = THREE.Vector3;
 export { SLUNG } from '../../hold';
@@ -37,9 +38,9 @@ export const talked = (m: Run, secs: number) => {
   let t = 0;
   return m.until((dt) => (t += dt) >= secs && (!m.g.ui.talking || t > secs + 8));
 };
-type Goal = readonly [what: Pair, how: Pair, nudge?: Said];
+type Goal = readonly [what: Pair, how: Pair];
 /** `way`: drawn on the map, by these points. */
-export const goal = (m: Run, [t, d, nudge]: Goal, way: false | [number, number][] = false) => m.goal(t, d, { nudge, way });
+export const goal = (m: Run, [t, d]: Goal, way: false | [number, number][] = false) => m.goal(t, d, { way });
 /** A goal he travels to: the map shows the way, and at its end the sign. */
 export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pair) => {
   m.data.way = way;
@@ -93,11 +94,12 @@ export class Night {
     const g = m.g;
     void g.audio.prepare?.('guns');
     void g.audio.voices?.add('s01_night', voices(m));
+    acts(m);
     m.after(() => void g.audio.voices?.add('s01_night', null), true);
     this.fires = new Fires(g);
     this.burn(FIRES);
     /* come back after the bazaar, the house there has gone up already */ if (m.step > m.mission.steps.findIndex((s) => s.id === 'bazaar')) this.burn(BLAZES);
-    this.eyes = new Eyes(m);
+    this.eyes = new Eyes(m, (p) => this.bright(p));
     this.lights = new Lights(m);
     this.lights.onFound = () => this.eyes.raise();
     this.glow = new Glow(g);
@@ -115,6 +117,13 @@ export class Night {
       g.ui.meter(null);
       for (const v of this.column) v.remove();
     });
+  }
+  /** How light it is there, 0..1: the night, the fires, the lamp that is on him, and the headlights of the column. */
+  bright(p: V3) {
+    let k = Math.min(1, DARK + burns(p, this.fires));
+    if (this.lights.lit) return 1;
+    for (const v of this.column) k = Math.max(k, shone(p, v.position, v.yaw, 0.45, 32));
+    return k;
   }
   burn(l: typeof BLAZES) {
     const w = this.m.g.world;
@@ -152,7 +161,7 @@ export class Night {
     g.sky.power = 0;
     if (sound) g.audio.play('power_off', { vol: 0.8 });
   }
-  guard(id: string, i: number, way: { x: number; z: number; yaw?: number }[], eye = 17) {
+  guard(id: string, i: number, way: { x: number; z: number; yaw?: number }[], eye: number) {
     const m = this.m,
       g = m.g,
       p = way[0],
@@ -174,7 +183,7 @@ export class Night {
     const q: Guard = { n, gun, aim, way, i: 0, t: 2 + i, busy: false };
     this.guards.push(q);
     this.eyes.list.push({ at: () => (n.down || n.gone || n.hostile ? null : n.position), yaw: () => n.yaw, half: 0.62, far: eye });
-    g.ui.mark({ id, pos: () => n.position, kind: 'enemy', facing: () => n.yaw, sight: eye, near: 60 } as never);
+    g.ui.mark({ id, pos: () => n.position, kind: 'enemy', facing: () => n.yaw, sight: eye * 0.37, near: 60 } as never);
     m.after(() => g.ui.unmark(id));
     return q;
   }
@@ -215,7 +224,7 @@ export class Night {
       v.setAi(ai);
       (v as unknown as { beam: boolean }).beam = true;
       this.column.push(v);
-      this.eyes.list.push({ at: () => (v.driver === 'ai' ? v.position : null), yaw: () => v.yaw, half: 0.5, far: 34, up: 1.7 });
+      this.eyes.list.push({ at: () => (v.driver === 'ai' ? v.position : null), yaw: () => v.yaw, half: 0.7, far: 45, up: 1.7 });
     }
   }
   private orders = new Map<Vehicle, VehicleAi>();
@@ -277,6 +286,10 @@ export class Night {
     this.far(dt);
     if (!scene) this.lights.update(dt);
     this.eyes.update(dt);
+    /* the music draws near with their trucks and their guards */ const close = [...this.column, ...this.guards.map((q) => q.n)].some(
+      (q) => flat(q.position, P.position) < 25,
+    );
+    if (!scene && (close || this.eyes.ear > 0.06)) g.audio.danger?.(Math.max(0.1, this.eyes.ear));
     for (const q of this.guards) {
       q.aim.kick *= Math.exp(-8 * dt);
       const on = this.eyes.hot > 0 && !q.n.hostile ? 1 : 0;

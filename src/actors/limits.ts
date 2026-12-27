@@ -10,7 +10,7 @@ export interface Leave {
   /** the walls round him; none while something else carries him */ room: Room | null;
   /** his hands are his own: they hold on to nothing */ arms: boolean;
   /** he stands on both feet */ stands: boolean;
-  /** which parts keep out of a wall and how far all of him moves over for it */ how: 'up' | 'bends' | 'holds' | 'falls' | 'climbs' | 'led';
+  /** which parts keep out of a wall and how far all of him moves over for it */ how: 'up' | 'low' | 'bends' | 'holds' | 'falls' | 'climbs' | 'led';
   /** metres that what he carries on his back stands out behind his chest */ back: number;
   state: string;
 }
@@ -51,6 +51,7 @@ const NECK = 66 * DEG,
   ],
   HOW: Record<Leave['how'], { parts: [KeyBone, number][]; most: number }> = {
     up: { parts: BODY, most: 0.3 },
+    low: { parts: TRUNK, most: 0.3 },
     bends: { parts: WHOLE, most: 0.35 },
     holds: { parts: [...BODY, ...HANDS], most: 0.45 },
     falls: { parts: [...WHOLE, ['L_Forearm', 0.05], ['R_Forearm', 0.05], ['L_Foot', 0.05], ['R_Foot', 0.05], ...HANDS], most: 1.4 },
@@ -125,6 +126,7 @@ export class Limits {
   /** the chest is raised this far, away from the wall `at` in the world */ private tilt = 0;
   private at = V();
   /** the whole body moves over this far in the world */ private over = V();
+  /** and did when he began to go down: his feet stay there */ private stood = V();
   /** and down to the ground */ private down = 0;
   /** so far a hand, an elbow and a foot are kept out of a wall */ private hands = [V(), V()];
   private elbows = [V(), V()];
@@ -374,7 +376,7 @@ export class Limits {
       c.copy(at).applyQuaternion(inv.copy(r.root.quaternion).invert());
       r.turn('Spine1', q.setFromAxisAngle(d.set(-c.z, 0, c.x).normalize(), this.tilt));
     }
-    if (R && A.how === 'up') {
+    if (R && (A.how === 'up' || A.how === 'low')) {
       this.out('Head', a).y += 0.07;
       const x = R.deep(a, HEAD, b);
       if (x > 0 && !this.tilt) at.copy(b).negate();
@@ -410,9 +412,19 @@ export class Limits {
     }
     if (!fix.on) d.set(0, 0, 0);
     if (d.length() > most) d.setLength(most);
+    if (A.how === 'low') d.lerp(this.stood, 1 - r.hunker);
     follow(over, d, dt, A.how === 'falls' ? 5 : 3);
+    if (A.how !== 'low') this.stood.copy(over);
     const moved = this.tilt > 0 || over.lengthSq() > 0;
     if (over.lengthSq() > 0) this.move(over);
+    if (A.how === 'low' && a.copy(over).sub(this.stood).lengthSq() > 1e-6) {
+      const by = this.way(a, c);
+      for (const [t, k, f] of [LIMBS[3], LIMBS[4]].map((l) => l.map((n) => r.key[n]))) {
+        r.settled(t);
+        r.solve(t, k, f, b.fromArray(r.mp, f * 3).sub(by));
+        r.refk(f, -1);
+      }
+    }
     /* a hand that holds on to something stays there */ for (let i = 0; moved && i < 2; i++)
       if (r.palms[i].w > 0.05 || A.how === 'climbs') this.reach(i, A.how === 'climbs' ? 1 : r.palms[i].w);
     for (let i = 0; i < 2; i++) {
