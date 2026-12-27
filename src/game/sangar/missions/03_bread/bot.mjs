@@ -6,7 +6,7 @@ import * as tracks from './bot_tracks.mjs';
 const id = 's03_bread',
   PARTS = [tracks, bread, around];
 export const bots = new Function(PARTS.map((p) => `(${p.bots})();`).join('\n'));
-export const limit = 1200, half = 'bread', why = /sun has eaten/;
+export const limit = 1200, /* the hill is meant to be hard: a careful player may lose this often on his way */ losses = 3, half = 'bread', why = /sun has eaten/;
 /** The time in the fog runs out. */
 export const lose = async (t) => {
   await t.open(`qa&mission=${id}&step=1`);
