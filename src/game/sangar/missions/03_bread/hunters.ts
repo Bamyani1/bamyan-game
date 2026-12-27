@@ -66,8 +66,9 @@ const ROUNDS: [no: number, round: Stop[]][] = [
   IN_RAVINE = [3, 5],
   /** the nets hang on these */ NETS = [1, 4, 2];
 /** What he meets at first, and after two losses. */
-const FIRST = { ...HOT, miss: 0, back: false, most: 3, hit: 1.8, gap: 0.55, sight: 27, hunt: 45, lazy: 26, aim: 0.55 },
-  AGAIN = { ...KIND, back: false, sight: 24, hunt: 30, lazy: 45, aim: 0.35 };
+const FIRST = { ...HOT, miss: 0, back: false, most: 3, hit: 1.8, gap: 0.55, sight: 27, hunt: 45, lazy: 36, aim: 0.55 },
+  AGAIN = { ...KIND, back: false, sight: 20, hunt: 24, lazy: 50, aim: 0.25 },
+  /** × how long they stand and look one way: long enough to creep to the next rock */ STANDS = 1.6;
 /** s they run after Gorgak when he comes past, and when they only see him; how many at once */
 const RUN = 8.5,
   GLIMPSE = 4,
@@ -108,9 +109,14 @@ export class Hunters {
     m.after(() => noise.clear());
     S.reach = () => 70;
     for (const [no, round] of ROUNDS) {
-      if (keep.ravine && IN_RAVINE.includes(no)) continue;
+      /* two fewer also for whoever has lost here twice */ if ((keep.ravine || this.easy) && IN_RAVINE.includes(no)) continue;
       const { model, look } = rank('soldier', no),
-        k = new Man(S, model as 'looter_a', look, round);
+        k = new Man(
+          S,
+          model as 'looter_a',
+          look,
+          round.map((q) => ({ ...q, wait: (q.wait ?? 3) * STANDS })),
+        );
       k.no = no;
       S.men.push(k);
       this.take(k, 'wait', 1e9);
