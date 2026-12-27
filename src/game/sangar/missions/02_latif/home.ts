@@ -13,7 +13,7 @@ import { night } from './common';
 import { late } from './hut';
 import { bears } from './loot';
 import { HOME } from './place';
-import { faces } from './quiet';
+import { faces } from './stand';
 import { said } from './voices';
 import { GOAL, LAMPS_OUT } from './words';
 /** Here Sohrab stands still and asks him; then he goes on by himself, as far as `on`. */

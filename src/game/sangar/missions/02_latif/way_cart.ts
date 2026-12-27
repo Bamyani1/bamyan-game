@@ -5,7 +5,7 @@ import type { LoopHandle } from '../../../../core/types';
 import type { Run } from '../../../run';
 import { TONES } from '../../glow';
 import type { Night } from '../../night';
-import { flat, V } from '../../noise';
+import { V } from '../../noise';
 import { said } from './voices';
 import { entrance } from './way_homes';
 /** Out of the lane before the checkpoint and down the road, away from the town; and his own front door. */

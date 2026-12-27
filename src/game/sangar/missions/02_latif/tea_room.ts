@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { box, canvasTex, lathe, mats, mesh, once, rod, std } from '../../../life/things';
+import { box, canvasTex, mats, mesh, once, rod, std } from '../../../life/things';
 import type { Run } from '../../../run';
 import { CS, HALF as EDGE } from '../../../../world/town/layout';
 import { TONES, type Glow } from '../../glow';
