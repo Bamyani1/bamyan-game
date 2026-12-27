@@ -1244,8 +1244,7 @@ export function create(g: Game): System {
             work(true);
           }
           /* the view was cut: what is near stands there in the very first picture, and the short halt falls into the cut */
-          if (cut && d < 30 && !cache.has(`${i},${k}`) && performance.now() - t0 < 60)
-            for (const _ of sow(i, k));
+          if (cut && d < 30 && !cache.has(`${i},${k}`) && performance.now() - t0 < 60) for (const _ of sow(i, k));
           const c = cache.get(`${i},${k}`);
           if (c) field.near(c, d);
           if (!c || stale.has(`${i},${k}`)) todo.push([i, k]);
