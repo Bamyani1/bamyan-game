@@ -74,7 +74,8 @@ const SPATIAL = 40,
 const CLEAR = 22050;
 /** The level of the voices after they are evened out; those of the street make the rest step back within so many metres. */
 const VOICED = 0.95,
-  CLOSE_BY = 14;
+  CLOSE_BY = 14,
+  /** ms */ PAUSE = 1100;
 /** High tones die first with distance: the lowpass for a sound `d` metres away that is at full level within `ref`. */
 const airCut = (d: number, ref: number) => Math.max(650, OPEN * Math.exp(-Math.max(0, d - ref) / 110));
 /** How much of a sound `d` metres away goes into the tail of the valley: none close by; far off, more than comes straight. */
@@ -627,11 +628,18 @@ export class Mixer {
     this.told = on;
     this.yield();
   }
+  private back = 0;
+  /** Between two lines the rest stays back, or it would swell in every pause. */
   private yield() {
-    const on = this.told || this.chat > 0;
+    const on = this.told || this.chat > 0,
+      set = () => {
+        this.talks = on;
+        this.mix();
+      };
+    clearTimeout(this.back);
     if (on === this.talks) return;
-    this.talks = on;
-    this.mix();
+    if (on) set();
+    else this.back = window.setTimeout(set, PAUSE);
   }
   // a line of text alone takes the music back only a little
   private mix() {
