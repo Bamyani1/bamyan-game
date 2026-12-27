@@ -288,8 +288,8 @@ export const bread: Step = {
     m.each(() => {
       if (sore) B.limp = sore;
     });
-    const o = at(m, 2.7, -1.15);
-    void D.goTo(o.x, o.z, { stop: 0.3 });
+    /* past Arman and past the gun, where one looks who goes for it, and there he turns round to him */ const o = at(m, LAYS + 1.5, -1.3 * side);
+    void D.stay(o.x, o.z, SITE.yaw + Math.PI, 'stand').catch(() => {});
     const walks = m.wait(4.2).then(() => (sore = 0));
     void m.wait(1.2).then(() => say(m, 'm3-90'));
     if (d.laid) await m.use(S.arm, undefined, () => d.laid?.o.position ?? P.position, S.arm, 2);

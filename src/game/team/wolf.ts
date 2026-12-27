@@ -344,7 +344,7 @@ export class Gorgak {
     }
     this.eyes(dt);
     B.step(dt);
-    B.detail(B.position.distanceTo(this.g.camera.position));
+    B.detail(B.position.distanceTo(this.g.camera.position), this.g.camera.position);
     if (this.howlT > 0 && (this.howlT -= dt) <= 0) this.voice('wolf_howl', 1, 90);
     this.breath();
     if (B.position.distanceTo(P.position) < 18)
