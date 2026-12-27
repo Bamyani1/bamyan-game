@@ -30,7 +30,7 @@ export interface TileData {
   base: number;
   /** metres */ h: Float32Array;
   /** field, road, wet */ A: Uint8Array<ArrayBuffer>;
-  /** crop, plot edge, urban */ E: Uint8Array<ArrayBuffer>;
+  /** crop, plot edge, urban; ground.worker.ts notes in the fourth what lies under a road */ E: Uint8Array<ArrayBuffer>;
   /** plot kind x 16, row direction, steady random number */ P: Uint8Array<ArrayBuffer>;
   /** as World.trees: x, y, z, kind, scale, rotation */ trees: Float32Array;
   macro: Uint8Array<ArrayBuffer>;

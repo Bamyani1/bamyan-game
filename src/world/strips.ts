@@ -206,10 +206,8 @@ export function roadStrips(all: Laid[], own?: Own) {
   }
   return cells;
 }
-/** Square metres that lie whole under the solid part of a road, one bit each, 32 to a texel of 512 x 1024 (8 across, 4 down), for the 4096 m around the middle of the map. The ground there is never seen, so its shader stops at once. */
-export function covered(all: Laid[]) {
-  const bits = new Uint8Array(512 * 1024 * 4),
-    H = 2048;
+/** Calls `put` for each square metre that lies whole under the solid part of a road, with its lower corner. The ground there is never seen, so its shader stops at once. */
+export function hidden(all: Laid[], put: (x: number, z: number) => void) {
   for (const { r, P, side, a } of all)
     for (let i = 0; i + 1 < P.length; i++) {
       if (a[i] < 1 || a[i + 1] < 1) continue;
@@ -234,13 +232,19 @@ export function covered(all: Laid[]) {
         for (let x = x0; x < x1; x++) {
           const px = x + 0.5 - ax,
             pz = z + 0.5 - az,
-            t = px * ux + pz * uz,
-            X = x + H,
-            Z = z + H;
-          if (t < t0 || t > t1 || Math.abs(px * uz - pz * ux) > hw || X < 0 || Z < 0 || X > 4095 || Z > 4095) continue;
-          bits[((Z >> 2) * 512 + (X >> 3)) * 4 + (Z & 3)] |= 1 << (X & 7);
+            t = px * ux + pz * uz;
+          if (t >= t0 && t <= t1 && Math.abs(px * uz - pz * ux) <= hw) put(x, z);
         }
     }
+}
+/** One bit for each such square metre, 32 to a texel of 512 x 1024 (8 across, 4 down), for the 4096 m around the middle of the map. */
+export function covered(all: Laid[]) {
+  const bits = new Uint8Array(512 * 1024 * 4);
+  hidden(all, (x, z) => {
+    const X = x + 2048,
+      Z = z + 2048;
+    if (X >= 0 && Z >= 0 && X < 4096 && Z < 4096) bits[((Z >> 2) * 512 + (X >> 3)) * 4 + (Z & 3)] |= 1 << (X & 7);
+  });
   return bits;
 }
 /** A finished strip of road or water, ready for the graphics card. */

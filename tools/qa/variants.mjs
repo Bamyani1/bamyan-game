@@ -175,7 +175,7 @@ async function measure([name, rounds, only]) {
     T.rock = other('rock', off('if(rock>.02)'));
     T.fields = other('fields', off('if(f1>.02)'));
     T['stones, mud and tracks of open ground'] = other('open', off('if(open_>.05)'));
-    T['no look under the roads'] = other('under', swap('if(((b>>(c.x&7))&1)==1)', 'if(false)'));
+    T['no look under the roads'] = other('under', swap('if(((b>>k)&1)==1)', 'if(false)'));
     T['pictures of all layers'] = other(
       'lay',
       fn(
@@ -305,6 +305,7 @@ async function measure([name, rounds, only]) {
 #endif
 #include <lights_fragment_begin>`,
     );
+  if (all) T['the ground under roads is worked out too'] = other('under', (s) => s.replace('if(((b>>k)&1)==1)', 'if(false)'));
   /* the same for pillars and hanging cloth in the shader of all houses */
   T['test for pillars on the houses'] = other('post', (t, s) => {
     if (!t.includes('diffuseColor.rgb*=tcol;')) return t;

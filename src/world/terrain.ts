@@ -353,7 +353,7 @@ export class Terrain {
         )
         .replace(
           '#include <clipping_planes_fragment>',
-          /* glsl */ `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; { /* under a road nothing of this is seen. The road lies 6 to 11 cm higher, so a flat look passes under its edge: there the ground is drawn */ ivec2 c=ivec2(floor(vWp.xz))+2048; vec3 e=cameraPosition-vWp; float d=length(e); if(c==(c&4095)&&d<90.&&(.06+.05*smoothstep(25.,80.,d))*length(e.xz)<.8*e.y){ int b=int(texelFetch(tNor,ivec3(c.x>>3,c.y>>2,L),0)[c.y&3]*255.+.5); if(((b>>(c.x&7))&1)==1){ gl_FragColor=vec4(.1,.09,.08,1.); return; } } }`,
+          /* glsl */ `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; { /* under a road nothing of this is seen. The road lies 6 to 11 cm higher, so a flat look passes under its edge: there the ground is drawn */ bool own=uTiled>.5; ivec2 c=ivec2(floor(vWp.xz))+2048; vec3 e=cameraPosition-vWp; float d=length(e); if((own||c==(c&4095))&&d<90.&&(.06+.05*smoothstep(25.,80.,d))*length(e.xz)<.8*e.y){ int b, k; if(own){ c=ivec2(floor(vWp.xz-uAt.xy)); b=~int(texelFetch(tE,c>>1,0).a*255.+.5); k=(c.x&1)+2*(c.y&1); } else { b=int(texelFetch(tNor,ivec3(c.x>>3,c.y>>2,L),0)[c.y&3]*255.+.5); k=c.x&7; } if(((b>>k)&1)==1){ gl_FragColor=vec4(.1,.09,.08,1.); return; } } }`,
         )
         .replace(
           '#include <map_fragment>',
