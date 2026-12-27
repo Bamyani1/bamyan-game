@@ -231,6 +231,7 @@ function armour(t: GunTruck) {
     take = t.take.bind(t);
   v.health = v.maxHealth = PLATES;
   v.damage = (k) => hurt(k > BLAST ? v.maxHealth * 9 : t.mode === 'come' ? k * 0.3 : k);
+  /* with the man at the gun hit, the driver doesn't get away with it */ Object.assign(t, { go: () => {}, gone: () => {} });
   t.take = (w) => take({ ...w, damage: w.damage * (w.damage > BLAST ? 1 : TOUGH) });
 }
 export const truck: Step = {
@@ -311,11 +312,18 @@ export const truck: Step = {
     await m.until(() => !!t.fate);
     g.ui.meter(null);
     m.data.fate = t.fate;
+    /* whichever of the two he has hit: the truck stands there and burns */ if (t.fate === 'gunner') {
+      v.setAi({ mode: 'park' });
+      await m.wait(0.9);
+      g.vehicles.burst?.(v.position.clone(), v);
+      /* the wreck stays */ Object.assign(v, { story: true });
+      t.fate = 'burnt';
+    }
     await m.wait(0.7);
     void said(m).tell('7.9', { now: true });
     await m.until(() => n.left === 0 && !g.ui.talking);
     g.audio.music(null);
     await m.wait(2.4);
-    /* the burnt car stands there for the rest of the night */ if (t.fate === 'burnt') n.keep.wreck = [v.position.x, v.position.z, v.yaw];
+    /* the burnt car stands there for the rest of the night */ n.keep.wreck = [v.position.x, v.position.z, v.yaw];
   },
 };

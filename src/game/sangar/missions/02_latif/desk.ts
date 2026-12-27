@@ -93,7 +93,7 @@ export async function desk(m: Run): Promise<boolean> {
     of = (o: THREE.Object3D) => () => o.getWorldPosition(V()),
     near = () => flat(P.position, table.position) < 2.6 && P.state === 'foot',
     paper = () => g.audio.play('paper', { pos: table.position }),
-    { tell } = said(m);
+    { once } = said(m);
   let off = () => {},
     gone = false;
   const read = async (s: 'page' | 'list', secs: number) => {
@@ -101,29 +101,33 @@ export async function desk(m: Run): Promise<boolean> {
     off = reads(m, s, near);
     await m.wait(secs);
   };
-  /** What he says to himself. False: they have found him. */
-  const says = async (...l: Parameters<typeof tell>[0][]) => {
-    for (const k of l) if (!gone) await tell(k);
+  /** What he says to himself, each line once. Over a paper he says it only while he stands before it: if he goes away, the mark brings him back. False: they have found him. */
+  const says = async (at: (() => THREE.Vector3) | null, ...l: Parameters<typeof once>[0]) => {
+    while (!(await once(l, () => !gone && (!at || near()))) && !gone) {
+      if (at) m.mark('goal', at, 'objective');
+      await m.until(() => gone || near());
+      g.ui.unmark('goal');
+    }
     return !gone;
   };
   const steps = [
     async () => {
       const at = of(page);
       show(m, hutDoor(m));
-      if (!(await says('5.2'))) return;
+      if (!(await says(null, '5.2'))) return;
       await m.use(...AIM.page, at, ACT.page, NEAR, before(page, table), { name: ACT.book, hand: 'press', on: at });
       await read('page', 0.8);
-      if (!(await says('5.3', '5.4'))) return;
+      if (!(await says(at, '5.3', '5.4'))) return;
       await m.use(...AIM.tear, at, ACT.tear, NEAR, before(page, table), { name: ACT.book, hand: 'take', on: at });
       paper();
       off();
       page.visible = false;
-      await says('5.5');
+      await says(null, '5.5');
     },
     async () => {
       const at = of(list);
       await read('list', 0.8);
-      if (!(await says('5.6'))) return;
+      if (!(await says(at, '5.6'))) return;
       await m.use(...AIM.list, at, ACT.list, NEAR, before(list, table), { name: ACT.paper, hand: 'take', on: at });
       paper();
       off();

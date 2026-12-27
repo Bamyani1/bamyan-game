@@ -31,6 +31,7 @@ export function carter(m: Run, n: Night) {
     /** how far his hands are up */ up = 0,
     begs = false,
     over = false,
+    held = false,
     yaw = 0;
   void Promise.all([g.assets.instance('props/hand_cart.glb'), g.assets.instance('props/sack_pile.glb')]).then(([c, s]) => {
     if (!c || m.over) return;
@@ -106,7 +107,7 @@ export function carter(m: Run, n: Night) {
     const l = lamp(),
       gun = l ? l.pos.clone() : V(88, y, -222);
     gun.y += 2;
-    let held = true;
+    held = true;
     /* the beam stands on him, also for somebody who looks from the side */ n.more.push((q) => {
       if (!held || !he || he.gone || l?.cut) return;
       const p = he.position;
@@ -148,6 +149,10 @@ export function carter(m: Run, n: Night) {
       const l = lamp()?.pos ?? V(88, 0, -222),
         d = Math.atan2(at.x - l.x, at.z - l.z);
       return V(at.x + Math.sin(d) * 1.3, at.y, at.z + Math.cos(d) * 1.3);
+    },
+    /** the cart */ at,
+    /** the light is on him */ get held() {
+      return held;
     },
     get over() {
       return over;

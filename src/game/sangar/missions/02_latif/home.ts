@@ -74,7 +74,7 @@ export const home: Step = {
       P.limit = 1e9;
       P.peaceful = false;
     });
-    const r = n.friend('mate', { x: from.x - 1.9, y: g.world.floorAt(from.x - 1.9, from.z - 1.1), z: from.z - 1.1, yaw: from.yaw });
+    const r = n.friend('mate', { x: from.x - 3, y: g.world.floorAt(from.x - 3, from.z - 0.6), z: from.z - 0.6, yaw: from.yaw });
     g.audio.music(null);
     await m.until(() => !!r.rig);
     bears(m, new Busy(m, r as unknown as Person), m.data.bullets as THREE.Object3D);
@@ -82,11 +82,16 @@ export const home: Step = {
     m.goal(...GOAL.home);
     const follow = () => m.mark('goal', () => r.position, 'objective', [MATE.name, MATE.dari]);
     follow();
+    let ahead = true;
+    m.each(() => {
+      if (ahead) P.limit = flat(P.position, r.position) < 1.8 ? 0.9 : STROLL;
+    });
     await m.guard(r.walkTo(ASKED.him.x, ASKED.him.z, { stop: 0.3 }));
     /* he waits for him */ r.faceTo(P.position);
     r.look = P.position;
     await m.until(() => flat(P.position, r.position) < 2.3);
     g.ui.unmark('goal');
+    ahead = false;
     await asked(m, r);
     /* he doesn't wait for him */ follow();
     await m.until(() => P.position.x < HOME.to.x + 5 || flat(P.position, to) < 5);

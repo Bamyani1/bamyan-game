@@ -2,13 +2,15 @@ import type { Person } from '../../../../actors/person';
 import type { Spot } from '../../../kit';
 import type { Run, Step } from '../../../run';
 import type { Night } from '../../night';
-import { flat } from '../../noise';
+import { flat, V } from '../../noise';
 import { soon } from '../../pieces/soon';
+import { past } from './busy';
 import { begin, dusk, night, tip, up } from './common';
 import { ROOF } from './place';
+import { makesRoom } from './stand';
 import type { Room } from './tea_room';
 import { carter } from './way_cart';
-import { entrance } from './way_homes';
+import { entrance, SILENT } from './way_homes';
 import { Arm } from './way_signs';
 import { said } from './voices';
 import { CART, CART_AT, FOLLOW } from './way_words';
@@ -36,6 +38,8 @@ function beside(m: Run): Spot {
 async function leads(m: Run, r: Person, arm: Arm, talk: () => Promise<void>, on: () => boolean) {
   const P = m.g.player.position,
     last = CORNERS[CORNERS.length - 1];
+  let still = false;
+  makesRoom(m, r, () => still && on());
   for (const c of CORNERS) {
     const [x, z] = c;
     if (P.x > x + 3 && c !== last) {
@@ -44,6 +48,7 @@ async function leads(m: Run, r: Person, arm: Arm, talk: () => Promise<void>, on:
     }
     let run = false,
       go = true;
+    still = false;
     r.faceTo(null);
     await m.until(() => {
       if (!on()) return true;
@@ -54,6 +59,7 @@ async function leads(m: Run, r: Person, arm: Arm, talk: () => Promise<void>, on:
     });
     if (!on()) return;
     r.faceTo(P);
+    still = true;
     if (c !== last) await m.until(() => flat(P, r.position) < 6 || P.x > x);
     if (c === CORNERS[1]) await talk();
   }
@@ -110,9 +116,12 @@ export const roof: Step = {
     m.goal(...FOLLOW);
     m.mark('goal', () => r.position, 'objective', [MATE.name]);
     /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ const talks = async () => {
+      past(m, V(SILENT[0], 0, SILENT[1]), 0.3);
       await talk('2.1', '2.2', '2.3');
       cart.start();
       await talk('2.4');
+      /* the man in the light, not behind Arman's back */ await m.until(() => cart.held || !led);
+      if (led && P.position.x < cart.at.x - 3) past(m, cart.at, 0.3);
     };
     void leads(m, r, arm, talks, () => led).catch(() => {});
     await m.until(() => cart.over || P.position.x > last[0] - 6);

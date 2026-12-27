@@ -1,6 +1,6 @@
 import type * as THREE from 'three';
 import type { Step } from '../../../run';
-import { V } from '../../noise';
+import { flat, V } from '../../noise';
 import { begin, dusk, night, tip } from './common';
 import { arm, desk, papers } from './desk';
 import { CRATE, POST } from './place';
@@ -24,13 +24,20 @@ export const post: Step = {
     papers(m);
     void n.gas();
     tip(m, n);
+    /* he sees it before he has it */ let sees: Promise<unknown> = Promise.resolve();
+    void m
+      .until(() => flat(g.player.position, c) < 3.4)
+      .then(() => {
+        if (!n.squad.angry) sees = said(m).tell('5.1');
+      })
+      .catch(() => {});
     await m.use(...GOAL.rifle, c, DO.rifle, 2.3, c, { name: DO.crate, nudge: STUCK.rifle, hand: 'take' });
     g.audio.play('bolt', { pos: c });
     m.data.inside = true;
     const own = (m.data.crate as THREE.Object3D | undefined)?.children.at(-1);
     if (own) own.visible = false;
     n.rifle.take({ back: true });
-    if (!n.squad.angry) await said(m).tell('5.1');
+    if (!n.squad.angry) await sees;
     if (!n.squad.angry && (await desk(m))) {
       n.rifle.sling(true);
       n.rifle.sling(false);

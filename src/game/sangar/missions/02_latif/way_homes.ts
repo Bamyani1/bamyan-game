@@ -153,14 +153,14 @@ function silent(n: Night, f: Front) {
   const { m } = n,
     { g } = m,
     { o, at, yaw } = wall(n, f, [DOOR]),
-    door = doorway(m, { ...at(DOOR.x, 0), yaw }, { open: -1.05 }),
+    door = doorway(m, { ...at(DOOR.x, 0), yaw }, { open: -0.5 }),
     blue = std(BLUE, 0.8);
   door.leaf.traverse((q) => {
     const e = q as THREE.Mesh;
     if (e.isMesh && e.material === mats().wood) e.material = blue;
   });
   door.leaf.children[3]?.removeFromParent();
-  door.leaf.rotation.z = -0.09;
+  /* torn off above, it leans out across the way in */ door.leaf.rotation.z = -0.3;
   const kite = new THREE.Group(),
     paper = std(0xffffff, 1, {
       side: THREE.DoubleSide,

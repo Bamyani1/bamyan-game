@@ -486,6 +486,7 @@ async function after(m: Run, s: Scene) {
     );
     room.lens.visible = true;
   }
+  view(m, room);
   mate.to(0, null);
   mate.before(1, -0.1, 1.08, 0.3, 0.6);
   mate.keep(1, room.lens);

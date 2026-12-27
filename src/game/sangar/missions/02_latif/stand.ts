@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
 import type { Run } from '../../../run';
-import { V } from '../../noise';
+import { flat, V } from '../../noise';
 import { both, face, shine } from '../01_night/shots';
 type V3 = THREE.Vector3;
 /** Where the three stand while they talk, between the hut and the sandbags. */
@@ -50,6 +50,21 @@ export function faces(m: Run, all: (Person | Hero)[]) {
       () => ((seen = a), both(m, a, b, { d, crowd: rest(a, b) })),
     light: (k = 0.55) => shine(m, lit, k, 0),
   };
+}
+/** Arman has walked right up to him: he steps to where one sees his face past Arman's shoulder. `on`: as long as he stands there and waits. */
+export function makesRoom(m: Run, r: Person, on: () => boolean) {
+  let steps = false;
+  m.each(() => {
+    const P = m.g.player.position;
+    if (steps || !on() || flat(P, r.position) > 0.95) return;
+    const c = m.g.camera.getWorldDirection(V()).setY(0).normalize();
+    steps = true;
+    r.faceTo(null);
+    void r.walkTo(P.x + c.x * 1.45 - c.z * 0.5, P.z + c.z * 1.45 + c.x * 0.5, { stop: 0.2 }).then(() => {
+      steps = false;
+      if (on()) r.faceTo(P);
+    });
+  }, true);
 }
 /** At a cut: he stands turned to somebody. */
 export const turn = (q: Person | Hero, to: { position: V3 }) => {
