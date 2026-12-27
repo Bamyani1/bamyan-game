@@ -154,9 +154,10 @@ export function create(g: Game): System {
   let under = 'dirt',
     fast = 0;
   let hurtT = 0,
+    stepN = 0,
     air = false,
     airY = 0;
-  g.on('footstep', ({ pos, surface, run, player, gait, v }) => {
+  g.on('footstep', ({ pos, surface, run, player, gait }) => {
     // rooms are carpeted, and earth turns to mud after rain
     const ground =
       player && amb.indoor > 0.55 && (surface === 'wood' || surface === 'dirt') && amb.cave < 0.3
@@ -168,7 +169,8 @@ export function create(g: Game): System {
             : surface;
     if (player) under = ground;
     if (player || tale() || (fresh.who(pos) as { foe?: boolean } | null)?.foe) {
-      fresh.step({ pos, surface, run, player, gait, v }, ground);
+      fresh.step({ pos, surface, run, player, gait }, ground);
+      if (player && !tale() && ++stepN % 3 === 0) at('gear', pos, 0.4 + Math.random() * 0.4, 1, 1.1);
       return;
     }
     at((run ? 'run_' : 'step_') + ground, pos, (run ? 1 : 0.62) * 0.65 * (0.85 + Math.random() * 0.3), run ? 1.02 : 0.97);
@@ -214,13 +216,13 @@ export function create(g: Game): System {
   g.on('photo', () => m.shot('shutter', 1, 1, false));
   g.on('mission:start', ({ id }) => {
     if (!partOne(id)) {
-      m.release();
+      m.forget('part one');
       m.shot('ui_start', 1, 1, false);
       return;
     }
     m.shed();
     music.clear();
-    if (SETS) void m.things(SETS, id);
+    if (SETS) void m.things(SETS);
     void m.prepare('guns', true).then(() => m.loadAll((EARLY[id] ?? '').split(' ').filter((n) => m.has(n))));
   });
   g.on('combat:blast', ({ at: p }) => {
@@ -358,6 +360,7 @@ export function create(g: Game): System {
           if (fast > 0.8 && sp < 1.5 && vy > -1 && /dirt|gravel|rock/.test(under)) at('scuff', p, 0.9);
           fast = sp < 1.5 ? 0 : Math.max(0, fast - dt * 4);
         }
+        /* his breath is heard with each breath one sees: actors/mind.ts */
       }
     },
   };

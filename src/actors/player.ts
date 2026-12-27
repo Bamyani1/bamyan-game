@@ -33,7 +33,6 @@ import { ruffle } from './look/ruffle';
 const WALK = 1.5,
   JOG = 3.6,
   SPRINT = 6.4,
-  /** radians off the way he runs at which his feet push him when he turns nearly round */ BEND = 1.75,
   CROUCH = 1.25;
 interface Attack {
   clip: string;
@@ -230,15 +229,13 @@ export class Hero implements PlayerApi {
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k);
     void slides(r.lib);
     r.onStep = (left) => {
-      const v = this.led?.v ?? this.real;
       this.camera.own.foot(left);
       this.g.emit('footstep', {
         pos: this.position.clone(),
         surface: this.wade ? 'water' : surface(this.g, this.p),
         run: this.real > 2.4,
         player: true,
-        gait: this.low > 0.5 ? 'crouch' : v > 5 ? 'sprint' : v > 2.4 ? 'run' : 'walk',
-        v,
+        ...(next.on && { gait: this.low > 0.5 ? 'crouch' : (this.led?.v ?? this.real) > 5 ? 'sprint' : (this.led?.v ?? this.real) > 2.4 ? 'run' : 'walk' }),
       });
     };
     const h = this.g.world.anchors.get('home');
@@ -974,7 +971,6 @@ export class Hero implements PlayerApi {
   /** he goes no faster than this, m/s */ limit = 1e9;
   /** He sets off out of a stand into another direction: he moves at once, but his body comes round in two steps, not like a door. */ private pivot = false;
   /** and how far round, radians */ private pivotBy = 0;
-  /** the side to which he bends round when he turns nearly back while he runs */ private bend = 0;
   private walk(dt: number, tx: number, tz: number, yaw: number, half: number, round: number, braking = false) {
     const o = this.go,
       goes = this.tick === o.at + 1;
@@ -999,17 +995,6 @@ export class Hero implements PlayerApi {
         0.125 + 0.1 * Math.min(1, (this.pivotBy - 1) / 1.5),
       );
     }
-    /* nearly round while he runs: he plants a foot and leans into a tight bend, so that some of his speed is left */ const go = Math.hypot(tx, tz);
-    if (braking && go > 2 && this.s > 2) {
-      const way = Math.atan2(o.x, o.z),
-        off = wrap(Math.atan2(tx, tz) - way);
-      if (Math.abs(off) > BEND) {
-        this.bend ||= Math.sign(Math.abs(off) > 2.9 && Math.abs(wrap(yaw - this.yaw)) > 0.3 ? wrap(yaw - this.yaw) : off);
-        tx = Math.sin(way + this.bend * BEND) * go;
-        tz = Math.cos(way + this.bend * BEND) * go;
-        yaw = way + this.bend * BEND;
-      } else this.bend = 0;
-    } else this.bend = 0;
     const new_ = Math.hypot(tx - o.tx, tz - o.tz) > 0.6 || Math.abs(wrap(yaw - o.yaw)) > 0.4;
     if (new_) this.rig?.steps?.hurry();
     Object.assign(o, { tx, tz, yaw, half, round });

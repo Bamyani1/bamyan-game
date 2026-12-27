@@ -137,11 +137,11 @@ export class Behind {
       small = this.inside > 0.5;
     this.handT -= dt;
     if (--this.probe <= 0) {
-      this.probe = small && Math.abs(this.spin) > 1 ? 2 : 6;
+      this.probe = 6;
       if (small) {
         c.soon.copy(c.pivot);
         c.want = want;
-        /* on the side to which it swings already, never back through the wall */ c.avoid(yaw, Math.abs(c.turnTo) > 0.3 ? Math.sign(c.turnTo) : 0);
+        c.avoid(yaw);
         this.hand = c.hand;
       } else {
         c.turnTo = c.liftTo = 0;
@@ -163,7 +163,7 @@ export class Behind {
       this.lift = c.liftTo;
       this.tv.v = this.lv.v = 0;
     } else {
-      const time = (small && this.dist < 0.9 ? 0.15 : 0.32) /* squeezed against a wall: out of it quickly */ * Math.max(1, Math.abs(c.turnTo - this.turn) * (c.turnTo ? 1 : 0.6));
+      const time = 0.32 * Math.max(1, Math.abs(c.turnTo - this.turn));
       this.turn = spring(this.turn, this.tv, c.turnTo, time, dt);
       this.lift = spring(this.lift, this.lv, c.liftTo, time, dt);
     }

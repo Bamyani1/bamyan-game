@@ -466,8 +466,8 @@ export class Camera implements CameraRig {
   private room(yaw: number, t: number, l: number, need: number, s = 1) {
     return this.boom(yaw + t, Math.max(-1.2, this.sp - l), (0.42 * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, this.soon);
   }
-  /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. `side`: 1 or -1, to the other one only when there is much more room. */
-  avoid(yaw: number, side = 0) {
+  /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. */
+  avoid(yaw: number) {
     const need = 2.5 - 1.1 * this.inside,
       was = this.turnTo || this.liftTo || this.hand < 0;
     if (this.room(yaw, 0, 0, need + (was ? 0.3 : 0)) >= need - 0.05 + (was ? 0.3 : 0)) {
@@ -476,15 +476,10 @@ export class Camera implements CameraRig {
       return;
     }
     const now = this.room(yaw, this.turnTo, this.liftTo, need, this.hand);
-    if (was && now >= need - 0.05) {
-      /* he comes away from the wall: back behind him step by step, before the next door frame is in between */ const far = Math.abs(this.turnTo) * 0.8 - 0.1,
-        l = AROUND.find(([t, l, s]) => Math.abs(t) < far && t * this.turnTo >= 0 && this.room(yaw, t, l, need, s) >= need);
-      if (l) [this.turnTo, this.liftTo, this.hand] = l;
-      return;
-    }
+    if (was && now >= need - 0.05) return;
     let b = now + 0.4;
-    for (const [t, l, s] of side ? [...AROUND].sort((a, b) => +(a[0] * side < 0) - +(b[0] * side < 0)) : AROUND) {
-      const d = this.room(yaw, t, l, need, s) - (t * side < 0 ? 0.7 : 0);
+    for (const [t, l, s] of AROUND) {
+      const d = this.room(yaw, t, l, need, s);
       if (d > b) {
         b = d;
         this.turnTo = t;

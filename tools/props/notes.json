@@ -561,16 +561,6 @@
     "chess_set"
    ],
    "note": "made by chess.mjs"
-  },
-  "radio_bench": {
-   "src": [
-    "small_wooden_table_01",
-    "boombox",
-    "television_02",
-    "retro_multimeter",
-    "screwdriver"
-   ],
-   "note": "made by radio.mjs"
   }
  },
  "hdri": {

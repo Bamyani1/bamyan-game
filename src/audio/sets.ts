@@ -1,6 +1,6 @@
 import type { OwnSound } from './mixer';
 
-/** Real sounds for the things in the missions. Cut by tools/audio/things.py; vol, ref, prio and jit are set here. `url` is counted from assets/audio/; `only`: no other mission fetches it. */
+/** Real sounds for the things in the missions. Cut by tools/audio/things.py; vol, ref, prio and jit are set here. `url` is counted from assets/audio/. */
 export const SETS: Record<string, OwnSound> = {
   phone_ring: { url: 'sets/phone_ring.m4a', slot: 1.031995, takes: 1, vol: 0.8, ref: 7, prio: 9, jit: 0 },
   line_dead: { url: 'sets/line_dead.m4a', slot: 1.661995, takes: 2, half: 1, vol: 0.7, ref: 3, prio: 8, jit: 0 },
@@ -18,22 +18,4 @@ export const SETS: Record<string, OwnSound> = {
   ears_ring: { url: 'sets/ears_ring.m4a', slot: 5.041995, takes: 1, vol: 0.6, ref: 3, prio: 9, jit: 0 },
   wire_cut: { url: 'sets/wire_cut.m4a', slot: 0.591995, takes: 6, vol: 0.8, ref: 4, prio: 8, jit: 0.03 },
   wolf_eat: { url: 'sets/wolf_eat.m4a', slot: 1.741995, takes: 3, vol: 0.6, ref: 3, prio: 4 },
-  // the bread: tools/audio/bread.py
-  bells_walk: { url: 'sets/bells_walk.m4a', loop: [0.12, 26.0], vol: 0.7, ref: 9, prio: 5, jit: 0, only: 's03_bread' },
-  bells_run: { url: 'sets/bells_run.m4a', loop: [0.12, 12.0], vol: 0.85, ref: 10, prio: 7, jit: 0, only: 's03_bread' },
-  bell_sheep: { url: 'sets/bell_sheep.m4a', slot: 0.703424, takes: 9, vol: 0.6, ref: 4, prio: 4, only: 's03_bread' },
-  bell_net: { url: 'sets/bell_net.m4a', slot: 0.921995, takes: 4, vol: 0.8, ref: 6, prio: 9, jit: 0.01, only: 's03_bread' },
-  lantern: { url: 'sets/lantern.m4a', slot: 0.401995, takes: 12, vol: 0.7, ref: 4, prio: 5, only: 's03_bread' },
-  lantern_up: { url: 'sets/lantern_up.m4a', slot: 1.331995, takes: 3, vol: 0.7, ref: 5, prio: 7, jit: 0.03, only: 's03_bread' },
-  net_throw: { url: 'sets/net_throw.m4a', slot: 0.991995, takes: 4, vol: 0.8, ref: 6, prio: 8, only: 's03_bread' },
-  net_fall: { url: 'sets/net_fall.m4a', slot: 0.941995, takes: 4, half: 1, vol: 0.9, ref: 6, prio: 8, only: 's03_bread' },
-  net_drag: { url: 'sets/net_drag.m4a', loop: [0.12, 9.6], vol: 0.8, ref: 5, prio: 7, jit: 0, only: 's03_bread' },
-  net_cut: { url: 'sets/net_cut.m4a', slot: 0.961995, takes: 5, vol: 0.9, ref: 4, prio: 8, jit: 0.04, only: 's03_bread' },
-  whistle_soft: { url: 'sets/whistle_soft.m4a', slot: 0.461995, takes: 5, vol: 1, ref: 5, prio: 9, jit: 0.02, only: 's03_bread' },
-  wolf_hurt: { url: 'sets/wolf_hurt.m4a', loop: [0.12, 22.0], vol: 0.8, ref: 3, prio: 8, jit: 0, only: 's03_bread' },
-  wolf_hurt_far: { url: 'sets/wolf_hurt_far.m4a', half: 1, loop: [0.12, 22.0], vol: 1, ref: 16, prio: 8, jit: 0, only: 's03_bread' },
-  fire_earth: { url: 'sets/fire_earth.m4a', slot: 2.171995, takes: 3, vol: 0.8, ref: 4, prio: 7, only: 's03_bread' },
-  cloth_tear: { url: 'sets/cloth_tear.m4a', slot: 1.161995, takes: 5, vol: 0.8, ref: 4, prio: 7, jit: 0.03, only: 's03_bread' },
-  bandage: { url: 'sets/bandage.m4a', slot: 2.501995, takes: 4, vol: 0.9, ref: 3, prio: 6, jit: 0.03, only: 's03_bread' },
-  truck_cold: { url: 'sets/truck_cold.m4a', half: 1, vol: 0.9, ref: 40, prio: 7, jit: 0.02, only: 's03_bread' },
 };

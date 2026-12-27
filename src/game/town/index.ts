@@ -71,9 +71,6 @@ export class Occupation implements TownApi {
   get hunted() {
     return !!this.state && (this.held || this.parties.some((p) => p.busy));
   }
-  guards(p: { x: number; z: number } = this.g.player.position) {
-    return Math.min(1e9, ...this.parties.flatMap((q) => q.up.map((m) => flat(m.pos, p))));
-  }
   private get parties(): Party[] {
     return [...this.posts.values(), ...this.patrols];
   }
