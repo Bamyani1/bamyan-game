@@ -3,6 +3,7 @@ import { rank } from '../../../../actors/people';
 import type { Hero } from '../../../../actors/player';
 import type { Rig } from '../../../../actors/rig';
 import type { CameraShot, V3 } from '../../../../core/types';
+import { combat } from '../../../../combat';
 import { Hands } from '../../../life/hands';
 import { box, mesh, std } from '../../../life/things';
 import type { Run, Step } from '../../../run';
@@ -18,7 +19,7 @@ import { BED, grab, hang, Lorry, TAIL } from './ride';
 import { say, tell } from './say';
 /** The truck, the empty crates and the ride. */
 const { sin, cos, min, max, PI } = Math,
-  /** m: they talk, they see him */ HEARS = 62,
+  /** m: they talk, they see him */ HEARS = 75,
   SEEN = 17,
   /** s in which the truck is never faster than he is */ SLOW = 15,
   /** from the tail of the truck, metres back and to its left: the two on the ground */ BOXES = [
@@ -42,6 +43,8 @@ const film = (m: Run, from: V3, look: V3, fov: number, o: Partial<CameraShot> = 
   m.g.ui.chart(false);
   void m.g.player.camera.cinematic([{ from: from.toArray(), look: look.toArray(), fov, dur: 60, ...o }], { hold: true, cut: true });
 };
+/** His gun hangs on his back, both hands are free and no picture is taken past its sights. */
+const bare = (m: Run) => combat(m.g).guns.draw(null);
 /** The two who load: hands on the end of the crate, and into the cab when they see him. */
 class Loaders {
   readonly men: Person[];
@@ -144,7 +147,7 @@ export const truck: Step = {
     void (async () => {
       await m.until(() => flat(P.position, L.v.position) < HEARS);
       for (const k of ['m3-115', 'm3-116', 'm3-117', 'm3-118'] as const) if (!seen) await tell(m, k);
-      if (!seen) say(m, 'm3-119', { at: cab });
+      /* only if there is time to hear it out */ if (!seen && flat(P.position, L.v.position) > SEEN + 14) say(m, 'm3-119', { at: cab });
     })().catch(() => {});
     const path = DOWN.slice(1).map((p) => on(m, p));
     m.goal(S.down);
@@ -166,6 +169,7 @@ export const truck: Step = {
     const o = boxes[0].o,
       aside = o.localToWorld(V(-1.45, 0, -0.15));
     void D.goTo(aside.x, aside.z, { stop: 0.3 });
+    bare(m);
     await lift(m, boxes[0]);
     const from = o.localToWorld(V(0.5, 1.85, 0.85)),
       down = o.localToWorld(V(-0.02, 0.4, -0.12));
@@ -184,6 +188,7 @@ export const truck: Step = {
     await m.use(S.last, undefined, () => L.world(0, BED + 0.7, TAIL - 0.5), S.lid, 1.8, tail);
     P.setControl(false);
     P.teleport(tail().x, tail().z, yaw);
+    bare(m);
     const hands = grab(m, (i, out) => L.world(i ? -0.3 : 0.3, BED + 0.7, TAIL + 0.1, out), { f: V(0, 0.6, 0.9), n: V(0, -0.7, 0.7) });
     await m.until(() => crew.inside > 1);
     await m.wait(0.9);
@@ -254,6 +259,7 @@ export const truck: Step = {
       y = P.yaw;
     film(m, on(m, { x: f.x + sin(y + 0.35) * 1.9, z: f.z + cos(y + 0.35) * 1.9 }, 1.5), V(f.x, f.y + 1.35, f.z), 40, { dur: 6 });
     say(m, 'm3-128');
+    bare(m);
     await tie(m);
     c.release();
     g.ui.chart(true);
@@ -307,6 +313,7 @@ async function last(m: Run) {
     /** round him, metres off and radians from where he looks */ by = (r: number, w: number, up = 0) =>
       on(m, { x: p.x + sin(a + w) * r, z: p.z + cos(a + w) * r }, up);
   P.setControl(false);
+  bare(m);
   g.ui.hud(false);
   /* one beside the other, nobody before the picture */ const h = by(1.15, -1.75);
   P.teleport(h.x, h.z, a);
