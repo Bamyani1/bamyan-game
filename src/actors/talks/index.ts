@@ -14,7 +14,8 @@ const /** metres: they are at their posts, their voices are fetched, they begin,
   /** seconds until a scene comes again: after it was heard, and after it was broken off */ AGAIN = 1500,
   BROKEN = 240,
   /** between two scenes of the same men, and between any two */ SAME = 180,
-  ANY = 40;
+  ANY = 40,
+  /** after a written line, whose answer may follow */ HUSH = 1.5;
 interface Now {
   cast: Cast;
   gap: number;
@@ -40,6 +41,7 @@ export class Talks {
   private still = 0;
   private t = 0;
   private shot = -1e9;
+  private written = -1e9;
   private words = new Words();
   private mouth = new THREE.Vector3();
   /** why the last one ended, for tests */ last = '';
@@ -72,6 +74,7 @@ export class Talks {
     return g.player.state === 'dead' ? 'dead' : '';
   }
   update(dt: number) {
+    if (shared.says) this.written = this.g.time;
     if (this.run) this.play(dt);
     if ((this.t -= dt) > 0) return;
     this.t = 0.4;
@@ -99,7 +102,7 @@ export class Talks {
       A = g.audio,
       due = (s: Scene) => this.after.get(s.id) ?? 0,
       l = SCENES.filter((s) => s.place === cast.p.id && due(s) <= now).sort((a, b) => due(a) - due(b));
-    if (!l.length || !A.ready || Math.max(cast.rest, this.still) > now) return;
+    if (!l.length || !A.ready || Math.max(cast.rest, this.still, this.written + HUSH) > now) return;
     const speed = Math.hypot(g.player.velocity.x, g.player.velocity.z),
       ready = A.ready(l.flatMap((s) => s.lines.map((q) => q.snd)));
     if (!ready || this.other || g.ui.blocking) return;
