@@ -56,7 +56,7 @@ export function bots() {
     if (/Hide among/.test(goal)) {
       low(true);
       const c = F.middle;
-      return flat(H.S.list[1].pos, p) < 3.5 || (F.hides && flat(p, c) < 1.8) ? hold() : void to(c, 0.5);
+      return flat((H.S.list.find((k) => k.deaf) ?? H.S.list[1]).pos, p) < 3.5 || (F.hides && flat(p, c) < 1.8) ? hold() : void to(c, 0.5);
     }
     low(false);
     if (/Drag it/.test(goal)) return use(/^Throw/) || void to(mark('goal'), 0.7);

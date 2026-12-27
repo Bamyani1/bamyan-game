@@ -33,13 +33,11 @@ const FROM = { x: -2750.5, z: -163.6, yaw: -1.6 },
 async function among(m: Run, H: Hill) {
   const g = m.g,
     P = g.player,
-    k = H.S.list[1],
+    /* the nearer of the two at the sides */ k = H.S.list.slice(1).sort((a, b) => flat(a.pos, P.position) - flat(b.pos, P.position))[0],
     F = H.herd;
   H.hold = H.keep = true;
   k.deaf = true;
   k.eyes = 0;
-  const from = flat(k.pos, P.position);
-  if (from > 24) void k.walk([{ x: k.pos.x, z: k.pos.z }]);
   m.goal(SHEEP.hide, SHEEP.low);
   /* where he comes from, also when he is behind him */ m.mark('goal', () => V(k.pos.x, k.pos.y + 1.9, k.pos.z), 'enemy', undefined, 'small');
   say(m, 'm3-34');
@@ -59,7 +57,7 @@ async function among(m: Run, H: Hill) {
   await m.until((dt) => {
     if ((t += dt) > 0.8) {
       t = 0;
-      void k.walk([{ x: P.position.x, z: P.position.z }], { pace: flat(k.pos, P.position) > 16 ? 2.5 : 1.25 });
+      void k.walk([{ x: P.position.x, z: P.position.z }], { pace: flat(k.pos, P.position) > 14 ? 3 : 1.4 });
     }
     return flat(k.pos, P.position) < 8;
   });
@@ -266,6 +264,7 @@ export const sheep: Step = {
     void Promise.all([0, 1, 2, 3].map((i) => F.send({ x: a.x, z: a.z + 4 }, [{ x: a.x + 0.4 - i * 0.5, z: a.z + 1.2 }, { x: a.x - 0.6, z: a.z - 0.6 - i * 0.2 }, { x: (a.x + b.x) / 2 - i * 0.5, z: a.z - 3.4 }, { x: b.x - i * 0.6, z: b.z + 0.5 }], 0.62)));
     await Promise.race([m.until(() => H.gone(0)), m.wait(17)]);
     say(m, 'm3-28');
+    F.back();
     F.shy = true;
     m.goal(SHEEP.drive, SHEEP.how);
     let n = 0,

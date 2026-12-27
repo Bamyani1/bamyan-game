@@ -25,8 +25,8 @@ export const START: P2 = { x: -2676, z: -166, yaw: -1.26 },
 /** Two kinds of rock, 1 broad and 2 higher; where, turned how, and how big. From the crest down through the dip, along the foot of the ridge and up to the pass, and a second way behind the ridge. */
 export const BOULDERS: [kind: 1 | 2, x: number, z: number, yaw: number, size: number][] = [
   [1, -2793.5, -117.5, 0.9, 0.95],
-  [2, -2788, -108.5, 2.1, 0.8],
-  [1, -2781.5, -101.5, 0.2, 0.95],
+  [2, -2788, -108.5, 2.1, 1.2],
+  [1, -2781.5, -101.5, 0.2, 1.3],
   [2, -2773.5, -94, 1.2, 0.85],
   [1, -2775, -84, 1.7, 1],
   [2, -2780.5, -75.5, 0.4, 0.85],

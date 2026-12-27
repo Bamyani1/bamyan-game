@@ -3,16 +3,24 @@ import { tries } from '../../../../../tools/qa/rude.mjs';
 export function bots() {
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
     wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
-    /* behind the rocks, one after the other */ WAY = [
-      [-2794.3, -119.2],
-      [-2789.4, -110],
-      [-2782.6, -103.2],
-      [-2774.8, -95.6],
-      [-2776, -85.9],
-      [-2781.6, -77.2],
-      [-2774.4, -68.8],
-      [-2768, -54],
-    ];
+    /* from rock to rock to the pass */ ROCKS = [
+      [-2793.5, -117.5],
+      [-2788, -108.5],
+      [-2781.5, -101.5],
+      [-2773.5, -94],
+      [-2775, -84],
+      [-2780.5, -75.5],
+      [-2773.5, -67],
+    ],
+    PASS = { x: -2768, z: -54 },
+    /* the side of rock `i` where it stands between him and the nearest of these men */ behind = (i, men) => {
+      if (!ROCKS[i]) return PASS;
+      const [x, z] = ROCKS[i],
+        k = men.map((q) => q.pos).sort((a, b) => flat(a, { x, z }) - flat(b, { x, z }))[0],
+        q = k && flat(k, { x, z }) < 36 ? k : { x: x + 3, z: z + 4 },
+        l = flat(q, { x, z }) || 1;
+      return { x: x + ((x - q.x) / l) * 1.95, z: z + ((z - q.z) / l) * 1.95 };
+    };
   const careful = (t) => {
     const { g, B, T, hold, tap, walk } = t,
       m = B.run(),
@@ -39,6 +47,16 @@ export function bots() {
     if (!H || document.querySelector('.b-lb')) return hold();
     W.t0 ??= g.time;
     if (H.S.angry) W.found ??= Math.round(g.time - W.t0);
+    if (!W.asks) {
+      const f = H.S.onRaise;
+      W.asks = true;
+      H.S.onRaise = (at, by, seen) => {
+        W.by ??= by
+          ? `${by.no} at ${Math.round(by.pos.x)},${Math.round(by.pos.z)}, ${Math.round(flat(by.pos, p))} m, ${seen ? 'saw' : 'heard'} him ${P.crouching ? 'low' : 'upright'} at ${Math.round(p.x)},${Math.round(p.z)}`
+          : 'nobody';
+        f(at, by, seen);
+      };
+    }
     const D = m.data.s03.dog,
       men = H.S.alive.filter((k) => !k.n.floored && !k.n.caught).sort((a, b) => flat(a.pos, p) - flat(b.pos, p)),
       near = men[0],
@@ -60,8 +78,16 @@ export function bots() {
       return;
     }
     if (/^Knock/.test(label)) return (say('from behind'), hold(), void tap('KeyE', 0.6));
-    if (W.i < WAY.length - 1 && flat({ x: WAY[W.i][0], z: WAY[W.i][1] }, p) < 1.1) (W.i++, (W.since = g.time), (W.at = true));
-    const [x, z] = WAY[Math.min(W.i, WAY.length - 1)],
+    const calm = men.filter(free);
+    if (W.i < ROCKS.length && flat(behind(W.i, calm), p) < 1.1) (W.i++, (W.since = g.time), (W.at = true));
+    const { x, z } = behind(W.i, calm),
+      /* round his rock, out of their sight: true while he creeps */ cover = (l) => {
+        const q = W.i > 0 && behind(W.i - 1, l),
+          d = q && flat(q, p);
+        if (!q || d > 5 || d < (W.creeps ? 0.35 : 0.8)) return (W.creeps = false);
+        walk({ x: q.x, y: p.y, z: q.z }, 'cover' + W.i, false, 0.3);
+        return (W.creeps = true);
+      },
       foes = men.filter((k) => free(k) && flat(k.pos, p) < 34);
     /* found: he shoots from behind his rock, and changes it now and then */ if (H.S.angry && foes.some((k) => k.head?.awake)) {
       say('shoots');
@@ -75,7 +101,7 @@ export function bots() {
               .set(k.pos.x, k.pos.y + (k.low ? 0.8 : 1.25), k.pos.z)
               .sub(e),
             n = v.length();
-          return !g.physics.raycast(e, v.divideScalar(n), n - 0.7, 1);
+          return !g.physics.raycast(e, v.divideScalar(n), n - 0.7, 3);
         });
       hold();
       if (r.clip === 0) return void tap('KeyR', 1.2);
@@ -91,6 +117,7 @@ export function bots() {
         /* down behind the rock, and up for one shot when he sees nobody from there */ W.up = g.time - W.saw > 2 && P.health > 60 && r.clip > 0;
         low(!W.up);
         if (r.clip < 8 && !W.up) tap('KeyR', 1.2);
+        if (!W.up) cover(foes);
         return;
       }
       W.up &&= P.health > 45;
@@ -112,8 +139,9 @@ export function bots() {
       block = men.filter((k) => free(k) && flat(k.pos, p) < 32 && !k.free(p, to)),
       safe = !block.length;
     if (W.at && !safe && g.time - W.since < 26) {
-      hold();
       say('waits');
+      if (cover(calm)) return;
+      hold();
       const k = block[0];
       if (H.pal.free && g.time - W.sent > 3) {
         /* a howl from somewhere else turns them round, best from behind them */ const e = g.camera.position,
@@ -125,7 +153,7 @@ export function bots() {
                   .set(q.x, q.y + 0.8, q.z)
                   .sub(e),
                 n = v.length();
-              return q.l < 40 && flat(q, p) > 24 && flat(q, to) > 14 && !g.physics.raycast(e, v.divideScalar(n), n - 0.8, 1);
+              return q.l < 40 && flat(q, p) > 24 && flat(q, to) > 14 && !g.physics.raycast(e, v.divideScalar(n), n - 0.8, 3);
             })
             .sort((a, b) => b.l - a.l)[0],
           howl = up && (W.n ?? 0) % 2 === 0;
@@ -172,6 +200,7 @@ const run = (how, o = {}) =>
       const H = __try.data.hill;
       return {
         found: window.__hill?.found,
+        by: window.__hill?.by,
         men: H?.S.alive.length,
         sent: H?.pal.sent,
         nets: H?.nets.left,
