@@ -289,7 +289,7 @@ def make(suit, pose, jacket):
         mid = np.array([s * 0.05, 0.01, 0])
         out = (end - mid) * [1, 1, 0]
         out /= np.linalg.norm(out)
-        got = [(end, en)] + [cast(mid + [0, 0, end[2] - 0.02 - 0.085 * a], out, 0.0040) for a in np.linspace(0, 1, 16)]
+        got = [(end, en)] + [cast(mid + [0, 0, end[2] - 0.02 - 0.085 * a], out, 0.0030 + 0.0095 * min(1, max(0, 4 * a - 0.4))) for a in np.linspace(0, 1, 16)]  # over the pocket
         line, nn = smooth_line(got, 3, 24)
         worn("webbing", "end", ribbon(line, nn, 0.025, 0.0024), 24, free=True)
     over_straps(jacket, [x for k in ("strap", "webbing") for x in done[k] if x.name == "shoulder"], look, cloth, pose)
