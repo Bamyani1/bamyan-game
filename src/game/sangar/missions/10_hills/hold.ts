@@ -285,8 +285,9 @@ export class Hold {
       w.light.k = 1.8;
     }
     /* at the gun with nobody there to stop him */ const P = g.player,
-      close = this.men.some((s) => s.alive && !this.ran.has(s) && Math.hypot(s.position.x - H.gun[0], s.position.z - H.gun[1]) < 3.4),
-      ours = [P.position, ...w.team.mates.filter((q) => q.able).map((q) => q.pos)].some((p) => Math.hypot(p.x - H.gun[0], p.z - H.gun[1]) < 9);
+      off = (p: { x: number; z: number }) => Math.hypot(p.x - H.gun[0], p.z - H.gun[1]),
+      close = this.men.some((s) => s.alive && !this.ran.has(s) && off(s.position) < 3.4),
+      /* the sandbags where he is sent are 11 m away */ ours = off(P.position) < 14 || w.team.mates.some((q) => q.able && off(q.pos) < 9);
     this.near = close && !ours ? this.near + dt : 0;
     if (this.near > 5) this.m.fail(...LOST.gun);
   }
