@@ -1,5 +1,5 @@
 /** Loads one tile of the valleys, unpacks it and works out everything the main thread only has to hand to the graphics card. */
-import { joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo } from '../strips';
+import { hidden, joinRivers, layRoads, pack, pave, riverStrip, roadStrips, type StripGeo } from '../strips';
 import { sheaves, type Harvest } from '../sheaves';
 import { World, type Road } from '../world';
 import { folder, ROW } from '../amir/data';
@@ -193,7 +193,14 @@ async function load(i: number, k: number) {
   const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
   const bridges = J.bridges.filter((b) => Math.abs(b.x - cx) < HALF + 40 && Math.abs(b.z - cz) < HALF + 40).map((b) => ({ ...b, x: b.x - cx, z: b.z - cz })),
     strips: StripGeo[] = [];
-  for (const [key, s] of roadStrips(layRoads(w, mine, bridges, true), own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
+  const laid = layRoads(w, mine, bridges, true);
+  /* four square metres to a texel: which of them lie under a road, for the shader of the ground */
+  hidden(laid, (x, z) => {
+    const X = x + HALF,
+      Z = z + HALF;
+    if (X >= 0 && Z >= 0 && X < 2 * N && Z < 2 * N) d.E[((Z >> 1) * N + (X >> 1)) * 4 + 3] &= ~(1 << ((X & 1) + 2 * (Z & 1)));
+  });
+  for (const [key, s] of roadStrips(laid, own)) if (s.ix.length) strips.push(pack(s, key.endsWith('1') ? 'asphalt' : 'dirt'));
   for (const q of joined) {
     let near = false;
     for (let a = 0; a < q.p.length && !near; a += 2) near = Math.abs(q.p[a] - cx) < HALF && Math.abs(q.p[a + 1] - cz) < HALF;

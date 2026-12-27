@@ -1,5 +1,6 @@
 // What the parts of a surface's shader cost: node tools/qa/variants.mjs [terrain in:trees ...] [--t 1] [--rounds 6] [--places yard,road] [--only words]   needs a graphics chip and a computer that does nothing else
 // Draws the same place with the surface as it is and with one part of its shader left out, in turn, so a warm chip changes nothing.
+import fs from 'fs';
 import path from 'path';
 import { build, preview } from 'vite';
 process.env.QUIET_OK = '1';
@@ -22,6 +23,10 @@ const PLACES = {
   road: [-321, 1.9, -164, -270, 1.2, -164],
   river: [-245, 1.9, -130, -215, 1.2, -112],
   bazaar: [-154, 1.9, -132, -125, 1.2, -154],
+  /* on the road from Bamyan to the Foladi valley: he stands there too, because the ground is loaded round him */
+  west: [-2600, 1600],
+  fields: [-3100, 1900],
+  foladi: [-3560, 2180],
 };
 await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
 const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5312, host: 'localhost' } }),
@@ -33,18 +38,45 @@ try {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 812 }, deviceScaleFactor: 2 }),
     p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('ERROR', e.message));
-  p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 600)));
+  p.on(
+    'console',
+    (m) =>
+      (m.type() === 'error' || /^shaders in/.test(m.text())) &&
+      console.log(m.type() === 'error' ? 'ERROR' : '', m.text().slice(0, m.type() === 'error' ? 600 : 4000)),
+  );
+  /* which shaders may leave out points: the chip can't rely on them to hide what is behind */
+  await p.addInitScript(() => {
+    const P = WebGL2RenderingContext.prototype,
+      drop = P.deleteShader;
+    P.deleteShader = function (s) {
+      if (s) s.cuts = /discard/.test(this.getExtension('WEBGL_debug_shaders')?.getTranslatedShaderSource(s) ?? '');
+      return drop.call(this, s);
+    };
+  });
   await p.goto(`${url}/?qa&t=${hour}&cam=${PLACES.yard}`);
   await p.waitForFunction('window.__ready', null, { timeout: 300000 });
   for (const [place, cam] of Object.entries(PLACES).filter(([k]) => where.includes(k))) {
+    const far = cam.length < 3;
     await p.evaluate((c) => {
       const g = window.__game;
+      if (c.length < 3) {
+        const r = g.world.nearestRoad(c[0], c[1], 512),
+          q = r.road.p,
+          k = Math.min(r.k, q.length - 6),
+          a = [q[k], q[k + 2]],
+          l = Math.hypot(q[k + 3] - a[0], q[k + 5] - a[1]),
+          [x, z] = [(q[k + 3] - a[0]) / l, (q[k + 5] - a[1]) / l];
+        g.player.teleport(a[0], a[1], Math.atan2(x, z));
+        c = [a[0] - 5 * x, 2.2, a[1] - 5 * z, a[0] + 20 * x, 1.2, a[1] + 20 * z];
+      }
       g.paused = false;
       g.engine.dynamic = false;
       g.sky.frozen = true;
       window.__cam.splice(0, 6, ...c);
     }, cam);
-    await p.waitForTimeout(6000);
+    await p.waitForTimeout(far ? 60000 : 6000);
+    fs.mkdirSync('out', { recursive: true });
+    await p.screenshot({ path: `out/${place}.jpg`, type: 'jpeg', quality: 80 });
     for (const name of names) {
       const r = await p.evaluate(measure, [name, rounds, only]);
       console.log(`\n${place}, ${name}: ${r.full.toFixed(1)} ms a whole picture, ${r.lamps} lamps. Saved`);
@@ -77,6 +109,7 @@ async function measure([name, rounds, only]) {
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       return (performance.now() - a) / k;
     },
+    from = new Map(),
     other = (key, edit, less = []) => {
       const made = new Map(
         mats.map((m) => {
@@ -90,10 +123,11 @@ async function measure([name, rounds, only]) {
           c.onBeforeCompile = (s, r) => {
             m.onBeforeCompile(s, r);
             const was = s.fragmentShader;
-            s.fragmentShader = edit(was);
+            s.fragmentShader = edit(was, s);
             if (!less.length && was === s.fragmentShader && name === 'terrain') console.error('nothing changed:', key);
           };
           c.customProgramCacheKey = () => m.customProgramCacheKey() + key;
+          from.set(c, m);
           return [m, c];
         }),
       );
@@ -141,7 +175,7 @@ async function measure([name, rounds, only]) {
     T.rock = other('rock', off('if(rock>.02)'));
     T.fields = other('fields', off('if(f1>.02)'));
     T['stones, mud and tracks of open ground'] = other('open', off('if(open_>.05)'));
-    T['no look under the roads'] = other('under', swap('if(((b>>(c.x&7))&1)==1)', 'if(false)'));
+    T['no look under the roads'] = other('under', swap('if(((b>>k)&1)==1)', 'if(false)'));
     T['pictures of all layers'] = other(
       'lay',
       fn(
@@ -171,11 +205,130 @@ async function measure([name, rounds, only]) {
       };
     for (const k of [1, 2, 4]) T[`slant filter ${k} instead of 8`] = [slant(k), slant(8)];
   }
+  const x = gl.getExtension('EXT_texture_filter_anisotropic'),
+    slanted = new Set();
+  g.scene.traverse((o) => {
+    for (const m of [o.material].flat())
+      for (const u of Object.values((m && e.renderer.properties.get(m).uniforms) || {}))
+        for (const t of [u?.value].flat()) if (t?.isTexture && t.anisotropy > 1) slanted.add(t);
+  });
+  const filter = (k) => () => {
+    for (const t of slanted) {
+      const q = e.renderer.properties.get(t).__webglTexture,
+        to = t.isDataArrayTexture || t.isCompressedArrayTexture ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D;
+      if (!q) continue;
+      gl.bindTexture(to, q);
+      gl.texParameterf(to, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(k, t.anisotropy));
+    }
+    e.renderer.resetState();
+  };
+  for (const k of [2, 4]) T[`slant filter ${k} on every surface`] = [filter(k), filter(16)];
+  {
+    /* the order in which solid things are drawn: the same shaders one after the other, as in core/gate.ts, or others */
+    const R = e.renderer,
+      prog = (m) => R.properties.get(m).currentProgram,
+      id = (a) => prog(a.material)?.id ?? 0,
+      cuts = (a) => +!!(prog(a.material)?.fragmentShader?.cuts || a.material.alphaTest > 0);
+    let was = new Map(),
+      now = new Map(),
+      frame = -1;
+    /** how near the nearest thing with this shader is: from the picture before */
+    const near = (a) => {
+      if (R.info.render.frame !== frame) [was, now, frame] = [now, new Map(), R.info.render.frame];
+      const k = id(a);
+      now.set(k, Math.min(now.get(k) ?? Infinity, a.z));
+      return was.get(k) ?? 0;
+    };
+    const sort =
+        (...keys) =>
+        (a, b) => {
+          let d = a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder;
+          for (const k of keys) d ||= k(a) - k(b);
+          return d || a.material.id - b.material.id || a.materialVariant - b.materialVariant || a.z - b.z || a.id - b.id;
+        },
+      z = (a) => a.z,
+      back = () => R.setOpaqueSort(sort(id));
+    back();
+    const first = new Map();
+    list.forEach(([o]) => prog(o.material) && first.set(prog(o.material).id, first.get(prog(o.material).id) ?? first.size));
+    const scene = (a) => first.get(id(a)) ?? 999,
+      O = {
+        'order: the same, made anew': [id],
+        'order: the nearest shader first': [near, id],
+        'order: what leaves out points first': [(a) => -cuts(a), id],
+        'order: as the things lie in the scene': [scene],
+      };
+    const [on, off] = other('same2', same, ['+SAME']),
+      old = (a) => prog(from.get(a.material) ?? a.material)?.id ?? 0;
+    T['nothing changed, new materials in the old order'] = [() => (on(), R.setOpaqueSort(sort(old))), () => (off(), back())];
+    const says = new Map();
+    for (const [o] of list)
+      if (o.visible && prog(o.material))
+        says.set(id(o), `${says.get(id(o)) ? '' : (o.name || o.parent?.name || '?') + '/' + o.material.name}${says.get(id(o)) ?? ''}`);
+    const show = (f) =>
+        [...says]
+          .sort((a, b) => f(a[0]) - f(b[0]))
+          .map(([k, n]) => `${n}${[...l0].some(([o]) => id(o) === k && cuts(o)) ? '*' : ''}`)
+          .join(', '),
+      l0 = list;
+    console.log(
+      'shaders in the game order:',
+      show((k) => k),
+    );
+    console.log(
+      'shaders in the scene order:',
+      show((k) => first.get(k)),
+    );
+    for (const [k, l] of Object.entries(O)) T[k] = [() => R.setOpaqueSort(sort(...l)), back];
+    const l = list.filter(([o]) => o.visible && prog(o.material));
+    console.log(
+      'shaders in the scene that leave out points:',
+      new Set(l.filter(([o]) => cuts({ material: o.material })).map(([o]) => prog(o.material).id)).size,
+      'of',
+      new Set(l.map(([o]) => prog(o.material).id)).size,
+    );
+  }
   T['nothing changed, to see how sure these numbers are'] = other('same', same, ['+SAME']);
+  /* asked by the camera thread: the test that lets people and leaves dissolve in front of the lens, while nobody dissolves */
+  const dissolve = (who) => (s) =>
+    s.replace('void main() {', 'uniform vec4 uTGone[4]; uniform float uTNear;\nvoid main() {').replace(
+      '#include <lights_fragment_begin>',
+      `#if defined(USE_CSM) && (${who.map((w) => `defined(${w})`).join(' || ')})
+ { float nK = 0.0;
+  #ifdef PERSON
+   for (int i = 0; i < 4; i++) { vec2 nO = modelMatrix[3].xz - uTGone[i].xy; if (dot(nO, nO) < 0.06) nK = max(nK, uTGone[i].w); }
+  #else
+   float nW = abs(uTNear); if (nW > 0.0) nK = 1.0 - smoothstep(nW * 0.55, nW, vViewPosition.z);
+  #endif
+  if (nK > 0.0 && 1.0 - nK <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+ }
+#endif
+#include <lights_fragment_begin>`,
+    );
+  if (all) T['the ground under roads is worked out too'] = other('under', (s) => s.replace('if(((b>>k)&1)==1)', 'if(false)'));
+  /* the same for pillars and hanging cloth in the shader of all houses */
+  T['test for pillars on the houses'] = other('post', (t, s) => {
+    if (!t.includes('diffuseColor.rgb*=tcol;')) return t;
+    const c = g.camera ?? e.camera,
+      at = c.position;
+    s.uniforms.uTHim = { value: [at.x, at.y - 0.6, at.z, 0.45] };
+    s.uniforms.uTPost = { value: [at.x + 900, at.z, 0.4, 1, at.x - 900, at.z, 0.4, 1] };
+    return t.replace('void main() {', 'uniform vec4 uTHim, uTPost[2];\nvoid main() {').replace(
+      'diffuseColor.rgb*=tcol;',
+      `if(uTHim.w>0.){ float nK=0.,fl=uTHim.y-1.675*uTHim.w;
+        if(dot(normalize(vNormal),viewMatrix[1].xyz)<.7) for(int i=0;i<2;i++) nK=max(nK,uTPost[i].w*(1.-smoothstep(uTPost[i].z-.12,uTPost[i].z,distance(vWp.xz,uTPost[i].xy)))*smoothstep(fl+.02,fl+.1,vWp.y)*(1.-smoothstep(fl+2.4,fl+2.9,vWp.y)));
+        if(nK>0.&&1.-nK<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }
+      diffuseColor.rgb*=tcol;`,
+    );
+  });
+  T['dissolve test on people'] = other('gone1', dissolve(['PERSON']));
+  T['dissolve test on leaves'] = other('gone2', dissolve(['PLANT']));
+  T['dissolve test on people and leaves'] = other('gone3', dissolve(['PERSON', 'PLANT']));
   if (name === 'in:trees') T['the nearest far trees first'] = [() => (e.view.anyOrder = true), () => (e.view.anyOrder = false)];
   for (const k in T) if (!k.match(only)) delete T[k];
   g.paused = true;
   /* every shader is made before the clock runs */ for (const [k, [on, back]] of Object.entries(T)) {
+    if (/^(only|slant|all of)/.test(k)) continue;
     on();
     const late = () => list.filter(([o]) => o.visible && o.gateAsked && o.gateOk !== o.material).length;
     for (let i = 0; i < 400 && (i < 5 || late()); i++) {
@@ -186,6 +339,15 @@ async function measure([name, rounds, only]) {
     back();
   }
   time(12);
+  /* hundreds of things: only those that cost something at a first look are timed properly */ for (const [k, [on, back]] of Object.entries(T)) {
+    if (!k.startsWith('only ')) continue;
+    const a = time(4);
+    on();
+    time(1);
+    const v = time(4);
+    back();
+    if (a - v < 0.5) delete T[k];
+  }
   const out = {},
     base = [];
   for (const [k, [on, back]] of Object.entries(T)) {

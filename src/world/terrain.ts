@@ -327,6 +327,7 @@ export class Terrain {
         ...Object.fromEntries(Object.entries(maps).map(([k, t]) => [k, { value: t }])),
         uAt: { value: new THREE.Vector4(...at) },
         uTiled: { value: tiled ? 1 : 0 },
+        /* 1 as soon as all ground near the camera has its full detail: coarser ground stands above the roads here and there */ uFine: { value: 0 },
       },
       m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
     if (tiled) m.defines = { ...m.defines, LAKES: '' };
@@ -338,7 +339,7 @@ export class Terrain {
           '#include <common>',
           /* glsl */ `#include <common>
         #define L ${LAYERS.length}
-        vec3 vWp; /* place in the world */ uniform sampler2D tN,tA,tP,tG,tM,tE; uniform vec4 uAt; uniform float uTiled; uniform mediump sampler2DArray tCol,tNor; uniform vec3 uAvg[L]; uniform float uTile[L]; uniform vec4 gSeason; uniform vec2 gCrop; uniform float gTime; vec3 gN; float gR, gAO, gRk=0., gJu=0., gFilm=0., gCrust=0., gWet=0.; /* lakes: water a finger deep over lime, and how much a slope is loose debris */
+        vec3 vWp; /* place in the world */ uniform sampler2D tN,tA,tP,tG,tM,tE; uniform vec4 uAt; uniform float uTiled,uFine; uniform mediump sampler2DArray tCol,tNor; uniform vec3 uAvg[L]; uniform float uTile[L]; uniform vec4 gSeason; uniform vec2 gCrop; uniform float gTime; vec3 gN; float gR, gAO, gRk=0., gJu=0., gFilm=0., gCrust=0., gWet=0.; /* lakes: water a finger deep over lime, and how much a slope is loose debris */
         /* rock on a slope, one projection: gradients come from outside, so blending leaves no seam; close by the same rock again, 2 m wide */
         void layR(vec2 p, vec2 gx, vec2 gy, float far, float nd, float w, inout vec4 c, inout vec4 n, inout float tw){ if(w<.02) return; float t=uTile[2]; vec2 q=p*t; gx*=t; gy*=t; vec3 qb=vec3(q.yx*.137+.3,2.); vec4 a=mix(textureGrad(tCol,vec3(q,2.),gx,gy),textureGrad(tCol,qb,gx.yx*.137,gy.yx*.137),.28+.5*far), m=mix(textureGrad(tNor,vec3(q,2.),gx,gy),textureGrad(tNor,vec3(q*.137+.3,2.),gx*.137,gy*.137),.2+.5*far);
           if(nd>.01){ vec3 qd=vec3(q*4.3+.17,2.); a.rgb*=mix(1.,clamp(dot(textureGrad(tCol,qd,gx*4.3,gy*4.3).rgb,vec3(1.))/dot(uAvg[2],vec3(1.)),.4,1.8),nd*.85); m.xy+=(textureGrad(tNor,qd,gx*4.3,gy*4.3).xy-.5)*nd*.9; } float ww=w*(.35+dot(a.rgb,vec3(.33))*1.4); c+=a*ww; n+=m*ww; tw+=ww; }
@@ -353,7 +354,7 @@ export class Terrain {
         )
         .replace(
           '#include <clipping_planes_fragment>',
-          /* glsl */ `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; { /* under a road nothing of this is seen. The road lies 6 to 11 cm higher, so a flat look passes under its edge: there the ground is drawn */ ivec2 c=ivec2(floor(vWp.xz))+2048; vec3 e=cameraPosition-vWp; float d=length(e); if(c==(c&4095)&&d<90.&&(.06+.05*smoothstep(25.,80.,d))*length(e.xz)<.8*e.y){ int b=int(texelFetch(tNor,ivec3(c.x>>3,c.y>>2,L),0)[c.y&3]*255.+.5); if(((b>>(c.x&7))&1)==1){ gl_FragColor=vec4(.1,.09,.08,1.); return; } } }`,
+          /* glsl */ `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; { /* under a road nothing of this is seen. The road lies 6 to 11 cm higher, so a flat look passes under its edge: there the ground is drawn */ bool own=uTiled>.5; ivec2 c=ivec2(floor(vWp.xz))+2048; vec3 e=cameraPosition-vWp; float d=length(e); if(uFine>.5&&(own||c==(c&4095))&&d<50.&&(.06+.05*smoothstep(25.,80.,d))*length(e.xz)<.8*e.y){ int b, k; if(own){ c=ivec2(floor(vWp.xz-uAt.xy)); b=~int(texelFetch(tE,c>>1,0).a*255.+.5); k=(c.x&1)+2*(c.y&1); } else { b=int(texelFetch(tNor,ivec3(c.x>>3,c.y>>2,L),0)[c.y&3]*255.+.5); k=c.x&7; } if(((b>>k)&1)==1){ gl_FragColor=vec4(.1,.09,.08,1.); return; } } }`,
         )
         .replace(
           '#include <map_fragment>',
@@ -620,13 +621,16 @@ export class Terrain {
         for (const e of q) e.m.visible = l < 2;
       }
     }
+    (this.mat.userData.maps as { uFine: { value: number } }).uFine.value = +want.every(({ q, l }) => l > 0 || (q.lod === 0 && q.m.visible));
   }
+  /** where the camera was when the detail was last chosen: after a cut it is chosen at once */ private seen = new THREE.Vector3();
   update(dt: number) {
     this.t += dt;
-    if (this.t > 0.12) {
+    const c = this.g.camera.position;
+    if (this.t > 0.12 || this.seen.distanceToSquared(c) > 100) {
       this.t = 0;
+      this.seen.copy(c);
       this.lod(false);
-      const c = this.g.camera.position;
       if (this.back) this.back.visible = c.y - this.g.world.heightAt(c.x, c.z) > 45;
     }
   }
