@@ -9,7 +9,7 @@ const HOUSE: Pair = [`Run to ${MATE.name}'s house`],
 export const GOAL = {
   bread: [[`Give ${WOLF.name} his bread`], ['Your wolf sits by the lamp, here in the yard']],
   look: [['Look down into the valley'], ['From the yard gate you can see it. Your neighbour says the Dark Army is coming']],
-  down: [[`Your friend ${MATE.name} is calling`], [`Listen while you run. Follow ${WOLF.name} down the hill`]],
+  down: [['Run down the hill'], [`Your friend ${MATE.name} is on the phone. Listen while you run, and follow ${WOLF.name}`]],
   run: [HOUSE, [`Soldiers have come for his brother ${TAKEN.name}, the engineer. Follow ${WOLF.name}, he knows the way`]],
   corner: [HOUSE, ['Go between the houses in front of you, to the main road']],
   trucks: [['Hide behind this house'], ['Trucks with soldiers are coming. Go to the marked place and keep the wall between you and the road']],
@@ -47,7 +47,6 @@ export const LABEL = {
   road: ['The main road'],
   bank: ['The river'],
   corner: ['Behind the house'],
-  light: ['The light on the bridge'],
   far: ['The other bank'],
   send: [`Send ${WOLF.name}`],
 } satisfies Record<string, Pair>;

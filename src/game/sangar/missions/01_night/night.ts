@@ -101,7 +101,7 @@ export class Night {
     m.after(() => void g.audio.voices?.add('s01_night', null), true);
     this.fires = new Fires(g);
     this.burn(FIRES);
-    /* come back after the bazaar, the house there has gone up already */ if (m.step > m.mission.steps.findIndex((s) => s.id === 'bazaar')) this.burn(BLAZES);
+    /* come back after the bazaar, the house there has gone up already */ if (m.step > bazaar(m)) this.burn(BLAZES);
     this.eyes = new Eyes(m, (p) => this.bright(p));
     this.lights = new Lights(m);
     this.lights.onFound = () => this.eyes.raise();
@@ -378,7 +378,15 @@ export const there = async (m: Run, ...l: Person[]) => {
 };
 export const night = (m: Run) => m.data.s01 as Night;
 /** What tonight is about, over every goal. */
-export const about = (m: Run, t: Pair | null) => purpose(m, t, t === PURPOSE.both ? { pos: on(m, DOOR, 2), label: LABEL.home } : undefined);
+export const about = (m: Run, t: Pair | null) =>
+  purpose(
+    m,
+    t,
+    /* from the bazaar on the goal itself leads there: never two signs for one house */ t === PURPOSE.both && m.step < bazaar(m)
+      ? { pos: on(m, DOOR, 2), label: LABEL.home }
+      : undefined,
+  );
+const bazaar = (m: Run) => m.mission.steps.findIndex((s) => s.id === 'bazaar');
 /** The night, if he has come in the middle of it. */
 export async function begin(m: Run, dark = true) {
   if (!m.data.s01) {

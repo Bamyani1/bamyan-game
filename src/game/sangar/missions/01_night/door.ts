@@ -139,6 +139,7 @@ async function opens(m: Run, c: Cast) {
     now = false,
     heard = false,
     comes = false;
+  goal(m, GOAL.him);
   g.audio.play('door_wood_open', { pos: V(d.x, c.house.y + 1, d.z), vol: 1 });
   m.each((dt) => {
     k = Math.min(1, k + dt / 1.1);
@@ -338,7 +339,7 @@ async function struck(m: Run, c: Cast) {
       { secs: 1.6, cam: his },
       ...loose(m, c, low),
     ],
-    { stand: 0 },
+    { stand: 0, cut: true },
   );
   P.setControl(false);
   /* at the cut Gorgak comes to his other side: neither before the view nor before the truck */ const y = facing(P.position, TAIL),
@@ -357,6 +358,7 @@ async function leave(m: Run, c: Cast) {
     qa = c.qa!,
     [a, b] = c.men,
     t = c.third!.n;
+  goal(m, GOAL.lies);
   low.at = null;
   low.sees = en;
   const bed = (q: Person, x: number, z: number) => {

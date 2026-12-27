@@ -394,7 +394,7 @@ export const river: Step = {
     n.eyes.list.push(beam);
     m.after(() => (n.eyes.list = n.eyes.list.filter((e) => e !== beam)), true);
     m.tip = TIP.river;
-    m.mark('goal', on(m, LAMP, 2), 'objective', LABEL.light);
+    /* the light has a sign of its own, as an enemy; his goal is the one who can draw it away */ m.mark('goal', () => D.position, 'objective', LABEL.wolf);
     show(m, on(m, LAMP, 1.5));
     /* he hears the two out first, but only once */ let heardOut = knows(m, '4.4');
     goal(m, heardOut ? GOAL.river : GOAL.guards);

@@ -33,7 +33,7 @@ export class Eyes {
   private rate = 0;
   private told = false;
   /** seconds he has stood in their sight since they found him */ private open = 0;
-  private lines: { a: THREE.Vector3; b: THREE.Vector3; t: number }[] = [];
+  private lines: { a: THREE.Vector3; b: THREE.Vector3; t: number; /** seen from right beside the rifle */ near?: boolean }[] = [];
   busy = false;
   onFound: () => void = () => {};
   /** nobody sees him in the first seconds, so that a new try starts calmly */ private wait = 4;
@@ -132,12 +132,16 @@ export class Eyes {
   /** One shot that is not meant for him. */
   shot(from: V3, to: V3) {
     this.m.g.audio.play('gun_rifle', { pos: from });
-    this.lines.push({ a: from.clone(), b: to.clone(), t: 0.12 });
+    this.lines.push({ a: from.clone(), b: to.clone(), t: 0.12, near: true });
   }
   draw(l: Glow) {
     for (const q of this.lines) {
       l.bullet(q.a, q.b, 1 - q.t / 0.07);
-      l.flash(q.a, 0.32, TONES.fire, 1.2, 5, q.t * 60);
+      if (q.near) {
+        l.flash(q.a, 0.055, TONES.fire, 3, 9, 1);
+        l.flash(q.a, 0.035, TONES.beam, 3);
+        l.flash(q.a, 0.3, TONES.fire, 0.5);
+      } else l.flash(q.a, 0.32, TONES.fire, 1.2, 5, q.t * 60);
     }
   }
 }

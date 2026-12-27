@@ -7,7 +7,7 @@ import type { CameraShot } from '../../../../core/types';
 import type { Rig } from '../../../../actors/rig';
 import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, BLAZES, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
-import { GOAL, LABEL, TIP } from './words';
+import { GOAL, LABEL, PURPOSE, TIP } from './words';
 import { arm } from './gun';
 import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
@@ -20,7 +20,7 @@ import { cries, says, saying, talk } from './act';
 import { line } from './script';
 import { both, cut, during, face } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
-import { at, begin, goal, head, near, night, on, say, show, soon } from './night';
+import { about, at, begin, goal, head, near, night, on, say, show, soon } from './night';
 
 export const bazaar: Step = {
   id: 'bazaar',
@@ -40,6 +40,7 @@ export const bazaar: Step = {
     }
     n.eyes.list = [];
     n.lamp?.silence();
+    about(m, PURPOSE.both);
     head(m, GOAL.bazaar, [SHORE, ...ALONG, LANE], LABEL.way);
     show(m, on(m, GAP));
     m.tip = TIP.fire;
