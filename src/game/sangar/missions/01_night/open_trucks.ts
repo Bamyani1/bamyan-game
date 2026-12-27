@@ -8,8 +8,9 @@ import { Torch } from './open_torch';
 import { flat, V, wrap } from '../../noise';
 import { rifle } from '../../props';
 import { rank } from '../../../../actors/people';
-import { chat, goal, night, on, SLUNG, talked } from './night';
-import { CAUGHT, GOAL, HALT, TIP } from './open_words';
+import { cries, says, told } from './act';
+import { goal, night, on, SLUNG } from './night';
+import { CAUGHT, GOAL, TIP } from './open_words';
 import { NOOK } from './place';
 /** Where the third truck comes to a stand, where its man stands with his light, and where he looks first. */
 const STOP = -173,
@@ -113,6 +114,8 @@ export class Convoy {
       P = g.player,
       v = n.column.find((q) => q.id === 'column2');
     if (!v) return void (this.done = true);
+    /* the man on the bed has seen him, and beats on the roof of the cab */ await m.until(() => v.position.z > STOP - 10);
+    cries(m, '3.2');
     await m.until(() => v.position.z > STOP);
     const held = n.column.filter((q) => q.position.z <= v.position.z + 0.1);
     n.halt(held);
@@ -131,11 +134,12 @@ export class Convoy {
     void he.play(null);
     aim.k = 1;
     he.act = (r: Rig) => hold(r, gun, aim);
+    says(m, '3.3', '3.4');
     const torch = new Torch(m, he, gun, aim, this.glow, (p) => n.bright(p));
     torch.found = () => {
       this.out = true;
       m.tip = torch.bright > 0.55 ? TIP.lit : TIP.close;
-      m.warn(HALT.there);
+      cries(m, '3.x');
       n.eyes.raise();
       void this.hunts(he, torch).catch(() => {});
     };
@@ -144,24 +148,22 @@ export class Convoy {
     await this.goes(he, STAND, torch);
     for (const [q, secs, rest] of SWEEP) if (calm()) await this.shines(he, torch, q, secs, rest);
     if (calm()) {
-      chat(m, HALT.saw);
-      await m.wait(0.7);
+      await m.wait(0.4);
       back.push(STAND);
       torch.want = null;
       await this.goes(he, PEEK, torch);
-      if (calm()) chat(m, HALT.now);
       for (const [q, secs, rest] of ROUND) if (calm()) await this.shines(he, torch, q, secs, rest);
     }
-    /* back to the truck, as often as he sees nothing more */ for (let told = false; !this.out;) {
+    /* back to the truck, as often as he sees nothing more */ for (let asked = false; !this.out;) {
       if (torch.saw) {
         back.push({ x: he.position.x, z: he.position.z });
         await this.search(he, torch);
         continue;
       }
-      if (!told) {
-        told = true;
-        chat(m, HALT.village);
-        await talked(m, 1.5);
+      if (!asked) {
+        asked = true;
+        /* the driver has waited long enough; he answers as he walks back */ says(m, '3.5', '3.6', '3.7');
+        await m.wait(1.4);
         continue;
       }
       torch.want = null;
@@ -176,7 +178,8 @@ export class Convoy {
     he.held = { o: gun, k: 'Spine2', off: SLUNG };
     await this.hop(he, v, false);
     this.sits(he, v, SEATS[1]);
-    await m.wait(0.5);
+    await m.until(() => !g.ui.talking);
+    await m.wait(0.3);
     n.go(held);
     this.stands = false;
     this.done = true;
@@ -187,7 +190,6 @@ export class Convoy {
     const { m } = this,
       p = he.position;
     torch.saw = false;
-    chat(m, HALT.saw);
     goal(m, GOAL.seen);
     const there = () => Math.atan2(torch.last.x - p.x, torch.last.z - p.z);
     let t = 0;
@@ -272,7 +274,9 @@ export class Convoy {
       }
       if (i === 1 && !said) {
         said = true;
-        chat(m, HALT.inside);
+        void told(m, '3.8')
+          .then(() => told(m, '3.9'))
+          .catch(() => {});
       }
       await m.wait(0.55);
     }
