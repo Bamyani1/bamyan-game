@@ -555,6 +555,12 @@
    "src": [
     "old_tyre"
    ]
+  },
+  "chess_board": {
+   "src": [
+    "chess_set"
+   ],
+   "note": "made by chess.mjs"
   }
  },
  "hdri": {

@@ -51,8 +51,8 @@ export const BENCH: Record<string, Open & { seat: [number, number, number] }> = 
 /** Widest opening, radians. */
 export const SWING = 1.12;
 type Corner = number[];
-/** Cuts the doors out of the outer skin of a body, along their edges, so that they can move. Gives the new shape and for every corner 0 body, 1 left door, 2 right door, 3 and 4 the doors behind them, 5 and 6 if those slide. */
-export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number) {
+/** Cuts the doors out of the outer skin of a body, along their edges, so that they can move. Gives the new shape and for every corner 0 body, 1 left door, 2 right door, 3 and 4 the doors behind them, 5 and 6 if those slide. `thin`: its panels have no inner side of their own; the front doors get one, 7 and 8, and the cab, 9, drawn while a front door is open. */
+export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thin = false) {
   const names = Object.keys(g.attributes),
     at = names.map((n) => g.attributes[n] as THREE.BufferAttribute),
     P = at[names.indexOf('position')],
@@ -71,12 +71,12 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number) {
     py = (i: number) => out[names.indexOf('position')][i * 3 + 1],
     pz = (i: number) => out[names.indexOf('position')][i * 3 + 2];
   /** the same corner once more, for the door */ const twin = (i: number, side: number) => {
-    const k = i * 8 + side;
+    const k = i * 10 + side;
     let t = seen.get(k);
     if (t === undefined) {
       t = mark.length;
       names.forEach((_, n) => {
-        for (let q = 0; q < size[n]; q++) out[n].push(out[n][i * size[n] + q]);
+        for (let q = 0; q < size[n]; q++) out[n].push(out[n][i * size[n] + q] * (side > 6 && names[n] === 'normal' ? -1 : 1));
       });
       mark.push(side);
       seen.set(k, t);
@@ -111,8 +111,12 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number) {
     });
     return [a.length > 2 ? a : [], b.length > 2 ? b : []];
   };
+  /** the cab around thin doors, seen through an open one */ const cab = (p: Corner) => p.every((i) => pz(i) > doors[0].z[0] - 0.35 && py(i) > doors[0].y[0] - 0.4);
   const fan = (p: Corner, side: number) => {
-    for (let i = 1; i < p.length - 1; i++) for (const c of [p[0], p[i], p[i + 1]]) I.push(side ? twin(c, side) : c);
+    for (let i = 1; i < p.length - 1; i++) {
+      for (const c of [p[0], p[i], p[i + 1]]) I.push(side ? twin(c, side) : c);
+      if (thin && (side ? side < 3 : cab(p))) for (const c of [p[0], p[i + 1], p[i]]) I.push(twin(c, side ? side + 6 : 9));
+    }
   };
   const cuts = doors.map((D, d) => {
     const [low, belt, top] = D.y;
@@ -183,8 +187,7 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number) {
         rest = next;
       }
     }
-    if (rest.length === 1 && rest[0] === tri) I.push(...tri);
-    else for (const p of rest) fan(p, 0);
+    for (const p of rest) fan(p, 0);
   }
   const n = new THREE.BufferGeometry();
   names.forEach((k, i) => n.setAttribute(k, new THREE.BufferAttribute(new Float32Array(out[i]), size[i])));
@@ -199,14 +202,14 @@ export function hinge(g: THREE.BufferGeometry, mark: Uint8Array, doors: Door[], 
     k = doors.map(
       (D) => 100 * (Math.round((D.z[1] + 5.12) * 100) + 1024 * Math.round((hw - 0.03) * 50)),
     ); /* stays below 2^23: above that a 32-bit number has no room for the +.5 in the shader, and paint turned into lamp glass */
-  for (let i = 0; i < mark.length; i++) if (mark[i]) M.setZ(i, Math.round(M.getZ(i)) + 10 * mark[i] + k[mark[i] > 2 ? 1 : 0]);
+  for (let i = 0; i < mark.length; i++) if (mark[i]) M.setZ(i, Math.round(M.getZ(i)) + 10 * mark[i] + k[mark[i] > 2 && mark[i] < 7 ? 1 : 0]);
 }
 /** The openings of the four doors, 0 to 1, next to the lamp bits of iB.y: 0 to 31 for each front door, 0 to 15 for each behind. */
 export const ajar = (o: number[]) => 16 * Math.round(o[0] * 31) + 512 * Math.round(o[1] * 31) + 16384 * Math.round(o[2] * 15) + 262144 * Math.round(o[3] * 15);
 /** Vertex shader: a door turns on its hinge, or slides out and back. */
 export const TURN_NORMAL = /* glsl */ `
   float dq=floor(aM.z+.5), dt=floor(dq/10.+.04), dk=dq-10.*dt, ds=mod(dt,10.); vec3 dh=vec3(1.,0.,0.); vec4 dp=vec4(0.);
-  if(ds>.5){ float q=floor(dq/100.), s=mod(ds,2.)>.5?1.:-1., b=floor(iB.y+.5), o=ds<1.5?mod(floor(b/16.),32.)/31.:ds<2.5?mod(floor(b/512.),32.)/31.:s>0.?mod(floor(b/16384.),16.)/15.:mod(floor(b/262144.),16.)/15.; dp.xy=vec2(floor(q/1024.)*.02*s,mod(q,1024.)*.01-5.12); dh.z=1.;
-    if(ds>4.5) dp.zw=vec2(s*.085*smoothstep(0.,.3,o),-1.08*o); else { o=o*o*(3.-2.*o)*${SWING.toFixed(2)}*s; dh.xy=vec2(cos(o),sin(o)); objectNormal.xz=vec2(objectNormal.x*dh.x-objectNormal.z*dh.y,objectNormal.z*dh.x+objectNormal.x*dh.y); } }`;
+  if(ds>.5){ float q=floor(dq/100.), s=mod(ds,2.)>.5?1.:-1., b=floor(iB.y+.5), l=ds>6.5?ds-6.:ds, o1=mod(floor(b/16.),32.)/31., o2=mod(floor(b/512.),32.)/31., o=l<1.5?o1:l<2.5?o2:s>0.?mod(floor(b/16384.),16.)/15.:mod(floor(b/262144.),16.)/15.; dp.xy=vec2(floor(q/1024.)*.02*s,mod(q,1024.)*.01-5.12); dh.z=ds>6.5&&max(o1,o2)<.01?2.:ds>8.5?0.:1.;
+    if(ds>8.5) o=0.; else if(l>4.5) dp.zw=vec2(s*.085*smoothstep(0.,.3,o),-1.08*o); else { o=o*o*(3.-2.*o)*${SWING.toFixed(2)}*s; dh.xy=vec2(cos(o),sin(o)); objectNormal.xz=vec2(objectNormal.x*dh.x-objectNormal.z*dh.y,objectNormal.z*dh.x+objectNormal.x*dh.y); } }`;
 export const TURN_PLACE = /* glsl */ `
-  if(dh.z>.5){ vec2 q=transformed.xz-dp.xy; transformed.xz=dp.xy+dp.zw+vec2(q.x*dh.x-q.y*dh.y,q.y*dh.x+q.x*dh.y); }`;
+  if(dh.z>1.5) transformed=vec3(0.); /* the inner side of a thin door that is shut */ else if(dh.z>.5){ vec2 q=transformed.xz-dp.xy; transformed.xz=dp.xy+dp.zw+vec2(q.x*dh.x-q.y*dh.y,q.y*dh.x+q.x*dh.y); }`;
