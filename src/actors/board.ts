@@ -16,6 +16,7 @@ export interface Cabin {
   /** how far out the door's skin is under the window; it turns round a line 3 cm inside `hw` */ skin: number;
   /** without a door: where he steps through, lengthways, how far out the edge is, and what a hand holds on to */ gap?: number;
   edge?: number;
+  /** a door that slides back stands in that gap: its rear and front edge */ rail?: [number, number];
   grab?: [number, number, number];
   /** where he stands beside it before he gets in, if not half a metre from its side */ stand?: number;
   /** room enough to sit up straight */ tall?: boolean;
@@ -99,11 +100,25 @@ function against(c: Cabin, s: number) {
   a.set(-s * cs, 0, -sn);
   b.set(-s * sn * 0.4, 0.9, cs * 0.4);
 }
+/** The front edge of a door that slides, where a hand moves it from outside or inside. Into h, a and b. */
+function onRail(c: Cabin, s: number, outside: boolean) {
+  const o = c.open(s);
+  h.set(s * (c.hw + 0.085 * smooth(o / 0.3) + (outside ? 0.05 : -0.09)), Math.min(c.belt - 0.08, 1.15), c.rail![1] - 0.12 - 1.08 * o);
+  if (outside) {
+    a.set(-s * 0.7, 0, -0.7);
+    b.set(-s * 0.5, 0.8, 0.3);
+  } else {
+    a.set(s * 0.8, 0, -0.5);
+    b.set(s * 0.3, 0.9, 0.3);
+  }
+}
 const GRIP: Record<Grip, number> = { handle: 0.8, edge: 0.55, inner: 0.55, post: 0.8, push: 0.05, wheel: 1 };
 /** moments a second: a little quicker than they were made */ const RATE = 30 * 1.45,
   /** height of the hips of who stands, there */ TALL = 0.857,
   ANKLE = 0.0975,
   /** seconds from one front seat to the other */ OVER = 0.5,
+  /** seconds to slide a door open from outside, and from inside until he moves */ RAIL = 0.5,
+  INNER = 0.36,
   /** moments before the end at which he sits at the latest, and at which he stands */ SEATED = 17,
   STANDS = 22;
 const X = V(),
@@ -180,7 +195,7 @@ export class Board {
     if (s < 0) here.push(here.splice(1, 1)[0]);
     const y0 = wrap(e.setFromQuaternion(q.copy(c.root.quaternion).invert().multiply(body.quaternion), 'YXZ').y) * s,
       at = flat(out ? a.copy(spot) : c.root.worldToLocal(a.copy(body.position))).clone();
-    /* it bends the body for a moment, so it comes after the look at where he stands */ Board.sitting(r, c, this.seat, this.seatFeet);
+    Board.sitting(r, c, this.seat, this.seatFeet);
     const S = flat(this.seat.clone()),
       F = this.seatFeet.map((f) => flat(f.clone()));
     if (s < 0) F.reverse();
@@ -190,7 +205,8 @@ export class Board {
       if (out) this.before = OVER;
     }
     const stand = V().set(at.x - R.at[0], at.y, at.z - R.at[2]);
-    if (!out && stand.length() > 0.04 + Math.abs(at.y)) stand.setY(0).setLength(0.04).setY(at.y); /* else his arm is too short for the handle */
+    /* beside this door as he stood beside the other: else his arm is too short for the handle */
+    if (!out) stand.sub(X.set(hw - R.side, at.y, mid - R.mid)).clampLength(0, 0.04).add(X);
     const legs = TALL * (r.bs * r.tall - 1),
       low = out ? 0 : this.stoop(r, stand, legs);
     this.hips[0].copy(stand).y += legs;
@@ -241,7 +257,9 @@ export class Board {
     this.spot(0);
     if (!out) this.p.forEach((v, i) => this.off[i].copy(here[i]).sub(v));
     this.turn = out ? wrap(yaw * s - W.at[(n - 1) * SPOT.all + SPOT.yaw]) : wrap(y0 - _m[SPOT.yaw]);
-    if (!out) this.before = Math.max(0, Math.min(0.18, (this.off[0].length() - 0.05) * 1.2)); /* the last step to the door comes first */
+    const slides = c.rail && c.open(s) < 0.6;
+    if (out) this.before = Math.max(this.before, slides ? INNER : 0);
+    /* the last step to the door comes first */ else this.before = Math.max(0, Math.min(0.18, (this.off[0].length() - 0.05) * 1.2)) + (slides ? RAIL : 0);
     this.settle = 0.3 + (out ? 0 : Math.min(0.35, Math.abs(this.turn) * 0.25 + this.off[0].length() * 0.3));
     this.dur = this.before + (out ? n - STANDS : this.sits + 2) / RATE + (this.across && !out ? OVER - 0.05 : 0);
   }
@@ -251,8 +269,10 @@ export class Board {
       s = this.side;
     if (!this.c.door || !H) return 0;
     const m = moment(this.W, H[2] + 2, _m);
-    r.poseAt(r.lib.get(this.clip), (H[2] + 2) / 30);
-    a.copy(r.local(s > 0 ? 'L_UpperArm' : 'R_UpperArm', V())).sub(r.local('Pelvis', X));
+    r.tries(() => {
+      r.poseAt(r.lib.get(this.clip), (H[2] + 2) / 30);
+      r.local(s > 0 ? 'L_UpperArm' : 'R_UpperArm', a).sub(r.local('Pelvis', X));
+    });
     a.x *= s;
     a.applyAxisAngle(up1, m[SPOT.yaw]).add(X.fromArray(m, SPOT.hips)).add(stand).y += legs;
     const from = a.clone();
@@ -299,13 +319,15 @@ export class Board {
   }
   /** Hips and feet of somebody who sits there, in the car's space. */
   static sitting(r: Rig, c: Cabin, hip: THREE.Vector3, feet: THREE.Vector3[]) {
-    r.poseAt(r.lib.get(c.clip ?? 'drive'), 0);
-    const p = r.local('Pelvis', V()),
-      low = c.tall ? 0 : Math.max(0, r.local('Head', V()).y - p.y - 0.5);
-    hip.set(c.seat[0], c.seat[1] + 0.1 - low, c.seat[2]);
-    (['L_Foot', 'R_Foot'] as const).forEach((k, i) => {
-      r.local(k, feet[i]).sub(p).add(hip);
-      feet[i].y = Math.max(feet[i].y, c.floor + r.lib.ankle * r.bs);
+    r.tries(() => {
+      r.poseAt(r.lib.get(c.clip ?? 'drive'), 0);
+      const p = r.local('Pelvis', V()),
+        low = c.tall ? 0 : Math.max(0, r.local('Head', V()).y - p.y - 0.5);
+      hip.set(c.seat[0], c.seat[1] + 0.1 - low, c.seat[2]);
+      (['L_Foot', 'R_Foot'] as const).forEach((k, i) => {
+        r.local(k, feet[i]).sub(p).add(hip);
+        feet[i].y = Math.max(feet[i].y, c.floor + r.lib.ankle * r.bs);
+      });
     });
   }
   /** Moments at which a hand first and last holds this. */ private when(g: Grip) {
@@ -341,6 +363,10 @@ export class Board {
         shut = out ? this.when('push')![2] : this.when('inner')![2] + 1;
       if (this.moved < 1 && f >= open && (out || f > open + 6 || r.palms[this.side > 0 ? 0 : 1].w > 0.7)) this.moved = (c.move(this.side, true), 1);
       if (this.moved < 2 && (f >= shut || this.gone)) this.moved = (c.move(this.side, false), 2);
+    }
+    if (c.rail) {
+      if (this.moved < 1 && this.t >= (out ? 0.12 : this.before - RAIL + 0.2)) this.moved = (c.move(this.side, true), 1);
+      if (this.moved === 1 && (f >= (out ? W.n - STANDS - 2 : this.sits + 2) || this.gone)) this.moved = (c.move(this.side, false), 2);
     }
     if (out && this.did === 2 && (this.gone || f >= W.n - 6)) {
       this.did = 4;
@@ -429,6 +455,16 @@ export class Board {
         grip += g * w;
       };
       if (wheel && this.out) hold(1 - smooth(((t - this.before) * RATE) / 6), 1, true);
+      if (c.rail) {
+        const u = this.out ? t : t - this.before + RAIL,
+          q = this.out ? n - STANDS - 2 : this.sits + 2,
+          first = me === (this.out ? 'L' : 'R'),
+          w = first ? smooth(u / 0.18) * (1 - smooth((u - 0.4) / 0.15)) : smooth((f - q + 5) / 5) * (1 - smooth((f - q - 13) / 6));
+        if (w > 0.001) {
+          onRail(c, s, first !== this.out);
+          hold(w * end, GRIP.edge);
+        }
+      }
       let free = this.sits - 8;
       for (const { hand, what, from, to, slide } of this.holds) {
         if (hand !== me) continue;

@@ -823,6 +823,14 @@ export class Rig {
     }
   }
   /** Bare pose of one clip, used for measuring. */
+  /** Looks at other poses, and leaves him in his own. */
+  tries<T>(look: () => T): T {
+    const all = [this.pose, this.mp, this.mq, this.lq],
+      was = all.map((x) => x.slice()),
+      seen = look();
+    all.forEach((x, i) => x.set(was[i]));
+    return seen;
+  }
   poseAt(c: Clip, t: number) {
     this.sample(c, t, 1, null, false);
     this.fk();
