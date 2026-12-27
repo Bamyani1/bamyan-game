@@ -212,6 +212,7 @@ export class Rig {
   handW = [0, 0];
   /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()];
   footW = [0, 0];
+  /** the sole pitched on the ankle, radians: up at the toes to stand against a wall, below 0 to push off them */ footTilt = [0, 0];
   /** the foot keeps the turn it has in the clip, 1, or lies flat, 0 */ footK = 0;
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()];
   bend = 0;
@@ -2195,6 +2196,12 @@ export class Rig {
     const own = kQ.fromArray(this.mq, f * 4);
     this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, sT[0].fromArray(this.mp, f * 3).lerp(this.footT[i], w), true);
     this.level(f, w);
+    if (this.footTilt[i]) {
+      qa.fromArray(this.mq, f * 4)
+        .premultiply(qb.setFromAxisAngle(X, -this.footTilt[i] * w))
+        .toArray(this.mq, f * 4);
+      this.refk(f, -1);
+    }
     if (this.footK <= 0) return;
     qa.fromArray(this.mq, f * 4)
       .slerp(own, this.footK)
