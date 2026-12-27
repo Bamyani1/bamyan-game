@@ -200,7 +200,7 @@ export class Cast {
   private send(m: Part, o: Partial<Soul>, look: string) {
     const A = this.amb,
       P = this.g.player.position,
-      r = this.g.world.urbanAt(P.x, P.z) > 0.4 && A.wayside(P.x, P.z, 26, 70);
+      r = this.g.world.urbanAt(P.x, P.z) > 0.4 && (A.wayside(P.x, P.z, 26, 46) ?? A.wayside(P.x, P.z, 26, 70));
     if (!r) return;
     const s = A.add('carry', BAZAAR[m.who].model, r.x, r.z, r.yaw, { ...o, road: r.road, k: r.k, dir: r.dir, off: r.off, t: 300 }, look);
     this.give(s, m);

@@ -3,11 +3,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Game } from '../../core/types';
 import { crowd, type Beast } from '../../world/animals/crowd';
 import { load } from '../../world/animals/loads';
+import type { Person } from '../person';
 
-const STEP = 0.047,
+const _a = new THREE.Vector3(),
+  _b = new THREE.Vector3(),
+  STEP = 0.047,
   /** those at the corner that take the blow */ HIT = [0, 1, 6, 7, 12];
-let kit: { board: THREE.BufferGeometry; whole: THREE.BufferGeometry; hit: THREE.BufferGeometry; yolk: THREE.BufferGeometry; mats: THREE.Material[] } | null =
-  null;
+let kit: {
+  board: THREE.BufferGeometry;
+  whole: THREE.BufferGeometry;
+  hit: THREE.BufferGeometry;
+  shell: THREE.BufferGeometry;
+  yolk: THREE.BufferGeometry;
+  mats: THREE.Material[];
+} | null = null;
 function make() {
   const egg = new THREE.SphereGeometry(0.0215, 10, 7),
     p = egg.attributes.position,
@@ -34,18 +43,34 @@ function make() {
       (i) => egg.clone().rotateY(i),
     ),
     hit: put(HIT, (i) => egg.clone().rotateY(i)),
+    shell: put(HIT, (i) => {
+      const g = new THREE.SphereGeometry(0.0225, 12, 5, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58),
+        q = g.attributes.position;
+      /* the rim is broken in teeth, and one side stands higher */ for (let k = 0; k < q.count; k++)
+        if (k < 13) q.setY(k, q.getY(k) + 0.007 * Math.sin((k % 12) * 2.4 + i) + 0.006 * Math.cos(((k % 12) / 12) * Math.PI * 2 + i * 2));
+      g.computeVertexNormals();
+      return g.scale(1, 1.2, 1).rotateZ(((i % 3) - 1) * 0.35);
+    }),
     yolk: put(HIT, (i) =>
       new THREE.SphereGeometry(0.016 + (i % 3) * 0.003, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2)
-        .scale(1.2, 0.45, 1)
-        .translate(((i % 5) - 2) * 0.003, -0.005, 0.004),
+        .scale(1.05, 0.5, 1)
+        .translate(((i % 5) - 2) * 0.002, -0.006, 0.002),
     ),
     mats: [
       new THREE.MeshStandardMaterial({ name: 'egg_tray', color: 0x8d8a80, roughness: 0.95 }),
       new THREE.MeshStandardMaterial({ name: 'egg', color: 0xd9b48c, roughness: 0.6 }),
       new THREE.MeshStandardMaterial({ name: 'egg_yolk', color: 0xe8a21c, roughness: 0.2 }),
+      new THREE.MeshStandardMaterial({ name: 'egg_shell', color: 0xe2c5a2, roughness: 0.6, side: THREE.DoubleSide }),
     ],
   };
   return kit;
+}
+/** What two hands carry lies straight between them, not straight before the body. */
+export function level(p: Person) {
+  const o = p.held?.o;
+  if (!o || !p.rig || p.camD > 40) return;
+  p.rig.bone('L_Hand', _a).sub(p.rig.bone('R_Hand', _b));
+  o.rotation.y = Math.atan2(-_a.z, _a.x) - p.root.rotation.y;
 }
 /** Thirty eggs on paper trays. `userData.crack()`: somebody has run into them. */
 export function eggs() {
@@ -60,12 +85,13 @@ export function eggs() {
   add(k.board, 0);
   add(k.whole, 1);
   const hit = add(k.hit, 1),
-    yolk = add(k.yolk, 2);
-  yolk.visible = false;
-  o.userData.crack = () => {
-    hit.visible = false;
-    yolk.visible = true;
-  };
+    broken = [add(k.yolk, 2), add(k.shell, 3)],
+    is = (b: boolean) => {
+      hit.visible = !b;
+      for (const q of broken) q.visible = b;
+    };
+  is(false);
+  o.userData.crack = () => is(true);
   return o;
 }
 /** Teapot and glasses on a round tray. */
