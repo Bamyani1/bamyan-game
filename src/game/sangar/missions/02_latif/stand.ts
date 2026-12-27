@@ -55,7 +55,7 @@ export function solid(m: Run, r: Person, on: () => boolean, aside = true) {
     /* metres to the side of the line that the camera looks along */ hid =
       d < 4 && dx * c.x + dz * c.z > 0 && Math.abs(dz * c.x - dx * c.z) < 0.55 ? hid + dt : 0;
     if (once || !aside || (d > 1 && hid < 0.8)) {
-      /* never round Arman himself: he would be stuck in it */ if (!body && d < 1.8 && d > 0.75) body = physics.staticBox(r.position.x, r.position.y + 0.9, r.position.z, 0.45, 0.9, 0.45);
+      /* never round Arman himself: he would be stuck in it */ if (!body && d < 1.8 && d > 0.68) body = physics.staticBox(r.position.x, r.position.y + 0.9, r.position.z, 0.45, 0.9, 0.45);
       return;
     }
     off();
