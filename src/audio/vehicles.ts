@@ -224,7 +224,7 @@ class Voice {
     const cog = (v as { gear?: number }).gear ?? -1;
     if (cog !== this.cog) {
       if (this.cog > 0 && cog > 0 && this.own && !k.bike) m.shot('shift', 0.7, k.e === 'diesel' ? 0.92 : 1, true, p.x, p.y, p.z);
-      if (this.cog > 0 && cog > 0) this.shift = k.bike ? 0.16 : v.kind === 'truck' ? 0.45 : 0.28;
+      if (this.cog > 0 && cog > 0) this.shift = k.bike || k.open ? 0.16 : v.kind === 'truck' ? 0.45 : 0.28;
       this.cog = cog;
     }
     this.shift -= dt;

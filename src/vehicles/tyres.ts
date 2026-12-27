@@ -76,11 +76,12 @@ export class Tyres {
         : 0.95,
       /* a patient foot finds a little more on a climb */ climb = 1 + clamp(c.fwd.y * Math.sign(drive), 0, 0.25) * (tyre[0] > 0.22 ? 3.5 : 1.6),
       /* on dry loose ground the player may hang the tail out a little further before the foot comes off */ hang =
-        loose && tyre[0] < 0.22 && c.driver === 'player' && (S.awd || S.loose || S.bike) ? 0.15 : 0.08,
+        loose && tyre[0] < 0.22 && c.driver === 'player' && (S.awd || S.loose || S.bike) ? (S.wild ? 0.2 : 0.15) : 0.08,
       ease = clamp(full - Math.max(0, Math.abs(c.slip) - hang) * (tyre[0] > 0.22 ? 6 : hang > 0.1 ? 3 : 3.5), 0.12, full),
       tail = S.bike ? 1.12 : 1.05 /* the rear holds a little more than the front: forgiving */,
       cs = Math.cos(c.steer),
-      sn = Math.sin(c.steer);
+      sn = Math.sin(c.steer),
+      squat = S.squat ?? 0.3;
     for (let i = 0; i < this.hubs.length; i++) {
       this.spin[i] = false;
       this.lock[i] = 0;
@@ -147,9 +148,9 @@ export class Tyres {
       const up = S.comY;
       j.copy(h).multiplyScalar(fx);
       J.add(j);
-      r.addScaledVector(n, up * 0.3);
+      r.addScaledVector(n, up * squat);
       M.add(p.crossVectors(r, j));
-      r.addScaledVector(n, up * (1 - S.roll) - up * 0.3);
+      r.addScaledVector(n, up * (1 - S.roll) - up * squat);
       j.copy(l).multiplyScalar(fy);
       J.add(j);
       M.add(p.crossVectors(r, j));
