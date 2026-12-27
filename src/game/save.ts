@@ -33,7 +33,9 @@ export function mendSave(raw: unknown): Save {
   for (const k of ['bag', 'friends', 'faces'] as const) s[k] = counts(raw[k]);
   for (const k of ['views', 'places', 'shots', 'shown'] as const) s[k] = words(raw[k]);
   s.deeds = isBag(raw.deeds) ? (Object.fromEntries(Object.entries(raw.deeds).filter(([, t]) => typeof t === 'string')) as Record<string, string>) : undefined;
+  s.old = isBag(raw.old) ? { got: words(raw.old.got) ?? [], now: typeof raw.old.now === 'string' ? raw.old.now : undefined } : undefined;
   for (const k of ['energy', 'told'] as const) if (!num(raw[k])) delete s[k];
+  s.wolfHome = raw.wolfHome === true || undefined;
   for (const k of ['log', 'met'] as const) {
     const q = raw[k];
     s[k] = isBag(q) ? (Object.fromEntries(Object.entries(q).filter(([, l]) => isBag(l) && num(l.n))) as Save['log']) : undefined;

@@ -30,8 +30,10 @@ export interface Save {
   /** small meetings: how often, the best result */ met?: Record<string, { n: number; best?: number }>;
   /** races and time runs: the best time in seconds, when he was at each gate then, races won */ times?: Record<string, Best>;
   views?: string[];
+  /** the old photographs: those found, and the one in his hand */ old?: { got: string[]; now?: string };
   /** guide book: places visited, places photographed */ places?: string[];
   shots?: string[];
+  /** Gorgak was left at home */ wolfHome?: boolean;
   /** things to do that were pointed out once */ shown?: string[];
   /** hints already shown: 1 the journal, 2 taxi work */ told?: number;
   faces?: Record<string, number>;
@@ -449,6 +451,7 @@ export class Free {
     if (g.ui.blocking) return;
     this.hints(dt);
     if (this.photo && P.camera.mode !== 'photo') this.photo = false;
+    this.shots.more = this.life.old.keys;
     this.shots.update(dt, this.photo);
     if (g.input.pressed('KeyT') && !this.life.cur && !this.photo) {
       if (this.fare) this.endFare(['You have stopped taxi work.', 'تکسی‌رانی را بس کردی.']);
@@ -572,6 +575,7 @@ export class Free {
         true,
         shoot ??
           (() => {
+            if (this.life.old.shoot()) return;
             g.audio.play('shutter');
             const q = this.life.guide?.aimed;
             g.ui.snap(`${q?.en ?? 'Bamyan'}, ${clock(g.sky.time)}`, q?.id);

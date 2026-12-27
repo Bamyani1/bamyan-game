@@ -17,7 +17,7 @@ const PAD: Record<number, string> = {
 /** Extra keys: B leaves work with the hands or looks back in a car, D-pad up turns the hours in the free camera or the radio, LB and RT do what R does, the left stick chooses and aims. */
 const PADX: [string, (p: Gamepad, use: string, b: (i: number) => boolean) => boolean][] = [
   ['KeyX', (_p, use, b) => ((use === 'hands' || use === 'car' || use === 'arms') && b(1)) || (use === 'photo' && b(12))],
-  ['KeyR', (_p, use, b) => (use === 'hands' && b(7)) || (use === 'car' && b(4)) || (use === 'arms' && b(13)) || (use === 'gun' && b(5))],
+  ['KeyR', (_p, use, b) => (use === 'hands' && b(7)) || (use === 'car' && b(4)) || (use === 'arms' && b(13)) || (use === 'gun' && b(5)) || (use === 'photo' && b(10))],
   ['Digit1', (_p, use, b) => use === 'gun' && b(14)],
   ['Digit2', (_p, use, b) => use === 'gun' && b(12)],
   ['Digit3', (_p, use, b) => use === 'gun' && b(15)],
