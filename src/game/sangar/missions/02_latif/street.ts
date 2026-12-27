@@ -4,16 +4,16 @@ import type { Run, Step } from '../../../run';
 import type { Night } from '../../night';
 import { flat } from '../../noise';
 import { soon } from '../../pieces/soon';
-import { begin, chat, dusk, night, tip, up } from './common';
+import { begin, dusk, night, tip, up } from './common';
 import { ROOF } from './place';
 import type { Room } from './tea_room';
 import { carter } from './way_cart';
 import { entrance } from './way_homes';
 import { Arm } from './way_signs';
-import { FOLLOW } from './way_words';
-import { ROAD } from './words';
+import { said } from './voices';
+import { CART, CART_AT, FOLLOW } from './way_words';
 import { MATE } from '../../words';
-/** Where he waits for Arman. The second one is before the silent house, the third is the last corner before the light. */
+/** Where he waits for Arman. The second one is before the house of Kaka's neighbour, the third is the last corner before the light. */
 const CORNERS: [number, number][] = [
     [8, -206.2],
     [37.5, -208.4],
@@ -32,28 +32,34 @@ function beside(m: Run): Spot {
     z = P.z - 1.2;
   return { x, z, y: g.world.floorAt(x, z, P.y + 0.6), yaw: 1.6 };
 }
-/** He goes ahead from corner to corner, looks back there and waits. With Arman at his heels he runs. */
-async function leads(m: Run, r: Person, arm: Arm) {
+/** He goes ahead from corner to corner, looks back there and waits. With Arman at his heels he runs. At the dark house they stop and talk. */
+async function leads(m: Run, r: Person, arm: Arm, talk: () => Promise<void>, on: () => boolean) {
   const P = m.g.player.position,
     last = CORNERS[CORNERS.length - 1];
   for (const c of CORNERS) {
     const [x, z] = c;
-    if (P.x > x + 3 && c !== last) continue;
+    if (P.x > x + 3 && c !== last) {
+      if (c === CORNERS[1]) await talk();
+      continue;
+    }
     let run = false,
       go = true;
     r.faceTo(null);
     await m.until(() => {
+      if (!on()) return true;
       const near = P.x > r.position.x - 3;
       if (go || (near && !run)) void r.walkTo(x, z, { run: (run = near), stop: 0.5 });
       go = false;
       return Math.hypot(r.position.x - x, r.position.z - z) < 0.8;
     });
+    if (!on()) return;
     r.faceTo(P);
     if (c !== last) await m.until(() => flat(P, r.position) < 6 || P.x > x);
+    if (c === CORNERS[1]) await talk();
   }
   /* here he holds him back with his arm, for a moment: then one sees the cart and why */ arm.sign = 'wait';
   await m.wait(2.6);
-  arm.sign = null;
+  if (on()) arm.sign = null;
 }
 export const roof: Step = {
   id: 'roof',
@@ -73,10 +79,14 @@ export const roof: Step = {
       stairs = F ? entrance(n, F, STAIRS) : null,
       door = stairs?.at ?? { x: ROOF.door[0], z: ROOF.door[1] },
       cart = carter(m, n),
+      { talk, tell } = said(m),
       /* from the tea house he has gone ahead */ r = (m.people.get('mate') as ReturnType<typeof n.friend> | undefined) ?? n.friend('mate', beside(m)),
       arm = new Arm(),
       last = CORNERS[2];
-    let dt = 0.016;
+    let dt = 0.016,
+      led = true,
+      /** he is down on one knee, and how far */ low = false,
+      k = 0;
     m.each((t) => (dt = t), true);
     /* out of the door the floor of the tea house carries him no longer */ const room = m.data.tea?.room as Room | undefined;
     m.each(() => {
@@ -84,19 +94,55 @@ export const roof: Step = {
       r.floor = null;
       r.through = 0;
     });
-    /* the arm towards the road */ r.act = (rig) => arm.draw(rig, dt, 1);
+    /* the arm towards the road */ r.act = (rig) => {
+      k = Math.max(0, Math.min(1, k + (low ? dt : -dt) / 0.45));
+      if (k > 0 || rig.kneel) rig.kneel = k * k * (3 - 2 * k);
+      arm.up = 1.38 - 0.4 * k;
+      arm.draw(rig, dt, 1);
+    };
     void g.ui.fade(0, 0.6);
     tip(m, n);
-    soon(m, 1.5, () => m.chat([chat(ROAD.book)]));
     m.goal(...FOLLOW);
     m.mark('goal', () => r.position, 'objective', [MATE.name]);
-    void leads(m, r, arm).catch(() => {});
-    /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ await m.until(() => P.position.x > last[0] - 28);
+    /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ const talks = async () => {
+      await talk('2.1', '2.2', '2.3');
+      cart.start();
+      await talk('2.4');
+    };
+    void leads(m, r, arm, talks, () => led).catch(() => {});
+    await m.until(() => cart.over || P.position.x > last[0] - 6);
     cart.start();
     await m.until(() => P.position.x > 63 || (cart.over && flat(P.position, r.position) < 9));
+    led = false;
     arm.sign = null;
     r.faceTo(null);
+    /* whoever has run on past them all has no ear for it */ const calm = cart.over;
+    if (calm) {
+      const behind = cart.behind();
+      m.did();
+      m.goal(...CART, { way: false });
+      m.mark('goal', behind, 'objective', CART_AT);
+      arm.sign = 'down';
+      /* one of them on each side of it */ void r.walkTo(behind.x - 0.6, behind.z + 1.3, { run: true, stop: 0.25 }).then(() => {
+        low = true;
+        r.faceTo(P.position);
+      });
+      await tell('2.8');
+      arm.sign = null;
+      await m.until(() => flat(P.position, behind) < 2.4 || P.position.x > 63);
+      m.did();
+      g.ui.unmark('goal');
+      /* he shows both signs that he will give from up there */ arm.sign = 'wait';
+      soon(m, 5.6, () => low && (arm.sign = 'go'));
+      await tell('3.1');
+      await m.wait(0.6);
+      arm.sign = null;
+      await tell('3.2');
+      low = false;
+      r.faceTo(null);
+    }
     climb(m, n, r, door, stairs?.open);
+    if (calm) await tell('3.3');
     await m.until(() => !n.squad.angry && P.state === 'foot' && P.position.x > last[0] - 4);
     m.did();
     g.ui.unmark('goal');

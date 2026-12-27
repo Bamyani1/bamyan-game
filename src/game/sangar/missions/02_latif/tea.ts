@@ -10,14 +10,17 @@ import type { Night } from '../../night';
 import { flat, V } from '../../noise';
 import { rifle } from '../../props';
 import { purpose } from '../../pieces/aim';
-import { K, type Line } from '../../words';
+import { K } from '../../words';
 import { show } from '../01_night/night';
 import { begin, dusk, night } from './common';
 import { ACT, AIM, SPOILT } from './scene_words';
 import { Busy, sees } from './busy';
 import { furnish, PLAN, STAND, stands, tea as full, Torch, type Room } from './tea_room';
 import { POST } from './place';
-import { DO, PURPOSE, ROAD, TEA } from './words';
+import { receipt } from './things';
+import { said } from './voices';
+import { DO, PURPOSE } from './words';
+type V3 = ReturnType<typeof V>;
 const /** m/s: he strolls, and faster than this he runs */ STROLL = 1.5,
   RUN = 3.1,
   /** the soldiers wait out here until it is their turn, x from the middle of the door */ OUT = [
@@ -91,7 +94,6 @@ async function stage(m: Run, boots: boolean): Promise<Scene> {
   room.lens.rotation.set(-0.5, room.yaw(-1, 0.3) - room.root.rotation.y, 0);
   room.lamps.forEach((o, i) => o.position.copy(boots ? PLAN.lamps[i] : PLAN.shelf[i]));
   room.pot.position.copy(boots ? PLAN.post : PLAN.pot);
-  room.cosy.position.copy(boots ? PLAN.radio : PLAN.cosy);
   lights(m, n, s);
   await stands(m, room);
   return s;
@@ -102,13 +104,11 @@ function lights(m: Run, n: Night, s: Scene) {
   const g = m.g,
     { room, torch } = s,
     lit = g.heritage?.lantern?.(true) ?? null,
-    song = g.audio.loop('radio_small', { pos: room.at(PLAN.radio.x, PLAN.radio.z, 1), vol: 0 });
+    song = g.audio.loop('radio_small', { pos: room.at(PLAN.radio.x, PLAN.radio.z, 1), vol: 0.3 });
   m.after(() => song.stop());
   m.after(() => lit && g.heritage?.lantern(false));
   m.each(() => {
     if (room.gone) return;
-    const under = flat(room.cosy.position, PLAN.radio) < 0.05;
-    song.set({ vol: s.now === 'after' && under ? 0.05 : under ? 0.07 : 0.3, rate: under ? 0.86 : 0.97 });
     if (!lit?.pos) return;
     /* there is one lamp that throws light: the candle has it, and the torch while it burns */ const k = torch.power;
     if (k > 0.1) lit.pos.copy(torch.at).addScaledVector(V().subVectors(torch.o.position, torch.at).normalize(), 0.55);
@@ -124,39 +124,85 @@ function lights(m: Run, n: Night, s: Scene) {
     torch.draw(l, eye);
   });
 }
-/** Until the boots: the radio under the cosy, the plan, and what they say over it. */
+const looks = (a: Person, b: Person | Hero | null) => (a.look = b && b.position);
+/** Until the boots: the radio talks for everybody to hear, and they talk under it. He may walk about meanwhile. */
 async function talk(m: Run, s: Scene) {
   const { room, kaka, mate } = s,
-    say = (l: Line, stop = 0) => (stop ? m.guard(Promise.race([m.g.ui.say(...l), m.wait(stop)])) : m.say(...l)),
-    work = (async () => {
-      await m.wait(0.5);
-      await kaka.move(0, room.cosy, PLAN.radio, 0.7, 0.3, 0.2);
-      /* the glasses go down while Sohrab counts */ await m.until(() => plan);
-      for (const i of [0, 1, 2]) {
-        await kaka.move(0, room.lamps[i], PLAN.lamps[i], 0.6);
-        m.g.audio.play('glass_down', { pos: room.root.localToWorld(PLAN.lamps[i].clone()) });
-        await m.wait(0.25);
-      }
-      await kaka.move(1, room.pot, PLAN.post, 0.7, 0.1, 0.14);
-    })();
-  let plan = false;
-  work.catch(() => {});
-  const looks = (a: Person, b: Person | Hero | null) => (a.look = b && b.position),
-    P = m.g.player as unknown as Hero;
+    { tell } = said(m),
+    g = m.g,
+    P = g.player as unknown as Hero,
+    lies = (o: V3) => () => room.root.localToWorld(o.clone());
   await m.wait(0.7);
+  /* he holds his head */ for (const i of [0, 1] as const) kaka.to(i, kaka.body(i ? -0.13 : 0.13, 1.6, 0.13), 0.25);
   looks(mate.who, kaka.who);
-  await say(TEA.came);
-  looks(mate.who, P);
+  await tell('1.1');
+  for (const i of [0, 1] as const) kaka.to(i, null);
+  sees(m, mate.who, room.at(PLAN.radio.x, PLAN.radio.z, 1.1));
   looks(kaka.who, mate.who);
-  await say(TEA.took);
-  await say(TEA.where);
-  looks(mate.who, null);
-  looks(kaka.who, null);
-  plan = true;
-  await say(ROAD.roof as Line);
+  await tell('1.2');
+  looks(mate.who, kaka.who);
+  await tell('1.3');
+  looks(mate.who, P);
+  await tell('1.4');
+  /* nobody at the door? */ sees(m, kaka.who, room.at(room.middle, -0.4, 1.4));
+  await m.wait(0.9);
   looks(kaka.who, P);
-  /* the boots break him off */ await say(TEA.tonight, 3.4);
-  await m.guard(work);
+  looks(mate.who, kaka.who);
+  await tell('1.5');
+  looks(mate.who, P);
+  await tell('1.6');
+  const paper = receipt();
+  let t = 0;
+  g.scene.add(paper);
+  g.engine.adopt(paper);
+  m.after(() => paper.removeFromParent());
+  m.each((dt) => {
+    t += dt;
+    paper.rotation.set(-0.15, kaka.who.yaw, 0.12 * Math.sin(t * 9), 'YXZ');
+  });
+  kaka.to(0, () => kaka.body(0.24 + 0.05 * Math.sin(t * 9), 1.42, 0.34)(), 0.6);
+  kaka.keep(0, paper);
+  await tell('1.7');
+  kaka.keep(0, null);
+  kaka.to(0, null);
+  paper.visible = false;
+  looks(mate.who, kaka.who);
+  looks(kaka.who, mate.who);
+  await tell('1.8');
+  looks(kaka.who, P);
+  const plan = (async () => {
+    await m.wait(0.8);
+    looks(kaka.who, null);
+    for (const i of [0, 1, 2]) {
+      await kaka.move(0, room.lamps[i], PLAN.lamps[i], 0.6);
+      g.audio.play('glass_down', { pos: room.root.localToWorld(PLAN.lamps[i].clone()) });
+      await m.wait(0.2);
+    }
+    await kaka.move(1, room.pot, PLAN.post, 0.7, 0.1, 0.14);
+  })();
+  plan.catch(() => {});
+  await tell('1.9');
+  looks(mate.who, null);
+  await m.guard(plan);
+  const shows = (async () => {
+    for (const i of [0, 1, 2]) {
+      mate.points(0, lies(PLAN.lamps[i]));
+      await m.wait(1);
+    }
+    mate.points(0, lies(PLAN.post));
+    await m.wait(2);
+    /* a roof, somewhere up there */ mate.points(0, () => V(P.position.x, P.position.y + 3.2, P.position.z));
+    looks(mate.who, P);
+    await m.wait(2);
+    mate.to(0, null);
+  })();
+  shows.catch(() => {});
+  await tell('1.10');
+  looks(mate.who, P);
+  looks(kaka.who, null);
+  await tell('1.11');
+  await tell('1.12');
+  await m.guard(shows);
 }
 /** From the hall over his shoulder: the counter and everybody at it. From the other side the camera stands among towels and pots. */
 function view(m: Run, room: Room) {
@@ -170,7 +216,7 @@ function home({ room, mate }: Scene) {
   mate.who.faceTo(null);
   void mate.who.walkTo(p.x, p.z, { stop: 0.1 }).then(() => mate.who.faceTo(room.at(-1.7, -3.35)));
 }
-/** Boots, a torch under the door: four seconds to make a tea table of the plan. */
+/** Boots, a torch under the door: a few seconds to make a tea table of the plan. */
 async function sign(m: Run, s: Scene) {
   const g = m.g,
     { room, kaka, mate } = s,
@@ -179,6 +225,7 @@ async function sign(m: Run, s: Scene) {
     hand = () => room.lens.getWorldPosition(V());
   s.now = 'sign';
   g.ui.hush();
+  said(m).say('1.13');
   let t = 0,
     foot = 0;
   m.each((dt) => {
@@ -229,7 +276,6 @@ async function sign(m: Run, s: Scene) {
   });
   m.after(() => g.interact.remove('hide'), true);
   await m.wait(0.35);
-  /* a covered radio is what they would punish */ await kaka.move(0, room.cosy, PLAN.cosy, 0.35, 0.3, 0.2);
   const pour = (async () => {
     for (const i of [2, 1, 0]) {
       const o = room.lamps[i].position;
@@ -243,7 +289,7 @@ async function sign(m: Run, s: Scene) {
     await kaka.move(1, room.pot, PLAN.post, 0.3, 0.05, 0.14);
   })();
   pour.catch(() => {});
-  await m.until(() => t > 4.1);
+  await m.until(() => t > 5 && (!g.ui.talking || t > 9));
 }
 /** He comes in, drinks one of the three lamps, looks at everybody, and longest at Arman. He says nothing. */
 async function visit(m: Run, s: Scene) {
@@ -403,8 +449,16 @@ function watch(m: Run, s: Scene) {
 /** The plan stands again, Sohrab has his brother's glasses back, and he goes ahead. */
 async function after(m: Run, s: Scene) {
   const { room, kaka, mate } = s,
-    g = m.g;
-  await m.wait(2);
+    { tell } = said(m),
+    g = m.g,
+    P = g.player as unknown as Hero;
+  looks(mate.who, P);
+  looks(kaka.who, null);
+  await m.wait(1.6);
+  await tell('1.14');
+  sees(m, kaka.who, room.at(room.middle, -0.4, 1.4));
+  const angry = tell('1.15');
+  angry.catch(() => {});
   const cup = room.lamps[1],
     v = V();
   kaka.to(1, () => room.root.localToWorld(v.copy(cup.position).setZ(cup.position.z + 0.05)), 0.15);
@@ -415,7 +469,8 @@ async function after(m: Run, s: Scene) {
     return t > 0.9;
   });
   kaka.to(1, null);
-  await m.wait(0.6);
+  await angry;
+  looks(kaka.who, P);
   if (s.lens === 'hero') {
     mate.before(1, -0.1, 1.08, 0.38, 0.3);
     await m.use(
@@ -438,6 +493,10 @@ async function after(m: Run, s: Scene) {
   mate.keep(1, null);
   mate.to(1, null);
   room.lens.visible = false;
+  await tell('1.16');
+  looks(mate.who, kaka.who);
+  await tell('1.17');
+  looks(mate.who, null);
   mate.who.faceTo(null);
   night(m).trucks();
   night(m).guards();

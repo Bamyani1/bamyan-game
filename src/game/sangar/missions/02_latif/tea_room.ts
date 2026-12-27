@@ -22,7 +22,6 @@ export const PLAN = {
   pot: V(-1.42, TOP, -2.92),
   candle: V(-1.52, TOP, -3.26),
   radio: V(-1.43, TOP, -3.62),
-  cosy: V(-1.74, TOP, -3.6),
 };
 /** Where each of them stands, and the place between two of them where the soldier drinks. */
 export const STAND = { hero: [-2.4, -4.2], mate: [-2.35, -2.35], kaka: [-1.42, -2.48], guest: [-2.32, -3.2] } as Record<
@@ -136,7 +135,6 @@ export interface Room {
   lamps: THREE.Object3D[];
   pot: THREE.Object3D;
   lens: THREE.Object3D;
-  cosy: THREE.Object3D;
   box: THREE.Object3D;
   /** 0 shut, 1 the left leaf stands open */ door: number;
   /** the light of a torch under the door, 0..1, and how far to the side */ under: number;
@@ -184,7 +182,6 @@ export async function furnish(m: Run): Promise<Room> {
     lamps: [],
     pot: new THREE.Group(),
     lens: glasses(),
-    cosy: new THREE.Group(),
     box: radio(),
     door: 0,
     under: 0,
@@ -215,23 +212,6 @@ export async function furnish(m: Run): Promise<Room> {
   black.rotation.y = -Math.PI / 2;
   black.castShadow = false;
   /* an upturned crate for the plan, over the small cups */ mesh(box(BOX.w, 0.085, BOX.d), M.wood, BOX.x, TOP - 0.0425, BOX.z, root);
-  const cosy = R.cosy;
-  mesh(
-    lathe([
-      [0.105, 0],
-      [0.112, 0.06],
-      [0.1, 0.17],
-      [0.06, 0.25],
-      [0.012, 0.28],
-      [0, 0.28],
-    ]),
-    M.weave,
-    0,
-    0,
-    0,
-    cosy,
-  );
-  mesh(new THREE.SphereGeometry(0.02, 10, 8), M.red, 0, 0.29, 0, cosy);
   const set = R.box;
   set.scale.setScalar(1.7);
   set.position.copy(PLAN.radio).setY(TOP + 0.102);
@@ -242,7 +222,7 @@ export async function furnish(m: Run): Promise<Room> {
   mesh(rod(0.045, 0.008, 18), M.iron, 0, 0.004, 0, candle);
   fire.castShadow = false;
   candle.position.copy(PLAN.candle);
-  root.add(cosy, set, candle, R.pot, R.lens);
+  root.add(set, candle, R.pot, R.lens);
   const beam = new THREE.Mesh(
     new THREE.PlaneGeometry(3.4, 3)
       .rotateX(-Math.PI / 2)

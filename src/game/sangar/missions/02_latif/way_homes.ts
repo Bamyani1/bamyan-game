@@ -7,8 +7,8 @@ import { TONES } from '../../glow';
 import { flat, V, type Source } from '../../noise';
 import { radio } from '../../props';
 import { doorway, type Spot } from '../01_night/door_place';
+import { NAME } from './script';
 import type { Law } from './voices';
-import { RADIO } from './way_words';
 /** Shops walled up long ago, where people live now, each by the first corner of its front. Two on the way to the roof, three on the dark road. */
 const HOMES: [number, number][] = [
   [5, -200.3],
@@ -17,7 +17,9 @@ const HOMES: [number, number][] = [
   [166.6, -216.1],
   [198.2, -238.6],
 ];
-/** The house where no radio speaks. */
+/** Two guards stand before this one of them. */
+const WATCHED = 2;
+/** The house of Kaka's neighbour: they came for him last night, and no radio speaks. */
 export const SILENT: [number, number] = [41.4, -204.1];
 /** The voice speaks as long as its sentence, then it is quiet, s; so far it hides his steps, and so near one understands it, m. */
 const SPEAKS = 7,
@@ -81,6 +83,7 @@ class Home {
   private loop: LoopHandle | null = null;
   private k = 0;
   private before: { x: number; z: number };
+  /** where two who stand before it have their feet, one behind the other */ two: Spot[];
   constructor(
     private n: Night,
     f: Front,
@@ -102,11 +105,12 @@ class Home {
     m.g.engine.adopt(o);
     doorway(m, { ...at(DOOR.x, 0), yaw });
     this.before = at(x, 1.1);
+    this.two = [at(x - 0.1, 1.7), at(x + 0.35, 2.9)].map((q) => ({ ...q, yaw: yaw + Math.PI }));
     const c = at(x, 0.35);
     this.p = V(c.x, f.u.fy + y + h / 2, c.z);
     this.s = n.noise.add({
       id: 'radio' + i,
-      name: RADIO,
+      name: [NAME.radio],
       at: this.p,
       r: COVERS,
       round: SPEAKS + PAUSE,
@@ -213,7 +217,7 @@ export function entrance(n: Night, F: Fronts, p: [number, number]): Way {
     },
   };
 }
-/** All of them; only the nearest one speaks, so that there are never two voices. */
+/** All of them; only the nearest one speaks, so that there are never two voices. Returns the places of the two guards. */
 export function homes(n: Night, F: Fronts, law: Law) {
   const all = HOMES.map((q, i) => new Home(n, fronts(F, q), i, law)),
     P = n.m.g.player.position;
@@ -227,4 +231,5 @@ export function homes(n: Night, F: Fronts, law: Law) {
     for (const h of all) h.update(dt);
   }, true);
   n.more.push(() => all.forEach((h) => h.draw()));
+  return all[WATCHED].two;
 }

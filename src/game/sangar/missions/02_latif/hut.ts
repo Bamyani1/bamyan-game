@@ -62,13 +62,24 @@ const room = once(() => {
     return std(0x000000, 1, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.75 });
   }),
   tin = once(() => std(0x2f5f96, 0.6, { metalness: 0.25 }));
+/** A place in the frame of the post. */
+const spot = (m: Run, x: number, z: number) => {
+  const a = m.g.world.anchors.get('police_post')!,
+    c = Math.cos(a.yaw),
+    s = Math.sin(a.yaw);
+  return V(a.x + (x - 8) * c + (z - 5.4) * s, 0, a.z - (x - 8) * s + (z - 5.4) * c);
+};
+/** Its door at the height of his eyes, for somebody who only looks there. */
+export const hutDoor = (m: Run) => {
+  const p = spot(m, DOOR.x, DOOR.z),
+    q = spot(m, DOOR.x, 3.6);
+  return p.setY(m.g.world.floorAt(q.x, q.z) + 1.5);
+};
 /** The front of the hut with a door that opens. `open` 0..1. */
 export function hut(m: Run) {
   const g = m.g,
     a = g.world.anchors.get('police_post')!,
-    c = Math.cos(a.yaw),
-    s = Math.sin(a.yaw),
-    at = (x: number, z: number) => V(a.x + (x - 8) * c + (z - 5.4) * s, 0, a.z - (x - 8) * s + (z - 5.4) * c),
+    at = (x: number, z: number) => spot(m, x, z),
     o = new THREE.Group(),
     leaf = new THREE.Group(),
     q = at(DOOR.x, DOOR.z);

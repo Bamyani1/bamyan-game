@@ -8,14 +8,17 @@ import type { Night } from '../../night';
 import { flat, V } from '../../noise';
 import { handset } from '../../props';
 import { past } from './busy';
-import { chat, night } from './common';
+import { night } from './common';
 import { blink } from './lamp';
 import { ACT, AIM } from './scene_words';
+import { hutDoor } from './hut';
 import { pen, reads, sheet } from './things';
-import { POST as AT } from './words';
+import { said } from './voices';
+import { show } from '../01_night/night';
+import { cut, face, shine } from '../01_night/shots';
 declare module '../../night' {
   interface Keep {
-    /** at the desk: he has the page, the list, he has spoken */ desk?: number;
+    /** at the desk: he has the list of the prisoners, the commander's list, he has spoken */ desk?: number;
   }
 }
 const /** he stands before the long side of the table */ NEAR = 1.55,
@@ -28,28 +31,29 @@ interface Papers {
   page: THREE.Object3D;
   list: THREE.Object3D;
 }
-/** What lies on the table when he comes. The page is the right one of the open book, the list lies loose on the left one. */
+/** What lies on the table when he comes: the list of the prisoners beside the telephone, the commander's list left of it with the pen. */
 export function papers(m: Run): Papers {
   if (m.data.papers) return m.data.papers;
   const t = m.data.desk as THREE.Object3D,
     at = night(m).keep.desk ?? 0,
-    book = new THREE.Group(),
+    all = new THREE.Group(),
     page = sheet('page'),
     list = sheet('list'),
     ink = pen();
-  book.position.set(-0.17, 0.738, 0.04);
-  book.rotation.y = 0.12;
-  page.position.set(0.113, 0.0262, 0);
-  page.rotation.z = -0.035;
-  list.position.set(-0.1, 0.0272, 0.012);
-  list.rotation.set(0, 0.09, 0.035, 'YXZ');
-  ink.position.set(0.005, 0.034, 0.125);
-  ink.rotation.y = 0.3;
+  const book = t.getObjectByName('book');
+  if (book) book.visible = false;
+  all.position.set(0, 0.7395, 0.05);
+  page.position.set(-0.045, 0.001, 0);
+  page.rotation.y = -0.06;
+  list.position.set(-0.295, 0.001, 0.012);
+  list.rotation.y = 0.11;
+  ink.position.set(-0.17, 0.007, 0.13);
+  ink.rotation.y = 0.5;
   page.visible = at < 1;
   list.visible = at < 2;
-  book.add(page, list, ink);
-  t.add(book);
-  m.g.engine.adopt(book);
+  all.add(page, list, ink);
+  t.add(all);
+  m.g.engine.adopt(all);
   const c = m.g.physics.staticBox(t.position.x, t.position.y + 0.38, t.position.z, 0.43, 0.38, 0.25, t.rotation.y);
   m.after(() => m.g.physics.world.removeCollider(c, false));
   return (m.data.papers = { page, list });
@@ -76,7 +80,7 @@ function answer(m: Run) {
     l.field(p.x, p.z, ANSWER.yaw, 0.4, 26, TONES.beam, 0.8, true);
   });
 }
-/** Book, page, list and telephone, one after the other. He keeps his controls. False: they found him in the middle of it, and it goes on here after the fight. */
+/** The two lists and the telephone, one after the other. He keeps his controls. False: they found him in the middle of it, and it goes on here after the fight. */
 export async function desk(m: Run): Promise<boolean> {
   const g = m.g,
     P = g.player as unknown as Hero,
@@ -88,7 +92,8 @@ export async function desk(m: Run): Promise<boolean> {
     { page, list } = papers(m),
     of = (o: THREE.Object3D) => () => o.getWorldPosition(V()),
     near = () => flat(P.position, table.position) < 2.6 && P.state === 'foot',
-    paper = () => g.audio.play('paper', { pos: table.position });
+    paper = () => g.audio.play('paper', { pos: table.position }),
+    { tell } = said(m);
   let off = () => {},
     gone = false;
   const read = async (s: 'page' | 'list', secs: number) => {
@@ -96,23 +101,30 @@ export async function desk(m: Run): Promise<boolean> {
     off = reads(m, s, near);
     await m.wait(secs);
   };
+  /** What he says to himself. False: they have found him. */
+  const says = async (...l: Parameters<typeof tell>[0][]) => {
+    for (const k of l) if (!gone) await tell(k);
+    return !gone;
+  };
   const steps = [
     async () => {
       const at = of(page);
+      show(m, hutDoor(m));
+      if (!(await says('5.2'))) return;
       await m.use(...AIM.page, at, ACT.page, NEAR, before(page, table), { name: ACT.book, hand: 'press', on: at });
       await read('page', 0.8);
-      if (gone) return;
-      /* he has just read the rest himself on the page */ m.chat([chat(AT.north)]);
+      if (!(await says('5.3', '5.4'))) return;
       await m.use(...AIM.tear, at, ACT.tear, NEAR, before(page, table), { name: ACT.book, hand: 'take', on: at });
       paper();
       off();
       page.visible = false;
+      await says('5.5');
     },
     async () => {
       const at = of(list);
       await read('list', 0.8);
-      if (gone) return;
-      await m.use(...AIM.list, at, ACT.list, NEAR, before(list, table), { name: ACT.book, hand: 'take', on: at });
+      if (!(await says('5.6'))) return;
+      await m.use(...AIM.list, at, ACT.list, NEAR, before(list, table), { name: ACT.paper, hand: 'take', on: at });
       paper();
       off();
       list.visible = false;
@@ -129,8 +141,9 @@ export async function desk(m: Run): Promise<boolean> {
   let done = false;
   m.each(() => (signs.visibility = near() && !gone && !done ? 'hidden' : ''));
   m.after(() => (signs.visibility = ''), true);
-  /* past his shoulder and nearer: table, book and hands are in the picture, not his back */ const frame = (P.camera as unknown as { frame: { tight: number } })
-    .frame;
+  /* past his shoulder and nearer: table, papers and hands are in the picture, not his back */ const frame = (
+    P.camera as unknown as { frame: { tight: number } }
+  ).frame;
   let close = false;
   m.each((dt) => {
     const on = near() && flat(P.position, table.position) < 1.7 && !gone && !done;
@@ -160,7 +173,7 @@ export async function desk(m: Run): Promise<boolean> {
   n.busy = false;
   return true;
 }
-/** It rings until he lifts the receiver. From then until he puts it down nothing else happens, and he can only look round. */
+/** It rings until he lifts the receiver. He knows that voice, and they talk openly; nobody else hears it. */
 async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gone: () => boolean) {
   const g = m.g,
     P = g.player as unknown as Hero,
@@ -185,7 +198,6 @@ async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gon
   ear.rotation.y = rest;
   ear.visible = false;
   n.busy = true;
-  /* from his right side, where the receiver is */ past(m, at(), 1.4, -0.12);
   const own = P.limit,
     held = raise(g.player, handset());
   held.up();
@@ -206,13 +218,28 @@ async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gon
     P.peaceful = true;
     P.crouching = false;
   });
-  await m.wait(1.8);
-  await m.say(...AT.mine);
-  await m.wait(0.7);
-  await m.say(...AT.truck);
+  await m.wait(1.1);
+  const { beat } = said(m),
+    near = (d: number, side = 1) => face(m, P, { d, h: 0, fov: 36, az: [0.5 * side, 0.8 * side, 0.25 * side, -0.5 * side, 1.2 * side], dur: 12 }),
+    /** over his shoulder down the road, where the truck will come from */ road = () =>
+      m.shot(P.position, Math.atan2(-1, 0.1), { az: Math.PI + 0.35, d: 2.1, h: 1.75, look: 1.45, fov: 46, to: 0.05, push: 0.25, dur: 14 }),
+    side = () => m.shot(P.position, P.yaw, { az: -1.25, d: 1.9, h: 1.55, look: 1.42, fov: 40, to: 0.05, push: 0.3, dur: 14 });
+  await m.scene(
+    [
+      beat('6.1', { cam: side, do: () => shine(m, () => P, 0.4, 0.7) }),
+      beat('6.2', { cam: () => near(1.1) }),
+      beat('6.3', { cam: road }),
+      beat('6.4', { cam: () => near(1.2) }),
+      beat('6.5', { cam: side, mood: [P, 'cold_anger', 0.5], do: () => cut(m, 7.5, () => near(1.05, -1)) }),
+      beat('6.6', { cam: () => near(1.1) }),
+      beat('6.7', { cam: road, mood: [P, 'afraid', 0.4], do: () => cut(m, 6.5, () => near(1.25)) }),
+      beat('6.8', { cam: () => near(1) }),
+      beat('6.9', { cam: side, do: () => cut(m, 5, road) }),
+    ],
+    { stand: 0 },
+  );
   g.audio.play('line_dead', { pos: at() });
-  await m.wait(1);
-  m.chat([chat(AT.wrong)]);
+  await m.wait(0.6);
   await m.use(...AIM.down, at, ACT.down, 9, () => P.position, { name: ACT.phone, hand: 'press', on: at });
   stop();
 }

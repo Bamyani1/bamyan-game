@@ -1,10 +1,11 @@
 import type * as THREE from 'three';
 import type { Step } from '../../../run';
 import { V } from '../../noise';
-import { begin, chat, dusk, night, tip } from './common';
+import { begin, dusk, night, tip } from './common';
 import { arm, desk, papers } from './desk';
 import { CRATE, POST } from './place';
-import { DO, GOAL, POST as AT, STUCK } from './words';
+import { said } from './voices';
+import { DO, GOAL, STUCK } from './words';
 export const post: Step = {
   id: 'post',
   back: (m) => {
@@ -27,18 +28,19 @@ export const post: Step = {
     const own = (m.data.crate as THREE.Object3D | undefined)?.children.at(-1);
     if (own) own.visible = false;
     n.rifle.take({ back: true });
+    if (!n.squad.angry) await said(m).tell('5.1');
     if (!n.squad.angry && (await desk(m))) {
       n.rifle.sling(true);
       n.rifle.sling(false);
       arm(n);
       return void n.squad.saw(g.player.position);
     }
-    /* no time to read: they are here, their commander calls them all, and the book waits until the last man is down */ n.keep.unread = true;
+    /* no time to read: they are here, their commander calls them all, and the papers wait until the last man is down */ n.keep.unread = true;
     n.dismiss(true);
     g.ui.timer(null);
     n.rifle.sling(true);
     n.rifle.sling(false);
     g.audio.play('line_ring', { pos: (m.data.desk as THREE.Object3D).position });
-    m.warn(chat(AT.all));
+    said(m).say('6.x', { now: true });
   },
 };

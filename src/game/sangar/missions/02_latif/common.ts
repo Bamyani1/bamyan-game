@@ -2,13 +2,12 @@ import * as THREE from 'three';
 import { gunModel } from '../../../../combat/models';
 import { next } from '../../../../core/next';
 import type { Game } from '../../../../core/types';
-import type { Beat, Run, Step } from '../../../run';
+import type { Run, Step } from '../../../run';
 import { V } from '../../noise';
 import { Night, type Keep } from '../../night';
 import { purpose } from '../../pieces/aim';
 import { build } from '../../pieces/cover';
 import { desk, rack, wirebox } from '../../props';
-import type { Line } from '../../words';
 import { AID, BOX, CRATE, DESK, POST, ROOF } from './place';
 import { POST as COVER } from './post.space';
 import { Law, overhear, voices } from './voices';
@@ -37,10 +36,6 @@ export function top(g: Game, r: { house: [number, number]; seat: [number, number
   if (y === null) return V(sx, g.world.heightAt(sx, sz), sz);
   return V(sx, g.physics.groundY(sx, y + 1.4, sz, 1.6) ?? y, sz);
 }
-/** A line of words.ts as a picture of a scene. */
-export const say = (l: Line | readonly [string, string, string, number], o: Beat = {}): Beat => ({ who: l[0], text: l[1], dari: l[2], secs: l[3], ...o });
-/** The same line while he plays on. */
-export const chat = (l: Line): [string, string, string] => [l[0], l[1], l[2]];
 export const night = (m: Run) => m.data.tak as Night;
 /** Everything of this night, made anew at a checkpoint and kept from step to step. */
 export function begin(m: Run, all = true, free?: { x: number; z: number }) {
