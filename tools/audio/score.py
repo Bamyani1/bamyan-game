@@ -22,15 +22,6 @@ def overtones(x, k):
     d = mid(x, 45, 160, 2); d = d / np.abs(d).max(); o = mid(np.tanh(d * 4) ** 2 * np.sign(d), 130, 700, 2); return x + o * full(x) * k / full(o)
 
 
-def act_low():
-    """While he hides: the same recording as the slow piece of the fights (act_bed), two half tones deeper, only the places where one low string is left to hum. D, as the old layers."""
-    src = load(get('iron')); L = 48 * BAR; o = np.zeros((n(L + 45), 2)); at = 0
-    for i, (a, b, g) in enumerate(((36.6, 47, 1), (20.2, 30, 1), (12.4, 17, .5), (37, 46.8, .95), (20.6, 29.5, 1), (12.8, 16.8, .45), (36.8, 46.5, 1), (20.2, 29, 1))):
-        p = even(fade(tuned(src[n(a):n(b)], -2), .4, .8), 1.2, .8); y = mist(p / full(p), 1.8, 3.6, 20 + i); y *= g / full(y[:len(p)]); k = n(at); y = y[:len(o) - k]; o[k:k + len(y)] += y; at += len(p) / SR * .86
-    o = mid(o, 48, 1800, 2); o = overtones(o + 1.6 * mid(o, 260, 1500), .4); x = round_(even(o, 1.5, .7)[n(5):], L, 5); t = np.arange(n(L)) / SR
-    x = x / full(x) * (1 + .3 * np.cos(2 * np.pi * (t - 9) * 2 / L) + .12 * np.cos(2 * np.pi * (t - 30) * 5 / L))[:, None]; save('act_low', press(x, -20.9, -3), loop=True, kbps=72, coder='fast', bar=BAR, beat=.182927)
-
-
 # ---------- the signals of the screens: the same few strings, struck once or twice, and things of wood and paper ----------
 @lru_cache(maxsize=None)
 def mono(k): return load(get(k), 1)
@@ -260,9 +251,9 @@ PICK = ('rubab_53', 'rubab_55', 'rubab_56')
 RUBAB = tuple(dict.fromkeys(q for q, _ in RUB)) + ('baglama', 'tar', 'oud_g', 'oud_a', 'oud_c', *PICK)
 NIGHTLY = RUBAB + ('gutbass',)
 BAND = ('baglama', 'tar', 'fingers', 'gutbass', 'oud_a', *(q for q, _ in RUB), *PICK, 'bendir', 'darbuka', 'darbuka_low')
-USED = dict(act_calm=('shaman', 'iron', *RUBAB), act_near=('shaman', 'iron', *RUBAB), act_hot=('shaman', *RUBAB), act_drums=('storm',), act_iron=('iron',), act_strike=('storm', 'iron'), act_relief=('shaman', *RUBAB), music_explore=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello'), music_tense=BAND + ('erhu', 'cello', 'framedrum', 'scrape'), music_chase=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), music_finale=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), act_low=('iron',), music_title=('iron', 'gutbass', 'rubab_01', 'rubab_03', 'rubab_70', 'rubab_10', 'oud_g', 'oud_a', 'oud_c', 'baglama', *PICK), dambura=('baglama', 'tar', *(q for q, _ in RUB), 'fingers', *PICK), calm_morning=NIGHTLY, calm_noon=('baglama', 'tar', *(q for q, _ in RUB), *PICK), calm_evening=NIGHTLY + ('ney',), calm_night=NIGHTLY, calm_cliff=('ney', 'gutbass', 'oud_a'), calm_lakes=NIGHTLY, ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_01', 'baglama', *PICK), ui_toast=('rubab_70', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', *PICK),
+USED = dict(act_calm=('shaman', 'iron', *RUBAB), act_near=('shaman', 'iron', *RUBAB), act_hot=('shaman', *RUBAB), act_drums=('storm',), act_iron=('iron',), act_strike=('storm', 'iron'), act_relief=('shaman', *RUBAB), music_explore=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello'), music_tense=BAND + ('erhu', 'cello', 'framedrum', 'scrape'), music_chase=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), music_finale=BAND + ('ney', 'bansuri', 'bansuri2', 'erhu', 'cello', 'framedrum'), music_title=('iron', 'gutbass', 'rubab_01', 'rubab_03', 'rubab_70', 'rubab_10', 'oud_g', 'oud_a', 'oud_c', 'baglama', *PICK), dambura=('baglama', 'tar', *(q for q, _ in RUB), 'fingers', *PICK), calm_morning=NIGHTLY, calm_noon=('baglama', 'tar', *(q for q, _ in RUB), *PICK), calm_evening=NIGHTLY + ('ney',), calm_night=NIGHTLY, calm_cliff=('ney', 'gutbass', 'oud_a'), calm_lakes=NIGHTLY, ui_objective=('rubab_01', 'rubab_03', 'rubab_10', 'rubab_01', 'baglama', *PICK), ui_toast=('rubab_70', 'rubab_10', 'baglama', *PICK), ui_start=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', *PICK),
             ui_pass=('gutbass', 'rubab_01', 'rubab_03', 'rubab_10', 'baglama', 'tar', *PICK), ui_fail=('gutbass', 'rubab_03', *PICK), ui_click=('chess', 'fingers'), ui_hover=('fingers',), ui_pay=('notes', 'notes2', 'coins'))
-HOW = dict(act_low='two half tones deeper, every stroke softened into a swell, looped, loudness matched', dambura='single strokes tuned and cut, played as our own tune', music_title='single strokes tuned, cut and played as our own piece over the slowed hum of Slow Iron')
+HOW = dict(dambura='single strokes tuned and cut, played as our own tune', music_title='single strokes tuned, cut and played as our own piece over the slowed hum of Slow Iron')
 WALK = 'single strokes and phrases tuned and cut, played as our own piece in the answer of a real room'
 HOW.update({q: WALK for q in USED if q[:5] == 'calm_' or q[:6] == 'music_' and q not in HOW})
 HOW.update({'act_' + q: 'cut on the beat, joined with recorded rubab and the slowed swells of Slow Iron, looped or faded, loudness matched' for q in ('calm', 'near', 'hot', 'iron', 'strike', 'relief')}, act_drums='sixteen bars cut out, slowed by a fifteenth, looped, loudness matched')

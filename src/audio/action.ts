@@ -7,11 +7,11 @@ type Level = 'calm' | 'near' | 'seen' | 'fight' | 'escape';
 type Layer = 'calm' | 'near' | 'hot' | 'drums' | 'iron';
 /** Loops on one beat, all begun as if at the same moment: any of them may come in or go at any time. Slow Iron is the heart of a fight. */
 const MIX: Record<Level, Partial<Record<Layer, number>>> = {
-  calm: { calm: 1 },
+  calm: { calm: 0.85 },
   near: { near: 1 },
-  seen: { near: 0.5, hot: 0.7, iron: 0.45 },
-  fight: { hot: 0.75, drums: 0.7, iron: 1 },
-  escape: { hot: 1, drums: 1, iron: 0.5 },
+  seen: { near: 0.6, hot: 0.85, iron: 0.5 },
+  fight: { hot: 0.85, drums: 0.95, iron: 1.15 },
+  escape: { hot: 1.2, drums: 1.35, iron: 0.6 },
 };
 const LAYERS: Layer[] = ['calm', 'near', 'iron', 'hot', 'drums'],
   RANK: Record<Level, number> = { calm: 1, near: 2, seen: 3, fight: 4, escape: 5 },
@@ -183,7 +183,7 @@ export class Action {
   private layers(level: Level | null, secs: number) {
     const now = this.m.ctx.currentTime,
       mix = level ? { ...MIX[level] } : {};
-    if (level === 'calm' && (now - this.since) % (SONG + REST) > SONG) mix.calm = 0.35;
+    if (level === 'calm' && (now - this.since) % (SONG + REST) > SONG) mix.calm = 0.3;
     for (const l of LAYERS) {
       const to = mix[l] ?? 0;
       let v = this.on.get(l);
