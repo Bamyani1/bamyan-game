@@ -1,24 +1,29 @@
 import * as THREE from 'three';
 import type { Person } from '../../actors/person';
 import { combat } from '../../combat';
+import type { Rules } from '../../combat/mind';
 import { GunTruck } from '../../combat/truck';
 import { rank } from '../../actors/people';
-import type { Rig } from '../../actors/rig';
-import type { Front, Fronts } from '../../world/town/fronts';
+import type { Fronts } from '../../world/town/fronts';
 import { spot } from '../kit';
-import { mats, mesh } from '../life/things';
 import type { Run } from '../run';
 import { Glow, TONES } from './glow';
 import { Man, Squad } from './guards';
 import { Hud } from './hud';
 import { Lights, type Light, type Site } from './lights';
-import { flat, Noise, V, type Source } from './noise';
-import { Orders } from './orders';
+import { flat, Noise, V } from './noise';
+import { Orders, type Order } from './orders';
+import { hardy } from './pieces/hardy';
 import { CARE, Mend } from './pieces/mend';
 import { barrier, generator, sandbags } from './props';
 import { Rifle } from './rifle';
 import { BANG, Bottle, stopFor } from './trap';
+import { HALF } from './missions/02_latif/place';
 import { DO, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
+import { bench } from './missions/02_latif/way_bench';
+import type { Law } from './missions/02_latif/voices';
+import { homes } from './missions/02_latif/way_homes';
+import { signs } from './missions/02_latif/way_signs';
 import { MATE } from './words';
 type V3 = THREE.Vector3;
 export interface Keep {
@@ -29,7 +34,9 @@ export interface Keep {
   hits?: number;
   t?: number;
   /** bandages he carries */ cloth?: number;
+  /** he has had one */ had?: boolean;
   /** he took the rifle with them behind him, so the book is read after the fight */ unread?: boolean;
+  /** the lines of a talk he has overheard: a loss doesn't bring them back */ heard?: string[];
 }
 export const SEES = 110;
 export const SITES: Site[] = [
@@ -41,12 +48,12 @@ export const SITES: Site[] = [
     yaw: -1.45,
     base: -1.35,
     swing: 0.75,
-    round: 15,
-    away: 6,
+    round: 14,
+    away: 4,
     /* the door of the low roof is just outside: there he can watch it first */ reach: 27,
   },
-  { id: 'light2', name: LIGHTS.light2, x: 240, z: -258, yaw: -1.62, base: -1.55, swing: 0.5, round: 12 },
-  { id: 'light3', name: LIGHTS.light3, x: 266, z: -236.5, yaw: -1.7, base: -1.5, swing: 0.7, round: 17 },
+  { id: 'light2', name: LIGHTS.light2, x: 239, z: -262, yaw: -1.62, base: -1.45, swing: 0.5, round: 12 },
+  { id: 'light3', name: LIGHTS.light3, x: 291.5, z: -239.5, yaw: -1.6, base: -1.5, swing: 0.5, round: 17 },
 ];
 /** Two dark places on the way past the checkpoint: behind a parked car, from the light, and behind sandbags, from the guard. */
 export const CAR = { x: 73.2, z: -212.4, yaw: -1.46 },
@@ -54,27 +61,24 @@ export const CAR = { x: 73.2, z: -212.4, yaw: -1.46 },
     { x: 69.9, z: -210.4 },
     { x: 95.4, z: -219 },
   ];
-/** Walls of sandbags: x, z, yaw, bags long. At the checkpoint, on the way, and round the post. */
+/** Walls of sandbags: x, z, yaw, bags long. At the checkpoint and on the way; those of the post belong to its cover. */
 const BAGS: [number, number, number, number][] = [
   [96.5, -219.6, 1.5, 4],
   [95.5, -208.6, 1.62, 3],
   [139, -222.6, 1.45, 4],
   [206, -223.4, 1.5, 4],
-  [229, -231.6, 1.35, 4],
-  [245.4, -233.2, 1.45, 5],
-  [259.6, -232.4, 1.45, 5],
-  [250.6, -230.9, 0.02, 4],
 ];
 const POLE = { x: 97.6, z: -219.4, yaw: -Math.PI / 2 + 0.05, l: 4.5 };
 type Way = { x: number; z: number; wait?: number; yaw?: number }[];
 const ROUNDS: Way[] = [
   /* he looks into the lane for a long time: the moment to pass behind him */ [
-    { x: 109, z: -208, wait: 12 },
+    { x: 109, z: -208, wait: 8 },
     { x: 104, z: -213.5, wait: 2 },
   ],
   [
     { x: 185, z: -224 },
-    { x: 140, z: -219, wait: 4 },
+    { x: 145, z: -220, wait: 4 },
+    /* halfway back he looks behind him */ { x: 163, z: -222.6, wait: 2.5, yaw: 1.4 },
   ],
   [
     { x: 122, z: -251 },
@@ -83,12 +87,24 @@ const ROUNDS: Way[] = [
   [
     { x: 246, z: -233.5 },
     { x: 277, z: -236.5, wait: 4 },
+    { x: 262, z: -228, wait: 2, yaw: -1.4 },
   ],
   [{ x: 251, z: -235.3, yaw: -1.3 }],
   [
     { x: 240, z: -181 },
     { x: 212, z: -186, wait: 5 },
   ],
+];
+/** Those of them who talk at the corner before the post, by their number, and the last line of it. */
+const CORNER = [3, 4],
+  LAST = '4.13';
+const ASIDE = { x: 272, z: -237, yaw: 1.5 };
+/** Two men at each of the far pickups: x, z, yaw. They talk and see nothing until somebody calls; when its cable is out they go home. */
+const PAIRS: [lamp: string, x: number, z: number, yaw: number][] = [
+  ['light2', 240.7, -265.6, 0.9],
+  ['light2', 241.8, -264.7, -2.2],
+  ['light3', 288.2, -242.6, 0.9],
+  ['light3', 289.3, -241.7, -2.2],
 ];
 /** Where more of them come from when the bazaar wakes. */
 const DOORS: [number, number][] = [
@@ -103,6 +119,27 @@ const DOORS: [number, number][] = [
   [334, -241],
   [170, -221],
 ];
+/** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute in all. */
+const ROAD: Partial<Rules> = { sight: 13, hunt: 11, miss: 12, most: 3, react: 1, giveUp: false },
+  /** the longer he stays in their eyes the surer they are, from so many seconds of running on: whoever gets behind a wall at once is only grazed */ HEAT: [
+    number,
+    Partial<Rules>,
+  ][] = [
+    [0, { hit: 1.8, harm: 0.2, gap: 1 }],
+    [2.5, { hit: 3.6, harm: 0.6, gap: 0.5 }],
+    [4.8, { hit: 3.6, harm: 1, gap: 0.35 }],
+  ],
+  /** on the long road behind the checkpoint, who has only run on past them for so many seconds, in sight or not: they have his pace now */ LONG = 6,
+  PACED: Partial<Rules> = { hit: 6, harm: 1.2, gap: 0.3 },
+  /** s after a light has found him in which he can still creep out of it before they all come */ GRACE = 9,
+  /** metres within which everybody hears an alarm */ HEARD = 85,
+  /** so long, and within so many metres, they stand and shoot before they look for cover */ STAND = { secs: 6, r: 2.5 };
+/** A guard this near goes to look at what a light has found, and is in the fight at the post from its first moment, as in fight.ts. */
+const NEAR = 45;
+/** within so many metres of him somebody could hear steps, and the screen says what hides them */
+const CLOSE = 32;
+/** Over the arches before the checkpoint, on the very edge of the roof: from the street behind the car, from the sandbags and from the generator one sees his whole arm against the sky. */
+const EDGE = V(80, 12.42, -209.7);
 /** One night in the bazaar: all that sounds, shines and shoots, from the first step to the last. */
 export class Night {
   noise: Noise;
@@ -122,6 +159,8 @@ export class Night {
   private held = false;
   private told = new Set<string>();
   fight = false;
+  /** two who stand before a window on the road with their backs to it, and two at the corner before the post: they talk (voices.ts) */ road: Man[] = [];
+  corner: Man[] = [];
   private dropped = false;
   time = 0;
   onTruck: () => void = () => {};
@@ -129,6 +168,11 @@ export class Night {
   /** what found him last, and who hit him last */ how: 'light' | 'man' | null = null;
   struck: 'truck' | 'man' | null = null;
   private howT = -99;
+  private rules: Partial<Rules> = { ...ROAD, ...HEAT[0][1] };
+  private heat = { t: 0, i: 0, ran: -9, far: 0 };
+  /** men who have nothing to do until somebody calls, and their pickup */ idle = new Map<Man, string>();
+  private stood: { q: Man; till: number }[] = [];
+  /** where he was set down; null: he has set off */ private from: { x: number; z: number } | null = { x: 1e9, z: 0 };
   constructor(
     public m: Run,
     public keep: Keep,
@@ -136,14 +180,14 @@ export class Night {
     const g = m.g;
     this.noise = new Noise(g);
     combat(g).calm(4);
-    this.squad = new Squad(m, this.noise);
+    this.squad = new Squad(m, this.noise, this.rules);
     this.squad.doors = DOORS;
     this.lights = new Lights(m);
     this.glow = new Glow(g);
     g.scene.add(this.glow.mesh);
     g.engine.adopt(this.glow.mesh);
     this.hud = new Hud(g);
-    this.mend = new Mend(m, { ...CARE, start: keep.cloth ?? 0 });
+    this.mend = new Mend(m, { ...CARE, start: Math.max(keep.cloth ?? 0, +!!keep.had) });
     this.rifle = new Rifle(g, () => this.shot(g.player.position));
     this.orders = new Orders(m, this.squad, this.lights, () => this.roof);
     this.time = keep.t ?? 0;
@@ -159,6 +203,7 @@ export class Night {
     this.lights.onFound = (h, p, twice) => this.found(h, p, twice);
     this.lights.onCut = (h, shot) => {
       this.keep.cut = [...(this.keep.cut ?? []), h.p.id];
+      if (!shot && !this.fight) this.home(h.p.id);
       const [t, s] = shot ? NOTE.shotOut(h.p.name) : NOTE.dark(h.p.name, 3 - this.lights.live.length);
       g.ui.toast(t, s);
     };
@@ -197,10 +242,8 @@ export class Night {
     if (!f || f.free) return;
     f.free = true;
     f.now();
-    if (this.door) this.door.held = true;
   }
-  private door: Front | null = null;
-  private shops() {
+  shops() {
     return ((this.m.g.npcs as unknown as { ambient?: { folk?: { fronts?: Fronts | null } } }).ambient?.folk?.fronts ?? null) as Fronts | null;
   }
   sees(p: { x: number; z: number }) {
@@ -216,38 +259,8 @@ export class Night {
       g = m.g,
       at = (x: number, z: number, y = 1) => V(x, g.world.heightAt(x, z) + y, z);
     const F = this.shops();
-    let f: Front | null = null,
-      d = 30;
-    for (const q of F?.list ?? []) {
-      const l = Math.hypot(q.u.x - 34, q.u.z + 206);
-      if (l < d) {
-        d = l;
-        f = q;
-      }
-    }
-    const sp = f ? at(f.u.x + (f.u.ax * f.u.w) / 2, f.u.z + (f.u.az * f.u.w) / 2) : at(34, -206);
-    this.door = f;
-    if (f) f.held = true;
-    let up = false;
-    this.noise.add(
-      {
-        id: 'shutter',
-        name: SOUNDS.shutter,
-        at: sp,
-        r: 30,
-        round: 11,
-        spans: [[0, 3.4]],
-        on: (k) => {
-          if (k === 'begin') {
-            up = !up;
-            if (f && F) F.shut(f, up);
-            else g.audio.play('shutter_roll', { pos: sp });
-            g.audio.play('shutter_roll', { pos: sp, vol: 0.8, rate: 0.94 });
-          }
-        },
-      },
-      6,
-    );
+    if (F) this.window = homes(this, F, m.data.law as Law);
+    bench(this);
     let loop: { set(o: { vol?: number }): void; stop(fade?: number): void } | null = null;
     const gen = at(125.7, -214.3, 0.4),
       set = generator();
@@ -286,86 +299,9 @@ export class Night {
       },
       20,
     );
-    const seat = spot(g, 'tinsmith_seat'),
-      tin = V(seat.x, seat.y + 0.5, seat.z),
-      blows = [0.4, 1.9, 3.4, 4.9, 6.4, 7.9, 9.4];
-    const h = this.noise.add(
-      {
-        id: 'hammer',
-        name: SOUNDS.hammer,
-        at: tin,
-        r: 66,
-        round: 14,
-        spans: [[0, 10]],
-        blows,
-        on: (k) => {
-          if (k === 'blow') g.audio.play('tin_blow', { pos: tin });
-        },
-      },
-      9,
-    );
-    this.smith(seat, h);
   }
+  /** Before the window on the road from which they hear the radio, one behind the other. */ private window: Way = [];
   /** The generator trembles while it runs. */ private shake: (t: number) => void = () => {};
-  private smith(s: { x: number; y: number; z: number; yaw: number }, h: Source) {
-    const m = this.m,
-      g = m.g,
-      n = m.person('smith', 'man_c', 'The tinsmith', s, { look: 2 }) as unknown as Person;
-    void n.play('sit_ground', { loop: true });
-    n.floor = s.y;
-    const M = mats(),
-      hm = new THREE.Group(),
-      pot = new THREE.Group();
-    mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.3, 8), M.wood, 0, 0.08, 0, hm);
-    mesh(new THREE.BoxGeometry(0.045, 0.045, 0.12), M.dark, 0, 0.22, 0.01, hm);
-    mesh(
-      new THREE.LatheGeometry(
-        [
-          [0.001, 0],
-          [0.13, 0.005],
-          [0.16, 0.06],
-          [0.155, 0.17],
-          [0.12, 0.22],
-          [0.11, 0.24],
-        ].map(([a, b]) => new THREE.Vector2(a, b)),
-        22,
-      ),
-      M.steel,
-      0,
-      0,
-      0,
-      pot,
-    );
-    pot.position.set(0.02, 0.1, 0.5);
-    pot.rotation.set(0.25, 0, -1.1);
-    n.root.add(hm, pot);
-    g.engine.adopt(hm);
-    g.engine.adopt(pot);
-    m.after(() => {
-      hm.removeFromParent();
-      pot.removeFromParent();
-    });
-    n.act = (r: Rig) => {
-      const on = h.sounding || h.next < 0.7,
-        b = on ? Math.min(1, Math.min(Math.abs(h.beat), 0.55) / 0.4) : 0.3,
-        u = b * b * (3 - 2 * b);
-      r.palms[1].p.set(-0.06 - u * 0.08, 0.4 + u * 0.32, 0.31 - u * 0.07);
-      hm.position.copy(r.palms[1].p);
-      hm.rotation.set(1.5 - u * 1.2, 0, 0);
-      r.palms[1].f.set(0.35, 0.25 + u * 0.4, 0.85).normalize();
-      r.palms[1].n.set(0.9, -0.2, -0.2).normalize();
-      r.palms[1].dir = 1;
-      r.palms[1].grip = 0.95;
-      r.palms[1].w = 1;
-      r.palms[0].p.set(0.17, 0.3, 0.42);
-      r.palms[0].f.set(-0.4, -0.2, 0.9).normalize();
-      r.palms[0].n.set(-0.6, -0.7, 0).normalize();
-      r.palms[0].dir = 1;
-      r.palms[0].grip = 0.4;
-      r.palms[0].w = 1;
-      r.bend = 0.2;
-    };
-  }
   private bags() {
     const m = this.m,
       g = m.g,
@@ -396,44 +332,81 @@ export class Night {
     this.m.car('dark', 'corolla', { ...CAR, y: this.m.g.world.heightAt(CAR.x, CAR.z) }, { locked: true });
     for (const p of SITES) this.lights.add(p, !!this.keep.cut?.includes(p.id));
   }
-  /** `free`: nobody stands near this place, he has just come back to a checkpoint there. */
+  /** After a loss all of them are there again. `free`: nobody stands near this place, he has just come back to a checkpoint there. */
   guards(free?: { x: number; z: number }) {
-    ROUNDS.forEach((r, i) => {
-      if (this.keep.down?.includes(i) || (free && r.some((q) => flat(q, free) < 16))) return;
+    ROUNDS.forEach((round, i) => {
+      if (this.keep.down?.includes(i)) return;
+      const w = round.map((q) => ({ ...q })),
+        talks = i === CORNER[0] && !this.keep.heard?.includes(LAST);
+      /* he begins his round at its far end */ const far = free && !talks ? w.reduce((b, q, k) => (flat(q, free) > flat(w[b], free) ? k : b), 0) : 0,
+        /* whose place is right there has gone down the road for a moment */ r =
+          free && flat(w[far], free) < 16 ? [ASIDE] : [...w.slice(far), ...w.slice(0, far)];
       const { model, look } = rank('soldier', i),
         k = new Man(this.squad, model as 'looter_a', look, r);
       k.no = i;
       this.squad.men.push(k);
+      if (CORNER.includes(i)) this.corner.push(k);
     });
+    if (this.corner.length === 2 && flat(this.corner[0].pos, this.corner[1].pos) > 9) this.corner = [];
+    this.pairs();
+    this.two();
+    hardy(this.m, this.squad.men, this.m.tries > 1);
+  }
+  private pairs() {
+    PAIRS.forEach(([lamp, x, z, yaw], i) => {
+      const no = ROUNDS.length + i;
+      if (this.keep.down?.includes(no) || this.keep.cut?.includes(lamp)) return;
+      const { model, look } = rank('soldier', no),
+        k = new Man(this.squad, model as 'looter_a', look, [{ x, z, yaw }]);
+      k.no = no;
+      k.s.rest(true);
+      void k.n.play(i % 2 ? 'talk_a' : 'idle', { loop: true });
+      this.idle.set(k, lamp);
+      this.squad.men.push(k);
+    });
+  }
+  /** Two more on the road. The first one stares into the window with the radio, the second one at his back. */
+  private two() {
+    this.window.forEach((q, i) => {
+      const no = ROUNDS.length + PAIRS.length + i;
+      if (this.keep.down?.includes(no)) return;
+      const { model, look } = rank('soldier', no),
+        k = new Man(this.squad, model as 'looter_a', look, [{ ...q, wait: 2 }]);
+      k.no = no;
+      this.squad.men.push(k);
+      this.road.push(k);
+    });
+  }
+  /** Their pickup is dead: they go and look for somebody who can mend it, and don't come back tonight. */
+  private home(lamp: string) {
+    for (const [k, l] of this.idle) {
+      if (l !== lamp || k.down) continue;
+      this.idle.delete(k);
+      const far = DOORS.reduce((b, d) => (flat(k.pos, { x: d[0], z: d[1] }) < flat(k.pos, { x: b[0], z: b[1] }) ? d : b));
+      void k.n.play(null);
+      void k.n.walkTo(far[0], far[1], { stop: 1 }).then(() => !k.down && !this.fight && k.s.resting && k.leave());
+    }
   }
   lookout(p: V3, yaw: number) {
     const m = this.m,
       g = m.g;
+    p.copy(EDGE);
     this.roof = p.clone();
-    this.firm = false;
     const n = (this.mate = this.friend('mate', { x: p.x, y: p.y, z: p.z, yaw }));
     n.floor = p.y;
-    void n.play('sit_ground', { loop: true });
+    signs(this, n);
     this.hud.orders = true;
+    if (m.step > 3) for (const o of ['dark', 'stone'] as const) this.explains(o);
     g.ui.mark({ id: 'mate', pos: () => p, kind: 'place', label: [MATE.name, MATE.dari], near: 60 });
     m.after(() => g.ui.unmark('mate'));
     return n;
   }
+  /** From its lesson on, one of the two signs stands in the corner. */
+  explains(o: Order) {
+    this.hud.known.add(o);
+  }
   friend(id: 'mate', s: { x: number; y: number; z: number; yaw: number }) {
     return this.m.person(id, MATE.model, MATE.name, s, { look: MATE.look }) as unknown as Person;
-  }
-  /** A roof far away gets its floor only when its walls are near. */
-  private firm = true;
-  private settle() {
-    const p = this.roof,
-      n = this.mate;
-    if (this.firm || !p || !n || n.gone) return;
-    const y = this.m.g.physics.groundY(p.x, p.y + 1.6, p.z, 2.4);
-    if (y === null) return;
-    this.firm = true;
-    p.y = y;
-    n.floor = y;
-    n.position.y = y;
   }
   /** They know it now: the gun truck starts, or it comes sooner. */
   call(less: number) {
@@ -445,14 +418,27 @@ export class Night {
     } else this.clock = Math.max(4, this.clock - less);
   }
   private rang = -99;
-  private found(h: Light, p: V3, twice: boolean) {
+  private since = -99;
+  private found(h: Light, p: V3, again: boolean) {
+    if (this.from) return;
     const g = this.m.g;
+    if (!again) this.since = g.time;
+    /* one sweep that stays on him is not yet the second time */ const twice = again && g.time - this.since > GRACE;
     this.how = 'light';
     this.howT = g.time;
     this.squad.saw(p);
     if (this.fight) return;
-    /* they know anyway */ g.audio.play('ui_fail', { vol: 0.35 });
-    const n = this.squad.rouse(p, 85);
+    if (this.squad.angry) {
+      /* they are after him already: only their own eyes keep them there */ h.ear = 0;
+      return;
+    }
+    g.audio.play('ui_fail', { vol: 0.35 });
+    /* the first time those who are near go and look, the second time they all know */ if (twice) this.squad.raise(p, null, HEARD);
+    else {
+      this.squad.rouse(p, NEAR);
+      h.ear = 0;
+    }
+    const n = Math.min(2, this.squad.alive.filter((q) => flat(q.pos, p) < NEAR).length);
     if (twice) {
       if (g.time - this.rang < 20) return;
       this.rang = g.time;
@@ -465,9 +451,68 @@ export class Night {
     /* a light brings the men: it was the light */ if (seen && g.time - this.howT > 6) this.how = 'man';
     this.squad.saw(p);
     if (this.fight) return;
+    this.alarm(p);
     g.audio.music('chase');
     this.call(20);
     if (seen) this.once('seen', () => g.ui.toast(...NOTE.seen));
+  }
+  /** Everybody within hearing takes up his rifle, and those who are near shoot from where they stand. */
+  private alarm(p: V3) {
+    for (const q of this.squad.alive) {
+      const d = flat(q.pos, p);
+      if (d > HEARD) continue;
+      if (this.idle.delete(q)) {
+        q.s.rest(false);
+        void q.n.play(null);
+      }
+      q.head?.wake(0.1 + Math.random() * 0.4);
+      if (d > 50) continue;
+      q.s.post = { x: q.pos.x, z: q.pos.z, r: STAND.r };
+      this.stood.push({ q, till: this.m.g.time + STAND.secs });
+    }
+  }
+  private loose() {
+    const now = this.m.g.time;
+    this.stood = this.stood.filter((o) => {
+      if (o.till > now && !this.fight) return true;
+      o.q.s.post = null;
+      return false;
+    });
+  }
+  private warm(dt: number) {
+    const h = this.heat;
+    if (this.fight) {
+      /* the post has its own rules */ for (const k of Object.keys(this.rules)) delete this.rules[k as keyof Rules];
+      /* whoever still talks takes up his rifle; those who stand far off wait for their turn */ for (const k of this.idle.keys()) {
+        void k.n.play(null);
+        if (flat(k.pos, this.m.g.player.position) < NEAR) k.s.rest(false);
+      }
+      this.idle.clear();
+      return;
+    }
+    const now = this.m.g.time;
+    if (this.m.g.player.velocity.x > 2) h.ran = now;
+    /* for one who runs on past them it goes fast and three of them aim at him; one who turns back or ducks has time to get away from a single gun */ const on =
+        now - h.ran < 1.5,
+      seen = this.squad.angry && this.squad.alive.some((q) => q.sees);
+    h.t = !seen ? Math.max(0, h.t - dt * 3) : on ? Math.min(9, h.t + dt) : Math.min(h.t, HEAT[2][0]) + (h.t < HEAT[2][0] - 0.1 ? dt * 0.45 : -dt);
+    h.far = on && this.squad.angry && this.m.g.player.position.x > HALF.x ? h.far + dt : 0;
+    const i = h.far > LONG ? HEAT.length : HEAT.reduce((b, [t], k) => (h.t >= t ? k : b), 0),
+      most = on ? ROAD.most : 1;
+    if (i === h.i && most === this.rules.most) return;
+    h.i = i;
+    Object.assign(this.rules, HEAT[i]?.[1] ?? PACED, { most });
+    this.squad['rule']();
+  }
+  /** Set down at a checkpoint nobody finds him until he sets off. */
+  private peace() {
+    const p = this.m.g.player.position,
+      a = this.from;
+    if (!a || this.fight) return;
+    const d = flat(p, a);
+    if (d > 6) this.from = { x: p.x, z: p.z };
+    else if (d > 2 || this.rifle.shots > (this.keep.shots ?? 0)) return void (this.from = null);
+    combat(this.m.g).calm(0.3);
   }
   private shot(p: V3) {
     this.keep.shots = this.rifle.shots;
@@ -481,32 +526,14 @@ export class Night {
     const p = this.m.g.player.position,
       d = this.dark,
       h = this.lights.list[0],
-      q = this.squad.men.find((o) => o.no === 0),
-      on = (v: number, late: number) => h.open({ x: 75.5, z: -212.3 }, { x: 88, z: -216.5 }, v, late);
+      q = this.squad.men.find((o) => o.no === 0);
     const i = h && !h.cut && p.x < 79 ? 0 : q && !q.down && p.x < 104 ? 1 : 2;
     if (i > d.i || p.x < 66) d.i = i;
     d.at = d.i < 2 && flat(p, DARK[d.i]) < 2.2;
-    d.open = d.at && (d.i ? q!.i === 0 && q!.rest > 12 : on(1.25, 4.5) && on(1.25, 6) && on(3.6, 1.5));
+    d.open = d.at && (d.i ? q!.free(DARK[1], { x: 108, z: -221 }) : h.now({ x: 75.5, z: -212.3 }, { x: 88, z: -216.5 }));
   }
-  /** They all come: four men, and two more for every pickup that still runs. */
-  wake(p: V3) {
-    this.fight = this.lights.over = true;
-    const S = this.squad,
-      all = 4 + 2 * this.lights.live.length,
-      more = Math.max(0, all - S.alive.length),
-      free = DOORS.map((d) => ({ x: d[0], z: d[1] })).filter((d) => flat(d, this.m.g.player.position) > 30);
-    for (let i = 0; i < more; i++) {
-      const d = free[i % free.length],
-        late = i < Math.ceil(more / 2) ? 0 : 1;
-      this.later.push({ t: late * 16 + i * 0.7, d });
-    }
-    S.rally(p);
-    this.total = S.alive.length + more;
-  }
-  total = 0;
-  private later: { t: number; d: { x: number; z: number } }[] = [];
   get left() {
-    return this.squad.alive.length + this.later.length;
+    return this.squad.alive.length;
   }
   roll(from: [number, number] = [436, -262]) {
     if (this.truck) return this.truck;
@@ -519,16 +546,8 @@ export class Night {
     this.onTruck();
     return t;
   }
-  /** Where the gun truck will stop: fixed when he takes the bottle, so that he can set his trap. */
+  /** Where the gun truck will stop, once the fight has said it. */
   trap: { x: number; z: number } | null = null;
-  private plan() {
-    const g = this.m.g,
-      p = (this.trap = stopFor(g, this.squad.known)),
-      at = V(p.x, g.world.floorAt(p.x, p.z), p.z);
-    g.ui.mark({ id: 'trap', pos: () => at, kind: 'objective', label: DO.here, near: 200 });
-    this.m.after(() => g.ui.unmark('trap'));
-    g.ui.toast(...NOTE.trap);
-  }
   dismiss(now = false) {
     const t = this.truck;
     this.lost = 0;
@@ -559,18 +578,19 @@ export class Night {
     const scene = P.state === 'scripted' || this.busy,
       free = P.state === 'foot' && !scene && !g.ui.blocking;
     this.homes();
-    this.settle();
+    this.loose();
+    this.peace();
+    this.warm(dt);
     this.shake(g.time);
     if (!scene) this.time += dt;
     this.keep.t = this.time;
-    this.keep.cloth = this.mend.count;
+    if ((this.keep.cloth = this.mend.count)) this.keep.had = true;
     this.noise.update(dt);
     if (this.bottle) {
       this.bottle.update();
       if (this.bottle.held !== this.held) {
         this.held = this.bottle.held;
         this.rifle.sling(this.held);
-        if (this.held && this.fight && !this.truck && !this.trap) this.plan();
       }
     }
     const guns = combat(g).guns;
@@ -594,11 +614,6 @@ export class Night {
           g.ui.toast(...NOTE.leaves);
         }
       }
-      for (const l of this.later) l.t -= dt;
-      for (const l of this.later.filter((q) => q.t <= 0)) {
-        this.later.splice(this.later.indexOf(l), 1);
-        this.squad.add([l.d]);
-      }
     }
     if (!this.fight) {
       const e = this.lights.ear,
@@ -618,7 +633,7 @@ export class Night {
       noise: this.noise,
       lights: this.lights,
       fight: this.fight,
-      clear: this.sees(P.position),
+      heard: this.squad.alive.some((q) => !q.s.resting && flat(q.pos, P.position) < CLOSE),
       busy: scene || P.state === 'dead',
     });
   }
@@ -629,22 +644,10 @@ export class Night {
     l.begin();
     for (const f of this.more) f(l);
     if (P.state !== 'scripted' && !this.busy) {
-      const n = this.noise,
-        r = n.ring;
-      /* in the fight they know where he is: no rings */ if (!this.fight) {
-        if (r > 0.3 && P.state === 'foot')
-          l.ring(P.position.x, P.position.z, r, Math.min(0.9, 0.22 + r * 0.045), n.cover ? TONES.safe : TONES.mine, n.cover ? 0.9 : 0.8, P.position.y);
-        for (const s of n.sources) {
-          const d = flat(s.plan.at, P.position);
-          if (d > s.plan.r + 45) continue;
-          const on = s.sounding,
-            b = s.plan.blows ? Math.max(0, 1 - Math.abs(s.beat) * 2.4) : 0.4;
-          l.ring(s.plan.at.x, s.plan.at.z, s.plan.r, 0.45, TONES.noise, on ? 0.45 + b * 0.45 : 0.12);
-        }
-      }
+      /* in the fight they know where he is, and while something louder sounds nobody hears him */ if (!this.fight && !this.noise.cover) this.noise.draw(l);
       this.lights.draw(l);
       this.orders.draw(l);
-      if (this.trap && this.bottle && !this.bottle.gone && !this.truck?.fate) l.ring(this.trap.x, this.trap.z, BANG * 0.7, 0.8, TONES.heard, 0.8);
+      if (this.trap && this.bottle?.held && !this.truck?.fate) l.ring(this.trap.x, this.trap.z, BANG * 0.7, 0.8, TONES.heard, 0.8);
     }
     this.squad.draw(l);
     l.end();

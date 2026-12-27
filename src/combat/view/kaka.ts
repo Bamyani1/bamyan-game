@@ -9,9 +9,9 @@ export const KAKA: GunView = {
   eject: [-1.2, 8.8, 19.9],
   tip: { z: 92, half: 0.32, y: 9.65 },
   poses: {
-    hip: [0.1, -0.1, 0.65, 1, 2.5, -2],
+    hip: [0.135, -0.125, 0.65, 0.5, 2.5, -2],
     /* a hair below the middle, so that the sight does not cover what he shoots at */ sights: [0, -0.002, 0.47, -0.25, 0, 0],
-    crouch: [0.085, -0.11, 0.62, 0.5, 5, 7],
+    crouch: [0.12, -0.13, 0.62, 0, 5, 7],
     sprint: [0.07, -0.1, 0.66, 14, 22, 4],
     load: [0.055, -0.095, 0.7, -1, 7, 9],
     wall: [0.1, -0.2, 0.42, 38, 12, 6],

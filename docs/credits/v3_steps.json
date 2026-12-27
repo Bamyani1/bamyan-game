@@ -1,12 +1,12 @@
 {
-  "note": "How everybody in the game steps: public/assets/characters/steps.bin, put on the game's skeleton by tools/characters/steps.py. Walking, running, turning, crouching and standing are made by Kimodo (tools/characters/kimodo.py asks for them, made.py puts them right, made.npz holds them); crawling is recorded. With a rifle in his hands he steps with movements made for a rifle (gun.py asks for them, closes both hands around it and keeps them in gun.npz). Sitting down and getting up: public/assets/characters/settle.bin, built by settle.py from settle.npz. Player: src/actors/steps.ts, our own.",
+  "note": "How everybody in the game steps: public/assets/characters/steps.bin, put on the game's skeleton by tools/characters/steps.py. Standing, walking and running are finished clips (clips.py puts them on our skeleton and keeps them in clips.npz; steps.py --clips). Crouching and side steps are made by Kimodo (tools/characters/kimodo.py asks for them, made.py puts them right, made.npz holds them); crawling is recorded. With a rifle in his hands he steps with movements made for a rifle (gun.py asks for them, closes both hands around it and keeps them in gun.npz). Sitting down and getting up: public/assets/characters/settle.bin, built by settle.py from settle.npz. Getting into and out of vehicles: public/assets/characters/cabin.bin, asked from Kimodo and put on our skeleton by cabin.py. Player: src/actors/steps.ts and sets.ts, our own.",
   "sources": [
     {
-      "name": "Kimodo-SOMA-RP-v1.2, the model that made the walking, running and crouching",
+      "name": "Kimodo-SOMA-RP-v1.2, the model that made the crouching, the side steps, all movements with a rifle and the ways into and out of vehicles",
       "author": "NVIDIA",
       "licence": "NVIDIA Open Model License",
       "url": "https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2",
-      "used": "all movements of made.npz and gun.npz, and sitting down on the ground and getting up from it in settle.npz. Licensed by NVIDIA Corporation under the NVIDIA Open Model License; NVIDIA claims no ownership rights in what the model makes. Only the movements are in the game, not the model"
+      "used": "the crouched movements and the steps sideways and backwards of made.npz, all of gun.npz, sitting down on the ground and getting up from it in settle.npz, and all of cabin.bin. Licensed by NVIDIA Corporation under the NVIDIA Open Model License; NVIDIA claims no ownership rights in what the model makes. Only the movements are in the game, not the model"
     },
     {
       "name": "Built with Meta Llama 3",
@@ -23,22 +23,22 @@
       "used": "Male1 and Male2: crawling"
     },
     {
-      "name": "Microsoft Rocketbox Avatar Library: m_sit_down_chair_01, m_sit_stand_up_chair_01",
+      "name": "Microsoft Rocketbox Avatar Library: 23 finished clips named in tools/characters/clips.py, and m_sit_down_chair_01, m_sit_stand_up_chair_01",
       "author": "Microsoft",
       "licence": "MIT",
       "url": "https://github.com/microsoft/Microsoft-Rocketbox",
-      "used": "sitting down on a seat and getting up from it, in settle.npz"
+      "used": "standing, walking, running and sprinting, how these start and stop, and turning on the spot, in clips.npz; sitting down on a seat and getting up from it, in settle.npz"
     }
   ],
-  "changes": "Turned onto our skeleton, scaled to the length of its legs, feet held still where they stand. Made movements: in sharp turns the back and the hips come up over the same feet; crouched, the hips stay at one height, the back is bent alike and the elbows are at the ribs. With a rifle: the back a little more upright, the chest turned behind the rifle, the rifle laid where the hands carry it and both hands closed around it. Sitting: the feet stay on their places and the hips come down where the seat is. Recorded crawling: heads that look at the ground lifted, taken over from the store of commit 4f0bff3e",
+  "changes": "Turned onto our skeleton, scaled to the length of its legs, feet held still where they stand. Finished clips: 30 moments a second, loops led round several times. Made movements: crouched, the hips stay at one height, the back is bent alike and the elbows are at the ribs. With a rifle: the back a little more upright, the chest turned behind the rifle, the rifle laid where the hands carry it and both hands closed around it. Sitting: the feet stay on their places and the hips come down where the seat is. Vehicles: the hips come to rest exactly in the seat, the feet go over the sill, and in the game hands, hips and feet are brought to the parts of each vehicle. Recorded crawling: heads that look at the ground lifted, taken over from the store of commit 4f0bff3e",
   "before": {
     "note": "The store until December 2026, still built by the other commands of steps.py; none of it is in the game now",
     "from": [
       "Open 3D Engine, Motion Matching gem, sample motion capture: Walk1, WalkStopTurn1, WalkPivotTurn1, TurnOnSpot1, Acceleration1, Circles1, Run1, RunPivotTurn1, FreeRoaming2",
       "Environment-aware Motion Matching, motion capture data: strafe",
-      "100STYLE dataset: Neutral: walking and running sideways and backwards",
       "Full Body Kinematics and Ground Reaction Forces of Fifty Heterogeneous Runners Completing Treadmill Running at Various Speeds and Gradients (doi:10.15125/BATH-01341): runner P006 on the flat at four speeds: steady running",
-      "Microsoft Rocketbox Avatar Library: m_run_fast_01, m_run_fast_02"
+      "100STYLE dataset: Neutral: walking and running sideways and backwards",
+      "Kimodo-SOMA-RP-v1.2: standing, walking and running of made.npz"
     ]
   }
 }

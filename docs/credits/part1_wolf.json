@@ -6,7 +6,7 @@
    "author": "stephenmmichie",
    "url": "https://sketchfab.com/3d-models/e96cb4ad45ef4766a02a305ce8d652b8",
    "licence": "CC BY 4.0",
-   "changes": "as in v3_animals.json; new for Sangar: all his hair grown again from the same skin, longer on legs, ears and withers, and movements for being hit and for eating out of a hand",
+   "changes": "as in v3_animals.json; new for Sangar: all his hair grown again from the same skin, longer on legs, ears and withers, and movements for being hit and for eating out of a hand; in mission three the same body, made small and round in the page, is a pup in a memory (03_bread/pup.ts)",
    "made with": "tools/props/wolf.py --again"
   }
  ]

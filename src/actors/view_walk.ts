@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { SOLID } from '../core/physics';
+import type { Post } from './view_clear';
+import { G, SOLID, type RAPIER } from '../core/physics';
 import { VIEW, link } from '../combat/view/link';
 import { next } from '../core/next';
 import type { Camera, Subject } from './camera';
@@ -10,13 +11,13 @@ const UP = new THREE.Vector3(0, 1, 0),
   _a = new THREE.Vector3(),
   _f = new THREE.Vector3(),
   _n = new THREE.Vector3(),
-  _m = new THREE.Vector3();
-/** top of his head from the upper edge, share of the picture */ const HEAD = 0.32,
-  /** × each second: how fast the view catches up; it stays speed / this behind him */ PULL = 41,
-  /** in a small room: degrees, metres */ ROOM = [66, 1.9] as const,
-  /** × the distances: so near that he himself, bent as he runs, has his 57 % of the picture */ CLOSE = 0.97,
+  _m = new THREE.Vector3(),
+  _p = new THREE.Vector3(),
+  _q = new THREE.Vector3();
+/** in a small room: degrees, metres, metres to his side, top of his head from the upper edge */ const ROOM = [66, 1.9, 0.45, 0.32] as const,
   TOP = 1.76,
-  LOW = 1.45;
+  LOW = 1.45,
+  /** with the thin things that only his body notices, see world/faces.ts */ DRAWN = SOLID | G.FACE;
 const tan = (deg: number) => Math.tan((deg * Math.PI) / 360);
 
 /** The view behind him in the new version: close, always as far, and at the height of the ground he stands on. */
@@ -24,8 +25,10 @@ export class Behind {
   /** where the view stands and its angle, before he looks out of his own eyes */ readonly pos = new THREE.Vector3();
   fov: number = VIEW.walk[0];
   /** where the way to the view begins */ readonly neck = new THREE.Vector3();
-  /** the view turned or raised in a small room, radians */ turn = 0;
+  /** the picture turned away from where the mouse points, and raised, radians */ turn = 0;
   lift = 0;
+  /** the same without the look at him from close by */ private swing = 0;
+  private bent = 0;
   /** free of him: his head to the view, m */ dist = 3.3;
   private at = new THREE.Vector3();
   private feet = new THREE.Vector3();
@@ -61,8 +64,8 @@ export class Behind {
     // sideways and ahead: a little behind him, the same at any rate of pictures
     if (cut) at.set(T.x, 0, T.z);
     else {
-      at.x = trail(at.x, feet.x, T.x, PULL, dt);
-      at.z = trail(at.z, feet.z, T.z, PULL, dt);
+      at.x = trail(at.x, feet.x, T.x, VIEW.pull, dt);
+      at.z = trail(at.z, feet.z, T.z, VIEW.pull, dt);
     }
     const mx = T.x - feet.x,
       mz = T.z - feet.z;
@@ -94,7 +97,7 @@ export class Behind {
       I = this.inside,
       far = mix(mix(VIEW.walk[1], VIEW.crouch[1], b.low) + (VIEW.sprint[1] - VIEW.walk[1]) * Q, VIEW.ready[1], this.ready),
       f = mix(mix(VIEW.walk[0], VIEW.crouch[0], b.low), VIEW.ready[0], this.ready) + (VIEW.sprint[0] - VIEW.walk[0]) * Q;
-    const back = mix(CLOSE, 1, this.ready) * mix(far, Math.min(far, ROOM[1]), I) + s.aim * 0.55 + (s.far ?? 0) + frame.far;
+    const back = mix(far, Math.min(far, ROOM[1]), I) + s.aim * 0.55 + (s.far ?? 0) + frame.far;
     this.fov = mix(f, ROOM[0], I) - s.aim * 3;
     // what he is ahead of the view does not make him smaller, only his start does
     const sy = Math.sin(yaw),
@@ -102,21 +105,22 @@ export class Behind {
       ahead = clamp((T.x - at.x) * sy + (T.z - at.z) * cy, -0.1, 0.25);
     this.lag = cut ? 0 : damp(this.lag, ahead, 5, dt);
     const want0 = (back * frame.tight - this.lag) * (pitch > 0.1 ? 1 - Math.min(0.45, (pitch - 0.1) * 0.7) : 1),
-      top = mix(TOP, LOW, b.low) - 0.55 * b.slide - 0.45 * this.lag /* he leans into a run */,
+      top = mix(mix(TOP, LOW, b.low), 0.95, b.lies) - 0.55 * b.slide - 0.45 * this.lag /* he leans into a run */,
       /* the height the picture turns about: with it his head stays at the same place in the picture whatever lens and distance */ h =
-        top - (0.5 - HEAD) * 2 * back * tan(this.fov) + 0.45 * clamp(pitch, 0, 0.6);
+        top - (0.5 - mix(VIEW.head, ROOM[3], I)) * 2 * back * tan(this.fov) + 0.45 * clamp(pitch, 0, 0.6);
     // over which shoulder, and in a small room from which side
     c.pivot.set(at.x, this.y + h + 0.12 * off - c.own.dip.x * next.bob, at.z);
     if (cut) this.probe = this.handT = 0;
-    this.round(dt, yaw, pitch, want0, mx, mz, cut);
-    const vy = yaw + this.turn,
+    this.round(dt, b, yaw, pitch, want0, mx, mz, cut);
+    this.lift = this.bent + 0.2 * b.lies;
+    const vy = yaw + this.swing,
       vp = Math.max(-1.2, pitch - this.lift),
       cp = Math.cos(vp);
-    const wide = mix(0.45, 0.5, this.ready) * this.hand + c.beside;
-    this.side = cut ? wide : spring(this.side, this.sideV, wide, 0.3, dt);
+    const wide = (this.past || mix(mix(VIEW.side, VIEW.sideReady, this.ready), ROOM[2], I)) * this.hand + c.beside;
+    this.side = cut ? wide : spring(this.side, this.sideV, wide, this.past ? 0.5 : this.dist < 0.8 ? 0.16 : 0.3, dt);
     _f.set(Math.sin(vy) * cp, Math.sin(vp), Math.cos(vy) * cp);
     // from his neck to the view: a low wall behind him is no wall between them
-    const S = this.neck.copy(c.pivot).setY(c.pivot.y - h + mix(1.5, 1.2, b.low) - 0.5 * b.slide),
+    const S = this.neck.copy(c.pivot).setY(c.pivot.y - h + mix(mix(1.5, 1.2, b.low), 0.6, b.lies) - 0.5 * b.slide),
       n = _n
         .copy(c.pivot)
         .addScaledVector(_f, -want0)
@@ -125,33 +129,132 @@ export class Behind {
       L = n.length();
     n.multiplyScalar(1 / L);
     this.keep(dt, S, n, L, vy, mx, mz, cut);
+    this.uncover(cut ? 0 : dt, S, n, mx, mz);
     this.pos.copy(S).addScaledVector(n, this.dist);
+    this.shoulder(cut ? 0 : dt, vy, n);
     const w = c.world;
     if (s.pos.y > w.heightAt(s.pos.x, s.pos.z) - 0.4) this.pos.y = Math.max(this.pos.y, w.heightAt(this.pos.x, this.pos.z) + 0.28);
     c.want = want0;
     c.dist = this.dist;
   }
+  /** where keep() wants the view, m from his neck */ private aim = 3.3;
+  /** m the view stands farther out than the line from his neck */ private out = 0;
+  private outV = { v: 0 };
+  private askew = 0;
+  private fell = false;
+  /** radians it looks his way from there */ private face = 0;
+  private faceV = { v: 0 };
+  /** the last wall behind him was a car that drives or a roof of cloth, which the view may enter for a moment */ private soft = false;
+  /** With a wall right behind him the view would show only his back: it goes to his shoulder and sees wider. With no room at all it stands beside him and looks a little his way. */
+  private shoulder(dt: number, yaw: number, n: THREE.Vector3) {
+    const c = this.c,
+      near = Math.min(this.dist, this.aim),
+      k = clamp(2.2 - near) * (1 - this.inside),
+      hard = clamp((1.1 - near) / 0.7) * (1 - this.inside),
+      hand = this.hand,
+      right = _f.set(-Math.cos(yaw), 0, Math.sin(yaw)),
+      now = (this.pos.x - c.pivot.x) * right.x + (this.pos.z - c.pivot.z) * right.z,
+      /* how far the view can go to a side, `turned` from there */ free = (s: number, m: number, turned = 0) =>
+        c.sweep(this.pos, _p.copy(right).multiplyScalar(s).applyAxisAngle(UP, turned), m, c.feeler, this.soft ? SOLID | G.SHELF : undefined);
+    /* a wall that was there in one picture has moved it anyway: at once to his side then, not first into his head */ const soft = dt > 0 && !this.fell;
+    if (!soft) this.outV.v = this.faceV.v = 0;
+    let want = k * Math.max(0, mix(VIEW.close, VIEW.beside, hard) - now * hand);
+    if (hard > 0) {
+      const askew = +(free(hand, want) < want - 0.05);
+      /* a wall that runs askew behind him: it passes close by him */ this.askew = soft ? damp(this.askew, askew, 14, dt) : askew;
+      this.pos.addScaledVector(n, -this.dist * hard * this.askew);
+      /* what will stand at his side in a moment */ if (Math.abs(this.spin) > 0.5) want = Math.min(want, free(hand, want, clamp(this.spin * 0.2, -1, 1)));
+    } else this.askew = 0;
+    const out = soft ? spring(this.out, this.outV, want * hand, mix(0.18, 0.08, hard), dt) : want * hand,
+      m = Math.abs(out);
+    this.out = m > 0.01 ? Math.sign(out) * free(Math.sign(out), m) : out;
+    this.pos.addScaledVector(right, this.out);
+    /* never through his head from one shoulder to the other, but over it */ const over = hard * (1 - clamp(Math.abs((this.pos.x - c.pivot.x) * right.x + (this.pos.z - c.pivot.z) * right.z) / 0.7));
+    if (over > 0.02) this.pos.y += c.sweep(this.pos, UP, 0.5 * over, c.feeler, SOLID);
+    this.lift += 0.25 * over;
+    this.fov += 8 * k + 8 * hard;
+    /* it looks his way no more than it takes to keep him beside the middle, so that he never hides what is before him */ const x = (this.pos.x - c.pivot.x) * right.x + (this.pos.z - c.pivot.z) * right.z,
+      deep = (this.pos.x - c.pivot.x) * right.z - (this.pos.z - c.pivot.z) * right.x,
+      face = 0.78 * k * Math.sign(x) * Math.max(0, Math.atan2(Math.abs(x), Math.max(Math.abs(deep), 0.05)) - 0.5);
+    this.face = soft ? this.face + clamp(spring(this.face, this.faceV, face, 0.06, dt) - this.face, -5 * dt, 5 * dt) : face;
+    this.turn = this.swing + this.face;
+  }
+  /** metres to the side while he crouches behind something and the view looks past it, 0: as always */ private past = 0;
+  /** How many of seven looks into the picture go far, from a place `side` metres beside him; -1: something stands there. */
+  private open(yaw: number, pitch: number, want: number, side: number) {
+    const c = this.c;
+    if (c.boom(yaw, pitch, side, want) < want * 0.95) return -1;
+    const s = Math.sin(yaw),
+      z = Math.cos(yaw),
+      at = _a.set(
+        c.pivot.x - s * want * Math.cos(pitch) - z * side,
+        c.pivot.y - want * Math.sin(pitch),
+        c.pivot.z - z * want * Math.cos(pitch) + s * side,
+      );
+    let n = 0;
+    for (let i = -3; i <= 3; i++) {
+      const a = yaw + i * 0.19;
+      if (c.sweep(at, _f.set(Math.sin(a), 0, Math.cos(a)), want + 7, c.feeler) > want + 6) n++;
+    }
+    return n;
+  }
+  /** He hides behind a wall: the view steps to the side from which more of what is behind it can be seen. */
+  private peek(b: Body, yaw: number, pitch: number, want: number) {
+    const c = this.c,
+      still = b.low > 0.6 && b.speed < 0.6 && !link.gun.out;
+    if (!still || c.sweep(c.pivot, _f.set(Math.sin(yaw), 0, Math.cos(yaw)), 3, c.feeler) > 2.9) return void (this.past = 0);
+    let most = this.open(yaw, pitch, want, VIEW.side * this.hand) + 0.5,
+      best = 0;
+    for (const s of [this.hand, -this.hand]) {
+      const n = this.open(yaw, pitch, want, VIEW.peek * s) + (this.past && s === this.hand ? 1 : 0);
+      if (n > most) {
+        most = n;
+        best = s;
+      }
+    }
+    this.past = best ? VIEW.peek : 0;
+    if (best) this.hand = best;
+  }
   /** Outdoors the view never turns by itself: it comes nearer, or goes over the other shoulder. */
-  private round(dt: number, yaw: number, pitch: number, want: number, mx: number, mz: number, cut: boolean) {
+  private round(dt: number, b: Body, yaw: number, pitch: number, want: number, mx: number, mz: number, cut: boolean) {
     const c = this.c,
       small = this.inside > 0.5;
     this.handT -= dt;
     if (--this.probe <= 0) {
-      this.probe = 6;
+      this.probe = small && Math.abs(this.spin) > 1 ? 2 : 6;
       if (small) {
         c.soon.copy(c.pivot);
+        /* where he will be in 0.3 s, or at the wall before it */ const L = dt > 0 ? (Math.hypot(mx, mz) / dt) * 0.3 : 0;
+        if (L > 0.12) {
+          const go = _m.set(mx, 0, mz).normalize();
+          c.soon.addScaledVector(go, Math.max(0, c.sweep(c.pivot, go, L) - 0.05));
+        }
         c.want = want;
-        c.avoid(yaw);
+        this.past = 0;
+        /* on the side to which it swings already, never back through the wall */ c.avoid(yaw, Math.abs(c.turnTo) > 0.3 ? Math.sign(c.turnTo) : 0);
         this.hand = c.hand;
       } else {
         c.turnTo = c.liftTo = 0;
         c.hand = 1;
+        this.peek(b, yaw, pitch, want);
         const go = Math.min(1, dt > 0 ? 0.16 / dt : 0),
           p = _a.set(c.pivot.x + mx * go, c.pivot.y, c.pivot.z + mz * go),
-          room = (s: number) => c.boom(yaw, pitch, 0.45 * s, want, p) / want;
-        if (this.handT <= 0) {
-          const now = room(this.hand);
-          if (this.hand < 0 ? room(1) > 0.97 : now < 0.8 && room(-1) > now + 0.3) {
+          room = (s: number) => c.boom(yaw, pitch, VIEW.side * s, want, p) / want;
+        const tight = Math.min(this.dist, this.aim) < 0.9;
+        /* in a quick turn right before a wall it stays on its side as long as there is room: a moment later that is the free one. With the wall still to come it may change again at once: the way over is free. */ if (
+          (this.handT <= 0 || (tight && this.dist > 1.2)) &&
+          !this.past &&
+          !(this.dist < 1.2 && Math.abs(this.spin) > 1.5 && Math.abs(this.out) > 0.3)
+        ) {
+          const now = room(this.hand),
+            soon = yaw + clamp(this.spin * 0.35, -0.8, 0.8),
+            beside = (s: number) => c.sweep(c.pivot, _f.set(-Math.cos(soon) * s, 0, Math.sin(soon) * s), VIEW.beside + 0.1);
+          /* chosen when the wall comes and for the way he will look then, so that the view goes over behind him */ if (tight) {
+            if (beside(-this.hand) > beside(this.hand) + 0.25) {
+              this.hand = -this.hand;
+              this.handT = 0.4;
+            }
+          } else if (this.hand < 0 ? room(1) > 0.97 : now < 0.8 && room(-1) > now + 0.3) {
             this.hand = -this.hand;
             this.handT = 0.6;
           }
@@ -159,47 +262,139 @@ export class Behind {
       }
     }
     if (cut) {
-      this.turn = c.turnTo;
-      this.lift = c.liftTo;
+      this.swing = c.turnTo;
+      this.bent = c.liftTo;
       this.tv.v = this.lv.v = 0;
     } else {
-      const time = 0.32 * Math.max(1, Math.abs(c.turnTo - this.turn));
-      this.turn = spring(this.turn, this.tv, c.turnTo, time, dt);
-      this.lift = spring(this.lift, this.lv, c.liftTo, time, dt);
+      /* the short way round, also through the front */ const way = wrap(c.turnTo - this.swing),
+        time = (small && this.dist < 0.9 ? 0.08 : 0.32) /* squeezed against a wall: out of it quickly */ * Math.max(1, Math.abs(way) * (c.turnTo ? 1 : 0.6));
+      this.swing = wrap(spring(this.swing, this.tv, this.swing + way, time, dt));
+      this.bent = spring(this.bent, this.lv, c.liftTo, time, dt);
     }
+  }
+  /** seconds a post has stood between him and the view */ private hid = 0;
+  /** What stands there at `d` metres is no wider than a pillar of an arcade: on both sides of it the way goes on. */
+  private thin(from: THREE.Vector3, n: THREE.Vector3, d: number, L: number) {
+    if (d < 0.7) return false;
+    const to = Math.min(L, d + 1.1),
+      go = (m: number) => this.c.sweep(from, _p.copy(n).applyAxisAngle(UP, Math.atan(m / d)), to, this.c.feeler) >= to - 0.02;
+    return go(0.4) ? go(-1.05) : go(-0.4) && go(1.05);
+  }
+  /** What the last sweep met is a pole: a hand beside it the way is free. Its place stays in _p. */
+  private pole(from: THREE.Vector3) {
+    const c = this.c,
+      q = _p.copy(c.touch).sub(from).setY(0),
+      d = q.length(),
+      a = Math.atan(0.24 / Math.max(d, 0.05)),
+      free = (s: number) => c.sweep(from, _q.copy(q).applyAxisAngle(UP, s * a), d + 0.4, c.feeler, DRAWN, true) > d + 0.38;
+    q.multiplyScalar(1 / Math.max(d, 1e-3));
+    if (!free(1) || !free(-1)) return false;
+    q.multiplyScalar(d + 0.05).add(from);
+    return true;
+  }
+  /** pillars that go because he is behind them, see view_clear.ts */ readonly posts: Post[] = [0, 1].map(() => ({ x: 0, z: 0, r: 0, t: 0, k: 0 }));
+  /** What hides him now or in a moment and is no wall makes way for his picture. */
+  private uncover(dt: number, S: THREE.Vector3, n: THREE.Vector3, mx: number, mz: number) {
+    const c = this.c;
+    if (dt <= 0 || this.dist <= 0.6) return;
+    /* from his neck, and as wide as his body for poles before it, high and low */ for (const low of [0, 0.3, 0.8])
+      for (const ahead of low ? [0, 0.25] : [0, 0.18, 0.32]) {
+        const from = _m.set(S.x + (mx * ahead) / dt, S.y - low, S.z + (mz * ahead) / dt),
+          m = _a.copy(n).multiplyScalar(this.dist).setY(n.y * this.dist + low),
+          L = m.length() - 0.1;
+        m.normalize().applyAxisAngle(UP, clamp(this.spin * ahead, -1, 1));
+        if (!low) this.pillar(from, m, L);
+        else for (let left = L, i = 0; i < 2 && left > 0.3; i++) {
+          const d = c.sweep(from, m, left, c.body, DRAWN, true) + 0.8;
+          if (!c.struck || !this.pole(from)) break;
+          this.away(_p.x, _p.z, 0.35);
+          /* and what stands behind it */ from.addScaledVector(m, d);
+          left -= d;
+        }
+      }
+  }
+  private pillar(from: THREE.Vector3, m: THREE.Vector3, L: number) {
+    const c = this.c,
+      d = c.sweep(from, m, L, c.feeler, SOLID, true),
+      h = c.struck;
+    if (!h) return;
+    const { halfExtents: e, radius = 9 } = h.shape as { halfExtents?: { x: number; z: number }; radius?: number };
+    if ((e ? Math.max(e.x, e.z) : radius) < 0.9) {
+      const t = h.translation();
+      this.away(t.x, t.z, (e ? Math.hypot(e.x, e.z) : radius) + 0.2, true);
+    } else if (this.thin(from, m, d, L)) this.away(from.x + m.x * (d + 0.45), from.z + m.z * (d + 0.45), 0.7);
+  }
+  private away(x: number, z: number, r: number, sure = false) {
+    const P = this.posts,
+      p = P.find((q) => q.k > 0 && Math.hypot(q.x - x, q.z - z) < (r < 0.4 ? 0.3 : 0.6)) ?? (P[0].k <= P[1].k ? P[0] : P[1]);
+    if (p.k <= 0 || sure) Object.assign(p, { x, z, r });
+    p.t = 0.15;
+  }
+  /** the last reach() ended at a car that drives, or at a roof of cloth */ private passing = false;
+  /** The free way to the view. A car that stands is a wall like others, but over the roof of a low one he can be seen from the chest up. */
+  private reach(from: THREE.Vector3, n: THREE.Vector3, far: number, ball?: RAPIER.Ball) {
+    const c = this.c,
+      d = c.sweep(from, n, far, ball),
+      s = c.struck,
+      v = s && s.collisionGroups() >>> 16 === G.VEHICLE ? s.parent()?.linvel() : null,
+      stands = !!v && Math.hypot(v.x, v.z) < 0.4;
+    this.passing = c.car && d < far - 0.05 && !stands;
+    if (!stands || d > far - 0.05) return d;
+    const high = _p.copy(from).setY(from.y + 0.24),
+      to = _q.copy(from).addScaledVector(n, far).sub(high),
+      L = to.length();
+    return c.sweep(high, to.multiplyScalar(1 / L), L) > L - 0.05 ? far : d;
   }
   /** Nothing between him and the view: it moves in before a wall comes, and out again slowly. */
   private keep(dt: number, S: THREE.Vector3, n: THREE.Vector3, L: number, vy: number, mx: number, mz: number, cut: boolean) {
     const c = this.c,
       far = Math.max(L, cut ? 0 : Math.min(this.dist, 8)),
-      free = c.sweep(S, n, far),
-      car = c.car && free < far - 0.05,
+      hit = this.reach(S, n, far),
+      car = this.passing,
+      /* a post is no wall: the view swings past behind it, and goes before it when he stays there */ post = !cut && !car && hit < far - 0.05 && this.thin(S, n, hit, far),
+      free = post ? far : hit,
       wall = car ? c.sweep(S, n, far, undefined, SOLID) : free;
+    this.hid = post ? this.hid + dt : 0;
     let goal = Math.min(free, L);
+    if (post && (this.hid > 0.35 || L < hit + 0.45)) goal = Math.min(goal, Math.max(0.6, hit - 0.05));
     if (free >= L - 0.05)
       for (const a of [-0.32, 0.32]) {
-        const d = c.sweep(S, _a.copy(n).applyAxisAngle(UP, a), L, c.feeler);
-        if (d < L) goal = Math.min(goal, Math.max(d * 1.25, L * 0.72));
+        const m = _a.copy(n).applyAxisAngle(UP, a),
+          d = this.reach(S, m, L, c.feeler);
+        if (d < L && !this.thin(S, m, d, L)) goal = Math.min(goal, Math.max(d * 1.25, L * 0.72));
       }
     const spin = dt > 0 && !cut ? wrap(vy - this.yaw) / dt : 0,
       still = Math.hypot(mx, mz) < 1e-4;
     this.yaw = vy;
     this.spin = cut ? 0 : damp(this.spin, spin, 20, dt);
-    let soon = false;
-    if (!cut && !car && dt > 0 && (Math.abs(this.spin) > 0.15 || !still)) {
-      const t = Math.min(12, 0.16 / dt),
-        d = c.sweep(_m.set(S.x + mx * t, S.y, S.z + mz * t), _a.copy(n).applyAxisAngle(UP, clamp(this.spin * 0.16, -0.6, 0.6)), L, c.feeler);
-      if (d < L - 0.05) {
-        goal = Math.min(goal, Math.max(d - 0.1, 0.9));
-        soon = true;
+    let soon = 0,
+      haste = 0,
+      firm = wall;
+    if (!cut && dt > 0 && (Math.abs(this.spin) > 0.15 || !still))
+      for (const ahead of VIEW.soon) {
+        const go = (Math.hypot(mx, mz) * ahead) / dt,
+          from = _m.copy(S);
+        /* where he will be, or before the wall he runs against */ if (go > 0.02) from.addScaledVector(_p.set(mx, 0, mz).normalize(), Math.max(0, c.sweep(S, _p, go, c.feeler) - 0.05));
+        const m = _a.copy(n).applyAxisAngle(UP, clamp(this.spin * ahead, -1.8, 1.8)),
+          /* behind cloth only the wall counts */ d = car ? c.sweep(from, m, L, c.feeler, SOLID) : this.reach(from, m, L, c.feeler);
+        if (car) firm = Math.min(firm, d - 0.1);
+        if (d < L - 0.05 && d - 0.1 < goal && !this.thin(from, m, d, L)) {
+          goal = Math.max(d - 0.1, 0.1);
+          /* the one for which it has to hurry most, not the first one */ if ((this.dist - goal) / ahead > haste) {
+            haste = (this.dist - goal) / ahead;
+            soon = Math.max(0.09, ahead * 0.5);
+          }
+        }
       }
-    }
+    this.soft = car;
+    this.aim = goal;
+    const was = this.dist;
     if (cut) {
       this.dist = goal;
       this.dv.v = 0;
     } else {
       const left = goal - this.dist,
-        T = left < 0 || this.dist < 1.3 ? (soon ? 0.1 : 0.2) : 0.45;
+        T = left < 0 || this.dist < 1.8 ? (post ? 0.35 : soon || (left > 0 && left < 0.9 && this.dist < 1.2 ? 0.1 : 0.2)) : 0.45;
       /* coming out fast it brakes in time */ this.dist = spring(
         this.dist,
         this.dv,
@@ -208,12 +403,17 @@ export class Behind {
         dt,
       );
     }
+    /* moving in it stops where it should, and not in his head */ if (was >= goal && this.dist < goal) {
+      this.dist = goal;
+      this.dv.v = 0;
+    }
     c.clear = free;
     const hard = car ? wall : free;
     if (this.dist > hard) {
       this.dist = hard;
-      this.dv.v = Math.min(0, this.dv.v);
+      this.dv.v = goal < hard ? Math.min(0, this.dv.v) : 0;
     }
-    if (car) this.dist = Math.min(wall, Math.max(this.dist, 0.95));
+    if (car) this.dist = Math.min(wall, Math.max(this.dist, Math.min(0.95, firm, was + 3 * dt)));
+    this.fell = was - this.dist > 0.6;
   }
 }

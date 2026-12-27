@@ -9,6 +9,20 @@
 - Front-wheel drive: Corolla and estate car. Rear: van, buses, trucks, two and three wheels. Pickups and jeeps: rear on tar, all four on loose ground and climbs.
 
 - Buggy: 720 kg, engine behind the seats, rear-wheel drive, 30 cm of soft spring travel and knobbly tyres that hold 14 percent better on loose ground (`Spec.loose`). It is quicker than every other vehicle on dirt and its tail slides out about 11 degrees in a fast bend there. No source gives figures for such a home-built car: its ranges in `drive-real.mjs` are estimates from weight and power. Its arms and springs are drawn by `vehicles/links.ts` from numbers in the model file. The wheels stand free, so its solid shape is a narrow body with a bar over each axle (`Spec.open`).
+- The buggy felt sleepy and was woken up in December 2026. Only this vehicle changed:
+
+| Buggy | Before | Now |
+|---|---|---|
+| 0 to 50 km/h, tar / dry dirt | 2.8 s / 3.5 s | 2.5 s / 3 s |
+| 0 to 80 km/h on dry dirt | 6.3 s | 5.2 s |
+| 0 to 100 km/h | 8.8 s | 6.7 s |
+| Top speed | 130 km/h | 140 km/h |
+| Gear change | 0.2 s | 0.12 s |
+| His arm turns the wheel all the way, slow / at 110 km/h | 0.2 s / 0.36 s | 0.14 s / 0.25 s (`Spec.quick`) |
+| Nose up when pulling away, down when braking | 1.5 / 2 deg | 2.2 / 2.8 deg (`Spec.squat`) |
+| Angle of view at 90 km/h | 74 deg | 82 deg, and the view comes nearer, so the car stays as large |
+
+  `Spec.wild` marks it for the view and the dust: the view falls back a little when it pulls away and closes in when it brakes, a landing pushes it down once (`Car.land`, `kick()`), and the wheels throw about twice the dust and some clods. With guns on the cage the picture trembles a little too, but never while he aims or shoots. Its ranges for 0 to 50, 0 to 100 and stopping in snow were widened for this. `drive.mjs --only track,drop` measures dirt, climbs and landings.
 
 ## What hands and eyes get
 `node tools/qa/drive-feel.mjs` measures what the 40 figures above leave out, on the same test ground: how soon the car answers a key, a stick and a trigger, how calm it is near its top speed, what the camera does, and whether a stuck car gets free. Its ranges are not from real cars but from what finished driving games do; they stand at the top of the script. What was wrong in December 2026, worst first, and what it is now (Corolla unless said):
@@ -45,6 +59,7 @@ Found good and left alone: time to speed, stopping distance, turning circle and 
 - Hands off (`car.ts`): with no steering key held, the front wheels turn the way the car is going (0.8 of the slide angle, at most 29 degrees), as a real steering does by its caster. A slide ends by itself; with a key held nothing changes.
 - Motorbike on a dry track: while he holds the gas or the rear brake, the rider lets the tail hang out (he catches it from 10 degrees on instead of 2, with the rear brake from 16), eases off the gas later like the pickups, and the locked rear wheel may bring the bike round faster. On tar, in snow and for other riders nothing changes.
 - Camera distance (one term in the line that sets it in `camera.ts`): the 1.6 m it moved away at speed became 1.1 m nearer, which the slower follow of its pivot eats up again. So the car keeps its place while the view widens, and the roadside passes faster.
+- A calm car (`node tools/qa/shake.mjs`): the view trails behind the car, and how far behind depended on how long the last picture took. So each picture that the computer missed threw the car about on the screen: the armed buggy most (2.8 px of 1080 at 75 km/h, its view stands high over the guns), a Corolla 1.5 px; now about 0.1 px, like with an even clock. What follows something that moves uses `trail()` or `going()` in `actors/view_math.ts`, never `damp()` alone. The driver jerked in his seat for the same reason: two things straightened his back while the car leaned it (`reach.ts`, `sways`), and daily life took his hands off the wheel a little in each picture.
 - A crash, measured and left alone: into a wall at 50 km/h a car stops within its nose, comes back 0.9 to 1.75 m (a tenth of its speed, as in crash tests), turns less than 3 degrees, stays on its wheels and loses 7 to 45 percent of its health; with the reverse key it is 3 m away after 0.9 to 1.4 s. With half its nose on the wall it turns 18 to 60 degrees and steers again after 0.75 to 1.4 s. A motorbike throws its rider.
 - Wind, tyre and body sound, dust and dents were found to follow speed, ground and load already.
 - Pictures: `node tools/qa/film.mjs dirt_buggy roll_truck --few` films any of the seven on the most open bare earth of the map, with the game's camera (`dirt_`) or from in front of the nose (`roll_`): full gas, a bend, the rear wheels locked, gas again.

@@ -106,7 +106,7 @@ const chalkMat = once(() =>
       }),
   ),
 );
-/** An open crate with straw in it and nothing else. `k`: which number is on it. */
+/** An open crate with straw in it and nothing else. `k`: which number is on it. The lid lies on it, 0.69 m up, and is a thing of its own: he can take it off. */
 export function crate(k: 0 | 1, open = true) {
   const o = new THREE.Group();
   mesh(boards(), pine(), 0, 0, 0, o);
@@ -120,6 +120,34 @@ export function crate(k: 0 | 1, open = true) {
   n.position.set(0, 0.37, 0.4545);
   n.receiveShadow = true;
   o.add(n);
-  return o;
+  return { o, lid: l };
 }
-export const breadSamples = () => [rope(), net(), crate(0), crate(1, false)];
+/** A net spread out, `r` metres to its edge: open meshes and a rope round it, light enough to throw. `sink`: how far its middle hangs over what lies under it. */
+export function spread(r = 1.3, sink = 0) {
+  const n = 14,
+    g: THREE.BufferGeometry[] = [],
+    up = (x: number, z: number) => sink * Math.max(0, 1 - (x * x + z * z) / (r * r)) ** 1.5,
+    cordOf = (a: [number, number], b: [number, number]) =>
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(
+          Array.from({ length: 9 }, (_, i) => {
+            const x = a[0] + ((b[0] - a[0]) * i) / 8,
+              z = a[1] + ((b[1] - a[1]) * i) / 8;
+            return new THREE.Vector3(x + 0.012 * Math.sin(i * 2.3 + b[1] * 9), 0.012 + up(x, z), z + 0.012 * Math.cos(i * 1.9 + a[0] * 7));
+          }),
+        ),
+        16,
+        0.0045,
+        4,
+      );
+  for (let i = 1; i < n; i++) {
+    const d = -r + (2 * r * i) / n,
+      w = Math.sqrt(r * r - d * d);
+    /* the meshes stand on their corners */ const c = Math.SQRT1_2,
+      q = (s: number, t: number): [number, number] => [(s + t) * c, (s - t) * c];
+    g.push(cordOf(q(d, -w), q(d, w)), cordOf(q(-w, d), q(w, d)));
+  }
+  g.push(new THREE.TorusGeometry(r, 0.012, 5, 48).rotateX(Math.PI / 2).translate(0, 0.012, 0));
+  return mesh(mergeGeometries(g)!, cord());
+}
+export const breadSamples = () => [rope(), net(), spread(), crate(0).o, crate(1, false).o];

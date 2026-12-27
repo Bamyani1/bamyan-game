@@ -3,7 +3,7 @@ import { backSolids } from './rooms/back';
 import { covers } from './rooms/covers';
 import { teaSeats, type Hall, type Seat } from './rooms/halls';
 import { teaSolids } from './rooms/solids';
-import { cornersOf, plan, roomFor, wooden } from './house';
+import { cornersOf, plan, rim, roomFor, wooden } from './house';
 import { noise3, pick, rng, type Rnd } from './mb';
 import { rampLength } from '../strips';
 import type { Building, Road, WorldJson } from '../world';
@@ -14,7 +14,7 @@ import { flight, isTall, porch } from './yards/hotel';
 import { here } from '../../city';
 import { arcades } from './street/arcade';
 import { terraces, west } from './street/west';
-import { INN, OUT, PIER } from './rooms/arches';
+import { front, HEAD, INN, OUT, PIER } from './rooms/arches';
 import { covers as lanes } from './street/cover';
 import { cutBack, fill } from './yards/cut';
 import { named } from './street/named';
@@ -143,6 +143,13 @@ export interface Gate {
   s: number;
   y: number;
 }
+/** Leaves, posts and arch of a yard gate, over its ground: as drawn, and as solid. */
+export const gateSize = (G: Gate) => {
+  const h = Math.min(2.25, G.h),
+    arch = (Math.abs(G.s) * 19.3) % 1 < 0.3,
+    rise = arch ? Math.min(0.75, G.w * 0.3) : 0;
+  return { h, arch, rise, top: h + (arch ? rise + 0.64 : 0.36) };
+};
 export interface Pole {
   x: number;
   z: number;
@@ -1310,6 +1317,17 @@ export class Town {
     });
     Object.assign(O.stats, { cleared: gone.size, doorless: this.houses.filter((H) => H.nodoor).length, unheaped: drop.size });
   }
+  /** The posts of the yard gates and the beam or arch over them carry whoever climbs up there. After bays(), when it is clear which gates stay. */
+  gateways() {
+    for (const c of this.out.cells.values())
+      for (const G of c.gates) {
+        const { h, arch, rise, top } = gateSize(G),
+          side = arch ? 0.5 : 0.42,
+          beam = G.y + h + rise;
+        for (const x of [-side, G.w]) this.fbox(G, x, G.y - 0.7, -0.3, x + side, arch ? beam : G.y + h + 0.3, 0.3);
+        this.fbox(G, -side, beam, -0.32, G.w + side, G.y + top, 0.32);
+      }
+  }
   /** The concrete slope up to the raised platform of a fuel station (w wide, z from -9 to 3): in front, or at the side when a house leaves no room for a car there. As gentle as fits, down to the ground over its whole width. Gives a corner, the way along the edge and the way out (all as seen from f), width, length and fall. */
   apron(f: { x: number; z: number; ax: number; az: number }, w: number, y: number) {
     const sides = [
@@ -1349,9 +1367,11 @@ export class Town {
       this.fbox(u, 0, u.fy, -di, t, u.fy + u.h1, 0);
       this.fbox(u, w - t, u.fy, -di, w, u.fy + u.h1, 0);
       if (u.back) backSolids(this, u);
-      else this.fbox(u, 0, u.fy, -u.d, w, u.fy + u.h1, -di);
+      else this.fbox(u, 0, u.fy, -u.d, w, u.top - 0.3, -di);
       this.fbox(u, 0, u.fy + u.h1 - 0.6, -di, w, u.top - 0.3, 0);
     } else this.fbox(u, 0, u.fy, -u.d, w, u.top - 0.3, 0);
+    if (!u.of) this.fbox(u, 0, u.top - 0.4, front(u) - 0.24, w, u.top + 0.07, front(u) + 0.07);
+    /* the arched walk before it has a roof or a terrace */ if (u.face === 2) this.fbox(u, 0, u.fy + u.h1, 0, w, front(u) ? u.top - 0.3 : u.fy + u.h1 + HEAD, OUT);
     const [x, z] = Town.pt(u, w / 2, (2.05 - (u.open && !u.lite ? 4 : 0)) / 2);
     this.floor(x, z, u.ax, u.az, w / 2, (2.05 + (u.open && !u.lite ? 4 : 0)) / 2, u.fy);
   }
@@ -2991,6 +3011,7 @@ export class Town {
       H.steps = (this.out.boxes.length - H.col[0]) / 7;
       if (H.walk !== undefined) {
         roomColliders(this, H);
+        this.rims(H);
         continue;
       }
       if (H.qala || (H.k === 'mud' && H.h > 5)) this.extra(H);
@@ -3005,6 +3026,7 @@ export class Town {
         const S = this.rectOfPoly(q.p);
         this.box(S.x, q.y + q.h / 2, S.z, S.hw, q.h / 2, S.hd, Math.atan2(-S.az, S.ax));
       }
+      this.rims(H);
       const R = this.rectOfPoly(H.p);
       const y0 = H.lo - 0.3,
         y1 = H.y + H.h;
@@ -3024,6 +3046,19 @@ export class Town {
     }
     this.who = null;
     this.colEnd = [this.out.boxes.length, this.out.hulls.length];
+  }
+  /** The low wall around a flat roof that he can climb to. */
+  private rims(H: House) {
+    if (H.h > 5 || H.dome || H.k === 'construction') return;
+    const [h, z0, z1] = rim(H),
+      n = H.p.length;
+    for (let i = 0; h && i < n; i += 2) {
+      const [x, z] = [H.p[i], H.p[i + 1]],
+        dx = H.p[(i + 2) % n] - x,
+        dz = H.p[(i + 3) % n] - z,
+        l = Math.hypot(dx, dz);
+      if (l > 0.3) this.fbox({ x, z, ax: dx / l, az: dz / l }, 0, H.y + H.h - 0.1, z0, l, H.y + H.h + h, z1);
+    }
   }
   private colEnd: [number, number] = [0, 0];
   /** Towers and gallery posts. */

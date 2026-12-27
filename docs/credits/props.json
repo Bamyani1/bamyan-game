@@ -781,6 +781,66 @@
    ]
   },
   {
+   "name": "Chess Set",
+   "author": "Riley Queen",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/chess_set",
+   "changes": "reduced, set up as a game after some moves",
+   "used_in": [
+    "props/chess_board.glb"
+   ]
+  },
+  {
+   "name": "Small Wooden Table 01",
+   "author": "Ulan Cabanilla",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/small_wooden_table_01",
+   "changes": "reduced, part of the radio repairman's table",
+   "used_in": [
+    "props/radio_bench.glb"
+   ]
+  },
+  {
+   "name": "Boombox",
+   "author": "Thomas Paul Mouilleron",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/boombox",
+   "changes": "reduced, part of the radio repairman's table",
+   "used_in": [
+    "props/radio_bench.glb"
+   ]
+  },
+  {
+   "name": "Television 02",
+   "author": "Benny Weimer",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/television_02",
+   "changes": "reduced, part of the radio repairman's table",
+   "used_in": [
+    "props/radio_bench.glb"
+   ]
+  },
+  {
+   "name": "Retro Multimeter",
+   "author": "elli moeller",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/retro_multimeter",
+   "changes": "reduced, part of the radio repairman's table",
+   "used_in": [
+    "props/radio_bench.glb"
+   ]
+  },
+  {
+   "name": "Screwdriver",
+   "author": "PierreB3D",
+   "licence": "CC0 1.0",
+   "url": "https://polyhaven.com/a/screwdriver",
+   "changes": "reduced, part of the radio repairman's table",
+   "used_in": [
+    "props/radio_bench.glb"
+   ]
+  },
+  {
    "name": "Trees, leaves and bark of the valley",
    "author": "this project",
    "licence": "same as the project",

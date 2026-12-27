@@ -1,3 +1,5 @@
+import { acts } from './act';
+import { voices } from './voices';
 import { soon } from '../../pieces/soon';
 import { combat } from '../../../../combat';
 import { next, VERSIONS } from '../../../../core/next';
@@ -13,6 +15,7 @@ import { aim0, hold, letGo } from '../../hold';
 import { joinWolf, type Gorgak } from '../../../team/wolf';
 import { Lights, type Light } from '../../lights';
 import { flat, V, wrap } from '../../noise';
+import { burns, DARK, shone } from '../../sight';
 import { ahead, purpose } from '../../pieces/aim';
 import { Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
@@ -21,7 +24,6 @@ import { THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
 import { BLAZES, CLOTH, COLUMN, DOOR, FIRES, TRUCK } from './place';
 import { type Pair } from '../../../../core/read';
-import type { Said } from '../../../run';
 import { LABEL, NOTE, PURPOSE } from './words';
 export type V3 = THREE.Vector3;
 export { SLUNG } from '../../hold';
@@ -31,9 +33,14 @@ export const say = (l: Line, o: Beat = {}): Beat => ({ who: l[0], text: l[1], da
 export const chat = (m: Run, ...ls: Line[]) => {
   for (const l of ls) void m.g.ui.say(l[0], l[1], l[2], l[3]);
 };
-type Goal = readonly [what: Pair, how: Pair, nudge?: Said];
+/** So long at least, and until nobody talks any more. */
+export const talked = (m: Run, secs: number) => {
+  let t = 0;
+  return m.until((dt) => (t += dt) >= secs && (!m.g.ui.talking || t > secs + 8));
+};
+type Goal = readonly [what: Pair, how: Pair];
 /** `way`: drawn on the map, by these points. */
-export const goal = (m: Run, [t, d, nudge]: Goal, way: false | [number, number][] = false) => m.goal(t, d, { nudge, way });
+export const goal = (m: Run, [t, d]: Goal, way: false | [number, number][] = false) => m.goal(t, d, { way });
 /** A goal he travels to: the map shows the way, and at its end the sign. */
 export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pair) => {
   m.data.way = way;
@@ -63,6 +70,7 @@ export interface Guard {
   i: number;
   t: number;
   busy: boolean;
+  /** a scene: he takes aim at this */ mark?: V3 | null;
 }
 /** All that burns, runs, looks and shines tonight. Made anew when he comes back to a checkpoint. */
 export class Night {
@@ -77,6 +85,8 @@ export class Night {
   column: Vehicle[] = [];
   lamp: Light | null = null;
   busy = false;
+  /** a scene that shows them: the light on the bridge burns and turns, and Gorgak may run */ live = false;
+  private still = false;
   private boom = 6;
   private heat = 0;
   private told = false;
@@ -86,10 +96,13 @@ export class Night {
   constructor(public m: Run) {
     const g = m.g;
     void g.audio.prepare?.('guns');
+    void g.audio.voices?.add('s01_night', voices(m));
+    acts(m);
+    m.after(() => void g.audio.voices?.add('s01_night', null), true);
     this.fires = new Fires(g);
     this.burn(FIRES);
-    /* come back after the bazaar, the house there has gone up already */ if (m.step > m.mission.steps.findIndex((s) => s.id === 'bazaar')) this.burn(BLAZES);
-    this.eyes = new Eyes(m);
+    /* come back after the bazaar, the house there has gone up already */ if (m.step > bazaar(m)) this.burn(BLAZES);
+    this.eyes = new Eyes(m, (p) => this.bright(p));
     this.lights = new Lights(m);
     this.lights.onFound = () => this.eyes.raise();
     this.glow = new Glow(g);
@@ -107,6 +120,13 @@ export class Night {
       g.ui.meter(null);
       for (const v of this.column) v.remove();
     });
+  }
+  /** How light it is there, 0..1: the night, the fires, the lamp that is on him, and the headlights of the column. */
+  bright(p: V3) {
+    let k = Math.min(1, DARK + burns(p, this.fires));
+    if (this.lights.lit) return 1;
+    for (const v of this.column) k = Math.max(k, shone(p, v.position, v.yaw, 0.45, 32));
+    return k;
   }
   burn(l: typeof BLAZES) {
     const w = this.m.g.world;
@@ -144,7 +164,7 @@ export class Night {
     g.sky.power = 0;
     if (sound) g.audio.play('power_off', { vol: 0.8 });
   }
-  guard(id: string, i: number, way: { x: number; z: number; yaw?: number }[], eye = 17) {
+  guard(id: string, i: number, way: { x: number; z: number; yaw?: number }[], eye: number) {
     const m = this.m,
       g = m.g,
       p = way[0],
@@ -166,7 +186,7 @@ export class Night {
     const q: Guard = { n, gun, aim, way, i: 0, t: 2 + i, busy: false };
     this.guards.push(q);
     this.eyes.list.push({ at: () => (n.down || n.gone || n.hostile ? null : n.position), yaw: () => n.yaw, half: 0.62, far: eye });
-    g.ui.mark({ id, pos: () => n.position, kind: 'enemy', facing: () => n.yaw, sight: eye, near: 60 } as never);
+    g.ui.mark({ id, pos: () => n.position, kind: 'enemy', facing: () => n.yaw, sight: eye * 0.37, near: 60 } as never);
     m.after(() => g.ui.unmark(id));
     return q;
   }
@@ -207,7 +227,7 @@ export class Night {
       v.setAi(ai);
       (v as unknown as { beam: boolean }).beam = true;
       this.column.push(v);
-      this.eyes.list.push({ at: () => (v.driver === 'ai' ? v.position : null), yaw: () => v.yaw, half: 0.5, far: 34, up: 1.7 });
+      this.eyes.list.push({ at: () => (v.driver === 'ai' ? v.position : null), yaw: () => v.yaw, half: 0.7, far: 45, up: 1.7 });
     }
   }
   private orders = new Map<Vehicle, VehicleAi>();
@@ -263,16 +283,26 @@ export class Night {
       g = m.g,
       P = g.player,
       scene = this.busy || P.state === 'scripted';
-    if (scene !== this.eyes.busy) this.dog?.freeze(scene);
+    if (this.still !== (scene && !this.live)) this.dog?.freeze((this.still = !this.still));
     this.eyes.busy = scene;
     this.fires.update(dt);
     this.far(dt);
-    if (!scene) this.lights.update(dt);
+    if (!scene || this.live) this.lights.update(dt);
     this.eyes.update(dt);
+    /* the music draws near with their trucks and their guards */ const close = [...this.column, ...this.guards.map((q) => q.n)].some(
+      (q) => flat(q.position, P.position) < 25,
+    );
+    if (!scene && (close || this.eyes.ear > 0.06)) g.audio.danger?.(Math.max(0.1, this.eyes.ear));
     for (const q of this.guards) {
       q.aim.kick *= Math.exp(-8 * dt);
-      const on = this.eyes.hot > 0 && !q.n.hostile ? 1 : 0;
+      const on = q.mark || (this.eyes.hot > 0 && !q.n.hostile) ? 1 : 0;
       q.aim.k += (on - q.aim.k) * (1 - Math.exp(-7 * dt));
+      const u = q.mark;
+      q.aim.pitch = u ? Math.atan2(u.y - q.n.position.y - 1.45, flat(u, q.n.position)) : 0;
+      if (u) {
+        q.n.faceTo(u);
+        continue;
+      }
       if (q.n.down || q.n.hostile || scene) continue;
       if (on) {
         q.n.faceTo(P.position.clone());
@@ -308,7 +338,7 @@ export class Night {
       }
     const l = this.glow;
     l.begin();
-    if (!scene) this.lights.draw(l);
+    if (!scene || this.live) this.lights.draw(l);
     for (const v of this.column) this.beams(l, v);
     const t = m.cars.get('taken');
     if (t && (t as unknown as { beam: boolean }).beam) this.beams(l, t);
@@ -348,7 +378,15 @@ export const there = async (m: Run, ...l: Person[]) => {
 };
 export const night = (m: Run) => m.data.s01 as Night;
 /** What tonight is about, over every goal. */
-export const about = (m: Run, t: Pair | null) => purpose(m, t, t === PURPOSE.both ? { pos: on(m, DOOR, 2), label: LABEL.home } : undefined);
+export const about = (m: Run, t: Pair | null) =>
+  purpose(
+    m,
+    t,
+    /* from the bazaar on the goal itself leads there: never two signs for one house */ t === PURPOSE.both && m.step < bazaar(m)
+      ? { pos: on(m, DOOR, 2), label: LABEL.home }
+      : undefined,
+  );
+const bazaar = (m: Run) => m.mission.steps.findIndex((s) => s.id === 'bazaar');
 /** The night, if he has come in the middle of it. */
 export async function begin(m: Run, dark = true) {
   if (!m.data.s01) {

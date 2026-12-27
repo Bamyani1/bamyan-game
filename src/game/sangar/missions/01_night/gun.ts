@@ -26,6 +26,7 @@ export function arm(m: Run) {
   });
   r.drop = () => {
     worn = false;
+    P.hung.delete(hang);
     o?.removeFromParent();
     sling?.band.removeFromParent();
     drop();
@@ -42,6 +43,7 @@ export function arm(m: Run) {
   /** In the same picture and place, so that nobody sees the change. */ const shelve = () => {
     drop();
     worn = true;
+    P.hung.add(hang);
     hang();
   };
   /** He hangs it on his back himself first; out of the guns it goes when his hands are free. */
@@ -49,12 +51,11 @@ export function arm(m: Run) {
     empty = true;
     for (const w of guns.own) w.spent = true;
     guns.draw(null);
-    m.warn(EMPTY);
+    g.ui.toast(...EMPTY);
   };
   m.each((dt) => {
-    if (gun(m) !== r) return;
-    if (worn) hang();
-    else if (r.out && guns.own.length) {
+    if (gun(m) !== r || worn) return;
+    if (r.out && guns.own.length) {
       if (empty) {
         if (!guns.now) shelve();
         return;

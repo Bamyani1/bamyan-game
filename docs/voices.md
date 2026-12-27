@@ -1,0 +1,24 @@
+# Spoken voices
+
+Every spoken line is one file: `public/assets/audio/voice/<mission>/<number>.m4a`, for mission one `s01`, for mission two `s02`. The numbers are those of the script. Which line has which number, and whether it is whispered, shouted or comes out of a telephone, stands in the mission's script: `01_night/script.ts` and `02_latif/script.ts`, together with the feeling his face shows while he says it, and `03_bread/say.ts`. The lines of the first two are numbered by scene and line: `8.3.m4a` is the third line of scene 8, `4.x.m4a` the one for who is found there, `4.y.m4a` for who has got away.
+
+## Put in another recording
+
+1. Name the recording after its line: `8.3.wav`, `16c.wav`, `line-16c.wav` or `line-m2-16c.wav` (also mp3, m4a, flac, ogg). Record it dry: the game itself adds distance, walls, telephone, radio and doors.
+2. `python3 tools/audio/voices.py <folder with the recordings> s01`
+
+It cuts the silence, brings all lines to the same loudness and replaces only the lines that are in the folder. A line without a file is shown and stays silent. After a line was added or taken away by hand, run the tool once more, since it also writes `list.json`.
+
+## Take another version of a line
+
+Some lines of mission three have two or three versions, all of them in the folder. `PICK` in `03_bread/say.ts` says which one is spoken, `SET` the same for lines that belong together: change the number there, and the words on the screen change with the voice.
+
+## What the game does with it
+
+- The voice starts with its line on the screen, and the line stands until the voice has ended.
+- It comes from the head of whoever says it, and the mouth moves with its loudness.
+- Only one person talks at a time. The story breaks off a shout, a shout never breaks off the story.
+- It stops with a skipped or broken off scene, a loss and the way back to the start, and waits in the pause menu.
+- Music and wind go down while somebody talks.
+
+`npm run replay -- voices-s01_night` plays mission one with a loss in every step and checks all this, `sangar:voices` does the same with mission two.

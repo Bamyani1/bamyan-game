@@ -720,6 +720,7 @@ export class Life {
   private hook = (r: Rig, dt: number) => {
     if (this.cur) this.cur.pose(r, this.hands, dt);
     else if (this.meal) this.poseMeal(r, dt);
+    else if (this.g.player.vehicle) return; /* his hands and his back belong to the car */
     this.hands.apply(r, dt);
   };
   private after = (r: Rig) => {
@@ -829,8 +830,8 @@ export class Life {
       }
     return null;
   }
-  /** A place away from the road, as near to the point as there is room. */
-  clearing(name: string, x: number, z: number): Spot {
+  /** A place away from the road, as near to the point as there is room. field: the edge of a field will do. */
+  clearing(name: string, x: number, z: number, field = false): Spot {
     const w = this.g.world,
       here = { x, z, y: w.heightAt(x, z), yaw: 0 },
       old = this.taken.find((s) => (s as { n?: string }).n === name);
@@ -838,7 +839,7 @@ export class Life {
     if (!w.known(x, z)) return here;
     this.near = housesBy(w, x, z, 200);
     this.wood = treesBy(w, x, z, 100);
-    const r = Object.assign(this.empty(x, z, true) ?? this.empty(x, z) ?? here, { n: name });
+    const r = Object.assign((field ? null : this.empty(x, z, true)) ?? this.empty(x, z) ?? here, { n: name });
     this.taken.push(r);
     this.g.vehicles.keepClear?.(r.x, r.z, 4);
     return r;

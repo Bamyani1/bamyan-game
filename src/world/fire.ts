@@ -23,28 +23,29 @@ const FLAME = 0,
 const vertex = /* glsl */ `
 attribute vec4 aP, aQ; /* where and which seed; kind, size, life or time of the blast, strength */
 uniform float gTime; uniform vec2 gWind; uniform vec3 uNight;
-varying vec2 vC, vA, vB; varying vec3 vK; varying vec4 vT;
+varying vec2 vC, vA, vB; varying vec3 vK, vW; varying vec4 vT;
 void cell(float f, vec2 n, vec4 r){ float i=mod(floor(f),n.x*n.y); vec2 c=vec2(mod(i,n.x),floor(i/n.x)); vec2 u=vec2(uv.x,1.-uv.y); vec2 q=r.xy+(c+mix(vec2(.02),vec2(.98),u))/n*r.zw; vA=vec2(q.x,1.-q.y); i=mod(i+1.,n.x*n.y); c=vec2(mod(i,n.x),floor(i/n.x)); q=r.xy+(c+mix(vec2(.02),vec2(.98),u))/n*r.zw; vB=vec2(q.x,1.-q.y); }
 void main(){
   float kind=aQ.x, s=aP.w, size=aQ.y, k=aQ.w, t=0.; vec3 p=aP.xyz; vec2 c=uv*2.-1.; vC=c; vK=vec3(kind,k,0.); vT=vec4(1.);
   vec3 to=normalize(cameraPosition-p), up=vec3(0.,1.,0.), rt=normalize(cross(up,to)), u2=cross(to,rt); vec3 v;
   float flick=.8+.2*sin(gTime*(9.+s*5.)+s*40.)*sin(gTime*5.3+s*17.)+.1*sin(gTime*23.+s*9.);
-  if(kind<.5){ float f=gTime*(27.+s*7.)+s*64.; cell(f,vec2(16.,4.),vec4(0.,0.,1.,.5)); vK.z=fract(f); float side=c.x*(fract(s*7.)>.5?1.:-1.); float h=size*(.92+.12*sin(gTime*3.1+s*30.)); v=p+rt*side*h*.36+up*(uv.y*1.04-.05)*h; v.xz+=gWind*uv.y*uv.y*h*.2; vT=vec4(vec3(1.),flick); }
+  if(kind<.5){ float f=gTime*(27.+s*7.)+s*64.; cell(f,vec2(16.,4.),vec4(0.,0.,1.,.5)); vK.z=fract(f); float side=c.x*(fract(s*7.)>.5?1.:-1.); float h=size*(.92+.12*sin(gTime*3.1+s*30.)); v=p+rt*side*h*.36+up*(uv.y*1.04-.05)*h; v.xz+=gWind*uv.y*uv.y*h*.2; vT=vec4(vec3(1.),flick*mix(.2,1.,smoothstep(size*.4,size*1.2,distance(cameraPosition.xz,p.xz)))); }
   else if(kind<1.5){ t=fract(gTime/aQ.z+s); float f=(gTime*9.+s*640.); cell(f,vec2(8.),vec4(0.,.5,.5,.5)); vK.z=fract(f); float a=s*6.28+(t-.5)*(fract(s*13.)-.5)*2.4, r=size*(.45+t*2.1); vec2 q=mat2(cos(a),-sin(a),sin(a),cos(a))*c; p.y+=size*(.7+t*7.5); p.xz+=gWind*size*(t*1.2+t*t*4.6)+vec2(sin(s*51.+gTime*.3),cos(s*37.+gTime*.26))*size*.35*t; v=p+(rt*q.x+u2*q.y)*r; float d=distance(cameraPosition,p);
     vT=vec4(mix(vec3(.05,.05,.055)*uNight,vec3(1.5,.5,.14)*flick*.42,exp(-t*5.5)*.95), smoothstep(0.,.1,t)*pow(1.-t,1.1)*.9*k*smoothstep(r*.4,r*1.6,d)); }
   else if(kind<2.5){ t=fract(gTime/aQ.z+s*7.3); vec3 q=p; float w=s*60.; q.y+=size*(.3+t*3.6); q.xz+=gWind*size*(t*1.6+t*t*2.2)+vec2(sin(gTime*2.3+w)+.6*sin(gTime*5.1+w*2.),cos(gTime*2.7+w*1.7)+.6*cos(gTime*4.6+w))*size*.22*t+vec2(sin(w*3.),cos(w*5.))*size*.4; float d=distance(cameraPosition,q), r=max(.011+.016*fract(s*31.),d*.0011); v=q+(rt*c.x+u2*c.y)*r; vT=vec4(1.,.42-.25*t,.1-.08*t,(1.-t)*step(.02,t)*(.6+.4*sin(gTime*31.+w))*14.*min(1.,.02/r*1.2)); vA=vB=vec2(0.); }
   else if(kind<3.5){ float d=distance(cameraPosition,p); p+=to*size*.12; v=p+(rt*c.x+u2*c.y)*size; vT=vec4(1.,.4,.1,k*flick*.13*smoothstep(size*.5,size*3.,d)); vA=vB=vec2(0.); }
   else { t=(gTime-aQ.z)/1.5; float f=t*25.; cell(clamp(f,0.,23.),vec2(5.),vec4(.5,.5,.5,.5)); vK.z=fract(f); if(t<0.||t>=.98){ gl_Position=vec4(2.,2.,2.,1.); return; } p.y+=size*(.35+t*.5); v=p+(rt*c.x+u2*c.y)*size*(.75+t*.7); vT=vec4(vec3(mix(5.,.25,smoothstep(0.,.5,t))),1.-smoothstep(.7,.98,t)); }
-  vec4 mv=viewMatrix*vec4(v,1.); gl_Position=projectionMatrix*mv; float far=-mv.z; vK.y=k*(kind>2.5&&kind<3.5?1.:1.-smoothstep(700.,1400.,far)); if(k<=.001) gl_Position=vec4(2.,2.,2.,1.);
+  vW=v; vec4 mv=viewMatrix*vec4(v,1.); gl_Position=projectionMatrix*mv; float far=-mv.z; vK.y=k*(kind>2.5&&kind<3.5?1.:1.-smoothstep(700.,1400.,far)); if(k<=.001) gl_Position=vec4(2.,2.,2.,1.);
 }`;
 const fragment = /* glsl */ `
-uniform sampler2D map; varying vec2 vC, vA, vB; varying vec3 vK; varying vec4 vT;
+uniform sampler2D map; uniform float gNear; varying vec2 vC, vA, vB; varying vec3 vK, vW; varying vec4 vT;
 void main(){
   vec4 a=mix(texture2D(map,vA),texture2D(map,vB),vK.z); float k=vK.x, r=length(vC);
   if(k<.5){ vec3 c=a.rgb*a.rgb; float e=smoothstep(0.,.12,1.-abs(vC.x))*a.a; gl_FragColor=vec4(c*vec3(4.,2.5,1.4)*e*vT.a*vK.y, a.a*.45*vK.y*e); }
   else if(k<1.5){ float m=a.a*vT.a*smoothstep(1.,.7,r); gl_FragColor=vec4(vT.rgb*(.35+a.r*1.5)*m,m); }
   else if(k<3.5){ float q=max(0.,1.-r); q=k<2.5?smoothstep(0.,.6,q):q*q*q; gl_FragColor=vec4(vT.rgb*vT.a*q*vK.y,0.); }
   else { float m=a.a*vT.a*vK.y; gl_FragColor=vec4(a.rgb*a.rgb*vT.rgb*m,m); }
+  /* what burns between the lens and him leaves him to be seen */ float n=max(gNear,.35); gl_FragColor*=mix(.1,1.,smoothstep(n*.8,n*2.2,distance(cameraPosition,vW)));
 }`;
 let cards: THREE.ShaderMaterial | undefined, ground: THREE.ShaderMaterial | undefined;
 /** One material for every flame, spark and cloud, so that all fires of a place are one draw. */
@@ -54,7 +55,7 @@ function cardMat(g: Game) {
   cards = new THREE.ShaderMaterial({
     vertexShader: vertex,
     fragmentShader: fragment,
-    uniforms: { gTime: u.gTime, gWind: u.gWind, map: { value: null }, uNight: { value: new THREE.Vector3(1, 1, 1) } },
+    uniforms: { gTime: u.gTime, gWind: u.gWind, gNear: u.gNear, map: { value: null }, uNight: { value: new THREE.Vector3(1, 1, 1) } },
     transparent: true,
     depthWrite: false,
     toneMapped: false,
@@ -374,5 +375,6 @@ export async function fireSamples(g: Game) {
   q.instanceCount = 1;
   const s = new THREE.PlaneGeometry(0.1, 0.1);
   s.setAttribute('aL', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+  /* without normals, as the real one: with them it would be another shader */ s.deleteAttribute('normal');
   return [new THREE.Mesh(q, m), new THREE.Mesh(s, groundMat(g))];
 }

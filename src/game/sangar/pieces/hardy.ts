@@ -12,8 +12,8 @@ const FIST = 27,
   /** how often he wards off a plain blow: the first, the second and the later ones in a row */ WARD = [0.35, 0.6, 0.8],
   /** s into a kick from which on a plain blow doesn't stop it any more: guard, step back, or hit hard */ BEGUN = 0.14,
   /** what a kick of theirs takes on top of the 10 in fight/close.ts */ BOOT = 6;
-/** `easy`: for somebody who has lost here twice. The two men may not shoot, but they are no sandbags: they ward off plain blows and kick back at once, a heavy blow goes through, and what they land hurts. */
-export function hardy(m: Run, men: Man[], easy = false) {
+/** `easy`: for somebody who has lost here twice. The two men may not shoot, but they are no sandbags: they ward off plain blows and kick back at once, a heavy blow goes through, and what they land hurts. `coat`: what is left of a blow. */
+export function hardy(m: Run, men: Man[], easy = false, coat = COAT) {
   const g = m.g,
     P = g.player as unknown as Hero,
     me = combat(g).me;
@@ -48,7 +48,7 @@ export function hardy(m: Run, men: Man[], easy = false) {
         /* and his turn comes at once */ if (!easy) close(g).answer(k.s);
         return null;
       }
-      return take({ ...w, damage: w.damage * COAT });
+      return take({ ...w, damage: w.damage * coat });
     };
   }
   m.after(

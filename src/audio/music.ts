@@ -17,10 +17,16 @@ const INSTEAD: Record<MusicState, MusicState[]> = {
   finale: ['title', 'explore'],
 };
 /** Seconds of quiet between two pieces while the player walks about: most of the time the valley is heard, not the score. */
-const REST = [70, 170];
+const REST = [70, 170],
+  /** in free play, where nothing else tells a story */ FREE = [22, 48],
+  /** a piece that no longer fits place or hour goes after so many seconds elsewhere, but not before it has been heard a little; then the next one comes soon */ MOVED = 8,
+  HEARD = 15,
+  SOON = 3;
 /** How loud each piece plays: the one for walking about stays behind the town, the wind and the night. */
 const LEVEL: Record<MusicState, number> = { title: 1, explore: 0.45, tense: 1, chase: 1, finale: 1 };
-const CALM = 0.62;
+const CALM = 0.62,
+  NEARER = 0.85,
+  /** the valley is asleep: these stay low in free play too */ NIGHTLY = /_(night|stars)$/;
 /** One piece at a time; changes land on a bar line of the piece that is playing. */
 export class Music {
   want: MusicState | null = null;
@@ -28,9 +34,13 @@ export class Music {
   private busy = false;
   private rest = 0;
   private used: string[] = [];
-  /** Which piece fits the place and the hour while the player walks about; `last` was heard before, `first` is true when the game has just asked for music. */
-  suits: ((last: string, first: boolean) => string) | null = null;
-  private last = '';
+  /** Which piece fits the place and the hour while the player walks about; `last` were heard before, the newest first; `first` is true when the game has just asked for music. */
+  suits: ((last: string[], first: boolean) => string) | null = null;
+  /** In free play all that fit now, so that the music follows him; otherwise null. */ fits: (() => string[]) | null = null;
+  private last: string[] = [];
+  private here = '';
+  private stay = 0;
+  private began = '';
   private asked = false;
   constructor(private m: Mixer) {}
   private quiet = false;
@@ -53,10 +63,11 @@ export class Music {
   get playing() {
     return this.deck?.state ?? null;
   }
-  set(s: MusicState | null) {
+  /** wait: seconds of quiet before it begins */
+  set(s: MusicState | null, wait = 0) {
     if (s === this.want) return;
     this.want = s;
-    this.rest = 0;
+    this.rest = wait;
     this.asked = true;
     void this.turn();
   }
@@ -98,13 +109,14 @@ export class Music {
           old.src.stop(at + len * 1.6);
           this.deck = null;
         }
-        if (!s) break;
+        if (!s || this.rest > 0) break;
         if (!got || !clip) {
           if (m.ready) this.want = null;
           break;
         } // the list of sounds may still be on its way: update() asks again
         const quiet = got.f.startsWith('calm_'),
-          L = quiet ? CALM : LEVEL[s],
+          roam = s === 'explore' && !!this.fits,
+          L = quiet ? (roam && !NIGHTLY.test(got.f) ? NEARER : CALM) : LEVEL[s] * (roam ? 1.2 : 1),
           loop = !!clip.meta.loop,
           src = m.source(clip, loop),
           gain = m.ctx.createGain(),
@@ -118,7 +130,8 @@ export class Music {
         src.start(at, clip.from);
         const life = s === 'explore' && loop ? clip.len * 2 : loop ? Infinity : clip.buf.duration;
         this.asked = false;
-        this.last = got.f;
+        this.last = [got.f, ...this.last].slice(0, 2);
+        this.began = this.here;
         this.deck = { state: s, file: got.f, src, gain, t0: at, bar: clip.meta.bar ?? 2, end: at + life };
         if (loop && life < Infinity) {
           gain.gain.setValueAtTime(L, at + life - 8);
@@ -132,14 +145,41 @@ export class Music {
       if (!this.goal) this.clear();
     }
   }
+  /** The piece fades, and after a breath another one comes. */
+  private leave(d: Deck, now: number) {
+    const p = d.gain.gain;
+    if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now);
+    else p.cancelScheduledValues(now);
+    p.setTargetAtTime(0, now, 1.6);
+    d.src.stop(now + 8);
+    this.deck = null;
+    this.rest = 4 + SOON;
+  }
+  /** He has come to another place, or the hour has changed. */
+  private follow(dt: number, now: number) {
+    const l = this.fits?.(),
+      d = this.deck;
+    if (!l || this.want !== 'explore') return;
+    const key = l.join();
+    if (key !== this.here) {
+      this.here = key;
+      this.stay = 0;
+    } else this.stay += dt;
+    if (this.stay < MOVED || this.busy) return;
+    if (d?.state === 'explore') {
+      if (now - d.t0 > HEARD && !l.includes(d.file)) this.leave(d, now);
+    } else if (!d && key !== this.began) this.rest = Math.min(this.rest, SOON);
+  }
   /** Call a few times a second. */
   update(dt: number) {
+    this.follow(dt, this.m.ctx.currentTime);
     const d = this.deck,
-      now = this.m.ctx.currentTime;
+      now = this.m.ctx.currentTime,
+      gap = this.fits ? FREE : REST;
     if (d && now >= d.end) {
       // after a piece for walking about there is a rest, then another one; after the finale the title piece plays for the credits
       this.deck = null;
-      this.rest = d.state === 'explore' ? REST[0] + Math.random() * (REST[1] - REST[0]) : 0;
+      this.rest = d.state === 'explore' ? gap[0] + Math.random() * (gap[1] - gap[0]) : 0;
       if (d.state === 'finale' && this.want === 'finale') this.want = 'title';
     }
     if (!this.deck && this.goal && !this.busy) {

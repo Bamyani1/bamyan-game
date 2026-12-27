@@ -61,9 +61,9 @@ export function rude() {
   };
   window.__rude = { flat, dash, charge, stand };
 }
-/** TRIES times the steps `steps` of mission `id` in the way `how` (window.__how), and he may get through at most `most` times. `see`: what else to write down, in the page. */
+/** TRIES times the steps `steps` of mission `id` in the way `how` (window.__how), and he may get through at most `most` of them, and at least `least`. `see`: what else to write down, in the page. */
 export const tries =
-  ({ id, steps, how, bots, most = 1 / 8, secs = 150, see = () => ({}) }) =>
+  ({ id, steps, how, bots, most = 1 / 8, least = 0, secs = 150, see = () => ({}) }) =>
   async (t) => {
     const N = +process.env.TRIES || 8,
       got = [];
@@ -76,13 +76,14 @@ export const tries =
     for (let i = 0; i < N; i++) {
       if (i) await t.ev(([id, s]) => __game.missions.start(id, s), [id, from]);
       if (!(await t.until('it begins', () => __steps[0] === __bot.step() && !__bot.scene() && __bot.run() !== window.__try, 90))) break;
-      await t.ev(() => Object.assign(window, { __try: __bot.run(), __from: __game.time }));
+      await t.ev(() => Object.assign(window, { __try: __bot.run(), __from: __game.time, __evs: __bot.ev.length }));
       const o = await t.until(
         'it ends',
         () => {
           const r = __try,
-            same = __bot.run() === r;
-          return (r.over || !same || !__steps.includes(__bot.step())) && { through: !r.over && same, secs: Math.round(__game.time - __from), health: Math.round(__game.player.health) };
+            same = __bot.run() === r,
+            /* the last step ends with the mission */ passed = __bot.ev.slice(__evs).some((e) => e[0] === 'mission:pass');
+          return (r.over || !same || !__steps.includes(__bot.step())) && { through: passed || (!r.over && same), secs: Math.round(__game.time - __from), health: Math.round(__game.player.health) };
         },
         secs,
       );
@@ -90,7 +91,7 @@ export const tries =
       t.log(steps[0], how, i + 1, JSON.stringify(got.at(-1)));
     }
     const won = got.filter((o) => o.through).length;
-    t.ok(`${how} from ${steps[0]}: got through ${won} of ${N}`, got.length === N && won <= Math.ceil(N * most), got.map((o) => (o.through ? `${o.secs} s, health ${o.health}` : o.late ? 'still there' : 'lost')).join(' | '));
+    t.ok(`${how} from ${steps[0]}: got through ${won} of ${N}`, got.length === N && won <= Math.ceil(N * most) && won >= N * least, got.map((o) => (o.through ? `${o.secs} s, health ${o.health}` : o.late ? 'still there' : 'lost')).join(' | '));
   };
 /** No key at each of these checkpoints for a minute: nobody comes, nothing is lost. `calm`: in the page, whether nobody is after him. */
 export const idle =

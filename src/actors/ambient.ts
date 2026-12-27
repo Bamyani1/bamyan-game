@@ -10,6 +10,7 @@ import { Folk, type Step } from './folk';
 import type { Stall } from '../world/town/stalls';
 import { Indoors } from './indoors';
 import { Guests } from './guests';
+import { Talks } from './talks';
 import { ditchCells, ditchKey } from '../world/ground';
 import { piled, solids, type ShopAt } from '../world/town/rooms/plan';
 
@@ -111,6 +112,7 @@ export class Ambient {
   folk: Folk;
   indoors: Indoors;
   guests: Guests;
+  talks: Talks;
   constructor(
     private g: Game,
     public nav: Nav,
@@ -225,6 +227,7 @@ export class Ambient {
     this.indoors = new Indoors(g, this);
     this.guests = new Guests(g, this);
     this.day = new Day(g, this, spawn);
+    this.talks = new Talks(g, this);
     const self = this;
     g.interact.add({
       id: 'npc_greet',
@@ -529,7 +532,7 @@ export class Ambient {
       const adults = this.adults;
       for (const s of [...this.souls]) {
         const d = Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z);
-        if (s.job === 'inside') continue;
+        if (s.job === 'inside' || (d < 98 && this.talks.mine(s))) continue;
         if (
           d > DROP ||
           (adults && (s.p.model === 'boy' || s.p.girl)) ||
@@ -561,6 +564,10 @@ export class Ambient {
     this.day.update(dt);
     this.indoors.update(dt);
     this.guests.update(dt);
+    this.talks.update(dt);
+  }
+  /** The one who answers the player just now. */ get asked() {
+    return this.busyTalk ? this.near : null;
   }
   private pickNear(P: THREE.Vector3) {
     if (this.busyTalk) return;
@@ -895,7 +902,7 @@ export class Ambient {
     const u = k.f.u,
       yaw = k.f.yaw,
       at = (a: number, c: number) => [u.x + u.ax * a - u.az * c, u.z + u.az * a + u.ax * c] as const;
-    if (R() < 0.35) {
+    if (!k.own && R() < 0.35) {
       const n = R() < 0.3 ? 2 : 1,
         fem = R() < 0.4 && !(this.day.on && this.day.late());
       for (let i = 0; i < n; i++) {

@@ -67,6 +67,7 @@ export interface CameraRig {
 }
 
 export interface PlayerApi {
+  /** metres that his backpack stands out behind him, 0 without one */ readonly pack: number;
   root: THREE.Object3D;
   /** Feet position. */
   position: V3;
@@ -230,6 +231,7 @@ export interface MarkerOpts {
   /** Sight cone length in metres. */ sight?: number;
 }
 export interface UiApi {
+  /** All notices go, also those that wait: what they say is no longer true. */ sweep(): void;
   prompt(text: Pair | null, key?: string): void;
   objective(text: Pair | null, detail?: Pair): void;
   /** What a whole mission is about, over every goal; each new goal then first comes large into the middle. */ purpose(text: Pair | null): void;
@@ -330,13 +332,46 @@ export interface LoopHandle {
   set(o: { vol?: number; rate?: number; pos?: V3 }): void;
   stop(fade?: number): void;
 }
+/** Somebody who speaks from his place in the world. */
+export interface VoiceHandle extends LoopHandle {
+  /** how long the recording is, in seconds */ readonly secs: number;
+  /** how loud he is just now, 0..1, for his mouth */ level(): number;
+}
 export type ActionMood = 'hide' | 'search' | 'fight' | 'chase';
-export type Volume = 'master' | 'music' | 'action' | 'sfx';
+export type Volume = 'master' | 'music' | 'action' | 'sfx' | 'voice';
+/** How a line is spoken, or what it comes through. */
+export type VoiceWay = 'talk' | 'low' | 'whisper' | 'shout' | 'phone' | 'radio' | 'radios' | 'door';
+/** The spoken lines of a mission: `<base><file>.m4a`, and `<base>list.json` names the files that are there. */
+export interface VoiceSet {
+  base: string;
+  /** who ('*': whoever says it), the words as on the screen, the file, how */ lines: [who: string, text: string, file: string, way: VoiceWay][];
+  /** whose mouth it comes from, or several places at once; null: the hero's */ from(file: string, who: string): (() => V3 | null) | (() => V3 | null)[] | null;
+}
+export interface Spoken {
+  /** how long it is; 0 until it is unpacked */ readonly secs: number;
+  readonly on: boolean;
+  /** 0 .. 1, now */ readonly level: number;
+  stop(fade?: number): void;
+}
 export interface AudioApi {
+  /** spoken lines */ readonly voices?: {
+    add(id: string, set: VoiceSet | null): Promise<void>;
+    ready(who: string, text: string): boolean;
+    long(who: string, text: string): Promise<number>;
+    busy(aside?: boolean): boolean;
+    say(who: string, text: string, near?: (() => V3 | null) | null): Spoken | null;
+  };
+
   play(name: string, o?: SoundOpts): void;
   /** is there such a sound */ has?(name: string): boolean;
   loop(name: string, o?: SoundOpts): LoopHandle;
-  music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
+  /** fetches these sounds and says whether all of them are here */ ready?(names: string[]): boolean;
+  /** seconds of the audio clock: it stands still while nothing can be heard */ clock?(): number;
+  /** a recorded voice from its place, dulled by distance and walls all the while; `at`: from this second on. null: it cannot be heard now */ voice?(
+    name: string,
+    o: { pos: V3; vol?: number; at?: number },
+  ): VoiceHandle | null;
+  /** In Sangar one 'tense' is enough: the piece rises and sinks by itself with the danger. 'chase': he runs. null: no music, but a fight has its own; for bread and goodbyes. 'quiet': none, not even in a fight. */ music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
   /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;
@@ -351,6 +386,7 @@ export interface AudioApi {
     mood: ActionMood | 'auto' | null,
     o?: { front?: number },
   ): void;
+  /** 0..1, told again and again while it lasts: how nearly somebody the fight does not know has found him; 1: found */ danger?(k: number): void;
   setVolume(kind: Volume, v: number): void;
   /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(
     id: string,
@@ -367,7 +403,7 @@ export interface HeritageApi {
   /** Both figures as they stood, in stone, for old pictures. Resolves when they are there. */
   old(on: boolean): Promise<void>;
   /** A lamp to carry about at night: move `pos`, `k` 0 out .. 1 burning. There is one; false gives it back. */
-  lantern(on: boolean): { pos: V3; k: number } | null;
+  lantern(on: boolean, tone?: THREE.Color): { pos: V3; k: number } | null;
   /** Metres that a point is in the rock of the Buddha cliff as it is drawn from near; below 0 it is before it. */
   sunk(x: number, y: number, z: number): number;
 }
@@ -383,14 +419,22 @@ export interface Events {
   /** his blow is on its way */ 'npc:swing': { pos: V3 };
   'npc:talk': { npc: Npc };
   /** the player lent somebody a hand */ 'folk:helped': { who: string };
-  'player:damage': { n: number };
+  'player:damage': { n: number; from?: THREE.Vector3 };
   'player:dead': Record<string, never>;
   'player:punch': { pos: V3; hit: boolean };
   /** the fist starts */ 'player:swing': { pos: V3 };
   /** a blow on his raised arms; parry: just in time */ 'player:block': { pos: V3; parry: boolean };
   /** a falling body reaches the ground */ 'body:fall': { pos: V3 };
   'player:land': { speed: number };
-  footstep: { pos: V3; surface: Surface; run: boolean; player: boolean; /** only in the test fight */ gait?: 'crouch' | 'walk' | 'run' | 'sprint' };
+  footstep: {
+    pos: V3;
+    surface: Surface;
+    run: boolean;
+    player: boolean;
+    /** the hero's alone */ gait?: 'crouch' | 'walk' | 'run' | 'sprint';
+    /** and his speed, m/s */ v?: number;
+  };
+  /** the hero breathes so hard that one hears it: 0..1 */ 'body:breath': { out: boolean; hard: number };
   /** the hero's hands and body on something, only in the test fight; hard: 0..1 */ 'body:move': {
     kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide';
     pos: V3;
@@ -445,6 +489,7 @@ export interface Settings {
   music: number;
   /** the score of a fight */ action: number;
   sfx: number;
+  voice: number;
   /** Dari beside the English */ dari: boolean;
   /** how the switch DARI stood when this was saved */ dariWas?: boolean;
   /** the season of free roam; auto goes round by itself after the first story */ season?: 'auto' | SeasonName;

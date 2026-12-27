@@ -19,6 +19,7 @@ self.onmessage = (e: MessageEvent) => {
     T = new Town(d.m as InitMsg);
     const o = T.run();
     T.bays();
+    T.gateways();
     const occ = new Uint8Array(NC * NC);
     for (const k of o.cells.keys()) occ[k] = 1;
     const pack = (a: number[]) => new Float32Array(a),

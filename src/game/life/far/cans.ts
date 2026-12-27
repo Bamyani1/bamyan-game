@@ -7,6 +7,8 @@ import { Hands, V, clamp, ease, palmAt } from '../hands';
 import { Puffs, share } from '../things';
 import { bank, housesBy, middle } from './land';
 import { digits, type Pair } from '../../../core/read';
+import { next } from '../../../core/next';
+import { PACE } from '../../../combat/view/link';
 /** Litres in both cans, and in the barrel at the house. */
 const CANS = 40,
   BARREL = 75,
@@ -61,23 +63,17 @@ export class Cans extends Act {
   }
   find(): Spot {
     const w = this.g.world,
-      x = -3750,
-      z = 2194;
+      x = -3722,
+      z = 2195;
     if (!w.known(x, z)) return { x, z, y: w.heightAt(x, z), yaw: 0 };
-    // the house whose way to the stream is long enough to be work and short enough to be fun
-    const far = (p: { x: number; z: number }) => {
-        const b = bank(w, p.x, p.z);
-        return b ? Math.hypot(b.x - p.x, b.z - p.z) : 1e9;
-      },
-      L = housesBy(w, x, z, 260)
-        .map((h) => middle(h.p))
-        .map((m) => ({ ...m, d: far(m) }))
-        .filter((m) => m.d > 45 && m.d < 130)
-        .sort((a, b) => Math.abs(a.d - 80) - Math.abs(b.d - 80)),
-      h = L[0] ?? { x, z },
+    // A house in the first row, 65 m from the stream. Behind it the walls of the yards, which only the finished village knows, close the way to the water.
+    const h =
+        housesBy(w, x, z, 40)
+          .map((q) => middle(q.p))
+          .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] ?? { x, z },
       b = bank(w, h.x, h.z) ?? h,
       l = Math.hypot(b.x - h.x, b.z - h.z) || 1;
-    const s = this.L.clearing('cans_house', h.x + ((b.x - h.x) / l) * 9, h.z + ((b.z - h.z) / l) * 9),
+    const s = this.L.clearing('cans_house', h.x + ((b.x - h.x) / l) * 9, h.z + ((b.z - h.z) / l) * 9, true),
       q = bank(w, s.x, s.z);
     if (q) this.bank.set(q.x, w.heightAt(q.x, q.z), q.z);
     return s;
@@ -148,11 +144,12 @@ export class Cans extends Act {
       4,
     );
   }
-  /** How far the water swings: speed, sudden steps and quick turns. */
+  /** How far the water swings: speed, sudden steps and quick turns. His usual run keeps it in, in either version. */
   private shake(dt: number) {
     const p = this.g.player.position,
-      x = (p.x - this.last.x) / dt,
-      z = (p.z - this.last.z) / dt,
+      k = (next.on ? 3.6 / PACE.run : 1) / dt,
+      x = (p.x - this.last.x) * k,
+      z = (p.z - this.last.z) * k,
       jerk = Math.min(12, Math.hypot(x - this.v.x, z - this.v.z) / dt),
       v = Math.hypot(x, z);
     this.last.copy(p);

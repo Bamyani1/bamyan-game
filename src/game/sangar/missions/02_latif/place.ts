@@ -6,7 +6,8 @@ export const LAMP: { house: [number, number]; seat: [number, number] } = { house
 export const POST = { x: 251.6, z: -235.6 },
   CRATE = { x: 253.6, z: -239.4 },
   DESK = { x: 249.6, z: -239.5 },
-  BOX = { x: 248.75, z: -239.55 };
+  BOX = { x: 248.75, z: -239.55 },
+  /** the small crate that Sohrab takes along */ BULLETS = { x: 254.78, z: -239.2 };
 /** Half way, beside the generator, where nobody hears him: from here he goes on if he falls later. */
 export const HALF = { x: 128.6, z: -215.4 },
   /** the corner from which he sees the whole post */ LOOK = { x: 205, z: -230 };

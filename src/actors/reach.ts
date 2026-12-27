@@ -1,7 +1,6 @@
 // Hands on things, and the way onto and off what carries him: loads, doors, cars, saddles. The feet and hands go to real places and the body follows.
 import * as THREE from 'three';
 import { SOLID } from '../core/physics';
-import { next } from '../core/next';
 import type { Vehicle } from '../core/types';
 import { Board, type Cabin } from './board';
 import { Hold } from './hold';
@@ -25,8 +24,7 @@ const _a = V(),
   _w = V(),
   _d = V(),
   _box = new THREE.Box3(),
-  UP = new THREE.Vector3(0, 1, 0),
-  /** metres a man on his right knee needs, from ahead round by his left */ ROOM = [0.58, 0.5, 0.42, 0.44, 0.52, 0.48, 0.44, 0.48];
+  UP = new THREE.Vector3(0, 1, 0);
 
 /** The knees give way under a weight and push up again. `x` is how far the hips are down, metres. */
 export class Knees {
@@ -167,13 +165,16 @@ export interface Leaf {
   hz: number;
   nx: number;
   nz: number;
+  /** along the leaf, to its hinge */ lx: number;
+  lz: number;
   k: number;
 }
-/** Walking into a house: the hand on the side of the leaf goes to its edge, pushes it and lets go when the way is free. */
+/** Walking into a house: the hand on the side of the leaf goes to its edge, pushes it and lets go when the way is free. On the way out it pulls the leaf by its edge. */
 export class Push {
   private w = 0;
   private side = 0;
   private lean = 0;
+  private pull = false;
   private g = V();
   pose(r: Rig, root: THREE.Object3D, d: Leaf | null, vx: number, vz: number, dt: number) {
     let on = false;
@@ -183,9 +184,12 @@ export class Push {
       root.updateMatrixWorld();
       root.worldToLocal(_a.set(d.hx, d.hy, d.hz));
       const far = Math.hypot(_a.x, _a.z);
-      on = d.k < 0.985 && _a.z > 0.1 && far < 1 + 0.1 * v && Math.abs(_a.x) < 0.6 && vx * d.nx + vz * d.nz > (this.w > 0 ? -0.1 : 0.3);
+      const go = vx * d.nx + vz * d.nz;
+      if (this.w <= 0) this.pull = go < 0;
+      on = d.k < 0.985 && _a.z > (this.pull ? 0 : 0.1) && far < (this.pull ? 1.1 + 0.2 * v : 1 + 0.1 * v) && Math.abs(_a.x) < 0.6 && (this.pull ? -go : go) > (this.w > 0 ? -0.1 : 0.3);
       if (on && this.w <= 0) {
-        this.side = _a.x > 0 ? 0 : 1;
+        _b.set(d.lx, 0, d.lz).applyQuaternion(_q.copy(root.quaternion).invert());
+        this.side = (this.pull ? _b.x : _a.x) > 0 ? 0 : 1;
         if (r.palms[this.side].w > 0.05) on = false;
         else r.palm(this.side, p);
       }
@@ -199,14 +203,19 @@ export class Push {
       s = this.side ? -1 : 1;
     if (on) {
       const n = _b.set(d!.nx, 0, d!.nz).applyQuaternion(_q.copy(root.quaternion).invert());
-      _a.addScaledVector(n, -0.035);
+      _a.addScaledVector(n, this.pull ? 0.035 : -0.035);
       p.lerp(_a, 1 - Math.exp(-(22 + 6 * v) * dt));
       o.n.copy(n);
       o.f.set(-s * 0.15, 0.9, 0.35).normalize();
+      if (this.pull) {
+        /* flat on the inner side, then round the edge as soon as there is a gap */ const k = ease(clamp((d!.k - 0.03) / 0.2));
+        o.f.set(0, 0.9 - 0.4 * k, 0).addScaledVector(n, -0.2 - 0.7 * k).normalize();
+        o.n.multiplyScalar(k - 1).addScaledVector(_c.set(d!.lx, 0, d!.lz).applyQuaternion(_q), k).normalize();
+      }
     } else p.lerp(r.palm(this.side, _c), 1 - Math.exp(-4 * dt));
     o.p.copy(p);
     o.dir = 1;
-    o.grip = 0.08;
+    o.grip = this.pull ? 0.45 : 0.08;
     o.w = ease(this.w);
     /* he leans in as far as his arm is too short */ this.lean = clamp(this.lean + (on ? (o.miss - 0.02) * 14 : -this.lean * 6) * dt, 0, 0.34);
     r.bow((0.1 + this.lean) * o.w);
@@ -227,7 +236,7 @@ interface Bike {
 /** What he takes hold of and sits on: loads, doors, cars, saddles, a man from behind, the ground under him. It knows the hero; the words others call stay on him. */
 export class Reach {
   constructor(private h: Hero) {}
-  /** 0..1 down on one knee, because he crouches and stands still */ bow = 0;
+  /** 0..1 down over his feet, because he crouches and stands still */ bow = 0;
   bowT = 0;
   private sitT = 0;
   rests = false;
@@ -305,7 +314,7 @@ export class Reach {
   climb(on: Vehicle, side: 1 | -1, to: THREE.Vector3 | null = null, turn = 0) {
     const c = (on as unknown as { cabin?(): Cabin | null }).cabin?.(),
       r = this.h.rig;
-    if (!c || !r) return false;
+    if (!c || !r || !Board.way(c, !!to, r)) return false;
     on.root.updateWorldMatrix(true, false);
     this.unboard();
     this.slide = null;
@@ -322,6 +331,7 @@ export class Reach {
     this.h.board = this.boardOn = null;
     if (!r) return;
     r.still = false;
+    r.footK = 0;
     if (!left) return;
     r.footW[0] = r.footW[1] = r.palms[0].w = r.palms[1].w = 0;
     r.bend = r.elbows = 0;
@@ -340,7 +350,7 @@ export class Reach {
         this.h.trail.copy(this.seenP).sub(this.h.root.position);
         this.h.root.position.copy(this.seenP);
       }
-    }
+    } else if (B.out && this.h.wish.m > 0.2) B.leave();
   }
   /** Down on one knee beside something, both hands free, and up again. Resolves when he is there. */ knee = false;
   kneeDone: (() => void) | null = null;
@@ -356,7 +366,7 @@ export class Reach {
     return (on ? w >= 1 : w <= 0) ? Promise.resolve() : new Promise<void>((r) => (this.kneeDone = r));
   }
   get kneeling() {
-    return this.knee || (!this.bow && (this.h.rig?.kneel ?? 0) > 0);
+    return this.knee || (this.h.rig?.kneel ?? 0) > 0;
   }
   /** Takes somebody from behind without a sound and lets him down on his back: hold.ts. True once he lies there; false at once when it can't be done from here. */ grab: {
     h: Hold;
@@ -572,6 +582,7 @@ export class Reach {
     this.rests = true;
   }
   seat: THREE.Object3D | null = null;
+  /** the car leans his body, vehicles/cabin.ts */ sways = false;
   /** Puts the hips on the seat and the hands on the wheel. */
   sit(v: Vehicle, dt: number) {
     const r = this.h.rig,
@@ -591,7 +602,8 @@ export class Reach {
     this.h.root.updateMatrixWorld();
     const w = (v as unknown as { model?: { wheel?: { pos: THREE.Vector3; axis: THREE.Vector3 } | null } }).model?.wheel,
       bike = v.kind === 'motorbike' || v.kind === 'zarang';
-    if (w && !bike)
+    this.sways = !!w && !bike;
+    if (this.sways)
       (v as unknown as { hold(r: Rig, root: THREE.Object3D, dt: number): void }).hold(r, this.h.root, dt); /* hands on the wheel: vehicles/cabin.ts */
     else {
       r.handW[0] = r.handW[1] = 0;
@@ -638,11 +650,10 @@ export class Reach {
   /** Crouched and still he goes down on one knee behind his wall, as the soldiers do; to aim or to go on he comes up. */
   stoop(dt: number, r: Rig, down: boolean) {
     const on =
-        next.on &&
         down &&
         this.h.ground &&
         !this.h.over.vault &&
-        (this.h.real < 0.3 || this.bowT > 0) /* he may move off a wall meanwhile */ &&
+        (this.h.real < 0.3 || this.bowT > 0) &&
         this.h.wish.m < 0.05 &&
         this.h.stun <= 0 &&
         this.h.ready &&
@@ -651,31 +662,13 @@ export class Reach {
     if (!on && !was) return;
     this.bowT = clamp(was + (on ? dt / 0.42 : -dt / (this.h.wish.m > 0.05 ? 0.2 : 0.3)));
     this.bow = ease(this.bowT);
-    r.kneel = this.bow;
+    r.hunker = this.bow;
+    /* his knees need room ahead */ const p = this.h.p,
+      far = (a: number) => this.h.g.physics.raycast(_v.set(p.x, p.y + 0.42, p.z), _d.set(Math.sin(this.h.yaw + a), 0, Math.cos(this.h.yaw + a)), 0.6, SOLID)?.dist ?? 0.6;
+    r.ahead = Math.min(far(-0.4), far(0), far(0.4));
     const idle = on && !this.h.arms?.now && !this.load && this.grip < 0.03 && !this.h.posing;
     this.lap = clamp(this.lap + (idle ? dt : -dt) / 0.35);
     r.propped = ease(this.lap);
     if (on && was < 0.75 && this.bowT >= 0.75) this.h.over.touch('kneel', 0.3);
-  }
-  /** On one knee he needs more room than on his feet: he moves off a wall until knee, elbow and toes are clear of it. `v` is the way of this step. */
-  room(v: THREE.Vector3, dt: number) {
-    if (this.bowT <= 0 || this.h.wish.m > 0.05 || !this.h.ground) return;
-    let x = 0,
-      z = 0;
-    for (let i = 0; i < 8; i++) {
-      const a = this.h.yaw + (i * Math.PI) / 4,
-        need = ROOM[i];
-      _d.set(Math.sin(a), 0, Math.cos(a));
-      let far = need;
-      for (const y of [0.35, 0.85])
-        far = Math.min(far, this.h.g.physics.raycast(_v.set(this.h.p.x, this.h.p.y + y, this.h.p.z), _d, need, SOLID)?.dist ?? need);
-      x -= _d.x * (need - far);
-      z -= _d.z * (need - far);
-    }
-    const l = Math.hypot(x, z);
-    if (l < 0.01) return;
-    const go = Math.min(l * 0.5, 0.6 * dt) / l;
-    v.x += x * go;
-    v.z += z * go;
   }
 }

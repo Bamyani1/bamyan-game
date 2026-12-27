@@ -412,6 +412,7 @@ export class Tile {
         for (const c of q) if (c.m) c.m.visible = all;
       }
     }
+    (this.look!.mat.userData.maps as { uFine: { value: number } }).uFine.value = +this.chunks.every((c) => c.want > 0 || (c.lod === 0 && c.m!.visible));
     return n;
   }
   /** Roads fade out at 430 m, so those further off are not drawn. */

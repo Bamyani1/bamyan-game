@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Person } from '../actors/person';
-import type { Game, V3 } from '../core/types';
+import type { Game, Spoken, V3 } from '../core/types';
 /** Short shouts over the heads. They stand in a lane of their own: story talk never holds them back, and they never break it off. */
 const CSS = `
 .b-bark{position:absolute;inset:0;pointer-events:none;color:#fff4dc;font:700 1.3rem/1.2 'Alegreya Sans',sans-serif;text-shadow:0 0 .12em #120c06,0 .06em .2em rgba(12,8,4,.95),0 0 .5em rgba(12,8,4,.85),0 0 1em rgba(12,8,4,.6)}
@@ -12,6 +12,7 @@ const CSS = `
 .b-bark b{margin-right:.5em;color:#ffd592;font-weight:700}`;
 const FAR = 45,
   /** s it stands */ LONG = 1.5,
+  /** s its voice may come later */ LATE = 0.4,
   /** s until the same man calls the same words again */ SAME = 6,
   /** px to the edge of the picture and to what else stands on it */ EDGE = 28,
   GAP = 8;
@@ -24,6 +25,7 @@ interface Shout {
   t: number;
   at?: V3;
   radio: boolean;
+  voice?: Spoken | null;
   box: HTMLElement;
   w: number;
   h: number;
@@ -40,6 +42,7 @@ class Barks {
   private keep: DOMRect[] = [];
   private keepT = -9;
   private p = new THREE.Vector3();
+  private lost = -9;
   constructor(private g: Game) {
     const ui = document.getElementById('ui')!,
       css = document.createElement('style');
@@ -48,17 +51,22 @@ class Barks {
     this.root.append(css);
     ui.append(this.root);
     g.engine.before.push(() => this.place());
+    /* he has lost: nobody shouts on into it, nor begins when the talk is broken off */ g.on('mission:fail', () => {
+      this.lost = g.time;
+      this.sweep(true);
+    });
   }
   private sound(k: string, vol: number) {
     if (this.g.audio.has?.(k)) this.g.audio.play(k, { vol });
   }
   private over(s: Shout) {
-    return this.g.time - s.t > LONG || this.g.time < s.t || (typeof s.who !== 'string' && (s.who.down || s.who.gone));
+    return this.g.time - s.t > Math.max(LONG, (s.voice?.secs ?? 0) + 0.2) || this.g.time < s.t || (typeof s.who !== 'string' && (s.who.down || s.who.gone));
   }
-  private sweep() {
+  private sweep(all = false) {
     this.now = this.now.filter((s) => {
-      if (!this.over(s)) return true;
+      if (!all && !this.over(s)) return true;
       s.box.remove();
+      s.voice?.stop();
       if (s.radio) this.sound('radio_off', 0.5);
       return false;
     });
@@ -71,6 +79,7 @@ class Barks {
       radio = !!o.radio,
       key = id + '|' + text;
     this.sweep();
+    if (t >= this.lost && t - this.lost < 1) return false;
     if (!man && !radio && !o.at) return false;
     if (man && (man.down || man.gone)) return false;
     if (!radio && (man?.position ?? o.at!).distanceTo(g.player.position) > FAR) return false;
@@ -85,11 +94,17 @@ class Barks {
     box.append(text);
     box.style.visibility = 'hidden';
     this.root.append(box);
-    this.now.push({ who, id, text, t, at: o.at?.clone(), radio, box, w: 0, h: 0, side: 0 });
+    const s: Shout = { who, id, text, t, at: o.at?.clone(), radio, box, w: 0, h: 0, side: 0 };
+    this.now.push(s);
+    this.voice(s);
     if (radio) this.sound('radio_on', 0.6);
     if (bark.log.length > 400) bark.log.splice(0, 200);
     bark.log.push({ t, id, text });
     return true;
+  }
+  private voice(s: Shout) {
+    const m = typeof s.who === 'string' ? null : s.who;
+    s.voice = this.g.audio.voices?.say(s.id, s.text, () => (m ? (m.rig?.bone('Head', new THREE.Vector3()) ?? m.position) : (s.at ?? null)));
   }
   private get hidden() {
     const ui = this.root.parentElement!;
@@ -99,6 +114,7 @@ class Barks {
   private place() {
     if (!this.now.length) return;
     this.sweep();
+    /* somebody else was still talking */ for (const s of this.now) if (!s.voice && this.g.time - s.t < LATE) this.voice(s);
     const hide = this.hidden;
     this.root.style.visibility = hide ? 'hidden' : '';
     if (hide || !this.now.length) return;

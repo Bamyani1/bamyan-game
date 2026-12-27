@@ -11,11 +11,13 @@ import { Music } from './music';
 import { Radio } from './radio';
 import { EARLY, LIFE, SOUNDS, STATES } from './sounds';
 import type { OwnSound } from './mixer';
+import { Voices } from './spoken';
+import { Walks } from './walks';
 import { VehicleSounds } from './vehicles';
 
 /** The things of part one, once that file is there. */
 const SETS = Object.values(import.meta.glob<Record<string, OwnSound>>('./sets.ts', { eager: true, import: 'SETS' }))[0];
-/** What his hands play in part one where the gun does not yet say the name itself. */
+/** What his hands play where the gun does not yet say the name itself. */
 const HANDS: Record<string, [string, number]> = {
   gun_auto: ['own_ak', 1],
   gun_rifle: ['own_kaka', 1],
@@ -39,17 +41,20 @@ export function create(g: Game): System {
   const music = new Music(m),
     veh = new VehicleSounds(g, m),
     amb = new Ambience(g, m),
+    walks = new Walks(g, amb),
     radio = new Radio(g, m, music, amb),
     action = new Action(g, m, music, (n) => new Knob(m.ctx, n.gain, 1)),
     close = new Close(m),
     fresh = new Fresh(g, m, close),
     battle = new Battle(g, m, action, fresh),
+    voices = new Voices(g, m),
     /** a mission of part one runs: nothing chimes at him */ tale = () => partOne(g.missions?.active);
   let ready = false,
     on = true;
   /** the piece a failed mission stopped */ let lost: Music['want'] | 'quiet' = null,
     lostT = 0;
   const api: AudioApi = {
+    voices,
     play(name, o) {
       if (!on) return;
       if (name === 'quiet') return m.still(o?.vol ?? 4);
@@ -58,22 +63,26 @@ export function create(g: Game): System {
       if (JINGLE.test(name) && tale()) return;
       const own = HANDS[name],
         p = o?.pos;
-      if (own && p && m.has(own[0]) && tale() && m.his?.(p.x, p.y, p.z)) return close.play(own[0], { vol: (o.vol ?? 1) * own[1], rate: o.rate });
+      if (own && p && m.has(own[0]) && m.his?.(p.x, p.y, p.z)) return close.play(own[0], { vol: (o.vol ?? 1) * own[1], rate: o.rate });
       if (name === 'horn' && o?.pos) return veh.horn(o.pos, o.vol ?? 1);
       if (name === 'door' && o?.pos && !veh.hasDoor(o.pos)) return;
       if (name === 'rooster' && p && amb.scared) return;
       m.play(name, o);
     },
     loop: (name, o) => (name === 'horn' && o?.pos ? veh.hold(o.pos, o.vol ?? 1) : m.loop(name, o)),
+    ready: (l) => m.hold(l),
+    clock: () => m.ctx.currentTime,
+    voice: (name, o) => (on ? m.voice(name, o) : null),
     music: (s) => {
       lost = null;
       /* 'quiet': none until the mission asks for another one, not even in a fight */ action.none = s === 'quiet';
       music.set(s === 'quiet' ? null : s);
     },
     get mood() {
-      return action.now === 'fight' || action.now === 'seen' || action.now === 'chase' ? 'chase' : music.want;
+      return action.now === 'fight' || action.now === 'escape' ? 'chase' : music.want;
     },
     action: (k, o) => action.mood(k, o),
+    danger: (k) => action.danger(k),
     duck: (d) => {
       m.duck(d);
       action.speech(d);
@@ -90,28 +99,18 @@ export function create(g: Game): System {
     add: (id, list, base) => m.add(id, list, base),
     forget: (id) => m.forget(id),
   };
-  // The piece that suits where he walks and what time it is; never the same one twice in a row. A mission that asks for music opens with the lively one.
+  // The piece that suits where he walks and what time it is; never one of the last two if there is another. A mission that asks for music opens with the lively one.
   music.suits = (last, first) => {
     if (first && g.missions?.active) return 'music_explore';
-    const H = g.sky?.time ?? 12,
-      i = amb.info,
-      l: string[] =
-        H < 4.3 || H >= 20
-          ? ['calm_night', 'calm_evening']
-          : H < 9.5
-            ? ['calm_morning', 'calm_noon']
-            : H < 16.2
-              ? ['calm_noon', 'music_explore', 'calm_morning']
-              : ['calm_evening', 'calm_noon'];
-    if ((g.world as unknown as { atLakes?: boolean }).atLakes) l.unshift('calm_lakes');
-    else if ((i.cliff ?? 1e9) < 150 && (i.market ?? 0) < 0.1) l.unshift('calm_cliff');
-    return l.find((f) => f !== last) ?? l[0];
+    const l = walks.pieces;
+    return l.find((f) => !last.includes(f)) ?? l.find((f) => f !== last[0]) ?? l[0];
   };
   g.audio = api;
   m.volume('master', g.settings.master);
   m.volume('music', g.settings.music);
   m.volume('action', g.settings.action);
   m.volume('sfx', g.settings.sfx);
+  m.volume('voice', g.settings.voice);
 
   // Browsers start audio only after a gesture; a hidden tab goes quiet.
   const wake = () => {
@@ -147,10 +146,9 @@ export function create(g: Game): System {
   let under = 'dirt',
     fast = 0;
   let hurtT = 0,
-    stepN = 0,
     air = false,
     airY = 0;
-  g.on('footstep', ({ pos, surface, run, player, gait }) => {
+  g.on('footstep', ({ pos, surface, run, player, gait, v }) => {
     // rooms are carpeted, and earth turns to mud after rain
     const ground =
       player && amb.indoor > 0.55 && (surface === 'wood' || surface === 'dirt') && amb.cave < 0.3
@@ -161,12 +159,7 @@ export function create(g: Game): System {
             ? 'mud'
             : surface;
     if (player) under = ground;
-    if (player || tale() || (fresh.who(pos) as { foe?: boolean } | null)?.foe) {
-      fresh.step({ pos, surface, run, player, gait }, ground);
-      if (player && !tale() && ++stepN % 3 === 0) at('gear', pos, 0.4 + Math.random() * 0.4, 1, 1.1);
-      return;
-    }
-    at((run ? 'run_' : 'step_') + ground, pos, (run ? 1 : 0.62) * 0.65 * (0.85 + Math.random() * 0.3), run ? 1.02 : 0.97);
+    fresh.step({ pos, surface, run, player, gait, v }, ground);
   });
   g.on('player:land', ({ speed }) => {
     if (speed >= 1.5) fresh.land(speed, under);
@@ -209,17 +202,17 @@ export function create(g: Game): System {
   g.on('photo', () => m.shot('shutter', 1, 1, false));
   g.on('mission:start', ({ id }) => {
     if (!partOne(id)) {
-      m.forget('part one');
+      m.release();
       m.shot('ui_start', 1, 1, false);
       return;
     }
     m.shed();
     music.clear();
-    if (SETS) void m.things(SETS);
+    if (SETS) void m.things(SETS, id);
     void m.prepare('guns', true).then(() => m.loadAll((EARLY[id] ?? '').split(' ').filter((n) => m.has(n))));
   });
   g.on('combat:blast', ({ at: p }) => {
-    if (tale() && g.player.position.distanceTo(p) < 15) m.whine(0.8);
+    if (g.player.position.distanceTo(p) < 15) m.whine(0.8);
   });
   g.on('mission:pass', ({ id }) => void (partOne(id) || m.shot('ui_pass', 1, 1, false)));
   g.on('mission:fail', ({ id }) => {
@@ -239,7 +232,7 @@ export function create(g: Game): System {
     action.reset();
   });
   g.on('game:start', () => {
-    if (!music.want || music.want === 'title') music.set('explore');
+    if (!music.want || music.want === 'title') music.set('explore', g.missions?.active ? 0 : 1.2); // the hour of free play is set only after this
   });
 
   // Walls and hills between the ear and a sound take its high tones; the great cliff throws loud sounds back.
@@ -284,8 +277,9 @@ export function create(g: Game): System {
     u = new THREE.Vector3(),
     c = new THREE.Vector3();
   let slow = 0,
-    half = 0;
-  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, close, veh, amb, radio, api } });
+    half = 0,
+    lakes = false;
+  if (g.q.has('qa')) Object.assign(window, { __audio: { m, music, action, battle, close, veh, amb, radio, voices, api } });
   if (g.q.has('qa') && g.q.has('listen')) void import('./listen').then((l) => l.listen(g));
   return {
     name: 'audio',
@@ -319,17 +313,27 @@ export function create(g: Game): System {
       g.camera.getWorldDirection(f);
       u.set(0, 1, 0).applyQuaternion(g.camera.quaternion);
       m.listener(c.x, c.y, c.z, f.x, f.y, f.z, u.x, u.y, u.z);
+      voices.update(g.paused);
       if (lost && g.time > lostT) {
         if (!music.want) api.music(lost as Music['want']);
         lost = null;
       }
       if ((slow += Math.max(dt, 0.016)) > 0.1) {
+        walks.update(slow);
+        music.fits = g.started && !g.missions?.active ? () => walks.pieces : null;
+        // at the lakes there are no soldiers: music as in any free play, until he comes back into a town that is not free
+        const army = !!music.fits && !!g.town?.state && g.town.state !== 'free',
+          away = army && !!g.world.atLakes;
+        if (away !== lakes) {
+          lakes = away;
+          if (army) music.set(away ? 'explore' : null);
+        }
         action.update(slow);
         music.update(slow);
         slow = 0;
       }
       if (dt <= 0) return;
-      m.cabin(tale() && veh.closed);
+      m.cabin(veh.closed);
       veh.update(dt);
       if (ready) amb.update(dt);
       radio.update(dt);
@@ -352,7 +356,6 @@ export function create(g: Game): System {
           if (fast > 0.8 && sp < 1.5 && vy > -1 && /dirt|gravel|rock/.test(under)) at('scuff', p, 0.9);
           fast = sp < 1.5 ? 0 : Math.max(0, fast - dt * 4);
         }
-        /* his breath is heard with each breath one sees: actors/mind.ts */
       }
     },
   };

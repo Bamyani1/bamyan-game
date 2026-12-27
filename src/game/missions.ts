@@ -16,6 +16,7 @@ import { wolfKit } from './team/wolf';
 import { Leader } from './team/heroes';
 import { Arms } from './sangar/arms';
 import { Fear } from './fear';
+import { next } from '../core/next';
 import type { HeroId, Town } from './sangar/info';
 import { COUNT, LEADS, OLD } from './sangar/words';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
@@ -37,10 +38,12 @@ const PROPS = [
   'dambura',
   'tea_set',
   'carpet_flat',
+  'chess_board',
+  'radio_bench',
 ];
 const KEY = 'bamyan.save';
 /** Sangar after a loss, in seconds from the loss: when it begins to get dark, when it is dark and the place is put in order, how long the reason stands at least, when the picture comes at the latest, and how long it takes to come. */
-const LOSS = { dim: 0.6, dark: 0.9, read: 2, light: 2.6, up: 0.35 };
+const LOSS = { fall: 0.8, dim: 0.6, dark: 0.9, read: 2, light: 2.6, up: 0.35 };
 /** A loss on its way back into play. */
 interface Loss {
   t0: number;
@@ -231,6 +234,7 @@ class Missions implements MissionsApi {
     if (on) {
       this.aside ??= JSON.stringify(s);
       town?.enter(this.tale.data.towns.bamyan);
+      void this.free.dress(this.tale.wears());
       return;
     }
     if (!this.aside) return;
@@ -370,6 +374,7 @@ class Missions implements MissionsApi {
     this.free.life.wheels.hide();
     this.occupied(false);
     old?.clean();
+    next.use(g, false);
     this.sounds(null);
     void this.lead.lead('jan');
     g.sky.free = true;
@@ -415,6 +420,7 @@ class Missions implements MissionsApi {
     if (!loss) await g.ui.fade(1, g.started && g.time > 0.5 ? 0.6 : 0.01);
     if (me !== this.token) return;
     old?.clean();
+    next.use(g, true);
     g.ui.reset(true);
     const P = g.player;
     if (P.state === 'dead') {
@@ -437,6 +443,7 @@ class Missions implements MissionsApi {
     r.data.night = (h: number) => {
       if (!g.q.get('t')) g.sky.set(h);
     };
+    /* one after the other: of two bodies loading at once only the last stays */ await this.free.dress(m.tale ? this.tale.wears(m) : {});
     await this.lead.lead(r.data.hero ?? 'jan');
     if (me !== this.token) return;
     g.sky.scene(m.sky ?? null);
@@ -649,8 +656,12 @@ class Missions implements MissionsApi {
   }
   /** Sangar: the reason, and while it still stands there the place is put in order behind it. In play again after three seconds. */
   private async quick(r: Run, why: Pair, tip: Pair | undefined, me: number) {
-    const g = this.g,
-      loss: Loss = (this.loss = { t0: g.time, me, tip, houses: this.houses(), read: false });
+    const g = this.g;
+    if (g.player.state === 'dead') {
+      /* first it is seen how he goes down, and from where it came */ await this.till(g.time + LOSS.fall);
+      if (me !== this.token) return;
+    }
+    const loss: Loss = (this.loss = { t0: g.time, me, tip, houses: this.houses(), read: false });
     void g.ui.card('Mission failed|ماموریت ناکام شد', why, 'fail', { secs: 30 }).then(() => (loss.read = true));
     await this.till(loss.t0 + LOSS.dim);
     if (me !== this.token) return;
@@ -694,6 +705,7 @@ class Missions implements MissionsApi {
     const g = this.g;
     g.ui.reset();
     this.busy = false;
+    /* the same view and steps as in Sangar's missions; the old missions keep theirs, see go() */ next.use(g, true);
     g.sky.rate = 0.5;
     if (!here.core) {
       if (fade) void g.ui.fade(0, 0.9);

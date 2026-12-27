@@ -47,6 +47,8 @@ function stage() {
     gun: { secs: 10, every: 20, views: ['face', 'body'], shots: [2, 7], set: async () => { quiet(); at(...FIELD, 1.75); const w = await war(); w.guns.clear(); await w.guns.give('ak'); }, hands: (s) => { I.mouse.right = s > 5 && s < 9; } },
     /** with the rifle: walks, runs, aims ahead and to the side, crouches, goes on low, aims from there; his body shows with --query '&v=old' */
     march: { secs: 14, every: 10, views: ['side', 'body'], shots: [3, 6, 11], set: () => S.gun.set(), hands: (s, i) => { S.march.go ??= plan([[0.5, 'KeyW AltLeft'], [0.6, 'KeyW'], [2.4, 'KeyW AltLeft'], [2.5, 'KeyW'], [4.6, 'KeyW'], [6, 'KeyD'], [7.4, ''], [8, 'KeyC'], [8.1, ''], [9, 'KeyW'], [10.6, ''], [12.6, 'KeyC'], [12.7, '']]); S.march.go(s, i); I.mouse.right = (s > 4.6 && s < 7.8) || (s > 11 && s < 12.4); } },
+    /** by the door into a car, a moment at the wheel, and out again: --query '&look=truck' takes another car than the Corolla */
+    getin: { secs: 9.5, every: 6, views: ['cab', 'tail'], shots: [2.2], set: () => { quiet(); const y = street(...HERE), [x, z] = ahead(3.4, -2.1), look = new URLSearchParams(location.search).get('look') ?? 'corolla'; S.getin.v = g.vehicles.spawn({ truck: 'truck', van: 'van' }[look] ?? 'corolla', { x, z, yaw: y, id: 'alive', look }); }, hands: plan([[0.5, 'KeyF'], [0.6, ''], [5.6, 'KeyF'], [5.7, '']]) },
     /** shots close by, without a gun of his own */
     shot: { secs: 7, every: 10, views: ['face', 'body'], shots: [2.3], set: async () => { quiet(); at(...FIELD, 1.75); S.shot.w = await war(); S.shot.w.guns.clear(); g.audio.prepare?.('guns'); }, hands: (s, i) => { if (i === 120 || i === 132 || i === 144) { const [x, z] = ahead(-9, 6), p = new T.Vector3(x, P.position.y + 1.4, z); g.audio.play('gun_auto', { pos: p }); S.shot.w.flash(p, new T.Vector3(0, 0, 1)); } } },
     /** a car goes by close and fast */
@@ -62,6 +64,8 @@ function stage() {
     him: { w: 270, h: 320, set(c) { const m = S.other.him, b = m.position, y = m.yaw + 1.3; c.fov = 28; c.position.set(b.x + Math.sin(y) * 4.2, b.y + 0.9, b.z + Math.cos(y) * 4.2); c.lookAt(b.x, b.y + 0.72, b.z); } },
     side: { w: 270, h: 320, set(c) { const b = P.root.position, y = P.root.rotation.y + 1.5; c.fov = 28; c.position.set(b.x + Math.sin(y) * 4.2, b.y + 0.9, b.z + Math.cos(y) * 4.2); c.lookAt(b.x, b.y + 0.72, b.z); } },
     hands: { w: 320, h: 280, set(c) { P.rig.bone('Spine1', v); const y = P.root.rotation.y + 0.3; c.fov = 24; c.position.set(v.x + Math.sin(y) * 1.9, v.y + 0.1, v.z + Math.cos(y) * 1.9); c.lookAt(v.x, v.y - 0.08, v.z); } },
+    cab: { w: 400, h: 320, set(c) { const r = (S.getin.v).root; r.updateMatrixWorld(); r.localToWorld(c.position.set(3.6, 1.5, 2.9)); c.fov = 34; c.lookAt(r.localToWorld(v.set(0.7, 0.85, 0))); } },
+    tail: { w: 400, h: 320, set(c) { const r = (S.getin.v).root; r.updateMatrixWorld(); r.localToWorld(c.position.set(3.9, 1.6, -2.7)); c.fov = 34; c.lookAt(r.localToWorld(v.set(0.7, 0.85, 0))); } },
     play: { w: 400, h: 225, set: null },
   };
   const e = g.engine, draw = e.render.bind(e), c = g.camera, p0 = new T.Vector3(), q0 = new T.Quaternion(); let now = null;

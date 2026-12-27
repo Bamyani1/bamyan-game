@@ -585,6 +585,7 @@ export function desk() {
   ear.position.set(0, 0.198, 0);
   t.add(ear);
   const b = new THREE.Group();
+  b.name = 'book';
   b.position.set(-0.17, 0.738, 0.04);
   b.rotation.y = 0.12;
   o.add(b);

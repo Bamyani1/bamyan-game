@@ -1737,7 +1737,7 @@ function guards(m: Run) {
   m.each((dt) => {
     top = 0;
     const sp = Math.hypot(P.velocity.x, P.velocity.z),
-      low = sp < 1.7 && P.crouching;
+      low = sp < 2.6 && P.crouching;
     chest.copy(P.position);
     chest.y += low ? 0.8 : 1.3;
     for (const c of crew) {

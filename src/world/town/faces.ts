@@ -114,5 +114,5 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
     if (!w) pieces.set(k, (w = []));
     for (const i of [a, b, c]) w.push(p[i], p[i + 1], p[i + 2]);
   }
-  return listed([...pieces].map(([k, w]) => [+k.split(',')[2], w]));
+  return { ...listed([...pieces].map(([k, w]) => [+k.split(',')[2], w])), hulls: m.hulls };
 }

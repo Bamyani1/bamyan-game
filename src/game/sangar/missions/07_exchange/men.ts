@@ -107,7 +107,7 @@ export class Watch {
     if (!this.men.length) return;
     let top = 0;
     const v = Math.hypot(P.velocity.x, P.velocity.z),
-      low = P.crouching && v < 2;
+      low = P.crouching && v < 2.6;
     chest.copy(P.position);
     chest.y += low ? 0.8 : 1.3;
     const range = this.eyes.far * (low ? 0.65 : 1);

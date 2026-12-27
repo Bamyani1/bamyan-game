@@ -92,7 +92,7 @@ export function cabinOf(look: Look, S: Spec, M: Model, k = 0): Omit<Cabin, 'root
     skin: D ? skinOf(look, M, D, k) : M.hw,
     tall: BASE[look] === 'truck',
     clip: k ? 'sit_chair' : 'drive',
-    ...(D?.slide && { gap: (D.z[0] + D.z[1]) / 2, grab: [M.hw - 0.03, 1.3, D.z[1] - 0.03] as [number, number, number] }),
+    ...(D?.slide && { rail: D.z, gap: (D.z[0] + D.z[1]) / 2, grab: [M.hw - 0.03, 1.3, D.z[1] - 0.03] as [number, number, number] }),
     ...(O && { gap: O.gap, edge: O.edge, grab: O.grab, ...(O.pair && { stand: O.stand }) }),
   };
 }

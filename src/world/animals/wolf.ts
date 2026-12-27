@@ -426,12 +426,23 @@ export class Wolf {
   /** 0..1 through it */ get part() {
     return this.act ? this.actT / ACTS[this.act] : 0;
   }
-  /** Nearest first: full hair, thin hair, none. */
-  detail(d: number) {
-    this.meshes[1].visible = d < 11;
+  /** Nearest first: full hair, thin hair, none. With the camera inside him only his shadow is left. */
+  detail(d: number, cam?: V) {
+    this.meshes[0].visible = !cam || d > 1.5 || !this.holds(cam);
+    this.meshes[1].visible = d < 11 && this.meshes[0].visible;
     this.meshes[2].visible = d >= 11 && d < 60;
     this.meshes[3].castShadow = d < 45;
     this.root.visible = d < 260;
+  }
+  /** Is this within a hand of his hair? */
+  private holds(c: V) {
+    const p = this.position,
+      s = sin(this.yaw),
+      k = cos(this.yaw),
+      x = c.x - p.x,
+      z = c.z - p.z,
+      l = clamp(x * s + z * k, -0.5 * this.scale, 0.75 * this.scale);
+    return hypot(x - s * l, c.y - p.y - 0.6 * this.scale, z - k * l) < 0.5 * this.scale;
   }
   /** he stands on all fours and can walk */ get up() {
     return this.mixF.stand > 0.6 && this.mixH.stand > 0.6;

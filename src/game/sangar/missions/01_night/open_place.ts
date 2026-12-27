@@ -26,7 +26,11 @@ export const TO_WEST = [
 export const TO_NOOK = [
     { x: -349, z: -184 },
     { x: -341, z: -166.5 },
-    { x: -320.5, z: -162.5 },
+    { x: -328, z: -164.2 },
+  ],
+  /** from there round the corner of the house to the road */ OUT = [
+    { x: -321, z: -161.8 },
+    { x: -311, z: -161.5 },
   ],
   TO_BANK = [
     { x: -274, z: -164.5 },
@@ -358,6 +362,7 @@ export class YardRadio {
     o.scale.setScalar(1.7);
     /* on the stone, not on the ground below it */ const down = g.physics.raycast(V(p.x, p.y + 1.6, p.z), V(0, -1, 0), 3, SOLID);
     if (down) p.y = down.point.y;
+    m.data.radio = p;
     o.position.copy(p);
     l.position.copy(p).add(V(-0.45, 0, 0.1));
     for (const q of home ? [o, l] : [o]) {
