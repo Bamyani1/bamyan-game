@@ -33,7 +33,12 @@ export class Eyes {
   private rate = 0;
   private told = false;
   /** seconds he has stood in their sight since they found him */ private open = 0;
-  private lines: { a: THREE.Vector3; b: THREE.Vector3; t: number; /** seen from right beside the rifle */ near?: boolean }[] = [];
+  private lines: {
+    a: THREE.Vector3;
+    b: THREE.Vector3;
+    t: number;
+    /** seen from right beside the rifle: its flash stays at the end of the barrel, which jumps up */ near?: () => V3;
+  }[] = [];
   busy = false;
   onFound: () => void = () => {};
   /** nobody sees him in the first seconds, so that a new try starts calmly */ private wait = 4;
@@ -129,15 +134,17 @@ export class Eyes {
     if (this.rate > 0 && Math.random() < (kind ? 0.5 : 0.8) * k) P.damage(kind ? 8 : 14, p);
     else g.audio.play('ricochet', { pos: b, vol: 0.6 });
   }
-  /** One shot that is not meant for him. */
-  shot(from: V3, to: V3) {
+  /** One shot that is not meant for him. `near`: where the end of the barrel is now. */
+  shot(near: () => V3, to: V3) {
+    const from = near().clone();
     this.m.g.audio.play('gun_rifle', { pos: from });
-    this.lines.push({ a: from.clone(), b: to.clone(), t: 0.12, near: true });
+    this.lines.push({ a: from, b: to.clone(), t: 0.12, near });
   }
   draw(l: Glow) {
     for (const q of this.lines) {
       l.bullet(q.a, q.b, 1 - q.t / 0.07);
       if (q.near) {
+        q.a.copy(q.near());
         l.flash(q.a, 0.055, TONES.fire, 3, 9, 1);
         l.flash(q.a, 0.035, TONES.beam, 3);
         l.lamp(q.a, 0.26, TONES.fire, 0.6);

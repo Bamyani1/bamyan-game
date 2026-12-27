@@ -44,10 +44,7 @@ function stage(bent) {
   if (bent)
     Object.getPrototypeOf(g.missions.run).scene = function (...a) {
       const P = g.player;
-      if (P.state === 'foot' && !P.pose) {
-        P.crouching = true;
-        P.low = 1;
-      }
+      if (P.state === 'foot' && !P.pose) P.crouching = true;
       return scene.apply(this, a);
     };
   /* where his head is in the picture, -1..1, and how high over his feet */ const head = () => {

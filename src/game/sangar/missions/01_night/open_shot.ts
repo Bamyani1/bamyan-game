@@ -10,7 +10,7 @@ import { night, on, say, soon, type Guard } from './night';
 import { spray } from './open_signs';
 import { SHORE } from './place';
 import { line } from './script';
-import { cut, during, face, knees, shine } from './shots';
+import { cut, during, face, HUG, knees, shine } from './shots';
 /** Gorgak in the light and the rifles on him, the shot, the silence, and that he comes back: scene 4 of the script. */
 /** Where he barks at them, near enough to be seen from the bridge; where he runs along the bank; where he waits out of sight. */
 const STAGE = { x: -275, z: -99 },
@@ -137,7 +137,7 @@ export async function shots(m: Run, men: Guard[]) {
           secs: 0.3,
           do: () => {
             two.aim.kick = 1;
-            n.eyes.shot(muzzle(two.gun, V()), spot.clone().setY(spot.y + 0.2));
+            n.eyes.shot(() => muzzle(two.gun, V()), spot.clone().setY(spot.y + 0.2));
           },
         },
         say(line('4.8'), {
@@ -285,7 +285,7 @@ export async function home(m: Run) {
       cam: () => low(m, D, 12),
       do: () => {
         n.live = false;
-        /* close, so that his hands reach him */ D.place(P.x + Math.sin(H.yaw) * 0.95, P.z + Math.cos(H.yaw) * 0.95, H.yaw + Math.PI);
+        /* close, so that his hands reach him */ D.place(P.x + Math.sin(H.yaw) * HUG, P.z + Math.cos(H.yaw) * HUG, H.yaw + Math.PI);
         D.look(P.clone().setY(P.y + 1), 12);
         /* that he is all right: it stands in his face */ cut(m, 0.19, () => {
           shine(m, () => H, 0.75, 0.7, FIRELIGHT);
