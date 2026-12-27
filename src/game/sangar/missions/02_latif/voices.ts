@@ -81,15 +81,15 @@ export class Law {
 }
 const /** m: so far he understands the two at the window; the two at the corner he hears from where he first sees the post */ WINDOW = 27,
   CORNER = 50;
-/** Two pairs of guards talk as long as nobody looks for him. Arman hears it from the dark, each talk once, and a loss does not bring it back. */
+/** Two pairs of guards talk as long as nobody looks for him. Arman hears it from the dark, each talk once, and a loss does not bring it back. Once he is `inside` the post he has other things to listen to. */
 export function overhear(m: Run, n: Night) {
   const g = m.g,
     P = g.player.position,
     listen = async (l: Man[], lines: No[], hears: number) => {
       const near = (more = 0) =>
         !n.fight && !n.busy && !n.squad.angry && l.every((k) => !k.down && k.mind === 'round') && l.some((k) => flat(k.pos, P) < hears + more);
-      do await m.until(() => near() && !g.ui.talking && !g.audio.voices?.busy());
-      while (!(await said(m).once(lines, () => near(10))));
+      do await m.until(() => m.data.inside || (near() && !g.ui.talking && !g.audio.voices?.busy()));
+      while (!m.data.inside && !(await said(m).once(lines, () => !m.data.inside && near(10))));
     };
   if (n.road.length > 1) {
     const [, b] = n.road,

@@ -20,11 +20,13 @@ export const post: Step = {
     const g = m.g,
       n = night(m),
       c = V(CRATE.x, g.world.floorAt(CRATE.x, CRATE.z) + 0.4, CRATE.z);
+    m.data.inside = false;
     papers(m);
     void n.gas();
     tip(m, n);
     await m.use(...GOAL.rifle, c, DO.rifle, 2.3, c, { name: DO.crate, nudge: STUCK.rifle, hand: 'take' });
     g.audio.play('bolt', { pos: c });
+    m.data.inside = true;
     const own = (m.data.crate as THREE.Object3D | undefined)?.children.at(-1);
     if (own) own.visible = false;
     n.rifle.take({ back: true });
