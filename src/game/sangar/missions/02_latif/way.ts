@@ -6,7 +6,7 @@ import { purpose } from '../../pieces/aim';
 import { begin, dusk, night, tip } from './common';
 import { HALF, LOOK, POST, ROOF } from './place';
 import { carter } from './way_cart';
-import { ARM, REACH } from './way_words';
+import { ARM, GUARDED, REACH } from './way_words';
 import { DO, NOTE, PURPOSE, STUCK, TEACH } from './words';
 /** Set down at a checkpoint, nobody near him. */
 const back =
@@ -30,13 +30,19 @@ async function road(m: Run, x = 1e9, signs = false) {
   const calm = () => P.state === 'foot' && !n.squad.angry;
   m.teach('dark', TEACH.dark, { when: () => calm() && P.position.x > 130 && P.position.x < 180 });
   m.teach('stone', TEACH.stone, { when: () => calm() && P.crouching && flat(P.position, DARK[1]) < 5 });
+  let near = false;
   await m.until(() => {
     const d = flat(P.position, p),
-      hot = n.squad.angry;
+      hot = n.squad.angry,
+      held = n.squad.alive.some((q) => flat(q.pos, p) < 11 && q.mind !== 'look');
+    /* beside the hut: what still stands in his way */ if (!near && d < 20 && held && !hot) {
+      near = true;
+      m.goal(REACH[0], GUARDED, { way: false });
+    }
     if (n.lights.live.some((l) => flat(l.pos, P.position) < 13)) n.once('cable', () => g.ui.toast(...NOTE.cable));
     if (P.state !== 'foot') return false;
     if (P.position.x > x && !hot) return true;
-    return d < 5.5 && (hot || !n.squad.alive.some((q) => flat(q.pos, p) < 11 && q.mind !== 'look'));
+    return d < 5.5 && (hot || !held);
   });
   /* he has made it: nobody hits him while he reaches for the rifle */ if (n.squad.angry && P.position.x > LOOK.x) combat(g).calm(6);
 }
