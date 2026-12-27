@@ -19,9 +19,9 @@ const ROUNDS: [no: number, round: Stop[]][] = [
     [
       0,
       [
-        { x: -2785, z: -101, wait: 4, yaw: 0.6 },
-        { x: -2777, z: -89, wait: 6, yaw: 0.9 },
-        { x: -2786, z: -104, wait: 5, yaw: -2.6 },
+        { x: -2785, z: -100, wait: 4, yaw: 0.6 },
+        { x: -2778, z: -88, wait: 7, yaw: 0.9 },
+        { x: -2791, z: -90, wait: 7, yaw: -1.2 },
       ],
     ],
     [
@@ -134,7 +134,7 @@ export class Hunters {
         pulls: () => this.call('m3-105'),
         freed: () => {
           this.pal.held = false;
-          this.mine('m3-107', true);
+          this.mine('m3-107');
           this.on('freed');
         },
         gone: () => this.on('gone'),
@@ -197,10 +197,10 @@ export class Hunters {
   nearest(p: P2 = this.m.g.player.position): Man | null {
     return this.S.alive.sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0] ?? null;
   }
-  private mine(k: Id, now = false) {
-    if (!now && this.said.has(k)) return;
+  private mine(k: Id) {
+    if (this.said.has(k)) return;
     this.said.add(k);
-    say(this.m, k, { now });
+    say(this.m, k);
   }
   private speak() {
     const w = this.words[0];
