@@ -264,6 +264,7 @@ export const sheep: Step = {
     void Promise.all([0, 1, 2, 3].map((i) => F.send({ x: a.x, z: a.z + 4 }, [{ x: a.x + 0.4 - i * 0.5, z: a.z + 1.2 }, { x: a.x - 0.6, z: a.z - 0.6 - i * 0.2 }, { x: (a.x + b.x) / 2 - i * 0.5, z: a.z - 3.4 }, { x: b.x - i * 0.6, z: b.z + 0.5 }], 0.62)));
     await Promise.race([m.until(() => H.gone(0)), m.wait(17)]);
     say(m, 'm3-28');
+    F.back();
     F.shy = true;
     m.goal(SHEEP.drive, SHEEP.how);
     let n = 0,
