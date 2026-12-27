@@ -209,6 +209,8 @@ export class Busy {
     const root = this.who.root,
       k = soft((G.k = Math.max(0, Math.min(1, G.k + (G.sip ? dt : -dt) / 0.6)))),
       tilt = -0.6 * soft(k * 2 - 1);
+    /* his mouth comes to the glass too, whoever he has looked at */ r.lookYaw *= 1 - k;
+    r.lookPitch *= 1 - k;
     r.local('Head', S);
     /* the middle of the glass, and his palm on its side */ const p = V(S.x - 0.07, S.y - 0.34, S.z + 0.3).lerp(V(S.x + 0.01, S.y - 0.035, S.z + 0.148), k);
     this.hands.body(1, S.copy(p).addScaledVector(ROUND.n, -ROUND.r), { f: ROUND.f, n: ROUND.n, grip: 0.45, quick: 20 });

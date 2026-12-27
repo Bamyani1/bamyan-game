@@ -444,7 +444,6 @@ async function visit(m: Run, s: Scene) {
   guest.drinks(cup);
   sees(m, n, room.at(cup.position.x, cup.position.z, 1.35));
   await m.wait(0.5);
-  /* straight ahead: the glass has to find his mouth */ n.look = null;
   guest.drinks(cup, true);
   torch.aim.copy(room.at(PLAN.radio.x, PLAN.radio.z, 1.05));
   await m.wait(0.55);
