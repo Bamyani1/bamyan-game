@@ -12,7 +12,7 @@ import { SHORE } from './place';
 import { line } from './script';
 import { cut, during, face, HUG, knees, shine } from './shots';
 /** Gorgak in the light and the rifles on him, the shot, the silence, and that he comes back: scene 4 of the script. */
-/** Where he barks at them, near enough to be seen from the bridge; where he runs along the bank; where he waits out of sight. */
+/** Where he barks at them, near enough to be seen from the bridge; where he runs along the bank; where he is while the others are shown. */
 const STAGE = { x: -275, z: -99 },
   RUN = [
     { x: -248, z: -130 },
@@ -207,8 +207,8 @@ export async function shots(m: Run, men: Guard[]) {
     off();
   }
   P.setControl(true);
-  D.place(FAR.x, FAR.z, 0);
-  void D.stay(FAR.x, FAR.z, 0).catch(() => {});
+  /* he has been seen coming: from here on he wades after Arman and stays in sight */ D.place(RUN[1].x, RUN[1].z, dir(RUN[1], P.position));
+  D.heel();
   /* they still look for him over there */ lamp.turn(spot, 40);
   g.audio.music('tense');
 }
@@ -271,7 +271,7 @@ export async function home(m: Run) {
       cam: () => low(m, { position: V(P.x + Math.sin(H.yaw) * 1.1, P.y, P.z + Math.cos(H.yaw) * 1.1) }, 1.8, 0.8),
       do: () => {
         n.live = true;
-        D.place(SHORE.x - 7, SHORE.z - 6);
+        /* he is close behind, unless something has held him up */ if (D.position.distanceTo(P) > 12) D.place(SHORE.x - 7, SHORE.z - 6);
         H.crouching = false;
         H.lies(P.clone(), dir(P, D.position));
         void D.goTo(P.x + Math.sin(H.yaw) * 1.1, P.z + Math.cos(H.yaw) * 1.1, { run: true, stop: 0.3 }).catch(() => {});
