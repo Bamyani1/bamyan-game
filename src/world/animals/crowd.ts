@@ -255,6 +255,8 @@ export class Crowd {
 let one: Crowd | null = null;
 /** The crowd of this game; made on first use. */
 export const crowd = (g: Game) => (one ??= new Crowd(g));
+/** Beasts that go with the player in free play and are no part of the crowd: drivers stop for them, and sheep give way. */
+export const tame = new Set<{ position: THREE.Vector3 }>();
 /** Every beast that can be seen; none before the first one is met. */
 export function* beasts(): Generator<Beast> {
   if (!one) return;
