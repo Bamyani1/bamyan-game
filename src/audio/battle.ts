@@ -85,7 +85,7 @@ export class Battle {
   /** Bursts from other streets, always from about the same side, answered now and then. */
   private far(dt: number, inside: boolean) {
     const k = this.act.now,
-      want = this.act.front ?? (k === 'fight' || k === 'seen' ? 0.6 : k === 'search' ? 0.2 : 0);
+      want = this.act.front ?? (k === 'fight' || k === 'escape' ? 0.6 : k === 'seen' ? 0.2 : 0);
     this.war += (want - this.war) * Math.min(1, dt / 4);
     const w = this.war,
       m = this.m;

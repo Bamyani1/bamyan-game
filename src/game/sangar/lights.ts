@@ -229,7 +229,7 @@ export class Light {
     }
     this.lit = this.inside && this.clear;
     const v = Math.hypot(P.velocity.x, P.velocity.z),
-      slow = (P.crouching ? (v < 0.3 ? 5 : 1.7) : v < 0.3 ? 1.1 : 0.75) * (l < 14 ? 0.6 : 1 + (l - 14) / 25);
+      slow = (P.crouching ? (v < 0.3 ? 1.9 : 1.2) : v < 0.3 ? 1.1 : 0.75) * (l < 14 ? 0.6 : 1 + (l - 14) / 25);
     this.ear = Math.max(0, Math.min(1, this.ear + (this.lit ? dt / slow : -dt * 0.4)));
     if (this.lit && this.ear > 0.5) this.turn(P.position, 3.5);
     if (this.ear >= 1 && this.rest <= 0) {

@@ -339,7 +339,7 @@ export interface VoiceHandle extends LoopHandle {
 export type ActionMood = 'hide' | 'search' | 'fight' | 'chase';
 export type Volume = 'master' | 'music' | 'action' | 'sfx';
 /** How a line is spoken, or what it comes through. */
-export type VoiceWay = 'talk' | 'low' | 'whisper' | 'shout' | 'phone' | 'radio' | 'door';
+export type VoiceWay = 'talk' | 'low' | 'whisper' | 'shout' | 'phone' | 'radio' | 'radios' | 'door';
 /** The spoken lines of a mission: `<base><file>.m4a`, and `<base>list.json` names the files that are there. */
 export interface VoiceSet {
   base: string;
@@ -370,7 +370,7 @@ export interface AudioApi {
     name: string,
     o: { pos: V3; vol?: number; at?: number },
   ): VoiceHandle | null;
-  music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
+  /** In Sangar one 'tense' is enough: the piece rises and sinks by itself with the danger. 'chase': he runs. null: no music, but a fight has its own; for bread and goodbyes. 'quiet': none, not even in a fight. */ music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
   /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;
@@ -385,6 +385,7 @@ export interface AudioApi {
     mood: ActionMood | 'auto' | null,
     o?: { front?: number },
   ): void;
+  /** 0..1, told again and again while it lasts: how nearly somebody the fight does not know has found him; 1: found */ danger?(k: number): void;
   setVolume(kind: Volume, v: number): void;
   /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(
     id: string,
