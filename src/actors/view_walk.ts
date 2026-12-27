@@ -151,7 +151,7 @@ export class Behind {
       near = Math.min(this.dist, this.aim),
       k = clamp(2.2 - near) * (1 - this.inside),
       hard = clamp((1.1 - near) / 0.7) * (1 - this.inside),
-      hand = Math.sign(this.side) || 1,
+      hand = this.hand,
       right = _f.set(-Math.cos(yaw), 0, Math.sin(yaw)),
       now = (this.pos.x - c.pivot.x) * right.x + (this.pos.z - c.pivot.z) * right.z,
       /* how far the view can go to a side, `turned` from there */ free = (s: number, m: number, turned = 0) =>
@@ -240,12 +240,20 @@ export class Behind {
         const go = Math.min(1, dt > 0 ? 0.16 / dt : 0),
           p = _a.set(c.pivot.x + mx * go, c.pivot.y, c.pivot.z + mz * go),
           room = (s: number) => c.boom(yaw, pitch, VIEW.side * s, want, p) / want;
-        /* in a quick turn right before a wall it stays on its side: a moment later that is the free one */ if (this.handT <= 0 && !this.past && !(this.dist < 1.2 && Math.abs(this.spin) > 1.5)) {
+        const tight = Math.min(this.dist, this.aim) < 0.9;
+        /* in a quick turn right before a wall it stays on its side as long as there is room: a moment later that is the free one. With the wall still to come it may change again at once: the way over is free. */ if (
+          (this.handT <= 0 || (tight && this.dist > 1.2)) &&
+          !this.past &&
+          !(this.dist < 1.2 && Math.abs(this.spin) > 1.5 && Math.abs(this.out) > 0.3)
+        ) {
           const now = room(this.hand),
-            beside = (s: number) => c.sweep(c.pivot, _f.set(-Math.cos(yaw) * s, 0, Math.sin(yaw) * s), VIEW.beside + 0.1);
-          if (this.dist < 0.8 && beside(-this.hand) > beside(this.hand) + 0.25) {
-            this.hand = -this.hand;
-            this.handT = 0.4;
+            soon = yaw + clamp(this.spin * 0.35, -0.8, 0.8),
+            beside = (s: number) => c.sweep(c.pivot, _f.set(-Math.cos(soon) * s, 0, Math.sin(soon) * s), VIEW.beside + 0.1);
+          /* chosen when the wall comes and for the way he will look then, so that the view goes over behind him */ if (tight) {
+            if (beside(-this.hand) > beside(this.hand) + 0.25) {
+              this.hand = -this.hand;
+              this.handT = 0.4;
+            }
           } else if (this.hand < 0 ? room(1) > 0.97 : now < 0.8 && room(-1) > now + 0.3) {
             this.hand = -this.hand;
             this.handT = 0.6;
@@ -360,14 +368,16 @@ export class Behind {
     this.yaw = vy;
     this.spin = cut ? 0 : damp(this.spin, spin, 20, dt);
     let soon = 0,
-      haste = 0;
-    if (!cut && !car && dt > 0 && (Math.abs(this.spin) > 0.15 || !still))
+      haste = 0,
+      firm = wall;
+    if (!cut && dt > 0 && (Math.abs(this.spin) > 0.15 || !still))
       for (const ahead of VIEW.soon) {
         const go = (Math.hypot(mx, mz) * ahead) / dt,
           from = _m.copy(S);
         /* where he will be, or before the wall he runs against */ if (go > 0.02) from.addScaledVector(_p.set(mx, 0, mz).normalize(), Math.max(0, c.sweep(S, _p, go, c.feeler) - 0.05));
         const m = _a.copy(n).applyAxisAngle(UP, clamp(this.spin * ahead, -1.8, 1.8)),
-          d = this.reach(from, m, L, c.feeler);
+          /* behind cloth only the wall counts */ d = car ? c.sweep(from, m, L, c.feeler, SOLID) : this.reach(from, m, L, c.feeler);
+        if (car) firm = Math.min(firm, d - 0.1);
         if (d < L - 0.05 && d - 0.1 < goal && !this.thin(from, m, d, L)) {
           goal = Math.max(d - 0.1, 0.1);
           /* the one for which it has to hurry most, not the first one */ if ((this.dist - goal) / ahead > haste) {
@@ -403,7 +413,7 @@ export class Behind {
       this.dist = hard;
       this.dv.v = goal < hard ? Math.min(0, this.dv.v) : 0;
     }
-    if (car) this.dist = Math.min(wall, Math.max(this.dist, Math.min(0.95, was + 3 * dt)));
+    if (car) this.dist = Math.min(wall, Math.max(this.dist, Math.min(0.95, firm, was + 3 * dt)));
     this.fell = was - this.dist > 0.6;
   }
 }
