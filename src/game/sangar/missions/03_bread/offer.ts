@@ -185,17 +185,17 @@ export class Offer {
     H.upright = true;
     if (this.held > 0) {
       const k = ease(this.held);
-      H.bend(this.lean * k);
+      H.bend((this.hand ? 0.95 : this.lean) * k);
       const near = ease(1 - this.left / 0.9),
         low = ease(this.lower);
       /* the bread far out and low, no threat, where the view behind him sees it; the other hand on the knee that is up */ H.body(
         1,
-        V(-0.33 + 0.17 * near, 0.84 - 0.1 * scared - 0.17 * low, 0.55 - 0.18 * scared + 0.09 * low),
+        this.hand ?? V(-0.33 + 0.17 * near, 0.84 - 0.1 * scared - 0.17 * low, 0.55 - 0.18 * scared + 0.09 * low),
         {
           f: V(0.12, 0.02, 1),
           n: V(0.05, 1, 0.05),
-          grip: 0.18,
-          quick: 7,
+          grip: this.hand ? 0.5 : 0.18,
+          quick: this.hand ? 14 : 7,
           w: k,
         },
       );
@@ -227,6 +227,7 @@ export class Offer {
       P.position.y;
   }
   private moves = 0;
+  /** where he holds it instead, seen from his feet; for the memory */ hand: THREE.Vector3 | null = null;
   private lower = 0;
   private taking = false;
   /** He holds it out lower; Gorgak smells the bread, then the hand. True the moment his teeth close on it. */
