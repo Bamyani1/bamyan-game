@@ -7,7 +7,7 @@ import type { Rig } from '../../../../actors/rig';
 import { bodies, type Down } from '../../../../combat/bodies';
 import { gunModel } from '../../../../combat/models';
 import { G, SOLID } from '../../../../core/physics';
-import type { NpcModel } from '../../../../core/types';
+import type { NpcModel, V3 } from '../../../../core/types';
 import type { Run } from '../../../run';
 import { aim0, hold } from '../../hold';
 import { flat, V } from '../../noise';
@@ -16,7 +16,7 @@ import { MATE, TAKEN } from '../../words';
 import { DOWN, TRUCK } from './place';
 import { night, on, SLUNG, there } from './night';
 import { doorway, from, glasses, grips, HOUSE, lean, LENS, lifted, STORE, type Door, type Spot } from './door_place';
-import { SOMEONE } from './door_words';
+import { SOMEONE } from './script';
 import { belt } from './open_signs';
 
 export type P2 = { x: number; z: number };
@@ -26,6 +26,8 @@ export interface Cast {
   house: Door;
   store: Door;
   lens: THREE.Group;
+  key: THREE.Group;
+  /** he has lost his glasses, and they lie there */ fallen: boolean;
   /** warm light out of the open door, 0..1 */ glow: number;
   en?: Person;
   qa?: Person;
@@ -50,13 +52,18 @@ export function ready(m: Run, after = false): Cast {
     house = doorway(m, d, { lit: true, open: 0 }),
     store = doorway(m, STORE, { lit: true }),
     lens = glasses(),
-    c: Cast = { house, store, lens, glow: 0, men: [], palm: 0, there: Promise.resolve() };
+    key = store.key,
+    c: Cast = { house, store, lens, key, fallen: after, glow: 0, men: [], palm: 0, there: Promise.resolve() };
   m.data.door = c;
   lens.position.copy(on(m, LENS, 0.03));
   lens.rotation.set(-0.35, 2.4, 0.12);
-  g.scene.add(lens);
-  g.engine.adopt(lens);
-  m.after(() => lens.removeFromParent());
+  key.position.copy(lens.position).add(V(0.12, -0.018, 0.05));
+  for (const o of [lens, key]) {
+    o.visible = after;
+    g.scene.add(o);
+    g.engine.adopt(o);
+    m.after(() => o.removeFromParent());
+  }
   light(m, c);
   if (after) return c;
   const inside = (id: string, name: string, w: { model: NpcModel; look: number }, f: number, s: number) => {
@@ -96,12 +103,12 @@ export function ready(m: Run, after = false): Cast {
     hold(r, t.gun, aim);
     lifted(r, t.gun, third.up);
   };
-  m.each(() => bare(en), true);
+  m.each(() => c.fallen && bare(en), true);
   c.there = there(m, en, qa, a.n, b.n, t.n);
   c.there.catch(() => {});
   return c;
 }
-/** No glasses on him tonight: they lie in the dust. */
+/** No glasses on him any more: they lie in the dust. */
 function bare(q: Person) {
   q.root.traverse((o) => {
     const w = (o as { material?: { name?: string } }).material;
@@ -233,10 +240,10 @@ export function better(m: Run, c: Cast): P2 | null {
   lift(): void;
 }
 /** Kaka's rifle flies out of his hands that way, and Jan can't pick it up. The thing that lies there, if it has come. */
-export async function lose(m: Run, to: number): Promise<Lost | null> {
+export async function lose(m: Run, to: number, at?: V3): Promise<Lost | null> {
   const g = m.g,
     P = g.player as unknown as Hero,
-    h = P.rig?.bone('R_Hand', V()) ?? P.position.clone();
+    h = at ?? P.rig?.bone('R_Hand', V()) ?? P.position.clone();
   m.data.rifle?.drop();
   const k = await gunModel(g, 'enfield').catch(() => null);
   if (!k || m.over) return null;
@@ -254,15 +261,15 @@ export async function lose(m: Run, to: number): Promise<Lost | null> {
   };
 }
 const CARRIED = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0.08, 0));
-/** The one who struck takes Kaka's rifle with him, his own on his back: it goes on their list in the police post. */
-export async function loots(m: Run, t: Person, own: THREE.Object3D, lost: Lost | null) {
+/** He picks Kaka's rifle up out of the dust and looks at it. `keep` goes on with what his other hand does. */
+export async function lifts(m: Run, t: Person, lost: Lost, keep: (r: Rig, dt: number) => void) {
   let has = false,
     up = 0;
   const lay = new THREE.Quaternion(),
     palm = V();
-  t.held = { o: own, k: 'Spine2', off: SLUNG };
   t.act = (r: Rig, dt: number) => {
-    if (!has || !lost) return;
+    keep(r, dt);
+    if (!has) return;
     /* from how it lay to how one carries it along: by the middle, the muzzle ahead */ up = Math.min(1, up + dt / 0.6);
     const k = THREE.MathUtils.smoothstep(up, 0, 1);
     lost.o.quaternion.slerpQuaternions(lay, CARRIED, k);
@@ -272,16 +279,6 @@ export async function loots(m: Run, t: Person, own: THREE.Object3D, lost: Lost |
       .applyQuaternion(lost.o.quaternion)
       .add(palm);
   };
-  const done = () => {
-    own.removeFromParent();
-    if (has) lost?.o.removeFromParent();
-  };
-  m.after(done);
-  if (!lost) return done;
-  const q = lost.o.position,
-    l = flat(t.position, q);
-  if (l > 6) return done;
-  /* it fell a little farther off */ if (l > 0.9) await go(m, t, [{ x: q.x + ((t.position.x - q.x) / l) * 0.5, z: q.z + ((t.position.z - q.z) / l) * 0.5 }], 2);
   t.faceTo(lost.o.position.clone());
   void t.play('pickup', { speed: 1.25 });
   await m.wait(0.6);
@@ -290,9 +287,7 @@ export async function loots(m: Run, t: Person, own: THREE.Object3D, lost: Lost |
   lost.o.matrixAutoUpdate = true;
   t.root.add(lost.o);
   has = true;
-  await m.wait(0.5);
-  t.faceTo(null);
-  return done;
+  m.after(() => lost.o.removeFromParent());
 }
 /** Struck down: he falls by his own weight and stays there. */
 export function fell(m: Run, by: P2) {

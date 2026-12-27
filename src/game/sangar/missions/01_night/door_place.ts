@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { ELBOW } from '../../../../actors/person';
 import type { Rig } from '../../../../actors/rig';
 import type { Run } from '../../../run';
 import { box, canvasTex, mats, mesh, once, rod, std } from '../../../life/things';
@@ -12,8 +11,8 @@ export interface Spot {
 /** On the lane side of the brothers' house, on two of its straight pieces of wall, a hand before what one bumps into. */
 export const HOUSE: Spot = { x: -45.36, z: -157.35, yaw: 1.567 },
   STORE: Spot = { x: -45.755, z: -154.685, yaw: 1.19 },
-  /** where Enayat's glasses fell */ LENS = { x: -43.3, z: -158.9 },
-  /** where Latif can't run any more */ FAR = { x: -47.5, z: -178 };
+  /** where Enayat's glasses lie for who begins again after it */ LENS = { x: -43.3, z: -158.9 },
+  /** up the lane, where the truck has gone */ FAR = { x: -47.5, z: -178 };
 /** So far out from a wall, so far to the left as seen by who stands with his back to it. */
 export const from = (d: Spot, f: number, s: number, yaw = 0) => ({
   yaw,
@@ -71,7 +70,6 @@ export interface Door {
   at: Spot;
   leaf: THREE.Group;
   /** what one sees through it */ in: THREE.MeshStandardMaterial;
-  /** pulls the stone away, 0..1 */ slide: (k: number) => void;
   key: THREE.Group;
   y: number;
 }
@@ -96,34 +94,23 @@ export function doorway(m: Run, d: Spot, o1: { open?: number; lit?: boolean } = 
   for (const h of [0.3, 1.6]) mesh(box(W - 0.06, 0.13, 0.03), M.wood, W / 2, h, 0.03, leaf);
   mesh(box(0.05, 0.2, 0.03), M.iron, W - 0.1, 0.98, 0.035, leaf);
   o.add(leaf);
-  const step = mesh(box(W + 0.2, 0.13, 0.36), M.stone, 0, 0.065, 0.36, o),
-    key = new THREE.Group();
+  mesh(box(W + 0.2, 0.13, 0.36), M.stone, 0, 0.065, 0.36, o);
+  const key = new THREE.Group();
   mesh(rod(0.006, 0.09, 8).rotateZ(Math.PI / 2), M.steel, 0, 0, 0, key);
   mesh(new THREE.TorusGeometry(0.018, 0.005, 6, 14).rotateX(Math.PI / 2), M.steel, 0.06, 0, 0, key);
   mesh(box(0.012, 0.005, 0.026), M.steel, -0.036, 0, 0.012, key);
-  key.position.set(-0.1, 0.02, 0.28);
   key.visible = false;
-  o.add(key);
   g.scene.add(o);
   g.engine.adopt(o);
-  const at = V(),
-    solid = (z: number, h: number, w: number, deep: number) => {
-      const { x, z: q } = from(d, z, 0),
-        c = g.physics.staticBox(x, y + h / 2, q, w / 2, h / 2, deep / 2, d.yaw);
-      m.after(() => g.physics.world.removeCollider(c, false));
-      return c;
-    },
-    stone = solid(0.36, 0.13, W + 0.2, 0.36);
-  solid(0.06, H, W + 0.25, 0.32);
-  const slide = (k: number) => {
-    step.position.z = 0.36 + 0.2 * k;
-    step.rotation.y = 0.16 * k;
-    const a = (d.yaw + step.rotation.y) / 2;
-    stone.setTranslation(step.getWorldPosition(at));
-    stone.setRotation({ x: 0, y: Math.sin(a), z: 0, w: Math.cos(a) });
+  const solid = (z: number, h: number, w: number, deep: number) => {
+    const { x, z: q } = from(d, z, 0),
+      c = g.physics.staticBox(x, y + h / 2, q, w / 2, h / 2, deep / 2, d.yaw);
+    m.after(() => g.physics.world.removeCollider(c, false));
   };
+  solid(0.36, 0.13, W + 0.2, 0.36);
+  solid(0.06, H, W + 0.25, 0.32);
   m.after(() => o.removeFromParent());
-  return { at: d, leaf, in: inside, slide, key, y };
+  return { at: d, leaf, in: inside, key, y };
 }
 /** The glasses of the engineer: thick round lenses in a dark frame, one of them cracked. They look along +z. */
 export function glasses() {
@@ -232,48 +219,6 @@ export function holds(r: Rig, o: THREE.Object3D, t: number, up: number) {
     P.n.set(-s * 0.85, 0.45, 0).normalize();
     P.grip = 0.55;
   }
-}
-/** Somebody who sits cross-legged and holds nothing: his hands lie on his shins. */
-export function rests(r: Rig) {
-  r.local('Pelvis', a);
-  for (const [i, x] of [
-    [0, 1],
-    [1, -1],
-  ] as const) {
-    const q = r.palms[i];
-    q.w = 1;
-    q.dir = 1;
-    q.p.set(a.x + x * (0.1 + i * 0.03), a.y + 0.18, a.z + 0.31 - i * 0.03);
-    q.f.set(-x * 0.62, -0.18, 0.76).normalize();
-    q.n.set(0, -1, -0.15).normalize();
-    q.grip = 0.4;
-  }
-  near(r);
-}
-/** His elbows hang beside him and do not stand out. */
-export const near = (r: Rig) => r.palms.forEach((q, i) => (q.elbow = ELBOW[i + 2]));
-const HANG = V(0.2, -0.37, 0.12),
-  LOOK = V(0.05, -0.17, 0.31),
-  CHEST = V(0.03, -0.13, 0.2),
-  LAP = V(0.1, -0.34, 0.27);
-/** The bag of sugar in his left hand, after `holds`: `up` 1 before his eyes, 2 pressed to his chest; `lap` 1 it lies before him and the hand is free. */
-export function carries(r: Rig, o: THREE.Object3D, up: number, lap: number) {
-  const L = r.palms[0];
-  r.local('Spine2', a);
-  b.copy(HANG)
-    .lerp(LOOK, Math.min(1, up))
-    .lerp(CHEST, Math.max(0, up - 1))
-    .lerp(LAP, lap);
-  o.position.set(b.x, a.y + b.y, a.z + b.z);
-  o.rotation.set(-0.25 * Math.min(1, up), 0.25, 0);
-  const w = 1 - lap;
-  if (w < 0.02) return;
-  L.w = Math.max(L.w, w);
-  L.dir = 1;
-  L.p.lerp(d.set(o.position.x + 0.052, o.position.y - 0.01, o.position.z - 0.01), w);
-  L.f.lerp(d.set(-0.35, 0.15, 0.92), w).normalize();
-  L.n.lerp(d.set(-0.95, 0.1, -0.2), w).normalize();
-  L.grip = 0.55;
 }
 /** A title over the picture; `p` is a second, small line. */
 export class Title {

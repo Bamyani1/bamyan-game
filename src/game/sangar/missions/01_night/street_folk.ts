@@ -4,9 +4,9 @@ import type { Rig } from '../../../../actors/rig';
 import type { Run } from '../../../run';
 import { V } from '../../noise';
 import { CART, CARPETS } from './place';
-import { STREET_SAY } from './street_talk';
-import { chat, near, on } from './night';
-import { YardRadio } from './open_place';
+import { SCRIPT } from './script';
+import { says } from './act';
+import { near, on } from './night';
 const at = V(0, 0, 0);
 /** One roll on his shoulder, held from below; the other one under his arm. */
 function burden(r: Rig, up: THREE.Object3D | null, low: THREE.Object3D | null) {
@@ -33,7 +33,7 @@ export function thief(m: Run) {
   const g = m.g,
     { from, stop, way, owner } = CARPETS,
     n = m.person('carpets', 'man_c', '', { x: from[0], z: from[1], y: g.world.floorAt(...from), yaw: -2.4 }, { look: 6 }) as unknown as Person,
-    s = m.person('shopkeeper', 'elder_man', STREET_SAY.water[0], { ...owner, y: on(m, owner).y }, { look: 3 }) as unknown as Person;
+    s = m.person('shopkeeper', 'elder_man', SCRIPT['5.1'].who, { ...owner, y: on(m, owner).y }, { look: 3 }) as unknown as Person;
   const rolls: (THREE.Object3D | null)[] = [null, null];
   rolls.forEach((_, i) =>
     g.assets.instance('props/carpet_rolled.glb').then((o) => {
@@ -55,7 +55,7 @@ export function thief(m: Run) {
     await m.wait(1.1);
     s.faceTo(n.position);
     void s.play('point', { upper: true });
-    chat(m, STREET_SAY.water);
+    says(m, '5.1');
     await m.wait(1.3);
     await m.guard(n.walkTo(n.position.x, n.position.z));
     n.faceTo(s.position);
@@ -72,22 +72,8 @@ export function thief(m: Run) {
     await run(s);
   })().catch(() => {});
 }
-/** In a shop that burns the radio is still on. */
-const SHOP = { x: -151.1, z: -123.4 };
-function still(m: Run) {
-  const g = m.g,
-    set = new YardRadio(m, on(m, SHOP, 0.4), false);
-  let told = false;
-  m.each(() => {
-    if (told || !near(m, SHOP, 15)) return;
-    told = true;
-    g.audio.play('radio_small_off', { pos: set.p, vol: 1 });
-    chat(m, STREET_SAY.radio);
-  }, true);
-}
 /** What burns in the middle of the road. */
 export function wreck(m: Run) {
-  still(m);
   const g = m.g,
     c = g.physics.staticBox(CART.x, on(m, CART).y + 0.42, CART.z, 0.5, 0.42, 1.12, CART.yaw);
   m.after(() => g.physics.world.removeCollider(c, false));
