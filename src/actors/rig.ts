@@ -242,6 +242,10 @@ export class Rig {
   /** an action of the whole body runs (jump, landing, climb, door, picking up, sitting down, getting in, a blow), 0..1: whatever is added on top of the pose fades out with it */ busy = 0;
   /** the body goes down by so many metres while the feet stay on their targets */ sink = 0;
   /** down on the right knee, 0..1; the hands stay free */ kneel = 0;
+  /** down over his own feet, which stay where they are, 0..1 */ hunker = 0;
+  /** free metres before his knees then: his hips stay further back at a wall */ ahead = 1;
+  /** where the balls of his feet stay meanwhile, in the world: place, direction, a step from there, 0..1 */ private spots:
+    { x: number; z: number; a: number; fx: number; fz: number; fa: number; t: number; /* how askew and how far off he may stand */ skew: number; off: number }[] | null = null;
   /** and his arms rest on the knee that is up, 0..1 */ propped = 0;
   /** how this person walks: the clip, how far beyond its own speed it may go before he runs, how much the arms swing 0..1, a bent back in radians */ walk =
     'walk';
@@ -1029,8 +1033,10 @@ export class Rig {
     if (!fours && (this.stance > 0 || this.set > 0.001)) this.stand(dt, v);
     if (!fours && (this.ikOn > 0.01 || this.squat > 0.002)) this.feet(dt);
     if (this.step > 0.01) this.brace();
+    if (this.hunker > 0.001) this.sinks(dt);
+    else this.spots = null;
     if (this.kneel > 0.001) this.genuflect(dt);
-    else this.under[0] = this.under[1] = 0;
+    else if (!this.spots) this.under[0] = this.under[1] = 0;
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
     if (fours || this.four > 0) this.paws(dt, fours);
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
@@ -1388,7 +1394,8 @@ export class Rig {
     d.normalize();
     const ca = Math.min(1, Math.max(-1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl)));
     const pole = sP.copy(Bm).sub(A);
-    if (knee) pole.set(0, d.z, -d.y); /* forward under him, up when the leg goes ahead: never a flip */
+    if (knee && out) pole.copy(out);
+    else if (knee) pole.set(0, d.z, -d.y); /* forward under him, up when the leg goes ahead: never a flip */
     else if (a === this.key.L_Thigh || a === this.key.R_Thigh) {
       /* the knee bends the way it does in the clip, seen from the old line to the foot: measured from the new one it could bend backwards */ ve.copy(C)
         .sub(A)
@@ -1643,6 +1650,7 @@ export class Rig {
       c = Math.cos(h),
       s = Math.sin(h),
       busy = this.loose || this.still || this.kneel > 0.05 || this.crouch > 0.5 || this.over.some((x) => !x.upper && !x.out);
+    if (this.spots) return;
     // longer or shorter steps than recorded: both feet move along his way, seen from the hips, and the hips come down a little so that the legs reach
     this.warp += ((busy ? 0 : T.stride - 1) - this.warp) * (1 - Math.exp(-14 * dt));
     const st = this.warp;
@@ -1989,6 +1997,123 @@ export class Rig {
       if (dip > 0 && flat > 1e-4) this.turn(`${n}_Hand`, qc.setFromAxisAngle(vc.set(va.z, 0, -va.x).divideScalar(flat), -dip * w));
     }
   }
+  /** He goes down where he stands: the balls of both feet keep their spots, the right heel comes up and the hips sink between them. Only when he is turned far round, or pushed, one foot after the other steps to a new spot. */
+  private sinks(dt: number) {
+    const k = this.key,
+      { mp, mq, bs: s } = this,
+      hip = this.hip * 3,
+      P = this.root.position,
+      S = this.root.scale.y || 1,
+      h = this.heading ?? this.root.rotation.y,
+      c = Math.cos(h),
+      n = Math.sin(h),
+      wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)),
+      G = this.under,
+      w = smooth(this.hunker),
+      flat = smooth(this.hunker * 3),
+      near = Math.max(0, Math.min(0.14, 0.46 - this.ahead)),
+      /* he walks off: the steps have his feet again */ held = 1 - (1 - w) * smooth(this.speed / 0.5);
+    if (k.L_Foot < 0 || k.L_Toe0 < 0 || k.L_Thigh < 0) return;
+    this.spots ??= [k.L_Foot, k.R_Foot].map((f, i) => {
+      const t = (i ? k.R_Toe0 : k.L_Toe0) * 3,
+        x = P.x + (mp[t] * c + mp[t + 2] * n) * S,
+        z = P.z + (mp[t + 2] * c - mp[t] * n) * S,
+        a = h + Math.atan2(mp[t] - mp[f * 3], mp[t + 2] - mp[f * 3 + 2]);
+      return { x, z, a, fx: x, fz: z, fa: a, t: 1, skew: 0, off: 0 };
+    });
+    const H = this.spots,
+      rests = H.every((o) => o.t >= 1);
+    let mx = 0,
+      mz = 0;
+    for (let i = 0; i < 2; i++) {
+      const o = H[i],
+        side = i ? -1 : 1,
+        x = side * 0.13 * s * S,
+        z = 0.1 * s * S,
+        X = P.x + x * c + z * n,
+        Z = P.z + z * c - x * n,
+        a = h + side * 0.2;
+      const skew = Math.abs(wrap(o.a - a)),
+        off = Math.hypot(o.x - X, o.z - Z);
+      /* however he stood when he went down, that is right */ if (!o.skew) ((o.skew = Math.max(0.75, skew + 0.35)), (o.off = Math.max(0.42, off + 0.12)));
+      if (rests && H[1 - i].t >= 1 && (skew > o.skew || off > o.off)) {
+        Object.assign(o, { fx: o.x, fz: o.z, fa: o.a, t: 0, skew: 0.75, off: 0.42 });
+        this.onStep?.(!i);
+      }
+      if (o.t < 1) {
+        o.t = Math.min(1, o.t + dt / 0.26);
+        const e = smooth(o.t);
+        o.x = o.fx + (X - o.fx) * e;
+        o.z = o.fz + (Z - o.fz) * e;
+        o.a = o.fa + wrap(a - o.fa) * e;
+      }
+      G[i] += (Math.max(-0.25, Math.min(0.25, this.footY[i])) - G[i]) * (1 - Math.exp(-12 * dt));
+      const F = i ? k.R_Foot : k.L_Foot,
+        T = i ? k.R_Toe0 : k.L_Toe0,
+        dx = (o.x - P.x) / S,
+        dz = (o.z - P.z) / S,
+        up = (i ? 0.85 : 0.2) * w,
+        /* sole flat, turned to where it looked, then the heel up */ own = qa.fromArray(mq, F * 4),
+        toe = va.fromArray(this.def.flat!.pos, T * 3).multiplyScalar(s);
+      qb.identity();
+      for (let b = F; b >= 0; b = this.def.bones[b].parent) qb.premultiply(this.def.bones[b].quat);
+      vb.copy(toe).applyQuaternion(qb);
+      const low = this.lib.ankle * s + vb.y,
+        by = wrap(o.a - h);
+      qb.premultiply(qc.setFromAxisAngle(UP, by - Math.atan2(vb.x, vb.z)));
+      vc.set(Math.cos(by), 0, -Math.sin(by));
+      own.slerp(qb.premultiply(qc.setFromAxisAngle(vc, up)), flat);
+      const t = T * 3;
+      vb.set(dx * c - dz * n, low + G[i] + 0.06 * s * Math.sin(Math.PI * o.t), dx * n + dz * c);
+      vb.set(mp[t] + (vb.x - mp[t]) * held, mp[t + 1] + (vb.y - mp[t + 1]) * flat, mp[t + 2] + (vb.z - mp[t + 2]) * held);
+      mx += vb.x / 2;
+      mz += vb.z / 2;
+      sT[i].copy(vb).sub(toe.applyQuaternion(own));
+      this.sole[i].copy(own);
+      /* standing up he goes on standing on these spots */ Object.assign(this.lock[i], {
+        on: true,
+        was: true,
+        lost: false,
+        px: P.x + (vb.x * c + vb.z * n) * S,
+        pz: P.z + (vb.z * c - vb.x * n) * S,
+      });
+    }
+    const dx = (mx - mp[hip]) * w,
+      dy = Math.min(0, 0.43 * s + (G[0] + G[1]) / 2 - mp[hip + 1]) * w,
+      dz = (mz - 0.13 * s - near - mp[hip + 2]) * w;
+    for (let i = 0; i < mp.length; i += 3) {
+      mp[i] += dx;
+      mp[i + 1] += dy;
+      mp[i + 2] += dz;
+    }
+    if (k.Neck >= 0 && !this.steps?.armed) {
+      /* his back more upright than when he creeps, and he goes on looking where he looked */ const N = k.Neck * 3,
+        bent = Math.atan2(mp[N + 2] - mp[hip + 2], mp[N + 1] - mp[hip + 1]),
+        by = Math.max(0, bent - 0.38) * w;
+      this.turn('Spine', tR.setFromAxisAngle(X, -by));
+      this.turn('Neck', tR.setFromAxisAngle(X, by * 0.7 - 0.1 * w));
+    }
+    for (let i = 0; i < 2; i++) {
+      const m = i ? 'R' : 'L',
+        F = k[`${m}_Foot`],
+        T = k[`${m}_Toe0`],
+        by = wrap(H[i].a - h) + (i ? -0.2 : 0.2);
+      this.solve(k[`${m}_Thigh`], k[`${m}_Calf`], F, sT[i], true, 0, tN.set(Math.sin(by), 0.15, Math.cos(by)));
+      this.sole[i].toArray(mq, F * 4);
+      this.refk(F, -1);
+      qa.fromArray(mq, T * 4)
+        .premultiply(qb.setFromAxisAngle(vc.set(Math.cos(by), 0, -Math.sin(by)), -(i ? 0.85 : 0.2) * w))
+        .toArray(mq, T * 4);
+      this.refk(T, -1);
+      if (this.propped < 0.01) continue;
+      const K = k[`${m}_Calf`] * 3,
+        W = this.propped * smooth((w - 0.5) * 2);
+      /* his forearms lie on his knees, the hands hang before them */ this.limb(m, va.set(mp[K] + (i ? 0.05 : -0.05) * s, mp[K + 1] - 0.05 * s, mp[K + 2] + (0.12 - 1.4 * near) * s), W);
+      this.wring(i, k[`${m}_Hand`], W);
+      this.refk(k[`${m}_Hand`], -1);
+    }
+  }
+  private sole = [new THREE.Quaternion(), new THREE.Quaternion()];
   /** The left foot goes ahead, the right one back onto its toes, and the hips come down between them. */
   private genuflect(dt: number) {
     const k = this.key,
