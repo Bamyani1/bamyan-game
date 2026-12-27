@@ -27,6 +27,9 @@ const PLACES = {
   west: [-2600, 1600],
   fields: [-3100, 1900],
   foladi: [-3560, 2180],
+  /* the gunfight at the police post in mission two, towards each fire */
+  posteast: ['s02_latif', 6, 249, 1.9, -235, 299, 1.6, -237.8],
+  postwest: ['s02_latif', 6, 256, 1.9, -236.5, 205, 1.6, -227.1],
 };
 await build({ root: ROOT, logLevel: 'error', build: { outDir: dist, emptyOutDir: true } });
 const server = await preview({ root: ROOT, logLevel: 'error', build: { outDir: dist }, preview: { port: 5312, host: 'localhost' } }),
@@ -56,24 +59,38 @@ try {
   await p.goto(`${url}/?qa&t=${hour}&cam=${PLACES.yard}`);
   await p.waitForFunction('window.__ready', null, { timeout: 300000 });
   for (const [place, cam] of Object.entries(PLACES).filter(([k]) => where.includes(k))) {
-    const far = cam.length < 3;
-    await p.evaluate((c) => {
-      const g = window.__game;
-      if (c.length < 3) {
-        const r = g.world.nearestRoad(c[0], c[1], 512),
-          q = r.road.p,
-          k = Math.min(r.k, q.length - 6),
-          a = [q[k], q[k + 2]],
-          l = Math.hypot(q[k + 3] - a[0], q[k + 5] - a[1]),
-          [x, z] = [(q[k + 3] - a[0]) / l, (q[k + 5] - a[1]) / l];
-        g.player.teleport(a[0], a[1], Math.atan2(x, z));
-        c = [a[0] - 5 * x, 2.2, a[1] - 5 * z, a[0] + 20 * x, 1.2, a[1] + 20 * z];
-      }
-      g.paused = false;
-      g.engine.dynamic = false;
-      g.sky.frozen = true;
-      window.__cam.splice(0, 6, ...c);
-    }, cam);
+    const far = cam.length < 3,
+      fight = typeof cam[0] === 'string';
+    if (fight) {
+      await p.evaluate(([id, step]) => {
+        const g = window.__game;
+        g.paused = false;
+        g.engine.dynamic = false;
+        if (g.missions.active !== id) g.missions.start(id, step);
+      }, cam);
+      await p.waitForTimeout(70000);
+      await p.evaluate(() => (window.__game.player.camera.mode = 'free'));
+    }
+    await p.evaluate(
+      (c) => {
+        const g = window.__game;
+        if (c.length < 3) {
+          const r = g.world.nearestRoad(c[0], c[1], 512),
+            q = r.road.p,
+            k = Math.min(r.k, q.length - 6),
+            a = [q[k], q[k + 2]],
+            l = Math.hypot(q[k + 3] - a[0], q[k + 5] - a[1]),
+            [x, z] = [(q[k + 3] - a[0]) / l, (q[k + 5] - a[1]) / l];
+          g.player.teleport(a[0], a[1], Math.atan2(x, z));
+          c = [a[0] - 5 * x, 2.2, a[1] - 5 * z, a[0] + 20 * x, 1.2, a[1] + 20 * z];
+        }
+        g.paused = false;
+        g.engine.dynamic = false;
+        g.sky.frozen = true;
+        window.__cam.splice(0, 6, ...c);
+      },
+      fight ? cam.slice(2) : cam,
+    );
     await p.waitForTimeout(far ? 60000 : 6000);
     fs.mkdirSync('out', { recursive: true });
     await p.screenshot({ path: `out/${place}.jpg`, type: 'jpeg', quality: 80 });
@@ -143,6 +160,17 @@ async function measure([name, rounds, only]) {
   const lamps = [];
   S.traverseVisible((o) => (o.isPointLight || o.isSpotLight) && o.intensity > 0 && lamps.push([o, o.intensity]));
   T['lamps, on everything'] = [() => lamps.forEach(([o]) => (o.intensity = 0)), () => lamps.forEach(([o, i]) => (o.intensity = i))];
+  const fires = list.map(([o]) => o).filter((o) => o.name === 'fire' && o.geometry.attributes.aQ);
+  ['flames', 'smoke', 'sparks', 'halos'].forEach((word, kind) => {
+    const q = fires.map((o) => [o.geometry.attributes.aQ, o.geometry.attributes.aQ.array.slice()]),
+      put = (f) => () =>
+        q.forEach(([a, was]) => {
+          for (let i = 0; i < was.length; i += 4) a.array[i + 3] = f && was[i] === kind ? 0 : was[i + 3];
+          a.clearUpdateRanges();
+          a.needsUpdate = true;
+        });
+    if (fires.length) T[`fire: ${word}`] = [put(true), put(false)];
+  });
   if (all) {
     const by = {};
     for (const [o, m] of list) (by[`${o.name || 'no name'} (${m.name}${m.transparent ? ', see-through' : ''})`] ??= []).push([o, o.visible]);
