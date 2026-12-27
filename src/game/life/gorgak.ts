@@ -1,4 +1,5 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
+import { SOLID } from '../../core/physics';
 import type { Pair } from '../../core/read';
 import { Wolf, wolfFile } from '../../world/animals/wolf';
 import { tame } from '../../world/animals/crowd';
@@ -15,6 +16,9 @@ const APART = ['herd', 'football', 'tour', 'kite'];
 /** Further than this he does not run after him, m. */ const FAR = 90;
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
+const _o = new THREE.Vector3(),
+  _d = new THREE.Vector3();
+
 export class Along {
   wolf: Gorgak | null = null;
   readonly house: Kennel;
@@ -23,6 +27,8 @@ export class Along {
   /** he waits for the end of this work, or until the camera is lowered */ private aside: Act | 'photo' | null = null;
   private asked = 0;
   private whistled = -9;
+  /** how long both have stood still */ private stood = 0;
+  /** he stepped out of a narrow place while the hero stood here */ private left: { x: number; z: number } | null = null;
   constructor(private L: Life) {
     this.house = new Kennel(L, this);
     this.pal = new Pal(L);
@@ -98,6 +104,7 @@ export class Along {
     const apart = c && (c.locks || c.races || APART.includes(c.info.id)) ? c : P.camera.mode === 'photo' ? 'photo' : null;
     if (apart !== this.aside) {
       this.aside = apart;
+      this.left = null;
       if (!apart) {
         if (!this.waits) w?.heel();
         M.aside(null);
@@ -118,8 +125,48 @@ export class Along {
       Math.abs(P.vehicle?.speed ?? 0) < 4
     )
       this.bring(w);
+    if (w && !apart && !this.waits && !P.vehicle) this.widen(dt, w);
     this.wolf?.update(dt);
     M.update(dt, !!c?.races);
+  }
+  /** At rest between the hero and the post of a stall he steps to where he has room, and comes again when the hero goes on. */
+  private widen(dt: number, w: Gorgak) {
+    const g = this.L.g,
+      P = g.player,
+      p = P.position;
+    if (this.left) {
+      if (flat(this.left, p) < 0.8) return;
+      this.left = null;
+      w.heel();
+    }
+    this.stood = P.state === 'foot' && P.velocity.length() < 0.2 && w.body.speed < 0.1 && flat(w.position, p) < 3.5 ? this.stood + dt : 0;
+    if (this.stood < 0.7) return;
+    this.stood = -4;
+    if (!this.cramped(w.position.x, w.position.z, w.position.y, w.body.yaw)) return;
+    const c = g.camera.position,
+      yaw = Math.atan2(p.x - c.x, p.z - c.z);
+    for (const r of [1.5, 2, 2.6])
+      for (const a of [1.57, -1.57, 1.1, -1.1, 0.7, -0.7]) {
+        const x = p.x + Math.sin(yaw + a) * r,
+          z = p.z + Math.cos(yaw + a) * r,
+          y = g.world.floorAt(x, z, p.y + 0.6);
+        if (flat({ x, z }, w.position) < 0.9 || Math.abs(y - p.y) > 0.5 || !this.nav.open(p.x, p.z, x, z, p.y) || !this.nav.open(w.position.x, w.position.z, x, z, w.position.y)) continue;
+        if (this.cramped(x, z, y, yaw) || this.hits(c.x, c.y, c.z, x - c.x, y + 0.5 - c.y, z - c.z)) continue;
+        this.left = { x: p.x, z: p.z };
+        void w.stay(x, z, yaw);
+        return;
+      }
+  }
+  /** Something stands right beside his body, which lies along `yaw`. */
+  private cramped(x: number, z: number, y: number, yaw: number) {
+    const s = Math.sin(yaw),
+      c = Math.cos(yaw);
+    for (const k of [-0.5, 0, 0.5]) for (const h of [0.45, 1]) for (const e of [0.45, -0.45]) if (this.hits(x + s * k, y + h, z + c * k, c * e, 0, -s * e)) return true;
+    return false;
+  }
+  private hits(x: number, y: number, z: number, dx: number, dy: number, dz: number) {
+    const l = Math.hypot(dx, dy, dz);
+    return !!this.L.g.physics.raycast(_o.set(x, y, z), _d.set(dx / l, dy / l, dz / l), l, SOLID);
   }
   /** Puts him a few steps behind the hero, out of the picture. */
   private bring(w: Gorgak) {
@@ -199,6 +246,7 @@ export class Along {
   /** Both wait here, or both come. */
   private call(wait: boolean) {
     this.waits = wait;
+    this.left = null;
     if (this.on) void (wait ? this.wolf?.stay() : this.wolf?.heel());
     this.pal.wait(wait);
   }
