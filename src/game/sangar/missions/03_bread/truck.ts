@@ -113,16 +113,17 @@ export const truck: Step = {
     D.o.foes = () => [];
     const L = new Lorry(m),
       crew = new Loaders(m, L),
-      yaw = TRUCK.yaw!,
+      yaw = L.at(L.s).yaw,
+      behind = L.world(0, 0, TAIL - 2.5),
       spot = ([back, left]: number[]) => {
         const p = L.world(left, 0, TAIL - back);
         return { x: p.x, z: p.z };
       },
-      /* the numbers look to where he comes from */ boxes = BOXES.map((b, i) => stands(m, i as 0 | 1, { ...spot(b), yaw: yaw - PI / 2 - 0.35 + 0.5 * i })),
+      /* the numbers look to where he comes from */ boxes = BOXES.map((b, i) => stands(m, i as 0 | 1, { ...spot(b), yaw: yaw + PI / 2 + 0.35 - 0.3 * i })),
       cab = () => L.world(0.6, 2, 2.3);
-    boxes[1].lid.position.set(0.12, 0.36, -0.72);
-    boxes[1].lid.rotation.x = -1.12;
-    /* it leans there upside down */ boxes[1].lid.children.at(-1)!.rotation.z = PI;
+    /* no potatoes grow through the crates */ g.world.clear.push([behind.x, behind.z, 6.5]);
+    boxes[1].lid.position.set(0.12, 0.36, 0.72);
+    boxes[1].lid.rotation.x = 1.12;
     const board = mesh(box(2.4, 0.04, 0.8), std(0x5a2018, 0.8), 0, 0, 0);
     lay(m, board, { ...spot([1.5, 2.9]), yaw: yaw + 0.4 }, 0.05);
     L.v.driver = 'ai';
@@ -137,7 +138,8 @@ export const truck: Step = {
     m.goal(S.down);
     m.mark('goal', () => path[0] ?? L.v.position, 'objective');
     m.each(() => {
-      /* a shorter way of his own is as good */ while (path.length && (flat(P.position, path[0]) < 6 || flat(P.position, TRUCK) < flat(path[0], TRUCK))) path.shift();
+      /* a shorter way of his own is as good */ while (path.length && (flat(P.position, path[0]) < 6 || flat(P.position, TRUCK) < flat(path[0], TRUCK)))
+        path.shift();
     });
     await m.until(() => flat(P.position, crew.men[0].position) < SEEN);
     seen = true;
@@ -148,22 +150,25 @@ export const truck: Step = {
     starter(m, L, () => pulls);
 
     await m.use(S.look, undefined, () => boxes[0].o.position, S.lid, 2.2);
-    await lift(m, boxes[0]);
     const o = boxes[0].o,
-      from = o.localToWorld(V(0.55, 1.75, 0.75)),
+      aside = o.localToWorld(V(-1.45, 0, -0.15));
+    void D.goTo(aside.x, aside.z, { stop: 0.3 });
+    await lift(m, boxes[0]);
+    const from = o.localToWorld(V(0.5, 1.85, 0.85)),
       down = o.localToWorld(V(-0.02, 0.4, -0.12));
-    film(m, from, down, 46, { to: o.localToWorld(V(0.4, 1.6, 0.6)).toArray(), dur: 7 });
+    film(m, from, down, 46, { to: o.localToWorld(V(0.35, 1.7, 0.7)).toArray(), dur: 9 });
     say(m, 'm3-121');
-    say(m, 'm3-122');
-    await m.wait(4.6);
+    await Promise.all([m.wait(3.6), tell(m, 'm3-122')]);
     say(m, 'm3-123');
-    film(m, o.localToWorld(V(1.7, 1.25, 2.6)), o.localToWorld(V(0.1, 0.35, 0)), 48, { dur: 7 });
+    const stand = o.localToWorld(V(0.62, 0, 1.05));
+    P.teleport(stand.x, stand.z, o.rotation.y + PI);
+    film(m, o.localToWorld(V(-1.5, 1.3, 3.3)), o.localToWorld(V(-0.35, 0.5, -0.3)), 46, { to: o.localToWorld(V(-1.7, 1.25, 3.15)).toArray(), dur: 9 });
     await afraid(m, D, o);
     c.release();
     g.ui.chart(true);
 
     const tail = () => L.world(0, 0, TAIL - 0.7);
-    await m.use(S.last, undefined, () => L.world(0, BED + 0.7, TAIL + 0.4), S.lid, 2, tail);
+    await m.use(S.last, undefined, () => L.world(0, BED + 0.7, TAIL - 0.5), S.lid, 1.8, tail);
     P.setControl(false);
     P.teleport(tail().x, tail().z, yaw);
     const hands = grab(m, (i, out) => L.world(i ? -0.3 : 0.3, BED + 0.7, TAIL + 0.1, out), { f: V(0, 0.6, 0.9), n: V(0, -0.7, 0.7) });
@@ -208,20 +213,13 @@ export const truck: Step = {
     D.heel();
     await m.wait(held ? 3.2 : 1);
 
-    /* small and smaller, and gone behind the cliff */ const h = P.position.clone(),
-      see = (s: number) => {
-        const q = L.at(s);
-        return on(m, q, 1.4);
-      },
-      to = see(L.s + 60),
-      way = Math.atan2(to.x - h.x, to.z - h.z);
-    film(m, on(m, { x: h.x - sin(way) * 3.4 + cos(way) * 0.9, z: h.z - cos(way) * 3.4 - sin(way) * 0.9 }, 1.75), to, 46, { dur: 9 });
-    D.look(to, 6);
+    /* small and smaller, and gone behind the cliff */ const h = P.position.clone();
+    D.look(on(m, L.at(L.s + 60), 1.4), 5);
     D.act('bark');
-    await m.wait(4);
+    await m.wait(1.5);
     L.s = max(L.s, L.long - 120);
     const eye = L.at(L.long - 330);
-    film(m, on(m, eye, 6), see(L.long - 25), 26, { dur: 12 });
+    film(m, on(m, eye, 6), on(m, L.at(L.long - 25), 1.4), 26, { dur: 12 });
     say(m, 'm3-127');
     await m.until(() => L.s >= L.long - 1);
     L.gone();
@@ -260,8 +258,8 @@ function starter(m: Run, L: Lorry, runs: () => boolean) {
 /** Gorgak smells the straw and will not stay near it. */
 async function afraid(m: Run, D: NonNullable<ReturnType<typeof day>['dog']>, o: V3Like) {
   const B = D.body,
-    p = o.localToWorld(V(1.35, 0, 0.35)),
-    into = o.localToWorld(V(0.3, 0.55, 0)),
+    p = o.localToWorld(V(-1.45, 0, -0.15)),
+    into = o.localToWorld(V(-0.45, 0.62, -0.05)),
     dir = V(p.x - into.x, 0, p.z - into.z).normalize();
   await Promise.race([D.goTo(p.x, p.z, { stop: 0.25 }), m.wait(3)]);
   let t = 0,
@@ -312,12 +310,11 @@ async function last(m: Run) {
   D.look(far, 14);
   g.player.setControl(false);
   g.ui.hud(false);
-  await m.wait(0.6);
   film(m, on(m, { x: p.x - sin(a - 0.5) * 3.4, z: p.z - cos(a - 0.5) * 3.4 }, 0.95), V(p.x + sin(a) * 1.5, p.y + 0.85, p.z + cos(a) * 1.5), 44, { dur: 16 });
-  await m.wait(1.4);
+  await m.wait(0.7);
   D.act('howl');
-  await m.wait(6.6);
+  await m.wait(4.8);
   g.audio.play('wolf_howl', { pos: far, vol: 0.3, rate: 0.86 });
   B.alert = 1;
-  await m.wait(4.6);
+  await m.wait(2.6);
 }

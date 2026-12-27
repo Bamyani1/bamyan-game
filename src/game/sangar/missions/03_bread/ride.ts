@@ -72,7 +72,7 @@ export class Lorry {
     this.road = new THREE.CatmullRomCurve3(p, false, 'centripetal');
     this.road.arcLengthDivisions = 1500;
     this.long = this.road.getLength();
-    this.s = 8;
+    /* 4 m on from its place: two young trees stand where the crates would lie */ this.s = 12;
     this.v = m.car(
       'truck3',
       'truck',
@@ -161,6 +161,9 @@ export function grab(m: Run, at: (i: number, out: V3) => V3, o: { bend?: number;
   m.after(() => layer.off());
   return { off: () => (want = 0), now: () => layer.off() };
 }
+/** seconds: he hangs there, his eyes are at the gap, and stones under the wheels */ const HANGS = 6,
+  PEEK = [2.1, 5],
+  BUMPS = [1.6, 2.5, 3.5, 4.2, 5.4];
 /** He hangs on at the tail, looks through the gap, and falls off. */
 export async function hang(m: Run, L: Lorry, sees: () => void) {
   const g = m.g,
@@ -172,7 +175,7 @@ export async function hang(m: Run, L: Lorry, sees: () => void) {
     look = V(0, 0, 0),
     C = g.camera as THREE.PerspectiveCamera;
   let t = 0,
-    peek = 0,
+    peek = false,
     bumps = 0;
   P.setControl(false);
   const hands = grab(m, (i, out) => L.world(i ? -0.3 : 0.3, BED + 0.66, TAIL + 0.08, out), { bend: 0.16 }),
@@ -190,6 +193,7 @@ export async function hang(m: Run, L: Lorry, sees: () => void) {
   g.engine.before.push(view);
   const off = () => {
     g.engine.before = g.engine.before.filter((f) => f !== view);
+    P.root.visible = true;
     hands.now();
   };
   m.after(off);
@@ -199,21 +203,12 @@ export async function hang(m: Run, L: Lorry, sees: () => void) {
     const k = ease(t / 0.45);
     was.lerp(at, k);
     P.place(was.x, was.y + 0.25 * sin(PI * k) * (1 - k), was.z, v.yaw);
-    if (t > 1.6 && !bumps++) L.bump(0.8);
-    if (!peek && t > 2.1) {
-      peek = 1;
-      P.root.visible = false;
-      sees();
-    }
-    if (peek && bumps < 40 && [2.5, 3.5, 4.2].some((s, i) => (t > s && bumps === 2 + i) || false)) (L.bump(1), bumps++);
-    if (peek === 1 && t > 5) {
-      peek = 0;
-      t = 5;
-      P.root.visible = true;
-      bumps = 99;
-      return false;
-    }
-    return bumps >= 99 && t > 6;
+    while (bumps < BUMPS.length && t > BUMPS[bumps]) (L.bump(1), bumps++);
+    const near = t > PEEK[0] && t < PEEK[1];
+    if (near && !peek) sees();
+    peek = near;
+    P.root.visible = !peek;
+    return t > HANGS;
   });
   off();
   L.bump(1.4);

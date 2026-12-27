@@ -14,6 +14,7 @@ const strewn = once(
   () =>
     new THREE.MeshStandardMaterial({
       roughness: 1,
+      vertexColors: true,
       map: canvasTex(512, 256, (x) => {
         x.fillStyle = '#6d5a34';
         x.fillRect(0, 0, 512, 256);
@@ -40,14 +41,17 @@ const pressed = (x: number, z: number) => {
 };
 const straw = once(() => {
   const g = new THREE.PlaneGeometry(1.53, 0.83, 90, 48).rotateX(-PI / 2),
-    P = g.getAttribute('position');
+    P = g.getAttribute('position'),
+    C = new Float32Array(P.count * 3);
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i),
       z = P.getZ(i),
-      rough = 0.022 * sin(x * 31 + sin(z * 23) * 2) * sin(z * 37 + x * 9) + 0.012 * sin(x * 83 + z * 61),
+      rough = 0.011 * sin(x * 19 + sin(z * 23) * 2) * sin(z * 17 + x * 9) + 0.007 * sin(x * 57 + z * 41 + sin(x * 31)),
       k = pressed(x, z);
-    P.setY(i, 0.44 + rough * (1 - 0.75 * k) - 0.17 * k + 0.03 * Math.abs(z));
+    P.setY(i, 0.44 + rough * (1 - 0.75 * k) - 0.24 * k + 0.03 * Math.abs(z));
+    /* the light does not reach the bottom of it */ C.fill(1 - 0.55 * k, i * 3, i * 3 + 3);
   }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3));
   g.computeVertexNormals();
   return g;
 });
