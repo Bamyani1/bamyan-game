@@ -271,9 +271,12 @@ export function drawCiv(m: MB, o: Misc, T: Town, lod: number, c: Civ, nameId: (n
           m.push().move(0, 0.42, 0).rx(0.55);
           m.mat(L.SOLAR).quad(-1, 0.02, 0.6, 1, 0.02, 0.6, 1, 0.02, -0.6, -1, 0.02, -0.6);
           m.mat(L.METAL, STEEL).box(-1.02, -0.03, -0.62, 1.02, 0.01, 0.62);
+          m.solid([-1, 0.02, 0.6, 1, 0.02, 0.6, 1, 0.02, -0.6, -1, 0.02, -0.6]);
           m.pop();
+          m.solid([-1, 0, 0.5, 1, 0, 0.5, 1, 0, -0.5, -1, 0, -0.5], true);
         }
       } else if (k === 'tank') {
+        m.solidRound(0.62, 1.6);
         m.mat(L.PLAIN, hex([0x2c4f86, 0x20242a, 0xd6d8d4][(r() * 3) | 0])).lathe(
           0,
           0.3,
