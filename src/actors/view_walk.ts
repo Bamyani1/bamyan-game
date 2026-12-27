@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Post } from './view_clear';
-import { G, SOLID } from '../core/physics';
+import { G, SOLID, type RAPIER } from '../core/physics';
 import { VIEW, link } from '../combat/view/link';
 import { next } from '../core/next';
 import type { Camera, Subject } from './camera';
@@ -310,17 +310,27 @@ export class Behind {
     if (p.k <= 0 || sure) Object.assign(p, { x, z, r });
     p.t = 0.15;
   }
-  private stands() {
-    const s = this.c.struck!,
-      v = s.collisionGroups() >>> 16 === G.VEHICLE ? s.parent()?.linvel() : null;
-    return !!v && Math.hypot(v.x, v.z) < 0.4;
+  /** the last reach() ended at a car that drives, or at a roof of cloth */ private passing = false;
+  /** The free way to the view. A car that stands is a wall like others, but over the roof of a low one he can be seen from the chest up. */
+  private reach(from: THREE.Vector3, n: THREE.Vector3, far: number, ball?: RAPIER.Ball) {
+    const c = this.c,
+      d = c.sweep(from, n, far, ball),
+      s = c.struck,
+      v = s && s.collisionGroups() >>> 16 === G.VEHICLE ? s.parent()?.linvel() : null,
+      stands = !!v && Math.hypot(v.x, v.z) < 0.4;
+    this.passing = c.car && d < far - 0.05 && !stands;
+    if (!stands || d > far - 0.05) return d;
+    const high = _p.copy(from).setY(from.y + 0.24),
+      to = _q.copy(from).addScaledVector(n, far).sub(high),
+      L = to.length();
+    return c.sweep(high, to.multiplyScalar(1 / L), L) > L - 0.05 ? far : d;
   }
   /** Nothing between him and the view: it moves in before a wall comes, and out again slowly. */
   private keep(dt: number, S: THREE.Vector3, n: THREE.Vector3, L: number, vy: number, mx: number, mz: number, cut: boolean) {
     const c = this.c,
       far = Math.max(L, cut ? 0 : Math.min(this.dist, 8)),
-      hit = c.sweep(S, n, far),
-      /* a car that stands is a wall like others, one that drives past is not */ car = c.car && hit < far - 0.05 && !this.stands(),
+      hit = this.reach(S, n, far),
+      car = this.passing,
       /* a post is no wall: the view swings past behind it, and goes before it when he stays there */ post = !cut && !car && hit < far - 0.05 && this.thin(S, n, hit, far),
       free = post ? far : hit,
       wall = car ? c.sweep(S, n, far, undefined, SOLID) : free;
@@ -330,7 +340,7 @@ export class Behind {
     if (free >= L - 0.05)
       for (const a of [-0.32, 0.32]) {
         const m = _a.copy(n).applyAxisAngle(UP, a),
-          d = c.sweep(S, m, L, c.feeler);
+          d = this.reach(S, m, L, c.feeler);
         if (d < L && !this.thin(S, m, d, L)) goal = Math.min(goal, Math.max(d * 1.25, L * 0.72));
       }
     const spin = dt > 0 && !cut ? wrap(vy - this.yaw) / dt : 0,
@@ -345,7 +355,7 @@ export class Behind {
           from = _m.copy(S);
         /* where he will be, or before the wall he runs against */ if (go > 0.02) from.addScaledVector(_p.set(mx, 0, mz).normalize(), Math.max(0, c.sweep(S, _p, go, c.feeler) - 0.05));
         const m = _a.copy(n).applyAxisAngle(UP, clamp(this.spin * ahead, -1.8, 1.8)),
-          d = c.sweep(from, m, L, c.feeler);
+          d = this.reach(from, m, L, c.feeler);
         if (d < L - 0.05 && d - 0.1 < goal && !this.thin(from, m, d, L)) {
           goal = Math.max(d - 0.1, 0.1);
           /* the one for which it has to hurry most, not the first one */ if ((this.dist - goal) / ahead > haste) {
