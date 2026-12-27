@@ -67,7 +67,7 @@ export class Hill {
   /** the last prints stay open for now: he is to choose what becomes of them */ keep = false;
   /** which print the first of them has reached */ read = 0;
   private hunting = false;
-  private ran = -99;
+  /** when he ran last */ ran = -99;
   constructor(private m: Run) {
     const d = day(m),
       g = m.g;
@@ -159,4 +159,4 @@ export class Hill {
     }
   }
 }
-export const hill = (m: Run) => (m.data.hill ??= new Hill(m)) as Hill;
+export const hill = (m: Run) => (m.data.tracks ??= new Hill(m)) as Hill;

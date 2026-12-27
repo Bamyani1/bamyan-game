@@ -41,6 +41,7 @@ async function among(m: Run, H: Hill) {
   const from = flat(k.pos, P.position);
   if (from > 24) void k.walk([{ x: k.pos.x, z: k.pos.z }]);
   m.goal(SHEEP.hide, SHEEP.low);
+  /* where he comes from, also when he is behind him */ m.mark('goal', () => V(k.pos.x, k.pos.y + 1.9, k.pos.z), 'enemy', undefined, 'small');
   say(m, 'm3-34');
   say(m, 'm3-35');
   let bare = 0,
@@ -94,6 +95,7 @@ async function among(m: Run, H: Hill) {
     k.deaf = false;
   });
   await m.until(() => flat(k.pos, P.position) > 5);
+  g.ui.unmark('goal');
   F.stare(false);
   m.did();
   say(m, 'm3-41', { at: () => k.pos });
@@ -136,7 +138,7 @@ async function lure(m: Run, H: Hill, s: THREE.Object3D) {
   s.add(r);
   r.position.set(0.56, 0.03, 0);
   g.engine.adopt(s);
-  say(m, 'm3-44');
+  say(m, 'm3-44', { now: true });
   const hand = V(),
     tail = V(),
     X = V(1, 0, 0),
@@ -212,7 +214,7 @@ async function lured(m: Run, H: Hill) {
 async function choose(m: Run, H: Hill) {
   const g = m.g,
     s = lay(m, stick(), STICK);
-  say(m, 'm3-43');
+  say(m, 'm3-43', { now: true });
   m.goal(SHEEP.choose);
   m.mark('goal', () => H.open() ?? H.herd.middle, 'objective', SHEEP.wipe, 'small');
   m.mark('stick', on(m, STICK), 'objective', SHEEP.stick, 'small');

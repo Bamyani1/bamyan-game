@@ -61,6 +61,7 @@ export class Seeker {
   /** 1 as good eyes as the fog allows, 0 he sees nobody: for the one who has to pass by */ eyes = 1;
   /** he hears nothing, for scenes */ deaf = false;
   /** 0 out .. 1 burning */ flame = 1;
+  /** what his right hand does meanwhile */ right: ((r: Rig, dt: number) => void) | null = null;
   private back = new THREE.Group();
   private off = new THREE.Matrix4();
   private way: Stop[] = [];
@@ -146,6 +147,12 @@ export class Seeker {
     /* already on his way: he turns there without standing still again */ this.heard = { at: V(at.x, 0, at.z), t: this.heard ? HEARS : 0, there: 0 };
     this.state = 'listen';
     return true;
+  }
+  /** Whatever he has heard or seen no longer matters to him. */
+  forget() {
+    if (this.state !== 'found') this.state = 'search';
+    this.heard = this.to = null;
+    this.sus = 0;
   }
   find() {
     if (this.state === 'found' || !this.up) return;
@@ -284,6 +291,7 @@ export class Seeker {
     this.last = r.speed;
     this.spin += (-this.swing * 46 - this.spin * 3.4 + acc * 0.5 + Math.sin(this.m.g.time * 8.3 + this.i0) * r.speed * 1.4) * Math.min(dt, 0.04);
     this.swing = clamp(this.swing + this.spin * Math.min(dt, 0.04), -0.6, 0.6);
+    this.right?.(r, dt);
   }
   /** After his body has been posed: the lantern hangs from where the hand really is. */
   hang() {
