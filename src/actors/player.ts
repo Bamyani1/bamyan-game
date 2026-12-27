@@ -1558,7 +1558,11 @@ export class Hero implements PlayerApi {
     this.day?.step(dt, this);
     this.stun = Math.max(0, this.stun - dt);
     this.safe = Math.max(0, this.safe - dt);
-    if (this.riding || this.limp?.step(dt)) return;
+    if (this.riding) return;
+    if (this.limp?.step(dt)) {
+      /* the gun on his back falls with him */ if (this.rig) this.arms?.posed(this.rig, dt);
+      return;
+    }
     const free =
         this.state === 'foot' &&
         !this.locked &&

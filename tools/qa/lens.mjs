@@ -1,5 +1,5 @@
 // The view behind him on foot in Sangar, filmed and measured: how much of the picture he fills, whether he stands in front of the way he goes, who walks through the picture, how the view answers the hand.
-// node tools/qa/lens.mjs [street night lane corner room crowd fists ...] --out dir [--fps 10] [--size 960x540] [--set '{"walk":[50,3.3]}': other numbers for VIEW]   needs a running game: URL_BASE, else port 5199
+// node tools/qa/lens.mjs [street night lane corner room crowd fists falls drops ...] --out dir [--fps 10] [--size 960x540] [--set '{"walk":[50,3.3]}': other numbers for VIEW]   needs a running game: URL_BASE, else port 5199
 //   <scene>/00012.jpg  whole screens; numbers.json  for each scene: he (width, height, middle, head of the picture), hides (how much he covers while he walks: of the wolf 5 m ahead, of a man 15 and 30 m ahead), others (share of the picture people fill who are nearer than he), way (m), calm (largest turn of the view that no hand made, degrees a second)
 // The clock is moved by hand, 60 steps a second: the same film on a slow computer. BLIND=1 for numbers alone. On a free Mac: npm run cloud -- --mac <branch> "lens.mjs street night"
 import fs from 'fs';
@@ -72,6 +72,15 @@ async function stage(SET) {
         if (hostile) c.setHostile(true, { aggro: 40 });
       }
     };
+  const dies = async (draw) => (hour(10), road(300, -240, 700, -262), await combat(g).guns.give('enfield', { draw })),
+    shot = () => {
+      let done = false;
+      return (s) => {
+        if (done || s < 1) return;
+        done = true;
+        P.damage(999, P.position.clone().add(new V3(Math.sin(C.yaw) * 9, 1, Math.cos(C.yaw) * 9)));
+      };
+    };
   const HIDE = [-321.87, -165.31, 1.551];
   /** stand, walk, look round, run, stop, turn back */
   const tour = [[0, ''], [1, 'KeyW'], [3, 'KeyW', 35], [4.2, 'KeyW', -45], [5.4, 'KeyW'], [6.4, 'KeyW ShiftLeft'], [8.4, 'KeyW ShiftLeft', 40], [9.4, 'KeyW ShiftLeft', -30], [10.4, ''], [11.4, 'KeyD'], [12.6, 'KeyS'], [13.8, 'KeyW', 0, -12], [14.8, 'KeyW', 0, 18], [15.8, '']];
@@ -86,6 +95,9 @@ async function stage(SET) {
     /** the tea house: in, round, along the wall */
     room: { secs: 12, set: () => { hour(20); const h = g.world.halls.find((q) => q.kind === 'teahouse') ?? g.world.halls[0]; P.teleport(h.x, h.z, 0, h.y); C.reset(0); }, hands: () => plan([[0, ''], [0.8, '', 60], [2.8, 'KeyW'], [4, 'KeyW', 70], [6, 'KeyS'], [7, 'KeyA', -60], [8.6, 'KeyD'], [10, '', 90], [11.4, '']]) },
     fists: { secs: 12, set: () => (hour(10), road(300, -240, 700, -262), men(2, 4, true)), hands: () => { const p = plan([[0, ''], [0.6, 'KeyW'], [1.4, '', 0, 0, 'hit'], [1.8, ''], [2.2, '', 0, 0, 'hit'], [2.7, ''], [3.1, 'KeyA', 30, 0, 'hit'], [3.6, 'KeyA', 30], [4.4, '', 0, 0, 'hit'], [5, 'KeyQ'], [6, '', 40, 0, 'hit'], [6.5, 'KeyW', 0], [7.2, '', 0, 0, 'hit'], [7.8, ''], [8.4, '', 0, 0, 'hit'], [9, 'KeyS'], [10.4, '']]); return (s) => (p(s), (P.health = Math.max(P.health, 60))); } },
+    /** dies with the rifle on his back, and with it in his hands */
+    falls: { secs: 4, set: () => dies(false), hands: () => shot() },
+    drops: { secs: 4, set: () => dies(true), hands: () => shot() },
     /** somebody walks beside him, in front of him and between him and the view */
     crowd: { secs: 9, set: () => { hour(22); road(60, -232, 700, -262); const p = P.position, s = Math.sin(C.yaw), c = Math.cos(C.yaw); S.crowd.men = [[1.2, -1.4], [-1.1, -2.2], [0.5, -3], [-0.4, 2]].map(([l, f], i) => g.npcs.spawn({ model: 'man_a', look: 60 + i, x: p.x + s * f - c * l, z: p.z + c * f + s * l, yaw: C.yaw, id: 'lens' + i, story: true })); }, hands: () => { const p = plan([[0, ''], [1.2, 'KeyW'], [3.6, 'KeyW', 60], [4.8, 'KeyW', -60], [6, ''], [6.8, '', 100], [8.2, '']]); let i = 0; return (s) => { p(s); if (i++ % 30 === 0) for (const m of S.crowd.men) { const a = C.yaw, f = -0.6 + 1.4 * Math.sin(s + m.position.x); m.walkTo?.(P.position.x + Math.sin(a) * f, P.position.z + Math.cos(a) * f); } }; } },
   };
