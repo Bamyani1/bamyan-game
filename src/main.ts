@@ -94,6 +94,7 @@ async function boot() {
     music: 0.6,
     action: 0.6,
     sfx: 0.9,
+    voice: 0.9,
     ...saved,
     dari: dariOf(saved),
     dariWas: DARI,

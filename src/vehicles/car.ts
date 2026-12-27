@@ -596,7 +596,7 @@ export class Car implements Vehicle {
     if (this.driver === 'player') {
       // his hand on the wheel: quick when slow, calmer the faster it goes, and back to the middle sooner than out of it. A stick is followed more closely than a key.
       // The turn grows evenly with the hand: first what the bend needs, and only near full lock the extra angle that makes the front tyres slide.
-      const T = (0.2 + 0.16 * clamp((V - 8) / 22, 0, 1)) * (S.mass > 3000 ? 1.6 : S.bike ? 1.4 : 1) * (this.x.g.input.usingPad ? 0.5 : 1),
+      const T = (0.2 + 0.16 * clamp((V - 8) / 22, 0, 1)) * (S.mass > 3000 ? 1.6 : S.bike ? 1.4 : 1) * (this.x.g.input.usingPad ? 0.5 : 1) * (S.quick ?? 1),
         home = Math.abs(C.steer) < Math.abs(this.arm) || C.steer * this.arm < 0,
         r = (dt / T) * (home ? 1.7 : 1);
       this.arm += clamp(C.steer - this.arm, -r, r);
@@ -676,6 +676,7 @@ export class Car implements Vehicle {
       !firm || snow > 0.15 || this.fwd.y > 0.12,
     );
     const g = this.onGround;
+    if (S.wild) this.touch(dt, lv.y);
     // Wheels down: past about 12 degrees of roll against the slope of the ground, ease the body back. Hard hits can still tip it.
     if (g > 0 && !S.bike && this.up.y > 0.3 && this.x.g.time - this.lastHit > 0.5) {
       const W = this.x.g.world,
@@ -818,6 +819,19 @@ export class Car implements Vehicle {
     if (vx !== l.x || vz !== l.z) this.body.setLinvel({ x: vx, y: l.y, z: vz }, true);
   }
   private told = -1;
+  /** the last landing, 0 to 1, until the view has taken it */ land = 0;
+  private air = 0;
+  private drop = 0;
+  /** Down again after a jump: how hard. */
+  private touch(dt: number, vy: number) {
+    if (this.onGround < 0.3) {
+      this.air += dt;
+      this.drop = Math.max(this.drop, -vy);
+    } else if (this.onGround >= 0.5) {
+      if (this.air > 0.15 && this.drop > 1.2) this.land = clamp((this.drop - 0.6) / 5, 0, 1);
+      this.air = this.drop = 0;
+    }
+  }
   /** Holes and ruts: each spring is set a little longer or shorter by where its wheel stands. */
   private ruts() {
     const s = this.surface,
@@ -1376,6 +1390,7 @@ export class Car implements Vehicle {
       this.dustAcc +=
         dt *
         (V * (1.5 + this.skid * 2.2) + this.skid * this.throttle * 22) *
+        (S.wild ? 2.4 : 1) *
         amt *
         (wet ? 1 : 0.3) *
         (1 - Math.min(1, Math.max(this.x.g.sky.wet, this.x.g.sky.lie * 1.5) * 2.5)) *
@@ -1417,9 +1432,9 @@ export class Car implements Vehicle {
               this.vel.x * 0.16 + this.left.x * sd + rnd(0.7),
               0.35 + Math.random() * (0.5 + k * 1.1),
               this.vel.z * 0.16 + this.left.z * sd + rnd(0.7),
-              (0.45 + 0.75 * k + this.skid * 0.4) * big,
+              (0.45 + 0.75 * k + this.skid * 0.4) * (S.wild ? 0.9 : big),
               (0.35 + 0.65 * k + this.skid * 0.3) *
-                0.8 *
+                (S.wild ? 1.1 : 0.8) *
                 (this.surface === 'asphalt' && this.skid < 0.3 ? 0.35 : 1) *
                 (D > 90 ? 1.3 : 1) *
                 (this.brain?.mode === 'flee' ? 0.4 : 1) /* whoever follows must see the car in its dust */,
@@ -1427,7 +1442,7 @@ export class Car implements Vehicle {
               a.y - 0.14,
               D > 90 ? 1.3 : 1,
             );
-            if (this.skid > 0.4 && Math.random() < 0.3 && D < 50)
+            if (D < 50 && Math.random() < (this.skid > 0.4 ? 0.3 : S.wild && amt > 0.5 ? 0.25 * this.throttle : 0))
               fx.puff(
                 'clod',
                 a.x,

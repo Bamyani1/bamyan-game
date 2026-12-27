@@ -31,6 +31,7 @@ const STANDARD: Partial<Settings> = {
   music: 0.6,
   action: 0.6,
   sfx: 0.9,
+  voice: 0.9,
   dari: DARI,
   text: 1,
   map: 'turn',
@@ -230,6 +231,7 @@ export function settings(
     vol('Overall volume', 'master');
     vol('Music', 'music');
     vol('Action music', 'action', 'While you hide, fight or flee in Sangar');
+    vol('Voices', 'voice');
     vol('Sounds', 'sfx');
     mine(row, g, act.redraw);
   } else if (tab === 'controls') {
@@ -408,7 +410,7 @@ export function settings(
   back.onclick = () => {
     Object.assign(S, STANDARD);
     useKeys({});
-    for (const k of ['master', 'music', 'action', 'sfx'] as const) g.audio.setVolume(k, S[k]);
+    for (const k of ['master', 'music', 'action', 'sfx', 'voice'] as const) g.audio.setVolume(k, S[k]);
     save();
     act.redraw();
     act.quality('high');
