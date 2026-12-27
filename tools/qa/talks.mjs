@@ -193,8 +193,11 @@ const MOMENTS = {
     g.npcs.ambient.add('walk', 'man_b', c.x - 9, c.z + 5, 1.5);
   },
   eggs: async () => {
-    const s = await q.until2(() => T.casts?.find((c) => c.p.id === 'eggs')?.men.get('eggs'), 20);
-    g.player.teleport(s.p.position.x + Math.sin(s.p.yaw) * 1.5, s.p.position.z + Math.cos(s.p.yaw) * 1.5, 0);
+    g.player.teleport(196, -225, 0);
+    const s = await q.until2(() => T.casts?.find((c) => c.p.id === 'eggs')?.men.get('eggs'), 40);
+    g.player.teleport(s.p.position.x + Math.sin(s.p.yaw) * 2, s.p.position.z + Math.cos(s.p.yaw) * 2, s.p.yaw + Math.PI);
+    /* he walks round somebody who stands there: straight into him */ g.input.sim('KeyW', true);
+    void q.until(() => T.on, 8).then(() => g.input.sim('KeyW', false));
   },
   run: async () => {
     g.player.teleport(70, -217, Math.PI / 2);
@@ -334,6 +337,25 @@ const moment = async (id, how, wait = 60) => {
   ok(r.twice === null, `${id}: not again at once`);
 };
 if (part('moments')) for (const [id, how] of Object.entries(MOMENTS)) if (['', 'moments'].includes(only) || only.split(',').includes(id)) await moment(id, how);
+if (['', 'moments'].includes(only) || only.split(',').includes('eggs')) {
+  const r = await p.evaluate(async () => {
+    const g = window.__game,
+      T = g.npcs.ambient.talks,
+      s = await q.until2(() => T.casts?.find((c) => c.p.id === 'eggs')?.men.get('eggs'), 60);
+    if (!s) return null;
+    q.again('eggs');
+    T.still = -1e9;
+    /* false: somebody else has the word already, which is as good */ g.ui.remark('Passer-by', ['Slowly, slowly.', 'Slowly, slowly.']);
+    await q.until(() => q.shared.says, 2);
+    const word = q.shared.says;
+    g.player.teleport(s.p.position.x + Math.sin(s.p.yaw) * 0.5, s.p.position.z + Math.cos(s.p.yaw) * 0.5, 0);
+    const [whole, hit, yolk] = s.p.held.o.children.slice(1),
+      broken = await q.until(() => yolk.visible && !hit.visible, 3),
+      after = await q.until(() => T.on === 'eggs', 9);
+    return { word, whole: whole.visible, broken, after, metres: +s.p.position.distanceTo(g.player.position).toFixed(1), ...(await q.hear()) };
+  });
+  ok(r?.word && r.whole && r.broken !== null && r.after > 0.3 && r.why === 'done', "eggs: break at once, and he speaks when a passer-by's word is over", r);
+}
 const STOPS = [
   ['a drawn gun', 'gun', () => q.set('armed', () => true)],
   ['a shot', 'fight', () => (g.emit('combat:shot', { by: null, at: g.player.position.clone(), gun: null, loud: 150 }), () => {})],

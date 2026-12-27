@@ -95,7 +95,7 @@ export function create(g: Game): System {
   ];
   shared.nudge = (n, x, z) => {
     const p = n as Person;
-    if (!p.nudge(x, z) || g.time < word || shared.engaged || shared.says || amb.talks.bump(p) || amb.talks.on || typeof g.missions?.active === 'string') return;
+    if (!p.nudge(x, z) || shared.engaged || amb.talks.bump(p) || g.time < word || shared.says || amb.talks.on || typeof g.missions?.active === 'string') return;
     word = g.time + 7;
     const w = p.model.startsWith('woman'),
       who = (p.said = WHO[p.girl ? 'girl' : w ? 'woman' : p.model === 'boy' ? 'boy' : 'any']);

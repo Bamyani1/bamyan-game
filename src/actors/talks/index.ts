@@ -15,6 +15,7 @@ const /** metres: they are at their posts, their voices are fetched, they cannot
   BROKEN = 240,
   /** between two scenes of the same place */ SAME = 180,
   /** after a written line, whose answer may follow */ HUSH = 1.5,
+  /** so long somebody who was bumped into waits for the others to finish */ WAITS = 6,
   /** how many scenes of one kind keep their voices at hand */ KEPT = 3,
   /** they have so long to come out or to walk up */ MEET = 26;
 interface Run {
@@ -98,14 +99,31 @@ export class Talks {
     if (!F.fronts || !F.stalls) return;
     this.casts ??= PLACES.map((p) => new Cast(g, this.amb, p)).filter((c) => c.real);
     for (const c of this.casts) if (Math.hypot(c.x - P.x, c.z - P.z) < NEAR) c.tick(this.amb.asked, this.run?.cast === c);
+    this.jolted();
     this.look();
   }
-  /** Somebody of the street was bumped into. True when he says something about it himself. */
+  /** bumped into, and could not say his word yet */ private jolt: { p: Person; till: number } | null = null;
+  /** Somebody of the street was bumped into. True when he says something about it himself, now or as soon as others have finished. */
   bump(p: Person) {
-    this.now.bumped = p;
+    const his = (c: Cast) => [...c.men.values()].find((s) => s.p === p),
+      c = this.casts?.find(his),
+      s = c && SCENES.find((q) => q.cue === 'bump' && q.place === c.p.id && (this.after.get(q.id) ?? 0) <= this.g.time),
+      why = this.stops('bump');
+    if (!s || (why && why !== 'story')) return false;
+    (p.held?.o.userData.crack as (() => void) | undefined)?.();
+    const q = his(c)!;
+    q.rest = Math.max(q.rest, WAITS);
+    this.jolt = { p, till: this.g.time + WAITS };
+    this.jolted();
+    return true;
+  }
+  private jolted() {
+    const j = this.jolt;
+    if (!j) return;
+    this.now.bumped = j.p;
     this.look('bump');
     this.now.bumped = null;
-    return this.run?.s.cue === 'bump' && [...this.run.men.values()].some((s) => s.p === p);
+    if (this.run?.s.cue === 'bump' || this.g.time > j.till) this.jolt = null;
   }
   /** The scene that fits this moment: what he has just done comes first, then what was heard longest ago. */
   private look(only?: Cue) {
@@ -180,7 +198,6 @@ export class Talks {
       secs = l.at + 6;
     for (const q of f.men.values()) {
       /* walkers stop for it */ if (/walk|carry|kid/.test(q.job)) q.rest = Math.max(q.rest, secs);
-      if (s.cue === 'bump') (q.p.held?.o.userData.crack as (() => void) | undefined)?.();
     }
   }
   /** He can still speak. */
