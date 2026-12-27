@@ -129,6 +129,11 @@ export class Eyes {
     if (this.rate > 0 && Math.random() < (kind ? 0.5 : 0.8) * k) P.damage(kind ? 8 : 14, p);
     else g.audio.play('ricochet', { pos: b, vol: 0.6 });
   }
+  /** One shot that is not meant for him. */
+  shot(from: V3, to: V3) {
+    this.m.g.audio.play('gun_rifle', { pos: from });
+    this.lines.push({ a: from.clone(), b: to.clone(), t: 0.09 });
+  }
   draw(l: Glow) {
     for (const q of this.lines) {
       l.bullet(q.a, q.b, 1 - q.t / 0.07);

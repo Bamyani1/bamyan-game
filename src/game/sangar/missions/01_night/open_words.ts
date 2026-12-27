@@ -21,7 +21,7 @@ export const GOAL = {
   river: [[`Send ${WOLF.name} to the bridge`], ['He barks and draws the light away. Whoever goes into the water without him is shot']],
   back: [['Get out of the water!'], [`The light has you. ${WOLF.name} has to go first`]],
   wait: [['Wait until the light turns away'], [`Stay low here. ${WOLF.name} is drawing it to the bridge`]],
-  shot: [['Listen'], [`Was that for ${WOLF.name}?`]],
+  alive: [['Get out of the water'], [`${WOLF.name} is alive. He is coming back to you`]],
   shallow: [ACROSS, ['Now! Wade straight through the water']],
 } satisfies Record<string, Goal>;
 /** While they roll past him. */

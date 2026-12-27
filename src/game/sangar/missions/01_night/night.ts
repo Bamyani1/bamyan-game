@@ -70,6 +70,7 @@ export interface Guard {
   i: number;
   t: number;
   busy: boolean;
+  /** a scene: he takes aim at this */ mark?: V3 | null;
 }
 /** All that burns, runs, looks and shines tonight. Made anew when he comes back to a checkpoint. */
 export class Night {
@@ -84,6 +85,8 @@ export class Night {
   column: Vehicle[] = [];
   lamp: Light | null = null;
   busy = false;
+  /** a scene that shows them: the light on the bridge burns and turns, and Gorgak may run */ live = false;
+  private still = false;
   private boom = 6;
   private heat = 0;
   private told = false;
@@ -280,11 +283,11 @@ export class Night {
       g = m.g,
       P = g.player,
       scene = this.busy || P.state === 'scripted';
-    if (scene !== this.eyes.busy) this.dog?.freeze(scene);
+    if (this.still !== (scene && !this.live)) this.dog?.freeze((this.still = !this.still));
     this.eyes.busy = scene;
     this.fires.update(dt);
     this.far(dt);
-    if (!scene) this.lights.update(dt);
+    if (!scene || this.live) this.lights.update(dt);
     this.eyes.update(dt);
     /* the music draws near with their trucks and their guards */ const close = [...this.column, ...this.guards.map((q) => q.n)].some(
       (q) => flat(q.position, P.position) < 25,
@@ -292,8 +295,14 @@ export class Night {
     if (!scene && (close || this.eyes.ear > 0.06)) g.audio.danger?.(Math.max(0.1, this.eyes.ear));
     for (const q of this.guards) {
       q.aim.kick *= Math.exp(-8 * dt);
-      const on = this.eyes.hot > 0 && !q.n.hostile ? 1 : 0;
+      const on = q.mark || (this.eyes.hot > 0 && !q.n.hostile) ? 1 : 0;
       q.aim.k += (on - q.aim.k) * (1 - Math.exp(-7 * dt));
+      const u = q.mark;
+      q.aim.pitch = u ? Math.atan2(u.y - q.n.position.y - 1.45, flat(u, q.n.position)) : 0;
+      if (u) {
+        q.n.faceTo(u);
+        continue;
+      }
       if (q.n.down || q.n.hostile || scene) continue;
       if (on) {
         q.n.faceTo(P.position.clone());
@@ -329,7 +338,7 @@ export class Night {
       }
     const l = this.glow;
     l.begin();
-    if (!scene) this.lights.draw(l);
+    if (!scene || this.live) this.lights.draw(l);
     for (const v of this.column) this.beams(l, v);
     const t = m.cars.get('taken');
     if (t && (t as unknown as { beam: boolean }).beam) this.beams(l, t);
