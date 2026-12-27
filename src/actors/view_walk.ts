@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Post } from './view_clear';
-import { SOLID } from '../core/physics';
+import { G, SOLID } from '../core/physics';
 import { VIEW, link } from '../combat/view/link';
 import { next } from '../core/next';
 import type { Camera, Subject } from './camera';
@@ -16,7 +16,8 @@ const UP = new THREE.Vector3(0, 1, 0),
   _q = new THREE.Vector3();
 /** in a small room: degrees, metres, metres to his side, top of his head from the upper edge */ const ROOM = [66, 1.9, 0.45, 0.32] as const,
   TOP = 1.76,
-  LOW = 1.45;
+  LOW = 1.45,
+  /** with the thin things that only his body notices, see world/faces.ts */ DRAWN = SOLID | G.FACE;
 const tan = (deg: number) => Math.tan((deg * Math.PI) / 360);
 
 /** The view behind him in the new version: close, always as far, and at the height of the ground he stands on. */
@@ -247,7 +248,7 @@ export class Behind {
       q = _p.copy(c.touch).sub(from).setY(0),
       d = q.length(),
       a = Math.atan(0.24 / Math.max(d, 0.05)),
-      free = (s: number) => c.sweep(from, _q.copy(q).applyAxisAngle(UP, s * a), d + 0.4, c.feeler, SOLID, true) > d + 0.38;
+      free = (s: number) => c.sweep(from, _q.copy(q).applyAxisAngle(UP, s * a), d + 0.4, c.feeler, DRAWN, true) > d + 0.38;
     q.multiplyScalar(1 / Math.max(d, 1e-3));
     if (!free(1) || !free(-1)) return false;
     q.multiplyScalar(d + 0.05).add(from);
@@ -258,24 +259,38 @@ export class Behind {
   private uncover(dt: number, S: THREE.Vector3, n: THREE.Vector3, mx: number, mz: number) {
     const c = this.c;
     if (dt <= 0 || this.dist <= 0.6) return;
-    /* from his neck, and as wide as his legs for a pole before them */ for (const low of [0, 0.75])
-      for (const ahead of [0, 0.18, 0.32]) {
+    /* from his neck, and as wide as his body for poles before it, high and low */ for (const low of [0, 0.3, 0.8])
+      for (const ahead of low ? [0, 0.25] : [0, 0.18, 0.32]) {
         const from = _m.set(S.x + (mx * ahead) / dt, S.y - low, S.z + (mz * ahead) / dt),
           m = _a.copy(n).multiplyScalar(this.dist).setY(n.y * this.dist + low),
-          L = m.length() - 0.1,
-          d = c.sweep(from, m.normalize().applyAxisAngle(UP, clamp(this.spin * ahead, -1, 1)), L, low ? c.legs : c.feeler, SOLID, true),
-          h = c.struck;
-        if (!h) continue;
-        const { halfExtents: e, radius = 9 } = h.shape as { halfExtents?: { x: number; z: number }; radius?: number },
-          half = e ? Math.max(e.x, e.z) : radius,
-          own = half < (low ? 0.2 : 0.9);
-        if (!own && !(low ? this.pole(from) : this.thin(from, m, d, L))) continue;
-        const t = own ? h.translation() : low ? _p : _p.copy(from).addScaledVector(m, d + 0.45),
-          P = this.posts,
-          p = P.find((q) => q.k > 0 && Math.hypot(q.x - t.x, q.z - t.z) < 0.6) ?? (P[0].k <= P[1].k ? P[0] : P[1]);
-        if (p.k <= 0 || own) Object.assign(p, { x: t.x, z: t.z, r: own ? (e ? Math.hypot(e.x, e.z) : radius) + 0.2 : low ? 0.35 : 0.7 });
-        p.t = 0.15;
+          L = m.length() - 0.1;
+        m.normalize().applyAxisAngle(UP, clamp(this.spin * ahead, -1, 1));
+        if (!low) this.pillar(from, m, L);
+        else for (let left = L, i = 0; i < 2 && left > 0.3; i++) {
+          const d = c.sweep(from, m, left, c.body, DRAWN, true) + 0.8;
+          if (!c.struck || !this.pole(from)) break;
+          this.away(_p.x, _p.z, 0.35);
+          /* and what stands behind it */ from.addScaledVector(m, d);
+          left -= d;
+        }
       }
+  }
+  private pillar(from: THREE.Vector3, m: THREE.Vector3, L: number) {
+    const c = this.c,
+      d = c.sweep(from, m, L, c.feeler, SOLID, true),
+      h = c.struck;
+    if (!h) return;
+    const { halfExtents: e, radius = 9 } = h.shape as { halfExtents?: { x: number; z: number }; radius?: number };
+    if ((e ? Math.max(e.x, e.z) : radius) < 0.9) {
+      const t = h.translation();
+      this.away(t.x, t.z, (e ? Math.hypot(e.x, e.z) : radius) + 0.2, true);
+    } else if (this.thin(from, m, d, L)) this.away(from.x + m.x * (d + 0.45), from.z + m.z * (d + 0.45), 0.7);
+  }
+  private away(x: number, z: number, r: number, sure = false) {
+    const P = this.posts,
+      p = P.find((q) => q.k > 0 && Math.hypot(q.x - x, q.z - z) < (r < 0.4 ? 0.3 : 0.6)) ?? (P[0].k <= P[1].k ? P[0] : P[1]);
+    if (p.k <= 0 || sure) Object.assign(p, { x, z, r });
+    p.t = 0.15;
   }
   /** Nothing between him and the view: it moves in before a wall comes, and out again slowly. */
   private keep(dt: number, S: THREE.Vector3, n: THREE.Vector3, L: number, vy: number, mx: number, mz: number, cut: boolean) {

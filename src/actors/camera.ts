@@ -135,7 +135,7 @@ export class Camera implements CameraRig {
   /** 0 near, 1 far, 2 first person */ view = 1;
   private ball = new RAPIER.Ball(0.2);
   feeler = new RAPIER.Ball(0.12);
-  /** as wide as his legs */ legs = new RAPIER.Ball(0.26);
+  /** as wide as he is */ body = new RAPIER.Ball(0.26);
   private sy = 0;
   private sp = -0.12;
   pivot = new THREE.Vector3();
