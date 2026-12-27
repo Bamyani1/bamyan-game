@@ -94,7 +94,7 @@ async function stage(m: Run, boots: boolean): Promise<Scene> {
   s.mate.before(1, -0.08, 1.12, 0.3, 0.55);
   s.mate.before(0, 0.07, 1.1, 0.3, 0.5);
   s.mate.keep(1, room.lens);
-  room.lens.rotation.set(-0.5, room.yaw(-1, 0.3) - room.root.rotation.y, 0);
+  room.lens.rotation.set(-0.5, room.yaw(...SHOWN) - room.root.rotation.y, 0);
   /* he holds them by their arms: the round glasses look out of his hand */ sticks(room, 0.11);
   room.lamps.forEach((o, i) => o.position.copy(boots ? PLAN.lamps[i] : PLAN.shelf[i]));
   room.pot.position.copy(boots ? PLAN.post : PLAN.pot);
@@ -102,6 +102,8 @@ async function stage(m: Run, boots: boolean): Promise<Scene> {
   await stands(m, room);
   return s;
 }
+/** Where the glasses in Sohrab's hand look: between him and Arman, and there the picture is taken from. */
+const SHOWN = [-1, -0.9] as const;
 const sticks = ({ lens }: Room, z: number) => lens.children.forEach((o) => (o.position.z += z));
 const xyz = (p: { x: number; y: number; z: number }) => ({ x: p.x, y: p.y, z: p.z });
 /** The candle behind the glasses, the torch, and the voice of the radio. */
@@ -277,7 +279,7 @@ const above = (m: Run, room: Room) => () => m.shot(room.at(-1.72, -3.06), room.y
   /** What must not be found: his brother's eyeglasses in Sohrab's hand. */ lens =
     (m: Run, { room, mate }: Scene) =>
     () =>
-      m.shot(() => room.lens.getWorldPosition(V()), room.yaw(-1, 0.3), { az: 0.3, d: 0.6, h: 0.26, look: 0.05, fov: 34, push: 0.08 });
+      m.shot(() => room.lens.getWorldPosition(V()), room.yaw(...SHOWN), { az: 0.3, d: 0.6, h: 0.22, look: 0.04, fov: 34, push: 0.08 });
 /** Steps before the house, and the light of a torch under the door. */
 function boots(m: Run, s: Scene) {
   const { room, kaka, mate } = s,

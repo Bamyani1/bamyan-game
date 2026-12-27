@@ -98,7 +98,7 @@ const planks = once(() => {
         const im = x.createImageData(256, 256);
         for (let j = 0; j < 256; j++)
           for (let i = 0; i < 256; i++) {
-            const v = j / 255,
+            /* the last row lies at the door */ const v = 1 - j / 255,
               w = 0.22 + v * 0.26,
               u = Math.abs(i / 255 - 0.5) / w,
               k = Math.max(0, 1 - u * u) ** 1.5 * (1 - v) ** 1.6;
@@ -223,15 +223,7 @@ export async function furnish(m: Run): Promise<Room> {
   fire.castShadow = false;
   candle.position.copy(PLAN.candle);
   root.add(set, candle, R.pot, R.lens);
-  const beam = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.4, 3)
-      .rotateX(-Math.PI / 2)
-      .translate(0, 0, -1.5)
-      .rotateY(0),
-    ray().clone(),
-  );
-  beam.geometry.attributes.uv.needsUpdate = true;
-  /* the picture begins at the door */ beam.scale.z = 1;
+  const beam = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3).rotateX(-Math.PI / 2).translate(0, 0, -1.5), ray().clone());
   beam.position.set(R.middle, 0.02, IN);
   root.add(beam);
   const get = async (f: string, k = 1) => {
