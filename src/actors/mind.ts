@@ -156,7 +156,7 @@ export class Words {
       e = 1 - Math.exp(-dt * 26),
       q = 1 - Math.exp(-dt * 42),
       big = this.loud ? 1.2 : 1,
-      /* a voice opens the mouth by itself, the letters only shape it */ open = level < 0 ? c[0] : Math.min(1, level * 1.6) ** 0.7 * (0.65 + 0.6 * c[0]);
+      /* a voice opens the mouth by itself, the letters only shape it */ open = level < 0 ? c[0] : Math.min(1, level * 1.6) ** 0.7 * (0.95 + 0.85 * c[0]);
     M.open += (open * big - M.open) * e;
     M.spread += (c[1] - M.spread) * e;
     M.round += (c[2] - M.round) * e;
