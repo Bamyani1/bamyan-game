@@ -215,7 +215,8 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
   m.goal(SEARCH.calm);
   calm = true;
   await m.until(() => stands[0] || (stands[1] && flat(one.pos, P.position) < 3));
-  /* he stands before them; his camera is free */ const hold = () => (P.guide = { x: P.position.x, z: P.position.z, yaw: face(P.position, one.pos), hand: null, side: 0 });
+  /* he stands before them; his camera is free */ const hold = () =>
+    (P.guide = { x: P.position.x, z: P.position.z, yaw: face(P.position, one.pos), hand: null, side: 0 });
   P.crouching = false;
   hold();
   let shift = 0,
@@ -228,9 +229,11 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
   m.after(free, true);
   m.each((dt) => {
     if (!held.on || done) return;
-    /* his view goes to them once, then it is his again */ if ((turns += dt) < 1.3) P.camera.yaw += wrap(face(P.position, one.pos) + 0.5 - P.camera.yaw) * (1 - Math.exp(-dt * 5));
+    /* his view goes to them once, then it is his again */ if ((turns += dt) < 1.3)
+      P.camera.yaw += wrap(face(P.position, one.pos) + 0.5 - P.camera.yaw) * (1 - Math.exp(-dt * 5));
     const I = g.input;
-    /* he wants to run: then he runs, and they after him */ shift = I.down('ShiftLeft') && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => I.down(k)) ? shift + dt : 0;
+    /* he wants to run: then he runs, and they after him */ shift =
+      I.down('ShiftLeft') && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => I.down(k)) ? shift + dt : 0;
     if (shift < 0.3) return;
     free();
     done = true;
@@ -261,14 +264,9 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
     one.right = null;
     paper.removeFromParent();
   };
-  const seen = m.wait(2.6);
-  void shown(
-    m,
-    seen.then(() => tell(m, 'm3-66')),
-  ).catch(() => {});
-  await tell(m, 'm3-65');
-  await seen;
-  await tell(m, 'm3-66');
+  /* the paper stands before him until he has answered */ const dog = Promise.all([tell(m, 'm3-65'), m.wait(2.6)]).then(() => tell(m, 'm3-66'));
+  void shown(m, dog).catch(() => {});
+  await dog;
   for (const l of ['m3-67', 'm3-68', 'm3-69'] as const) await tell(m, l);
   shows = false;
   /* the breathing goes on, and the ring on the ground says where he must not point */ m.goal(SEARCH.point);
@@ -388,7 +386,8 @@ export const search: Step = {
       nudged = 0;
     m.each((dt) => {
       if (!first && ear.walked > [6, 12][nudged]) say(m, (['m3-50', 'm3-51'] as const)[nudged++]);
-      if (dt && first && !meeting && !ear.dead && P.state === 'foot' && !g.ui.blocking && g.time - whistled > 5 && g.input.pressed('KeyH')) void whistle().catch(() => {});
+      if (dt && first && !meeting && !ear.dead && P.state === 'foot' && !g.ui.blocking && g.time - whistled > 5 && g.input.pressed('KeyH'))
+        void whistle().catch(() => {});
     });
     say(m, 'm3-49');
     m.goal(SEARCH.listen);

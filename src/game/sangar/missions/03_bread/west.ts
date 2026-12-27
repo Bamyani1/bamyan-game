@@ -26,9 +26,22 @@ const OLD = { x: -2701.3, z: -160.1, yaw: -2.3 },
   FEW = { x: -2707.5, z: -152.5 },
   /** where he meets them */ MEETS = { x: -2691.9, z: -161.6 },
   /** the three come out of the valley far apart, each on his way up */ COME = [
-    [{ x: -2648, z: -170 }, { x: -2672, z: -167.5, how: 'up', wait: 1.6 }, { x: -2682, z: -164.6 }, { x: -2690.1, z: -162 }],
-    [{ x: -2653, z: -152 }, { x: -2679, z: -150.5, how: 'up', wait: 1.4 }, { x: -2687.5, z: -157.6 }],
-    [{ x: -2650, z: -134 }, { x: -2669, z: -139, how: 'up', wait: 2.2 }, { x: -2688, z: -145 }],
+    [
+      { x: -2648, z: -170 },
+      { x: -2672, z: -167.5, how: 'up', wait: 1.6 },
+      { x: -2682, z: -164.6 },
+      { x: -2690.1, z: -162 },
+    ],
+    [
+      { x: -2653, z: -152 },
+      { x: -2679, z: -150.5, how: 'up', wait: 1.4 },
+      { x: -2687.5, z: -157.6 },
+    ],
+    [
+      { x: -2650, z: -134 },
+      { x: -2669, z: -139, how: 'up', wait: 2.2 },
+      { x: -2688, z: -145 },
+    ],
   ] as const,
   /** past the dog, with all three of them in one picture */ VIEW = { from: { x: -2703.2, z: -161.5 }, look: { x: -2665, z: -156 } },
   /** so far their lights are seen from up here, in lengths of sight */ LIGHTS = 10,
@@ -229,6 +242,60 @@ function inHand(who: Person, o: THREE.Object3D) {
   who.root.add(o);
   who.held = { o, k: 'R_Hand', off: new THREE.Matrix4().makeRotationZ(-Math.PI / 2).setPosition(-0.09, -0.09, 0.02) } as never;
 }
+/** On one knee over the print, his hand in it, and the old man stands over him: here one sees what they talk about, and that there is blood. */
+async function foot(m: Run, old: Person) {
+  const g = m.g,
+    P = g.player as unknown as Hero,
+    H = hill(m),
+    mark = H.sign(0),
+    up = H.sign(1),
+    yaw = Math.atan2(up.x - mark.x, up.z - mark.z),
+    by = (ahead: number, left: number) => ({
+      x: mark.x + Math.sin(yaw) * ahead + Math.cos(yaw) * left,
+      z: mark.z + Math.cos(yaw) * ahead - Math.sin(yaw) * left,
+    }),
+    p = V();
+  let lift = 0;
+  const L = P.lay((r) => {
+      const [, q] = r.palms;
+      r.kneel = 1;
+      r.bow(0.62 - 0.4 * lift);
+      r.lookPitch = -0.45 + 0.55 * lift;
+      P.root.worldToLocal(p.copy(mark));
+      q.w = q.dir = 1;
+      q.p.set(p.x - 0.03, p.y + 0.05 + 0.3 * lift, p.z - 0.05 - 0.2 * lift);
+      q.f.set(0.1, -0.25, 0.95).normalize();
+      q.n.set(0, -0.97, -0.25).normalize();
+    }),
+    off = () => {
+      L.off();
+      if (!P.rig) return;
+      P.rig.kneel = 0;
+      for (const q of P.rig.palms) q.w = q.dir = 0;
+    };
+  m.after(off, true);
+  await m.scene(
+    [
+      beat(m, 'm3-06', {
+        cam: () => m.shot(mark, yaw, { az: 0.6, d: 1.75, h: 0.5, look: 0.5, fov: 46, push: 0.2, dur: 6 }),
+        do: () => {
+          const a = by(-0.6, 0),
+            b = by(0.35, 1.25);
+          P.teleport(a.x, a.z, yaw);
+          old.position.copy(on(m, b));
+          old.faceTo(P.position);
+        },
+      }),
+      beat(m, 'm3-07', { cam: () => m.shot(mark, yaw, { az: -1.9, d: 1, h: 1.15, look: 0, fov: 42, push: 0.15, dur: 6 }), do: () => void old.play('point') }),
+      beat(m, 'm3-08', {
+        cam: () => m.shot(P.position, yaw, { az: 0.5, d: 1.5, h: 0.95, look: 0.85, fov: 38, push: 0.2, dur: 5 }),
+        /* his eyes go on along the blood, up the hill */ do: () => m.each((dt) => (lift = Math.min(1, lift + dt / 1.2))),
+      }),
+    ],
+    { stand: 0.6 },
+  );
+  off();
+}
 /** The old man, the print, the loaf: he may walk about all the while. */
 async function bread(m: Run) {
   const g = m.g,
@@ -245,11 +312,7 @@ async function bread(m: Run) {
   old.faceTo(g.player.position);
   for (const k of ['m3-03', 'm3-04', 'm3-05'] as const) say(m, k);
   await m.use(WEST.print, undefined, mark, WEST.feel, 1.9, mark, { hand: 'press' });
-  await tell(m, 'm3-06');
-  void old.play('point');
-  say(m, 'm3-07');
-  say(m, 'm3-08');
-  await m.wait(1.6);
+  await foot(m, old);
   old.faceTo(c.loaf.position);
   await m.guard(old.walkTo(LOAF.x, LOAF.z, { stop: 0.5 }));
   const line = tell(m, 'm3-09');
@@ -358,8 +421,7 @@ async function dark(m: Run) {
     label: WEST.cover,
     priority: 5,
     enabled: () => c.plays,
-    run: () =>
-      void reach(g.player as unknown as Hero, { how: 'take', at: set, touch: () => c.plays && c.hide() }).then(() => c.plays || g.ui.unmark('radio')),
+    run: () => void reach(g.player as unknown as Hero, { how: 'take', at: set, touch: () => c.plays && c.hide() }).then(() => c.plays || g.ui.unmark('radio')),
   });
   m.after(() => g.interact.remove('radio'), true);
   await Promise.all([pour, m.until(() => !c.plays)]);
