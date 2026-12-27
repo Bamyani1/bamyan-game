@@ -7,12 +7,13 @@ import type { Run, Step } from '../../../run';
 import { flat } from '../../noise';
 import { soon } from '../../pieces/soon';
 import { COUNT, MATE } from '../../words';
-import { both, face, shine } from '../01_night/shots';
+import { both } from '../01_night/shots';
 import { Busy } from './busy';
 import { night } from './common';
 import { late } from './hut';
 import { bears } from './loot';
 import { HOME } from './place';
+import { faces } from './quiet';
 import { said } from './voices';
 import { GOAL, LAMPS_OUT } from './words';
 /** Arman is asked as soon as he is past `me` (x); then Sohrab goes on by himself, as far as `on`. */
@@ -23,10 +24,7 @@ const STROLL = 1.55;
 async function asked(m: Run, r: Person) {
   const P = m.g.player as unknown as Hero,
     { beat } = said(m),
-    see =
-      (q: Person | Hero, d = 1.2) =>
-      () => ((seen = q), face(m, q, { d, crowd: [q === P ? r : P] }));
-  let seen: Person | Hero = r;
+    { see, light } = faces(m, [P, r]);
   P.limit = 0;
   r.faceTo(P.position);
   r.look = P.position;
@@ -34,7 +32,7 @@ async function asked(m: Run, r: Person) {
   await m.wait(0.7);
   await m.scene(
     [
-      beat('9.1', { cam: see(r), do: () => shine(m, () => seen, 0.35, 0.8) }),
+      beat('9.1', { cam: see(r), do: light }),
       beat('9.2', { cam: see(P) }),
       /* he waits */ { secs: 2.2, cam: see(r, 1.1), do: () => mood(r, 'closed', 1) },
       { secs: 1.8, cam: see(P, 1.05), do: () => mood(P, 'ashamed', 1) },

@@ -82,6 +82,20 @@ function together(m: Run, mate: Person, kaka: Person) {
   P.crouching = false;
   P.lies(on(HERE.me), to(HERE.me, HERE.mate));
 }
+/** The faces of those who talk: `see` one of them, `two` of them, with a soft light on whoever is seen. */
+export function faces(m: Run, all: (Person | Hero)[]) {
+  let seen = all[0];
+  const rest = (...q: (Person | Hero)[]) => all.filter((o) => !q.includes(o));
+  return {
+    see:
+      (q: Person | Hero, d = 1.25) =>
+      () => ((seen = q), face(m, q, { d, crowd: rest(q) })),
+    two:
+      (a: Person | Hero, b: Person | Hero, d = 2.1) =>
+      () => ((seen = a), both(m, a, b, { d, crowd: rest(a, b) })),
+    light: () => shine(m, () => seen, 0.5, 0.8),
+  };
+}
 export const quiet: Step = {
   id: 'quiet',
   back: (m) => {
@@ -150,17 +164,9 @@ async function phone(m: Run, mate: Busy, kaka: Busy) {
     ear = table.getObjectByName('ear')!,
     at = () => ear.getWorldPosition(V()),
     /* before the table, and before the telephone on it */ spot = table.localToWorld(V(0.24, 0, 0.62)),
-    all = [P, r, k],
-    see =
-      (q: Person | Hero, d = 1.25) =>
-      () => ((seen = q), face(m, q, { d, crowd: all.filter((o) => o !== q) })),
-    two =
-      (a: Person | Hero, b: Person | Hero, d = 2.1) =>
-      () =>
-        both(m, a, b, { d, crowd: all.filter((o) => o !== a && o !== b) });
+    { see, two, light } = faces(m, [P, r, k]);
   let ring = false,
-    next = 0,
-    /** whose face has the light */ seen: Person | Hero = r;
+    next = 0;
   m.each((dt) => {
     if (ring && (next -= dt) <= 0) {
       next = 2.3;
@@ -204,7 +210,7 @@ async function phone(m: Run, mate: Busy, kaka: Busy) {
     put = () => (down ??= (up ?? lifts()).then(puts)).catch(() => {});
   await m.scene(
     [
-      beat('8.1', { cam: see(r), do: () => (together(m, r, k), shine(m, () => seen, 0.4, 0.8)) }),
+      beat('8.1', { cam: see(r), do: () => (together(m, r, k), light()) }),
       beat('8.2', { cam: see(P), do: () => soon(m, 2.6, () => (ring = true)) }),
       beat('8.3', { cam: see(k), do: () => (ring = true) }),
       { secs: 2.8, cam: two(P, r), do: () => (lift(), (r.look = k.position)) },
@@ -236,10 +242,7 @@ async function letter(m: Run, mate: Busy, kaka: Busy) {
     { beat } = said(m),
     page = sheet('page'),
     list = sheet('list'),
-    see =
-      (q: Person | Hero, d = 1.2) =>
-      () =>
-        face(m, q, { d, crowd: [P, r, k].filter((o) => o !== q) });
+    { see, light } = faces(m, [P, r, k]);
   r.faceTo(P.position);
   r.look = null;
   await m.use(
@@ -302,7 +305,7 @@ async function letter(m: Run, mate: Busy, kaka: Busy) {
   k.look = r.position;
   await m.scene(
     [
-      beat('8.15', { cam: see(r), do: () => (sees(m, r, page.position), soon(m, 1, () => (r.look = k.position))) }),
+      beat('8.15', { cam: see(r), do: () => (light(), sees(m, r, page.position), soon(m, 1, () => (r.look = k.position))) }),
       beat('8.16', { cam: see(k) }),
       beat('8.17', { cam: see(r, 1.1), do: () => (r.look = P.position) }),
       {
@@ -338,7 +341,7 @@ async function letter(m: Run, mate: Busy, kaka: Busy) {
   r.faceTo(P.position);
   await m.scene(
     [
-      beat('8.18', { cam: see(r, 1.1), do: () => soon(m, 2, () => (r.look = P.position)) }),
+      beat('8.18', { cam: see(r, 1.1), do: () => (light(), soon(m, 2, () => (r.look = P.position))) }),
       beat('8.19', { cam: see(P, 1.05) }),
       beat('8.20', { cam: see(r, 1.05) }),
       /* what he keeps to himself */ { quiet: 1.4, do: () => mood(P, 'ashamed', 1) },
@@ -400,14 +403,11 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
     kaka.lift = up;
   });
   await m.wait(0.7);
-  const see =
-    (q: Person | Hero, d = 1.2) =>
-    () =>
-      face(m, q, { d, crowd: [P, r, k].filter((o) => o !== q) });
+  const { see, two, light } = faces(m, [P, r, k]);
   let away: Promise<void> = Promise.resolve();
   await m.scene(
     [
-      beat('8.21', { cam: () => both(m, P, k, { d: 2, crowd: [r] }) }),
+      beat('8.21', { cam: two(P, k, 2), do: light }),
       beat('8.22', {
         cam: see(k),
         do: () => {

@@ -14,13 +14,12 @@ export const AIM = {
   hide: p(`Hide ${TAKEN.name}'s eyeglasses`, `${MATE.name} has them in his hand, and a soldier is coming`),
   still: p('Stand still', 'Let the soldier drink his tea'),
   give: p(`Give ${MATE.name} the eyeglasses back`, `They are his brother's`),
-  hut: p('Go to the police post', `${TAKEN.name} must be in the hut`),
+  hut: p('Go to the hut', `${MATE.name} and ${KAKA} are coming there`),
   come: p(`Wait for ${MATE.name} and ${KAKA}`, 'They are running to the hut'),
-  call: p(`Let ${KAKA} answer the telephone`, 'Stay quiet, the caller must take him for a guard'),
-  talk: p(`Listen to ${KAKA}`, 'The caller believed him'),
+  talk: p(`Talk to ${MATE.name}`, 'He wants to know where his brother is'),
   tell: p(`Give ${MATE.name} the list of the prisoners`, `His brother's name is on it`),
   gun: p(`Give ${KAKA} his rifle`, 'It is on your back'),
-} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'hide' | 'still' | 'give' | 'hut' | 'come' | 'call' | 'talk' | 'tell' | 'gun', Goal>;
+} as Record<'page' | 'tear' | 'list' | 'lift' | 'down' | 'hide' | 'still' | 'give' | 'hut' | 'come' | 'talk' | 'tell' | 'gun', Goal>;
 export const ACT = {
   page: p('Read the list'),
   tear: p('Take it'),
