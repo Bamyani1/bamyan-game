@@ -113,12 +113,21 @@ LOW = dict(run=0.60, still=0.50)   # metres of the hips above the ground, on the
 def pack(folder):
     sk = Skeleton(); like = {t: mean_trunk(sk, *read(folder, n, sk), a, b) for t, (n, a, b, *_) in LIKE.items()}; out = {}
     for n, tag in USED.items():
-        R, hip = read(folder, n, sk); C = ground(sk, R, hip); trunk(sk, R, hip, like[tag], *LIKE[tag][3:])
+        R, hip = read(folder, n, sk); C = (stride if tag == 'gunrun' or n.lstrip('~')[:5] == 'aimr_' else ground)(sk, R, hip); trunk(sk, R, hip, like[tag], *LIKE[tag][3:])
         if tag == 'gunlow': v = gaussian_filter1d(np.linalg.norm(np.gradient(wide(hip[:, [0, 2]], 4), axis=0), axis=1) * FPS, 3); base = wide(hip[:, 1], 12); height(sk, R, hip, LOW['still'] + (LOW['run'] - LOW['still']) * gaussian_filter1d(soft(v / 0.8), 5) + (hip[:, 1] - base) * 0.7)
         ahead_(sk, R); bladed(sk, R, POSE[tag][2]); miss = lock(sk, R, hip, tag); X = sk.fk(R, hip); toe = {s: X[:, I[s + '_Toe0']] for s in 'LR'}; slide = [float((np.linalg.norm(np.diff(toe[s][:, [0, 2]], axis=0), axis=1) * FPS)[C[1:, k] & C[:-1, k]].mean()) for k, s in enumerate('LR')]
         if tag != 'gunrun' and n.lstrip('~')[:5] != 'aimr_': on_ground(X, C)   # who runs has both feet in the air
         out[n + '_q'] = (even(m2q(R)) * 32767).round().astype('<i2'); out[n + '_p'] = hip.astype('f4'); out[n + '_c'] = C; print(f'{n:16s} {tag:7s} hips {hip[:, 1].min():.2f} to {hip[:, 1].max():.2f}  hands fall short by {max(0, miss):.3f} m  standing feet slide {slide[0]:.2f} {slide[1]:.2f} m/s', flush=True)
     np.savez_compressed(STORE, **out)
+def stride(sk, R, hip, clear=0.06):
+    """The steps of a run: the made ones let a standing foot slide with half his speed, so `ground` found few of them, and drag the other one along the ground. That one now passes `clear` metres above it."""
+    v = np.linalg.norm(np.gradient(wide(hip[:, [0, 2]], 3), axis=0), axis=1) * FPS; C = ground(sk, R, hip, np.clip(0.5 * v, 0.45, 2.4)); X = sk.fk(R, hip); toe0 = sk.p0[I['L_Toe0'], 1]
+    for k, s in enumerate('LR'):
+        A, h = X[:, I[s + '_Foot']].copy(), X[:, I[s + '_Toe0'], 1] - toe0
+        for a, b in runs(~C[:, k], 4):
+            u = (np.arange(a, b) - a + 1) / (b - a + 1); w = np.sin(np.pi * u) ** 1.5; mid = w > 0.6; A[a:b, 1] += w * max(0, clear * soft(v[a:b].mean() / 3) - h[a:b][mid].min())
+        solve(sk, R, hip, s, A)
+    return C
 def read_gun(n):
     d = np.load(STORE); return q2m(unit(d[n + '_q'].astype(float))), d[n + '_p'].astype(float), d[n + '_c'].copy()
 def takes():
