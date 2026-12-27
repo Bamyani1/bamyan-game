@@ -7,12 +7,14 @@ import type { Run } from '../../../run';
 import { Glow, TONES } from '../../glow';
 import { SOLID } from '../../../../core/physics';
 import { flat, V } from '../../noise';
-import type { Line } from '../../words';
-import { chat, near, on, soon } from './night';
+import { mood } from '../../../../actors/moods';
+import { talk } from './act';
+import { near, on, soon } from './night';
+import { SCRIPT } from './script';
 import { GLADE, signal } from './open_place';
 import { EDGE } from './place';
 
-/** The same song in the houses of the neighbours; it breaks off everywhere at once, and what comes after it comes out of every window. */
+/** The same song in the houses of the neighbours; it breaks off everywhere at once. */
 export class Neighbours {
   private at: V3[];
   private songs;
@@ -22,7 +24,6 @@ export class Neighbours {
       const d = Math.hypot(x - P.x, z - P.z);
       return V(P.x + ((x - P.x) / d) * 9, P.y + 1.5, P.z + ((z - P.z) / d) * 9);
     });
-    m.data.houses = this.at;
     this.songs = this.at.map((pos) => m.g.audio.loop('radio_small', { pos, vol: 0.22, rate: 0.97 }));
     m.after(() => this.songs.forEach((s) => s.stop(0.2)));
   }
@@ -31,7 +32,7 @@ export class Neighbours {
     this.crack();
   }
   /** One set after the other. */
-  crack() {
+  private crack() {
     this.at.forEach((pos, i) => soon(this.m, 0.12 + i * 0.31, () => this.m.g.audio.play('radio_small_off', { pos, vol: 0.7, rate: 0.9 + i * 0.05 })));
   }
 }
@@ -42,50 +43,89 @@ const HOUSES = [
 ];
 
 /** Where he goes when he has said it: past Arman, up to the yard and on to the cliff. */
-const UP = [EDGE, { x: -624, z: -545 }, { x: -624, z: -574 }, { x: -640, z: -596 }, { x: -668, z: -650 }];
-/** An old neighbour comes up from the valley with his mother on his back, straight towards Arman, and says what he has to say. */
-export class Son {
-  private he: Person;
-  private she: Person;
+const UP = [EDGE, { x: -624, z: -545 }, { x: -624, z: -574 }, { x: -640, z: -596 }, { x: -668, z: -650 }],
+  /** behind the west wall of the yard: he stands on something there, and looks over it */ WALL = { x: -652.68, z: -566.6, yaw: Math.PI / 2 },
+  STANDS = 0.92,
+  /** how high the wall is, and how far before him its top */ TOP = 2.15,
+  EDGE_AT = 0.33;
+/** The old neighbour. First he looks over the wall of the yard and says who is coming; later he comes up from the valley with his mother on his back, straight towards Arman. */
+export class Neighbour {
+  he: Person;
+  private she: Person | null = null;
   private to = 0;
   private walks = 0;
   private t = 0;
-  said = false;
+  private up = 0;
+  private wall: { off(): void } | null = null;
+  /** they have talked on the way */ said = false;
+  private met0 = false;
   private here = false;
-  constructor(
-    private m: Run,
-    private line: Line,
-  ) {
-    const p = on(m, GLADE),
-      at = { x: p.x, z: p.z, y: p.y, yaw: 0 };
-    this.he = m.person('son', 'elder_man', line[0], at, { look: 3 }) as unknown as Person;
-    this.she = m.person('mother', 'woman_c', '', at, { look: 87 }) as unknown as Person;
-    void this.she.play('sit_chair', { loop: true });
-    this.she.aboard = (q) => {
-      const s = Math.sin(this.he.yaw),
-        c = Math.cos(this.he.yaw);
-      q.copy(this.he.position);
-      q.x -= s * BACK.behind;
-      q.z -= c * BACK.behind;
-      q.y += BACK.up;
-      return this.he.yaw;
-    };
-    this.she.act = clings;
-    this.he.act = carries;
+  constructor(private m: Run) {
+    const p = on(m, WALL);
+    this.he = m.person('son', 'elder_man', SCRIPT['1.3'].who, { ...WALL, y: p.y }, { look: 3 }) as unknown as Person;
+    this.he.through = 1e9;
+    this.he.act = (r) => this.leans(r);
+    this.he.root.visible = false;
     m.each((dt) => this.update(dt), true);
     m.after(() => this.clear());
   }
   clear() {
+    this.wall?.off();
     for (const q of [this.she, this.he]) {
-      if (q.gone) continue;
+      if (!q || q.gone) continue;
       q.aboard = null;
       q.remove();
       this.m.people.delete(q.id);
     }
   }
-  /** From behind a house on his way if there is one, else far enough off in the dark. */
-  come(way: { x: number; z: number }[]) {
+  /** He climbs up behind the wall and sets his lamp on it. */
+  rises() {
     const { m } = this,
+      g = m.g,
+      y = on(m, WALL).y,
+      o = lamp(true),
+      light = g.heritage?.lantern?.(true) ?? null;
+    o.position.set(WALL.x + EDGE_AT + 0.05, y + TOP, WALL.z + 0.55);
+    g.scene.add(o);
+    g.engine.adopt(o);
+    if (light) {
+      light.pos.set(WALL.x + 1, y + TOP + 0.5, WALL.z + 0.8);
+      light.k = 0.45;
+    }
+    this.he.root.visible = true;
+    this.wall = {
+      off: () => {
+        o.removeFromParent();
+        if (light) g.heritage?.lantern(false);
+        this.wall = null;
+      },
+    };
+    g.audio.play('step_wood', { pos: this.he.position, vol: 0.8 });
+    this.he.look = g.player.position;
+    this.up = 0.001;
+    return m.until(() => this.up >= 1);
+  }
+  /** His hands on the top of the wall. */
+  private leans(r: Rig) {
+    for (const i of [0, 1] as const) {
+      const s = i ? -1 : 1,
+        p = r.palms[i];
+      p.w = p.dir = 1;
+      p.p.set(s * 0.27, TOP - STANDS * this.up + 0.03, EDGE_AT);
+      p.f.set(-s * 0.35, 0, 0.94).normalize();
+      p.n.set(0, -1, 0);
+      p.grip = 0.15;
+    }
+    r.bend = 0.16;
+  }
+  /** He goes to fetch his mother. */
+  goes() {
+    this.wall?.off();
+    this.he.root.visible = false;
+  }
+  /** With his mother, from behind a house on his way if there is one, else far enough off in the dark. */
+  come(way: { x: number; z: number }[]) {
+    const { m, he } = this,
       g = m.g,
       P = g.player.position,
       eye = g.camera.position,
@@ -103,31 +143,63 @@ export class Son {
           l = u.length();
         return !!g.physics.raycast(eye, u.divideScalar(l), l - 0.5, SOLID);
       }),
-      p = on(m, hidden ?? far.at(-1) ?? GLADE);
-    this.he.stands(p, Math.atan2(P.x - p.x, P.z - p.z));
+      p = on(m, hidden ?? far.at(-1) ?? GLADE),
+      she = (this.she = m.person('mother', 'woman_c', '', { x: p.x, z: p.z, y: p.y, yaw: 0 }, { look: 87 }) as unknown as Person);
+    void she.play('sit_chair', { loop: true });
+    she.aboard = (q) => {
+      const s = Math.sin(he.yaw),
+        c = Math.cos(he.yaw);
+      q.copy(he.position);
+      q.x -= s * BACK.behind;
+      q.z -= c * BACK.behind;
+      q.y += BACK.up;
+      return he.yaw;
+    };
+    she.act = clings;
+    mood(she, 'afraid', 0.7);
+    he.act = carries;
+    he.floor = null;
+    he.through = 0;
+    he.root.visible = true;
+    he.stands(p, Math.atan2(P.x - p.x, P.z - p.z));
     this.here = true;
     this.t = m.g.time;
   }
-  /** He has met him, or will not. */
+  /** They have talked, or will not meet any more. */
   get met() {
-    return this.said || (this.here && this.m.g.time > this.t + 12);
+    return this.said || (this.here && !this.met0 && this.m.g.time > this.t + 12);
   }
   private update(dt: number) {
     const { he, m } = this,
       P = m.g.player.position;
-    if (he.gone || !this.here) return;
-    if (!this.said) {
-      if (near(m, he.position, 15)) {
-        this.said = true;
+    if (he.gone) return;
+    if (this.up && !this.here) {
+      this.up = Math.min(1, this.up + dt / 0.8);
+      he.floor = on(m, WALL).y + STANDS * this.up * this.up * (3 - 2 * this.up);
+    }
+    if (!this.here) return;
+    if (!this.met0) {
+      if (near(m, he.position, 16)) {
+        this.met0 = true;
         he.look = P;
-        chat(m, this.line);
-      } else if ((this.walks -= dt) <= 0) {
-        this.walks = 0.8;
-        /* a step to the side, so that Arman's own back doesn't hide him */ const y = Math.atan2(P.x - he.position.x, P.z - he.position.z);
-        void he.walkTo(P.x + Math.cos(y) * 2.4, P.z - Math.sin(y) * 2.4, { stop: 1.5 });
+        void talk(m, ['2.7', '2.8', '2.9'])
+          .then(() => (this.said = true))
+          .catch(() => {});
       }
+    }
+    if (!this.said) {
+      if ((this.walks -= dt) > 0) return;
+      this.walks = 0.8;
+      /* he stops where Arman can hear him; a step to the side, so that Arman's own back doesn't hide him */ if (this.met0 && near(m, he.position, 5)) {
+        void he.walkTo(he.position.x, he.position.z);
+        he.faceTo(P);
+        return;
+      }
+      const y = Math.atan2(P.x - he.position.x, P.z - he.position.z);
+      void he.walkTo(P.x + Math.cos(y) * 2.4, P.z - Math.sin(y) * 2.4, { stop: 1.5 });
       return;
     }
+    he.faceTo(null);
     const w = UP[this.to];
     if (!w || flat(he.position, P) > 70) return this.clear();
     if ((this.walks -= dt) > 0) return;

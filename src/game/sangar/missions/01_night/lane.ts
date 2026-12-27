@@ -4,7 +4,6 @@ import type { Hero } from '../../../../actors/player';
 import { rank } from '../../../../actors/people';
 import { combat } from '../../../../combat';
 import { places } from '../../../../combat/calls';
-import { bark } from '../../../../ui/bark';
 import type { Run, Step } from '../../../run';
 import { Glow } from '../../glow';
 import { Man, Squad } from '../../guards';
@@ -19,9 +18,9 @@ import { arm, gun } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
 import { hardy } from '../../pieces/hardy';
 import { hammers, trembles } from './lane_house';
-import type { Line } from '../../words';
-import { KEYS, LOST, MEN_SAY, NAME, SAY } from './lane_words';
-import { at, begin, chat, goal, near, night, show, soon } from './night';
+import { cries, heard as told, once, says } from './act';
+import { COME, KEYS, LOST, NAME, SAY } from './lane_words';
+import { at, begin, goal, near, night, note, show, soon } from './night';
 type Look = ConstructorParameters<typeof Man>[1];
 /** The two men at Latif's door, their truck with the lamp, and what lies in the lane. */
 export interface Lane {
@@ -106,7 +105,6 @@ async function fight(m: Run, l: Lane) {
   m.after(gone, true);
   let known = -1,
     struck = false,
-    heard = false,
     held = false,
     crept = false,
     called = false,
@@ -117,12 +115,6 @@ async function fight(m: Run, l: Lane) {
     struck = true;
     g.audio.music('chase');
   };
-  let cried = -9;
-  const shout = (t: string, k = S.alive[0]) => {
-      cried = g.time;
-      if (k) bark(g, k.n as Person, t);
-    },
-    /** One voice at a time. */ then = (l: Line, when = () => true) => soon(m, cried + 2 - g.time, () => when() && chat(m, l));
   /* so that they can name it */ places([{ at: [LAMP.x, LAMP.z], r: 6, name: 'truck' }]);
   m.after(() => places([]), true);
   /** They know that he is there. */
@@ -130,7 +122,7 @@ async function fight(m: Run, l: Lane) {
     if (known >= 0) return;
     known = g.time;
     g.ui.hush();
-    then(MEN_SAY.who);
+    cries(m, '7.x');
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
@@ -143,7 +135,7 @@ async function fight(m: Run, l: Lane) {
   const come = () => {
     if (came || !l.behind.some((k) => !k.down) || !S.alive.some((k) => !l.behind.includes(k))) return;
     came = true;
-    m.warn(MEN_SAY.come);
+    note(m, COME);
     for (const k of l.behind) if (!k.down) k.s.rest(false);
     S.raise(P.position, null, 1e9);
   };
@@ -153,8 +145,8 @@ async function fight(m: Run, l: Lane) {
   n.lights.onCut = () => {
     if (known >= 0) return;
     g.ui.hush();
-    shout(MEN_SAY.dark);
-    then(MEN_SAY.look, () => known < 0);
+    cries(m, '7.10');
+    says(m, '7.11', '7.12');
     goal(m, SAY.men);
     g.ui.unmark('goal');
   };
@@ -163,17 +155,7 @@ async function fight(m: Run, l: Lane) {
   /* the fire beside the house has burnt low, or it would never be dark here; afterwards it comes back by itself */ m.each((dt) => {
     if (ember) ember.k += ((low ? (lamp.cut ? 0.12 : 0.4) : 1) - ember.k) * Math.min(1, dt * (low ? 1.5 : 0.25));
   }, true);
-  wolfOn(
-    m,
-    night(m).dog,
-    SEND,
-    S,
-    () => H.dog,
-    (k) => {
-      blow();
-      shout(MEN_SAY.dog, k);
-    },
-  );
+  wolfOn(m, night(m).dog, SEND, S, () => H.dog, blow);
   m.after(() => {
     low = false;
     n.lights.onFound = n.lights.onCut = () => {};
@@ -181,14 +163,6 @@ async function fight(m: Run, l: Lane) {
     m.cars.set('taken', lamp.car);
   }, true);
   m.mark('goal', () => lamp.lens, 'objective', NAME.lamp);
-  m.after(
-    W.onNoise((_, _loud, by) => {
-      if (by !== W.me || heard || known >= 0 || lamp.cut) return;
-      heard = true;
-      shout(MEN_SAY.shot);
-    }),
-    true,
-  );
   m.after(
     g.on('fight:blow', () => blow()),
     true,
@@ -314,7 +288,7 @@ export const gate: Step = {
       W = combat(g).guns,
       drawn = () => !!W.now;
     m.teach('lamp', KEYS.lamp, {
-      when: () => g.time > from && !g.ui.talking && calm() && !lamp.cut && near(m, LANE, 9),
+      when: () => g.time > from + (g.ui.talking ? 9 : 0) && calm() && !lamp.cut && near(m, LANE, 9),
       done: () => (gun(m)?.shots ?? 1) > 0 || (drawn() && W.k > 0.9),
     });
     m.teach('lean', KEYS.lean, {
@@ -327,10 +301,17 @@ export const gate: Step = {
     });
     m.teach('hit', KEYS.hit, { when: () => (!gun(m)?.left || !drawn()) && l.men.some((k) => !k.down && k.sees && near(m, k.pos, 12)) });
     g.audio.music('tense');
-    hammers(m, () => true);
-    soon(m, 0.8, () => calm() && chat(m, MEN_SAY.voice, MEN_SAY.order));
-    /* the lessons come between the two talks */ soon(m, 15, () => calm() && chat(m, MEN_SAY.young, MEN_SAY.old));
-    soon(m, 27, () => calm() && chat(m, MEN_SAY.tired));
+    /* the knocking begins when they have said all that; whoever doesn't listen hears it all the same */ let knocks = told(m, '7.5');
+    soon(m, 24, () => (knocks = true));
+    hammers(m, () => knocks);
+    const quiet = () => calm() && !lamp.cut && l.men.slice(0, 2).every((k) => !k.down && !k.n.caught);
+    void (async () => {
+      await m.wait(0.8);
+      if (!(await once(m, ['7.1', '7.2', '7.3', '7.4', '7.5'], quiet))) return;
+      knocks = true;
+      await m.wait(1.6);
+      if (await once(m, ['7.6', '7.7', '7.8'], quiet)) await once(m, ['7.9'], quiet);
+    })().catch(() => {});
     await fight(m, l);
     g.ui.unmark('goal');
     await trembles(m);

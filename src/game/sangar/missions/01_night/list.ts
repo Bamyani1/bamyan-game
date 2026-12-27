@@ -7,10 +7,14 @@ import type { Run } from '../../../run';
 import type { Squad } from '../../guards';
 import { V } from '../../noise';
 import { blank, canvas } from '../../pieces/paper_look';
-import { chat, on } from './night';
-import { LIST, LIST_SAY, PATROL_SAY, SAY } from './patrol_words';
+import { cries, once, says } from './act';
+import { on } from './night';
+import type { No } from './script';
+import { LIST, SAY } from './patrol_words';
 /** Whoever sneaks past them all finds it here, before the lane. */
 const DROPPED = { x: -65.5, z: -183.8 };
+/** What he says while he reads. */
+const READS: No[] = ['6.10', '6.11', '6.12'];
 const W = 480,
   H = 692;
 /** The ink of the pen that crossed out his name. */
@@ -60,10 +64,10 @@ export class List {
   private at: V3 | null = null;
   constructor(
     private m: Run,
-    S: Squad,
+    private S: Squad,
   ) {
     const g = m.g,
-      reader = S.men[0],
+      reader = S.men[1],
       map = canvasTex(240, 346, (x) => paint(x, 240));
     map.userData.own = true;
     this.o = new THREE.Mesh(
@@ -79,7 +83,10 @@ export class List {
       const k = S.men.find((q) => q.n.caught);
       if (k && !told) {
         told = true;
-        chat(m, PATROL_SAY.too);
+        g.ui.hush();
+        m.data.begs = k.n;
+        cries(m, '6.8');
+        says(m, '6.9');
       }
       if (!this.at && reader.down) this.lies({ x: reader.pos.x + 0.7, z: reader.pos.z + 0.4 });
     }, true);
@@ -107,8 +114,8 @@ export class List {
       g = m.g;
     g.interact.remove('list');
     this.lies(DROPPED);
-    const [what, how, nudge] = SAY.list;
-    await m.use(what, how, () => this.at!, LIST.take, 2.2, undefined, { nudge });
+    const [what, how] = SAY.list;
+    await m.use(what, how, () => this.at!, LIST.take, 2.2);
     await this.show();
   }
   private async show() {
@@ -127,7 +134,13 @@ export class List {
     g.audio.play('paper', { pos: V().copy(g.player.position) });
     g.ui.hush();
     await m.wait(1.2);
-    for (const l of [LIST_SAY.mine, LIST_SAY.crossed]) await m.guard(g.ui.say(l[0], l[1], l[2], l[3]));
+    m.data.keep = { ...m.data.keep, heard: ((m.data.keep?.heard ?? []) as string[]).filter((k) => !READS.includes(k as No)) };
+    await Promise.race([once(m, READS, () => !this.S.angry), m.until(() => this.S.angry)]);
+    /* they came while he read: the rest of it when they are gone */ if (this.S.angry)
+      void m
+        .until(() => !this.S.angry)
+        .then(() => once(m, READS))
+        .catch(() => {});
     e.style.opacity = '0';
     void m.wait(0.6).then(off, off);
   }

@@ -4,13 +4,12 @@ import { G, SOLID } from '../../../../core/physics';
 import type { Run } from '../../../run';
 import { V } from '../../noise';
 import { from, STORE } from './door_place';
-import { HANDS } from './lane_words';
-import { chat, say } from './night';
+import { mood } from '../../../../actors/moods';
 /** Somebody hammers on a door inside the house, now and then, dull through the walls. Nobody says who it is: he stands behind the storeroom door. */
 export function hammers(m: Run, on: () => boolean) {
   const p = from(STORE, -1.5, 0),
     at = V(p.x, m.g.world.floorAt(STORE.x + 1, STORE.z) + 1.2, p.z);
-  let t = 5,
+  let t = 0.2,
     n = 0;
   m.each((dt) => {
     if (!on() || (t -= dt) > 0) return;
@@ -34,7 +33,7 @@ export async function trembles(m: Run) {
     still = P.state === 'foot' && P.ready && Math.hypot(P.velocity.x, P.velocity.z) < 0.6 ? still + dt : 0;
     return still > 0.35 || (t += dt) > 3;
   });
-  if (still <= 0.35) return chat(m, HANDS);
+  if (still <= 0.35) return;
   const chest = V(p.x, p.y + 1.25, p.z),
     side =
       [0.7, -0.7, 0.35, -0.35, 1.1, -1.1, 1.6, -1.6].find(
@@ -70,9 +69,8 @@ export async function trembles(m: Run) {
     }
   };
   try {
-    await m.scene([{ secs: 1.3, cam: () => m.shot(() => p, P.yaw, { az: side, d: 1.6, h: 1.5, look: 1.2, fov: 40, push: 0.2 }) }, say(HANDS), { secs: 0.5 }], {
-      stand: 0,
-    });
+    mood(P, 'afraid', 1, 4.5);
+    await m.scene([{ secs: 4, cam: () => m.shot(() => p, P.yaw, { az: side, d: 1.6, h: 1.5, look: 1.2, fov: 40, push: 0.35, dur: 4 }) }], { stand: 0 });
   } finally {
     g.heritage?.lantern?.(false);
     P.pose = null;
