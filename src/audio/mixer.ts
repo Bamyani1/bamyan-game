@@ -604,7 +604,7 @@ export class Mixer {
     this.aside = on;
     this.mix();
   }
-  private talks = false;
+  talks = false;
   /** Somebody is heard: music and the sounds of the place make room, what happens stays as loud. */
   talk(on: boolean) {
     if (on === this.talks) return;

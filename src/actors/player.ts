@@ -230,13 +230,15 @@ export class Hero implements PlayerApi {
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k);
     void slides(r.lib);
     r.onStep = (left) => {
+      const v = this.led?.v ?? this.real;
       this.camera.own.foot(left);
       this.g.emit('footstep', {
         pos: this.position.clone(),
         surface: this.wade ? 'water' : surface(this.g, this.p),
         run: this.real > 2.4,
         player: true,
-        ...(next.on && { gait: this.low > 0.5 ? 'crouch' : (this.led?.v ?? this.real) > 5 ? 'sprint' : (this.led?.v ?? this.real) > 2.4 ? 'run' : 'walk' }),
+        gait: this.low > 0.5 ? 'crouch' : v > 5 ? 'sprint' : v > 2.4 ? 'run' : 'walk',
+        v,
       });
     };
     const h = this.g.world.anchors.get('home');
