@@ -25,8 +25,7 @@ const _a = V(),
   _w = V(),
   _d = V(),
   _box = new THREE.Box3(),
-  UP = new THREE.Vector3(0, 1, 0),
-  /** metres a man on his right knee needs, from ahead round by his left */ ROOM = [0.58, 0.5, 0.42, 0.44, 0.52, 0.48, 0.44, 0.48];
+  UP = new THREE.Vector3(0, 1, 0);
 
 /** The knees give way under a weight and push up again. `x` is how far the hips are down, metres. */
 export class Knees {
@@ -238,7 +237,7 @@ interface Bike {
 /** What he takes hold of and sits on: loads, doors, cars, saddles, a man from behind, the ground under him. It knows the hero; the words others call stay on him. */
 export class Reach {
   constructor(private h: Hero) {}
-  /** 0..1 down on one knee, because he crouches and stands still */ bow = 0;
+  /** 0..1 down over his feet, because he crouches and stands still */ bow = 0;
   bowT = 0;
   private sitT = 0;
   rests = false;
@@ -368,7 +367,7 @@ export class Reach {
     return (on ? w >= 1 : w <= 0) ? Promise.resolve() : new Promise<void>((r) => (this.kneeDone = r));
   }
   get kneeling() {
-    return this.knee || (!this.bow && (this.h.rig?.kneel ?? 0) > 0);
+    return this.knee || (this.h.rig?.kneel ?? 0) > 0;
   }
   /** Takes somebody from behind without a sound and lets him down on his back: hold.ts. True once he lies there; false at once when it can't be done from here. */ grab: {
     h: Hold;
@@ -654,7 +653,7 @@ export class Reach {
         down &&
         this.h.ground &&
         !this.h.over.vault &&
-        (this.h.real < 0.3 || this.bowT > 0) /* he may move off a wall meanwhile */ &&
+        (this.h.real < 0.3 || this.bowT > 0) &&
         this.h.wish.m < 0.05 &&
         this.h.stun <= 0 &&
         this.h.ready &&
@@ -663,31 +662,13 @@ export class Reach {
     if (!on && !was) return;
     this.bowT = clamp(was + (on ? dt / 0.42 : -dt / (this.h.wish.m > 0.05 ? 0.2 : 0.3)));
     this.bow = ease(this.bowT);
-    r.kneel = this.bow;
+    r.hunker = this.bow;
+    /* his knees need room ahead */ const p = this.h.p,
+      far = (a: number) => this.h.g.physics.raycast(_v.set(p.x, p.y + 0.42, p.z), _d.set(Math.sin(this.h.yaw + a), 0, Math.cos(this.h.yaw + a)), 0.6, SOLID)?.dist ?? 0.6;
+    r.ahead = Math.min(far(-0.4), far(0), far(0.4));
     const idle = on && !this.h.arms?.now && !this.load && this.grip < 0.03 && !this.h.posing;
     this.lap = clamp(this.lap + (idle ? dt : -dt) / 0.35);
     r.propped = ease(this.lap);
     if (on && was < 0.75 && this.bowT >= 0.75) this.h.over.touch('kneel', 0.3);
-  }
-  /** On one knee he needs more room than on his feet: he moves off a wall until knee, elbow and toes are clear of it. `v` is the way of this step. */
-  room(v: THREE.Vector3, dt: number) {
-    if (this.bowT <= 0 || this.h.wish.m > 0.05 || !this.h.ground) return;
-    let x = 0,
-      z = 0;
-    for (let i = 0; i < 8; i++) {
-      const a = this.h.yaw + (i * Math.PI) / 4,
-        need = ROOM[i];
-      _d.set(Math.sin(a), 0, Math.cos(a));
-      let far = need;
-      for (const y of [0.35, 0.85])
-        far = Math.min(far, this.h.g.physics.raycast(_v.set(this.h.p.x, this.h.p.y + y, this.h.p.z), _d, need, SOLID)?.dist ?? need);
-      x -= _d.x * (need - far);
-      z -= _d.z * (need - far);
-    }
-    const l = Math.hypot(x, z);
-    if (l < 0.01) return;
-    const go = Math.min(l * 0.5, 0.6 * dt) / l;
-    v.x += x * go;
-    v.z += z * go;
   }
 }

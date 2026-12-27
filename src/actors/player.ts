@@ -175,6 +175,7 @@ export class Hero implements PlayerApi {
       g.on('next:change', () => {
         this.reach.bow = this.reach.bowT = 0;
         if (this.rig && !this.reach.knee) this.rig.kneel = 0;
+        if (this.rig) this.rig.hunker = 0;
         this.limit = 1e9;
         this.crouching = this.walking = this.tired = false;
         this.stamina = 100;
@@ -302,7 +303,7 @@ export class Hero implements PlayerApi {
       falls = (now === 'fall' || now === 'slide' || this.state === 'dead' || !!this.rig?.playing('getup')) && !this.limp && !this.aboard && !this.roped,
       over = !!this.over.hang || !!this.over.vault;
     return {
-      how: falls ? 'falls' : bends ? 'bends' : over ? 'climbs' : !own || this.posing ? 'led' : this.reach.load ? 'holds' : 'up',
+      how: falls ? 'falls' : bends ? 'bends' : over ? 'climbs' : !own || this.posing ? 'led' : this.reach.load ? 'holds' : this.reach.bow > 0 ? 'low' : 'up',
       lean: crawls ? 2.6 : own && foot && !this.posing ? 1.02 : 1.7,
       room: foot && !this.boarding && !this.board && !this.limp ? this.room : null,
       arms: (own || falls) && foot && !this.posing && !this.arms?.now && !this.reach.load && this.reach.grip < 0.03 && !over,
@@ -1352,7 +1353,6 @@ export class Hero implements PlayerApi {
     }
     const v = _v.set((this.mx + this.kx) * dt, fall * dt, (this.mz + this.kz) * dt);
     if (this.ground) v.addScaledVector(this.slip, dt);
-    this.reach.room(v, dt);
     if (this.owe > 0.001) {
       /* a stair took him ahead of his pace: the next steps are shorter by that much */ const far = Math.hypot(v.x, v.z),
         pay = Math.min(this.owe * (1 - Math.exp(-13 * dt)), far * 0.8);
@@ -1954,7 +1954,7 @@ export class Hero implements PlayerApi {
     o.sprint = this.sprinting && this.real > this.jog - 0.6;
     o.low = this.low;
     o.slide = this.skid.low;
-    o.bow = this.rig?.kneel ?? 0;
+    /* eyes: on one knee, or down over his feet, a hand higher */ o.bow = Math.max(this.rig?.kneel ?? 0, 0.55 * (this.rig?.hunker ?? 0));
     o.ground = on;
     o.air = on ? 0 : this.over.air;
     o.climb = v ? clamp(v.t) : -1;
@@ -2098,10 +2098,10 @@ export class Hero implements PlayerApi {
         !!this.reach.slide ||
         this.boarding ||
         !!this.reach.grab ||
-        r.kneel > 0.05;
+        r.kneel + r.hunker > 0.05;
       const ik = this.ground && !seatish && !this.roped ? 1 - 0.35 * f : 0;
       r.ikOn += (ik - r.ikOn) * e(12);
-      if (r.ikOn > 0.02 || r.kneel > 0.05) {
+      if (r.ikOn > 0.02 || r.kneel + r.hunker > 0.05) {
         const s = Math.sin(this.yaw),
           c = Math.cos(this.yaw);
         for (let i = 0; i < 2; i++) {

@@ -10,7 +10,7 @@ export interface Leave {
   /** the walls round him; none while something else carries him */ room: Room | null;
   /** his hands are his own: they hold on to nothing */ arms: boolean;
   /** he stands on both feet */ stands: boolean;
-  /** which parts keep out of a wall and how far all of him moves over for it */ how: 'up' | 'bends' | 'holds' | 'falls' | 'climbs' | 'led';
+  /** which parts keep out of a wall and how far all of him moves over for it */ how: 'up' | 'low' | 'bends' | 'holds' | 'falls' | 'climbs' | 'led';
   /** metres that what he carries on his back stands out behind his chest */ back: number;
   state: string;
 }
@@ -51,6 +51,7 @@ const NECK = 66 * DEG,
   ],
   HOW: Record<Leave['how'], { parts: [KeyBone, number][]; most: number }> = {
     up: { parts: BODY, most: 0.3 },
+    low: { parts: TRUNK, most: 0.3 },
     bends: { parts: WHOLE, most: 0.35 },
     holds: { parts: [...BODY, ...HANDS], most: 0.45 },
     falls: { parts: [...WHOLE, ['L_Forearm', 0.05], ['R_Forearm', 0.05], ['L_Foot', 0.05], ['R_Foot', 0.05], ...HANDS], most: 1.4 },
@@ -374,7 +375,7 @@ export class Limits {
       c.copy(at).applyQuaternion(inv.copy(r.root.quaternion).invert());
       r.turn('Spine1', q.setFromAxisAngle(d.set(-c.z, 0, c.x).normalize(), this.tilt));
     }
-    if (R && A.how === 'up') {
+    if (R && (A.how === 'up' || A.how === 'low')) {
       this.out('Head', a).y += 0.07;
       const x = R.deep(a, HEAD, b);
       if (x > 0 && !this.tilt) at.copy(b).negate();
@@ -412,7 +413,15 @@ export class Limits {
     if (d.length() > most) d.setLength(most);
     follow(over, d, dt, A.how === 'falls' ? 5 : 3);
     const moved = this.tilt > 0 || over.lengthSq() > 0;
-    if (over.lengthSq() > 0) this.move(over);
+    if (over.lengthSq() > 0) {
+      this.move(over);
+      /* down over his feet: they stay */ if (A.how === 'low')
+        for (const [t, k, f] of [LIMBS[3], LIMBS[4]].map((l) => l.map((n) => r.key[n]))) {
+          r.settled(t);
+          r.solve(t, k, f, b.fromArray(r.mp, f * 3).sub(this.way(over, a)));
+          r.refk(f, -1);
+        }
+    }
     /* a hand that holds on to something stays there */ for (let i = 0; moved && i < 2; i++)
       if (r.palms[i].w > 0.05 || A.how === 'climbs') this.reach(i, A.how === 'climbs' ? 1 : r.palms[i].w);
     for (let i = 0; i < 2; i++) {
