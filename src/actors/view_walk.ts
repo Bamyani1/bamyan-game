@@ -386,7 +386,7 @@ export class Behind {
           }
         }
       }
-    /* he stands, and the next turn may go either way: the closer a wall is beside the line behind him, the nearer the view stays */ if (Math.abs(this.spin) < 1)
+    /* he stands, and the next turn may go either way: the closer a wall is beside the line behind him, the nearer the view stays. In rooms avoid() finds the place. */ if (this.inside < 0.5 && Math.abs(this.spin) < 1)
       for (const a of [0.05, 0.1, 0.16, 0.22])
         for (const s of [-1, 1]) {
           if (this.spin * s < -0.3) continue;
