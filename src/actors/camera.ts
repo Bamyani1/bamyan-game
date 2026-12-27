@@ -135,6 +135,7 @@ export class Camera implements CameraRig {
   /** 0 near, 1 far, 2 first person */ view = 1;
   private ball = new RAPIER.Ball(0.2);
   feeler = new RAPIER.Ball(0.12);
+  /** as wide as his legs */ legs = new RAPIER.Ball(0.26);
   private sy = 0;
   private sp = -0.12;
   pivot = new THREE.Vector3();
@@ -431,7 +432,8 @@ export class Camera implements CameraRig {
     return !!q && !q.isInside && Math.hypot(p!.x - this.start.x, p!.y - this.start.y, p!.z - this.start.z) > 0.21;
   };
   /** the last sweep met something the view may pass for a moment: a car, a roof of cloth or goods */ car = false;
-  /** what the last sweep met */ struck: RAPIER.Collider | null = null;
+  /** what the last sweep met, and where */ struck: RAPIER.Collider | null = null;
+  readonly touch = new THREE.Vector3();
   /** Free distance along a ray for a small ball. `slim`: posts count too. */
   sweep(from: THREE.Vector3, dir: THREE.Vector3, max: number, shape = this.ball, mask: number = this.wasV ? HIDES : HIDES | G.SHELF | G.VEHICLE, slim = false) {
     /* on foot the view also stays out of cars and trucks */
@@ -454,6 +456,7 @@ export class Camera implements CameraRig {
       slim ? undefined : this.wide,
     );
     this.struck = h?.collider ?? null;
+    if (h) this.touch.copy(from).addScaledVector(dir, h.time_of_impact).add(h.witness2 as THREE.Vector3);
     this.car = !!h && ((h.collider.collisionGroups() >>> 16) & (G.VEHICLE | G.COVER | G.SHELF)) !== 0;
     return h ? Math.max(0, h.time_of_impact - 0.02) : max;
   }

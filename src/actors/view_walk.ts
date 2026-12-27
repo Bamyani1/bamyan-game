@@ -12,7 +12,8 @@ const UP = new THREE.Vector3(0, 1, 0),
   _f = new THREE.Vector3(),
   _n = new THREE.Vector3(),
   _m = new THREE.Vector3(),
-  _p = new THREE.Vector3();
+  _p = new THREE.Vector3(),
+  _q = new THREE.Vector3();
 /** in a small room: degrees, metres, metres to his side, top of his head from the upper edge */ const ROOM = [66, 1.9, 0.45, 0.32] as const,
   TOP = 1.76,
   LOW = 1.45;
@@ -240,26 +241,39 @@ export class Behind {
       go = (m: number) => this.c.sweep(from, _p.copy(n).applyAxisAngle(UP, Math.atan(m / d)), to, this.c.feeler) >= to - 0.02;
     return go(0.4) ? go(-1.05) : go(-0.4) && go(1.05);
   }
+  /** What the last sweep met is a pole: a hand beside it the way is free. Its place stays in _p. */
+  private pole(from: THREE.Vector3) {
+    const c = this.c,
+      q = _p.copy(c.touch).sub(from).setY(0),
+      d = q.length(),
+      a = Math.atan(0.24 / Math.max(d, 0.05)),
+      free = (s: number) => c.sweep(from, _q.copy(q).applyAxisAngle(UP, s * a), d + 0.4, c.feeler, SOLID, true) > d + 0.38;
+    q.multiplyScalar(1 / Math.max(d, 1e-3));
+    if (!free(1) || !free(-1)) return false;
+    q.multiplyScalar(d + 0.05).add(from);
+    return true;
+  }
   /** pillars that go because he is behind them, see view_clear.ts */ readonly posts: Post[] = [0, 1].map(() => ({ x: 0, z: 0, r: 0, t: 0, k: 0 }));
   /** What hides him now or in a moment and is no wall makes way for his picture. */
   private uncover(dt: number, S: THREE.Vector3, n: THREE.Vector3, mx: number, mz: number) {
-    const c = this.c,
-      L = this.dist - 0.1;
-    if (dt > 0 && L > 0.5)
+    const c = this.c;
+    if (dt <= 0 || this.dist <= 0.6) return;
+    /* from his neck, and as wide as his legs for a pole before them */ for (const low of [0, 0.75])
       for (const ahead of [0, 0.18, 0.32]) {
-        const from = _m.set(S.x + (mx * ahead) / dt, S.y, S.z + (mz * ahead) / dt),
-          m = _a.copy(n).applyAxisAngle(UP, clamp(this.spin * ahead, -1, 1)),
-          d = c.sweep(from, m, L, c.feeler, SOLID, true),
+        const from = _m.set(S.x + (mx * ahead) / dt, S.y - low, S.z + (mz * ahead) / dt),
+          m = _a.copy(n).multiplyScalar(this.dist).setY(n.y * this.dist + low),
+          L = m.length() - 0.1,
+          d = c.sweep(from, m.normalize().applyAxisAngle(UP, clamp(this.spin * ahead, -1, 1)), L, low ? c.legs : c.feeler, SOLID, true),
           h = c.struck;
         if (!h) continue;
         const { halfExtents: e, radius = 9 } = h.shape as { halfExtents?: { x: number; z: number }; radius?: number },
           half = e ? Math.max(e.x, e.z) : radius,
-          own = half < 0.9;
-        if (!own && !this.thin(from, m, d, L)) continue;
-        const t = own ? h.translation() : _p.copy(from).addScaledVector(m, d + 0.45),
+          own = half < (low ? 0.2 : 0.9);
+        if (!own && !(low ? this.pole(from) : this.thin(from, m, d, L))) continue;
+        const t = own ? h.translation() : low ? _p : _p.copy(from).addScaledVector(m, d + 0.45),
           P = this.posts,
           p = P.find((q) => q.k > 0 && Math.hypot(q.x - t.x, q.z - t.z) < 0.6) ?? (P[0].k <= P[1].k ? P[0] : P[1]);
-        if (p.k <= 0 || own) Object.assign(p, { x: t.x, z: t.z, r: own ? (e ? Math.hypot(e.x, e.z) : radius) + 0.2 : 0.7 });
+        if (p.k <= 0 || own) Object.assign(p, { x: t.x, z: t.z, r: own ? (e ? Math.hypot(e.x, e.z) : radius) + 0.2 : low ? 0.35 : 0.7 });
         p.t = 0.15;
       }
   }
