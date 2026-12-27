@@ -1,6 +1,6 @@
 // Plays the missions of Sangar with a bot that only has keys and mouse. Usage: node tools/qa/sangar.mjs <job> [--out dir] [--size 1200x750] [--step 0..9] [--cut light1,light3] [--every 8] (with SHOTS=1: a picture every 8 seconds)
-// Jobs: play (from the title of the mission to its end, creeping and with an eye on the lights), fight (from the post on), empty (the last fight when no guard of the night is left), loud (runs, is found, has to come back from a checkpoint), title (its entry in the title menu, Continue, chapter one untouched), saves (older, damaged and foreign saved games), same (beaten once in every step, and the second try has everything of the first), way, signs, post, post2 (how often of TRIES he gets through one place), free (its own free play, chapter one untouched)
-import { mkdirSync } from 'fs'; import { launch } from './browser.mjs'; import { gone, watch } from './retry.mjs';
+// Jobs: play (from the title of the mission to its end, creeping and with an eye on the lights), fight (from the post on), empty (the last fight when no guard of the night is left), loud (runs, is found, has to come back from a checkpoint), title (its entry in the title menu, Continue, chapter one untouched), saves (older, damaged and foreign saved games), voices (every spoken line, beaten once in every step: voices.mjs), same (beaten once in every step, and the second try has everything of the first), way, signs, post, post2 (how often of TRIES he gets through one place), free (its own free play, chapter one untouched)
+import { mkdirSync } from 'fs'; import { launch } from './browser.mjs'; import { gone, watch } from './retry.mjs'; import { hear, judge, sum } from './voices.mjs';
 const [, , what = 'play'] = process.argv; const opt = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }; const [W, H] = opt('--size', '1200x750').split('x').map(Number), out = opt('--out', process.env.TMPDIR ?? '.'); mkdirSync(out, { recursive: true });
 const b = await launch(), p = await b.newPage({ viewport: { width: W, height: H } }); await p.routeWebSocket(/.*/, () => {}); const errs = new Map(); const bad = (t) => errs.set(t, (errs.get(t) ?? 0) + 1); p.on('console', (m) => { if (m.type() === 'error') bad(m.text().slice(0, 400)); }); p.on('pageerror', (e) => bad((e.stack ?? e.message).slice(0, 600)));
 const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), ...a), res = [], ok = (n, v, d = '') => { res.push(!!v); log(v ? 'PASS' : 'FAIL', n, d); return !!v; };
@@ -66,6 +66,9 @@ const passed = () => ev(() => __bot.ev.some((e) => e[0] === 'mission:pass' && e[
 if (what === 'play' || what === 'loud' || what === 'fight') {
   await open(`qa&mission=s02_latif${what === 'fight' ? '&step=' + LATIF.indexOf('post') : opt('--step', '') ? '&step=' + opt('--step', '') : ''}`); await ev(([style, cut]) => Object.assign(__bot, { style, cut, bottle: style === 'quiet' }), [what === 'loud' ? 'loud' : 'quiet', opt('--cut', 'light1').split(',')]);
   ok('Sangar, first mission, played to the end (' + what + ')', await follow(Number(opt('--limit', what === 'fight' ? 420 : 900)), passed)); await nap(1); await shot('end'); log('times', (await ev(() => __bot.log)).join(' | '));
+}
+if (what === 'voices') {
+  await open('qa&mission=s02_latif'); await ev(() => Object.assign(__bot, { style: 'quiet', cut: ['light1'] })); await ev(hear, true); await follow(1500, passed); judge(ok, await ev(sum, 's02_latif'), 6);
 }
 if (what === 'same') {
   await open('qa&mission=s02_latif'); await ev(() => Object.assign(__bot, { style: 'quiet', cut: ['light1'] }));

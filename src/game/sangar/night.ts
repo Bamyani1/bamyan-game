@@ -21,6 +21,7 @@ import { BANG, Bottle, stopFor } from './trap';
 import { HALF } from './missions/02_latif/place';
 import { DO, LIGHTS, NOTE, SOUNDS } from './missions/02_latif/words';
 import { bench } from './missions/02_latif/way_bench';
+import type { Law } from './missions/02_latif/voices';
 import { homes } from './missions/02_latif/way_homes';
 import { signs } from './missions/02_latif/way_signs';
 import { MATE } from './words';
@@ -252,7 +253,7 @@ export class Night {
       g = m.g,
       at = (x: number, z: number, y = 1) => V(x, g.world.heightAt(x, z) + y, z);
     const F = this.shops();
-    if (F) homes(this, F);
+    if (F) homes(this, F, m.data.law as Law);
     bench(this);
     let loop: { set(o: { vol?: number }): void; stop(fade?: number): void } | null = null;
     const gen = at(125.7, -214.3, 0.4),
