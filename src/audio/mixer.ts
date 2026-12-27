@@ -14,7 +14,7 @@ export interface Meta {
 }
 /** Decoded file. Loops run from `from` for `len` seconds; packed variations start at `at[i]`. */
 /** An entry of a mission's sounds.json: how the file is cut (Meta) and how it is played (see SOUNDS). */
-export type OwnSound = Meta & Partial<Omit<Sound, 'file' | 'set'>>;
+export type OwnSound = Meta & Partial<Omit<Sound, 'file' | 'set'>> & { /** the one mission that has it */ only?: string };
 export interface Clip {
   buf: AudioBuffer;
   meta: Meta;
@@ -487,7 +487,7 @@ export class Mixer {
           this.raw.delete(n);
           this.missing.delete(n);
         }
-        const { vol = 1, ref = 4, prio = 4, jit = 0.05, bus = 'sfx', ...meta } = list[n];
+        const { vol = 1, ref = 4, prio = 4, jit = 0.05, bus = 'sfx', only: _, ...meta } = list[n];
         this.index[n] = { ...meta, url: meta.url ?? `${base}${n}.m4a` };
         SOUNDS[n] = { file: n, vol, ref, prio, jit, bus };
       }
@@ -514,9 +514,22 @@ export class Mixer {
     }
   }
   /** The things of part one (sets.ts): their addresses count from the audio folder, and a name may be taken. */
-  things(list: Record<string, OwnSound>) {
-    const own = Object.entries(list).map(([n, q]) => [n, { ...q, url: this.base + (q.url ?? `${n}.m4a`) }]);
-    return this.add('part one', Object.fromEntries(own), this.base, true);
+  things(list: Record<string, OwnSound>, mission: string) {
+    const of = (only?: string): Record<string, OwnSound> =>
+      Object.fromEntries(
+        Object.entries(list)
+          .filter(([, q]) => q.only === only)
+          .map(([n, q]) => [n, { ...q, url: this.base + (q.url ?? `${n}.m4a`) }]),
+      );
+    if (this.owner !== mission) this.forget(`only ${this.owner}`);
+    this.owner = mission;
+    return Promise.all([this.add('part one', of(), this.base, true), this.add(`only ${mission}`, of(mission), this.base, true)]);
+  }
+  private owner = '';
+  /** What the missions of part one brought with them. */
+  release() {
+    this.forget('part one');
+    this.forget(`only ${this.owner}`);
   }
   /** Unpacked sounds in memory, MB. */ get weight() {
     let b = 0;
