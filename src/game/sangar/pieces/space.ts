@@ -1,3 +1,4 @@
+import type { V3 } from '../../../core/types';
 /** A place for a fight as plain numbers: where he starts, what stands there, the ways in and who comes when. Nothing of the game is loaded here, so that the simulation of the fight reads the same numbers. */
 export type P = [x: number, z: number];
 export interface Cover {
@@ -245,6 +246,15 @@ export const HARD_WAY: Way = { stay: [9, 14], range: [4, 2.2], known: 8, bold: 2
   /** s without anybody seeing him until one comes for him */ HIDDEN = 20;
 /** So far he may move and still be in the same place, m. */
 const SAME = 4;
+/** Nothing between them, and it is wider than a crack in a wall. */
+export function open(a: Spot3, b: Spot3, wall: (a: Spot3, b: Spot3) => boolean, up = 0) {
+  const l = Math.hypot(b.x - a.x, b.z - a.z) || 1,
+    x = ((b.z - a.z) / l) * 0.25,
+    z = ((a.x - b.x) / l) * 0.25,
+    at = (p: Spot3, k: number) => (p as V3).clone().set(p.x + x * k, p.y + up, p.z + z * k),
+    free = (k: number) => !wall(at(a, k), at(b, k));
+  return free(0) && (free(1) || free(-1));
+}
 export class Together {
   /** where he stays, and since when */ private at = { x: 1e9, z: 1e9 };
   still = 0;
@@ -279,8 +289,7 @@ export class Together {
     return Math.hypot(m.s.position.x - p.x, m.s.position.z - p.z);
   }
   private clear(m: Head) {
-    const up = (p: Spot3) => (p as unknown as { clone(): { setY(y: number): never } }).clone().setY(p.y + 1.5);
-    return !this.w.wall(up(m.s.position), up(this.me.position));
+    return open(m.s.position, this.me.position, (a, b) => this.w.wall(a as never, b as never), 1.5);
   }
   /** He stands there upright for so long that the next ones don't wait for their turn. */ get rooted() {
     return this.way.bold > 1 && this.stood > this.way.known + 2;
