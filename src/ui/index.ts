@@ -1047,6 +1047,7 @@ export class Hud implements UiApi {
           if (dx * dx > dy * dy) sy = gy + 2.5 * rem();
           else sx = gx + side;
         }
+        /* a low window has no room between the two: beside the list */ if (sx < 20 * rem() && sy > h - this.keptLow * rem() + 1) sx = 20 * rem();
         /* nor on the speed, or what else stands in that corner */ const [qx, qy] = this.spd.hidden ? this.keptOff : [15, 9];
         if (sx > w - qx * rem() && sy > h - qy * rem()) {
           if (dx * dx > dy * dy) sy = h - qy * rem();
