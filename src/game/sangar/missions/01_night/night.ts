@@ -1,3 +1,4 @@
+import { acts } from './act';
 import { voices } from './voices';
 import { soon } from '../../pieces/soon';
 import { combat } from '../../../../combat';
@@ -23,7 +24,6 @@ import { THEM, type Line } from '../../words';
 import { Eyes } from './eyes';
 import { BLAZES, CLOTH, COLUMN, DOOR, FIRES, TRUCK } from './place';
 import { type Pair } from '../../../../core/read';
-import type { Said } from '../../../run';
 import { LABEL, NOTE, PURPOSE } from './words';
 export type V3 = THREE.Vector3;
 export { SLUNG } from '../../hold';
@@ -38,9 +38,9 @@ export const talked = (m: Run, secs: number) => {
   let t = 0;
   return m.until((dt) => (t += dt) >= secs && (!m.g.ui.talking || t > secs + 8));
 };
-type Goal = readonly [what: Pair, how: Pair, nudge?: Said];
+type Goal = readonly [what: Pair, how: Pair];
 /** `way`: drawn on the map, by these points. */
-export const goal = (m: Run, [t, d, nudge]: Goal, way: false | [number, number][] = false) => m.goal(t, d, { nudge, way });
+export const goal = (m: Run, [t, d]: Goal, way: false | [number, number][] = false) => m.goal(t, d, { way });
 /** A goal he travels to: the map shows the way, and at its end the sign. */
 export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pair) => {
   m.data.way = way;
@@ -94,6 +94,7 @@ export class Night {
     const g = m.g;
     void g.audio.prepare?.('guns');
     void g.audio.voices?.add('s01_night', voices(m));
+    acts(m);
     m.after(() => void g.audio.voices?.add('s01_night', null), true);
     this.fires = new Fires(g);
     this.burn(FIRES);
@@ -285,7 +286,9 @@ export class Night {
     this.far(dt);
     if (!scene) this.lights.update(dt);
     this.eyes.update(dt);
-    /* the music draws near with their trucks and their guards */ const close = [...this.column, ...this.guards.map((q) => q.n)].some((q) => flat(q.position, P.position) < 25);
+    /* the music draws near with their trucks and their guards */ const close = [...this.column, ...this.guards.map((q) => q.n)].some(
+      (q) => flat(q.position, P.position) < 25,
+    );
     if (!scene && (close || this.eyes.ear > 0.06)) g.audio.danger?.(Math.max(0.1, this.eyes.ear));
     for (const q of this.guards) {
       q.aim.kick *= Math.exp(-8 * dt);

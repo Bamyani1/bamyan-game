@@ -11,7 +11,7 @@ SRC = json.load(open(HERE + '/field_sources.json')); AUDIO = ROOT + '/public/ass
 def get(k):
     v = SRC[k]; p = f'{DIR}/field_{k}{os.path.splitext(v["file"] if "file" in v else v["url"])[1]}'
     if not os.path.exists(p):
-        assert v['licence'].startswith(('CC0', 'Public Domain', 'made with Google AI')), (k, v['licence']); u = v.get('url') or f'https://archive.org/download/{v["item"]}/{urllib.parse.quote(v["file"])}'
+        assert v['licence'].startswith(('CC0', 'CC BY ', 'Public Domain', 'made with Google AI')), (k, v['licence']); u = v.get('url') or f'https://archive.org/download/{v["item"]}/{urllib.parse.quote(v["file"])}'
         with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'game-audio-fetch/1.0'}), timeout=300) as r: d = r.read()
         open(p, 'wb').write(d)
     return p

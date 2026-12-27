@@ -13,6 +13,7 @@ export const voices = (bots, id = 's01_night', least = [110, 5], limit = 1100) =
     );
     t.ok('files of the voices', !!files && parseInt(files.split(' ')[1]) > least[0], String(files));
     await t.ev(hear, true);
+    /* Arman says nothing before Gorgak has his bread, so he has to play from the first moment */ await t.autopilot(bots);
     const p = await t.until(
       'somebody speaks',
       () => {
@@ -32,12 +33,9 @@ export const voices = (bots, id = 's01_night', least = [110, 5], limit = 1100) =
       return { ...a, again: q.parts.length };
     });
     t.ok('the pause menu holds the voice, and it goes on', !held || (held.parts === 0 && held.busy && held.again > 0), p + ' ' + JSON.stringify(held));
-    let n = 0;
     await t.play(
       limit,
-      async () => {
-        if (!n++) await t.autopilot(bots);
-      },
+      async () => {},
       () => t.passed(id),
     );
     judge((n, v, d) => t.ok(n, v, d), await t.ev(sum, id), least[1]);
