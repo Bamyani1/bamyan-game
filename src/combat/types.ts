@@ -46,6 +46,8 @@ export interface Fighter {
   /** A bullet went by this close, in metres, or landed beside him. */ near?(at: V3, gap: number, by: Fighter | null): void;
   /** What a bullet lands in; nothing: a body. */ readonly stuff?: Stuff;
   /** A flat thing, +z its face, that keeps its holes while it moves. */ readonly board?: Rides;
+  /** Gorgak while he goes for somebody. */ readonly beast?: boolean;
+  /** metres at which he is heard, where his pace does not say it */ readonly loud?: number;
   /** Not one of them, but worth a bullet: a lamp, a bottle of gas. */ readonly prize?: boolean;
   /** His own bodies in the physics, which his bullets leave out. */ readonly own?: RAPIER.RigidBody | null;
 }

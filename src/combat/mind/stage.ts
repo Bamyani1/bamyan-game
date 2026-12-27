@@ -47,7 +47,7 @@ export const RULES: Rules = {
 };
 
 /** What he says: the old calls, and those only `combat:shout` knows. */
-export type Say = Cry | 'run' | 'hold' | 'search' | 'give_up';
+export type Say = Cry | 'run' | 'hold' | 'search' | 'give_up' | 'wolf';
 
 export interface Sign {
   kind: 'aim' | 'flank' | 'grenade' | 'hit';

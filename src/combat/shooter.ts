@@ -282,6 +282,7 @@ export class Shooter implements Cross {
     this.hitT = 0;
     this.hitDown = s === 'down';
     this.hitHead = head;
+    /* under the click the blow itself, low and dull */ this.g.audio.play('hit_hard', { vol: s === 'down' ? 0.6 : 0.38, rate: s === 'down' ? 0.7 : 0.85 });
     if (next.on) this.play.say(s === 'down' ? 'own_hit_last' : 'own_hit');
     else this.g.audio.play(s === 'down' ? 'hit_down' : 'hit_tick', { vol: 0.5 });
   }
