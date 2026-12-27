@@ -699,7 +699,12 @@ export class Camera implements CameraRig {
     if (next.on) link.placed?.(dt);
     const p = this.g.camera.position,
       far = Math.hypot(p.x - s.pos.x, p.z - s.pos.z);
-    this.g.engine.uniforms.gNear.value.set(s.pos.x, s.pos.z, 1, this.mode === 'follow' && !s.vehicle && this.view !== 2 && far > 0.5 ? 0.72 * Math.min(far, 3.7) : 0);
+    /* out of his own eyes only the wolf at his knee gives way to the gun */ this.g.engine.uniforms.gNear.value.set(
+      s.pos.x,
+      s.pos.z,
+      1,
+      this.mode !== 'follow' || s.vehicle ? 0 : this.view === 2 || far < 0.5 ? -1.9 : 0.72 * Math.min(far, 3.7),
+    );
   }
   private frameOf(dt: number, s: Subject) {
     const g = this.g,

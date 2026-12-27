@@ -77,11 +77,16 @@ function patchLight() {
     'IncidentLight directLight;',
     `IncidentLight directLight; float gCS = 1.0;
 #if defined(USE_CSM) && (defined(PERSON) || defined(BEAST) || defined(PLANT))
- if (uGNear.w > 0.0) { /* whoever comes between the lens and the hero dissolves, a person as a whole */
+ #ifdef BEAST
+ if (uGNear.w != 0.0) {
+ #else
+ if (uGNear.w > 0.0) {
+ #endif
+  /* whoever comes between the lens and the hero dissolves, a person as a whole */
   #ifdef PERSON
    vec2 nO = modelMatrix[3].xz; float nD = distance(nO, cameraPosition.xz), nW = distance(nO, uGNear.xy) < 0.4 ? uGNear.z : uGNear.w;
   #else
-   float nD = vViewPosition.z, nW = uGNear.w * 0.7;
+   float nD = vViewPosition.z, nW = abs(uGNear.w) * 0.7;
   #endif
   if (smoothstep(nW * 0.55, nW, nD) <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
  }
@@ -307,7 +312,7 @@ export class Engine {
     /** leaves: yellow, fallen, fresh green, fruit trees in flower */ gSeason: { value: new THREE.Vector4() },
     /** how much of the crops stands, how cold it is */ gCrop: { value: new THREE.Vector2(1, 0) },
     /** prints in the snow, see tracks.ts: middle x and z, 1 / side, 1 when in use */ gTrack: { value: new THREE.Vector4() },
-    /** who stands too near the lens dissolves: the hero's place (x, z), from which distance he does, from which one others do; 0 = nobody (actors/camera.ts) */ gNear: { value: new THREE.Vector4() },
+    /** who stands too near the lens dissolves: the hero's place (x, z), from which distance he does, from which one others do; 0 = nobody, less = only beasts (actors/camera.ts) */ gNear: { value: new THREE.Vector4() },
     tTrack: { value: null as THREE.Texture | null },
     tProbe: { value: null as THREE.Texture | null },
     /** see noise.ts */ tNoise: { value: noisePicture() },

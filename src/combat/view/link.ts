@@ -19,9 +19,9 @@ export const VIEW = {
   /** metres the view stands to his side; with his gun low */ side: 0.66,
   sideReady: 0.5,
   /** × each second: how fast the view catches up; it stays speed / this behind him */ pull: 26,
-  /** the same while he crouches behind a wall and there is more to see beside it */ peek: 1.2,
+  /** the same while he crouches behind a wall and there is more to see beside it */ peek: 1,
   /** version `aim`, gun in his hands and low */ ready: [48, 2.4] as const,
-  /** seconds into his eyes and out again */ into: 0.25,
+  /** seconds into his eyes and out again */ into: 0.4,
   out: 0.4,
   /** lens of arms and gun, degrees */ arms: 55,
 };
