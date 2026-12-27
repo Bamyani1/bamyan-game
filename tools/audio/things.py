@@ -189,23 +189,75 @@ def turns(P, f, L, strokes=4, seed=1, seg=2.0, xf=.22):
         i, s = last = best; y = np.interp(s + np.arange(d), np.arange(len(P[i])), P[i]); w = np.sin(np.linspace(0, np.pi / 2, W)) ** 1.4; y[:W] *= w; y[-W:] *= w[::-1]; np.add.at(out, (round(at[j] * c) + np.arange(d)) % len(out), y)
     return out
 
-def motor(name, rpm, on, off, lu=(-20.1, -22.1), kbps=80):
-    for w, x, u in (('on', on, lu[0]), ('off', off, lu[1])): save(name + w, level(x, u, -2), loop=True, rpm=rpm, kbps=kbps, coder='fast')
+def follow(x, lo, hi):
+    """How often a second a motor fires, a hundred times a second: the row of tones that stands out most, without jumps."""
+    y = flt(x, 'low', 2600)[::7]; sr = SR / 7; hop = sr / 100; N = 1500; Z = 8192; at = (np.arange(int(len(y) / hop)) * hop).astype(int); L = np.log(np.abs(np.fft.rfft(np.pad(y, N // 2)[at[:, None] + np.arange(N)] * np.hanning(N), Z, axis=1)) + 1e-5)
+    L = np.clip(L - np.apply_along_axis(lambda r: np.convolve(np.pad(r, 30, 'edge'), np.ones(61) / 61, 'valid'), 1, L), -1, 2.5); g = np.geomspace(lo, hi, int(np.log(hi / lo) / .006)); C = sum(L[:, np.minimum((g * h * Z / sr).round().astype(int), Z // 2)] / h ** .3 for h in (1, 2, 3, 4, 5, 6, 8))
+    D = C[0]; B = np.zeros(C.shape, int); R = 6; m = len(g)
+    for t in range(1, len(C)): P = np.stack([np.concatenate([np.full(max(0, -d), -1e9), D[max(0, d):m + min(0, d)], np.full(max(0, d), -1e9)]) - abs(d) * .12 for d in range(-R, R + 1)]); b = P.argmax(0); D = P[b, np.arange(m)] + C[t]; B[t] = np.clip(np.arange(m) + b - R, 0, m - 1)
+    q = [int(D.argmax())]
+    for t in range(len(C) - 1, 0, -1): q.append(B[t, q[-1]])
+    v = np.hanning(27); return np.convolve(np.pad(g[np.array(q[::-1])], 13, 'edge'), v / v.sum(), 'valid')
 
-def eng_diesel_0():
-    x = turns([held('vw', a, b, 30, 30, h=2) for a, b in ((16.4, 20.2), (68.7, 74.6), (96.3, 99.7))], 30, 20); x = x + .6 * ring(x, 'low', 110); motor('eng_diesel_0', 900, pull(x, 30, .6), x)
+def drawn(P, to, h=1, lo=30, w=.1):
+    """Stretches of a motor that speeds up, slows down or holds, all drawn to one firing speed: (recording, from, to, slowest, fastest) each."""
+    T = []
+    for k, a, b, f0, f1 in P: f = follow(flt(load(get(k), 1, a, b), 'high', 20), f0, f1); T.append(held(k, a, b, to, to, h=h, lo=lo, w=w, way=[(a + i / 100, f[i]) for i in range(0, len(f), 10)]))
+    return T
+
+BANDS = (20, 80, 250, 1000, 4000, 16000)
+def colour(x, want, most=15):
+    """The share of the five bands (dB), brought to what is wanted, with a smooth curve."""
+    F = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); mid = np.log(np.sqrt(np.array(BANDS[:-1]) * BANDS[1:])); d = np.zeros(5); g = 1
+    for _ in range(6): P = np.abs(F * g) ** 2; d = np.clip(d + want - [10 * np.log10(P[(f >= a) & (f < b)].sum() / P.sum() + 1e-9) for a, b in zip(BANDS, BANDS[1:])], -most, most); g = 10 ** (np.interp(np.log(np.maximum(f, 10)), mid, d) / 20)
+    return np.fft.irfft(F * g, len(x))
+
+ON, OFF, IDLE = (-10, -4, -4, -8, -17), (-8, -3, -5, -12, -23), (-7, -4, -5, -10, -20)
+# turns a minute for one firing a second; then from idle up: firings a second, seconds, and the stretches with the foot down and with the foot off: recording, from, to, slowest and fastest firing in it
+MOTORS = {
+    'petrol': (30, (38, 14, [('p404', .2, 12, 30, 46)], None),
+               (52, 9, [('p404', 271.5, 274.2, 38, 72), ('p404', 59.4, 62.1, 38, 72)], [('p404', 39.6, 53, 46, 60)]),
+               (72, 8, [('p404', 273.2, 275.9, 52, 94), ('p404', 60.8, 63.6, 50, 86)], [('p404', 228, 245, 62, 80), ('p404', 280, 296, 66, 82)]),
+               (90, 7, [('p404', 62.3, 64.9, 72, 98), ('p404', 274.4, 277, 68, 102), ('p404', 222.8, 226.3, 74, 106)], [('p404', 124, 139, 82, 96)]),
+               (110, 6, [('p404', 63.2, 64.9, 82, 98), ('p404', 224, 226.3, 84, 106), ('p404', 275.4, 277.9, 82, 106)], [('p404', 124, 139, 82, 96)])),
+    'diesel': (30, (28, 14, [('tdi', 0, 4.9, 20, 34)], None),
+               (48, 9, [('tdi', 6, 9.4, 40, 66), ('tdi', 11.2, 13.4, 44, 68)], [('tdi', 5.4, 8.2, 36, 52)]),
+               (72, 8, [('tdi', 12.6, 14.8, 56, 94), ('tdi', 16.9, 20.8, 62, 84)], [('tdi', 38, 52, 66, 82)]),
+               (100, 7, [('tdi', 14, 16, 78, 108), ('tdi', 20.5, 26.5, 78, 128)], [('tdi', 54.5, 64, 76, 92)])),
+    'buggy': (30, (45, 14, [('beetle', a, a + 2.9, 38, 52) for a in (4.9, 7.4, 9.8)], None),
+              (75, 8, [('dune', 55.2, 58.2, 62, 110)], [('dune', 15, 17, 86, 126)]),
+              (105, 7, [('dune', 56.5, 62.5, 76, 114)], [('dune', 14.3, 17, 88, 132)]),
+              (140, 6, [('dune', 62.3, 65, 92, 142), ('dune', 11.6, 13.4, 108, 152)], [('dune', 13.5, 14.8, 110, 142), ('dune', 95.45, 96.8, 110, 158)])),
+    'lorry': (20, (35, 14, [('truck_seq', 110.2, 115.3, 28, 42), ('truck_seq', 120.9, 126, 28, 42)], None),
+              (56, 9, [('truck_seq', 24.8, 28.6, 44, 90), ('army', 12.1, 13.9, 44, 82)], None),
+              (85, 8, [('army', 14, 17.8, 74, 104), ('army', 18, 21, 74, 102)], [('bus_old', 26, 31, 78, 108)]),
+              (115, 7, [('bus_old', 18.5, 23.5, 98, 136)], [('bus_old', 60, 80, 114, 128)])),
+    'single': (120, (14.4, 14, [('tenere', .3, 11.8, 12, 17), ('tenere', 12, 24, 12, 17)], None),
+               (24, 9, [('tenere', 26, 28.1, 18, 32), ('tenere', 30.9, 32.8, 18, 31)], None),
+               (35, 8, [('nsu', 85, 88.7, 29, 42)], None), (48, 7, [('nsu', 85.2, 88.6, 29, 42)], None)),
+    'three': (60, (32, 12, [('tuk', 34, 37, 27, 40), ('tuk', 108.5, 112.2, 25, 40)], None),
+              (44, 9, [('tuk', 117, 118.7, 40, 66), ('tuk', 45, 54, 32, 50)], [('tuk', 45, 54, 32, 50), ('tuk', 76, 86, 34, 48)]),
+              (57, 8, [('tuk', 117.3, 119.5, 44, 70), ('tuk', 66, 70, 48, 74)], [('tuk', 136, 150, 48, 64)]),
+              (75, 7, [('tuk', 38, 42.2, 60, 86), ('tuk', .1, 3.4, 60, 92), ('tuk', 69.5, 72, 62, 84)], [('tuk', 22, 30.3, 54, 68)])),
+}
+def motor(e, name):
+    """One motor from idle to the red line in a few steady speeds. Every loop holds whole turns, so that the mixer can lay them over each other."""
+    unit, *S = MOTORS[e]
+    for i, (f, L, on, off) in enumerate(S):
+        for w, P, want in (('on', on, ON), ('off', off or on, OFF))[0 if i else 1:]:
+            T = [colour(x, want if i else IDLE) for x in drawn(P, f)]; T = [x / rms(x, 0, len(x) / SR) for x in T]; x = turns(T, f, L, seg=min(1.6, .6 * min(map(len, T)) / SR), xf=.15)
+            save(f'{name}_{i}{w}', level(x, -20 if i else -22, -2), loop=True, rpm=f * unit, kbps=80 if w == 'on' else 64, coder='fast')
+
+def eng_petrol(): motor('petrol', 'eng_petrol')
+def eng_diesel(): motor('diesel', 'eng_diesel')
+def eng_buggy(): motor('buggy', 'eng_buggy')
+def eng_lorry(): motor('lorry', 'eng_lorry')
+def eng_single(): motor('single', 'eng_single')
+def eng_three(): motor('three', 'eng_three')
 
 
 # ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
 def ring(x, *a): m = min(len(x), n(1)); return flt(np.concatenate([x[-m:], x, x[:m]]), *a)[m:-m]
-def pull(x, f, k, seed=5):
-    """The same motor with a load on it: under its own strokes go those of a lorry that works up a long hill, at the same speed."""
-    y = turns([held('hill', .2, 14, 84.5, f)], f, len(x) / SR, seed=seed)[:len(x)]; y = ring(y, 'low', 9000); y = np.pad(y, (0, len(x) - len(y))); return x / rms(x, 0, 5) + k * y / rms(y, 0, 5)
-
-def eng_diesel_1(): x = turns([held('vw', 29.8, 34.6, 60, 60)], 60, 9, seg=1.5); motor('eng_diesel_1', 1800, pull(x, 60, .8), ring(x, 'low', 2600, 1))
-
-def eng_diesel_2(): x = turns([held('vw', 77.4, 80.2, 83, 84), held('vw', 26.6, 29.3, 84, 84)], 84, 7, seg=1.0); motor('eng_diesel_2', 2520, pull(x, 84, .8), ring(x, 'low', 2600, 1))
-
 
 # ---------- wheels: brakes, springs, tyres on the ground ----------
 def chain(P, xf):
@@ -219,6 +271,10 @@ def piece(k, a, b, lo, hi=16000, q=0, flat=.8, win=.25): x = flt(load(get(k), 1,
 def car_brake():
     """Old brakes squeak in a low voice, the car stands, its springs rock once."""
     T = [stack((0, fade(gate(flt(load(get(k), 1, a - 1, a + s + 1), 'high', 110), 1, .06)[n(1):n(1 + s)] * g, .07, .4)), (s - .32, bare('ride', q, .3, 60, 1500, g=.5, b=.2))) for k, a, s, g, q in (('squeak', 4.1, 1.6, 1, 3.243), ('squeak', 7.75, 1.4, 1.6, 353.439), ('lorry_br', 9.75, 1.45, 1, 342.913))]; put('car_brake', T, -21, [], ceil=-3, kbps=96)
+
+def air_off():
+    """A lorry stands and lets the air out of its brakes."""
+    put('air_off', [bare(k, t, d, 300, 8000, b=.35, q=.5, rate=r) for k, t, d, r in (('truck_seq', 184.45, .75, 1), ('air_loud', .05, 1.0, 1), ('truck_seq', 184.45, .85, .87), ('air_loud', .05, .9, 1.12))], -18, [], ceil=-4, kbps=80)
 
 def suspension():
     """A wheel drops into a hole: the spring knocks, the empty body rattles once."""
@@ -248,17 +304,6 @@ def cabin():
     """The body of the car booms over the road."""
     save('cabin', level(chain([flt(road_('tyres', 34), 'low', 700, 1)], 2.5), -24, -3), loop=True, kbps=80)
 
-CAR = -19, -21
-def eng_petrol_0(): x = turns([held('renault', a, b, 25.3, 25.3, h=4) for a, b in ((0, 2.9), (27.3, 29.9))], 25.3, 20, seg=1.2); x = x + .4 * ring(x, 'high', 300, 1); motor('eng_petrol_0', 759, x, x, CAR)
-
-def eng_petrol_1():
-    """On the level with the foot on it, and rolling out with the foot off."""
-    motor('eng_petrol_1', 2460, turns([held('renault', 57, 73.8, 82, 82)], 82, 9), turns([held('renault', 76, 81.9, 82, 82, way=((76, 95), (76.5, 91), (77, 87), (78, 80), (79, 76), (80, 71), (81, 69), (82, 68)))], 82, 9), CAR)
-
-def eng_petrol_2():
-    """Pulling through a whole gear, and the same gear with the foot off, both drawn to one speed."""
-    motor('eng_petrol_2', 4200, turns([held('renault', 44.6, 48.9, 140, 140, way=((44.5, 122), (45, 128), (46, 145), (47, 160), (48, 174), (49, 187)))], 140, 7, seg=1.4), turns([held('renault', 50.4, 54.8, 140, 140, way=((50.4, 132.5), (52, 128), (53.5, 122), (54.8, 117)))], 140, 7, seg=1.4), CAR)
-
 
 # ---------- sheet metal: what a car does to a wall ----------
 def crash_light():
@@ -281,36 +326,9 @@ def wreck():
     T = [stack((0, cut(k, t, 1.6, 40, a=.0008, b=1.1, rate=r)), (0, cut('metal', m, 4.1, 50, a=.01, b=1.7)), *((q, stack((0, bare('wagon', w, .5, 34, 400, g=.9, b=.35, rate=.66)), (0, cut('duct', d, .7, 80, g=.8, a=.0008, b=.5, rate=.66)))) for q, w, d in H), (.3, cut('glass_car', .05, 1.9, 900, g=.35, a=.02, b=1.2)))
          for k, t, r, m, H in (('smash', .414, .8, 7.9, ((.02, 1.771, 17.228), (1.05, 2.686, 21.858), (1.9, 4.849, 15.021), (2.75, 6.293, 9.254))), ('glass_car', .334, .7, 16.6, ((.02, 4.849, 19.244), (.9, 6.293, 20.618), (2.0, 1.771, 17.228), (2.6, 3.906, 4.071))))]; put('wreck', T, -6.3, [], ceil=-1, kbps=112)
 
-def eng_buggy_1():
-    """An air-cooled four in an open buggy: the foot on it, and the car that holds it back."""
-    on = held('dune', 56, 62.1, 100, 100, way=((55.6, 78), (56, 84.4), (56.8, 89.2), (57.6, 93.2), (58, 97.6), (58.8, 104.8), (59.2, 108.4), (59.6, 106.8), (60.4, 100), (61.2, 94.4), (61.6, 94.8), (62, 98.4)))
-    off = [held('dune', 97, 99.4, 100, 100, way=((96.8, 124), (97.2, 114.4), (97.6, 110), (98, 104.4), (98.4, 100), (98.8, 100.8), (99.2, 99.6))), held('dune', 14.1, 16.4, 100, 100, way=((14, 130.4), (14.4, 121.6), (14.8, 115.2), (15.2, 110.4), (15.6, 104), (16, 100.4), (16.4, 94.4)))]
-    motor('eng_buggy_1', 3000, turns([on], 100, 8), turns(off, 100, 8, seg=1.0), (-20, -21))
-
-def eng_buggy_2():
-    on = [held('dune', 67.4, 68.7, 144, 144, way=((67.2, 153), (68.5, 151.6))), held('dune', 69.6, 71.1, 144, 144, way=((69.2, 143.2), (69.6, 143.6), (70, 153), (70.4, 153), (70.8, 151.2)))]
-    off = [held('dune', 95.6, 97.3, 144, 144, way=((95.6, 154), (96, 144.4), (96.4, 133.2), (96.8, 124), (97.2, 114.4))), held('dune', 63, 65.2, 144, 144, way=((63.2, 130.8), (63.6, 130), (64, 127.6), (64.4, 120.8), (64.8, 118.4), (65.2, 119.2)))]
-    motor('eng_buggy_2', 4320, turns(on, 144, 6, seg=.6, xf=.12), turns(off, 144, 6, seg=.8, xf=.15), (-20, -21))
-
-def eng_twostroke_0(): x = turns([held('moped', a, b, 50, 50, way=w) for a, b, w in ((51.6, 54.1, ((51.5, 49.6), (54, 49.4))), (41.9, 43.8, ((42.2, 51.2), (43, 48.8), (43.4, 48.4))))], 25, 20, strokes=2, seg=1.1); motor('eng_twostroke_0', 1500, x, x, (-20, -22))
-
-def eng_twostroke_1():
-    """The moped pulls away; it rolls towards the house with the throttle shut."""
-    motor('eng_twostroke_1', 4020, turns([held('moped', 27.6, 29.8, 67, 67, way=((27.6, 53.7), (28, 59.9), (28.4, 65.6), (28.8, 73.1), (29.2, 78.8), (29.6, 84.3), (30, 93.9)))], 67, 8, strokes=2, seg=.9), turns([held('moped', 31.7, 33.6, 67, 67, way=((31.6, 90.8), (32, 80.2), (32.4, 69), (32.8, 61), (33.2, 57), (33.6, 56.5)))], 67, 8, strokes=2, seg=.9), (-20, -22))
-
-def eng_twostroke_2():
-    on = [held('moped', 29.1, 30.85, 95, 95, way=((29.2, 78.8), (29.6, 84.3), (30, 93.9), (30.4, 102.9), (30.8, 109.1))), held('moped', 20.1, 20.95, 95, 95, way=((20, 58.9), (20.2, 64.5), (20.5, 73.1), (20.7, 80.2), (21, 83.6)))]
-    motor('eng_twostroke_2', 5700, turns(on, 95, 6, strokes=2, seg=.7, xf=.12), turns([held('moped', 30.9, 32.3, 95, 95, way=((30.8, 109.1), (31.2, 100.4), (31.6, 90.8), (32, 80.2), (32.4, 69)))], 95, 6, strokes=2, seg=.7, xf=.12), (-20, -22))
-
 def beat(x, L, xf, f):
     """A motor that never beats quite evenly keeps its own time; it is closed where its end falls into the beat of its beginning."""
     k = n(xf); a = n(L); z = max(range(a - n(1 / f), min(a + n(1 / f), len(x) - k), 8), key=lambda q: np.corrcoef(flt(x[:k], 'low', 900)[::4], flt(x[q - n(.1):q + k + n(.1)], 'low', 900)[n(.1):n(.1) + k][::4])[0, 1]); y = x[:z].copy(); w = np.linspace(0, 1, k); y[:k] = x[:k] * w ** .7 + x[z:z + k] * (1 - w) ** .7; return y
-
-def eng_single_0(): x = flt(load(get('tenere'), 1, .3, 24.4), 'high', 34); x = beat(even(x[:, None], .6, .7)[:, 0], 22, .16, 14.4); motor('eng_single_0', 1728, x, x, (-20, -22))
-
-def eng_single_1():
-    """The throttle opens, twice, drawn to one speed."""
-    x = turns([held('tenere', 26.1, 28.1, 26, 26, h=4, w=.09, way=((26, 20.7), (26.2, 22.5), (26.4, 23.8), (26.6, 24.6), (27, 25.2), (27.4, 26.5), (27.8, 28), (28, 29.5))), held('tenere', 31.2, 33.4, 26, 26, h=4, w=.09, way=((31, 20.5), (31.2, 21.5), (31.6, 21.9), (32, 22.3), (32.2, 23.2), (32.4, 24.7), (32.6, 26.6), (32.8, 28.9), (33, 30.9), (33.2, 32.3), (33.4, 34)))], 26, 9, strokes=1, seg=.9, xf=.15); motor('eng_single_1', 3120, x, ring(x, 'low', 1800, 1), (-20, -22))
 
 def horn_car(): x = load(get('fiesta'), 1, 2.02, 2.95); x = flt(x, 'high', 180); e = edge(x, .05); put('horn_car', [fade(x[max(0, e - n(.003)):][:n(.72)], .004, .06)], -12.3, [], ceil=-2, kbps=96)
 
@@ -358,10 +376,6 @@ def steam():
 def bike_bell(): put('bike_bell', [cut('bell_thumb', t, 2.1, 300, 16000, a=.001, b=1.1) for t in (.594, 2.876, 7.474, 11.075, 17.9, 22.834, 30.733, 38.588)], -8.5, [], ceil=-2, kbps=96)
 
 def coins(): put('coins', [cut('coin_table', t, s, 160, a=.001, b=.4) for t, s in ((1.497, 1.0), (6.413, .95), (10.372, .75), (11.0, 1.2), (14.647, .75), (19.491, .8), (21.172, .9), (22.856, .85), (24.21, 1.2), (28.1, 1.1))], -15.9, [], ceil=-3, kbps=96)
-
-def eng_single_2(): x = turns([held('ride_small', a, a + 7, 36, 36, h=4, w=.06, lo=66, way=((60, 37.6), (66.2, 37.5), (75.2, 36.8), (81.2, 36.3), (87.2, 35.8), (96.2, 34.9), (100, 34.7))) for a in (66, 74, 82, 90)], 36, 9, strokes=1, seg=1.8, xf=.2); motor('eng_single_2', 4320, x, ring(x, 'low', 1800, 1), (-20, -22))
-
-def eng_buggy_0(): x = turns([held('beetle', a, a + 2.9, 45, 45, w=.1) for a in (4.9, 7.4, 9.8)], 45, 20, seg=1.6, xf=.2); x = ring(x, 'low', 2200, 1); motor('eng_buggy_0', 1350, x, x, (-20, -21))
 
 def plane_low(): x = turns([held('cessna_idle', a, a + 9, 35.2, 39, h=4, w=.06, way=((7, 38), (9, 37.5), (12, 35.75), (15, 35.25), (18, 34.8), (21, 35), (24, 35.5), (33, 35.25), (36, 35), (42, 35.2))) for a in (11, 20, 29)], 39, 22, seg=2.4, xf=.3); x = ring(x, 'low', 700, 1); save('plane_low', level(x, -20, -3), loop=True, rpm=1170, kbps=96)
 
@@ -413,7 +427,8 @@ def handcart():
 def knock(): put('knock', [cut('knuckles', t, .27, 60, a=.0008, b=.15) for t in (.386, .76, 2.559, 2.844, 4.217, 4.527, 6.348, 6.657, 6.951, 8.313, 10.119, 10.458, 10.768)], -15.1, [], ceil=-1.5, kbps=80)
 
 
-USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
+USED = {'eng_petrol': ('p404',), 'eng_diesel': ('tdi',), 'eng_buggy': ('beetle', 'dune'), 'eng_lorry': ('truck_seq', 'army', 'bus_old'), 'eng_single': ('tenere', 'nsu'), 'eng_three': ('tuk',),
+        'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
         'sets/truck_pass': ('army', 'convoy', 'hill'),
         'sets/trucks_far': ('convoy',),
@@ -440,29 +455,17 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'sets/wire_cut': ('cutter',),
         'starter': ('chl', 'dav', 'land', 'ram_d'),
         'engine_off': ('chl', 'vw', 'stut'),
-        'eng_diesel_0': ('vw', 'hill'),
-        'eng_diesel_1': ('vw', 'hill'),
-        'eng_diesel_2': ('vw', 'hill'),
         'car_brake': ('squeak', 'lorry_br', 'ride'),
+        'air_off': ('truck_seq', 'air_loud'),
         'suspension': ('ride',),
         'roll_dirt': ('gravel_a', 'gravel_b', 'gravel_c'),
         'skid_asphalt': ('skid_old', 'skid_volvo', 'skid_maxima'),
         'roll_asphalt': ('tyres', 'gravel_b'),
         'cabin': ('tyres',),
-        'eng_petrol_0': ('renault',),
-        'eng_petrol_1': ('renault',),
-        'eng_petrol_2': ('renault',),
         'crash_light': ('duct', 'wagon'),
         'crash_mid': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
         'crash_heavy': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
         'wreck': ('smash', 'metal', 'glass_car', 'duct', 'wagon'),
-        'eng_buggy_1': ('dune',),
-        'eng_buggy_2': ('dune',),
-        'eng_twostroke_0': ('moped',),
-        'eng_twostroke_1': ('moped',),
-        'eng_twostroke_2': ('moped',),
-        'eng_single_0': ('tenere',),
-        'eng_single_1': ('tenere',),
         'horn_car': ('fiesta',),
         'kick': ('kickstart',),
         'plane_in': ('cessna_in',),
@@ -476,8 +479,6 @@ USED = {'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('
         'steam': ('valve',),
         'bike_bell': ('bell_thumb',),
         'coins': ('coin_table',),
-        'eng_single_2': ('ride_small',),
-        'eng_buggy_0': ('beetle',),
         'plane_low': ('cessna_idle',),
         'plane': ('cessna_out',),
         'generator': ('genset',),
@@ -497,8 +498,8 @@ HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (too
 
 
 def motors(names):
-    """A motor's loop with the foot down and the one with the foot off are credited each for itself: only the first holds the lorry on the hill."""
-    U = {k + w: tuple(s for s in v if w != 'off' or s != 'hill') for k, v in USED.items() for w in (('on', 'off') if k.startswith('eng_') else ('',))}; return [k for q in names for k in ((q + 'on', q + 'off') if q.startswith('eng_') else (q,))], U
+    """Every loop of a motor is credited for itself."""
+    all_ = {q: [f'{q}_{i}{w}' for i in range(len(MOTORS[q[4:]]) - 1) for w in ('off', 'on')[:2 if i else 1]] if q.startswith('eng_') else [q] for q in USED}; return [k for q in names for k in all_[q]], {k: USED[q] for q in USED for k in all_[q]}
 def lines(parts):
     """The cuts of the sounds in sets.ts: slot, takes, loop and half are new, the numbers somebody chose stay."""
     t = open(SETS_TS).read()
