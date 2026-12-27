@@ -1,18 +1,34 @@
 import type { Run } from '../../../run';
 import { crowd, pace, type Beast } from '../../../../world/animals/crowd';
 import { flat, V, wrap } from '../../noise';
+type P2 = { x: number; z: number };
 interface Sheep {
   b: Beast;
   vx: number;
   vz: number;
-  t: number;
+  /** seconds until it lifts its head */ t: number;
+  /** it goes its own way, whoever is near */ way: P2[];
+  pace: number;
+  done: (() => void) | null;
+  /** it stands and keeps looking at him */ stares: boolean;
 }
-type P2 = { x: number; z: number };
-/** Sheep that keep together and walk away from whoever comes near. Nobody can hurt them. */
+const { hypot, min, max, exp, atan2, sin, cos, sqrt, random } = Math;
+/** m/s from which they scatter instead of going before him; how near he is then, and when he walks or creeps, metres */
+const FAST = 3,
+  FAR = 11,
+  NEAR = 7,
+  LOW = 1.05,
+  /** crouched and slower than this he may be among them, m/s */ CALM = 1.7,
+  /** m/s: driven, scattered */ DRIVEN = 1.35,
+  WILD = 4.2;
+/** Sheep that keep together, go gently before somebody who walks behind them, and scatter from somebody who runs. Nobody can hurt them. */
 export class Flock {
   list: Sheep[] = [];
-  /** they run from him; false: they only step aside */ shy = true;
-  private shout = 0;
+  /** they go before him; false: they only step aside */ shy = true;
+  /** where they would like to go a little rather than elsewhere */ lean: P2 | null = null;
+  /** they graze slowly towards this place, all of them */ drift: P2 | null = null;
+  /** they have scattered, once in a while */ onScatter: (at: P2) => void = () => {};
+  private wild = 0;
   private voice = 3;
   constructor(
     private m: Run,
@@ -24,14 +40,14 @@ export class Flock {
     for (let i = 0; i < n; i++) {
       const b = c.add('sheep'),
         a = i * 2.4,
-        r = 0.9 + Math.sqrt(i) * 1.15;
-      b.x = at.x + Math.cos(a) * r;
-      b.z = at.z + Math.sin(a) * r;
+        r = 0.9 + sqrt(i) * 1.15;
+      b.x = at.x + cos(a) * r;
+      b.z = at.z + sin(a) * r;
       b.y = g.world.heightAt(b.x, b.z);
       b.yaw = a * 1.7;
       b.scale = 0.9 + ((i * 7) % 5) * 0.045;
       b.play('graze');
-      this.list.push({ b, vx: 0, vz: 0, t: i * 0.6 });
+      this.list.push({ b, vx: 0, vz: 0, t: i * 0.6, way: [], pace: 1, done: null, stares: false });
     }
     m.each((dt) => this.update(dt), true);
     m.after(() => {
@@ -48,16 +64,16 @@ export class Flock {
     p.y = this.m.g.world.heightAt(p.x, p.z);
     return p;
   }
-  /** Hey! For a moment they run further. */
-  call() {
-    if (this.shout > 0) return false;
-    this.shout = 1.6;
-    const g = this.m.g;
-    void g.player.play('wave', { upper: true });
-    g.audio.play('sheep', { pos: this.middle, vol: 0.8 });
-    return true;
+  /** They have run apart and are not yet quiet again. */
+  get scattered() {
+    return this.wild > 0;
   }
-  /** Moved at once, for scenes and checkpoints. */
+  /** Low and between them: nobody sees more than one back among others. */
+  get hides() {
+    const P = this.m.g.player;
+    return P.crouching && this.list.filter((s) => flat(s.b, P.position) < 2.8).length >= 3;
+  }
+  /** Moved at once, for checkpoints. */
   place(at: P2) {
     const c = this.middle,
       W = this.m.g.world;
@@ -68,97 +84,129 @@ export class Flock {
       s.vx = s.vz = 0;
     }
   }
-  /** Where the flock leans to while it walks: the player's work goes a little easier. */ lean: P2 | null = null;
-  private update(dt: number) {
-    if (!dt) return;
-    const g = this.m.g,
-      W = g.world,
-      P = g.player.position,
-      info = crowd(g).info('sheep'),
-      c = this.middle,
-      R = !this.shy ? 1.8 : this.shout > 0 ? 14 : 8.5;
-    this.shout -= dt;
-    if ((this.voice -= dt) < 0) {
-      this.voice = 4 + Math.random() * 7;
-      g.audio.play('sheep', { pos: c, vol: 0.35 + Math.random() * 0.25 });
-    }
-    for (const s of this.list) {
-      const b = s.b,
-        dx = b.x - P.x,
-        dz = b.z - P.z,
-        d = Math.hypot(dx, dz) || 1;
-      let x = 0,
-        z = 0;
-      s.t -= dt;
-      if (d < R) {
-        const f = (1 - d / R) * (this.shout > 0 ? 6 : 5),
-          e = Math.hypot(b.x - c.x, b.z - c.z);
-        x += (dx / d) * f;
-        z += (dz / d) * f;
-        if (e > 2) {
-          x += ((c.x - b.x) / e) * f * 0.5;
-          z += ((c.z - b.z) / e) * f * 0.5;
-        }
-        if (this.lean && this.shy) {
-          const q = Math.hypot(this.lean.x - b.x, this.lean.z - b.z) || 1,
-            k = f * 0.55;
-          x += ((this.lean.x - b.x) / q) * k;
-          z += ((this.lean.z - b.z) / q) * k;
-        }
-      } else {
-        const e = Math.hypot(b.x - c.x, b.z - c.z);
-        if (e > 5.5) {
-          x = ((c.x - b.x) / e) * 0.9;
-          z = ((c.z - b.z) / e) * 0.9;
-        }
-      }
-      for (const o of this.list)
-        if (o !== s) {
-          const ax = b.x - o.b.x,
-            az = b.z - o.b.z,
-            r = ax * ax + az * az;
-          if (r < 1.1 && r > 1e-4) {
-            x += (ax / r) * 0.6;
-            z += (az / r) * 0.6;
-          }
-        }
-      for (const n of g.npcs.list) {
-        const ax = b.x - n.position.x,
-          az = b.z - n.position.z,
-          r = Math.hypot(ax, az);
-        if (r < 2.4 && r > 0.01) {
-          x += (ax / r) * (2.4 - r) * 2;
-          z += (az / r) * (2.4 - r) * 2;
-        }
-      }
-      let v = Math.hypot(x, z);
-      if (v < 0.4) x = z = v = 0;
-      if (v > 3.1) {
-        x *= 3.1 / v;
-        z *= 3.1 / v;
-      }
-      const k = 1 - Math.exp(-3.2 * dt);
-      s.vx += (x - s.vx) * k;
-      s.vz += (z - s.vz) * k;
-      const sp = Math.hypot(s.vx, s.vz);
-      if (sp > 0.06) {
-        b.yaw += wrap(Math.atan2(s.vx, s.vz) - b.yaw) * (1 - Math.exp(-6 * dt));
-        b.x += s.vx * dt;
-        b.z += s.vz * dt;
-      }
-      b.y += (W.heightAt(b.x, b.z) - b.y) * (1 - Math.exp(-14 * dt));
-      const e = 0.45;
-      b.pitch = Math.atan(
-        (W.heightAt(b.x + Math.sin(b.yaw) * e, b.z + Math.cos(b.yaw) * e) - W.heightAt(b.x - Math.sin(b.yaw) * e, b.z - Math.cos(b.yaw) * e)) / (2 * e),
-      );
-      if (s.t < 0) s.t = 5 + Math.random() * 8;
-      pace(b, info, sp, s.t > 3.2 ? 'graze' : 'alert');
-    }
+  /** The nearest to a place, and from there on it goes its own way. */
+  send(from: P2, way: P2[], v = 0.8) {
+    const s = [...this.list].sort((a, b) => flat(a.b, from) - flat(b.b, from))[0];
+    s.way = [...way];
+    s.pace = v;
+    return new Promise<void>((f) => (s.done = f));
+  }
+  /** The nearest lifts its head and keeps looking at him; false: all of them graze again. */
+  stare(on: boolean) {
+    const P = this.m.g.player.position;
+    for (const s of this.list) s.stares = false;
+    if (on) [...this.list].filter((s) => flat(s.b, P) > 1).sort((a, b) => flat(a.b, P) - flat(b.b, P))[0].stares = true;
   }
   /** Is one of them walking here? */
   over(p: P2, r = 1.6) {
     let n = 0;
-    for (const s of this.list) if (flat(s.b, p) < r && Math.hypot(s.vx, s.vz) > 0.25) n++;
+    for (const s of this.list) if (flat(s.b, p) < r && hypot(s.vx, s.vz) > 0.25) n++;
     return n;
+  }
+  private update(dt: number) {
+    if (!dt) return;
+    const g = this.m.g,
+      P = g.player,
+      p = P.position,
+      v = P.state === 'foot' ? hypot(P.velocity.x, P.velocity.z) : 0,
+      c = this.middle,
+      runs = v > FAST && this.list.some((s) => flat(s.b, p) < FAR),
+      R = !this.shy ? 1.8 : this.wild > 0 ? FAR : P.crouching && v < CALM ? LOW : NEAR;
+    this.wild -= dt;
+    if (runs) {
+      if (this.wild <= 0) {
+        g.audio.play('sheep', { pos: c, vol: 0.9 });
+        this.onScatter(c);
+      }
+      this.wild = 2.6;
+    }
+    if ((this.voice -= dt) < 0) {
+      this.voice = 4 + random() * 7;
+      g.audio.play('sheep', { pos: c, vol: 0.35 + random() * 0.25 });
+    }
+    for (const s of this.list) this.step(s, dt, p, c, R);
+  }
+  private step(s: Sheep, dt: number, p: P2, c: P2, R: number) {
+    const g = this.m.g,
+      b = s.b,
+      wild = this.wild > 0,
+      dx = b.x - p.x,
+      dz = b.z - p.z,
+      d = hypot(dx, dz) || 1,
+      ex = c.x - b.x,
+      ez = c.z - b.z,
+      e = hypot(ex, ez) || 1;
+    let x = 0,
+      z = 0,
+      top = wild ? WILD : DRIVEN;
+    const add = (X: number, Z: number, k: number) => {
+      const l = hypot(X, Z) || 1;
+      x += (X / l) * k;
+      z += (Z / l) * k;
+    };
+    s.t -= dt;
+    if (s.way.length) {
+      const q = s.way[0];
+      top = s.pace;
+      add(q.x - b.x, q.z - b.z, s.pace);
+      if (flat(b, q) < 0.35) s.way.shift();
+      if (!s.way.length) {
+        s.done?.();
+        s.done = null;
+      }
+    } else if (d < R) {
+      const f = (1 - d / R) * (wild ? 9 : 3.4);
+      add(dx, dz, f);
+      if (wild) /* each to another side */ add(-ex, -ez, 1.6);
+      else if (R > LOW) {
+        if (e > 2) add(ex, ez, f * 0.45);
+        if (this.lean && this.shy) add(this.lean.x - b.x, this.lean.z - b.z, f * 0.28);
+      }
+    } else if (!wild && !s.stares) {
+      if (e > 4.6) add(ex, ez, min(0.9, 0.3 + (e - 4.6) * 0.3));
+      if (this.drift) add(this.drift.x - c.x, this.drift.z - c.z, min(0.55, flat(this.drift, c)));
+    }
+    if (d < 0.75) add(dx, dz, 1.4);
+    for (const o of this.list)
+      if (o !== s) {
+        const ax = b.x - o.b.x,
+          az = b.z - o.b.z,
+          r = ax * ax + az * az;
+        if (r < 1.1 && r > 1e-4) {
+          x += (ax / r) * 0.6;
+          z += (az / r) * 0.6;
+        }
+      }
+    for (const n of g.npcs.list) {
+      const r = flat(b, n.position);
+      if (r < 1.7) add(b.x - n.position.x, b.z - n.position.z, (1.7 - r) * 2.4);
+    }
+    const w = hypot(x, z);
+    if (w < 0.25) x = z = 0;
+    else if (w > top) {
+      x *= top / w;
+      z *= top / w;
+    }
+    const k = 1 - exp(-(wild ? 4 : 2.6) * dt);
+    s.vx += (x - s.vx) * k;
+    s.vz += (z - s.vz) * k;
+    const sp = hypot(s.vx, s.vz);
+    if (sp > 0.06) {
+      b.yaw += wrap(atan2(s.vx, s.vz) - b.yaw) * (1 - exp(-5 * dt));
+      b.x += s.vx * dt;
+      b.z += s.vz * dt;
+    } else if (s.stares) b.yaw += wrap(atan2(-dx, -dz) - b.yaw) * (1 - exp(-2.5 * dt));
+    this.stand(b, dt);
+    if (s.t < 0) s.t = 5 + random() * 8;
+    pace(b, crowd(g).info('sheep'), sp, s.stares || s.t < 3.2 ? 'alert' : 'graze');
+  }
+  /** Feet on the ground, also on a slope. */
+  private stand(b: Beast, dt: number) {
+    const W = this.m.g.world,
+      e = 0.45,
+      x = sin(b.yaw) * e,
+      z = cos(b.yaw) * e;
+    b.y += (W.heightAt(b.x, b.z) - b.y) * (1 - exp(-14 * dt));
+    b.pitch = Math.atan((W.heightAt(b.x + x, b.z + z) - W.heightAt(b.x - x, b.z - z)) / max(0.1, 2 * e));
   }
 }

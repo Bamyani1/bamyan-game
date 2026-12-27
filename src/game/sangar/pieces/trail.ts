@@ -5,13 +5,14 @@ import { rugs } from '../../../world/nature';
 import { where } from '../../chapter2/night';
 import { canvasTex, mats, mesh, naanGeo, naanMat, once, std } from '../../life/things';
 import type { Run } from '../../run';
-import type { Glow, Tone } from '../glow';
+import type { Glow } from '../glow';
 import { flat, V } from '../noise';
-/** A trail one can read: prints in bare earth, hair on a thorn bush, a piece of bread, a place where somebody slept. The next sign shines a little; whoever loses the trail is told which way it is. */
+/** A trail one can read on the ground: a dark band pressed into wet grass, big prints in mud, blood, hair on a thorn bush, a piece of bread, a place where somebody slept. Nothing shines; whoever loses the trail is told which way it is. */
 export interface Sign {
   x: number;
   z: number;
   kind?: 'print' | 'wool' | 'bread' | 'bed';
+  /** drops of blood beside the prints, 0 .. 1 */ blood?: number;
 }
 export interface TrailOptions {
   /** he stands at this sign for the first time */ onFind?(i: number, s: Sign): void;
@@ -19,85 +20,115 @@ export interface TrailOptions {
   /** seconds */ after?: number;
   /** the first sign that is still to be found */ from?: number;
 }
-const SHINE: Tone = [1, 0.62, 0.16],
+const TILES = 5,
   FOUND = 3.4,
+  /** half the width of the band in the grass, metres, and the length of its pieces */ BAND = 0.36,
+  PIECE = 0.4,
   STEPS = 12,
   HOOVES = 16,
   rnd = (i: number, k: number) => {
     const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
     return s - Math.floor(s);
   };
-/** Three pictures side by side: a paw, two cloven hooves, bare wet earth. Toes point down in the picture, ahead on the ground. */
-const print = once(
-  () =>
-    new THREE.MeshStandardMaterial({
-      map: canvasTex(768, 256, (x) => {
-        x.scale(2, 2);
-        const spot = (cx: number, cy: number, rx: number, ry: number, a: number, turn = 0) => {
-          x.save();
-          x.translate(cx, cy);
-          x.rotate(turn);
-          x.scale(rx, ry);
-          const g = x.createRadialGradient(0, 0, 0.72, 0, 0, 1);
-          g.addColorStop(0, `rgba(26,14,7,${a})`);
-          g.addColorStop(1, 'rgba(34,19,9,0)');
-          x.fillStyle = g;
-          x.fillRect(-1, -1, 2, 2);
-          x.restore();
-        };
-        /* earth pushed up round it */ for (const [a, b, r] of [
-          [64, 44, 38],
-          [44, 78, 26],
-          [84, 78, 26],
-        ]) {
-          const g = x.createRadialGradient(a, b, r * 0.55, a, b, r);
-          g.addColorStop(0, 'rgba(176,132,92,.5)');
-          g.addColorStop(1, 'rgba(176,132,92,0)');
-          x.fillStyle = g;
-          x.fillRect(a - r, b - r, r * 2, r * 2);
+/** Pictures side by side: a paw, two cloven hooves, bare wet earth, a metre of trodden wet grass, blood. Toes point down in the picture, ahead on the ground. */
+const print = once(() => {
+  const m = new THREE.MeshStandardMaterial({
+    map: canvasTex(256 * TILES, 256, (x) => {
+      x.scale(2, 2);
+      const spot = (cx: number, cy: number, rx: number, ry: number, a: number, turn = 0) => {
+        x.save();
+        x.translate(cx, cy);
+        x.rotate(turn);
+        x.scale(rx, ry);
+        const g = x.createRadialGradient(0, 0, 0.72, 0, 0, 1);
+        g.addColorStop(0, `rgba(26,14,7,${a})`);
+        g.addColorStop(1, 'rgba(34,19,9,0)');
+        x.fillStyle = g;
+        x.fillRect(-1, -1, 2, 2);
+        x.restore();
+      };
+      /* earth pushed up round it */ for (const [a, b, r] of [
+        [64, 44, 38],
+        [44, 78, 26],
+        [84, 78, 26],
+      ]) {
+        const g = x.createRadialGradient(a, b, r * 0.55, a, b, r);
+        g.addColorStop(0, 'rgba(176,132,92,.5)');
+        g.addColorStop(1, 'rgba(176,132,92,0)');
+        x.fillStyle = g;
+        x.fillRect(a - r, b - r, r * 2, r * 2);
+      }
+      spot(64, 42, 28, 22, 0.96);
+      spot(48, 34, 12, 12, 0.9);
+      spot(80, 34, 12, 12, 0.9);
+      for (const [a, b, t] of [
+        [31, 70, 0.35],
+        [51, 86, 0.1],
+        [77, 86, -0.1],
+        [97, 70, -0.35],
+      ]) {
+        spot(a, b, 11, 16, 0.96, t);
+        spot(a - t * 18, b + 21, 3.5, 7, 0.85, t);
+      }
+      for (const s of [-1, 1]) spot(192 + s * 20, 64, 17, 44, 0.92, s * 0.12);
+      for (let i = 0; i < 130; i++) {
+        const a = rnd(i, 1) * 6.283,
+          r = Math.sqrt(rnd(i, 2)) * (rnd(i, 5) < 0.3 ? 50 : 38),
+          q = 5 + rnd(i, 3) * 11,
+          X = 320 + Math.cos(a) * r,
+          Y = 64 + Math.sin(a) * r,
+          g = x.createRadialGradient(X, Y, q * 0.2, X, Y, q),
+          c = 62 + rnd(i, 4) * 40;
+        g.addColorStop(0, `rgba(${c},${c * 0.77},${c * 0.56},.4)`);
+        g.addColorStop(1, `rgba(${c},${c * 0.77},${c * 0.56},0)`);
+        x.fillStyle = g;
+        x.fillRect(X - q, Y - q, q * 2, q * 2);
+      }
+      /* blades pressed flat along the way; what leaves the tile below comes in again above */ for (let i = 0; i < 260; i++) {
+        const u = rnd(i, 21) + rnd(i, 22) - 1,
+          X = 448 + u * 50,
+          Y = rnd(i, 23) * 128,
+          l = 12 + rnd(i, 24) * 26,
+          d = (rnd(i, 25) - 0.5) * 9,
+          k = 14 + rnd(i, 26) * 26;
+        x.strokeStyle = `rgba(${k * 0.9},${k * 1.15},${k * 0.55},${0.55 * (1 - u * u)})`;
+        x.lineWidth = 2 + rnd(i, 27) * 4;
+        x.beginPath();
+        for (const o of [-128, 0, 128]) {
+          x.moveTo(X, Y + o);
+          x.lineTo(X + d, Y + l + o);
         }
-        spot(64, 42, 28, 22, 0.96);
-        spot(48, 34, 12, 12, 0.9);
-        spot(80, 34, 12, 12, 0.9);
-        for (const [a, b, t] of [
-          [31, 70, 0.35],
-          [51, 86, 0.1],
-          [77, 86, -0.1],
-          [97, 70, -0.35],
-        ]) {
-          spot(a, b, 11, 16, 0.96, t);
-          spot(a - t * 18, b + 21, 3.5, 7, 0.85, t);
-        }
-        for (const s of [-1, 1]) spot(192 + s * 20, 64, 17, 44, 0.92, s * 0.12);
-        for (let i = 0; i < 130; i++) {
-          const a = rnd(i, 1) * 6.283,
-            r = Math.sqrt(rnd(i, 2)) * (rnd(i, 5) < 0.3 ? 50 : 38),
-            q = 5 + rnd(i, 3) * 11,
-            X = 320 + Math.cos(a) * r,
-            Y = 64 + Math.sin(a) * r,
-            g = x.createRadialGradient(X, Y, q * 0.2, X, Y, q),
-            c = 96 + rnd(i, 4) * 44;
-          g.addColorStop(0, `rgba(${c},${c * 0.77},${c * 0.56},.34)`);
-          g.addColorStop(1, `rgba(${c},${c * 0.77},${c * 0.56},0)`);
-          x.fillStyle = g;
-          x.fillRect(X - q, Y - q, q * 2, q * 2);
-        }
-      }),
-      transparent: true,
-      depthWrite: false,
-      roughness: 0.95,
-      polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -4,
+        x.stroke();
+      }
+      x.clearRect(512, 0, 128, 128);
+      for (let i = 0; i < 15; i++) {
+        const q = i < 4 ? 9 + rnd(i, 31) * 9 : 2 + rnd(i, 31) * 4,
+          a = rnd(i, 32) * 6.283,
+          r = i < 4 ? 20 * rnd(i, 33) : 16 + 34 * rnd(i, 33);
+        x.fillStyle = `rgba(${78 + rnd(i, 34) * 26},6,5,.94)`;
+        x.beginPath();
+        x.ellipse(576 + Math.cos(a) * r, 64 + Math.sin(a) * r, q, q * (0.7 + 0.3 * rnd(i, 35)), a, 0, 6.283);
+        x.fill();
+      }
     }),
-);
+    transparent: true,
+    depthWrite: false,
+    roughness: 0.95,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4,
+  });
+  m.map!.wrapT = THREE.RepeatWrapping;
+  return m;
+});
 const tile = (g: THREE.BufferGeometry, k: number) => {
   const u = g.attributes.uv;
-  for (let i = 0; i < u.count; i++) u.setX(i, (k + 0.02 + u.getX(i) * 0.96) / 3);
+  for (let i = 0; i < u.count; i++) u.setX(i, (k + 0.02 + u.getX(i) * 0.96) / TILES);
   return g;
 };
 const paw = once(() => tile(new THREE.PlaneGeometry(0.27, 0.27).rotateX(-Math.PI / 2), 0)),
-  hoof = once(() => tile(new THREE.PlaneGeometry(0.13, 0.13).rotateX(-Math.PI / 2), 1));
+  hoof = once(() => tile(new THREE.PlaneGeometry(0.13, 0.13).rotateX(-Math.PI / 2), 1)),
+  drops = once(() => tile(new THREE.PlaneGeometry(0.42, 0.42).rotateX(-Math.PI / 2), 4));
 const hair = once(() => std(0x938d84, 1)),
   thorn = once(() => std(0x5a4a38, 0.95));
 const strand = once(() => {
@@ -176,6 +207,11 @@ export class Trail {
   private root = new THREE.Group();
   private paws: THREE.InstancedMesh;
   private hooves: THREE.InstancedMesh;
+  private blood: THREE.InstancedMesh;
+  private red: { i: number; at: THREE.Matrix4 }[] = [];
+  private band!: THREE.BufferGeometry;
+  /** the middle of the band, which way is across, and the sign it belongs to */ private line: { x: number; z: number; cx: number; cz: number; i: number }[] =
+    [];
   private home: THREE.Matrix4[] = [];
   private trod: number[];
   private best = 1e9;
@@ -201,14 +237,18 @@ export class Trail {
         yaw = Math.atan2(a.x - b.x, a.z - b.z),
         fx = Math.sin(yaw),
         fz = Math.cos(yaw),
-        big = s.kind === 'bed' ? 1.7 : 1.15;
+        big = s.kind === 'bed' ? 1.7 : 0.85;
       this.earth(s, yaw, big, P, U, I);
       this.clear(s.x, s.z, big + 0.2);
       for (let k = 0; k < STEPS; k++) {
         const f = -0.9 + k * 0.5,
           r = (k % 2 ? 0.17 : -0.17) + Math.sin(k * 1.7 + i) * 0.05;
         this.home.push(this.lay(s.x + fx * f + fz * r, s.z + fz * f - fx * r, yaw + (rnd(k, i) - 0.5) * 0.3));
-        if (k > 3 && k % 2 && signs[i + 1]) this.clear(s.x + fx * f, s.z + fz * f, 0.5);
+      }
+      for (let k = 0; k < (s.blood ?? 0) * 4; k++) {
+        const f = -0.5 + rnd(k, i + 90) * 3.4,
+          r = (rnd(k, i + 91) - 0.5) * 0.5;
+        this.red.push({ i, at: this.lay(s.x + fx * f + fz * r, s.z + fz * f - fx * r, rnd(k, i + 92) * 6.28) });
       }
       const o = thing(s.kind);
       if (o) {
@@ -221,6 +261,9 @@ export class Trail {
         this.root.add(o);
       }
     });
+    this.blood = new THREE.InstancedMesh(drops(), print(), Math.max(1, this.red.length));
+    this.blood.count = this.red.length;
+    const band = this.press(signs);
     const e = new THREE.BufferGeometry();
     e.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     e.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
@@ -229,7 +272,8 @@ export class Trail {
     const earth = new THREE.Mesh(e, print());
     earth.renderOrder = 1;
     this.paws.renderOrder = this.hooves.renderOrder = 2;
-    for (const q of [earth, this.paws, this.hooves]) {
+    this.blood.renderOrder = 3;
+    for (const q of [band, earth, this.paws, this.hooves, this.blood]) {
       q.receiveShadow = true;
       q.frustumCulled = false;
       this.root.add(q);
@@ -238,6 +282,56 @@ export class Trail {
     g.scene.add(this.root);
     g.engine.adopt(this.root);
     m.after(() => this.remove());
+  }
+  /** The way he went through the grass, bent a little to both sides. */
+  private press(signs: Sign[]) {
+    const U: number[] = [],
+      I: number[] = [];
+    let run = 0;
+    signs.forEach((s, i) => {
+      const o = signs[i + 1];
+      if (!o) return;
+      const l = flat(s, o),
+        cx = (o.z - s.z) / l,
+        cz = -(o.x - s.x) / l,
+        n = Math.max(2, Math.round(l / PIECE));
+      for (let k = i ? 1 : 0; k <= n; k++) {
+        const u = k / n,
+          w = Math.sin(u * Math.PI) * 0.3 * Math.sin(i * 2.3 + u * 5);
+        this.line.push({ x: s.x + (o.x - s.x) * u + cx * w, z: s.z + (o.z - s.z) * u + cz * w, cx, cz, i: u < 0.5 ? i : i + 1 });
+        if (k % 2) this.clear(s.x + (o.x - s.x) * u + cx * w, s.z + (o.z - s.z) * u + cz * w, 0.42);
+        for (const a of [0.02, 0.5, 0.98]) U.push((3 + a) / TILES, (run + (u * l) / 1) % 1e3);
+      }
+      run += l;
+    });
+    for (let k = 0; k + 1 < this.line.length; k++)
+      for (const a of [0, 1]) I.push(k * 3 + a, k * 3 + a + 3, k * 3 + a + 1, k * 3 + a + 1, k * 3 + a + 3, k * 3 + a + 4);
+    const g = (this.band = new THREE.BufferGeometry());
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.line.length * 9), 3));
+    g.setAttribute(
+      'normal',
+      new THREE.BufferAttribute(
+        new Float32Array(this.line.length * 9).map((_, i) => (i % 3 === 1 ? 1 : 0)),
+        3,
+      ),
+    );
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(I);
+    return new THREE.Mesh(g, print());
+  }
+  /** Where the sheep have been the band is gone. */
+  private narrow() {
+    const p = this.band.attributes.position,
+      W = this.m.g.world;
+    this.line.forEach((q, k) => {
+      const w = BAND * (0.85 + 0.3 * rnd(k, 71)) * Math.max(0, 1 - this.trod[q.i] * 1.15);
+      for (const [j, a] of [-1, 0, 1].entries()) {
+        const x = q.x + q.cx * w * a,
+          z = q.z + q.cz * w * a;
+        p.setXYZ(k * 3 + j, x, W.heightAt(x, z) + 0.015, z);
+      }
+    });
+    p.needsUpdate = true;
   }
   private clear(x: number, z: number, r: number) {
     const q = { x, z, r };
@@ -265,7 +359,7 @@ export class Trail {
           x = s.x + a * c + b * q,
           z = s.z - a * q + b * c;
         P.push(x, W.heightAt(x, z) + 0.02, z);
-        U.push((2.02 + (i / N) * 0.96) / 3, k / N);
+        U.push((2.02 + (i / N) * 0.96) / TILES, k / N);
         if (i < N && k < N) {
           const v = o + i * (N + 1) + k;
           I.push(v, v + 1, v + N + 1, v + 1, v + N + 2, v + N + 1);
@@ -291,6 +385,11 @@ export class Trail {
         i * HOOVES + j,
         j < k * HOOVES ? this.lay(s.x + (rnd(j, i + 20) - 0.5) * 2.4, s.z + (rnd(j, i + 40) - 0.5) * 2.4, rnd(j, i + 60) * 6.28) : none,
       );
+    this.red.forEach((q, j) => {
+      if (q.i === i) this.blood.setMatrixAt(j, (j * 5) % 7 < k * 7 ? none : q.at);
+    });
+    this.blood.instanceMatrix.needsUpdate = true;
+    this.narrow();
     this.paws.instanceMatrix.needsUpdate = this.hooves.instanceMatrix.needsUpdate = true;
   }
   get done() {
@@ -329,25 +428,16 @@ export class Trail {
     this.lost = true;
     this.o.onLost?.(where(g.player.camera.yaw, Math.atan2(s.x - p.x, s.z - p.z)), Math.round(d), s);
   }
-  /** The shine over the next sign: from about one sign away, a little brighter close by. Call it between begin() and end() of the glow. */
-  draw(l: Glow) {
-    const s = this.sign;
-    if (!s) return;
-    const g = this.m.g,
-      d = flat(g.player.position, s),
-      k = this.lost ? 1 : Math.max(0, Math.min(1, (62 - d) / 26)),
-      b = 0.72 + 0.28 * Math.sin(g.time * 2.6),
-      y = g.world.heightAt(s.x, s.z);
-    if (k <= 0) return;
-    l.ring(s.x, s.z, 1.35 + d * 0.015, 0.5 + d * 0.02, SHINE, 0.8 * k * b);
-    l.flash(V(s.x, y + 0.5, s.z), 0.45 + d * 0.022, SHINE, 0.95 * k * b, 4, g.time * 0.3);
-  }
+  /** Nothing shines any more; common.ts still asks. */
+  draw(_: Glow) {}
   remove() {
     this.root.removeFromParent();
     for (const q of this.bare.splice(0)) {
       const i = rugs.indexOf(q);
       if (i >= 0) rugs.splice(i, 1);
     }
+    this.band.dispose();
+    this.blood.dispose();
     this.paws.dispose();
     this.hooves.dispose();
   }
