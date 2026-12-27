@@ -85,8 +85,8 @@ async function stage(m: Run, boots: boolean): Promise<Scene> {
     P.peaceful = false;
   });
   s.torch.o.visible = false;
-  s.mate.to(1, s.mate.body(-0.08, 1.12, 0.3), 0.55);
-  s.mate.to(0, s.mate.body(0.07, 1.1, 0.3), 0.5);
+  s.mate.before(1, -0.08, 1.12, 0.3, 0.55);
+  s.mate.before(0, 0.07, 1.1, 0.3, 0.5);
   s.mate.keep(1, room.lens);
   room.lens.rotation.set(-0.5, room.yaw(-1, 0.3) - room.root.rotation.y, 0);
   room.lamps.forEach((o, i) => o.position.copy(boots ? PLAN.lamps[i] : PLAN.shelf[i]));
@@ -131,7 +131,7 @@ async function talk(m: Run, s: Scene) {
     work = (async () => {
       await m.wait(0.5);
       await kaka.move(0, room.cosy, PLAN.radio, 0.7, 0.3, 0.2);
-      await m.wait(7.6);
+      /* the glasses go down while Sohrab counts */ await m.until(() => plan);
       for (const i of [0, 1, 2]) {
         await kaka.move(0, room.lamps[i], PLAN.lamps[i], 0.6);
         m.g.audio.play('glass_down', { pos: room.root.localToWorld(PLAN.lamps[i].clone()) });
@@ -139,6 +139,7 @@ async function talk(m: Run, s: Scene) {
       }
       await kaka.move(1, room.pot, PLAN.post, 0.7, 0.1, 0.14);
     })();
+  let plan = false;
   work.catch(() => {});
   const looks = (a: Person, b: Person | Hero | null) => (a.look = b && b.position),
     P = m.g.player as unknown as Hero;
@@ -151,6 +152,7 @@ async function talk(m: Run, s: Scene) {
   await say(TEA.where);
   looks(mate.who, null);
   looks(kaka.who, null);
+  plan = true;
   await say(ROAD.roof as Line);
   looks(kaka.who, P);
   /* the boots break him off */ await say(TEA.tonight, 3.4);
@@ -414,7 +416,7 @@ async function after(m: Run, s: Scene) {
   kaka.to(1, null);
   await m.wait(0.6);
   if (s.lens === 'hero') {
-    mate.to(1, mate.body(-0.1, 1.08, 0.38), 0.3);
+    mate.before(1, -0.1, 1.08, 0.38, 0.3);
     await m.use(
       ...AIM.give,
       () => mate.who.position.clone().setY(mate.who.position.y + 1.1),
@@ -429,7 +431,7 @@ async function after(m: Run, s: Scene) {
     room.lens.visible = true;
   }
   mate.to(0, null);
-  mate.to(1, mate.body(-0.1, 1.08, 0.3), 0.6);
+  mate.before(1, -0.1, 1.08, 0.3, 0.6);
   mate.keep(1, room.lens);
   await m.wait(1.1);
   mate.keep(1, null);

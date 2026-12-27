@@ -633,7 +633,7 @@ export class Models {
       doors = [DOORS[spec.file], REAR[spec.file]].filter((d) => d);
     if (doors.length)
       for (const p of body) {
-        const { geo, mark } = cutDoors(p.geo[0], doors, hw);
+        const { geo, mark } = cutDoors(p.geo[0], doors, hw, this.single);
         if (!mark) continue;
         hinge(geo, mark, doors, hw);
         p.own = p.geo[0].attributes.position.count;

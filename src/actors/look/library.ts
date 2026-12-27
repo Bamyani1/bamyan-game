@@ -10,6 +10,7 @@ import { even } from '../even';
 import { CLOTH } from './shade';
 import { type FaceDef, prepare, tuck, slim, straight, thin, join, extra, grown, sewn, wider } from './build';
 import { Rig } from '../rig';
+import { BODY, readWays, type Plan, type Way } from '../ways';
 
 // ---- skeleton ----
 
@@ -155,6 +156,7 @@ const GAIT: Record<string, number> = {
 export class Library {
   idx = new Map<string, number>();
   clips = new Map<string, Clip>();
+  /** into vehicles and out of them */ ways = new Map<string, Way>();
   upper: Float32Array;
   /** arms and hands only */ arms: Float32Array;
   /** height of the ankle over a foot flat on the ground, as measured from the walk */ ankle = 0.1;
@@ -184,25 +186,16 @@ export class Library {
   }
 }
 /** Small recordings, one after the other: frames, bones, then the turns of the bones and the way of the hips. Written by tools/characters/getup.py and settle.py. */
-const BODY = [
-  'Pelvis',
-  'Spine',
-  'Spine1',
-  'Spine2',
-  'Neck',
-  'Head',
-  ...['L', 'R'].flatMap((s) => ['Clavicle', 'UpperArm', 'Forearm', 'Hand', 'Thigh', 'Calf', 'Foot', 'Toe0'].map((b) => `${s}_${b}`)),
-];
 export function readClips(lib: Library, data: ArrayBuffer, names: string[]) {
   const D = new Int16Array(data),
     B = lib.names.length,
     idle = lib.get('idle').q,
     to = BODY.map((k) => lib.names.findIndex((x) => x.replace(/^Bip01[_ ]/, '') === k));
-  if (to.includes(-1)) return;
+  if (to.includes(-1)) return 0;
   let o = 0;
   for (const name of names) {
     const n = D[o++];
-    if (D[o++] !== BODY.length) return;
+    if (D[o++] !== BODY.length) return 0;
     const q = new Float32Array(n * B * 4),
       p = new Float32Array(n * 3);
     for (let f = 0; f < n; f++) {
@@ -212,6 +205,7 @@ export function readClips(lib: Library, data: ArrayBuffer, names: string[]) {
     }
     lib.clips.set(name, { name, dur: (n - 1) / FPS, n, loop: false, q, p, speed: 0, cycles: 1, phase: 0 });
   }
+  return o;
 }
 /** Down to the ground, up from it, down on a seat behind him, up from it. */ export const SETTLE = ['to_ground', 'from_ground', 'to_chair', 'from_chair'];
 /** Reads bones and meshes out of a loaded glb. */
@@ -438,12 +432,16 @@ export function library(g: Game) {
       /* not delivered yet */
     }
     if (man) {
-      const [[gl, sits], settle] = await Promise.all([
-        Promise.all(['anims', 'sits'].map((n) => g.assets.model(`characters/${n}.glb`))),
-        fetch(g.assets.base + 'characters/settle.bin').then(
-          (r) => (r.ok ? r.arrayBuffer() : null),
+      const file = (n: string) =>
+        fetch(g.assets.base + 'characters/' + n).then(
+          (r) => (r.ok ? r : null),
           () => null,
-        ),
+        );
+      const [[gl, sits], settle, cabin, plan] = await Promise.all([
+        Promise.all(['anims', 'sits'].map((n) => g.assets.model(`characters/${n}.glb`))),
+        file('settle.bin').then((r) => r?.arrayBuffer()),
+        file('cabin.bin').then((r) => r?.arrayBuffer()),
+        file('cabin.json').then((r) => r?.json()),
       ]);
       const def = gl && readDef(gl.scene);
       if (gl && def && gl.animations.length) {
@@ -456,6 +454,10 @@ export function library(g: Game) {
         const lib = bake(gl.animations, def, sp);
         for (const a of sits?.animations ?? []) bakeClip(lib, def, a, sp);
         if (settle) readClips(lib, settle, SETTLE);
+        if (cabin && plan) {
+          const names = (plan as Plan).clips.map((c) => c.name);
+          readWays(lib, cabin, readClips(lib, cabin, names), plan);
+        }
         if (man.animations?.extra) void more(g, lib, def, sp);
         return { lib, real: true, manifest: man };
       }

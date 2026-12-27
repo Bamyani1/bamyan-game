@@ -1,5 +1,6 @@
 import type { Person } from '../../../actors/person';
 import type { V3, VoiceWay } from '../../../core/types';
+import { bark } from '../../../ui/bark';
 import type { Beat, Run } from '../../run';
 import { V } from '../noise';
 /** The spoken lines of a mission, called by their numbers: the English on the screen and the voice come from one list, so a line is changed in one place.
@@ -7,6 +8,7 @@ import { V } from '../noise';
  *   say.say('m3-12')         stands there while he plays on, as long as the voice
  *   await say.tell('m3-09')  the same, and waits for its end
  *   say.beat('m3-10', { cam }) a picture of a scene
+ *   say.shout('m3-95', man)  over his head, in a fight; false: somebody else is heard just now
  */
 export interface Cast {
   /** as on the screen */ name: string;
@@ -32,7 +34,9 @@ export function told<K extends string, R extends string>(m: Run, t: Told<K, R>) 
   for (const k in t.lines) role.set(file(k), t.lines[k][0]);
   void g.audio.voices?.add(t.id, {
     base: `${g.assets.base}audio/voice/${t.set}/`,
-    lines: (Object.entries(t.lines) as [K, [R, string, VoiceWay]][]).map(([k, [r, text, way]]) => [t.who[r].name, text, file(k), way]),
+    lines: (Object.entries(t.lines) as [K, [R, string, VoiceWay]][]).flatMap(([k, [r, text, way]]) =>
+      /* the second one is for a shout, which has no name */ [t.who[r].name, '*'].map((who): [string, string, string, VoiceWay] => [who, text, file(k), way]),
+    ),
     from: (f, who) => {
       const at = places.get(f),
         id = t.who[role.get(f)!].id,
@@ -65,6 +69,7 @@ export function told<K extends string, R extends string>(m: Run, t: Told<K, R>) 
   return {
     say: (k: K, o?: How) => void say(k, o),
     tell: (k: K, o?: How) => m.guard(say(k, o)),
+    shout: (k: K, man: Person) => !g.audio.voices?.busy() && bark(g, man, t.lines[t.pick(k)][1]),
     beat: (k: K, o: Beat = {}): Beat => {
       const [who, text] = line(k);
       return { who, text, ...o };

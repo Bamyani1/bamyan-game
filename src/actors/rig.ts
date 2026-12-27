@@ -147,7 +147,8 @@ interface HandFrame {
 const SPINE = ['Spine1', 'Spine2'] as const,
   UPRIGHT = 0.13,
   GIRDLE = ['L_Clavicle', 'R_Clavicle'] as const;
-const tQ = new THREE.Quaternion(),
+const kQ = new THREE.Quaternion(),
+  tQ = new THREE.Quaternion(),
   tR = new THREE.Quaternion(),
   tM = new THREE.Matrix4(),
   tN = new THREE.Vector3(),
@@ -211,6 +212,7 @@ export class Rig {
   handW = [0, 0];
   /** model-space ankle targets with the sole level, for pedals and footrests */ footT = [new THREE.Vector3(), new THREE.Vector3()];
   footW = [0, 0];
+  /** the foot keeps the turn it has in the clip, 1, or lies flat, 0 */ footK = 0;
   /** palms on things (activities), and a bend of the back in radians */ palms: [Palm, Palm] = [palm(), palm()];
   bend = 0;
   /** what of it was asked for with `bow` */ private bowed = 0;
@@ -821,6 +823,14 @@ export class Rig {
     }
   }
   /** Bare pose of one clip, used for measuring. */
+  /** Looks at other poses, and leaves him in his own. */
+  tries<T>(look: () => T): T {
+    const all = [this.pose, this.mp, this.mq, this.lq],
+      was = all.map((x) => x.slice()),
+      seen = look();
+    all.forEach((x, i) => x.set(was[i]));
+    return seen;
+  }
   poseAt(c: Clip, t: number) {
     this.sample(c, t, 1, null, false);
     this.fk();
@@ -2037,8 +2047,14 @@ export class Rig {
       f = k[`${s}_Foot`],
       w = this.footW[i];
     if (f < 0 || k.L_Thigh < 0) return;
+    const own = kQ.fromArray(this.mq, f * 4);
     this.solve(k[`${s}_Thigh`], k[`${s}_Calf`], f, sT[0].fromArray(this.mp, f * 3).lerp(this.footT[i], w), true);
     this.level(f, w);
+    if (this.footK <= 0) return;
+    qa.fromArray(this.mq, f * 4)
+      .slerp(own, this.footK)
+      .toArray(this.mq, f * 4);
+    this.refk(f, -1);
   }
   /** Sole flat: the foot turns back to how it stands in the bind pose. */
   private level(f: number, w: number) {

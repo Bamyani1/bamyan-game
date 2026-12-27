@@ -24,6 +24,7 @@ const HOURS: Record<string, [from: number, to: number]> = {
   /** the hours go on so fast when nothing drives them, minutes in a second */ SLOW = 0.12,
   /** a loss here gives him so much more time */ MERCY = 0.3,
   /** m that one sees when it has lifted */ CLEAR = 2500,
+  /** the camera stands so far behind him, and he himself must not be pale */ BEHIND = 5,
   /** share of the sight at which a man notices him: upright, crouched, among the sheep */ UPRIGHT = 0.8,
   LOW = 0.45,
   WOOL = 0.15;
@@ -100,6 +101,6 @@ export class Fog {
   }
   private draw() {
     const own = 420 * this.sky.air.now.fog ** 2;
-    this.sky.dense = this.sight >= CLEAR ? 0 : Math.max(0, 50000 / this.sight - own);
+    this.sky.dense = this.sight >= CLEAR ? 0 : Math.max(0, 50000 / (this.sight + BEHIND) - own);
   }
 }

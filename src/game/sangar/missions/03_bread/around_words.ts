@@ -1,0 +1,27 @@
+import type { Pair } from '../../../../core/read';
+/** What stands on the screen while they get off the hill. */
+type Goal = [what: Pair, how: Pair];
+export const GOAL: Record<'pass' | 'net', Goal> = {
+  pass: [['Get to the pass with Gorgak'], ['Go from rock to rock. Gorgak can pull the men away']],
+  net: [['Cut Gorgak free'], ['They are dragging him away. Go to him and press {E}']],
+};
+export const PASS_SIGN: Pair = ['The pass'];
+/** What Gorgak does there where Arman looks. */
+export const SEND: Record<'past' | 'howl' | 'there', Pair> = {
+  past: ['Gorgak: run past him'],
+  howl: ['Gorgak: howl from there'],
+  there: ['Gorgak: go there'],
+};
+export const TEACH: Record<'low' | 'send' | 'near', Pair> = {
+  low: ['Crouch with {C}: they see you later'],
+  send: ['Look at a man, at the ridge or at the ground, {E}: Gorgak runs there'],
+  near: ['Gorgak beside you: they want him alive and do not shoot'],
+};
+export const CUT: Pair = ['Cut the net'];
+export const SEES: Pair = ['They see something'];
+/** After a loss. */
+export const TAKEN: [why: Pair, tip: Pair] = [
+  ['They dragged Gorgak away in a net.'],
+  ['Run to him at once and cut the net. While you are beside him they do not shoot.'],
+];
+export const TIP: Pair = ['Keep Gorgak beside you: they want him alive and do not shoot. If you shoot, he runs for cover.'];
