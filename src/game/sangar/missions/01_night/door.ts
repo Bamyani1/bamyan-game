@@ -275,6 +275,7 @@ async function struck(m: Run, c: Cast) {
       P.camera.pitch = 0.04;
     };
   const crowd = [en, qa, a, b, t],
+    /* whoever stands beside him holds it over his head */ gun = () => [-0.3, 0, 0.35, 0.7].map((z) => third.gun.localToWorld(V(0, 0, z))),
     /* nothing solid and none of them between two points; `who` is the one it is about */ free = (
       p: THREE.Vector3,
       q: THREE.Vector3,
@@ -283,7 +284,7 @@ async function struck(m: Run, c: Cast) {
     ) => {
       const w = q.clone().sub(p),
         l = w.length();
-      return crowd.every((n) => n === who || off(n.position, p, q) > 0.5) && !g.physics.raycast(p, w.divideScalar(l), l + more, SOLID | G.VEHICLE | G.PROP);
+      return crowd.every((n) => n === who || off(n.position, p, q) > 0.5) && gun().every((n) => off(n, p, q) > 0.3) && !g.physics.raycast(p, w.divideScalar(l), l + more, SOLID | G.VEHICLE | G.PROP);
     },
     /** From the first of these sides, seen from who looks at whom, from which nobody stands in the picture. */ clear = (
       at: THREE.Vector3,

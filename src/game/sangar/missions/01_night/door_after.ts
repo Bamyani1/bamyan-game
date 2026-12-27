@@ -18,6 +18,7 @@ import { DOWN } from './place';
 import { PURPOSE } from './words';
 import { says, talk as speaks } from './act';
 import { wears } from './gun';
+import { past } from '../02_latif/busy';
 import { line, type No } from './script';
 import { cut, during, face } from './shots';
 import { about, at, begin, goal, near, night, on, say, show, soon, there } from './night';
@@ -357,6 +358,7 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
   lit(m, HIS, OPPOSITE, 1);
   mood(l, 'grief', 1, 4);
   l.faceTo(P.position);
+  past(m, l.position, 0.6);
   await m.wait(1);
   await speak('9.4', '9.5', '9.6', '9.7');
   await m.scene(
@@ -383,6 +385,7 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
   );
   two.both(false);
   l.faceTo(P.position);
+  past(m, l.position, 0.6);
   await m.wait(0.8);
   /* from the hills in the west, where the caves are, once: he is alive */ const west = V(-215, g.world.heightAt(-90, -120) + 55, -125);
   g.audio.play('wolf_howl', { pos: west });

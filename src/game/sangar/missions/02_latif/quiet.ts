@@ -144,7 +144,7 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
   g.engine.adopt(gun);
   m.after(() => gun.removeFromParent());
   g.audio.play('gun_ready', { pos: k.position, vol: 0.5 });
-  past(m, k.position);
+  past(m, k.position, 0.95, -0.08);
   own(g);
   const here = talk('8.21');
   here.catch(() => {});
