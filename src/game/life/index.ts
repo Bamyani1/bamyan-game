@@ -720,6 +720,7 @@ export class Life {
   private hook = (r: Rig, dt: number) => {
     if (this.cur) this.cur.pose(r, this.hands, dt);
     else if (this.meal) this.poseMeal(r, dt);
+    else if (this.g.player.vehicle) return; /* his hands and his back belong to the car */
     this.hands.apply(r, dt);
   };
   private after = (r: Rig) => {
