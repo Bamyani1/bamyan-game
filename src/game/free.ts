@@ -12,6 +12,11 @@ import type { Hero } from '../actors/player';
 import { CLEAN, type Own } from './own/list';
 import { count } from './own/market';
 import { digits, type Pair } from '../core/read';
+export interface Best {
+  best: number;
+  at: number[];
+  won?: number;
+}
 export interface Save {
   v: 1;
   done: string[];
@@ -23,6 +28,7 @@ export interface Save {
   friends?: Record<string, number>;
   log?: Record<string, { n: number; best?: number }>;
   /** small meetings: how often, the best result */ met?: Record<string, { n: number; best?: number }>;
+  /** races and time runs: the best time in seconds, when he was at each gate then, races won */ times?: Record<string, Best>;
   views?: string[];
   /** guide book: places visited, places photographed */ places?: string[];
   shots?: string[];

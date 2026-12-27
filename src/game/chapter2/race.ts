@@ -1,234 +1,31 @@
 import { digits, type Pair } from '../../core/read';
 import * as THREE from 'three';
-import type { Game, Npc, NpcModel, Vehicle } from '../../core/types';
+import type { Npc } from '../../core/types';
 import { phone, raise, vec, via } from '../kit';
-import { BIKE, type Mission, type Run } from '../run';
+import type { Mission, Run } from '../run';
 import { B, K, N, Z, carWatch, face, rings, two, turn } from '../story';
-import { drop } from '../life/things';
-import { Line } from './line';
-import { gate, horn, plate, toMouth, type Gate } from './props';
+import { GATES, Lap, ROUND, lay, type Course } from '../race/course';
+import { PLACE, RIDERS, crowd, enlist, grid, mount, off, pace, type Body, type Racer } from '../race/field';
+import { horn, toMouth } from './props';
 const G = 'Nilofar';
-/** One round: east below the cliff, north bridge, back through the bazaar, west bridge, home. The start and the finish are the same gate. */
-const ROUND: [number, number][] = [
-  [-935, -561],
-  [-215, -668],
-  [445, -651],
-  [651, -493],
-  [601, -311],
-  [560, -266],
-  [60, -214],
-  [-267, -82],
-  [-331, -553],
-  [-475, -636],
-  [-990, -560],
-];
-/** Metres along the round where a gate should stand; it moves a little to where there is room. */
-const GATES = [340, 620, 900, 1250, 1500, 1690, 1850, 2050, 2400, 2680, 2980, 3320, 3600, 3950];
-/** The others. `lead`: metres they would like to be ahead of Jan Mohsen, by share of the round; `lo` and `hi`: how far they bend their own speed for it. So the field stays together, but a slow rider is left behind. */
-interface Rider {
-  id: string;
-  name: string;
-  model: NpcModel;
-  color: number;
-  speed: number;
-  grip: number;
-  lane: number;
-  lead: [number, number][];
-  lo: number;
-  hi: number;
-}
-const RIDERS: Rider[] = [
-  {
-    id: 'nilofar',
-    name: G,
-    model: 'woman_b',
-    color: 0x1c6f7d,
-    speed: 19.4,
-    grip: 1.05,
-    lane: -0.7,
-    lead: [
-      [0, 10],
-      [0.3, 34],
-      [0.65, 42],
-      [0.88, 24],
-      [1, 7],
-    ],
-    lo: 0.83,
-    hi: 1.14,
-  },
-  {
-    id: 'karim',
-    name: 'Karim',
-    model: 'man_a',
-    color: 0x23262b,
-    speed: 18.8,
-    grip: 1,
-    lane: 0.9,
-    lead: [
-      [0, 14],
-      [0.4, 40],
-      [1, 40],
-    ],
-    lo: 0.84,
-    hi: 1.12,
-  },
-  {
-    id: 'yusuf',
-    name: 'Yusuf',
-    model: 'man_c',
-    color: 0x8a5a14,
-    speed: 17.6,
-    grip: 0.96,
-    lane: -1.4,
-    lead: [
-      [0, 6],
-      [0.35, 16],
-      [0.7, -4],
-      [1, -16],
-    ],
-    lo: 0.74,
-    hi: 1.1,
-  },
-  {
-    id: 'taher',
-    name: 'Taher',
-    model: 'man_b',
-    color: 0x1c2f55,
-    speed: 17.2,
-    grip: 0.92,
-    lane: 1.5,
-    lead: [
-      [0, 2],
-      [0.3, 4],
-      [0.6, -14],
-      [1, -34],
-    ],
-    lo: 0.72,
-    hi: 1.09,
-  },
-  {
-    id: 'sabir',
-    name: 'Sabir',
-    model: 'elder_man',
-    color: 0x5b1d1a,
-    speed: 16.6,
-    grip: 0.9,
-    lane: 0.3,
-    lead: [
-      [0, -2],
-      [0.4, -18],
-      [1, -60],
-    ],
-    lo: 0.72,
-    hi: 1.08,
-  },
-];
-const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th'],
-  PRIZE = [1500, 1000, 500];
-const lerp = (t: [number, number][], f: number) => {
-  let i = 1;
-  while (i < t.length - 1 && t[i][0] < f) i++;
-  const [a, b] = t[i - 1],
-    [c, d] = t[i];
-  return b + (d - b) * Math.max(0, Math.min(1, (f - a) / (c - a)));
-};
+const PRIZE = [1500, 1000, 500];
 /** Lost before: the slower ones ease off a little each time. */
 let tries = 0;
-interface Race {
-  line: Line;
-  pts: [number, number][];
-  gates: (Gate & { s: number })[];
-  start: number;
-  end: number;
-  riders: (Rider & {
-    v: Vehicle;
-    s: number;
-    ai: { mode: 'flee'; points: [number, number][]; speed: number; race: { grip: number; lane: number } };
-    flat: boolean;
-  })[];
+interface Race extends Course {
+  riders: Racer[];
   crowd: Npc[];
   loud: number;
 }
 const bike = (m: Run) => m.cars.get('bike')!;
-type Body = Vehicle & { place(x: number, z: number, yaw: number): void; who: number };
 /** The road below the cliff on the morning of the race: gates, riders, people. Only on a black screen. */
 async function build(m: Run) {
   const g = m.g,
     W = g.world;
-  for (const v of [...g.vehicles.list]) if (!v.story && v.driver === 'ai') v.remove();
-  const pts = via(g, ROUND),
-    line = new Line(pts),
-    gates: Race['gates'] = [];
-  const half = (s: number) => {
-    const p = line.at(s);
-    return (W.nearestRoad(p.x, p.z, 10, 0)?.road.w ?? 7) / 2 + 0.7;
-  };
-  const stand = (s: number, tall?: number) => {
-    for (let k = 0; k < 24; k++) {
-      const q = s + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 3,
-        h = half(q),
-        p = line.at(q),
-        bad = [-h, h].some((r) => {
-          const e = line.at(q, r);
-          return (
-            g.vehicles.parkedAt(e.x, e.z, 0.7) ||
-            W.wetAt(e.x, e.z) > 0.3 ||
-            W.buildings.some((b) => Math.abs(b.p[0] - e.x) < 40 && Math.abs(b.p[1] - e.z) < 40 && inside(b.p, e.x, e.z))
-          );
-        });
-      const a = line.at(q - 14).yaw,
-        c = line.at(q + 14).yaw;
-      if (bad || Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c))) > 0.35) continue;
-      const t = Object.assign(gate(g, p, h, tall), { s: q });
-      m.after(() => t.remove());
-      return t;
-    }
-    return null;
-  };
-  const first = stand(45, 5.2)!;
-  for (const s of GATES) {
-    const t = stand(s);
-    if (t) gates.push(t);
-  }
-  const end = line.near(first.x, first.z, line.len - 60, 200).s;
-  gates.push({ ...first, s: end, yaw: line.at(end).yaw });
-  const R: Race = (m.data.race = { line, pts, gates, start: first.s, end, riders: [], crowd: [], loud: 0 });
-  const RD = (g.vehicles as unknown as { ctx: { models: { riders: { add(n: string): Promise<number> } } } }).ctx.models.riders;
-  for (const [i, r] of RIDERS.entries()) {
-    const v = m.car(r.id, 'motorbike', grid(R, i), { color: r.color, health: 400 }) as Body;
-    v.who = await m.guard(RD.add(r.model));
-    number(m, v, i + 1);
-    v.setAi({ mode: 'park' });
-    R.riders.push({ ...r, v, s: 0, flat: false, ai: { mode: 'flee', points: pts, speed: r.speed, race: { grip: r.grip, lane: r.lane } } });
-  }
-  const my = m.car('bike', 'motorbike', grid(R, 5), { keep: true, health: 130, color: BIKE });
-  number(m, my, 6);
-  /* people on both sides, a step back from the road */ const C: [NpcModel, number, number][] = [
-    ['man_a', 9, 1.6],
-    ['boy', 11, -1.4],
-    ['woman_c', 14, 1.9],
-    ['man_b', 17, -1.7],
-    ['elder_man', 20, 1.5],
-    ['woman_a', -9, 2.1],
-    ['man_c', -13, -1.8],
-    ['boy', -3, 1.5],
-    ['man_b', 25, 1.7],
-    ['woman_c', 23, -2],
-  ];
-  for (const [i, [q, d, r]] of C.entries()) {
-    const s = first.s + d,
-      h = half(s),
-      a = line.at(s, Math.sign(r) * (h + Math.abs(r)));
-    const n = m.person(
-      'fan' + i,
-      q,
-      'Neighbour',
-      { x: a.x, z: a.z, y: W.floorAt(a.x, a.z), yaw: a.yaw + (r > 0 ? Math.PI / 2 : -Math.PI / 2) },
-      { anim: ['cheer', 'idle_look', 'talk_a', 'cheer', 'idle_look', 'wave'][i % 6] },
-    );
-    R.crowd.push(n);
-  }
-  stands(m, R);
+  const c = lay(m, via(g, ROUND), GATES),
+    { line, first } = c,
+    R: Race = (m.data.race = { ...c, riders: await enlist(m, c, RIDERS), crowd: [], loud: 0 });
+  mount(m, c);
+  R.crowd = crowd(m, c);
   const box = await m.guard(g.assets.instance('props/crate_wood.glb'));
   const bp = line.at(first.s + 1.2, -(first.half + 1.1)),
     by = W.floorAt(bp.x, bp.z),
@@ -241,87 +38,8 @@ async function build(m: Run) {
   }
   const b = m.person('basir', 'boy', B, { x: bp.x, z: bp.z, y: by + top, yaw: bp.yaw - Math.PI / 2 });
   m.after(toMouth(b, horn(), () => g.time < R.loud));
-  let t = 0;
-  m.each((dt) => {
-    t += dt;
-    for (const k of [first, ...gates]) if (Math.hypot(k.x - g.camera.position.x, k.z - g.camera.position.z) < 90) k.wave(t + k.s);
-  }, true);
   return R;
 }
-/** Neighbours who wait beside some of the gates. They come and go out of his sight. */
-function stands(m: Run, R: Race) {
-  const g = m.g,
-    at = R.gates.filter((_, i) => i === 3 || i === 7 || i === 9 || i === 12).map((k) => ({ k, who: [] as Npc[], done: false })),
-    M: NpcModel[] = ['man_b', 'boy', 'woman_c', 'man_a', 'elder_man'];
-  let wait = 0;
-  m.each((dt) => {
-    if ((wait -= dt) > 0) return;
-    wait = 0.5;
-    const p = g.player.position;
-    for (const [j, a] of at.entries()) {
-      const d = Math.hypot(a.k.x - p.x, a.k.z - p.z);
-      if (!a.who.length && !a.done && d < 240) {
-        a.done = true;
-        for (let i = 0; i < 5; i++) {
-          const e = i % 2 ? 1 : -1,
-            q = R.line.at(a.k.s + 3 + i * 1.7, e * (a.k.half + 0.7 + (i % 3) * 0.5));
-          if (g.vehicles.parkedAt(q.x, q.z, 0.4) || walled(g, q.x, q.z)) continue;
-          const n = g.npcs.spawn({
-            model: M[(i + j) % 5],
-            x: q.x,
-            z: q.z,
-            yaw: q.yaw + (e > 0 ? Math.PI / 2 : -Math.PI / 2),
-            story: true,
-            anim: i % 3 === 1 ? 'wave' : 'cheer',
-          });
-          a.who.push(n);
-        }
-      } else if (a.who.length && a.done && d < 30) {
-        a.done = false;
-        g.audio.play('cheer', { pos: a.who[0].position, vol: 0.7 });
-        g.audio.play('clap', { pos: a.who[0].position, vol: 0.6 });
-      } else if (a.who.length && d > 260) {
-        a.done = true;
-        for (const n of a.who.splice(0)) n.remove();
-      }
-    }
-  }, true);
-  m.after(() => at.forEach((a) => a.who.splice(0).forEach((n) => n.remove())));
-}
-/** In a house, or with a shoulder in its wall. */
-const walled = (g: Game, x: number, z: number) =>
-  g.world.buildings.some(
-    (b) =>
-      Math.abs(b.p[0] - x) < 60 &&
-      Math.abs(b.p[1] - z) < 60 &&
-      [
-        [0, 0],
-        [0.7, 0],
-        [-0.7, 0],
-        [0, 0.7],
-        [0, -0.7],
-      ].some(([a, c]) => inside(b.p, x + a, z + c)),
-  );
-const inside = (p: number[], x: number, z: number) => {
-  let k = false;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
-    if (p[i + 1] > z !== p[j + 1] > z && x < ((p[j] - p[i]) * (z - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) k = !k;
-  return k;
-};
-const number = (m: Run, v: Vehicle, n: number) => {
-  const p = plate(n);
-  v.root.add(p);
-  m.after(() => {
-    p.removeFromParent();
-    drop(p);
-    (p.material as THREE.Material).dispose();
-  });
-};
-/** Places on the grid, two by two behind the first gate; Jan Mohsen has the last one. */
-const grid = (R: Race, i: number) => {
-  const p = R.line.at(R.start - 5 - (i >> 1) * 4.2, i & 1 ? 1.7 : -1.7);
-  return { x: p.x, z: p.z, y: 0, yaw: p.yaw };
-};
 const seat = (m: Run) => {
   const P = m.g.player;
   if (P.vehicle !== bike(m)) m.g.vehicles.enter(bike(m));
@@ -504,20 +222,18 @@ export const race: Mission = {
           ['Finish in the top three', 'جزو سه نفر اول شو'],
           ['Ride through every gate. Brake before the bend, not in it.', 'از هر دروازه تیر شو. پیش از گولایی برک بگیر، نی در گولایی.'],
         );
-        let next = 0,
-          mine = L.near(my.position.x, my.position.z, 0, 60).s,
-          place = 6,
-          missed = false,
+        const lap = new Lap(R, my.position),
+          n = R.gates.length,
+          goal = () => lap.goal;
+        let place = 6,
           on = true;
-        const n = R.gates.length;
-        const goal = () => R.gates[next];
         const show = () =>
           g.ui.meter(
             [
-              `${PLACE[place - 1]} of 6 · gate ${Math.min(next + 1, n)} of ${n}`,
-              `نفر ${digits(place)} از ۶ · دروازه ${digits(Math.min(next + 1, n))} از ${digits(n)}`,
+              `${PLACE[place - 1]} of 6 · gate ${Math.min(lap.next + 1, n)} of ${n}`,
+              `نفر ${digits(place)} از ۶ · دروازه ${digits(Math.min(lap.next + 1, n))} از ${digits(n)}`,
             ],
-            Math.max(0, mine - R.start),
+            Math.max(0, lap.at - R.start),
             R.end - R.start,
           );
         show();
@@ -527,7 +243,7 @@ export const race: Mission = {
             pos: vec({ x: goal().x, y: W.heightAt(goal().x, goal().z), z: goal().z }),
             kind: 'objective',
             beam: true,
-            label: next === n - 1 ? ['Finish', 'پایان'] : undefined,
+            label: lap.last ? ['Finish', 'پایان'] : undefined,
           });
         m.after(() => {
           g.ui.unmark('goal');
@@ -555,7 +271,6 @@ export const race: Mission = {
           seconds = 0;
         const home: string[] = [],
           was = new Map<string, boolean>(),
-          prev = { f: -1 },
           once = new Set<string>();
         const say = (id: string, f: () => void, gap = 6) => {
           if (once.has(id) || quiet > 0) return;
@@ -563,15 +278,8 @@ export const race: Mission = {
           quiet = gap;
           f();
         };
-        R.riders.forEach((r, i) => {
-          was.set(r.id, true);
-          let w = 0.12 + i * 0.07;
-          const go = (dt: number) => {
-            if (r.ai.points !== R.pts || w < 0) return;
-            if ((w -= dt) < 0) r.v.setAi(r.ai);
-          };
-          m.each(go);
-        });
+        for (const r of R.riders) was.set(r.id, true);
+        off(m, R.riders);
         m.on('vehicle:exit', (e) => {
           if (!m.over && !home.length && e.v === my && Math.abs(my.speed) > 3) {
             quiet = 0;
@@ -593,38 +301,21 @@ export const race: Mission = {
               g.ui.mark({ id: 'goal', pos: () => my.position, kind: 'objective' });
             }
           }
-          const c = L.near(p.x, p.z, mine, 50, 40);
-          if (c.off < 40) mine = c.s;
-          const a = goal(),
-            dx = p.x - a.x,
-            dz = p.z - a.z,
-            f = dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw),
-            side = Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw));
-          const mineS = Math.min(mine, a.s + 6);
-          if (Math.abs(f) < 12 && side < a.half + 0.7 && f >= 0 !== prev.f >= 0 && (f >= 0 || missed)) {
-            next++;
-            prev.f = -1;
-            missed = false;
-            g.audio.play('ui_objective', { vol: 0.5 });
-            if (next >= n) return true;
-            if (on) mark();
-          } else {
-            if (!missed && f > 16 && Math.hypot(dx, dz) < 70 && mine > a.s + 10) {
-              missed = true;
-              g.ui.toast(['Gate missed', 'یک دروازه ماند'], ['Go back and ride through it.', 'پس برو و از آن تیر شو.']);
-              call(m, 'You missed a gate! Go back!', 'یک دروازه ماند! پس برو!');
-            }
-            prev.f = f;
+          const did = lap.step(p);
+          if (did === 'home' || did === 'gate') g.audio.play('ui_objective', { vol: 0.5 });
+          if (did === 'home') return true;
+          if (did === 'gate' && on) mark();
+          if (did === 'missed') {
+            g.ui.toast(['Gate missed', 'یک دروازه ماند'], ['Go back and ride through it.', 'پس برو و از آن تیر شو.']);
+            call(m, 'You missed a gate! Go back!', 'یک دروازه ماند! پس برو!');
           }
-          const share = Math.max(0, (mineS - R.start) / (R.end - R.start));
+          const share = lap.share,
+            mineS = lap.sure;
           for (const r of R.riders) {
             if (r.flat) continue;
-            const q = r.v.position;
-            r.s = L.near(q.x, q.z, r.s, 80, 20).s;
-            const fs = (r.s - R.start) / (R.end - R.start);
-            const gap = mineS + lerp(r.lead, share) - r.s;
-            r.ai.speed = r.speed * Math.max(r.lo - Math.min(3, tries) * 0.05, Math.min(r.hi, 1 + gap / 110));
-            if (r.v.health < 120) r.v.health = 120;
+            pace(r, R, mineS, share, Math.min(3, tries) * 0.05);
+            const q = r.v.position,
+              fs = (r.s - R.start) / (R.end - R.start);
             if (r.id === 'karim' && fs > 0.5 && (Math.abs(r.s - mineS) < 90 || fs > 0.62)) {
               r.ai.race.lane = 3.3;
               r.ai.speed = Math.max(0, (m.data.flat = (m.data.flat ?? 13) - 5 * dt));
