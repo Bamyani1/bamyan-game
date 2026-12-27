@@ -40,6 +40,60 @@ export const key = (k: string, pad: boolean) => {
   const b = pad ? padOf(k) : undefined;
   return b ? button(b) : cap(k);
 };
+/** Kenney's pictures for what a drawn keycap can't say: the mouse and the controller. */
+const PICS = import.meta.glob('./keypics/*.svg', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>,
+  MICE: Record<string, string> = { 'Left click': 'mouse_left', 'Right click': 'mouse_right', Scroll: 'mouse_scroll', Mouse: 'mouse_move' },
+  PADS: Record<string, string> = {
+    ...Object.fromEntries('ABXY'.split('').map((k) => [k, `xbox_button_color_${k.toLowerCase()}`])),
+    ...Object.fromEntries(['LB', 'RB', 'LT', 'RT'].map((k) => [k, `xbox_${k.toLowerCase()}`])),
+    ...Object.fromEntries(['up', 'down', 'left', 'right'].flatMap((k) => [[`D-pad ${k}`, `xbox_dpad_${k}`], [`Stick ${k}`, `xbox_stick_l_${k}`]])),
+    View: 'xbox_button_view',
+    Menu: 'xbox_button_menu',
+    L3: 'xbox_stick_l_press',
+    R3: 'xbox_stick_r_press',
+    Stick: 'xbox_stick_l',
+    'Left stick': 'xbox_stick_l',
+    'Right stick': 'xbox_stick_r',
+  };
+/** Draws one key: its picture where there is one, else its name on a keycap. */
+export const face = (e: HTMLElement, name: string, pad: boolean) => {
+  if (e.dataset.key === name + pad) return;
+  e.dataset.key = name + pad;
+  const f = (pad ? PADS : MICE)[name],
+    pic = f && PICS[`./keypics/${f}.svg`];
+  e.classList.toggle('pic', !!pic);
+  if (pic) {
+    e.innerHTML = pic.replace(/#FFFFFF/gi, '#f4eedf').replace(/#E73246/gi, '#ffa432');
+    e.setAttribute('aria-label', name);
+  } else e.textContent = name;
+};
+/** Sentences of a text; the one that names a key is the one that helps now. */
+const lines = (t: string) => t.split(/(?<=[.!?])\s+/),
+  KEYED = /\{\w+\}|\b(?:[Pp]ress|[Hh]old) (?:[A-Z]|Shift|Space|Enter)\b/,
+  bare = (t: string) => t.replace(/\.$/, '');
+/** Of a notice: the line with a key, or the first one. */
+export const lead = (t: string) => {
+  const l = lines(t);
+  return l.length < 2 ? t : bare(l.find((q) => KEYED.test(q)) ?? l[0]);
+};
+const trim = (t: string) =>
+  t
+    .replace(/^(.*\}[,\s]+[^:{]+|[A-Z]\w+ (?!\{).*\}): .*$/, '$1')
+    .replace(/^Press (?=\{)/, '')
+    .replace(/, (?:then )?(hold )?(?=\{)/g, (_, h) => '\u2003' + (h ? 'Hold ' : ''))
+    .replace(/\}(?:: | to | is )(\w)/g, (_, c) => '} ' + c.toUpperCase());
+/** A lesson as keys and a word or two: "Hold {Shift} to run" becomes "Hold {Shift} Run". */
+export const tight = (t: string) => {
+  if (FA.test(t)) return t;
+  const l = lines(t).filter((q) => /\{\w+\}/.test(q));
+  return l.length ? l.map((q) => trim(bare(q))).join('\u2003') : lead(t);
+};
+/** What of the second line of a goal has to stand on the screen: a key that no prompt shows, a number, or two or three words. The rest waits for the reminder. */
+export const gist = (t: string) => {
+  const l = lines(t).filter((q) => (KEYED.test(q) && !/[Pp]ress \{?[EF]\}?/.test(q)) || /[\d۰-۹]/.test(q.replace(/\{\w+\}/g, '')));
+  if (!l.length) return t.split(' ').length < 4 && !KEYED.test(t) ? bare(t) : '';
+  return l.map((q) => (FA.test(q) ? q : trim(bare(q)))).join('\u2003');
+};
 const LINES: [RegExp, string][] = [
   [/Press B to eat or drink/, 'D-pad up opens your bag'],
   [/\b(?:[BGJ]|Esc) closes the (\w+)/, '{B} closes the $1'],
@@ -122,13 +176,14 @@ function marked(t: string, pad: boolean) {
 /** A hint that names keys, as plain text. */
 export const hint = (t: string, pad: boolean) => marked(t, pad).replace(/\}\{/g, ' ').replace(/[{}]/g, '');
 /** The same on screen, with every key drawn as a key. */
-export const keyed = (e: HTMLElement, t: string | undefined, pad: boolean) => put(e, marked(t ?? '', pad));
+export const keyed = (e: HTMLElement, t: string | undefined, pad: boolean) => put(e, marked(t ?? '', pad), pad);
 /** Keys that are named for this device already. */ export const drawn = (e: HTMLElement, t: string, pad: boolean) =>
   put(
     e,
     t.replace(/\{([^}]+)\}/g, (_, k) => `{${pad ? button(k) : cap(k)}}`),
+    pad,
   );
-function put(e: HTMLElement, t: string) {
+function put(e: HTMLElement, t: string, pad: boolean) {
   e.textContent = '';
   const rtl = FA.test(t);
   let row: HTMLElement | null = null;
@@ -137,7 +192,7 @@ function put(e: HTMLElement, t: string) {
     if (i % 2) {
       const k = document.createElement('span');
       k.className = 'b-key sm';
-      k.textContent = q;
+      face(k, q, pad);
       /* keys that stand together keep their order in a line that runs from the right: W A S D, not D S A W */ if (rtl) {
         if (!row) {
           row = document.createElement('bdi');
