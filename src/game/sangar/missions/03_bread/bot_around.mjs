@@ -79,6 +79,13 @@ export function bots() {
         });
       hold();
       if (r.clip === 0) return void tap('KeyR', 1.2);
+      if (q) W.saw = g.time;
+      /* nobody to be seen for a while: on to the next rock */ else if (g.time - (W.saw ??= g.time) > 14) {
+        M.right = false;
+        low(true);
+        if (g.time - W.saw > 24) W.saw = g.time;
+        return void walk({ x, y: p.y, z }, 'rock' + W.i, false, 0.5);
+      }
       if (!q) {
         M.right = false;
         low(true);
