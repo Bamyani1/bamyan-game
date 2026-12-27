@@ -53,9 +53,9 @@ function above(m: Run) {
         s = x * cos(SITE.yaw) - z * sin(SITE.yaw),
         k = Math.exp(-((s / 4) ** 2)) * man.flame * (0.92 + 0.08 * sin(m.g.time * 9));
       flame.copy(at(m, -0.6, s * 0.5, 2.35));
-      l.lamp(flame, 1.5, TONES.lamp, 0.4 * k);
+      l.lamp(flame, 1.5, TONES.lamp, 1.3 * k);
       const p = at(m, 0.2, s * 0.35);
-      l.field(p.x, p.z, SITE.yaw + s * 0.09, 0.8, 5, TONES.lamp, 0.42 * k, true);
+      l.field(p.x, p.z, SITE.yaw + s * 0.09, 0.8, 5, TONES.lamp, 1.5 * k, true);
     };
   let over = false,
     warned = 0,
@@ -256,19 +256,21 @@ export const bread: Step = {
       if (sore) B.limp = sore;
     });
     O.end();
-    P.camera.release();
-    g.ui.chart(true);
     P.kneel(false);
+    film(m, [2.9, -3.1, 0.75], [1.15, -0.5, 0.55], 40, { to: [3.1, -3, 0.8], dur: 9 });
     const o = at(m, 2.7, -1.15);
     void D.goTo(o.x, o.z, { stop: 0.3 });
     await m.wait(1.6);
     say(m, 'm3-90');
-    await m.wait(2.4);
+    await m.wait(3);
     sore = 0;
+    await m.wait(1);
+    P.camera.release();
+    g.ui.chart(true);
     let k = 0;
     const sun = (l: Glow) => {
-      l.field(at(m, -0.4).x, at(m, -0.4).z, SITE.yaw, 0.9, 6.5, TONES.beam, 0.2 * k, true);
-      l.cone(at(m, -3, 1.2, 4.6), SITE.yaw - 0.1, 0.75, 7, 0.16, TONES.beam, 0.1 * k, 0.5);
+      l.field(at(m, -0.4).x, at(m, -0.4).z, SITE.yaw, 0.9, 6.5, TONES.lamp, 0.7 * k, true);
+      l.cone(at(m, -3, 1.2, 4.6), SITE.yaw - 0.1, 0.75, 7, 0.16, TONES.beam, 0.32 * k, 0.5);
     };
     d.extra.add(sun);
     m.each((dt) => (k = Math.min(1, k + dt / 5)), true);

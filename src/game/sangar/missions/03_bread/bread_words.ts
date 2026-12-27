@@ -15,3 +15,14 @@ export const ROCK_SAYS = {
     up: ['Go up the hill with Gorgak'] as Pair,
   },
   LIGHT: [why: Pair, tip: Pair] = [['The man above the rock heard you.'], ['Let go of every key while the light is over you.']];
+export const TRUCK_SAYS = {
+  down: ['Run down to the truck'] as Pair,
+  look: ['Look into the crate'] as Pair,
+  lid: ['Lift the lid'] as Pair,
+  last: ['Open the last crate'] as Pair,
+  run: ['Run after the truck'] as Pair,
+  hold: ['Hold on'] as Pair,
+  scarf: ['Tie the scarf round your neck'] as Pair,
+  tie: ['Tie it'] as Pair,
+  home: ['Go down with Gorgak'] as Pair,
+};

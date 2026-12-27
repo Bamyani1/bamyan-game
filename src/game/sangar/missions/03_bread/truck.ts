@@ -1,7 +1,99 @@
-import type { Step } from '../../../run';
-import { arrive, day } from './common';
-import { DOWN, PASS, TRUCK } from './place';
-/** The truck, the empty crates and the ride. Empty so far: Bread builds it. */
+import type { Person } from '../../../../actors/person';
+import { rank } from '../../../../actors/people';
+import type { Hero } from '../../../../actors/player';
+import type { Rig } from '../../../../actors/rig';
+import type { CameraShot, V3 } from '../../../../core/types';
+import { Hands } from '../../../life/hands';
+import { box, mesh, std } from '../../../life/things';
+import type { Run, Step } from '../../../run';
+import { flat, V } from '../../noise';
+import { THEM } from '../../words';
+import { TRUCK_SAYS as S } from './bread_words';
+import { arrive, day, lay, on } from './common';
+import { tie, Tread } from './home';
+import { bound } from './leg';
+import { lift, stands } from './lid';
+import { DOWN, PASS, ROAD, TRUCK } from './place';
+import { BED, grab, hang, Lorry, TAIL } from './ride';
+import { say, tell } from './say';
+/** The truck, the empty crates and the ride. */
+const { sin, cos, min, max, PI } = Math,
+  /** m: they talk, they see him */ HEARS = 62,
+  SEEN = 17,
+  /** s in which the truck is never faster than he is */ SLOW = 15,
+  /** from the tail of the truck, metres back and to its left: the two on the ground */ BOXES = [
+    [3.1, 1.55],
+    [3.3, -1.5],
+  ],
+  CLIFF = ROAD.at(-1)!;
+const film = (m: Run, from: V3, look: V3, fov: number, o: Partial<CameraShot> = {}) => {
+  m.g.ui.chart(false);
+  void m.g.player.camera.cinematic([{ from: from.toArray(), look: look.toArray(), fov, dur: 60, ...o }], { hold: true, cut: true });
+};
+/** The two who load: hands on the end of the crate, and into the cab when they see him. */
+class Loaders {
+  readonly men: Person[];
+  /** both are in, the doors are shut */ inside = 0;
+  private k = 0;
+  private pushes = true;
+  constructor(
+    private m: Run,
+    private L: Lorry,
+  ) {
+    this.men = [0, 1].map((i) => {
+      const { model, look } = rank('soldier', i + 7),
+        p = L.world(i ? -0.5 : 0.5, 0, TAIL - 1.75),
+        n = m.person('loader' + i, model, THEM.one, { x: p.x, z: p.z, y: m.g.world.floorAt(p.x, p.z), yaw: TRUCK.yaw! }, { look }) as unknown as Person,
+        H = new Hands(),
+        at = V(0, 0, 0);
+      n.foe = true;
+      n.act = (r: Rig, dt: number) => {
+        H.upright = true;
+        if (this.pushes) {
+          H.bend(0.28 + 0.05 * sin(m.g.time * 2 + i));
+          for (const s of [0, 1]) {
+            L.box.o.localToWorld(at.set(-0.8, 0.12 + 0.3 * s, (i ? 1 : -1) * (0.16 + 0.2 * s)));
+            H.world(s, at, { f: V(0, 0.4, 1), n: V(0, -0.2, 1), grip: 0.3, quick: 12 });
+          }
+        }
+        H.apply(r, dt);
+      };
+      return n;
+    });
+    m.each((dt) => {
+      if (!this.pushes) return;
+      /* shove by shove */ const near = flat(m.g.player.position, TRUCK) < HEARS;
+      if (near) this.k = min(1, this.k + (dt / 15) * max(0, 1 + 1.6 * sin(m.g.time * 2.1)));
+      L.slide(this.k);
+      this.men.forEach((n, i) => {
+        const p = L.world(i ? -0.42 : 0.42, 0, L.box.o.position.z - 1.42);
+        if (p.z !== n.position.z && flat(p, n.position) > 0.25) void n.walkTo(p.x, p.z, { stop: 0.15 });
+        else n.faceTo(L.world(0, 1, 0));
+      });
+    });
+  }
+  async flee() {
+    const { m, L } = this;
+    this.pushes = false;
+    L.slide(1);
+    await Promise.all(
+      this.men.map(async (n, i) => {
+        await m.wait(0.25 + 0.3 * i);
+        /* round the far side */ for (const [x, z] of [
+          [-1.9 - 0.4 * i, TAIL + 0.3],
+          [-1.85, 1.9 - 0.7 * i],
+        ]) {
+          const p = L.world(x, 0, z);
+          await Promise.race([m.guard(n.walkTo(p.x, p.z, { run: true, stop: 0.5 })), m.wait(6)]);
+        }
+        m.g.audio.play('door_close', { pos: n.position, vol: 0.9 });
+        n.remove();
+        m.people.delete(n.id);
+        this.inside++;
+      }),
+    );
+  }
+}
 export const truck: Step = {
   id: 'truck',
   back: async (m) => {
@@ -9,11 +101,223 @@ export const truck: Step = {
     (await day(m).wolf({ x: PASS.x + 1.2, z: PASS.z + 0.6, yaw: PASS.yaw })).heel();
   },
   enter: async (m) => {
-    const d = day(m);
-    d.together(true);
+    const g = m.g,
+      d = day(m),
+      P = g.player as unknown as Hero,
+      D = d.dog!,
+      B = D.body,
+      c = P.camera;
     d.fog.lift(0.1);
-    d.dog!.lame = 0.25;
-    for (const p of DOWN.slice(1)) await m.reach(['Go down to the truck'], undefined, [p.x, p.z], { r: 4 });
-    await m.reach(['Go to the truck'], undefined, [TRUCK.x, TRUCK.z], { r: 3 });
+    bound(m, D);
+    D.lame = 0.25;
+    D.o.foes = () => [];
+    const L = new Lorry(m),
+      crew = new Loaders(m, L),
+      yaw = TRUCK.yaw!,
+      spot = ([back, left]: number[]) => {
+        const p = L.world(left, 0, TAIL - back);
+        return { x: p.x, z: p.z };
+      },
+      /* the numbers look to where he comes from */ boxes = BOXES.map((b, i) => stands(m, i as 0 | 1, { ...spot(b), yaw: yaw - PI / 2 - 0.35 + 0.5 * i })),
+      cab = () => L.world(0.6, 2, 2.3);
+    boxes[1].lid.position.set(0.12, 0.36, -0.72);
+    boxes[1].lid.rotation.x = -1.12;
+    /* it leans there upside down */ boxes[1].lid.children.at(-1)!.rotation.z = PI;
+    const board = mesh(box(2.4, 0.04, 0.8), std(0x5a2018, 0.8), 0, 0, 0);
+    lay(m, board, { ...spot([1.5, 2.9]), yaw: yaw + 0.4 }, 0.05);
+    L.v.driver = 'ai';
+
+    /* they talk while he runs down */ let seen = false;
+    void (async () => {
+      await m.until(() => flat(P.position, TRUCK) < HEARS);
+      for (const k of ['m3-115', 'm3-116', 'm3-117', 'm3-118'] as const) if (!seen) await tell(m, k);
+      if (!seen) say(m, 'm3-119', { at: cab });
+    })().catch(() => {});
+    const path = DOWN.slice(1).map((p) => on(m, p));
+    m.goal(S.down);
+    m.mark('goal', () => path[0] ?? L.v.position, 'objective');
+    m.each(() => {
+      /* a shorter way of his own is as good */ while (path.length && (flat(P.position, path[0]) < 6 || flat(P.position, TRUCK) < flat(path[0], TRUCK))) path.shift();
+    });
+    await m.until(() => flat(P.position, crew.men[0].position) < SEEN);
+    seen = true;
+    g.ui.hush();
+    say(m, 'm3-120', { now: true });
+    void crew.flee();
+    let pulls = false;
+    starter(m, L, () => pulls);
+
+    await m.use(S.look, undefined, () => boxes[0].o.position, S.lid, 2.2);
+    await lift(m, boxes[0]);
+    const o = boxes[0].o,
+      from = o.localToWorld(V(0.55, 1.75, 0.75)),
+      down = o.localToWorld(V(-0.02, 0.4, -0.12));
+    film(m, from, down, 46, { to: o.localToWorld(V(0.4, 1.6, 0.6)).toArray(), dur: 7 });
+    say(m, 'm3-121');
+    say(m, 'm3-122');
+    await m.wait(4.6);
+    say(m, 'm3-123');
+    film(m, o.localToWorld(V(1.7, 1.25, 2.6)), o.localToWorld(V(0.1, 0.35, 0)), 48, { dur: 7 });
+    await afraid(m, D, o);
+    c.release();
+    g.ui.chart(true);
+
+    const tail = () => L.world(0, 0, TAIL - 0.7);
+    await m.use(S.last, undefined, () => L.world(0, BED + 0.7, TAIL + 0.4), S.lid, 2, tail);
+    P.setControl(false);
+    P.teleport(tail().x, tail().z, yaw);
+    const hands = grab(m, (i, out) => L.world(i ? -0.3 : 0.3, BED + 0.7, TAIL + 0.1, out), { f: V(0, 0.6, 0.9), n: V(0, -0.7, 0.7) });
+    await m.until(() => crew.inside > 1);
+    await m.wait(0.9);
+    pulls = true;
+    L.want = 3;
+    await m.wait(0.55);
+    hands.off();
+    P.setControl(true);
+    say(m, 'm3-125', { now: true });
+
+    /* it waits for him in secret */ let ran = 0,
+      held = false;
+    m.goal(S.run);
+    m.mark('goal', () => L.v.position, 'objective');
+    g.interact.add({
+      id: 'tail',
+      pos: () => L.world(0, 0.6, TAIL),
+      r: 2.6,
+      label: S.hold,
+      priority: 9,
+      enabled: () => !held && ran > 1.2,
+      run: () => (held = true),
+    });
+    m.after(() => g.interact.remove('tail'), true);
+    await m.until((dt) => {
+      ran += dt;
+      const gap = flat(P.position, tail());
+      if (ran < SLOW) L.want = gap > 9 ? 2.6 : gap > 4 ? 3.8 : 4.6;
+      else L.away();
+      return held || gap > 45;
+    });
+    g.interact.remove('tail');
+    m.did();
+    g.ui.unmark('goal');
+    if (held) {
+      L.want = 6.5;
+      await hang(m, L, () => say(m, 'm3-126'));
+    }
+    L.away();
+    D.heel();
+    await m.wait(held ? 3.2 : 1);
+
+    /* small and smaller, and gone behind the cliff */ const h = P.position.clone(),
+      see = (s: number) => {
+        const q = L.at(s);
+        return on(m, q, 1.4);
+      },
+      to = see(L.s + 60),
+      way = Math.atan2(to.x - h.x, to.z - h.z);
+    film(m, on(m, { x: h.x - sin(way) * 3.4 + cos(way) * 0.9, z: h.z - cos(way) * 3.4 - sin(way) * 0.9 }, 1.75), to, 46, { dur: 9 });
+    D.look(to, 6);
+    D.act('bark');
+    await m.wait(4);
+    L.s = max(L.s, L.long - 120);
+    const eye = L.at(L.long - 330);
+    film(m, on(m, eye, 6), see(L.long - 25), 26, { dur: 12 });
+    say(m, 'm3-127');
+    await m.until(() => L.s >= L.long - 1);
+    L.gone();
+    for (let i = 0; i < 5; i++)
+      void m.wait(0.9 + i * 1.35).then(() => g.audio.play('flock_bells', { pos: V(h.x - 30, h.y + 6, h.z - 24), vol: 0.8, rate: 0.92 + 0.07 * (i % 3) }));
+    await m.wait(1.6);
+    c.release();
+    g.ui.chart(true);
+
+    await m.use(S.scarf, undefined, () => P.position, S.tie, 9);
+    const f = P.position,
+      y = P.yaw;
+    film(m, on(m, { x: f.x + sin(y + 0.35) * 1.9, z: f.z + cos(y + 0.35) * 1.9 }, 1.5), V(f.x, f.y + 1.35, f.z), 40, { dur: 6 });
+    say(m, 'm3-128');
+    await tie(m);
+    c.release();
+    g.ui.chart(true);
+
+    new Tread(m, () => P.position, 0.42);
+    new Tread(m, () => D.position, 0.3);
+    const end = goal(m, P.position);
+    say(m, 'm3-130');
+    await m.reach(S.home, undefined, [end.x, end.z], { r: 3, foot: true });
+    await last(m);
   },
 };
+/** The engine coughs until it is time. */
+function starter(m: Run, L: Lorry, runs: () => boolean) {
+  void (async () => {
+    while (!runs()) {
+      m.g.audio.play('starter', { pos: L.v.position, vol: 0.7, rate: 0.8 });
+      await m.wait(2.6 + Math.random());
+    }
+  })().catch(() => {});
+}
+/** Gorgak smells the straw and will not stay near it. */
+async function afraid(m: Run, D: NonNullable<ReturnType<typeof day>['dog']>, o: V3Like) {
+  const B = D.body,
+    p = o.localToWorld(V(1.35, 0, 0.35)),
+    into = o.localToWorld(V(0.3, 0.55, 0)),
+    dir = V(p.x - into.x, 0, p.z - into.z).normalize();
+  await Promise.race([D.goTo(p.x, p.z, { stop: 0.25 }), m.wait(3)]);
+  let t = 0,
+    said = false;
+  B.food = into;
+  B.do('sniff');
+  await m.until((dt) => {
+    t += dt;
+    D.look(into, 0.4);
+    B.meek += ((t > 1.5 ? 1 : 0) - B.meek) * (1 - Math.exp(-9 * dt));
+    if (t > 1.7 && t < 3) {
+      B.position.x += dir.x * dt * 0.75;
+      B.position.z += dir.z * dt * 0.75;
+    }
+    if (!said && t > 1.8) {
+      said = true;
+      D.act('yelp');
+      say(m, 'm3-124');
+    }
+    return t > 4.2;
+  });
+  B.food = null;
+  D.heel();
+}
+type V3Like = { localToWorld(v: V3): V3 };
+/** 32 m on, wherever the ground falls most gently to the valley. */
+function goal(m: Run, p: V3) {
+  let best = { x: p.x + 32, z: p.z },
+    low = 1e9;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * 2 * PI,
+      q = { x: p.x + sin(a) * 32, z: p.z + cos(a) * 32 },
+      y = on(m, q).y - p.y,
+      cost = Math.abs(y + 2) + 1.5 * max(0, sin(a - Math.atan2(CLIFF.x - p.x, CLIFF.z - p.z) + PI / 2) * -1);
+    if (cost < low) ((low = cost), (best = q));
+  }
+  return best;
+}
+/** Gorgak stops, looks toward the cliff and howls. From far away something answers. */
+async function last(m: Run) {
+  const g = m.g,
+    D = day(m).dog!,
+    B = D.body,
+    p = B.position,
+    a = Math.atan2(CLIFF.x - p.x, CLIFF.z - p.z),
+    far = V(p.x + sin(a) * 70, p.y + 12, p.z + cos(a) * 70);
+  void D.stay(p.x, p.z, a, 'stand');
+  D.look(far, 14);
+  g.player.setControl(false);
+  g.ui.hud(false);
+  await m.wait(0.6);
+  film(m, on(m, { x: p.x - sin(a - 0.5) * 3.4, z: p.z - cos(a - 0.5) * 3.4 }, 0.95), V(p.x + sin(a) * 1.5, p.y + 0.85, p.z + cos(a) * 1.5), 44, { dur: 16 });
+  await m.wait(1.4);
+  D.act('howl');
+  await m.wait(6.6);
+  g.audio.play('wolf_howl', { pos: far, vol: 0.3, rate: 0.86 });
+  B.alert = 1;
+  await m.wait(4.6);
+}
