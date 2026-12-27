@@ -60,7 +60,8 @@ class Listen {
     const g = m.g,
       water = g.audio.loop('ditch', { pos: on(m, WATER), vol: 0, ref: 16 });
     this.ear = new Ear(m);
-    m.after(() => water.stop(0.8), true);
+    const lungs = ['wolf_hurt', 'wolf_hurt_far'].map((n) => g.audio.loop(n, { pos: this.from(), vol: 0 }));
+    m.after(() => [water, ...lungs].forEach((l) => l.stop(0.8)), true);
     m.each((dt) => {
       const P = g.player,
         v = hypot(P.velocity.x, P.velocity.z);
@@ -75,6 +76,11 @@ class Listen {
       const want = this.still > STILL ? 1 : 0;
       this.k += (want - this.k) * (1 - Math.exp(-dt * (want ? 2.4 : 6)));
       water.set({ vol: this.dead ? 0 : 0.08 + 0.75 * this.k });
+      /* near one hears the throat, far only the breath */ const d = this.far0,
+        close = Math.max(0, Math.min(1, (34 - d) / 20)),
+        loud = this.dead ? 0 : max(this.k, max(0, 0.5 - d / 60)),
+        pos = this.from();
+      lungs.forEach((l, i) => l.set({ pos, vol: loud * (i ? 1 - close : close) }));
       if (this.dead) return;
       if ((this.t += dt) > BREATH) {
         this.t = 0;
@@ -101,13 +107,9 @@ class Listen {
     return V(p.x + sin(y) * d, p.y + 0.6, p.z + cos(y) * d);
   }
   private breath() {
-    const d = this.far0,
-      vol = max(this.k, max(0, 0.5 - d / 60)) * min(1.5, 0.75 + 12 / max(8, d));
-    if (vol < 0.04) return;
-    this.m.g.audio.play('breath_hard', { pos: this.from(), vol, rate: 0.72 });
     if (this.k < 0.6) return;
     this.heard++;
-    this.ear.show(this.way, 0.16 + min(0.4, d / 170), BREATH);
+    this.ear.show(this.way, 0.16 + min(0.4, this.far0 / 170), BREATH);
   }
   /** Gorgak answers his whistle: once, clearly. */
   answer() {
@@ -370,7 +372,7 @@ export const search: Step = {
       whistled = g.time;
       calls++;
       const at: V3 = V().copy(P.position);
-      g.audio.play('horse_call', { pos: at, vol: 0.55 });
+      g.audio.play('whistle_soft', { pos: at });
       await m.wait(0.7);
       H.S.hear(at, WHISTLE);
       if (calls === 1) say(m, 'm3-52', { now: true });

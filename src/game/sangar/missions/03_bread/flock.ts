@@ -35,8 +35,10 @@ export class Flock {
   private press = 0;
   private go = { x: 0, z: 1 };
   private voice = 3;
-  /** bells round their necks: louder the more of them move */ private bells: LoopHandle | null = null;
+  /** bells round their necks, walking and running: louder the more of them move */ private bells: LoopHandle[] = [];
   private loud = 0;
+  private fright = 0;
+  private clink = 0;
   constructor(
     private m: Run,
     at: P2,
@@ -58,7 +60,7 @@ export class Flock {
     }
     m.each((dt) => this.update(dt), true);
     m.after(() => {
-      this.bells?.stop(0.6);
+      for (const b of this.bells) b.stop(0.6);
       for (const s of this.list) c.drop(s.b);
     });
   }
@@ -148,8 +150,14 @@ export class Flock {
     for (const s of this.list) this.step(s, dt, p, c, R);
     const go = this.list.reduce((a, s) => a + min(1, hypot(s.vx, s.vz)), 0) / this.list.length;
     this.loud += ((this.wild > 0 ? 1.5 : 0.3 + go * 0.6) - this.loud) * (1 - exp(-2.5 * dt));
-    this.bells ??= g.audio.loop('flock_bells', { pos: c, vol: 0, ref: 7 });
-    this.bells.set({ pos: c, vol: this.loud });
+    this.fright += (+(this.wild > 0) - this.fright) * (1 - exp(-4 * dt));
+    if (!this.bells.length) this.bells = ['bells_walk', 'bells_run'].map((n) => g.audio.loop(n, { pos: c, vol: 0 }));
+    this.bells.forEach((b, i) => b.set({ pos: c, vol: this.loud * (i ? this.fright : 1 - this.fright) }));
+    /* the bell of the one right beside him */ const one = this.list.find((s) => flat(s.b, p) < 2.2 && hypot(s.vx, s.vz) > 0.2);
+    if (one && (this.clink -= dt) < 0) {
+      this.clink = 0.7 + random() * 0.9;
+      g.audio.play('bell_sheep', { pos: V(one.b.x, one.b.y + 0.6, one.b.z) });
+    }
   }
   private step(s: Sheep, dt: number, p: P2, c: P2, R: number) {
     const g = this.m.g,
