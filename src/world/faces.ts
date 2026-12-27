@@ -8,6 +8,7 @@ interface Piece {
   no: number;
   tag: string;
   v: Float32Array;
+  /** one solid thing, v are its corners */ hull?: boolean;
   /** without the steps, once it was needed */ clean: Float32Array | null;
   col: RAPIER.Collider | null;
 }
@@ -30,21 +31,43 @@ export class Faces {
   /** One cell of a town, moved by dx and dz. It replaces what had this name. */
   add(tag: string, m: Msg, dx = 0, dz = 0) {
     this.drop(tag);
-    const own = new Set<string>();
+    const own = new Set<string>(),
+      put = (q: Piece) => {
+        const k = `${Math.floor(q.x / SQ)},${Math.floor(q.z / SQ)}`,
+          l = this.at.get(k);
+        l ? l.push(q) : this.at.set(k, [q]);
+        own.add(k);
+      };
+    for (const h of m.hulls ?? []) {
+      const v = Float32Array.from(h, (c, i) => c + [dx, 0, dz][i % 3]);
+      put({
+        x: v[0],
+        z: v[2],
+        r: 1.5,
+        no: 0,
+        tag,
+        hull: true,
+        v,
+        clean: v,
+        col: null,
+      });
+    }
     if (dx || dz)
       for (let i = 0; i < m.v.length; i += 3) {
         m.v[i] += dx;
         m.v[i + 2] += dz;
       }
-    for (let i = 0; i < m.at.length; i += 6) {
-      const x = m.at[i] + dx,
-        z = m.at[i + 1] + dz,
-        k = `${Math.floor(x / SQ)},${Math.floor(z / SQ)}`,
-        q: Piece = { x, z, r: m.at[i + 2], no: m.at[i + 3], tag, v: m.v.subarray(m.at[i + 4], m.at[i + 4] + m.at[i + 5]), clean: null, col: null },
-        l = this.at.get(k);
-      l ? l.push(q) : this.at.set(k, [q]);
-      own.add(k);
-    }
+    for (let i = 0; i < m.at.length; i += 6)
+      put({
+        x: m.at[i] + dx,
+        z: m.at[i + 1] + dz,
+        r: m.at[i + 2],
+        no: m.at[i + 3],
+        tag,
+        v: m.v.subarray(m.at[i + 4], m.at[i + 4] + m.at[i + 5]),
+        clean: null,
+        col: null,
+      });
     this.keys.set(tag, own);
     this.fresh = true;
   }
@@ -104,12 +127,14 @@ export class Faces {
       return;
     }
     q.col = this.ph.world.createCollider(
-      RAPIER.ColliderDesc.trimesh(
-        v,
-        Uint32Array.from({ length: v.length / 3 }, (_, i) => i),
-      )
-        .setFriction(0)
-        .setCollisionGroups(groups(G.FACE, G.PLAYER)),
+      q.hull
+        ? this.ph.hullDesc(v)
+        : RAPIER.ColliderDesc.trimesh(
+            v,
+            Uint32Array.from({ length: v.length / 3 }, (_, i) => i),
+          )
+            .setFriction(0)
+            .setCollisionGroups(groups(G.FACE, G.PLAYER)),
     );
     this.live.add(q);
   }
