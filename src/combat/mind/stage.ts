@@ -22,6 +22,7 @@ export interface Rules {
   flank: boolean;
   grenades: boolean;
   back: boolean;
+  /** × the metres from which they like to fight. */ near: number;
   /** One of the last may drop his gun and walk away. */ giveUp: boolean;
   /** Seconds until a calm man misses a mate who fell without a sound, and goes to look; 0: never. */ miss: number;
   /** 0..1: how much of a step can be heard there. */ quiet(p: { x: number; z: number }): number;
@@ -41,6 +42,7 @@ export const RULES: Rules = {
   flank: true,
   grenades: true,
   back: true,
+  near: 1,
   giveUp: true,
   miss: 0,
   quiet: () => 1,

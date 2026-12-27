@@ -72,7 +72,7 @@ export class Mind {
     return this.s.alive && !this.s.resting;
   }
   get best() {
-    return BEST[this.s.gun.kind] - this.s.press * 5 + 2;
+    return (BEST[this.s.gun.kind] - this.s.press * 5 + 2) * this.w.rules.near;
   }
   /** He sits behind something and is not on the way elsewhere. */
   get settled() {
@@ -394,7 +394,7 @@ export class Mind {
       foes: View[] = [k.view, ...[...this.squad.known.values()].filter((o) => o !== k && w.time() - o.t < 8).map((o) => o.view)],
       l = flat(s.position, k.at),
       r = this.role,
-      best = r === 'near' ? Math.max(this.squad.retreated ? 14 : this.best, l - 9) : r === 'back' ? l + 16 : Math.max(this.best, Math.min(l, this.best + 12));
+      best = r === 'near' ? Math.max(this.squad.retreated ? 14 : this.best, l - 9) : r === 'back' ? l + 16 : Math.max(this.best, Math.min(l, this.best + 12 * w.rules.near));
     const o: Want = {
       foes,
       near: r === 'back' ? l + 4 : 8,

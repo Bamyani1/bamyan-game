@@ -30,3 +30,8 @@ export const KEYS = {
 } as unknown as Record<'behind' | 'lean', Pair>;
 export const LOST = ['Whoever runs is shot. Wait behind a cart until they have turned round, then creep.'] as unknown as Pair;
 export const SEND = [`Send ${WOLF.name} at him`] as unknown as Pair;
+/** They have noticed something, but not him; and what is left to him without a bullet. */
+export const MORE = {
+  stir: [['They are searching the street'], ['Keep low and out of sight. They do not know where you are']],
+  bare: [SAY.lose[0], [`Your rifle is empty. Send ${WOLF.name}, or hide until they give up the search`]],
+} as unknown as Record<'stir' | 'bare', Goal>;

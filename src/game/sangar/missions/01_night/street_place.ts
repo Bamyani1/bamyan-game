@@ -6,6 +6,7 @@ import type { Stuff } from '../../../../combat/types';
 import { mats, mesh, rod, share } from '../../../life/things';
 import type { Run } from '../../../run';
 import type { Site } from '../../lights';
+import { night } from './night';
 import { TRUCK } from './place';
 import { NAME } from './lane_words';
 /** The lamp on the bed of their truck. It swings over the lane, from the wall of the guest house to the shops, and rests on the shops. */
@@ -73,6 +74,8 @@ const BLOCKS: Block[] = [
     ],
   },
 ];
+/** Burns in the middle of the street, straight ahead of whoever comes from Kaka: the men stand dark before it. */
+export const PILE: Blaze = { x: -87.5, z: -174, yaw: -0.97, wide: 4.2, size: 3, smoke: 0.5 };
 const CART = BLOCKS[1],
   CRATES = BLOCKS[0],
   BARRELS = BLOCKS[2];
@@ -87,11 +90,25 @@ const STALLS: Block[] = [
   { ...BARRELS, x: -82, z: -175, yaw: 1.9 },
   { ...CRATES, x: -80, z: -184, yaw: 2.0 },
   { ...CART, x: -72, z: -181, yaw: 1.8 },
+  /* what burns there. So low that nobody hides behind it */ {
+    x: PILE.x,
+    z: PILE.z,
+    yaw: PILE.yaw!,
+    half: [2.2, 0.25, 0.7],
+    stuff: 'wood',
+    parts: [
+      { file: 'cart_wood', at: [0.2, -0.3, 0], turn: [0.35, 1.2, 0] },
+      { file: 'crate_wood', at: [-1.5, 0, 0.1], turn: [0, 0.4, 0] },
+      { file: 'crate_wood', at: [1.6, 0, -0.1], turn: [0, 1.1, 0] },
+    ],
+  },
 ];
+/** After `begin`: one of them burns. */
 export function stalls(m: Run) {
   if (m.data.stalls) return;
   m.data.stalls = true;
   blocks(m, STALLS);
+  night(m).burn([PILE]);
 }
 /** Stands solid at once; what one sees of it comes as soon as it is loaded. */
 export function blocks(m: Run, list = BLOCKS) {
