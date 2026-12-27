@@ -118,7 +118,7 @@ export class Words {
   private k: Key[] = [];
   private i = 0;
   private left = 0;
-  private pace = 1;
+  /** how long all shapes of the line take */ private whole = 0;
   private cur: Key = rest(0);
   /** `show`: seconds the line stays. Returns true while he speaks. */
   step(l: { text: string; dari: string; t: number } | null, show: number, dt: number, /** how loud his voice is now */ level = -1) {
@@ -134,19 +134,19 @@ export class Words {
         this.id = id;
         const said = l.dari || l.text;
         this.k = keys(said);
-        let n = 0;
-        for (const k of this.k) n += k[5];
-        this.pace = clamp((show - 0.45) / Math.max(0.3, n), 0.62, 1.15);
+        this.whole = 0;
+        for (const k of this.k) this.whole += k[5];
         this.i = 0;
         this.left = 0.12;
         this.cur = rest(0);
         this.ask = /[?؟]/.test(said);
         this.loud = said.includes('!');
       }
+      /* a recorded voice may be slower than the words are read */ const pace = clamp((show - 0.45) / Math.max(0.3, this.whole), 0.62, level < 0 ? 1.15 : 2.6);
       this.left -= dt;
       while (this.left <= 0 && this.i < this.k.length) {
         const k = (this.cur = this.k[this.i++]);
-        this.left += k[5] * this.pace;
+        this.left += k[5] * pace;
         if (k[6] >= 1) this.beat = 1;
       }
       this.on = this.i < this.k.length || this.left > 0;
@@ -155,8 +155,9 @@ export class Words {
     const c = this.cur,
       e = 1 - Math.exp(-dt * 26),
       q = 1 - Math.exp(-dt * 42),
-      big = (this.loud ? 1.2 : 1) * (level < 0 ? 1 : Math.min(1.15, level * 2.2));
-    M.open += (c[0] * big - M.open) * e;
+      big = this.loud ? 1.2 : 1,
+      /* a voice opens the mouth by itself, the letters only shape it */ open = level < 0 ? c[0] : Math.min(1, level * 1.6) ** 0.7 * (0.65 + 0.6 * c[0]);
+    M.open += (open * big - M.open) * e;
     M.spread += (c[1] - M.spread) * e;
     M.round += (c[2] - M.round) * e;
     M.press += (c[3] - M.press) * q;
