@@ -23,7 +23,7 @@ const FLAME = 0,
 const vertex = /* glsl */ `
 attribute vec4 aP, aQ; /* where and which seed; kind, size, life or time of the blast, strength */
 uniform float gTime; uniform vec2 gWind; uniform vec3 uNight;
-varying vec2 vC, vA, vB; varying vec3 vK; varying vec4 vT;
+varying vec2 vC, vA, vB; varying vec3 vK, vW; varying vec4 vT;
 void cell(float f, vec2 n, vec4 r){ float i=mod(floor(f),n.x*n.y); vec2 c=vec2(mod(i,n.x),floor(i/n.x)); vec2 u=vec2(uv.x,1.-uv.y); vec2 q=r.xy+(c+mix(vec2(.02),vec2(.98),u))/n*r.zw; vA=vec2(q.x,1.-q.y); i=mod(i+1.,n.x*n.y); c=vec2(mod(i,n.x),floor(i/n.x)); q=r.xy+(c+mix(vec2(.02),vec2(.98),u))/n*r.zw; vB=vec2(q.x,1.-q.y); }
 void main(){
   float kind=aQ.x, s=aP.w, size=aQ.y, k=aQ.w, t=0.; vec3 p=aP.xyz; vec2 c=uv*2.-1.; vC=c; vK=vec3(kind,k,0.); vT=vec4(1.);
@@ -35,16 +35,17 @@ void main(){
   else if(kind<2.5){ t=fract(gTime/aQ.z+s*7.3); vec3 q=p; float w=s*60.; q.y+=size*(.3+t*3.6); q.xz+=gWind*size*(t*1.6+t*t*2.2)+vec2(sin(gTime*2.3+w)+.6*sin(gTime*5.1+w*2.),cos(gTime*2.7+w*1.7)+.6*cos(gTime*4.6+w))*size*.22*t+vec2(sin(w*3.),cos(w*5.))*size*.4; float d=distance(cameraPosition,q), r=max(.011+.016*fract(s*31.),d*.0011); v=q+(rt*c.x+u2*c.y)*r; vT=vec4(1.,.42-.25*t,.1-.08*t,(1.-t)*step(.02,t)*(.6+.4*sin(gTime*31.+w))*14.*min(1.,.02/r*1.2)); vA=vB=vec2(0.); }
   else if(kind<3.5){ float d=distance(cameraPosition,p); p+=to*size*.12; v=p+(rt*c.x+u2*c.y)*size; vT=vec4(1.,.4,.1,k*flick*.13*smoothstep(size*.5,size*3.,d)); vA=vB=vec2(0.); }
   else { t=(gTime-aQ.z)/1.5; float f=t*25.; cell(clamp(f,0.,23.),vec2(5.),vec4(.5,.5,.5,.5)); vK.z=fract(f); if(t<0.||t>=.98){ gl_Position=vec4(2.,2.,2.,1.); return; } p.y+=size*(.35+t*.5); v=p+(rt*c.x+u2*c.y)*size*(.75+t*.7); vT=vec4(vec3(mix(5.,.25,smoothstep(0.,.5,t))),1.-smoothstep(.7,.98,t)); }
-  vec4 mv=viewMatrix*vec4(v,1.); gl_Position=projectionMatrix*mv; float far=-mv.z; vK.y=k*(kind>2.5&&kind<3.5?1.:1.-smoothstep(700.,1400.,far)); if(k<=.001) gl_Position=vec4(2.,2.,2.,1.);
+  vW=v; vec4 mv=viewMatrix*vec4(v,1.); gl_Position=projectionMatrix*mv; float far=-mv.z; vK.y=k*(kind>2.5&&kind<3.5?1.:1.-smoothstep(700.,1400.,far)); if(k<=.001) gl_Position=vec4(2.,2.,2.,1.);
 }`;
 const fragment = /* glsl */ `
-uniform sampler2D map; varying vec2 vC, vA, vB; varying vec3 vK; varying vec4 vT;
+uniform sampler2D map; uniform float gNear; varying vec2 vC, vA, vB; varying vec3 vK, vW; varying vec4 vT;
 void main(){
   vec4 a=mix(texture2D(map,vA),texture2D(map,vB),vK.z); float k=vK.x, r=length(vC);
   if(k<.5){ vec3 c=a.rgb*a.rgb; float e=smoothstep(0.,.12,1.-abs(vC.x))*a.a; gl_FragColor=vec4(c*vec3(4.,2.5,1.4)*e*vT.a*vK.y, a.a*.45*vK.y*e); }
   else if(k<1.5){ float m=a.a*vT.a*smoothstep(1.,.7,r); gl_FragColor=vec4(vT.rgb*(.35+a.r*1.5)*m,m); }
   else if(k<3.5){ float q=max(0.,1.-r); q=k<2.5?smoothstep(0.,.6,q):q*q*q; gl_FragColor=vec4(vT.rgb*vT.a*q*vK.y,0.); }
   else { float m=a.a*vT.a*vK.y; gl_FragColor=vec4(a.rgb*a.rgb*vT.rgb*m,m); }
+  /* what burns between the lens and him leaves him to be seen */ float n=max(gNear,.35); gl_FragColor*=mix(.1,1.,smoothstep(n*.8,n*2.2,distance(cameraPosition,vW)));
 }`;
 let cards: THREE.ShaderMaterial | undefined, ground: THREE.ShaderMaterial | undefined;
 /** One material for every flame, spark and cloud, so that all fires of a place are one draw. */
@@ -54,7 +55,7 @@ function cardMat(g: Game) {
   cards = new THREE.ShaderMaterial({
     vertexShader: vertex,
     fragmentShader: fragment,
-    uniforms: { gTime: u.gTime, gWind: u.gWind, map: { value: null }, uNight: { value: new THREE.Vector3(1, 1, 1) } },
+    uniforms: { gTime: u.gTime, gWind: u.gWind, gNear: u.gNear, map: { value: null }, uNight: { value: new THREE.Vector3(1, 1, 1) } },
     transparent: true,
     depthWrite: false,
     toneMapped: false,

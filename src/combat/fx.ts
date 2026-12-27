@@ -616,7 +616,7 @@ export class Fx {
       this.pins.push({ o, i: o / W, d: d * high, s: s * high, u: u * high });
       return o;
     };
-    if (!weak || k < 0.5) piece(STAR, (0.1 + 0.03 * k) * r, 0.01, 0, 0.012 * k, pick(4), 0.95, 1.05);
+    if (!weak || k < 0.5) piece(STAR, (0.1 - 0.035 * k) * r, 0.01, 0, 0.012 * k, pick(4), 0.95, 1.05);
     for (const q of [-1, 1]) {
       const o = piece(FLAME, 0.018 * r, 0.02, q * (0.035 + 0.035 * k) * r, 0.01, 4 + pick(4), 0.9, 1);
       across(dir);
@@ -626,13 +626,13 @@ export class Fx {
       p[o + AX + 2] = _q.z;
       p[o + LONG] = (0.045 + 0.02 * k) * r * high * rnd(0.8, 1.3);
     }
-    this.dye(piece(GLOW, 0.2 * r, 0.01, 0, 0, 0, 0.55, 0), [1, 0.55, 0.22]);
+    /* over the sights it leaves free what he shoots at */ this.dye(piece(GLOW, (0.2 - 0.08 * k) * r, 0.01, 0, 0, 0, 0.55 - 0.2 * k, 0), [1, 0.55, 0.22]);
     /* well ahead of the hand: right beside it cloth would burn out to white */ _q.copy(at).addScaledVector(
       dir,
       Math.min(0.5, Math.max(0, this.open(at, dir.x, dir.y, dir.z, 0.7) - 0.2)),
     );
     _q.y += 0.12;
-    this.lit(_q, 17 * (weak ? 0.6 : 1) * this.soft(_q, dir), 0.034, 11);
+    this.lit(_q, 17 * (1 - 0.35 * k) * (weak ? 0.6 : 1) * this.soft(_q, dir), 0.034, 11);
     const o = this.puff(WISP, _q.copy(at).addScaledVector(dir, 0.1), rnd(0.5, 0.8), 0.03, rnd(0.14, 0.2), 3.2, 0.09 - 0.055 * k, pick(16), 24 + pick(8));
     this.go(o, dir, rnd(2, 4));
     p[o + DRAG] = 6;
