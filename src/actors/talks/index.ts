@@ -68,7 +68,7 @@ export class Talks {
   private get other(): string {
     const g = this.g;
     if (!this.amb.day.on || typeof g.missions?.active === 'string') return 'mission';
-    if (shared.says || shared.engaged || this.amb.day.quiet() || this.amb.day.mood?.hush()) return 'story';
+    if (shared.says || g.audio.voices?.busy() || shared.engaged || this.amb.day.quiet() || this.amb.day.mood?.hush()) return 'story';
     if (this.armed) return 'gun';
     if (g.audio.mood === 'chase' || g.town?.hunted || g.time - this.shot < 25) return 'fight';
     return g.player.state === 'dead' ? 'dead' : '';
