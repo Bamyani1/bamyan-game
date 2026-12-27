@@ -77,9 +77,10 @@ export function create(g: Game): System {
       music.set(s === 'quiet' ? null : s);
     },
     get mood() {
-      return action.now === 'fight' || action.now === 'seen' || action.now === 'chase' ? 'chase' : music.want;
+      return action.now === 'fight' || action.now === 'escape' ? 'chase' : music.want;
     },
     action: (k, o) => action.mood(k, o),
+    danger: (k) => action.danger(k),
     duck: (d) => {
       m.duck(d);
       action.speech(d);
