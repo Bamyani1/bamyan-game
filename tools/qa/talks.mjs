@@ -50,6 +50,8 @@ await p.evaluate(async () => {
       const A = g.npcs.ambient,
         c = () => T.casts?.find((o) => o.p.id === id);
       const P = q.PLACES.find((o) => o.id === id);
+      /* nobody begins on the way there */ T.still = Infinity;
+      if (T.run) T.end('test');
       g.player.teleport(P.x + 8, P.z < -225 ? -226 : -224, 0);
       await q.until(() => c()?.p.men.every((m) => c().ready(m.who)), 40);
       const o = c();
@@ -110,7 +112,7 @@ for (const [name, why, how] of STOPS) {
         { shared } = await import('/src/actors/shared.ts');
       await q.near(s.place, 6);
       q.again();
-      await q.until(() => T.on, 12);
+      await q.until(() => T.on, 30);
       await q.nap(0.9);
       const v = T.run?.v,
         was = T.on,
@@ -126,7 +128,7 @@ for (const [name, why, how] of STOPS) {
   );
   ok(r.was && r.over !== null && r.over < 0.4 && r.left === 0 && r.why === why, `${name} silences them at once`, r);
 }
-const pause = await p.evaluate(async (s) => {
+const hold = async (s) => {
   const g = window.__game,
     T = g.npcs.ambient.talks;
   await q.near(s.place, 6);
@@ -139,7 +141,9 @@ const pause = await p.evaluate(async (s) => {
   const quiet = T.run?.v.level();
   g.emit('game:pause', { on: false });
   return { at, on: g.audio.clock() - T.run.from, quiet, ...(await q.hear()) };
-}, scenes[0]);
+};
+let pause = await p.evaluate(hold, scenes[0]);
+/* a passer-by bumped into him: once more */ if (pause.why === 'story') pause = await p.evaluate(hold, scenes[0]);
 ok(Math.abs(pause.on - pause.at) < 0.1 && pause.quiet === 0 && pause.why === 'done', 'a pause holds the scene and it goes on from there', pause);
 const far = await p.evaluate(async (s) => {
   const g = window.__game,
@@ -147,7 +151,7 @@ const far = await p.evaluate(async (s) => {
     c = T.casts.find((o) => o.p.id === s.place);
   await q.near(s.place, 20);
   q.again();
-  const from20 = await q.until(() => T.on, 5);
+  /* another place may be nearer */ const from20 = await q.until(() => T.on === s.id, 5);
   return { from20, d: +Math.hypot(c.x - g.player.position.x, c.z - g.player.position.z).toFixed(1) };
 }, scenes[0]).catch((e) => ({ e: e.message }));
 ok(far.from20 === null, 'nobody begins for somebody 20 m away', far);

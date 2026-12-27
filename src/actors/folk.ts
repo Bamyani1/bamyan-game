@@ -425,6 +425,7 @@ export class Folk {
           !this.g.ui.blocking;
       }),
       (_d, t) => {
+        if (!this.need && this.amb.talks.on) jam = false;
         if (jam && !freed && !this.need && f.to === (shut ? 1 : 0) && Math.abs(f.k - 0.45) < 0.08) {
           f.to = f.k;
           this.g.audio.play('gear', { pos: s.p.position, vol: 0.5 });
