@@ -1,5 +1,5 @@
 import type { Game } from './types';
-/** The new view, hands, gun and sound. A mission that is made for them switches them on while it runs (`use`); everywhere else the game is as before. The test fight (?qa&try=post) has them all the time. */
+/** The new view, hands, gun and sound. Free play has them, and a mission that is made for them switches them on while it runs (`use`); in the older missions the game is as before. The test fight (?qa&try=post) has them all the time. */
 const q = typeof location === 'undefined' ? new URLSearchParams() : new URLSearchParams(location.search);
 /** old: as in the game today; new: his eyes while the gun is in his hands; aim: new, but his eyes only while he aims. */
 export type Version = 'old' | 'new' | 'aim';
