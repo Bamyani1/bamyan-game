@@ -9,12 +9,12 @@ import { SEND } from './around_words';
 /** Arman points, and Gorgak goes: past a man, up to a place to howl from, or just there. Then he comes back and has to get his breath. */
 export type Order = { kind: 'past'; k: Man } | { kind: 'howl' | 'there'; at: P2 };
 /** m he is sent, s he rests beside Arman after it, and s he keeps away from a gun that has just been fired */
-const FAR = 42,
+const FAR = 48,
   RESTS = 8,
-  /** he can run so long beside Arman, s, then he has to lie down for so long */ BREATH = 6.5,
-  LIES = 5,
+  /** he can run so long beside Arman, s, then he has to lie down for so long */ BREATH = 3.6,
+  LIES = 4.5,
   /** m/s above which it costs him breath */ RUNS = 3.6,
-  SHY = 5,
+  SHY = 7,
   /** how near the middle of the picture a man or a place has to be */ MIDDLE = 0.965;
 interface Told {
   go(o: Order): void;
@@ -64,7 +64,7 @@ export class Pal {
     );
   }
   /** Beside Arman: they want him alive, so nobody shoots. */ get shield() {
-    return !this.order && !this.shy && flat(this.D.position, this.m.g.player.position) < 4.5;
+    return !this.order && !this.shy && flat(this.D.position, this.m.g.player.position) < 4;
   }
   private pick(): Order | null {
     const g = this.m.g,
@@ -81,14 +81,14 @@ export class Pal {
       o: Order | null = null;
     for (const k of this.S.alive) {
       if (flat(k.pos, P) > FAR) continue;
-      const q = seen(k.pos.x, k.pos.y + 1.2, k.pos.z);
+      /* a head over the edge of the ground is enough */ const q = seen(k.pos.x, k.pos.y + (k.low ? 1 : 1.6), k.pos.z);
       if (q > best) [best, o] = [q, { kind: 'past', k }];
     }
     if (o) return o;
     for (const at of this.perches) {
       const l = flat(at, P);
       if (l < 9 || l > FAR + 20) continue;
-      const q = seen(at.x, g.world.floorAt(at.x, at.z) + 0.8, at.z);
+      const q = seen(at.x, g.world.floorAt(at.x, at.z) + 2.4, at.z);
       if (q > best) [best, o] = [q, { kind: 'howl', at }];
     }
     if (o) return o;
@@ -137,14 +137,14 @@ export class Pal {
       return;
     }
     if (this.order || this.held || this.shy) return;
-    this.breath = Math.max(0, Math.min(BREATH, this.breath + (D.body.speed > RUNS ? -dt : D.body.speed < 2 ? dt * 0.9 : 0)));
+    this.breath = Math.max(0, Math.min(BREATH, this.breath + (D.body.speed > RUNS ? -dt : D.body.speed < 2.2 ? dt * 1.2 : 0)));
     if (this.breath) return;
     this.down = LIES;
     void D.stay(D.position.x, D.position.z, undefined, 'lie');
     this.told.rests(flat(D.position, this.m.g.player.position) < 6);
   }
   private breath = BREATH;
-  /** s he still lies there */ private down = 0;
+  /** s he still lies there */ down = 0;
   /** Close by him, barking, and on to where there is room, away from Arman. */
   private async past(o: { kind: 'past'; k: Man }) {
     const { m, D } = this,
@@ -161,7 +161,7 @@ export class Pal {
       from = D.position.clone();
     let to: P2 = by;
     for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5])
-      for (const l of [26, 18]) {
+      for (const l of [16, 11]) {
         const w = a + turn * s,
           q = { x: from.x + Math.sin(w) * l, z: from.z + Math.cos(w) * l };
         if (to === by && flat(q, P) > 14 && nav.open(from.x, from.z, q.x, q.z, from.y)) to = q;

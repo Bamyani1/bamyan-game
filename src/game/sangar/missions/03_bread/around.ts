@@ -1,5 +1,6 @@
 import type { CameraShot } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
+import type { Man } from '../../guards';
 import { flat, V } from '../../noise';
 import { arrive, day, kept, near, on } from './common';
 import { GOAL, PASS_SIGN, TAKEN, TEACH, TIP } from './around_words';
@@ -20,6 +21,35 @@ function views(m: Run): [CameraShot, CameraShot] {
     m.shot(on(m, CREST), AHEAD + Math.PI, { az: 0.16, to: 0.05, d: 5.6, push: 0.7, h: 2.3, look: 1.15, fov: 48, dur: 4.8 }),
     { from: eye, look: [-2776.5, 54.4, -82], fov: 24, fovTo: 21, dur: 3.4, ease: 'linear' },
   ];
+}
+/** They are called off: the one who stands nearest, his radio, and then all of them on their way back over the hill. */
+function called(m: Run, H: Hunters, k: Man) {
+  const y = m.g.world.floorAt(PASS.x, PASS.z),
+    /* he stands before the hill, not before the sky */ side = m.shot(k.pos.clone(), k.n.yaw, {
+      az: 0.55,
+      to: 0.1,
+      d: 3.6,
+      push: 0.3,
+      h: 1.7,
+      look: 1.35,
+      fov: 36,
+      dur: 7,
+    }),
+    l = flat(k.pos, PASS);
+  return m.scene([
+    beat(m, 'm3-110', { cam: side }),
+    beat(m, 'm3-111'),
+    beat(m, 'm3-112'),
+    beat(m, 'm3-113', {
+      cam: {
+        from: [PASS.x + 1.5, y + 2.1, PASS.z + 2.5],
+        look: [k.pos.x + (-2795 - k.pos.x) * 0.4, k.pos.y + 1, k.pos.z - 14],
+        fov: l < 25 ? 46 : 30,
+        dur: 5,
+      },
+      do: () => H.leave(),
+    }),
+  ]);
 }
 /** The fog slides off the hill and they stand among the men. From rock to rock to the pass; Gorgak goes where Arman points. */
 export const around: Step = {
@@ -65,6 +95,7 @@ export const around: Step = {
     m.teach('low', TEACH.low, { done: () => P.crouching });
     m.teach('send', TEACH.send, { when: () => H.pal.free, done: () => H.pal.sent > 0 });
     m.teach('near', TEACH.near, { when: () => H.S.angry && H.pal.shield });
+    m.teach('rest', TEACH.rest, { when: () => H.pal.down > 0, done: () => H.pal.down <= 0 });
     let music = false,
       alone = false;
     m.each(() => {
@@ -79,17 +110,11 @@ export const around: Step = {
     m.did();
     g.audio.music(null);
     g.ui.unmark('pass');
-    const k = H.nearest();
     H.pal.end();
-    H.leave();
-    if (k) {
-      const mouth = () => (k.n.rig ? k.n.rig.bone('Head', V()) : k.pos);
-      await tell(m, 'm3-110', { at: mouth });
-      await tell(m, 'm3-111', { at: mouth });
-      await tell(m, 'm3-112', { at: mouth });
-      say(m, 'm3-113', { at: mouth });
-    }
-    await m.wait(k ? 2.2 : 0.8);
+    H.halt();
+    const k = H.nearest();
+    if (k) await called(m, H, k);
+    await m.wait(0.8);
     /* behind the hill, so that he turns that way */ const l = flat(P.position, TRUCK);
     g.audio.play('starter', {
       pos: V(P.position.x + ((TRUCK.x - P.position.x) / l) * 14, P.position.y, P.position.z + ((TRUCK.z - P.position.z) / l) * 14),

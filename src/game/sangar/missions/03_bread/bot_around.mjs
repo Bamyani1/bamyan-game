@@ -132,15 +132,20 @@ export function bots() {
     say('to rock ' + W.i);
     walk({ x, y: p.y, z }, 'rock' + W.i, false, 0.5);
   };
+  /* as if he had lost here twice already: all but the first try */ if (window.__how === 'again') {
+    const M = __game.missions;
+    M.start = (id, step) => ((M.lost = { id, step, n: 2 }), void M.go(M.run.mission, step, {}, true));
+  }
   Object.assign((window.__ch2 ??= {}), {
     's03_bread/around': (t) => {
       const how = window.__how,
         H = t.B.run().data.hill,
         R = window.__rude;
-      if (!how || how === 'careful') return careful(t);
+      if (!how || how === 'careful' || how === 'again') return careful(t);
       if (!H) return t.hold();
       if (how === 'dash') return R.dash([[-2768, -54]])(t);
       const men = H.S.alive.map((k) => k.pos);
+      if (!men.length && H.nets.caught) return careful(t);
       if (!men.length) return R.dash([[-2768, -54]])(t);
       return how === 'stand' ? R.stand(t, men, t.B.run().data.s03.rifle) : R.charge(t, men);
     },
@@ -160,6 +165,7 @@ const run = (how, o = {}) =>
         men: H?.S.alive.length,
         sent: H?.pal.sent,
         nets: H?.nets.left,
+        tries: __try.tries,
         lost: __bot.ev.filter((e) => e[0] === 'mission:fail').at(-1)?.[2]?.[0],
         told: (window.__hill?.told ?? [])
           .map((q) => q.join(' '))
@@ -176,4 +182,5 @@ export const later = {
   'charge-around-s03_bread': run('charge'),
   'stand-around-s03_bread': run('stand'),
   'careful-around-s03_bread': run('careful', { most: 1, least: 3 / 8 }),
+  'again-around-s03_bread': run('again', { most: 1, least: 5 / 8 }),
 };
