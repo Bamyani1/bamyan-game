@@ -6,7 +6,6 @@ import { G, SOLID } from '../../../../core/physics';
 import type { CameraShot, V3 } from '../../../../core/types';
 import type { Run } from '../../../run';
 import { V } from '../../noise';
-import { soon } from '../../pieces/soon';
 import { off } from './door_cast';
 type Who = Pick<Person | Hero, 'rig' | 'position' | 'yaw'>;
 interface How {
@@ -53,14 +52,34 @@ export function both(m: Run, a: Who, b: Who, o: How = {}): CameraShot {
       ) ?? 0.25;
   return m.shot(() => mid, yaw, { az, d, h: o.h ?? 0.05, look: o.look ?? -0.2, fov: o.fov ?? 40, to: 0.03, push: o.push ?? 0.2, dur: o.dur ?? 9 });
 }
-/** Another picture in the middle of a line, if nobody has skipped that line meanwhile. */
-export function cut(m: Run, secs: number, shot: () => CameraShot) {
-  soon(m, secs, () => {
-    const c = m.g.player.camera,
-      l = (m.g.ui as unknown as { talk: { q: { t: number }[] } }).talk.q[0];
-    if (c.mode === 'cinematic' && !m.over && l && Math.abs(l.t - secs) < 0.7) void c.cinematic([shot()], { hold: true });
-  });
+interface Spoke {
+  t: number;
+  voice?: { on: boolean; secs: number } | null;
 }
+/** Something in the middle of the line that comes next, at this share of it, so that it also fits a new recording. Whoever skips the line skips it too. */
+export function during(m: Run, share: number, f: () => void) {
+  const T = (m.g.ui as unknown as { talk: { q: Spoke[]; time(l: Spoke): number } }).talk,
+    before = T.q[0];
+  let l: Spoke | null = null,
+    over = false;
+  m.each(() => {
+    if (over) return;
+    const now = T.q[0];
+    if (!l && now && now !== before && now.t > 0) l = now;
+    if (!l) return;
+    if (now !== l) return void (over = true);
+    /* how long the voice takes is known a moment after it began */ if (l.voice?.on && !l.voice.secs) return;
+    if (l.t < share * (l.voice?.secs || T.time(l))) return;
+    over = true;
+    f();
+  }, true);
+}
+/** Another picture there. */
+export const cut = (m: Run, share: number, shot: () => CameraShot) =>
+  during(m, share, () => {
+    const c = m.g.player.camera;
+    if (c.mode === 'cinematic' && !m.over) void c.cinematic([shot()], { hold: true });
+  });
 const MOON = new THREE.Color(0xb9ccff);
 /** The night is too dark for a face: a soft light on it, from the side of his nose, for as long as the scene lasts. `tone`: moonlight, if it isn't given. */
 export function shine(m: Run, q: () => Who, k = 0.35, side = 0.8, tone?: THREE.Color) {
@@ -107,10 +126,10 @@ export function knees(m: Run, P: Hero, dog: { position: V3 }) {
         p.p.set(s * 0.13, h + (i ? 0.03 : 0), Math.min(0.62, Math.max(0.35, far - 0.42)));
         p.f.set(-s * 0.35, 0.1, 0.93).normalize();
         p.n.set(-s, -0.1, -0.1).normalize();
-        p.grip = 0.35;
+        p.grip = 0.12;
       }
       r.lookYaw = 0;
-      r.lookPitch = -0.35 * u;
+      r.lookPitch = -0.2 * u;
       if (!down && k === 0 && P.pose === pose) {
         P.pose = null;
         r.palms[0].w = r.palms[1].w = 0;

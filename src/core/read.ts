@@ -16,6 +16,8 @@ export const readTime = (en: string, fa = '') => {
     b = reading.dari ? fa.length / 11 : 0;
   return reading.pace * Math.max(2.4, 1.2 + Math.max(a, b) + 0.3 * Math.min(a, b));
 };
+/** The same when somebody speaks the line: the ear helps, and the next one shall answer him. */
+export const heardTime = (en: string, voice: number) => Math.max(voice + 0.15, reading.pace * (0.8 + en.length / 20));
 /** Seconds a title stands at the start of a mission: long enough to read why he is there. */
 export const titleTime = (sub?: Words) => Math.max(4, Math.min(10 * reading.pace, 0.8 + readTime(en(sub), fa(sub))));
 /** A number for a Dari line. */

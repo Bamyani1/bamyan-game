@@ -9,7 +9,7 @@ const HOUSE: Pair = [`Run to ${MATE.name}'s house`],
 export const GOAL = {
   bread: [[`Give ${WOLF.name} his bread`], ['Your wolf sits by the lamp, here in the yard']],
   look: [['Look down into the valley'], ['From the yard gate you can see it. Your neighbour says the Dark Army is coming']],
-  down: [[`Your friend ${MATE.name} is calling`], [`Listen while you run. Follow ${WOLF.name} down the hill`]],
+  down: [['Run down the hill'], [`Your friend ${MATE.name} is on the phone. Listen while you run, and follow ${WOLF.name}`]],
   run: [HOUSE, [`Soldiers have come for his brother ${TAKEN.name}, the engineer. Follow ${WOLF.name}, he knows the way`]],
   corner: [HOUSE, ['Go between the houses in front of you, to the main road']],
   trucks: [['Hide behind this house'], ['Trucks with soldiers are coming. Go to the marked place and keep the wall between you and the road']],
@@ -21,7 +21,7 @@ export const GOAL = {
   river: [[`Send ${WOLF.name} to the bridge`], ['He barks and draws the light away. Whoever goes into the water without him is shot']],
   back: [['Get out of the water!'], [`The light has you. ${WOLF.name} has to go first`]],
   wait: [['Wait until the light turns away'], [`Stay low here. ${WOLF.name} is drawing it to the bridge`]],
-  shot: [['Listen'], [`Was that for ${WOLF.name}?`]],
+  alive: [['Get out of the water'], [`${WOLF.name} is alive. He is coming back to you`]],
   shallow: [ACROSS, ['Now! Wade straight through the water']],
 } satisfies Record<string, Goal>;
 /** While they roll past him. */
@@ -47,7 +47,6 @@ export const LABEL = {
   road: ['The main road'],
   bank: ['The river'],
   corner: ['Behind the house'],
-  light: ['The light on the bridge'],
   far: ['The other bank'],
   send: [`Send ${WOLF.name}`],
 } satisfies Record<string, Pair>;
