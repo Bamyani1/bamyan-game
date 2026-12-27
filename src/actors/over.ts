@@ -89,7 +89,7 @@ export const build = (r: Rig): Build => {
     leg = long('L_Calf', 'L_Foot');
   return { hip: r.lib.ankle * r.bs * r.root.scale.y + leg * 0.99, leg: leg * 0.985, arm: long('L_Forearm', 'L_Hand') };
 };
-/** up to this height he steps up with one foot, from there the wall carries his feet first, m */ const STEP = 0.85;
+/** up to this height he steps up with one foot, from there the wall carries his feet first, m */ const STEP = 0.82;
 /** the elbows point back and out while he pulls and presses */ const ELBOW = [new THREE.Vector3(0.6, -0.3, -0.74), new THREE.Vector3(-0.6, -0.3, -0.74)];
 /** Where a foot stands: from when it is on its way there, when it is there, metres past the edge, the height, and whether that is the face of the wall. */
 interface Hold {
@@ -131,6 +131,7 @@ export class Climb {
   private way: Way;
   /** where each foot was when it let go of its last hold */ private left: [THREE.Vector3, THREE.Vector3] = [V(), V()];
   private tilt = [0, 0];
+  /** how far each knee is turned out, to have room before the wall */ private open = [0, 0];
   /** how far each hand has let go of the edge */ private loose = [0, 0];
   private on = [false, false, true, true];
   constructor(
@@ -140,7 +141,7 @@ export class Climb {
     const h = (this.h = e.top - e.from.y),
       run = Math.min(5, e.speed);
     this.high = h > 1.15;
-    this.dur = h > STEP && !(e.over && !this.high) ? 0.7 + 0.42 * h : e.over ? 0.66 + 0.3 * h - 0.05 * run : 0.5 + 0.5 * h - 0.025 * run;
+    this.dur = h > STEP ? 0.7 + 0.42 * h + 0.35 * Math.max(0, e.top - e.to.y - 0.7) : e.over ? 0.66 + 0.3 * h - 0.03 * run : 0.5 + 0.5 * h - 0.025 * run;
     this.way = this.plan();
     this.side.set(e.dir.z, 0, -e.dir.x);
   }
@@ -155,13 +156,14 @@ export class Climb {
       k = clamp((h - 0.36) / 0.7),
       far = Math.max(-0.3 - 0.2 * k, d - 0.12) /* up to the wall, or a little back from it to have room for the knee */,
       on = Math.min(0.15, e.thick / 2),
-      touch = h < 0.72 ? 9 : 0.28,
-      /* out of a run the foot comes from further back */ first = 0.32 + 0.08 * clamp((e.speed - 1.5) / 2.5);
-    if (!this.high && e.over)
+      fast = clamp((e.speed - 1.5) / 2.5),
+      /* out of a run the foot comes from further back */ first = 0.32 + 0.08 * fast,
+      /* low, or in a run, he needs no hand */ touch = h < 0.72 || fast > 0.5 ? 9 : 0.28;
+    if (e.over && h <= STEP)
       /* a foot on top of it, and down on the other side */ return {
         u: [0, first, first + 0.2, 0.74, 1],
         x: [d, far * 0.85, on - 0.12, on + 0.32, end],
-        y: [low, low - 0.02, Math.max(low + 0.12, 0.52), Math.max(0.5, hip + last), hip + last],
+        y: [low, low - 0.02 + 0.14 * fast, Math.max(low + 0.12, 0.52), Math.max(0.5, hip + last), hip + last],
         lean: [0, 0.3 + 0.5 * k, 0.45 + 0.4 * k, 0.3, 0.05],
         hands: [touch, 0.48],
         feet: [
@@ -169,20 +171,21 @@ export class Climb {
             { go: 0, at: first, x: on, y: 0 },
             { go: 0.68, at: 1, x: end + 0.22, y: last },
           ],
-          [{ go: first + 0.04, at: 0.82, x: end - 0.08, y: last }],
+          [{ go: first + 0.04, at: 0.86, x: end - 0.08, y: last }],
         ],
       };
     if (h <= STEP)
       /* one high step, the hands beside the foot */ return {
         u: [0, first, first + 0.2, 0.78, 1],
         x: [d, far, -0.18 - 0.08 * k, 0.16, end],
-        y: [low, low - 0.03 - 0.03 * k, low + h * 0.26, hip - 0.2 - 0.1 * k, hip],
+        y: [low, low - 0.03 - 0.03 * k + 0.13 * fast, low + h * 0.26, hip - 0.2 - 0.1 * k, hip],
         lean: [0, 0.3 + 0.6 * k, 0.4 + 0.7 * k, 0.25 + 0.4 * k, 0],
         hands: [touch, 0.52],
         feet: [[{ go: 0, at: first, x: 0.15, y: 0 }], [{ go: 0.46, at: 0.94, x: end, y: 0 }]],
       };
     /* close along the wall while the arms pull, the belly to the edge, the chest over it, and up over the front foot */
     const tall = clamp((h - 1.75) / 0.3),
+      /* low, he bends down to it */ short = clamp((1.15 - h) / 0.3),
       y1 = low - 0.06 + 0.2 * tall,
       y2 = Math.max(-0.42, y1 + 0.08),
       y3 = Math.max(-0.02, y2 + 0.1);
@@ -190,7 +193,7 @@ export class Climb {
       u: [0, 0.17, 0.4, 0.58, 0.72, 0.88, 1],
       x: [d, Math.max(d, -0.42), -0.36, -0.34, -0.24, e.over ? end * 0.55 : 0.2, end],
       y: [low, y1, y2, y3, Math.max(0.27, y3 + 0.05), e.over ? 0.4 : hip - 0.2, hip + last],
-      lean: [0, 0.1, 0.22, 0.9, 1.05, e.over ? 0.8 : 0.5, 0],
+      lean: [0, 0.1 + 0.5 * short, 0.22 + 0.55 * short, 0.9, 1.05, e.over ? 0.8 : 0.5, 0],
       hands: [0.17 + 0.07 * tall, 0.8],
       feet: [
         [
@@ -200,7 +203,7 @@ export class Climb {
         ],
         [
           { go: 0.24, at: 0.4, x: -0.15, y: Math.max(0.3 - h, y2 - 0.56), wall: true },
-          { go: 0.74, at: 0.96, x: end, y: last },
+          { go: 0.74, at: e.over ? 1 : 0.96, x: end, y: last },
         ],
       ],
     };
@@ -237,11 +240,21 @@ export class Climb {
         w = Math.sin(Math.PI * f),
         A = _d.copy(this.left[i]);
       this.spot(n.x, s, e.top + n.y, _c);
-      if (n.wall || Math.abs(_c.y - A.y) < 0.3) arc(A, _c, Math.max(A.y, _c.y) + (n.wall ? 0 : 0.08), ease(f), out);
-      else if (k >= 0 && n.y < H[k].y) {
+      const over = e.top + this.ankle + 0.07,
+        under = k < 0 || H[k].wall;
+      if (under && !n.wall && i !== this.lead) {
+        /* from the ground or the wall over the edge: up behind it, across when the toes are higher, and down */ const a = _c.dot(e.dir) - n.x,
+          from = A.dot(e.dir) - a,
+          back = Math.min(from, -0.17),
+          down = n.y < 0 ? 0.68 : 0.76;
+        out.lerpVectors(A, _c, ease((f - 0.36) / 0.64));
+        out.addScaledVector(e.dir, a + from + (back - from) * ease(f / 0.36) + (n.x - back) * ease((f - 0.36) / 0.64) - out.dot(e.dir));
+        out.y = A.y + (over - A.y) * ease(f / 0.55) + (_c.y - over) * ease((f - down) / (1 - down));
+      } else if (n.wall || Math.abs(_c.y - A.y) < 0.3) arc(A, _c, Math.max(A.y, _c.y) + (n.wall ? 0 : 0.08), ease(f), out);
+      else if (!under) {
         /* down off the top of it */ out.lerpVectors(A, _c, ease(f));
-        out.y = A.y + 0.04 * w + (_c.y - A.y) * ease((f - 0.2) / 0.8);
-      } else rim(A, _c, e.top + this.ankle + 0.07, f, out, k < 0 ? clamp((hip.dot(e.dir) - A.dot(e.dir)) / 0.35) : 0);
+        out.y = A.y + 0.04 * w + (_c.y - A.y) * ease((f - 0.28) / 0.72);
+      } else rim(A, _c, over, f, out, k >= 0 ? 0 : clamp((hip.dot(e.dir) - A.dot(e.dir)) / 0.35));
       /* the leg swings out to the side and round the hip, not through it */ out.addScaledVector(this.side, (i ? -1 : 1) * (n.wall ? 0.03 : 0.17) * w);
       if (out.y < e.top + this.ankle) out.addScaledVector(e.dir, -0.05 * w);
       const r = _w.copy(out).sub(hip),
@@ -284,6 +297,10 @@ export class Climb {
       this.on[2 + i] = this.tread(i, u, root.localToWorld(r.local(i ? 'R_Thigh' : 'L_Thigh', _v)), _b);
       root.worldToLocal(r.footT[i].copy(_b));
       r.footTilt[i] = this.tilt[i] * keep;
+      const H = this.way.feet[i === this.lead ? 0 : 1],
+        wide = H.some((q, j) => q.wall && u >= q.go && u < (H[j + 1].go + H[j + 1].at) / 2) ? 0.95 : 0;
+      this.open[i] += (wide - this.open[i]) * (1 - Math.exp(-14 * dt));
+      r.kneeOut[i] = this.open[i] * keep;
       r.footW[i] = come * keep;
       this.hand(r, root, i, u, dt);
     }
@@ -301,7 +318,7 @@ export class Climb {
     root.worldToLocal(this.spot(0.06, i ? -0.24 : 0.24, this.e.top + 0.015 - this.ankle, _a));
     const far = r.local(i ? 'R_UpperArm' : 'L_UpperArm', _c).distanceTo(_a);
     if (low) this.loose[i] = 1;
-    else if (u > until || (u > from + 0.1 && this.on[i] && far > this.b.arm + 0.05)) this.loose[i] = Math.min(1, this.loose[i] + dt / 0.22);
+    else if (u > until || (u > from + 0.1 && this.on[i] && far > this.b.arm + 0.035)) this.loose[i] = Math.min(1, this.loose[i] + dt / 0.22);
     const l = ease(this.loose[i]),
       /* too far away for it yet, the hand only goes that way */ w =
         (low ? 0.7 * part(u, 0.1, 0.4) : part(u, 0, from) * (l ? 1 : 1 - part(far, this.b.arm + 0.05, this.b.arm + 0.4))) * (1 - part(u, 0.8, 1));
@@ -328,7 +345,7 @@ export class Climb {
     return this.on;
   }
   free(r: Rig) {
-    r.footW[0] = r.footW[1] = r.handW[0] = r.handW[1] = r.footTilt[0] = r.footTilt[1] = 0;
+    r.footW[0] = r.footW[1] = r.handW[0] = r.handW[1] = r.footTilt[0] = r.footTilt[1] = r.kneeOut[0] = r.kneeOut[1] = 0;
     if (this.mine) {
       r.palms[0].w = r.palms[1].w = 0;
       r.palms[0].elbow = r.palms[1].elbow = undefined;
