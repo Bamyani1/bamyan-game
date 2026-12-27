@@ -55,7 +55,7 @@ const LOW = at(
 export const FIRST = LOW.length,
   COUNT = STRIP.length;
 /** so much of a print has to be trodden out, and how quickly one sheep does it */ const GONE = 0.55,
-  TREADS = 0.95,
+  TREADS = 0.3,
   /** that many wiped out in a row, and nobody finds the trail again */ LOSES = 3,
   /** they bend down at each print, seconds */ READS = 2.2,
   /** the other two keep so far to the side of the first, metres */ ASIDE = 9;
@@ -81,7 +81,7 @@ export class Hill {
     m.after(() => d.extra.delete(draw));
     m.each((dt) => {
       if (runs(m)) this.ran = g.time;
-      for (let i = FIRST; i < FIRST + (this.keep ? COUNT / 2 : COUNT); i++) if (this.trail.covered(i) < 1) this.trail.cover(i, this.trail.covered(i) + this.herd.over(this.trail.signs[i], 1.35) * TREADS * dt);
+      for (let i = FIRST; i < FIRST + (this.keep ? COUNT / 2 : COUNT); i++) if (this.trail.covered(i) < 1) this.trail.cover(i, this.trail.covered(i) + this.herd.over(this.trail.signs[i], 1.05) * TREADS * dt);
     }, true);
     this.S.onFound = (by) => this.lose(by, g.time - this.ran < 7 ? LOST.heard : LOST.seen);
     this.S.onHit = () => m.fail(...LOST.hit);
