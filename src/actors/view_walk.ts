@@ -10,7 +10,8 @@ const UP = new THREE.Vector3(0, 1, 0),
   _a = new THREE.Vector3(),
   _f = new THREE.Vector3(),
   _n = new THREE.Vector3(),
-  _m = new THREE.Vector3();
+  _m = new THREE.Vector3(),
+  _p = new THREE.Vector3();
 /** in a small room: degrees, metres, metres to his side, top of his head from the upper edge */ const ROOM = [66, 1.9, 0.45, 0.32] as const,
   TOP = 1.76,
   LOW = 1.45;
@@ -211,38 +212,57 @@ export class Behind {
       this.bent = spring(this.bent, this.lv, c.liftTo, time, dt);
     }
   }
+  /** seconds a post has stood between him and the view */ private hid = 0;
+  /** What stands there at `d` metres is no wider than a pillar of an arcade: on both sides of it the way goes on. */
+  private thin(from: THREE.Vector3, n: THREE.Vector3, d: number, L: number) {
+    if (d < 0.7) return false;
+    const to = Math.min(L, d + 1.1),
+      go = (m: number) => this.c.sweep(from, _p.copy(n).applyAxisAngle(UP, Math.atan(m / d)), to, this.c.feeler) >= to - 0.02;
+    return go(0.4) ? go(-1.05) : go(-0.4) && go(1.05);
+  }
   /** Nothing between him and the view: it moves in before a wall comes, and out again slowly. */
   private keep(dt: number, S: THREE.Vector3, n: THREE.Vector3, L: number, vy: number, mx: number, mz: number, cut: boolean) {
     const c = this.c,
       far = Math.max(L, cut ? 0 : Math.min(this.dist, 8)),
-      free = c.sweep(S, n, far),
-      car = c.car && free < far - 0.05,
+      hit = c.sweep(S, n, far),
+      car = c.car && hit < far - 0.05,
+      /* a post is no wall: the view swings past behind it, and goes before it when he stays there */ post = !cut && !car && hit < far - 0.05 && this.thin(S, n, hit, far),
+      free = post ? far : hit,
       wall = car ? c.sweep(S, n, far, undefined, SOLID) : free;
+    this.hid = post ? this.hid + dt : 0;
     let goal = Math.min(free, L);
+    if (post && (this.hid > 0.35 || L < hit + 0.45)) goal = Math.min(goal, Math.max(0.6, hit - 0.05));
     if (free >= L - 0.05)
       for (const a of [-0.32, 0.32]) {
-        const d = c.sweep(S, _a.copy(n).applyAxisAngle(UP, a), L, c.feeler);
-        if (d < L) goal = Math.min(goal, Math.max(d * 1.25, L * 0.72));
+        const m = _a.copy(n).applyAxisAngle(UP, a),
+          d = c.sweep(S, m, L, c.feeler);
+        if (d < L && !this.thin(S, m, d, L)) goal = Math.min(goal, Math.max(d * 1.25, L * 0.72));
       }
     const spin = dt > 0 && !cut ? wrap(vy - this.yaw) / dt : 0,
       still = Math.hypot(mx, mz) < 1e-4;
     this.yaw = vy;
     this.spin = cut ? 0 : damp(this.spin, spin, 20, dt);
-    let soon = false;
-    if (!cut && !car && dt > 0 && (Math.abs(this.spin) > 0.15 || !still)) {
-      const t = Math.min(12, 0.16 / dt),
-        d = c.sweep(_m.set(S.x + mx * t, S.y, S.z + mz * t), _a.copy(n).applyAxisAngle(UP, clamp(this.spin * 0.16, -0.6, 0.6)), L, c.feeler);
-      if (d < L - 0.05) {
-        goal = Math.min(goal, Math.max(d - 0.1, 0.9));
-        soon = true;
+    let soon = 0;
+    if (!cut && !car && dt > 0 && (Math.abs(this.spin) > 0.15 || !still))
+      for (const ahead of VIEW.soon) {
+        const go = (Math.hypot(mx, mz) * ahead) / dt,
+          from = _m.copy(S);
+        /* where he will be, or before the wall he runs against */ if (go > 0.02) from.addScaledVector(_p.set(mx, 0, mz).normalize(), Math.max(0, c.sweep(S, _p, go, c.feeler) - 0.05));
+        const m = _a.copy(n).applyAxisAngle(UP, clamp(this.spin * ahead, -1, 1)),
+          d = c.sweep(from, m, L, c.feeler);
+        if (d < L - 0.05 && !this.thin(from, m, d, L)) {
+          goal = Math.min(goal, Math.max(d - 0.1, 0.4));
+          soon = ahead * 0.6;
+          break;
+        }
       }
-    }
+    const was = this.dist;
     if (cut) {
       this.dist = goal;
       this.dv.v = 0;
     } else {
       const left = goal - this.dist,
-        T = left < 0 || this.dist < 1.3 ? (soon ? 0.1 : 0.2) : 0.45;
+        T = left < 0 || this.dist < 1.3 ? (post ? 0.35 : soon || 0.2) : 0.45;
       /* coming out fast it brakes in time */ this.dist = spring(
         this.dist,
         this.dv,
@@ -251,12 +271,16 @@ export class Behind {
         dt,
       );
     }
+    /* moving in it stops where it should, and not in his head */ if (was >= goal && this.dist < goal) {
+      this.dist = goal;
+      this.dv.v = 0;
+    }
     c.clear = free;
     const hard = car ? wall : free;
     if (this.dist > hard) {
       this.dist = hard;
-      this.dv.v = Math.min(0, this.dv.v);
+      this.dv.v = goal < hard ? Math.min(0, this.dv.v) : 0;
     }
-    if (car) this.dist = Math.min(wall, Math.max(this.dist, 0.95));
+    if (car) this.dist = Math.min(wall, Math.max(this.dist, Math.min(0.95, was + 3 * dt)));
   }
 }

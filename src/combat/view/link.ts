@@ -20,6 +20,7 @@ export const VIEW = {
   sideReady: 0.5,
   /** × each second: how fast the view catches up; it stays speed / this behind him */ pull: 26,
   /** the same while he crouches behind a wall and there is more to see beside it */ peek: 1,
+  /** seconds it looks ahead for walls */ soon: [0.14, 0.28, 0.42],
   /** version `aim`, gun in his hands and low */ ready: [48, 2.4] as const,
   /** seconds into his eyes and out again */ into: 0.4,
   out: 0.4,
