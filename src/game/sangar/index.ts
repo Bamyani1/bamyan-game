@@ -1,5 +1,6 @@
 import type { Object3D } from 'three';
 import type { OwnSound } from '../../audio/mixer';
+import type { Wear } from '../../actors/outfits';
 import type { Mission, Run } from '../run';
 import type { Pair } from '../../core/read';
 import type { HeroId, Row, TaleMission } from './info';
@@ -44,6 +45,11 @@ export class Tale {
   }
   /** For the test robot. */ steps(id: string) {
     return SANGAR.find((m) => m.id === id)?.steps ?? [];
+  }
+  /** What the missions behind him, or those before this one, have put on him. */
+  wears(m?: Mission): Partial<Wear> {
+    const n = m ? SANGAR.findIndex((q) => q.id === m.id) : SANGAR.length;
+    return Object.assign({}, ...SANGAR.slice(0, n).map((q) => (this.isDone(q.id) ? q.wears : null)));
   }
   open(m: TaleMission) {
     return m.needs.every((n) => this.isDone(n) || !SANGAR.some((q) => q.id === n));

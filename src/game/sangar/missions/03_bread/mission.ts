@@ -28,6 +28,7 @@ const BREAD: TaleMission = {
   pay: 0,
   sky: { season: 'summer', weather: 'fog' },
   tale: 'sangar',
+  wears: { scarf: 'wine' },
   city: 'bamyan',
   order: 3,
   needs: ['s02_latif'],
