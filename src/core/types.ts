@@ -67,6 +67,7 @@ export interface CameraRig {
 }
 
 export interface PlayerApi {
+  /** metres that his backpack stands out behind him, 0 without one */ readonly pack: number;
   root: THREE.Object3D;
   /** Feet position. */
   position: V3;
@@ -339,7 +340,7 @@ export interface VoiceHandle extends LoopHandle {
 export type ActionMood = 'hide' | 'search' | 'fight' | 'chase';
 export type Volume = 'master' | 'music' | 'action' | 'sfx';
 /** How a line is spoken, or what it comes through. */
-export type VoiceWay = 'talk' | 'low' | 'whisper' | 'shout' | 'phone' | 'radio' | 'door';
+export type VoiceWay = 'talk' | 'low' | 'whisper' | 'shout' | 'phone' | 'radio' | 'radios' | 'door';
 /** The spoken lines of a mission: `<base><file>.m4a`, and `<base>list.json` names the files that are there. */
 export interface VoiceSet {
   base: string;
@@ -370,7 +371,7 @@ export interface AudioApi {
     name: string,
     o: { pos: V3; vol?: number; at?: number },
   ): VoiceHandle | null;
-  music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
+  /** In Sangar one 'tense' is enough: the piece rises and sinks by itself with the danger. 'chase': he runs. null: no music, but a fight has its own; for bread and goodbyes. 'quiet': none, not even in a fight. */ music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
   /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;
@@ -385,6 +386,7 @@ export interface AudioApi {
     mood: ActionMood | 'auto' | null,
     o?: { front?: number },
   ): void;
+  /** 0..1, told again and again while it lasts: how nearly somebody the fight does not know has found him; 1: found */ danger?(k: number): void;
   setVolume(kind: Volume, v: number): void;
   /** sounds that only this mission has (its sounds.json), fetched now; rejects if a name is taken. base: folder of the files, or `url` in an entry */ add?(
     id: string,
@@ -424,7 +426,15 @@ export interface Events {
   /** a blow on his raised arms; parry: just in time */ 'player:block': { pos: V3; parry: boolean };
   /** a falling body reaches the ground */ 'body:fall': { pos: V3 };
   'player:land': { speed: number };
-  footstep: { pos: V3; surface: Surface; run: boolean; player: boolean; /** only in the test fight */ gait?: 'crouch' | 'walk' | 'run' | 'sprint' };
+  footstep: {
+    pos: V3;
+    surface: Surface;
+    run: boolean;
+    player: boolean;
+    /** the hero's alone */ gait?: 'crouch' | 'walk' | 'run' | 'sprint';
+    /** and his speed, m/s */ v?: number;
+  };
+  /** the hero breathes so hard that one hears it: 0..1 */ 'body:breath': { out: boolean; hard: number };
   /** the hero's hands and body on something, only in the test fight; hard: 0..1 */ 'body:move': {
     kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide';
     pos: V3;

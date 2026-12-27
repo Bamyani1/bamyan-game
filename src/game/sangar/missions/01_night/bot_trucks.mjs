@@ -1,4 +1,4 @@
-/** The five trucks on the road: he moves in the light of the soldier and is shot, and the next try has to be the same scene again, soldier, light and all. */
+/** The five trucks on the road: he comes out into the light of the soldier and is shot, and the next try has to be the same scene again, soldier, light and all. */
 const watch = () => {
   const g = __game,
     L = (window.__seen = []);
@@ -13,7 +13,7 @@ const watch = () => {
       v = r.cars.get('column2');
     e.trucks = Math.max(e.trucks, n?.column.length ?? 0);
     e.crew = Math.max(e.crew, [...r.people.keys()].filter((k) => /^crew/.test(k)).length);
-    e.still ||= /Don.t move/.test(__bot.obj());
+    e.still ||= /Stay behind|He has seen/.test(__bot.obj());
     if (he && !he.aboard && he.act) e.down ||= +g.time.toFixed(1);
     if (he && v) {
       e.truck = v.position.toArray().map(Math.round);
@@ -25,9 +25,9 @@ const watch = () => {
     e.t = +g.time.toFixed(1);
   }, 100);
 };
-/** Where he hides at each try: at the mark itself, a few steps beside it, and far behind the house. */
+/** Where he is at each try: at the mark behind the house, in the open lane, and far behind the house. */
 const HIDES = [
-  [-317, -163.3],
+  [-321.2, -165.3],
   [-321.5, -163.5],
   [-341, -168],
 ];
@@ -58,29 +58,28 @@ export const trucks = (bots) => ({
       const e = await t.ev((i) => window.__seen[i], i);
       t.ok(`try ${i + 1}: the trucks, the soldiers and the light`, met && e?.down && e.trucks === 5 && e.crew === 6 && e.still, JSON.stringify(e));
       if (i === HIDES.length - 1) break;
-      /* he runs about in the light, or it is made up for him */ await t.ev((run) => {
+      /* he comes out into the light, or it is made up for him */ await t.ev((run) => {
         __bot.stop();
         const r = (window.__try = __bot.run());
         if (!run) return __game.player.damage(1e4);
-        __game.input.sim('KeyW', true);
-        r.after(() => __game.input.sim('KeyW', false));
+        r.each(() => Math.hypot(__game.player.position.x + 318.5, __game.player.position.z + 162.6) > 0.8 && __game.player.teleport(-318.5, -162.6));
       }, !i);
       if (!(await t.until('he is shot', () => window.__try.over, 40))) return;
       await t.until('the next try', () => __bot.run() !== window.__try && !__bot.scene() && !__bot.run().dark, 60);
     }
     t.ok('they drive on', await t.until('the river', () => /to the river/.test(__bot.obj()), 100));
   },
-  /** Low and still he is left in peace, wherever he lies, also on the way of the soldier. Upright he is found there. */
+  /** What a man would see: in the open and in the light he is found, low or not; behind the wall or far off in the dark he is not. `flee`: he goes back behind the house as soon as the soldier has seen something. */
   'seen-road-s01_night': async (t) => {
     await t.open('qa&mission=s01_night&step=1');
-    for (const [x, z, up] of [
-      [-317, -163.3],
-      [-317, -163.3, true],
-      [-318.5, -162.6],
-      [-318.5, -162.6, true],
-      [-321.5, -163.5],
-      [-321.5, -163.5, true],
-      [-341, -168],
+    for (const [name, x, z, up, end, flee] of [
+      ['low in the open lane', -318.5, -162.6, 0, 'found'],
+      ['upright in the open lane', -318.5, -162.6, 1, 'found'],
+      ['low at the corner of the house, on the side of the light', -317, -163.3, 0, 'found'],
+      ['low behind the wall', -321.2, -165.3, 0, 'gone'],
+      ['upright behind the wall', -321.2, -165.3, 1, 'gone'],
+      ['low far off in the dark', -341, -168, 0, 'gone'],
+      ['seen, and back behind the house in time', -320.5, -163, 0, 'gone', [-322, -172]],
     ]) {
       await t.ev(() => {
         window.__try = __bot.run();
@@ -89,32 +88,37 @@ export const trucks = (bots) => ({
       if (!(await t.until('a new try', () => __bot.run() !== window.__try && __bot.step() === 's01_night/road' && !__bot.scene() && !__bot.run().dark, 60)))
         return;
       await t.ev(
-        ([x, z, up]) => {
-          const g = __game,
-            P = g.player,
+        ([x, z, up, flee]) => {
+          const P = __game.player,
             r = (window.__try = __bot.run()),
-            w = (window.__see = { near: 99, health: 100, sus: 0, t: 0 });
+            w = (window.__see = { near: 99, health: 100, saw: 0, moved: 0, t: 0 });
           let on = false;
-          P.teleport(-320.5, -162.5);
+          P.teleport(-327, -164.2);
           r.each((dt) => {
             if (!r.data.s01.column.length) return;
             const he = r.people.get('crew21');
-            /* from then on he is left alone: Gorgak may draw him to his side */ if (!on) P.teleport(x, z);
+            if (!on) P.teleport(x, z);
             on = true;
-            /* without a hand on Gorgak, who would keep him down */ if (up) r.data.s01.dog.calm = () => {};
             P.crouching = !up;
             w.health = Math.round(P.health);
             if (he && !he.aboard) {
               w.t += dt;
-              if (P.state === 'foot' && w.t > 1) w.head = Math.max(w.head ?? 0, +(P.rig.bone('Head', P.position.clone()).y - P.position.y).toFixed(2));
+              if (/He has seen/.test(__bot.obj())) w.saw ||= +w.t.toFixed(1);
+              if (flee && w.saw && !w.fled) {
+                w.fled = 1;
+                P.teleport(...flee);
+              }
+              if (!w.fled) w.moved = Math.max(w.moved, +Math.hypot(P.position.x - x, P.position.z - z).toFixed(2));
               w.near = Math.min(w.near, +Math.hypot(he.position.x - P.position.x, he.position.z - P.position.z).toFixed(1));
+              if (P.health < 100) w.hit ||= +w.t.toFixed(1);
             }
           });
         },
-        [x, z, up],
+        [x, z, up, flee],
       );
-      const end = await t.until('it ends', () => (window.__try.over ? 'found' : /to the river/.test(__bot.obj()) ? 'gone' : null), 120);
-      t.ok(`${x} ${z} ${up ? 'upright: found' : 'low: left in peace'}`, end === (up ? 'found' : 'gone'), JSON.stringify(await t.ev(() => window.__see)));
+      const was = await t.until('it ends', () => (window.__try.over ? 'found' : /to the river/.test(__bot.obj()) ? 'gone' : null), 120),
+        w = await t.ev(() => window.__see);
+      t.ok(`${name}: ${end}`, was === end && (!flee || !!w.saw), JSON.stringify(w));
     }
   },
 });

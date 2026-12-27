@@ -164,16 +164,7 @@ def own_kaka_tail():
 def smooth(x, sec): return np.sqrt(sosfiltfilt(butter(1, 1 / sec, 'low', fs=SR, output='sos'), (x ** 2).mean(1)).clip(1e-8))
 def even(x, sec, k): e = smooth(x, sec); m = np.median(e); return x * (m / np.maximum(e, m * .05))[:, None] ** k
 def mid(x, lo, hi, o=1): return sosfiltfilt(butter(o, (lo, hi), 'band', fs=SR, output='sos'), x, axis=0)
-def act_bed():
-    """The slow piece behind Sangar's fights. Every stroke of it becomes a swell that nobody hears begin; it comes and goes four times in 84 s, and a small speaker can play it."""
-    L = 84; g = np.random.default_rng(2); t = np.arange(n(14)) / SR; h = g.standard_normal((len(t), 2)) * ((1 - np.exp(-t / 1.1)) * np.exp(-t / 3.2))[:, None]; h /= np.sqrt((h ** 2).sum(0)); full = lambda x: np.sqrt((x ** 2).mean()) + 1e-9
-    x = even(load(get('iron'), 2, 0, 108), 2.5, .75); x = np.stack([fftconvolve(x[:, c], h[:, c])[:len(x)] for c in (0, 1)], 1); x = mid(x, 55, 4200, 2); x = x + 2.2 * mid(x, 320, 2600)
-    d = mid(x, 45, 160, 2); d = d / np.abs(d).max(); o = mid(np.tanh(d * 4) ** 2 * np.sign(d), 130, 700, 2); x = x + o * full(x) * .45 / full(o)
-    x = even(round_(x[n(4):], L, 5), 1.5, .8); t = np.arange(n(L)) / SR; e = .12 + sum(k * np.exp(-.5 * ((t - p - s) / (5.2 * w)) ** 2) for p, k, w in ((10, 1, 1), (33, .85, 1), (56, 1, 1.2), (75, .6, .7)) for s in (-L, 0, L))
-    save('act_bed', level(x / full(x) * e[:, None], -18, -1.5), loop=True, kbps=96, ins=[0, 22, 43, 66])
-
-
-USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',), act_bed=('iron',),
+USED = dict(own_ak=('ak_range', 'saiga', 'ak_42', 'ak_39'), own_ak_tail=('ak_range',), step_dirt=('boots', 'soil'), run_dirt=('boots', 'soil'), fire_big=('bonfire', 'campfire', 'rumble'), crickets=('night',), wind=('canigou',),
             run_asphalt=('road', 'soil'), step_asphalt=('shoes', 'soil'), blast=('ex10', 'ex13', 'bang', 'single', 'rubble'), glass_break=('pane_a', 'pane_b', 'pane_c'), body_fall=('fall_a', 'fall_b', 'fall_c', 'fall_d', 'jacket'), hit=('punches', 'fist_a', 'fist_b', 'jacket'), hit_hard=('punches', 'fist_a', 'fist_b', 'jacket'),
             grunt=('fighter', 'efforts'), hurt=('efforts', 'pain_b'), call_hurt=('pain_a', 'pain_b'), breath=('gasp',), own_kaka_tail=('mosin_23', 'mosin_24', 'mosin_25', 'mosin_26'))
 def finish(team, names, used, src, how=None):
@@ -191,4 +182,4 @@ def finish(team, names, used, src, how=None):
 if __name__ == '__main__':
     names = MINE or list(USED)
     for q in names: globals()[q]()
-    finish('field', names, USED, SRC, {'act_bed': 'slowed, every stroke softened into a swell, looped, loudness matched'})
+    finish('field', names, USED, SRC, {})

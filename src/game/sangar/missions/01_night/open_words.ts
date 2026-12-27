@@ -53,12 +53,13 @@ export const GOAL = {
   ],
   corner: [HOUSE, ['Go between the houses in front of you, to the main road'], [N, 'Between the houses, to the road.']],
   trucks: [
-    ['Hide behind the corner of this house'],
-    ['Trucks with soldiers are coming. Go to the marked corner and stay low'],
+    ['Hide behind this house'],
+    ['Trucks with soldiers are coming. Go to the marked place and keep the wall between you and the road'],
     [N, "Get down behind the corner. They mustn't see us."],
   ],
-  still: [["Don't move"], ['A soldier is searching the wall with his light. Stay down until they drive on']],
-  off: [['Get off the road!'], ['They can see you. Back behind the corner of the house']],
+  still: [['Stay behind the wall'], ['A soldier is searching with his light. If it falls on you he sees you, also when you crouch']],
+  seen: [['He has seen something'], ['He is coming to look. Get away from there, out of his light, and put a wall between you']],
+  off: [['Get off the road!'], ['They can see you. Back behind the house']],
   road: [
     ['Go to the river near the west bridge'],
     [`Cross the main road and go behind the big house. Follow ${WOLF.name}`],
@@ -75,7 +76,7 @@ export const GOAL = {
   shallow: [ACROSS, ['Now! Wade straight through the water'], [N, 'Through the water, straight across.']],
 } satisfies Record<string, Goal>;
 /** While they roll past him. */
-export const PASSED = (n: number, of: number): Pair => [`Stay low. ${n} of ${of} trucks have passed`];
+export const PASSED = (n: number, of: number): Pair => [`Stay behind the wall. ${n} of ${of} trucks have passed`];
 export const TEACH = {
   give: ['{E} to give him the bread'],
   walk: ['{W}{A}{S}{D} to walk, {Mouse} to look'],
@@ -83,8 +84,12 @@ export const TEACH = {
   map: ['The small map shows the way. {M} opens the big one'],
   down: ['{C} to crouch'],
 } satisfies Record<string, Pair>;
+/** He has run, but they are after him. */
+export const CAUGHT: Pair = ['The soldiers have found you.'];
 export const TIP = {
-  trucks: ['Stay behind the corner and keep down until all five trucks are past.'],
+  trucks: ['Stay behind the house until all five trucks are past. In the open they see you, also when you crouch.'],
+  lit: ['His light was on you. Crouching makes you smaller, but it does not hide you. Keep the wall between you and him.'],
+  close: ['He came close enough to see you in the dark. When he walks towards you, go back behind the house.'],
   river: [`Send ${WOLF.name} first. When the light has turned to him, go straight through the water.`],
 } satisfies Record<string, Pair>;
 export const LABEL = {
@@ -93,7 +98,7 @@ export const LABEL = {
   yard: ['The gate'],
   road: ['The main road'],
   bank: ['The river'],
-  corner: ['Behind the corner'],
+  corner: ['Behind the house'],
   light: ['The light on the bridge'],
   far: ['The other bank'],
   send: [`Send ${WOLF.name}`],
