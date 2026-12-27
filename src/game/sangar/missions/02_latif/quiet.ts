@@ -165,7 +165,7 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
       }),
       beat('8.23', { cam: see(P, 1.1), do: () => (k.look = P.position) }),
       beat('8.24', {
-        cam: () => m.shot(crate.position.clone(), Math.PI, { az: -0.75, d: 2.5, h: 1.4, look: 0.8, fov: 46, to: 0.05, push: 0.3, dur: 9 }),
+        cam: () => m.shot(crate.position.clone(), Math.PI, { az: -0.75, d: 3.1, h: 1.5, look: 1.05, fov: 46, to: 0.05, push: 0.25, dur: 9 }),
         do: () => {
           lift = 0;
           soon(m, 0.4, () => kaka.bears(gun, true));

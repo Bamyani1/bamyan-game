@@ -5,7 +5,7 @@ import type { Run } from '../../../run';
 import { flat, V } from '../../noise';
 import { soon } from '../../pieces/soon';
 import { handset } from '../../props';
-import { cut, face } from '../01_night/shots';
+import { cut } from '../01_night/shots';
 import type { Busy } from './busy';
 import { faces, HERE, together, turn } from './stand';
 import { said } from './voices';
@@ -70,16 +70,16 @@ export async function phone(m: Run, mate: Busy, kaka: Busy) {
       beat('8.2', { cam: see(P), do: () => soon(m, 2.6, () => (ring = true)) }),
       beat('8.3', { cam: see(k), do: () => (ring = true) }),
       { secs: 2.8, cam: two(P, r), do: () => (lift(), (r.look = k.position)) },
-      beat('8.4', { cam: () => face(m, k, { d: 1.7, fov: 40, az: [-0.9, -1.2, 0.9, 1.2, -0.6, 0.6] }) }),
+      beat('8.4', { cam: see(k, 1.7, { fov: 40, az: [-0.9, -1.2, 0.9, 1.2, -0.6, 0.6] }) }),
       beat('8.5', { cam: see(k, 1.15) }),
       beat('8.6', { cam: two(P, r, 1.9) }),
       beat('8.7', { cam: see(k, 1.05) }),
-      { secs: 1.6, cam: () => face(m, k, { d: 1.7, fov: 42, az: [0.9, 1.2, -0.9, -1.2] }), do: put },
+      { secs: 1.6, cam: see(k, 1.7, { fov: 42, az: [0.9, 1.2, -0.9, -1.2] }), do: put },
       beat('8.8', { cam: see(r), do: () => (together(m, r, k), turn(r, k), (r.look = k.position)) }),
       beat('8.9', { cam: see(k), do: () => turn(k, r) }),
       beat('8.10', { cam: see(P), do: () => (turn(P, k), (k.look = P.position)) }),
       beat('8.11', { cam: two(k, P, 2), do: () => turn(k, P) }),
-      beat('8.12', { cam: see(P, 1.1) }),
+      beat('8.12', { cam: see(P, 1.25, { az: [-0.42, 0.42, -0.75] }), do: () => turn(P, k) }),
       beat('8.13', { cam: see(r, 1.1), do: () => (turn(r, P), (r.look = P.position)) }),
       beat('8.14', { cam: see(P, 1.1), do: () => (turn(P, r), cut(m, 4.4, see(r, 1.15))) }),
     ],

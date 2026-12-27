@@ -13,7 +13,7 @@ import { night } from './common';
 import { late } from './hut';
 import { bears } from './loot';
 import { HOME } from './place';
-import { faces } from './stand';
+import { apart, faces } from './stand';
 import { said } from './voices';
 import { GOAL, LAMPS_OUT } from './words';
 /** Here Sohrab stands still and asks him; then he goes on by himself, as far as `on`. */
@@ -32,7 +32,7 @@ async function asked(m: Run, r: Person) {
   await m.wait(0.7);
   await m.scene(
     [
-      beat('9.1', { cam: see(r), do: () => light(0.9) }),
+      beat('9.1', { cam: see(r), do: () => (apart(m, r, 1.45), light(0.9)) }),
       beat('9.2', { cam: see(P) }),
       /* he waits */ { secs: 2.2, cam: see(r, 1.1), do: () => mood(r, 'closed', 1) },
       { secs: 1.8, cam: see(P, 1.05), do: () => mood(P, 'ashamed', 1) },

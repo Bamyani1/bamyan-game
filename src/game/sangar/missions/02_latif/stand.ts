@@ -30,18 +30,25 @@ export function together(m: Run, mate: Person, kaka: Person) {
   P.crouching = false;
   P.lies(on(HERE.me), to(HERE.me, HERE.mate));
 }
-/** The faces of those who talk: `see` one of them, `two` of them, with a soft light on whoever is seen. */
+/** The faces of those who talk: `see` one of them, `two` of them, with a soft light on that side of whoever is seen that the picture shows. */
 export function faces(m: Run, all: (Person | Hero)[]) {
   let seen = all[0];
-  const rest = (...q: (Person | Hero)[]) => all.filter((o) => !q.includes(o));
+  const rest = (...q: (Person | Hero)[]) => all.filter((o) => !q.includes(o)),
+    wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)),
+    lit = () => {
+      const c = m.g.camera.position,
+        p = seen.position,
+        from = Math.atan2(c.x - p.x, c.z - p.z);
+      return { rig: seen.rig, position: p, yaw: from + Math.max(-0.8, Math.min(0.8, wrap(seen.yaw - from))) };
+    };
   return {
     see:
-      (q: Person | Hero, d = 1.25) =>
-      () => ((seen = q), face(m, q, { d, crowd: rest(q) })),
+      (q: Person | Hero, d = 1.25, o: Parameters<typeof face>[2] = {}) =>
+      () => ((seen = q), face(m, q, { d, crowd: rest(q), ...o })),
     two:
       (a: Person | Hero, b: Person | Hero, d = 2.1) =>
       () => ((seen = a), both(m, a, b, { d, crowd: rest(a, b) })),
-    light: (k = 0.55) => shine(m, () => seen, k, 0.8),
+    light: (k = 0.55) => shine(m, lit, k, 0),
   };
 }
 /** At a cut: he stands turned to somebody. */
