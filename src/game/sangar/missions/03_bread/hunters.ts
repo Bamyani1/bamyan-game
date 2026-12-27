@@ -6,6 +6,7 @@ import type { Run } from '../../../run';
 import type { Gorgak } from '../../../team/wolf';
 import { Man, Squad } from '../../guards';
 import { flat, Noise, V, wrap } from '../../noise';
+import { HOT, KIND } from '../../pieces/aim';
 import { day, kept, type P2 } from './common';
 import { LINES } from './lines';
 import { Nets } from './nets';
@@ -17,8 +18,9 @@ const ROUNDS: [no: number, round: Stop[]][] = [
     [
       0,
       [
-        { x: -2786, z: -103, wait: 5, yaw: -2.6 },
-        { x: -2777, z: -90, wait: 4 },
+        { x: -2785, z: -101, wait: 4, yaw: 0.6 },
+        { x: -2777, z: -89, wait: 6, yaw: 0.9 },
+        { x: -2786, z: -104, wait: 5, yaw: -2.6 },
       ],
     ],
     [
@@ -38,8 +40,9 @@ const ROUNDS: [no: number, round: Stop[]][] = [
     [
       4,
       [
-        { x: -2811, z: -101, wait: 6, yaw: 2.6 },
+        { x: -2811, z: -99, wait: 5, yaw: -0.4 },
         { x: -2818, z: -84, wait: 5 },
+        { x: -2811, z: -101, wait: 6, yaw: 2.6 },
       ],
     ],
     [
@@ -52,23 +55,25 @@ const ROUNDS: [no: number, round: Stop[]][] = [
     [
       5,
       [
-        { x: -2802, z: -137, wait: 5, yaw: 0.4 },
-        { x: -2784, z: -139, wait: 5, yaw: -0.4 },
+        { x: -2806, z: -143, wait: 6, yaw: 2.8 },
+        { x: -2786, z: -147, wait: 5, yaw: 2 },
+        { x: -2797, z: -138, wait: 5, yaw: 0.1 },
       ],
     ],
   ],
   IN_RAVINE = [3, 5],
-  /** the nets hang on these */ NETS = [1, 4, 0];
+  /** the nets hang on these */ NETS = [1, 4, 2];
 /** What he meets at first, and after two losses. */
-const FIRST = { sight: 30, hunt: 45, most: 2, react: 1, hit: 1, lazy: 26, aim: 0.55 },
-  AGAIN = { sight: 24, hunt: 30, most: 1, react: 1.25, hit: 0.8, lazy: 45, aim: 0.35 };
+const FIRST = { ...HOT, miss: 0, back: false, sight: 30, hunt: 45, lazy: 26, aim: 0.55 },
+  AGAIN = { ...KIND, back: false, sight: 24, hunt: 30, lazy: 45, aim: 0.35 };
 /** s they run after Gorgak when he comes past, and when they only see him; how many at once */
 const RUN = 8.5,
   GLIMPSE = 4,
   MOST = 3,
   /** m from the man he passes in which others come along */ WITH = 12,
   /** m a howl carries, less each time: they know it by then */ HOWL = [46, 34, 24],
-  /** m at which they see him run alone */ SEE = 24;
+  /** m at which they see him run alone */ SEE = 24,
+  /** s until their eyes are used to the light after the fog */ BLINK = 14;
 type Why = 'wait' | 'bait' | 'net' | 'pull' | 'turn' | 'off';
 export class Hunters {
   readonly S: Squad;
@@ -92,9 +97,9 @@ export class Hunters {
     const g = m.g,
       keep = kept(m);
     this.easy = m.tries > 1;
-    const { sight, hunt, most, react, hit, aim } = this.easy ? AGAIN : FIRST,
+    const { aim, lazy: _, ...rules } = this.easy ? AGAIN : FIRST,
       noise = (this.noise = new Noise(g)),
-      S = (this.S = new Squad(m, noise, { sight, hunt, most, react, hit, giveUp: false, back: false }));
+      S = (this.S = new Squad(m, noise, rules));
     m.after(() => noise.clear());
     S.reach = () => 70;
     for (const [no, round] of ROUNDS) {
@@ -160,6 +165,8 @@ export class Hunters {
   }
   /** The fog has gone: now they look about. */
   begin() {
+    let t = 0;
+    this.m.each((dt) => (this.S.gloom = 0.2 + 0.8 * Math.min(1, (t += dt) / BLINK) ** 2));
     for (const [k, j] of this.does) if (j.why === 'wait') this.let(k);
   }
   private take(k: Man, why: Why, till: number) {

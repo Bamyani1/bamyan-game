@@ -10,16 +10,15 @@ import { beat, say, tell } from './say';
 const THERE = 4,
   WITH = 14,
   /** s until the fog has slid away, at first and when he comes back */ LIFT = [7.5, 1.5];
-/** Over their two backs along the bare top, and then with a long lens at the men who come out of the fog. */
-function views(m: Run, H: Hunters): [CameraShot, CameraShot] {
-  const from = m.g.world.floorAt(CREST.x, CREST.z),
-    at = H.S.men[0].pos,
-    to = H.S.men[1].pos,
-    a = Math.atan2(PASS.x - CREST.x, PASS.z - CREST.z),
-    eye: [number, number, number] = [CREST.x + Math.sin(a) * 1.5 + 1.1, from + 1.75, CREST.z + Math.cos(a) * 1.5];
+/** Which way the pass lies. */
+const AHEAD = Math.atan2(PASS.x - CREST.x, PASS.z - CREST.z);
+/** Over their two backs along the bare top, and then with a long lens at the men who stand there one behind the other. */
+function views(m: Run): [CameraShot, CameraShot] {
+  const y = m.g.world.floorAt(CREST.x, CREST.z),
+    eye: [number, number, number] = [CREST.x + Math.sin(AHEAD) * 1.6, y + 1.7, CREST.z + Math.cos(AHEAD) * 1.6];
   return [
-    m.shot(on(m, CREST), a + Math.PI, { az: 0.16, to: 0.05, d: 5.6, push: 0.7, h: 2.3, look: 1.15, fov: 48, dur: 4.8 }),
-    { from: eye, look: [at.x, at.y + 1.1, at.z], lookTo: [to.x, to.y + 1.1, to.z], fov: 13, dur: 3.2, ease: 'inout' },
+    m.shot(on(m, CREST), AHEAD + Math.PI, { az: 0.16, to: 0.05, d: 5.6, push: 0.7, h: 2.3, look: 1.15, fov: 48, dur: 4.8 }),
+    { from: eye, look: [-2776.5, 54.4, -82], fov: 24, fovTo: 21, dur: 3.4, ease: 'linear' },
   ];
 }
 /** The fog slides off the hill and they stand among the men. From rock to rock to the pass; Gorgak goes where Arman points. */
@@ -36,6 +35,7 @@ export const around: Step = {
       d = day(m),
       D = d.dog!,
       P = g.player;
+    P.teleport(P.position.x, P.position.z, AHEAD, P.position.y);
     d.together(true);
     D.lame = 0.35;
     m.tip = TIP;
@@ -52,10 +52,11 @@ export const around: Step = {
         m.goal(...GOAL.net);
         g.ui.mark({ id: 'pass', pos: () => D.position, kind: 'objective' });
       });
+    m.data.hill = H;
     m.after(() => g.ui.unmark('pass'), true);
     d.fog.lift(LIFT[m.tries ? 1 : 0]);
     if (!m.tries) {
-      const [over, men] = views(m, H);
+      const [over, men] = views(m);
       await m.scene([{ cam: over, secs: 4.6 }, beat(m, kept(m).ravine ? 'm3-93' : 'm3-92', { cam: men })]);
     }
     await m.guard(d.fog.gone);
