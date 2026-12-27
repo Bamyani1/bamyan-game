@@ -5,8 +5,9 @@ import { tame } from '../../world/animals/crowd';
 import type { Spot } from '../kit';
 import { Gorgak } from '../team/wolf';
 import { Act, type Info } from './act';
+import { Pal } from './friend';
 import type { Life } from './index';
-/** Gorgak in free play. He walks with Jan Mohsen, waits when he is told to, keeps out of the way while there is work to do, and can be left at home. He has nobody to warn of and nobody to go for. */
+/** Who goes along in free play: Gorgak, and Sohrab (friend.ts). Gorgak walks with Jan Mohsen, waits when he is told to, keeps out of the way while there is work to do, and can be left at home. He has nobody to warn of and nobody to go for. */
 
 /** Work he would spoil by running along: he waits near by until it is done. */
 const APART = ['herd', 'football', 'tour', 'kite'];
@@ -18,12 +19,14 @@ const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.
 export class Along {
   wolf: Gorgak | null = null;
   readonly house: Kennel;
+  readonly pal: Pal;
   /** he was told to wait here */ private waits = false;
   /** he waits for the end of this work, or until the camera is lowered */ private aside: Act | 'photo' | null = null;
   private asked = 0;
   private whistled = -9;
   constructor(private L: Life) {
     this.house = new Kennel(L, this);
+    this.pal = new Pal(L);
   }
   /** He goes with Jan Mohsen; false: he is at home. */
   get on() {
@@ -35,6 +38,7 @@ export class Along {
   enter() {
     this.asked++;
     this.waits = false;
+    this.pal.enter();
     if (!this.on) return;
     const P = this.L.g.player,
       p = P.position;
@@ -43,11 +47,13 @@ export class Along {
     if (shown.includes('gorgak')) return;
     shown.push('gorgak');
     this.L.store();
-    this.L.g.ui.later(['Gorgak comes along'], ['Press H and he waits here. Press H again and he comes back to you.']);
+    this.L.g.ui.later(['Gorgak comes along'], ['Press N and he waits here. Press N again and he comes back to you.']);
   }
   leave() {
     this.asked++;
+    this.aside = null;
     this.drop();
+    this.pal.leave();
   }
   /** His body, at this place. */
   async come(x: number, z: number, yaw: number) {
@@ -83,40 +89,38 @@ export class Along {
     else void this.come(to.x, to.z, to.yaw).then((w) => w?.stay(to.x, to.z, to.yaw, 'lie'));
   }
   update(dt: number) {
-    const w = this.wolf,
-      L = this.L,
+    const L = this.L,
       g = L.g,
-      P = g.player;
-    if (!w || !dt) return;
-    if (this.on) {
-      const c = L.cur,
-        photo = P.camera.mode === 'photo',
-        apart = c && (c.locks || races(c) || APART.includes(c.info.id)) ? c : photo ? 'photo' : null;
-      if (apart !== this.aside) {
-        this.aside = apart;
-        if (!apart) this.waits || w.heel();
-        else if (apart === 'photo') this.waits || this.behind(w);
-        else if (races(apart)) void w.stay();
-        else this.makeRoom(apart, w);
-      }
-      if (g.input.pressed('KeyH') && P.state === 'foot' && !P.vehicle && !apart && !g.ui.blocking && !L.blocked()) this.whistle(w);
-      /* he does not sit alone at the other end of the valley: a car or a long way, and he comes after */ if (
-        this.waits &&
-        !apart &&
-        flat(w.position, P.position) > 160
-      ) {
-        this.waits = false;
-        w.heel();
-      }
-      /* a taxi, a bed or a day trip took him far away: he is there too, not on the road for minutes */ if (
-        !apart &&
-        !this.waits &&
-        flat(w.position, P.position) > FAR &&
-        Math.abs(P.vehicle?.speed ?? 0) < 4
-      )
-        this.bring(w);
+      P = g.player,
+      c = L.cur,
+      w = this.on ? this.wolf : null,
+      M = this.pal;
+    if (!dt) return;
+    const apart = c && (c.locks || races(c) || APART.includes(c.info.id)) ? c : P.camera.mode === 'photo' ? 'photo' : null;
+    if (apart !== this.aside) {
+      this.aside = apart;
+      if (!apart) {
+        if (!this.waits) w?.heel();
+        M.aside(null);
+      } else if (apart === 'photo') this.waits || this.behind(w);
+      else if (races(apart)) void w?.stay();
+      else this.makeRoom(apart, w);
     }
-    w.update(dt);
+    if (g.input.pressed('KeyN') && (w || M.mate) && P.state === 'foot' && !P.vehicle && !apart && !g.ui.blocking && !L.blocked()) this.whistle(w);
+    if (this.waits && !apart && !L.blocked()) {
+      const far = Math.max(w ? flat(w.position, P.position) : 0, M.mate ? flat(M.mate.pos, P.position) : 0);
+      /* they do not sit alone at the other end of the valley: a car or a long way, and they come after */ if (far > 160) this.call(false);
+    }
+    /* a taxi, a bed or a day trip took him far away: Gorgak is there too, not on the road for minutes */ if (
+      w &&
+      !apart &&
+      !this.waits &&
+      flat(w.position, P.position) > FAR &&
+      Math.abs(P.vehicle?.speed ?? 0) < 4
+    )
+      this.bring(w);
+    this.wolf?.update(dt);
+    M.update(dt, !!c && races(c));
   }
   /** Puts him a few steps behind the hero, out of the picture. */
   private bring(w: Gorgak) {
@@ -126,13 +130,15 @@ export class Along {
       q = this.free(p, [6, 4, 2.5, 1.5], [3.1, 2.6, -2.6, 2.1, -2.1, 1.57, -1.57], yaw) ?? p;
     w.place(q.x, q.z, Math.atan2(p.x - q.x, p.z - q.z), p.y + 1);
   }
-  /** While he takes a picture: beside and behind him, not before the lens. Turned round, he may still be photographed. */
-  private behind(w: Gorgak) {
+  /** While he takes a picture: beside and behind him, not before the lens. Turned round, he may still photograph them. */
+  private behind(w: Gorgak | null) {
     const P = this.L.g.player,
       p = P.position,
-      q = this.free(p, [1.8, 2.6], [2.3, -2.3, 2.8, -2.8], P.camera.yaw);
-    if (q) void w.stay(q.x, q.z, P.camera.yaw);
-    else void w.stay();
+      y = P.camera.yaw,
+      q = this.free(p, [1.8, 2.6], [2.3, -2.3, 2.8, -2.8], y),
+      r = this.free(p, [1.8, 2.6], [-2.3, -2.8, 2.8, 2.3], y);
+    if (w) void (q ? w.stay(q.x, q.z, y) : w.stay());
+    if (r) this.pal.aside(r);
   }
   /** First open place round this one, by distance and by angle from `yaw`. */
   private free(p: { x: number; y: number; z: number }, rs: number[], as: number[], yaw: number) {
@@ -151,40 +157,51 @@ export class Along {
   private get nav() {
     return (this.L.g.npcs as unknown as { nav: { open(x: number, z: number, X: number, Z: number, y: number): boolean } }).nav;
   }
-  /** He sits down a few steps to the side, where he hides nothing of the work. */
-  private makeRoom(c: Act, w: Gorgak) {
+  /** They go a few steps to the side, where they hide nothing of the work. */
+  private makeRoom(c: Act, w: Gorgak | null) {
     const s = c.stand,
       nav = this.nav,
-      p = w.position;
-    let best: { x: number; z: number } | null = null,
-      least = 1e9;
-    for (const r of [3.2, 4.2, 5.5])
-      for (const a of [1.75, -1.75, 1.35, -1.35, 2.2, -2.2]) {
-        const q = { x: s.x + Math.sin(s.yaw + a) * r, z: s.z + Math.cos(s.yaw + a) * r },
-          d = flat(q, p) + r;
-        if (d < least && nav.open(p.x, p.z, q.x, q.z, p.y)) {
-          least = d;
-          best = q;
-        }
-      }
-    const q = best ?? p;
-    void w.stay(q.x, q.z, Math.atan2(s.x - q.x, s.z - q.z));
+      pick = (p: { x: number; y: number; z: number }, not?: { x: number; z: number }) => {
+        let best: { x: number; z: number } | null = null,
+          least = 1e9;
+        for (const r of [3.2, 4.2, 5.5])
+          for (const a of [1.75, -1.75, 1.35, -1.35, 2.2, -2.2]) {
+            const q = { x: s.x + Math.sin(s.yaw + a) * r, z: s.z + Math.cos(s.yaw + a) * r },
+              d = flat(q, p) + r;
+            if (d < least && (!not || flat(q, not) > 1.4) && nav.open(p.x, p.z, q.x, q.z, p.y)) {
+              least = d;
+              best = q;
+            }
+          }
+        return best ?? { x: p.x, z: p.z };
+      },
+      q = w ? pick(w.position) : undefined;
+    if (w && q) void w.stay(q.x, q.z, Math.atan2(s.x - q.x, s.z - q.z));
+    if (this.pal.mate) this.pal.aside(pick(this.pal.mate.pos, q));
   }
-  private whistle(w: Gorgak) {
+  private whistle(w: Gorgak | null) {
     const g = this.L.g,
-      P = g.player;
+      p = g.player.position,
+      m = this.pal.mate;
     if (g.time - this.whistled < 1.2) return;
     this.whistled = g.time;
-    if (!this.waits && flat(w.position, P.position) < HERE) {
-      this.waits = true;
-      void w.stay();
-      g.ui.toast(['Gorgak waits here'], ['Press H and he comes back to you.']);
+    const near = (w && flat(w.position, p) < HERE) || (m && flat(m.pos, p) < HERE),
+      who = w && m ? 'Gorgak and Sohrab' : w ? 'Gorgak' : 'Sohrab',
+      two = !!w && !!m;
+    if (!this.waits && near) {
+      this.call(true);
+      g.ui.toast([`${who} ${two ? 'wait' : 'waits'} here`], [`Press N and ${two ? 'they come' : 'he comes'} back to you.`]);
       return;
     }
-    this.waits = false;
-    g.audio.play('horse_call', { pos: P.position });
-    w.heel();
-    g.ui.toast(['Gorgak is coming']);
+    g.audio.play('horse_call', { pos: p });
+    this.call(false);
+    g.ui.toast([`${who} ${two ? 'are' : 'is'} coming`]);
+  }
+  /** Both wait here, or both come. */
+  private call(wait: boolean) {
+    this.waits = wait;
+    if (this.on) void (wait ? this.wolf?.stay() : this.wolf?.heel());
+    this.pal.wait(wait);
   }
 }
 

@@ -75,7 +75,7 @@ export class Life {
   readonly old = new Envelope(this);
   wheels: Wheels;
   market: Market;
-  /** Gorgak at his side */ pack: Along;
+  /** Gorgak and Sohrab at his side */ pack: Along;
   constructor(
     public g: Game,
     public save: Save,
@@ -189,6 +189,7 @@ export class Life {
       ...farJobs(this),
       ...meetings(this),
       this.pack.house,
+      this.pack.pal.place,
     ];
     this.knock = new Knock(this);
     this.sit = new Sit(this);
