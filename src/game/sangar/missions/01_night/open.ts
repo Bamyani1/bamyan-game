@@ -335,6 +335,7 @@ async function wet(m: Run) {
         /* where he says: stop it */ soon(m, readTime(line('4.9')[1]) * 0.55, () => {
           up();
           shakes();
+          /* he jumps up: now the two of them from farther off */ void m.g.player.camera.cinematic([low(m, D, 7, 1)], { hold: true });
         });
       },
     }),
@@ -344,16 +345,16 @@ async function wet(m: Run) {
 }
 const FIRELIGHT = new THREE.Color(0xffb26b);
 /** Arman low before Gorgak, from the side that is open: his face and the head of the other. */
-function low(m: Run, D: { position: V3 }, dur: number) {
+function low(m: Run, D: { position: V3 }, dur: number, up = 0) {
   const P = m.g.player.position,
     q = D.position,
     mid = V(P.x * 0.6 + q.x * 0.4, P.y, P.z * 0.6 + q.z * 0.4),
     yaw = Math.atan2(q.x - P.x, q.z - P.z),
     from = mid.clone().setY(P.y + 0.9),
     free = (a: number) =>
-      !m.g.physics.raycast(from, V(Math.sin(a), 0, Math.cos(a)), 2.2) && m.g.world.floorAt(mid.x + Math.sin(a) * 1.9, mid.z + Math.cos(a) * 1.9) < P.y + 0.6,
+      !m.g.physics.raycast(from, V(Math.sin(a), 0, Math.cos(a)), 2.3 + up) && m.g.world.floorAt(mid.x + Math.sin(a) * 1.9, mid.z + Math.cos(a) * 1.9) < P.y + 0.6,
     az = [1.1, -1.1, 1.35, -1.35, 0.8, -0.8, 1.7, -1.7].find((e) => free(yaw + e)) ?? 1.1;
-  return m.shot(() => mid, yaw, { az, d: 1.95, h: 0.98, look: 0.82, fov: 42, push: 0.25, dur });
+  return m.shot(() => mid, yaw, { az, d: 1.95 + up, h: 0.98 + up * 0.3, look: 0.82 + up * 0.13, fov: 42, push: 0.25, dur });
 }
 /** Where the two on the bridge stand and talk: beside their lamp. */
 const TALK = [
@@ -378,9 +379,10 @@ async function guards(m: Run, [a, b]: { n: Person; busy: boolean }[]) {
             [b.n, q, y + Math.PI, p],
           ] as const) {
             e.faceTo(null);
+            e.position.copy(at);
             void e.walkTo(at.x, at.z);
             e.stands(at, yaw);
-            e.look = to.clone().setY(to.y + 1.6);
+            e.look = to.clone();
           }
           shine(m, () => a.n, 0.4);
           cut(m, 3.4, first);
@@ -478,7 +480,7 @@ export const river: Step = {
       await m.wait(0.25);
       await m.scene(
         [
-          say(line('4.8'), { cam: () => face(m, P as unknown as Hero, { d: 1.35 }), do: () => shine(m, () => P as unknown as Hero) }),
+          say(line('4.8'), { cam: () => face(m, P as unknown as Hero, { d: 1.6, h: 0.1, look: 0.12 }), do: () => shine(m, () => P as unknown as Hero) }),
           { quiet: 2.6, do: () => mood(P, 'afraid', 1, 3.4) },
         ],
         {

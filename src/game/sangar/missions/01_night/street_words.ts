@@ -4,7 +4,7 @@ import { WOLF } from './words';
 /** All that is shown in the burning bazaar, up to the mouth of the lane. */
 type Goal = [what: Pair, how: Pair];
 export const SAY = {
-  beam: [['Lift the beam off Kaka Rahim'], ['At the free end of the beam, by the road']],
+  beam: [['Lift the beam off Kaka Rahim'], ['Your old friend is stuck under it. Take hold of the free end, by the road']],
   up: [['Help Kaka Rahim up'], ['Give him your hand']],
   stay: [['Stay with Kaka Rahim'], ['He has something for you']],
   rifle: [['Take the rifle from Kaka Rahim'], ['He holds it out to you']],

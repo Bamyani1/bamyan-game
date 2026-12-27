@@ -13,7 +13,7 @@ export const HINT: Pair = [
   `${MATE.dari} بعد از نیم‌شب زنگ می‌زند: ${THEM.dari} پیش دروازه‌اش است.`,
 ];
 export const WHY: Pair = [
-  `${THEM.Group} wants to rule the whole country. Tonight it takes Bamyan. Arman must reach ${L}'s house before the soldiers take his brother ${TAKEN.name}.`,
+  `${THEM.Group} wants to rule the whole country. Tonight it takes Bamyan. Arman must reach ${L}'s house before the soldiers take ${L}'s brother ${TAKEN.name}.`,
   `${MATE.dari} و برادرش ${TAKEN.dari} در خطر استند. جان باید پیش از آن که عسکرها ${TAKEN.dari} را ببرند، به خانه‌شان برسد.`,
 ];
 /** Each goal: what to do, and how. */

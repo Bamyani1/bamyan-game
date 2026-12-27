@@ -7,7 +7,7 @@ const HOUSE: Pair = [`Run to ${MATE.name}'s house`],
   ACROSS: Pair = ['Cross the river beside the west bridge'];
 /** Each names a place or a thing he can see, on the map or before him; the second line says the one thing to do there. */
 export const GOAL = {
-  bread: [[`Give ${WOLF.name} his bread`], ['He sits by the lamp, here in the yard']],
+  bread: [[`Give ${WOLF.name} his bread`], ['Your wolf sits by the lamp, here in the yard']],
   look: [['Look down into the valley'], ['From the yard gate you can see it. Your neighbour says the Dark Army is coming']],
   down: [[`Your friend ${MATE.name} is calling`], [`Listen while you run. Follow ${WOLF.name} down the hill`]],
   run: [HOUSE, [`Soldiers have come for his brother ${TAKEN.name}, the engineer. Follow ${WOLF.name}, he knows the way`]],

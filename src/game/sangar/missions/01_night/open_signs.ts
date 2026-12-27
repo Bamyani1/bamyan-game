@@ -62,6 +62,7 @@ export class Neighbour {
   private wall: { off(): void } | null = null;
   /** they have talked on the way */ said = false;
   private met0 = false;
+  /** s since he called to him */ private since = 0;
   private here = false;
   constructor(private m: Run) {
     const p = on(m, WALL);
@@ -140,7 +141,9 @@ export class Neighbour {
       for (let k = 0; k < d; k += 3) dots.push({ x: a.x + ((w.x - a.x) * k) / d, z: a.z + ((w.z - a.z) * k) / d });
       a = w;
     }
-    const far = dots.filter((q) => flat(q, P) > 26 && flat(q, P) < 52),
+    /* never in the stream: they stand still and talk */ const land = dots.filter((q, i) => dry(m, q) && dry(m, dots[Math.max(0, i - 2)])),
+      close = land.filter((q) => flat(q, P) > 26 && flat(q, P) < 52),
+      far = close.length ? close : land.filter((q) => flat(q, P) > 26 && flat(q, P) < 80).slice(0, 1),
       hidden = far.find((q) => {
         const u = on(m, q, 1.4).sub(eye),
           l = u.length();
@@ -217,6 +220,13 @@ export class Neighbour {
     }
     if (!this.said) {
       if (this.talks) return;
+      if (this.met0) this.since += dt;
+      /* he runs on: then they shout it after each other */ if (this.since > 5 && !near(m, he.position, 9)) {
+        this.talks = true;
+        return void talk(m, ['2.8', '2.9'])
+          .then(() => (this.said = true))
+          .catch(() => {});
+      }
       if ((this.walks -= dt) > 0) return;
       this.walks = 0.4;
       if (this.met0 && near(m, he.position, 6.5) && dry(m, P) && dry(m, he.position)) return void this.stop().catch(() => {});
@@ -226,7 +236,10 @@ export class Neighbour {
         return;
       }
       const y = Math.atan2(P.x - he.position.x, P.z - he.position.z);
-      void he.walkTo(P.x + Math.cos(y) * 2.4, P.z - Math.sin(y) * 2.4, { stop: 1.5 });
+      const q = { x: P.x + Math.cos(y) * 2.4, z: P.z - Math.sin(y) * 2.4 };
+      /* he waits for him on the bank */ if (dry(m, q) && dry(m, P)) return void he.walkTo(q.x, q.z, { stop: 1.5 });
+      void he.walkTo(he.position.x, he.position.z);
+      he.faceTo(P);
       return;
     }
     he.faceTo(null);
