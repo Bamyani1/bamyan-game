@@ -101,7 +101,7 @@ export const patrol: Step = {
       lock = on(m, LOCK, LOCK.up),
       lines: { a: V3; t: number }[] = [];
     goal(m, SAY.past);
-    m.mark('goal', on(m, LANE), 'objective', LABEL.lane);
+    m.mark('goal', on(m, LANE), 'objective', LABEL.way);
     m.tip = LOST;
     show(m, first.pos);
     n.dog.heel();
@@ -177,7 +177,7 @@ export const patrol: Step = {
     for (const k of S.men) if (!k.down) k.leave();
     ready(m);
     await list.find();
-    head(m, SAY.on, [P.position.clone(), LANE], LABEL.lane);
+    head(m, SAY.on, [P.position.clone(), LANE], LABEL.way);
     await m.until(() => near(m, LANE, 7));
   },
 };
