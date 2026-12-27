@@ -70,6 +70,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | The listening van in Bamyan's lanes, and a robot at the telephone | `BLIND=1 FAST=4 LONG=15 node tools/qa/van_game.mjs <outdir> [lanes,careless,careful,trick,own,sent,cord,corner]`; to play it: `?qa&try=van` | 6 min | works; how it sounds and feels not |
 | Two people who follow the hero through the bazaar, and soldiers who search eight shops | `BLIND=1 FAST=4 LONG=15 node tools/qa/followers.mjs <outdir> [stops,look,back,lose,crowd,trap,gate,cost,sweep]` | 7 min | works; whether a player notices them not |
 | Papers of the Dark Army and the forger's table, at the tea house | `BLIND=1 LONG=20 node tools/qa/papers.mjs <outdir> [first step 0-4]`, `NOPICS=1`, `FA=1` with Dari, `PAD=1` | 9 min | works; its feel not |
+| The old photographs of free play: the photographer, every place, the reward, the save | `BLIND=1 FAST=4 DARK=1 node tools/qa/old.mjs [all \| shahmama,river] [--out dir]`, with `npm run dev` running; on a Mac of GitHub with pictures: `npm run cloud -- --mac <branch> "old.mjs all --out out"` | not measured | works |
 | Small things that move: cloth, leaves, smoke, steam, kites, insects, dust | `node tools/qa/motion.mjs <outdir> [cloth,awnings,leaves,channel,flies,midges,kites,ovens,grill,steam,feet,street]`, with `npm run dev` running | 20 to 60 s a scene | works, slowly |
 | Who and what stands around: people and animals counted, by what put them there | `BLIND=1 FAST=4 DARK=1 LONG=20 node tools/qa/crowd.mjs <outdir> [parts of names]`, without `DARK=1` and with `--shots` for pictures | 70 s, pictures half a minute a place | works |
 | Herds, riders and dogs in the real game | `node tools/qa/herds.mjs <outdir> [graze,drive,rider,yard,chase]`, with `npm run dev` running | 1 min | works, slowly |
@@ -199,6 +200,9 @@ A story of its own beside the first one, with its own entry in the title menu an
 - `actors/doors.ts`: house doors near the player that open for people going home. `actors/meals.ts`: small groups round a cloth at noon.
 - `actors/day.ts`: who is born when, greetings, and what people remember of the player: `mem` (-4 to 6) and `deeds` (what it was), kept in the save as `faces` and `deeds`. Small grudges fade overnight; at -3 a keeper shuts before the player.
 - Checks: `npm run replay -- life-folk`, `life-folk-home`, `life-folk-deeds`, `life-folk-break`, `life-folk-stalls`, `life-folk-year`, `life-folk-guests`, `life-street`.
+
+## Old photographs
+`game/life/old.ts` with the list `old.list.ts`: an old photographer in the bazaar (`Photographer`) gives ten pictures of 1973, P holds one up (`Envelope`), R changes it, and `judge` of the mission The Old Photograph tells whether the player stands where it was taken. From far the picture says how far and which way. The pictures are taken in the game by `tools/props/old_photos.mjs` with the statues in their niches: after a change of the list or of the land there, take them again. Then and now go into the album (`old-<id>`) and onto the board in the bazaar.
 
 ## Horses
 `src/horses`: horses that Jan Mohsen rides, in free roam and in missions. Not the animals of the street (`world/animals/index.ts`).
