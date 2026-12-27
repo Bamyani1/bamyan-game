@@ -79,7 +79,12 @@ export const roof: Step = {
       stairs = F ? entrance(n, F, STAIRS) : null,
       door = stairs?.at ?? { x: ROOF.door[0], z: ROOF.door[1] },
       cart = carter(m, n),
-      { talk, tell } = said(m),
+      { talk, tell, unsay } = said(m),
+      found = () => n.squad.angry,
+      /** What Sohrab still has to say, until somebody sees Arman. */ calmly = async (k: Parameters<typeof tell>[0]) => {
+        if (!found()) await Promise.race([tell(k), m.until(found)]);
+        if (found()) unsay(k);
+      },
       /* from the tea house he has gone ahead */ r = (m.people.get('mate') as ReturnType<typeof n.friend> | undefined) ?? n.friend('mate', beside(m)),
       arm = new Arm(),
       last = CORNERS[2];
@@ -118,10 +123,13 @@ export const roof: Step = {
     r.faceTo(null);
     /* whoever has run on past them all has no ear for it */ const calm = cart.over;
     if (calm) {
-      const behind = cart.behind();
+      const behind = cart.behind(),
+        hide = () => {
+          m.goal(...CART, { way: false });
+          m.mark('goal', behind, 'objective', CART_AT);
+        };
       m.did();
-      m.goal(...CART, { way: false });
-      m.mark('goal', behind, 'objective', CART_AT);
+      hide();
       arm.sign = 'down';
       /* one of them on each side of it */ void r.walkTo(behind.x - 0.6, behind.z + 1.3, { run: true, stop: 0.25 }).then(() => {
         low = true;
@@ -129,20 +137,23 @@ export const roof: Step = {
       });
       await tell('2.8');
       arm.sign = null;
-      await m.until(() => flat(P.position, behind) < 2.4 || P.position.x > 63);
-      m.did();
-      g.ui.unmark('goal');
+      await m.until(() => found() || flat(P.position, behind) < 2.4 || P.position.x > 63);
+      if (!found()) {
+        m.did();
+        g.ui.unmark('goal');
+      }
       /* he shows both signs that he will give from up there */ arm.sign = 'wait';
       soon(m, 5.6, () => low && (arm.sign = 'go'));
-      await tell('3.1');
+      await calmly('3.1');
       await m.wait(0.6);
       arm.sign = null;
-      await tell('3.2');
+      await calmly('3.2');
+      /* seen: the cart is still the best place until they have lost him */ if (found()) hide();
       low = false;
       r.faceTo(null);
     }
     climb(m, n, r, door, stairs?.open);
-    if (calm) await tell('3.3');
+    if (calm) await calmly('3.3');
     await m.until(() => !n.squad.angry && P.state === 'foot' && P.position.x > last[0] - 4);
     m.did();
     g.ui.unmark('goal');
