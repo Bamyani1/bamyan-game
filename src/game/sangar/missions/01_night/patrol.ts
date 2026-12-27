@@ -15,8 +15,8 @@ import { List } from './list';
 import { NAME } from './lane_words';
 import { heard, once } from './act';
 import { KEYS, LOST, MORE, SAY, SEND } from './patrol_words';
-import { LABEL, NOTE } from './words';
-import { at, begin, goal, head, near, night, note, on, show, soon, type V3 } from './night';
+import { LABEL } from './words';
+import { at, begin, goal, head, near, night, on, show, soon, type V3 } from './night';
 import { HOT, KIND } from '../../pieces/aim';
 import { wolfOn } from '../../pieces/wolf_on';
 type Look = ConstructorParameters<typeof Man>[1];
@@ -157,10 +157,7 @@ export const patrol: Step = {
       looks();
       g.ui.meter(S.sus > 0.05 && !S.angry && P.state === 'foot' ? NAME.sees : null, S.sus, 1);
       const hot = S.angry;
-      if (hot && !found && S.found) {
-        found = true;
-        note(m, NOTE.seen);
-      } else if (!hot) found = false;
+      /* the goal itself says that they have seen him, no card beside it */ found = hot && (found || S.found);
       const now = hot ? (!found ? 'stir' : bare() ? 'bare' : 'lose') : S.alive.length ? 'past' : 'on';
       if (now !== was) {
         const before = was in ANGRY;
