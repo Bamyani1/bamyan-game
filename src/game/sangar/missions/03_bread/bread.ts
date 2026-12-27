@@ -220,7 +220,7 @@ export const bread: Step = {
     loaf.rotation.set(0.1, 0.8, 0);
     loaf.scale.copy(part);
     O.down();
-    film(m, [1.75, -1.5, 0.62], [0.95, 0, 0.3], 42, { to: [1.65, -1.35, 0.6], dur: 9 });
+    /* he alone */ film(m, [1.4, -1.05, 0.5], [0.5, 0.04, 0.24], 36, { to: [1.32, -0.95, 0.48], dur: 9 });
     B.food = place;
     for (let i = 0; i < 2; i++) {
       B.do('eat');
@@ -250,7 +250,7 @@ export const bread: Step = {
     };
     await m.wait(0.8);
 
-    /* he raises himself off it and pushes it over */ film(m, [1.1, -1.75, 0.75], [0.75, 0, 0.42], 40, { to: [1.15, -1.6, 0.72], dur: 9 });
+    /* he raises himself off it and pushes it over */ film(m, [1.6, -2.5, 0.95], [0.88, 0, 0.58], 42, { to: [1.62, -2.35, 0.93], dur: 9 });
     B.rest = 'sit';
     await m.wait(1.5);
     await push(m, scarf, D);
