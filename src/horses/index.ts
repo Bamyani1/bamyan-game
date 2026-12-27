@@ -108,6 +108,7 @@ export class Riding {
   get yaw() {
     return this.cur?.body.yaw ?? 0;
   }
+  /** at the start line: he waits for the word */ waits = false;
   /** he aims with a gun: the reins steer, not the view */ aims = false;
   /** Both reins in the left hand: the right one is free for a gun. */ oneHand(on: boolean) {
     this.seat.one = on;
@@ -343,7 +344,7 @@ export class Riding {
       i = g.input,
       s = this.cur!,
       b = s.body,
-      on = g.ui.blocking !== true && g.started,
+      on = g.ui.blocking !== true && g.started && !this.waits,
       m = !on ? 0 : this.aims ? max(0, i.move.y) : min(1, hypot(i.move.x, i.move.y)),
       C = this.hero.camera,
       v = b.speed;
