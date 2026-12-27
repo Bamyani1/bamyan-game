@@ -126,9 +126,13 @@ export class Torch {
       far = (w ? w.dist : REACH) - 0.75,
       yaw = Math.atan2(dir.x, dir.z),
       dip = -Math.asin(dir.y);
+    to.copy(g.player.position)
+      .setY(g.player.position.y + 0.9)
+      .sub(lens);
+    /* metres to him, if he stands in it: behind him there is no haze */ const hit = this.sight.part > 0.12 && ray.angleTo(to) < 0.16 ? to.length() : 99;
     l.begin();
     if (far > 0.1) {
-      l.cone(lens, yaw, dip, Math.min(far, 15), 0.12, TONES.beam, 0.15, 0.025);
+      l.cone(lens, yaw, dip, Math.min(far, 15, Math.max(0.3, hit - 0.5)), 0.12, TONES.beam, 0.15, 0.025);
       /* it dazzles only whoever it points at */ to.subVectors(c, lens).normalize();
       const at = Math.max(0, to.dot(dir));
       l.flash(lens, 0.03, TONES.beam, 1.5 * Math.min(1, at * 4));
@@ -142,18 +146,12 @@ export class Torch {
       l.spot(to, w.normal, r, TONES.beam, 0.34);
     }
     this.spot = w ? w.point : null;
-    /* somebody stands in it: it falls on him, and the picture shows it */ const body =
-      this.sight.part > 0.12 &&
-      this.sight.far < far &&
-      ray.angleTo(
-        to
-          .copy(m.g.player.position)
-          .setY(m.g.player.position.y + 0.9)
-          .sub(lens),
-      ) < 0.16;
+    /* the picture shows that it falls on him */ const body = hit < far;
     if (lamp) {
       /* what it falls on throws light back at everything round it */ const near = Math.min(1.1, Math.max(0.35, far * 0.5));
-      lamp.pos.copy(body ? from.copy(lens).add(to) : w ? w.point : from.copy(lens).addScaledVector(dir, 11)).addScaledVector(dir, body ? -2.4 : w ? -near : 0);
+      lamp.pos
+        .copy(body ? from.copy(lens).addScaledVector(dir, hit) : w ? w.point : from.copy(lens).addScaledVector(dir, 11))
+        .addScaledVector(dir, body ? -2.4 : w ? -near : 0);
       lamp.k += ((body ? 0.45 : w ? 0.42 * near : 0.25) - lamp.k) * (1 - Math.exp(-10 * dt));
     }
     if (this.done && this.sight.part > 0.12 && (this.hit -= dt) <= 0) {

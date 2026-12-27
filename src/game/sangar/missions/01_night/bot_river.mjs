@@ -94,8 +94,7 @@ export const jobs = {
             g = __game;
           if (window.__walks && !r.people.get('crew21')?.aboard) {
             window.__walks = false;
-            __bot.stop();
-            g.player.teleport(-319.5, -162.3);
+            r.each(() => Math.hypot(g.player.position.x + 318.5, g.player.position.z + 162.6) > 0.8 && g.player.teleport(-318.5, -162.6));
           }
           const lost = r.over || __bot.run() !== r;
           return (

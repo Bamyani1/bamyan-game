@@ -1,4 +1,4 @@
-/** The five trucks on the road: he moves in the light of the soldier and is shot, and the next try has to be the same scene again, soldier, light and all. */
+/** The five trucks on the road: he comes out into the light of the soldier and is shot, and the next try has to be the same scene again, soldier, light and all. */
 const watch = () => {
   const g = __game,
     L = (window.__seen = []);
@@ -58,12 +58,11 @@ export const trucks = (bots) => ({
       const e = await t.ev((i) => window.__seen[i], i);
       t.ok(`try ${i + 1}: the trucks, the soldiers and the light`, met && e?.down && e.trucks === 5 && e.crew === 6 && e.still, JSON.stringify(e));
       if (i === HIDES.length - 1) break;
-      /* he runs about in the light, or it is made up for him */ await t.ev((run) => {
+      /* he comes out into the light, or it is made up for him */ await t.ev((run) => {
         __bot.stop();
         const r = (window.__try = __bot.run());
         if (!run) return __game.player.damage(1e4);
-        __game.input.sim('KeyW', true);
-        r.after(() => __game.input.sim('KeyW', false));
+        r.each(() => Math.hypot(__game.player.position.x + 318.5, __game.player.position.z + 162.6) > 0.8 && __game.player.teleport(-318.5, -162.6));
       }, !i);
       if (!(await t.until('he is shot', () => window.__try.over, 40))) return;
       await t.until('the next try', () => __bot.run() !== window.__try && !__bot.scene() && !__bot.run().dark, 60);
