@@ -79,13 +79,22 @@ export function bots() {
         });
       hold();
       if (r.clip === 0) return void tap('KeyR', 1.2);
-      if (!q) {
+      if (q) W.saw = g.time;
+      /* nobody to be seen for a while: on to the next rock */ else if (g.time - (W.saw ??= g.time) > 14) {
         M.right = false;
         low(true);
-        if (r.clip < 8) tap('KeyR', 1.2);
+        if (g.time - W.saw > 24) W.saw = g.time;
+        return void walk({ x, y: p.y, z }, 'rock' + W.i, false, 0.5);
+      }
+      if (!q) {
+        M.right = false;
+        /* down behind the rock, and up for one shot when he sees nobody from there */ W.up = g.time - W.saw > 2 && P.health > 60 && r.clip > 0;
+        low(!W.up);
+        if (r.clip < 8 && !W.up) tap('KeyR', 1.2);
         return;
       }
-      low(P.health < 45);
+      W.up &&= P.health > 45;
+      low(!W.up);
       M.right = true;
       const on = look(q.pos, q.low ? 0.8 : 1.2, 0.35);
       W.aim = on > 0.9995 ? W.aim || g.time : 0;
@@ -93,6 +102,7 @@ export function bots() {
         M.left = M.leftHit = true;
         setTimeout(() => (M.left = false), 60);
         W.aim = 0;
+        W.up = false;
       }
       return;
     }
@@ -115,7 +125,7 @@ export function bots() {
                   .set(q.x, q.y + 0.8, q.z)
                   .sub(e),
                 n = v.length();
-              return q.l < 40 && flat(q, p) > 12 && flat(q, to) > 14 && !g.physics.raycast(e, v.divideScalar(n), n - 0.8, 1);
+              return q.l < 40 && flat(q, p) > 24 && flat(q, to) > 14 && !g.physics.raycast(e, v.divideScalar(n), n - 0.8, 1);
             })
             .sort((a, b) => b.l - a.l)[0],
           howl = up && (W.n ?? 0) % 2 === 0;
@@ -133,9 +143,8 @@ export function bots() {
     walk({ x, y: p.y, z }, 'rock' + W.i, false, 0.5);
   };
   /* as if he had lost here twice already: all but the first try */ if (window.__how === 'again') {
-    const M = __game.missions,
-      start = M.start.bind(M);
-    M.start = (id, step) => ((M.lost = { id, step, n: 2 }), start(id, step, true));
+    const M = __game.missions;
+    M.start = (id, step) => ((M.lost = { id, step, n: 2 }), void M.go(M.run.mission, step, {}, true));
   }
   Object.assign((window.__ch2 ??= {}), {
     's03_bread/around': (t) => {

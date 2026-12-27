@@ -66,8 +66,9 @@ const ROUNDS: [no: number, round: Stop[]][] = [
   IN_RAVINE = [3, 5],
   /** the nets hang on these */ NETS = [1, 4, 2];
 /** What he meets at first, and after two losses. */
-const FIRST = { ...HOT, miss: 0, back: false, most: 3, hit: 1.8, gap: 0.55, sight: 27, hunt: 45, lazy: 26, aim: 0.55 },
-  AGAIN = { ...KIND, back: false, sight: 24, hunt: 30, lazy: 45, aim: 0.35 };
+const FIRST = { ...HOT, miss: 0, back: false, most: 3, hit: 1.8, gap: 0.55, sight: 27, hunt: 45, lazy: 36, aim: 0.55 },
+  AGAIN = { ...KIND, back: false, sight: 20, hunt: 24, lazy: 50, aim: 0.25 },
+  /** × how long they stand and look one way: long enough to creep to the next rock */ STANDS = 1.6;
 /** s they run after Gorgak when he comes past, and when they only see him; how many at once */
 const RUN = 8.5,
   GLIMPSE = 4,
@@ -75,7 +76,8 @@ const RUN = 8.5,
   /** m from the man he passes in which others come along */ WITH = 12,
   /** m a howl carries, less each time: they know it by then */ HOWL = [46, 34, 24],
   /** m at which they see him run alone */ SEE = 24,
-  /** m from which they can hit him and spare the wolf */ SURE = 6.5,
+  /** m from which they can hit him and spare the wolf */ SURE = 8.5,
+  /** m within which nobody may see him go down from the pass */ CLOSE = 42,
   /** s until their eyes are used to the light after the fog */ BLINK = 14;
 /** the ring that shows where Gorgak would go */ const BLUE: Tone = [0.5, 0.75, 1];
 type Why = 'wait' | 'bait' | 'net' | 'pull' | 'turn' | 'off';
@@ -107,9 +109,14 @@ export class Hunters {
     m.after(() => noise.clear());
     S.reach = () => 70;
     for (const [no, round] of ROUNDS) {
-      if (keep.ravine && IN_RAVINE.includes(no)) continue;
+      /* two fewer also for whoever has lost here twice */ if ((keep.ravine || this.easy) && IN_RAVINE.includes(no)) continue;
       const { model, look } = rank('soldier', no),
-        k = new Man(S, model as 'looter_a', look, round);
+        k = new Man(
+          S,
+          model as 'looter_a',
+          look,
+          round.map((q) => ({ ...q, wait: (q.wait ?? 3) * STANDS })),
+        );
       k.no = no;
       S.men.push(k);
       this.take(k, 'wait', 1e9);
@@ -167,13 +174,17 @@ export class Hunters {
       l.ring(at.x, at.z, o.kind === 'howl' ? 1.1 : 0.75, 0.2, BLUE, 0.8);
     };
     day(m).extra.add(glow);
+    m.after(() => (g.ui.unmark('dog'), g.ui.unmark('perch')), true);
     m.after(() => day(m).extra.delete(glow), true);
     m.each((dt) => this.update(dt));
   }
   /** The fog has gone: now they look about. */
   begin() {
     let t = 0;
-    this.m.each((dt) => (this.S.gloom = 0.2 + 0.8 * Math.min(1, (t += dt) / BLINK) ** 2));
+    this.m.each((dt) => {
+      /* whoever has seen him once does not lose him to the light again */ t = this.S.angry ? BLINK : t + dt;
+      this.S.gloom = t < BLINK ? 0.2 + 0.8 * (t / BLINK) ** 2 : 1;
+    });
     for (const [k, j] of this.does) if (j.why === 'wait') this.let(k);
   }
   private take(k: Man, why: Why, till: number) {
@@ -201,6 +212,13 @@ export class Hunters {
     const q = this.S.men[['one', 'two', 'three', 'four'].indexOf(LINES[k][0])];
     return q && !q.down ? q : this.nearest();
   }
+  /** Somebody is on his heels: an awake man near enough has had him in his eyes a moment ago. */
+  get chased() {
+    const p = this.m.g.player.position;
+    if (this.S.alive.some((k) => k.head?.awake && k.sees && flat(k.pos, p) < CLOSE)) this.seenT = this.m.g.time;
+    return this.m.g.time - this.seenT < 2.5;
+  }
+  private seenT = -99;
   nearest(p: P2 = this.m.g.player.position): Man | null {
     return this.S.alive.sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0] ?? null;
   }
@@ -269,7 +287,8 @@ export class Hunters {
     pal.update(dt);
     nets.update(dt);
     this.speak();
-    if ((this.t -= dt) > 0) return;
+    this.signs();
+    if (this.over || (this.t -= dt) > 0) return;
     this.t = 0.25;
     const shield = pal.shield,
       alone = !shield && !nets.caught && !D.gone && flat(D.position, P.position) > 6;
@@ -291,6 +310,23 @@ export class Hunters {
     if (shield && S.angry) this.close(now);
     this.idle(0.25);
   }
+  /** Where he is while he is away from Arman, and from where he would howl. */
+  private signs() {
+    const { ui, world } = this.m.g,
+      { pal, D } = this,
+      away = !this.nets.caught && !D.gone && flat(D.position, this.m.g.player.position) > 7,
+      a = pal.free && pal.aim?.kind === 'howl' ? pal.aim.at : null;
+    if (away !== this.shown.away) {
+      this.shown.away = away;
+      if (away) ui.mark({ id: 'dog', pos: () => D.position, kind: 'place', label: ['Gorgak'] });
+      else ui.unmark('dog');
+    }
+    if (a === this.shown.perch) return;
+    this.shown.perch = a;
+    if (a) ui.mark({ id: 'perch', pos: V(a.x, world.floorAt(a.x, a.z) + 1, a.z), kind: 'place' });
+    else ui.unmark('perch');
+  }
+  private shown: { away: boolean; perch: P2 | null } = { away: false, perch: null };
   /** They must not shoot: whoever has a net comes near enough to throw it, or the nearest one until he can shoot past the wolf. */
   private close(now: number) {
     const { S, nets, D } = this,
@@ -314,15 +350,23 @@ export class Hunters {
       this.S.rouse(p, 90);
     }
   }
-  /** Called off: they run back over the hill. */
+  /** Called off: they stop where they are. */
+  halt() {
+    combat(this.m.g).calm(40);
+    this.words = [];
+    this.over = true;
+    for (const k of this.S.alive) {
+      this.take(k, 'off', 1e9);
+      k.n.faceTo(null);
+      void k.n.walkTo(k.pos.x, k.pos.z);
+    }
+  }
+  private over = false;
+  /** And run back over the hill. */
   leave() {
     const m = this.m,
       P = m.g.player.position;
-    combat(m.g).calm(30);
-    this.words = [];
     this.S.alive.forEach((k, i) => {
-      this.take(k, 'off', 1e9);
-      k.n.faceTo(null);
       void m
         .wait(0.3 * i)
         .then(() => k.n.walkTo(-2806 + i * 5, -146 - i * 3, { run: true, stop: 2 }))

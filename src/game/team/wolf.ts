@@ -144,6 +144,7 @@ export class Gorgak {
         this.patT <= 0 &&
         !this.near &&
         g.player.state === 'foot' &&
+        g.player.camera.mode !== 'cinematic' &&
         this.still > 0.6 &&
         body.speed < 0.2,
       run: () => self.stroke(),
