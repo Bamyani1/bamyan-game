@@ -38,6 +38,7 @@ export function bots() {
       };
     if (!H || document.querySelector('.b-lb')) return hold();
     W.t0 ??= g.time;
+    if (H.S.angry) W.found ??= Math.round(g.time - W.t0);
     const D = m.data.s03.dog,
       men = H.S.alive.filter((k) => !k.n.floored && !k.n.caught).sort((a, b) => flat(a.pos, p) - flat(b.pos, p)),
       near = men[0],
@@ -105,8 +106,25 @@ export function bots() {
       say('waits');
       const k = block[0];
       if (H.pal.free && g.time - W.sent > 3) {
-        look(k.pos, 1.1);
-        if (/^Gorgak: (run|howl)/.test(label) && tap('KeyE', 1)) ((W.sent = g.time), say(label));
+        /* a howl from somewhere else turns them round, best from behind them */ const e = g.camera.position,
+          up = H.pal.perches
+            .map((q) => ({ x: q.x, y: g.world.floorAt(q.x, q.z), z: q.z, l: flat(q, k.pos) }))
+            .filter((q) => {
+              const v = e
+                  .clone()
+                  .set(q.x, q.y + 0.8, q.z)
+                  .sub(e),
+                n = v.length();
+              return q.l < 40 && flat(q, p) > 12 && flat(q, to) > 14 && !g.physics.raycast(e, v.divideScalar(n), n - 0.8, 1);
+            })
+            .sort((a, b) => b.l - a.l)[0],
+          howl = up && (W.n ?? 0) % 2 === 0;
+        look(howl ? up : k.pos, howl ? 0.8 : 1.1);
+        if ((howl ? /^Gorgak: howl/ : /^Gorgak: run/).test(label) && tap('KeyE', 1)) {
+          W.sent = g.time;
+          W.n = (W.n ?? 0) + 1;
+          say(label);
+        }
       }
       return;
     }
@@ -138,6 +156,7 @@ const run = (how, o = {}) =>
     see: () => {
       const H = __try.data.hill;
       return {
+        found: window.__hill?.found,
         men: H?.S.alive.length,
         sent: H?.pal.sent,
         nets: H?.nets.left,
