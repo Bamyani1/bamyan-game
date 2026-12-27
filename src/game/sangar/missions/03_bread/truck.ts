@@ -179,7 +179,7 @@ export const truck: Step = {
     film(m, from, down, 46, { to: o.localToWorld(V(0.35, 1.7, 0.7)).toArray(), dur: 9 });
     say(m, 'm3-121');
     say(m, 'm3-122');
-    await m.wait(3);
+    await m.wait(2.6);
     c.release({ cut: true });
     c.reset(sees + 0.35);
     g.ui.chart(true);
@@ -197,7 +197,7 @@ export const truck: Step = {
     bare(m);
     const hands = grab(m, (i, out) => L.world(i ? -0.3 : 0.3, BED + 0.7, TAIL + 0.1, out), { f: V(0, 0.6, 0.9), n: V(0, -0.7, 0.7) });
     await m.until(() => crew.inside > 1);
-    await m.wait(0.4);
+    await m.wait(0.2);
     L.want = 3;
     await m.wait(0.5);
     hands.off();
@@ -246,13 +246,13 @@ export const truck: Step = {
     g.ui.chart(false);
     void c.cinematic(
       [
-        { from: eye, look: near, lookTo: on1, fov: 5, fovTo: 6, dur: 1.5, ease: 'linear' },
-        { from: eye, look: on1, lookTo: [-900, 70, -850], fov: 6, fovTo: 40, dur: 1.9 },
+        { from: eye, look: near, lookTo: on1, fov: 5, fovTo: 6, dur: 1.3, ease: 'linear' },
+        { from: eye, look: on1, lookTo: [-1060, 60, -780], fov: 6, fovTo: 17, dur: 1.4 },
       ],
       { hold: true, cut: true },
     );
     say(m, 'm3-127');
-    await m.wait(3.4);
+    await m.wait(3.2);
     c.release();
     g.ui.chart(true);
     L.gone();

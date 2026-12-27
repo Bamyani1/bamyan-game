@@ -10,7 +10,7 @@ import { Band, cloth, tend } from './leg';
 import { Offer } from './offer';
 import { CREST } from './place';
 import { memory } from './pup';
-import { beat, say, tell } from './say';
+import { say, tell } from './say';
 import { Scarf } from './scarf';
 import { Seekers } from './seekers';
 import { LIGHT, ROCK_SAYS as S } from './bread_words';
