@@ -167,13 +167,17 @@ export class Hunters {
       l.ring(at.x, at.z, o.kind === 'howl' ? 1.1 : 0.75, 0.2, BLUE, 0.8);
     };
     day(m).extra.add(glow);
+    m.after(() => (g.ui.unmark('dog'), g.ui.unmark('perch')), true);
     m.after(() => day(m).extra.delete(glow), true);
     m.each((dt) => this.update(dt));
   }
   /** The fog has gone: now they look about. */
   begin() {
     let t = 0;
-    this.m.each((dt) => (this.S.gloom = 0.2 + 0.8 * Math.min(1, (t += dt) / BLINK) ** 2));
+    this.m.each((dt) => {
+      /* whoever has seen him once does not lose him to the light again */ t = this.S.angry ? BLINK : t + dt;
+      this.S.gloom = t < BLINK ? 0.2 + 0.8 * (t / BLINK) ** 2 : 1;
+    });
     for (const [k, j] of this.does) if (j.why === 'wait') this.let(k);
   }
   private take(k: Man, why: Why, till: number) {
@@ -269,7 +273,8 @@ export class Hunters {
     pal.update(dt);
     nets.update(dt);
     this.speak();
-    if ((this.t -= dt) > 0) return;
+    this.signs();
+    if (this.over || (this.t -= dt) > 0) return;
     this.t = 0.25;
     const shield = pal.shield,
       alone = !shield && !nets.caught && !D.gone && flat(D.position, P.position) > 6;
@@ -291,6 +296,23 @@ export class Hunters {
     if (shield && S.angry) this.close(now);
     this.idle(0.25);
   }
+  /** Where he is while he is away from Arman, and from where he would howl. */
+  private signs() {
+    const { ui, world } = this.m.g,
+      { pal, D } = this,
+      away = !this.nets.caught && !D.gone && flat(D.position, this.m.g.player.position) > 7,
+      a = pal.free && pal.aim?.kind === 'howl' ? pal.aim.at : null;
+    if (away !== this.shown.away) {
+      this.shown.away = away;
+      if (away) ui.mark({ id: 'dog', pos: () => D.position, kind: 'place', label: ['Gorgak'] });
+      else ui.unmark('dog');
+    }
+    if (a === this.shown.perch) return;
+    this.shown.perch = a;
+    if (a) ui.mark({ id: 'perch', pos: V(a.x, world.floorAt(a.x, a.z) + 1, a.z), kind: 'place' });
+    else ui.unmark('perch');
+  }
+  private shown: { away: boolean; perch: P2 | null } = { away: false, perch: null };
   /** They must not shoot: whoever has a net comes near enough to throw it, or the nearest one until he can shoot past the wolf. */
   private close(now: number) {
     const { S, nets, D } = this,
@@ -314,15 +336,23 @@ export class Hunters {
       this.S.rouse(p, 90);
     }
   }
-  /** Called off: they run back over the hill. */
+  /** Called off: they stop where they are. */
+  halt() {
+    combat(this.m.g).calm(40);
+    this.words = [];
+    this.over = true;
+    for (const k of this.S.alive) {
+      this.take(k, 'off', 1e9);
+      k.n.faceTo(null);
+      void k.n.walkTo(k.pos.x, k.pos.z);
+    }
+  }
+  private over = false;
+  /** And run back over the hill. */
   leave() {
     const m = this.m,
       P = m.g.player.position;
-    combat(m.g).calm(30);
-    this.words = [];
     this.S.alive.forEach((k, i) => {
-      this.take(k, 'off', 1e9);
-      k.n.faceTo(null);
       void m
         .wait(0.3 * i)
         .then(() => k.n.walkTo(-2806 + i * 5, -146 - i * 3, { run: true, stop: 2 }))
