@@ -178,7 +178,8 @@ def mask(suit, pose, n=104, m=36):
     if np.cross(p[f[1]] - p[f[0]], p[f[2]] - p[f[0]])[1] > 0:
         faces = [q[::-1] for q in faces]
     t = lambda x: x * x * (3 - 2 * x)
-    head, neck = t(np.clip((p[:, 2] - 1.500) / 0.055, 0, 1)), t(np.clip((p[:, 2] - 1.445) / 0.055, 0, 1))
+    chin = np.repeat(np.interp(deg, [0, 50, 95], [1.462, 1.472, 1.500]), m)  # in front it goes along with the chin when he looks down
+    head, neck = t(np.clip((p[:, 2] - chin) / 0.055, 0, 1)), t(np.clip((p[:, 2] - 1.445) / 0.055, 0, 1))
     w = np.zeros((len(p), len(names)))
     for b, x in (("Head", head), ("Neck", (1 - head) * (0.55 + 0.45 * neck)), ("Spine2", (1 - head) * 0.45 * (1 - neck))):
         w[:, names.index(b)] = x
