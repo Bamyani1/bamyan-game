@@ -192,7 +192,7 @@ async function talk(m: Run, s: Scene) {
         do: () => {
           looks(kaka.who, P);
           looks(mate.who, kaka.who);
-          during('1.5', [0.4, to(see(P, 1.35))], [0.85, to(see(mate.who, 1.1))]);
+          during('1.5', [0.35, to(see(P, 1.35))], [0.85, to(see(mate.who, 1.1))]);
         },
       }),
       beat('1.6', { cam: see(P, 1.35), do: () => looks(mate.who, P) }),
@@ -258,7 +258,7 @@ async function talk(m: Run, s: Scene) {
         cam: () => m.shot(room.at(room.middle, -0.4), room.yaw(0, -1), { az: 0.25, d: 3.1, h: 0.9, look: 0.3, fov: 42, push: 0.5 }),
         do: () => {
           boots(m, s);
-          during('1.13', [0.5, to(lens(m, s))]);
+          during('1.13', [0.58, to(lens(m, s))]);
         },
       }),
     ],
