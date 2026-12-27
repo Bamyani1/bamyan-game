@@ -11,6 +11,7 @@ import { senses } from '../../actors/mind';
 import { halves } from '../../actors/shared';
 import { link } from '../../combat/view/link';
 import { next } from '../../core/next';
+import { beasts } from '../../actors/view_clear';
 import { ACTS, eats, PACE, TAKES, Wolf, wolfFile, type Act } from '../../world/animals/wolf';
 /** Gorgak at Jan Mohsen's side. By himself he keeps near, looks about, rests when the hero rests and warns of men he smells. Every order gives a promise: true when it is done, false when it could not be done or another order came. He cannot be killed: hurt, he runs off and comes back later. */
 
@@ -126,6 +127,7 @@ export class Gorgak {
     this.nav = (g.npcs as unknown as { nav: Nav }).nav;
     body.ground = (x, z, y) => g.world.floorAt(x, z, y);
     g.scene.add(body.root);
+    beasts.add(body);
     g.engine.adopt(body.root);
     void g.audio.prepare?.('wolf');
     body.put(at.x, at.z, at.yaw ?? 0, g.world.floorAt(at.x, at.z));
@@ -259,6 +261,7 @@ export class Gorgak {
     this.marked.clear();
     if (this.pat) this.letBe();
     this.pant?.stop(0.1);
+    beasts.delete(this.body);
     this.body.remove();
   }
 

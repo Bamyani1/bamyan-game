@@ -1,5 +1,5 @@
 // The view behind him on foot in Sangar, filmed and measured: how much of the picture he fills, whether he stands in front of the way he goes, who walks through the picture, how the view answers the hand.
-// node tools/qa/lens.mjs [street night lane corner room crowd fists falls drops fire ...] --out dir [--fps 10] [--size 960x540] [--set '{"walk":[50,3.3]}': other numbers for VIEW]   needs a running game: URL_BASE, else port 5199
+// node tools/qa/lens.mjs [street night corner room crowd fists falls drops fire carried wolf cloths ...] --out dir [--fps 10] [--size 960x540] [--set '{"walk":[50,3.3]}': other numbers for VIEW]   needs a running game: URL_BASE, else port 5199
 //   <scene>/00012.jpg  whole screens; numbers.json  for each scene: he (width, height, middle, head of the picture), hides (how much he covers while he walks: of the wolf 5 m ahead, of a man 15 and 30 m ahead), others (share of the picture people fill who are nearer than he), way (m), calm (largest turn of the view that no hand made, degrees a second)
 // The clock is moved by hand, 60 steps a second: the same film on a slow computer. BLIND=1 for numbers alone. On a free Mac: npm run cloud -- --mac <branch> "lens.mjs street night"
 import fs from 'fs';
@@ -58,6 +58,9 @@ async function stage(SET) {
     };
   };
   const at = (x, z, yaw) => (P.teleport(x, z, yaw), C.reset(yaw)),
+    /** a place `f` metres ahead of him and `l` to his left */
+    place = (l, f) => [P.position.x + Math.sin(C.yaw) * f + Math.cos(C.yaw) * l, P.position.z + Math.cos(C.yaw) * f - Math.sin(C.yaw) * l],
+    beside = (l, f) => { const [x, z] = place(l, f); return g.npcs.spawn({ model: 'man_a', look: 60, x, z, yaw: C.yaw + Math.PI, id: 'lens' + l + f, story: true }); },
     road = (x, z, X, Z) => {
       const [a, b] = g.vehicles.route({ x, y: 0, z }, { x: X, y: 0, z: Z }),
         yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
@@ -113,6 +116,12 @@ async function stage(SET) {
     drops: { secs: 4, set: () => dies(true), hands: () => shot() },
     /** crouches with a blaze between him and the view, and one ahead of him */
     fire: { secs: 5, set: () => burns(), hands: () => plan([[0, ''], [0.5, 'KeyC'], [0.7, ''], [3, 'KeyW']]) },
+    /** somebody with a melon walks through between the lens and him */
+    carried: { secs: 5, set: () => { hour(10); road(60, -232, 700, -262); const n = (S.carried.man = beside(2.2, -1.7)), o = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), new THREE.MeshStandardMaterial({ color: 0x3f6b2a })); n.root.add(o); g.engine.adopt(o); n.held = { o, k: 'both', off: new THREE.Matrix4() }; }, hands: () => (S.carried.man.walkTo?.(...place(-3, -1.7)), plan([[0, '']])) },
+    /** Gorgak stands before the lens, then goes to him */
+    wolf: { secs: 5, set: async () => { hour(10); road(60, -232, 700, -262); const { Wolf, wolfFile } = await import('/src/world/animals/wolf.ts'), { beasts } = await import('/src/actors/view_clear.ts'), w = (S.wolf.w = new Wolf(await wolfFile(g))), [x, z] = place(-0.2, -3.2); w.ground = (a, b, y) => g.world.floorAt(a, b, y); g.scene.add(w.root); g.engine.adopt(w.root); beasts.add(w); w.put(x, z, C.yaw + 0.5, g.world.floorAt(x, z)); }, hands: () => { const w = S.wolf.w, p = plan([[0, '']]); return (s) => { p(s); const [x, z] = place(-0.2, -3.2 + Math.max(0, s - 1.5) * 1.1); w.put(x, z, C.yaw + 0.5, g.world.floorAt(x, z)); w.step(1 / 60); }; } },
+    /** along the shirts that hang before a shop */
+    cloths: { secs: 5, set: () => (hour(10), at(156.94, -216.37, 1.55)), hands: () => plan([[0, ''], [0.4, 'KeyW'], [2.8, '', 30], [3.6, '', -40], [4.6, '']]) },
     /** somebody walks beside him, in front of him and between him and the view */
     crowd: { secs: 9, set: () => { hour(22); road(60, -232, 700, -262); const p = P.position, s = Math.sin(C.yaw), c = Math.cos(C.yaw); S.crowd.men = [[1.2, -1.4], [-1.1, -2.2], [0.5, -3], [-0.4, 2]].map(([l, f], i) => g.npcs.spawn({ model: 'man_a', look: 60 + i, x: p.x + s * f - c * l, z: p.z + c * f + s * l, yaw: C.yaw, id: 'lens' + i, story: true })); }, hands: () => { const p = plan([[0, ''], [1.2, 'KeyW'], [3.6, 'KeyW', 60], [4.8, 'KeyW', -60], [6, ''], [6.8, '', 100], [8.2, '']]); let i = 0; return (s) => { p(s); if (i++ % 30 === 0) for (const m of S.crowd.men) { const a = C.yaw, f = -0.6 + 1.4 * Math.sin(s + m.position.x); m.walkTo?.(P.position.x + Math.sin(a) * f, P.position.z + Math.cos(a) * f); } }; } },
   };
@@ -243,6 +252,11 @@ const all = await p.evaluate(() => __lens.names),
   out = {},
   every = Math.round(60 / FPS),
   r3 = (n) => +n.toFixed(3);
+const none = names.filter((n) => !all.includes(n));
+if (none.length) {
+  console.log(`No such scene: ${none.join(' ')}. There are: ${all.join(' ')}`);
+  process.exit(1);
+}
 for (const n of names.length ? names : all) {
   const dir = path.join(OUT, n);
   fs.mkdirSync(dir, { recursive: true });
