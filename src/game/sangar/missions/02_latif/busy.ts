@@ -211,6 +211,20 @@ export class Busy {
     const s = i ? 1 : -1;
     this.at[i] = { at: this.body(x, y, z), grip, f: V(0.5 * s, 0.2, 0.85).normalize(), n: V(0.62 * s, 0.6, -0.5).normalize() };
   }
+  /** He points at something with a straight arm. */
+  points(i: 0 | 1, to: Spot | null) {
+    const f = V(),
+      from = V(i ? -0.18 : 0.18, 1.36, 0.05);
+    this.at[i] = to && {
+      at: () => {
+        this.who.root.worldToLocal(f.copy(to())).sub(from).normalize();
+        return this.who.root.localToWorld(f.clone().multiplyScalar(0.56).add(from));
+      },
+      f,
+      n: V(i ? 0.6 : -0.6, -0.8, 0),
+      grip: 0.35,
+    };
+  }
   /** Has it in his hand from now on. Null: it stays where it is. */
   keep(i: 0 | 1, o: THREE.Object3D | null) {
     this.keeps[i] = o;

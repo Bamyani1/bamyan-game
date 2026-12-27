@@ -1,5 +1,5 @@
 // Films a mission from one of its steps to a later one as its own robot plays it, no scene skipped, the clock moved by hand: every line with the face of whoever says it.
-// node tools/qa/tale.mjs s01_night [--from 0] [--to 3] [--every 1: seconds between two pictures] [--most 400: seconds] [--size 960x540] [--out out/tale]   needs a running game: URL_BASE, else port 5199
+// node tools/qa/tale.mjs s01_night [--from 0] [--to 3] [--every 1: seconds between two pictures] [--most 400: seconds] [--size 960x540] [--bent: every scene finds him crouching] [--out out/tale]   needs a running game: URL_BASE, else port 5199
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
@@ -25,7 +25,7 @@ function early() {
   let ready = false;
   Object.defineProperty(window, '__ready', { get: () => ready, set: (v) => ((ready = v), v && void window.__clock.take()) });
 }
-function stage() {
+function stage(bent) {
   const g = window.__game,
     e = g.engine,
     draw = e.render.bind(e);
@@ -39,11 +39,35 @@ function stage() {
     draw(0);
     late = 0;
   };
-  const said = (window.__said = []);
+  const said = (window.__said = []),
+    scene = Object.getPrototypeOf(g.missions.run)?.scene;
+  if (bent)
+    Object.getPrototypeOf(g.missions.run).scene = function (...a) {
+      const P = g.player;
+      if (P.state === 'foot' && !P.pose) P.crouching = true;
+      return scene.apply(this, a);
+    };
+  /* where his head is in the picture, -1..1, and how high over his feet */ const head = () => {
+    const h = g.player.rig?.bone('Head', g.player.position.clone());
+    if (!h) return null;
+    const up = h.y - g.player.position.y,
+      q = h.project(e.camera ?? g.camera);
+    return [q.x, q.y, up].map((v) => +v.toFixed(2)).concat(q.z < 1 ? 1 : 0);
+  };
+  let offered = 0;
+  /* whoever has a hand's turn before him for three seconds does it, if the robot doesn't know it */ const hand = () => {
+    const on = g.interact.current && !__bot.scene() && g.player.state === 'foot';
+    const offered0 = offered;
+    offered = on ? offered + 1 : 0;
+    if (offered === 180) g.input.sim('KeyE', true);
+    /* only his own press: the robot may be holding the key */ if (offered === 184 || (!on && offered0 >= 180 && offered0 < 184)) g.input.sim('KeyE', false);
+    if (offered > 240) offered = 0;
+  };
   window.__run = async (n) => {
     for (let i = 0; i < n; i++) {
       on = i === n - 1;
       await __clock.step();
+      hand();
       const l = g.ui.talk.q[0];
       if (l?.t > 0 && said.at(-1)?.text !== l.text) said.push({ at: +g.time.toFixed(1), step: __bot.step(), who: l.who, text: l.text });
     }
@@ -53,6 +77,8 @@ function stage() {
       n: g.missions.run?.step ?? -1,
       obj: __bot.obj(),
       scene: !!__bot.scene(),
+      line: g.ui.talk.q[0]?.text ?? '',
+      head: head(),
       at: g.player.position.toArray().map((x) => +x.toFixed(1)),
       state: g.player.state,
       err: __bot.auto?.err,
@@ -75,7 +101,7 @@ await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&mission=${i
 await p.waitForFunction('window.__ready', null, { timeout: 600000, polling: 500 });
 told('ready');
 await p.evaluate(`(${cut('inject')})()`);
-await p.evaluate(stage);
+await p.evaluate(stage, av.includes('--bent'));
 for (const f of [all, bots]) if (f) await p.evaluate(`(${f})()`);
 /* it waits for pictures of its own */ await p.evaluate(`void (${cut('autopilot')})().catch((e) => (window.__late = String(e)))`);
 let last = '',

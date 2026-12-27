@@ -274,7 +274,14 @@ export function lamp(near = false) {
         pts.map(([a, b]) => new THREE.Vector2(a, b)),
         16,
       );
-    const handle = new THREE.TorusGeometry(0.075, 0.004, 6, 20, Math.PI).translate(0, 0.27, 0);
+    /* the wire begins under the lid on both sides */ const side = [
+        [0.036, 0.222],
+        [0.062, 0.236],
+        [0.076, 0.275],
+        [0.054, 0.324],
+      ],
+      wire = [...side, [0, 0.345], ...side.map(([x, y]) => [-x, y]).reverse()].map(([x, y]) => new THREE.Vector3(x, y, 0)),
+      handle = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire), 36, 0.004, 6);
     lampParts = [
       {
         g: L([

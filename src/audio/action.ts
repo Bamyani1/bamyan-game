@@ -24,7 +24,8 @@ const HOLD: Record<Level, number> = { calm: 0, near: 6, seen: 5, fight: 6, escap
   /** metres to the nearest enemy, and how sure he is */ NEAR = 20,
   WARY = 0.55,
   RELIEF = 12,
-  UNLOAD = 25;
+  UNLOAD = 25,
+  /** metres to a soldier in the streets they hold */ BOOTS = 16;
 /** Missions of part one of Sangar: no jingles. */
 export const partOne = (id?: string | null) => /^s\d/.test(id ?? '');
 /** The test fight has no music at all. */
@@ -139,6 +140,20 @@ export class Action {
     for (const v of this.on.values()) this.stop(v);
     this.on.clear();
   }
+  /** Shots fall: other fighting may be heard too. */
+  get guns() {
+    return this.tale || this.told !== 'calm' || this.g.time - this.heat.fight < HOLD.fight;
+  }
+  /** Free play: the police after him, or the soldiers in a town that is not free. */
+  private roam(search: boolean): Level | null {
+    const g = this.g,
+      town = g.town,
+      heat = g.vehicles?.wanted ?? 0;
+    if (heat >= 2 || town?.chased) return 'escape';
+    if (heat || search || town?.hunted) return 'seen';
+    if (!town?.state || town.state === 'free' || g.world.atLakes) return null;
+    return town.guards() < BOOTS ? 'near' : 'calm';
+  }
   /** What fits this moment. */
   private judge(): Level | null {
     if (this.none || this.g.missions?.active === BARE) return null;
@@ -151,6 +166,7 @@ export class Action {
     if (asked === 'chase' || eyes >= 1) return fight && !this.g.player.vehicle ? 'fight' : 'escape';
     if (fight) return 'fight';
     const search = this.told === 'search' || t - this.heat.search < 1;
+    if (!this.g.missions?.active) return this.g.started ? this.roam(search) : null;
     if (!this.tale) return search ? 'seen' : null;
     if (asked !== 'tense') return null;
     if (search || Math.max(eyes, this.wary) >= WARY) return 'seen';

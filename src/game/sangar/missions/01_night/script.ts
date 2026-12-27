@@ -72,6 +72,7 @@ export const SCRIPT = {
     "You're back? Thank God you're all right. For a moment I was afraid something had happened... Stop it, stop it, you've soaked me! Easy, easy.",
     'low',
     'finally',
+    1.7,
   ),
   '4.x': say(ONE, "There! Somebody's in the water! Shoot him!", 'shout', 'shout'),
   /* 5. Kaka Rahim */

@@ -10,12 +10,15 @@ import { HOT, KIND } from '../../pieces/aim';
 import { build, Waves, type Built } from '../../pieces/cover';
 import { hardy } from '../../pieces/hardy';
 import { stopFor } from '../../trap';
-import { begin, chat, night } from './common';
+import { begin, night } from './common';
 import { desk } from './desk';
-import { AIM, LOST, STILL, TAKE } from './fight_words';
+import { calls } from './fight_talk';
+import { AIM, LOST, TAKE } from './fight_words';
 import { CRATE, POST } from './place';
 import { POST as ALL, POST_DARK, POST_NO_EAST, POST_NO_NORTH } from './post.space';
-import { DO, FIGHT, NOTE, TEACH } from './words';
+import { turns } from './stand';
+import { said } from './voices';
+import { DO, NOTE, TEACH } from './words';
 type Look = ConstructorParameters<typeof Man>[1];
 /** s from the end of the call until the first men, and after a loss */ const CALM = 20,
   AGAIN = 12,
@@ -176,14 +179,18 @@ export const fight: Step = {
       shots = n.rifle.shots;
     m.tip = LOST.men;
     g.audio.music('tense');
-    if (!n.keep.unread && !m.tries) m.chat([chat(FIGHT.stay)]);
+    void said(m)
+      .once(['7.1'])
+      .catch(() => {});
     m.teach('down', TEACH.down, { when: () => w.t > -8, done: () => P.crouching });
     m.teach('shoot', TEACH.shoot, { when: () => n.squad.alive.some((q) => q.sees), done: () => n.rifle.shots > shots });
     m.teach('load', TEACH.load, { when: () => n.rifle.clip < 3 && n.rifle.spare > 0 && n.rifle.loading < 0, done: () => n.rifle.loading >= 0 });
     m.goal(...(armed() ? AIM.armed : AIM.ready), { way: false });
+    /* from the wall with the telephone his view goes to where he has to go, or to the road */ turns(m, armed() ? { x: 250, z: -222 } : CRATE);
     if (!armed()) m.mark('ak', V(CRATE.x, g.world.floorAt(CRATE.x, CRATE.z) + 0.6, CRATE.z), 'objective', TAKE);
     await settled(m);
     w.begin(calm);
+    calls(m, n, w);
     let lamp = 0,
       has = armed(),
       tough = false,
@@ -208,7 +215,7 @@ export const fight: Step = {
       if (w.t < 0 || w.left === was) return;
       if (was < 0) g.audio.music('chase');
       was = w.left;
-      m.goal(...AIM.hold, { left: () => w.left, nudge: was === 1 ? STILL : undefined });
+      m.goal(...AIM.hold, { left: () => w.left });
     });
     await m.until(() => w.over);
     g.ui.unmark('ak');
@@ -226,6 +233,7 @@ function armour(t: GunTruck) {
     take = t.take.bind(t);
   v.health = v.maxHealth = PLATES;
   v.damage = (k) => hurt(k > BLAST ? v.maxHealth * 9 : t.mode === 'come' ? k * 0.3 : k);
+  /* with the man at the gun hit, the driver doesn't get away with it */ Object.assign(t, { go: () => {}, gone: () => {} });
   t.take = (w) => take({ ...w, damage: w.damage * (w.damage > BLAST ? 1 : TOUGH) });
 }
 export const truck: Step = {
@@ -274,6 +282,11 @@ export const truck: Step = {
     const t = n.truck!,
       v = t.car as typeof t.car & { fwd: { x: number; z: number }; x: { fx: { puff(...a: unknown[]): void } } };
     armour(t);
+    const { once } = said(m);
+    void m
+      .until(() => !!t.fate || t.mode === 'hold' || flat(v.position, P.position) < 75)
+      .then(() => once(['7.8'], () => !t.fate, { now: true }))
+      .catch(() => {});
     let fired = 0,
       smoke = 0,
       here = 0,
@@ -301,9 +314,18 @@ export const truck: Step = {
     await m.until(() => !!t.fate);
     g.ui.meter(null);
     m.data.fate = t.fate;
-    await m.until(() => n.left === 0);
+    /* whichever of the two he has hit: the truck stands there and burns */ if (t.fate === 'gunner') {
+      v.setAi({ mode: 'park' });
+      await m.wait(0.9);
+      g.vehicles.burst?.(v.position.clone(), v);
+      /* the wreck stays */ Object.assign(v, { story: true });
+      t.fate = 'burnt';
+    }
+    await m.wait(0.7);
+    said(m).say('7.9', { now: true });
+    await m.until(() => n.left === 0 && !g.ui.talking);
     g.audio.music(null);
     await m.wait(2.4);
-    /* the burnt car stands there for the rest of the night */ if (t.fate === 'burnt') n.keep.wreck = [v.position.x, v.position.z, v.yaw];
+    /* the burnt car stands there for the rest of the night */ n.keep.wreck = [v.position.x, v.position.z, v.yaw];
   },
 };

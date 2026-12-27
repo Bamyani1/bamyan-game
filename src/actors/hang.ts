@@ -312,7 +312,8 @@ export class Hang {
     V.set(0, 1, 0).applyQuaternion(qR[1]);
     const stands = step((V.y - 0.5) / 0.25); /* the scarf of somebody upright swings, but does not stand out like a stick */
     let sit = 1,
-      ahead = 0;
+      ahead = 0,
+      squat = 1;
     for (let s = 0; s < 2; s++) {
       qT[s].fromArray(mq, legs[s][0] * 4).multiply(turn.get(legs[s][0])!);
       for (let k = 0; k < 2; k++) {
@@ -329,11 +330,13 @@ export class Hang {
         if (!k) {
           sit = Math.min(sit, step((L.d.y + 0.75) / 0.35));
           if (L.d.dot(F) > 0) ahead = Math.max(ahead, step((L.d.y + 0.75) / 0.6));
-        }
+        } else squat = Math.min(squat, step((-0.2 - L.d.dot(LEG[s * 2].d)) / 0.3));
       }
     }
     /* he sits on the ground: the back and the sides of the shirt lie about him on the floor */ const floor =
       sit * step((0.32 * u - mp[pel * 3 + 1]) / (0.12 * u));
+    /* on his heels nothing is under him: the back of the shirt hangs down behind him, it is not tucked under his thighs */ squat *= sit * (1 - floor);
+    const under = sit * (1 - squat);
     for (let i = 0; i < STRIPS; i++) {
       const s = strips[i],
         R = qR[i < ROUND.length ? 0 : 1],
@@ -343,13 +346,18 @@ export class Hang {
         v1.x += mp[b];
         v1.y += mp[b + 1];
         v1.z += mp[b + 2];
-        if (s.back && k && sit > 0) {
+        if (s.back && k && squat > 0) {
+          const o = i * 3;
+          v2.set(o0[o] + (X.x * s.sin + F.x * s.cos) * 0.03 * k * u, o0[o + 1] - s.len[0] - (k > 1 ? s.len[1] : 0), o0[o + 2] + (X.z * s.sin + F.z * s.cos) * 0.03 * k * u);
+          v1.lerp(v2, squat);
+        }
+        if (s.back && k && under > 0) {
           const l = legs[s.leg][0] * 3;
           v2.copy(s.thigh[k]).applyQuaternion(qT[s.leg]);
           v2.x += mp[l];
           v2.y += mp[l + 1];
           v2.z += mp[l + 2];
-          v1.lerp(v2, sit);
+          v1.lerp(v2, under);
         }
         if (k && floor > 0 && (s.back || Math.abs(s.sin) > 0.9)) {
           const r = (k === 1 ? 0.2 : s.back ? 0.4 : 0.32) * u;
@@ -486,7 +494,7 @@ export class Hang {
               for (let c = 0; c < 3; c++) push[p + c] -= x[p + c];
               this.legs(x, p, s, k && slim < 1 ? SINK * (1 - 0.55 * sit) * u : 0);
               for (let c = 0; c < 3; c++) push[p + c] += x[p + c];
-              const lies = s.back ? sit : Math.abs(s.sin) > 0.9 ? floor : 0;
+              const lies = s.back ? under : Math.abs(s.sin) > 0.9 ? floor : 0;
               if (lies > 0) for (let c = 0; c < 3; c++) x[p + c] += (t[p + c] - x[p + c]) * lies;
             } else {
               const d = (x[p] - t[p]) * F.x + (x[p + 1] - t[p + 1]) * F.y + (x[p + 2] - t[p + 2]) * F.z;

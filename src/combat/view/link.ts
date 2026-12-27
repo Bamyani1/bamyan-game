@@ -12,11 +12,17 @@ export const PACE = {
   /** m a jump lifts him */ jump: 0.5,
 };
 export const VIEW = {
-  /** behind him: degrees high, metres back; sprinting */ walk: [50, 3.3] as const,
-  sprint: [54, 3.2] as const,
-  crouch: [50, 2.9] as const,
+  /** behind him: degrees high, metres back; sprinting */ walk: [50, 3.6] as const,
+  sprint: [55, 3.6] as const,
+  crouch: [50, 3.1] as const,
+  /** top of his head from the upper edge, share of the picture, at the height the view has by itself: the far end of his way stays free above and beside him */ head: 0.4,
+  /** metres the view stands to his side; with his gun low */ side: 0.66,
+  sideReady: 0.5,
+  /** × each second: how fast the view catches up; it stays speed / this behind him */ pull: 26,
+  /** the same while he crouches behind a wall and there is more to see beside it */ peek: 1,
+  /** seconds it looks ahead for walls */ soon: [0.14, 0.28, 0.42],
   /** version `aim`, gun in his hands and low */ ready: [48, 2.4] as const,
-  /** seconds into his eyes and out again */ into: 0.25,
+  /** seconds into his eyes and out again */ into: 0.4,
   out: 0.4,
   /** lens of arms and gun, degrees */ arms: 55,
 };

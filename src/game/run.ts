@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CameraShot, Game, Npc, NpcModel, V3, Vehicle, VehicleKind } from '../core/types';
-import { digits, readTime, titleTime, type Fact, type Pair } from '../core/read';
+import { digits, heardTime, readTime, titleTime, type Fact, type Pair } from '../core/read';
 import { spot, vec, type At, type Spot } from './kit';
 import type { TaleInfo } from './sangar/info';
 import { Guide, type Help, type Lesson } from './guide';
@@ -12,6 +12,10 @@ import { minds } from '../combat/mind';
 import type { Soldier } from '../combat/types';
 /** Thrown into a step when its mission fails, restarts or is replaced. */
 export class Stop extends Error {}
+/* what still waits in a mission when it ends is let go of: that is no error */ globalThis.addEventListener?.(
+  'unhandledrejection',
+  (e) => e.reason instanceof Stop && e.preventDefault(),
+);
 /** enter runs first; then update runs each frame until it returns true; exit always runs. A step with `back` is a checkpoint: `back` puts the world in order when play resumes there. */
 export interface Step {
   id: string;
@@ -594,7 +598,10 @@ export class Run {
           this.last = s;
           shown = true;
           const card = b === beats[0] && this.step === 0 && b.text && !this.mission.quiet ? titleTime(this.mission.why ?? this.mission.sub) + 0.2 : 0;
-          void cam.cinematic([{ ...s, dur: Math.max(secs, 0.1) + card }], { hold: true });
+          const shot = { ...s, dur: Math.max(secs, 0.1) + card };
+          void cam.cinematic([shot], { hold: true });
+          /* the picture moves for as long as he speaks */ if (b.text)
+            void g.audio.voices?.long(b.who ?? '', b.text).then((v) => v && (shot.dur = heardTime(b.text!, v) + card));
         }
         if (b.text) await this.guard(g.ui.say(b.who ?? '', b.text, b.dari, secs));
         else await pause(secs);

@@ -5,8 +5,8 @@ import { canvasTex, mats, mesh, once, rod } from '../../../life/things';
 import { blank, canvas } from '../../pieces/paper_look';
 import { paint, PEN } from '../01_night/list';
 import { LIST } from '../01_night/patrol_words';
-import { PAGE } from './scene_words';
-/** The small things of the story scenes: the page with his name, the list, the pen. */
+import { PAGE, RECEIPT } from './scene_words';
+/** The small things of the story scenes: the list of the prisoners, the commander's list, the pen, the receipt. */
 type X = CanvasRenderingContext2D;
 export type Sheet = 'page' | 'list';
 export const W = 480,
@@ -34,28 +34,25 @@ function page(x: X, w = W) {
     x.fillText(s, at, y, W - at - 30);
     return x.measureText(s).width;
   };
-  line(PAGE.first[0], 42, 156, 26);
-  line(PAGE.first[1], 42, 202, 26);
-  /* the guard's spelling, and how he was corrected */ const bad = line(PAGE.wrong, 42, 294, 40);
+  /* the guard's spelling, and how he was corrected */ const bad = line(PAGE.wrong, 42, 156, 40);
   x.lineWidth = 5;
   x.beginPath();
-  x.moveTo(36, 284);
-  x.lineTo(48 + bad, 278);
+  x.moveTo(36, 146);
+  x.lineTo(48 + bad, 140);
   x.stroke();
-  line(PAGE.who, 62 + bad, 294, 62, 800);
-  line(PAGE.what[0], 42, 348, 34);
-  line(PAGE.what[1], 42, 394, 34);
-  line(PAGE.north, 42, 516, 76, 800);
-  line(PAGE.hour, 318, 516, 60, 800);
-  line(PAGE.by, 42, 576, 28);
-  x.lineWidth = 9;
+  line(PAGE.who, 62 + bad, 156, 62, 800);
+  line(PAGE.what[0], 42, 210, 32);
+  line(PAGE.what[1], 42, 256, 32);
+  line(PAGE.north, 42, 302, 38, 800);
+  PAGE.rows.forEach((s, i) => line(s, 42, 394 + i * 46, 30));
+  /* one stroke of the pen for all of them */ x.lineWidth = 5;
   x.beginPath();
-  x.moveTo(46, 628);
-  x.lineTo(420, 622);
-  x.moveTo(380, 596);
-  x.lineTo(424, 622);
-  x.lineTo(384, 652);
+  x.moveTo(24, 368);
+  x.lineTo(16, 374);
+  x.lineTo(16, 532);
+  x.lineTo(24, 538);
   x.stroke();
+  line(PAGE.all, 42, 602, 44, 800);
   x.restore();
 }
 /** The commander's own sheet of the list: every name has its tick but the last. */
@@ -80,6 +77,23 @@ const list = (x: X, w = W) => {
 };
 const DRAW = { page, list },
   made: Partial<Record<Sheet, THREE.Material>> = {};
+/** What Kaka got for his rifle. */
+export const receipt = () => {
+  const map = canvasTex(300, 210, (x) => {
+    blank(x, 300, 210, 'white', false, 3);
+    x.fillStyle = 'rgba(30,22,16,.85)';
+    x.font = `800 34px ${face}`;
+    x.fillText(RECEIPT[0], 24, 52, 250);
+    x.fillStyle = PEN;
+    x.font = `italic 700 26px ${face}`;
+    x.fillText(RECEIPT[1], 24, 112, 250);
+    x.fillText(RECEIPT[2], 24, 156, 250);
+  });
+  return new THREE.Mesh(
+    new THREE.PlaneGeometry(0.17, 0.12),
+    new THREE.MeshStandardMaterial({ map, roughness: 0.92, side: THREE.DoubleSide, emissive: 0xffe9b0, emissiveMap: map, emissiveIntensity: 0.22 }),
+  );
+};
 /** A sheet of paper that lies on something, its upper edge away from him at -z. */
 export function sheet(s: Sheet) {
   const mat = (made[s] ??= (() => {

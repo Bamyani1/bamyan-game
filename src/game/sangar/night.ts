@@ -12,7 +12,7 @@ import { Man, Squad } from './guards';
 import { Hud } from './hud';
 import { Lights, type Light, type Site } from './lights';
 import { flat, Noise, V } from './noise';
-import { Orders } from './orders';
+import { Orders, type Order } from './orders';
 import { hardy } from './pieces/hardy';
 import { CARE, Mend } from './pieces/mend';
 import { barrier, generator, sandbags } from './props';
@@ -36,6 +36,7 @@ export interface Keep {
   /** bandages he carries */ cloth?: number;
   /** he has had one */ had?: boolean;
   /** he took the rifle with them behind him, so the book is read after the fight */ unread?: boolean;
+  /** the lines of a talk he has overheard: a loss doesn't bring them back */ heard?: string[];
 }
 export const SEES = 110;
 export const SITES: Site[] = [
@@ -94,6 +95,9 @@ const ROUNDS: Way[] = [
     { x: 212, z: -186, wait: 5 },
   ],
 ];
+/** Those of them who talk at the corner before the post, by their number, and the last line of it. */
+const CORNER = [3, 4],
+  LAST = '4.13';
 const ASIDE = { x: 272, z: -237, yaw: 1.5 };
 /** Two men at each of the far pickups: x, z, yaw. They talk and see nothing until somebody calls; when its cable is out they go home. */
 const PAIRS: [lamp: string, x: number, z: number, yaw: number][] = [
@@ -116,7 +120,7 @@ const DOORS: [number, number][] = [
   [170, -221],
 ];
 /** Riflemen on their rounds: the first burst goes past him, then they hit, and whoever runs on in their sight does not get far. They miss a man who is gone, and look for whoever got away for about half a minute in all. */
-const ROAD: Partial<Rules> = { sight: 14, hunt: 11, miss: 6, most: 3, react: 0.6, giveUp: false },
+const ROAD: Partial<Rules> = { sight: 13, hunt: 11, miss: 12, most: 3, react: 1, giveUp: false },
   /** the longer he stays in their eyes the surer they are, from so many seconds of running on: whoever gets behind a wall at once is only grazed */ HEAT: [
     number,
     Partial<Rules>,
@@ -155,6 +159,8 @@ export class Night {
   private held = false;
   private told = new Set<string>();
   fight = false;
+  /** two who stand before a window on the road with their backs to it, and two at the corner before the post: they talk (voices.ts) */ road: Man[] = [];
+  corner: Man[] = [];
   private dropped = false;
   time = 0;
   onTruck: () => void = () => {};
@@ -253,7 +259,7 @@ export class Night {
       g = m.g,
       at = (x: number, z: number, y = 1) => V(x, g.world.heightAt(x, z) + y, z);
     const F = this.shops();
-    if (F) homes(this, F, m.data.law as Law);
+    if (F) this.window = homes(this, F, m.data.law as Law);
     bench(this);
     let loop: { set(o: { vol?: number }): void; stop(fade?: number): void } | null = null;
     const gen = at(125.7, -214.3, 0.4),
@@ -294,6 +300,7 @@ export class Night {
       20,
     );
   }
+  /** Before the window on the road from which they hear the radio, one behind the other. */ private window: Way = [];
   /** The generator trembles while it runs. */ private shake: (t: number) => void = () => {};
   private bags() {
     const m = this.m,
@@ -327,17 +334,22 @@ export class Night {
   }
   /** After a loss all of them are there again. `free`: nobody stands near this place, he has just come back to a checkpoint there. */
   guards(free?: { x: number; z: number }) {
-    ROUNDS.forEach((w, i) => {
+    ROUNDS.forEach((round, i) => {
       if (this.keep.down?.includes(i)) return;
-      /* he begins his round at its far end */ const far = free ? w.reduce((b, q, k) => (flat(q, free) > flat(w[b], free) ? k : b), 0) : 0,
+      const w = round.map((q) => ({ ...q })),
+        talks = i === CORNER[0] && !this.keep.heard?.includes(LAST);
+      /* he begins his round at its far end */ const far = free && !talks ? w.reduce((b, q, k) => (flat(q, free) > flat(w[b], free) ? k : b), 0) : 0,
         /* whose place is right there has gone down the road for a moment */ r =
           free && flat(w[far], free) < 16 ? [ASIDE] : [...w.slice(far), ...w.slice(0, far)];
       const { model, look } = rank('soldier', i),
         k = new Man(this.squad, model as 'looter_a', look, r);
       k.no = i;
       this.squad.men.push(k);
+      if (CORNER.includes(i)) this.corner.push(k);
     });
+    if (this.corner.length === 2 && flat(this.corner[0].pos, this.corner[1].pos) > 9) this.corner = [];
     this.pairs();
+    this.two();
     hardy(this.m, this.squad.men, this.m.tries > 1);
   }
   private pairs() {
@@ -351,6 +363,18 @@ export class Night {
       void k.n.play(i % 2 ? 'talk_a' : 'idle', { loop: true });
       this.idle.set(k, lamp);
       this.squad.men.push(k);
+    });
+  }
+  /** Two more on the road. The first one stares into the window with the radio, the second one at his back. */
+  private two() {
+    this.window.forEach((q, i) => {
+      const no = ROUNDS.length + PAIRS.length + i;
+      if (this.keep.down?.includes(no)) return;
+      const { model, look } = rank('soldier', no),
+        k = new Man(this.squad, model as 'looter_a', look, [{ ...q, wait: 2 }]);
+      k.no = no;
+      this.squad.men.push(k);
+      this.road.push(k);
     });
   }
   /** Their pickup is dead: they go and look for somebody who can mend it, and don't come back tonight. */
@@ -372,9 +396,14 @@ export class Night {
     n.floor = p.y;
     signs(this, n);
     this.hud.orders = true;
+    if (m.step > 3) for (const o of ['dark', 'stone'] as const) this.explains(o);
     g.ui.mark({ id: 'mate', pos: () => p, kind: 'place', label: [MATE.name, MATE.dari], near: 60 });
     m.after(() => g.ui.unmark('mate'));
     return n;
+  }
+  /** From its lesson on, one of the two signs stands in the corner. */
+  explains(o: Order) {
+    this.hud.known.add(o);
   }
   friend(id: 'mate', s: { x: number; y: number; z: number; yaw: number }) {
     return this.m.person(id, MATE.model, MATE.name, s, { look: MATE.look }) as unknown as Person;

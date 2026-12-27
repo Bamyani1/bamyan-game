@@ -20,6 +20,7 @@ import { rumble } from '../core/rumble';
 import { keep } from './album';
 import { hands, key as keyName, keyed, type Doing } from './keys';
 import { called } from '../game/sangar/words';
+import { link } from '../combat/view/link';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => {
   const e = document.createElement(tag);
@@ -164,6 +165,8 @@ export class Hud implements UiApi {
   private timeLeft: number | null = null;
   private hudOn = true;
   private hurt = 0;
+  private blow = new THREE.Vector3();
+  private hitFrom: THREE.Vector3 | null = null;
   private ban0 = 0;
   private banT = 0;
   /** A mission title is up: speech waits for it. */ private shown = false;
@@ -237,8 +240,9 @@ export class Hud implements UiApi {
       this.cc.s = 0;
       this.menus.dirty = true;
     };
-    g.on('player:damage', ({ n }) => {
+    g.on('player:damage', ({ n, from }) => {
       this.hurt = Math.min(1, this.hurt + 0.25 + n / 60);
+      this.hitFrom = from ? this.blow.copy(from) : null;
     });
     g.on('player:dead', () => {
       this.hurt = 1;
@@ -289,6 +293,10 @@ export class Hud implements UiApi {
     this.largeT = on ? 3.4 : 0;
     this.obj.classList.toggle('big', on);
   }
+  /** Somebody armed close by, or the gun in his hand: nothing large may cover them. */
+  private danger() {
+    return link.gun.out || [...this.marks.values()].some((m) => m.kind === 'enemy' && at(m.pos).distanceTo(this.g.player.position) < 70);
+  }
   objective(text: Words | null, detail?: Words) {
     if (this.tickT > 0) {
       if (en(text) !== en(this.goalT)) {
@@ -311,7 +319,7 @@ export class Hud implements UiApi {
       /* a new goal is seen and heard, the same goal in other words is not */ this.obj.classList.remove('new');
       void this.obj.offsetWidth;
       this.obj.classList.add('new');
-      if (!this.objA.hidden) this.large(true);
+      if (!this.objA.hidden && !this.danger()) this.large(true);
       if (was && this.g.started && !this.menus.open) this.g.audio.play('ui_objective', { vol: 0.5 });
     }
     requestAnimationFrame(() => this.strip());
@@ -681,7 +689,7 @@ export class Hud implements UiApi {
     this.hudOn = on;
   }
   chart(on: boolean) {
-    this.mini.style.visibility = on ? '' : 'hidden';
+    this.mini.style.visibility = this.placeEl.style.visibility = on ? '' : 'hidden';
   }
   /** `hints`: what was still to be read belongs to a try that is over. */
   reset(hints = false) {
@@ -797,9 +805,15 @@ export class Hud implements UiApi {
     const p = g.player,
       ok = typeof p.position?.x === 'number';
     /* in a scene the red does not cover the faces */ const scene = this.stage.classList.contains('b-lb') ? 0.3 : 1,
-      low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 1.5 * scene : 0;
+      low = ok && g.started ? Math.max(0, 0.45 - p.health / (p.maxHealth || 100)) * 0.5 * scene : 0;
     const hu = g.engine.grade.uniforms.get('hurt');
     if (hu) hu.value = Math.min(1, this.hurt + low * (calm() ? 1 : 0.8 + 0.2 * Math.sin(g.time * 5)));
+    const sd = g.engine.grade.uniforms.get('side')?.value as THREE.Vector3 | undefined;
+    if (sd) {
+      const b = this.hurt > 0.01 && this.hitFrom,
+        a = b ? p0.camera.yaw - Math.atan2(b.x - p.position.x, b.z - p.position.z) : 0;
+      sd.set(Math.sin(a), Math.cos(a), b ? this.hurt / (this.hurt + low) : 0);
+    }
     this.speech(dt);
     this.title(dt);
     if (g.started) this.rest(dt);
@@ -935,7 +949,7 @@ export class Hud implements UiApi {
   private cashSum = 0;
   private drawBars(a: number, b: number) {
     const D = dpr(),
-      W = 14.5 * rem() * D,
+      W = 12.5 * rem() * D,
       H = 1.7 * rem() * D,
       c = this.bars;
     if (c.width !== Math.round(W)) {
@@ -1191,7 +1205,7 @@ export class Hud implements UiApi {
     const g = this.g,
       p = g.player.position,
       D = dpr(),
-      W = Math.round(14.5 * rem() * D),
+      W = Math.round(12.5 * rem() * D),
       c = this.mini;
     if (c.width !== W) c.width = c.height = W;
     const drive = g.player.vehicle;
@@ -1238,6 +1252,13 @@ export class Hud implements UiApi {
     x.scale(S, S);
     x.translate(-p.x, -p.z);
     x.drawImage(this.cache, this.cc.x - half, this.cc.z - half, half * 2, half * 2);
+    const dark = 1 - g.engine.uniforms.gDay.value;
+    if (dark > 0.02) {
+      /* by night the paper lies in the dark like everything else, the marks on it do not */ x.globalCompositeOperation = 'multiply';
+      x.fillStyle = `rgb(${255 - 150 * dark},${255 - 140 * dark},${255 - 105 * dark})`;
+      x.fillRect(p.x - 2 * span, p.z - 2 * span, 4 * span, 4 * span);
+      x.globalCompositeOperation = 'source-over';
+    }
     line(x, this.route, S, 4 * D);
     for (const m of this.marks.values())
       if (m.facing) {

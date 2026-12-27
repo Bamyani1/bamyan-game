@@ -1,98 +1,59 @@
+import type * as THREE from 'three';
+import { mood } from '../../../../actors/moods';
+import type { Person } from '../../../../actors/person';
 import type { Hero } from '../../../../actors/player';
-import type { Rig } from '../../../../actors/rig';
 import { outOf, took } from '../../../../core/read';
 import type { Run, Step } from '../../../run';
-import { flat, V } from '../../noise';
+import { flat } from '../../noise';
 import { COUNT, MATE } from '../../words';
-import { marbleOf } from '../01_night/door_things';
+import { both } from '../01_night/shots';
+import { Busy } from './busy';
 import { night } from './common';
 import { late } from './hut';
+import { bears } from './loot';
 import { HOME } from './place';
+import { apart, faces } from './stand';
+import { said } from './voices';
 import { GOAL, LAMPS_OUT } from './words';
-/** Where they stop on the way: Arman as soon as he is past `me` (x), Sohrab at `him`. What they say one day belongs to these places. */
-const STOPS = {
-  /** the marble in his hand; Sohrab turns round, and it closes */ hand: { me: 98.5, him: { x: 93.6, z: -212.9 } },
-  /** Sohrab goes on by himself */ alone: { me: HOME.to.x + 5, him: { x: 62, z: -211.6 } },
-};
+/** Here Sohrab stands still and asks him; then he goes on by himself, as far as `on`. */
+const ASKED = { him: { x: 93.6, z: -212.9 }, on: { x: 60, z: -211.6 } };
 /** on the road beside the raised pavement, whose edge is full of crates */ const START = { x: 109, z: -214.2, yaw: -1.57 };
 const STROLL = 1.55;
-/** Something small lies in his open hand before him, and the hand can close over it. */
-class Palm {
-  readonly o = marbleOf();
-  /** 0 the hand hangs, 1 it is before him */ want = 0;
-  shut = false;
-  private k = 0;
-  private grip = 0.2;
-  private at = V();
-  constructor(private P: Hero) {
-    this.o.scale.setScalar(1.3);
-    this.o.visible = false;
-    P.root.add(this.o);
-    P.pose = (r, dt) => this.pose(r, dt);
-    P.posed = (r) => {
-      r.palm(1, this.o.position);
-      /* the fingers close round it and it sinks among them */ this.o.position.y += 0.03 - 0.018 * this.grip;
-    };
-  }
-  private pose(r: Rig, dt: number) {
-    this.k += Math.sign(this.want - this.k) * Math.min(Math.abs(this.want - this.k), dt / 0.8);
-    this.grip += ((this.shut ? 1 : 0.2) - this.grip) * (1 - Math.exp(-7 * dt));
-    const p = r.palms[1],
-      k = this.k * this.k * (3 - 2 * this.k),
-      h = r.local('Head', this.at);
-    p.w = k;
-    p.dir = 1;
-    p.p.set(h.x - 0.13, h.y - 0.62 + 0.24 * k, h.z + 0.12 + 0.2 * k);
-    p.f.set(0.4, 0.12, 0.9).normalize();
-    /* the fist turns over, thumb up */ const g = Math.max(0, (this.grip - 0.6) / 0.4);
-    p.n.set(0.1 + 1.1 * g, 1 - 0.75 * g, -0.1).normalize();
-    p.grip = this.grip;
-    this.o.visible = this.k > 0.6 && this.grip < 0.9;
-  }
-  end() {
-    this.o.removeFromParent();
-    this.P.pose = this.P.posed = null;
-    const r = this.P.rig;
-    if (r) r.palms[1].w = 0;
-  }
-}
-/** Arman looks at what Jawad dropped on the first night. When Sohrab turns round there is only a fist, and nothing to see. */
-async function marble(m: Run) {
-  const g = m.g,
-    P = g.player as unknown as Hero,
-    r = m.people.get('mate')!,
-    hand = new Palm(P),
-    lit = g.heritage?.lantern?.(true) ?? null,
-    at = V(),
-    limit = P.limit;
-  let k = 0;
-  m.after(() => {
-    hand.end();
-    if (lit) g.heritage?.lantern(false);
-  });
+/** Sohrab stands still with the crate and asks him once more. What Arman did not tell stands only in his face. */
+async function asked(m: Run, r: Person) {
+  const P = m.g.player as unknown as Hero,
+    { beat, during } = said(m),
+    { see, light } = faces(m, [P, r]);
+  let gone = false;
+  /* in the middle of his last line, and also when nobody has listened to it */ const goes = () => {
+    if (gone) return;
+    gone = true;
+    r.look = null;
+    r.faceTo(null);
+    void r.walkTo(ASKED.on.x, ASKED.on.z, { stop: 0.6 });
+  };
   P.limit = 0;
-  m.each(() => {
-    if (!lit?.pos) return;
-    P.rig && P.root.localToWorld(P.rig.palm(1, at));
-    lit.pos.copy(at).setY(at.y + 0.6);
-    lit.k = k += ((hand.want ? 0.22 : 0) - k) * 0.08;
-  }, true);
-  /* he comes to a stand first, or the picture is taken where he no longer is */ await m.wait(0.5);
-  hand.want = 1;
-  const side = (o: Parameters<Run['shot']>[2]) => () => m.shot(P.position, P.yaw, o),
-    palm = (push: number, d: number) => side({ az: -0.75, d, h: 1.5, look: 1.04, fov: 34, to: 0.1, push }),
-    over = side({ az: -2.45, d: 1.45, h: 1.8, look: 1.42, fov: 50, to: 0.04, push: 0.04 });
-  await m.scene([
-    { cam: palm(0.05, 1.2), secs: 3.4 },
-    /* the hand is shut before he has turned round */ { cam: over, secs: 0.75, do: () => r.faceTo(P.position) },
-    { cam: palm(0, 1.05), secs: 1.2, do: () => (hand.shut = true) },
-    { cam: over, secs: 2.6, do: () => (hand.want = 0) },
-  ]);
-  await m.wait(1.2);
-  hand.end();
-  P.limit = limit;
+  r.faceTo(P.position);
+  r.look = P.position;
+  P.camera.yaw = P.yaw = Math.atan2(r.position.x - P.position.x, r.position.z - P.position.z);
+  await m.wait(0.7);
+  await m.scene(
+    [
+      beat('9.1', { cam: see(r), do: () => (apart(m, r, 1.45), light(0.9)) }),
+      beat('9.2', { cam: see(P) }),
+      /* he waits */ { secs: 2.2, cam: see(r, 1.1), do: () => mood(r, 'closed', 1) },
+      { secs: 1.8, cam: see(P, 1.05), do: () => mood(P, 'ashamed', 1) },
+      beat('9.3', {
+        cam: see(r, 1.1),
+        do: () => during('9.3', [0.5, goes]),
+      }),
+      { secs: 2.4, cam: () => both(m, P, r, { d: 3.2, az: [0.9, -0.9, 0.55, -0.55, 0.25] }), do: () => (goes(), mood(P, 'ashamed', 1)) },
+    ],
+    { stand: 0 },
+  );
+  P.limit = STROLL;
 }
-/** The two of them on the way back, past the dead checkpoint. Nobody speaks. */
+/** The two of them on the way back, past the dead checkpoint. */
 export const home: Step = {
   id: 'home',
   back: (m) => {
@@ -123,22 +84,27 @@ export const home: Step = {
       P.limit = 1e9;
       P.peaceful = false;
     });
-    const r = n.friend('mate', { x: from.x - 1.9, y: g.world.floorAt(from.x - 1.9, from.z - 1.1), z: from.z - 1.1, yaw: from.yaw });
+    const r = n.friend('mate', { x: from.x - 3, y: g.world.floorAt(from.x - 3, from.z - 0.6), z: from.z - 0.6, yaw: from.yaw });
     g.audio.music(null);
     await m.until(() => !!r.rig);
+    bears(m, new Busy(m, r as unknown as Person), m.data.bullets as THREE.Object3D);
     void g.ui.fade(0, 0.8);
     m.goal(...GOAL.home);
     const follow = () => m.mark('goal', () => r.position, 'objective', [MATE.name, MATE.dari]);
     follow();
-    const { hand, alone } = STOPS;
-    void r.walkTo(hand.him.x, hand.him.z, { stop: 0.3 });
-    await m.until(() => P.position.x < hand.me);
+    let ahead = true;
+    m.each(() => {
+      if (ahead) P.limit = flat(P.position, r.position) < 1.8 ? 0.9 : STROLL;
+    });
+    await m.guard(r.walkTo(ASKED.him.x, ASKED.him.z, { stop: 0.3 }));
+    /* he waits for him */ r.faceTo(P.position);
+    r.look = P.position;
+    await m.until(() => flat(P.position, r.position) < 2.3);
     g.ui.unmark('goal');
-    await marble(m);
-    /* he has seen nothing, and goes on without him */ r.faceTo(null);
-    void r.walkTo(alone.him.x, alone.him.z, { stop: 0.6 });
-    follow();
-    await m.until(() => P.position.x < alone.me || flat(P.position, to) < 5);
+    ahead = false;
+    await asked(m, r);
+    /* he doesn't wait for him */ follow();
+    await m.until(() => P.position.x < HOME.to.x + 5 || flat(P.position, to) < 5);
     m.facts = [
       [COUNT.time, took(n.time)],
       [LAMPS_OUT, outOf(k.cut?.length ?? 0, 3)],

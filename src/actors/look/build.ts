@@ -746,11 +746,11 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   body.geo.setAttribute('skinIndex', new THREE.BufferAttribute(ni, 4));
   body.geo.setAttribute('skinWeight', new THREE.BufferAttribute(nw, 4));
 }
-/** Sleeves of the shirt under a coat lie closer to the arm: at a bent elbow they came out through the coat. */
+/** Sleeves of the shirt under a coat lie closer to the arm: at a bent elbow they came out through the coat. And the back of the shirt is drawn further away than the coat: when he squats the cloth of both bends in other places. */
 export function slim(meshes: MeshDef[], bones: BoneDef[]) {
   const nm = (m: MeshDef) => ([m.mat].flat()[0] as THREE.Material).name,
-    body = meshes.find((m) => /_body$/.test(nm(m))),
-    coat = meshes.find((m) => /^c_(coat|chapan)_(?!body)/.test(nm(m)));
+    body = meshes.find((m) => /_body(\.\d+)?$/.test(nm(m))),
+    coat = meshes.find((m) => /^c_(coat|chapan).*_coat(\.\d+)?$/.test(nm(m)));
   if (!body || !coat) return;
   const g = body.geo.attributes,
     p = g.position,
@@ -771,7 +771,24 @@ export function slim(meshes: MeshDef[], bones: BoneDef[]) {
     (at.get(q) ?? at.set(q, []).get(q)!).push(i);
     for (let c = 0; c < 4; c++) w[i] += sw.getComponent(i, c) * arm[si.getComponent(i, c)];
   }
-  const u = (hi - lo) / 1.536;
+  const u = (hi - lo) / 1.536,
+    cp = coat.geo.attributes.position,
+    cloak = [1e9, -1e9],
+    back = new Float32Array(p.count),
+    ramp = (x: number) => Math.min(1, Math.max(0, x));
+  for (let i = 0; i < cp.count; i++)
+    if (cp.getZ(i) < 0 && Math.abs(cp.getX(i)) < 0.15 * u) {
+      cloak[0] = Math.min(cloak[0], cp.getY(i));
+      cloak[1] = Math.max(cloak[1], cp.getY(i));
+    }
+  /* 1 is 5 cm; not at the hem and the collar, where the shirt looks out */ for (let i = 0; i < p.count; i++)
+    back[i] =
+      2.6 *
+      ramp(((p.getY(i) - cloak[0]) / u - 0.02) / 0.08) *
+      ramp(((cloak[1] - p.getY(i)) / u - 0.05) / 0.06) *
+      ramp((0.05 - p.getZ(i) / u) / 0.06) *
+      ramp((0.6 - w[i]) / 0.4);
+  body.geo.setAttribute('aBack', new THREE.BufferAttribute(back, 1));
   for (const L of at.values()) {
     /* seams move together */ let x = 0,
       y = 0,
@@ -1012,7 +1029,9 @@ export function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour:
     C: number[] = [],
     J: number[] = [],
     W: number[] = [],
-    I: number[] = [];
+    I: number[] = [],
+    lies: number[] = [],
+    cloak = [0, 0, 0, 0];
   for (const { d, m } of L) {
     const part = m.userData.part as Part | undefined,
       hem = part ? hemOf(part) : 0.96;
@@ -1078,7 +1097,12 @@ export function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour:
     const x = d.geo.index,
       cut = dye.short && /_body/.test(m.name) ? (hem * 0.525) / 0.585 : -1,
       below = (i: number) => bd.getW(i) === CLOTH && bd.getY(i) < cut,
+      ab = !coat && /^c_(coat|chapan).*_body/.test(m.name) ? d.geo.attributes.aBack : null,
+      /** shirt under the back of his coat, see slim(): from far away nobody misses it, but it came through; what is left at the hem takes the colour of the coat */ under = (i: number) =>
+        !!ab && bd.getW(i) === CLOTH && ab.getX(i) > 0.2,
       edge = new Map<string, number>();
+    if (ab) for (let i = 0; i < n; i++) if (ab.getX(i) > 0.02 && bd.getW(i) !== SKIN) lies.push((o + i) * 3);
+    if (/^c_(coat|chapan).*_coat/.test(m.name)) for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) cloak[k] += k < 3 ? C[(o + i) * 3 + k] : 1;
     /* the point where the edge from u down to d meets the hem */
     const snip = (u: number, d: number) => {
       const key = u + ',' + d;
@@ -1105,6 +1129,7 @@ export function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour:
     for (let i = 0, k = x ? x.count : n; i + 2 < k; i += 3) {
       const T = [0, 1, 2].map((q) => (x ? x.getX(i + q) : i + q)),
         low3 = cut < 0 ? 0 : T.filter(below).length;
+      if (T.every(under)) continue;
       if (!low3) {
         I.push(o + T[0], o + T[1], o + T[2]);
         continue;
@@ -1120,6 +1145,7 @@ export function crowdGeo(low: MeshDef[], mats: THREE.Material[], coat: { colour:
       }
     }
   }
+  if (cloak[3]) for (const i of lies) for (let k = 0; k < 3; k++) C[i + k] = cloak[k] / cloak[3];
   return pack(P, Q, C, J, W, I);
 }
 const TOP = /_(head|hat|cap|opacity|hair|beard)/;

@@ -186,8 +186,8 @@ export const COLD = { value: 0 };
 export const GLOVES = { value: 0 };
 /** In a long dress (body) or a scarf (head). */
 const lady = (n: string, kind: Part['kind']) => (kind === 'body' ? /^(woman_[ab]|w_|c_dress|girl)/ : /^(woman|w_|girl)/).test(n);
-/** What a piece of cloth is: 1 a hat with the loose end of a turban, 2 the sewn hem of a scarf, 3 a shawl, 4 a winter coat. */
-const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_shawl$/.test(n) ? 3 : /^(woman|w_).*_opacity/.test(n) ? 2 : 0);
+/** What a piece of cloth is: 1 a hat with the loose end of a turban, 2 the sewn hem of a scarf, 3 a shawl, 4 a winter coat, 5 a coat that belongs to the figure. */
+const wear = (n: string) => (n === 'winter_jacket' ? 4 : /_hat/.test(n) ? 1 : /_shawl$/.test(n) ? 3 : /_coat(\.\d+)?$/.test(n) ? 5 : /^(woman|w_).*_opacity/.test(n) ? 2 : 0);
 /** What it is made of: 1 wool, 0 cotton, -1 glass or metal, which shines as its file says. A new piece is known by the end of its name. */
 export const stuff = (m: THREE.MeshStandardMaterial) =>
   /_(ring|equipment)|^g_/.test(m.name) ? -1 : /_(vest|coat|shawl|cowl)|^winter_jacket/.test(m.name) || PAKOL.test(m.name) ? 1 : 0;
@@ -309,7 +309,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
     if (p.kind === 'cloth')
       s.vertexShader = s.vertexShader.replace(
         '#include <project_vertex>',
-        '#include <project_vertex>\n#if defined( USE_SKINNING ) && defined( SEWN )\n/* the scarf lies on the waistcoat and on the winter jacket */\nif (pCold > 0.5 || SEWN == 2) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - (pCold > 0.5 ? 0.07 : 0.035) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n#endif\n#ifdef USE_SKINNING\n/* the end of a turban lies on the back, it does not sink into shirt or jacket */\nif (pWear == 1.0 && aBd.z < 0.0 && aBd.y > 0.9) { vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.05 * (1.0 - smoothstep(1.38, 1.46, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* the sewn hem goes with its scarf */\nif (pWear == 2.0) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\nif (pWear == 3.0) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 * smoothstep(0.15, 0.40, aBd.y - transformed.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\nif (pWear == 4.0) { vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif',
+        '#include <project_vertex>\n#if defined( USE_SKINNING ) && defined( SEWN )\n/* the scarf lies on the waistcoat and on the winter jacket */\nif (pCold > 0.5 || SEWN == 2) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - (pCold > 0.5 ? 0.07 : 0.035) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n#endif\n#ifdef USE_SKINNING\n/* the end of a turban lies on the back, it does not sink into shirt, coat or jacket, also when he leans and looks up; from the front his neck hides it */\nif (pWear == 1.0 && aBd.z < 0.0 && aBd.y > 0.9) { float bk = smoothstep(-0.2, 0.3, dot(normalize(transformedNormal), normalize(-mvPosition.xyz))); vec4 bt = projectionMatrix * vec4(mvPosition.xyz * (1.0 - mix(0.05, 0.14, bk) * (1.0 - smoothstep(1.48, 1.60, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bt.z / bt.w * gl_Position.w; }\n/* the sewn hem goes with its scarf */\nif (pWear == 2.0) { vec4 bh = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(1.16, 1.32, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bh.z / bh.w * gl_Position.w; }\nif (pWear == 3.0) { vec4 bw = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.06 * smoothstep(0.15, 0.40, aBd.y - transformed.y) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bw.z / bw.w * gl_Position.w; }\n/* a fold of the dress that comes through the skirt of the coat in a long step stays behind it */\nif (pWear == 4.0) { vec4 bc = projectionMatrix * vec4(mvPosition.xyz * (1.0 - 0.07 * (1.0 - smoothstep(0.66, 0.8, aBd.y)) / max(0.4, -mvPosition.z)), 1.0); gl_Position.z = bc.z / bc.w * gl_Position.w; }\n#endif',
       );
     if (p.kind === 'body')
       s.vertexShader = s.vertexShader
@@ -321,7 +321,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float gDay;\n' +
+        '#include <common>\nuniform float gDay, gEdge;\n' +
           (p.kind === 'body'
             ? 'uniform float pSat;\n/* the body that throws the shadow has the skirt of somebody who stands: look above it */\n#define SHADOW_SHIFT vec3( 0.0, pLady > 0.5 && pSat > 0.5 && vBd.w < 0.5 ? 0.42 * ( 1.0 - smoothstep( 0.62, 0.80, vBd.y ) ) : 0.0, 0.0 )\n'
             : '') +
@@ -465,6 +465,15 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
       .replace(
         '#include <normal_fragment_begin>',
         /* glsl */ `#include <normal_fragment_begin>
+      #if defined( P_CLOTH ) && ! defined( P_FAR )
+        if ( pWear > 3.5 ) { /* a fold in the armpit turns away from the way its points look: it takes the light of the side it shows */
+          vec3 face = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); float off = dot( normal, face );
+          if ( off < 0.6 ) normal = normalize( mix( face, normal, smoothstep( - 0.2, 0.6, off ) ) );
+          #ifdef USE_NORMALMAP_TANGENTSPACE
+          tbn[ 2 ] = normal;
+          #endif
+        }
+      #endif
       pGeo = normal;
       #ifndef P_HAIR
         pMatt = ( 1.0 - max( max( pSkin, pEyeK ), max( pHairK, pHide ) ) ) * step( - 0.5, pStuff );
@@ -506,7 +515,7 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
           #endif
         #endif
         #ifdef P_CLOTH
-          if ( pWear == 0.0 && near > 0.0 ) { /* soft folds: a waistcoat is worn wool, not a board */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k0 = vec2( B.x * 0.9 + B.z * 0.7, B.y * 1.5 - B.x * 0.6 ), kx = vec2( ( B.x + Bx.x ) * 0.9 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 1.5 - ( B.x + Bx.x ) * 0.6 ), ky = vec2( ( B.x + By.x ) * 0.9 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 1.5 - ( B.x + By.x ) * 0.6 ); float r = pSoft( k0, 3 ); b += ( vec2( pSoft( kx, 3 ), pSoft( ky, 3 ) ) - r ) * 0.02 * near; }
+          if ( ( pWear == 0.0 || pWear == 5.0 ) && near > 0.0 ) { /* soft folds: a waistcoat is worn wool, not a board */ vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); vec2 k0 = vec2( B.x * 0.9 + B.z * 0.7, B.y * 1.5 - B.x * 0.6 ), kx = vec2( ( B.x + Bx.x ) * 0.9 + ( B.z + Bx.z ) * 0.7, ( B.y + Bx.y ) * 1.5 - ( B.x + Bx.x ) * 0.6 ), ky = vec2( ( B.x + By.x ) * 0.9 + ( B.z + By.z ) * 0.7, ( B.y + By.y ) * 1.5 - ( B.x + By.x ) * 0.6 ); float r = pSoft( k0, 3 ); b += ( vec2( pSoft( kx, 3 ), pSoft( ky, 3 ) ) - r ) * 0.02 * near; }
           if ( pWear == 4.0 ) { vec3 B = vBd.xyz, Bx = dFdx( B ), By = dFdy( B ); float r = pSoft( vec2( B.x * 1.1 + B.z * 0.6, B.y * 1.7 - B.x * 0.7 ), 3 ); b += ( vec2( pSoft( vec2( ( B.x + Bx.x ) * 1.1 + ( B.z + Bx.z ) * 0.6, ( B.y + Bx.y ) * 1.7 - ( B.x + Bx.x ) * 0.7 ), 3 ), pSoft( vec2( ( B.x + By.x ) * 1.1 + ( B.z + By.z ) * 0.6, ( B.y + By.y ) * 1.7 - ( B.x + By.x ) * 0.7 ), 3 ) ) - r ) * 0.02; /* heavy cloth hangs in soft folds */
             vec2 h = pSew( B ); b += ( vec2( pSew( B + Bx ).x, pSew( B + By ).x ) - h.x ) * 0.0035; }
         #endif
@@ -537,13 +546,14 @@ export function dress(m: THREE.MeshStandardMaterial, p: Part, dye: Dye = {}) {
         #ifdef P_HEAD
       if ( pEar > 0.0 ) outgoingLight += pThru * diffuseColor.rgb * vec3( 0.20, 0.060, 0.030 ) * ( 0.12 + 0.88 * ( 1.0 - saturate( dot( pGeo, normalize( vViewPosition ) ) ) ) ); /* a lamp behind the ear shines through it */
       if ( pMouth > 0.5 ) outgoingLight = ( totalDiffuse + diffuseColor.rgb * irradiance * 0.22 + diffuseColor.rgb * pThru * 0.07 + totalSpecular * 0.05 ) * vec3( 1.25, 0.95, 0.85 ); /* no sky inside an open mouth */
+      if ( pMouth > 0.5 ) outgoingLight = mix( outgoingLight, dot( outgoingLight, vec3( 0.3, 0.59, 0.11 ) ) * vec3( 1.08, 1.0, 0.86 ), smoothstep( 0.0, 0.25, outgoingLight.b / max( outgoingLight.r, 1e-4 ) - 0.75 ) ); /* and no blue teeth at night */
         #endif
       #endif
       #ifdef USE_CSM
       outgoingLight += reflectedLight.indirectDiffuse * 2.6 * ( 1.0 - gF ); /* light walls close by: no black figures in rooms */
       #endif
       { /* by night the sky draws the edge of a man, so that he stands out from a dark wall */ float dk = pow( 1.0 - gDay, 6.0 ) * ( 1.0 - pMouth ), e = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );
-        outgoingLight += dk * vec3( 0.62, 0.78, 1.0 ) * ( diffuseColor.rgb * 0.085 * up + 0.06 * e * e * e * up ); }
+        outgoingLight += dk * vec3( 0.62, 0.78, 1.0 ) * ( diffuseColor.rgb * 0.085 * up + 0.06 * gEdge * e * e * e * up ); }
       #include <opaque_fragment>`,
       );
   };

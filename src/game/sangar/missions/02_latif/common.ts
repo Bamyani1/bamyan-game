@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { gunModel } from '../../../../combat/models';
 import { next } from '../../../../core/next';
 import type { Game } from '../../../../core/types';
-import type { Beat, Run, Step } from '../../../run';
-import { V } from '../../noise';
+import type { Run, Step } from '../../../run';
+import { V, wrap } from '../../noise';
 import { Night, type Keep } from '../../night';
 import { purpose } from '../../pieces/aim';
 import { build } from '../../pieces/cover';
 import { desk, rack, wirebox } from '../../props';
-import type { Line } from '../../words';
-import { AID, BOX, CRATE, DESK, POST, ROOF } from './place';
+import { bullets } from './loot';
+import { AID, BOX, BULLETS, CRATE, DESK, POST, ROOF } from './place';
 import { POST as COVER } from './post.space';
 import { Law, overhear, voices } from './voices';
 import { DO, NOTE, PURPOSE, TIP } from './words';
@@ -37,10 +37,6 @@ export function top(g: Game, r: { house: [number, number]; seat: [number, number
   if (y === null) return V(sx, g.world.heightAt(sx, sz), sz);
   return V(sx, g.physics.groundY(sx, y + 1.4, sz, 1.6) ?? y, sz);
 }
-/** A line of words.ts as a picture of a scene. */
-export const say = (l: Line | readonly [string, string, string, number], o: Beat = {}): Beat => ({ who: l[0], text: l[1], dari: l[2], secs: l[3], ...o });
-/** The same line while he plays on. */
-export const chat = (l: Line): [string, string, string] => [l[0], l[1], l[2]];
 export const night = (m: Run) => m.data.tak as Night;
 /** Everything of this night, made anew at a checkpoint and kept from step to step. */
 export function begin(m: Run, all = true, free?: { x: number; z: number }) {
@@ -98,6 +94,7 @@ function props(m: Run) {
       g.engine.adopt(o);
     });
   m.data.box = set(wirebox(), BOX.x, BOX.z, 0.13);
+  m.data.bullets = set(bullets(), BULLETS.x, BULLETS.z, 0.02);
   m.data.desk = set(desk(), DESK.x, DESK.z, 0.13);
   night(m).mend.lay(AID);
   /* the crate is full of bullets too: nobody has to end the fight with an empty rifle */ const n = night(m),
@@ -122,5 +119,19 @@ function props(m: Run) {
 /** The hour stands still at night, and the bazaar has gone home. */
 export const dusk = (m: Run) => {
   m.g.audio.music('tense');
+};
+/** A light has him and he stands there: the view turns to it, so that he sees what has found him. Not while he walks or moves the mouse. */
+export const glare = (m: Run, n: Night) => {
+  const { player: P, input } = m.g;
+  let t = 0,
+    idle = 0;
+  m.each((dt) => {
+    const l = n.lights.list.find((q) => q.lit);
+    idle = Math.abs(input.mouse.dx) + Math.abs(input.mouse.dy) > 1 || Math.hypot(P.velocity.x, P.velocity.z) > 0.4 ? 0 : idle + dt;
+    t = l && !n.fight && !n.busy ? t + dt : 0;
+    if (!l || t < 0.35 || idle < 0.6 || P.state !== 'foot') return;
+    const a = wrap(Math.atan2(l.pos.x - P.position.x, l.pos.z - P.position.z) - P.camera.yaw);
+    if (Math.abs(a) > 0.35) P.camera.yaw += a * (1 - Math.exp(-3 * dt));
+  });
 };
 /** What to do better next time goes by how they found him. */ export const tip = (m: Run, n: Night) => m.each(() => (m.tip = TIP[n.how ?? 'hurt']));

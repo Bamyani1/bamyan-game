@@ -305,7 +305,7 @@ export const LIFE =
 /** What a mission of part one plays beyond the fights and things of all of them, fetched while it begins. A replay names those that are missing here. */
 export const EARLY: Record<string, string> = {
   s01_night: 'snort paper',
-  s03_bread: 'whistle sheep owl',
+  s03_bread: 'whistle sheep owl horse_call',
   s04_road: 'paper potatoes whistle hoof tyre_burst coins skid_asphalt skid_dirt',
   s05_cellars: 'spade break_open potatoes owl door_creak hammer rain_roof thunder',
   s06_families: 'paper sizzle string_snap hoof speaker_on speaker_off',

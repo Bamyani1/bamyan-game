@@ -29,6 +29,7 @@ export interface WolfOptions {
   onBack?: () => void;
   /** he puts the men he finds on the map and in the picture */ marks?: boolean;
   /** seconds he stays away when hurt */ away?: number;
+  /** may he be stroked just now? */ stroked?: () => boolean;
 }
 export interface Hunt {
   to?: P2;
@@ -83,6 +84,7 @@ export class Gorgak {
   deed: Deed = 'heel';
   /** men he knows of, and since when */ known = new Map<Prey, number>();
   /** he has run off, out of sight */ gone = false;
+  /** an old wound in his left fore leg, 0..1: he limps and is slower, until it is set back */ lame = 0;
   private job: Generator<void, boolean> | null = null;
   private end: ((ok: boolean) => void) | null = null;
   private dt = 0;
@@ -135,7 +137,16 @@ export class Gorgak {
       r: 1.9,
       label: ['Stroke Gorgak', 'گرگک را نوازش کن'],
       priority: 0.02,
-      enabled: () => !this.gone && this.deed === 'heel' && this.patT <= 0 && !this.near && g.player.state === 'foot' && this.still > 0.6 && body.speed < 0.2,
+      enabled: () =>
+        !this.gone &&
+        this.o.stroked?.() !== false &&
+        this.deed === 'heel' &&
+        this.patT <= 0 &&
+        !this.near &&
+        g.player.state === 'foot' &&
+        g.player.camera.mode !== 'cinematic' &&
+        this.still > 0.6 &&
+        body.speed < 0.2,
       run: () => self.stroke(),
     });
   }
@@ -317,7 +328,7 @@ export class Gorgak {
     }
     if (this.pat) this.patting(dt);
     if (this.hold) this.want = 0;
-    B.limp = this.sore > 0.15 ? 0.75 * sm(0.1, 0.6, this.sore) : 0;
+    B.limp = 0.75 * max(this.lame, this.sore > 0.15 ? sm(0.1, 0.6, this.sore) : 0);
     if (this.stare && this.stare.down) this.stare = null;
     const on = !!this.near && this.deed !== 'seize' && this.deed !== 'away';
     B.alert += ((this.stare ? 1 : on ? 0.65 : 0) - B.alert) * (1 - exp(-4 * dt));
@@ -328,12 +339,12 @@ export class Gorgak {
         z = B.position.z;
       if (B.rest !== 'stand' && this.want > 0) B.rest = 'stand';
       const up = B.rest === 'stand' && B.up;
-      B.go(dt, up ? this.want : 0, up ? this.wish : B.yaw);
+      B.go(dt, up ? this.want * (1 - 0.45 * this.lame) : 0, up ? this.wish : B.yaw);
       this.bounds(x, z, dt);
     }
     this.eyes(dt);
     B.step(dt);
-    B.detail(B.position.distanceTo(this.g.camera.position));
+    B.detail(B.position.distanceTo(this.g.camera.position), this.g.camera.position);
     if (this.howlT > 0 && (this.howlT -= dt) <= 0) this.voice('wolf_howl', 1, 90);
     this.breath();
     if (B.position.distanceTo(P.position) < 18)
