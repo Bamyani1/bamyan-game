@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { gunModel } from '../../../../combat/models';
 import { next } from '../../../../core/next';
 import type { Game } from '../../../../core/types';
-import type { Beat, Run } from '../../../run';
+import type { Beat, Run, Step } from '../../../run';
 import { V } from '../../noise';
 import { Night, type Keep } from '../../night';
 import { purpose } from '../../pieces/aim';
+import { build } from '../../pieces/cover';
 import { desk, rack, wirebox } from '../../props';
 import type { Line } from '../../words';
-import { AID, BOX, CLOTH, CRATE, DESK, POST, ROOF } from './place';
+import { AID, BOX, CRATE, DESK, POST, ROOF } from './place';
+import { POST as COVER } from './post.space';
 import { DO, NOTE, PURPOSE, TIP } from './words';
 type V3 = THREE.Vector3;
 /** A place on the roof of the house at `house`. */
@@ -42,7 +44,7 @@ export const night = (m: Run) => m.data.tak as Night;
 /** Everything of this night, made anew at a checkpoint and kept from step to step. */
 export function begin(m: Run, all = true, free?: { x: number; z: number }) {
   const g = m.g,
-    k = (m.data.keep ??= {}) as Keep;
+    /* what happens from here on counts only once he has reached the next checkpoint, see `saves` */ k = structuredClone(m.data.keep ?? {}) as Keep;
   next.use(g, true);
   m.after(() => next.use(g, false));
   /* older saves name one of two roofs; started in the middle for a test somebody must sit up there too */ if (k.roof || m.step > 1) k.roof = 'low';
@@ -54,10 +56,19 @@ export function begin(m: Run, all = true, free?: { x: number; z: number }) {
   }
   if (k.roof) up(m, n);
   props(m);
+  /* the walls and the dark lamps of the post stand there all night */ m.data.post = build(m, COVER);
   purpose(m, PURPOSE, { pos: V(POST.x, g.world.floorAt(POST.x, POST.z) + 2, POST.z), label: DO.post });
   m.after(() => purpose(m, null));
   return n;
 }
+/** Every step is a checkpoint: what he did in it stays only when he has come through. After a loss each man and each light is there again. */
+export const saves = (s: Step): Step => ({
+  ...s,
+  exit: (m) => {
+    s.exit?.(m);
+    m.data.keep = structuredClone(night(m).keep);
+  },
+});
 /** His friend sits on the roof, the road to the post before him. */
 export function up(m: Run, n: Night) {
   const p = top(m.g, ROOF);
@@ -75,7 +86,7 @@ function props(m: Run) {
       m.after(() => o.removeFromParent());
       return o;
     };
-  const c = set(rack(), CRATE.x, CRATE.z, 0.13);
+  const c = (m.data.crate = set(rack(), CRATE.x, CRATE.z, 0.13));
   for (let i = 0; i < 4; i++)
     void gunModel(g, 'enfield').then(({ o }) => {
       o.position.set(-0.12 + i * 0.02, 0.44 + i * 0.012, -0.15 + i * 0.09);
@@ -85,7 +96,6 @@ function props(m: Run) {
     });
   m.data.box = set(wirebox(), BOX.x, BOX.z, 0.13);
   m.data.desk = set(desk(), DESK.x, DESK.z, 0.13);
-  night(m).mend.lay(CLOTH);
   night(m).mend.lay(AID);
   /* the crate is full of bullets too: nobody has to end the fight with an empty rifle */ const n = night(m),
     at = V(CRATE.x, c.position.y + 0.4, CRATE.z);
@@ -95,7 +105,7 @@ function props(m: Run) {
     r: 2.3,
     label: DO.bullets,
     priority: 3,
-    enabled: () => n.fight && !g.player.vehicle && n.rifle.low && !n.bottle?.held,
+    enabled: () => n.fight && !n.busy && !g.player.vehicle && n.rifle.low && !n.bottle?.held,
     run: () => {
       n.rifle.fill();
       g.audio.play('gun_ready', { pos: at });
@@ -103,7 +113,7 @@ function props(m: Run) {
   });
   m.after(() => g.interact.remove('bullets'));
   m.each(() => {
-    if (n.fight && n.rifle.left < 8 && n.rifle.out) n.once('few', () => g.ui.toast(...NOTE.few));
+    if (n.fight && !n.busy && n.rifle.left < 8 && n.rifle.out) n.once('few', () => g.ui.toast(...NOTE.few));
   }, true);
 }
 /** The hour stands still at night, and the bazaar has gone home. */
