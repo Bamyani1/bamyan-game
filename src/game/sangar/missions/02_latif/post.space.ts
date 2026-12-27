@@ -1,6 +1,6 @@
 import type { Comer, Cover, Lamp, Space, Wave } from '../../pieces/space';
 /** The fight at the police post, as numbers. Four versions: whoever has pulled a searchlight's cable has fewer men against him. */
-const RULES = { sight: 60, hot: true, flank: true, grenades: false, most: 2 };
+const RULES = { sight: 60, hot: true, flank: true, grenades: false, most: 2, near: 0.85 };
 const COVER: Cover[] = [
   { kind: 'bags', at: [245.4, -233.2], yaw: 1.45, half: [1.25, 0.6, 0.22] },
   { kind: 'bags', at: [259.6, -232.4], yaw: 1.45, half: [1.25, 0.6, 0.22] },
@@ -10,6 +10,8 @@ const COVER: Cover[] = [
   /* hand cart of the shop */ { kind: 'wood', at: [221, -225.7], yaw: 0, half: [1, 0.6, 0.35], look: 'cart' },
   /* sacks */ { kind: 'wood', at: [236, -227.6], yaw: 0.3, half: [0.9, 0.6, 0.3], look: 'sacks' },
   /* tyres */ { kind: 'wood', at: [240, -251], yaw: 0, half: [0.9, 0.6, 0.3], look: 'tyres' },
+  /* they burn at the end of the street (BURNS), too low to hide behind */ { kind: 'wood', at: [205, -228.6], yaw: Math.PI / 2, half: [1.4, 0.25, 0.4], look: 'tyres' },
+  { kind: 'wood', at: [205, -225.6], yaw: Math.PI / 2, half: [1.4, 0.25, 0.4], look: 'tyres' },
   /* crates, in the middle of the road */ { kind: 'wood', at: [272, -234], yaw: 1.3, half: [0.9, 0.6, 0.4] },
   /* barrels */ { kind: 'wood', at: [280, -240], yaw: 1.4, half: [0.9, 0.6, 0.4], look: 'barrels' },
   /* up to the flat roof, its edge is at 3.73 m */ { kind: 'stone', at: [243.1, -216.4], yaw: 0, half: [0.75, 0.5, 0.78] },
