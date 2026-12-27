@@ -147,6 +147,7 @@ export function create(g: Game): System {
         line = talk?.q?.[0] ?? null,
         W = senses.words;
       shared.says = W.step(line, line && talk ? talk.time(line) : 0, dt, line?.voice ? line.voice.level : -1) && line ? line.who : '';
+      shared.lines = !!line;
       senses.speaker = null;
       if (shared.says) {
         let b: Person | null = null,

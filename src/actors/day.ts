@@ -745,7 +745,7 @@ export class Day {
         }
         break;
       }
-    if (shared.engaged || this.quiet() || this.mood?.hush() || P.state !== 'foot' || g.ui.blocking || this.amb.talks.on) return;
+    if (shared.engaged || this.quiet() || this.mood?.hush() || P.state !== 'foot' || g.ui.blocking || this.amb.talks.next) return;
     // somebody the player passes speaks first
     if (this.said <= 0)
       for (const s of near) {

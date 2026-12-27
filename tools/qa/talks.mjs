@@ -195,9 +195,15 @@ const MOMENTS = {
   eggs: async () => {
     g.player.teleport(196, -225, 0);
     const s = await q.until2(() => T.casts?.find((c) => c.p.id === 'eggs')?.men.get('eggs'), 40);
-    g.player.teleport(s.p.position.x + Math.sin(s.p.yaw) * 2, s.p.position.z + Math.cos(s.p.yaw) * 2, s.p.yaw + Math.PI);
-    /* he walks round somebody who stands there: straight into him */ g.input.sim('KeyW', true);
-    void q.until(() => T.on, 8).then(() => g.input.sim('KeyW', false));
+    /* he walks round somebody who stands there: straight into him, again if he got past */ void (async () => {
+      for (let n = 0; n < 6 && !T.on; n++) {
+        g.player.teleport(s.p.position.x + Math.sin(s.p.yaw) * 1.6, s.p.position.z + Math.cos(s.p.yaw) * 1.6, s.p.yaw + Math.PI);
+        g.input.sim('KeyW', true);
+        await q.until(() => T.on, 2.5);
+        g.input.sim('KeyW', false);
+        await q.until(() => T.on, 5);
+      }
+    })();
   },
   run: async () => {
     g.player.teleport(70, -217, Math.PI / 2);
@@ -351,7 +357,7 @@ if (['', 'moments'].includes(only) || only.split(',').includes('eggs')) {
     g.player.teleport(s.p.position.x + Math.sin(s.p.yaw) * 0.5, s.p.position.z + Math.cos(s.p.yaw) * 0.5, 0);
     const [whole, hit, yolk] = s.p.held.o.children.slice(1),
       broken = await q.until(() => yolk.visible && !hit.visible, 3),
-      after = await q.until(() => T.on === 'eggs', 9);
+      after = await q.until(() => T.on === 'eggs', 10);
     return { word, whole: whole.visible, broken, after, metres: +s.p.position.distanceTo(g.player.position).toFixed(1), ...(await q.hear()) };
   });
   ok(r?.word && r.whole && r.broken !== null && r.after > 0.3 && r.why === 'done', "eggs: break at once, and he speaks when a passer-by's word is over", r);

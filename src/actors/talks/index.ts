@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game, VoiceHandle } from '../../core/types';
 import type { Ambient, Soul } from '../ambient';
 import type { Person } from '../person';
+import { level } from './things';
 import { Words } from '../mind';
 import { shared } from '../shared';
 import { Cast } from './cast';
@@ -15,7 +16,7 @@ const /** metres: they are at their posts, their voices are fetched, they cannot
   BROKEN = 240,
   /** between two scenes of the same place */ SAME = 180,
   /** after a written line, whose answer may follow */ HUSH = 1.5,
-  /** so long somebody who was bumped into waits for the others to finish */ WAITS = 6,
+  /** so long somebody who was bumped into waits for the others to finish */ WAITS = 8,
   /** how many scenes of one kind keep their voices at hand */ KEPT = 3,
   /** they have so long to come out or to walk up */ MEET = 26;
 interface Run {
@@ -67,6 +68,10 @@ export class Talks {
   get on() {
     return this.run?.s.id ?? null;
   }
+  /** Somebody speaks, or will as soon as the others have finished. */
+  get next() {
+    return !!(this.run ?? this.jolt);
+  }
   mine(s: Soul) {
     return !!this.casts?.some((c) => c.mine(s));
   }
@@ -89,6 +94,7 @@ export class Talks {
     if (shared.says) this.written = this.g.time;
     if (this.run) this.play(dt);
     if (this.meet) this.wait(this.meet, dt);
+    for (const c of this.casts ?? []) for (const m of c.p.men) if (m.has && c.men.has(m.who)) level(c.men.get(m.who)!.p);
     if (!this.amb.day.on) return;
     this.now.update(dt);
     if ((this.t -= dt) > 0) return;
@@ -149,6 +155,7 @@ export class Talks {
         t - this.still < W.rest ||
         t - (this.heard.get(s.cue) ?? -1e9) < W.own ||
         (!W.first && c && c.rest > t) ||
+        shared.lines ||
         t - this.written < HUSH ||
         this.stops(s.cue)
       )
@@ -178,7 +185,7 @@ export class Talks {
     const P = this.g.player.position,
       far = [...m.f.men.values()].some((s) => !this.fit(s) || Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z) > 38);
     if (far || (m.t -= dt) < 0 || this.stops(m.s.cue)) return this.part(m);
-    if (m.n < m.f.out!.length || this.g.ui.blocking || this.g.time - this.written < HUSH) return;
+    if (m.n < m.f.out!.length || this.g.ui.blocking || shared.lines || this.g.time - this.written < HUSH) return;
     if ((m.f.still && !m.f.still()) || !this.now.seen(m.f)) return this.part(m);
     this.meet = null;
     const c = m.s.place ? this.casts?.find((q) => q.p.id === m.s.place) : undefined;
