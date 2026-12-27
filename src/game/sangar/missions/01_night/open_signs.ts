@@ -141,7 +141,7 @@ export class Neighbour {
       for (let k = 0; k < d; k += 3) dots.push({ x: a.x + ((w.x - a.x) * k) / d, z: a.z + ((w.z - a.z) * k) / d });
       a = w;
     }
-    /* never in the stream: they stand still and talk */ const land = dots.filter((q, i) => dry(m, q) && dry(m, dots[Math.max(0, i - 2)])),
+    /* never in the stream: they stand still and talk */ const land = dots.filter((q, i) => [0, 1, 2, 3, 4].every((k) => dry(m, dots[Math.max(0, i - k)]))),
       close = land.filter((q) => flat(q, P) > 26 && flat(q, P) < 52),
       far = close.length ? close : land.filter((q) => flat(q, P) > 26 && flat(q, P) < 80).slice(0, 1),
       hidden = far.find((q) => {
@@ -223,8 +223,8 @@ export class Neighbour {
     }
     if (!this.said) {
       if (this.talks) return;
-      if (this.met0) this.since += dt;
-      /* he runs on: then they shout it after each other */ if (this.since > 5 && !near(m, he.position, 9)) {
+      if (this.met0 && dry(m, P)) this.since += dt;
+      /* he runs on: then they shout it after each other */ if (this.since > 4 && !near(m, he.position, 12)) {
         this.talks = true;
         return void talk(m, ['2.8', '2.9'])
           .then(() => (this.said = true))
@@ -232,7 +232,7 @@ export class Neighbour {
       }
       if ((this.walks -= dt) > 0) return;
       this.walks = 0.4;
-      if (this.met0 && near(m, he.position, 6.5) && dry(m, P) && dry(m, he.position)) return void this.stop().catch(() => {});
+      if (this.met0 && near(m, he.position, 7.5) && dry(m, P) && dry(m, he.position)) return void this.stop().catch(() => {});
       /* he stops where Arman can hear him; a step to the side, so that Arman's own back doesn't hide him */ if (this.met0 && near(m, he.position, 5)) {
         void he.walkTo(he.position.x, he.position.z);
         he.faceTo(P);

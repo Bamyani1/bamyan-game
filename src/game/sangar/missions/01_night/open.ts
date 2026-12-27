@@ -335,8 +335,8 @@ async function wet(m: Run) {
         /* where he says: stop it */ soon(m, readTime(line('4.9')[1]) * 0.55, () => {
           up();
           shakes();
-          /* he jumps up: now the two of them from farther off */ void m.g.player.camera.cinematic([low(m, D, 7, 1)], { hold: true });
         });
+        /* he jumps up: now the two of them from farther off */ cut(m, readTime(line('4.9')[1]) * 0.55, () => low(m, D, 7, 1));
       },
     }),
   ]);
