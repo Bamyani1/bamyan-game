@@ -10,7 +10,7 @@ const V = () => new THREE.Vector3(),
   /** m at which the others hear it: he is taken by surprise, or has time to cry out */ HUSHED = 8,
   CRIES = 18,
   /** m: a man so near drives him off */ CLOSE = 2.4,
-  /** s he stays away after a bullet */ AWAY = 30;
+  /** s he stays away after a bullet: a scare, not a loss; he is there again for the next order */ AWAY = 14;
 /** Gorgak as one of the fighters, only while he goes for somebody: the others see and hear him like the hero, by the same eyes and ears, and shoot at him. */
 export class Bite implements Fighter {
   readonly id = 'gorgak';

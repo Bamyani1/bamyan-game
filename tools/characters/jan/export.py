@@ -31,7 +31,7 @@ import head as heads, poses, skin, wear
 START = time.time()
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 gl = lambda p: np.c_[p[:, 0], p[:, 2], -p[:, 1]]
-TALLER, NAMES = .07, []
+TALLER, NAMES, JOINT = .07, [], {}
 CLOTH, SKIN, HARD, EYE, ROLL, MASK = 0, 1, 2, 4, 5, 6  # the same numbers as in src/actors/look/shade.ts and jan.ts
 """Key: triangles near, picture it is baked into, how much finer than the rest there, kind of surface, triangles far away."""
 BUDGET = {
@@ -311,8 +311,8 @@ class File:
         p = dict(baseColorTexture=col, baseColorFactor=[*linear(np.array([colour >> i & 255 for i in (16, 8, 0)]) / 255).tolist(), 1], metallicFactor=0, roughnessFactor=.9)
         if orm: p.update(metallicRoughnessTexture=orm, metallicFactor=1, roughnessFactor=1)
         self.j['materials'].append(dict(name=name, pbrMetallicRoughness=p, **({'normalTexture': nor} if nor else {}), **k)); return len(self.j['materials']) - 1
-    def part(self, m, material, uv, extra):
-        P, N = taller(m.P, m.N, m.W, NAMES); i = np.argsort(-m.W, 1)[:, :4]; w = np.take_along_axis(m.W, i, 1); w /= w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); i[q == 0] = 0
+    def part(self, m, material, uv, extra, pack=0):
+        P, N = taller(*fuller(m.P, m.N, m.W, NAMES, pack), m.W, NAMES); i = np.argsort(-m.W, 1)[:, :4]; w = np.take_along_axis(m.W, i, 1); w /= w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); i[q == 0] = 0
         at = dict(POSITION=self.put(gl(P).astype(np.float32), 5126, 'VEC3', box=True), NORMAL=self.put(gl(N).astype(np.float32), 5126, 'VEC3'), TEXCOORD_0=self.put(uv.astype(np.float32), 5126, 'VEC2'), JOINTS_0=self.put(i.astype(np.uint8), 5121, 'VEC4'), WEIGHTS_0=self.put(q.astype(np.uint8), 5121, 'VEC4', True), **{k: self.put(v.astype(np.uint8), 5121, 'VEC4', True) for k, v in extra.items()})
         return dict(attributes=at, indices=self.put(m.F.astype(np.uint32).ravel(), 5125, 'SCALAR'), material=material)
     def write(self, path, name, parts, rest):
@@ -337,8 +337,23 @@ def taller(P, N, W, names):
     return P, unit(N)
 
 
+ARMS, WIDE = re.compile(r'_([LR])_(UpperArm|Forearm|Hand|Finger)'), .011
+"""By height: how much wider and how much deeper. He was sewn on a body that is thinner round chest, waist and hips than a slim man of 22."""
+FULL = np.array([[.45, 1, 1], [.70, 1.035, 1.02], [.86, 1.07, 1.04], [.95, 1.08, 1.045], [1.10, 1.08, 1.06], [1.25, 1.07, 1.05], [1.32, 1.06, 1.04], [1.38, 1.054, 1.03], [1.42, 1.045, 1.02], [1.47, 1.02, 1], [1.52, 1, 1]])
+
+
+def fuller(P, N, W, names, pack):
+    """Broader trunk and shoulders, the arms go outwards with their joints and get a little thicker, the backpack only goes back with the back; head, hands and feet stay."""
+    W = W / np.maximum(W.sum(1, keepdims=True), 1e-9); side = [ARMS.search(n) for n in names]; soft = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); mid = np.array([0, .015, 0])
+    s = np.stack([np.interp(P[:, 2], FULL[:, 0], FULL[:, k]) for k in (1, 2)], 1); b = soft((P[:, 1] - .08) / .06) * pack; move = np.c_[P[:, 0] * (s[:, 0] - 1) * (1 - b), (np.minimum(P[:, 1], np.where(pack, .12, 9)) - mid[1]) * (s[:, 1] - 1), 0 * b]; S = np.c_[s, 0 * b + 1]
+    for k, x in (('L', 1), ('R', -1)):
+        w = W[:, [bool(m and m[1] == k) for m in side]].sum(1)[:, None]; a, e = JOINT[k + '_UpperArm'], JOINT[k + '_Hand']; d = unit(e - a); q = P - a; along = q @ d; r = q - along[:, None] * d; g = np.interp(along / np.linalg.norm(e - a), [0, .5, .95], [.045, .025, 0])[:, None]
+        move = move * (1 - w) + (r * g + [x * WIDE, 0, 0]) * w; S = S * (1 - w) + w
+    return P + move, unit(N / S)
+
+
 def skeleton(eyes):
-    """Today's 80 joints. Body and hands stay as they are; the joints of the face move to the eyes of the new head."""
+    """Today's 80 joints. The hands stay as they are; the shoulders go outwards, the joints of the face to the eyes of the new head."""
     d = open(a.hero, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + n]); nodes, skin = j['nodes'], j['skins'][0]['joints']; parent = {c: i for i, x in enumerate(nodes) for c in x.get('children', [])}
     from scipy.spatial.transform import Rotation
     def local(x): m = np.eye(4); m[:3, :3] = Rotation.from_quat(x.get('rotation', [0, 0, 0, 1])).as_matrix(); m[:3, 3] = x.get('translation', [0, 0, 0]); return m
@@ -353,6 +368,7 @@ def skeleton(eyes):
         if under(i): nodes[i]['translation'] = (np.linalg.inv(N[parent[i]]) @ N[i])[:3, 3].tolist()
     M = {i: w.copy() for i, w in N.items()}
     for i in skin: M[i][1, 3] += rise(N[i][1, 3]) if LEGS.search(nodes[i]['name']) or N[i][1, 3] < .2 else TALLER
+    for i in skin: m = ARMS.search(nodes[i]['name']); M[i][0, 3] += (WIDE if m[1] == 'L' else -WIDE) if m else 0
     for i in skin: nodes[i]['translation'] = ((np.linalg.inv(M[parent[i]]) if parent.get(i) in M else np.linalg.inv(world(parent[i])) if i in parent else np.eye(4)) @ M[i])[:3, 3].tolist()
     NAMES[:] = [nodes[i]['name'] for i in skin]
     return nodes, skin, np.stack([M[i] for i in skin])
@@ -374,7 +390,7 @@ def atlas(baker, parts, n, per, bare=False):
 
 
 def main():
-    look = looks(); D = pickle.load(open(f'{a.out}/dress.pkl', 'rb')); names, _, Q = poses.load(a.stand, a.aim, a.hard); suit = wear.Suit(f'{a.work}/body.npz'); face_weights(suit); bpy.ops.wm.read_factory_settings(use_empty=True)
+    look = looks(); D = pickle.load(open(f'{a.out}/dress.pkl', 'rb')); names, _, Q = poses.load(a.stand, a.aim, a.hard); suit = wear.Suit(f'{a.work}/body.npz'); JOINT.update(suit.joint); face_weights(suit); bpy.ops.wm.read_factory_settings(use_empty=True)
     skin = D['head']['skin'][0]; same = heads.Head(suit, f'{a.work}/body.npz', f'{a.work}/face3.npz').skin()[0]; assert len(same.points) == len(skin.points), 'build the head again'; skin.weights = same.weights
     centre = []
     for x in D['head']['eye']:
@@ -397,7 +413,7 @@ def main():
         m = join(L); uv = np.concatenate(U); sheets[sheet] = (m, uv, np.concatenate(kind), im); said('baked', sheet)
         for q, name in zip(im, ('col', 'nor', 'orm')): Image.fromarray(q).save(f'{a.out}/raw/{sheet}_{name}.png')
         mat = f.material('jan_' + sheet, f.picture(im[0], 86), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True)))
-        z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z)))
+        z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z), z[:, 1] == WORN['canvas']))
     parts.append(strips(f, D['head'], low, look)); print('near', f.write(f'{a.out}/raw/jan.glb', 'jan', parts, rest), 'triangles'); far(sheets, G, D, rest, look)
 
 
@@ -427,7 +443,7 @@ def far(sheets, G, D, rest, look):
     n = SIZE['far']; laid, per = unwrap([(m, 1.6 if k == 'skin' else 1) for k, m in L.items()], n); M, U, kind, worn = [], [], [], []; f, baker = File(), Baker(H, look, a.tex)
     for (k, m), (v, F, uv) in zip(L.items(), laid): M.append(Mesh(m.P[v], F, m.N[v], np.zeros((len(F), 3, 2)), m.W[v])); U.append(uv); kind.append(np.full(len(v), BUDGET[k][3])); worn.append(np.full(len(v), WORN.get(k, 0)))
     im = atlas(baker, [(k, m, uv[m.F]) for k, m, uv in zip(L, M, U)], n, per); shade = im[2][:, :, :1] / 255.; mat = f.material('jan_far', f.picture(byte(im[0] / 255. * (.55 + .45 * shade)), 82), doubleSided=True); m = join(M); z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255
-    print('far', f.write(f'{a.out}/raw/jan_lod1.glb', 'jan_lod1', [f.part(m, mat, np.concatenate(U), dict(COLOR_1=z))], rest), 'triangles'); said('done')
+    print('far', f.write(f'{a.out}/raw/jan_lod1.glb', 'jan_lod1', [f.part(m, mat, np.concatenate(U), dict(COLOR_1=z), z[:, 1] == WORN['canvas'])], rest), 'triangles'); said('done')
 
 
 os.makedirs(f'{a.out}/raw', exist_ok=True); main()

@@ -89,11 +89,12 @@ const lane = (how, least = 0.3, n = 3, lost = +process.env.LOST || 0, most = 1) 
 };
 /** The street with the four riflemen, by somebody who hides and creeps, TRIES times: at the first go, or after he has lost there `lost` times. */
 const street = (lost, least) => async (t) => {
-  const N = +process.env.TRIES || 6, got = []; await t.open('qa&mission=s01_night&step=4'); await t.autopilot(bots);
+  const N = +process.env.TRIES || 6, got = []; await t.open('qa&mission=s01_night&step=4'); await t.autopilot(bots); /* who hit whom, from where, and what he was doing: it says why a try was lost */ await t.ev(() => { const g = __game; window.__hits = []; const put = (q) => window.__hits.push(Math.round(g.time - window.__from) + ' ' + q), m = (a, b) => Math.round(a.position.distanceTo(b.position)) + ' m';
+    g.on('combat:hurt', ({ who, by, zone }) => put(who.id === 'player' ? `he ${by ? m(by, g.player) : ''} ${zone} ${Math.round(g.player.health)} ${g.input.mouse.right ? 'aims' : g.player.crouching ? 'low' : 'runs'}` : `${who.id} by ${by?.id ?? 'wolf'} ${zone}${who.alive ? '' : ' down'}`)); g.on('combat:shot', ({ by }) => by?.id === 'player' && put('shoots')); });
   for (let i = 0; i < N; i++) {
     if (i || lost) await t.ev((n) => { const M = __game.missions; if (!n) return M.start('s01_night', 4); M.lost = { id: 's01_night', step: 4, n }; M.go(M.run.mission, 4, {}, true); }, lost); if (!(await t.until('in the street', () => __bot.step() === 's01_night/patrol' && !__bot.scene() && __bot.run() !== window.__try, 90))) break; await t.ev(() => { window.__try = __bot.run(); window.__from = __game.time; window.__found = 0; });
     const o = await t.until('it ends', () => { const g = __game, r = window.__try, S = r.data.patrol; if (S?.angry) window.__found ||= Math.round(g.time - window.__from); return (r.over || __bot.run() !== r || !/patrol/.test(__bot.step())) && { won: !r.over && __bot.run() === r, secs: Math.round(g.time - window.__from), found: window.__found, health: Math.round(g.player.health), left: S?.alive.length, shots: r.data.rifle?.shots, went: S?.bot?.went ?? 0, late: S?.bot?.late ?? 0, tele: __bot.auto.tele.length }; }, 150);
-    got.push(o || { late: await t.ev(() => ({ at: __game.player.position.toArray().map(Math.round), men: __bot.run()?.data.patrol?.alive.map((k) => [...k.pos.toArray().map(Math.round), k.mind]) })) }); t.log('patrol', i + 1, JSON.stringify(got.at(-1)));
+    if (o) o.hits = await t.ev(() => window.__hits.splice(0)); got.push(o || { late: await t.ev(() => ({ at: __game.player.position.toArray().map(Math.round), men: __bot.run()?.data.patrol?.alive.map((k) => [...k.pos.toArray().map(Math.round), k.mind]) })) }); t.log('patrol', i + 1, JSON.stringify(got.at(-1)));
   }
   const won = got.filter((o) => o.won).length; t.ok(`with a plan: won ${won} of ${N}`, won >= N * least, got.map((o) => (o.won ? `${o.secs} s, health ${o.health}` : 'lost')).join(' | '));
 };

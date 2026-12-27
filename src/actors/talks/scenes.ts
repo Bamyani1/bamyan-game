@@ -182,7 +182,7 @@ export const SCENES: Scene[] = [
       { by: 'teaboy', snd: 'say_tea_3', at: 4.35, said: 'او هم همی ره گفت!' },
     ],
   },
-  /* waits for the day when Gorgak goes with him in free play, see Talks.wolf */ {
+  /* only while Gorgak goes with him in free play, see Talks.wolf */ {
     id: 'wolf',
     cue: 'wolf',
     vol: 0.8,
