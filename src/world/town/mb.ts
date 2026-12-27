@@ -201,6 +201,7 @@ export class MB {
     this.sw.length = 0;
     this.covers = [];
     this.slim = [];
+    this.hulls = [];
     this.lo = [1e9, 1e9, 1e9];
     this.hi = [-1e9, -1e9, -1e9];
     this.world();
@@ -297,6 +298,23 @@ export class MB {
   /** Where the next vertex and the next triangles will be, for takeIn. */
   /** what only the camera minds, see rooms/covers.ts */ covers: number[] = [];
   /** first and last vertex of what the hero brushes past (faces.ts) */ slim: number[] = [];
+  /** solid things that stand on roofs: the corners of each in the world */ hulls: number[][] = [];
+  /** A solid thing with these corners in the current frame; `more` adds them to the last one. Full detail only. */
+  solid(v: number[], more = false) {
+    if (!this.rec) return;
+    if (!more) this.hulls.push([]);
+    const f = this.f,
+      o = this.hulls[this.hulls.length - 1];
+    for (let i = 0; i < v.length; i += 3) for (let k = 0; k < 3; k++) o.push(f[k] + f[3 + k] * v[i] + f[6 + k] * v[i + 1] + f[9 + k] * v[i + 2]);
+  }
+  /** A solid thing with eight sides on the ground of the current frame. */
+  solidRound(r: number, h: number) {
+    for (let i = 0; i < 8; i++) {
+      const x = r * Math.cos(i * 0.7854),
+        z = r * Math.sin(i * 0.7854);
+      this.solid([x, 0, z, x, h, z], i > 0);
+    }
+  }
   here() {
     return [this.vn, this.tn, this.tn1, this.tn2];
   }
