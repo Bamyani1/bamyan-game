@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Person } from '../actors/person';
 import type { Game, Spoken, V3 } from '../core/types';
+import { link } from '../combat/view/link';
 /** Short shouts over the heads. They stand in a lane of their own: story talk never holds them back, and they never break it off. */
 const CSS = `
 .b-bark{position:absolute;inset:0;pointer-events:none;color:#fff4dc;font:700 1.3rem/1.2 'Alegreya Sans',sans-serif;text-shadow:0 0 .12em #120c06,0 .06em .2em rgba(12,8,4,.95),0 0 .5em rgba(12,8,4,.85),0 0 1em rgba(12,8,4,.6)}
@@ -15,7 +16,8 @@ const FAR = 45,
   /** s its voice may come later */ LATE = 0.4,
   /** s until the same man calls the same words again */ SAME = 6,
   /** px to the edge of the picture and to what else stands on it */ EDGE = 28,
-  GAP = 8;
+  GAP = 8,
+  /** round the cross while he aims: half its width and height, × the height of the picture */ CROSS = [0.2, 0.13];
 /** What a shout never covers: the goal, the rounds, the small map and the name over it, the lines of the story. */
 const KEEP = '.b-obj,.c-gun,.b-corner,.b-place,.b-sub';
 interface Shout {
@@ -126,6 +128,8 @@ class Barks {
       this.keep = [...this.root.parentElement!.querySelectorAll(KEEP)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
     }
     const taken = this.keep.slice();
+    if (link.gun.out && (this.g.input.mouse.right || link.gun.ads > 0.1))
+      taken.push(new DOMRect(W / 2 - CROSS[0] * H, H / 2 - CROSS[1] * H, 2 * CROSS[0] * H, 2 * CROSS[1] * H));
     for (const s of this.now) {
       let x = W / 2,
         y = H / 6;
