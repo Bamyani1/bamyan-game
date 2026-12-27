@@ -16,6 +16,7 @@ import { wolfKit } from './team/wolf';
 import { Leader } from './team/heroes';
 import { Arms } from './sangar/arms';
 import { Fear } from './fear';
+import { next } from '../core/next';
 import type { HeroId, Town } from './sangar/info';
 import { COUNT, LEADS, OLD } from './sangar/words';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
@@ -373,6 +374,7 @@ class Missions implements MissionsApi {
     this.free.life.wheels.hide();
     this.occupied(false);
     old?.clean();
+    next.use(g, false);
     this.sounds(null);
     void this.lead.lead('jan');
     g.sky.free = true;
@@ -418,6 +420,7 @@ class Missions implements MissionsApi {
     if (!loss) await g.ui.fade(1, g.started && g.time > 0.5 ? 0.6 : 0.01);
     if (me !== this.token) return;
     old?.clean();
+    next.use(g, false);
     g.ui.reset(true);
     const P = g.player;
     if (P.state === 'dead') {
@@ -702,6 +705,7 @@ class Missions implements MissionsApi {
     const g = this.g;
     g.ui.reset();
     this.busy = false;
+    /* the same view and steps as in Sangar's missions; the old missions keep theirs, see go() */ next.use(g, true);
     g.sky.rate = 0.5;
     if (!here.core) {
       if (fade) void g.ui.fade(0, 0.9);
