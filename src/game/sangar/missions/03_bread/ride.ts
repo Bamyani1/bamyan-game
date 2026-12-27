@@ -5,7 +5,7 @@ import { Hands } from '../../../life/hands';
 import type { Run } from '../../../run';
 import { V } from '../../noise';
 import { chest, wrapped } from './lid';
-import { ROAD, TRUCK } from './place';
+import { ROAD } from './place';
 /** The truck with the last crate: on its way along the valley, and Arman at its tail. */
 const { sin, min, max, PI } = Math,
   clamp = (x: number, a = 0, b = 1) => max(a, min(b, x)),
@@ -41,11 +41,18 @@ function gate(v: Vehicle) {
     m.geometry = g;
   });
 }
+/** It stands on the flat shelf north of the field path, where the side of the hill does not tip it over. */ const WAY = [
+  [-2673, -1.8],
+  [-2665, -2],
+  [-2656.5, -4.2],
+  [-2653.5, -11.5],
+  [-2651.5, -23],
+];
 export class Lorry {
   readonly v: Body;
   readonly box: ReturnType<typeof chest>;
-  readonly road: THREE.CatmullRomCurve3;
-  readonly long: number;
+  road: THREE.CatmullRomCurve3;
+  long: number;
   /** metres along its road, m/s, and what it wants to go */ s = 0;
   speed = 0;
   want = 0;
@@ -54,29 +61,20 @@ export class Lorry {
   private hopV = 0;
   constructor(private m: Run) {
     const g = m.g,
-      p = ROAD.map(({ x, z }) => V(x, 0, z)),
-      end = p.at(-1)!,
-      turn = p.at(-2)!;
-    p[0].x = TRUCK.x;
-    /* it rounds the last bend in a wide arc */ p.splice(
-      -1,
-      0,
-      turn
-        .clone()
-        .lerp(end, 0.035)
-        .add(V(4, 0, 0)),
-      turn.clone().lerp(end, 0.09),
-      turn.clone().lerp(end, 0.4),
-    );
-    p.unshift(V(TRUCK.x - 8, 0, TRUCK.z + 1));
+      end = ROAD.at(-1)!,
+      /* it rounds the bend in a wide arc, then the long way through the valley */ p = [
+        ...WAY,
+        ...[0.035, 0.12, 0.4, 1].map((k) => [WAY[4][0] + (end.x - WAY[4][0]) * k + (k < 0.1 ? 2 : 0), WAY[4][1] + (end.z - WAY[4][1]) * k]),
+      ].map(([x, z]) => V(x, 0, z));
     this.road = new THREE.CatmullRomCurve3(p, false, 'centripetal');
     this.road.arcLengthDivisions = 1500;
     this.long = this.road.getLength();
-    /* 4 m on from its place: two young trees stand where the crates would lie */ this.s = 12;
+    this.s = 8;
+    const at = this.at(this.s);
     this.v = m.car(
       'truck3',
       'truck',
-      { x: TRUCK.x, z: TRUCK.z, y: g.world.floorAt(TRUCK.x, TRUCK.z), yaw: TRUCK.yaw! },
+      { x: at.x, z: at.z, y: g.world.floorAt(at.x, at.z), yaw: at.yaw },
       { color: 0x4b4f3f, locked: true, health: 1e6 },
     ) as Body;
     gate(this.v);
@@ -132,6 +130,17 @@ export class Lorry {
   world(x: number, y: number, z: number, out = V(0, 0, 0)) {
     this.v.root.updateWorldMatrix(true, false);
     return this.v.root.localToWorld(out.set(x, y, z));
+  }
+  /** Over there now, `on` metres along another road. */
+  jump(way: { x: number; z: number }[], on: number) {
+    this.road = new THREE.CatmullRomCurve3(
+      way.map(({ x, z }) => V(x, 0, z)),
+      false,
+      'centripetal',
+    );
+    this.long = this.road.getLength();
+    this.s = on;
+    this.speed = 14;
   }
   away() {
     this.want = FAST;

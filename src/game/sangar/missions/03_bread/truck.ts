@@ -13,7 +13,7 @@ import { arrive, day, lay, on } from './common';
 import { tie, Tread } from './home';
 import { bound } from './leg';
 import { lift, stands } from './lid';
-import { DOWN, PASS, ROAD, TRUCK } from './place';
+import { DOWN, PASS } from './place';
 import { BED, grab, hang, Lorry, TAIL } from './ride';
 import { say, tell } from './say';
 /** The truck, the empty crates and the ride. */
@@ -25,7 +25,17 @@ const { sin, cos, min, max, PI } = Math,
     [3.1, 1.55],
     [3.3, -1.5],
   ],
-  CLIFF = ROAD.at(-1)!;
+  /** the great empty niche */ CLIFF = { x: -1005, z: -719 },
+  /** the road round behind it, and from where one sees that and both niches */ ROUND = [
+    [-1472, -683],
+    [-1475, -748],
+    [-1470, -803],
+    [-1460, -872],
+    [-1443, -935],
+    [-1416, -975],
+    [-1367, -1015],
+  ].map(([x, z]) => ({ x, z })),
+  VALLEY = { x: -1250, z: 100 };
 const film = (m: Run, from: V3, look: V3, fov: number, o: Partial<CameraShot> = {}) => {
   m.g.ui.chart(false);
   void m.g.player.camera.cinematic([{ from: from.toArray(), look: look.toArray(), fov, dur: 60, ...o }], { hold: true, cut: true });
@@ -43,7 +53,7 @@ class Loaders {
     this.men = [0, 1].map((i) => {
       const { model, look } = rank('soldier', i + 7),
         p = L.world(i ? -0.5 : 0.5, 0, TAIL - 1.75),
-        n = m.person('loader' + i, model, THEM.one, { x: p.x, z: p.z, y: m.g.world.floorAt(p.x, p.z), yaw: TRUCK.yaw! }, { look }) as unknown as Person,
+        n = m.person('loader' + i, model, THEM.one, { x: p.x, z: p.z, y: m.g.world.floorAt(p.x, p.z), yaw: PI / 2 }, { look }) as unknown as Person,
         H = new Hands(),
         at = V(0, 0, 0);
       n.foe = true;
@@ -62,7 +72,7 @@ class Loaders {
     });
     m.each((dt) => {
       if (!this.pushes) return;
-      /* shove by shove */ const near = flat(m.g.player.position, TRUCK) < HEARS;
+      /* shove by shove */ const near = flat(m.g.player.position, L.v.position) < HEARS;
       if (near) this.k = min(1, this.k + (dt / 15) * max(0, 1 + 1.6 * sin(m.g.time * 2.1)));
       L.slide(this.k);
       this.men.forEach((n, i) => {
@@ -121,7 +131,7 @@ export const truck: Step = {
       },
       /* the numbers look to where he comes from */ boxes = BOXES.map((b, i) => stands(m, i as 0 | 1, { ...spot(b), yaw: yaw + PI / 2 + 0.35 - 0.3 * i })),
       cab = () => L.world(0.6, 2, 2.3);
-    /* no potatoes grow through the crates */ g.world.clear.push([behind.x, behind.z, 6.5]);
+    /* no potatoes grow through the crates */ g.world.clear.push([behind.x, behind.z, 9.5]);
     boxes[1].lid.position.set(0.12, 0.36, 0.72);
     boxes[1].lid.rotation.x = 1.12;
     const board = mesh(box(2.4, 0.04, 0.8), std(0x5a2018, 0.8), 0, 0, 0);
@@ -130,7 +140,7 @@ export const truck: Step = {
 
     /* they talk while he runs down */ let seen = false;
     void (async () => {
-      await m.until(() => flat(P.position, TRUCK) < HEARS);
+      await m.until(() => flat(P.position, L.v.position) < HEARS);
       for (const k of ['m3-115', 'm3-116', 'm3-117', 'm3-118'] as const) if (!seen) await tell(m, k);
       if (!seen) say(m, 'm3-119', { at: cab });
     })().catch(() => {});
@@ -138,7 +148,10 @@ export const truck: Step = {
     m.goal(S.down);
     m.mark('goal', () => path[0] ?? L.v.position, 'objective');
     m.each(() => {
-      /* a shorter way of his own is as good */ while (path.length && (flat(P.position, path[0]) < 6 || flat(P.position, TRUCK) < flat(path[0], TRUCK)))
+      /* a shorter way of his own is as good */ while (
+        path.length &&
+        (flat(P.position, path[0]) < 6 || flat(P.position, L.v.position) < flat(path[0], L.v.position))
+      )
         path.shift();
     });
     await m.until(() => flat(P.position, crew.men[0].position) < SEEN);
@@ -217,11 +230,10 @@ export const truck: Step = {
     D.look(on(m, L.at(L.s + 60), 1.4), 5);
     D.act('bark');
     await m.wait(1.5);
-    L.s = max(L.s, L.long - 120);
-    const eye = L.at(L.long - 330);
-    film(m, on(m, eye, 6), on(m, L.at(L.long - 25), 1.4), 26, { dur: 12 });
+    L.jump(ROUND, 205);
+    film(m, on(m, VALLEY, 30), on(m, L.at(235), 4), 5, { lookTo: [-900, 70, -850], fovTo: 40, dur: 6.5 });
     say(m, 'm3-127');
-    await m.until(() => L.s >= L.long - 1);
+    await m.wait(7);
     L.gone();
     for (let i = 0; i < 5; i++)
       void m.wait(0.9 + i * 1.35).then(() => g.audio.play('flock_bells', { pos: V(h.x - 30, h.y + 6, h.z - 24), vol: 0.8, rate: 0.92 + 0.07 * (i % 3) }));
@@ -304,14 +316,18 @@ async function last(m: Run) {
     D = day(m).dog!,
     B = D.body,
     p = B.position,
+    P = g.player as unknown as Hero,
     a = Math.atan2(CLIFF.x - p.x, CLIFF.z - p.z),
-    far = V(p.x + sin(a) * 70, p.y + 12, p.z + cos(a) * 70);
+    far = V(p.x + sin(a) * 70, p.y + 12, p.z + cos(a) * 70),
+    /* the picture is taken from the side where nobody stands before him */ h = P.position,
+    s = sin(a) * (h.z - p.z) - cos(a) * (h.x - p.x) > 0 ? 1 : -1,
+    from = a + s * 2.2;
   void D.stay(p.x, p.z, a, 'stand');
   D.look(far, 14);
   g.player.setControl(false);
   g.ui.hud(false);
-  film(m, on(m, { x: p.x - sin(a - 0.5) * 3.4, z: p.z - cos(a - 0.5) * 3.4 }, 0.95), V(p.x + sin(a) * 1.5, p.y + 0.85, p.z + cos(a) * 1.5), 44, { dur: 16 });
-  await m.wait(0.7);
+  film(m, on(m, { x: p.x + sin(from) * 2.7, z: p.z + cos(from) * 2.7 }, 0.7), V(p.x + sin(a) * 1.1, p.y + 0.95, p.z + cos(a) * 1.1), 44, { dur: 16 });
+  await m.wait(1);
   D.act('howl');
   await m.wait(4.8);
   g.audio.play('wolf_howl', { pos: far, vol: 0.3, rate: 0.86 });
