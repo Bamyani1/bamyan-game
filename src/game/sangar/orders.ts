@@ -134,7 +134,7 @@ export class Orders {
     this.m.g.audio.play('stone', { pos: p });
     this.rings.push({ x: p.x, y: p.y, z: p.z, t: 0 });
     this.squad.rouse(p, LOUD + 3);
-    this.lights.turn(p, REACHED, 6);
+    this.lights.turn(p, REACHED, 6, true);
   }
   draw(l: Glow) {
     if (this.aiming && this.good) {

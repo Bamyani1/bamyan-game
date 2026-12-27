@@ -137,7 +137,7 @@ export class Eyes {
   }
   draw(l: Glow) {
     for (const q of this.lines) {
-      l.streak(q.a, q.b, 0.022, TONES.fire, q.t * 9);
+      l.bullet(q.a, q.b, 1 - q.t / 0.07);
       l.flash(q.a, 0.32, TONES.fire, 1.2, 5, q.t * 60);
     }
   }

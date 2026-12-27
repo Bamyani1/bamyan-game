@@ -57,6 +57,7 @@ export class Mend {
   private root = el('div', 'b-care');
   private css = el('style');
   private rolls: Element[] = [];
+  private signs: string[] = [];
   private word = el('span');
   private bar = el('u');
   private shown = '';
@@ -108,6 +109,7 @@ export class Mend {
     g.engine.adopt(o);
     m.after(off);
     g.ui.mark({ id, pos: () => o.position, kind: 'place', label: TEXT.name, near: 9 });
+    this.signs.push(id);
     g.interact.add({
       id,
       pos: () => o.position,
@@ -130,6 +132,7 @@ export class Mend {
     this.on = false;
     this.stop();
     this.P.mends = true;
+    for (const id of this.signs) this.m.g.ui.unmark(id);
     unbind(this.P);
     this.root.remove();
     this.css.remove();

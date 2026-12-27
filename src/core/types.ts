@@ -230,6 +230,7 @@ export interface MarkerOpts {
   /** Sight cone length in metres. */ sight?: number;
 }
 export interface UiApi {
+  /** All notices go, also those that wait: what they say is no longer true. */ sweep(): void;
   prompt(text: Pair | null, key?: string): void;
   objective(text: Pair | null, detail?: Pair): void;
   /** What a whole mission is about, over every goal; each new goal then first comes large into the middle. */ purpose(text: Pair | null): void;
@@ -378,7 +379,7 @@ export interface HeritageApi {
   /** Both figures as they stood, in stone, for old pictures. Resolves when they are there. */
   old(on: boolean): Promise<void>;
   /** A lamp to carry about at night: move `pos`, `k` 0 out .. 1 burning. There is one; false gives it back. */
-  lantern(on: boolean): { pos: V3; k: number } | null;
+  lantern(on: boolean, tone?: THREE.Color): { pos: V3; k: number } | null;
   /** Metres that a point is in the rock of the Buddha cliff as it is drawn from near; below 0 it is before it. */
   sunk(x: number, y: number, z: number): number;
 }

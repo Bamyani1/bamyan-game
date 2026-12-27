@@ -128,7 +128,8 @@ interface Chunk {
 }
 
 /** A storm lantern on a dark slope: ten metres of ground, not more. */
-const LANTERN = 9;
+const LANTERN = 9,
+  FLAME = new THREE.Color(1, 0.72, 0.42);
 class Heritage implements System, HeritageApi {
   name = 'heritage';
   path: Path;
@@ -1149,9 +1150,10 @@ class Heritage implements System, HeritageApi {
   /** One of the two lamps near the camera, carried around. Set `pos` and `k` (0 out .. 1 burning) as it moves; null gives it back. */ private lit: {
     pos: THREE.Vector3;
     k: number;
+    tone: THREE.Color;
   } | null = null;
-  lantern(on: boolean) {
-    return (this.lit = on ? { pos: new THREE.Vector3(), k: 1 } : null);
+  lantern(on: boolean, tone = FLAME) {
+    return (this.lit = on ? { pos: new THREE.Vector3(), k: 1, tone } : null);
   }
   setProjection(v: number) {
     v = clamp(v);
@@ -1318,7 +1320,7 @@ class Heritage implements System, HeritageApi {
       if (i && this.lit) {
         /* the lantern in somebody's hand */ q.position.copy(this.lit.pos);
         q.distance = 26;
-        q.color.setRGB(1, 0.72, 0.42);
+        q.color.copy(this.lit.tone);
         q.intensity = LANTERN * this.lit.k * fl;
         return;
       }
