@@ -42,6 +42,7 @@ class Barks {
   private keep: DOMRect[] = [];
   private keepT = -9;
   private p = new THREE.Vector3();
+  private lost = -9;
   constructor(private g: Game) {
     const ui = document.getElementById('ui')!,
       css = document.createElement('style');
@@ -50,6 +51,10 @@ class Barks {
     this.root.append(css);
     ui.append(this.root);
     g.engine.before.push(() => this.place());
+    /* he has lost: nobody shouts on into it, nor begins when the talk is broken off */ g.on('mission:fail', () => {
+      this.lost = g.time;
+      this.sweep(true);
+    });
   }
   private sound(k: string, vol: number) {
     if (this.g.audio.has?.(k)) this.g.audio.play(k, { vol });
@@ -57,9 +62,9 @@ class Barks {
   private over(s: Shout) {
     return this.g.time - s.t > Math.max(LONG, (s.voice?.secs ?? 0) + 0.2) || this.g.time < s.t || (typeof s.who !== 'string' && (s.who.down || s.who.gone));
   }
-  private sweep() {
+  private sweep(all = false) {
     this.now = this.now.filter((s) => {
-      if (!this.over(s)) return true;
+      if (!all && !this.over(s)) return true;
       s.box.remove();
       s.voice?.stop();
       if (s.radio) this.sound('radio_off', 0.5);
@@ -74,6 +79,7 @@ class Barks {
       radio = !!o.radio,
       key = id + '|' + text;
     this.sweep();
+    if (t >= this.lost && t - this.lost < 1) return false;
     if (!man && !radio && !o.at) return false;
     if (man && (man.down || man.gone)) return false;
     if (!radio && (man?.position ?? o.at!).distanceTo(g.player.position) > FAR) return false;
