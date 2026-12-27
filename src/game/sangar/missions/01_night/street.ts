@@ -18,7 +18,7 @@ import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
 import { cries, says, saying, talk } from './act';
 import { line } from './script';
-import { both, cut, during, face } from './shots';
+import { cut, during, face } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
 import { about, at, begin, goal, head, near, night, on, say, show, soon } from './night';
 
@@ -87,7 +87,7 @@ async function freed(m: Run, k: Kaka, view: View) {
   void dog.stay(p.x, p.z, 2).catch(() => {});
   goal(m, SAY.beam);
   m.mark('goal', () => k.end, 'objective', NAME.kaka);
-  await m.until(() => near(m, k.h.position, 5) || near(m, k.end, 3));
+  await m.until(() => near(m, k.h.position, 8) || near(m, k.end, 6));
   /* nobody touches the beam before he has begun to say what hurts, nor him before he has said it */ let said = false;
   void talk(m, ['5.4'])
     .then(() => (said = true))
@@ -109,32 +109,15 @@ const box = (m: Run, k: Kaka): CameraShot => {
     at = (d: number, h: number): [number, number, number] => [b.x + to.x * d, b.y + h, b.z + to.z * d];
   return { from: at(0.24, 0.4), to: at(0.17, 0.3), look: at(0, 0.01), fov: 36, dur: 6.2, ease: 'linear' };
 };
-/** Up on his feet he hears that Arman has nothing in his hands. */
+/** Up on his feet he hears that Arman has nothing in his hands, and goes for the rifle while he still speaks. */
 async function asked(m: Run, k: Kaka) {
-  const P = m.g.player as unknown as Hero,
-    h = k.h,
-    p = P.position,
-    him = () => face(m, h, { crowd: [P], d: 1.15 }),
-    his = () => face(m, P, { crowd: [h], d: 1.15 });
-  await m.until(() => k.stage === 'stands' && P.state === 'foot');
-  await m.scene(
-    [
-      say(line('5.5'), {
-        cam: () => both(m, P, h, { d: 2.2 }),
-        do: () => {
-          const a = Math.atan2(h.position.x - p.x, h.position.z - p.z);
-          P.crouching = false;
-          P.lies(p.clone(), a);
-          h.yaw = h.root.rotation.y = a + Math.PI;
-          h.look = p;
-        },
-      }),
-      say(line('5.6'), { cam: him, do: () => cut(m, 0.7, () => both(m, h, P, { d: 2.1 })) }),
-      say(line('5.7'), { cam: his, do: () => cut(m, 0.66, him) }),
-      say(line('5.8'), { cam: him }),
-    ],
-    { stand: 0 },
-  );
+  const p = m.g.player.position,
+    h = k.h;
+  await m.until(() => k.stage === 'stands');
+  h.look = p;
+  h.faceTo(p);
+  await talk(m, ['5.5', '5.6', '5.7']);
+  void talk(m, ['5.8']).catch(() => {});
 }
 /** He brings it from under the floor of his tea house. In the box is room for four. */
 async function taken(m: Run, k: Kaka, view: View) {
@@ -148,7 +131,7 @@ async function taken(m: Run, k: Kaka, view: View) {
   /* over his shoulder into the porch, Kaka on the right; not from the porch itself or across the beam */ const stood = lf(g.player.position);
   view.show(stood.l > -0.8 && stood.f > 0.6 ? { k: 0.62, yaw: DIG.yaw + 0.5, pitch: -0.26, loose: true } : null);
   await k.digs();
-  await m.until(() => near(m, h.position, 3.2) && P.state === 'foot');
+  await m.until(() => near(m, h.position, 6) && P.state === 'foot');
   /* a step nearer, face to face */ const p = P.position,
     a = Math.atan2(p.x - h.position.x, p.z - h.position.z);
   P.guide = { x: h.position.x + Math.sin(a) * 1.05, z: h.position.z + Math.cos(a) * 1.05, yaw: a + Math.PI, hand: null, side: 0 };
@@ -163,7 +146,7 @@ async function taken(m: Run, k: Kaka, view: View) {
   };
   m.after(free, true);
   let t = 0;
-  await m.until((dt) => (t += dt) > 1.1);
+  await m.until((dt) => (t += dt) > 3 || (t > 1.1 && near(m, h.position, 1.5)));
   g.ui.unmark('goal');
   const him = () => face(m, h, { crowd: [P], d: 1.1 });
   await m.scene(
@@ -211,7 +194,7 @@ async function taken(m: Run, k: Kaka, view: View) {
   /* when he has it in his own hands */ let since = 0;
   await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));
   (g.player as unknown as Hero).crouching = false;
-  await m.scene([say(line('5.12'), { cam: () => face(m, P, { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
+  void talk(m, ['5.12', '5.13']).catch(() => {});
   stays(m, k);
 }
 /** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */
