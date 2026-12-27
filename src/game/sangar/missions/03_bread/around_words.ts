@@ -15,13 +15,13 @@ export const SEND: Record<'past' | 'howl' | 'there', Pair> = {
 export const TEACH: Record<'low' | 'send' | 'near', Pair> = {
   low: ['Crouch with {C}: they see you later'],
   send: ['Look at a man, at the ridge or at the ground, {E}: Gorgak runs there'],
-  near: ['Gorgak beside you: they want him alive and do not shoot'],
+  near: ['Gorgak beside you: from afar they do not shoot, they want him alive'],
 };
 export const CUT: Pair = ['Cut the net'];
 export const SEES: Pair = ['They see something'];
 /** After a loss. */
 export const TAKEN: [why: Pair, tip: Pair] = [
   ['They dragged Gorgak away in a net.'],
-  ['Run to him at once and cut the net. While you are beside him they do not shoot.'],
+  ['Run to him at once and cut the net. While you are beside him they do not shoot from afar.'],
 ];
-export const TIP: Pair = ['Keep Gorgak beside you: they want him alive and do not shoot. If you shoot, he runs for cover.'];
+export const TIP: Pair = ['Keep Gorgak beside you: they want him alive and do not shoot from afar. If you shoot, he runs for cover.'];

@@ -5,9 +5,10 @@ import { SOLID } from '../../../../core/physics';
 import type { Run } from '../../../run';
 import type { Gorgak } from '../../../team/wolf';
 import { Man, Squad } from '../../guards';
-import type { Glow } from '../../glow';
+import type { Glow, Tone } from '../../glow';
 import { flat, Noise, V, wrap } from '../../noise';
 import { HOT, KIND } from '../../pieces/aim';
+import { hardy } from '../../pieces/hardy';
 import { day, kept, type P2 } from './common';
 import { LINES } from './lines';
 import { Nets } from './nets';
@@ -65,7 +66,7 @@ const ROUNDS: [no: number, round: Stop[]][] = [
   IN_RAVINE = [3, 5],
   /** the nets hang on these */ NETS = [1, 4, 2];
 /** What he meets at first, and after two losses. */
-const FIRST = { ...HOT, miss: 0, back: false, sight: 30, hunt: 45, lazy: 26, aim: 0.55 },
+const FIRST = { ...HOT, miss: 0, back: false, most: 3, hit: 1.8, gap: 0.55, sight: 27, hunt: 45, lazy: 26, aim: 0.55 },
   AGAIN = { ...KIND, back: false, sight: 24, hunt: 30, lazy: 45, aim: 0.35 };
 /** s they run after Gorgak when he comes past, and when they only see him; how many at once */
 const RUN = 8.5,
@@ -74,7 +75,9 @@ const RUN = 8.5,
   /** m from the man he passes in which others come along */ WITH = 12,
   /** m a howl carries, less each time: they know it by then */ HOWL = [46, 34, 24],
   /** m at which they see him run alone */ SEE = 24,
+  /** m from which they can hit him and spare the wolf */ SURE = 6.5,
   /** s until their eyes are used to the light after the fog */ BLINK = 14;
+/** the ring that shows where Gorgak would go */ const BLUE: Tone = [0.5, 0.75, 1];
 type Why = 'wait' | 'bait' | 'net' | 'pull' | 'turn' | 'off';
 export class Hunters {
   readonly S: Squad;
@@ -117,6 +120,7 @@ export class Hunters {
       this.call('m3-96');
       this.call('m3-97');
     };
+    /* nobody runs up to a man with a rifle and beats him down */ hardy(m, S.men, this.easy);
     this.nets = new Nets(
       m,
       D,
@@ -146,6 +150,7 @@ export class Hunters {
       rests: (beside) => beside && !S.angry && (this.said.has('m3-108') ? this.mine('m3-109') : this.mine('m3-108')),
     });
     D.o.foes = () => (this.pal.order || S.angry ? [] : S.alive.map((k) => k.n));
+    /* nobody strokes a wolf while men are after them */ D.o.stroked = () => !S.angry;
     m.after(
       combat(g).onNoise((_at, _loud, by) => {
         if (by !== combat(g).me) return;
@@ -157,7 +162,9 @@ export class Hunters {
     const glow = (l: Glow) => {
       if (g.player.state === 'foot') noise.draw(l);
       const o = this.pal.free && this.pal.aim;
-      if (o && o.kind !== 'past') l.ring(o.at.x, o.at.z, o.kind === 'howl' ? 1.1 : 0.7, 0.2, [0.5, 0.75, 1], 0.8);
+      if (!o) return;
+      const at = o.kind === 'past' ? o.k.pos : o.at;
+      l.ring(at.x, at.z, o.kind === 'howl' ? 1.1 : 0.75, 0.2, BLUE, 0.8);
     };
     day(m).extra.add(glow);
     m.after(() => day(m).extra.delete(glow), true);
@@ -274,13 +281,17 @@ export class Hunters {
         else if (!nets.try(k) && flat(k.pos, D.position) > 1.8) void k.n.walkTo(D.position.x, D.position.z, { run: true, stop: 1.5 });
       }
     }
-    for (const k of S.alive) k.s.fire = shield ? 'hold' : 'free';
+    for (const k of S.alive) {
+      const no = shield && flat(k.pos, P.position) > SURE;
+      /* he has come near enough to shoot past the wolf */ if (!no && k.s.fire === 'hold' && k.head?.role === 'press') k.head.take('near');
+      k.s.fire = no ? 'hold' : 'free';
+    }
     if (alone) for (const k of S.alive) if (!this.does.has(k) && this.busy('bait') < MOST && this.sees(k)) this.after(k, GLIMPSE);
     if (nets.caught) nets.come(S.alive.sort((a, b) => flat(a.pos, D.position) - flat(b.pos, D.position)));
     if (shield && S.angry) this.close(now);
     this.idle(0.25);
   }
-  /** They must not shoot: whoever has a net comes near enough to throw it, or the nearest one with his bare hands. */
+  /** They must not shoot: whoever has a net comes near enough to throw it, or the nearest one until he can shoot past the wolf. */
   private close(now: number) {
     const { S, nets, D } = this,
       up = S.alive.filter((k) => k.head?.awake && !this.does.has(k));
