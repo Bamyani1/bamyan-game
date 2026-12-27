@@ -319,6 +319,11 @@ export class Squad {
   get angry() {
     return this.alive.length > 0 && (this.hot || (this.pack?.phase ?? 'calm') !== 'calm');
   }
+  /** They fight with him, not only with the wolf, and do not only search. */ get found() {
+    const q = this.pack,
+      k = q?.known.get(combat(this.m.g).me);
+    return this.angry && (this.hot || (q?.phase === 'fight' && !!k && (k.seen || this.m.g.time - k.t < 1)));
+  }
   get sus() {
     return Math.max(0, ...this.alive.map((q) => q.sus));
   }
