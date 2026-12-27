@@ -468,9 +468,11 @@ export class Camera implements CameraRig {
   hand = 1;
   private probe = 0;
   /** Where his head will be in the next moment: the view is already turned when he steps behind something. */ soon = new THREE.Vector3();
-  /** Free length of the boom for a view turned by `t` and raised by `l`. */
+  /** Free length of the boom for a view turned by `t` and raised by `l`, where he will be, and in the new version also where he is. */
   private room(yaw: number, t: number, l: number, need: number, s = 1) {
-    return this.boom(yaw + t, Math.max(-1.2, this.sp - l), (0.42 * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, this.soon);
+    const free = (from: THREE.Vector3) =>
+      this.boom(yaw + t, Math.max(-1.2, this.sp - l), (0.42 * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, from);
+    return next.on && !this.soon.equals(this.pivot) ? Math.min(free(this.pivot), free(this.soon)) : free(this.soon);
   }
   /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. `side`: 1 or -1, to the other one only when there is much more room. */
   avoid(yaw: number, side = 0) {

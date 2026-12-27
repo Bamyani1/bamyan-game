@@ -6,6 +6,7 @@ import type { City, Town } from '../sangar/info';
 export interface TownApi {
   /** in their hands, or asleep */ readonly held: boolean;
   /** soldiers stop or chase him, or have him */ readonly hunted: boolean;
+  /** they run after him or fight him */ readonly chased: boolean;
   /** on the road to the lakes or back: nobody takes him */ travelling: boolean;
   /** metres to the nearest soldier on his feet, from there or from the hero */ guards(p?: { x: number; z: number }): number;
   readonly state: Town | null;
