@@ -1,6 +1,6 @@
 import { mood, type Mood } from '../../../actors/moods';
 import type { Person } from '../../../actors/person';
-import type { V3, VoiceWay } from '../../../core/types';
+import type { Spoken, V3, VoiceWay } from '../../../core/types';
 import { bark } from '../../../ui/bark';
 import type { Beat, Run } from '../../run';
 import { V } from '../noise';
@@ -10,6 +10,7 @@ import { V } from '../noise';
  *   await say.tell('m3-09')  the same, and waits for its end
  *   await say.talk('3.1', '3.2') a talk that no warning takes away from him
  *   say.beat('m3-10', { cam }) a picture of a scene
+ *   say.during('m3-10', [0.4, f]) f in the middle of a line, at a share of it, so that it still fits a new recording
  *   say.shout('m3-95', man)  over his head, in a fight; false: somebody else is heard just now
  */
 export interface Cast {
@@ -34,6 +35,7 @@ export interface How {
 interface Shown {
   text: string;
   t: number;
+  voice?: Spoken | null;
 }
 const mouth = (q: Pick<Person, 'rig' | 'position'>) => () => (q.rig ? q.rig.bone('Head', V()) : V(q.position.x, q.position.y + 1.6, q.position.z));
 export function told<K extends string, R extends string>(m: Run, t: Told<K, R>) {
@@ -141,6 +143,20 @@ export function told<K extends string, R extends string>(m: Run, t: Told<K, R>) 
       return true;
     },
     shout: (k: K, man: Person | string, at?: V3) => !g.audio.voices?.busy() && bark(g, man, t.lines[pick(k)][1], { at }),
+    /** What belongs to a word in the middle of the line, at these shares of it, 0 .. 1. Whoever skips the line skips it too. */
+    during: (k: K, ...at: [share: number, f: () => void][]) => {
+      const text = t.lines[pick(k)][1];
+      let i = 0,
+        begun = false;
+      m.until(() => {
+        const l = T.q[0];
+        if (!l || l.t <= 0 || l.text !== text) return begun;
+        begun = true;
+        /* how long the voice takes is known a moment after it began */ if (l.voice?.on && !l.voice.secs) return false;
+        while (i < at.length && l.t >= at[i][0] * (l.voice?.secs || T.time(l))) at[i++][1]();
+        return i >= at.length;
+      }).catch(() => {});
+    },
     beat: (k: K, o: Beat = {}): Beat => {
       const [who, text] = line(k);
       return { who, text, ...o };
