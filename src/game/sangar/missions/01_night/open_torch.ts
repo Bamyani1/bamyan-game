@@ -103,6 +103,7 @@ export class Torch {
     /* he makes sure of it before he shoots: time to get out of his light */ if (this.sus >= HALF && sight.far > 4) rate = Math.min(rate, HALF / SURE);
     this.sus = Math.max(0, this.sus + (rate || -0.35) * dt);
     g.ui.meter(this.sus > 0.05 ? NAME.sees : null, this.sus, 1);
+    /* the trucks beside him already keep the music near */ if (this.sus > 0.1) g.audio.danger?.(this.sus);
     if (rate && this.sus > 0.3) this.last.copy(P);
     if (this.sus < 0.3) this.armed = true;
     if (this.sus >= HALF && this.armed) {
