@@ -8,7 +8,7 @@ os.makedirs(to, exist_ok=True)
 db = lambda v: 20 * np.log10(v + 1e-9)
 def frames(x, s=0.02): k = int(SR * s); return np.sqrt(np.mean(x[:len(x) // k * k].reshape(-1, k) ** 2, axis=1) + 1e-12)
 for f in sorted(glob.glob(src + '/*')):
-    q = re.match(r'(?:line-)?(\d+[a-z]?)(?:[-_. ]|$)', os.path.basename(f), re.I)
+    q = re.match(r'(?:line-)?(?:m\d-)?(\d+[a-z]?)(?:[-_. ]|$)', os.path.basename(f), re.I)
     if not q or not re.search(r'\.(wav|mp3|m4a|flac|ogg)$', f): continue
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-af', 'highpass=f=70', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, '<f4').astype(float); r = frames(x); on = np.flatnonzero(r > r.max() * 0.02)

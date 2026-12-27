@@ -351,6 +351,7 @@ export interface AudioApi {
   /** spoken lines */ readonly voices?: {
     add(id: string, set: VoiceSet | null): Promise<void>;
     ready(who: string, text: string): boolean;
+    long(who: string, text: string): Promise<number>;
     busy(aside?: boolean): boolean;
     say(who: string, text: string, near?: (() => V3 | null) | null): Spoken | null;
   };
