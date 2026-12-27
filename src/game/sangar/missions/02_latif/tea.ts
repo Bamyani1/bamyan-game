@@ -279,7 +279,7 @@ const above = (m: Run, room: Room) => () => m.shot(room.at(-1.72, -3.06), room.y
   /** What must not be found: his brother's eyeglasses in Sohrab's hand. */ lens =
     (m: Run, { room, mate }: Scene) =>
     () =>
-      m.shot(() => room.lens.getWorldPosition(V()), room.yaw(...SHOWN), { az: 0.3, d: 0.6, h: 0.22, look: 0.04, fov: 34, push: 0.08 });
+      m.shot(() => room.lens.getWorldPosition(V()), room.yaw(...SHOWN), { az: 0.3, d: 0.6, h: 0.1, look: -0.1, fov: 34, push: 0.08 });
 /** Steps before the house, and the light of a torch under the door. */
 function boots(m: Run, s: Scene) {
   const { room, kaka, mate } = s,
@@ -490,7 +490,9 @@ async function visit(m: Run, s: Scene) {
   n.faceTo(null);
   await m.guard(n.walkTo(by.x, by.z, { stop: 0.5 }));
   const off = room.at(room.middle - 0.75, 1.4);
-  await m.guard(n.walkTo(off.x, off.z, { stop: 0.25 }));
+  /* the door falls shut right behind him: nobody waits longer than they hold their breath */ let gone = false;
+  void n.walkTo(off.x, off.z, { stop: 0.25 }).then(() => (gone = true));
+  await m.until(() => gone || room.in(n.position).z > 1);
   t = 1;
   await m.until((dt) => (room.door = Math.max(0, (t -= dt / 0.6))) <= 0);
   g.audio.play('door_wood_open', { pos: room.at(room.middle - 0.7, -0.4, 1.1), vol: 0.7, rate: 0.8 });
@@ -571,7 +573,7 @@ async function after(m: Run, s: Scene) {
     goes: Promise<unknown> = Promise.resolve();
   looks(mate.who, P);
   looks(kaka.who, null);
-  await m.wait(1);
+  await m.wait(0.3);
   await m.scene(
     [
       beat('1.14', { cam: see(mate.who) }),

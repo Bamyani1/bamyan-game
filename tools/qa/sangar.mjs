@@ -68,7 +68,7 @@ if (what === 'play' || what === 'loud' || what === 'fight') {
   ok('Sangar, first mission, played to the end (' + what + ')', await follow(Number(opt('--limit', what === 'fight' ? 420 : 1300)), passed)); await nap(1); await shot('end'); log('times', (await ev(() => __bot.log)).join(' | '));
 }
 if (what === 'voices') {
-  await open('qa&mission=s02_latif'); await ev(() => Object.assign(__bot, { style: 'quiet', signs: true, cut: ['light1'] })); await ev(hear, true); await follow(1500, passed); judge(ok, await ev(sum, 's02_latif'), 6);
+  await open('qa&mission=s02_latif'); await ev(() => Object.assign(__bot, { style: 'quiet', signs: true, cut: ['light1'] })); await ev(hear, true); await follow(1500, passed); const S = await ev(sum, 's02_latif'), /* hints for somebody who is stuck are only written, nobody says them */ hints = await ev(async () => Object.values((await import('/src/game/sangar/missions/02_latif/words.ts')).STUCK).map((l) => l[1])); S.silent = S.silent.filter((k) => !hints.some((h) => k.endsWith('|' + h))); judge(ok, S, 6);
 }
 if (what === 'same') {
   await open('qa&mission=s02_latif'); await ev(() => Object.assign(__bot, { style: 'quiet', signs: true, cut: ['light1'] }));
