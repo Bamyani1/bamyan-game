@@ -132,7 +132,7 @@ export class Eyes {
   /** One shot that is not meant for him. */
   shot(from: V3, to: V3) {
     this.m.g.audio.play('gun_rifle', { pos: from });
-    this.lines.push({ a: from.clone(), b: to.clone(), t: 0.09 });
+    this.lines.push({ a: from.clone(), b: to.clone(), t: 0.12 });
   }
   draw(l: Glow) {
     for (const q of this.lines) {

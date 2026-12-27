@@ -52,11 +52,13 @@ function feels(P: Hero) {
     const p = r.palms[1];
     p.w = k;
     p.dir = 1;
-    p.p.set(-0.2 + 0.2 * h, 1.22 + 0.05 * h, 0.46 - 0.24 * h);
+    p.p.set(-0.2 + 0.24 * h, 1.22 + 0.2 * h, 0.46 - 0.3 * h);
     p.f.set(0.95 * h, 0.35 * (1 - h) + 0.2 * h, 0.93 * (1 - h)).normalize();
     p.n.set(0, -0.93 * (1 - h), 0.35 * (1 - h) - h).normalize();
     p.grip = 0.15;
-    /* one deep breath out */ r.bend = 0.1 * k * (1 - h) + 0.16 * jolt + h * 0.14 * Math.max(0, Math.sin(Math.min(t, 1.4) * 2.2));
+    /* one deep breath out: head and shoulders sink, then he looks up again */ const out = h * Math.max(0, Math.sin(Math.min(t, 1.5) * 2.09));
+    r.bend = 0.1 * k * (1 - h) + 0.16 * jolt + 0.16 * out;
+    r.lookPitch = -0.45 * out;
   });
   return {
     to: (w: typeof what) => {
@@ -78,6 +80,13 @@ export async function shots(m: Run, men: Guard[]) {
     lit = (k = 1.1) => shine(m, () => ({ position: spot, yaw: dir(spot, lamp.pos) }) as unknown as Hero, k, 0.35, LAMPLIGHT);
   /** over the shoulder of him who shoots */ const over = () =>
     past(m, two.n.position, spot, { back: 1.15, side: -0.5, up: 1.72, look: 0.35, fov: 22, dur: 3 });
+  let ran = false;
+  /** he is at full speed when he is seen */ const comes = () => {
+    if (ran || !n.live) return;
+    ran = true;
+    D.place(RUN[0].x, RUN[0].z, dir(RUN[0], RUN[1]));
+    void D.goTo(RUN[1].x, RUN[1].z, { run: true }).catch(() => {});
+  };
   let body: ReturnType<typeof feels> | null = null;
   const off = () => {
     n.live = false;
@@ -94,7 +103,7 @@ export async function shots(m: Run, men: Guard[]) {
       [
         {
           /* everything in one picture: he barks in the light, and before him the lamp and the rifles */ secs: 2.2,
-          cam: () => past(m, spot, on(m, AIMS[0], 0.6), { back: 4.4, side: 1.25, up: 0.6, look: 0.35, fov: 23, dur: 2.6, push: 0.5 }),
+          cam: () => past(m, spot, on(m, AIMS[0], 0.6), { back: 5, side: 1.3, up: 0.6, look: 0.4, fov: 20, dur: 2.6, push: 0.5 }),
           do: () => {
             n.live = true;
             men.forEach((q, i) => {
@@ -166,9 +175,10 @@ export async function shots(m: Run, men: Guard[]) {
             g.audio.play('wolf_bark', { pos: from, vol: 1.6 });
             soon(m, 0.6, () => g.audio.play('wolf_bark', { pos: from, vol: 1.6 }));
             soon(m, 0.3, () => {
-              mood(P, 'finally', 1.35, 5);
+              mood(P, 'finally', 1.8, 5);
               body?.to('heart');
             });
+            soon(m, 1.7, comes);
           },
         },
         {
@@ -177,17 +187,16 @@ export async function shots(m: Run, men: Guard[]) {
             const a = on(m, RUN[0]),
               b = on(m, RUN[1]);
             return {
-              from: [b.x + 1.6, b.y + 0.75, b.z + 2],
-              look: [a.x, a.y + 0.5, a.z],
-              lookTo: [b.x - 1.5, b.y + 0.45, b.z - 0.6],
-              fov: 38,
-              dur: 2,
+              from: [b.x + 1.9, b.y + 1.15, b.z + 0.7],
+              look: [(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.3, (a.z + b.z) / 2],
+              lookTo: [b.x - 1, b.y + 0.35, b.z - 0.4],
+              fov: 40,
+              dur: 1.7,
               ease: 'linear',
             };
           },
           do: () => {
-            D.place(RUN[0].x, RUN[0].z, dir(RUN[0], RUN[1]));
-            void D.goTo(RUN[1].x, RUN[1].z, { run: true }).catch(() => {});
+            comes();
             shine(m, () => ({ position: D.position, yaw: dir(RUN[0], RUN[1]) }) as unknown as Hero, 1.1);
           },
         },
@@ -253,7 +262,7 @@ export async function home(m: Run) {
         /* close, so that his hands reach him */ D.place(P.x + Math.sin(H.yaw) * 0.95, P.z + Math.cos(H.yaw) * 0.95, H.yaw + Math.PI);
         D.look(P.clone().setY(P.y + 1), 12);
         /* that he is all right: it stands in his face */ cut(m, 0.19, () =>
-          face(m, H, { d: 1.15, h: -0.08, look: -0.05, az: [0.6, -0.6, 0.85, -0.85, 0.35, -0.35] }),
+          face(m, H, { d: 1.1, h: -0.22, look: -0.03, az: [0.45, -0.45, 0.7, -0.7, 0.9, -0.9] }),
         );
         /* stop it: he jumps up, and the two of them from farther off */ during(m, 0.55, () => {
           up();
