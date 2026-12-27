@@ -1,0 +1,82 @@
+[
+  {
+    "what": "audio/say_bread_1.m4a",
+    "title": "Voice of the baker, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  },
+  {
+    "what": "audio/say_bread_2.m4a",
+    "title": "Voice of the neighbour, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  },
+  {
+    "what": "audio/say_bread_3.m4a",
+    "title": "Voice of the baker, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  },
+  {
+    "what": "audio/say_chess_1.m4a",
+    "title": "Voice of the first old man, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  },
+  {
+    "what": "audio/say_chess_2.m4a",
+    "title": "Voice of the second old man, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  },
+  {
+    "what": "audio/say_chess_3.m4a",
+    "title": "Voice of the first old man, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  },
+  {
+    "what": "audio/say_chess_4.m4a",
+    "title": "Voice of the second old man, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  },
+  {
+    "what": "audio/say_potato_1.m4a",
+    "title": "Voice of the potato seller, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  },
+  {
+    "what": "audio/say_potato_2.m4a",
+    "title": "Voice of the customer, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  },
+  {
+    "what": "audio/say_potato_3.m4a",
+    "title": "Voice of the potato seller, in Dari",
+    "author": "words by Bamyani, spoken by Google AI (Gemini 3.8 Flash TTS)",
+    "link": "https://ai.google.dev/gemini-api/docs/speech-generation",
+    "licence": "made with Google AI",
+    "changes": "cut into lines; words, speed, pitch and loudness as made"
+  }
+]

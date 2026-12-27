@@ -10,14 +10,15 @@ interface Tone {
   /** a small loudspeaker rattles */ dirt?: number;
   /** share that comes back from walls */ room: number;
 }
+/* the files are equally loud; `vol` is set so that measured in the game talk stands at 0 dB, low at -1.5, a whisper at -3.5, a shout at +3, the telephone at 0 and the radio at -4 */
 const WAYS: Record<VoiceWay, Tone> = {
   talk: { vol: 1, ref: 8, far: 13, room: 0.5 },
-  low: { vol: 0.74, ref: 7, far: 8, room: 0.35 },
-  whisper: { vol: 0.62, ref: 6, far: 6, room: 0.15 },
-  shout: { vol: 1.3, ref: 15, far: 30, room: 1 },
-  phone: { vol: 0.8, ref: 9, far: 9, low: 340, high: 3300, dirt: 2, room: 0 },
-  radio: { vol: 0.8, ref: 5, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
-  door: { vol: 0.95, ref: 6, far: 8, high: 850, room: 0.4 },
+  low: { vol: 0.84, ref: 7, far: 8, room: 0.35 },
+  whisper: { vol: 0.69, ref: 6, far: 6, room: 0.15 },
+  shout: { vol: 1.48, ref: 15, far: 30, room: 1 },
+  phone: { vol: 0.66, ref: 9, far: 9, low: 340, high: 3300, dirt: 2, room: 0 },
+  radio: { vol: 0.26, ref: 5, far: 9, low: 420, high: 2900, dirt: 4, room: 0.6 },
+  door: { vol: 1.05, ref: 6, far: 8, high: 850, room: 0.4 },
 };
 /** Unpacked lines kept for the next time. */
 const KEPT = 8,
