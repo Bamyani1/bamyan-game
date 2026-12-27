@@ -3,7 +3,7 @@ import { gunModel } from '../../../../combat/models';
 import { next } from '../../../../core/next';
 import type { Game } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
-import { V } from '../../noise';
+import { V, wrap } from '../../noise';
 import { Night, type Keep } from '../../night';
 import { purpose } from '../../pieces/aim';
 import { build } from '../../pieces/cover';
@@ -119,5 +119,19 @@ function props(m: Run) {
 /** The hour stands still at night, and the bazaar has gone home. */
 export const dusk = (m: Run) => {
   m.g.audio.music('tense');
+};
+/** A light has him and he stands there: the view turns to it, so that he sees what has found him. Not while he walks or moves the mouse. */
+export const glare = (m: Run, n: Night) => {
+  const { player: P, input } = m.g;
+  let t = 0,
+    idle = 0;
+  m.each((dt) => {
+    const l = n.lights.list.find((q) => q.lit);
+    idle = Math.abs(input.mouse.dx) + Math.abs(input.mouse.dy) > 1 || Math.hypot(P.velocity.x, P.velocity.z) > 0.4 ? 0 : idle + dt;
+    t = l && !n.fight && !n.busy ? t + dt : 0;
+    if (!l || t < 0.35 || idle < 0.6 || P.state !== 'foot') return;
+    const a = wrap(Math.atan2(l.pos.x - P.position.x, l.pos.z - P.position.z) - P.camera.yaw);
+    if (Math.abs(a) > 0.35) P.camera.yaw += a * (1 - Math.exp(-3 * dt));
+  });
 };
 /** What to do better next time goes by how they found him. */ export const tip = (m: Run, n: Night) => m.each(() => (m.tip = TIP[n.how ?? 'hurt']));

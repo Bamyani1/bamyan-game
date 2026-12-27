@@ -4,7 +4,8 @@ import type { Run, Step } from '../../../run';
 import type { Night } from '../../night';
 import { flat } from '../../noise';
 import { soon } from '../../pieces/soon';
-import { begin, dusk, night, tip, up } from './common';
+import { purpose } from '../../pieces/aim';
+import { begin, dusk, glare, night, tip, up } from './common';
 import { ROOF } from './place';
 import { solid, turns } from './stand';
 import type { Room } from './tea_room';
@@ -13,6 +14,7 @@ import { entrance, SILENT } from './way_homes';
 import { Arm } from './way_signs';
 import { said } from './voices';
 import { CART, CART_AT, FOLLOW } from './way_words';
+import { PURPOSE } from './words';
 import { MATE } from '../../words';
 /** Where he waits for Arman. The second one is before the house of Kaka's neighbour, the third is the last corner before the light. */
 const CORNERS: [number, number][] = [
@@ -116,6 +118,8 @@ export const roof: Step = {
     m.after(() => (m.data.telling = false), true);
     void g.ui.fade(0, 0.6);
     tip(m, n);
+    glare(m, n);
+    /* he follows Sohrab: a second sign, over the post, would only lead him past */ purpose(m, PURPOSE);
     m.goal(...FOLLOW);
     m.mark('goal', () => r.position, 'objective', [MATE.name]);
     /* the man with the cart sets off so that he is in the light when Arman gets to the corner */ const talks = async () => {
@@ -167,6 +171,7 @@ export const roof: Step = {
     }
     climb(m, n, r, door, stairs?.open);
     if (calm) await calmly('3.3');
+    /* found after all: he still has somewhere to go */ if (found()) m.goal(...CART, { way: false });
     await m.until(() => !n.squad.angry && P.state === 'foot' && P.position.x > last[0] - 4);
     m.did();
     g.ui.unmark('goal');

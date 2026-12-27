@@ -3,7 +3,7 @@ import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { DARK } from '../../night';
 import { purpose } from '../../pieces/aim';
-import { begin, dusk, night, tip } from './common';
+import { begin, dusk, glare, night, tip } from './common';
 import { HALF, LOOK, POST, ROOF } from './place';
 import { carter } from './way_cart';
 import { ARM, GUARDED, REACH } from './way_words';
@@ -24,6 +24,7 @@ async function road(m: Run, x = 1e9, signs = false) {
     n = night(m),
     p = V(POST.x, g.world.floorAt(POST.x, POST.z) + 1.6, POST.z);
   tip(m, n);
+  glare(m, n);
   /* the goal itself says where the post is */ purpose(m, PURPOSE);
   m.goal(REACH[0], signs ? ARM : REACH[1], { way: false, nudge: STUCK.post });
   m.mark('goal', p, 'objective', DO.post, 'small');
@@ -32,6 +33,8 @@ async function road(m: Run, x = 1e9, signs = false) {
   m.teach('stone', TEACH.stone, { when: () => calm() && P.crouching && flat(P.position, DARK[1]) < 5 });
   let near = false;
   await m.until(() => {
+    /* the two signs in the corner come with their lessons */ if (P.position.x > 130) n.explains('dark');
+    if (P.position.x > DARK[1].x - 5) n.explains('stone');
     const d = flat(P.position, p),
       hot = n.squad.angry,
       held = n.squad.alive.some((q) => flat(q.pos, p) < 11 && q.mind !== 'look');

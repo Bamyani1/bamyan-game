@@ -12,7 +12,7 @@ import { Man, Squad } from './guards';
 import { Hud } from './hud';
 import { Lights, type Light, type Site } from './lights';
 import { flat, Noise, V } from './noise';
-import { Orders } from './orders';
+import { Orders, type Order } from './orders';
 import { hardy } from './pieces/hardy';
 import { CARE, Mend } from './pieces/mend';
 import { barrier, generator, sandbags } from './props';
@@ -396,9 +396,14 @@ export class Night {
     n.floor = p.y;
     signs(this, n);
     this.hud.orders = true;
+    if (m.step > 3) for (const o of ['dark', 'stone'] as const) this.explains(o);
     g.ui.mark({ id: 'mate', pos: () => p, kind: 'place', label: [MATE.name, MATE.dari], near: 60 });
     m.after(() => g.ui.unmark('mate'));
     return n;
+  }
+  /** From its lesson on, one of the two signs stands in the corner. */
+  explains(o: Order) {
+    this.hud.known.add(o);
   }
   friend(id: 'mate', s: { x: number; y: number; z: number; yaw: number }) {
     return this.m.person(id, MATE.model, MATE.name, s, { look: MATE.look }) as unknown as Person;
