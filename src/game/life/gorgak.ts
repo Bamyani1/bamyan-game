@@ -55,7 +55,7 @@ export class Along {
       f = await wolfFile(this.L.g);
     if (!f || n !== this.asked || !this.L.on) return null;
     this.drop();
-    this.wolf = new Gorgak(this.L.g, new Wolf(f), { x, z, yaw });
+    this.wolf = new Gorgak(this.L.g, new Wolf(f), { x, z, yaw }, { stroked: () => !this.L.cur /* E belongs to the work */ });
     tame.add(this.wolf.body);
     return this.wolf;
   }
