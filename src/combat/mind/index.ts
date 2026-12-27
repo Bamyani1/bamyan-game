@@ -2,7 +2,7 @@ import type { Game } from '../../core/types';
 import { LEVELS, level, type Hard } from '../levels';
 import type { Combat, Fighter, Side, Soldier } from '../types';
 import { Fair } from './fair';
-import { COVER, Ground } from './ground';
+import { COVER, Ground, turn } from './ground';
 import { Mind, type Stop } from './mind';
 import { Squad } from './squad';
 import { RULES, V, flat, type Rules, type Say, type Sign, type Stage, type V3 } from './stage';
@@ -162,6 +162,34 @@ export class Minds implements Stage {
   /** A noise that is no shot: a stone, a door, a bark. */
   hear(at: V3, loud: number, by: Fighter | null = null) {
     for (const m of this.men) m.hear(at, loud, by);
+  }
+  /** The wolf leaps at this man. Who sees it calls out, who only hears it goes and looks; far from all others nobody notices. `loud`: metres at which he is heard. */
+  leapt(s: Soldier, by: Fighter, loud: number) {
+    const v = this.of(s),
+      p = s.position,
+      r = this.rules,
+      chest = s.chest(V()),
+      far = Math.max(9, r.sight * (0.45 + 0.55 * by.lit)),
+      heard = loud * r.quiet(p);
+    let ear: Mind | null = null,
+      least = heard,
+      seen = false;
+    for (const m of this.men) {
+      if (m === v || m.s.side !== s.side || !m.able) continue;
+      const l = flat(p, m.s.position),
+        off = Math.abs(turn(Math.atan2(p.x - m.s.position.x, p.z - m.s.position.z) - m.s.yaw));
+      if (l < (m.awake ? 40 : far) && off < (m.awake ? 1.75 : 1.4) && !this.wall(m.s.eyes(mid), chest)) {
+        m.startled(by);
+        seen = true;
+      } else if (l < heard && !m.awake) {
+        m.hear(p, heard, null);
+        if (l < least) {
+          least = l;
+          ear = m;
+        }
+      }
+    }
+    if (v && ear && !seen) v.squad.missed(v, ear);
   }
   /** Everybody of this side knows that he is there. */
   alarm(foe: Fighter = this.fighters.player, side: Side = 'them') {

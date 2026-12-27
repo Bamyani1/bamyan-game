@@ -145,6 +145,7 @@ export class Squad {
     for (const k of [...this.known.values()]) {
       if (!k.foe.alive) {
         this.known.delete(k.foe);
+        if (k.foe.beast && this.phase === 'fight' && !this.known.size) this.comb(k.at, now);
         continue;
       }
       k.seen = false;
@@ -175,7 +176,7 @@ export class Squad {
       }
       if (k && last < 1) {
         this.phase = 'fight';
-        if (k.foe !== this.w.fighters.player) this.up.find((m) => m.sees(k.foe))?.say('seen');
+        if (k.foe !== this.w.fighters.player) this.up.find((m) => m.sees(k.foe))?.say(k.foe.beast ? 'wolf' : 'seen');
       } else if (!k || (!this.w.rules.hot && now - this.lostT > this.w.rules.hunt * (this.there ? 1 : 2.5))) this.end();
       else if (!this.there && this.up.some((m) => flat(m.s.position, k.at) < 14)) {
         /* only now they begin to count */ this.there = true;
@@ -184,7 +185,7 @@ export class Squad {
     }
     if ((this.planT -= dt) <= 0) {
       this.planT = 0.7 + this.w.random() * 0.4;
-      if (this.phase === 'fight' && k) this.plan(k, now);
+      if (this.phase === 'fight' && k && !k.foe.beast) this.plan(k, now);
     }
   }
   /** Nobody answers: the nearest one goes there, and from the moment he stands before him all of them search. */
@@ -209,6 +210,19 @@ export class Squad {
     if (l.by === by && by.doing === 'look') return;
     l.by = by;
     by.hear(p, 40, null);
+  }
+  /** The wolf has got away: somebody has sent him, so they search round there. */
+  private comb(at: V3, now: number) {
+    this.learn(this.w.fighters.player, at, false).t = now - 1.5;
+    this.phase = 'search';
+    this.lostT = now;
+    this.searchT = now + 3;
+    this.there = true;
+    this.seenAt = [];
+  }
+  /** `by` has heard this one go down: he looks for him first. */
+  missed(m: Mind, by: Mind) {
+    if (this.phase === 'calm') this.lost = { m, t: this.w.time() + 0.5, by };
   }
   /** Over: they go home. */
   end() {

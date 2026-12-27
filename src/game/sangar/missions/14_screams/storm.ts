@@ -323,7 +323,7 @@ export class Storm {
     const t = s ?? this.up.filter((q) => flat(q.position, P) < 45).sort((a, b) => flat(a.position, P) - flat(b.position, P))[0];
     if (!t) return false;
     this.rest = 14;
-    void w.seize(t.person as unknown as Prey).then(
+    void w.seize(t.person as unknown as Prey, !!s).then(
       () => w.heel(),
       () => {},
     );

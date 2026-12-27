@@ -5,7 +5,7 @@ import type { Step } from '../../../run';
 import { Glow, TONES } from '../../glow';
 import { Man, Squad } from '../../guards';
 import { Noise, V } from '../../noise';
-import { arm, gun } from './gun';
+import { arm, gun, theirs } from './gun';
 import { LANE } from './place';
 import { stalls } from './street_place';
 import { behind } from './street';
@@ -14,9 +14,9 @@ import { hardy } from '../../pieces/hardy';
 import { List } from './list';
 import { NAME } from './lane_words';
 import { heard, once } from './act';
-import { KEYS, LOST, SAY, SEND } from './patrol_words';
-import { LABEL, NOTE } from './words';
-import { at, begin, goal, head, near, night, note, on, show, soon, type V3 } from './night';
+import { KEYS, LOST, MORE, SAY, SEND } from './patrol_words';
+import { LABEL } from './words';
+import { at, begin, goal, head, near, night, on, show, soon, type V3 } from './night';
 import { HOT, KIND } from '../../pieces/aim';
 import { wolfOn } from '../../pieces/wolf_on';
 type Look = ConstructorParameters<typeof Man>[1];
@@ -25,26 +25,26 @@ export const AGAIN = { x: -119.5, z: -160.2, yaw: 1.97 };
 /** Up and down the street: one in its middle, one along the arches, one along the shops across. */
 const ROUNDS: Stop[][] = [
   [
-    { x: -97, z: -170, wait: 5, yaw: -1.13 },
-    { x: -80, z: -179.5, wait: 4, yaw: 1.9 },
+    { x: -99, z: -168.9, wait: 5, yaw: -1.13 },
+    { x: -83, z: -182, wait: 4, yaw: 1.9 },
   ],
   [
-    { x: -90, z: -184, wait: 4, yaw: 1.2 },
-    { x: -101, z: -176.5, wait: 5, yaw: -1.2 },
+    { x: -93, z: -181, wait: 4, yaw: 1.2 },
+    { x: -103, z: -174.5, wait: 5, yaw: -1.2 },
   ],
   [
     { x: -95.5, z: -163, wait: 6, yaw: -0.9 },
-    { x: -86, z: -173.5, wait: 4, yaw: 1.6 },
+    { x: -91.5, z: -167, wait: 4, yaw: 1.6 },
   ],
   /* further down, before the lane: whoever shoots the first three has no bullet left for him */ [
-    { x: -76, z: -186, wait: 5, yaw: -1 },
-    { x: -70, z: -177.5, wait: 5, yaw: -1.6 },
+    { x: -80.5, z: -181, wait: 5, yaw: -1 },
+    { x: -73, z: -176.5, wait: 5, yaw: -1.6 },
   ],
 ];
 /** The two with the list stand face to face in the middle of the street, until they have talked about it. */
 const TALK: Stop[] = [
-    { x: -97, z: -170, wait: 24, yaw: 2.18 },
-    { x: -95, z: -171.4, wait: 23, yaw: -0.96 },
+    { x: -99, z: -168.9, wait: 24, yaw: 2.18 },
+    { x: -97, z: -170.3, wait: 23, yaw: -0.96 },
   ],
   /** seconds until they notice anything: they shoot a lock off first, and he sees what their rifles do */ LOCK = {
     x: -92,
@@ -56,14 +56,16 @@ const TALK: Stop[] = [
   CALM = 4.5,
   /** metres to the lane from which the next men may be put there unseen */ NEXT = 22;
 /** At the first go: he may make a mistake, but not two. */
-const FIRST = { ...HOT, hit: 1.12, react: 0.85, harm: 0.72 };
+const NEAR = 0.72,
+  /** nearer, they would hit more often */ FIRST = { ...HOT, hit: 0.95, react: 0.85, harm: 0.72, near: NEAR };
+const ANGRY = { ...MORE, lose: SAY.lose };
 /** Four men with rifles search the shops, far enough from the engineer to shoot. Two aim at him at once, they go round his cover and search for him. */
 export const patrol: Step = {
   id: 'patrol',
   back: async (m) => {
-    stalls(m);
     at(m, AGAIN);
     (await begin(m)).dog.place(AGAIN.x - 1.5, AGAIN.z + 0.5);
+    stalls(m);
     behind(m);
     arm(m);
     night(m).mend.least(1);
@@ -75,7 +77,7 @@ export const patrol: Step = {
       kind = m.tries > 1,
       noise = new Noise(g),
       glow = new Glow(g),
-      S = new Squad(m, noise, kind ? KIND : FIRST);
+      S = new Squad(m, noise, kind ? { ...KIND, hit: 0.85, near: NEAR } : FIRST);
     n.eyes.list = [];
     if (!gun(m)) arm(m);
     g.scene.add(glow.mesh);
@@ -96,12 +98,14 @@ export const patrol: Step = {
     m.data.patrol = S;
     S.gloom = 0.8;
     S.reach = () => 70;
-    wolfOn(m, night(m).dog, SEND, S, () => (kind ? 2 : 1));
+    const bare = () => gun(m)?.left === 0;
+    /* four men, three bullets: Gorgak goes once more for who has none left */ wolfOn(m, night(m).dog, SEND, S, () => (kind ? 2 : 1) + +bare());
     const first = S.men[0],
       lock = on(m, LOCK, LOCK.up),
       lines: { a: V3; t: number }[] = [];
     goal(m, SAY.past);
-    m.mark('goal', on(m, LANE), 'objective', LABEL.way);
+    /* over the roofs, not on the men who stand before it; in a fight there is none */ const sign = () => m.mark('goal', on(m, LANE, 7), 'objective', LABEL.way);
+    sign();
     m.tip = LOST;
     show(m, first.pos);
     n.dog.heel();
@@ -124,6 +128,7 @@ export const patrol: Step = {
         .then((all) => all && m.wait(1).then(() => once(m, ['6.7'], () => !S.angry)))
         .catch(() => {});
     }
+    const looks = theirs(m);
     let awake = false;
     const wake = () => {
       if (awake) return;
@@ -142,22 +147,29 @@ export const patrol: Step = {
     );
     m.teach('creep', KEYS.behind, { when: () => !S.angry && S.alive.some((k) => near(m, k.pos, 12)), done: () => P.crouching });
     g.audio.music('tense');
-    let hot = false,
+    let was = 'past',
+      found = false,
       calm = 0;
     await m.until((dt) => {
       if (!dt) return false;
       noise.update(dt);
       S.update(dt);
-      /* he has three bullets tonight, and no gun of theirs */ for (const q of combat(g).drops.list) g.interact.remove(q.key);
+      looks();
       g.ui.meter(S.sus > 0.05 && !S.angry && P.state === 'foot' ? NAME.sees : null, S.sus, 1);
-      if (S.angry !== hot) {
-        hot = S.angry;
-        g.audio.music(hot ? 'chase' : 'tense');
-        if (hot) {
-          /* no more talk about lists */ g.ui.hush();
-          note(m, NOTE.seen);
+      const hot = S.angry;
+      /* the goal itself says that they have seen him, no card beside it */ found = hot && (found || S.found);
+      const now = hot ? (!found ? 'stir' : bare() ? 'bare' : 'lose') : S.alive.length ? 'past' : 'on';
+      if (now !== was) {
+        const before = was in ANGRY;
+        was = now;
+        if (hot !== before) {
+          g.audio.music(hot ? 'chase' : 'tense');
+          if (hot) {
+            /* no more talk about lists */ g.ui.hush();
+            g.ui.unmark('goal');
+          } else sign();
         }
-        goal(m, hot ? SAY.lose : S.alive.length ? SAY.past : SAY.on);
+        goal(m, now in ANGRY ? ANGRY[now as keyof typeof ANGRY] : SAY[now as 'past' | 'on']);
       }
       calm = S.angry ? 0 : calm + dt;
       glow.begin();
@@ -178,6 +190,6 @@ export const patrol: Step = {
     ready(m);
     await list.find();
     head(m, SAY.on, [P.position.clone(), LANE], LABEL.way);
-    await m.until(() => near(m, LANE, 7));
+    await m.until(() => near(m, LANE, 12));
   },
 };

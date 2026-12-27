@@ -326,7 +326,7 @@ export class Sling {
         b = Math.min(N - 1, i + 1);
       _a.fromBufferAttribute(p, 2 * b).sub(_b.fromBufferAttribute(p, 2 * a));
       _b.fromBufferAttribute(p, 2 * i + 1).sub(_c.fromBufferAttribute(p, 2 * i));
-      _a.cross(_b).normalize();
+      /* out from his body */ _a.cross(_b).normalize().negate();
       n.setXYZ(2 * i, _a.x, _a.y, _a.z);
       n.setXYZ(2 * i + 1, _a.x, _a.y, _a.z);
     }

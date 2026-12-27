@@ -16,6 +16,7 @@ export const GOAL = {
   still: [['Stay behind the wall'], ['A soldier is searching with his light. If it falls on you he sees you, also when you crouch']],
   seen: [['He has seen something'], ['He is coming to look. Get away from there, out of his light, and put a wall between you']],
   off: [['Get off the road!'], ['They can see you. Back behind the house']],
+  slip: [['Slip behind the last truck'], ['The soldier is coming to look. Go round the back of the house and over the road where nobody looks']],
   road: [['Go to the river near the west bridge'], [`${MATE.name} lives on the other side. Cross the main road and follow ${WOLF.name} behind the big house`]],
   guards: [['Stay on this bank'], ['Two guards and a light watch the water. In the water they would see you']],
   river: [[`Send ${WOLF.name} to the bridge`], ['He barks and draws the light away. Whoever goes into the water without him is shot']],
@@ -29,7 +30,7 @@ export const PASSED = (n: number, of: number): Pair => [`Stay behind the wall. $
 export const TEACH = {
   walk: ['{W}{A}{S}{D} to walk, {Mouse} to look'],
   run: ['Hold {Shift} to run'],
-  map: ['The small map shows the way. {M} opens the big one'],
+  map: ['{M} to open the map'],
   down: ['{C} to crouch'],
 } satisfies Record<string, Pair>;
 /** He has run, but they are after him. */
@@ -47,6 +48,7 @@ export const LABEL = {
   road: ['The main road'],
   bank: ['The river'],
   corner: ['Behind the house'],
+  over: ['Over the road'],
   far: ['The other bank'],
   send: [`Send ${WOLF.name}`],
 } satisfies Record<string, Pair>;

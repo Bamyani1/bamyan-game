@@ -103,7 +103,7 @@ export function townMaterial(t: TownTex, lv: number) {
       bool goes=gPost[0].w+gPost[1].w>0., hangs=gHim.w>0.&&(tL==${L.CLOTH}.||tL==${L.FABRIC}.);
       if(goes||hangs){ /* what hides him from the lens: a pillar goes as a whole, cloth opens where his picture is (actors/view_clear.ts) */ float nK=0.,fl=gHim.y-1.675*gHim.w;
         if(goes&&dot(normalize(vNormal),viewMatrix[1].xyz)<.7) for(int i=0;i<2;i++) nK=max(nK,gPost[i].w*(1.-smoothstep(gPost[i].z-.12,gPost[i].z,distance(vWp.xz,gPost[i].xy)))*smoothstep(fl+.02,fl+.1,vWp.y)*(1.-smoothstep(fl+2.4,fl+2.9,vWp.y)));
-        if(hangs){ vec3 nH=(viewMatrix*vec4(gHim.xyz,1.)).xyz; float nT=vViewPosition.z/-nH.z; if(nT>0.&&vViewPosition.z<-nH.z-.1) nK=max(nK,1.-smoothstep(.85,1.1,length((-vViewPosition.xy/nT-nH.xy)/vec2(.31,gHim.w)))); }
+        if(hangs){ vec3 nH=(viewMatrix*vec4(gHim.xyz,1.)).xyz; float nT=vViewPosition.z/-nH.z; if(nT>0.&&vViewPosition.z<-nH.z+.15) nK=max(nK,1.-smoothstep(.85,1.1,length((-vViewPosition.xy/nT-nH.xy)/vec2(.31,gHim.w)))); }
         if(nK>0.&&1.-nK<=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }
       diffuseColor.rgb*=tcol;`,
       )

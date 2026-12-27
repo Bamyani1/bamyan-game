@@ -95,7 +95,7 @@ export class List {
     g.interact.add({
       id: 'list',
       pos: () => this.at ?? g.player.position,
-      r: 2.2,
+      r: 3.4,
       label: LIST.take,
       priority: 7,
       enabled: () => !!this.at && !this.read && !S.angry && g.player.state === 'foot',

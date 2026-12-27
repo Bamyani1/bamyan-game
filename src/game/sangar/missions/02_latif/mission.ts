@@ -1,3 +1,5 @@
+import { fireSamples } from '../../../../world/fire';
+import type { Run } from '../../../run';
 import type { TaleMission } from '../../info';
 import { glowSample } from '../../glow';
 import { CREEP, GUN } from '../../keys';
@@ -25,13 +27,14 @@ const ROOF: TaleMission = {
   kids: false,
   pay: 0,
   tale: 'sangar',
+  wide: 1.5,
   city: 'bamyan',
   order: 2,
   needs: ['s01_night'],
   hint: HINT,
   heroes: ['jan'],
   keys: [...GUN, ...CREEP.slice(1)],
-  warm: () => [...samples(), ...cover(), glowSample()],
+  warm: async () => [...samples(), ...cover(), glowSample(), ...(await fireSamples((window as unknown as { __game: Run['g'] }).__game))],
   steps: [tea, roof, cross, half, look, post, fight, truck, quiet, home].map(saves),
 };
 export default ROOF;

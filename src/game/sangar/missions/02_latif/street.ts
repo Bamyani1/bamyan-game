@@ -61,7 +61,7 @@ async function leads(m: Run, r: Person, arm: Arm, talk: () => Promise<void>, on:
     if (!on()) return;
     r.faceTo(P);
     still = true;
-    if (c !== last) await m.until(() => flat(P, r.position) < 6 || P.x > x);
+    if (c !== last) await m.until(() => flat(P, r.position) < 9 || P.x > x);
     if (c === CORNERS[1]) await talk();
   }
   /* here he holds him back with his arm, for a moment: then one sees the cart and why */ arm.sign = 'wait';
@@ -135,7 +135,7 @@ export const roof: Step = {
     void leads(m, r, arm, talks, () => led).catch(() => {});
     await m.until(() => cart.over || P.position.x > last[0] - 6);
     cart.start();
-    await m.until(() => P.position.x > 63 || (cart.over && flat(P.position, r.position) < 9));
+    await m.until(() => P.position.x > 63 || (cart.over && flat(P.position, r.position) < 13));
     led = false;
     arm.sign = null;
     r.faceTo(null);
@@ -155,7 +155,8 @@ export const roof: Step = {
       });
       await tell('2.8');
       arm.sign = null;
-      await m.until(() => found() || flat(P.position, behind) < 2.4 || P.position.x > 63);
+      await m.until(() => found() || flat(P.position, behind) < 6 || P.position.x > 63);
+      /* the last steps into cover he goes by himself */ if (!found() && P.position.x <= 63) await m.steps(behind, 1.6);
       if (!found()) {
         m.did();
         g.ui.unmark('goal');

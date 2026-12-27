@@ -8,7 +8,7 @@ import { Hunters } from './hunters';
 import { CREST, PASS, TRUCK } from './place';
 import { beat, say, tell } from './say';
 /** m from the pass at which they are through, and how near Gorgak has to be then */
-const THERE = 4,
+const THERE = 9,
   WITH = 14,
   /** s until the fog has slid away, at first and when he comes back */ LIFT = [7.5, 1.5];
 /** Which way the pass lies. */

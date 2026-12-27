@@ -104,6 +104,7 @@ export class Hero implements PlayerApi {
   private sprinting = false;
   private walking = false;
   crouching = false;
+  /** a story has him on his hands and knees: he doesn't sit down on his heels, and he doesn't hide */ fours = false;
   /** down on one hip out of a sprint: skid.ts */ readonly skid = new Skid();
   private low = 0;
   private yawV = 0;
@@ -2272,7 +2273,7 @@ export class Hero implements PlayerApi {
       s.strain = this.atk || this.over.vault || this.over.hang || this.reach.lift ? 1 : 0;
       s.reach = this.riding ? 0.8 : 1.15 - Math.min(0.65, this.real * 0.1);
       s.way = this.wish.m > 0.2 ? Math.atan2(this.wish.x, this.wish.z) : this.yaw;
-      s.low = this.crouching && this.ground && this.state === 'foot' && !this.kneeling;
+      s.low = this.crouching && this.ground && this.state === 'foot' && !this.kneeling && !this.fours;
       s.voice = this.voice;
       m.step(dt, r, this.position, cam);
     }

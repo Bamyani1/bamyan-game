@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import type { CameraShot } from '../../../../core/types';
 import type { Hero } from '../../../../actors/player';
 import { combat } from '../../../../combat';
 import { raise } from '../../../kit';
@@ -7,16 +6,17 @@ import type { Run } from '../../../run';
 import { TONES } from '../../glow';
 import type { Night } from '../../night';
 import { flat, V } from '../../noise';
+import { leash } from '../../pieces/leash';
 import { handset } from '../../props';
 import { past } from './busy';
 import { night } from './common';
 import { blink } from './lamp';
 import { ACT, AIM } from './scene_words';
 import { hutDoor } from './hut';
+import { turns } from './stand';
 import { pen, reads, sheet } from './things';
 import { said } from './voices';
 import { show } from '../01_night/night';
-import { face, shine } from '../01_night/shots';
 declare module '../../night' {
   interface Keep {
     /** at the desk: he has the list of the prisoners, the commander's list, he has spoken */ desk?: number;
@@ -178,7 +178,7 @@ export async function desk(m: Run): Promise<boolean> {
   n.busy = false;
   return true;
 }
-/** It rings until he lifts the receiver. He knows that voice, and they talk openly; nobody else hears it. */
+/** It rings until he lifts the receiver. He knows that voice, and they talk openly; nobody else hears it. As far as the cord goes he walks and looks round meanwhile. */
 async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gone: () => boolean) {
   const g = m.g,
     P = g.player as unknown as Hero,
@@ -203,8 +203,14 @@ async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gon
   ear.rotation.y = rest;
   ear.visible = false;
   n.busy = true;
-  const own = P.limit,
-    held = raise(g.player, handset());
+  /* nobody else talks into it */ m.data.telling = true;
+  const held = raise(g.player, handset()),
+    free = leash(
+      m,
+      () => ear.getWorldPosition(V()),
+      1.7,
+      () => 1.2,
+    );
   held.up();
   let on = true;
   const stop = () => {
@@ -212,40 +218,23 @@ async function call(m: Run, ear: THREE.Object3D, front: () => THREE.Vector3, gon
     on = false;
     held.end();
     ear.visible = true;
-    P.limit = own;
-    P.peaceful = false;
+    free();
+    P.peaceful = m.data.telling = false;
   };
   m.after(stop);
   m.each(() => {
     if (!on) return;
     /* nobody shoots at somebody who can't move */ combat(g).calm(0.3);
-    P.limit = 0;
     P.peaceful = true;
     P.crouching = false;
   });
+  /* from the paper up to him and the street behind him */ past(m, at(), 1.15, -0.04);
   await m.wait(1.1);
-  const { beat, during } = said(m),
-    to = (shot: () => CameraShot) => () => void P.camera.cinematic([shot()], { hold: true }),
-    near = (d: number, side = 1) => face(m, P, { d, h: 0, fov: 36, az: [0.5 * side, 0.8 * side, 0.25 * side, -0.5 * side, 1.2 * side], dur: 12 }),
-    /** over his shoulder down the road, where the truck will come from */ road = () =>
-      m.shot(P.position, Math.atan2(-1, 0.1), { az: Math.PI + 0.35, d: 2.1, h: 1.75, look: 1.45, fov: 46, to: 0.05, push: 0.25, dur: 14 }),
-    side = () => m.shot(P.position, P.yaw, { az: -1.25, d: 1.9, h: 1.55, look: 1.42, fov: 40, to: 0.05, push: 0.3, dur: 14 });
-  await m.scene(
-    [
-      beat('6.1', { cam: side, do: () => shine(m, () => P, 0.4, 0.7) }),
-      beat('6.2', { cam: () => near(1.1) }),
-      beat('6.3', { cam: road }),
-      beat('6.4', { cam: () => near(1.2) }),
-      beat('6.5', { cam: side, mood: [P, 'cold_anger', 0.5], do: () => during('6.5', [0.42, to(() => near(1.05, -1))]) }),
-      beat('6.6', { cam: () => near(1.1) }),
-      beat('6.7', { cam: road, mood: [P, 'afraid', 0.4], do: () => during('6.7', [0.42, to(() => near(1.25))]) }),
-      beat('6.8', { cam: () => near(1) }),
-      beat('6.9', { cam: side, do: () => during('6.9', [0.61, to(road)]) }),
-    ],
-    { stand: 0 },
-  );
+  const { talk, during } = said(m);
+  /* down the road, where the truck will come from */ during('6.9', [0.61, () => turns(m, { x: P.position.x - 30, z: P.position.z + 3 })]);
+  await talk('6.1', '6.2', '6.3', '6.4', '6.5', '6.6', '6.7', '6.8', '6.9');
   g.audio.play('line_dead', { pos: at() });
   await m.wait(0.6);
-  await m.use(...AIM.down, at, ACT.down, 9, () => P.position, { name: ACT.phone, hand: 'press', on: at });
+  await m.use(...AIM.down, at, ACT.down, NEAR, front, { name: ACT.phone, hand: 'press', on: at });
   stop();
 }

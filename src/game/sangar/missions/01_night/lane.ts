@@ -14,7 +14,7 @@ import type { Stop } from '../../../../combat/mind/mind';
 import { SEND } from './patrol_words';
 import { wolfOn } from '../../pieces/wolf_on';
 import { ready as readyDoor } from './door_cast';
-import { arm, gun } from './gun';
+import { arm, gun, theirs } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
 import { hardy } from '../../pieces/hardy';
 import { hammers, trembles } from './lane_house';
@@ -93,8 +93,8 @@ async function fight(m: Run, l: Lane) {
     n = night(m),
     g = m.g,
     P = g.player as unknown as Hero,
-    W = combat(g),
     H = hard(m),
+    looks = theirs(m),
     glow = new Glow(g);
   g.scene.add(glow.mesh);
   g.engine.adopt(glow.mesh);
@@ -203,7 +203,7 @@ async function fight(m: Run, l: Lane) {
       for (const k of S.alive) if (!k.n.caught && !k.head?.awake) k.s.rest(holds);
     }
     g.ui.meter(S.sus > 0.05 && !S.angry && P.state === 'foot' ? NAME.sees : null, S.sus, 1);
-    /* he has three bullets tonight, and no gun of theirs */ for (const q of W.drops.list) g.interact.remove(q.key);
+    looks();
     const up = S.alive.sort((a, b) => flat(a.pos, P.position) - flat(b.pos, P.position));
     if (up.some((k) => k.sees && k.head?.awake)) found();
     if (known >= 0) call();

@@ -149,6 +149,7 @@ Hero: Jan Mohsen, about 25, driver. Kaka Qurban: his uncle, tea-house owner and 
 5. **City of Screams**: up the ruins at sunset. Sneak or fight through the crew, beat Dalal, take the relic back.
 6. **The Light of Salsal**: drive the relic home at dusk with their cars behind you. The village gathers at the niche, lamps, dambura; Salsal returns as light. Credits, then free roam.
 Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad driving and brawls.
+- What stands on the screen by itself is little (`ui/index.ts`): the goal in one line; of its second line only a key or a number (`gist` in `ui/keys.ts`), all of it with the reminder and in the pause menu; one goal mark, whose name goes after 6 s; a lesson as keys and a word or two (`lesson`); map, health and place name while they help (`Hud.need`); the clock at its start, at each half minute and under 30 s. Mouse and controller buttons are pictures (`ui/keypics`, Kenney).
 - Guiding the player is one system for all missions, in `game/guide.ts`, reached through the calls of `run.ts` (`goal`, `reach`, `use`, `ride`, `teach`, `stay`, `did`, `fail`). It shows one goal, its marker, arrows on the ground (`ui/way.ts`), a button at the moment it is needed, and a reminder after 35 seconds without progress. How to use each call: `game/sangar/missions/README.md`, "Telling the player what to do". `node tools/qa/guide.mjs <mission>` writes down everything a newcomer sees, second by second.
 
 ## Sangar (the second story)

@@ -86,6 +86,11 @@ const CALLS: Record<string, Call[]> = {
     { v: 'S', text: 'Gone. Write down: all quiet.', all: true },
     { v: 'D', text: 'It was a dog. Write down: a dog.', all: true },
   ],
+  wolf: [
+    { v: 'Y', text: 'A wolf! Shoot it!', gun: true },
+    { v: 'D', text: "Wolf! It's a wolf!" },
+    { v: 'S', text: 'The wolf! Get it off him!', all: true },
+  ],
   give_up: [
     { v: 'Y', text: "Don't shoot! I'm done!" },
     { v: 'D', text: "Enough. I'm going home." },
@@ -101,8 +106,8 @@ const FAR = 45,
   BY = 12,
   /** rad off the middle of the picture from which on there is a left and a right */ SIDE = 0.25,
   CAR = 12;
-const URGENT = ['grenade', 'flank', 'run'],
-  HOT = ['seen', 'flank', 'grenade', 'run', 'help'],
+const URGENT = ['grenade', 'flank', 'run', 'wolf'],
+  HOT = ['seen', 'wolf', 'flank', 'grenade', 'run', 'help'],
   LONGER = ['search', 'help', 'clear'];
 interface Named {
   at: [number, number];

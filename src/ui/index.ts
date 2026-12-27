@@ -18,9 +18,10 @@ import { Input } from '../core/input';
 import { useKeys } from '../core/keymap';
 import { rumble } from '../core/rumble';
 import { keep } from './album';
-import { hands, key as keyName, keyed, type Doing } from './keys';
+import { face, gist, hands, key as keyName, keyed, lead, lesson, type Doing } from './keys';
 import { called } from '../game/sangar/words';
 import { link } from '../combat/view/link';
+import { minds } from '../combat/mind';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: Element | null, text?: string) => {
   const e = document.createElement(tag);
@@ -88,6 +89,8 @@ export interface Mark extends MarkerOpts {
   alt?: number;
   altT?: number;
   /** half the width of its name, in px */ half: number;
+  /** seconds it has been there: the name of a goal goes when he has read it */ age: number;
+  mute?: boolean;
 }
 
 /** The narrow woven edge that all signs and sheets share, as pictures for the style sheet. */
@@ -115,16 +118,16 @@ export class Hud implements UiApi {
   private placeEl = el('div', 'b-place', this.corner);
   private mini = el('canvas', 'b-mini', this.corner);
   private bars = el('canvas', 'b-bars', this.corner);
-  private barH = el('span', 'b-vital h', this.corner, 'Health');
-  private barS = el('span', 'b-vital s', this.corner, 'Breath');
   private heat = el('div', 'b-heat', this.corner);
   private obj = el('div', 'b-obj', this.hudEl);
   private objC = el('canvas', '', this.obj);
   private objA = el('i', 'aim', this.obj);
   private objT = el('b', '', this.obj);
   private objF = el('span', 'fa', this.obj);
-  private objD = el('span', '', this.obj);
-  private objE = el('span', 'fa', this.obj);
+  /** all of how to do it: with the reminder, and in the pause menu */ private objD = el('span', 'full', this.obj);
+  private objE = el('span', 'fa full', this.obj);
+  /** the key or the number in it */ private objG = el('span', 'gist', this.obj);
+  private objH = el('span', 'fa gist', this.obj);
   private met = el('div', 'b-meter', this.obj);
   private metL = el('span', '', this.met);
   private metF = el('span', 'fa', this.met);
@@ -281,9 +284,14 @@ export class Hud implements UiApi {
     keyed(this.objD, en(this.det), this.g.input.usingPad);
     this.fa(this.objF, this.goalT);
     this.fa(this.objE, this.det);
+    const pad = this.g.input.usingPad;
+    this.objG.hidden = !gist(this.objG, en(this.det), pad);
+    this.objH.hidden = this.objG.hidden || !this.g.settings.dari || !gist(this.objH, fa(this.det), pad);
   }
-  /** What a whole mission is about: it stands over every goal, and each new goal first comes large into the middle. null: goals are only written in the corner. */
+  private why = false;
+  /** What a whole mission is about: it is said once, over the first goal, and each new goal first comes large into the middle. null: goals are only written in the corner. */
   purpose(t: Words | null) {
+    if (t && en(t) !== this.objA.textContent) this.why = true;
     this.objA.textContent = en(t);
     this.objA.hidden = !t;
   }
@@ -292,6 +300,14 @@ export class Hud implements UiApi {
   private large(on: boolean) {
     this.largeT = on ? 3.4 : 0;
     this.obj.classList.toggle('big', on);
+    this.obj.classList.toggle('why', on && this.why);
+    if (on) this.why = false;
+  }
+  private howT = 0;
+  /** All of how to do it, for as long as it takes to read. */
+  private how(on: boolean) {
+    this.howT = on && en(this.det) ? 3 + readTime(en(this.det), this.g.settings.dari ? fa(this.det) : '') : 0;
+    this.obj.classList.toggle('how', this.howT > 0);
   }
   /** Somebody armed close by, or the gun in his hand: nothing large may cover them. */
   private danger() {
@@ -314,8 +330,13 @@ export class Hud implements UiApi {
     this.det = detail ?? '';
     this.hints();
     this.objD.hidden = !detail;
-    if (!text) return this.large(false);
+    if (!text) {
+      this.how(false);
+      return this.large(false);
+    }
     if (en(text) !== was) {
+      this.how(false);
+      this.mapT = 8;
       /* a new goal is seen and heard, the same goal in other words is not */ this.obj.classList.remove('new');
       void this.obj.offsetWidth;
       this.obj.classList.add('new');
@@ -338,6 +359,7 @@ export class Hud implements UiApi {
   }
   private ticks(dt: number) {
     if (this.largeT > 0 && !this.root.classList.contains('busy') && (this.largeT -= dt) <= 0) this.large(false);
+    if (this.howT > 0 && (this.howT -= dt) <= 0) this.how(false);
     if (this.lit > 0 && (this.lit -= dt) <= 0) for (const e of [this.obj, this.mk]) e.classList.remove('look');
     if (this.tickT <= 0 || (this.tickT -= dt) > 0) return;
     this.obj.classList.remove('did');
@@ -350,6 +372,8 @@ export class Hud implements UiApi {
   private lit = 0;
   remind() {
     this.hint(true);
+    this.how(true);
+    this.mapT = 12;
     this.lit = 3.3;
     for (const e of [this.obj, this.mk]) {
       e.classList.remove('new', 'look');
@@ -369,7 +393,7 @@ export class Hud implements UiApi {
     this.lesT0 = 0;
     this.lesson = t;
     this.les.hidden = false;
-    keyed(this.lesT, t[0], this.g.input.usingPad);
+    lesson(this.lesT, t[0], this.g.input.usingPad);
     this.fa(this.lesF, t);
   }
   private ground: Way;
@@ -468,9 +492,10 @@ export class Hud implements UiApi {
     t.dataset.k = en(a) + '|' + en(b);
     el('b', '', t, en(a));
     if (d && fa(a)) el('b', 'fa', t, fa(a));
-    put(en(b));
-    if (d) put(fa(b), 'fa');
-    this.toastT = 0.6 + readTime(en(a) + ' ' + en(b), fa(b));
+    /* in a mission only what helps now */ const cut = (w: string) => (this.g.missions?.active ? lead(w) : w);
+    put(cut(en(b)));
+    if (d) put(cut(fa(b)), 'fa');
+    this.toastT = 0.6 + readTime(en(a) + ' ' + cut(en(b)), cut(fa(b)));
   }
   /** The clock of the notice on screen: it stops in the pause menu and goes slower while his hands are full. */
   private notice(dt: number) {
@@ -543,7 +568,7 @@ export class Hud implements UiApi {
     }
     if (q.key) {
       const p = el('div', 'go', b);
-      el('span', 'b-key', p, keyName('Enter', this.g.input.usingPad));
+      face(el('span', 'b-key', p), keyName('Enter', this.g.input.usingPad), this.g.input.usingPad);
       p.append(en(q.key));
       if (d && fa(q.key)) el('span', 'fa', p, fa(q.key));
     }
@@ -601,12 +626,12 @@ export class Hud implements UiApi {
     x.translate(32, 32);
     glyph(x, m.kind ?? 'objective', 22);
     const ar = el('span', 'ar', e);
-    const d = el('span', '', box);
+    const d = el('span', 'd', box);
     if (m.label) {
       el('span', '', box, en(m.label));
       if (this.g.settings.dari && fa(m.label)) el('span', 'fa', box, fa(m.label));
     }
-    this.marks.set(m.id, { ...m, el: e, box, d, ar, half: m.label ? box.offsetWidth / 2 : 0 });
+    this.marks.set(m.id, { ...m, el: e, box, d, ar, half: m.label ? box.offsetWidth / 2 : 0, age: 0 });
     /* it has no place yet */ e.hidden = true;
     if (m.beam) this.beams.add(m.id, m.pos, m.kind ?? 'objective');
   }
@@ -628,7 +653,9 @@ export class Hud implements UiApi {
       this.root.classList.toggle('busy', this.busy);
     }
   }
+  private timT = 0;
   timer(s: number | null) {
+    if (this.timeLeft === null && s !== null) this.timT = 6;
     this.timeLeft = s;
     this.tim.hidden = s === null;
   }
@@ -794,7 +821,7 @@ export class Hud implements UiApi {
       this.root.classList.toggle('pad', this.padWas);
       this.hints();
       this.toasts.querySelectorAll<HTMLElement>('[data-t]').forEach((e) => keyed(e, e.dataset.t!, this.padWas));
-      this.skip.firstElementChild!.textContent = keyName('Enter', this.padWas);
+      face(this.skip.firstElementChild as HTMLElement, keyName('Enter', this.padWas), this.padWas);
     }
     this.menus.late(dt || real);
     const show = this.hudOn && g.started && !this.menus.open;
@@ -834,7 +861,7 @@ export class Hud implements UiApi {
       );
     }
     if (show) {
-      this.markers(ph);
+      this.markers(ph, dt);
       if (!ph) {
         this.guide(dt);
         this.where(dt);
@@ -842,7 +869,8 @@ export class Hud implements UiApi {
       }
       this.mini.hidden = g.settings.map === 'off';
       this.placeEl.hidden = g.settings.names === false;
-      this.info(ph);
+      this.info(ph, dt);
+      this.need(dt);
     }
     this.corner.style.visibility = ph ? 'hidden' : '';
     this.hudEl.classList.toggle('shoot', ph && !g.missions.active);
@@ -864,17 +892,18 @@ export class Hud implements UiApi {
   private speech(dt: number) {
     if (this.talk.update(dt, this.shown ? this.banT : 0, this.ban0 - this.banT > 1.2)) this.banT = Math.min(this.banT, 0.5);
   }
-  private info(ph: boolean) {
+  private info(ph: boolean, dt: number) {
     const g = this.g,
       p = g.player;
     const v = p.vehicle;
     this.spd.hidden = !v || ph;
     if (v) {
       this.spdN.textContent = String(Math.round(Math.abs(v.speed) * 3.6));
+      this.spdH.parentElement!.hidden = v.health / (v.maxHealth || 1) > 0.65;
       this.spdH.style.transform = `scaleX(${Math.max(0, v.health / (v.maxHealth || 1))})`;
       this.spdH.style.background = v.health / v.maxHealth < 0.35 ? C.madder : C.turq;
       const f = (v as unknown as { fuel?: number }).fuel ?? 1;
-      this.spdF.parentElement!.hidden = !!v.mute;
+      this.spdF.parentElement!.hidden = !!v.mute || f > 0.25;
       this.spdF.style.transform = `scaleX(${f})`;
       this.spdF.style.background = f < 0.12 ? C.madder : '';
     }
@@ -883,8 +912,7 @@ export class Hud implements UiApi {
     this.pr.hidden = !t || ph || p.state === 'scripted' || !!lifeOf(g)?.cur;
     this.les.style.visibility = this.pr.hidden ? '' : 'hidden';
     if (t) {
-      const k = keyName(t.k, g.input.usingPad);
-      if (this.prK.textContent !== k) this.prK.textContent = k;
+      face(this.prK, keyName(t.k, g.input.usingPad), g.input.usingPad);
       if (this.prT.textContent !== en(t.t)) {
         this.prT.textContent = en(t.t);
         this.fa(this.prF, t.t);
@@ -892,11 +920,14 @@ export class Hud implements UiApi {
       }
     }
     if (this.timeLeft !== null) {
+      this.timT -= dt;
+      this.tim.classList.toggle('rest', this.timT <= 0 && this.timeLeft > 30);
       const s = Math.max(0, Math.ceil(this.timeLeft));
       const q = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
       if (this.tim.textContent !== q) {
         this.tim.textContent = q;
         this.tim.classList.toggle('low', s <= 15);
+        /* at its start, at each half minute, and when it gets short */ if (s % 30 === 0) this.timT = 4;
       }
     }
     const w = Math.ceil(Number(g.vehicles.wanted) || 0);
@@ -913,9 +944,48 @@ export class Hud implements UiApi {
     if (key !== this.lastBars) {
       this.lastBars = key;
       this.drawBars(a, b);
-      /* named while they are not full */ this.barH.classList.toggle('on', a < 24);
-      this.barS.classList.toggle('on', b < 48);
     }
+  }
+  /** seconds the small map and his health still stand */ private mapT = 0;
+  private vitT = 0;
+  /** The small map, the name of the place and his health are there while they help. In a mission on foot the map comes with a new goal, for a far one that no arrows lead to, and while somebody keeps watch; it goes in a fight. */
+  private need(dt: number) {
+    const g = this.g,
+      P = g.player,
+      run = !!g.missions.active,
+      angry = minds(g).angry,
+      near = (m: Mark, r: number) => at(m.pos).distanceTo(P.position) < r,
+      all = [...this.marks.values()],
+      t = this.target();
+    this.mapT -= dt;
+    this.vitT -= dt;
+    if (
+      !run ||
+      P.vehicle ||
+      P.mount ||
+      this.waypoint ||
+      (!angry && ((t && !this.arrowsOn && t.distanceTo(P.position) > 40) || all.some((m) => m.sight && near(m, 75))))
+    )
+      this.mapT = Math.max(this.mapT, 1.5);
+    if (P.health < P.maxHealth || (P.stamina > 1.01 ? P.stamina / 100 : P.stamina) < 0.7 || angry || all.some((m) => m.kind === 'enemy' && near(m, 25)))
+      this.vitT = 2.5;
+    const c = this.hudEl.classList,
+      map = this.mapT > 0 && !(run && angry && !P.vehicle);
+    c.toggle('nomap', !map);
+    c.toggle('novital', this.vitT <= 0);
+    c.toggle('story', run);
+  }
+  /** The one goal among several: the mission's own, or the nearest, and not another one at every step. */
+  private main = '';
+  private first() {
+    const P = this.g.player.position,
+      l = [...this.marks.values()].filter((m) => ['objective', 'story'].includes(m.kind ?? 'objective'));
+    let best = l.find((m) => m.id === 'back') ?? l.find((m) => m.id === 'goal');
+    if (!best) {
+      const d = (m: Mark) => at(m.pos).distanceTo(P) - (m.id === this.main ? 4 : 0);
+      for (const m of l) if (!best || d(m) < d(best)) best = m;
+    }
+    this.main = best?.id ?? '';
   }
   /** What came in or went out, for a few seconds, beside the small map. */
   private purse() {
@@ -983,7 +1053,7 @@ export class Hud implements UiApi {
   /** What a mission shows in the lower right corner, in rem: marks keep clear of it. */
   keptOff: [number, number] = [0, 0];
   /** rem from below that belong to the small map and what stands over it: team/signs.ts */ keptLow = 25;
-  private markers(ph: boolean) {
+  private markers(ph: boolean, dt: number) {
     const g = this.g,
       w = innerWidth,
       h = innerHeight,
@@ -994,9 +1064,22 @@ export class Hud implements UiApi {
       words = !o.hidden && !this.root.classList.contains('busy'),
       gx = words ? o.offsetLeft + o.offsetWidth : 0,
       gy = words ? o.offsetTop + o.offsetHeight : 0;
+    this.first();
+    const run = !!g.missions.active,
+      aims = link.gun.out && g.input.mouse.right;
     for (const m of this.marks.values()) {
       const p = this.goal(at(m.pos)),
-        d = p.distanceTo(g.player.position);
+        d = p.distanceTo(g.player.position),
+        goal = ['objective', 'story'].includes(m.kind ?? 'objective'),
+        second = run && goal && m.id !== this.main;
+      m.age += dt;
+      const mute = second || (run && goal && m.age > 6 && this.lit <= 0 && !m.small);
+      if (mute !== !!m.mute) {
+        m.mute = mute;
+        m.el.classList.toggle('mute', mute);
+        m.el.classList.toggle('second', second);
+        m.bw = 0;
+      }
       const enemy = m.kind === 'enemy';
       v.copy(p);
       v.y += m.high ? 3.6 : enemy ? 2.3 : m.beam ? 2.4 : m.small ? 0.5 : 2;
@@ -1009,7 +1092,7 @@ export class Hud implements UiApi {
         sx = w - sx;
         sy = h - sy;
       }
-      const side = Math.max(m.half, rem()) + 0.4 * rem();
+      const side = Math.max(m.mute ? 0 : m.half, rem()) + 0.4 * rem();
       const off = behind || sx < pad || sx > w - pad || sy < pad || sy > h - pad;
       const hide =
         /* without a small map everything he is sent to stands in the picture */ (m.map &&
@@ -1018,6 +1101,7 @@ export class Hud implements UiApi {
         (ph && !enemy) ||
         (this.busy && m.kind === 'story') ||
         d < (m.beam ? 5 : m.small ? 1.2 : 2.5) ||
+        (second && (d > 60 || off)) ||
         (enemy && (d > 90 || off)) ||
         (m.kind === 'place' && off) ||
         (!m.map && d > (m.near ?? 1e9));
@@ -1047,6 +1131,7 @@ export class Hud implements UiApi {
           if (dx * dx > dy * dy) sy = gy + 2.5 * rem();
           else sx = gx + side;
         }
+        /* a low window has no room between the two: beside the list */ if (sx < 20 * rem() && sy > h - this.keptLow * rem() + 1) sx = 20 * rem();
         /* nor on the speed, or what else stands in that corner */ const [qx, qy] = this.spd.hidden ? this.keptOff : [15, 9];
         if (sx > w - qx * rem() && sy > h - qy * rem()) {
           if (dx * dx > dy * dy) sy = h - qy * rem();
@@ -1057,7 +1142,7 @@ export class Hud implements UiApi {
         m.up = Math.sin(a) > 0.35;
       } else m.up = !!m.high;
       m.ar.hidden = !off;
-      m.box.style.opacity = m.kind === 'place' ? '.85' : '1';
+      m.box.style.opacity = goal && aims ? '.3' : second ? '.55' : m.kind === 'place' ? '.85' : '1';
       m.sx = sx;
       /* what truly stands behind the words of the goal keeps its place, but without its name */ const under =
         !off && sx < gx + side && sy - (m.high ? 5 : 0.9) * rem() < gy;
