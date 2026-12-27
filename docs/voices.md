@@ -1,13 +1,17 @@
 # Spoken voices
 
-Every spoken line is one file: `public/assets/audio/voice/<mission>/<number>.m4a`, for mission one `s01`. The numbers are those of the script. Which line has which number, and whether it is whispered, shouted or comes out of a telephone, stands in the mission's `voices.ts`.
+Every spoken line is one file: `public/assets/audio/voice/<mission>/<number>.m4a`, for mission one `s01`, for mission two `s02`. The numbers are those of the script. Which line has which number, and whether it is whispered, shouted or comes out of a telephone, stands in the mission's `voices.ts`.
 
 ## Put in another recording
 
-1. Name the recording after its line: `16c.wav` or `line-16c.wav` (also mp3, m4a, flac, ogg). Record it dry: the game itself adds distance, walls, telephone, radio and doors.
+1. Name the recording after its line: `16c.wav`, `line-16c.wav` or `line-m2-16c.wav` (also mp3, m4a, flac, ogg). Record it dry: the game itself adds distance, walls, telephone, radio and doors.
 2. `python3 tools/audio/voices.py <folder with the recordings> s01`
 
 It cuts the silence, brings all lines to the same loudness and replaces only the lines that are in the folder. A line without a file is shown and stays silent. After a line was added or taken away by hand, run the tool once more, since it also writes `list.json`.
+
+## Take another version of a line
+
+Some lines of mission two have two or three versions, all of them in the folder. `PICK` in `02_latif/words.ts` says which one is spoken: change the number there, and the words on the screen change with the voice. Mission three has the same in `03_bread/say.ts`, `PICK` for single lines and `SET` for lines that belong together.
 
 ## What the game does with it
 
@@ -17,4 +21,4 @@ It cuts the silence, brings all lines to the same loudness and replaces only the
 - It stops with a skipped or broken off scene, a loss and the way back to the start, and waits in the pause menu.
 - Music and wind go down while somebody talks.
 
-`npm run replay -- voices-s01_night` plays mission one with a loss in every step and checks all this.
+`npm run replay -- voices-s01_night` plays mission one with a loss in every step and checks all this, `sangar:voices` does the same with mission two.

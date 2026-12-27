@@ -98,7 +98,8 @@ export class Voices {
     const list = (await fetch(set.base + 'list.json')
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => [])) as string[];
-    const all = list.slice(),
+    /* another mission may want only some lines of this folder */ const used = new Set(set.lines.map((l) => l[2])),
+      all = list.filter((f) => used.has(f)),
       lane = async () => {
         for (let f = all.shift(); f; f = all.shift()) {
           const r = await fetch(`${set.base}${f}.m4a`).catch(() => null);
@@ -130,6 +131,11 @@ export class Voices {
     const q = this.find(who, text);
     if (q) void this.clip(q[0], q[1]);
     return !!q;
+  }
+  /** How long this line is, s; 0 without a file. */
+  async long(who: string, text: string) {
+    const q = this.find(who, text);
+    return (q && (await this.clip(q[0], q[1]))?.duration) || 0;
   }
   /** Somebody can be heard; `aside`: only shouts over the heads. */
   busy(aside = false) {

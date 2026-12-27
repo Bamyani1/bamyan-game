@@ -11,6 +11,7 @@ import { desk, rack, wirebox } from '../../props';
 import type { Line } from '../../words';
 import { AID, BOX, CRATE, DESK, POST, ROOF } from './place';
 import { POST as COVER } from './post.space';
+import { Law, overhear, voices } from './voices';
 import { DO, NOTE, PURPOSE, TIP } from './words';
 type V3 = THREE.Vector3;
 /** A place on the roof of the house at `house`. */
@@ -49,10 +50,12 @@ export function begin(m: Run, all = true, free?: { x: number; z: number }) {
   m.after(() => next.use(g, false));
   /* older saves name one of two roofs; started in the middle for a test somebody must sit up there too */ if (k.roof || m.step > 1) k.roof = 'low';
   const n = (m.data.tak = new Night(m, k));
+  m.data.law = new Law(m, voices(m));
   n.sounds();
   if (all) {
     n.trucks();
     n.guards(free);
+    overhear(m, n);
   }
   if (k.roof) up(m, n);
   props(m);
