@@ -69,6 +69,10 @@ const mouth = {
   play(g) {
     const he = [...g.missions.run.people.values()].find((q) => q.said && q.rig),
       l = g.ui.talk.q[0];
+    /* the film is slower than the sound: his mouth goes by the clock of the film */ if (l?.voice?.buf) {
+      l.voice.on = false;
+      l.voice.hear(l.t);
+    }
     if (!he || !l?.t || l.text === window.__said) return;
     window.__said = l.text;
     const p = he.rig.bone('Head', he.position.clone()),
