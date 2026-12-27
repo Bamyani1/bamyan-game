@@ -16,7 +16,7 @@ import { Seekers } from './seekers';
 import { LIGHT, ROCK_SAYS as S } from './bread_words';
 /** Gorgak under his rock takes the bread out of the hand. */
 const { sin, cos } = Math,
-  /** metres one sees when he comes, and when they go; on the crest they are in the next bank of it */ FOG = [15, 24, 14],
+  /** metres one sees when he comes, and when they go; on the crest they are in the next bank of it */ FOG = [20, 30, 14],
   /** where he lies, and the way the rock opens */ SITE: Required<P2> = { x: -2806.5, z: -113, yaw: -Math.PI / 2 - 0.28 },
   /** the cliff with the two empty niches, where the truck went */ CLIFF = V(-2523, 60, -757),
   /** m: here he sees him, here he can lay his gun down, and nearer he does not get on his feet */ SEES = 7.5,
@@ -38,6 +38,23 @@ const film = (m: Run, ...a: Parameters<typeof cam> extends [Run, ...infer R] ? R
   m.g.ui.chart(false);
   void m.g.player.camera.cinematic([cam(m, ...a)], { hold: true, cut: true });
 };
+/** His breath hurts: from far off one hears only that, near by every bit of it. Until the leg is bound. */
+function pants(m: Run, B: { position: V3 }) {
+  const [near, far] = ['wolf_hurt', 'wolf_hurt_far'].map((k) => m.g.audio.loop(k, { pos: B.position, vol: 0 }));
+  let on = true;
+  m.each(() => {
+    if (!on) return;
+    const k = Math.max(0, Math.min(1, (flat(m.g.player.position, B.position) - 4) / 9));
+    near.set({ vol: Math.cos((k * Math.PI) / 2), pos: B.position });
+    far.set({ vol: Math.sin((k * Math.PI) / 2), pos: B.position });
+  });
+  const off = (secs: number) => {
+    if (on) for (const l of [near, far]) l.stop(secs);
+    on = false;
+  };
+  m.after(() => off(0.5));
+  return () => off(3);
+}
 /** A man with a lantern goes over the rock and hears whoever moves. */
 function above(m: Run) {
   const d = day(m),
@@ -53,15 +70,17 @@ function above(m: Run) {
         s = x * cos(SITE.yaw) - z * sin(SITE.yaw),
         k = Math.exp(-((s / 4) ** 2)) * man.flame * (0.92 + 0.08 * sin(m.g.time * 9));
       flame.copy(at(m, -0.6, s * 0.5, 2.35));
-      l.lamp(flame, 1.5, TONES.lamp, 1.3 * k);
+      l.lamp(flame, 1.7, TONES.lamp, 2.6 * k);
       const p = at(m, 0.2, s * 0.35);
-      l.field(p.x, p.z, SITE.yaw + s * 0.09, 0.8, 5, TONES.lamp, 1.5 * k, true);
+      l.field(p.x, p.z, SITE.yaw + s * 0.09, 0.85, 5.5, TONES.lamp, 3 * k, true);
     };
   let over = false,
     warned = 0,
     held = 0,
     last = 0,
     t = 0;
+  /* it swings and creaks at each of his steps */ const was = man.pos.clone();
+  let step = 0;
   man.eyes = 0;
   man.deaf = true;
   d.extra.add(draw);
@@ -82,6 +101,12 @@ function above(m: Run) {
     });
   m.each((dt) => {
     t += dt;
+    step += flat(man.pos, was);
+    was.copy(man.pos);
+    if (!over && step > 0.7) {
+      step = 0;
+      m.g.audio.play('lantern', { pos: man.pos });
+    }
     if (warned && !over && t - last > 1.8) man.look(null);
   });
   return {
@@ -125,6 +150,7 @@ export const bread: Step = {
     B.rest = 'lie';
     B.put(SITE.x, SITE.z, SITE.yaw, B.position.y);
 
+    const eased = pants(m, B);
     /* on his feet he gets only so near */ const c = at(m, HOLDS, 0, 1),
       wall = g.physics.staticBox(c.x, c.y, c.z, 3.4, 2, 0.12, SITE.yaw),
       open = () => g.physics.world.removeCollider(wall, false);
@@ -215,6 +241,7 @@ export const bread: Step = {
     m.teach('bind', S.bind, { done: () => bound });
     await tend(m, D, O, band, { on: (k) => k === 'clean' && say(m, 'm3-86') });
     bound = true;
+    eased();
     m.did();
     O.work = (H, _, __) => {
       H.body(0, V(0.17, 0.56, 0.4), { f: V(-0.1, -0.35, 1), n: V(-0.15, -1, -0.2), grip: 0.25, quick: 5 });
@@ -269,8 +296,8 @@ export const bread: Step = {
     g.ui.chart(true);
     let k = 0;
     const sun = (l: Glow) => {
-      l.field(at(m, -0.4).x, at(m, -0.4).z, SITE.yaw, 0.9, 6.5, TONES.lamp, 0.7 * k, true);
-      l.cone(at(m, -3, 1.2, 4.6), SITE.yaw - 0.1, 0.75, 7, 0.16, TONES.beam, 0.32 * k, 0.5);
+      l.field(at(m, -0.4).x, at(m, -0.4).z, SITE.yaw, 0.9, 6.5, TONES.lamp, 1.7 * k, true);
+      l.cone(at(m, -3, 1.2, 4.6), SITE.yaw - 0.1, 0.75, 7, 0.16, TONES.beam, 0.9 * k, 0.5);
     };
     d.extra.add(sun);
     m.each((dt) => (k = Math.min(1, k + dt / 5)), true);

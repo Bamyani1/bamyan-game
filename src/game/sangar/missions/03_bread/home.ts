@@ -33,10 +33,10 @@ export async function tie(m: Run) {
           const s = i ? -1 : 1,
             p = V(0.07 * s, 1.12, 0.2)
               .lerp(V(0.24 * s, 1.18, 0.42), out)
-              .lerp(V(0.13 * s, 1.5, 0.1), up)
+              .lerp(V(0.1 * s, 1.39, 0.22), up)
               .lerp(V(0.07 * s, 1.24, 0.24), down);
           H.body(i, p, {
-            f: V(-0.3 * s, 0.4 + 0.4 * up, 0.8 - 0.9 * up),
+            f: V(-0.3 * s - 0.2 * up * s, 0.4 + 0.3 * up, 0.8 - 0.6 * up),
             n: V(-0.6 * s, 0.5 - 0.4 * up, -0.4),
             grip: 0.7,
             quick: 10,
@@ -62,7 +62,7 @@ export async function tie(m: Run) {
   g.audio.play('cloth', { pos: P.position, vol: 0.7 });
   await m.until((dt) => {
     /* his hands stay at his neck until the cloth is there */ if (t < 2.4 || worn) t += dt;
-    if (!asked && t > 1.2) {
+    if (!asked && t > 1.55) {
       asked = true;
       void P.wear({ ...P.worn, scarf: 'wine' })
         .catch(() => {})

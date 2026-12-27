@@ -25,7 +25,7 @@ export function bots() {
     if (/Bind his leg/.test(goal)) return hold('KeyH');
     if (/Take the scarf/.test(goal)) return use(/^Take it/) || hold();
     if (/Take your gun/.test(goal)) return use(/gun/i) || void to(mark(), 0.7);
-    if (/bread|Don't move/.test(goal) && O && O.mood !== 'end') {
+    if (O && O.mood !== 'end') {
       const W = (window.__bread = window.__bread?.of === m ? window.__bread : { of: m, from: g.time, frights: 0, was: '' });
       if (O.mood === 'fright' && W.was !== 'fright') W.frights++;
       W.was = O.mood;
