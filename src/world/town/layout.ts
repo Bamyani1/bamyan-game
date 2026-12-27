@@ -143,6 +143,13 @@ export interface Gate {
   s: number;
   y: number;
 }
+/** Leaves, posts and arch of a yard gate, over its ground: as drawn, and as solid. */
+export const gateSize = (G: Gate) => {
+  const h = Math.min(2.25, G.h),
+    arch = (Math.abs(G.s) * 19.3) % 1 < 0.3,
+    rise = arch ? Math.min(0.75, G.w * 0.3) : 0;
+  return { h, arch, rise, top: h + (arch ? rise + 0.64 : 0.36) };
+};
 export interface Pole {
   x: number;
   z: number;
@@ -1309,6 +1316,17 @@ export class Town {
       return true;
     });
     Object.assign(O.stats, { cleared: gone.size, doorless: this.houses.filter((H) => H.nodoor).length, unheaped: drop.size });
+  }
+  /** The posts of the yard gates and the beam or arch over them carry whoever climbs up there. After bays(), when it is clear which gates stay. */
+  gateways() {
+    for (const c of this.out.cells.values())
+      for (const G of c.gates) {
+        const { h, arch, rise, top } = gateSize(G),
+          side = arch ? 0.5 : 0.42,
+          beam = G.y + h + rise;
+        for (const x of [-side, G.w]) this.fbox(G, x, G.y - 0.7, -0.3, x + side, arch ? beam : G.y + h + 0.3, 0.3);
+        this.fbox(G, -side, beam, -0.32, G.w + side, G.y + top, 0.32);
+      }
   }
   /** The concrete slope up to the raised platform of a fuel station (w wide, z from -9 to 3): in front, or at the side when a house leaves no room for a car there. As gentle as fits, down to the ground over its whole width. Gives a corner, the way along the edge and the way out (all as seen from f), width, length and fall. */
   apron(f: { x: number; z: number; ax: number; az: number }, w: number, y: number) {
