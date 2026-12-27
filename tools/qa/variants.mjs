@@ -190,6 +190,25 @@ async function measure([name, rounds, only]) {
   };
   for (const k of [2, 4]) T[`slant filter ${k} on every surface`] = [filter(k), filter(16)];
   T['nothing changed, to see how sure these numbers are'] = other('same', same, ['+SAME']);
+  /* asked by the camera thread: the test that lets people and leaves dissolve in front of the lens, while nobody dissolves */
+  const dissolve = (who) => (s) =>
+    s.replace('void main() {', 'uniform vec4 uTGone[4]; uniform float uTNear;\nvoid main() {').replace(
+      '#include <lights_fragment_begin>',
+      `#if defined(USE_CSM) && (${who.map((w) => `defined(${w})`).join(' || ')})
+ { float nK = 0.0;
+  #ifdef PERSON
+   for (int i = 0; i < 4; i++) { vec2 nO = modelMatrix[3].xz - uTGone[i].xy; if (dot(nO, nO) < 0.06) nK = max(nK, uTGone[i].w); }
+  #else
+   float nW = abs(uTNear); if (nW > 0.0) nK = 1.0 - smoothstep(nW * 0.55, nW, vViewPosition.z);
+  #endif
+  if (nK > 0.0 && 1.0 - nK <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+ }
+#endif
+#include <lights_fragment_begin>`,
+    );
+  T['dissolve test on people'] = other('gone1', dissolve(['PERSON']));
+  T['dissolve test on leaves'] = other('gone2', dissolve(['PLANT']));
+  T['dissolve test on people and leaves'] = other('gone3', dissolve(['PERSON', 'PLANT']));
   if (name === 'in:trees') T['the nearest far trees first'] = [() => (e.view.anyOrder = true), () => (e.view.anyOrder = false)];
   for (const k in T) if (!k.match(only)) delete T[k];
   g.paused = true;
