@@ -2072,7 +2072,7 @@ export class Hero implements PlayerApi {
       r.ikOn = 0;
       r.legYaw = 0;
       r.crouch = 0;
-      r.roll *= 1 - e(8);
+      if (!this.reach.sways) r.roll *= 1 - e(8);
       r.pitch *= 1 - e(8);
     } else {
       r.stance = !this.arms?.now || !this.ground || this.reach.load || r.bears.w > 0 ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
