@@ -26,6 +26,7 @@ export interface Save {
   views?: string[];
   /** guide book: places visited, places photographed */ places?: string[];
   shots?: string[];
+  /** Gorgak was left at home */ wolfHome?: boolean;
   /** things to do that were pointed out once */ shown?: string[];
   /** hints already shown: 1 the journal, 2 taxi work */ told?: number;
   faces?: Record<string, number>;

@@ -36,6 +36,7 @@ import { Deed, HomeBed, Wardrobe } from '../own/home';
 import { Seller, Wheels, Workshop } from '../own/wheels';
 import { Market, POSTS } from '../own/market';
 import { warmth } from '../own/list';
+import { Along } from './gorgak';
 import { FIRST } from '../../actors/outfits';
 import { heroFile } from '../../actors/jan';
 import { Trade } from '../own/trade';
@@ -71,6 +72,7 @@ export class Life {
   guide: Guide | null = null;
   wheels: Wheels;
   market: Market;
+  /** Gorgak at his side */ pack: Along;
   constructor(
     public g: Game,
     public save: Save,
@@ -78,6 +80,7 @@ export class Life {
   ) {
     this.off = g.q.get('life') === '0';
     this.wheels = new Wheels(g, save, store);
+    this.pack = new Along(this);
     this.market = new Market(
       () => (save.own ??= {}),
       () => g.sky.cal.phase,
@@ -180,6 +183,7 @@ export class Life {
       new Scope(this, 'scope_yurt', [-560, 300], [-1004, -716, 36]),
       ...farJobs(this),
       ...meetings(this),
+      this.pack.house,
     ];
     this.knock = new Knock(this);
     this.sit = new Sit(this);
@@ -292,6 +296,7 @@ export class Life {
     this.on = true;
     for (const a of this.acts) a.spot ??= a.find();
     this.wheels.enter();
+    this.pack.enter();
     const d = this.day;
     d.start((this.save.faces ??= {}), (this.save.deeds ??= {}));
     d.changed = this.store;
@@ -317,6 +322,7 @@ export class Life {
     this.stop();
     this.endMeal();
     if (this.on) this.wheels.leave();
+    this.pack.leave();
     this.on = false;
     for (const a of this.acts) if (a.root) a.hide();
   }
@@ -634,6 +640,7 @@ export class Life {
     if (this.save.own?.yard && earn(this.save.own, dt)) this.store();
     this.guide?.update(dt);
     this.wheels.update(dt);
+    this.pack.update(dt);
     this.knock?.update(dt);
     {
       const [d, a] = this.soon.pop() ?? [0];
