@@ -24,6 +24,14 @@ async function asked(m: Run, r: Person) {
   const P = m.g.player as unknown as Hero,
     { beat, during } = said(m),
     { see, light } = faces(m, [P, r]);
+  let gone = false;
+  /* in the middle of his last line, and also when nobody has listened to it */ const goes = () => {
+    if (gone) return;
+    gone = true;
+    r.look = null;
+    r.faceTo(null);
+    void r.walkTo(ASKED.on.x, ASKED.on.z, { stop: 0.6 });
+  };
   P.limit = 0;
   r.faceTo(P.position);
   r.look = P.position;
@@ -37,9 +45,9 @@ async function asked(m: Run, r: Person) {
       { secs: 1.8, cam: see(P, 1.05), do: () => mood(P, 'ashamed', 1) },
       beat('9.3', {
         cam: see(r, 1.1),
-        do: () => during('9.3', [0.5, () => ((r.look = null), r.faceTo(null), void r.walkTo(ASKED.on.x, ASKED.on.z, { stop: 0.6 }))]),
+        do: () => during('9.3', [0.5, goes]),
       }),
-      { secs: 2.4, cam: () => both(m, P, r, { d: 3.2, az: [0.9, -0.9, 0.55, -0.55, 0.25] }), do: () => mood(P, 'ashamed', 1) },
+      { secs: 2.4, cam: () => both(m, P, r, { d: 3.2, az: [0.9, -0.9, 0.55, -0.55, 0.25] }), do: () => (goes(), mood(P, 'ashamed', 1)) },
     ],
     { stand: 0 },
   );
