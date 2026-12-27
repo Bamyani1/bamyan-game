@@ -876,6 +876,7 @@ export function create(g: Game): System {
       if (x.player && g.player.vehicle === null) leave(null);
       /* the player module put him elsewhere */ const I = g.input,
         c = x.player,
+        B = hero().board,
         blocked = g.ui.blocking === true;
       if (c && !blocked && g.player.state !== 'scripted') {
         if (I.pressed('KeyH') && c.mute) c.horn();
@@ -891,8 +892,9 @@ export function create(g: Game): System {
         }
         if (radio && I.pressed('KeyZ')) g.audio.radio('song');
         if (I.pressed('KeyR') && (c.flipped || Math.abs(c.speed) < 2)) c.free();
-        if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box)) /* there it is the next gear */ && g.time > lock) exitWait = !exitWait;
-        if (exitWait && Math.abs(c.speed) < 2.2 && !way) getOut(c);
+        if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box)) /* there it is the next gear */ && (g.time > lock || (B && !B.out && B.t > 1)) /* pressed while he still sits down: right after it */)
+          exitWait = !exitWait;
+        if (exitWait && g.time > lock && Math.abs(c.speed) < 2.2 && !way) getOut(c);
       } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && !way && g.player.state === 'foot') {
         const n = free(me(), 1.9);
         if (n && !full()) tryEnter(n);
