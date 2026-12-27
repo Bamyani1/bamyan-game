@@ -38,10 +38,13 @@ export class Clear {
         dz = n.position.z - c.z;
       if (dx * dx + dz * dz > 9) return false;
       if (isMan(n)) return !n.down && !n.limp && !!n.rig?.root.visible && this.before(dx, dz, x, z, far, more);
-      /* the beast is long and low: only right before the lens */ const s = Math.sin(n.yaw),
+      /* the beast is long and low: only right before the lens. Beside the hero he stays, also where a wall keeps the view near */ const s = Math.sin(n.yaw),
         k = Math.cos(n.yaw),
-        t = THREE.MathUtils.clamp(-dx * s - dz * k, -0.5, 0.5);
-      return Math.hypot(dx + s * t, dz + k * t) < 1.85 + more;
+        t = THREE.MathUtils.clamp(-dx * s - dz * k, -0.5, 0.5),
+        u = dx + s * t,
+        v = dz + k * t,
+        d = Math.hypot(u, v);
+      return d < 0.8 + more || (d < 1.85 + more && u * x + v * z > 0 && Math.abs(u * z - v * x) < 0.5 + more);
     };
     if (far) {
       for (const n of g.npcs.list as unknown as Person[]) if (!this.gone.has(n) && over(n, 0)) this.gone.set(n, 0);

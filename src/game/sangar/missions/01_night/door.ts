@@ -6,15 +6,16 @@ import { G, SOLID } from '../../../../core/physics';
 import type { CameraShot } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
+import { leash } from '../../pieces/leash';
 import { B } from '../../words';
-import { better, behind, Daze, dismiss, facing, fell, FIRE, go, HE, lose, Low, mark, off, ready, rises, TAIL, type Cast } from './door_cast';
+import { better, behind, Daze, dismiss, facing, fell, go, HE, lose, Low, mark, off, ready, rises, TAIL, type Cast } from './door_cast';
 import { from, type Spot } from './door_place';
 import { fire, store } from './door_after';
 import { HELD, loose, sides } from './door_loose';
 import { GOAL, TAKES } from './door_words';
 import { cries, told } from './act';
 import { line } from './script';
-import { cut, face } from './shots';
+import { during } from './shots';
 import { arm } from './gun';
 import { AWAY, DOWN } from './place';
 import { at, begin, goal, near, night, note, say, SLUNG, soon, truck } from './night';
@@ -262,7 +263,19 @@ async function struck(m: Run, c: Cast) {
   const low = await rises(m);
   m.data.low = low;
   low.at = qa.position;
+  /* he drags himself towards them, as far as he can */ const lies = P.position.clone(),
+    loosed = leash(
+      m,
+      () => lies,
+      0.45,
+      () => (low.at ? 0 : 0.4),
+    ),
+    /** his own view, from behind him up to whoever stands there */ up = (q: Person) => {
+      P.camera.yaw = facing(P.position, q.position);
+      P.camera.pitch = 0.04;
+    };
   const crowd = [en, qa, a, b, t],
+    /* whoever stands beside him holds it over his head */ gun = () => [-0.3, 0, 0.35, 0.7].map((z) => third.gun.localToWorld(V(0, 0, z))),
     /* nothing solid and none of them between two points; `who` is the one it is about */ free = (
       p: THREE.Vector3,
       q: THREE.Vector3,
@@ -271,7 +284,7 @@ async function struck(m: Run, c: Cast) {
     ) => {
       const w = q.clone().sub(p),
         l = w.length();
-      return crowd.every((n) => n === who || off(n.position, p, q) > 0.5) && !g.physics.raycast(p, w.divideScalar(l), l + more, SOLID | G.VEHICLE | G.PROP);
+      return crowd.every((n) => n === who || off(n.position, p, q) > 0.5) && gun().every((n) => off(n, p, q) > 0.3) && !g.physics.raycast(p, w.divideScalar(l), l + more, SOLID | G.VEHICLE | G.PROP);
     },
     /** From the first of these sides, seen from who looks at whom, from which nobody stands in the picture. */ clear = (
       at: THREE.Vector3,
@@ -282,27 +295,6 @@ async function struck(m: Run, c: Cast) {
       who?: Person,
     ) => sides.find((e) => free(at, V(at.x + Math.sin(yaw + e) * far, at.y + up, at.z + Math.cos(yaw + e) * far), 0.3, who)) ?? sides[0],
     head = () => P.rig?.bone('Head', V()) ?? P.position.clone(),
-    ground = (): CameraShot => {
-      const y = facing(P.position, qa.position),
-        r = P.position,
-        s = Math.sin(y),
-        k = Math.cos(y),
-        spot = (e: number, d: number, h: number) => V(r.x + Math.sin(y + Math.PI + e) * d, r.y + h, r.z + Math.cos(y + Math.PI + e) * d),
-        eyes = V(qa.position.x, qa.position.y + 1.6, qa.position.z);
-      /* behind him, or as far round as the truck, the walls and the men leave room */ const e =
-        [0.39, -0.39, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2].find((q) => {
-          const c = spot(q, 1.84, 0.72);
-          return flat(c, FIRE) > 1.6 && free(V(r.x, r.y + 0.6, r.z), c, 0.4) && free(c, eyes, 0, qa);
-        }) ?? 0.39;
-      return {
-        from: spot(e, 1.84, 0.72).toArray(),
-        to: spot(e, 1.73, 0.74).toArray(),
-        look: [r.x + s * 2 + k * 0.25, r.y + 1.0, r.z + k * 2 - s * 0.25],
-        fov: 50,
-        dur: 6,
-        ease: 'linear',
-      };
-    },
     his = (): CameraShot => {
       const h = head(),
         yaw = facing(P.position, qa.position);
@@ -324,23 +316,41 @@ async function struck(m: Run, c: Cast) {
     };
   await m.scene(
     [
-      { secs: 1.5, cam: ground, do: () => (third.want = 1) },
-      say(line('8.3'), { do: () => soon(m, 0.7, () => (third.want = 0)) }),
-      say(line('8.4'), { cam: his, do: () => (qa.name = B) }),
-      say(line('8.5'), { cam: roof }),
-      say(line('8.6'), {
-        cam: his,
+      {
+        secs: 1.5,
+        live: true,
         do: () => {
-          /* he looks at Farhad when he names him, and then it is Jawad's turn */ cut(m, 0.39, () => face(m, en, { d: 1.7, crowd: [a, b, qa, t], fov: 38 }));
-          cut(m, 0.7, his);
+          P.setControl(true);
+          g.ui.hud(true);
+          goal(m, GOAL.lies);
+          up(qa);
+          third.want = 1;
+        },
+      },
+      say(line('8.3'), { live: true, do: () => soon(m, 0.7, () => (third.want = 0)) }),
+      /* only who it is stands there as a picture */ say(line('8.4'), { cam: his, do: () => (qa.name = B) }),
+      say(line('8.5'), {
+        cam: roof,
+        do: () => {
+          up(qa);
+          low.at = null;
+          low.sees = qa;
         },
       }),
-      say(line('8.7'), { cam: roof }),
-      { secs: 1.6, cam: his },
+      say(line('8.6'), {
+        live: true,
+        do: () => {
+          /* he looks at Farhad when he names him, and then it is Jawad's turn */ during(m, 0.39, () => (low.sees = en));
+          during(m, 0.7, () => (low.sees = qa));
+        },
+      }),
+      say(line('8.7'), { live: true }),
+      { secs: 0.8, live: true },
       ...loose(m, c, low),
     ],
     { stand: 0, cut: true },
   );
+  loosed();
   P.setControl(false);
   /* at the cut Gorgak comes to his other side: neither before the view nor before the truck */ const y = facing(P.position, TAIL),
     r = P.position;
@@ -358,7 +368,6 @@ async function leave(m: Run, c: Cast) {
     qa = c.qa!,
     [a, b] = c.men,
     t = c.third!.n;
-  goal(m, GOAL.lies);
   low.at = null;
   low.sees = en;
   const bed = (q: Person, x: number, z: number) => {

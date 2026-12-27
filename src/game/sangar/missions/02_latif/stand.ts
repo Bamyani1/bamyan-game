@@ -11,25 +11,6 @@ export const HERE = {
   mate: { x: 249.5, z: -235.9 },
   kaka: { x: 250, z: -237.4 },
 };
-/** All three on their places at a cut, turned to each other. */
-export function together(m: Run, mate: Person, kaka: Person) {
-  const g = m.g,
-    P = g.player as unknown as Hero,
-    to = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.atan2(b.x - a.x, b.z - a.z),
-    on = (a: { x: number; z: number }) => V(a.x, g.world.floorAt(a.x, a.z), a.z);
-  for (const [p, a] of [
-    [mate, HERE.mate],
-    [kaka, HERE.kaka],
-  ] as const) {
-    p.brain = null;
-    p.faceTo(null);
-    p.look = P.position;
-    p.position.copy(on(a));
-    p.yaw = p.root.rotation.y = to(a, HERE.me);
-  }
-  P.crouching = false;
-  P.lies(on(HERE.me), to(HERE.me, HERE.mate));
-}
 /** The faces of those who talk: `see` one of them, `two` of them, with a soft light on that side of whoever is seen that the picture shows. */
 export function faces(m: Run, all: (Person | Hero)[]) {
   let seen = all[0];

@@ -449,6 +449,7 @@ export class Mind {
       }
       if (k.foe.beast) {
         yield* this.hunt(k);
+        /* a man who ducks does nothing there: without a frame in between the game would stand still */ yield;
         continue;
       }
       if (this.role === 'toss') {

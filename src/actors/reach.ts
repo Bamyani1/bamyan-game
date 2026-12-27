@@ -651,6 +651,7 @@ export class Reach {
   stoop(dt: number, r: Rig, down: boolean) {
     const on =
         down &&
+        !this.h.fours &&
         this.h.ground &&
         !this.h.over.vault &&
         (this.h.real < 0.3 || this.bowT > 0) &&

@@ -3,6 +3,7 @@ import { gunModel } from '../../../../combat/models';
 import type { GunTruck } from '../../../../combat/truck';
 import { rank } from '../../../../actors/people';
 import type { Run, Step } from '../../../run';
+import { Fires, type Blaze } from '../../../../world/fire';
 import { Man } from '../../guards';
 import type { Night } from '../../night';
 import { flat, V } from '../../noise';
@@ -38,6 +39,35 @@ type Look = ConstructorParameters<typeof Man>[1];
   /** above this it was the gas bottle */ BLAST = 150,
   /** of a bullet at the man behind the gun; he has 150 */ TOUGH = 0.45,
   /** the lamps from the far end of the road to the crate, by their place in LAMPS */ ROW = [1, 0, 3, 2, 4, 5];
+/** What burns across the street at both ends while they come: whoever stands before it stands out dark. */
+const BURNS: Blaze[] = [
+  { x: 205, z: -227.1, yaw: -Math.PI / 2, wide: 5.5, size: 3.6, smoke: 0.6 },
+  { x: 299, z: -237.8, yaw: -Math.PI / 2, wide: 6, size: 3.6, smoke: 0.6 },
+];
+/** Both ends of the street burn until `out` is called: then they die down, and the road is free for the gun truck. */
+function burns(m: Run) {
+  const f = new Fires(m.g, undefined, false);
+  let k = 1,
+    out = false,
+    gone = false;
+  for (const b of BURNS) f.add(b);
+  const end = () => {
+    if (!gone) f.clear();
+    gone = true;
+  };
+  m.each((dt) => {
+    if (gone) return;
+    if (out) {
+      k -= dt / 3;
+      if (k <= 0) return end();
+      for (const q of f.list) q.k = k;
+      f.changed();
+    }
+    f.update(dt);
+  }, true);
+  m.after(end, true);
+  return () => (out = true);
+}
 /** The cover and the lamps of the post: they stand there all night. */
 function place(m: Run): Built {
   const b = (m.data.post ??= build(m, ALL)) as Built;
@@ -92,6 +122,7 @@ function open(n: Night) {
   n.m.g.ui.timer(null);
   n.m.g.ui.meter(null);
   /* how to hide is no longer any help */ n.m.g.ui.sweep();
+  /* nor where the searchlights stand: their signs would hang over the men */ for (const h of n.lights.live) n.m.g.ui.unmark(h.p.id);
 }
 /** One of their guns lies on the crate until he takes it. */
 function spare(m: Run) {
@@ -177,6 +208,7 @@ export const fight: Step = {
       armed = spare(m),
       calm = m.tries ? AGAIN : n.keep.unread ? CAUGHT : CALM,
       shots = n.rifle.shots;
+    const die = burns(m);
     m.tip = LOST.men;
     g.audio.music('tense');
     void said(m)
@@ -218,6 +250,7 @@ export const fight: Step = {
       m.goal(...AIM.hold, { left: () => w.left });
     });
     await m.until(() => w.over);
+    die();
     g.ui.unmark('ak');
     g.ui.meter(null);
     g.audio.music(null);

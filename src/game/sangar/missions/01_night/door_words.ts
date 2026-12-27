@@ -12,11 +12,13 @@ export const GOAL = {
   things: [[`Pick up the key and ${E}'s glasses`], ['He let them fall in the dust in front of you']],
   open: [[`Let ${L} out of the storeroom`], ['The smaller door, left of the front door. Somebody hammers on it from inside']],
   mate: [[`Go to ${L}`], ['He stands before the storeroom']],
+  rifle: [["Pick up Kaka's rifle"], ['It lies in the dust, where they struck you down']],
 } satisfies Record<string, Goal>;
 export const LABEL = {
   things: ['Pick up the key and the glasses'],
   open: ['Open the door'],
   mate: [L],
+  rifle: ['Pick up the rifle'],
 } satisfies Record<string, Pair>;
 export const STAND: Pair = ['{C} Stand up', ''];
 /** Whoever still has bullets loses them here. */

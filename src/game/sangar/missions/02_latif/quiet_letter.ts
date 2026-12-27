@@ -27,7 +27,7 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
     P = g.player as unknown as Hero,
     r = mate.who,
     k = kaka.who,
-    { beat, during } = said(m),
+    { beat, during, talk } = said(m),
     page = sheet('page'),
     list = sheet('list'),
     { see, light } = faces(m, [P, r, k]);
@@ -53,9 +53,6 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
     lay: [new THREE.Euler(-1.2, 0, 0), new THREE.Euler(-0.5, 0, 0)],
     grip: V(0, 0, 0.09),
   });
-  /* it lies between them, a step from his feet */ const d = P.position.clone().sub(r.position).setY(0).normalize(),
-    floor = r.position.clone().addScaledVector(d, 0.42);
-  floor.y = g.world.floorAt(floor.x, floor.z) + 0.015;
   const holds = () => {
     mate.before(1, -0.09, 1.2, 0.3, 0.6);
     mate.before(0, 0.11, 1.18, 0.3, 0.6);
@@ -77,40 +74,29 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
   await m.wait(2.4);
   off();
   await m.wait(0.3);
-  /** the commander's list has been in the same pocket */ const drop = async () => {
-    list.visible = true;
-    await falls(
-      m,
-      list,
-      P.position
-        .clone()
-        .lerp(r.position, 0.3)
-        .setY(P.position.y + 0.95),
-      floor,
-    );
-  };
-  let down: Promise<void> = Promise.resolve();
   k.look = r.position;
-  await m.scene(
-    [
-      beat('8.15', { cam: see(r), do: () => (apart(m, r), light(), sees(m, r, page.position), during('8.15', [0.1, () => (r.look = k.position)])) }),
-      beat('8.16', { cam: see(k) }),
-      beat('8.17', { cam: see(r, 1.1), do: () => (r.look = P.position) }),
-      {
-        secs: 1.9,
-        cam: () => m.shot(floor, r.yaw, { az: 1.35, d: 1.5, h: 0.75, look: 0.35, fov: 44, to: 0, push: 0.1, dur: 4 }),
-        do: () => {
-          down = drop();
-          down.catch(() => {});
-          sees(m, r, list.position);
-        },
-      },
-    ],
-    { stand: 0 },
-  );
-  await m.guard(down);
+  during('8.15', [0.1, () => (r.look = k.position)]);
+  await talk('8.15', '8.16');
+  r.look = P.position;
+  await talk('8.17');
+  /* the commander's list has been in the same pocket: it falls between them, a step from Arman's feet */ const d = r.position.clone().sub(P.position).setY(0),
+    l = d.length() || 1,
+    floor = P.position.clone().addScaledVector(d.divideScalar(l), Math.min(0.62, l * 0.6));
+  floor.y = g.world.floorAt(floor.x, floor.z) + 0.015;
+  list.visible = true;
+  sees(m, r, list.position);
+  past(m, floor, 0.8, -0.55);
+  await falls(m, list, P.position.clone().addScaledVector(d, 0.3).setY(P.position.y + 0.95), floor);
+  await m.wait(0.5);
   hangs.page = page.visible = false;
   mate.to(0, null);
+  if (flat(r.position, floor) > 0.6) {
+    r.faceTo(null);
+    let t = 0;
+    void r.walkTo(floor.x + d.x * 0.42, floor.z + d.z * 0.42, { stop: 0.15 });
+    await m.until((dt) => (t += dt) > 5 || flat(r.position, floor) < 0.6);
+  }
+  r.faceTo(floor);
   let b = 0;
   const bow = (up: number) => m.until((dt) => ((mate.low = Math.max(0, Math.min(1, (b += dt * up)))), up > 0 ? b >= 1 : b <= 0));
   mate.to(1, () => list.position, 0.5);
@@ -129,7 +115,7 @@ export async function letter(m: Run, mate: Busy, kaka: Busy) {
   r.faceTo(P.position);
   await m.scene(
     [
-      beat('8.18', { cam: see(r, 1.1), do: () => (light(), during('8.18', [0.42, () => (r.look = P.position)])) }),
+      beat('8.18', { cam: see(r, 1.1), do: () => (apart(m, r), light(), during('8.18', [0.42, () => (r.look = P.position)])) }),
       beat('8.19', { cam: see(P, 1.05) }),
       beat('8.20', { cam: see(r, 1.05) }),
       /* what he keeps to himself */ { quiet: 1.4, do: () => mood(P, 'ashamed', 1) },
