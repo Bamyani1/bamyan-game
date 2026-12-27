@@ -81,7 +81,7 @@ export async function pup(g: Game) {
   return w;
 }
 
-/** seconds of the memory, and of the light it comes and goes with */ const SECS = 5.2,
+/** seconds of the memory, and of the light it comes and goes with */ const SECS = 4.2,
   FLASH = 0.45;
 const CSS = `.b-then{position:absolute;inset:0;pointer-events:none;z-index:1}
 .b-then i{position:absolute;inset:0;backdrop-filter:blur(7px);mask:radial-gradient(ellipse 46% 52% at 52% 52%,transparent 45%,#000 100%);box-shadow:inset 0 0 14rem 3rem rgba(255,214,150,.55)}

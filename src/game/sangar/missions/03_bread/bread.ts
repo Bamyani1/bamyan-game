@@ -22,7 +22,9 @@ const { sin, cos } = Math,
   /** m: here he sees him, here he can lay his gun down, and nearer he does not get on his feet */ SEES = 7.5,
   LAYS = 4.8,
   /** rad: he sees past his own shoulder */ VIEW = 0.55,
-  HOLDS = 3.75;
+  PAST = 1.05,
+  HOLDS = 3.75,
+  /** where he kneels at the leg and at the scarf: metres before the bread's place, and to Gorgak's left */ BESIDE = [-0.32, 0.12] as const;
 /** So far before Gorgak, so far to his left, so high over the ground. */
 const at = (m: Run, d: number, s = 0, up = 0) =>
   on(m, { x: SITE.x + sin(SITE.yaw) * d + cos(SITE.yaw) * s, z: SITE.z + cos(SITE.yaw) * d - sin(SITE.yaw) * s }, up);
@@ -178,7 +180,7 @@ export const bread: Step = {
     await m.reach(S.go, undefined, at(m, SEES - 1), { r: 1.6, foot: true });
     D.act('growl');
     growl = 9;
-    await m.scene([beat(m, 'm3-74', { cam: cam(m, [1.75, 1.05, 0.5], [0.35, 0.05, 0.3], 34, { to: [1.65, 0.95, 0.48], dur: 3 }) })], { stand: 0.6 });
+    say(m, 'm3-74');
     await m.use(S.gun, undefined, () => at(m, LAYS), S.lay, 1.25);
 
     const h = P.position,
@@ -210,17 +212,22 @@ export const bread: Step = {
 
     say(m, 'm3-83');
     await O.take();
-    const loaf = O.loaf;
+    const loaf = O.loaf,
+      /* Gorgak stays in the picture beside him */ rise = () => {
+        O.rise();
+        P.camera.release({ cut: true });
+        P.camera.reset(SITE.yaw + Math.PI + PAST);
+        g.ui.chart(true);
+      };
     await memory(m, O, [rock, B.root, band.on, scarf.down], () => say(m, 'm3-84'));
     d.fog.thin(d.fog.sight, FOG[1], 70, null);
+    rise();
     /* the rest lies between his paws */ const part = loaf.scale.clone().multiplyScalar(0.8),
       place = at(m, 0.86, 0.02, 0.03);
     g.scene.add(loaf);
     loaf.position.copy(place);
     loaf.rotation.set(0.1, 0.8, 0);
     loaf.scale.copy(part);
-    O.down();
-    /* he alone */ film(m, [1.4, -1.05, 0.5], [0.5, 0.04, 0.24], 36, { to: [1.32, -0.95, 0.48], dur: 9 });
     B.food = place;
     for (let i = 0; i < 2; i++) {
       B.do('eat');
@@ -232,8 +239,9 @@ export const bread: Step = {
     B.food = null;
 
     B.rest = 'sleep';
-    void O.shove(-0.32, 0.12);
-    await m.wait(1.2);
+    const { x, z } = O.spot(...BESIDE);
+    await m.use(S.leg, undefined, () => band.spot(1, 0, 0, V(0, 0, 0)), S.kneel, 1.3, [x, z]);
+    await O.again(...BESIDE);
     say(m, 'm3-85');
     film(m, [1.05, 1.35, 0.72], [0.62, 0.1, 0.2], 38, { to: [1.0, 1.2, 0.68], dur: 12 });
     m.goal(S.leg);
@@ -243,57 +251,44 @@ export const bread: Step = {
     bound = true;
     eased();
     m.did();
-    O.work = (H, _, __) => {
-      H.body(0, V(0.17, 0.56, 0.4), { f: V(-0.1, -0.35, 1), n: V(-0.15, -1, -0.2), grip: 0.25, quick: 5 });
-      H.body(1, V(-0.2, 0.62, 0.34), { f: V(0.15, -0.35, 1), n: V(0.15, -1, -0.2), grip: 0.25, quick: 5 });
-      return 0.25;
-    };
-    await m.wait(0.8);
+    rise();
 
-    /* he raises himself off it and pushes it over */ film(m, [1.6, -2.5, 0.95], [0.88, 0, 0.58], 42, { to: [1.62, -2.35, 0.93], dur: 9 });
     B.rest = 'sit';
     await m.wait(1.5);
     await push(m, scarf, D);
     say(m, 'm3-87');
-    m.mark('goal', () => scarf.down.position, 'objective');
-    await m.use(S.scarf, undefined, () => scarf.down.position, S.take, 2.6);
-    const cut = m.wait(1.1).then(() => film(m, [0.35, -0.55, 1.0], [1.2, 0.12, 0.98], 42, { to: [0.42, -0.5, 1.02], dur: 9 }));
+    await m.use(S.scarf, undefined, () => scarf.down.position, S.take, 1.6);
+    await O.again(...BESIDE);
     D.look(at(m, 1.2, 0.1, 1.3), 4);
+    film(m, [0.6, -0.85, 1.05], [1.18, 0.1, 0.95], 44, { to: [0.66, -0.8, 1.06], dur: 9 });
     await scarf.take(O, async () => {
-      await tell(m, 'm3-88');
-      await m.wait(0.4);
+      say(m, 'm3-88');
+      await m.wait(2);
     });
-    await cut;
+    rise();
 
-    film(m, [2.2, -1.7, 1.05], [0.2, 0.2, 0.75], 40, { to: [2.15, -1.55, 1.05], dur: 8 });
-    B.do('sniff');
-    B.do(null);
+    /* Gorgak looks after them, then he tries his leg, first on three, then on four */ B.do(null);
     let there = true;
     m.each((dt) => {
       if (!there) return;
       D.look(CLIFF, 0.4);
       B.alert += (1 - B.alert) * (1 - Math.exp(-8 * dt));
     });
-    await m.wait(1);
-    await tell(m, 'm3-89');
-    there = false;
-
-    /* first on three legs, then on four */ let sore = 1;
-    m.each(() => {
-      if (sore) B.limp = sore;
-    });
-    O.end();
-    P.kneel(false);
-    film(m, [2.9, -3.1, 0.75], [1.15, -0.5, 0.55], 40, { to: [3.1, -3, 0.8], dur: 9 });
-    const o = at(m, 2.7, -1.15);
-    void D.goTo(o.x, o.z, { stop: 0.3 });
-    await m.wait(1.6);
-    say(m, 'm3-90');
-    await m.wait(3);
-    sore = 0;
-    await m.wait(1);
-    P.camera.release();
-    g.ui.chart(true);
+    let sore = 1;
+    const tries = (async () => {
+      await tell(m, 'm3-89');
+      await m.wait(0.6);
+      there = false;
+      m.each(() => {
+        if (sore) B.limp = sore;
+      });
+      const o = at(m, 2.7, -1.15);
+      void D.goTo(o.x, o.z, { stop: 0.3 });
+      await m.wait(1.6);
+      say(m, 'm3-90');
+      await m.wait(3);
+      sore = 0;
+    })();
     let k = 0;
     const sun = (l: Glow) => {
       l.field(at(m, -0.4).x, at(m, -0.4).z, SITE.yaw, 0.9, 6.5, TONES.lamp, 1.7 * k, true);
@@ -302,9 +297,12 @@ export const bread: Step = {
     d.extra.add(sun);
     m.each((dt) => (k = Math.min(1, k + dt / 5)), true);
     m.after(() => d.extra.delete(sun));
+    const arms = (async () => {
+      if (d.laid) await m.use(S.arm, undefined, () => d.laid?.o.position ?? P.position, S.arm, 2);
+      await gunUp(m);
+    })();
+    await Promise.all([tries, arms]);
     say(m, 'm3-91');
-    if (d.laid) await m.use(S.arm, undefined, () => d.laid?.o.position ?? P.position, S.arm, 2);
-    await gunUp(m);
     D.heel();
     d.fog.thin(d.fog.sight, FOG[2], 14, null);
     await m.reach(S.up, undefined, [CREST.x, CREST.z], { r: 3, foot: true });

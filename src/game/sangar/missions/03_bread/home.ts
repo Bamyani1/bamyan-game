@@ -21,7 +21,6 @@ export async function tie(m: Run) {
   let t = 0,
     worn = false,
     asked = false;
-  P.setControl(false);
   const layer = P.lay((rig, dt) => {
       const out = ease(t / 0.8),
         up = ease((t - 1) / 0.7),
@@ -74,7 +73,6 @@ export async function tie(m: Run) {
     return t > 3.4;
   });
   off();
-  P.setControl(true);
 }
 const wet = once(
   () =>
