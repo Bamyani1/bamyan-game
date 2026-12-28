@@ -81,7 +81,13 @@ export function rimOf(d: Dam, lake: number[], step: number): Rim[] {
   }
   return out;
 }
-const ROWS = 26;
+const ROWS = 26,
+  /** thin runs of water between the mapped falls of the Haibat dam; where each one lies is a guess after photos */ THIN = [
+    [42, 4],
+    [104, 5],
+    [138, 3],
+    [208, 5],
+  ].map(([at, w]) => ({ dam: 2, at, w }));
 /** How far the curtain stands out at a height (1 lip, 0 foot): buttresses and hanging curtains with hollows between and behind them, a lip that hangs over, and a skirt of flowstone below. */
 function reach(r: Rim, v: number, h: number, seed: number, s = r.s) {
   const lv = Math.max(0, Math.min(3.999, v * 5 - 0.5)),
@@ -121,7 +127,7 @@ export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
   J.dams.forEach((d, n) => {
     const R = rimOf(d, J.lakes[d.lake].p, 0.5),
       end = R[R.length - 1].s,
-      falls = J.falls.filter((f) => f.dam === n);
+      falls = [...J.falls, ...THIN].filter((f) => f.dam === n);
     /** 0..1: water runs here, from the falls and from seeps between them */ const wet = (r: Rim) => {
       let q = 0.55 * smooth(0.55, 0.85, n1(r.s / 5.3 + n * 7));
       for (const f of falls) q = Math.max(q, 1 - smooth(f.w * 0.45, f.w * 0.9, Math.abs(r.at - f.at) * 2));
@@ -243,9 +249,9 @@ export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
       #endif
       float near_=1.-smoothstep(5.,26.,length(vViewPosition)), cb=near_>.01?crumb(vS):.5; float hgt=wall(vS)+(cb-.5)*.34*near_, run=.34*tn(vec2((vS.x+.9*tn(vS*.6))*2.6,vS.y*.3))+.16*tn(vec2(vS.x*8.5,vS.y*.8))+.32*tn(vS*vec2(1.3,1.1)+9.)+.18*tn(vS*4.3)+(cb-.5)*.45*near_, pit=1.-smoothstep(.18,.5,hgt); /* everything on this wall runs downwards; pit: the hollows between the curtains */
       float seep=smoothstep(.46,.70,tn(vec2(vS.x*.23,3.+vS.y*.05))*.65+run*.45), damp=clamp(max(vD.y,seep*.8)*1.1+(run-.5)*1.3,0.,1.)*smoothstep(-.05,.2,vD.x);
-      vec3 dry=mix(vec3(.225,.180,.122),vec3(.44,.365,.265),hgt*.6+run*.4), soak=mix(vec3(.026,.022,.017),vec3(.115,.092,.064),hgt*.5+run*.5), tc=mix(dry,soak,damp);
-      float lime=smoothstep(.55,.76,run*.75+hgt*.35)*(.25+.75*(1.-vD.x)*(.4+.6*max(vD.y,seep))); tc=mix(tc,vec3(.60,.575,.50),lime*.8); /* fresh lime */
-      float moss=smoothstep(.40,.68,tn(vec2(vS.x*.8,vS.y*.4+7.))*.6+run*.4)*(smoothstep(.6,1.,vD.x)*.9+.3*vD.y)*(.25+.75*max(vD.y,smoothstep(.5,.75,tn(vec2(vS.x*.17,3.))))); tc=mix(tc,mix(vec3(.030,.048,.012),vec3(.105,.135,.036),run),clamp(moss,0.,1.)*.85); float gold=smoothstep(.5,.72,tn(vec2(vS.x*.42+60.,vS.y*.07))+.35*(run-.5))*smoothstep(.45,.8,vD.y)*smoothstep(.12,.35,vD.x); tc=mix(tc,mix(vec3(.085,.085,.012),vec3(.25,.225,.045),run),gold*.85); /* algae under the running water */ float rust=smoothstep(.62,.8,tn(vec2(vS.x*.55+30.,vS.y*.12)))*vD.y*(1.-pit); tc=mix(tc,vec3(.17,.12,.045),rust*(.15+.35*run));
+      vec3 dry=mix(vec3(.235,.170,.105),vec3(.50,.385,.245),hgt*.6+run*.4), soak=mix(vec3(.026,.021,.014),vec3(.185,.115,.045),hgt*.5+run*.5), tc=mix(dry,soak,damp);
+      float lime=smoothstep(.55,.76,run*.75+hgt*.35)*(.25+.75*(1.-vD.x)*(.4+.6*max(vD.y,seep))); tc=mix(tc,vec3(.62,.56,.45),lime*.8); /* fresh lime */
+      float moss=smoothstep(.40,.68,tn(vec2(vS.x*.8,vS.y*.4+7.))*.6+run*.4)*(smoothstep(.6,1.,vD.x)*.9+.3*vD.y)*(.25+.75*max(vD.y,smoothstep(.5,.75,tn(vec2(vS.x*.17,3.))))); tc=mix(tc,mix(vec3(.050,.050,.010),vec3(.215,.200,.040),run),clamp(moss,0.,1.)*.88); float gold=smoothstep(.5,.72,tn(vec2(vS.x*.42+60.,vS.y*.07))+.35*(run-.5))*smoothstep(.45,.8,vD.y)*smoothstep(.12,.35,vD.x); tc=mix(tc,mix(vec3(.110,.095,.012),vec3(.36,.30,.050),run),gold*.9); /* algae under the running water */ float rust=smoothstep(.62,.8,tn(vec2(vS.x*.55+30.,vS.y*.12)))*vD.y*(1.-pit); tc=mix(tc,vec3(.33,.165,.050),rust*(.3+.5*run));
       float foot=smoothstep(.2,.0,vD.x+.08*run); tc=mix(tc,vec3(.55,.52,.44),foot*(.35+.5*max(vD.y,seep)));
       tc*=(.55+.9*smoothstep(.18,.78,grit))*(1.-.55*pit); tc=mix(tc,vec3(.62,.71,.78)*(.8+.3*run),clamp(damp*uIce*1.3*smoothstep(.35,.6,run+.25*vD.x),0.,1.)); diffuseColor.rgb=tc;`,
       )
@@ -280,11 +286,11 @@ export function falls(g: Game, flows: Flow[]) {
       mid = f.rims[Math.max(0, c)],
       half = f.w,
       L = f.rims.filter((r) => Math.abs(r.s - mid.s) < half);
-    spots.push({ x: mid.x + mid.ox * 3, y: mid.t, z: mid.z + mid.oz * 3, w: f.w });
+    if (f.w > 8) spots.push({ x: mid.x + mid.ox * 3, y: mid.t, z: mid.z + mid.oz * 3, w: f.w });
     // strands of different width with dry rock between them
     for (let s = -half, k = 0; s < half; k++) {
-      const w = 0.6 + 2 * hash(f.seed + k * 3.1) ** 1.8,
-        gap = 0.3 + 3.2 * hash(f.seed + k * 7.7) ** 1.5,
+      const w = 0.4 + 1.7 * hash(f.seed + k * 3.1) ** 1.8,
+        gap = 0.5 + 4 * hash(f.seed + k * 7.7) ** 1.5,
         from = mid.s + s,
         S = L.filter((r) => r.s >= from - 0.01 && r.s <= from + w + 0.49);
       s += w + gap;
@@ -367,6 +373,7 @@ export function flats(g: Game, flows: Flow[]) {
     DEEP = 32,
     ST = 1.5;
   for (const f of flows) {
+    if (f.w < 8) continue;
     const mid = f.rims.find((r) => r.at >= f.at) ?? f.rims[0],
       n = Math.round((WIDE * 2) / ST),
       m = Math.round(DEEP / ST),
