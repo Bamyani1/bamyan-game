@@ -57,6 +57,7 @@ export interface CameraRig {
   pitch: number;
   mode: 'follow' | 'cinematic' | 'photo' | 'free';
   /** seen from his own eyes */ readonly first?: boolean;
+  /** Turns the view to an angle, `rate` each second. False: not now, the player turns it himself. */ lead(yaw: number, rate: number, dt: number): boolean;
   shake(amp: number, secs: number): void;
   /** A short push of the view along a way in the world; power 1 is a hard blow. */ kick(dir: { x: number; y: number; z: number }, power: number): void;
   /** Plays shots back to back; resolves after the last one (or when skipped). Returns control to follow mode afterwards. From play it glides into a first shot that begins near the present view; `cut` forbids that. */
@@ -356,6 +357,7 @@ export interface Spoken {
   /** how long it is; 0 until it is unpacked */ readonly secs: number;
   readonly on: boolean;
   /** 0 .. 1, now */ readonly level: number;
+  /** s of it that have come out of the loudspeaker by now; null while none of it plays */ readonly heard: number | null;
   stop(fade?: number): void;
 }
 export interface AudioApi {
@@ -376,7 +378,9 @@ export interface AudioApi {
     name: string,
     o: { pos: V3; vol?: number; at?: number },
   ): VoiceHandle | null;
-  /** In Sangar one 'tense' is enough: the piece rises and sinks by itself with the danger. 'chase': he runs. null: no music, but a fight has its own; for bread and goodbyes. 'quiet': none, not even in a fight. */ music(state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null): void;
+  /** In Sangar one 'tense' is enough: the piece rises and sinks by itself with the danger. 'chase': he runs. null: no music, but a fight has its own; for bread and goodbyes. 'quiet': none, not even in a fight. */ music(
+    state: 'title' | 'explore' | 'tense' | 'quiet' | 'chase' | 'finale' | null,
+  ): void;
   /** the music asked for last: 'chase' while he fights or flees */ readonly mood?: string | null;
   duck(on: boolean): void;
   /** car radio: on or to the next station, after the last one off */ radio(to: 'next' | 'off' | 'song'): void;

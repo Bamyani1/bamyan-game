@@ -5,7 +5,7 @@ import { flat, V } from '../../noise';
 import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import { cries, heard as knows, says, talk } from './act';
-import { about, at, begin, goal, head, later, near, night, on, say, show, soon, talked } from './night';
+import { about, at, begin, goal, head, later, near, night, on, say, soon, talked } from './night';
 import { home, low, shots } from './open_shot';
 import { Below, FIELD, GLADE, LAMP, MEN, Offer, OUT, OUTSIDE, STEP, TO_BANK, TO_NOOK, TO_WEST, Valley, Wash, YardRadio } from './open_place';
 import { PURPOSE } from './words';
@@ -63,7 +63,6 @@ async function neighbour(m: Run, old: Neighbour) {
   const g = m.g,
     P = g.player as Hero,
     he = old.he;
-  show(m, on(m, WALL_AT, 2.5));
   await old.rises();
   const p = P.position,
     his = () => face(m, he, { d: 1.7, h: -0.12, look: -0.1, fov: 36, az: [0.35, -0.35, 0.1, 0.6, -0.6] }),
@@ -105,7 +104,6 @@ export const wake: Step = {
     await bread(m, set);
     /* the song breaks off in every house at once */ set.stop();
     others.stop();
-    show(m, set.p);
     await m.wait(0.7);
     says(m, '1.2');
     await talked(m, 3);
@@ -402,7 +400,6 @@ export const river: Step = {
     m.after(() => (n.eyes.list = n.eyes.list.filter((e) => e !== beam)), true);
     m.tip = TIP.river;
     /* the light has a sign of its own, as an enemy; his goal is the one who can draw it away */ m.mark('goal', () => D.position, 'objective', LABEL.wolf);
-    show(m, on(m, LAMP, 1.5));
     /* he hears the two out first, but only once */ let heardOut = knows(m, '4.4');
     goal(m, heardOut ? GOAL.river : GOAL.guards);
     if (!heardOut) {
@@ -472,7 +469,7 @@ export const river: Step = {
     await m.until(() => {
       if (sent && n.barked && !told) {
         told = true;
-        cries(m, '4.6');
+        /* they hear him first */ soon(m, 0.8, () => cries(m, '4.6'));
         goal(m, GOAL.shallow);
         m.mark('goal', on(m, SHORE), 'objective', LABEL.far);
       }

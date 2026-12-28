@@ -108,6 +108,18 @@
   "changes": "Put on the 80 joints of the game, head shaped after pictures, thinned; the weights of jaw, lips, lids, cheeks and brows moved to the joints of the game."
  },
  {
+  "source": "MakeHuman system assets: teeth_base, tongue01",
+  "author": "MakeHuman Community (Data Collection AB, Joel Palmius, Jonas Hauquier)",
+  "licence": "CC0 1.0",
+  "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+  "used": {
+   "characters": [
+    "teeth, gums and tongue of Jan (public/assets/characters/jan.glb)"
+   ]
+  },
+  "changes": "Fitted into his mouth, thinned, coloured anew, everything that is never seen taken away."
+ },
+ {
   "source": "Poly Haven",
   "author": "colormass, Rico Cilliers",
   "licence": "CC0 1.0",

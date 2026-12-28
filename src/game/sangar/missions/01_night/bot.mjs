@@ -99,11 +99,24 @@ const street = (lost, least) => async (t) => {
   }
   const won = got.filter((o) => o.won).length; t.ok(`with a plan: won ${won} of ${N}`, won >= N * least, got.map((o) => (o.won ? `${o.secs} s, health ${o.health}` : 'lost')).join(' | '));
 };
+const sky = (ms, at, N = +process.env.TRIES || 4) => async (t) => {
+  await t.open('qa&mission=s01_night' + (at ? `&step=${at}` : '')); await t.autopilot(bots);
+  await t.ev((ms) => {
+    const g = __game, v = g.player.position.clone(), was = new Map(), hit = new Map(), S = (window.__sky = { odd: [], hits: 0, down: 0, men: 0, most: 0 }); window.__ms = ms;
+    g.on('combat:hurt', ({ who, struck, by, zone }) => { S.hits++; S.down += struck === 'down'; if (who.person && !hit.has(who.person)) S.men++; if (who.person) hit.set(who.person, { t: g.time, zone, struck, by: by?.id ?? 'wolf', dist: Math.round(who.position.distanceTo(g.player.position)) }); });
+    const look = () => { requestAnimationFrame(look); if (g.paused) return; for (const n of g.npcs.list) { const r = n.rig; if (!r || n.position.distanceToSquared(g.player.position) > 4900) { was.delete(n); continue; } const ys = ['Pelvis', 'Head', 'L_Hand', 'R_Hand', 'L_Foot', 'R_Foot'].map((b) => r.bone(b, v).y), h = hit.get(n);
+      /* how far his hips are above the lowest they were in the last half second, and any part of him above where he stood when he was hit */ let w = was.get(n); if (!w) was.set(n, (w = { l: [], told: 0, y: 0 })); w.l.push([g.time, ys[0]]); while (w.l[0][0] < g.time - 0.5) w.l.shift(); const up = ys[0] - Math.min(...w.l.map((q) => q[1])); if (!h) { w.y = n.position.y; continue; } const top = Math.max(...ys) - w.y; if (h && g.time - h.t < 3) S.most = Math.max(S.most, top);
+      if ((up > 1.1 || top > 2.6 || !(top === top)) && g.time - w.told > 5) { w.told = g.time; S.odd.push({ id: n.id, step: __bot.step(), up: +up.toFixed(2), top: +top.toFixed(2), ys: ys.map((y) => +(y - w.y).toFixed(2)), root: +(r.root.position.y - w.y).toFixed(2), at: n.position.toArray().map((x) => +x.toFixed(1)), down: n.down, limp: n.limp?.constructor?.name, stage: n.limp?.fall?.stage, ft: +(n.limp?.fall?.t ?? 0).toFixed(3), acts: r.over.map((o) => o.c?.name), ride: !!n.ride, hit: h, since: +(g.time - h.t).toFixed(2), ms: +(1000 * (g.time - (S.now ?? 0))).toFixed(1) }); } } S.now = g.time; }; requestAnimationFrame(look);
+  }, ms);
+  for (let i = 0; i < N; i++) { await t.ev(() => { window.__try = __bot.run(); window.__at = __bot.step(); }); await t.until('it ends', (all) => { const r = __bot.run(); return window.__try?.over || r !== window.__try || (!all && __bot.step() !== window.__at && !__bot.scene()); }, at ? 200 : 900, !at); t.log('sky', i + 1, JSON.stringify(await t.ev(() => ({ ...__sky, now: undefined, odd: __sky.odd.slice(0, 12), most: +__sky.most.toFixed(2) })))); if (i + 1 < N) { await t.ev((at) => __game.missions.start('s01_night', at), at); await t.nap(1); } }
+  const S = await t.ev(() => ({ n: __sky.odd.length, men: __sky.men })); t.ok(`${S.men} men hit, none went up`, S.men > 0 && !S.n, `${S.n} did`);
+};
 export const jobs = {
   ...river,
   ...rude, ...lost, ...rifle(bots), ...trucks(bots), ...same(bots),
   ...voices(bots),
   'round-s01_night': lane('round', 0.12, 8), /* hard on purpose: many rounds, or chance decides */ 'fists-s01_night': lane('fists', 0.1, 10, 0, 0.8), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.05, 16, 0, 0.75), 'lamp-s01_night': lane('lamp', 0.12, 16), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 1), /* somebody new to it, who never guards and hits half as fast */ 'clumsy-lamp-s01_night': lane('lamp', 0, 12, 0, 1, 1), 'again-clumsy-lamp-s01_night': lane('lamp', 0.2, 12, 1, 1, 1),
+  /* nobody who is hit goes up: every man near him, picture by picture, at other lengths of a picture than the 1/60 s of the other tests */ 'sky-s01_night': sky([6.944], 4), 'sky-halts-s01_night': sky([6.944, 6.944, 20.833], 4), 'sky-gate-s01_night': sky([6.944], 5), 'sky-gate-halts-s01_night': sky([6.944, 6.944, 20.833], 5), 'sky-all-s01_night': sky([6.944, 6.944, 6.944, 13.889], 0, 1),
   'patrol-s01_night': street(0, 0.33), 'again-patrol-s01_night': street(2, 0.8),
   /** After a fall he walks with the recorded steps again: once he is up after the blow at the door, and after he was beaten. */
   'steps-s01_night': async (t) => {
