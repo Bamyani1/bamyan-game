@@ -79,7 +79,19 @@ def inside(f):
         o.write(struct.pack('<I', len(out)) + b'BIN\0' + out)
 
 
+def fumes():
+    """Smoke, dust, sparks and flames. How far they are see-through was kept exactly, and that was two thirds of the file."""
+    for n in ('fx', 'fire'):
+        src, to = f'{P}assets/fx/{n}.webp', f'{P}assets/fx/{n}.avif'
+        im = Image.open(src).convert('RGBA')
+        im.save(to, 'AVIF', quality=80, subsampling='4:4:4', speed=3)
+        a, b = (np.asarray(i, 'f4') for i in (im, Image.open(to).convert('RGBA')))
+        # as they are drawn: colour times how thick
+        print(f'{n} {os.path.getsize(src) // 1000} -> {os.path.getsize(to) // 1000} kB, {off(a[..., :3] * a[..., 3:] / 255, b[..., :3] * b[..., 3:] / 255):.1f} dB, thick {off(a[..., 3], b[..., 3]):.1f} dB')
+
+
 if __name__ == '__main__':
     cover()
+    fumes()
     inside(P + 'assets/arms/demo_ak.glb')
     small()

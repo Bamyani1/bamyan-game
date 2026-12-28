@@ -243,6 +243,7 @@ export class Mixer {
   private ducked = false;
   private aside = false;
   /** the list of files is here */ ready = false;
+  /** the title stands: they may be fetched */ open = false;
   lx = 0;
   ly = 0;
   lz = 0;

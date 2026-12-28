@@ -4,6 +4,7 @@ import { Physics } from './core/physics';
 import { Input } from './core/input';
 import { Assets } from './core/assets';
 import { next } from './core/next';
+import { stood } from './core/later';
 import { warm } from './core/warm';
 import { watch } from './core/lost';
 import { World } from './world/world';
@@ -404,6 +405,7 @@ async function boot() {
     ) {
       step(1, 'Ready');
       woven();
+      stood();
       (window as any).__ready = true;
     }
   };

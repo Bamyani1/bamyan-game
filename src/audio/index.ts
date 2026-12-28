@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stands } from '../core/later';
 import { next } from '../core/next';
 import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
 import { Action, partOne } from './action';
@@ -293,7 +294,8 @@ export function create(g: Game): System {
       radio.init();
       void (async () => {
         await m.start();
-        ready = true;
+        await stands; /* sounds are a tenth of the download, and before the first click a browser plays none */
+        ready = m.open = true;
         // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
         if (next.post) return m.prepare('guns', true);
         const all = [

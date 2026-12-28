@@ -2,6 +2,7 @@
 const PAGE = typeof document !== 'undefined',
   line = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('salsal-load');
 /** bytes that have arrived, and files asked for */ export const got = { bytes: 0, files: [] as string[] };
+if (PAGE) (window as unknown as { __got: typeof got }).__got = got; /* for tools/qa/first.mjs */
 type Word = { n: number; file?: string };
 const count = (n: number, file?: string) => {
   if (!PAGE) return line?.postMessage({ n, file } satisfies Word);
@@ -85,6 +86,12 @@ async function open(b: Uint8Array<ArrayBuffer>): Promise<ArrayBuffer | Uint8Arra
     d = new Uint8Array(raw);
   return b[3] === 2 ? raw : b[3] ? grid(d, h.getUint32(4, true) / 2, h.getUint32(8, true)) : rows(d, h.getUint32(4, true));
 }
+/** Not every host knows what an .avif is: the name of a picture says it, unless a page came in its place. */
+const kind = (name: string, r: Response) => {
+  const said = r.headers.get('content-type') ?? '',
+    m = /\.(avif|webp|png|jpe?g)($|\?)/.exec(name);
+  return m && !said.startsWith('text/') ? 'image/' + m[1].replace('jpg', 'jpeg') : said;
+};
 /** Like fetch, but the answer comes when the whole file is there. A line that breaks is tried again three times. */
 export async function get(url: string | URL): Promise<Response> {
   const name = String(url);
@@ -94,7 +101,7 @@ export async function get(url: string | URL): Promise<Response> {
       if (!r.ok || !r.body) return r;
       const b = await read(r);
       count(0, name);
-      return new Response(await open(b), { status: r.status, headers: { 'content-type': r.headers.get('content-type') ?? '' } });
+      return new Response(await open(b), { status: r.status, headers: { 'content-type': kind(name, r) } });
     } catch (e) {
       if (n > 2) throw e;
       await nap(600 * 3 ** n);

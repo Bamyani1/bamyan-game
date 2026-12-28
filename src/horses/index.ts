@@ -1,5 +1,6 @@
 /** Horses that Jan rides: getting on and off, reins, paces, jumps, the call, and the view from behind (docs/ARCHITECTURE.md, Horses). */
 import * as THREE from 'three';
+import { later } from '../core/later';
 import type { Game, System } from '../core/types';
 import type { Pair } from '../core/read';
 import type { Hero } from '../actors/player';
@@ -549,21 +550,11 @@ export function create(g: Game): System {
   (window as unknown as { __horses?: unknown }).__horses = R;
   return {
     name: 'horses',
-    async init() {
-      ready = await R.load();
-      if (!ready) return;
-      for (const h of HOMES) R.add(h);
+    init() {
       for (const [x, z, y] of POSTS) post(g, x, z, y);
-    },
-    async warm() {
-      const f = await horseFile(g);
-      if (!f) return [];
-      const p = g.camera.position;
-      return COATS.map((c, i) => {
-        const h = new Horse(f, c);
-        h.put(p.x + i * 2, p.z + 12, 0, p.y - 1);
-        for (const m of h.meshes) m.visible = true;
-        return h.root;
+      void later(async () => {
+        ready = await R.load();
+        if (ready) for (const h of HOMES) g.engine.gate.early(R.add(h)!.body.root);
       });
     },
     update(dt) {
