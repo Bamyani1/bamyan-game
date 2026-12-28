@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cuts the trailer on the beat, wide and upright from the same square takes (tools/qa/trailer.mjs), with the game's own sounds and one piece of music.
-python3 tools/clips/trailer.py <folder with the takes> <music file> <out> [--only wide|tall] [--still 12.5,20]     trailer.json holds the cut; --still writes single pictures only.
+python3 tools/clips/trailer.py <folder with the takes> <music file> <out> [--cut trailer2.json] [--only wide|tall] [--still 12.5,20]     trailer.json holds the first cut, trailer2.json the one with more of the valley; --still writes single pictures only.
 The sound of a take is <reel>_<shot>.wav beside it, made with tools/qa/sound.mjs from its .json."""
 import hashlib, json, os, subprocess, sys, tempfile
 import numpy as np
@@ -9,9 +9,9 @@ av = sys.argv[1:]
 def opt(k):
     if k not in av: return None
     i = av.index(k); v = av[i + 1]; del av[i:i + 2]; return v
-ONLY, STILL = opt('--only'), opt('--still')
+ONLY, STILL, NAME = opt('--only'), opt('--still'), opt('--cut') or 'trailer.json'
 TAKES, MUSIC, OUT = av
-CUT = json.load(open(os.path.join(HERE, 'trailer.json')))
+CUT = json.load(open(os.path.join(HERE, NAME)))
 FPS, R, BEAT = 30, 48000, 60 / CUT['bpm']
 SIZES = {'wide': (1920, 1080), 'tall': (1080, 1920)}
 os.makedirs(OUT, exist_ok=True); TMP = tempfile.mkdtemp(); PARTS = os.path.join(OUT, 'parts'); os.makedirs(PARTS, exist_ok=True)
