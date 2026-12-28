@@ -9,6 +9,7 @@ import { ahead, long, Way } from './way';
 import { ACT_CSS, ActPanel, type Panel } from './panel';
 import { lifeOf } from './book';
 import { away, FAR, GUIDE, here, km, wayTo } from './places';
+import { inArea } from '../core/testers';
 import { valleyPlaces } from './valleymap';
 import { en, fa, reading, readTime, titleTime, type Fact, type Pair, type Words } from '../core/read';
 import { textSize } from './loom';
@@ -238,7 +239,7 @@ export class Hud implements UiApi {
     looks(g.settings);
     rumble(g);
     this.art = new MapArt(g.world, await g.beside.ask('relief', { splatA: g.world.splatA }));
-    FAR.push(...valleyPlaces(g.world).filter((p) => !GUIDE.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 60)));
+    FAR.push(...valleyPlaces(g.world).filter((p) => inArea(p) && !GUIDE.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 60)));
     this.art.valley.ready = () => {
       this.cc.s = 0;
       this.menus.dirty = true;

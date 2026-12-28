@@ -1,4 +1,4 @@
-// Looks at the game as somebody who has never seen it: real clock, real keys, a picture every few seconds and what stands on the screen. node tools/qa/newcomer.mjs <first|wrong|shot|free|cliff|after|leave> [--step 1] [--out out]
+// Looks at the game as somebody who has never seen it: real clock, real keys, a picture every few seconds and what stands on the screen. node tools/qa/newcomer.mjs <first|wrong|shot|free|cliff|after|testers|ending|ride|leave> [--step 1] [--out out]
 import fs from 'fs';
 import path from 'path';
 process.env.LONG ??= '30';
@@ -246,6 +246,116 @@ const scenes = {
     await p.click('[data-id=free]');
     await idle(24, 4, 'free');
     await press('Escape', 'pause');
+    log(await items());
+  },
+  /** The version for testers: its title, what is open in free play, and where it ends. */
+  async testers() {
+    await open('?testers');
+    await nap(2);
+    await look('title');
+    log(await items());
+    await p.click('[data-id=end]');
+    await nap(1.5);
+    await look('questions');
+    await p.keyboard.press('Escape');
+    await nap(1);
+    await p.click('[data-id=free]');
+    await idle(12, 0.5, 'begins');
+    log('acts', await p.evaluate(() => __game.missions.free.life.acts.map((a) => [a.info.id, Math.round(a.spot.x), Math.round(a.spot.z)].join(' ')).join(', ')));
+    log('tea', await p.evaluate(() => __game.missions.free.life.acts.find((a) => a.info.id === 'tea').label()[0]));
+    await press('Escape', 'pause');
+    log(await items());
+    await press('Escape', 'closed');
+    for (const [k, name] of [
+      ['KeyM', 'map'],
+      ['KeyJ', 'journal'],
+      ['KeyG', 'guide'],
+    ]) {
+      await press(k, name);
+      log(name, await p.evaluate(() => (document.querySelector('.b-menu')?.innerText ?? '').split('\n').filter(Boolean).join(' / ')));
+      await press(k, name + '_closed');
+    }
+    await press('KeyT', 'taxi_key');
+    for (const [name, x, z, tx, tz] of [
+      ['east', 545, -262, 900, -262],
+      ['south', 60, 60, 60, 400],
+    ]) {
+      await put(x, z, tx, tz);
+      await p.keyboard.down('KeyW');
+      await idle(16, 4, 'end_' + name);
+      await p.keyboard.up('KeyW');
+    }
+  },
+  /** The ride past the great niche, steered along its course with the keyboard. */
+  async ride() {
+    await open('?testers');
+    await p.click('[data-id=free]');
+    await nap(8);
+    await put(-684, -574, -690, -566);
+    await look('host');
+    await p.evaluate(() => {
+      const L = __game.missions.free.life;
+      window.__ride = L.acts.find((a) => a.info.id === 'run_cliff');
+      window.__at = 0;
+      L.start(window.__ride);
+    });
+    const end = Date.now() + 420000;
+    let k = 0;
+    await p.keyboard.down('KeyW');
+    await p.keyboard.down('ShiftLeft');
+    while (Date.now() < end) {
+      const on = await p.evaluate(() => {
+        const a = window.__ride,
+          l = a.course?.line,
+          P = __game.player,
+          p = P.position;
+        if (!a.on) return false;
+        if (!l) return true;
+        let best = window.__at,
+          d = 1e9;
+        for (let s = window.__at; s < window.__at + 30; s += 1) {
+          const q = l.at(s),
+            e = Math.hypot(q.x - p.x, q.z - p.z);
+          if (e < d) [d, best] = [e, s];
+        }
+        window.__at = best;
+        const q = l.at(best + 9);
+        P.camera.yaw = Math.atan2(q.x - p.x, q.z - p.z);
+        return true;
+      });
+      if (!on) break;
+      if (k++ % 60 === 0) await look('ride');
+      await nap(0.1);
+    }
+    await p.keyboard.up('KeyW');
+    await p.keyboard.up('ShiftLeft');
+    await idle(6, 2, 'over');
+    log('best', await p.evaluate(() => String(window.__ride.record)));
+  },
+  /** The end of mission one in the version for testers, and the page with the questions. */
+  async ending() {
+    await open('?testers&qa&mission=s01_night&step=1');
+    await idle(12, 4, 'mission');
+    await p.evaluate(() => void __game.missions.told(__game.missions.run));
+    await idle(30, 1.5, 'ends');
+    const seg = await p.$$('.b-sheet .b-seg button');
+    for (const i of [3, 5, 8]) await seg[i]?.click();
+    const say = await p.$$('.b-sheet input[type=text]');
+    for (const [i, t] of ['At the bridge, for a while', 'Gorgak', 'More of the city'].entries()) {
+      await say[i]?.click();
+      await p.keyboard.type(t);
+    }
+    await look('answered');
+    await p
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write'])
+      .catch(() => {});
+    await p.click('.b-sheet .b-btn');
+    await nap(1);
+    await look('copied');
+    log('copied', await p.evaluate(() => navigator.clipboard.readText().then((t) => t.split('\n').join(' / '))).catch((e) => 'cannot read: ' + e.message));
+    await p.click('.b-sheet .b-btn:last-of-type');
+    await idle(8, 2, 'walks');
     log(await items());
   },
   /** Leaves in the middle of mission one. */
