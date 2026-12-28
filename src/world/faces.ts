@@ -9,6 +9,7 @@ interface Piece {
   tag: string;
   v: Float32Array;
   /** one solid thing, v are its corners */ hull?: boolean;
+  /** he stands on it */ top?: boolean;
   /** without the steps, once it was needed */ clean: Float32Array | null;
   col: RAPIER.Collider | null;
 }
@@ -24,6 +25,7 @@ export class Faces {
   private x = 1e9;
   private z = 0;
   private fresh = false;
+  /** boxes that get their true height as soon as the physics knows them */ private late: number[][] = [];
   constructor(
     private ph: Physics,
     private floor: (x: number, z: number, y: number) => number,
@@ -52,22 +54,32 @@ export class Faces {
         col: null,
       });
     }
-    if (dx || dz)
-      for (let i = 0; i < m.v.length; i += 3) {
-        m.v[i] += dx;
-        m.v[i + 2] += dz;
+    for (const [l, top] of [
+      [m, false],
+      [m.tops, true],
+    ] as const) {
+      if (!l) continue;
+      if (dx || dz)
+        for (let i = 0; i < l.v.length; i += 3) {
+          l.v[i] += dx;
+          l.v[i + 2] += dz;
+        }
+      for (let i = 0; i < l.at.length; i += 6) {
+        const v = l.v.subarray(l.at[i + 4], l.at[i + 4] + l.at[i + 5]);
+        put({
+          x: l.at[i] + dx,
+          z: l.at[i + 1] + dz,
+          r: l.at[i + 2],
+          no: l.at[i + 3],
+          tag,
+          top,
+          v,
+          clean: top ? v : null,
+          col: null,
+        });
       }
-    for (let i = 0; i < m.at.length; i += 6)
-      put({
-        x: m.at[i] + dx,
-        z: m.at[i + 1] + dz,
-        r: m.at[i + 2],
-        no: m.at[i + 3],
-        tag,
-        v: m.v.subarray(m.at[i + 4], m.at[i + 4] + m.at[i + 5]),
-        clean: null,
-        col: null,
-      });
+    }
+    for (const [x, y, z, ...q] of m.crests ?? []) this.late.push([x + dx, y, z + dz, ...q]);
     this.keys.set(tag, own);
     this.fresh = true;
   }
@@ -96,6 +108,7 @@ export class Faces {
   }
   /** Follows him. A few pieces in each picture; all of them at once where he was just set down. */
   step(x: number, z: number, near = NEAR) {
+    if (this.late.length) this.late = this.late.filter((c) => !this.ph.crest(c) && Math.hypot(c[0] - x, c[2] - z) < 200);
     const far = near > NEAR ? 99 : Math.hypot(x - this.x, z - this.z);
     if (far < 1 && !this.fresh) return;
     this.x = x;
@@ -134,7 +147,7 @@ export class Faces {
             Uint32Array.from({ length: v.length / 3 }, (_, i) => i),
           )
             .setFriction(0)
-            .setCollisionGroups(groups(G.FACE, G.PLAYER)),
+            .setCollisionGroups(groups(q.top ? G.STATIC : G.FACE, G.PLAYER)),
     );
     this.live.add(q);
   }

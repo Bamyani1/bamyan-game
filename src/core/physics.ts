@@ -13,6 +13,7 @@ export const G = {
   /** only the camera notices these: what hides the hero from above, and shelves with goods */ COVER: 128,
   SHELF: 256,
   /** walls and things as they are drawn, for the body of the hero, see world/faces.ts */ FACE: 512,
+  /** solid, but nobody stands on it */ BARE: 1024,
 } as const;
 export const groups = (member: number, collidesWith: number) => ((member << 16) | collidesWith) >>> 0;
 export const SOLID = G.TERRAIN | G.STATIC;
@@ -112,6 +113,74 @@ export class Physics {
     }
     this.lx = 1e9;
     return s;
+  }
+  /** Gives a streamed box the height it is drawn with, see world/town/crest.ts. False if there is no such box yet. */
+  crest([x, y, z, a, b, c, yaw, ...h]: number[]) {
+    for (const s of this.cells.get(`${Math.floor(x / 64)},${Math.floor(z / 64)}`) ?? []) {
+      if (Math.abs(s.x - x) > 0.01 || Math.abs(s.z - z) > 0.01) continue;
+      const o = s.make(),
+        e = (o.shape as RAPIER.Cuboid).halfExtents;
+      if (!e || Math.abs(o.translation.y - y) > 0.01 || Math.abs(e.x - a) > 0.01 || Math.abs(e.z - c) > 0.01) continue;
+      if (!h.length) {
+        this.bare(s);
+        return true;
+      }
+      const low = y - b,
+        first = this.pieces(x, low, z, a, c, yaw, h).map((v) => () => this.hullDesc(v));
+      s.make = first.shift()!;
+      if (s.col) {
+        this.world.removeCollider(s.col, false);
+        s.col = this.world.createCollider(s.make());
+      }
+      for (const make of first) this.stream(x, z, s.r, make, s.tag);
+      return true;
+    }
+    return false;
+  }
+  /** Solid, but nobody stands on it: a parked bicycle, or a box with hardly anything drawn in it. */
+  private bare(s: Streamed) {
+    const make = s.make;
+    s.make = () => make().setCollisionGroups(groups(G.STATIC | G.BARE, 0xffff));
+    s.col?.setCollisionGroups(groups(G.STATIC | G.BARE, 0xffff));
+  }
+  /** The corners of the solid pieces of a box whose top goes up and down: `h` its heights in even steps along the longer side. */
+  private pieces(x: number, low: number, z: number, a: number, c: number, yaw: number, h: number[]) {
+    const long = Math.max(a, c),
+      half = Math.min(a, c),
+      n = h.length,
+      at = (i: number) => (n < 2 || i === 0 ? -long : i === n - 1 ? long : -long + (2 * long * (i + 0.5)) / n),
+      /* only the bends */ ends = (i: number, k: number): number[] => {
+        let far = 0.05,
+          m = -1;
+        for (let q = i + 1; q < k; q++) {
+          const d = Math.abs(h[q] - h[i] - ((h[k] - h[i]) * (q - i)) / (k - i));
+          if (d > far) {
+            far = d;
+            m = q;
+          }
+        }
+        return m < 0 ? [k] : [...ends(i, m), ...ends(m, k)];
+      },
+      cos = Math.cos(yaw),
+      sin = Math.sin(yaw),
+      res: Float32Array[] = [];
+    let i = 0;
+    for (const k of n < 2 ? [0] : ends(0, n - 1)) {
+      const v: number[] = [];
+      for (const [u, y] of [
+        [at(i), h[i]],
+        [n < 2 ? long : at(k), h[k]],
+      ])
+        for (const w of [-half, half]) {
+          const [lx, lz] = a >= c ? [u, w] : [w, u],
+            X = x + cos * lx + sin * lz,
+            Z = z - sin * lx + cos * lz;
+          v.push(X, low, Z, X, Math.max(low + 0.05, y), Z);
+        }
+      res.push(new Float32Array(v));
+      i = k;
+    }
+    return res;
   }
   /** Forgets everything that was streamed with this tag (a piece of map that is no longer there). */
   unstream(tag: unknown) {
