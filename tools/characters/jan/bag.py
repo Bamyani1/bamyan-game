@@ -324,7 +324,7 @@ def light(normals, dark):
 
 
 LUM = np.array([0.2126, 0.7152, 0.0722])
-CLOTH = 0.088  # how light the blue cloth is on average, as in the pictures
+CLOTH = 0.068  # how light the blue cloth is on average: beside the jacket it looks as in the picture
 
 
 def paint(m, P, N, dark, at, steel, new, folder):

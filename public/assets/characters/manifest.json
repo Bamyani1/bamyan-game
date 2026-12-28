@@ -741,15 +741,15 @@
   },
   "jan": {
    "file": "jan.glb",
-   "triangles": 88824,
-   "sizeKB": 5408,
+   "triangles": 85825,
+   "sizeKB": 5307,
    "height": 1.764,
    "rigScale": 1,
    "materials": 4,
    "lod1": {
     "file": "jan_lod1.glb",
     "triangles": 7978,
-    "sizeKB": 326
+    "sizeKB": 321
    }
   }
  },
