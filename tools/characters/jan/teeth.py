@@ -10,7 +10,7 @@ import numpy as np
 SETS = ('teeth/teeth_base/teeth_base', 'teeth/teeth_base/teeth.png'), ('tongue/tongue01/tongue01', 'tongue/tongue01/tongue01_diffuse.png')
 OPEN, FRONT = 0.13, 0.040  # how far the jaw goes down, radians; what lies deeper than this behind the front teeth is never seen, metres
 FORWARD = np.array([0, -0.0080, -0.0006])  # his lips stand further out than those of MakeHuman
-ENAMEL, GUM = np.array([0.53, 0.475, 0.39]), np.array([0.165, 0.048, 0.045])
+ENAMEL, GUM = np.array([0.46, 0.405, 0.33]), np.array([0.165, 0.048, 0.045])
 
 
 def fitted(path, body):
@@ -68,10 +68,10 @@ def make(suit, file):
         for y in (-0.5, -0.2, 0.1, 0.4):
             d = np.array([np.sin(x) * np.cos(y), -np.cos(x) * np.cos(y), np.sin(y)])
             for i in np.where(~seen & (n @ d > 0))[0]: seen[i] = tree.ray_cast((q[F[i]].mean(0) + n[i] * 1e-4).tolist(), d.tolist(), 0.2)[0] is None
-    good = (deep < FRONT) & (near < 0.0075); keep = np.isin(F, np.unique(F[seen])).any(1) & good[F].all(1)
+    good = (deep < FRONT) & (near < 0.0075); keep = (np.isin(F, np.unique(F[seen])).any(1) | (kind[F] == 2).all(1)) & good[F].all(1)
     # the picture is a dentist's: warmer enamel, and less light the deeper it lies behind the lips
-    grey = C.mean(1, keepdims=True); c = np.where(tooth[:, None], ENAMEL * np.clip(grey / np.median(grey[tooth]), 0.5, 1.15) ** 0.5, np.where(kind[:, None] == 2, GUM * 0.6, GUM) * np.clip(grey / np.median(grey[kind == 0]), 0.6, 1.5))
-    edge = np.where(upper, P[:, 2] - P[upper, 2].min(), np.where(lower, P[lower, 2].max() - P[:, 2], 0.010)); c = c * (0.16 + 0.84 * np.exp(-((np.maximum(deep, 0) / 0.020) ** 1.4)) * (1 - 0.45 * soft(edge / 0.010)))[:, None]
+    grey = C.mean(1, keepdims=True); c = np.where(tooth[:, None], ENAMEL * np.clip(grey / np.median(grey[tooth]), 0.5, 1.15) ** 0.5, np.where(kind[:, None] == 2, GUM * 0.4, GUM) * np.clip(grey / np.median(grey[kind == 0]), 0.6, 1.5))
+    edge = np.where(upper, P[:, 2] - P[upper, 2].min(), np.where(lower, P[lower, 2].max() - P[:, 2], 0.010)); c = c * (0.16 + 0.84 * np.exp(-((np.maximum(deep, 0) / 0.020) ** 1.4)) * (1 - 0.70 * soft(edge / 0.009)))[:, None]
     out = []  # two pieces, as they touch while his mouth is shut and must never grow together
     for name, bone, on in (('teeth', 'Head', ~jaw[F].any(1)), ('lowteeth', 'MJaw', jaw[F].all(1))):
         used, G = np.unique(F[keep & on], return_inverse=True); x = Piece(name, P[used], G.reshape(-1, 3).tolist(), np.tile(np.eye(len(suit.names))[suit.names.index(bone)], (len(used), 1)), suit.names); x.colour = c[used]; out.append(x)

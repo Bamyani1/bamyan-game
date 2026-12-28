@@ -35,7 +35,7 @@ CLOTH, SKIN, HARD, EYE, ROLL, MASK, TEETH = 0, 1, 2, 4, 5, 6, 7  # the same numb
 """Key: triangles near, picture it is baked into, how much finer than the rest there, kind of surface, triangles far away."""
 BUDGET = {
     'wool': (8200, 'cloth', 1, CLOTH, 1500), 'leather': (700, 'cloth', 1, HARD, 100), 'horn': (500, 'cloth', 1.4, HARD, 0), 'trousers': (5000, 'cloth', 1, CLOTH, 900), 'shirt': (1300, 'cloth', .8, CLOTH, 80),
-    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (4400, 'cloth', 3, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0), 'teeth': (700, 'cloth', 4.5, TEETH, 0), 'lowteeth': (500, 'cloth', 4.5, TEETH, 0),
+    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (4400, 'cloth', 3, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0), 'teeth': (1500, 'cloth', 4.5, TEETH, 0), 'lowteeth': (800, 'cloth', 4.5, TEETH, 0),
     'bootleather': (3400, 'gear', 1, HARD, 420), 'dark': (500, 'gear', .8, HARD, 0), 'rubber': (1300, 'gear', .8, HARD, 200), 'brass': (700, 'gear', 1, HARD, 0), 'lace': (1500, 'gear', 1, HARD, 0),
     'canvas': (6000, 'gear', 1, CLOTH, 1700), 'webbing': (900, 'gear', .8, CLOTH, 120), 'strap': (700, 'gear', .8, CLOTH, 140), 'plastic': (450, 'gear', .8, HARD, 0), 'steel': (360, 'gear', 1, HARD, 60),
     'skin': (0, 'head', 1, SKIN, 900), 'cap': (0, '', 1, HARD, 500),

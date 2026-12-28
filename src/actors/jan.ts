@@ -40,7 +40,7 @@ const HAIR = /* glsl */`
 
 /** The light of skin: red goes round the edge of the shade and forgets the pores. */
 const BENT = /* glsl */ `
-vec3 pBent( vec3 n, vec3 l ) { return mix( vec3( dot( n, l ) ), vec3( dot( normalize( mix( n, pGeo, 0.85 ) ), l ), dot( normalize( mix( n, pGeo, 0.5 ) ), l ), dot( normalize( mix( n, pGeo, 0.3 ) ), l ) ), pSkin ); }
+vec3 pBent( vec3 n, vec3 l ) { vec3 b = vec3( dot( normalize( mix( n, pGeo, 0.85 ) ), l ), dot( normalize( mix( n, pGeo, 0.5 ) ), l ), dot( normalize( mix( n, pGeo, 0.3 ) ), l ) ); return mix( vec3( dot( n, l ) ), b.g + clamp( b - b.g, -0.035, 0.035 ), pSkin ); } /* only a little apart: in the deep fold under the eye it would turn orange */
 #ifdef J_HAIR
 #define GLOSS 0.0
 #else
@@ -139,6 +139,14 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         #endif
       #endif`)
       .replace('#include <normal_fragment_begin>', /* glsl */`#include <normal_fragment_begin>
+      #ifndef J_HAIR
+      { /* cloth pulled far out of shape, as under a raised arm: its smooth direction turns away from the eye there, the surface itself does not */
+        vec3 to = normalize( vViewPosition ), face = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); normal = normalize( mix( normal, face, smoothstep( 0.2, 0.45, dot( face, to ) - dot( normal, to ) ) ) );
+        #ifdef USE_NORMALMAP_TANGENTSPACE
+        tbn[ 2 ] = normal;
+        #endif
+      }
+      #endif
       pGeo = normal;
       #ifdef J_HAIR
         normal = nonPerturbedNormal = normalize( vNormal ); /* strips are lit like the round head, front and back alike */
@@ -195,7 +203,7 @@ ${WET}
       outgoingLight += reflectedLight.indirectDiffuse * 1.6 * ( 1.0 - gF ) * pOcc; /* light walls close by: no black figures in rooms */
       #endif
       { /* by night the sky draws his edge, as for everybody, and his dark clothes keep a little colour of their own. One bright point on a seam or a strand would only flicker: left out */
-        float dk = pow( 1.0 - gDay, 6.0 ), e = 1.0 - saturate( dot( normalize( mix( pGeo, normal, 0.35 ) ), normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ), edge = 0.05 * gEdge * e * e * e * ( 1.0 - smoothstep( 0.05, 0.22, fwidth( e ) ) );
+        float dk = pow( 1.0 - gDay, 6.0 ), e = 1.0 - saturate( dot( normalize( mix( pGeo, normal, 0.35 ) ), normalize( vViewPosition ) ) ), up = 0.4 + 0.6 * saturate( dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) ), edge = 0.05 * gEdge * e * e * e * ( 1.0 - smoothstep( 0.05, 0.22, fwidth( e ) ) ) * mix( 1.0, smoothstep( 0.09, 0.15, length( vec3( abs( vBd.x ) - 0.185, ( vBd.y - 1.375 ) * 0.8, vBd.z + 0.04 ) ) ), weave ) /* not on the bent cloth round the armholes */;
         #ifdef J_HAIR
         edge *= 0.3; outgoingLight -= 0.5 * dk * reflectedLight.directDiffuse; /* black in the beam of a lamp too */
         #endif
