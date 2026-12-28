@@ -1,7 +1,9 @@
 // In the page, beside a running mission: waits for the moment of a shot, then draws every picture once for each of its cameras. The game keeps its own camera, or the robot's keys would turn with ours.
 import { REELS } from './reels.js';
 export async function film(name) {
+  const { combat } = await import('/src/combat/index.ts');
   const g = window.__game,
+    war = combat(g),
     P = g.player,
     B = window.__bot,
     c = g.camera,
@@ -47,35 +49,67 @@ export async function film(name) {
     };
   /** What a camera gets to work with. */
   const G = {
-    g, P, B, V, mix, ease, wrap, ground,
+    g,
+    P,
+    B,
+    V,
+    mix,
+    ease,
+    wrap,
+    ground,
     run: () => g.missions.run,
     who: (id) => g.missions.run?.people.get(id) ?? g.npcs.list.find((q) => q.id === id),
     car: (id) => g.missions.run?.cars.get(id) ?? g.vehicles.list.find((q) => q.id === id),
-    men: (r = 60) => g.npcs.list.filter((q) => q.hostile && !q.down && q.position.distanceTo(P.position) < r).sort((a, b) => a.position.distanceTo(P.position) - b.position.distanceTo(P.position)),
-    wolf: () => (Object.values(g.missions.run?.data ?? {}).flatMap((v) => [v, v?.dog, v?.wolf]).find((v) => v?.body?.root && v.body.joint) ?? g.missions.life?.pack?.wolf)?.body ?? null,
+    men: (r = 60) => war.fighters.foes(war.me, r).filter((q) => !q.prize),
+    wolf: () =>
+      (
+        Object.values(g.missions.run?.data ?? {})
+          .flatMap((v) => [v, v?.dog, v?.wolf])
+          .find((v) => v?.body?.root && v.body.joint) ?? g.missions.life?.pack?.wolf
+      )?.body ?? null,
     /** a gun of his has just gone off */ fired: () => (window.__ears ?? []).slice(-60).some((c) => c[1] === 'play' && t - c[0] < 0.3 && /^own_(ak|kaka)$/.test(c[2][0])),
-    hero: (up = 1.5) => () => P.root.position.clone().setY(P.root.position.y + up),
-    of: (q, up = 0) => () => { const o = spot(q), v = o.root?.position ?? o.position; return new V(v.x, v.y + up, v.z); },
+    hero:
+      (up = 1.5) =>
+      () =>
+        P.root.position.clone().setY(P.root.position.y + up),
+    of:
+      (q, up = 0) =>
+      () => {
+        const o = spot(q),
+          v = o.root?.position ?? o.position;
+        return new V(v.x, v.y + up, v.z);
+      },
     /** from one place to another, looking from one thing to another */
-    dolly: (a, b, la, lb = la, fov = [40, 40], hand = 0.3) => (k, s) => {
-      const u = ease(k), p = point(a).clone().lerp(point(b), u), q = point(la).clone().lerp(point(lb), u);
-      return { p, q, fov: mix(fov[0], fov[1] ?? fov[0], u), hand };
-    },
+    dolly:
+      (a, b, la, lb = la, fov = [40, 40], hand = 0.3) =>
+      (k, s) => {
+        const u = ease(k),
+          p = point(a).clone().lerp(point(b), u),
+          q = point(la).clone().lerp(point(lb), u);
+        return { p, q, fov: mix(fov[0], fov[1] ?? fov[0], u), hand };
+      },
     /** beside something that moves: [ahead, left, up, look ahead, look left, look up, angle]; height and direction are smoothed */
     beside: (at, yaw, a, b = a, hand = 0.5) => {
-      let y = null, w = 0;
+      let y = null,
+        w = 0;
       return (k) => {
-        const o = spot(at), v = o.isVector3 ? o : (o.root?.position ?? o.position), h = typeof yaw === 'function' ? yaw() : yaw;
+        const o = spot(at),
+          v = o.isVector3 ? o : (o.root?.position ?? o.position),
+          h = typeof yaw === 'function' ? yaw() : yaw;
         if (y === null) [y, w] = [v.y, h];
         y += (v.y - y) * 0.2;
         w += wrap(h - w) * 0.08;
-        const l = a.map((n, i) => mix(n, b[i], ease(k))), s = Math.sin(w), n = Math.cos(w),
+        const l = a.map((n, i) => mix(n, b[i], ease(k))),
+          s = Math.sin(w),
+          n = Math.cos(w),
           p = new V(v.x + s * l[0] + n * l[1], y + l[2], v.z + n * l[0] - s * l[1]);
         p.y = Math.max(p.y, ground(p.x, p.z) + 0.2);
         return { p, q: new V(v.x + s * l[3] + n * l[4], y + l[5], v.z + n * l[3] - s * l[4]), fov: l[6], hand };
       };
     },
-    /** the game's own camera, `w` times as wide */ own: (w = 1) => () => ({ mine: w }),
+    /** the game's own camera, `w` times as wide */ own:
+      (w = 1) =>
+      () => ({ mine: w }),
   };
   const css = () => {
     for (const a of document.getAnimations()) if (a.playState === 'running' && a.effect?.getComputedTiming().endTime < 1e7) a.finish();
@@ -103,7 +137,8 @@ export async function film(name) {
       f = { ...e.focus };
     if (v?.mine) c.fov = (Math.atan(Math.tan((c.fov * Math.PI) / 360) * v.mine) * 360) / Math.PI;
     else if (v) {
-      const d = v.p.distanceTo(v.q), h = v.hand * 0.012;
+      const d = v.p.distanceTo(v.q),
+        h = v.hand * 0.012;
       c.position.copy(v.p).add(new V(noise(s, i), noise(s, i + 5), noise(s, i + 9)).multiplyScalar(v.hand * 0.03));
       c.lookAt(v.q.x + noise(s, i + 2) * h * d, v.q.y + noise(s, i + 3) * h * d, v.q.z + noise(s, i + 4) * h * d);
       c.fov = v.fov;
@@ -138,9 +173,11 @@ export async function film(name) {
     async until(n, steps) {
       const s = find(n);
       for (let i = 0; i < steps; i++) {
-        if (step && step !== 'idle') s.waits ??= t;
-        const at = step.split('/')[1] ?? step;
-        if (s.when({ G, step: at, s: t - since, t, w: t - (s.waits ?? t) })) {
+        const at = step.split('/')[1] ?? step,
+          here = at === s.in;
+        if (here) s.waits ??= t;
+        else if (s.waits !== undefined || (step.includes('/') && !reel.query.includes(step.split('/')[0]))) return { missed: true, step, t };
+        if (here && s.when({ G, step: at, s: t - since, t, w: t - (s.waits ?? t) })) {
           shot = s;
           await s.set?.(G);
           shot.names = Object.keys(s.cams);
@@ -166,7 +203,9 @@ export async function film(name) {
     async frame(i, every) {
       let l = [];
       for (let j = 0; j < every; j++) {
-        const s = (i * every + j) / 60, k = Math.min(1, s / shot.secs), pic = j === every - 1;
+        const s = (i * every + j) / 60,
+          k = Math.min(1, s / shot.secs),
+          pic = j === every - 1;
         await one(
           () => shot.each?.(G, s, k),
           () => {

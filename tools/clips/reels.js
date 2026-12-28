@@ -2,18 +2,48 @@
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
   column = (G) => G.run()?.data.s01?.column ?? [],
   truck = (i) => (G) => G.run()?.cars.get('column' + i),
-  /** beside the hero, the wolf, a truck or somebody by name */ hero = (a, b, hand) => (G) => G.beside(() => G.P.root.position, () => G.P.root.rotation.y, a, b, hand),
-  wolf = (a, b, hand) => (G) => G.beside(() => G.wolf().root.position, () => G.wolf().yaw, a, b, hand),
-  car = (i, a, b, hand) => (G) => G.beside(() => truck(i)(G).position, () => truck(i)(G).yaw, a, b, hand),
+  /** beside the hero, the wolf, a truck or somebody by name */ hero = (a, b, hand) => (G) =>
+    G.beside(
+      () => G.P.root.position,
+      () => G.P.root.rotation.y,
+      a,
+      b,
+      hand,
+    ),
+  wolf = (a, b, hand) => (G) =>
+    G.beside(
+      () => G.wolf().root.position,
+      () => G.wolf().yaw,
+      a,
+      b,
+      hand,
+    ),
+  car = (i, a, b, hand) => (G) =>
+    G.beside(
+      () => truck(i)(G).position,
+      () => truck(i)(G).yaw,
+      a,
+      b,
+      hand,
+    ),
   foe = (a, b, hand) => (G) => {
     const q = G.men(80)[0];
-    return G.beside(q, () => q.root.rotation.y, a, b, hand);
+    return G.beside(
+      () => q.position,
+      () => q.yaw,
+      a,
+      b,
+      hand,
+    );
   },
-  rail = (...l) => (G) => G.dolly(...l),
+  rail =
+    (...l) =>
+    (G) =>
+      G.dolly(...l),
   own = (w) => (G) => G.own(w),
   hunter = (G) => G.g.vehicles.list.filter((v) => /^pick/.test(v.id)).sort((a, b) => flat(a.position, G.P.position) - flat(b.position, G.P.position))[0],
   near = (G, x, z, r) => flat(G.P.position, { x, z }) < r,
-  /** the game's own scene, whole */ scene = (name, when, secs, w = 1.3) => ({ name, when, secs, cams: { own: own(w) } });
+  /** the game's own scene, whole */ scene = (name, step, when, secs, w = 1.3) => ({ name, in: step, when, secs, cams: { own: own(w) } });
 export const REELS = {
   /** The night they came: the trucks, the river, the burning bazaar. */
   night: {
@@ -22,6 +52,7 @@ export const REELS = {
     shots: [
       {
         name: 'trucks',
+        in: 'road',
         when: ({ G }) => column(G)[0]?.position.z > -282,
         secs: 5,
         cams: {
@@ -34,6 +65,7 @@ export const REELS = {
       },
       {
         name: 'hide',
+        in: 'road',
         when: ({ G }) => column(G).some((v) => v.id === 'column2' && v.position.z > -173.2),
         secs: 8,
         cams: {
@@ -44,7 +76,8 @@ export const REELS = {
       },
       {
         name: 'river',
-        when: ({ step, s }) => step === 'river' && s > 44,
+        in: 'river',
+        when: ({ s }) => s > 44,
         secs: 5,
         cams: {
           face: wolf([1.35, 0.35, 0.75, 0.3, 0, 0.72, 34], [1.2, 0.3, 0.72, 0.3, 0, 0.72, 34]),
@@ -53,7 +86,8 @@ export const REELS = {
       },
       {
         name: 'run',
-        when: ({ G, step, s }) => step === 'bazaar' && s > 3 && G.P.position.x > -196,
+        in: 'bazaar',
+        when: ({ G, s }) => s > 3 && G.P.position.x > -196,
         secs: 5,
         cams: {
           front: hero([3.6, 0.7, 1.1, 0, 0, 1.15, 46], [3, 0.4, 1, 0, 0, 1.2, 46], 1.6),
@@ -63,7 +97,8 @@ export const REELS = {
       },
       {
         name: 'blast',
-        when: ({ G, step }) => step === 'bazaar' && near(G, -125.9, -155.4, 20),
+        in: 'bazaar',
+        when: ({ G }) => near(G, -125.9, -155.4, 20),
         secs: 6,
         cams: {
           behind: hero([-3.4, -1, 1, 6, 0.6, 1.8, 52], [-3, -0.8, 0.9, 6, 0.6, 1.8, 52], 1.8),
@@ -72,11 +107,12 @@ export const REELS = {
           high: rail([-152, 9, -136], [-149, 8, -138], [-122, 1.5, -160], [-122, 1.5, -160], [44, 44], 0.5),
         },
       },
-      scene('beam', ({ G, step, s }) => step === 'bazaar' && s > 20 && G.B.scene(), 8),
-      scene('box', ({ G, step }) => step === 'bazaar' && G.B.scene() && G.g.camera.fov < 36.5, 4),
+      scene('beam', 'bazaar', ({ G, s }) => s > 20 && G.B.scene(), 8),
+      scene('box', 'bazaar', ({ G }) => G.B.scene() && G.g.camera.fov < 36.5, 4),
       {
         name: 'fight',
-        when: ({ G, step, s }) => step === 'patrol' && s > 6 && G.men(45).length > 0 && G.fired(),
+        in: 'patrol',
+        when: ({ G, s }) => s > 6 && G.men(45).length > 0 && G.fired(),
         secs: 7,
         cams: {
           own: own(1.25),
@@ -88,7 +124,8 @@ export const REELS = {
       },
       {
         name: 'leap',
-        when: ({ G, step }) => step === 'patrol' && G.wolf()?.speed > 3.5 && G.men(60).some((q) => flat(q.position, G.wolf().root.position) < 6),
+        in: 'patrol',
+        when: ({ G }) => G.wolf()?.speed > 3.5 && G.men(60).some((q) => flat(q.position, G.wolf().root.position) < 7),
         secs: 5,
         cams: {
           front: wolf([3.4, 1.2, 0.5, 0, 0, 0.7, 48], [3, 1, 0.5, 0, 0, 0.9, 48], 1.4),
@@ -98,7 +135,8 @@ export const REELS = {
       },
       {
         name: 'fight2',
-        when: ({ G, step, w }) => step === 'patrol' && w > 25 && G.men(45).length > 0 && G.fired(),
+        in: 'patrol',
+        when: ({ G, w }) => w > 25 && G.men(45).length > 0 && G.fired(),
         secs: 7,
         cams: {
           own: own(1.25),
@@ -109,7 +147,8 @@ export const REELS = {
       },
       {
         name: 'home',
-        when: ({ G, step }) => step === 'patrol' && G.P.position.x > -92,
+        in: 'patrol',
+        when: ({ G }) => G.P.position.x > -92,
         secs: 6,
         cams: {
           front: hero([3.8, 0.6, 0.9, 0, 0, 1.25, 46], [3.1, 0.3, 0.9, 0, 0, 1.3, 46], 1.6),
@@ -126,7 +165,8 @@ export const REELS = {
     shots: [
       {
         name: 'fists',
-        when: ({ G, step }) => step === 'gate' && G.men(2.6).length > 0,
+        in: 'gate',
+        when: ({ G }) => G.men(2.6).length > 0,
         secs: 8,
         cams: {
           own: own(1.3),
@@ -134,15 +174,16 @@ export const REELS = {
           face: hero([2.4, 1.3, 1.4, 0.5, 0, 1.4, 44], [2.1, 1.1, 1.4, 0.5, 0, 1.4, 44], 1.6),
         },
       },
-      scene('door', ({ step, s }) => step === 'taken' && s > 3, 82, 1.3),
+      scene('door', 'taken', ({ s }) => s > 3, 82, 1.3),
       {
         name: 'after',
-        when: ({ G, step }) => step === 'store' && G.wolf()?.speed > 2.5,
+        in: 'store',
+        when: ({ G }) => G.wolf()?.speed > 2.5,
         most: 60,
         secs: 5,
         cams: { front: wolf([3, 0.5, 0.45, 0, 0, 0.6, 42], [2.6, 0.3, 0.4, 0, 0, 0.6, 42], 1.4) },
       },
-      { name: 'name', when: ({ step, s, G }) => step === 'fire' && G.B.scene() && G.g.camera.position.y - G.P.position.y > 9, secs: 10, cams: { own: own(1), wide: own(1.3) } },
+      { name: 'name', in: 'fire', when: ({ s, G }) => G.B.scene() && G.g.camera.position.y - G.P.position.y > 9, secs: 10, cams: { own: own(1), wide: own(1.3) } },
     ],
   },
   /** Dusk on the road north: he stands on the bed of a truck, two pickups with guns behind him. */
@@ -151,15 +192,37 @@ export const REELS = {
     bot: '04_road',
     shots: ['chase', 'chase2'].map((name, i) => ({
       name,
-      when: ({ step, s, w, G }) => step === 'home' && (i ? w > 14 : s > 3) && G.fired(),
+      in: 'home',
+      when: ({ step, s, w, G }) => (i ? w > 14 : s > 3) && G.fired(),
       secs: 6,
       cams: {
         own: own(1.25),
         front: hero([2, 0.9, 1.3, 0, 0, 1.4, 44], [1.7, 0.7, 1.3, 0, 0, 1.4, 44], 1.6),
         over: hero([-1.8, -0.8, 1.8, 12, 0, 0.6, 46], [-1.6, -0.7, 1.7, 12, 0, 0.6, 46], 1.6),
-        pick: (G) => G.beside(() => hunter(G).position, () => hunter(G).yaw, [7, 1.6, 0.6, 0, 0, 1, 44], [5, 1.3, 0.6, 0, 0, 1, 44], 1.8),
-        tail: (G) => G.beside(() => hunter(G).position, () => hunter(G).yaw, [-7, 1.4, 1.9, 14, 0, 1, 46], [-6, 1, 1.9, 14, 0, 1, 46], 1.6),
-        truck: (G) => G.beside(() => G.car('car').position, () => G.car('car').yaw, [4, 6.5, 1, -2, 0, 1.6, 50], [-1, 6, 1, -2, 0, 1.6, 50], 1.4),
+        pick: (G) =>
+          G.beside(
+            () => hunter(G).position,
+            () => hunter(G).yaw,
+            [7, 1.6, 0.6, 0, 0, 1, 44],
+            [5, 1.3, 0.6, 0, 0, 1, 44],
+            1.8,
+          ),
+        tail: (G) =>
+          G.beside(
+            () => hunter(G).position,
+            () => hunter(G).yaw,
+            [-7, 1.4, 1.9, 14, 0, 1, 46],
+            [-6, 1, 1.9, 14, 0, 1, 46],
+            1.6,
+          ),
+        truck: (G) =>
+          G.beside(
+            () => G.car('car').position,
+            () => G.car('car').yaw,
+            [4, 6.5, 1, -2, 0, 1.6, 50],
+            [-1, 6, 1, -2, 0, 1.6, 50],
+            1.4,
+          ),
       },
     })),
   },
@@ -170,7 +233,8 @@ export const REELS = {
     shots: [
       ...['second', 'third', 'wave2'].map((name) => ({
         name,
-        when: ({ step, s, G }) => step === name && s > 4 && G.men(60).length > 0 && G.fired(),
+        in: name,
+        when: ({ step, s, G }) => s > 4 && G.men(60).length > 0 && G.fired(),
         secs: 6,
         cams: {
           own: own(1.25),
@@ -181,9 +245,14 @@ export const REELS = {
       })),
       {
         name: 'dawn',
-        when: ({ step, s }) => step === 'dawn' && s > 6,
+        in: 'dawn',
+        when: ({ s }) => s > 6,
         secs: 30,
-        cams: { own: own(1.3), back: hero([-2.4, 0.5, 1.5, 6, 0, 1.6, 40], [-1.8, 0.3, 1.5, 6, 0, 1.6, 40]), face: hero([1.5, 0.6, 1.55, 0, 0, 1.55, 34], [1.2, 0.5, 1.55, 0, 0, 1.55, 34]) },
+        cams: {
+          own: own(1.3),
+          back: hero([-2.4, 0.5, 1.5, 6, 0, 1.6, 40], [-1.8, 0.3, 1.5, 6, 0, 1.6, 40]),
+          face: hero([1.5, 0.6, 1.55, 0, 0, 1.55, 34], [1.2, 0.5, 1.55, 0, 0, 1.55, 34]),
+        },
       },
     ],
   },
@@ -194,7 +263,8 @@ export const REELS = {
     shots: [
       {
         name: 'rope',
-        when: ({ step, s }) => step === 'walk' && s > 8,
+        in: 'walk',
+        when: ({ s }) => s > 8,
         secs: 6,
         cams: {
           front: hero([3.4, 0.7, 1, 0, 0, 1.2, 40], [2.8, 0.5, 1, 0, 0, 1.25, 40], 0.8),
@@ -211,7 +281,8 @@ export const REELS = {
     shots: [
       {
         name: 'lamps',
-        when: ({ step, s }) => step === 'scouts' && s > 45,
+        in: 'scouts',
+        when: ({ s }) => s > 45,
         secs: 6,
         cams: {
           front: hero([3.6, 0.7, 1, 0, 0, 1.2, 44], [3, 0.5, 1, 0, 0, 1.25, 44], 1.4),
