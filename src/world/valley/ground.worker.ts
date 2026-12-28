@@ -6,6 +6,7 @@ import { folder, ROW } from '../amir/data';
 import { crust } from '../amir/flats';
 import { survey } from '../../ui/survey';
 import { bare, edgeOf, HALF, inflate, middleOf, N, PAD, STEP, TILE, unpack, type TileData, type ValleyJson } from './format';
+import { get } from '../../core/get';
 /** normal: normals and hollows; mac: colour from above; draw: heights as they are drawn, a little lower under the roads; wood: how thick the trees stand, every 4 m; low: half floats every 4 m for the light code; map: the tile as on the survey map; harvest: its sheaves and straw stacks. */
 export interface TileMsg extends Omit<TileData, 'macro' | 'own' | 'near'> {
   t: 'tile';
@@ -168,7 +169,7 @@ function straw(d: TileData, w: World): Harvest {
   });
 }
 async function load(i: number, k: number) {
-  const r = await fetch(`${base}data/${city ?? folder(k)}/${i}_${k}.bin`);
+  const r = await get(`${base}data/${city ?? folder(k)}/${i}_${k}.bin`);
   if (!r.ok || !r.body) throw new Error(String(r.status));
   const raw = await inflate(r),
     t0 = performance.now(),

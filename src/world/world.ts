@@ -1,4 +1,4 @@
-import { rows, slabs } from './avenue';
+import { rows, slabs, taller } from './avenue';
 import type { Surface } from '../core/types';
 import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
@@ -7,10 +7,12 @@ import { End } from './end';
 import { join, joinLight, type AmirJson } from './amir/data';
 import type { LakeSound } from './amir/sound';
 import { carveRavines } from './ravines';
+import { raise } from './range';
 import { bare } from './valley/format';
 import type { City } from '../city/types';
 import { mainRoads } from '../city';
 import { Live } from './live';
+import { get } from '../core/get';
 export interface Road {
   cls: string;
   w: number;
@@ -64,7 +66,7 @@ export interface WorldJson {
   places: { n: string; /** name in Dari */ d?: string; x: number; z: number; t: Record<string, string> }[];
 }
 const load = async (u: string) => {
-  const r = await fetch(import.meta.env.BASE_URL + 'data/' + u);
+  const r = await get(import.meta.env.BASE_URL + 'data/' + u);
   if (!r.ok) throw new Error(u + ' ' + r.status);
   return r;
 };
@@ -275,8 +277,8 @@ export class World {
       load('buildings.json').then((r) => r.json()),
       load('height.bin').then((r) => r.arrayBuffer()),
       load('far_height.bin').then((r) => r.arrayBuffer()),
-      pixels('splat_a.png'),
-      pixels('splat_b.png'),
+      pixels('splat_a.webp'),
+      pixels('splat_b.webp'),
       load('trees.bin').then((r) => r.arrayBuffer()),
       load('amir/amir.json')
         .then((r) => r.json())
@@ -303,6 +305,7 @@ export class World {
       new Float32Array(t),
       this.buildings.map((q) => q.p),
     );
+    taller(this.trees, j.roads);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR };
     this.res = this.j.height.res;
     this.half = this.j.half;
@@ -310,9 +313,11 @@ export class World {
     this.h = un(h, this.j.height.min, this.j.height.max);
     carveRavines(this.h, this.res, this.half);
     this.far = un(f, this.j.far.min, this.j.far.max);
+    raise(this.far, this.j.far.res, this.j.far.half, v0?.tiles ?? []);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
     let v = q ? v0 : null;
     this.light = v && q ? readLight(q, v) : null;
+    if (v && this.light) taller(this.light.trees, [...this.j.roads, ...v.roads]);
     if (am && al) {
       this.light = joinLight(this.light, readLight(al, am));
       v = join(this.j, v, am);

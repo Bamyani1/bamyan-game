@@ -230,7 +230,7 @@ export function settings(
       );
     vol('Overall volume', 'master');
     vol('Music', 'music');
-    vol('Action music', 'action', 'While you hide, fight or flee in Sangar');
+    vol('Action music', 'action', 'While you hide, fight or flee in Salsal');
     vol('Voices', 'voice');
     vol('Sounds', 'sfx');
     mine(row, g, act.redraw);

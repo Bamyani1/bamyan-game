@@ -1,4 +1,4 @@
-# BAMYAN: The Light of Salsal
+# Salsal
 
 Third-person open-world game for desktop browsers, set in Bamyan, Afghanistan, on real map data.
 
@@ -22,7 +22,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 | Shift | Sprint | |
 | Space | Jump | Handbrake |
 | E | Talk, take, use, knock at a door | |
-| F | Enter vehicle. In Sangar with a gun in his hands: kick a man right in front of you | Get out |
+| F | Enter vehicle. In Salsal with a gun in his hands: kick a man right in front of you | Get out |
 | Left / right click | Light / heavy punch | |
 | Q | Block, dodge | |
 | C | Crouch | |
@@ -42,7 +42,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 
 On a horse: W A S D ride, Shift canter and then gallop, Alt walk or trot, Space jump, E or F get off. On foot, F or E beside his left side gets on, and H whistles for the horse you rode last. With a controller: left stick (a little for a walk), L3 canter and gallop, A jump, Y get off, RB whistle.
 
-In Sangar (its own entry in the title menu) the mouse aims and shoots once he carries the rifle: right click to aim, left click to shoot, R to load, the mouse wheel to change the gun. While aiming, V changes between shoulder and sights, and Q the shoulder. 1 and 2 are arm signs (noise, dark), hold 3 to throw a stone, or a hand grenade where he has some.
+In Salsal (its own entry in the title menu) the mouse aims and shoots once he carries the rifle: right click to aim, left click to shoot, R to load, the mouse wheel to change the gun. While aiming, V changes between shoulder and sights, and Q the shoulder. 1 and 2 are arm signs (noise, dark), hold 3 to throw a stone, or a hand grenade where he has some.
 
 Every key can be changed under Controls, Your own keys. Your pictures (P) stay in the album in this browser, the last 60 of them.
 

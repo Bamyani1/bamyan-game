@@ -6,6 +6,7 @@ import { el } from './index';
 import { arrow, badge, TINT } from './mapdraw';
 import { keyed } from './keys';
 import { GUIDE_DARI } from './guidedari';
+import { TESTERS } from '../core/testers';
 import { away, farTo, GUIDE, km, PLACES, TRIP, wayTo, type Place } from './places';
 import type { Hud } from './index';
 import { drop, pictures, save, type Picture } from './album';
@@ -244,7 +245,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
   const fares = L.save.fares,
     found = g.missions.sherds;
   const more: Record<string, Line[]> = {
-    [PART[0][0]]: [
+    [PART[0][0]]: TESTERS ? [] : [
       {
         id: 'taxi',
         icon: 'coin',
@@ -270,6 +271,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
       ((x) => `${every.filter((a) => a.n).length + x.filter((a) => !a.fresh).length} of ${every.length + x.length} tried`)(more[t] ?? []),
     );
   }
+  if (TESTERS) return;
   if (!lakes)
     part(
       'Days out',

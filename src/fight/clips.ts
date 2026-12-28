@@ -1,5 +1,6 @@
 import type { Library } from '../actors/rig';
 import type { Game } from '../core/types';
+import { get } from '../core/get';
 /** One recorded movement of a fight (tools/characters/blows.py); its clip has the same name. All begin and end in the first frame of `b_ready`. */
 export interface Move {
   name: string;
@@ -53,7 +54,7 @@ export async function blows(g: Game, lib: Library): Promise<void> {
   if (has.has(lib)) return;
   has.add(lib);
   const at = g.assets.base + 'characters/blows';
-  got ??= Promise.all([fetch(at + '.json').then((r) => (r.ok ? r.json() : null)), fetch(at + '.bin').then((r) => (r.ok ? r.arrayBuffer() : null))])
+  got ??= Promise.all([get(at + '.json').then((r) => (r.ok ? r.json() : null)), get(at + '.bin').then((r) => (r.ok ? r.arrayBuffer() : null))])
     .then(([j, b]) => (j && b ? { j: j as Table, d: new Int16Array(b) } : null))
     .catch(() => null);
   const s = await got;

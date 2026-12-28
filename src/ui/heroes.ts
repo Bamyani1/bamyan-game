@@ -1,4 +1,5 @@
 import type { Pair } from '../core/read';
+import { stands } from '../core/later';
 import type { Game } from '../core/types';
 import type { HeroId } from '../game/sangar/info';
 import { LEADS } from '../game/sangar/words';
@@ -52,6 +53,7 @@ export function heroes(
   (row.querySelector<HTMLElement>(`[data-id=lead-${last}]`) ?? (row.firstElementChild as HTMLElement | null))?.focus({ preventScroll: true });
 }
 /** Loads the portraits beforehand, so that no card stands there without a face. */
-export const portraits = (g: Game, list: HeroId[]) => {
+export const portraits = async (g: Game, list: HeroId[]) => {
+  await stands;
   for (const k of list) new Image().src = `${g.assets.base}ui/hero_${k}.jpg`;
 };

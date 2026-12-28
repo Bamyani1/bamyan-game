@@ -334,6 +334,7 @@ export function lamp(near = false) {
   let h = halo!;
   if (near) {
     h = h.clone();
+    /* it counts as new, or the engine leaves it out and it needs a shader that nobody prepared */ h.userData = {};
   }
   const s = new THREE.Sprite(h);
   s.scale.setScalar(1.6);
