@@ -856,7 +856,7 @@ export class Mind {
           break;
         }
         if (!this.lane(s.eyes(a), this.mark) || this.stray(a, f)) break;
-        const l = s.shoot(this.sees(f) ? w.fair.shot(s, f) : w.fair.wild(s));
+        const l = s.shoot(this.sees(f) ? w.fair.shot(s, f) : w.fair.wild(s), me && w.fair.warns);
         if (me && l?.who === f && l.struck) w.fair.from = { kind: 'hit', who: s, at: V().copy(s.position), k: 1, till: w.time() + 1.6 };
         if (i < shots - 1) yield* this.wait(gap);
       }

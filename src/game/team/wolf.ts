@@ -184,9 +184,9 @@ export class Gorgak {
   scout(x: number, z: number) {
     return this.start('scout', this.scouting(x, z));
   }
-  /** Follows a trail with his nose down and waits for the hero whenever he is too far behind. `lead`: he knows the way: he runs ahead, stops, looks back and barks for him. */
-  track(points: [number, number][], o: { wait?: number; lead?: boolean } = {}) {
-    return this.start('track', this.tracking(points, o.wait ?? 13, !!o.lead));
+  /** Follows a trail with his nose down and waits for the hero whenever he is too far behind. `lead`: he knows the way: he runs ahead, stops, looks back and barks for him. `calls`: somebody who has lost his way hears him each time he waits. */
+  track(points: [number, number][], o: { wait?: number; lead?: boolean; calls?: boolean } = {}) {
+    return this.start('track', this.tracking(points, o.wait ?? 13, !!o.lead, !!o.calls));
   }
   /** Shows himself there and barks, so that the men come after him, then he is off and comes back in a wide turn. */
   lure(x: number, z: number, to?: [number, number]) {
@@ -221,6 +221,12 @@ export class Gorgak {
     else if (k === 'growl') this.voice('wolf_growl', 0.6, 0);
     else if (k === 'bark') this.voice('wolf_bark', 0.9, 30);
     else if (k === 'yelp') this.voice('wolf_yelp', 0.9, 12);
+  }
+  /** For the hero alone: a low bark that no guard hears. */
+  calls() {
+    this.look(this.g.player.position.clone().setY(this.g.player.position.y + 1.5), 1.5);
+    this.body.do('bark');
+    this.voice('wolf_bark', 0.35, 0);
   }
   /** Looks there for a moment. */
   look(p: V3, secs = 2.5) {
@@ -913,7 +919,7 @@ export class Gorgak {
     this.look(P.position.clone().setY(P.position.y + 1.6), 2);
     return ok;
   }
-  private *tracking(l: [number, number][], wait: number, lead: boolean): Generator<void, boolean> {
+  private *tracking(l: [number, number][], wait: number, lead: boolean, calls: boolean): Generator<void, boolean> {
     const B = this.body,
       P = this.g.player;
     let nose = 0;
@@ -922,8 +928,13 @@ export class Gorgak {
         const late = (k: number) => flat(P.position, B.position) > k && flat(P.position, { x, z }) > flat(B.position, { x, z });
         if (late(wait)) {
           /* he looks back and waits */ B.do(null);
-          let t = 0;
+          let t = 0,
+            call = 0.6;
           while (late(wait * 0.55)) {
+            if (calls && (call -= this.dt) < 0) {
+              call = 6;
+              this.calls();
+            }
             this.look(P.position.clone().setY(P.position.y + 1.5), 0.5);
             if ((t += this.dt) > 5 && B.rest === 'stand') B.rest = 'sit';
             yield;

@@ -251,7 +251,7 @@ export interface UiApi {
     line: Pair,
   ): boolean;
   /** A warning that helps only now: it comes at once, before everything else that is or waits to be said. */ warn(speaker: string, line: Pair): void;
-  toast(title: Pair, body?: Pair): void;
+  toast(title: Pair, body?: Pair, whole?: boolean): void;
   /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: Pair, body: Pair): void;
   banner(title: string, sub?: Pair, kind?: 'start' | 'pass' | 'fail'): void;
   /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter: then it answers true. */ card(
