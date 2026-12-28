@@ -22,10 +22,11 @@ export async function talk(m: Run, l: No[], waits: () => boolean = () => false) 
       await m.until(() => !m.g.ui.talking);
     }
 }
-/** Is it being said right now? */
-export const saying = (m: Run, k: No) => {
-  const l = (m.g.ui as unknown as { talk: { q: { text: string; t: number }[] } }).talk.q[0];
-  return l?.text === SCRIPT[k].text && l.t > 0;
+/** Is it being said right now, and this share of it already? */
+export const saying = (m: Run, k: No, share = 0) => {
+  const T = (m.g.ui as unknown as { talk: { q: Shown[]; time(l: Shown): number } }).talk,
+    l = T.q[0];
+  return l?.text === SCRIPT[k].text && l.t > share * T.time(l);
 };
 /** Has he heard it, in this try or an earlier one? */
 export const heard = (m: Run, k: No) => ((m.data.keep?.heard ?? []) as No[]).includes(k);

@@ -379,7 +379,7 @@ export const river: Step = {
     await m.until(() => {
       if (sent && n.barked && !told) {
         told = true;
-        cries(m, '4.6');
+        /* they hear him first */ soon(m, 0.8, () => cries(m, '4.6'));
         goal(m, GOAL.shallow);
         m.mark('goal', on(m, SHORE), 'objective', LABEL.far);
       }
