@@ -235,59 +235,21 @@ export function better(m: Run, c: Cast): P2 | null {
     }
   return best;
 }
-/** what lies on the ground, until somebody lifts it */ export interface Lost {
-  o: THREE.Object3D;
-  lift(): void;
-}
-/** Kaka's rifle flies out of his hands that way, and Jan can't pick it up. The thing that lies there, if it has come. */
-export async function lose(m: Run, to: number, at?: V3): Promise<Lost | null> {
+/** Kaka's rifle flies out of his hands that way, and Jan can't pick it up. */
+export async function lose(m: Run, to: number, at?: V3) {
   const g = m.g,
     P = g.player as unknown as Hero,
     h = at ?? P.rig?.bone('R_Hand', V()) ?? P.position.clone();
   m.data.rifle?.drop();
   const k = await gunModel(g, 'enfield').catch(() => null);
-  if (!k || m.over) return null;
+  if (!k || m.over) return;
   const o = new THREE.Object3D();
   o.position.copy(h);
   o.rotation.set(0.3, P.yaw + 0.9, 0.4);
   g.engine.adopt(k.o);
   const { combat } = await import('../../../../combat'),
-    drops = combat(g).drops,
-    L = await drops.drop('enfield', 0, o, { x: Math.sin(to) * 2.3, y: 1, z: Math.cos(to) * 2.3 }, k);
+    L = await combat(g).drops.drop('enfield', 0, o, { x: Math.sin(to) * 2.3, y: 1, z: Math.cos(to) * 2.3 }, k);
   g.interact.remove(L.key);
-  return {
-    o: L.m.o,
-    lift: () => drops.gone(L, true),
-  };
-}
-const CARRIED = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0.08, 0));
-/** He picks Kaka's rifle up out of the dust and looks at it. `keep` goes on with what his other hand does. */
-export async function lifts(m: Run, t: Person, lost: Lost, keep: (r: Rig, dt: number) => void) {
-  let has = false,
-    up = 0;
-  const lay = new THREE.Quaternion(),
-    palm = V();
-  t.act = (r: Rig, dt: number) => {
-    keep(r, dt);
-    if (!has) return;
-    /* from how it lay to how one carries it along: by the middle, the muzzle ahead */ up = Math.min(1, up + dt / 0.6);
-    const k = THREE.MathUtils.smoothstep(up, 0, 1);
-    lost.o.quaternion.slerpQuaternions(lay, CARRIED, k);
-    r.palm(1, palm);
-    lost.o.position
-      .set(0, -0.02, -0.2 * k)
-      .applyQuaternion(lost.o.quaternion)
-      .add(palm);
-  };
-  t.faceTo(lost.o.position.clone());
-  void t.play('pickup', { speed: 1.25 });
-  await m.wait(0.6);
-  lost.lift();
-  lay.copy(t.root.quaternion).invert().multiply(lost.o.quaternion);
-  lost.o.matrixAutoUpdate = true;
-  t.root.add(lost.o);
-  has = true;
-  m.after(() => lost.o.removeFromParent());
 }
 /** Struck down: he falls by his own weight and stays there. */
 export function fell(m: Run, by: P2) {
