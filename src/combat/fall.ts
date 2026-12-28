@@ -198,8 +198,7 @@ export class Fall {
     P.x += vel.x * dt;
     P.y += vel.y * dt;
     P.z += vel.z * dt;
-    g.limp = null;
-    if (!old) g.update(dt);
+    /* he goes on flinching: standing him straight here would count as a leap */ if (!old) g.update(dt);
     this.read(at2, turns2);
     if (old) {
       at2.set(at);
@@ -207,7 +206,7 @@ export class Fall {
     }
     P.set(x, y, z);
     this.doll = new Doll(at, turns, (B[g.key.Pelvis].pos.y * g.bs * this.S) / 0.864 / (g.def.tall ?? 1));
-    this.doll.moving(at2, turns2, dt);
+    this.doll.moving(at2, turns2, dt, vel);
     const idle = g.lib.get('idle'),
       m = g.mq;
     for (let i = 0; i < all; i++) {
@@ -240,6 +239,7 @@ export class Fall {
     this.style();
     this.strike();
     this.walls();
+    g.squat = 0;
     g.limp = () => this.put();
     g.loose = true;
     g.stepping = false;
