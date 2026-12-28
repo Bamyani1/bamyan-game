@@ -50,7 +50,7 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 | `sound.ts` | tells the sound part where falls, shore and boat are (`g.world.lakeSound`); it plays nothing itself |
 | `data.ts` | lists of the lakes, joined with those of the valley |
 | `trip.ts` | the road trip and where it starts |
-| `far.ts` | the mountains round the lakes (`ring_*`, 16 km square, a dot every 8 m) and the hills up to the horizon |
+| `far.ts` | the mountains round the lakes (`ring_*`, 16 km square, a dot every 8 m; `tools/geo/amir_ring_sight.py` picks where the ground is fine: at lines against the sky) and the hills up to the horizon |
 | `shrine.ts` | the old building on the north shore, its terrace and the quay |
 | `water.ts` | lakes, ice, the line where wading ends |
 | `dam.ts` | travertine walls, waterfalls, lime flats |

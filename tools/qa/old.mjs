@@ -70,7 +70,8 @@ try {
   let sum = 0;
   const todo = list.filter((q) => !only.length || only.includes(q.id));
   if (rest) await life('(L, g, a) => { L.save.old.got.push(...a); }', list.filter((q) => !todo.includes(q)).map((q) => q.id));
-  const paid = await life('(L) => L.save.money');
+  /* some places are also views the hotel pays for */
+  const paid = await life('(L) => { const pay = L.pay.bind(L); window.__pays = []; L.pay = (n, why) => (window.__pays.push(n), pay(n, why)); return L.save.money; }');
   for (const q of todo) {
     const s = q.s;
     await life('(L, g, q) => { g.ui.hush(); const s = q.s, x = s.x - Math.cos(s.yaw) * 9, z = s.z + Math.sin(s.yaw) * 9; g.player.teleport(x, z, s.yaw); L.old.take(q); }', q);
@@ -105,7 +106,10 @@ try {
   }
   const s = await life('(L) => ({ old: L.save.old, money: L.save.money })');
   ok('the save knows them', s.old.got.length === (rest ? list.length : sum), JSON.stringify(s));
-  if (rest || sum === list.length) ok('the prize for all', s.money === paid + 2000 + todo.reduce((n, q) => n + q.pay, 0), `${paid} to ${s.money}`);
+  if (rest || sum === list.length) {
+    const more = await ev(() => window.__pays);
+    ok('the prize for all', more.filter((n) => n === 2000).length === 1 && s.money === [...more, ...todo.map((q) => q.pay)].reduce((a, n) => a + n, paid), `${paid} to ${s.money}, prize and hotel: ${more}`);
+  }
   const mend = await ev(async () => (await import('/src/game/save.ts')).mendSave({ v: 1, done: [], money: 1, sherds: [], fares: 0, old: { got: ['river', 3], now: 7 } }).old);
   ok('a broken save is mended', JSON.stringify(mend) === '{"got":["river"]}', JSON.stringify(mend));
   await life('(L, g) => { const s = L.acts.find((a) => a.info.id === "oldphotos").spot; g.player.teleport(s.x, s.z, s.yaw); }');

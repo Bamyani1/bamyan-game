@@ -198,7 +198,7 @@ export function layout(w: World): Layout {
         return lerp(n3(k + 0.5, o, 3.5), n3(k + 1.5, o, 3.5), smooth(0.8, 1, q - k));
       },
       torn =
-        (d.gully[i] * (4 + 6 * d.wild[i]) + (block(17) - 0.35) * (3 + 5 * d.wild[i]) + (block(5.3) - 0.5) * 2.2 + (n3(i / 2.6, 5, 1) - 0.5) * 1.1) *
+        (d.gully[i] * (4 + 6 * d.wild[i]) + (block(17) - 0.35) * (4.5 + 8 * d.wild[i]) + (block(5.3) - 0.5) * 3 + (n3(i / 2.6, 5, 1) - 0.5) * 1.1) *
         Math.min(1, (end / SIDE) * 0.9);
     d.H[i] = Math.max(0.3, (y - lerp(torn, gully, d.keep[i]) - d.foot[i]) * worn * (1 - low[i])) + crag(i, end, worn);
   }
@@ -349,13 +349,13 @@ export function cap(l: Layout, p: Path, F: Field, w: World) {
         if (st > 0) {
           const m = q + (n3(q / 23, d / 17, 3) - 0.5) * 14,
             rib = (s: number, o: number) => Math.abs(n3(m / s, o, d / (s * 5)) * 2 - 1);
-          y += st * ((rib(11, 5) - 0.5) * 11 + (rib(4.6, 8) - 0.45) * 3.4);
+          /* only cut in: what stands up behind the rim shows as pale spikes over the cliff */ y += st * ((rib(11, 5) - 1) * 6 + (rib(4.6, 8) - 1) * 1.6);
         }
       }
       if (tilt > 0) {
         /* the side of a ravine is torn as well */ const st = tilt * smooth(0, 0.1, t) * smooth(47, 40, d),
           r2 = (s: number, o: number) => Math.abs(n3(q / s + n3(d / 9, q / 9, o) * 0.8, d / (s * 0.8), o) * 2 - 1);
-        y += st * ((Math.abs(n3(d / 8.5 + n3(q / 14, 2, 41) * 1.1, 5, 21) * 2 - 1) - 0.5) * 17 + (r2(6, 33) - 0.5) * 6);
+        y += st * ((Math.abs(n3(d / 8.5 + n3(q / 14, 2, 41) * 1.1, 5, 21) * 2 - 1) - 1) * 8 + (r2(6, 33) - 1) * 2.5);
       }
       const e = Math.max(0, 1 - ds / 8);
       if (e > 0 && d > CR - 0.01) {

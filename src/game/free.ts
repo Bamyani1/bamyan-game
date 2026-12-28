@@ -1,3 +1,4 @@
+import { TESTERS } from '../core/testers';
 import * as THREE from 'three';
 import type { Game, NpcModel, V3, Vehicle } from '../core/types';
 import type { Person } from '../actors/person';
@@ -153,7 +154,7 @@ export class Free {
   init() {
     const g = this.g;
     this.life.init();
-    HIDE.forEach(([w, dx, dz], i) => {
+    if (!TESTERS) HIDE.forEach(([w, dx, dz], i) => {
       const a = typeof w === 'string' ? spot(g, w) : { x: w[0], z: w[1], y: g.world.heightAt(w[0], w[1]), yaw: 0 };
       const f = typeof w === 'string' && w.startsWith('ghol') ? { x: a.x + dx, z: a.z + dz } : freeSpot(g, a.x + dx, a.z + dz);
       const p = new THREE.Vector3(f.x, g.world.floorAt(f.x, f.z, a.y + 1.5) + 0.07, f.z);
@@ -422,7 +423,7 @@ export class Free {
   private hints(dt: number) {
     const v = this.g.player.vehicle,
       had = this.save.told ?? 0,
-      bit = !(had & 1) ? 1 : !(had & 2) && taxiable(v) ? 2 : 0;
+      bit = !(had & 1) ? 1 : !(had & 2) && !TESTERS && taxiable(v) ? 2 : 0;
     if (!bit || this.fare || this.g.player.state === 'scripted') return void (this.told = 0);
     if ((this.told += dt) < 4) return;
     this.told = 0;
@@ -431,7 +432,7 @@ export class Free {
     if (bit === 1)
       this.g.ui.later(
         ['Things to do', 'کارهای دیگر'],
-        ['Press J to see work, games and trips in the valley.', '{J} را بزن: کار، بازی و سفرهای دره را می‌بینی.'],
+        TESTERS ? ['Press J to see what you can do here.'] : ['Press J to see work, games and trips in the valley.', '{J} را بزن: کار، بازی و سفرهای دره را می‌بینی.'],
       );
     else this.g.ui.later(['Taxi work', 'تکسی‌رانی'], ['Press T to drive passengers for money.', '{T} را بزن و برای پیسه مسافر ببر.']);
   }
@@ -454,7 +455,7 @@ export class Free {
     if (this.photo && P.camera.mode !== 'photo') this.photo = false;
     this.shots.more = this.life.old.keys;
     this.shots.update(dt, this.photo);
-    if (g.input.pressed('KeyT') && !this.life.cur && !this.photo) {
+    if (g.input.pressed('KeyT') && !TESTERS && !this.life.cur && !this.photo) {
       if (this.fare) this.endFare(['You have stopped taxi work.', 'تکسی‌رانی را بس کردی.']);
       else if (g.world.atLakes)
         g.ui.toast(['Taxi work', 'تکسی‌رانی'], ['Passengers wait in Bamyan, not here at the lakes.', 'مسافرها در بامیان منتظرند، نی اینجا لب بندها.']);
