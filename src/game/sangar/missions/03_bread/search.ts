@@ -229,8 +229,7 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
   m.after(free, true);
   m.each((dt) => {
     if (!held.on || done) return;
-    /* his view goes to them once, then it is his again */ if ((turns += dt) < 1.3)
-      P.camera.yaw += wrap(face(P.position, one.pos) + 0.5 - P.camera.yaw) * (1 - Math.exp(-dt * 5));
+    /* his view goes to them once, then it is his again */ if (turns < 1.3) turns += P.camera.lead(face(P.position, one.pos) + 0.5, 5, dt) ? dt : 9;
     const I = g.input;
     /* he wants to run: then he runs, and they after him */ shift =
       I.down('ShiftLeft') && ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => I.down(k)) ? shift + dt : 0;
@@ -285,7 +284,7 @@ async function met(m: Run, H: Hill, all: (P2 & { yaw: number })[]) {
     arm += ((down ? 0 : 1) - arm) * (1 - Math.exp(-dt * 7));
     const q = r.palms[1];
     q.w = q.dir = arm;
-    /* seen a little from the side, or his back hides it */ if (!down) P.camera.yaw += wrap(to + 0.8 - P.camera.yaw) * (1 - Math.exp(-dt * 4));
+    /* seen a little from the side, or his back hides it */ if (!down) P.camera.lead(to + 0.8, 4, dt);
     q.p.set(-0.22, 1.47, 0.72);
     q.f.set(0.02, 0.06, 1).normalize();
     q.n.set(0.3, -0.95, 0).normalize();

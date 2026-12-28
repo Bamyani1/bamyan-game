@@ -21,7 +21,7 @@ import { cries, says, saying, talk } from './act';
 import { line } from './script';
 import { both, cut, during, face, upright } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
-import { about, at, begin, goal, head, near, night, on, say, show, soon } from './night';
+import { about, at, begin, goal, head, near, night, on, say, soon } from './night';
 
 /** The share of his first line after which he says "Lift the beam off me!" */
 const LIFT = 0.72;
@@ -45,7 +45,6 @@ export const bazaar: Step = {
     n.lamp?.silence();
     about(m, PURPOSE.both);
     head(m, GOAL.bazaar, [SHORE, ...ALONG, LANE], LABEL.way);
-    show(m, on(m, GAP));
     m.tip = TIP.fire;
     const k = (m.data.kaka = new Kaka(m));
     stalls(m);

@@ -48,7 +48,7 @@ function patchLight() {
   cut(
     'lights_pars_begin',
     'uniform vec2 CSM_cascades[CSM_CASCADES];',
-    'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat4 gShadowAt[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow, uGGone[4]; uniform float uGNear;\n#ifdef BEAST\n uniform mat4 modelMatrix;\n#endif\n#ifdef TRACKS\n uniform vec4 uGDrift; uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' +
+    'uniform vec2 CSM_cascades[CSM_CASCADES]; uniform sampler2D tCloudSh, tGroundH; uniform vec4 gCloudSun; uniform vec3 gBounce; uniform vec2 gGround; uniform mat4 gShadowAt[3]; uniform float uGWet, uGRain, gEnvFix, gSkyK, uGTime; uniform vec4 uGSnow, uGGone[4]; uniform float uGNear;\n#if defined(BEAST) || defined(FRINGE)\n uniform mat4 modelMatrix;\n#endif\n#ifdef TRACKS\n uniform vec4 uGDrift; uniform sampler2D tTrack; uniform vec4 uGTrack;\n#endif\nvec4 gSnowK = vec4(0.0, 0.0, 0.0, 1.0); /* a material may give its true normal here, and how much snow it keeps */\nfloat uGHs(vec2 p){ p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat uGVn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(uGHs(i), uGHs(i + vec2(1.0, 0.0)), f.x), mix(uGHs(i + vec2(0.0, 1.0)), uGHs(i + 1.0), f.x), f.y); }\n#ifdef PERSON\n uniform mat4 modelMatrix; uniform vec4 gRoomA, gRoomB;\n#endif\n' +
       PROBE_GLSL,
   );
   // Pictures of one thing lie the same way on it: one place for all instead of one for each. adoptMaterial() marks the materials where that is not so.
@@ -76,13 +76,18 @@ function patchLight() {
     'lights_fragment_begin',
     'IncidentLight directLight;',
     `IncidentLight directLight; float gCS = 1.0;
-#if defined(USE_CSM) && (defined(PERSON) || defined(BEAST) || defined(PLANT))
+#if defined(USE_CSM) && (defined(PERSON) || defined(FRINGE) || defined(BEAST) || defined(PLANT))
  { /* what comes between the lens and the hero dissolves, a person as a whole (actors/view_clear.ts) */
   float nK = 0.0;
-  #if defined(PERSON) || defined(BEAST)
-   for (int i = 0; i < 4; i++) { vec2 nO = modelMatrix[3].xz - uGGone[i].xy; if (dot(nO, nO) < 0.06) nK = max(nK, uGGone[i].w); }
+  #ifndef PLANT
+   #ifdef BEAST
+    float nB = 1.0;
+   #else
+    float nB = 0.0;
+   #endif
+   for (int i = 0; i < 4; i++) { vec2 nO = modelMatrix[3].xz - uGGone[i].xy; if (uGGone[i].z == nB && dot(nO, nO) < 0.06) nK = max(nK, uGGone[i].w); }
   #endif
-  #ifndef PERSON
+  #if defined(BEAST) || defined(PLANT)
    #ifdef PLANT
     float nW = max(uGNear, 0.0);
    #else
@@ -316,7 +321,7 @@ export class Engine {
     /** how much of the crops stands, how cold it is */ gCrop: { value: new THREE.Vector2(1, 0) },
     /** prints in the snow, see tracks.ts: middle x and z, 1 / side, 1 when in use */ gTrack: { value: new THREE.Vector4() },
     /** beasts and leaves nearer to the lens than this dissolve, metres; less than 0: only beasts */ gNear: { value: 0 },
-    /** people who give way to the lens: place (x, z), how far they are gone */ gGone: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
+    /** who gives way to the lens: place (x, z), 1 for a beast, how far he is gone */ gGone: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
     /** the middle of the hero from his hips to his hair, and half of that height; 0: nothing opens before him */ gHim: { value: new THREE.Vector4() },
     /** pillars between him and the lens: place (x, z), radius, how far they are gone */ gPost: { value: [0, 1].map(() => new THREE.Vector4()) },
     tTrack: { value: null as THREE.Texture | null },
@@ -653,6 +658,7 @@ export class Engine {
     if (plant || m.userData.noProbe || /^(heritage|rock)/.test(m.name)) d.NO_PROBE = '';
     /* the cliff works out its own darkness inside */ if ((k === 'high' && !plant) || k === 'ultra') d.SOFT_SHADOW = '';
     /* leaves overlap many times over */ if (m.userData.part) d.PERSON = '';
+    if (m.userData.fringe) d.FRINGE = '';
     if (m.userData.snow) d.SNOW = '';
     if (m.userData.tracks) d.TRACKS = '';
     return d;
