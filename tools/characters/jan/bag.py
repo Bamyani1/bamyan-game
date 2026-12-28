@@ -1,11 +1,10 @@
 """Jan's backpack from the 3D model that Pixal3D made of its own pictures: cuts away what does not belong to him and lays the real cloth of the pictures on it.
 
 python bag.py <detailed.glb> <folder of the pictures> <work> <folder for the pictures of cloth> <pip folder: xatlas, embreex>
-Writes <work>/bag.npz with the bag and its bottle, for pack.py, and bag_col.jpg, bag_nor.jpg, bag_rough.jpg.
+Writes <work>/bag.npz with the bag and its bottle, for pack.py, and bag_col.jpg, bag_nor.jpg, bag_rough.jpg, and strap_col.jpg for the shoulder straps.
 The model: up is +y, the outer side looks to -z, his back is at +z. For him: side, outwards and up, in metres from the lower edge of the back.
 """
 
-import io
 import json
 import struct
 import sys
@@ -435,6 +434,12 @@ def main(glb, folder, work, out, libs):
     rough = np.interp(blur(lum, 2), [0.012, 0.035], [0.55, 0.92])
     write = lambda name, a: cv2.imwrite(f"{out}/{name}.jpg", (np.clip(a, 0, 1) * 255).round().astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 95])
     write("bag_col", srgb(im)[..., ::-1])
+    # the shoulder straps wear the same canvas, mirrored so that it repeats
+    tile = cv2.imread(f"{folder}/backpack_angled_1.jpg")[520:780, 975:1230].astype(np.float32)
+    tile = np.log(np.maximum(linear(tile / 255), 2e-3)).astype(np.float32)
+    tile -= blur(tile, 32)
+    tile = np.concatenate([tile, tile[:, ::-1]], 1)
+    write("strap_col", srgb(0.42 * np.exp(0.22 * np.concatenate([tile, tile[::-1]]))))
     write("bag_nor", unit(slope)[..., ::-1] * 0.5 + 0.5)
     write("bag_rough", cv2.resize(np.dstack([rough] * 3), (1024, 1024), interpolation=cv2.INTER_AREA))
     _, first, one = np.unique(np.round(P * 20000).astype(np.int64), axis=0, return_index=True, return_inverse=True)  # sewn together where the flat picture is cut, or it falls apart when it is made lighter

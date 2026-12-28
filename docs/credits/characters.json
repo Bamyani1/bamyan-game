@@ -133,6 +133,18 @@
   "changes": "Light taken out, views joined and laid on his shape (tools/characters/jan/skin.py, cloth.py)."
  },
  {
+  "source": "Pixal3D, a tool that turns pictures into a 3D shape",
+  "author": "Tencent ARC Lab",
+  "licence": "MIT",
+  "url": "https://huggingface.co/TencentARC/Pixal3D",
+  "used": {
+   "models": [
+    "Jan's backpack, made from this project's own pictures of it"
+   ]
+  },
+  "changes": "Straps and flaps cut away, holes closed, coloured again from the pictures, bottle and shoulder straps made new, thinned (tools/characters/jan/bag.py, pack.py)."
+ },
+ {
   "source": "Original work for this project: Jan of the test version",
   "author": "Project",
   "licence": "Project licence",
