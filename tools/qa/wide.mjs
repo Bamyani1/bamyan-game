@@ -52,14 +52,14 @@ function stage() {
     await g.missions.free.life.pack.come(x + side * Math.cos(yaw), z - side * Math.sin(yaw), yaw);
   };
   /** from a to b in so many seconds, the hero kept out of the picture behind the camera */
-  const glide = (h, secs, a, b) => ({
+  const glide = (h, secs, a, b, wait = 3) => ({
     secs,
     async set() {
       hour(h);
       view = a;
       const l = Math.hypot(a[3] - a[0], a[5] - a[2]);
       P.teleport(a[0] - ((a[3] - a[0]) / l) * 9, a[2] - ((a[5] - a[2]) / l) * 9);
-      await steps(3);
+      await steps(wait);
     },
     at: (s) => (view = a.map((v, i) => v + ((b[i] - v) * s) / secs)),
   });
@@ -108,8 +108,8 @@ function stage() {
     },
     valley: glide(7, 4, [-486, 13, -296, -690, 28, -760, 50], [-478, 15, -306, -690, 28, -760, 50]),
     run: run(7.2, 3.5, -950, -668, -860, -655),
-    bazaar: glide(16, 3.5, [130, 1.9, -222, 60, 3, -212, 50], [126, 1.9, -221.5, 60, 3, -212, 50]),
-    shore: glide(10, 4, [884, 1.7, 18718, 976, 3, 18680, 58], [887, 1.7, 18717, 976, 3, 18680, 58]),
+    bazaar: glide(16, 3.5, [130, 1.9, -222, 60, 3, -212, 50], [126, 1.9, -221.5, 60, 3, -212, 50], 14),
+    shore: glide(10, 4, [884, 1.7, 18718, 976, 3, 18680, 58], [884, 2.5, 18718, 976, 4, 18686, 58]),
     fire: glide(null, 4, [-186, 1.7, -112, -112, 6, -169, 50], [-183, 1.7, -114, -112, 6, -169, 50]),
   };
   S.shore.place = 'lake';
