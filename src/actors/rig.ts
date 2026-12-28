@@ -417,8 +417,12 @@ export class Rig {
   }
   /** Seconds that the reduced body may stand in for the full one, which the graphics chip has not got yet: else only what he carries would be seen. */
   private late = 0;
+  /** The graphics chip has all of the full body that is seen. */
+  get shown() {
+    return this.full.every((m) => !m.visible || !m.layers.isEnabled(0) || frames.drawn(m));
+  }
   private arrive(dt: number) {
-    this.late = this.full.every((m) => !m.visible || !m.layers.isEnabled(0) || frames.drawn(m)) ? 0 : this.late - dt;
+    this.late = this.shown ? 0 : this.late - dt;
     if (this.late <= 0) this.reduced(false);
   }
   private reduced(on: boolean) {

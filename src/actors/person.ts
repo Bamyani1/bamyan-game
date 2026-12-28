@@ -889,9 +889,9 @@ export class Person implements FighterNpc {
   private get crossed() {
     return this.sat && this.loopC?.[0] === 'sit_ground' && !this.rig?.sits && !/^(woman|girl)/.test(this.model);
   }
-  /** He is loaded, and so is the shirt over his legs. */
+  /** He can be drawn, and the shirt lies over his legs if he sits so. */
   get whole() {
-    return !!this.rig && (!this.crossed || this.rig.laid);
+    return !!this.rig?.shown && (!this.crossed || this.rig.laid);
   }
   /** His long shirt lies over his legs as soon as he sits, and hangs again when he gets up. */
   private fold(r: Rig, dt: number, D: number) {
