@@ -167,6 +167,7 @@ export async function film(name) {
       if (d < 60) w.vis?.setLod(0, d);
     }
     for (const n of g.npcs.list) if (n.rig && n.position.distanceTo(c.position) < 45) n.rig.setLod(0);
+    if (shot.at) G.calm();
     shot.light?.(G);
     /* every shadow map anew: the last picture was seen from somewhere else */ e.n = 4;
     draw(i ? 0 : late);
