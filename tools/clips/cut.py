@@ -16,13 +16,13 @@ CLIPS = json.load(open(os.path.join(os.path.dirname(__file__), 'clips.json')))
 def run(*a): subprocess.run([str(x) for x in a], check=True)
 def secs(f): return float(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f]).decode().strip().strip(','))
 def html(text, kind):
-    top = {'end': 260, 'low': 1200}.get(kind, 330)
+    top = {'end': 260, 'low': 960}.get(kind, 330)
     font = os.path.join(ROOT, 'public/assets/fonts/alegreya-sans-latin-%s-normal.woff2')
     css = ''.join("@font-face{font-family:A;font-weight:%s;src:url('file://%s')}" % (w, font % w) for w in (400, 700, 800))
     body = '<br>'.join(text.split('\n'))
     if kind == 'end': body = f'<b>{TITLE.upper()}</b><i>{body}</i>'
     return f"""<!doctype html><meta charset=utf-8><style>{css}*{{margin:0}}body{{width:{W}px;height:{H}px;font-family:A;color:#fff;text-align:center;position:relative}}
-    div{{position:absolute;left:90px;right:90px;top:{top}px;font-weight:700;font-size:78px;line-height:1.12;text-wrap:balance;text-shadow:0 2px 5px #000a,0 0 34px #0009}}
+    div{{position:absolute;left:90px;right:90px;top:{top}px;font-weight:700;font-size:78px;line-height:1.12;text-wrap:balance;text-shadow:0 2px 5px #000a,0 0 12px #0008,0 0 40px #000b}}
     b{{display:block;font-weight:800;font-size:176px;letter-spacing:.09em;margin-right:-.09em;line-height:1}} i{{display:block;font-style:normal;font-size:54px;margin-top:22px}}</style><div>{body}</div>"""
 def pictures(jobs):
     """[(html, png)]: drawn by the browser, see-through"""

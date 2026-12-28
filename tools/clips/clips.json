@@ -1,10 +1,10 @@
 {
-  "cliff": { "shots": ["arman", "fields", "valley"], "own": [5, 16, 7], "music": ["calm_morning", 0, -3], "trim": { "arman": [0, 4.6] },
+  "cliff": { "shots": ["arman", "fields", "valley"], "own": [5, 18, 7], "music": ["calm_morning", 0, -3], "trim": { "arman": [0, 4.6] },
     "captions": [[0.2, 4.3, "Bamyan,\nfive in the morning"], [4.9, 8.6, "When did you\nlast see it?", "low"], [9.2, 10.9, "You can walk here"]] },
   "wolf": { "shots": ["front", "close", "side", "sun"], "own": [2, 2, 3, 3], "music": ["music_explore", 0, -5], "trim": { "front": [0, 2.6], "close": [0.4, 3] },
     "captions": [[0.2, 2.5, "This is Gorgak"], [2.7, 5.1, "Yes, he is a wolf"], [5.4, 8.5, "You run,\nhe runs"]] },
-  "stars": { "shots": ["lake", "boats", "swans"], "own": [16, 14, 10], "music": ["calm_stars", 0, -2], "trim": { "lake": [0.05, 6] },
-    "captions": [[0.3, 3.4, "Band-e Amir,\neleven at night"], [3.7, 7.5, "The real Milky Way,\nin the water too"], [11.1, 13.3, "Even the swan boats\nare here"]] },
+  "stars": { "shots": ["lake", "swans", "boats"], "own": [16, 14, 14], "music": ["calm_stars", 0, -2], "trim": { "lake": [0.05, 6], "swans": [1.8, 5] },
+    "captions": [[0.3, 2.9, "Band-e Amir,\neleven at night"], [3.1, 5.9, "The real Milky Way,\nin the water too"], [6.1, 9, "Even the swan boats\nare here"]] },
   "buggy": { "shots": ["jump", "side", "front", "chase"], "own": [-1, 2, 0, 0], "music": ["music_chase", 0, -8], "trim": { "jump": [0.2, 2.8], "side": [0, 2.8], "chase": [0.4, 4.4] },
     "captions": [[0.2, 2.4, "Rush hour in Bamyan"], [2.7, 5.2, "No traffic lights"], [5.5, 8.2, "No traffic either"]] },
   "fire": { "shots": ["blast", "people", "run", "above"], "own": [0, 0, 0, 0], "music": ["music_tense", 0, -7], "trim": { "blast": [0, 2], "people": [0.6, 4], "run": [0.7, 3] },

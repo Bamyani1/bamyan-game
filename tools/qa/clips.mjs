@@ -101,7 +101,7 @@ function stage() {
   const steer = (to) => { const d = wrap(to - car.yaw); keys('KeyW', d > 0.05 ? 'KeyA' : '', d < -0.05 ? 'KeyD' : ''); };
   const straight = () => steer(line);
   const on = () => car.position, nose = () => car.yaw;
-  const still = (x, z, yaw, wait = 0) => async () => { put(x, z, yaw); keys(); await settle(); await new Promise((r) => window.__clock.real.st(r, wait * 1000)); await settle(); };
+  const still = (x, z, yaw) => async () => { put(x, z, yaw); keys(); await settle(); };
 
   /* the burning street of the first night */
   const TO_HIM = [[-168, -121], [-150, -134], [-138, -143.5], [-131, -149]], STREET = [[-168, -121], [-150, -133], [-138, -140.5], [-126, -147], [-110, -158], [-94, -170]];
@@ -127,7 +127,7 @@ function stage() {
     stars: [
       { name: 'lake', secs: 6, hour: [22.5, 23.6], free: true, set: still(1640, 17720, 0), cam: () => glide([1600, 0.7, 17800, 1380, 130, 18500, 74], [1600, 2.6, 17800, 1380, 165, 18500, 72]) },
       { name: 'boats', secs: 5, hour: [22.9, 23.5], free: true, set: still(920, 18680, 0), cam: () => glide([912, 5, 18686, 830, 58, 18990, 72], [902, 9, 18692, 826, 72, 18990, 72]) },
-      { name: 'swans', secs: 5, hour: [23, 23.5], free: true, set: still(859, 18728, 0, 25), cam: () => glide([853, 1.5, 18739, 840, 7, 18762, 70], [848, 2.5, 18735.5, 836, 9, 18762, 70]) },
+      { name: 'swans', secs: 5, hour: [23, 23.5], free: true, set: still(859, 18728, 0), cam: () => glide([853, 1.5, 18739, 840, 7, 18762, 70], [848, 2.5, 18735.5, 836, 9, 18762, 70]) },
     ],
     buggy: [
       { name: 'jump', secs: 3.4, hour: [17.35, 17.36], set: () => ride(-1205.33, -470.2, 3.29, 390, straight), each: straight, cam: () => () => { const p = car.position; c.position.set(-1221, ground(-1221, -601) + 0.7, -601); c.fov = 58; c.lookAt(p.x, p.y + 0.9, p.z); } },
