@@ -213,7 +213,8 @@ async function taken(m: Run, k: Kaka, view: View) {
   /* when he has it in his own hands */ let since = 0;
   await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));
   (g.player as unknown as Hero).crouching = false;
-  await m.scene([say(line('5.12'), { cam: () => face(m, P, { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
+  /* he still bends over the rifle and gets up while he speaks: the picture waits where his head will be */ const upright = () => ({ position: P.position, yaw: P.yaw, rig: null });
+  await m.scene([say(line('5.12'), { cam: () => face(m, upright(), { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
   stays(m, k);
 }
 /** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */
