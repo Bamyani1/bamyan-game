@@ -142,9 +142,9 @@ function frames(P: Float32Array) {
       }
   return F;
 }
-/** One part of him that wears a piece of the shirt or lies on it: its forms with the same points, and the matrices of its bones as he sits. */
+/** One part of him that wears a piece of the shirt or lies on it, and the matrices of its bones as he sits. */
 export interface Part {
-  forms: THREE.BufferGeometry[];
+  geo: THREE.BufferGeometry;
   M4: Float32Array;
   /** the pelvis among them */ hip: number;
   /** metres that it lies over the shirt */ over: number;
@@ -182,31 +182,29 @@ class Cloth {
     return true;
   }
   /** The same part with its shirt laid over the legs. */
-  *of({ forms, M4, hip, over }: Part, out: Map<THREE.BufferGeometry, THREE.BufferGeometry>): Generator<void> {
-    const bd = forms[0].attributes.aBd;
+  of({ geo, M4, hip, over }: Part, out: Map<THREE.BufferGeometry, THREE.BufferGeometry>): void {
+    const bd = geo.attributes.aBd;
     let any = false;
     for (let i = 0; i < bd.count && !any; i++) any = skirt(bd, i, this.u);
     if (!any) return;
-    /* the thinner one would cut through his knees */ const I = this.closed ? forms[0].index! : this.cut(forms[0]),
-      A = yield* this.lay(forms[0], M4, hip, over);
-    const { position: p, skinIndex: j, skinWeight: w } = forms[0].attributes,
+    /* the thinner one would cut through his knees */ const I = this.closed ? geo.index! : this.cut(geo),
+      A = this.lay(geo, M4, hip, over);
+    const { position: p, skinIndex: j, skinWeight: w } = geo.attributes,
       gone = new Uint8Array(bd.count),
       seen: number[] = [];
-    for (let i = 0, n = 0; i < bd.count; i++) {
+    for (let i = 0; i < bd.count; i++) {
       if (bd.getW(i) < 2.5) continue;
-      if (n++ % 500 === 0) yield;
       gone[i] = +this.hides(sit(M4, p, j, w, i, X));
     }
-    yield;
     for (let t = 0; t < I.count; t += 3) {
       const T = [I.getX(t), I.getX(t + 1), I.getX(t + 2)];
       if (!T.every((i) => gone[i])) seen.push(...T);
     }
     const r = new THREE.BufferGeometry();
-    for (const [k, a] of Object.entries(forms[0].attributes)) r.setAttribute(k, a);
+    for (const [k, a] of Object.entries(geo.attributes)) r.setAttribute(k, a);
     ['position', 'normal', 'skinIndex', 'skinWeight'].forEach((k, e) => r.setAttribute(k, A[e]));
     r.setIndex(new THREE.BufferAttribute(new (I.array.constructor as Uint32ArrayConstructor)(seen), 1));
-    for (const g of forms) out.set(g, r);
+    out.set(geo, r);
     this.edge.clear();
   }
   /** Points at the side seams, which are open from here on. */ private edge = new Set<number>();
@@ -226,7 +224,7 @@ class Cloth {
     /* what is left of the seam itself would hang there like a thread */ const I = L.filter((T) => !T.every((i) => this.edge.has(i))).flat();
     return new THREE.BufferAttribute(new (ix.array.constructor as Uint32ArrayConstructor)(I), 1);
   }
-  private *lay(g: THREE.BufferGeometry, M4: Float32Array, hip: number, over: number): Generator<void, THREE.BufferAttribute[]> {
+  private lay(g: THREE.BufferGeometry, M4: Float32Array, hip: number, over: number): THREE.BufferAttribute[] {
     const { position: p, normal: n, skinIndex: j, skinWeight: w, aBd: bd } = g.attributes,
       u = this.u,
       Q = p.clone() as THREE.BufferAttribute,
@@ -242,9 +240,8 @@ class Cloth {
       out = new Float32Array(p.count * 3),
       v = new THREE.Vector3(),
       d = new THREE.Vector3();
-    for (let i = 0, n = 0; i < p.count; i++) {
+    for (let i = 0; i < p.count; i++) {
       if (!skirt(bd, i, u)) continue;
-      if (n++ % 400 === 0) yield;
       mine[i] = 1;
       const x = bd.getX(i),
         y = bd.getY(i),
@@ -289,27 +286,25 @@ class Cloth {
       J.setXYZW(i, hip, 0, 0, 0);
       W.setXYZW(i, 1, 0, 0, 0);
     }
-    yield;
     const name = names(bd);
-    for (let e = 0; e < 3; e++) yield* this.lift(g.index!, mine, out, name, over);
+    for (let e = 0; e < 3; e++) this.lift(g.index!, mine, out, name, over);
     for (let i = 0; i < p.count; i++) {
       if (!mine[i]) continue;
       v.fromArray(out, i * 3).applyMatrix4(back);
       Q.setXYZ(i, v.x, v.y, v.z);
     }
-    yield* this.light(g, mine, out, back, R, M4);
+    this.light(g, mine, out, back, R, M4);
     return [Q, R, J, W];
   }
   /** The sides of a big triangle and its middle stay off the legs too, not only its corners. */
-  private *lift(ix: THREE.BufferAttribute, mine: Uint8Array, out: Float32Array, name: (i: number) => number, over: number): Generator<void> {
+  private lift(ix: THREE.BufferAttribute, mine: Uint8Array, out: Float32Array, name: (i: number) => number, over: number): void {
     const by = new Map<number, THREE.Vector3>(),
       o = new Float32Array(3),
       at = new Float64Array(3),
       T = [0, 0, 0];
-    for (let t = 0, m = 0; t < ix.count; t += 3) {
+    for (let t = 0; t < ix.count; t += 3) {
       for (let e = 0; e < 3; e++) T[e] = ix.getX(t + e);
       if (!mine[T[0]] || !mine[T[1]] || !mine[T[2]]) continue;
-      if (m++ % 250 === 0) yield;
       for (let e = 0; e < 4; e++) {
         const S = e < 3 ? [T[e], T[(e + 1) % 3]] : T;
         X.set(0, 0, 0);
@@ -334,24 +329,16 @@ class Cloth {
       }
   }
   /** Which way the laid cloth looks. Points at one place count as one, unless they are the two sides of a sheet. */
-  private *light(
-    g: THREE.BufferGeometry,
-    mine: Uint8Array,
-    out: Float32Array,
-    back: THREE.Matrix4,
-    R: THREE.BufferAttribute,
-    M4: Float32Array,
-  ): Generator<void> {
+  private light(g: THREE.BufferGeometry, mine: Uint8Array, out: Float32Array, back: THREE.Matrix4, R: THREE.BufferAttribute, M4: Float32Array): void {
     const { position: p, normal: n, skinIndex: j, skinWeight: w, aBd: bd } = g.attributes,
       ix = g.index!,
       at = new Map<number, number[]>(),
       name = names(bd),
       A = [0, 1, 2].map(() => new THREE.Vector3()),
       T = [0, 0, 0];
-    for (let t = 0, m = 0; t < ix.count; t += 3) {
+    for (let t = 0; t < ix.count; t += 3) {
       for (let e = 0; e < 3; e++) T[e] = ix.getX(t + e);
       if (!mine[T[0]] && !mine[T[1]] && !mine[T[2]]) continue;
-      if (m++ % 700 === 0) yield;
       T.forEach((i, e) => A[e].fromBufferAttribute(p, i));
       X.subVectors(A[1], A[0]).cross(Y.subVectors(A[2], A[0]));
       const { x, y, z } = X;
@@ -365,7 +352,6 @@ class Cloth {
           else at.set(k, [x, y, z, X.x, X.y, X.z]);
         }
     }
-    yield;
     const turn = new THREE.Matrix3().setFromMatrix4(back);
     for (let i = 0; i < mine.length; i++) {
       const L = mine[i] && at.get(name(i));
@@ -413,16 +399,15 @@ export interface Laid {
   by: Map<THREE.BufferGeometry, THREE.BufferGeometry>;
   hands: THREE.Vector3[];
 }
-/** Lays the shirt of a body, the first of the parts, and what the others have of it. `bones`: the pieces of the left leg, of the right leg, and the hips, `up`: how high his hips stand, `closed`: its side seams are. Works in small bites, so that no frame waits for it. Without forms: this body has no long shirt. */
-export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boolean): Generator<void, Laid> {
-  const { forms, M4 } = parts[0],
-    { position: p, skinIndex: j, skinWeight: w, aBd: bd } = forms[0].attributes,
+/** Lays the shirt of a body, the first of the parts, and what the others have of it. `bones`: the pieces of the left leg, of the right leg, and the hips, `up`: how high his hips stand, `closed`: its side seams are. It takes long, so it is done beside the game. Without forms: this body has no long shirt. */
+export function layShirt(parts: Part[], bones: Bone2[], up: number, closed: boolean): Laid {
+  const { geo, M4 } = parts[0],
+    { position: p, skinIndex: j, skinWeight: w, aBd: bd } = geo.attributes,
     u = up / H0,
     own: number[] = [],
     v = new THREE.Vector3(),
     at = new Float64Array(3);
   for (let i = 0; i < p.count; i++) if (skirt(bd, i, u)) own.push(i);
-  yield;
   const legs = bones.map((b) => new Limb(b.a, b.b));
   /* trousers, shoes and bare ankles, each to the bone it is nearest to */ for (let i = 0; i < p.count; i++) {
     if (Math.abs(bd.getW(i)) < 0.5 || bd.getY(i) > (bd.getW(i) < 1.5 ? 0.5 : 0.8) * u || Math.abs(bd.getX(i)) > 0.36 * u) continue;
@@ -454,10 +439,9 @@ export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boo
         over.set(k, Math.min(over.get(k) ?? 9, v.y));
       }
   }
-  yield;
   const lies = new Set<number>();
   /** The clip puts his hands on bare knees: out of the trousers with them, and on top of the cloth where it lies. */
-  function* hands(): Generator<void, THREE.Vector3[]> {
+  function hands(): THREE.Vector3[] {
     const both: THREE.Vector3[] = [];
     for (const side of [1, -1]) {
       const L: THREE.Vector3[] = [],
@@ -466,7 +450,6 @@ export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boo
       for (let i = 0; i < p.count; i++)
         if (Math.round(bd.getW(i)) === 1 && bd.getX(i) * side > 0.36 * u && bd.getY(i) < 1.2 * u) L.push(sit(M4, p, j, w, i, new THREE.Vector3()));
       for (let e = 0; e < 20; e++) {
-        if (e % 3 === 0) yield;
         let far = 0.002;
         Y.set(0, 0, 0);
         for (const q of L) {
@@ -495,8 +478,7 @@ export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boo
   for (let b = 0; b < 2; b++)
     for (let c = 0; c <= K; c++)
       for (let e = 0; e < own.length; e++) if (apart(T[e], turnOf(b, c)) < 0.14) hem[b * (K + 1) + c] = Math.min(hem[b * (K + 1) + c], H[e]);
-  /* a short one stays in his lap */ if (hem.some((h) => h > 0.5 * u || h < 0.3 * u)) return { by: new Map(), hands: yield* hands() };
-  yield;
+  /* a short one stays in his lap */ if (hem.some((h) => h > 0.5 * u || h < 0.3 * u)) return { by: new Map(), hands: hands() };
   const ring = Array.from({ length: ROW }, () => new THREE.Vector3());
   for (let b = 0; b < 2; b++)
     for (let c = 0; c <= K; c++) {
@@ -517,13 +499,12 @@ export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boo
           if (!k) ring[q].addScaledVector(sit(M4, p, j, w, own[e], v), g);
         }
       }
-      if (S.some((v) => !v)) return { by: new Map(), hands: yield* hands() };
+      if (S.some((v) => !v)) return { by: new Map(), hands: hands() };
       ring[q].divideScalar(S[0]);
       for (let k = 0; k <= M; k++) {
         const r = R[k] / S[k];
         v.set(Math.sin(t) * r, TOP * u - (k / M) * (TOP * u - hem[q]), Math.cos(t) * r).toArray(rest, id(b, c, k) * 3);
       }
-      if (c % 6 === 0) yield;
     }
   const P = new Float32Array(N * 3),
     O = new Float32Array(N * 3),
@@ -590,7 +571,6 @@ export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boo
     }
   };
   for (let s = 0; s < STEPS; s++) {
-    yield;
     past = s > STEPS * 0.6;
     for (let o = ROW * 3; o < N * 3; o += 3) {
       if (!free(o)) continue;
@@ -641,15 +621,12 @@ export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boo
         }
     touch(true);
   }
-  yield;
   for (let o = 0; o < N * 3; o += 3) for (const a of [-0.03, 0, 0.03]) for (const b of [-0.03, 0, 0.03]) lies.add(cell(P[o] + a, P[o + 2] + b));
-  const lifted = yield* hands();
-  yield;
+  const lifted = hands();
   const cloth = new Cloth(u, hem, rest, P, legs, closed),
     out = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
   for (const q of parts) {
-    yield* cloth.of(q, out);
-    yield;
+    cloth.of(q, out);
   }
   return { by: out, hands: lifted };
 }
