@@ -19,7 +19,7 @@ import { Play } from './view/play';
 declare module '../core/types' {
   interface Settings {
     /** × speed of the view while he aims */ aim?: number;
-    /** soft help for a thumb on a stick, 0..1 */ help?: number;
+    /** soft help with aiming, 0..1.5 */ help?: number;
     /** he aims through the sights, not over the shoulder */ sights?: boolean;
   }
 }

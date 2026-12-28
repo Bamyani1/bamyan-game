@@ -234,8 +234,8 @@ export class Doll {
     this.p0.set(this.p);
     this.q0.set(this.q);
   }
-  /** Speeds from where everything will be `dt` later. */
-  moving(at: ArrayLike<number>, turns: ArrayLike<number>, dt: number) {
+  /** Speeds from where everything will be `dt` later. `all`: how the whole man moves; no part of him is much faster than that, whatever his pose did just now. */
+  moving(at: ArrayLike<number>, turns: ArrayLike<number>, dt: number, all: { x: number; y: number; z: number }) {
     const Q = new Float64Array(4);
     for (let b = 0; b < N; b++) {
       for (let k = 0; k < 4; k++) Q[k] = turns[b * 4 + k];
@@ -243,6 +243,13 @@ export class Doll {
       this.v[b * 3] = (at[b * 3] + X - this.p[b * 3]) / dt;
       this.v[b * 3 + 1] = (at[b * 3 + 1] + Y - this.p[b * 3 + 1]) / dt;
       this.v[b * 3 + 2] = (at[b * 3 + 2] + Z - this.p[b * 3 + 2]) / dt;
+      const dx = this.v[b * 3] - all.x,
+        dy = Math.min(this.v[b * 3 + 1] - all.y, b <= HEAD ? 1 : 4),
+        dz = this.v[b * 3 + 2] - all.z,
+        f = Math.min(1, (b <= HEAD ? 4 : 9) / (Math.hypot(dx, dy, dz) || 1));
+      this.v[b * 3] = all.x + dx * f;
+      this.v[b * 3 + 1] = all.y + dy * f;
+      this.v[b * 3 + 2] = all.z + dz * f;
       apart(Q, 0, this.q, b);
       const l = Math.hypot(X, Y, Z),
         k = l > 18 * dt ? 18 / l : 1 / dt;

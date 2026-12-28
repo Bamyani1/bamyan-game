@@ -85,7 +85,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
   if (hair) { m.alphaTest = fringe ? 0.03 : CORE; m.roughness = 0.62; m.envMapIntensity = 0.5; } else m.normalScale.set(1, 1); /* baked for the frame that the program makes from the uv */
   if (hair && !far && !fringe) {
     const own = m.userData; m.userData = {}; const f = m.clone(); m.userData = own;
-    f.transparent = true; f.depthWrite = false; (f.defines = { ...D }).J_FRINGE = CORE.toFixed(2); fringes.set(m, jan(f, u, phys, frag, far, apart, true));
+    f.transparent = true; f.depthWrite = false; f.userData.fringe = true; (f.defines = { ...D }).J_FRINGE = CORE.toFixed(2); fringes.set(m, jan(f, u, phys, frag, far, apart, true));
   }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { pApart: { value: apart }, pHurt: HURT, pSnowy: SNOWY, pBare: BARE, pDyes: DYES });

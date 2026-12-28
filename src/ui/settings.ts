@@ -302,7 +302,7 @@ export function settings(
       ],
       () => S.help ?? 1,
       (v) => (S.help = v),
-      'With a controller, the view slows down on an enemy',
+      'The view slows down on an enemy, and a very near miss still hits',
     );
   } else {
     seg<Level>(
