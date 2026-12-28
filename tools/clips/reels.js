@@ -201,41 +201,41 @@ export const REELS = {
   road: {
     query: 'mission=s04_road&step=5',
     bot: '04_road',
-    shots: ['chase', 'chase2'].map((name, i) => ({
-      name,
-      in: 'home',
-      when: ({ step, s, w, G }) => (i ? w > 14 : s > 3) && G.fired(),
-      secs: 6,
-      cams: {
-        own: own(1.25),
-        front: hero([2, 0.9, 1.3, 0, 0, 1.4, 44], [1.7, 0.7, 1.3, 0, 0, 1.4, 44], 1.6),
-        over: hero([-1.8, -0.8, 1.8, 12, 0, 0.6, 46], [-1.6, -0.7, 1.7, 12, 0, 0.6, 46], 1.6),
-        pick: (G) =>
-          G.beside(
-            () => hunter(G).position,
-            () => hunter(G).yaw,
-            [7, 1.6, 0.6, 0, 0, 1, 44],
-            [5, 1.3, 0.6, 0, 0, 1, 44],
-            1.8,
-          ),
-        tail: (G) =>
-          G.beside(
-            () => hunter(G).position,
-            () => hunter(G).yaw,
-            [-7, 1.4, 1.9, 14, 0, 1, 46],
-            [-6, 1, 1.9, 14, 0, 1, 46],
-            1.6,
-          ),
-        truck: (G) =>
-          G.beside(
-            () => G.car('car').position,
-            () => G.car('car').yaw,
-            [4, 6.5, 1, -2, 0, 1.6, 50],
-            [-1, 6, 1, -2, 0, 1.6, 50],
-            1.4,
-          ),
+    shots: [
+      {
+        name: 'chase',
+        in: 'home',
+        when: ({ s, G }) => s > 3 && G.fired(),
+        secs: 5,
+        cams: {
+          own: own(1.25),
+          pick: (G) =>
+            G.beside(
+              () => hunter(G).position,
+              () => hunter(G).yaw,
+              [7, 1.6, 0.5, 0, 0, 1, 44],
+              [4.6, 1.2, 0.5, 0, 0, 1, 44],
+              2.2,
+            ),
+          tail: (G) =>
+            G.beside(
+              () => hunter(G).position,
+              () => hunter(G).yaw,
+              [-6.5, 1.2, 1.9, 14, 0, 1, 46],
+              [-5, 0.6, 1.9, 14, 0, 1, 46],
+              2,
+            ),
+          truck: (G) =>
+            G.beside(
+              () => G.car('car').position,
+              () => G.car('car').yaw,
+              [6, 5, 0.6, -2, 0, 1.6, 54],
+              [-3, 4.4, 0.6, -2, 0, 1.6, 54],
+              1.8,
+            ),
+        },
       },
-    })),
+    ],
   },
   /** Three Hills: the fights by lamp light. */
   hills: {
