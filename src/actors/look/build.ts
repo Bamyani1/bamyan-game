@@ -450,6 +450,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       g.setAttribute('aBd', new THREE.BufferAttribute(out, 4));
       for (const t of [m.mat].flat()) {
         const s = t as THREE.MeshStandardMaterial;
+        if (/_beard\.\d/.test(name)) s.side = THREE.DoubleSide; /* like all far cloth, or it is a shader of its own again */
         dress(s, { kind, far, eye: mid, apart: size * 0.031, sway: !far && (kind === 'body' || name === 'hero_hair') ? 0.1 : 0 });
       }
     }
