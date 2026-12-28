@@ -104,7 +104,7 @@ export const SCRIPT = {
   '5.13': say(K, 'Never mind the rifle, my boy. Please be careful, and come back in one piece yourself.', 'talk', 'moved'),
   /* 6. The riflemen and the list */
   '6.1': say(READS, 'Whose shop is next? Look what name is on the list.', 'talk', undefined, 1, 'talk_a'),
-  '6.2': say(LISTS, "Wait. What animal wrote this? I can't read it... Baker, tailor, then the telephone engineer.", 'talk', 'complain'),
+  '6.2': say(LISTS, "Wait. What animal wrote this? I can't read it... Aziz Noori, Khalil Sadiqi, then Farhat.", 'talk', 'complain'),
   '6.3': say(
     READS,
     "I heard they've found the engineer. They've taken his house, just up ahead. Why are we still wandering around here?",
