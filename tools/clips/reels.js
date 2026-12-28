@@ -54,25 +54,25 @@ export const REELS = {
         name: 'trucks',
         in: 'road',
         when: ({ G }) => column(G)[0]?.position.z > -282,
-        /* the headlights are drawn for the game's camera: here for one that stands before them */ set: (G) => {
+        set: (G) => {
           const n = G.run().data.s01,
-            draw = n.beams.bind(n),
-            c = G.g.camera.position;
+            draw = n.beams.bind(n);
           n.beams = (l, v) => {
-            const was = c.clone(),
-              cone = l.cone;
-            c.set(-309, G.ground(-309, -200) + 1, -200);
-            l.cone = (...a) => cone.call(l, ...a.slice(0, 6), a[6] * 0.35);
+            const { cone, field, flash } = l;
+            l.cone = (...a) => cone.call(l, ...a.slice(0, 6), a[6] * 0.6);
+            /* less light on the road before the wheels */ l.field = (...a) => field.call(l, ...a.slice(0, 6), a[6] * 0.45, a[7]);
+            /* a small bright lamp and a faint wide halo */ l.flash = (p, r, t, k, ...o) =>
+              r > 0.5 ? flash.call(l, p, r * 1.3, t, k * 0.45, ...o) : flash.call(l, p, r * 0.6, t, k * 1.6, ...o);
             draw(l, v);
-            l.cone = cone;
-            c.copy(was);
+            Object.assign(l, { cone, field, flash });
           };
         },
+        /* the headlights turn to whoever looks: anew for every camera */ light: (G) => G.run().data.s01.update(1e-5),
         secs: 5,
         cams: {
-          low: rail([-306.6, 0.3, -238], [-306.6, 0.3, -238], [-311.5, 1, -262], [-309, 1.4, -245], [58, 58], 1.6),
-          line: rail([-308.6, 1.3, -196], [-308.6, 1.1, -196], [-312.6, 1.4, -270], [-311.4, 1.4, -240], [17, 17], 0.4),
-          front: car(0, [9, 1.5, 0.5, 0, 0, 0.9, 40], [6.5, 1, 0.4, 0, 0, 0.9, 40], 1.8),
+          low: rail([-309.3, 0.25, -236], [-309.3, 0.25, -236], [-310.4, 1, -256], [-309.9, 1.1, -250], [50, 50], 1.6),
+          line: rail([-305.9, 1.2, -182], [-305.9, 1, -182], [-309.4, 1.6, -250], [-308.8, 1.6, -240], [15, 15], 0.4),
+          front: car(0, [8, 2.6, 0.45, 0, 0, 0.9, 40], [5, 1.8, 0.4, 0, 0, 0.9, 40], 1.8),
           back: car(2, [-7, 1.2, 1.5, 12, 0, 1, 44], [-5.5, 0.4, 1.5, 12, 0, 1, 44], 1.4),
         },
       },

@@ -154,6 +154,7 @@ export async function film(name) {
     }
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
+    shot.light?.(G);
     /* every shadow map anew: the last picture was seen from somewhere else */ e.n = 4;
     draw(i ? 0 : late);
     if (shot.names.length > 1 || late === 0) {
