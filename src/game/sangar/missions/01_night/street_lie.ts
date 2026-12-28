@@ -13,15 +13,28 @@ interface Piece {
 const MAN = 'Male2_A11_Crawl',
   OFF = 42,
   STOPS = 168,
-  /** heights that joints keep at least, metres */ KNEE = 0.062,
-  ELBOW = 0.045,
+  /** heights that joints keep at least, metres */ ELBOW = 0.045,
   WRIST = 0.05,
-  HIPS = 0.12;
+  DOWN = [
+    ['Pelvis', 0.12],
+    ['L_Calf', 0.062],
+    ['R_Calf', 0.062],
+    ['L_Foot', 0.07],
+    ['R_Foot', 0.07],
+  ] as const,
+  X = new THREE.Vector3(1, 0, 0);
 /** The beam lay on his legs: how much of the recorded man's they do. The left one is only dragged. */
 const LEGS: [RegExp, number][] = [
-  [/^L_(Thigh|Calf|Foot)$/, 0.15],
-  [/^R_(Thigh|Calf|Foot)$/, 0.45],
+  [/_L_(Thigh|Calf|Foot)$/, 0.15],
+  [/_R_(Thigh|Calf|Foot)$/, 0.45],
 ];
+/** Each of them is blended over so many pictures. */
+const SOFT = 8;
+function soft(a: Float32Array, f: number) {
+  let sum = 0;
+  for (let k = -SOFT; k <= SOFT; k++) sum += (SOFT + 1 - Math.abs(k)) * a[Math.max(0, Math.min(a.length - 1, f + k))];
+  return sum / (SOFT + 1) ** 2;
+}
 export const GETUP = 'getup_front';
 /** Seconds of the recording of getting up: he rests on his hands and knees, he stands. */
 export const KNEES = 0.84,
@@ -33,24 +46,35 @@ function settle(r: Rig, name: string, q: Float32Array, p: Float32Array, way: Flo
     up = new Float32Array(n),
     y = (k: keyof Rig['key']) => r.mp[r.key[k] * 3 + 1];
   /* measured as recorded, without a look aside */ r.bend = r.lookYaw = r.lookPitch = 0;
+  if (low) {
+    /* on his elbows, and the rest of him on the ground: he is tipped until the first of hips, knees and feet lies on it */ const tip = new Float32Array(n),
+      B = r.lib.names.length,
+      root = r.lib.idx.get(r.def.bones[r.key.Pelvis].name)!,
+      z = (k: keyof Rig['key']) => r.mp[r.key[k] * 3 + 2],
+      a = new THREE.Quaternion(),
+      b = new THREE.Quaternion();
+    for (let f = 0; f < n; f++) {
+      r.poseAt(clip, f / 30);
+      const e = y('L_Forearm') < y('R_Forearm') ? 'L_Forearm' : 'R_Forearm';
+      tip[f] = Math.min(...DOWN.map(([k, h]) => Math.atan2(y(k) - h - y(e) + ELBOW, z(e) - z(k))));
+    }
+    for (let f = 0; f < n; f++) {
+      const i = (f * B + root) * 4;
+      a.setFromAxisAngle(X, -soft(tip, f)).multiply(b.fromArray(q, i)).toArray(q, i);
+    }
+  }
   for (let f = 0; f < n; f++) {
     r.poseAt(clip, f / 30);
-    up[f] = low ? Math.max(HIPS - y('Pelvis'), KNEE - Math.min(y('L_Calf'), y('R_Calf')), ELBOW - Math.min(y('L_Forearm'), y('R_Forearm'))) : 0;
+    up[f] = low ? Math.max(ELBOW - Math.min(y('L_Forearm'), y('R_Forearm')), ...DOWN.map(([k, h]) => h - y(k))) : 0;
     for (const i of [0, 1]) {
       const k = r.key[i ? 'R_Hand' : 'L_Hand'] * 3;
       hands.set(r.mp.subarray(k, k + 3), f * 6 + i * 3);
     }
   }
   for (let f = 0; f < n; f++) {
-    let sum = 0,
-      w = 0;
-    for (let k = -8; k <= 8; k++) {
-      const c = 9 - Math.abs(k);
-      sum += c * up[Math.max(0, Math.min(n - 1, f + k))];
-      w += c;
-    }
-    p[f * 3 + 1] += sum / w;
-    for (const i of [1, 4]) hands[f * 6 + i] = Math.max(WRIST, hands[f * 6 + i] + sum / w);
+    const u = soft(up, f);
+    p[f * 3 + 1] += u;
+    for (const i of [1, 4]) hands[f * 6 + i] = Math.max(WRIST, hands[f * 6 + i] + u);
   }
   r.lib.clips.set(name, clip);
   return { name, hands, way, n };

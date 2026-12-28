@@ -143,7 +143,7 @@ async function asked(m: Run, k: Kaka) {
       say(line('5.7'), { cam: his, do: () => cut(m, 0.66, him) }),
       say(line('5.8'), { cam: him }),
     ],
-    { stand: 0 },
+    { stand: 0, cut: true },
   );
 }
 /** He brings it from under the floor of his tea house. In the box is room for four. */
@@ -191,7 +191,7 @@ async function taken(m: Run, k: Kaka, view: View) {
       { quiet: 0.8 },
       say(line('5.11'), { cam: him, do: () => (k.things.shows = false) }),
     ],
-    { stand: 0.5 },
+    { stand: 0.5, cut: true },
   );
   free();
   k.things.putAway();
@@ -224,7 +224,7 @@ async function taken(m: Run, k: Kaka, view: View) {
   /* when he has it in his own hands */ let since = 0;
   await m.until((dt) => (since += dt) > 4 || (held && guns.own.length > 0));
   P.crouching = false;
-  await m.scene([say(line('5.12'), { cam: () => face(m, upright(P), { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
+  await m.scene([say(line('5.12'), { cam: () => face(m, upright(P), { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0, cut: true });
   stays(m, k);
 }
 /** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */

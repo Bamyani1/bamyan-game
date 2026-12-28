@@ -317,7 +317,7 @@ export async function raise(m: Run, k: Kaka, view: View, stands: () => void) {
       P.crouching = false;
       P.pose = pose;
       P.guide = { ...k.beside(0.82, 0.24), yaw: FACE, hand: null, side: 0 };
-      view.show({ k: 0.6, yaw: KAKA_AT.yaw + Math.PI + 0.25, pitch: -0.2 });
+      /* from the side: else his back hides the old man */ view.show({ k: 0.6, yaw: KAKA_AT.yaw + Math.PI + 0.75, pitch: -0.2 });
     },
   );
   await m.until((dt) => {
