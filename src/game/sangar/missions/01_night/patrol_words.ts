@@ -3,17 +3,17 @@ import { MATE } from '../../words';
 import { WOLF } from './words';
 /** All that is shown where four men search the shops, between Kaka and the lane. */
 type Goal = [what: Pair, how: Pair];
-/** `rows`: who, and whether they have been there. The name of the engineer is spelled wrong, by whoever wrote it. */
+/** `rows`: who, and whether they have been there. Baker, tailor, engineer (Farhad, misspelled), teacher, radio repairs, bookseller, nurse: 6.2, 6.10 and the page in mission two keep this order. */
 export const LIST = {
   head: 'BRING IN TONIGHT',
   rows: [
-    ['Baker', true],
-    ['Tailor', true],
-    ['Farhat, telephones', true],
-    ['Schoolteacher', false],
-    ['Radio repairs', false],
-    ['Bookseller', false],
-    ['Nurse', false],
+    ['Aziz Noori', true],
+    ['Khalil Sadiqi', true],
+    ['Farhat', true],
+    ['Karim Sultani', false],
+    ['Nasir Ahmadi', false],
+    ['Yusuf Hakimi', false],
+    ['Halima Rasuli', false],
     ['Arman Mohsen', false],
   ] as [string, boolean][],
   take: ['Pick up the list'] as unknown as Pair,
