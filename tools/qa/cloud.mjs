@@ -164,7 +164,9 @@ async function main() {
         for (const a of (await gh(`${HOME}/runs/${run}/artifacts`)).artifacts) {
           const zip = path.join(os.tmpdir(), `out-${run}.zip`);
           fs.mkdirSync(to, { recursive: true });
-          fs.writeFileSync(zip, execFileSync('gh', ['api', `${HOME}/artifacts/${a.id}/zip`], { maxBuffer: 1 << 29 }));
+          const out = fs.openSync(zip, 'w');
+          execFileSync('gh', ['api', `${HOME}/artifacts/${a.id}/zip`], { stdio: ['ignore', out, 'inherit'] });
+          fs.closeSync(out);
           execFileSync('unzip', ['-oq', zip, '-d', to]);
           console.log(fs.readFileSync(path.join(to, 'log.txt'), 'utf8').slice(0, 3000), 'in', to, fs.readdirSync(to).join(' '));
         }

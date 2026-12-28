@@ -1,6 +1,6 @@
 import type { HeroId } from './info';
 /** The names of this story. What is spoken stands in the words.ts of each mission. Since December 2026 people are called differently than the code calls them: jan is Arman, latif Sohrab, roya Laila, ali Omid, enayat Farhad, qader Jawad, sardar Zamir, and Kaka Qurban is Kaka Rahim. The old missions keep the old names. */
-export const STORY = { title: 'Sangar', dari: 'سنگر' };
+export const STORY = { title: 'Salsal', dari: 'سنگر' };
 /** The four friends who fight back. Arman Mohsen leads them, Sohrab is with him from the first night; Laila joins in Mazar-e Sharif, Omid in Herat. The wolf Gorgak has his place in another mission. */
 export const TEAM = { name: 'Gorg-e Khakestari', en: 'the Grey Wolf', dari: 'گرگ خاکستری' };
 /** The enemy: an invented movement that began as a small band in the civil war and wants one law and one voice. Its men come from every province. No flag, no sign, no people and no faith belongs to it. */

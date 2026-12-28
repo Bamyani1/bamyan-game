@@ -1,3 +1,4 @@
+import { later } from '../core/later';
 import { GLOVES } from '../actors/look/shade';
 import { reading, digits, outOf, readTime, took, type Fact, type Pair } from '../core/read';
 import { Vector3, type Material } from 'three';
@@ -17,31 +18,17 @@ import { Leader } from './team/heroes';
 import { Arms } from './sangar/arms';
 import { Fear } from './fear';
 import { next } from '../core/next';
+import { AREA, store, TESTERS } from '../core/testers';
 import type { HeroId, Town } from './sangar/info';
 import { COUNT, LEADS, OLD } from './sangar/words';
 import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugMat } from './life/things';
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
 /** what the activities bring out when somebody comes near */
-const PROPS = [
-  'bicycle',
-  'charpai',
-  'cooking_pot',
-  'crate_onions',
-  'crate_tomatoes',
-  'gas_bottle',
-  'sack_potatoes_open',
-  'shovel',
-  'pickaxe',
-  'teapot',
-  'tyre_stack',
-  'dambura',
-  'tea_set',
-  'carpet_flat',
-  'chess_board',
-  'radio_bench',
-];
-const KEY = 'bamyan.save';
+const PROPS = ['charpai', 'cooking_pot', 'crate_onions', 'crate_tomatoes', 'gas_bottle', 'teapot', 'tyre_stack', 'dambura', 'tea_set', 'carpet_flat'];
+/** Not in the bazaar of the first minutes: they come after the title. */
+const LATE = ['bicycle', 'sack_potatoes_open', 'radio_bench', 'chess_board', 'shovel', 'pickaxe'];
+const KEY = store('bamyan.save');
 /** Sangar after a loss, in seconds from the loss: when it begins to get dark, when it is dark and the place is put in order, how long the reason stands at least, when the picture comes at the latest, and how long it takes to come. */
 const LOSS = { fall: 0.8, dim: 0.6, dark: 0.9, read: 2, light: 2.6, up: 0.35 };
 /** A loss on its way back into play. */
@@ -152,6 +139,7 @@ class Missions implements MissionsApi {
     this.start(STORY[0].id);
   }
   resume() {
+    this.salsal = false;
     const b = wayBack();
     this.g.started = true;
     this.g.emit('game:start', {});
@@ -185,18 +173,24 @@ class Missions implements MissionsApi {
   }
   /** From the title straight into the bazaar, with no mission. The place in the story stays as it is: Continue still leads there. */
   explore() {
+    this.salsal = true;
     wayBack();
     this.g.started = true;
     this.g.emit('game:start', {});
     this.easy = true;
     this.town();
-    this.g.ui.toast(
-      ['Free play', 'بازی آزاد'],
-      ['No mission now. J shows trips, work and games. M opens the map.', 'حالا ماموریت نیست. {J} سفر، کار و بازی را نشان می‌دهد. {M} نقشه را باز می‌کند.'],
+    void this.lit.then(() =>
+      this.g.ui.toast(
+        ['Free play', 'بازی آزاد'],
+        TESTERS
+          ? ['No mission now. J shows what you can do here. M opens the map.']
+          : ['No mission now. J shows trips, work and games. M opens the map.', 'حالا ماموریت نیست. {J} سفر، کار و بازی را نشان می‌دهد. {M} نقشه را باز می‌کند.'],
+      ),
     );
   }
   /** The shooting range: free play with every gun; its end takes them away again. */
   range(only?: string) {
+    this.salsal = true;
     wayBack();
     this.g.started = true;
     this.g.emit('game:start', {});
@@ -216,7 +210,7 @@ class Missions implements MissionsApi {
     this.easy = true;
     this.occupied(true);
     this.town();
-    this.g.ui.toast(['Free play', 'بازی آزاد'], ['No mission now. The next one is in the menu.', 'حالا ماموریت نیست. ماموریت بعدی در مینو است.']);
+    void this.lit.then(() => this.g.ui.toast(['Free play', 'بازی آزاد'], ['No mission now. The next one is in the menu.', 'حالا ماموریت نیست. ماموریت بعدی در مینو است.']));
   }
   get taleFree() {
     return this.tale.isDone('s02_latif');
@@ -225,6 +219,7 @@ class Missions implements MissionsApi {
     return !!this.aside;
   }
   private aside: string | null = null;
+  /** Free play that he didn't enter from the old story: people have the names of Salsal there. */ private salsal = false;
   private get streets() {
     return (this.g as Game & { town?: { enter(state: Town): void; leave(): void } }).town;
   }
@@ -431,6 +426,7 @@ class Missions implements MissionsApi {
     }
     const r = (this.run = new Run(g, m, (q, why, tip) => void this.failed(q, why, tip)));
     r.dark = !!m.tale;
+    r.step = from;
     r.tries = again && this.lost.id === m.id && this.lost.step === from ? this.lost.n : 0;
     if (!from && !again) unlearn(m.id);
     r.saved = (q) => this.keepAt(q);
@@ -505,7 +501,7 @@ class Missions implements MissionsApi {
   }
   private houses() {
     let k = 0;
-    for (const c of this.g.scene.getObjectByName('town')?.children ?? []) if (c.name === 'town0') k++;
+    for (const c of this.g.scene.getObjectByName('town')?.children ?? []) if (c.name === 'town0' && this.g.engine.gate.has(c)) k++;
     return k;
   }
   /** While the screen is black: no traffic against the player or his car, and none of his own vehicles in the way of the story. */
@@ -543,7 +539,7 @@ class Missions implements MissionsApi {
       !first
         ? ['Mission done again', 'باز خلاص شد']
         : this.tale.data.done.length === 1
-          ? ['The first mission of Sangar is done', 'ماموریت اول سنگر خلاص شد']
+          ? ['The first mission of Salsal is done', 'ماموریت اول سنگر خلاص شد']
           : ['Mission done', 'ماموریت خلاص شد'],
       'pass',
       { facts: r.facts, secs: open ? 10 : 7, key: open ? [`Next: ${next.title}`, `بعدی: ${next.dari}`] : undefined },
@@ -551,8 +547,22 @@ class Missions implements MissionsApi {
     await g.ui.fade(1, 0.9);
     const on = await read;
     if (me !== this.token) return;
+    if (TESTERS) return this.ends();
     if (on && more) return this.playTale();
     (g.ui as unknown as { menus: { quit(lead?: boolean): void } }).menus.quit(on && pick);
+  }
+  /** What the game knows itself about how it went, in the testers' answers. */
+  get went() {
+    const min = this.whole && this.t0 ? `, ${Math.max(1, Math.round((this.g.time - this.t0) / 60))} minutes` : '';
+    return `Mission one: ${this.tale.isDone(SANGAR[0].id) ? `finished${this.took}` : `not finished${min}`}, lost ${this.falls} times`;
+  }
+  private took = '';
+  /** The version for testers ends with its one mission: a free walk begins, and over it stands the page with the questions. */
+  private async ends() {
+    this.took = this.whole ? ` in ${Math.max(1, Math.round((this.g.time - this.t0) / 60))} minutes` : '';
+    await this.leave();
+    await this.lit;
+    if (this.free.active) (this.g.ui as unknown as { menus: { thanks(): void } }).menus.thanks();
   }
   private async passed(r: Run) {
     if (r.mission.tale) return this.told(r);
@@ -636,11 +646,13 @@ class Missions implements MissionsApi {
     g.player.camera.yaw = Math.atan2(p.x - s.x, p.z - s.z);
   }
   /** How often in a row he lost at one checkpoint. */ private lost = { id: '', step: 0, n: 0 };
+  /** since the game was opened, for the testers' answers */ private falls = 0;
   private async failed(r: Run, why: Pair, tip?: Pair) {
     const g = this.g,
       m = r.mission,
       me = ++this.token;
     this.lost = { id: m.id, step: r.check, n: r.tries + 1 };
+    this.falls++;
     this.busy = true;
     g.emit('mission:fail', { id: m.id, reason: why[0] });
     g.ui.reset(true);
@@ -691,7 +703,7 @@ class Missions implements MissionsApi {
     if (!tip) return;
     let calm = 0;
     r.until((dt) => (calm = P.state === 'scripted' ? 0 : calm + dt) > 1).then(
-      () => g.ui.toast(['Tip', ''], tip),
+      () => g.ui.toast(['Tip', ''], tip, true),
       () => {},
     );
   }
@@ -699,6 +711,19 @@ class Missions implements MissionsApi {
   /** By the clock of the game, which stands still in the menu. */
   private till(at: number) {
     return new Promise<void>((ok) => this.clocks.push({ at, ok }));
+  }
+  private lit = Promise.resolve();
+  /** Free play comes up out of the black when the houses round him stand. */
+  private async opens() {
+    const g = this.g,
+      me = this.token;
+    for (let t = 0, n = -1, calm = 0; t < 40 && calm < 4; t++) {
+      await this.till(g.time + 0.1);
+      const k = this.houses();
+      calm = k === n && !g.engine.gate.busy ? calm + 1 : 0;
+      n = k;
+    }
+    if (me === this.token) await g.ui.fade(0, 0.9);
   }
   /** Free roam with the next story marker. */
   roam(fade: boolean) {
@@ -708,13 +733,13 @@ class Missions implements MissionsApi {
     /* the same view and steps as in Sangar's missions; the old missions keep theirs, see go() */ next.use(g, true);
     g.sky.rate = 0.5;
     if (!here.core) {
-      if (fade) void g.ui.fade(0, 0.9);
+      if (fade) this.lit = this.opens();
       return;
     }
     /* a town that is not free has a street of its own, without work and games */ if (!this.aside || !this.streets || this.tale.data.towns.bamyan === 'free')
       this.free.enter();
-    if (fade) void g.ui.fade(0, 0.9);
-    const n = this.aside ? undefined : STORY[this.index];
+    if (fade) this.lit = this.opens();
+    const n = this.aside || TESTERS ? undefined : STORY[this.index];
     if (n) {
       const p = vec(spot(g, n.at));
       this.park = n.at === 'big_base' ? vec(onRoad(g, spot(g, 'crowd_centre').x, spot(g, 'crowd_centre').z, 3.4, 300)) : null;
@@ -740,7 +765,7 @@ class Missions implements MissionsApi {
         run: () => this.start(n.id),
       });
       this.hint();
-    } else if (!this.aside) {
+    } else if (!this.aside && !TESTERS) {
       g.ui.toast(
         ['The story is finished', 'داستان خلاص شد'],
         [
@@ -779,7 +804,7 @@ class Missions implements MissionsApi {
   private hint() {
     const n = STORY[this.index],
       g = this.g;
-    if (!n || this.easy) return;
+    if (!n || this.easy || TESTERS) return;
     const goal = spot(g, n.at),
       bike =
         n.id === 'kachalu' && !g.player.vehicle && Math.hypot(g.player.position.x - goal.x, g.player.position.z - goal.z) > 150
@@ -815,12 +840,14 @@ class Missions implements MissionsApi {
     }
     if (this.loss && this.loss.me !== this.token) this.cardOff(this.loss);
     const tale = this.inTale || !!this.run?.mission.tale;
+    if (this.run) this.salsal = tale;
     GLOVES.value = tale ? 1 : 0;
-    OLD.on = tale;
+    OLD.on = tale || this.salsal;
     this.arms.update(dt, tale);
     this.run?.tick(dt);
     this.lead.update(dt);
     this.free.update(dt);
+    if (TESTERS && this.g.world.end) this.g.world.end.yard = this.free.active ? AREA : null;
     const r = this.run;
     if (r && !r.over) {
       if (r.data.gone > (this.saveData.at?.from ?? 0) + 150) this.keepAt(r);
@@ -860,6 +887,12 @@ export function create(g: Game): System {
     name: 'missions',
     init: () => m.init(),
     warm: async () => {
+      m.arms.prepare();
+      for (const n of LATE)
+        void later(async () => {
+          const o = await g.assets.model(`props/${n}.glb`);
+          if (o) g.engine.gate.early(o.scene);
+        });
       const l = await Promise.all(PROPS.map((n) => g.assets.instance(`props/${n}.glb`)));
       return [
         ...l.filter((o) => !!o),
@@ -880,7 +913,6 @@ export function create(g: Game): System {
         ...(await wolfKit(g)),
         await m.lead.samples(),
         ...(await kitOf()),
-        ...(await m.arms.warm()),
       ];
     },
     update: (dt) => m.update(dt),

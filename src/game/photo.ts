@@ -3,6 +3,7 @@ import { clock } from './free';
 /** The free camera: time of day, focal length and blur. The time goes back when the camera comes down. */
 export class PhotoMode {
   blur = 1;
+  /** keys of the old picture in his hand */ more = '';
   private on = false;
   private shift = 0;
   private hold = 0;
@@ -44,9 +45,9 @@ export class PhotoMode {
     if (i.pressed('KeyE')) i.mouse.leftHit = true;
     const mm = 12 / Math.tan((g.camera.fov * Math.PI) / 360),
       t = [`${Math.round(mm)} mm`, clock(g.sky.time), ['Everything sharp', 'Soft background', 'Strong blur'][this.blur]].join(', ');
-    if (t !== this.text) {
-      this.text = t;
-      (g.ui as unknown as { photoInfo?(t: string, time: boolean): void }).photoInfo?.(t, !story);
+    if (t + this.more !== this.text) {
+      this.text = t + this.more;
+      (g.ui as unknown as { photoInfo?(t: string, time: boolean, more: string): void }).photoInfo?.(t, !story, this.more);
     }
   }
   /** After the weather system has set its own wish for the blur. */

@@ -8,6 +8,8 @@ import { STORY } from '../game/sangar/words';
 import { heroes, portraits } from './heroes';
 import { C, canvas, rug, teeth, weave } from './kilim';
 import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdraw';
+import { AREA, TESTERS } from '../core/testers';
+import { thanks } from './thanks';
 import { away, everywhere, farTo, km, PLACES, TRIP, wayTo, QUARTERS, STREETS, type Place } from './places';
 import { HOW, board, drawBoard, tripSign, type Board } from './tripsign';
 import { landOf } from './valleymap';
@@ -24,7 +26,7 @@ import { cap, standard } from '../core/keymap';
 import { choosing, ownKeys } from './ownkeys';
 import { button, key as keyName, keyed } from './keys';
 import { book, lifeOf, type Tab } from './book';
-type Sheet = 'settings' | 'controls' | 'credits' | 'said' | 'sangar' | null;
+type Sheet = 'settings' | 'controls' | 'credits' | 'said' | 'sangar' | 'end' | null;
 const KEYS: [string, [string[], string][]][] = [
   [
     'On foot',
@@ -71,6 +73,7 @@ const KEYS: [string, [string[], string][]][] = [
       [['J'], 'Journal: things to do'],
       [['G'], 'Guide book of real places'],
       [['T'], 'Taxi work, in a car'],
+      [['N'], 'On foot: Gorgak and Sohrab wait here or come back'],
     ],
   ],
   [
@@ -162,6 +165,7 @@ const PADS: typeof KEYS = [
       [['View'], 'Map'],
       [['Menu'], 'Pause'],
       [['D-pad up'], 'Journal, bag and guide book'],
+      [['LB', 'RB'], 'On foot, together: Gorgak and Sohrab wait here or come back'],
     ],
   ],
   [
@@ -311,7 +315,7 @@ export class Menus {
     const g = this.g;
     this.mode = 'title';
     g.audio.music('title');
-    portraits(g, ['jan', 'latif']);
+    void portraits(g, ['jan', 'latif']);
     if (!g.q.get('t')) {
       g.sky.set(14.8);
       g.sky.frozen = true;
@@ -395,6 +399,7 @@ export class Menus {
       quit(): Promise<void>;
       playTale(id?: string): void;
       tale: Tale;
+      went: string;
       run: { mission: Mission } | null;
     };
   }
@@ -511,7 +516,7 @@ export class Menus {
         d = n.filter((m) => m.done).length,
         T = st.tale.list;
       const a: ReturnType<Menus['items']> = [{ id: 'sangar', t: STORY.title, fa: STORY.dari, s: st.tale.line[0], sfa: st.tale.line[1], f: () => this.lead() }];
-      if (T.some((m) => m.done))
+      if (T.some((m) => m.done) && !TESTERS)
         a.push({
           id: 'sangar-list',
           t: `${STORY.title} missions`,
@@ -520,7 +525,7 @@ export class Menus {
           sfa: `${digits(T.filter((m) => m.done).length)} از ${digits(T.length)} خلاص شد`,
           f: sh('sangar'),
         });
-      a.push({
+      if (!TESTERS) a.push({
         id: 'new',
         t: 'The Light of Salsal',
         fa: 'روشنایی صلصال',
@@ -531,7 +536,7 @@ export class Menus {
           this.ask('new', 'Start again?', 'Your progress will be lost.', 'Start again', () => this.begin(true));
         },
       });
-      if (g.missions.hasSave)
+      if (g.missions.hasSave && !TESTERS)
         a.unshift({
           id: 'continue',
           t: 'Continue',
@@ -540,7 +545,8 @@ export class Menus {
           f: () => this.begin(false),
         });
       a.push({ id: 'free', t: 'Free play', fa: 'بازی آزاد', s: 'Your story is kept.', sfa: 'داستان‌تان می‌ماند.', f: () => this.begin('free') });
-      a.push({ id: 'range', t: 'Shooting range', fa: 'میدان نشان‌زنی', f: () => this.begin('range') });
+      if (TESTERS) a.push(this.asks);
+      else a.push({ id: 'range', t: 'Shooting range', fa: 'میدان نشان‌زنی', f: () => this.begin('range') });
       return [
         ...a,
         { id: 'settings', t: 'Settings', f: sh('settings') },
@@ -601,6 +607,7 @@ export class Menus {
           this.book('journal');
         },
       });
+    if (TESTERS) a.push(this.asks);
     return [
       ...a,
       { id: 'settings', t: 'Settings', f: sh('settings') },
@@ -612,6 +619,24 @@ export class Menus {
         f: () => this.quit(),
       },
     ];
+  }
+  /** The questions for testers. */
+  private get asks(): ReturnType<Menus['items']>[number] {
+    return {
+      id: 'end',
+      t: 'Tell us what you think',
+      s: 'Six short questions',
+      f: () => {
+        this.sheet = this.sheet === 'end' ? null : 'end';
+        this.draw('end');
+      },
+    };
+  }
+  /** After the last scene that testers can play. */
+  thanks() {
+    if (this.mode !== 'none') return;
+    this.sheet = 'end';
+    this.pause();
   }
   private draw(focus?: string) {
     const r = this.root;
@@ -639,9 +664,8 @@ export class Menus {
     inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${size.top}px`;
     if (title) {
       const t = el('div', '', inn);
-      t.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;padding:0 .1rem';
+      /* the name itself is woven into the rug */ t.style.cssText = 'display:flex;justify-content:flex-end;padding:0 .1rem';
       t.className = 'b-head';
-      el('div', 'b-title-fa', t, 'The Light of Salsal');
       const f = el('div', 'b-title-fa fa', t, 'بامیان');
       f.style.fontFamily = 'Kufi';
     } else {
@@ -687,6 +711,8 @@ export class Menus {
       else if (this.sheet === 'controls') this.controls(s);
       else if (this.sheet === 'sangar') this.sangar(s);
       else if (this.sheet === 'said') this.said(s);
+      else if (this.sheet === 'end')
+        thanks(s, this.g, this.story.went, this.story.tale.list.every((q) => q.done), () => (title ? this.begin('free') : this.close()));
       else {
         el('h2', '', s, 'Credits');
         for (const [h, ps] of creditLines()) {
@@ -695,7 +721,7 @@ export class Menus {
         }
         s.tabIndex = 0;
       }
-      const f = s.querySelector<HTMLElement>('[aria-checked=true],input,[role=tab][aria-selected=true]');
+      const f = s.querySelector<HTMLElement>(this.sheet === 'end' ? 'button' : '[aria-checked=true],input,[role=tab][aria-selected=true]');
       (f && focus !== 'credits' ? f : first)?.focus({ preventScroll: true });
     } else first?.focus({ preventScroll: true });
     this.keys(m);
@@ -975,7 +1001,7 @@ export class Menus {
       body = el('div', 'b-tabbody', side);
     tabs.setAttribute('role', 'tablist');
     const T: [typeof this.tabM, string][] = [
-      ['story', 'Story'],
+      ...(TESTERS ? [] : ([['story', 'Story']] as [typeof this.tabM, string][])),
       ['places', 'Places'],
       ['key', 'Key and layers'],
     ];
@@ -997,7 +1023,7 @@ export class Menus {
     find.onkeydown = (e) => {
       if (e.code === 'Enter') body.querySelector<HTMLElement>('.b-pl')?.click();
     };
-    show(this.tabM === 'key' || focus ? 'places' : this.tabM);
+    show(this.tabM === 'key' || focus || TESTERS ? 'places' : this.tabM);
     this.card = el('div', 'b-pick', m);
     this.cardText();
     const z = el('div', 'b-zoom', m);
@@ -1411,6 +1437,7 @@ export class Menus {
   /** How far the map goes, in metres. */ private get edge() {
     const w = this.g.world,
       A = landOf(w);
+    if (TESTERS) return { x0: AREA.x0 - 250, x1: AREA.x1 + 250, z0: AREA.z0 - 150, z1: AREA.z1 + 250 };
     return w.atLakes
       ? { ...A }
       : w.light
@@ -1693,7 +1720,7 @@ export class Menus {
         b < 2 || b > 11 ? teeth(a - 30, b < 2 ? b : 13 - b, 'madder', 'wool') : pat(a + 6, b + 10) === 'plaster' ? 'plaster' : 'night',
       );
       e.appendChild(c);
-      el('h1', '', e, 'The Light of Salsal');
+      el('h1', '', e, STORY.title);
       el('p', 'fa', e, 'روشنایی صلصال').style.fontSize = '1.5rem';
       for (const [h, ps] of creditLines()) {
         el('h2', '', e, h);

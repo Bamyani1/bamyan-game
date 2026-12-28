@@ -5,9 +5,9 @@ import { flat, V } from '../../noise';
 import { facing, go, type Cast, type Low, type P2 } from './door_cast';
 import { from } from './door_place';
 import { falls } from './door_things';
-import { say, show } from './night';
+import { say } from './night';
 import { line } from './script';
-import { cut, face } from './shots';
+import { face } from './shots';
 /** Enayat tears himself loose, falls on his knees before Arman and lets fall what he can still give him: the key, and with it his glasses. Then they have him again. */
 const /** so far before Arman he goes down, and so far before him it lies */ NEAR = 1.35,
   LIES = 0.74,
@@ -43,11 +43,19 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
   return [
     {
       secs: 2.5,
-      live: true,
+      cam: () => {
+        yaw = way();
+        const s =
+            [0.5, -0.5, 0.9, -0.9].find(
+              (e) => !g.physics.raycast(V(p.x, p.y + 0.6, p.z), V(Math.sin(yaw + Math.PI + e), 0, Math.cos(yaw + Math.PI + e)), 2.1),
+            ) ?? 0.5,
+          e = yaw + Math.PI + s,
+          at = (d: number): [number, number, number] => [p.x + Math.sin(e) * d, p.y + 0.8, p.z + Math.cos(e) * d];
+        return { from: at(1.95), to: at(1.8), look: [p.x + Math.sin(yaw) * 2, p.y + 0.95, p.z + Math.cos(yaw) * 2], fov: 52, dur: 2.5, ease: 'linear' };
+      },
       do: () => {
         yaw = way();
         low.at = en.position;
-        show(m, en.position, 0.15);
         en.act = knee;
         en.faceTo(null);
         const [l, r] = sides(there(), yaw + Math.PI);
@@ -79,7 +87,7 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
       },
       do: () => {
         const q = there();
-        if (flat(en.position, q) > 0.4) en.position.set(q.x, en.position.y, q.z);
+        /* at rest on his mark: with the pace of his run he slides on into Arman */ if (flat(en.position, q) > 0.1) en.stands(V(q.x, en.position.y, q.z), facing(q, p));
         kneels = 1;
         en.faceTo(p);
         const head = en.rig?.bone('Head', V()) ?? spot(yaw, NEAR - 0.1, 0, 1.1),
@@ -92,9 +100,8 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
           .catch(() => {});
       },
     },
-    say(line('8.8'), {
+    /* his face for the whole line: around Arman the men stand so close that from no side his face is free */ say(line('8.8'), {
       cam: () => face(m, en, { d: 1.15, crowd, h: -0.1, look: 0 }),
-      do: () => cut(m, 0.63, () => face(m, P, { d: 0.95, crowd: [en, a, b, c.qa!, c.third!.n] })),
     }),
   ];
 }

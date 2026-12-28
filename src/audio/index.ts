@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stands } from '../core/later';
 import { next } from '../core/next';
 import type { AudioApi, Game, LoopHandle, Npc, System } from '../core/types';
 import { Action, partOne } from './action';
@@ -12,6 +13,7 @@ import { Radio } from './radio';
 import { EARLY, LIFE, SOUNDS, STATES } from './sounds';
 import type { OwnSound } from './mixer';
 import { Voices } from './spoken';
+import { streetVoices } from './street';
 import { Walks } from './walks';
 import { VehicleSounds } from './vehicles';
 
@@ -231,7 +233,10 @@ export function create(g: Game): System {
     battle.reset();
     action.reset();
   });
+  let street = false;
   g.on('game:start', () => {
+    if (!street) void streetVoices(g);
+    street = true;
     if (!music.want || music.want === 'title') music.set('explore', g.missions?.active ? 0 : 1.2); // the hour of free play is set only after this
   });
 
@@ -289,7 +294,8 @@ export function create(g: Game): System {
       radio.init();
       void (async () => {
         await m.start();
-        ready = true;
+        await stands; /* sounds are a tenth of the download, and before the first click a browser plays none */
+        ready = m.open = true;
         // what the player makes is fetched now; the places' own sounds (bus 'amb') come when first wanted
         if (next.post) return m.prepare('guns', true);
         const all = [

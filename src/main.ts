@@ -4,12 +4,14 @@ import { Physics } from './core/physics';
 import { Input } from './core/input';
 import { Assets } from './core/assets';
 import { next } from './core/next';
+import { stood } from './core/later';
 import { warm } from './core/warm';
 import { watch } from './core/lost';
 import { World } from './world/world';
 import { Faces } from './world/faces';
 import { Shells } from './vehicles/shell';
 import { Sky } from './world/sky';
+import { loadStars } from './world/stars';
 import { Terrain } from './world/terrain';
 import { Beside } from './core/beside';
 import { DARI, dariOf } from './core/read';
@@ -187,6 +189,7 @@ async function boot() {
   const pics = new Beside();
   await Promise.all([
     g.physics.init(),
+    loadStars().catch((e: unknown) => console.warn('the stars cannot be loaded', e)),
     g.world.load(city).catch((e: unknown) => {
       if (city.id === 'bamyan') throw e;
       console.warn(`city ${city.id} cannot be loaded`, e);
@@ -404,6 +407,7 @@ async function boot() {
     ) {
       step(1, 'Ready');
       woven();
+      stood();
       (window as any).__ready = true;
     }
   };

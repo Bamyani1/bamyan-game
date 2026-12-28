@@ -139,6 +139,7 @@ def shape(g, S, top, H, green, near, SD, P, up, s3, s4, w1, w2, boats) -> tuple[
     # along the water runs a level terrace of lime, wide where the boats lie, and only behind it the slope begins
     near = np.min(SD, 0); m = (near >= 0) & (near < 60); d = near[m]; X, Z = np.meshgrid(g.xs, g.zs); at = np.min([np.hypot(X[m] - x, Z[m] - z) for x, z in boats] or [d * 0 + 999], 0); at = 1 - ss((at - 25) / 60); lv = np.array([l["y"] for l in LAKES], F32)[np.argmin(SD, 0)[m]]
     wide = np.clip(4.5 + 2 * w1[m] + 2.5 * w2[m], 2, 11) + at * 11; cap = lv + .16 + .1 * np.clip(w1[m], -1, 1) + .04 * np.minimum(d, wide) + np.maximum(0, d - wide) * (2.3 - 1.2 * at); say("terrace: lowered cells", int((H[m] > cap + .1).sum()), "most m", round(float((H[m] - cap).max()), 1)); H[m] = np.minimum(H[m], cap)
+    e = np.maximum(np.maximum(836 - X, X - 868), np.maximum(18733. - Z, Z - 18760)); q = (e < 14) & (Z > 18733.5); H[q] = np.minimum(H[q], 415.77 + .9 * np.maximum(0, e[q]))          # the quay before the terrace of src/world/amir/shrine.ts is level
     return H, bed, dams
 
 def main() -> None:
@@ -219,7 +220,9 @@ def main() -> None:
         if np.ptp(y) < 2: continue
         x0, z0, x1, z1 = p.buffer(16).bounds; i0, i1, j0, j1 = (int(np.clip(q, 0, n)) for q, n in (((z0 - g.zs[0]) / C, g.h), ((z1 - g.zs[0]) / C + 1, g.h), ((x0 - g.xs[0]) / C, g.w), ((x1 - g.xs[0]) / C + 1, g.w))); s = (slice(i0, i1), slice(j0, j1)); X, Z = np.meshgrid(g.xs[s[1]], g.zs[s[0]])
         e = np.maximum(0, away(p, dots(X, Z)) - 2.4); lv = float(y.min()) + .25 * float(np.ptp(y)); ok = (near[s] > 6) & (redge[s] > .5) & (e < 13); H[s] = np.where(ok, np.clip(H[s], lv - .75 * e, lv + 1.5 * e), H[s]); cut += 1
-    for p, v, _, b in lots: y = g.at(H, *v.T); B.append(dict(b, y=round(max(float(y.mean()), float(y.max()) - b["h"] * .5), 2), lo=round(float(y.min()), 2)))
+    for p, v, _, b in lots:
+        if b["k"] == "mosque": continue          # src/world/amir/shrine.ts builds it on its shelf
+        y = g.at(H, *v.T); B.append(dict(b, y=round(max(float(y.mean()), float(y.max()) - b["h"] * .5), 2), lo=round(float(y.min()), 2)))
     say("shelves for houses on slopes", cut)
     say("houses", len(B), "yurts", len(yurts)); hs = raster(g, taken); hd = edt(~hs).astype(F32) * C; urban = np.clip(blur(hs.astype(F32), 9) * 3.2, 0, 1)
 

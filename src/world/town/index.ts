@@ -15,6 +15,8 @@ import { Props, readItems, type Item } from './props';
 import { signAtlas } from './signs';
 import type { Hall, Seat } from './rooms/halls';
 import { Leaves } from './leaves';
+import { get } from '../../core/get';
+import { both } from '../../core/blob';
 export const SPAN = [1, 4, 16],
   DROP0 = 170,
   DROP1 = 900;
@@ -143,13 +145,15 @@ export function create(g: Game): System {
     };
     X.onerror = (e) => no(new Error('texture worker: ' + e.message));
   });
-  fetch(g.assets.base + 'manifest_props.json')
+  get(g.assets.base + 'manifest_props.json')
     .then((r) => r.text())
     .catch(() => '')
     .then((t) => {
       const names: Record<string, string> = { mud_plaster: 'webp', mudbrick: 'webp' };
       for (const [, n, e] of t.matchAll(/textures\/([\w-]+)_col\.(\w+)/g)) names[n] = e;
-      X.postMessage({ base: new URL(g.assets.base, location.href).href, names });
+      const base = new URL(g.assets.base, location.href).href;
+      X.postMessage({ base, names });
+      void both(['mud_plaster', 'mudbrick'].flatMap((n) => ['col', 'nor', 'arm'].map((k) => `${base}textures/${n}_${k}.${names[n]}`))).then((had) => X.postMessage({ had }));
     });
   const mask = new Uint8Array(NC * NC),
     slots: Map<number, Slot>[] = [new Map(), new Map(), new Map()];
@@ -247,11 +251,15 @@ export function create(g: Game): System {
       z0 = s.cz * CS - HALF;
     return Math.hypot(Math.max(0, x0 - x, x - x0 - n), Math.max(0, z0 - z, z - z0 - n));
   };
+  /** Houses that the graphics chip still prepares: until they are drawn, the rougher ones stay in their place, or the street has a hole for seconds. */
+  let coming: THREE.Mesh[] = [];
+  const stands = (m: THREE.Mesh) => m.visible && (g.engine.gate.has(m) || !coming.push(m));
   /** Mask: which detail level each 64 m cell shows. */
   const refresh = () => {
     mask.fill(0);
-    for (const s of slots[1].values()) if (s.mesh?.visible) for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) mask[(s.cz + k) * NC + s.cx + i] = 1;
-    for (const s of slots[0].values()) if (s.state === 2 && (s.mesh?.visible ?? true)) mask[s.cz * NC + s.cx] = 2;
+    coming = [];
+    for (const s of slots[1].values()) if (s.mesh && stands(s.mesh)) for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) mask[(s.cz + k) * NC + s.cx + i] = 1;
+    for (const s of slots[0].values()) if (s.state === 2 && (!s.mesh || stands(s.mesh))) mask[s.cz * NC + s.cx] = 2;
     T.mask.needsUpdate = true;
   };
   const drop = (s: Slot) => {
@@ -651,6 +659,7 @@ export function create(g: Game): System {
       acc += dt;
       jumped -= dt;
       flush(jumped > 0 ? 4e6 : PIECE);
+      if (coming.some((m) => g.engine.gate.has(m))) refresh();
       leaves?.update(dt, cam, g.player?.position);
       if (acc > 0.15) {
         plan(3, acc);

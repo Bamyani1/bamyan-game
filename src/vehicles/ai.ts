@@ -4,7 +4,7 @@ import { G, SOLID } from '../core/physics';
 import { Path, type Edge } from './roads';
 import { clamp, wrap } from './specs';
 import type { Car, Ctx } from './car';
-import { Beast, beasts } from '../world/animals/crowd';
+import { Beast, beasts, tame } from '../world/animals/crowd';
 /** Further from the player than this, bridges and walls may not be there to drive on: cars stay on their rails and touch nothing. */
 const BUILT = 100;
 const o = [0, 0, 0, 0, 0, 0],
@@ -844,6 +844,12 @@ export class Brain {
         if ((b.x - c.position.x) ** 2 + (b.z - c.position.z) ** 2 > (reach + 8) ** 2) continue;
         const m = moved(b, b, now);
         test(b.x, b.z, 0.6, m.vx, m.vz, b);
+      }
+      for (const b of tame) {
+        const q = b.position;
+        if ((q.x - c.position.x) ** 2 + (q.z - c.position.z) ** 2 > (reach + 8) ** 2) continue;
+        const m = moved(b, q, now);
+        test(q.x, q.z, 0.6, m.vx, m.vz, b);
       }
     }
     if (this.mode === 'traffic') this.squeeze(lx, lz, n);

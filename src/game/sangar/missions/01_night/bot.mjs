@@ -3,6 +3,7 @@ import { jobs as rude } from './bot_rude.mjs';
 import { rifle } from './bot_rifle.mjs';
 import { trucks } from './bot_trucks.mjs';
 import { same } from './bot_same.mjs';
+import { jobs as lost } from './bot_lost.mjs';
 import { voices } from './bot_voices.mjs';
 /** The robot of the first night: gives the bread, runs home to river, lies low when headlights come, sends the wolf, frees the old man, creeps up at the gate, and lets Latif out. */
 export function bots() {
@@ -18,7 +19,7 @@ export function bots() {
     's01_night/river': (t) => {
       const { g, B, hold, walk, tap } = t, n = night(B), q = B.goal(); if (!q || !n) return hold(); if (/^Send/.test(label(g))) { hold(); low(t, true); tap('KeyE', 1); return; } if (!n.barked) { hold(); return low(t, true); } low(t, false); walk(q, 'river');
     },
-    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = next(B, g); const w = B.run().data; if (/^Hold to lift/.test(label(g)) || (w.lifts && /Lift the beam/.test(B.obj()))) { w.lifts = true; return hold('KeyE'); } if (/^(Help|Take)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 1.5; return; } if (g.time < (w.hand ?? 0)) return hold(); /* a step breaks the reach off */ if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
+    's01_night/bazaar': (t) => { const { g, B, hold, walk, tap } = t, q = next(B, g); const w = B.run().data; if (/^Hold to lift/.test(label(g)) || (w.lifts && /Lift the beam/.test(B.obj()))) { w.lifts = true; return hold('KeyE'); } if (/^(Help|Take)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 2.2; return; } if (g.time < (w.hand ?? 0)) return hold(); /* a step breaks the reach off */ if (!q) return hold(); low(t, false); walk(q, 'bazaar' + Math.round(q.x)); },
     /* he hides until a man turns his back, creeps up to him, sends Gorgak at the last one, and shoots only when they have found him */
     's01_night/patrol': (t) => {
       const { g, B, hold, walk, tap } = t, S = B.run().data.patrol, P = g.player, p = P.position, c = P.camera, M = g.input.mouse, care = B.run().data.s01.mend, r = B.run().data.rifle; if (!S) return hold();
@@ -68,7 +69,7 @@ export function bots() {
     },
     's01_night/taken': (t) => { const { g, B, hold, walk } = t, q = B.goal(); const p = g.player.position, c = g.player.camera, front = { x: -41.2, y: p.y, z: -156.6 }; if (!q) return hold(); low(t, false); /* round the corner of the blue shed first */ if (p.z < -172 && p.x < -51.5) return walk({ x: -50, y: p.y, z: -179 }, 'corner', false, 1); if (flat(front, p) > 1.2) return walk(front, 'taken', false, 1); hold(); c.yaw = Math.atan2(q.x - p.x, q.z - p.z); },
     's01_night/store': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(), w = B.run().data; if (g.time < (w.hand ?? 0)) return hold(); if (w.low) tap('KeyC', 2); if (/^(Pick up the key|Open the door)/.test(label(g))) { hold(); if (tap('KeyE', 0.8)) w.hand = g.time + 2.4; return; } if (!q) return hold(); walk(q, 'store' + Math.round(q.x * 3), false, 1); },
-    's01_night/fire': (t) => { const { g, B, hold, walk, tap } = t, q = B.goal(); if (/^Pick up/.test(label(g))) { hold(); tap('KeyE', 0.8); return; } if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
+    's01_night/fire': (t) => { const { g, B, hold, walk } = t, q = B.goal(); if (!q) return hold(); low(t, false); walk(q, 'fire' + Math.round(q.x), false, 1.4); },
   });
 }
 export const limit = 600, /* it is meant to be hard: a careful player may lose this often on his way */ losses = 3, half = 'bazaar', why = /doctor|help|Arman/;
@@ -89,17 +90,18 @@ const lane = (how, least = 0.3, n = 3, lost = +process.env.LOST || 0, most = 1) 
 };
 /** The street with the four riflemen, by somebody who hides and creeps, TRIES times: at the first go, or after he has lost there `lost` times. */
 const street = (lost, least) => async (t) => {
-  const N = +process.env.TRIES || 6, got = []; await t.open('qa&mission=s01_night&step=4'); await t.autopilot(bots);
+  const N = +process.env.TRIES || 6, got = []; await t.open('qa&mission=s01_night&step=4'); await t.autopilot(bots); /* who hit whom, from where, and what he was doing: it says why a try was lost */ await t.ev(() => { const g = __game; window.__hits = []; const put = (q) => window.__hits.push(Math.round(g.time - window.__from) + ' ' + q), m = (a, b) => Math.round(a.position.distanceTo(b.position)) + ' m';
+    g.on('combat:hurt', ({ who, by, zone }) => put(who.id === 'player' ? `he ${by ? m(by, g.player) : ''} ${zone} ${Math.round(g.player.health)} ${g.input.mouse.right ? 'aims' : g.player.crouching ? 'low' : 'runs'}` : `${who.id} by ${by?.id ?? 'wolf'} ${zone}${who.alive ? '' : ' down'}`)); g.on('combat:shot', ({ by }) => by?.id === 'player' && put('shoots')); });
   for (let i = 0; i < N; i++) {
     if (i || lost) await t.ev((n) => { const M = __game.missions; if (!n) return M.start('s01_night', 4); M.lost = { id: 's01_night', step: 4, n }; M.go(M.run.mission, 4, {}, true); }, lost); if (!(await t.until('in the street', () => __bot.step() === 's01_night/patrol' && !__bot.scene() && __bot.run() !== window.__try, 90))) break; await t.ev(() => { window.__try = __bot.run(); window.__from = __game.time; window.__found = 0; });
     const o = await t.until('it ends', () => { const g = __game, r = window.__try, S = r.data.patrol; if (S?.angry) window.__found ||= Math.round(g.time - window.__from); return (r.over || __bot.run() !== r || !/patrol/.test(__bot.step())) && { won: !r.over && __bot.run() === r, secs: Math.round(g.time - window.__from), found: window.__found, health: Math.round(g.player.health), left: S?.alive.length, shots: r.data.rifle?.shots, went: S?.bot?.went ?? 0, late: S?.bot?.late ?? 0, tele: __bot.auto.tele.length }; }, 150);
-    got.push(o || { late: await t.ev(() => ({ at: __game.player.position.toArray().map(Math.round), men: __bot.run()?.data.patrol?.alive.map((k) => [...k.pos.toArray().map(Math.round), k.mind]) })) }); t.log('patrol', i + 1, JSON.stringify(got.at(-1)));
+    if (o) o.hits = await t.ev(() => window.__hits.splice(0)); got.push(o || { late: await t.ev(() => ({ at: __game.player.position.toArray().map(Math.round), men: __bot.run()?.data.patrol?.alive.map((k) => [...k.pos.toArray().map(Math.round), k.mind]) })) }); t.log('patrol', i + 1, JSON.stringify(got.at(-1)));
   }
   const won = got.filter((o) => o.won).length; t.ok(`with a plan: won ${won} of ${N}`, won >= N * least, got.map((o) => (o.won ? `${o.secs} s, health ${o.health}` : 'lost')).join(' | '));
 };
 export const jobs = {
   ...river,
-  ...rude, ...rifle(bots), ...trucks(bots), ...same(bots),
+  ...rude, ...lost, ...rifle(bots), ...trucks(bots), ...same(bots),
   ...voices(bots),
   'round-s01_night': lane('round', 0.12, 8), /* hard on purpose: many rounds, or chance decides */ 'fists-s01_night': lane('fists', 0.1, 10, 0, 0.7), /* at once with the rifle, the loud way */ 'bullets-s01_night': lane('bullets', 0.05, 16, 0, 0.6), 'lamp-s01_night': lane('lamp', 0.12, 16), 'again-lamp-s01_night': lane('lamp', 0.7, 6, 2),
   'patrol-s01_night': street(0, 0.33), 'again-patrol-s01_night': street(2, 0.8),
@@ -131,7 +133,7 @@ export const jobs = {
     for (const lost of [0, 1]) {
       if (lost) await t.ev(() => { const M = __game.missions; M.lost = { id: 's01_night', step: 5, n: 1 }; M.go(M.run.mission, 5, {}, true); });
       await t.until('in the lane', () => __bot.step() === 's01_night/gate' && !__bot.scene() && __bot.run().data.lane && !__bot.run().data.lane.men[0].s.resting, 90); await t.ev(() => { window.__t = __game.time; });
-      const a = await t.until('25 s', () => { const r = __bot.run(), L = r?.data.lane, s = __game.time - window.__t; return (s > 25 || L?.squad.angry || r?.over) && { s: +s.toFixed(1), angry: !!L?.squad.angry, health: Math.round(__game.player.health) }; }, 90); t.ok('left in peace while he does nothing', a && !a.angry && a.s > 25 && a.health === 100, JSON.stringify(a));
+      const a = await t.until('25 s', () => { const r = __bot.run(), L = r?.data.lane, s = __game.time - window.__t; return (s > 25 || L?.squad.angry || r?.over) && { s: +s.toFixed(1), angry: !!L?.squad.angry, health: Math.round(__game.player.health) }; }, 90); t.ok('left in peace while he does nothing', a && !a.angry && a.s >= 25 && a.health === 100, JSON.stringify(a));
     }
   },
   'menu-s01_night': async (t) => {

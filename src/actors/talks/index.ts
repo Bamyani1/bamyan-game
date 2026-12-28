@@ -47,7 +47,7 @@ export class Talks {
   private t = 0;
   private written = -1e9;
   private now: Moments;
-  /** where Gorgak is, while he goes with the hero in free play. Nobody sets it yet: scenes `wolf` wait for it */ wolf:
+  /** where Gorgak is, while he goes with the hero in free play (game/life/gorgak.ts) */ wolf:
     (() => { x: number; z: number } | null) | null = null;
   private words = new Words();
   private mouth = new THREE.Vector3();

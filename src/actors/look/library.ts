@@ -11,6 +11,7 @@ import { CLOTH } from './shade';
 import { type FaceDef, prepare, tuck, slim, straight, thin, join, extra, grown, sewn, wider } from './build';
 import { Rig } from '../rig';
 import { BODY, readWays, type Plan, type Way } from '../ways';
+import { get } from '../../core/get';
 
 // ---- skeleton ----
 
@@ -426,14 +427,14 @@ export function library(g: Game) {
   return (libP ??= (async () => {
     let man: any = null;
     try {
-      const r = await fetch(g.assets.base + 'characters/manifest.json');
+      const r = await get(g.assets.base + 'characters/manifest.json');
       man = r.ok ? JSON.parse(await r.text()) : null;
     } catch {
       /* not delivered yet */
     }
     if (man) {
       const file = (n: string) =>
-        fetch(g.assets.base + 'characters/' + n).then(
+        get(g.assets.base + 'characters/' + n).then(
           (r) => (r.ok ? r : null),
           () => null,
         );
