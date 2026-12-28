@@ -2,7 +2,7 @@
 """Cuts the trailer on the beat, wide and upright from the same square takes (tools/qa/trailer.mjs), with the game's own sounds and one piece of music.
 python3 tools/clips/trailer.py <folder with the takes> <music file> <out> [--only wide|tall] [--still 12.5,20]     trailer.json holds the cut; --still writes single pictures only.
 The sound of a take is <reel>_<shot>.wav beside it, made with tools/qa/sound.mjs from its .json."""
-import json, os, subprocess, sys, tempfile
+import hashlib, json, os, subprocess, sys, tempfile
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '../..'))
 av = sys.argv[1:]
@@ -14,7 +14,7 @@ TAKES, MUSIC, OUT = av
 CUT = json.load(open(os.path.join(HERE, 'trailer.json')))
 FPS, R, BEAT = 30, 48000, 60 / CUT['bpm']
 SIZES = {'wide': (1920, 1080), 'tall': (1080, 1920)}
-os.makedirs(OUT, exist_ok=True); TMP = tempfile.mkdtemp()
+os.makedirs(OUT, exist_ok=True); TMP = tempfile.mkdtemp(); PARTS = os.path.join(OUT, 'parts'); os.makedirs(PARTS, exist_ok=True)
 def run(*a): subprocess.run([str(x) for x in a], check=True)
 def frames(b): return round(b * BEAT * FPS)
 # [take_camera, in point s, length in beats, options]; every cut lies on a whole picture nearest to its beat
@@ -95,11 +95,15 @@ for size in sizes:
     l = os.path.join(TMP, size + '.txt'); jobs = []
     with open(l, 'w') as f:
         for i, q in enumerate(of(s, size) for s in shots):
-            p = os.path.join(TMP, f'{size}{i:03}.mp4'); f.write(f"file '{p}'\n")
-            jobs.append(['ffmpeg', '-y', '-v', 'error', *map(str, source(q)), '-vf', timed(q) + chain(q, size), '-frames:v', str(q['n']), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', '-threads', '2', p])
+            cmd = ['ffmpeg', '-y', '-v', 'error', *map(str, source(q)), '-vf', timed(q) + chain(q, size), '-frames:v', str(q['n']), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', '-threads', '2']
+            # a shot that did not change is taken from the last time
+            old = [os.path.getmtime(c) for c in cmd if os.path.isfile(c)]
+            p = os.path.join(PARTS, hashlib.md5(repr((cmd, old)).encode()).hexdigest() + '.mp4'); f.write(f"file '{p}'\n")
+            if not os.path.exists(p): jobs.append(([*cmd, p + '.half.mp4'], p))
     for i in range(0, len(jobs), 3):
-        for j in [subprocess.Popen(j) for j in jobs[i:i + 3]]:
-            if j.wait(): sys.exit('a shot failed')
+        for go, p in [(subprocess.Popen(c), p) for c, p in jobs[i:i + 3]]:
+            if go.wait(): sys.exit('a shot failed')
+            os.rename(p + '.half.mp4', p)
     whole = os.path.join(TMP, size + '.mp4'); run('ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', 0, '-i', l, '-c', 'copy', whole)
     for clean in (False, True):
         ins, over = named(size, clean); n = len(ins) and 1
