@@ -15,12 +15,19 @@ The blue lakes are the second place of the game. The way there is a road trip: f
 | Largest lake 28 m deep, water mills, dams built up by plants | Encyclopaedia Iranica |
 | Swan pedal boats | Euronews, 8 October 2021 |
 
+| Table mountains and slopes up to 5 km off | Copernicus DEM GLO-30 and Sentinel-2 L2A, made finer to 8 m (`tools/geo/amir_ring.py`) |
+| Night sky | Milky Way panorama of ESO/S. Brunier (CC BY 4.0, `docs/credits/v3_stars.json`), turned to the place and the hour |
+| Old building on the north shore | Outline of OpenStreetMap way 827681929; front, terrace and flagstones follow photos of 2019 to 2024. It has no dome and no minaret |
+
 Photos of Wikimedia Commons (category Band-e Amir National Park) were used to look at only. None is in the game.
 
 ## What is a guess
 
 - Depth between the shore and the middle: only the greatest depth is known.
 - Height profile of the dams, the number of their waterfalls and the willow bushes on them, which stand in belts with gaps to walk through. They follow photos of the Haibat dam.
+- Four thin runs of water between the mapped falls of the Haibat dam (`THIN` in `dam.ts`).
+- The upright columns and clefts of the red walls: the 30 m heights only show a steep ramp there.
+- 26 boats and their paint. Photos show 25 to 60 in red, yellow, blue, white, pink, green and orange.
 - Look of the yurts, the boat man, the price of a boat ride and the road signs. The boats lie at the bank nearest to the mapped rental, 11 m from it.
 - The start of the road trip in the town (x -1950), the second one just inside the end of the map (x -2690), their parked minivans and the four blue signs beside the road.
 - The level terrace of lime along the water (2 to 11 m wide, up to 20 m at the boats): the photos show it, the 30 m heights do not. `amir.py` lowers the ground there, never raises it.
@@ -33,6 +40,7 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 ## How it is built
 
 1. `tools/geo/amir_fetch.py <work>` gets the open data, `tools/geo/amir.py <work> <out>` makes the tiles, `tools/geo/amir_map.py <work>` the picture for the map screen. The files lie in `public/data/amir`.
+   `tools/geo/amir_ring.py <work>/raw <out>` makes the mountains around them, `tools/geo/stars.py` the night sky.
 2. The lakes are tiles 0..8, 16..21 of the valley loader, on the same plane as Bamyan, 12 km and more to the south. The land between the two is not there. `w.atLakes` says which of the two is shown.
 3. At the start only `amir.json` and `light.bin` load (370 kB). Hills, depth map and walls come with the first trip, ground tiles with the distance.
 
@@ -42,7 +50,8 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 | `sound.ts` | tells the sound part where falls, shore and boat are (`g.world.lakeSound`); it plays nothing itself |
 | `data.ts` | lists of the lakes, joined with those of the valley |
 | `trip.ts` | the road trip and where it starts |
-| `far.ts` | hills up to the horizon |
+| `far.ts` | the mountains round the lakes (`ring_*`, 16 km square, a dot every 8 m; `tools/geo/amir_ring_sight.py` picks where the ground is fine: at lines against the sky) and the hills up to the horizon |
+| `shrine.ts` | the old building on the north shore, its terrace and the quay |
 | `water.ts` | lakes, ice, the line where wading ends |
 | `dam.ts` | travertine walls, waterfalls, lime flats |
 | `boats.ts` | swan boats |
@@ -55,6 +64,8 @@ The water mirrors the shores with `mirror_h.png` (heights) and `mirror.webp` (co
 
 The mapped minivan stop (174, 18755) lies in a gap between two walled yards. So the parked minivan, its prompt and the place of arrival are at the road beside it, 18 m away; `src/world/amir/stops.ts` holds both stops, and that the vans stand exactly there is a guess. The camera never goes below a lake (`lakeLevel` in `world.ts`), because the surface can only be seen from above.
 
+There is no moon at the lakes (`g.sky.moonless`), so the Milky Way (`src/world/stars.ts`) is out every clear night and mirrors in the water. Early, in the evening and at night the wind drops and the lakes lie still (`calm` in `water.ts`).
+
 In winter the lakes freeze as soon as the weather gives the cold (`g.sky.look.cold`). Snow lies on the ice, the walls, the tents and the boats, no boats are rented out, and the boat man stays at home.
 
-For tests: `__amir.trip.go(true)` drives there, `go(false)` back.
+For pictures from fixed places: `node tools/qa/lakes.mjs <out> [names|all] [--t 22] [--season winter]`. For tests: `__amir.trip.go(true)` drives there, `go(false)` back.

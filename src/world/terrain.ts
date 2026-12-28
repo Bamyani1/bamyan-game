@@ -4,12 +4,15 @@ import { once } from '../core/spare';
 import { divide, type Parts } from '../core/parts';
 import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format';
 import { pave } from './strips';
+import { crests } from './range';
 import { picture } from '../core/picture';
+import { both, small } from '../core/blob';
 import type { Asked, Beside } from '../core/beside';
 import { plots } from './plots';
 import { NS, corners, noise } from '../core/noise';
 import { here } from '../city';
-import { NORTH } from './amir/data';
+import { level } from '../core/plain';
+import { NORTH, ROW } from './amir/data';
 /** Ground layers: [texture set, tile metres, fallback colour]. */
 const LAYERS: [string, number, number][] = [
   ['dry_dirt', 3.2, 0xa98a64],
@@ -166,6 +169,9 @@ export class Gullies {
     return j.out.texture;
   }
 }
+/** Bumps of the far mountains smaller than this angle, seen from the town, are left to their picture. */ const BUMP = 0.0024;
+/** West and north edge, width and depth of range.jpg in metres (tools/geo/range_detail.py). */
+const RANGE = [-16384, -17920, 32768, 14848];
 /** How far fine ground reaches. */ const FINE = { low: 0.55, medium: 0.75, high: 1, ultra: 1 };
 const S = 1024,
   CH = 256,
@@ -206,9 +212,11 @@ export class Terrain {
     this.fields = maps.ask('plots', j.channels ?? []);
     this.roads = maps.ask('roads', { roads: j.roads, bridges: j.bridges });
     this.around = maps.ask('far', { res: j.far.res, half: j.far.half });
-    this.pictures = Promise.all(LAYERS.map(async ([name, , fb]): Promise<[string, number, string]> => [name, fb, await g.assets.ext(name)])).then((list) =>
-      pics.ask('layers', { base: new URL(g.assets.base, location.href).href, list, S }),
-    );
+    this.pictures = Promise.all(LAYERS.map(async ([name, , fb]): Promise<[string, number, string]> => [name, fb, await g.assets.ext(name)])).then((list) => {
+      const base = new URL(g.assets.base, location.href).href;
+      void both(list.flatMap(([n, , e]) => ['col', 'nor', 'arm'].map((k) => base + small(n, k, e, S)))).then((l) => pics.ask('had', l));
+      return pics.ask('layers', { base, list, S });
+    });
   }
   private open(i: number, k: number) {
     return inCore(i, k) || this.tiles.has(tileKey(i, k));
@@ -417,8 +425,11 @@ export class Terrain {
         #ifdef LAKES
         if(gCrust>.01){ /* debris below the cliffs: grey-green marl, crossed by tongues of rust that have run down from the band above */
           vec2 dn2=textureLod(tN,uvt,5.).xz*2.-1.; dn2/=length(dn2)+1e-3; float tg=0.; for(int q=0;q<6;q++) tg+=ns((vWp.xz-dn2*float(q)*17.)*.031+3.); tg=tg/6.+.22*(ns(vWp.xz*.09)-.5)+.16*(ns(vWp.xz*.31+8.)-.5)+.12*(gu.z-.6);
-          float hue=ns(vWp.xz*.0031+5.); vec3 marl=mix(vec3(.158,.155,.118),vec3(.190,.172,.128),smoothstep(.35,.7,hue)), rust=vec3(.165,.105,.068); vec3 deb=mix(marl,rust,smoothstep(.53,.63,tg+.10*(hue-.5))*.75)*(.72+.56*lum/.27*.5)*(.86+.28*ns(vWp.xz*.8)); al=mix(al,deb,gCrust*.93); }
-        if(gFilm>.01){ vec3 fl=mix(vec3(.34,.29,.15),vec3(.40,.44,.355),smoothstep(.25,.75,gFilm)); fl*=.88+.24*ns(vWp.xz*.6); al=mix(al,fl,min(1.,gFilm*1.4)*.88); }
+          float hue=ns(vWp.xz*.0031+5.); vec3 marl=mix(vec3(.160,.146,.105),vec3(.188,.162,.114),smoothstep(.35,.7,hue)), rust=vec3(.165,.105,.068); vec3 deb=mix(marl,rust,smoothstep(.53,.63,tg+.10*(hue-.5))*.75)*(.72+.56*lum/.27*.5)*(.86+.28*ns(vWp.xz*.8)); al=mix(al,deb,gCrust*.93); }
+        { /* the walls round the lakes: thin flat beds of cream and tan lime, a rusty crust on top, upright cracks with shade in them */ float ck=lk*smoothstep(.40,.66,slope)*(1.-smoothstep(585.,640.,vWp.y+n2*30.)), hk=lk*rock*(1.-ck)*(1.-f1); if(hk>.01) al=mix(al,mix(vec3(.175,.150,.108),vec3(.235,.185,.125),n2)*(.55+.45*lum/.27)*(.84+.32*n1),hk*.8); /* and stony slopes that are no cliff */
+          if(ck>.01){ vec2 sw=normalize(vec2(-tn.z,tn.x)+1e-4); float al_=abs(tn.x)>abs(tn.z)?vWp.z:vWp.x, px=length(vec2(wx.y,wy.y))+dist*.0004, wv=n1*1.1*(1.-far*.7)+n2*3., bd=ns(vec2(vWp.y*.15+n2*2.,23.))*.4+mix(.5,ns(vec2(vWp.y*.62+wv,3.)),1.-smoothstep(.3,.9,px))*.35+mix(.5,ns(vec2(vWp.y*2.1+wv*2.,9.+al_*.02)),1.-smoothstep(.1,.28,px))*.25, nr=1.-smoothstep(.25,.8,px), cr=(1.-smoothstep(.03,.2,abs(ns(vec2(al_*.034+n2,vWp.y*.012+25.))-.5)))*.45+((1.-smoothstep(.02,.13,abs(ns(vec2(al_*.085+n3*.12*nr,vWp.y*.022+5.))-.5)))*.5+(1.-smoothstep(.01,.09,abs(ns(vec2(al_*.27+n3*.2,vWp.y*.05+15.))-.5)))*.4*nr)*(1.-smoothstep(.6,1.8,px));
+            vec3 lime=mix(mix(vec3(.54,.435,.30),vec3(.66,.565,.42),n2),vec3(.42,.36,.27),smoothstep(.45,.75,n1)); lime=mix(lime,vec3(.34,.215,.125),smoothstep(.62,.8,ns(vec2(vWp.y*.16+n3*.2,31.)))*.4); lime*=(.62+.72*bd)*(1.-.55*min(1.,cr))*mix(1.,.62+.76*lum/.27*.5,nr); al=mix(al,lime,ck*.92); dd.xy+=(sw*(cr-.3)*.55-normalize(tn.xz+1e-4)*(bd-.5)*.5)*ck*(1.-smoothstep(200.,700.,dist)); } }
+        if(gFilm>.01){ /* pools of milky turquoise with white rims of lime */ float pw=smoothstep(.50,.78,gFilm+(n3-.5)*.12); vec3 fl=mix(mix(vec3(.37,.30,.18),vec3(.62,.555,.43),smoothstep(.12,.42,gFilm)),mix(mix(vec3(.21,.27,.22),vec3(.30,.44,.39),smoothstep(6.,90.,dist)),vec3(.13,.32,.31),smoothstep(.75,1.,gFilm)),pw); fl*=.90+.20*ns(vWp.xz*.6); al=mix(al,fl,min(1.,gFilm*1.6)*.9); }
         #endif
         al=mix(al,mix(vec3(.105,.098,.088),vec3(.2,.17,.13),.35*n1),smoothstep(.25,.7,1.-A.a)*smoothstep(260.,400.,dist)*.9); // tar from afar, as the road pieces fade
         if(dist>8.&&f1<1.){ float mid=ns(vWp.xz*.33)*.55+ns(vWp.xz*.071+5.)*.45; al*=mix(1.,.7+.6*mid,(1.-f1)*(1.-road)*smoothstep(8.,60.,dist)); } al*=mix(1.,.72+nh.a*.56,.8); al*=mix(1.,.5,smoothstep(.55,.95,wet+(n3-.5)*.15)*(1.-lk)); 
@@ -626,12 +637,14 @@ export class Terrain {
   /** where the camera was when the detail was last chosen: after a cut it is chosen at once */ private seen = new THREE.Vector3();
   update(dt: number) {
     this.t += dt;
-    const c = this.g.camera.position;
+    const c = this.g.camera.position,
+      w = this.g.world;
+    this.g.engine.uniforms.gAir.value = w.core && !w.atLakes ? 0.5 : 0;
     if (this.t > 0.12 || this.seen.distanceToSquared(c) > 100) {
       this.t = 0;
       this.seen.copy(c);
       this.lod(false);
-      if (this.back) this.back.visible = c.y - this.g.world.heightAt(c.x, c.z) > 45;
+      if (this.back) this.back.visible = c.y - w.heightAt(c.x, c.z) > 45;
     }
   }
   /** Only chunks with real relief cast shadows: flat fields and streets never shade anything. */
@@ -652,30 +665,39 @@ export class Terrain {
     return hi - lo > 5 && s > 0.4;
   }
   /** Material of far hills: normals, colour from above (both over the same square), half its side and its middle; band: how much of the red and yellow layers of Bamyan the rock shows. */
-  farLook(nt: THREE.Texture, ct: THREE.Texture, half: number, at = [0, 0], band = 1) {
+  farLook(nt: THREE.Texture, ct: THREE.Texture, half: number, at = [0, 0], band = 1, marks: THREE.Texture = level()) {
     const fg = { value: this.gullies.run({ normals: nt, size: 2 * half, cell: 300, layers: 4, blur: 0, out: this.gullies.picture() }) };
     /* once: every quality level compiles its own shader */ const m = new THREE.MeshStandardMaterial({ roughness: 1 });
-    m.userData.snow = true;
+    m.userData.snow = m.userData.noProbe = true;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, {
         tFN: { value: nt },
         tFC: { value: ct },
         tFG: fg,
+        tFD: { value: marks },
         uFar: { value: new THREE.Vector4(at[0] - half, at[1] - half, 2 * half, band) },
       });
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\nvec3 vWp; uniform sampler2D tFN,tFC,tFG; uniform vec4 uFar; ${noise('n3')} float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p=p*2.07+3.;a*=.5;}return s;} uniform vec4 gSeason;`,
+          `#include <common>\nvec3 vWp; uniform sampler2D tFN,tFC,tFG,tFD; uniform vec4 uFar; ${noise('n3')} float fpx=0.; /* cell: metres of the widest step; steps too small for a pixel of fpx metres are left out */
+          float fb(vec2 p,float cell){float a=.5,s=0.;for(int i=0;i<5;i++){float w=1.-smoothstep(.25,.6,fpx/cell);if(w<=0.){s+=a-.015625;break;}s+=a*mix(.5,n3(p),w);p=p*2.07+3.;a*=.5;cell/=2.07;}return s;} uniform vec4 gSeason;`,
         )
         .replace(
           '#include <map_fragment>',
-          `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fn=normalize(texture2D(tFN,fu).xyz*2.-1.); float a0=fb(vWp.xz*.012), b0=fb(vWp.xz*.045+vWp.y*.03); vec3 fcx=texture2D(tFC,fu).rgb*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(fb(vWp.xz*.011+vec2(.4,0.))-a0,fb(vWp.xz*.011+vec2(0.,.4))-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=texture2D(tFG,fu); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
+          `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; if(uFar.w>.9) fpx=length(vViewPosition)*length(dFdy(normalize(vViewPosition))); vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fcm=texture2D(tFC,fu).rgb; float soft=.6*smoothstep(3.,9.,fpx); /* lines as thin as a pixel would flash while the view turns */ /* the level ends at 2.5: on the rim of a ridge a pixel spans kilometres, there the widest level gave light dots */ vec2 fdx=dFdx(fu), fdy=dFdy(fu); float lv=.5*log2(max(dot(fdx,fdx),dot(fdy,fdy))+1e-12)+11.; vec4 tn=textureLod(tFN,fu,clamp(lv+3.*soft,3.*soft,2.5)); vec3 fn=normalize(tn.xyz*2.-1.); float a0=fb(vWp.xz*.012,83.), b0=fb(vWp.xz*.045+vWp.y*.03,22.); vec3 fcx=fcm*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(0.); float gk=1.-smoothstep(3.,5.,fpx); if(gk>0.) gr=gk*vec2(fb(vWp.xz*.011+vec2(.4,0.),91.)-a0,fb(vWp.xz*.011+vec2(0.,.4),91.)-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=vec4(.5,.5,.5,0.); float gl=1.-smoothstep(4.,7.,fpx); if(gl>0.) gu=mix(gu,texture2D(tFG,fu),gl); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*(1.-soft)*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
+          if(uFar.w>.9){ /* the ranges round Bamyan: dark crags between light scree, with the rock seen from above drawn out of its haze */ float up=smoothstep(330.,900.,vWp.y+(a0-.5)*200.), ct=1., sd=1.; { vec2 q=(vWp.xz-vec2(${RANGE[0]}.,${RANGE[1]}.))/vec2(${RANGE[2]}.,${RANGE[3]}.), e=min(q,1.-q); /* crags too small for the measured heights: light and shade of the satellite picture */ sd=mix(1.,pow(max(texture2D(tFD,q,1.).r*1.992,.05),2.),smoothstep(0.,.05,min(e.x,e.y))); ct=clamp(mix(1.,sd,.6),.5,1.7); } float st=2.-2.*tn.y;
+            float rk=up*smoothstep(.05,.17,st+(.62-gu.z)*.22+(b0-.5)*.07+(1.-ct)*.12+max(0.,abs(sd-1.)-.12)*.35); fcx*=mix(1.,pow(ct,1.4)*.86,up*hill); fcx*=mix(1.,sd,hill*smoothstep(150.,500.,vWp.y)); fcx*=mix(vec3(1.),vec3(.88,.81,.72),up); fcx=mix(fcx,mix(vec3(.14,.1,.072),vec3(.235,.178,.13),b0*.6+gu.z*.4)*(.4+.7*ct)*(.6+.6*gu.z)*sd,rk*.8); rk*=1.-soft; fn=normalize(vec3(fn.x*(1.+rk*.9),fn.y,fn.z*(1.+rk*.9))); }
           float cap=uFar.w<.5?texture2D(tFN,fu).a:0., deb=0.; if(uFar.w<.5){ /* the lakes: a red-brown wall under the rim of nearly every ridge, debris below it */ cap=smoothstep(.3,.62,cap+(a0-.5)*.5); vec2 dn2=textureLod(tFN,fu,0.).xz*2.-1.; dn2/=length(dn2)+1e-3; float cr=n3(vWp.xz*.034+a0*2.)*.65+n3(vWp.xz*.011+9.)*.35 /* upright clefts */, tg=0.; for(int q=0;q<5;q++) tg+=n3((vWp.xz-dn2*float(q)*60.)*.0085+3.); tg=tg/5.+.3*(b0-.5);
-            vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=texture2D(tFC,fu).rgb; float sn=smoothstep(.42,.6,min(raw.r,raw.b)); /* the snow of July 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`,
+            vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=fcm; float sn=smoothstep(.42,.6,min(raw.r,raw.b)); /* the snow of July 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`,
+        )
+        /* rough rock far away mirrors nothing: the light from all sides stands in for a second look at the sky */ .replace(
+          '#include <lights_fragment_maps>',
+          THREE.ShaderChunk.lights_fragment_maps.replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )', 'iblIrradiance * RECIPROCAL_PI'),
         )
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.3; material.specularF90=.1;')
-        .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fn,0.)).xyz);');
+        .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fn,0.)).xyz);')
+        .replace('#include <aomap_fragment>', 'if(uFar.w>.9) reflectedLight.indirectDiffuse*=vec3(1.02,.86,.7); /* shade in the ranges is lit by the bare slopes across from it, not by the blue sky alone */');
     };
     return m;
   }
@@ -728,7 +750,76 @@ export class Terrain {
         p.set([x, town && d === 0 ? w.heightAt(x, z) : y, z], (k * v + i) * 3);
       }
     const ix: number[] = [],
-      back: number[] = [];
+      back: number[] = [],
+      fine: number[] = [];
+    /* the tiles of Band-e Amir lie south of the town in the same numbers, but are never shown with it: the mountains go on there */ const tiled = (x: number, z: number) =>
+      (!town || tileAt(z) < ROW) && this.tiles.has(tileKey(tileAt(x), tileAt(z)));
+    const line = town ? crests(w.far, n, F.half) : null,
+      lined = (i: number, k: number) => {
+        const g = (v: number) => Math.round((v + F.half) / fc);
+        for (let b = g(at[k]); b <= g(at[k + 1]); b++) for (let a = g(at[i]); a <= g(at[i + 1]); a++) if (line![b * n + a]) return true;
+        return false;
+      };
+    /** Metres by which the ground leaves this piece when it is drawn in n x n parts. */ const miss = (i: number, k: number, n: number) => {
+      const X = (a: number) => at[i] + ((at[i + 1] - at[i]) * a) / 8,
+        Z = (b: number) => at[k] + ((at[k + 1] - at[k]) * b) / 8,
+        s = 8 / n;
+      let top = 0;
+      for (let b = 0; b <= 8; b += 2)
+        for (let a = 0; a <= 8; a += 2) {
+          const i0 = Math.min(8 - s, a - (a % s)),
+            k0 = Math.min(8 - s, b - (b % s)),
+            u = (a - i0) / s,
+            v = (b - k0) / s,
+            h = (p: number, q: number) => fh(X(i0 + p * s), Z(k0 + q * s));
+          top = Math.max(top, Math.abs(fh(X(a), Z(b)) - (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) - (h(0, 1) * (1 - u) + h(1, 1) * u) * v));
+        }
+      return top;
+    };
+    /* the crests that can be seen are drawn as finely as they were measured, 40 m: wide triangles wore their crags down to soft lumps */ const need = (i: number, k: number) => {
+      if (!town) return 1;
+      const x = (at[i] + at[i + 1]) / 2,
+        z = (at[k] + at[k + 1]) / 2,
+        d = Math.hypot(x, z);
+      if (d < 4200 || d > 30000 || p[(k * v + i) * 3 + 1] < 420) return 1;
+      /* the tiles were bent to fit the straight edge of the piece beside them */ const X = at[i + 1] - at[i],
+        Z = at[k + 1] - at[k];
+      if (tiled(x, z) || tiled(x - X, z) || tiled(x + X, z) || tiled(x, z - Z) || tiled(x, z + Z)) return 1;
+      if (!lined(i, k)) return 1;
+      const off = [1, 2].map((n) => miss(i, k, n) / d);
+      return off[0] < BUMP ? 1 : off[1] < BUMP || d > 17000 ? 2 : 4;
+    };
+    const parts = new Uint8Array(N * N),
+      split = (i: number, k: number) => (i < 0 || k < 0 || i >= N || k >= N ? 1 : (parts[k * N + i] ||= need(i, k)));
+    /** One piece in n x n parts. Its edge has all the points of the finer piece beside it, so no gap opens there. */ const cut = (i: number, k: number, n: number, to: number[]) => {
+      const X = (a: number, m: number) => (a === m ? at[i + 1] : at[i] + ((at[i + 1] - at[i]) * a) / m),
+        Z = (b: number, m: number) => (b === m ? at[k + 1] : at[k] + ((at[k + 1] - at[k]) * b) / m),
+        o = v * v + fine.length / 3,
+        put = (a: number, b: number, m: number) => {
+          const x = X(a, m),
+            z = Z(b, m),
+            corner = a % m === 0 && b % m === 0;
+          fine.push(x, corner ? p[((k + b / m) * v + i + a / m) * 3 + 1] : fh(x, z), z);
+        };
+      if (n === 4) {
+        for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) put(a, b, n);
+        for (let b = 0; b < n; b++)
+          for (let a = 0; a < n; a++) {
+            const q = o + b * (n + 1) + a,
+              r = q + n + 1;
+            to.push(q, r, q + 1, q + 1, r, r + 1);
+          }
+        return;
+      }
+      /* a fan round the middle */ put(1, 1, 2);
+      const [w_, s_, e_, n_] = [split(i - 1, k), split(i, k + 1), split(i + 1, k), split(i, k - 1)].map((m) => Math.max(n, m));
+      for (let t = 0; t < w_; t++) put(0, t, w_);
+      for (let t = 0; t < s_; t++) put(t, s_, s_);
+      for (let t = e_; t > 0; t--) put(e_, t, e_);
+      for (let t = n_; t > 0; t--) put(t, 0, n_);
+      const m = w_ + s_ + e_ + n_;
+      for (let t = 0; t < m; t++) to.push(o, o + 1 + t, o + 1 + ((t + 1) % m));
+    };
     for (let k = 0; k < N; k++)
       for (let i = 0; i < N; i++) {
         const x = at[i],
@@ -736,11 +827,13 @@ export class Terrain {
         const inX = town && x >= -H && x < H,
           inZ = town && z >= -H && z < H;
         if (inX && inZ) continue;
-        if (this.tiles.has(tileKey(tileAt((x + at[i + 1]) / 2), tileAt((z + at[k + 1]) / 2)))) continue;
+        if (tiled((x + at[i + 1]) / 2, (z + at[k + 1]) / 2)) continue;
         /* the first ring is stitched below */ if ((inX && (z === H || at[k + 1] === -H)) || (inZ && (x === H || at[i + 1] === -H))) continue;
         /* the other side of the mountains, never seen from the play area: only for whoever flies */ const a = k * v + i,
           to = w.farHidden((x + at[i + 1]) / 2, (z + at[k + 1]) / 2, (at[i + 1] - x) / 2, (at[k + 1] - z) / 2) ? back : ix;
-        to.push(a, a + v, a + 1, a + 1, a + v, a + v + 1);
+        const n = split(i, k);
+        if (n > 1 || split(i - 1, k) > 1 || split(i + 1, k) > 1 || split(i, k - 1) > 1 || split(i, k + 1) > 1) cut(i, k, n, to);
+        else to.push(a, a + v, a + 1, a + 1, a + v, a + v + 1);
       }
     /* stitched ring: every 4 m the far ground starts exactly at the edge of the near ground, with a 6 m skirt below for the coarse near pieces */
     const E = H + 1024 / 11,
@@ -759,7 +852,7 @@ export class Terrain {
     if (town)
       for (const row of [true, false])
         for (const sg of [-1, 1]) {
-          const o = v * v + ring.length / 3;
+          const o = v * v + (fine.length + ring.length) / 3;
           for (let j = 0; j <= M; j++) {
             const t = -H + j * S,
               y = row ? w.heightAt(t, sg * H) : w.heightAt(sg * H, t);
@@ -782,9 +875,10 @@ export class Terrain {
                 else ix.push(a, b, c, c, b, d);
               }
         }
-    const pp = new Float32Array(p.length + ring.length);
+    const pp = new Float32Array(p.length + fine.length + ring.length);
     pp.set(p);
-    pp.set(ring, p.length);
+    pp.set(fine, p.length);
+    pp.set(ring, p.length + fine.length);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pp, 3));
     g.setIndex(ix.concat(back));
@@ -802,8 +896,9 @@ export class Terrain {
     };
     squares(g, ix);
     squares(g2, back);
-    const [nd, ct] = await Promise.all([
+    const [nd, marks, ct] = await Promise.all([
       this.around,
+      town ? picture(import.meta.env.BASE_URL + 'data/range.jpg', false).catch(() => undefined) : undefined,
       picture(import.meta.env.BASE_URL + 'data/' + here.data + 'far_color.jpg', false).catch((e: unknown) => {
         if (town) throw e;
         /* a city whose colours from above are not made yet: plain earth */ const t: THREE.Texture = new THREE.DataTexture(
@@ -817,10 +912,13 @@ export class Terrain {
     ]);
     ct.colorSpace = THREE.SRGBColorSpace;
     ct.anisotropy = 8;
+    if (marks) marks.anisotropy = 2;
     const nt = new THREE.DataTexture(nd, n, n);
-    nt.minFilter = nt.magFilter = THREE.LinearFilter;
+    nt.minFilter = THREE.LinearMipmapLinearFilter;
+    nt.magFilter = THREE.LinearFilter;
+    nt.generateMipmaps = true;
     nt.needsUpdate = true;
-    const m = this.farLook(nt, ct, F.half, [0, 0], town ? 1 : 0.6 /* the red and yellow bands are Bamyan's */);
+    const m = this.farLook(nt, ct, F.half, [0, 0], town ? 1 : 0.6 /* the red and yellow bands are Bamyan's */, marks);
     this.far = m;
     const me = new THREE.Mesh(g, m);
     me.name = 'far';

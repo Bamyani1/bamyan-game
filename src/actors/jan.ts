@@ -69,7 +69,7 @@ const WET = /* glsl */ `
 /** Dust and blood on his face, by the distance from the middle between his eyes, metres. */
 const WOUND = /* glsl */ `
         if ( pHurt > 0.01 && pEyeK < 0.5 ) {
-          vec2 q = vBd.xy - vec2( 0.0, pEye.y ), c = mat2( 0.88, 0.47, -0.47, 0.88 ) * ( q - vec2( 0.047, -0.031 ) ), b = q - vec2( -0.0455, 0.0195 ), r = q - vec2( -0.0525, 0.0135 ); float skin = pSkin * smoothstep( -0.045, -0.015, vBd.z - pEye.z );
+          vec2 q = ( vBd.xy - vec2( 0.0, pEye.y ) ) * 1.054, c = mat2( 0.88, 0.47, -0.47, 0.88 ) * ( q - vec2( 0.047, -0.031 ) ), b = q - vec2( -0.0455, 0.0195 ), r = q - vec2( -0.0525, 0.0135 ); float skin = pSkin * smoothstep( -0.045, -0.015, vBd.z - pEye.z );
           float n = texture2D( pMap, vBd.xy * 9.0 + vBd.z * 3.0 ).g, w = 0.6 * texture2D( pMap, vBd.xy * 2.1 + vBd.z ).b + 0.4 * texture2D( pMap, vBd.xy * 7.0 ).b, lines = 0.65 * texture2D( pMap, vec2( c.x * 2.2 + 0.3, c.y * 22.0 ) ).b + 0.35 * texture2D( pMap, vec2( c.x * 5.0, c.y * 40.0 ) ).b;
           float dirt = smoothstep( 0.46, 0.60, w + 0.06 * smoothstep( 0.02, -0.07, q.y ) ) * smoothstep( 0.0, 0.4, pHurt ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.42 + vec3( 0.040, 0.031, 0.022 ), 0.72 * dirt * pSkin );
           float in1 = length( c / vec2( 0.023, 0.013 ) ), raw = smoothstep( 0.25, 0.6, pHurt ) * skin, soft = smoothstep( 1.0, 0.2, in1 + 0.35 * ( n - 0.5 ) ), torn = smoothstep( 1.05, 0.6, in1 + 0.35 * ( n - 0.5 ) ) * smoothstep( 0.46, 0.60, lines );
@@ -112,7 +112,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       #else
         pEyeK = step( 3.5, vBd.w ) * step( vBd.w, 4.5 ); pSkin = step( 0.5, vBd.w ) * step( vBd.w, 1.5 ); weave = 1.0 - step( 0.5, vBd.w ) * step( vBd.w, 4.5 );${EYE}
         { int part = int( fract( vBd.w + 0.02 ) * 20.0 ) - 1; if ( part >= 0 && part < 4 && pDyes[ part ].a > 0.0 ) diffuseColor.rgb = pDyes[ part ].rgb * min( 2.6, pow( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) / pDyes[ part ].a, part == 3 ? 1.0 : 0.7 ) ); } /* cloth of the shop */
-        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.14 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.93, 0.825, 0.755 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 0.93, 0.94, 0.96 ), vec3( 0.56, 0.60, 0.65 ), smoothstep( 0.03, 0.2, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
+        { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 1.06, 0.99, 0.93 ), 0.14 * pSkin ) * mix( vec3( 1.0 ), vec3( 0.90, 0.835, 0.79 ), pSkin ) * mix( vec3( 1.0 ), mix( vec3( 0.93, 0.94, 0.96 ), vec3( 0.56, 0.60, 0.65 ), smoothstep( 0.03, 0.2, g ) ), weave ); } /* sun and sky of the game are warmer and stronger than the light of his pictures */
         #ifdef J_HEAD
         pMouth = pSkin * max( step( 0.83, vMapUv.x ) * step( vMapUv.y, 0.135 ), smoothstep( 1.1, 0.8, length( ( vMapUv - vec2( 0.498, 0.340 ) ) / vec2( 0.058, 0.040 ) ) ) ); /* the inside of his mouth, where it lies in his picture */
         { float g = dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ); diffuseColor.rgb = mix( vec3( g ) * vec3( 0.78, 0.75, 0.74 ), diffuseColor.rgb, max( max( pEyeK, pMouth ), smoothstep( 0.014, 0.060, g ) ) ); } /* painted hair is black like the strips over it */
@@ -175,9 +175,11 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       #else
       outgoingLight -= totalSpecular * 0.55 * weave; /* cotton and wool, not leather */
       outgoingLight += reflectedLight.indirectDiffuse * ( 1.5 * weave + 0.42 * pSkin ) * pOcc; /* his dark clothes keep their colour and folds in the shade */
-      outgoingLight += ( vec3( dot( reflectedLight.indirectDiffuse, vec3( 0.3, 0.59, 0.11 ) ) ) - reflectedLight.indirectDiffuse ) * 0.5 * pSkin * pOcc * ( 1.0 - smoothstep( 0.0, 0.8, dot( reflectedLight.directDiffuse, vec3( 0.33 ) ) / max( 0.004, dot( reflectedLight.indirectDiffuse, vec3( 0.33 ) ) ) ) ); /* sand below does not turn a neck in the shade orange */
+      { /* the sun leaves no shine on skin in the shade, and sand below does not turn it orange there */
+        float shade = pSkin * ( 1.0 - smoothstep( 0.2, 2.0, dot( reflectedLight.directDiffuse, vec3( 0.33 ) ) / max( 0.004, dot( reflectedLight.indirectDiffuse, vec3( 0.33 ) ) ) ) ); vec3 shine = reflectedLight.directSpecular * shade;
+        outgoingLight += ( vec3( dot( reflectedLight.indirectDiffuse, vec3( 0.3, 0.59, 0.11 ) ) ) - reflectedLight.indirectDiffuse ) * 0.45 * shade * pOcc - shine; reflectedLight.directSpecular -= shine; }
       #endif
-      { vec3 oc = mix( vec3( pOcc ), pow( vec3( pOcc ), vec3( 0.93, 1.0, 1.02 ) ), pSkin ); outgoingLight -= reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.38 * ( 1.0 - oc ) + ( reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) + reflectedLight.directSpecular * ( 1.0 - pOcc ) ) * GLOSS; } /* the shade from around, redder on skin */
+      { vec3 oc = mix( vec3( pOcc ), pow( vec3( pOcc ), vec3( 0.98, 1.0, 1.01 ) ), pSkin ); outgoingLight -= reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.38 * ( 1.0 - oc ) + ( reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) + reflectedLight.directSpecular * ( 1.0 - pOcc ) ) * GLOSS; } /* the shade from around, redder on skin */
       #if defined( J_HEAD ) && NUM_DIR_LIGHTS > 0
       { /* the sun shines through ears and nose: thin places are in the blue of his roughness picture */
         vec3 L = directionalLights[ 0 ].direction; float back = saturate( 0.25 - 0.75 * dot( normalize( vNormal ), L ) ) * ( 0.5 + 0.5 * saturate( - dot( normalize( vViewPosition ), L ) ) ); outgoingLight += directionalLights[ 0 ].color * RECIPROCAL_PI * diffuseColor.rgb * vec3( 1.15, 0.38, 0.2 ) * texelRoughness.b * back * mix( 0.3, 1.0, pOcc ); }

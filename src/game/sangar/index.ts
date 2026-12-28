@@ -5,6 +5,7 @@ import type { Mission, Run } from '../run';
 import type { Pair } from '../../core/read';
 import type { HeroId, Row, TaleMission } from './info';
 import { MOUNT } from './keys';
+import { MISSIONS, store, TESTERS } from '../../core/testers';
 import { blank, change, mend, recall, type TaleSave } from './save';
 /** Sangar: the action story beside the old missions, with its own list and its own saved game. Every folder in missions/ is found by itself. */
 const FOUND = import.meta.glob<TaleMission>('./missions/*/mission.ts', { eager: true, import: 'default' });
@@ -15,7 +16,7 @@ export const SOUNDS = Object.fromEntries(
     l,
   ]),
 );
-export const SANGAR = Object.values(FOUND).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
+export const SANGAR = Object.values(FOUND).filter((m) => !TESTERS || MISSIONS.includes(m.id)).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
 for (const [f, m] of Object.entries(FOUND)) {
   const lost = (['id', 'title', 'city', 'order', 'needs', 'hint', 'heroes'] as const).filter((k) => m?.[k] === undefined);
   if (lost.length) throw new Error(`${f} lacks ${lost.join(', ')}`);
@@ -23,7 +24,7 @@ for (const [f, m] of Object.entries(FOUND)) {
 }
 /** What the missions show for the first time in play, drawn once while the game loads. */
 export const kitOf = async (): Promise<Object3D[]> => (await Promise.all(SANGAR.map((m) => m.warm?.() ?? []))).flat();
-const KEY = 'bamyan.sangar';
+const KEY = store('bamyan.sangar');
 export class Tale {
   data: TaleSave = blank();
   constructor() {

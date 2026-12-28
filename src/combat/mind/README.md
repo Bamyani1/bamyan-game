@@ -39,6 +39,7 @@ The player chooses easy, normal or hard (`../levels.ts`, one table for all of Sa
 - A bullet close by makes a man duck (`flinch.ts` `near`); with `nerve` under 0.35 he does not aim for 0.8 s.
 - In a squad of three or more one of the last two may give up (`giveUp`, thought about once in a fight, every second time): gun down, hands up, he walks away. From his word on `alive` is false, so count beaten men by `alive`, not by `person.down`. Never a man with a `post`. A scene that needs the last man sets `giveUp: false`.
 - A man with `fire: 'hold'` neither loads nor shoots. Sent with `take('press')` he comes up to 1.3 m, where he kicks (`src/fight/close.ts`), and he stays at it.
+- `rules.warn`: for so many seconds in their sight, from the first shot on, every shot at him goes past or into the ground at his feet, and only then the 3.5 s above begin. `low` and `cover`: × the chance of a hit while he crouches (0.75), and while something hides his legs (1).
 - Bullets close to a man keep his head down (`nerve`), so firing at a wall helps.
 - Nobody comes nearer than 8 m on purpose as long as he shoots. Somebody who stays in one place and does not shoot back is not left there: after 9 to 18 s (20 to 29 s if he had a gun before) one of them walks up to him, and nearer after every burst, down to 3.5 m. A bullet, or 6 m more between them, and that one stops. Without a leader they do nothing new for 5 s. A third left: they fall back, and come again after a while.
 

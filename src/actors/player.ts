@@ -1370,8 +1370,10 @@ export class Hero implements PlayerApi {
       else this.slip.set(0, 0, 0);
     }
     {
-      /* the ground ends here: the edge of the map stops him like a wall */ const l = Math.hypot(this.mx, this.mz);
-      if (l > 0.1 && this.ground && !this.g.physics.raycast(_w.set(this.p.x + (this.mx / l) * 0.8, this.p.y + 1.5, this.p.z + (this.mz / l) * 0.8), DOWN, 600))
+      /* the ground ends here: the edge of the map stops him like a wall. A ray right on a seam of the ground misses it, so the edge has to be there a little farther on too */
+      const l = Math.hypot(this.mx, this.mz),
+        none = (d: number) => !this.g.physics.raycast(_w.set(this.p.x + (this.mx / l) * d, this.p.y + 1.5, this.p.z + (this.mz / l) * d), DOWN, 600);
+      if (l > 0.1 && this.ground && none(0.8) && none(0.87) && none(0.93))
         this.mx = this.mz = this.kx = this.kz = 0;
     }
     const v = _v.set((this.mx + this.kx) * dt, fall * dt, (this.mz + this.kz) * dt);

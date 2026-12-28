@@ -3,6 +3,7 @@ import type { Engine } from '../core/engine';
 import type { SeasonName, Surface, Weather, WeatherKind } from '../core/types';
 import { WeatherClock } from '../core/post/weather';
 import { Calendar, PHASE, lookAt, seasonOf, type Look } from './season';
+import { loadStars, STARS, starry } from './stars';
 /** Single-scattering atmosphere for 2,500 m altitude. The same maths runs in GLSL (sky table) and JS (fog and light colours). */
 const RP = 6371e3,
   RA = 6471e3,
@@ -466,7 +467,8 @@ export class Sky implements Weather {
   private shot = new THREE.CubeCamera(0.1, 100, new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, depthBuffer: false }));
   private last = -99;
   private clouds: Clouds;
-  /** turns a direction into one among the stars: x to right ascension 0, z to the celestial pole */ private cel = new THREE.Matrix3();
+  /** turns a direction into one among the stars: x to right ascension 0, z to the celestial pole */ private cel = starry.cel.value;
+  /** 1: a night of the new moon, when the Milky Way is brightest (Band-e Amir). */ readonly moonless = { value: 0 };
   private lit = new THREE.Vector3();
   private tint = new THREE.Color();
   private tintH = new THREE.Color();
@@ -604,32 +606,28 @@ export class Sky implements Weather {
           flash: { value: 0 },
           bolt: { value: this.bolt },
           dim: { value: 0 },
-          cel: { value: this.cel },
-          stary: { value: new THREE.Vector2() },
+          ...starry,
+          moonless: this.moonless,
           ground: { value: new THREE.Color() },
           gain: { value: 1 },
         },
         vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=${env ? 'p' : 'p.xyww'}; }`,
-        fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow,storm,bow,dusty,dim,veil; uniform float flash; uniform vec4 bolt; uniform vec3 veilC,veilS; uniform mat3 cel; uniform vec2 stary; /* how far the stars are out, how high the moon stands */ ${LOOKUP}
+        fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow,storm,bow,dusty,dim,veil; uniform float flash; uniform vec4 bolt; uniform vec3 veilC,veilS; uniform float moonless; ${STARS} ${LOOKUP}
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }
       uniform sampler2D tFbm; float fbm(vec2 p){ return texture2D(tFbm,p/8.).r; }
       uniform vec3 tint,tintH; uniform float gain; vec3 tab(float a,float y){ return texture2D(tLut,vec2(a,.5+.5*sign(y)*sqrt(abs(y)))).rgb*mix(tintH,tint,clamp(y*1.7,0.,1.)); }
       /* light left in the high air after sunset: blue above, then pale, and a low yellow band where the sun went down */
       vec3 after(vec3 r){ float s=.5+.5*dot(normalize(r.xz+1e-4),normalize(sun.xz)), y=max(r.y,0.); return (mix(vec3(.03,.082,.135),vec3(.13,.2,.2),exp(-y*4.)*(.35+.65*s))+vec3(1.35,.76,.12)*s*s*s*exp(-y*9.))*glow; }
-      void main(){ vec3 r=normalize(d); float a=atan(r.z,r.x)/6.2831853+.5; vec3 c=tab(a,r.y)*mix(vec3(1.),vec3(.74,.98,1.12),dim*smoothstep(-.05,.45,r.y))+after(r);
+      void main(){ vec3 r=normalize(d); float a=atan(r.z,r.x)/6.2831853+.5; vec3 c=tab(a,r.y)*mix(vec3(1.),vec3(.74,.98,1.12),dim*smoothstep(-.05,.45,r.y))*mix(vec3(1.),vec3(.66,.90,1.12),moonless*smoothstep(.02,.6,r.y)*(1.-glow))+after(r); /* thin air at 2,900 m: a deeper blue */
         c+=vec3(.0085,.0155,.0285)*(1.+1.5*pow(1.-abs(r.y),3.))*(.4+.6*stary.y)*night; /* moonlit air, thicker low down */
         if(r.y>0.){
-          vec3 stars=vec3(0.); if(stary.x>.003){ vec3 q=cel*r; vec3 sq=q*230., sg=floor(sq), sf=fract(sq)-.5; float st=h2(sg.xy+sg.z*17.3); sf-=(vec3(h2(sg.yz+3.1),h2(sg.zx+5.7),h2(sg.xy+7.9))-.5)*.5; float tw=.75+.25*sin(time*2.+st*900.); float mag=fract(st*571.); stars+=step(.982,st)*exp(-dot(sf,sf)*34.)*(.1+2.6*pow(mag,7.))*tw*stary.x*(1.-.45*stary.y)*mix(vec3(1.,.86,.7),vec3(.72,.84,1.),fract(st*133.))*smoothstep(0.,.2,r.y);
-            /* finer stars that crowd towards the Milky Way, and its cloudy band with dark lanes */
-            const vec3 mp=vec3(-.8676,-.1981,.456), mu=vec3(-.0549,-.8734,-.4839); /* its pole and its middle, in Sagittarius */ float mb=dot(q,mp); vec3 mv=cross(mp,mu); float ml=atan(dot(q,mv),dot(q,mu)); vec2 mc=vec2(ml*1.9,mb*4.2); float w0=fbm(mc*1.3), w1=fbm(mc*3.1+4.), core=.55+.45*cos(ml); float band=exp(-mb*mb*mix(34.,17.,core)); float lane=smoothstep(.36,.62,w1*.6+w0*.4+.1*(1.-exp(-mb*mb*260.))); float mw=band*(.35+.9*w0)*mix(.25,1.,lane)*(.45+.8*core);
-            stars+=mix(vec3(.0125,.0135,.0175),vec3(.0175,.0145,.0125),core)*mw*2.4*stary.x*(1.-.85*stary.y)*smoothstep(.0,.3,r.y);
-            vec3 tq=q*520., tg=floor(tq), tf=fract(tq)-.5; float t1=h2(tg.xy*1.7+tg.z*9.1); stars+=step(.975-.05*band,t1)*exp(-dot(tf,tf)*26.)*(.12+.5*fract(t1*377.))*stary.x*(1.-.6*stary.y)*smoothstep(.02,.25,r.y); }
+          vec3 stars=${env ? 'vec3(0.)' : 'starlight(r,length(fwidth(r))*.7071,time)'};
           vec3 lc=sunCol*1.45+vec3(.012,.0145,.019)*night; vec3 am=tab(a,.55)*1.5+tab(a,.08)*.35+vec3(.013,.0165,.025)*night+vec3(.05,.05,.075)*glow;
           // thin ice cloud, far above the rest
           vec2 p=r.xz/(r.y+.16)+time*.0009; p+=(vec2(fbm(p*.45+3.),fbm(p*.45+9.))-.5)*1.7; vec2 cp=vec2(dot(p,vec2(.86,.5)),dot(p,vec2(-.5,.86))); float big=fbm(cp*vec2(.5,.8)); float where_=smoothstep(.47,.66,fbm(p*.16+vec2(5.3,1.7))); float ci=(.5*smoothstep(.5,.86,big*.7+.44*fbm(cp*vec2(1.1,3.2)+big*1.5))+.22*smoothstep(.5,.9,fbm(p*vec2(.9,1.6)+7.)))*where_*cirrus*smoothstep(.03,.3,r.y); float cm=max(dot(r,lit),0.); c=mix(c,lc*(.42+.8*cm*cm*cm*cm)+am*.35,min(ci,.8)*(1.-.75*night));
           vec4 k=clouds(r,lit,lc,am); c+=stars*max(0.,1.-k.a*6.);
-          ${env ? '' : 'float sm=max(dot(r,sun),0.); float th=sqrt(max(0.,2.-2.*sm)); c+=sunCol*(60.*smoothstep(.0052,.0042,th)+7./(1.+th*th*5000.)+.5/(1.+th*th*160.)+.12*pow(sm,30.))*(1.-k.a); /* half a degree wide, lost in its glare */ float md=dot(r,moon); c+=vec3(.92,.94,1.)*(smoothstep(.0066,.0054,sqrt(max(0.,2.-2.*md)))*(1.6+4.*fbm(r.xy*160.))+pow(max(md,0.),2500.)*.12+pow(max(md,0.),60.)*.006)*smoothstep(-.04,.12,night)*(1.-k.a)*(1.-storm);'}
+          ${env ? '' : 'float sm=max(dot(r,sun),0.); float th=sqrt(max(0.,2.-2.*sm)); c+=sunCol*(60.*smoothstep(.0052,.0042,th)+7./(1.+th*th*5000.)+.5/(1.+th*th*160.)+.12*pow(sm,30.))*(1.-k.a); /* half a degree wide, lost in its glare */ float md=dot(r,moon); c+=vec3(.92,.94,1.)*(smoothstep(.0066,.0054,sqrt(max(0.,2.-2.*md)))*(1.6+4.*fbm(r.xy*160.))+pow(max(md,0.),2500.)*.12+pow(max(md,0.),60.)*.006)*(1.-moonless)*smoothstep(-.04,.12,night)*(1.-k.a)*(1.-storm);'}
           c=mix(c,k.rgb,k.a); if(storm>.01){ vec2 q=r.xz/(r.y+.1)*.8+time*.004; float n=fbm(q)*.6+fbm(q*2.7+3.)*.4; vec3 dk=dot(am,vec3(.3,.59,.11))*vec3(.3,.315,.335)*(.6+.8*n)*mix(1.5,.75,smoothstep(0.,.45,r.y))+lc*.01; c=mix(c,dk,storm*(.9+.1*smoothstep(.35,.55,n))*smoothstep(-.02,.05,r.y)); }
         } ${env ? 'c*=vec3(.99,1.03,.85); if(r.y<=0.) c=mix(c,ground,smoothstep(0.,-.06,r.y)); c=mix(c,dot(c,vec3(.2126,.7152,.0722))*vec3(1.13,.98,.86),.38*(1.-.6*night)+.45*min(1.,glow*1.5)); c*=gain;' : ''}
         if(dusty>.01){ vec3 dc=dot(tab(a,.05),vec3(.3,.59,.11))*vec3(1.1,.99,.86); c=mix(c,dc,min(1.,dusty*1.25)*exp(-max(r.y,0.)*3.)); }
@@ -758,7 +756,8 @@ export class Sky implements Weather {
         )
         .normalize();
     /* a bit past full: up in the south-east at dusk, highest before midnight */ const useMoon = el < -0.03,
-      moonlit = S(moon.y, 0, 0.3);
+      new_ = this.moonless.value,
+      moonlit = S(moon.y, 0, 0.3) * (1 - new_);
     {
       /* the stars turn with the hour and the season */ const t = ha + ((this.cal.phase * 90 - 5) * Math.PI) / 180,
         c = Math.cos(t),
@@ -766,9 +765,10 @@ export class Sky implements Weather {
         y = Math.cos(lat),
         z = Math.sin(lat);
       this.cel.set(-s, c * y, c * z, c, s * y, s * z, 0, z, -y);
-      for (const m of [this.mat, this.envMat]) (m.uniforms.stary.value as THREE.Vector2).set(S(-el, 0.085, 0.27), moonlit);
+      starry.stary.value.set(S(-el, 0.085, 0.27), moonlit, new_);
     }
-    this.lightDir.copy(useMoon ? moon : this.sunDir);
+    /* without a moon the light comes from the whole sky, most of it from above */ if (useMoon && new_ > 0.5) this.lightDir.set(0.28, 0.9, 0.33).normalize();
+    else this.lightDir.copy(useMoon ? moon : this.sunDir);
     if (!useMoon && this.lightDir.y < 0.045) {
       this.lightDir.y = 0.045;
       this.lightDir.normalize();
@@ -784,7 +784,7 @@ export class Sky implements Weather {
       gy = c.r * 0.35 + c.g * 0.5 + c.b * 0.15;
     if (!useMoon) c.lerp(C1.setRGB(gy * 1.12, gy, gy * 0.82), 0.3 * low);
     const I =
-      (useMoon ? 0.8 * S(-el, 0.03, 0.14) * S(moon.y, 0.03, 0.2) : 7.2) *
+      (useMoon ? 0.8 * S(-el, 0.03, 0.14) * (new_ > 0.5 ? 0.52 : S(moon.y, 0.03, 0.2)) : 7.2) *
       (1 - 0.86 * a.storm) *
       (1 - 0.3 * a.dust) *
       (1 - 0.88 * a.fog) *
@@ -925,7 +925,7 @@ export class Sky implements Weather {
     up.g += 0.08 * glow;
     up.b += 0.138 * glow;
     {
-      const k = this.night * (0.4 + 0.6 * (this.mat.uniforms.stary.value as THREE.Vector2).y);
+      const k = this.night * (0.4 + 0.6 * starry.stary.value.y);
       side.r += 0.017 * k;
       side.g += 0.032 * k;
       side.b += 0.058 * k;

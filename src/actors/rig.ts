@@ -3,8 +3,9 @@ import { SHADE } from '../core/shade';
 import { Jolt } from './jolt';
 import { HEM, LONG } from './winter';
 import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
+import { layShirt } from './shirt';
 import { frames } from './frames';
-import { Hang } from './hang';
+import { Hang, hipsOf } from './hang';
 import { throng, type Far } from './throng';
 import type { Steps } from './steps';
 import { Vital, type Mien } from './alive';
@@ -153,6 +154,19 @@ const kQ = new THREE.Quaternion(),
   tM = new THREE.Matrix4(),
   tN = new THREE.Vector3(),
   tC = new THREE.Vector3();
+/** Cloth that is laid out a little in each frame. */
+interface Work<T> {
+  g?: T;
+  ready?: boolean;
+  work: Generator<void, T>;
+}
+/** Each part of a body with the shirt over the crossed legs, by the part that hangs free, and the bodies that throw the shadow then. */
+interface Folded {
+  by: Map<THREE.BufferGeometry, THREE.BufferGeometry>;
+  shade: [THREE.BufferGeometry | null, THREE.BufferGeometry | null];
+  /** where the left and the right hand lie on it, and how they are turned, both seen from the pelvis, and `c`: where the clip has them, seen from the chest */
+  hands: { p: THREE.Vector3; q: THREE.Quaternion; c: THREE.Vector3 }[];
+}
 /** An animated person. Bones are kept in model space outside the scene graph, so moving the root is free and posing can run at a lower rate. */
 export class Rig {
   full: THREE.SkinnedMesh[] = [];
@@ -395,13 +409,27 @@ export class Rig {
     if (l === this.lod) {
       return;
     }
-    this.lod = l;
     const low = l === 1 && this.low.length > 0;
+    this.late = l === 0 && this.lod === 1 ? 4 : 0;
+    this.lod = l;
     for (const m of this.full) m.visible = l < 2 && !low;
-    for (const m of this.low) m.visible = low && !this.crowd;
-    if (this.crowd) this.crowd.on = low;
+    this.reduced(low || this.late > 0);
     this.cast(shadow);
     this.root.visible = l < 2;
+  }
+  /** Seconds that the reduced body may stand in for the full one, which the graphics chip has not got yet: else only what he carries would be seen. */
+  private late = 0;
+  /** The graphics chip has all of the full body that is seen. */
+  get shown() {
+    return this.full.every((m) => !m.visible || !m.layers.isEnabled(0) || frames.drawn(m));
+  }
+  private arrive(dt: number) {
+    this.late = this.shown ? 0 : this.late - dt;
+    if (this.late <= 0) this.reduced(false);
+  }
+  private reduced(on: boolean) {
+    for (const m of this.low) m.visible = on && !this.crowd;
+    if (this.crowd) this.crowd.on = on;
   }
   private crowd: Far | null = null;
   /** From now on drawn with everybody else when far away. Call it when the clothes are on; `id` names file and colours. */
@@ -444,11 +472,13 @@ export class Rig {
     this.near = on;
     this.def.meshes.forEach((_, i) => {
       const m = this.full[i],
-        d = this.clothOf(i);
-      if (d.mid && (m.geometry === (on ? d.mid : d.geo) || (this.lap && i === this.lapBody))) m.geometry = on ? d.geo : d.mid;
+        d = this.clothOf(i),
+        was = on ? d.mid : d.geo;
+      if (d.mid && was && (m.geometry === was || m.geometry === this.folded?.by.get(was) || (this.lap && i === this.lapBody))) m.geometry = on ? d.geo : d.mid;
     });
     for (const w of this.worn) w.m.geometry = on ? w.geo : (w.mid ?? w.geo);
     this.bareLap();
+    this.overLegs();
   }
   /** the jacket and the body under it, which has lost what nobody can see */ private worn: {
     m: THREE.SkinnedMesh;
@@ -471,7 +501,7 @@ export class Rig {
     this.worn.length = 0;
     for (const m of this.bare) m.layers.set(0);
     this.bare.length = 0;
-    if (colour === null) return;
+    if (colour === null) return this.overLegs();
     [this.full, this.low].forEach((L, far) => {
       const [i, own] = bodyOf(this.def, !!far),
         d = own?.coats?.[cutOf(long)];
@@ -523,7 +553,7 @@ export class Rig {
       return true;
     }
     if (this.lap) return true;
-    const i = (this.lapBody = this.def.meshes.findIndex((d) => /_body$/.test(([d.mat].flat()[0] as THREE.Material).name))),
+    const i = (this.lapBody = this.trunk),
       m = this.full[i],
       d = this.def;
     if (!m) return true;
@@ -542,42 +572,183 @@ export class Rig {
     return true;
   }
   private static sewn = 0;
-  /** by body: other heads on it change nothing */ private static laps = new Map<
-    string,
-    { g?: THREE.BufferGeometry; work: Generator<void, THREE.BufferGeometry> }
-  >();
-  /** Works on the cloth of this body, a little in each frame; true when it is ready. */
+  /** by body: other heads on it change nothing */ private static laps = new Map<string, Work<THREE.BufferGeometry>>();
+  private static shirts = new WeakMap<CharDef, Work<Folded | null>>();
+  /** The place of the body among the parts. */
+  private get trunk() {
+    return this.def.meshes.findIndex((q) => /_body$/.test(([q.mat].flat()[0] as THREE.Material).name));
+  }
+  /** Works on cloth, a little in each frame: `ms` of it. */
+  private static stitch<T>(q: Work<T>, ms = 4): Work<T> {
+    const now = performance.now();
+    if (now - Rig.sewn >= 10) {
+      Rig.sewn = now;
+      while (!q.ready && performance.now() - now < ms) {
+        const r = q.work.next();
+        if (!r.done) continue;
+        q.g = r.value;
+        q.ready = true;
+      }
+    }
+    return q;
+  }
+  /** Works on the cloth of this body; true when it is ready. */
   sewLap(on: 1 | 2): boolean {
     const d = this.def,
-      i = d.meshes.findIndex((q) => /_body$/.test(([q.mat].flat()[0] as THREE.Material).name));
+      i = this.trunk;
     if (d.laps?.[on] || i < 0) return true;
     const k = ([d.meshes[i].mat].flat()[0] as THREE.Material).name + d.height.toFixed(2) + ':' + on;
     let q = Rig.laps.get(k);
     if (!q) Rig.laps.set(k, (q = { work: Rig.sew(d, this.lib, i, on) }));
-    if (!q.g) {
-      const now = performance.now();
-      if (now - Rig.sewn < 10) return false;
-      Rig.sewn = now;
-      const r = q.work.next();
-      if (r.done) q.g = r.value;
-    }
-    if (q.g) (d.laps ??= [])[on] = q.g;
-    return !!q.g;
+    const g = Rig.stitch(q).g;
+    if (g) (d.laps ??= [])[on] = g;
+    return !!g;
+  }
+  private folded: Folded | null = null;
+  /** True while his shirt lies over his legs. */ laid = false;
+  /** Works on the long shirt of a man who sits cross-legged; true when it is ready, or when he has none. */
+  sewShirt(ms?: number): boolean {
+    let q = Rig.shirts.get(this.def);
+    if (!q) Rig.shirts.set(this.def, (q = { work: Rig.fold(this.def, this.lib, this.trunk) }));
+    return !!Rig.stitch(q, ms).ready;
+  }
+  /** Lays that shirt over his legs, or lets it hang free again. */
+  spread(on: boolean) {
+    const was = this.folded;
+    this.laid = on;
+    this.folded = (on && Rig.shirts.get(this.def)?.g) || null;
+    if (was)
+      this.full.forEach((m, i) => {
+        const d = this.clothOf(i);
+        if ([d.geo, d.mid].some((g) => g && was.by.get(g) === m.geometry)) m.geometry = this.near ? d.geo : (d.mid ?? d.geo);
+      });
+    this.overLegs();
+    this.shade.forEach((s, i) => {
+      const g = (this.folded ?? this.def).shade?.[i];
+      if (s && g) s.geometry = g;
+    });
+  }
+  /** how much his hands lie on that shirt, eased, and where */ private lapW = 0;
+  private lapAt: Folded['hands'] | null = null;
+  /** A bone as the chest sees it, metres of a body of size 1. */
+  private fromChest(b: number, out: THREE.Vector3) {
+    const c = this.key.Spine2;
+    return out
+      .fromArray(this.mp, b * 3)
+      .sub(sA.fromArray(this.mp, c * 3))
+      .applyQuaternion(qb.fromArray(this.mq, c * 4).invert())
+      .divideScalar(this.bs);
+  }
+  /** His back bends and turns over his legs, but the hands that rest there stay on the cloth and do not sink into the knees. */
+  private handsOn(dt: number) {
+    this.lapAt = this.folded?.hands ?? this.lapAt;
+    this.lapW = Math.max(0, Math.min(1, this.lapW + (this.folded ? 2 : -4) * dt));
+    if (!this.lapAt || !this.lapW) return;
+    const { mp, mq, key } = this;
+    this.lapAt.forEach(({ p, q, c }, i) => {
+      const s = i ? 'R' : 'L',
+        h = key[`${s}_Hand`],
+        hip = kQ.fromArray(mq, key.Pelvis * 4),
+        to = sT[1]
+          .copy(p)
+          .multiplyScalar(this.bs)
+          .applyQuaternion(hip)
+          .add(sT[0].fromArray(mp, key.Pelvis * 3)),
+        /* a hand that shows something is not at rest */ w = smooth(this.lapW) * (1 - smooth((this.fromChest(h, sT[0]).distanceTo(c) - 0.05) / 0.15));
+      if (w < 0.01) return;
+      qa.fromArray(mq, h * 4)
+        .slerp(hip.multiply(q), w)
+        .toArray(mq, h * 4);
+      this.solve(key[`${s}_UpperArm`], key[`${s}_Forearm`], h, sT[0].fromArray(mp, h * 3).lerp(to, w));
+      this.refk(h, -1);
+    });
+  }
+  private overLegs() {
+    if (this.folded) for (const m of this.full) m.geometry = this.folded.by.get(m.geometry) ?? m.geometry;
+  }
+  private static pelvis = (def: CharDef, m: MeshDef) =>
+    Math.max(
+      0,
+      m.joints.findIndex((b) => def.bones[b].name === 'Bip01_Pelvis' || def.bones[b].name === 'Pelvis'),
+    );
+  /** A body that sits, to be measured: its bones, and the matrices of the part `body`. */
+  private static sitter(def: CharDef, lib: Library, body: number, clip: string) {
+    const r = new Rig(def, lib);
+    r.phase = r.idleT = r.bk = r.ft = 0; /* the same each time: from far he does not breathe either */
+    r.lod = 1;
+    void r.play(clip, { loop: true, fade: 0 });
+    for (let i = 0; i < 8; i++) r.update(1 / 10);
+    const me = r.full[body];
+    me.skeleton.update();
+    me.bindMatrix.identity(); /* it is measured here, not drawn */
+    return {
+      r,
+      me,
+      j: Rig.pelvis(def, def.meshes[body]),
+      at: (k: KeyBone) => r.bone(k, new THREE.Vector3()),
+    };
+  }
+  /** The shirt of this body, laid over its own crossed legs, and the shadow of it. Once for each body. */
+  private static *fold(def: CharDef, lib: Library, body: number): Generator<void, Folded | null> {
+    const up = hipsOf(def),
+      worn = (m?: MeshDef) => !!m?.geo.attributes.aBd && !/_(head|hat|cap|hair|beard|opacity|cowl)/.test(([m.mat].flat()[0] as THREE.Material).name);
+    if (!up || !worn(def.meshes[body])) return null;
+    const { r, at } = Rig.sitter(def, lib, body, 'sit_ground'),
+      L = (['L', 'R'] as const).flatMap((s) => {
+        const b = at(`${s}_Calf`),
+          c = at(`${s}_Foot`);
+        return [
+          { a: at(`${s}_Thigh`), b },
+          { a: b, b: c },
+          { a: c, b: at(`${s}_Toe0`) },
+        ];
+      }),
+      all = [...def.meshes.map((d, i) => ({ d, m: r.full[i] })), ...def.low.map((d, i) => ({ d, m: r.low[i] }))].filter(({ d }) => worn(d)),
+      first = all.findIndex(({ d }) => d === def.meshes[body]);
+    all.unshift(...all.splice(first, 1));
+    const parts = all.map(({ d, m }) => {
+      m.skeleton.update();
+      return {
+        forms: d.mid ? [d.geo, d.mid] : [d.geo],
+        M4: m.skeleton.boneMatrices!.slice() as Float32Array,
+        hip: Rig.pelvis(def, d),
+        over: /_vest/.test(([d.mat].flat()[0] as THREE.Material).name) ? 0.01 : 0,
+      };
+    });
+    L.push({ a: at('L_Thigh'), b: at('R_Thigh') });
+    const hip = new THREE.Quaternion().fromArray(r.mq, r.key.Pelvis * 4).invert(),
+      hands = (['L_Hand', 'R_Hand'] as const).map((k) => ({
+        p: at(k),
+        q: new THREE.Quaternion().fromArray(r.mq, r.key[k] * 4).premultiply(hip),
+        c: r.fromChest(r.key[k], new THREE.Vector3()),
+      })),
+      o = at('Pelvis'),
+      s = r.bs;
+    r.dispose();
+    const cloth = yield* layShirt(parts, L, up, !!([def.meshes[body].mat].flat()[0] as THREE.Material).userData.sewn);
+    const by = cloth.by;
+    hands.forEach(({ p }, i) => p.add(cloth.hands[i]).sub(o).applyQuaternion(hip).divideScalar(s));
+    if (!by.size) return { by, shade: def.shade ?? [null, null], hands };
+    const laid = (d: MeshDef[]) =>
+      joinShade(
+        d.map((m) => ({
+          ...m,
+          geo: by.get(m.geo) ?? m.geo,
+          mid: m.mid && (by.get(m.mid) ?? m.mid),
+        })),
+      );
+    const near = laid(def.meshes);
+    yield;
+    return { by, shade: [near, laid(def.low)], hands };
   }
   /** The skirt of this body, dropped over its own legs. Once for each body. */
   private static *sew(def: CharDef, lib: Library, body: number, on: 1 | 2): Generator<void, THREE.BufferGeometry> {
-    const r = new Rig(def, lib);
-    void r.play(on === 2 ? 'squat' : 'sit_ground', { loop: true, fade: 0 });
-    for (let i = 0; i < 8; i++) r.update(1 / 10);
-    const me = r.full[body],
+    const { r, me, j, at } = Rig.sitter(def, lib, body, on === 2 ? 'squat' : 'sit_ground'),
       g = def.meshes[body].geo.attributes;
-    me.skeleton.update();
-    me.bindMatrix.identity(); /* it is measured here, not drawn */
     const ring = waist(g.aBd as THREE.BufferAttribute, (i, v) => {
         v.fromBufferAttribute(g.position as THREE.BufferAttribute, i);
         me.applyBoneTransform(i, v);
       }),
-      at = (k: KeyBone) => r.bone(k, new THREE.Vector3()),
       L: Limb[] = [];
     for (const s of ['L', 'R'] as const) {
       const a = at(`${s}_Thigh`),
@@ -585,14 +756,14 @@ export class Rig {
         c = at(`${s}_Foot`);
       L.push({ a, b, r: 0.125 }, { a: b, b: c, r: 0.11 }, { a: c, b: at(`${s}_Toe0`), r: 0.08 });
     }
-    const j = def.meshes[body].joints.findIndex((b) => def.bones[b].name === 'Bip01_Pelvis' || def.bones[b].name === 'Pelvis'),
-      hip = new THREE.Matrix4().fromArray(me.skeleton.boneMatrices!, Math.max(0, j) * 16).invert();
+    const hip = new THREE.Matrix4().fromArray(me.skeleton.boneMatrices!, j * 16).invert();
     r.dispose();
-    return worn(yield* drape(ring, L, on === 2), g, Math.max(0, j), hip);
+    return worn(yield* drape(ring, L, on === 2), g, j, hip);
   }
   setMaterial(f: (m: THREE.Material) => THREE.Material) {
     for (const m of [...this.full, ...this.low]) m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material);
     this.wear();
+    this.overLegs();
     this.soften();
   }
   private fringe: THREE.SkinnedMesh | null = null;
@@ -847,6 +1018,7 @@ export class Rig {
   /** Advances clocks and rebuilds the pose. `coarse` skips fingers, toes and face. */
   update(dt: number, coarse = false) {
     const real = dt;
+    if (this.late > 0) this.arrive(dt);
     this.lease?.look(dt);
     this.jolt.step(dt);
     if (this.freeze > 0) {
@@ -1039,6 +1211,7 @@ export class Rig {
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
     if (fours || this.four > 0) this.paws(dt, fours);
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
+    if (this.folded || this.lapW) this.handsOn(dt);
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
     if (T && !coarse && this.own > 0.01) this.loosely(v);

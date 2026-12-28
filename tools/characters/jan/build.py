@@ -44,7 +44,7 @@ if want('trousers') or want('shirt') or want('jacket'):
     arms = skin.without(('Thigh', 'Calf', 'Foot', 'Toe'), .3)
     solid = both(*[(wear.bend(x.points, x.weights, stand), x.faces) for x in (arms, legs, under)])
     D['jacket'] = jacket.finish(jacket.make(suit, stand, solid), suit); said('jacket')
-if want('pack') or not only.isdisjoint(('trousers', 'shirt', 'jacket')): D['pack'] = pack.make(suit, stand, D['jacket']); said('pack')
+if want('pack') or not only.isdisjoint(('trousers', 'shirt', 'jacket')): D['pack'] = pack.make(suit, stand, D['jacket'], f'{a.work}/bag.npz'); said('pack')
 if want('scarf'): D['scarf'] = scarf.make(suit, stand, D['shirt']['jersey']); D['up'] = dict(scarf=[scarf.mask(suit, stand)]); said('scarf')  # up: pulled over the nose, instead of the upper roll
 if want('head'): D['head'] = head.make(suit, body, face); said('head')
 os.makedirs(a.out, exist_ok=True); pickle.dump(D, open(file, 'wb'))

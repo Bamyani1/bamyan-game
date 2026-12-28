@@ -1,5 +1,6 @@
 /** Horses that Jan rides: getting on and off, reins, paces, jumps, the call, and the view from behind (docs/ARCHITECTURE.md, Horses). */
 import * as THREE from 'three';
+import { later } from '../core/later';
 import type { Game, System } from '../core/types';
 import type { Pair } from '../core/read';
 import type { Hero } from '../actors/player';
@@ -108,6 +109,8 @@ export class Riding {
   get yaw() {
     return this.cur?.body.yaw ?? 0;
   }
+  /** at the start line: he waits for the word */ waits = false;
+  /** no card with the keys: it would cover the clock of a race */ quiet = false;
   /** he aims with a gun: the reins steer, not the view */ aims = false;
   /** Both reins in the left hand: the right one is free for a gun. */ oneHand(on: boolean) {
     this.seat.one = on;
@@ -343,7 +346,7 @@ export class Riding {
       i = g.input,
       s = this.cur!,
       b = s.body,
-      on = g.ui.blocking !== true && g.started,
+      on = g.ui.blocking !== true && g.started && !this.waits,
       m = !on ? 0 : this.aims ? max(0, i.move.y) : min(1, hypot(i.move.x, i.move.y)),
       C = this.hero.camera,
       v = b.speed;
@@ -518,7 +521,7 @@ export class Riding {
       if (this.state === 'on' || this.state === 'off') this.cur.body.rider = this.u > 0.45 ? 1 : 0;
       if (this.state === 'ride') {
         this.known += dt;
-        /* the corner belongs to the gun while he holds one */ this.panel(this.seat.one ? null : true);
+        /* the corner belongs to the gun while he holds one */ this.panel(this.seat.one || this.quiet ? null : true);
       }
     }
     for (const o of this.list) {
@@ -547,21 +550,11 @@ export function create(g: Game): System {
   (window as unknown as { __horses?: unknown }).__horses = R;
   return {
     name: 'horses',
-    async init() {
-      ready = await R.load();
-      if (!ready) return;
-      for (const h of HOMES) R.add(h);
+    init() {
       for (const [x, z, y] of POSTS) post(g, x, z, y);
-    },
-    async warm() {
-      const f = await horseFile(g);
-      if (!f) return [];
-      const p = g.camera.position;
-      return COATS.map((c, i) => {
-        const h = new Horse(f, c);
-        h.put(p.x + i * 2, p.z + 12, 0, p.y - 1);
-        for (const m of h.meshes) m.visible = true;
-        return h.root;
+      void later(async () => {
+        ready = await R.load();
+        if (ready) for (const h of HOMES) g.engine.gate.soon(R.add(h)!.body.root);
       });
     },
     update(dt) {

@@ -17,6 +17,7 @@ import { Lights, type Light } from '../../lights';
 import { flat, V, wrap } from '../../noise';
 import { burns, DARK, shone } from '../../sight';
 import { ahead, purpose } from '../../pieces/aim';
+import { astray } from '../../pieces/astray';
 import { Mend } from '../../pieces/mend';
 import { Panic } from '../../pieces/panic';
 import { rifle } from '../../props';
@@ -40,9 +41,17 @@ export const talked = (m: Run, secs: number) => {
 };
 type Goal = readonly [what: Pair, how: Pair];
 /** `way`: drawn on the map, by these points. */
-export const goal = (m: Run, [t, d]: Goal, way: false | [number, number][] = false) => m.goal(t, d, { way });
-/** A goal he travels to: the map shows the way, and at its end the sign. */
-export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pair) => {
+export const goal = (m: Run, g: Goal, way: false | [number, number][] = false) => {
+  m.data.goal = { g, way };
+  shows(m);
+};
+/** While he is lost another line stands under it. */
+const shows = (m: Run) => {
+  const { g, way } = m.data.goal;
+  m.goal(g[0], (way && m.data.astray) || g[1], { way });
+};
+/** A goal he travels to: the map shows the way, and at its end the sign. `calls`: whoever runs the wrong way is brought back. */
+export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pair, calls = true) => {
   m.data.way = way;
   goal(
     m,
@@ -51,6 +60,18 @@ export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pa
   );
   m.mark('goal', on(m, way.at(-1)!), 'objective', label, true);
   leads(m, way);
+  if (!calls) return;
+  const n = night(m),
+    still = () => m.data.way === way && !!m.data.goal.way;
+  astray(m, way, {
+    dog: n.dog,
+    on: still,
+    busy: () => n.busy || n.eyes.hot > 0 || n.eyes.ear > 0.2,
+    line: (t) => {
+      m.data.astray = t;
+      if (still()) shows(m);
+    },
+  });
 };
 /** Gorgak runs ahead on this way, from the point he has not passed yet, and waits where he loses sight of him. */
 export const leads = (m: Run, way: { x: number; z: number }[]) => ahead(m, night(m).dog, way);
@@ -403,11 +424,11 @@ export async function begin(m: Run, dark = true) {
   return night(m);
 }
 /** The view turns to a place by itself, unless he moves the mouse. */
-export function show(m: Run, p: V3, /** so far off the middle he sees it already */ least = 0.5) {
+export function show(m: Run, p: V3) {
   const g = m.g,
     P = g.player;
   const off = () => wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw);
-  /* he sees it already */ if (Math.abs(off()) < least) return;
+  /* he sees it already */ if (Math.abs(off()) < 0.5) return;
   let t = 0;
   m.each((dt) => {
     if (t > 1.6) return;

@@ -4,6 +4,7 @@ import type { Game, V3 } from '../../core/types';
 import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
 import { shared } from '../../actors/shared';
+import { inArea, TESTERS, WORK } from '../../core/testers';
 import type { Hud } from '../../ui/index';
 import { RAPIER, SOLID, groups } from '../../core/physics';
 import { ditchCells, ditchKey } from '../../world/ground';
@@ -16,6 +17,7 @@ import { GOODS } from './goods';
 import { item, mesh, naanGeo, naanMat } from './things';
 import { BolaniStall, FruitCart, Tea } from './food';
 import { Bakery } from './bakery';
+import { races } from '../race';
 import { Football } from './football';
 import { Gate, Hoe, Reap } from './farm';
 import { Donkey } from './donkey';
@@ -28,6 +30,7 @@ import { Loom, Pakhsa, Sorting, Tyre } from './craft';
 import { Knock, Pump, Scope, Seat } from './small';
 import { Marbles, Parcels, Tour } from './town';
 import { Guide } from './guide';
+import { Envelope, Photographer } from './old';
 import { housesBy, inside, treesBy } from './far/land';
 import { farJobs } from './far';
 import { meetings } from './meet';
@@ -36,6 +39,7 @@ import { Deed, HomeBed, Wardrobe } from '../own/home';
 import { Seller, Wheels, Workshop } from '../own/wheels';
 import { Market, POSTS } from '../own/market';
 import { warmth } from '../own/list';
+import { Along } from './gorgak';
 import { FIRST } from '../../actors/outfits';
 import { heroFile } from '../../actors/jan';
 import { Trade } from '../own/trade';
@@ -69,8 +73,10 @@ export class Life {
   private sit!: Sit;
   views: Views | null = null;
   guide: Guide | null = null;
+  readonly old = new Envelope(this);
   wheels: Wheels;
   market: Market;
+  /** Gorgak and Sohrab at his side */ pack: Along;
   constructor(
     public g: Game,
     public save: Save,
@@ -78,6 +84,7 @@ export class Life {
   ) {
     this.off = g.q.get('life') === '0';
     this.wheels = new Wheels(g, save, store);
+    this.pack = new Along(this);
     this.market = new Market(
       () => (save.own ??= {}),
       () => g.sky.cal.phase,
@@ -114,6 +121,7 @@ export class Life {
       new Tea(this),
       new Bakery(this),
       new Football(this),
+      ...races(this),
       new Hoe(this),
       new Gate(this),
       new Reap(this),
@@ -156,6 +164,7 @@ export class Life {
       new Pakhsa(this),
       new Tyre(this),
       new Parcels(this),
+      new Photographer(this, this.old),
       new ClothesShop(this),
       new Seller(this),
       new Workshop(this),
@@ -180,7 +189,9 @@ export class Life {
       new Scope(this, 'scope_yurt', [-560, 300], [-1004, -716, 36]),
       ...farJobs(this),
       ...meetings(this),
-    ];
+      this.pack.house,
+      this.pack.pal.place,
+    ].filter((a) => !TESTERS || a.small || WORK.includes(a.info.id));
     this.knock = new Knock(this);
     this.sit = new Sit(this);
     this.views = new Views(this);
@@ -216,8 +227,8 @@ export class Life {
           },
         } as never);
     {
-      const w = this.acts.find((a) => a instanceof Workshop) as Workshop;
-      g.interact.add({
+      const w = this.acts.find((a) => a instanceof Workshop) as Workshop | undefined;
+      if (w) g.interact.add({
         id: 'life-workshop-car',
         pos: () => w.middle,
         r: 9,
@@ -261,13 +272,13 @@ export class Life {
       r: 3,
       label: ['', ''],
       priority: 9,
-      enabled: () => !!this.cur && !g.player.vehicle,
+      enabled: () => !!this.cur && !this.cur.races && !g.player.vehicle,
       run: () => {},
     });
     g.on('player:damage', ({ n }) => {
       const c = this.cur,
         again = g.time - this.ouch < 6;
-      if (!c || this.riding) return;
+      if (!c || c.races || this.riding) return;
       this.ouch = g.time;
       /* one small knock on the way is no reason to lose the work; a fight is */ if (n < 30 && !again && c.knocked()) return;
       this.stop();
@@ -291,7 +302,9 @@ export class Life {
     if (this.off) return;
     this.on = true;
     for (const a of this.acts) a.spot ??= a.find();
+    this.acts = this.acts.filter((a) => inArea(a.spot));
     this.wheels.enter();
+    this.pack.enter();
     const d = this.day;
     d.start((this.save.faces ??= {}), (this.save.deeds ??= {}));
     d.changed = this.store;
@@ -315,8 +328,10 @@ export class Life {
     this.soon.length = 0;
     if (!this.off) this.day.end();
     this.stop();
+    this.old.off();
     this.endMeal();
     if (this.on) this.wheels.leave();
+    this.pack.leave();
     this.on = false;
     for (const a of this.acts) if (a.root) a.hide();
   }
@@ -338,9 +353,9 @@ export class Life {
         z: a.spot.z,
         open: !a.why(),
         n: this.log[a.info.id]?.n ?? 0,
-        best: this.log[a.info.id]?.best,
+        best: a.record ?? this.log[a.info.id]?.best,
       }))
-      .concat((this.views?.list ?? []) as never[]);
+      .concat((this.views?.list.filter(inArea) ?? []) as never[]);
   }
 
   /** on his way to a seat */ private bound: { a: Act; t: number; to: NonNullable<Hero['guide']> } | null = null;
@@ -633,7 +648,9 @@ export class Life {
     this.days(g.sky.time, dt);
     if (this.save.own?.yard && earn(this.save.own, dt)) this.store();
     this.guide?.update(dt);
+    this.old.update(dt);
     this.wheels.update(dt);
+    this.pack.update(dt);
     this.knock?.update(dt);
     {
       const [d, a] = this.soon.pop() ?? [0];
@@ -658,9 +675,7 @@ export class Life {
           continue;
         }
         const d = Math.hypot(a.spot.x - p.x, a.spot.z - p.z),
-          h = a.info.hours,
-          t = g.sky.time,
-          open = a.inSeason && (!h || (t > h[0] - 0.6 && t < h[1] + 0.6));
+          open = this.open(a);
         if (a.root && !open && d > 30 && a !== this.cur && !a.keep(p)) {
           a.hide();
           continue;
@@ -708,7 +723,7 @@ export class Life {
         yaw = c.spot.yaw + c.at.yaw - P.yaw;
       P.place(p.x + (q.x - p.x) * e, c.spot.y, p.z + (q.z - p.z) * e, P.yaw + Math.atan2(Math.sin(yaw), Math.cos(yaw)) * e);
     }
-    const car = this.riding,
+    const car = this.riding || (c.races && !!P.aboard),
       photo = P.camera.mode === 'photo';
     if (!photo) g.input.use = car ? '' : 'hands';
     if (g.input.pressed('KeyX') && !car && !photo && !g.ui.blocking) {
@@ -716,6 +731,17 @@ export class Life {
       return;
     }
     c.tick(dt);
+  }
+  /** A place whose people are there at this hour. */
+  private open(a: Act) {
+    const h = a.info.hours,
+      t = this.g.sky.time;
+    return a.inSeason && (!h || (t > h[0] - 0.6 && t < h[1] + 0.6));
+  }
+  /** Everybody who belongs to the places within `r` metres of him is there. */
+  peopled(r: number) {
+    const p = this.hero.position;
+    return !this.on || this.acts.every((a) => a.absent || a.manned || !this.open(a) || Math.hypot(a.spot.x - p.x, a.spot.z - p.z) > r);
   }
   private hook = (r: Rig, dt: number) => {
     if (this.cur) this.cur.pose(r, this.hands, dt);

@@ -374,7 +374,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
           ? 'head'
           : /_body/.test(name)
             ? 'body'
-            : /_(hat|cap)/.test(name)
+            : /_(hat|cap)|_beard\.\d/.test(name) /* from far a beard has no single hairs: drawn like a cap, it needs no shader of its own */
               ? 'cloth'
               : /_opacity|_beard|_hair/.test(name) && !/^(woman_[ab]|w_)/.test(name)
                 ? 'hair'
@@ -450,6 +450,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
       g.setAttribute('aBd', new THREE.BufferAttribute(out, 4));
       for (const t of [m.mat].flat()) {
         const s = t as THREE.MeshStandardMaterial;
+        if (/_beard\.\d/.test(name)) s.side = THREE.DoubleSide; /* like all far cloth, or it is a shader of its own again */
         dress(s, { kind, far, eye: mid, apart: size * 0.031, sway: !far && (kind === 'body' || name === 'hero_hair') ? 0.1 : 0 });
       }
     }
@@ -533,6 +534,80 @@ function sleeveless(m: MeshDef, bones: { name: string }[], u: number, y0: number
 }
 /** Clothes from tools/characters/sew know already how to lie on each other. */
 export const sewn = (m: MeshDef) => !!([m.mat].flat()[0] as THREE.Material).userData.sewn;
+/** The long open edges of a garment: hem, neck and armholes, not the pockets and buttons. */
+function edges(m: MeshDef, u: number) {
+  const p = flat(m.geo.attributes.position),
+    ix = m.geo.index,
+    at = new Map<string, number>(),
+    id = Array.from({ length: p.length / 3 }, (_, i) => {
+      const q = [0, 1, 2].map((c) => Math.round((p[i * 3 + c] / u) * 2000)).join();
+      if (!at.has(q)) at.set(q, i);
+      return at.get(q)!;
+    }),
+    n = new Map<number, number>(),
+    size = id.length;
+  if (ix)
+    for (let t = 0; t < ix.count; t += 3)
+      for (let c = 0; c < 3; c++) {
+        const a = id[ix.getX(t + c)],
+          b = id[ix.getX(t + ((c + 1) % 3))],
+          k = Math.min(a, b) * size + Math.max(a, b);
+        if (a !== b) n.set(k, (n.get(k) ?? 0) + 1);
+      }
+  const up = new Map<number, number>(),
+    root = (i: number): number => {
+      while (up.get(i) !== i) i = up.get(i)!;
+      return i;
+    };
+  for (const [k, times] of n)
+    if (times === 1) {
+      const l = [Math.floor(k / size), k % size];
+      for (const i of l) if (!up.has(i)) up.set(i, i);
+      up.set(root(l[0]), root(l[1]));
+    }
+  const loops = new Map<number, number[]>();
+  for (const i of up.keys()) (loops.get(root(i)) ?? loops.set(root(i), []).get(root(i))!).push(i);
+  return [...loops.values()]
+    .filter((l) => Math.max(...l.map((i) => p[i * 3 + 1])) - Math.min(...l.map((i) => p[i * 3 + 1])) > 0.15 * u)
+    .flat()
+    .flatMap((i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]);
+}
+/** How much each point of the shirt lies under the back or the side of a waistcoat, 0 to 1, but not at its edges. The thinner body of 7 m and more came through there when he sits, see slim(). */
+function under(body: MeshDef, vest: MeshDef, bones: { name: string }[], u: number) {
+  const { position: p, skinIndex: si, skinWeight: sw } = body.geo.attributes,
+    v = vest.geo.attributes.position,
+    arm = body.joints.map((j) => (/UpperArm|Forearm/.test(bones[j].name) ? 1 : 0)),
+    ramp = (x: number) => Math.min(1, Math.max(0, x)),
+    BAND = 0.06 * u,
+    all = new Map<number, number[]>(),
+    rim = edges(vest, u);
+  let lo = 1e9,
+    hi = -1e9;
+  for (let i = 0; i < v.count; i++) {
+    lo = Math.min(lo, v.getY(i));
+    hi = Math.max(hi, v.getY(i));
+    const b = Math.floor(v.getY(i) / BAND);
+    (all.get(b) ?? all.set(b, []).get(b)!).push(v.getX(i), v.getY(i), v.getZ(i));
+  }
+  return Float32Array.from({ length: p.count }, (_, i) => {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i),
+      /* under the arms a little further to the front */ side = 0.05 + 0.08 * ramp((Math.abs(x) / u - 0.09) / 0.04);
+    let w = 0;
+    for (let c = 0; c < 4; c++) w += sw.getComponent(i, c) * arm[si.getComponent(i, c)];
+    const k = ramp(((y - lo) / u - 0.02) / 0.08) * ramp(((hi - y) / u - 0.05) / 0.06) * ramp((side - z / u) / 0.06) * ramp((0.6 - w) / 0.4);
+    if (!k) return 0;
+    const near = (l: number[] = [], d = 1e9) => {
+        for (let e = 0; e < l.length; e += 3) d = Math.min(d, (l[e] - x) ** 2 + (l[e + 1] - y) ** 2 + (l[e + 2] - z) ** 2);
+        return d;
+      },
+      b = Math.floor(y / BAND),
+      edge = near(rim),
+      any = near(all.get(b + 1), near(all.get(b), near(all.get(b - 1), edge)));
+    /* outside of it, on the sleeve, an edge is always the nearest */ return k * ramp(((Math.sqrt(edge) - Math.sqrt(any)) / u - 0.004) / 0.02);
+  });
+}
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
 export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)),
@@ -549,6 +624,11 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
         ),
       ); /* in the file 0 to 2 */
     body.geo.deleteAttribute('_back');
+    return;
+  }
+  if (body && !vest) {
+    /* Kaka Rahim's is sewn to measure: only the depth */ const own = by(/_vest_sewn$/);
+    if (own) body.geo.setAttribute('aBack', new THREE.BufferAttribute(under(body, own, bones, 1).map((k) => 2 * k), 1));
     return;
   }
   if (!body || !vest || body.joints.length !== vest.joints.length) return;
@@ -593,6 +673,7 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   }
   const bn = body.geo.attributes.normal,
     back = new Float32Array(n),
+    lies = under(body, vest, bones, u),
     np = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     np[i * 3] = bp.getX(i);
@@ -640,6 +721,9 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
         Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) *
         Math.min(1, Math.max(0, (Math.abs(x) / u - 0.06) / 0.04)) *
         Math.min(1, Math.max(0, 1 - (y - VP[b * 3 + 1]) / u / 0.012, (Math.abs(x) / u - 0.1) / 0.03)); /* not the collar, which stands above it; the top of the sleeve does lie under it */
+    if (b >= 0) back[i] = Math.max(back[i], 2 * lies[i]);
+    /* and a little closer to him, or it throws its shadow on the waistcoat */ if (b >= 0 && bn)
+      for (let c = 0; c < 3; c++) np[i * 3 + c] -= bn.getComponent(i, c) * 0.02 * u * lies[i];
   }
   for (let t = 0; t < 5; t++) {
     const a = new Float32Array(n),

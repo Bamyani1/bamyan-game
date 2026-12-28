@@ -122,6 +122,10 @@ export abstract class Act {
     }
   }
   private ready = false;
+  /** Built, and everybody who belongs to it is there. */
+  get manned() {
+    return this.ready && this.people.every((p) => p.whole);
+  }
   /** Runs while the place is shown and the player is not taking part. */
   idle(_dt: number, _d: number) {}
   /** Something of it is still close to the player, so it must not vanish yet. */
@@ -133,6 +137,10 @@ export abstract class Act {
     return false;
   }
   /** Goes on while the player drives. */ rides = false;
+  /** A race: falls belong to it, he gets on again with E, and nobody comes along. */ races = false;
+  /** The best so far in words, when a number does not say it. */ get record(): string | undefined {
+    return undefined;
+  }
   begin() {}
   tick(_dt: number) {}
   end() {}

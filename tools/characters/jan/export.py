@@ -17,7 +17,6 @@ a = a.parse_args()
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path += [a.libs] if a.libs else []
 import bpy
 import cv2
-import numba
 import numpy as np
 import xatlas
 from embreex import rtcore_scene
@@ -31,20 +30,20 @@ import head as heads, poses, skin, wear
 START = time.time()
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 gl = lambda p: np.c_[p[:, 0], p[:, 2], -p[:, 1]]
-TALLER, NAMES = .07, []
+TALLER, NAMES, JOINT = .07, [], {}
 CLOTH, SKIN, HARD, EYE, ROLL, MASK = 0, 1, 2, 4, 5, 6  # the same numbers as in src/actors/look/shade.ts and jan.ts
 """Key: triangles near, picture it is baked into, how much finer than the rest there, kind of surface, triangles far away."""
 BUDGET = {
     'wool': (8200, 'cloth', 1, CLOTH, 1500), 'leather': (700, 'cloth', 1, HARD, 100), 'horn': (500, 'cloth', 1.4, HARD, 0), 'trousers': (5000, 'cloth', 1, CLOTH, 900), 'shirt': (1300, 'cloth', .8, CLOTH, 80),
-    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (3000, 'cloth', 1.4, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0),
+    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (4400, 'cloth', 3, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0),
     'bootleather': (3400, 'gear', 1, HARD, 420), 'dark': (500, 'gear', .8, HARD, 0), 'rubber': (1300, 'gear', .8, HARD, 200), 'brass': (700, 'gear', 1, HARD, 0), 'lace': (1500, 'gear', 1, HARD, 0),
-    'canvas': (3000, 'gear', 1, CLOTH, 520), 'base': (250, 'gear', 1, CLOTH, 60), 'webbing': (1500, 'gear', 1, CLOTH, 160), 'strap': (700, 'gear', 1, CLOTH, 140), 'zip': (300, 'gear', 1.2, HARD, 0), 'cream': (40, 'gear', 1.2, CLOTH, 0), 'plastic': (450, 'gear', 1, HARD, 0), 'steel': (220, 'gear', 1, HARD, 60), 'rope': (900, 'gear', 1, CLOTH, 120),
+    'canvas': (6000, 'gear', 1, CLOTH, 1700), 'webbing': (900, 'gear', .8, CLOTH, 120), 'strap': (700, 'gear', .8, CLOTH, 140), 'plastic': (450, 'gear', .8, HARD, 0), 'steel': (360, 'gear', 1, HARD, 60),
     'skin': (0, 'head', 1, SKIN, 900), 'cap': (0, '', 1, HARD, 500),
 }
-PACK = 'canvas base webbing strap zip cream plastic steel rope'.split()  # what comes off with his backpack
+PACK = 'canvas webbing strap plastic steel'.split()  # what comes off with his backpack
 """The piece of clothing a key belongs to, for other colours in the shop: jacket, trousers, shirt, scarf, backpack. The same numbers as in jan.ts."""
 WORN = dict(wool=1, trousers=2, shirt=3, scarf=4, scarfroll=4, scarfup=4, fringe=4, **{k: 5 for k in PACK})
-SIZE = dict(head=2048, cloth=2048, gear=1024, far=1024)
+SIZE = dict(head=2048, cloth=2048, gear=2048, far=1024)
 """Joints of the game and the parts of the face of MakeHuman that move with them (weights.default.json, CC0)."""
 FACE = {'MJaw': 'jaw', 'MBottomLip': 'oris01', 'MUpperLip': 'oris05', 'MMouth': ''}
 for s in 'LR': FACE |= {f'{s}MouthBottom': f'oris07.{s}', f'{s}Upperlip': f'oris03.{s}', f'{s}MouthCorner': f'levator05.{s}', f'{s}Caninus': f'levator06.{s}', f'{s}Cheek': f'risorius03.{s}', f'{s}EyeBlinkTop': f'orbicularis03.{s}', f'{s}EyeBlinkBottom': f'orbicularis04.{s}'}
@@ -208,21 +207,6 @@ def hang(low, high, k=4):
 
 # ---- pictures ----
 
-@numba.njit(cache=True)
-def raster(T, n):
-    """Triangle and place in it for every point of a picture; half a point over the edge counts."""
-    tri, best, B = np.full((n, n), -1, np.int32), np.full((n, n), -1e9, np.float32), np.zeros((n, n, 2), np.float32)
-    for t in range(len(T)):
-        x0, y0, x1, y1, x2, y2 = T[t, 0, 0] * n - .5, T[t, 0, 1] * n - .5, T[t, 1, 0] * n - .5, T[t, 1, 1] * n - .5, T[t, 2, 0] * n - .5, T[t, 2, 1] * n - .5; D = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
-        if abs(D) < 1e-9: continue
-        long = max(np.hypot(x1 - x0, y1 - y0), np.hypot(x2 - x0, y2 - y0), np.hypot(x2 - x1, y2 - y1)) / abs(D)
-        for y in range(max(0, int(min(y0, y1, y2)) - 1), min(n, int(max(y0, y1, y2)) + 3)):
-            for x in range(max(0, int(min(x0, x1, x2)) - 1), min(n, int(max(x0, x1, x2)) + 3)):
-                u = ((x - x0) * (y2 - y0) - (x2 - x0) * (y - y0)) / D; v = ((x1 - x0) * (y - y0) - (x - x0) * (y1 - y0)) / D; e = min(u, v, 1 - u - v) / long
-                if e > -.75 and e > best[y, x]: best[y, x] = e; tri[y, x] = t; B[y, x, 0] = u; B[y, x, 1] = v
-    return tri, B
-
-
 def spread(img, on): i = distance_transform_edt(~on, return_distances=False, return_indices=True); return img[i[0], i[1]]
 mix = lambda T, uv: T[:, 0] * (1 - uv[:, :1] - uv[:, 1:]) + T[:, 1] * uv[:, :1] + T[:, 2] * uv[:, 1:]
 
@@ -250,7 +234,7 @@ class Baker:
         return tri, at
     def bake(self, low, key, uv, n, per_metre, shade=True, bare=False):
         """Colour, bumps, roughness, metal and shade of the triangles of one key in a picture of n x n: the places and their values."""
-        m, s = self.G[key], self.look.get(key, dict(rough=.9)); tri, B = raster(uv.astype(np.float64), n); y, x = np.where(tri >= 0); t, b = tri[y, x], B[y, x]; b = np.clip(b, 0, 1); b /= np.maximum(b.sum(1, keepdims=True), 1)
+        m, s = self.G[key], self.look.get(key, dict(rough=.9)); tri, B = skin.places(uv.astype(np.float64), n); y, x = np.where(tri >= 0); t, b = tri[y, x], B[y, x]; b = np.clip(b, 0, 1); b /= np.maximum(b.sum(1, keepdims=True), 1)
         F = low.F[t]; P, N = mix(low.P[F], b), unit(mix(low.N[F], b)); f, h = self.find(key, P, N); H = m.F[f]; Nh = unit(mix(m.N[H], h)); Ph = mix(m.P[H], h); to = mix(m.uv[f], h) / s.get('size', 1); per = per_metre * s['size'] if 'size' in s else 4096
         c = linear(np.array([s.get('c', 0xffffff) >> k & 255 for k in (16, 8, 0)]) / 255) * mix(m.col[H], h); rough = np.full(len(t), float(s['rough'])); blue = np.full(len(t), float(s.get('metal', 0)))
         if 'map' in s: c = c * linear(self.sample(self.picture(s['map'], 1, per), to, s.get('clamp')))
@@ -311,8 +295,8 @@ class File:
         p = dict(baseColorTexture=col, baseColorFactor=[*linear(np.array([colour >> i & 255 for i in (16, 8, 0)]) / 255).tolist(), 1], metallicFactor=0, roughnessFactor=.9)
         if orm: p.update(metallicRoughnessTexture=orm, metallicFactor=1, roughnessFactor=1)
         self.j['materials'].append(dict(name=name, pbrMetallicRoughness=p, **({'normalTexture': nor} if nor else {}), **k)); return len(self.j['materials']) - 1
-    def part(self, m, material, uv, extra):
-        P, N = taller(m.P, m.N, m.W, NAMES); i = np.argsort(-m.W, 1)[:, :4]; w = np.take_along_axis(m.W, i, 1); w /= w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); i[q == 0] = 0
+    def part(self, m, material, uv, extra, pack=0):
+        P, N = taller(*fuller(m.P, m.N, m.W, NAMES, pack), m.W, NAMES); i = np.argsort(-m.W, 1)[:, :4]; w = np.take_along_axis(m.W, i, 1); w /= w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); i[q == 0] = 0
         at = dict(POSITION=self.put(gl(P).astype(np.float32), 5126, 'VEC3', box=True), NORMAL=self.put(gl(N).astype(np.float32), 5126, 'VEC3'), TEXCOORD_0=self.put(uv.astype(np.float32), 5126, 'VEC2'), JOINTS_0=self.put(i.astype(np.uint8), 5121, 'VEC4'), WEIGHTS_0=self.put(q.astype(np.uint8), 5121, 'VEC4', True), **{k: self.put(v.astype(np.uint8), 5121, 'VEC4', True) for k, v in extra.items()})
         return dict(attributes=at, indices=self.put(m.F.astype(np.uint32).ravel(), 5125, 'SCALAR'), material=material)
     def write(self, path, name, parts, rest):
@@ -337,8 +321,23 @@ def taller(P, N, W, names):
     return P, unit(N)
 
 
+ARMS, WIDE = re.compile(r'_([LR])_(UpperArm|Forearm|Hand|Finger)'), .011
+"""By height: how much wider and how much deeper. He was sewn on a body that is thinner round chest, waist and hips than a slim man of 22."""
+FULL = np.array([[.45, 1, 1], [.70, 1.035, 1.02], [.86, 1.07, 1.04], [.95, 1.08, 1.045], [1.10, 1.08, 1.06], [1.25, 1.07, 1.05], [1.32, 1.06, 1.04], [1.38, 1.054, 1.03], [1.42, 1.045, 1.02], [1.47, 1.02, 1], [1.52, 1, 1]])
+
+
+def fuller(P, N, W, names, pack):
+    """Broader trunk and shoulders, the arms go outwards with their joints and get a little thicker, the backpack only goes back with the back; head, hands and feet stay."""
+    W = W / np.maximum(W.sum(1, keepdims=True), 1e-9); side = [ARMS.search(n) for n in names]; soft = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); mid = np.array([0, .015, 0])
+    s = np.stack([np.interp(P[:, 2], FULL[:, 0], FULL[:, k]) for k in (1, 2)], 1); b = soft((P[:, 1] - .08) / .06) * pack; move = np.c_[P[:, 0] * (s[:, 0] - 1) * (1 - b), (np.minimum(P[:, 1], np.where(pack, .12, 9)) - mid[1]) * (s[:, 1] - 1), 0 * b]; S = np.c_[s, 0 * b + 1]
+    for k, x in (('L', 1), ('R', -1)):
+        w = W[:, [bool(m and m[1] == k) for m in side]].sum(1)[:, None]; a, e = JOINT[k + '_UpperArm'], JOINT[k + '_Hand']; d = unit(e - a); q = P - a; along = q @ d; r = q - along[:, None] * d; g = np.interp(along / np.linalg.norm(e - a), [0, .5, .95], [.045, .025, 0])[:, None]
+        move = move * (1 - w) + (r * g + [x * WIDE, 0, 0]) * w; S = S * (1 - w) + w
+    return P + move, unit(N / S)
+
+
 def skeleton(eyes):
-    """Today's 80 joints. Body and hands stay as they are; the joints of the face move to the eyes of the new head."""
+    """Today's 80 joints. The hands stay as they are; the shoulders go outwards, the joints of the face to the eyes of the new head."""
     d = open(a.hero, 'rb').read(); n = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + n]); nodes, skin = j['nodes'], j['skins'][0]['joints']; parent = {c: i for i, x in enumerate(nodes) for c in x.get('children', [])}
     from scipy.spatial.transform import Rotation
     def local(x): m = np.eye(4); m[:3, :3] = Rotation.from_quat(x.get('rotation', [0, 0, 0, 1])).as_matrix(); m[:3, 3] = x.get('translation', [0, 0, 0]); return m
@@ -353,6 +352,7 @@ def skeleton(eyes):
         if under(i): nodes[i]['translation'] = (np.linalg.inv(N[parent[i]]) @ N[i])[:3, 3].tolist()
     M = {i: w.copy() for i, w in N.items()}
     for i in skin: M[i][1, 3] += rise(N[i][1, 3]) if LEGS.search(nodes[i]['name']) or N[i][1, 3] < .2 else TALLER
+    for i in skin: m = ARMS.search(nodes[i]['name']); M[i][0, 3] += (WIDE if m[1] == 'L' else -WIDE) if m else 0
     for i in skin: nodes[i]['translation'] = ((np.linalg.inv(M[parent[i]]) if parent.get(i) in M else np.linalg.inv(world(parent[i])) if i in parent else np.eye(4)) @ M[i])[:3, 3].tolist()
     NAMES[:] = [nodes[i]['name'] for i in skin]
     return nodes, skin, np.stack([M[i] for i in skin])
@@ -374,7 +374,7 @@ def atlas(baker, parts, n, per, bare=False):
 
 
 def main():
-    look = looks(); D = pickle.load(open(f'{a.out}/dress.pkl', 'rb')); names, _, Q = poses.load(a.stand, a.aim, a.hard); suit = wear.Suit(f'{a.work}/body.npz'); face_weights(suit); bpy.ops.wm.read_factory_settings(use_empty=True)
+    look = looks(); D = pickle.load(open(f'{a.out}/dress.pkl', 'rb')); names, _, Q = poses.load(a.stand, a.aim, a.hard); suit = wear.Suit(f'{a.work}/body.npz'); JOINT.update(suit.joint); face_weights(suit); bpy.ops.wm.read_factory_settings(use_empty=True)
     skin = D['head']['skin'][0]; same = heads.Head(suit, f'{a.work}/body.npz', f'{a.work}/face3.npz').skin()[0]; assert len(same.points) == len(skin.points), 'build the head again'; skin.weights = same.weights
     centre = []
     for x in D['head']['eye']:
@@ -395,9 +395,10 @@ def main():
         if sheet == 'head': im[0] = np.array(Image.open(found('face_col.jpg')).convert('RGB').resize((n, n)))
         for q in L: q.uv = np.zeros((len(q.F), 3, 2))
         m = join(L); uv = np.concatenate(U); sheets[sheet] = (m, uv, np.concatenate(kind), im); said('baked', sheet)
+        if sheet == 'gear': im[1:] = [cv2.resize(q, (n // 2, n // 2), interpolation=cv2.INTER_AREA) for q in im[1:]]  # bumps and shine need less
         for q, name in zip(im, ('col', 'nor', 'orm')): Image.fromarray(q).save(f'{a.out}/raw/{sheet}_{name}.png')
         mat = f.material('jan_' + sheet, f.picture(im[0], 86), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True)))
-        z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z)))
+        z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z), z[:, 1] == WORN['canvas']))
     parts.append(strips(f, D['head'], low, look)); print('near', f.write(f'{a.out}/raw/jan.glb', 'jan', parts, rest), 'triangles'); far(sheets, G, D, rest, look)
 
 
@@ -420,14 +421,49 @@ def strips(f, D, low, look):
     return f.part(m, mat, np.concatenate(U), dict(COLOR_1=np.round(np.concatenate(flow).clip(0, 1) * 255)))
 
 
+def light_on(m, s, rays, side=1):
+    """How much of the open air each triangle has before it, 0 to 1."""
+    A = m.P[m.F]; n = unit(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])) * side; mid = A.mean(1) + n * 5e-4; free, all_ = np.zeros(len(n)), np.zeros(len(n))
+    for d in rays:
+        i = np.where(n @ d > .1)[0]; hit = s.run(mid[i].astype(np.float32), np.tile(d, (len(i), 1)).astype(np.float32), query='OCCLUDED'); free[i] += hit < 0; all_[i] += 1
+    return free / np.maximum(all_, 1)
+
+
+def outward(G, high=None):
+    """Turns every triangle to the side that more light reaches. Some cloth is wound inside out, and with few triangles that shows its dark inside. high: where new weights come from."""
+    s, rays, out = scene(np.concatenate([m.P[m.F] for k, m in G.items() if k != 'scarfup'])), around(40, 7), {}
+    for k, m in G.items():
+        turn = light_on(m, s, rays, -1) > light_on(m, s, rays) + .04; F, uv = m.F.copy(), None if m.uv is None else m.uv.copy(); F[turn] = F[turn][:, ::-1]; said(k, 'turned', int(turn.sum()), 'of', len(F))
+        if uv is not None: uv[turn] = uv[turn][:, ::-1]
+        out[k] = Mesh(m.P, F, None, uv, m.W, m.col)
+        if high: hang(out[k], high[k])
+    return out
+
+
+def outer(m, G):
+    """Only what the open air reaches: its colours are never taken from a lining."""
+    on = light_on(m, scene(np.concatenate([x.P[x.F] for k, x in G.items() if k != 'scarfup'])), around(40, 8)) > .03; return m.keep(on) if on.any() else m
+
+
+def shell(G, key='canvas', step=.005):
+    """A closed skin round his backpack. Its own canvas has a lining and folds, which come through when there are few triangles."""
+    from scipy.ndimage import gaussian_filter; from skimage.measure import marching_cubes
+    m = G[key]; s = scene(np.concatenate([x.P[x.F] for k, x in G.items() if k not in ('scarfup', 'steel')])); low = m.P.min(0) - 4 * step; size = np.ceil((m.P.max(0) - low) / step).astype(int) + 4
+    P = (low + np.stack(np.meshgrid(*map(np.arange, size), indexing='ij'), -1).reshape(-1, 3) * step).astype(np.float32); free = np.zeros(len(P))
+    for d in around(24, 9): free += s.run(P, np.tile(d, (len(P), 1)).astype(np.float32), query='OCCLUDED') < 0
+    A = m.P[m.F]; mid = np.concatenate([np.tensordot(w, A, (0, 1)) for w in np.random.default_rng(2).dirichlet((1, 1, 1), 12)]); full = (free < 3).reshape(size); full[tuple(np.round((mid - low) / step).astype(int).T)] = True
+    P, F, *_ = marching_cubes(gaussian_filter(full.astype(np.float32), .8), .5); P = low + P * step; d, i = cKDTree(mid).query(P, k=6); near = d[:, 0] < 2.5 * step; P[near] += (mid[i[near]].mean(1) - P[near]) * .8
+    return hang(Mesh(P, F[:, ::-1]), m)
+
+
 def far(sheets, G, D, rest, look):
     """One mesh and one small picture for him far away; the hair is a cap over the skull."""
     H, look = {}, dict(look, cap=dict(c=0x15110f, rough=.8)); hair = np.concatenate([x.points for x in D['head']['hair'] if x.name != 'single']); c = np.array([0, .004, 1.655]); s = G['skin']; way = unit(s.P - c); tree = cKDTree(unit(hair - c)); d = np.linalg.norm(hair - c, axis=1); dist, i = tree.query(way, k=40); r = np.percentile(d[i], 70, axis=1); on = (dist[:, 12] < .12) & (r > np.linalg.norm(s.P - c, axis=1) - .004)
-    q = Mesh(np.where(on[:, None], c + way * (r + .001)[:, None], s.P), s.F, None, s.uv, s.W, np.ones((len(s.P), 3))); H['cap'] = q.keep(on[q.F].all(1)); H.update(G); L = {k: thin(m, BUDGET[k][4]) for k, m in H.items() if BUDGET[k][4]}
-    n = SIZE['far']; laid, per = unwrap([(m, 1.6 if k == 'skin' else 1) for k, m in L.items()], n); M, U, kind, worn = [], [], [], []; f, baker = File(), Baker(H, look, a.tex)
+    q = Mesh(np.where(on[:, None], c + way * (r + .001)[:, None], s.P), s.F, None, s.uv, s.W, np.ones((len(s.P), 3))); H['cap'] = q.keep(on[q.F].all(1)); H.update(G); H = outward(H); L = outward({k: thin(shell(H) if k == 'canvas' else m, BUDGET[k][4]) for k, m in H.items() if BUDGET[k][4]}, H)
+    n = SIZE['far']; laid, per = unwrap([(m, 1.6 if k == 'skin' else 1) for k, m in L.items()], n); M, U, kind, worn = [], [], [], []; f, baker = File(), Baker({k: m if k in ('skin', 'cap', 'scarfup') else outer(m, H) for k, m in H.items()}, look, a.tex)
     for (k, m), (v, F, uv) in zip(L.items(), laid): M.append(Mesh(m.P[v], F, m.N[v], np.zeros((len(F), 3, 2)), m.W[v])); U.append(uv); kind.append(np.full(len(v), BUDGET[k][3])); worn.append(np.full(len(v), WORN.get(k, 0)))
     im = atlas(baker, [(k, m, uv[m.F]) for k, m, uv in zip(L, M, U)], n, per); shade = im[2][:, :, :1] / 255.; mat = f.material('jan_far', f.picture(byte(im[0] / 255. * (.55 + .45 * shade)), 82), doubleSided=True); m = join(M); z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255
-    print('far', f.write(f'{a.out}/raw/jan_lod1.glb', 'jan_lod1', [f.part(m, mat, np.concatenate(U), dict(COLOR_1=z))], rest), 'triangles'); said('done')
+    print('far', f.write(f'{a.out}/raw/jan_lod1.glb', 'jan_lod1', [f.part(m, mat, np.concatenate(U), dict(COLOR_1=z), z[:, 1] == WORN['canvas'])], rest), 'triangles'); said('done')
 
 
 os.makedirs(f'{a.out}/raw', exist_ok=True); main()

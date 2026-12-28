@@ -199,7 +199,7 @@ export class Convoy {
   private tells() {
     if (this.past) return;
     this.n.dog.heel();
-    head(this.m, GOAL.slip, BEHIND, LABEL.over);
+    head(this.m, GOAL.slip, BEHIND, LABEL.over, false);
   }
   /** He is on his way round. `over`: beyond the road, behind them all. */
   slips(over: boolean) {
