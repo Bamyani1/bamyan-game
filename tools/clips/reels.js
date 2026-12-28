@@ -70,7 +70,7 @@ export const REELS = {
             const { cone, field, flash } = l;
             l.cone = (...a) => cone.call(l, ...a.slice(0, 6), a[6] * 0.15);
             l.field = (...a) => field.call(l, ...a.slice(0, 6), a[6] * 0.05, a[7]);
-            /* the lamps of the car itself shine: only a small halo */ l.flash = (p, r, t, k, ...o) => r > 0.5 && flash.call(l, p, 0.55, t, k * 2.6, ...o);
+            /* the lamps of the car itself shine */ l.flash = () => {};
             draw(l, v);
             Object.assign(l, { cone, field, flash });
           };
@@ -87,7 +87,7 @@ export const REELS = {
           s.position.set(v.position.x + Math.sin(v.yaw) * 2.4, v.position.y + 0.9, v.position.z + Math.cos(v.yaw) * 2.4);
           s.target.position.set(s.position.x + Math.sin(v.yaw) * 14, v.position.y + 0.4, s.position.z + Math.cos(v.yaw) * 14);
           s.target.updateMatrixWorld();
-          s.intensity = 1550;
+          s.intensity = 1000;
         },
         secs: 5,
         cams: {
