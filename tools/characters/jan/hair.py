@@ -88,21 +88,21 @@ def comb(p, side):
     return unit(lines)
 
 
-def grow(skull, inside, roots, layer, end, phase, wave, curl, turn, long, lean, lift, cross, loose, steps=48, last=10):
+def grow(skull, inside, roots, layer, end, phase, wave, curl, turn, long, lean, lift, cross, loose, steps=48, last=10, sink=0.0):
     """Lines of the locks: each step follows the comb, keeps its height and swings in waves; the last steps bend up in the shape of a C."""
     n = len(roots)
     side = np.where(roots[:, 0] > PART + 0.003 * np.sin(roots[:, 1] * 160), 1.0, -1.0) * cross
     side = side * (1 - 0.9 * soft((roots[:, 1] + 0.020) / 0.050) * (1 - np.clip(np.abs(roots[:, 0]) / 0.06, 0, 1)))  # the parting ends at the crown
     q = roots.copy()
     _, out = skull.off(q)
-    d = unit((out + np.array([0, 0.15, 1.1]) * lift[:, None]) * lift[:, None] + comb(q, side) * (1.1 - lift)[:, None] + np.array([0, 0, 0.30]))
+    d = unit((out + np.array([0, 0.15, 1.1]) * lift[:, None]) * lift[:, None] + (comb(q, side) * (1 - sink) + np.array([0, 0.30, -1.0]) * sink) * (1.1 - lift)[:, None] + np.array([0, 0, 0.30 * (1 - sink)]))
     side = side * (0.35 + 0.65 * soft((np.abs(roots[:, 0] - PART) - 0.002) / 0.016))  # in the middle of the front up and back
     line, stage, length = [q.copy()], np.full(n, -1), np.full(n, steps)
     down, over = d.copy(), out.copy()
     for k in range(1, steps):
         s = k * STEP
         h, out = skull.off(q)
-        way = comb(q, side)
+        way = comb(q, side) * (1 - sink) + np.array([0, 0.30, -1.0]) * sink
         way = unit(way - out * (way * out).sum(1, keepdims=True))
         ahead = q[:, 1] < 0.0
         way = unit(way + (np.array([0, 0.75, 0.45]) - out * (out @ np.array([0, 0.75, 0.45]))[:, None]) * (soft((5 - inside(q)) / 7) * ahead * loose)[:, None])  # not over the bare skin of temple and forehead
@@ -207,8 +207,8 @@ def make(tree, points, faces, over, weights, names, seed=5):
     inside = lambda q: line[ways.query(unit(q - MID))[1]]  # degrees above the hairline
     out = []
 
-    def lay(name, gap, most, cards, layer, thick, m, kinds, loose=1.0, short=(0.0, 0.0), only=None, reach=None, dark=1.0, lift=None, free=0.0, root=0.3, up=0.0, ears=1.0):
-        """One layer of locks. layer: how high in the hair they lie; thick: half width of a lock; reach: length in steps instead of down to the neck; up: the roots lie on the hair below, this high in it."""
+    def lay(name, gap, most, cards, layer, thick, m, kinds, loose=1.0, short=(0.0, 0.0), only=None, reach=None, dark=1.0, lift=None, free=0.0, root=0.3, up=0.0, sink=0.0):
+        """One layer of locks. layer: how high in the hair they lie; thick: half width of a lock; reach: length in steps instead of down to the neck; up: the roots lie on the hair below, this high in it; sink: how far they hang straight down instead of following the comb."""
         rng = np.random.default_rng([seed, len(out)])  # each layer by itself, so that a change to one leaves the others
         roots = spread(points, faces, over if only is None else only, gap, rng, most)
         n = len(roots)
@@ -221,7 +221,7 @@ def make(tree, points, faces, over, weights, names, seed=5):
         near = 1 - soft((np.abs(roots[:, 0] - PART) - 0.004) / 0.022)
         tall = tall * (1 - 0.12 * near) * (1 - 0.10 * ahead * high)
         rise = (0.18 + 0.72 * np.maximum(ahead, near * soft((0.02 - roots[:, 1]) / 0.03)) * high) * rng.uniform(0.8, 1.15, n) if lift is None else np.full(n, lift)
-        lines, length = grow(skull, inside, roots, tall, end, phase, wave, rng.uniform(1.2, 2.7, n), rng.uniform(-0.8, 0.8, n), rng.uniform(0.125, 0.19, n), rng.normal(0, 0.11, n) * loose, rise, np.where(rng.random(n) < 0.22 * near, -0.6, 1), np.where(rng.random(n) < free, 0.0, 1.6))
+        lines, length = grow(skull, inside, roots, tall, end, phase, wave, rng.uniform(1.2, 2.7, n), rng.uniform(-0.8, 0.8, n), rng.uniform(0.125, 0.19, n), rng.normal(0, 0.11, n) * loose, rise, np.where(rng.random(n) < 0.22 * near, -0.6, 1), np.where(rng.random(n) < free, 0.0, 1.6), sink=sink)
         if reach:
             length = np.minimum(length, rng.integers(reach[0], reach[1], n))
         body = thick * rng.uniform(0.70, 1.25, n)
@@ -246,8 +246,8 @@ def make(tree, points, faces, over, weights, names, seed=5):
             H.append(dark * own[:, None] * np.interp(h, [0.1, 0.55, 1.0, 1.5], [0.42, 0.72, 1.06, 1.22]) * (0.55 + 0.45 * np.clip(cs[..., 0], 0, 1)) * np.interp(t, [0, 0.12, 0.3], [0.70, 0.88, 1.0]))
         P, A, S, N, T, W, K, H = (np.concatenate(x) for x in (P, A, S, N, T, W, K, H))
         bad = ((np.abs(P[..., 0]) < 0.062) & (P[..., 1] < -0.045) & (P[..., 2] < 1.668)).any(1)
-        ear = ((np.abs(P[..., 0]) > 0.066) & (np.abs(P[..., 1] - 0.002) < 0.017) & (P[..., 2] > 1.585) & (P[..., 2] < 1.632)).any(1)  # most of it falls behind the ears
-        q = ~bad & ~(ear & (rng.random(len(P)) < (0.90 if cards > 1 else ears)))
+        ear = ((np.abs(P[..., 0]) > 0.066) & (np.abs(P[..., 1] - 0.002) < 0.017) & (P[..., 2] > 1.585) & (P[..., 2] < (1.632 if name in ('under', 'edge', 'side') else 1.643))).any(1)  # it falls behind the ears
+        q = ~bad & ~ear
         out.append(strips(skull, name, P[q], A[q], S[q], N[q], T[q], W[q], K[q], H[q], weights, names))
         print(name, n, "locks", q.sum(), "strips", q.sum() * (m - 1) * 2, "triangles")
 
@@ -263,11 +263,12 @@ def make(tree, points, faces, over, weights, names, seed=5):
     lay("loose", 0.0150, 74, 1, (0.92, 1.20), 0.0034, 18, [2, 3, 4], 1.3, (0.0, 0.10), aside)
     lay("single", 0.0180, 34, 1, (0.92, 1.25), 0.0050, 18, [7], 1.3, (0.0, 0.10), aside)
     lay("side", 0.0050, 54, 1, (0.06, 0.32), 0.0055, 7, [6], 0.8, only=np.where((angle > 38) & (angle < 92) & (over < 13), over, -1), reach=(7, 13), root=1.0, lift=0.05)  # flat on the skin before the ears
-    lay("fall", 0.0070, 16, 1, (0.55, 0.95), 0.0042, 14, [4, 5, 7], 0.9, only=np.where((angle > 58) & (angle < 84) & (over > 1) & (over < 16), over, -1), reach=(13, 21), lift=0.35, ears=0.25)  # a few strands over the front of the ears
+    lay("fall", 0.0070, 16, 1, (0.55, 0.95), 0.0042, 14, [4, 5, 7], 0.9, only=np.where((angle > 58) & (angle < 84) & (over > 1) & (over < 16), over, -1), reach=(13, 21), lift=0.35)
     crown = np.where((mid[:, 2] > MID[2] + 0.050) & (mid[:, 1] > -0.050), above, -1)
     lay("crown", 0.0080, 130, 1, (0.86, 1.02), 0.0115, 12, [0, 1, 2, 4], 0.7, only=crown, reach=(17, 30), lift=0.0, root=0.7, up=0.80)  # seen from behind him all the time: no scalp between the locks
     crest = np.where((np.abs(mid[:, 0]) < 0.034) & (np.abs(mid[:, 1] - 0.012) < 0.055) & (mid[:, 2] > MID[2] + 0.050), above, -1)
     lay("crest", 0.0058, 60, 1, (0.92, 1.06), 0.0085, 10, [0, 1, 2], 0.7, only=crest, reach=(12, 20), lift=0.0, root=0.7, up=0.80)
+    lay("temple", 0.0036, 70, 1, (0.05, 0.22), 0.0042, 7, [6], 0.5, only=np.where((angle > 52) & (angle < 80) & (over > 0) & (over < np.interp(angle, [52, 60], [3, 9])), over, -1), reach=(4, 9), root=1.0, lift=0.05, free=1.0, sink=0.85)  # from the corner of the temple down to the ear
     return out
 
 

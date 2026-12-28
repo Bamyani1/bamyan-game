@@ -38,10 +38,8 @@ export function past(m: Run, to: V3, far = 0.95, down?: number) {
   let t = 0;
   m.each((dt) => {
     if (t > 2.2) return;
-    t += Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2 ? 9 : dt;
+    t += P.camera.lead(way + turn, 3.2, dt) ? dt : 9;
     if (t > 2.2) return;
-    const a = way + turn - P.camera.yaw;
-    P.camera.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-3.2 * dt));
     if (down !== undefined) P.camera.pitch += (down - P.camera.pitch) * (1 - Math.exp(-3.2 * dt));
   });
 }
