@@ -92,18 +92,21 @@ function round(r: Rig, rest: THREE.Matrix4, a: THREE.Vector3, b: THREE.Vector3, 
           if (i > j || !wears(i) || !wears(j)) continue;
           _a.fromBufferAttribute(bd as THREE.BufferAttribute, i);
           _b.fromBufferAttribute(bd as THREE.BufferAttribute, j);
-          const p = side.dot(_a) - off,
-            q = side.dot(_b) - off;
-          if (p * q > 0 || p === q) continue;
-          _a.lerp(_b, p / (p - q));
-          const w = BONES.map(() => 0),
-            n = Math.abs(p) < Math.abs(q) ? i : j;
-          for (let c = 0; c < 4; c++) {
-            const b = bone[G.skinIndex.getComponent(n, c)];
-            if (b >= 0) w[b] += G.skinWeight.getComponent(n, c);
+          /* under its middle and under both its edges */
+          for (const edge of [-WIDE / 2, 0, WIDE / 2]) {
+            const p = side.dot(_a) - off - edge,
+              q = side.dot(_b) - off - edge;
+            if (p * q > 0 || p === q) continue;
+            _c.lerpVectors(_a, _b, p / (p - q));
+            const w = BONES.map(() => 0),
+              n = Math.abs(p) < Math.abs(q) ? i : j;
+            for (let c = 0; c < 4; c++) {
+              const b = bone[G.skinIndex.getComponent(n, c)];
+              if (b >= 0) w[b] += G.skinWeight.getComponent(n, c);
+            }
+            const s = w.reduce((a, b) => a + b, 0);
+            cut.push({ u: along.dot(_c), v: _c.z, w: s > 0.05 ? w.map((a) => a / s) : w0 });
           }
-          const s = w.reduce((a, b) => a + b, 0);
-          cut.push({ u: along.dot(_a), v: _a.z, w: s > 0.05 ? w.map((a) => a / s) : w0 });
         }
       }
     });
@@ -134,6 +137,26 @@ function round(r: Rig, rest: THREE.Matrix4, a: THREE.Vector3, b: THREE.Vector3, 
         P[i].u += ((P[i - 1].u + P[i + 1].u) / 2 - P[i].u) * 0.5;
         P[i].v += ((P[i - 1].v + P[i + 1].v) / 2 - P[i].v) * 0.5;
         P[i].w = P[i].w.map((q, j) => q * 0.5 + (P[i - 1].w[j] + P[i + 1].w[j]) * 0.25);
+      }
+    /* evened out it would cut the corners: where one still sticks through, the band goes out over it */
+    for (let t = 0; t < 4; t++)
+      for (let i = 1; i < N; i++) {
+        const a = P[i - 1],
+          b = P[i],
+          l = Math.hypot(b.u - a.u, b.v - a.v) || 1,
+          u = (b.v - a.v) / l,
+          v = (a.u - b.u) / l;
+        let d = 0;
+        for (const c of line) {
+          const s = ((c.v - a.v) * u - (c.u - a.u) * v) / l;
+          if (s > -0.2 && s < 1.2) d = Math.max(d, (c.u - a.u) * u + (c.v - a.v) * v);
+        }
+        if (d > 0.05) continue;
+        for (const p of [i > 1 && a, i < N - 1 && b])
+          if (p) {
+            p.u += u * d;
+            p.v += v * d;
+          }
       }
     return P.map((p, i) => {
       const a = P[Math.max(0, i - 1)],
