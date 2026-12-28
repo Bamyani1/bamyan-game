@@ -87,17 +87,13 @@ export class Both {
     private latif: Person,
     private glasses: THREE.Object3D,
   ) {
-    this.P = m.g.player as unknown as Hero;
+    const P = m.g.player as unknown as Hero;
     m.each((dt) => void (this.t += dt), true);
     latif.act = this.his;
-  }
-  /** Arman too shows what is in him, in a picture; while he plays he looks where he wants. */ both(on: boolean) {
-    const { P, latif } = this;
-    P.pose = on
-      ? (r, dt) => {
-          this.b.pose(r, dt, (JAN[this.beat] ?? mien)(this.t), turned(P, latif.position), turned(P, FAR));
-        }
-      : null;
+    P.pose = (r, dt) => {
+      this.b.pose(r, dt, (JAN[this.beat] ?? mien)(this.t), turned(P, latif.position), turned(P, FAR));
+    };
+    this.P = P;
   }
   private P: Hero;
   /** Also under what else his hands do. */ his = (r: Rig, dt: number) => {

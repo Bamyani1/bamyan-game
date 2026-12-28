@@ -10,19 +10,15 @@ import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { G, SOLID } from '../../../../core/physics';
 import { COUNT } from '../../words';
-import { facing, go, latif, lose, Low, ready, type Cast, type Lost, type P2 } from './door_cast';
+import { facing, go, latif, lifts, lose, Low, ready, type Cast, type Lost } from './door_cast';
 import { FAR, from, holds, STORE, Title } from './door_place';
 import { GOAL, LABEL, LATER, NEAR, STAND, type Goal } from './door_words';
 import { Both } from './door_talk';
 import { DOWN } from './place';
 import { PURPOSE } from './words';
-import { says, talk as speaks } from './act';
-import { wears } from './gun';
-import { still, strays } from '../../pieces/strays';
-import { past } from '../02_latif/busy';
-import { solid } from '../02_latif/stand';
+import { says } from './act';
 import { line, type No } from './script';
-import { cut, during, face } from './shots';
+import { both, cut, during, face } from './shots';
 import { about, at, begin, goal, near, night, on, say, show, soon, there } from './night';
 /** Where Latif stops when he has come out, and Arman before him. */
 const HIS = from(STORE, 1.7, -0.5),
@@ -38,7 +34,6 @@ async function takes(m: Run, how: 'take' | 'lift', at: V3, touch: () => void, th
 const mate = (m: Run) => m.people.get('mate') as unknown as Person | undefined;
 /** For who begins again after the blow: the rifle lies in the dust, as it fell. */
 const dropped = (m: Run) => void lose(m, 2.2, on(m, { x: DOWN.x + 0.9, z: DOWN.z - 0.9 }, 0.4)).then((o) => (m.data.lost = o));
-type Nine = Extract<No, `9.${string}`>;
 /** Slow and on the ground, he finds what lies before him, and the one behind the door. */
 export const store: Step = {
   id: 'store',
@@ -339,50 +334,30 @@ function beside(m: Run, p: V3) {
   if (a === undefined) return null;
   return { his: { x: p.x + Math.sin(a) * 0.55, z: p.z + Math.cos(a) * 0.55 }, mine: { x: p.x - Math.sin(a) * 0.75, z: p.z - Math.cos(a) * 0.75 } };
 }
-/** They talk while he goes about. Pictures are only for what he keeps from him, and for the end. */
 async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
-  let fetches = false;
   const g = m.g,
     P = g.player as unknown as Hero,
+    lost = (m.data.lost as Lost | null) ?? null,
     two = new Both(m, l, glasses),
-    away = strays(
-      m,
-      [l],
-      LABEL.mate,
-      () => !fetches,
-      (off) => (off ? goal(m, GOAL.mate) : m.goal(null)),
-    ),
     him = (o = {}) => face(m, l, { crowd: [P], d: 1.2, ...o }),
     me = (o = {}) => face(m, P, { crowd: [l], d: 1.2, ...o }),
-    line9 = (k: Nine, cam?: () => CameraShot) => say(line(k), { cam, do: () => two.say(k) }),
-    speak = async (...q: Nine[]) => {
-      for (const k of q) {
-        two.say(k);
-        await speaks(m, [k], away);
-      }
-    },
-    /** at a cut: both on their places, with a light on them */ stood = (a: P2, b: P2, side: number) => {
-      stand(m, l, a, b);
-      lit(m, a, b, side);
-      two.both(true);
-    };
-  lit(m, HIS, OPPOSITE, 1);
-  mood(l, 'grief', 1, 4);
-  solid(m, l, () => still(l), false);
-  l.faceTo(P.position);
-  past(m, l.position, 0.6);
-  await m.wait(1);
-  await speak('9.4', '9.5', '9.6', '9.7');
-  await m.until(() => !away());
+    line9 = (k: Extract<No, `9.${string}`>, cam?: () => CameraShot) => say(line(k), { cam, do: () => two.say(k) });
   await m.scene(
     [
-      say(line('9.8'), {
-        cam: him,
+      {
+        secs: 1.8,
+        cam: () => both(m, P, l, { d: 2.3 }),
         do: () => {
-          stood(HIS, OPPOSITE, 1);
-          two.say('9.8');
+          stand(m, l, HIS, OPPOSITE);
+          lit(m, HIS, OPPOSITE, 1);
+          mood(l, 'grief', 1, 4);
         },
-      }),
+      },
+      line9('9.4', him),
+      line9('9.5', me),
+      line9('9.6', him),
+      line9('9.7', () => both(m, P, l, { d: 1.9 })),
+      line9('9.8', him),
       line9('9.9', me),
       {
         secs: 2.6,
@@ -393,39 +368,39 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
           mood(P, 'ashamed', 0.8, 3);
         },
       },
-    ],
-    { stand: 0 },
-  );
-  two.both(false);
-  l.faceTo(P.position);
-  past(m, l.position, 0.6);
-  await m.wait(0.8);
-  /* from the hills in the west, where the caves are, once: he is alive */ const west = V(-215, g.world.heightAt(-90, -120) + 55, -125);
-  g.audio.play('wolf_howl', { pos: west });
-  await m.wait(0.6);
-  two.say('howl');
-  show(m, west, 0.2);
-  await m.wait(2.4);
-  await speak('9.10');
-  two.say('gun');
-  two.away = true;
-  glasses.visible = false;
-  fetches = true;
-  const spot = await lifted(m, l);
-  fetches = false;
-  await speak('9.11');
-  await m.until(() => !away());
-  await m.scene(
-    [
-      say(line('9.12'), {
-        cam: me,
+      {
+        secs: 3.6,
+        cam: () => me({ d: 1.4, push: 0.3 }),
         do: () => {
-          const q = spot && beside(m, spot);
-          if (q) stood(q.his, q.mine, -1);
-          else stood(HIS, OPPOSITE, 1);
-          two.say('9.12');
+          /* from the hills in the west, where the caves are, once: he is alive */ g.audio.play('wolf_howl', {
+            pos: V(-215, g.world.heightAt(-90, -120) + 55, -125),
+          });
+          soon(m, 0.6, () => two.say('howl'));
+        },
+      },
+      line9('9.10'),
+      {
+        secs: 3,
+        cam: () => both(m, P, l, { d: 2.5, h: -0.1, look: -0.4 }),
+        do: () => {
+          two.say('gun');
+          two.away = true;
+          glasses.visible = false;
+          const q = lost && beside(m, lost.o.position);
+          if (!lost || !q) return;
+          stand(m, l, q.his, q.mine);
+          lit(m, q.his, q.mine, -1);
+          void lifts(m, l, lost, two.his).catch(() => {});
+        },
+      },
+      say(line('9.11'), {
+        cam: () => both(m, P, l, { d: 1.9, h: -0.05, look: -0.3 }),
+        do: () => {
+          two.say('9.11');
+          cut(m, 0.75, him);
         },
       }),
+      line9('9.12', me),
       line9('9.13', him),
       { secs: 1.2 },
       {
@@ -460,25 +435,3 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
   m.still();
   m.facts = [[COUNT.seen, num(night(m).eyes.found)]];
 }
-/** Kaka's rifle lies in the dust: he fetches it, and Sohrab comes along. Where it lay; null when there is none. */
-async function lifted(m: Run, l: Person): Promise<V3 | null> {
-  const P = m.g.player as unknown as Hero,
-    lost = m.data.lost as Lost | null | undefined;
-  if (!lost) return null;
-  const o = lost.o,
-    at = o.position.clone();
-  l.faceTo(null);
-  void go(m, l, [mid(at, l.position, 1.5)], 1.7).then(() => l.faceTo(P.position));
-  await m.use(...GOAL.rifle, () => at, LABEL.rifle, 1.9);
-  await m.guard(reach(P, { how: 'take', at, thing: o, touch: () => lost.lift() }));
-  lost.lift();
-  o.removeFromParent();
-  wears(m);
-  return at;
-}
-/** So far before a place, seen from where he comes. */
-const mid = (p: P2, from: P2, d: number) => {
-  const l = flat(p, from) || 1,
-    k = Math.min(1, d / l);
-  return { x: p.x + (from.x - p.x) * k, z: p.z + (from.z - p.z) * k };
-};

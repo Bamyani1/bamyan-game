@@ -4,13 +4,13 @@ import { combat } from '../../../../combat';
 import { keep } from '../../../../actors/grasp';
 import type { Hero } from '../../../../actors/player';
 import type { CameraShot } from '../../../../core/types';
-import { still, strays } from '../../pieces/strays';
-import { solid } from '../02_latif/stand';
+import { solid, still } from '../02_latif/stand';
 import type { Rig } from '../../../../actors/rig';
 import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, BLAZES, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, PURPOSE, TIP } from './words';
 import { arm } from './gun';
+import { V } from '../../noise';
 import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
 import { by, lf } from './street_beam';
@@ -20,7 +20,7 @@ import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
 import { cries, says, saying, talk } from './act';
 import { line } from './script';
-import { cut, during, face } from './shots';
+import { both, cut, during, face } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
 import { about, at, begin, goal, head, near, night, on, say, show, soon } from './night';
 
@@ -66,7 +66,6 @@ export const bazaar: Step = {
     const view = new View(m, k);
     await freed(m, k, view);
     await taken(m, k, view);
-    /* first what the old man has to say to him, unless he runs off at once */ await m.until(() => m.data.blessed || !near(m, k.h.position, 5));
     head(m, ONWARD, [KAKA_AT, LANE], LABEL.way);
     /* he has it in his hands and is on his way */ await m.until(() => !near(m, k.h.position, 5));
   },
@@ -113,25 +112,32 @@ const box = (m: Run, k: Kaka): CameraShot => {
     at = (d: number, h: number): [number, number, number] => [b.x + to.x * d, b.y + h, b.z + to.z * d];
   return { from: at(0.24, 0.4), to: at(0.17, 0.3), look: at(0, 0.01), fov: 36, dur: 6.2, ease: 'linear' };
 };
-/** Up on his feet he hears that Arman has nothing in his hands, and goes for the rifle while he still speaks. */
+/** Up on his feet he hears that Arman has nothing in his hands. */
 async function asked(m: Run, k: Kaka) {
-  const p = m.g.player.position,
-    h = k.h;
-  await m.until(() => k.stage === 'stands');
-  h.look = p;
-  h.faceTo(p);
-  await talk(
-    m,
-    ['5.5', '5.6', '5.7'],
-    strays(
-      m,
-      [h],
-      NAME.kaka,
-      () => k.stage === 'stands',
-      (off) => (off ? goal(m, SAY.stay) : m.goal(null)),
-    ),
+  const P = m.g.player as unknown as Hero,
+    h = k.h,
+    p = P.position,
+    him = () => face(m, h, { crowd: [P], d: 1.15 }),
+    his = () => face(m, P, { crowd: [h], d: 1.15 });
+  await m.until(() => k.stage === 'stands' && P.state === 'foot');
+  await m.scene(
+    [
+      say(line('5.5'), {
+        cam: () => both(m, P, h, { d: 2.2 }),
+        do: () => {
+          const a = Math.atan2(h.position.x - p.x, h.position.z - p.z);
+          P.crouching = false;
+          P.lies(p.clone(), a);
+          h.yaw = h.root.rotation.y = a + Math.PI;
+          h.look = p;
+        },
+      }),
+      say(line('5.6'), { cam: him, do: () => cut(m, 0.7, () => both(m, h, P, { d: 2.1 })) }),
+      say(line('5.7'), { cam: his, do: () => cut(m, 0.66, him) }),
+      say(line('5.8'), { cam: him }),
+    ],
+    { stand: 0 },
   );
-  void talk(m, ['5.8']).catch(() => {});
 }
 /** He brings it from under the floor of his tea house. In the box is room for four. */
 async function taken(m: Run, k: Kaka, view: View) {
@@ -208,20 +214,20 @@ async function taken(m: Run, k: Kaka, view: View) {
   /* when he has it in his own hands */ let since = 0;
   await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));
   (g.player as unknown as Hero).crouching = false;
-  void talk(m, ['5.12', '5.13'])
-    .then(() => {
-      m.data.blessed = true;
-      h.look = on(m, BLAST, 1.5);
-    })
-    .catch(() => {});
+  /* he still bends over the rifle and gets up while he speaks: the picture waits where his head will be, also above rubble */ const upright = () => {
+    const [l, r] = (['L_Foot', 'R_Foot'] as const).map((b) => P.rig?.bone(b, V())?.y ?? P.position.y + 0.08);
+    return { position: V(P.position.x, Math.min(l, r) - 0.08, P.position.z), yaw: P.yaw, rig: null };
+  };
+  await m.scene([say(line('5.12'), { cam: () => face(m, upright(), { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
   stays(m, k);
 }
-/** Only when Jan is well on his way does the old man go; he doesn't run. */
+/** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */
 function stays(m: Run, k: Kaka) {
   const h = k.h;
+  h.look = on(m, BLAST, 1.5);
   let up = false;
   m.each(() => {
-    if (up || !m.data.blessed || near(m, h.position, 25)) return;
+    if (up || near(m, h.position, 25)) return;
     up = true;
     void k.leave(HOMEWARD).catch(() => {});
   }, true);
@@ -231,7 +237,5 @@ export function behind(m: Run) {
   wreck(m);
   const k = new Kaka(m);
   k.done();
-  m.data.blessed = true;
-  k.h.look = on(m, BLAST, 1.5);
   stays(m, k);
 }

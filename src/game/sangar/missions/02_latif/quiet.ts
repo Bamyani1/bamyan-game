@@ -8,8 +8,7 @@ import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import { purpose } from '../../pieces/aim';
 import { soon } from '../../pieces/soon';
-import { still, strays } from '../../pieces/strays';
-import { K, MATE } from '../../words';
+import { K } from '../../words';
 import { Busy, gives, past, sees } from './busy';
 import { night } from './common';
 import { desk } from './desk';
@@ -19,7 +18,7 @@ import { POST } from './place';
 import { phone } from './quiet_phone';
 import { letter } from './quiet_letter';
 import { ACT, AIM } from './scene_words';
-import { HERE, solid } from './stand';
+import { apart, faces, HERE } from './stand';
 import { said } from './voices';
 import { PURPOSE } from './words';
 type V3 = THREE.Vector3;
@@ -96,13 +95,8 @@ export const quiet: Step = {
     await m.wait(1.5);
     mate.to(0, null);
     m.goal(...AIM.talk, { way: false });
-    const away = strays(m, [r, k], [MATE.name]);
-    said(m).waits(away);
-    m.after(() => said(m).waits(() => false), true);
-    solid(m, k, () => still(k), false);
     await phone(m, mate, kaka);
-    solid(m, r, () => still(r), false);
-    await letter(m, mate, kaka, away);
+    await letter(m, mate, kaka);
     await back(m, mate, kaka, m.data.bullets as THREE.Object3D);
   },
 };
@@ -118,7 +112,7 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
     P = g.player as unknown as Hero,
     k = kaka.who,
     r = mate.who,
-    { talk, during } = said(m),
+    { beat, during } = said(m),
     { o: gun } = await m.guard(gunModel(g, 'enfield'));
   k.look = null;
   k.faceTo(P.position);
@@ -139,10 +133,8 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
   g.engine.adopt(gun);
   m.after(() => gun.removeFromParent());
   g.audio.play('gun_ready', { pos: k.position, vol: 0.5 });
-  past(m, k.position, 0.95, -0.08);
+  past(m, k.position);
   own(g);
-  const here = talk('8.21');
-  here.catch(() => {});
   /* off his back, over the shoulder, and across */ await gives(m, gun, k, {
     from: V(-0.24, 1.36, 0.02),
     lay: [new THREE.Euler(-1.3, 0, 0), new THREE.Euler(0, Math.PI / 2, 0, 'YXZ')],
@@ -156,27 +148,46 @@ async function back(m: Run, mate: Busy, kaka: Busy, crate: THREE.Object3D) {
     up += Math.sign(lift - up) * Math.min(Math.abs(lift - up), dt / 0.8);
     kaka.lift = up;
   });
-  await m.guard(here);
-  k.look = P.position;
-  during('8.22', [0.36, () => ((lift = 1), sees(m, k, gun.position))]);
-  await talk('8.22');
-  k.look = P.position;
-  await talk('8.23');
-  lift = 0;
-  soon(m, 0.4, () => kaka.bears(gun, true));
-  const away = takes(m, mate, crate);
-  away.catch(() => {});
-  past(m, crate.position, 0.6);
-  await talk('8.24');
+  await m.wait(0.7);
+  const { see, two, light } = faces(m, [P, r, k]);
+  let away: Promise<void> = Promise.resolve();
+  await m.scene(
+    [
+      beat('8.21', { cam: two(P, k, 2), do: () => (apart(m, k), light()) }),
+      beat('8.22', {
+        cam: see(k),
+        do: () => {
+          k.look = P.position;
+          during('8.22', [0.36, () => ((lift = 1), sees(m, k, gun.position))], [0.5, () => void P.camera.cinematic([see(k, 0.95)()], { hold: true })]);
+        },
+      }),
+      beat('8.23', { cam: see(P, 1.1), do: () => (k.look = P.position) }),
+      beat('8.24', {
+        cam: () => m.shot(crate.position.clone(), Math.PI, { az: -0.75, d: 3.1, h: 1.5, look: 1.05, fov: 46, to: 0.05, push: 0.25, dur: 9 }),
+        do: () => {
+          lift = 0;
+          soon(m, 0.4, () => kaka.bears(gun, true));
+          away = takes(m, mate, crate);
+          away.catch(() => {});
+        },
+      }),
+      /* and they go, the crate between his arms */ {
+        secs: 3.4,
+        cam: () => m.shot(V(252, P.position.y, -237.3), 0, { az: -0.62, d: 5.4, h: 1.75, look: 1.05, fov: 42, to: 0.05, push: 0.3, dur: 6 }),
+        do: () => {
+          k.look = null;
+          for (const [q, x, z] of [
+            [r, 251.6, -234.6],
+            [k, 247.6, -237.8],
+          ] as const) {
+            q.look = null;
+            q.faceTo(null);
+            void q.walkTo(x, z, { stop: 0.3 }).catch(() => {});
+          }
+        },
+      },
+    ],
+    { stand: 0 },
+  );
   await m.guard(away);
-  /* and they go, the crate between his arms */ k.look = null;
-  for (const [q, x, z] of [
-    [r, 251.6, -234.6],
-    [k, 247.6, -237.8],
-  ] as const) {
-    q.look = null;
-    q.faceTo(null);
-    void q.walkTo(x, z, { stop: 0.3 });
-  }
-  await m.wait(2.6);
 }

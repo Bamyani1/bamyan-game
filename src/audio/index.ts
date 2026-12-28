@@ -12,6 +12,7 @@ import { Radio } from './radio';
 import { EARLY, LIFE, SOUNDS, STATES } from './sounds';
 import type { OwnSound } from './mixer';
 import { Voices } from './spoken';
+import { streetVoices } from './street';
 import { Walks } from './walks';
 import { VehicleSounds } from './vehicles';
 
@@ -231,7 +232,10 @@ export function create(g: Game): System {
     battle.reset();
     action.reset();
   });
+  let street = false;
   g.on('game:start', () => {
+    if (!street) void streetVoices(g);
+    street = true;
     if (!music.want || music.want === 'title') music.set('explore', g.missions?.active ? 0 : 1.2); // the hour of free play is set only after this
   });
 
