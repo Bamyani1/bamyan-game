@@ -11,6 +11,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
   },
   rail = (...l) => (G) => G.dolly(...l),
   own = (w) => (G) => G.own(w),
+  hunter = (G) => G.g.vehicles.list.filter((v) => /^pick/.test(v.id)).sort((a, b) => flat(a.position, G.P.position) - flat(b.position, G.P.position))[0],
   near = (G, x, z, r) => flat(G.P.position, { x, z }) < r,
   /** the game's own scene, whole */ scene = (name, when, secs, w = 1.3) => ({ name, when, secs, cams: { own: own(w) } });
 export const REELS = {
@@ -142,6 +143,82 @@ export const REELS = {
         cams: { front: wolf([3, 0.5, 0.45, 0, 0, 0.6, 42], [2.6, 0.3, 0.4, 0, 0, 0.6, 42], 1.4) },
       },
       { name: 'name', when: ({ step, s, G }) => step === 'fire' && G.B.scene() && G.g.camera.position.y - G.P.position.y > 9, secs: 10, cams: { own: own(1), wide: own(1.3) } },
+    ],
+  },
+  /** Dusk on the road north: he stands on the bed of a truck, two pickups with guns behind him. */
+  road: {
+    query: 'mission=s04_road&step=5',
+    bot: '04_road',
+    shots: ['chase', 'chase2'].map((name, i) => ({
+      name,
+      when: ({ step, s, w, G }) => step === 'home' && (i ? w > 16 : s > 5) && G.g.input.mouse.left,
+      secs: 6,
+      cams: {
+        own: own(1.25),
+        front: hero([2, 0.9, 1.3, 0, 0, 1.4, 44], [1.7, 0.7, 1.3, 0, 0, 1.4, 44], 1.6),
+        over: hero([-1.8, -0.8, 1.8, 12, 0, 0.6, 46], [-1.6, -0.7, 1.7, 12, 0, 0.6, 46], 1.6),
+        pick: (G) => G.beside(() => hunter(G).position, () => hunter(G).yaw, [7, 1.6, 0.6, 0, 0, 1, 44], [5, 1.3, 0.6, 0, 0, 1, 44], 1.8),
+        tail: (G) => G.beside(() => hunter(G).position, () => hunter(G).yaw, [-7, 1.4, 1.9, 14, 0, 1, 46], [-6, 1, 1.9, 14, 0, 1, 46], 1.6),
+        truck: (G) => G.beside(() => G.car('car').position, () => G.car('car').yaw, [4, 6.5, 1, -2, 0, 1.6, 50], [-1, 6, 1, -2, 0, 1.6, 50], 1.4),
+      },
+    })),
+  },
+  /** Three Hills: the fights by lamp light. */
+  hills: {
+    query: 'mission=s10_hills&step=2',
+    bot: '10_hills',
+    shots: [
+      ...['second', 'third', 'wave2'].map((name) => ({
+        name,
+        when: ({ step, s, G }) => step === name && s > 4 && G.men(60).length > 0 && G.g.input.mouse.left,
+        secs: 6,
+        cams: {
+          own: own(1.25),
+          front: hero([2, 0.8, 1.25, 0, 0, 1.4, 44], [1.7, 0.6, 1.25, 0, 0, 1.4, 44], 1.4),
+          over: hero([-1.7, -0.75, 1.65, 9, 0, 1.2, 48], [-1.5, -0.65, 1.65, 9, 0, 1.2, 48], 1.4),
+          foe: foe([3, 0.9, 1.1, 0, 0, 1.2, 44], [2.5, 0.6, 1.1, 0, 0, 1.2, 44], 1.4),
+        },
+      })),
+      {
+        name: 'dawn',
+        when: ({ step, s }) => step === 'dawn' && s > 6,
+        secs: 30,
+        cams: { own: own(1.3), back: hero([-2.4, 0.5, 1.5, 6, 0, 1.6, 40], [-1.8, 0.3, 1.5, 6, 0, 1.6, 40]), face: hero([1.5, 0.6, 1.55, 0, 0, 1.55, 34], [1.2, 0.5, 1.55, 0, 0, 1.55, 34]) },
+      },
+    ],
+  },
+  /** Twenty-three people on one rope, in the dust. */
+  dust: {
+    query: 'mission=s08_dust&step=1',
+    bot: '08_dust',
+    shots: [
+      {
+        name: 'rope',
+        when: ({ step, s }) => step === 'walk' && s > 8,
+        secs: 6,
+        cams: {
+          front: hero([3.4, 0.7, 1, 0, 0, 1.2, 40], [2.8, 0.5, 1, 0, 0, 1.25, 40], 0.8),
+          line: hero([4, 7, 1.2, -3, 0, 1, 40], [3, 6.4, 1.2, -3, 0, 1, 40], 0.6),
+          wolf: wolf([2.2, 0.6, 0.45, 0, 0, 0.6, 36], [1.9, 0.4, 0.4, 0, 0, 0.62, 36], 0.8),
+        },
+      },
+    ],
+  },
+  /** Lamps and coats on sticks: thirty lamps below the Red City. */
+  zuhak: {
+    query: 'mission=s13_zuhak&step=3',
+    bot: '13_zuhak',
+    shots: [
+      {
+        name: 'lamps',
+        when: ({ step, s }) => step === 'scouts' && s > 45,
+        secs: 6,
+        cams: {
+          front: hero([3.6, 0.7, 1, 0, 0, 1.2, 44], [3, 0.5, 1, 0, 0, 1.25, 44], 1.4),
+          back: hero([-3.4, 0.9, 1, 8, 0, 1.4, 46], [-3, 0.6, 1, 8, 0, 1.4, 46], 1.4),
+          wolf: wolf([2.8, 0.7, 0.45, 0, 0, 0.6, 42], [2.4, 0.4, 0.4, 0, 0, 0.6, 42], 1.4),
+        },
+      },
     ],
   },
 };
