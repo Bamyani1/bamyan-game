@@ -76,7 +76,7 @@ export const REELS = {
       scene('box', ({ G, step }) => step === 'bazaar' && G.B.scene() && G.g.camera.fov < 36.5, 4),
       {
         name: 'fight',
-        when: ({ G, step, s }) => step === 'patrol' && s > 6 && G.men(45).length > 0 && G.g.input.mouse.left,
+        when: ({ G, step, s }) => step === 'patrol' && s > 6 && G.men(45).length > 0 && G.fired(),
         secs: 7,
         cams: {
           own: own(1.25),
@@ -98,7 +98,7 @@ export const REELS = {
       },
       {
         name: 'fight2',
-        when: ({ G, step, w }) => step === 'patrol' && w > 25 && G.men(45).length > 0 && G.g.input.mouse.left,
+        when: ({ G, step, w }) => step === 'patrol' && w > 25 && G.men(45).length > 0 && G.fired(),
         secs: 7,
         cams: {
           own: own(1.25),
@@ -151,7 +151,7 @@ export const REELS = {
     bot: '04_road',
     shots: ['chase', 'chase2'].map((name, i) => ({
       name,
-      when: ({ step, s, w, G }) => step === 'home' && (i ? w > 16 : s > 5) && G.g.input.mouse.left,
+      when: ({ step, s, w, G }) => step === 'home' && (i ? w > 14 : s > 3) && G.fired(),
       secs: 6,
       cams: {
         own: own(1.25),
@@ -170,7 +170,7 @@ export const REELS = {
     shots: [
       ...['second', 'third', 'wave2'].map((name) => ({
         name,
-        when: ({ step, s, G }) => step === name && s > 4 && G.men(60).length > 0 && G.g.input.mouse.left,
+        when: ({ step, s, G }) => step === name && s > 4 && G.men(60).length > 0 && G.fired(),
         secs: 6,
         cams: {
           own: own(1.25),
