@@ -13,7 +13,9 @@ const W = 7.15,
 /** kinds of surface in the shader */ const PLASTER = 0,
   STONE = 1,
   FLAGS = 2,
-  PLAIN = 3;
+  PLAIN = 3,
+  /** bars and rails, left out where they are thinner than a pixel */ THIN = 4,
+  /** doors and windows */ HOLE = 5;
 const tan = 0xd6c19c,
   pale = 0xe2dccb,
   dark = 0x17140f;
@@ -42,7 +44,7 @@ function arch<P extends THREE.Path>(p: P, x: number, y: number, w: number, h: nu
   p.lineTo(x - w, y);
   return p;
 }
-const pane = (x: number, y: number, w: number, h: number, top: number, z: number, c: number, kind = PLAIN) =>
+const pane = (x: number, y: number, w: number, h: number, top: number, z: number, c: number, kind = HOLE) =>
   put(new THREE.ShapeGeometry(arch(new THREE.Shape(), x, y, w, h, top), 8).translate(0, 0, z), c, kind);
 function house() {
   const L: THREE.BufferGeometry[] = [],
@@ -59,8 +61,8 @@ function house() {
   for (const s of [-1, 1]) {
     L.push(box(Math.min(s * 2.5, s * W), 0, -2.3, Math.max(s * 2.5, s * W), HIGH - 0.45, -0.9, tan));
     L.push(pane(s * 4.75, 0.05, 0.85, 2.1, 3, -0.88, dark), pane(s * 4.75, 4.9, 0.72, 1, 1.75, -0.88, dark));
-    /* bars of the windows */ for (const x of [-0.36, 0, 0.36]) L.push(box(s * 4.75 + x - 0.025, 4.9, -0.8, s * 4.75 + x + 0.025, 6.5, -0.76, pale, PLAIN));
-    L.push(box(s * 4.75 - 0.72, 5.75, -0.8, s * 4.75 + 0.72, 5.8, -0.76, pale, PLAIN));
+    /* bars of the windows */ for (const x of [-0.36, 0, 0.36]) L.push(box(s * 4.75 + x - 0.025, 4.9, -0.8, s * 4.75 + x + 0.025, 6.5, -0.76, pale, THIN));
+    L.push(box(s * 4.75 - 0.72, 5.75, -0.8, s * 4.75 + 0.72, 5.8, -0.76, pale, THIN));
     /* shallow pillars beside the porch and at the corners */ for (const x of [2.95, W - 0.35])
       L.push(box(s * x - 0.35, 0, 0, s * x + 0.35, HIGH - 0.5, 0.16, tan));
   }
@@ -92,9 +94,9 @@ function terrace() {
       pane(w + 5.4, -7.5, 0.55, 1.35, 1.9, s + 0.12, dark),
       pane(b - 1.4, -7.5, 0.5, 1.3, 1.8, s + 0.12, dark),
     ],
-    rail = (y: number) => box(a, y, s - 0.24, b, y + 0.045, s - 0.2, 0xb9bbb4, PLAIN);
+    rail = (y: number) => box(a, y, s - 0.24, b, y + 0.045, s - 0.2, 0xb9bbb4, THIN);
   L.push(rail(1.12), rail(0.32));
-  for (let x = a + 0.15; x < b; x += 0.3) L.push(box(x - 0.011, 0.3, s - 0.23, x + 0.011, 1.13, s - 0.21, 0xb9bbb4, PLAIN));
+  for (let x = a + 0.15; x < b; x += 0.3) L.push(box(x - 0.011, 0.3, s - 0.23, x + 0.011, 1.13, s - 0.21, 0xb9bbb4, THIN));
   return L;
 }
 /** Flagstones over the level ground along the water, where it is dry. */
@@ -148,10 +150,13 @@ function look() {
       )
       .replace(
         '#include <map_fragment>',
-        /* glsl */ `vec3 an=abs(vNo); vec2 sp=an.y>.7?vP.xz:an.x>an.z?vP.zy:vP.xy; float sd=length(vViewPosition), sf=1.-smoothstep(25.,110.,sd); vec3 sc=vC.rgb; float sg=sn(sp*.7)*.6+sn(sp*3.1+4.)*.4;
-        if(vC.w<.5) sc*=(.80+.36*sg)*(1.-.22*smoothstep(.55,.8,sn(vec2(sp.x*1.9,sp.y*.23)))*(1.-an.y))*mix(1.,.92+.16*sn(sp*19.),sf);
-        else if(vC.w<1.5){ vec4 q=stones(sp*vec2(2.6,5.2)+.3*sg); sc*=mix(.86,mix(.34,.72+.62*q.y,smoothstep(.02,.16,q.x)),sf)*(.86+.28*sg); }
-        else if(vC.w<2.5){ if(vC.w-2.>.14+.22*sn(sp*2.1+7.)) discard; vec4 q=stones(sp*1.9+.25*sg); float vein=sn(q.zw*.09+3.)*.7+sn(q.zw*.22)*.3; /* whole dark stones laid in branching bands */ sc=mix(sc,vec3(.15,.17,.185),.8*step(.5,vein)*step(vein,.57))*mix(1.,mix(.70,.84+.3*q.y,smoothstep(.02,.09,q.x)),sf)*(.88+.24*sg); }
+        /* glsl */ `vec3 an=abs(vNo); vec2 sp=an.y>.7?vP.xz:an.x>an.z?vP.zy:vP.xy; float sd=length(vViewPosition), sf=1.-smoothstep(25.,110.,sd); vec3 sc=vC.rgb;
+        /* metres of wall under one pixel: finer patterns fade into their mean, else they shimmer when the view turns */ vec2 px=max(abs(dFdx(sp)),abs(dFdy(sp))); float pm=max(px.x,px.y), sg=mix(sn(sp*.7),.5,smoothstep(.3,1.,pm))*.6+mix(sn(sp*3.1+4.),.5,smoothstep(.08,.25,pm))*.4;
+        if(vC.w<.5) sc*=(.80+.36*sg)*(1.-mix(.22*smoothstep(.55,.8,sn(vec2(sp.x*1.9,sp.y*.23))),.05,smoothstep(.12,.4,pm))*(1.-an.y))*mix(1.,.92+.16*sn(sp*19.),1.-smoothstep(.012,.04,pm));
+        else if(vC.w<1.5){ vec4 q=stones(sp*vec2(2.6,5.2)+.3*sg); float w=max(px.x*2.6,px.y*5.2); sc*=mix(.86,mix(.34,.72+.62*q.y,smoothstep(.02-w,.16+w,q.x)),sf*(1.-smoothstep(.2,.65,w)))*(.86+.28*sg); }
+        else if(vC.w<2.5){ if(vC.w-2.>.14+.22*sn(sp*2.1+7.)) discard; vec4 q=stones(sp*1.9+.25*sg); float vein=sn(q.zw*.09+3.)*.7+sn(q.zw*.22)*.3; /* whole dark stones laid in branching bands */ sc=mix(sc,vec3(.15,.17,.185),.8*step(.5,vein)*step(vein,.57))*mix(1.,mix(.70,.84+.3*q.y,smoothstep(.02-1.9*pm,.09+1.9*pm,q.x)),sf*(1.-smoothstep(.12,.35,pm)))*(.88+.24*sg); }
+        else if(vC.w>4.5) sc=mix(sc,vec3(.36,.29,.2),.75*smoothstep(150.,700.,sd));
+        else if(vC.w>3.5&&sd>45.+45.*sh(floor(sp/.3+.5))) discard;
         diffuseColor.rgb*=sc;`,
       );
   };
