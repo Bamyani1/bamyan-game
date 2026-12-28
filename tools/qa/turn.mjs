@@ -84,9 +84,10 @@ function stage([what, tall]) {
         g.sky.set(HOURS[0][0], true);
         P.teleport(x, z, yaw);
         P.camera.yaw = yaw;
-        view = [a, y, b, -1004, y + D * Math.tan(((tall ? 13 : 12) * Math.PI) / 180), -718, tall ? 58 : 40];
+        view = [a, y, b, -1004, y + D * Math.tan(((tall ? 13 : 12) * Math.PI) / 180), -718, tall ? 58 : 46];
         this.wolf();
         await settle(200);
+        await steps(40, 40);
       },
       async at(u) {
         g.sky.set(curve(HOURS, u)[0], true);
@@ -98,6 +99,8 @@ function stage([what, tall]) {
       async set() {
         P.teleport(-1010, -560, 0);
         g.sky.set(5.75, true);
+        view = [-600, 60, -200, -1004, 110, -718, 50];
+        await steps(40, 40);
       },
       async at(u) {
         const v = curve(WAY, u),
@@ -109,9 +112,16 @@ function stage([what, tall]) {
     },
     night: {
       async set() {
-        P.teleport(-150, -133, 2.15);
-        P.camera.yaw = 2.15;
-        await steps(90);
+        const [x, z] = [-145.2, -136.2],
+          { night } = await import('/src/game/sangar/missions/01_night/night.ts'),
+          dog = night(g.missions.run)?.dog,
+          there = () => (P.teleport(x, z, 2.15), (P.camera.yaw = 2.15), dog?.body.put(x + Math.sin(2.15) * 0.3 + Math.cos(2.15) * 1.25, z + Math.cos(2.15) * 0.3 - Math.sin(2.15) * 1.25, 2.3));
+        console.info('wolf', !!dog);
+        there();
+        await steps(150);
+        there();
+        await steps(20);
+        dog?.body.put(x + Math.sin(2.15) * 0.3 + Math.cos(2.15) * 1.25, z + Math.cos(2.15) * 0.3 - Math.sin(2.15) * 1.25, 2.3);
         view = [0, 0, 0, 1, 0, 0, 50];
         this.at(0.5);
         await settle(120);
@@ -132,6 +142,8 @@ function stage([what, tall]) {
     g.npcs.setAmbient(0);
     g.vehicles.setTraffic(0);
     for (const n of [...g.npcs.list]) n.remove();
+    /* a bare sky: the name of the game stands in it */ Object.defineProperty(g.sky.clouds, 'cover', { get: () => -1, set() {} });
+    g.sky.clouds.skip(0);
   }
   window.__turn = { set: () => S[what].set(), pic: async (u) => (await S[what].at(u), still()) };
 }
@@ -142,6 +154,7 @@ const b = await launch(),
   told = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(5), ...a);
 p.setDefaultTimeout(900000);
 p.on('pageerror', (e) => told('PAGEERROR', e.message));
+p.on('console', (m) => m.type() === 'info' && /^wolf/.test(m.text()) && told(m.text()));
 await p.addInitScript(clock);
 await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&off=audio&quality=${opt('--quality', 'ultra')}&${what === 'night' ? 'god&mission=s01_night&step=3' : 't=17'}`, { timeout: 200000 });
 await p.waitForFunction('window.__ready', null, { polling: 500 });
