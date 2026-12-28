@@ -20,7 +20,8 @@ export function words(g: Game) {
     at = 0,
     held: { e: KeyboardEvent; up: boolean; t: number } | null = null,
     first: KeyboardEvent | null = null,
-    ours = false;
+    ours = false,
+    /* the game has had the M of this word, so its map is open or about to open */ map = false;
   const send = (type: 'keydown' | 'keyup', e: KeyboardEvent) => {
     ours = true;
     (e.target ?? window).dispatchEvent(new KeyboardEvent(type, { key: e.key, code: e.code, bubbles: true, cancelable: true }));
@@ -31,6 +32,7 @@ export function words(g: Game) {
     if (!h) return;
     held = null;
     clearTimeout(h.t);
+    map = true;
     send('keydown', h.e);
     if (h.up) send('keyup', h.e);
   };
@@ -59,7 +61,10 @@ export function words(g: Game) {
         if (held) {
           clearTimeout(held.t);
           held = null;
-        } else if (had.length === 1 && standard(first!.code) === 'KeyM' && g.ui.blocking) send('keydown', first!);
+        } else if (map && g.ui.blocking) {
+          map = false;
+          send('keydown', first!);
+        }
         had += c;
         at = now;
         if (had === word) {
@@ -73,6 +78,7 @@ export function words(g: Game) {
       if (g.ui.blocking || !Object.keys(WORDS).some((w) => w[0] === c)) return;
       had = c;
       at = now;
+      map = false;
       first = e;
       if (standard(e.code) !== 'KeyM') return;
       quiet();
