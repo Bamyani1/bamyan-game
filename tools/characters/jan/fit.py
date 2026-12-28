@@ -1,11 +1,12 @@
 """Pulls Jan's head onto the approved pictures: the step after face.py, which only gives a likeness.
 
-python fit.py <mpfb data> <hero.npz> <body.npz> <face3.npz> <face.task> <face_col.jpg> <folder of the pictures> <f3.png> <out folder> [rounds=9]
+python fit.py <mpfb data> <hero.npz> <body.npz> <face3.npz> <face.task> <face_col.jpg> <folder of the pictures> <f3.png> <out folder> [rounds=9] [<made head.glb> <pip folder: embreex>]
 Writes body.npz and face3.npz, the same files with the better head. Bones, weights and eyeballs stay as they are.
 
 Each round draws the head through the camera of every picture and asks for what the pictures show: the marks of the
 finder (read on both, so that its habits cancel out), the traced outlines and lids and lips, and the points of the nose.
 One solve of least squares moves all points at once, as smoothly as it can and alike on both sides.
+A head that Pixal3D made of the same pictures (guide.py) says how the skin runs between the marks.
 face_col.jpg is any painted skin (paint.py): the finder reads a painted face better than a grey one.
 """
 
@@ -31,6 +32,7 @@ LEFT, RIGHT = [0, 0, 1358, 1530], [1362, 0, 2720, 1530]
 SAY = dict(f3=1.0, eyes=0.8, l34=0.45, r34=0.45, t34=0.35, tied=0.35)  # how much the marks of a picture count
 LINE = dict(f3=0.5, side=0.9, tied=0.7, t34=0.5, l34=0.5)  # and its outline
 SMOOTH, EDGE = 11, 0.35
+GUIDE = 0.35  # how much each point heeds the made head
 TOP = [10, 338, 297, 332, 284, 251, 109, 67, 103, 54, 21, 162, 127, 356, 389, 368, 139, 71, 301, 298, 333, 299, 337, 151, 108, 69, 104, 68]  # under the hair the finder guesses
 # lids, lips and the ground of the nose: the traced lines know them better
 UNDER = {79, 238, 20, 60, 239, 241, 242, 125, 141, 99, 97, 75, 59, 166, 218, 219, 309, 458, 250, 290, 459, 461, 462, 354, 370, 328, 326, 305, 289, 392, 438, 439, 44, 274, 237, 457, 235, 455, 240, 460, 1, 19, 94}
@@ -226,6 +228,27 @@ def add(W, cam, p, pairs):
             W.point(i, J[o], (to - x)[o] / cam.size, w)
 
 
+def from_guide(W, head, guide, keep):
+    """The made head between the marks. keep: points that follow other wishes."""
+    v = np.setdiff1d(np.unique(head.tri[head.tkind == 0]), keep)
+    far, n, colour = guide.above(head.p[v], head.n[v], 0.014)
+    hair = skin.linear(colour / 255.0) @ [0.3, 0.55, 0.15] < 0.035  # its hair stands off the skull; brows and beard do not
+    bare = cKDTree(head.mark[np.setdiff1d(np.arange(468), TOP)]).query(head.p[v])[0] < 0.010
+    ok = np.isfinite(far) & ((n * head.n[v]).sum(1) > 0.6) & (~hair | bare) & (head.p[v, 2] > 1.50)
+    for i, f in zip(v[ok], far[ok]):
+        W.point(i, head.n[i], f, GUIDE / (1 + (f / 0.008) ** 2))
+    return np.abs(far[ok]).mean() * 1000
+
+
+def around(head):
+    """Points that the made head does not know well: lids, lips, nostrils and ears."""
+    p = head.p
+    rims = np.concatenate([head.lid[k][:, lines.EDGE] for k in "LR"] + [head.mouth[:, lines.SEAM]])
+    v = lines.nostril(head.quads)[0]
+    v = np.r_[v, lines.twins(head.raw, head.quads)[v]]
+    return np.flatnonzero(skin.ears(p) | (cKDTree(p[rims]).query(p)[0] < 0.004) | (cKDTree(p[v]).query(p)[0] < 0.002))
+
+
 class Solver:
     """Moves all points of the head at once: what is asked, against bending."""
 
@@ -298,8 +321,14 @@ def write(head, marks, data, hero, face, out, rounds=4):
     return np.abs(off[p[u, 1] > 1.45]).max() * 1000
 
 
-def main(data, hero, body, face, task, painted, folder, f3, out, rounds=9):
+def main(data, hero, body, face, task, painted, folder, f3, out, rounds=9, made=None, libs=None):
     t, head = time.time(), skin.Head(body, face, 64)
+    if made:
+        sys.path.append(libs)
+        from guide import Face
+
+        made, keep = Face(made, lambda im: skin.marks(task, im)), around(head)
+        plain = np.isin(np.arange(468), [*TOP, *UNDER], invert=True) * np.clip(-head.mark_n[:, 1], 0.1, 1)
     tex = skin.linear(cv2.imread(painted)[:, :, ::-1].astype(np.float32) / 255)
     first, balls, solver, lined = head.p.copy(), Balls(head), Solver(head), outlines()
     z = np.load(face)
@@ -333,6 +362,11 @@ def main(data, hero, body, face, task, painted, folder, f3, out, rounds=9):
                 said.append(f"line {from_outline(W, head, cam, small, deep, lined[name], name):.2f}")
         MF, MW = new
         from_lines(W, head, first, cams)
+        if made:
+            if turn == 0:
+                made.lay(head.mark, plain)
+            made.close(head)
+            said.append(f"guide {from_guide(W, head, made, keep):.2f}")
         far = solver.step(head, W, 0.9 if turn else 0.7)
         renew(head, MF, MW)
         print("round", turn, "off by mm:", *said, f"moved {far:.1f}", f"{time.time() - t:.0f} s", flush=True)

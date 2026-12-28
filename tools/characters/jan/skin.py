@@ -705,7 +705,42 @@ def thin(head):
     return cv2.GaussianBlur(_painted(head, out), (0, 0), 5 * S / 2048)
 
 
-def relief(head, r, grain):
+def ears(p):
+    """A made head has ears of its own that never sit quite on his."""
+    x, y, z = np.moveaxis(p, -1, 0)
+    return (np.abs(x) > 0.066) & (np.abs(z - 1.62) < 0.05) & (y > -0.03) & (y < 0.045)
+
+
+def carved(head, guide, r, wide=8.0):
+    """Creases, scars and pits of the made head (guide.py): how steeply its skin runs against his along both ways of the picture, and how sure that is.
+
+    Directions, not heights: heights would also show the edges of his triangles. wide: broader shapes than so many mm are left to the points."""
+    q = r["face"] > 0
+    N = head.N[q].astype(float)
+    far, n, _ = guide.above(head.P[q].astype(float), N, 0.008)
+    rims = np.concatenate([head.p[head.lid[k][:, lines.EDGE]] for k in "LR"] + [head.p[head.mouth[:, lines.SEAM]]])
+    up = (n * N).sum(1)
+    sure = np.isfinite(far) * soft((up - 0.55) / 0.25) * soft((0.006 - np.abs(np.nan_to_num(far, nan=1))) / 0.002) * soft((near(head.P[q], rims) - 0.002) / 0.003)
+    on = cv2.erode((_put(q, sure * ~ears(head.P[q])) > 0.5).astype(np.uint8), np.ones((5, 5)))
+    slope, size = np.zeros(q.shape + (3,), np.float32), []
+    for k in (0, 1):
+        T = np.gradient(head.P, axis=1 - k)[q].astype(float)
+        size.append(np.median(np.linalg.norm(T, axis=1)) * 1000)
+        T -= N * (T * N).sum(1)[:, None]
+        T /= np.linalg.norm(T, axis=1)[:, None] + 1e-12
+        slope[..., k] = _put(q, -(n * T).sum(1) / np.maximum(up, 0.3))
+    low = smooth(slope, on > 0, wide / max(np.mean(size), 0.02))[0]
+    on = cv2.GaussianBlur(on.astype(np.float32), (0, 0), 6) * on * _put(q, sure) * np.clip(1 - r["hair"] - 0.8 * r["brow"] - 0.6 * r["beard"], 0, 1)
+    return np.clip(slope - low, -0.8, 0.8)[..., :2] * on[..., None], on
+
+
+def _put(q, v):
+    out = np.zeros(q.shape, np.float32)
+    out[q] = v
+    return out
+
+
+def relief(head, r, grain, made=None):
     """Normal picture and roughness: pores everywhere, his own fine lines round eyes and lips, hairs in brows and beard."""
     S = head.on.shape[0]
     px, P = S / 2048, head.P
@@ -717,8 +752,12 @@ def relief(head, r, grain):
     plain = r["bare"] * (1 - np.clip(r["eye"] + r["brow"] + r["beard"] + r["lip"], 0, 1))
     pore = 0.016 * grain * bare * (1 - 0.75 * r["lip"]) * (1 - 0.5 * r["eye"]) * (0.8 + 0.5 * nose)
     height = pore + 0.11 * fine * bare * ((0.35 + 0.6 * r["above"]) * plain + 0.55 * r["eye"] + 0.9 * r["lip"] + 0.35 * r["beard"] + 0.5 * r["brow"]) + 0.07 * fine * r["hair"] + 0.45 * wide * plain + r["fold"]  # in mm
+    if made:  # what the made head shows takes the place of what the light in the pictures hinted at
+        height -= made[1] * (0.45 * wide * plain + 0.7 * r["fold"])
     size = [np.maximum(np.linalg.norm(np.gradient(P, axis=k), axis=2) * 1000, 0.02) for k in (1, 0)]  # mm in one pixel
     slope = [np.clip(cv2.Sobel(height.astype(np.float32), cv2.CV_32F, 1 - k, k, ksize=3) / 8 / size[k], -1.2, 1.2) * head.on for k in (0, 1)]
+    if made:
+        slope = [slope[k] + made[0][..., k] for k in (0, 1)]
     n = np.stack([-slope[0], -slope[1], np.ones_like(height)], -1)
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     oily = np.maximum(nose, soft(1.2 - _far(P, head.on, head.mark[[10, 151, 9]]) / 0.03) * 0.7)

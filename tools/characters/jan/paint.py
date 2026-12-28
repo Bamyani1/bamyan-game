@@ -1,6 +1,6 @@
 """Paints Jan's skin: the approved pictures laid on his head, joined into one colour picture, one of the relief and one of the shine.
 
-python paint.py <body.npz> <face3.npz> <face.task> <seg.tflite> <folder of the pictures> <f3.png> <out folder> [size=2048] [lay|join]
+python paint.py <body.npz> <face3.npz> <face.task> <seg.tflite> <folder of the pictures> <f3.png> <out folder> [size=2048] [lay|join|all] [<made head.glb> <pip folder: embreex>]
 Writes face_col.jpg, face_nor.jpg and face_rough.jpg (red and green: shine; blue: how thin the skin is, for light from behind).
 `lay` or `join` runs one half only; the laid pictures wait in <out folder>/laid.pkl.
 """
@@ -32,7 +32,7 @@ def views(folder, f3):
     }
 
 
-def main(body, face, task, seg, folder, f3, out, size=2048, part=""):
+def main(body, face, task, seg, folder, f3, out, size=2048, part="", guide=None, libs=None):
     t, size = time.time(), int(size)
     say = lambda *a: print(*a, f"{time.time() - t:.0f} s", flush=True)
     head = skin.Head(body, face, size)
@@ -48,7 +48,17 @@ def main(body, face, task, seg, folder, f3, out, size=2048, part=""):
     r = skin.join(head, laid)
     say("joined")
     grain = skin.pores(f"{folder}/eyes_close_2.jpg", CLEAN, head)
-    normal, rough = skin.relief(head, r, grain)
+    made = None
+    if guide:
+        sys.path.append(libs)
+        from guide import Face
+
+        guide = Face(guide, lambda im: skin.marks(task, im))
+        guide.lay(head.mark, np.clip(-head.mark_n[:, 1], 0.1, 1))
+        guide.close(head)
+        made = skin.carved(head, guide, r)
+        say("carved")
+    normal, rough = skin.relief(head, r, grain, made)
     colour = skin.srgb(r["colour"] * np.exp(0.045 * grain * r["bare"])[..., None])
     write = lambda name, a: cv2.imwrite(f"{out}/{name}.jpg", (np.clip(a, 0, 1) * 255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 94])
     write("face_col", colour[:, :, ::-1])
