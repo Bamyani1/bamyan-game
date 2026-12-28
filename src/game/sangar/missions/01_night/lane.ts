@@ -20,7 +20,7 @@ import { hardy } from '../../pieces/hardy';
 import { hammers, trembles } from './lane_house';
 import { cries, heard as told, once, says } from './act';
 import { COME, KEYS, LOST, NAME, SAY } from './lane_words';
-import { at, begin, goal, near, night, note, show, soon } from './night';
+import { at, begin, goal, near, night, note, soon } from './night';
 type Look = ConstructorParameters<typeof Man>[1];
 /** The two men at Latif's door, their truck with the lamp, and what lies in the lane. */
 export interface Lane {
@@ -285,7 +285,6 @@ export const gate: Step = {
     });
     for (const k of l.men) if (!l.behind.includes(k)) k.s.rest(false);
     goal(m, SAY.lamp);
-    /* the two men, their truck and its lamp: what the goal speaks of */ show(m, lamp.lens);
     m.tip = LOST;
     const from = g.time + 3,
       W = combat(g).guns,

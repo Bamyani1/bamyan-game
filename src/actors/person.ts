@@ -897,7 +897,7 @@ export class Person implements FighterNpc {
   private fold(r: Rig, dt: number, D: number) {
     const on = this.crossed,
       unseen = this.c.g.ui.black,
-      ready = on && !r.laid && D < 28 && r.sewShirt(unseen ? 25 : 4);
+      ready = on && !r.laid && D < 28 && r.sewShirt();
     this.crossT = on && this.sinkT <= 0 ? this.crossT + dt : 0;
     if (r.laid ? !on : ready && (unseen || this.crossT > 0.4)) r.spread(on);
   }

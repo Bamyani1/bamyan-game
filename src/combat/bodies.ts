@@ -169,9 +169,10 @@ export class Bodies {
 
   private open(who: Fall['who'], b: Blown, o: FallOpts, old: Limp | null) {
     this.near ??= ground(this.g.physics);
-    this.flinches.get(who.rig!)?.off();
     this.down = this.down.filter((d) => d.fall.stage < 3 && d.fall.who.root.parent);
-    return new Fall(this.g.physics, this.near, who, b, { ...o, after: old instanceof Down ? old.fall : undefined });
+    const f = new Fall(this.g.physics, this.near, who, b, { ...o, after: old instanceof Down ? old.fall : undefined });
+    this.flinches.get(who.rig!)?.off();
+    return f;
   }
   private get busy() {
     return this.down.reduce((n, d) => n + +(d.fall.stage === 0), 0);

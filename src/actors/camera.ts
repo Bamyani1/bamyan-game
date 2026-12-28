@@ -150,6 +150,16 @@ export class Camera implements CameraRig {
     return next.on ? 0.42 : 0.62 - 0.2 * this.inside;
   }
   private idle = 0;
+  /** when mouse or stick last turned the view */ private turnedAt = -9;
+  /** The player turns the view himself, by however little. */ get held() {
+    return this.g.time - this.turnedAt < 0.3;
+  }
+  /** A mission turns the view to an angle, `rate` each second. False: not now, he has it in his hand. */
+  lead(yaw: number, rate: number, dt: number) {
+    if (this.held) return false;
+    this.yaw += wrap(yaw - this.yaw) * (1 - Math.exp(-rate * dt));
+    return true;
+  }
   private snap = true;
   private lag = 0;
   private ph = 0;
@@ -472,19 +482,17 @@ export class Camera implements CameraRig {
   private rear = 0;
   private turn = 0;
   private lift = 0;
-  turnTo = 0;
-  liftTo = 0;
-  hand = 1;
+  private turnTo = 0;
+  private liftTo = 0;
+  private hand = 1;
   private probe = 0;
-  /** Where his head will be in the next moment: the view is already turned when he steps behind something. */ soon = new THREE.Vector3();
-  /** Free length of the boom for a view turned by `t` and raised by `l`, where he will be, and in the new version also where he is. */
+  /** Where his head will be in the next moment: the view is already turned when he steps behind something. */ private soon = new THREE.Vector3();
+  /** Free length of the boom for a view turned by `t` and raised by `l`, where he will be. */
   private room(yaw: number, t: number, l: number, need: number, s = 1) {
-    const free = (from: THREE.Vector3) =>
-      this.boom(yaw + t, Math.max(-1.2, this.sp - l), (this.aside * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, from);
-    return next.on && !this.soon.equals(this.pivot) ? Math.min(free(this.pivot), free(this.soon)) : free(this.soon);
+    return this.boom(yaw + t, Math.max(-1.2, this.sp - l), (this.aside * s * need) / Math.max(need, this.want) /* the same line as the real boom */, need, this.soon);
   }
-  /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. `side`: 1 or -1, to the other one only when there is much more room. */
-  avoid(yaw: number, side = 0) {
+  /** Something close behind the hero: the view rises or steps round it, the smallest move that leaves room. */
+  private avoid(yaw: number) {
     const need = 2.5 - 1.1 * this.inside,
       was = this.turnTo || this.liftTo || this.hand < 0;
     if (this.room(yaw, 0, 0, need + (was ? 0.3 : 0)) >= need - 0.05 + (was ? 0.3 : 0)) {
@@ -500,8 +508,8 @@ export class Camera implements CameraRig {
       return;
     }
     let b = now + 0.4;
-    for (const [t, l, s] of side ? [...AROUND].sort((a, b) => +(a[0] * side < 0) - +(b[0] * side < 0)) : AROUND) {
-      const d = this.room(yaw, t, l, need, s) - (t * side < 0 ? 0.7 : 0);
+    for (const [t, l, s] of AROUND) {
+      const d = this.room(yaw, t, l, need, s);
       if (d > b) {
         b = d;
         this.turnTo = t;
@@ -569,8 +577,10 @@ export class Camera implements CameraRig {
         (g.settings.sens || 1) *
         (fresh ? (link.gun.out ? link.gun.speed : 1) : this.mode === 'photo' ? 1 / this.zoom : (this.speed ?? 1 - 0.42 * this.scope));
     if (!blocked) {
-      if (m.dx || m.dy) this.idle = 0;
-      else this.idle += dt;
+      if (m.dx || m.dy) {
+        this.idle = 0;
+        this.turnedAt = g.time;
+      } else this.idle += dt;
       this.yaw -= m.dx * k;
       this.pitch -= m.dy * k * (g.settings.invertY ? -1 : 1);
       if (inp.pressed('KeyV') && this.mode === 'follow' && !this.keep && !fresh) {
@@ -670,18 +680,20 @@ export class Camera implements CameraRig {
     if (k < 1) B.step(dt, this.me, s, this.sy + back, this.sp, this.snap || this.unseen);
     this.unseen = k >= 1;
     if (k >= 1) this.dist = 3;
-    /* on the way what lies in the middle of the picture stays there */ if (k !== E.was) {
+    /* on the way what lies in the middle of the picture stays there. A wall right before him would swing the view round: that one counts as farther away */ if (
+      k !== E.was
+    ) {
       const o = this.path(E.was, eye, _b),
-        t = B.turn * (1 - E.was),
-        y = this.sy + t,
+        y = this.sy,
         p = this.sp - B.lift * (1 - E.was),
         d = _f.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)),
         skip = Math.max(0, _r.subVectors(eye, o).dot(d) + 0.15),
         hit = this.g.physics.raycast(_r.copy(o).addScaledVector(d, skip), d, 200, SOLID | G.VEHICLE | G.PROP | G.NPC),
-        A = d.multiplyScalar(skip + (hit ? hit.dist : 200)).add(o);
+        foe = !!hit && hit.collider.collisionGroups() >>> 16 === G.NPC,
+        A = d.multiplyScalar(Math.max(skip + (hit ? hit.dist : 200), foe ? 0 : 8)).add(o);
       if (A.distanceToSquared(eye) > 1) {
         const to = A.sub(this.path(k, eye, _r)),
-          dy = wrap(Math.atan2(to.x, to.z) - B.turn * (1 - k) - this.sy),
+          dy = wrap(Math.atan2(to.x, to.z) - this.sy),
           dp = Math.asin(clamp(to.y / to.length(), -1, 1)) + B.lift * (1 - k) - this.sp;
         if (Math.abs(dy) < 0.6 && Math.abs(dp) < 0.6) {
           this.nudge(dy, dp);
@@ -699,7 +711,7 @@ export class Camera implements CameraRig {
       f += (this.hopF - f) * h;
     }
     this.dry();
-    this.look(this.sy + back * (1 - k) + B.turn * (1 - k) + gun.kick.yaw, this.sp - B.lift * (1 - k) + gun.kick.pitch + E.nod * k);
+    this.look(this.sy + back * (1 - k) + gun.kick.yaw, this.sp - B.lift * (1 - k) + gun.kick.pitch + E.nod * k);
     this.setFov(f, 0.2 - 0.15 * Math.min(1, k * 1.6));
     this.base = f;
     cam.rotateZ(gun.kick.roll + E.roll * k);
@@ -715,7 +727,7 @@ export class Camera implements CameraRig {
       foot = this.mode === 'follow' && !s.vehicle,
       own = this.view === 2 || far < 0.5;
     /* out of his own eyes only the wolf at his knee gives way, to the gun */ this.g.engine.uniforms.gNear.value = !foot ? 0 : own ? -1.3 : 0.5 * Math.min(far, 3.7);
-    this.clears.step(dt, this.g, s, foot && !own ? far : 0, next.on ? this.back.posts : []);
+    this.clears.step(dt, this.g, s, foot && !own ? far : 0, next.on ? this.back.posts : [], next.on && this.back.gone);
   }
   private frameOf(dt: number, s: Subject) {
     const g = this.g,
@@ -1000,7 +1012,7 @@ export class Camera implements CameraRig {
   /** Work looks out of his own eyes for a while. */ eyes = false;
   get tight() {
     if (next.on && !this.wasV && this.mode === 'follow')
-      return this.eyes || (link.gun.body && this.own.k > 0) ? this.eyes : this.near < (this.own.k > 0 ? 0.5 : 0.62);
+      return this.eyes || (link.gun.body && this.own.k > 0) ? this.eyes : this.near < (this.own.k > 0 ? 0.5 : 0.42);
     return this.eyes || (this.mode === 'follow' && this.view !== 2 && this.dist < 0.75 && !(this.eye && this.eye.k > 0.3));
   }
   private look(yaw: number, pitch: number) {

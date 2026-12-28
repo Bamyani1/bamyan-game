@@ -149,7 +149,7 @@ export interface Combat {
   readonly flying: { at: V3; /** seconds since it was thrown */ age: number; left: number; radius: number; by: Fighter | null }[];
   lob(l: Lob): void;
   blast(at: V3, radius: number, damage: number, by: Fighter | null): void;
-  /** Soft help for a thumb on a stick: slows the view over a foe and turns it a little with him. */ help(
+  /** Soft help with aiming: the view is slower over a foe in sight; for a thumb on a stick it also turns a little with him. */ help(
     cam: { yaw: number; pitch: number },
     eye: V3,
     dt: number,
