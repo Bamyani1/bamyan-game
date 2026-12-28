@@ -91,7 +91,15 @@ Query: `qa` (skip title), `only=a,b` / `off=a,b` (modules: ground nature heritag
 - `tools/pack/pictures.py` makes smaller copies of some pictures. Run it again after its sources (`textures/*`, `fx/*.webp`, `splat_*.png`) have changed.
 - What the first minutes do not show comes after the title: `later(f)` in `core/later.ts` fetches one thing after the other, `later(f, true)` before the others because mission one needs it. Sounds wait for `stands`. Give what arrives to `gate.early()`. How it is drawn has to be prepared all the same: `tools/qa/first.mjs --learn`.
 - The loading screen counts MB against the size of what `tools/pack/first.json` names. `node tools/qa/download.mjs` says how many MB come before the title and which files are new there; after a change on purpose run it with `--write` and build again.
+- Only `get()` in `core/get.ts` unpacks. The build stops at a plain `fetch()` elsewhere in `src/`. `npm run dev` packs nothing, so look at a new loader on the built game: `npm run replay -- built:s01_night`, or `node tools/qa/built.mjs [--testers] <script of tools/qa>`.
 - Phones and tablets get a page of their own before anything large is loaded (`handheld` in `ui/loom.ts`, asked in `start.ts`).
+
+## The version for testers
+
+- `npm run build:testers` builds it into `dist-testers/`, without the ground of the other cities. `?testers` in the address of the full game shows the same, with saved games of its own; without it the full game stays whole.
+- `core/testers.ts` says what is open: `MISSIONS`, `WORK` (the ids of the acts) and `AREA`. Small meetings, places of the guide book and views are kept by `inArea`. In free play `End.yard` holds the player inside the area.
+- After the last scene `told()` in `game/missions.ts` leads into free play and opens `ui/thanks.ts`: thanks, six questions, and a button that copies the answers. The game sends nothing.
+- `node tools/qa/newcomer.mjs testers | ending | ride` looks at it.
 
 ## Places (x, z)
 Big niche (-1004,-718), small niche (-215,-955), cliff line in `world.j.cliff`; road below the cliff z about -570..-670. Bazaar road (-46,-201) to (1274,-123) along z about -200..-290. West bridge (-267,-82), north bridge (663,-473). Gholghola hill polygon `world.j.gholghola`, summit (886,560), ticket office side is south-west (736,745), road to it from (107,71) via (502,199).
