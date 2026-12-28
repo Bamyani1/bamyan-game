@@ -3,7 +3,8 @@ import { SHADE } from '../core/shade';
 import { Jolt } from './jolt';
 import { HEM, LONG } from './winter';
 import { drape, unskirted, WAIST, waist, worn, type Limb } from './skirt';
-import { layShirt } from './shirt';
+import { plain, shape } from './laid';
+import { forge } from '../core/forge';
 import { frames } from './frames';
 import { Hang, hipsOf } from './hang';
 import { throng, type Far } from './throng';
@@ -16,7 +17,7 @@ import { live, mould } from './face';
 import { fringes } from './jan';
 import { type Dye, type Part, hemOf } from './look/shade';
 export * from './look/shade';
-import { sameSkin, joinShade, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
+import { sameSkin, joinShade, solid, crowds, crowdGeo, cutOf, bodyOf, woolen } from './look/build';
 export * from './look/build';
 import { type Clip, type Cloth, type MeshDef, type CharDef, FPS, HIPS, SETTLE, type Library } from './look/library';
 export * from './look/library';
@@ -573,17 +574,17 @@ export class Rig {
   }
   private static sewn = 0;
   /** by body: other heads on it change nothing */ private static laps = new Map<string, Work<THREE.BufferGeometry>>();
-  private static shirts = new WeakMap<CharDef, Work<Folded | null>>();
+  private static shirts = new WeakMap<CharDef, { g: Folded | null; ready: boolean }>();
   /** The place of the body among the parts. */
   private get trunk() {
     return this.def.meshes.findIndex((q) => /_body$/.test(([q.mat].flat()[0] as THREE.Material).name));
   }
-  /** Works on cloth, a little in each frame: `ms` of it. */
-  private static stitch<T>(q: Work<T>, ms = 4): Work<T> {
+  /** Works on cloth, a little in each frame. */
+  private static stitch<T>(q: Work<T>): Work<T> {
     const now = performance.now();
     if (now - Rig.sewn >= 10) {
       Rig.sewn = now;
-      while (!q.ready && performance.now() - now < ms) {
+      while (!q.ready && performance.now() - now < 4) {
         const r = q.work.next();
         if (!r.done) continue;
         q.g = r.value;
@@ -606,11 +607,16 @@ export class Rig {
   }
   private folded: Folded | null = null;
   /** True while his shirt lies over his legs. */ laid = false;
-  /** Works on the long shirt of a man who sits cross-legged; true when it is ready, or when he has none. */
-  sewShirt(ms?: number): boolean {
-    let q = Rig.shirts.get(this.def);
-    if (!q) Rig.shirts.set(this.def, (q = { work: Rig.fold(this.def, this.lib, this.trunk) }));
-    return !!Rig.stitch(q, ms).ready;
+  /** Has the long shirt of a man who sits cross-legged laid out, one man in each frame; true when it is ready, or when he has none. */
+  sewShirt(): boolean {
+    const was = Rig.shirts.get(this.def),
+      now = performance.now();
+    if (was || now - Rig.sewn < 10) return !!was?.ready;
+    Rig.sewn = now;
+    const q = { g: null as Folded | null, ready: false };
+    Rig.shirts.set(this.def, q);
+    void Rig.fold(this.def, this.lib, this.trunk).then((g) => Object.assign(q, { g, ready: true }));
+    return false;
   }
   /** Lays that shirt over his legs, or lets it hang free again. */
   spread(on: boolean) {
@@ -688,13 +694,13 @@ export class Rig {
       at: (k: KeyBone) => r.bone(k, new THREE.Vector3()),
     };
   }
-  /** The shirt of this body, laid over its own crossed legs, and the shadow of it. Once for each body. */
-  private static *fold(def: CharDef, lib: Library, body: number): Generator<void, Folded | null> {
+  /** The shirt of this body, laid over its own crossed legs, and the shadow of it. Once for each body, beside the game. */
+  private static async fold(def: CharDef, lib: Library, body: number): Promise<Folded | null> {
     const up = hipsOf(def),
       worn = (m?: MeshDef) => !!m?.geo.attributes.aBd && !/_(head|hat|cap|hair|beard|opacity|cowl)/.test(([m.mat].flat()[0] as THREE.Material).name);
     if (!up || !worn(def.meshes[body])) return null;
     const { r, at } = Rig.sitter(def, lib, body, 'sit_ground'),
-      L = (['L', 'R'] as const).flatMap((s) => {
+      bones = (['L', 'R'] as const).flatMap((s) => {
         const b = at(`${s}_Calf`),
           c = at(`${s}_Foot`);
         return [
@@ -703,19 +709,21 @@ export class Rig {
           { a: c, b: at(`${s}_Toe0`) },
         ];
       }),
-      all = [...def.meshes.map((d, i) => ({ d, m: r.full[i] })), ...def.low.map((d, i) => ({ d, m: r.low[i] }))].filter(({ d }) => worn(d)),
-      first = all.findIndex(({ d }) => d === def.meshes[body]);
-    all.unshift(...all.splice(first, 1));
-    const parts = all.map(({ d, m }) => {
+      all = [def.meshes, def.low].flatMap((L, low) => L.map((d, i) => ({ d, ...solid(d), low: !!low, worn: worn(d), m: (low ? r.low : r.full)[i] }))),
+      me = all[body],
+      used = all.filter((q, i) => !i || q.worn || !q.cut);
+    bones.push({ a: at('L_Thigh'), b: at('R_Thigh') });
+    const parts = used.map(({ d, geo, mid, m, ...q }) => {
       m.skeleton.update();
       return {
-        forms: d.mid ? [d.geo, d.mid] : [d.geo],
+        ...q,
+        form: plain(geo),
+        mid: mid && plain(mid, []).index,
         M4: m.skeleton.boneMatrices!.slice() as Float32Array,
         hip: Rig.pelvis(def, d),
         over: /_vest/.test(([d.mat].flat()[0] as THREE.Material).name) ? 0.01 : 0,
       };
     });
-    L.push({ a: at('L_Thigh'), b: at('R_Thigh') });
     const hip = new THREE.Quaternion().fromArray(r.mq, r.key.Pelvis * 4).invert(),
       hands = (['L_Hand', 'R_Hand'] as const).map((k) => ({
         p: at(k),
@@ -725,21 +733,16 @@ export class Rig {
       o = at('Pelvis'),
       s = r.bs;
     r.dispose();
-    const cloth = yield* layShirt(parts, L, up, !!([def.meshes[body].mat].flat()[0] as THREE.Material).userData.sewn);
-    const by = cloth.by;
-    hands.forEach(({ p }, i) => p.add(cloth.hands[i]).sub(o).applyQuaternion(hip).divideScalar(s));
-    if (!by.size) return { by, shade: def.shade ?? [null, null], hands };
-    const laid = (d: MeshDef[]) =>
-      joinShade(
-        d.map((m) => ({
-          ...m,
-          geo: by.get(m.geo) ?? m.geo,
-          mid: m.mid && (by.get(m.mid) ?? m.mid),
-        })),
-      );
-    const near = laid(def.meshes);
-    yield;
-    return { by, shade: [near, laid(def.low)], hands };
+    const { laid, shade, hands: lift } = await forge('shirt', { parts, body: used.indexOf(me), bones, up });
+    hands.forEach(({ p }, i) => p.add(lift[i]).sub(o).applyQuaternion(hip).divideScalar(s));
+    const by: Folded['by'] = new Map();
+    laid.forEach((q, i) => {
+      const { geo, mid } = used[i],
+        g = q && shape(q, geo.attributes);
+      if (g) for (const f of [geo, mid]) if (f) by.set(f, g);
+    });
+    const [near, low] = by.size ? shade.map((q) => q && shape(q)) : (def.shade ?? [null, null]);
+    return { by, shade: [near, low], hands };
   }
   /** The skirt of this body, dropped over its own legs. Once for each body. */
   private static *sew(def: CharDef, lib: Library, body: number, on: 1 | 2): Generator<void, THREE.BufferGeometry> {

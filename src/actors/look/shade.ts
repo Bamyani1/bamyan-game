@@ -3,14 +3,10 @@ import * as THREE from 'three';
 import { blank, level } from '../../core/plain';
 import { RUFFLE } from './ruffle';
 import { jan } from '../jan';
+import { CLOTH, SKIN, SHOE, TROUSER, EYE } from './kinds';
+export * from './kinds';
 
 // ---- skin and cloth ----
-/** Kinds of surface on one person, stored per vertex. */
-export const CLOTH = 0,
-  SKIN = 1,
-  SHOE = 2,
-  TROUSER = 3,
-  EYE = 4;
 /** Colours and age of one person. Hex colours multiply what is painted on the texture. */
 export interface Dye {
   cloth?: number;
