@@ -112,7 +112,7 @@ function stage([what, tall]) {
     },
     night: {
       async set() {
-        const [x, z] = [-145.2, -136.2],
+        const [x, z] = [-143, -137.7],
           { night } = await import('/src/game/sangar/missions/01_night/night.ts'),
           dog = night(g.missions.run)?.dog,
           there = () => (P.teleport(x, z, 2.15), (P.camera.yaw = 2.15), dog?.body.put(x + Math.sin(2.15) * 0.3 + Math.cos(2.15) * 1.25, z + Math.cos(2.15) * 0.3 - Math.sin(2.15) * 1.25, 2.3));
