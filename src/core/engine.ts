@@ -756,11 +756,18 @@ export class Engine {
       const to = Math.min(this.scale - (bad ? 0.12 : 0.06), chip ? Math.max(this.scale - 0.18, this.scale * Math.sqrt((0.85 * this.limit) / chip)) : 1);
       if (chip && this.late > 2.5) this.limit = Math.min(this.limit, Math.max(this.limit * 0.85, chip * 0.95)); /* other chips are full earlier */
       this.shy = this.hold;
+      if (chip > this.limit && bad) {
+        /* a warm Mac slows its chip down for a second when it draws much for long: from then on it gets less to do for a while, which such halts hardly ever interrupt */
+        this.roof = Math.min(this.roof, 0.73);
+        this.shy = Math.max(this.shy, 300);
+      }
       this.size(Math.max(least, to));
       this.calm = 30;
     } else if (
       this.scale < 1 &&
-      (chip ? then < this.limit * 0.75 && this.good > 4 && (up < this.roof - 0.01 || this.shy < 0 || then < this.limit * 0.45) : this.good > this.hold)
+      (chip
+        ? then < this.limit * 0.75 && this.good > 4 && (up < this.roof - 0.01 || this.shy < 0 || (this.roof > 0.73 && then < this.limit * 0.45))
+        : this.good > this.hold)
     ) {
       this.size(up);
       this.calm = 0;
