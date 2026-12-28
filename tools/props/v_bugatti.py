@@ -9,7 +9,8 @@ M=dict(
  mirror=mat("mirror",(.8,.82,.85),.04,1),engine=mat("enginecover",(.42,.43,.45),.32,.85),pipe=mat("pipe",(.16,.16,.17),.3,1),red=mat("badge",(.5,.01,.02),.25),caliper=mat("caliper",(.012,.012,.014),.35),
  rim=mat("rim",(.022,.022,.024),.28,.6),alloy=mat("alloy",(.75,.75,.76),.25,1),tread=mat("tread",(.016,.016,.016),.85),disc=mat("disc",(.33,.32,.31),.38,.9),inner=mat("interior",(.022,.021,.021),.8),leather=mat("seat_leather",(.33,.135,.055),.55),ind=mat("indicator",(.8,.8,.8),.2))
 def kind(n):
-    for k,v in (("Bugatti emblem red","red"),("Emblem front","red"),("second body color","paint"),("strip","silver"),("Window Glass","glass"),("Headlights glass","lampglass"),("window part","black"),("Carbon","carbon"),("1st Body","paint"),("2nd Body","black"),
+    if n.split(".")[0]=="Carbon fiber": return M["paint"] # the flanks behind the doors
+    for k,v in (("Bugatti emblem red","red"),("Emblem front","red"),("second body color","paint"),("strip","silver"),("Window Glass","glass"),("Headlights glass","lampglass"),("window part","black"),("back bottom","carbon"),("engine top","paint"),("fiber wing","paint"),("fiber back","paint"),("Carbon","carbon"),("1st Body","paint"),("2nd Body","black"),
       ("Day time","lamp"),("Headligts","lamp"),("Material.002","tail"),("Material.007","silver"),("Material.008","silver"),("Material.001","black"),("mirror glass","mirror"),("Engine","engine"),("Exhausts","pipe"),("calippers","silver"),("UnderBody","void"),("Mesh","mesh")):
         if k in n: return M[v]
     return M["black"]
