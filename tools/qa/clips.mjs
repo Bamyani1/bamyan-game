@@ -125,9 +125,9 @@ function stage() {
 
   const CLIPS = {
     cliff: [
-      { name: 'arman', secs: 5.5, hour: [4.72, 5.4], set: still(-1000, -592, Math.PI), each: () => keys('KeyW'), cam: () => (k) => { const p = P.position; c.position.set(p.x + 0.8, p.y + mix(0.9, 2.1, ease(k)), p.z + mix(4.6, 6.4, ease(k))); c.fov = 60; c.lookAt(-1004, ground(-1004, -718) + mix(26, 31, k), -718); } },
-      { name: 'fields', secs: 4.5, hour: [4.85, 5.6], free: true, set: still(-706, -470, -2.4), cam: () => glide([-700, 7, -474, -1004, 27, -718, 41], [-712, 19, -486, -1004, 25, -718, 38]) },
-      { name: 'valley', secs: 4.5, hour: [5.0, 5.7], free: true, set: still(-1004, -640, 0), cam: () => glide([-1004, 30, -722, -930, 26, -300, 72], [-1002, 32, -704, -900, 20, -300, 68]) },
+      { name: 'arman', secs: 5.5, hour: [4.8, 5.45], set: still(-1000, -599, Math.PI), each: () => keys('KeyW'), cam: () => (k) => { const p = P.position, y = ground(-1000, -606); c.position.set(-1003, y + mix(1.1, 2.4, ease(k)), p.z + 9.5); c.position.y = Math.max(c.position.y, ground(-1003, p.z + 9.5) + 1); c.fov = 60; c.lookAt(-982, ground(-982, -718) + 21, -718); } },
+      { name: 'fields', secs: 4.5, hour: [4.9, 5.55], free: true, set: still(-706, -470, -2.4), cam: () => glide([-700, 7, -474, -968, 25, -718, 30], [-712, 18, -486, -968, 24, -718, 29]) },
+      { name: 'valley', secs: 4.5, hour: [4.95, 5.5], free: true, set: still(-1004, -640, 0), cam: () => glide([-1004, 44, -722, -985, 26, -300, 70], [-1000, 38, -700, -950, 24, -300, 66]) },
     ],
     wolf: [
       { name: 'front', secs: 3.6, hour: [18.1, 18.12], set: start(1), each: run, cam: () => beside(pair(0.5), heading, [4.2, 2.6, 0.55, 0, 0, 0.95, 52], [3.4, 1.7, 0.5, 0, 0, 0.9, 52]) },
