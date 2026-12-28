@@ -1,4 +1,5 @@
 /** The cliff line wrapped round both ends, its height, scree and quiet zones, the niche frames, and the cap that joins the plateau. */
+import { without } from '../../core/without';
 import type { World } from '../world';
 import { clamp, type Field, lerp, n3, Path, rng, smooth, toWorld, type Frame, type PathData } from './lib';
 import type { RoomSpot } from './caves';
@@ -198,7 +199,7 @@ export function layout(w: World): Layout {
         return lerp(n3(k + 0.5, o, 3.5), n3(k + 1.5, o, 3.5), smooth(0.8, 1, q - k));
       },
       torn =
-        (d.gully[i] * (4 + 6 * d.wild[i]) + (block(17) - 0.35) * (4.5 + 8 * d.wild[i]) + (block(5.3) - 0.5) * 3 + (n3(i / 2.6, 5, 1) - 0.5) * 1.1) *
+        (d.gully[i] * (4 + 6 * d.wild[i]) + (block(17) - 0.35) * (without('h') ? 3 + 5 * d.wild[i] : 4.5 + 8 * d.wild[i]) + (block(5.3) - 0.5) * (without('h') ? 2.2 : 3) + (n3(i / 2.6, 5, 1) - 0.5) * 1.1) *
         Math.min(1, (end / SIDE) * 0.9);
     d.H[i] = Math.max(0.3, (y - lerp(torn, gully, d.keep[i]) - d.foot[i]) * worn * (1 - low[i])) + crag(i, end, worn);
   }

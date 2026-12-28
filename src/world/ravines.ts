@@ -1,4 +1,5 @@
 /** Side ravines cut into the ground behind the cliff, traced on satellite pictures. The height data is a coarse survey that closed them. */
+import { without } from '../core/without';
 import { noise3 } from './town/mb';
 /** How steep the sides are, then the floor from the mouth up: x, z, height. The third is a little west of its real place, so that the halls beside the great niche stay inside the rock. */
 const RAVINES = [
@@ -36,7 +37,7 @@ function lowerShoulder(h: Float32Array, res: number, half: number) {
 export function carveRavines(h: Float32Array, res: number, half: number) {
   const cell = (2 * half) / (res - 1),
     R = 95;
-  lowerShoulder(h, res, half);
+  if (!without('h')) lowerShoulder(h, res, half);
   for (const [steep, ...p] of RAVINES)
     for (let k = 0; k < p.length - 3; k += 3) {
       const [x0, z0, y0, x1, z1, y1] = p.slice(k, k + 6),
