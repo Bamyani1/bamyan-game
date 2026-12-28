@@ -11,7 +11,7 @@ import { blank, canvas } from '../../pieces/paper_look';
 import { cries, says } from './act';
 import { on, say } from './night';
 import { line, type No } from './script';
-import { face, shine } from './shots';
+import { face, shine, upright } from './shots';
 import { LIST, SAY } from './patrol_words';
 /** Whoever sneaks past them all finds it here, before the lane. */
 const DROPPED = { x: -65.5, z: -183.8 };
@@ -135,21 +135,25 @@ export class List {
     m.after(off);
     g.audio.play('paper', { pos: V().copy(g.player.position) });
     g.ui.hush();
+    /* who picks it up on the run stands still first, or he runs into the camera */ const him = g.player as unknown as Hero,
+      free = () => (him.limit = 1e9);
+    him.limit = 0;
+    m.after(free, true);
     await m.wait(1.2);
-    /* nobody comes while he reads */ const men = this.S.men.filter((k) => !k.down && !k.s.resting),
-      him = g.player as unknown as Hero;
+    /* nobody comes while he reads */ const men = this.S.men.filter((k) => !k.down && !k.s.resting);
     for (const k of men) k.s.rest(true);
     try {
       await m.scene(
         READS.map((k, i) =>
           say(line(k), {
-            cam: () => face(m, him, { d: 1.35 - i * 0.15, fov: 38 }),
+            cam: () => face(m, him.crouching ? him : upright(him), { d: 1.35 - i * 0.15, fov: 38 }),
             do: () => !i && shine(m, () => him, 0.4, 0.6),
           }),
         ),
         { stand: 0 },
       );
     } finally {
+      free();
       for (const k of men) if (!k.down) k.s.rest(false);
     }
     e.style.opacity = '0';
