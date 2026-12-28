@@ -1939,6 +1939,11 @@ export class Hero implements PlayerApi {
       }
     }
   }
+  /** A road is drawn this much above the ground that carries him. */
+  private paved(p: { x: number; y: number; z: number }) {
+    const w = this.g.world;
+    return p.y < w.heightAt(p.x, p.z) + 0.1 ? 0.018 * Math.min(1, w.roadAt(p.x, p.z) * 1.5) : 0;
+  }
   private lap = false;
   private teleportSoft(w: THREE.Vector3, yaw: number) {
     const y = this.g.physics.groundY(w.x, w.y + 1, w.z, 4) ?? this.g.world.floorAt(w.x, w.z, w.y);
@@ -1965,8 +1970,7 @@ export class Hero implements PlayerApi {
       if (this.root.parent !== g.scene) g.scene.add(this.root);
       this.root.position.copy(this.position);
       this.root.position.y -= 0.02;
-      /* the road is drawn 1.5 cm above the ground that carries him, and his boots reach 1.3 cm below his feet's spot */
-      if (this.position.y < g.world.heightAt(this.position.x, this.position.z) + 0.1) this.root.position.y += 0.028 * Math.min(1, g.world.roadAt(this.position.x, this.position.z) * 1.5);
+      this.root.position.y += this.paved(this.position);
       if (this.trail.lengthSq() > 1e-6) {
         this.root.position.add(this.trail);
         this.trail.multiplyScalar(Math.exp(-7 * dt));
@@ -2216,7 +2220,7 @@ export class Hero implements PlayerApi {
           _v.z += inn.z;
           const h = g.physics.raycast(_v, DOWN, 1.25, SOLID);
           if (h && h.normal.y > 0.5) {
-            let y = h.point.y;
+            let y = h.point.y + this.paved(h.point);
             r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c);
             if (fv > 0.8 && fv < 12) {
               /* a foot on its way sees the stair it is about to reach */ const k = Math.min(0.09, 0.3 / fv);

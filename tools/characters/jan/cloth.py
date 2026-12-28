@@ -482,13 +482,16 @@ def boot(points, faces, uv, part, folder, out, reader, size=2048):
     fresh = swatch(f"{folder}/boot_angled_1.jpg", (430, 720, 660, 900), 0.046, f)
     got = [[round_(a) for a in x] for x in got]
     once = np.s_[:, AROUND:-AROUND]
-    c, h_, seen = (a[once] for a in even(g, [a for a, *_ in got], [w for _, w, _ in got], round_(kinds), HIDE, wide=0.05, fold=0.9, broad=0.7, fresh=round_(fresh), near_by=1.0, join=26))
+    c, h_, seen = (a[once] for a in even(g, [a for a, *_ in got], [w for _, w, _ in got], round_(kinds), HIDE, wide=0.05, fold=1.0, broad=1.0, fresh=round_(fresh), near_by=1.0, join=26))
     c = c * np.where(throat & (v < 1), 0.75, 1)[..., None]
     z = f.P[..., 2]
     dust = 0.34 * np.maximum(soft((0.065 - z) / 0.04), 0.8 * soft((f.P[..., 0] - 0.27) / 0.03)) * np.clip(0.55 + 0.9 * cloud(size, 40, 11), 0, 1)
     c = c * (1 - dust[..., None]) + np.array([0.085, 0.064, 0.045]) * (dust * np.exp(0.7 * h_))[..., None]
     px = f.metre
     fine = h_ - cv2.GaussianBlur(h_, (0, 0), 0.0015 * px)
+    c = c * np.exp(np.where(f.part == 1, 0.2, 0.55) * np.clip(level(h_, f.on, 0.0008 * px) - level(h_, f.on, 0.02 * px), -0.7, 0.8))[..., None]  # scuffs and seams have to show from two metres away
+    rub = soft((f.P[..., 0] - 0.225) / 0.05) * soft((z - 0.035) / 0.02) * (f.part != 1) * np.clip(0.55 + 0.7 * cloud(size, 26, 12), 0, 1)
+    c = c * (1 - 0.35 * rub[..., None]) + np.array([0.115, 0.066, 0.044]) * (0.35 * rub * np.exp(0.8 * np.clip(h_, -1, 0.8)))[..., None]  # the toe is worn pale
     arrows, sure = (a[once] for a in folds.steep(g, [n for *_, n in got], [w for _, w, _ in got], broad=0.03))
     rough = np.clip(0.60 + 0.9 * dust + 0.20 * np.clip(level(h_, f.on, 0.002 * px) - level(h_, f.on, 0.03 * px), -0.3, 0.9) + 0.10 * np.clip(fine, -0.5, 0.5), 0.45, 0.95)  # scuffed places are dull
     save(f"{out}/boot_rough.jpg", np.repeat(rough[..., None], 3, 2), 90)
@@ -499,7 +502,7 @@ def boot(points, faces, uv, part, folder, out, reader, size=2048):
 
 
 AROUND = 256  # pixels
-HIDE = [np.array([0.038, 0.0185, 0.0115]), np.array([0.0165, 0.0135, 0.012]), np.array([0.026, 0.021, 0.0165])]
+HIDE = [np.array([0.055, 0.0262, 0.0178]), np.array([0.0165, 0.0135, 0.012]), np.array([0.026, 0.021, 0.0165])]
 
 
 SHIRT = {
