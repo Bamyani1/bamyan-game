@@ -2,9 +2,10 @@
 //                                 npm run replay -- chapter1  the first six missions with their failure cases; chapter2: the new ones, played, left in the middle and lost
 //                                 npm run replay -- sangar    all of Sangar; 05_cellars: one mission folder with all its jobs (tools/qa/folders.mjs)
 //                                 npm run replay -- dust pad:car far:line   only these (far: work in the valleys and at the lakes)
+//                                 npm run replay -- built:s01_night built:pad:menu   on the built game, where the files are packed as players get them
 // Starts its own dev server and runs two games at a time, or one on a computer with less than 20 GB (more makes the bots miss their time limits). Needs a graphics chip.
 // Pictures and logs: work/replay
-import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { totalmem } from 'os'; import { createServer } from 'vite'; import { FOLDERS } from './folders.mjs';
+import { spawn } from 'child_process'; import fs from 'fs'; import path from 'path'; import { totalmem } from 'os'; import { createServer } from 'vite'; import { FOLDERS } from './folders.mjs'; import { built } from './built.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../..'), OUT = path.join(ROOT, 'work/replay');
 const ONE = ['light', 'gholghola', 'kachalu', 'niche', 'dust', 'chai', 'fail-kachalu-sacks', 'fail-dust', 'fail-light', 'fight', 'pad:menu', 'pad:foot', 'pad:car', 'pad:ride', 'pad:photo', 'bugs:play', 'bugs:leave', 'bugs:more', 'bugs:lakes', 'bugs:saves', 'bugs:title', 'bugs:first'], TWO = ['flame', 'road', 'guest', 'hot', 'lamb', 'ledge', 'photo', 'race'], LOST = TWO.filter((n) => n !== 'flame' && n !== 'photo').map((n) => 'fail-' + n);
 const EACH = Object.fromEntries(Object.entries(FOLDERS).map(([f, j]) => [f, Object.keys(j)])), LATIF = ['play', 'fight', 'empty', 'loud', 'title', 'saves', 'free'].map((n) => 'sangar:' + n); /* Latif's Roof has a player of its own, sangar.mjs */
@@ -13,12 +14,12 @@ const list = process.argv.includes('--list'), pick = process.argv.slice(2).filte
 const FIRST = ['s04_road', 'dust-s04_road', 'guest', 's14_screams', 'sangar:play', 'photo', 'race', 'light', 'kachalu', 's08_dust', 's13_zuhak', 's10_hills'], rank = (n) => (FIRST.indexOf(n) + 1 || 99); /* the longest first: a full run ends when the last one does */
 if (list) { console.log(JSON.stringify([...new Set(jobs)].sort((a, b) => rank(a) - rank(b)))); process.exit(0); } // only the names, for GitHub
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5290, hmr: false } }); await server.listen(); const url = server.resolvedUrls.local[0].replace(/\/$/, '');
+const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5290, hmr: false } }); await server.listen(); const url = server.resolvedUrls.local[0].replace(/\/$/, ''); const whole = jobs.some((n) => n.startsWith('built:')) ? await built() : null;
 const run = (job) => new Promise((done) => {
-  const [own, part] = job.split(':'), far = own === 'far', name = job.replace(':', '-'), log = path.join(OUT, name + '.txt'), t0 = Date.now();
-  const args = far ? ['tools/qa/far.mjs', part, '--out', path.join(OUT, name)] : part ? [`tools/qa/${own}.mjs`, part, ...(own === 'sangar' ? ['--out', path.join(OUT, name)] : [])] : ['tools/qa/missions.mjs', job, '--size', '1200x750', '--out', path.join(OUT, name)];
-  const c = spawn('node', args, { cwd: ROOT, env: { ...process.env, URL_BASE: url }, stdio: ['ignore', fs.openSync(log, 'w'), fs.openSync(log, 'a')] });
+  const packed = job.startsWith('built:'), [own, part] = job.replace(/^built:/, '').split(':'), far = own === 'far', name = job.replaceAll(':', '-'), log = path.join(OUT, name + '.txt'), t0 = Date.now();
+  const args = far ? ['tools/qa/far.mjs', part, '--out', path.join(OUT, name)] : part ? [`tools/qa/${own}.mjs`, part, ...(own === 'sangar' ? ['--out', path.join(OUT, name)] : [])] : ['tools/qa/missions.mjs', own, '--size', '1200x750', '--out', path.join(OUT, name)];
+  const c = spawn('node', args, { cwd: ROOT, env: { ...process.env, URL_BASE: packed ? whole.url : url }, stdio: ['ignore', fs.openSync(log, 'w'), fs.openSync(log, 'a')] });
   c.on('exit', () => { const s = fs.readFileSync(log, 'utf8'), ok = /ALL PASS/.test(s); if (!ok) bad.push(job); console.log(ok ? 'PASS  ' : 'FAILED', job, Math.round((Date.now() - t0) / 1000) + ' s'); if (!ok) console.log(s.split('\n').filter((l) => /FAIL|Error|STOPPED/.test(l)).slice(0, 4).map((l) => '         ' + l.slice(0, 200)).join('\n')); done(); });
 });
-const lane = async () => { while (jobs.length) await run(jobs.shift()); }; await Promise.all(totalmem() < 20e9 ? [lane()] : [lane(), lane()]); await server.close();
+const lane = async () => { while (jobs.length) await run(jobs.shift()); }; await Promise.all(totalmem() < 20e9 ? [lane()] : [lane(), lane()]); await server.close(); await whole?.close();
 console.log(bad.length ? 'FAILED: ' + bad.join(', ') : 'ALL PASS'); process.exit(bad.length ? 1 : 0);

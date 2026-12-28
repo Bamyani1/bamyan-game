@@ -84,12 +84,24 @@ function first(dist, shared) {
   fs.writeFileSync(page, fs.readFileSync(page, 'utf8').replace('<div id="load"', `<div id="load" data-bytes="${all}"`));
   return `${(all / 1e6).toFixed(1)} MB before the title`;
 }
+/** The version for testers stays in Bamyan: the ground of the other cities is 160 MB that nobody would see. */
+const others = () => fs.readdirSync(path.resolve(import.meta.dirname, '../../src/city'), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'bamyan');
+/** Where the code asks for a file past src/core/get.ts: `npm run dev` would never show that it comes packed. HEAD only asks whether it is there. */
+const plainFetches = () =>
+  walk(path.resolve(import.meta.dirname, '../../src'))
+    .filter((f) => f.endsWith('.ts') && !f.endsWith(path.join('core', 'get.ts')))
+    .flatMap((f) =>
+      fs
+        .readFileSync(f, 'utf8')
+        .split('\n')
+        .flatMap((l, i) => (/(?<![.\w])(?<!private |async |function )fetch\(/.test(l) && !l.includes("method: 'HEAD'") ? [`${path.relative('.', f)}:${i + 1}`] : [])),
+    );
 export const packer = () => {
-  let dist;
+  let dist, mode, written;
   return {
     name: 'pack',
     apply: 'build',
-    configResolved: (c) => void (dist = path.resolve(c.root, c.build.outDir)),
+    configResolved: (c) => void ((dist = path.resolve(c.root, c.build.outDir)), (mode = c.mode)),
     transform(code, id) {
       if (!id.includes('rapier3d-compat')) return null;
       const [all, text] = code.match(TEXT) ?? [];
@@ -100,8 +112,15 @@ export const packer = () => {
         map: null,
       };
     },
+    buildStart() {
+      const bad = plainFetches();
+      if (bad.length) this.error(`only get() from src/core/get.ts unpacks the files of the game, here fetch() asks for them: ${bad.join(', ')}`);
+    },
+    writeBundle: () => void (written = true),
     async closeBundle() {
+      if (!written) return;
       const t = Date.now();
+      if (mode === 'testers') for (const { name } of others()) fs.rmSync(path.join(dist, 'data', name), { recursive: true, force: true });
       console.log(await pack(dist), `in ${((Date.now() - t) / 1000).toFixed(0)} s`);
     },
   };

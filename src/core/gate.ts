@@ -154,6 +154,11 @@ export class Gate {
     const d = o as Drawn;
     return this.only ? this.only.has(d) : d.gateOk === d.material || this.ask(d);
   }
+  /** Is it drawn already? Only looks, asks for nothing. */
+  has(o: THREE.Object3D) {
+    const d = o as Drawn;
+    return !this.isOn || d.gateOk === d.material;
+  }
   private enter(o: Drawn) {
     if (o.gateAsked || !o.material || o.gateOk === o.material) return;
     for (const m of list(o.material)) this.adopt(m);
