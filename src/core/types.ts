@@ -346,6 +346,9 @@ export interface VoiceSet {
   base: string;
   /** who ('*': whoever says it), the words as on the screen, the file, how */ lines: [who: string, text: string, file: string, way: VoiceWay][];
   /** whose mouth it comes from, or several places at once; null: the hero's */ from(file: string, who: string): (() => V3 | null) | (() => V3 | null)[] | null;
+  /** many files: each is fetched when it is first wanted */ lazy?: boolean;
+  /** asked for every line; false: none of them is heard now */ when?(): boolean;
+  /** the recording of a line in this speaker's own voice; where there is none, the plain one is heard */ as?(file: string, who: string): string;
 }
 export interface Spoken {
   /** how long it is; 0 until it is unpacked */ readonly secs: number;

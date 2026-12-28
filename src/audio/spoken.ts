@@ -99,6 +99,7 @@ export class Voices {
     const list = (await fetch(set.base + 'list.json')
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => [])) as string[];
+    if (set.lazy) return void (s.files = new Set(list));
     /* another mission may want only some lines of this folder */ const used = new Set(set.lines.map((l) => l[2])),
       all = list.filter((f) => used.has(f)),
       lane = async () => {
@@ -113,19 +114,35 @@ export class Voices {
   }
   private find(who: string, text: string): [Lines, string, VoiceWay] | null {
     for (const s of this.sets.values()) {
+      if (s.when && !s.when()) continue;
       const q = s.by.get(`${who}|${text}`) ?? s.by.get(`*|${text}`);
-      if (q && s.files.has(q[0])) return [s, ...q];
+      if (!q) continue;
+      const own = s.as?.(q[0], who),
+        file = own && s.files.has(own) ? own : q[0];
+      if (s.files.has(file)) return [s, file, q[1]];
     }
     return null;
   }
   private clip(s: Lines, file: string) {
     const key = s.base + file;
     let c = this.clips.get(key);
-    if (!c) c = this.m.ctx.decodeAudioData(s.bytes.get(file)!.slice(0)).catch(() => null);
+    if (!c)
+      c = this.bytes(s, file)
+        .then((b) => this.m.ctx.decodeAudioData(b.slice(0)))
+        .catch(() => null);
     this.clips.delete(key);
     this.clips.set(key, c);
     if (this.clips.size > KEPT) this.clips.delete(this.clips.keys().next().value!);
     return c;
+  }
+  private async bytes(s: Lines, file: string) {
+    let b = s.bytes.get(file);
+    if (b) return b;
+    const r = await fetch(`${s.base}${file}.m4a`);
+    if (!r.ok) throw new Error(`${r.status} ${file}`);
+    b = await r.arrayBuffer();
+    s.bytes.set(file, b);
+    return b;
   }
   /** It will be wanted soon. Returns whether there is a file. */
   ready(who: string, text: string) {
