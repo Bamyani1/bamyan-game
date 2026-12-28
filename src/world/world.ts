@@ -8,7 +8,6 @@ import { join, joinLight, type AmirJson } from './amir/data';
 import type { LakeSound } from './amir/sound';
 import { carveRavines } from './ravines';
 import { raise } from './range';
-import { without } from '../core/without';
 import { bare } from './valley/format';
 import type { City } from '../city/types';
 import { mainRoads } from '../city';
@@ -305,7 +304,7 @@ export class World {
       new Float32Array(t),
       this.buildings.map((q) => q.p),
     );
-    if (!without('t')) taller(this.trees, j.roads);
+    taller(this.trees, j.roads);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.j.far = { ...FAR };
     this.res = this.j.height.res;
     this.half = this.j.half;
@@ -313,11 +312,11 @@ export class World {
     this.h = un(h, this.j.height.min, this.j.height.max);
     carveRavines(this.h, this.res, this.half);
     this.far = un(f, this.j.far.min, this.j.far.max);
-    if (!without('r')) raise(this.far, this.j.far.res, this.j.far.half, v0?.tiles ?? []);
+    raise(this.far, this.j.far.res, this.j.far.half, v0?.tiles ?? []);
     if (f.byteLength === 2 * FAR.res * FAR.res) this.farSeen = new Uint16Array(f);
     let v = q ? v0 : null;
     this.light = v && q ? readLight(q, v) : null;
-    if (v && this.light && !without('t')) taller(this.light.trees, [...this.j.roads, ...v.roads]);
+    if (v && this.light) taller(this.light.trees, [...this.j.roads, ...v.roads]);
     if (am && al) {
       this.light = joinLight(this.light, readLight(al, am));
       v = join(this.j, v, am);

@@ -15,7 +15,7 @@ const EYES = [
     [-1600, 1500],
   ],
   RAYS = 3000,
-  HIDDEN = +(new URLSearchParams(location.search).get('hid') ?? 600);
+  HIDDEN = 600;
 /** One knot of the slow field "how far from the tiles" for so many samples. */
 const STEP = 8;
 export function raise(far: Float32Array, res: number, half: number, tiles: readonly (readonly number[])[]) {

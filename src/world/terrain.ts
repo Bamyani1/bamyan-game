@@ -11,7 +11,6 @@ import { plots } from './plots';
 import { NS, corners, noise } from '../core/noise';
 import { here } from '../city';
 import { level } from '../core/plain';
-import { without } from '../core/without';
 import { NORTH, ROW } from './amir/data';
 /** Ground layers: [texture set, tile metres, fallback colour]. */
 const LAYERS: [string, number, number][] = [
@@ -169,7 +168,7 @@ export class Gullies {
     return j.out.texture;
   }
 }
-/** Bumps of the far mountains smaller than this angle, seen from the town, are left to their picture. */ const BUMP = +(new URLSearchParams(location.search).get('bump') ?? 0.0024);
+/** Bumps of the far mountains smaller than this angle, seen from the town, are left to their picture. */ const BUMP = 0.0024;
 /** West and north edge, width and depth of range.jpg in metres (tools/geo/range_detail.py). */
 const RANGE = [-16384, -17920, 32768, 14848];
 /** How far fine ground reaches. */ const FINE = { low: 0.55, medium: 0.75, high: 1, ultra: 1 };
@@ -634,7 +633,7 @@ export class Terrain {
     this.t += dt;
     const c = this.g.camera.position,
       w = this.g.world;
-    this.g.engine.uniforms.gAir.value = w.core && !w.atLakes && !without('s') ? 0.5 : 0;
+    this.g.engine.uniforms.gAir.value = w.core && !w.atLakes ? 0.5 : 0;
     if (this.t > 0.12 || this.seen.distanceToSquared(c) > 100) {
       this.t = 0;
       this.seen.copy(c);
@@ -772,7 +771,7 @@ export class Terrain {
       return top;
     };
     /* the crests that can be seen are drawn as finely as they were measured, 40 m: wide triangles wore their crags down to soft lumps */ const need = (i: number, k: number) => {
-      if (!town || without('g')) return 1;
+      if (!town) return 1;
       const x = (at[i] + at[i + 1]) / 2,
         z = (at[k] + at[k + 1]) / 2,
         d = Math.hypot(x, z);
@@ -909,11 +908,11 @@ export class Terrain {
     ct.anisotropy = 8;
     if (marks) marks.anisotropy = 2;
     const nt = new THREE.DataTexture(nd, n, n);
-    nt.minFilter = without('m') ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+    nt.minFilter = THREE.LinearMipmapLinearFilter;
     nt.magFilter = THREE.LinearFilter;
-    nt.generateMipmaps = !without('m');
+    nt.generateMipmaps = true;
     nt.needsUpdate = true;
-    const m = this.farLook(nt, ct, F.half, [0, 0], town ? (without('s') ? 0.89 : 1) : 0.6 /* the red and yellow bands are Bamyan's */, marks);
+    const m = this.farLook(nt, ct, F.half, [0, 0], town ? 1 : 0.6 /* the red and yellow bands are Bamyan's */, marks);
     this.far = m;
     const me = new THREE.Mesh(g, m);
     me.name = 'far';
