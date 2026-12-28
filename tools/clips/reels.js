@@ -68,21 +68,31 @@ export const REELS = {
             draw = n.beams.bind(n);
           n.beams = (l, v) => {
             const { cone, field, flash } = l;
-            l.cone = (...a) => cone.call(l, ...a.slice(0, 6), a[6] * 0.6);
-            /* less light on the road before the wheels */ l.field = (...a) => field.call(l, ...a.slice(0, 6), a[6] * 0.45, a[7]);
-            /* a small bright lamp and a faint wide halo */ l.flash = (p, r, t, k, ...o) =>
-              r > 0.5 ? flash.call(l, p, r * 1.3, t, k * 0.45, ...o) : flash.call(l, p, r * 0.6, t, k * 1.6, ...o);
+            l.cone = (...a) => cone.call(l, ...a.slice(0, 6), a[6] * 0.15);
+            l.field = (...a) => field.call(l, ...a.slice(0, 6), a[6] * 0.05, a[7]);
+            /* the lamps of the car itself shine: only a small halo */ l.flash = (p, r, t, k, ...o) => r > 0.5 && flash.call(l, p, 0.55, t, k * 2.6, ...o);
             draw(l, v);
             Object.assign(l, { cone, field, flash });
           };
         },
-        /* the headlights turn to whoever looks: anew for every camera */ light: (G) => G.run().data.s01.update(1e-5),
+        /* the headlights turn to whoever looks: anew for every camera */ light: (G) => {
+          G.run().data.s01.update(1e-5);
+          /* the one real pair of lamps of the game, for the truck that comes at us */ const see = G.g.camera.position,
+            v = column(G)
+              .filter((q) => (see.x - q.position.x) * Math.sin(q.yaw) + (see.z - q.position.z) * Math.cos(q.yaw) > 2.4)
+              .sort((a, b) => a.position.distanceTo(see) - b.position.distanceTo(see))[0];
+          if (!v) return;
+          for (const q of column(G)) q.vis.state(q.dust, 0, 1, 0.22, 0, q.mud, q.bare);
+          const s = v.x.fx.spot;
+          s.position.set(v.position.x + Math.sin(v.yaw) * 2.4, v.position.y + 0.9, v.position.z + Math.cos(v.yaw) * 2.4);
+          s.target.position.set(s.position.x + Math.sin(v.yaw) * 14, v.position.y + 0.4, s.position.z + Math.cos(v.yaw) * 14);
+          s.target.updateMatrixWorld();
+          s.intensity = 1550;
+        },
         secs: 5,
         cams: {
           low: rail([-309.3, 0.25, -236], [-309.3, 0.25, -236], [-310.4, 1, -256], [-309.9, 1.1, -250], [50, 50], 1.6),
           line: rail([-305.9, 1.2, -182], [-305.9, 1, -182], [-309.4, 1.6, -250], [-308.8, 1.6, -240], [15, 15], 0.4),
-          front: car(0, [8, 2.6, 0.45, 0, 0, 0.9, 40], [5, 1.8, 0.4, 0, 0, 0.9, 40], 1.8),
-          back: car(2, [-7, 1.2, 1.5, 12, 0, 1, 44], [-5.5, 0.4, 1.5, 12, 0, 1, 44], 1.4),
         },
       },
       {

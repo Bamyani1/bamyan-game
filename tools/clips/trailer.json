@@ -27,10 +27,10 @@
     [39, -4, 4]
   ],
   "shots": [
-    ["night_trucks_low", 0.2, 4, { "db": -4 }],
-    ["night_trucks_line", 1, 2, { "db": -8 }],
-    ["night_hide_face", 3.6, 4, { "db": -4 }],
-    ["night_river_low", 3.2, 2, { "db": -6 }],
+    ["night_trucks_low", 0.5, 4, { "lift": 1.4, "db": -4 }],
+    ["night_trucks_line", 2.6, 2, { "lift": 1.4, "db": -8 }],
+    ["night_hide_face", 2.15, 4, { "lift": 1.6, "db": -4 }],
+    ["night_river_low", 1.4, 2, { "lift": 1.4, "db": -6 }],
     ["gate_led_own", 0.2, 4, { "db": -2 }],
     ["gate_jawad_own", 1.45, 2, { "db": -2 }],
     ["gate_glass_own", 1.6, 2, { "db": 0 }],
@@ -64,7 +64,7 @@
     ["road_chase_pick", 4, 0.5, { "db": -4 }],
     ["gate_fists_face", 7.1, 0.5, { "lift": 1.6, "db": -4 }],
     ["gate_jawad_own", 1.8, 1, { "db": -6 }],
-    ["night_river_face", 3.3, 1, { "y": 0.32, "tall": { "x": 0.68 }, "db": -2 }],
+    ["night_river_face", 2.35, 1, { "y": 0.3, "db": -2 }],
     ["hills_cliff_own", 0.2, 4, { "db": -4 }],
     ["hills_dawn_close", 1, 2, { "wide": { "take": "hills_dawn_face", "y": 0.42 }, "db": -4 }],
     ["dust_rope_front", 2.4, 2, { "lift": 0.85, "c": 1.35, "db": -6 }],
