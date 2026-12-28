@@ -6,8 +6,8 @@ import { wrap, type Look } from './specs';
 const RINGS = [6, 9, 13, 20, 30, 45, 70, 110];
 const _a = new THREE.Vector3(),
   _b = new THREE.Vector3();
-/** A free, level place for this vehicle as near to `me` as possible, first where he looks (`view`), along the road if there is one. Its driver's door faces him. */
-export function placeNear(x: Ctx, look: Look, me: THREE.Vector3, view: number) {
+/** A free, level place for this vehicle as near to `me` as possible, first where he looks (`view`), along the road if there is one. Its driver's door faces him. `old`: a car that goes away, its place counts as free. */
+export function placeNear(x: Ctx, look: Look, me: THREE.Vector3, view: number, old?: RAPIER.RigidBody) {
   const g = x.g,
     W = g.world,
     P = g.physics,
@@ -32,7 +32,9 @@ export function placeNear(x: Ctx, look: Look, me: THREE.Vector3, view: number) {
     for (const i of [-1, 0, 1]) for (const k of [-1, 1]) if (x.roads.inBuilding(px + s * hl * i + c * hw * k, pz + c * hl * i - s * hw * k)) return null;
     const lie = new THREE.Quaternion().setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(new THREE.Quaternion().setFromAxisAngle(_b.set(1, 0, 0), Math.atan2(b - f, 2 * hl)));
     if (
-      P.world.intersectionWithShape({ x: px, y: y + 1.05, z: pz }, lie, new RAPIER.Cuboid(hw, 0.6, hl), undefined, groups(0xffff, G.STATIC | G.VEHICLE | G.PROP | G.PLAYER | G.NPC))
+      P.world.intersectionWithShape({ x: px, y: y + 1.05, z: pz }, lie, new RAPIER.Cuboid(hw, 0.6, hl), undefined, groups(0xffff, G.STATIC | G.VEHICLE | G.PROP | G.PLAYER | G.NPC),
+        undefined,
+        old)
     )
       return null;
     _a.set(me.x, me.y + 1.3, me.z);

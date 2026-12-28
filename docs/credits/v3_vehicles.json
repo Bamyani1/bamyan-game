@@ -64,5 +64,17 @@
     "author": "Seatla Morake, Bugatti Chiron on BlenderKit, asset 1568227f-23a0-42da-92d5-39f5be1df688",
     "link": "https://www.blenderkit.com/asset-gallery-detail/1568227f-23a0-42da-92d5-39f5be1df688/",
     "licence": "CC0 1.0"
+  },
+  {
+    "what": "Lamborghini Urus (urus.glb): body, lamps and grille; recoloured, raised, the writing on the tail left out, some parts simplified",
+    "author": "Kai Xiang (kirikom9000), \"Lamborghini Urus 2018\"",
+    "link": "https://sketchfab.com/3d-models/lamborghini-urus-2018-32964087f5d24c3e90482724ddfc2fef",
+    "licence": "CC BY 4.0"
+  },
+  {
+    "what": "Lamborghini Urus (urus.glb): off-road wheels and tyres, winch, roof rack with its load, the inside, because the model has none of them and no free one fits it",
+    "author": "made for this project (tools/props/v_urus.py)",
+    "link": "",
+    "licence": "project"
   }
 ]

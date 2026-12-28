@@ -107,7 +107,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -130,6 +130,7 @@ export const BASE: Record<Look, VehicleKind> = {
   roller: 'truck',
   buggy: 'hilux',
   bugatti: 'corolla',
+  urus: 'hilux',
 };
 export const SPECS: Record<Look, Spec> = {
   corolla,
@@ -451,6 +452,43 @@ SPECS.bugatti = {
   cabin: [-0.55, 1.3],
   belt: 0.92,
   /* the word brings the next one each time */ colors: [0xff5a00, 0x7a1fe0, 0x35e010, 0xff1f8a, 0x00d5d0, 0xffd800, 0x1238ff, 0xe00808, 0xc6ff00, 0xd99a1c],
+};
+/** Lamborghini Urus made ready for rough ground, 10 cm higher, on knobbly tyres and with a loaded roof. Real: 2200 kg, 478 kW, all four wheels driven, 0 to 100 in 3.6 s, 305 km/h; these tyres and the roof cost it some of that. */
+SPECS.urus = {
+  file: 'urus',
+  late: true,
+  kept: true,
+  calm: true,
+  mass: 2380,
+  comY: 0.62,
+  comZ: 0.04,
+  force: 21500,
+  power: 450e3,
+  top: 70,
+  brake: 16,
+  bite: 1.7,
+  halt: 50,
+  rear: 0.6,
+  awd: true,
+  change: 0.09,
+  lag: 0.13,
+  squat: 0.55,
+  steer: 0.64,
+  grip: 1.1,
+  loose: 1.22,
+  k: 22,
+  rest: 0.32,
+  travel: 0.25,
+  roll: 0.82,
+  hp: 200,
+  clear: 0.32,
+  gears: [15, 24, 34, 45, 58, 74],
+  size: [1.98, 2.28, 5.1, 0.42, 0.868, 1.502, -1.501],
+  seat: [0.38, 0.7, 0],
+  cargo: [0, 0.95, -1.75],
+  cabin: [-1.7, 1.1],
+  belt: 1.2,
+  /* first the blue-violet of the picture, then a wilder one each time */ colors: [0x30205a, 0x6be000, 0xff5a00, 0xff1f9c, 0x00cfc4, 0xffc800, 0x9a14ff, 0xe0061c, 0x0a50ff, 0xc8ff1a],
 };
 SPECS.bicycle = {
   ...SPECS.motorbike,

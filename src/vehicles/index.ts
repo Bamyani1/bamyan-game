@@ -29,6 +29,7 @@ const LOOKS: Partial<Record<Look, string>> = {
   roller: 'road roller',
   buggy: 'buggy',
   bugatti: 'Bugatti',
+  urus: 'Lamborghini Urus',
 };
 const DARI: Record<string, string> = {
   wagon: 'کرولا استیشن',
@@ -537,7 +538,7 @@ export function create(g: Game): System {
       if (mine) mine.vis.paint(hex);
       else {
         await x.models.load(S.file);
-        const q = placeNear(x, l, me(), x.player && x.player.speed > 4 ? x.player.yaw + Math.PI : g.player.camera.yaw);
+        const q = placeNear(x, l, me(), x.player && x.player.speed > 4 ? x.player.yaw + Math.PI : g.player.camera.yaw, list.find((c) => c.look === l)?.body);
         if (!q) return 'none';
         for (const c of [...list]) if (c.look === l) c.remove();
         (api.spawn(BASE[l], { ...q, id: l, look: l, color: hex }) as Car).dust = 0.02;
