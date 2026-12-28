@@ -411,6 +411,7 @@ def finish(p, suit):
         mid, h = far[0] + 0.012, 0.068
         round_ = lambda v: 0.78 * np.sqrt(np.maximum(0, 1 - (np.abs(v - mid) / h) ** 2.6))
         leather.append(patch(f"elbow{S}", E, lambda v: 0.28 - round_(v), lambda v: 0.28 + round_(v), mid - h, mid + h, 16, 0, 0.0022, steps=(1 - np.cos(np.linspace(0.12, np.pi - 0.12, 22))) / 2))
+        p.points = p.points - n * (0.0035 * on * smooth((t - end + CUFF - 0.002) / 0.006))[:, None]  # the folds of the sleeve stay under its cuff
     out = drawn(p, collar(p), cloth, leather, horn, suit)
     for x in {id(x): x for k in out.values() for x in k}.values():  # open in front, its two corners hang lower than its sides
         a, y, z = x.points[:, 0], x.points[:, 1], x.points[:, 2]

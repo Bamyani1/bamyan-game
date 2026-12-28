@@ -396,6 +396,7 @@ def main():
         if sheet == 'head': im[0] = np.array(Image.open(found('face_col.jpg')).convert('RGB').resize((n, n)))
         for q in L: q.uv = np.zeros((len(q.F), 3, 2))
         m = join(L); uv = np.concatenate(U); sheets[sheet] = (m, uv, np.concatenate(kind), im); said('baked', sheet)
+        if sheet == 'gear': im[2] = cv2.resize(im[2], (n // 2, n // 2), interpolation=cv2.INTER_AREA)  # shade and shine need less
         for q, name in zip(im, ('col', 'nor', 'orm')): Image.fromarray(q).save(f'{a.out}/raw/{sheet}_{name}.png')
         mat = f.material('jan_' + sheet, f.picture(im[0], 86), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True)))
         z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z), z[:, 1] == WORN['canvas']))

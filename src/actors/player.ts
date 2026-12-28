@@ -515,6 +515,7 @@ export class Hero implements PlayerApi {
   private token = {};
   /** what he sits on now, and the time until he goes on from the squat between standing and sitting */ sitting: 'sit_ground' | 'sit_chair' | null = null;
   private sinkT = 0;
+  /** metres that he comes down for his trousers to touch the ground */ private seat = 0;
   /** his seat is behind the place where he stands */ private behind = false;
   private get back() {
     return -0.4 * this.rig!.tall;
@@ -1971,6 +1972,9 @@ export class Hero implements PlayerApi {
       this.root.position.copy(this.position);
       this.root.position.y -= 0.02;
       this.root.position.y += this.paved(this.position);
+      if (this.rig) this.rig.laps += ((this.sitting && this.sinkT <= 0 ? 1 : 0) - this.rig.laps) * (1 - Math.exp(-5 * dt));
+      this.seat += ((this.sitting === 'sit_ground' ? 0.04 : 0) - this.seat) * (1 - Math.exp(-4 * dt));
+      this.root.position.y -= this.seat;
       if (this.trail.lengthSq() > 1e-6) {
         this.root.position.add(this.trail);
         this.trail.multiplyScalar(Math.exp(-7 * dt));
