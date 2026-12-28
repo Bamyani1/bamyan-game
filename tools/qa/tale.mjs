@@ -1,5 +1,5 @@
 // Films a mission from one of its steps to a later one as its own robot plays it, no scene skipped, the clock moved by hand: every line with the face of whoever says it.
-// node tools/qa/tale.mjs s01_night [--from 0] [--to 3] [--every 1: seconds between two pictures] [--most 400: seconds] [--size 960x540] [--bent: every scene finds him crouching] [--out out/tale]   needs a running game: URL_BASE, else port 5199
+// node tools/qa/tale.mjs s01_night [--from 0] [--to 3] [--every 1: seconds between two pictures] [--most 400: seconds] [--size 960x540] [--hz 60: pictures a second the game runs at] [--bent: every scene finds him crouching] [--out out/tale]   needs a running game: URL_BASE, else port 5199
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
@@ -10,6 +10,7 @@ const { launch } = await import('./browser.mjs'),
   opt = (k, d) => (av.includes(k) ? av[av.indexOf(k) + 1] : d),
   id = av[0],
   [from, to, every, most] = [+opt('--from', 0), +opt('--to', 99), +opt('--every', 1), +opt('--most', 400)],
+  hz = +opt('--hz', 60),
   [width, height] = opt('--size', '960x540').split('x').map(Number),
   OUT = path.resolve(opt('--out', 'out/tale')),
   here = import.meta.dirname,
@@ -63,10 +64,10 @@ function stage(bent) {
     /* only his own press: the robot may be holding the key */ if (offered === 184 || (!on && offered0 >= 180 && offered0 < 184)) g.input.sim('KeyE', false);
     if (offered > 240) offered = 0;
   };
-  window.__run = async (n) => {
+  window.__run = async (n, hz) => {
     for (let i = 0; i < n; i++) {
       on = i === n - 1;
-      await __clock.step();
+      await __clock.step(null, null, 1000 / hz);
       hand();
       const l = g.ui.talk.q[0];
       if (l?.t > 0 && said.at(-1)?.text !== l.text) said.push({ at: +g.time.toFixed(1), step: __bot.step(), who: l.who, text: l.text });
@@ -108,7 +109,7 @@ let last = '',
   still = 0;
 const log = [];
 for (let i = 0; i * every < most; i++) {
-  const s = await p.evaluate((n) => __run(n), Math.round(every * 60));
+  const s = await p.evaluate(([n, hz]) => __run(n, hz), [Math.round(every * hz), hz]);
   const k = `${s.step} | ${s.obj}`;
   if (k !== last) told(i, (last = k), JSON.stringify(s.at), s.state);
   log.push({ i, ...s });
