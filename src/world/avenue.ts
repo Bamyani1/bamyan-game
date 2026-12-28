@@ -158,3 +158,17 @@ export function slabs(roads: Road[]) {
     if (all) r.s = 'concrete';
   }
 }
+/** How much taller than measured poplars and willows stand: everywhere, and in the rows along a road. The height map from space is a mean of crown and gaps and comes out low. */
+const TALLER = [1.1, 1.22];
+/** Changes the scale of the trees (rows as in World.trees) in place. */
+export function taller(trees: Float32Array, roads: Road[]) {
+  const C = 6,
+    key = (x: number, z: number) => Math.floor(x / C + 8192) * 16384 + Math.floor(z / C + 8192),
+    beside = new Set<number>();
+  for (const r of roads)
+    if (r.w >= 3.5)
+      along(r, C, (x, z, tx, tz) => {
+        for (let d = -r.w / 2 - 6; d <= r.w / 2 + 6; d += C / 2) beside.add(key(x - tz * d, z + tx * d));
+      });
+  for (let i = 0; i < trees.length; i += 6) if (trees[i + 3] < 2) trees[i + 4] *= TALLER[+beside.has(key(trees[i], trees[i + 2]))];
+}

@@ -54,3 +54,12 @@ The whole valley in one small file, shown wherever a tile is not loaded. zlib of
 - A tile is asked for within 1400 m of the camera, or 12 s before it gets that near, and dropped beyond 1800 m. Its ground pictures (about 10 MB) serve the next tile. 20 s after the last new tile the graphics chip forgets the spare ones: four stay while tiles are loaded, one in the town (`tidy` in `tile.ts`).
 - The worker also places the sheaves and straw stacks of the cut fields (`world/sheaves.ts`, the same rule as in the town); `harvest.ts` draws them.
 - Tiles are asked for by where the player will be in some seconds, so a fast car finds them ready.
+
+## The mountains around it
+
+`far_height.bin` holds the measured heights. The game makes them taller while it loads (`src/world/range.ts`): 32 % of all that stands above 200 m is added, from 400 m outside the tiles on, in full from 4.2 km on. The crest behind the cliff rises from 1,660 to about 2,120 m over the town (8 to 10 degrees above the bazaar), Koh-e Baba from 2,510 to 3,250 m. Town, tiles, roads and the edges of the tiles keep their ground.
+
+- `tools/geo/far_marks.py <public/data>` marks what can be seen of the taller mountains. Run it after `height3.py` and `valley.py`; it has the same numbers as `range.ts`.
+- What is seen between 4.2 and 30 km is drawn every 40 to 50 m (80 m beyond 17 km), but only along the lines they make against the sky and each other (`crests` in `range.ts`), and only where a bump is over 0.0024 rad seen from the town (`BUMP` and `need` in `terrain.ts`). Everywhere else the picture of the slopes gives the shape. Keep the count low: 45,000 more triangles in view made the Mac miss single pictures on the plateau, although the mean cost was the same. The camera draws as far as 60 km: ridges south of the town stand 26 to 42 km away.
+- `range.jpg`: light and shade of the crags on the northern range from a Sentinel-2 picture of 18 October 2020 (`tools/geo/range_detail.py`).
+- Past 4 km the air of a clear day thickens more slowly on these mountains (`AIR` in `core/engine.ts`); in rain, fog and dust it is as thick as elsewhere.
