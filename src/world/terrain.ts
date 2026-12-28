@@ -167,7 +167,9 @@ export class Gullies {
     return j.out.texture;
   }
 }
-/** West and north edge, width and depth of range.jpg in metres (tools/geo/range_detail.py). */ const RANGE = [-16384, -17920, 32768, 14848];
+/** Bumps of the far mountains smaller than this angle, seen from the town, are left to their picture. */ const BUMP = 0.0012;
+/** West and north edge, width and depth of range.jpg in metres (tools/geo/range_detail.py). */
+const RANGE = [-16384, -17920, 32768, 14848];
 /** How far fine ground reaches. */ const FINE = { low: 0.55, medium: 0.75, high: 1, ultra: 1 };
 const S = 1024,
   CH = 256,
@@ -676,8 +678,8 @@ export class Terrain {
         )
         .replace(
           '#include <map_fragment>',
-          `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; if(uFar.w>.9) fpx=length(vViewPosition)*length(dFdy(normalize(vViewPosition))); vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fcm=texture2D(tFC,fu).rgb; vec3 fn=normalize(texture2D(tFN,fu).xyz*2.-1.); float a0=fb(vWp.xz*.012,83.), b0=fb(vWp.xz*.045+vWp.y*.03,22.); vec3 fcx=fcm*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(fb(vWp.xz*.011+vec2(.4,0.),91.)-a0,fb(vWp.xz*.011+vec2(0.,.4),91.)-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=texture2D(tFG,fu); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
-          if(uFar.w>.9){ /* the ranges round Bamyan: dark crags between light scree, with the rock seen from above drawn out of its haze */ vec3 tx=fcm; float up=smoothstep(330.,900.,vWp.y+(a0-.5)*200.), ct=clamp(dot(tx,vec3(1.))/dot(textureLod(tFC,fu,4.).rgb,vec3(1.)),.5,1.7), sd=1.; { vec2 q=(vWp.xz-vec2(${RANGE[0]}.,${RANGE[1]}.))/vec2(${RANGE[2]}.,${RANGE[3]}.), e=min(q,1.-q); /* crags too small for the measured heights: light and shade of the satellite picture */ sd=mix(1.,pow(max(texture2D(tFD,q).r*1.992,.05),2.),smoothstep(0.,.05,min(e.x,e.y))); } float st=2.-2.*texture2D(tFN,fu).y;
+          `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; if(uFar.w>.9) fpx=length(vViewPosition)*length(dFdy(normalize(vViewPosition))); vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fcm=texture2D(tFC,fu).rgb; vec3 fn=normalize(texture2D(tFN,fu).xyz*2.-1.); float a0=fb(vWp.xz*.012,83.), b0=fb(vWp.xz*.045+vWp.y*.03,22.); vec3 fcx=fcm*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(0.); float gk=1.-smoothstep(3.,5.,fpx); if(gk>0.) gr=gk*vec2(fb(vWp.xz*.011+vec2(.4,0.),91.)-a0,fb(vWp.xz*.011+vec2(0.,.4),91.)-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=texture2D(tFG,fu); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
+          if(uFar.w>.9){ /* the ranges round Bamyan: dark crags between light scree, with the rock seen from above drawn out of its haze */ float up=smoothstep(330.,900.,vWp.y+(a0-.5)*200.), ct=1., sd=1.; { vec2 q=(vWp.xz-vec2(${RANGE[0]}.,${RANGE[1]}.))/vec2(${RANGE[2]}.,${RANGE[3]}.), e=min(q,1.-q); /* crags too small for the measured heights: light and shade of the satellite picture */ sd=mix(1.,pow(max(texture2D(tFD,q).r*1.992,.05),2.),smoothstep(0.,.05,min(e.x,e.y))); ct=clamp(mix(1.,sd,.6),.5,1.7); } float st=2.-2.*texture2D(tFN,fu).y;
             float rk=up*smoothstep(.05,.17,st+(.62-gu.z)*.22+(b0-.5)*.07+(1.-ct)*.12+max(0.,abs(sd-1.)-.12)*.35); fcx*=mix(1.,pow(ct,1.4)*.86,up*hill); fcx*=mix(1.,sd,hill*smoothstep(150.,500.,vWp.y)); fcx*=mix(vec3(1.),vec3(.88,.81,.72),up); fcx=mix(fcx,mix(vec3(.14,.1,.072),vec3(.235,.178,.13),b0*.6+gu.z*.4)*(.4+.7*ct)*(.6+.6*gu.z)*sd,rk*.8); fn=normalize(vec3(fn.x*(1.+rk*.9),fn.y,fn.z*(1.+rk*.9))); }
           float cap=uFar.w<.5?texture2D(tFN,fu).a:0., deb=0.; if(uFar.w<.5){ /* the lakes: a red-brown wall under the rim of nearly every ridge, debris below it */ cap=smoothstep(.3,.62,cap+(a0-.5)*.5); vec2 dn2=textureLod(tFN,fu,0.).xz*2.-1.; dn2/=length(dn2)+1e-3; float cr=n3(vWp.xz*.034+a0*2.)*.65+n3(vWp.xz*.011+9.)*.35 /* upright clefts */, tg=0.; for(int q=0;q<5;q++) tg+=n3((vWp.xz-dn2*float(q)*60.)*.0085+3.); tg=tg/5.+.3*(b0-.5);
             vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=fcm; float sn=smoothstep(.42,.6,min(raw.r,raw.b)); /* the snow of July 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`,
@@ -741,48 +743,65 @@ export class Terrain {
       fine: number[] = [];
     /* the tiles of Band-e Amir lie south of the town in the same numbers, but are never shown with it: the mountains go on there */ const tiled = (x: number, z: number) =>
       (!town || tileAt(z) < ROW) && this.tiles.has(tileKey(tileAt(x), tileAt(z)));
-    /* the crests that can be seen are drawn as finely as they were measured, 40 m: wide triangles wore their crags down to soft lumps */ const split = (i: number, k: number) => {
-      if (!town || i < 0 || k < 0 || i >= N || k >= N) return 1;
+    /** Metres by which the ground leaves this piece when it is drawn in n x n parts. */ const miss = (i: number, k: number, n: number) => {
+      const X = (a: number) => at[i] + ((at[i + 1] - at[i]) * a) / 8,
+        Z = (b: number) => at[k] + ((at[k + 1] - at[k]) * b) / 8,
+        s = 8 / n;
+      let top = 0;
+      for (let b = 0; b <= 8; b += 2)
+        for (let a = 0; a <= 8; a += 2) {
+          const i0 = Math.min(8 - s, a - (a % s)),
+            k0 = Math.min(8 - s, b - (b % s)),
+            u = (a - i0) / s,
+            v = (b - k0) / s,
+            h = (p: number, q: number) => fh(X(i0 + p * s), Z(k0 + q * s));
+          top = Math.max(top, Math.abs(fh(X(a), Z(b)) - (h(0, 0) * (1 - u) + h(1, 0) * u) * (1 - v) - (h(0, 1) * (1 - u) + h(1, 1) * u) * v));
+        }
+      return top;
+    };
+    /* the crests that can be seen are drawn as finely as they were measured, 40 m: wide triangles wore their crags down to soft lumps */ const need = (i: number, k: number) => {
+      if (!town) return 1;
       const x = (at[i] + at[i + 1]) / 2,
         z = (at[k] + at[k + 1]) / 2,
         d = Math.hypot(x, z);
       if (d < 4200 || d > 30000 || p[(k * v + i) * 3 + 1] < 420) return 1;
-      if (tiled(x, z)) return 1;
-      return w.farHidden(x, z, (at[i + 1] - at[i]) / 2, (at[k + 1] - at[k]) / 2) ? 1 : d < 17000 && Math.max(at[i + 1] - at[i], at[k + 1] - at[k]) > 100 ? 4 : 2;
+      /* the tiles were bent to fit the straight edge of the piece beside them */ const X = at[i + 1] - at[i],
+        Z = at[k + 1] - at[k];
+      if (tiled(x, z) || tiled(x - X, z) || tiled(x + X, z) || tiled(x, z - Z) || tiled(x, z + Z)) return 1;
+      if (w.farHidden(x, z, (at[i + 1] - at[i]) / 2, (at[k + 1] - at[k]) / 2)) return 1;
+      const off = [1, 2].map((n) => miss(i, k, n) / d);
+      return off[0] < BUMP ? 1 : off[1] < BUMP || d > 17000 ? 2 : 4;
     };
-    const cut = (i: number, k: number, n: number) => {
-      const x0 = at[i],
-        z0 = at[k],
-        dx = (at[i + 1] - x0) / n,
-        dz = (at[k + 1] - z0) / n,
+    const parts = new Uint8Array(N * N),
+      split = (i: number, k: number) => (i < 0 || k < 0 || i >= N || k >= N ? 1 : (parts[k * N + i] ||= need(i, k)));
+    /** One piece in n x n parts. Its edge has all the points of the finer piece beside it, so no gap opens there. */ const cut = (i: number, k: number, n: number, to: number[]) => {
+      const X = (a: number, m: number) => (a === m ? at[i + 1] : at[i] + ((at[i + 1] - at[i]) * a) / m),
+        Z = (b: number, m: number) => (b === m ? at[k + 1] : at[k] + ((at[k + 1] - at[k]) * b) / m),
         o = v * v + fine.length / 3,
-        /* beside a coarser piece the edge keeps to its line, so no gap opens */ near = [split(i, k - 1), split(i, k + 1), split(i - 1, k), split(i + 1, k)],
-        h = (a: number, b: number) => fh(x0 + a * dx, z0 + b * dz),
-        edge = (t: number, m: number, f: (t: number) => number) => {
-          const s = n / Math.min(n, m),
-            a = Math.floor(t / s) * s;
-          return a === t ? f(t) : f(a) + ((f(a + s) - f(a)) * (t - a)) / s;
+        put = (a: number, b: number, m: number) => {
+          const x = X(a, m),
+            z = Z(b, m),
+            corner = a % m === 0 && b % m === 0;
+          fine.push(x, corner ? p[((k + b / m) * v + i + a / m) * 3 + 1] : fh(x, z), z);
         };
-      for (let b = 0; b <= n; b++)
-        for (let a = 0; a <= n; a++) {
-          const y =
-            b === 0
-              ? edge(a, near[0], (t) => h(t, 0))
-              : b === n
-                ? edge(a, near[1], (t) => h(t, n))
-                : a === 0
-                  ? edge(b, near[2], (t) => h(0, t))
-                  : a === n
-                    ? edge(b, near[3], (t) => h(n, t))
-                    : h(a, b);
-          fine.push(x0 + a * dx, y, z0 + b * dz);
-        }
-      for (let b = 0; b < n; b++)
-        for (let a = 0; a < n; a++) {
-          const q = o + b * (n + 1) + a,
-            r = q + n + 1;
-          ix.push(q, r, q + 1, q + 1, r, r + 1);
-        }
+      if (n === 4) {
+        for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) put(a, b, n);
+        for (let b = 0; b < n; b++)
+          for (let a = 0; a < n; a++) {
+            const q = o + b * (n + 1) + a,
+              r = q + n + 1;
+            to.push(q, r, q + 1, q + 1, r, r + 1);
+          }
+        return;
+      }
+      /* a fan round the middle */ put(1, 1, 2);
+      const [w_, s_, e_, n_] = [split(i - 1, k), split(i, k + 1), split(i + 1, k), split(i, k - 1)].map((m) => Math.max(n, m));
+      for (let t = 0; t < w_; t++) put(0, t, w_);
+      for (let t = 0; t < s_; t++) put(t, s_, s_);
+      for (let t = e_; t > 0; t--) put(e_, t, e_);
+      for (let t = n_; t > 0; t--) put(t, 0, n_);
+      const m = w_ + s_ + e_ + n_;
+      for (let t = 0; t < m; t++) to.push(o, o + 1 + t, o + 1 + ((t + 1) % m));
     };
     for (let k = 0; k < N; k++)
       for (let i = 0; i < N; i++) {
@@ -795,8 +814,8 @@ export class Terrain {
         /* the first ring is stitched below */ if ((inX && (z === H || at[k + 1] === -H)) || (inZ && (x === H || at[i + 1] === -H))) continue;
         /* the other side of the mountains, never seen from the play area: only for whoever flies */ const a = k * v + i,
           to = w.farHidden((x + at[i + 1]) / 2, (z + at[k + 1]) / 2, (at[i + 1] - x) / 2, (at[k + 1] - z) / 2) ? back : ix;
-        const n = to === ix ? split(i, k) : 1;
-        if (n > 1) cut(i, k, n);
+        const n = split(i, k);
+        if (n > 1 || split(i - 1, k) > 1 || split(i + 1, k) > 1 || split(i, k - 1) > 1 || split(i, k + 1) > 1) cut(i, k, n, to);
         else to.push(a, a + v, a + 1, a + 1, a + v, a + v + 1);
       }
     /* stitched ring: every 4 m the far ground starts exactly at the edge of the near ground, with a 6 m skirt below for the coarse near pieces */
@@ -876,7 +895,7 @@ export class Terrain {
     ]);
     ct.colorSpace = THREE.SRGBColorSpace;
     ct.anisotropy = 8;
-    if (marks) marks.anisotropy = 8;
+    if (marks) marks.anisotropy = 2;
     const nt = new THREE.DataTexture(nd, n, n);
     nt.minFilter = nt.magFilter = THREE.LinearFilter;
     nt.needsUpdate = true;
