@@ -1,0 +1,247 @@
+// Looks at the game as somebody who has never seen it: real clock, real keys, a picture every few seconds and what stands on the screen. node tools/qa/newcomer.mjs <first|wrong|free|cliff|after|leave> [--step 1] [--out out]
+import fs from 'fs';
+import path from 'path';
+process.env.LONG ??= '30';
+const { launch } = await import('./browser.mjs'),
+  av = process.argv.slice(2),
+  opt = (k, d) => (av.includes(k) ? av[av.indexOf(k) + 1] : d),
+  what = av[0],
+  OUT = path.resolve(opt('--out', 'out')),
+  BASE = process.env.URL_BASE ?? 'http://localhost:5199';
+fs.mkdirSync(OUT, { recursive: true });
+const b = await launch(),
+  p = await b.newPage({ viewport: { width: 1440, height: 810 } }),
+  t0 = Date.now(),
+  log = (...a) => {
+    const s = [((Date.now() - t0) / 1000).toFixed(1).padStart(6), ...a].join(' ');
+    console.log(s);
+    fs.appendFileSync(path.join(OUT, 'story.txt'), s + '\n');
+  };
+p.on('pageerror', (e) => log('PAGEERROR', e.message));
+await p.routeWebSocket(/.*/, () => {});
+let n = 0;
+const nap = (s) => p.waitForTimeout(s * 1000),
+  shot = async (name) => {
+    const f = `${String(n++).padStart(3, '0')}_${name}.jpg`;
+    await p.screenshot({ path: path.join(OUT, f), type: 'jpeg', quality: 80 }).catch((e) => log('no picture', e.message.slice(0, 80)));
+    return f;
+  },
+  see = () =>
+    p
+      .evaluate(() => {
+        const g = window.__game,
+          text = (s) =>
+            [...document.querySelectorAll(s)]
+              .filter((q) => !q.hidden && q.offsetParent !== null && +getComputedStyle(q).opacity > 0.05)
+              .map((q) => q.innerText.replace(/\s*\n\s*/g, ' / '))
+              .filter(Boolean)
+              .join(' | '),
+          P = g?.player?.position;
+        const o = {
+          at: P && [P.x, P.y, P.z].map((v) => +v.toFixed(0)).join(','),
+          hp: g?.player && Math.round(g.player.health),
+          step: g?.missions?.run ? g.missions.run.mission.id + '/' + g.missions.run.mission.steps[g.missions.run.step]?.id : '-',
+          goal: text('.b-obj'),
+          sub: text('.b-sub'),
+          teach: text('.b-teach'),
+          toast: text('.b-toast, .b-card, .b-banner'),
+          place: text('.b-place'),
+          prompt: g?.interact?.current?.label ?? '',
+          fps: Math.round(g?.engine?.fps ?? 0),
+          black: +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity,
+        };
+        return Object.entries(o)
+          .filter(([, v]) => v)
+          .map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : v}`)
+          .join('  ');
+      })
+      .catch((e) => 'cannot look: ' + e.message.slice(0, 80)),
+  look = async (name) => log(await shot(name), await see()),
+  idle = async (secs, every, name) => {
+    for (let s = 0; s < secs; s += every) {
+      await look(name);
+      await nap(every);
+    }
+  },
+  open = async (q) => {
+    await p.goto(`${BASE}/${q}`, { timeout: 200000 });
+    await p.waitForFunction('window.__ready', null, { timeout: 600000, polling: 500 });
+    log('ready');
+  },
+  items = () => p.evaluate(() => [...document.querySelectorAll('[data-id]')].map((q) => q.dataset.id + ': ' + q.innerText.replace(/\s*\n\s*/g, ' / ')).join(' || ')),
+  press = async (k, name) => {
+    await p.keyboard.press(k);
+    await nap(2);
+    await look(name ?? k);
+  },
+  aim = (x, z) =>
+    p.evaluate(
+      ([x, z]) => {
+        const P = __game.player;
+        P.camera.yaw = Math.atan2(x - P.position.x, z - P.position.z);
+      },
+      [x, z],
+    ),
+  put = async (x, z, tx, tz) => {
+    await p.evaluate(
+      ([x, z, y]) => {
+        const P = __game.player;
+        P.teleport(x, z, y);
+        P.camera.reset?.(y);
+        P.camera.yaw = y;
+      },
+      [x, z, Math.atan2(tx - x, tz - z)],
+    );
+    await nap(4);
+  };
+const scenes = {
+  async first() {
+    void p.goto(BASE + '/', { timeout: 200000 });
+    for (const s of [2, 6, 12, 20, 30, 45, 60, 90, 120]) {
+      while (Date.now() - t0 < s * 1000) await nap(0.3);
+      if (await p.evaluate('!!window.__ready').catch(() => false)) break;
+      await look('loading');
+    }
+    await p.waitForFunction('window.__ready', null, { timeout: 600000, polling: 500 });
+    log('ready');
+    await nap(2);
+    await look('title');
+    log(await items());
+    for (const id of ['controls', 'settings', 'credits']) {
+      await p.click(`[data-id=${id}]`);
+      await nap(2);
+      await look('title_' + id);
+      await p.keyboard.press('Escape');
+      await nap(1);
+    }
+    await look('title_again');
+    await p.click('[data-id=sangar]');
+    await idle(75, 1.5, 'idle');
+    await press('KeyM', 'map');
+    await press('KeyM', 'map_closed');
+    await press('KeyJ', 'journal');
+    await press('Escape', 'esc');
+    await press('Escape', 'esc2');
+    log(await items());
+    await idle(60, 6, 'later');
+  },
+  /** Runs away from the goal for two minutes. */
+  async wrong() {
+    const step = +opt('--step', 1);
+    await open(`?qa&mission=s01_night&step=${step}`);
+    await idle(16, 4, 'start');
+    const dir = +opt('--dir', 180);
+    await p.evaluate((d) => (__game.player.camera.yaw += (d * Math.PI) / 180), dir);
+    await p.keyboard.down('KeyW');
+    await p.keyboard.down('ShiftLeft');
+    let was = '';
+    for (let i = 0; i < 36; i++) {
+      await nap(4);
+      await look('away');
+      const at = await p.evaluate(() => __game.player.position.toArray().map((v) => v.toFixed(0)).join());
+      if (at === was) await p.evaluate(() => (__game.player.camera.yaw += 0.9));
+      was = at;
+    }
+    await p.keyboard.up('KeyW');
+    await p.keyboard.up('ShiftLeft');
+    await press('KeyM', 'map');
+  },
+  async free() {
+    await open('');
+    await p.click('[data-id=free]');
+    await idle(30, 3, 'idle');
+    await press('KeyJ', 'journal');
+    await press('KeyJ', 'journal_closed');
+    await press('KeyM', 'map');
+    await press('KeyM', 'map_closed');
+    fs.writeFileSync(
+      path.join(OUT, 'list.json'),
+      JSON.stringify(
+        await p.evaluate(() => {
+          const L = __game.missions.free?.life ?? null;
+          return (L?.list ?? []).map((a) => ({ id: a.id, title: a.title, x: Math.round(a.x), z: Math.round(a.z), icon: a.icon, open: a.open, n: a.n, note: a.note, hours: a.hours ?? '' }));
+        }),
+        null,
+        1,
+      ),
+    );
+    const way = await p.evaluate(() => __game.vehicles.route({ x: 60, y: 0, z: -232 }, { x: 560, y: 0, z: -262 }));
+    log('way', way.length);
+    await p.keyboard.down('KeyW');
+    for (let i = 0, k = 0; i < 220 && k < way.length; i++) {
+      const d = await p.evaluate(([x, z]) => Math.hypot(__game.player.position.x - x, __game.player.position.z - z), way[k]);
+      if (d < 5) k++;
+      if (way[k]) await aim(...way[k]);
+      if (i % 12 === 0) await look('bazaar');
+      await nap(0.5);
+    }
+    await p.keyboard.up('KeyW');
+  },
+  async cliff() {
+    await open('');
+    await p.click('[data-id=free]');
+    await nap(8);
+    for (const [n, x, z, tx, tz] of [
+      ['avenue', -331, -500, -500, -700],
+      ['foot_small', -240, -860, -215, -955],
+      ['foot_big', -975, -580, -1004, -718],
+      ['below_big', -1000, -670, -1004, -718],
+      ['stairs', -960, -680, -1040, -720],
+      ['ride_host', -640, -575, -700, -560],
+      ['tickets', -560, -600, -700, -700],
+      ['between', -600, -650, -700, -800],
+    ]) {
+      await put(x, z, tx, tz);
+      await look(n);
+      await p.evaluate(() => (__game.player.camera.yaw += Math.PI));
+      await nap(1.5);
+      await look(n + '_back');
+    }
+  },
+  /** What he finds when mission one is done and he comes back. */
+  async after() {
+    await p.addInitScript(() => localStorage.setItem('bamyan.sangar', JSON.stringify({ v: 2, done: ['s01_night'] })));
+    await open('');
+    await nap(2);
+    await look('title');
+    log(await items());
+    if (await p.$('[data-id=sangar-list]')) {
+      await p.click('[data-id=sangar-list]');
+      await nap(2);
+      await look('list');
+      await p.keyboard.press('Escape');
+      await nap(1);
+    }
+    await p.click('[data-id=free]');
+    await idle(24, 4, 'free');
+    await press('Escape', 'pause');
+    log(await items());
+  },
+  /** Leaves in the middle of mission one. */
+  async leave() {
+    await open('?qa&mission=s01_night&step=1');
+    await idle(12, 4, 'mission');
+    await press('Escape', 'pause');
+    log(await items());
+    await p.click('[data-id=leave]');
+    await nap(1.5);
+    await look('ask');
+    await p.click('[data-id=again]');
+    await idle(24, 3, 'left');
+    await press('Escape', 'pause2');
+    log(await items());
+    await p.click('[data-id=quit]');
+    await nap(4);
+    await look('title');
+    log(await items());
+  },
+};
+try {
+  await scenes[what]();
+} catch (e) {
+  log('STOPPED', e.stack);
+  await shot('stopped');
+} finally {
+  await b.close();
+}
+process.exit(0);
