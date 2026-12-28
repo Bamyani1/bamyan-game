@@ -133,7 +133,7 @@ export const jobs = {
     for (const lost of [0, 1]) {
       if (lost) await t.ev(() => { const M = __game.missions; M.lost = { id: 's01_night', step: 5, n: 1 }; M.go(M.run.mission, 5, {}, true); });
       await t.until('in the lane', () => __bot.step() === 's01_night/gate' && !__bot.scene() && __bot.run().data.lane && !__bot.run().data.lane.men[0].s.resting, 90); await t.ev(() => { window.__t = __game.time; });
-      const a = await t.until('25 s', () => { const r = __bot.run(), L = r?.data.lane, s = __game.time - window.__t; return (s > 25 || L?.squad.angry || r?.over) && { s: +s.toFixed(1), angry: !!L?.squad.angry, health: Math.round(__game.player.health) }; }, 90); t.ok('left in peace while he does nothing', a && !a.angry && a.s > 25 && a.health === 100, JSON.stringify(a));
+      const a = await t.until('25 s', () => { const r = __bot.run(), L = r?.data.lane, s = __game.time - window.__t; return (s > 25 || L?.squad.angry || r?.over) && { s: +s.toFixed(1), angry: !!L?.squad.angry, health: Math.round(__game.player.health) }; }, 90); t.ok('left in peace while he does nothing', a && !a.angry && a.s >= 25 && a.health === 100, JSON.stringify(a));
     }
   },
   'menu-s01_night': async (t) => {
