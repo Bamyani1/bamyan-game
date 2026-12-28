@@ -593,6 +593,8 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   }
   const bn = body.geo.attributes.normal,
     back = new Float32Array(n),
+    arm = body.joints.map((j) => (/UpperArm|Forearm/.test(bones[j].name) ? 1 : 0)),
+    ramp = (x: number) => Math.min(1, Math.max(0, x)),
     np = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     np[i * 3] = bp.getX(i);
@@ -640,6 +642,13 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
         Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) *
         Math.min(1, Math.max(0, (Math.abs(x) / u - 0.06) / 0.04)) *
         Math.min(1, Math.max(0, 1 - (y - VP[b * 3 + 1]) / u / 0.012, (Math.abs(x) / u - 0.1) / 0.03)); /* not the collar, which stands above it; the top of the sleeve does lie under it */
+    if (b >= 0) {
+      /* the back of the shirt all the way down, not at the hem: the thinner body of 7 m and more came through when he sits, see slim() */ let w = 0;
+      for (let c = 0; c < 4; c++) w += bw.getComponent(i, c) * arm[bi.getComponent(i, c)];
+      const k = ramp(((y - v0) / u - 0.02) / 0.08) * ramp(((v1 - y) / u - 0.05) / 0.06) * ramp((0.05 - z / u) / 0.06) * ramp((0.6 - w) / 0.4);
+      back[i] = Math.max(back[i], 2 * k);
+      /* and a little closer to him, or it throws its shadow on the waistcoat */ if (bn) for (let c = 0; c < 3; c++) np[i * 3 + c] -= bn.getComponent(i, c) * 0.02 * u * k;
+    }
   }
   for (let t = 0; t < 5; t++) {
     const a = new Float32Array(n),

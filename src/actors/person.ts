@@ -363,7 +363,7 @@ export function apparel(r: Rig, id: string, l: Look) {
         knit: l.knit,
         short: l.m.endsWith('~'),
       });
-    if (/_(beard|hair)$/.test(n)) return m;
+    if (/_(beard|hair)(\.\d+)?$/.test(n)) return m;
     if (/_opacity/.test(n)) return /^w/.test(n) ? dyed(m, id, { cloth: l.wrap }) : m;
     return dyed(m, id, {
       cloth: /_(hat|cap)/.test(n) ? l.hat : /_(shawl|cowl|ring)/.test(n) ? l.wrap : /_mask/.test(n) ? (l.wrap ?? l.over) : l.over,
