@@ -100,7 +100,7 @@ try {
     await nap(2.5);
     const r = await ev((l) => __game.vehicles.bring(l), LOOK);
     await nap(1.5);
-    const q = await ev((l) => { const P = __game.player.position, c = __game.vehicles.list.filter((v) => v.look === l); return c.map((v) => ({ d: +Math.hypot(v.position.x - P.x, v.position.z - P.z).toFixed(1), up: +v.up.y.toFixed(2), moved: +v.speed.toFixed(1), hp: v.health, y: +(v.position.y - P.y).toFixed(1) })); }, LOOK);
+    const q = await ev((l) => { const P = __game.player.position, c = __game.vehicles.list.filter((v) => v.look === l); return c.map((v) => ({ d: +Math.hypot(v.position.x - P.x, v.position.z - P.z).toFixed(1), up: +v.up.y.toFixed(3), moved: +v.speed.toFixed(1), hp: v.health, y: +(v.position.y - P.y).toFixed(1) })); }, LOOK);
     say(n, r === 'here' && q.length === 1 && q[0].d < 75 && q[0].up > 0.93 && Math.abs(q[0].moved) < 0.4, r + ' ' + JSON.stringify(q));
     await shot(n.replace(/ /g, '-'));
   }
