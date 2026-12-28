@@ -51,7 +51,8 @@ export async function film(name) {
     who: (id) => g.missions.run?.people.get(id) ?? g.npcs.list.find((q) => q.id === id),
     car: (id) => g.missions.run?.cars.get(id) ?? g.vehicles.list.find((q) => q.id === id),
     men: (r = 60) => g.npcs.list.filter((q) => q.hostile && !q.down && q.position.distanceTo(P.position) < r).sort((a, b) => a.position.distanceTo(P.position) - b.position.distanceTo(P.position)),
-    wolf: () => (g.missions.run?.data.s01?.dog ?? g.missions.life?.pack?.wolf)?.body ?? null,
+    wolf: () => (Object.values(g.missions.run?.data ?? {}).flatMap((v) => [v, v?.dog, v?.wolf]).find((v) => v?.body?.root && v.body.joint) ?? g.missions.life?.pack?.wolf)?.body ?? null,
+    /** a gun of his has just gone off */ fired: () => (window.__ears ?? []).slice(-60).some((c) => c[1] === 'play' && t - c[0] < 0.3 && /^own_(ak|kaka)$/.test(c[2][0])),
     hero: (up = 1.5) => () => P.root.position.clone().setY(P.root.position.y + up),
     of: (q, up = 0) => () => { const o = spot(q), v = o.root?.position ?? o.position; return new V(v.x, v.y + up, v.z); },
     /** from one place to another, looking from one thing to another */
@@ -88,9 +89,16 @@ export async function film(name) {
       since = t;
     }
   };
+  const safe = (look, k, s) => {
+    try {
+      return look(k, s);
+    } catch {
+      return null;
+    }
+  };
   const picture = (look, k, s, i) => {
     const was = [c.position.clone(), c.quaternion.clone(), c.fov, c.near],
-      v = look(k, s),
+      v = safe(look, k, s),
       f = { ...e.focus };
     if (v?.mine) c.fov = (Math.atan(Math.tan((c.fov * Math.PI) / 360) * v.mine) * 360) / Math.PI;
     else if (v) {
@@ -136,8 +144,10 @@ export async function film(name) {
           await s.set?.(G);
           shot.names = Object.keys(s.cams);
           looks = shot.names.map((k) => s.cams[k](G));
+          shot.names = shot.names.filter((_, j) => safe(looks[j], 0, 0));
+          looks = shot.names.map((k) => s.cams[k](G));
           for (let j = 0; j < 3; j++) picture(looks[j % looks.length], 0, 0, j % looks.length);
-          return { t, step, s: +(t - since).toFixed(1), at: P.position.toArray().map((v) => +v.toFixed(1)) };
+          return { cams: shot.names, t, step, s: +(t - since).toFixed(1), at: P.position.toArray().map((v) => +v.toFixed(1)) };
         }
         if (t - s.waits > (s.most ?? 400)) return { missed: true, step, t };
         await one(() => s.before?.(G));
