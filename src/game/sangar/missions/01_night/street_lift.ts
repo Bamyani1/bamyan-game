@@ -70,9 +70,8 @@ export class View {
     const g = this.m.g,
       P = g.player as unknown as Hero,
       c = P.camera,
-      M = g.input.mouse,
       e = (k: number) => 1 - Math.exp(-k * dt),
-      hand = Math.abs(M.dx) + Math.abs(M.dy) > 6;
+      hand = c.held;
     if (hand) this.his = true;
     if (this.on?.loose && (hand || Math.hypot(g.input.move.x, g.input.move.y) > 0.2)) this.on = null;
     const on = this.on;
@@ -86,7 +85,7 @@ export class View {
       if (!on && this.w < 0.01) c.beside = this.w = 0;
     }
     if (on && !this.his) {
-      c.yaw += wrap(on.yaw - c.yaw) * e(2.4);
+      c.lead(on.yaw, 2.4, dt);
       c.pitch += (on.pitch - c.pitch) * e(2.4);
     }
     this.hand(dt, hand);
@@ -120,7 +119,7 @@ export class View {
     /* broken off: the next try turns the view again */ if (offers && !reaching(P)) this.side = 0;
     else if (k.things.empty > 0.95 || mouse) this.side = 2;
     if (Math.abs(this.side) !== 1) return;
-    c.yaw += wrap(this.side * 0.72 - d) * e;
+    c.lead(c.yaw + this.side * 0.72 - d, 5, dt);
     c.pitch += (-0.2 - c.pitch) * e;
   }
 }

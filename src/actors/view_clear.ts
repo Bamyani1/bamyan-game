@@ -20,9 +20,10 @@ const isMan = (n: Person | Beast): n is Person => 'rig' in n;
 export class Clear {
   private gone = new Map<Person | Beast, number>();
   /** what they carry, and which views saw it */ private put = new Map<THREE.Object3D, number>();
-  /** `far`: metres over the ground from the lens to him, 0: nobody has to give way. */
-  step(dt: number, g: Game, him: { pos: THREE.Vector3; head: THREE.Vector3 }, far: number, posts: Post[]) {
+  /** `far`: metres over the ground from the lens to him, 0: nobody has to give way. `himself`: the hero does, too. */
+  step(dt: number, g: Game, him: { pos: THREE.Vector3; head: THREE.Vector3 }, far: number, posts: Post[], himself: boolean) {
     const c = g.camera.position,
+      hero = g.player as unknown as Person,
       out = g.engine.uniforms.gGone.value,
       x = far ? (him.pos.x - c.x) / far : 0,
       z = far ? (him.pos.z - c.z) / far : 0,
@@ -34,6 +35,7 @@ export class Clear {
       v.set(p?.x ?? 0, p?.z ?? 0, p?.r ?? 0, far && p ? p.k : 0);
     });
     const over = (n: Person | Beast, more: number) => {
+      if (n === hero) return himself;
       const dx = n.position.x - c.x,
         dz = n.position.z - c.z;
       if (dx * dx + dz * dz > 9) return false;
@@ -47,6 +49,7 @@ export class Clear {
       return d < 0.8 + more || (d < 1.85 + more && u * x + v * z > 0 && Math.abs(u * z - v * x) < 0.5 + more);
     };
     if (far) {
+      if (himself && !this.gone.has(hero)) this.gone.set(hero, 0);
       for (const n of g.npcs.list as unknown as Person[]) if (!this.gone.has(n) && over(n, 0)) this.gone.set(n, 0);
       for (const n of beasts) if (!this.gone.has(n) && over(n, 0)) this.gone.set(n, 0);
     }

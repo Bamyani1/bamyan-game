@@ -16,7 +16,7 @@ import { NAME } from './lane_words';
 import { heard, once } from './act';
 import { KEYS, LOST, MORE, SAY, SEND } from './patrol_words';
 import { LABEL } from './words';
-import { at, begin, goal, head, near, night, on, show, soon, type V3 } from './night';
+import { at, begin, goal, head, near, night, on, soon, type V3 } from './night';
 import { HOT, KIND } from '../../pieces/aim';
 import { wolfOn } from '../../pieces/wolf_on';
 type Look = ConstructorParameters<typeof Man>[1];
@@ -108,7 +108,6 @@ export const patrol: Step = {
     /* over the roofs, not on the men who stand before it; in a fight there is none */ const sign = () => m.mark('goal', on(m, LANE, 7), 'objective', LABEL.way);
     sign();
     m.tip = LOST;
-    show(m, first.pos);
     n.dog.heel();
     const list = new List(m, S);
     first.n.faceTo(lock);
