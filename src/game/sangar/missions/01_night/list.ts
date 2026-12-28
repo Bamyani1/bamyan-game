@@ -11,7 +11,7 @@ import { blank, canvas } from '../../pieces/paper_look';
 import { cries, says } from './act';
 import { on, say } from './night';
 import { line, type No } from './script';
-import { face, shine } from './shots';
+import { face, shine, upright } from './shots';
 import { LIST, SAY } from './patrol_words';
 /** Whoever sneaks past them all finds it here, before the lane. */
 const DROPPED = { x: -65.5, z: -183.8 };
@@ -146,7 +146,7 @@ export class List {
       await m.scene(
         READS.map((k, i) =>
           say(line(k), {
-            cam: () => face(m, him, { d: 1.35 - i * 0.15, fov: 38 }),
+            cam: () => face(m, him.crouching ? him : upright(him), { d: 1.35 - i * 0.15, fov: 38 }),
             do: () => !i && shine(m, () => him, 0.4, 0.6),
           }),
         ),
