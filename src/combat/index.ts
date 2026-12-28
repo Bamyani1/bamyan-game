@@ -127,6 +127,26 @@ class War implements Combat {
     }
     return r;
   }
+  /** A shot of the player that only just misses an enemy whom he could hit: 9 cm at 10 m, at most 20. Beside the head it counts for the chest. */
+  private close(o: V3, d: V3, max: number): { who: Fighter; zone: Zone; bone: string; at: V3 } | null {
+    const k = this.g.settings.help ?? 1;
+    let near = max,
+      r = null;
+    for (const f of k ? this.men : []) {
+      const b = f.person.rig;
+      if (!f.alive || f.side === this.me.side || !b) continue;
+      const fat = Math.min(0.2, 0.03 + 0.006 * f.position.distanceTo(o)) * k,
+        h = meet(b, f.position, o, d, near, fat);
+      if (!h) continue;
+      const bone = h.zone === 'head' ? 'Spine2' : h.bone,
+        at = b.bone(bone as Parameters<typeof b.bone>[0], V()),
+        l = _a.subVectors(at, o).length();
+      if (this.g.physics.raycast(o, _a.divideScalar(l), l - 0.1, SOLID | G.VEHICLE | G.PROP)) continue;
+      near = h.dist;
+      r = { who: f, zone: h.zone === 'head' ? ('chest' as const) : h.zone, bone, at: at.addScaledVector(_a, -0.1) };
+    }
+    return r;
+  }
   shoot(s: Shot): Landed {
     const g = this.g,
       q = s.gun,
@@ -158,8 +178,15 @@ class War implements Combat {
         bone = h.bone;
       }
     }
-    const at = V().copy(o).addScaledVector(d, far),
-      l: Landed = { dist: far, at, normal: null, stuff: null, who, car: null, zone, struck: null };
+    const at = V().copy(o).addScaledVector(d, far);
+    if (!zone && s.by === this.me && !q.pellets) {
+      const n = this.close(o, d, far);
+      if (n) {
+        ({ who, zone, bone } = n);
+        far = at.copy(n.at).distanceTo(o);
+      }
+    }
+    const l: Landed = { dist: far, at, normal: null, stuff: null, who, car: null, zone, struck: null };
     if (zone) {
       const z = q.zones ?? [2.4, 0.9, 0.6, 0.65],
         damage = q.damage * reach(q, far) * { head: z[0], chest: 1, belly: z[1], arm: z[2], leg: z[3] }[zone];
@@ -273,7 +300,7 @@ class War implements Combat {
     n.t += dt;
     return n.fuse === undefined ? n.t > 9 : n.t >= n.fuse;
   }
-  // ---- soft help for a thumb ----
+  // ---- soft help with aiming ----
   private held: Fighter | null = null;
   private wasY = 0;
   private wasP = 0;
@@ -285,7 +312,8 @@ class War implements Combat {
       m = g.input.mouse,
       began = zoom > 0.05 && this.wasZoom <= 0.05;
     this.wasZoom = zoom;
-    if (!g.input.usingPad || dt <= 0) {
+    const pad = g.input.usingPad;
+    if (dt <= 0) {
       this.held = null;
       return;
     }
@@ -300,10 +328,10 @@ class War implements Combat {
       if (l < 1.5) continue;
       const y = wrap(Math.atan2(_a.x, _a.z) - cam.yaw),
         p = Math.asin(_a.y / l) - cam.pitch,
-        wide = Math.min(0.2, 0.035 + 0.55 / l) * (1 + 0.6 * +began),
+        wide = Math.min(0.2, 0.035 + 0.55 / l) * (1 + 0.6 * +(began && pad)),
         s = Math.hypot(y, p * 0.8) / wide;
       if (s >= bs) continue;
-      if (g.physics.raycast(_b.copy(eye).addScaledVector(_a.divideScalar(l), 1.2), _a, l - 1.8, SOLID)) continue;
+      if (g.physics.raycast(eye, _a.divideScalar(l), l - 0.5, SOLID | G.VEHICLE | G.PROP)) continue;
       bs = s;
       best = f;
       by = y;
@@ -317,6 +345,14 @@ class War implements Combat {
     }
     const near = (1 - bs * bs) * (g.settings.help ?? 1),
       stick = Math.hypot(m.dx, m.dy) > 0.01 || Math.hypot(g.input.move.x, g.input.move.y) > 0.1;
+    if (!pad) {
+      /* a mouse only gets slower: the view goes where the hand moves it, and nowhere by itself */ const k = 1 - Math.min(0.6, near * (0.3 + 0.15 * zoom));
+      m.dx *= k;
+      m.dy *= k;
+      this.held = null;
+      this.pull = 0;
+      return;
+    }
     m.dx *= 1 - near * (0.38 + 0.2 * zoom);
     m.dy *= 1 - near * (0.42 + 0.2 * zoom);
     if (began) this.pull = 0.26;
