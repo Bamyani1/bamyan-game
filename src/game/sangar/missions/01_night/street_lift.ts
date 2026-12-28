@@ -46,6 +46,7 @@ export class View {
     yaw: number;
     pitch: number;
     /** only until he walks */ loose?: boolean;
+    /** so far round, that his back does not hide the old man */ past?: number;
   } | null = null;
   private his = false;
   private side = 0;
@@ -85,6 +86,9 @@ export class View {
       if (!on && this.w < 0.01) c.beside = this.w = 0;
     }
     if (on && !this.his) {
+      const q = this.k.h.position,
+        to = Math.atan2(q.x - P.position.x, q.z - P.position.z);
+      if (on.past && Math.hypot(q.x - P.position.x, q.z - P.position.z) > 0.4) on.yaw = to + (wrap(c.yaw - to) < 0 ? -on.past : on.past);
       c.lead(on.yaw, 2.4, dt);
       c.pitch += (on.pitch - c.pitch) * e(2.4);
     }
@@ -125,7 +129,7 @@ export class View {
 }
 
 /** Until Kaka is out from under it. Whoever walks away lets go, and can take it again. */
-export async function lift(m: Run, k: Kaka, view: View, first: () => void) {
+export async function lift(m: Run, k: Kaka, view: View, first: () => void, /** 0 not yet, 0.5 up with it, 1 he crawls */ may: () => number) {
   const g = m.g,
     P = g.player as unknown as Hero,
     I = g.input,
@@ -193,7 +197,7 @@ export async function lift(m: Run, k: Kaka, view: View, first: () => void) {
     ),
   ];
   const crawls = () => {
-    if (beam.up > 0.93) k.crawl();
+    if (beam.up > 0.93 && may() === 1) k.crawl();
   };
   m.each((dt) => {
     t += dt;
@@ -206,7 +210,7 @@ export async function lift(m: Run, k: Kaka, view: View, first: () => void) {
     } else if (state === 'grips') {
       const held = I.down('KeyE');
       /* with a man half out from under it he does not let go */ const was = k.pull;
-      k.pull = t > 0.65 && (held || k.stage !== 'under');
+      k.pull = t > 0.65 && may() > 0 && (held || k.stage !== 'under');
       if (k.pull && !was) {
         g.audio.play('grunt', { pos: P.position, vol: 0.55 });
         g.audio.play('beam_lift', { pos: beam.o.position });
@@ -316,7 +320,7 @@ export async function raise(m: Run, k: Kaka, view: View, stands: () => void) {
       P.crouching = false;
       P.pose = pose;
       P.guide = { ...k.beside(0.82, 0.24), yaw: FACE, hand: null, side: 0 };
-      view.show({ k: 0.6, yaw: KAKA_AT.yaw + Math.PI + 0.25, pitch: -0.2 });
+      /* from the side: else his back hides the old man */ view.show({ k: 0.6, yaw: P.camera.yaw, pitch: -0.2, past: 0.75 });
     },
   );
   await m.until((dt) => {
