@@ -52,7 +52,7 @@ const MENU: Record<string, string> = {
   'Overall volume': 'بلندی تمام صدا',
   Music: 'موسیقی',
   'Action music': 'موسیقی جنگ',
-  'While you hide, fight or flee in Sangar': 'وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی',
+  'While you hide, fight or flee in Salsal': 'وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی',
   'My music': 'موسیقی خودم',
   'Songs from a folder on this computer, for the car radio. They stay here and only you hear them':
     'آهنگ‌های یک پوشه این کمپیوتر، برای رادیوی موتر. همین‌جا می‌مانند، فقط خودت می‌شنوی',
@@ -190,9 +190,9 @@ const MENU: Record<string, string> = {
   'Leave, look back': 'برآمدن، پشت سر دیدن',
   'Taxi work, blur': 'تکسی‌رانی، تار کردن',
   /* Sangar */
-  Sangar: 'سنگر',
-  'Begin Sangar again?': 'سنگر را از سر شروع می‌کنی؟',
-  'Your progress in Sangar will be lost. The other missions stay as they are.': 'پیشرفتت در سنگر گم می‌شود. ماموریت‌های دیگر همانطور می‌ماند.',
+  Salsal: 'سنگر',
+  'Begin Salsal again?': 'سنگر را از سر شروع می‌کنی؟',
+  'Your progress in Salsal will be lost. The other missions stay as they are.': 'پیشرفتت در سنگر گم می‌شود. ماموریت‌های دیگر همانطور می‌ماند.',
   'Begin again': 'از سر شروع کن',
   'Your progress will be lost.': 'پیشرفتت گم می‌شود.',
   Play: 'بازی کن',
