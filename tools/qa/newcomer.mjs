@@ -262,16 +262,37 @@ const scenes = {
         k = a.people[0].position;
       return [k.x, k.z, a.spot.x, a.spot.z];
     });
-    for (let i = 0; i < 6; i++) {
-      const w = Math.atan2(sx - x, sz - z) + (i - 2) * 0.6;
-      await put(x + Math.sin(w) * 1.7, z + Math.cos(w) * 1.7, x, z);
-      await look('side');
-    }
+    const from = (turn, dist, up) =>
+      p.evaluate(
+        ([w, d, h]) => {
+          const k = __tea.people[0],
+            P = k.position,
+            a = k.yaw + w;
+          void __game.player.camera.cinematic(
+            [{ from: [P.x + Math.sin(a) * d, P.y + h, P.z + Math.cos(a) * d], look: [P.x, P.y + 0.45, P.z], fov: 45, dur: 99 }],
+            { hold: true, cut: true },
+          );
+        },
+        [turn, dist, up],
+      );
     await put(sx, sz, x, z);
     for (let i = 0; i < 6 && !(await p.evaluate(() => !!__game.missions.free.life.cur)); i++) await press('KeyE', 'sits');
-    await idle(9, 1.5, 'drinks');
+    await idle(6, 1.5, 'drinks');
+    for (const [w, d, h] of [
+      [0, 1.8, 1.2],
+      [0.8, 1.8, 1.1],
+      [1.6, 1.8, 0.9],
+      [2.6, 1.8, 1.2],
+      [-0.8, 1.8, 1.1],
+      [-1.6, 1.8, 0.9],
+    ]) {
+      await from(w, d, h);
+      await nap(1.5);
+      await look('side');
+    }
     await press('KeyX', 'done');
-    await put(sx + (sx - x) * 0.4, sz + (sz - z) * 0.4, x, z);
+    await from(0.6, 2.6, 1.3);
+    await nap(1.5);
     for (const clip of [null, 'sit_ground']) {
       await p.evaluate((c) => void __tea.people[0].play(c, { loop: true }), clip);
       await idle(3.5, 0.25, clip ? 'down' : 'up');
