@@ -2,7 +2,7 @@
  {
   "what": "arms/jan.glb",
   "title": "Jan's own hands and sleeves",
-  "author": "MakeHuman community (body), Bamyan game (clothes); see characters.json",
+  "author": "MakeHuman community (body), Bamyan game (clothes)",
   "link": "https://github.com/makehumancommunity/mpfb2",
   "licence": "CC0 1.0",
   "changes": "taken from the model of his body (tools/characters/jan) and moved onto the skeleton of arms/demo_ak.glb, four joints added in the forearms; pictures of hand, wool and leather are those of his body (tools/characters/arms/jan.py)"

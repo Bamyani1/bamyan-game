@@ -23,7 +23,8 @@
       "used": "Male1 and Male2: crawling"
     },
     {
-      "name": "Microsoft Rocketbox Avatar Library: 23 finished clips named in tools/characters/clips.py, and m_sit_down_chair_01, m_sit_stand_up_chair_01",
+      "name": "Microsoft Rocketbox Avatar Library: 25 finished movements",
+      "what": "23 clips named in tools/characters/clips.py, and m_sit_down_chair_01, m_sit_stand_up_chair_01",
       "author": "Microsoft",
       "licence": "MIT",
       "url": "https://github.com/microsoft/Microsoft-Rocketbox",
