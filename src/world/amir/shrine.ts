@@ -151,9 +151,11 @@ function look() {
       .replace(
         '#include <map_fragment>',
         /* glsl */ `vec3 an=abs(vNo); vec2 sp=an.y>.7?vP.xz:an.x>an.z?vP.zy:vP.xy; float sd=length(vViewPosition), sf=1.-smoothstep(25.,110.,sd); vec3 sc=vC.rgb;
-        /* metres of wall under one pixel: finer patterns fade into their mean, else they shimmer when the view turns */ vec2 px=max(abs(dFdx(sp)),abs(dFdy(sp))); float pm=max(px.x,px.y), sg=mix(sn(sp*.7),.5,smoothstep(.3,1.,pm))*.6+mix(sn(sp*3.1+4.),.5,smoothstep(.08,.25,pm))*.4;
-        if(vC.w<.5) sc*=(.80+.36*sg)*(1.-mix(.22*smoothstep(.55,.8,sn(vec2(sp.x*1.9,sp.y*.23))),.05,smoothstep(.12,.4,pm))*(1.-an.y))*mix(1.,.92+.16*sn(sp*19.),1.-smoothstep(.012,.04,pm));
-        else if(vC.w<1.5){ vec4 q=stones(sp*vec2(2.6,5.2)+.3*sg); float w=max(px.x*2.6,px.y*5.2); sc*=mix(.86,mix(.34,.72+.62*q.y,smoothstep(.02-w,.16+w,q.x)),sf*(1.-smoothstep(.2,.65,w)))*(.86+.28*sg); }
+        /* metres of wall under one pixel: finer patterns fade into their mean, else they shimmer when the view turns */ vec2 dx=dFdx(sp),dy=dFdy(sp),px=max(abs(dx),abs(dy)); float pm=max(px.x,px.y), sg=mix(sn(sp*.7),.5,smoothstep(.3,1.,pm))*.6+mix(sn(sp*3.1+4.),.5,smoothstep(.08,.25,pm))*.4;
+        if(vC.w<.5) sc*=(.80+.36*sg)*(1.-mix(.22*smoothstep(.55,.8,sn(vec2(sp.x*1.9,sp.y*.23))),.05,smoothstep(.12,.4,pm))*(1.-an.y))*mix(1.,.92+.16*sn(sp*19.),1.-smoothstep(.02,.06,pm));
+        else if(vC.w<1.5){ const vec2 K=vec2(2.6,5.2); dx*=K; dy*=K; vec2 e=dot(dx,dx)>dot(dy,dy)?dx:dy; float w=length(e),v=0.; int k=w>.12?5:1; /* at a slant the mean of five places across the pixel */
+          for(int i=0;i<k;i++){ vec4 q=stones(sp*K+.3*sg+(k>1?e*(float(i)-2.)*.2:vec2(0.))); v+=mix(.34,.72+.62*q.y,smoothstep(.02-w*.3,.16+w*.3,q.x)); }
+          sc*=mix(.82,v/float(k),sf*(1.-smoothstep(.5,1.6,w)))*(.86+.28*sg); }
         else if(vC.w<2.5){ if(vC.w-2.>.14+.22*sn(sp*2.1+7.)) discard; vec4 q=stones(sp*1.9+.25*sg); float vein=sn(q.zw*.09+3.)*.7+sn(q.zw*.22)*.3; /* whole dark stones laid in branching bands */ sc=mix(sc,vec3(.15,.17,.185),.8*step(.5,vein)*step(vein,.57))*mix(1.,mix(.70,.84+.3*q.y,smoothstep(.02-1.9*pm,.09+1.9*pm,q.x)),sf*(1.-smoothstep(.12,.35,pm)))*(.88+.24*sg); }
         else if(vC.w>4.5) sc=mix(sc,vec3(.36,.29,.2),.75*smoothstep(150.,700.,sd));
         else if(vC.w>3.5&&sd>45.+45.*sh(floor(sp/.3+.5))) discard;
