@@ -324,6 +324,25 @@ export const REELS = {
       },
     ],
   },
+  /** A truck with a gun on it at the gate of the Red City. */
+  redcity: {
+    query: 'mission=s13_zuhak&step=7',
+    bot: '13_zuhak',
+    shots: [
+      {
+        name: 'truck',
+        in: 'chain',
+        when: ({ G }) => G.fired(),
+        secs: 7,
+        cams: {
+          own: own(1.25),
+          over: hero([-2, -0.8, 1.7, 9, 0, 1.3, 50], [-1.7, -0.7, 1.7, 9, 0, 1.3, 50], 1.2),
+          foe: foe([3.4, 1.1, 1.1, 0, 0, 1.2, 46], [2.8, 0.8, 1.1, 0, 0, 1.2, 46], 1.2),
+          far: hero([-9, 5, 3, 20, 0, 4, 56], [-8, 4, 3, 20, 0, 5, 56], 0.6),
+        },
+      },
+    ],
+  },
   /** The valley and its old places, without a mission. */
   land: {
     query: 't=7',
