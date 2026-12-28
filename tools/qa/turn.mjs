@@ -1,6 +1,7 @@
 // Picture series for the first screen of the website: the page shows them by scroll or by mouse, so every picture is one place of the camera or one hour.
 // node tools/qa/turn.mjs <day|fly|night|try|a name from sights.json> [--tall] [--every 1] [--size 2560x1440] [--out out]   needs a running game: URL_BASE, else port 5199
 // On GitHub: npm run cloud -- --mac <branch> "turn.mjs fly --out out" --to <folder>
+import { spawnSync } from 'child_process';
 import fs from 'fs';
 import { clock } from './clock.mjs';
 process.env.LONG ??= '45';
@@ -8,6 +9,7 @@ const { launch } = await import('./browser.mjs'),
   av = process.argv.slice(2),
   opt = (k, d) => (av.includes(k) ? av[av.indexOf(k) + 1] : d),
   what = av[0],
+  /* shahmama+bazaar: one after the other */ several = what.includes('+') && process.exit(Math.max(...what.split('+').map((n) => spawnSync('node', [import.meta.filename, n, ...av.slice(1)], { stdio: 'inherit' }).status ?? 1))),
   tall = av.includes('--tall'),
   EVERY = +opt('--every', 1),
   OUT = `${opt('--out', 'out')}/${what}_${tall ? 'tall' : 'wide'}`,
@@ -138,7 +140,7 @@ function stage([what, tall, sights]) {
     },
   };
   /* a sight: heights are above the ground there; the camera goes through its views, or stands (try: one picture per view, the hour in front) */
-  const up = ([x, y, z, a, b, d, f]) => [x, H(x, z) + y, z, a, H(a, d) + b, d, f],
+  const up = ([x, y, z, a, b, d, f], q) => [x, (q?.level ?? H(x, z)) + y, z, a, (q?.level ?? H(a, d)) + b, d, f],
     look = async (v, first) => {
       const l = Math.hypot(v[3] - v[0], v[5] - v[2]) || 1;
       if (first) P.teleport(v[0] - ((v[3] - v[0]) / l) * 9, v[2] - ((v[5] - v[2]) / l) * 9);
@@ -159,7 +161,7 @@ function stage([what, tall, sights]) {
       S[n] = {
         async set() {
           g.sky.set(q.hour, true);
-          this.way = (tall && q.tall ? q.tall : q.views).map(up);
+          this.way = (tall && q.tall ? q.tall : q.views).map((v) => up(v, q));
           await look(this.way[0], true);
         },
         at(u) {
