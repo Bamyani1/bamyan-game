@@ -78,10 +78,11 @@ const HARD = {
     /** the one at the corner turns his back for so long, then looks into the lane */ back: 9,
     /** seconds until one misses the other */ miss: 8,
     /** bandages he has at least in a new try */ cloth: 1,
+    /** how often they ward off a blow */ ward: 0.7,
   },
-  EASY = { second: 3.5, dog: 2, behind: 1, call: 12, back: 10, miss: 0, cloth: 2 },
+  EASY = { second: 3.5, dog: 2, behind: 1, call: 12, back: 10, miss: 0, cloth: 2, ward: 0.5 },
   /** what the coat leaves of his blows, and what their kicks take on top */ COAT = 0.75,
-  BOOT = 3,
+  BOOT = 2,
   /** he may stand where the lane begins for so many seconds, his hand not yet on the mouse, and nobody finds him */ GRACE = 30,
   LOOKS = { yaw: -2.15, wait: 3 },
   hard = (m: Run) => (m.tries ? EASY : HARD);
@@ -141,7 +142,7 @@ async function fight(m: Run, l: Lane) {
     for (const k of l.behind) if (!k.down) k.s.rest(false);
     S.raise(P.position, null, 1e9);
   };
-  hardy(m, S.men, H === EASY, COAT, BOOT);
+  hardy(m, S.men, H === EASY, COAT, BOOT, H.ward);
   n.lights.busy = true;
   n.lights.onFound = (_, p) => S.raise(p);
   n.lights.onCut = () => {
@@ -213,8 +214,8 @@ async function fight(m: Run, l: Lane) {
     up.forEach((k, i) => {
       const h = k.head;
       if (!h?.awake || h.squad.phase !== 'fight' || h.nerve < 0.45 || g.time - h.squad.shotT < 2.2) return;
-      /* three round him are enough, the others wait for a place */ if (
-        i > 2 ||
+      /* two round him are enough, the others wait for a place */ if (
+        i > 1 ||
         (i && (known < 0 || g.time - known < H.second)) ||
         g.time - (sent.get(k) ?? -9) < AGAIN
       )
