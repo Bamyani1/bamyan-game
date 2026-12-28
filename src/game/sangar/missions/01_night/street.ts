@@ -22,7 +22,7 @@ import { line } from './script';
 import { cut, during, face } from './shots';
 import { WRITTEN } from './written';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
-import { about, at, begin, goal, head, near, night, on, say, show, soon, tells } from './night';
+import { about, at, begin, goal, head, near, night, on, say, soon, tells } from './night';
 
 export const bazaar: Step = {
   id: 'bazaar',
@@ -44,7 +44,6 @@ export const bazaar: Step = {
     n.lamp?.silence();
     about(m, PURPOSE.both);
     head(m, GOAL.bazaar, [SHORE, ...ALONG, LANE], LABEL.way);
-    show(m, on(m, GAP));
     m.tip = TIP.fire;
     const k = (m.data.kaka = new Kaka(m));
     stalls(m);

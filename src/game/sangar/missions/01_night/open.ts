@@ -4,7 +4,7 @@ import { flat, V } from '../../noise';
 import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
 import { cries, says, talk } from './act';
-import { about, at, begin, goal, head, later, near, night, on, show, soon, talked, tells } from './night';
+import { about, at, begin, goal, head, later, near, night, on, soon, talked, tells } from './night';
 import { home, shots } from './open_shot';
 import { Below, FIELD, GLADE, LAMP, MEN, Offer, OUT, OUTSIDE, STEP, TO_BANK, TO_NOOK, TO_WEST, Valley, Wash, YardRadio } from './open_place';
 import { PURPOSE } from './words';
@@ -58,7 +58,6 @@ async function bread(m: Run, set: YardRadio) {
 const WALL_AT = { x: -652.7, z: -566.6 };
 /** Somebody calls over the wall of the yard, and Arman reads what is coming. Returns the seconds he needs for it. */
 async function neighbour(m: Run, old: Neighbour) {
-  show(m, on(m, WALL_AT, 2.5));
   await old.rises();
   return tells(m, WRITTEN.neighbour);
 }
@@ -86,7 +85,6 @@ export const wake: Step = {
     await bread(m, set);
     /* the song breaks off in every house at once */ set.stop();
     others.stop();
-    show(m, set.p);
     await m.wait(0.7);
     says(m, '1.2');
     await talked(m, 3);
@@ -316,7 +314,6 @@ export const river: Step = {
     m.after(() => (n.eyes.list = n.eyes.list.filter((e) => e !== beam)), true);
     m.tip = TIP.river;
     /* the light has a sign of its own, as an enemy; his goal is the one who can draw it away */ m.mark('goal', () => D.position, 'objective', LABEL.wolf);
-    show(m, on(m, LAMP, 1.5));
     goal(m, GOAL.river);
     /* a loss doesn't bring it back */ if (!m.data.keep?.guards) tells(m, WRITTEN.guards);
     m.data.keep = { ...m.data.keep, guards: true };

@@ -431,17 +431,15 @@ export async function begin(m: Run, dark = true) {
 }
 /** The view turns to a place by itself, unless he moves the mouse. */
 export function show(m: Run, p: V3) {
-  const g = m.g,
-    P = g.player;
-  const off = () => wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw);
-  /* he sees it already */ if (Math.abs(off()) < 0.5) return;
+  const P = m.g.player;
+  const to = () => Math.atan2(p.x - P.position.x, p.z - P.position.z);
+  /* he sees it already */ if (Math.abs(wrap(to() - P.camera.yaw)) < 0.5) return;
   let t = 0;
   m.each((dt) => {
     if (t > 1.6) return;
     /* beside it the direction says nothing: the view would swing along the wall */ if (Math.hypot(p.x - P.position.x, p.z - P.position.z) < 2) t = 9;
     t += dt;
-    if (Math.abs(g.input.mouse.dx) + Math.abs(g.input.mouse.dy) > 2) t = 9;
-    if (t < 9) P.camera.yaw += off() * (1 - Math.exp(-4 * dt));
+    if (t < 9 && !P.camera.lead(to(), 4, dt)) t = 9;
   });
 }
 /** A cut to another place, a little later. */

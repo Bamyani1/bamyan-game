@@ -1,8 +1,10 @@
 import type { Tree, Twigs } from '../world/twigs';
 import type { Body, Coat } from '../actors/sew';
+import type { Lies, Sits } from '../actors/laid';
 export interface Jobs {
   twigs: [Tree, Twigs];
   coat: [Body, Coat | null];
+  shirt: [Sits, Lies];
 }
 let W: Worker | null | undefined,
   id = 0;
@@ -15,7 +17,7 @@ const here = async () => {
     o.done(make(o.k, o.d as never) as never);
   }
 };
-/** Shapes that take long to work out are made beside the game: bare twigs, winter coats. */
+/** Shapes that take long to work out are made beside the game: bare twigs, winter coats, long shirts of men who sit. */
 export function forge<K extends keyof Jobs>(k: K, d: Jobs[K][0]): Promise<Jobs[K][1]> {
   if (W === undefined) {
     try {
