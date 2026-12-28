@@ -21,6 +21,7 @@ export async function film(name) {
     step = '',
     since = 0,
     begun = -1,
+    bang = -9,
     shot = null,
     looks = [],
     dice = 1;
@@ -67,7 +68,7 @@ export async function film(name) {
           .flatMap((v) => [v, v?.dog, v?.wolf])
           .find((v) => v?.body?.root && v.body.joint) ?? g.missions.life?.pack?.wolf
       )?.body ?? null,
-    /** a gun of his has just gone off */ fired: () => (window.__ears ?? []).slice(-60).some((c) => c[1] === 'play' && t - c[0] < 0.3 && /^own_(ak|kaka)$/.test(c[2][0])),
+    /** a gun of his has just gone off */ fired: () => t - bang < 0.3,
     hero:
       (up = 1.5) =>
       () =>
@@ -110,6 +111,11 @@ export async function film(name) {
     /** the game's own camera, `w` times as wide */ own:
       (w = 1) =>
       () => ({ mine: w }),
+  };
+  const play = g.audio.play.bind(g.audio);
+  g.audio.play = (n, ...a) => {
+    if (n === 'own_ak' || n === 'own_kaka') bang = t;
+    return play(n, ...a);
   };
   const css = () => {
     for (const a of document.getAnimations()) if (a.playState === 'running' && a.effect?.getComputedTiming().endTime < 1e7) a.finish();

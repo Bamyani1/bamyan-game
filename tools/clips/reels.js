@@ -54,13 +54,26 @@ export const REELS = {
         name: 'trucks',
         in: 'road',
         when: ({ G }) => column(G)[0]?.position.z > -282,
+        /* the headlights are drawn for the game's camera: here for one that stands before them */ set: (G) => {
+          const n = G.run().data.s01,
+            draw = n.beams.bind(n),
+            c = G.g.camera.position;
+          n.beams = (l, v) => {
+            const was = c.clone(),
+              cone = l.cone;
+            c.set(-309, G.ground(-309, -200) + 1, -200);
+            l.cone = (...a) => cone.call(l, ...a.slice(0, 6), a[6] * 0.35);
+            draw(l, v);
+            l.cone = cone;
+            c.copy(was);
+          };
+        },
         secs: 5,
         cams: {
           low: rail([-306.6, 0.3, -238], [-306.6, 0.3, -238], [-311.5, 1, -262], [-309, 1.4, -245], [58, 58], 1.6),
           line: rail([-308.6, 1.3, -196], [-308.6, 1.1, -196], [-312.6, 1.4, -270], [-311.4, 1.4, -240], [17, 17], 0.4),
-          side: car(1, [7, 3, 0.7, 0, 0, 1, 42], [4.5, 2.6, 0.7, 0, 0, 1.1, 42], 1.4),
+          front: car(0, [9, 1.5, 0.5, 0, 0, 0.9, 40], [6.5, 1, 0.4, 0, 0, 0.9, 40], 1.8),
           back: car(2, [-7, 1.2, 1.5, 12, 0, 1, 44], [-5.5, 0.4, 1.5, 12, 0, 1, 44], 1.4),
-          men: car(0, [-4.5, 2.2, 2.3, -1, 0, 1.6, 34], [-4, 1.9, 2.2, -1, 0, 1.6, 34], 1),
         },
       },
       {
