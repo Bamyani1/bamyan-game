@@ -175,7 +175,9 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
       #else
       outgoingLight -= totalSpecular * 0.55 * weave; /* cotton and wool, not leather */
       outgoingLight += reflectedLight.indirectDiffuse * ( 1.5 * weave + 0.42 * pSkin ) * pOcc; /* his dark clothes keep their colour and folds in the shade */
-      outgoingLight += ( vec3( dot( reflectedLight.indirectDiffuse, vec3( 0.3, 0.59, 0.11 ) ) ) - reflectedLight.indirectDiffuse ) * 0.8 * pSkin * pOcc * ( 1.0 - smoothstep( 0.2, 2.5, dot( reflectedLight.directDiffuse, vec3( 0.33 ) ) / max( 0.004, dot( reflectedLight.indirectDiffuse, vec3( 0.33 ) ) ) ) ); /* sand below does not turn a neck in the shade orange */
+      { /* the sun leaves no shine on skin in the shade, and sand below does not turn it orange there */
+        float shade = pSkin * ( 1.0 - smoothstep( 0.2, 2.0, dot( reflectedLight.directDiffuse, vec3( 0.33 ) ) / max( 0.004, dot( reflectedLight.indirectDiffuse, vec3( 0.33 ) ) ) ) ); vec3 shine = reflectedLight.directSpecular * shade;
+        outgoingLight += ( vec3( dot( reflectedLight.indirectDiffuse, vec3( 0.3, 0.59, 0.11 ) ) ) - reflectedLight.indirectDiffuse ) * 0.45 * shade * pOcc - shine; reflectedLight.directSpecular -= shine; }
       #endif
       { vec3 oc = mix( vec3( pOcc ), pow( vec3( pOcc ), vec3( 0.98, 1.0, 1.01 ) ), pSkin ); outgoingLight -= reflectedLight.indirectDiffuse * ( 1.0 - oc ) + reflectedLight.directDiffuse * 0.38 * ( 1.0 - oc ) + ( reflectedLight.indirectSpecular * ( 1.0 - pOcc * pOcc ) + reflectedLight.directSpecular * ( 1.0 - pOcc ) ) * GLOSS; } /* the shade from around, redder on skin */
       #if defined( J_HEAD ) && NUM_DIR_LIGHTS > 0
