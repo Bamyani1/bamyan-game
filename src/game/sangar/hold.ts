@@ -8,6 +8,7 @@ const Y = new THREE.Vector3(0, 1, 0),
   d = new THREE.Vector3(),
   up = new THREE.Vector3(),
   side = new THREE.Vector3(),
+  wrist = new THREE.Vector3(),
   M = new THREE.Matrix4();
 const LOW = new THREE.Vector3(0.62, -0.36, 0.7).normalize(),
   ELB = [new THREE.Vector3(0.35, -0.75, 0.1).normalize(), new THREE.Vector3(-0.8, -0.55, -0.1).normalize()];
@@ -64,6 +65,12 @@ export function hold(r: Rig, o: THREE.Object3D, s: Aim) {
     .addScaledVector(d, GUN.left.z - load * 0.26)
     .addScaledVector(up, GUN.left.y - 0.035 - load * 0.06 * Math.abs(Math.sin(s.load * 9)))
     .addScaledVector(side, 0.012);
+  /* where his arm doesn't reach the end of the wood he takes it nearer to the lock */ r.local('L_UpperArm', a);
+  r.local('L_Forearm', b);
+  const arm = a.distanceTo(b) + b.distanceTo(r.local('L_Hand', wrist)) + 0.055,
+    ahead = b.copy(L.p).sub(a).dot(d),
+    off = ahead * ahead - b.lengthSq() + arm * arm;
+  if (b.lengthSq() > arm * arm) L.p.addScaledVector(d, -Math.min(0.2, ahead - Math.sqrt(Math.max(0, off))));
   L.f.copy(side).multiplyScalar(-0.8).addScaledVector(d, 0.5).addScaledVector(up, 0.25).normalize();
   L.n.copy(up).multiplyScalar(0.95).addScaledVector(side, -0.25).normalize();
   L.dir = 1;

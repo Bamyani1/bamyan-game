@@ -6,7 +6,7 @@ import type { Run } from '../../../run';
 import { facing } from './door_cast';
 import { FAR, holds } from './door_place';
 import type { No } from './script';
-type Beat = Extract<No, `9.${string}`> | 'still' | 'long' | 'howl' | 'gun';
+type Beat = Extract<No, `9.${string}`> | 'still' | 'long' | 'howl';
 /** head: `to` 1 looks at the other, -1 up the lane, 0 straight on; `up` raises it, `no` shakes it; `bend` of the back; `lift` 1 brings the glasses up before him in both hands; `cry` shakes his shoulders; `away` turns his face aside */
 interface Mien {
   to: number;
@@ -25,33 +25,21 @@ const LATIF: Table = {
     /* on them first; then he asks, and looks up the lane where they have gone */ '9.4': (t) =>
       t < 2.4 ? mien({ up: -0.55, lift: 1 }) : mien({ to: t > 4.6 && t < 6.2 ? -1 : 1, up: 0.02, lift: 0.8, bend: 0.12 }),
     '9.5': () => mien({ to: 1, up: 0, lift: 0.8 }),
-    '9.6': (t) => mien({ up: -0.55, no: t > 0.8 ? 0.4 : 0, lift: 1, bend: 0.16, cry: 0.8 }),
-    '9.7': (t) => mien({ to: t < 0.8 ? 0 : 1, up: t < 0.8 ? -0.5 : 0, lift: 0.8 }),
+    '9.7b': () => mien({ to: 1, up: 0, lift: 0.8 }),
     '9.8': () => mien({ to: 1, up: 0.02, lift: 0.4, bend: 0.14 }),
     '9.9': () => mien({ to: 1, up: 0, lift: 0.3 }),
     /* a moment too long */ long: () => mien({ to: 1, up: 0.02, lift: 0.3 }),
     howl: () => mien({ to: -1, up: 0.15, lift: 0.3 }),
-    '9.10': () => mien({ to: 1, up: 0, lift: 0.2 }),
-    gun: () => mien({ up: -0.5, bend: 0.1 }),
-    '9.11': (t) => mien({ to: t < 1.8 ? 0 : 1, up: t < 1.8 ? -0.5 : 0 }),
-    '9.12': () => mien({ to: 1, up: 0 }),
-    '9.13': (t) => mien({ to: t < 2.2 ? 1 : -1, up: 0.05 }),
   },
   JAN: Table = {
     still: () => mien({ to: 1, up: -0.1 }),
     '9.4': (t) => mien({ to: 1, up: t > 3 ? -0.3 : -0.08 }),
     '9.5': (t) => mien({ to: 1, up: t < 1.6 ? -0.45 : -0.05, bend: 0.12 }),
-    '9.6': () => mien({ to: 1, up: -0.25 }),
-    '9.7': () => mien({ to: 1, up: 0 }),
+    '9.7b': () => mien({ to: 1, up: 0 }),
     '9.8': (t) => mien({ to: 1, up: t < 2 ? 0 : -0.15 }),
     /* he can't say it to his face */ '9.9': () => mien({ to: 1, up: -0.35, away: 0.55, bend: 0.08 }),
     long: () => mien({ to: 1, up: -0.4, away: 0.6, bend: 0.08 }),
     howl: () => mien({ to: 0, up: 0.22 }),
-    '9.10': (t) => mien({ to: t < 2 ? 0 : 1, up: t < 2 ? 0.15 : 0 }),
-    gun: () => mien({ to: 1, up: -0.25 }),
-    '9.11': () => mien({ to: 1, up: 0 }),
-    '9.12': (t) => mien({ to: 1, up: t < 1.6 ? 0 : -0.3 }),
-    '9.13': () => mien({ to: 1, up: 0.02 }),
   };
 /** Goes over softly from one look to the next. */
 class Manner {
@@ -77,7 +65,6 @@ const turned = (q: { position: THREE.Vector3; yaw: number }, to: { x: number; z:
 };
 /** The two face to face before the storeroom. */
 export class Both {
-  /** he has put the glasses away */ away = false;
   private beat: Beat = 'still';
   private t = 0;
   private a = new Manner();
@@ -99,7 +86,7 @@ export class Both {
   /** Also under what else his hands do. */ his = (r: Rig, dt: number) => {
     const { latif } = this,
       n = this.a.pose(r, dt, (LATIF[this.beat] ?? mien)(this.t), turned(latif, this.P.position), turned(latif, FAR));
-    if (!this.away) holds(r, this.glasses, this.t, n.lift);
+    holds(r, this.glasses, this.t, n.lift);
   };
   say(beat: Beat) {
     this.beat = beat;

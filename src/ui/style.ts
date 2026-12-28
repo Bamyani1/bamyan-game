@@ -84,7 +84,8 @@ html:not(.dari) .fa{display:none!important}
 .b-sub p.fa{font-size:calc(1.26rem*var(--subs,1));line-height:1.7;color:#f0e6d0}
 .subbox .b-sub{background:rgba(14,9,5,.86)}.subbox .b-sub::before{display:none}
 /* toasts */
-.b-toasts{position:absolute;right:2.2rem;top:1.8rem;width:21rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem}
+.b-toasts{position:absolute;right:2.2rem;top:1.8rem;width:21rem;display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem;transition:top .35s}
+/* under a goal that is large */#ui:has(.b-obj.big) .b-toasts{top:9.5rem}
 .b-toast{background:var(--wv) 0 0/.55rem auto repeat-y,rgba(18,34,63,.92);padding:.75rem 1rem .8rem 1.45rem;animation:b-in .32s cubic-bezier(.2,.8,.2,1);transition:opacity .5s,transform .5s}
 .b-toast b{display:block;font:500 1.15rem/1.3 Kufi}.b-toast>span{display:block;font-size:1.08rem;line-height:1.32}
 .b-toast.out{opacity:0;transform:translateX(1.5rem)}
