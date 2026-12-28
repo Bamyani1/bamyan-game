@@ -488,7 +488,7 @@ SPECS.urus = {
   cargo: [0, 0.95, -1.75],
   cabin: [-1.7, 1.1],
   belt: 1.2,
-  /* first the blue-violet of the picture, then a wilder one each time */ colors: [0x2a1d78, 0x6be000, 0xff5a00, 0xff1f9c, 0x00cfc4, 0xffc800, 0x9a14ff, 0xe0061c, 0x0a50ff, 0xc8ff1a],
+  /* first the blue-violet of the picture, then a wilder one each time */ colors: [0x30205a, 0x6be000, 0xff5a00, 0xff1f9c, 0x00cfc4, 0xffc800, 0x9a14ff, 0xe0061c, 0x0a50ff, 0xc8ff1a],
 };
 SPECS.bicycle = {
   ...SPECS.motorbike,

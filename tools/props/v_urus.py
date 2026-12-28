@@ -69,6 +69,46 @@ for o in src:
         if was and ntri(p)>400 and max(d)<.27: deci(p,ntri(p)//4);smooth(p,40)   # door handles, antenna
         elif was: lay(p,*was)
         p["laid"]=bool(was)
+# the model closes the cabin at the height of the windows: that lid goes, and the shelf under the windscreen ends before the wheel
+def lid(o):
+    bm=bmesh.new();bm.from_mesh(o.data);bm.normal_update()
+    if ntri(o)==116: bmesh.ops.delete(bm,geom=[f for f in bm.faces if abs(f.normal.z)>.9 and -.95<f.calc_center_median().y<1.42 and 1.15<f.calc_center_median().z<1.4],context="FACES")
+    else:
+        for v in bm.verts:
+            if 1.1<v.co.z<1.275 and -.75<v.co.y<-.45 and abs(v.co.x)<.8: v.co.y-=.27;v.co.z+=.012
+    bm.to_mesh(o.data);bm.free()
+for o in body:
+    if o["k"]=="matt" and ntri(o) in(116,900): lid(o)
+# a dark lip behind the edge of every painted panel, or the light inside shines through the gaps between them
+def edge(o,deep=.014,under=.009):
+    bm=bmesh.new();bm.from_mesh(o.data);bm.normal_update();V=[];F=[]
+    for e in bm.edges:
+        if len(e.link_faces)!=1: continue
+        f=e.link_faces[0];a,b=e.verts;out=(e.verts[1].co-e.verts[0].co).cross(f.normal).normalized()
+        if out.dot((a.co+b.co)/2-f.calc_center_median())<0: out=-out
+        q=[v.co-v.normal*.002 for v in(a,b)]+[v.co-v.normal*deep+out*under for v in(b,a)];n=(q[1]-q[0]).cross(q[2]-q[0]);i=len(V);V+=q;F.append([i,i+1,i+2,i+3] if n.dot(f.normal)>0 else [i+3,i+2,i+1,i])
+    bm.free();return new("lip",V,F,M["tread"])
+lips=[edge(o) for o in body if o["laid"] and max(bb(o)[1]-bb(o)[0])>.6 and bb(o)[1].z>.75+LIFT and ntri(o)>450]
+print("lips",sum(map(ntri,lips)))
+def dull(o):
+    """the sides of a panel that face into the gap, dark, or they mirror the sky as thin white lines"""
+    bm=bmesh.new();bm.from_mesh(o.data);bm.normal_update();S=set();seen=set()
+    for e in bm.edges:
+        if len(e.link_faces)!=1 or e.link_faces[0].index in seen: continue
+        a=e.link_faces[0];T=[a];R_={a};rim=0;turn=False
+        while T:
+            f=T.pop()
+            for d in f.edges:
+                if len(d.link_faces)==1: rim+=d.calc_length()
+                for g in d.link_faces:
+                    if g.normal.dot(f.normal)<.6: turn=True
+                    elif g not in R_ and g.normal.dot(f.normal)>.85: R_.add(g);T.append(g)
+        seen|={f.index for f in R_}
+        if turn and sum(f.calc_area() for f in R_)<.05*rim: S|={f.index for f in R_}
+    bm.free();face_mat(o,lambda c,n,q:q.index in S,M["tread"]);return len(S)
+print("dull",sum(dull(o) for o in body if o["laid"]))
+for o in body:
+    if o["k"]=="matt" and 60<ntri(o)<200: setm(o,M["tread"])   # what lies under the gaps
 hub=(min(hubs),max(hubs));print("hubs",hub)
 heavy=[o for o in body if o["k"]=="matt" and 1.9<bb(o)[0].y and bb(o)[1].x<.6 and ntri(o)>800]
 for o in heavy: deci(o,int(ntri(o)*.45))
@@ -171,13 +211,15 @@ def bucket(x):
     return L
 I+=bucket(.38)+bucket(-.38)
 I+=[box("bench",(0,.86,.60+z),(1.42,.52,.18),le,.05,3,(.08,0,0)),box("bbk",(0,1.18,.92+z),(1.42,.14,.62),le,.05,3,(-.32,0,0)),box("floor",(0,-.0,.30+z),(1.62,2.7,.03),M["void"]),box("tun",(0,-.05,.45+z),(.24,1.65,.32),fb,.05,3),box("arm",(0,.12,.66+z),(.22,.42,.12),le,.03,3),box("sh",(0,-.42,.63+z),(.20,.34,.05),M["black"],.02,2,(.22,0,0)),
- box("dash",(0,-.93,.99+z),(1.56,.52,.14),fb,.05,3),box("dash2",(0,-.74,.88+z),(1.52,.20,.18),le,.05,3),box("hood",(.38,-.71,1.03+z),(.36,.17,.07),fb,.03,2),box("scr",(0,-.655,.93+z),(.30,.03,.17),M["black"],.01,2,(-.3,0,0)),box("scr2",(0,-.60,.76+z),(.26,.03,.14),M["black"],.01,2,(-.7,0,0)),box("fire",(0,-1.12,.62+z),(1.6,.03,.72),fb),box("shelf",(0,1.62,1.10+z),(1.30,.72,.03),fb,.01,1),box("rback",(0,1.40,.70+z),(1.42,.03,.80),fb)]
+ box("dash",(0,-1.00,1.070+z),(1.60,.40,.12),fb,.045,3),box("dash2",(0,-.87,0.950+z),(1.52,.20,.15),le,.05,3),box("hood",(.38,-.83,1.130+z),(.38,.20,.06),fb,.028,3),box("scr",(0,-.775,1.005+z),(.31,.02,.15),M["black"],.01,2,(-.25,0,0)),box("scr2",(0,-.70,0.840+z),(.27,.03,.15),M["black"],.01,2,(-.7,0,0)),
+ box("trim",(-.42,-.768,0.965+z),(.50,.012,.012),ac),box("trimb",(-.42,-.768,0.935+z),(.50,.012,.03),M["black"],.004,1),*[box("vent",(x,-.777,1.025+z),(.15,.03,.05),M["black"],.012,2) for x in(-.70,-.25,.70)],*[box("slat",(x,-.760,1.025+z+q),(.13,.006,.005),M["steel"]) for x in(-.70,-.25,.70) for q in(-.011,.011)],box("seam",(-.36,-.90,1.131+z),(.70,.006,.004),ac),box("fire",(0,-1.12,.68+z),(1.6,.03,.84),fb),box("shelf",(0,1.62,1.10+z),(1.30,.72,.03),fb,.01,1),box("rback",(0,1.40,.70+z),(1.42,.03,.80),fb)]
+I+=[box("kick",(s*.80,-.88,.66+z),(.05,.42,.80),fb,.01,1) for s in(1,-1)]
 for s in(1,-1):
-    for y,l in((-.36,1.05),(.72,.80)): I+=[box("card",(s*.845,y,.80+z),(.035,l,.62),fb,.015,2),box("ar",(s*.81,y+.04,.83+z),(.07,l*.55,.06),le,.02,2),box("pull",(s*.815,y-.25,.90+z),(.03,.12,.03),M["steel"],.008,2)]
+    for y,l in((-.36,1.05),(.72,.80)): I+=[box("card",(s*.845,y,.825+z),(.035,l,.67),fb,.015,2),box("ar",(s*.81,y+.04,.83+z),(.07,l*.55,.06),le,.02,2),box("pull",(s*.815,y-.25,.90+z),(.03,.12,.03),M["steel"],.008,2)]
 for o in I:
     if o.name.split(".")[0] not in("spare",): smooth(o,40)
 print("made",sum(map(ntri,I)))
-b=join(body+I,"body");print("body",ntri(b),bb(b));uvatlas(b)
-st=steering((.38,-.42,.985+z),.185,math.radians(-64),mat("steer",(.03,.03,.03),.6))
+b=join(body+lips+I,"body");print("body",ntri(b),bb(b));uvatlas(b)
+st=steering((.38,-.42,.985+z),.185,math.radians(-64),mat("steer",(.03,.03,.03),.6));st.data.transform(Matrix.Rotation(math.pi,4,"Z"))   # the third spoke points down
 if not os.environ.get("NOBAKE"): bake_wear(b,"urus",1024,.35,amount=.5)
 export(OUT+"/urus.glb",[b,st]+V)
