@@ -1,4 +1,4 @@
-# BAMYAN: The Light of Salsal
+# Salsal
 
 Third-person open-world browser game on real Bamyan map data, summer, before 2021. Three.js 0.187 (WebGL2), Rapier, postprocessing, TypeScript, Vite.
 
@@ -154,7 +154,7 @@ Free roam: tea, taxi-style rides, 12 hidden pottery sherds, police heat for bad 
 - What stands on the screen by itself is little (`ui/index.ts`): the goal in one line; of its second line only a key or a number (`gist` in `ui/keys.ts`), all of it with the reminder and in the pause menu; one goal mark, whose name goes after 6 s; a lesson as keys and a word or two (`lesson`); map, health and place name while they help (`Hud.need`); the clock at its start, at each half minute and under 30 s. Mouse and controller buttons are pictures (`ui/keypics`, Kenney).
 - Guiding the player is one system for all missions, in `game/guide.ts`, reached through the calls of `run.ts` (`goal`, `reach`, `use`, `ride`, `teach`, `stay`, `did`, `fail`). It shows one goal, its marker, arrows on the ground (`ui/way.ts`), a button at the moment it is needed, and a reminder after 35 seconds without progress. How to use each call: `game/sangar/missions/README.md`, "Telling the player what to do". `node tools/qa/guide.mjs <mission>` writes down everything a newcomer sees, second by second.
 
-## Sangar (the second story)
+## Salsal, the main story (called Sangar in the code)
 A story of its own beside the first one, with its own entry in the title menu and its own save (`bamyan.sangar`); it never touches `bamyan.save`. Four friends, Gorg-e Khakestari (the Grey Wolf), led by Arman Mohsen, against the Dark Army, an invented armed movement that has taken the country. Everything about it is in `game/sangar`; a mission that has `tale: 'sangar'` belongs to it. Its people were renamed in December 2026, the code was not: `jan` is Arman, `latif` Sohrab, `roya` Laila, `ali` Omid, `enayat` Farhad, `qader` Jawad, `sardar` Zamir, Kaka Qurban is Kaka Rahim. The old missions keep Jan Mohsen and Kaka Qurban; what both games share asks `called` in `game/sangar/words.ts`.
 
 **The town in Sangar's free play** (`src/game/town`, on `g.town`). It asks one state, `towns` in the save of Sangar: occupied, free or retaken. `rules.ts` holds what is true in each (hours of the shops, crowd, curfew, patrols, loudspeaker), `places.ts` the real crossings of each city, `words.ts` all texts. `Party` is a group of soldiers (calm, stop, chase, fight, back); `Post` and `Patrol` are the two kinds. They question and run after him, they do not shoot. Everything stands only within 130 m of the player, wears materials that are prepared while loading and adds no light: lamps are drawn by the glow mesh of Sangar. The street obeys through `Week.order` (hours, crowd, school, children) and `Day.mood` (what people say). Both are null in the old game, and then nothing there changes.

@@ -543,7 +543,7 @@ class Missions implements MissionsApi {
       !first
         ? ['Mission done again', 'باز خلاص شد']
         : this.tale.data.done.length === 1
-          ? ['The first mission of Sangar is done', 'ماموریت اول سنگر خلاص شد']
+          ? ['The first mission of Salsal is done', 'ماموریت اول سنگر خلاص شد']
           : ['Mission done', 'ماموریت خلاص شد'],
       'pass',
       { facts: r.facts, secs: open ? 10 : 7, key: open ? [`Next: ${next.title}`, `بعدی: ${next.dari}`] : undefined },
