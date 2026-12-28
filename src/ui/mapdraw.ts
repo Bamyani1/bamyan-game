@@ -969,6 +969,12 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
       L(0, 2, -1.6, -3.6);
       L(3.6, 2, 2, -4.2, 3.6, -4.6);
       break;
+    case 'flag':
+      L(-4.4, 6, -4.4, -6);
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) if (!((i + k) & 1)) x.fillRect(-3.6 + i * 2.3, -5.8 + k * 2.3, 2.3, 2.3);
+      x.lineWidth = 0.8;
+      x.strokeRect(-3.6, -5.8, 9.2, 6.9);
+      break;
     case 'herb':
       L(0, 6, 0, -2);
       O(0, -4, 1.4, 2.2);

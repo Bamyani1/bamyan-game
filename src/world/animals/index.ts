@@ -9,7 +9,7 @@ import { Hands } from '../../game/life/hands';
 import { shape } from '../../actors/animals';
 import { rel, vehicles } from '../../actors/shared';
 import { Chase, alarm, banged, heard, listen, passing } from './chase';
-import { Beast, crowd, pace, type Crowd } from './crowd';
+import { Beast, crowd, pace, tame, type Crowd } from './crowd';
 import type { Clip } from './clips';
 import { load, strawFloor, type Load } from './loads';
 import { COATS, WINTER, type Beastly } from './model';
@@ -363,6 +363,15 @@ class Zoo {
         }
       }
     }
+    if (b.kind !== 'dog')
+      for (const { position: q } of tame) {
+        /* they know a wolf when they smell one */ const d = Math.hypot(b.x - q.x, b.z - q.z);
+        if (d > 9) continue;
+        h.ax = q.x;
+        h.az = q.z;
+        h.watch = Math.max(h.watch, 1.5);
+        if (d < 4.5 && b.kind !== 'cow') hit = true;
+      }
     for (const v of vehicles(g)) {
       if (Math.abs(v.position.x - b.x) > 16 || Math.abs(v.position.z - b.z) > 16) continue;
       const q = rel(v, b.x, b.z),

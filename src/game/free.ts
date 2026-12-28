@@ -12,6 +12,11 @@ import type { Hero } from '../actors/player';
 import { CLEAN, type Own } from './own/list';
 import { count } from './own/market';
 import { digits, type Pair } from '../core/read';
+export interface Best {
+  best: number;
+  at: number[];
+  won?: number;
+}
 export interface Save {
   v: 1;
   done: string[];
@@ -23,9 +28,13 @@ export interface Save {
   friends?: Record<string, number>;
   log?: Record<string, { n: number; best?: number }>;
   /** small meetings: how often, the best result */ met?: Record<string, { n: number; best?: number }>;
+  /** races and time runs: the best time in seconds, when he was at each gate then, races won */ times?: Record<string, Best>;
   views?: string[];
+  /** the old photographs: those found, and the one in his hand */ old?: { got: string[]; now?: string };
   /** guide book: places visited, places photographed */ places?: string[];
   shots?: string[];
+  /** Gorgak was left at home */ wolfHome?: boolean;
+  /** Sohrab goes along in free play */ sohrab?: boolean;
   /** things to do that were pointed out once */ shown?: string[];
   /** hints already shown: 1 the journal, 2 taxi work */ told?: number;
   faces?: Record<string, number>;
@@ -443,6 +452,7 @@ export class Free {
     if (g.ui.blocking) return;
     this.hints(dt);
     if (this.photo && P.camera.mode !== 'photo') this.photo = false;
+    this.shots.more = this.life.old.keys;
     this.shots.update(dt, this.photo);
     if (g.input.pressed('KeyT') && !this.life.cur && !this.photo) {
       if (this.fare) this.endFare(['You have stopped taxi work.', 'تکسی‌رانی را بس کردی.']);
@@ -566,6 +576,7 @@ export class Free {
         true,
         shoot ??
           (() => {
+            if (this.life.old.shoot()) return;
             g.audio.play('shutter');
             const q = this.life.guide?.aimed;
             g.ui.snap(`${q?.en ?? 'Bamyan'}, ${clock(g.sky.time)}`, q?.id);

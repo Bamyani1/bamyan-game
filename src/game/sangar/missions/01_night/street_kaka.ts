@@ -53,7 +53,7 @@ export class Kaka {
       g.engine.adopt(o);
       m.after(() => o.removeFromParent());
     }
-    const c = g.physics.staticBox(KAKA_AT.x, y + 0.2, KAKA_AT.z, 0.26, 0.2, 0.75, KAKA_AT.yaw);
+    /* so high that nobody steps onto him */ const c = g.physics.staticBox(KAKA_AT.x, y + 0.5, KAKA_AT.z, 0.26, 0.5, 0.75, KAKA_AT.yaw);
     this.clear = () => {
       if (this.solid) g.physics.world.removeCollider(c, false);
       this.solid = false;

@@ -133,6 +133,10 @@ export abstract class Act {
     return false;
   }
   /** Goes on while the player drives. */ rides = false;
+  /** A race: falls belong to it, he gets on again with E, and nobody comes along. */ races = false;
+  /** The best so far in words, when a number does not say it. */ get record(): string | undefined {
+    return undefined;
+  }
   begin() {}
   tick(_dt: number) {}
   end() {}
