@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SHADE } from './shade';
 import { Spare } from './spare';
 import { Press } from './press';
 import { describe } from './kinds';
@@ -308,6 +309,26 @@ export class Gate {
     };
     if (!was && l.length) requestIdleCallback(turn);
   }
+  /** After the title, for a thing that will soon come into view: its pictures, and its shaders too, one part in each idle moment. */
+  soon(root: THREE.Object3D) {
+    this.early(root);
+    const l: Drawn[] = [];
+    root.traverse((o) => (o as Drawn).material && l.push(o as Drawn));
+    const turn = (d: IdleDeadline) => {
+      if (d.timeRemaining() > 5) {
+        const o = l.shift()!;
+        for (const m of list(o.material)) this.adopt(m);
+        plain(o);
+        try {
+          this.compile({ o, need: null, tex: [], t: 0, open: 0 }, false);
+        } catch (e) {
+          console.warn('gate', o.name, e);
+        }
+      }
+      if (l.length) requestIdleCallback(turn);
+    };
+    if (l.length) requestIdleCallback(turn);
+  }
   /** Before each picture. ms: how long this may take. */
   step(ms = 2.5) {
     if (!this.isOn) return;
@@ -426,10 +447,11 @@ export class Gate {
   private swapped: Drawn[] = [];
   private note(o: Drawn) {
     for (const { m, shadow } of this.fair(o))
-      this.raw.push({
-        name: `${shadow ? 'shadow of ' : ''}${o.name || o.parent?.name || o.parent?.parent?.name || o.type}: ${m.name || m.type}`,
-        kind: describe(o, m),
-      });
+      if (shadow || m !== SHADE)
+        /* the camera never draws that one */ this.raw.push({
+          name: `${shadow ? 'shadow of ' : ''}${o.name || o.parent?.name || o.parent?.parent?.name || o.type}: ${m.name || m.type}`,
+          kind: describe(o, m),
+        });
   }
   /** The browser makes the final program for the chip only when a kind of surface is drawn for the first time. On a computer that has not seen the game before, that halts it for 0.1 to 0.24 s each time. So one triangle of each kind is drawn under the loading screen, into the picture and into the shadow maps, by three.js itself: drawn by hand, a shape whose corners are not on the chip yet stays empty for good. */
   private async first(items: Item[], step: (k: number) => void) {

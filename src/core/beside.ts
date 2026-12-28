@@ -13,6 +13,7 @@ export interface Asked {
     { strips: StripGeo[]; under: Bytes },
   ];
   /** the painted ground of the map screen */ relief: [{ splatA: ImageData }, Uint8ClampedArray<ArrayBuffer>];
+  /** pictures for `layers` that the page has fetched, by their address */ had: [Record<string, Blob>, null];
   /** list: name, colour when it is missing, file ending. S: pixels a side */ layers: [
     { base: string; list: [string, number, string][]; S: number },
     { cd: Bytes; nd: Bytes; avg: number[][] },

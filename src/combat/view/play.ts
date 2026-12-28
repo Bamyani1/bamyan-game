@@ -15,6 +15,7 @@ import type { GunId, Struck } from '../types';
 import { AK } from './ak';
 import { Arms } from './arms';
 import type { GunView } from './gun';
+import { later } from '../../core/later';
 import { KAKA } from './kaka';
 import { link } from './link';
 /** The gun of the new version (core/next.ts): when it is in his hands, when the view belongs in his eyes, shots, loading, and what the body does meanwhile for its shadow. */
@@ -104,20 +105,24 @@ export class Play {
   private async ready() {
     type Model = ConstructorParameters<typeof Arms>[1] | null;
     const load = (n: string) => this.g.assets.model(n) as unknown as Promise<Model>,
-      ids = Object.keys(VIEWS) as GunId[],
-      [jan, ...models] = await Promise.all([load('arms/jan.glb'), ...ids.map((id) => load(VIEWS[id]!.model))]),
-      l = await this.lying();
-    if (!jan) return l;
-    models.forEach((m, i) => {
-      if (!m) return;
-      const a = new Arms(this.g, m, jan, VIEWS[ids[i]]!);
-      this.g.engine.adopt(a.o);
-      for (const q of a.things) q.userData.early = true;
-      a.hang(false);
-      this.g.scene.add(a.o);
-      this.g.engine.placed.push(() => a.send());
-      this.kit[ids[i]] = a;
-      l.push(a.o);
+      [jan, ak] = await Promise.all([load('arms/jan.glb'), load(AK.model)]),
+      l = await this.lying(),
+      into = (id: GunId, m: Model) => {
+        if (!m || !jan) return;
+        const a = new Arms(this.g, m, jan, VIEWS[id]!);
+        this.g.engine.adopt(a.o);
+        for (const q of a.things) q.userData.early = true;
+        a.hang(false);
+        this.g.scene.add(a.o);
+        this.g.engine.placed.push(() => a.send());
+        this.kit[id] = a;
+        l.push(a.o);
+        return a.o;
+      };
+    into('ak', ak);
+    void later(async () => {
+      const o = into('enfield', await load(KAKA.model));
+      if (o) this.g.engine.gate.early(o);
     });
     return l;
   }

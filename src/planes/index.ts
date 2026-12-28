@@ -1,5 +1,6 @@
 /** Planes at the airport of Bamyan that the player can fly: walking up, getting in, flying, landing, getting out (docs/ARCHITECTURE.md, Planes). */
 import * as THREE from 'three';
+import { later } from '../core/later';
 import type { Game, System } from '../core/types';
 import type { Pair } from '../core/read';
 import { RAPIER, SOLID } from '../core/physics';
@@ -783,7 +784,7 @@ export function create(g: Game): System {
   (window as unknown as { __planes?: unknown }).__planes = { pilot, AXIS };
   return {
     name: 'planes',
-    async init() {
+    init() {
       const C = (x: number, y: number, z: number, a: number, b: number, c: number): Type['skin'][number] => [V(x, y, z), new RAPIER.Cuboid(a, b, c)];
       const small: Type = {
         file: 'small',
@@ -863,12 +864,15 @@ export function create(g: Game): System {
         [small, -99, 1117, 0.337],
         [twin, -133, 1129, 0.337],
       ] as [Type, number, number, number][]) {
-        const m = await g.assets.model(`planes/${t.file}.glb`);
-        if (!m) continue;
-        const b = new Body(g, m.scene.clone(), t.solid, t.blade);
-        pilot.add(new Plane(t, b, [x, g.world.heightAt(x, z) + 0.05, z, yaw]));
-        g.scene.add(b.root);
-        g.engine.adopt(b.root);
+        void later(async () => {
+          const m = await g.assets.model(`planes/${t.file}.glb`);
+          if (!m) return;
+          g.engine.gate.early(m.scene);
+          const b = new Body(g, m.scene.clone(), t.solid, t.blade);
+          pilot.add(new Plane(t, b, [x, g.world.heightAt(x, z) + 0.05, z, yaw]));
+          g.scene.add(b.root);
+          g.engine.adopt(b.root);
+        });
       }
       ready = true;
     },

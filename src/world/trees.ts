@@ -1,6 +1,7 @@
 /** The valley's trees: near and middle meshes, far pictures, whole rows and groves past 900 m, and light shapes for shadows. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { picture } from '../core/picture';
 import type { Game } from '../core/types';
 import type { Parts } from '../core/parts';
@@ -8,6 +9,7 @@ import { cutLeaves } from './leafcut';
 import { plots } from './plots';
 import { atLakes } from './amir/data';
 import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
+import { get } from '../core/get';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 type Shared = Record<string, THREE.IUniform>;
 type Mats = { material: THREE.Material; depth: THREE.Material };
@@ -503,8 +505,8 @@ function dataTexture(tex: THREE.Texture, colour: boolean) {
 
 /** Loads everything. base = folder of manifest.json, with a slash at the end. */
 async function loadTrees(base: string) {
-  const manifest: Manifest = await (await fetch(base + 'manifest.json')).json();
-  const gl = await new GLTFLoader().loadAsync(base + manifest.meshes);
+  const manifest: Manifest = await (await get(base + 'manifest.json')).json();
+  const gl = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await (await get(base + manifest.meshes)).arrayBuffer(), base);
   const geo: Record<string, THREE.BufferGeometry> = {},
     found: THREE.MeshStandardMaterial[] = [];
   gl.scene.traverse((x) => {

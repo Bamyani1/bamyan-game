@@ -1,5 +1,6 @@
 /** The night sky of the real place: every star stands where it does, and the glow of the Milky Way is a photograph (ESO/S. Brunier, docs/credits/v3_stars.json), put in place by tools/geo/stars.py. */
 import * as THREE from 'three';
+import { get } from '../core/get';
 /** Shared by the dome and by the lakes, which mirror it. stary: how far the stars are out, how much the moon drowns them, how thin and still the air is over this place. */
 export const starry = {
   tStars: { value: null as THREE.Texture | null },
@@ -20,7 +21,7 @@ const FACE = 64;
 export async function loadStars() {
   const base = `${import.meta.env.BASE_URL}assets/sky/`,
     [b, m] = await Promise.all([
-      fetch(base + 'stars.bin').then((r) => {
+      get(base + 'stars.bin').then((r) => {
         if (!r.ok) throw new Error('stars.bin ' + r.status);
         return r.arrayBuffer();
       }),

@@ -5,6 +5,7 @@ import { divide } from '../../core/parts';
 import { inflate, tileAt, tileKey } from '../valley/format';
 import { noise } from '../../core/noise';
 import { ROW } from './data';
+import { get } from '../../core/get';
 /** Middle, knots per side and metres between them, as the tool writes them. */
 const X0 = 2560,
   Z0 = 17408,
@@ -158,14 +159,14 @@ export async function farHills(g: Game) {
   const base = `${import.meta.env.BASE_URL}data/amir/`,
     T = new THREE.TextureLoader(),
     [h, ct, rh, rn, rc] = await Promise.all([
-      fetch(base + 'far.bin')
+      get(base + 'far.bin')
         .then((r) => {
           if (!r.ok) throw new Error('far.bin ' + r.status);
           return inflate(r);
         })
         .then(heights),
       T.loadAsync(base + 'far.webp'),
-      fetch(base + 'ring_h.bin')
+      get(base + 'ring_h.bin')
         .then((r) => {
           if (!r.ok) throw new Error('ring_h.bin ' + r.status);
           return inflate(r);

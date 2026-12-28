@@ -15,6 +15,8 @@ import { Props, readItems, type Item } from './props';
 import { signAtlas } from './signs';
 import type { Hall, Seat } from './rooms/halls';
 import { Leaves } from './leaves';
+import { get } from '../../core/get';
+import { both } from '../../core/blob';
 export const SPAN = [1, 4, 16],
   DROP0 = 170,
   DROP1 = 900;
@@ -143,13 +145,15 @@ export function create(g: Game): System {
     };
     X.onerror = (e) => no(new Error('texture worker: ' + e.message));
   });
-  fetch(g.assets.base + 'manifest_props.json')
+  get(g.assets.base + 'manifest_props.json')
     .then((r) => r.text())
     .catch(() => '')
     .then((t) => {
       const names: Record<string, string> = { mud_plaster: 'webp', mudbrick: 'webp' };
       for (const [, n, e] of t.matchAll(/textures\/([\w-]+)_col\.(\w+)/g)) names[n] = e;
-      X.postMessage({ base: new URL(g.assets.base, location.href).href, names });
+      const base = new URL(g.assets.base, location.href).href;
+      X.postMessage({ base, names });
+      void both(['mud_plaster', 'mudbrick'].flatMap((n) => ['col', 'nor', 'arm'].map((k) => `${base}textures/${n}_${k}.${names[n]}`))).then((had) => X.postMessage({ had }));
     });
   const mask = new Uint8Array(NC * NC),
     slots: Map<number, Slot>[] = [new Map(), new Map(), new Map()];
