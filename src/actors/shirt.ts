@@ -266,7 +266,7 @@ class Cloth {
           d.setComponent(s, d.getComponent(s) - this.rest[q * 3 + s] * share[e]);
         }
       });
-      /* the folds and the thickness that the shirt has over that cloth go with it, but what lies on the ground is flat */ const l = Math.min(1, 0.03 / (d.length() || 1)),
+      /* the folds and the thickness of the shirt go with it, but what lies on the ground is flat */ const l = Math.min(1, 0.03 / (d.length() || 1)),
         flat = at[0] ? 0.2 : 0.5;
       near.forEach((q, e) => {
         for (let s = side ? 3 : 0; s < 9; s += 3) {
@@ -292,7 +292,11 @@ class Cloth {
     yield;
     const name = names(bd);
     for (let e = 0; e < 3; e++) yield* this.lift(g.index!, mine, out, name, over);
-    for (let i = 0; i < p.count; i++) if (mine[i]) Q.setXYZ(i, ...v.fromArray(out, i * 3).applyMatrix4(back).toArray());
+    for (let i = 0; i < p.count; i++) {
+      if (!mine[i]) continue;
+      v.fromArray(out, i * 3).applyMatrix4(back);
+      Q.setXYZ(i, v.x, v.y, v.z);
+    }
     yield* this.light(g, mine, out, back, R, M4);
     return [Q, R, J, W];
   }

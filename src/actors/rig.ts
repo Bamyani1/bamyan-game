@@ -649,7 +649,11 @@ export class Rig {
       const s = i ? 'R' : 'L',
         h = key[`${s}_Hand`],
         hip = kQ.fromArray(mq, key.Pelvis * 4),
-        to = sT[1].copy(p).multiplyScalar(this.bs).applyQuaternion(hip).add(sT[0].fromArray(mp, key.Pelvis * 3)),
+        to = sT[1]
+          .copy(p)
+          .multiplyScalar(this.bs)
+          .applyQuaternion(hip)
+          .add(sT[0].fromArray(mp, key.Pelvis * 3)),
         /* a hand that shows something is not at rest */ w = smooth(this.lapW) * (1 - smooth((this.fromChest(h, sT[0]).distanceTo(c) - 0.05) / 0.15));
       if (w < 0.01) return;
       qa.fromArray(mq, h * 4)
