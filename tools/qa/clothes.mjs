@@ -27,7 +27,7 @@ function mark(mode, near) {
     if (!mode || !o.visible || o.name === 'shade') return;
     const m = [o.material].flat()[0],
       body = /_body$/.test(m.name),
-      vest = /_vest$/.test(m.name);
+      vest = /_vest(_sewn)?$/.test(m.name);
     if ((mode === 2 && !vest) || (mode === 3 && !body)) return void (o.visible = false);
     const n = m.clone(),
       on = {

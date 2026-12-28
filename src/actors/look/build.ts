@@ -374,7 +374,7 @@ export function prepare(bones: BoneDef[], full: MeshDef[], low: MeshDef[], world
           ? 'head'
           : /_body/.test(name)
             ? 'body'
-            : /_(hat|cap)/.test(name)
+            : /_(hat|cap)|_beard\.\d/.test(name) /* from far a beard has no single hairs: drawn like a cap, it needs no shader of its own */
               ? 'cloth'
               : /_opacity|_beard|_hair/.test(name) && !/^(woman_[ab]|w_)/.test(name)
                 ? 'hair'
@@ -533,6 +533,26 @@ function sleeveless(m: MeshDef, bones: { name: string }[], u: number, y0: number
 }
 /** Clothes from tools/characters/sew know already how to lie on each other. */
 export const sewn = (m: MeshDef) => !!([m.mat].flat()[0] as THREE.Material).userData.sewn;
+/** How much each point of the shirt lies under the back of a waistcoat, 0 to 1, all the way down but not at the hem and the collar. The thinner body of 7 m and more came through there when he sits, see slim(). */
+function under(body: MeshDef, vest: MeshDef, bones: { name: string }[], u: number) {
+  const { position: p, skinIndex: si, skinWeight: sw } = body.geo.attributes,
+    v = vest.geo.attributes.position,
+    arm = body.joints.map((j) => (/UpperArm|Forearm/.test(bones[j].name) ? 1 : 0)),
+    ramp = (x: number) => Math.min(1, Math.max(0, x));
+  let lo = 1e9,
+    hi = -1e9;
+  for (let i = 0; i < v.count; i++) {
+    lo = Math.min(lo, v.getY(i));
+    hi = Math.max(hi, v.getY(i));
+  }
+  return Float32Array.from({ length: p.count }, (_, i) => {
+    const y = p.getY(i),
+      /* under the arms a little further to the front */ side = 0.05 + 0.08 * ramp((Math.abs(p.getX(i)) / u - 0.09) / 0.04);
+    let w = 0;
+    for (let c = 0; c < 4; c++) w += sw.getComponent(i, c) * arm[si.getComponent(i, c)];
+    return ramp(((y - lo) / u - 0.02) / 0.08) * ramp(((hi - y) / u - 0.05) / 0.06) * ramp((side - p.getZ(i) / u) / 0.06) * ramp((0.6 - w) / 0.4);
+  });
+}
 /** The shirt under the waistcoat follows the waistcoat. With its own arm weights it was dragged out through the armhole when an arm reached forward. */
 export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   const by = (k: RegExp) => meshes.find((m) => k.test(((Array.isArray(m.mat) ? m.mat[0] : m.mat) as THREE.Material).name)),
@@ -549,6 +569,11 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
         ),
       ); /* in the file 0 to 2 */
     body.geo.deleteAttribute('_back');
+    return;
+  }
+  if (body && !vest) {
+    /* Kaka Rahim's is sewn to measure: only the depth */ const own = by(/_vest_sewn$/);
+    if (own) body.geo.setAttribute('aBack', new THREE.BufferAttribute(under(body, own, bones, 1).map((k) => 2 * k), 1));
     return;
   }
   if (!body || !vest || body.joints.length !== vest.joints.length) return;
@@ -593,8 +618,7 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
   }
   const bn = body.geo.attributes.normal,
     back = new Float32Array(n),
-    arm = body.joints.map((j) => (/UpperArm|Forearm/.test(bones[j].name) ? 1 : 0)),
-    ramp = (x: number) => Math.min(1, Math.max(0, x)),
+    lies = under(body, vest, bones, u),
     np = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     np[i * 3] = bp.getX(i);
@@ -642,13 +666,9 @@ export function tuck(meshes: MeshDef[], bones: { name: string }[]) {
         Math.min(1, Math.max(0, (0.13 - Math.sqrt(bd) / u) / 0.05)) *
         Math.min(1, Math.max(0, (Math.abs(x) / u - 0.06) / 0.04)) *
         Math.min(1, Math.max(0, 1 - (y - VP[b * 3 + 1]) / u / 0.012, (Math.abs(x) / u - 0.1) / 0.03)); /* not the collar, which stands above it; the top of the sleeve does lie under it */
-    if (b >= 0) {
-      /* the back of the shirt all the way down, not at the hem: the thinner body of 7 m and more came through when he sits, see slim() */ let w = 0;
-      for (let c = 0; c < 4; c++) w += bw.getComponent(i, c) * arm[bi.getComponent(i, c)];
-      const k = ramp(((y - v0) / u - 0.02) / 0.08) * ramp(((v1 - y) / u - 0.05) / 0.06) * ramp((0.05 - z / u) / 0.06) * ramp((0.6 - w) / 0.4);
-      back[i] = Math.max(back[i], 2 * k);
-      /* and a little closer to him, or it throws its shadow on the waistcoat */ if (bn) for (let c = 0; c < 3; c++) np[i * 3 + c] -= bn.getComponent(i, c) * 0.02 * u * k;
-    }
+    if (b >= 0) back[i] = Math.max(back[i], 2 * lies[i]);
+    /* and a little closer to him, or it throws its shadow on the waistcoat */ if (b >= 0 && bn)
+      for (let c = 0; c < 3; c++) np[i * 3 + c] -= bn.getComponent(i, c) * 0.02 * u * lies[i];
   }
   for (let t = 0; t < 5; t++) {
     const a = new Float32Array(n),
