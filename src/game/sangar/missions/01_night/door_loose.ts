@@ -2,7 +2,7 @@ import type { Hero } from '../../../../actors/player';
 import type { Rig } from '../../../../actors/rig';
 import type { Beat, Run } from '../../../run';
 import { flat, V } from '../../noise';
-import { facing, go, type Cast, type Low, type P2 } from './door_cast';
+import { facing, go, off, type Cast, type Low, type P2 } from './door_cast';
 import { from } from './door_place';
 import { falls } from './door_things';
 import { say } from './night';
@@ -11,7 +11,7 @@ import { face } from './shots';
 /** Enayat tears himself loose, falls on his knees before Arman and lets fall what he can still give him: the key, and with it his glasses. Then they have him again. */
 const /** so far before Arman he goes down, and so far before him it lies */ NEAR = 1.35,
   LIES = 0.74,
-  FAST = 3.2;
+  FAST = 3.6;
 /** Where the two hold him while the others talk. */
 export const HELD = from({ x: -45.36, z: -157.35, yaw: 1.567 }, 2, 1.5);
 /** Beside him on both sides, when he looks that way. */
@@ -33,25 +33,29 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
     },
     way = () => facing(p, en.position);
   let yaw = 0,
-    kneels = 0;
+    kneels = 0,
+    fell = false;
   const knee = (r: Rig, dt: number) => {
-    r.kneel = Math.max(0, Math.min(1, r.kneel + (kneels - r.kneel > 0 ? dt / 0.3 : -dt / 0.7)));
+    r.kneel = Math.max(0, Math.min(1, r.kneel + (kneels - r.kneel > 0 ? dt / 0.45 : -dt / 0.7)));
     r.bend = 0.22 * r.kneel;
   };
   const there = () => spot(yaw, NEAR, 0, 0);
   m.data.up = () => (kneels = 0);
   return [
     {
-      secs: 2.5,
+      secs: 2.8,
       cam: () => {
         yaw = way();
-        const s =
-            [0.5, -0.5, 0.9, -0.9].find(
-              (e) => !g.physics.raycast(V(p.x, p.y + 0.6, p.z), V(Math.sin(yaw + Math.PI + e), 0, Math.cos(yaw + Math.PI + e)), 2.1),
-            ) ?? 0.5,
-          e = yaw + Math.PI + s,
-          at = (d: number): [number, number, number] => [p.x + Math.sin(e) * d, p.y + 0.8, p.z + Math.cos(e) * d];
-        return { from: at(1.95), to: at(1.8), look: [p.x + Math.sin(yaw) * 2, p.y + 0.95, p.z + Math.cos(yaw) * 2], fov: 52, dur: 2.5, ease: 'linear' };
+        /* so far round him that Farhad's fall is seen past his back, and nobody in between */ const at = (s: number, d: number) => {
+            const e = yaw + Math.PI + s;
+            return V(p.x + Math.sin(e) * d, p.y + 0.8, p.z + Math.cos(e) * d);
+          },
+          s =
+            [0.95, -0.95, 0.7, -0.7, 0.5, -0.5].find(
+              (e) =>
+                !g.physics.raycast(V(p.x, p.y + 0.6, p.z), at(e, 1).setY(p.y).sub(p).setY(0), 2.1) && [a, b, c.qa!, c.third!.n].every((n) => off(n.position, at(e, 1.95), there()) > 0.5),
+            ) ?? 0.5;
+        return { from: at(s, 1.95).toArray(), to: at(s, 1.8).toArray(), look: [p.x + Math.sin(yaw) * 2, p.y + 0.95, p.z + Math.cos(yaw) * 2], fov: 52, dur: 2.8, ease: 'linear' };
       },
       do: () => {
         yaw = way();
@@ -60,10 +64,12 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
         en.faceTo(null);
         const [l, r] = sides(there(), yaw + Math.PI);
         g.audio.play('cloth', { pos: en.position, vol: 1 });
-        void go(m, en, [there()], FAST).then(() => {
+        void go(m, en, [there()], FAST).then(() => en.faceTo(p));
+        /* his knees give way in the last steps, so that the fall is seen before the next picture */ m.each(() => {
+          if (fell || flat(en.position, there()) > 0.6) return;
+          fell = true;
           kneels = 1;
-          en.faceTo(p);
-          g.audio.play('body_fall', { pos: en.position, vol: 0.7 });
+          void m.wait(0.3).then(() => g.audio.play('body_fall', { pos: en.position, vol: 0.7 }), () => {});
         });
         void m
           .wait(0.45)
@@ -88,6 +94,7 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
       do: () => {
         const q = there();
         /* at rest on his mark: with the pace of his run he slides on into Arman */ if (flat(en.position, q) > 0.1) en.stands(V(q.x, en.position.y, q.z), facing(q, p));
+        fell = true;
         kneels = 1;
         en.faceTo(p);
         const head = en.rig?.bone('Head', V()) ?? spot(yaw, NEAR - 0.1, 0, 1.1),
