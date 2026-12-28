@@ -187,7 +187,9 @@ export class Speech {
       l.t = 1e-4;
       return false;
     }
-    l.t += scene || l.voice || !this.full ? dt : dt * HANDS_FULL;
+    /* what is seen follows what is heard, also after a halt or when the voice came late */ const heard = l.voice?.heard ?? null;
+    if (heard === null) l.t += scene || l.voice || !this.full ? dt : dt * HANDS_FULL;
+    else l.t = Math.max(1e-4, heard);
     const next = !o.menu() && l.t > 0.15 && key('pressed');
     this.hold = key('down') ? this.hold + dt : 0;
     if (this.hold > 0.7) {

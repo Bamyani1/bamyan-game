@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { twoFaced } from '../../../../core/plain';
-import type { Hero } from '../../../../actors/player';
+import { readTime } from '../../../../core/read';
 import type { V3 } from '../../../../core/types';
 import { el } from '../../../../ui/index';
 import { canvasTex } from '../../../life/things';
@@ -9,14 +9,11 @@ import type { Squad } from '../../guards';
 import { V } from '../../noise';
 import { blank, canvas } from '../../pieces/paper_look';
 import { cries, says } from './act';
-import { on, say } from './night';
-import { line, type No } from './script';
-import { face, shine, upright } from './shots';
+import { on } from './night';
+import { WRITTEN } from './written';
 import { LIST, SAY } from './patrol_words';
 /** Whoever sneaks past them all finds it here, before the lane. */
 const DROPPED = { x: -65.5, z: -183.8 };
-/** What he says while he reads. */
-const READS: No[] = ['6.10', '6.11', '6.12'];
 const W = 480,
   H = 692;
 /** The ink of the pen that crossed out his name. */
@@ -66,7 +63,7 @@ export class List {
   private at: V3 | null = null;
   constructor(
     private m: Run,
-    private S: Squad,
+    S: Squad,
   ) {
     const g = m.g,
       reader = S.men[1],
@@ -99,7 +96,7 @@ export class List {
       label: LIST.take,
       priority: 7,
       enabled: () => !!this.at && !this.read && !S.angry && g.player.state === 'foot',
-      run: () => void this.show().catch(() => {}),
+      run: () => this.show(),
     });
     m.after(() => g.interact.remove('list'), true);
   }
@@ -118,45 +115,34 @@ export class List {
     this.lies(DROPPED);
     const [what, how] = SAY.list;
     await m.use(what, how, () => this.at!, LIST.take, 2.2);
-    await this.show();
+    this.show();
   }
-  private async show() {
+  /** It stays on the screen while he goes on, and what he thinks of it stands under it. */
+  private show() {
     const { m } = this,
       g = m.g,
+      [t, d] = WRITTEN.list,
       e = el('div', '', document.getElementById('ui') ?? document.body);
     this.read = true;
     this.o.visible = false;
-    e.style.cssText =
-      'position:absolute;right:7%;top:14%;width:41vh;filter:drop-shadow(0 1.2rem 1.6rem rgba(8,5,2,.7));transition:opacity .5s;transform:rotate(1.5deg)';
+    e.style.cssText = 'position:absolute;right:4%;top:7%;width:41vh;transition:opacity .5s';
     const c = canvas(W, H, paint);
-    c.style.cssText = 'width:100%;display:block';
+    c.style.cssText = 'width:100%;display:block;filter:drop-shadow(0 1.2rem 1.6rem rgba(8,5,2,.7));transform:rotate(1.5deg)';
     e.append(c);
+    const text = el('div', 'b-toast', e);
+    text.style.marginTop = '1.1rem';
+    el('b', '', text, t[0]);
+    el('span', '', text, d[0]);
     const off = () => e.remove();
     m.after(off);
     g.audio.play('paper', { pos: V().copy(g.player.position) });
     g.ui.hush();
-    /* who picks it up on the run stands still first, or he runs into the camera */ const him = g.player as unknown as Hero,
-      free = () => (him.limit = 1e9);
-    him.limit = 0;
-    m.after(free, true);
-    await m.wait(1.2);
-    /* nobody comes while he reads */ const men = this.S.men.filter((k) => !k.down && !k.s.resting);
-    for (const k of men) k.s.rest(true);
-    try {
-      await m.scene(
-        READS.map((k, i) =>
-          say(line(k), {
-            cam: () => face(m, him.crouching ? him : upright(him), { d: 1.35 - i * 0.15, fov: 38 }),
-            do: () => !i && shine(m, () => him, 0.4, 0.6),
-          }),
-        ),
-        { stand: 0 },
-      );
-    } finally {
-      free();
-      for (const k of men) if (!k.down) k.s.rest(false);
-    }
-    e.style.opacity = '0';
-    void m.wait(0.6).then(off, off);
+    /* the paper first, then the words */ void m
+      .wait(2 + readTime(`${t[0]} ${d[0]}`))
+      .then(() => {
+        e.style.opacity = '0';
+        return m.wait(0.6);
+      })
+      .then(off, off);
   }
 }
