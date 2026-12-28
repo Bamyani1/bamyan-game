@@ -70,6 +70,13 @@ try {
   await type('motarlux', 0.45);
   await nap(1);
   say('typed slowly: the map is shut again', await ev(() => !__game.ui.blocking));
+  const hue = () => ev(() => __game.vehicles.list.find((v) => v.look === 'bugatti')?.vis.a.array.slice(0, 3).join()),
+    seen = [await hue()];
+  for (let i = 0; i < 3; i++) {
+    await ev(() => __game.vehicles.bring('bugatti'));
+    seen.push(await hue());
+  }
+  say('each time another colour', new Set(seen).size === 4, seen.join(' '));
   say('still one', (await cars()).length === 1, JSON.stringify(await cars()));
   const horse = () => ev(() => { const s = __horses.mine, P = __game.player.position; return s && { x: +s.p.x.toFixed(1), z: +s.p.z.toFixed(1), d: +Math.hypot(s.p.x - P.x, s.p.z - P.z).toFixed(1), clear: __game.world.isClear(s.p.x, s.p.z, 1.2) }; });
   say('a horse at the gate', (await horse())?.x === -634 && (await horse()).clear, JSON.stringify(await horse()));
@@ -85,7 +92,7 @@ try {
   for (const [n, [x, z]] of Object.entries(PLACES)) {
     await look(x, z, x + 10, z);
     await nap(2.5);
-    const r = await ev(() => __game.vehicles.bring());
+    const r = await ev(() => __game.vehicles.bring('bugatti'));
     await nap(1.5);
     const q = await ev(() => { const P = __game.player.position, c = __game.vehicles.list.filter((v) => v.look === 'bugatti'); return c.map((v) => ({ d: +Math.hypot(v.position.x - P.x, v.position.z - P.z).toFixed(1), up: +v.up.y.toFixed(2), moved: +v.speed.toFixed(1), hp: v.health, y: +(v.position.y - P.y).toFixed(1) })); });
     say(n, r === 'here' && q.length === 1 && q[0].d < 75 && q[0].up > 0.93 && Math.abs(q[0].moved) < 0.4, r + ' ' + JSON.stringify(q));

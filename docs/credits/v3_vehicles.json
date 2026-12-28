@@ -58,5 +58,11 @@
     "author": "made for this project (tools/props/v_buggy_gun.py)",
     "link": "",
     "licence": "project"
+  },
+  {
+    "what": "Bugatti (bugatti.glb): body and wheels, made lighter for the game; the inside, indicators and the shape for the distance are made for this project (tools/props/v_bugatti.py)",
+    "author": "Seatla Morake, Bugatti Chiron on BlenderKit, asset 1568227f-23a0-42da-92d5-39f5be1df688",
+    "link": "https://www.blenderkit.com/asset-gallery-detail/1568227f-23a0-42da-92d5-39f5be1df688/",
+    "licence": "CC0 1.0"
   }
 ]

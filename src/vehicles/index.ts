@@ -79,6 +79,7 @@ export function create(g: Game): System {
     up = new THREE.Vector3(0, 1, 0);
   const camP = new THREE.Vector3();
   let ready = false;
+  /** how many colours of a car called by its word have been shown */ const tints = new Map<Look, number>();
   const me = () => {
     const p = g.player?.position as THREE.Vector3 | undefined;
     if (x.player) return x.player.position;
@@ -527,15 +528,22 @@ export function create(g: Game): System {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
     },
-    async bring() {
-      if (x.player?.look === 'bugatti') return 'in';
-      await x.models.load(SPECS.bugatti.file);
-      const q = placeNear(x, 'bugatti', me(), x.player && x.player.speed > 4 ? x.player.yaw + Math.PI : g.player.camera.yaw);
-      if (!q) return 'none';
-      for (const c of [...list]) if (c.look === 'bugatti') c.remove();
-      const c = api.spawn(BASE.bugatti, { ...q, id: 'bugatti', look: 'bugatti', color: SPECS.bugatti.colors[0] }) as Car;
-      c.dust = 0.02;
-      return 'here';
+    async bring(look) {
+      const l = look as Look,
+        S = SPECS[l],
+        n = tints.get(l) ?? 0,
+        hex = S.colors[n % S.colors.length],
+        mine = x.player?.look === l ? x.player : null;
+      if (mine) mine.vis.paint(hex);
+      else {
+        await x.models.load(S.file);
+        const q = placeNear(x, l, me(), x.player && x.player.speed > 4 ? x.player.yaw + Math.PI : g.player.camera.yaw);
+        if (!q) return 'none';
+        for (const c of [...list]) if (c.look === l) c.remove();
+        (api.spawn(BASE[l], { ...q, id: l, look: l, color: hex }) as Car).dust = 0.02;
+      }
+      tints.set(l, n + 1);
+      return mine ? 'in' : 'here';
     },
     burst(p, q) {
       if (q) {
