@@ -57,8 +57,8 @@ const TALK: Stop[] = [
   /** metres to the lane from which the next men may be put there unseen */ NEXT = 22;
 /** At the first go: he may make a mistake, but not two. What they shoot first is a warning, and whoever gets behind a cart then or keeps low has a chance; in the open they find their aim. */
 const NEAR = 0.72,
-  /** nearer, they would hit more often */ FIRST = { ...HOT, hit: 0.95, react: 0.95, harm: 0.72, near: NEAR, warn: 3.5, low: 0.45, cover: 0.5 },
-  /** for somebody who has lost here */ SOFT = { ...KIND, hit: 0.75, near: NEAR, warn: 3.5, low: 0.4, cover: 0.4 };
+  /** nearer, they would hit more often */ FIRST = { ...HOT, hit: 0.95, react: 0.95, harm: 0.72, near: NEAR, warn: 4.5, low: 0.4, cover: 0.35 },
+  /** for somebody who has lost here */ SOFT = { ...KIND, hit: 0.75, near: NEAR, warn: 4.5, low: 0.35, cover: 0.25 };
 const ANGRY = { ...MORE, lose: SAY.lose };
 /** Four men with rifles search the shops, far enough from the engineer to shoot. Two aim at him at once, they go round his cover and search for him. */
 export const patrol: Step = {
