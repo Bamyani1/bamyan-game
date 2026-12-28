@@ -214,8 +214,8 @@ async function fight(m: Run, l: Lane) {
     up.forEach((k, i) => {
       const h = k.head;
       if (!h?.awake || h.squad.phase !== 'fight' || h.nerve < 0.45 || g.time - h.squad.shotT < 2.2) return;
-      /* two round him are enough, the others wait for a place */ if (
-        i > 1 ||
+      /* three round him are enough, the others wait for a place */ if (
+        i > 2 ||
         (i && (known < 0 || g.time - known < H.second)) ||
         g.time - (sent.get(k) ?? -9) < AGAIN
       )
