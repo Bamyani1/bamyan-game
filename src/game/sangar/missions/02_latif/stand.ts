@@ -90,13 +90,11 @@ export function solid(m: Run, r: Person, on: () => boolean, aside = true) {
 }
 /** The view turns to a place, so far to the left of it, unless he moves the mouse. */
 export function turns(m: Run, p: { x: number; z: number }, left = 0) {
-  const { player: P, input } = m.g;
+  const P = m.g.player;
   let t = 0;
   m.each((dt) => {
     if (t > 2) return;
-    t += Math.abs(input.mouse.dx) + Math.abs(input.mouse.dy) > 2 ? 9 : dt;
-    const a = Math.atan2(p.x - P.position.x, p.z - P.position.z) + left - P.camera.yaw;
-    if (t < 2) P.camera.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-3.2 * dt));
+    t += P.camera.lead(Math.atan2(p.x - P.position.x, p.z - P.position.z) + left, 3.2, dt) ? dt : 9;
   });
 }
 /** At a cut: he stands turned to somebody. */

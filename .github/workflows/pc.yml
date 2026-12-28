@@ -1,0 +1,46 @@
+# Tries tools/pc, the game to carry to another computer, on a real Windows and a real Mac. Only by hand, or when tools/pc changes on its own branch.
+name: pc
+on:
+  workflow_dispatch:
+  push: { branches: ['ma/project-thread-cysasa'], paths: ['tools/pc/**', '.github/workflows/pc.yml'] }
+permissions: { contents: read }
+defaults: { run: { shell: bash } }
+jobs:
+  try:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/pc }
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.27.5', cache: false }
+      - name: a small game in three parts
+        run: |
+          mkdir -p t/dist/assets t/p/game
+          echo '<!doctype html>hello' > t/dist/index.html
+          for i in 1 2 3 4 5 6; do head -c $((i * 2000000 + i)) /dev/urandom > t/dist/assets/$i.bin; done
+          (cd t/dist && find . -type f | sed 's|^\./||' | sort > ../list.txt)
+          python3 -c "import zipfile; z = zipfile.ZipFile('t/game.zip', 'w'); [z.write('t/dist/' + n, n) for n in open('t/list.txt').read().split()]; z.close()" || python -c "import zipfile; z = zipfile.ZipFile('t/game.zip', 'w'); [z.write('t/dist/' + n, n) for n in open('t/list.txt').read().split()]; z.close()"
+          python3 -c "b = open('t/game.zip', 'rb').read(); [open('t/p/game/game.%03d' % (i // 16000000), 'wb').write(b[i:i + 16000000]) for i in range(0, len(b), 16000000)]"
+          cp tools/pc/spare.ps1 tools/pc/Start-Bamyan-Mac.command t/p/
+          sed 's/$/\r/' tools/pc/Start-Bamyan.cmd > t/p/Start-Bamyan.cmd
+          ls -la t/p t/p/game
+      - if: runner.os == 'Windows'
+        name: Windows, the program
+        run: |
+          (cd tools/pc && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags=-s -o ../../t/p/bamyan.exe .)
+          sha256sum t/p/bamyan.exe
+          bash tools/pc/test.sh t/p cmd //c 't\p\Start-Bamyan.cmd'
+          taskkill //F //IM bamyan.exe
+      - if: runner.os == 'Windows'
+        name: Windows, the spare way when the program is refused
+        run: |
+          rm t/p/bamyan.exe; sleep 2
+          bash tools/pc/test.sh t/p cmd //c 't\p\Start-Bamyan.cmd'
+      - if: runner.os == 'macOS'
+        name: Mac
+        run: |
+          (cd tools/pc && CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags=-s -o ../../t/p/bamyan-mac-arm .)
+          shasum -a 256 t/p/bamyan-mac-arm
+          bash tools/pc/test.sh t/p sh t/p/Start-Bamyan-Mac.command

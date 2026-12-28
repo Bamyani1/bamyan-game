@@ -19,7 +19,7 @@ import { PURPOSE } from './words';
 import { says } from './act';
 import { line, type No } from './script';
 import { both, cut, during, face, shine } from './shots';
-import { about, at, begin, goal, near, night, on, say, show, soon, there } from './night';
+import { about, at, begin, goal, near, night, on, say, soon, there } from './night';
 /** Where Latif stops when he has come out, and Arman before him. */
 const HIS = from(STORE, 1.7, -0.5),
   OPPOSITE = from(STORE, 2.05, 0.6),
@@ -76,7 +76,6 @@ export const store: Step = {
       m.goal(what, how, { way: false });
       const p = { things: lens, open: leaf }[k];
       m.mark('goal', p, 'objective', undefined, k === 'open' ? false : 'small');
-      if (k !== 'open') show(m, p);
     };
     night(m).glints = [{ p: lens.clone().add(V(0, 0.05, 0)), on: () => !done.things && !busy.on }];
     const use = (k: keyof typeof done, p: V3, r: number, label: Pair, run: () => Promise<void>) => {
@@ -249,14 +248,7 @@ function knocks(m: Run, c: Cast, on: () => boolean) {
 /** He comes out, looks at him, and then up the lane, where nobody is any more. */
 async function out(m: Run, l: Person, c: Cast) {
   const d = c.store.at,
-    P = m.g.player,
-    cam = P.camera;
-  let t = 0;
-  m.each((dt) => {
-    if ((t += dt) > 1.6) return;
-    const a = facing(P.position, l.position) - cam.yaw;
-    cam.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-3 * dt));
-  }, true);
+    P = m.g.player;
   l.look = P.position;
   mood(l, 'afraid', 0.8, 5);
   await go(m, l, [from(d, 0.32, -0.3)], 1.6);
