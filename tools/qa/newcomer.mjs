@@ -1,4 +1,4 @@
-// Looks at the game as somebody who has never seen it: real clock, real keys, a picture every few seconds and what stands on the screen. node tools/qa/newcomer.mjs <first|wrong|free|cliff|after|leave> [--step 1] [--out out]
+// Looks at the game as somebody who has never seen it: real clock, real keys, a picture every few seconds and what stands on the screen. node tools/qa/newcomer.mjs <first|wrong|shot|free|cliff|after|leave> [--step 1] [--out out]
 import fs from 'fs';
 import path from 'path';
 process.env.LONG ??= '30';
@@ -125,7 +125,7 @@ const scenes = {
     log(await items());
     await idle(60, 6, 'later');
   },
-  /** Runs away from the goal for two minutes. */
+  /** Runs away from the goal for two minutes. `--turn 40`: after so many seconds he goes where Gorgak is. */
   async wrong() {
     const step = +opt('--step', 1);
     await open(`?qa&mission=s01_night&step=${step}`);
@@ -135,7 +135,23 @@ const scenes = {
     await p.keyboard.down('KeyW');
     await p.keyboard.down('ShiftLeft');
     let was = '';
+    const turn = +opt('--turn', 1e9) * 1000,
+      t1 = Date.now(),
+      wolf = () =>
+        p.evaluate(() => {
+          const P = __game.player,
+            D = __game.missions.run.data.s01.dog.position;
+          return Math.hypot(D.x - P.position.x, D.z - P.position.z) > 3 && (P.camera.yaw = Math.atan2(D.x - P.position.x, D.z - P.position.z));
+        });
     for (let i = 0; i < 36; i++) {
+      if (Date.now() - t1 > turn) {
+        for (let k = 0; k < 8; k++) {
+          await p.keyboard[(await wolf()) ? 'down' : 'up']('KeyW');
+          await nap(0.5);
+        }
+        await look('follows');
+        continue;
+      }
       await nap(4);
       await look('away');
       const at = await p.evaluate(() => __game.player.position.toArray().map((v) => v.toFixed(0)).join());
@@ -145,6 +161,21 @@ const scenes = {
     await p.keyboard.up('KeyW');
     await p.keyboard.up('ShiftLeft');
     await press('KeyM', 'map');
+  },
+  /** Stands in the open street until he is shot, and reads what stands there afterwards. */
+  async shot() {
+    await open(`?qa&mission=s01_night&step=${opt('--step', 4)}`);
+    const [x, z] = opt('--at', '-108.5,-165').split(',').map(Number);
+    await put(x, z, -97, -170);
+    let n = 0,
+      lost = 0;
+    await p.evaluate(() => __game.on('mission:fail', () => (window.__lost = true)));
+    for (let i = 0; i < 90 && n < 14; i++) {
+      await look(lost ? 'after' : 'stands');
+      await nap(0.6);
+      lost ||= await p.evaluate(() => !!window.__lost);
+      if (lost) n++;
+    }
   },
   async free() {
     await open('');
