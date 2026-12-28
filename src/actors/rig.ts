@@ -164,6 +164,8 @@ interface Work<T> {
 interface Folded {
   by: Map<THREE.BufferGeometry, THREE.BufferGeometry>;
   shade: [THREE.BufferGeometry | null, THREE.BufferGeometry | null];
+  /** where the left and the right hand lie on it, and how they are turned, both seen from the pelvis, and `c`: where the clip has them, seen from the chest */
+  hands: { p: THREE.Vector3; q: THREE.Quaternion; c: THREE.Vector3 }[];
 }
 /** An animated person. Bones are kept in model space outside the scene graph, so moving the root is free and posing can run at a lower rate. */
 export class Rig {
@@ -626,6 +628,41 @@ export class Rig {
       if (s && g) s.geometry = g;
     });
   }
+  /** how much his hands lie on that shirt, eased, and where */ private lapW = 0;
+  private lapAt: Folded['hands'] | null = null;
+  /** A bone as the chest sees it, metres of a body of size 1. */
+  private fromChest(b: number, out: THREE.Vector3) {
+    const c = this.key.Spine2;
+    return out
+      .fromArray(this.mp, b * 3)
+      .sub(sA.fromArray(this.mp, c * 3))
+      .applyQuaternion(qb.fromArray(this.mq, c * 4).invert())
+      .divideScalar(this.bs);
+  }
+  /** His back bends and turns over his legs, but the hands that rest there stay on the cloth and do not sink into the knees. */
+  private handsOn(dt: number) {
+    this.lapAt = this.folded?.hands ?? this.lapAt;
+    this.lapW = Math.max(0, Math.min(1, this.lapW + (this.folded ? 2 : -4) * dt));
+    if (!this.lapAt || !this.lapW) return;
+    const { mp, mq, key } = this;
+    this.lapAt.forEach(({ p, q, c }, i) => {
+      const s = i ? 'R' : 'L',
+        h = key[`${s}_Hand`],
+        hip = kQ.fromArray(mq, key.Pelvis * 4),
+        to = sT[1]
+          .copy(p)
+          .multiplyScalar(this.bs)
+          .applyQuaternion(hip)
+          .add(sT[0].fromArray(mp, key.Pelvis * 3)),
+        /* a hand that shows something is not at rest */ w = smooth(this.lapW) * (1 - smooth((this.fromChest(h, sT[0]).distanceTo(c) - 0.05) / 0.15));
+      if (w < 0.01) return;
+      qa.fromArray(mq, h * 4)
+        .slerp(hip.multiply(q), w)
+        .toArray(mq, h * 4);
+      this.solve(key[`${s}_UpperArm`], key[`${s}_Forearm`], h, sT[0].fromArray(mp, h * 3).lerp(to, w));
+      this.refk(h, -1);
+    });
+  }
   private overLegs() {
     if (this.folded) for (const m of this.full) m.geometry = this.folded.by.get(m.geometry) ?? m.geometry;
   }
@@ -679,9 +716,19 @@ export class Rig {
       };
     });
     L.push({ a: at('L_Thigh'), b: at('R_Thigh') });
+    const hip = new THREE.Quaternion().fromArray(r.mq, r.key.Pelvis * 4).invert(),
+      hands = (['L_Hand', 'R_Hand'] as const).map((k) => ({
+        p: at(k),
+        q: new THREE.Quaternion().fromArray(r.mq, r.key[k] * 4).premultiply(hip),
+        c: r.fromChest(r.key[k], new THREE.Vector3()),
+      })),
+      o = at('Pelvis'),
+      s = r.bs;
     r.dispose();
-    const by = yield* layShirt(parts, L, up, !!([def.meshes[body].mat].flat()[0] as THREE.Material).userData.sewn);
-    if (!by) return null;
+    const cloth = yield* layShirt(parts, L, up, !!([def.meshes[body].mat].flat()[0] as THREE.Material).userData.sewn);
+    const by = cloth.by;
+    hands.forEach(({ p }, i) => p.add(cloth.hands[i]).sub(o).applyQuaternion(hip).divideScalar(s));
+    if (!by.size) return { by, shade: def.shade ?? [null, null], hands };
     const laid = (d: MeshDef[]) =>
       joinShade(
         d.map((m) => ({
@@ -692,7 +739,7 @@ export class Rig {
       );
     const near = laid(def.meshes);
     yield;
-    return { by, shade: [near, laid(def.low)] };
+    return { by, shade: [near, laid(def.low)], hands };
   }
   /** The skirt of this body, dropped over its own legs. Once for each body. */
   private static *sew(def: CharDef, lib: Library, body: number, on: 1 | 2): Generator<void, THREE.BufferGeometry> {
@@ -1164,6 +1211,7 @@ export class Rig {
     if (this.sink > 0.001) for (let i = 1; i < this.mp.length; i += 3) this.mp[i] -= this.sink * this.bs;
     if (fours || this.four > 0) this.paws(dt, fours);
     for (let i = 0; i < 2; i++) if (this.footW[i] > 0.01) this.rest(i);
+    if (this.folded || this.lapW) this.handsOn(dt);
     if (this.handW[0] > 0.01) this.limb('L', this.handT[0], this.handW[0]);
     if (this.handW[1] > 0.01) this.limb('R', this.handT[1], this.handW[1]);
     if (T && !coarse && this.own > 0.01) this.loosely(v);
