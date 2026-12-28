@@ -9,10 +9,9 @@ import { SOLID } from '../../../../core/physics';
 import { flat, V } from '../../noise';
 import { mood } from '../../../../actors/moods';
 import { talk } from './act';
-import { near, on, say, soon } from './night';
-import { line, SCRIPT } from './script';
-import { face, shine } from './shots';
-import type { Hero } from '../../../../actors/player';
+import { near, on, soon, tells } from './night';
+import { SCRIPT } from './script';
+import { WRITTEN } from './written';
 import { GLADE, signal } from './open_place';
 import { EDGE } from './place';
 
@@ -45,15 +44,6 @@ const HOUSES = [
 ];
 
 const dry = (m: Run, p: { x: number; z: number }) => m.g.world.wetAt(p.x, p.z) < 0.5;
-/** The way from Arman on which the two of them can stand `d` apart, as near as can be to `a`: no wall, no stream. */
-function room(m: Run, P: V3, a: number, d: number) {
-  const open = (b: number) => {
-    const way = V(Math.sin(b), 0, Math.cos(b)),
-      clear = (side: number, up: number) => !m.g.physics.raycast(V(P.x + way.z * side, P.y + up, P.z - way.x * side), way, d + 0.8, SOLID);
-    return dry(m, { x: P.x + way.x * d, z: P.z + way.z * d }) && [0, 0.35, -0.35].every((side) => clear(side, 0.6) && clear(side, 1.5));
-  };
-  return a + ([0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.1, -2.1, 2.6, -2.6, Math.PI].find((e) => open(a + e)) ?? 0);
-}
 /** Where he goes when he has said it: past Arman, up to the yard and on to the cliff. */
 const UP = [EDGE, { x: -624, z: -545 }, { x: -624, z: -574 }, { x: -640, z: -596 }, { x: -668, z: -650 }],
   /** behind the west wall of the yard: he stands on something there, and looks over it */ WALL = { x: -652.68, z: -566.6, yaw: Math.PI / 2 },
@@ -71,11 +61,12 @@ export class Neighbour {
   private wall: { off(): void } | null = null;
   /** they have talked on the way */ said = false;
   private met0 = false;
+  private called = false;
   /** s since he called to him */ private since = 0;
   private here = false;
   constructor(private m: Run) {
     const p = on(m, WALL);
-    this.he = m.person('son', 'elder_man', SCRIPT['1.3'].who, { ...WALL, y: p.y }, { look: 3 }) as unknown as Person;
+    this.he = m.person('son', 'elder_man', SCRIPT['2.7'].who, { ...WALL, y: p.y }, { look: 3 }) as unknown as Person;
     this.he.through = 1e9;
     this.he.act = (r) => this.leans(r);
     this.he.root.visible = false;
@@ -185,39 +176,15 @@ export class Neighbour {
     return this.said || (this.here && !this.met0 && this.m.g.time > this.t + 12);
   }
   private talks = false;
-  /** Face to face for a moment, out of breath both of them. */
+  /** He stands still for a moment and sends him on; Arman can run by. */
   private async stop() {
-    const { m, he } = this,
-      H = m.g.player as unknown as Hero,
-      P = H.position;
+    const { m, he } = this;
     this.talks = true;
-    /* he stays where he is, whatever way he was on */ let spot = he.position.clone();
     he.follow(null);
-    he.faceTo(P);
-    m.each(() => {
-      if (this.said || he.gone) return;
-      he.ts = 0;
-      he.position.set(spot.x, he.position.y, spot.z);
-    }, true);
-    await m.scene(
-      [
-        say(line('2.8'), {
-          cam: () => face(m, H, { d: 1.3, crowd: [he] }),
-          do: () => {
-            const d = 1.9,
-              a = room(m, P, Math.atan2(he.position.x - P.x, he.position.z - P.z), d);
-            H.crouching = false;
-            H.lies(P.clone(), a);
-            spot = on(m, { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d });
-            he.stands(spot, a + Math.PI);
-            he.faceTo(P);
-            shine(m, () => H);
-          },
-        }),
-        say(line('2.9'), { cam: () => face(m, he, { d: 1.6, h: -0.12, crowd: [H], fov: 38 }), do: () => shine(m, () => he, 0.4) }),
-      ],
-      { stand: 0 },
-    );
+    void he.walkTo(he.position.x, he.position.z);
+    he.faceTo(m.g.player.position);
+    tells(m, WRITTEN.road);
+    await m.wait(3.5);
     this.said = true;
   }
   private update(dt: number) {
@@ -233,21 +200,18 @@ export class Neighbour {
       if (near(m, he.position, 16)) {
         this.met0 = true;
         he.look = P;
-        void talk(m, ['2.7']).catch(() => {});
+        void talk(m, ['2.7'])
+          .then(() => (this.called = true))
+          .catch(() => {});
       }
     }
     if (!this.said) {
       if (this.talks) return;
       if (this.met0 && dry(m, P)) this.since += dt;
-      /* he runs on: then they shout it after each other */ if (this.since > 4 && !near(m, he.position, 12)) {
-        this.talks = true;
-        return void talk(m, ['2.8', '2.9'])
-          .then(() => (this.said = true))
-          .catch(() => {});
-      }
+      /* he runs on: then it is called after him */ if (this.called && this.since > 4 && !near(m, he.position, 12)) return void this.stop().catch(() => {});
       if ((this.walks -= dt) > 0) return;
       this.walks = 0.4;
-      if (this.met0 && near(m, he.position, 7.5) && dry(m, P) && dry(m, he.position)) return void this.stop().catch(() => {});
+      if (this.called && near(m, he.position, 7.5) && dry(m, P) && dry(m, he.position)) return void this.stop().catch(() => {});
       /* he stops where Arman can hear him; a step to the side, so that Arman's own back doesn't hide him */ if (this.met0 && near(m, he.position, 5)) {
         void he.walkTo(he.position.x, he.position.z);
         he.faceTo(P);

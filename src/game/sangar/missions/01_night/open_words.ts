@@ -8,7 +8,7 @@ const HOUSE: Pair = [`Run to ${MATE.name}'s house`],
 /** Each names a place or a thing he can see, on the map or before him; the second line says the one thing to do there. */
 export const GOAL = {
   bread: [[`Give ${WOLF.name} his bread`], ['Your wolf sits by the lamp, here in the yard']],
-  look: [['Look down into the valley'], ['From the yard gate you can see it. Your neighbour says the Dark Army is coming']],
+  look: [['Look down into the valley'], [`From the yard gate you can see it. ${MATE.name}'s brother ${TAKEN.name} is an engineer: they will come for him`]],
   down: [['Run down the hill'], [`Your friend ${MATE.name} is on the phone. Listen while you run, and follow ${WOLF.name}`]],
   run: [HOUSE, [`Soldiers have come for his brother ${TAKEN.name}, the engineer. Follow ${WOLF.name}, he knows the way`]],
   corner: [HOUSE, ['Go between the houses in front of you, to the main road']],
@@ -18,7 +18,6 @@ export const GOAL = {
   off: [['Get off the road!'], ['They can see you. Back behind the house']],
   slip: [['Slip behind the last truck'], ['The soldier is coming to look. Go round the back of the house and over the road where nobody looks']],
   road: [['Go to the river near the west bridge'], [`${MATE.name} lives on the other side. Cross the main road and follow ${WOLF.name} behind the big house`]],
-  guards: [['Stay on this bank'], ['Two guards and a light watch the water. In the water they would see you']],
   river: [[`Send ${WOLF.name} to the bridge`], ['He barks and draws the light away. Whoever goes into the water without him is shot']],
   back: [['Get out of the water!'], [`The light has you. ${WOLF.name} has to go first`]],
   wait: [['Wait until the light turns away'], [`Stay low here. ${WOLF.name} is drawing it to the bridge`]],

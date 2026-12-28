@@ -54,10 +54,7 @@ export function speaker(m: Run, k: No): Person | V3 | null {
   switch (k) {
     case '1.2':
       return (m.data.radio as V3 | undefined) ?? null;
-    case '1.3':
-    case '1.5':
     case '2.7':
-    case '2.9':
       return id('son');
     case '3.2':
     case '3.4':
@@ -70,13 +67,9 @@ export function speaker(m: Run, k: No): Person | V3 | null {
       return truck('column2', 1.8);
     case '3.8':
       return truck('column4', 1.6);
-    case '4.1':
-    case '4.3':
     case '4.6':
     case '4.x':
       return id('bridge0');
-    case '4.2':
-    case '4.4':
     case '4.7':
       return id('bridge1');
     case '5.1':
@@ -112,12 +105,10 @@ export function speaker(m: Run, k: No): Person | V3 | null {
       return (m.data.door?.en as Person | undefined) ?? null;
     case '8.3':
     case '8.5':
-    case '8.7':
       return (m.data.door?.qa as Person | undefined) ?? null;
     case '8.9':
       return (m.data.door?.men[0] as Person | undefined) ?? null;
     case '9.1':
-    case '9.3':
       return door(STORE, 0.6);
   }
   return id(/^9/.test(k) ? 'mate' : 'kaka');
