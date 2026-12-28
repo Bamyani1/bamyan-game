@@ -259,12 +259,6 @@ BOOT = {
     "left": ("boot_sheet_1", (0, 0, 1024, 1024), {0: [((-0.0429, 0.0458), (343, 772)), ((0.0492, 0.0458), (671, 767)), ((0.0, 0.08), (504, 639)), ((0.0, 0.0458), (507, 789)), ((-0.0354, 0.0812), (369, 661)), ((0.0458, 0.0792), (660, 656)), ((-0.0438, 0.15), (379, 417)), ((0.0437, 0.15), (654, 417)), ((-0.05, 0.2104), (382, 244)), ((0.0508, 0.2104), (651, 244)), ((-0.0396, 0.1996), (404, 286)), ((0.0388, 0.1996), (621, 286)), ((-0.0275, 0.0979), (424, 594)), ((0.0304, 0.0992), (610, 592)), ((0.0, 0.2375), (507, 186))], 1: [((-0.05, 0.0271), (327, 794)), ((0.0583, 0.0271), (688, 794)), ((-0.05, 0.0), (327, 852)), ((0.0575, 0.0), (688, 852)), ((0.0, 0.0438), (507, 778)), ((0.0, 0.0), (507, 858))]}),
     "right": ("boot_sheet_1", (0, 1024, 1024, 2048), {0: [((-0.05, 0.2104), (377, 1291)), ((0.05, 0.2104), (652, 1291)), ((-0.0471, 0.1633), (379, 1406)), ((0.0467, 0.1633), (657, 1406)), ((0.0, 0.1179), (510, 1566)), ((-0.0438, 0.0458), (371, 1760)), ((0.0396, 0.0458), (643, 1760)), ((-0.0438, 0.1125), (382, 1580)), ((0.0375, 0.0917), (654, 1602)), ((0.0, 0.05), (507, 1760)), ((0.0, 0.2375), (507, 1219))], 1: [((-0.0563, 0.0292), (366, 1780)), ((0.0396, 0.0292), (646, 1780)), ((-0.0563, 0.0008), (373, 1880)), ((0.0396, 0.0008), (643, 1882))]}),
 }
-# the backpack was measured from these pictures, so three places are enough
-PACK = {
-    "back": ("backpack_sheet_1", (0, 0, 1024, 1024), [((0, 0), (511, 935)), ((0.1, 0), (663, 935)), ((0, 0.514), (511, 155))]),
-    "right": ("backpack_sheet_1", (1024, 0, 2048, 1024), [((0, 0), (1650, 945)), ((-0.25, 0), (1260, 945)), ((0, 0.514), (1650, 160))]),
-    "left": ("backpack_sheet_1", (1024, 1024, 2048, 2048), [((0, 0), (1416, 1974)), ((0.25, 0), (1806, 1974)), ((0, 0.514), (1416, 1184))]),
-}
 
 
 def shots(flat, views, folder, away=(), **more):
@@ -386,43 +380,11 @@ BUTTONS = [("jacket_front_back_1", x, y, 21, (0, 46)) for x, y in ((616, 608), (
 WOOL = [np.array([0.0262, 0.0226, 0.0198]), np.array([0.0165, 0.0125, 0.0108])]
 
 
-def backpack(points, faces, uv, kind, folder, out, size=2048):
-    """Colour, relief and roughness of the sewn parts of the bag. points: the bag by itself, his back at 0; kind: 0 canvas, 1 brown bottom, 2 name patch, 3 mended patch."""
-    f = Flat(points, faces, uv, size, kind)
-    ((c0, w0),), ((c1, w1), (c2, w2)) = shots(f, {"back": PACK["back"]}, folder, sharp=2.0, back=(255, 0, 255)), shots(f, {k: PACK[k] for k in ("right", "left")}, folder, sharp=2.0)
-    x, y, z = f.P[..., 0], f.P[..., 1], f.P[..., 2]
-    # straps, bottle and rope are shapes of their own, so they are taken out of the cloth
-    inside = lambda a, lo, hi: (a > lo) & (a < hi)
-    w0 *= ~(inside(np.abs(x), 0.083, 0.125) & inside(z, 0.045, 0.36)) * (np.abs(x) < np.interp(z, [0.0, 0.05, 0.14, 0.34, 0.41, 0.45, 0.485, 0.51], [0.12, 0.150, 0.158, 0.150, 0.138, 0.120, 0.085, 0.0])) * (z > 0.005)
-    w1 *= ~(inside(y, 0.040, 0.140) & inside(z, 0.195, 0.33)) * (y < 0.20)
-    w2 *= ~(inside(y, 0.020, 0.132) & inside(z, 0.0, 0.32)) * ~(inside(y, 0.0, 0.17) & inside(z, 0.255, 0.33)) * (y < 0.20)
-    w1, w2 = (w * (1 - soft(w0 / 0.15)) for w in (w1, w2))
-    c1[w1 <= 0], c2[w2 <= 0] = 0, 0
-    fresh = swatch(f"{folder}/backpack_angled_1.jpg", (975, 520, 1230, 780), 0.095, f)
-    c, h_, seen = even(f, [c0, c1, c2], [w0, w1, w2], f.part, BAG, wide=0.20, fold=0.85, broad=0.75, fresh=fresh)
-    n = np.maximum(level(z, f.on, 2), 0)
-    dust = (soft((0.13 - z) / 0.12) * 0.35 * (f.part == 0) + 0.10 * soft((0.03 - np.abs(z - 0.06)) / 0.03))[..., None] * np.clip(0.7 + 0.8 * cloud(size, 60), 0, 1)[..., None]
-    c = c * (1 - dust) + np.array([0.105, 0.085, 0.062]) * dust * np.exp(0.5 * np.clip(h_, -0.6, 0.6))[..., None]
-    px = f.metre
-    fine = h_ - cv2.GaussianBlur(h_, (0, 0), 0.003 * px)
-    fold = cv2.GaussianBlur(h_, (0, 0), 0.0015 * px) - level(h_, f.on, 0.016 * px)
-    h = 0.00016 * np.clip(fine, -0.8, 0.6) + 0.0009 * np.clip(fold, -0.6, 0.6)
-    save(f"{out}/pack_col.jpg", srgb(rim(f, c)))
-    tile = fresh[: size // 4, : size // 4]  # the shoulder straps wear the same canvas, mirrored so that it repeats
-    tile = np.concatenate([tile, tile[:, ::-1]], 1)
-    save(f"{out}/strap_col.jpg", srgb(0.42 * np.exp(np.concatenate([tile, tile[::-1]]) * 0.22)))
-    save(f"{out}/pack_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
-    return f, c
-
-
 def cloud(size, soft_, seed=4):
     """Slow noise between about -1 and 1."""
     a = np.random.default_rng(seed).normal(size=(size // 8, size // 8)).astype(np.float32)
     a = cv2.GaussianBlur(a, (0, 0), soft_ / 8)
     return cv2.resize(a / a.std() * 0.5, (size, size), interpolation=cv2.INTER_CUBIC)
-
-
-BAG = [np.array([0.0385, 0.0445, 0.0545]), np.array([0.052, 0.040, 0.030]), np.array([0.42, 0.33, 0.21]), np.array([0.052, 0.036, 0.026])]
 
 
 def trousers(points, faces, uv, folder, out, size=2048):
@@ -597,7 +559,7 @@ def scarf(points, faces, uv, folder, out, name="scarf", views=SCARF, size=2048, 
     return f, c
 
 
-def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scratch/pose_", hard="/mnt/project-files/characters/base/hard_poses/hard_poses.npz", only="jacket,pack,boots,trousers,shirt,scarf,hand"):
+def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scratch/pose_", hard="/mnt/project-files/characters/base/hard_poses/hard_poses.npz", only="jacket,boots,trousers,shirt,scarf,hand"):
     """All pictures of the clothes and hands. work: holds body.npz, face3.npz and the dress.pkl of build.py; out: must hold face_col.jpg, the hands take its colour. only: which parts."""
     import pickle
 
@@ -618,8 +580,6 @@ def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scr
         stand = [wear.bend(a.points, a.weights, pose) for a in (p, c)]
         faces = p.faces + [[i + len(p.points) for i in f] for f in c.faces]
         jacket(np.concatenate(stand), faces, list(p.uv) + list(c.uv), np.r_[p.part, np.zeros(len(c.faces), int)], cut.WIDE, (elbow + 0.012, 0.068), (end - cut.CUFF, end), pictures, out)
-    if "pack" in only:
-        backpack(*D["pack"]["flat"], pictures, out)
     if "boots" in only:
         points, faces, uv, part = D["boots"]["flat"]
         boot(points, faces, uv, np.array(part), pictures, out)
