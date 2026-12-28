@@ -284,7 +284,6 @@ export const REELS = {
         },
       },
       { name: 'cliff', in: 'dawn', when: ({ s }) => s > 22.7, secs: 3.2, cams: { own: own(1.2) } },
-      },
     ],
   },
   /** Twenty-three people on one rope, in the dust. */
