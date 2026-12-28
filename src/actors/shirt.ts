@@ -326,8 +326,13 @@ function sit(M4: Float32Array, p: Points, j: Points, w: Points, i: number, out: 
 }
 /** Pieces of one leg: thigh, calf, foot. */
 const LEG = 3;
+/** What `layShirt` makes: the forms with the cloth laid, and how far the left and the right hand move to lie on it. */
+export interface Laid {
+  by: Map<THREE.BufferGeometry, THREE.BufferGeometry>;
+  hands: THREE.Vector3[];
+}
 /** Lays the shirt of a body, the first of the parts, and what the others have of it. `bones`: the pieces of the left leg, of the right leg, and the hips, `up`: how high his hips stand, `closed`: its side seams are. Works in small bites, so that no frame waits for it. Null: this body has no long shirt. */
-export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boolean): Generator<void, Map<THREE.BufferGeometry, THREE.BufferGeometry> | null> {
+export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boolean): Generator<void, Laid | null> {
   const { forms, M4 } = parts[0],
     { position: p, skinIndex: j, skinWeight: w, aBd: bd } = forms[0].attributes,
     u = up / H0,
@@ -518,11 +523,36 @@ export function* layShirt(parts: Part[], bones: Bone2[], up: number, closed: boo
     touch();
   }
   yield;
+  /* the clip puts his hands on bare knees: out of the trousers with them, and on top of the cloth where it lies */ const lies = new Set<number>();
+  for (let o = 0; o < N * 3; o += 3) for (const a of [-0.03, 0, 0.03]) for (const b of [-0.03, 0, 0.03]) lies.add(cell(P[o] + a, P[o + 2] + b));
+  const hands = [1, -1].map((side) => {
+    const L: THREE.Vector3[] = [],
+      t = new THREE.Vector3(),
+      o = new Float32Array(3);
+    for (let i = 0; i < p.count; i++) if (Math.round(bd.getW(i)) === 1 && bd.getX(i) * side > 0.36 * u && bd.getY(i) < 1.2 * u) L.push(sit(M4, p, j, w, i, new THREE.Vector3()));
+    for (let e = 0; e < 20; e++) {
+      let far = 0.002;
+      Y.set(0, 0, 0);
+      for (const q of L) {
+        X.addVectors(q, t).toArray(o);
+        const gap = lies.has(cell(X.x, X.z)) ? GAP + 0.006 : 0.004;
+        for (const l of legs) l.push(o, 0, at, gap);
+        const d = X.sub(v.fromArray(o)).length();
+        if (d > far) {
+          far = d;
+          Y.copy(X);
+        }
+      }
+      t.addScaledVector(Y, -0.6);
+    }
+    return t;
+  });
+  yield;
   const cloth = new Cloth(u, hem, rest, P, legs, closed),
     out = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
   for (const q of parts) {
     yield* cloth.of(q, out);
     yield;
   }
-  return out;
+  return { by: out, hands };
 }
