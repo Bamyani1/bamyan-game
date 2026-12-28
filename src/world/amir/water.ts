@@ -121,7 +121,7 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
         vec3 mr=reflect(-look,normalize(vec3(gWn.x*mix(.5,.05,lfar),1.,gWn.z*mix(.5,.05,lfar)))); mr.y=max(mr.y,.004); vec4 hit=meet(vW,mr);
         if(hit.w>.01){ vec3 lc=texture2D(tLook,(hit.xz-uBox.xy)*uBox.zw).rgb*vec3(.50,.45,.33); vec3 hn=normalize(vec3(high(hit.xz-vec2(9.,0.))-high(hit.xz+vec2(9.,0.)),18.,high(hit.xz-vec2(0.,9.))-high(hit.xz+vec2(0.,9.)))); vec3 sd=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz; lc*=1.-.35*smoothstep(.75,.5,hn.y);
           radiance=mix(radiance,lc*(directionalLights[0].color*(.12+.88*max(dot(hn,sd),0.))+iblIrradiance)*RECIPROCAL_PI,hit.w*(1.-ic)*smoothstep(1900.,1100.,wd)); float hide=.8*hit.w*(1.-ic)*smoothstep(.30,.03,look.y)*smoothstep(1900.,1100.,wd); reflectedLight.directDiffuse*=1.-hide; reflectedLight.indirectDiffuse*=1.-hide; diffuseColor.a=max(diffuseColor.a,hide*edge); /* blue under red rock would turn purple: at a flat angle the mirror hides the depth */ }
-        if(stary.x>.003){ radiance+=starlight(mr,.0011,gTime)*1.5*(1.-hit.w)*(1.-ic); reflectedLight.directSpecular*=1.-stary.z*stary.x; /* the stars in the lake; no moon, no glitter of one */ } }
+        if(stary.x>.003){ radiance+=starlight(mr,.0011,gTime)*1.2*smoothstep(.6,5.,deep)*(1.-hit.w)*(1.-ic); reflectedLight.directSpecular*=1.-stary.z*stary.x; /* the stars in the lake; no moon, no glitter of one */ } }
       #endif
       #include <lights_fragment_end>`,
       )
