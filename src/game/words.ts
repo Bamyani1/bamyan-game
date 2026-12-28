@@ -4,7 +4,7 @@ import type { Game } from '../core/types';
 const WORDS: Record<string, (g: Game) => void> = {
   motarlux: (g) =>
     void g.vehicles.bring().then((q) => {
-      if (q === 'here') g.ui.toast(['Bugatti'], ['It stands close to you. Get in with {F}.']);
+      if (q === 'here') g.ui.toast(['Bugatti'], ['It stands close to you. Get in with {E}.']);
       else if (q === 'none') g.ui.toast(['No room for the Bugatti'], ['Go to a road or an open place and type it again.']);
     }),
 };
