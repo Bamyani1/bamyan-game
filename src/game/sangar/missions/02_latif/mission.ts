@@ -13,6 +13,7 @@ import { home } from './home';
 import { roof } from './street';
 import { tea } from './tea';
 import { cross, half, look } from './way';
+import { glasses } from './way_bench';
 import { HINT, MISSION } from './words';
 const ROOF: TaleMission = {
   id: 's02_latif',
@@ -34,7 +35,10 @@ const ROOF: TaleMission = {
   hint: HINT,
   heroes: ['jan'],
   keys: [...GUN, ...CREEP.slice(1)],
-  warm: async () => [...samples(), ...cover(), glowSample(), ...(await fireSamples((window as unknown as { __game: Run['g'] }).__game))],
+  warm: async () => {
+    const g = (window as unknown as { __game: Run['g'] }).__game;
+    return [...samples(), ...cover(), glowSample(), ...(await fireSamples(g)), ...(await glasses(g))];
+  },
   steps: [tea, roof, cross, half, look, post, fight, truck, quiet, home].map(saves),
 };
 export default ROOF;

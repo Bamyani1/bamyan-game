@@ -328,6 +328,7 @@ export function cap(l: Layout, p: Path, F: Field, w: World) {
       dz = R[2] - B0[1],
       ds = Math.min(q + EXT, L + EXT - q),
       we = q < L / 2,
+      low = Math.min(...[-9, -6, -3, 0, 3, 6, 9].map((v) => p.a('foot', a + v) + p.a('H', a + v))),
       back = E(q, BACK),
       yb = w.heightAt(...back),
       sl = clamp((yb - w.heightAt(...E(q, BACK + 5))) / 5, -0.8, 0.8);
@@ -352,6 +353,7 @@ export function cap(l: Layout, p: Path, F: Field, w: World) {
           /* only cut in: what stands up behind the rim shows as pale spikes over the cliff */ y += st * ((rib(11, 5) - 1) * 6 + (rib(4.6, 8) - 1) * 1.6);
         }
       }
+      /* no hump beside a notch in the rim: seen from the foot its smooth back would look out of it */ y = lerp(Math.min(y, Math.max(low, R[1] - d) + d * 0.3), y, smooth(34, 47, d));
       if (tilt > 0) {
         /* the side of a ravine is torn as well */ const st = tilt * smooth(0, 0.1, t) * smooth(47, 40, d),
           r2 = (s: number, o: number) => Math.abs(n3(q / s + n3(d / 9, q / 9, o) * 0.8, d / (s * 0.8), o) * 2 - 1);

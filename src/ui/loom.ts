@@ -216,7 +216,7 @@ function left(now: number) {
     [t0, n0] = lately[0] ?? [now, n];
   lately.push([now, n]);
   while (lately.length > 2 && now - lately[0][0] > 12000) lately.shift();
-  const rest = past?.rest ?? 8000;
+  const rest = past?.rest ?? 4000;
   if (all && n < all) return n > n0 && now - t0 > 2000 ? ((all - n) / ((n - n0) / (now - t0)) + rest) / 1000 : 0;
   if (all) whole ||= now;
   return past ? Math.max(0, (all ? rest - (now - whole) : (1 - far) * past.total) / 1000) : 0;
