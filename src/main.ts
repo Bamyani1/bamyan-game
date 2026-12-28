@@ -10,6 +10,7 @@ import { World } from './world/world';
 import { Faces } from './world/faces';
 import { Shells } from './vehicles/shell';
 import { Sky } from './world/sky';
+import { loadStars } from './world/stars';
 import { Terrain } from './world/terrain';
 import { Beside } from './core/beside';
 import { DARI, dariOf } from './core/read';
@@ -187,6 +188,7 @@ async function boot() {
   const pics = new Beside();
   await Promise.all([
     g.physics.init(),
+    loadStars().catch((e: unknown) => console.warn('the stars cannot be loaded', e)),
     g.world.load(city).catch((e: unknown) => {
       if (city.id === 'bamyan') throw e;
       console.warn(`city ${city.id} cannot be loaded`, e);
