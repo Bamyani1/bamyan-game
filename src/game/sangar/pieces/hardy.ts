@@ -11,9 +11,9 @@ const FIST = 27,
   /** what the thick coat leaves of a blow */ COAT = 0.6,
   /** how often he wards off a plain blow: the first, the second and the later ones in a row */ WARD = [0.35, 0.6, 0.8],
   /** s into a kick from which on a plain blow doesn't stop it any more: guard, step back, or hit hard */ BEGUN = 0.14,
-  /** what a kick of theirs takes on top of the 10 in fight/close.ts */ BOOT = 6;
-/** `easy`: for somebody who has lost here twice. The two men may not shoot, but they are no sandbags: they ward off plain blows and kick back at once, a heavy blow goes through, and what they land hurts. `coat`: what is left of a blow. */
-export function hardy(m: Run, men: Man[], easy = false, coat = COAT) {
+  /** on top of the 10 in fight/close.ts */ BOOT = 6;
+/** `easy`: for somebody who has lost here twice. The two men may not shoot, but they are no sandbags: they ward off plain blows and kick back at once, a heavy blow goes through, and what they land hurts. `coat`: what is left of a blow. `boot`: what a kick of theirs takes on top. */
+export function hardy(m: Run, men: Man[], easy = false, coat = COAT, boot = BOOT) {
   const g = m.g,
     P = g.player as unknown as Hero,
     me = combat(g).me;
@@ -53,7 +53,7 @@ export function hardy(m: Run, men: Man[], easy = false, coat = COAT) {
   }
   m.after(
     g.on('fight:blow', (e) => {
-      if ((e.who as unknown) === P && e.got === 'hit' && !easy) P.damage(BOOT);
+      if ((e.who as unknown) === P && e.got === 'hit' && !easy) P.damage(boot);
     }),
     true,
   );
