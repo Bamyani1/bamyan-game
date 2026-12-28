@@ -4,13 +4,14 @@ import type { Game, System } from '../../core/types';
 import { lightMeshes } from '../valley/light';
 import { atLakes, partOf } from './data';
 import { farHills } from './far';
-import { depths, ice, lakes, shoreLook } from './water';
+import { calm, depths, ice, lakes, shoreLook } from './water';
 import { Edge } from './edge';
 import { falls, flats, mist, walls, type Flow } from './dam';
 import { Trip } from './trip';
 import { signs } from './signs';
 import { Boats } from './boats';
 import { camp } from './camp';
+import { shrine, SHRINE } from './shrine';
 import { lakeSound } from './sound';
 export function create(g: Game): System {
   const w = g.world,
@@ -26,6 +27,7 @@ export function create(g: Game): System {
     swans: Boats | null = null,
     edge: Edge | null = null,
     tents = false,
+    old = false,
     west: THREE.Object3D | null = null;
   const add = (o: THREE.Object3D, still = true) => {
     root.add(o);
@@ -41,7 +43,7 @@ export function create(g: Game): System {
       own.push(...far.own, deep.tex, look.h, look.c);
       w.lakeSound ??= lakeSound(J!.lakes);
       const V = (window as unknown as { __valley?: { ground: Set<number>; houses: Set<number> } }).__valley!;
-      add(far.mesh);
+      for (const m of far.meshes) add(m);
       add(lightMeshes(g, partOf(w.light!, true), far.mat, V.ground, V.houses)).name = 'light';
       const water = lakes(g, J!, deep.tex, look);
       add(water);
@@ -64,6 +66,7 @@ export function create(g: Game): System {
   const show = (lake: boolean) => {
     if (!lake && w.atLakes) rest();
     w.atLakes = lake;
+    g.sky.moonless.value = lake ? 1 : 0;
     root.visible = lake;
     if (lake) winter(1);
     g.terrain.group.visible = !lake;
@@ -125,12 +128,21 @@ export function create(g: Game): System {
         return void swans?.away();
       }
       winter();
+      {
+        const S = THREE.MathUtils.smoothstep,
+          t = g.sky.time;
+        calm.value = Math.max(1 - S(t, 8, 10.5), S(t, 16.4, 18.4)) * (1 - S(g.sky.wind, 0.3, 0.6));
+      }
       edge?.update(dt);
       w.frozen = !!edge?.solid;
       swans?.update(dt);
       if (!tents && w.known(152, 18618) && w.known(447, 18587) && w.known(55, 18558)) {
         tents = true;
         add(camp(g, J, { x: 300, z: 18700 }));
+      }
+      if (!old && w.known(SHRINE.x, SHRINE.z) && w.known(812, 18750) && w.known(890, 18730)) {
+        old = true;
+        add(shrine(g, J.lakes.find((l) => l.n.endsWith('Haibat'))!.y));
       }
       if (!marked && w.known(5880, 20040) && w.known(5930, 20080)) {
         marked = true;

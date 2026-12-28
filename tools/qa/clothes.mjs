@@ -1,5 +1,5 @@
 // Does anything come through somebody's clothes? Films him on a plain ground and counts the spots, 100 pictures: walking, running, crouched, gun up, sitting down; half from behind, half from the side.
-// node tools/qa/clothes.mjs [--who hero] [--out out/clothes] [--size 1600x900] [--only walk,run] [--n 20] [--dist 2.9] [--glb other.glb: instead of today's file] [--raw: without the depth that keeps the lower layers behind, so the counter must find spots]   starts its own server; on a free Mac: npm run cloud -- --mac <branch> "clothes.mjs"
+// node tools/qa/clothes.mjs [--who hero] [--out out/clothes] [--size 1600x900] [--only walk,run] [--n 20] [--dist 2.9] [--glb other.glb: instead of today's file] [--mid: the thinner body of 7 to 19 m] [--raw: without the depth that keeps the lower layers behind, so the counter must find spots]   starts its own server; on a free Mac: npm run cloud -- --mac <branch> "clothes.mjs"
 //   <scene>_<nr>.jpg the pictures, sheet_<scene>.jpg all of a scene, counts.json; a red dot in a sheet marks a spot
 // Counted: shirt drawn where the outside of the waistcoat is, trousers drawn where the outside of the shirt is. Not counted: what is seen past an edge or through a slit.
 import fs from 'fs';
@@ -13,7 +13,7 @@ const out = path.resolve(opt('out', 'out/clothes')),
   N = +opt('n', 20),
   dist = +opt('dist', 2.9),
   most = (30 * W * H) / (1600 * 900);
-const SCENES = { walk: [{ v: 1.45 }, 1.3, 1.1], run: [{ v: 4.2, run: 1 }, 1.3, 0.75], low: [{ v: 1.5, low: true }, 1.3, 1.2], aim: [{ up: true }, 0.2, 1.6], sit: [{}, 0.05, 2.2, 'sit_chair'] };
+const SCENES = { walk: [{ v: 1.45 }, 1.3, 1.1], run: [{ v: 4.2, run: 1 }, 1.3, 0.75], low: [{ v: 1.5, low: true }, 1.3, 1.2], aim: [{ up: true }, 0.2, 1.6], sit: [{}, 0.05, 2.2, 'sit_chair'], ground: [{}, 0.05, 2.2, 'sit_ground'] };
 const names = opt('only', Object.keys(SCENES).join()).split(',');
 fs.mkdirSync(out, { recursive: true });
 
@@ -27,7 +27,7 @@ function mark(mode, near) {
     if (!mode || !o.visible || o.name === 'shade') return;
     const m = [o.material].flat()[0],
       body = /_body$/.test(m.name),
-      vest = /_vest$/.test(m.name);
+      vest = /_vest(_sewn)?$/.test(m.name);
     if ((mode === 2 && !vest) || (mode === 3 && !body)) return void (o.visible = false);
     const n = m.clone(),
       on = {
@@ -117,6 +117,7 @@ try {
       await p.goto(`${server.resolvedUrls.local[0]}tools/qa/arm.html`);
       await p.waitForFunction('document.title === "ready"', null, { timeout: 240000 });
       await p.evaluate((who) => __load(who, 'ak'), opt('who', 'hero'));
+      if (process.argv.includes('--mid')) await p.evaluate(() => __rig().setNear(false));
       if (process.argv.includes('--raw')) await p.evaluate(() => __rig().root.traverse((o) => { const a = o.geometry?.attributes.aBack; if (a) { a.array.fill(0); a.needsUpdate = true; } }));
       await p.evaluate(`window.__mark = ${mark}`);
       const [r, sheet] = await p.evaluate(film, [n, SCENES[n], N, dist, W, H, most]),

@@ -1,5 +1,6 @@
 import type { LoopHandle, SoundOpts, V3, VoiceHandle, Volume } from '../core/types';
 import { ALIAS, FIGHT, LIFE, SOUNDS, type Bus, type Sound, type SoundSet } from './sounds';
+import { get } from '../core/get';
 
 export interface Meta {
   loop?: [number, number];
@@ -242,6 +243,7 @@ export class Mixer {
   private ducked = false;
   private aside = false;
   /** the list of files is here */ ready = false;
+  /** the title stands: they may be fetched */ open = false;
   lx = 0;
   ly = 0;
   lz = 0;
@@ -438,7 +440,7 @@ export class Mixer {
   // ---- files ----
   async start() {
     try {
-      const r = await fetch(this.base + 'manifest.json');
+      const r = await get(this.base + 'manifest.json');
       if (r.ok) this.index = (await r.json()) as Record<string, Meta>;
     } catch {
       /* no manifest: stay silent */
@@ -465,7 +467,7 @@ export class Mixer {
   private async bytes(name: string) {
     let b = this.raw.get(name);
     if (!b) {
-      const r = await fetch(this.index[name]?.url ?? `${this.base}${name}.m4a`);
+      const r = await get(this.index[name]?.url ?? `${this.base}${name}.m4a`);
       if (!r.ok) throw new Error(String(r.status));
       b = await r.arrayBuffer();
     }

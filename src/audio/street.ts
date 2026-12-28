@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { Game, V3, VoiceWay } from '../core/types';
 import type { Person } from '../actors/person';
+import { get } from '../core/get';
 /** What people say outside missions: public/assets/audio/voice/free/, listed in lines.json (docs/voices.md). */
 export async function streetVoices(g: Game) {
   const base = `${g.assets.base}audio/voice/free/`,
-    lines = (await fetch(base + 'lines.json')
+    lines = (await get(base + 'lines.json')
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => [])) as [who: string, text: string, file: string, way: VoiceWay][];
   if (!lines.length) return;
