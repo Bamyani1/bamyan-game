@@ -97,22 +97,24 @@ export class Voices {
     const s: Lines = { ...set, files: new Set(), bytes: new Map(), by: new Map() };
     this.sets.set(id, s);
     for (const [who, text, file, way] of set.lines) s.by.set(`${who}|${text}`, [file, way]);
-    const list = (await get(set.base + 'list.json')
-      .then((r) => (r.ok ? r.json() : []))
-      .catch(() => [])) as string[];
+    const take = async (f: string) => {
+        const r = await get(`${set.base}${f}.m4a`).catch(() => null);
+        if (!r?.ok) return;
+        s.bytes.set(f, await r.arrayBuffer());
+        s.files.add(f);
+      },
+      first = set.first ?? [],
+      soon = first.map(take),
+      list = (await get(set.base + 'list.json')
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => [])) as string[];
     if (set.lazy) return void (s.files = new Set(list));
     /* another mission may want only some lines of this folder */ const used = new Set(set.lines.map((l) => l[2])),
-      soon = new Set(set.first),
-      all = list.filter((f) => used.has(f)).sort((a, b) => +soon.has(b) - +soon.has(a)),
+      all = list.filter((f) => used.has(f) && !first.includes(f)),
       lane = async () => {
-        for (let f = all.shift(); f; f = all.shift()) {
-          const r = await get(`${set.base}${f}.m4a`).catch(() => null);
-          if (!r?.ok) continue;
-          s.bytes.set(f, await r.arrayBuffer());
-          s.files.add(f);
-        }
+        for (let f = all.shift(); f; f = all.shift()) await take(f);
       };
-    await Promise.all([lane(), lane(), lane(), lane()]);
+    await Promise.all([...soon, lane(), lane(), lane(), lane()]);
   }
   private find(who: string, text: string): [Lines, string, VoiceWay] | null {
     for (const s of this.sets.values()) {
