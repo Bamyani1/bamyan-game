@@ -470,7 +470,8 @@ export class Over {
       t = down(0.16, from);
       if (!t || t.dist < 0.2) return null;
     }
-    if (t.normal.y < 0.75 || (t.collider.collisionGroups() >>> 16) & G.BARE) return null;
+    if (t.normal.y < 0.75) return null;
+    /* over it, but he does not stand on it */ const bare = !!((t.collider.collisionGroups() >>> 16) & G.BARE);
     const ht = from - t.dist,
       top = p.y + ht;
     if (ht < least || ht > REACH || (from === 1.7 && t.dist < 0.02)) return null;
@@ -488,7 +489,7 @@ export class Over {
     /* where he ends there must be something to stand on, and not only the rim of a slope */ const on = down(0.42, from);
     const over = ht <= 1.15 ? !!f && fy < top - 0.3 && fy > p.y - 1.6 : thick < 0.45;
     const ends = (over: boolean): Edge | null => {
-      if (!over && (!on || on.normal.y < FLAT || Math.abs(p.y + from - on.dist - top) > 0.35)) return null;
+      if (!over && (bare || !on || on.normal.y < FLAT || Math.abs(p.y + from - on.dist - top) > 0.35)) return null;
       const b = !over
         ? new THREE.Vector3(hx + d.x * 0.42, p.y + from - on!.dist, hz + d.z * 0.42)
         : ht <= 1.15

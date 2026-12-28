@@ -13,7 +13,7 @@ export const G = {
   /** only the camera notices these: what hides the hero from above, and shelves with goods */ COVER: 128,
   SHELF: 256,
   /** walls and things as they are drawn, for the body of the hero, see world/faces.ts */ FACE: 512,
-  /** solid, but not to be climbed */ BARE: 1024,
+  /** solid, but nobody stands on it */ BARE: 1024,
 } as const;
 export const groups = (member: number, collidesWith: number) => ((member << 16) | collidesWith) >>> 0;
 export const SOLID = G.TERRAIN | G.STATIC;
@@ -137,7 +137,7 @@ export class Physics {
     }
     return false;
   }
-  /** Solid, but nobody climbs onto it: a parked bicycle, or a box with hardly anything drawn in it. */
+  /** Solid, but nobody stands on it: a parked bicycle, or a box with hardly anything drawn in it. */
   private bare(s: Streamed) {
     const make = s.make;
     s.make = () => make().setCollisionGroups(groups(G.STATIC | G.BARE, 0xffff));
