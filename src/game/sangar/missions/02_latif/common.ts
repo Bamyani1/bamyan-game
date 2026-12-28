@@ -11,7 +11,7 @@ import { desk, rack, wirebox } from '../../props';
 import { bullets } from './loot';
 import { AID, BOX, BULLETS, CRATE, DESK, POST, ROOF } from './place';
 import { POST as COVER } from './post.space';
-import { Law, overhear, voices } from './voices';
+import { heard, Law, overhear, voices } from './voices';
 import { DO, NOTE, PURPOSE, TIP } from './words';
 type V3 = THREE.Vector3;
 /** A place on the roof of the house at `house`. */
@@ -63,6 +63,12 @@ export function begin(m: Run, all = true, free?: { x: number; z: number }) {
 /** Every step is a checkpoint: what he did in it stays only when he has come through. After a loss each man and each light is there again. */
 export const saves = (s: Step): Step => ({
   ...s,
+  back:
+    s.back &&
+    (async (m) => {
+      await s.back!(m);
+      await heard(m, s.id);
+    }),
   exit: (m) => {
     s.exit?.(m);
     m.data.keep = structuredClone(night(m).keep);

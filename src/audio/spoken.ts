@@ -102,7 +102,8 @@ export class Voices {
       .catch(() => [])) as string[];
     if (set.lazy) return void (s.files = new Set(list));
     /* another mission may want only some lines of this folder */ const used = new Set(set.lines.map((l) => l[2])),
-      all = list.filter((f) => used.has(f)),
+      soon = new Set(set.first),
+      all = list.filter((f) => used.has(f)).sort((a, b) => +soon.has(b) - +soon.has(a)),
       lane = async () => {
         for (let f = all.shift(); f; f = all.shift()) {
           const r = await get(`${set.base}${f}.m4a`).catch(() => null);
