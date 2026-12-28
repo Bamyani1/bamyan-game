@@ -1,4 +1,4 @@
-// Looks at the game as somebody who has never seen it: real clock, real keys, a picture every few seconds and what stands on the screen. node tools/qa/newcomer.mjs <first|wrong|shot|free|cliff|after|testers|ending|leave> [--step 1] [--out out]
+// Looks at the game as somebody who has never seen it: real clock, real keys, a picture every few seconds and what stands on the screen. node tools/qa/newcomer.mjs <first|wrong|shot|free|cliff|after|testers|ending|ride|leave> [--step 1] [--out out]
 import fs from 'fs';
 import path from 'path';
 process.env.LONG ??= '30';
@@ -285,6 +285,52 @@ const scenes = {
       await idle(16, 4, 'end_' + name);
       await p.keyboard.up('KeyW');
     }
+  },
+  /** The ride past the great niche, steered along its course with the keyboard. */
+  async ride() {
+    await open('?testers');
+    await p.click('[data-id=free]');
+    await nap(8);
+    await put(-684, -574, -690, -566);
+    await look('host');
+    await p.evaluate(() => {
+      const L = __game.missions.free.life;
+      window.__ride = L.acts.find((a) => a.info.id === 'run_cliff');
+      window.__at = 0;
+      L.start(window.__ride);
+    });
+    const end = Date.now() + 420000;
+    let k = 0;
+    await p.keyboard.down('KeyW');
+    await p.keyboard.down('ShiftLeft');
+    while (Date.now() < end) {
+      const on = await p.evaluate(() => {
+        const a = window.__ride,
+          l = a.course?.line,
+          P = __game.player,
+          p = P.position;
+        if (!a.on) return false;
+        if (!l) return true;
+        let best = window.__at,
+          d = 1e9;
+        for (let s = window.__at; s < window.__at + 30; s += 1) {
+          const q = l.at(s),
+            e = Math.hypot(q.x - p.x, q.z - p.z);
+          if (e < d) [d, best] = [e, s];
+        }
+        window.__at = best;
+        const q = l.at(best + 9);
+        P.camera.yaw = Math.atan2(q.x - p.x, q.z - p.z);
+        return true;
+      });
+      if (!on) break;
+      if (k++ % 60 === 0) await look('ride');
+      await nap(0.1);
+    }
+    await p.keyboard.up('KeyW');
+    await p.keyboard.up('ShiftLeft');
+    await idle(6, 2, 'over');
+    log('best', await p.evaluate(() => String(window.__ride.record)));
   },
   /** The end of mission one in the version for testers, and the page with the questions. */
   async ending() {
