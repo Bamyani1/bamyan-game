@@ -1,5 +1,5 @@
 // Picture series for the first screen of the website: the page shows them by scroll or by mouse, so every picture is one place of the camera or one hour.
-// node tools/qa/turn.mjs <day|fly|night|try|a name from sights.json> [--tall] [--every 1] [--size 2560x1440] [--out out]   needs a running game: URL_BASE, else port 5199
+// node tools/qa/turn.mjs <day|fly|night|a name from sights.json> [--tall] [--every 1] [--size 2560x1440] [--out out] [--sights file with a list called try: stills from views to choose from]   needs a running game: URL_BASE, else port 5199
 // On GitHub: npm run cloud -- --mac <branch> "turn.mjs fly --out out" --to <folder>
 import { spawnSync } from 'child_process';
 import fs from 'fs';
