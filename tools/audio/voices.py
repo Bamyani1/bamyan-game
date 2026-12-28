@@ -45,6 +45,6 @@ for f in sorted(glob.glob(src + '/*')):
         x *= 10 ** ((LOUD - loud(x)) / 20); h = np.abs(x); over = h > PEAK * 0.7
         x[over] = np.sign(x[over]) * (PEAK * 0.7 + PEAK * 0.3 * np.tanh((h[over] - PEAK * 0.7) / (PEAK * 0.3)))
     name = q[1].lower()
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'aac', '-b:a', '48k' if FREE else '64k', '-map_metadata', '-1', '-movflags', '+faststart', '-f', 'ipod', f'{to}/{name}.m4a'], input=x.astype('<f4').tobytes(), check=True)
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'aac', '-b:a', '40k' if FREE else '64k', '-map_metadata', '-1', '-movflags', '+faststart', '-f', 'ipod', f'{to}/{name}.m4a'], input=x.astype('<f4').tobytes(), check=True)
     print(f'{name:5s} {len(x) / SR:5.2f} s  loudness {loud(x):5.1f}  peak {db(np.abs(x).max()):5.1f} dB')
 json.dump(sorted((os.path.basename(f)[:-4] for f in glob.glob(to + '/*.m4a')), key=lambda s: ([int(n) for n in re.findall(r'\d+', s)], s)), open(to + '/list.json', 'w'))
