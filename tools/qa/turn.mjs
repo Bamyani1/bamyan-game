@@ -140,7 +140,7 @@ function stage([what, tall, sights]) {
     },
   };
   /* a sight: heights are above the ground there; the camera goes through its views, or stands (try: one picture per view, the hour in front) */
-  const up = ([x, y, z, a, b, d, f], q) => [x, (q?.level ?? H(x, z)) + y, z, a, (q?.level ?? H(a, d)) + b, d, f],
+  const up = ([x, y, z, a, b, d, f], q) => [x, (q?.level ?? H(x, z)) + y, z, a, (q?.level ?? H(...(q?.aim ?? [a, d]))) + b, d, f],
     look = async (v, first) => {
       const l = Math.hypot(v[3] - v[0], v[5] - v[2]) || 1;
       if (first) P.teleport(v[0] - ((v[3] - v[0]) / l) * 9, v[2] - ((v[5] - v[2]) / l) * 9);
