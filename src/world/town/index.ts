@@ -350,6 +350,10 @@ export function create(g: Game): System {
     }
     return out;
   };
+  w.housed = () => {
+    const by = (l: number, r: number) => [...slots[l].values()].every((s) => s.state === 2 || dist(s, cam.x, cam.z) > r);
+    return by(0, REACH[g.engine.level][0]) && by(1, 100);
+  };
   const PIECE = 7e5,
     flush = (room = PIECE) => {
       const f = ready[0];
