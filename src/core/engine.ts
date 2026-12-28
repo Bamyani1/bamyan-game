@@ -227,7 +227,7 @@ uniform sampler2D dfgLUT;
       if (shadowRadius > 1.45) { /* nearest map: what throws the shadow from more than 3 m away gets a wide edge, what stands on the ground a sharp one */
         #define SW(x, y) texture(shadowMap, vec3(shadowCoord.xy + vec2(x, y) * px, wz))
         float wz = shadowCoord.z - 0.002, c0 = SW(0., 0.); if (c0 < 0.5) wz = shadowCoord.z; /* already behind something far: a roof close by must keep it dark */
-        float wd = c0 * .2 + (SW(1.1, 2.2) + SW(-2.2, 1.1) + SW(-1.1, -2.2) + SW(2.2, -1.1)) * .2; shadow = c0 < 0.5 ? wd : min(shadow, wd); }
+        /* c0 saw past what is nearer than 3 m: there it would let a thin line of sun into the shade */ float wd = (c0 < 0.5 ? shadow : c0) * .2 + (SW(1.1, 2.2) + SW(-2.2, 1.1) + SW(-1.1, -2.2) + SW(2.2, -1.1)) * .2; shadow = c0 < 0.5 ? wd : min(shadow, wd); }
     #endif` +
       C.shadowmap_pars_fragment.slice(b + 8);
 }

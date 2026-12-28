@@ -248,7 +248,7 @@ def pictures(folder, m, seen):
     colour = skin.srgb(np.concatenate([hand, cloth])) * 255
     normal = np.concatenate([size(read('hand_nor'), HAND, HAND), sleeve('jacket_nor')])
     h, w = colour.shape[0] // 2, WIDE // 2
-    rough = np.concatenate([np.full((h - SLEEVE // 2, w), 0.56, np.float32), size(sleeve('jacket_rough'), w, SLEEVE // 2)[..., 1].astype(np.float32) / 255])
+    rough = np.concatenate([size(read('hand_rough'), w, h - SLEEVE // 2)[..., 1].astype(np.float32) / 255, size(sleeve('jacket_rough'), w, SLEEVE // 2)[..., 1].astype(np.float32) / 255])
     corner = m['TEXCOORD_0'][m['tri']] * [w, h]
     who, a, b, _ = skin.raster(corner.astype(np.float64), np.zeros((len(corner), 3)), w, h)
     ao = skin.spread(m['tri'], seen[:, None].astype(np.float32), who, a, b)
