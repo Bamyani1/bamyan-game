@@ -1,19 +1,17 @@
-import type { Person } from '../../../../actors/person';
 import { phone, raise } from '../../../kit';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
-import { cries, heard as knows, says, talk } from './act';
-import { about, at, begin, goal, head, later, near, night, on, say, soon, talked } from './night';
-import { home, low, shots } from './open_shot';
+import { cries, says, talk } from './act';
+import { about, at, begin, goal, head, later, near, night, on, soon, talked, tells } from './night';
+import { home, shots } from './open_shot';
 import { Below, FIELD, GLADE, LAMP, MEN, Offer, OUT, OUTSIDE, STEP, TO_BANK, TO_NOOK, TO_WEST, Valley, Wash, YardRadio } from './open_place';
 import { PURPOSE } from './words';
 import { GOAL, LABEL, PASSED, TEACH, TIP } from './open_words';
 import { Neighbour, Neighbours } from './open_signs';
 import { Convoy } from './open_trucks';
-import { line } from './script';
-import { both, cut, face, HUG, knees, shine } from './shots';
+import { WRITTEN } from './written';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
 /** Bread for Gorgak, in the light of the lamp. He keeps his hands and his feet: no scene. */
 async function bread(m: Run, set: YardRadio) {
@@ -58,27 +56,10 @@ async function bread(m: Run, set: YardRadio) {
 }
 /** Where the neighbour looks over the wall. */
 const WALL_AT = { x: -652.7, z: -566.6 };
-/** Somebody calls over the wall of the yard, and Arman hears what is coming. */
+/** Somebody calls over the wall of the yard, and Arman reads what is coming. Returns the seconds he needs for it. */
 async function neighbour(m: Run, old: Neighbour) {
-  const g = m.g,
-    P = g.player as Hero,
-    he = old.he;
   await old.rises();
-  const p = P.position,
-    his = () => face(m, he, { d: 1.7, h: -0.12, look: -0.1, fov: 36, az: [0.35, -0.35, 0.1, 0.6, -0.6] }),
-    mine = () => face(m, P, { d: 1.25 });
-  await m.scene([
-    say(line('1.3'), {
-      cam: his,
-      do: () => {
-        P.crouching = false;
-        P.lies(p.clone(), Math.atan2(he.position.x - p.x, he.position.z - p.z));
-      },
-    }),
-    say(line('1.4'), { cam: mine }),
-    say(line('1.5'), { cam: his }),
-    say(line('1.6'), { cam: mine }),
-  ]);
+  return tells(m, WRITTEN.neighbour);
 }
 export const wake: Step = {
   id: 'wake',
@@ -111,38 +92,37 @@ export const wake: Step = {
     D.body.rest = 'stand';
     D.look(on(m, WALL_AT, 1.5), 6);
     D.act('growl');
-    await neighbour(m, old);
+    const read = g.time + (await neighbour(m, old));
     goal(m, GOAL.look);
     m.mark('goal', on(m, GATEWAY), 'objective', LABEL.yard);
     D.heel();
-    await m.until(() => near(m, GATEWAY, 11));
+    await m.until(() => near(m, GATEWAY, 11) && g.time > read);
     /* the picture of this night: the valley goes dark, quarter by quarter, and their lights come down into it */ g.audio.music('tense');
     n.busy = true;
     const out = (i: number) =>
-      soon(m, 0.9 + i * 0.85, () => {
+      soon(m, 0.4 + i * 0.5, () => {
         valley.out();
         g.audio.play('power_off', { vol: 0.35 + i * 0.12 });
       });
     for (let i = 0; i < 5; i++) out(i);
-    soon(m, 6.6, () => valley.sign());
-    soon(m, 4.6, () => {
+    soon(m, 4, () => valley.sign());
+    soon(m, 2.5, () => {
       valley.start(230);
       g.audio.play('horn_truck', { pos: on(m, { x: -260, z: 140 }, 2), vol: 0.6 });
     });
     await m.scene(
       [
         {
-          secs: 10.4,
+          secs: 6,
           cam: VIEW(h.y),
           do: () => {
             old.goes();
             at(m, OUTSIDE);
             D.place(OUTSIDE.x - 0.5, OUTSIDE.z - 1.8, OUTSIDE.yaw);
             D.freeze(true);
-            soon(m, 9.4, () => g.audio.play('phone_ring', { vol: 0.6 }));
+            soon(m, 5, () => g.audio.play('phone_ring', { vol: 0.6 }));
           },
         },
-        say(line('1.7'), { cam: () => face(m, P as Hero, { d: 1.4 }), do: () => shine(m, () => P as Hero) }),
       ],
       { stand: 0, cut: true },
     );
@@ -307,72 +287,6 @@ const over = (P: { wade?: boolean; position: { x: number; z: number } }) => {
 const ALONE = { warn: 2.2, every: 0.35, takes: 22 };
 /** x and z together in the middle of the water. */
 const MIDDLE = -350;
-/** Where the two on the bridge stand and talk: beside their lamp. */
-const TALK = [
-  { x: -265.6, z: -86.1 },
-  { x: -264.2, z: -85.6 },
-];
-/** They have no idea that somebody listens. */
-async function guards(m: Run, [a, b]: { n: Person; busy: boolean }[]) {
-  const p = on(m, TALK[0]),
-    q = on(m, TALK[1]),
-    y = Math.atan2(q.x - p.x, q.z - p.z),
-    first = () => face(m, a.n, { d: 1.3, crowd: [b.n] }),
-    second = () => face(m, b.n, { d: 1.3, crowd: [a.n] });
-  a.busy = b.busy = true;
-  await m.scene(
-    [
-      say(line('4.1'), {
-        cam: () => both(m, a.n, b.n, { d: 2.9 }),
-        do: () => {
-          for (const [e, at, yaw, to] of [
-            [a.n, p, y, q],
-            [b.n, q, y + Math.PI, p],
-          ] as const) {
-            e.faceTo(null);
-            e.position.copy(at);
-            void e.walkTo(at.x, at.z);
-            e.stands(at, yaw);
-            e.look = to.clone();
-          }
-          shine(m, () => a.n, 0.4);
-          cut(m, 0.5, first);
-        },
-      }),
-      say(line('4.2'), { cam: second, do: () => shine(m, () => b.n, 0.4) }),
-      say(line('4.3'), { cam: first, do: () => shine(m, () => a.n, 0.4) }),
-      say(line('4.4'), { cam: () => both(m, b.n, a.n, { d: 2.4 }), do: () => shine(m, () => b.n, 0.4) }),
-    ],
-    { stand: 0 },
-  );
-  a.n.look = b.n.look = null;
-  a.busy = b.busy = false;
-}
-/** He kneels down to him, his hands round his head, and tells him what to do. */
-async function asks(m: Run) {
-  const D = night(m).dog,
-    H = m.g.player as unknown as Hero,
-    P = H.position,
-    a = H.yaw;
-  let up = () => {};
-  await m.scene(
-    [
-      say(line('4.5'), {
-        cam: () => low(m, D, 13),
-        do: () => {
-          H.crouching = false;
-          D.place(P.x + Math.sin(a) * HUG, P.z + Math.cos(a) * HUG, a + Math.PI);
-          D.look(P.clone().setY(P.y + 1), 14);
-          up = knees(m, H, D);
-          shine(m, () => H);
-        },
-      }),
-    ],
-    { stand: 0 },
-  );
-  up();
-  H.crouching = true;
-}
 /** Only Gorgak's bark draws the light from the water. Whoever goes without it, above the bridge or below, is found and shot. */
 export const river: Step = {
   id: 'river',
@@ -400,14 +314,9 @@ export const river: Step = {
     m.after(() => (n.eyes.list = n.eyes.list.filter((e) => e !== beam)), true);
     m.tip = TIP.river;
     /* the light has a sign of its own, as an enemy; his goal is the one who can draw it away */ m.mark('goal', () => D.position, 'objective', LABEL.wolf);
-    /* he hears the two out first, but only once */ let heardOut = knows(m, '4.4');
-    goal(m, heardOut ? GOAL.river : GOAL.guards);
-    if (!heardOut) {
-      await guards(m, men);
-      m.data.keep = { ...m.data.keep, heard: [...(m.data.keep?.heard ?? []), '4.4'] };
-      heardOut = true;
-      goal(m, GOAL.river);
-    }
+    goal(m, GOAL.river);
+    /* a loss doesn't bring it back */ if (!m.data.keep?.guards) tells(m, WRITTEN.guards);
+    m.data.keep = { ...m.data.keep, guards: true };
     n.barked = false;
     let sent = false,
       told = false,
@@ -450,12 +359,13 @@ export const river: Step = {
       r: 4,
       label: LABEL.send,
       priority: 1,
-      enabled: () => heardOut && !sent && near(m, BANK, 26) && !over(P as unknown as Hero) && P.state === 'foot',
+      enabled: () => !sent && near(m, BANK, 26) && !over(P as unknown as Hero) && P.state === 'foot',
       run: () => {
         sent = true;
         n.barked = false;
         void (async () => {
-          await asks(m);
+          (P as unknown as Hero).crouching = true;
+          tells(m, WRITTEN.send, true);
           goal(m, GOAL.wait);
           for (let i = 0; i < 3 && !n.barked && !m.over; i++) {
             if (i) D.place(...BARK, 0);

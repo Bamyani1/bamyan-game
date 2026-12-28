@@ -19,9 +19,10 @@ import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
 import { cries, says, saying, talk } from './act';
 import { line } from './script';
-import { both, cut, during, face, upright } from './shots';
+import { cut, during, face } from './shots';
+import { WRITTEN } from './written';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
-import { about, at, begin, goal, head, near, night, on, say, soon } from './night';
+import { about, at, begin, goal, head, near, night, on, say, soon, tells } from './night';
 
 /** The share of his first line after which he says "Lift the beam off me!" */
 const LIFT = 0.72;
@@ -118,32 +119,13 @@ const box = (m: Run, k: Kaka): CameraShot => {
     at = (d: number, h: number): [number, number, number] => [b.x + to.x * d, b.y + h, b.z + to.z * d];
   return { from: at(0.24, 0.4), to: at(0.17, 0.3), look: at(0, 0.01), fov: 36, dur: 6.2, ease: 'linear' };
 };
-/** Up on his feet he hears that Arman has nothing in his hands. */
+/** Up on his feet he says where the soldiers are, and that he has something for him. */
 async function asked(m: Run, k: Kaka) {
-  const P = m.g.player as unknown as Hero,
-    h = k.h,
-    p = P.position,
-    him = () => face(m, h, { crowd: [P], d: 1.15 }),
-    his = () => face(m, P, { crowd: [h], d: 1.15 });
-  await m.until(() => k.stage === 'stands' && P.state === 'foot');
-  await m.scene(
-    [
-      say(line('5.5'), {
-        cam: () => both(m, P, h, { d: 2.2 }),
-        do: () => {
-          const a = Math.atan2(h.position.x - p.x, h.position.z - p.z);
-          P.crouching = false;
-          P.lies(p.clone(), a);
-          h.yaw = h.root.rotation.y = a + Math.PI;
-          h.look = p;
-        },
-      }),
-      say(line('5.6'), { cam: him, do: () => cut(m, 0.7, () => both(m, h, P, { d: 2.1 })) }),
-      say(line('5.7'), { cam: his, do: () => cut(m, 0.66, him) }),
-      say(line('5.8'), { cam: him }),
-    ],
-    { stand: 0, cut: true },
-  );
+  await m.until(() => k.stage === 'stands' && m.g.player.state === 'foot');
+  k.h.look = m.g.player.position;
+  k.h.faceTo(m.g.player.position);
+  tells(m, WRITTEN.kaka);
+  await m.wait(1.5);
 }
 /** He brings it from under the floor of his tea house. In the box is room for four. */
 async function taken(m: Run, k: Kaka, view: View) {
@@ -186,13 +168,12 @@ async function taken(m: Run, k: Kaka, view: View) {
           cut(m, 0.78, him);
         },
       }),
-      /* he has counted the empty places */ say(line('5.10'), { cam: () => face(m, P, { crowd: [h], d: 1.1 }) }),
-      { quiet: 0.8 },
-      say(line('5.11'), { cam: him, do: () => (k.things.shows = false) }),
     ],
-    { stand: 0.5, cut: true },
+    { stand: 0, cut: true },
   );
+  k.things.shows = false;
   free();
+  tells(m, WRITTEN.fourth);
   k.things.putAway();
   await m.until(() => k.offers);
   view.show(null);
@@ -222,8 +203,7 @@ async function taken(m: Run, k: Kaka, view: View) {
   h.look = g.player.position;
   /* when he has it in his own hands */ let since = 0;
   await m.until((dt) => (since += dt) > 4 || (held && guns.own.length > 0));
-  P.crouching = false;
-  await m.scene([say(line('5.12'), { cam: () => face(m, upright(P), { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0, cut: true });
+  tells(m, WRITTEN.goodbye);
   stays(m, k);
 }
 /** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */
