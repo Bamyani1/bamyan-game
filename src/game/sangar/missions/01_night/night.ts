@@ -403,11 +403,11 @@ export async function begin(m: Run, dark = true) {
   return night(m);
 }
 /** The view turns to a place by itself, unless he moves the mouse. */
-export function show(m: Run, p: V3, /** so far off the middle he sees it already */ least = 0.5) {
+export function show(m: Run, p: V3) {
   const g = m.g,
     P = g.player;
   const off = () => wrap(Math.atan2(p.x - P.position.x, p.z - P.position.z) - P.camera.yaw);
-  /* he sees it already */ if (Math.abs(off()) < least) return;
+  /* he sees it already */ if (Math.abs(off()) < 0.5) return;
   let t = 0;
   m.each((dt) => {
     if (t > 1.6) return;
