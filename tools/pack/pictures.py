@@ -1,6 +1,6 @@
-"""Smaller copies of pictures for the download. Run it again after a maker script has written one of them anew: python3 tools/pack/pictures.py (needs Pillow 11.3 or later).
+"""Smaller copies of pictures for the download. Run it again after a maker script has written one of them anew: python3 tools/pack/pictures.py [cover fumes gun small] (needs Pillow 11.3 or later).
 The large ones stay in the repository: they are the source, and some places show them in full."""
-import io, json, os, struct
+import io, json, os, struct, sys
 import numpy as np
 from PIL import Image
 
@@ -91,7 +91,6 @@ def fumes():
 
 
 if __name__ == '__main__':
-    cover()
-    fumes()
-    inside(P + 'assets/arms/demo_ak.glb')
-    small()
+    parts = {'cover': cover, 'fumes': fumes, 'gun': lambda: inside(P + 'assets/arms/demo_ak.glb'), 'small': small}
+    for p in sys.argv[1:] or parts:
+        parts[p]()

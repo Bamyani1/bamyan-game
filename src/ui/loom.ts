@@ -193,6 +193,7 @@ let far = 0,
   beat: ReturnType<typeof setInterval> | undefined;
 /** Bytes that are here. Code does not come through get(): the browser tells its size when a file is complete. */
 const here = () => {
+  /* the last sweep begins when all files are there, whatever the list said */ if (step > 0.705) return all;
   let n = got.bytes;
   for (const e of performance.getEntriesByType('resource') as PerformanceResourceTiming[]) if (/\.js($|\?)/.test(e.name)) n += e.decodedBodySize;
   return Math.min(n, all);
@@ -303,8 +304,7 @@ export function handheld(go: () => void) {
   l.prepend(c);
   const was = m.textContent;
   m.textContent = 'Salsal needs a computer.';
-  p.textContent =
-    'Open this link again on a computer with a keyboard and mouse, or with a controller. The game cannot be played with the fingers on a phone or tablet.';
+  p.textContent = 'Open the same link on a computer with a keyboard and mouse, or with a controller. The game cannot be played by touch.';
   b.textContent = 'Try anyway';
   b.onclick = () => {
     try {

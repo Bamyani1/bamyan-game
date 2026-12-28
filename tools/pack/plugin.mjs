@@ -71,7 +71,7 @@ export async function pack(dist) {
 }
 /** The physics keeps its program as text inside the code, a third larger than it is and nothing a plain host would pack: here it becomes a file of its own. */
 const TEXT = /\w+\.toByteArray\("(AGFzbQ[^"]+)"\)\.buffer/;
-/** What the game loads before its title stands, written down by tools/qa/first.mjs. The loading screen counts against its size. */
+/** What the game loads before its title stands, written down by tools/qa/download.mjs. The loading screen counts against its size. */
 const FIRST = path.resolve(import.meta.dirname, 'first.json');
 function first(dist, shared) {
   const l = JSON.parse(fs.readFileSync(FIRST, 'utf8')),

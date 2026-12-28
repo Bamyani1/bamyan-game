@@ -846,6 +846,7 @@ export function create(g: Game): System {
     name: 'missions',
     init: () => m.init(),
     warm: async () => {
+      m.arms.prepare();
       for (const n of LATE)
         void later(async () => {
           const o = await g.assets.model(`props/${n}.glb`);
@@ -871,7 +872,6 @@ export function create(g: Game): System {
         ...(await wolfKit(g)),
         await m.lead.samples(),
         ...(await kitOf()),
-        ...(await m.arms.warm()),
       ];
     },
     update: (dt) => m.update(dt),

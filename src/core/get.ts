@@ -2,7 +2,7 @@
 const PAGE = typeof document !== 'undefined',
   line = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('salsal-load');
 /** bytes that have arrived, and files asked for */ export const got = { bytes: 0, files: [] as string[] };
-if (PAGE) (window as unknown as { __got: typeof got }).__got = got; /* for tools/qa/first.mjs */
+if (PAGE) (window as unknown as { __got: typeof got }).__got = got; /* for tools/qa/download.mjs */
 type Word = { n: number; file?: string };
 const count = (n: number, file?: string) => {
   if (!PAGE) return line?.postMessage({ n, file } satisfies Word);

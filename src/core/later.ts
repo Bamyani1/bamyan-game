@@ -2,13 +2,30 @@
 let open = () => {};
 /** The title is there. */ export const stands = new Promise<void>((f) => (open = f));
 export const stood = () => open();
-let line: Promise<unknown> = stands;
-/** One after the other, in the order in which they were asked for. What fails is left out: whoever needs it asks for it himself. */
-export function later<T>(f: () => Promise<T>): Promise<T | null> {
-  const p = line.then(f).catch((e: unknown) => {
-    console.warn('later', e);
-    return null;
+const line: { f: () => Promise<unknown>; soon: boolean }[] = [];
+let busy = false;
+async function run() {
+  if (busy) return;
+  busy = true;
+  await stands;
+  while (line.length) {
+    const i = Math.max(
+      0,
+      line.findIndex((x) => x.soon),
+    );
+    await line.splice(i, 1)[0].f();
+  }
+  busy = false;
+}
+/** One after the other, in the order in which they were asked for; `soon`: before all others, because the first mission shows it in its first minutes. What fails is left out: whoever needs it asks for it himself. */
+export function later<T>(f: () => Promise<T>, soon = false) {
+  return new Promise<T | null>((ok) => {
+    const go = () =>
+      f().then(ok, (e: unknown) => {
+        console.warn('later', e);
+        ok(null);
+      });
+    line.push({ f: go, soon });
+    void run();
   });
-  line = p;
-  return p;
 }
