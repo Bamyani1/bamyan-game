@@ -280,7 +280,7 @@ const aS = new THREE.Vector2(),
 export class Engine {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(60, 1, 0.2, 26000);
+  /** as far as the corners of the far ground: a ridge at the limit would come and go while the view turns */ camera = new THREE.PerspectiveCamera(60, 1, 0.2, 60000);
   csm: CSM;
   composer!: Chain;
   grade = new Grade();
