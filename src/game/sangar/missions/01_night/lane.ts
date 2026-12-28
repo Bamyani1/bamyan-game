@@ -78,11 +78,11 @@ const HARD = {
     /** the one at the corner turns his back for so long, then looks into the lane */ back: 9,
     /** seconds until one misses the other */ miss: 8,
     /** bandages he has at least in a new try */ cloth: 1,
-    /** how often they ward off a blow */ ward: 0.7,
+    /** how often they ward off a blow */ ward: 0.8,
   },
   EASY = { second: 3.5, dog: 2, behind: 1, call: 12, back: 10, miss: 0, cloth: 2, ward: 0.5 },
   /** what the coat leaves of his blows, and what their kicks take on top */ COAT = 0.75,
-  BOOT = 2,
+  BOOT = 3,
   /** he may stand where the lane begins for so many seconds, his hand not yet on the mouse, and nobody finds him */ GRACE = 30,
   LOOKS = { yaw: -2.15, wait: 3 },
   hard = (m: Run) => (m.tries ? EASY : HARD);
