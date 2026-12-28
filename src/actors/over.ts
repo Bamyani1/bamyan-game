@@ -439,7 +439,7 @@ export class Over {
     return h;
   }
   /** What he can climb or step over from p, looking that way, at the speed s. */
-  private wall(p: THREE.Vector3, yaw: number, s: number): Edge | null {
+  private wall(p: THREE.Vector3, yaw: number, s: number, least = 0.36): Edge | null {
     const d = _d.set(Math.sin(yaw), 0, Math.cos(yaw)),
       range = R + 0.45 + s * 0.17,
       seen: number[] = [];
@@ -451,13 +451,13 @@ export class Over {
     }
     for (const q of seen.sort((a, b) => a - b))
       /* the foot of an earth wall stands out before its top */ for (const k of [0, 0.15]) {
-        const e = this.edge(p, d, q + k, s);
+        const e = this.edge(p, d, q + k, s, least);
         if (e) return e;
       }
     return null;
   }
   /** The top of what stands at the distance `far`, and where he ends. */
-  private edge(p: THREE.Vector3, d: THREE.Vector3, far: number, s: number): Edge | null {
+  private edge(p: THREE.Vector3, d: THREE.Vector3, far: number, s: number, least: number): Edge | null {
     const P = this.h.g.physics,
       hx = p.x + d.x * far,
       hz = p.z + d.z * far;
@@ -473,7 +473,7 @@ export class Over {
     if (t.normal.y < 0.75 || (t.collider.collisionGroups() >>> 16) & G.BARE) return null;
     const ht = from - t.dist,
       top = p.y + ht;
-    if (ht < 0.36 || ht > REACH || (from === 1.7 && t.dist < 0.02)) return null;
+    if (ht < least || ht > REACH || (from === 1.7 && t.dist < 0.02)) return null;
     if (P.raycast(_v.set(p.x, top + 0.45, p.z), d, far + 1.1, THINGS)) return null;
     if (P.raycast(_v.set(p.x, p.y + 1, p.z), _w.set(0, 1, 0), Math.max(1.25, ht + 0.7))) return null;
     let thick = 0.16;
@@ -508,10 +508,16 @@ export class Over {
     };
     /* no room behind it: then he stays on it */ return ends(over) ?? (over && ht <= 1.15 ? ends(false) : null);
   }
-  private tryVault() {
+  /** `caught`: out of a jump that began too early, he gets hold of the edge in the air. */
+  private tryVault(caught = false) {
     const yaw = this.h.wish.m > 0.2 ? Math.atan2(this.h.wish.x, this.h.wish.z) : this.h.yaw,
-      e = this.wall(this.h.p, yaw, this.h.s);
+      e = this.wall(this.h.p, yaw, caught ? 0 : this.h.s, caught ? 0.08 : 0.36);
     if (!e || e.top > this.sure + REACH) return false;
+    if (caught) {
+      e.speed = this.h.s;
+      this.h.rig?.stop(false, 0.12);
+    }
+    this.leapt = false;
     if (this.hang && this.h.rig) this.hang.free(this.h.rig);
     this.h.endAttack();
     this.vault = this.hang = new Climb(e, this.h.rig ? build(this.h.rig) : { hip: 0.93, leg: 0.82, arm: 0.52 });
@@ -627,10 +633,27 @@ export class Over {
   /** One step of the body; true when a wall leads it and nothing else moves him. */
   fixed(dt: number) {
     this.track();
+    const h = this.h;
+    if (h.ground) this.leapt = false;
+    else if (
+      this.leapt &&
+      !this.vault &&
+      h.wish.m > 0.2 &&
+      this.fallV < 5 &&
+      !h.busy &&
+      !h.limp &&
+      !h.load &&
+      !h.mount &&
+      h.stun <= 0 &&
+      h.down <= 0 &&
+      h.dodge <= 0
+    )
+      this.tryVault(true);
     if (!this.vault) return false;
     this.stepVault(dt);
     return true;
   }
+  /** in the air out of a jump of his own */ private leapt = false;
   /** The moment between the key and the ground let go. */
   leap(dt: number) {
     if (this.jumpT < 0) return;
@@ -639,6 +662,7 @@ export class Over {
       const up = Math.min(next.on ? PACE.jump : LEAP, this.sure + LEAP - this.h.p.y);
       this.h.vy = Math.sqrt(2 * GRAV * Math.max(0, up)) + GRAV * 0.5 * dt;
       this.h.ground = false;
+      this.leapt = up > 0.2;
       this.air = 0.12;
       this.fallV = 0;
     }
