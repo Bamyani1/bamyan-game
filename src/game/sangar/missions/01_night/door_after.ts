@@ -191,12 +191,12 @@ async function hesitates(m: Run, c: Cast, leaf: V3) {
   try {
     await m.scene(
       [
-        { secs: 1, cam: () => m.shot(() => P.position, P.yaw, { az: side ?? 1.15, d: 1.6, h: 1.5, look: 1.43, fov: 40, push: 0.15, dur: 9 }) },
+        { secs: 1, cam: () => m.shot(() => P.position, P.yaw, { az: side ?? 1.15, d: 1.6, h: 1.5, look: 1.47, fov: 40, push: 0.15, dur: 9 }) },
         say(line('9.2'), { do: () => (m.data.calls = true) }),
         say(line('9.3'), {
           do: () => {
             m.data.answered = true;
-            /* what he can't say stands in his face */ cut(m, 0.59, () => face(m, P, { d: 1.1 }));
+            /* what he can't say stands in his face */ cut(m, 0.59, () => face(m, P, { d: 1.1, look: 0.02 }));
             during(m, 0.59, () => mood(P, 'ashamed', 1, 6));
           },
         }),
@@ -339,8 +339,8 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
     P = g.player as unknown as Hero,
     lost = (m.data.lost as Lost | null) ?? null,
     two = new Both(m, l, glasses),
-    him = (o = {}) => face(m, l, { crowd: [P], d: 1.2, ...o }),
-    me = (o = {}) => face(m, P, { crowd: [l], d: 1.2, ...o }),
+    /* aimed a little high: they look down when the picture begins, and then up */ him = (o = {}) => face(m, l, { crowd: [P], d: 1.2, look: 0.01, ...o }),
+    me = (o = {}) => face(m, P, { crowd: [l], d: 1.2, look: 0.01, ...o }),
     line9 = (k: Extract<No, `9.${string}`>, cam?: () => CameraShot) => say(line(k), { cam, do: () => two.say(k) });
   await m.scene(
     [
@@ -356,12 +356,12 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
       line9('9.4', him),
       line9('9.5', me),
       line9('9.6', him),
-      line9('9.7', () => both(m, P, l, { d: 1.9 })),
+      line9('9.7', () => both(m, P, l, { d: 1.9, look: -0.12 })),
       line9('9.8', him),
       line9('9.9', me),
       {
         secs: 2.6,
-        cam: () => him({ d: 1.05 }),
+        cam: () => him({ d: 1.05, look: 0.03 }),
         do: () => {
           two.say('long');
           mood(l, 'closed', 0.8, 3.4);
@@ -381,7 +381,7 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
       line9('9.10'),
       {
         secs: 3,
-        cam: () => both(m, P, l, { d: 2.5, h: -0.1, look: -0.4 }),
+        cam: () => both(m, P, l, { d: 2.7, h: -0.1, look: -0.4 }),
         do: () => {
           two.say('gun');
           two.away = true;
@@ -394,7 +394,7 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
         },
       },
       say(line('9.11'), {
-        cam: () => both(m, P, l, { d: 1.9, h: -0.05, look: -0.3 }),
+        cam: () => both(m, P, l, { d: 2.2, h: -0.05, look: -0.22 }),
         do: () => {
           two.say('9.11');
           cut(m, 0.75, him);
