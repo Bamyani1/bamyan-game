@@ -777,11 +777,12 @@ export class Engine {
     m.fragmentShader = m.fragmentShader.replace(a, a + ' * step(0.0201, sampleDepth)');
     m.needsUpdate = true;
   }
+  /** The screen is black: what comes next may be prepared without care for a smooth picture. */ rush = false;
   render(dt: number) {
     if (this.busy) return;
     this.n++;
     if (this.n < 4 || this.n % 20 === 0) this.adopt(this.scene);
-    this.gate.step(this.tight ? 1.5 : 2.5);
+    this.gate.step(this.rush ? 25 : this.tight ? 1.5 : 2.5);
     this.gate.spare.step(dt, this.tight);
     this.uniforms.gTime.value += dt;
     if (next.can) this.trial();

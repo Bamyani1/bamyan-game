@@ -351,7 +351,8 @@ export class Gate {
       return;
     }
     const t0 = performance.now(),
-      late = () => performance.now() - t0 > ms;
+      late = () => performance.now() - t0 > ms,
+      most = ms > 10 ? DOTS * 6 : DOTS;
     let n = 0,
       /* the clock here knows nothing of the chip, which has to pack and shrink each picture: four faces at once halted it for 0.1 s */ dots = 0;
     for (let k = 0; k < q.length; k++) {
@@ -368,7 +369,7 @@ export class Gate {
           const all = i.need.every((p) => p.isReady()) || t0 - i.t > 6000;
           if (all) {
             for (const p of i.need) if (!late()) p.getAttributes();
-            while (i.tex.length && !late() && dots < DOTS) {
+            while (i.tex.length && !late() && dots < most) {
               const x = i.tex.pop()!;
               if (!this.props(x).__webglTexture) {
                 const { width = 0, height = 0 } = x.image as ImageBitmap;
@@ -377,7 +378,7 @@ export class Gate {
               }
               this.spare.note(x);
             }
-            go = !i.tex.length && !late() && dots < DOTS; /* its shapes follow with the next picture */
+            go = !i.tex.length && !late() && dots < most; /* its shapes follow with the next picture */
           }
         }
       } catch (e) {
