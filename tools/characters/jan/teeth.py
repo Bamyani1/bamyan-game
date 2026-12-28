@@ -10,6 +10,7 @@ import numpy as np
 SETS = ('teeth/teeth_base/teeth_base', 'teeth/teeth_base/teeth.png'), ('tongue/tongue01/tongue01', 'tongue/tongue01/tongue01_diffuse.png')
 OPEN, FRONT = 0.13, 0.040  # how far the jaw goes down, radians; what lies deeper than this behind the front teeth is never seen, metres
 FORWARD = np.array([0, -0.0080, -0.0006])  # his lips stand further out than those of MakeHuman
+TALLER, WIDER = 1.35, 1.05
 ENAMEL, GUM = np.array([0.46, 0.405, 0.33]), np.array([0.165, 0.048, 0.045])
 
 
@@ -49,6 +50,21 @@ def pieces(F, n):
     return connected_components(coo_matrix((np.ones(2 * len(F)), (F[:, :2].T.ravel(), F[:, 1:].T.ravel())), (n, n)))[1]
 
 
+def shaped(P, part, upper, lower, gum):
+    """Those of MakeHuman are short round beads: taller, flatter in front and shoulder to shoulder. The gums go along."""
+    from scipy.spatial import cKDTree
+    P, old = P.copy(), P; belongs = np.where(cKDTree(old[upper]).query(old)[0] < cKDTree(old[lower]).query(old)[0], 1, -1)
+    for row, way, more in ((upper, 1, TALLER), (lower, -1, 1.1)):
+        ids = np.unique(part[row]); mid = np.array([old[part == i].mean(0) for i in ids]); order = np.argsort(np.arctan2(mid[:, 0], mid[:, 1].max() + 0.012 - mid[:, 1])); mid, ids = mid[order], ids[order]
+        high = np.median([np.ptp(old[part == i][:, 2]) for i in ids]); P[gum & (belongs == way), 2] += way * (more - 1) * high * 1.3
+        for k, i in enumerate(ids):
+            on = part == i; q = old[on] - mid[k]; along = mid[min(k + 1, len(ids) - 1)] - mid[max(k - 1, 0)]; along[2] = 0; along /= np.linalg.norm(along); out = np.array([along[1], -along[0], 0])
+            half = np.abs(q @ along).max(); x, y = q @ along / half, q @ out; end = (q[:, 2] * way).min()
+            x = np.sign(x) * np.abs(x) ** 0.8 * half * WIDER; y = np.where(y > 0, y * 0.75, y); z = end + (q[:, 2] * way - end) * more
+            P[on] = mid[k] + x[:, None] * along + y[:, None] * out + np.array([0, 0, way]) * z[:, None]
+    return P
+
+
 def make(suit, file):
     from mathutils.bvhtree import BVHTree
     from scipy.spatial import cKDTree
@@ -59,6 +75,7 @@ def make(suit, file):
     soft = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
     tooth, part = kind == 1, pieces(F, len(P)); mid = np.array([P[part == p, 2].mean() for p in range(part.max() + 1)])[part]
     line = np.median(P[tooth, 2]); upper = tooth & (mid > line); lower = tooth & (mid <= line)
+    P = shaped(P, part, upper, lower, kind == 0)
     (up, a), (low, b) = (cKDTree(P[k]).query(P) for k in (upper, lower)); jaw = np.where(tooth, lower, (kind == 2) | (low < up))
     near = np.where(kind == 2, 0, np.minimum(up, low)); front = P[tooth, 1].min(); deep = P[:, 1] - front
     # only what can be seen past the lips when he shouts
