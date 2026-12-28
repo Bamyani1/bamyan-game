@@ -414,7 +414,7 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
           ease: 'linear',
         },
         do: () => {
-          soon(m, 0.9, () => title.show('SANGAR', true));
+          soon(m, 0.9, () => title.show('SALSAL', true));
           soon(m, 7.2, () => title.hide());
         },
       },
