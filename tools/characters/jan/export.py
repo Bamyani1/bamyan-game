@@ -17,7 +17,6 @@ a = a.parse_args()
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path += [a.libs] if a.libs else []
 import bpy
 import cv2
-import numba
 import numpy as np
 import xatlas
 from embreex import rtcore_scene
@@ -38,13 +37,13 @@ BUDGET = {
     'wool': (8200, 'cloth', 1, CLOTH, 1500), 'leather': (700, 'cloth', 1, HARD, 100), 'horn': (500, 'cloth', 1.4, HARD, 0), 'trousers': (5000, 'cloth', 1, CLOTH, 900), 'shirt': (1300, 'cloth', .8, CLOTH, 80),
     'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (3000, 'cloth', 1.4, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0),
     'bootleather': (3400, 'gear', 1, HARD, 420), 'dark': (500, 'gear', .8, HARD, 0), 'rubber': (1300, 'gear', .8, HARD, 200), 'brass': (700, 'gear', 1, HARD, 0), 'lace': (1500, 'gear', 1, HARD, 0),
-    'canvas': (3000, 'gear', 1, CLOTH, 520), 'base': (250, 'gear', 1, CLOTH, 60), 'webbing': (1500, 'gear', 1, CLOTH, 160), 'strap': (700, 'gear', 1, CLOTH, 140), 'zip': (300, 'gear', 1.2, HARD, 0), 'cream': (40, 'gear', 1.2, CLOTH, 0), 'plastic': (450, 'gear', 1, HARD, 0), 'steel': (220, 'gear', 1, HARD, 60), 'rope': (900, 'gear', 1, CLOTH, 120),
+    'canvas': (9000, 'gear', 1, CLOTH, 900), 'webbing': (900, 'gear', .8, CLOTH, 120), 'strap': (700, 'gear', .8, CLOTH, 140), 'plastic': (450, 'gear', .8, HARD, 0), 'steel': (360, 'gear', 1, HARD, 60),
     'skin': (0, 'head', 1, SKIN, 900), 'cap': (0, '', 1, HARD, 500),
 }
-PACK = 'canvas base webbing strap zip cream plastic steel rope'.split()  # what comes off with his backpack
+PACK = 'canvas webbing strap plastic steel'.split()  # what comes off with his backpack
 """The piece of clothing a key belongs to, for other colours in the shop: jacket, trousers, shirt, scarf, backpack. The same numbers as in jan.ts."""
 WORN = dict(wool=1, trousers=2, shirt=3, scarf=4, scarfroll=4, scarfup=4, fringe=4, **{k: 5 for k in PACK})
-SIZE = dict(head=2048, cloth=2048, gear=1024, far=1024)
+SIZE = dict(head=2048, cloth=2048, gear=2048, far=1024)
 """Joints of the game and the parts of the face of MakeHuman that move with them (weights.default.json, CC0)."""
 FACE = {'MJaw': 'jaw', 'MBottomLip': 'oris01', 'MUpperLip': 'oris05', 'MMouth': ''}
 for s in 'LR': FACE |= {f'{s}MouthBottom': f'oris07.{s}', f'{s}Upperlip': f'oris03.{s}', f'{s}MouthCorner': f'levator05.{s}', f'{s}Caninus': f'levator06.{s}', f'{s}Cheek': f'risorius03.{s}', f'{s}EyeBlinkTop': f'orbicularis03.{s}', f'{s}EyeBlinkBottom': f'orbicularis04.{s}'}
@@ -208,21 +207,6 @@ def hang(low, high, k=4):
 
 # ---- pictures ----
 
-@numba.njit(cache=True)
-def raster(T, n):
-    """Triangle and place in it for every point of a picture; half a point over the edge counts."""
-    tri, best, B = np.full((n, n), -1, np.int32), np.full((n, n), -1e9, np.float32), np.zeros((n, n, 2), np.float32)
-    for t in range(len(T)):
-        x0, y0, x1, y1, x2, y2 = T[t, 0, 0] * n - .5, T[t, 0, 1] * n - .5, T[t, 1, 0] * n - .5, T[t, 1, 1] * n - .5, T[t, 2, 0] * n - .5, T[t, 2, 1] * n - .5; D = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
-        if abs(D) < 1e-9: continue
-        long = max(np.hypot(x1 - x0, y1 - y0), np.hypot(x2 - x0, y2 - y0), np.hypot(x2 - x1, y2 - y1)) / abs(D)
-        for y in range(max(0, int(min(y0, y1, y2)) - 1), min(n, int(max(y0, y1, y2)) + 3)):
-            for x in range(max(0, int(min(x0, x1, x2)) - 1), min(n, int(max(x0, x1, x2)) + 3)):
-                u = ((x - x0) * (y2 - y0) - (x2 - x0) * (y - y0)) / D; v = ((x1 - x0) * (y - y0) - (x - x0) * (y1 - y0)) / D; e = min(u, v, 1 - u - v) / long
-                if e > -.75 and e > best[y, x]: best[y, x] = e; tri[y, x] = t; B[y, x, 0] = u; B[y, x, 1] = v
-    return tri, B
-
-
 def spread(img, on): i = distance_transform_edt(~on, return_distances=False, return_indices=True); return img[i[0], i[1]]
 mix = lambda T, uv: T[:, 0] * (1 - uv[:, :1] - uv[:, 1:]) + T[:, 1] * uv[:, :1] + T[:, 2] * uv[:, 1:]
 
@@ -250,7 +234,7 @@ class Baker:
         return tri, at
     def bake(self, low, key, uv, n, per_metre, shade=True, bare=False):
         """Colour, bumps, roughness, metal and shade of the triangles of one key in a picture of n x n: the places and their values."""
-        m, s = self.G[key], self.look.get(key, dict(rough=.9)); tri, B = raster(uv.astype(np.float64), n); y, x = np.where(tri >= 0); t, b = tri[y, x], B[y, x]; b = np.clip(b, 0, 1); b /= np.maximum(b.sum(1, keepdims=True), 1)
+        m, s = self.G[key], self.look.get(key, dict(rough=.9)); tri, B = skin.places(uv.astype(np.float64), n); y, x = np.where(tri >= 0); t, b = tri[y, x], B[y, x]; b = np.clip(b, 0, 1); b /= np.maximum(b.sum(1, keepdims=True), 1)
         F = low.F[t]; P, N = mix(low.P[F], b), unit(mix(low.N[F], b)); f, h = self.find(key, P, N); H = m.F[f]; Nh = unit(mix(m.N[H], h)); Ph = mix(m.P[H], h); to = mix(m.uv[f], h) / s.get('size', 1); per = per_metre * s['size'] if 'size' in s else 4096
         c = linear(np.array([s.get('c', 0xffffff) >> k & 255 for k in (16, 8, 0)]) / 255) * mix(m.col[H], h); rough = np.full(len(t), float(s['rough'])); blue = np.full(len(t), float(s.get('metal', 0)))
         if 'map' in s: c = c * linear(self.sample(self.picture(s['map'], 1, per), to, s.get('clamp')))
@@ -411,6 +395,7 @@ def main():
         if sheet == 'head': im[0] = np.array(Image.open(found('face_col.jpg')).convert('RGB').resize((n, n)))
         for q in L: q.uv = np.zeros((len(q.F), 3, 2))
         m = join(L); uv = np.concatenate(U); sheets[sheet] = (m, uv, np.concatenate(kind), im); said('baked', sheet)
+        if sheet == 'gear': im[1:] = [cv2.resize(q, (n // 2, n // 2), interpolation=cv2.INTER_AREA) for q in im[1:]]  # bumps and shine need less
         for q, name in zip(im, ('col', 'nor', 'orm')): Image.fromarray(q).save(f'{a.out}/raw/{sheet}_{name}.png')
         mat = f.material('jan_' + sheet, f.picture(im[0], 86), f.picture(im[1], 90), f.picture(im[2], 84), **({} if sheet == 'head' else dict(doubleSided=True)))
         z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255; parts.append(f.part(m, mat, uv, dict(COLOR_1=z), z[:, 1] == WORN['canvas']))
