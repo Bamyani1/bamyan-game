@@ -15,7 +15,8 @@ import { Models, Visual } from './model';
 import { Roads } from './roads';
 import { KEEP } from './parked';
 import { DRIVERS, Police, Traffic } from './traffic';
-import { clamp, type Look } from './specs';
+import { placeNear } from './near';
+import { BASE, SPECS, clamp, type Look } from './specs';
 const LOOKS: Partial<Record<Look, string>> = {
   wagon: 'Corolla estate',
   jeep: 'jeep',
@@ -526,7 +527,16 @@ export function create(g: Game): System {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
     },
-    bring: () => traffic.rows.bring(),
+    async bring() {
+      if (x.player?.look === 'bugatti') return 'in';
+      await x.models.load(SPECS.bugatti.file);
+      const q = placeNear(x, 'bugatti', me(), x.player && x.player.speed > 4 ? x.player.yaw + Math.PI : g.player.camera.yaw);
+      if (!q) return 'none';
+      for (const c of [...list]) if (c.look === 'bugatti') c.remove();
+      const c = api.spawn(BASE.bugatti, { ...q, id: 'bugatti', look: 'bugatti', color: SPECS.bugatti.colors[0] }) as Car;
+      c.dust = 0.02;
+      return 'here';
+    },
     burst(p, q) {
       if (q) {
         const c = q as Car;

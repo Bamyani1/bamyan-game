@@ -662,8 +662,8 @@ export class Car implements Vehicle {
       this.vc,
       dt,
       brake > 0.02 && gas * v <= 0 ? 0 : F,
-      left ? 0 : brake,
-      (C.hand && !X) || left,
+      left ? 0 : S.bite && C.hand && v > 0 ? Math.max(brake, 0.6) : brake,
+      (C.hand && !X && (!S.bite || (V < 20 && Math.abs(C.steer) > 0.5))) || left,
       mu *
         (this.driver === 'ai'
           ? 1.1 + 0.5 * clamp(snow * 2, 0, 1)
