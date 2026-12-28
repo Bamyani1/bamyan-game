@@ -4,7 +4,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-from wear import Piece, Sheet, Surface, bend, block, curve, facing, patch, ribbon, solid, tube, turned, unbend
+from wear import Piece, bend, block, ribbon, solid, tube, turned, unbend
 
 LOW = 0.925  # height of its lower edge
 
