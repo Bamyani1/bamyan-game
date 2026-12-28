@@ -417,6 +417,7 @@ class Missions implements MissionsApi {
     }
     const r = (this.run = new Run(g, m, (q, why, tip) => void this.failed(q, why, tip)));
     r.dark = !!m.tale;
+    r.step = from;
     r.tries = again && this.lost.id === m.id && this.lost.step === from ? this.lost.n : 0;
     if (!from && !again) unlearn(m.id);
     r.saved = (q) => this.keepAt(q);
