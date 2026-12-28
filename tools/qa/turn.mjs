@@ -145,7 +145,21 @@ function stage([what, tall]) {
     /* a bare sky: the name of the game stands in it */ Object.defineProperty(g.sky.clouds, 'cover', { get: () => -1, set() {} });
     g.sky.clouds.skip(0);
   }
-  window.__turn = { set: () => S[what].set(), pic: async (u) => (await S[what].at(u), still()) };
+  /* the same view with a plain green sky: where the name of the game may stand behind the houses */
+  const dome = g.sky.dome,
+    own = dome.material,
+    green = own.clone();
+  green.fragmentShader = 'void main(){gl_FragColor=vec4(0.,2.,0.,1.);}';
+  window.__turn = {
+    set: () => S[what].set(),
+    pic: async (u) => (await S[what].at(u), still()),
+    land() {
+      dome.material = green;
+      const s = still();
+      dome.material = own;
+      return s;
+    },
+  };
 }
 
 const b = await launch(),
@@ -163,7 +177,11 @@ await p.evaluate(stage, [what, tall]);
 await p.evaluate(() => __turn.set());
 told('ready');
 fs.mkdirSync(OUT, { recursive: true });
-for (let i = 0; i < COUNT; i += EVERY) fs.writeFileSync(`${OUT}/${String(i).padStart(3, '0')}.jpg`, Buffer.from(await p.evaluate((u) => __turn.pic(u), i / (COUNT - 1)), 'base64'));
+for (let i = 0; i < COUNT; i += EVERY) {
+  const put = (name, jpg) => fs.writeFileSync(`${OUT}/${name}${String(i).padStart(3, '0')}.jpg`, Buffer.from(jpg, 'base64'));
+  put('', await p.evaluate((u) => __turn.pic(u), i / (COUNT - 1)));
+  if (what !== 'day') put('land', await p.evaluate(() => __turn.land()));
+}
 told(what, 'done');
 await b.close();
 process.exit(0);
