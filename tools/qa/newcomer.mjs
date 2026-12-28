@@ -244,7 +244,8 @@ const scenes = {
       await nap(1);
     }
     await p.click('[data-id=free]');
-    await idle(24, 4, 'free');
+    await idle(14, 0.8, 'opens');
+    await idle(12, 4, 'free');
     await press('Escape', 'pause');
     log(await items());
   },
