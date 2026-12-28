@@ -884,6 +884,23 @@ export class Person implements FighterNpc {
     this.coverT = cross ? 0.4 : -1;
     /* the skirt of the coat would stand open like a bowl */ this.c.g.engine.adopt(this.root);
   }
+  /** seconds that a man has sat cross-legged */ private crossT = 0;
+  /** A man on the ground with his legs crossed. */
+  private get crossed() {
+    return this.sat && this.loopC?.[0] === 'sit_ground' && !this.rig?.sits && !/^(woman|girl)/.test(this.model);
+  }
+  /** He can be drawn, and the shirt lies over his legs if he sits so. */
+  get whole() {
+    return !!this.rig?.shown && (!this.crossed || this.rig.laid);
+  }
+  /** His long shirt lies over his legs as soon as he sits, and hangs again when he gets up. */
+  private fold(r: Rig, dt: number, D: number) {
+    const on = this.crossed,
+      unseen = this.c.g.ui.black,
+      ready = on && !r.laid && D < 28 && r.sewShirt(unseen ? 25 : 4);
+    this.crossT = on && this.sinkT <= 0 ? this.crossT + dt : 0;
+    if (r.laid ? !on : ready && (unseen || this.crossT > 0.4)) r.spread(on);
+  }
   private manner: Manner | null = null;
   private holdW = 0;
   private idleT = 8 + Math.random() * 25;
@@ -2354,6 +2371,7 @@ export class Person implements FighterNpc {
         g.engine.adopt(this.root);
       }
     }
+    this.fold(r, dt, D);
     this.lodT -= dt;
     if (this.lodT <= 0) {
       this.lodT = 0.25;
