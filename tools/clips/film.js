@@ -68,6 +68,9 @@ export async function film(name) {
           .flatMap((v) => [v, v?.dog, v?.wolf])
           .find((v) => v?.body?.root && v.body.joint) ?? g.missions.life?.pack?.wolf
       )?.body ?? null,
+    /** no red edges */ calm: () => {
+      g.engine.grade.uniforms.get('hurt').value = 0;
+    },
     /** a gun of his has just gone off */ fired: () => t - bang < 0.3,
     hero:
       (up = 1.5) =>
