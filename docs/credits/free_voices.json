@@ -7,7 +7,7 @@
    "author": "Speech generated with Google Gemini 3.8 Flash TTS from this project's own text",
    "licence": "Generated for this project; Google claims no ownership of generated content",
    "licenceUrl": "https://cloud.google.com/terms/service-terms",
-   "source": "Google Cloud Agent Platform, Gemini 3.8 Flash TTS",
+   "source": "Google Cloud Agent Platform and Google AI Studio (the lines of Arman and Kaka Qurban), Gemini 3.8 Flash TTS",
    "changes": "silence trimmed, loudness matched, slowed by 3 percent, encoded as AAC (tools/audio/voices.py)"
   }
  ]
