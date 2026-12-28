@@ -55,9 +55,10 @@ const TALK: Stop[] = [
   },
   CALM = 4.5,
   /** metres to the lane from which the next men may be put there unseen */ NEXT = 22;
-/** At the first go: he may make a mistake, but not two. */
+/** At the first go: he may make a mistake, but not two. What they shoot first is a warning, and whoever gets behind a cart then or keeps low has a chance; in the open they find their aim. */
 const NEAR = 0.72,
-  /** nearer, they would hit more often */ FIRST = { ...HOT, hit: 0.95, react: 0.85, harm: 0.72, near: NEAR };
+  /** nearer, they would hit more often */ FIRST = { ...HOT, hit: 0.95, react: 0.95, harm: 0.72, near: NEAR, warn: 4.5, low: 0.4, cover: 0.35 },
+  /** for somebody who has lost here */ SOFT = { ...KIND, hit: 0.75, near: NEAR, warn: 4.5, low: 0.35, cover: 0.25 };
 const ANGRY = { ...MORE, lose: SAY.lose };
 /** Four men with rifles search the shops, far enough from the engineer to shoot. Two aim at him at once, they go round his cover and search for him. */
 export const patrol: Step = {
@@ -74,10 +75,10 @@ export const patrol: Step = {
     const n = await begin(m),
       g = m.g,
       P = g.player,
-      kind = m.tries > 1,
+      kind = m.tries > 0,
       noise = new Noise(g),
       glow = new Glow(g),
-      S = new Squad(m, noise, kind ? { ...KIND, hit: 0.85, near: NEAR } : FIRST);
+      S = new Squad(m, noise, kind ? SOFT : FIRST);
     n.eyes.list = [];
     if (!gun(m)) arm(m);
     g.scene.add(glow.mesh);

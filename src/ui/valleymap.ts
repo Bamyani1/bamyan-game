@@ -4,6 +4,7 @@ import { edgeOf, middleOf, TILE, tileAt, tileKey } from '../world/valley/format'
 import { here } from '../city';
 import { PLACES, type Place } from './places';
 import { atLakes } from '../world/amir/data';
+import { get } from '../core/get';
 /** What public/data/valley/map.webp shows (tools/geo/valley_map.py), in metres. */
 export const LAND = { x0: -10240, z0: -4096, x1: 16384, z1: 8192 };
 /** The same for public/data/amir/map.webp (tools/geo/amir_map.py). */
@@ -31,7 +32,7 @@ export class ValleyMap {
   want(n = this.w.atLakes ? 1 : 0) {
     if (this.asked[n] || !this.on) return;
     this.asked[n] = true;
-    fetch(`${import.meta.env.BASE_URL}data/${n ? 'amir' : here.tiles}/map.webp`)
+    get(`${import.meta.env.BASE_URL}data/${n ? 'amir' : here.tiles}/map.webp`)
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.blob();

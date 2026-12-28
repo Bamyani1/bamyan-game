@@ -125,7 +125,8 @@ export class Leader {
     const all = new THREE.Group();
     for (const h of who) {
       const l = CAST[h].is,
-        { def, lib } = await character(this.g, l.m),
+        /* his own clothes come after the title: others that are drawn the same way stand in */ m = l.m.replace('friends/c_plain_latif', 'c_plain'),
+        { def, lib } = await character(this.g, m),
         r = new Rig(def, lib);
       apparel(r, 'hero:' + h, l);
       r.setMaterial((m) => dyed(m, 'hero:' + h, m.userData.dye ?? {}));

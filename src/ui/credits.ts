@@ -57,7 +57,7 @@ function walk(v: unknown, out: Set<string>, key = '') {
     src = host(raw) ? raw : url || raw;
   if (/same as the (project|game)/i.test(lic)) return;
   if (lic && (name || by)) {
-    const s = host(src) || (src.length < 60 ? src : '');
+    const s = host(src) || (src.length < 60 && !src.startsWith('tools/') ? src : '');
     out.add(JSON.stringify([clean(name), by, s, lic]));
     return;
   }
@@ -113,6 +113,7 @@ const LABEL: Record<string, string> = {
   v3_nature: 'Trees, plants and animals',
   v3_animals: 'Trees, plants and animals',
   v3_light: 'Light and weather',
+  v3_stars: 'Light and weather',
   v3_play: 'Things to do',
   v3_sound: 'Sound',
   v3_vehicles: 'Vehicles',
