@@ -1187,6 +1187,7 @@ export class Team {
   /** The hero was put somewhere else, through a door or by a scene: they are there with him. */
   gather() {
     this.trail.length = 0;
+    this.camp.length = 0;
     this.yaw = this.g.player.yaw;
     const h = this.hero,
       taken: P2[] = [h];

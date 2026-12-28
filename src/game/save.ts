@@ -36,6 +36,7 @@ export function mendSave(raw: unknown): Save {
   s.old = isBag(raw.old) ? { got: words(raw.old.got) ?? [], now: typeof raw.old.now === 'string' ? raw.old.now : undefined } : undefined;
   for (const k of ['energy', 'told'] as const) if (!num(raw[k])) delete s[k];
   s.wolfHome = raw.wolfHome === true || undefined;
+  s.sohrab = raw.sohrab === true || undefined;
   for (const k of ['log', 'met'] as const) {
     const q = raw[k];
     s[k] = isBag(q) ? (Object.fromEntries(Object.entries(q).filter(([, l]) => isBag(l) && num(l.n))) as Save['log']) : undefined;

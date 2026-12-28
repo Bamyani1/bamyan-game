@@ -97,6 +97,7 @@ export const gist = (e: HTMLElement, t: string, pad: boolean) => {
   return !!e.childNodes.length;
 };
 const LINES: [RegExp, string][] = [
+  [/Press N and/g, 'Press {LB} {RB} and'],
   [/Press B to eat or drink/, 'D-pad up opens your bag'],
   [/\b(?:[BGJ]|Esc) closes the (\w+)/, '{B} closes the $1'],
   [
