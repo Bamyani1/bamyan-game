@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mats, mesh, naanGeo, naanMat, rod } from '../../../life/things';
+import type { Run } from '../../../run';
 import type { Night } from '../../night';
 import { V } from '../../noise';
 import { CLOTH } from './place';
@@ -9,6 +10,15 @@ const LONG = 1.5,
   DEEP = 0.36,
   HIGH = 0.45,
   YAW = 0.45;
+/** Their glasses, a full and an empty one, drawn once while the game loads. */
+export const glasses = (g: Run['g']) =>
+  Promise.all(
+    [true, false].map(async (full) => {
+      const p = (await g.assets.instance('props/tea_glass.glb')) ?? new THREE.Group();
+      tea(p, full);
+      return p;
+    }),
+  );
 export function bench(n: Night) {
   const { g } = n.m,
     o = new THREE.Group(),
