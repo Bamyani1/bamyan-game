@@ -38,7 +38,7 @@ export function ready(m: Run): Lane {
   const n = night(m),
     g = m.g,
     noise = new Noise(g),
-    squad = new Squad(m, noise, { sight: m.tries > 1 ? SIGHT_AGAIN : SIGHT, flank: true, back: false, giveUp: false, most: 1, hunt: 40, miss: hard(m).miss }),
+    squad = new Squad(m, noise, { sight: m.tries ? SIGHT_AGAIN : SIGHT, flank: true, back: false, giveUp: false, most: 1, hunt: 40, miss: hard(m).miss }),
     lamp = n.lights.add(LAMP),
     l: Lane = { men: squad.men, behind: [], squad, noise, lamp };
   m.after(() => noise.clear());
@@ -69,20 +69,23 @@ export function ready(m: Run): Lane {
   m.data.lamp = lamp;
   return l;
 }
-/** What makes the lane hard, and what it is for somebody who has lost here twice. */
+/** What makes the lane hard, and what it is for somebody who has lost here. */
 const HARD = {
-    /** seconds until the second one follows the first */ second: 0.6,
+    /** seconds until the second one follows the first */ second: 2,
     /** how often Gorgak may be sent */ dog: 1,
     /** men who come out of the street when there is an alarm, and s until they do */ behind: 2,
-    call: 5,
-    /** the one at the corner turns his back for so long, then looks into the lane */ back: 8,
-    /** seconds until one misses the other */ miss: 5,
+    call: 9,
+    /** the one at the corner turns his back for so long, then looks into the lane */ back: 9,
+    /** seconds until one misses the other */ miss: 8,
     /** bandages he has at least in a new try */ cloth: 1,
+    /** how often they ward off a blow */ ward: 0.8,
   },
-  EASY = { second: 3.5, dog: 2, behind: 1, call: 12, back: 10, miss: 0, cloth: 2 },
+  EASY = { second: 3.5, dog: 2, behind: 1, call: 12, back: 10, miss: 0, cloth: 2, ward: 0.5 },
+  /** what the coat leaves of his blows, and what their kicks take on top */ COAT = 0.75,
+  BOOT = 3,
   /** he may stand where the lane begins for so many seconds, his hand not yet on the mouse, and nobody finds him */ GRACE = 30,
   LOOKS = { yaw: -2.15, wait: 3 },
-  hard = (m: Run) => (m.tries > 1 ? EASY : HARD);
+  hard = (m: Run) => (m.tries ? EASY : HARD);
 /** Seconds between two times that one of them is sent at him. */
 const AGAIN = 1,
   /** m: so near the men in the street notice him themselves once there is an alarm */ NOTICE = 20,
@@ -139,7 +142,7 @@ async function fight(m: Run, l: Lane) {
     for (const k of l.behind) if (!k.down) k.s.rest(false);
     S.raise(P.position, null, 1e9);
   };
-  hardy(m, S.men, H === EASY);
+  hardy(m, S.men, H === EASY, COAT, BOOT, H.ward);
   n.lights.busy = true;
   n.lights.onFound = (_, p) => S.raise(p);
   n.lights.onCut = () => {
