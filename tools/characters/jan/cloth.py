@@ -470,34 +470,6 @@ def boot(points, faces, uv, part, folder, out, size=2048):
 HIDE = [np.array([0.038, 0.0185, 0.0115]), np.array([0.0165, 0.0135, 0.012]), np.array([0.026, 0.021, 0.0165])]
 
 
-# the open hand in its own frame (metres from the wrist: across to the thumb, along to the middle finger), on the pictures of his right hand
-HAND = {
-    "front": ("hand_right_back_palm_1", (1360, 0, 2720, 1530), [((-0.0304, 0.0817), (1812, 765)), ((-0.0300, 0.1058), (1780, 650)), ((-0.0292, 0.1183), (1745, 560)), ((-0.0121, 0.0892), (1895, 690)), ((-0.0104, 0.1192), (1890, 530)), ((-0.0092, 0.1404), (1875, 405)), ((0.0096, 0.0921), (2000, 680)), ((0.0113, 0.1271), (1998, 490)), ((0.0121, 0.1521), (1998, 340)), ((0.0321, 0.0879), (2140, 680)), ((0.0342, 0.1175), (2152, 505)), ((0.0350, 0.1388), (2160, 395)), ((0.0313, 0.0225), (2200, 1000)), ((0.0450, 0.0408), (2270, 870)), ((0.0546, 0.0646), (2340, 730)), ((0, 0), (2010, 1200)), ((-0.0292, 0.1346), (1722, 425)), ((-0.0079, 0.1646), (1868, 255)), ((0.0142, 0.1763), (1995, 190)), ((0.0354, 0.1633), (2165, 248)), ((0.0604, 0.0854), (2425, 605)), ((0.0217, 0.0967), (2092, 630)), ((0, 0.0975), (1950, 637)), ((-0.0213, 0.0913), (1843, 705)), ((-0.0404, 0.0496), (1768, 930)), ((-0.0346, 0.0308), (1795, 1060)), ((-0.0258, 0.0017), (1855, 1200)), ((0.0279, 0.0017), (2182, 1200)), ((-0.0375, -0.0504), (1848, 1480)), ((0.0171, -0.0504), (2190, 1480)), ((0.0558, 0.0350), (2345, 930)), ((0.0438, 0.0142), (2260, 1090))]),
-    "back": ("hand_right_back_palm_1", (0, 0, 1360, 1530), [((0.0304, 0.0817), (905, 810)), ((0.0300, 0.1058), (965, 635)), ((0.0292, 0.1183), (990, 540)), ((0.0121, 0.0892), (820, 770)), ((0.0104, 0.1192), (835, 540)), ((0.0092, 0.1404), (860, 380)), ((-0.0096, 0.0921), (700, 765)), ((-0.0113, 0.1271), (702, 475)), ((-0.0121, 0.1521), (710, 315)), ((-0.0321, 0.0879), (565, 750)), ((-0.0342, 0.1175), (545, 505)), ((-0.0350, 0.1388), (548, 365)), ((-0.0313, 0.0225), (510, 1000)), ((-0.0450, 0.0408), (430, 880)), ((-0.0546, 0.0646), (365, 750)), ((0, 0), (705, 1190)), ((0.0292, 0.1346), (1000, 425)), ((0.0079, 0.1646), (858, 255)), ((-0.0142, 0.1763), (720, 190)), ((-0.0354, 0.1633), (550, 250)), ((-0.0604, 0.0854), (320, 605)), ((-0.0217, 0.0967), (635, 625)), ((0, 0.0975), (760, 630)), ((0.0213, 0.0913), (880, 700)), ((0.0404, 0.0640), (958, 860)), ((0.0292, 0.0308), (925, 1060)), ((0.0263, 0.0017), (868, 1190)), ((-0.0271, 0.0017), (530, 1180)), ((-0.0558, 0.0433), (362, 900)), ((-0.0438, 0.0142), (440, 1060)), ((-0.0217, -0.0504), (540, 1480)), ((0.0354, -0.0504), (868, 1480))]),
-}
-
-
-def hand(points, faces, uv, joint, tone, folder, out, size=1024):
-    """Colour and relief of one hand, used for both. points: the left hand with straight fingers; tone: the colour of the face (linear)."""
-    mid = sum(joint[f"L_Finger{k}"] for k in "1234") / 4 - joint["L_Hand"]
-    al = mid / np.linalg.norm(mid)
-    n = np.cross(joint["L_Finger1"] - joint["L_Finger4"], al)
-    n /= np.linalg.norm(n)
-    q = (points - joint["L_Hand"]) @ np.stack([np.cross(al, n), n, al]).T
-    f = Flat(q, faces, uv, size)
-    f.N, f.n = -f.N, -f.n  # the frame is mirrored, as his pictures show the right hand
-    got = list(shots(f, HAND, folder, sharp=1.5, edge=0.0008))
-    fresh = swatch(f"{folder}/hand_right_back_palm_1.jpg", (580, 1290, 830, 1520), 0.044, f)
-    c, h_, seen = even(f, [a for a, _ in got], [b for _, b in got], np.zeros_like(f.part), [tone], wide=0.03, fold=0.9, broad=0.45, grain=1.0, fresh=fresh)
-    px = f.metre
-    fine = h_ - cv2.GaussianBlur(h_, (0, 0), 0.0008 * px)
-    fold = cv2.GaussianBlur(h_, (0, 0), 0.0004 * px) - level(h_, f.on, 0.004 * px)
-    h = 0.00005 * np.clip(fine, -0.5, 0.5) + 0.00035 * np.clip(fold, -0.5, 0.5)
-    save(f"{out}/hand_col.jpg", srgb(rim(f, c)))
-    save(f"{out}/hand_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
-    return f, c
-
-
 SHIRT = {
     "front": ("man_nojacket_front_back_1", (0, 0, 1360, 1530), [((0, 1.400), (675, 372)), ((0, 0.870), (675, 742)), ((-0.155, 1.0), (545, 650)), ((0.155, 1.0), (812, 650)), ((-0.155, 0.88), (541, 733)), ((0.155, 0.88), (816, 733)), ((-0.160, 1.28), (535, 480)), ((0.160, 1.28), (820, 480))]),
 }
@@ -559,13 +531,12 @@ def scarf(points, faces, uv, folder, out, name="scarf", views=SCARF, size=2048, 
     return f, c
 
 
-def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scratch/pose_", hard="/mnt/project-files/characters/base/hard_poses/hard_poses.npz", only="jacket,boots,trousers,shirt,scarf,hand"):
-    """All pictures of the clothes and hands. work: holds body.npz, face3.npz and the dress.pkl of build.py; out: must hold face_col.jpg, the hands take its colour. only: which parts."""
+def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scratch/pose_", hard="/mnt/project-files/characters/base/hard_poses/hard_poses.npz", only="jacket,boots,trousers,shirt,scarf"):
+    """All pictures of the clothes. work: holds body.npz and the dress.pkl of build.py. only: which parts."""
     import pickle
 
     import bpy  # noqa: F401  (must come before wear, it brings bmesh)
 
-    import head
     import jacket as cut
     import poses
     import wear
@@ -602,13 +573,6 @@ def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scr
                 uv += list(x.uv)
                 k += len(x.points)
             scarf(np.concatenate(p), f, uv, pictures, out, **how)
-    if "hand" in only:
-        h = head.Head(suit, f"{work}/body.npz", f"{work}/face3.npz")
-        h.relax = lambda p: None  # the pictures show straight fingers
-        h = h.skin(fine=0)[1]
-        face = linear(cv2.imread(f"{out}/face_col.jpg")[900:1300, 500:1500, ::-1] / 255.0).reshape(-1, 3)
-        left = [i for i, f in enumerate(h.faces) if h.points[f, 0].mean() > 0]
-        hand(h.points, [h.faces[i] for i in left], [h.uv[i] for i in left], suit.joint, np.median(face[face.mean(1) > 0.05], 0) * [0.72, 0.66, 0.66], pictures, out)
 
 
 if __name__ == "__main__":
