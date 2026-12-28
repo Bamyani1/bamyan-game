@@ -10,18 +10,18 @@ if '--title' in av: del av[av.index('--title'):av.index('--title') + 2]
 SRC, OUT, want = av[0], av[1], av[2:]
 W, H, FPS, FADE = 1080, 1920, 60, 0.25
 LAST = 'A game in the making,\nset in the real Bamyan'
-# clip: shots in order, captions (from, to, text), music (file, starts at second, level in dB), level of the game's own sound in dB
+# clip: shots in order, captions (from, to, text), music (file, starts at second, level in dB), own: level of each shot's own sound in dB
 CLIPS = json.load(open(os.path.join(os.path.dirname(__file__), 'clips.json')))
 
 def run(*a): subprocess.run([str(x) for x in a], check=True)
-def secs(f): return float(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f]))
+def secs(f): return float(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f]).decode().strip().strip(','))
 def html(text, kind):
     font = os.path.join(ROOT, 'public/assets/fonts/alegreya-sans-latin-%s-normal.woff2')
     css = ''.join("@font-face{font-family:A;font-weight:%s;src:url('file://%s')}" % (w, font % w) for w in (400, 700, 800))
     body = '<br>'.join(text.split('\n'))
     if kind == 'end': body = f'<b>{TITLE.upper()}</b><i>{body}</i>'
     return f"""<!doctype html><meta charset=utf-8><style>{css}*{{margin:0}}body{{width:{W}px;height:{H}px;font-family:A;color:#fff;text-align:center;position:relative}}
-    div{{position:absolute;left:90px;right:90px;top:{'400px' if kind == 'end' else '330px'};font-weight:700;font-size:78px;line-height:1.12;text-wrap:balance;text-shadow:0 2px 5px #000a,0 0 34px #0009}}
+    div{{position:absolute;left:90px;right:90px;top:{'260px' if kind == 'end' else '330px'};font-weight:700;font-size:78px;line-height:1.12;text-wrap:balance;text-shadow:0 2px 5px #000a,0 0 34px #0009}}
     b{{display:block;font-weight:800;font-size:176px;letter-spacing:.09em;margin-right:-.09em;line-height:1}} i{{display:block;font-style:normal;font-size:54px;margin-top:22px}}</style><div>{body}</div>"""
 def pictures(jobs):
     """[(html, png)]: drawn by the browser, see-through"""
@@ -44,13 +44,13 @@ for name in want or CLIPS:
     k = len(shots); t = 0
     for i, (f, (at, n)) in enumerate(zip(shots, lens)):
         ins += ['-ss', at, '-t', n + 0.12, '-i', f + '.wav']
-        a.append(f"[{k + i}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st={n}:d=0.12,adelay={int(t * 1000)}:all=1,volume={c['own']}dB[a{i}]"); t += n
+        a.append(f"[{k + i}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st={n}:d=0.12,adelay={int(t * 1000)}:all=1,volume={c['own'][i]}dB[a{i}]"); t += n
     mus, at, lev = c['music']; m = 2 * k
     ins += ['-ss', at, '-t', total, '-i', os.path.join(ROOT, 'public/assets/audio', mus + '.m4a')]
     a.append(f'[{m}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.3,volume={lev}dB[mu]')
     a.append(''.join(f'[a{i}]' for i in range(k)) + f'[mu]amix=inputs={k + 1}:normalize=0:duration=longest,atrim=0:{total},afade=t=out:st={total - 0.9}:d=0.9,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[aud]')
     join = ''.join(f'[s{i}]' for i in range(k)) + f'concat=n={k}:v=1:a=0[base]'
-    enc = ['-r', FPS, '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-maxrate', '20M', '-bufsize', '30M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', total]
+    enc = ['-r', FPS, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-maxrate', '20M', '-bufsize', '30M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', total]
     for i, p in enumerate(pngs): ins += ['-loop', 1, '-framerate', FPS, '-t', total, '-i', p]
     last, w = 'cap', []
     for i, q in enumerate(caps):

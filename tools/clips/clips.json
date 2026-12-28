@@ -1,12 +1,12 @@
 {
-  "cliff": { "shots": ["arman", "fields", "valley"], "own": 0, "music": ["calm_morning", 0, -3],
+  "cliff": { "shots": ["arman", "fields", "valley"], "own": [5, 16, 16], "music": ["calm_morning", 0, -3],
     "captions": [[0.2, 2.9, "Bamyan,\nfive in the morning"], [3.1, 5.4, "When did you\nlast see it?"], [5.8, 9.7, "This is not a film.\nYou can walk here."]] },
-  "wolf": { "shots": ["front", "close", "side", "sun"], "own": 0, "music": ["music_explore", 0, -5],
-    "captions": [[0.2, 3.4, "This is Gorgak"], [3.7, 6.5, "Yes, he is a wolf"], [6.8, 9.9, "You run,\nhe runs"]] },
-  "stars": { "shots": ["lake", "boats", "falls"], "own": 0, "music": ["calm_stars", 0, -3],
-    "captions": [[0.3, 3.4, "Band-e Amir,\neleven at night"], [3.7, 6.0, "The real Milky Way,\nin the water too"], [6.4, 10.8, "Even the swan boats\nare here"]] },
-  "buggy": { "shots": ["jump", "side", "front", "chase"], "own": 0, "music": ["music_chase", 0, -5],
-    "captions": [[0.2, 3.2, "Rush hour in Bamyan"], [3.6, 6.7, "No traffic lights"], [7.0, 9.9, "No traffic either"]] },
-  "fire": { "shots": ["blast", "run", "above"], "own": 0, "music": ["music_tense", 0, -5],
-    "captions": [[0.2, 3.0, "Tonight,\nthe bazaar burns"], [3.3, 5.0, "Everyone runs away"], [5.3, 8.5, "He runs in"]] }
+  "wolf": { "shots": ["front", "close", "side", "sun"], "own": [2, 2, 3, 3], "music": ["music_explore", 0, -5], "trim": { "front": [0, 2.6], "close": [0.4, 3] },
+    "captions": [[0.2, 2.5, "This is Gorgak"], [2.7, 5.1, "Yes, he is a wolf"], [5.4, 8.5, "You run,\nhe runs"]] },
+  "stars": { "shots": ["lake", "boats", "swans"], "own": [16, 14, 10], "music": ["calm_stars", 0, -2],
+    "captions": [[0.3, 3.4, "Band-e Amir,\neleven at night"], [3.7, 7.5, "The real Milky Way,\nin the water too"], [11.1, 13.3, "Even the swan boats\nare here"]] },
+  "buggy": { "shots": ["jump", "side", "front", "chase"], "own": [0, 0, 0, 0], "music": ["music_chase", 0, -7], "trim": { "jump": [0.5, 3.1] },
+    "captions": [[0.2, 2.5, "Rush hour in Bamyan"], [2.8, 5.8, "No traffic lights"], [6.2, 9, "No traffic either"]] },
+  "fire": { "shots": ["blast", "run", "above"], "own": [0, 0, 0], "music": ["music_tense", 0, -6],
+    "captions": [[0.2, 3.0, "Tonight,\nthe bazaar burns"], [3.3, 6.4, "Everyone runs away"], [6.7, 8.9, "He runs in"]] }
 }
