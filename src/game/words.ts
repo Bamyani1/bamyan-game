@@ -1,0 +1,89 @@
+import { standard } from '../core/keymap';
+import type { Game } from '../core/types';
+/** Words that do something when they are typed while playing. */
+const WORDS: Record<string, (g: Game) => void> = {
+  motarlux: (g) =>
+    void g.vehicles.bring().then((ok) => {
+      if (ok) g.ui.toast(['Bugatti'], ["It is parked in front of your family's house, beside the Hilux Surf."]);
+    }),
+};
+/** Milliseconds between two letters, and how long the map waits to see whether an M begins a word. */
+const NEXT = 1500,
+  HOLD = 220;
+const letter = (e: KeyboardEvent) => (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^Key[A-Z]$/.test(e.code) ? e.code[3].toLowerCase() : '');
+/** Listens before everything else, so that the letters of a word are not also keys of the game: from its second letter on nobody else sees them, and the map that its M has opened shuts again. */
+export function words(g: Game) {
+  let had = '',
+    at = 0,
+    held: { e: KeyboardEvent; up: boolean; t: number } | null = null,
+    first: KeyboardEvent | null = null,
+    ours = false;
+  const send = (type: 'keydown' | 'keyup', e: KeyboardEvent) => {
+    ours = true;
+    (e.target ?? window).dispatchEvent(new KeyboardEvent(type, { key: e.key, code: e.code, bubbles: true, cancelable: true }));
+    ours = false;
+  };
+  const release = () => {
+    const h = held;
+    if (!h) return;
+    held = null;
+    clearTimeout(h.t);
+    send('keydown', h.e);
+    if (h.up) send('keyup', h.e);
+  };
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (ours || !g.started) return;
+      const c = letter(e),
+        now = performance.now(),
+        quiet = () => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        };
+      if (now - at > NEXT) had = '';
+      if (e.repeat) {
+        if (held || (had.length > 1 && had.endsWith(c))) quiet();
+        return;
+      }
+      if (!c || e.ctrlKey || e.metaKey || e.altKey) {
+        had = '';
+        return release();
+      }
+      const word = Object.keys(WORDS).find((w) => had && w.startsWith(had + c));
+      if (word) {
+        quiet();
+        if (held) {
+          clearTimeout(held.t);
+          held = null;
+        } else if (had.length === 1 && standard(first!.code) === 'KeyM' && g.ui.blocking) send('keydown', first!);
+        had += c;
+        at = now;
+        if (had === word) {
+          had = '';
+          WORDS[word](g);
+        }
+        return;
+      }
+      release();
+      had = '';
+      if (g.ui.blocking || !Object.keys(WORDS).some((w) => w[0] === c)) return;
+      had = c;
+      at = now;
+      first = e;
+      if (standard(e.code) !== 'KeyM') return;
+      quiet();
+      held = { e, up: false, t: window.setTimeout(release, HOLD) };
+    },
+    true,
+  );
+  addEventListener(
+    'keyup',
+    (e) => {
+      if (ours || !held || e.code !== held.e.code) return;
+      held.up = true;
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+}

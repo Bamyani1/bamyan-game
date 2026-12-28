@@ -166,9 +166,14 @@ def engine_off():
 
 
 # ---------- motors: real ones held at one speed; every loop holds whole turns, so that the mixer can lay them over each other ----------
+HUM = {'gt': (85.8,), 'fast': (110, 220)}  # tones of something else that runs in the background of a recording
+def still(k, x):
+    for f in HUM.get(k, ()): b, a = iirnotch(f, 12, fs=SR); x = filtfilt(b, a, x)
+    return x
+
 def held(k, a, b, f, to, hi=16000, h=1, lo=30, q=0, way=None, w=.12):
     """A stretch of a motor that fires f times a second, brought to exactly `to`: the phase of its firing is followed and drawn straight. `way`: what it fires at which second, where it speeds up or slows down."""
-    x = flt(even(flt(load(get(k), 1, a, b), 'high', lo)[:, None], .5, .6)[:, 0], 'low', hi, 1); x = gate(x, q, .1) if q else x
+    x = flt(even(flt(still(k, load(get(k), 1, a, b)), 'high', lo)[:, None], .5, .6)[:, 0], 'low', hi, 1); x = gate(x, q, .1) if q else x
     if way: s = np.cumsum(np.interp(a + np.arange(len(x)) / SR, *zip(*way)) / f); x = np.interp(np.interp(np.arange(1, s[-1]), s, np.arange(len(x))), np.arange(len(x)), x)
     p = np.unwrap(np.angle(hilbert(sosfiltfilt(butter(2, (f * h * (1 - w), f * h * (1 + w)), 'band', fs=SR, output='sos'), x)))) / (2 * np.pi * h); v = np.hanning(n(.25) | 1); p = np.convolve(np.pad(p, len(v) // 2, 'edge'), v / v.sum(), 'same')[len(v) // 2:][:len(x)]; p = np.maximum.accumulate(p) + np.arange(len(p)) * 1e-9; e = n(.2)
     return np.interp(np.interp(np.arange(p[e], p[-e], to / SR), p, np.arange(len(x))), np.arange(len(x)), x)
@@ -202,7 +207,7 @@ def follow(x, lo, hi):
 def drawn(P, to, h=1, lo=30, w=.1):
     """Stretches of a motor that speeds up, slows down or holds, all drawn to one firing speed: (recording, from, to, slowest, fastest) each."""
     T = []
-    for k, a, b, f0, f1 in P: f = follow(flt(load(get(k), 1, a, b), 'high', 20), f0, f1); T.append(held(k, a, b, to, to, h=h, lo=lo, w=w, way=[(a + i / 100, f[i]) for i in range(0, len(f), 10)]))
+    for k, a, b, f0, f1 in P: f = follow(flt(still(k, load(get(k), 1, a, b)), 'high', 20), f0, f1); T.append(held(k, a, b, to, to, h=h, lo=lo, w=w, way=[(a + i / 100, f[i]) for i in range(0, len(f), 10)]))
     return T
 
 BANDS = (20, 80, 250, 1000, 4000, 16000)
@@ -228,6 +233,10 @@ MOTORS = {
               (75, 8, [('dune', 55.2, 58.2, 62, 110)], [('dune', 15, 17, 86, 126)]),
               (105, 7, [('dune', 56.5, 62.5, 76, 114)], [('dune', 14.3, 17, 88, 132)]),
               (140, 6, [('dune', 62.3, 65, 92, 142), ('dune', 11.6, 13.4, 108, 152)], [('dune', 13.5, 14.8, 110, 142), ('dune', 95.45, 96.8, 110, 158)])),
+    'bugatti': (15, (56.3, 14, [('gt', 5, 7.85, 50, 63)], None),
+                (110, 9, [('gt', 7.95, 9.35, 58, 200)], [('s63', 3.95, 5.95, 90, 180)]),
+                (165, 8, [('gt', 8.45, 10.1, 125, 230), ('gt', 9.8, 12.3, 160, 220)], [('s63', 3.35, 5.1, 120, 195)]),
+                (212, 7, [('gt', 8.85, 12.3, 160, 230)], [('fast', 7.02, 8.05, 175, 320), ('s63', 3.35, 4.7, 125, 195)])),
     'lorry': (20, (35, 14, [('truck_seq', 110.2, 115.3, 28, 42), ('truck_seq', 120.9, 126, 28, 42)], None),
               (56, 9, [('truck_seq', 24.8, 28.6, 44, 90), ('army', 12.1, 13.9, 44, 82)], None),
               (85, 8, [('army', 14, 17.8, 74, 104), ('army', 18, 21, 74, 102)], [('bus_old', 26, 31, 78, 108)]),
@@ -251,6 +260,7 @@ def motor(e, name):
 def eng_petrol(): motor('petrol', 'eng_petrol')
 def eng_diesel(): motor('diesel', 'eng_diesel')
 def eng_buggy(): motor('buggy', 'eng_buggy')
+def eng_bugatti(): motor('bugatti', 'eng_bugatti')
 def eng_lorry(): motor('lorry', 'eng_lorry')
 def eng_single(): motor('single', 'eng_single')
 def eng_three(): motor('three', 'eng_three')
@@ -427,7 +437,7 @@ def handcart():
 def knock(): put('knock', [cut('knuckles', t, .27, 60, a=.0008, b=.15) for t in (.386, .76, 2.559, 2.844, 4.217, 4.527, 6.348, 6.657, 6.951, 8.313, 10.119, 10.458, 10.768)], -15.1, [], ceil=-1.5, kbps=80)
 
 
-USED = {'eng_petrol': ('p404',), 'eng_diesel': ('tdi',), 'eng_buggy': ('beetle', 'dune'), 'eng_lorry': ('truck_seq', 'army', 'bus_old'), 'eng_single': ('tenere', 'nsu'), 'eng_three': ('tuk',),
+USED = {'eng_petrol': ('p404',), 'eng_diesel': ('tdi',), 'eng_buggy': ('beetle', 'dune'), 'eng_bugatti': ('gt', 's63', 'fast'), 'eng_lorry': ('truck_seq', 'army', 'bus_old'), 'eng_single': ('tenere', 'nsu'), 'eng_three': ('tuk',),
         'sets/door_wood_open': ('cottage', 'spanish'), 'sets/door_wood_lock': ('keys', 'castle'), 'sets/door_wood_blows': ('pound', 'rattle'),
         'sets/phone_ring': ('huawei', 'buzz'),
         'sets/truck_pass': ('army', 'convoy', 'hill'),

@@ -6,6 +6,7 @@ export interface Door {
   rear: [number, number];
   front: [number, number];
   /** the wheel arch cuts its lower rear corner: from here on the sill up to this height */ arch?: [number, number];
+  /** how far out its panels begin, below and beside the window, where the body is rounder than most */ skin?: [number, number];
   /** it slides back instead of turning */ slide?: boolean;
 }
 export const DOORS: Record<string, Door> = {
@@ -16,6 +17,7 @@ export const DOORS: Record<string, Door> = {
   surf: { z: [-0.19, 0.93], y: [0.47, 1.176, 1.64], rear: [-0.19, -0.19], front: [0.85, 0.48] },
   van: { z: [0.84, 1.93], y: [0.7, 1.176, 1.715], rear: [0.84, 0.865], front: [1.92, 1.49] },
   minibus: { z: [1.96, 2.85], y: [0.95, 1.365, 2.18], rear: [1.96, 1.96], front: [2.83, 2.57] },
+  bugatti: { z: [-0.4, 0.87], y: [0.335, 0.905, 1.15], rear: [-0.4, -0.2], front: [0.83, 0.2], arch: [-0.05, 0.66], skin: [0.72, 0.62] },
   ...Object.fromEntries(['truck', 'jingle', 'tanker'].map((k) => [k, { z: [2.0, 2.98], y: [1.53, 2.2, 2.8], rear: [2.0, 2.0], front: [2.98, 2.84] }])),
 };
 /** The doors behind them, in the same way. */
@@ -124,6 +126,7 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thi
       low,
       belt,
       top,
+      skin: D.skin ?? [hw - 0.2, hw * 0.61],
       mark: d ? (D.slide ? 5 : 3) : 1,
       z0: Math.min(D.z[0], ...D.rear),
       z1: Math.max(D.z[1], ...D.front),
@@ -164,9 +167,9 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thi
       zs = tri.map(pz),
       s = Math.sign(xs[0] + xs[1] + xs[2]);
     let rest: Corner[] = [tri];
-    for (const { low, belt, top, z0, z1, shape, mark } of cuts) {
+    for (const { low, belt, top, skin, z0, z1, shape, mark } of cuts) {
       if (Math.max(...zs) <= z0 || Math.min(...zs) >= z1 || Math.max(...ys) <= low || Math.min(...ys) >= top) continue;
-      const least = Math.max(...ys) < belt + 0.02 ? hw - 0.2 : hw * 0.61;
+      const least = Math.max(...ys) < belt + 0.02 ? skin[0] : skin[1];
       if (xs.some((x) => x * s < least)) continue;
       for (const q of shape) {
         const next: Corner[] = [];

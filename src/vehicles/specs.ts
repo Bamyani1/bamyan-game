@@ -40,6 +40,8 @@ export interface Spec {
   bike?: boolean;
   /** wheels that stand free of the body: half the width of the body between them; size[0] is then the width over the wheels */ open?: number;
   /** hold of knobbly tyres on loose ground */ loose?: number;
+  /** its file is fetched only when somebody asks for the car */ late?: boolean;
+  /** clean and glossy, without rust or scratches */ kept?: boolean;
   /** grid of the distant versions, finer for thin tubes */ cells?: [number, number];
   colors: number[];
 }
@@ -102,7 +104,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -124,6 +126,7 @@ export const BASE: Record<Look, VehicleKind> = {
   trailer: 'truck',
   roller: 'truck',
   buggy: 'hilux',
+  bugatti: 'corolla',
 };
 export const SPECS: Record<Look, Spec> = {
   corolla,
@@ -409,6 +412,39 @@ SPECS.buggy = {
   cabin: [-0.5, 0.5],
   belt: 0.75,
   colors: [0xc8b48a, 0x2f6f78, 0x9c3a1e, 0xd6d0c0, 0x4d5a3c],
+};
+/** Bugatti Chiron. Real: 1995 kg, 1103 kW, all four wheels driven, 0 to 100 in 2.4 s. Its springs are softer and stand higher than the real ones, for the tracks here, and it stops at 300 km/h. */
+SPECS.bugatti = {
+  file: 'bugatti',
+  late: true,
+  kept: true,
+  mass: 1995,
+  comY: 0.4,
+  comZ: -0.08,
+  force: 23000,
+  power: 900e3,
+  top: 83,
+  brake: 11.5,
+  rear: 0.6,
+  awd: true,
+  change: 0.06,
+  lag: 0.12,
+  squat: 0.55,
+  steer: 0.58,
+  grip: 1.3,
+  k: 24,
+  rest: 0.27,
+  travel: 0.17,
+  roll: 0.8,
+  hp: 160,
+  clear: 0.19,
+  gears: [24, 36, 48, 61, 74, 88],
+  size: [2.04, 1.25, 4.54, 0.358, 0.872, 1.329, -1.387],
+  seat: [0.37, 0.225, -0.02],
+  cargo: [0, 0.75, 1.5],
+  cabin: [-0.55, 1.3],
+  belt: 0.92,
+  colors: [0x1f5fae],
 };
 SPECS.bicycle = {
   ...SPECS.motorbike,

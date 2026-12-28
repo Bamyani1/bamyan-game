@@ -27,6 +27,7 @@ const LOOKS: Partial<Record<Look, string>> = {
   bicycle: 'bicycle',
   roller: 'road roller',
   buggy: 'buggy',
+  bugatti: 'Bugatti',
 };
 const DARI: Record<string, string> = {
   wagon: 'کرولا استیشن',
@@ -525,6 +526,7 @@ export function create(g: Game): System {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
     },
+    bring: () => traffic.rows.bring(),
     burst(p, q) {
       if (q) {
         const c = q as Car;
