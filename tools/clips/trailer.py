@@ -24,6 +24,7 @@ for take, start, beats, *o in CUT['shots']:
     shots.append(dict(take=take, start=start, a=a, n=b - a, **(o[0] if o else {})))
 TOTAL = shots[-1]['a'] + shots[-1]['n']
 LOOK = "eq=contrast={c}:brightness={b}:saturation={s}:gamma={g},colorbalance=rs=-.03:gs=0:bs=.05:rm={w}:bm=-{w}:rh=.05:gh=.01:bh=-.05,vignette=angle=PI/5.2"
+def of(q, size): return {**q, **q.get(size, {})}
 def chain(q, size):
     """crop (x, y: where the middle lies, 0..1), a slow push (push), colours (lift: gamma), a white or black flash at the start"""
     W, H = SIZES[size]; z = q.get('zoom', 1); x, y = (q.get('x', 0.5), 0.5) if size == 'tall' else (0.5, q.get('y', 0.5))
@@ -82,14 +83,14 @@ sizes = [ONLY] if ONLY else list(SIZES)
 if STILL:
     for size in sizes:
         for t in map(float, STILL.split(',')):
-            q = next(s for s in reversed(shots) if s['a'] <= t * FPS + 0.01)
+            q = of(next(s for s in reversed(shots) if s['a'] <= t * FPS + 0.01), size)
             run('ffmpeg', '-y', '-v', 'error', *source(q, t - q['a'] / FPS), '-frames:v', 1, '-vf', chain({**q, 'fadein': 0, 'flash': 0, 'fadeout': 0}, size), os.path.join(OUT, f'{size}_{t:05.2f}.jpg'))
     sys.exit()
 aud = sound()
 for size in sizes:
     l = os.path.join(TMP, size + '.txt'); jobs = []
     with open(l, 'w') as f:
-        for i, q in enumerate(shots):
+        for i, q in enumerate(of(s, size) for s in shots):
             p = os.path.join(TMP, f'{size}{i:03}.mp4'); f.write(f"file '{p}'\n")
             jobs.append(['ffmpeg', '-y', '-v', 'error', *map(str, source(q)), '-vf', timed(q) + chain(q, size), '-frames:v', str(q['n']), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p', '-an', '-threads', '2', p])
     for i in range(0, len(jobs), 3):
