@@ -5,6 +5,17 @@ const RISE = 0.32,
   FOOT = 200,
   FROM = 400,
   FULL = 4200;
+/** Where one looks from, how many ways round, and how long a hidden stretch must be to count, in metres. */
+const EYES = [
+    [0, 0],
+    [-1600, -1200],
+    [1600, -1200],
+    [-450, 900],
+    [1500, 1500],
+    [-1600, 1500],
+  ],
+  RAYS = 3000,
+  HIDDEN = +(new URLSearchParams(location.search).get('hid') ?? 600);
 /** One knot of the slow field "how far from the tiles" for so many samples. */
 const STEP = 8;
 export function raise(far: Float32Array, res: number, half: number, tiles: readonly (readonly number[])[]) {
@@ -38,4 +49,31 @@ export function raise(far: Float32Array, res: number, half: number, tiles: reado
       far[o] += up * ((share[s] * (1 - u) + share[s + 1] * u) * (1 - v) + (share[s + N] * (1 - u) + share[s + N + 1] * u) * v);
     }
   }
+}
+/** Marks the samples of the far ground that make a line against the sky or against mountains behind them, seen from the town: only there does a fine shape show, everywhere else the picture of the slopes gives it. */
+export function crests(far: Float32Array, res: number, half: number) {
+  const cell = (2 * half) / (res - 1),
+    mark = new Uint8Array(res * res),
+    at = (x: number, z: number) => Math.round((z + half) / cell) * res + Math.round((x + half) / cell);
+  for (const [x, z] of EYES) {
+    const y = far[at(x, z)] + 12;
+    for (let a = 0; a < RAYS; a++) {
+      const sx = Math.sin((a / RAYS) * 2 * Math.PI),
+        sz = Math.cos((a / RAYS) * 2 * Math.PI);
+      let best = -9,
+        top = 0,
+        from = 0;
+      for (let d = 400; d < 31000; d += Math.max(36, d * 0.004)) {
+        const o = at(x + sx * d, z + sz * d),
+          g = (far[o] - y) / d;
+        if (g <= best) continue;
+        /* ground that was hidden comes out again behind the last top */ if (d - from > HIDDEN) mark[top] = 1;
+        best = g;
+        top = o;
+        from = d;
+      }
+      mark[top] = 1;
+    }
+  }
+  return mark;
 }

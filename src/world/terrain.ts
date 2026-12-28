@@ -4,6 +4,7 @@ import { once } from '../core/spare';
 import { divide, type Parts } from '../core/parts';
 import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format';
 import { pave } from './strips';
+import { crests } from './range';
 import { picture } from '../core/picture';
 import type { Asked, Beside } from '../core/beside';
 import { plots } from './plots';
@@ -168,7 +169,7 @@ export class Gullies {
     return j.out.texture;
   }
 }
-/** Bumps of the far mountains smaller than this angle, seen from the town, are left to their picture. */ const BUMP = 0.0016;
+/** Bumps of the far mountains smaller than this angle, seen from the town, are left to their picture. */ const BUMP = +(new URLSearchParams(location.search).get('bump') ?? 0.0024);
 /** West and north edge, width and depth of range.jpg in metres (tools/geo/range_detail.py). */
 const RANGE = [-16384, -17920, 32768, 14848];
 /** How far fine ground reaches. */ const FINE = { low: 0.55, medium: 0.75, high: 1, ultra: 1 };
@@ -748,6 +749,12 @@ export class Terrain {
       fine: number[] = [];
     /* the tiles of Band-e Amir lie south of the town in the same numbers, but are never shown with it: the mountains go on there */ const tiled = (x: number, z: number) =>
       (!town || tileAt(z) < ROW) && this.tiles.has(tileKey(tileAt(x), tileAt(z)));
+    const line = town ? crests(w.far, n, F.half) : null,
+      lined = (i: number, k: number) => {
+        const g = (v: number) => Math.round((v + F.half) / fc);
+        for (let b = g(at[k]); b <= g(at[k + 1]); b++) for (let a = g(at[i]); a <= g(at[i + 1]); a++) if (line![b * n + a]) return true;
+        return false;
+      };
     /** Metres by which the ground leaves this piece when it is drawn in n x n parts. */ const miss = (i: number, k: number, n: number) => {
       const X = (a: number) => at[i] + ((at[i + 1] - at[i]) * a) / 8,
         Z = (b: number) => at[k] + ((at[k + 1] - at[k]) * b) / 8,
@@ -773,7 +780,7 @@ export class Terrain {
       /* the tiles were bent to fit the straight edge of the piece beside them */ const X = at[i + 1] - at[i],
         Z = at[k + 1] - at[k];
       if (tiled(x, z) || tiled(x - X, z) || tiled(x + X, z) || tiled(x, z - Z) || tiled(x, z + Z)) return 1;
-      if (w.farHidden(x, z, (at[i + 1] - at[i]) / 2, (at[k + 1] - at[k]) / 2)) return 1;
+      if (!lined(i, k)) return 1;
       const off = [1, 2].map((n) => miss(i, k, n) / d);
       return off[0] < BUMP ? 1 : off[1] < BUMP || d > 17000 ? 2 : 4;
     };
