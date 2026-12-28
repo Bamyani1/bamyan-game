@@ -1,0 +1,40 @@
+{
+  "title": "SALSAL",
+  "bpm": 120,
+  "name_at": 38,
+  "music": [
+    [0, 196, 220, -3, 0.4, 0.02],
+    [24, 228, 236, -1, 0.02, 0.03],
+    [34, 316, 327, 0, 0.02, 1.2]
+  ],
+  "hits": [
+    [0, "sets/truck_pass", -4],
+    [7.0, "heart", -2],
+    [10.9, "breath_in", -4],
+    [12.0, "blast", 1],
+    [32.0, "gust", -10],
+    [32.3, "wolf_howl", -3],
+    [38.0, "blast_far", 0]
+  ],
+  "booms": [
+    [0, -9, 2.2],
+    [4, -12, 1.6],
+    [8, -12, 1.6],
+    [12, -5, 2.4],
+    [24, -7, 1.8],
+    [32, -6, 2.4],
+    [38, -4, 4]
+  ],
+  "shots": [
+    ["night_trucks_low", 0.2, 4, { "db": -6 }],
+    ["night_trucks_line", 1, 2, { "db": -8 }],
+    ["night_hide_face", 3.6, 4, { "db": -4 }],
+    ["night_river_low", 3.2, 2, { "db": -6 }],
+    ["gate_led_own", 0.3, 3, { "db": -6 }],
+    ["gate_jawad_own", 0.4, 3, { "db": -6 }],
+    ["gate_glass_own", 1, 2, { "db": 0 }],
+    ["gate_ground_own", 0.4, 3, { "db": -4 }],
+    ["black", 0, 1],
+    ["night_blast_high", 1, 4, { "db": -3, "flash": 0.15 }]
+  ]
+}
