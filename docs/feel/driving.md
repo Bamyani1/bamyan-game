@@ -9,7 +9,7 @@
 - Front-wheel drive: Corolla and estate car. Rear: van, buses, trucks, two and three wheels. Pickups and jeeps: rear on tar, all four on loose ground and climbs.
 
 - Buggy: 720 kg, engine behind the seats, rear-wheel drive, 30 cm of soft spring travel and knobbly tyres that hold 14 percent better on loose ground (`Spec.loose`). It is quicker than every other vehicle on dirt and its tail slides out about 11 degrees in a fast bend there. No source gives figures for such a home-built car: its ranges in `drive-real.mjs` are estimates from weight and power. Its arms and springs are drawn by `vehicles/links.ts` from numbers in the model file. The wheels stand free, so its solid shape is a narrow body with a bar over each axle (`Spec.open`).
-- Bugatti: 1995 kg, 1103 kW in the real one, all four wheels driven, 0 to 100 in 2.7 s, 320 km/h. Its brakes are stronger than real ones (`Spec.bite`), because the roads here are short: from 130 km/h 35 m on tar, 47 m on dirt. Space alone brakes all four wheels, 55 m; only in a slow, sharp turn it locks the rear ones. `Spec.calm` keeps its tail in on loose ground.
+- Bugatti: 1995 kg, 1103 kW in the real one, all four wheels driven, 0 to 100 in 2.7 s, 320 km/h. S brakes harder than any real car (`Spec.bite`): from 130 km/h 25 m on tar, 31 m on dirt. Space is not a handbrake but stops it at once (`Spec.halt`): 8 m from 130 km/h, 28 m from 280, always straight, also in the air. `Spec.calm` keeps its tail in on loose ground.
 - The buggy felt sleepy and was woken up in December 2026. Only this vehicle changed:
 
 | Buggy | Before | Now |

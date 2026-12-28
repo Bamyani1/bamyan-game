@@ -4,12 +4,12 @@ import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 bpy.ops.wm.open_mainfile(filepath=W+"/raw/chiron.blend",use_scripts=False)
 M=dict(
- paint=mat("paint",(.05,.22,.52),.16,.2),carbon=mat("carbon",(.010,.018,.045),.15,.25),silver=mat("silver",(.72,.73,.74),.2,1),black=mat("black",(.012,.012,.013),.45),mesh=mat("mesh",(.05,.05,.052),.4,.6),
+ paint=mat("paint",(.05,.22,.52),.16,.2),carbon=mat("carbon",(.012,.012,.014),.2,.25),silver=mat("silver",(.72,.73,.74),.2,1),black=mat("black",(.012,.012,.013),.45),mesh=mat("mesh",(.05,.05,.052),.4,.6),
  void=mat("void",(.008,.008,.008),.95),glass=mat("glass",(.02,.025,.028),.04,0,.5),lampglass=mat("lampglass",(.5,.55,.58),.04,0,.12),lamp=mat("headlight",(.85,.87,.9),.12),tail=mat("taillight",(.42,.012,.01),.18),
- mirror=mat("mirror",(.8,.82,.85),.04,1),engine=mat("enginecover",(.42,.43,.45),.32,.85),pipe=mat("pipe",(.16,.16,.17),.3,1),red=mat("badge",(.5,.01,.02),.25),caliper=mat("caliper",(.03,.20,.55),.35),
+ mirror=mat("mirror",(.8,.82,.85),.04,1),engine=mat("enginecover",(.42,.43,.45),.32,.85),pipe=mat("pipe",(.16,.16,.17),.3,1),red=mat("badge",(.5,.01,.02),.25),caliper=mat("caliper",(.012,.012,.014),.35),
  rim=mat("rim",(.022,.022,.024),.28,.6),alloy=mat("alloy",(.75,.75,.76),.25,1),tread=mat("tread",(.016,.016,.016),.85),disc=mat("disc",(.33,.32,.31),.38,.9),inner=mat("interior",(.022,.021,.021),.8),leather=mat("seat_leather",(.33,.135,.055),.55),ind=mat("indicator",(.8,.8,.8),.2))
 def kind(n):
-    for k,v in (("Bugatti emblem red","red"),("Emblem front","red"),("second body color","paint"),("strip","silver"),("Window Glass","glass"),("Headlights glass","lampglass"),("window part","black"),("Carbon","carbon"),("1st Body","carbon"),("2nd Body","black"),
+    for k,v in (("Bugatti emblem red","red"),("Emblem front","red"),("second body color","paint"),("strip","silver"),("Window Glass","glass"),("Headlights glass","lampglass"),("window part","black"),("Carbon","carbon"),("1st Body","paint"),("2nd Body","black"),
       ("Day time","lamp"),("Headligts","lamp"),("Material.002","tail"),("Material.007","silver"),("Material.008","silver"),("Material.001","black"),("mirror glass","mirror"),("Engine","engine"),("Exhausts","pipe"),("calippers","silver"),("UnderBody","void"),("Mesh","mesh")):
         if k in n: return M[v]
     return M["black"]
@@ -82,6 +82,9 @@ I=bucket(.37)+bucket(-.37)
 I+=[box("floor",(0,-.25,.15+z),(1.5,1.55,.02),M["void"]),box("tunnel",(0,-.2,.30+z),(.19,1.25,.26),fb,.04,3),box("spine",(0,-.52,.50+z),(.13,.62,.09),fb,.03,2,(.35,0,0)),box("dash",(0,-1.0,.655+z),(1.46,.46,.13),fb,.05,3),box("dash2",(0,-.83,.60+z),(1.40,.16,.16),le,.05,3),
  box("cluster",(.37,-.80,.705+z),(.34,.15,.075),fb,.03,2),box("fire",(0,-1.22,.42+z),(1.5,.03,.56),fb),box("back",(0,.52,.62+z),(1.36,.05,.95),fb,.02,2,(-.16,0,0))]
 for s in (1,-1): I+=[box("card",(s*.80,-.24,.50+z),(.035,1.12,.42),fb,.015,2),box("arm",(s*.765,-.16,.52+z),(.07,.55,.055),le,.02,2)]
+# what else would show the back of the shell: the upper part of the doors, the sides of the foot room, the shelf under the windscreen
+for s in (1,-1): I+=[box("upper",(s*.838,-.24,.795),(.02,1.12,.20),fb,.006,2,(0,s*.36,0)),box("kick",(s*.69,-1.03,.45),(.02,.38,.60),fb)]
+I.append(box("shelf",(0,-1.09,.745),(1.84,.42,.11),fb,.03,3))
 I.append(tube("cbar",[(0,-.72,.68+z),(0,-.45,.56+z),(0,-.05,.46+z),(0,.30,.50+z),(0,.43,.72+z),(0,.40,.98+z)],.012,sv,8,res=6))
 # indicators, clear glass that blinks amber: the outer frame of the day lamps and a short bar under the tail lamp
 for o in body:
@@ -89,6 +92,7 @@ for o in body:
 for s in (1,-1): I.append(box("ir",(s*.66,2.092,.628+z),(.15,.02,.012),M["ind"],rot=(0,0,-s*.2)))
 for o in I: smooth(o,40)
 b=join(body+I,"body");print("body",ntri(b),bb(b));uvatlas(b)
-st=steering((.37,-.52,.665+z),.17,math.radians(-68),mat("steer",(.03,.03,.03),.6))
+sm=mat("steer",(.012,.012,.013),.5);bpy.ops.mesh.primitive_torus_add(major_segments=48,minor_segments=10,major_radius=.17,minor_radius=.0125);rim_=bpy.context.object;setm(rim_,sm)
+st=join([rim_,cyl("h",(0,0,-.03),(0,0,.012),.042,sm,24)]+[box("s",(math.cos(t)*.1,math.sin(t)*.1,-.004),(.14,w,.012),sm,.004,2,(0,0,t)) for t,w in((-.12,.026),(math.pi+.12,.026),(math.pi/2,.034))],"steering_wheel");smooth(st);st.rotation_euler=(math.radians(-68),0,0);st.location=(.37,-.52,.665+z)
 if not os.environ.get("NOBAKE"): bake_wear(b,"bugatti",1024,.35,amount=.5)
 export(OUT+"/bugatti.glb",[b,st]+V)

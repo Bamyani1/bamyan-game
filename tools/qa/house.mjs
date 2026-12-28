@@ -72,10 +72,14 @@ try {
   say('typed slowly: the map is shut again', await ev(() => !__game.ui.blocking));
   const hue = () => ev(() => __game.vehicles.list.find((v) => v.look === 'bugatti')?.vis.a.array.slice(0, 3).join()),
     seen = [await hue()];
+  await ev(() => __game.vehicles.bring('bugatti'));
+  const stood = await cars();
   for (let i = 0; i < 3; i++) {
     await ev(() => __game.vehicles.bring('bugatti'));
     seen.push(await hue());
   }
+  const q2 = await cars();
+  say('a new one may stand where the last one stood', q2.length === 1 && Math.hypot(q2[0][0] - stood[0][0], q2[0][1] - stood[0][1]) < 1, JSON.stringify([stood, q2]));
   say('each time another colour', new Set(seen).size === 4, seen.join(' '));
   say('still one', (await cars()).length === 1, JSON.stringify(await cars()));
   const horse = () => ev(() => { const s = __horses.mine, P = __game.player.position; return s && { x: +s.p.x.toFixed(1), z: +s.p.z.toFixed(1), d: +Math.hypot(s.p.x - P.x, s.p.z - P.z).toFixed(1), clear: __game.world.isClear(s.p.x, s.p.z, 1.2) }; });
