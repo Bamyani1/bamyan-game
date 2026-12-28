@@ -173,13 +173,13 @@ export class Behind {
       now = beside(),
       /* how far the view can go to a side, `turned` from there */ free = (s: number, m: number, turned = 0) =>
         c.sweep(this.pos, _p.copy(right).multiplyScalar(s).applyAxisAngle(UP, turned), m, c.feeler, this.soft ? SOLID | G.SHELF : undefined);
-    /* a wall that was there in one picture has moved it anyway: at once to his side then, not first into his head */ const soft = dt > 0 && !this.fell,
+    /* a wall that was there in one picture has moved it anyway: at once to his side then, not first into his head */ const soft = dt > 0 && !(this.fell && this.dist < 0.6),
       full = k * Math.max(0, this.wide - now * hand);
     if (!soft) this.outV.v = 0;
     let want = full;
     if (hard > 0) {
       const askew = +(free(hand, want) < want - 0.05);
-      /* a wall that runs askew behind him: it passes close by him */ this.askew = soft ? damp(this.askew, askew, 14, dt) : askew;
+      /* a wall that runs askew behind him: it passes close by him */ this.askew = dt > 0 ? damp(this.askew, askew, 14, dt) : askew;
       this.pos.addScaledVector(n, -this.dist * hard * this.askew);
       /* what will stand at his side in a moment */ if (Math.abs(this.spin) > 0.5) want = Math.min(want, free(hand, want, clamp(this.spin * 0.2, -1, 1)));
     } else this.askew = 0;
