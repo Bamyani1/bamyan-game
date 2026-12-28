@@ -722,9 +722,9 @@ export class Rig {
       s = r.bs;
     r.dispose();
     const cloth = yield* layShirt(parts, L, up, !!([def.meshes[body].mat].flat()[0] as THREE.Material).userData.sewn);
-    if (!cloth) return null;
     const by = cloth.by;
     hands.forEach(({ p }, i) => p.add(cloth.hands[i]).sub(o).applyQuaternion(hip).divideScalar(s));
+    if (!by.size) return { by, shade: def.shade ?? [null, null], hands };
     const laid = (d: MeshDef[]) =>
       joinShade(
         d.map((m) => ({
