@@ -10,7 +10,6 @@ import { mood } from '../../../../actors/moods';
 import { ALONG, BLAST, BLAZES, GAP, HOMEWARD, KAKA_AT, LANE, SHORE, STREET, STREET2 } from './place';
 import { GOAL, LABEL, PURPOSE, TIP } from './words';
 import { arm } from './gun';
-import { V } from '../../noise';
 import { stalls } from './street_place';
 import { thief, wreck } from './street_folk';
 import { by, lf } from './street_beam';
@@ -20,7 +19,7 @@ import { DIG } from './street_rifle';
 import { lift, raise, View } from './street_lift';
 import { cries, says, saying, talk } from './act';
 import { line } from './script';
-import { both, cut, during, face } from './shots';
+import { both, cut, during, face, upright } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
 import { about, at, begin, goal, head, near, night, on, say, show, soon } from './night';
 
@@ -214,11 +213,7 @@ async function taken(m: Run, k: Kaka, view: View) {
   /* when he has it in his own hands */ let since = 0;
   await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));
   (g.player as unknown as Hero).crouching = false;
-  /* he still bends over the rifle and gets up while he speaks: the picture waits where his head will be, also above rubble */ const upright = () => {
-    const [l, r] = (['L_Foot', 'R_Foot'] as const).map((b) => P.rig?.bone(b, V())?.y ?? P.position.y + 0.08);
-    return { position: V(P.position.x, Math.min(l, r) - 0.08, P.position.z), yaw: P.yaw, rig: null };
-  };
-  await m.scene([say(line('5.12'), { cam: () => face(m, upright(), { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
+  await m.scene([say(line('5.12'), { cam: () => face(m, upright(P), { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
   stays(m, k);
 }
 /** He looks at his house. Only when Jan is well on his way does the old man go; he doesn't run. */
