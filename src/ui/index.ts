@@ -681,6 +681,9 @@ export class Hud implements UiApi {
       this.metB.style.transform = `scaleX(${Math.max(0, Math.min(1, v / max))})`;
     }
   }
+  get black() {
+    return this.fadeEl.classList.contains('on');
+  }
   fade(to: 0 | 1, secs = 0.6) {
     const e = this.fadeEl;
     /* black for longer than a breath: three knots in the corner say that the game is at work */ if (!e.firstChild) {

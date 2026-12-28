@@ -154,6 +154,10 @@ class Frames {
     }
     return false;
   }
+  /** Can the graphics chip draw it already? */
+  drawn(m: THREE.Mesh) {
+    return !this.e || this.e.gate.has(m);
+  }
   private away: THREE.Object3D[] = [];
   /** Everybody is there again for the rest of the game. */ private back() {
     for (const o of this.away) o.visible = true;

@@ -26,6 +26,7 @@ export interface Told<K extends string, R extends string> {
   lines: Record<K, Row<R>>;
   who: Record<R, Cast>;
   /** which version of this line is spoken */ pick?(k: K): K;
+  /** the lines that are wanted soonest: their sounds are fetched before the others */ first?: K[];
   /** where it stands what he has heard, for `once` */ keeps?(): { heard?: string[] }[];
 }
 export interface How {
@@ -55,6 +56,7 @@ export function told<K extends string, R extends string>(m: Run, t: Told<K, R>) 
   const ready = Promise.resolve(
     g.audio.voices?.add(t.id, {
       base: `${g.assets.base}audio/voice/${t.set}/`,
+      first: t.first?.map(file),
       lines: rows.flatMap(([k, [r, text, way]]) =>
         /* the second one is for a shout, which has no name */ [t.who[r].name, '*'].map((who): [string, string, string, VoiceWay] => [who, text, file(k), way]),
       ),

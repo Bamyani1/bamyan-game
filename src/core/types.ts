@@ -267,6 +267,7 @@ export interface UiApi {
   count(text: string, secs?: number): void;
   meter(label: Pair | null, v?: number, max?: number): void;
   fade(to: 0 | 1, secs?: number): Promise<void>;
+  /** The picture is black, or on its way there. */ readonly black: boolean;
   letterbox(on: boolean): void;
   hud(on: boolean): void;
   readonly blocking: boolean;
@@ -347,6 +348,7 @@ export interface VoiceSet {
   /** who ('*': whoever says it), the words as on the screen, the file, how */ lines: [who: string, text: string, file: string, way: VoiceWay][];
   /** whose mouth it comes from, or several places at once; null: the hero's */ from(file: string, who: string): (() => V3 | null) | (() => V3 | null)[] | null;
   /** many files: each is fetched when it is first wanted */ lazy?: boolean;
+  /** these files are fetched at once, before all others; they must be there */ first?: string[];
   /** asked for every line; false: none of them is heard now */ when?(): boolean;
   /** the recording of a line in this speaker's own voice; where there is none, the plain one is heard */ as?(file: string, who: string): string;
 }
