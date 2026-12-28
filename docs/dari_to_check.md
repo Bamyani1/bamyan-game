@@ -241,7 +241,7 @@ Every spoken line in the game, made from the source. Both languages stand in one
 | حالا ماموریت نیست. ماموریت بعدی در مینو است. | No mission now. The next one is in the menu. | missions.ts |
 | یک چیز در داستان خراب شد. باز کوشش می‌شود. | Something went wrong with the story. Trying again. | missions.ts |
 | باز خلاص شد | Done once more | missions.ts |
-| ماموریت اول سنگر خلاص شد | The first mission of Sangar is done | missions.ts |
+| ماموریت اول سنگر خلاص شد | The first mission of Salsal is done | missions.ts |
 | ماموریت خلاص شد | Mission done | missions.ts |
 | پایان فصل دوم | The end of chapter two | missions.ts |
 | ماموریت باز خلاص شد | Mission done again | missions.ts |
@@ -1854,11 +1854,11 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - در بازار، بدون ماموریت. داستان‌تان می‌ماند. : "In the bazaar, with no mission. Your story is kept." : under it
 - حالی ماموریت نیست. J سفر، کار و بازی را نشان می‌دهد. M نقشه را باز می‌کند. : "No mission now. J shows trips, work and games. M opens the map." : hint when free play begins
 - بیرون شدن از ماموریت : "Leave mission" : line in the pause menu
-- بامیان، پس از ماموریت‌های‌تان. : "Bamyan, after your missions." : under Free play on the page of Sangar
-- حالی ماموریت نیست. ماموریت بعدی در مینو است. : "No mission now. The next one is in the menu." : hint when free play of Sangar begins
+- بامیان، پس از ماموریت‌های‌تان. : "Bamyan, after your missions." : under Free play on the page of Salsal
+- حالی ماموریت نیست. ماموریت بعدی در مینو است. : "No mission now. The next one is in the menu." : hint when free play of Salsal begins
 - ماموریت بعدی : "Next mission" : pause menu, under the name of the mission
 
-### who leads a mission of Sangar (src/ui/heroes.ts, src/game/team/heroes.ts)
+### who leads a mission of Salsal (src/ui/heroes.ts, src/game/team/heroes.ts)
 
 - کی پیش می‌رود؟ : "Who leads?" : page before a mission
 - هر راه را بلد است : "He knows every path" : under Jan Mohsen
@@ -1875,7 +1875,7 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 - باز خوب می‌رود. جاهای خورده‌اش می‌ماند. : "It drives well again. The dents stay." : under it
 | بگیر و بکن یا بوجی را پر کن، یک بار بزن تا کار بگیری | Hold to dig or to fill a sack, press to use | ui/dari.ts |
 
-### Sangar's free play: the occupied and the free town (src/game/town/words.ts)
+### Salsal's free play: the occupied and the free town (src/game/town/words.ts)
 
 | Dari | English | Where |
 |---|---|---|
@@ -2218,9 +2218,9 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | راست کردن موتر، کار سوم | Upright a vehicle, third step | menus |
 | برآمدن، پشت سر دیدن | Leave, look back | menus |
 | تکسی‌رانی، تار کردن | Taxi work, blur | menus |
-| سنگر | Sangar | menus |
-| سنگر را از سر شروع می‌کنی؟ | Begin Sangar again? | menus |
-| پیشرفتت در سنگر گم می‌شود. ماموریت‌های دیگر همانطور می‌ماند. | Your progress in Sangar will be lost. The other missions stay as they are. | menus |
+| سنگر | Salsal | menus |
+| سنگر را از سر شروع می‌کنی؟ | Begin Salsal again? | menus |
+| پیشرفتت در سنگر گم می‌شود. ماموریت‌های دیگر همانطور می‌ماند. | Your progress in Salsal will be lost. The other missions stay as they are. | menus |
 | از سر شروع کن | Begin again | menus |
 | پیشرفتت گم می‌شود. | Your progress will be lost. | menus |
 | بازی کن | Play | menus |
@@ -2322,7 +2322,7 @@ Names on the map, on the corner sign and on the blue boards at the villages (too
 | شفاخانه | Hospital | menus |
 | مسجد | Mosque | menus |
 | موسیقی جنگ | Action music | menus |
-| وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی | While you hide, fight or flee in Sangar | menus |
+| وقتی در سنگر پنهان می‌شوی، می‌جنگی یا می‌گریزی | While you hide, fight or flee in Salsal | menus |
 | بگیر و با بم دستی نشان بگیر، ایلا کن تا پرتاب شود | Hold to aim a grenade, let go to throw | menus |
 
 ### joined in batch six (src/world/amir/trip.ts, src/game/team/wolf.ts, src/game/free.ts)
@@ -3512,7 +3512,7 @@ Texts on the screen that are not in the lists above. Words in braces are keys an
 - دزدها سر تپه می‌مانند. تا شام وقت داری: نان بخور، دم بگیر، بگرد : "The thieves are staying on the hill. You have time until evening: eat, rest, look around" : over the small map, before City of Screams
 - داستان : "Story" : what the card at the end counts, missions.ts
 - پیسه : "Earned" : the same card
-- (…) از (…) : "(…) of (…)" : the same card and Sangar's, src/core/read.ts
+- (…) از (…) : "(…) of (…)" : the same card and Salsal's, src/core/read.ts
 - (…) افغانی : "(…) afghani" : the same card
 
 ### horses (src/horses, src/ui/dari.ts)
@@ -3539,7 +3539,7 @@ Made by `node tools/qa/dari.mjs --write` from the words.ts files in src/game/san
 | مزار شریف | Mazar-e Sharif | names |
 | هرات | Herat | names |
 | کابل | Kabul | names |
-| سنگر | Sangar | names |
+| سنگر | Salsal | names |
 | گرگ خاکستری | Gorg-e Khakestari | names |
 | لشکر تاریک | the Dark Army | names |
 | سردار | Zamir | names |
