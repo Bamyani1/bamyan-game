@@ -45,6 +45,15 @@ const HOUSES = [
 ];
 
 const dry = (m: Run, p: { x: number; z: number }) => m.g.world.wetAt(p.x, p.z) < 0.5;
+/** The way from Arman on which the two of them can stand `d` apart, as near as can be to `a`: no wall, no stream. */
+function room(m: Run, P: V3, a: number, d: number) {
+  const open = (b: number) => {
+    const way = V(Math.sin(b), 0, Math.cos(b)),
+      clear = (side: number, up: number) => !m.g.physics.raycast(V(P.x + way.z * side, P.y + up, P.z - way.x * side), way, d + 0.8, SOLID);
+    return dry(m, { x: P.x + way.x * d, z: P.z + way.z * d }) && [0, 0.35, -0.35].every((side) => clear(side, 0.6) && clear(side, 1.5));
+  };
+  return a + ([0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.1, -2.1, 2.6, -2.6, Math.PI].find((e) => open(a + e)) ?? 0);
+}
 /** Where he goes when he has said it: past Arman, up to the yard and on to the cliff. */
 const UP = [EDGE, { x: -624, z: -545 }, { x: -624, z: -574 }, { x: -640, z: -596 }, { x: -668, z: -650 }],
   /** behind the west wall of the yard: he stands on something there, and looks over it */ WALL = { x: -652.68, z: -566.6, yaw: Math.PI / 2 },
@@ -195,8 +204,8 @@ export class Neighbour {
         say(line('2.8'), {
           cam: () => face(m, H, { d: 1.3, crowd: [he] }),
           do: () => {
-            const a = Math.atan2(he.position.x - P.x, he.position.z - P.z),
-              d = 1.9;
+            const d = 1.9,
+              a = room(m, P, Math.atan2(he.position.x - P.x, he.position.z - P.z), d);
             H.crouching = false;
             H.lies(P.clone(), a);
             spot = on(m, { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d });
