@@ -59,8 +59,9 @@ for (const s of shots) {
   let r;
   do r = await p.evaluate(([n, a]) => window.__film.until(n, a), [s.name, 600]);
   while (r.wait);
-  told(s.name, 'at', JSON.stringify(r));
+  told(s.name, r.missed ? 'missed' : 'at', JSON.stringify(r));
   if (r.missed) continue;
+  s.cams = r.cams;
   const n = Math.round(s.secs * FPS),
     s0 = Date.now(),
     ff = s.cams.map((c) =>
