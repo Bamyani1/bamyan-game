@@ -89,29 +89,18 @@ function stage() {
 
   /* the buggy */
   let car = null, line = 0;
-  const TRACK = [[-672, -560], [-700, -560], [-740, -568], [-775, -574], [-795, -582], [-805, -597], [-876, -604], [-900, -596], [-924, -580], [-956, -575], [-996, -560], [-1028, -560]];
   const ride = async (x, z, yaw, before, hands) => {
     put(x, z, yaw);
     await settle();
     car?.remove?.();
-    car = g.vehicles.spawn('hilux', { x, z, yaw, look: 'buggy', id: 'film' });
+    car = g.vehicles.spawn('hilux', { x, z, yaw, look: 'buggy', id: 'film', color: 0xa8321f });
     g.vehicles.enter(car);
     line = yaw;
     await step(before, hands);
   };
   const steer = (to) => { const d = wrap(to - car.yaw); keys('KeyW', d > 0.05 ? 'KeyA' : '', d < -0.05 ? 'KeyD' : ''); };
   const straight = () => steer(line);
-  const follow = () => {
-    const p = car.position;
-    while (leg < TRACK.length - 1 && Math.hypot(TRACK[leg][0] - p.x, TRACK[leg][1] - p.z) < 9) leg++;
-    steer(Math.atan2(TRACK[leg][0] - p.x, TRACK[leg][1] - p.z));
-  };
   const on = () => car.position, nose = () => car.yaw;
-  const track = (from, before) => async () => {
-    const [a, b] = [TRACK[from], TRACK[from + 1]];
-    leg = from + 1;
-    await ride(a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1]), before, follow);
-  };
   const still = (x, z, yaw) => async () => { put(x, z, yaw); keys(); await settle(); };
 
   /* the burning street of the first night */
@@ -142,9 +131,10 @@ function stage() {
     ],
     buggy: [
       { name: 'jump', secs: 3.4, hour: [17.35, 17.36], set: () => ride(-1205.33, -470.2, 3.29, 390, straight), each: straight, cam: () => () => { const p = car.position; c.position.set(-1221, ground(-1221, -601) + 0.7, -601); c.fov = 58; c.lookAt(p.x, p.y + 0.9, p.z); } },
-      { name: 'side', secs: 3.4, hour: [17.5, 17.51], set: track(0, 150), each: follow, cam: () => beside(on, nose, [0.2, 6.4, 0.7, 0.3, 0, 1.5, 56], [2.4, 6, 0.6, 0.3, 0, 1.5, 56]) },
-      { name: 'front', secs: 3.2, hour: [17.55, 17.56], set: track(5, 130), each: follow, cam: () => beside(on, nose, [6.6, 3, 0.6, 0, 0, 1.2, 52], [6, 1.4, 0.55, 0, 0, 1.2, 52]) },
-      { name: 'chase', secs: 4, hour: [17.6, 17.61], set: track(6, 150), each: follow, cam: () => beside(on, nose, [-7, 0.8, 1.7, 5, 0, 1.8, 60], [-12, 3, 5, 8, 0, 2.6, 58]) },
+      /* bare ground all the way, nobody's field */
+      { name: 'side', secs: 3.4, hour: [17.5, 17.51], set: () => ride(-1254.71, -595.81, 1.49, 130, straight), each: straight, cam: () => beside(on, nose, [0.2, -6.6, 0.7, 0.3, 0, 1.7, 58], [2.4, -6, 0.6, 0.3, 0, 1.7, 58]) },
+      { name: 'front', secs: 3, hour: [17.55, 17.56], set: () => ride(-1094.17, -593.5, 5.4, 100, straight), each: straight, cam: () => beside(on, nose, [7, 1.6, 0.6, 0, 0, 1.7, 54], [6, 2.6, 0.55, 0, 0, 1.7, 54]) },
+      { name: 'chase', secs: 4.4, hour: [17.6, 17.61], set: () => ride(-1304.19, -542.11, 2, 120, straight), each: straight, cam: () => beside(on, nose, [-7, 0.8, 1.6, 6, 0, 2.6, 60], [-12, 2.5, 4, 10, 0, 4, 58]) },
     ],
     fire: [
       /* the house goes up when he is 17 m from the man under the beam */ { name: 'blast', secs: 5, set: async () => { put(-176, -115, 2.4); await settle(); put(-176, -115, 2.4); for (let i = 0; i < 900 && Math.hypot(P.position.x + 125.9, P.position.z + 155.4) > 20.5; i++) await step(1, dash); }, each: dash, cam: () => beside(() => P.position, heading, [-3.6, 1, 1.2, 8, -0.6, 2.8, 62], [-5.4, 1.2, 1.7, 8, -0.6, 3.2, 62]) },
