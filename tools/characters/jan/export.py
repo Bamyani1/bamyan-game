@@ -31,15 +31,16 @@ START = time.time()
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 gl = lambda p: np.c_[p[:, 0], p[:, 2], -p[:, 1]]
 TALLER, NAMES, JOINT = .07, [], {}
-CLOTH, SKIN, HARD, EYE, ROLL, MASK = 0, 1, 2, 4, 5, 6  # the same numbers as in src/actors/look/shade.ts and jan.ts
+CLOTH, SKIN, HARD, EYE, ROLL, MASK, TEETH = 0, 1, 2, 4, 5, 6, 7  # the same numbers as in src/actors/look/shade.ts and jan.ts
 """Key: triangles near, picture it is baked into, how much finer than the rest there, kind of surface, triangles far away."""
 BUDGET = {
     'wool': (8200, 'cloth', 1, CLOTH, 1500), 'leather': (700, 'cloth', 1, HARD, 100), 'horn': (500, 'cloth', 1.4, HARD, 0), 'trousers': (5000, 'cloth', 1, CLOTH, 900), 'shirt': (1300, 'cloth', .8, CLOTH, 80),
-    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (4400, 'cloth', 3, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0),
+    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (4400, 'cloth', 3, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0), 'teeth': (700, 'cloth', 4.5, TEETH, 0), 'lowteeth': (500, 'cloth', 4.5, TEETH, 0),
     'bootleather': (3400, 'gear', 1, HARD, 420), 'dark': (500, 'gear', .8, HARD, 0), 'rubber': (1300, 'gear', .8, HARD, 200), 'brass': (700, 'gear', 1, HARD, 0), 'lace': (1500, 'gear', 1, HARD, 0),
     'canvas': (6000, 'gear', 1, CLOTH, 1700), 'webbing': (900, 'gear', .8, CLOTH, 120), 'strap': (700, 'gear', .8, CLOTH, 140), 'plastic': (450, 'gear', .8, HARD, 0), 'steel': (360, 'gear', 1, HARD, 60),
     'skin': (0, 'head', 1, SKIN, 900), 'cap': (0, '', 1, HARD, 500),
 }
+INSIDE = 'eye teeth lowteeth'.split()  # what lids and lips cover while he stands still: kept, and without the shade of now
 PACK = 'canvas webbing strap plastic steel'.split()  # what comes off with his backpack
 """The piece of clothing a key belongs to, for other colours in the shop: jacket, trousers, shirt, scarf, backpack. The same numbers as in jan.ts."""
 WORN = dict(wool=1, trousers=2, shirt=3, scarf=4, scarfroll=4, scarfup=4, fringe=4, **{k: 5 for k in PACK})
@@ -101,7 +102,7 @@ def pieces(D, look):
             if m in ('hair', 'brow', 'flat'): continue  # flat: the sheet a picture was laid on, not a piece
             for x in L:
                 key = {('boots', 'leather'): 'bootleather', ('trousers', 'cotton'): 'trousers', ('shirt', 'jersey'): 'shirt'}.get((part, m), m)
-                key = {'roll': 'scarfroll', 'mask': 'scarfup'}.get(x.name, key) if key == 'scarf' else 'hand' if key == 'skin' and x.name == 'hands' else key
+                key = {'roll': 'scarfroll', 'mask': 'scarfup'}.get(x.name, key) if key == 'scarf' else 'hand' if key == 'skin' and x.name == 'hands' else x.name if key == 'teeth' else key
                 F, uv = [], []; q = x.points
                 for i, f in enumerate(x.faces):
                     t = np.zeros((len(f), 2)) if x.uv is None else x.uv[i]
@@ -158,7 +159,7 @@ def unseen(G, look, rays=22):
     far = around(rays, 3)
 
     def count(job):
-        free = {k: np.zeros(len(G[k].P)) for k in G if k != 'eye'}; T, away = job
+        free = {k: np.zeros(len(G[k].P)) for k in G if k not in INSIDE}; T, away = job
         keys = [k for k in free if k not in away]; P = {k: wear.bend(G[k].P, G[k].W, T) for k in keys}; s = scene(np.concatenate([P[k][G[k].F] for k in keys]))
         for k in keys:
             n = normals(P[k], G[k].F)
@@ -261,7 +262,7 @@ class Baker:
             if bare: got, all_ = (sum(q) for q in zip(*(side_by_side(lambda d: free(d, self.bare), np.array_split(self.dirs, 4)) if len(O) > 5e4 else [free(self.dirs, self.bare)]))); blue = np.maximum(smooth(got / np.maximum(all_, 1e-6)), occ)  # the shade without his backpack
             if key == 'trousers':  # the legs stand close together only here: what they shade of each other must not stay dark when he spreads them
                 near = lambda v, lo, hi: np.clip((v - lo) / (hi - lo), 0, 1); inside = near(-N[:, 0] * np.sign(P[:, 0]), -.35, .25) * near(P[:, 2], .30, .42) * near(.125 - np.abs(P[:, 0]), 0, .03); inside = np.maximum(inside, near(.05 - np.abs(P[:, 0]), 0, .03) * near(P[:, 2], .60, .70) * near(.93 - P[:, 2], 0, .06)); occ = np.maximum(occ, occ * (1 - inside) + inside * (.62 + .38 * occ))
-        else: occ = np.ones(len(t))
+        else: occ = np.full(len(t), .6)  # behind his lips
         return y, x, c, nor, np.c_[occ, rough, blue]
 
 
@@ -365,7 +366,7 @@ def atlas(baker, parts, n, per, bare=False):
     """Bakes light meshes that share a layout. parts: key, mesh, uv of its corners. bare: the last colour of the third picture holds the shade without his backpack."""
     c, nor, orm, on = np.zeros((n, n, 3), np.float32), np.zeros((n, n, 3), np.float32) + [0, 0, 1], np.zeros((n, n, 3), np.float32) + [1, .9, 0], np.zeros((n, n), bool)
     for key, m, uv in parts:
-        y, x, *v = baker.bake(m, key, uv, n, per, bare=bare and key in ('wool', 'leather', 'shirt', 'trousers', 'scarf')); new = ~on[y, x]
+        y, x, *v = baker.bake(m, key, uv, n, per, key not in ('teeth', 'lowteeth'), bare=bare and key in ('wool', 'leather', 'shirt', 'trousers', 'scarf')); new = ~on[y, x]
         if bare and key in WORN: said(key, 'is', v[0].mean(0).round(4), 'on average')
         if bare and key not in ('wool', 'leather', 'shirt', 'trousers', 'scarf'): v[2][:, 2] = v[2][:, 0]
         for im, q in zip((c, nor, orm), v): im[y[new], x[new]] = q[new]
