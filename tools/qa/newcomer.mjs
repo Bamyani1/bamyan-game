@@ -48,6 +48,7 @@ const nap = (s) => p.waitForTimeout(s * 1000),
           place: text('.b-place'),
           prompt: g?.interact?.current?.label ?? '',
           fps: Math.round(g?.engine?.fps ?? 0),
+          houses: g?.world?.housed?.() === false ? 'coming' : '',
           black: +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity,
         };
         return Object.entries(o)
@@ -244,7 +245,8 @@ const scenes = {
       await nap(1);
     }
     await p.click('[data-id=free]');
-    await idle(24, 4, 'free');
+    await idle(14, 0.8, 'opens');
+    await idle(12, 4, 'free');
     await press('Escape', 'pause');
     log(await items());
   },

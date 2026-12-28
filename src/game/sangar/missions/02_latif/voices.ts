@@ -9,6 +9,9 @@ import { CALLS } from '../01_night/voices';
 import { NAME, SCRIPT, type No, type Role } from './script';
 /** Whose mouth a line comes from. The files carry the numbers of the script: public/assets/audio/voice/s02/<number>.m4a. To change a line put another file in its place (docs/voices.md); a line without one is shown and stays silent. */
 type Lines = ReturnType<typeof told<No, Role>>;
+/** The line that is said as soon as the picture of a step comes. */
+const OPENS: Record<string, No> = { tea: '1.1', roof: '2.1', post: '5.1', fight: '7.1', quiet: '8.1', home: '9.1' },
+  /** ms the black screen waits for its sound at most: a slow line never holds the game */ PATIENT = 3000;
 /** The lines of this night: `said(m).tell('1.1')`. */
 export const said = (m: Run) => m.data.said as Lines;
 const tak = (m: Run) => m.data.tak as Night | undefined,
@@ -48,12 +51,20 @@ export function voices(m: Run) {
     id: 's02_latif',
     set: 's02',
     lines: SCRIPT as Parameters<typeof told<No, Role>>[1]['lines'],
+    first: [OPENS[m.mission.steps[m.step].id] ?? '1.1'],
     who,
     keeps: () => [(m.data.keep ??= {}), tak(m)?.keep ?? {}],
   }));
   m.after(() => void a?.add('calls', null));
   void a?.add('calls', { base: m.g.assets.base + 'audio/voice/s01/', lines: CALLS.map(([t, file, way]) => ['*', t, file, way]), from: () => null });
   return l.ready;
+}
+/** On the black screen before the step `id`: until its first line can be heard. */
+export async function heard(m: Run, id: string) {
+  if (!OPENS[id]) return;
+  const [who, text] = SCRIPT[OPENS[id]],
+    t = performance.now();
+  await m.until(() => m.g.audio.voices?.ready(NAME[who], text) !== false || performance.now() - t > PATIENT);
 }
 const LAW: No[] = ['4.1', '4.2', '4.3', '4.4'];
 /** The sentences of the radio take turns. A window asks for the next one when its lamp gets brighter, and is told how long the voice will hide him. */

@@ -37,7 +37,7 @@ export interface Save {
   /** Gorgak was left at home */ wolfHome?: boolean;
   /** Sohrab goes along in free play */ sohrab?: boolean;
   /** things to do that were pointed out once */ shown?: string[];
-  /** hints already shown: 1 the journal, 2 taxi work */ told?: number;
+  /** already shown: 1 the journal, 2 taxi work, 4 when free play is */ told?: number;
   faces?: Record<string, number>;
   /** what the player last did for or to them */ deeds?: Record<string, string>;
   /** clothes, vehicles and a house */ own?: Own;

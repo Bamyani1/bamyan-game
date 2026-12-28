@@ -13,7 +13,8 @@ const /** where shots are heard from until they come, 150 to 200 m away in the t
   /** s between two rounds of a burst */ ROUND = 0.105,
   /** m of one stride, m/s of men who run, and how loud a step is, so that it is still heard through the houses */ STRIDE = 1.45,
   RUN = 4.4,
-  STEP = 1.6,
+  STEP = 3.2,
+  /** nearer than this he would see that nobody runs there, m */ NEAR = 25,
   /** a moment that has passed is not made up for, s */ LATE = 0.3,
   /** a shout waits so long until nobody else speaks, s */ WAITS = 2.5;
 /** Boots behind the houses, where nobody sees them: s before the first group, the way, how many men. */
@@ -43,7 +44,7 @@ export function nearing(m: Run, n: Night, w: Waves) {
           t + i * 0.43 + s / (RUN + i * 0.15),
           () => {
             const d = flat({ x: p[0], z: p[1] }, g.player.position);
-            g.audio.play('foe_run', { pos: at(p, 0.1), vol: STEP * Math.sqrt(10 / Math.max(10, d)), ref: d + 1 });
+            if (d > NEAR) g.audio.play('foe_run', { pos: at(p, 0.1), vol: STEP * Math.sqrt(10 / d), ref: d + 1 });
           },
         ]);
       }
@@ -62,7 +63,7 @@ export function nearing(m: Run, n: Night, w: Waves) {
     /* the first of them is there */ if ((over ||= w.met)) return;
     if ((next -= dt) <= 0) {
       if (!burst) burst = 3 + (from % 3);
-      g.audio.play('gun_auto', { pos: at(FAR[from % FAR.length], 2), vol: 1.2 });
+      g.audio.play('gun_auto', { pos: at(FAR[from % FAR.length], 2), vol: 2.4 });
       next = --burst ? ROUND : EVERY;
       if (!burst) from++;
     }
