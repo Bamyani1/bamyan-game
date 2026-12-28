@@ -100,9 +100,9 @@ function terrace() {
 /** Flagstones over the level ground along the water, where it is dry. */
 function quay(g: Game, y: number) {
   const x0 = 812,
-    z0 = 18733,
+    z0 = 18734,
     NX = 76,
-    NZ = 14,
+    NZ = 13,
     p: number[] = [],
     up: number[] = [],
     bare: number[] = [],
@@ -114,10 +114,11 @@ function quay(g: Game, y: number) {
       const x = x0 + i,
         z = z0 + k,
         q = h(x, z),
-        n = new THREE.Vector3(h(x - 0.8, z) - h(x + 0.8, z), 1.6, h(x, z - 0.8) - h(x, z + 0.8)).normalize();
+        /* right at the wall the slope behind it does not count */ s = Math.max(z, z0 + 1.2),
+        n = new THREE.Vector3(h(x - 0.8, s) - h(x + 0.8, s), 1.6, h(x, s - 0.8) - h(x, s + 0.8)).normalize();
       p.push(x - SHRINE.x, q + 0.05 - SHRINE.y, z - SHRINE.z);
       up.push(n.x, n.y, n.z);
-      bare.push(Math.max(1 - ss(q, y + 0.08, y + 0.3), ss(q, y + 0.9, y + 1.5), 1 - ss(n.y, 0.93, 0.975), ss(Math.abs(i - NX / 2), NX / 2 - 8, NX / 2)));
+      bare.push(Math.max(1 - ss(h(x, s), y + 0.08, y + 0.3), ss(h(x, s), y + 0.9, y + 1.5), 1 - ss(n.y, 0.93, 0.975), ss(Math.abs(i - NX / 2), NX / 2 - 8, NX / 2)));
     }
   for (let k = 0; k < NZ; k++)
     for (let i = 0; i < NX; i++) {
@@ -142,15 +143,15 @@ function look() {
         '#include <common>',
         /* glsl */ `#include <common>
         varying vec4 vC; varying vec3 vP,vNo; ${noise('sn')} float sh(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-        /* stones that touch: x distance to the gap, y a number of the stone */
-        vec2 stones(vec2 p){ vec2 c=floor(p),f=p-c; float a=9.,b=9.,n=0.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j)); float d=length(o+vec2(sh(c+o),sh(c+o+31.))*.8+.1-f); if(d<a){ b=a; a=d; n=sh(c+o+7.); } else b=min(b,d); } return vec2(b-a,n); }`,
+        /* stones that touch: x distance to the gap, y a number of the stone, zw its cell */
+        vec4 stones(vec2 p){ vec2 c=floor(p),f=p-c; float a=9.,b=9.,n=0.; vec2 w=c; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j)); float d=length(o+vec2(sh(c+o),sh(c+o+31.))*.8+.1-f); if(d<a){ b=a; a=d; n=sh(c+o+7.); w=c+o; } else b=min(b,d); } return vec4(b-a,n,w); }`,
       )
       .replace(
         '#include <map_fragment>',
         /* glsl */ `vec3 an=abs(vNo); vec2 sp=an.y>.7?vP.xz:an.x>an.z?vP.zy:vP.xy; float sd=length(vViewPosition), sf=1.-smoothstep(25.,110.,sd); vec3 sc=vC.rgb; float sg=sn(sp*.7)*.6+sn(sp*3.1+4.)*.4;
         if(vC.w<.5) sc*=(.80+.36*sg)*(1.-.22*smoothstep(.55,.8,sn(vec2(sp.x*1.9,sp.y*.23)))*(1.-an.y))*mix(1.,.92+.16*sn(sp*19.),sf);
-        else if(vC.w<1.5){ vec2 q=stones(sp*vec2(2.6,5.2)+.3*sg); sc*=mix(.86,mix(.34,.72+.62*q.y,smoothstep(.02,.16,q.x)),sf)*(.86+.28*sg); }
-        else if(vC.w<2.5){ if(vC.w-2.>.14+.22*sn(sp*2.1+7.)) discard; vec2 q=stones(sp*1.9+.25*sg); float ink=smoothstep(.50,.54,sn(sp*.17+3.)*.7+sn(sp*.41)*.3)*(1.-smoothstep(.56,.60,sn(sp*.17+3.)*.7+sn(sp*.41)*.3)); sc=mix(sc,vec3(.13,.15,.17),ink*.8)*mix(1.,mix(.70,.84+.3*q.y,smoothstep(.02,.09,q.x)),sf)*(.88+.24*sg); }
+        else if(vC.w<1.5){ vec4 q=stones(sp*vec2(2.6,5.2)+.3*sg); sc*=mix(.86,mix(.34,.72+.62*q.y,smoothstep(.02,.16,q.x)),sf)*(.86+.28*sg); }
+        else if(vC.w<2.5){ if(vC.w-2.>.14+.22*sn(sp*2.1+7.)) discard; vec4 q=stones(sp*1.9+.25*sg); float vein=sn(q.zw*.09+3.)*.7+sn(q.zw*.22)*.3; /* whole dark stones laid in branching bands */ sc=mix(sc,vec3(.15,.17,.185),.8*step(.5,vein)*step(vein,.57))*mix(1.,mix(.70,.84+.3*q.y,smoothstep(.02,.09,q.x)),sf)*(.88+.24*sg); }
         diffuseColor.rgb*=sc;`,
       );
   };

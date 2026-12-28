@@ -1078,7 +1078,7 @@ export function create(g: Game): System {
         }
       }
     } else {
-      const n = (W.atLakes ? 24 : 9) * Qm;
+      const n = (W.atLakes ? 18 : 9) * Qm;
       for (let i = 0; i < n; i++) {
         if (i % 8 === 7) yield;
         const x = x0 + rnd(ci, ck, i) * CELL,
