@@ -554,7 +554,7 @@ export function create(g: Game): System {
       for (const [x, z, y] of POSTS) post(g, x, z, y);
       void later(async () => {
         ready = await R.load();
-        if (ready) for (const h of HOMES) g.engine.gate.early(R.add(h)!.body.root);
+        if (ready) for (const h of HOMES) g.engine.gate.soon(R.add(h)!.body.root);
       });
     },
     update(dt) {

@@ -68,7 +68,7 @@ export async function wolfKit(g: Game): Promise<THREE.Object3D[]> {
   if (!kit)
     void later(async () => {
       const f = await wolfFile(g);
-      if (f) g.engine.gate.early(new Wolf(f).root);
+      if (f) g.engine.gate.soon(new Wolf(f).root);
     }, true);
   kit = true;
   return [];

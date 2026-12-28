@@ -33,7 +33,7 @@ export class Arms {
       const o = await this.g.assets.instance(MODEL);
       if (!o) return;
       this.made.push(o);
-      this.g.engine.gate.early(o);
+      this.g.engine.gate.soon(o);
     }, true);
   }
   of(v: Vehicle | null) {
