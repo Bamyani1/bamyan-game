@@ -1,0 +1,8 @@
+Bamyan, to play on this computer. Nothing is installed.
+
+Windows: double-click Start-Bamyan.cmd
+Mac:     open Terminal, type  sh  and a space, drag Start-Bamyan-Mac.command into the window, press Enter
+
+The game opens in the browser at http://localhost:5290/ (Chrome is best).
+Keep the small window open while you play, close it to stop.
+To remove everything, delete this folder.
