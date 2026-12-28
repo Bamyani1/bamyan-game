@@ -118,7 +118,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
     (us, them) => async (G, one) => {
       const [{ soldier }, { minds }] = await Promise.all([
           import("/src/combat/soldier.ts"),
-          import("/src/combat/mind.ts"),
+          import("/src/combat/mind/index.ts"),
         ]),
         { g, P } = G,
         yaw = P.camera.yaw,
