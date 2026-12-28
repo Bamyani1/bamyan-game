@@ -17,7 +17,7 @@ import { ready as readyDoor } from './door_cast';
 import { arm, gun, theirs } from './gun';
 import { blocks, LAMP, OPENING, RESTS, SIGHT, SIGHT_AGAIN } from './street_place';
 import { hardy } from '../../pieces/hardy';
-import { hammers, trembles } from './lane_house';
+import { hammers } from './lane_house';
 import { cries, heard as told, once, says } from './act';
 import { COME, KEYS, LOST, NAME, SAY } from './lane_words';
 import { at, begin, goal, near, night, note, show, soon } from './night';
@@ -317,6 +317,7 @@ export const gate: Step = {
     })().catch(() => {});
     await fight(m, l);
     g.ui.unmark('goal');
-    await trembles(m);
+    combat(g).guns.draw(null);
+    /* whoever still talked lies on the ground now */ g.ui.hush();
   },
 };
