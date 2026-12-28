@@ -7,7 +7,7 @@ export const MISSION: { title: string; dari: string; sub: Pair; why: Pair } = {
   dari: 'نان برای یک گرگ',
   sub: ['Gorgak the wolf is alive. Find him.', 'گرگک زنده است. پیش از شکارچی‌ها پیدایش کن.'],
   why: [
-    'Your wolf Gorgak ran after their truck, hurt, the night they took Farhad. High above the valley a shepherd is missing bread, but no sheep. Find Gorgak.',
+    'The next morning, at first light. Your wolf Gorgak ran after their truck the night they took Farhad and has not come home. High above the valley a shepherd is missing bread, but no sheep. Find Gorgak.',
   ],
 };
 export const HINT: Pair = ['A shepherd is missing bread, but no sheep. Look for Gorgak on the hill in the west, while the fog lasts.'];
