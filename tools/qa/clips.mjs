@@ -115,11 +115,11 @@ function stage() {
   const still = (x, z, yaw) => async () => { put(x, z, yaw); keys(); await settle(); };
 
   /* the burning street of the first night */
-  const STREET = [[-168, -121], [-150, -134], [-138, -143.5], [-131, -149]], BACK = [[-90, -177], [-104, -166], [-120, -153]];
-  const dash = (l) => () => {
-    const p = P.position, i = l.findIndex(([x, z]) => Math.hypot(x - p.x, z - p.z) > 2.5 && (l === STREET ? x > p.x : x < p.x));
-    if (i < 0) return keys();
-    P.camera.yaw += wrap(Math.atan2(l[i][0] - p.x, l[i][1] - p.z) - P.camera.yaw) * 0.12;
+  const STREET = [[-168, -121], [-150, -133], [-138, -140.5], [-126, -147], [-110, -158], [-94, -170]];
+  const dash = () => {
+    const p = P.position, to = STREET.find(([x]) => x > p.x + 2);
+    if (!to) return keys();
+    P.camera.yaw += wrap(Math.atan2(to[0] - p.x, to[1] - p.z) - P.camera.yaw) * 0.12;
     keys('KeyW', 'ShiftLeft');
   };
 
@@ -147,8 +147,8 @@ function stage() {
       { name: 'chase', secs: 4, hour: [17.6, 17.61], set: track(6, 150), each: follow, cam: () => beside(on, nose, [-7, 0.8, 1.7, 5, 0, 1.8, 60], [-12, 3, 5, 8, 0, 2.6, 58]) },
     ],
     fire: [
-      /* the house goes up when he is 17 m from the man under the beam */ { name: 'blast', secs: 5, set: async () => { put(-176, -115, 2.4); await settle(); put(-176, -115, 2.4); for (let i = 0; i < 900 && Math.hypot(P.position.x + 125.9, P.position.z + 155.4) > 20.5; i++) await step(1, dash(STREET)); }, each: dash(STREET), cam: () => beside(() => P.position, heading, [-3.6, 1, 1.2, 8, -0.6, 2.8, 62], [-5.4, 1.2, 1.7, 8, -0.6, 3.2, 62]) },
-      { name: 'run', secs: 3.6, set: async () => { put(-76, -187, -0.9); await settle(); put(-76, -187, -0.9); await step(70, dash(BACK)); }, each: dash(BACK), cam: () => beside(() => P.position, heading, [4.4, 1.4, 0.8, 0, 0, 1.5, 54], [3.2, 0.7, 1, 0, 0, 1.5, 54]) },
+      /* the house goes up when he is 17 m from the man under the beam */ { name: 'blast', secs: 5, set: async () => { put(-176, -115, 2.4); await settle(); put(-176, -115, 2.4); for (let i = 0; i < 900 && Math.hypot(P.position.x + 125.9, P.position.z + 155.4) > 20.5; i++) await step(1, dash); }, each: dash, cam: () => beside(() => P.position, heading, [-3.6, 1, 1.2, 8, -0.6, 2.8, 62], [-5.4, 1.2, 1.7, 8, -0.6, 3.2, 62]) },
+      { name: 'run', secs: 3.4, set: async () => { put(-182, -111, 2.2); await settle(); put(-182, -111, 2.2); await step(110, dash); }, each: dash, cam: () => beside(() => P.position, heading, [4.6, 1.3, 0.7, 0, 0, 1.5, 54], [3.4, 0.6, 0.95, 0, 0, 1.5, 54]) },
       { name: 'above', secs: 5, free: true, set: async () => { put(-186, -104, 2.4); keys(); await settle(); }, cam: () => glide([-188, 2, -108, -118, 4, -160, 60], [-203, 17, -98, -112, 2, -165, 54]) },
     ],
   };

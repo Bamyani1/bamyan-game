@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Joins the shots of tools/qa/clips.mjs into clips for social media, with English captions, the game's own sound and music.
+python3 tools/clips/cut.py <folder with the shots> <out> [clip ...] [--title Salsal]     two files each: <clip>.mp4 and <clip>_clean.mp4 (no words, for other languages)
+The sound of a shot is <clip>_<shot>.wav beside it: node tools/qa/sound.mjs <dir> --log=<clip>_<shot>.json --from= --to="""
+import json, os, subprocess, sys, tempfile
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
+av = sys.argv[1:]
+TITLE = av[av.index('--title') + 1] if '--title' in av else 'Salsal'
+if '--title' in av: del av[av.index('--title'):av.index('--title') + 2]
+SRC, OUT, want = av[0], av[1], av[2:]
+W, H, FPS, FADE = 1080, 1920, 60, 0.25
+LAST = 'A game in the making,\nset in the real Bamyan'
+# clip: shots in order, captions (from, to, text), music (file, starts at second, level in dB), level of the game's own sound in dB
+CLIPS = json.load(open(os.path.join(os.path.dirname(__file__), 'clips.json')))
+
+def run(*a): subprocess.run([str(x) for x in a], check=True)
+def secs(f): return float(subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f]))
+def html(text, kind):
+    font = os.path.join(ROOT, 'public/assets/fonts/alegreya-sans-latin-%s-normal.woff2')
+    css = ''.join("@font-face{font-family:A;font-weight:%s;src:url('file://%s')}" % (w, font % w) for w in (400, 700, 800))
+    body = '<br>'.join(text.split('\n'))
+    if kind == 'end': body = f'<b>{TITLE.upper()}</b><i>{body}</i>'
+    return f"""<!doctype html><meta charset=utf-8><style>{css}*{{margin:0}}body{{width:{W}px;height:{H}px;font-family:A;color:#fff;text-align:center;position:relative}}
+    div{{position:absolute;left:90px;right:90px;top:{'400px' if kind == 'end' else '330px'};font-weight:700;font-size:78px;line-height:1.12;text-wrap:balance;text-shadow:0 2px 5px #000a,0 0 34px #0009}}
+    b{{display:block;font-weight:800;font-size:176px;letter-spacing:.09em;margin-right:-.09em;line-height:1}} i{{display:block;font-style:normal;font-size:54px;margin-top:22px}}</style><div>{body}</div>"""
+def pictures(jobs):
+    """[(html, png)]: drawn by the browser, see-through"""
+    f = tempfile.mktemp('.json'); json.dump(jobs, open(f, 'w'))
+    run('node', '-e', """const{chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:%d,height:%d}});for(const[h,o]of JSON.parse(require('fs').readFileSync(process.argv[1]))){require('fs').writeFileSync(o+'.html',h);await p.goto('file://'+o+'.html');await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:o,omitBackground:true})}await b.close()})()""" % (W, H), f)
+
+os.makedirs(OUT, exist_ok=True)
+tmp = tempfile.mkdtemp()
+for name in want or CLIPS:
+    c = CLIPS[name]; shots = [os.path.join(SRC, f'{name}_{s}') for s in c['shots']]
+    cuts = c.get('trim', {}); lens = []
+    for s, f in zip(c['shots'], shots): a, b = cuts.get(s, [0, None]); lens.append((a, (b or secs(f + '.mp4')) - a))
+    total = sum(n for _, n in lens)
+    caps = c['captions'] + [[total - c.get('end', 2.6), total + 1, LAST, 'end']]
+    pngs = [os.path.join(tmp, f'{name}{i}.png') for i in range(len(caps))]
+    pictures([[html(q[2], q[3] if len(q) > 3 else ''), p] for q, p in zip(caps, pngs)])
+    ins, v, a = [], [], []
+    for i, (f, (at, n)) in enumerate(zip(shots, lens)):
+        ins += ['-ss', at, '-t', n, '-i', f + '.mp4']; v.append(f'[{i}:v]fps={FPS},setsar=1[s{i}]')
+    k = len(shots); t = 0
+    for i, (f, (at, n)) in enumerate(zip(shots, lens)):
+        ins += ['-ss', at, '-t', n + 0.12, '-i', f + '.wav']
+        a.append(f"[{k + i}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.06,afade=t=out:st={n}:d=0.12,adelay={int(t * 1000)}:all=1,volume={c['own']}dB[a{i}]"); t += n
+    mus, at, lev = c['music']; m = 2 * k
+    ins += ['-ss', at, '-t', total, '-i', os.path.join(ROOT, 'public/assets/audio', mus + '.m4a')]
+    a.append(f'[{m}:a]aresample=48000,aformat=channel_layouts=stereo,afade=t=in:d=0.3,volume={lev}dB[mu]')
+    a.append(''.join(f'[a{i}]' for i in range(k)) + f'[mu]amix=inputs={k + 1}:normalize=0:duration=longest,atrim=0:{total},afade=t=out:st={total - 0.9}:d=0.9,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[aud]')
+    join = ''.join(f'[s{i}]' for i in range(k)) + f'concat=n={k}:v=1:a=0[base]'
+    enc = ['-r', FPS, '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-maxrate', '20M', '-bufsize', '30M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', total]
+    for i, p in enumerate(pngs): ins += ['-loop', 1, '-framerate', FPS, '-t', total, '-i', p]
+    last, w = 'cap', []
+    for i, q in enumerate(caps):
+        w.append(f"[{m + 1 + i}:v]format=rgba,fade=t=in:st={q[0]}:d={FADE}:alpha=1,fade=t=out:st={q[1] - FADE}:d={FADE}:alpha=1[c{i}]")
+        w.append(f"[{last}][c{i}]overlay=0:0:enable='between(t,{q[0]},{q[1]})'[o{i}]"); last = f'o{i}'
+    g = ';'.join(v + [join, '[base]split=2[cap][clean]'] + w + a + ['[aud]asplit=2[x][y]'])
+    run('ffmpeg', '-y', '-loglevel', 'error', *ins, '-filter_complex', g, '-map', f'[{last}]', '-map', '[x]', *enc, os.path.join(OUT, name + '.mp4'), '-map', '[clean]', '-map', '[y]', *enc, os.path.join(OUT, name + '_clean.mp4'))
+    print(name, round(total, 2), 's', flush=True)
