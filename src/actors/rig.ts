@@ -572,12 +572,12 @@ export class Rig {
   private get trunk() {
     return this.def.meshes.findIndex((q) => /_body$/.test(([q.mat].flat()[0] as THREE.Material).name));
   }
-  /** Works on cloth, a little in each frame. */
-  private static stitch<T>(q: Work<T>): Work<T> {
+  /** Works on cloth, a little in each frame: `ms` of it. */
+  private static stitch<T>(q: Work<T>, ms = 4): Work<T> {
     const now = performance.now();
     if (now - Rig.sewn >= 10) {
       Rig.sewn = now;
-      while (!q.ready && performance.now() - now < 4) {
+      while (!q.ready && performance.now() - now < ms) {
         const r = q.work.next();
         if (!r.done) continue;
         q.g = r.value;
@@ -601,10 +601,10 @@ export class Rig {
   private folded: Folded | null = null;
   /** True while his shirt lies over his legs. */ laid = false;
   /** Works on the long shirt of a man who sits cross-legged; true when it is ready, or when he has none. */
-  sewShirt(): boolean {
+  sewShirt(ms?: number): boolean {
     let q = Rig.shirts.get(this.def);
     if (!q) Rig.shirts.set(this.def, (q = { work: Rig.fold(this.def, this.lib, this.trunk) }));
-    return !!Rig.stitch(q).ready;
+    return !!Rig.stitch(q, ms).ready;
   }
   /** Lays that shirt over his legs, or lets it hang free again. */
   spread(on: boolean) {

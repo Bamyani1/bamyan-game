@@ -267,6 +267,7 @@ export interface UiApi {
   count(text: string, secs?: number): void;
   meter(label: Pair | null, v?: number, max?: number): void;
   fade(to: 0 | 1, secs?: number): Promise<void>;
+  /** The picture is black, or on its way there. */ readonly black: boolean;
   letterbox(on: boolean): void;
   hud(on: boolean): void;
   readonly blocking: boolean;
