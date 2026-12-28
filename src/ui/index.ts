@@ -184,7 +184,7 @@ export class Hud implements UiApi {
   private hold = 0;
   private heatN = -1;
   private v = new THREE.Vector3();
-  private toastQ: [Words, Words | undefined, number][] = [];
+  private toastQ: [Words, Words | undefined, number, boolean][] = [];
   /** seconds the notice on screen still stands */ private toastT = 0;
 
   constructor(private g: Game) {
@@ -450,15 +450,15 @@ export class Hud implements UiApi {
   get titled() {
     return this.banT > 0.5;
   }
-  /** The same message is not shown twice at a time. */
-  toast(title: Words, body?: Words) {
+  /** The same message is not shown twice at a time. `whole`: all of it, also in a mission. */
+  toast(title: Words, body?: Words, whole = false) {
     const k = en(title) + '|' + en(body);
     if (
       this.toastQ.some((q) => en(q[0]) + '|' + en(q[1]) === k) ||
       [...this.toasts.children].some((e) => (e as HTMLElement).dataset.k === k && !e.classList.contains('out'))
     )
       return;
-    this.toastQ.push([title, body, this.g.time]);
+    this.toastQ.push([title, body, this.g.time, whole]);
     this.pump();
   }
   /** Something the player should know once, but not now: it waits until nothing else has been on the screen for a while. */
@@ -483,7 +483,7 @@ export class Hud implements UiApi {
       n = this.toastQ.shift();
     if (!n) return;
     const t = el('div', 'b-toast', this.toasts);
-    const [a, b] = n,
+    const [a, b, , whole] = n,
       pad = this.g.input.usingPad,
       d = this.g.settings.dari,
       put = (w: string, c = '') => {
@@ -492,7 +492,7 @@ export class Hud implements UiApi {
     t.dataset.k = en(a) + '|' + en(b);
     el('b', '', t, en(a));
     if (d && fa(a)) el('b', 'fa', t, fa(a));
-    /* in a mission only what helps now */ const cut = (w: string) => (this.g.missions?.active ? lead(w) : w);
+    /* in a mission only what helps now */ const cut = (w: string) => (this.g.missions?.active && !whole ? lead(w) : w);
     put(cut(en(b)));
     if (d) put(cut(fa(b)), 'fa');
     this.toastT = 0.6 + readTime(en(a) + ' ' + cut(en(b)), cut(fa(b)));

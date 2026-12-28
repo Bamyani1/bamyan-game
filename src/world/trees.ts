@@ -1,12 +1,15 @@
 /** The valley's trees: near and middle meshes, far pictures, whole rows and groves past 900 m, and light shapes for shadows. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { picture } from '../core/picture';
 import type { Game } from '../core/types';
 import type { Parts } from '../core/parts';
 import { cutLeaves } from './leafcut';
 import { plots } from './plots';
+import { atLakes } from './amir/data';
 import { BareAtlas, speck, thinner, twigMaterial, twigs, type Sitter } from './bare';
+import { get } from '../core/get';
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 type Shared = Record<string, THREE.IUniform>;
 type Mats = { material: THREE.Material; depth: THREE.Material };
@@ -502,8 +505,8 @@ function dataTexture(tex: THREE.Texture, colour: boolean) {
 
 /** Loads everything. base = folder of manifest.json, with a slash at the end. */
 async function loadTrees(base: string) {
-  const manifest: Manifest = await (await fetch(base + 'manifest.json')).json();
-  const gl = await new GLTFLoader().loadAsync(base + manifest.meshes);
+  const manifest: Manifest = await (await get(base + 'manifest.json')).json();
+  const gl = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await (await get(base + manifest.meshes)).arrayBuffer(), base);
   const geo: Record<string, THREE.BufferGeometry> = {},
     found: THREE.MeshStandardMaterial[] = [];
   gl.scene.traverse((x) => {
@@ -920,7 +923,8 @@ export async function createTrees(g: Game) {
   C = new Float32Array(n * 3);
   V = new Uint8Array(n);
   const o = new THREE.Object3D(),
-    c = new THREE.Color();
+    c = new THREE.Color(),
+    willow = new THREE.Color(1.55, 1.32, 0.62);
   const lists: number[][] = pack.atlases.map(() => []);
   const books = pack.atlases.map(() => ({ value: null as THREE.Texture | null }));
   for (let i = 0; i < n; i++) {
@@ -960,6 +964,7 @@ export async function createTrees(g: Game) {
     const v = 0.82 + rnd(i, 5) * 0.34,
       warm = Math.pow(rnd(i, 6), 4);
     c.setRGB(v * (0.97 + 0.55 * warm), v * (1 + 0.28 * warm), v * (0.95 - 0.1 * warm));
+    if (T[e + 3] === 3 && atLakes(z)) c.multiply(willow); /* the willows on the dams are yellow-green */
     if (fr === 1) c.multiply(new THREE.Color(0.9, 1.04, 0.95));
     else if (fr === 2) c.multiply(new THREE.Color(0.66, 0.84, 0.62));
     c.toArray(C, i * 3);

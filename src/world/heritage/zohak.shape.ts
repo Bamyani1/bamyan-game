@@ -5,6 +5,7 @@ import { edgeOf, inflate, N, PAD, sample, STEP, unpack, type TileData } from '..
 import { Buf, clamp, fb, lerp, n3, pack, rng, smax, smooth, type MeshData } from './lib';
 import { grad, nets, type Sdf } from './sdf';
 import { AREA, carve, heights, MID, plan, slopeOf, type Ground, type HF, type Plan, type Tower, type Wall } from './zohak.plan';
+import { get } from '../../core/get';
 export const KIND = { rock: 0, way: 0.25, brick: 0.5, deco: 0.75 };
 /** Pieces of the detailed model are cut by cells of this many metres. */
 const CELL = 100,
@@ -638,7 +639,7 @@ function farWorks(b: Buf, H: HF, P: Plan) {
   }
 }
 async function far(url: string): Promise<ZohakFar> {
-  const r = await fetch(url);
+  const r = await get(url);
   if (!r.ok || r.headers.get('content-type')?.includes('html')) throw new Error(`no ground for Shahr-e Zuhak: ${r.status}`);
   return farOf(groundOf(unpack(await inflate(r))));
 }

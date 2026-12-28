@@ -313,7 +313,7 @@ export class Menus {
     const g = this.g;
     this.mode = 'title';
     g.audio.music('title');
-    portraits(g, ['jan', 'latif']);
+    void portraits(g, ['jan', 'latif']);
     if (!g.q.get('t')) {
       g.sky.set(14.8);
       g.sky.frozen = true;
@@ -641,9 +641,8 @@ export class Menus {
     inn.style.cssText = `left:${9 * K}px;right:${9 * K}px;top:${size.top}px`;
     if (title) {
       const t = el('div', '', inn);
-      t.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;padding:0 .1rem';
+      /* the name itself is woven into the rug */ t.style.cssText = 'display:flex;justify-content:flex-end;padding:0 .1rem';
       t.className = 'b-head';
-      el('div', 'b-title-fa', t, 'The Light of Salsal');
       const f = el('div', 'b-title-fa fa', t, 'بامیان');
       f.style.fontFamily = 'Kufi';
     } else {
@@ -1695,7 +1694,7 @@ export class Menus {
         b < 2 || b > 11 ? teeth(a - 30, b < 2 ? b : 13 - b, 'madder', 'wool') : pat(a + 6, b + 10) === 'plaster' ? 'plaster' : 'night',
       );
       e.appendChild(c);
-      el('h1', '', e, 'The Light of Salsal');
+      el('h1', '', e, STORY.title);
       el('p', 'fa', e, 'روشنایی صلصال').style.fontSize = '1.5rem';
       for (const [h, ps] of creditLines()) {
         el('h2', '', e, h);

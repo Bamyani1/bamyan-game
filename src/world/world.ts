@@ -11,6 +11,7 @@ import { bare } from './valley/format';
 import type { City } from '../city/types';
 import { mainRoads } from '../city';
 import { Live } from './live';
+import { get } from '../core/get';
 export interface Road {
   cls: string;
   w: number;
@@ -64,7 +65,7 @@ export interface WorldJson {
   places: { n: string; /** name in Dari */ d?: string; x: number; z: number; t: Record<string, string> }[];
 }
 const load = async (u: string) => {
-  const r = await fetch(import.meta.env.BASE_URL + 'data/' + u);
+  const r = await get(import.meta.env.BASE_URL + 'data/' + u);
   if (!r.ok) throw new Error(u + ' ' + r.status);
   return r;
 };
@@ -275,8 +276,8 @@ export class World {
       load('buildings.json').then((r) => r.json()),
       load('height.bin').then((r) => r.arrayBuffer()),
       load('far_height.bin').then((r) => r.arrayBuffer()),
-      pixels('splat_a.png'),
-      pixels('splat_b.png'),
+      pixels('splat_a.webp'),
+      pixels('splat_b.webp'),
       load('trees.bin').then((r) => r.arrayBuffer()),
       load('amir/amir.json')
         .then((r) => r.json())

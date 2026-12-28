@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { later } from '../../core/later';
 import type { Game } from '../../core/types';
 import { SHADE } from '../../core/shade';
 import type { Clip } from './clips';
@@ -98,6 +99,7 @@ const _m = new THREE.Matrix4(),
   _s = new THREE.Vector3(),
   _f = new THREE.Frustum(),
   _b = new THREE.Sphere();
+const WILD: Beastly[] = ['ibex', 'pika', 'fox'];
 /** Draws all animals of a kind in a few calls: close ones with hair, others from a small mesh. Joints are read from a texture. */
 export class Crowd {
   sets = new Map<Beastly, Herdset>();
@@ -136,9 +138,10 @@ export class Crowd {
       this.g.engine.adopt(this.group);
     });
   }
-  /** Loads every kind now, not when the first one is met. */
+  /** Loads every kind now, not when the first one is met; those of the hills after the title. */
   all() {
-    return Promise.all((Object.keys(COATS) as Beastly[]).map((k) => this.bring(k)));
+    for (const k of WILD) void later(() => this.bring(k));
+    return Promise.all((Object.keys(COATS) as Beastly[]).filter((k) => !WILD.includes(k)).map((k) => this.bring(k)));
   }
   drop(b: Beast) {
     const s = this.sets.get(b.kind)?.list ?? this.wait.get(b.kind);

@@ -1,3 +1,4 @@
+import { later } from '../core/later';
 import { GLOVES } from '../actors/look/shade';
 import { reading, digits, outOf, readTime, took, type Fact, type Pair } from '../core/read';
 import { Vector3, type Material } from 'three';
@@ -23,24 +24,9 @@ import { football, item, mats, mesh, naanGeo, naanMat, note, Puffs, rugGeo, rugM
 import { ovenware } from './life/bakery';
 import { wares } from './own/bags';
 /** what the activities bring out when somebody comes near */
-const PROPS = [
-  'bicycle',
-  'charpai',
-  'cooking_pot',
-  'crate_onions',
-  'crate_tomatoes',
-  'gas_bottle',
-  'sack_potatoes_open',
-  'shovel',
-  'pickaxe',
-  'teapot',
-  'tyre_stack',
-  'dambura',
-  'tea_set',
-  'carpet_flat',
-  'chess_board',
-  'radio_bench',
-];
+const PROPS = ['charpai', 'cooking_pot', 'crate_onions', 'crate_tomatoes', 'gas_bottle', 'teapot', 'tyre_stack', 'dambura', 'tea_set', 'carpet_flat'];
+/** Not in the bazaar of the first minutes: they come after the title. */
+const LATE = ['bicycle', 'sack_potatoes_open', 'radio_bench', 'chess_board', 'shovel', 'pickaxe'];
 const KEY = 'bamyan.save';
 /** Sangar after a loss, in seconds from the loss: when it begins to get dark, when it is dark and the place is put in order, how long the reason stands at least, when the picture comes at the latest, and how long it takes to come. */
 const LOSS = { fall: 0.8, dim: 0.6, dark: 0.9, read: 2, light: 2.6, up: 0.35 };
@@ -431,6 +417,7 @@ class Missions implements MissionsApi {
     }
     const r = (this.run = new Run(g, m, (q, why, tip) => void this.failed(q, why, tip)));
     r.dark = !!m.tale;
+    r.step = from;
     r.tries = again && this.lost.id === m.id && this.lost.step === from ? this.lost.n : 0;
     if (!from && !again) unlearn(m.id);
     r.saved = (q) => this.keepAt(q);
@@ -543,7 +530,7 @@ class Missions implements MissionsApi {
       !first
         ? ['Mission done again', 'باز خلاص شد']
         : this.tale.data.done.length === 1
-          ? ['The first mission of Sangar is done', 'ماموریت اول سنگر خلاص شد']
+          ? ['The first mission of Salsal is done', 'ماموریت اول سنگر خلاص شد']
           : ['Mission done', 'ماموریت خلاص شد'],
       'pass',
       { facts: r.facts, secs: open ? 10 : 7, key: open ? [`Next: ${next.title}`, `بعدی: ${next.dari}`] : undefined },
@@ -691,7 +678,7 @@ class Missions implements MissionsApi {
     if (!tip) return;
     let calm = 0;
     r.until((dt) => (calm = P.state === 'scripted' ? 0 : calm + dt) > 1).then(
-      () => g.ui.toast(['Tip', ''], tip),
+      () => g.ui.toast(['Tip', ''], tip, true),
       () => {},
     );
   }
@@ -860,6 +847,12 @@ export function create(g: Game): System {
     name: 'missions',
     init: () => m.init(),
     warm: async () => {
+      m.arms.prepare();
+      for (const n of LATE)
+        void later(async () => {
+          const o = await g.assets.model(`props/${n}.glb`);
+          if (o) g.engine.gate.early(o.scene);
+        });
       const l = await Promise.all(PROPS.map((n) => g.assets.instance(`props/${n}.glb`)));
       return [
         ...l.filter((o) => !!o),
@@ -880,7 +873,6 @@ export function create(g: Game): System {
         ...(await wolfKit(g)),
         await m.lead.samples(),
         ...(await kitOf()),
-        ...(await m.arms.warm()),
       ];
     },
     update: (dt) => m.update(dt),

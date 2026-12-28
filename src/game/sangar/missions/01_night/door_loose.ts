@@ -7,7 +7,7 @@ import { from } from './door_place';
 import { falls } from './door_things';
 import { say } from './night';
 import { line } from './script';
-import { cut, face } from './shots';
+import { face } from './shots';
 /** Enayat tears himself loose, falls on his knees before Arman and lets fall what he can still give him: the key, and with it his glasses. Then they have him again. */
 const /** so far before Arman he goes down, and so far before him it lies */ NEAR = 1.35,
   LIES = 0.74,
@@ -100,9 +100,8 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
           .catch(() => {});
       },
     },
-    say(line('8.8'), {
+    /* his face for the whole line: around Arman the men stand so close that from no side his face is free */ say(line('8.8'), {
       cam: () => face(m, en, { d: 1.15, crowd, h: -0.1, look: 0 }),
-      do: () => cut(m, 0.63, () => face(m, P, { d: 0.95, crowd: [en, a, b, c.qa!, c.third!.n] })),
     }),
   ];
 }
