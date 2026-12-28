@@ -422,7 +422,7 @@ export class Man implements Soldier {
   get loading() {
     return this.loadT > 0;
   }
-  shoot(miss = 0): Landed | null {
+  shoot(miss = 0, warns = false): Landed | null {
     if (!this.ready || !this.up) return null;
     const g = this.war.g,
       q = this.gun,
@@ -440,6 +440,13 @@ export class Man implements Soldier {
         .addScaledVector(R, cos(w) * miss)
         .addScaledVector(U, sin(w) * miss)
         .normalize();
+    }
+    /* a warning: beside his feet, a little short of him */ const low = warns && miss > 0 && Math.random() < 0.6;
+    if (low) {
+      a.copy(this.up).addScaledVector(R, (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.8));
+      a.addScaledVector(b.subVectors(o, this.up).setY(0).normalize(), 0.3 + Math.random() * 1.2);
+      a.y = g.world.floorAt(a.x, a.z, a.y);
+      d.subVectors(a, o).normalize();
     }
     const D = this.person.camD,
       mouth = h && D < 90 ? h.mark('muzzle', V()) : V().copy(o).addScaledVector(d, 0.6);
@@ -463,6 +470,7 @@ export class Man implements Soldier {
     }
     this.rounds--;
     this.cool = q.gap;
+    if (low && best) g.audio.play('ricochet', { pos: best.at, vol: 0.55 });
     this.war.flash(mouth, d, q, this);
     g.audio.play(q.sound, { pos: mouth, rate: 0.98 + Math.random() * 0.04 });
     if (h) {

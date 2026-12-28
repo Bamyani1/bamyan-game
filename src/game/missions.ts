@@ -691,7 +691,7 @@ class Missions implements MissionsApi {
     if (!tip) return;
     let calm = 0;
     r.until((dt) => (calm = P.state === 'scripted' ? 0 : calm + dt) > 1).then(
-      () => g.ui.toast(['Tip', ''], tip),
+      () => g.ui.toast(['Tip', ''], tip, true),
       () => {},
     );
   }
