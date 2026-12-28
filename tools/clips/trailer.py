@@ -23,7 +23,7 @@ for take, start, beats, *o in CUT['shots']:
     a, b = frames(at), frames(at + beats); at += beats
     shots.append(dict(take=take, start=start, a=a, n=b - a, **(o[0] if o else {})))
 TOTAL = shots[-1]['a'] + shots[-1]['n']
-LOOK = "eq=contrast={c}:brightness={b}:saturation={s}:gamma={g},colorbalance=rs=-.03:gs=0:bs=.05:rm={w}:bm=-{w}:rh=.05:gh=.01:bh=-.05,vignette=angle=PI/5.2"
+LOOK = "eq=contrast={c}:brightness={b}:saturation={s}:gamma={g},colorbalance=rs=-.03:gs=0:bs=.05:rm={w}:bm=-{w}:rh=.03:bh=-.025,vignette=angle=PI/{v}"
 def of(q, size): return {**q, **q.get(size, {})}
 def chain(q, size):
     """crop (x, y: where the middle lies, 0..1), a slow push (push), colours (lift: gamma), a white or black flash at the start"""
@@ -31,7 +31,7 @@ def chain(q, size):
     k = f"(iw*{W / 1920 / z})", f"(ih*{H / 1920 / z})"
     f = f"crop=w='{k[0]}':h='{k[1]}':x='clip(iw*{x}-ow/2,0,iw-ow)':y='clip(ih*{y}-oh/2,0,ih-oh)',scale={W}:{H}:flags=lanczos,setsar=1"
     if q.get('take') == 'black': return f"scale={W}:{H},setsar=1"
-    f += ',' + LOOK.format(c=q.get('c', 1.16), b=q.get('b', -0.015), s=q.get('s', 1.12), g=q.get('lift', 1.18), w=q.get('warm', 0.03))
+    f += ',' + LOOK.format(c=q.get('c', 1.16), b=q.get('b', -0.015), s=q.get('s', 1.12), v=q.get('edge', 6.5), g=q.get('lift', 1.3), w=q.get('warm', 0.03))
     if q.get('flash'): f += f",fade=t=in:st=0:d={q['flash']}:color=white"
     if q.get('fadein'): f += f",fade=t=in:st=0:d={q['fadein']}"
     if q.get('fadeout'): f += f",fade=t=out:st={q['n'] / FPS - q['fadeout']}:d={q['fadeout']}"
@@ -77,7 +77,11 @@ def sound():
     # the music steps back a little under the loud moments
     e = np.abs(own).max(1); k = int(0.05 * R); e = np.convolve(e, np.ones(k) / k, 'same'); mix *= (1 - 0.35 * np.clip(e * 3, 0, 1))[:, None]
     f = os.path.join(TMP, 'mix.f32'); (mix + own).tofile(f); o = os.path.join(OUT, 'sound.wav')
-    run('ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', R, '-ac', 2, '-i', f, '-af', f'alimiter=limit=0.9:level=0,loudnorm=I=-14:TP=-1.2:LRA=14,aresample={R}', o)
+    raw = ['ffmpeg', '-y', '-hide_banner', '-f', 'f32le', '-ar', str(R), '-ac', '2', '-i', f]
+    # one gain for all of it, so that quiet stays quiet
+    said = subprocess.run([*raw, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    gain = CUT['loud'] - float(said.split('I:')[-1].split('LUFS')[0])
+    run(*raw, '-v', 'error', '-af', f'volume={gain}dB,alimiter=limit=0.86:attack=2:release=80:level=0:latency=1', '-c:a', 'pcm_s16le', o)
     return o
 sizes = [ONLY] if ONLY else list(SIZES)
 if STILL:
