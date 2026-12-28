@@ -26,15 +26,24 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
       b,
       hand,
     ),
-  foe = (a, b, hand) => (G) => {
-    const q = G.men(80)[0];
-    return G.beside(
-      () => q.position,
-      () => q.yaw,
-      a,
-      b,
-      hand,
-    );
+  /** one of theirs, and the next one as soon as he is down */ foe = (a, b, hand) => (G) => {
+    let q = null,
+      at = null,
+      gone = 0;
+    return (k, s) => {
+      if (!q || (!q.alive && s - gone > 0.8)) {
+        q = G.men(80)[0] ?? q;
+        gone = s;
+        at = G.beside(
+          () => q.position,
+          () => q.yaw,
+          a,
+          b,
+          hand,
+        );
+      } else if (q.alive) gone = s;
+      return at(k, s);
+    };
   },
   rail =
     (...l) =>
