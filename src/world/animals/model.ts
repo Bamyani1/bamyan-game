@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../../core/types';
 import { FPS, Skel, type BoneDef, type Build, type Clip, type Pose } from './clips';
+import { get } from '../../core/get';
 export type Beastly = 'sheep' | 'goat' | 'donkey' | 'cow' | 'dog' | 'horse' | 'cat' | 'fox' | 'pika' | 'ibex';
 /** Colours are linear. base coat, light patches, dark patches; grow moves the edge of the light patches (-1 none .. 1 all). */
 export interface Coat {
@@ -126,7 +127,7 @@ export const model = (g: Game, k: Beastly) => {
 };
 async function read(g: Game, kind: Beastly): Promise<Model> {
   const base = g.assets.base + 'animals/',
-    r = await fetch(`${base}${kind}.bin`);
+    r = await get(`${base}${kind}.bin`);
   if (!r.ok) throw new Error(String(r.status));
   const buf = await r.arrayBuffer(),
     hl = new DataView(buf).getUint32(0, true),

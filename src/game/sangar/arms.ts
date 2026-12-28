@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { combat, mounted } from '../../combat';
 import type { Game, V3, Vehicle } from '../../core/types';
+import { later } from '../../core/later';
 import { button } from '../../ui/keys';
 import { C } from '../../ui/kilim';
 import { GUNS, Turret, type Shots, type Struck } from './turret';
@@ -26,11 +27,14 @@ export class Arms {
       if (by && (by.side === 'them' || by === combat(g).me)) for (const t of this.list) if (t.car.position.distanceTo(at) < HEARS) t.mate.calm = 0;
     });
   }
-  /** One pair, prepared while the game loads. */
-  async warm() {
-    const o = await this.g.assets.instance(MODEL);
-    if (o) this.made.push(o);
-    return o ? [o] : [];
+  /** One pair, as soon as the title stands. */
+  prepare() {
+    void later(async () => {
+      const o = await this.g.assets.instance(MODEL);
+      if (!o) return;
+      this.made.push(o);
+      this.g.engine.gate.soon(o);
+    }, true);
   }
   of(v: Vehicle | null) {
     return this.list.find((t) => t.car === v) ?? null;

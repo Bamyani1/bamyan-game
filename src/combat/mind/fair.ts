@@ -22,7 +22,8 @@ const byDistance = (d: number) => {
     }
   return 0.02;
 };
-const a = V();
+const a = V(),
+  b = V();
 interface Bare {
   /** seconds in sight of somebody */ open: number;
   hidden: number;
@@ -38,6 +39,7 @@ export class Fair {
   /** how many of the friends' last shots hit, about 25 of them */ private rate = 0.1;
   /** the enemies of this fight, and how many of them the friends brought down */ private they = new Set<Fighter>();
   private ended = 0;
+  /** seconds of `rules.warn` he has had; -1: nobody has shot at him yet */ private warned = -1;
   /** where the last hit on the player came from */ from: Sign | null = null;
   constructor(private w: Stage) {}
   private state(f: Fighter) {
@@ -69,6 +71,9 @@ export class Fair {
   open(f: Fighter) {
     return this.state(f).open;
   }
+  /** Their shots are still a warning. */ get warns() {
+    return this.warned >= 0 && this.warned < this.w.rules.warn;
+  }
   /** Told each frame who is in sight of the other side. */
   update(dt: number, seen: Set<Fighter>) {
     for (const f of this.w.fighters.list) {
@@ -82,6 +87,10 @@ export class Fair {
         b.open += dt;
       } else b.hidden += dt;
     }
+    /* only then they begin to find their aim */ if (this.warns && seen.has(this.w.fighters.player)) {
+      this.warned += dt;
+      this.state(this.w.fighters.player).open = 0;
+    }
     for (const f of seen) if (f.side === 'them') this.they.add(f);
     if (this.they.size && ![...this.they].some((f) => f.alive)) this.over();
     for (const f of this.bare.keys())
@@ -94,6 +103,7 @@ export class Fair {
     this.they.clear();
     this.ended = 0;
     this.rate = 0.1;
+    this.warned = -1;
   }
   private count(hit: boolean) {
     this.rate += (+hit - this.rate) * 0.04;
@@ -134,6 +144,10 @@ export class Fair {
     a.y += 1.2;
     return a.dot(c.d) > a.length() * 0.62;
   }
+  /** Something stands before his legs: he has got behind a cart, though his head still looks over it. */
+  private covered(s: Soldier, f: Fighter) {
+    return this.w.wall(s.eyes(a), b.copy(f.position).setY(f.position.y + 0.45));
+  }
   /** The next shot of this man: 0 lets it fly true, otherwise so many metres beside him. */
   shot(s: Soldier, f: Fighter) {
     const w = this.w,
@@ -159,12 +173,14 @@ export class Fair {
     const me = f === w.fighters.player,
       shown = !me || d < 6 || this.shown(s),
       v = Math.hypot(f.velocity.x, f.velocity.z);
-    if (b.shots <= 1 || now - b.hitT < (me ? w.rules.gap : 4.5) * (f.crouching ? 1.4 : 1) * (shown ? 1 : 1.8)) return beside();
+    if (me && this.warned < 0) this.warned = 0;
+    if ((me && this.warns) || b.shots <= 1 || now - b.hitT < (me ? w.rules.gap : 4.5) * (f.crouching ? 1.4 : 1) * (shown ? 1 : 1.8)) return beside();
     const p =
       byDistance(d) *
       clamp((b.open - 0.35) / 3.2, 0, 1) *
       (v > 4.4 ? 0.5 : v > 2.2 ? 0.65 : v > 0.5 ? 0.85 : 1) *
-      (f.crouching ? 0.75 : 1) *
+      (f.crouching ? (me ? w.rules.low : 0.75) : 1) *
+      (me && w.rules.cover < 1 && this.covered(s, f) ? w.rules.cover : 1) *
       (shown ? 1 : 0.35) *
       (0.5 + 0.5 * clamp(f.lit, 0, 1)) *
       (0.6 + 0.8 * s.skill) *

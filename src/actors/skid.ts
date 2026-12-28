@@ -1,4 +1,5 @@
 import type { Library, Rig } from './rig';
+import { get } from '../core/get';
 /** Out of a sprint down onto one hip and on over the ground, feet first. The hero moves the body (player.ts); here are the pace, the clips and how low he is. */
 const BODY = [
     'Pelvis',
@@ -19,7 +20,7 @@ const BODY = [
 /** Puts the clips of tools/characters/slide.py into the library. */
 export async function slides(lib: Library) {
   if (lib.clips.has(PARTS[0])) return;
-  const r = await fetch(`${import.meta.env.BASE_URL}assets/characters/slide.bin`).catch(() => null);
+  const r = await get(`${import.meta.env.BASE_URL}assets/characters/slide.bin`).catch(() => null);
   if (!r?.ok) return;
   const D = new Int16Array(await r.arrayBuffer()),
     m = D[1],

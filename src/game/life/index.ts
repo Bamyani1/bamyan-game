@@ -4,6 +4,7 @@ import type { Game, V3 } from '../../core/types';
 import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
 import { shared } from '../../actors/shared';
+import { inArea, TESTERS, WORK } from '../../core/testers';
 import type { Hud } from '../../ui/index';
 import { RAPIER, SOLID, groups } from '../../core/physics';
 import { ditchCells, ditchKey } from '../../world/ground';
@@ -190,7 +191,7 @@ export class Life {
       ...meetings(this),
       this.pack.house,
       this.pack.pal.place,
-    ];
+    ].filter((a) => !TESTERS || a.small || WORK.includes(a.info.id));
     this.knock = new Knock(this);
     this.sit = new Sit(this);
     this.views = new Views(this);
@@ -226,8 +227,8 @@ export class Life {
           },
         } as never);
     {
-      const w = this.acts.find((a) => a instanceof Workshop) as Workshop;
-      g.interact.add({
+      const w = this.acts.find((a) => a instanceof Workshop) as Workshop | undefined;
+      if (w) g.interact.add({
         id: 'life-workshop-car',
         pos: () => w.middle,
         r: 9,
@@ -301,6 +302,7 @@ export class Life {
     if (this.off) return;
     this.on = true;
     for (const a of this.acts) a.spot ??= a.find();
+    this.acts = this.acts.filter((a) => inArea(a.spot));
     this.wheels.enter();
     this.pack.enter();
     const d = this.day;
@@ -353,7 +355,7 @@ export class Life {
         n: this.log[a.info.id]?.n ?? 0,
         best: a.record ?? this.log[a.info.id]?.best,
       }))
-      .concat((this.views?.list ?? []) as never[]);
+      .concat((this.views?.list.filter(inArea) ?? []) as never[]);
   }
 
   /** on his way to a seat */ private bound: { a: Act; t: number; to: NonNullable<Hero['guide']> } | null = null;

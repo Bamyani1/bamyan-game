@@ -201,7 +201,7 @@ export interface Soldier extends Fighter, Leash {
   look(at: V3 | null): void;
   /** Gun up at this point; null: gun low. */ aim(at: V3 | null): void;
   /** 0..1: how well the gun lies on it. */ readonly steady: number;
-  /** One shot, if the gun is ready. `miss`: metres beside him on purpose. */ shoot(miss?: number): Landed | null;
+  /** One shot, if the gun is ready. `miss`: metres beside him on purpose. `warns`: it may also strike the ground at his feet, where he sees the dust. */ shoot(miss?: number, warns?: boolean): Landed | null;
   readonly ready: boolean;
   reload(): void;
   readonly loading: boolean;

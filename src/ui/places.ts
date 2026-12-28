@@ -1,6 +1,7 @@
 import type { World } from '../world/world';
 import { atLakes } from '../world/amir/data';
 import { here as city } from '../city';
+import { inArea } from '../core/testers';
 import { called } from '../game/sangar/words';
 /** Places of Bamyan: names for the map and the corner sign, and the guide book. Positions from OpenStreetMap (ODbL); every guide text has its source. */
 export interface Place {
@@ -23,7 +24,7 @@ const W = 'https://en.wikipedia.org/wiki/',
   WV = 'https://en.wikivoyage.org/wiki/Bamiyan',
   UN = 'https://whc.unesco.org/en/list/208/',
   MS = 'https://journals.ub.uni-heidelberg.de/index.php/monsites/article/view/';
-export const GUIDE: Place[] = [
+const BOOK: Place[] = [
   {
     id: 'salsal',
     en: 'Salsal, the great niche',
@@ -726,6 +727,7 @@ export const GUIDE: Place[] = [
     src: AMIR,
   },
 ];
+export const GUIDE = BOOK.filter(inArea);
 /** Names that are only written on the map. */
 const PLAIN: [string, string, number, number, string, number, number][] = [
   ['Kakrak', 'ککرک', 1651, 1386, 'house', 2, 160],
@@ -779,7 +781,7 @@ const PLAIN: [string, string, number, number, string, number, number][] = [
 ];
 export const PLACES: Place[] = [
   ...GUIDE,
-  ...PLAIN.map(([name, fa, x, z, k, imp, r], i) => ({
+  ...PLAIN.filter(([, , x, z]) => inArea({ x, z })).map(([name, fa, x, z, k, imp, r], i) => ({
     id: 'p' + i,
     get en() {
       return called(name);

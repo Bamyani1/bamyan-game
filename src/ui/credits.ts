@@ -57,7 +57,7 @@ function walk(v: unknown, out: Set<string>, key = '') {
     src = host(raw) ? raw : url || raw;
   if (/same as the (project|game)/i.test(lic)) return;
   if (lic && (name || by)) {
-    const s = host(src) || (src.length < 60 ? src : '');
+    const s = host(src) || (src.length < 60 && !src.startsWith('tools/') ? src : '');
     out.add(JSON.stringify([clean(name), by, s, lic]));
     return;
   }
@@ -65,7 +65,28 @@ function walk(v: unknown, out: Set<string>, key = '') {
 }
 const LABEL: Record<string, string> = {
   characters: 'People',
+  part1_arms: 'People',
+  part1_faces: 'People',
+  part1_friends: 'People',
+  part1_heads: 'People',
+  part1_outlines: 'People',
+  sangar_clothes: 'People',
+  v3_fights: 'People',
+  v3_moves: 'People',
+  v3_sits: 'People',
+  v3_steps: 'People',
+  part1_wolf: 'Trees, plants and animals',
+  part1_kaka: 'Things and textures',
+  try_arms: 'Things and textures',
+  old_photographs: 'Things and textures',
+  v3_motion: 'Things and textures',
+  v3_night: 'Things and textures',
+  planes: 'Vehicles',
+  v3_herat: 'Town and named places',
+  v3_kabul: 'Town and named places',
+  v3_mazar: 'Town and named places',
   props: 'Things and textures',
+  sangar_field: 'Things and textures',
   sangar_guns: 'Things and textures',
   sangar_fx: 'Things and textures',
   sangar_guns2: 'Things and textures',
@@ -92,6 +113,7 @@ const LABEL: Record<string, string> = {
   v3_nature: 'Trees, plants and animals',
   v3_animals: 'Trees, plants and animals',
   v3_light: 'Light and weather',
+  v3_stars: 'Light and weather',
   v3_play: 'Things to do',
   v3_sound: 'Sound',
   v3_vehicles: 'Vehicles',
@@ -116,7 +138,7 @@ export function creditLines(): [string, string[]][] {
       s = new Set<string>();
     walk(v, s);
     if (!s.size) continue;
-    const t = LABEL[n] ?? n[0].toUpperCase() + n.slice(1).replace(/[_-]/g, ' '),
+    const t = LABEL[n] ?? (/sound|voices/.test(n) ? 'Sound' : null) ?? n[0].toUpperCase() + n.slice(1).replace(/[_-]/g, ' '),
       had = found.get(t);
     if (had) for (const x of s) had.add(x);
     else found.set(t, s);

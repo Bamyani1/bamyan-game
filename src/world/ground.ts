@@ -412,7 +412,7 @@ export function create(g: Game): System {
       }
       end();
     }
-    const m = await g.assets.pbr('dry_dirt', { vertexColors: true });
+    const m = await g.assets.pbr('dry_dirt', { vertexColors: true, low: true });
     m.color.setScalar(0.8);
     m.name = 'ditch';
     for (const c of cells.values()) {
