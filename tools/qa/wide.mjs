@@ -15,13 +15,10 @@ function stage() {
   const g = __game,
     P = g.player,
     draw = g.engine.render.bind(g.engine),
-    sky = g.sky.update.bind(g.sky),
     rest = (ms) => new Promise((f) => __clock.real.st(f, ms));
   let view = null,
-    dark = false,
-    wolf = null;
+    dark = false;
   g.engine.dynamic = false;
-  g.sky.update = (dt) => (wolf?.update(dt), sky(dt));
   g.engine.render = (dt) => {
     if (dark) return;
     if (view) {
@@ -48,13 +45,11 @@ function stage() {
   };
   const hour = (h) => (g.sky.set(h), (g.sky.frozen = true)),
     keys = (l) => ['KeyW', 'ShiftLeft'].forEach((k) => g.input.sim(k, l.includes(k)));
+  /** Gorgak beside him: the one of free play */
   const pair = async (x, z, yaw, side = 1.5) => {
-    const { Gorgak } = await import('/src/game/team/wolf.ts'),
-      { Wolf, wolfFile } = await import('/src/world/animals/wolf.ts');
-    wolf?.remove();
     P.teleport(x, z, yaw);
     P.camera.yaw = yaw;
-    wolf = new Gorgak(g, new Wolf(await wolfFile(g)), { x: x + side * Math.cos(yaw), z: z - side * Math.sin(yaw), yaw }, { foes: () => [] });
+    await g.missions.free.life.pack.come(x + side * Math.cos(yaw), z - side * Math.sin(yaw), yaw);
   };
   /** from a to b in so many seconds, the hero kept out of the picture behind the camera */
   const glide = (h, secs, a, b) => ({
@@ -108,41 +103,27 @@ function stage() {
       at(s) {
         const b = 6.6 - s * 0.3,
           o = 1 - s * 0.05;
-        view = [cx - f[0] * b + f[1] * o, 1.75, cz - f[1] * b - f[0] * o, -1004 + f[1] * 14, 12.5, -718 - f[0] * 14, 50];
+        view = [cx - f[0] * b + f[1] * o, 1.75, cz - f[1] * b - f[0] * o, -1004 + f[1] * 14, 11, -718 - f[0] * 14, 50];
       },
     },
     valley: glide(7, 4, [-486, 13, -296, -690, 28, -760, 50], [-478, 15, -306, -690, 28, -760, 50]),
-    runroad: run(7.2, 3.5, -560, -585, -640, -562),
-    runcliff: run(7.2, 3.5, -950, -668, -860, -655),
-    runbazaar: run(8.5, 3.5, 330, -240, 250, -231),
-    bazaar: glide(9.5, 3.5, [262, 1.7, -235.5, 180, 3, -227, 50], [257, 1.7, -235, 180, 3, -227, 50]),
-    bazaar2: glide(16, 3.5, [130, 1.9, -222, 60, 3, -212, 50], [126, 1.9, -221.5, 60, 3, -212, 50]),
-    square: glide(9, 3.5, [-14, 1.7, -205, 80, 3, -214, 50], [-10, 1.7, -205.4, 80, 3, -214, 50]),
-    harvest: glide(17.6, 4, [-560, 2, -430, -760, 30, -760, 50], [-556, 2.3, -434, -760, 30, -760, 50]),
-    lake: glide(10, 4, [601, 3, 18636, 760, 0, 18900, 58], [606, 3.6, 18644, 760, 0, 18900, 58]),
+    run: run(7.2, 3.5, -950, -668, -860, -655),
+    bazaar: glide(16, 3.5, [130, 1.9, -222, 60, 3, -212, 50], [126, 1.9, -221.5, 60, 3, -212, 50]),
     shore: glide(10, 4, [884, 1.7, 18718, 976, 3, 18680, 58], [887, 1.7, 18717, 976, 3, 18680, 58]),
-    dam: glide(10, 4, [400, 5, 18990, 500, 10, 18925, 58], [404, 5.5, 18987, 500, 10, 18925, 58]),
-    high: glide(10, 4, [520, 45, 18560, 860, 0, 18860, 58], [526, 45, 18566, 860, 0, 18860, 58]),
-    stars: glide(23, 4, [884, 1.7, 18718, 976, 22, 18680, 62], [885, 1.7, 18717.5, 976, 24, 18680, 62]),
-    fire: glide(null, 4, [-205, 1.8, -98, -140, 5, -140, 50], [-202, 1.8, -100, -140, 5, -140, 50]),
-    fire2: glide(null, 4, [-186, 1.7, -112, -112, 6, -169, 50], [-183, 1.7, -114, -112, 6, -169, 50]),
+    fire: glide(null, 4, [-186, 1.7, -112, -112, 6, -169, 50], [-183, 1.7, -114, -112, 6, -169, 50]),
   };
-  S.lake.place = S.shore.place = S.dam.place = S.high.place = S.stars.place = 'lake';
-  for (const k of ['fire', 'fire2']) {
-    S[k].place = 'night';
-    S[k].set = async () => {
-      S[k].at(0);
-      await steps(4);
-    };
-  }
+  S.shore.place = 'lake';
+  S.fire.place = 'night';
+  S.fire.set = async () => {
+    S.fire.at(0);
+    await steps(4);
+  };
   window.__wide = {
     S,
     steps,
     async lakes() {
       view = null;
       dark = true;
-      wolf?.remove();
-      wolf = null;
       let done = false;
       __amir.trip.go(true).then(() => (done = true));
       for (let i = 0; !done; i++) (await __clock.step(), await rest(i % 10 ? 0 : 20));
@@ -175,7 +156,7 @@ let p = null,
   list = null,
   here = null;
 for (const n of names) {
-  const want = list?.[n].place ?? (/^fire/.test(n) ? 'night' : /^(lake|shore|dam|high|stars)$/.test(n) ? 'lake' : 'town');
+  const want = list?.[n].place ?? (n === 'fire' ? 'night' : n === 'shore' ? 'lake' : 'town');
   if (!p || (want === 'night') !== (here === 'night') || (here === 'lake' && want === 'town')) {
     await p?.close();
     [p, list] = await open(want === 'night' ? 'qa&god&mission=s01_night&step=3' : 'qa&t=8');
