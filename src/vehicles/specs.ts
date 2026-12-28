@@ -40,7 +40,8 @@ export interface Spec {
   bike?: boolean;
   /** wheels that stand free of the body: half the width of the body between them; size[0] is then the width over the wheels */ open?: number;
   /** hold of knobbly tyres on loose ground */ loose?: number;
-  /** how much more its tyres hold while it brakes, and Space brakes on all four wheels; it locks the rear ones only for a slow, sharp turn */ bite?: number;
+  /** how much more its tyres hold while it brakes */ bite?: number;
+  /** Space is no handbrake here but stops it at once, against all physics: m/s2, and at speed as many more as it drives m/s */ halt?: number;
   /** it helps its driver on loose ground: all four wheels pull alike, and the gas eases off as soon as the tail comes out */ calm?: boolean;
   /** its file is fetched only when somebody asks for the car */ late?: boolean;
   /** clean and glossy, without rust or scratches */ kept?: boolean;
@@ -427,8 +428,9 @@ SPECS.bugatti = {
   force: 23000,
   power: 900e3,
   top: 89,
-  brake: 17.5,
-  bite: 1.6,
+  brake: 25,
+  bite: 2.4,
+  halt: 50,
   rear: 0.6,
   awd: true,
   change: 0.06,
@@ -448,7 +450,7 @@ SPECS.bugatti = {
   cargo: [0, 0.75, 1.5],
   cabin: [-0.55, 1.3],
   belt: 0.92,
-  colors: [0x1f5fae],
+  /* the word brings the next one each time */ colors: [0xff5a00, 0x7a1fe0, 0x35e010, 0xff1f8a, 0x00d5d0, 0xffd800, 0x1238ff, 0xe00808, 0xc6ff00, 0xd99a1c],
 };
 SPECS.bicycle = {
   ...SPECS.motorbike,

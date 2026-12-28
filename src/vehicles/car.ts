@@ -117,6 +117,7 @@ export class Car implements Vehicle {
   private sunny = 1;
   private trail: { x: number; y: number; z: number; on: boolean }[] = [];
   private dustAcc = 0;
+  /** seconds on the brake that stops it at once, `Spec.halt` */ private halting = 0;
   private smokeAcc = 0;
   private exAcc = 0;
   private pend = 0;
@@ -662,8 +663,8 @@ export class Car implements Vehicle {
       this.vc,
       dt,
       brake > 0.02 && gas * v <= 0 ? 0 : F,
-      left ? 0 : S.bite && C.hand && v > 0 ? Math.max(brake, 0.6) : brake,
-      (C.hand && !X && (!S.bite || (V < 20 && Math.abs(C.steer) > 0.5))) || left,
+      left ? 0 : S.halt && C.hand ? 0.5 : brake,
+      (C.hand && !X && !S.halt) || left,
       mu *
         (this.driver === 'ai'
           ? 1.1 + 0.5 * clamp(snow * 2, 0, 1)
@@ -677,6 +678,14 @@ export class Car implements Vehicle {
     );
     const g = this.onGround;
     if (S.wild) this.touch(dt, lv.y);
+    if (S.halt && C.hand && !left) {
+      const l = B.linvel(),
+        w = B.angvel(),
+        k = Math.max(0, 1 - ((S.halt + sp) * Math.min(1, (this.halting += dt) / 0.08) * dt) / Math.max(sp, 0.01));
+      /* in the air it still falls */ B.setLinvel({ x: l.x * k, y: g > 0 ? l.y * k : l.y, z: l.z * k }, true);
+      B.setAngvel({ x: w.x * 0.85, y: w.y * 0.8, z: w.z * 0.85 }, true);
+      if (sp > 4 && g > 0) T.skid = Math.max(T.skid, 0.8);
+    } else this.halting = 0;
     // Wheels down: past about 12 degrees of roll against the slope of the ground, ease the body back. Hard hits can still tip it.
     if (g > 0 && !S.bike && this.up.y > 0.3 && this.x.g.time - this.lastHit > 0.5) {
       const W = this.x.g.world,
