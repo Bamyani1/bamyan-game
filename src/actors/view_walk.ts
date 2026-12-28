@@ -18,6 +18,7 @@ const UP = new THREE.Vector3(0, 1, 0),
   /** the same between walls outdoors */ NARROW = [57, 2.4, 0.5] as const,
   TOP = 1.76,
   LOW = 1.45,
+  /** m, among hanging cloth, stacked boxes and moving cars */ NEAREST = 0.95,
   /** with the thin things that only his body notices, see world/faces.ts */ DRAWN = SOLID | G.FACE;
 const tan = (deg: number) => Math.tan((deg * Math.PI) / 360);
 
@@ -172,13 +173,13 @@ export class Behind {
       now = beside(),
       /* how far the view can go to a side, `turned` from there */ free = (s: number, m: number, turned = 0) =>
         c.sweep(this.pos, _p.copy(right).multiplyScalar(s).applyAxisAngle(UP, turned), m, c.feeler, this.soft ? SOLID | G.SHELF : undefined);
-    /* a wall that was there in one picture has moved it anyway: at once to his side then, not first into his head */ const soft = dt > 0 && !this.fell,
+    /* a wall that was there in one picture has moved it anyway: at once to his side then, not first into his head */ const soft = dt > 0 && !(this.fell && this.dist < 0.6),
       full = k * Math.max(0, this.wide - now * hand);
     if (!soft) this.outV.v = 0;
     let want = full;
     if (hard > 0) {
       const askew = +(free(hand, want) < want - 0.05);
-      /* a wall that runs askew behind him: it passes close by him */ this.askew = soft ? damp(this.askew, askew, 14, dt) : askew;
+      /* a wall that runs askew behind him: it passes close by him */ this.askew = dt > 0 ? damp(this.askew, askew, 14, dt) : askew;
       this.pos.addScaledVector(n, -this.dist * hard * this.askew);
       /* what will stand at his side in a moment */ if (Math.abs(this.spin) > 0.5) want = Math.min(want, free(hand, want, clamp(this.spin * 0.2, -1, 1)));
     } else this.askew = 0;
@@ -369,8 +370,10 @@ export class Behind {
         const go = (Math.hypot(mx, mz) * ahead) / dt,
           from = _m.copy(S);
         /* where he will be, or before the wall he runs against */ if (go > 0.02) from.addScaledVector(_p.set(mx, 0, mz).normalize(), Math.max(0, c.sweep(S, _p, go, c.feeler) - 0.05));
-        const m = _a.copy(n).applyAxisAngle(UP, clamp(this.spin * ahead, -1.8, 1.8)),
-          /* behind cloth only the wall counts */ d = car ? c.sweep(from, m, L, c.feeler, SOLID) : this.reach(from, m, L, c.feeler);
+        const m = _a.copy(n).applyAxisAngle(UP, clamp(this.spin * ahead, -1.8, 1.8));
+        /* behind cloth only the wall counts */ let d = car ? c.sweep(from, m, L, c.feeler, SOLID) : this.reach(from, m, L, c.feeler);
+        /* cloth and boxes still to come: no nearer than it will stay among them */ if (!car && this.passing)
+          d = Math.max(d, Math.min(NEAREST + 0.1, c.sweep(from, m, L, c.feeler, SOLID)));
         if (car) firm = Math.min(firm, d - 0.1);
         if (d < L - 0.05 && d - 0.1 < goal && !this.thin(from, m, d, L)) {
           goal = Math.max(d - 0.1, 0.1);
@@ -394,7 +397,7 @@ export class Behind {
           }
         }
     this.soft = car;
-    this.aim = goal;
+    this.aim = car ? Math.max(goal, Math.min(NEAREST, firm)) : goal;
     const was = this.dist;
     if (cut) {
       this.dist = goal;
@@ -420,7 +423,7 @@ export class Behind {
       this.dist = hard;
       this.dv.v = goal < hard ? Math.min(0, this.dv.v) : 0;
     }
-    if (car) this.dist = Math.min(wall, Math.max(this.dist, Math.min(0.95, firm, was + 3 * dt)));
+    if (car) this.dist = Math.min(wall, Math.max(this.dist, Math.min(NEAREST, firm, was + 3 * dt)));
     this.fell = was - this.dist > 0.6;
   }
 }
