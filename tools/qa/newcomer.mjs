@@ -290,6 +290,22 @@ const scenes = {
       await nap(1.5);
       await look('side');
     }
+    if (av.includes('--why'))
+      for (const w of [0, -0.8]) {
+        await from(w, 1.3, 1.1);
+        for (const [name, on, off] of [
+          ['all', '', ''],
+          ['no_contact', 'e.ao.enabled = false', 'e.ao.enabled = true'],
+          ['no_sun', 'window.__I = e.csm.lights.map((l) => l.intensity); e.csm.lights.forEach((l) => (l.intensity = 0))', 'e.csm.lights.forEach((l, i) => (l.intensity = __I[i]))'],
+          ['no_bias', 'window.__B = e.csm.lights.map((l) => l.shadow.normalBias); e.csm.lights.forEach((l) => (l.shadow.normalBias = 0))', 'e.csm.lights.forEach((l, i) => (l.shadow.normalBias = __B[i]))'],
+          ['hangs', '__tea.people[0].rig.spread(false); __tea.people[0].rig.laid = true', '__tea.people[0].rig.spread(true)'],
+        ]) {
+          await p.evaluate((c) => new Function('e', c)(__game.engine), on);
+          await nap(1.5);
+          await look('why_' + name);
+          await p.evaluate((c) => new Function('e', c)(__game.engine), off);
+        }
+      }
     await press('KeyX', 'done');
     await from(0.6, 2.6, 1.3);
     await nap(1.5);
