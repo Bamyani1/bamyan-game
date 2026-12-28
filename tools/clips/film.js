@@ -18,6 +18,7 @@ export async function film(name) {
     late = 0,
     step = '',
     since = 0,
+    begun = -1,
     shot = null,
     looks = [],
     dice = 1;
@@ -137,9 +138,9 @@ export async function film(name) {
     async until(n, steps) {
       const s = find(n);
       for (let i = 0; i < steps; i++) {
-        s.waits ??= t;
+        if (step && step !== 'idle') s.waits ??= t;
         const at = step.split('/')[1] ?? step;
-        if (s.when({ G, step: at, s: t - since, t, w: t - s.waits })) {
+        if (s.when({ G, step: at, s: t - since, t, w: t - (s.waits ?? t) })) {
           shot = s;
           await s.set?.(G);
           shot.names = Object.keys(s.cams);
@@ -149,8 +150,12 @@ export async function film(name) {
           for (let j = 0; j < 3; j++) picture(looks[j % looks.length], 0, 0, j % looks.length);
           return { cams: shot.names, t, step, s: +(t - since).toFixed(1), at: P.position.toArray().map((v) => +v.toFixed(1)) };
         }
-        if (t - s.waits > (s.most ?? 400)) return { missed: true, step, t };
+        if (t - (s.waits ?? t) > (s.most ?? 400)) return { missed: true, step, t };
+        const idle = step === 'idle' || !step;
+        if (!idle) begun = t;
+        else if (begun >= 0 && t - begun > 40) return { missed: true, step, t };
         await one(() => s.before?.(G));
+        /* the parts of a mission are still loading, in real time */ if (idle) await new Promise((r) => clock.real.st(r, 25));
         if (i % 60 === 0) {
           css();
           await new Promise((r) => clock.real.st(r, 0));
