@@ -23,6 +23,8 @@ import { both, cut, during, face, upright } from './shots';
 import { KEYS, NAME, ONWARD, SAY } from './street_words';
 import { about, at, begin, goal, head, near, night, on, say, show, soon } from './night';
 
+/** The share of his first line after which he says "Lift the beam off me!" */
+const LIFT = 0.72;
 export const bazaar: Step = {
   id: 'bazaar',
   back: async (m) => {
@@ -95,7 +97,13 @@ async function freed(m: Run, k: Kaka, view: View) {
     .then(() => (said = true))
     .catch(() => {});
   await m.until(() => said || saying(m, '5.4'));
-  await lift(m, k, view, () => mood(k.h, 'pain', 0.7));
+  /* up it goes with his words "Lift the beam", and he crawls when he has said all of it */ await lift(
+    m,
+    k,
+    view,
+    () => mood(k.h, 'pain', 0.7),
+    () => (said ? 1 : saying(m, '5.4', LIFT) ? 0.5 : 0),
+  );
   await m.until(() => said);
   goal(m, SAY.up);
   m.mark('goal', () => k.spot, 'objective', NAME.kaka);
@@ -190,29 +198,32 @@ async function taken(m: Run, k: Kaka, view: View) {
   await m.until(() => k.offers);
   view.show(null);
   const [what, how] = SAY.rifle;
-  /* also over the beam, when he comes back from that side */ await m.use(what, how, () => k.spot, NAME.rifle, 2.6, undefined, { name: NAME.kaka, hand: 'both', on: k.gun! });
+  /* also over the beam, when he comes back from that side */ await m.use(what, how, () => k.spot, NAME.rifle, 2.6, undefined, {
+    name: NAME.kaka,
+    hand: 'both',
+    on: k.gun!,
+  });
   const rifle = k.give();
   /* a clean cloth from his shop, when he has looked at the rifle */ soon(m, 6, () => night(m).mend.add());
   had = g.time;
-  soon(m, 0.35, () => g.audio.play('gun_up', { pos: g.player.position, vol: 0.7 }));
-  soon(m, 1, () => g.audio.play('bolt', { pos: g.player.position, vol: 0.8 }));
-  /* out of the old man's hands into his own, not onto his back */ const guns = combat(g).guns,
-    his = () => {
-      if (m.over) return;
-      arm(m);
-      void m
-        .until(() => guns.own.length > 0)
-        .then(() => guns.draw(guns.own[0]))
-        .catch(() => {});
-    };
-  if (rifle) void keep(g.player as unknown as Hero, rifle, his);
-  else his();
+  /* out of the old man's hands before his own chest; on his back it is when the view changes, and there it stays until he wants it */ const guns =
+      combat(g).guns,
+    his = () => void (m.over || arm(m));
+  let held = false;
+  if (rifle)
+    void keep(P, rifle, his)
+      .then(() => (held = true))
+      .catch(() => {});
+  else {
+    his();
+    held = true;
+  }
   /* not in front of the barrel */ soon(m, 2.5, () => dog.heel());
-  m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
+  m.teach('rifle', KEYS.rifle, { when: () => !g.ui.blocking && P.ready && near(m, h.position, 60) && g.time > had + 4, done: () => g.input.mouse.right });
   h.look = g.player.position;
   /* when he has it in his own hands */ let since = 0;
-  await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));
-  (g.player as unknown as Hero).crouching = false;
+  await m.until((dt) => (since += dt) > 4 || (held && guns.own.length > 0));
+  P.crouching = false;
   await m.scene([say(line('5.12'), { cam: () => face(m, upright(P), { crowd: [h], d: 1.25 }) }), say(line('5.13'), { cam: him })], { stand: 0 });
   stays(m, k);
 }

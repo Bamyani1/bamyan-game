@@ -9,13 +9,19 @@ interface Piece {
   /** x, z and turn since the first picture */ way: Float32Array;
   n: number;
 }
-/** A recorded man who crawls on his belly: he starts, and stops, in pictures since the start of that recording. */
-const MAN = 'Male1_A11_CrawlForward',
-  OFF = 93,
-  STOPS = 271,
+/** A recorded man who drags himself along flat on his belly: he starts, and stops, in pictures since the start of that recording. */
+const MAN = 'Male2_A11_Crawl',
+  OFF = 42,
+  STOPS = 168,
   /** heights that joints keep at least, metres */ KNEE = 0.062,
   ELBOW = 0.045,
-  WRIST = 0.05;
+  WRIST = 0.05,
+  HIPS = 0.12;
+/** The beam lay on his legs: how much of the recorded man's they do. The left one is only dragged. */
+const LEGS: [RegExp, number][] = [
+  [/^L_(Thigh|Calf|Foot)$/, 0.15],
+  [/^R_(Thigh|Calf|Foot)$/, 0.45],
+];
 export const GETUP = 'getup_front';
 /** Seconds of the recording of getting up: he rests on his hands and knees, he stands. */
 export const KNEES = 0.84,
@@ -29,7 +35,7 @@ function settle(r: Rig, name: string, q: Float32Array, p: Float32Array, way: Flo
   /* measured as recorded, without a look aside */ r.bend = r.lookYaw = r.lookPitch = 0;
   for (let f = 0; f < n; f++) {
     r.poseAt(clip, f / 30);
-    up[f] = low ? Math.max(0, KNEE - Math.min(y('L_Calf'), y('R_Calf')), ELBOW - Math.min(y('L_Forearm'), y('R_Forearm'))) : 0;
+    up[f] = low ? Math.max(HIPS - y('Pelvis'), KNEE - Math.min(y('L_Calf'), y('R_Calf')), ELBOW - Math.min(y('L_Forearm'), y('R_Forearm'))) : 0;
     for (const i of [0, 1]) {
       const k = r.key[i ? 'R_Hand' : 'L_Hand'] * 3;
       hands.set(r.mp.subarray(k, k + 3), f * 6 + i * 3);
@@ -58,7 +64,10 @@ function crawled(r: Rig, s: Store): Piece {
     q = new Float32Array(B * 4 * n),
     p = new Float32Array(3 * n),
     /* fingers and what else the recording lacks */ rest = L.get('sit_ground').q,
-    way = new Float32Array(3 * n);
+    way = new Float32Array(3 * n),
+    lying = L.get(GETUP).q,
+    a4 = new THREE.Quaternion(),
+    b4 = new THREE.Quaternion();
   for (let f = 0; f < n; f++) {
     const at = start + OFF + f;
     q.set(rest.subarray(0, B * 4), f * B * 4);
@@ -69,6 +78,11 @@ function crawled(r: Rig, s: Store): Piece {
         v = [0, 1, 2, 3].map((k) => s.q[e + k]),
         l = Math.hypot(...v);
       for (let k = 0; k < 4; k++) q[(f * B + i) * 4 + k] = v[k] / l;
+      const own = LEGS.find((x) => x[0].test(nm))?.[1];
+      if (own !== undefined)
+        a4.fromArray(lying, i * 4)
+          .slerp(b4.fromArray(q, (f * B + i) * 4), own)
+          .toArray(q, (f * B + i) * 4);
     });
     for (let k = 0; k < 3; k++) p[f * 3 + k] = s.h[at * 3 + k] / 16384;
     if (f) {

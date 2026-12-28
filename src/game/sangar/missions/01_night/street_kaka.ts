@@ -12,8 +12,8 @@ import { BACK, Beam, by, GRIP, rubble } from './street_beam';
 import { GETUP, KNEES, Low, STANDS, type Off } from './street_lie';
 import { DIG, Hidden } from './street_rifle';
 /** Kaka under the roof beam before the burning house. He crawls out while Jan holds it, comes to his hands and knees, gets up with Jan's hand and fetches his father's rifle from under the floor. What Jan does is in street_lift.ts. */
-const /** how far he crawls, and how much faster than the recorded man */ CLEAR = 1.4,
-  HASTE = 1.5,
+const /** how far he crawls, and how fast beside the recorded man: he is old, and his back hurts */ CLEAR = 1.4,
+  HASTE = 0.95,
   /** nobody helps him: so long he rests on his knees, seconds */ ALONE = 9;
 /** Seconds on his way up, and where in the recording he is then: slow until his foot stands, then Jan pulls. */
 const RISE = [

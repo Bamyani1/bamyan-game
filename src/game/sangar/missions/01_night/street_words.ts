@@ -12,7 +12,7 @@ export const SAY = {
 /** He has the rifle and goes on. */
 export const ONWARD: Goal = [[`Run to ${MATE.name}'s house`], [`Down the bazaar street. ${WOLF.name} runs ahead`]];
 export const KEYS = {
-  rifle: ['Hold {RightClick} to aim. {V} puts the gun away'],
+  rifle: ['The rifle is on your back. Hold {RightClick} to aim it, {V} puts it away'],
 } as unknown as Record<'rifle', Pair>;
 export const NAME = { kaka: [K], lift: ['Hold to lift the beam'], up: ['Help him up'], rifle: ['Take the rifle'] } as unknown as Record<
   'kaka' | 'lift' | 'up' | 'rifle',

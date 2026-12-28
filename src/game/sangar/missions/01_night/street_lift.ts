@@ -126,7 +126,7 @@ export class View {
 }
 
 /** Until Kaka is out from under it. Whoever walks away lets go, and can take it again. */
-export async function lift(m: Run, k: Kaka, view: View, first: () => void) {
+export async function lift(m: Run, k: Kaka, view: View, first: () => void, /** 0 not yet, 0.5 up with it, 1 he crawls */ may: () => number) {
   const g = m.g,
     P = g.player as unknown as Hero,
     I = g.input,
@@ -194,7 +194,7 @@ export async function lift(m: Run, k: Kaka, view: View, first: () => void) {
     ),
   ];
   const crawls = () => {
-    if (beam.up > 0.93) k.crawl();
+    if (beam.up > 0.93 && may() === 1) k.crawl();
   };
   m.each((dt) => {
     t += dt;
@@ -207,7 +207,7 @@ export async function lift(m: Run, k: Kaka, view: View, first: () => void) {
     } else if (state === 'grips') {
       const held = I.down('KeyE');
       /* with a man half out from under it he does not let go */ const was = k.pull;
-      k.pull = t > 0.65 && (held || k.stage !== 'under');
+      k.pull = t > 0.65 && may() > 0 && (held || k.stage !== 'under');
       if (k.pull && !was) {
         g.audio.play('grunt', { pos: P.position, vol: 0.55 });
         g.audio.play('beam_lift', { pos: beam.o.position });
