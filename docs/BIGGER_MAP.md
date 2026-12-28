@@ -60,6 +60,6 @@ The whole valley in one small file, shown wherever a tile is not loaded. zlib of
 `far_height.bin` holds the measured heights. The game makes them taller while it loads (`src/world/range.ts`): 32 % of all that stands above 200 m is added, from 400 m outside the tiles on, in full from 4.2 km on. The crest behind the cliff rises from 1,660 to about 2,120 m over the town (8 to 10 degrees above the bazaar), Koh-e Baba from 2,510 to 3,250 m. Town, tiles, roads and the edges of the tiles keep their ground.
 
 - `tools/geo/far_marks.py <public/data>` marks what can be seen of the taller mountains. Run it after `height3.py` and `valley.py`; it has the same numbers as `range.ts`.
-- What is seen between 4.2 and 30 km is drawn every 40 to 50 m (80 m beyond 17 km), but only where the shape needs it: bumps under 0.0012 rad, seen from the town, are left to the picture (`BUMP` and `need` in `terrain.ts`).
+- What is seen between 4.2 and 30 km is drawn every 40 to 50 m (80 m beyond 17 km), but only where the shape needs it: bumps under 0.0016 rad, seen from the town, are left to the picture (`BUMP` and `need` in `terrain.ts`).
 - `range.jpg`: light and shade of the crags on the northern range from a Sentinel-2 picture of 18 October 2020 (`tools/geo/range_detail.py`).
 - Past 4 km the air of a clear day thickens more slowly on these mountains (`AIR` in `core/engine.ts`); in rain, fog and dust it is as thick as elsewhere.

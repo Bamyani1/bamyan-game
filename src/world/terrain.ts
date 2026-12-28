@@ -167,7 +167,7 @@ export class Gullies {
     return j.out.texture;
   }
 }
-/** Bumps of the far mountains smaller than this angle, seen from the town, are left to their picture. */ const BUMP = 0.0012;
+/** Bumps of the far mountains smaller than this angle, seen from the town, are left to their picture. */ const BUMP = 0.0016;
 /** West and north edge, width and depth of range.jpg in metres (tools/geo/range_detail.py). */
 const RANGE = [-16384, -17920, 32768, 14848];
 /** How far fine ground reaches. */ const FINE = { low: 0.55, medium: 0.75, high: 1, ultra: 1 };
@@ -632,7 +632,7 @@ export class Terrain {
     this.t += dt;
     const c = this.g.camera.position,
       w = this.g.world;
-    this.g.engine.uniforms.gAir.value = w.core && !w.atLakes ? 0.8 : 0;
+    this.g.engine.uniforms.gAir.value = w.core && !w.atLakes ? 0.5 : 0;
     if (this.t > 0.12 || this.seen.distanceToSquared(c) > 100) {
       this.t = 0;
       this.seen.copy(c);
@@ -661,7 +661,7 @@ export class Terrain {
   farLook(nt: THREE.Texture, ct: THREE.Texture, half: number, at = [0, 0], band = 1, marks: THREE.Texture = level()) {
     const fg = { value: this.gullies.run({ normals: nt, size: 2 * half, cell: 300, layers: 4, blur: 0, out: this.gullies.picture() }) };
     /* once: every quality level compiles its own shader */ const m = new THREE.MeshStandardMaterial({ roughness: 1 });
-    m.userData.snow = true;
+    m.userData.snow = m.userData.noProbe = true;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, {
         tFN: { value: nt },
@@ -678,11 +678,15 @@ export class Terrain {
         )
         .replace(
           '#include <map_fragment>',
-          `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; if(uFar.w>.9) fpx=length(vViewPosition)*length(dFdy(normalize(vViewPosition))); vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fcm=texture2D(tFC,fu).rgb; vec3 fn=normalize(texture2D(tFN,fu).xyz*2.-1.); float a0=fb(vWp.xz*.012,83.), b0=fb(vWp.xz*.045+vWp.y*.03,22.); vec3 fcx=fcm*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(0.); float gk=1.-smoothstep(3.,5.,fpx); if(gk>0.) gr=gk*vec2(fb(vWp.xz*.011+vec2(.4,0.),91.)-a0,fb(vWp.xz*.011+vec2(0.,.4),91.)-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=texture2D(tFG,fu); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
-          if(uFar.w>.9){ /* the ranges round Bamyan: dark crags between light scree, with the rock seen from above drawn out of its haze */ float up=smoothstep(330.,900.,vWp.y+(a0-.5)*200.), ct=1., sd=1.; { vec2 q=(vWp.xz-vec2(${RANGE[0]}.,${RANGE[1]}.))/vec2(${RANGE[2]}.,${RANGE[3]}.), e=min(q,1.-q); /* crags too small for the measured heights: light and shade of the satellite picture */ sd=mix(1.,pow(max(texture2D(tFD,q).r*1.992,.05),2.),smoothstep(0.,.05,min(e.x,e.y))); ct=clamp(mix(1.,sd,.6),.5,1.7); } float st=2.-2.*texture2D(tFN,fu).y;
-            float rk=up*smoothstep(.05,.17,st+(.62-gu.z)*.22+(b0-.5)*.07+(1.-ct)*.12+max(0.,abs(sd-1.)-.12)*.35); fcx*=mix(1.,pow(ct,1.4)*.86,up*hill); fcx*=mix(1.,sd,hill*smoothstep(150.,500.,vWp.y)); fcx*=mix(vec3(1.),vec3(.88,.81,.72),up); fcx=mix(fcx,mix(vec3(.14,.1,.072),vec3(.235,.178,.13),b0*.6+gu.z*.4)*(.4+.7*ct)*(.6+.6*gu.z)*sd,rk*.8); fn=normalize(vec3(fn.x*(1.+rk*.9),fn.y,fn.z*(1.+rk*.9))); }
+          `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; if(uFar.w>.9) fpx=length(vViewPosition)*length(dFdy(normalize(vViewPosition))); vec2 fu=(vWp.xz-uFar.xy)/uFar.z; vec3 fcm=texture2D(tFC,fu).rgb; float soft=.6*smoothstep(3.,9.,fpx); /* lines as thin as a pixel would flash while the view turns */ vec4 tn=texture2D(tFN,fu,3.*soft); vec3 fn=normalize(tn.xyz*2.-1.); float a0=fb(vWp.xz*.012,83.), b0=fb(vWp.xz*.045+vWp.y*.03,22.); vec3 fcx=fcm*vec3(.68,.63,.61)*(.72+.56*a0)*(.8+.4*b0); vec2 gr=vec2(0.); float gk=1.-smoothstep(3.,5.,fpx); if(gk>0.) gr=gk*vec2(fb(vWp.xz*.011+vec2(.4,0.),91.)-a0,fb(vWp.xz*.011+vec2(0.,.4),91.)-a0); fn=normalize(fn+vec3(-gr.x,0.,-gr.y)*1.6*(1.-fn.y+.15)); vec4 gu=vec4(.5,.5,.5,0.); float gl=1.-smoothstep(4.,7.,fpx); if(gl>0.) gu=mix(gu,texture2D(tFG,fu),gl); float hill=smoothstep(.0015,.03,1.-fn.y); fn=normalize(fn-vec3(gu.x-.5,0.,gu.y-.5)*4.2*(1.-soft)*hill); fcx*=mix(1.,.62+.76*gu.z,hill); { float y=vWp.y+(a0-.5)*70.+gu.z*16.; float b1=n3(vec2(y*.013,2.)), b2=n3(vec2(y*.06,7.)); vec3 bt=b1<.45?mix(vec3(1.15,.92,.82),vec3(1.13,1.,.82),smoothstep(.2,.45,b1)):mix(vec3(1.13,1.,.82),vec3(1.,1.05,1.07),smoothstep(.45,.75,b1)); fcx*=mix(vec3(1.),bt*(.86+.28*b2),hill*.85*uFar.w); }
+          if(uFar.w>.9){ /* the ranges round Bamyan: dark crags between light scree, with the rock seen from above drawn out of its haze */ float up=smoothstep(330.,900.,vWp.y+(a0-.5)*200.), ct=1., sd=1.; { vec2 q=(vWp.xz-vec2(${RANGE[0]}.,${RANGE[1]}.))/vec2(${RANGE[2]}.,${RANGE[3]}.), e=min(q,1.-q); /* crags too small for the measured heights: light and shade of the satellite picture */ sd=mix(1.,pow(max(texture2D(tFD,q,1.).r*1.992,.05),2.),smoothstep(0.,.05,min(e.x,e.y))); ct=clamp(mix(1.,sd,.6),.5,1.7); } float st=2.-2.*tn.y;
+            float rk=up*smoothstep(.05,.17,st+(.62-gu.z)*.22+(b0-.5)*.07+(1.-ct)*.12+max(0.,abs(sd-1.)-.12)*.35); fcx*=mix(1.,pow(ct,1.4)*.86,up*hill); fcx*=mix(1.,sd,hill*smoothstep(150.,500.,vWp.y)); fcx*=mix(vec3(1.),vec3(.88,.81,.72),up); fcx=mix(fcx,mix(vec3(.14,.1,.072),vec3(.235,.178,.13),b0*.6+gu.z*.4)*(.4+.7*ct)*(.6+.6*gu.z)*sd,rk*.8); rk*=1.-soft; fn=normalize(vec3(fn.x*(1.+rk*.9),fn.y,fn.z*(1.+rk*.9))); }
           float cap=uFar.w<.5?texture2D(tFN,fu).a:0., deb=0.; if(uFar.w<.5){ /* the lakes: a red-brown wall under the rim of nearly every ridge, debris below it */ cap=smoothstep(.3,.62,cap+(a0-.5)*.5); vec2 dn2=textureLod(tFN,fu,0.).xz*2.-1.; dn2/=length(dn2)+1e-3; float cr=n3(vWp.xz*.034+a0*2.)*.65+n3(vWp.xz*.011+9.)*.35 /* upright clefts */, tg=0.; for(int q=0;q<5;q++) tg+=n3((vWp.xz-dn2*float(q)*60.)*.0085+3.); tg=tg/5.+.3*(b0-.5);
             vec3 wall_=mix(vec3(.19,.115,.075),vec3(.30,.205,.145),cr)*(.72+.42*cr+.14*n3(vec2(vWp.y*.05+a0*5.+b0*2.,3.))); deb=hill*smoothstep(.02,.07,1.-fn.y)*(1.-cap); vec3 loose=mix(vec3(.185,.178,.135),vec3(.165,.108,.072),smoothstep(.53,.66,tg)*.75)*(.8+.4*b0); fcx=mix(fcx,loose,deb*.88); fcx=mix(fcx,wall_,cap*.85); fn=normalize(vec3(fn.x*(1.+2.6*cap),fn.y,fn.z*(1.+2.6*cap))+vec3(-dn2.y,0.,dn2.x)*(cr-.5)*2.4*cap); } vec3 raw=fcm; float sn=smoothstep(.42,.6,min(raw.r,raw.b)); /* the snow of July 2020 */ fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)); fcx=mix(vec3(dot(fcx,vec3(.4,.4,.2))),fcx,.7)*vec3(.985,1.035,.94); diffuseColor.rgb*=mix(fcx,vec3(.86,.9,.96),sn); gSnowK=vec4(normalize(fn+vec3(0.,.25,0.)),1.); /* far slopes hold snow on ledges too small to see */`,
+        )
+        /* rough rock far away mirrors nothing: the light from all sides stands in for a second look at the sky */ .replace(
+          '#include <lights_fragment_maps>',
+          THREE.ShaderChunk.lights_fragment_maps.replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )', 'iblIrradiance * RECIPROCAL_PI'),
         )
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=.3; material.specularF90=.1;')
         .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(fn,0.)).xyz);')
@@ -897,7 +901,9 @@ export class Terrain {
     ct.anisotropy = 8;
     if (marks) marks.anisotropy = 2;
     const nt = new THREE.DataTexture(nd, n, n);
-    nt.minFilter = nt.magFilter = THREE.LinearFilter;
+    nt.minFilter = THREE.LinearMipmapLinearFilter;
+    nt.magFilter = THREE.LinearFilter;
+    nt.generateMipmaps = true;
     nt.needsUpdate = true;
     const m = this.farLook(nt, ct, F.half, [0, 0], town ? 1 : 0.6 /* the red and yellow bands are Bamyan's */, marks);
     this.far = m;
