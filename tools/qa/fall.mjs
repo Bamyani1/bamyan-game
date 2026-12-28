@@ -1,5 +1,5 @@
-// Bodies that fall, without the game: node tools/qa/fall.mjs <outdir> [row,row] [--seeds 3] [--no-pics]
-// One line of pictures for each case, and its numbers: seconds until he lies still, how deep he lies in the ground, hardest jolt, how far a joint went beyond its reach, cost.
+// Bodies that fall, without the game: node tools/qa/fall.mjs <outdir> [row,row] [--seeds 3] [--no-pics] [--ms '16.7;6.9,6.9,20.8': length of the pictures, over and over; every case once with each]
+// One line of pictures for each case, and its numbers: `high`, how far up any part of him came (m), seconds until he lies still, how deep he lies in the ground, hardest jolt, how far a joint went beyond its reach, cost.
 import fs from 'fs'; import path from 'path'; import { createServer } from 'vite'; import { launch } from './browser.mjs';
 const [, , out = 'work/fall', want = 'flat', ...more] = process.argv; fs.mkdirSync(out, { recursive: true }); const ROOT = path.resolve(import.meta.dirname, '../..'), opt = (n, d) => { const i = more.indexOf('--' + n); return i < 0 ? d : more[i + 1] ?? true; }, pics = !more.includes('--no-pics'), P = Math.PI;
 const ROWS = {
@@ -18,7 +18,7 @@ try {
   const TIMES = { up: [0.6, 1.4, 1.8, 2.2, 2.6, 3, 3.4, 3.8, 4.3, 5], hurt: [0, 0.05, 0.1, 0.15, 0.22, 0.3, 0.42, 0.55, 0.75, 1.1] }, view = { w: 230, h: 230, from: +opt('from', 1.1), dist: +opt('dist', 5.2), up: 1.5 };
   for (const row of want.split(',')) {
     const shots = TIMES[row] ?? [0, 0.15, 0.3, 0.45, 0.6, 0.8, 1.0, 1.3, 1.8, 3.2];
-    const all = []; for (const [i, k] of ROWS[row].entries()) for (let s = 0; s < +opt('seeds', 1); s++) { const o = await p.evaluate(([k, sh, v, s]) => __fall(k, sh, v, s), [{ model: opt('model', 'looter_a#50'), ...k }, pics ? shots : [9], { ...view, from: k.from ?? view.from }, i * 10 + s + +opt('seed', 1)]); all.push(...o.pics); while (pics && all.length % shots.length) all.push(all.at(-1)); const { pics: _, ...n } = o; console.log(row, i, JSON.stringify(k), JSON.stringify(n)); }
+    const all = []; for (const [i, k] of ROWS[row].entries()) for (const ms of String(opt('ms', '')).split(';')) for (let s = 0; s < +opt('seeds', 1); s++) { const o = await p.evaluate(([k, sh, v, s]) => __fall(k, sh, v, s), [{ model: opt('model', 'looter_a#50'), ...(ms && { steps: ms.split(',').map(Number) }), ...k }, pics ? shots : [9], { ...view, from: k.from ?? view.from }, i * 10 + s + +opt('seed', 1)]); all.push(...o.pics); while (pics && all.length % shots.length) all.push(all.at(-1)); const { pics: _, ...n } = o; console.log(row, i, ms, JSON.stringify(k), JSON.stringify(n)); }
     if (pics) { const d = await p.evaluate(async ({ all, cols }) => { const im = await Promise.all(all.map(async (s) => { const i = new Image(); i.src = s; await i.decode(); return i; })), w = im[0].width, h = im[0].height, c = document.createElement('canvas'); c.width = w * cols; c.height = h * Math.ceil(im.length / cols); const x = c.getContext('2d'); im.forEach((i, n) => x.drawImage(i, (n % cols) * w, Math.floor(n / cols) * h)); return c.toDataURL('image/jpeg', 0.88); }, { all, cols: shots.length }); fs.writeFileSync(`${out}/${row}.jpg`, Buffer.from(d.split(',')[1], 'base64')); }
   }
 } finally { await b.close(); await srv.close(); }
