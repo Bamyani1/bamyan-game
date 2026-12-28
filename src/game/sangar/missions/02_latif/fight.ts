@@ -13,6 +13,7 @@ import { hardy } from '../../pieces/hardy';
 import { stopFor } from '../../trap';
 import { begin, night } from './common';
 import { desk } from './desk';
+import { nearing } from './fight_before';
 import { calls } from './fight_talk';
 import { AIM, LOST, TAKE } from './fight_words';
 import { CRATE, POST } from './place';
@@ -38,6 +39,7 @@ type Look = ConstructorParameters<typeof Man>[1];
   /** what the gun truck bears: about three magazines, a third of that counts while it drives */ PLATES = 900,
   /** above this it was the gas bottle */ BLAST = 150,
   /** of a bullet at the man behind the gun; he has 150 */ TOUGH = 0.45,
+  /** down the road to where the first of them come out */ ROAD = { x: 217, z: -227 },
   /** the lamps from the far end of the road to the crate, by their place in LAMPS */ ROW = [1, 0, 3, 2, 4, 5];
 /** What burns across the street at both ends while they come: whoever stands before it stands out dark. */
 const BURNS: Blaze[] = [
@@ -218,8 +220,9 @@ export const fight: Step = {
     m.teach('shoot', TEACH.shoot, { when: () => n.squad.alive.some((q) => q.sees), done: () => n.rifle.shots > shots });
     m.teach('load', TEACH.load, { when: () => n.rifle.clip < 3 && n.rifle.spare > 0 && n.rifle.loading < 0, done: () => n.rifle.loading >= 0 });
     m.goal(...(armed() ? AIM.armed : AIM.ready), { way: false });
-    /* from the wall with the telephone his view goes to where he has to go, or to the road */ turns(m, armed() ? { x: 250, z: -222 } : CRATE);
+    /* from the wall with the telephone his view goes to where he has to go, or to the road */ turns(m, armed() ? ROAD : CRATE);
     if (!armed()) m.mark('ak', V(CRATE.x, g.world.floorAt(CRATE.x, CRATE.z) + 0.6, CRATE.z), 'objective', TAKE);
+    nearing(m, n, w);
     await settled(m);
     w.begin(calm);
     calls(m, n, w);
@@ -233,7 +236,10 @@ export const fight: Step = {
       if (!has && armed()) {
         has = true;
         g.ui.unmark('ak');
-        if (w.t < 0) m.goal(...AIM.armed, { way: false });
+        if (w.t < 0) {
+          m.goal(...AIM.armed, { way: false });
+          if (!w.met) turns(m, ROAD);
+        }
       }
       /* how many there are he knows from the start, and when they come */ if ((here += dt) > CARD && shown !== w.left)
         g.ui.meter(NOTE.left((shown = w.left)), shown, w.total);
