@@ -3,6 +3,8 @@ export interface Faces {
   at: number[];
   v: Float32Array;
   /** solid things on roofs, the corners of each: these carry him, and stop everybody */ hulls?: number[][];
+  /** what he can stand on: benches, tables, goods */ tops?: Faces;
+  /** boxes that are drawn with another height, see town/crest.ts */ crests?: number[][];
 }
 /** One message out of the pieces: the stall of each, and nine floats for each of its triangles. */
 export function listed(l: [no: number, v: number[]][]): Faces {

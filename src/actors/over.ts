@@ -12,6 +12,8 @@ import { surface } from './ground';
   HH = 0.58,
   GRAV = 13.5;
 /** the highest edge he can pull himself up to */ const REACH = 2.05;
+/** what he can climb: walls, and what is drawn before them, cars and loose things */ const THINGS = SOLID | G.FACE | G.PROP | G.VEHICLE,
+  STRAIGHT = { x: 0, y: 0, z: 0, w: 1 };
 /** a jump lifts him this far, m; and the steepest ground that carries him, as the height of its normal: 50 degrees, as in the hero's own walk */ const LEAP = 0.84,
   FLAT = 0.64;
 const V = () => new THREE.Vector3(),
@@ -90,7 +92,10 @@ export const build = (r: Rig): Build => {
   return { hip: r.lib.ankle * r.bs * r.root.scale.y + leg * 0.99, leg: leg * 0.985, arm: long('L_Forearm', 'L_Hand') };
 };
 /** up to this height he steps up with one foot, from there the wall carries his feet first, m */ const STEP = 0.82;
-/** the elbows point back and out while he pulls and presses */ const ELBOW = [new THREE.Vector3(0.6, -0.3, -0.74), new THREE.Vector3(-0.6, -0.3, -0.74)];
+/** the elbows point back and out while he pulls and presses */ const ELBOW = [
+  new THREE.Vector3(0.6, -0.3, -0.74),
+  new THREE.Vector3(-0.6, -0.3, -0.74),
+];
 /** Where a foot stands: from when it is on its way there, when it is there, metres past the edge, the height, and whether that is the face of the wall. */
 interface Hold {
   go: number;
@@ -141,7 +146,8 @@ export class Climb {
     const h = (this.h = e.top - e.from.y),
       run = Math.min(5, e.speed);
     this.high = h > 1.15;
-    this.dur = h > STEP ? 0.7 + 0.42 * h + 0.35 * Math.max(0, e.top - e.to.y - 0.7) : e.over ? 0.66 + 0.3 * h - 0.03 * run : 0.5 + 0.5 * h - 0.025 * run;
+    this.dur =
+      h > STEP ? 0.7 + 0.42 * h + 0.35 * Math.max(0, e.top - e.to.y - 0.7) : e.over ? 0.66 + 0.3 * h - 0.03 * run : 0.5 + 0.5 * h - 0.025 * run;
     this.way = this.plan();
     this.side.set(e.dir.z, 0, -e.dir.x);
   }
@@ -255,7 +261,10 @@ export class Climb {
         /* down off the top of it */ out.lerpVectors(A, _c, ease(f));
         out.y = A.y + 0.04 * w + (_c.y - A.y) * ease((f - 0.28) / 0.72);
       } else rim(A, _c, over, f, out, k >= 0 ? 0 : clamp((hip.dot(e.dir) - A.dot(e.dir)) / 0.35));
-      /* the leg swings out to the side and round the hip, not through it */ out.addScaledVector(this.side, (i ? -1 : 1) * (n.wall ? 0.03 : 0.17) * w);
+      /* the leg swings out to the side and round the hip, not through it */ out.addScaledVector(
+        this.side,
+        (i ? -1 : 1) * (n.wall ? 0.03 : 0.17) * w,
+      );
       if (out.y < e.top + this.ankle) out.addScaledVector(e.dir, -0.05 * w);
       const r = _w.copy(out).sub(hip),
         near = 0.4 * this.b.leg,
@@ -264,7 +273,10 @@ export class Climb {
       this.tilt[i] = n.wall ? 0.75 * f : this.tilt[i] * (1 - f) - 0.25 * w;
       return false;
     }
-    /* higher than the leg is long: on the ground the heel comes up, on the wall the foot climbs along */ const flat = Math.hypot(hip.x - out.x, hip.z - out.z),
+    /* higher than the leg is long: on the ground the heel comes up, on the wall the foot climbs along */ const flat = Math.hypot(
+        hip.x - out.x,
+        hip.z - out.z,
+      ),
       least = hip.y - Math.sqrt(Math.max(0.01, this.b.leg ** 2 - flat * flat)),
       lift = Math.max(0, least - out.y),
       wall = k >= 0 && !!H[k].wall;
@@ -293,7 +305,8 @@ export class Climb {
     }
     for (let i = 0; i < 2; i++) {
       const come = Math.min(1, u * 12 + 0.25);
-      if (e.speed > 1.5 && come < 1) this.left[i].copy(r.bone(i ? 'R_Foot' : 'L_Foot', this.foot[i])); /* a foot still on its way is caught, not pulled back */
+      if (e.speed > 1.5 && come < 1)
+        this.left[i].copy(r.bone(i ? 'R_Foot' : 'L_Foot', this.foot[i])); /* a foot still on its way is caught, not pulled back */
       this.on[2 + i] = this.tread(i, u, root.localToWorld(r.local(i ? 'R_Thigh' : 'L_Thigh', _v)), _b);
       root.worldToLocal(r.footT[i].copy(_b));
       r.footTilt[i] = this.tilt[i] * keep;
@@ -368,7 +381,12 @@ export class Over {
   /** Hands, feet or a knee on something, for whoever makes it heard. */
   touch(kind: 'vault' | 'climb' | 'land' | 'kneel' | 'slide', hard: number) {
     if (next.on)
-      this.h.g.emit('body:move', { kind, pos: this.h.position.clone(), surface: this.h.wade ? 'water' : surface(this.h.g, this.h.p), hard: clamp(hard) });
+      this.h.g.emit('body:move', {
+        kind,
+        pos: this.h.position.clone(),
+        surface: this.h.wade ? 'water' : surface(this.h.g, this.h.p),
+        hard: clamp(hard),
+      });
   }
   land(v: number) {
     this.h.g.emit('player:land', { speed: v });
@@ -401,12 +419,7 @@ export class Over {
     let y: number | null = null;
     for (let i = 0; i < 17 && (y === null || y < p.y - 0.12); i++) {
       const r = i === 0 ? 0 : i < 9 ? 0.13 : 0.25,
-        t = this.h.g.physics.raycast(
-          _v.set(p.x + r * Math.sin(i * 0.7854), p.y + 0.4, p.z + r * Math.cos(i * 0.7854)),
-          DOWN,
-          0.8,
-          SOLID | G.PROP | G.VEHICLE | G.FACE,
-        );
+        t = this.h.g.physics.raycast(_v.set(p.x + r * Math.sin(i * 0.7854), p.y + 0.4, p.z + r * Math.cos(i * 0.7854)), DOWN, 0.8, THINGS);
       if (t && t.dist > 0.15 && t.normal.y > FLAT && (y === null || t.point.y > y)) y = t.point.y;
     }
     return y;
@@ -416,33 +429,52 @@ export class Over {
       p = this.h.p.y;
     this.sure = Math.min(p, y === null ? this.sure : y + 0.12);
   }
+  /** What stops him, but no car that moves. */
+  private stops(o: THREE.Vector3, dir: THREE.Vector3, max: number) {
+    const h = this.h.g.physics.raycast(o, dir, max, THINGS);
+    if (h && h.collider.collisionGroups() >>> 16 === G.VEHICLE) {
+      const v = h.collider.parent()?.linvel();
+      if (v && Math.hypot(v.x, v.y, v.z) > 0.3) return null;
+    }
+    return h;
+  }
   /** What he can climb or step over from p, looking that way, at the speed s. */
   private wall(p: THREE.Vector3, yaw: number, s: number): Edge | null {
-    const P = this.h.g.physics;
-    const d = _d.set(Math.sin(yaw), 0, Math.cos(yaw));
-    const range = R + 0.45 + s * 0.17;
-    let h = null;
-    for (const y of [0.42, 0.8]) {
-      h = P.raycast(_v.set(p.x, p.y + y, p.z), d, range);
-      if (h && Math.abs(h.normal.y) < 0.5 && -(h.normal.x * d.x + h.normal.z * d.z) > 0.55) break;
-      h = null;
+    const d = _d.set(Math.sin(yaw), 0, Math.cos(yaw)),
+      range = R + 0.45 + s * 0.17,
+      seen: number[] = [];
+    // the front of it: a wall, or only the plate of a table or the sill of a car
+    for (const y of [0.42, 0.8, 0.6, 0.72, 1, 1.3]) {
+      const h = this.stops(_v.set(p.x, p.y + y, p.z), d, range);
+      if (h && Math.abs(h.normal.y) < 0.5 && -(h.normal.x * d.x + h.normal.z * d.z) > 0.55 && !seen.some((q) => Math.abs(q - h.dist) < 0.06))
+        seen.push(h.dist);
     }
-    if (!h) return null;
+    for (const q of seen.sort((a, b) => a - b))
+      /* the foot of an earth wall stands out before its top */ for (const k of [0, 0.15]) {
+        const e = this.edge(p, d, q + k, s);
+        if (e) return e;
+      }
+    return null;
+  }
+  /** The top of what stands at the distance `far`, and where he ends. */
+  private edge(p: THREE.Vector3, d: THREE.Vector3, far: number, s: number): Edge | null {
+    const P = this.h.g.physics,
+      hx = p.x + d.x * far,
+      hz = p.z + d.z * far;
     // the top: looked for from just above a low wall first, so that a roof does not hide it; then as high as his hands reach
-    const hx = h.point.x,
-      hz = h.point.z;
-    const down = (k: number, y = 1.7) => P.raycast(_v.set(hx + d.x * k, p.y + y, hz + d.z * k), DOWN, y + 2.8);
+    const down = (k: number, y = 1.7) => P.raycast(_v.set(hx + d.x * k, p.y + y, hz + d.z * k), DOWN, y + 2.8, THINGS);
     let from = 1.7,
       t = down(0.16);
     if (!t || t.dist < 0.02 || from - t.dist > 1.15) {
       from = REACH + 0.25;
       t = down(0.16, from);
-      if (!t || t.dist < 0.2 || t.normal.y < 0.75) return null;
+      if (!t || t.dist < 0.2) return null;
     }
+    if (t.normal.y < 0.75 || (t.collider.collisionGroups() >>> 16) & G.BARE) return null;
     const ht = from - t.dist,
       top = p.y + ht;
     if (ht < 0.36 || ht > REACH || (from === 1.7 && t.dist < 0.02)) return null;
-    if (P.raycast(_v.set(p.x, top + 0.45, p.z), d, h.dist + 1.1)) return null;
+    if (P.raycast(_v.set(p.x, top + 0.45, p.z), d, far + 1.1, THINGS)) return null;
     if (P.raycast(_v.set(p.x, p.y + 1, p.z), _w.set(0, 1, 0), Math.max(1.25, ht + 0.7))) return null;
     let thick = 0.16;
     while (thick < 1) {
@@ -455,23 +487,26 @@ export class Over {
       fy = f ? p.y + from - f.dist : -1e9;
     /* where he ends there must be something to stand on, and not only the rim of a slope */ const on = down(0.42, from);
     const over = ht <= 1.15 ? !!f && fy < top - 0.3 && fy > p.y - 1.6 : thick < 0.45;
-    if (!over && (!on || on.normal.y < FLAT || Math.abs(p.y + from - on.dist - top) > 0.35)) return null;
-    const b = !over
-      ? new THREE.Vector3(hx + d.x * 0.42, top, hz + d.z * 0.42)
-      : ht <= 1.15
-        ? new THREE.Vector3(hx + d.x * beyond, fy, hz + d.z * beyond)
-        : new THREE.Vector3(hx + d.x * (thick + 0.36), Math.max(fy, top - 0.75), hz + d.z * (thick + 0.36));
-    if (
-      this.h.g.physics.world.intersectionWithShape(
-        { x: b.x, y: b.y + HH + R + 0.1, z: b.z },
-        { x: 0, y: 0, z: 0, w: 1 },
-        new RAPIER.Capsule(HH * 0.9, R * 0.85),
-        undefined,
-        groups(0xffff, SOLID),
+    const ends = (over: boolean): Edge | null => {
+      if (!over && (!on || on.normal.y < FLAT || Math.abs(p.y + from - on.dist - top) > 0.35)) return null;
+      const b = !over
+        ? new THREE.Vector3(hx + d.x * 0.42, p.y + from - on!.dist, hz + d.z * 0.42)
+        : ht <= 1.15
+          ? new THREE.Vector3(hx + d.x * beyond, fy, hz + d.z * beyond)
+          : new THREE.Vector3(hx + d.x * (thick + 0.36), Math.max(fy, top - 0.75), hz + d.z * (thick + 0.36));
+      if (
+        P.world.intersectionWithShape(
+          { x: b.x, y: b.y + HH + R + 0.1, z: b.z },
+          STRAIGHT,
+          new RAPIER.Capsule(HH * 0.9, R * 0.85),
+          undefined,
+          groups(0xffff, THINGS),
+        )
       )
-    )
-      return null;
-    return { from: p.clone(), to: b, dir: d.clone(), edge: new THREE.Vector3(hx, top, hz), top, thick, over, speed: s };
+        return null;
+      return { from: p.clone(), to: b, dir: d.clone(), edge: new THREE.Vector3(hx, top, hz), top, thick, over, speed: s };
+    };
+    /* no room behind it: then he stays on it */ return ends(over) ?? (over && ht <= 1.15 ? ends(false) : null);
   }
   private tryVault() {
     const yaw = this.h.wish.m > 0.2 ? Math.atan2(this.h.wish.x, this.h.wish.z) : this.h.yaw,
@@ -560,7 +595,7 @@ export class Over {
     this.h.vy = -1;
     this.air = 0;
     this.vault = null;
-    const f = this.h.g.physics.raycast(_w.set(this.h.p.x, this.h.p.y + 0.3, this.h.p.z), DOWN, 0.6, SOLID);
+    const f = this.h.g.physics.raycast(_w.set(this.h.p.x, this.h.p.y + 0.3, this.h.p.z), DOWN, 0.6, SOLID | G.PROP | G.VEHICLE);
     this.h.ground = !!f;
     if (f) {
       this.h.g.emit('player:land', { speed: 2.5 });
@@ -630,7 +665,8 @@ export class Over {
       }
     }
     if (this.air > 0.32 && !this.vault && !this.h.busy && !this.h.rig?.playing('fall')) this.h.rig?.play('fall', { fade: 0.25, fadeOut: 0.12 });
-    if (this.h.ground && this.jumpT < 0 && this.air === 0 && (this.h.rig?.playing('fall') || this.h.rig?.playing('jump_start'))) this.h.rig?.stop(false, 0.14);
+    if (this.h.ground && this.jumpT < 0 && this.air === 0 && (this.h.rig?.playing('fall') || this.h.rig?.playing('jump_start')))
+      this.h.rig?.stop(false, 0.14);
   }
   /** Coming down from a jump, both feet reach for the ground before it is there. */
   reachDown(dt: number, r: Rig) {
