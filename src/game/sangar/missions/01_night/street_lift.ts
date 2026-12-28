@@ -46,6 +46,7 @@ export class View {
     yaw: number;
     pitch: number;
     /** only until he walks */ loose?: boolean;
+    /** so far round, that his back does not hide the old man */ past?: number;
   } | null = null;
   private his = false;
   private side = 0;
@@ -86,6 +87,9 @@ export class View {
       if (!on && this.w < 0.01) c.beside = this.w = 0;
     }
     if (on && !this.his) {
+      const q = this.k.h.position,
+        to = Math.atan2(q.x - P.position.x, q.z - P.position.z);
+      if (on.past && Math.hypot(q.x - P.position.x, q.z - P.position.z) > 0.4) on.yaw = to + (wrap(c.yaw - to) < 0 ? -on.past : on.past);
       c.yaw += wrap(on.yaw - c.yaw) * e(2.4);
       c.pitch += (on.pitch - c.pitch) * e(2.4);
     }
@@ -317,7 +321,7 @@ export async function raise(m: Run, k: Kaka, view: View, stands: () => void) {
       P.crouching = false;
       P.pose = pose;
       P.guide = { ...k.beside(0.82, 0.24), yaw: FACE, hand: null, side: 0 };
-      /* from the side: else his back hides the old man */ view.show({ k: 0.6, yaw: KAKA_AT.yaw + Math.PI + 0.75, pitch: -0.2 });
+      /* from the side: else his back hides the old man */ view.show({ k: 0.6, yaw: P.camera.yaw, pitch: -0.2, past: 0.75 });
     },
   );
   await m.until((dt) => {
