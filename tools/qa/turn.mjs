@@ -1,5 +1,5 @@
 // Picture series for the first screen of the website: the page shows them by scroll or by mouse, so every picture is one place of the camera or one hour.
-// node tools/qa/turn.mjs <day|fly|night> [--tall] [--every 1] [--size 2560x1440] [--out out]   needs a running game: URL_BASE, else port 5199
+// node tools/qa/turn.mjs <day|fly|night|try|a name from sights.json> [--tall] [--every 1] [--size 2560x1440] [--out out]   needs a running game: URL_BASE, else port 5199
 // On GitHub: npm run cloud -- --mac <branch> "turn.mjs fly --out out" --to <folder>
 import fs from 'fs';
 import { clock } from './clock.mjs';
@@ -12,10 +12,12 @@ const { launch } = await import('./browser.mjs'),
   EVERY = +opt('--every', 1),
   OUT = `${opt('--out', 'out')}/${what}_${tall ? 'tall' : 'wide'}`,
   [width, height] = opt('--size', tall ? '1080x2160' : '2560x1440').split('x').map(Number),
-  COUNT = { day: 90, fly: 150, night: 101 }[what];
+  SIGHTS = JSON.parse(fs.readFileSync(opt('--sights', new URL('./sights.json', import.meta.url)), 'utf8')),
+  COUNT = { day: 90, fly: 150, night: 101, try: SIGHTS.try?.length }[what] ?? SIGHTS[what].n,
+  LAKE = what === 'try' ? SIGHTS.lake : SIGHTS[what]?.lake;
 
 /** In the page. A view is x, height above the sea, z, the same of what it looks at, and the angle of the lens. */
-function stage([what, tall]) {
+function stage([what, tall, sights]) {
   const g = __game,
     e = g.engine,
     P = g.player,
@@ -135,13 +137,46 @@ function stage([what, tall]) {
       },
     },
   };
+  /* a sight: heights are above the ground there; the camera goes through its views, or stands (try: one picture per view, the hour in front) */
+  const up = ([x, y, z, a, b, d, f]) => [x, H(x, z) + y, z, a, H(a, d) + b, d, f],
+    look = async (v, first) => {
+      const l = Math.hypot(v[3] - v[0], v[5] - v[2]) || 1;
+      if (first) P.teleport(v[0] - ((v[3] - v[0]) / l) * 9, v[2] - ((v[5] - v[2]) / l) * 9);
+      view = v;
+      await settle(first ? 400 : 60);
+      await steps(first ? 12 : 2, 2);
+    };
+  S.try = {
+    set() {},
+    async at(u) {
+      const [h, ...v] = sights.try[Math.round(u * (sights.try.length - 1))];
+      g.sky.set(h, true);
+      await look(up(v), true);
+    },
+  };
+  for (const [n, q] of Object.entries(sights))
+    if (q.views)
+      S[n] = {
+        async set() {
+          g.sky.set(q.hour, true);
+          this.way = (tall && q.tall ? q.tall : q.views).map(up);
+          await look(this.way[0], true);
+        },
+        at(u) {
+          const v = curve(this.way, u);
+          if (tall && !q.tall) v[6] += 12;
+          return look(v);
+        },
+      };
   if (what !== 'night') {
     g.sky.frozen = true;
     g.sky.force = 'summer';
     g.sky.setWeather('clear', 0);
-    g.npcs.setAmbient(0);
-    g.vehicles.setTraffic(0);
-    for (const n of [...g.npcs.list]) n.remove();
+    if (!sights.people.includes(what)) {
+      g.npcs.setAmbient(0);
+      g.vehicles.setTraffic(0);
+      for (const n of [...g.npcs.list]) n.remove();
+    }
     /* a bare sky: the name of the game stands in it */ Object.defineProperty(g.sky.clouds, 'cover', { get: () => -1, set() {} });
     g.sky.clouds.skip(0);
   }
@@ -152,6 +187,21 @@ function stage([what, tall]) {
   green.fragmentShader = 'void main(){gl_FragColor=vec4(0.,2.,0.,1.);}';
   window.__turn = {
     set: () => S[what].set(),
+    async lakes() {
+      let done = false;
+      __amir.trip.go(true).then(() => (done = true));
+      for (let i = 0; !done; i++) (await __clock.step(), await rest(i % 10 ? 0 : 20));
+    },
+    /* where the places of the map stand in the picture, and whether the land hides them */
+    pins: (l) =>
+      l.map(([x, z, y]) => {
+        const t = c.position.clone().set(x, H(x, z) + y, z),
+          o = c.position;
+        let free = 1;
+        for (let k = 0.02; k < 0.985; k += 0.01) if (H(o.x + (t.x - o.x) * k, o.z + (t.z - o.z) * k) > o.y + (t.y - o.y) * k + 2) free = 0;
+        t.project(c);
+        return [+t.x.toFixed(4), +t.y.toFixed(4), t.z < 1 ? free : 0];
+      }),
     pic: async (u) => (await S[what].at(u), still()),
     land() {
       dome.material = green;
@@ -173,15 +223,20 @@ await p.addInitScript(clock);
 await p.goto(`${process.env.URL_BASE ?? 'http://localhost:5199'}/?qa&off=audio&quality=${opt('--quality', 'ultra')}&${what === 'night' ? 'god&mission=s01_night&step=3' : 't=17'}`, { timeout: 200000 });
 await p.waitForFunction('window.__ready', null, { polling: 500 });
 await p.evaluate(() => __clock.take());
-await p.evaluate(stage, [what, tall]);
+await p.evaluate(stage, [what, tall, SIGHTS]);
+if (LAKE) await p.evaluate(() => __turn.lakes());
 await p.evaluate(() => __turn.set());
 told('ready');
 fs.mkdirSync(OUT, { recursive: true });
+const pins = [];
 for (let i = 0; i < COUNT; i += EVERY) {
   const put = (name, jpg) => fs.writeFileSync(`${OUT}/${name}${String(i).padStart(3, '0')}.jpg`, Buffer.from(jpg, 'base64'));
-  put('', await p.evaluate((u) => __turn.pic(u), i / (COUNT - 1)));
-  if (what !== 'day') put('land', await p.evaluate(() => __turn.land()));
+  put('', await p.evaluate((u) => __turn.pic(u), i / (COUNT - (SIGHTS[what]?.round ? 0 : 1))));
+  if (SIGHTS[what]?.pins) pins.push(await p.evaluate((l) => __turn.pins(l), SIGHTS[what].pins));
+  if (what === 'try') told(i, 'of', COUNT);
+  if (what === 'fly' || what === 'night') put('land', await p.evaluate(() => __turn.land()));
 }
+if (pins.length) fs.writeFileSync(`${OUT}/pins.json`, JSON.stringify(pins));
 told(what, 'done');
 await b.close();
 process.exit(0);
