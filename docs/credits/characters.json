@@ -145,6 +145,18 @@
   "changes": "Straps and flaps cut away, holes closed, coloured again from the pictures, bottle and shoulder straps made new, thinned (tools/characters/jan/bag.py, pack.py)."
  },
  {
+  "source": "DAViD, a tool that reads from a picture which way the skin faces",
+  "author": "Microsoft Corporation",
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/DAViD",
+  "used": {
+   "models": [
+    "Jan's face: its shape, folds and wrinkles, read from this project's own pictures of him"
+   ]
+  },
+  "changes": "What it read turns the points of his head and becomes the relief of his skin (tools/characters/jan/facing.py, fit.py, skin.py)."
+ },
+ {
   "source": "Original work for this project: Jan of the test version",
   "author": "Project",
   "licence": "Project licence",
