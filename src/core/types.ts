@@ -214,7 +214,7 @@ export interface VehiclesApi {
   keepClear(x: number, z: number, r: number): void;
   /** A free place to stand beside a car, metres to its left and to its front of its middle, or null. */
   stand(v: Vehicle, left: number, front: number): V3 | null;
-  /** The Bugatti stands in front of the hero's home from now on. False: he sits in it, or there is no room. */ bring(): Promise<boolean>;
+  /** A new Bugatti stands on a free place near the player, and the one before it is gone. 'in': he sits in it. 'none': no room anywhere near. */ bring(): Promise<'here' | 'in' | 'none'>;
   /** Fire and a loud bang at a place; hurts who stands near. With a vehicle: that one burns out. */ burst?(p: V3, v?: Vehicle): void;
   /** Shortest road route between two points as x,z waypoints. */
   route(from: V3, to: V3): [number, number][];

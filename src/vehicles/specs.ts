@@ -40,6 +40,8 @@ export interface Spec {
   bike?: boolean;
   /** wheels that stand free of the body: half the width of the body between them; size[0] is then the width over the wheels */ open?: number;
   /** hold of knobbly tyres on loose ground */ loose?: number;
+  /** how much more its tyres hold while it brakes, and Space brakes on all four wheels; it locks the rear ones only for a slow, sharp turn */ bite?: number;
+  /** it helps its driver on loose ground: all four wheels pull alike, and the gas eases off as soon as the tail comes out */ calm?: boolean;
   /** its file is fetched only when somebody asks for the car */ late?: boolean;
   /** clean and glossy, without rust or scratches */ kept?: boolean;
   /** grid of the distant versions, finer for thin tubes */ cells?: [number, number];
@@ -413,18 +415,20 @@ SPECS.buggy = {
   belt: 0.75,
   colors: [0xc8b48a, 0x2f6f78, 0x9c3a1e, 0xd6d0c0, 0x4d5a3c],
 };
-/** Bugatti Chiron. Real: 1995 kg, 1103 kW, all four wheels driven, 0 to 100 in 2.4 s. Its springs are softer and stand higher than the real ones, for the tracks here, and it stops at 300 km/h. */
+/** Bugatti Chiron. Real: 1995 kg, 1103 kW, all four wheels driven, 0 to 100 in 2.4 s. Its springs are softer and stand higher than the real ones, for the tracks here, and it stops gaining at 320 km/h. It brakes harder than any real car, because the roads here are short. */
 SPECS.bugatti = {
   file: 'bugatti',
   late: true,
   kept: true,
+  calm: true,
   mass: 1995,
   comY: 0.4,
   comZ: -0.08,
   force: 23000,
   power: 900e3,
-  top: 83,
-  brake: 11.5,
+  top: 89,
+  brake: 17.5,
+  bite: 1.6,
   rear: 0.6,
   awd: true,
   change: 0.06,
@@ -438,7 +442,7 @@ SPECS.bugatti = {
   roll: 0.8,
   hp: 160,
   clear: 0.19,
-  gears: [24, 36, 48, 61, 74, 88],
+  gears: [24, 37, 50, 64, 79, 94],
   size: [2.04, 1.25, 4.54, 0.358, 0.872, 1.329, -1.387],
   seat: [0.37, 0.225, -0.02],
   cargo: [0, 0.75, 1.5],

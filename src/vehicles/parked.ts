@@ -69,8 +69,6 @@ const ROOM: Record<string, number> = { bakery_oven: 8 };
 const HOME_SURF: [number, number, number] = [-661, -583.6, 1.61];
 /** The buggy a few metres behind it. */
 const HOME_BUGGY: [number, number, number] = [-670, -583.4, 1.61];
-/** The Bugatti, between the Surf and the gate. It stands there only after its word was typed (game/words.ts). */
-const HOME_BUGATTI: [number, number, number] = [-654.8, -584.1, 1.61];
 /** Places kept free on request: x, z, radius. */
 export const KEEP: [number, number, number][] = [];
 /** The square of 10 m a place lies in, as one number: this is asked for every person at every step. */
@@ -183,27 +181,6 @@ export class ParkedRows {
         return true;
     }
     return false;
-  }
-  private bugatti: Spot | null = null;
-  /** Parks the Bugatti in front of the hero's home. One that is out somewhere comes back, but not from under him: false. */
-  async bring() {
-    const x = this.x,
-      S = SPECS.bugatti;
-    if (x.player?.look === 'bugatti') return false;
-    await x.models.load(S.file);
-    for (const c of [...x.list]) if (c.look === 'bugatti') c.remove();
-    let s = this.bugatti;
-    if (!s) {
-      s = this.put(...HOME_BUGATTI, 'corolla', 0, 0.5, 'bugatti');
-      if (!s) return false;
-      s.hex = S.colors[0];
-      s.color.setHex(s.hex);
-      s.dust = 0.02;
-      this.bugatti = s;
-    }
-    s.car = null;
-    s.gone = false;
-    return true;
   }
   /** Whatever the rows put into a pole moves along the road to the nearest free place. This comes after all rows, so the others stay where they are. */
   private offPoles() {
@@ -725,7 +702,7 @@ export class ParkedRows {
         a[o] = s.color.r;
         a[o + 1] = s.color.g;
         a[o + 2] = s.color.b;
-        a[o + 3] = s.dust + (s.kind === 'taxi' ? 2 : s.look === 'surf' || SPECS[s.look].kept ? 4 : 0);
+        a[o + 3] = s.dust + (s.kind === 'taxi' ? 2 : s.look === 'surf' ? 4 : 0);
       }
       l.n++;
     };

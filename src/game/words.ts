@@ -3,8 +3,9 @@ import type { Game } from '../core/types';
 /** Words that do something when they are typed while playing. */
 const WORDS: Record<string, (g: Game) => void> = {
   motarlux: (g) =>
-    void g.vehicles.bring().then((ok) => {
-      if (ok) g.ui.toast(['Bugatti'], ["It is parked in front of your family's house, beside the Hilux Surf."]);
+    void g.vehicles.bring().then((q) => {
+      if (q === 'here') g.ui.toast(['Bugatti'], ['It stands close to you. Get in with {F}.']);
+      else if (q === 'none') g.ui.toast(['No room for the Bugatti'], ['Go to a road or an open place and type it again.']);
     }),
 };
 /** Milliseconds between two letters, and how long the map waits to see whether an M begins a word. */

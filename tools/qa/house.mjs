@@ -1,4 +1,4 @@
-// The front of the hero's home: no Bugatti until "motarlux" is typed, then one, parked; the letters of the word do nothing else; M alone still opens the map; the horse comes to a whistle.
+// The front of the hero's home: no Bugatti until "motarlux" is typed, then one, close to him, and the same at other places of the map; the letters of the word do nothing else; M alone still opens the map; the horse comes to a whistle.
 // Usage: BLIND=1 node tools/qa/house.mjs [outdir for pictures, needs no BLIND]   (URL_BASE: a running server)
 import fs from 'fs';
 import { launch } from './browser.mjs';
@@ -39,7 +39,7 @@ try {
         },
         [x, z, tx, tz, d],
       ),
-    cars = () => ev(() => __game.vehicles.list.filter((v) => v.look === 'bugatti').map((v) => [+v.position.x.toFixed(1), +v.position.z.toFixed(1), v.parked])),
+    cars = () => ev(() => __game.vehicles.list.filter((v) => v.look === 'bugatti').map((v) => [+v.position.x.toFixed(1), +v.position.z.toFixed(1), +v.up.y.toFixed(2)])),
     type = async (w, gap) => {
       for (const c of w) {
         await p.keyboard.press(c, { delay: 40 });
@@ -57,7 +57,7 @@ try {
   await p.waitForFunction(() => __game.vehicles.list.some((v) => v.look === 'bugatti'), null, { timeout: 60000 }).catch(() => {});
   await nap(2);
   const at = await cars();
-  say('the word parks one', at.length === 1 && at[0][2], JSON.stringify(at));
+  say('the word brings one close to him', at.length === 1 && Math.hypot(at[0][0] + 648, at[0][1] + 590) < 16, JSON.stringify(at));
   const toast = await ev(() => document.querySelector('.b-toasts')?.textContent);
   say('it is said', /Bugatti/.test(toast ?? ''), toast);
   await shot('after');
@@ -79,6 +79,18 @@ try {
       await nap(1);
       await shot(n);
     }
+  const roads = await ev(() => [40, 400, 900, 1500, 2300].map((i) => { const R = __game.world.roads.filter((r) => r.p.length > 30), r = R[i % R.length], k = Math.floor(r.p.length / 6) * 3; return [r.p[k], r.p[k + 2]]; })),
+    PLACES = { 'in the yard': [-640, -575], 'in the town': [0, 0], 'in the fields': [-300, -60], 'on a slope': [-500, -900], ...Object.fromEntries(roads.map((r, i) => ['on road ' + i, r])) };
+  if (process.env.ONLY) for (const k in PLACES) if (!k.includes(process.env.ONLY)) delete PLACES[k];
+  for (const [n, [x, z]] of Object.entries(PLACES)) {
+    await look(x, z, x + 10, z);
+    await nap(2.5);
+    const r = await ev(() => __game.vehicles.bring());
+    await nap(1.5);
+    const q = await ev(() => { const P = __game.player.position, c = __game.vehicles.list.filter((v) => v.look === 'bugatti'); return c.map((v) => ({ d: +Math.hypot(v.position.x - P.x, v.position.z - P.z).toFixed(1), up: +v.up.y.toFixed(2), moved: +v.speed.toFixed(1), hp: v.health, y: +(v.position.y - P.y).toFixed(1) })); });
+    say(n, r === 'here' && q.length === 1 && q[0].d < 75 && q[0].up > 0.93 && Math.abs(q[0].moved) < 0.4, r + ' ' + JSON.stringify(q));
+    await shot(n.replace(/ /g, '-'));
+  }
   await look(-655, -592, -640, -592);
   await p.keyboard.press('h');
   await nap(9);

@@ -7,7 +7,7 @@ let base = process.env.URL_BASE, server = null; if (!base) { const { createServe
 process.env.BLIND = '1'; process.env.DARK = '1'; process.env.LONG ??= '30'; const b = await launch(), all = [];
 try {
   const p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', (e) => console.log('ERROR', e.message)); await p.routeWebSocket(/.*/, () => {}); await p.addInitScript(clock);
-  await p.goto(`${base}/?qa&notraffic&quality=low&t=12`); await p.waitForFunction('window.__ready', null, { timeout: 300000 }); await p.evaluate(() => { const e = __game.engine; if (e.gate) e.gate.on = false; return __clock.take(); }); await p.evaluate(lab); if (pre) await p.evaluate(pre);
+  await p.goto(`${base}/?qa&notraffic&quality=low&t=12`); await p.waitForFunction('window.__ready', null, { timeout: 300000 }); await p.evaluate(() => window.__game.vehicles.ctx.models.load('bugatti')); await p.evaluate(() => { const e = __game.engine; if (e.gate) e.gate.on = false; return __clock.take(); }); await p.evaluate(lab); if (pre) await p.evaluate(pre);
   for (const road of roads) for (const c of clocks) for (const k of kinds) { const r = await p.evaluate((a) => window.__shake(...a), [k, road, c, secs, kmh]); if (json) all.push(r); const { frames, ...s } = r; console.log(JSON.stringify(s)); }
 } finally { await b.close(); await server?.close(); }
 if (json) fs.writeFileSync(json, JSON.stringify(all)); process.exit(0);
@@ -15,7 +15,7 @@ if (json) fs.writeFileSync(json, JSON.stringify(all)); process.exit(0);
 /** Runs in the page. */
 function lab() {
   const g = window.__game, x = g.vehicles.ctx, T = window.THREE, W = g.world, turn = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), hand = { gas: 0, steer: 0 }, poll = g.input.poll.bind(g.input); g.input.poll = () => { poll(); g.input.move.x = -hand.steer; g.input.move.y = 0; g.input.trigger.gas = Math.max(0, hand.gas); g.input.trigger.brake = Math.max(0, -hand.gas); };
-  const BASE = { wagon: 'corolla', jeep: 'hilux', surf: 'hilux', buggy: 'hilux', minibus: 'van', jingle: 'truck', cargo: 'zarang', tractor: 'truck', bicycle: 'motorbike' }, ROAD = { home: [-655, -583, 200, -230], bazaar: [60, -232, 1200, -130], back: [107, 71, 502, 199] };
+  const BASE = { wagon: 'corolla', jeep: 'hilux', surf: 'hilux', buggy: 'hilux', bugatti: 'corolla', minibus: 'van', jingle: 'truck', cargo: 'zarang', tractor: 'truck', bicycle: 'motorbike' }, ROAD = { home: [-655, -583, 200, -230], bazaar: [60, -232, 1200, -130], back: [107, 71, 502, 199] };
   /* the same luck in every run */ let seed = 1; const luck = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const beat = { even: () => 1000 / 60, busy: () => (luck() < 0.15 ? 2 : 1) * (1000 / 60), fast: () => (luck() < 0.3 ? 2 : 1) * (1000 / 120), full: () => 1000 / 120 };
   let field = null; const open = () => { if (field) return field; let best = 0; for (let x = -1800; x < 1800; x += 31) for (let z = -1700; z < 1700; z += 31) { if (W.surfaceAt(x, z) !== 'dirt' || W.urbanAt(x, z) > 0.1) continue; let n = 0; const h = W.heightAt(x, z); for (let d = 0; d < 160; d += 8) if (W.surfaceAt(x, z + d) === 'dirt' && W.isClear(x, z + d, 5) && Math.abs(W.heightAt(x, z + d) - h) < 8) n++; else break; if (n > best) { best = n; field = [x, z, x, z + 160]; } } return field; };
