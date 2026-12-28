@@ -728,7 +728,7 @@ class Missions implements MissionsApi {
     return new Promise<void>((ok) => this.clocks.push({ at, ok }));
   }
   private lit = Promise.resolve();
-  /** Free play comes up out of the black when the houses round him stand. */
+  /** Free play comes up out of the black when the houses round him stand and the men of the tea house sit there. */
   private async opens() {
     const g = this.g,
       me = this.token;
@@ -736,7 +736,8 @@ class Missions implements MissionsApi {
       await this.till(g.time + 0.1);
       const k = this.houses();
       all = g.world.housed?.() === false ? 0 : all + 1;
-      /* people and cars keep the graphics chip busy long after the houses */ calm = k === n && all && (all > 12 || !g.engine.gate.busy) ? calm + 1 : 0;
+      const still = !g.engine.gate.busy && this.free.life.peopled(15);
+      /* cars keep the graphics chip busy long after the houses */ calm = k === n && all && (all > 12 || still) ? calm + 1 : 0;
       n = k;
     }
     if (me === this.token) await g.ui.fade(0, 0.9);
