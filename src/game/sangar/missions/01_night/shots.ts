@@ -33,11 +33,6 @@ const head = (q: Who) => {
     moves = crouching !== undefined && Math.abs((crouching ? 1 : 0) - low) > 0.05;
   return h && !moves && Math.hypot(h.x - p.x, h.z - p.z) < 1.1 ? h : V(p.x, p.y + (crouching ? 1 : 1.6), p.z);
 };
-/** Him standing straight, for a picture that begins while he still bends over the rifle in his hands: he gets up as soon as he speaks. From his lower foot, also on rubble. */
-export const upright = (q: Hero): Who => {
-  const [l, r] = (['L_Foot', 'R_Foot'] as const).map((b) => q.rig?.bone(b, V())?.y ?? q.position.y + 0.08);
-  return { position: V(q.position.x, Math.min(l, r) - 0.08, q.position.z), yaw: q.yaw, rig: null };
-};
 /** His face, from the first side from which it can be seen. */
 export function face(m: Run, q: Who, o: How = {}): CameraShot {
   const p = head(q),
