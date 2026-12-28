@@ -122,6 +122,10 @@ export abstract class Act {
     }
   }
   private ready = false;
+  /** Built, and everybody who belongs to it is there. */
+  get manned() {
+    return this.ready && this.people.every((p) => p.whole);
+  }
   /** Runs while the place is shown and the player is not taking part. */
   idle(_dt: number, _d: number) {}
   /** Something of it is still close to the player, so it must not vanish yet. */

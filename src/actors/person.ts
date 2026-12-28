@@ -885,9 +885,17 @@ export class Person implements FighterNpc {
     /* the skirt of the coat would stand open like a bowl */ this.c.g.engine.adopt(this.root);
   }
   /** seconds that a man has sat cross-legged */ private crossT = 0;
+  /** A man on the ground with his legs crossed. */
+  private get crossed() {
+    return this.sat && this.loopC?.[0] === 'sit_ground' && !this.rig?.sits && !/^(woman|girl)/.test(this.model);
+  }
+  /** He is loaded, and so is the shirt over his legs. */
+  get whole() {
+    return !!this.rig && (!this.crossed || this.rig.laid);
+  }
   /** His long shirt lies over his legs as soon as he sits, and hangs again when he gets up. */
   private fold(r: Rig, dt: number, D: number) {
-    const on = this.sat && this.loopC?.[0] === 'sit_ground' && !r.sits && !/^(woman|girl)/.test(this.model),
+    const on = this.crossed,
       ready = on && !r.laid && D < 28 && r.sewShirt();
     this.crossT = on && this.sinkT <= 0 ? this.crossT + dt : 0;
     if (r.laid ? !on : ready && this.crossT > 0.4) r.spread(on);

@@ -675,9 +675,7 @@ export class Life {
           continue;
         }
         const d = Math.hypot(a.spot.x - p.x, a.spot.z - p.z),
-          h = a.info.hours,
-          t = g.sky.time,
-          open = a.inSeason && (!h || (t > h[0] - 0.6 && t < h[1] + 0.6));
+          open = this.open(a);
         if (a.root && !open && d > 30 && a !== this.cur && !a.keep(p)) {
           a.hide();
           continue;
@@ -733,6 +731,17 @@ export class Life {
       return;
     }
     c.tick(dt);
+  }
+  /** A place whose people are there at this hour. */
+  private open(a: Act) {
+    const h = a.info.hours,
+      t = this.g.sky.time;
+    return a.inSeason && (!h || (t > h[0] - 0.6 && t < h[1] + 0.6));
+  }
+  /** Everybody who belongs to the places within `r` metres of him is there. */
+  peopled(r: number) {
+    const p = this.hero.position;
+    return !this.on || this.acts.every((a) => a.absent || a.manned || !this.open(a) || Math.hypot(a.spot.x - p.x, a.spot.z - p.z) > r);
   }
   private hook = (r: Rig, dt: number) => {
     if (this.cur) this.cur.pose(r, this.hands, dt);
