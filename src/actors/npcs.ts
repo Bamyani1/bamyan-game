@@ -1,7 +1,8 @@
 import type { Game, Npc, NpcModel, NpcApi, NpcSpawn, System } from '../core/types';
 import { Ambient } from './ambient';
 import { Nav } from './nav';
-import { Person, everyPart, headOf, type Ctx } from './person';
+import { later } from '../core/later';
+import { Person, everyPart, friends, headOf, type Ctx } from './person';
 import { WHO } from './lines';
 import { COLD, coatSamples, character } from './rig';
 import { shared, vehicles } from './shared';
@@ -133,6 +134,7 @@ export function create(g: Game): System {
     },
     warmed() {
       for (const n of trial.splice(0)) n.remove();
+      void later(() => friends(g));
     },
     update(dt) {
       COLD.value = g.sky.look.cold > 0.45 ? 1 : 0;

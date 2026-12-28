@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import type { Game } from '../../core/types';
 import { G, groups } from '../../core/physics';
 import type { AmirJson } from './data';
+import { get } from '../../core/get';
 const NOISE = `float gh(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float gn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y); }`;
 export const ice = { value: 0 };
 /** depth.png as bytes: the square root of the depth, one dot every 4 m. */
 export async function depths(J: AmirJson) {
-  const r = await fetch(`${import.meta.env.BASE_URL}data/amir/depth.png`);
+  const r = await get(`${import.meta.env.BASE_URL}data/amir/depth.png`);
   if (!r.ok) throw new Error('depth.png ' + r.status);
   const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const c = new OffscreenCanvas(b.width, b.height),

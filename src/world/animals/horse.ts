@@ -3,6 +3,7 @@ import type { Game } from '../../core/types';
 import { even } from '../../actors/even';
 import { frames } from '../../actors/frames';
 import { SHADE } from '../../core/shade';
+import { get } from '../../core/get';
 /** Body of a riding horse, built by tools/props/horse.py. Every hoof stays where it was put down; how leg and fetlock fold in the air was measured on moving horses (docs/credits/v3_animals.json). */
 type V = THREE.Vector3;
 type Q = THREE.Quaternion;
@@ -41,7 +42,7 @@ export const horseFile = (g: Game) =>
     return null;
   }));
 async function read(g: Game): Promise<File> {
-  const r = await fetch(`${g.assets.base}animals/horse_ride.bin`);
+  const r = await get(`${g.assets.base}animals/horse_ride.bin`);
   if (!r.ok) throw new Error(String(r.status));
   const buf = await r.arrayBuffer(),
     n = new DataView(buf).getUint32(0, true);

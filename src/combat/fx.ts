@@ -231,7 +231,7 @@ export class Fx {
   private async make() {
     const g = this.g,
       e = g.engine.uniforms,
-      pic = await g.assets.texture('fx/fx.webp', false, false, false);
+      pic = await g.assets.texture('fx/fx.avif', false, false, false);
     if (pic) {
       pic.generateMipmaps = true;
       pic.minFilter = THREE.LinearMipmapLinearFilter;

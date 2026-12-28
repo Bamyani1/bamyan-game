@@ -313,7 +313,7 @@ export class Menus {
     const g = this.g;
     this.mode = 'title';
     g.audio.music('title');
-    portraits(g, ['jan', 'latif']);
+    void portraits(g, ['jan', 'latif']);
     if (!g.q.get('t')) {
       g.sky.set(14.8);
       g.sky.frozen = true;

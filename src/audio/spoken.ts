@@ -1,5 +1,6 @@
 import type { Game, Spoken, V3, VoiceSet, VoiceWay } from '../core/types';
 import type { Mixer } from './mixer';
+import { get } from '../core/get';
 /** Spoken lines, one file each. The line on the screen starts its voice and ends it; here it gets a place and a sound of its own. */
 interface Tone {
   vol: number;
@@ -96,7 +97,7 @@ export class Voices {
     const s: Lines = { ...set, files: new Set(), bytes: new Map(), by: new Map() };
     this.sets.set(id, s);
     for (const [who, text, file, way] of set.lines) s.by.set(`${who}|${text}`, [file, way]);
-    const list = (await fetch(set.base + 'list.json')
+    const list = (await get(set.base + 'list.json')
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => [])) as string[];
     if (set.lazy) return void (s.files = new Set(list));
@@ -104,7 +105,7 @@ export class Voices {
       all = list.filter((f) => used.has(f)),
       lane = async () => {
         for (let f = all.shift(); f; f = all.shift()) {
-          const r = await fetch(`${set.base}${f}.m4a`).catch(() => null);
+          const r = await get(`${set.base}${f}.m4a`).catch(() => null);
           if (!r?.ok) continue;
           s.bytes.set(f, await r.arrayBuffer());
           s.files.add(f);
@@ -138,7 +139,7 @@ export class Voices {
   private async bytes(s: Lines, file: string) {
     let b = s.bytes.get(file);
     if (b) return b;
-    const r = await fetch(`${s.base}${file}.m4a`);
+    const r = await get(`${s.base}${file}.m4a`);
     if (!r.ok) throw new Error(`${r.status} ${file}`);
     b = await r.arrayBuffer();
     s.bytes.set(file, b);

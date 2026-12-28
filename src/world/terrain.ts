@@ -5,6 +5,7 @@ import { divide, type Parts } from '../core/parts';
 import { inCore, middleOf, TILE, tileAt, tileKey } from './valley/format';
 import { pave } from './strips';
 import { picture } from '../core/picture';
+import { both, small } from '../core/blob';
 import type { Asked, Beside } from '../core/beside';
 import { plots } from './plots';
 import { NS, corners, noise } from '../core/noise';
@@ -206,9 +207,11 @@ export class Terrain {
     this.fields = maps.ask('plots', j.channels ?? []);
     this.roads = maps.ask('roads', { roads: j.roads, bridges: j.bridges });
     this.around = maps.ask('far', { res: j.far.res, half: j.far.half });
-    this.pictures = Promise.all(LAYERS.map(async ([name, , fb]): Promise<[string, number, string]> => [name, fb, await g.assets.ext(name)])).then((list) =>
-      pics.ask('layers', { base: new URL(g.assets.base, location.href).href, list, S }),
-    );
+    this.pictures = Promise.all(LAYERS.map(async ([name, , fb]): Promise<[string, number, string]> => [name, fb, await g.assets.ext(name)])).then((list) => {
+      const base = new URL(g.assets.base, location.href).href;
+      void both(list.flatMap(([n, , e]) => ['col', 'nor', 'arm'].map((k) => base + small(n, k, e, S)))).then((l) => pics.ask('had', l));
+      return pics.ask('layers', { base, list, S });
+    });
   }
   private open(i: number, k: number) {
     return inCore(i, k) || this.tiles.has(tileKey(i, k));

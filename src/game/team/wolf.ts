@@ -1,3 +1,4 @@
+import { later } from '../../core/later';
 import * as THREE from 'three';
 import { SOLID } from '../../core/physics';
 import type { Game, LoopHandle, V3 } from '../../core/types';
@@ -61,13 +62,16 @@ const flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z),
     return t * t * (3 - 2 * t);
   };
 
-/** For the loading screen: his body, so that nothing has to be prepared when he first comes into the picture. */
+let kit = false;
+/** For `warm` of a mission with him: his body comes as soon as the title stands. How it is drawn is prepared while loading (core/kinds.json). */
 export async function wolfKit(g: Game): Promise<THREE.Object3D[]> {
-  const f = await wolfFile(g);
-  if (!f) return [];
-  const w = new Wolf(f);
-  for (const m of w.meshes) m.visible = true;
-  return [w.root];
+  if (!kit)
+    void later(async () => {
+      const f = await wolfFile(g);
+      if (f) g.engine.gate.soon(new Wolf(f).root);
+    }, true);
+  kit = true;
+  return [];
 }
 /** He joins a mission: moves with it and leaves with it. */
 export async function joinWolf(m: Run, at: P2 & { yaw?: number }, o: WolfOptions = {}): Promise<Gorgak> {
@@ -824,7 +828,9 @@ export class Gorgak {
       /* his nose at the edge of a pillar or a corner: a step to the side where it is open */ const c = cos(B.yaw),
         n = sin(B.yaw),
         e = this.stuckT > 0.1 ? this.edge : 0,
-        k = (e ? [0.2, 0.4, 0.6, -0.2, -0.4, -0.6].map((k) => k * e) : [0.2, -0.2, 0.4, -0.4, 0.6, -0.6]).find((k) => !this.nav.solid(x + c * k, z - n * k, p.y) && free(x + c * k, z - n * k));
+        k = (e ? [0.2, 0.4, 0.6, -0.2, -0.4, -0.6].map((k) => k * e) : [0.2, -0.2, 0.4, -0.4, 0.6, -0.6]).find(
+          (k) => !this.nav.solid(x + c * k, z - n * k, p.y) && free(x + c * k, z - n * k),
+        );
       if (k) {
         this.edge = Math.sign(k);
         const l = min(abs(k), 1.3 * dt) * this.edge;
