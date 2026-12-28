@@ -76,8 +76,9 @@ export const head = (m: Run, g: Goal, way: { x: number; z: number }[], label: Pa
 /** Gorgak runs ahead on this way, from the point he has not passed yet, and waits where he loses sight of him. */
 export const leads = (m: Run, way: { x: number; z: number }[]) => ahead(m, night(m).dog, way);
 export const note = (m: Run, [t, d]: [Pair, Pair]) => m.g.ui.toast(t, d);
-/** Something from the story to read while he plays on. Returns the seconds it stands there. */
-export const tells = (m: Run, [t, d]: [Pair, Pair]) => {
+/** Something from the story to read while he plays on. Returns the seconds it stands there. `now`: what stands there goes. */
+export const tells = (m: Run, [t, d]: [Pair, Pair], now = false) => {
+  if (now) m.g.ui.sweep();
   m.g.ui.toast(t, d, true);
   return 0.6 + readTime(`${t[0]} ${d[0]}`);
 };

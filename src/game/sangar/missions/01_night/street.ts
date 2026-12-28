@@ -189,7 +189,7 @@ async function taken(m: Run, k: Kaka, view: View) {
   if (rifle) void keep(g.player as unknown as Hero, rifle, his);
   else his();
   /* not in front of the barrel */ soon(m, 2.5, () => dog.heel());
-  m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 12, done: () => g.input.mouse.right });
+  m.teach('rifle', KEYS.rifle, { when: () => !!guns.now && g.time > had + 4 && g.time < had + 17, done: () => g.input.mouse.right });
   h.look = g.player.position;
   /* when he has it in his own hands */ let since = 0;
   await m.until((dt) => (since += dt) > 4 || (since > 1.6 && guns.own.length > 0));

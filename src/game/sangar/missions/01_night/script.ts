@@ -103,7 +103,7 @@ export const SCRIPT = {
   '9.1': say(S, `${F}! ${F}! Open the door! What happened? Please!`, 'door'),
   '9.4': say(S, `These are ${F}'s glasses... Where is my brother? Who took him? Who are they? What did they have against my brother?`, 'talk', 'grief'),
   '9.5': say(N, `They took him, ${S}. I wasn't strong enough. Forgive me.`, 'low', 'ashamed'),
-  '9.7': say(N, "Then we'll take them to him. I promise. We'll find your brother.", 'talk', 'moved'),
+  /* the second half of the old 9.7 */ '9.7b': say(N, "I promise. We'll find your brother.", 'talk', 'moved'),
   '9.8': say(S, 'Who were they? Do you know them? Did you see their faces?', 'talk', 'cold_anger', 0.8),
   '9.9': say(N, "No. I couldn't see properly... It was dark.", 'low', 'closed'),
 } satisfies Record<string, Say>;
@@ -164,6 +164,7 @@ export const RESTING = {
   '9.2': say(N, `${S}, it's me. Arman.`, 'low', 'ashamed'),
   '9.3': say(S, `Arman? Where's ${F}? Is he all right? Did you see him? Why don't you say anything?`, 'door'),
   '9.6': say(S, "Without these glasses he can't see a thing.", 'low', 'grief'),
+  '9.7': say(N, "Then we'll take them to him. I promise. We'll find your brother.", 'talk', 'moved'),
   '9.10': say(N, `${G}! Thank God, ${G}. He must be alive.`, 'talk', 'finally'),
   '9.11': say(S, 'How many bullets do you have? Is that rifle any good? Where did you get it?', 'talk', 'cold_anger', 0.6),
   '9.12': say(N, "It's Kaka Rahim's. There isn't one bullet left.", 'low'),

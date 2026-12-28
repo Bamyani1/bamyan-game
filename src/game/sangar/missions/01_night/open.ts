@@ -368,7 +368,7 @@ export const river: Step = {
         n.barked = false;
         void (async () => {
           (P as unknown as Hero).crouching = true;
-          tells(m, WRITTEN.send);
+          tells(m, WRITTEN.send, true);
           goal(m, GOAL.wait);
           for (let i = 0; i < 3 && !n.barked && !m.over; i++) {
             if (i) D.place(...BARK, 0);

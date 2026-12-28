@@ -595,6 +595,7 @@ export class Person implements FighterNpc {
   gone = false;
   /** Same face and coat, same person: model and colour. */ who = '';
   camD = 0;
+  /** A scene is about to show him from close by: all of him is there before the picture changes. */ close = false;
   seed = Math.random();
   private n = Math.floor(Math.random() * 60);
   // motion
@@ -2375,9 +2376,9 @@ export class Person implements FighterNpc {
     this.lodT -= dt;
     if (this.lodT <= 0) {
       this.lodT = 0.25;
-      const cut = r.lod === 0 ? 19 : 17.5;
+      const cut = this.close ? 165 : r.lod === 0 ? 19 : 17.5;
       r.setLod(D > 165 ? 2 : D > cut && r.low.length > 0 ? 1 : 0);
-      this.fine = D < (this.fine ? 8 : 7);
+      this.fine = this.close || D < (this.fine ? 8 : 7);
       r.setNear(this.fine);
       r.cast(D < 32);
       this.stride(r, D);

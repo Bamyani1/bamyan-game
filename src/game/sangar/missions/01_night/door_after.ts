@@ -292,7 +292,7 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
       },
       line9('9.4', him),
       line9('9.5', me),
-      line9('9.7', () => both(m, P, l, { d: 1.9, look: -0.12 })),
+      line9('9.7b', () => both(m, P, l, { d: 1.9, look: -0.12 })),
       line9('9.8', him),
       line9('9.9', me),
       {

@@ -25,7 +25,7 @@ const LATIF: Table = {
     /* on them first; then he asks, and looks up the lane where they have gone */ '9.4': (t) =>
       t < 2.4 ? mien({ up: -0.55, lift: 1 }) : mien({ to: t > 4.6 && t < 6.2 ? -1 : 1, up: 0.02, lift: 0.8, bend: 0.12 }),
     '9.5': () => mien({ to: 1, up: 0, lift: 0.8 }),
-    '9.7': (t) => mien({ to: t < 0.8 ? 0 : 1, up: t < 0.8 ? -0.5 : 0, lift: 0.8 }),
+    '9.7b': () => mien({ to: 1, up: 0, lift: 0.8 }),
     '9.8': () => mien({ to: 1, up: 0.02, lift: 0.4, bend: 0.14 }),
     '9.9': () => mien({ to: 1, up: 0, lift: 0.3 }),
     /* a moment too long */ long: () => mien({ to: 1, up: 0.02, lift: 0.3 }),
@@ -35,7 +35,7 @@ const LATIF: Table = {
     still: () => mien({ to: 1, up: -0.1 }),
     '9.4': (t) => mien({ to: 1, up: t > 3 ? -0.3 : -0.08 }),
     '9.5': (t) => mien({ to: 1, up: t < 1.6 ? -0.45 : -0.05, bend: 0.12 }),
-    '9.7': () => mien({ to: 1, up: 0 }),
+    '9.7b': () => mien({ to: 1, up: 0 }),
     '9.8': (t) => mien({ to: 1, up: t < 2 ? 0 : -0.15 }),
     /* he can't say it to his face */ '9.9': () => mien({ to: 1, up: -0.35, away: 0.55, bend: 0.08 }),
     long: () => mien({ to: 1, up: -0.4, away: 0.6, bend: 0.08 }),

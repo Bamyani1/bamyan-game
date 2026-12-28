@@ -91,7 +91,7 @@ export async function shots(m: Run, men: Guard[]) {
   const off = () => {
     n.live = false;
     one.mark = two.mark = null;
-    one.busy = two.busy = false;
+    one.busy = two.busy = one.n.close = two.n.close = false;
     body?.off();
     body = null;
   };
@@ -109,7 +109,7 @@ export async function shots(m: Run, men: Guard[]) {
             /* before his face is seen */ P.crouching = false;
             men.forEach((q, i) => {
               const at = on(m, AIMS[i]);
-              q.busy = true;
+              q.busy = q.n.close = true;
               q.n.position.copy(at);
               void q.n.walkTo(at.x, at.z);
               q.n.stands(at, dir(at, spot));
