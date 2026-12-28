@@ -5,6 +5,7 @@ import { divide } from '../../core/parts';
 import { inflate, TILE, tileAt, tileKey, edgeOf } from '../valley/format';
 import { lightHeight } from '../valley/light';
 import { ROW } from './data';
+import { get } from '../../core/get';
 /** Middle, knots per side and metres between them, as the tool writes them. */
 const X0 = 2560,
   Z0 = 17408,
@@ -51,7 +52,7 @@ export async function farHills(g: Game) {
   const base = `${import.meta.env.BASE_URL}data/amir/`,
     L = g.world.light!,
     [h, ct] = await Promise.all([
-      fetch(base + 'far.bin')
+      get(base + 'far.bin')
         .then((r) => {
           if (!r.ok) throw new Error('far.bin ' + r.status);
           return inflate(r);

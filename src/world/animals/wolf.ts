@@ -3,6 +3,7 @@ import type { Game } from '../../core/types';
 import { even } from '../../actors/even';
 import { frames } from '../../actors/frames';
 import { SHADE } from '../../core/shade';
+import { get } from '../../core/get';
 /** Body of the wolf: one skin, thin strips of hair over it, and movements worked out anew in every picture, so that each paw stays where it was put down, on any ground and at any pace. Built by tools/props/wolf.py. */
 type V = THREE.Vector3;
 type Q = THREE.Quaternion;
@@ -61,7 +62,7 @@ export const wolfFile = (g: Game) =>
     return null;
   }));
 async function read(g: Game): Promise<File> {
-  const r = await fetch(`${g.assets.base}animals/wolf.bin`);
+  const r = await get(`${g.assets.base}animals/wolf.bin`);
   if (!r.ok) throw new Error(String(r.status));
   const buf = await r.arrayBuffer(),
     n = new DataView(buf).getUint32(0, true),
