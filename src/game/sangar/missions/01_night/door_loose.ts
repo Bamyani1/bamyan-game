@@ -102,7 +102,7 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
     },
     say(line('8.8'), {
       cam: () => face(m, en, { d: 1.15, crowd, h: -0.1, look: 0 }),
-      do: () => cut(m, 0.63, () => face(m, P, { d: 0.95, crowd: [en, a, b, c.qa!, c.third!.n] })),
+      do: () => /* close, past his shoulder: from farther off his back is before Arman's face */ cut(m, 0.63, () => face(m, P, { az: [0.5], d: 0.7, look: 0.03, fov: 44, push: 0.04 })),
     }),
   ];
 }
