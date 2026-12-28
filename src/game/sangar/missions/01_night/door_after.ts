@@ -18,7 +18,7 @@ import { DOWN } from './place';
 import { PURPOSE } from './words';
 import { says } from './act';
 import { line, type No } from './script';
-import { both, cut, during, face } from './shots';
+import { both, cut, during, face, shine } from './shots';
 import { about, at, begin, goal, near, night, on, say, show, soon, there } from './night';
 /** Where Latif stops when he has come out, and Arman before him. */
 const HIS = from(STORE, 1.7, -0.5),
@@ -191,7 +191,11 @@ async function hesitates(m: Run, c: Cast, leaf: V3) {
   try {
     await m.scene(
       [
-        { secs: 1, cam: () => m.shot(() => P.position, P.yaw, { az: side ?? 1.15, d: 1.6, h: 1.5, look: 1.47, fov: 40, push: 0.15, dur: 9 }) },
+        {
+          secs: 1,
+          cam: () => m.shot(() => P.position, P.yaw, { az: side ?? 1.15, d: 1.6, h: 1.5, look: 1.47, fov: 40, push: 0.15, dur: 9 }),
+          /* the fire is behind him: without it his face is black */ do: () => shine(m, () => P, 0.35, (side ?? 1) < 0 ? -0.8 : 0.8),
+        },
         say(line('9.2'), { do: () => (m.data.calls = true) }),
         say(line('9.3'), {
           do: () => {
