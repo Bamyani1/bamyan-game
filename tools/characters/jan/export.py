@@ -35,9 +35,9 @@ CLOTH, SKIN, HARD, EYE, ROLL, MASK = 0, 1, 2, 4, 5, 6  # the same numbers as in 
 """Key: triangles near, picture it is baked into, how much finer than the rest there, kind of surface, triangles far away."""
 BUDGET = {
     'wool': (8200, 'cloth', 1, CLOTH, 1500), 'leather': (700, 'cloth', 1, HARD, 100), 'horn': (500, 'cloth', 1.4, HARD, 0), 'trousers': (5000, 'cloth', 1, CLOTH, 900), 'shirt': (1300, 'cloth', .8, CLOTH, 80),
-    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (3000, 'cloth', 1.4, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0),
+    'scarf': (2700, 'cloth', 1.3, CLOTH, 300), 'scarfroll': (1300, 'cloth', 1.3, ROLL, 120), 'scarfup': (1900, 'cloth', 1.2, MASK, 160), 'fringe': (700, 'cloth', 1.4, CLOTH, 0), 'hand': (4400, 'cloth', 3, SKIN, 300), 'eye': (700, 'cloth', 4.5, EYE, 0),
     'bootleather': (3400, 'gear', 1, HARD, 420), 'dark': (500, 'gear', .8, HARD, 0), 'rubber': (1300, 'gear', .8, HARD, 200), 'brass': (700, 'gear', 1, HARD, 0), 'lace': (1500, 'gear', 1, HARD, 0),
-    'canvas': (6000, 'gear', 1, CLOTH, 900), 'webbing': (900, 'gear', .8, CLOTH, 120), 'strap': (700, 'gear', .8, CLOTH, 140), 'plastic': (450, 'gear', .8, HARD, 0), 'steel': (360, 'gear', 1, HARD, 60),
+    'canvas': (6000, 'gear', 1, CLOTH, 1700), 'webbing': (900, 'gear', .8, CLOTH, 120), 'strap': (700, 'gear', .8, CLOTH, 140), 'plastic': (450, 'gear', .8, HARD, 0), 'steel': (360, 'gear', 1, HARD, 60),
     'skin': (0, 'head', 1, SKIN, 900), 'cap': (0, '', 1, HARD, 500),
 }
 PACK = 'canvas webbing strap plastic steel'.split()  # what comes off with his backpack
@@ -421,11 +421,46 @@ def strips(f, D, low, look):
     return f.part(m, mat, np.concatenate(U), dict(COLOR_1=np.round(np.concatenate(flow).clip(0, 1) * 255)))
 
 
+def light_on(m, s, rays, side=1):
+    """How much of the open air each triangle has before it, 0 to 1."""
+    A = m.P[m.F]; n = unit(np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])) * side; mid = A.mean(1) + n * 5e-4; free, all_ = np.zeros(len(n)), np.zeros(len(n))
+    for d in rays:
+        i = np.where(n @ d > .1)[0]; hit = s.run(mid[i].astype(np.float32), np.tile(d, (len(i), 1)).astype(np.float32), query='OCCLUDED'); free[i] += hit < 0; all_[i] += 1
+    return free / np.maximum(all_, 1)
+
+
+def outward(G, high=None):
+    """Turns every triangle to the side that more light reaches. Some cloth is wound inside out, and with few triangles that shows its dark inside. high: where new weights come from."""
+    s, rays, out = scene(np.concatenate([m.P[m.F] for k, m in G.items() if k != 'scarfup'])), around(40, 7), {}
+    for k, m in G.items():
+        turn = light_on(m, s, rays, -1) > light_on(m, s, rays) + .04; F, uv = m.F.copy(), None if m.uv is None else m.uv.copy(); F[turn] = F[turn][:, ::-1]; said(k, 'turned', int(turn.sum()), 'of', len(F))
+        if uv is not None: uv[turn] = uv[turn][:, ::-1]
+        out[k] = Mesh(m.P, F, None, uv, m.W, m.col)
+        if high: hang(out[k], high[k])
+    return out
+
+
+def outer(m, G):
+    """Only what the open air reaches: its colours are never taken from a lining."""
+    on = light_on(m, scene(np.concatenate([x.P[x.F] for k, x in G.items() if k != 'scarfup'])), around(40, 8)) > .03; return m.keep(on) if on.any() else m
+
+
+def shell(G, key='canvas', step=.005):
+    """A closed skin round his backpack. Its own canvas has a lining and folds, which come through when there are few triangles."""
+    from scipy.ndimage import gaussian_filter; from skimage.measure import marching_cubes
+    m = G[key]; s = scene(np.concatenate([x.P[x.F] for k, x in G.items() if k not in ('scarfup', 'steel')])); low = m.P.min(0) - 4 * step; size = np.ceil((m.P.max(0) - low) / step).astype(int) + 4
+    P = (low + np.stack(np.meshgrid(*map(np.arange, size), indexing='ij'), -1).reshape(-1, 3) * step).astype(np.float32); free = np.zeros(len(P))
+    for d in around(24, 9): free += s.run(P, np.tile(d, (len(P), 1)).astype(np.float32), query='OCCLUDED') < 0
+    A = m.P[m.F]; mid = np.concatenate([np.tensordot(w, A, (0, 1)) for w in np.random.default_rng(2).dirichlet((1, 1, 1), 12)]); full = (free < 3).reshape(size); full[tuple(np.round((mid - low) / step).astype(int).T)] = True
+    P, F, *_ = marching_cubes(gaussian_filter(full.astype(np.float32), .8), .5); P = low + P * step; d, i = cKDTree(mid).query(P, k=6); near = d[:, 0] < 2.5 * step; P[near] += (mid[i[near]].mean(1) - P[near]) * .8
+    return hang(Mesh(P, F[:, ::-1]), m)
+
+
 def far(sheets, G, D, rest, look):
     """One mesh and one small picture for him far away; the hair is a cap over the skull."""
     H, look = {}, dict(look, cap=dict(c=0x15110f, rough=.8)); hair = np.concatenate([x.points for x in D['head']['hair'] if x.name != 'single']); c = np.array([0, .004, 1.655]); s = G['skin']; way = unit(s.P - c); tree = cKDTree(unit(hair - c)); d = np.linalg.norm(hair - c, axis=1); dist, i = tree.query(way, k=40); r = np.percentile(d[i], 70, axis=1); on = (dist[:, 12] < .12) & (r > np.linalg.norm(s.P - c, axis=1) - .004)
-    q = Mesh(np.where(on[:, None], c + way * (r + .001)[:, None], s.P), s.F, None, s.uv, s.W, np.ones((len(s.P), 3))); H['cap'] = q.keep(on[q.F].all(1)); H.update(G); L = {k: thin(m, BUDGET[k][4]) for k, m in H.items() if BUDGET[k][4]}
-    n = SIZE['far']; laid, per = unwrap([(m, 1.6 if k == 'skin' else 1) for k, m in L.items()], n); M, U, kind, worn = [], [], [], []; f, baker = File(), Baker(H, look, a.tex)
+    q = Mesh(np.where(on[:, None], c + way * (r + .001)[:, None], s.P), s.F, None, s.uv, s.W, np.ones((len(s.P), 3))); H['cap'] = q.keep(on[q.F].all(1)); H.update(G); H = outward(H); L = outward({k: thin(shell(H) if k == 'canvas' else m, BUDGET[k][4]) for k, m in H.items() if BUDGET[k][4]}, H)
+    n = SIZE['far']; laid, per = unwrap([(m, 1.6 if k == 'skin' else 1) for k, m in L.items()], n); M, U, kind, worn = [], [], [], []; f, baker = File(), Baker({k: m if k in ('skin', 'cap', 'scarfup') else outer(m, H) for k, m in H.items()}, look, a.tex)
     for (k, m), (v, F, uv) in zip(L.items(), laid): M.append(Mesh(m.P[v], F, m.N[v], np.zeros((len(F), 3, 2)), m.W[v])); U.append(uv); kind.append(np.full(len(v), BUDGET[k][3])); worn.append(np.full(len(v), WORN.get(k, 0)))
     im = atlas(baker, [(k, m, uv[m.F]) for k, m, uv in zip(L, M, U)], n, per); shade = im[2][:, :, :1] / 255.; mat = f.material('jan_far', f.picture(byte(im[0] / 255. * (.55 + .45 * shade)), 82), doubleSided=True); m = join(M); z = np.zeros((len(m.P), 4)); z[:, 0] = np.concatenate(kind); z[:, 1] = np.concatenate(worn); z[:, 3] = 255
     print('far', f.write(f'{a.out}/raw/jan_lod1.glb', 'jan_lod1', [f.part(m, mat, np.concatenate(U), dict(COLOR_1=z), z[:, 1] == WORN['canvas'])], rest), 'triangles'); said('done')
