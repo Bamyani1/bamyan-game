@@ -1965,6 +1965,8 @@ export class Hero implements PlayerApi {
       if (this.root.parent !== g.scene) g.scene.add(this.root);
       this.root.position.copy(this.position);
       this.root.position.y -= 0.02;
+      /* the road is drawn 1.5 cm above the ground that carries him, and his boots reach 1.3 cm below his feet's spot */
+      if (this.position.y < g.world.heightAt(this.position.x, this.position.z) + 0.1) this.root.position.y += 0.028 * Math.min(1, g.world.roadAt(this.position.x, this.position.z) * 1.5);
       if (this.trail.lengthSq() > 1e-6) {
         this.root.position.add(this.trail);
         this.trail.multiplyScalar(Math.exp(-7 * dt));

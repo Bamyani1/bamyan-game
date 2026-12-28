@@ -1,13 +1,17 @@
 """Jan's jacket: short, open, grey-brown wool. The cloth hangs over him as he stands and is then taken back to the resting pose."""
 
+import os
+
+import cv2
 import numpy as np
 
 import poses
 from fall import fall, skin
 from shirt import calm
-from wear import Piece, Sheet, button, flap, grid, patch, ribbon, solid, up
+from wear import Piece, Sheet, button, flap, grid, lifted, patch, ribbon, solid, up
 
 HEM, BAND, CUFF = 0.845, 0.055, 0.053
+RELIEF, TALL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jacket_relief.png"), 0.044  # heights of the folds, read off the pictures by cloth.py, and metres from black to white
 # the open front, from the look: height, right edge, left edge
 OPEN = np.array([[1.46, -0.085, 0.085], [1.41, -0.085, 0.085], [1.35, -0.072, 0.066], [1.276, -0.067, 0.056], [1.04, -0.080, 0.070], [0.84, -0.092, 0.082]])
 ARM = ("UpperArm", "Forearm", "Hand", "Finger")
@@ -158,7 +162,22 @@ def make(suit, pose, bodies):
     p.points = up(np.einsum("vij,vj->vi", np.linalg.inv(M[:, :3, :3]), gl(hung) - M[:, :3, 3]))
     p.sleeve, p.along = sleeve, along[:, 0] / far
     crown(p, suit)
-    return p
+    unrolled(p, suit)
+    return crease(p, pose)
+
+
+def crease(p, pose):
+    """Lifts the cloth by the picture of its folds. The cut without them stays as `cut`, for the pictures."""
+    more = lambda a: setattr(p, "points", a) or p.split().points
+    points, cut = p.points, Piece(p.name, p.points, p.faces, p.weights, p.names)
+    cut.uv, cut.part, cut.rest, cut.sleeve = p.uv, p.part, p.rest, p.sleeve
+    rest, own = more(p.rest), more(np.c_[p.sleeve, p.along, p.along])
+    p.points = points
+    q = p.split()
+    q.rest, q.sleeve, q.along, q.cut, q.part = rest, own[:, 0], own[:, 1], cut, np.repeat(p.part, [len(f) for f in p.faces])
+    if os.path.exists(RELIEF):
+        q.points = q.points + q.normals() * lifted(q, RELIEF, TALL)[:, None]
+    return q
 
 
 def crown(p, suit):
@@ -426,10 +445,8 @@ def suit_length(suit):
 WIDE = 1.19  # metres across the flat picture of the jacket
 
 
-def drawn(p, c, cloth, leather, horn, suit):
-    """Everything takes its place in one flat picture of the jacket: trunk below, over it the two sleeves lying and the collar."""
-    from cloth import follow
-
+def unrolled(p, suit):
+    """Trunk and sleeves take their places in the flat picture of the jacket: the trunk below, over it the two sleeves lying."""
     kind = pieces(p, suit)
     q = p.rest
     r = np.hypot(q[:, 0], q[:, 1] - 0.01)
@@ -449,11 +466,17 @@ def drawn(p, c, cloth, leather, horn, suit):
         g = (g + np.pi / 2) % (2 * np.pi)
         g = np.where((g < 1) & (g.max() > 5), g + 2 * np.pi, g) if np.ptp(g) > 3 else g
         p.uv.append(np.c_[0.035 + (0 if k == 1 else 0.585) + t, 0.745 + g * 0.052] / WIDE)
+    p.part = kind
+
+
+def drawn(p, c, cloth, leather, horn, suit):
+    """The collar and all that is sewn on follow into the flat picture."""
+    from cloth import follow
+
     c.uv = [np.c_[0.03 + u[:, 0], 1.095 + u[:, 1] * 0.8] / WIDE for u in c.uv]
-    tri = np.array([kind[i] for i, f in enumerate(p.faces) for _ in range(len(f) - 2)])
+    tri = np.array([p.part[i] for i, f in enumerate(p.faces) for _ in range(len(f) - 2)])
     for x in cloth + leather:
         x.uv = follow(x, p, p.uv, tri)
-    p.part = kind
     return dict(wool=[thicker(p, 0.004), thicker(c, 0.0035)] + cloth, leather=leather, horn=horn, flat=[p, c])
 
 

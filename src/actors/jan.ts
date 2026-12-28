@@ -121,7 +121,7 @@ export function jan(m: THREE.MeshStandardMaterial, u: Record<string, THREE.IUnif
         #ifdef J_HEAD${WOUND}
         #endif
         #ifndef P_FAR
-        { float f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, low = 1.0 - smoothstep( 0.03, 0.60, vBd.y ), dust = clamp( ( low + 0.08 ) * ( 0.35 + 0.95 * f ), 0.0, 1.0 ) * ( pAge.z + 0.5 * pHurt ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ) * ( 1.0 - pTeeth ) * ( 1.0 - 0.5 * ( 1.0 - weave ) ) * ( 1.0 - 0.6 * pCold ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.4 ); }
+        { float f = texture2D( pMap, vBd.xy * 1.6 + vBd.z ).b, low = 1.0 - smoothstep( 0.03, 0.42, vBd.y ), dust = clamp( ( low * low + 0.06 ) * smoothstep( 0.15, 0.75, f + 0.35 * low ), 0.0, 1.0 ) * ( pAge.z + 0.5 * pHurt ) * ( 1.0 - pSkin ) * ( 1.0 - pEyeK ) * ( 1.0 - pTeeth ) * ( 1.0 - 0.5 * ( 1.0 - weave ) ) * ( 1.0 - 0.6 * pCold ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.32, 0.22 ) * ( 0.55 + 0.5 * f ), dust * 0.26 ); }
         diffuseColor.rgb *= mix( 1.0, 0.84 + 0.28 * texture2D( pMap, vMapUv * 38.0 ).r, weave );
         #endif
       #endif`)
