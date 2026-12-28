@@ -1,5 +1,6 @@
 /** Where the map ends. Full ground lies in the town and in the valley tiles. 350 m before the last of it, 150 m at the lakes, the game slows the player down and holds him, so that nobody stands at the edge or falls off it. */
 import type { Game } from '../core/types';
+import { AREA } from '../core/testers';
 import { NORTH } from './amir/data';
 import { edgeOf, inCore, TILE, tileAt, tileKey } from './valley/format';
 /** Also in tools/geo/valley_lib.py. At the lakes the road to Bamyan leaves the map 190 m from the edge, and the cliffs around hide what is beyond. */
@@ -11,6 +12,7 @@ export class End {
   private land: Set<number>;
   /** Game time when the player was last held back, and when he was last told why. */ held = -9;
   private told = -99;
+  /** Nearer than the end of the map: only the version for testers has it, in free play. */ yard: typeof AREA | null = null;
   constructor(tiles: [number, number, ...number[]][]) {
     const town = inCore(0, 0) ? Array.from({ length: 16 }, (_, q): [number, number] => [q & 3, q >> 2]) : [];
     this.land = new Set(tiles.map(([i, k]) => tileKey(i, k)));
@@ -36,13 +38,24 @@ export class End {
         f(d, d ? dx / d : 0, d ? dz / d : 0);
       }
   }
+  /** Calls f with each side of the yard: the way still left to it, and its direction. */
+  private sides(x: number, z: number, f: (d: number, nx: number, nz: number) => void) {
+    const y = this.yard;
+    if (!y) return;
+    f(y.x1 - x, 1, 0);
+    f(x - y.x0, -1, 0);
+    f(y.z1 - z, 0, 1);
+    f(z - y.z0, 0, -1);
+  }
   /** Metres a player can still go from here before he is held; less than nothing beyond that line. Counted up to about 700. */
   room(x: number, z: number) {
     let m = TILE;
     this.bare(x, z, (d) => {
       if (d < m) m = d;
     });
-    return m - stay(z);
+    m -= stay(z);
+    this.sides(x, z, (d) => (m = Math.min(m, d)));
+    return m;
   }
   /** The nearest spot to this one that a player can reach. */
   near(x: number, z: number): [number, number] {
@@ -59,18 +72,22 @@ export class End {
   /** Takes from the speed v of the player what would carry him over the line: less and less the nearer he is, as if he braked with `brake` m/s². True when something was taken. */
   hold(g: Game, x: number, z: number, v: { x: number; z: number }, brake: number) {
     let took = false;
-    this.bare(x, z, (d, nx, nz) => {
+    const slow = (d: number, nx: number, nz: number) => {
       const out = v.x * nx + v.z * nz,
-        can = Math.sqrt(2 * brake * Math.max(0, d - stay(z)));
-      if (out <= can) return;
+        can = Math.sqrt(2 * brake * Math.max(0, d));
+      if (out <= can) return false;
       v.x -= nx * (out - can);
       v.z -= nz * (out - can);
-      took = true;
-    });
+      return (took = true);
+    };
+    this.bare(x, z, (d, nx, nz) => slow(d - stay(z), nx, nz));
+    let yard = false;
+    this.sides(x, z, (d, nx, nz) => (yard = slow(d, nx, nz) || yard));
     if (took) {
       this.held = g.time;
       if (g.time - this.told > 20) {
         this.told = g.time;
+        if (yard) return g.ui.toast(['The free part ends here'], ['The bazaar and the cliff are open to you. Turn back.']), took;
         g.ui.toast(
           ['The map ends here', 'نقشه اینجا خلاص می‌شود'],
           ["The valley goes on, but the game doesn't. Turn back.", 'دره پیش می‌رود، بازی نی. پس بگرد.'],

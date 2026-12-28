@@ -87,7 +87,7 @@ export function loose(m: Run, c: Cast, low: Low): Beat[] {
       },
       do: () => {
         const q = there();
-        if (flat(en.position, q) > 0.4) en.position.set(q.x, en.position.y, q.z);
+        /* at rest on his mark: with the pace of his run he slides on into Arman */ if (flat(en.position, q) > 0.1) en.stands(V(q.x, en.position.y, q.z), facing(q, p));
         kneels = 1;
         en.faceTo(p);
         const head = en.rig?.bone('Head', V()) ?? spot(yaw, NEAR - 0.1, 0, 1.1),

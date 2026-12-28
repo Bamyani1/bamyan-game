@@ -251,11 +251,15 @@ export function create(g: Game): System {
       z0 = s.cz * CS - HALF;
     return Math.hypot(Math.max(0, x0 - x, x - x0 - n), Math.max(0, z0 - z, z - z0 - n));
   };
+  /** Houses that the graphics chip still prepares: until they are drawn, the rougher ones stay in their place, or the street has a hole for seconds. */
+  let coming: THREE.Mesh[] = [];
+  const stands = (m: THREE.Mesh) => m.visible && (g.engine.gate.has(m) || !coming.push(m));
   /** Mask: which detail level each 64 m cell shows. */
   const refresh = () => {
     mask.fill(0);
-    for (const s of slots[1].values()) if (s.mesh?.visible) for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) mask[(s.cz + k) * NC + s.cx + i] = 1;
-    for (const s of slots[0].values()) if (s.state === 2 && (s.mesh?.visible ?? true)) mask[s.cz * NC + s.cx] = 2;
+    coming = [];
+    for (const s of slots[1].values()) if (s.mesh && stands(s.mesh)) for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) mask[(s.cz + k) * NC + s.cx + i] = 1;
+    for (const s of slots[0].values()) if (s.state === 2 && (!s.mesh || stands(s.mesh))) mask[s.cz * NC + s.cx] = 2;
     T.mask.needsUpdate = true;
   };
   const drop = (s: Slot) => {
@@ -655,6 +659,7 @@ export function create(g: Game): System {
       acc += dt;
       jumped -= dt;
       flush(jumped > 0 ? 4e6 : PIECE);
+      if (coming.some((m) => g.engine.gate.has(m))) refresh();
       leaves?.update(dt, cam, g.player?.position);
       if (acc > 0.15) {
         plan(3, acc);

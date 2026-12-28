@@ -6,19 +6,20 @@ import type { Game } from '../core/types';
 import { el } from './index';
 import { lifeOf } from './book';
 import { drawn, keyed } from './keys';
+import { TESTERS } from '../core/testers';
 import { PLACES } from './places';
 const clock = (h: number) => `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 export function now(root: HTMLElement, g: Game, goal: Words, how: Words) {
   /* Sangar has its own list: a pause in one of its missions, or in its free play, names that story and not chapter one */ const M = g.missions,
     S = M as unknown as { tale: Tale; inTale: boolean; run: { mission: { tale?: string } } | null },
     tale = S.inTale || (!!M.active && !!S.run?.mission.tale);
-  const list: { id: string; title: string; dari?: string; done: boolean }[] = tale ? S.tale.list : M.list,
+  const list: { id: string; title: string; dari?: string; done: boolean }[] = tale ? S.tale.list : TESTERS ? [] : M.list,
     cur = list.find((m) => m.id === M.active),
     next = cur ?? (tale ? list.find((m) => m.id === S.tale.next.id && !m.done) : list.find((m) => !m.done)),
     done = list.filter((m) => m.done).length,
     L = lifeOf(g),
     s = el('div', 'b-now', root);
-  const up = el('small', 'up', s, cur ? 'Mission' : next ? 'Next in the story' : 'The story is finished');
+  const up = el('small', 'up', s, cur ? 'Mission' : next ? 'Next in the story' : TESTERS ? 'Free play' : 'The story is finished');
   if (tale) {
     up.textContent = `${STORY.title}: ${cur ? `mission ${list.indexOf(cur) + 1} of ${list.length}` : next ? 'the next mission' : 'all missions done'}`;
     el(
@@ -47,7 +48,9 @@ export function now(root: HTMLElement, g: Game, goal: Words, how: Words) {
       'p',
       '',
       s,
-      'Work, drive, take pictures, travel to the lakes of Band-e Amir, or play a mission again from the map. The journal lists everything you can do.',
+      TESTERS
+        ? 'Bake naan, guide two visitors, lead a donkey through the bazaar, or ride a horse past the great niche. The journal shows where.'
+        : 'Work, drive, take pictures, travel to the lakes of Band-e Amir, or play a mission again from the map. The journal lists everything you can do.',
     );
   const d = el('div', 'dots', s);
   d.setAttribute('aria-label', `${done} of ${list.length} missions done`);
@@ -60,7 +63,7 @@ export function now(root: HTMLElement, g: Game, goal: Words, how: Words) {
     };
   row('Time of day', clock(g.sky.time));
   row('In your pocket', `${M.money} afghani`);
-  if (!tale) row('Pottery sherds', `${M.sherds} of 12`);
+  if (!tale && !TESTERS) row('Pottery sherds', `${M.sherds} of 12`);
   if (L && !tale) row('Guide book places', `${L.book.size} of ${PLACES.filter((p) => p.t).length}`);
 }
 /** Which keys do what here, at the lower edge of the screen. */
