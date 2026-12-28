@@ -7,6 +7,7 @@ import type { Game, V3 } from '../core/types';
 import { Fall, ground, type Blown, type FallOpts } from './fall';
 import { Flinch } from './flinch';
 import { Doll, type Near } from './doll';
+import { get } from '../core/get';
 /** What becomes of a body that is hit, for everybody: he flinches, falls over his feet, is thrown, dies, is let down from behind, and gets up again. */
 const V = () => new THREE.Vector3(),
   a = V();
@@ -90,7 +91,7 @@ export class Bodies {
   async warm(lib?: Library) {
     const L = lib ?? (this.g.player as unknown as Hero).rig?.lib;
     if (!L || L.clips.has('getup_front')) return;
-    const r = await fetch(`${import.meta.env.BASE_URL}assets/characters/getup.bin`);
+    const r = await get(`${import.meta.env.BASE_URL}assets/characters/getup.bin`);
     /* tools/characters/getup.py */ if (r.ok) readClips(L, await r.arrayBuffer(), ['getup_front']);
     /* the reckoning is run once, so that the first man who falls does not halt the picture */ const at = new Float64Array(48),
       turns = new Float64Array(64);

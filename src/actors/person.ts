@@ -9,7 +9,7 @@ import { wrap } from './camera';
 import { Steps, steps, type Store } from './steps';
 import { Sets } from './sets';
 import { FACES, roleOf, type Look } from './cast';
-import { being } from './people';
+import { BAZAAR, being, type Being } from './people';
 import { things } from './things';
 import { wool } from './winter';
 import type { Hold } from './hold';
@@ -310,6 +310,23 @@ const lookOf = (model: string, k: number, has: Record<string, unknown>): Look =>
 };
 /** Whose head somebody wears: two people with the same one should not stand side by side. */
 export const headOf = (model: string, k: number) => variant(model, k)?.m.replace('~', '').split('+')[0] ?? model + (k % 3);
+/** Clothes of two friends that come after the title: their cloth and skin are drawn like all others. */
+const LATE = /friends\//;
+/** Fetches them, and hands their pictures to the graphics chip before one of the two is met. */
+export async function friends(g: Game) {
+  for (const m of ['elder_man+friends/c_plain_kaka', 'h_short+friends/c_plain_latif']) {
+    const { def } = await character(g, m);
+    g.engine.gate.early(new THREE.Group().add(...def.meshes.map((q) => new THREE.Mesh(undefined, q.mat))));
+  }
+  /* those of the bazaar whose heads nobody else wears */ const known = new Set(Object.values(LOOKS).flatMap((l) => l.map((k) => k.m.split('+')[0])));
+  for (const { model, look, is } of Object.values(BAZAAR) as Being[]) {
+    if (known.has(is.m.split('+')[0])) continue;
+    const { def, lib } = await character(g, is.m),
+      r = new Rig(def, lib);
+    apparel(r, `${model}:${look}`, is);
+    g.engine.gate.soon(r.root);
+  }
+}
 /** Few people who together wear every head and all clothes there are: what they need is ready before the first of them walks by. */
 export function everyPart(): { model: NpcModel; look: number; story?: boolean }[] {
   const seen = new Set<string>(),
@@ -317,14 +334,15 @@ export function everyPart(): { model: NpcModel; look: number; story?: boolean }[
   for (const model of Object.keys(LOOKS) as NpcModel[])
     LOOKS[model].forEach((l, look) => {
       const f = l.m.split('+');
+      if (LATE.test(l.m)) return;
       if (f.some((k) => !seen.has(k))) {
         f.forEach((k) => seen.add(k));
         out.push({ model, look });
       }
     });
-  for (const model of ['looter_a', 'looter_b', 'police'] as const) out.push({ model, look: 0 });
+  for (const model of ['looter_a', 'looter_b'] as const) out.push({ model, look: 0 });
   /* boys have three faces; people of the story wear their clothes undyed */ for (const look of [1, 2]) out.push({ model: 'boy', look });
-  for (const model of Object.keys(LOOKS) as NpcModel[]) out.push({ model, look: 0, story: true });
+  for (const model of Object.keys(LOOKS) as NpcModel[]) if (!LATE.test(LOOKS[model][0].m)) out.push({ model, look: 0, story: true });
   return out;
 }
 /** The files somebody is made of; ~ marks straight trousers. */
@@ -353,7 +371,7 @@ export function apparel(r: Rig, id: string, l: Look) {
         knit: l.knit,
         short: l.m.endsWith('~'),
       });
-    if (/_(beard|hair)$/.test(n)) return m;
+    if (/_(beard|hair)(\.\d+)?$/.test(n)) return m;
     if (/_opacity/.test(n)) return /^w/.test(n) ? dyed(m, id, { cloth: l.wrap }) : m;
     return dyed(m, id, {
       cloth: /_(hat|cap)/.test(n) ? l.hat : /_(shawl|cowl|ring)/.test(n) ? l.wrap : /_mask/.test(n) ? (l.wrap ?? l.over) : l.over,

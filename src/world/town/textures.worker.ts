@@ -1,5 +1,7 @@
 /** Paints every town surface into two texture arrays (colour + tint mask, normal + roughness + AO). Runs once in a worker. */
 import { L, rng, hex } from './mb';
+import { get as load } from '../../core/get';
+import { isBoth, small } from '../../core/blob';
 const S = 512,
   N = S * S,
   NL = 51;
@@ -1693,6 +1695,8 @@ function buff() {
     nor[o + i + 3] = nor[b + i + 3];
   }
 }
+let give!: (l: Record<string, Blob>) => void;
+/** Walls that the cliff wears too: the page fetches them once for both. */ const had = new Promise<Record<string, Blob>>((f) => (give = f));
 const pics = async (base: string, names: Record<string, string>) =>
   Promise.all(
     USE.map(async ([l, ns, grey]) => {
@@ -1700,10 +1704,14 @@ const pics = async (base: string, names: Record<string, string>) =>
         h = SHEET[l];
       if (!n) return null;
       const get = async (k: string) => {
-        const f = await fetch(`${base}textures/${n}_${k}.${names[n]}`);
-        if (!f.ok) throw 0;
-        const b = await f.blob(),
-          as = { colorSpaceConversion: 'none', resizeQuality: 'high' } as const;
+        const u = base + small(n, k, names[n], 512);
+        let b: Blob | undefined = isBoth(u) ? (await had)[u] : undefined;
+        if (!b) {
+          const f = await load(u);
+          if (!f.ok) throw 0;
+          b = await f.blob();
+        }
+        const as = { colorSpaceConversion: 'none', resizeQuality: 'high' } as const;
         if (!h) return createImageBitmap(b, { ...as, resizeWidth: S, resizeHeight: S });
         const w = await createImageBitmap(b, as),
           q = Math.round((w.width * h.keep * SF) / (h.n * S));
@@ -1782,7 +1790,8 @@ function photos(list: Awaited<ReturnType<typeof pics>>) {
     }
   return got;
 }
-self.onmessage = async (e: MessageEvent<{ base: string; names: Record<string, string> }>) => {
+self.onmessage = async (e: MessageEvent<{ base: string; names: Record<string, string>; had?: Record<string, Blob> }>) => {
+  if (e.data.had) return give(e.data.had);
   const t = performance.now(),
     list = pics(e.data.base, e.data.names);
   /* they come in while the rest is painted */ generate();

@@ -9,7 +9,7 @@ const b = await launch(); let bad = 0; const check = (n, ok, more = '') => { if 
 try {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); p.on('pageerror', (e) => check('no page error', false, e.message));
   await p.addInitScript(() => { const pad = { id: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })) }; window.__pad = pad; navigator.getGamepads = () => [pad, null, null, null]; });
-  await p.goto(base + url); await p.waitForFunction('window.__ready', null, { timeout: 120000 }); await p.waitForTimeout(1500);
+  await p.goto(base + url); await p.waitForFunction('window.__ready && __horses.list[3] && __planes.pilot.planes[0]', null, { timeout: 120000 }); await p.waitForTimeout(1500);
   const ev = (f, a) => p.evaluate(f, a), set = (i, v) => ev(([i, v]) => { __pad.buttons[i] = { pressed: v > 0.1, touched: v > 0, value: v }; }, [i, v]), stick = (...a) => ev((a) => { __pad.axes = a; }, a);
   const tap = async (i, ms = 120) => { await set(i, 1); await p.waitForTimeout(ms); await set(i, 0); await p.waitForTimeout(120); }; const shot = (n) => dir && p.screenshot({ path: `${dir}/${part}-${n}.jpg`, type: 'jpeg', quality: 80 }); const until = async (f, ms = 8000) => { try { await p.waitForFunction(f, null, { timeout: ms }); return true; } catch { return false; } };
   const text = () => ev(() => document.body.innerText);

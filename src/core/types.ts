@@ -251,7 +251,7 @@ export interface UiApi {
     line: Pair,
   ): boolean;
   /** A warning that helps only now: it comes at once, before everything else that is or waits to be said. */ warn(speaker: string, line: Pair): void;
-  toast(title: Pair, body?: Pair): void;
+  toast(title: Pair, body?: Pair, whole?: boolean): void;
   /** The same, but not before the screen has been calm for a while, and only between missions. */ later(title: Pair, body: Pair): void;
   banner(title: string, sub?: Pair, kind?: 'start' | 'pass' | 'fail'): void;
   /** The end of a mission in the middle of the screen, with a few facts. Over when read, or with Enter: then it answers true. */ card(
@@ -346,6 +346,9 @@ export interface VoiceSet {
   base: string;
   /** who ('*': whoever says it), the words as on the screen, the file, how */ lines: [who: string, text: string, file: string, way: VoiceWay][];
   /** whose mouth it comes from, or several places at once; null: the hero's */ from(file: string, who: string): (() => V3 | null) | (() => V3 | null)[] | null;
+  /** many files: each is fetched when it is first wanted */ lazy?: boolean;
+  /** asked for every line; false: none of them is heard now */ when?(): boolean;
+  /** the recording of a line in this speaker's own voice; where there is none, the plain one is heard */ as?(file: string, who: string): string;
 }
 export interface Spoken {
   /** how long it is; 0 until it is unpacked */ readonly secs: number;

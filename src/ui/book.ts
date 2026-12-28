@@ -6,6 +6,7 @@ import { el } from './index';
 import { arrow, badge, TINT } from './mapdraw';
 import { keyed } from './keys';
 import { GUIDE_DARI } from './guidedari';
+import { TESTERS } from '../core/testers';
 import { away, farTo, GUIDE, km, PLACES, TRIP, wayTo, type Place } from './places';
 import type { Hud } from './index';
 import { drop, pictures, save, type Picture } from './album';
@@ -93,7 +94,7 @@ export function book(
 /** Which part of the journal a thing to do stands in, by its sign. Signs that are not named here are work. */
 const PART: [string, string[]][] = [
   ['Work for money', []],
-  ['Games and company', ['ball', 'kite', 'marble', 'dambura', 'tea', 'donkey']],
+  ['Games and company', ['flag', 'ball', 'kite', 'marble', 'dambura', 'tea', 'donkey']],
   ['Shops and food', ['fruit', 'bolani', 'cloth', 'coin', 'wrench']],
   ['A place to sleep', ['bed', 'seat']],
   ['Views to photograph', ['camera']],
@@ -157,7 +158,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
     if (a.go) r.onclick = a.go;
   };
   const job = (a: (typeof all)[number]): Line => {
-    const view = a.icon === 'camera';
+    const view = a.id.startsWith('view-');
     return {
       id: a.id,
       icon: a.icon,
@@ -244,7 +245,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
   const fares = L.save.fares,
     found = g.missions.sherds;
   const more: Record<string, Line[]> = {
-    [PART[0][0]]: [
+    [PART[0][0]]: TESTERS ? [] : [
       {
         id: 'taxi',
         icon: 'coin',
@@ -270,6 +271,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
       ((x) => `${every.filter((a) => a.n).length + x.filter((a) => !a.fresh).length} of ${every.length + x.length} tried`)(more[t] ?? []),
     );
   }
+  if (TESTERS) return;
   if (!lakes)
     part(
       'Days out',

@@ -67,15 +67,16 @@ for i, t in enumerate(j['images']):
         bl -= red * 0.25 * bl
         im = Image.fromarray(np.clip(p, 0, 255).astype(np.uint8))
     if i in (2, 5):
-        im.save(f, 'png', optimize=True)
+        im.save(f, 'avif', quality=92, subsampling='4:4:4', speed=3)
+        t['mimeType'] = 'image/avif'
     else:
         im.save(f, 'webp', quality=92, method=6)
         t['mimeType'] = 'image/webp'
     t['bufferView'] = put(f.getvalue())
 for t, x in enumerate(j['textures']):
-    if j['images'][x['source']]['mimeType'] == 'image/webp':
-        x['extensions'] = {'EXT_texture_webp': {'source': x.pop('source')}}
-j['extensionsUsed'] = j['extensionsRequired'] = ['EXT_texture_webp']
+    k = 'EXT_texture_' + j['images'][x['source']]['mimeType'].split('/')[1]
+    x['extensions'] = {k: {'source': x.pop('source')}}
+j['extensionsUsed'] = j['extensionsRequired'] = ['EXT_texture_webp', 'EXT_texture_avif']
 j['accessors'], j['bufferViews'], j['buffers'] = accs, views, [{'byteLength': len(out)}]
 h = json.dumps(j, separators=(',', ':')).encode()
 h += b' ' * (-len(h) % 4)

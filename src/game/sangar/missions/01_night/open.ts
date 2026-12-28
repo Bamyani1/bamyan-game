@@ -4,15 +4,16 @@ import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
 import type { Hero } from '../../../../actors/player';
 import { crust } from '../../pieces/trail';
-import { cries, heard as knows, once, says, saying, talk } from './act';
-import { about, at, begin, goal, head, later, near, night, on, show, soon, talked } from './night';
-import { home, shots } from './open_shot';
+import { cries, heard as knows, says, talk } from './act';
+import { about, at, begin, goal, head, later, near, night, on, say, show, soon, talked } from './night';
+import { home, low, shots } from './open_shot';
 import { Below, FIELD, GLADE, LAMP, MEN, Offer, OUT, OUTSIDE, STEP, TO_BANK, TO_NOOK, TO_WEST, Valley, Wash, YardRadio } from './open_place';
 import { PURPOSE } from './words';
 import { GOAL, LABEL, PASSED, TEACH, TIP } from './open_words';
 import { Neighbour, Neighbours } from './open_signs';
 import { Convoy } from './open_trucks';
-import { during } from './shots';
+import { line } from './script';
+import { both, cut, face, HUG, knees, shine } from './shots';
 import { BANK, BARK, CORNER, EDGE, GATEWAY, NOOK, RIDGE, SHORE, UPHILL, WEST } from './place';
 /** Bread for Gorgak, in the light of the lamp. He keeps his hands and his feet: no scene. */
 async function bread(m: Run, set: YardRadio) {
@@ -57,12 +58,28 @@ async function bread(m: Run, set: YardRadio) {
 }
 /** Where the neighbour looks over the wall. */
 const WALL_AT = { x: -652.7, z: -566.6 };
-/** Somebody calls over the wall of the yard, and Arman hears what is coming. He keeps his feet: he can go to the gate while they talk. */
+/** Somebody calls over the wall of the yard, and Arman hears what is coming. */
 async function neighbour(m: Run, old: Neighbour) {
-  /* into the middle of the picture, or Arman's own head hides him */ show(m, on(m, WALL_AT, 2.5), 0.04);
+  const g = m.g,
+    P = g.player as Hero,
+    he = old.he;
+  show(m, on(m, WALL_AT, 2.5));
   await old.rises();
-  await talk(m, ['1.3']);
-  return talk(m, ['1.4', '1.5', '1.6']);
+  const p = P.position,
+    his = () => face(m, he, { d: 1.7, h: -0.12, look: -0.1, fov: 36, az: [0.35, -0.35, 0.1, 0.6, -0.6] }),
+    mine = () => face(m, P, { d: 1.25 });
+  await m.scene([
+    say(line('1.3'), {
+      cam: his,
+      do: () => {
+        P.crouching = false;
+        P.lies(p.clone(), Math.atan2(he.position.x - p.x, he.position.z - p.z));
+      },
+    }),
+    say(line('1.4'), { cam: mine }),
+    say(line('1.5'), { cam: his }),
+    say(line('1.6'), { cam: mine }),
+  ]);
 }
 export const wake: Step = {
   id: 'wake',
@@ -83,6 +100,7 @@ export const wake: Step = {
       old = new Neighbour(m);
     D.place(spot.x, spot.z, Math.atan2(h.x - spot.x, h.z - spot.z));
     void D.stay(spot.x, spot.z, undefined, 'sit');
+    /* the first picture shows who the bread is for, clear of his own shoulder */ (P as Hero).camera.reset(Math.atan2(spot.x - h.x, spot.z - h.z) + 0.42);
     g.audio.music(null);
     await bread(m, set);
     /* the song breaks off in every house at once */ set.stop();
@@ -95,40 +113,38 @@ export const wake: Step = {
     D.body.rest = 'stand';
     D.look(on(m, WALL_AT, 1.5), 6);
     D.act('growl');
-    let heard = false;
-    void neighbour(m, old)
-      .then(() => (heard = true))
-      .catch(() => {});
-    await m.until(() => heard || saying(m, '1.4'));
+    await neighbour(m, old);
     goal(m, GOAL.look);
     m.mark('goal', on(m, GATEWAY), 'objective', LABEL.yard);
     D.heel();
-    await m.until(() => heard && near(m, GATEWAY, 11));
+    await m.until(() => near(m, GATEWAY, 11));
     /* the picture of this night: the valley goes dark, quarter by quarter, and their lights come down into it */ g.audio.music('tense');
     n.busy = true;
     const out = (i: number) =>
-      soon(m, 0.5 + i * 0.6, () => {
+      soon(m, 0.9 + i * 0.85, () => {
         valley.out();
         g.audio.play('power_off', { vol: 0.35 + i * 0.12 });
       });
     for (let i = 0; i < 5; i++) out(i);
-    soon(m, 4.9, () => valley.sign());
-    soon(m, 3, () => {
+    soon(m, 6.6, () => valley.sign());
+    soon(m, 4.6, () => {
       valley.start(230);
       g.audio.play('horn_truck', { pos: on(m, { x: -260, z: 140 }, 2), vol: 0.6 });
     });
     await m.scene(
       [
         {
-          secs: 7.4,
+          secs: 10.4,
           cam: VIEW(h.y),
           do: () => {
             old.goes();
             at(m, OUTSIDE);
             D.place(OUTSIDE.x - 0.5, OUTSIDE.z - 1.8, OUTSIDE.yaw);
             D.freeze(true);
+            soon(m, 9.4, () => g.audio.play('phone_ring', { vol: 0.6 }));
           },
         },
+        say(line('1.7'), { cam: () => face(m, P as Hero, { d: 1.4 }), do: () => shine(m, () => P as Hero) }),
       ],
       { stand: 0, cut: true },
     );
@@ -146,9 +162,7 @@ export const wake: Step = {
     const call = raise(P, phone());
     m.after(() => call.end());
     void (async () => {
-      soon(m, 1.2, () => g.audio.play('phone_ring', { vol: 0.6 }));
-      await talk(m, ['1.7']);
-      await m.wait(0.3);
+      await m.wait(0.5);
       call.up(1e9);
       await talk(m, ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6']);
       if (m.over) return;
@@ -180,7 +194,7 @@ const VIEW = (y: number) => ({
   to: [-642, y + 9, -580] as [number, number, number],
   look: [-209, y + 6, -166] as [number, number, number],
   fov: 31,
-  dur: 8.4,
+  dur: 11.6,
   ease: 'linear' as const,
 });
 /** The middle of the main road beside the house where he hides. */
@@ -300,38 +314,66 @@ const TALK = [
   { x: -265.6, z: -86.1 },
   { x: -264.2, z: -85.6 },
 ];
-/** They have no idea that somebody listens; he lies on the bank and hears them, until he sends Gorgak. */
-async function guards(m: Run, [a, b]: { n: Person; busy: boolean }[], quiet: () => boolean) {
+/** They have no idea that somebody listens. */
+async function guards(m: Run, [a, b]: { n: Person; busy: boolean }[]) {
   const p = on(m, TALK[0]),
     q = on(m, TALK[1]),
-    y = Math.atan2(q.x - p.x, q.z - p.z);
+    y = Math.atan2(q.x - p.x, q.z - p.z),
+    first = () => face(m, a.n, { d: 1.3, crowd: [b.n] }),
+    second = () => face(m, b.n, { d: 1.3, crowd: [a.n] });
   a.busy = b.busy = true;
-  for (const [e, at, yaw, to] of [
-    [a.n, p, y, q],
-    [b.n, q, y + Math.PI, p],
-  ] as const) {
-    e.faceTo(null);
-    e.position.copy(at);
-    void e.walkTo(at.x, at.z);
-    e.stands(at, yaw);
-    e.look = to.clone();
-  }
-  await once(m, ['4.1', '4.2', '4.3', '4.4'], quiet);
+  await m.scene(
+    [
+      say(line('4.1'), {
+        cam: () => both(m, a.n, b.n, { d: 2.9 }),
+        do: () => {
+          for (const [e, at, yaw, to] of [
+            [a.n, p, y, q],
+            [b.n, q, y + Math.PI, p],
+          ] as const) {
+            e.faceTo(null);
+            e.position.copy(at);
+            void e.walkTo(at.x, at.z);
+            e.stands(at, yaw);
+            e.look = to.clone();
+          }
+          shine(m, () => a.n, 0.4);
+          cut(m, 0.5, first);
+        },
+      }),
+      say(line('4.2'), { cam: second, do: () => shine(m, () => b.n, 0.4) }),
+      say(line('4.3'), { cam: first, do: () => shine(m, () => a.n, 0.4) }),
+      say(line('4.4'), { cam: () => both(m, b.n, a.n, { d: 2.4 }), do: () => shine(m, () => b.n, 0.4) }),
+    ],
+    { stand: 0 },
+  );
   a.n.look = b.n.look = null;
   a.busy = b.busy = false;
 }
-/** Low beside him he tells him what to do; Gorgak is off before the last words. */
+/** He kneels down to him, his hands round his head, and tells him what to do. */
 async function asks(m: Run) {
   const D = night(m).dog,
-    H = m.g.player as unknown as Hero;
+    H = m.g.player as unknown as Hero,
+    P = H.position,
+    a = H.yaw;
+  let up = () => {};
+  await m.scene(
+    [
+      say(line('4.5'), {
+        cam: () => low(m, D, 13),
+        do: () => {
+          H.crouching = false;
+          D.place(P.x + Math.sin(a) * HUG, P.z + Math.cos(a) * HUG, a + Math.PI);
+          D.look(P.clone().setY(P.y + 1), 14);
+          up = knees(m, H, D);
+          shine(m, () => H);
+        },
+      }),
+    ],
+    { stand: 0 },
+  );
+  up();
   H.crouching = true;
-  D.look(H.position, 9);
-  let off = false;
-  during(m, 0.72, () => (off = true));
-  void talk(m, ['4.5'])
-    .then(() => (off = true))
-    .catch(() => {});
-  await m.until(() => off);
 }
 /** Only Gorgak's bark draws the light from the water. Whoever goes without it, above the bridge or below, is found and shot. */
 export const river: Step = {
@@ -363,6 +405,12 @@ export const river: Step = {
     show(m, on(m, LAMP, 1.5));
     /* he hears the two out first, but only once */ let heardOut = knows(m, '4.4');
     goal(m, heardOut ? GOAL.river : GOAL.guards);
+    if (!heardOut) {
+      await guards(m, men);
+      m.data.keep = { ...m.data.keep, heard: [...(m.data.keep?.heard ?? []), '4.4'] };
+      heardOut = true;
+      goal(m, GOAL.river);
+    }
     n.barked = false;
     let sent = false,
       told = false,
@@ -372,20 +420,6 @@ export const river: Step = {
     let shot = false,
       back = false;
     m.after(() => P.setControl(true), true);
-    if (!heardOut) {
-      const free = () => {
-        if (heardOut) return;
-        heardOut = true;
-        if (!sent && !alone) goal(m, GOAL.river);
-      };
-      void guards(m, men, () => !sent && !alone)
-        .then(free)
-        .catch(() => {});
-      /* the first two lines say enough: from then on he can send him */ void m
-        .until(() => knows(m, '4.2'))
-        .then(free)
-        .catch(() => {});
-    }
     const went = [false, false];
     /* the two on the bridge: each stands a while at the end of it and a while over the water, and looks out from there */
     m.each((dt) => {

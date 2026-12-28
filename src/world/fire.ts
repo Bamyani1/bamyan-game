@@ -19,7 +19,7 @@ const FLAME = 0,
   HALO = 3,
   BURST = 4,
   MOST = 1400,
-  SHEET = 'fx/fire.webp';
+  SHEET = 'fx/fire.avif';
 const vertex = /* glsl */ `
 attribute vec4 aP, aQ; /* where and which seed; kind, size, life or time of the blast, strength */
 uniform float gTime; uniform vec2 gWind; uniform vec3 uNight;

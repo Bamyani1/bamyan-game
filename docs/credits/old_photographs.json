@@ -1,0 +1,14 @@
+[
+  {
+    "what": "The ten old pictures of free play and the small sheet for the board (public/assets/old)",
+    "author": "own work: taken in the game by tools/props/old_photos.mjs, with the game's own ground, statues and people",
+    "link": "",
+    "licence": "own work; no outside photographs used"
+  },
+  {
+    "what": "The street photographer's box camera, its tripod, the picture board and the envelope (src/game/life/old.ts)",
+    "author": "own work, made in code: no model of an Afghan box camera with a free licence was found",
+    "link": "",
+    "licence": "own work"
+  }
+]

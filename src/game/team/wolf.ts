@@ -1,3 +1,4 @@
+import { later } from '../../core/later';
 import * as THREE from 'three';
 import { SOLID } from '../../core/physics';
 import type { Game, LoopHandle, V3 } from '../../core/types';
@@ -61,13 +62,16 @@ const flat = (p: P2, q: P2) => hypot(p.x - q.x, p.z - q.z),
     return t * t * (3 - 2 * t);
   };
 
-/** For the loading screen: his body, so that nothing has to be prepared when he first comes into the picture. */
+let kit = false;
+/** For `warm` of a mission with him: his body comes as soon as the title stands. How it is drawn is prepared while loading (core/kinds.json). */
 export async function wolfKit(g: Game): Promise<THREE.Object3D[]> {
-  const f = await wolfFile(g);
-  if (!f) return [];
-  const w = new Wolf(f);
-  for (const m of w.meshes) m.visible = true;
-  return [w.root];
+  if (!kit)
+    void later(async () => {
+      const f = await wolfFile(g);
+      if (f) g.engine.gate.soon(new Wolf(f).root);
+    }, true);
+  kit = true;
+  return [];
 }
 /** He joins a mission: moves with it and leaves with it. */
 export async function joinWolf(m: Run, at: P2 & { yaw?: number }, o: WolfOptions = {}): Promise<Gorgak> {
@@ -180,9 +184,9 @@ export class Gorgak {
   scout(x: number, z: number) {
     return this.start('scout', this.scouting(x, z));
   }
-  /** Follows a trail with his nose down and waits for the hero whenever he is too far behind. `lead`: he knows the way: he runs ahead, stops, looks back and barks for him. */
-  track(points: [number, number][], o: { wait?: number; lead?: boolean } = {}) {
-    return this.start('track', this.tracking(points, o.wait ?? 13, !!o.lead));
+  /** Follows a trail with his nose down and waits for the hero whenever he is too far behind. `lead`: he knows the way: he runs ahead, stops, looks back and barks for him. `calls`: somebody who has lost his way hears him each time he waits. */
+  track(points: [number, number][], o: { wait?: number; lead?: boolean; calls?: boolean } = {}) {
+    return this.start('track', this.tracking(points, o.wait ?? 13, !!o.lead, !!o.calls));
   }
   /** Shows himself there and barks, so that the men come after him, then he is off and comes back in a wide turn. */
   lure(x: number, z: number, to?: [number, number]) {
@@ -217,6 +221,12 @@ export class Gorgak {
     else if (k === 'growl') this.voice('wolf_growl', 0.6, 0);
     else if (k === 'bark') this.voice('wolf_bark', 0.9, 30);
     else if (k === 'yelp') this.voice('wolf_yelp', 0.9, 12);
+  }
+  /** For the hero alone: a low bark that no guard hears. */
+  calls() {
+    this.look(this.g.player.position.clone().setY(this.g.player.position.y + 1.5), 1.5);
+    this.body.do('bark');
+    this.voice('wolf_bark', 0.35, 0);
   }
   /** Looks there for a moment. */
   look(p: V3, secs = 2.5) {
@@ -774,6 +784,7 @@ export class Gorgak {
     }
     this.wish += off;
   }
+  /** the side he steps to at an edge, until he is past it */ private edge = 0;
   /** Walls and cars push him back. Going against one for long, he asks for another way. */
   private bounds(x: number, z: number, dt: number) {
     const B = this.body,
@@ -814,6 +825,20 @@ export class Gorgak {
     else {
       p.x = x;
       p.z = z;
+      /* his nose at the edge of a pillar or a corner: a step to the side where it is open */ const c = cos(B.yaw),
+        n = sin(B.yaw),
+        e = this.stuckT > 0.1 ? this.edge : 0,
+        k = (e ? [0.2, 0.4, 0.6, -0.2, -0.4, -0.6].map((k) => k * e) : [0.2, -0.2, 0.4, -0.4, 0.6, -0.6]).find(
+          (k) => !this.nav.solid(x + c * k, z - n * k, p.y) && free(x + c * k, z - n * k),
+        );
+      if (k) {
+        this.edge = Math.sign(k);
+        const l = min(abs(k), 1.3 * dt) * this.edge;
+        if (!this.nav.solid(x + c * l, z - n * l, p.y)) {
+          p.x += c * l;
+          p.z -= n * l;
+        }
+      }
     }
     B.speed *= exp(-6 * dt);
     this.stuckT += dt;
@@ -894,7 +919,7 @@ export class Gorgak {
     this.look(P.position.clone().setY(P.position.y + 1.6), 2);
     return ok;
   }
-  private *tracking(l: [number, number][], wait: number, lead: boolean): Generator<void, boolean> {
+  private *tracking(l: [number, number][], wait: number, lead: boolean, calls: boolean): Generator<void, boolean> {
     const B = this.body,
       P = this.g.player;
     let nose = 0;
@@ -903,8 +928,13 @@ export class Gorgak {
         const late = (k: number) => flat(P.position, B.position) > k && flat(P.position, { x, z }) > flat(B.position, { x, z });
         if (late(wait)) {
           /* he looks back and waits */ B.do(null);
-          let t = 0;
+          let t = 0,
+            call = 0.6;
           while (late(wait * 0.55)) {
+            if (calls && (call -= this.dt) < 0) {
+              call = 6;
+              this.calls();
+            }
             this.look(P.position.clone().setY(P.position.y + 1.5), 0.5);
             if ((t += this.dt) > 5 && B.rest === 'stand') B.rest = 'sit';
             yield;

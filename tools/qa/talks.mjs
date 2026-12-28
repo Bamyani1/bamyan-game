@@ -1,5 +1,5 @@
 // The people of the bazaar speak aloud: every scene of src/actors/talks begins at its moment, is spoken to the end in order, stops when something else happens and does not come again soon. In real time, because the voices are.
-// Usage: BLIND=1 URL_BASE=http://localhost:PORT node tools/qa/talks.mjs [scene or part: near, moments, stops, dark, free]
+// Usage: BLIND=1 URL_BASE=http://localhost:PORT node tools/qa/talks.mjs [scene or part: near, moments, stops, dark, free, wolf]
 import { launch } from './browser.mjs';
 process.env.BLIND ??= '1';
 let bad = 0;
@@ -8,7 +8,7 @@ const ok = (c, n, v = '') => {
   if (!c) bad++;
 };
 const only = process.argv[2] ?? '',
-  part = (n) => !only || only === n || !['near', 'moments', 'stops', 'dark', 'free'].includes(only);
+  part = (n) => !only || only === n || !['near', 'moments', 'stops', 'dark', 'free', 'wolf'].includes(only);
 const b = await launch();
 let p;
 const open = async (query) => {
@@ -432,6 +432,29 @@ if (only === '' || only === 'stops') {
   }, scenes[0]);
   ok(night.on === null, 'nobody speaks at night', night);
 }
+if (part('wolf') || only === 'wolf2')
+  for (const id of ['wolf', 'wolf2'].filter((id) => only !== 'wolf2' || id === only)) {
+    await open('t=10');
+    const r = await p.evaluate(async (id) => {
+      const g = window.__game,
+        T = g.npcs.ambient.talks,
+        L = g.missions.life;
+      await q.until(() => L.pack.wolf, 30);
+      const from = q.said.length;
+      let on = null;
+      for (const x of [183, 160, 205, 230]) {
+        q.again(id);
+        g.player.teleport(x, -209 - x * 0.122, 0);
+        if ((on = await q.until(() => T.on === id, 15)) !== null) break;
+      }
+      const h = await q.hear();
+      L.pack.send(L.pack.house.spot);
+      q.again(id);
+      return { on, d: +Math.hypot(L.pack.wolf.position.x - g.player.position.x, L.pack.wolf.position.z - g.player.position.z).toFixed(1), ...h, said: q.said.slice(from), alone: await q.until(() => T.on, 8) };
+    }, id);
+    ok(r.on !== null && r.said.length > 0, `${id}: somebody speaks about Gorgak`, r);
+    ok(r.alone === null, `${id}: nobody does when he is at home`);
+  }
 for (const [name, town, ids] of [
   ['dark', 'occupied', ['guard', 'whisper']],
   ['free', 'free', ['freed']],
