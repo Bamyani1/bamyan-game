@@ -2,6 +2,7 @@
  *  Spring bones of three-vrm (MIT) do the same for bones in the scene graph, one by one; ours are plain numbers, and neighbours hold on to each other. */
 import * as THREE from 'three';
 import type { BoneDef, CharDef, MeshDef } from './rig';
+import { SEAM } from './shirt';
 
 const DEG = Math.PI / 180,
   ROUND = [-70, -25, 25, 70, 110, 155, -155, -110].map((a) => a * DEG),
@@ -121,7 +122,7 @@ export function hang(bones: BoneDef[], meshes: MeshDef[], world: Map<string, THR
         low = step((0.76 - y) / 0.11);
         const t = Math.atan2(x, z),
           cut = made ? 0 : step((0.8 - y) / 0.06),
-          fore = z > 0.005;
+          fore = z > SEAM;
         let d = 1e9;
         ROUND.forEach((r, j) => {
           const e = Math.atan2(Math.sin(t - r), Math.cos(t - r));
@@ -262,6 +263,8 @@ function plan(def: CharDef): Plan | null {
   return r;
 }
 
+/** How high the hips stand of somebody whose shirt hangs free; 0 for everybody else. */
+export const hipsOf = (def: CharDef) => (plan(def)?.u ?? 0) * H0;
 const q1 = new THREE.Quaternion(),
   qR = [new THREE.Quaternion(), new THREE.Quaternion()],
   qT = [new THREE.Quaternion(), new THREE.Quaternion()],

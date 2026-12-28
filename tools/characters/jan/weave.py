@@ -1,4 +1,4 @@
-"""Draws Jan's own cloth patterns: speckled wool, checked shemagh, hair strands, webbing, rope, zip. All drawn here, nothing copied.
+"""Draws Jan's own cloth patterns: speckled wool, checked shemagh, hair strands, webbing. All drawn here, nothing copied.
 
 python weave.py <out dir>
 """
@@ -120,11 +120,6 @@ def main(out):
     y, x = np.mgrid[0:256, 0:256] / 256
     rib = 0.72 + 0.20 * np.sin(2 * np.pi * y * 16) + 0.08 * np.sin(2 * np.pi * x * 24)
     save(f"{out}/webbing_col.jpg", np.repeat(rib[..., None], 3, 2))
-    teeth = np.where((np.abs(x - 0.5) < 0.3) & ((y * 16 % 1) < 0.55), 0.9, 0.25)
-    save(f"{out}/zip_col.jpg", np.repeat(teeth[..., None], 3, 2))
-    twist = 0.72 + 0.25 * np.sin(2 * np.pi * (x * 6 + y * 6)) + 0.1 * np.sin(2 * np.pi * (x * 6 - y * 6))
-    fleck = ((x * 3 + y * 3) % 1 < 0.10)[..., None] * np.array([-0.15, -0.35, -0.2])
-    save(f"{out}/rope_col.jpg", np.repeat(twist[..., None], 3, 2) + fleck)
 
 
 if __name__ == "__main__":

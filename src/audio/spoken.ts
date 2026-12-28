@@ -1,5 +1,6 @@
 import type { Game, Spoken, V3, VoiceSet, VoiceWay } from '../core/types';
 import type { Mixer } from './mixer';
+import { get } from '../core/get';
 /** Spoken lines, one file each. The line on the screen starts its voice and ends it; here it gets a place and a sound of its own. */
 interface Tone {
   vol: number;
@@ -96,21 +97,24 @@ export class Voices {
     const s: Lines = { ...set, files: new Set(), bytes: new Map(), by: new Map() };
     this.sets.set(id, s);
     for (const [who, text, file, way] of set.lines) s.by.set(`${who}|${text}`, [file, way]);
-    const list = (await fetch(set.base + 'list.json')
-      .then((r) => (r.ok ? r.json() : []))
-      .catch(() => [])) as string[];
+    const take = async (f: string) => {
+        const r = await get(`${set.base}${f}.m4a`).catch(() => null);
+        if (!r?.ok) return;
+        s.bytes.set(f, await r.arrayBuffer());
+        s.files.add(f);
+      },
+      first = set.first ?? [],
+      soon = first.map(take),
+      list = (await get(set.base + 'list.json')
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => [])) as string[];
     if (set.lazy) return void (s.files = new Set(list));
     /* another mission may want only some lines of this folder */ const used = new Set(set.lines.map((l) => l[2])),
-      all = list.filter((f) => used.has(f)),
+      all = list.filter((f) => used.has(f) && !first.includes(f)),
       lane = async () => {
-        for (let f = all.shift(); f; f = all.shift()) {
-          const r = await fetch(`${set.base}${f}.m4a`).catch(() => null);
-          if (!r?.ok) continue;
-          s.bytes.set(f, await r.arrayBuffer());
-          s.files.add(f);
-        }
+        for (let f = all.shift(); f; f = all.shift()) await take(f);
       };
-    await Promise.all([lane(), lane(), lane(), lane()]);
+    await Promise.all([...soon, lane(), lane(), lane(), lane()]);
   }
   private find(who: string, text: string): [Lines, string, VoiceWay] | null {
     for (const s of this.sets.values()) {
@@ -138,7 +142,7 @@ export class Voices {
   private async bytes(s: Lines, file: string) {
     let b = s.bytes.get(file);
     if (b) return b;
-    const r = await fetch(`${s.base}${file}.m4a`);
+    const r = await get(`${s.base}${file}.m4a`);
     if (!r.ok) throw new Error(`${r.status} ${file}`);
     b = await r.arrayBuffer();
     s.bytes.set(file, b);

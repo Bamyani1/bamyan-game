@@ -4,6 +4,8 @@ import { findPlots } from '../world/plots';
 import { covered, layRoads, pack, roadStrips } from '../world/strips';
 import { relief } from '../ui/relief';
 import type { Asked } from './beside';
+import { get } from './get';
+import { isBoth, small } from './blob';
 const w = new World();
 /** Slope of a height map as a normal in rgb. bumps: a holds how much a spot stands out from its four neighbours. */
 function slopes(h: Float32Array, n: number, cell: number, bumps: boolean) {
@@ -28,6 +30,8 @@ function slopes(h: Float32Array, n: number, cell: number, bumps: boolean) {
     }
   return nr;
 }
+let give!: (l: Record<string, Blob>) => void;
+/** Pictures that the page needs as well come from there. */ const had = new Promise<Record<string, Blob>>((f) => (give = f));
 /** The pictures of the ground as two blocks of layers. rgb of the first is colour, a roughness; rgb of the second is the normal, a the shade in its hollows. */
 async function layers(base: string, list: Asked['layers'][0]['list'], S: number) {
   const n = list.length,
@@ -36,9 +40,13 @@ async function layers(base: string, list: Asked['layers'][0]['list'], S: number)
     avg: number[][] = [];
   const img = async (u: string) => {
     try {
-      const r = await fetch(base + u);
-      if (!r.ok || !r.headers.get('content-type')?.startsWith('image')) throw 0;
-      return await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', resizeWidth: S, resizeHeight: S, resizeQuality: 'high' });
+      let b: Blob | undefined = isBoth(u) ? (await had)[base + u] : undefined;
+      if (!b) {
+        const r = await get(base + u);
+        if (!r.ok || !r.headers.get('content-type')?.startsWith('image')) throw 0;
+        b = await r.blob();
+      }
+      return await createImageBitmap(b, { colorSpaceConversion: 'none', resizeWidth: S, resizeHeight: S, resizeQuality: 'high' });
     } catch {
       console.warn('ground texture missing', u);
       return null;
@@ -52,7 +60,7 @@ async function layers(base: string, list: Asked['layers'][0]['list'], S: number)
       b.close();
       return cx.getImageData(0, 0, S, S).data;
     };
-  const all = list.map(([name, , e]) => Promise.all(['col', 'nor', 'arm'].map((k) => img(`textures/${name}_${k}.${e}`))));
+  const all = list.map(([name, , e]) => Promise.all(['col', 'nor', 'arm'].map((k) => img(small(name, k, e, 1024)))));
   for (let l = 0; l < n; l++) {
     const [c, m, a] = (await all[l]).map(read),
       fb = list[l][1];
@@ -97,6 +105,10 @@ const jobs: { [K in keyof Asked]: (q: Asked[K][0]) => Asked[K][1] | Promise<Aske
   relief: ({ splatA }) => {
     w.splatA = splatA;
     return relief(w);
+  },
+  had: (q) => {
+    give(q);
+    return null;
   },
   layers: (q) => layers(q.base, q.list, q.S),
 };

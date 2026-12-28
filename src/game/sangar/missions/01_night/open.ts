@@ -100,6 +100,7 @@ export const wake: Step = {
       old = new Neighbour(m);
     D.place(spot.x, spot.z, Math.atan2(h.x - spot.x, h.z - spot.z));
     void D.stay(spot.x, spot.z, undefined, 'sit');
+    /* the first picture shows who the bread is for, clear of his own shoulder */ (P as Hero).camera.reset(Math.atan2(spot.x - h.x, spot.z - h.z) + 0.42);
     g.audio.music(null);
     await bread(m, set);
     /* the song breaks off in every house at once */ set.stop();

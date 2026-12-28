@@ -87,7 +87,7 @@ export class Music {
     return null;
   }
   private async turn() {
-    if (this.busy) return;
+    if (this.busy || !this.m.open) return;
     this.busy = true;
     try {
       while (this.goal !== (this.deck?.state ?? null)) {

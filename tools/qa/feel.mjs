@@ -1210,7 +1210,7 @@ try {
     });
     const t0 = Date.now();
     await p.goto(base + (s === 'load' || (tale(s) && !s.includes('/')) ? '/' : tale(s) ? '/?qa' : s.includes('/') ? '/?qa' : '/?qa&' + (START[s] ?? 't=10')));
-    await p.waitForFunction('window.__ready', null, { timeout: 400000 /* minutes on GitHub's Macs */ });
+    await p.waitForFunction('window.__ready && (!window.__planes || window.__planes.pilot.planes[1])', null, { timeout: 400000 /* minutes on GitHub's Macs */ });
     const ready = (Date.now() - t0) / 1000;
     if (s === 'load') {
       const freeze = await p.evaluate(() => performance.getEntriesByType('resource').reduce((n, e) => n + e.encodedBodySize, 0) / 1e6);

@@ -5,6 +5,7 @@ import { divide } from '../../core/parts';
 import { inflate, tileAt, tileKey } from '../valley/format';
 import { noise } from '../../core/noise';
 import { ROW } from './data';
+import { get } from '../../core/get';
 /** Middle, knots per side and metres between them, as the tool writes them. */
 const X0 = 2560,
   Z0 = 17408,
@@ -72,8 +73,8 @@ function ringHeights(b: Uint8Array) {
   }
   return h;
 }
-/** The ground of the square outside the tiles in pieces of 256 m: every 16 m where a wall stands, 32 m on slopes, 128 m on the plain. A skirt all round hides the seams. */
-function ringMesh(h: Float32Array, has: (x: number, z: number) => boolean) {
+/** The ground of the square outside the tiles in pieces of 256 m. step: the knots from one corner to the next, 1 to 8, for each piece (tools/geo/amir_ring_sight.py): fine where it makes a line against the sky or the mountains behind. A skirt hides the seam to a piece of another step. */
+function ringMesh(h: Float32Array, step: Uint8Array, has: (x: number, z: number) => boolean) {
   const B = 16,
     M = (RN - 1) / B,
     p: number[] = [],
@@ -86,20 +87,13 @@ function ringMesh(h: Float32Array, has: (x: number, z: number) => boolean) {
         o0 = bk * B * RN + bi * B;
       if (has(x0 + 128, z0 + 128)) continue;
       const at = (i: number, k: number) => h[o0 + k * RN + i];
-      /** how far the true ground lies from a grid with only every sth knot */ const off = (s: number) => {
-        let e = 0;
-        for (let k = 0; k <= B; k++)
-          for (let i = 0; i <= B; i++) {
-            const a = Math.min(B - s, i - (i % s)),
-              b = Math.min(B - s, k - (k % s)),
-              u = (i - a) / s,
-              w = (k - b) / s,
-              y = (at(a, b) * (1 - u) + at(a + s, b) * u) * (1 - w) + (at(a, b + s) * (1 - u) + at(a + s, b + s) * u) * w;
-            e = Math.max(e, Math.abs(y - at(i, k)));
-          }
-        return e;
-      };
-      const s = off(8) < 2.2 ? 8 : off(2) < 5 ? 2 : 1,
+      const s = step[bk * M + bi],
+        /** the same ground goes on there */ on = (a: number, b: number) =>
+          a >= 0 && b >= 0 && a < M && b < M && step[b * M + a] === s && !has(RX + a * 256 + 128, RZ + b * 256 + 128),
+        W = on(bi - 1, bk) ? 1 : 0,
+        E = on(bi + 1, bk) ? 1 : 0,
+        U = on(bi, bk - 1) ? 1 : 0,
+        D = on(bi, bk + 1) ? 1 : 0,
         V = B / s + 3,
         o = p.length / 3,
         q = (bk >> 2) * 16 + (bi >> 2);
@@ -107,10 +101,10 @@ function ringMesh(h: Float32Array, has: (x: number, z: number) => boolean) {
         for (let i = 0; i < V; i++) {
           const a = Math.min(B, Math.max(0, (i - 1) * s)),
             b = Math.min(B, Math.max(0, (k - 1) * s));
-          p.push(x0 + a * RGAP, at(a, b) - (i && k && i < V - 1 && k < V - 1 ? 0 : 12), z0 + b * RGAP);
+          p.push(x0 + a * RGAP, at(a, b) - (i && k && i < V - 1 && k < V - 1 ? 0 : 30), z0 + b * RGAP);
         }
-      for (let k = 0; k < V - 1; k++)
-        for (let i = 0; i < V - 1; i++) {
+      for (let k = U; k < V - 1 - D; k++)
+        for (let i = W; i < V - 1 - E; i++) {
           const a = o + k * V + i;
           ix.push(a, a + V, a + 1, a + 1, a + V, a + V + 1);
           key.push(q, q);
@@ -140,12 +134,12 @@ function ringLook(tN: THREE.Texture, tC: THREE.Texture, soft: number) {
         '#include <map_fragment>',
         /* glsl */ `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; vec2 fu=(vWp.xz-vec2(${RX}.,${RZ}.))/${RING}.; float wd=length(vViewPosition), dot_=wd*.0009, fine=1.-smoothstep(900.,3200.,wd), fine2=1.-smoothstep(150.,700.,wd);
         vec3 nn=pic(tRN,fu).xyz; vec3 fn=vec3(nn.x*2.-1.,0.,nn.z*2.-1.); fn.y=sqrt(max(.02,1.-dot(fn.xz,fn.xz))); float wall=smoothstep(.15,.6,nn.y); vec3 fcx=pic(tRC,fu).rgb;
-        float a0=n3(vWp.xz*.037)*.6+n3(vWp.xz*.11+3.)*.4, b0=fine2>.01?n3(vWp.xz*.31)*.6+n3(vWp.xz*.9+5.)*.4:.5; vec2 side=normalize(vec2(-fn.z,fn.x)+1e-4); float along=abs(fn.x)>abs(fn.z)?vWp.z:vWp.x;
+        /* far off these are finer than a pixel and only their mean is left */ float a0=n3(vWp.xz*.037)*.6+n3(vWp.xz*.11+3.)*.4, b0=fine2>.01?n3(vWp.xz*.31)*.6+n3(vWp.xz*.9+5.)*.4:.5; vec2 side=normalize(vec2(-fn.z,fn.x)+1e-4); float along=abs(fn.x)>abs(fn.z)?vWp.z:vWp.x;
         /* the walls: thin flat beds that step out, crossed by upright cracks */
-        float high=smoothstep(560.,700.,vWp.y), bed=mix(.5,n3(vec2(vWp.y*.19+a0*1.2,3.)),1.-smoothstep(1.4,3.2,dot_))*.55+mix(.5,n3(vec2(vWp.y*.52+a0*2.,9.)),1.-smoothstep(.4,1.,dot_))*.45, crack=smoothstep(.40,.10,abs(n3(vec2(along*.045,vWp.y*.006+1.))-.5)*4.)*.6+smoothstep(.3,.05,abs(n3(vec2(along*.13,vWp.y*.012+7.))-.5)*4.)*.4*(1.-smoothstep(.7,1.6,dot_));
+        float high=smoothstep(560.,700.,vWp.y), bed=(dot_<3.2?mix(.5,n3(vec2(vWp.y*.19+a0*1.2,3.)),1.-smoothstep(1.4,3.2,dot_)):.5)*.55+(dot_<1.?mix(.5,n3(vec2(vWp.y*.52+a0*2.,9.)),1.-smoothstep(.4,1.,dot_)):.5)*.45, crack=wall>0.?smoothstep(.40,.10,abs(n3(vec2(along*.045,vWp.y*.006+1.))-.5)*4.)*.6+(dot_<1.6?smoothstep(.3,.05,abs(n3(vec2(along*.13,vWp.y*.012+7.))-.5)*4.)*.4*(1.-smoothstep(.7,1.6,dot_)):0.):0.;
         fcx*=mix((.86+.28*a0)*mix(1.,.84+.32*b0,fine2),(.74+.52*mix(bed,.5,high*.65))*(1.-(.50+.14*high)*crack)*mix(1.,.72+.56*n3(vec2(along*.021,vWp.y*.004+4.)),high),wall);
         fcx*=mix(vec3(.66,.64,.565),vec3(.95,.87,.81),wall);
-        fn=normalize(fn+vec3(n3(vWp.xz*.05)-.5,0.,n3(vWp.xz*.05+40.)-.5)*.34*fine*(1.-wall)*smoothstep(.0,.12,1.-fn.y)+vec3(side.x,0.,side.y)*(crack-.3)*(.5+.5*high)*wall+vec3(0.,(bed-.5)*.7*(1.-.7*high),0.)*wall);
+        fn=normalize(fn+(fine*(1.-wall)>0.?vec3(n3(vWp.xz*.05)-.5,0.,n3(vWp.xz*.05+40.)-.5)*.34*fine*(1.-wall)*smoothstep(.0,.12,1.-fn.y):vec3(0.))+vec3(side.x,0.,side.y)*(crack-.3)*(.5+.5*high)*wall+vec3(0.,(bed-.5)*.7*(1.-.7*high),0.)*wall);
         fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)*.6*(1.-wall));
         diffuseColor.rgb*=fcx; gSnowK=vec4(normalize(fn+vec3(0.,.25*(1.-wall),0.)),1.);`,
       )
@@ -157,20 +151,24 @@ function ringLook(tN: THREE.Texture, tC: THREE.Texture, soft: number) {
 export async function farHills(g: Game) {
   const base = `${import.meta.env.BASE_URL}data/amir/`,
     T = new THREE.TextureLoader(),
-    [h, ct, rh, rn, rc] = await Promise.all([
-      fetch(base + 'far.bin')
+    [h, ct, rh, step, rn, rc] = await Promise.all([
+      get(base + 'far.bin')
         .then((r) => {
           if (!r.ok) throw new Error('far.bin ' + r.status);
           return inflate(r);
         })
         .then(heights),
       T.loadAsync(base + 'far.webp'),
-      fetch(base + 'ring_h.bin')
+      get(base + 'ring_h.bin')
         .then((r) => {
           if (!r.ok) throw new Error('ring_h.bin ' + r.status);
           return inflate(r);
         })
         .then(ringHeights),
+      get(base + 'ring_s.bin').then(async (r) => {
+        if (!r.ok) throw new Error('ring_s.bin ' + r.status);
+        return new Uint8Array(await r.arrayBuffer());
+      }),
       T.loadAsync(base + 'ring_n.webp'),
       T.loadAsync(base + 'ring_c.webp'),
     ]);
@@ -278,7 +276,7 @@ export async function farHills(g: Game) {
     t.needsUpdate = true;
   }
   rc.colorSpace = THREE.SRGBColorSpace;
-  const r = new THREE.Mesh(ringMesh(rh, has), ringLook(rn, rc, 0));
+  const r = new THREE.Mesh(ringMesh(rh, step, has), ringLook(rn, rc, 0));
   r.name = 'far';
   r.frustumCulled = false;
   g.engine.view.divide(r);

@@ -467,10 +467,9 @@ export class Tea extends Act {
     this.cup = item('tea');
     this.cup.position.set(-0.08, 0.08, 0.6);
     root.add(this.cup);
-    await this.prop('teapot', 0.09, 0.036, 0.66, 0.6, 0.72);
-    {
-      const s = spot(this.g, 'tea_seat_uncle');
-      const p = this.g.npcs.spawn({
+    const s = spot(this.g, 'tea_seat_uncle');
+    this.people.push(
+      this.g.npcs.spawn({
         model: this.away ? 'man_b' : 'elder_man',
         name: this.host,
         x: s.x,
@@ -479,9 +478,9 @@ export class Tea extends Act {
         yaw: s.yaw,
         story: true,
         anim: 'sit_ground',
-      }) as unknown as Person;
-      this.people.push(p);
-    }
+      }) as unknown as Person,
+    );
+    /* after him: he does not wait for the pot */ await this.prop('teapot', 0.09, 0.036, 0.66, 0.6, 0.72);
   }
   begin() {
     this.n = 0;

@@ -4,6 +4,7 @@ import type { Game, V3 } from '../../core/types';
 import type { Hero } from '../../actors/player';
 import type { Rig } from '../../actors/rig';
 import { shared } from '../../actors/shared';
+import { inArea, TESTERS, WORK } from '../../core/testers';
 import type { Hud } from '../../ui/index';
 import { RAPIER, SOLID, groups } from '../../core/physics';
 import { ditchCells, ditchKey } from '../../world/ground';
@@ -190,7 +191,7 @@ export class Life {
       ...meetings(this),
       this.pack.house,
       this.pack.pal.place,
-    ];
+    ].filter((a) => !TESTERS || a.small || WORK.includes(a.info.id));
     this.knock = new Knock(this);
     this.sit = new Sit(this);
     this.views = new Views(this);
@@ -226,8 +227,8 @@ export class Life {
           },
         } as never);
     {
-      const w = this.acts.find((a) => a instanceof Workshop) as Workshop;
-      g.interact.add({
+      const w = this.acts.find((a) => a instanceof Workshop) as Workshop | undefined;
+      if (w) g.interact.add({
         id: 'life-workshop-car',
         pos: () => w.middle,
         r: 9,
@@ -301,6 +302,7 @@ export class Life {
     if (this.off) return;
     this.on = true;
     for (const a of this.acts) a.spot ??= a.find();
+    this.acts = this.acts.filter((a) => inArea(a.spot));
     this.wheels.enter();
     this.pack.enter();
     const d = this.day;
@@ -353,7 +355,7 @@ export class Life {
         n: this.log[a.info.id]?.n ?? 0,
         best: a.record ?? this.log[a.info.id]?.best,
       }))
-      .concat((this.views?.list ?? []) as never[]);
+      .concat((this.views?.list.filter(inArea) ?? []) as never[]);
   }
 
   /** on his way to a seat */ private bound: { a: Act; t: number; to: NonNullable<Hero['guide']> } | null = null;
@@ -673,9 +675,7 @@ export class Life {
           continue;
         }
         const d = Math.hypot(a.spot.x - p.x, a.spot.z - p.z),
-          h = a.info.hours,
-          t = g.sky.time,
-          open = a.inSeason && (!h || (t > h[0] - 0.6 && t < h[1] + 0.6));
+          open = this.open(a);
         if (a.root && !open && d > 30 && a !== this.cur && !a.keep(p)) {
           a.hide();
           continue;
@@ -731,6 +731,17 @@ export class Life {
       return;
     }
     c.tick(dt);
+  }
+  /** A place whose people are there at this hour. */
+  private open(a: Act) {
+    const h = a.info.hours,
+      t = this.g.sky.time;
+    return a.inSeason && (!h || (t > h[0] - 0.6 && t < h[1] + 0.6));
+  }
+  /** Everybody who belongs to the places within `r` metres of him is there. */
+  peopled(r: number) {
+    const p = this.hero.position;
+    return !this.on || this.acts.every((a) => a.absent || a.manned || !this.open(a) || Math.hypot(a.spot.x - p.x, a.spot.z - p.z) > r);
   }
   private hook = (r: Rig, dt: number) => {
     if (this.cur) this.cur.pose(r, this.hands, dt);

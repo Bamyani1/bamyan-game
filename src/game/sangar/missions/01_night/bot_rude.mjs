@@ -30,6 +30,11 @@ export function rude() {
         t.hold();
         return void t.tap('KeyE', 0.8);
       }
+      /* where nothing hides him, and there he stays */ if (window.__lane === 'open') {
+        const p = t.g.player.position,
+          to = { x: -108.5, y: p.y, z: -165 };
+        return flat(to, p) > 1.5 ? t.walk(to, 'open', false, 1) : t.hold();
+      }
       const L = t.B.run()?.data?.patrol,
         near = L?.men.find((k) => !k.down && flat(k.pos, t.g.player.position) < (window.__lane === 'stand' ? 60 : 3));
       return near && window.__lane !== 'dash'
@@ -93,6 +98,11 @@ const tries = (step, id, how) => async (t) => {
     got = [];
   await t.open('qa&mission=s01_night&step=' + step);
   await t.ev((h) => (window.__lane = h), how);
+  await t.ev(() => {
+    const g = __game;
+    g.on('combat:shot', ({ by }) => by?.side === 'them' && (window.__shot ||= g.time));
+    g.on('combat:hurt', ({ who }) => who.id === 'player' && (window.__hit ||= g.time));
+  });
   await t.autopilot(rude);
   for (let i = 0; i < N; i++) {
     if (i) await t.ev((s) => __game.missions.start('s01_night', s), step);
@@ -100,6 +110,7 @@ const tries = (step, id, how) => async (t) => {
     await t.ev(() => {
       window.__try = __bot.run();
       window.__from = __game.time;
+      window.__shot = window.__hit = 0;
     });
     const o = await t.until(
       'it ends',
@@ -114,6 +125,8 @@ const tries = (step, id, how) => async (t) => {
             health: Math.round(g.player.health),
             found: n?.eyes?.found,
             shots: r.data.rifle?.shots,
+            /* seconds from their first shot to the first that hits him, and to the end */ hit: +((window.__hit || g.time) - (window.__shot || g.time)).toFixed(1),
+            under: +(g.time - (window.__shot || g.time)).toFixed(1),
           }
         );
       },
@@ -137,8 +150,17 @@ const tries = (step, id, how) => async (t) => {
     got.length === N && won <= Math.ceil(N / 8),
     got.map((o) => (o.through ? `${o.secs} s, health ${o.health}` : 'lost')).join(' | '),
   );
+  return got;
+};
+/** Somebody who only stands in the open street has a few seconds, and then he loses. */
+const open = async (t) => {
+  const got = await tries(4, 'patrol', 'open')(t),
+    lost = got.filter((o) => o.through === false);
+  t.ok('whoever stays in the open loses', lost.length >= got.length - 1, `${lost.length} of ${got.length}, under fire ${lost.map((o) => o.under).join(' ')} s`);
+  t.ok('the first shots are a warning', lost.every((o) => o.hit > 3), `first hit after ${lost.map((o) => o.hit).join(' ')} s`);
 };
 export const jobs = {
+  'open-patrol-s01_night': open,
   'dash-road-s01_night': tries(1, 'road'),
   'dash-river-s01_night': tries(2, 'river'),
   'dash-patrol-s01_night': tries(4, 'patrol', 'dash'),

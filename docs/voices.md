@@ -25,6 +25,6 @@ Some lines of mission three have two or three versions, all of them in the folde
 
 ## People in free play
 
-What people say outside missions is in `public/assets/audio/voice/free/`. `lines.json` there lists who says it, the words on the screen, the file and how (`*`: whoever says it). A line many kinds of people say has a recording for each: `-o` an old man, `-w` a woman, `-b` a boy, `-g` a girl; the plain name is used where there is none. The loader (`src/audio/street.ts`) fetches each file when it is first wanted and is silent during missions.
+What people say outside missions is in `public/assets/audio/voice/free/`. `lines.json` there lists who says it, the words on the screen, the file and how (`*`: whoever says it). A line many kinds of people say has a recording for each: `-o` an old man, `-w` a woman, `-b` a boy, `-g` a girl; the plain name is used where there is none. The loader (`src/audio/street.ts`) fetches each file when it is first wanted and is silent during missions. What Arman and Kaka say themselves is recorded in AI Studio with their own designed voices; the echo at the caves is the tail of his shout.
 
 To put in another recording, name it after the file it replaces and run `python3 tools/audio/voices.py <folder> free`. A line is found by its English words, so after changing them in the code change them in `lines.json` too.
