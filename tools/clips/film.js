@@ -154,6 +154,11 @@ export async function film(name) {
     }
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
+    /* the game draws cars and people coarsely when they are far from its own camera, not from ours */ for (const w of g.vehicles.list) {
+      const d = w.position.distanceTo(c.position);
+      if (d < 60) w.vis?.setLod(0, d);
+    }
+    for (const n of g.npcs.list) if (n.rig && n.position.distanceTo(c.position) < 45) n.rig.setLod(0);
     shot.light?.(G);
     /* every shadow map anew: the last picture was seen from somewhere else */ e.n = 4;
     draw(i ? 0 : late);
