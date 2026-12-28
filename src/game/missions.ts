@@ -179,14 +179,27 @@ class Missions implements MissionsApi {
     this.g.emit('game:start', {});
     this.easy = true;
     this.town();
-    void this.lit.then(() =>
+    const me = this.token;
+    void this.lit.then(async () => {
+      if (this.before()) await this.till(this.g.time + 4);
+      if (me !== this.token) return;
       this.g.ui.toast(
         ['Free play', 'بازی آزاد'],
         TESTERS
           ? ['No mission now. J shows what you can do here. M opens the map.']
           : ['No mission now. J shows trips, work and games. M opens the map.', 'حالا ماموریت نیست. {J} سفر، کار و بازی را نشان می‌دهد. {M} نقشه را باز می‌کند.'],
-      ),
-    );
+      );
+    });
+  }
+  /** Mission one ends with the bazaar burned, and here it stands whole: the first time free play opens after it, a title says why. */
+  private before() {
+    const s = this.saveData,
+      told = s.told ?? 0;
+    if (told & 4 || this.aside || !this.tale.isDone('s01_night')) return false;
+    s.told = told | 4;
+    this.save();
+    this.g.ui.banner('Some days before that night');
+    return true;
   }
   /** The shooting range: free play with every gun; its end takes them away again. */
   range(only?: string) {
@@ -562,7 +575,9 @@ class Missions implements MissionsApi {
     this.took = this.whole ? ` in ${Math.max(1, Math.round((this.g.time - this.t0) / 60))} minutes` : '';
     await this.leave();
     await this.lit;
-    if (this.free.active) (this.g.ui as unknown as { menus: { thanks(): void } }).menus.thanks();
+    if (!this.free.active) return;
+    (this.g.ui as unknown as { menus: { thanks(): void } }).menus.thanks();
+    /* it comes when he has closed the page */ this.before();
   }
   private async passed(r: Run) {
     if (r.mission.tale) return this.told(r);
