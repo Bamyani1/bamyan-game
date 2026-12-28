@@ -67,7 +67,7 @@ for (const s of shots) {
     ff = s.cams.map((c) =>
       spawn(
         'ffmpeg',
-        `-y -loglevel error -f image2pipe -c:v mjpeg -framerate ${FPS} -i - -c:v libx264 -preset fast -crf 14 -pix_fmt yuv420p ${path.join(OUT, `${name}_${s.name}_${c}.mp4`)}`.split(' '),
+        `-y -loglevel error -f image2pipe -c:v mjpeg -framerate ${FPS} -i - -c:v libx264 -preset fast -crf 17 -pix_fmt yuv420p ${path.join(OUT, `${name}_${s.name}_${c}.mp4`)}`.split(' '),
         { stdio: ['pipe', 'inherit', 'inherit'] },
       ),
     ),
