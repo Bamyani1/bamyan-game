@@ -12,6 +12,21 @@ import lines
 SIZE = 2048
 
 
+@njit(cache=True)
+def places(T, n):
+    """Triangle and place in it for every point of a picture; half a point over the edge counts."""
+    tri, best, B = np.full((n, n), -1, np.int32), np.full((n, n), -1e9, np.float32), np.zeros((n, n, 2), np.float32)
+    for t in range(len(T)):
+        x0, y0, x1, y1, x2, y2 = T[t, 0, 0] * n - .5, T[t, 0, 1] * n - .5, T[t, 1, 0] * n - .5, T[t, 1, 1] * n - .5, T[t, 2, 0] * n - .5, T[t, 2, 1] * n - .5; D = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+        if abs(D) < 1e-9: continue
+        long = max(np.hypot(x1 - x0, y1 - y0), np.hypot(x2 - x0, y2 - y0), np.hypot(x2 - x1, y2 - y1)) / abs(D)
+        for y in range(max(0, int(min(y0, y1, y2)) - 1), min(n, int(max(y0, y1, y2)) + 3)):
+            for x in range(max(0, int(min(x0, x1, x2)) - 1), min(n, int(max(x0, x1, x2)) + 3)):
+                u = ((x - x0) * (y2 - y0) - (x2 - x0) * (y - y0)) / D; v = ((x1 - x0) * (y - y0) - (x - x0) * (y1 - y0)) / D; e = min(u, v, 1 - u - v) / long
+                if e > -.75 and e > best[y, x]: best[y, x] = e; tri[y, x] = t; B[y, x, 0] = u; B[y, x, 1] = v
+    return tri, B
+
+
 def layout(uv):
     """MakeHuman's own unfolding, stretched so that the face gets most of the picture. Works on face middles to pick the island."""
     a = PchipInterpolator([0.10, 0.149, 0.343, 0.484, 0.625, 0.819, 0.87], [-0.03, 0.005, 0.15, 0.5, 0.85, 0.995, 1.03])
