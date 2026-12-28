@@ -49,12 +49,60 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
     (...l) =>
     (G) =>
       G.dolly(...l),
+  mate = (G) => G.g.npcs.list.find((n) => n.id === 'film0') ?? G.P,
   own = (w) => (G) => G.own(w),
   hunter = (G) => G.g.vehicles.list.filter((v) => /^pick/.test(v.id)).sort((a, b) => flat(a.position, G.P.position) - flat(b.position, G.P.position))[0],
   near = (G, x, z, r) => flat(G.P.position, { x, z }) < r,
   /** the game's own scene, whole */ scene = (name, step, when, secs, w = 1.3) => ({ name, in: step, when, secs, cams: { own: own(w) } }),
   walk = (G) => G.g.input.sim('KeyW', true),
-  /** a place on its own, from one point to another */ view = (name, at, hour, a, b, la, lb, fov) => ({ name, at, hour, secs: 5, free: true, cams: { fly: rail(a, b, la, lb, fov, 0) } });
+  /** a place on its own, from one point to another */ view = (name, at, hour, a, b, la, lb, fov) => ({ name, at, hour, secs: 5, free: true, cams: { fly: rail(a, b, la, lb, fov, 0) } }),
+  arm = async (G, id, draw, one, n = 150) => {
+    const { combat } = await import('/src/combat/index.ts');
+    await combat(G.g).guns.give(id, { draw, spare: 500 });
+    for (let i = 0; i < n; i++) await one();
+  },
+  /** Aims at the nearest of them and fires in bursts. */ shoot = (G, s) => {
+    const m = G.g.input.mouse,
+      c = G.P.camera,
+      q = G.men(70)[0];
+    G.P.health = G.P.maxHealth;
+    G.calm();
+    m.right = !!q;
+    if (q) {
+      const e = G.g.engine.camera,
+        v = e.getWorldDirection(e.position.clone()),
+        dx = q.position.x - e.position.x,
+        dz = q.position.z - e.position.z,
+        yaw = Math.atan2(dx, dz) - Math.atan2(v.x, v.z);
+      c.yaw += Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 0.2;
+      c.pitch += (Math.atan2(q.position.y + 1.15 - e.position.y, Math.hypot(dx, dz)) - Math.asin(v.y)) * 0.2;
+    }
+    m.left = !!q && s % 0.9 < 0.45;
+    if (m.left && !m.was) m.leftHit = true;
+    m.was = m.left;
+  },
+  /** A fight by day: `us` beside him, `them` 14 to 34 metres ahead. */ fight = (us, them) => async (G, one) => {
+    const [{ soldier }, { minds }] = await Promise.all([import('/src/combat/soldier.ts'), import('/src/combat/mind.ts')]),
+      { g, P } = G,
+      yaw = P.camera.yaw,
+      men = [];
+    g.npcs.setAmbient(0);
+    g.vehicles.setTraffic(0);
+    await arm(G, 'ak', true, one, 60);
+    for (let i = 0; i < us + them; i++) {
+      const own = i < us,
+        side = own ? (i % 2 ? 1 : -1) * (3 + i) : ((i - us) / Math.max(1, them - 1) - 0.5) * 26,
+        far = own ? 2 + i : 14 + ((i * 7) % 20),
+        x = P.position.x + Math.sin(yaw) * far + Math.cos(yaw) * side,
+        z = P.position.z + Math.cos(yaw) * far - Math.sin(yaw) * side,
+        n = g.npcs.spawn({ id: 'film' + i, model: own ? ['man_a', 'man_c'][i % 2] : ['looter_a', 'looter_b'][i % 2], look: own ? i + 3 : 50 + (i % 5), x, z, y: g.world.floorAt(x, z, G.ground(x, z) + 2), yaw: own ? yaw : yaw + Math.PI, story: true, health: 100 });
+      for (let k = 0; k < 200 && !n.rig; k++) await one();
+      men.push(soldier(g, n, { side: own ? 'us' : 'them', gun: ['ak', 'pkm', 'ak', 'enfield'][i % 4], spare: 900, health: own ? 1e5 : 100 }));
+    }
+    minds(g).set({ hot: true, sight: 80, back: false });
+    minds(g).alarm();
+    for (let i = 0; i < 100; i++) await one(() => ((P.health = P.maxHealth), i > 70 && shoot(G, 0.6)));
+  };
 export const REELS = {
   /** The night they came: the trucks, the river, the burning bazaar. */
   night: {
@@ -380,11 +428,7 @@ export const REELS = {
       view('valley', [860, 600, -2.4], [18.4, 18.6], [300, 90, 300], [200, 96, 200], [-600, 30, -850], [-700, 30, -850], [40, 40]),
       {
         name: 'him', at: [826, 506, -2.36], hour: [18.2, 18.4], secs: 5,
-        set: async (G, one) => {
-          const { combat } = await import('/src/combat/index.ts');
-          await combat(G.g).guns.give('ak', { draw: false, spare: 90 });
-          for (let i = 0; i < 90; i++) await one();
-        },
+        set: (G, one) => arm(G, 'ak', false, one, 90),
         cams: { back: hero([-2.6, 0.9, 1.7, 40, 0, 0, 46], [-3.6, 0.5, 2.1, 40, 0, 1, 46], 0.4), side: hero([-1, 2.4, 1.5, 6, -1, 1.4, 44], [-1.4, 2, 1.5, 6, -1, 1.4, 44], 0.4), wide: hero([-9, 3, 4, 40, 0, 0, 50], [-12, 3, 6, 40, 0, 0, 50], 0.4) },
       },
       { name: 'foot', at: [-1000, -634, Math.PI], hour: [9, 9.2], secs: 5, each: walk, cams: { back: hero([-3, 0.8, 0.9, 20, 0, 9, 70], [-3.4, 0.6, 0.8, 20, 0, 12, 70], 0.4) } },
@@ -402,20 +446,37 @@ export const REELS = {
       view('high', [700, 18700, 2], [16.6, 16.9], [330, 70, 19060], [370, 96, 19030], [900, 0, 18700], [900, 0, 18700], [60, 56]),
     ],
   },
-  /** The guns themselves, over the valley from the hill of Gholghola. */
+  /** A gunfight on the fields, the cliff behind. */
+  field: {
+    query: 't=17.6',
+    shots: [
+      [-373, 901, 2.9, 17.7],
+      [-620, -330, -1.6, 17.4],
+    ].map(([x, z, yaw, h], i) => ({
+      name: 'day' + i,
+      at: [x, z, yaw],
+      hour: [h, h + 0.05],
+      secs: 7,
+      set: fight(3, 9),
+      each: shoot,
+      cams: {
+        own: own(1.25),
+        foe: foe([3, 0.9, 1.1, 0, 0, 1.2, 46], [2.5, 0.6, 1.1, 0, 0, 1.2, 46], 1.4),
+        mate: (G) => G.beside(() => mate(G).position, () => mate(G).yaw, [-2, 0.9, 1.2, 9, 0, 1.3, 48], [-1.7, 0.8, 1.2, 9, 0, 1.3, 48], 1.2),
+        wide: hero([-7, 5, 3, 20, 0, 1, 50], [-6, 4, 2.4, 20, 0, 1, 50], 0.6),
+      },
+    })),
+  },
+  /** The guns themselves, in the fields below the cliff. */
   arms: {
     query: 't=18',
     shots: ['ak', 'pkm', 'svd', 'enfield', 'dshk'].map((id) => ({
       name: id,
-      at: [886, 566, -2.3],
-      pitch: -0.05,
-      hour: [18, 18.1],
+      at: [-373, 901, 2.6],
+      pitch: 0.03,
+      hour: [17.9, 18],
       secs: 5,
-      set: async (G, one) => {
-        const { combat } = await import('/src/combat/index.ts');
-        await combat(G.g).guns.give(id, { draw: true, spare: 500 });
-        for (let i = 0; i < 150; i++) await one();
-      },
+      set: (G, one) => arm(G, id, true, one, 200),
       /* up, two bursts, reload */ each: (G, s) => {
         const m = G.g.input.mouse;
         m.right = s > 0.2 && s < 2.8;
