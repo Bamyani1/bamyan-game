@@ -60,7 +60,7 @@ export class Clear {
       if (q <= 0) this.gone.delete(n);
       else {
         this.gone.set(n, q);
-        if (i < out.length) out[i++].set(n.position.x, n.position.z, 0, q);
+        if (i < out.length) out[i++].set(n.position.x, n.position.z, isMan(n) ? 0 : 1, q);
         if (q > 0.5 && isMan(n)) n.root.traverse((o) => (o as THREE.Mesh).isMesh && !(o as THREE.SkinnedMesh).isSkinnedMesh && away.add(o));
       }
     }
