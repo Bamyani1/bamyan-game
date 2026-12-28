@@ -29,6 +29,7 @@ const LOOKS: Partial<Record<Look, string>> = {
   roller: 'road roller',
   buggy: 'buggy',
   bugatti: 'Bugatti',
+  urus: 'Lamborghini Urus',
 };
 const DARI: Record<string, string> = {
   wagon: 'کرولا استیشن',

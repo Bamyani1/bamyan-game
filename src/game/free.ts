@@ -116,6 +116,7 @@ const CAR: Record<string, Pair> = {
   buggy: ['in the buggy', 'به موتر صحرایی'],
   minibus: ['in the minibus', 'به مینی‌بس'],
   bugatti: ['in the Bugatti'],
+  urus: ['in the Lamborghini Urus'],
 };
 /** A vehicle that takes passengers for money. */
 const taxiable = (v: Vehicle | null): v is Vehicle => !!v && !['motorbike', 'police', 'truck'].includes(v.kind);

@@ -7,6 +7,7 @@ const AT: Record<string, { f?: [number, number, number?]; r?: [number, number, n
   hilux: { f: [0.52, 2.406], r: [0.78, 2.338] },
   jeep: { f: [0.6, 2.496], r: [0.6, 2.51] },
   surf: { f: [0.64, 2.277], r: [0.64, 2.264, -0.53] },
+  urus: { r: [0.93, 2.47] },
   van: { f: [0.65, 2.203], r: [0.6, 2.188] },
   minibus: { f: [0.5, 3.286], r: [0.72, 3.105] },
   truck: { f: [0.8, 3.652] },
