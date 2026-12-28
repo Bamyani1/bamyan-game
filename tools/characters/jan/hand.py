@@ -402,16 +402,18 @@ def paint(work, folder, model, out, size=2048):
         up = (a["way"] * f.N).sum(2)
         on = f.on & (a["sure"] > 0.03) & (up > 0.35)
         s = np.dstack([-(a["way"] * t).sum(2) / np.maximum(up, 0.35) for t in T] + [np.zeros_like(up)]) * on[..., None]
-        s = np.clip(s - smooth(s, on, WIDE_FOLD * f.metre)[0], -1.2, 1.2)
-        w = cv2.GaussianBlur(on.astype(np.float32), (0, 0), 4) * on * a["sure"] ** 2
+        s = np.clip(s - smooth(s, on, WIDE_FOLD * f.metre)[0], -1, 1)
+        w = np.minimum(cv2.distanceTransform(on.astype(np.uint8), cv2.DIST_L2, 5) / 12, 1) * a["sure"] ** 2
         slope, total = slope + s * w[..., None], total + w
-    slope *= (soft(total / 0.004) / total)[..., None]
+    known = total > 1e-4
+    slope = skin.fill(slope / total[..., None], known)  # it fades out where no picture shows the skin
+    slope *= np.exp(-cv2.distanceTransform((~known).astype(np.uint8), cv2.DIST_L2, 5) / 8)[..., None]
     lum = (y @ np.array([0.3, 0.55, 0.15])).astype(np.float32)
     fine = np.clip(lum - cv2.GaussianBlur(lum, (0, 0), 3), -0.35, 0.35) * 0.03  # the grain of the skin, in mm
     per = 1000 / f.metre
     grain = [cv2.Sobel(fine.astype(np.float32), cv2.CV_32F, 1 - k, k, ksize=3) / 8 / per for k in (0, 1)]
     n = unit(np.dstack([-slope[..., 0] - grain[0], -slope[..., 1] - grain[1], np.ones_like(lum)]))
-    rough = 0.60 - 0.24 * nail + 0.10 * np.clip(-(lum - cv2.GaussianBlur(lum, (0, 0), 8)), -0.2, 0.4)
+    rough = 0.60 - 0.15 * nail + 0.10 * np.clip(-(lum - cv2.GaussianBlur(lum, (0, 0), 8)), -0.2, 0.4)
     save(f"{out}/hand_col.jpg", srgb(rim(f, c)))
     save(f"{out}/hand_nor.jpg", np.where(f.on[..., None], n * 0.5 + 0.5, [0.5, 0.5, 1.0]))
     save(f"{out}/hand_rough.jpg", np.repeat(np.where(f.on, rough, 0.6)[..., None], 3, 2))
