@@ -66,9 +66,10 @@ def sound():
         i = int(t * R); x = x[:max(0, len(to) - i)]; to[i:i + len(x)] += x * 10 ** (db / 20)
     for t, a, b, db, i, o in CUT['music']: put(mix, ramp(wav(MUSIC, a - i / 2, b - a + i / 2 + o / 2), i, o), max(0, t - i / 2), db)
     for q in shots:
-        f = os.path.join(TAKES, '_'.join(q['take'].split('_')[:2]) + '.wav')
+        name, start = q.get('snd') or ('_'.join(q['take'].split('_')[:2]), q['start'])  # snd: the sound of another take, so that a fight is still heard over a landscape
+        f = os.path.join(TAKES, name + '.wav')
         if q.get('db') is None or not os.path.exists(f): continue
-        put(own, ramp(wav(f, q['start'], q['n'] / FPS + 0.12), 0.02, 0.12), q['a'] / FPS, q['db'])
+        put(own, ramp(wav(f, start, q['n'] / FPS + 0.12), 0.02, 0.12), q['a'] / FPS, q['db'])
     for t, name, db, *o in CUT['hits']:
         x = wav(os.path.join(ROOT, 'public/assets/audio', name + '.m4a'), *(o[:2] or [0])); put(own, ramp(x, 0.005, min(0.3, len(x) / R / 3)), t, db)
     for t, db, n in CUT['booms']:
