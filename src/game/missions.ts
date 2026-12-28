@@ -732,10 +732,11 @@ class Missions implements MissionsApi {
   private async opens() {
     const g = this.g,
       me = this.token;
-    for (let t = 0, n = -1, calm = 0; t < 100 && calm < 4; t++) {
+    for (let t = 0, n = -1, calm = 0, all = 0; t < 100 && calm < 4; t++) {
       await this.till(g.time + 0.1);
       const k = this.houses();
-      calm = k === n && !g.engine.gate.busy && g.world.housed?.() !== false ? calm + 1 : 0;
+      all = g.world.housed?.() === false ? 0 : all + 1;
+      /* people and cars keep the graphics chip busy long after the houses */ calm = k === n && all && (all > 12 || !g.engine.gate.busy) ? calm + 1 : 0;
       n = k;
     }
     if (me === this.token) await g.ui.fade(0, 0.9);

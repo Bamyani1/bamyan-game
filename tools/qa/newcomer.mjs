@@ -48,6 +48,7 @@ const nap = (s) => p.waitForTimeout(s * 1000),
           place: text('.b-place'),
           prompt: g?.interact?.current?.label ?? '',
           fps: Math.round(g?.engine?.fps ?? 0),
+          houses: g?.world?.housed?.() === false ? 'coming' : '',
           black: +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity,
         };
         return Object.entries(o)
