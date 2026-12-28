@@ -127,7 +127,7 @@ function stage() {
     stars: [
       { name: 'lake', secs: 6, hour: [22.5, 23.6], free: true, set: still(1640, 17720, 0), cam: () => glide([1600, 0.7, 17800, 1380, 130, 18500, 74], [1600, 2.6, 17800, 1380, 165, 18500, 72]) },
       { name: 'boats', secs: 5, hour: [22.9, 23.5], free: true, set: still(920, 18680, 0), cam: () => glide([912, 5, 18686, 830, 58, 18990, 72], [902, 9, 18692, 826, 72, 18990, 72]) },
-      { name: 'falls', secs: 4, hour: [22.6, 23.2], free: true, set: still(690, 18680, 0), cam: () => glide([700, 1.5, 18700, 640, 60, 18990, 78], [694, 3.5, 18704, 634, 76, 18990, 78]) },
+      { name: 'swans', secs: 5, hour: [23, 23.5], free: true, set: still(859, 18728, 0), cam: () => glide([853, 1.5, 18739, 840, 7, 18762, 70], [848, 2.5, 18735.5, 836, 9, 18762, 70]) },
     ],
     buggy: [
       { name: 'jump', secs: 3.4, hour: [17.35, 17.36], set: () => ride(-1205.33, -470.2, 3.29, 390, straight), each: straight, cam: () => () => { const p = car.position; c.position.set(-1221, ground(-1221, -601) + 0.7, -601); c.fov = 58; c.lookAt(p.x, p.y + 0.9, p.z); } },
