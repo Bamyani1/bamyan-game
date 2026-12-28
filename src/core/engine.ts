@@ -748,7 +748,7 @@ export class Engine {
     const bad = this.fps < 46,
       up = Math.min(1, this.scale + 0.06),
       then = chip * (up / this.scale) ** 2,
-      least = bad || chip > this.limit ? 0.6 : 0.78; /* only a slow computer or a full chip goes further down */
+      least = bad || chip > this.limit * (this.late > 2.5 ? 1 : 1.2) ? 0.6 : 0.78; /* only a slow computer or a chip that is much too full goes further down */
     if ((this.late > 2.5 || this.full > 5) && this.scale > least) {
       if (this.hold - this.shy > 3) this.roof = this.scale; /* not the second step down of the same fall */
       if (this.calm < 12) this.hold = Math.min(180, this.hold * 2); /* going up did not last: wait longer next time */
