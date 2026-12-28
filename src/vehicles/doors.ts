@@ -18,6 +18,7 @@ export const DOORS: Record<string, Door> = {
   van: { z: [0.84, 1.93], y: [0.7, 1.176, 1.715], rear: [0.84, 0.865], front: [1.92, 1.49] },
   minibus: { z: [1.96, 2.85], y: [0.95, 1.365, 2.18], rear: [1.96, 1.96], front: [2.83, 2.57] },
   bugatti: { z: [-0.4, 0.87], y: [0.335, 0.905, 1.15], rear: [-0.4, -0.2], front: [0.83, 0.2], arch: [-0.05, 0.66], skin: [0.72, 0.62] },
+  utopia: { z: [-0.175, 0.985], y: [0.34, 0.875, 1.12], rear: [-0.175, -0.13], front: [0.96, 0.3], skin: [0.68, 0.42] },
   ...Object.fromEntries(['truck', 'jingle', 'tanker'].map((k) => [k, { z: [2.0, 2.98], y: [1.53, 2.2, 2.8], rear: [2.0, 2.0], front: [2.98, 2.84] }])),
 };
 /** The doors behind them, in the same way. */

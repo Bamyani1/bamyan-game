@@ -9,6 +9,7 @@ const car = (look: string, name: string) => (g: Game) =>
 /** Words that do something when they are typed while playing. */
 const WORDS: Record<string, (g: Game) => void> = {
   motarlux: car('bugatti', 'Bugatti'),
+  utopia: car('utopia', 'Pagani Utopia'),
 };
 /** Milliseconds between two letters, and how long the map waits to see whether an M begins a word. */
 const NEXT = 1500,

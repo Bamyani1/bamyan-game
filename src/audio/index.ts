@@ -307,7 +307,7 @@ export function create(g: Game): System {
         ].filter((n) => m.has(n));
         await m.loadAll(all.filter((n) => /^(ui_|step_|run_)/.test(n) && !/_(mud|carpet|snow)$/.test(n)));
         // motors, rolling wheels and the fire of a room come when one is near
-        await m.loadAll(all.filter((n) => !/^(stove|samovar|cabin)$/.test(n) && (!tale() || !LIFE.test(n))));
+        await m.loadAll(all.filter((n) => !/^(stove|samovar|cabin|utopia_.*)$/.test(n) && (!tale() || !LIFE.test(n))));
         await m.loadAll(Object.keys(SOUNDS).filter((n) => /^(own_(hand|haul|drop|step)|foe_(run|step))/.test(n)));
         for (const s of STATES) await m.stash('music_' + s);
       })().catch(() => {});
