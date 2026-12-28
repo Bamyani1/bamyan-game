@@ -15,7 +15,7 @@ export async function film(name) {
     mix = (a, b, k) => a + (b - a) * k,
     ease = (k) => k * k * (3 - 2 * k),
     wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
-    ground = (x, z) => g.world.heightAt(x, z);
+    ground = (x, z) => Math.max(g.world.heightAt(x, z), g.world.lakeLevel?.(x, z) ?? -1e9);
   let t = 0,
     late = 0,
     step = '',
@@ -167,14 +167,46 @@ export async function film(name) {
       draw(0);
     }
     const u = e.canvas.toDataURL('image/jpeg', 0.94).split(',')[1];
-    c.position.copy(was[0]);
-    c.quaternion.copy(was[1]);
-    c.fov = was[2];
+    /* a landscape is loaded and drawn for the camera that looks at it */ if (!shot.free) {
+      c.position.copy(was[0]);
+      c.quaternion.copy(was[1]);
+      c.fov = was[2];
+    }
     c.near = was[3];
     Object.assign(e.focus, { want: f.want, k: f.k, dist: f.dist });
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
     return u;
+  };
+  /** A place without a mission: he stands at `at` [x, z, yaw], the hour runs from `hour[0]` to `hour[1]`. */
+  const go = async (s) => {
+    const rest = (ms) => new Promise((r) => clock.real.st(r, ms)),
+      put = () => {
+        P.teleport(...s.at);
+        Object.assign(P.camera, { yaw: s.at[2], pitch: s.pitch ?? -0.1, mode: s.free ? 'free' : 'follow' });
+      };
+    for (const k of ['KeyW', 'ShiftLeft', 'KeyR']) g.input.sim(k, false);
+    Object.assign(g.input.mouse, { left: false, right: false });
+    Object.assign(g.sky, { frozen: true, force: 'summer' });
+    g.sky.setWeather('clear', 0);
+    g.sky.set(s.hour[0], true);
+    shot = { ...s, names: Object.keys(s.cams) };
+    put();
+    const look = s.cams[shot.names[0]](G);
+    for (let i = 0; i < 90 && (i < 12 || window.__valley?.busy); i++) {
+      if (s.free) picture(look, 0, 0, 0);
+      for (let j = 0; j < 6; j++) await one();
+      await rest(100);
+    }
+    put();
+    await s.set?.(G, one);
+    shot = Object.assign(s, { names: shot.names });
+    looks = shot.names.map((k) => s.cams[k](G));
+    for (let j = 0; j < 4; j++) {
+      picture(looks[j % looks.length], 0, 0, j % looks.length);
+      await one(() => s.each?.(G, 0, 0));
+    }
+    return { cams: shot.names, t, hour: s.hour[0], at: P.position.toArray().map((v) => +v.toFixed(1)) };
   };
   const find = (n) => reel.shots.find((s) => s.name === n);
   await reel.open?.(G);
@@ -184,6 +216,7 @@ export async function film(name) {
     /** Plays on until the moment has come. */
     async until(n, steps) {
       const s = find(n);
+      if (s.at) return go(s);
       for (let i = 0; i < steps; i++) {
         const at = step.split('/')[1] ?? step,
           here = at === s.in;
@@ -219,7 +252,10 @@ export async function film(name) {
           k = Math.min(1, s / shot.secs),
           pic = j === every - 1;
         await one(
-          () => shot.each?.(G, s, k),
+          () => {
+            if (shot.hour && j % 2 === 0) g.sky.set(mix(...shot.hour, k), true);
+            shot.each?.(G, s, k);
+          },
           () => {
             if (!pic) return;
             l = looks.map((q, n) => picture(q, k, s, n));

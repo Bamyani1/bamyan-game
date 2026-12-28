@@ -52,7 +52,9 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
   own = (w) => (G) => G.own(w),
   hunter = (G) => G.g.vehicles.list.filter((v) => /^pick/.test(v.id)).sort((a, b) => flat(a.position, G.P.position) - flat(b.position, G.P.position))[0],
   near = (G, x, z, r) => flat(G.P.position, { x, z }) < r,
-  /** the game's own scene, whole */ scene = (name, step, when, secs, w = 1.3) => ({ name, in: step, when, secs, cams: { own: own(w) } });
+  /** the game's own scene, whole */ scene = (name, step, when, secs, w = 1.3) => ({ name, in: step, when, secs, cams: { own: own(w) } }),
+  walk = (G) => G.g.input.sim('KeyW', true),
+  /** a place on its own, from one point to another */ view = (name, at, hour, a, b, la, lb, fov) => ({ name, at, hour, secs: 5, free: true, cams: { fly: rail(a, b, la, lb, fov, 0) } });
 export const REELS = {
   /** The night they came: the trucks, the river, the burning bazaar. */
   night: {
@@ -321,5 +323,61 @@ export const REELS = {
         },
       },
     ],
+  },
+  /** The valley and its old places, without a mission. */
+  land: {
+    query: 't=7',
+    shots: [
+      { name: 'salsal', at: [-1000, -606, Math.PI], hour: [7.2, 7.5], secs: 5, each: walk, cams: { low: rail([-1003, 0.9, -593], [-1003, 2.4, -597], [-1004, 26, -718], [-1004, 32, -718], [56, 52]) } },
+      view('niche', [-1004, -560, Math.PI], [16.4, 16.8], [-1004, 3, -500], [-1004, 46, -570], [-1004, 16, -718], [-1004, 34, -718], [40, 48]),
+      view('inside', [-1004, -640, 0], [16.6, 17], [-1004, 44, -722], [-1000, 38, -700], [-985, 26, -300], [-950, 24, -300], [70, 66]),
+      view('both', [-706, -470, -2.4], [7.4, 7.7], [-690, 9, -430], [-712, 26, -450], [-640, 0, -830], [-660, 0, -830], [58, 56]),
+      view('along', [-1100, -600, 1.6], [16.8, 17.1], [-1290, 64, -590], [-1150, 60, -620], [-700, 40, -850], [-560, 40, -880], [54, 54]),
+      view('shahmama', [-235, -850, Math.PI], [8, 8.3], [-238, 1.4, -846], [-234, 9, -866], [-217, 14, -955], [-217, 22, -955], [52, 48]),
+      view('ghol', [736, 700, 2.4], [17.8, 18.1], [660, 26, 760], [690, 52, 700], [886, -8, 560], [886, -4, 560], [48, 44]),
+      view('ruin', [886, 590, Math.PI], [18, 18.2], [900, 4, 640], [880, 9, 625], [880, 4, 540], [880, 4, 540], [54, 50]),
+      view('bazaar', [250, -236, 1.57], [8.6, 8.8], [180, 1.6, -226], [205, 7, -229], [420, 3, -246], [420, 3, -246], [44, 44]),
+      view('valley', [860, 600, -2.4], [6.6, 6.9], [900, 24, 640], [870, 44, 620], [-300, 60, -900], [-420, 60, -900], [44, 40]),
+      { name: 'ridge', at: [886, 566, -2.3], hour: [18, 18.2], secs: 5, cams: { back: hero([-2.6, 0.9, 1.7, 40, 0, 0, 46], [-3.6, 0.5, 2.1, 40, 0, 1, 46], 0.4), face: hero([2.4, 0.9, 1.3, 0, 0, 1.45, 40], [2, 0.6, 1.4, 0, 0, 1.45, 40], 0.4) } },
+      view('zuhak', [14001, -619, 0.2], [17, 17.3], [13900, 30, -640], [13930, 60, -600], [14060, 0, -380], [14060, 6, -380], [54, 50]),
+      view('zuhak2', [14060, -380, 0], [7, 7.3], [14170, 40, -470], [14130, 50, -500], [14050, 0, -370], [14050, 0, -370], [54, 50]),
+    ],
+  },
+  /** The lakes of Band-e Amir. */
+  lakes: {
+    query: 't=9',
+    open: () => window.__amir.load(),
+    shots: [
+      view('over', [601, 18636, 0.5], [9, 9.3], [560, 26, 18600], [600, 44, 18650], [760, 0, 18960], [780, 0, 18980], [58, 54]),
+      view('skim', [1640, 17720, 0], [9.4, 9.6], [1610, 1.2, 17780], [1560, 5, 17950], [1400, 14, 18500], [1400, 20, 18500], [62, 62]),
+      view('dam', [400, 18990, 2.2], [9.6, 9.8], [396, 2, 18996], [404, 7, 18984], [478, 10, 18940], [478, 12, 18940], [54, 54]),
+      view('boats', [859, 18728, 0], [8.4, 8.6], [912, 5, 18686], [902, 12, 18692], [830, 4, 18990], [830, 4, 18990], [60, 60]),
+      view('high', [700, 18700, 2], [16.6, 16.9], [330, 70, 19060], [370, 96, 19030], [900, 0, 18700], [900, 0, 18700], [60, 56]),
+    ],
+  },
+  /** The guns themselves, over the valley from the hill of Gholghola. */
+  arms: {
+    query: 't=18',
+    shots: ['ak', 'pkm', 'svd', 'enfield', 'dshk'].map((id) => ({
+      name: id,
+      at: [886, 566, -2.3],
+      pitch: -0.05,
+      hour: [18, 18.1],
+      secs: 5,
+      set: async (G, one) => {
+        const { combat } = await import('/src/combat/index.ts');
+        await combat(G.g).guns.give(id, { draw: true, spare: 500 });
+        for (let i = 0; i < 150; i++) await one();
+      },
+      /* up, two bursts, reload */ each: (G, s) => {
+        const m = G.g.input.mouse;
+        m.right = s > 0.2 && s < 2.8;
+        m.left = (s > 0.9 && s < 1.5) || (s > 1.9 && s < 2.5);
+        if (m.left && !m.was) m.leftHit = true;
+        m.was = m.left;
+        G.g.input.sim('KeyR', s > 3 && s < 3.2);
+      },
+      cams: { own: own(1.2) },
+    })),
   },
 };
