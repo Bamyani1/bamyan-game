@@ -407,13 +407,23 @@ export class Rig {
     if (l === this.lod) {
       return;
     }
-    this.lod = l;
     const low = l === 1 && this.low.length > 0;
+    this.late = l === 0 && this.lod === 1 ? 4 : 0;
+    this.lod = l;
     for (const m of this.full) m.visible = l < 2 && !low;
-    for (const m of this.low) m.visible = low && !this.crowd;
-    if (this.crowd) this.crowd.on = low;
+    this.reduced(low || this.late > 0);
     this.cast(shadow);
     this.root.visible = l < 2;
+  }
+  /** Seconds that the reduced body may stand in for the full one, which the graphics chip has not got yet: else only what he carries would be seen. */
+  private late = 0;
+  private arrive(dt: number) {
+    this.late = this.full.every((m) => !m.visible || !m.layers.isEnabled(0) || frames.drawn(m)) ? 0 : this.late - dt;
+    if (this.late <= 0) this.reduced(false);
+  }
+  private reduced(on: boolean) {
+    for (const m of this.low) m.visible = on && !this.crowd;
+    if (this.crowd) this.crowd.on = on;
   }
   private crowd: Far | null = null;
   /** From now on drawn with everybody else when far away. Call it when the clothes are on; `id` names file and colours. */
@@ -957,6 +967,7 @@ export class Rig {
   /** Advances clocks and rebuilds the pose. `coarse` skips fingers, toes and face. */
   update(dt: number, coarse = false) {
     const real = dt;
+    if (this.late > 0) this.arrive(dt);
     this.lease?.look(dt);
     this.jolt.step(dt);
     if (this.freeze > 0) {
