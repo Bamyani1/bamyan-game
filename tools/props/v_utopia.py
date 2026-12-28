@@ -23,7 +23,7 @@ TAB=np.array([
 CAN=np.array([(-1.50,0,.770,2.1),(-1.45,.054,.812,2.1),(-1.377,.146,.838,2.1),(-1.26,.272,.876,2.15),(-1.11,.387,.928,2.2),(-1.0,.444,.968,2.25),(-.85,.485,1.030,2.3),(-.70,.499,1.084,2.35),(-.50,.497,1.128,2.4),(-.32,.490,1.153,2.4),(-.146,.467,1.165,2.4),(.06,.437,1.152,2.35),(.21,.408,1.126,2.3),(.44,.331,1.066,2.1),(.63,.255,1.018,1.85),(.82,.185,.978,1.65),(1.0,.130,.943,1.5),(1.2,.085,.910,1.4),(1.57,.036,.868,1.3),(1.88,.020,.850,1.3),(2.17,.0145,.842,1.3)]).T
 def pchip(x,X,Y):
     h=np.diff(X);d=np.diff(Y)/h;m=np.zeros(len(X));m[0],m[-1]=d[0],d[-1]
-    for i in range(1,len(X)-1): m[i]=0 if d[i-1]*d[i]<=0 else (h[i-1]+h[i])/(h[i-1]/d[i-1]+h[i]/d[i]) if True else 0
+    for i in range(1,len(X)-1): m[i]=0 if d[i-1]*d[i]<=0 else (h[i-1]+h[i])/(h[i-1]/d[i-1]+h[i]/d[i])
     i=np.clip(np.searchsorted(X,x)-1,0,len(h)-1);t=(x-X[i])/h[i];return Y[i]*(1+2*t)*(1-t)**2+h[i]*m[i]*t*(1-t)**2+Y[i+1]*t*t*(3-2*t)+h[i]*m[i+1]*t*t*(t-1)
 def bow(y,x):
     """nose and tail run back towards the sides"""
@@ -78,7 +78,6 @@ class Skin:
                     if e.geom_type!="Polygon" or e.area<1e-10: continue
                     ix=[]
                     for a,b,d in tri(e)[1]:
-                        for w in (a,b,d): pass
                         ids=[]
                         for w in (a,b,d): l=inv@np.array([*tri_pts[w],1]);nn=l@Nn;ids.append(s.v(l@P,nn/np.linalg.norm(nn)))
                         if len(set(ids))<3: continue
@@ -157,6 +156,7 @@ def push(tag,d,m,wall=None):
     for a,b in B: k=len(Q);Q+=[V[a],V[b],L[b],L[a]];W.append([k,k+3,k+2,k+1])
     if W: o=new(tag+"_w",[tuple(p) for p in Q],W,wall or m);PARTS.append(o)
 V,N_,F=S.take("paint");fromskin("skin",V,N_,F,M["paint"])
+F=[f[::-1] for f in F if all(-1.0<V[i][1]<.60 and (V[i][2]<.74 or V[i][0]<.75) for i in f)];fromskin("lining",V-N_*.014,-N_,F,M["inner"])   # what he sees from inside
 for t,m in (("glass","glass"),("rubber","black"),("lampglass","lampglass")): fromskin(t,*S.take(t),M[m])
 push("seam",.006,M["void"]);push("vent",.045,M["void"],M["paint"])
 V,N_,F=S.take("lampglass");L=shift(V,N_,.075);fromskin("bowl",L,N_,F,M["carbon"])
@@ -199,7 +199,7 @@ def sweep(name,xs,yf,prof,m): return loft(name,[[(x,yf(x)+a,z(x) if callable(z) 
 bl=np.linspace(0,.70,18);bz=lambda x:.337-.012*(x/.7)**2
 add(sweep("blade",bl,ye,[(-.030,lambda x:bz(x)+.006),(-.034,bz),(-.028,lambda x:bz(x)-.012),(.06,lambda x:bz(x)-.010),(.06,lambda x:bz(x)+.018),(-.030,lambda x:bz(x)+.006)],M["paint"]))
 fx,fz=.715,bz(.70)+.002;fy=ye(.70)-.02;add(cyl("fog",(fx,fy+.05,fz),(fx,fy-.012,fz),.036,M["silver"],20),cyl("fogl",(fx,fy-.012,fz),(fx,fy-.022,fz),.030,M["lamp"],20,.018),loft("spike",[[(fx+.03,fy+.01,fz+.007),(fx+.03,fy-.004,fz),(fx+.03,fy+.01,fz-.007)],[(fx+.10,fy+.045,fz+.001),(fx+.10,fy+.044,fz),(fx+.10,fy+.045,fz-.001)]],M["silver"]))
-sx=np.linspace(0,.852,26);lift=lambda x:.030*np.clip((x-.45)/.1,0,1)*0-.018*np.clip((x-.50)/.1,0,1);wz=lambda x:.150+float(lift(x))-.012*(x/.85)**2
+sx=np.linspace(0,.852,26);lift=lambda x:-.018*np.clip((x-.50)/.1,0,1);wz=lambda x:.150+float(lift(x))-.012*(x/.85)**2
 sy=lambda x:ye(min(x,.85))-.035*(1-(x/.86)**4)
 add(sweep("wing",sx,sy,[(.0,wz),(-.012,lambda x:wz(x)-.012),(-.008,lambda x:wz(x)-.030),(.05,lambda x:wz(x)-.036),(.42,lambda x:wz(x)-.036),(.42,lambda x:wz(x)-.020),(.05,lambda x:wz(x)-.004),(.0,wz)],M["paint"]))
 P=spl([(.735,.118),(.700,.175),(.655,.222),(.600,.232),(.505,.232),(.470,.215),(.445,.140)],5,False);r0=[(x,ye(x)+.005-.02*(z>.2),z) for x,z in P];r1=[(x-.01,ye(x)+.24,z+.03) for x,z in P]
@@ -207,8 +207,8 @@ cn=loft("canard",[r0,r1],M["paint"]);so=cn.modifiers.new("s","SOLIDIFY");so.thic
 leg=[];y0=ye(0)
 for t in np.linspace(0,1,7): x=.030+.062*t**.8;z=.345-.225*t;yy=y0-.012+.030*math.sin(t*math.pi);w,d=.013,.045;leg.append([(x-w,yy,z),(x,yy-.016,z),(x+w,yy,z),(x+w*.8,yy+d,z),(x-w*.8,yy+d,z)])
 add(loft("leg",leg,M["paint"],True,True));add(box("grille",(.36,ye(.4)+.33,.235),(.74,.02,.26),M["mesh"]))
-for k in range(13): z=.155+k*.0175;xx=.80-.03*abs(k-6)/6;a,b=.585,xx;add(loft("slat",[[(x,ye(min(x,.85))+.045,z),(x,ye(min(x,.85))+.050,z+.008),(x,ye(min(x,.85))+.085,z+.010)] for x in np.linspace(a,b,6)],M["mesh"]))
-add(box("dark",(.42,-1.84,.26),(.86,.02,.36),M["void"]),box("dark2",(.35,-2.0,.128),(.70,.40,.008),M["void"]),loft("darkc",[[(x,ye(min(x,.85))+.14,.13),(x,ye(min(x,.85))+.14,.42)] for x in np.linspace(.56,.845,6)],M["void"]))
+for k in range(13): z=.155+k*.0175;xx=.80-.03*abs(k-6)/6;a,b=.585,xx;add(loft("slat",[[(x,ye(min(x,.85))+.095,z),(x,ye(min(x,.85))+.100,z+.008),(x,ye(min(x,.85))+.135,z+.010)] for x in np.linspace(a,b,6)],M["mesh"]))
+add(box("dark",(.42,-1.84,.26),(.86,.02,.36),M["void"]),box("dark2",(.35,-2.0,.128),(.70,.40,.008),M["void"]),loft("darkc",[[(x,ye(min(x,.85))+.15,.13),(x,ye(min(x,.85))+.15,.42)] for x in np.linspace(.56,.845,6)],M["void"]))
 # ---- the tail
 R0=G[-1];yb=lambda x:float(np.interp(abs(x),R0[::-1,0],R0[::-1,1]));face=Polygon([(0,.17),*[(x,z) for x,_,z in R0 if z>.17],(0,R0[-1][2])]).buffer(0)
 lampb=rnd([(.625,.470),(.880,.462),(.905,.60),(.895,.775),(.655,.782),(.628,.70)],.035);mid=Polygon(spl([(-.02,.765),(.30,.762),(.55,.752),(.625,.74),(.612,.60),(.60,.525),(.40,.512),(.20,.500),(-.02,.49)],4,True)).buffer(0);low=rnd([(-.2,.310),(.655,.318),(.668,.385),(-.2,.352)],.012);cen=rnd([(-.2,.18),(.055,.20),(.085,.34),(-.2,.34)],.012)
@@ -271,7 +271,7 @@ for s in (1,-1):
 # ---- inside
 fb,le,sv_,pt=M["inner"],M["leather"],M["silver"],M["paint"]
 def bucket(x):
-    y,b=.06,.255+LIFT-LIFT;L=[box("s",(x,y-.02,b),(.42,.54,.12),le,.045,3,(.10,0,0)),box("b",(x,y+.31,b+.30),(.40,.11,.60),le,.045,3,(-.32,0,0)),box("hr",(x,y+.43,b+.655),(.26,.08,.17),le,.035,3,(-.25,0,0)),box("shell",(x,y+.355,b+.33),(.50,.05,.74),fb,.03,2,(-.32,0,0)),box("hrs",(x,y+.475,b+.665),(.34,.04,.22),fb,.02,2,(-.25,0,0))]
+    y,b=-.03,.245;L=[box("s",(x,y-.02,b),(.42,.54,.12),le,.045,3,(.10,0,0)),box("b",(x,y+.31,b+.28),(.40,.11,.56),le,.045,3,(-.32,0,0)),box("hr",(x*.97,y+.415,b+.60),(.24,.08,.14),le,.035,3,(-.25,0,0)),box("shell",(x*.97,y+.355,b+.30),(.44,.05,.68),fb,.03,2,(-.32,0,0)),box("hrs",(x*.95,y+.455,b+.605),(.28,.04,.18),fb,.02,2,(-.25,0,0))]
     for s in (1,-1): L+=[box("w",(x+s*.215,y-.02,b+.045),(.075,.50,.12),le,.03,2,(.10,0,0)),box("w2",(x+s*.205,y+.27,b+.30),(.075,.13,.48),le,.03,2,(-.32,0,0)),box("belt",(x+s*.09,y+.245,b+.36),(.045,.012,.42),M["tag"],0,1,(-.32,0,0))]
     return L
 I=bucket(.37)+bucket(-.37);z=0
@@ -284,7 +284,7 @@ for x in (.62,.05,-.05,-.62): I+=[cyl("vent",(x,-.90,.785),(x,-.835,.800),.036,M
 I+=[box("clus",(.37,-.80,.735),(.30,.12,.09),sv_,.03,3)]
 for s in (1,-1): I+=[cyl("gauge",(.37+s*.068,-.745,.738),(.37+s*.068,-.728,.742),.056,sv_,22),cyl("gaugef",(.37+s*.068,-.730,.742),(.37+s*.068,-.7265,.7425),.049,M["black"],22)]
 I+=[box("gate",(0,-.34,.505),(.075,.095,.012),sv_,.004,2,(.12,0,0)),cyl("gl",(0,-.34,.50),(0,-.352,.615),.0065,sv_,10),lens("knob",(0,-.353,.630),.021,.021,.027,sv_,14,8),cyl("lk",(-.03,-.34,.475),(.03,-.34,.475),.016,sv_,12),tube("lk2",[(.0,-.34,.485),(.0,-.18,.455),(.0,.05,.44)],.009,sv_,8)]
-for s in (1,-1): I+=[box("card",(s*.80,-.24,.50),(.035,1.12,.42),fb,.015,2),box("cardl",(s*.782,-.24,.56),(.02,.80,.16),le,.008,2),box("arm",(s*.755,-.16,.52),(.06,.50,.045),sv_,.02,2)]
+for s in (1,-1): I+=[box("kick",(s*.68,-.985,.41),(.36,.02,.52),fb),box("sill",(s*.79,-.24,.150),(.18,1.46,.02),M["void"]),box("card",(s*.80,-.24,.50),(.035,1.12,.42),fb,.015,2),box("cardl",(s*.782,-.24,.56),(.02,.80,.16),le,.008,2),box("arm",(s*.755,-.16,.52),(.06,.50,.045),sv_,.02,2)]
 for k,x in enumerate((.27,.37,.45)): I+=[box("pedal",(x,-1.05,.30),(.05,.012,.09),sv_,.004,1,(-.5,0,0))]
 for o in I:
     if not o.name.startswith(("dash",)): smooth(o,40)
@@ -316,10 +316,6 @@ for o in ALL:
     a=o.data.attributes.new("nn","FLOAT_VECTOR","CORNER");a.data.foreach_set("vector",q.astype("f").ravel())
     if "custom_normal" in o.data.attributes: o.data.attributes.remove(o.data.attributes["custom_normal"])
     for e in [a for a in o.data.attributes if a.name=="sharp_face" or a.name=="sharp_edge"]: o.data.attributes.remove(e)
-from collections import Counter
-cnt=Counter()
-for o in ALL: cnt[o.data.materials[0].name]+=ntri(o)
-print(dict(cnt))
 b=join(ALL,"body");b.data.transform(Matrix.Translation((0,0,LIFT)))
 def normals(o):
     a=o.data.attributes["nn"];q=np.empty(len(o.data.loops)*3,"f");a.data.foreach_get("vector",q);o.data.attributes.remove(a);o.data.normals_split_custom_set(q.reshape(-1,3).tolist())
@@ -354,7 +350,7 @@ V=[wheel(R,w,rr,s,f) for f,R,w,rr in ((1,RF,.262,.262),(0,RR,.318,.277)) for s i
 C=[]
 for s in (1,-1):
     for y,R,w,f in ((YF,RF,.262,1),(YR,RR,.318,0)):   # callipers behind the axle in front, before it at the back; they stand on the body
-        a=math.radians(-62 if f else 62) if False else 0;r=.165;d=1 if f else -1;x=s*(WX+w/2-.145);q=[]
+        r=.165;d=1 if f else -1;x=s*(WX+w/2-.145);q=[]
         for t in np.linspace(-.42,.42,9): c_,s_=math.cos(t),math.sin(t);q.append([(x+u*.036,y+d*(r+v)*c_,R+(r+v)*s_) for u,v in ((-1,-.032),(-1,.030),(-.6,.044),(.6,.044),(1,.030),(1,-.032))])
         o=loft("cal",q,M["caliper"],True,True);C.append(o)
 if C:
