@@ -11,7 +11,7 @@ from scipy.sparse.linalg import spsolve
 
 M, S, PAD, T0, T = 577, 577 * 577, 64, -2048, 1024
 STEP = 4.0                                    # metres between points of the line
-WIDE, SIDE = 12.0, 2.5                        # tar, and level earth beside it
+WIDE, SIDE = 12.0, 4.5                        # tar, and level earth beside it: a whole square of the ground as it is drawn 200 m away, or the bank would cover the edge
 CUT, FILL = 1.0, 0.62                        # steepest slope of the banks, rise over run
 BANK, STIFF = 0.07, 1e7                       # steepest tilt of a bend; how unwilling the track is to follow the ground up and down
 
@@ -58,7 +58,7 @@ def main() -> None:
     if V.get("tracks") and not dry: sys.exit("the track is there already")
     x, z, dx, dz, k, ds = line(json.loads(Path(__file__).with_name("race_track.json").read_text())["points"]); n = len(x)
     e = [w["p"][q:q + 4] for w in V["walls"] for q in range(0, len(w["p"]) - 2, 2)]; free = min(np.hypot(x - a - (c - a) * t, z - b - (d - b) * t).min() for a, b, c, d in e for t in np.linspace(0, 1, 9))
-    if free < WIDE / 2 + SIDE + 1.5: sys.exit(f"a yard wall stands {free:.1f} m from the middle of the track")
+    if free < WIDE / 2 + SIDE + .4: sys.exit(f"a yard wall stands {free:.1f} m from the middle of the track")
     I, K = sorted({int((v - T0) // T) for v in np.r_[x - 90, x + 90]}), sorted({int((v - T0) // T) for v in np.r_[z - 90, z + 90]}); Q = {(i, q): Tile(D / f"{i}_{q}.bin") for i in I for q in K}
     X0, Z0 = T0 + T * I[0] - PAD, T0 + T * K[0] - PAD; H = np.full((512 * len(K) + 65, 512 * len(I) + 65), -1, np.int64); at = lambda t: (slice((t.z0 - Z0) // 2, (t.z0 - Z0) // 2 + M), slice((t.x0 - X0) // 2, (t.x0 - X0) // 2 + M))
     for t in Q.values(): H[at(t)] = t.cm
@@ -67,9 +67,9 @@ def main() -> None:
     # in a bend to the left (x east, z south) the right side stands higher
     tilt = nd.gaussian_filter1d(np.clip(k * 55 ** 2 / 9.8 * .22, -BANK, BANK), 8, mode="wrap")
     zz, xx = np.mgrid[0:H.shape[0], 0:H.shape[1]]; px, pz = X0 + 2. * xx, Z0 + 2. * zz; near = np.ones(H.shape, bool); mark = near.copy(); mark[np.clip(np.rint((z - Z0) / 2).astype(int), 0, None), np.rint((x - X0) / 2).astype(int)] = False
-    near = nd.distance_transform_edt(mark) * 2 < 58; ax, az = px[near], pz[near]; best = np.full(len(ax), 1e9); s_ = np.zeros(len(ax)); off = s_.copy()
+    near = nd.distance_transform_edt(mark) * 2 < 63; ax, az = px[near], pz[near]; best = np.full(len(ax), 1e9); s_ = np.zeros(len(ax)); off = s_.copy()
     for a in range(n):                                   # nearest point of the line, and the side
-        b = (a + 1) % n; ux, uz = x[b] - x[a], z[b] - z[a]; l = math.hypot(ux, uz); m = np.flatnonzero((np.abs(ax - x[a]) < 64) & (np.abs(az - z[a]) < 64)); t = np.clip(((ax[m] - x[a]) * ux + (az[m] - z[a]) * uz) / l ** 2, 0, 1)
+        b = (a + 1) % n; ux, uz = x[b] - x[a], z[b] - z[a]; l = math.hypot(ux, uz); m = np.flatnonzero((np.abs(ax - x[a]) < 68) & (np.abs(az - z[a]) < 68)); t = np.clip(((ax[m] - x[a]) * ux + (az[m] - z[a]) * uz) / l ** 2, 0, 1)
         ex, ez = ax[m] - x[a] - ux * t, az[m] - z[a] - uz * t; d = np.hypot(ex, ez); w = d < best[m]; q = m[w]; best[q] = d[w]; s_[q] = a + t[w]; off[q] = (np.sign(ex * uz - ez * ux) * d)[w]
     wrap = lambda v: np.interp(s_, np.arange(n + 1), np.r_[v, v[0]]); flat = WIDE / 2 + SIDE; level = wrap(y) + wrap(tilt) * np.clip(off, -flat, flat); far = np.maximum(best - flat, 0); old = g[near]; new = np.clip(old, level - FILL * far, level + CUT * far)
     # the foot of a bank runs out into the ground instead of ending in an edge

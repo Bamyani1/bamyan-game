@@ -1,11 +1,22 @@
 import type { Vehicle } from '../../core/types';
 import type { Pair } from '../../core/read';
-import type { Line } from '../chapter2/line';
+import type { Look } from '../../vehicles/specs';
+import { Line } from '../chapter2/line';
 import { gate, type Gate } from './arch';
 import type { Run } from '../run';
 import type { Course, Lap, Post } from './course';
 import type { Body } from './field';
 import { Trial, type Mount } from './trial';
+/** Several rounds of a closed line one after the other, from `from` metres on it, and `more` metres longer at both ends. */
+export function rounds(one: Line, from: number, laps: number, more: number) {
+  const n = one.len,
+    p: [number, number][] = [];
+  for (let s = from - more; s <= from + n * laps + more; s += 5) {
+    const q = one.at(((s % n) + n) % n);
+    p.push([q.x, q.z]);
+  }
+  return new Line(p, 5);
+}
 /** Over open country, where no road leads: gates on ground that loads only as he comes near, his own car or a lent Patrol, and a way back for whoever slides off. */
 export abstract class Offroad extends Trial {
   protected abstract way: Line;
@@ -14,6 +25,8 @@ export abstract class Offroad extends Trial {
   protected abstract posts: number[];
   /** from the middle to a post */ protected abstract half: number;
   /** a round: the finish is the gate of the start */ protected round = false;
+  /** Metres of one round, when there are several: the same gates serve for all of them. */ protected loop = Infinity;
+  /** Lent to whoever comes on foot. */ protected loan: Look = 'patrol';
   /** What he is told when he is off the line. */ protected abstract off0: Pair;
   /** Seconds that the way back to the last gate costs. */ protected slip = 0;
   /** So far beside the line he is lost, metres. */ protected stray = 25;
@@ -30,7 +43,7 @@ export abstract class Offroad extends Trial {
   }
   build() {
     super.build();
-    void this.g.vehicles.soon('patrol');
+    void this.g.vehicles.soon(this.loan);
   }
   /** Each gate goes up when he comes near. */
   protected lay(run: Run): Course {
@@ -40,7 +53,7 @@ export abstract class Offroad extends Trial {
       post = (s: number): Post => ({ ...line.at(s), s, half }),
       first = post(this.start),
       gates = this.posts.map(post),
-      all = [first, ...(this.round ? gates.slice(0, -1) : gates)],
+      all = [first, ...(this.round ? gates.slice(0, -1) : gates).filter((k) => k.s < this.start + this.loop - 9)],
       up = new Map<Post, Gate>();
     if (this.round) gates.push({ ...first, s: gates.pop()!.s });
     for (const v of [...g.vehicles.list]) if (!v.story && v.driver === 'ai') v.remove();
@@ -70,8 +83,11 @@ export abstract class Offroad extends Trial {
     }
     this.help = { way };
   }
+  /** Whether this race is for such a car. */ protected fits(v: Vehicle) {
+    return v.kind !== 'motorbike';
+  }
   /** The car he got out of here, or the nearest of his own. */
-  private get came(): Vehicle | undefined {
+  protected get came(): Vehicle | undefined {
     const W = this.L.wheels,
       s = this.spot,
       all: (Vehicle | null | undefined)[] = [W.last, ...W.near(s.x, s.z, 40).map((r) => W.car(r))];
@@ -81,7 +97,7 @@ export abstract class Offroad extends Trial {
           v &&
           /* a lent one is gone after its round */ this.g.vehicles.list.includes(v) &&
           !v.dead &&
-          v.kind !== 'motorbike' &&
+          this.fits(v) &&
           v.health > v.maxHealth * 0.4 &&
           Math.hypot(v.position.x - s.x, v.position.z - s.z) < 40,
       ) ?? undefined
@@ -90,8 +106,8 @@ export abstract class Offroad extends Trial {
   protected async saddle(run: Run, c: Course): Promise<Mount> {
     const g = this.g,
       at = this.spot0(c);
-    await run.guard(g.vehicles.soon('patrol'));
-    const m = this.take('car', at, () => run.car('lent', 'hilux', { ...at, y: g.world.floorAt(at.x, at.z) }, { keep: true, look: 'patrol' }), this.came);
+    await run.guard(g.vehicles.soon(this.loan));
+    const m = this.take('car', at, () => run.car('lent', 'hilux', { ...at, y: g.world.floorAt(at.x, at.z) }, { keep: true, look: this.loan }), this.came);
     let t = 0;
     /* after the way back from the far side */ await run.until((dt) => (t += dt) > 8 || (t > 0.3 && g.world.there(at.x, at.z)));
     return m;

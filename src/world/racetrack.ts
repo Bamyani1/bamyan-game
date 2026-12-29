@@ -4,6 +4,7 @@ const CELL = 16;
 export class Track {
   /** metres from the first point to each of the others */ readonly s: Float64Array;
   readonly n: number;
+  /** he has been here: from then on the map shows it */ seen = false;
   private cells = new Map<number, number[]>();
   constructor(readonly road: Road) {
     const p = road.p;

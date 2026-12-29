@@ -8,7 +8,7 @@ import type { Info } from '../life/act';
 import type { Run } from '../run';
 import type { Course, Lap } from './course';
 import { crowd } from './field';
-import { Offroad } from './offroad';
+import { Offroad, rounds } from './offroad';
 import { Rivals, type Entry } from './rivals';
 import { clock } from './trial';
 /** The plateau south of Zulfiqar: from the gravel road round the open ground, 600 m of it on the crest above the lake, clear of the fields. A closed round. */
@@ -35,18 +35,11 @@ const RUN_UP = 70,
 /** The points as one smooth round, a little longer at both ends. */
 function round() {
   const c = new THREE.CatmullRomCurve3(
-      PTS.map(([x, z]) => new THREE.Vector3(x, 0, z)),
-      true,
-      'centripetal',
-    ),
-    one = new Line(c.getPoints(PTS.length * 8).map((v) => [v.x, v.z])),
-    n = one.len,
-    p: [number, number][] = [];
-  for (let s = START - RUN_UP; s <= n + START + RUN_UP; s += 5) {
-    const q = one.at((s + n) % n);
-    p.push([q.x, q.z]);
-  }
-  return new Line(p, 5);
+    PTS.map(([x, z]) => new THREE.Vector3(x, 0, z)),
+    true,
+    'centripetal',
+  );
+  return rounds(new Line(c.getPoints(PTS.length * 8).map((v) => [v.x, v.z])), START, 1, RUN_UP);
 }
 /** Who drives against him, in what, and on which side of the line. */
 const CARS: Entry[] = [
