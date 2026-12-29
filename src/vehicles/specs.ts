@@ -47,7 +47,7 @@ export interface Spec {
   /** low gear and locked axles: how much more it holds and pulls while it climbs slowly */ crawl?: number;
   /** how much more its tyres hold while it brakes */ bite?: number;
   /** where flames come out behind: height and z */ pipe?: [number, number];
-  /** Space is no handbrake here but stops it at once, against all physics: m/s2, and at speed as many more as it drives m/s */ halt?: number;
+  /** Space is no handbrake here but a second, soft brake on all four wheels: m/s2 */ halt?: number;
   /** it helps its driver on loose ground: all four wheels pull alike, and the gas eases off as soon as the tail comes out */ calm?: boolean;
   /** Shift lets the tail hang out: how far on tar and on loose ground, rad; the pace it settles at in a tight bend, m/s; and how fast it spins on the spot, rad/s */ drift?: {
     tar: number;
@@ -510,7 +510,7 @@ SPECS.bugatti = {
   top: 89,
   brake: 25,
   bite: 2.4,
-  halt: 50,
+  halt: 11,
   rear: 0.6,
   awd: true,
   change: 0.06,
@@ -565,7 +565,7 @@ SPECS.urus = {
   top: 70,
   brake: 16,
   bite: 1.7,
-  halt: 50,
+  halt: 11,
   rear: 0.6,
   awd: true,
   change: 0.09,
