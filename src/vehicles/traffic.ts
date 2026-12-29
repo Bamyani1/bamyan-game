@@ -177,6 +177,7 @@ export class Traffic {
           z = q.z + (dx / l) * k * off;
         const c = new Car(this.x, kind, { x, z, yaw: Math.atan2(dx * k, dz * k), look: this.x.models.vary(kind) });
         c.driver = 'ai';
+        c.vis.carry(this.x.models.loads.mesh(this.x.models.loads.pick(c.spec.file, Math.random())));
         if (!c.spec.bike && kind !== 'zarang' && c.look !== 'tractor')
           c.pass =
             kind === 'police'

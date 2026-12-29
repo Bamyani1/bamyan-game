@@ -1,3 +1,4 @@
+import { Loads } from './loads';
 import * as THREE from 'three';
 import { PAINT } from './paint';
 import { KINDS, SURFACE } from './surface';
@@ -165,12 +166,14 @@ export class Models {
   map = new Map<string, Model>();
   /** files that really loaded */ ok = new Set<string>();
   private mats = new Map<string, THREE.MeshStandardMaterial>();
+  loads = new Loads();
   driver!: THREE.BufferGeometry;
   plain!: THREE.MeshStandardMaterial;
   /** picture sheet shared by all: rugs, painted boards, sacks */ private kit: THREE.Texture | null = null;
   constructor(private g: Game) {}
   async init() {
     this.riders = new Riders(this.g);
+    const roof = this.loads.init(this.g);
     void this.riders.init();
     this.plain = this.material(null, null, null, false, false);
     this.driver = figure();
@@ -183,6 +186,7 @@ export class Models {
       () => null,
     );
     await Promise.all([...new Set(Object.values(SPECS).flatMap((s) => (s.late ? [] : [s.file])))].map((f) => this.load(f)));
+    await roof;
   }
   /** Fetches and builds one file. */
   async load(f: string) {
@@ -1007,12 +1011,20 @@ export class Visual {
     D.matrixWorldNeedsUpdate = true;
   }
   taxi = false;
+  private roof: THREE.Mesh | null = null;
+  /** Ties a load on the roof (loads.ts), or takes it off. */
+  carry(m: THREE.Mesh | null) {
+    if (this.roof) this.root.remove(this.roof);
+    this.roof = m;
+    if (m) this.root.add(m);
+  }
   private extra: THREE.Mesh | null = null;
   private plate: THREE.Mesh | null = null;
   top = new THREE.Vector3();
   /** Number plates, a roof sign for taxis, a light bar for the police. */
   dress(kind: VehicleKind) {
     this.taxi = kind === 'taxi';
+    this.carry(null);
     if (this.plate) this.root.remove(this.plate);
     this.plate = plates(this.model.spec.file, this.taxi);
     if (this.plate) {
@@ -1097,6 +1109,7 @@ export class Visual {
       this.far.boundingSphere = this.far.geometry.boundingSphere;
     }
     this.driver.castShadow = sh === 2;
+    if (this.roof) this.roof.castShadow = sh > 0;
     if (this.plate) this.plate.visible = near;
     if (this.extra) {
       this.extra.visible = l < 2;
