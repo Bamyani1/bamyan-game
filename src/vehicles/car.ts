@@ -193,6 +193,13 @@ export class Car implements Vehicle {
       [h, 0.18, 0.86],
     ] as const)
       for (const s of [1, -1]) top.push(s * hx * k, y, c0 + e, s * hx * k, y, c1 - e * 2.6);
+    if (S.roof) {
+      top.length = 0;
+      for (const s of [1, -1]) {
+        for (const [z, y, w] of S.roof) top.push(s * w, y, z);
+        for (const z of [S.roof[0][0], c0, c1]) top.push(s * hx * 0.86, bt - 0.05, z);
+      }
+    }
     const axles = S.open
       ? [true, false].map((f) => {
           const q = M.wheels.filter((e) => e.front === f),
@@ -1336,6 +1343,12 @@ export class Car implements Vehicle {
           fx.addFlare(a, 0.5 + D * 0.004, 0.9 * tail, 0.03, 0.02);
         }
     }
+    if (this.flame > 0) {
+      const [fy, fz] = S.pipe!;
+      a.set(0, fy, fz - 0.12).applyMatrix4(this.root.matrixWorld);
+      fx.addFlare(a, 0.35 + 0.6 * this.flame, 2.6 * this.flame, 1.1 * this.flame, 0.25 * this.flame);
+      this.flame = Math.max(0, this.flame - dt * 9);
+    }
     if (this.police && this.brain && !this.dead && D < 500) {
       const s = (this.x.g.time * 5) % 2 < 1 ? 1 : -1;
       a.copy(this.vis.top);
@@ -1346,6 +1359,18 @@ export class Car implements Vehicle {
     }
     if (dt <= 0 || D > 320) return;
     this.effects(dt, D, asleep);
+  }
+  private flame = 0;
+  /** A shot in its pipe: a flame jumps out. */
+  spit(k: number) {
+    const p = this.spec.pipe;
+    if (!p) return;
+    this.flame = Math.max(this.flame, k);
+    for (let i = 0; i < 2 + 4 * k; i++) {
+      a.set(rnd(0.05), p[0] + rnd(0.05), p[1]).applyMatrix4(this.root.matrixWorld);
+      const s = 2 + 5 * k * Math.random();
+      this.x.fx.puff('fire', a.x, a.y, a.z, this.vel.x - this.fwd.x * s, this.vel.y + 0.2, this.vel.z - this.fwd.z * s, 0.1 + 0.12 * k, 0.9, 1, -1e4, 0.25);
+    }
   }
   /** the lamp bits of this frame, for the arrows on the dashboard */ blinking = 0;
   /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6;

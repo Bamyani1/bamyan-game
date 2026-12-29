@@ -76,5 +76,11 @@
     "author": "made for this project (tools/props/v_urus.py)",
     "link": "",
     "licence": "project"
+  },
+  {
+    "what": "Pagani Utopia (utopia.glb): whole car, outside and inside, because the free models found were copies out of other games; no maker's writing or badge on it",
+    "author": "made for this project (tools/props/v_utopia.py)",
+    "link": "",
+    "licence": "project"
   }
 ]

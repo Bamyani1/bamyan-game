@@ -137,6 +137,7 @@ export const store: Step = {
       let k = -1;
       const touch = () => {
         lock();
+        /* what he asked through the door is over */ g.ui.sweep();
         k = 0;
       };
       if (!(await m.guard(reach(P, { how: 'turn', side: 'left', at: lockAt, touch }))) && k < 0) return;

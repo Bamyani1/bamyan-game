@@ -37,10 +37,12 @@ export interface Spec {
   cargo: [number, number, number];
   cabin: [number, number] /** z range of the cabin */;
   belt: number;
+  /** what is above the belt, for knocks, when it is no box: distance forward, height, half the width */ roof?: [number, number, number][];
   bike?: boolean;
   /** wheels that stand free of the body: half the width of the body between them; size[0] is then the width over the wheels */ open?: number;
   /** hold of knobbly tyres on loose ground */ loose?: number;
   /** how much more its tyres hold while it brakes */ bite?: number;
+  /** where flames come out behind: height and z */ pipe?: [number, number];
   /** Space is no handbrake here but stops it at once, against all physics: m/s2, and at speed as many more as it drives m/s */ halt?: number;
   /** it helps its driver on loose ground: all four wheels pull alike, and the gas eases off as soon as the tail comes out */ calm?: boolean;
   /** its file is fetched only when somebody asks for the car */ late?: boolean;
@@ -107,7 +109,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -131,6 +133,7 @@ export const BASE: Record<Look, VehicleKind> = {
   buggy: 'hilux',
   bugatti: 'corolla',
   urus: 'hilux',
+  utopia: 'corolla',
 };
 export const SPECS: Record<Look, Spec> = {
   corolla,
@@ -451,6 +454,15 @@ SPECS.bugatti = {
   cargo: [0, 0.75, 1.5],
   cabin: [-0.55, 1.3],
   belt: 0.92,
+  roof: [
+    [-1.9, 0.94, 0.7],
+    [-1.5, 1.04, 0.67],
+    [-0.9, 1.17, 0.68],
+    [-0.4, 1.24, 0.64],
+    [0.2, 1.24, 0.62],
+    [0.6, 1.17, 0.55],
+    [1.1, 0.98, 0.5],
+  ],
   /* the word brings the next one each time */ colors: [0xff5a00, 0x7a1fe0, 0x35e010, 0xff1f8a, 0x00d5d0, 0xffd800, 0x1238ff, 0xe00808, 0xc6ff00, 0xd99a1c],
 };
 /** Lamborghini Urus made ready for rough ground, 10 cm higher, on knobbly tyres and with a loaded roof. Real: 2200 kg, 478 kW, all four wheels driven, 0 to 100 in 3.6 s, 305 km/h; these tyres and the roof cost it some of that. */
@@ -489,6 +501,32 @@ SPECS.urus = {
   cabin: [-1.7, 1.1],
   belt: 1.2,
   /* first the blue-violet of the picture, then a wilder one each time */ colors: [0x30205a, 0x6be000, 0xff5a00, 0xff1f9c, 0x00cfc4, 0xffc800, 0x9a14ff, 0xe0061c, 0x0a50ff, 0xc8ff1a],
+};
+/** Pagani Utopia. Real: 1280 kg dry, 635 kW at 6000 turns, only the rear wheels driven, seven gears, 0 to 100 in about 3 s, 350 km/h. Lighter and quicker to turn than the Bugatti. */
+SPECS.utopia = {
+  ...SPECS.bugatti,
+  file: 'utopia',
+  mass: 1450,
+  comY: 0.38,
+  comZ: -0.14,
+  force: 15500,
+  power: 690e3,
+  top: 94,
+  rear: 0.62,
+  awd: false,
+  change: 0.12,
+  lag: 0.16,
+  steer: 0.6,
+  k: 26,
+  hp: 140,
+  gears: [21, 31, 42, 54, 67, 81, 98],
+  size: [2.04, 1.22, 4.6, 0.36, 0.852, 1.397, -1.397],
+  seat: [0.37, 0.225, -0.06],
+  cargo: [0, 0.72, 1.55],
+  cabin: [-0.5, 1.2],
+  belt: 0.87,
+  pipe: [0.7, -2.26],
+  /* none of the Bugatti's paints */ colors: [0xb4ff00, 0xff2d00, 0x5a0fff, 0x00e6a8, 0xff00a0, 0x00a2ff, 0xffb000, 0x7dff5a, 0x9c0030, 0xff6f91, 0x0a1fd6, 0xe8ff3c],
 };
 SPECS.bicycle = {
   ...SPECS.motorbike,
