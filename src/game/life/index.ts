@@ -28,6 +28,7 @@ import { cushions } from './guest';
 import { Views } from './views';
 import { Loom, Pakhsa, Sorting, Tyre } from './craft';
 import { Knock, Pump, Scope, Seat } from './small';
+import { Slope } from './slope';
 import { Marbles, Parcels, Tour } from './town';
 import { Guide } from './guide';
 import { Envelope, Photographer } from './old';
@@ -122,6 +123,7 @@ export class Life {
       new Bakery(this),
       new Football(this),
       ...races(this),
+      new Slope(this),
       new Hoe(this),
       new Gate(this),
       new Reap(this),
@@ -190,7 +192,6 @@ export class Life {
       ...farJobs(this),
       ...meetings(this),
       this.pack.house,
-      this.pack.pal.place,
     ].filter((a) => !TESTERS || a.small || WORK.includes(a.info.id));
     this.knock = new Knock(this);
     this.sit = new Sit(this);
@@ -272,7 +273,7 @@ export class Life {
       r: 3,
       label: ['', ''],
       priority: 9,
-      enabled: () => !!this.cur && !this.cur.races && !g.player.vehicle,
+      enabled: () => !!this.cur && (!this.cur.races || this.cur.sole) && !g.player.vehicle,
       run: () => {},
     });
     g.on('player:damage', ({ n }) => {
@@ -698,6 +699,7 @@ export class Life {
       !g.ui.blocking &&
       P.camera.mode === 'follow' &&
       g.input.pressed('KeyZ') &&
+      !(g.player as unknown as Hero).wade &&
       Math.hypot(P.velocity.x, P.velocity.z) < 1 &&
       g.world.slopeAt(p.x, p.z) < 0.3
     ) {
@@ -727,7 +729,7 @@ export class Life {
       photo = P.camera.mode === 'photo';
     if (!photo) g.input.use = car ? '' : 'hands';
     if (g.input.pressed('KeyX') && !car && !photo && !g.ui.blocking) {
-      this.stop();
+      if (!c.quits()) this.stop();
       return;
     }
     c.tick(dt);

@@ -106,7 +106,8 @@ export const RIDERS: Rider[] = [
 export type Racer = Rider & {
   v: Vehicle;
   s: number;
-  ai: { mode: 'flee'; points: [number, number][]; speed: number; race: { grip: number; lane: number } };
+  ai: { mode: 'flee'; points: [number, number][]; speed: number; race: { grip: number; lane: number; wide?: number } };
+  /** fast cars: how hard they take a bend, and that they bend this too, not only their speed */ bend?: number;
   flat: boolean;
 };
 export type Body = Vehicle & { place(x: number, z: number, yaw: number): void; who: number };
@@ -162,11 +163,16 @@ export function off(m: Run, riders: Racer[]) {
     });
   });
 }
+/** The share of his own speed that a rival rides at `s`, with Jan Mohsen at `at`. */
+export const share = (r: Rider, s: number, at: number, part: number, ease = 0, more = 0) =>
+  Math.max(r.lo - ease, Math.min(r.hi + more, 1 + more + (at + lerp(r.lead, part) - s) / 110));
 /** Where he is on the round, and how fast he wants to be. `ease`: how much slower the slow ones may get. */
-export function pace(r: Racer, c: Course, at: number, share: number, ease = 0, more = 0) {
+export function pace(r: Racer, c: Course, at: number, part: number, ease = 0, more = 0) {
   const q = r.v.position;
   r.s = c.line.near(q.x, q.z, r.s, 80, 20).s;
-  r.ai.speed = r.speed * Math.max(r.lo - ease, Math.min(r.hi + more, 1 + more + (at + lerp(r.lead, share) - r.s) / 110));
+  const k = share(r, r.s, at, part, ease, more);
+  r.ai.speed = r.speed * k;
+  if (r.bend) r.ai.race.grip = r.bend * k;
   if (r.v.health < 120) r.v.health = 120;
 }
 /** People on both sides of the start, a step back from the road, and some at the gates further on. */

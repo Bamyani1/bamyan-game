@@ -528,7 +528,7 @@ export class Ambient {
       );
       this.want += this.indoors.n;
       this.want = Math.min(this.busy > 1.1 ? 104 : 96, Math.round(this.want * (1 - 0.55 * this.rain)));
-      this.want = Math.max(0, this.want - this.apart);
+      this.want = g.player.vehicle && g.world.raced(P.x, P.z) ? -2 : Math.max(0, this.want - this.apart);
       const adults = this.adults;
       for (const s of [...this.souls]) {
         const d = Math.hypot(s.p.position.x - P.x, s.p.position.z - P.z);

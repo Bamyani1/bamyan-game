@@ -38,7 +38,7 @@ export interface Ctx {
 const UP = new THREE.Vector3(0, 1, 0),
   ZERO = { x: 0, y: 0, z: 0 },
   ID = { x: 0, y: 0, z: 0, w: 1 };
-/** how hard the instant stop throws the body forward, m/s2 */ const HEAVE = 11.5;
+/** how much of the braking on Space (`Spec.halt`) pushes the nose down */ const DIVE = 0.4;
 const a = new THREE.Vector3(),
   b = new THREE.Vector3(),
   c = new THREE.Vector3(),
@@ -82,7 +82,7 @@ export class Car implements Vehicle {
   steer = 0;
   gear = 1;
   lights = false;
-  dust = 0.15 + Math.random() * 0.35;
+  dust = 0.25 + Math.random() * 0.3;
   /** housekeeping flags used by traffic */ traffic = false;
   checked = false;
   parked = false;
@@ -123,7 +123,7 @@ export class Car implements Vehicle {
   private trail: { x: number; y: number; z: number; on: boolean }[] = [];
   private dustAcc = 0;
   private tyreAcc = 0;
-  /** seconds on the brake that stops it at once, `Spec.halt` */ private halting = 0;
+  /** 0 to 1, how far the brake on Space has come in, `Spec.halt` */ private halting = 0;
   private smokeAcc = 0;
   private exAcc = 0;
   private pend = 0;
@@ -679,7 +679,8 @@ export class Car implements Vehicle {
     if (this.mute && F > 0) F *= 1 + clamp(1.8 - V, 0, 1) * clamp(this.fwd.y * 6, 0, 1);
     /* too steep to pedal: standing up, then pushing */ this.throttle = Z?.both ? 1 : Math.abs(gas);
     let brake = X ? C.brake * X.fade + (C.hand ? X.hand : 0) : C.brake;
-    const left = !this.driver || this.dead;
+    const left = !this.driver || this.dead,
+      soft = !!S.halt && C.hand;
     if (gas === 0 && V < 0.6 && brake === 0 && !left && !Z?.winch?.reel) brake = Math.abs(this.fwd.y) > 0.04 ? 1 : 0.35;
     let ground = 0;
     for (let i = 0; i < this.nw; i++) {
@@ -694,8 +695,8 @@ export class Car implements Vehicle {
       this,
       this.vc,
       dt,
-      brake > 0.02 && gas * v <= 0 ? 0 : F,
-      left ? 0 : S.halt && C.hand ? 0.5 : brake,
+      soft || (brake > 0.02 && gas * v <= 0) ? 0 : F,
+      left ? 0 : soft ? (V < 1 ? 0.5 : 0.1) : brake,
       (C.hand && !X && !S.halt) || left,
       mu *
         (1 + ((S.crawl ?? 1) - 1) * this.low) *
@@ -717,22 +718,24 @@ export class Car implements Vehicle {
       hang = g > 0.4 ? this.drift.on : 0;
     if (hang > 0) this.hangOut(dt, sp, mu, !firm, lv);
     if (S.wild) this.touch(dt, lv.y);
-    if (S.halt && C.hand && !left) {
+    if (soft && !left) {
       const l = B.linvel(),
         w = B.angvel(),
-        k = Math.max(0, 1 - ((S.halt + sp) * Math.min(1, (this.halting += dt) / 0.08) * dt) / Math.max(sp, 0.01)),
         U = this.up;
+      this.halting = Math.min(1, this.halting + dt / 0.45);
       if (g > 0) {
-        /* only the way along the ground ends at once: the springs stay free, so the nose dives and comes back */
-        const n = l.x * U.x + l.y * U.y + l.z * U.z,
-          y = (w.x * U.x + w.y * U.y + w.z * U.z) * 0.2;
+        /* it bites softly, holds, and lets go a little before it stands; the springs stay free, so the nose dives and comes back */
+        const dec = (S.halt! + 0.12 * sp) * this.halting * (2 - this.halting) * (0.55 + 0.45 * Math.min(1, sp / 4)),
+          k = Math.max(0, 1 - (dec * dt) / Math.max(sp, 0.01)),
+          n = l.x * U.x + l.y * U.y + l.z * U.z,
+          y = (w.x * U.x + w.y * U.y + w.z * U.z) * 0.04;
         a.set(l.x - U.x * n, l.y - U.y * n, l.z - U.z * n);
         B.setLinvel({ x: a.x * k + U.x * n, y: a.y * k + U.y * n, z: a.z * k + U.z * n }, true);
         B.setAngvel({ x: w.x - U.x * y, y: w.y - U.y * y, z: w.z - U.z * y }, true);
         const go = a.length();
-        if (go > 0.5) B.applyTorqueImpulse(b.crossVectors(U, a).multiplyScalar((S.mass * S.comY * HEAVE * Math.min(1, go / 6) * dt) / go), true);
-      } else B.setLinvel({ x: l.x * k, y: l.y, z: l.z * k }, true);
-      if (sp > 4 && g > 0) T.skid = Math.max(T.skid, 0.8);
+        if (go > 0.5) B.applyTorqueImpulse(b.crossVectors(U, a).multiplyScalar((S.mass * S.comY * DIVE * dec * Math.min(1, go / 3) * dt) / go), true);
+        if (sp > 9) T.skid = Math.max(T.skid, 0.4 * this.halting);
+      }
     } else this.halting = 0;
     // Wheels down: past about 12 degrees of roll against the slope of the ground, ease the body back. Hard hits can still tip it.
     if (g > 0 && !S.bike && this.up.y > 0.3 && this.x.g.time - this.lastHit > 0.5) {
@@ -815,11 +818,12 @@ export class Car implements Vehicle {
     this.bikeLean(dt);
     this.brakeOn = brake > 0.1 && this.driver ? 1 : C.hand ? 1 : 0;
     const E = this.x.g.world.end;
-    if (E && this.driver === 'player') {
+    if (E && this.driver === 'player' && !this.x.g.world.tracks.some((q) => q.has(t.x, t.z))) {
       const l = B.linvel();
       a.set(l.x, 0, l.z);
       if (E.hold(this.x.g, t.x, t.z, a, 4)) {
-        B.setLinvel({ x: a.x, y: l.y, z: a.z }, true);
+        /* whoever flies off the race track here is much too fast: he is braked hard, not stopped dead */ const k = Math.min(1, (30 * dt) / Math.hypot(a.x - l.x, a.z - l.z));
+        B.setLinvel({ x: l.x + (a.x - l.x) * k, y: l.y, z: l.z + (a.z - l.z) * k }, true);
         this.brakeOn = 1;
       }
     }
@@ -1392,7 +1396,7 @@ export class Car implements Vehicle {
     }
     this.trailer?.frame(alpha, D);
     const tail = (this.lights ? 0.22 : 0) + (this.brakeOn && !asleep ? 1 : 0) + (this.driver === 'ai' && this.brain && V < 0.3 && this.brain.waiting ? 1 : 0);
-    this.dust = clamp(this.dust + (this.surface === 'water' ? -0.25 : GRIP[this.surface][2] * V * 0.00035) * dt, 0, 1);
+    this.dust = clamp(this.dust + (this.surface === 'water' ? -0.25 : GRIP[this.surface][2] * V * 0.00035 * Math.max(0, 1 - this.dust / 0.62)) * dt, 0, 1); /* the wind takes some off again: its colour always shows */
     if (this.dead && !this.story) this.dust = Math.min(this.dust, 0.3);
     this.soil(dt, V);
     this.swing(dt);

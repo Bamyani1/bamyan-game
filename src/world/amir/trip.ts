@@ -1,10 +1,12 @@
-/** The road trip between Bamyan and Band-e Amir: about 75 km (en.wikipedia.org/wiki/Band-e_Amir_National_Park), told with a card while the other place is loaded. Drivers take their car along, walkers ride in a minivan. */
+/** The road trip between Bamyan and Band-e Amir: about 75 km (en.wikipedia.org/wiki/Band-e_Amir_National_Park), told with a card while the other place is loaded. Drivers take their car along, walkers ride in a minivan. At the bus station he picks one of several places from a list (rides.ts); those in the same land work alike, only nothing has to be shown or hidden. */
 import type { Pair } from '../../core/read';
 import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
 import type { Back } from '../../core/lost';
 import { atLakes } from './data';
-import { lakeStop, lane, townStop, westStop } from './stops';
+import { Choice } from './choice';
+import { AMIR, called, home, NEARBY, RED, type Ride } from './rides';
+import { busStop, lakeStop, lane, REDCITY, townStop, westStop } from './stops';
 type Spot = { x: number; z: number; yaw: number };
 type Car = Vehicle & { place(x: number, z: number, yaw: number): void };
 /** A spot where a trip begins. yaw: the way a car faces that has just come from the other place. */
@@ -13,20 +15,22 @@ export interface Gate {
   x: number;
   z: number;
   yaw: number;
-  /** to the lakes */ out: boolean;
+  /** away from the town */ out: boolean;
+  ride: Ride;
+  /** the bus station: he picks the place */ list?: boolean;
   /** for drivers, for walkers */ car: boolean;
   foot: boolean;
   r: number;
 }
-/** Hours on the road: 75 km, much of it gravel, at about 50 km/h. */
-const HOURS = 1.5;
 export class Trip {
   busy = false;
   /** counts the trips: one that was called off goes no further */ private n = 0;
   gates: Gate[];
-  /** where a passenger gets out */ private foot: { town: Spot; van: Spot };
+  /** where a passenger gets out */ private foot: Record<string, Spot>;
+  /** he left for the lakes from here, and comes back here */ private from = 'town';
+  private choice: Choice;
   private card = document.createElement('div');
-  private first = true;
+  /** places he has been told about */ private seen = new Set<string>();
   constructor(
     private g: Game,
     private load: () => Promise<void>,
@@ -39,37 +43,61 @@ export class Trip {
       lake = lakeStop(w),
       pass = lane(w, 5960, 20090, 1300, 18980, 6);
     this.foot = { town: town.foot, van: lake.foot };
+    const A = { ride: AMIR, car: true, foot: true };
     this.gates = [
-      { id: 'town', x: town.x, z: town.z, yaw: town.yaw, out: true, car: true, foot: true, r: 45 },
-      { id: 'west', x: west.x, z: west.z, yaw: west.yaw, out: true, car: true, foot: true, r: 60 },
-      { id: 'pass', x: pass.x, z: pass.z, yaw: pass.yaw, out: false, car: true, foot: true, r: 30 },
-      { id: 'van', x: lake.van.x, z: lake.van.z, yaw: lake.yaw, out: false, car: true, foot: true, r: 18 },
+      { id: 'town', x: town.x, z: town.z, yaw: town.yaw, out: true, r: 45, ...A },
+      { id: 'west', x: west.x, z: west.z, yaw: west.yaw, out: true, r: 60, ...A },
+      { id: 'pass', x: pass.x, z: pass.z, yaw: pass.yaw, out: false, r: 30, ...A },
+      { id: 'van', x: lake.van.x, z: lake.van.z, yaw: lake.yaw, out: false, r: 18, ...A },
     ];
-    const why = () => this.wait();
+    if (REDCITY) {
+      const bus = busStop(w);
+      this.foot.bus = bus.foot;
+      this.gates.push({ id: 'bus', x: bus.x, z: bus.z, yaw: bus.yaw, out: true, list: true, r: 14, ...A });
+      for (const ride of NEARBY) {
+        const s = ride.stop(w);
+        this.foot[ride.id] = s.foot;
+        this.gates.push({ id: ride.id, x: s.x, z: s.z, yaw: s.yaw, out: false, r: 14, ...A, ride });
+      }
+    }
+    this.choice = new Choice(
+      g,
+      () => !!this.held() || this.away,
+      (ride) => void this.go(true, undefined, ride, 'bus'),
+    );
+    const why = (q: Gate) => this.wait(q.list ? 3 : 17);
     for (const q of this.gates) {
       const at = new THREE.Vector3();
       g.interact.add({
         id: 'trip-' + q.id,
         r: q.r,
         get priority() {
-          return why() ? -1 : 1;
+          return why(q) ? -1 : 1;
         },
         pos: () => at.set(q.x, g.player.position.y, q.z),
         get label(): Pair {
-          const to = q.out ? 'Band-e Amir' : 'Bamyan',
-            be = q.out ? 'بند امیر' : 'بامیان',
-            no = why();
+          const R = q.ride,
+            [to, be] = q.list ? ['Bus station', 'ترمینل'] : q.out ? [R.en, R.fa] : home(R),
+            no = why(q);
           return no
-            ? [`${to}, 75 km: ${no[0][0]}`, `${be}، ۷۵ کیلومتر: ${no[0][1]}`]
-            : g.player.vehicle
-              ? [`Drive to ${to}, 75 km`, `با موتر به ${be} برو، ۷۵ کیلومتر`]
-              : [`Ride to ${to} in a minivan`, `با مینی‌بس به ${be} برو`];
+            ? [q.list ? `${to}: ${no[0][0]}` : `${to}, ${R.km} km: ${no[0][0]}`, q.list ? `${be}: ${no[0][1]}` : `${be}، ${R.kmFa} کیلومتر: ${no[0][1]}`]
+            : q.list
+              ? ['Choose a ride']
+              : g.player.vehicle
+                ? [`Drive to ${called(to)}, ${R.km} km`, `با موتر به ${be} برو، ${R.kmFa} کیلومتر`]
+                : [`Ride to ${called(to)} in a minivan`, `با مینی‌بس به ${be} برو`];
         },
-        enabled: () => !this.busy && !g.player.vehicle?.dead && (!this.held() || Math.hypot(q.x - g.player.position.x, q.z - g.player.position.z) < 14),
+        /* these stops lie where missions play: not a word of it there */ enabled: () =>
+          !this.busy &&
+          !this.choice.open &&
+          !((q.list || q.ride !== AMIR) && g.missions.active) &&
+          !g.player.vehicle?.dead &&
+          (!this.held() || Math.hypot(q.x - g.player.position.x, q.z - g.player.position.z) < 14),
         run: () => {
-          const no = why();
+          const no = why(q);
           if (no) g.ui.toast(['The trip has to wait', 'سفر باید صبر کند'], no[1]);
-          else void this.go(q.out);
+          else if (q.list) this.choice.show();
+          else void this.go(q.out, undefined, q.ride, q.id);
         },
       });
     }
@@ -80,10 +108,10 @@ export class Trip {
     (document.getElementById('ui') ?? document.body).append(c);
   }
   /** Between missions only, with nothing else in hand: what keeps him here, in a few words beside the key and in a sentence. */
-  private wait(): [Pair, Pair] | null {
+  private wait(fast: number): [Pair, Pair] | null {
     return (
       this.held() ??
-      (Math.abs(this.g.player.vehicle?.speed ?? 0) > 17
+      (Math.abs(this.g.player.vehicle?.speed ?? 0) > fast
         ? [
             ['slow down', 'آهسته شو'],
             ['Drive slower to start the trip.', 'برای شروع سفر آهسته‌تر برو.'],
@@ -121,7 +149,8 @@ export class Trip {
       ];
     return null;
   }
-  private text(out: boolean) {
+  private text(out: boolean, R: Ride) {
+    const [to, be] = out ? [R.en, R.fa] : home(R);
     const c = this.card;
     c.textContent = '';
     const line = (t: string, css: string, cls = '') => {
@@ -131,36 +160,38 @@ export class Trip {
       e.style.cssText = css;
       c.append(e);
     };
-    line(out ? 'Band-e Amir' : 'Bamyan', 'font:500 2.6rem Kufi');
-    line(out ? 'بند امیر' : 'بامیان', 'font-size:1.7rem', 'fa');
-    line('75 km of mountain road', 'font-size:1.25rem;color:#d9c79c;margin-top:.8rem');
+    line(to, 'font:500 2.6rem Kufi');
+    if (be) line(be, 'font-size:1.7rem', 'fa');
+    line(R.card, 'font-size:1.25rem;color:#d9c79c;margin-top:.8rem');
   }
-  /** at: back to a place where he stood before, without the card and without the hours. */
-  async go(out: boolean, at?: Back) {
+  /** at: back to a place where he stood before, without the card and without the hours. from: the gate where he starts. */
+  async go(out: boolean, at?: Back, ride = AMIR, from = 'town') {
     if (this.busy) return;
     this.busy = true;
     const g = this.g,
       P = g.player,
+      lakes = ride === AMIR,
       car = P.vehicle as Car | null,
       me = ++this.n,
       off = () => me !== this.n || this.away;
     P.setControl(false);
     if (g.town) g.town.travelling = true;
     try {
-      if (!at) this.text(out);
+      if (!at) this.text(out, ride);
       await g.ui.fade(1, 0.8);
       if (off()) return;
       if (!at) {
         this.card.style.visibility = 'visible';
         this.card.style.opacity = '1';
       }
-      const from = performance.now();
-      if (out) await this.load();
+      const began = performance.now();
+      if (out && lakes) await this.load();
       if (off()) return;
-      g.sky.set(at ? at.hour : g.sky.time + HOURS);
-      this.show(out);
-      const q: { x: number; z: number; yaw: number; y?: number } =
-          at ?? (car ? this.gates.find((a) => a.id === (out ? 'pass' : 'town'))! : out ? this.foot.van : this.foot.town),
+      g.sky.set(at ? at.hour : g.sky.time + ride.hours);
+      if (lakes) this.show(out);
+      if (out && lakes) this.from = from === 'bus' ? from : 'town';
+      const to = out ? (lakes && car ? 'pass' : ride.id) : lakes ? this.from : 'bus',
+        q: { x: number; z: number; yaw: number; y?: number } = at ?? (car ? this.gates.find((a) => a.id === to)! : this.foot[to]),
         put = () => {
           if (car) car.place(q.x, q.z, q.yaw);
           else P.teleport(q.x, q.z, q.yaw, q.y);
@@ -176,12 +207,12 @@ export class Trip {
         await nap(100);
         if (off()) return;
         if (!g.world.known(q.x, q.z)) put();
-        still = g.world.known(q.x, q.z) && (V?.busy ?? 0) === 0 ? still + 1 : 0;
+        still = g.world.there(q.x, q.z) && (V?.busy ?? 0) === 0 ? still + 1 : 0;
       }
       if (off()) return;
       put();
       await Promise.race([g.engine.gate.all([g.scene], () => {}), nap(12000)]).catch((e) => console.warn('trip', e));
-      /* also what lies behind him: turning round must not halt */ await nap(Math.max(300, (at ? 0 : 2600) - (performance.now() - from)));
+      /* also what lies behind him: turning round must not halt */ await nap(Math.max(300, (at ? 0 : 2600) - (performance.now() - began)));
       if (off()) return;
       put();
       P.camera.yaw = q.yaw;
@@ -191,8 +222,16 @@ export class Trip {
       this.card.style.visibility = 'hidden';
       P.setControl(true);
       await g.ui.fade(0, 1.2);
-      if (out && this.first && !at) {
-        this.first = false;
+      const told = !out || at || this.seen.has(ride.id);
+      if (!told) this.seen.add(ride.id);
+      if (!told && !lakes)
+        g.ui.toast(
+          [ride.en, ride.fa],
+          [
+            `${ride === RED ? 'The old path up to the fortress starts a little way back along this road.' : ride.tip} ${car ? 'Come back here to drive home.' : 'The minivan will wait here to take you home.'}`,
+          ],
+        );
+      if (!told && lakes)
         g.ui.toast(
           ['Band-e Amir', 'بند امیر'],
           car
@@ -202,11 +241,10 @@ export class Trip {
                 'بندها پشت دیوار سنگی پیش رویت است. مینی‌بس اینجا برای راه خانه منتظر است.',
               ],
         );
-      }
     } catch (e) {
       console.error('road trip', e);
       if (off()) return;
-      if (out && !atLakes(P.position.z)) this.show(false);
+      if (out && lakes && !atLakes(P.position.z)) this.show(false);
       this.card.style.opacity = '0';
       this.card.style.visibility = 'hidden';
       P.setControl(true);
@@ -237,6 +275,7 @@ export class Trip {
   /** Seconds until this trip gives picture and control back itself. Whoever called it off does so sooner, as a rule. */
   private dark = 0;
   update(dt: number) {
+    if (this.choice.open && !this.choice.update() && this.away) this.dark = 4;
     if (this.busy) {
       if (this.away) this.stop();
       return;

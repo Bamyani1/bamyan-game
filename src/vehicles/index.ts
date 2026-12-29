@@ -474,6 +474,9 @@ export function create(g: Game): System {
   /** the horn while H is held */ let toot: LoopHandle | null = null,
     tootT = 0;
   const api: VehiclesApi = {
+    get fx() {
+      return x.fx;
+    },
     list,
     spawn: (kind: VehicleKind, o: VehicleSpawn) => {
       if (o.id) api.get(o.id)?.remove();
@@ -565,7 +568,7 @@ export function create(g: Game): System {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
     },
-    soon: (look) => void x.models.load(SPECS[look as Look].file, true).then(() => dials(look as Look)),
+    soon: (look) => x.models.load(SPECS[look as Look].file, true).then(() => void dials(look as Look)),
     async bring(look) {
       const l = look as Look,
         S = SPECS[l],
@@ -579,7 +582,7 @@ export function create(g: Game): System {
         const q = placeNear(x, l, me(), x.player && x.player.speed > 4 ? x.player.yaw + Math.PI : g.player.camera.yaw, list.find((c) => c.look === l)?.body);
         if (!q) return 'none';
         for (const c of [...list]) if (c.look === l) c.remove();
-        (api.spawn(BASE[l], { ...q, id: l, look: l, color: hex }) as Car).dust = 0.02;
+        (api.spawn(BASE[l], { ...q, id: l, look: l, color: hex }) as Car).dust = 0.34;
       }
       tints.set(l, n + 1);
       return mine ? 'in' : 'here';
@@ -1026,7 +1029,7 @@ export function create(g: Game): System {
             tight = 0;
           }
         if (exitWait && g.time > lock && Math.abs(c.speed) < 2.2 && !way) getOut(c);
-      } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && !way && g.player.state === 'foot') {
+      } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && !way && g.player.state === 'foot' && !(g.player as unknown as { ski?: { on: boolean } }).ski?.on) {
         const n = free(me(), 1.9);
         if (n && !full()) tryEnter(n);
       } else if (!c && !blocked && I.pressed('KeyF') && way?.out && way.step === 'shut' && way.t > 0.2) way.again = true;

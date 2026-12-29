@@ -1,0 +1,6 @@
+{
+  "note": "Swimming in public/assets/characters/swim.bin, put on the game's skeleton by tools/characters/swim.py. How the water carries him, the rings, foam and drops and his body under the water are our own code (src/actors/swim.ts, src/actors/sunk.ts, src/world/amir/wash.ts). The sounds are in sound_swim.json.",
+  "sources": [
+    { "name": "Universal Animation Library, Standard: Swim_Idle_Loop, Swim_Fwd_Loop", "author": "Quaternius", "licence": "CC0 1.0", "url": "https://quaternius.itch.io/universal-animation-library", "via": "https://github.com/J-Ponzo/gltf-universal-animation-library", "changes": "moved onto our skeleton, 30 moments a second", "used_in": ["characters/swim.bin"] }
+  ]
+}

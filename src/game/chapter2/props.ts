@@ -1,11 +1,9 @@
 import * as THREE from 'three';
 import { rugs } from '../../world/nature';
 import type { Game, Npc } from '../../core/types';
-import { appleGeo, apricotGeo, canvasTex, fruitMat, fuse, heap, item, mats, mesh, naanGeo, naanMat, once, std } from '../life/things';
+import { appleGeo, apricotGeo, canvasTex, fruitMat, heap, item, mats, mesh, naanGeo, naanMat, once, std } from '../life/things';
 /** Things made in code for chapter two. */
 export const FARSI = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]);
-const bark = once(() => std(0x9a9482, 0.95)),
-  rope = once(() => std(0x9c8560, 1));
 /** How Bibi Gul sits. */
 export const SIT = 'sit_ground';
 /** A woven band: diamonds between two borders, in the reds and browns of the valley's rugs. */
@@ -51,82 +49,6 @@ const woven = once(() => {
   return t;
 });
 const wovenMat = once(() => new THREE.MeshStandardMaterial({ map: woven(), bumpMap: woven(), bumpScale: 0.6, roughness: 0.97, side: THREE.DoubleSide }));
-export interface Gate {
-  root: THREE.Group;
-  x: number;
-  z: number;
-  yaw: number;
-  half: number;
-  wave(t: number): void;
-  remove(): void;
-}
-/** Two young poplar trunks beside the road with a woven band between them. `half`: from the middle of the road to a trunk. */
-export function gate(g: Game, at: { x: number; z: number; yaw: number }, half: number, tall = 4.5): Gate {
-  const root = new THREE.Group(),
-    W = g.world,
-    c = Math.cos(at.yaw),
-    s = Math.sin(at.yaw),
-    y0 = W.floorAt(at.x, at.z),
-    ends: THREE.Vector3[] = [];
-  const cols: ReturnType<Game['physics']['staticBox']>[] = [];
-  root.name = 'race-gate';
-  for (const k of [-1, 1]) {
-    const x = at.x - c * half * k,
-      z = at.z + s * half * k,
-      y = W.floorAt(x, z),
-      h = y0 + tall - y;
-    const p = mesh(new THREE.CylinderGeometry(0.045, 0.085, h + 0.7, 9, 5), bark(), x, y + h / 2 - 0.05, z, root),
-      q = p.geometry.attributes.position;
-    for (let i = 0; i < q.count; i++) {
-      const v = q.getY(i);
-      q.setX(i, q.getX(i) + Math.sin(v * 1.3 + k) * 0.035);
-      q.setZ(i, q.getZ(i) + Math.cos(v * 1.7 + k * 2) * 0.03);
-    }
-    p.geometry.computeVertexNormals();
-    const e = mesh(new THREE.TorusGeometry(0.075, 0.018, 5, 12), rope(), x, y0 + tall - 0.12, z, root);
-    e.rotation.x = Math.PI / 2;
-    ends.push(new THREE.Vector3(x, y0 + tall - 0.1, z));
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.26 + k;
-      const o = mesh(new THREE.SphereGeometry(0.14 + (i % 3) * 0.03, 6, 4), mats().stone, x + Math.cos(a) * 0.2, y + 0.05, z + Math.sin(a) * 0.2, root);
-      o.rotation.set(a, a * 2, 0);
-    }
-    cols.push(g.physics.staticBox(x, y + 1.6, z, 0.09, 1.6, 0.09, at.yaw));
-  }
-  const n = 28,
-    geo = new THREE.PlaneGeometry(half * 2 - 0.2, 0.62, n, 3),
-    P = geo.attributes.position as THREE.BufferAttribute,
-    u = geo.attributes.uv as THREE.BufferAttribute;
-  for (let i = 0; i < u.count; i++) u.setX(i, (u.getX(i) * (half * 2)) / 2.5);
-  const base = Float32Array.from(P.array);
-  const band = mesh(geo, wovenMat(), at.x, y0 + tall - 0.42, at.z, root);
-  band.rotation.y = at.yaw;
-  const X = half - 0.1;
-  const wave = (t: number) => {
-    for (let i = 0; i < P.count; i++) {
-      const x = base[i * 3],
-        k = 1 - (x / X) ** 2,
-        low = (0.31 - base[i * 3 + 1]) / 0.62;
-      P.setXYZ(i, x, base[i * 3 + 1] - 0.2 * k, Math.sin(x * 1.6 + t * 2.7) * 0.07 * k * (0.35 + low) + Math.sin(x * 3.7 - t * 4.1) * 0.03 * low);
-    }
-    P.needsUpdate = true;
-    geo.computeVertexNormals();
-  };
-  wave(at.x);
-  fuse(root, band);
-  g.scene.add(root);
-  return {
-    root,
-    ...at,
-    half,
-    wave,
-    remove() {
-      root.removeFromParent();
-      root.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
-      for (const k of cols) g.physics.world.removeCollider(k, false);
-    },
-  };
-}
 /** A rider's number, painted on a square of white tin over the rear light. */
 export function plate(n: number) {
   const t = canvasTex(128, 128, (x) => {

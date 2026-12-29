@@ -1,5 +1,5 @@
 // Plays missions on GitHub's free computers, side by side, and waits for the result. The branch has to be pushed first.
-// Usage: npm run cloud -- <branch> <names as for npm run replay, all, or changed: what the branch can have touched since next> [--fast 0] [--side 20: leaves computers for others]
+// Usage: npm run cloud -- <branch> <names as for npm run replay, or changed: what the branch can have touched since next; all: only next, before it goes into main> [--fast 0] [--side 36: computers at once, 36 for all, so that 4 stay for others]
 //        npm run cloud -- --run <number>   goes on waiting for a run
 //        npm run cloud -- --mac <branch> "shot.mjs out/a.png 'qa&t=10' 5" [--to <folder>]   a picture script on a free Mac with a graphics chip; what it writes to out/ comes back
 // The same command once more, after it was cut off or beside the first one, waits for the run that is there already; --again starts a new one.
@@ -21,7 +21,8 @@ const REPO = process.env.CLOUD_REPO ?? 'Bamyani1/bamyan-game',
   flag = (k) => args.includes(k) && !!args.splice(args.indexOf(k), 1),
   nap = (s) => new Promise((r) => setTimeout(r, s * 1000)),
   clock = (ms) => new Date(ms).toISOString().slice(11, 16) + ' UTC';
-let left = 5000;
+let left = 5000,
+  born = 0; /* when this started a run: for a while GitHub may not find it yet */
 
 /** Seconds to wait before GitHub answers again; 0: it was no refusal for asking too often. */
 export function patience(status, head, body, now = Date.now()) {
@@ -53,7 +54,7 @@ async function gh(where, ...more) {
       const s = wait + Math.random() * 60; /* not all threads in the same second */
       console.log(`GitHub has been asked too often by all threads together; this waits until ${clock(Date.now() + s * 1000)} and goes on by itself`);
       await nap(s);
-    } else if (ask && n < 8 && (!status || status >= 500)) await nap(15 * n);
+    } else if (ask && n < 8 && (!status || status >= 500 || (status === 404 && Date.now() - born < 180000))) await nap(15 * n);
     else throw Object.assign(new Error(`GitHub: ${status || 'no answer'} ${body.slice(0, 300)} ${r.stderr ?? ''}`), { status });
   }
 }
@@ -64,7 +65,7 @@ async function main() {
     flow = `${HOME}/workflows/${mac ? 'mac.yml' : 'replay.yml'}`,
     to = opt('--to') ?? 'work/mac',
     fast = opt('--fast') ?? '1',
-    side = opt('--side') ?? '40',
+    side = opt('--side') ?? (args.includes('all') ? '36' : '40'),
     home = opt('--from') ?? 'next';
   let run = opt('--run'),
     note = null;
@@ -95,7 +96,8 @@ async function main() {
       if (run) console.log('this run was started already, no second one');
     }
     if (!run) {
-      const at = Date.now() - 5000,
+      born = Date.now();
+      const at = born - 5000,
         inputs = { branch, ...(mac ? { command: names } : { missions: names, fast, ...(side === '40' ? {} : { side }) }) };
       try {
         const r = await gh(

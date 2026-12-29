@@ -2,7 +2,7 @@
  "retrieved": "2026-12-27",
  "recorded": [
   {
-   "file": "audio/voice/free/*.m4a (what people say in free play, listed in lines.json there)",
+   "file": "audio/voice/free/*.m4a (what people say in free play, listed in lines.json there); audio/crowd.m4a and audio/crowd_kids.m4a are mixed from them (tools/audio/crowd.py)",
    "title": "The spoken lines of the people in free play",
    "author": "Speech generated with Google Gemini 3.8 Flash TTS from this project's own text",
    "licence": "Generated for this project; Google claims no ownership of generated content",

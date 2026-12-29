@@ -745,6 +745,36 @@
    ]
   },
   {
+   "name": "SurfaceImperfections003",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0 1.0",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections003",
+   "changes": "contrast raised, three pictures packed into one",
+   "used_in": [
+    "vehicles/dirt.webp"
+   ]
+  },
+  {
+   "name": "SurfaceImperfections008",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0 1.0",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections008",
+   "changes": "contrast raised, three pictures packed into one",
+   "used_in": [
+    "vehicles/dirt.webp"
+   ]
+  },
+  {
+   "name": "SurfaceImperfections009",
+   "author": "ambientCG (Lennart Demes)",
+   "licence": "CC0 1.0",
+   "url": "https://ambientcg.com/view?id=SurfaceImperfections009",
+   "changes": "contrast raised, three pictures packed into one",
+   "used_in": [
+    "vehicles/dirt.webp"
+   ]
+  },
+  {
    "name": "Cracked Concrete",
    "author": "Dimitrios Savva",
    "licence": "CC0 1.0",

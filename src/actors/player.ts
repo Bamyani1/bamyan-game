@@ -20,6 +20,8 @@ import type { Closer } from '../fight/close';
 import { wool } from './winter';
 import { Mind } from './mind';
 import { Skid, slides } from './skid';
+import { Swim, swims } from './swim';
+import { Ski } from '../ski';
 import { clamp } from './view_math';
 import { surface } from './ground';
 import { Deeds } from './deeds';
@@ -80,8 +82,8 @@ export class Hero implements PlayerApi {
   camera: Camera;
   rig: Rig | null = null;
   body!: RAPIER.RigidBody;
-  private col!: RAPIER.Collider;
-  private kcc!: RAPIER.KinematicCharacterController;
+  col!: RAPIER.Collider;
+  kcc!: RAPIER.KinematicCharacterController;
   p = new THREE.Vector3();
   private pp = new THREE.Vector3();
   s = 0;
@@ -106,6 +108,8 @@ export class Hero implements PlayerApi {
   crouching = false;
   /** a story has him on his hands and knees: he doesn't sit down on his heels, and he doesn't hide */ fours = false;
   /** down on one hip out of a sprint: skid.ts */ readonly skid = new Skid();
+  /** in the water of the lakes: swim.ts */ readonly swim = new Swim(this);
+  /** down a slope of snow: ski/index.ts */ readonly ski: Ski;
   private low = 0;
   private yawV = 0;
   /** how far he leans into a long bend, radians */ private bank = 0;
@@ -174,6 +178,7 @@ export class Hero implements PlayerApi {
   }
   constructor(readonly g: Game) {
     this.camera = new Camera(g);
+    this.ski = new Ski(this);
     this.root.name = 'player';
     if (next.can)
       g.on('next:change', () => {
@@ -232,6 +237,7 @@ export class Hero implements PlayerApi {
     this.g.engine.adopt(this.root);
     for (const k of Object.keys(this.times)) this.times[k] = strikeTime(r, k);
     void slides(r.lib);
+    void swims(r);
     r.onStep = (left) => {
       const v = this.led?.v ?? this.real;
       this.camera.own.foot(left);
@@ -302,8 +308,8 @@ export class Hero implements PlayerApi {
   /** What the last look at his pose lets him do now. */
   private get leave(): Leave {
     const now = this.deeds.now,
-      own = !now || now === 'strike' || now === 'dodge' || now === 'kneel',
-      foot = this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount,
+      own = !this.swim.on && !this.ski.on && (!now || now === 'strike' || now === 'dodge' || now === 'kneel'),
+      foot = !this.swim.on && !this.ski.on && this.state !== 'dead' && !this.riding && !this.aboard && !this.roped && !this.mount,
       crawls = !!this.rig && this.rig.four > 0.05,
       bends = now === 'lift' || now === 'setdown' || crawls,
       falls = (now === 'fall' || now === 'slide' || this.state === 'dead' || !!this.rig?.playing('getup')) && !this.limp && !this.aboard && !this.roped,
@@ -387,6 +393,8 @@ export class Hero implements PlayerApi {
     this.limp?.end();
     this.limp = null;
     this.skid.end(this.rig, null);
+    this.swim.reset();
+    this.ski.off();
     this.reach.rests = false;
     this.aboard?.off?.();
     if (this.board && this.board.t > 0) this.reach.unboard();
@@ -968,6 +976,8 @@ export class Hero implements PlayerApi {
       !this.reach.slide &&
       !this.kneeling &&
       !this.roped &&
+      !this.swim.on &&
+      !this.ski.on &&
       this.down <= 0
     );
   }
@@ -1047,7 +1057,7 @@ export class Hero implements PlayerApi {
       (Math.hypot(L.x, L.z) > 0.1 ? v > 0.1 && (L.x * tx + L.z * tz) / (v * Math.hypot(L.x, L.z)) > 0.9 : v < 0.1)
     );
   }
-  private unlead() {
+  unlead() {
     this.led = null;
     this.rig?.steps?.free();
   }
@@ -1148,7 +1158,7 @@ export class Hero implements PlayerApi {
       return;
     }
     this.tick++;
-    if (this.over.fixed(dt)) return;
+    if (this.over.fixed(dt) || this.swim.fixed(dt) || this.ski.fixed(dt)) return;
     const w = this.g.world;
     if (this.tick % 6 === 0) {
       this.wade = !(w.frozen && w.atLakes) && w.wetAt(this.p.x, this.p.z) > 0.98 && this.p.y < w.heightAt(this.p.x, this.p.z) + 0.3;
@@ -1166,7 +1176,7 @@ export class Hero implements PlayerApi {
     const m = free ? this.wish.m : 0;
     let ts = m * this.gait;
     ts *= this.slope > 0 ? 1 - Math.min(0.45, this.slope * 0.6) : 1 + Math.min(0.08, -this.slope * 0.15);
-    if (this.wade) ts = Math.min(ts, 1.7);
+    if (this.wade) ts = Math.min(ts, this.swim.pace);
     ts = Math.min(ts, this.limit);
     const own = !!this.rig?.steps && !this.mount;
     const want = Math.atan2(this.wish.x, this.wish.z),
@@ -1426,7 +1436,7 @@ export class Hero implements PlayerApi {
     if (this.vy > 0 && o.y < this.vy * dt * 0.4) this.vy = 0;
     if (!this.ground) this.over.fallV = Math.max(this.over.fallV, Math.min(-this.vy, down));
     if (hit && this.vy <= 0) {
-      if (!this.ground && this.over.air > 0.1) this.over.land(this.over.fallV);
+      if (!this.ground && this.over.air > 0.1) this.over.land(this.over.fallV * this.swim.soft);
       this.ground = true;
       this.over.air = 0;
       this.over.fallV = 0;
@@ -1684,7 +1694,7 @@ export class Hero implements PlayerApi {
     // gait and stamina
     if (free) {
       if (inp.pressed('AltLeft') || inp.pressed('AltRight')) this.walking = !this.walking;
-      if (inp.pressed('KeyC') && !this.reach.load) {
+      if (inp.pressed('KeyC') && !this.reach.load && !this.swim.on && !this.ski.on) {
         if (this.skid.on) this.reach.getOn(true);
         else if (this.sprinting && this.over.canSkid()) this.over.slideOff();
         else this.crouching = !this.crouching || !this.over.headroom();
@@ -1698,6 +1708,8 @@ export class Hero implements PlayerApi {
       !this.tired &&
       !this.reach.load &&
       !this.wade &&
+      !this.swim.on &&
+      !this.ski.on &&
       !this.skid.on &&
       (next.on ? !link.gun.still : !this.gun?.aim) &&
       !(this.faces && !(my > 0 && Math.abs(mx) <= my * 1.01));
@@ -1739,10 +1751,12 @@ export class Hero implements PlayerApi {
     }
     this.reach.sitDown(dt, free, m);
     this.setHeight(this.crouching);
-    this.over.jump(dt, free, photo);
+    if (this.swim.on) this.swim.keys(dt, free && !photo);
+    else if (this.ski.on) this.ski.keys(dt, free && !photo);
+    else this.over.jump(dt, free, photo);
     // fighting
-    this.arms?.keys?.(free && !photo);
-    this.fight(dt, free && !photo);
+    this.arms?.keys?.(free && !photo && !this.swim.on && !this.ski.on);
+    this.fight(dt, free && !photo && !this.swim.on && !this.ski.on);
     this.stepAttack(dt);
     const al = g.physics.alpha;
     this.position.lerpVectors(this.pp, this.p, al);
@@ -1891,6 +1905,7 @@ export class Hero implements PlayerApi {
     this.was = this.riding;
     this.seated = this.was ? this.vehicle : null;
     this.skid.on = false;
+    this.ski.off();
     this.limp?.end();
     this.limp = null;
     const r = this.rig;
@@ -1967,12 +1982,13 @@ export class Hero implements PlayerApi {
       this.root.position.y += this.paved(this.position);
       if (this.rig) this.rig.laps += ((this.sitting && this.sinkT <= 0 ? 1 : 0) - this.rig.laps) * (1 - Math.exp(-5 * dt));
       this.seat += ((this.sitting === 'sit_ground' ? 0.035 : 0) - this.seat) * (1 - Math.exp(-4 * dt));
-      this.root.position.y -= this.seat;
+      this.root.position.y += this.swim.lift - this.seat;
       if (this.trail.lengthSq() > 1e-6) {
         this.root.position.add(this.trail);
         this.trail.multiplyScalar(Math.exp(-7 * dt));
       }
-      this.root.rotation.set(0, this.yaw, 0);
+      this.root.rotation.set(this.swim.lean, this.yaw, 0, 'YXZ');
+      this.ski.place(this.root);
       if (this.roped) {
         this.p.copy(this.roped.p);
         this.pp.copy(this.p);
@@ -1990,12 +2006,14 @@ export class Hero implements PlayerApi {
       this.deeds.step(dt);
       this.reach.keep(this.deeds.now === 'fall', this.state === 'foot' && this.ground && this.down <= 0 && this.stun <= 0 && !this.limp && !this.busy, dt);
     }
+    this.ski.look(dt);
     if (next.on) this.tell(dt);
     if (r && dt > 0) this.animate(dt, r);
     if (r && this.reach.arms && !this.reach.lift) r.hold(this.reach.load!, this.reach.across ? 0 : 0.02, this.reach.across ? 0.02 : 0.06);
     sb.yaw = v ? v.yaw : this.yaw;
     sb.speed = v ? v.speed : this.real;
     sb.crouch = this.low + 1.15 * ease(this.skid.low);
+    sb.up = this.swim.above;
     sb.aim += ((this.strafe && this.lock ? 1 : 0) - sb.aim) * (1 - Math.exp(-4 * dt));
     sb.vehicle = !!v;
     sb.bike = v?.kind === 'motorbike' || v?.kind === 'zarang';
@@ -2008,6 +2026,8 @@ export class Hero implements PlayerApi {
     /* where he lies, not where he was hit */ if (next.on && !v && r && this.falls) sb.pos = r.bone('Pelvis', _back).setY(this.position.y);
     sb.far = this.aboard?.far ?? 0;
     if (this.aboard?.speed) sb.speed = this.aboard.speed;
+    if (this.ski.on) sb.far = this.ski.far;
+    sb.slides = this.ski.on;
     if (this.roped) {
       /* his middle is out from the wall */ sb.pos = _back.set(-Math.sin(this.yaw) * 0.7, -0.6, -Math.cos(this.yaw) * 0.7).add(this.position);
       sb.far = 1.9;
@@ -2034,7 +2054,7 @@ export class Hero implements PlayerApi {
   private tell(dt: number) {
     const o = this.camera.me,
       v = this.over.vault,
-      down = this.ground && !v;
+      down = this.ground && !v && !this.ski.flies;
     this.stood = down ? this.stood + dt : 0;
     /* the last bit of a fall, still in the picture, is no step down */ const on = down && this.stood > 0.04;
     o.pos.copy(this.position);
@@ -2130,13 +2150,16 @@ export class Hero implements PlayerApi {
         this.down > 0 ||
         this.dodge > 0 ||
         this.skid.on ||
+        this.swim.on ||
+        this.ski.on ||
         !!this.atk;
       r.busy += ((act ? 1 : 0) - r.busy) * e(act ? 14 : 5);
     }
-    r.heading = (this.riding && !this.boarding) || this.mount || this.roped ? null : this.yaw;
+    r.heading = (this.riding && !this.boarding) || this.mount || this.roped || this.ski.on ? null : this.yaw;
     this.skid.show(dt, r);
+    this.swim.show(dt, r);
     r.tilt += (this.lean - r.tilt) * e(30);
-    r.loose = !this.ground || this.busy || this.skid.on || this.dodge > 0 || !!this.over.hang || !!this.reach.slide;
+    r.loose = !this.ground || this.busy || this.skid.on || this.swim.on || this.ski.on || this.dodge > 0 || !!this.over.hang || !!this.reach.slide;
     if (this.riding) {
       r.stance = 0;
       r.speed = 0;
@@ -2145,6 +2168,9 @@ export class Hero implements PlayerApi {
       r.crouch = 0;
       if (!this.reach.sways) r.roll *= 1 - e(8);
       r.pitch *= 1 - e(8);
+    } else if (this.ski.on) {
+      /* ski/stance.ts */ r.stance = r.speed = r.ikOn = r.legYaw = r.fight = this.bank = 0;
+      this.fist(r);
     } else {
       r.stance = !this.arms?.now || !this.ground || this.reach.load || r.bears.w > 0 ? 0 : this.gun?.aim && this.strafe ? 1 : 0.5;
       const v = this.over.vault || this.hop || this.stun > 0 || this.down > 0 ? 0 : this.ground ? this.real : this.real * 0.25;
@@ -2184,6 +2210,7 @@ export class Hero implements PlayerApi {
       const seatish =
         this.busy ||
         this.skid.on ||
+        this.swim.on ||
         r.playing('fall') ||
         r.playing('jump_start') ||
         !!this.over.hang ||
@@ -2319,7 +2346,9 @@ export class Hero implements PlayerApi {
       B.pose(this.root, r, !!v.model?.wheel && (!B.out || B.t < B.dur * 0.5));
       if (B.done) this.reach.unboard();
     }
+    this.ski.pose(r, dt);
     r.update(dt);
+    this.ski.posed(r, dt);
     this.posed?.(r);
     for (const l of this.lays) if (l.on) l.posed?.(r);
     this.arms?.posed(r, dt);

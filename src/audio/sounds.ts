@@ -147,8 +147,10 @@ export const SOUNDS: Record<string, Sound> = {
       'wheat',
       'crickets',
       'bazaar',
+      'crowd',
       'birds',
       'kids_far',
+      'crowd_kids',
       'rain_ground',
       'rain_leaves',
       'dust_hiss',
@@ -172,6 +174,13 @@ export const SOUNDS: Record<string, Sound> = {
   goat: s('goat', 0.65, 14, 2, 0.08, 'amb'),
   knock: s('knock', 0.8, 4, 6, 0.04),
   paddle: s('paddle', 0.6, 3, 3, 0.08),
+  swim: s('swim', 0.7, 4, 4, 0.07),
+  plunge: s('plunge', 1, 7, 6, 0.05),
+  ski_glide: s('ski_glide', 0.9, 4, 5, 0),
+  ski_carve: s('ski_carve', 1, 5, 6, 0),
+  ski_stop: s('ski_stop', 1, 5, 5, 0.06),
+  ski_push: s('ski_push', 0.8, 4, 4, 0.06),
+  ski_click: s('ski_click', 0.7, 3, 5, 0.03),
   boat_bump: s('boat_bump', 0.8, 4, 6, 0.08),
   step_mud: s('step_mud', 0.6, 3, 2, 0.08),
   step_snow: s('step_snow', 0.7, 3, 2, 0.08),
@@ -308,7 +317,7 @@ export const SOUNDS: Record<string, Sound> = {
 };
 /** Work, games and animals of the free valley: a mission of part one does not keep them. */
 export const LIFE =
-  /^(guests|cheer|pigeons_up|potatoes|spade|sluice|sickle|sheaf|snips|sheet|dough_|bread_|ball_|hoof|horse_|saddle|snort|paddle|boat_|string_snap|bike_bell|whistle|shutter_roll|stamp)/;
+  /^(guests|cheer|pigeons_up|potatoes|spade|sluice|sickle|sheaf|snips|sheet|dough_|bread_|ball_|hoof|horse_|saddle|snort|paddle|swim|plunge|ski_|boat_|string_snap|bike_bell|whistle|shutter_roll|stamp)/;
 /** What a mission of part one plays beyond the fights and things of all of them, fetched while it begins. A replay names those that are missing here. */
 export const EARLY: Record<string, string> = {
   s01_night: 'snort paper door_creak horn_truck',

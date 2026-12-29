@@ -35,10 +35,14 @@ For development, `npm run dev` serves the source on the same address. How to che
 | T | | Taxi work, in any car |
 | Enter | Next line of dialogue | |
 | M / Esc | Map / pause | Map / pause |
-| J | Journal: things to do, and where | |
+| J | Journal: things to do, and where; call your friend Sohrab | |
 | G | Guide book of real places | |
 | B | Bag: eat and drink what you carry | |
 | Z | Sit down anywhere | Next song of your own music |
+
+In the lakes of Band-e Amir: walk in from the shore and he swims. Shift swims faster, Space climbs out over an edge. In the cold months nobody goes in.
+
+Skiing: the man at the hut behind the airport, above Khawal, lends skis for three runs and sells better ones (W and S choose, E takes). A and D turn, W pushes off and then crouches for speed, S brakes, Space jumps. On the long run E takes hold of the rope lift. R races three others through the gates for prize money, T goes up again at once, X gives the skis back. When no snow lies, you ski on a winter day.
 
 On a horse: W A S D ride, Shift canter and then gallop, Alt walk or trot, Space jump, E or F get off. On foot, F or E beside his left side gets on, and H whistles for the horse you rode last. With a controller: left stick (a little for a walk), L3 canter and gallop, A jump, Y get off, RB whistle.
 

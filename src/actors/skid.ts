@@ -17,10 +17,10 @@ const BODY = [
   LONGEST = 1.7,
   clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
-/** Puts the clips of tools/characters/slide.py into the library. */
-export async function slides(lib: Library) {
-  if (lib.clips.has(PARTS[0])) return;
-  const r = await get(`${import.meta.env.BASE_URL}assets/characters/slide.bin`).catch(() => null);
+/** Puts the clips of a file of tools/characters/slide.py or swim.py into the library; `loops`: the numbers of those that go round. */
+export async function clips(lib: Library, file: string, parts: string[], loops: number[]) {
+  if (lib.clips.has(parts[0])) return;
+  const r = await get(`${import.meta.env.BASE_URL}assets/characters/${file}`).catch(() => null);
   if (!r?.ok) return;
   const D = new Int16Array(await r.arrayBuffer()),
     m = D[1],
@@ -29,8 +29,8 @@ export async function slides(lib: Library) {
     idle = lib.get('idle').q.subarray(0, B * 4),
     to = BODY.map((k) => lib.names.findIndex((x) => x.replace(/^Bip01[_ ]/, '') === k));
   if (m !== BODY.length || to.includes(-1)) return;
-  let at = 2 + PARTS.length;
-  PARTS.forEach((name, i) => {
+  let at = 2 + parts.length;
+  parts.forEach((name, i) => {
     const n = D[2 + i],
       q = new Float32Array(n * B * 4),
       p = new Float32Array(n * 3);
@@ -41,9 +41,10 @@ export async function slides(lib: Library) {
       });
       for (let k = 0; k < 3; k++) p[f * 3 + k] = D[at + m * 4 + k] / 1e4;
     }
-    lib.clips.set(name, { name, dur: (n - 1) / 30, n, loop: i === 1, q, p, speed: 0, cycles: 1, phase: 0 });
+    lib.clips.set(name, { name, dur: (n - 1) / 30, n, loop: loops.includes(i), q, p, speed: 0, cycles: 1, phase: 0 });
   });
 }
+/** The slide. */ export const slides = (lib: Library) => clips(lib, 'slide.bin', PARTS, [1]);
 
 export class Skid {
   on = false;

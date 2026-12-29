@@ -292,7 +292,7 @@ class Zoo {
         x = hx + Math.cos(a) * r,
         z = hz + Math.sin(a) * r,
         sl = w.slopeAt(x, z);
-      if (sl < 0.05 || sl > 0.34 || w.urbanAt(x, z) > 0.12 || !w.isClear(x, z, 40)) continue;
+      if (sl < 0.05 || sl > 0.34 || w.urbanAt(x, z) > 0.12 || !w.isClear(x, z, 40) || w.tracks.some((t) => t.within(x, z, 350))) continue;
       let ok = true;
       for (let k = 0; k < 14 && ok; k++) {
         const e = (k / 14) * TAU,
@@ -874,8 +874,9 @@ class Zoo {
     if (this.trainT < 0) {
       this.trainT = 9;
       if (!this.story && !this.trains.length && this.rest.train < 0 && hr > 6 && hr < 18.8) this.send(P);
-      if (!this.story && !this.team && this.rest.team < 0 && hr > 6.8 && hr < 17.5) this.yoke(P);
+      if (!this.story && !this.team && this.rest.team < 0 && hr > 6.8 && hr < 17.5) this.tries = 700;
     }
+    if (this.tries > 0) this.yoke(P);
     for (const t of [...this.trains])
       if (!t.update(dt, P) || (this.story && this.fresh > 0)) {
         t.end();
@@ -904,27 +905,30 @@ class Zoo {
   puff(x: number, y: number, z: number, k: number) {
     this.dust.puff(x, y, z, k);
   }
+  /** spots still to be tried for a threshing floor: some in each picture, for all at once are a jerk where there are no fields */ private tries = 0;
   /** A flat bare place beside the fields, as threshing floors are. */
   private yoke(P: THREE.Vector3) {
     const w = this.g.world,
       bare = (x: number, z: number) => w.fieldAt(x, z) < 0.3 && w.wetAt(x, z) < 0.15 && w.roadAt(x, z) < 0.2 && w.slopeAt(x, z) < 0.16 && !this.busy(x, z, 1);
-    for (let i = 0; i < 700; i++) {
+    if (this.story || this.team) this.tries = 0;
+    for (let i = 0; i < 30 && this.tries > 0; i++, this.tries--) {
       const a = Math.random() * TAU,
         r = 42 + Math.random() * 90,
         x = P.x + Math.cos(a) * r,
         z = P.z + Math.sin(a) * r;
-      if (!bare(x, z) || w.urbanAt(x, z) > 0.5 || !w.isClear(x, z, 6) || w.nearestRoad(x, z, 7) || (this.fresh <= 0 && !this.hidden(x, z, 6, 25))) continue;
       let ok = true,
         crop = false;
+      for (let k = 0; k < 12 && !crop; k++) crop = w.fieldAt(x + Math.sin((k / 12) * TAU) * 22, z + Math.cos((k / 12) * TAU) * 22) > 0.5;
+      if (!crop || !bare(x, z) || w.urbanAt(x, z) > 0.5 || !w.isClear(x, z, 6) || w.nearestRoad(x, z, 7) || (this.fresh <= 0 && !this.hidden(x, z, 6, 25))) continue;
       for (let k = 0; k < 12 && ok; k++) {
         const e = (k / 12) * TAU,
           s = Math.sin(e),
           c = Math.cos(e);
         ok = bare(x + s * 5, z + c * 5) && bare(x + s * 2.6, z + c * 2.6);
-        crop ||= w.fieldAt(x + s * 22, z + c * 22) > 0.5;
       }
-      if (ok && crop) {
+      if (ok) {
         this.team = new Team(this, { x, z });
+        this.tries = 0;
         return;
       }
     }

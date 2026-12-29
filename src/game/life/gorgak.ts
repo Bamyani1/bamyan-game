@@ -1,3 +1,4 @@
+import type { Hero } from '../../actors/player';
 import * as THREE from 'three';
 import { SOLID } from '../../core/physics';
 import type { Pair } from '../../core/read';
@@ -8,7 +9,7 @@ import { Gorgak } from '../team/wolf';
 import { Act, type Info } from './act';
 import { Pal } from './friend';
 import type { Life } from './index';
-/** Who goes along in free play: Gorgak, and Sohrab (friend.ts). Gorgak walks with Jan Mohsen, waits when he is told to, keeps out of the way while there is work to do, and can be left at home. He has nobody to warn of and nobody to go for. */
+/** Who may go along in free play: Gorgak, and Sohrab (friend.ts). Gorgak lives in the yard. Only when he is fetched there he walks with Jan Mohsen, waits when he is told to and keeps out of the way while there is work to do. He has nobody to warn of and nobody to go for. */
 
 /** Work he would spoil by running along: he waits near by until it is done. */
 const APART = ['herd', 'football', 'tour', 'kite'];
@@ -33,29 +34,17 @@ export class Along {
     this.house = new Kennel(L, this);
     this.pal = new Pal(L);
   }
-  /** He goes with Jan Mohsen; false: he is at home. */
-  get on() {
-    return !this.L.save.wolfHome;
-  }
+  /** He goes with Jan Mohsen; false: he is at home. */ on = false;
   /** What he does now, for tests. */ get state() {
     return !this.on ? 'home' : this.aside ? 'aside' : this.waits ? 'waits' : 'heel';
   }
   enter() {
     this.asked++;
     this.waits = false;
-    this.pal.enter();
-    if (!this.on) return;
-    const P = this.L.g.player,
-      p = P.position;
-    void this.come(p.x + Math.cos(P.yaw) * 1.5, p.z - Math.sin(P.yaw) * 1.5, P.yaw);
-    const shown = (this.L.save.shown ??= []);
-    if (shown.includes('gorgak')) return;
-    shown.push('gorgak');
-    this.L.store();
-    this.L.g.ui.later(['Gorgak comes along'], ['Press N and he waits here. Press N again and he comes back to you.']);
   }
   leave() {
     this.asked++;
+    this.on = false;
     this.aside = null;
     this.drop();
     this.pal.leave();
@@ -80,16 +69,22 @@ export class Along {
     this.aside = null;
   }
   take() {
-    delete this.L.save.wolfHome;
+    this.on = true;
     this.waits = false;
+    const P = this.L.g.player,
+      p = P.position;
+    if (this.wolf) this.wolf.heel();
+    else void this.come(p.x + Math.cos(P.yaw) * 1.5, p.z - Math.sin(P.yaw) * 1.5, P.yaw);
+    const shown = (this.L.save.shown ??= []);
+    if (shown.includes('gorgak')) return;
+    shown.push('gorgak');
     this.L.store();
-    this.wolf?.heel();
+    this.L.g.ui.later(['Gorgak comes along'], ['Press N and he waits here. Press N again and he comes back to you.']);
   }
   /** Back to his place by the door. */
   send(to: Spot) {
-    this.L.save.wolfHome = true;
+    this.on = false;
     this.waits = false;
-    this.L.store();
     if (this.wolf && flat(this.wolf.position, to) < 40) void this.wolf.stay(to.x, to.z, to.yaw, 'lie');
     else void this.come(to.x, to.z, to.yaw).then((w) => w?.stay(to.x, to.z, to.yaw, 'lie'));
   }
@@ -99,7 +94,8 @@ export class Along {
       P = g.player,
       c = L.cur,
       w = this.on ? this.wolf : null,
-      M = this.pal;
+      M = this.pal,
+      /* while the hero swims they keep to the shore */ at = (P as unknown as Hero).swim.stays;
     if (!dt) return;
     const apart = c && (c.locks || c.races || APART.includes(c.info.id)) ? c : P.camera.mode === 'photo' ? 'photo' : null;
     if (apart !== this.aside) {
@@ -114,14 +110,14 @@ export class Along {
     }
     if (g.input.pressed('KeyN') && (w || M.mate) && P.state === 'foot' && !P.vehicle && !apart && !g.ui.blocking && !L.blocked()) this.whistle(w);
     if (this.waits && !apart && !L.blocked()) {
-      const far = Math.max(w ? flat(w.position, P.position) : 0, M.mate ? flat(M.mate.pos, P.position) : 0);
+      const far = Math.max(w ? flat(w.position, at) : 0, M.mate ? flat(M.mate.pos, at) : 0);
       /* they do not sit alone at the other end of the valley: a car or a long way, and they come after */ if (far > 160) this.call(false);
     }
     /* a taxi, a bed or a day trip took him far away: Gorgak is there too, not on the road for minutes */ if (
       w &&
       !apart &&
       !this.waits &&
-      flat(w.position, P.position) > FAR &&
+      flat(w.position, at) > FAR &&
       Math.abs(P.vehicle?.speed ?? 0) < 4
     )
       this.bring(w);
@@ -171,7 +167,7 @@ export class Along {
   /** Puts him a few steps behind the hero, out of the picture. */
   private bring(w: Gorgak) {
     const P = this.L.g.player,
-      p = P.position,
+      p = (P as unknown as Hero).swim.stays,
       yaw = P.camera.yaw,
       q = this.free(p, [6, 4, 2.5, 1.5], [3.1, 2.6, -2.6, 2.1, -2.1, 1.57, -1.57], yaw) ?? p;
     w.place(q.x, q.z, Math.atan2(p.x - q.x, p.z - q.z), p.y + 1);
@@ -258,7 +254,7 @@ class Kennel extends Act {
     id: 'gorgak',
     title: 'Gorgak',
     icon: 'bed',
-    note: ['Gorgak, the grey wolf, has his place here by the door. Take him along, or leave him at home.'],
+    note: ['Gorgak, the grey wolf, lives here in your yard. Visit him, or take him along for a walk.'],
   };
   locks = false;
   r = 2.6;

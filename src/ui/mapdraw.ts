@@ -52,6 +52,7 @@ interface Way {
   w: number;
   cls: string;
   name: string;
+  /** a race track that he has not found yet stays off the map */ track?: { seen: boolean };
 }
 const CELL = 256,
   cellAt = (v: number) => Math.floor((v + 16384) / CELL),
@@ -65,6 +66,7 @@ const WAY: Record<string, [string, string, number, number]> = {
   service: ['#fffdf6', '#ab9777', 1, 1.2],
   residential: ['#fffdf6', '#9c8767', 2, 1.6],
   unclassified: ['#fffdf6', '#937d5c', 3, 2.2],
+  raceway: ['#6a686b', '#2f2c2a', 4, 3],
   tertiary: ['#fdf3c4', '#8f7747', 4, 2.8],
   secondary: ['#fbe08e', '#8d6d33', 5, 3.4],
   primary: ['#f3b45c', '#8a5423', 6, 4.4],
@@ -138,7 +140,7 @@ export class MapArt {
       this.rivers.push({ p, w: r.w, pts: r.p, x0: b[0], x1: b[1], z0: b[2], z1: b[3] });
     }
     this.rivers.sort((a, b) => a.w - b.w);
-    for (const r of this.w.roads) {
+    for (const [r, track] of [...this.w.roads.map((r) => [r, undefined] as const), ...this.w.tracks.map((t) => [t.road, t] as const)]) {
       const p = new Path2D(),
         pts: number[] = [];
       let x0 = 1e9,
@@ -155,7 +157,7 @@ export class MapArt {
         z0 = Math.min(z0, b);
         z1 = Math.max(z1, b);
       }
-      this.roads.push({ p, pts, x0, x1, z0, z1, w: r.w, cls: WAY[r.cls] ? r.cls : 'residential', name: r.name });
+      this.roads.push({ p, pts, x0, x1, z0, z1, w: r.w, cls: WAY[r.cls] ? r.cls : 'residential', name: r.name, track });
     }
     this.roads.sort((a, b) => WAY[a.cls][2] - WAY[b.cls][2] || a.w - b.w);
     for (const b of this.w.buildings) {
@@ -479,7 +481,7 @@ export class MapArt {
       x.lineWidth = Math.max(0.5, 1.2 * px);
       x.stroke(this.walls);
     }
-    const vis = this.roads.filter((r) => r.x1 > x0 && r.x0 < x1 && r.z1 > z0 && r.z0 < z1 && (z1x > 0.3 || WAY[r.cls][2] > 2));
+    const vis = this.roads.filter((r) => (r.track?.seen ?? true) && r.x1 > x0 && r.x0 < x1 && r.z1 > z0 && r.z0 < z1 && (z1x > 0.3 || WAY[r.cls][2] > 2));
     const W = (r: Way) => Math.max(r.w * (WAY[r.cls][2] ? 1 : 0.6), WAY[r.cls][3] * px);
     for (const r of vis)
       if (WAY[r.cls][1]) {
@@ -662,6 +664,10 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
       O(3, 2.4, 2.8);
       L(-2, -2, -0.6, -5);
       break;
+    case 'phone':
+      x.strokeRect(-2.9, -5.4, 5.8, 10.8);
+      L(-0.8, 3.6, 0.8, 3.6);
+      break;
     case 'glass':
     case 'tea':
       F(-3.4, -5, 3.4, -5, 2.4, 5, -2.4, 5);
@@ -726,6 +732,10 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
     case 'kite':
       F(0.8, -6, 4.8, -1.6, 0.4, 3.2, -3.4, -2);
       L(0.4, 3.2, -1.4, 4.6, -0.4, 6.4);
+      break;
+    case 'ski':
+      L(-4.6, 6, 3.4, -5, 3, -6.6);
+      L(4.6, 6, -3.4, -5, -3, -6.6);
       break;
     case 'bag':
       F(-5.4, -4, 5.4, -4, 5.4, 4.8, -5.4, 4.8);
@@ -969,11 +979,11 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
       L(0, 2, -1.6, -3.6);
       L(3.6, 2, 2, -4.2, 3.6, -4.6);
       break;
-    case 'flag':
-      L(-4.4, 6, -4.4, -6);
-      for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) if (!((i + k) & 1)) x.fillRect(-3.6 + i * 2.3, -5.8 + k * 2.3, 2.3, 2.3);
-      x.lineWidth = 0.8;
-      x.strokeRect(-3.6, -5.8, 9.2, 6.9);
+    case 'arch':
+      F(-6.2, 6, -5.8, -5, -3, -5, -2.6, 6);
+      F(2.6, 6, 3, -5, 5.8, -5, 6.2, 6);
+      L(-6.8, -3.4, 6.8, -3.4);
+      for (const a of [-1.8, 0, 1.8]) L(a, -3.4, a, a ? -0.8 : 0.4);
       break;
     case 'herb':
       L(0, 6, 0, -2);

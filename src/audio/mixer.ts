@@ -111,6 +111,8 @@ function seam(b: AudioBuffer): [number, number] {
 }
 /** Loops of noise and murmur that never come round: every few seconds another part of the recording takes over. Engines, music and machines keep their own beat. */
 const DRIFT = new Set([
+  'crowd',
+  'crowd_kids',
   'wind',
   'wind_high',
   'gust',
@@ -199,6 +201,7 @@ export class Mixer {
   farIn: GainNode;
   /** spoken lines, before and after they are evened out */ speech: GainNode;
   voiced: GainNode;
+  /** people of the street among themselves, see chatter.ts */ crowd: GainNode;
   /** where everything goes that is not on him or on his car */ outside: GainNode;
   meter: AnalyserNode;
   private lim: DynamicsCompressorNode;
@@ -228,6 +231,7 @@ export class Mixer {
     action: Knob;
     sfx: Knob;
     speech: Knob;
+    crowd: Knob;
     amb: Knob;
     ui: Knob;
     cave: Knob;
@@ -321,6 +325,9 @@ export class Mixer {
     const glass = this.lowpass();
     glass.connect(this.bus.sfx);
     this.outside = G(glass);
+    /* words are understood by their middle, and a deep voice booms in a crowd */ const clear = band('peaking', 2700, 4);
+    clear.connect(this.outside);
+    this.crowd = G(clear);
     this.reverbIn = G(this.world, 0);
     this.reverbIn.disconnect();
     this.reverbIn.gain.value = 1;
@@ -359,6 +366,7 @@ export class Mixer {
       action: K(this.bus.action, 0.6),
       sfx: K(this.bus.sfx, 0.9),
       speech: K(this.speech, 0.9),
+      crowd: K(this.crowd, 0.9),
       amb: K(this.bus.amb, 0.9),
       ui: K(this.bus.ui, 0.9),
       cave: K(cg, 0),
@@ -653,6 +661,7 @@ export class Mixer {
     this.k.action.to(this.aside ? 0 : q(v.action) * 1.35 * (this.talks ? 0.3 : 1), 0.3);
     this.k.sfx.to(q(v.sfx) * (this.talks ? 0.75 : 1), 0.18);
     this.k.speech.to(q(v.voice) * 1.82, 0.05);
+    this.k.crowd.to(q(v.voice) * 3.4 * (this.talks ? 0.7 : 1), 0.18);
     this.k.amb.to(q(v.sfx) * (this.shutIn ? 0.25 : 1) * (this.talks ? 0.36 : 1), 0.2);
     this.k.ui.to(q(v.sfx) * 0.42, 0.05);
   }

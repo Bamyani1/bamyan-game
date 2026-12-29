@@ -35,8 +35,8 @@ export function mendSave(raw: unknown): Save {
   s.deeds = isBag(raw.deeds) ? (Object.fromEntries(Object.entries(raw.deeds).filter(([, t]) => typeof t === 'string')) as Record<string, string>) : undefined;
   s.old = isBag(raw.old) ? { got: words(raw.old.got) ?? [], now: typeof raw.old.now === 'string' ? raw.old.now : undefined } : undefined;
   for (const k of ['energy', 'told'] as const) if (!num(raw[k])) delete s[k];
-  s.wolfHome = raw.wolfHome === true || undefined;
-  s.sohrab = raw.sohrab === true || undefined;
+  /* nobody follows him from an older game */ delete (s as Bag).wolfHome;
+  delete (s as Bag).sohrab;
   for (const k of ['log', 'met'] as const) {
     const q = raw[k];
     s[k] = isBag(q) ? (Object.fromEntries(Object.entries(q).filter(([, l]) => isBag(l) && num(l.n))) as Save['log']) : undefined;
@@ -46,6 +46,7 @@ export function mendSave(raw: unknown): Save {
         Object.entries(raw.times).filter(([, t]) => isBag(t) && num(t.best) && t.best > 0 && Array.isArray(t.at) && t.at.every(num) && (t.won === undefined || num(t.won))),
       ) as Save['times'])
     : undefined;
+  s.skis = Math.floor(plus(raw.skis, 2) ?? 0) || undefined;
   if (!isBag(raw.at) || typeof raw.at.id !== 'string' || typeof raw.at.step !== 'string') delete s.at;
   else if (!num(raw.at.from)) s.at = { ...s.at!, from: undefined };
   if (!isBag(raw.own)) delete s.own;

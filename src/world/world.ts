@@ -4,8 +4,10 @@ import type { Harvest } from './sheaves';
 import { inflate, type ValleyJson } from './valley/format';
 import { lightHeight, readLight, type Light } from './valley/light';
 import { End } from './end';
+import { Track } from './racetrack';
 import { join, joinLight, type AmirJson } from './amir/data';
 import type { LakeSound } from './amir/sound';
+import type { Wash } from './amir/wash';
 import { carveRavines } from './ravines';
 import { raise } from './range';
 import { bare } from './valley/format';
@@ -34,6 +36,7 @@ export interface Building {
   n: string;
   /** of a city of tiles: its kind, T01 to T15, height and k are then as looked up */ t?: string;
   /** its rooms lie under domes */ dome?: number;
+  /** it stands free, without a yard */ open?: boolean;
 }
 export interface WorldJson {
   half: number;
@@ -174,6 +177,7 @@ export class World {
   /** the swan boats, once the lakes are loaded */ swans: SwanBoats | null = null;
   /** the player is there and not in the valley of Bamyan */ atLakes = false;
   /** metres of lake water over the ground there, 0 on land (filled by world/amir) */ lakeDepth: ((x: number, z: number) => number) | null = null;
+  /** rings, foam and drops round a swimmer, once the lakes are loaded */ wash: Wash | null = null;
   /** what is to be heard at the lakes (filled by world/amir) */ lakeSound: LakeSound | null = null;
   beyond: Beyond | null = null;
   /** holds the player back where the map ends */ end: End | null = null;
@@ -214,6 +218,7 @@ export class World {
   /** Power poles of the town: x, z pairs. */ poles: Float32Array = new Float32Array(0);
   /** Yard ovens (0) and samovars (1): x, y, z, kind per town cell. */ fires = new Map<number, number[]>();
   /** Middle lines of rivers, channels and ditches, downstream: leaves float along them (see loose.ts). */ flows: import('./loose').Flow[] = [];
+  /** What stands in the rivers and parts the water; set by ground.ts. */ stream?: import('./stream').Stream;
   /** Cloth that hangs in the wind, by town cell: x, y, z, square metres. */ cloth = new Map<string, Float32Array>();
   /** The faces of the walls near the player and what they are made of, by town cell, see made() in town/order.ts. */ made = new Map<string, Uint32Array>();
   /** Walls and heavy things round the hero as they are drawn. */ faces!: import('./faces').Faces;
@@ -326,6 +331,8 @@ export class World {
     }
     this.valley = v;
     this.end = v && new End(v.tiles);
+    for (const r of v?.tracks ?? []) this.tracks.push(new Track(r));
+    /* nothing grows and no stone lies on a ski run and under its lift */ for (const r of v?.runs ?? []) for (let i = 0; i < r.p.length; i += 6) this.clear.push([r.p[i], r.p[i + 2], r.w / 2 + 2.5]);
     const both = <K extends 'roads' | 'nodes' | 'rivers' | 'bridges' | 'places'>(k: K) => (v ? [...this.j[k], ...v[k]] : this.j[k]) as WorldJson[K];
     this.nodes = both('nodes');
     this.rivers = both('rivers');
@@ -533,12 +540,18 @@ export class World {
       }
     return r;
   }
+  /** Race tracks (tools/geo/race_track.py). */ tracks: Track[] = [];
+  /** On a race track: nobody walks or drives there while he races round it. */
+  raced(x: number, z: number) {
+    return this.tracks.some((t) => t.near(x, z));
+  }
   /** the lakes carry a man */ frozen = false;
   surfaceAt(x: number, z: number): Surface {
     if (this.below) return this.below;
     if (this.frozen && this.atLakes && this.lakeDepth && this.lakeDepth(x, z) > 0.02) return 'rock';
     if (this.wetAt(x, z) > 0.98) return 'water';
     if (this.px(this.splatA, x, z, 1) > 0.5) {
+      if (this.tracks.some((t) => t.has(x, z))) return 'asphalt';
       const r = this.nearestRoad(x, z, 12);
       return r?.road.paved ? 'asphalt' : 'dirt';
     }

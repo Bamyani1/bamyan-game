@@ -46,7 +46,8 @@ let busy = false;
   r: Road;
   len: Float64Array;
   box: [number, number, number, number];
-}[] = [];
+}[] = [],
+  tracks: typeof roads = [];
 const post = (d: GroundOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
 
 function normals(h: Float32Array) {
@@ -71,10 +72,10 @@ function normals(h: Float32Array) {
   return o4;
 }
 /** The pieces of the roads that touch the tile, with room for their neighbours, counted from its middle. */
-function roadsIn(cx: number, cz: number) {
+function roadsIn(cx: number, cz: number, from = roads) {
   const R = HALF - 4,
     out: (Road & { from: number })[] = [];
-  for (const { r, len, box } of roads) {
+  for (const { r, len, box } of from) {
     if (box[0] > cx + R || box[1] < cx - R || box[2] > cz + R || box[3] < cz - R) continue;
     const n = r.p.length / 3,
       inside = (i: number) => Math.abs(r.p[i * 3] - cx) < R && Math.abs(r.p[i * 3 + 2] - cz) < R;
@@ -95,6 +96,24 @@ async function picture(webp: Uint8Array<ArrayBuffer>) {
   x.drawImage(b, 0, 0, N, N);
   b.close();
   return new Uint8Array(x.getImageData(0, 0, N, N).data.buffer);
+}
+/** Where a ski run goes the fourth byte of the colours is low: the shader of the ground lets the snow lie longer there. */
+function packed(mac: Uint8Array, i: number, k: number) {
+  const x0 = edgeOf(i) - PAD,
+    z0 = edgeOf(k) - PAD,
+    at = (v: number) => Math.max(0, Math.min(N - 1, Math.round(v / STEP)));
+  for (const { w, p } of J.runs ?? [])
+    for (let q = 0; q < p.length; q += 3) {
+      const x = p[q] - x0,
+        z = p[q + 2] - z0,
+        r = w / 2 + 5;
+      if (x < -r || z < -r || x > 2 * HALF + r || z > 2 * HALF + r) continue;
+      for (let b = at(z - r); b <= at(z + r); b++)
+        for (let a = at(x - r); a <= at(x + r); a++) {
+          const o = (b * N + a) * 4 + 3;
+          mac[o] = Math.min(mac[o], 255 * Math.max(0, Math.min(1, (Math.hypot(a * STEP - x, b * STEP - z) - r + 6) / 6)));
+        }
+    }
 }
 /** Metres as a half float, for the picture of the ground heights. */
 function half(v: number) {
@@ -188,7 +207,7 @@ async function load(i: number, k: number) {
   w.half = HALF;
   w.cell = STEP;
   w.h = d.h;
-  const mine = roadsIn(cx, cz);
+  const mine = [...roadsIn(cx, cz), ...roadsIn(cx, cz, tracks)];
   w.setRoads(mine);
   pave(d.A, N, STEP, -HALF, -HALF, mine);
   const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
@@ -235,6 +254,7 @@ async function load(i: number, k: number) {
   const normal = normals(d.h),
     mac = await picture(d.macro);
   lime?.(mac);
+  packed(mac, i, k);
   const map = await createImageBitmap(mapOf(d)),
     { macro: _m, own: _o, near: _n, ...rest } = d,
     out: TileMsg = { t: 'tile', ...rest, normal, mac, draw, wood, low, map, harvest: straw(d, w), strips, ms: Math.round(performance.now() - t0) };
@@ -266,7 +286,7 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
     city = d.city;
     if (city) bare();
     joined = joinRivers(J.rivers);
-    roads = J.roads.map((r) => {
+    [roads, tracks] = [J.roads, J.tracks ?? []].map((l) => l.map((r) => {
       const n = r.p.length / 3,
         len = new Float64Array(n),
         box: [number, number, number, number] = [1e9, -1e9, 1e9, -1e9];
@@ -280,7 +300,7 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
         box[3] = Math.max(box[3], z);
       }
       return { r, len, box };
-    });
+    }));
   } else if (d.t === 'load') {
     queue.push([d.i, d.k]);
     void run();

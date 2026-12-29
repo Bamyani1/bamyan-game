@@ -34,13 +34,12 @@ export interface Save {
   /** the old photographs: those found, and the one in his hand */ old?: { got: string[]; now?: string };
   /** guide book: places visited, places photographed */ places?: string[];
   shots?: string[];
-  /** Gorgak was left at home */ wolfHome?: boolean;
-  /** Sohrab goes along in free play */ sohrab?: boolean;
   /** things to do that were pointed out once */ shown?: string[];
   /** already shown: 1 the journal, 2 taxi work, 4 when free play is */ told?: number;
   faces?: Record<string, number>;
   /** what the player last did for or to them */ deeds?: Record<string, string>;
   /** clothes, vehicles and a house */ own?: Own;
+  /** the best skis that he has bought (ski/gear.ts) */ skis?: number;
   /** the mission in hand: its last checkpoint and what that needs */ at?: { id: string; step: string; from?: number; seen?: boolean };
 }
 /** Hiding places: anchor or x,z, an offset, and a hint for the toast. */
