@@ -35,6 +35,7 @@ export class Swim {
   /** the lake is open to him */ may = false;
   /** metres of water over his soles */ deep = 0;
   /** the last place where he stood on the shore: whoever is with him waits there */ readonly ashore = new THREE.Vector3();
+  /** `ashore` belongs to this place */ private dry = false;
   /** 0 upright, 1 lying */ private k = 0;
   private high = 0;
   private level = 0;
@@ -67,7 +68,7 @@ export class Swim {
     return -LEAN * smooth(this.k) * (this.fast ? 0.6 : 1);
   }
   /** Where those who are with him look for him. */ get stays() {
-    return this.on || this.deep > 0.9 ? this.ashore : this.h.position;
+    return this.dry && (this.on || (this.deep > 0.9 && !this.h.riding)) ? this.ashore : this.h.position;
   }
   private measure() {
     const h = this.h,
@@ -76,7 +77,10 @@ export class Swim {
       y = w.atLakes && !w.frozen ? (w.lakeLevel?.(h.p.x, h.p.z) ?? null) : null;
     /* the drawn edge of a lake lies up to a metre before a quay */ if (y !== null) this.level = y;
     this.deep = y === null && !this.on ? 0 : Math.max(0, this.level - h.p.y);
-    if (!this.on && h.ground && this.deep < 0.5) this.ashore.copy(h.p);
+    if (!this.on && h.ground && this.deep < 0.5) {
+      this.ashore.copy(h.p);
+      this.dry = true;
+    }
     if (!this.on && !h.ground && was < 0.25 && this.deep >= 0.25 && h.vy < -2.5) this.splash(-h.vy);
   }
   /** One step of the body; true while the water carries him. */
@@ -180,6 +184,12 @@ export class Swim {
     h.vy = 0;
     h.s = Math.min(this.v, 0.7);
     if (!climbs) h.g.audio.play('swim', { pos: h.position, vol: 0.7 });
+  }
+  /** He has been put somewhere else. */
+  reset() {
+    this.end(true);
+    this.dry = false;
+    this.deep = 0;
   }
   /** Shift swims faster, Space climbs out over a low edge; he does so by himself when he swims against it. */
   keys(dt: number, free: boolean) {

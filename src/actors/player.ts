@@ -390,7 +390,7 @@ export class Hero implements PlayerApi {
     this.limp?.end();
     this.limp = null;
     this.skid.end(this.rig, null);
-    this.swim.end(true);
+    this.swim.reset();
     this.reach.rests = false;
     this.aboard?.off?.();
     if (this.board && this.board.t > 0) this.reach.unboard();
