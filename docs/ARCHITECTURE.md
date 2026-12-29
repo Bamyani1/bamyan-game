@@ -75,7 +75,7 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | The old photographs of free play: the photographer, every place, the reward, the save | `BLIND=1 FAST=4 DARK=1 node tools/qa/old.mjs [all \| shahmama,river] [--out dir]`, with `npm run dev` running; on a Mac of GitHub with pictures: `npm run cloud -- --mac <branch> "old.mjs all --out out"` | not measured | works |
 | Small things that move: cloth, leaves, smoke, steam, kites, insects, dust | `node tools/qa/motion.mjs <outdir> [cloth,awnings,leaves,channel,flies,midges,kites,ovens,grill,steam,feet,street]`, with `npm run dev` running | 20 to 60 s a scene | works, slowly |
 | Who and what stands around: people and animals counted, by what put them there | `BLIND=1 FAST=4 DARK=1 LONG=20 node tools/qa/crowd.mjs <outdir> [parts of names]`, without `DARK=1` and with `--shots` for pictures | 70 s, pictures half a minute a place | works |
-| Races in free play: a robot rides them with real keys and looks at gates, places, money, best times and what stays behind | `BLIND=1 FAST=4 DARK=1 node tools/qa/races.mjs <outdir> [race run_cliff run_fields run_ghol] [--parts win,again,leave]`, with `SHOTS=1` and no `DARK` for pictures | 2 to 6 min a race | works; feel and difficulty not |
+| Races in free play: a robot rides them with real keys and looks at gates, places, money, best times and what stays behind | `BLIND=1 FAST=4 DARK=1 node tools/qa/races.mjs <outdir> [race run_cliff run_fields run_ghol climb] [--parts win,again,leave]`, with `SHOTS=1` and no `DARK` for pictures | 2 to 6 min a race | works; feel and difficulty not |
 | Herds, riders and dogs in the real game | `node tools/qa/herds.mjs <outdir> [graze,drive,rider,yard,chase]`, with `npm run dev` running | 1 min | works, slowly |
 
 - Always: types, and the replay of every mission the change touches. Before a release: everything.
@@ -239,6 +239,7 @@ A story of its own beside the first one, with its own entry in the title menu an
 - `course.ts`: `lay(run, points, gates)` puts the gates up on a black screen and takes them away with the run; `Lap` says how far he is and which gate he missed. `field.ts`: the five riders, their start, pace and the people who watch.
 - `trial.ts`: `Trial`, the act all rounds are made of: curtain, start, clock, gates with the difference to his best time, T to start again, X beside the mount to give up, finish. `Act.races` is true for them: friends and Gorgak wait, hurts do not end them.
 - `valley.ts`: the valley race for prize money; each win makes the others a little faster. `timed.ts`: rounds against his own best time; a new one is one entry in `WAYS`. The line must keep 1 m from walls: houses on the map have yard walls that the map does not show. No round crosses the cemetery below the cliff.
+- `climb.ts`: the mountain climb over the ridge behind the airport, from a start to another finish, in the car he came in or a lent Patrol. Prize money by time (`PRIZES`). Off the ridge R sets the car back to the last gate for `SLIP` seconds. The far gates go up when he comes near, because their ground is not loaded at the start.
 - Best times are in the save as `times`, by the id of the act: seconds, the time at each gate, races won.
 
 ## Rooms one can walk into
