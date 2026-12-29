@@ -4,7 +4,7 @@ export const PAINT = {
 float gCoat=0.; /* 0 to 1, how clean the varnish is */ vec3 gGloss=vec3(0.);
 #ifdef USE_ENVMAP
 vec4 mirrored(vec3 n, vec3 v, vec3 at){
-  float ndv=saturate(dot(n,v)), fr=.075+.925*pow(1.-ndv,4.4);
+  float ndv=saturate(dot(n,v)), fr=.055+.945*pow(1.-ndv,5.);
   vec3 r=transformDirectionByInverseViewMatrix(reflect(-v,n),viewMatrix);
   vec3 c=textureLod(envMap,envMapRotation*r,roughnessToMip(.06)).rgb*envMapIntensity;
   float az=atan(r.x,r.z), hill=.1+.05*sin(az*3.+.7)+.03*sin(az*7.+2.1)+.014*sin(az*19.)+.007*sin(az*43.+1.);
@@ -17,7 +17,7 @@ vec4 mirrored(vec3 n, vec3 v, vec3 at){
 void RE_Direct_Car(const in IncidentLight l, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight o){
   RE_Direct_Physical(l,p,n,v,cn,m,o);
   if(gCoat>0.){ vec3 vN=normalize(vNormal)*(gl_FrontFacing?1.:-1.), h=normalize(l.direction+v); float nh=saturate(dot(vN,h)), on=step(0.,dot(vN,l.direction));
-    gGloss+=l.color*on*gCoat*(pow(nh,2400.)*9.+pow(nh,140.)*.08);
+    gGloss+=l.color*on*gCoat*(pow(nh,2400.)*5.+pow(nh,140.)*.08);
     if(vM.z>.5&&vM.z<1.5){ float px=max(length(dFdx(vL)),length(dFdy(vL)))*620.; if(px<1.4){ vec3 c=floor(vL*620.); vec3 f=fract(sin(vec3(dot(c,vec3(12.99,78.23,37.72)),dot(c,vec3(39.35,11.14,83.16)),dot(c,vec3(73.16,52.24,9.15))))*43758.55)-.5; gGloss+=l.color*(m.diffuseColor+.06)*on*gCoat*pow(saturate(dot(normalize(vN+f*.75),h)),26.)*.028*smoothstep(1.4,.4,px); } }
   }
 }
@@ -28,7 +28,7 @@ void RE_Direct_Car(const in IncidentLight l, const in vec3 p, const in vec3 n, c
 if(kept>.5&&gl_FrontFacing&&vM.z<6.5&&vM.z>LEAST&&(vM.z<4.5||vM.z>5.5)) gCoat=1.-max(max(vDust,vB.w),max(vMud,vSnow));`,
   /** colour of the coat below: darker and deeper where the panel turns away */
   coat: /* glsl */ `
-if(kept>.5&&vM.z>.5&&vM.z<1.5){ float nv=abs(dot(normalize(vNormal),normalize(vViewPosition))); bc=pow(bc,vec3(mix(1.5,1.,smoothstep(.1,.85,nv))))*mix(.42,1.04,smoothstep(0.,.92,nv)); }`,
+if(kept>.5&&vM.z>.5&&vM.z<1.5){ float nv=abs(dot(normalize(vNormal),normalize(vViewPosition))); bc=max(mix(vec3(dot(bc,vec3(.3,.59,.11))),bc,1.12),0.)*mix(.4,1.08,smoothstep(0.,.92,nv)); }`,
   /** last: the mirror image over everything */
   over: /* glsl */ `
 #ifdef USE_ENVMAP
