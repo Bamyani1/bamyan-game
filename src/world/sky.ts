@@ -390,6 +390,10 @@ export class Sky implements Weather {
   private last = -99;
   private clouds: Clouds;
   /** turns a direction into one among the stars: x to right ascension 0, z to the celestial pole */ private cel = starry.cel.value;
+  /** ice crystals in the air */ readonly frost = { value: 0 };
+  /** a shooting star: where it begins, how far it is through (0: none); the way it goes */ readonly met = { value: new THREE.Vector4() };
+  readonly metD = { value: new THREE.Vector3() };
+  private metIn = 6;
   /** 1: a night of the new moon, when the Milky Way is brightest (Band-e Amir). */ readonly moonless = { value: 0 };
   private lit = new THREE.Vector3();
   private tint = new THREE.Color();
@@ -530,11 +534,14 @@ export class Sky implements Weather {
           dim: { value: 0 },
           ...starry,
           moonless: this.moonless,
+          frost: this.frost,
+          met: this.met,
+          metD: this.metD,
           ground: { value: new THREE.Color() },
           gain: { value: 1 },
         },
         vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=${env ? 'p' : 'p.xyww'}; }`,
-        fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow,storm,bow,dusty,dim,veil; uniform float flash; uniform vec4 bolt; uniform vec3 veilC,veilS; uniform float moonless; ${STARS} ${LOOKUP}
+        fragmentShader: /* glsl */ `varying vec3 d; uniform sampler2D tLut; uniform vec3 sun,moon,lit,sunCol,ground; uniform float time,night,glow,storm,bow,dusty,dim,veil; uniform float flash; uniform vec4 bolt; uniform vec3 veilC,veilS; uniform float moonless,frost; uniform vec4 met; uniform vec3 metD; ${STARS} ${LOOKUP}
       float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y); }
       uniform sampler2D tFbm; float fbm(vec2 p){ return texture2D(tFbm,p/8.).r; }
@@ -545,13 +552,14 @@ export class Sky implements Weather {
         c+=vec3(.0062,.0142,.0325)*(1.+vec3(2.2,2.,1.6)*pow(1.-abs(r.y),3.))*(.4+.6*stary.y)*night; /* moonlit air, thicker low down */
         if(r.y>0.){
           vec3 stars=${env ? 'vec3(0.)' : 'starlight(r,length(fwidth(r))*.7071,time)'};
+          if(met.w>0.){ /* a shooting star */ vec3 o=r-met.xyz; float u=dot(o,metD), e=(met.w*.5-u)/.17; if(e>0.&&e<1.) stars+=vec3(.72,.88,1.)*sin(met.w*3.1416)*pow(1.-e,3.)*(2.6*exp(-(dot(o,o)-u*u)*4e5)+.12*exp(-(dot(o,o)-u*u)*2.5e4)); }
           vec3 lc=mix(sunCol,dot(sunCol,vec3(.45,.4,.15))*vec3(1.26,.9,.84),.62*dim)*1.45+vec3(.020,.026,.037)*night*(1.-.7*moonless); /* salmon, not red: the blue air between here and there takes part of it back */ vec3 am=tab(a,.55)*1.5+tab(a,.08)*.35+vec3(.013,.0165,.025)*night+vec3(.05,.05,.075)*glow;
           // thin ice cloud, far above the rest
           { vec2 p=r.xz/(r.y+.13)+time*.0007; vec2 w1=vec2(fbm(p*.33+3.),fbm(p*.33+9.))-.5; p+=w1*.5; vec2 cp=vec2(dot(p,vec2(.90,.44)),dot(p,vec2(-.44,.90)));
             float where_=smoothstep(.40,.60,fbm(p*.13+vec2(5.3,1.7))), puff=fbm(cp*vec2(.7,1.1)+7.); vec2 hp=cp+w1*vec2(.5,.2); float hair=fbm(hp*vec2(.5,3.1)), fine=fbm(hp*vec2(1.3,10.)+2.), silk=fbm(hp*vec2(3.1,27.)+5.); /* combed out by the wind up there: long hairs, finer ones in them */
             float ci=smoothstep(.36,.84,puff*.5+hair*.5+(fine-.5)*.42+(silk-.5)*.3)*where_; ci=min(ci*1.2,.92)*cirrus*smoothstep(.02,.22,r.y); float cm=max(dot(r,lit),0.); c=mix(c,lc*(.50+.7*cm*cm*cm*cm)+am*.42,ci*(1.-.75*night)); }
           vec4 k=clouds(r,lit,lc,am); c+=stars*max(0.,1.-k.a*6.);
-          ${env ? '' : 'float sm=max(dot(r,sun),0.); float th=sqrt(max(0.,2.-2.*sm)); c+=sunCol*(60.*smoothstep(.0052,.0042,th)+7./(1.+th*th*5000.)+.5/(1.+th*th*160.)+.12*pow(sm,30.))*(1.-k.a); /* half a degree wide, lost in its glare */ float md=dot(r,moon); c+=vec3(.92,.94,1.)*(smoothstep(.0066,.0054,sqrt(max(0.,2.-2.*md)))*(1.6+4.*fbm(r.xy*160.))+.05/(1.+(1.-md)*2600.)+.011/(1.+(1.-md)*110.))*(1.-moonless)*smoothstep(-.04,.12,night)*(1.-k.a)*(1.-storm);'}
+          ${env ? '' : 'float sm=max(dot(r,sun),0.); float th=sqrt(max(0.,2.-2.*sm)); c+=sunCol*(60.*smoothstep(.0052,.0042,th)+7./(1.+th*th*5000.)+.5/(1.+th*th*160.)+.12*pow(sm,30.))*(1.-k.a); if(frost>.01){ /* ice in the cold air: a ring 22 degrees round the sun and a mock sun on each side */ float ha=th-.384, hy=(r.y-sun.y)*24.; c+=sunCol*frost*(1.-k.a)*(vec3(1.,.93,.86)*exp(-ha*ha*(ha<0.?9e3:1.2e3))*(.045+.2*exp(-hy*hy))); } /* half a degree wide, lost in its glare */ float md=dot(r,moon); c+=vec3(.92,.94,1.)*(smoothstep(.0066,.0054,sqrt(max(0.,2.-2.*md)))*(1.6+4.*fbm(r.xy*160.))+.05/(1.+(1.-md)*2600.)+.011/(1.+(1.-md)*110.))*(1.-moonless)*smoothstep(-.04,.12,night)*(1.-k.a)*(1.-storm);'}
           c=mix(c,k.rgb,k.a); if(storm>.01){ vec2 q=r.xz/(r.y+.14)*.9+time*.004; float n0=fbm(q*.45+9.), n=fbm(q*.8+n0*1.6)*.5+fbm(q*2.1+n0+3.)*.32+fbm(q*5.7+n0*2.)*.18, t=smoothstep(.34,.66,n); /* a closed lid of torn cloud: dark bellies, paler between them, a light band far off where the rain ends */ vec3 dk=dot(am,vec3(.3,.59,.11))*(mix(vec3(.125,.142,.172),vec3(.40,.418,.44),t)*mix(1.,.8,smoothstep(.1,.6,r.y))+vec3(.30,.315,.33)*exp(-max(r.y,0.)*13.))+lc*.012*t; c=mix(c,dk,storm*(.96+.04*t)*smoothstep(-.02,.05,r.y)); }
         } ${env ? 'c*=mix(vec3(.99,1.03,.85),vec3(.91,.98,1.14),dim*(1.-night)); if(r.y<=0.) c=mix(c,ground,smoothstep(0.,-.06,r.y)); c=mix(c,dot(c,vec3(.2126,.7152,.0722))*vec3(1.13,.98,.86),.38*(1.-.6*night)*(1.-.7*glow)); c*=gain;' : ''}
         if(dusty>.01){ vec3 dc=dot(tab(a,.05),vec3(.3,.59,.11))*vec3(1.1,.99,.86); c=mix(c,dc,min(1.,dusty*1.25)*exp(-max(r.y,0.)*3.)); }
@@ -584,6 +592,7 @@ export class Sky implements Weather {
     /* the clouds have drifted on meanwhile */ this.time = t;
     this.apply(jump);
   }
+  /** height of the lowest ground round the camera, where mist gathers; air.ts keeps it */ floor = 0;
   private held = '';
   /** The hour and the weather picked in the settings hold in free roam. The story keeps its own. */
   picked() {
@@ -735,6 +744,32 @@ export class Sky implements Weather {
       (1 - 0.94 * snowy);
     if (a.dust > 0.05 && !useMoon) c.lerp(C1.setRGB(gy * 1.12, gy * 0.98, gy * 0.76), 0.4 * a.dust);
     E.setSun(this.lightDir, c, I);
+    {
+      const l = this.look,
+        gold = S(0.45 - el, 0, 0.4) * S(el, -0.06, 0.03),
+        fall = l.turn * (1 - 0.5 * l.bare),
+        cold = Math.min(1, l.snow * 2.3),
+        early = this.time < this.noon ? S(el, -0.14, 0) * (1 - S(el, 0.2, 0.52)) : 0.3 * S(0.2 - el, 0, 0.22) * (1 - 0.4 * night),
+        calm = (1 - st) * (1 - S(a.wind, 0.3, 0.7)) * (1 - a.dust);
+      (U.gMist.value as THREE.Vector3).set(this.floor, 1 / 20, 0.0024 * calm * Math.min(1.3, early * (0.4 + 0.6 * Math.max(fall, 0.7 * l.fresh, 0.8 * cold)) + 0.7 * this.air.after * (1 - S(el, 0.3, 0.6))));
+      const lo = E.grade.uniforms.get('lo')?.value as THREE.Vector3 | undefined,
+        hue = E.grade.uniforms.get('hi')?.value as THREE.Vector3 | undefined;
+      lo?.set(0.99 + 0.012 * fall - 0.03 * cold, 0.99 + 0.006 * l.fresh - 0.008 * fall - 0.012 * gold, 1.015 + 0.035 * cold + 0.035 * gold);
+      hue?.set(1.035 + 0.006 * l.fresh + 0.03 * fall - 0.02 * cold + 0.03 * gold, 1 - 0.01 * l.fresh - 0.004 * gold, 0.955 + 0.02 * l.fresh - 0.035 * fall + 0.04 * cold - 0.02 * gold);
+      this.frost.value = cold * calm * S(el, 0.02, 0.12) * (1 - S(el, 0.55, 0.8));
+      const m = this.met.value;
+      if (m.w > 0) m.w = m.w + dt * 1.1 < 1 ? m.w + dt * 1.1 : 0;
+      else if (night > 0.8 && (this.metIn -= dt) < 0) {
+        this.metIn = 9 + Math.random() * 30;
+        const t = Math.random() * 6.283,
+          y = 0.3 + 0.45 * Math.random(),
+          o = new THREE.Vector3(Math.cos(t) * Math.sqrt(1 - y * y), y, Math.sin(t) * Math.sqrt(1 - y * y));
+        m.set(o.x, o.y, o.z, 0.01);
+        const w = this.metD.value.set(Math.random() - 0.5, -0.45, Math.random() - 0.5);
+        w.addScaledVector(o, -w.dot(o)).normalize();
+      }
+      E.bloom.intensity = 0.55 + 0.4 * gold + 0.25 * night; /* a low sun and lamps bleed a little into the air */
+    }
     this.lit.copy(el < -0.12 ? moon : this.sunDir);
     if (el >= -0.12) {
       this.lit.y = Math.max(this.lit.y, 0.02);

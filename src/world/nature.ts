@@ -271,7 +271,8 @@ function stone(seed: number, detail = 2) {
 /** What a material of the fields draws: a plant, straw (sheaves and stacks) or a stone. All of them share one shader: a Mac keeps only a limited number of them at hand. */
 const PLANT = 0,
   STRAW = 1,
-  STONE = 2;
+  STONE = 2,
+  /** a plant with wild flowers among it in spring */ MEADOW = 0.25;
 const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: number }) => (s: THREE.WebGLProgramParametersWithUniforms) => {
   Object.assign(s.uniforms, { uRk: { value: map }, uWhat: { value: what }, uR: reach });
   WIND(amp, false)(s);
@@ -284,7 +285,7 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
   cut(
     'vertexShader',
     'transformed*=gr;',
-    'transformed*=max(gr,step(.5,uWhat)); vAt=position; vNs=vec4(normal,0.); if(uWhat>1.5){ vNs=vec4(mat3(instanceMatrix)*normal,fract(sin(dot(floor(io.xz*20.),vec2(12.9898,78.233)))*43758.5453)); vAt=mat3(instanceMatrix)*position+vNs.w*7.; }',
+    'transformed*=max(gr,step(.5,uWhat)); vAt=position; vNs=vec4(normal,0.); if(uWhat>1.5){ vNs=vec4(mat3(instanceMatrix)*normal,fract(sin(dot(floor(io.xz*20.),vec2(12.9898,78.233)))*43758.5453)); vAt=mat3(instanceMatrix)*position+vNs.w*7.; } else if(uWhat==.25){ float fh=fract(sin(dot(io.xz,vec2(12.9898,78.233)))*43758.5453); vNs=vec4(.5+.5*sin(io.x*.07+2.*sin(io.z*.05))*sin(io.z*.083+1.7*sin(io.x*.041)),.5+.5*sin(io.x*.031+1.3*sin(io.z*.023))+(fract(fh*17.)-.5)*.3,0.,fh); }',
   );
   cut(
     'fragmentShader',
@@ -293,6 +294,7 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
   );
   cut('fragmentShader', 'float faceDirection = 1.0;', 'float faceDirection = uWhat==1. && !gl_FrontFacing ? -1. : 1.;');
   cut('fragmentShader', '{ /* green dries', 'if(uWhat<.5) { /* green dries');
+  /* wild tulips, mustard, vetch and daisies come up in drifts in spring */ cut('fragmentShader', 'gSnowK.w=.62; }', 'gSnowK.w=.62; if(uWhat==.25&&vNs.w<gSeason.z*.7*smoothstep(.5,.85,vNs.x)) diffuseColor.rgb=mix(diffuseColor.rgb,vNs.y<.42?vec3(.58,.035,.02):vNs.y<.68?vec3(.74,.50,.05):vNs.y<.86?vec3(.34,.2,.58):vec3(.8,.78,.72),smoothstep(.19,.25,vAt.y)); }');
   cut('fragmentShader', 'material.specularColor*=.45; material.specularF90=.2;', 'if(uWhat<.5){ material.specularColor*=.45; material.specularF90=.2; }');
   cut('fragmentShader', '{ vec3 vd=normalize(', 'if(uWhat<.5) { vec3 vd=normalize(');
   cut(
@@ -1262,7 +1264,7 @@ export function create(g: Game): System {
     async init() {
       const N = 9000 * LEVEL.ultra.grow;
       rock = (await g.assets.texture('textures/cliff_rock_col.' + (await g.assets.ext('cliff_rock')), true)) ?? rock;
-      const gm = fieldMat(PLANT, 0.5),
+      const gm = fieldMat(MEADOW, 0.5),
         wm = fieldMat(PLANT, 0.32),
         pm = fieldMat(PLANT, 0.12, { roughness: 0.7 }),
         sm = fieldMat(PLANT, 0.25),
