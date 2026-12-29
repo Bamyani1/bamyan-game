@@ -74,6 +74,7 @@ const LABEL: Record<string, string> = {
   v3_fights: 'People',
   v3_moves: 'People',
   v3_swim: 'People',
+  v3_ski: 'People',
   v3_sits: 'People',
   v3_steps: 'People',
   part1_wolf: 'Trees, plants and animals',

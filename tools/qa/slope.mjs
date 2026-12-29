@@ -11,7 +11,13 @@ p.on('pageerror', (e) => errs.add(e.message.slice(0, 300)));
 p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|WebSocket/.test(m.text())) errs.add(m.text().slice(0, 300)); });
 const ev = (f, a) => p.evaluate(f, a), nap = (s) => p.waitForTimeout(s * 1000);
 const until = async (f, secs, a) => { for (let t = 0; t < secs; t += 0.25) { const v = await ev(f, a); if (v) return v; await nap(0.25); } return null; };
-const shot = async (n) => { if (!process.env.SHOTS) return; const seen = ev(() => window.__look()); await nap(0.02); await seen; await p.screenshot({ path: `${dir}/${n}.jpg`, quality: 88, type: 'jpeg' }); console.log('shot', n); };
+const drawn = async () => { const seen = ev(() => window.__look()); await nap(0.02); await seen; };
+/** Nothing is drawn between two pictures, so what came near since then is still being made ready: he is held still until it is there, and goes on a moment longer. */
+const shot = async (n) => { if (!process.env.SHOTS) return;
+  await ev(() => { const S = __game.missions.life.hero.ski; S.fixed = function () { return this.on; }; S.powder.step = () => {}; });
+  for (let i = 0, still = 0; i < 40 && still < 3; i++) { await drawn(); await new Promise((f) => setTimeout(f, 150)); still = (await ev(() => __game.engine.gate.busy || window.__valley?.busy)) ? 0 : still + 1; }
+  await ev(() => { const S = __game.missions.life.hero.ski; delete S.fixed; delete S.powder.step; }); for (let i = 0; i < 12; i++) { await nap(0.05); if (i > 9) await drawn(); }
+  await p.screenshot({ path: `${dir}/${n}.jpg`, quality: 88, type: 'jpeg' }); console.log('shot', n); };
 const press = async (k) => { await ev((k) => __game.input.sim(k, true), k); await nap(0.1); await ev((k) => __game.input.sim(k, false), k); await nap(0.1); };
 const look = () => ev(() => { const g = __game, L = g.missions.life, A = L.cur, P = g.player, S = L.hero.ski, y = g.sky.look; return { cur: A?.info.id ?? null, state: A?.state, t: A?.t && +A.t.toFixed(1), ski: S.on, falls: S.falls, top: +(S.top * 3.6).toFixed(0), pose: P.state, pos: P.position.toArray().map((n) => +n.toFixed(1)), hp: Math.round(P.health), lie: +g.sky.lie.toFixed(2), bare: +y.bare.toFixed(2), black: +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity, meter: document.querySelector('.b-meter:not([hidden])')?.textContent ?? '', best: g.missions.saveData.times?.ski?.best, sticks: !!A?.sticks }; });
 /** Skis down the middle: W to push off and crouch, A and D for the way, S when too fast. `wild` keeps its head down and never brakes. */
