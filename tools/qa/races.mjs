@@ -89,7 +89,7 @@ try {
       for (let t = 0; t < 700; t += 0.5) {
         const q = await ev(() => { const a = __game.missions.life.cur; return a?.moving ? { n: a.lap.next, t: a.t, place: a.foes?.place ?? a.place, miss: a.lap.missed, off: Math.max(0, ...(a.foes?.list ?? []).map((o) => { const p = o.at(), l = a.course.line.at(o.s); return o.home ? 0 : Math.hypot(p.x - l.x, p.z - l.z); })), foes: a.foes?.list.map((o) => `${o.id} ${Math.round(o.s)}${o.home ? ' home' : ''}`).join(', '), m: document.querySelector('.b-meter')?.textContent } : null; });
         if (!q) { end = true; break; }
-        rivals = q.foes ?? rivals; astray = Math.max(astray, q.off);
+        rivals = q.foes ?? rivals; astray = Math.max(astray, q.off); if (q.off > 14) console.log('  astray', Math.round(q.off), q.foes);
         if (q.n !== n) { n = q.n; console.log(`  gate ${n} after ${q.t.toFixed(1)} s${q.place ? ', place ' + q.place : ''}${q.miss ? ' missed' : ''}`); }
         if ([1, 4, 8, 9].includes(n) && !seen.has(n)) { seen.add(n); await nap(2); await shot(`${id}-2-gate${n}`); }
         await nap(0.5);

@@ -245,6 +245,7 @@ A story of its own beside the first one, with its own entry in the title menu an
 - `lakes.ts`: one round of the plateau above Band-e Amir. The points avoid the fields, the shore and slopes over 27 degrees; 600 m lie on the crest above the lake.
 - `rivals.ts`: the others in every race of free play but the valley race (`field.ts`): cars on the `flee` driver of `vehicles/ai.ts`, riders on `Troop` horses. `share()` in `field.ts` holds the field together.
 - `arch.ts`: the gate of all races. What hangs from it sways in the shader; `wave(t)` only passes the time.
+- `ring.ts`: the hidden track around the mountain north of the Red City (docs/BIGGER_MAP.md, `tracks`): two rounds against three fast cars, only for the Bugatti, the Utopia and the Urus. It is `absent`, and off the map, until he has stood on the tar (`shown` in the save has `ring`). `world/trail.ts` lays the tyre marks that lead there from the highway. `tools/qa/pilot.mjs` drives it for the tests.
 - Best times are in the save as `times`, by the id of the act: seconds, the time at each gate, races won.
 
 ## Rooms one can walk into

@@ -30,7 +30,7 @@ Tile `(i, k)` covers `x0 = -2048 + 1024 i â€¦ x0 + 1024`, `z0 = -2048 + 1024 k â
 | `roads` | same fields as in `world.json`; `a`, `b` are these numbers. A road that goes on from the town uses the town's node at the edge (within 4 m) and starts at that very point and height |
 | `rivers`, `bridges`, `points`, `walls` | same fields as in `world.json`; a bridge may have `cut`: metres without railing at its four corners, where another road meets it |
 | `places` | `{ n, d, x, z, t, src }`: name, name in Dari, spot, tags, and where the name comes from (`osm:node/123`) |
-| `tracks` | the hidden race track, `tools/geo/race_track.py`: like a road, class `raceway`, last point = first point. Not in `roads`: no traffic, no walkers, no way is found over it and the map does not draw it |
+| `tracks` | the hidden race track, `tools/geo/race_track.py`: like a road, class `raceway`, last point = first point. `way`: the way there from the highway, x and z every 2 m. Not in `roads`: no traffic, no walkers, no way is found over it and the map does not draw it |
 
 ### `<i>_<k>.bin`
 
