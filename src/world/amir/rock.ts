@@ -1,6 +1,7 @@
 /** The scanned rock that all walls at the lakes are made of (tools/geo/amir_rock.py): its depth shapes the meshes, its colour and fine relief are read by their shaders. It repeats sideways and is mirrored upwards. */
 import * as THREE from 'three';
 import { get } from '../../core/get';
+import { LAKE_ROCK } from './ground';
 /** Metres one picture is wide and high in the scan. */
 export const SPAN = 32.75,
   RISE = 6.61;
@@ -32,6 +33,7 @@ export async function rock(): Promise<Rock> {
     t.anisotropy = 8;
     t.needsUpdate = true;
   }
+  LAKE_ROCK.tRock.value = n;
   c.colorSpace = THREE.SRGBColorSpace;
   return {
     c,

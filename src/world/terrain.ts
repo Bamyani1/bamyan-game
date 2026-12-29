@@ -13,7 +13,7 @@ import { NS, corners, noise } from '../core/noise';
 import { here } from '../city';
 import { level } from '../core/plain';
 import { NORTH, ROW } from './amir/data';
-import { LAKE_GROUND } from './amir/ground';
+import { LAKE_GROUND, LAKE_HEAD, LAKE_ROCK } from './amir/ground';
 /** Ground layers: [texture set, tile metres, fallback colour]. */
 const LAYERS: [string, number, number][] = [
   ['dry_dirt', 3.2, 0xa98a64],
@@ -342,11 +342,12 @@ export class Terrain {
     if (tiled) m.defines = { ...m.defines, LAKES: '' };
     m.userData.snow = m.userData.tracks = true;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, u);
+      Object.assign(s.uniforms, u, tiled && LAKE_ROCK);
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
           /* glsl */ `#include <common>
+        ${LAKE_HEAD}
         #define L ${LAYERS.length}
         vec3 vWp; /* place in the world */ uniform sampler2D tN,tA,tP,tG,tM,tE; uniform vec4 uAt; uniform float uTiled,uFine; uniform mediump sampler2DArray tCol,tNor; uniform vec3 uAvg[L]; uniform float uTile[L]; uniform vec4 gSeason; uniform vec2 gCrop; uniform float gTime; vec3 gN; float gR, gAO, gRk=0., gJu=0., gFilm=0., gCrust=0., gWet=0.; /* lakes: water a finger deep over lime, and how much a slope is loose debris */
         /* rock on a slope, one projection: gradients come from outside, so blending leaves no seam; close by the same rock again, 2 m wide */
@@ -432,7 +433,7 @@ export class Terrain {
         { float low=(1.-smoothstep(.08,.35,gSunDir.y))*smoothstep(-.12,.02,gSunDir.y); al*=1.+low*mix(.35,.8,f1); /* and light shines through standing leaves */ float lf=low*f1*smoothstep(1.15,1.6,al.g/max(al.r,1e-3)); al*=1.+vec3(1.25,1.,.35)*lf; } /* a low sun lights upright plants, not flat ground: rough earth still catches some, so the two stay close */
         #endif
         gJu*=1.-smoothstep(.13*jw,.21*jw+.001,jd); al=mix(al,vec3(.028,.034,.024),gJu*.92); diffuseColor.rgb*=al; gR=mix(mix(c.a,.35,smoothstep(.85,1.,wet)*.7),.1,gJu); gAO=nn.a;
-        vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(1.25,.5,far)*(1.-.92*gJu)*(1.-.85*gFilm); dd*=(1.-gJu)*(1.-.9*gFilm); if(gFilm>.02&&dist<120.) dd.xy+=(vec2(ns(vWp.xz*5.+gTime*vec2(-1.1,.4)),ns(vWp.xz*5.+vec2(9.,gTime*.9)))-.5)*.16*gFilm*(1.-dist/120.); vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,0.,dd.y));`,
+        vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(1.25,.5,far)*(1.-.92*gJu)*(1.-.85*gFilm); dd*=(1.-gJu)*(1.-.9*gFilm); if(gFilm>.02&&dist<120.) dd.xy+=(vec2(ns(vWp.xz*5.+gTime*vec2(-1.1,.4)),ns(vWp.xz*5.+vec2(9.,gTime*.9)))-.5)*.16*gFilm*(1.-dist/120.); vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,dd.z,dd.y));`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
