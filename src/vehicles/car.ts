@@ -594,6 +594,7 @@ export class Car implements Vehicle {
         (1 - 0.14 * clamp(snow * 2, 0, 1)); /* nobody here has winter tyres */
     if (this.driver === 'player' && this.n % 2 === 0) this.ruts();
     const V = Math.abs(v);
+    if (S.crawl) this.range(dt, V);
     const tyre = snow > 0.3 ? SLIP.snow : firm ? SLIP.firm : SLIP.loose;
     // steering: full lock when slow; when fast as much as the front tyres can use, plus countersteer once the tail is out
     const ack = Math.atan((this.wb * mu * 9.81) / Math.max(1, v * v)),
@@ -643,8 +644,8 @@ export class Car implements Vehicle {
     if (this.pull > 0) {
       const G = (X?.tops ?? S.gears)[this.gear - 1],
         q = clamp(V / G, 0.3, 1.08);
-      F = Math.min(S.force, (S.power / G) * (1 + q - q * q)) * this.pull * weak;
-    } else if (this.pull < 0) F = Math.min(S.force, S.power / Math.max(3, V)) * this.pull * weak * (S.bike ? 0.35 : 0.8);
+      F = Math.min(S.force * (1 + this.low), (S.power / G) * (1 + q - q * q)) * this.pull * weak;
+    } else if (this.pull < 0) F = Math.min(S.force * (1 + this.low), S.power / Math.max(3, V)) * this.pull * weak * (S.bike ? 0.35 : 0.8);
     if (V > top && v * gas > 0) F = 0;
     if (X) F = V > X.tops[X.gear - 1] && F * v > 0 ? 0 : F * X.pull;
     if (this.shift > 0) {
@@ -673,6 +674,7 @@ export class Car implements Vehicle {
       left ? 0 : S.halt && C.hand ? 0.5 : brake,
       (C.hand && !X && !S.halt) || left,
       mu *
+        (1 + ((S.crawl ?? 1) - 1) * this.low) *
         (this.driver === 'ai'
           ? 1.1 + 0.5 * clamp(snow * 2, 0, 1)
           : 1 +
@@ -871,6 +873,16 @@ export class Car implements Vehicle {
     }
   }
   private rough = false;
+  /** low gear, 0 to 1: in on a climb, across a slope, over rocks and when it stands with the foot down, out again with speed */ low = 0;
+  private range(dt: number, V: number) {
+    const L = this.tyres.load,
+      all = L.reduce((s, q) => s + q, 0),
+      tilt = Math.max(Math.abs(this.fwd.y) - 0.14, Math.abs(this.left.y) - 0.18) * 5,
+      rocks = all > 0 ? (Math.max(...L) / all - 0.4) * 5 : 0,
+      held = V < 1.2 && Math.abs(this.ctl.gas) > 0.5 ? 1 : 0,
+      want = clamp(Math.max(tilt, rocks, held), 0, 1) * clamp((11 - V) / 5, 0, 1);
+    this.low += clamp(want - this.low, -1.2 * dt, 4 * dt);
+  }
   private fresh = true;
   /** At rest: no gravity and no wheel forces, so that nothing creeps or jitters; any push ends it. */
   rest = false;
@@ -1376,7 +1388,7 @@ export class Car implements Vehicle {
   /** petrol or diesel in the tank, 0 to 1 */ fuel = 0.35 + Math.random() * 0.6;
   /** how the people inside lean */ sway = new Sway();
   hands: Hands | null = null;
-  /** The player's hands go along with the wheel; in an open car his feet are on the pedals. */
+  /** The player's hands go along with the wheel. */
   hold(r: Rig, root: THREE.Object3D, dt: number) {
     const w = this.model.wheel;
     if (!w || this.spec.bike || this.kind === 'zarang') return false;
@@ -1384,12 +1396,6 @@ export class Car implements Vehicle {
     this.hands.hold(r, w, this.root, root);
     r.roll = this.sway.x * -0.8;
     r.bend = this.sway.z * 0.8;
-    for (let i = 0; i < 2; i++)
-      if (this.footAt(i, a)) {
-        this.root.localToWorld(a);
-        root.worldToLocal(r.footT[i].copy(a));
-        r.footW[i] = 1;
-      }
     return true;
   }
   /** which side blinks: 1 left, -1 right, 2 both; set by the drivers, worked out for the player */ blink = 0;

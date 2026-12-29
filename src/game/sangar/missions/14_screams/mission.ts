@@ -976,6 +976,7 @@ const M: TaleMission = {
         m.goal(...GOAL.send, { way: false, nudge: line(m, NUDGE.send) });
         m.mark('goal', V(flank.x, flank.y + 1.3, flank.z), 'objective', MARK.wall, true);
         m.teach('m14-send', TEACH.sign, { done: () => sent });
+        s.signs.marked = V(flank.x, flank.y, flank.z);
         await m.until((dt) => {
           t += dt;
           if (!sent && ((s.signs.given > given && s.signs.last?.sign === 'go') || (own && t > 6))) {
@@ -993,6 +994,7 @@ const M: TaleMission = {
           }
           return there;
         });
+        s.signs.marked = null;
         m.did();
         N.point(q, p0.soldier);
         chat(m, TOP.turns, TOP.now);

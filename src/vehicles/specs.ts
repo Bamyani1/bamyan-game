@@ -41,6 +41,7 @@ export interface Spec {
   bike?: boolean;
   /** wheels that stand free of the body: half the width of the body between them; size[0] is then the width over the wheels */ open?: number;
   /** hold of knobbly tyres on loose ground */ loose?: number;
+  /** low gear and locked axles: how much more it holds and pulls while it climbs slowly */ crawl?: number;
   /** how much more its tyres hold while it brakes */ bite?: number;
   /** where flames come out behind: height and z */ pipe?: [number, number];
   /** Space is no handbrake here but stops it at once, against all physics: m/s2, and at speed as many more as it drives m/s */ halt?: number;
@@ -109,7 +110,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -134,6 +135,7 @@ export const BASE: Record<Look, VehicleKind> = {
   bugatti: 'corolla',
   urus: 'hilux',
   utopia: 'corolla',
+  patrol: 'hilux',
 };
 export const SPECS: Record<Look, Spec> = {
   corolla,
@@ -527,6 +529,41 @@ SPECS.utopia = {
   belt: 0.87,
   pipe: [0.7, -2.26],
   /* none of the Bugatti's paints */ colors: [0xb4ff00, 0xff2d00, 0x5a0fff, 0x00e6a8, 0xff00a0, 0x00a2ff, 0xffb000, 0x7dff5a, 0x9c0030, 0xff6f91, 0x0a1fd6, 0xe8ff3c],
+};
+/** Nissan Patrol of the late nineties, rebuilt for rough ground: 12 cm higher, 35 inch tyres, both axles locked, a stronger diesel. */
+SPECS.patrol = {
+  ...hilux,
+  file: 'patrol',
+  late: true,
+  kept: true,
+  calm: true,
+  mass: 2480,
+  comY: 0.6,
+  comZ: 0.06,
+  force: 11500,
+  power: 150e3,
+  top: 46,
+  brake: 8.7,
+  change: 0.24,
+  lag: 0.12,
+  squat: 0.5,
+  steer: 0.66,
+  grip: 0.93,
+  loose: 1.36,
+  crawl: 1.95,
+  k: 19,
+  rest: 0.42,
+  travel: 0.34,
+  roll: 0.86,
+  hp: 230,
+  clear: 0.46,
+  gears: [7.5, 14, 23, 33, 48],
+  size: [2, 2.35, 5.2, 0.445, 0.83, 1.485, -1.485],
+  seat: [0.38, 0.93, -0.02],
+  cargo: [0, 1.05, -1.75],
+  cabin: [-2.0, 0.85],
+  belt: 1.27,
+  /* first the beige silver of the picture, then a wilder one each time */ colors: [0xb3aa93, 0xff6a00, 0x00c2b2, 0xe8e000, 0xff2e88, 0x4be01a, 0x1f4dff, 0xe01010, 0x8a2be2, 0x00d0ff],
 };
 SPECS.bicycle = {
   ...SPECS.motorbike,
