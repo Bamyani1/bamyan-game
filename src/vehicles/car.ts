@@ -1356,6 +1356,7 @@ export class Car implements Vehicle {
     if (this.dead && !this.story) this.dust = Math.min(this.dust, 0.3);
     this.soil(dt, V);
     this.swing(dt);
+    if (D < 75 && !S.bike) fx.under.add(this, this.model.wheels, this.vis.drop, S.clear);
     this.vis.state(
       this.dust,
       1 - this.health / this.maxHealth,

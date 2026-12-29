@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { press } from '../world/tracks';
 import { lamps } from './beam';
+import { Under } from './under';
 import type { Game } from '../core/types';
 /** GPU particles in a ring buffer: position and size are functions of age, so the CPU only writes a particle once. */
 const MAX = 3600;
@@ -35,6 +36,7 @@ export class Fx {
   private flare: THREE.InstancedMesh;
   private fn = 0;
   spot: THREE.SpotLight;
+  under: Under;
   private fm = new THREE.Matrix4();
   private fc = new THREE.Color();
   private amb = new THREE.Color();
@@ -140,6 +142,7 @@ export class Fx {
     this.flare.castShadow = false;
     this.flare.setColorAt(0, new THREE.Color(1, 1, 1));
     g.scene.add(this.flare);
+    this.under = new Under(g.scene);
     this.spot = lamps();
     g.scene.add(this.spot, this.spot.target);
   }
@@ -202,9 +205,11 @@ export class Fx {
   }
   begin() {
     this.fn = 0;
+    this.under.begin();
   }
   end(dt: number) {
     this.t += dt;
+    this.under.end();
     const u = this.mat.uniforms;
     u.now.value = this.t;
     const l = this.g.engine.csm.lights[0];
