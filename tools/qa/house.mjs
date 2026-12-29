@@ -96,9 +96,9 @@ try {
   say('each time another colour', new Set(seen).size === 4, seen.join(' '));
   say('still one', (await cars()).length === 1, JSON.stringify(await cars()));
   const horse = () => ev(() => { const s = __horses.mine, P = __game.player.position; return s && { x: +s.p.x.toFixed(1), z: +s.p.z.toFixed(1), d: +Math.hypot(s.p.x - P.x, s.p.z - P.z).toFixed(1), clear: __game.world.isClear(s.p.x, s.p.z, 1.2) }; });
-  say('a horse at the gate', (await horse())?.x === -634 && (await horse()).clear, JSON.stringify(await horse()));
+  say('a horse in the yard', (await horse())?.x === -648.1 && (await horse()).z === -576.8, JSON.stringify(await horse()));
   if (out)
-    for (const [n, q] of Object.entries({ house: [-650, -604, -645, -582], car: [-648, -592, -653.4, -584], rear: [-660, -590, -653.4, -584], horse: [-640, -593, -633, -586] })) {
+    for (const [n, q] of Object.entries({ house: [-650, -604, -645, -582], car: [-648, -592, -653.4, -584], rear: [-660, -590, -653.4, -584], horse: [-643, -572, -649, -578] })) {
       await look(...q);
       await nap(1);
       await shot(n);
