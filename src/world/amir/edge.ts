@@ -77,6 +77,7 @@ export class Edge {
   }
   /** In free play and not in the cold months he may go in; whoever is in may always swim on. */
   private lets(P: Hero) {
+    /* he sits in or on something now */ if (P.swim.on && (P.vehicle || P.mount || P.aboard || P.roped)) P.swim.reset();
     const g = this.g,
       S = P.swim,
       foot = !this.solid && P.state === 'foot' && !P.vehicle && !P.mount && !P.aboard && !P.roped && wanders(g) && !g.missions.active,
