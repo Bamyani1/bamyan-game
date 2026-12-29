@@ -189,7 +189,7 @@ export class Hud implements UiApi {
   private hold = 0;
   private heatN = -1;
   private v = new THREE.Vector3();
-  private toastQ: [Words, Words | undefined, number, boolean][] = [];
+  private toastQ: [Words, Words | undefined, number, boolean, boolean][] = [];
   /** seconds the notice on screen still stands */ private toastT = 0;
 
   constructor(private g: Game) {
@@ -456,8 +456,8 @@ export class Hud implements UiApi {
   get titled() {
     return this.banT > 0.5;
   }
-  private noted: [Words, Words | undefined, number, boolean] | null = null;
-  /** The same message is not shown twice at a time. `whole`: all of it, also in a mission. `now`: the answer to what the player just did; the notice on screen makes way and comes back after it. */
+  private noted: [Words, Words | undefined, number, boolean, boolean] | null = null;
+  /** The same message is not shown twice at a time. `whole`: all of it, also in a mission. `now`: the answer to what the player just did; the notice on screen makes way and comes back after it, unless it was such an answer itself. */
   toast(title: Words, body?: Words, whole = false, now = false) {
     const k = en(title) + '|' + en(body);
     if (
@@ -467,12 +467,13 @@ export class Hud implements UiApi {
       return;
     if (now) {
       const t = this.toasts.firstElementChild;
-      this.toastQ.unshift([title, body, this.g.time, whole]);
+      /* an answer to what he did before that is no longer true */ this.toastQ = this.toastQ.filter((q) => !q[4]);
+      this.toastQ.unshift([title, body, this.g.time, whole, true]);
       if (t && !t.classList.contains('out') && this.noted) {
-        this.toastQ.splice(1, 0, this.noted);
+        if (!this.noted[4]) this.toastQ.splice(1, 0, this.noted);
         this.toastT = 0;
       }
-    } else this.toastQ.push([title, body, this.g.time, whole]);
+    } else this.toastQ.push([title, body, this.g.time, whole, false]);
     this.pump();
   }
   /** Something the player should know once, but not now: it waits until nothing else has been on the screen for a while. */
