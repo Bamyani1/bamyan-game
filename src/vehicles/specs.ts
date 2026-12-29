@@ -558,11 +558,11 @@ SPECS.patrol = {
   hp: 230,
   clear: 0.46,
   gears: [7.5, 14, 23, 33, 48],
-  size: [1.98, 2.3, 5.1, 0.445, 0.83, 1.485, -1.485],
+  size: [2, 2.35, 5.2, 0.445, 0.83, 1.485, -1.485],
   seat: [0.38, 0.93, -0.02],
   cargo: [0, 1.05, -1.75],
   cabin: [-2.0, 0.85],
-  belt: 1.3,
+  belt: 1.27,
   /* first the beige silver of the picture, then a wilder one each time */ colors: [0xb3aa93, 0xff6a00, 0x00c2b2, 0xe8e000, 0xff2e88, 0x4be01a, 0x1f4dff, 0xe01010, 0x8a2be2, 0x00d0ff],
 };
 SPECS.bicycle = {

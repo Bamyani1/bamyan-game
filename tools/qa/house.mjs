@@ -1,9 +1,9 @@
 // The front of the hero's home: no Bugatti until "motarlux" is typed, then one, close to him, and the same at other places of the map; the letters of the word do nothing else; M alone still opens the map; the horse comes to a whistle.
-// CAR=urus or CAR=utopia: the same with another car and its word.
+// CAR=urus, utopia or patrol: the same with another car and its word.
 // Usage: BLIND=1 node tools/qa/house.mjs [outdir for pictures, needs no BLIND]   (URL_BASE: a running server)
 import fs from 'fs';
 import { launch } from './browser.mjs';
-const [LOOK, WORD, NAME] = { bugatti: ['bugatti', 'motarlux', 'Bugatti'], urus: ['urus', 'urus', 'Lamborghini Urus'], utopia: ['utopia', 'utopia', 'Utopia'] }[process.env.CAR ?? 'bugatti'],
+const [LOOK, WORD, NAME] = { bugatti: ['bugatti', 'motarlux', 'Bugatti'], urus: ['urus', 'urus', 'Lamborghini Urus'], utopia: ['utopia', 'utopia', 'Utopia'], patrol: ['patrol', 'patrol', 'Nissan Patrol'] }[process.env.CAR ?? 'bugatti'],
   out = process.argv[2],
   url = process.env.URL_BASE ?? 'http://localhost:5199',
   b = await launch();

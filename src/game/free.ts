@@ -117,6 +117,7 @@ const CAR: Record<string, Pair> = {
   minibus: ['in the minibus', 'به مینی‌بس'],
   bugatti: ['in the Bugatti'],
   urus: ['in the Lamborghini Urus'],
+  patrol: ['in the Nissan Patrol'],
   utopia: ['in the Utopia'],
 };
 /** A vehicle that takes passengers for money. */
