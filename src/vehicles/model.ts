@@ -80,8 +80,8 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     else if(kd==3.){ vec2 q=abs(fract(vL.xy*130.)-.5); bc*=mix(1.,.55+.8*smoothstep(.48,.1,max(q.x,q.y)),fine); }
     else if(kd==4.||kd==6.) bc*=.92+.2*fine*sin(vL.y*800.);
     float nz=vn(vL*3.1)*.6+vn(vL*11.)*.4; vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float upk=clamp(dot(normalize(vNormal),upv),0.,1.);
-    float run=vn(vL*vec3(13.,1.1,13.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
-    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.38; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.35;
+    float run=vn(vL*vec3(31.,1.6,31.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
+    vDust=clamp(dst*((.12+.5*upk+.13*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.38; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.35;
     float vMud=0., vSnow=0.; if(mudk>.01){ float sp=vn(vL*vec3(7.,5.,7.)+3.)*.55+vn(vL*vec3(23.,17.,23.))*.45; float fly=smoothstep(.66,.74,vn(vL*vec3(44.,34.,44.))+.22*(mudk-vL.y)); vMud=max(smoothstep(.0,.22,mudk*.95-smoothstep(.15,1.05,vL.y)*1.15+(sp-.5)*.8-.2*upk),fly*step(vL.y,.35+mudk*.95)*step(.12,mudk)*.85*(1.-smoothstep(.25,.7,upk)*step(.05,.62-vn(vL*vec3(9.,9.,9.)+5.))))*(kd==5.||kd==7.?.15:1.)*(kd>1.5&&kd<6.5?.6:1.); }
     if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);`,
     );
@@ -448,6 +448,10 @@ export class Models {
           }
           if (m.transparent && tx[q + 3] < 128) clear[i] = 1;
           if (rt) {
+            const s = paint ? 1 : 0.2 + (0.8 * rt[q]) / 255; /* the shade in corners, which the near version takes from the picture */
+            R *= s;
+            G *= s;
+            B *= s;
             ro *= rt[q + 1] / 255;
             me *= rt[q + 2] / 255;
           }
@@ -475,6 +479,7 @@ export class Models {
       R[2] = Math.max(R[2], Math.abs(P[i * 3 + 2]));
     }
     const out = (j: number) => Math.max(Math.abs(P[j * 3]) / R[0], Math.abs(P[j * 3 + 1] - R[1]) / R[1], Math.abs(P[j * 3 + 2]) / R[2]);
+    /* lining that would come to lie in the skin itself, and show through it as grey patches */ const under = [0, 1, 2].map(() => new Uint8Array(n));
     const weld = (l: number) => {
       if (l < 1) return P;
       const Q = P.slice(),
@@ -483,10 +488,11 @@ export class Models {
       let v = 0;
       src.forEach(({ part, mat }, e) => {
         const a = part.geo[0].attributes.position,
-          c = part.cells[Math.min(l, part.cells.length) - 1];
+          c = part.cells[Math.min(l, part.cells.length) - 1],
+          thin = slim(part.geo[0]);
         for (let i = 0; i < a.count; i++) {
           const j = v + i,
-            k = (key[j] = (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
+            k = (key[j] = thin[i] ? -1 - j : (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
             b = best.get(k);
           if (b === undefined || out(j) > out(b)) best.set(k, j);
         }
@@ -494,6 +500,7 @@ export class Models {
       });
       for (let j = 0; j < n; j++) {
         const b = best.get(key[j])!;
+        if (M[j * 4 + 2] === 5 && M[b * 4 + 2] !== 5) under[l][j] = 1;
         for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q];
       }
       return Q;
@@ -509,7 +516,8 @@ export class Models {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', pos.get(lods[z])!);
       for (const [k, v] of Object.entries(at)) g.setAttribute(k, v);
-      g.setIndex(ix);
+      const U = under[lods[z]];
+      g.setIndex(ix.filter((_, i) => !(U[ix[(i = i - (i % 3))]] && U[ix[i + 1]] && U[ix[i + 2]])));
       g.computeBoundingSphere();
       g.computeBoundingBox();
       return g;
@@ -554,7 +562,7 @@ export class Models {
       return r;
     };
     this.single = /^(truck|jingle|tanker)/.test(spec.file);
-    this.fine = /^(bugatti|urus|utopia|patrol)$/.test(spec.file);
+    this.fine = /^(bugatti|urus|utopia|patrol|wagon|hiace|hatch|canter)$/.test(spec.file);
     this.low = spec.file === 'corolla';
     const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_|move_)/.test(o.name);
     const I = new THREE.Matrix4();
@@ -733,6 +741,21 @@ function cab(s: Spec) {
 /** Number of the grid cube of size c that holds a corner, 12 bits for each way. A number is found again many times faster than a text. */
 const square = (x: number, y: number, z: number, c: number) => ((Math.round(x / c) + 2048) * 4096 + Math.round(y / c) + 2048) * 4096 + Math.round(z / c) + 2048;
 /** Vertex clustering for distant versions. */
+const _slim = new WeakMap<THREE.BufferGeometry, Uint8Array>();
+/** Corners of long thin tubes, as on a roof rack: they keep their place in the far versions, where a grid would swallow them. */
+function slim(g: THREE.BufferGeometry) {
+  let r = _slim.get(g);
+  if (r) return r;
+  _slim.set(g, (r = new Uint8Array(g.attributes.position.count)));
+  const a = g.attributes.position,
+    ix = g.index!;
+  for (let i = 0; i < ix.count; i += 3) {
+    const t = [0, 1, 2].map((q) => ix.getX(i + q)),
+      l = t.map((j, q) => Math.hypot(a.getX(j) - a.getX(t[(q + 1) % 3]), a.getY(j) - a.getY(t[(q + 1) % 3]), a.getZ(j) - a.getZ(t[(q + 1) % 3])));
+    if (Math.min(...l) < 0.014 && Math.max(...l) > 0.2 && t.every((j) => a.getY(j) > 1.2 && g.attributes.aM.getZ(j) === 0)) for (const j of t) r[j] = 1;
+  }
+  return r;
+}
 export function cluster(g: THREE.BufferGeometry, c: number) {
   const p = g.attributes.position as THREE.BufferAttribute,
     n = g.attributes.normal as THREE.BufferAttribute,
@@ -743,8 +766,14 @@ export function cluster(g: THREE.BufferGeometry, c: number) {
     cs = new Float64Array(N),
     map = new Map<number, number>(),
     side = (v: number) => Math.round(v * 1.2) + 1;
+  const thin = slim(g);
   for (let i = 0; i < N; i++) {
     cs[i] = square(p.getX(i), p.getY(i), p.getZ(i), c);
+    if (thin[i]) {
+      cs[i] = -1 - i;
+      rep[i] = i;
+      continue;
+    }
     const k = cs[i] * 4096 + (((side(n.getX(i)) * 3 + side(n.getY(i))) * 3 + side(n.getZ(i))) * 8 + m.getZ(i)) * 16 + ((col.getX(i) * 9) | 0),
       r = map.get(k);
     if (r === undefined) map.set(k, i);
