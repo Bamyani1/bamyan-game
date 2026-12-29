@@ -65,8 +65,8 @@ rw=rnd([(-.69,1.285),(-.655,1.815),(.655,1.815),(.69,1.285)],.06);S.cut(rw,FRONT
 V,N_,F=S.take("paint","rubber");LI=fromskin("lining",V-N_*.014,-N_,[f[::-1] for f in F if sum(V[i][2] for i in f)/3>.52 and not (-1.95<sum(V[i][1] for i in f)/3<-1.0 and sum(V[i][2] for i in f)/3<.80)],M["inner"])
 deci(LI,2000,False);del LI["n"]
 # ---- lamps, grille; silver below
-LA=rnd([(.375,.800),(.375,.965),(.62,.975),(.95,.972),(.95,.790)],.010);S.cut(LA.intersection(rect(0,0,.665,2)),FRONT,"lampglass",nose);S.cut(LA.intersection(rect(.672,0,2,2)),FRONT,"cornerw",nose);S.cut(rect(-3,.790,-2.015,.972),SIDE,"corner",cheek,only=("paint",))
-S.cut(rnd([(-.360,.830),(-.360,.955),(.360,.955),(.360,.830)],.012),FRONT,"grille",nose)
+LA=rnd([(.385,.782),(.385,.978),(.62,.988),(.95,.985),(.95,.772)],.010);S.cut(LA.buffer(.013),FRONT,"rubber",nose);S.cut(rect(-3,.759,-2.002,.998),SIDE,"rubber",cheek,only=("paint",));S.cut(LA.intersection(rect(0,0,.655,2)),FRONT,"lampglass",nose,only=("rubber",));S.cut(LA.intersection(rect(.667,0,2,2)),FRONT,"cornerw",nose,only=("rubber",));S.cut(rect(-3,.772,-2.015,.985),SIDE,"corner",cheek,only=("rubber",))
+S.cut(rnd([(-.352,.830),(-.352,.955),(.352,.955),(.352,.830)],.012),FRONT,"grille",nose)
 for a,b,t in ((.800,.905,"tback"),(.910,1.010,"tind"),(1.015,1.215,"tred")): S.cut(rect(.700,a,2,b),FRONT,t,tail);S.cut(rect(2.185,a,3,b),SIDE,t,tcheek)
 S.cut(rect(-3,0,3,.735),SIDE,"low",lambda c,n,f:not flat(n,1,-1,.5) and not flat(n,1,1,.55),only=("paint",));S.cut(rect(-3,0,3,.735),FRONT,"low",lambda c,n,f:abs(c[1])>1.8,only=("paint",))
 # ---- painted flowers: outlines cut out of the skin itself, so they lie flat and never flicker
@@ -94,14 +94,14 @@ def seam(q,ax,ok=1):
             u,v=a+(b-a)*t;h=BV.ray_cast(Vector((3,u,v)),Vector((-1,0,0)))[0] if ax==SIDE else BV.ray_cast(Vector((u,-4*ok,v)),Vector((0,ok,0)))[0]
             if h: SEAM.append(h)
 BV=BVHTree_=__import__("mathutils.bvhtree",fromlist=["BVHTree"]).BVHTree.FromPolygons([tuple(v) for v in S.V],[tuple(f) for f in S.F])
-seam([(-2.02,.79),(-2.02,.99),(sl(1.31,.055),1.31),(sl(1.83,.045),1.83),(-.925,1.84),(-.925,.62),(-1.06,.50)],SIDE)          # front door
+seam([(-1.985,.76),(-1.985,1.01),(sl(1.31,.055),1.31),(sl(1.83,.045),1.83),(-.925,1.84),(-.925,.62),(-1.06,.50)],SIDE)          # front door
 seam([(-.925,1.84),(.508,1.84),(.508,.42),(-.925,.42)],SIDE);seam([(-.925,.62),(-.925,.42)],SIDE);seam([(.54,1.235),(2.0,1.235)],SIDE)   # sliding door and its rail
-seam([(0,.985),(.80,.985)],FRONT);seam([(.0,1.262),(.76,1.262)],FRONT);seam([(0,1.850),(.683,1.850),(.695,1.24),(.692,.72),(0,.72)],FRONT,-1)
+seam([(0,1.008),(.80,1.008)],FRONT);seam([(.0,1.262),(.76,1.262)],FRONT);seam([(0,1.850),(.683,1.850),(.695,1.24),(.692,.72),(0,.72)],FRONT,-1)
 # ---- pieces out of the skin
 EDGE_={t:S.take(t) for t in ("tred","tind","tback","lampglass","corner")}
 DECO=("red","blue","green","gold","pink")
 for t,m in (("paint","paint"),("low","low"),("rubber","rubber"),("glass","glass"),("film","film"),*((d,d) for d in DECO)): fromskin(t if t!="paint" else "skin",*S.take(t),M[m])
-for t,d,m in (("grille",.055,"void"),("tback",.005,"back"),("tind",.005,"ind"),("tred",.005,"tail"),("corner",.008,"ind"),("cornerw",.006,"lamp"),("lampglass",.006,"lamp")): push(S,t,d,M[m],M["rubber"] if m!="lamp" else M["chrome"])
+for t,d,m in (("grille",.055,"void"),("tback",.005,"back"),("tind",.005,"ind"),("tred",.005,"tail"),("corner",.008,"ind"),("cornerw",.006,"red"),("lampglass",.006,"lamp")): push(S,t,d,M[m],M["rubber"] if m!="lamp" else M["chrome"])
 for t in ("corner",): V,N_,F=S.take(t);fromskin(t+"_g",V-N_*.001,N_,F,M["lens"])
 HALF=[];BOTH=[]
 def add(*o): HALF.extend(o);return o[0]
@@ -127,8 +127,8 @@ g=lambda x:fy(x,.89)
 def frame(x0,x1,z0,z1,w,m,d=.010,r=.012,cx=None):
     a=rnd([(x0,z0),(x0,z1),(x1,z1),(x1,z0)],r);return slab("frame",a.buffer(w).difference(a.buffer(-.004)),lambda x:g(x)+.004-d,-d,m)
 both(*frame(-.350,.350,.838,.948,.017,M["chrome"],.018))
-for k in range(5): both(loft("bar",[[(x,g(x)+.018+a,.850+k*.022+b) for a,b in ((.006,-.004),(-.006,-.003),(-.006,.003),(.006,.004))] for x in np.linspace(-.35,.35,9)],M["chrome"],True,True))
-for k in range(-12,13): x=k*.028;both(box("bv",(x,g(x)+.022,.893),(.006,.008,.108),M["chrome"]))
+for k in range(6): both(loft("bar",[[(x,g(x)+.012+a,.845+k*.0185+b) for a,b in ((.006,-.004),(-.006,-.003),(-.006,.003),(.006,.004))] for x in np.linspace(-.35,.35,9)],M["chrome"],True,True))
+for k in range(-13,14): x=k*.0255;both(box("bv",(x,g(x)+.014,.893),(.007,.008,.108),M["chrome"]))
 both(lathe("emb",[(0,-.012),(.026,-.010),(.032,0)],M["chrome"],18,"Y",(0,g(0)+.010,.893)))
 # ---- arch lips and houses
 for y in (YF,YR):

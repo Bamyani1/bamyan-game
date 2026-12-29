@@ -72,18 +72,19 @@ HI["hiace1"]=shift(bundle([((0,.70,.16),(1.15,1.05,.30)),((.1,.75,.36),(.8,.8,.2
 HI["hiace2"]=shift(prop("tyre",(-.32,.42,0),(1.5708,0,0),1.05)+prop("tyre",(-.30,.44,.17),(1.5708,0,0),1.05)+case((.32,.35,.14),(.58,.40,.26),(.02,.035,.075),.1)+case((.34,.37,.38),(.52,.36,.20),(.14,.02,.02),-.15)+bundle([((0,1.55,.22),(1.15,1.35,.40)),((-.1,1.5,.46),(.8,.9,.2))],ORANGE,(1.1,1.55,2.0),(-.2,.25),seed=10,fold=.014)+bundle([((0,2.62,.08),(1.10,.62,.14))],TURQ,seed=11,fold=.007)+bundle([((0,2.62,.23),(1.04,.58,.15))],RED,(),(-.25,.25),seed=12,fold=.007,ropes=BLUEROPE),(0,-1.15,0))
 # ---- light truck: potatoes to the top, or a tarpaulin over the hoops
 HI["canter0"]=[];random.seed(9)
-for i in range(4):
-    for j in range(7): HI["canter0"]+=prop("sack",(-.78+i*.52+random.uniform(-.04,.04),-1.22+j*.71,.62+random.uniform(-.05,.05)),(1.5708,random.uniform(-.15,.15),(3.1416 if (i+j)%2 else 0)+random.uniform(-.15,.15)),1.02)
-for i,j in ((0,1),(1,1),(2,2),(1,3),(2,4),(0,4),(1,5),(2,5),(1,2)): HI["canter0"]+=prop("sack",(-.55+i*.55,-1.2+j*.72,.98),(1.5708,0,random.uniform(-.4,.4)+j*1.5708),1.02)
+for i in range(3):
+    for j in range(5): HI["canter0"]+=prop("sack",(-.70+i*.70+random.uniform(-.04,.04),-1.12+j*.98,.60+random.uniform(-.05,.05)),(1.5708,random.uniform(-.15,.15),(3.1416 if (i+j)%2 else 0)+random.uniform(-.15,.15)),1.36)
+for i,j in ((0,1),(1,2),(0,3),(1,0),(1,4)): HI["canter0"]+=prop("sack",(-.38+i*.72,-1.0+j*.95,.98),(1.5708,0,random.uniform(-.4,.4)+j*1.5708),1.3)
+HI["canter0"]+=bundle([((0,.91,.31),(2.08,4.9,.60))],cloth("canvas",(.27,.235,.16),fade=.25),vox=.06,seed=15,soft=4)
 HI["canter1"]=bundle([((0,.91,.33),(2.24,5.10,.66))],cloth("canvas",(.27,.235,.16),fade=.25),(-1.0,0,.9,1.8,2.8),vox=.038,seed=14,soft=14,fold=.020,pinch=.03)
 # ---- light shapes, one picture
-TRI=dict(wagon=1500,hiace=2500,canter=3000);BASE=dict(wagon=1.445,hiace=2.050,canter0=1.035,canter1=2.020);LOW=[];HIGH=[];OFF={}
+TRI=dict(wagon=1500,hiace=2500,canter0=5400,canter1=1500);BASE=dict(wagon=1.445,hiace=2.050,canter0=1.035,canter1=2.020);LOW=[];HIGH=[];OFF={}
 for i,(k,L) in enumerate(HI.items()):
     base=Vector((0,0,BASE.get(k) or BASE[k[:-1]]));cp=[]
     for o in L:
         if o.name.startswith("rope"): continue
         c=o.copy();c.data=o.data.copy();bpy.context.collection.objects.link(c);cp.append(c)
-    T=sum(area(c) for c in cp);n=TRI[k[:-1]]
+    T=sum(area(c) for c in cp);n=TRI.get(k) or TRI[k[:-1]]
     for c in cp:
         c.data.materials.clear()
         for l in list(c.data.uv_layers): c.data.uv_layers.remove(l)

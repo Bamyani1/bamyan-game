@@ -1026,7 +1026,7 @@ export class Visual {
     this.taxi = kind === 'taxi';
     this.carry(null);
     if (this.plate) this.root.remove(this.plate);
-    this.plate = plates(this.model.spec.file, this.taxi);
+    this.plate = plates(this.model.spec.file, this.taxi || this.model.spec.file === 'hiace'); /* those that carry people for money: yellow */
     if (this.plate) {
       this.plate.visible = this.lod <= 0;
       this.root.add(this.plate);
