@@ -1,10 +1,10 @@
 // How the game feels, in numbers: every frame of a played scene, with the slowest ones and what caused them.
-// node tools/qa/feel.mjs [load walk dusk drive area fight | practice night thursday foladi kakrak zohak amir climb fields autumn snow lakes] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; amir: after the road trip, from the minivans at the lakes up the road; fields, autumn: past the fields to Sayedabad in summer and in autumn; snow: through the bazaar on a winter day while it snows; buggy: the drive through the bazaar in it; low, high: 38 m over the bazaar and 420 m over the valley in the small plane; occupied: the walk in the occupied town; latif, roof: across the bazaar at night and the fight in Latif's Roof, played by the bot of sangar.mjs; wolf, nowolf: Gorgak a metre before the lens and the same view without him, only in a build that shows window.__wolf)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
+// node tools/qa/feel.mjs [load walk dusk drive area fight | practice night thursday foladi kakrak zohak amir climb fields autumn snow lakes crest] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; amir: after the road trip, from the minivans at the lakes up the road; fields, autumn: past the fields to Sayedabad in summer and in autumn; snow: through the bazaar on a winter day while it snows; buggy: the drive through the bazaar in it; low, high: 38 m over the bazaar and 420 m over the valley in the small plane; occupied: the walk in the occupied town; latif, roof: across the bazaar at night and the fight in Latif's Roof, played by the bot of sangar.mjs; wolf, nowolf: Gorgak a metre before the lens and the same view without him, only in a build that shows window.__wolf)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
 //   battle            can the computer hold a big gun fight? 100 people below Shahr-e Gholghola, alone and with 10, 20 and 30 men who shoot (four scenes, about 4 minutes); people100, battle10, battle20, battle30: one of them; bazaar20: 20 men and 100 people in the bazaar
 //   race/race         45 seconds of one step of a chapter two mission (mission/step), played by its bot from chapter2.mjs
 //   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
 //   --twice           every scene twice, and which numbers of the two are more than a tenth apart
-//   --cost            the mission is stopped every 12 seconds and each part of the picture is switched off in turn, as in cost.mjs: what the chip works for just there. Its table of pictures a second means nothing then
+//   --cost            the mission is stopped every 12 seconds and each part of the picture is switched off in turn, as in cost.mjs: what the chip works for just there. Its table of pictures a second means nothing then. In the lake race it is stopped at the places in STOPS
 //   --inside trees    with --cost: only the pieces of this part, with how many stand there and their triangles; "in the shadow maps" is left out of those only
 //   --parts player   with --cost: only the lines with one of these words (a,b), each measured eight times, and once more with the camera close in front of the hero, as in a talk
 //   --names           names the thing in the world that each picture and shape belongs to; looking for it costs a few ms of script
@@ -51,8 +51,12 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
     fields: [[480, 260], [1200, 1200], 20, 36],
     /* two races as they are ridden, with all rivals */ climb: [[-514, 2374], [-1080, 4262], 17, 75],
     lakes: [[3500, 19430], [3500, 19430], 20, 215],
+    /* the slow kilometre and a half of it without the race */ crest: [[5036, 18600], [4401, 17624], 20, 75],
     autumn: [[480, 260], [1200, 1200], 20, 36],
     snow: [[-30, -201], [1274, -123], 20, 30],
+  },
+  /* --cost stops beside these: one that ran well, and three that halted */ STOPS = {
+    lakes: [[4176, 19176], [5053, 18445], [5043, 18200], [4921, 18036]],
   },
   /* men who shoot, where */ BATTLE = {
     people100: [0, 745, 725],
@@ -685,11 +689,12 @@ async function robot(id) {
   return `(() => { ${turn} (${part('inject')})(); (${soft(own.bots.toString())})(); void (${auto})(); })()`;
 }
 /** In the page, the game stopped: the same picture again and again, whole and with one part left out. */
-function costs([inside, parts]) {
+function costs([inside, parts, near]) {
   const g = window.__game,
     e = g.engine,
     r = g.missions.run;
-  if (!r || r.over || g.ui.blocking || g.paused || +(document.querySelector('.b-fade')?.style.opacity || 0) > 0) return null;
+  if (near ? Math.hypot(g.player.position.x - near[0], g.player.position.z - near[1]) > 40 : !r || r.over || g.ui.blocking) return null;
+  if (g.paused || +(document.querySelector('.b-fade')?.style.opacity || 0) > 0) return null;
   const gl = e.renderer.getContext(),
     px = new Uint8Array(4),
     S = g.scene,
@@ -822,7 +827,7 @@ function costs([inside, parts]) {
   const i = e.renderer.info.render,
     p = g.player.position;
   return {
-    step: r.mission.steps[r.step].id,
+    step: near ? 'race' : r.mission.steps[r.step].id,
     at: [p.x, p.z].map(Math.round),
     full: base[base.length >> 1],
     out,
@@ -832,6 +837,15 @@ function costs([inside, parts]) {
     passes: P.filter((x) => x.enabled).length,
   };
 }
+const tell = (c) =>
+  console.log(
+    `${c.step} at ${c.at}: ${r1(c.full)} ms a whole picture, ${c.calls} calls, ${r1(c.tris / 1e6)} M triangles, ${c.lamps} lamps. Saved ` +
+      Object.entries(c.out)
+        .filter(([, v]) => opt('--parts') || Math.abs(v) > 0.25)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => `${k} ${opt('--parts') ? v.toFixed(2) : r1(v)}`)
+        .join(', '),
+  );
 const line = (k, o) =>
   `  ${k.padEnd(9)} ${String(o.secs).padStart(6)} s ${String(o.fps).padStart(5)} fps, over 25 ms ${String(r1((100 * o.late) / Math.max(1, o.n))).padStart(4)} %, over 50 ms ${String(o.over50).padStart(3)}, longest ${String(o.frame.max).padStart(6)} ms, chip busy ${o.busy}, with waiting ${o.gpu.mid}/${o.gpu.p99}, script ${o.cpu.mid}/${o.cpu.p99}, size ${o.scale} % (least ${o.minScale}), ${o.calls.mid} calls, ${o.tris} M triangles`;
 
@@ -1052,15 +1066,7 @@ async function story(p, id, only, sid) {
     if (has('--cost') && ++n >= next) {
       const c = await p.evaluate(costs, [opt('--inside'), opt('--parts')]);
       next = n + (c ? 12 : 1);
-      if (c)
-        console.log(
-          `${c.step} at ${c.at}: ${r1(c.full)} ms a whole picture, ${c.calls} calls, ${r1(c.tris / 1e6)} M triangles, ${c.lamps} lamps. Saved ` +
-            Object.entries(c.out)
-              .filter(([, v]) => opt('--parts') || Math.abs(v) > 0.25)
-              .sort((a, b) => b[1] - a[1])
-              .map(([k, v]) => `${k} ${opt('--parts') ? v.toFixed(2) : r1(v)}`)
-              .join(', '),
-        );
+      if (c) tell(c);
     }
     end = await p.evaluate(
       ([id, only]) => {
@@ -1317,13 +1323,14 @@ try {
     const plain = !step && (!own(s) || s === 'occupied' || s in BATTLE);
     if (plain)
       await p.evaluate(
-        async ([s, far, foot, hour, hill]) => {
+        async ([s, far, foot, hour, hill, cost]) => {
           const P = __play;
           const life = __game.missions.life,
             race = (s === 'climb' || s === 'lakes') && life.acts.find((a) => a.info.id === s),
-            up = race && race.way;
+            up = race ? race.way : s === 'crest' && life.acts.find((a) => a.info.id === 'lakes').way,
+            from = race ? race.start : 2070;
           window.__pts = up
-            ? up.x.map((x, i) => [x, up.z[i]]).filter((_, i) => up.s[i] > race.start && up.s[i] < race.start + 4700 && i % 3 === 0)
+            ? up.x.map((x, i) => [x, up.z[i]]).filter((_, i) => up.s[i] > from && up.s[i] < from + (!race ? 1500 : cost ? 3000 : 4700) && i % 3 === 0)
             : far
             ? P.route(...far)
             : foot
@@ -1361,7 +1368,7 @@ try {
             await till(() => race.moving);
           }
         },
-        [s, MORE[s], onFoot(s), HOURS[s], BATTLE[s]],
+        [s, MORE[s], onFoot(s), HOURS[s], BATTLE[s], has('--cost')],
       );
     if (BATTLE[s])
       await p.evaluate(async ([n]) => {
@@ -1380,6 +1387,14 @@ try {
         if (window.__fight) __fight.parts.length = __fight.shots.them = __fight.shots.us = 0;
         return performance.now();
       });
+    const stops = has('--cost') && STOPS[s];
+    if (stops) {
+      MORE[s][3] = 600;
+      void (async () => {
+        for (const at of stops)
+          for (let c; !c && !p.isClosed(); await p.waitForTimeout(150)) if ((c = await p.evaluate(costs, [opt('--inside'), opt('--parts'), at]))) tell(c);
+      })().catch(() => {});
+    }
     const secs = await p.evaluate(
       ([s, m, far, foot, air]) =>
         air
@@ -1401,7 +1416,7 @@ try {
                         : s === 'area'
                           ? __play.drive(__pts, 20, Math.min(m, 36))
                           : (__play.foes(4), __play.fight(Math.min(m, 12))),
-      [s, SECS, MORE[s], onFoot(s), FLY[s]],
+      [s, stops ? 600 : SECS, MORE[s], onFoot(s), FLY[s]],
     );
     const use = await chipEnd(),
       got = await p.evaluate(() => {

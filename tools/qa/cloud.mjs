@@ -21,7 +21,8 @@ const REPO = process.env.CLOUD_REPO ?? 'Bamyani1/bamyan-game',
   flag = (k) => args.includes(k) && !!args.splice(args.indexOf(k), 1),
   nap = (s) => new Promise((r) => setTimeout(r, s * 1000)),
   clock = (ms) => new Date(ms).toISOString().slice(11, 16) + ' UTC';
-let left = 5000;
+let left = 5000,
+  born = 0; /* when this started a run: for a while GitHub may not find it yet */
 
 /** Seconds to wait before GitHub answers again; 0: it was no refusal for asking too often. */
 export function patience(status, head, body, now = Date.now()) {
@@ -53,7 +54,7 @@ async function gh(where, ...more) {
       const s = wait + Math.random() * 60; /* not all threads in the same second */
       console.log(`GitHub has been asked too often by all threads together; this waits until ${clock(Date.now() + s * 1000)} and goes on by itself`);
       await nap(s);
-    } else if (ask && n < 8 && (!status || status >= 500)) await nap(15 * n);
+    } else if (ask && n < 8 && (!status || status >= 500 || (status === 404 && Date.now() - born < 180000))) await nap(15 * n);
     else throw Object.assign(new Error(`GitHub: ${status || 'no answer'} ${body.slice(0, 300)} ${r.stderr ?? ''}`), { status });
   }
 }
@@ -95,7 +96,8 @@ async function main() {
       if (run) console.log('this run was started already, no second one');
     }
     if (!run) {
-      const at = Date.now() - 5000,
+      born = Date.now();
+      const at = born - 5000,
         inputs = { branch, ...(mac ? { command: names } : { missions: names, fast, ...(side === '40' ? {} : { side }) }) };
       try {
         const r = await gh(
