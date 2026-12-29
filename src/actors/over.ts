@@ -527,6 +527,16 @@ export class Over {
     this.h.yaw = yaw;
     return true;
   }
+  /** Out of the water over a low edge: with a kick of the legs he comes up a little first. */
+  fromWater() {
+    const p = this.h.p;
+    p.y += 0.3;
+    this.sure = p.y;
+    this.jumpBuf = 0;
+    if (this.tryVault()) return true;
+    p.y -= 0.3;
+    return false;
+  }
   /** Four jumps at the same place, one soon after the other: perhaps he is shut in, in a yard without a gate or a gap between houses. Then he goes back to where he walked before. */
   vain = {
     n: 0,

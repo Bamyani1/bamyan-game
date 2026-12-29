@@ -698,6 +698,7 @@ export class Life {
       !g.ui.blocking &&
       P.camera.mode === 'follow' &&
       g.input.pressed('KeyZ') &&
+      !(g.player as unknown as Hero).wade &&
       Math.hypot(P.velocity.x, P.velocity.z) < 1 &&
       g.world.slopeAt(p.x, p.z) < 0.3
     ) {
