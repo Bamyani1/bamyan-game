@@ -275,12 +275,17 @@ export class Behind {
       this.pos.lerp(this.spot(yaw, pitch, this.back, this.edge(this.back, this.out), _q), this.by);
       const to = _q.copy(this.pos).sub(this.neck),
         l = to.length();
-      if (l > 0.02) this.pos.copy(this.neck).addScaledVector(to.multiplyScalar(1 / l), c.sweep(this.neck, to, l, c.feeler, this.soft ? SOLID | G.SHELF : undefined));
+      if (l > 0.02) {
+        to.multiplyScalar(1 / l);
+        let free = c.sweep(this.neck, to, l, c.feeler, this.soft ? SOLID | G.SHELF : undefined);
+        /* it may stand among goods, and leaves them step by step */ if (this.soft && free < l) free = Math.min(c.sweep(this.neck, to, l, c.feeler, SOLID), mix(l, free, clamp(this.by)));
+        this.pos.copy(this.neck).addScaledVector(to, free);
+      }
       place();
       /* no room at either side: over him */ const shut = k * clamp(1.15 - Math.abs(this.out / this.edge(Math.max(0.3, this.back), side)));
       this.shut = soft ? damp(this.shut, shut, 12, dt) : shut;
       if (this.shut > 0.02) this.pos.y += c.sweep(this.pos, UP, 0.42 * this.shut, c.feeler, SOLID);
-      this.above(dt, k > 0.5 && this.back < 0.95, s, z, pitch);
+      this.above(dt, k > 0.5 && this.back < 0.95 && Math.abs(this.spin) < 1.2, yaw, pitch);
     }
     /* how much of the middle of the picture his head and back take */ let hides = false;
     const m1 = this.gone ? 1.05 : 0.85;
@@ -295,19 +300,22 @@ export class Behind {
   private overV = { v: 0 };
   private far = 0;
   /** What stands right behind him is no taller than he, like a rickshaw: the view goes up and then back over it. */
-  private above(dt: number, shut: boolean, s: number, z: number, pitch: number) {
+  private above(dt: number, shut: boolean, yaw: number, pitch: number) {
     if (!shut && this.over < 0.01) return void (this.over = this.overV.v = this.far = 0);
     const c = this.c,
       up = c.sweep(this.pos, UP, RISE, c.feeler, SOLID),
       top = _m.copy(this.pos).setY(this.pos.y + up),
-      back = _n.set(-s * Math.cos(pitch), -Math.sin(pitch), -z * Math.cos(pitch)),
-      far = c.sweep(top, back, Math.max(0, c.want - this.back)),
+      most = Math.max(0, c.want - this.back),
+      go = (a: number) => _n.set(-Math.sin(a) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(a) * Math.cos(pitch)),
+      /* before a taller thing beside it comes behind him */ soon = Math.abs(this.spin) > 0.2 ? c.sweep(top, go(yaw + this.spin * 0.3), most) : most,
+      back = go(yaw),
+      far = c.sweep(top, back, most),
       head = _a.copy(this.neck).setY(this.neck.y + 0.3),
       way = _q.copy(top).addScaledVector(back, far).sub(head),
       l = way.length(),
-      free = up > RISE - 0.05 && far > (this.over > 0.5 ? 0.8 : 1.1) && c.sweep(head, way.multiplyScalar(1 / l), l, c.feeler) > l - 0.05;
+      free = up > RISE - 0.05 && Math.min(far, soon) > (this.over > 0.5 ? 0.8 : 1.1) && c.sweep(head, way.multiplyScalar(1 / l), l, c.feeler) > l - 0.05;
     this.over = dt > 0 ? spring(this.over, this.overV, shut && free ? 1 : 0, 0.16, dt) : shut && free ? 1 : 0;
-    this.far = Math.min(far, dt > 0 && this.over > 0.1 ? damp(this.far, far, 8, dt) : far);
+    this.far = Math.min(far, dt > 0 && this.over > 0.1 ? damp(this.far, Math.min(far, soon), 8, dt) : Math.min(far, soon));
     this.pos.y += up * clamp(this.over * 2);
     this.pos.addScaledVector(back, this.far * clamp(this.over * 2 - 1));
   }
