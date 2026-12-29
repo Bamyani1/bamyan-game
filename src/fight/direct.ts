@@ -154,6 +154,12 @@ export class Direct {
     const s = g.world.surfaceAt(at.x, at.z),
       k = power * (s === 'dirt' || s === 'gravel' ? 1 : s === 'grass' ? 0.6 : s === 'water' || s === 'wood' ? 0 : 0.4) * (g.world.roomSound?.kind ? 0.5 : 1);
     if (k < 0.2) return;
+    if (g.sky.lie > 0.45 && !g.world.roomSound?.kind) {
+      const f = g.vehicles.fx,
+        r = () => (Math.random() - 0.5) * 3 * power;
+      for (let i = 0; i < 9; i++) f?.puff('snow', at.x + r() * 0.15, at.y + 0.1, at.z + r() * 0.15, r(), 0.5 + Math.random(), r(), 0.22, 0.7, 1, at.y);
+      return;
+    }
     const y = g.physics.groundY(at.x, at.y + 0.6, at.z, 3) ?? at.y,
       a = Math.random() * 6.283;
     for (const t of [0, 2.3, 4.4]) {

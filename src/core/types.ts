@@ -196,6 +196,7 @@ export interface Vehicle {
   remove(): void;
 }
 export interface VehiclesApi {
+  /** dust, smoke and snow in the air */ readonly fx: import('../vehicles/fx').Fx;
   list: Vehicle[];
   spawn(kind: VehicleKind, o: VehicleSpawn): Vehicle;
   get(id: string): Vehicle | undefined;

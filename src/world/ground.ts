@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Game, System } from '../core/types';
 import { four, fourPicture, noise } from '../core/noise';
 import { joinRivers, riverStrip, Strip } from './strips';
+import { Stream } from './stream';
+import { waterMat } from './water';
 import { here } from '../city';
 /** Road surfaces and river water, draped over the terrain. */
 const NOISE = noise('gn'),
@@ -59,7 +61,7 @@ export function create(g: Game): System {
           .replace(
             '#include <map_fragment>',
             `#include <map_fragment>
-          float d=length(cameraPosition-vRw); float nf=1.-smoothstep(45.,130.,d); vec4 A=gq(vRw.xz*.075), B=gq(vRw.xz*.5), C=gq(vRw.xz*1.3), D=gq(vRw.xz*2.9), E=nf>0.?gq(vRw.xz*7.3):vec4(.5), Y=gq(vec2(vRu.y*.032,vRu.y*.0041)); /* noises of every width, four in one look each; Y runs along the road */ float n=B.x*.6+D.x*.4, big=A.x; float conc=step(3.,vE.y); float e=vE.y-4.*conc, tl=dot(diffuseColor.rgb,vec3(.333)), grain=clamp((tl-mix(.309,.164,uPaved))*3.+.5,0.,1.), st; vec4 R=gq(vec2(vRu.x*1.8,vRu.y*.1+big*3.)); st=R.x; /* grain: how high this spot stands, so that dust lies between the stones; st: long streaks that wheels and wind draw */
+          float d=length(cameraPosition-vRw); float nf=1.-smoothstep(45.,130.,d); vec4 A=gq(vRw.xz*.075), B=gq(vRw.xz*.5), C=gq(vRw.xz*1.3), D=gq(vRw.xz*2.9), E=nf>0.?gq(vRw.xz*7.3):vec4(.5), Y=gq(vec2(vRu.y*.032,vRu.y*.0041)); /* noises of every width, four in one look each; Y runs along the road */ float n=B.x*.6+D.x*.4, big=A.x; float fresh=step(7.,vE.y), conc=step(3.,vE.y)*(1.-fresh); float e=vE.y-4.*conc-8.*fresh, tl=dot(diffuseColor.rgb,vec3(.333)), grain=clamp((tl-mix(.309,.164,uPaved))*3.+.5,0.,1.), st; vec4 R=gq(vec2(vRu.x*1.8,vRu.y*.1+big*3.)); st=R.x; /* grain: how high this spot stands, so that dust lies between the stones; st: long streaks that wheels and wind draw */
           if(uPaved>.5){ float ax=abs(vRu.x), hw=ax/max(e,.02), nr=nf; float wide=step(3.4,hw); float tr=exp(-pow((ax-1.)/.36,2.))+wide*exp(-pow((ax-2.65)/.38,2.)); tr*=.55+.45*R.y;
           vec3 dust=vec3(.335,.268,.188)*(.74+.45*n); float du=smoothstep(.66,1.03,e+(n-.5)*.42+(st-.5)*.5+(big-.5)*.3)+(.12+.3*smoothstep(.35,.8,big)*n+.28*smoothstep(.5,.9,st))*(1.-.75*tr); du+=smoothstep(.0,.28,1.-vE.x)*(.45+.7*n); /* a film of earth over the tar, thinner where wheels run, deep at the sides and where the tar ends */
           { float cx=(Y.x-.5)*7.; float ct=exp(-pow((abs(vRu.x-cx)-.75)/.13,2.))*smoothstep(.55,.7,Y.y)*(.4+.6*D.w); du+=.22*ct*nr; } /* tyres that came in from the side with earth on them */
@@ -68,8 +70,10 @@ export function create(g: Game): System {
           if(conc>.5){ vec2 sc=vec2(vRu.x/4.5,vRu.y/4.6), si=floor(sc), sf=min(fract(sc),1.-fract(sc))*vec2(4.5,4.6); float sh=gs(si+2.3); vec3 slab=vec3(.42,.372,.3)*(.84+.2*sh+.16*n+.1*big)*(.75+.8*dot(diffuseColor.rgb,vec3(.333))); slab*=1.-.1*tr;
             float jw=.012+.02*D.z, jt=1.-smoothstep(jw*.5,jw+d*.0012,min(sf.x,sf.y)); slab*=1.-.46*jt*(1.-smoothstep(40.,130.,d)); slab*=1.-.16*smoothstep(.5,0.,min(sf.x,sf.y))*n; tar=slab; du*=.45; } /* poured slabs with open joints */
           float ck=smoothstep(.42,.58,A.y); if(ck>0.&&nr>0.) ck*=smoothstep(.978,.996,1.-abs(gq((vRw.xz+.5*C.yz+.1*E.yz)*.3).x*2.-1.))*(.5+.5*E.w); tar*=1.-.5*ck*nr; /* sealed cracks */
-          float oil=smoothstep(.69,.83,C.w)*(exp(-pow((e-.8)/.16,2.))*.8+.35*exp(-ax*ax)); tar*=1.-.5*oil; float spl=smoothstep(.76,.81,B.z+.05*(n-.5))*smoothstep(.45,.7,e)*nr; tar*=1.-.5*spl; /* water thrown out before the doors */ tSmooth=clamp(.5*tr+.45*inP+.8*oil+.6*ck*nr+1.6*spl,0.,1.6)*(1.-clamp(du,0.,1.));
-          float q=clamp(du*uDust,0.,1.); q=mix(q,smoothstep(grain-.34,grain+.34,q*1.5-.25),nr)*.92; float lip=mix(-9.,ax-hw+.34,smoothstep(.1,.2,e))+(C.x-.5)*.6+(E.x-.5)*.3; /* metres past the broken edge of the tar */ tar*=1.-.5*(1.-conc)*nr*exp(-pow((lip+.03)/.06,2.)); q=max(q,smoothstep(-.02,.03,lip)*(1.-conc)*.95); flat_=max(q*.75,conc*.7); diffuseColor.rgb=mix(tar,dust*mix(1.,.62+.76*grain,nr),q); { float so=smoothstep(.8,1.02,e+(n-.5)*.3); vec2 sn=vec2(0.); if(d<45.) sn=stones(vRw.xz*8.+C.yz*2.6,.6*so+.02); float sh=sn.x*(1.-smoothstep(16.,45.,d)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.24,.205)*(.6+.8*sn.y),sh*.8); rH=sh*.014-.02*smoothstep(.74,.8,B.y)*so; } }
+          float line=0.; if(fresh>.5){ float px=max(fwidth(vRu.x),.004); tar=vec3(.047,.047,.05)*(.8+.4*(.5*E.w+.5*gq(vRw.xz*31.).x)*nr+.12*big)*(1.-.22*exp(-pow((ax-1.2)/1.1,2.))); tar*=1.-.25*(1.-smoothstep(.012,.012+px,ax))*nr; /* two lanes of a paver meet in the middle */
+            line=step(.5,e)*smoothstep(.09+px,.09,abs(hw-.42-ax)); tar=mix(tar,vec3(.6,.59,.55)*(.86+.2*n),line*(.93-.25*smoothstep(.62,.8,E.x))); du=(smoothstep(.93,1.05,e+(n-.5)*.09)+smoothstep(.0,.28,1.-vE.x))*(.6+.5*n)+.05*big; ck=0.; inP=0.; }
+          float oil=(1.-fresh)*smoothstep(.69,.83,C.w)*(exp(-pow((e-.8)/.16,2.))*.8+.35*exp(-ax*ax)); tar*=1.-.5*oil; float spl=(1.-fresh)*smoothstep(.76,.81,B.z+.05*(n-.5))*smoothstep(.45,.7,e)*nr; tar*=1.-.5*spl; /* water thrown out before the doors */ tSmooth=clamp(.5*tr+.45*inP+.8*oil+.6*ck*nr+1.6*spl,0.,1.6)*(1.-clamp(du,0.,1.));
+          float q=clamp(du*uDust,0.,1.); q=mix(q,smoothstep(grain-.34,grain+.34,q*1.5-.25),nr)*.92; float lip=mix(-9.,ax-hw+.34,smoothstep(.1,.2,e))+(C.x-.5)*.6+(E.x-.5)*.3; /* metres past the broken edge of the tar */ tar*=1.-.5*(1.-conc-fresh)*nr*exp(-pow((lip+.03)/.06,2.)); q=max(q,smoothstep(-.02,.03,lip)*(1.-conc-fresh)*.95); flat_=max(q*.75,conc*.7); diffuseColor.rgb=mix(tar,dust*mix(1.,.62+.76*grain,nr),q); { float so=smoothstep(.8+.18*fresh,1.02+.06*fresh,e+(n-.5)*.3*(1.-.7*fresh)); vec2 sn=vec2(0.); if(d<45.) sn=stones(vRw.xz*8.+C.yz*2.6,.6*so+.02); float sh=sn.x*(1.-smoothstep(16.,45.,d)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.24,.205)*(.6+.8*sn.y),sh*.8); rH=sh*.014-.02*smoothstep(.74,.8,B.y)*so; } }
           else { float ax=abs(vRu.x+(Y.z-.5)*.5), nr=1.-smoothstep(20.,55.,d); float rut=exp(-pow((ax-.82)/.34,2.)); float mid_=1.-smoothstep(.18,.5,ax+(n-.5)*.5); float loose=smoothstep(.62,.95,e+(n-.5)*.35);
           float wb=smoothstep(.55,.75,Y.w)*rut; gSnowK.w=.96-.66*smoothstep(.2,.65,rut+(n-.5)*.4); rH=(-.045*rut+.03*mid_+.012*wb*sin(vRu.y*9.+C.x*2.)+.014*E.x+.02*loose*E.y)*nr;
           diffuseColor.rgb=mix(vec3(tl)*vec3(1.13,.99,.82),diffuseColor.rgb,.35)*(.8+.3*n); float comb=gq(vec2(vRu.x*7.,vRu.y*.16)).x; vec3 pale=vec3(.42,.35,.262)*(.8+.2*n+.2*comb)*mix(1.,.8+.4*grain,nr); diffuseColor.rgb=mix(diffuseColor.rgb,pale,clamp((.3+.6*rut+.35*(st-.5))*(.7+.4*big),0.,.9)); /* trodden pale, combed along the way */ diffuseColor.rgb*=1.-.13*wb*(.5+.5*sin(vRu.y*9.+C.x*2.))*nr;
@@ -117,41 +121,9 @@ export function create(g: Game): System {
       m.visible = b.center.distanceTo(g.camera.position) - b.radius < (m.userData.far ?? 435);
     }
   };
-  const waterMat = (ditch: boolean) => {
-    const m = new THREE.MeshStandardMaterial({ color: 0x5f7a6c, roughness: 0.07, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 0.8 });
-    m.name = 'water';
-    m.customProgramCacheKey = () => 'water';
-    m.onBeforeCompile = (s) => {
-      s.uniforms.uDitch = { value: ditch ? 1 : 0 };
-      s.vertexShader = s.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec2 aEdge; varying vec2 vE; varying vec2 vU; varying vec3 vW;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aEdge; vU=uv; vW=(modelMatrix*vec4(position,1.)).xyz;');
-      s.fragmentShader = s.fragmentShader
-        .replace(
-          '#include <common>',
-          `#include <common>\nvarying vec2 vE; varying vec2 vU; varying vec3 vW; uniform float gTime, uDitch; ${NOISE} float wv(vec2 p){ return gn(p)*.5+gn(p*2.3+7.)*.3+gn(p*5.1)*.2; }
-        // Two offset copies fade into each other, so slow edges and fast middle never tear apart.
-        float fl(vec2 p,float v){ float a=fract(gTime*.22),b=fract(gTime*.22+.5); return mix(wv(p-vec2(0.,v*a*4.5)),wv(p+vec2(5.2,1.3)-vec2(0.,v*b*4.5)),abs(a*2.-1.)); }
-        float froth(vec2 p){ p+=.5*(vec2(gn(p*2.9),gn(p*2.9+17.3))-.5)+.16*(vec2(gn(p*8.3+3.),gn(p*8.3+29.))-.5); vec2 a=mat2(.8,-.6,.6,.8)*p,b=mat2(.42,.91,-.91,.42)*p; return smoothstep(.4,.72,gn(a*6.)*.42+gn(b*15.)*.33+gn(a.yx*31.)*.25+.4*(gn(b*2.3)-.5)); }
-        float wh(vec2 p,float v){ return fl(p*1.1,v)+.16*wv(p*4.2-vec2(0.,gTime*1.9)); }`,
-        )
-        .replace(
-          '#include <map_fragment>',
-          `float dp=vE.x, wd=length(cameraPosition-vW), near=1.-smoothstep(15.,90.,wd); vec2 fp=vec2(vU.x+(gn(vU*.35)-.5)*1.5,vU.y*.6); float v=mix(.4,1.,smoothstep(.03,.35,dp)); float h0=wh(fp,v);
-          float rf=smoothstep(.56,.78,gn(vW.xz*.06+3.))*(1.-.6*smoothstep(.25,.6,dp)); float br=gn(mat2(.8,-.6,.6,.8)*(fp*vec2(8.,11.)-vec2(0.,gTime*4.))); float ty=gTime*.9; float str=fl(vec2(fp.x*1.9+.4*gn(fp*vec2(1.3,.7)),fp.y*.6),v)*.55+gn(vec2(fp.x*5.5,fp.y*1.7-ty*1.7))*.3+gn(vec2(fp.x*11.,fp.y*4.-ty*4.))*.15; /* short torn streaks along the current, broken into froth close up */ float bub=mix(.4,froth(vec2(fp.x,fp.y-ty)*1.6)*(.5+.5*br),near); float foam=smoothstep(.56,.78,str+.1*rf)*rf*bub*.9+.2*exp(-dp*18.)*smoothstep(.5,.8,br); foam*=smoothstep(0.,.05,dp)*mix(.3,.85,near);
-          if(uDitch>.5){ foam*=.12; wd*=2.2; dp*=2.2; } float deep=smoothstep(.02,.42,dp); diffuseColor.rgb=uDitch>.5?mix(vec3(.05,.045,.03),vec3(.022,.026,.02),deep):mix(vec3(.10,.10,.07),vec3(.05,.072,.058),deep); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.65,.64),foam*.75); diffuseColor.a=clamp(smoothstep(-.01,.05,dp)*mix(.42,.93,deep)+foam*.4,0.,.95)*(1.-smoothstep(.86,1.,vE.y)); if(vW.z>12000.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.43,.36),.8); /* milky with lime below the lakes */`,
-        )
-        .replace('#include <roughnessmap_fragment>', `float roughnessFactor=max(mix(.05,.7,foam),mix(uDitch>.5?.42:.2,.05,near));`)
-        .replace(
-          '#include <normal_fragment_maps>',
-          `vec2 e=vec2(.05,0.); float k=(uDitch>.5?.35:1.)*mix(.03,.26,near)*mix(.4,1.,deep)/(1.+wd*.035); vec3 wn=normalize(vec3((h0-wh(fp+e.xy,v))*k/.05*.35,1.,(h0-wh(fp+e.yx,v))*k/.05*.35)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz);`,
-        );
-    };
-    return m;
-  };
   const water = () => {
     const w = g.world,
-      m = (surfaces.river = waterMat(false)),
+      m = (surfaces.river = waterMat(false, (w.stream = new Stream(g)))),
       calm = (surfaces.calm = waterMat(true));
     // If the ground under a river was remade and its water line was not, set the water 35 cm over the bed, falling all the way.
     for (const r of w.j.rivers) {

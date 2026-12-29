@@ -39,6 +39,7 @@ export interface Save {
   faces?: Record<string, number>;
   /** what the player last did for or to them */ deeds?: Record<string, string>;
   /** clothes, vehicles and a house */ own?: Own;
+  /** the best skis that he has bought (ski/gear.ts) */ skis?: number;
   /** the mission in hand: its last checkpoint and what that needs */ at?: { id: string; step: string; from?: number; seen?: boolean };
 }
 /** Hiding places: anchor or x,z, an offset, and a hint for the toast. */

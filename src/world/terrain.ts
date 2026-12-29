@@ -396,7 +396,11 @@ export class Terrain {
           if(kd==10){ vec2 bq=vec2(rc/2.6,rl/7.); vec2 bf=abs(fract(bq)-.5); float ln=max(smoothstep(.40,.48,bf.x)*(1.-smoothstep(.2,.7,fw/2.6)),smoothstep(.455,.49,bf.y)*(1.-smoothstep(.2,.7,fw/3.))); ridge=ln; float bs=smoothstep(.34,.41,bf.x)*(1.-smoothstep(.45,.5,bf.x)); dd.xy-=rn*sign(fract(bq.x)-.5)*bs*.5*(1.-smoothstep(.2,.7,fw/2.6))*(1.-bank);  }
           { /* a small channel along the borders that carry water, see plots.ts */ vec2 q=uvt*uAt.w-.5; ivec2 i=ivec2(floor(q)); q-=vec2(i); float near=texelFetch(tP,i,0).a, run=0.; if(near<.99){ /* metres to its line; a bank that only crosses it stays dry, and the water runs out in a point */ float m=6.*mix(mix(near,texelFetch(tP,i+ivec2(1,0),0).a,q.x),mix(texelFetch(tP,i+ivec2(0,1),0).a,texelFetch(tP,i+1,0).a,q.x),q.y); run=1.-smoothstep(2.6,4.1,m+(n3-.5)*.5); } jw=sqrt(run); gJu=smoothstep(0.,.25,run)*(1.-smoothstep(150.,320.,dist))*f1*(1.-lk); }
           float ju=gJu; jd=jd*1.35/(1.+dist*.0035)+(n3-.5)*.05; float bh=exp(-edge*edge/(bw*bw*.45))*(1.-ju); if(ju>.01) dd.xy-=eg/max(el,1e-4)*smoothstep(.13,.24,jd)*(1.-smoothstep(.4,.65,jd))*.7*ju*(1.-smoothstep(40.,120.,dist)); if(el>.002) dd.xy+=eg/el*smoothstep(.04,.35,el)*edge/(bw*bw*.45)*2.*bh*.26*f1*(1.-smoothstep(120.,260.,dist)); }
-        c/=max(tw,1e-4); nn/=max(tw,1e-4); vec3 al=c.rgb; vec3 mac=texture2D(tM,mix(uvw,uvt,uTiled)).rgb; float lum=dot(al,vec3(.33));
+        c/=max(tw,1e-4); nn/=max(tw,1e-4); vec3 al=c.rgb; vec4 mac_=texture2D(tM,mix(uvw,uvt,uTiled)); vec3 mac=mac_.rgb;
+        #ifdef SNOW
+        gSnowK.w+=(1.-mac_.a)*.5*smoothstep(.1,.5,uGSnow.x); /* trodden snow of the ski runs outlasts the sun */
+        #endif
+        float lum=dot(al,vec3(.33));
         vec3 bare=mac*(lum/ .27)*1.0; al=mix(al,mix(al*(mac/dot(mac,vec3(.333))) ,bare,.6),(1.-f1)*(1.-peb*.7)*(1.-road*.45));
         if(f1>.02){ float r2=fract(pr*13.7), r3=fract(pr*31.3); vec3 soil=vec3(.2,.145,.095)*(.85+.4*r2); vec3 cc;
           if(kd==1){ vec3 gr=mix(vec3(.022,.062,.010),vec3(.042,.090,.013),r2); cc=mix(soil*.75,gr,mix(smoothstep(.15,.6,ridge+(n3-.5)*.5)*.9,1.,.92*smoothstep(26.,48.,dist))); /* where the single plants end the ground takes over their green */ cc=mix(cc,vec3(.5,.49,.45),(.07*smoothstep(.45,.75,n2)+.02)*step(.5,r3)*smoothstep(20.,60.,dist)*(1.-smoothstep(120.,300.,dist))); }

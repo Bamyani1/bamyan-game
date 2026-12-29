@@ -5,6 +5,7 @@ import { G, groups } from '../../core/physics';
 import { STARS, starry } from '../stars';
 import type { AmirJson } from './data';
 import { get } from '../../core/get';
+import { MIRRORED, Mirror, RIPPLE } from './mirror';
 const NOISE = `float gh(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float gn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+1.),f.x),f.y); }`;
 export const ice = { value: 0 };
 /** 1: hardly a breath of wind, the lake is a mirror (early, in the evening and at night). */ export const calm = { value: 0 };
@@ -68,19 +69,20 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
     polygonOffsetUnits: -3,
   });
   m.name = 'lake';
-  m.userData.snow = true;
-  const D = J.depth;
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, {
+  m.userData.snow = m.userData.plant = true;
+  /* lies in the open: the short way for the light */ const D = J.depth;
+  const shared = {
       tDeep: { value: tex },
       tHigh: { value: look.h },
       tLook: { value: look.c },
-      uIce: ice,
       uCalm: calm,
-      ...starry,
       uBox: { value: new THREE.Vector4(D.x, D.z, 1 / D.w, 1 / D.h) },
       uMost: { value: D.max },
-    });
+    },
+    lie = 'uniform sampler2D tDeep,tHigh,tLook; uniform vec4 uBox; uniform float uMost,uCalm,gTime; uniform vec2 gWind; ' + NOISE,
+    mirror = new Mirror(g, lie, shared, ice);
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, shared, starry, mirror.out, { uIce: ice });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
@@ -88,13 +90,8 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
       .replace(
         '#include <common>',
         /* glsl */ `#include <common>
-      varying vec3 vW; uniform sampler2D tDeep,tHigh,tLook; uniform vec4 uBox; uniform float uMost,uIce,uCalm,gTime; uniform vec2 gWind; ${NOISE} ${STARS}
-      vec3 gWn=vec3(0.,1.,0.); const mat2 R1=mat2(.8,-.6,.6,.8), R2=mat2(.34,.94,-.94,.34);
-      /* short wind waves in three sizes that run across each other; far: 1 where a wave is smaller than a dot of the picture */
-      float wave(vec2 p,float far){ float t=gTime; float a=gn(R1*p*.55+vec2(t*.55,t*.2))*.5+gn(R2*p*1.3+vec2(-t*.7,t*.5))*.3; if(far<.98) a+=(gn(R1*p*3.4+vec2(t*1.3,-t*.8))*.13+gn(R2*p*7.7+vec2(t*1.6,t*1.9))*.06)*(1.-far); return a; }
-      float high(vec2 p){ return 370.+408.*textureLod(tHigh,(p-uBox.xy)*uBox.zw,0.).r; }
-      /* follows a mirrored ray over the land: xyz the place it meets, w 1 if it meets any */
-      vec4 meet(vec3 o,vec3 r){ float f=max(length(r.xz),.05), up=r.y/f; vec2 d=r.xz/f; float t=8.,a=0.,b=0.; for(int i=0;i<24;i++){ if(high(o.xz+d*t)>o.y+.8+up*t){ b=t; break; } a=t; t+=6.+t*.17; } if(b==0.) return vec4(0.); for(int i=0;i<4;i++){ t=(a+b)*.5; if(high(o.xz+d*t)>o.y+.8+up*t) b=t; else a=t; } /* how far the ray stays under the land behind the place it meets: the ridge fades instead of ending in steps */ float e=6.+b*.06, over=0.; for(int i=1;i<5;i++){ t=b+e*float(i*i)*.4; over=max(over,high(o.xz+d*t)-(o.y+up*t)); } return vec4(o.x+d.x*b,0.,o.z+d.y*b,smoothstep(0.,1.+b*.005,over)); }
+      varying vec3 vW; ${lie} uniform float uIce; ${STARS} ${RIPPLE} ${MIRRORED}
+      vec3 gWn=vec3(0.,1.,0.);
       float cracks(vec2 p){ vec2 c=floor(p),f=fract(p); float a=9.,b=9.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 o=vec2(float(i),float(j)); float d=length(o+vec2(gh(c+o),gh(c+o+31.))*.9-f); if(d<a){ b=a; a=d; } else b=min(b,d); } return b-a; }`,
       )
       .replace(
@@ -105,7 +102,7 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
       vec3 look=normalize(cameraPosition-vW); float way=deep*(1.+.9/(.35+max(look.y,.05)));
       vec3 clear=exp(-way*vec3(.70,.150,.135)); /* red goes first: that makes the turquoise */
       vec3 bed=vec3(.62,.63,.54)*(.86+.28*gn(vW.xz*.35)); { float st=gn(vW.xz*1.7)*.6+gn(vW.xz*4.1+3.)*.4; bed*=mix(1.,.55+.75*smoothstep(.3,.62,st),.8*(1.-lfar)); float weed=smoothstep(.50,.62,gn(vW.xz*.16+11.)*.65+st*.35)*smoothstep(.35,.9,deep); bed=mix(bed,vec3(.060,.070,.032)*(.6+.8*st),weed*.85); } /* stones and dark weed on the bottom */ vec3 body=mix(vec3(.010,.135,.180),vec3(.0030,.040,.096),smoothstep(1.4,6.5,deep));
-      vec3 wat=bed*clear*.8+body*(1.-clear); float gust=gn(vW.xz*.013+vec2(gTime*.02,0.))*.6+gn(vW.xz*.041-vec2(0.,gTime*.03))*.4; /* breaths of wind darken and roughen patches of the lake */
+      vec3 wat=bed*clear*.8+body*(1.-clear); float gust=gusts(vW.xz);
       wat*=.9+.2*gust; float edge=smoothstep(.0,.28,deep); diffuseColor.rgb=wat; diffuseColor.a=edge*mix(.42,1.,smoothstep(.1,2.2,deep));
       float lap=smoothstep(.1,.02,abs(deep-.07-.045*sin(gTime*.8+gn(vW.xz*.4)*9.)))*(1.-lfar)*.35*smoothstep(.012,.035,deep); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75),lap); diffuseColor.a=max(diffuseColor.a,lap*.8);
       float ic=0.; if(uIce>.001){ float n=gn(vW.xz*.021)*.6+gn(vW.xz*.09+4.)*.4; ic=smoothstep(0.,.12,uIce*1.25-n*.55*(1.-uIce)-.12); float ck=cracks(vW.xz*.045+.6*vec2(gn(vW.xz*.12),gn(vW.xz*.12+9.))), c2=cracks(vW.xz*.31); float line=(1.-smoothstep(.0,.016,ck))+.35*(1.-smoothstep(0.,.02,c2))*(1.-lfar);
@@ -118,21 +115,20 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
         '#include <lights_fragment_end>',
         /* glsl */ `
       #if defined( RE_IndirectSpecular ) && NUM_DIR_LIGHTS > 0
-      { /* cliffs and slopes in the water: the sky map knows only the sky */
-        vec3 mr=reflect(-look,normalize(vec3(gWn.x*mix(.5,.05,lfar),1.,gWn.z*mix(.5,.05,lfar)))); mr.y=max(mr.y,.004); vec4 hit=meet(vW,mr);
-        if(hit.w>.01){ vec3 lc=texture2D(tLook,(hit.xz-uBox.xy)*uBox.zw).rgb*vec3(.50,.45,.33); vec3 hn=normalize(vec3(high(hit.xz-vec2(9.,0.))-high(hit.xz+vec2(9.,0.)),18.,high(hit.xz-vec2(0.,9.))-high(hit.xz+vec2(0.,9.)))); vec3 sd=(vec4(directionalLights[0].direction,0.)*viewMatrix).xyz; lc*=1.-.35*smoothstep(.75,.5,hn.y);
-          radiance=mix(radiance,lc*(directionalLights[0].color*(.12+.88*max(dot(hn,sd),0.))+iblIrradiance)*RECIPROCAL_PI,hit.w*(1.-ic)*smoothstep(1900.,1100.,wd)); float hide=.8*hit.w*(1.-ic)*smoothstep(.30,.03,look.y)*smoothstep(1900.,1100.,wd); reflectedLight.directDiffuse*=1.-hide; reflectedLight.indirectDiffuse*=1.-hide; diffuseColor.a=max(diffuseColor.a,hide*edge); /* blue under red rock would turn purple: at a flat angle the mirror hides the depth */ }
-        if(stary.x>.003){ radiance+=starlight(mr,.0011,gTime)*1.2*smoothstep(.6,5.,deep)*(1.-hit.w)*(1.-ic); reflectedLight.directSpecular*=1.-stary.z*stary.x; /* the stars in the lake; no moon, no glitter of one */ } }
+      { /* what stands round the lake: the sky map knows only the sky */
+        vec4 hit=mirrored()*(1.-ic)*smoothstep(1900.,1100.,wd); radiance=radiance*(1.-hit.w)+hit.rgb; float hide=.8*hit.w*smoothstep(.30,.03,look.y); reflectedLight.directDiffuse*=1.-hide; reflectedLight.indirectDiffuse*=1.-hide; diffuseColor.a=max(diffuseColor.a,hide*edge); /* blue under red rock would turn purple: at a flat angle the mirror hides the depth */
+        if(stary.x>.003){ radiance+=starlight(flip(look,gWn,lfar),.0011,gTime)*1.2*smoothstep(.6,5.,deep)*(1.-hit.w)*(1.-ic); reflectedLight.directSpecular*=1.-stary.z*stary.x; /* the stars in the lake; no moon, no glitter of one */ } }
       #endif
       #include <lights_fragment_end>`,
       )
       .replace(
         '#include <normal_fragment_maps>',
-        /* glsl */ `{ vec2 e=vec2(.09+.5*lfar,0.); vec2 p=vW.xz; float h0=wave(p,lfar); float k=(.10+.22*clamp(length(gWind)*.45,0.,1.))*(.45+.9*gust)*(1.-.62*lfar)*(1.-.82*uCalm)*(1.-ic)*smoothstep(0.,.6,deep); vec3 wn=normalize(vec3((h0-wave(p+e.xy,lfar))/e.x*k,1.,(h0-wave(p+e.yx,lfar))/e.x*k)); vec3 to=normalize(cameraPosition-vW); wn=normalize(wn+vec3(to.x,0.,to.z)*.16*(1.-smoothstep(.0,.35,to.y))*(1.-ic)*smoothstep(0.,.6,deep)); gWn=wn; normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`,
+        `gWn=ripple(vW.xz,lfar,gust,deep,ic); gWn=mix(lean(gWn,look),gWn,max(ic,1.-smoothstep(0.,.6,deep))); normal=normalize((viewMatrix*vec4(gWn,0.)).xyz);`,
       );
   };
   const root = new THREE.Group();
   root.name = 'lakes';
+  root.userData.mirror = mirror;
   for (const L of J.lakes) {
     const pts: THREE.Vector2[] = [];
     for (let i = 0; i < L.p.length; i += 2) pts.push(new THREE.Vector2(L.p[i], L.p[i + 1]));
@@ -165,6 +161,7 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
     me.receiveShadow = true;
     me.renderOrder = 5;
     root.add(me);
+    mirror.add(me);
   }
   return root;
 }

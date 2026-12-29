@@ -8,6 +8,8 @@ import { KIND, plots } from './plots';
 import { ditchCells, ditchKey } from './ground';
 import { Field, LEVEL, type Cell } from './field';
 import { harvest } from './harvest';
+import { girth } from './stream';
+import { blue, mossy } from './wet';
 /** Trees from the map data, plus crops, grass, shrubs and stones grown around the camera. */
 const rnd = (a: number, b: number, c = 0) => {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
@@ -328,6 +330,7 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
     `#include <color_fragment>
     if(uWhat==1.) { /* stalks: fine streaks that run up the sheaf and lie crosswise on a stack; gone where they are thinner than a pixel */ float a=atan(vAt.z,vAt.x)*length(vAt.xz), f=1.-smoothstep(.006,.03,length(fwidth(vAt))); float k=st(vec2((a+vAt.y*.12)*70.,vAt.y*5.))*.6+st(vec2((a-vAt.y*.3)*31.+7.,vAt.y*3.))*.4; diffuseColor.rgb*=mix(1.,.5+k,f); float R=smoothstep(.9,1.3,length(vAt.xz)+vAt.y*.5), g=1.-smoothstep(.03,.14,length(fwidth(vAt))); float j=st(vec2(a*7.+st(vec2(floor(vAt.y*17.),3.))*5.,vAt.y*17.))*.55+st(vec2(a*16.+vAt.y*9.,vAt.y*34.+a*5.))*.45; diffuseColor.rgb*=mix(1.,.55+.85*j,g*R); }`,
   );
+  mossy(s, 'uWhat>1.5');
 };
 /** Cheap versions for past ~18 m: a few wide single-triangle blades. */
 function far(n: number, h: number, w: number, lo: number, hi: number, spread: number, seed: number, y0 = 0) {
@@ -888,6 +891,7 @@ export function create(g: Game): System {
     m.customProgramCacheKey = () => 'field';
     return m;
   };
+  /** how wide each kind of rock is at the water, by its number in the field */ const waists = new Map<number, Float32Array>();
   /** what stones are made of; white until it is loaded */ let rock: THREE.Texture = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   rock.needsUpdate = true;
   let Qm = LEVEL[g.engine.level].grow;
@@ -936,7 +940,8 @@ export function create(g: Game): System {
     const key = `${ci},${ck}`;
     const K: number[] = [],
       M: number[] = [],
-      C: number[] = [];
+      C: number[] = [],
+      parts: number[] = [];
     const W = w(),
       x0 = ci * CELL,
       z0 = ck * CELL;
@@ -955,6 +960,17 @@ export function create(g: Game): System {
       for (let i = 0; i < 16; i++) M.push(o.matrix.elements[i]);
       const l = light * (0.86 + rnd(x, z, 8) * 0.28);
       C.push(l, l, l);
+      const g = waists.get(k),
+        c = g && W.stream?.at(x, z);
+      if (!g || !c || y > c.y) return;
+      /* a rock in the river that stands out of the water parts it */ const h = (c.y - y) / (s * sy * g[48]),
+        i = Math.min(11, Math.floor(h * 12)) * 4,
+        a = rnd(x, z, 5) * 6.283,
+        cs = Math.cos(a) * s,
+        sn = Math.sin(a) * s,
+        /* taken as an oval: how far it reaches along the stream and across it */ along = Math.hypot(g[i] * (c.dx * cs - c.dz * sn), g[i + 1] * (c.dx * sn + c.dz * cs)),
+        across = Math.hypot(g[i] * (c.dz * cs + c.dx * sn), g[i + 1] * (c.dx * cs - c.dz * sn));
+      if (h < 0.94) parts.push(x + g[i + 2] * cs + g[i + 3] * sn, z - g[i + 2] * sn + g[i + 3] * cs, across, Math.max(0, along - across), c.dx, c.dz);
     };
     // Paths, yards and built places that reach this cell: no crops there. The story's potato field keeps its plants round the sacks.
     const kept = W.clear.filter((c) => Math.hypot(c[0] - x0 - 4, c[1] - z0 - 4) < c[2] + 8 && Math.hypot(c[0] - 612, c[1] - 518) > 7),
@@ -1140,11 +1156,34 @@ export function create(g: Game): System {
           else if (town < 0.5 || q > 0.9) put(id.dry[q < 0.8 ? 0 : 1], x, z, 0.45 + rnd(x, z, 15) * 0.6);
         }
     }
+    /* boulders in the river, a few together where it runs over rough ground and hardly any between; none where somebody crosses */
+    if (id.rock.length && W.stream?.at(x0 + 4, z0 + 4, 6))
+      for (let i = 0; i < 16; i++) {
+        const x = x0 + ((i % 4) + rnd(ci, ck, i + 200)) * 2,
+          z = z0 + ((i >> 2) + rnd(ck, ci, i + 220)) * 2,
+          r = rnd(x, z, 41);
+        if (r > (rnd(Math.floor(x / 26), Math.floor(z / 26), 42) < 0.4 ? 0.1 : 0.02)) continue;
+        const c = W.stream.at(x, z);
+        if (!c || c.dist > c.w * 0.4 || !W.isClear(x, z, 3) || W.roadAt(x, z) > 0.03 || W.urbanAt(x, z) > 0.9) continue;
+        if (W.bridges.some((b) => Math.hypot(b.x - x, b.z - z) < b.len / 2 + 12 && onBridge(b, x, z, 4))) continue;
+        const rd = W.nearestRoad(x, z, 12);
+        if (rd && rd.dist < rd.road.w / 2 + 3) continue;
+        const q = rnd(x, z, 43),
+          k = id.rock[Math.floor(rnd(x, z, 44) * Math.min(3, id.rock.length)) /* the fourth is a flat slab */],
+          deep = c.y - W.heightAt(x, z),
+          high = Math.max(0.3, deep + 0.14 + 0.32 * q * q + 0.08) / waists.get(k)![48],
+          s = Math.max(0.55 + q * 0.6, high / 1.3);
+        if (s > c.w * 0.2 || (deep > 0.7 && q > 0.5)) continue; /* few lie in the deep */
+        put(k, x, z, s, 0.2, high / s, 0.92, -0.08);
+      }
     let y0 = 1e9,
       y1 = -1e9;
     for (let i = 13; i < M.length; i += 16) {
       y0 = Math.min(y0, M[i]);
       y1 = Math.max(y1, M[i]);
+      const n = (i - 13) / 16,
+        river = id.stone.includes(K[n]) || id.rock.includes(K[n]) ? W.stream?.at(M[i - 1], M[i + 1], 1.2, true) : null;
+      if (river) C[n * 3 + 2] *= blue(river.y - M[i]);
     }
     const c: Cell = {
       k: Int8Array.from(K),
@@ -1154,6 +1193,7 @@ export function create(g: Game): System {
       y: (y0 + y1) / 2,
       z: z0 + 4,
       r: K.length ? Math.hypot(8, (y1 - y0) / 2 + 3.5) : 0,
+      wet: parts.length ? parts : undefined,
     };
     cache.set(key, c);
     stale.delete(key);
@@ -1254,6 +1294,7 @@ export function create(g: Game): System {
       if (cut) now = null;
       last.copy(p);
       field.clear();
+      W.stream?.clear(p.x, p.z);
       todo = [];
       if (!high)
         for (const [a, b] of ring) {
@@ -1270,6 +1311,7 @@ export function create(g: Game): System {
           if (cut && d < 30 && !cache.has(`${i},${k}`) && performance.now() - t0 < 60) for (const _ of sow(i, k));
           const c = cache.get(`${i},${k}`);
           if (c) field.near(c, d);
+          if (c?.wet) for (let q = 0; q < c.wet.length; q += 6) W.stream?.take(c.wet, q);
           if (!c || stale.has(`${i},${k}`)) todo.push([i, k]);
         }
     }
@@ -1340,6 +1382,10 @@ export function create(g: Game): System {
           if (m.isMesh && !out) out = [m.geometry.clone().applyMatrix4(m.matrixWorld), m.material as THREE.MeshStandardMaterial];
         });
         if (out && unit) {
+          const m = (out as [THREE.BufferGeometry, THREE.Material])[1];
+          m.onBeforeCompile = (s) => mossy(s);
+          m.customProgramCacheKey = () => 'boulder';
+          m.userData.adopted = false;
           const q = (out as [THREE.BufferGeometry, THREE.Material])[0];
           q.computeBoundingBox();
           const b = q.boundingBox!;
@@ -1352,7 +1398,11 @@ export function create(g: Game): System {
         Promise.all([2, 3].map((n) => one('shrub_' + n, false))),
       ]);
       rocks.forEach((r, i) => r?.[0].translate(0, -[0.06, 0.05, 0.22, 0.04][i], 0)); // sink the overhanging undersides
-      for (const r of rocks) if (r) id.rock.push(add(r[0], r[1], R, 260, true));
+      for (const r of rocks)
+        if (r) {
+          id.rock.push(add(r[0], r[1], R, 260, true));
+          waists.set(id.rock[id.rock.length - 1], girth(r[0]));
+        }
       for (const r of bushes)
         if (r) {
           r[1].side = THREE.DoubleSide;
