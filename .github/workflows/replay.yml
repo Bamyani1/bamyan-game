@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       branch: { description: Branch or commit to test, required: true, default: next }
-      missions: { description: 'Names as for npm run replay, "all" for everything, "changed" for what the branch can have touched since next', required: true, default: all }
+      missions: { description: 'Names as for npm run replay, "all" for everything, "changed" for what the branch can have touched since next, "core" for a few of each kind', required: true, default: all }
       fast: { description: '1: the game has its own clock, as fast as the computer can. 0: the real clock', default: '1' }
       side: { description: 'Computers at the same time, of the 40 that all threads share', default: '40' }
 permissions: { contents: read }
