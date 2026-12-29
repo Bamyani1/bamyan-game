@@ -18,11 +18,11 @@ function tread() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const x = c.getContext('2d')!;
-  x.fillStyle = '#5a5a5a';
+  x.fillStyle = '#7d7d7d';
   x.fillRect(0, 0, 64, 64);
   x.strokeStyle = '#fff';
-  x.lineWidth = 7;
-  for (let y = -32; y < 96; y += 16) {
+  x.lineWidth = 3.4;
+  for (let y = -32; y < 96; y += 8) {
     x.beginPath();
     x.moveTo(3, y + 14);
     x.lineTo(32, y);
@@ -72,7 +72,7 @@ class Trail implements System {
             const X = x - Math.cos(yaw) * (off + e),
               Z = z + Math.sin(yaw) * (off + e);
             p.push(X, W.heightAt(X, Z) + 0.025, Z);
-            c.push(q.r, q.g, q.b, ends * fresh * patch(i * 2 + side, k) * (on ? 0.5 : 0.8));
+            c.push(q.r, q.g, q.b, ends * fresh * patch(i * 2 + side, k) * (on ? 0.3 : 0.75));
             uv.push(e < 0 ? 0 : 1, (i * 2) / 0.45);
           }
           const o = p.length / 3;
