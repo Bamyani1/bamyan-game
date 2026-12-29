@@ -1009,7 +1009,7 @@ export class Person implements FighterNpc {
   }
   private held2 = false;
   /** somebody of the story with a way of standing of his own (people.ts) */ private poised = false;
-  /** what he is known by follows his bones */ private worn: ((r: Rig) => void) | null = null;
+  /** what he is known by follows his bones */ worn: ((r: Rig) => void) | null = null;
   private heart = 0;
   private hw = 0;
   // Where he looks: a stranger gets a glance, not a stare.

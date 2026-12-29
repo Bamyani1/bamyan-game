@@ -733,6 +733,10 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
       F(0.8, -6, 4.8, -1.6, 0.4, 3.2, -3.4, -2);
       L(0.4, 3.2, -1.4, 4.6, -0.4, 6.4);
       break;
+    case 'ski':
+      L(-4.6, 6, 3.4, -5, 3, -6.6);
+      L(4.6, 6, -3.4, -5, -3, -6.6);
+      break;
     case 'bag':
       F(-5.4, -4, 5.4, -4, 5.4, 4.8, -5.4, 4.8);
       blue();

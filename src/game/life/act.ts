@@ -138,6 +138,10 @@ export abstract class Act {
   }
   /** Goes on while the player drives. */ rides = false;
   /** A race: falls belong to it, he gets on again with E, and nobody comes along. */ races = false;
+  /** While it runs E does nothing else, even in a race. */ sole = false;
+  /** X was pressed. True: it ends by itself in a moment. */ quits() {
+    return false;
+  }
   /** The best so far in words, when a number does not say it. */ get record(): string | undefined {
     return undefined;
   }

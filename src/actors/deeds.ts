@@ -104,7 +104,7 @@ export class Deeds {
     const h = this.h;
     return (
       this.now ||
-      (h.riding ? 'ride' : h.roped ? 'rope' : h.aboard ? 'aboard' : h.swim.on ? 'swim' : !h.grounded ? 'air' : h.crouching ? 'low' : h.real > 0.3 ? 'go' : 'stand') +
+      (h.riding ? 'ride' : h.roped ? 'rope' : h.aboard ? 'aboard' : h.swim.on ? 'swim' : h.ski.on ? 'ski' : !h.grounded ? 'air' : h.crouching ? 'low' : h.real > 0.3 ? 'go' : 'stand') +
         (h.posing ? '+pose' : '')
     );
   }

@@ -46,6 +46,7 @@ export function mendSave(raw: unknown): Save {
         Object.entries(raw.times).filter(([, t]) => isBag(t) && num(t.best) && t.best > 0 && Array.isArray(t.at) && t.at.every(num) && (t.won === undefined || num(t.won))),
       ) as Save['times'])
     : undefined;
+  s.skis = Math.floor(plus(raw.skis, 2) ?? 0) || undefined;
   if (!isBag(raw.at) || typeof raw.at.id !== 'string' || typeof raw.at.step !== 'string') delete s.at;
   else if (!num(raw.at.from)) s.at = { ...s.at!, from: undefined };
   if (!isBag(raw.own)) delete s.own;

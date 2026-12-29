@@ -1,6 +1,6 @@
 # Band-e Amir
 
-The blue lakes are the second place of the game. The way there is a road trip: from the road to Yakawlang at the west end of the town, by car or in a minivan, about 75 km. A card covers the drive while the lakes load.
+The blue lakes are the second place of the game. The way there is a road trip: from the road to Yakawlang at the west end of the town, or from the bus station (docs/BIGGER_MAP.md), by car or in a minivan, about 75 km. A card covers the drive while the lakes load.
 
 ## What is real
 

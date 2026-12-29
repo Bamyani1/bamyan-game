@@ -237,6 +237,15 @@ export function buildGrounds(T: Town) {
           [3.85, 0.26],
           [1.35, 4],
         ]);
+      if (k === 'busshelter') {
+        const y = T.height(x, z),
+          part = (a: number, u: number, b: number, hx: number, hy: number, hz: number) =>
+            T.box(x + Math.cos(yaw) * a + Math.sin(yaw) * b, y + u, z - Math.sin(yaw) * a + Math.cos(yaw) * b, hx, hy, hz, yaw);
+        part(0, -0.13, 0, 3.6, 0.27, 1.35);
+        part(0, 0.65, -1.18, 3.5, 0.52, 0.13);
+        for (const a of [-2.3, 0, 2.3]) part(a, 0.35, -0.78, 1, 0.25, 0.22);
+        for (const a of [-3.4, -1.13, 1.13, 3.4]) part(a, 1.4, 1.2, 0.06, 1.4, 0.06);
+      }
       if (k === 'lampost') T.out.lamps.push(x + Math.sin(yaw) * 0.8, T.height(x, z) + 4.4, z + Math.cos(yaw) * 0.8);
     } else if (k === 'lawn') T.add('pl_lawn', x, z, 0, 0.5, undefined, n);
     else {

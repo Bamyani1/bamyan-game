@@ -62,7 +62,10 @@ Third-person open-world browser game on real Bamyan map data, summer, before 202
 | Space hit again and again | `node tools/qa/hop.mjs [ramp60 car corner ... or x,z ...]`: slopes, gaps, walls, rocks, a car and ten real places; no jump may start higher than ground that carries him allows | 18 shapes and 10 places pass | works, about 20 min for all; at most 2 at once |
 | Getting on a swan boat | `node tools/qa/swan.mjs`: getting on at the rental of Band-e Haibat, pedalling, stepping off, in numbers and pictures | not measured | works, about 2 min |
 | The hero's home: whole yard walls, Surf, buggy and horse inside and out through the gate, Gorgak in the yard, nobody follows, Sohrab called from the journal | `BLIND=1 FAST=4 DARK=1 node tools/qa/yard.mjs`, `--pics <dir>` for pictures | 2 min | works |
+| Does the world stay on the screen when the size of its picture changes? | `npm run cloud -- --mac <branch> "resize.mjs --pics out"`: lake and valley at 85, 60 and 100 percent and in another window | 4 min | no |
 | Swimming | `node tools/qa/swim.mjs [--pics]`: in from the shore of Band-e Haibat, strokes, out again, a fall into the deep, a ledge, the cold, Gorgak and Sohrab | not measured | works, about 4 min |
+| Skiing in the game: a robot takes the skis, rides the lift, comes down all runs with real keys, races, buys skis, falls, gives them back | `BLIND=1 FAST=1 DARK=1 node tools/qa/slope.mjs <outdir> [lift down race again fall runs home hurt]`, with `SHOTS=1` and no `DARK` for pictures | 1 min | works |
+| How the skis run and how he stands on them, without the game | `node tools/qa/ski.mjs`: skiers and whole races on every run over the real ground, in numbers; `--pics <dir> [turn stop hop ...]`: his body in pictures | 0.2 s, pictures 1 min | works |
 | Flying | `node tools/qa/fly.mjs [--plane 0\|1] [--url http://localhost:5199/]`: getting in, take-off, turns, stall, controller, mouse, landing, getting out, crash, edge of the map, in numbers and pictures | 2 min | works |
 | Drawing recipes in one picture (keep under 90) | `node tools/qa/recipes.mjs <built game> [--walk] [--list]` | 1 to 2 min | no |
 | How long each small place takes to build | `node tools/qa/places.mjs <built game>` | half a minute | no |
@@ -254,6 +257,14 @@ A story of its own beside the first one, with its own entry in the title menu an
 - `arch.ts`: the gate of all races. What hangs from it sways in the shader; `wave(t)` only passes the time.
 - `ring.ts`: the hidden track around the mountain north of the Red City (docs/BIGGER_MAP.md, `tracks`): two rounds against three fast cars, only for the Bugatti, the Utopia and the Urus. It is `absent`, and off the map, until he has stood on the tar (`shown` in the save has `ring`). `world/trail.ts` lays the tyre marks that lead there from the highway. `tools/qa/pilot.mjs` drives it for the tests.
 - Best times are in the save as `times`, by the id of the act: seconds, the time at each gate, races won.
+
+## Skiing
+- `tools/geo/ski_run.py` evens strips of the real hill (`ski_run.json`: three lines, their widths, the hut) in the valley tiles, tells the light layer and writes the line into `valley.json` as `runs`. After a new build of the tiles it has to run again.
+- `src/ski/glide.ts`: the ride as numbers: slope, edges, brake, poles, climbing, jumps, landings. It knows neither the game nor a body, so `tools/qa/ski.mjs` runs it alone. `stance.ts` poses the body from it, `gear.ts` builds skis, boots, poles and the rack, `powder.ts` makes tracks, spray and sound.
+- `src/ski/index.ts` hangs on the hero as `ski`: `start(x, z, yaw)`, `off()`. While `on` it moves him instead of walking (`fixed`), leads the camera and lets him fall and get up. `halt`: he stops by himself behind a finish. A teleport or a car takes the skis off.
+- `src/game/life/slope.ts`: the hut, the list of runs and skis, the clock, races and prize money, and the winter day (`sky.scene`) when no snow lies. `hill.ts` holds the names of the runs, in the order of `runs`, and what stands on them. Bought skis are `save.skis`, the number of a line in `SKIS` (`gear.ts`).
+- `src/ski/lift.ts`: the rope lift. It takes a line on the ground and builds posts, rope and wheels along it; `hold(who, s, hand)` lifts the rope where somebody holds it, `glide.haul` pulls him.
+- The others: `other.ts` puts a `Person` on skis (`aboard`, `act`, `worn`), `mind.ts` steers him (bends ahead, gates, people in his way; also without the game in `tools/qa/ski.mjs`), `company.ts` lets three of them ride the lift, ski and race. How fast they are is in `OTHERS` (`slope.ts`); `chase` keeps them near the player.
 
 ## Rooms one can walk into
 - `world/town/yards/rooms.ts` (homes), `world/town/rooms/tearoom.ts` (tea houses), `world/town/sites_build.ts` (bakery, grocer, tinsmith, guest house) and `world/town/rooms/trades.ts` (bazaar shops) build them; furniture is in `rooms/furn.ts`.

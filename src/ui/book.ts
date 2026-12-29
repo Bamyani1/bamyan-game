@@ -94,7 +94,7 @@ export function book(
 /** Which part of the journal a thing to do stands in, by its sign. Signs that are not named here are work. */
 const PART: [string, string[]][] = [
   ['Work for money', []],
-  ['Games and company', ['arch', 'ball', 'kite', 'marble', 'dambura', 'tea', 'donkey']],
+  ['Games and company', ['arch', 'ball', 'kite', 'marble', 'dambura', 'tea', 'donkey', 'ski']],
   ['Shops and food', ['fruit', 'bolani', 'cloth', 'coin', 'wrench']],
   ['A place to sleep', ['bed', 'seat']],
   ['Views to photograph', ['camera']],
@@ -166,7 +166,7 @@ function journal(body: HTMLElement, g: Game, L: Life, go: (x: number, z: number)
       dari: a.dari,
       note: [
         a.note[0] + (a.hours ? ` Open ${clock(a.hours[0])} to ${clock(a.hours[1])}.` : ''),
-        a.note[1] + (a.hours ? ` از ${digits(clock(a.hours[0]))} تا ${digits(clock(a.hours[1]))} باز است.` : ''),
+        a.note[1] && a.note[1] + (a.hours ? ` از ${digits(clock(a.hours[0]))} تا ${digits(clock(a.hours[1]))} باز است.` : ''),
       ],
       where: away(a, w) ? 'In Bamyan' : far(a) < 6 ? 'Here' : km(far(a)),
       state: a.n ? (view ? 'Pictured' : `Done ${a.n} ${a.n === 1 ? 'time' : 'times'}`) + (a.best !== undefined ? `, best ${a.best}` : '') : 'New',

@@ -81,6 +81,7 @@ export interface House {
   /** old fortified house with corner towers */ qala?: boolean;
   /** low outbuilding in a yard */ shed?: boolean;
   /** half built, not fallen */ raw?: boolean;
+  /** it stands free, without a yard */ open?: boolean;
   /** house to walk into: plan number */ walk?: number;
   /** middle of the door along the front, and its sill */ door?: [number, number];
   /** colliders of its door steps */ steps?: number;
@@ -1609,6 +1610,7 @@ export class Town {
         qala,
         raw: bk === 'ruined' && v < 0.013,
         t: b.t,
+        open: b.open,
         dome: (!!b.dome && bk === 'mud') || undefined,
       };
       const i = this.houses.push(H) - 1;
@@ -1980,7 +1982,7 @@ export class Town {
         this.who = null;
         return true;
       },
-      fit = (H: House) => !(H.gate || H.sign || H.shed || (H.k !== 'mud' && !(H.k === 'modern' && H.s > 0.45)));
+      fit = (H: House) => !(H.open || H.gate || H.sign || H.shed || (H.k !== 'mud' && !(H.k === 'modern' && H.s > 0.45)));
     const late: number[] = [],
       L = this.houses.length;
     for (let i = 0; i < L; i++) {

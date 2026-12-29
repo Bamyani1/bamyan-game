@@ -1,7 +1,7 @@
 import type { World } from '../world/world';
 import { atLakes } from '../world/amir/data';
 import { here as city } from '../city';
-import { inArea } from '../core/testers';
+import { inArea, TESTERS } from '../core/testers';
 import { called } from '../game/sangar/words';
 /** Places of Bamyan: names for the map and the corner sign, and the guide book. Positions from OpenStreetMap (ODbL); every guide text has its source. */
 export interface Place {
@@ -624,7 +624,7 @@ const BOOK: Place[] = [
     k: 'bus',
     imp: 2,
     r: 60,
-    t: 'The road west leads to the blue lakes of Band-e Amir, about 75 km away and almost 400 metres higher than the town. Go by car, or ask for a seat in a minivan. In winter the lakes freeze over.',
+    t: 'The road west leads to the blue lakes of Band-e Amir, about 75 km away and almost 400 metres higher than the town. Go by car, or ask for a seat in a minivan here or at the bus station. In winter the lakes freeze over.',
     src: [AMIR[0]],
   },
   {
@@ -779,6 +779,7 @@ const PLAIN: [string, string, number, number, string, number, number][] = [
   ['Communications office', 'مخابرات', -34, 257, 'office', 0, 30],
   ['Minivan stop', 'ایستگاه مینی‌بس', 191, 18762, 'bus', 2, 25],
   ['Swan boats', 'قایق‌ها', 838, 18733, 'lake', 1, 22],
+  ['Ski hill', '', 1398.6, 5058.4, 'ski', 3, 45],
 ];
 export const PLACES: Place[] = [
   ...GUIDE,
@@ -832,13 +833,11 @@ export const FAR: Place[] = [];
 type Spot = { x: number; z: number };
 /** In the other land: a place at the lakes seen from Bamyan, or the other way round. */
 export const away = (p: { z: number }, w: World) => !!w.amir && atLakes(p.z) !== w.atLakes;
-/** Where the way to a place begins. The other land is reached by the road trip: from the road in town, from the nearer of the two stops at the lakes. */
+/** Where the way to a place begins. The other land is reached by the road trip: from the bus station or the road west in town, whichever is nearer, and from the nearer of the two stops at the lakes. */
 export function wayTo<T extends Spot>(p: T, w: World, me: Spot): T | Place {
   if (!away(p, w)) return p;
   const d = (q: Spot) => Math.hypot(q.x - me.x, q.z - me.z);
-  return w.atLakes
-    ? [...PLACES].filter((q) => q.id === 'park' || q.en === 'Minivan stop').sort((a, b) => d(a) - d(b))[0]
-    : GUIDE.find((q) => q.id === 'toamir')!;
+  return PLACES.filter((q) => (w.atLakes ? q.id === 'park' || q.en === 'Minivan stop' : q.id === 'toamir' || (q.en === 'Bus station' && !TESTERS))).sort((a, b) => d(a) - d(b))[0];
 }
 export const km = (d: number) => (d > 995 ? (d / 1000).toFixed(1) + ' km' : Math.round(d / 10) * 10 + ' m');
 /** How far a place is, in the same words in the journal, the guide book and the map. */

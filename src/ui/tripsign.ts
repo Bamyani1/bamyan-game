@@ -1,9 +1,10 @@
-/** The road signs on the drawn map: to Band-e Amir and to Shahr-e Zuhak from the town, back to Bamyan from there. Each stands where the minivan waits. When that spot is outside the picture, it stays at its edge and points there. */
+/** The road signs on the drawn map: to the bus station and to the ski hill, and back to Bamyan from the places the minivans go to. They stand where a minivan waits. When that spot is outside the picture, it stays at its edge and points there. */
 import type { World } from '../world/world';
-import { busStop, lakeStop, REDCITY, redStop, townStop, westStop } from '../world/amir/stops';
+import { AMIR, home, NEARBY } from '../world/amir/rides';
+import { busStop, lakeStop } from '../world/amir/stops';
 import { badge } from './mapdraw';
 import { TESTERS } from '../core/testers';
-import type { Place } from './places';
+import { PLACES, type Place } from './places';
 const INK = '#f2efe2',
   BLUE = '#1b4f9b';
 /** How to get there, in both languages. The key itself stands beside the minivan. */
@@ -11,24 +12,36 @@ export const HOW: [string, string] = [
   'Stop beside the minivan. Drive there in your own car, or on foot ride in the minivan. Finish your mission or job first.',
   'پهلوی مینی‌بوس ایستاد شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول ماموریت یا کارت را تمام کن.',
 ];
-let made: Place[] | null = null;
-/** The signs of the land the player is in, each at the start that is nearer to him. None when the lakes are not there. */
+/** The same for the bus station. */
+export const LIST =
+  'The minivans go to eight places. Stop at the big board and pick one: ride along on foot, or drive there in your own car. Finish your mission or job first.';
+let made: { station: Place; lakes: Place; home: Place[] } | null = null;
+/** The signs of the land the player is in: the bus station and the ski hill, and the minivan home where that is nearer than the station. */
 export function tripSigns(w: World, me: { x: number; z: number }): Place[] {
-  if (!w.amir || TESTERS) return [];
-  made ??= [townStop(w).van, westStop(w).van, lakeStop(w).van, ...(REDCITY ? [busStop(w).van, redStop(w).van] : [])].map((p, i): Place => ({
-    id: 'trip',
-    en: i < 2 ? 'Band-e Amir' : i === 3 ? 'Shahr-e Zuhak' : 'Bamyan',
-    fa: i < 2 ? 'بند امیر' : i === 3 ? 'شهر ضحاک' : 'بامیان',
-    x: p.x,
-    z: p.z,
+  const far = (p: { x: number; z: number }) => Math.hypot(p.x - me.x, p.z - me.z),
+    away = (p: Place): Place => ({ ...p, km: far(p) > 950 ? Math.round(far(p) / 1000) : Math.max(0.1, Math.round(far(p) / 100) / 10) }),
+    hill = w.valley?.runs?.length && !w.atLakes && PLACES.find((p) => p.k === 'ski'),
+    ski = hill ? [away(hill)] : [];
+  if (!w.amir || TESTERS) return ski;
+  const put = (id: string, en: string, fa: string, v: { x: number; z: number }, km: number): Place => ({
+    id,
+    en,
+    fa,
+    x: v.x,
+    z: v.z,
     k: 'bus',
     imp: 3,
     r: 0,
-    km: i < 3 ? 75 : 15,
-  }));
-  const far = (p: Place) => Math.hypot(p.x - me.x, p.z - me.z),
-    near = (l: Place[]) => l.sort((a, b) => far(a) - far(b)).slice(0, 1);
-  return w.atLakes ? [made[2]] : [...near(made.slice(0, 2)), ...near(made.slice(3))];
+    km,
+  });
+  made ??= {
+    station: put('station', 'Bus station', 'ترمینل', busStop(w).van, 0),
+    lakes: put('trip', ...home(AMIR), lakeStop(w).van, AMIR.km),
+    home: NEARBY.filter((r) => r.km > 3).map((r) => put('trip', ...home(r), r.stop(w).van, r.km)),
+  };
+  if (w.atLakes) return [made.lakes];
+  const back = [...made.home].sort((a, b) => far(a) - far(b))[0];
+  return [away(made.station), ...(far(back) < far(made.station) ? [back] : []), ...ski];
 }
 export type Box = [number, number, number, number];
 export interface Board {
@@ -38,7 +51,7 @@ export interface Board {
   /** the way to the spot, seen from the board */ turn: number;
 }
 /** Finds room for the sign: x,y is its spot in the picture, room the part of the picture nothing else covers, R the size of a letter. busy: marks it should not cover if there is another way. */
-export function board(x: CanvasRenderingContext2D, p: Place, X: number, Y: number, room: Box, R: number, busy: Box[] = []): Board {
+function board(x: CanvasRenderingContext2D, p: Place, X: number, Y: number, room: Box, R: number, busy: Box[] = []): Board {
   x.save();
   x.font = `600 ${1.12 * R}px Kufi`;
   const w = Math.max(x.measureText(p.en).width + 5.2 * R, 11 * R),
@@ -55,6 +68,24 @@ export function board(x: CanvasRenderingContext2D, p: Place, X: number, Y: numbe
     cy = high(!seen ? Y : under ? down : up);
   return { p, box: [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], foot: seen ? [X, Y] : null, turn: Math.atan2(Y - cy, X - cx) };
 }
+/** All signs of the picture. Two at the same edge stand side by side. */
+export function allBoards(x: CanvasRenderingContext2D, l: Place[], at: (p: Place) => [number, number], room: Box, R: number, busy: Box[]) {
+  const out: Board[] = [];
+  for (const p of l) {
+    const [X, Y] = at(p),
+      b = board(x, p, X, Y, room, R, busy);
+    for (const { box: o } of b.foot ? [] : out) {
+      const q = b.box,
+        w = q[2] - q[0];
+      if (q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3]) continue;
+      q[0] = o[2] + w + 2 * R < room[2] ? o[2] + R : o[0] - w - R;
+      q[2] = q[0] + w;
+      b.turn = Math.atan2(Y - (q[1] + q[3]) / 2, X - (q[0] + q[2]) / 2);
+    }
+    out.push(b);
+  }
+  return out;
+}
 export function drawBoard(x: CanvasRenderingContext2D, b: Board, R: number, dari: boolean) {
   const [x0, y0, x1, y1] = b.box,
     cx = (x0 + x1) / 2,
@@ -70,7 +101,7 @@ export function drawBoard(x: CanvasRenderingContext2D, b: Board, R: number, dari
     x.stroke();
     x.save();
     x.translate(b.foot[0], b.foot[1]);
-    badge(x, 'bus', 0.8 * R, false, BLUE);
+    badge(x, b.p.k, 0.8 * R, false, BLUE);
     x.restore();
   } else {
     /* an arrow on the edge of the board, towards the spot */ const c = Math.cos(b.turn),

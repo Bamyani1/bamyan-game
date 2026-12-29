@@ -36,6 +36,7 @@ export class Chain {
   }
   setSize(w: number, h: number) {
     for (const t of [this.inputBuffer, ...this.wide, ...this.thin]) t.setSize(w, h);
+    /* three.js makes the depth anew for whoever asks first, in the size written here: with the old one the world stays black */ Object.assign(this.inputBuffer.depthTexture!.image, { width: w, height: h });
     for (const p of this.passes) p.setSize(w, h);
   }
   /** Every step after the world fills its whole picture: without this the chip would first fetch what was in it before. */
