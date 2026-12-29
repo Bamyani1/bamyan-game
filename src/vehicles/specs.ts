@@ -116,7 +116,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'hatch' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'hatch' | 'canter' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -132,6 +132,7 @@ export const BASE: Record<Look, VehicleKind> = {
   minibus: 'van',
   hiace: 'van',
   hatch: 'corolla',
+  canter: 'truck',
   jingle: 'truck',
   tanker: 'truck',
   cargo: 'zarang',
@@ -369,6 +370,26 @@ export const SPECS: Record<Look, Spec> = {
     colors: [0xe8e3d2, 0xdcd8ca, 0xc9d3d6, 0xe0d3a8],
   },
 } as Record<Look, Spec>;
+/** light truck with a painted steel bed */ SPECS.canter = {
+  ...SPECS.truck,
+  file: 'canter',
+  mass: 3600,
+  comY: 0.95,
+  comZ: -0.1,
+  force: 10200,
+  power: 88e3,
+  top: 27,
+  steer: 0.68,
+  rest: 0.38,
+  hp: 240,
+  clear: 0.42,
+  size: [2.2, 2.68, 7.1, 0.42, 0.86, 2.26, -1.74],
+  seat: [0.45, 1.1, 2.15],
+  cargo: [0, 1.05, -0.9],
+  cabin: [-3.4, 3.3],
+  belt: 1.4,
+  colors: [0x1d4a94, 0x1d4a94, 0x1f6a78, 0x9c2a1c, 0xd8d4c8, 0x276b45, 0xc08a1c],
+};
 SPECS.jingle = { ...SPECS.truck, file: 'jingle', colors: [0x9c2a1c, 0x1c4f7c, 0x1f6a4a, 0xb8862c] };
 SPECS.tanker = { ...SPECS.truck, file: 'tanker', colors: [0x3f6f8f, 0xc9c5b4, 0x8a3a24] };
 SPECS.cargo = {
@@ -640,9 +661,10 @@ export const VARY: Partial<Record<VehicleKind, [Look, number][]>> = {
     ['hiace', 0.6],
   ],
   truck: [
-    ['jingle', 0.4],
-    ['tanker', 0.12],
-    ['tractor', 0.16],
+    ['canter', 0.45],
+    ['jingle', 0.22],
+    ['tanker', 0.08],
+    ['tractor', 0.13],
   ],
   zarang: [['cargo', 0.6]],
   motorbike: [['bicycle', 0.4]],

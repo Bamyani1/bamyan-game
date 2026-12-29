@@ -23,6 +23,7 @@ const LOOKS: Partial<Record<Look, string>> = {
   surf: 'Hilux Surf',
   minibus: 'minibus',
   jingle: 'painted truck',
+  canter: 'light truck',
   tanker: 'water tanker',
   tractor: 'tractor',
   bicycle: 'bicycle',
