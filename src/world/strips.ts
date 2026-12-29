@@ -388,7 +388,7 @@ export function riverStrip(w: Ground, r: { p: number[]; y: number[]; wide: numbe
         x = r.p[i * 2] + nx * d,
         z = r.p[i * 2 + 1] + nz * d;
       s.p.push(x, r.y[i], z);
-      s.uv.push(d, L * down);
+      s.uv.push(d * down, L * down); /* across to the same side of the current everywhere */
       s.a.push(r.y[i] - w.heightAt(x, z), Math.abs(f));
     }
     if (on) {
