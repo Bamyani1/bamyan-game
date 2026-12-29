@@ -44,6 +44,8 @@ const FIT: Partial<Record<Look, [number, number]>> = {
 };
 /** Where the ankles are in an open car, whose footwell everybody can see: half the distance between them, height and z, vehicle space. */
 const FEET: Partial<Record<Look, [number, number, number]>> = { buggy: [0.1, 0.45, 0.66], zarang: [0.13, 0.3, 0.68] };
+/** The same where the driver sits over the front wheel: his feet are before it, not in it. */
+const AHEAD: typeof FEET = { van: [0.12, 0.54, 1.7], minibus: [0.12, 0.77, 2.36] };
 /** Height of the floor under the driver's feet. */
 const floorOf = (look: Look, S: Spec) => FIT[look]?.[1] ?? S.seat[1] - 0.36;
 /** Where people sit: 0 at the wheel, 1 beside him, 2 behind him, 3 behind the one beside him, in a van 4 and 5 in the row behind these. Null: no such seat, or no door leads to it. */
@@ -96,6 +98,7 @@ export function cabinOf(look: Look, S: Spec, M: Model, k = 0): Omit<Cabin, 'root
     skin: D ? skinOf(look, M, D, k) : M.hw,
     tall: BASE[look] === 'truck',
     clip: k ? 'sit_chair' : 'drive',
+    feet: k ? undefined : (AHEAD[look] ?? FEET[look]),
     ...(D?.slide && { rail: D.z, gap: (D.z[0] + D.z[1]) / 2, grab: [M.hw - 0.03, 1.3, D.z[1] - 0.03] as [number, number, number] }),
     ...(O && { gap: O.gap, edge: O.edge, grab: O.grab, ...(O.pair && { stand: O.stand }) }),
   };
@@ -282,7 +285,7 @@ export class Riders {
     } else if (pose === 'foot') {
       leg('L', new THREE.Vector3(0.33, 0.09 - seat[1], 0.12));
     }
-    const feet = FEET[look];
+    const feet = (pose === 'drive' && AHEAD[look]) || FEET[look];
     if (feet && (pose === 'drive' || pose === 'sit'))
       for (const [i, l] of (['L', 'R'] as const).entries()) leg(l, new THREE.Vector3((i ? -1 : 1) * feet[0], feet[1] - seat[1], feet[2] - seat[2]));
     if (grip)
