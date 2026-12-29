@@ -445,7 +445,7 @@ export function flats(g: Game, flows: Flow[]) {
       )
       .replace(
         '#include <map_fragment>',
-        `float n1=ln(vW.xz*.32)*.55+ln(vW.xz*.95+5.)*.3+ln(vW.xz*3.1)*.15, rill=smoothstep(.045,.0,abs(ln(vW.xz*.21+.5*ln(vW.xz*.7))-.5)); float cov=smoothstep(.30,.62,vA*1.05+(n1-.5)*.75); diffuseColor.rgb=mix(vec3(.47,.43,.34),vec3(.68,.655,.57),n1)*(.9+.2*ln(vW.xz*9.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.60,.585),rill*.75); diffuseColor.a=cov*.94;`,
+        `float n1=ln(vW.xz*.32)*.55+ln(vW.xz*.95+5.)*.3+ln(vW.xz*3.1)*.15, rill=smoothstep(.075,.02,abs(ln(vW.xz*.21+.5*ln(vW.xz*.7))-.5)); float cov=smoothstep(.30,.62,vA*1.05+(n1-.5)*.75); diffuseColor.rgb=mix(vec3(.37,.32,.235),vec3(.56,.52,.42),n1)*(.9+.2*ln(vW.xz*9.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.35,.315)*(.85+.3*ln(vW.xz*2.+vec2(gTime*.6,0.))),rill*.85); diffuseColor.a=cov*.94;`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.75,.12,max(rill,.45*smoothstep(.5,.75,ln(vW.xz*.5+9.))));');
   };
