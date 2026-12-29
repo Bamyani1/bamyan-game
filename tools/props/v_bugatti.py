@@ -124,8 +124,21 @@ for o in body:
     if o["src"]=="Plane.039": print("indicator faces",face_mat(o,lambda c,n,p:abs(c.x)>.79 and o.data.materials[p.material_index]==M["lamp"],M["ind"]))
 for s in (1,-1): I.append(box("ir",(s*.66,2.092,.628+z),(.15,.02,.012),M["ind"],rot=(0,0,-s*.2)))
 for o in I: smooth(o,40)
+# the wing over the tail comes up on two legs, and its rear edge rises when he brakes hard
+wing=[o for o in body if o["src"]=="Plane.032"];legs=[]
+for s in (1,-1): legs.append(box("leg",(s*.40,1.985,.80),(.022,.13,.20),M["silver"],.008,2,(.12,0,0)))
+for o in legs: smooth(o,40)
+def again(o,dz,m,flip):
+    q=o.copy();q.data=o.data.copy();bpy.context.scene.collection.objects.link(q);q.data.transform(Matrix.Translation((0,0,dz)));q["src"]="again";setm(q,m)
+    if flip:
+        lo,hi=bb(q);c=(lo+hi)/2;q.data.transform(Matrix.Translation(c)@Matrix.Diagonal((.985,.955,1,1))@Matrix.Translation(-c));q.data.flip_normals()
+    return q
+I+=[again(o,-.045,M["void"],False) for o in wing]   # the floor of the hollow it rises from
+wing+=[again(o,-.012,M["gloss"],True) for o in wing];I+=wing[len(wing)//2:]
+moving(wing,1);moving(legs,2);I+=legs
 b=join(body+I,"body");print("body",ntri(b),bb(b));uvatlas(b)
 sm=mat("steer",(.012,.012,.013),.5);bpy.ops.mesh.primitive_torus_add(major_segments=48,minor_segments=10,major_radius=.17,minor_radius=.0125);rim_=bpy.context.object;setm(rim_,sm)
 st=join([rim_,cyl("h",(0,0,-.03),(0,0,.012),.042,sm,24)]+[box("s",(math.cos(t)*.1,math.sin(t)*.1,-.004),(.14,w,.012),sm,.004,2,(0,0,t)) for t,w in((-.12,.026),(math.pi+.12,.026),(math.pi/2,.034))],"steering_wheel");smooth(st);st.rotation_euler=(math.radians(-68),0,0);st.location=(.37,-.52,.665+z)
 if not os.environ.get("NOBAKE"): bake_wear(b,"bugatti",1024,.35,amount=.5,ao_dist=.35,fine=3)
-export(OUT+"/bugatti.glb",[b,st]+V)
+mv=apart(b,{"wing":(1,(0,1.93,.86),(1,0,0),42,(0,.03,.165),0),"legs":(2,(0,1.93,.86),(1,0,0),0,(0,.03,.165),0)})
+export(OUT+"/bugatti.glb",[b,st]+mv+V)

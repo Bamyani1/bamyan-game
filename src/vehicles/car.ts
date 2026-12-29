@@ -16,6 +16,7 @@ import { CRANKS, TURN, WIND, floorAt, gripAt, pedalAt, pegAt, type Pose } from '
 import { shared } from '../actors/shared';
 import { prop } from './stand';
 import { Trailer } from './trailer';
+import { Special } from './special';
 import { Tyres } from './tyres';
 import { Drift } from './drift';
 export interface Ctx {
@@ -75,6 +76,7 @@ export class Car implements Vehicle {
   vis: Visual;
   ctl: { gas: number; brake: number; steer: number; hand: boolean; drift?: boolean } = { gas: 0, brake: 0, steer: 0, hand: false };
   drift!: Drift;
+  /** what this car can do beside driving, on the key Q */ special: Special | null = null;
   kin = false;
   brain: Brain | null = null;
   steer = 0;
@@ -244,6 +246,7 @@ export class Car implements Vehicle {
     this.nw = this.hubs.length;
     this.tyres = new Tyres(this.hubs, S);
     this.drift = new Drift(S);
+    if (S.skills) this.special = new Special(this, S.skills);
     const F = this.hubs.filter((q) => q.front),
       R = this.hubs.filter((q) => !q.front),
       zf = F.reduce((s, q) => s + q.z, 0) / F.length,
@@ -540,7 +543,8 @@ export class Car implements Vehicle {
       return;
     } // Rapier never simulates a body whose first call is the wheel controller
     const C = this.ctl,
-      idle = Math.abs(C.gas) < 0.03 && (Math.abs(C.steer) < 0.05 || !this.driver);
+      Z = this.special,
+      idle = Math.abs(C.gas) < 0.03 && (Math.abs(C.steer) < 0.05 || !this.driver) && !(Z?.busy && this.driver);
     if (this.rest) {
       const u = B.linvel(),
         w = B.angvel();
@@ -593,10 +597,19 @@ export class Car implements Vehicle {
       mu =
         mu0 *
         S.grip *
+        (Z?.hold(firm, snow) ?? 1) *
         this.x.g.sky.grip(this.surface) *
         (X?.grip ?? 1) *
         (firm ? 1 : (S.loose ?? 1)) *
         (1 - 0.14 * clamp(snow * 2, 0, 1)); /* nobody here has winter tyres */
+    if (Z && this.driver) {
+      Z.step(dt);
+      if (Math.abs(Z.up - this.raised) > 1e-4) {
+        this.raised = Z.up;
+        this.rough = true;
+        if (this.driver !== 'player') this.ruts();
+      }
+    }
     if (this.driver === 'player' && this.n % 2 === 0) this.ruts();
     const V = Math.abs(v);
     if (S.crawl) this.range(dt, V);
@@ -625,7 +638,7 @@ export class Car implements Vehicle {
               Math.min(0.5, Math.max(0, Math.abs(slipA) - 0.02) * 0.8),
           );
       want = clamp(want, -S.steer, S.steer);
-      if (S.drift && this.drift.ready(dt, !!C.drift && !C.hand, sp, v, this.onGround, this.arm, C.gas, Math.atan2(lv.x, lv.z), slipA) > 0)
+      if (S.drift && this.drift.ready(dt, (!!C.drift || !!Z?.drifting) && !C.hand, sp, v, this.onGround, this.arm, C.gas, Math.atan2(lv.x, lv.z), slipA) > 0)
         want = this.drift.wheel(want, slipA, this.arm);
       this.steer += clamp(want - this.steer, -5 * dt, 5 * dt);
     } else {
@@ -637,7 +650,7 @@ export class Car implements Vehicle {
     }
     // drive line: the engine follows the pedal, the gear decides how hard it can pull
     const gas = this.dead || (this.health <= 0 && !this.story) ? 0 : C.gas,
-      top = gas < 0 ? (S.bike ? 1.3 : Math.min(S.mass > 3000 ? 4 : 6.5, S.top * 0.28)) : S.top,
+      top = gas < 0 ? (S.bike ? 1.3 : Math.min(S.mass > 3000 ? 4 : 6.5, S.top * 0.28)) : (Z?.top ?? S.top),
       dry = this.driver === 'player' && this.fuel <= 0 && !this.mute,
       weak = dry
         ? this.x.g.time % 1.7 < 0.45 || V > 6
@@ -650,10 +663,11 @@ export class Car implements Vehicle {
     if (this.pull * gas < 0 || Math.abs(this.pull) < 0.01) this.pull = 0;
     let F = 0;
     if (this.pull > 0) {
-      const G = (X?.tops ?? S.gears)[this.gear - 1],
+      const G = (X?.tops ?? Z?.tops ?? S.gears)[this.gear - 1],
         q = clamp(V / G, 0.3, 1.08);
       F = Math.min(S.force * (1 + this.low), (S.power / G) * (1 + q - q * q)) * this.pull * weak;
     } else if (this.pull < 0) F = Math.min(S.force * (1 + this.low), S.power / Math.max(3, V)) * this.pull * weak * (S.bike ? 0.35 : 0.8);
+    if (Z) F *= Z.pull;
     if (V > top && v * gas > 0) F = 0;
     if (X) F = V > X.tops[X.gear - 1] && F * v > 0 ? 0 : F * X.pull;
     if (this.shift > 0) {
@@ -661,10 +675,10 @@ export class Car implements Vehicle {
       F *= 0.12;
     }
     if (this.mute && F > 0) F *= 1 + clamp(1.8 - V, 0, 1) * clamp(this.fwd.y * 6, 0, 1);
-    /* too steep to pedal: standing up, then pushing */ this.throttle = Math.abs(gas);
+    /* too steep to pedal: standing up, then pushing */ this.throttle = Z?.both ? 1 : Math.abs(gas);
     let brake = X ? C.brake * X.fade + (C.hand ? X.hand : 0) : C.brake;
     const left = !this.driver || this.dead;
-    if (gas === 0 && V < 0.6 && brake === 0 && !left) brake = Math.abs(this.fwd.y) > 0.04 ? 1 : 0.35;
+    if (gas === 0 && V < 0.6 && brake === 0 && !left && !Z?.winch?.reel) brake = Math.abs(this.fwd.y) > 0.04 ? 1 : 0.35;
     let ground = 0;
     for (let i = 0; i < this.nw; i++) {
       if (this.vc.wheelIsInContact(i)) ground++;
@@ -693,6 +707,10 @@ export class Car implements Vehicle {
       tyre,
       !firm || snow > 0.15 || this.fwd.y > 0.12,
     );
+    if (Z && Z.burn > 0.2) {
+      T.skid = Math.max(T.skid, Z.burn);
+      this.hubs.forEach((q, i) => (T.spin[i] ||= !q.front));
+    }
     const g = this.onGround,
       hang = g > 0.4 ? this.drift.on : 0;
     if (hang > 0) this.hangOut(dt, sp, mu, !firm, lv);
@@ -732,7 +750,7 @@ export class Car implements Vehicle {
     }
     // drag, rolling resistance, downforce, heavier fall so that crests do not send cars flying
     const dr =
-      ((S.power * 0.92) / S.top ** 3 / S.mass) * sp +
+      ((S.power * 0.92) / (Z?.top ?? S.top) ** 3 / S.mass) * sp +
       (V > 0.3 ? ((drag + (gas === 0 ? (X ? 0.35 : 0.2 + 0.5 * clamp(V / S.gears[this.gear - 1], 0, 1)) : 0)) * g) / Math.max(sp, 1) : 0);
     if (X && g > 0 && X.push) {
       const k = X.push * g * S.mass * dt;
@@ -887,11 +905,12 @@ export class Car implements Vehicle {
         z = p.z + this.fwd.z * h.z + this.left.z * h.x;
       this.vc.setWheelSuspensionRestLength(
         i,
-        this.spec.rest + k * (0.6 * Math.sin(x * 2.3 + 1.7 * Math.sin(z * 1.1)) + 0.4 * Math.sin(z * 3.1 + 1.3 * Math.sin(x * 0.9))),
+        this.spec.rest + this.raised + k * (0.6 * Math.sin(x * 2.3 + 1.7 * Math.sin(z * 1.1)) + 0.4 * Math.sin(z * 3.1 + 1.3 * Math.sin(x * 0.9))),
       );
     }
   }
   private rough = false;
+  /** how much higher the body stands than usual, m */ private raised = 0;
   /** low gear, 0 to 1: in on a climb, across a slope, over rocks and when it stands with the foot down, out again with speed */ low = 0;
   private range(dt: number, V: number) {
     const L = this.tyres.load,
@@ -946,7 +965,7 @@ export class Car implements Vehicle {
       this.rpm = Math.max(0, this.rpm - 2500 * dt);
       return;
     }
-    const G = this.box?.tops ?? S.gears;
+    const G = this.box?.tops ?? this.special?.tops ?? S.gears;
     if (this.box) this.gear = this.box.gear;
     else if (this.shift <= 0) {
       const g1 = this.gear,
@@ -978,7 +997,7 @@ export class Car implements Vehicle {
       w = B.angvel(),
       l = B.linvel(),
       U = this.up,
-      held = !!this.ctl.drift && !this.ctl.hand,
+      held = (!!this.ctl.drift || !!this.special?.drifting) && !this.ctl.hand,
       gas = this.pull,
       k = (D.turn(held, this.slip, this.arm, gas, sp, loose) - (w.x * U.x + w.y * U.y + w.z * U.z)) * Math.min(1, dt * 11) * D.on;
     B.setAngvel({ x: w.x + U.x * k, y: w.y + U.y * k, z: w.z + U.z * k }, true);
@@ -990,7 +1009,7 @@ export class Car implements Vehicle {
       [f, s] = D.carry(this.arm, gas, sp, mu, (dx * x + dz * z) / dt, (dx * z - dz * x) / dt, loose);
     B.setLinvel({ x: l.x + (x * f + z * s) * dt, y: l.y, z: l.z + (z * f - x * s) * dt }, true);
   }
-  /** how far his arm has turned the wheel, -1 to 1 */ private arm = 0;
+  /** how far his arm has turned the wheel, -1 to 1 */ arm = 0;
   /** where the player last drove freely, newest last: x, y, z, yaw */ private crumbs: number[][] = [];
   private jam = 0;
   private slick = false;
@@ -1335,11 +1354,12 @@ export class Car implements Vehicle {
             k = h.vis[0];
           if (S.bike && i % 2) continue;
           const lock = (this.ctl.hand && !h.front) || (this.tyres.lock[i] === 1 && V > 1);
-          if (!lock || this.kin) this.vis.spinA[k] = (this.vis.spinA[k] + ((this.speed + (this.tyres.spin[i] ? 6 * this.throttle : 0)) / W[k].r) * dt) % 6.2832;
+          if (!lock || this.kin) this.vis.spinA[k] = (this.vis.spinA[k] + ((this.speed + (this.tyres.spin[i] ? (6 + 24 * (this.special?.burn ?? 0)) * this.throttle : 0)) / W[k].r) * dt) % 6.2832;
           const len = this.kin ? 0 : (this.vc.wheelSuspensionLength(i) ?? this.st[i]) - this.st[i];
           this.vis.drop[k] += (clamp(len, -S.travel, S.travel * 0.7) - this.vis.drop[k]) * Math.min(1, dt * 40);
         }
       }
+      this.special?.frame(dt);
       this.vis.wheels(this.steer);
     }
     const bare = this.mute && this.driver !== 'ai' && D < 30;
@@ -1538,8 +1558,8 @@ export class Car implements Vehicle {
         }
       else this.dustAcc = Math.min(this.dustAcc, 1);
     }
-    if (D < 110 && this.drift.on > 0.3 && this.skid > 0.3 && this.onGround > 0.3 && this.surface === 'asphalt' && this.x.g.sky.wet < 0.3) {
-      /* burnt rubber */ this.tyreAcc += dt * this.skid * (this.drift.spot ? 44 : 26 + V * 1.3);
+    if (D < 110 && Math.max(this.drift.on, this.special?.burn ?? 0) > 0.3 && this.skid > 0.3 && this.onGround > 0.3 && this.surface === 'asphalt' && this.x.g.sky.wet < 0.3) {
+      /* burnt rubber */ this.tyreAcc += dt * this.skid * (this.drift.spot || this.special?.burn ? 44 : 26 + V * 1.3);
       while (this.tyreAcc > 1) {
         this.tyreAcc -= 1;
         const h = this.hubs[this.nw - 1 - ((Math.random() * 2) | 0)];

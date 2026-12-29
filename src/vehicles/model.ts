@@ -7,6 +7,7 @@ import { picture } from '../core/picture';
 import { blank, level } from '../core/plain';
 import { ajar, cutDoors, DOORS, hinge, REAR, TURN_NORMAL, TURN_PLACE } from './doors';
 import { LINK, link } from './links';
+import { Move, MOVES, pose } from './moves';
 import { plates } from './plates';
 import type { Sway } from './cabin';
 import { Riders } from './riders';
@@ -43,6 +44,7 @@ export interface Model {
   fork: { parts: Part[]; pos: THREE.Vector3; axis: THREE.Vector3 } | null;
   wheel: Wheel | null;
   /** arms and springs that go along with the wheels */ links: { part: Part; use: number[] }[];
+  /** wing, flaps and lamps that move or shine by themselves */ moves: { part: Part; use: number[] }[];
   heads: THREE.Vector3[];
   tails: THREE.Vector3[];
   tris: number;
@@ -510,7 +512,7 @@ export class Models {
       return g;
     });
   }
-  private far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts'], links: Model['links']): Far {
+  private far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts'], links: Model['links'], moves: Model['moves']): Far {
     // body parts first and in order: dents are copied over by offset
     const src: { part: Part; mat?: THREE.Matrix4; from: number }[] = [...body, ...fork].filter((p) => !p.glass).map((part) => ({ part, from: 0 }));
     for (const w of wheels)
@@ -518,6 +520,7 @@ export class Models {
         if (e.group === w.group && !e.part.glass)
           src.push({ part: e.part, mat: new THREE.Matrix4().compose(w.pos, w.left ? new THREE.Quaternion() : _flip, _one), from: 2 });
     for (const { part, use } of links) for (let i = 0; i < use.length / LINK; i++) src.push({ part, mat: link(use, i, [], new THREE.Matrix4()), from: 0 });
+    for (const { part } of moves) if (!part.glass) src.push({ part, from: 0 });
     const groups = [...new Set(wheelParts.map((e) => e.group))];
     return {
       body: this.bake(src, [1, 2, 1]),
@@ -550,7 +553,7 @@ export class Models {
     this.single = /^(truck|jingle|tanker)/.test(spec.file);
     this.fine = /^(bugatti|urus|utopia|patrol)$/.test(spec.file);
     this.low = spec.file === 'corolla';
-    const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_)/.test(o.name);
+    const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_|move_)/.test(o.name);
     const I = new THREE.Matrix4();
     const L = spec.cells ?? [0.055, 0.13];
     const body = this.merge(meshes(src, I, special), L);
@@ -619,6 +622,10 @@ export class Models {
       if (/^link_/.test(o.name) && Array.isArray(o.userData.use))
         for (const part of this.merge(meshes(o, I), [])) links.push({ part, use: o.userData.use as number[] });
     });
+    const moves: Model['moves'] = [];
+    src.traverse((o) => {
+      if (/^move_/.test(o.name) && Array.isArray(o.userData.use)) for (const part of this.merge(meshes(o, I), [])) moves.push({ part, use: o.userData.use as number[] });
+    });
     const box = new THREE.Box3();
     for (const p of body) box.union(p.geo[0].boundingBox!);
     const lamps = (k: number) => {
@@ -650,7 +657,7 @@ export class Models {
     tails.forEach((h) => (h.z -= 0.08));
     let tris = 0;
     for (const p of body) tris += p.geo[0].index!.count / 3;
-    const far = this.far(body, fork?.parts ?? [], wheels, wheelParts, links),
+    const far = this.far(body, fork?.parts ?? [], wheels, wheelParts, links, moves),
       hw = spec.open ? spec.size[0] / 2 : Math.min(hx, spec.size[0] / 2 + 0.05),
       doors = [DOORS[spec.file], REAR[spec.file]].filter((d) => d);
     if (doors.length)
@@ -662,7 +669,7 @@ export class Models {
         p.geo[0] = geo;
         for (const l of p.geo) for (const k of Object.keys(geo.attributes)) l.setAttribute(k, geo.attributes[k]);
       }
-    return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, links, heads, tails, tris };
+    return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, links, moves, heads, tails, tris };
   }
 }
 /** Four numbers into a list. `set([...])` makes and throws away a list each time, half a million times for all vehicles. */
@@ -889,6 +896,10 @@ export class Visual {
   private fork: THREE.Group | null = null;
   private sw: THREE.Mesh | null = null;
   private arms: { mesh: THREE.InstancedMesh; use: number[] }[] = [];
+  private flaps: { mesh: THREE.InstancedMesh; use: number[] }[] = [];
+  /** how far each moving part is turned and lifted, 0 to 1 (moves.ts) */ turn = new Float32Array(MOVES);
+  lift = new Float32Array(MOVES);
+  /** the lamps with a switch of their own */ private own = new THREE.InstancedBufferAttribute(new Float32Array(4), 4);
   driver: THREE.InstancedMesh;
   lod = -1;
   cargo = new THREE.Object3D();
@@ -955,6 +966,12 @@ export class Visual {
       m.castShadow = m.receiveShadow = true;
       this.root.add(m);
       this.arms.push({ mesh: m, use });
+    }
+    for (const { part, use } of model.moves) {
+      const m = one(inst(part.geo[0], this.a, use[10] === Move.Lamps ? this.own : this.b), part.mat);
+      m.castShadow = m.receiveShadow = true;
+      this.root.add(m);
+      this.flaps.push({ mesh: m, use });
     }
     this.farLods = model.far.body.slice(0, 2).map((g) => inst(g));
     this.far = one(this.farLods[0], ms.plain);
@@ -1063,6 +1080,7 @@ export class Visual {
       a[3] !== this.a4.array[3] ||
       Math.abs(b[0] - damage) > 0.005 ||
       b[1] !== head ||
+      (this.flaps.length && this.own.array[1] !== (this.turn[Move.Lamps] > 0.5 ? 1 : 0)) ||
       Math.abs(b[2] - tail) > 0.01 ||
       Math.abs(b[3] - burnt) > 0.01
     ) {
@@ -1074,6 +1092,10 @@ export class Visual {
       for (let i = 0; i < WHEELS; i++) {
         this.a4.array.set(a, i * 4);
         this.b4.array.set(b, i * 4);
+      }
+      if (this.flaps.length) {
+        this.own.array.set([damage, this.turn[Move.Lamps] > 0.5 ? 1 : 0, 0, burnt]);
+        this.own.needsUpdate = true;
       }
       this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true;
     }
@@ -1094,7 +1116,7 @@ export class Visual {
       p.mesh.visible = near;
       p.mesh.castShadow = sh === 2 || (sh === 1 && p.mesh === this.main);
     }
-    for (const w of [...this.wm, ...this.arms]) {
+    for (const w of [...this.wm, ...this.arms, ...this.flaps]) {
       w.mesh.visible = near;
       w.mesh.castShadow = sh === 2;
     }
@@ -1148,6 +1170,7 @@ export class Visual {
         for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, link(use, i, this.drop, _m));
         mesh.instanceMatrix.needsUpdate = true;
       }
+    for (const { mesh, use } of this.flaps) if (mesh.visible) pose(mesh, use, this.turn[use[10]], this.lift[use[10]]);
     if (this.sw?.visible && m.wheel) this.sw.quaternion.setFromAxisAngle(m.wheel.axis, steer * TURNS);
   }
   /** Pushes body vertices near p (root space) along dir. */
@@ -1249,6 +1272,8 @@ export class Visual {
     this.driver.visible = false;
     this.spinA.fill(0);
     this.drop.fill(0);
+    this.turn.fill(0);
+    this.lift.fill(0);
     this.lod = -1;
     for (const c of [...this.cargo.children]) this.cargo.remove(c);
   }

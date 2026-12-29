@@ -185,7 +185,8 @@ add(loft("bumper",[P(*[(x,yB(x)+a,z) for a,z in ((-.12,bz(x)-.004),(-.022,bz(x))
 add(tube("arm",[(.055,yB(0)-.012,.262),(.074,yB(0)-.012,.285),(.094,yB(0)-.013,.345),(.112,yB(0)-.014,.415)],.012,M["paint"],8,res=5))
 FIN=[(.500,.688,.010,.20),(.46,.690,.030,.21),(.40,.692,.040,.22),(.33,.696,.034,.23),(.27,.702,.004,.22),(.21,.708,-.055,.20),(.165,.712,-.14,.14),(.138,.714,-.22,.07)]
 add(loft("sidefin",[P((x-.026,yB(.66)+d-.03,z),(x-.014,yB(.66)+d-.006,z),(x,yB(.66)+d,z),(x+.014,yB(.66)+d-.006,z),(x+.026,yB(.66)+d-.03,z),(x+.012,yB(.66)+d-l,z),(x-.012,yB(.66)+d-l,z)) for z,x,d,l in FIN],M["paint"],True,True))
-for s in (1,): add(box("flap",(.345,yb(.3)-.115,.793),(.40,.17,.010),M["paint"],.004,2,(-.10,0,0)),box("fh1",(.13,yb(.1)-.12,.800),(.006,.12,.012),M["silver"]),box("fh2",(.55,yb(.5)-.12,.795),(.006,.12,.012),M["silver"]))
+moving([add(box("flap",(.345,yb(.3)-.115,.793),(.40,.17,.010),M["paint"],.004,2,(-.10,0,0)))],1)   # they rise by themselves
+add(box("fh1",(.13,yb(.1)-.12,.800),(.006,.12,.012),M["silver"]),box("fh2",(.55,yb(.5)-.12,.795),(.006,.12,.012),M["silver"]))
 ey,ez=yb(0)+.110,.680
 BOTH+=[lathe("ex",[(.092,-.20),(.112,-.20),(.117,-.02),(.1165,.010),(.112,.015),(.106,.010),(.104,-.10)],M["silver"],40,"Y",(0,ey,ez)),lathe("exb",[(0,-.030),(.106,-.030)],M["void"],40,"Y",(0,ey,ez))]
 for s in (1,-1):
@@ -304,4 +305,5 @@ sheet(b,RES:=1024);st=steering((.37,-.52,.665+LIFT),.165,math.radians(-68),mat("
 if os.environ.get("BLEND"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["BLEND"])
 if not os.environ.get("PEEK"):
     bake_wear(b,"utopia",RES,.35,amount=.5,fine=3);drawline("utopia",RES,.6)
-    export(OUT+"/utopia.glb",[b,st]+V)
+    mv=apart(b,{n:(1,(0,yb(.3)-.20,.795+LIFT),(1,0,0),38,(0,0,0),c,s) for n,s,c in (("flapl",1,1),("flapr",-1,2))})
+    export(OUT+"/utopia.glb",[b,st]+mv+V)

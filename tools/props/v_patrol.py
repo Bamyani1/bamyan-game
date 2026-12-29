@@ -230,7 +230,7 @@ for y in (ry0+.04,.30,.78,1.28,ry1-.05): add(cyl("rp",(rx,y,zr),(rx,y,zr+.085),.
 for y in (-.16,.50,1.16,1.78): add(box("rf",(.700,y,1.785),(.035,.070,.085),M["steel"],.008,1),box("rf2",(.690,y,1.838),(.060,.050,.030),M["steel"],.006,1),cyl("rf3",(.680,y,1.84),(rx,y,zr),.012,M["steel"],8))
 for i in range(12): add(box("sl",(rx/2,ry0+.03+(ry1-ry0-.06)*i/11,zr),(rx,.060,.014),M["steel"],.003,1))
 both(box("led",(0,ry0-.075,zr+.045),(1.02,.055,.066),M["steel"],.010,2))
-for i in range(12): both(box("ledl",(-.455+i*.0827,ry0-.104,zr+.045),(.070,.008,.046),M["lamp"],.006,1))
+LED=[both(box("ledl",(-.455+i*.0827,ry0-.104,zr+.045),(.070,.008,.046),M["lamp"],.006,1)) for i in range(12)];moving(LED,1)   # they have a switch of their own
 zt=zr+.010
 def boards(x,y,l,w):
     L=[]
@@ -370,5 +370,5 @@ link("shock",[lx((0,0,0),(1,0,0),.036,mt["shk"],14)],SH);link("rod",[lx((0,0,0),
 link("arm",[lx((0,0,0),(1,0,0),.030,mt["ax"],10)],[(.44*s,.50,z,.50*s,R-.02,y,w,0,.86,1) for s,z,y,w in ((1,Zf-1.0,Zf,0),(-1,Zf-1.0,Zf,1),(1,Zr+.92,Zr,2),(-1,Zr+.92,Zr,3))]+[(-.13,.50,Zf-1.25,-.22,R+.01,Zf-.14,1,0,.66,1),(-.08,.50,.02,-.10,R+.01,Zr+.14,3,0,.57,1)])
 sheet(b,RES:=1024);st=steering((.38,-.535,1.115+LIFT),.190,math.radians(-66),mat("steer",(.03,.03,.03),.6));st.data.transform(Matrix.Rotation(math.pi,4,"Z"))
 if not os.environ.get("PEEK"): bake_wear(b,"patrol",RES,.40,amount=.5,ao_dist=.35,fine=3);drawline("patrol",RES)
-al=[b,st]+V+LK;sel(al);bpy.ops.export_scene.gltf(filepath=OUT+"/patrol.glb",use_selection=True,export_format="GLB",export_yup=True,export_apply=True,export_animations=False,export_extras=True,export_materials="EXPORT",export_normals=True)
+al=[b,st]+apart(b,{"lamps":(1,(0,0,0),(1,0,0),0,(0,0,0),3)})+V+LK;sel(al);bpy.ops.export_scene.gltf(filepath=OUT+"/patrol.glb",use_selection=True,export_format="GLB",export_yup=True,export_apply=True,export_animations=False,export_extras=True,export_materials="EXPORT",export_normals=True)
 for o in al: print("PART",o.name,ntri(o),[round(x,3) for x in o.location],[round(x,2) for v in bb(o) for x in v])

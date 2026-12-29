@@ -1,3 +1,4 @@
+import type { Skills } from './special';
 import type { VehicleKind, Surface } from '../core/types';
 export interface Spec {
   file: string;
@@ -14,6 +15,7 @@ export interface Spec {
   lag?: number;
   /** share of the usual time his arm needs to turn the wheel */ quick?: number;
   /** how much of the push the axle arms carry, so that the nose moves less: 0.3 */ squat?: number;
+  /** what it can do beside driving (special.ts) */ skills?: Skills;
   /** below 1 the body rocks on longer before it is calm */ damp?: number;
   /** a light open car, felt more: the view answers more to speed, pull and landings, and it throws more dust */ wild?: boolean;
   steer: number;
@@ -488,6 +490,14 @@ SPECS.buggy = {
 SPECS.bugatti = {
   file: 'bugatti',
   drift: { tar: 0.6, loose: 0.7, pace: 19 },
+  skills: {
+    start: 'leap',
+    wing: true,
+    modes: [
+      { name: 'Road', about: 'The wing rises with the speed and brakes with him.', up: 0 },
+      { name: 'Top speed', about: 'Low body, flat wing, up to 420 km/h.', up: -0.05, top: 116.7, pull: 2, loose: 0.94 },
+    ],
+  },
   late: true,
   kept: true,
   calm: true,
@@ -535,6 +545,14 @@ SPECS.bugatti = {
 SPECS.urus = {
   file: 'urus',
   drift: { tar: 0.52, loose: 0.72, pace: 16 },
+  skills: {
+    start: 'leap',
+    modes: [
+      { name: 'Road', about: 'The body is low, and it holds best on tar.', up: -0.06, firm: 1.07, loose: 0.94 },
+      { name: 'Sand', about: 'The body is high, and it holds best on sand and gravel.', up: 0.06, firm: 0.95, loose: 1.1 },
+      { name: 'Snow', about: 'Soft on the gas. It holds best on snow and ice.', up: 0.02, firm: 0.95, loose: 0.97, snow: 1.35 },
+    ],
+  },
   late: true,
   kept: true,
   calm: true,
@@ -575,6 +593,14 @@ SPECS.utopia = {
   ...SPECS.bugatti,
   file: 'utopia',
   drift: { tar: 0.8, loose: 0.85, pace: 17, spot: 2.5 },
+  skills: {
+    start: 'burn',
+    flaps: true,
+    modes: [
+      { name: 'Road', about: 'It holds the road. Hold {Shift} to drift.', up: 0 },
+      { name: 'Drift', about: 'The tail comes round by itself when you steer and give gas.', up: -0.015, drift: true },
+    ],
+  },
   mass: 1450,
   comY: 0.38,
   comZ: -0.14,
@@ -602,6 +628,7 @@ SPECS.patrol = {
   ...hilux,
   file: 'patrol',
   drift: { tar: 0.4, loose: 0.7, pace: 14 },
+  skills: { winch: [0, 0.75, 2.57], lamps: true },
   late: true,
   kept: true,
   calm: true,

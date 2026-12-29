@@ -45,6 +45,7 @@ export class Input {
   /** what the extra pad keys are for now */ use: '' | 'hands' | 'photo' | 'gun' = '';
   driving = false;
   /** guns on the roof of the car he drives */ armed = false;
+  /** the car he drives can drift: RB holds the drift, and the horn moves to the left stick */ slides = false;
   /** the camera is raised, in a mission or not */ photo = false;
   private padL = false;
   private padR = false;
@@ -229,9 +230,9 @@ export class Input {
         for (const [i, c] of Object.entries(PAD))
           key(
             c,
-            this.button(+i) && !(c === 'KeyC' && this.left) && !(use === 'gun' && 'KeyT KeyP'.includes(c)) && !(guns && 'KeyE KeyZ ShiftLeft'.includes(c)),
+            this.button(use === 'car' && this.slides && c === 'ShiftLeft' ? 5 : +i) && !(c === 'KeyC' && this.left) && !(use === 'gun' && 'KeyT KeyP'.includes(c)) && !(guns && 'KeyE KeyZ ShiftLeft'.includes(c)),
           );
-        for (const [c, f] of PADX) key(c, f(p, use, this.button));
+        for (const [c, f] of PADX) key(c, use === 'car' && this.slides && c === 'KeyH' ? this.button(10) : f(p, use, this.button));
       }
     }
     if (!p || !this.usingPad) this.letGo();
