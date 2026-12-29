@@ -25,7 +25,7 @@ for o in src:
 # the tailgate has the colour of the car below its window
 for o in body:
     if o["src"].startswith("Mesh91"): face_mat(o,lambda c,n,p:c.z<18.7,pt)
-A=body+st;BZ=.60;AR=.352;y0=(-41.47+44.89)/2;hub=6.83
+A=body+st;BZ=.60;AR=.334;y0=(-41.47+44.89)/2;hub=6.83
 xf(A,Matrix.Translation((-.11*S,-y0*S,R-hub*S+LIFT))@Matrix.Scale(S,4));Y=lambda y:(y-y0)*S;Z=lambda z:(z-hub)*S+R+LIFT
 def cut(o,co,no):
     bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=co,plane_no=no,dist=1e-4);bm.to_mesh(o.data);bm.free()
@@ -63,7 +63,7 @@ for s_ in (1,-1):
     for y,z in ((-.045,.812),(.875,.832)):
         x=skin(y,z,s_);I+=[box("hand",(s_*(x+.006),y+.018,z-.006),(.03,.155,.036),pl,.011,2)]
     for y in (Y(-24.51),Y(23.22)):
-        A_=[math.radians(a) for a in range(-14,195,13)];q=[(s_*x,y+AR*math.cos(a),R+.01+AR*math.sin(a)) for x in (.50,.765) for a in A_];k=len(A_)
+        A_=[math.radians(a) for a in range(-14,195,13)];q=[(s_*x,y+AR*math.cos(a),R+.01+AR*math.sin(a)) for x in (.50,.785) for a in A_];k=len(A_)
         I+=[new("arch",q+[(s_*.50,y,R)],[((i,i+1,k+i+1,k+i) if s_<0 else (i+1,i,k+i,k+i+1)) for i in range(k-1)]+[((i+1,i,2*k) if s_<0 else (i,i+1,2*k)) for i in range(k-1)],vd)]
 I+=[box("strip",(0,2.112,.888),(.60,.045,.042),pl,.012,2),cyl("pipe",(-.49,1.80,.29),(-.49,2.12,.275),.021,steel,12)]
 # low roof rack of the country cars
