@@ -34,6 +34,7 @@ export class Beams extends Effect {
   private calm = step(CALM, { from: { value: null } });
   private scene = new THREE.Scene();
   private cam = new THREE.Camera();
+  private made = false;
   private quad: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   /** fine: for the strongest chips, more dots and more places along each look */
   constructor(
@@ -91,6 +92,11 @@ export class Beams extends Effect {
       p = c.projectionMatrix.elements,
       on = Beams.on && e.uniforms.gBeam.value > 1e-5 && L.every((l) => l.shadow.map?.depthTexture);
     u.get('on')!.value = on ? 1 : 0;
+    if (!this.made) {
+      this.made = true;
+      /* shaders while the game loads: made at sunrise they would halt the picture */ r.setRenderTarget(small[0]);
+      for (quad.material of [this.march, this.calm]) r.compile(this.scene, this.cam);
+    }
     if (!on) return;
     /* depth 0..1 = lens.y - lens.x / metres */ (u.get('lens')!.value as THREE.Vector2).set(-p[14] / 2, (1 - p[10]) / 2);
     (u.get('sunC')!.value as THREE.Color).copy(L[0].color).multiplyScalar(L[0].intensity);
