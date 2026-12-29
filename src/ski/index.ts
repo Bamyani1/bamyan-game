@@ -81,6 +81,7 @@ export class Ski {
     const o = (this.gear = gear());
     for (const k of [...o.skis, ...o.poles]) h.root.add(k);
     h.g.engine.adopt(h.root);
+    if (h.rig) this.stance.shod(h.rig, true);
     h.camera.pitch = this.pitch();
     void import('../combat/bodies').then((q) => (this.bodies = q.bodies(h.g)).warm());
   }
@@ -90,7 +91,10 @@ export class Ski {
     this.on = false;
     this.gear?.drop();
     this.gear = null;
-    if (h.rig) this.stance.end(h.rig);
+    if (h.rig) {
+      this.stance.end(h.rig);
+      this.stance.shod(h.rig, false);
+    }
     this.powder.quiet();
     h.camera.frame.fov = this.wide = this.back = 0;
     h.root.rotation.set(0, h.yaw, 0);

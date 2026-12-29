@@ -45,6 +45,8 @@ export class Stance {
   private stab = [9, 9];
   private was = 0;
   private hands = [arm(0.33, 1.1, 0.3, 0, -1, 0), arm(-0.33, 1.1, 0.3, 0, -1, 0)];
+  /** where the bones of his toes and their foot are in the list of places */ private toe: [number, number][] = [];
+  /** the same poles after his body has turned and leaned */ private stick = [V(0, -1, 0), V(0, -1, 0)];
   private speed = 0;
   private fly = 0;
   private lift = [0, 0];
@@ -63,6 +65,20 @@ export class Stance {
     this.bend = 0.3;
     this.stab = [9, 9];
     this.offs = null;
+  }
+  /** His own shoes are bigger than the shells of the boots: inside them his feet are slim, and his toes are not there. */
+  shod(r: Rig, on: boolean) {
+    this.toe.length = 0;
+    const B = r.def.bones,
+      own = r.def.girth;
+    r.girth ??= new Float32Array(B.length * 3).fill(1);
+    for (const k of ['L_Foot', 'R_Foot'] as const)
+      for (let i = r.key[k], top = i; i < B.length; i++) {
+        let j = i;
+        while (j > top) j = B[j].parent;
+        if (j === top && on && i > top) this.toe.push([i * 3, top * 3]);
+        if (j === top) for (let q = i * 3; q < i * 3 + 3; q++) r.girth[q] = (own ? own[q] : 1) * (!on ? 1 : i === top ? 0.58 : 0.02);
+      }
   }
   /** Leaves the rig as it was. */
   end(r: Rig) {
@@ -200,14 +216,17 @@ export class Stance {
     D.x *= s;
     H.p.lerp(P, o.k(quick));
     H.d.lerp(D, o.k(quick)).normalize();
-    // the fist closes round the grip: the pole runs across the palm
+    // hands and poles go with his chest: round with it, and over to the side he leans to; the poles hang a little
     const L: Palm = r.palms[i],
-      n = L.n.set(-s, 0, 0).addScaledVector(H.d, s * H.d.x).normalize();
-    L.f.copy(H.d).negate();
+      d = this.stick[i].copy(H.d).applyEuler(e.set(r.pitch, r.twist * 0.7, r.roll * 0.55, 'ZXY')),
+      n = L.n.set(-s, 0, 0).applyEuler(e);
+    // the fist closes round the grip: the pole runs across the palm
+    n.addScaledVector(d, -n.dot(d)).normalize();
+    L.f.copy(d).negate();
     if (i) L.f.crossVectors(n, L.f);
     else L.f.cross(n);
     L.f.normalize();
-    L.p.copy(H.p);
+    L.p.copy(H.p).applyEuler(e.set(r.pitch, r.twist * 0.7, r.roll * 0.93, 'ZXY'));
     L.w = L.dir = L.grip = 1;
     L.elbow = undefined;
   }
@@ -217,6 +236,7 @@ export class Stance {
       const at = (k: 'L_Foot' | 'R_Foot' | 'L_Hand' | 'R_Hand', w: THREE.Matrix4) => this.bone(r, k, new THREE.Matrix4()).invert().multiply(w);
       this.offs = [at('L_Foot', this.skiAt[0]), at('R_Foot', this.skiAt[1]), at('L_Hand', this.poleAt[0]), at('R_Hand', this.poleAt[1])];
     }
+    for (const [t, f] of this.toe) for (let q = 0; q < 3; q++) r.mp[t + q] = r.mp[f + q];
     for (let i = 0; i < 2; i++) {
       const S = o.skis[i],
         P = o.poles[i];
@@ -228,7 +248,7 @@ export class Stance {
         S.matrix.copy(this.skiAt[i]);
         r.palm(i, a);
         a.addScaledVector(r.palms[i].n, 0.012);
-        q.setFromUnitVectors(DOWN, this.hands[i].d);
+        q.setFromUnitVectors(DOWN, this.stick[i]);
         P.matrix.copy(this.poleAt[i].compose(a, q, b.set(1, 1, 1)));
       }
       S.matrixWorldNeedsUpdate = P.matrixWorldNeedsUpdate = true;
