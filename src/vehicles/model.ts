@@ -4,6 +4,7 @@ import { PAINT } from './paint';
 import { KINDS, SURFACE } from './surface';
 import type { Game, VehicleKind } from '../core/types';
 import { picture } from '../core/picture';
+import { atOnce, inSteps, pause, type Steps } from '../core/steps';
 import { blank, level } from '../core/plain';
 import { ajar, cutDoors, DOORS, hinge, REAR, TURN_NORMAL, TURN_PLACE } from './doors';
 import { LINK, link } from './links';
@@ -193,18 +194,32 @@ export class Models {
     await Promise.all([...new Set(Object.values(SPECS).flatMap((s) => (s.late ? [] : [s.file])))].map((f) => this.load(f)));
     await roof;
   }
-  /** Fetches and builds one file. */
-  async load(f: string) {
-    if (this.map.has(f)) return;
+  private busy = new Map<string, Promise<void>>();
+  /** one after the other: what is built shares a few notes */ private line: Promise<unknown> = Promise.resolve();
+  /** files somebody waits for */ private asked = new Set<string>();
+  /** Fetches and builds one file. While somebody plays, in many small steps; `soon`: nobody waits for it yet, so the steps are smaller still. */
+  load(f: string, soon = false) {
+    if (this.map.has(f)) return Promise.resolve();
+    if (!soon) this.asked.add(f);
+    let p = this.busy.get(f);
+    if (!p) this.busy.set(f, (p = this.fetch(f).finally(() => (this.busy.delete(f), this.asked.delete(f)))));
+    return p;
+  }
+  private async fetch(f: string) {
     const spec = Object.values(SPECS).find((s) => s.file === f)!;
-    const m = await this.g.assets.model(`vehicles/${f}.glb`);
-    try {
-      this.map.set(f, this.build(m ? m.scene : standIn(spec), spec));
-      if (m) this.ok.add(f);
-    } catch (e) {
-      console.error('vehicle model', f, e);
-      this.map.set(f, this.build(standIn(spec), spec));
-    }
+    const m = await this.g.assets.model(`vehicles/${f}.glb`),
+      make = (o: THREE.Object3D) => (this.g.started ? inSteps(this.build(o, spec), () => (this.asked.has(f) ? 0.45 : 0.25)) : atOnce(this.build(o, spec)));
+    const mine = this.line.then(async () => {
+      try {
+        this.map.set(f, await make(m ? m.scene : standIn(spec)));
+        if (m) this.ok.add(f);
+      } catch (e) {
+        console.error('vehicle model', f, e);
+        this.map.set(f, await make(standIn(spec)));
+      }
+    });
+    this.line = mine.catch(() => {});
+    await mine;
   }
   /** Another body for the same type now and then, only where its file is there. */
   vary(k: VehicleKind, r = Math.random()): Look {
@@ -249,7 +264,7 @@ export class Models {
   private fine = false;
   /** The Corolla: some triangles of the seal above its windscreen face the wrong way. */
   private low = false;
-  private merge(meshes: { m: THREE.Mesh; mat: THREE.Matrix4 }[], lods: number[]): Part[] {
+  private *merge(meshes: { m: THREE.Mesh; mat: THREE.Matrix4 }[], lods: number[]): Steps<Part[]> {
     const sets = new Map<
       string,
       {
@@ -324,6 +339,7 @@ export class Models {
           c = mt.color,
           use = mt.map ? 1 : 0;
         for (let i = 0; i < a.position.count; i++) {
+          if (pause(i)) yield;
           const o = v + i;
           p.fromBufferAttribute(a.position, i).applyMatrix4(mat);
           p.toArray(P, o * 3);
@@ -341,6 +357,7 @@ export class Models {
         }
         const n = g.index ? g.index.count : a.position.count;
         for (let i = 0; i < n; i += 3) {
+          if (pause(i / 3)) yield;
           const t = (j: number) => v + (g.index ? g.index.getX(i + j) : i + j);
           I[q++] = t(0);
           I[q++] = t(flip ? 2 : 1);
@@ -371,7 +388,9 @@ export class Models {
       g.setIndex(new THREE.BufferAttribute(I, 1));
       g.computeBoundingSphere();
       g.computeBoundingBox();
-      out.push({ cells: lods, geo: [g, ...lods.map((c) => cluster(g, c))], mat: this.material(s.map, s.rm, s.nm, s.glass, s.blend), glass: s.glass });
+      const geo = [g];
+      for (const c of lods) geo.push(yield* clustered(g, c));
+      out.push({ cells: lods, geo, mat: this.material(s.map, s.rm, s.nm, s.glass, s.blend), glass: s.glass });
     }
     return out;
   }
@@ -390,7 +409,7 @@ export class Models {
   }
   private px = new Map<string, Uint8ClampedArray>();
   /** Joins parts into one geometry per LOD. Texture colour, roughness and metalness go into the vertices. */
-  private bake(src: { part: Part; mat?: THREE.Matrix4; from: number }[], lods: number[]) {
+  private *bake(src: { part: Part; mat?: THREE.Matrix4; from: number }[], lods: number[]): Steps<THREE.BufferGeometry[]> {
     let n = 0;
     for (const e of src) n += e.part.geo[0].attributes.position.count;
     const P = new Float32Array(n * 3),
@@ -419,6 +438,7 @@ export class Models {
         return (w(uv.y) * 256 + w(uv.x)) * 4;
       };
       for (let i = 0; i < k; i++) {
+        if (pause(i)) yield;
         const j = o + i;
         v3.fromBufferAttribute(a.position, i);
         if (mat) v3.applyMatrix4(mat);
@@ -459,16 +479,17 @@ export class Models {
         put(C, j * 4, R, G, B, use ? 1 : 0);
         put(M, j * 4, ro, me, kind, 2);
       }
-      lods.forEach((l, z) => {
-        if (l < from && z < 2) return;
+      for (const [z, l] of lods.entries()) {
+        if (l < from && z < 2) continue;
         const ix = part.geo[Math.min(l, part.geo.length - 1)].index!;
         for (let i = 0; i < ix.count; i += 3) {
+          if (pause(i / 3)) yield;
           const x = ix.getX(i),
             y = ix.getX(i + 1),
             w = ix.getX(i + 2);
           if (clear[x] + clear[y] + clear[w] < 2) idx[z].push(o + x, o + y, o + w);
         }
-      });
+      }
       o += k;
     }
     // Simplified versions: all corners in one grid cell move to its outermost corner, so no seams open between panels.
@@ -480,25 +501,27 @@ export class Models {
     }
     const out = (j: number) => Math.max(Math.abs(P[j * 3]) / R[0], Math.abs(P[j * 3 + 1] - R[1]) / R[1], Math.abs(P[j * 3 + 2]) / R[2]);
     /* lining that would come to lie in the skin itself, and show through it as grey patches */ const under = [0, 1, 2].map(() => new Uint8Array(n));
-    const weld = (l: number) => {
+    const weld = function* (l: number): Steps<Float32Array> {
       if (l < 1) return P;
       const Q = P.slice(),
         best = new Map<number, number>(),
         key = new Float64Array(n);
       let v = 0;
-      src.forEach(({ part, mat }, e) => {
+      for (const [e, { part, mat }] of src.entries()) {
         const a = part.geo[0].attributes.position,
           c = part.cells[Math.min(l, part.cells.length) - 1],
-          thin = slim(part.geo[0]);
+          thin = yield* slim(part.geo[0]);
         for (let i = 0; i < a.count; i++) {
+          if (pause(i)) yield;
           const j = v + i,
             k = (key[j] = thin[i] ? -1 - j : (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
             b = best.get(k);
           if (b === undefined || out(j) > out(b)) best.set(k, j);
         }
         v += a.count;
-      });
+      }
       for (let j = 0; j < n; j++) {
+        if (pause(j)) yield;
         const b = best.get(key[j])!;
         if (M[j * 4 + 2] === 5 && M[b * 4 + 2] !== 5) under[l][j] = 1;
         for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q];
@@ -511,19 +534,30 @@ export class Models {
         aC: new THREE.BufferAttribute(C, 4),
         aM: new THREE.BufferAttribute(M, 4),
       },
-      pos = new Map(lods.map((l) => [l, new THREE.BufferAttribute(weld(l), 3)]));
-    return idx.map((ix, z) => {
+      pos = new Map<number, THREE.BufferAttribute>(),
+      all: THREE.BufferGeometry[] = [];
+    for (const l of lods) if (!pos.has(l)) pos.set(l, new THREE.BufferAttribute(yield* weld(l), 3));
+    for (const [z, ix] of idx.entries()) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', pos.get(lods[z])!);
       for (const [k, v] of Object.entries(at)) g.setAttribute(k, v);
       const U = under[lods[z]];
-      g.setIndex(ix.filter((_, i) => !(U[ix[(i = i - (i % 3))]] && U[ix[i + 1]] && U[ix[i + 2]])));
+      let k = 0;
+      for (let i = 0; i < ix.length; i += 3) {
+        if (pause(i / 3)) yield;
+        if (U[ix[i]] && U[ix[i + 1]] && U[ix[i + 2]]) continue;
+        for (let q = 0; q < 3; q++) ix[k++] = ix[i + q];
+      }
+      ix.length = k;
+      g.setIndex(ix);
+      yield;
       g.computeBoundingSphere();
       g.computeBoundingBox();
-      return g;
-    });
+      all.push(g);
+    }
+    return all;
   }
-  private far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts'], links: Model['links'], moves: Model['moves']): Far {
+  private *far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts'], links: Model['links'], moves: Model['moves']): Steps<Far> {
     // body parts first and in order: dents are copied over by offset
     const src: { part: Part; mat?: THREE.Matrix4; from: number }[] = [...body, ...fork].filter((p) => !p.glass).map((part) => ({ part, from: 0 }));
     for (const w of wheels)
@@ -533,18 +567,14 @@ export class Models {
     for (const { part, use } of links) for (let i = 0; i < use.length / LINK; i++) src.push({ part, mat: link(use, i, [], new THREE.Matrix4()), from: 0 });
     for (const { part } of moves) if (!part.glass) src.push({ part, from: 0 });
     const groups = [...new Set(wheelParts.map((e) => e.group))];
-    return {
-      body: this.bake(src, [1, 2, 1]),
-      wheels: groups.map((group) => ({
-        group,
-        geo: this.bake(
-          wheelParts.filter((e) => e.group === group).map((e) => ({ part: e.part, from: 0 })),
-          [1],
-        )[0],
-      })),
-    };
+    const far: Far = { body: yield* this.bake(src, [1, 2, 1]), wheels: [] };
+    for (const group of groups) {
+      const own = wheelParts.filter((e) => e.group === group).map((e) => ({ part: e.part, from: 0 }));
+      far.wheels.push({ group, geo: (yield* this.bake(own, [1]))[0] });
+    }
+    return far;
   }
-  private build(src: THREE.Object3D, spec: Spec): Model {
+  private *build(src: THREE.Object3D, spec: Spec): Steps<Model> {
     if (/^(truck|jingle|tanker)$/.test(spec.file) && !src.getObjectByName('steering_wheel')) {
       src.add(cab(spec));
     }
@@ -567,7 +597,7 @@ export class Models {
     const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_|move_)/.test(o.name);
     const I = new THREE.Matrix4();
     const L = spec.cells ?? [0.055, 0.13];
-    const body = this.merge(meshes(src, I, special), L);
+    const body = yield* this.merge(meshes(src, I, special), L);
     const wn: THREE.Object3D[] = [];
     src.traverse((o) => {
       if (/^wheel_/.test(o.name) && !/^wheel_/.test(o.parent?.name ?? '')) wn.push(o);
@@ -598,7 +628,7 @@ export class Models {
       if (gi < 0) {
         gi = known.push({ w, r, tri }) - 1;
         const flip = new THREE.Matrix4().makeRotationY(left ? 0 : Math.PI);
-        for (const part of this.merge(
+        for (const part of yield* this.merge(
           list.map((e) => ({ m: e.m, mat: flip.clone().multiply(e.mat) })),
           [0.03, 0.09],
         ))
@@ -613,7 +643,7 @@ export class Models {
       fork = {
         pos: pos.clone(),
         axis: new THREE.Vector3(0, 1, 0).applyQuaternion(q),
-        parts: this.merge(
+        parts: yield* this.merge(
           meshes(fo, I, (o) => /^wheel_/.test(o.name)),
           L,
         ),
@@ -623,21 +653,20 @@ export class Models {
     const so = src.getObjectByName('steering_wheel');
     if (so) {
       rel(so).decompose(pos, q, sc);
-      const ps = this.merge(meshes(so, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)), []);
+      const ps = yield* this.merge(meshes(so, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)), []);
       if (ps[0]) {
         const use = so.userData.use as number[] | undefined;
         wheel = { part: ps[0], pos: pos.clone(), ...tilt(ps[0].geo[0]), panels: Array.isArray(use) ? use : undefined };
       }
     }
     const links: Model['links'] = [];
-    src.traverse((o) => {
-      if (/^link_/.test(o.name) && Array.isArray(o.userData.use))
-        for (const part of this.merge(meshes(o, I), [])) links.push({ part, use: o.userData.use as number[] });
-    });
+    const named: THREE.Object3D[] = [];
+    src.traverse((o) => void (Array.isArray(o.userData.use) && named.push(o)));
+    for (const o of named)
+      if (/^link_/.test(o.name)) for (const part of yield* this.merge(meshes(o, I), [])) links.push({ part, use: o.userData.use as number[] });
     const moves: Model['moves'] = [];
-    src.traverse((o) => {
-      if (/^move_/.test(o.name) && Array.isArray(o.userData.use)) for (const part of this.merge(meshes(o, I), [])) moves.push({ part, use: o.userData.use as number[] });
-    });
+    for (const o of named)
+      if (/^move_/.test(o.name)) for (const part of yield* this.merge(meshes(o, I), [])) moves.push({ part, use: o.userData.use as number[] });
     const box = new THREE.Box3();
     for (const p of body) box.union(p.geo[0].boundingBox!);
     const lamps = (k: number) => {
@@ -663,8 +692,10 @@ export class Models {
       /* two lamps on one side: the glow stands on one of them, not between them */ for (const v of r) v.copy(all.reduce((a, b) => (b.distanceToSquared(v) < a.distanceToSquared(v) ? b : a)));
       return r;
     };
+    yield;
     let heads = lamps(2),
       tails = lamps(3);
+    yield;
     const hx = (box.max.x - box.min.x) / 2;
     if (!heads.length) heads = spec.bike ? [new THREE.Vector3(0, 0.85, box.max.z)] : [1, -1].map((s) => new THREE.Vector3(s * hx * 0.75, 0.65, box.max.z));
     if (!tails.length) tails = spec.bike ? [new THREE.Vector3(0, 0.7, box.min.z)] : [1, -1].map((s) => new THREE.Vector3(s * hx * 0.75, 0.7, box.min.z));
@@ -672,13 +703,14 @@ export class Models {
     tails.forEach((h) => (h.z -= 0.08));
     let tris = 0;
     for (const p of body) tris += p.geo[0].index!.count / 3;
-    const far = this.far(body, fork?.parts ?? [], wheels, wheelParts, links, moves),
+    const far = yield* this.far(body, fork?.parts ?? [], wheels, wheelParts, links, moves),
       hw = spec.open ? spec.size[0] / 2 : Math.min(hx, spec.size[0] / 2 + 0.05),
       doors = [DOORS[spec.file], REAR[spec.file]].filter((d) => d);
     if (doors.length)
       for (const p of body) {
-        const { geo, mark } = cutDoors(p.geo[0], doors, hw, this.single);
+        const { geo, mark } = yield* cutDoors(p.geo[0], doors, hw, this.single);
         if (!mark) continue;
+        yield;
         hinge(geo, mark, doors, hw);
         p.own = p.geo[0].attributes.position.count;
         p.geo[0] = geo;
@@ -743,20 +775,22 @@ const square = (x: number, y: number, z: number, c: number) => ((Math.round(x / 
 /** Vertex clustering for distant versions. */
 const _slim = new WeakMap<THREE.BufferGeometry, Uint8Array>();
 /** Corners of long thin tubes, as on a roof rack: they keep their place in the far versions, where a grid would swallow them. */
-function slim(g: THREE.BufferGeometry) {
+function* slim(g: THREE.BufferGeometry): Steps<Uint8Array> {
   let r = _slim.get(g);
   if (r) return r;
   _slim.set(g, (r = new Uint8Array(g.attributes.position.count)));
   const a = g.attributes.position,
     ix = g.index!;
   for (let i = 0; i < ix.count; i += 3) {
+    if (pause(i / 3)) yield;
     const t = [0, 1, 2].map((q) => ix.getX(i + q)),
       l = t.map((j, q) => Math.hypot(a.getX(j) - a.getX(t[(q + 1) % 3]), a.getY(j) - a.getY(t[(q + 1) % 3]), a.getZ(j) - a.getZ(t[(q + 1) % 3])));
     if (Math.min(...l) < 0.014 && Math.max(...l) > 0.2 && t.every((j) => a.getY(j) > 1.2 && g.attributes.aM.getZ(j) === 0)) for (const j of t) r[j] = 1;
   }
   return r;
 }
-export function cluster(g: THREE.BufferGeometry, c: number) {
+export const cluster = (g: THREE.BufferGeometry, c: number) => atOnce(clustered(g, c));
+function* clustered(g: THREE.BufferGeometry, c: number): Steps<THREE.BufferGeometry> {
   const p = g.attributes.position as THREE.BufferAttribute,
     n = g.attributes.normal as THREE.BufferAttribute,
     m = g.attributes.aM as THREE.BufferAttribute,
@@ -766,8 +800,10 @@ export function cluster(g: THREE.BufferGeometry, c: number) {
     cs = new Float64Array(N),
     map = new Map<number, number>(),
     side = (v: number) => Math.round(v * 1.2) + 1;
-  const thin = slim(g);
+  const thin = yield* slim(g);
+  yield;
   for (let i = 0; i < N; i++) {
+    if (pause(i)) yield;
     cs[i] = square(p.getX(i), p.getY(i), p.getZ(i), c);
     if (thin[i]) {
       cs[i] = -1 - i;
@@ -782,6 +818,7 @@ export function cluster(g: THREE.BufferGeometry, c: number) {
   const ix = g.index!,
     o: number[] = [];
   for (let i = 0; i < ix.count; i += 3) {
+    if (pause(i / 3)) yield;
     const a = rep[ix.getX(i)],
       b = rep[ix.getX(i + 1)],
       d = rep[ix.getX(i + 2)];

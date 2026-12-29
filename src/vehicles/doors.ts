@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pause, type Steps } from '../core/steps';
 /** A front door seen from the side, vehicle space: rear edge and hinge below the window; sill, window line and top; rear edge of the window at its foot and its top; front edge of the same. Read from side views of the models. */
 export interface Door {
   z: [number, number];
@@ -64,7 +65,7 @@ export const BENCH: Record<string, Open & { seat: [number, number, number] }> = 
 export const SWING = 1.12;
 type Corner = number[];
 /** Cuts the doors out of the outer skin of a body, along their edges, so that they can move. Gives the new shape and for every corner 0 body, 1 left door, 2 right door, 3 and 4 the doors behind them, 5 and 6 if those slide. `thin`: its panels have no inner side of their own; the front doors get one, 7 and 8, and the cab, 9, drawn while a front door is open. */
-export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thin = false) {
+export function* cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thin = false): Steps<{ geo: THREE.BufferGeometry; mark: Uint8Array | null }> {
   const names = Object.keys(g.attributes),
     at = names.map((n) => g.attributes[n] as THREE.BufferAttribute),
     P = at[names.indexOf('position')],
@@ -74,10 +75,11 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thi
     I: number[] = [],
     seen = new Map<number, number>();
   for (let i = 0; i < P.count; i++) mark.push(0);
-  names.forEach((_, k) => {
-    const a = at[k].array;
-    for (let i = 0; i < a.length; i++) out[k].push(a[i]);
-  });
+  for (const [k, { array: a }] of at.entries())
+    for (let i = 0; i < a.length; i++) {
+      if (pause(i >> 2)) yield;
+      out[k].push(a[i]);
+    }
   const size = at.map((a) => a.itemSize),
     px = (i: number) => out[names.indexOf('position')][i * 3],
     py = (i: number) => out[names.indexOf('position')][i * 3 + 1],
@@ -171,6 +173,7 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thi
     };
   });
   for (let t = 0; t < ix.count; t += 3) {
+    if (pause(t / 3)) yield;
     const tri = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)],
       xs = tri.map(px),
       ys = tri.map(py),
@@ -203,11 +206,16 @@ export function cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, thi
     for (const p of rest) fan(p, 0);
   }
   const n = new THREE.BufferGeometry();
-  names.forEach((k, i) => n.setAttribute(k, new THREE.BufferAttribute(new Float32Array(out[i]), size[i])));
+  for (const [i, k] of names.entries()) {
+    yield;
+    n.setAttribute(k, new THREE.BufferAttribute(new Float32Array(out[i]), size[i]));
+  }
+  yield;
   n.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
+  yield;
   n.computeBoundingSphere();
   n.computeBoundingBox();
-  return { geo: n, mark: mark.some((m) => m) ? Uint8Array.from(mark) : null };
+  return { geo: n, mark: mark.some((m) => m) ? new Uint8Array(mark) : null };
 }
 /** Writes side and hinge of each door corner next to the kind of its surface (aM.z), where the shader finds them. */
 export function hinge(g: THREE.BufferGeometry, mark: Uint8Array, doors: Door[], hw: number) {
