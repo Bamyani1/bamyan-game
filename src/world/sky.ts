@@ -547,9 +547,9 @@ export class Sky implements Weather {
           vec3 stars=${env ? 'vec3(0.)' : 'starlight(r,length(fwidth(r))*.7071,time)'};
           vec3 lc=sunCol*1.45+vec3(.012,.0145,.019)*night; vec3 am=tab(a,.55)*1.5+tab(a,.08)*.35+vec3(.013,.0165,.025)*night+vec3(.05,.05,.075)*glow;
           // thin ice cloud, far above the rest
-          { vec2 p=r.xz/(r.y+.13)+time*.0007; vec2 w1=vec2(fbm(p*.33+3.),fbm(p*.33+9.))-.5; p+=w1*1.5; vec2 cp=vec2(dot(p,vec2(.90,.44)),dot(p,vec2(-.44,.90)));
-            float where_=smoothstep(.40,.60,fbm(p*.13+vec2(5.3,1.7))), hair=fbm(vec2(cp.x*.55,cp.y*3.4)+w1*2.), fine=fbm(vec2(cp.x*1.7,cp.y*11.)+w1*3.), puff=fbm(cp*vec2(.7,1.1)+7.); /* combed out by the wind up there: long hairs, finer ones in them */
-            float ci=smoothstep(.34,.86,puff*.55+hair*.45+(fine-.5)*.34)*where_; ci=min(ci*1.15,.92)*cirrus*smoothstep(.02,.22,r.y); float cm=max(dot(r,lit),0.); c=mix(c,lc*(.50+.7*cm*cm*cm*cm)+am*.42,ci*(1.-.75*night)); }
+          { vec2 p=r.xz/(r.y+.13)+time*.0007; vec2 w1=vec2(fbm(p*.33+3.),fbm(p*.33+9.))-.5; p+=w1*1.1; vec2 cp=vec2(dot(p,vec2(.90,.44)),dot(p,vec2(-.44,.90)));
+            float where_=smoothstep(.40,.60,fbm(p*.13+vec2(5.3,1.7))), puff=fbm(cp*vec2(.7,1.1)+7.); vec2 hp=cp+w1*vec2(.9,.35); float hair=fbm(hp*vec2(.5,3.1)), fine=fbm(hp*vec2(1.3,10.)+2.), silk=fbm(hp*vec2(3.1,27.)+5.); /* combed out by the wind up there: long hairs, finer ones in them */
+            float ci=smoothstep(.36,.84,puff*.5+hair*.5+(fine-.5)*.42+(silk-.5)*.3)*where_; ci=min(ci*1.2,.92)*cirrus*smoothstep(.02,.22,r.y); float cm=max(dot(r,lit),0.); c=mix(c,lc*(.50+.7*cm*cm*cm*cm)+am*.42,ci*(1.-.75*night)); }
           vec4 k=clouds(r,lit,lc,am); c+=stars*max(0.,1.-k.a*6.);
           ${env ? '' : 'float sm=max(dot(r,sun),0.); float th=sqrt(max(0.,2.-2.*sm)); c+=sunCol*(60.*smoothstep(.0052,.0042,th)+7./(1.+th*th*5000.)+.5/(1.+th*th*160.)+.12*pow(sm,30.))*(1.-k.a); /* half a degree wide, lost in its glare */ float md=dot(r,moon); c+=vec3(.92,.94,1.)*(smoothstep(.0066,.0054,sqrt(max(0.,2.-2.*md)))*(1.6+4.*fbm(r.xy*160.))+pow(max(md,0.),2500.)*.12+pow(max(md,0.),60.)*.006)*(1.-moonless)*smoothstep(-.04,.12,night)*(1.-k.a)*(1.-storm);'}
           c=mix(c,k.rgb,k.a); if(storm>.01){ vec2 q=r.xz/(r.y+.1)*.8+time*.004; float n=fbm(q)*.6+fbm(q*2.7+3.)*.4; vec3 dk=dot(am,vec3(.3,.59,.11))*vec3(.3,.315,.335)*(.6+.8*n)*mix(1.5,.75,smoothstep(0.,.45,r.y))+lc*.01; c=mix(c,dk,storm*(.9+.1*smoothstep(.35,.55,n))*smoothstep(-.02,.05,r.y)); }
@@ -722,7 +722,7 @@ export class Sky implements Weather {
       this.lit.normalize();
     }
     this.tint.setRGB(1 - 0.28 * hi, 0.97 - 0.2 * hi, 1.04 - 0.04 * hi);
-    this.tintH.setRGB(1.05 - 0.12 * hi, 0.96 - 0.09 * hi, 1.06 - 0.02 * hi);
+    this.tintH.setRGB(1.1 - 0.2 * hi, 0.91 - 0.05 * hi, 1.05 - 0.03 * hi);
     U.gSunDir.value.copy(this.sunDir);
     U.gLightDir.value.copy(this.lightDir);
     U.gNight.value = Math.max(night, S(0.045 - el, 0, 0.1)) * this.power;
