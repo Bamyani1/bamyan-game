@@ -565,7 +565,7 @@ export function create(g: Game): System {
       KEEP.push([px, pz, r]);
       traffic?.rows.free(px, pz, r);
     },
-    soon: (look) => void x.models.load(SPECS[look as Look].file, true).then(() => dials(look as Look)),
+    soon: (look) => x.models.load(SPECS[look as Look].file, true).then(() => void dials(look as Look)),
     async bring(look) {
       const l = look as Look,
         S = SPECS[l],
