@@ -101,6 +101,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       float cp=vn(vL*150.)*vn(vL*31.+5.), hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp+.16*hitk)*.8*(1.-kept)); /* stone chips: a few millimetres, on the nose and along the sills */ }
     ${SURFACE.colour}
     if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?(kept>.5?vec3(.034,.032,.031):vec3(.30,.27,.23))*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
+    if(kept>.5&&kd!=7.&&kd!=11.&&kd!=9.){ float cd=length(vViewPosition), lit=gl_FrontFacing?upk:clamp(-dot(normalize(vNormal),upv),0.,1.); bc+=vec3(.040,.038,.036)*(.75+.5*nz)*(1.-.85*lit)*(kd==5.||!gl_FrontFacing?smoothstep(2.4,1.3,cd):smoothstep(1.5,1.,cd))*smoothstep(.13,.03,max(bc.r,bc.g)); } /* light thrown back from floor and seats, for who sits inside: a black roof is never without shape */
     float cav=1.; /* dust lies in the shade of seams and hollows too */
     #ifdef USE_ROUGHNESSMAP
       cav=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).r,vC.a);
@@ -118,7 +119,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_ROUGHNESSMAP
     gAO=mix(1.,mix(texture2D(roughnessMap,vRoughnessMapUv).r,1.,.25*kept),vC.a);
     #endif
-    if(kept>.5&&kd==5.){ roughnessFactor=mix(.8,.52,step(.1,max(vC.r,vC.g))); gAO=mix(.55,gAO,.3*vC.a); } /* leather and cloth: the picture is too coarse for what is seen from a hand's breadth */
+    if(kept>.5&&kd==5.){ roughnessFactor=mix(.8,.52,step(.1,max(vC.r,vC.g))); gAO=mix(mix(.85,.55,smoothstep(1.3,2.4,length(vViewPosition))),gAO,.3*vC.a); } /* leather and cloth: the picture is too coarse for what is seen from a hand's breadth */
     if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.5; /* the coat under the varnish (paint.ts) */
     roughnessFactor=mix(mix(mix(mix(roughnessFactor,1.,vDust),.62,vMud),.95,vSnow),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`,
     )
