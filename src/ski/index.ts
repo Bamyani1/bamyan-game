@@ -233,6 +233,16 @@ export class Ski {
     if (into > 1.5) h.g.audio.play('body_fall', { pos: h.position, vol: clamp(into / 9) });
     if (into > SPILL && !this.lies) this.spill(into);
   }
+  /** He and another skier have run into each other, so fast. */
+  struck(v: number) {
+    const h = this.h;
+    if (v > 0.8 && h.g.time > this.hush) {
+      this.hush = h.g.time + 0.5;
+      h.g.audio.play('body_fall', { pos: h.position, vol: clamp(v / 9, 0.12) });
+    }
+    if (v > SPILL + 2 && !this.lies && this.rope === null) this.spill(v);
+  }
+  private hush = 0;
   /** Down in the snow, and up again by himself. It hurts, but it never kills. */
   private spill(v: number) {
     const h = this.h,

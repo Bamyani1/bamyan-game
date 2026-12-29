@@ -1,5 +1,5 @@
-// Skiing in the game itself: a robot takes the skis at the hut, rides the rope lift up, comes down with real keys, goes up again, falls, gives the skis back and is thrown out by a wound.
-// BLIND=1 FAST=1 DARK=1 node tools/qa/slope.mjs <outdir> [lift down again fall home hurt]     with SHOTS=1 (no DARK) also pictures; on a computer with a graphics chip without all these
+// Skiing in the game itself: a robot takes the skis at the hut, rides the rope lift up, comes down with real keys, races the others through the gates, goes up again, falls, gives the skis back and is thrown out by a wound.
+// BLIND=1 FAST=1 DARK=1 node tools/qa/slope.mjs <outdir> [lift down race again fall home hurt]     with SHOTS=1 (no DARK) also pictures; on a computer with a graphics chip without all these
 import { mkdirSync } from 'fs';
 import { launch } from './browser.mjs';
 const [, , dir = 'out', ...only] = process.argv, base = process.env.URL_BASE ?? 'http://localhost:5199', part = (n) => !only.length || only.includes(n);
@@ -33,6 +33,18 @@ const robot = ([most, sway = 0]) => {
     if (Math.abs(e) > 0.06) k.push(e > 0 ? 'KeyA' : 'KeyD'); if (v < most) k.push('KeyW'); else if (v > most + 3) k.push('KeyS'); hold(...k);
   }, 50);
 };
+/** Through the gates of a race at this speed; `skip`: it leaves out so many of them. */
+const racer = ([most, skip = 0]) => {
+  const g = __game, I = g.input, held = new Set(), L = g.missions.life, S = L.hero.ski, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const hold = (...k) => { for (const q of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) if (k.includes(q) !== held.has(q)) { I.sim(q, k.includes(q)); k.includes(q) ? held.add(q) : held.delete(q); } };
+  clearInterval(window.__rob?.id); const B = (window.__rob = { off: 0, top: 0, jam: 0 });
+  B.id = setInterval(() => {
+    const A = L.cur; if (!S.on || A?.state !== 'race') return hold();
+    const G = S.glide, v = G.speed, s = A.s + 5 + v * 0.55, P = A.passes, i = Math.max(0, P.findIndex((q) => q.s > s)), b = P.at(P.at(-1).s < s ? -1 : i), a = P[P.indexOf(b) - 1] ?? { s: b.s - 54, x: 0 }, k = Math.min(1, Math.max(0, (s - a.s) / (b.s - a.s))), x = P.indexOf(b) < skip ? -Math.sign(b.x) * 3 : a.x + (b.x - a.x) * (0.5 - 0.5 * Math.cos(k * Math.PI)), to = A.way.at(Math.min(A.way.len, s), x), e = wrap(Math.atan2(to.x - G.p.x, to.z - G.p.z) - G.way), q = [];
+    B.top = Math.max(B.top, v); if (Math.abs(e) > 0.05) q.push(e > 0 ? 'KeyA' : 'KeyD'); if (v < most) q.push('KeyW'); else if (v > most + 2.5) q.push('KeyS'); hold(...q);
+  }, 40);
+};
+const field = () => ev(() => { const A = __game.missions.life.cur, C = A?.others; return C && { t: +C.t.toFixed(1), mine: +A.s.toFixed(0), lost: A.lost, next: A.next, of: A.passes.length, all: C.list.map((o) => ({ n: o.who.name, does: o.s.does, s: +o.s.mind.s.toFixed(0), up: o.s.up && +o.s.up.toFixed(0), v: +o.s.glide.speed.toFixed(1), home: +o.home.toFixed(1), lost: o.lost, off: +(o.s.glide.p.y - __game.world.heightAt(o.s.glide.p.x, o.s.glide.p.z)).toFixed(2), body: +o.who.position.distanceTo(o.s.glide.p).toFixed(2), rig: !!o.who.rig })) }; });
 const begun = (s = 'run') => until((s) => { const A = __game.missions.life.cur; return A?.state === s && +getComputedStyle(document.querySelector('.b-fade') ?? document.body).opacity < 0.05; }, 40, s);
 try {
   await p.goto(`${base}/?qa`, { timeout: 120000 });
@@ -58,6 +70,15 @@ try {
     await ev(robot, [40]); let n = 0, end = false;
     for (let t = 0; t < 200; t += 0.5) { await nap(0.5); const q = await look(); if (t % 10 === 0) console.log(`  ${t} s`, q.pos.join(' '), q.meter); if (t && t % 9 === 0 && ++n < 6) await shot(`2-down${n}`); if (q.state === 'base') { end = true; break; } if (!q.cur) break; }
     s = await look(); ok('down through the gate', end && s.best > 0, JSON.stringify({ ...s, rob: await ev(() => ({ off: +__rob.off.toFixed(1), top: +(__rob.top * 3.6).toFixed(0), jam: __rob.jam })), said: await ev(() => __said.slice(-1)) })); await shot('3-gate'); await nap(6); s = await look(); ok('he runs out before the road', s.ski && s.pos[0] < 1424, JSON.stringify(s.pos)); await shot('4-rest');
+  }
+  if (part('race')) {
+    const cash = () => ev(() => __game.missions.life.save.money), had = await cash(); await press('KeyR'); ok('R: in a row with the others at the top', !!(await begun('line'))); let f = await field(); console.log('  ', JSON.stringify(f)); ok('three others stand there on their skis', f.all.length === 3 && f.all.every((o) => o.rig && o.s < 9 && o.v < 0.3 && o.body < 0.5)); await shot('8-line');
+    await ev(racer, [24]); ok('3, 2, 1, go', !!(await until(() => __game.missions.life.cur?.state === 'race', 12))); await nap(1.6); await shot('8-off'); let near = 9, high = 0, seen = new Set();
+    for (let t = 0, n = 0; t < 110; t += 0.5) { await nap(0.5); f = await field(); if (!f) break; for (const o of f.all) high = Math.max(high, Math.abs(o.off)); near = Math.min(near, await ev(() => { const B = [__game.missions.life.hero.ski.glide, ...__game.missions.life.cur.others.bodies]; let d = 9; B.forEach((a, i) => B.slice(i + 1).forEach((b) => (d = Math.min(d, a.p.distanceTo(b.p))))); return d; })); const q = await look(); seen.add(q.meter.slice(0, 8)); if (t % 6 === 0) console.log(`  ${t} s`, q.meter, '|', f.all.map((o) => `${o.n} ${o.s} m ${o.v}`).join(', ')); if (t % 8 === 4 && ++n < 6) await shot(`8-race${n}`); if (q.state !== 'race' && !(await ev(() => __game.missions.life.cur.open))) break; }
+    s = await look(); f = await field(); const said = await ev(() => __said.slice(-1)[0]), paid = (await cash()) - had; console.log('  ', said, paid, JSON.stringify(f), [...seen].join(' ')); await shot('8-home'); ok('he comes in, gets his place and his money', s.state === 'base' && /^\d\w\w of 4 in/.test(said) && paid === (/^1st/.test(said) ? 1500 : /^2nd/.test(said) ? 700 : /^3rd/.test(said) ? 300 : 0)); ok('through every gate', f.lost === 0 && f.next === f.of, `${f.lost} s lost`); ok('nobody goes through anybody, or leaves the snow', near > 0.8 && high < 0.6, `${near.toFixed(2)} m, ${high.toFixed(2)} m`);
+    ok('afterwards the others go up again', !!(await until(() => __game.missions.life.cur?.others.list.some((o) => o.s.up > 40), 90)), JSON.stringify((await field()).all)); await shot('8-up');
+    await press('KeyR'); await begun('line'); await ev(racer, [30, 3]); await until(() => __game.missions.life.cur?.next > 3, 40); f = await field(); ok('three gates missed cost six seconds', f.lost === 6, JSON.stringify([f.lost, f.next, (await look()).meter])); await press('KeyT'); ok('T: the race begins again', !!(await begun('line')) && (await field()).lost === 0); await until(() => __game.missions.life.cur?.state === 'race', 12); await press('KeyT'); await begun('line'); await until(() => __game.missions.life.cur?.state === 'race', 12); await ev(racer, [22]); await nap(4); await ev(() => clearInterval(__rob.id)); await ev(() => { for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) __game.input.sim(k, false); });
+    if (!part('home')) { await press('KeyX'); await until(() => !__game.missions.life.cur, 20); await nap(1); ok('X in a race: on foot, nobody left behind', !(await look()).ski && (await ev(() => !__game.scene.getObjectByName('ski-gates')))); }
   }
   if (part('again')) { await press('KeyT'); ok('T brings him up again', !!(await begun())); s = await look(); ok('the clock is back at zero', s.t < 1.5 && s.pos[1] > 370, JSON.stringify(s)); await ev(robot, [15, 7]); for (let i = 1; i < 5; i++) { await nap(4.3); await shot(`5-turn${i}`); } s = await look(); ok('turns from side to side', s.falls === 0 && s.state === 'run' && s.pos[1] < 345, JSON.stringify([s.pos, s.top, s.meter])); await press('KeyT'); await begun(); }
   if (part('fall')) {
