@@ -94,7 +94,17 @@ export class Climb extends Trial {
     const W = this.L.wheels,
       s = this.spot,
       all: (Vehicle | null | undefined)[] = [W.last, ...W.near(s.x, s.z, 40).map((r) => W.car(r))];
-    return all.find((v) => v && !v.dead && v.kind !== 'motorbike' && v.health > v.maxHealth * 0.4 && Math.hypot(v.position.x - s.x, v.position.z - s.z) < 40) ?? undefined;
+    return (
+      all.find(
+        (v) =>
+          v &&
+          /* a lent one is gone after its round */ this.g.vehicles.list.includes(v) &&
+          !v.dead &&
+          v.kind !== 'motorbike' &&
+          v.health > v.maxHealth * 0.4 &&
+          Math.hypot(v.position.x - s.x, v.position.z - s.z) < 40,
+      ) ?? undefined
+    );
   }
   protected async saddle(run: Run, c: Course): Promise<Mount> {
     const g = this.g,
