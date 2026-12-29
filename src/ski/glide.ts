@@ -45,6 +45,12 @@ export interface Land {
   /** 0 bare earth, 1 snow */ snow(x: number, z: number): number;
 }
 
+/** What better skis do: how much of the snow's drag is left, and how much harder their edges hold. */
+export interface Kit {
+  slide: number;
+  hold: number;
+}
+
 export class Glide {
   readonly p = V();
   readonly v = V();
@@ -66,7 +72,10 @@ export class Glide {
   /** he pushes with his poles, or climbs with his skis in a V */ push: '' | 'poles' | 'climb' = '';
   /** where he is in one push or in two steps, 0..1 */ beat = 0;
   /** he has fallen: why */ fell: '' | 'hard' | 'awry' = '';
-  constructor(private land: Land) {}
+  constructor(
+    private land: Land,
+    public kit: Kit = { slide: 1, hold: 1 },
+  ) {}
   get speed() {
     return this.v.length();
   }
@@ -121,7 +130,7 @@ export class Glide {
     const slow = flat < PUSH - 0.4;
     this.tuck += ((w.go && !stops && !slow ? 1 : 0) - this.tuck) * e(4.5);
     // the turn
-    const most = this.air ? 1.1 : flat < 1 ? 1.4 : Math.min(ROUND, (stops ? HARD : TURN) / Math.max(1, flat)) * (1 - 0.25 * this.tuck);
+    const most = this.air ? 1.1 : flat < 1 ? 1.4 : Math.min(ROUND, ((stops ? HARD : TURN) * this.kit.hold) / Math.max(1, flat)) * (1 - 0.25 * this.tuck);
     this.rate += (w.turn * most - this.rate) * e(this.air ? 3 : 7);
     this.yaw = wrap(this.yaw + this.rate * dt);
     this.lean += (Math.atan((this.rate * flat * (this.air ? 0.25 : 1)) / G) * 0.92 - this.lean) * e(9);
@@ -142,7 +151,7 @@ export class Glide {
     const press = n.y * G * clamp(this.load, 0.3, 2.2);
     // edges: what runs sideways is taken off, and in a clean turn it goes into the way ahead
     const slip = Math.atan2(Math.abs(vs), Math.abs(vf)),
-      grip = (this.thrown ? 0 : HOLD) * (0.25 + 0.75 * this.snow) * clamp(this.load, 0.4, 1.6),
+      grip = (this.thrown ? 0 : HOLD * this.kit.hold) * (0.25 + 0.75 * this.snow) * clamp(this.load, 0.4, 1.6),
       off = Math.min(Math.abs(vs), grip * dt),
       keep = 1 - smooth((slip - 0.1) / 0.32),
       sum = vf * vf + vs * vs;
@@ -153,7 +162,7 @@ export class Glide {
     // snow, air, brake
     let sp = v.length();
     const drag = AIR + (TUCK - AIR) * this.tuck,
-      rub = (EARTH + (SNOW - EARTH) * this.snow) * press + CARVE * Math.abs(this.rate) * flat,
+      rub = (EARTH + (SNOW * this.kit.slide - EARTH) * this.snow) * press + CARVE * Math.abs(this.rate) * flat,
       brake = this.plough * PLOUGH + Math.abs(this.across) * (this.thrown ? ACROSS : 2);
     if (sp > 0) v.multiplyScalar(Math.max(0, sp - (rub + drag * sp * sp + brake) * dt) / sp);
     sp = v.length();

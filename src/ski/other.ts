@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Person } from '../actors/person';
 import type { Rig } from '../actors/rig';
 import type { Game } from '../core/types';
-import { gear, type Gear } from './gear';
+import { gear, type Gear, type Look } from './gear';
 import { Glide, wrap, type Want } from './glide';
 import type { Lift } from './lift';
 import { Mind, type Body, type Style, type Way } from './mind';
@@ -19,7 +19,6 @@ const V = () => new THREE.Vector3(),
   STEP = 1 / 60,
   /** metres: from here on nobody sees what his skis do to the snow */ FAR = 60;
 const clamp = (x: number, lo = 0, hi = 1) => (x < lo ? lo : x > hi ? hi : x);
-export type Look = Parameters<typeof gear>[0];
 /** wait: he stands, or stops; down: down the run; lift: to the foot of the rope, and up on it */
 export type Doing = 'wait' | 'down' | 'lift';
 

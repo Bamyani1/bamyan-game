@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from race_track import PAD, T, T0, M, Tile, light
 
 STEP, BEND = 2.0, 14                          # metres between points of the line; how far its corners are rounded
-STEEP, LEAST, TOP = 29.0, 6.0, 16             # degrees down the run, and metres at its top that are nearly level
-STIFF = 900.0                                 # how unwilling the run is to follow the ground up and down
+STEEP, LEAST, TOP = 29.0, 6.0, 16             # degrees down the run and metres at its top that are nearly level; `steep` and `top` of a run in the list take their place
+STIFF = 900.0                                 # how unwilling the run is to follow the ground up and down (`stiff`): over sharp edges people fly far
 SIDE = 9, 20                                   # degrees it may climb or drop to the side, in the middle and at its edge: a gully stays a gully
 BANK = 14                                     # metres beside it until the ground is as it was
 REACH = 120
@@ -23,9 +23,9 @@ def even(p: np.ndarray) -> tuple:
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; n = round(s[-1] / STEP); q = np.linspace(0, s[-1], n + 1); return np.c_[np.interp(q, s, p[:, 0]), np.interp(q, s, p[:, 1])], s[-1] / n
 
 
-def fall(y: np.ndarray, ds: float) -> np.ndarray:
-    """height along the run: near the ground, always downhill, never steeper than STEEP, without kinks"""
-    n = len(y); t = np.tan(np.radians([LEAST, STEEP])); low, high = np.full(n - 1, t[0]), np.full(n - 1, t[1]); m = int(TOP / ds); low[:m], high[:m] = .01, .06; down = np.r_[np.zeros((1, n - 1)), np.tril(np.full((n - 1, n - 1), -ds))]; D = diags([-1., 1.], [0, 1], shape=(n - 2, n - 1)) * math.sqrt(STIFF) / ds
+def fall(y: np.ndarray, ds: float, steep: float, top: float, stiff: float) -> np.ndarray:
+    """height along the run: near the ground, always downhill, never steeper than steep, without kinks"""
+    n = len(y); t = np.tan(np.radians([LEAST, steep])); low, high = np.full(n - 1, t[0]), np.full(n - 1, t[1]); m = int(top / ds); low[:m], high[:m] = .01, .06; down = np.r_[np.zeros((1, n - 1)), np.tril(np.full((n - 1, n - 1), -ds))]; D = diags([-1., 1.], [0, 1], shape=(n - 2, n - 1)) * math.sqrt(stiff) / ds
     # its height at the top is free too
     A = np.r_[np.c_[np.ones(n), down], np.c_[np.zeros(n - 2), D.toarray()]]; r = lsq_linear(A, np.r_[y, np.zeros(n - 2)], bounds=(np.r_[-1e4, low], np.r_[1e4, high]))
     return r.x[0] - np.r_[0, np.cumsum(r.x[1:]) * ds]
@@ -53,7 +53,7 @@ def main() -> None:
         for t in Q.values(): H[at(t)] = t.cm
         g = H / 100.; sm = nd.gaussian_filter(g, 2); on = lambda A, a, b: nd.map_coordinates(A, [(b - Z0) / 2, (a - X0) / 2], order=1)
         dx, dz = np.gradient(x), np.gradient(z); l = np.hypot(dx, dz); nx, nz = dz / l, -dx / l; k = (dx * np.gradient(dz) - dz * np.gradient(dx)) / l ** 3
-        O = np.arange(-half, half + .1, 2.); raw = np.array([on(sm, x + nx * o, z + nz * o) for o in O]); mid = len(O) // 2; y = fall(raw[mid - 1:mid + 2].mean(0), ds)
+        O = np.arange(-half, half + .1, 2.); raw = np.array([on(sm, x + nx * o, z + nz * o) for o in O]); mid = len(O) // 2; y = fall(raw[mid - 1:mid + 2].mean(0), ds, R.get("steep", STEEP), R.get("top", TOP), R.get("stiff", STIFF))
         most = np.tan(np.radians(np.interp(np.abs((O[1:] + O[:-1]) / 2), (3, half), SIDE)))[:, None]; lift = nd.gaussian_filter1d(np.clip(np.diff(raw, axis=0) / 2, -most, most), 10, axis=1); shape = np.r_[np.zeros((1, n)), np.cumsum(lift * 2, 0)]; shape = nd.gaussian_filter1d(shape - shape[mid], 1, axis=0)
         zz, xx = np.mgrid[0:H.shape[0], 0:H.shape[1]]; px, pz = X0 + 2. * xx, Z0 + 2. * zz; mark = np.ones(H.shape, bool); mark[np.rint((z - Z0) / 2).astype(int), np.rint((x - X0) / 2).astype(int)] = False
         near = nd.distance_transform_edt(mark) * 2 < 58; ax, az = px[near], pz[near]; best = np.full(len(ax), 1e9); s_ = np.zeros(len(ax)); off = s_.copy()

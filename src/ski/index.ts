@@ -5,7 +5,7 @@ import type { Bodies } from '../combat/bodies';
 import type { Hero } from '../actors/player';
 import type { Rig } from '../actors/rig';
 import { HH, R } from '../actors/over';
-import { gear, type Gear } from './gear';
+import { SKIS, gear, type Gear } from './gear';
 import { Glide, wrap, type Want } from './glide';
 import type { Lift } from './lift';
 import { Powder } from './powder';
@@ -68,8 +68,8 @@ export class Ski {
     const h = this.h;
     return !!h.limp || h.down > 0 || h.state === 'dead' || !!h.rig?.playing('getup');
   }
-  /** Skis on, poles in hand, at a place. */
-  start(x: number, z: number, yaw: number) {
+  /** Skis on, poles in hand, at a place. `own`: which of the skis (gear.ts). */
+  start(x: number, z: number, yaw: number, own = 0) {
     const h = this.h;
     h.teleport(x, z, yaw, h.g.world.heightAt(x, z));
     this.off();
@@ -84,7 +84,8 @@ export class Ski {
     this.n0.copy(this.glide.n);
     this.yaw0 = yaw;
     this.stance.start();
-    const o = (this.gear = gear());
+    const o = (this.gear = gear(SKIS[own].look));
+    this.glide.kit = SKIS[own].kit;
     for (const k of [...o.skis, ...o.poles]) h.root.add(k);
     h.g.engine.adopt(h.root);
     if (h.rig) this.stance.shod(h.rig, true);

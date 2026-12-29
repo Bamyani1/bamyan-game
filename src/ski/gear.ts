@@ -1,6 +1,7 @@
 /** Skis with their boots, and poles. No free model of them could be had without an account, and they are plain shapes: so they are made here. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Kit } from './glide';
 
 /** metres: a ski ahead of the boot and behind it, and how far his ankle is above the snow */ export const AHEAD = 0.98,
   BEHIND = 0.74,
@@ -113,12 +114,19 @@ function boot(hex: number) {
   return mergeGeometries(parts.map((g) => (g.deleteAttribute('uv'), g)))!;
 }
 const NAILS = 0x2c2e33;
+export type Look = { board: [number, number, number]; boot: number; pole: number };
+/** What he can ski on: lent, then bought at the hut. */
+export const SKIS: { name: string; price: number; look: Look; kit: Kit }[] = [
+  { name: 'Lent skis', price: 0, look: { board: [0xa32620, 0xe8e4da, 0x1f3a5f], boot: 0x37506b, pole: 0x8f9499 }, kit: { slide: 1, hold: 1 } },
+  { name: 'Good used skis', price: 3000, look: { board: [0xd98a1b, 0x24262b, 0xe8e4da], boot: 0x2b2d31, pole: 0x24262b }, kit: { slide: 0.7, hold: 1.08 } },
+  { name: 'New racing skis', price: 8000, look: { board: [0xf2f0ea, 0xc0281c, 0x17181b], boot: 0xc0281c, pole: 0xe6e6e2 }, kit: { slide: 0.4, hold: 1.16 } },
+];
 export interface Gear {
   /** ski, binding and boot: left, right. Their middle is his ankle */ skis: [THREE.Mesh, THREE.Mesh];
   /** from the grip down along -y */ poles: [THREE.Mesh, THREE.Mesh];
   drop(): void;
 }
-export function gear(look: { board: [number, number, number]; boot: number; pole: number } = { board: [0xa32620, 0xe8e4da, 0x1f3a5f], boot: 0x37506b, pole: 0x8f9499 }): Gear {
+export function gear(look: Look = SKIS[0].look): Gear {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.05 }),
     down = -HIGH,
     ski = mergeGeometries([

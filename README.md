@@ -42,7 +42,7 @@ For development, `npm run dev` serves the source on the same address. How to che
 
 In the lakes of Band-e Amir: walk in from the shore and he swims. Shift swims faster, Space climbs out over an edge. In the cold months nobody goes in.
 
-Skiing: the man at the hut behind the airport, above Khawal, lends skis and brings you up. A and D turn, W pushes off and then crouches for speed, S brakes, Space jumps, T goes up again, X gives the skis back. When no snow lies, you ski on a winter day.
+Skiing: the man at the hut behind the airport, above Khawal, lends skis for three runs and sells better ones (W and S choose, E takes). A and D turn, W pushes off and then crouches for speed, S brakes, Space jumps. On the long run E takes hold of the rope lift. R races three others through the gates for prize money, T goes up again at once, X gives the skis back. When no snow lies, you ski on a winter day.
 
 On a horse: W A S D ride, Shift canter and then gallop, Alt walk or trot, Space jump, E or F get off. On foot, F or E beside his left side gets on, and H whistles for the horse you rode last. With a controller: left stick (a little for a walk), L3 canter and gallop, A jump, Y get off, RB whistle.
 

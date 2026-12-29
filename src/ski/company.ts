@@ -5,7 +5,8 @@ import type { Game } from '../core/types';
 import type { Glide } from './glide';
 import type { Lift } from './lift';
 import { CUT, HALF, chase, course, type Chase, type Pass, type Way } from './mind';
-import { Skier, type Look } from './other';
+import type { Look } from './gear';
+import { Skier } from './other';
 
 export interface Entry extends Chase {
   who: Person;
@@ -38,17 +39,19 @@ const a = new THREE.Vector3();
 export class Company {
   private list: One[];
   racing = false;
+  private way: Way;
   private better = 0;
   private passes: Pass[] = [];
   /** seconds since the word */ t = 0;
   constructor(
     g: Game,
-    private way: Way,
+    /** the run beside the lift */ private home: Way,
     private lift: Lift,
     private me: Me,
     entries: Entry[],
   ) {
-    this.list = entries.map((q) => ({ ...q, s: new Skier(g, q.who, way, { pace: q.free, sway: 4.5, long: 70, lane: q.lane }, q.look), rest: 0, home: 0, gate: 0, lost: 0 }));
+    this.way = home;
+    this.list = entries.map((q) => ({ ...q, s: new Skier(g, q.who, home, { pace: q.free, sway: 4.5, long: 70, lane: q.lane }, q.look), rest: 0, home: 0, gate: 0, lost: 0 }));
   }
   get bodies() {
     return this.list.map((o) => o.s.glide);
@@ -61,8 +64,10 @@ export class Company {
   /** One on the rope, one on the run, one at the top. */
   spread() {
     this.racing = false;
+    this.way = this.home;
     this.list.forEach((o, i) => {
       this.easy(o);
+      o.s.mind.way = this.way;
       if (i % 3 === 0) return o.s.grab(this.lift, this.lift.len * 0.33);
       const top = i % 3 === 1,
         p = this.way.at(top ? 13 : this.way.len * 0.42, top ? 5 : 2);
@@ -71,15 +76,21 @@ export class Company {
       o.rest = 9;
     });
   }
-  /** Side by side at the top. Gives the hero's place. `better`: m/s that they are faster than at first. */
-  line(passes: Pass[], better: number) {
+  /** They stand at the foot of a run without a lift. */ get away() {
+    return this.way !== this.home;
+  }
+  /** Side by side at the top of a run, he between them. Gives the hero's place. `better`: m/s that they are faster than at first. */
+  line(way: Way, passes: Pass[], better: number) {
     this.racing = false;
+    this.way = way;
     this.t = 0;
     this.better = better;
     this.passes = passes;
-    const from = (this.list.length * START) / 2;
+    const from = (this.list.length * START) / 2,
+      mine = this.list.length >> 1;
     this.list.forEach((o, i) => {
-      const p = this.way.at(6, from - i * START);
+      const p = way.at(6, from - (i < mine ? i : i + 1) * START);
+      o.s.mind.way = way;
       o.s.put(p.x, p.z, p.yaw);
       o.s.does = 'wait';
       o.rest = NEVER;
@@ -87,7 +98,7 @@ export class Company {
       Object.assign(o.s.mind.style, { pace: o.race + better, sway: 0, lane: o.lane * 0.2 });
       o.s.mind.course = (s) => course(passes, s) * CUT;
     });
-    return this.way.at(6, from - this.list.length * START);
+    return way.at(6, from - mine * START);
   }
   go() {
     this.racing = true;
@@ -118,7 +129,10 @@ export class Company {
         near = [me.glide, ...this.list.filter((q) => q !== o && q.s.up === null).map((q) => q.s.glide)];
       if (this.racing && !o.home) this.race(o, finish, at);
       if (s.does === 'wait' && s.up === null && (o.rest -= dt) < 0) s.does = 'down';
-      else if (s.does === 'down' && M.s > way.len - TURN) s.does = 'lift';
+      else if (s.does === 'down' && M.s > way.len - TURN) {
+        s.does = this.away ? 'wait' : 'lift';
+        o.rest = NEVER;
+      }
       let to: { x: number; z: number } | null = null;
       if (s.does === 'lift' && s.up === null) {
         const p = lift.spot(HOLD, 0, a, true),

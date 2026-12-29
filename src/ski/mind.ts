@@ -17,6 +17,9 @@ export interface Style {
   long: number;
   /** metres left of the middle */ lane: number;
 }
+/** metres between two looks ahead; m/s² that he takes a bend with, and brakes with before it */ const BIT = 12,
+  SIDEWAYS = 10,
+  SLOWS = 4;
 export interface Body {
   p: THREE.Vector3;
   v: THREE.Vector3;
@@ -130,9 +133,9 @@ export class Mind {
   down(dt: number, G: Glide, w: Want, others: Body[]) {
     const { style: S, way } = this,
       v = G.speed,
-      over = v - S.pace,
       line = this.course;
     this.find(G);
+    const over = v - Math.min(S.pace, this.most(v), Math.abs(this.x) > way.half + 4 ? 8 : 99);
     this.beat += (v * dt) / S.long;
     this.sway += ((line ? 0 : clamp(S.sway + over * 1.6, S.sway * 0.4, way.half - 1.5)) - this.sway) * (1 - Math.exp(-0.9 * dt));
     this.round -= dt;
@@ -155,6 +158,24 @@ export class Mind {
     this.head(G, w, to.x, to.z);
     w.go = over < 0 && (!!line || Math.abs(w.turn) < 0.75);
     w.brake = over > (line ? 1.5 : 5 + S.pace * 0.25);
+  }
+  /** m/s at which he still gets round the bends ahead of him, those of the run and those from gate to gate. */
+  private most(v: number) {
+    let most = 99,
+      p = this.ahead(4),
+      q = this.ahead(4 + BIT);
+    for (let d = 4; d < 12 + v * 2; d += BIT) {
+      const r = this.ahead(d + 2 * BIT),
+        k = Math.abs(wrap(Math.atan2(r.x - q.x, r.z - q.z) - Math.atan2(q.x - p.x, q.z - p.z))) / BIT;
+      if (k > 0.004) most = Math.min(most, Math.sqrt(SIDEWAYS / k + 2 * SLOWS * d));
+      p = q;
+      q = r;
+    }
+    return most;
+  }
+  private ahead(d: number) {
+    const s = Math.min(this.way.len, this.s + d);
+    return this.way.at(s, this.course ? this.course(s) : 0);
   }
   /** Towards a place. Gives how far it is. */
   head(G: Glide, w: Want, x: number, z: number) {
