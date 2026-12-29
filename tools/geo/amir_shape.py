@@ -73,6 +73,7 @@ def main() -> None:
     way = L[1] > 90; far = lambda m, a, b: ss((edt(~m).astype(F32) * C - a) / (b - a)); shore = edt(~wet).astype(F32) * C; free = ss((shore - 5) / 14) * far(way, 3, 20) * far(house, 4, 24) * far(L[0] > 60, 4, 24) * far(~own, 24, 120)
     for d in J["dams"]:
         for x, z in np.array(d["p"]).reshape(-1, 2)[::4]: a, b = g.iz(z), g.ix(x); s = np.s_[max(0, a - 22):a + 23, max(0, b - 22):b + 23]; r = np.hypot(*np.meshgrid(g.xs[s[1]] - x, g.zs[s[0]] - z)); free[s] = np.minimum(free[s], ss((r - 16) / 24))
+    free *= ss((np.hypot(g.xs[None] - 868, g.zs[:, None] - 18700) - 85) / 60).astype(F32)          # the quay, the old building and the bluff behind it were shaped by hand
     # ---- the plain map of heights has the big shapes: fans, ridges, the step of every wall as a ramp
     top = Height(raw / "cop"); B = blur(top.grid(g.xs, g.zs), 5); lift = blur(np.where(own, H, B) - B, 40); B += np.clip(lift, -6, 6); gz, gx = np.gradient(blur(B, 3), C); sl = np.hypot(gx, gz); hill = ss((sl - .13) / .13)
     G = blur(B, 2); az, ax = np.gradient(G, C); a_ = np.hypot(ax, az); on = own & (a_ > .70); lo, hi, most = step(G, ax, az, on, .70); m = on.astype(F32); u = blur(m, 7) + 1e-4; lo, hi = blur(lo * m, 7) / u, blur(hi * m, 7) / u; rel = np.maximum(hi - lo, 1); steep = blur((on * ss((most - .82) / .14) * ss((rel - 14) / 16)).astype(F32), 9); steep = ss((steep - .25) / .5)
