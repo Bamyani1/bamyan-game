@@ -190,7 +190,6 @@ export class Life {
       ...farJobs(this),
       ...meetings(this),
       this.pack.house,
-      this.pack.pal.place,
     ].filter((a) => !TESTERS || a.small || WORK.includes(a.info.id));
     this.knock = new Knock(this);
     this.sit = new Sit(this);

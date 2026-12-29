@@ -662,6 +662,10 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
       O(3, 2.4, 2.8);
       L(-2, -2, -0.6, -5);
       break;
+    case 'phone':
+      x.strokeRect(-2.9, -5.4, 5.8, 10.8);
+      L(-0.8, 3.6, 0.8, 3.6);
+      break;
     case 'glass':
     case 'tea':
       F(-3.4, -5, 3.4, -5, 2.4, 5, -2.4, 5);
@@ -969,11 +973,11 @@ export function badge(x: CanvasRenderingContext2D, kind: string, r: number, dim 
       L(0, 2, -1.6, -3.6);
       L(3.6, 2, 2, -4.2, 3.6, -4.6);
       break;
-    case 'flag':
-      L(-4.4, 6, -4.4, -6);
-      for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) if (!((i + k) & 1)) x.fillRect(-3.6 + i * 2.3, -5.8 + k * 2.3, 2.3, 2.3);
-      x.lineWidth = 0.8;
-      x.strokeRect(-3.6, -5.8, 9.2, 6.9);
+    case 'arch':
+      F(-6.2, 6, -5.8, -5, -3, -5, -2.6, 6);
+      F(2.6, 6, 3, -5, 5.8, -5, 6.2, 6);
+      L(-6.8, -3.4, 6.8, -3.4);
+      for (const a of [-1.8, 0, 1.8]) L(a, -3.4, a, a ? -0.8 : 0.4);
       break;
     case 'herb':
       L(0, 6, 0, -2);

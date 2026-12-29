@@ -57,7 +57,7 @@ const SEASON = /* glsl */ `uniform vec4 uSeas; float sh3(vec3 p){ p = fract(p * 
     for (int i = 0; i < 2; i++) { vec2 d = i < 1 ? vec2(.83, .56) : vec2(-.51, .86); float a = (dot(p.xz, d) + (i < 1 ? .3 : -.38) * p.y + .07 * sin(p.y * 2.9 + p.x * 2.) + .03 * sin(p.y * 7.3 + p.z * 3.)) / sp, k = floor(a); if (abs(a - k - .5) * sp < wd && sh3(vec3(k + 90., floor(p.y / .55 + k * .37) + 40., float(i))) > .42) return 1.; } return 0.; }
   /* yellow does not come to all trees in the same week; h: a number of the tree's own */
   float bareOf(float h, bool fruit){ float b = smoothstep(h * .35, .65 + h * .35, uSeas.y); return fruit ? b * (1. - .85 * uSeas.w) : b; }
-  vec3 tint(vec3 c, float h, bool fruit){ float l = dot(c, vec3(.3, .6, .1)); float t = smoothstep(h * .55, h * .55 + .45, uSeas.x); c = mix(c, l * mix(vec3(3.1, 2.15, .3), vec3(2.6, 1.5, .28), h * h), t * .93); c = mix(c, (l * .8 + .035) * mix(vec3(2.5, 3.1, .7), vec3(3.2, 3.1, .95), h), uSeas.z * .88); /* new leaves: thin, light, yellow-green, some with a breath of copper */ return fruit ? mix(c, vec3(.86, .7, .72) * (.55 + 1.6 * l), smoothstep(.1, .6, uSeas.w)) : c; }`;
+  vec3 tint(vec3 c, float h, bool fruit){ float l = dot(c, vec3(.3, .6, .1)); float t = smoothstep(h * .55, h * .55 + .45, uSeas.x); c = mix(c, l * (fruit ? mix(vec3(3.5, 1.6, .3), vec3(3.2, .95, .24), fract(h * 5.7)) : mix(vec3(3.75, 2.65, .28), vec3(3.1, 1.75, .24), h * h)), t * .93); c = mix(c, (l * .8 + .035) * mix(vec3(1.75, 3.15, .62), vec3(2.75, 3.2, .85), h), uSeas.z * .88); /* new leaves: thin, light, yellow-green, some with a breath of copper */ return fruit ? mix(c, mix(vec3(.93, .52, .62), vec3(.92, .84, .84), smoothstep(.2, .75, fract(h * 5.7))) * (.55 + 1.6 * l), smoothstep(.1, .6, uSeas.w)) : c; }`;
 const FRUIT = (h: string) => `(${h} > 4. && ${h} < 6.)`;
 
 /** Light through thin leaves, added after the normal lights. Same in all three versions so the swaps do not flash. */
@@ -259,7 +259,7 @@ const CARD_FRAG_PARS = /* glsl */ `
   #define AZ ${AZ}.
   ${CARD_WAY}
   uniform vec4 uTree[${MAXV}]; uniform vec4 uCell[${MAXV}]; const float ECO[3] = float[3](${EL.map((e) => Math.cos(e).toFixed(7)).join(',')}), ESI[3] = float[3](${EL.map((e) => Math.sin(e).toFixed(7)).join(',')});
-  bool fruit; uniform sampler2D tBare; uniform sampler2D tCol, tNrm; uniform vec4 uFade; uniform vec2 uPic; uniform vec3 uSelf, uLight; // uPic: one picture's size in the atlas (0..1)
+  bool fruit; uniform vec2 gCrop; uniform sampler2D tBare; uniform sampler2D tCol, tNrm; uniform vec4 uFade; uniform vec2 uPic; uniform vec3 uSelf, uLight; // uPic: one picture's size in the atlas (0..1)
   mat3 cardR; /* the tree's turn and size, for normals */ vec3 cardL; /* the light, seen from the tree */ vec3 cardN, cardDye = vec3(1.); float cardWide, cardLeaf, cardSun = 1.; // 1 on leaves, 0 on pale bark (told apart by blue against green)
   vec2 inPic(vec2 s){ return vec2(s.x, -s.y) * .5 + .5; }`;
 /** Pick one of the four nearest pictures per pixel with noise, slide by stored depth, read colour and normal: 4 texture reads. */
@@ -281,7 +281,7 @@ const CARD_FRAG = /* glsl */ `
       #ifndef STANDARD
       if (haze < ign(gl_FragCoord.xy + vec2(37., 11.))) discard;
       #endif
-      twig = true; cardLeaf = 0.; tx = vec4(bt.rgb / max(bt.a, .05), 1.); } }
+      twig = true; cardLeaf = 0.; tx = vec4(mix(bt.rgb / max(bt.a, .05), vec3(.74, .79, .87), smoothstep(.65, 1., gCrop.y) * .45), 1.); } }
     float mag = max(1., 1. / max(1e-3, sqrt(max(dot(gx, gx), dot(gy, gy))))); float a = clamp((tx.a - .5) * mag + .5, 0., 1.);
     #ifdef ALPHA_TO_COVERAGE
     a = clamp(a * (1.25 + .28 * lod) - .1 + (fract(n * 7.3) - .5) * .3, 0., 1.); if (twig) a = haze; else a = min(a, mix(stems, 1., cardLeaf)); if (a < .08) discard;

@@ -22,6 +22,11 @@ const YELLOW: RGB[] = [
     [0.66, 0.5, 0.1],
     [0.36, 0.2, 0.05],
   ],
+  PETAL: RGB[] = [
+    [0.86, 0.62, 0.68],
+    [0.88, 0.8, 0.8],
+    [0.9, 0.74, 0.78],
+  ],
   BUFF: RGB[] = [
     [0.6, 0.46, 0.2],
     [0.5, 0.38, 0.2],
@@ -243,7 +248,7 @@ class Loose implements System {
   }
 
   /** A leaf or a tuft of fluff leaves a crown near the camera. Where it comes down is known at once, so it costs nothing on its way. */
-  private drop(now: number, fluff: boolean, bare: boolean) {
+  private drop(now: number, fluff: boolean, bare: boolean, petal = false) {
     const g = this.g,
       w = g.world,
       P = g.camera.position,
@@ -254,7 +259,7 @@ class Loose implements System {
     if (!l) return;
     const i = pick(l),
       kind = T[i + 3];
-    if (Math.hypot(T[i] - P.x, T[i + 2] - P.z) > 60 || (fluff && kind !== 0)) return;
+    if (Math.hypot(T[i] - P.x, T[i + 2] - P.z) > 60 || (fluff && kind !== 0) || (petal && kind < 2)) return;
     const s = T[i + 4],
       H = (kind === 0 ? 13 : kind === 1 ? 8 : 4) * s,
       R = (kind === 0 ? 1.3 : kind === 1 ? 2.8 : 1.7) * s,
@@ -263,7 +268,7 @@ class Loose implements System {
       z = T[i + 2] + Math.sin(q) * R * Math.random(),
       y = T[i + 1] + H * rnd(0.35, 0.92);
     const v = g.engine.uniforms.gWind.value as THREE.Vector2,
-      f = fluff ? rnd(0.16, 0.3) : rnd(0.7, 1.15),
+      f = fluff ? rnd(0.16, 0.3) : petal ? rnd(0.4, 0.7) : rnd(0.7, 1.15),
       k = fluff ? 1.1 : rnd(0.9, 1.6),
       wx = v.x * k + rnd(-0.15, 0.15),
       wz = v.y * k + rnd(-0.15, 0.15);
@@ -284,8 +289,8 @@ class Loose implements System {
     this.put(
       n,
       [x, y, z, now],
-      [Math.random() * 9, fluff ? rnd(0.014, 0.026) : kind === 1 ? 0.045 : rnd(0.05, 0.075), gy, life],
-      fluff ? [0.75, 0.74, 0.7] : pick(bare ? YELLOW : GREEN),
+      [Math.random() * 9, fluff ? rnd(0.014, 0.026) : petal ? rnd(0.016, 0.024) : kind === 1 ? 0.045 : rnd(0.05, 0.075), gy, life],
+      fluff ? [0.75, 0.74, 0.7] : petal ? pick(PETAL) : pick(bare ? YELLOW : GREEN),
       fluff ? K.fluff : K.leaf,
       [wx, wz, f, kind === 1 ? 0.35 : 1],
     );
@@ -621,8 +626,10 @@ class Loose implements System {
       const b = L.bare,
         shed = L.turn > 0.2 ? 1.6 * Math.min(1, L.turn * 1.4) * (1 - S(b, 0.75, 0.98)) * (0.35 + 2.2 * Math.min(b, 0.5)) : 0,
         green = L.turn < 0.2 && b < 0.5 ? 0.05 + 0.5 * S(blow, 0.35, 0.9) : 0,
-        per = shed * (8 + 55 * blow) + green;
+        per = shed * (14 + 65 * blow) + green,
+        petal = 40 * L.blossom * (0.3 + blow);
       this.due = Math.min(12, this.due + per * dt);
+      if (Math.random() < petal * dt) for (let n = 0; n < 3; n++) this.drop(now, false, false, true);
       while (this.due > 1) {
         this.due--;
         this.drop(now, false, shed > 0);

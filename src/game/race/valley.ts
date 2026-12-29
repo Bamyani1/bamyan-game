@@ -30,7 +30,7 @@ export class ValleyRace extends Trial {
   info: Info = {
     id: 'race',
     title: 'The valley race',
-    icon: 'flag',
+    icon: 'arch',
     note: ['One round of the valley against five riders, on a motorbike. 500 afghani for the first, 300 and 150 for the next two.'],
     hours: [7, 18],
   };
