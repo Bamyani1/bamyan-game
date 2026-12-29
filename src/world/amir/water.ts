@@ -168,8 +168,14 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
   }
   return root;
 }
-/** Nobody walks or drives into the deep: an unseen wall where the water is a metre deep. */
+/** Nobody walks or drives into the deep: an unseen wall where the water is a metre deep. Gives the pieces that open for a swimmer: all but those near a dam. */
 export function shores(g: Game, J: AmirJson, tag: string) {
+  const opens: ReturnType<Game['physics']['stream']>[] = [],
+    near = (x: number, z: number, r: number) =>
+      J.dams.some((D) => {
+        for (let i = 0; i < D.p.length; i += 2) if (Math.hypot(D.p[i] - x, D.p[i + 1] - z) < r) return true;
+        return false;
+      });
   for (const L of J.lakes) {
     const s = L.shore,
       n = s.length / 2;
@@ -186,7 +192,7 @@ export function shores(g: Game, J: AmirJson, tag: string) {
       for (let k = 0; k < m; k++) {
         const x = ax + (dx * (k + 0.5)) / m,
           z = az + (dz * (k + 0.5)) / m;
-        g.physics.stream(
+        const piece = g.physics.stream(
           x,
           z,
           l / m / 2,
@@ -196,7 +202,9 @@ export function shores(g: Game, J: AmirJson, tag: string) {
               .setCollisionGroups(groups(G.PROP, 0xffff)) /* holds people and cars, but not the view: from a boat it looks right through */,
           tag,
         );
+        if (!near(x, z, 12 + l / m / 2)) opens.push(piece);
       }
     }
   }
+  return opens;
 }

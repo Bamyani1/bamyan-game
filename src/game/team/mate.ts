@@ -842,7 +842,7 @@ export class Team {
     this.yaw = this.view = g.player.yaw;
   }
   get hero(): V3 {
-    return this.g.player.position;
+    return (this.g.player as unknown as Hero).swim?.stays ?? this.g.player.position;
   }
   /** Those who walk with him. */ get with() {
     return this.mates.filter((m) => m.deed === 'come');
@@ -936,7 +936,7 @@ export class Team {
     if (!dt) return;
     const g = this.g,
       P = g.player as unknown as Hero,
-      h = P.position,
+      h = P.swim?.stays ?? P.position,
       jump = h.distanceTo(this.was) > 12 && this.was.x < 1e8 && !P.vehicle && !this.car;
     this.was.copy(h);
     const v = P.vehicle,

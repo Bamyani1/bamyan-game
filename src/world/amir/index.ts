@@ -15,6 +15,7 @@ import { shrine, SHRINE } from './shrine';
 import { rock, type Rock } from './rock';
 import { cascade, isCascade } from './cascade';
 import { lakeSound } from './sound';
+import { Wash } from './wash';
 export function create(g: Game): System {
   const w = g.world,
     J = w.amir,
@@ -57,6 +58,7 @@ export function create(g: Game): System {
       edge = new Edge(g, J!, water);
       swans = new Boats(g, J!, deep.at);
       add(swans.root, false);
+      add((w.wash = new Wash(g)).root, false);
     })().catch((e) => {
       loading = null;
       throw e;
@@ -138,6 +140,7 @@ export function create(g: Game): System {
         calm.value = Math.max(1 - S(t, 8, 10.5), S(t, 16.4, 18.4)) * (1 - S(g.sky.wind, 0.3, 0.6));
       }
       edge?.update(dt);
+      w.wash?.update();
       w.frozen = !!edge?.solid;
       swans?.update(dt);
       if (!tents && w.known(152, 18618) && w.known(447, 18587) && w.known(55, 18558)) {

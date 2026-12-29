@@ -63,7 +63,8 @@ Photos of Wikimedia Commons (category Band-e Amir National Park) were used to lo
 | `cascade.ts` | the slope of boulders beside the quay with its white water |
 | `boats.ts` | swan boats |
 | `camp.ts` | yurts |
-| `edge.ts` | nobody goes into the deep: a wall at the shore, a way out for whoever still lands in deep water, and ice that carries in winter |
+| `edge.ts` | who goes into the deep: a wall at the shore that opens for the hero on foot in free play while it is not cold (it stays shut near the dams), a way out for whoever else lands in deep water, and ice that carries in winter |
+| `wash.ts` | rings, foam and drops round a swimmer, two drawings for all of them |
 | `flats.ts` | lime crust, streams and grass islands painted into the ground tiles below the dams |
 | `signs.ts` | road signs |
 
@@ -72,6 +73,8 @@ The water mirrors the shores with `mirror_h.png` (heights) and `mirror.webp` (co
 The mapped minivan stop (174, 18755) lies in a gap between two walled yards. So the parked minivan, its prompt and the place of arrival are at the road beside it, 18 m away; `src/world/amir/stops.ts` holds both stops, and that the vans stand exactly there is a guess. The camera never goes below a lake (`lakeLevel` in `world.ts`), because the surface can only be seen from above.
 
 There is no moon at the lakes (`g.sky.moonless`), so the Milky Way (`src/world/stars.ts`) is out every clear night and mirrors in the water. Early, in the evening and at night the wind drops and the lakes lie still (`calm` in `water.ts`).
+
+Swimming is `src/actors/swim.ts`: from 1.36 m of water on he floats, below 1.2 m he stands again. `src/actors/sunk.ts` draws his body once more over the lake, because the lake covers what lies in the deep. His clothes stay wet for about two minutes (`SOAKED` in `jan.ts`). Gorgak and Sohrab stay where he went in (`swim.stays`) and come again when he is ashore. Swan boats have no solid, so he keeps beside them. Test: `node tools/qa/swim.mjs`.
 
 In winter the lakes freeze as soon as the weather gives the cold (`g.sky.look.cold`). Snow lies on the ice, the walls, the tents and the boats, no boats are rented out, and the boat man stays at home.
 

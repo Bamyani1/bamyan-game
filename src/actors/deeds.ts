@@ -75,6 +75,8 @@ const sits = (h: Hero) => !!h.sitting || h.riseT > 0 || h.busy || h.posing || h.
     fall: (h) => !h.grounded || h.over.air > 0,
     slide_in: (h) => h.skid.on,
     slide_go: (h) => h.skid.on,
+    swim_idle: (h) => h.swim.on,
+    swim_go: (h) => h.swim.on,
     knockdown: (h) => h.down > 0 || h.state === 'dead' || !!h.limp,
     squat: sits,
     sit_ground: sits,
@@ -102,7 +104,7 @@ export class Deeds {
     const h = this.h;
     return (
       this.now ||
-      (h.riding ? 'ride' : h.roped ? 'rope' : h.aboard ? 'aboard' : !h.grounded ? 'air' : h.crouching ? 'low' : h.real > 0.3 ? 'go' : 'stand') +
+      (h.riding ? 'ride' : h.roped ? 'rope' : h.aboard ? 'aboard' : h.swim.on ? 'swim' : !h.grounded ? 'air' : h.crouching ? 'low' : h.real > 0.3 ? 'go' : 'stand') +
         (h.posing ? '+pose' : '')
     );
   }
