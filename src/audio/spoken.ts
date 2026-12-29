@@ -43,6 +43,7 @@ class Playing implements Spoken {
   buf: AudioBuffer | null = null;
   /** s of it that are heard already, and when this stretch of it began */ from = 0;
   t0 = 0;
+  w0 = 0;
   held = false;
   constructor(
     private v: Voices,
@@ -54,6 +55,9 @@ class Playing implements Spoken {
     readonly who: string,
     readonly near: (() => V3 | null) | null,
   ) {}
+  /* by the clock of the pictures, which also goes on through a halt */ get heard() {
+    return this.on && this.parts.length ? Math.max(0, this.from + (performance.now() - this.w0) / 1000 - this.v.late) : null;
+  }
   stop(fade = 0.09) {
     if (!this.on) return;
     this.on = false;
@@ -81,6 +85,9 @@ export class Voices {
     private g: Game,
     private m: Mixer,
   ) {}
+  /** s from here to the ear: wireless loudspeakers take their time */ get late() {
+    return Math.min(0.5, this.m.ctx.outputLatency || 0);
+  }
   private dirt(k: number) {
     const n = this.m.ctx.createWaveShaper();
     n.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * k) / Math.tanh(k));
@@ -186,6 +193,7 @@ export class Voices {
       o = p.near ?? p.set.from(p.file, p.who),
       many = Array.isArray(o) ? o : [o ?? (() => this.g.player.position)];
     p.t0 = c.currentTime;
+    p.w0 = performance.now();
     p.held = false;
     many.forEach((at, i) => {
       const src = c.createBufferSource(),
@@ -297,7 +305,7 @@ export class Voices {
     this.tick++;
     for (const p of this.now) {
       if (!p.on || !p.parts.length) continue;
-      p.hear(p.from + t - p.t0);
+      p.hear(Math.max(0, p.from + t - p.t0 - this.late));
       if (this.tick % 6 === 0) for (const q of p.parts) this.place(q, WAYS[p.way], p.aside);
     }
   }

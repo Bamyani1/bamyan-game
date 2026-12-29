@@ -8,9 +8,8 @@ import { num, type Pair } from '../../../../core/read';
 import type { CameraShot, V3 } from '../../../../core/types';
 import type { Run, Step } from '../../../run';
 import { flat, V } from '../../noise';
-import { G, SOLID } from '../../../../core/physics';
 import { COUNT } from '../../words';
-import { facing, go, latif, lifts, lose, Low, ready, type Cast, type Lost } from './door_cast';
+import { facing, go, latif, lose, Low, ready, type Cast } from './door_cast';
 import { FAR, from, holds, STORE, Title } from './door_place';
 import { GOAL, LABEL, LATER, NEAR, STAND, type Goal } from './door_words';
 import { Both } from './door_talk';
@@ -18,8 +17,9 @@ import { DOWN } from './place';
 import { PURPOSE } from './words';
 import { says } from './act';
 import { line, type No } from './script';
-import { both, cut, during, face, shine } from './shots';
-import { about, at, begin, goal, near, night, on, say, show, soon, there } from './night';
+import { both, face } from './shots';
+import { WRITTEN } from './written';
+import { about, at, begin, goal, near, night, on, say, soon, tells, there } from './night';
 /** Where Latif stops when he has come out, and Arman before him. */
 const HIS = from(STORE, 1.7, -0.5),
   OPPOSITE = from(STORE, 2.05, 0.6),
@@ -33,7 +33,7 @@ async function takes(m: Run, how: 'take' | 'lift', at: V3, touch: () => void, th
 }
 const mate = (m: Run) => m.people.get('mate') as unknown as Person | undefined;
 /** For who begins again after the blow: the rifle lies in the dust, as it fell. */
-const dropped = (m: Run) => void lose(m, 2.2, on(m, { x: DOWN.x + 0.9, z: DOWN.z - 0.9 }, 0.4)).then((o) => (m.data.lost = o));
+const dropped = (m: Run) => void lose(m, 2.2, on(m, { x: DOWN.x + 0.9, z: DOWN.z - 0.9 }, 0.4));
 /** Slow and on the ground, he finds what lies before him, and the one behind the door. */
 export const store: Step = {
   id: 'store',
@@ -76,7 +76,6 @@ export const store: Step = {
       m.goal(what, how, { way: false });
       const p = { things: lens, open: leaf }[k];
       m.mark('goal', p, 'objective', undefined, k === 'open' ? false : 'small');
-      if (k !== 'open') show(m, p);
     };
     night(m).glints = [{ p: lens.clone().add(V(0, 0.05, 0)), on: () => !done.things && !busy.on }];
     const use = (k: keyof typeof done, p: V3, r: number, label: Pair, run: () => Promise<void>) => {
@@ -114,6 +113,12 @@ export const store: Step = {
       c.lens.visible = false;
       done.things = true;
     });
+    /* he has heard him coming: the blows stop, and what he asks through the door is read */ m.each(() => {
+      if (m.data.calls || !done.things || busy.on || !near(m, d, 4.5)) return;
+      m.data.calls = true;
+      g.ui.hush();
+      tells(m, WRITTEN.door);
+    });
     /* it is quiet now, and somebody calls */ soon(m, 1.6, () => !done.open && says(m, '9.1'));
     use('open', leaf, 1.9, LABEL.open, async () => {
       const lock = () => g.audio.play('door_wood_lock', { pos: leaf, vol: done.things ? 1 : 0.5 });
@@ -129,10 +134,10 @@ export const store: Step = {
       /* he pulls himself up by the door */ if (m.data.low) {
         await m.wait(stands(m));
       }
-      await hesitates(m, c, leaf);
       let k = -1;
       const touch = () => {
         lock();
+        /* what he asked through the door is over */ g.ui.sweep();
         k = 0;
       };
       if (!(await m.guard(reach(P, { how: 'turn', side: 'left', at: lockAt, touch }))) && k < 0) return;
@@ -155,68 +160,6 @@ export const store: Step = {
     stands(m);
   },
 };
-/** The key is in his hand, and he can't turn it yet: he has to tell him. */
-async function hesitates(m: Run, c: Cast, leaf: V3) {
-  /* once: a step away from the lock doesn't bring all of it back */ if (m.data.answered) return;
-  const g = m.g,
-    P = g.player as unknown as Hero,
-    d = c.store.at,
-    key = c.key,
-    p = from(d, 0.95, 0.12),
-    a = V();
-  let t = 0;
-  m.each((dt) => void (t += dt), true);
-  g.ui.hush();
-  P.lies(on(m, p), facing(p, leaf));
-  key.visible = true;
-  P.root.add(key);
-  P.pose = (r: Rig) => {
-    const k = Math.min(1, t / 0.7),
-      q = r.palms[1];
-    r.local('Spine2', a);
-    q.w = k * k * (3 - 2 * k);
-    q.dir = 1;
-    q.p.set(-0.1, a.y - 0.14, a.z + 0.3);
-    q.f.set(0.35, 0.2, 0.9).normalize();
-    q.n.set(0.35, 0.8, -0.45).normalize();
-    q.grip = 0.4;
-    r.lookYaw = 0;
-    /* down to the key, and up to the door when he answers */ r.lookPitch = m.data.answered ? -0.05 : -0.6 * q.w;
-    r.palm(1, a);
-    key.position.copy(a).add(a.set(0.02, 0.022, 0.03));
-  };
-  const side = [1.15, -1.15, 0.8, -0.8, 1.5, -1.5].find(
-    (e) => !g.physics.raycast(V(p.x, c.store.y + 1.4, p.z), V(Math.sin(P.yaw + e), 0, Math.cos(P.yaw + e)), 1.5, SOLID | G.VEHICLE | G.PROP),
-  );
-  try {
-    await m.scene(
-      [
-        {
-          secs: 1,
-          cam: () => m.shot(() => P.position, P.yaw, { az: side ?? 1.15, d: 1.6, h: 1.5, look: 1.47, fov: 40, push: 0.15, dur: 9 }),
-          /* the fire is behind him: without it his face is black */ do: () => shine(m, () => P, 0.35, (side ?? 1) < 0 ? -0.8 : 0.8),
-        },
-        say(line('9.2'), { do: () => (m.data.calls = true) }),
-        say(line('9.3'), {
-          do: () => {
-            m.data.answered = true;
-            /* what he can't say stands in his face */ cut(m, 0.59, () => face(m, P, { d: 1.1, look: 0.02 }));
-            during(m, 0.59, () => mood(P, 'ashamed', 1, 6));
-          },
-        }),
-        /* he can't say it through a door */ { quiet: 1.8, do: () => mood(P, 'ashamed', 1) },
-      ],
-      { stand: 0 },
-    );
-  } finally {
-    m.data.calls = m.data.answered = true;
-    P.pose = null;
-    if (P.rig) P.rig.palms[1].w = 0;
-    mood(P, 'calm', 0);
-    key.visible = false;
-    key.removeFromParent();
-  }
-}
 const stands = (m: Run) => {
   const low = m.data.low as Low | undefined;
   m.data.low = null;
@@ -249,14 +192,7 @@ function knocks(m: Run, c: Cast, on: () => boolean) {
 /** He comes out, looks at him, and then up the lane, where nobody is any more. */
 async function out(m: Run, l: Person, c: Cast) {
   const d = c.store.at,
-    P = m.g.player,
-    cam = P.camera;
-  let t = 0;
-  m.each((dt) => {
-    if ((t += dt) > 1.6) return;
-    const a = facing(P.position, l.position) - cam.yaw;
-    cam.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-3 * dt));
-  }, true);
+    P = m.g.player;
   l.look = P.position;
   mood(l, 'afraid', 0.8, 5);
   await go(m, l, [from(d, 0.32, -0.3)], 1.6);
@@ -329,19 +265,9 @@ function stand(m: Run, l: Person, a: { x: number; z: number }, b: { x: number; z
   P.crouching = false;
   P.lies(on(m, b), facing(b, a));
 }
-/** Beside the rifle in the dust, with room for both and for the camera; where they stand when there is none. */
-function beside(m: Run, p: V3) {
-  const g = m.g,
-    chest = V(p.x, p.y + 1, p.z),
-    room = (a: number, d: number) => !g.physics.raycast(chest, V(Math.sin(a), 0, Math.cos(a)), d, SOLID | G.VEHICLE | G.PROP),
-    a = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1].find((e) => room(e, 1.3) && room(e + Math.PI, 1.6) && (room(e + 1.57, 1.9) || room(e - 1.57, 1.9)));
-  if (a === undefined) return null;
-  return { his: { x: p.x + Math.sin(a) * 0.55, z: p.z + Math.cos(a) * 0.55 }, mine: { x: p.x - Math.sin(a) * 0.75, z: p.z - Math.cos(a) * 0.75 } };
-}
 async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
   const g = m.g,
     P = g.player as unknown as Hero,
-    lost = (m.data.lost as Lost | null) ?? null,
     two = new Both(m, l, glasses),
     /* aimed a little high: they look down when the picture begins, and then up */ him = (o = {}) => face(m, l, { crowd: [P], d: 1.2, look: 0.01, ...o }),
     me = (o = {}) => face(m, P, { crowd: [l], d: 1.2, look: 0.01, ...o }),
@@ -359,12 +285,11 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
       },
       line9('9.4', him),
       line9('9.5', me),
-      line9('9.6', him),
-      line9('9.7', () => both(m, P, l, { d: 1.9, look: -0.12 })),
+      line9('9.7b', () => both(m, P, l, { d: 1.9, look: -0.12 })),
       line9('9.8', him),
       line9('9.9', me),
       {
-        secs: 2.6,
+        secs: 2,
         cam: () => him({ d: 1.05, look: 0.03 }),
         do: () => {
           two.say('long');
@@ -373,7 +298,7 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
         },
       },
       {
-        secs: 3.6,
+        secs: 3.2,
         cam: () => me({ d: 1.4, push: 0.3 }),
         do: () => {
           /* from the hills in the west, where the caves are, once: he is alive */ g.audio.play('wolf_howl', {
@@ -382,33 +307,8 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
           soon(m, 0.6, () => two.say('howl'));
         },
       },
-      line9('9.10'),
       {
-        secs: 3,
-        cam: () => both(m, P, l, { d: 2.7, h: -0.1, look: -0.4 }),
-        do: () => {
-          two.say('gun');
-          two.away = true;
-          glasses.visible = false;
-          const q = lost && beside(m, lost.o.position);
-          if (!lost || !q) return;
-          stand(m, l, q.his, q.mine);
-          lit(m, q.his, q.mine, -1);
-          void lifts(m, l, lost, two.his).catch(() => {});
-        },
-      },
-      say(line('9.11'), {
-        cam: () => both(m, P, l, { d: 2.2, h: -0.05, look: -0.22 }),
-        do: () => {
-          two.say('9.11');
-          cut(m, 0.75, him);
-        },
-      }),
-      line9('9.12', me),
-      line9('9.13', him),
-      { secs: 1.2 },
-      {
-        secs: 8.6,
+        secs: 6.4,
         cam: {
           from: [-90, g.world.heightAt(-90, -120) + 34, -110],
           to: [-86, g.world.heightAt(-90, -120) + 41, -104],
@@ -418,15 +318,15 @@ async function talk(m: Run, l: Person, title: Title, glasses: THREE.Object3D) {
           ease: 'linear',
         },
         do: () => {
-          soon(m, 0.9, () => title.show('SALSAL', true));
-          soon(m, 7.2, () => title.hide());
+          soon(m, 0.6, () => title.show('SALSAL', true));
+          soon(m, 5.3, () => title.hide());
         },
       },
       {
-        secs: 4.6,
+        secs: 3.6,
         do: () => {
           title.show(LATER, false);
-          soon(m, 3.5, () => title.hide());
+          soon(m, 2.6, () => title.hide());
         },
       },
     ],

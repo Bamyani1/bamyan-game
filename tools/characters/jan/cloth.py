@@ -1,10 +1,17 @@
 """Lays the pictures of a piece of clothing on its shape: unfolds the shape, straightens each picture until its marks meet, takes the light out and joins the views."""
 
+from copy import copy
+
+import bpy  # noqa: F401  (must come before wear, it brings bmesh)
 import cv2
 import numpy as np
 from scipy.interpolate import RBFInterpolator
+from scipy.spatial import cKDTree
 
-from trousers import HIGH, LOW, RELIEF
+import folds
+import jacket as cut
+from jacket import BAND, HEM, OPEN
+from trousers import HIGH, LOW, RELIEF, TALL, WAIST
 from skin import bands, fill, linear, normals, raster, smooth, soft, spread, srgb
 from weave import tooth
 
@@ -16,7 +23,6 @@ VIEWS = {"front": ((1, 0, 0), (0, 1, 0)), "look": ((1, 0, 0), (0, 1, 0)), "back"
 def unfold(points, faces, seams=None, margin=0.004, angle=None):
     """Flat place of every face corner in one square. seams: edges to cut along; angle: cut by itself where the shape turns more than this."""
     import bmesh
-    import bpy
 
     d = bpy.data.meshes.new("flat")
     d.from_pydata([tuple(map(float, q)) for q in points], [], [[int(i) for i in f] for f in faces])
@@ -62,6 +68,7 @@ class Flat:
         """part: a number a face, for marks that belong to one part only."""
         self.p, self.size = np.asarray(points, float), size
         self.tri, tuv = corners(faces, uv)
+        self.tuv = tuv
         self.n = normals(self.p, self.tri)
         who, a, b, _ = raster(tuv * size, np.zeros((len(tuv), 3)), size, size)
         self.on, self.who, self.a, self.b = who >= 0, who, a, b
@@ -76,8 +83,8 @@ class Flat:
 
 
 
-def lay(flat, picture, view, marks, block=(), bend=20.0, sharp=3.0, back=None, edge=0.006):
-    """One picture on the piece. marks: for each part ((right, up) in metres, (x, y) in pixels). block: (points, faces) that stand in front. edge: how much of its rim is left out. Returns colour and how well it is seen."""
+def lay(flat, picture, view, marks, block=(), bend=20.0, sharp=3.0, back=None, edge=0.006, faces=None):
+    """One picture on the piece. marks: for each part ((right, up) in metres, (x, y) in pixels). block: (points, faces) that stand in front. edge: how much of its rim is left out. faces: which way the cloth faces at every pixel (facing.py). Returns colour and how well it is seen, and with faces also that way on him."""
     right, away = np.array(VIEWS[view][0], float), np.array(VIEWS[view][1], float)
     im = cv2.imread(picture)[:, :, ::-1] if isinstance(picture, str) else picture
     h, w = im.shape[:2]
@@ -124,7 +131,12 @@ def lay(flat, picture, view, marks, block=(), bend=20.0, sharp=3.0, back=None, e
     cos = np.clip(-(flat.N[flat.on] @ away), 0, 1)
     colour, weight = np.zeros((*flat.on.shape, 3), np.float32), np.zeros(flat.on.shape, np.float32)
     colour[flat.on], weight[flat.on] = np.clip(c, 0, 1), soft((cos - 0.12) / 0.3) * cos**sharp * ok * free * np.isin(part, list(marks))
-    return colour, weight
+    if faces is None:
+        return colour, weight
+    n = np.zeros_like(colour)
+    n[flat.on] = cv2.remap(faces.astype(np.float32), sheet(xy[:, 0]), sheet(xy[:, 1]), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).reshape(-1, 3)[: len(q)]
+    n = folds.unit(n)
+    return folds.unlit(colour, n, weight), weight, n @ np.stack([right, [0, 0, -1.0], away]).astype(np.float32)
 
 
 def even(flat, layers, weights, kinds, goals, wide=0.045, fold=0.5, broad=0.3, grain=1.0, fresh=None, steps=(1.5, 5, 12, 30), near_by=0.6, join=6, top=0.8, most=0.45, deep=1.2):
@@ -261,8 +273,8 @@ BOOT = {
 }
 
 
-def shots(flat, views, folder, away=(), **more):
-    """Every view in turn. away: (picture, x, y, radius, from where) of things that are shapes of their own and are painted over with the cloth beside them."""
+def shots(flat, views, folder, away=(), reader=None, tile=512, **more):
+    """Every view in turn. away: (picture, x, y, radius, from where) of things that are shapes of their own and are painted over with the cloth beside them. reader: facing.Reader, which looks closer at squares of `tile` pixels."""
     for view, (name, (x0, y0, x1, y1), marks) in views.items():
         marks = marks if isinstance(marks, dict) else {k: marks for k in np.unique(flat.part) if k >= 0}
         whole = cv2.imread(f"{folder}/{name}.jpg")
@@ -271,7 +283,7 @@ def shots(flat, views, folder, away=(), **more):
             m, at = cv2.GaussianBlur(m, (0, 0), n / 6)[..., None], np.s_[y - 2 * n : y + 2 * n, x - 2 * n : x + 2 * n]
             whole[at] = whole[at] * (1 - m) + whole[y + dy - 2 * n : y + dy + 2 * n, x + dx - 2 * n : x + dx + 2 * n] * m
         im = whole[y0:y1, x0:x1, ::-1]
-        yield lay(flat, im, view, {k: [(a, (x - x0, y - y0)) for a, (x, y) in m] for k, m in marks.items()}, **more)
+        yield lay(flat, im, view, {k: [(a, (x - x0, y - y0)) for a, (x, y) in m] for k, m in marks.items()}, faces=reader and reader(im, tile), **more)
 
 
 def level(y, on, r):
@@ -336,10 +348,11 @@ def checked(f, c, where, rng, pitch=0.0118, light=(0.150, 0.147, 0.139), dark=(0
     return c * (1 - k) + new * k, np.where(where > 0.5, 0.8 * fold + 0.10 * thread + 0.10 * (1 - dark_), np.log(np.maximum(c.mean(2), 0.004)))
 
 
-def jacket(points, faces, uv, part, wide, elbow, cuff, folder, out, size=2048):
-    """Colour, relief and roughness of the jacket. points: as he stands; wide: metres across the flat picture; elbow, cuff: (middle, half length) and (start, end) along the arm."""
+def jacket(points, faces, uv, part, wide, elbow, cuff, collar_at, folder, out, reader, size=2048):
+    """Colour, relief and roughness of the jacket; the folds go back to jacket.py as a small picture of heights. points: as he stands, the ones from number collar_at on are the collar; wide: metres across the flat picture; elbow, cuff: (middle, half length) and (start, end) along the arm."""
     f = Flat(points, faces, uv, size, part)
-    got = list(shots(f, JACKET, folder, away=BUTTONS))
+    got = list(shots(f, JACKET, folder, away=BUTTONS, reader=reader))
+    way, got = [n for *_, n in got], [(c, w) for c, w, _ in got]
     (_, front), (_, back), *_ = got
     trunk = f.part == 0
     for _, w in got:  # the top of the shoulders is seen by no picture, only smeared
@@ -356,10 +369,27 @@ def jacket(points, faces, uv, part, wide, elbow, cuff, folder, out, size=2048):
         w *= ~collar
     for _, w in got[2:]:  # the patch comes from the back only
         w *= 1 - arm * soft(1.6 - np.hypot((t - elbow[0] - 0.02) / 0.085, (g - 0.3) / 0.75))
+    under = cKDTree(points[collar_at:]).query(f.P[f.on])[0] < 0.016  # the pictures show the collar there
+    clear = np.ones(f.on.shape, np.float32)
+    clear[f.on] = np.where(under & (f.part[f.on] == 0), 0, 1)
+    arrows, sure = folds.steep(f, way, [w for _, w in got], broad=0.05)
+    sure = sure * cv2.erode(clear, np.ones((5, 5))) * ~collar
+    # what is sewn on is a shape of its own: hem, cuffs, pockets, the edges in front
+    near = lambda a, lo, hi, s=0.008: soft((a - lo) / s) * soft((hi - a) / s)
+    right, ahead = f.P[..., 0], soft((0.03 - f.P[..., 1]) / 0.02) * trunk
+    edge = [np.interp(z, OPEN[::-1, 0], OPEN[::-1, k]) for k in (1, 2)]
+    own = ahead * np.maximum.reduce([near(right, -0.189, -0.101) * near(z, 1.138, 1.294), near(right, 0.093, 0.181) * near(z, 1.138, 1.294), near(right, edge[0] - 0.034, edge[0] + 0.02), near(right, edge[1] - 0.02, edge[1] + 0.034)])
+    own = np.maximum.reduce([own, trunk * soft((HEM + BAND + 0.004 - z) / 0.006), arm * soft((t - cuff[0] + 0.004) / 0.004)])
+    n = sum(min(q) < collar_at for q in faces)
+    high, arrows = folds.risen(f, points[:collar_at], faces[:n], uv[:n], arrows, sure * (1 - 0.85 * own), 1)
+    small = cv2.resize(rim(f, np.repeat((high * ~collar)[..., None], 3, 2), 20)[..., 0], (1024, 1024), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(cut.RELIEF, np.clip(small / cut.TALL * 65535 + 32768, 0, 65535).astype(np.uint16))
     round_ = 0.78 * np.sqrt(np.maximum(0, 1 - np.minimum(1, np.abs(t - elbow[0]) / elbow[1]) ** 2.6))
     kinds = np.where(arm & ((np.abs(g - 0.28) < round_) | (t > cuff[0])), 1, 0)
     fresh = swatch(f"{folder}/jacket_front_back_1.jpg", (1930, 560, 2160, 800), 0.159, f)
     c, y, seen = even(f, [a for a, _ in got], [b for _, b in got], kinds, WOOL, fresh=fresh, grain=0.62, top=0.75)
+    tint = np.log(np.maximum(c, 1e-4) / np.array(WOOL)[kinds])
+    c = c * np.exp(-0.75 * smooth(tint - tint @ TONE[:, None], f.on, 0.004 * f.metre)[0])  # the shade in the pictures is a little green
     px, rng = f.metre, np.random.default_rng(8)
     fibres = cv2.GaussianBlur(y, (0, 0), 0.0008 * px) - cv2.GaussianBlur(y, (0, 0), 0.0055 * px)
     felt = sum(k * cv2.GaussianBlur(rng.normal(size=y.shape).astype(np.float32), (0, 0), s) * s * 3.5 for k, s in ((0.6, 0.55), (0.5, 1.1), (0.3, 2.2)))
@@ -368,10 +398,10 @@ def jacket(points, faces, uv, part, wide, elbow, cuff, folder, out, size=2048):
     c = flecks(c, np.where(kinds == 1, 0, 1), px, rng)
     fine = y - cv2.GaussianBlur(y, (0, 0), 0.0035 * px)
     fold = cv2.GaussianBlur(y, (0, 0), 0.0015 * px) - level(y, f.on, 0.018 * px)
-    h = np.where(kinds == 1, 0.00012, 0.00019) * np.clip(fine, -0.8, 0.6) + 0.0011 * np.clip(fold, -0.6, 0.5)
+    h = np.where(kinds == 1, 0.00012, 0.00019) * np.clip(fine, -0.8, 0.6)
     rough = np.where(kinds == 1, 0.72 - 0.20 * np.clip(fold, -0.3, 0.3) + 0.1 * np.clip(fine, -0.5, 0.5), 0.95)
     save(f"{out}/jacket_col.jpg", srgb(rim(f, c)))
-    save(f"{out}/jacket_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
+    save(f"{out}/jacket_nor.jpg", np.where(f.on[..., None], folds.relief(f, arrows, h), [0.5, 0.5, 1.0]))
     save(f"{out}/jacket_rough.jpg", np.repeat(rough[..., None], 3, 2), 88)
     return f, c
 
@@ -387,16 +417,17 @@ def cloud(size, soft_, seed=4):
     return cv2.resize(a / a.std() * 0.5, (size, size), interpolation=cv2.INTER_CUBIC)
 
 
-def trousers(points, faces, uv, folder, out, size=2048):
+def trousers(points, faces, uv, folder, out, reader, size=2048):
     """Colour and relief of the trousers, laid on the drawn places of trousers.py; the front is the picked look itself. His right side is the picture of the left one, turned round.
-    The large creases go back to trousers.py as a small picture of heights."""
+    The folds go back to trousers.py as a small picture of heights."""
     f = Flat(points, faces, uv, size)
     name, (x0, y0, x1, y1), marks = TROUSERS["left"]
     im = cv2.imread(f"{folder}/{name}.jpg")[y0:y1, x0:x1, ::-1]
-    (c0, w0), (c1, w1) = shots(f, {k: TROUSERS[k] for k in ("front", "back")}, folder)
-    ((c4, w4),) = shots(f, {"look": TROUSERS["look"]}, folder, back=(255, 0, 255), sharp=1.6)
-    c2, w2 = lay(f, im, "left", {0: marks})
-    c3, w3 = lay(f, im[:, ::-1].copy(), "right", {0: [((-u, z), (x1 - x0 - 1 - x, y)) for (u, z), (x, y) in marks]})
+    (c0, w0, n0), (c1, w1, n1) = shots(f, {k: TROUSERS[k] for k in ("front", "back")}, folder, reader=reader)
+    ((c4, w4, n4),) = shots(f, {"look": TROUSERS["look"]}, folder, back=(255, 0, 255), sharp=1.6, reader=reader, tile=768)
+    way = reader(im, 512)
+    c2, w2, n2 = lay(f, im, "left", {0: marks}, faces=way)
+    c3, w3, n3 = lay(f, im[:, ::-1].copy(), "right", {0: [((-u, z), (x1 - x0 - 1 - x, y)) for (u, z), (x, y) in marks]}, faces=way[:, ::-1] * [-1, 1, 1])
     x, y, z = f.P[..., 0], f.P[..., 1], f.P[..., 2]
     w2, w3 = w2 * (x > 0.02), w3 * (x < -0.02)
     ahead = -f.N[..., 1]
@@ -413,61 +444,65 @@ def trousers(points, faces, uv, folder, out, size=2048):
     fresh = 0.8 * (fresh - cv2.GaussianBlur(fresh, (0, 0), 0.0022 * f.metre)) + 0.05 * cloud(size, 60, 11)[..., None]  # only the threads: spots of the piece would come back like a camouflage
     c, h_, seen = even(f, [c0, c1, c2, c3, c4], [w0, w1, w2, w3, w4], np.zeros_like(f.part), [COTTON], wide=0.16, fold=1.0, broad=0.35, grain=1.0, fresh=fresh)
     px = f.metre
-    # light falls from above: what is bright leans up, so the way down adds up to the shape of the creases
-    known = cv2.GaussianBlur(seen.astype(np.float32), (0, 0), 0.006 * px) ** 2
-    lean = (cv2.GaussianBlur(h_, (0, 0), 0.0036 * px) - level(h_, f.on, 0.032 * px)) * known
-    tall = (HIGH - LOW) / size
-    high = np.cumsum((np.clip(lean, -0.7, 0.7) * f.on)[::-1], 0)[::-1] * tall * 1.0
-    on = f.on.astype(np.float32)
-    down = lambda a: cv2.sepFilter2D(a.astype(np.float32), -1, np.ones(1), cv2.getGaussianKernel(int(0.022 / tall) * 6 + 1, 0.022 / tall))
-    high = (high - down(high * on) / np.maximum(down(on), 0.05)) * on
-    high = cv2.GaussianBlur(high, (0, 0), 0.0030 * px) * np.interp(z, [0.20, 0.215, 0.56, 0.74, 0.80, 0.86], [0.2, 1.0, 1.0, 0.7, 0.35, 0.0]) * (1 - 0.8 * pocket)
-    small = cv2.resize(rim(f, np.repeat(high[..., None], 3, 2), 20)[..., 0], (384, 768), interpolation=cv2.INTER_AREA)
-    cv2.imwrite(RELIEF, np.clip(small / 0.024 * 65535 + 32768, 0, 65535).astype(np.uint16))
+    arrows, sure = folds.steep(f, [n0, n1, n2, n3, n4], [w0, w1, w2, w3, w4])
+    sure = sure * soft((WAIST - 0.045 - z) / 0.02)
+    high, arrows = folds.risen(f, points, faces, uv, arrows, sure * (1 - 0.8 * pocket), 2)
+    high = high * np.interp(z, [0.20, 0.215, 0.80, 0.90], [0.3, 1.0, 1.0, 0.4])
+    small = cv2.resize(rim(f, np.repeat(high[..., None], 3, 2), 20)[..., 0], (512, 1024), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(RELIEF, np.clip(small / TALL * 65535 + 32768, 0, 65535).astype(np.uint16))
     worn = (np.exp(-(((z - 0.48) / 0.08) ** 2)) + 0.5 * np.exp(-(((z - 0.68) / 0.08) ** 2))) * soft((-y + 0.02) / 0.06) * np.clip(0.6 + 0.6 * cloud(size, 70, 8), 0, 1)
     dust = 0.7 * soft((0.30 - z) / 0.10) * np.clip(0.6 + 0.8 * cloud(size, 40, 9), 0, 1)
     k = np.clip(0.16 * worn + 0.30 * dust, 0, 0.5)[..., None]
-    c = c * np.exp(-0.40 * lean)[..., None]  # half of the shade now comes from the shape
     c = c * (1 - k) + np.array([0.040, 0.039, 0.036]) * np.exp(0.6 * h_)[..., None] * k
     fine = h_ - cv2.GaussianBlur(h_, (0, 0), 0.0025 * px)
-    fold = cv2.GaussianBlur(h_, (0, 0), 0.0012 * px) - level(h_, f.on, 0.008 * px)
-    h = 0.00010 * np.clip(fine, -0.8, 0.6) + 0.0008 * np.clip(fold, -0.5, 0.5)
+    h = 0.00010 * np.clip(fine, -0.8, 0.6)
     c = 0.92 * c * (1 + np.array([0.52, 0.44, 0.32]) * (1 - soft((c.mean(2) - 0.014) / 0.030))[..., None])  # his picture was taken in the shade: the dark parts lighter, the dusty ones as they are
     save(f"{out}/trousers_col.jpg", srgb(rim(f, c)))
-    save(f"{out}/trousers_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
+    save(f"{out}/trousers_nor.jpg", np.where(f.on[..., None], folds.relief(f, arrows, h), [0.5, 0.5, 1.0]))
     return f, c
 
 
 COTTON = np.array([0.0150, 0.0156, 0.0196])
 
 
-def boot(points, faces, uv, part, folder, out, size=2048):
+def boot(points, faces, uv, part, folder, out, reader, size=2048):
     """Colour and relief of one boot, used for both. points: the boot by itself, toe along the first direction; part: 0 upper, 1 sole, 2 tongue."""
     f = Flat(points, faces, uv, size, np.minimum(part, 1) * (part == 1))
-    got = [(c, w) for c, w in shots(f, BOOT, folder, sharp=2.0, edge=0.002)]
+    got = list(shots(f, BOOT, folder, sharp=2.0, edge=0.002, reader=reader, tile=400))
+    round_ = lambda a: np.pad(a, [(0, 0), (AROUND, AROUND)] + [(0, 0)] * (a.ndim - 2), mode="wrap")  # the leather goes once round the picture and meets itself at the heel
+    g = copy(f)
+    g.on, g.N, g.part = round_(f.on), round_(f.N), round_(f.part)
     u, v = (np.arange(size)[None] + 0.5) / size * 2 - 1, (np.arange(size)[:, None] + 0.5) / size / 0.62
     upper = v < 1
     throat = upper & (np.abs(u) < np.interp(v, [0.44, 0.47, 0.62, 1.0], [0, 0.135, 0.16, 0.20])) | (v > 1) & (v < 1.40)
     pad = upper & (v > 0.79) & (np.abs(u) > 0.355)
     kinds = np.where(f.part == 1, 2, np.where(pad, 1, 0))
-    for _, w in got:
+    for _, w, _ in got:
         w *= ~throat & ((np.arange(size)[:, None] + 0.5) / size < 0.945)  # laces are shapes of their own, and between the treads shines the ground
     fresh = swatch(f"{folder}/boot_angled_1.jpg", (430, 720, 660, 900), 0.046, f)
-    c, h_, seen = even(f, [a for a, _ in got], [b for _, b in got], kinds, HIDE, wide=0.05, fold=0.9, broad=0.7, fresh=fresh, near_by=1.0, join=26)
+    got = [[round_(a) for a in x] for x in got]
+    once = np.s_[:, AROUND:-AROUND]
+    c, h_, seen = (a[once] for a in even(g, [a for a, *_ in got], [w for _, w, _ in got], round_(kinds), HIDE, wide=0.05, fold=1.0, broad=1.0, fresh=round_(fresh), near_by=1.0, join=26))
     c = c * np.where(throat & (v < 1), 0.75, 1)[..., None]
     z = f.P[..., 2]
     dust = 0.34 * np.maximum(soft((0.065 - z) / 0.04), 0.8 * soft((f.P[..., 0] - 0.27) / 0.03)) * np.clip(0.55 + 0.9 * cloud(size, 40, 11), 0, 1)
     c = c * (1 - dust[..., None]) + np.array([0.085, 0.064, 0.045]) * (dust * np.exp(0.7 * h_))[..., None]
     px = f.metre
     fine = h_ - cv2.GaussianBlur(h_, (0, 0), 0.0015 * px)
-    fold = cv2.GaussianBlur(h_, (0, 0), 0.0008 * px) - level(h_, f.on, 0.009 * px)
-    h = 0.00006 * np.clip(fine, -0.8, 0.6) + 0.00065 * np.clip(fold, -0.6, 0.5)
+    c = c * np.exp(np.where(f.part == 1, 0.2, 0.55) * np.clip(level(h_, f.on, 0.0008 * px) - level(h_, f.on, 0.02 * px), -0.7, 0.8))[..., None]  # scuffs and seams have to show from two metres away
+    rub = soft((f.P[..., 0] - 0.225) / 0.05) * soft((z - 0.035) / 0.02) * (f.part != 1) * np.clip(0.55 + 0.7 * cloud(size, 26, 12), 0, 1)
+    c = c * (1 - 0.35 * rub[..., None]) + np.array([0.115, 0.066, 0.044]) * (0.35 * rub * np.exp(0.8 * np.clip(h_, -1, 0.8)))[..., None]  # the toe is worn pale
+    arrows, sure = (a[once] for a in folds.steep(g, [n for *_, n in got], [w for _, w, _ in got], broad=0.03))
+    rough = np.clip(0.60 + 0.9 * dust + 0.20 * np.clip(level(h_, f.on, 0.002 * px) - level(h_, f.on, 0.03 * px), -0.3, 0.9) + 0.10 * np.clip(fine, -0.5, 0.5), 0.45, 0.95)  # scuffed places are dull
+    save(f"{out}/boot_rough.jpg", np.repeat(rough[..., None], 3, 2), 90)
+    h = 0.00006 * np.clip(fine, -0.8, 0.6)
     save(f"{out}/boot_col.jpg", srgb(rim(f, c)))
-    save(f"{out}/boot_nor.jpg", np.where(f.on[..., None], normal(f, h), [0.5, 0.5, 1.0]))
+    save(f"{out}/boot_nor.jpg", np.where(f.on[..., None], folds.relief(f, arrows * sure[..., None], h), [0.5, 0.5, 1.0]))
     return f, c
 
 
-HIDE = [np.array([0.038, 0.0185, 0.0115]), np.array([0.0165, 0.0135, 0.012]), np.array([0.026, 0.021, 0.0165])]
+AROUND = 256  # pixels
+HIDE = [np.array([0.055, 0.0262, 0.0178]), np.array([0.0165, 0.0135, 0.012]), np.array([0.026, 0.021, 0.0165])]
 
 
 SHIRT = {
@@ -531,32 +566,31 @@ def scarf(points, faces, uv, folder, out, name="scarf", views=SCARF, size=2048, 
     return f, c
 
 
-def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scratch/pose_", hard="/mnt/project-files/characters/base/hard_poses/hard_poses.npz", only="jacket,boots,trousers,shirt,scarf"):
-    """All pictures of the clothes. work: holds body.npz and the dress.pkl of build.py. only: which parts."""
+def main(work, pictures, out, model, sewing="/mnt/project-files/sangar/part1/sewing/scratch/pose_", hard="/mnt/project-files/characters/base/hard_poses/hard_poses.npz", only="jacket,boots,trousers,shirt,scarf"):
+    """All pictures of the clothes. work: holds body.npz and the dress.pkl of build.py. model: what facing.py reads with. only: which parts."""
     import pickle
 
-    import bpy  # noqa: F401  (must come before wear, it brings bmesh)
-
-    import jacket as cut
+    import facing
     import poses
     import wear
 
     suit, D = wear.Suit(f"{work}/body.npz"), pickle.load(open(f"{work}/dress.pkl", "rb"))
     pose = poses.load(f"{sewing}stand.npz", f"{sewing}aim.npz", hard)[2]["stand"]
-    only = only.split(",")
+    only, reader = only.split(","), facing.Reader(model)
     if "jacket" in only:
         p, c = D["jacket"]["flat"]
         elbow, _ = cut.suit_length(suit)
         end = cut.round_arm(p.rest[(p.sleeve > 0.6) & (p.points[:, 0] > 0)], suit, "L", 1)[1].max()
+        p = p.cut
         stand = [wear.bend(a.points, a.weights, pose) for a in (p, c)]
         faces = p.faces + [[i + len(p.points) for i in f] for f in c.faces]
-        jacket(np.concatenate(stand), faces, list(p.uv) + list(c.uv), np.r_[p.part, np.zeros(len(c.faces), int)], cut.WIDE, (elbow + 0.012, 0.068), (end - cut.CUFF, end), pictures, out)
+        jacket(np.concatenate(stand), faces, list(p.uv) + list(c.uv), np.r_[p.part, np.zeros(len(c.faces), int)], cut.WIDE, (elbow + 0.012, 0.068), (end - cut.CUFF, end), len(p.points), pictures, out, reader)
     if "boots" in only:
         points, faces, uv, part = D["boots"]["flat"]
-        boot(points, faces, uv, np.array(part), pictures, out)
+        boot(points, faces, uv, np.array(part), pictures, out, reader)
     if "trousers" in only:
         a = D["trousers"]["cotton"][0]
-        trousers(a.plain, a.faces, a.uv, pictures, out)
+        trousers(*a.cut, pictures, out, reader)
     if "shirt" in only:
         a = D["shirt"]["jersey"][0]
         shirt(a.points, a.faces, a.uv, pictures, out)
@@ -578,4 +612,4 @@ def main(work, pictures, out, sewing="/mnt/project-files/sangar/part1/sewing/scr
 if __name__ == "__main__":
     import sys
 
-    main(*sys.argv[1:4], **({"only": sys.argv[4]} if len(sys.argv) > 4 else {}))
+    main(*sys.argv[1:5], **({"only": sys.argv[5]} if len(sys.argv) > 5 else {}))

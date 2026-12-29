@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Engine } from './core/engine';
 import { Physics } from './core/physics';
 import { Input } from './core/input';
+import { words } from './game/words';
 import { Assets } from './core/assets';
 import { next } from './core/next';
 import { stood } from './core/later';
@@ -167,6 +168,7 @@ async function boot() {
       }
     },
   } as unknown as Game;
+  words(g);
   g.world.faces = new Faces(g.physics, (x, z, y) => g.world.floorAt(x, z, y));
   const shells = new Shells(g.physics);
   const lost = watch(g, () => !!(window as any).__ready);

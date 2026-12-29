@@ -3,6 +3,7 @@ import type { Town } from './layout';
 import { CS } from './layout';
 import { L, type MB } from './mb';
 import { listed, type Faces } from '../pieces';
+import { crests } from './crest';
 export type { Faces };
 /** Added to the number of a shop: what is taken in when it closes. */ export const GOODS = 2048;
 /** Metres along one piece. */ const PIECE = 8,
@@ -94,7 +95,9 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
       c = keep[t + 2] * 3;
     q[6] += Math.hypot(...normal(p, o, b, c)) / 2;
   }
-  const pieces = new Map<string, number[]>();
+  const pieces = new Map<string, number[]>(),
+    tops = new Map<string, number[]>(),
+    crest = crests(m, T);
   for (let t = 0; t < keep.length; t += 3) {
     const g = base[t / 3],
       a = keep[t] * 3,
@@ -106,13 +109,19 @@ export function faces(m: MB, T: Town, floors: number[]): Faces {
     if (q[6] < TWIG * Math.hypot(q[1] - q[0], q[3] - q[2], q[5] - q[4])) continue;
     const [nx, ny, nz] = normal(p, a, b, c),
       l = Math.hypot(nx, ny, nz);
-    if (l < 1e-5 || Math.abs(ny) > 0.7 * l || Math.max(p[a + 1], p[b + 1], p[c + 1]) < g + 0.1) continue;
+    if (l < 1e-5) continue;
+    /* what he can stand on, where no box carries him */ const top = ny > 0.7 * l,
+      y = (p[a + 1] + p[b + 1] + p[c + 1]) / 3;
+    if (top ? y < g + STEP || crest.carries((p[a] + p[b] + p[c]) / 3, y, (p[a + 2] + p[b + 2] + p[c + 2]) / 3) : Math.max(p[a + 1], p[b + 1], p[c + 1]) < g + 0.1 || ny < -0.7 * l)
+      continue;
     const w3 = e[keep[t] * 4 + 3],
       no = e[keep[t] * 4 + 2] + 256 * (w3 % 4) + (w3 > 3 ? GOODS : 0),
       k = `${Math.floor((p[a] + p[b] + p[c]) / 3 / PIECE)},${Math.floor((p[a + 2] + p[b + 2] + p[c + 2]) / 3 / PIECE)},${no}`;
-    let w = pieces.get(k);
-    if (!w) pieces.set(k, (w = []));
+    const to = top ? tops : pieces;
+    let w = to.get(k);
+    if (!w) to.set(k, (w = []));
     for (const i of [a, b, c]) w.push(p[i], p[i + 1], p[i + 2]);
   }
-  return { ...listed([...pieces].map(([k, w]) => [+k.split(',')[2], w])), hulls: m.hulls };
+  const list = (l: Map<string, number[]>) => listed([...l].map(([k, w]) => [+k.split(',')[2], w]));
+  return { ...list(pieces), tops: list(tops), crests: crest.list, hulls: m.hulls };
 }

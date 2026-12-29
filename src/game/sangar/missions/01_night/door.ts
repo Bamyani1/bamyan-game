@@ -14,7 +14,6 @@ import { HELD, loose, sides } from './door_loose';
 import { GOAL, TAKES } from './door_words';
 import { cries, told } from './act';
 import { line } from './script';
-import { cut, face } from './shots';
 import { arm } from './gun';
 import { AWAY, DOWN } from './place';
 import { at, begin, goal, near, night, note, say, SLUNG, soon, truck } from './night';
@@ -236,7 +235,7 @@ async function struck(m: Run, c: Cast) {
   t.yaw = facing(behind, P.position);
   const left = mark(P.position, 0.3, 1.5);
   const rounds: number = m.data.rifle?.left ?? 0;
-  void lose(m, facing(P.position, left)).then((o) => (m.data.lost = o));
+  void lose(m, facing(P.position, left));
   fell(m, behind);
   P.damage(Math.max(0, P.health - 38));
   for (const k of lying(m)) takeAway(m, k);
@@ -328,14 +327,6 @@ async function struck(m: Run, c: Cast) {
       say(line('8.3'), { do: () => soon(m, 0.7, () => (third.want = 0)) }),
       say(line('8.4'), { cam: his, do: () => (qa.name = B) }),
       say(line('8.5'), { cam: roof }),
-      say(line('8.6'), {
-        cam: his,
-        do: () => {
-          /* he looks at Farhad when he names him, and then it is Jawad's turn */ cut(m, 0.39, () => face(m, en, { d: 1.7, crowd: [a, b, qa, t], fov: 38 }));
-          cut(m, 0.7, his);
-        },
-      }),
-      say(line('8.7'), { cam: roof }),
       { secs: 1.6, cam: his },
       ...loose(m, c, low),
     ],

@@ -62,7 +62,7 @@ export class Tyres {
       m = S.mass,
       rear =
         S.awd && loose
-          ? c.driver === 'player' && tyre[0] < 0.22
+          ? c.driver === 'player' && tyre[0] < 0.22 && !S.calm
             ? 0.55 +
               0.2 * clamp((Math.abs(c.speed) - 6) / 8, 0, 1) /* all four pull it out of a hole; at speed on a dry track most of the pull is at the back */
             : 0.55
@@ -76,7 +76,7 @@ export class Tyres {
         : 0.95,
       /* a patient foot finds a little more on a climb */ climb = 1 + clamp(c.fwd.y * Math.sign(drive), 0, 0.25) * (tyre[0] > 0.22 ? 3.5 : 1.6),
       /* on dry loose ground the player may hang the tail out a little further before the foot comes off */ hang =
-        loose && tyre[0] < 0.22 && c.driver === 'player' && (S.awd || S.loose || S.bike) ? (S.wild ? 0.2 : 0.15) : 0.08,
+        loose && tyre[0] < 0.22 && c.driver === 'player' && !S.calm && (S.awd || S.loose || S.bike) ? (S.wild ? 0.2 : 0.15) : 0.08,
       ease = clamp(full - Math.max(0, Math.abs(c.slip) - hang) * (tyre[0] > 0.22 ? 6 : hang > 0.1 ? 3 : 3.5), 0.12, full),
       tail = S.bike ? 1.12 : 1.05 /* the rear holds a little more than the front: forgiving */,
       cs = Math.cos(c.steer),
@@ -134,13 +134,13 @@ export class Tyres {
         }
         fx = want;
         if (brake > 0.02) {
-          const b = Math.min(S.brake * m * brake * dt * (this.share[i] * 0.4 + 0.6 * (N / (m * 9.81))), hold * 0.91, Math.abs(stopX));
+          const b = Math.min(S.brake * m * brake * dt * (this.share[i] * 0.4 + 0.6 * (N / (m * 9.81))), hold * 0.91 * (S.bite ?? 1), Math.abs(stopX));
           fx -= Math.sign(vx) * b;
-          if (brake > 0.8 && b > hold * 0.9 && sp > 4) skid = Math.max(skid, 0.35);
+          if (brake > 0.8 && b > hold * 0.9 * (S.bite ?? 1) && sp > 4) skid = Math.max(skid, 0.35);
         }
         const s = Math.abs(Math.atan2(vy, Math.max(Math.abs(vx), 0.5))) / tyre[0],
           curve = s < 1 ? s * (2 - s) : 1 - (1 - tyre[1]) * Math.min(1, (s - 1) / 2.5),
-          room = Math.sqrt(Math.max(0.12, 1 - Math.min(1, Math.abs(fx) / hold) ** 2));
+          room = Math.sqrt(Math.max(0.12, 1 - Math.min(1, Math.abs(fx) / (brake > 0.02 ? hold * (S.bite ?? 1) : hold)) ** 2));
         fy = -Math.sign(vy) * Math.min(hold * (sp < 1.5 ? 1 : curve) * room, Math.abs(stopY));
         if (s > 1.15 && sp > 3) skid = Math.max(skid, Math.min(1, (s - 1.15) / 2) * Math.min(1, sp / 7));
       }
