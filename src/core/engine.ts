@@ -36,8 +36,10 @@ C.fog_pars_fragment =
   `#if ${LIT}\n #define vFogView (-vViewPosition)\n#elif defined(USE_FOG)\n varying vec3 vFogView;\n#endif\n` +
   '#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogDensity; uniform vec3 gFogSun; uniform vec3 gSunDir; uniform float gAir;\n#endif';
 C.fog_fragment = /* glsl */ `#ifdef USE_FOG
- { vec3 fv = (vec4(vFogView, 0.0) * viewMatrix).xyz; float fd = length(fv); vec3 fdir = fv / max(fd, 1e-3); fd -= gAir * max(fd - 4e3, 0.0) * (1.0 - smoothstep(1e-4, 2.5e-4, fogDensity)); const float hk = 1.0 / 420.0; float fy = fv.y * hk; float hf = exp(-max(cameraPosition.y, 0.0) * hk) * (abs(fy) < 1e-3 ? 1.0 : (1.0 - exp(-fy)) / fy);
-   vec3 ff = 1.0 - exp(-fogDensity * fd * hf * mix(vec3(0.8, 1.18, 1.36), vec3(1.1), smoothstep(0.0013, 0.0024, fogDensity))); /* thick air is drops and flakes: it takes every colour alike */ float mu = max(dot(fdir, gSunDir), 0.0); vec3 fc = fogColor + gFogSun * (0.35 * mu * mu + 0.65 * pow(mu, 10.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, ff); }
+ { vec3 fv = (vec4(vFogView, 0.0) * viewMatrix).xyz; float fd = length(fv); vec3 fdir = fv / max(fd, 1e-3); float clearK = 1.0 - smoothstep(1e-4, 2.5e-4, fogDensity); const float hk = 1.0 / 420.0; float fy = fv.y * hk; float hf = exp(-max(cameraPosition.y, 0.0) * hk) * (abs(fy) < 1e-3 ? 1.0 : (1.0 - exp(-fy)) / fy);
+   /* two airs: dust that lies in the valley and takes every colour nearly alike, and the clear air above it, which takes blue first and lets the red of the rock through */
+   vec3 fa = fogDensity * (fd - gAir * max(fd - 4e3, 0.0) * clearK) * hf * mix(vec3(0.62, 0.7, 0.78), vec3(1.1), 1.0 - clearK) + vec3(3.0e-6, 7.2e-6, 17.0e-6) * fd * clearK;
+   vec3 ff = 1.0 - exp(-fa); float mu = max(dot(fdir, gSunDir), 0.0); vec3 fc = fogColor + gFogSun * (0.35 * mu * mu + 0.65 * pow(mu, 10.0)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, ff); }
 #endif`;
 /** Shared light code: cloud shadows, light thrown back by sunlit ground, and a fixed 5-tap shadow filter that has no grain. Lit materials get it through the CSM chunk. */
 function patchLight() {
@@ -248,8 +250,8 @@ class Grade extends Effect {
       {
         blendFunction: BlendFunction.NORMAL,
         uniforms: new Map<string, THREE.Uniform>([
-          ['sat', new THREE.Uniform(1.2)],
-          ['con', new THREE.Uniform(0.52)],
+          ['sat', new THREE.Uniform(1.42)],
+          ['con', new THREE.Uniform(0.74)],
           ['hurt', new THREE.Uniform(0)],
           ['grain', new THREE.Uniform(0.018)],
           ['desat', new THREE.Uniform(0)],
@@ -493,7 +495,7 @@ export class Engine {
       resolutionScale: 0.5,
     });
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
-    const vig = new VignetteEffect({ darkness: 0.36, offset: 0.32 });
+    const vig = new VignetteEffect({ darkness: 0.24, offset: 0.32 });
     c.addPass((c.shown = new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)));
     c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
     c.addPass((this.up = new Upscale()));
