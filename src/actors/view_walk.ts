@@ -149,16 +149,16 @@ export class Behind {
     c.dist = this.pos.distanceTo(S);
   }
   /** where keep() wants the view, m from his neck */ private aim = 3.3;
-  /** beside a wall: how much of that counts, how far back and how far to his right the view stands, m */ private by = 0;
+  /** beside a wall: its share, and how far back and to his right the view stands, m */ private by = 0;
   private byV = { v: 0 };
   private back = 0;
   private backV = { v: 0 };
   private out = 0;
   private outV = { v: 0 };
-  /** the free way back at the side it changes to, m, while that is too narrow */ private pass = 9;
+  /** the free way back at the side it changes to, m */ private pass = 9;
   /** where the last picture was taken: m back, m to his right */ private stood = new THREE.Vector2();
   private fell = false;
-  /** 0..1 no room at his side, so that the view rises over him */ private shut = 0;
+  /** 0..1 no room at his side: the view rises */ private shut = 0;
   /** m the view stands to his side */ private wide = 0.66;
   /** 0..1 between walls, and the free way in eight directions, m */ private close = 0;
   private free = new Float32Array(8).fill(3);
@@ -183,11 +183,11 @@ export class Behind {
       z = Math.cos(yaw);
     return out.set(p.x - s * l - z * x, p.y - Math.sin(pitch) * d, p.z - z * l + s * x);
   }
-  /** m to his side, `side` at most, at which his head stands no farther than EDGE from the middle of the picture, `d` metres before the lens */
+  /** m to his side, `side` at most, at which his head stands within EDGE, `d` metres before the lens */
   private edge(d: number, side: number) {
     return Math.sign(side) * Math.min(Math.abs(side), EDGE * tan(this.fov) * Math.min(1.78, this.c.aspect) * d);
   }
-  /** How far back the view can stand, `side` metres to his right at most, and still see him with a wall behind him. The nearer, the closer to him, or he would leave the picture. */
+  /** How far back the view can stand, `side` metres to his right at most, with a wall behind him. The nearer, the closer to him, or he would leave the picture. */
   private rail(side: number, yaw: number, pitch: number, most: number, go = NOWHERE) {
     const c = this.c,
       from = _a.copy(this.neck).add(go),
@@ -206,7 +206,7 @@ export class Behind {
     }
     return a;
   }
-  /** With a wall behind him the view would show only his back: it passes him at his side as far as he stays in the picture. Where there is no room for that he gives way. */
+  /** With a wall behind him the view passes him at his side as far as he stays in the picture. Where there is no room for that he gives way. */
   private shoulder(dt: number, yaw: number, pitch: number, mx: number, mz: number) {
     const c = this.c,
       near = Math.min(this.dist, this.aim),
@@ -216,7 +216,7 @@ export class Behind {
       z = Math.cos(yaw),
       cp = Math.cos(pitch),
       place = () => this.stood.set((p.x - this.pos.x) * s * cp + (p.y - this.pos.y) * Math.sin(pitch) + (p.z - this.pos.z) * z * cp, (p.x - this.pos.x) * z - (p.z - this.pos.z) * s);
-    /* a wall that was there in one picture has moved it anyway */ const soft = dt > 0 && !(this.fell && k > 0);
+    const soft = dt > 0 && !(this.fell && k > 0);
     this.by = soft ? spring(this.by, this.byV, k, 0.12, dt) : dt > 0 ? 1 : k;
     if (k <= 0 && this.by < 0.01) {
       this.by = this.byV.v = this.backV.v = this.outV.v = this.shut = 0;
@@ -236,11 +236,11 @@ export class Behind {
         }
       back = Math.min(back, this.pass);
       if (soft) {
-        /* he walks away from the wall: the view stands still until he is far enough */ if (back > this.back) this.back = Math.min(back, this.back + Math.max(0, mx * s + mz * z));
+        /* he walks away from the wall: the view stands still */ if (back > this.back) this.back = Math.min(back, this.back + Math.max(0, mx * s + mz * z));
         this.back = spring(this.back, this.backV, back, back < this.back ? 0.12 : this.back < 1 ? 0.18 : 0.3, dt);
         const was = this.out,
           to = spring(was, this.outV, this.edge(this.back, side), 0.16, dt);
-        /* the way to his other side is narrower: first closer to him, then over */ this.pass = this.rail(to, yaw, pitch, Math.max(0.2, this.back));
+        /* narrower on the way to his other side: first closer to him */ this.pass = this.rail(to, yaw, pitch, Math.max(0.2, this.back));
         if (this.pass < this.back - 0.05) this.outV.v = 0;
         else {
           this.out = to;
@@ -254,7 +254,7 @@ export class Behind {
       }
       let now = this.rail(this.out, yaw, pitch, Math.max(0.2, this.back)),
         least = dt > 0 ? this.back - now : 0;
-      /* a corner comes in from the side: past it rather than in to him, if that is the shorter way */ if (least > 0.2) {
+      /* past a corner that comes in from the side, if that is shorter */ if (least > 0.2) {
         const x = this.out;
         for (const f of [0.6, 0.2, -0.2, -0.6, -1]) {
           const l = this.rail(x * f, yaw, pitch, this.back),
@@ -294,7 +294,7 @@ export class Behind {
   /** 0..1 the view stands over what is behind him, and how far back there, m */ private over = 0;
   private overV = { v: 0 };
   private far = 0;
-  /** No room at his sides, but what stands behind him is no taller than he, like a rickshaw or a garden wall: the view goes up and then back over it. */
+  /** What stands right behind him is no taller than he, like a rickshaw: the view goes up and then back over it. */
   private above(dt: number, shut: boolean, s: number, z: number, pitch: number) {
     if (!shut && this.over < 0.01) return void (this.over = this.overV.v = this.far = 0);
     const c = this.c,
@@ -516,7 +516,7 @@ export class Behind {
       this.dist = goal;
       this.dv.v = 0;
     } else {
-      /* he walks away from what is behind him: the view stands still */ if (goal > this.dist) this.dist = Math.min(goal, this.dist + Math.max(0, mx * Math.sin(vy) + mz * Math.cos(vy)));
+      if (goal > this.dist) this.dist = Math.min(goal, this.dist + Math.max(0, mx * Math.sin(vy) + mz * Math.cos(vy)));
       const left = goal - this.dist,
         T = left < 0 || this.dist < 1.8 ? (post ? 0.35 : soon || (left > 0 && left < 0.9 && this.dist < 1.2 ? 0.1 : 0.2)) : 0.45;
       /* coming out fast it brakes in time */ this.dist = spring(
