@@ -22,6 +22,7 @@ export interface Subject {
   head: THREE.Vector3;
   eyeYaw: number;
   /** metres farther back than usual */ far?: number;
+  /** and higher */ up?: number;
 }
 const damp = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 /** Moves a number to `to` in about `time` seconds: it starts and ends softly, where damp() would start with a jerk. `v` keeps its speed. */
@@ -818,7 +819,7 @@ export class Camera implements CameraRig {
     // pivot: follows closely sideways, softly in height so that stairs and kerbs do not shake the view
     this.high = this.snap ? this.mount : damp(this.high, this.mount, 4, dt);
     const lens = s.vehicle ? 0 : this.scope,
-      h = this.high * 0.75 + s.aim * 0.14 + this.aimed.up * lens + (s.vehicle ? (s.bike ? 1.35 : Math.max(1.65, s.top + 0.35)) : 1.56 - s.crouch * 0.42);
+      h = (s.up ?? 0) + this.high * 0.75 + s.aim * 0.14 + this.aimed.up * lens + (s.vehicle ? (s.bike ? 1.35 : Math.max(1.65, s.top + 0.35)) : 1.56 - s.crouch * 0.42);
     const acc = dt > 0 ? (v - this.lastSpeed) / dt : 0;
     this.lastSpeed = v;
     this.lag = damp(this.lag, s.vehicle ? Math.max(-0.5, Math.min(1.1, acc * (this.wild ? 0.12 : 0.07) + v * 0.012)) : 0, this.wild ? 4.5 : 3, dt);

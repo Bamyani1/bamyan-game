@@ -387,6 +387,9 @@ export class Rig {
     this.setLod(0);
   }
   private shade: (THREE.SkinnedMesh | null)[] = [null, null];
+  /** the body with fewer corners */ get light(): readonly THREE.SkinnedMesh[] {
+    return this.low;
+  }
   /** Hair made of cards is cut out by its picture, so it casts its own shadow. */
   private hair(m: THREE.SkinnedMesh) {
     return [m.material].flat().some((t) => t.alphaTest > 0) && (m.geometry.index?.count ?? 0) > 25000;
