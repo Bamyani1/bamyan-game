@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { press } from '../world/tracks';
 import { lamps } from './beam';
+import { SEAT } from './model';
 import { Under } from './under';
 import type { Game } from '../core/types';
 /** GPU particles in a ring buffer: position and size are functions of age, so the CPU only writes a particle once. */
@@ -73,12 +74,13 @@ export class Fx {
         sunDir: g.engine.uniforms.gSunDir,
         sun: { value: new THREE.Color() },
         amb: { value: this.amb },
+        cab: SEAT,
       },
-      vertexShader: /* glsl */ `attribute vec4 p0,v0,c0,q0,r0; uniform float now; uniform vec2 wind; varying vec2 vU; varying vec4 vC; varying float vG,vY,vS,vR; varying vec3 vW; 
+      vertexShader: /* glsl */ `attribute vec4 p0,v0,c0,q0,r0; uniform float now,cab; uniform vec2 wind; varying vec2 vU; varying vec4 vC; varying float vG,vY,vS,vR; varying vec3 vW; 
       void main(){ float age=now-p0.w, life=v0.w, t=age/life; if(life<=0.||t<0.||t>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
         float dr=r0.x; vec3 p=p0.xyz+v0.xyz*(1.-exp(-dr*age))/dr; p.y+=r0.y>0.?r0.y*age*(.4+.6*t):.5*r0.y*age*age; p.xz+=wind*r0.z*age*min(1.,age*.7); p.y=max(p.y,q0.w+.02);
         float sz=max(.02,q0.x+q0.y*sqrt(max(age,0.))); float an=q0.z+age*(fract(q0.z*7.)-.5)*.9; vec2 u=position.xy; vec2 r=vec2(u.x*cos(an)-u.y*sin(an),u.x*sin(an)+u.y*cos(an)); vec4 mv=viewMatrix*vec4(p,1.); mv.xy+=r*sz; gl_Position=projectionMatrix*mv; vW=(vec4(mv.xyz-viewMatrix[3].xyz,0.)*viewMatrix).xyz;
-        vU=u*2.; vC=vec4(c0.rgb,c0.a*smoothstep(0.,min(.22,.15*life),age)*pow(1.-t,1.4)*smoothstep(.3+.3*sz,1.2+1.3*sz,-mv.z)); /* a cloud fades before it fills the whole view */ vG=r0.w; vY=q0.w; vS=sz; vR=q0.z; }`,
+        vU=u*2.; vC=vec4(c0.rgb,c0.a*smoothstep(0.,min(.22,.15*life),age)*pow(1.-t,1.4)*smoothstep(.3+.3*sz,1.2+1.3*sz,-mv.z)*smoothstep(1.6*cab,2.4*cab+.001,-mv.z)); /* a cloud fades before it fills the whole view */ vG=r0.w; vY=q0.w; vS=sz; vR=q0.z; }`,
       fragmentShader: /* glsl */ `uniform sampler2D puffs; uniform vec3 sunDir,sun,amb; varying vec2 vU; varying vec4 vC; varying float vG,vY,vS,vR; varying vec3 vW;
       void main(){ float d=dot(vU,vU); if(d>1.) discard; float ns=texture2D(puffs,vU*.125+vec2(vR*1.37,vR*.73)).r; float a=vC.a*smoothstep(1.,.1,d+(.5-ns)*.75)*smoothstep(-.02,min(.7,.35*vS),vW.y-vY); a*=mix(1.,(1.-d)*(.35+ns),vG); if(a<.003) discard;
         vec3 nn=normalize(vec3(vU,sqrt(max(0.,1.-d))+.25)); vec3 s=(viewMatrix*vec4(sunDir,0.)).xyz; float df=clamp(dot(nn,s)*.5+.5,0.,1.); vec3 vd=normalize(vW-cameraPosition); float fw=pow(max(dot(vd,sunDir),0.),6.); vec3 c=vC.rgb*(sun*(df*df*.62+.12+fw*.9)*.3183+amb*.8); c=mix(c,vC.rgb*(3.+5.*ns),vG); gl_FragColor=vec4(c*a,a*(1.-.75*vG)); }`,
