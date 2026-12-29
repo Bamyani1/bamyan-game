@@ -51,6 +51,7 @@ export abstract class Trial extends Act {
   /** Who races against him. */ protected rivals(_run: Run, _c: Course): Rivals | null {
     return null;
   }
+  /** How many people walk about during the round, 0 to 1. */ protected walkers = 0.35;
   protected foes: Rivals | null = null;
   protected grid: Grid = { gap: 8.5, side: 2 };
   /** Money for the first, the second and the third. */ protected prize = [300, 150, 80];
@@ -166,7 +167,7 @@ export abstract class Trial extends Act {
     g.vehicles.clearHeat();
     g.vehicles.heatEnabled = false;
     g.vehicles.setTraffic(0);
-    g.npcs.setAmbient(0.35);
+    g.npcs.setAmbient(this.walkers);
     P.heal(100);
     const wait = this.fetch();
     if (wait) await run.guard(wait);

@@ -48,6 +48,11 @@ export class Track {
           }
     return s < 0 ? null : { s, off: b };
   }
+  within(x: number, z: number, r: number) {
+    const p = this.road.p;
+    for (let k = 0; k < p.length; k += 12) if (Math.hypot(p[k] - x, p[k + 2] - z) < r) return true;
+    return false;
+  }
   has(x: number, z: number) {
     const q = this.near(x, z);
     return !!q && q.off < this.road.w / 2;

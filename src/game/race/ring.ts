@@ -43,6 +43,7 @@ export class RingRace extends Offroad {
   protected half = 6.9;
   protected round = true;
   protected loan: Look = 'urus';
+  /* nobody walks where cars come at 250 km/h */ protected walkers = 0;
   protected slip = 5;
   protected prize = [1200, 700, 400];
   constructor(

@@ -292,7 +292,7 @@ class Zoo {
         x = hx + Math.cos(a) * r,
         z = hz + Math.sin(a) * r,
         sl = w.slopeAt(x, z);
-      if (sl < 0.05 || sl > 0.34 || w.urbanAt(x, z) > 0.12 || !w.isClear(x, z, 40)) continue;
+      if (sl < 0.05 || sl > 0.34 || w.urbanAt(x, z) > 0.12 || !w.isClear(x, z, 40) || w.tracks.some((t) => t.within(x, z, 350))) continue;
       let ok = true;
       for (let k = 0; k < 14 && ok; k++) {
         const e = (k / 14) * TAU,

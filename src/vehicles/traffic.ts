@@ -238,9 +238,11 @@ export class Traffic {
     x.roads.about(p.x, p.z);
     const open = x.roads.open(p.x, p.z),
       out = open * 120;
-    /* one road through empty country: few cars, seen from further away */ const want = Math.round(
-      clamp(x.roads.metres / (45 + 75 * open), 3, 18) * this.density * (g.q.has('qa') && g.q.has('fulltraffic') ? 1 : busy(g.sky.time)),
-    );
+    /* one road through empty country: few cars, seen from further away; none while he drives on a race track */ const racing =
+      !!x.player && g.world.tracks.some((t) => t.near(p.x, p.z));
+    const want = racing
+      ? -2
+      : Math.round(clamp(x.roads.metres / (45 + 75 * open), 3, 18) * this.density * (g.q.has('qa') && g.q.has('fulltraffic') ? 1 : busy(g.sky.time)));
     for (const c of cars) {
       const d = Math.hypot(c.position.x - p.x, c.position.z - p.z);
       c.seen = !this.hidden(c.position.x, c.position.z, d);
