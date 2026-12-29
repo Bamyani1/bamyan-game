@@ -48,7 +48,10 @@ export const RIDES: Ride[] = !REDCITY
         hours: 0.25,
         card: '7 km up the river to Khawal',
         tip: 'Snow, a lift and skis to borrow, from 6:30 to 17:00.',
-        /* the dry part of the west verge, clear of the run-out and of the yard of the hut */ stop: (w) => near(w, 1433, 5028, 1424, 5200, 0, -0.75),
+        /* between two trees of the west verge, clear of the run-out and of the yard of the hut */ stop: (w) => ({
+          ...near(w, 1428, 5043.4, 1424, 5200, 0, 0, 1),
+          foot: { x: 1428.6, z: 5038, yaw: -0.6 },
+        }),
       },
       AMIR,
       RED,
@@ -83,7 +86,7 @@ export const RIDES: Ride[] = !REDCITY
         hours: 0.2,
         card: '6 km into the Kakrak valley',
         tip: 'More than a hundred caves and an empty niche.',
-        stop: (w) => near(w, 1866, 1722, 1864, 1840, 0, 1.6),
+        stop: (w) => ({ ...near(w, 1866, 1722, 1864, 1840, 0), foot: { x: 1867.8, z: 1713, yaw: 1.6 } }),
       },
       {
         id: 'airport',
@@ -94,7 +97,7 @@ export const RIDES: Ride[] = !REDCITY
         hours: 0.08,
         card: '2 km to the high ground south of the town',
         tip: 'The runway on the high ground above the town.',
-        /* the wall of the plot lies on the west side */ stop: (w) => near(w, -179, 1056, -185, 1020, Math.PI, 1.6),
+        /* on the street in front of the terminal */ stop: (w) => near(w, -115, 1045, -90, 1047, 0, 0.1),
       },
       {
         id: 'gholghola',
