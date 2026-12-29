@@ -1,10 +1,10 @@
 """Small Japanese hatchback of the 2000s, the bright city car of Kabul and Bamyan, modelled for this game from usual proportions; no part of another model and nothing of a photo is in it. Three skins: walls, bonnet, cabin.
-PEEK=1: no baking. Then: finish.mjs build/hatch.glb hatch.glb '{"max":2048,"tex":{"tyre_":{"col":"tyre_dust.png","nor":"tyre_nor.png","arm":"tyre_arm.png","color":[0.055,0.055,0.053,1]},"disc":{"col":"rimh_col.png","arm":"rimh_arm.png"},"*":{"col":"hatch_col.png","arm":"hatch_arm.png"}},"skip":["glass","glass_lamp","lens","headlight","reverse"]}'"""
+PEEK=1: no baking. Then: finish.mjs build/hatch.glb hatch.glb '{"max":2048,"tex":{"tyre_":{"col":"tyre_dust.png","nor":"tyre_nor.png","arm":"tyre_arm.png","color":[0.055,0.055,0.053,1]},"disc":{"col":"rimh_col.png","arm":"rimh_arm.png"},"*":{"col":"hatch_col.png","arm":"hatch_arm.png"}},"skip":["glass","glass_lamp","lamphouse","lens","headlight","reverse"]}'"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from body import *
 PEEK=os.environ.get("PEEK");reset()
 M=dict(paint=mat("paint",(.78,.77,.75),.25),black=mat("plastic",(.030,.030,.031),.6),void=mat("void",(.010,.010,.010),.95),rubber=mat("rubber",(.014,.014,.014),.6),glass=mat("glass",(.03,.04,.04),.05,0,.42),lens=mat("lens",(.55,.58,.58),.05,0,.20),
- lamp=mat("headlight",(.70,.72,.73),.14,.3),tail=mat("taillight",(.34,.007,.006),.2),ind=mat("indicator",(.72,.20,.015),.22),back=mat("reverse",(.6,.6,.58),.2),chrome=mat("chrome",(.62,.62,.61),.22,1),inner=mat("interior",(.085,.080,.075),.9),seat=mat("seat",(.075,.072,.075),.9),cover=mat("glass_lamp",(.55,.58,.58),.05,0,.16),house=mat("lamphouse",(.11,.112,.115),.35,.6),rim=mat("disc",(.74,.74,.74),.36,.2))
+ lamp=mat("headlight",(.70,.72,.73),.14,.3),tail=mat("taillight",(.34,.007,.006),.2),ind=mat("indicator",(.72,.20,.015),.22),back=mat("reverse",(.6,.6,.58),.2),chrome=mat("chrome",(.62,.62,.61),.22,1),inner=mat("interior",(.085,.080,.075),.9),seat=mat("seat",(.075,.072,.075),.9),cover=mat("glass_lamp",(.55,.58,.58),.05,0,.16),house=mat("lamphouse",(.30,.305,.31),.30,.75),rim=mat("disc",(.74,.74,.74),.36,.2))
 YF,YR,R,TR=-1.175,1.215,.288,.722
 BELT,RAIL,ROOF=.955,1.415,1.515
 Z=np.array([.19,.27,.36,.46,.56,.66,.76,.86,.92,.955]);T_=dict(W=[.755,.798,.821,.831,.829,.8215,.8285,.8235,.809,.797],yf=[-1.73,-1.785,-1.805,-1.810,-1.800,-1.780,-1.735,-1.66,-1.60,-1.56],yr=[1.74,1.790,1.805,1.810,1.806,1.796,1.786,1.776,1.768,1.762])
@@ -59,7 +59,7 @@ V,N_,F=S.take("paint","rubber");LI=fromskin("lining",V-N_*.014,-N_,[f[::-1] for 
 deci(LI,2200,False);del LI["n"]
 # ---- lamps and grille
 nose=lambda c,n,f:f!=CAB and c[1]<-1.05 and n[1]<0 and not flat(n,0,1,.90);tl=lambda c,n,f:c[1]>1.53 and flat(n,2,-1,-.6) and n[1]>0 and not flat(n,0,1,.93)
-LA=rnd([(.375,.600),(.430,.690),(.560,.775),(.700,.835),(.790,.835),(.790,.690),(.700,.625),(.52,.590)],.022);S.cut(LA,FRONT,"lampglass",nose)
+LA=rnd([(.375,.600),(.430,.690),(.560,.775),(.700,.798),(.790,.798),(.790,.690),(.700,.625),(.52,.590)],.022);S.cut(LA,FRONT,"lampglass",nose)
 S.cut(rnd([(-.29,.625),(-.31,.690),(.31,.690),(.29,.625)],.014),FRONT,"grille",nose);S.cut(rnd([(-.40,.285),(-.46,.405),(.46,.405),(.40,.285)],.025),FRONT,"intake",nose);S.cut(rnd([(.560,.335),(.575,.440),(.715,.450),(.700,.335)],.03),FRONT,"fogwell",nose)
 TA=rnd([(.625,.735),(.625,1.030),(.90,1.120),(.90,.735)],.02)
 for a,b,t in ((0,.795,"tback"),(.801,.872,"tind"),(.878,2,"tred")): S.cut(TA.intersection(rect(0,a,2,b)),FRONT,t,tl)

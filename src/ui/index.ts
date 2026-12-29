@@ -160,6 +160,10 @@ export class Hud implements UiApi {
   private flash = el('div', 'b-flash', this.top);
   private fadeEl = el('div', 'b-fade', this.top);
   private big = el('div', 'b-count', this.stage);
+  private pts = el('div', 'b-drift', this.hudEl);
+  private ptsW = el('span', '', this.pts);
+  private ptsN = el('b', '', this.pts);
+  private ptsX = el('i', '', this.pts);
   private veil = el('div', 'b-veil', this.top);
   /** above the black, so that a mission can begin and end on it */ private ban = el('div', 'b-banner', this.top);
   private cash = el('div', 'b-cash', this.corner);
@@ -217,6 +221,7 @@ export class Hud implements UiApi {
     el('span', '', this.skip, 'Next line, hold to skip');
     for (const e of [
       this.les,
+      this.pts,
       this.obj,
       this.met,
       this.tim,
@@ -678,6 +683,21 @@ export class Hud implements UiApi {
     void b.offsetWidth;
     b.style.animationDuration = secs + 's';
     b.classList.add('in');
+  }
+  score(n: number | null, how = '') {
+    this.pts.hidden = n === null;
+    if (n === null) return;
+    const over = how === 'done' || how === 'lost';
+    this.ptsW.textContent = how === 'lost' ? 'Drift lost' : 'Drift';
+    this.ptsN.textContent = String(n);
+    if (this.ptsX.textContent !== (over ? '' : how)) {
+      this.ptsX.textContent = over ? '' : how;
+      this.pts.classList.remove('up');
+      void this.pts.offsetWidth;
+      if (how && !over) this.pts.classList.add('up');
+    }
+    this.pts.classList.toggle('done', how === 'done');
+    this.pts.classList.toggle('lost', how === 'lost');
   }
   meter(label: Words | null, v = 0, max = 1) {
     this.met.hidden = !label;

@@ -1,11 +1,11 @@
 """Toyota HiAce of the nineties (H100, long, 4WD) as shared taxi with painted flowers, modelled for this game from its proportions; no part of another model and nothing of a photo is in it. One skin cut like the one of the Patrol (skin.py).
-PEEK=1: no baking. Then: finish.mjs build/hiace.glb hiace.glb '{"max":2048,"tex":{"tyre_":{"col":"tyre_dust.png","nor":"tyre_nor.png","arm":"tyre_arm.png","color":[0.055,0.055,0.053,1]},"disc":{"col":"rimv_col.png","arm":"rimv_arm.png"},"*":{"col":"hiace_col.png","arm":"hiace_arm.png"}},"skip":["glass","film","lens","headlight","reverse"]}'"""
+PEEK=1: no baking. Then: finish.mjs build/hiace.glb hiace.glb '{"max":2048,"tex":{"tyre_":{"col":"tyre_dust.png","nor":"tyre_nor.png","arm":"tyre_arm.png","color":[0.055,0.055,0.053,1]},"disc":{"col":"rimv_col.png","arm":"rimv_arm.png"},"*":{"col":"hiace_col.png","arm":"hiace_arm.png"}},"skip":["glass","glass_lamp","lamphouse","film","lens","headlight","reverse"]}'"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from skin import *
 from mathutils.kdtree import KDTree
 PEEK=os.environ.get("PEEK");reset();rng=np.random.default_rng(5)
 M=dict(paint=mat("paint",(.78,.77,.73),.30),low=mat("lower",(.30,.31,.32),.36,.25),black=mat("plastic",(.030,.030,.031),.6),void=mat("void",(.010,.010,.010),.95),rubber=mat("rubber",(.014,.014,.014),.7),
- glass=mat("glass",(.03,.04,.04),.06,0,.36),film=mat("film",(.008,.10,.030),.08,0,.86),lens=mat("lens",(.55,.58,.58),.05,0,.20),lamp=mat("headlight",(.70,.72,.73),.14,.3),tail=mat("taillight",(.34,.007,.006),.2),ind=mat("indicator",(.72,.20,.015),.22),back=mat("reverse",(.6,.6,.58),.2),
+ glass=mat("glass",(.03,.04,.04),.06,0,.36),film=mat("film",(.008,.10,.030),.08,0,.86),lens=mat("lens",(.55,.58,.58),.05,0,.20),cover=mat("glass_lamp",(.55,.58,.58),.05,0,.16),house=mat("lamphouse",(.34,.345,.35),.30,.75),lamp=mat("headlight",(.70,.72,.73),.14,.3),tail=mat("taillight",(.34,.007,.006),.2),ind=mat("indicator",(.72,.20,.015),.22),back=mat("reverse",(.6,.6,.58),.2),
  chrome=mat("chrome",(.62,.62,.61),.22,1),steel=mat("steel",(.16,.15,.14),.55,.6),inner=mat("interior",(.15,.135,.12),.9),seat=mat("seat",(.085,.045,.035),.9),
  red=mat("deco_red",(.55,.015,.035),.35),blue=mat("deco_blue",(.015,.075,.42),.35),green=mat("deco_green",(.012,.24,.085),.35),gold=mat("deco_gold",(.70,.36,.02),.35),pink=mat("deco_pink",(.62,.05,.22),.35))
 YF,YR,R,TR=-1.475,1.115,.335,.700
@@ -62,7 +62,7 @@ wave=lambda z,a,k,s:[(x,z+s*a*abs(math.sin(x*k))) for x in np.linspace(0,.75,31)
 S.cut(inn.intersection(Polygon(wave(1.700,.030,21,1)+[(.75,2),(0,2)])),FRONT,"film",nose,only=("glass",));S.cut(inn.intersection(Polygon(wave(1.395,.022,14,-1)+[(.75,1),(0,1)])),FRONT,"film",nose,only=("glass",))
 rw=rnd([(-.69,1.285),(-.655,1.815),(.655,1.815),(.69,1.285)],.06);S.cut(rw,FRONT,"rubber",tail);S.cut(rw.buffer(-.022),FRONT,"glass",tail,only=("rubber",))
 # lining: the skin from inside, taken before the fine cuts
-V,N_,F=S.take("paint","rubber");LI=fromskin("lining",V-N_*.014,-N_,[f[::-1] for f in F if sum(V[i][2] for i in f)/3>.52 and not (-1.95<sum(V[i][1] for i in f)/3<-1.0 and sum(V[i][2] for i in f)/3<.80)],M["inner"])
+V,N_,F=S.take("paint","rubber");LI=fromskin("lining",V-N_*.014,-N_,[f[::-1] for f in F if sum(V[i][2] for i in f)/3>.52 and not (-1.95<sum(V[i][1] for i in f)/3<-1.0 and sum(V[i][2] for i in f)/3<.80) and not (sum(V[i][1] for i in f)/3<-1.98 and sum(V[i][2] for i in f)/3<1.05)],M["inner"])
 deci(LI,2000,False);del LI["n"]
 # ---- lamps, grille; silver below
 LA=rnd([(.385,.782),(.385,.978),(.62,.988),(.95,.985),(.95,.772)],.010);S.cut(LA.buffer(.013),FRONT,"rubber",nose);S.cut(rect(-3,.759,-2.002,.998),SIDE,"rubber",cheek,only=("paint",));S.cut(LA.intersection(rect(0,0,.655,2)),FRONT,"lampglass",nose,only=("rubber",));S.cut(LA.intersection(rect(.667,0,2,2)),FRONT,"cornerw",nose,only=("rubber",));S.cut(rect(-3,.772,-2.015,.985),SIDE,"corner",cheek,only=("rubber",))
@@ -101,13 +101,16 @@ seam([(0,1.008),(.80,1.008)],FRONT);seam([(.0,1.262),(.76,1.262)],FRONT);seam([(
 EDGE_={t:S.take(t) for t in ("tred","tind","tback","lampglass","corner")}
 DECO=("red","blue","green","gold","pink")
 for t,m in (("paint","paint"),("low","low"),("rubber","rubber"),("glass","glass"),("film","film"),*((d,d) for d in DECO)): fromskin(t if t!="paint" else "skin",*S.take(t),M[m])
-for t,d,m in (("grille",.055,"void"),("tback",.005,"back"),("tind",.005,"ind"),("tred",.005,"tail"),("corner",.008,"ind"),("cornerw",.006,"red"),("lampglass",.006,"lamp")): push(S,t,d,M[m],M["rubber"] if m!="lamp" else M["chrome"])
-for t in ("corner",): V,N_,F=S.take(t);fromskin(t+"_g",V-N_*.001,N_,F,M["lens"])
+V,N_,F=S.take("lampglass");fromskin("lampcover",V-N_*.001,N_,F,M["cover"])  # ribbed glass, behind it a bowl and a bulb
+for t,d,m in (("grille",.055,"void"),("tback",.005,"back"),("tind",.005,"ind"),("tred",.005,"tail"),("corner",.008,"ind"),("cornerw",.008,"ind"),("lampglass",.075,"house")): push(S,t,d,M[m],M["rubber"] if m!="house" else M["house"])
+for t in ("corner","cornerw"): V,N_,F=S.take(t);fromskin(t+"_g",V-N_*.001,N_,F,M["cover"])
 HALF=[];BOTH=[]
 def add(*o): HALF.extend(o);return o[0]
 def both(*o): BOTH.extend(o);return o[0]
 def sx(y,z): h=BV.ray_cast(Vector((3,y,z)),Vector((-1,0,0)))[0];return h.x if h else .84
 def fy(x,z,s=1): h=BV.ray_cast(Vector((abs(x),-4*s,z)),Vector((0,s,0)))[0];return h.y if h else -2.2*s
+y=fy(.610,.880)+.006;q=.090
+add(lathe("bowl",[(q*.36,.062),(q*.62,.052),(q*.84,.034),(q,.008),(q*1.04,.004),(q*1.04,.014)],M["chrome"],26,"Y",(.520,y,.880)),lathe("bulb",[(0,.030),(q*.20,.032),(q*.27,.046),(q*.38,.062)],M["lamp"],14,"Y",(.520,y,.880)),box("lbar",(.520,y+.022,.880),(.10,.004,.004),M["chrome"]))
 # bumpers: a section led along the plan, round the corners to the wheel arch
 def bumper(front,sec,m,a0,off=.0):
     p=ring(.60);p=p[:NC[0]+NC[1]+1] if front else p[-(NC[4]+NC[3]+1):][::-1]

@@ -136,6 +136,7 @@ export class Hero implements PlayerApi {
   knees = new Knees();
   busy = false;
   private was = false;
+  /** the car or bike he sits in */ private seated: Vehicle | null = null;
   private hidden = false;
   private subj: Subject;
   private times = { punch_l: 0.25, punch_r: 0.27, kick: 0.4 } as Record<string, number>;
@@ -1888,6 +1889,7 @@ export class Hero implements PlayerApi {
   }
   private change() {
     this.was = this.riding;
+    this.seated = this.was ? this.vehicle : null;
     this.skid.on = false;
     this.limp?.end();
     this.limp = null;
@@ -1950,7 +1952,7 @@ export class Hero implements PlayerApi {
       g = this.g;
     const v = this.riding ? this.vehicle : null,
       sb = this.subj;
-    if (this.riding !== this.was) this.change();
+    /* also straight from one car into another */ if (this.riding !== this.was || v !== this.seated) this.change();
     if (v) {
       this.position.copy(v.position);
       this.p.copy(v.position);

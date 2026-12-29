@@ -6,9 +6,10 @@ import { next } from '../core/next';
 import { G, SOLID, groups, RAPIER } from '../core/physics';
 import { Brain } from './ai';
 import { POWER } from './beam';
+import { Points, ROOF, type Special } from './special';
 import { Car, type Ctx } from './car';
 import { DOORS, OPEN } from './doors';
-import { Dash } from './cabin';
+import { Dash } from './gauges';
 import { Tank } from './fuel';
 import { Fx } from './fx';
 import { Models, Visual } from './model';
@@ -181,6 +182,9 @@ export function create(g: Game): System {
     if (!c) return;
     x.player = null;
     c.driver = null;
+    if (hooked) g.ui.teach(null);
+    hooked = false;
+    c.special?.left();
     c.ctl = { gas: 0, brake: 1, steer: 0, hand: false };
     c.touched = g.time;
     exitWait = false;
@@ -711,9 +715,57 @@ export function create(g: Game): System {
       }
     }
   }
+  const points = new Points(),
+    met = new Set<string>();
+  let hookT = 0,
+    fresh = false,
+    hooked = false,
+    shown = 0;
+  /** The keys of the four cars of the typed words: Q and L (special.ts). */
+  function skill(c: Car, Z: Special) {
+    const I = g.input,
+      W = Z.winch,
+      k = c.spec.skills!;
+    if (!met.has(c.look) && c.driver === 'player') {
+      met.add(c.look);
+      g.ui.toast([cap(name(c))], Z.keys, false, true);
+    }
+    if (k.lamps && I.pressed('KeyL')) {
+      Z.lamps = !Z.lamps;
+      g.audio.play('ui_click', { vol: 0.4 });
+    }
+    if (I.pressed('KeyQ')) {
+      const m = Z.press();
+      if (m) {
+        g.audio.play('ui_click', { vol: 0.5 });
+        g.ui.toast(m[0], m[1], false, true);
+      } else if (W) {
+        hookT = g.time;
+        fresh = !W.on;
+        if (fresh) {
+          if (W.toggle() === 'on') g.ui.teach(['Hold {Q}: wind in   {Q} short: let go']);
+          else g.ui.toast(['Nothing to hook on to'], ['Point the front at a rock, a tree or a car, up to 30 metres away.'], false, true);
+        }
+      }
+    }
+    if (W?.on) {
+      W.reel = I.down('KeyQ') && g.time - hookT > 0.25;
+      if (!fresh && I.released('KeyQ') && g.time - hookT < 0.25) W.free();
+      if (!W.on) g.ui.teach(null);
+    } else if (W && hooked) g.ui.teach(null);
+    hooked = !!W?.on;
+  }
+  function score(dt: number, c: Car | null) {
+    const p = points.update(dt, c && c.spec.drift ? c : null, g.time);
+    if (p) {
+      g.ui.score(Math.round(p.n / 10) * 10, p.over ? (p.lost ? 'lost' : 'done') : p.times > 1 ? `x${p.times}` : '');
+      shown = p.over ? 1.6 : 9;
+    } else if (shown > 0 && (shown -= dt) <= 0) g.ui.score(null);
+  }
   function drive() {
     const c = x.player;
     g.input.driving = !!c;
+    g.input.slides = !!c?.spec.drift;
     if (!c) return;
     const I = g.input,
       C = c.ctl,
@@ -745,6 +797,20 @@ export function create(g: Game): System {
     } else {
       C.gas = g1 - b1;
       C.brake = 0;
+    }
+    const Z = c.special;
+    if (Z) {
+      Z.both =
+        !!c.spec.skills!.start &&
+        ((I.down('KeyW') && I.down('KeyS')) || (I.trigger.gas > 0.5 && I.trigger.brake > 0.5)) &&
+        Math.abs(v) < (Z.both ? 3 : 1.5) &&
+        !exitWait;
+      if (Z.both) {
+        /* with the wheel turned the burning tyres swing it round */ const turn = c.spec.skills!.start === 'burn' && Math.abs(C.steer) > 0.45;
+        C.gas = turn ? 1 : 0;
+        C.brake = turn ? 0 : 1;
+        C.drift ||= turn;
+      }
     }
     if (exitWait) {
       C.gas = 0;
@@ -941,7 +1007,8 @@ export function create(g: Game): System {
           g.audio.play('ui_click', { vol: 0.4 });
         }
         if (radio && I.pressed('KeyZ')) g.audio.radio('song');
-        if (I.pressed('KeyR') && (c.flipped || Math.abs(c.speed) < 2)) c.free();
+        if (c.special) skill(c, c.special);
+        if (I.pressed('KeyR') && (c.flipped || (Math.abs(c.speed) < 2 && !(c.special && I.usingPad)))) /* there LB is the key Q as well */ c.free();
         if (
           (I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box)) /* there it is the next gear */ &&
           (g.time > lock || (B && !B.out && B.t > 1)) /* pressed while he still sits down: right after it */
@@ -962,6 +1029,7 @@ export function create(g: Game): System {
         }
       } else if (jam > 0) jam = 0;
       else if (jam < 0) jam = Math.min(0, jam + dt);
+      score(dt, c);
       if (radio && (!c || c.dead)) radioOff();
       if (toot) {
         if (!c || c.dead || (!I.down('KeyH') && g.time > tootT)) {
@@ -984,15 +1052,17 @@ export function create(g: Game): System {
       for (let i = list.length - 1; i >= 0; i--) list[i]?.frame(dt, g.physics.alpha, camP, night);
       const s = x.fx.spot,
         p = x.player;
-      if (p?.lights && !p.mute) {
+      const roof = !!p?.special?.lamps && !p.dead;
+      if (p && !p.mute && (p.lights || roof)) {
         const h = p.model.heads;
         v.copy(h[0]);
         if (h[1]) v.add(h[1]).multiplyScalar(0.5);
+        if (roof) v.set(0, ROOF[1], ROOF[2]);
         v.applyMatrix4(p.root.matrixWorld);
         s.position.copy(v);
         s.target.position.copy(v).addScaledVector(p.fwd, 14).addScaledVector(p.up, -0.1);
         s.target.updateMatrixWorld();
-        s.intensity = POWER * clamp((night - 0.1) * 3, 0, 1);
+        s.intensity = POWER * (roof ? 2.6 : 1) * clamp((night - 0.1) * 3, 0, 1);
       } else s.intensity = 0;
       x.fx.end(dt);
       tank.update(dt);

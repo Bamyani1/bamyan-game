@@ -7,6 +7,7 @@ import { picture } from '../core/picture';
 import { blank, level } from '../core/plain';
 import { ajar, cutDoors, DOORS, hinge, REAR, TURN_NORMAL, TURN_PLACE } from './doors';
 import { LINK, link } from './links';
+import { Move, MOVES, pose } from './moves';
 import { plates } from './plates';
 import type { Sway } from './cabin';
 import { Riders } from './riders';
@@ -43,6 +44,7 @@ export interface Model {
   fork: { parts: Part[]; pos: THREE.Vector3; axis: THREE.Vector3 } | null;
   wheel: Wheel | null;
   /** arms and springs that go along with the wheels */ links: { part: Part; use: number[] }[];
+  /** wing, flaps and lamps that move or shine by themselves */ moves: { part: Part; use: number[] }[];
   heads: THREE.Vector3[];
   tails: THREE.Vector3[];
   tris: number;
@@ -78,8 +80,8 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     else if(kd==3.){ vec2 q=abs(fract(vL.xy*130.)-.5); bc*=mix(1.,.55+.8*smoothstep(.48,.1,max(q.x,q.y)),fine); }
     else if(kd==4.||kd==6.) bc*=.92+.2*fine*sin(vL.y*800.);
     float nz=vn(vL*3.1)*.6+vn(vL*11.)*.4; vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float upk=clamp(dot(normalize(vNormal),upv),0.,1.);
-    float run=vn(vL*vec3(13.,1.1,13.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
-    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.38; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.35;
+    float run=vn(vL*vec3(31.,1.6,31.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
+    vDust=clamp(dst*((.12+.5*upk+.13*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.38; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.35;
     float vMud=0., vSnow=0.; if(mudk>.01){ float sp=vn(vL*vec3(7.,5.,7.)+3.)*.55+vn(vL*vec3(23.,17.,23.))*.45; float fly=smoothstep(.66,.74,vn(vL*vec3(44.,34.,44.))+.22*(mudk-vL.y)); vMud=max(smoothstep(.0,.22,mudk*.95-smoothstep(.15,1.05,vL.y)*1.15+(sp-.5)*.8-.2*upk),fly*step(vL.y,.35+mudk*.95)*step(.12,mudk)*.85*(1.-smoothstep(.25,.7,upk)*step(.05,.62-vn(vL*vec3(9.,9.,9.)+5.))))*(kd==5.||kd==7.?.15:1.)*(kd>1.5&&kd<6.5?.6:1.); }
     if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);`,
     );
@@ -98,7 +100,8 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       float hl=vn(vec3(vL.x*7.,vL.y*260.+vL.z*22.,vL.z*3.)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.5,.49,.46),smoothstep(.62,.74,hl)*.26*(1.-kept)); /* hairline scratches */
       float cp=vn(vL*150.)*vn(vL*31.+5.), hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp+.16*hitk)*.8*(1.-kept)); /* stone chips: a few millimetres, on the nose and along the sills */ }
     ${SURFACE.colour}
-    if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
+    if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?(kept>.5?vec3(.034,.032,.031):vec3(.30,.27,.23))*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
+    if(kept>.5&&kd!=7.&&kd!=11.&&kd!=9.&&(kd!=1.||!gl_FrontFacing)){ float cd=length(vViewPosition), lit=gl_FrontFacing?upk:clamp(-dot(normalize(vNormal),upv),0.,1.); bc+=vec3(.040,.038,.036)*(.75+.5*nz)*(1.-.85*lit)*(kd==5.||!gl_FrontFacing?smoothstep(2.4,1.3,cd):smoothstep(1.5,1.,cd))*smoothstep(.13,.03,max(bc.r,bc.g)); } /* light thrown back from floor and seats, for who sits inside: a black roof is never without shape */
     float cav=1.; /* dust lies in the shade of seams and hollows too */
     #ifdef USE_ROUGHNESSMAP
       cav=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).r,vC.a);
@@ -116,6 +119,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_ROUGHNESSMAP
     gAO=mix(1.,mix(texture2D(roughnessMap,vRoughnessMapUv).r,1.,.25*kept),vC.a);
     #endif
+    if(kept>.5&&kd==5.){ roughnessFactor=mix(.8,.52,step(.1,max(vC.r,vC.g))); gAO=mix(mix(.85,.55,smoothstep(1.3,2.4,length(vViewPosition))),gAO,.3*vC.a); } /* leather and cloth: the picture is too coarse for what is seen from a hand's breadth */
     if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.5; /* the coat under the varnish (paint.ts) */
     roughnessFactor=mix(mix(mix(mix(roughnessFactor,1.,vDust),.62,vMud),.95,vSnow),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`,
     )
@@ -125,12 +129,12 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_METALNESSMAP
       metalnessFactor*=mix(1.,texture2D(metalnessMap,vMetalnessMapUv).b,vC.a);
     #endif
-    if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.12;
+    if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.12; else if(kd==9.) metalnessFactor=0.;
     metalnessFactor*=1.-max(max(vDust,vB.w),max(vMud,vSnow));`,
     )
     .replace(
       '#include <emissivemap_fragment>',
-      'if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*lampOn(vL.x>0.?2.:4.)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*lampOn(8.)*3.5; }',
+      'if(kd==12.) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*2.5; if(vM.z>1.5){ if(vM.z<2.5) totalEmissiveRadiance+=vec3(1.,.9,.72)*lampOn(1.)*7.; else if(vM.z<3.5) totalEmissiveRadiance+=vec3(1.,.03,.015)*vB.z*4.5; else if(vM.z<4.5) totalEmissiveRadiance+=vec3(1.,.36,.03)*lampOn(vL.x>0.?2.:4.)*5.; else if(vM.z>5.5&&vM.z<6.5) totalEmissiveRadiance+=vec3(1.,.97,.9)*lampOn(8.)*3.5; }',
     );
   if (!glass)
     f = f.replace(
@@ -160,6 +164,7 @@ export interface Wheel {
   axis: THREE.Vector3;
   up: THREE.Vector3;
   r: number;
+  /** gauges in the model: for each panel its place, how far it looks up and to his left */ panels?: number[];
 }
 export class Models {
   riders!: Riders;
@@ -428,7 +433,7 @@ export class Models {
           G = a.aC.getY(i),
           B = a.aC.getZ(i),
           ro = a.aM.getX(i),
-          me = a.aM.getY(i);
+          me = kind === KINDS.tyre ? 0 : a.aM.getY(i);
         if (use) {
           const q = at(i);
           col.setRGB(tx[q] / 255, tx[q + 1] / 255, tx[q + 2] / 255, THREE.SRGBColorSpace);
@@ -443,6 +448,10 @@ export class Models {
           }
           if (m.transparent && tx[q + 3] < 128) clear[i] = 1;
           if (rt) {
+            const s = paint ? 1 : 0.2 + (0.8 * rt[q]) / 255; /* the shade in corners, which the near version takes from the picture */
+            R *= s;
+            G *= s;
+            B *= s;
             ro *= rt[q + 1] / 255;
             me *= rt[q + 2] / 255;
           }
@@ -470,6 +479,7 @@ export class Models {
       R[2] = Math.max(R[2], Math.abs(P[i * 3 + 2]));
     }
     const out = (j: number) => Math.max(Math.abs(P[j * 3]) / R[0], Math.abs(P[j * 3 + 1] - R[1]) / R[1], Math.abs(P[j * 3 + 2]) / R[2]);
+    /* lining that would come to lie in the skin itself, and show through it as grey patches */ const under = [0, 1, 2].map(() => new Uint8Array(n));
     const weld = (l: number) => {
       if (l < 1) return P;
       const Q = P.slice(),
@@ -478,10 +488,11 @@ export class Models {
       let v = 0;
       src.forEach(({ part, mat }, e) => {
         const a = part.geo[0].attributes.position,
-          c = part.cells[Math.min(l, part.cells.length) - 1];
+          c = part.cells[Math.min(l, part.cells.length) - 1],
+          thin = slim(part.geo[0]);
         for (let i = 0; i < a.count; i++) {
           const j = v + i,
-            k = (key[j] = (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
+            k = (key[j] = thin[i] ? -1 - j : (mat ? e + 1 : 0) * 2 ** 36 + square(a.getX(i), a.getY(i), a.getZ(i), c)),
             b = best.get(k);
           if (b === undefined || out(j) > out(b)) best.set(k, j);
         }
@@ -489,6 +500,7 @@ export class Models {
       });
       for (let j = 0; j < n; j++) {
         const b = best.get(key[j])!;
+        if (M[j * 4 + 2] === 5 && M[b * 4 + 2] !== 5) under[l][j] = 1;
         for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q];
       }
       return Q;
@@ -504,13 +516,14 @@ export class Models {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', pos.get(lods[z])!);
       for (const [k, v] of Object.entries(at)) g.setAttribute(k, v);
-      g.setIndex(ix);
+      const U = under[lods[z]];
+      g.setIndex(ix.filter((_, i) => !(U[ix[(i = i - (i % 3))]] && U[ix[i + 1]] && U[ix[i + 2]])));
       g.computeBoundingSphere();
       g.computeBoundingBox();
       return g;
     });
   }
-  private far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts'], links: Model['links']): Far {
+  private far(body: Part[], fork: Part[], wheels: WheelInfo[], wheelParts: Model['wheelParts'], links: Model['links'], moves: Model['moves']): Far {
     // body parts first and in order: dents are copied over by offset
     const src: { part: Part; mat?: THREE.Matrix4; from: number }[] = [...body, ...fork].filter((p) => !p.glass).map((part) => ({ part, from: 0 }));
     for (const w of wheels)
@@ -518,6 +531,7 @@ export class Models {
         if (e.group === w.group && !e.part.glass)
           src.push({ part: e.part, mat: new THREE.Matrix4().compose(w.pos, w.left ? new THREE.Quaternion() : _flip, _one), from: 2 });
     for (const { part, use } of links) for (let i = 0; i < use.length / LINK; i++) src.push({ part, mat: link(use, i, [], new THREE.Matrix4()), from: 0 });
+    for (const { part } of moves) if (!part.glass) src.push({ part, from: 0 });
     const groups = [...new Set(wheelParts.map((e) => e.group))];
     return {
       body: this.bake(src, [1, 2, 1]),
@@ -550,7 +564,7 @@ export class Models {
     this.single = /^(truck|jingle|tanker)/.test(spec.file);
     this.fine = /^(bugatti|urus|utopia|patrol|wagon|hiace|hatch|canter)$/.test(spec.file);
     this.low = spec.file === 'corolla';
-    const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_)/.test(o.name);
+    const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_|move_)/.test(o.name);
     const I = new THREE.Matrix4();
     const L = spec.cells ?? [0.055, 0.13];
     const body = this.merge(meshes(src, I, special), L);
@@ -611,7 +625,8 @@ export class Models {
       rel(so).decompose(pos, q, sc);
       const ps = this.merge(meshes(so, new THREE.Matrix4().makeTranslation(-pos.x, -pos.y, -pos.z)), []);
       if (ps[0]) {
-        wheel = { part: ps[0], pos: pos.clone(), ...tilt(ps[0].geo[0]) };
+        const use = so.userData.use as number[] | undefined;
+        wheel = { part: ps[0], pos: pos.clone(), ...tilt(ps[0].geo[0]), panels: Array.isArray(use) ? use : undefined };
       }
     }
     const links: Model['links'] = [];
@@ -619,11 +634,16 @@ export class Models {
       if (/^link_/.test(o.name) && Array.isArray(o.userData.use))
         for (const part of this.merge(meshes(o, I), [])) links.push({ part, use: o.userData.use as number[] });
     });
+    const moves: Model['moves'] = [];
+    src.traverse((o) => {
+      if (/^move_/.test(o.name) && Array.isArray(o.userData.use)) for (const part of this.merge(meshes(o, I), [])) moves.push({ part, use: o.userData.use as number[] });
+    });
     const box = new THREE.Box3();
     for (const p of body) box.union(p.geo[0].boundingBox!);
     const lamps = (k: number) => {
       const s = [new THREE.Vector3(), new THREE.Vector3()],
-        n = [0, 0];
+        n = [0, 0],
+        all: THREE.Vector3[] = [];
       for (const p of [...body, ...(fork?.parts ?? [])]) {
         const a = p.geo[0].attributes;
         for (let i = 0; i < a.position.count; i++)
@@ -635,10 +655,12 @@ export class Models {
             s[j].y += a.position.getY(i);
             s[j].z += z;
             n[j]++;
+            all.push(new THREE.Vector3().fromBufferAttribute(a.position as THREE.BufferAttribute, i));
           }
       }
       const r = s.filter((_, i) => n[i]).map((v, i) => v.divideScalar(n.filter((x) => x)[i]));
       if (r.length === 2 && Math.abs(r[0].x - r[1].x) < 0.25) return [r[0].add(r[1]).multiplyScalar(0.5)];
+      /* two lamps on one side: the glow stands on one of them, not between them */ for (const v of r) v.copy(all.reduce((a, b) => (b.distanceToSquared(v) < a.distanceToSquared(v) ? b : a)));
       return r;
     };
     let heads = lamps(2),
@@ -650,7 +672,7 @@ export class Models {
     tails.forEach((h) => (h.z -= 0.08));
     let tris = 0;
     for (const p of body) tris += p.geo[0].index!.count / 3;
-    const far = this.far(body, fork?.parts ?? [], wheels, wheelParts, links),
+    const far = this.far(body, fork?.parts ?? [], wheels, wheelParts, links, moves),
       hw = spec.open ? spec.size[0] / 2 : Math.min(hx, spec.size[0] / 2 + 0.05),
       doors = [DOORS[spec.file], REAR[spec.file]].filter((d) => d);
     if (doors.length)
@@ -662,7 +684,7 @@ export class Models {
         p.geo[0] = geo;
         for (const l of p.geo) for (const k of Object.keys(geo.attributes)) l.setAttribute(k, geo.attributes[k]);
       }
-    return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, links, heads, tails, tris };
+    return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, links, moves, heads, tails, tris };
   }
 }
 /** Four numbers into a list. `set([...])` makes and throws away a list each time, half a million times for all vehicles. */
@@ -719,6 +741,21 @@ function cab(s: Spec) {
 /** Number of the grid cube of size c that holds a corner, 12 bits for each way. A number is found again many times faster than a text. */
 const square = (x: number, y: number, z: number, c: number) => ((Math.round(x / c) + 2048) * 4096 + Math.round(y / c) + 2048) * 4096 + Math.round(z / c) + 2048;
 /** Vertex clustering for distant versions. */
+const _slim = new WeakMap<THREE.BufferGeometry, Uint8Array>();
+/** Corners of long thin tubes, as on a roof rack: they keep their place in the far versions, where a grid would swallow them. */
+function slim(g: THREE.BufferGeometry) {
+  let r = _slim.get(g);
+  if (r) return r;
+  _slim.set(g, (r = new Uint8Array(g.attributes.position.count)));
+  const a = g.attributes.position,
+    ix = g.index!;
+  for (let i = 0; i < ix.count; i += 3) {
+    const t = [0, 1, 2].map((q) => ix.getX(i + q)),
+      l = t.map((j, q) => Math.hypot(a.getX(j) - a.getX(t[(q + 1) % 3]), a.getY(j) - a.getY(t[(q + 1) % 3]), a.getZ(j) - a.getZ(t[(q + 1) % 3])));
+    if (Math.min(...l) < 0.014 && Math.max(...l) > 0.2 && t.every((j) => a.getY(j) > 1.2 && g.attributes.aM.getZ(j) === 0)) for (const j of t) r[j] = 1;
+  }
+  return r;
+}
 export function cluster(g: THREE.BufferGeometry, c: number) {
   const p = g.attributes.position as THREE.BufferAttribute,
     n = g.attributes.normal as THREE.BufferAttribute,
@@ -729,8 +766,14 @@ export function cluster(g: THREE.BufferGeometry, c: number) {
     cs = new Float64Array(N),
     map = new Map<number, number>(),
     side = (v: number) => Math.round(v * 1.2) + 1;
+  const thin = slim(g);
   for (let i = 0; i < N; i++) {
     cs[i] = square(p.getX(i), p.getY(i), p.getZ(i), c);
+    if (thin[i]) {
+      cs[i] = -1 - i;
+      rep[i] = i;
+      continue;
+    }
     const k = cs[i] * 4096 + (((side(n.getX(i)) * 3 + side(n.getY(i))) * 3 + side(n.getZ(i))) * 8 + m.getZ(i)) * 16 + ((col.getX(i) * 9) | 0),
       r = map.get(k);
     if (r === undefined) map.set(k, i);
@@ -889,6 +932,10 @@ export class Visual {
   private fork: THREE.Group | null = null;
   private sw: THREE.Mesh | null = null;
   private arms: { mesh: THREE.InstancedMesh; use: number[] }[] = [];
+  private flaps: { mesh: THREE.InstancedMesh; use: number[] }[] = [];
+  /** how far each moving part is turned and lifted, 0 to 1 (moves.ts) */ turn = new Float32Array(MOVES);
+  lift = new Float32Array(MOVES);
+  /** the lamps with a switch of their own */ private own = new THREE.InstancedBufferAttribute(new Float32Array(4), 4);
   driver: THREE.InstancedMesh;
   lod = -1;
   cargo = new THREE.Object3D();
@@ -955,6 +1002,12 @@ export class Visual {
       m.castShadow = m.receiveShadow = true;
       this.root.add(m);
       this.arms.push({ mesh: m, use });
+    }
+    for (const { part, use } of model.moves) {
+      const m = one(inst(part.geo[0], this.a, use[10] === Move.Lamps ? this.own : this.b), part.mat);
+      m.castShadow = m.receiveShadow = true;
+      this.root.add(m);
+      this.flaps.push({ mesh: m, use });
     }
     this.farLods = model.far.body.slice(0, 2).map((g) => inst(g));
     this.far = one(this.farLods[0], ms.plain);
@@ -1063,6 +1116,7 @@ export class Visual {
       a[3] !== this.a4.array[3] ||
       Math.abs(b[0] - damage) > 0.005 ||
       b[1] !== head ||
+      (this.flaps.length && this.own.array[1] !== (this.turn[Move.Lamps] > 0.5 ? 1 : 0)) ||
       Math.abs(b[2] - tail) > 0.01 ||
       Math.abs(b[3] - burnt) > 0.01
     ) {
@@ -1074,6 +1128,10 @@ export class Visual {
       for (let i = 0; i < WHEELS; i++) {
         this.a4.array.set(a, i * 4);
         this.b4.array.set(b, i * 4);
+      }
+      if (this.flaps.length) {
+        this.own.array.set([damage, this.turn[Move.Lamps] > 0.5 ? 1 : 0, 0, burnt]);
+        this.own.needsUpdate = true;
       }
       this.a.needsUpdate = this.b.needsUpdate = this.a4.needsUpdate = this.b4.needsUpdate = true;
     }
@@ -1094,7 +1152,7 @@ export class Visual {
       p.mesh.visible = near;
       p.mesh.castShadow = sh === 2 || (sh === 1 && p.mesh === this.main);
     }
-    for (const w of [...this.wm, ...this.arms]) {
+    for (const w of [...this.wm, ...this.arms, ...this.flaps]) {
       w.mesh.visible = near;
       w.mesh.castShadow = sh === 2;
     }
@@ -1148,6 +1206,7 @@ export class Visual {
         for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, link(use, i, this.drop, _m));
         mesh.instanceMatrix.needsUpdate = true;
       }
+    for (const { mesh, use } of this.flaps) if (mesh.visible) pose(mesh, use, this.turn[use[10]], this.lift[use[10]]);
     if (this.sw?.visible && m.wheel) this.sw.quaternion.setFromAxisAngle(m.wheel.axis, steer * TURNS);
   }
   /** Pushes body vertices near p (root space) along dir. */
@@ -1249,6 +1308,8 @@ export class Visual {
     this.driver.visible = false;
     this.spinA.fill(0);
     this.drop.fill(0);
+    this.turn.fill(0);
+    this.lift.fill(0);
     this.lod = -1;
     for (const c of [...this.cargo.children]) this.cargo.remove(c);
   }
