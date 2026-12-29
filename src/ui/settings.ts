@@ -404,7 +404,10 @@ export function settings(
         ['Winter', 'winter'],
       ],
       () => S.season ?? 'auto',
-      (v) => (S.season = v),
+      (v) => {
+        S.season = v;
+        g.sky.leaves.rush = v !== 'auto' && v !== 'summer'; /* bare trees are made at once, so none stands golden in the snow */
+      },
       'For free play. The story keeps its own',
     );
     seg<NonNullable<Settings['hour']>>(

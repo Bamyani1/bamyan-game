@@ -99,6 +99,15 @@ class B {
       this.tri(a(0.76, 0, -0.03), a(0.72, 0.82 * q, 0), a(1, 0, -0.12), e, c, c, 0.55);
     }
   }
+  /** The four petals of a wild flower, in the colour the shader knows it by. */
+  cup(o: number[], r: number, h: number) {
+    const c = new THREE.Color(1, 0, 1),
+      at = (a: number, k: number, y: number) => [o[0] + Math.cos(a) * r * k, o[1] + h * y, o[2] + Math.sin(a) * r * k];
+    for (let a = 0; a < 6.2; a += Math.PI / 2) {
+      this.tri(o, at(a - 0.75, 1, 0.55), at(a, 0.95, 1), c, c, c, 0.4);
+      this.tri(o, at(a, 0.95, 1), at(a + 0.75, 1, 0.55), c, c, c, 0.4);
+    }
+  }
   leaf(o: number[], dir: number, len: number, w: number, tilt: number, c: THREE.Color, d: THREE.Color) {
     const f = [Math.cos(dir) * Math.cos(tilt), Math.sin(tilt), Math.sin(dir) * Math.cos(tilt)],
       s = [-Math.sin(dir), 0, Math.cos(dir)];
@@ -148,6 +157,14 @@ function grass(n: number, h: number, lo: number, hi: number, spread: number, see
       col(lo),
       col(hi).offsetHSL((rnd(i, seed, 5) - 0.5) * 0.03, 0, (rnd(i, seed, 6) - 0.5) * 0.07),
     );
+  }
+  for (let i = 0; i < 2; i++) {
+    /* a flower on its stem; out of its time the shader folds it away */ const d = 0.8 + i * 2.7 + seed,
+      l = h * (1 + 0.2 * i),
+      x = Math.cos(d) * 0.05,
+      z = Math.sin(d) * 0.05;
+    b.blade(x, z, l, 0.004, d, 0.2, col(lo), col(lo));
+    b.cup([x + Math.cos(d) * 0.2 * l, l * 0.94, z + Math.sin(d) * 0.2 * l], 0.027, 0.05);
   }
   return b.geo();
 }
@@ -282,11 +299,11 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
     s[k] = s[k].replace(a, b);
   };
   /* vAt: place in the thing itself, for a stone turned as it lies; vNs.w: a number of its own for each stone */
-  cut('vertexShader', '#include <common>', '#include <common>\nuniform float uWhat; varying vec3 vAt; varying vec4 vNs;');
+  cut('vertexShader', '#include <common>', '#include <common>\nuniform float uWhat; uniform vec4 gSeason; varying vec3 vAt; varying vec4 vNs;');
   cut(
     'vertexShader',
     'transformed*=gr;',
-    'transformed*=max(gr,step(.5,uWhat)); vAt=position; vNs=vec4(normal,0.); if(uWhat>1.5){ vNs=vec4(mat3(instanceMatrix)*normal,fract(sin(dot(floor(io.xz*20.),vec2(12.9898,78.233)))*43758.5453)); vAt=mat3(instanceMatrix)*position+vNs.w*7.; } else if(uWhat==.25){ float fh=fract(sin(dot(io.xz,vec2(12.9898,78.233)))*43758.5453); vNs=vec4(.5+.5*sin(io.x*.07+2.*sin(io.z*.05))*sin(io.z*.083+1.7*sin(io.x*.041)),.5+.5*sin(io.x*.031+1.3*sin(io.z*.023))+(fract(fh*17.)-.5)*.3,0.,fh); }',
+    'transformed*=max(gr,step(.5,uWhat)); vAt=position; vNs=vec4(normal,0.); if(uWhat>1.5){ vNs=vec4(mat3(instanceMatrix)*normal,fract(sin(dot(floor(io.xz*20.),vec2(12.9898,78.233)))*43758.5453)); vAt=mat3(instanceMatrix)*position+vNs.w*7.; } else if(uWhat==.25){ float fh=fract(sin(dot(io.xz,vec2(12.9898,78.233)))*43758.5453); vNs=vec4(.5+.5*sin(io.x*.07+2.*sin(io.z*.05))*sin(io.z*.083+1.7*sin(io.x*.041)),.5+.5*sin(io.x*.031+1.3*sin(io.z*.023))+(fract(fh*17.)-.5)*.3,step(.9,color.r)*step(.9,color.b),fh); if(vNs.z>.5&&fh>gSeason.z*.85*smoothstep(.4,.8,vNs.x)) transformed=vec3(0.,-50.,0.); }',
   );
   cut(
     'fragmentShader',
@@ -295,7 +312,7 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
   );
   cut('fragmentShader', 'float faceDirection = 1.0;', 'float faceDirection = uWhat==1. && !gl_FrontFacing ? -1. : 1.;');
   cut('fragmentShader', '{ /* green dries', 'if(uWhat<.5) { /* green dries');
-  /* wild tulips, mustard, vetch and daisies come up in drifts in spring */ cut('fragmentShader', 'gSnowK.w=.62; }', 'gSnowK.w=.62; if(uWhat>.26) diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(.5,1.3,.2),gSeason.z*.9); if(uWhat==.25&&vNs.w<gSeason.z*.7*smoothstep(.5,.85,vNs.x)) diffuseColor.rgb=mix(diffuseColor.rgb,vNs.y<.42?vec3(.58,.035,.02):vNs.y<.68?vec3(.74,.50,.05):vNs.y<.86?vec3(.34,.2,.58):vec3(.8,.78,.72),smoothstep(.19,.25,vAt.y)); }');
+  /* wild tulips, mustard, vetch and daisies come up in drifts in spring */ cut('fragmentShader', 'gSnowK.w=.62; }', 'gSnowK.w=.62; if(uWhat>.26) diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(.5,1.3,.2),gSeason.z*.9); if(uWhat==.25&&vNs.z>.5) diffuseColor.rgb=(vNs.y<.42?vec3(.58,.035,.02):vNs.y<.68?vec3(.74,.50,.05):vNs.y<.86?vec3(.34,.2,.58):vec3(.8,.78,.72))*(.75+.6*fract(vNs.w*31.)); }');
   cut('fragmentShader', 'material.specularColor*=.45; material.specularF90=.2;', 'if(uWhat<.5){ material.specularColor*=.45; material.specularF90=.2; }');
   cut('fragmentShader', '{ vec3 vd=normalize(', 'if(uWhat<.5) { vec3 vd=normalize(');
   cut(
