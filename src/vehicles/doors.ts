@@ -10,6 +10,7 @@ export interface Door {
   /** it slides back instead of turning */ slide?: boolean;
 }
 export const DOORS: Record<string, Door> = {
+  hatch: { z: [-0.31, 0.755], y: [0.262, 0.985, 1.432], rear: [-0.31, -0.31], front: [0.655, -0.055] },
   corolla: { z: [-0.19, 0.8], y: [0.28, 0.855, 1.255], rear: [-0.19, -0.272], front: [0.776, 0.22] },
   wagon: { z: [-0.147, 0.874], y: [0.338, 0.95, 1.315], rear: [-0.165, -0.17], front: [0.8, 0.31] },
   hilux: { z: [0.145, 1.1], y: [0.4, 1.085, 1.49], rear: [0.14, 0.155], front: [1.08, 0.72] },
@@ -26,6 +27,7 @@ export const DOORS: Record<string, Door> = {
 };
 /** The doors behind them, in the same way. */
 export const REAR: Record<string, Door> = {
+  hatch: { z: [-1.44, -0.31], y: [0.262, 0.985, 1.432], rear: [-1.435, -1.0], front: [-0.31, -0.31], arch: [-0.86, 0.66] },
   corolla: { z: [-1.07, -0.19], y: [0.28, 0.855, 1.255], rear: [-1.05, -1], front: [-0.19, -0.272], arch: [-0.78, 0.67] },
   wagon: { z: [-1.03, -0.147], y: [0.338, 0.95, 1.315], rear: [-1.03, -0.99], front: [-0.165, -0.17], arch: [-0.73, 0.72] },
   hilux: { z: [-0.606, 0.145], y: [0.4, 1.085, 1.49], rear: [-0.6, -0.5], front: [0.14, 0.155], arch: [-0.5, 0.75] },

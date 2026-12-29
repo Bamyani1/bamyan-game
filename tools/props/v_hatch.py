@@ -4,10 +4,10 @@ import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from body import *
 PEEK=os.environ.get("PEEK");reset()
 M=dict(paint=mat("paint",(.78,.77,.75),.25),black=mat("plastic",(.030,.030,.031),.6),void=mat("void",(.010,.010,.010),.95),rubber=mat("rubber",(.014,.014,.014),.6),glass=mat("glass",(.03,.04,.04),.05,0,.42),lens=mat("lens",(.55,.58,.58),.05,0,.20),
- lamp=mat("headlight",(.70,.72,.73),.14,.3),tail=mat("taillight",(.34,.007,.006),.2),ind=mat("indicator",(.72,.20,.015),.22),back=mat("reverse",(.6,.6,.58),.2),chrome=mat("chrome",(.62,.62,.61),.22,1),inner=mat("interior",(.085,.080,.075),.9),seat=mat("seat",(.075,.072,.075),.9),rim=mat("disc",(.42,.42,.42),.38,.5))
+ lamp=mat("headlight",(.70,.72,.73),.14,.3),tail=mat("taillight",(.34,.007,.006),.2),ind=mat("indicator",(.72,.20,.015),.22),back=mat("reverse",(.6,.6,.58),.2),chrome=mat("chrome",(.62,.62,.61),.22,1),inner=mat("interior",(.085,.080,.075),.9),seat=mat("seat",(.075,.072,.075),.9),house=mat("lamphouse",(.11,.112,.115),.35,.6),rim=mat("disc",(.42,.42,.42),.38,.5))
 YF,YR,R,TR=-1.175,1.215,.288,.722
 BELT,RAIL,ROOF=.955,1.415,1.515
-Z=np.array([.19,.27,.36,.46,.56,.66,.76,.86,.92,.955]);T_=dict(W=[.755,.795,.815,.825,.829,.830,.827,.817,.806,.797],yf=[-1.73,-1.785,-1.805,-1.810,-1.800,-1.780,-1.735,-1.66,-1.60,-1.56],yr=[1.74,1.790,1.805,1.810,1.806,1.796,1.786,1.776,1.768,1.762])
+Z=np.array([.19,.27,.36,.46,.56,.66,.76,.86,.92,.955]);T_=dict(W=[.755,.798,.821,.831,.829,.8215,.8285,.8235,.809,.797],yf=[-1.73,-1.785,-1.805,-1.810,-1.800,-1.780,-1.735,-1.66,-1.60,-1.56],yr=[1.74,1.790,1.805,1.810,1.806,1.796,1.786,1.776,1.768,1.762])
 hw=lambda k,z:float(pchip(np.array([z]),Z,np.array(T_[k]))[0])
 def shoulder(y): return pchip(np.clip(y,-1.8,-.6),np.array([-1.8,-1.7,-1.55,-1.3,-1.05,-.85,-.6]),np.array([.655,.690,.735,.800,.862,.905,.955]))
 def hood(x,y): q=np.clip(np.abs(x)/.78,0,1);return shoulder(y)+(.030+.030*np.clip((y+1.75)/.8,0,1))*(1-q**2.2)
@@ -57,7 +57,7 @@ S.cut(Polygon([(-.1,-1.165)]+[(x,-1.165+.215*(x/.775)**2.3) for x in np.linspace
 S.cut(Polygon([(x,-1.075+.215*(x/.775)**2.3) for x in np.linspace(0,.76,14)]+[(.76,-.4),(0,-.4)]),TOP,"gone",lambda c,n,f:f==HOOD)
 V,N_,F=S.take("paint","rubber");fromskin("lining",V-N_*.014,-N_,[f[::-1] for f in F if sum(V[i][2] for i in f)/3>.40 and sum(V[i][1] for i in f)/3>-.86],M["inner"])
 # ---- lamps and grille
-nose=lambda c,n,f:f!=CAB and c[1]<-1.05 and n[1]<0 and not flat(n,0,1,.90);tl=lambda c,n,f:c[1]>1.35 and n[1]>0 and not flat(n,0,1,.93)
+nose=lambda c,n,f:f!=CAB and c[1]<-1.05 and n[1]<0 and not flat(n,0,1,.90);tl=lambda c,n,f:c[1]>1.53 and flat(n,2,-1,-.6) and n[1]>0 and not flat(n,0,1,.93)
 LA=rnd([(.375,.600),(.430,.690),(.560,.775),(.700,.835),(.790,.835),(.790,.690),(.700,.625),(.52,.590)],.022);S.cut(LA,FRONT,"lampglass",nose)
 S.cut(rnd([(-.29,.625),(-.31,.690),(.31,.690),(.29,.625)],.014),FRONT,"grille",nose);S.cut(rnd([(-.40,.285),(-.46,.405),(.46,.405),(.40,.285)],.025),FRONT,"intake",nose);S.cut(rnd([(.560,.335),(.575,.440),(.715,.450),(.700,.335)],.03),FRONT,"fogwell",nose)
 TA=rnd([(.625,.735),(.625,1.030),(.90,1.120),(.90,.735)],.02)
@@ -73,11 +73,13 @@ B.seam([(0,.640),(.52,.640),(.60,.70),(.615,.90),(.610,1.05),(.52,1.40),(.44,1.4
 B.seam([(y,z) for y,z in rnd([(1.44,.80),(1.44,.92),(1.57,.92),(1.57,.80)],.025).exterior.coords],SIDE)
 # ---- pieces out of the skin
 for t,m in (("paint","paint"),("rubber","rubber"),("glass","glass"),("sill","black"),("cowl","black")): fromskin(t if t!="paint" else "skin",*S.take(t),M[m])
-for t,d,m,w in (("grille",.040,"void","black"),("intake",.050,"void","black"),("fogwell",.030,"black","black"),("tback",.004,"back","tail"),("tind",.004,"ind","tail"),("tred",.004,"tail","tail"),("lampglass",.005,"lamp","chrome"),("well",.018,"paint","paint")): push(S,t,d,M[m],M[w])
+V,N_,F=S.take("lampglass");fromskin("lampcover",V-N_*.001,N_,F,M["lens"])
+for t,d,m,w in (("grille",.040,"void","black"),("intake",.050,"void","black"),("fogwell",.030,"black","black"),("tback",.004,"back","tail"),("tind",.004,"ind","tail"),("tred",.004,"tail","tail"),("lampglass",.085,"house","house"),("well",.018,"paint","paint")): push(S,t,d,M[m],M[w])
 add,both=B.add,B.both
 for k in (.643,.672): both(loft("bar",[[(x,fy(x,.655)+.018+a,k+b) for a,b in ((.006,-.005),(-.008,-.004),(-.008,.004),(.006,.005))] for x in np.linspace(-.30,.30,9)],M["black"],True,True))
 both(loft("bar",[[(x,fy(x,.695)-.001+a,.697+b) for a,b in ((.006,-.007),(-.006,-.006),(-.006,.006),(.006,.007))] for x in np.linspace(-.315,.315,11)],M["chrome"],True,True),lathe("emb",[(0,-.016),(.030,-.013),(.036,0)],M["chrome"],18,"Y",(0,fy(0,.66)+.002,.657)))
 for k in (.325,.365): both(loft("bar",[[(x,fy(x,.345)+.022+a,k+b) for a,b in ((.006,-.006),(-.008,-.005),(-.008,.005),(.006,.006))] for x in np.linspace(-.43,.43,9)],M["black"],True,True))
+for x,z,q in ((.525,.668,.052),(.655,.748,.044)): y=fy(x,z)+.020;add(lathe("bowl",[(q*.42,.050),(q*.75,.034),(q,.004),(q*1.10,.000),(q*1.10,.012)],M["chrome"],22,"Y",(x,y,z)),lathe("bulb",[(0,.026),(q*.30,.030),(q*.44,.050)],M["lamp"],14,"Y",(x,y,z)))
 add(lathe("fog",[(0,-.004),(.030,-.002),(.040,.004),(.044,.020)],M["lamp"],16,"Y",(.640,fy(.640,.395)+.020,.392)));both(box("plb",(0,fy(0,.50)-.006,.500),(.54,.012,.125),M["black"],.005,1))
 def lip(y):
     ref=arch(y,0,k=26);R_=[]

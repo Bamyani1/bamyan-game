@@ -116,7 +116,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'hiace' | 'hatch' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus' | 'utopia' | 'patrol';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -131,6 +131,7 @@ export const BASE: Record<Look, VehicleKind> = {
   surf: 'hilux',
   minibus: 'van',
   hiace: 'van',
+  hatch: 'corolla',
   jingle: 'truck',
   tanker: 'truck',
   cargo: 'zarang',
@@ -311,6 +312,21 @@ export const SPECS: Record<Look, Spec> = {
     cabin: [-2.1, 0.9],
     belt: 1.15,
     colors: [SURF_BLUE, SURF_BLUE, SURF_BLUE, 0xe4e2da, 0x1f3a2c, 0x9a9da0, 0x5e1719],
+  },
+  /** small Japanese hatchback of the 2000s, in the bright colours they come in */ hatch: {
+    ...corolla,
+    file: 'hatch',
+    mass: 960,
+    force: 4100,
+    power: 64e3,
+    top: 44,
+    clear: 0.19,
+    size: [1.66, 1.515, 3.62, 0.288, 0.722, 1.175, -1.215],
+    seat: [0.34, 0.44, 0.06],
+    cargo: [0, 0.75, -1.45],
+    cabin: [-1.7, 1.0],
+    belt: 0.97,
+    colors: [0xa8141a, 0xa8141a, 0x86a81c, 0x1c98a4, 0x1f4c98, 0xd8d6d0, 0xd8d6d0, 0xaeb2b6],
   },
   hiace: {
     ...van,
@@ -610,7 +626,10 @@ SPECS.bicycle = {
 };
 /** How often a type wears one of its other bodies. */
 export const VARY: Partial<Record<VehicleKind, [Look, number][]>> = {
-  corolla: [['wagon', 0.45]],
+  corolla: [
+    ['wagon', 0.42],
+    ['hatch', 0.24],
+  ],
   taxi: [['wagon', 0.35]],
   hilux: [
     ['jeep', 0.3],

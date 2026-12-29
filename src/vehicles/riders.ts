@@ -29,6 +29,7 @@ const GRIPS: Partial<Record<Look, [number, number, number]>> = {
 };
 /** Low roofs: height factor of the figure and height of the floor. */
 const FIT: Partial<Record<Look, [number, number]>> = {
+  hatch: [0.9, 0.33],
   corolla: [0.84, 0.25],
   taxi: [0.84, 0.25],
   wagon: [0.86, 0.29],
