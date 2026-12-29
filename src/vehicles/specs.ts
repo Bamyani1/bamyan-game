@@ -321,6 +321,7 @@ export const SPECS: Record<Look, Spec> = {
     force: 3950,
     power: 57e3,
     brake: 8.25,
+    grip: 0.98,
     top: 44,
     clear: 0.19,
     size: [1.66, 1.515, 3.62, 0.288, 0.722, 1.175, -1.215],
@@ -333,6 +334,7 @@ export const SPECS: Record<Look, Spec> = {
   hiace: {
     ...van,
     file: 'hiace',
+    grip: 0.90,
     mass: 1830,
     clear: 0.32,
     size: [1.69, 1.985, 4.66, 0.335, 0.7, 1.475, -1.115],
