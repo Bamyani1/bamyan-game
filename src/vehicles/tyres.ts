@@ -71,6 +71,8 @@ export class Tyres {
     M.set(0, 0, 0);
     let skid = 0;
     w.set(av.x, av.y, av.z);
+    let all = 0;
+    if (c.low) for (let i = 0; i < this.hubs.length; i++) all += vc.wheelIsInContact(i) ? Math.max(0, vc.wheelSuspensionForce(i) ?? 0) : 0;
     /* whoever drives eases off the gas while the tail is out */ const full = loose
         ? clamp(0.96 - Math.abs(c.steer) * 1.5, tyre[0] > 0.22 ? 0.76 : 0.84, 0.96)
         : 0.95,
@@ -122,7 +124,8 @@ export class Tyres {
         this.lock[i] = 1;
         if (sp > 2) skid = Math.max(skid, Math.min(1, sp / 8));
       } else {
-        const part = q.front ? (1 - rear) / this.nF : rear / this.nR;
+        const even = q.front ? (1 - rear) / this.nF : rear / this.nR,
+          part = all ? even + (N / all - even) * c.low : even; /* locked axles: the pull goes where the weight is */
         let want = drive * part * dt;
         const most = hold * ease * climb;
         if (Math.abs(want) > most) {
@@ -134,7 +137,7 @@ export class Tyres {
         }
         fx = want;
         if (brake > 0.02) {
-          const b = Math.min(S.brake * m * brake * dt * (this.share[i] * 0.4 + 0.6 * (N / (m * 9.81))), hold * 0.91 * (S.bite ?? 1), Math.abs(stopX));
+          const b = Math.min(S.brake * (1 + c.low) * m * brake * dt * (this.share[i] * 0.4 + 0.6 * (N / (m * 9.81))), hold * 0.91 * (S.bite ?? 1), Math.abs(stopX));
           fx -= Math.sign(vx) * b;
           if (brake > 0.8 && b > hold * 0.9 * (S.bite ?? 1) && sp > 4) skid = Math.max(skid, 0.35);
         }

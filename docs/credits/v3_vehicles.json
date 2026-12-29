@@ -82,5 +82,11 @@
     "author": "made for this project (tools/props/v_utopia.py)",
     "link": "",
     "licence": "project"
+  },
+  {
+    "what": "Nissan Patrol (patrol.glb): whole car, outside, inside and axles, because the free models found were copies out of other games, showed the later front or cost money; a photo served only as a reference for the shape, nothing from it is used; no maker's writing or badge on it",
+    "author": "made for this project (tools/props/v_patrol.py)",
+    "link": "",
+    "licence": "project"
   }
 ]

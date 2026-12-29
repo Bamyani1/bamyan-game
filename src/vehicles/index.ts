@@ -30,6 +30,7 @@ const LOOKS: Partial<Record<Look, string>> = {
   buggy: 'buggy',
   bugatti: 'Bugatti',
   urus: 'Lamborghini Urus',
+  patrol: 'Nissan Patrol',
   utopia: 'Utopia',
 };
 const DARI: Record<string, string> = {
@@ -337,7 +338,7 @@ export function create(g: Game): System {
           dark = false;
           exitWait = false;
           if (x.player === c && spot(c)) api.exit();
-          void g.ui.fade(0, 0.3);
+          /* until he no longer sits */ setTimeout(() => void g.ui.fade(0, 0.3), 200);
         });
         return;
       }
