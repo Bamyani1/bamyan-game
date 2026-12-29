@@ -23,7 +23,7 @@ export const DOORS: Record<string, Door> = {
   hiace: { z: [0.925, 2.0], y: [0.77, 1.3, 1.83], rear: [0.955, 0.955], front: [1.93, 1.63], skin: [0.8, 0.72] },
   minibus: { z: [1.96, 2.85], y: [0.95, 1.365, 2.18], rear: [1.96, 1.96], front: [2.83, 2.57] },
   bugatti: { z: [-0.4, 0.87], y: [0.335, 0.905, 1.15], rear: [-0.4, -0.2], front: [0.83, 0.2], arch: [-0.05, 0.66], skin: [0.72, 0.62] },
-  urus: { z: [-0.195, 0.935], y: [0.47, 1.262, 1.635], rear: [-0.236, -0.306], front: [0.884, 0.236], skin: [0.76, 0.6] },
+  urus: { z: [-0.195, 0.935], y: [0.47, 1.262, 1.635], rear: [-0.205, -0.306], front: [0.884, 0.236], skin: [0.76, 0.6] },
   patrol: { z: [-0.17, 0.8], y: [0.595, 1.262, 1.81], rear: [-0.17, -0.17], front: [0.8, 0.412], skin: [0.745, 0.69] },
   utopia: { z: [-0.175, 0.985], y: [0.3, 0.837, 1.08], rear: [-0.175, -0.13], front: [0.96, 0.3], skin: [0.68, 0.42] },
   ...Object.fromEntries(['truck', 'jingle', 'tanker'].map((k) => [k, { z: [2.0, 2.98], y: [1.53, 2.2, 2.8], rear: [2.0, 2.0], front: [2.98, 2.84] }])),
@@ -81,6 +81,7 @@ export function* cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, th
   }
   const size = at.map((a) => a.itemSize),
     place = out[names.indexOf('position')],
+    kind = g.attributes.aM,
     px = (i: number) => place.a[i * 3],
     py = (i: number) => place.a[i * 3 + 1],
     pz = (i: number) => place.a[i * 3 + 2];
@@ -195,6 +196,7 @@ export function* cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, th
     let rest: Corner[] = [tri];
     for (const { low, belt, top, skin, z0: from, z1: to, shape, mark } of cuts) {
       if (z1 <= from || z0 >= to || y1 <= low || y0 >= top || x0 < (y1 < belt + 0.02 ? skin[0] : skin[1])) continue;
+      /* the side of a seat reaches from below the window to above it, and is no door */ if (kind.getZ(A) === 5 && tri.some((i) => px(i) * s < (py(i) < belt + 0.02 ? skin[0] : skin[1]))) continue;
       for (const q of shape) {
         const next: Corner[] = [];
         for (const o of rest) {
