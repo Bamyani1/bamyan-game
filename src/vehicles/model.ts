@@ -470,6 +470,7 @@ export class Models {
       R[2] = Math.max(R[2], Math.abs(P[i * 3 + 2]));
     }
     const out = (j: number) => Math.max(Math.abs(P[j * 3]) / R[0], Math.abs(P[j * 3 + 1] - R[1]) / R[1], Math.abs(P[j * 3 + 2]) / R[2]);
+    /* lining that would come to lie in the skin itself, and show through it as grey patches */ const under = [0, 1, 2].map(() => new Uint8Array(n));
     const weld = (l: number) => {
       if (l < 1) return P;
       const Q = P.slice(),
@@ -489,6 +490,7 @@ export class Models {
       });
       for (let j = 0; j < n; j++) {
         const b = best.get(key[j])!;
+        if (M[j * 4 + 2] === 5 && M[b * 4 + 2] !== 5) under[l][j] = 1;
         for (let q = 0; q < 3; q++) Q[j * 3 + q] = P[b * 3 + q];
       }
       return Q;
@@ -504,7 +506,8 @@ export class Models {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', pos.get(lods[z])!);
       for (const [k, v] of Object.entries(at)) g.setAttribute(k, v);
-      g.setIndex(ix);
+      const U = under[lods[z]];
+      g.setIndex(ix.filter((_, i) => !(U[ix[(i = i - (i % 3))]] && U[ix[i + 1]] && U[ix[i + 2]])));
       g.computeBoundingSphere();
       g.computeBoundingBox();
       return g;
