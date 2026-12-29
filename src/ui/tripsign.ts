@@ -1,6 +1,7 @@
-/** The road signs on the drawn map: to Band-e Amir, to Shahr-e Zuhak and to the ski hill from the town, back to Bamyan from there. Those of the trips stand where the minivan waits. When that spot is outside the picture, it stays at its edge and points there. */
+/** The road signs on the drawn map: to the bus station and to the ski hill, and back to Bamyan from the places the minivans go to. They stand where a minivan waits. When that spot is outside the picture, it stays at its edge and points there. */
 import type { World } from '../world/world';
-import { busStop, lakeStop, REDCITY, redStop, townStop, westStop } from '../world/amir/stops';
+import { AMIR, home, NEARBY } from '../world/amir/rides';
+import { busStop, lakeStop } from '../world/amir/stops';
 import { badge } from './mapdraw';
 import { TESTERS } from '../core/testers';
 import { PLACES, type Place } from './places';
@@ -11,27 +12,36 @@ export const HOW: [string, string] = [
   'Stop beside the minivan. Drive there in your own car, or on foot ride in the minivan. Finish your mission or job first.',
   'پهلوی مینی‌بوس ایستاد شو. با موتر خودت می‌روی، پیاده در مینی‌بوس می‌نشینی. اول ماموریت یا کارت را تمام کن.',
 ];
-let made: Place[] | null = null;
-/** The signs of the land the player is in, each at the start that is nearer to him. None when the lakes are not there. */
+/** The same for the bus station. */
+export const LIST =
+  'The minivans go to eight places. Stop at the big board and pick one: ride along on foot, or drive there in your own car. Finish your mission or job first.';
+let made: { station: Place; lakes: Place; home: Place[] } | null = null;
+/** The signs of the land the player is in: the bus station and the ski hill, and the minivan home where that is nearer than the station. */
 export function tripSigns(w: World, me: { x: number; z: number }): Place[] {
-  const hill = w.valley?.runs?.length && !w.atLakes && PLACES.find((p) => p.k === 'ski'),
-    d = hill ? Math.hypot(hill.x - me.x, hill.z - me.z) / 1000 : 0,
-    ski = hill ? [{ ...hill, km: d > 0.95 ? Math.round(d) : Math.max(0.1, Math.round(d * 10) / 10) }] : [];
+  const far = (p: { x: number; z: number }) => Math.hypot(p.x - me.x, p.z - me.z),
+    away = (p: Place): Place => ({ ...p, km: far(p) > 950 ? Math.round(far(p) / 1000) : Math.max(0.1, Math.round(far(p) / 100) / 10) }),
+    hill = w.valley?.runs?.length && !w.atLakes && PLACES.find((p) => p.k === 'ski'),
+    ski = hill ? [away(hill)] : [];
   if (!w.amir || TESTERS) return ski;
-  made ??= [townStop(w).van, westStop(w).van, lakeStop(w).van, ...(REDCITY ? [busStop(w).van, redStop(w).van] : [])].map((p, i): Place => ({
-    id: 'trip',
-    en: i < 2 ? 'Band-e Amir' : i === 3 ? 'Shahr-e Zuhak' : 'Bamyan',
-    fa: i < 2 ? 'بند امیر' : i === 3 ? 'شهر ضحاک' : 'بامیان',
-    x: p.x,
-    z: p.z,
+  const put = (id: string, en: string, fa: string, v: { x: number; z: number }, km: number): Place => ({
+    id,
+    en,
+    fa,
+    x: v.x,
+    z: v.z,
     k: 'bus',
     imp: 3,
     r: 0,
-    km: i < 3 ? 75 : 15,
-  }));
-  const far = (p: Place) => Math.hypot(p.x - me.x, p.z - me.z),
-    near = (l: Place[]) => l.sort((a, b) => far(a) - far(b)).slice(0, 1);
-  return w.atLakes ? [made[2]] : [...near(made.slice(0, 2)), ...near(made.slice(3)), ...ski];
+    km,
+  });
+  made ??= {
+    station: put('station', 'Bus station', 'ترمینل', busStop(w).van, 0),
+    lakes: put('trip', ...home(AMIR), lakeStop(w).van, AMIR.km),
+    home: NEARBY.filter((r) => r.km > 3).map((r) => put('trip', ...home(r), r.stop(w).van, r.km)),
+  };
+  if (w.atLakes) return [made.lakes];
+  const back = [...made.home].sort((a, b) => far(a) - far(b))[0];
+  return [away(made.station), ...(far(back) < far(made.station) ? [back] : []), ...ski];
 }
 export type Box = [number, number, number, number];
 export interface Board {

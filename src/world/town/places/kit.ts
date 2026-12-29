@@ -905,6 +905,33 @@ export const THINGS: Record<string, Thing> = {
       for (const z of [-0.14, 0, 0.14]) m.box(-0.9, 0.42, z - 0.055, 0.9, 0.46, z + 0.055);
     },
   },
+  busshelter: {
+    s: null,
+    far: true,
+    draw: (m, r, lod) => {
+      m.mat(L.CONCRETE, [214, 206, 192]).box(-3.6, -0.7, -1.35, 3.6, 0.14, 1.35);
+      m.mat(L.MUD, [226, 204, 170]).box(-3.5, 0.14, -1.3, 3.5, 1.12, -1.06);
+      m.mat(L.PLAIN, [52, 104, 150]).box(-3.5, 1.12, -1.32, 3.5, 1.18, -1.04);
+      m.mat(L.METAL, [70, 96, 122]);
+      for (const x of [-3.4, -1.13, 1.13, 3.4]) {
+        m.rod(x, 0.1, 1.2, x, 2.78, 1.2, 0.045, lod ? 4 : 7);
+        m.rod(x, 1.1, -1.18, x, 2.36, -1.18, 0.045, lod ? 4 : 7);
+        if (!lod) m.rod(x, 2.36, -1.18, x, 2.78, 1.2, 0.03, 5);
+      }
+      if (!lod) for (const [y, z] of [[2.76, 1.2], [2.34, -1.18]]) m.rod(-3.5, y, z, 3.5, y, z, 0.035, 5);
+      m.push().move(0, 2.6, 0).rx(-0.173);
+      m.mat(L.CORR, [176, 178, 176]).box(-3.75, 0, -1.6, 3.75, 0.035, 1.6);
+      m.pop();
+      m.mat(L.PLAIN, [27, 79, 155]).box(-3.75, 2.72, 1.56, 3.75, 2.94, 1.6);
+      if (lod > 1) return;
+      for (const x of [-2.3, 0, 2.3]) {
+        m.mat(L.METAL, [62, 66, 70]);
+        for (const e of [-0.8, 0.8]) m.box(x + e - 0.03, 0.14, -0.98, x + e + 0.03, 0.56, -0.58);
+        m.mat(L.PLANKS, [150 + r() * 20, 104, 70]);
+        for (const z of [-0.93, -0.78, -0.63]) m.box(x - 1, 0.56, z - 0.06, x + 1, 0.6, z + 0.06);
+      }
+    },
+  },
   bed2: {
     s: null,
     draw: (m, r, lod, a, T, o) => {

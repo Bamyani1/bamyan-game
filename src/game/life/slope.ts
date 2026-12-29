@@ -30,7 +30,7 @@ export class Slope extends Act {
     id: 'ski',
     title: 'Ski down to Khawal',
     icon: 'ski',
-    note: ['The man at the hut behind the airport lends skis for three runs down the mountain. Three others are out there and race you for prize money. When no snow lies, you ski on a winter day.'],
+    note: ['The man at the hut behind the airport lends skis for three runs down the mountain. Three others are out there and race you for prize money. When no snow lies, you ski on a winter day. A minivan from the bus station takes you there.'],
     hours: [6.5, 17],
   };
   locks = false;
