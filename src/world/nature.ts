@@ -8,6 +8,7 @@ import { KIND, plots } from './plots';
 import { ditchCells, ditchKey } from './ground';
 import { Field, LEVEL, type Cell } from './field';
 import { harvest } from './harvest';
+import { blue, mossy, waterline } from './wet';
 /** Trees from the map data, plus crops, grass, shrubs and stones grown around the camera. */
 const rnd = (a: number, b: number, c = 0) => {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
@@ -328,6 +329,7 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
     `#include <color_fragment>
     if(uWhat==1.) { /* stalks: fine streaks that run up the sheaf and lie crosswise on a stack; gone where they are thinner than a pixel */ float a=atan(vAt.z,vAt.x)*length(vAt.xz), f=1.-smoothstep(.006,.03,length(fwidth(vAt))); float k=st(vec2((a+vAt.y*.12)*70.,vAt.y*5.))*.6+st(vec2((a-vAt.y*.3)*31.+7.,vAt.y*3.))*.4; diffuseColor.rgb*=mix(1.,.5+k,f); float R=smoothstep(.9,1.3,length(vAt.xz)+vAt.y*.5), g=1.-smoothstep(.03,.14,length(fwidth(vAt))); float j=st(vec2(a*7.+st(vec2(floor(vAt.y*17.),3.))*5.,vAt.y*17.))*.55+st(vec2(a*16.+vAt.y*9.,vAt.y*34.+a*5.))*.45; diffuseColor.rgb*=mix(1.,.55+.85*j,g*R); }`,
   );
+  mossy(s, 'uWhat>1.5');
 };
 /** Cheap versions for past ~18 m: a few wide single-triangle blades. */
 function far(n: number, h: number, w: number, lo: number, hi: number, spread: number, seed: number, y0 = 0) {
@@ -900,7 +902,8 @@ export function create(g: Game): System {
     field.pair(a, b);
     return a;
   };
-  const cache = new Map<string, Cell>();
+  const cache = new Map<string, Cell>(),
+    level = waterline(w);
   /** Squares whose bare spots have changed; the old plants stand until the new ones are sown. */
   const stale = new Set<string>();
   let id!: {
@@ -1145,6 +1148,9 @@ export function create(g: Game): System {
     for (let i = 13; i < M.length; i += 16) {
       y0 = Math.min(y0, M[i]);
       y1 = Math.max(y1, M[i]);
+      const n = (i - 13) / 16,
+        water = id.stone.includes(K[n]) || id.rock.includes(K[n]) ? level(M[i - 1], M[i + 1]) : null;
+      if (water !== null) C[n * 3 + 2] *= blue(water - M[i]);
     }
     const c: Cell = {
       k: Int8Array.from(K),
@@ -1340,6 +1346,10 @@ export function create(g: Game): System {
           if (m.isMesh && !out) out = [m.geometry.clone().applyMatrix4(m.matrixWorld), m.material as THREE.MeshStandardMaterial];
         });
         if (out && unit) {
+          const m = (out as [THREE.BufferGeometry, THREE.Material])[1];
+          m.onBeforeCompile = (s) => mossy(s);
+          m.customProgramCacheKey = () => 'boulder';
+          m.userData.adopted = false;
           const q = (out as [THREE.BufferGeometry, THREE.Material])[0];
           q.computeBoundingBox();
           const b = q.boundingBox!;

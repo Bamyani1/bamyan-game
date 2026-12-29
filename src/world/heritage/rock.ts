@@ -2,6 +2,19 @@
 import * as THREE from 'three';
 import type { Maps } from './bake';
 import { DU, HHI, HLO, type Frame } from './lib';
+import { fine } from '../fine';
+/** Joints and split beds within 15 m of the eye. They are planes that run through the rock, so they meet round every corner and no picture is read for them. */
+const JOINTS = /* glsl */ `uniform float uCracks; float gDk=1.,gLit=1.;
+      /* one joint: s metres from its middle, g the way across it, w half its width. The look is followed into the slot: which wall it meets, how deep, and whether the sun gets there */
+      void joint(float s,vec3 g,float w,float px,vec3 N,vec3 V,float vn,inout vec3 n){ g-=N*dot(g,N); float m=length(g); w*=smoothstep(.3,.7,m); if(w<.001) return; g/=m; s/=m; float a=abs(s); if(a>w*4.+px) return;
+        float k=dot(V,g)/vn, D=w*4.5, t=min(D,(k>0.?w-s:w+s)/max(abs(k),.02)), i=smoothstep(w+px*.7,w-px*.7,a)*min(1.,w*1.7/px), kl=dot(uSun,g)/max(dot(uSun,N),.08);
+        n+=g*sign(s)*-.75*smoothstep(w*4.,w,a)*(1.-i)*min(1.,w*3./px); /* worn edges */ gDk*=1.-.22*smoothstep(w*4.,w,a); if(t>0.){ n=mix(n,t<D?-sign(k)*g+N*.25:N,i); gDk*=1.-i*(1.-.95*exp(-t/w*.36)); gLit*=1.-i*smoothstep(w*.8,w*1.2,abs(s+k*t+kl*t)); } }
+      void joints(vec3 P,float Yb,float hi,float k,float px,vec3 N,vec3 V,inout vec3 n,inout vec3 al){
+        float vn=max(-dot(V,N),.2), a=v3(P*.85)-.5, b=v3(P*3.1+9.)-.5, c=v3(P*vec3(19.,27.,19.)+3.)-.5, e=b*.1+c*.02; float wide=(.2+2.*smoothstep(-.15,.3,a*.6+b*.7))*(1.+.9*c);
+        /* beds */ float y=Yb*1.9+a*.35+e*1.6, i=floor(y), r=h3(vec3(i,5.,1.)), s=(y-i-.6+(r-.5)*.55)/1.9, on=smoothstep(.42,.66,v3(vec3(P.xz*.6,i*3.7))*(1.-.65*hi)+(fract(r*13.)-.5)*.45)*k; n.y+=.4*on*smoothstep(.0,-.02,s)*smoothstep(-.15,-.03,s)*(.5+a); /* the soft bed below has crumbled back a little */ joint(s,vec3(0.,1.,0.),mix(.007,.026,r*r)*wide*on,px,N,V,vn,n);
+        /* upright joints: they run through a few beds, thin out and end */ float g=Yb*mix(.42,.16,hi)+a*.8, f=floor(g), q=smoothstep(.0,.3,g-f)*smoothstep(1.,.7,g-f); float id=0.;
+        for(int j=0;j<2;j++){ vec3 d=j<1?vec3(.94,0.,-.34):vec3(.42,.12,.9); float x=dot(P,d)*(j<1?.8:.62)+a*.55+e*1.2+h3(vec3(f,float(j),9.)), l=floor(x); vec3 h=vec3(l,f,float(j)); float z=h3(h); joint((x-l-.5+(h3(h+7.)-.5)*.7)/.75,d,mix(.005,.026,z*z)*(.4+.6*wide)*step(.42,z)*q*k,px,N,V,vn,n); id+=l*3.1; }
+        /* each block has weathered a little on its own */ float o=h3(vec3(i,id,f)); al*=1.+(o-.5)*.16*on; n+=(vec3(o,fract(o*7.3),fract(o*31.7))-.5)*.16*on; }`;
 /** A texture set with its mean linear colour. */
 export interface TexSet {
   col: THREE.Texture | null;
@@ -45,6 +58,7 @@ export function rockMaterial(
     uSun: s.sun,
     uEnv: s.env,
     uLamp: s.lamp,
+    uCracks: fine.cracks,
     uWay: { value: kind === 'way' ? 1 : 0 },
     bO: { value: B[0] },
     bA: { value: B[1] },
@@ -75,7 +89,10 @@ export function rockMaterial(
       float rb(vec2 p,float w,float t,float r){ vec2 q=vec2(abs(p.x)-w+r,p.y-t+r); return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
       float oB(vec2 p){ return rb(p,mix(11.3-.026*p.y,7.1,smoothstep(31.,49.,p.y)),58.6,6.9); } float oS(vec2 p){ float w=p.y<25.?7.9-.022*p.y:mix(7.35,5.85,smoothstep(25.,30.,p.y))-max(0.,p.y-30.)*.075; return max(abs(p.x)-w,p.y-40.2+p.x*p.x*.034); }
       vec3 tri(sampler2D t,vec3 p,vec3 w){ vec3 c=vec3(0.); if(w.x>.02)c+=w.x*texture2D(t,p.zy).rgb; if(w.y>.02)c+=w.y*texture2D(t,p.xz).rgb; if(w.z>.02)c+=w.z*texture2D(t,p.xy).rgb; return c; }
-      vec3 trin(sampler2D t,vec3 p,vec3 w,float s){ vec3 r=vec3(0.); vec3 q; if(w.x>.02){ q=texture2D(t,p.zy).xyz*2.-1.; r+=w.x*vec3(0.,q.y,q.x)*s; } if(w.y>.02){ q=texture2D(t,p.xz).xyz*2.-1.; r+=w.y*vec3(q.x,0.,q.y)*s; } if(w.z>.02){ q=texture2D(t,p.xy).xyz*2.-1.; r+=w.z*vec3(q.x,q.y,0.)*s; } return r; }`,
+      vec3 trin(sampler2D t,vec3 p,vec3 w,float s){ vec3 r=vec3(0.); vec3 q; if(w.x>.02){ q=texture2D(t,p.zy).xyz*2.-1.; r+=w.x*vec3(0.,q.y,q.x)*s; } if(w.y>.02){ q=texture2D(t,p.xz).xyz*2.-1.; r+=w.y*vec3(q.x,0.,q.y)*s; } if(w.z>.02){ q=texture2D(t,p.xy).xyz*2.-1.; r+=w.z*vec3(q.x,q.y,0.)*s; } return r; }
+      #ifdef FACE
+      ${JOINTS}
+      #endif`,
       )
       .replace(
         '#include <map_fragment>',
@@ -91,7 +108,7 @@ export function rockMaterial(
       float Yb=P.y+dot(P.xz,vec2(.0097,-.0071))+(v3(vec3(P.xz*.02,1.))-.5)*5.; float b1=l1(Yb*.17+3.), b2=l1(Yb*.55), b3=l1(Yb*1.9), b4=v3(vec3(P.xz*.05,Yb*7.)); float big=f3(P*.06), mid=f3(P*.45);
       vec3 al=mix(vec3(.39,.268,.163),vec3(.45,.328,.208),smoothstep(.3,.75,b1*.7+big*.3)); al=mix(al,vec3(.375,.205,.128),smoothstep(.72,.9,b1*.55+b2*.45)*.6); al=mix(al,vec3(.49,.375,.265),smoothstep(.72,.95,b2)*.6); al=mix(al,vec3(.33,.262,.185),smoothstep(.7,.95,b3)*.35); 
       #ifdef FACE
-      { /* one warm tan from foot to rim, a shade redder below; the beds only just show */ float hi=smoothstep(.3,.6,tone); float brk=smoothstep(.35,.7,f3(P*vec3(.09,.16,.09)+7.)); vec3 lo=mix(vec3(.405,.282,.198),vec3(.455,.33,.236),smoothstep(.25,.8,b2*.35+big*.65)); lo=mix(lo,vec3(.36,.232,.162),smoothstep(.62,.85,b1*.4+b2*.6)*.4*brk); lo=mix(lo,vec3(.49,.385,.29),smoothstep(.8,.97,b3)*.25*brk); vec3 up=mix(vec3(.41,.296,.202),vec3(.465,.348,.244),smoothstep(.3,.75,big)); up=mix(up,vec3(.375,.25,.172),smoothstep(.75,.95,b1)*.3*brk); al=mix(lo,up,hi); }
+      { /* one warm tan from foot to rim, a shade redder below; the beds only just show */ float hi=smoothstep(.3,.6,tone); float brk=smoothstep(.32,.74,v3(P*vec3(.12,.2,.12)+7.)); vec3 lo=mix(vec3(.405,.282,.198),vec3(.455,.33,.236),smoothstep(.25,.8,b2*.35+big*.65)); lo=mix(lo,vec3(.36,.232,.162),smoothstep(.62,.85,b1*.4+b2*.6)*.4*brk); lo=mix(lo,vec3(.49,.385,.29),smoothstep(.8,.97,b3)*.25*brk); vec3 up=mix(vec3(.41,.296,.202),vec3(.465,.348,.244),smoothstep(.3,.75,big)); up=mix(up,vec3(.375,.25,.172),smoothstep(.75,.95,b1)*.3*brk); al=mix(lo,up,hi); }
       #endif
       
       #ifdef FACE
@@ -111,6 +128,9 @@ export function rockMaterial(
       #endif
       vec3 w=pow(max(abs(n),1e-4),vec3(5.)); w/=w.x+w.y+w.z; w=max(w-.03,0.); w/=w.x+w.y+w.z; vec3 c1=tri(rCol,tp,w)/rAvg, c2=tri(sCol,tq,w)/sAvg; float micro=1.-smoothstep(2.5,16.,dist); if(micro>.01) c1*=mix(vec3(1.),tri(rCol,tp*4.3+.21,w)/rAvg,micro*.6); vec3 dt=mix(c1,c2,mw); float lum=dot(dt,vec3(.333)); al*=mix(dt,vec3(1.),.12+.15*far+FLAT);
       vec3 ar=mix(tri(rArm,tp,w),tri(sArm,tq,w),mw); vec3 dn=trin(rNor,tp,w,1.25*(1.-mw)*(1.-far*.7))+trin(sNor,tq,w,1.35*mw*(1.-far*.5)); if(micro>.01) dn+=trin(rNor,tp*4.3+.21,w,.7*micro); n=normalize(n+dn-n*dot(dn,n)); al*=mix(1.,.5+.55*ar.r,.7);
+      #ifdef FACE
+      { float px=length(fwidth(P)), k=uCracks*smoothstep(15.,8.,dist)*(1.-smoothstep(.1,.5,talus))*(1.-open)*step(inn,.5); if(k>.01){ joints(P,Yb,smoothstep(.3,.6,tone),k,px,normalize(vGn),(P-cameraPosition)/dist,n,al); n=normalize(n); al*=gDk; gSh*=gLit; occ*=mix(1.,gDk,.6); } }
+      #endif
       if(inn>.5&&vUh.x>4000.){ /* rooms: flaking plaster, and on some ceilings what is left of the paint */
         bool pt=vUh.x>5500.; vec2 c=vec2(vUh.x-(pt?6000.:5000.),vUh.y); float pn=f3(P*1.15+3.)+.22*(v3(P*7.)-.5); float isl=smoothstep(.5,.53,pn); float lip=smoothstep(.03,.0,abs(pn-.515)); al=mix(al*(.8+.5*v3(P*19.)),vec3(.5,.42,.32)*(.8+.35*mid)*mix(1.,lum,.35),isl*.8)*(1.-.16*lip);
         if(pt&&vGn.y<-.12){ float r=length(c), w=.56, id=floor(r/w), nn=id<1.?1.:floor(id*5.2), an=atan(c.y,c.x)/6.28318+.5; vec2 q=id<1.?c:vec2((fract(an*nn)-.5)*6.28318*r/nn,r-(id+.5)*w); float d=length(q)/(id<1.?w:w*.5); vec3 a=vec3(.13,.19,.3), b=vec3(.42,.16,.09), o=vec3(.56,.44,.26); float hz=h3(vec3(floor(an*nn),id,3.)); vec3 pc=mix(vec3(.52,.45,.34),a,step(.96,d)*.8); pc=mix(pc,b,smoothstep(.98,.94,d)*smoothstep(.8,.84,d)); pc=mix(pc,mix(a,vec3(.2,.27,.19),step(.6,hz)),smoothstep(.62,.58,d)*.8); vec2 f=q/(id<1.?w:w*.5); float bd=smoothstep(.36,.32,length((f+vec2(0.,.12))*vec2(.85,1.1))), hd=smoothstep(.17,.13,length(f-vec2(0.,.36))); pc=mix(pc,mix(b,o,step(.45,hz)),bd*.9); pc=mix(pc,o,hd); float left=smoothstep(.47,.62,f3(P*1.7+9.)*.62+v3(P*6.)*.28+.1); pc=mix(pc,vec3(dot(pc,vec3(.33))),.3); al=mix(al,mix(al,pc,.72)*(.6+.5*lum)*(.7+.45*mid),left*.76); } }
