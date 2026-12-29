@@ -71,8 +71,8 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       vec4 tx=texture2D(map,vMapUv); tx.rgb=mix(tx.rgb,vec3(1.),kept*step(.1,abs(vM.w-1.25))); /* 1.25: a line between panels */ bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
       if(vM.w>1.5&&vM.z>.5&&vM.z<1.5) bc*=mix(vec3(1.),vC.rgb,vC.a*(1.-.85*kept)); /* distant versions: paint shading baked into the corners */
     #endif
-    float kd=floor(vM.z+.5); if(kd==8.&&vM.w<.9) kd=9.+floor(4.5-4.*vM.w);
-    float fine=smoothstep(2.6,.9,fwidth(vL.x+vL.y)*800.); /* ribs of the lamp glass, 8 mm, gone before they flicker */ if(kd==2.&&kept>.5) bc=mix(bc,vec3(.9),.5); else if(kd==2.&&vC.a<.5){ float fl=.5+.5*fine*sin(vL.x*800.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.3,.32,.34),vec3(.95,.97,.97),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
+    float kd=floor(vM.z+.5); if(kd==8.&&vM.w<.9) kd=9.+floor(4.5-4.*vM.w); /* 10 to 13 */
+    float fine=smoothstep(2.6,.9,fwidth(vL.x+vL.y)*800.); /* ribs of the lamp glass, 8 mm, gone before they flicker */ if(kd==2.&&kept>.5); else if(kd==2.&&vC.a<.5){ float fl=.5+.5*fine*sin(vL.x*800.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.3,.32,.34),vec3(.95,.97,.97),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
     else if(kd==2.) bc*=.86+.2*fine*sin(vL.x*800.);
     else if(kd==3.){ vec2 q=abs(fract(vL.xy*130.)-.5); bc*=mix(1.,.55+.8*smoothstep(.48,.1,max(q.x,q.y)),fine); }
     else if(kd==4.||kd==6.) bc*=.92+.2*fine*sin(vL.y*800.);
@@ -97,7 +97,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       float hl=vn(vL*vec3(5.,150.,2.2)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.62,.6,.56),smoothstep(.62,.72,hl)*.5*(1.-kept)); /* hairline scratches */
       float cp=vn(vL*150.)*vn(vL*31.+5.), hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp+.16*hitk)*.8*(1.-kept)); /* stone chips: a few millimetres, on the nose and along the sills */ }
     ${SURFACE.colour}
-    if(!gl_FrontFacing&&kd!=7.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
+    if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
     float cav=1.; /* dust lies in the shade of seams and hollows too */
     #ifdef USE_ROUGHNESSMAP
       cav=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).r,vC.a);
@@ -113,7 +113,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #endif
     gRaw=roughnessFactor;
     #ifdef USE_ROUGHNESSMAP
-    gAO=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).r,vC.a);
+    gAO=mix(1.,mix(texture2D(roughnessMap,vRoughnessMapUv).r,1.,.25*kept),vC.a);
     #endif
     if(kept>.5&&vM.z>.5&&vM.z<1.5) roughnessFactor=.5; /* the coat under the varnish (paint.ts) */
     roughnessFactor=mix(mix(mix(mix(roughnessFactor,1.,vDust),.62,vMud),.95,vSnow),.95,vB.w); roughnessFactor=clamp(roughnessFactor,.05,1.);`,
@@ -213,7 +213,7 @@ export class Models {
   }
   /** One drawing program for all bodies and one for all glass, whichever pictures a part has and whether it is one car or a row (see core/plain.ts): a part without a picture gets one of a single dot, and a single car is a row of one. */
   private material(map: THREE.Texture | null, rm: THREE.Texture | null, nm: THREE.Texture | null, glass: boolean, blendMap: boolean) {
-    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single].join();
+    const k = [map?.uuid, rm?.uuid, nm?.uuid, glass, blendMap, this.single, this.fine].join();
     let m = this.mats.get(k);
     if (m) return m;
     const dots = glass ? {} : { map: map ?? blank(), roughnessMap: rm ?? blank(), metalnessMap: rm ?? blank(), normalMap: nm ?? level() };
@@ -229,7 +229,7 @@ export class Models {
     m.onBeforeCompile = glass ? glassHook : bodyHook;
     const ck = glass ? 'vg' : 'vb';
     m.customProgramCacheKey = () => ck;
-    m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : THREE.BackSide;
+    m.shadowSide = glass || blendMap || this.single ? THREE.FrontSide : this.fine ? THREE.DoubleSide /* open shells: seen from one side only, the sun shone through the nose */ : THREE.BackSide;
     this.g.engine.adoptMaterial(m);
     this.mats.set(k, m);
     return m;
@@ -237,6 +237,7 @@ export class Models {
   /** Bakes meshes into merged geometries, one per texture set. */
   /** The big trucks have a closed cab: seen from the seat its panels stay open. */
   private single = false;
+  private fine = false;
   /** The Corolla: some triangles of the seal above its windscreen face the wrong way. */
   private low = false;
   private merge(meshes: { m: THREE.Mesh; mat: THREE.Matrix4 }[], lods: number[]): Part[] {
@@ -543,6 +544,7 @@ export class Models {
       return r;
     };
     this.single = /^(truck|jingle|tanker)/.test(spec.file);
+    this.fine = /^(bugatti|urus|utopia|patrol)$/.test(spec.file);
     this.low = spec.file === 'corolla';
     const special = (o: THREE.Object3D) => /^(wheel_|fork|steering_wheel|link_)/.test(o.name);
     const I = new THREE.Matrix4();

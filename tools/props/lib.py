@@ -148,11 +148,11 @@ def cycles(samples):
         for d in p.devices: d.use=True
         s.cycles.device="GPU"
     except Exception as e: print("cpu",e)
-def bake_wear(o,name,res=1024,dust_h=.75,dust=(.42,.33,.23),amount=.95,ao_dist=.6,extra=0,seams=None):
+def bake_wear(o,name,res=1024,dust_h=.75,dust=(.42,.33,.23),amount=.95,ao_dist=.6,extra=0,seams=None,fine=0):
     """bakes <name>_col (dust multiplier) and <name>_arm (AO, roughness, metal) for all materials of o"""
     from array import array
     import numpy as np
-    cycles(48);s=bpy.context.scene;w=s.world or bpy.data.worlds.new("w");s.world=w;w.light_settings.distance=ao_dist
+    cycles(160 if fine else 48);s=bpy.context.scene;w=s.world or bpy.data.worlds.new("w");s.world=w;w.light_settings.distance=ao_dist
     keep=[(m,m.node_tree.nodes["Principled BSDF"]) for m in o.data.materials];res_={}
     for m,b in keep:
         nt=m.node_tree;im=nt.nodes.new("ShaderNodeTexImage");nt.nodes.active=im;m["_i"]=im.name
@@ -165,6 +165,7 @@ def bake_wear(o,name,res=1024,dust_h=.75,dust=(.42,.33,.23),amount=.95,ao_dist=.
         a=np.empty(res*res*4,"f");img.pixels.foreach_get(a);return a.reshape(res,res,4)
     bpy.ops.mesh.primitive_plane_add(size=14,location=(0,0,0));gp=bpy.context.object  # the ground takes light from below
     ao=run("ao","AO",0)[...,0];bpy.data.objects.remove(gp)
+    for _ in range(fine): ao=(ao*2+np.roll(ao,1,0)+np.roll(ao,-1,0)+np.roll(ao,1,1)+np.roll(ao,-1,1))/6  # a mirror finish shows every grain
     for m,b in keep:  # roughness / metal / dust mask as emission
         nt=m.node_tree;e=nt.nodes["E"];out=nt.nodes[m["_o"]]
         g=nt.nodes.new("ShaderNodeNewGeometry");sx=nt.nodes.new("ShaderNodeSeparateXYZ");nt.links.new(g.outputs["Position"],sx.inputs[0])

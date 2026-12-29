@@ -100,8 +100,8 @@ seam([(0,.985),(.80,.985)],FRONT);seam([(.0,1.262),(.76,1.262)],FRONT);seam([(0,
 EDGE_={t:S.take(t) for t in ("tred","tind","tback","lampglass","corner")}
 DECO=("red","blue","green","gold","pink")
 for t,m in (("paint","paint"),("low","low"),("rubber","rubber"),("glass","glass"),("film","film"),*((d,d) for d in DECO)): fromskin(t if t!="paint" else "skin",*S.take(t),M[m])
-for t,d,m in (("grille",.055,"void"),("tback",.005,"back"),("tind",.005,"ind"),("tred",.005,"tail"),("corner",.008,"ind"),("cornerw",.010,"back"),("lampglass",.050,"lamp")): push(S,t,d,M[m],M["rubber"] if m!="lamp" else M["chrome"])
-for t in ("lampglass","corner","cornerw"): V,N_,F=S.take(t);fromskin(t+"_g",V-N_*.001,N_,F,M["lens"])
+for t,d,m in (("grille",.055,"void"),("tback",.005,"back"),("tind",.005,"ind"),("tred",.005,"tail"),("corner",.008,"ind"),("cornerw",.006,"lamp"),("lampglass",.006,"lamp")): push(S,t,d,M[m],M["rubber"] if m!="lamp" else M["chrome"])
+for t in ("corner",): V,N_,F=S.take(t);fromskin(t+"_g",V-N_*.001,N_,F,M["lens"])
 HALF=[];BOTH=[]
 def add(*o): HALF.extend(o);return o[0]
 def both(*o): BOTH.extend(o);return o[0]
@@ -129,7 +129,6 @@ both(*frame(-.350,.350,.838,.948,.017,M["chrome"],.018))
 for k in range(5): both(loft("bar",[[(x,g(x)+.018+a,.850+k*.022+b) for a,b in ((.006,-.004),(-.006,-.003),(-.006,.003),(.006,.004))] for x in np.linspace(-.35,.35,9)],M["chrome"],True,True))
 for k in range(-12,13): x=k*.028;both(box("bv",(x,g(x)+.022,.893),(.006,.008,.108),M["chrome"]))
 both(lathe("emb",[(0,-.012),(.026,-.010),(.032,0)],M["chrome"],18,"Y",(0,g(0)+.010,.893)))
-for bx in (.505,): add(lathe("refl",[(.0,.040),(.030,.036),(.055,.018),(.066,-.002),(.070,-.002)],M["chrome"],24,"Y",(bx,fy(bx,.885)+.010,.888)),cyl("bulb",(bx,fy(bx,.885)+.040,.888),(bx,fy(bx,.885)+.018,.888),.014,M["lamp"],10))
 # ---- arch lips and houses
 for y in (YF,YR):
     ref=arch(y,0,k=30);R_=[]
