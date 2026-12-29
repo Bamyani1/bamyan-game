@@ -27,7 +27,9 @@ const step = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, 
   new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, vertexShader: VERT, fragmentShader, uniforms, defines });
 export class Beams extends Effect {
   /** false: none at all, to compare looks and speed (or `&beams=0` in the address) */ static on = new URLSearchParams(location.search).get('beams') !== '0';
-  private small = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+  private small = [0, 1].map(
+    () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
+  );
   private march: THREE.ShaderMaterial;
   private calm = step(CALM, { from: { value: null } });
   private scene = new THREE.Scene();
@@ -58,7 +60,16 @@ export class Beams extends Effect {
     );
     const U = e.uniforms,
       u = this.uniforms,
-      own = { depth: u.get('tDepth')!, lens: u.get('lens')!, out_: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() }, ahead: { value: new THREE.Vector3() }, s0: { value: null }, s1: { value: null }, s2: { value: null } };
+      own = {
+        depth: u.get('tDepth')!,
+        lens: u.get('lens')!,
+        out_: { value: new THREE.Matrix4() },
+        eye: { value: new THREE.Vector3() },
+        ahead: { value: new THREE.Vector3() },
+        s0: { value: null },
+        s1: { value: null },
+        s2: { value: null },
+      };
     this.march = step(
       MARCH,
       { ...own, tCloudSh: U.tCloudSh, gShadowAt: U.gShadowAt, gSunDir: U.gSunDir, gMist: U.gMist, gCloudSun: U.gCloudSun, gTime: U.gTime, gBeam: U.gBeam },

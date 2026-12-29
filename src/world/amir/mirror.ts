@@ -23,7 +23,9 @@ const WAS = new THREE.Color(),
 export class Mirror {
   /** false: only cliffs and slopes from the map, to compare looks and speed (or `&mirror=0` in the address) */ on: boolean;
   /** shared with the water */ readonly out = { tMirror: { value: null as THREE.Texture | null }, uMir: { value: new THREE.Vector2(0.5, 0.5) } };
-  /** as found, and smooth */ private to = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+  /** as found, and smooth */ private to = [0, 1].map(
+    () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
+  );
   private soft: THREE.Mesh;
   private scene = new THREE.Scene();
   private mat: THREE.ShaderMaterial;
@@ -46,7 +48,15 @@ export class Mirror {
     this.out.tMirror.value = this.to[1].texture;
     this.soft = new THREE.Mesh(
       new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)),
-      new THREE.ShaderMaterial({ name: 'lake mirror, smooth', depthTest: false, depthWrite: false, toneMapped: false, uniforms: { tFrom: { value: this.to[0].texture } }, vertexShader: 'void main(){ gl_Position=vec4(position.xy,1.,1.); }', fragmentShader: SOFT }),
+      new THREE.ShaderMaterial({
+        name: 'lake mirror, smooth',
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+        uniforms: { tFrom: { value: this.to[0].texture } },
+        vertexShader: 'void main(){ gl_Position=vec4(position.xy,1.,1.); }',
+        fragmentShader: SOFT,
+      }),
     );
     this.soft.frustumCulled = false;
     const U = g.engine.uniforms;
@@ -56,7 +66,20 @@ export class Mirror {
       depthWrite: false,
       toneMapped: false,
       defines: { STEPS: 28 },
-      uniforms: { ...shared, ...this.tex, gTime: U.gTime, gWind: U.gWind, uLight: U.gLightDir, uSeen: this.seen, uWas: this.was, uLens: this.lens, uSun: this.sun, uSky: this.sky, uSize: this.size, tEnv: this.env },
+      uniforms: {
+        ...shared,
+        ...this.tex,
+        gTime: U.gTime,
+        gWind: U.gWind,
+        uLight: U.gLightDir,
+        uSeen: this.seen,
+        uWas: this.was,
+        uLens: this.lens,
+        uSun: this.sun,
+        uSky: this.sky,
+        uSize: this.size,
+        tEnv: this.env,
+      },
       vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: /* glsl */ `varying vec3 vW; uniform mat4 uWas; uniform vec2 uLens,uSize; uniform vec3 uLight,uSun; uniform float uSeen,uSky; uniform sampler2D tWas; uniform highp sampler2D tDep; uniform samplerCube tEnv;
       ${glsl} ${RIPPLE}

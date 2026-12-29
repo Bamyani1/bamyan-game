@@ -20,13 +20,13 @@ export function mossy(s: Text, when = 'true') {
     #endif`,
     )
     .replace(
-    '#include <project_vertex>',
-    `#include <project_vertex>
+      '#include <project_vertex>',
+      `#include <project_vertex>
     vWl=99.;
     #if defined(USE_INSTANCING)&&defined(USE_INSTANCING_COLOR)
     { float bl=instanceColor.b/max(instanceColor.r,1e-3); if(${when}&&bl>1.2){ vWl=(mat3(instanceMatrix)*position).y-(bl-3.); vColor.b/=bl; } }
     #endif`,
-  );
+    );
   s.fragmentShader = s.fragmentShader
     .replace(
       '#include <common>',
@@ -45,5 +45,8 @@ export function mossy(s: Text, when = 'true') {
       vec3 mc=mix(vec3(.052,.062,.016),vec3(.115,.102,.036),smoothstep(.3,.75,mv(mw*3.1+5.)+vWl*.5))*(.55+.9*f)*(.6+l*2.2);
       diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),vec3(.46,.45,.4),gWt),mc,gMs*.92); /* further down it is as light as the bed round it, and lit from above like that, or one would see a dark block stand in the water */ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.30,.235)*(.6+.8*a),gUw*.75); roughnessFactor=mix(mix(roughnessFactor,.38,gWt),1.,gMs); }`,
     )
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif(gUw>0.) normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,gUw*.75));');
+    .replace(
+      '#include <normal_fragment_maps>',
+      '#include <normal_fragment_maps>\nif(gUw>0.) normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,gUw*.75));',
+    );
 }

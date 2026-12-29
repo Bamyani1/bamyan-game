@@ -71,7 +71,14 @@ export function lakes(g: Game, J: AmirJson, tex: THREE.Texture, look: { h: THREE
   m.name = 'lake';
   m.userData.snow = m.userData.plant = true;
   /* lies in the open: the short way for the light */ const D = J.depth;
-  const shared = { tDeep: { value: tex }, tHigh: { value: look.h }, tLook: { value: look.c }, uCalm: calm, uBox: { value: new THREE.Vector4(D.x, D.z, 1 / D.w, 1 / D.h) }, uMost: { value: D.max } },
+  const shared = {
+      tDeep: { value: tex },
+      tHigh: { value: look.h },
+      tLook: { value: look.c },
+      uCalm: calm,
+      uBox: { value: new THREE.Vector4(D.x, D.z, 1 / D.w, 1 / D.h) },
+      uMost: { value: D.max },
+    },
     lie = 'uniform sampler2D tDeep,tHigh,tLook; uniform vec4 uBox; uniform float uMost,uCalm,gTime; uniform vec2 gWind; ' + NOISE,
     mirror = new Mirror(g, lie, shared, ice);
   m.onBeforeCompile = (s) => {
