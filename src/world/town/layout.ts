@@ -142,10 +142,11 @@ export interface Gate {
   h: number;
   s: number;
   y: number;
+  /** high enough for a rider, and both leaves stand wide open: cars go through it */ wide?: boolean;
 }
 /** Leaves, posts and arch of a yard gate, over its ground: as drawn, and as solid. */
 export const gateSize = (G: Gate) => {
-  const h = Math.min(2.25, G.h),
+  const h = G.wide ? G.h : Math.min(2.25, G.h),
     arch = (Math.abs(G.s) * 19.3) % 1 < 0.3,
     rise = arch ? Math.min(0.75, G.w * 0.3) : 0;
   return { h, arch, rise, top: h + (arch ? rise + 0.64 : 0.36) };
@@ -2234,6 +2235,8 @@ export class Town {
   yards: { R: Rect; ax: number; az: number; s: number; /** its colliders */ b: [number, number]; H: House }[] = [];
   /** How far a mud wall has fallen here, 0 to 0.8. */
   dip(x: number, z: number, k: number) {
+    const H = this.homeR;
+    /* the hero keeps the walls of his own yard whole */ if (Math.abs(x - H.x) < H.hw && Math.abs(z - H.z) < H.hd) return 0;
     return k < 2 || k > 4 ? Math.min(0.8, Math.max(0, noise3((x + this.ox) * 0.12, 9, (z + this.oz) * 0.12) - 0.66) * 4.5) : 0;
   }
   wall(x0: number, z0: number, x1: number, z1: number, h: number, t: number, k: number, s: number) {
@@ -2788,13 +2791,13 @@ export class Town {
         gx = R.x - 1.5;
       const y = this.height(R.x, R.z + 5);
       for (const [a, b, c, d] of [
-        [x0, z0, gx - 1.5, z0],
-        [gx + 1.5, z0, x1, z0],
+        [x0, z0, gx - 1.8, z0],
+        [gx + 1.8, z0, x1, z0],
         [x0, z0, x0, R.z + 4.65],
         [x1, z0, x1, R.z + 6.45],
       ] /* the side walls end at the house front, which steps back on the left */)
         this.wall(a, b, c, d, 2.15, 0.42, 0, 0.33);
-      this.cellAt(gx, z0).gates.push({ x: gx + 1.5, z: z0, ax: -1, az: 0, w: 3, h: 2.3, s: -0.62, y: this.height(gx, z0) });
+      this.cellAt(gx, z0).gates.push({ x: gx + 1.8, z: z0, ax: -1, az: 0, w: 3.6, h: 2.9, s: -0.62, y: this.height(gx, z0), wide: true });
       let hi = -1e9,
         lo = 1e9;
       for (let a = 0; a <= 4; a++)
@@ -2855,7 +2858,7 @@ export class Town {
       this.cellAt(H.cx, H.cz).houses.push(H);
       this.anchor('home', R.x - 2.5, z1 - 9.6, Math.PI);
       this.anchor('home_bike', gx + 1.2, z0 - 3.2, Math.PI / 2 + 0.1);
-      /* seen from the door through the open gate, with nothing in between */ /* yard of the home: way from the gate to the door stays open */ const P2 =
+      /* the way from the gate to the door stays open. His Surf and buggy stand on the east side (vehicles/parked.ts), his horse behind the front wall (horses/index.ts) */ const P2 =
         Math.PI / 2;
       for (const [t, x, z, w, a, b, hw, hh, hd] of [
         ['tandoor', x1 - 2.2, z1 - 5.2, Math.PI, 0, 0, 0.8, 0.5, 0.6],
@@ -2865,12 +2868,12 @@ export class Town {
         ['woodpile', x0 + 0.4, z0 + 3.4, P2, 2.8, 1.05, 1.3, 0.7, 0.5],
         ['dung', x0 + 0.35, z0 + 7.6, P2, 2.6, 0.95, 1.25, 0.8, 0.35],
         ['swing', x0 + 0.4, z0 + 11.4, P2],
-        ['laundry', x0 + 3.8, z0 + 5.6, 0.1, 5, 0, 2.5, 2, 0.05],
-        ['hay', x1 - 2, z0 + 9.4, 0, 0, 0, 1, 0.7, 0.8],
+        ['laundry', x0 + 3.8, z0 + 8.1, 0.1, 5, 0, 2.5, 2, 0.05],
+        ['hay', x1 - 1.4, z0 + 10.4, 0, 0, 0, 1, 0.7, 0.8],
         ['beds', x0 + 15.2, z0 + 0.5, 0, 5.4, 2.2],
         ['drums', x0 + 2.6, z1 - 7.05, Math.PI, 0, 0, 0.5, 0.6, 0.35],
         ['pots', x0 + 5, z1 - 7.05, Math.PI],
-        ['toys', x0 + 9.8, z0 + 8.6, 0.4],
+        ['toys', x0 + 12.4, z1 - 8.4, 0.4],
       ] as [string, number, number, number, number?, number?, number?, number?, number?][]) {
         this.add(t, x, z, w, 0.4, undefined, a || undefined, b || undefined);
         if (hw) {
