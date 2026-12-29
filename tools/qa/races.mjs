@@ -79,7 +79,7 @@ try {
       if (!(await until(() => __game.missions.life.cur?.moving, 30))) { ok(`${id}: it begins`, false, JSON.stringify(await look())); continue; }
       const kind = await ev(() => __game.missions.life.cur.mount.look);
       await ev(robot, pace || (kind === 'motorbike' ? 18.5 : 16.5));
-      const C = await ev(() => { const c = __game.missions.life.cur.course; return { len: Math.round(c.line.len), gates: c.gates.map((k) => Math.round(k.s)) }; });
+      const C = await ev(() => { const c = __game.missions.life.cur.course; return { len: Math.round(c.line.len), gates: c.gates.map((k) => Math.round(k.s)), at: c.gates.map((k) => [k.x, k.z, k.half].map(Math.round).join(' ')) }; });
       console.log(id, JSON.stringify(C));
       let n = -1, end = null, rivals = ''; const seen = new Set();
       for (let t = 0; t < 700; t += 0.5) {

@@ -239,8 +239,12 @@ A story of its own beside the first one, with its own entry in the title menu an
 `src/game/race`: rounds through gates in free play, and the pieces the story's race (`chapter2/race.ts`) shares with them.
 - `course.ts`: `lay(run, points, gates)` puts the gates up on a black screen and takes them away with the run; `Lap` says how far he is and which gate he missed. `field.ts`: the five riders, their start, pace and the people who watch.
 - `trial.ts`: `Trial`, the act all rounds are made of: curtain, start, clock, gates with the difference to his best time, T to start again, X beside the mount to give up, finish. `Act.races` is true for them: friends and Gorgak wait, hurts do not end them.
-- `valley.ts`: the valley race for prize money; each win makes the others a little faster. `timed.ts`: rounds against his own best time; a new one is one entry in `WAYS`. The line must keep 1 m from walls: houses on the map have yard walls that the map does not show. No round crosses the cemetery below the cliff.
-- `climb.ts`: the mountain climb over the ridge behind the airport, from a start to another finish, in the car he came in or a lent Patrol. Prize money by time (`PRIZES`). Off the ridge R sets the car back to the last gate for `SLIP` seconds. The far gates go up when he comes near, because their ground is not loaded at the start.
+- `valley.ts`: the valley race for prize money; each win makes the others a little faster. `timed.ts`: rounds on horses and in buggies against three others and his own best time; a new one is one entry in `WAYS`. The line must keep 1 m from walls: houses on the map have yard walls that the map does not show. No round crosses the cemetery below the cliff.
+- `offroad.ts`: what the climb and the lake race share: no road under the way, gates that go up when he comes near (their ground is not loaded at the start), the car he came in or a lent Patrol, and R back to the last gate once he is off the line.
+- `climb.ts`: the mountain climb over the ridge behind the airport. Prize money by time (`PRIZES`), more for the first car.
+- `lakes.ts`: one round of the plateau above Band-e Amir. The points avoid the fields, the shore and slopes over 27 degrees; 600 m lie on the crest above the lake.
+- `rivals.ts`: the others in every race of free play but the valley race (`field.ts`): cars on the `flee` driver of `vehicles/ai.ts`, riders on `Troop` horses. `share()` in `field.ts` holds the field together.
+- `arch.ts`: the gate of all races. What hangs from it sways in the shader; `wave(t)` only passes the time.
 - Best times are in the save as `times`, by the id of the act: seconds, the time at each gate, races won.
 
 ## Rooms one can walk into
