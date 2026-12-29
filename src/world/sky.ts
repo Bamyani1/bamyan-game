@@ -754,6 +754,8 @@ export class Sky implements Weather {
       (U.gMist.value as THREE.Vector3).set(this.floor, 1 / 20, 0.004 * calm * Math.min(1.3, early * (0.4 + 0.6 * Math.max(fall, 0.7 * l.fresh, 0.8 * cold)) + 0.7 * this.air.after * (1 - S(el, 0.3, 0.6))));
       const lo = E.grade.uniforms.get('lo')?.value as THREE.Vector3 | undefined,
         hue = E.grade.uniforms.get('hi')?.value as THREE.Vector3 | undefined;
+      const dusk = E.grade.uniforms.get('dusk');
+      if (dusk) dusk.value = 0.62 * S(0.1 - el, 0, 0.16);
       lo?.set(0.99 + 0.012 * fall - 0.03 * cold, 0.99 + 0.006 * l.fresh - 0.008 * fall - 0.012 * gold, 1.015 + 0.035 * cold + 0.035 * gold);
       hue?.set(1.035 + 0.006 * l.fresh + 0.03 * fall - 0.02 * cold + 0.03 * gold, 1 - 0.01 * l.fresh - 0.004 * gold, 0.955 + 0.02 * l.fresh - 0.035 * fall + 0.06 * cold - 0.02 * gold);
       this.frost.value = cold * calm * S(el, 0.02, 0.12) * (1 - S(el, 0.55, 0.8));

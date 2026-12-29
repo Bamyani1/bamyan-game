@@ -244,8 +244,8 @@ class Grade extends Effect {
   constructor() {
     super(
       'Grade',
-      /* glsl */ `uniform float sat, con, hurt, grain, desat, toe; uniform vec3 daze, side, lo, hi; float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }
-    void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ vec3 c = i.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat * mix(.74, 1., smoothstep(.0, .12, l)) * (1.0 - desat)); c = pow(clamp(c, 0., 1.), vec3(.4545)); if (toe > 0.) c = pow(max(c, .0005), vec3(1. - .26 * toe * (1. - smoothstep(.03, .32, max(c.r, max(c.g, c.b)))))); c = mix(c, c * c * (3. - 2. * c), con); c = pow(c, vec3(2.2)); c *= mix(lo, hi, smoothstep(.1,.75,l));
+      /* glsl */ `uniform float sat, con, hurt, grain, desat, toe, dusk; uniform vec3 daze, side, lo, hi; float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time * 7.0) * 43758.5453); }
+    void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ vec3 c = i.rgb; float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, sat * mix(.74, 1., smoothstep(.0, .12, l)) * (1.0 - desat)); c = pow(clamp(c, 0., 1.), vec3(.4545)); if (toe > 0.) c = pow(max(c, .0005), vec3(1. - .26 * toe * (1. - smoothstep(.03, .32, max(c.r, max(c.g, c.b)))))); c = mix(c, c * c * (3. - 2. * c), con); c = pow(c, vec3(2.2)); c.g -= dusk * max(0., c.g - max(c.r, c.b)); c *= mix(lo, hi, smoothstep(.1,.75,l));
       float e = length(uv - .5) * 1.4; float hs = mix(1., clamp(.1 + 1.4 * dot((uv - .5) / max(length(uv - .5), .001), side.xy), 0., 1.3), side.z); c = mix(c, vec3(.45,.02,.0), min(1., hurt * hs) * smoothstep(.45,1.05,e));
       if (daze.x + daze.y > 0.) c = pow(mix(pow(max(c, 0.), vec3(.4545)), vec3(.024,.012,.008), mix(daze.x, daze.y, clamp((length((uv - vec2(.5,.48)) / vec2(.7071,.7354)) - daze.z) / (1. - daze.z), 0., 1.))), vec3(2.2));
       c += (rnd(uv) - .5) * grain * sqrt(max(dot(c, vec3(.2126,.7152,.0722)), 0.) + .0005); o = vec4(clamp(c, 0., 1.), i.a); }`,
@@ -256,6 +256,7 @@ class Grade extends Effect {
           ['con', new THREE.Uniform(0.74)],
           /* colour of the dark and of the bright parts, by season and hour (sky.ts) */ ['lo', new THREE.Uniform(new THREE.Vector3(0.99, 0.99, 1.015))],
           ['hi', new THREE.Uniform(new THREE.Vector3(1.035, 1, 0.955))],
+          /* how much of the green the eye loses when the sun is gone */ ['dusk', new THREE.Uniform(0)],
           ['hurt', new THREE.Uniform(0)],
           ['grain', new THREE.Uniform(0.018)],
           ['desat', new THREE.Uniform(0)],
