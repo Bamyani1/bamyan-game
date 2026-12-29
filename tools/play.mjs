@@ -2,6 +2,7 @@
 // Usage: node tools/play.mjs <folder> [--port 5290]        serves <folder>/<name>/ as /v/<name>/; the file <folder>/newest holds the name for the next page load
 //        node tools/play.mjs <folder> --up <dist> <name>   copies a built game in and makes it the newest (going back: --up with the name alone)
 // The saved games belong to the address with its port, so they stay. An old and a new tab share them: the later save wins.
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
@@ -25,7 +26,9 @@ function put(dist, name) {
     if (fs.existsSync(to)) stop(`${to} is there already`);
     if (!fs.existsSync(path.join(dist, 'index.html'))) stop(`${dist} holds no built game`);
     fs.mkdirSync(HOME, { recursive: true });
-    /* equal blocks are shared where the disk can do it */ fs.cpSync(dist, to + '.part', { recursive: true, mode: fs.constants.COPYFILE_FICLONE });
+    /* on the Mac cp -c shares the blocks (1 MB instead of 458), which cpSync does not do there */
+    if (process.platform === 'darwin') execFileSync('cp', ['-Rc', path.resolve(dist), to + '.part']);
+    else fs.cpSync(dist, to + '.part', { recursive: true, mode: fs.constants.COPYFILE_FICLONE });
     fs.renameSync(to + '.part', to);
   }
   if (!good(name)) stop(`no version ${name} in ${HOME}`);
