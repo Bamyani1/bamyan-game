@@ -121,7 +121,7 @@ def fb(x): h=BB.ray_cast(Vector((abs(x),-4,.60)),Vector((0,1,0)))[0];return h.y 
 def fr(name,x0,x1,z0,z1,m,d=.006,r=.008): return slab(name,rnd([(x0,z0),(x0,z1),(x1,z1),(x1,z0)],r),lambda x:fb(x)+.002-d,-d,m)
 both(*fr("intake",-.46,.46,.405,.480,M["void"],.004),*fr("intake",-.42,.42,.565,.655,M["void"],.004))
 for z in (.432,.456,.590,.613,.636): both(loft("sl",[[(x,fb(x)-.004+a,z+b) for a,b in ((.004,-.005),(-.006,-.005),(-.006,.005),(.004,.005))] for x in np.linspace(-.43,.43,9)],M["black"],True,True))
-add(*fr("fog",.50,.665,.560,.650,M["ind"],.010),*fr("fogl",.50,.62,.415,.485,M["lens"],.010));both(*fr("plb",-.27,.27,.44,.575,M["black"],.010))
+add(*fr("fog",.50,.665,.560,.650,M["ind"],.010),*fr("fogl",.50,.62,.415,.485,mat("fogglass",(.50,.52,.52),.12,.3),.010));both(*fr("plb",-.27,.27,.44,.575,M["black"],.010))
 # chrome grille with a mesh, headlamp frame
 g=lambda x:fy(x,.89)
 def frame(x0,x1,z0,z1,w,m,d=.010,r=.012,cx=None):
