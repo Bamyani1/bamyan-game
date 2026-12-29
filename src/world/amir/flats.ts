@@ -107,10 +107,14 @@ export function crust(d: TileData, F: Float32Array): ((mac: Uint8Array) => void)
       const w = lime[o] / 255;
       if (!w) continue;
       const q = o * 4,
-        t = 0.9 + 0.2 * hash(o, 7);
-      m[q] += (214 * t - m[q]) * w;
-      m[q + 1] += (204 * t - m[q + 1]) * w;
-      m[q + 2] += (178 * t - m[q + 2]) * w;
+        x = x0 + (o % N) * STEP,
+        z = z0 + Math.floor(o / N) * STEP,
+        /* algae and damp stain the lime grey-green, iron stains it brown */ t = 0.9 + 0.16 * hash(o, 7),
+        green = 0.75 * ss(0.44, 0.62, 0.5 * ns(x / 52 + 30, z / 40) + 0.3 * ns(x / 13, z / 13 + 12) + 0.2 * ns(x / 4, z / 4)),
+        brown = 0.6 * ss(0.56, 0.72, 0.7 * ns(x / 24 + 70, z / 24) + 0.3 * ns(x / 5, z / 5 + 8));
+      m[q] += (206 * t * (1 - 0.2 * green) * (1 - 0.1 * brown) - m[q]) * w;
+      m[q + 1] += (193 * t * (1 - 0.13 * green) * (1 - 0.22 * brown) - m[q + 1]) * w;
+      m[q + 2] += (163 * t * (1 - 0.2 * green) * (1 - 0.36 * brown) - m[q + 2]) * w;
     }
   };
 }

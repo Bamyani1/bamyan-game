@@ -5,6 +5,7 @@ import { divide } from '../../core/parts';
 import { inflate, tileAt, tileKey } from '../valley/format';
 import { noise } from '../../core/noise';
 import { ROW } from './data';
+import { relief } from './ground';
 import { get } from '../../core/get';
 /** Middle, knots per side and metres between them, as the tool writes them. */
 const X0 = 2560,
@@ -127,19 +128,19 @@ function ringLook(tN: THREE.Texture, tC: THREE.Texture, soft: number) {
   m.name = 'amir_hills';
   m.userData.snow = true;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tRN: { value: tN }, tRC: { value: tC }, uSoft: { value: soft } });
+    Object.assign(s.uniforms, { tRN: { value: tN }, tRC: { value: tC }, uSoft: { value: soft }, tRk: { value: relief } });
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvec3 vWp; uniform sampler2D tRN,tRC; uniform float uSoft; vec4 pic(sampler2D t,vec2 p){ if(uSoft<.5) return texture2D(t,p); vec2 a=dFdx(p)*2048., b=dFdy(p)*2048.; return textureLod(t,p,max(uSoft*smoothstep(1900.,1300.,length(vViewPosition)),.5*log2(max(dot(a,a),dot(b,b))+1e-6))); } ${noise('n3')} uniform vec4 gSeason;`)
+      .replace('#include <common>', `#include <common>\nvec3 vWp; uniform sampler2D tRN,tRC,tRk; uniform float uSoft; vec4 pic(sampler2D t,vec2 p){ if(uSoft<.5) return texture2D(t,p); vec2 a=dFdx(p)*2048., b=dFdy(p)*2048.; return textureLod(t,p,max(uSoft*smoothstep(1900.,1300.,length(vViewPosition)),.5*log2(max(dot(a,a),dot(b,b))+1e-6))); } ${noise('n3')} uniform vec4 gSeason;`)
       .replace(
         '#include <map_fragment>',
         /* glsl */ `vWp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; vec2 fu=(vWp.xz-vec2(${RX}.,${RZ}.))/${RING}.; float wd=length(vViewPosition), dot_=wd*.0009, fine=1.-smoothstep(900.,3200.,wd), fine2=1.-smoothstep(150.,700.,wd);
         vec3 nn=pic(tRN,fu).xyz; vec3 fn=vec3(nn.x*2.-1.,0.,nn.z*2.-1.); fn.y=sqrt(max(.02,1.-dot(fn.xz,fn.xz))); float wall=smoothstep(.15,.6,nn.y); vec3 fcx=pic(tRC,fu).rgb;
-        /* far off these are finer than a pixel and only their mean is left */ float a0=n3(vWp.xz*.037)*.6+n3(vWp.xz*.11+3.)*.4, b0=fine2>.01?n3(vWp.xz*.31)*.6+n3(vWp.xz*.9+5.)*.4:.5; vec2 side=normalize(vec2(-fn.z,fn.x)+1e-4); float along=abs(fn.x)>abs(fn.z)?vWp.z:vWp.x;
-        /* the walls: thin flat beds that step out, crossed by upright cracks */
-        float high=smoothstep(560.,700.,vWp.y), bed=(dot_<3.2?mix(.5,n3(vec2(vWp.y*.19+a0*1.2,3.)),1.-smoothstep(1.4,3.2,dot_)):.5)*.55+(dot_<1.?mix(.5,n3(vec2(vWp.y*.52+a0*2.,9.)),1.-smoothstep(.4,1.,dot_)):.5)*.45, crack=wall>0.?smoothstep(.40,.10,abs(n3(vec2(along*.045,vWp.y*.006+1.))-.5)*4.)*.6+(dot_<1.6?smoothstep(.3,.05,abs(n3(vec2(along*.13,vWp.y*.012+7.))-.5)*4.)*.4*(1.-smoothstep(.7,1.6,dot_)):0.):0.;
-        fcx*=mix((.86+.28*a0)*mix(1.,.84+.32*b0,fine2),(.74+.52*mix(bed,.5,high*.65))*(1.-(.50+.14*high)*crack)*mix(1.,.72+.56*n3(vec2(along*.021,vWp.y*.004+4.)),high),wall);
-        fcx*=mix(vec3(.66,.64,.565),vec3(.95,.87,.81),wall);
-        fn=normalize(fn+(fine*(1.-wall)>0.?vec3(n3(vWp.xz*.05)-.5,0.,n3(vWp.xz*.05+40.)-.5)*.34*fine*(1.-wall)*smoothstep(.0,.12,1.-fn.y):vec3(0.))+vec3(side.x,0.,side.y)*(crack-.3)*(.5+.5*high)*wall+vec3(0.,(bed-.5)*.7*(1.-.7*high),0.)*wall);
+        /* far off these are finer than a pixel and only their mean is left */ float a0=n3(vWp.xz*.037)*.6+n3(vWp.xz*.11+3.)*.4, b0=fine2>.01?n3(vWp.xz*.31)*.6+n3(vWp.xz*.9+5.)*.4:.5; float along=abs(fn.x)>abs(fn.z)?vWp.z:vWp.x;
+        /* the walls: the same scanned rock as on the ground close by */
+        float high=smoothstep(520.,575.,vWp.y+a0*20.); fcx*=(.86+.28*a0)*mix(1.,.84+.32*b0,fine2)*vec3(.66,.64,.565); vec3 rise=vec3(0.);
+        if(wall>.01){ vec2 ra=abs(fn.x)>abs(fn.z)?vec2(0.,1.):vec2(1.,0.), sz=vec2(32.75,6.61); vec3 wx=dFdx(vWp), wy=dFdy(vWp); vec2 rq=vec2(along+a0*8.,vWp.y+a0*6.)/sz*.16, rx=vec2(dot(wx.xz,ra),wx.y)/sz*.16, ry=vec2(dot(wy.xz,ra),wy.y)/sz*.16; vec3 k1=textureGrad(tRk,rq,rx,ry).xyz, k0=textureGrad(tRk,rq*3.7+.37,rx*3.7,ry*3.7).xyz; float nr=1.-smoothstep(500.,1800.,wd);
+          float n2=n3(vWp.xz*.028+9.); vec3 rd=mix(mix(vec3(.35,.200,.125),vec3(.45,.285,.185),n2),vec3(.27,.143,.090),smoothstep(.45,.7,n3(vec2(vWp.y*.085+n2,51.)))), lm=mix(vec3(.54,.435,.30),vec3(.42,.36,.27),n2); fcx=mix(fcx,mix(lm,rd,high)*.98*(.28+1.05*k1.z)*mix(1.,.4+.85*k0.z,.75*nr),wall*.94); vec2 ks=(k1.xy-.5)*4.6+(k0.xy-.5)*3.*nr; rise=-vec3(ra.x*ks.x,ks.y,ra.y*ks.x)*wall*(1.-smoothstep(4000.,8000.,wd)); }
+        fn=normalize(fn+rise+(fine*(1.-wall)>0.?vec3(n3(vWp.xz*.05)-.5,0.,n3(vWp.xz*.05+40.)-.5)*.34*fine*(1.-wall)*smoothstep(.0,.12,1.-fn.y):vec3(0.)));
         fcx=mix(fcx,mix(vec3(max(fcx.r,fcx.g*1.14),fcx.g,min(fcx.b,fcx.g*.68)),vec3(max(fcx.r,fcx.g*1.26),fcx.g*.96,min(fcx.b,fcx.g*.7)),gSeason.y),max(gSeason.x*.8,gSeason.y)*.6*(1.-wall));
         diffuseColor.rgb*=fcx; gSnowK=vec4(normalize(fn+vec3(0.,.25*(1.-wall),0.)),1.);`,
       )

@@ -1,6 +1,6 @@
 # Gives the slopes round the lakes the shape the photographs show: long smooth fans of debris with straight rills, and upright walls with buttresses on top of them. Reads finished tiles, changes heights and adds willow bushes, writes them again.
 # python -I tools/geo/amir_shape.py <raw> <tiles as amir.py wrote them> <public/data/amir>      (about 2 minutes; then amir_ring.py and amir_ring_sight.py)
-import json, math, struct, sys, zlib
+import io, json, math, struct, sys, zlib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numba as nb
@@ -90,12 +90,17 @@ def main() -> None:
     q = np.stack(np.meshgrid(np.arange(g.xs[s[1].start] + 4, X.max() - 4, 3.6), np.arange(g.zs[s[0].start] + 4, Z.max() - 4, 3.6)), -1).reshape(-1, 2); q += rng.uniform(-1.7, 1.7, q.shape); at = lambda a, o=1: g.at(a.astype(F32), q[:, 0], q[:, 1], o); e, n = cKDTree(p).query(q); clump = at(soft(g, 34, 21)) + .5 * at(soft(g, 11, 22)); old = np.concatenate([bush(D[t], t) for t in tiles])
     dens = np.where(e < 17, .50 + .30 * clump, .30 * ss((clump - .15) / .9) * (1 - ss((e - 120) / 110)) + .015); ok = (e > 6.5) & (at(H) < 409) & (at(edt(~way) * C) > 3.5) & (at(edt(~house) * C) > 2) & (at(shore) > 9) & (at(np.hypot(*np.gradient(H, C))) < .5) & (cKDTree(old).query(q)[0] > 2.6) & (rng.random(len(q)) < dens); q, e, r = q[ok], e[ok], rng.random((ok.sum(), 2)); say("willow bushes", len(q))
     size = np.where(e < 17, .75 + .8 * r[:, 0], .42 + .75 * r[:, 0]**1.6)
+    # ---- the colour of the debris, painted into the pictures from above: marl in two tones, tongues of rust from the walls, chutes washed pale
+    gz, gx = np.gradient(blur(H, 1), C); tilt = np.hypot(gx, gz); high = ss((H - 480) / 40); tongue = comb(soft(g, 46, 31).astype(F32), ax, az, own & (tilt > .1), 110); tongue /= tongue[on].std(); near_ = np.clip(blur(maximum_filter(wall[::4, ::4], 41), 6), 0, 1); near_ = stretch(near_, np.arange(g.h) / 4, np.arange(g.w) / 4)
+    hue = ss(soft(g, 330, 32) * .5 + .5)[..., None]; col = np.array([.128, .107, .070], F32) * (1 - hue) + np.array([.160, .126, .081], F32) * hue; mix = lambda c, v, m: c + (np.array(v, F32) - c) * m[..., None]; col = mix(col, [.168, .098, .060], ss((tongue - .1) / 1.1) * (.25 + .65 * near_)); col = mix(col, [.225, .180, .122], ss((-rill - .85) / .9) * .75 * hill); col *= (1 + .07 * soft(g, 9, 33) + .08 * np.clip(rill, -1, 1))[..., None]
+    cover = np.maximum(ss((tilt - .13) / .09), high) * far(way, 1, 6) * far(L[0] > 60, 2, 10) * ss((shore - 4) / 8); col = np.clip(np.where(col < .0031, col * 12.92, 1.055 * np.maximum(col, 1e-4)**(1 / 2.4) - .055) * 255, 0, 255).astype(F32); say("debris on", round(float((cover[own] > .5).mean()), 2))
     # ---- the files again, all else as it was
     cm = np.rint(H * 100).astype(np.int64); done = {}; Bs = [b for t in tiles for b in D[t][1]["own"]]; where = np.array([t for t in tiles for _ in D[t][1]["own"]]).reshape(-1, 2)
     for t in tiles:
         b, j, o, _, _ = D[t]; i, k = t; h = cm[g.tile(i, k)]; base = math.floor(h.min() / 100); u = np.zeros((M + 1, M + 1), np.int64); u[1:, 1:] = h - base * 100; r2 = ((u[1:, 1:] - u[1:, :-1] - u[:-1, 1:] + u[:-1, :-1]) % 65536).astype("<u2"); a = o + 11 * M * M; m = j["trees"]; T5 = [b[a + x * m:a + y * m] for x, y in ((0, 2), (2, 4), (4, 5), (5, 6), (6, 7))]; x0, z0 = -HALF + T * i, -HALF + T * k
         c = (q[:, 0] >= x0) & (q[:, 0] < x0 + T) & (q[:, 1] >= z0) & (q[:, 1] < z0 + T); more = [np.floor((q[c, 0] - x0) * 32).astype("<u2"), np.floor((q[c, 1] - z0) * 32).astype("<u2"), np.full(c.sum(), 3, np.uint8), np.rint(size[c] * 100).astype(np.uint8), np.floor(r[c, 1] * 256).astype(np.uint8)]; T5 = [v + w.tobytes() for v, w in zip(T5, more)]
-        head = {**j, "base": base, "trees": m + int(c.sum())}; text = valley.text(head); valley.put(out / f"{i}_{k}.bin", zlib.compress(b"".join([struct.pack("<II", valley.MAGIC, len(text)), text, (r2 & 255).astype(np.uint8).tobytes(), (r2 >> 8).astype(np.uint8).tobytes(), b[o + 2 * M * M:a], *T5, b[a + 7 * m:]]), 9)); done[t] = valley.unpack(out / f"{i}_{k}.bin", t)
+        s, w = g.tile(i, k), cover[g.tile(i, k)][..., None]; old = np.asarray(Image.open(io.BytesIO(b[a + 7 * m:])).convert("RGB"), F32); im = io.BytesIO(); Image.fromarray(np.rint(old * (1 - w) + col[s] * w).astype(np.uint8)).save(im, "WEBP", quality=88, method=6); im = im.getvalue()
+        head = {**j, "base": base, "trees": m + int(c.sum()), "webp": len(im)}; text = valley.text(head); valley.put(out / f"{i}_{k}.bin", zlib.compress(b"".join([struct.pack("<II", valley.MAGIC, len(text)), text, (r2 & 255).astype(np.uint8).tobytes(), (r2 >> 8).astype(np.uint8).tobytes(), b[o + 2 * M * M:a], *T5, im]), 9)); done[t] = valley.unpack(out / f"{i}_{k}.bin", t)
     valley.put(out / "light.bin", valley.light(g, done, cm, Bs, where)); J["tiles"] = [done[t][0] for t in tiles]; (out / "amir.json").write_text(json.dumps(J, ensure_ascii=False, separators=(",", ":")))
     s = tuple(slice(int(PAD / C) + 3, int(PAD / C) + int(T * n / C), 6) for n in (6, 9)); Image.fromarray(np.clip(np.rint((blur(H, 2)[s] - 370) / 1.6), 0, 255).astype(np.uint8)).save(out / "mirror_h.png", optimize=True); say("written")
 if __name__ == "__main__": main()

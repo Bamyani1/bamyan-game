@@ -8,7 +8,7 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter, map_coordinates, maximum_filter, minimum_filter
 import amir
 from amir import HALF, T, Height, Sentinel
-from amir_gully import erode, seed
+from amir_shape import comb, step
 from valley_lib import F32, blur, say, ss, stretch
 X0, Z0, SIDE, C = -5632., 9216., 16384., 8.; N = int(SIDE / C); M = 577          # a tile's own grid
 
@@ -27,9 +27,12 @@ def main() -> None:
     raw, out = Path(sys.argv[1]), Path(sys.argv[2]); g = Square(); top = Height(raw / "cop"); S = Ring(raw / "s2"); J = json.loads((out / "amir.json").read_text())
     H = top.grid(g.xs, g.zs); H += amir.relief(g, S, top, H, np.zeros(g.shape, F32)) * 1.1
     # the walls: a 30 m map makes a ramp of every cliff. The steep part of the ramp becomes upright, in ribs and clefts; what lies below stays scree.
-    r = 13; h2 = blur(H, .8); hi, lo = blur(maximum_filter(h2, r), 2), blur(minimum_filter(h2, r), 2); rel = hi - lo; gz, gx = np.gradient(blur(H, 1.5), C); sl = np.hypot(gx, gz); steep = ss((blur(maximum_filter(sl, 3), 1) - .66) / .28) * ss((rel - 34) / 30)
-    f = np.clip((H - lo) / np.maximum(rel, 1), 0, 1); clefts = 1 - np.abs(rough(46, 3)).clip(0, 1.5) / .75; at = .50 + .10 * clefts + .05 * rough(130, 4) + .05 * rough(24, 6); up = ss((f - at) / .30 + .5); new = f * .72 * (1 - up) + (1 - (1 - f) * .3) * up; H += ((new - f) * rel * steep).astype(F32); gz, gx = np.gradient(H, C); wall = blur((ss((np.hypot(gx, gz) - .95) / .45) * ss(steep * 1.6)).astype(F32), .6).clip(0, 1); say("walls", round(float((wall > .5).mean()), 4))
-    gz, gx = np.gradient(blur(H, 2), C); sl = np.hypot(gx, gz); k = ss((sl - .12) / .2) * (1 - blur(wall, 1.5)).clip(0, 1); h = H.astype(np.float64); rng = np.random.default_rng(5); h += blur(rng.standard_normal(h.shape), 1.) * 1.5 * k; seed(6); b4 = h.copy(); h = erode(h, k, np.flatnonzero(np.ones(N * N, bool)), 14, .02, .2, C); d = (h - b4).astype(F32); H += np.clip(d - blur(d, 9), -9, 6)
+    # as in amir_shape.py, on dots of 8 m
+    G = blur(H, .7); gz, gx = np.gradient(G, C); sl = np.hypot(gx, gz); on = sl > .62; lo, hi, most = step(G, gx, gz, on, .62); m = on.astype(F32); u = blur(m, 2) + 1e-4; lo, hi = blur(lo * m, 2) / u, blur(hi * m, 2) / u; rel = np.maximum(hi - lo, 1); steep = blur((on * ss((most - .80) / .14) * ss((rel - 24) / 24)).astype(F32), 1.8); steep = ss((steep - .25) / .5)
+    rng = np.random.default_rng(5); every = np.ones(g.shape, bool); along = lambda s, n: (lambda q: q / q[on].std())(comb(blur(rng.standard_normal(g.shape).astype(F32), s), gx, gz, every, n)); rib = 1 - np.abs(along(1.7, 16)).clip(0, 1.8) / .9; clefts = rib
+    f = np.clip((G - lo) / rel, 0, 1); at = np.clip(.47 + 11 * rib / rel + .05 * rough(180, 4), .2, .8); w_ = np.clip(13. / rel, .06, .28); t = np.clip((f - at) / (2 * w_) + .5, 0, 1); new = np.minimum(f / at, 1)**1.15 * .34 * (1 - t) + (1 - np.minimum((1 - f) / (1 - at), 1) * .12) * t
+    fan = 1.3 * along(1.5, 60) + .5 * along(.7, 40); fan = fan / fan[on].std() * 1.9; rill = -np.maximum(fan - .5, 0) * 1.2 + .5 * fan; H = H + ((lo + new * rel - H) * steep + rill * ss((sl - .16) / .25) * (1 - .8 * steep * t)).astype(F32); chute = ss((-rill - .9) / 1.2) * (1 - steep * t)
+    gz, gx = np.gradient(H, C); wall = blur((ss((np.hypot(gx, gz) - 1.0) / .5) * ss(steep * 1.6)).astype(F32), .5).clip(0, 1); say("walls", round(float((wall > .5).mean()), 4))
     # where the tiles are, the ground they are played on; round them the straight lines between the corners of the far ground, which their edges follow
     inside = np.zeros(g.shape, bool); kn = 128; kx, kz = X0 + kn * np.arange(int(SIDE / kn) + 1), Z0 + kn * np.arange(int(SIDE / kn) + 1); F = stretch(top.grid(kx, kz, 1), (g.zs - Z0) / kn, (g.xs - X0) / kn)
     for i, k_, *_ in J["tiles"]: inside[int((-HALF + T * k_ - Z0) / C):int((-HALF + T * (k_ + 1) - Z0) / C), int((-HALF + T * i - X0) / C):int((-HALF + T * (i + 1) - X0) / C)] = True
@@ -47,6 +50,7 @@ def main() -> None:
     for _ in range(3):          # streaks that run straight down the scree
         px, pz = (gx / np.maximum(np.hypot(gx, gz), .02), gz / np.maximum(np.hypot(gx, gz), .02)); Z, X = np.mgrid[0:N, 0:N].astype(F32); stripe = sum(map_coordinates(stripe, [Z - pz * q, X - px * q], order=1, mode="nearest") for q in (-9, -6, -3, 0, 3, 6, 9)) / 7
     stripe /= stripe.std(); scree = ss((sl - .32) / .2) * (1 - wall) * ss((blur(H, 6) - 470) / 120); rose = np.array([1.13, .97, .88]); sage = np.array([.95, 1.01, .93]); m = ss(stripe * .4 + .5)[..., None]; col *= 1 + scree[..., None] * ((rose * m + sage * (1 - m)) * (.93 + .1 * m) - 1)
+    tone = np.clip((l / lw), .75, 1.3)[..., None]; hu = ss(rough(320, 21) * .4 + .5)[..., None]; marl = (np.array([.196, .166, .121]) * (1 - hu) + np.array([.238, .190, .136]) * hu) * tone; marl = marl * (1 - chute[..., None] * .7) + np.array([.34, .28, .21]) * chute[..., None] * .7; q = (.72 * ss((sl - .10) / .2) * (1 - ss((col[..., 1] / col[..., 0] - .98) / .12)))[..., None]; col = col * (1 - q) + marl * q          # debris in the colours of the ground close by
     # the rock of the walls: red-brown high up under the rim of the table mountains, cream and tan at the lakes; dark in the clefts
     high = ss((blur(H, 5) - 590) / 130)[..., None]; band = .5 + .5 * np.sin(H / 7.5 + rough(300, 11) * 1.2) * .6 + .12 * rough(20, 12); red = np.array([.255, .130, .076]) * (.72 + .5 * band[..., None]); red = red * (1 - ss((.42 - f) / .2)[..., None] * .5) + np.array([.30, .19, .105]) * ss((.42 - f) / .2)[..., None] * .5; cream = np.array([.36, .285, .195]) * (.74 + .46 * band[..., None]); rock = cream * (1 - high) + red * high
     deep = np.clip((blur(H, 3.5) - H) / 16, -.6, 1.) ; rock = rock * (1 - .55 * np.clip(-clefts * .5 + .1, 0, 1))[..., None]; k = (ss(wall * 1.5) * .88)[..., None]; col = col * (1 - k) + rock * k; col *= (1 - .34 * deep)[..., None]

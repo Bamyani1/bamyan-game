@@ -96,9 +96,9 @@ export function cascade(g: Game, f: Flow, rock: Rock) {
         /* glsl */ `
       { vec2 al=vec2(${(-tx).toFixed(4)},${(-tz).toFixed(4)}); float u=dot(vW.xz,al), e=vB.z, t=gTime*(1.-uIce); vec3 w=abs(vN); w/=w.x+w.y+w.z; vec2 pc=vec2(u,mix(e,vW.y,step(w.y,.5)))/vec2(${SPAN.toFixed(2)},6.61)*2.4; gSl=rockSlope(pc); vec3 tint=rockTint(pc);
       float n=cn(vec2(u*1.3,e*1.1)), f1=cn(vec2(u*3.1+n,e*1.5-t*2.6)), f2=cn(vec2(u*8.3,e*3.3-t*5.2)), f3=cn(vec2(u*19.,e*8.-t*9.));
-      float low=1.-smoothstep(.18,.62,vB.x+(n-.5)*.35), way=low*vB.y*smoothstep(-1.4,.2,e); white=way*smoothstep(.36,.62,f1*.45+f2*.35+f3*.2+.22*smoothstep(.9,.5,vN.y)); damp=clamp(vB.y*(low*1.6+.35*n)+.1,0.,1.);
+      float low=1.-smoothstep(.18,.62,vB.x+(n-.5)*.35), way=low*vB.y*smoothstep(-1.4,.2,e); white=way*smoothstep(.40,.56,f1*.45+f2*.35+f3*.2+.22*smoothstep(.9,.5,vN.y)); damp=clamp(vB.y*(low*1.2+.9*n+.15)+.05,0.,1.);
       vec3 dry=mix(vec3(.30,.205,.125),vec3(.46,.36,.24),n), soak=mix(vec3(.060,.042,.024),vec3(.20,.125,.050),cn(vec2(u*2.3,e*2.1))); vec3 c=mix(dry,soak,damp*.85); c=mix(c,mix(vec3(.070,.068,.012),vec3(.21,.19,.04),n),smoothstep(.5,.75,cn(vec2(u*.7+4.,e*.7)))*vB.y*.6); c*=mix(vec3(1.),tint,.8)*(.35+.9*gSl.z);
-      c=mix(c,vec3(.16,.25,.24),way*.55); c=mix(c,mix(vec3(.62,.70,.72),vec3(.93,.95,.96),f2),white*mix(1.,.8,uIce)); diffuseColor.rgb=c; }`,
+      c=mix(c,vec3(.16,.25,.24),way*.55); c=mix(c,mix(vec3(.74,.82,.84),vec3(1.05),f2),white*mix(1.,.8,uIce)); diffuseColor.rgb=c; }`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.92,.34,damp),.5,white);')
       .replace('#include <normal_fragment_maps>', /* glsl */ `{ vec3 dn=normalize(vN+vec3(${tx.toFixed(4)},0.,${tz.toFixed(4)})*gSl.x*.6*(1.-white)-vec3(0.,1.,0.)*gSl.y*.35*(1.-white)); normal=normalize((viewMatrix*vec4(dn,0.)).xyz); }`);
