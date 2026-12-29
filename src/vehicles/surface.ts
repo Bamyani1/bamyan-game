@@ -10,9 +10,9 @@ vec3 relief(vec3 n, float h){ vec3 p=-vViewPosition, sx=dFdx(p), sy=dFdy(p), r1=
 if(kept>.5&&kd>4.5&&kd!=6.&&kd!=7.){ float px=gPx();
   if(kd==8.){ vec3 an=abs(gLN()); vec2 q=(an.x>an.y&&an.x>an.z?vL.zy:an.y>an.z?vL.xz:vL.xy)*460.; vec2 c=floor(q), f=fract(q); float over=step(mod(c.x+c.y,4.),1.5), see=smoothstep(.6,.22,px*460.);
     float across=over>.5?f.x:f.y; bc=mix(vec3(.0125),mix(vec3(.008),vec3(.019),over)*(.7+.5*sin(across*3.1416)),see); gH=see*.0012*(over>.5?q.x:-q.y)/46.; }
-  else if(kd==9.){ float r=length(vL.yz), a=atan(vL.y,vL.z), side=step(.55,abs(gLN().x)); 
-    if(side>.5){ float see=smoothstep(.005,.0015,px), ring=smoothstep(.0016,.0004,abs(abs(r-.318)-.008))+smoothstep(.0018,.0005,abs(r-.285)), u=a*13.369, on=step(.35,vh(vec3(floor(u),floor(a*.6366+2.),3.)))*step(abs(fract(a*.6366)-.5),.27);
-      float mark=on*smoothstep(.36,.3,abs(fract(u)-.5))*smoothstep(.0068,.0058,abs(r-.302)); bc=vec3(.017)*(1.+see*(.5*mark-.35*ring)); } /* two grooves and raised marks between them */
+  else if(kd==9.){ float r=length(vL.yz), a=atan(vL.y,vL.z), side=step(.55,abs(gLN().x)), R=vM.y>.2?vM.y:.36, t=r/R; /* the second number holds the outer radius: rubber is no metal */
+    if(side>.5){ float see=smoothstep(.005,.0015,px), ring=smoothstep(.0045,.001,abs(abs(t-.862)-.048)), u=a*13.369, on=step(.35,vh(vec3(floor(u),floor(a*.6366+2.),3.)))*step(abs(fract(a*.6366)-.5),.27);
+      float mark=on*smoothstep(.36,.3,abs(fract(u)-.5))*smoothstep(.02,.017,abs(t-.862)); bc=vec3(.017)*(1.+see*(.5*mark-.35*ring)); } /* two grooves and raised marks between them */
     else { float u=vL.x*22., k=a*34.+abs(vL.x)*34.; float cutx=smoothstep(.05,.09,abs(fract(k)-.5)), see=smoothstep(.006,.002,px); bc=vec3(.02)*mix(1.,.3+.7*cutx,see); gH=.0009*cutx*see; } }
   else if(kd==10.){ float r=length(vL.yz), a=atan(vL.y,vL.z), see=smoothstep(.004,.0012,px); float n=floor(r/.0135), o=fract(a*4.774648+n*.37)-.5; float d=length(vec2(o*r/4.774648,(fract(r/.0135)-.5)*.0135)); float hole=smoothstep(.0031,.0024,d)*see*step(.09,r); bc=mix(bc*(.82+.18*sin(r*2600.)*smoothstep(.0014,.0005,px)),vec3(.004),hole); gH=-.0008*hole; }
   else if(kd==11.){ float h=abs(gLN().x)>.75?vL.z:vL.x; vec2 q=vec2(h+vL.y*.62,h-vL.y*.62)*95.; vec2 w=abs(fract(q)-.5); float see=smoothstep(.011,.004,px), wire=smoothstep(.36,.42,max(w.x,w.y)); bc=mix(vec3(.012),mix(vec3(.0015),vec3(.03),wire),see); gH=.0005*wire*see; }

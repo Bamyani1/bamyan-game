@@ -1,14 +1,14 @@
 """Lamborghini Urus made ready for rough ground, from the CC BY model by Kai Xiang (docs/credits/v3_vehicles.json), $PROPS_W/raw/urus.glb. Its body is kept; wheels, winch, roof rack with its load and the whole inside are made here.
-Then: finish.mjs build/urus.glb urus.glb '{"tex":{"*":{"col":"urus_col.png","arm":"urus_arm.png"}},"skip":["glass","lampglass","rim","tread","disc","bolt","steer"]}'"""
+Then: finish.mjs build/urus.glb urus.glb '{"tex":{"*":{"col":"urus_col.png","arm":"urus_arm.png"}},"skip":["glass","lampglass","rim","tread","tyre","disc","bolt","steer"]}'"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 reset();src=imp(W+"/raw/urus.glb")
 for m in bpy.data.materials: m.name="src_"+m.name
-LIFT,R,TW,RIM,TR=.10,.42,.30,.272,.868   # body higher than the real one, tyre radius and width, rim, half the track
+LIFT,R,TW,RIM,TR=.10,.407,.30,.297,.868   # body higher than the real one, tyre radius and width, rim, half the track
 M=dict(paint=mat("paint",(.030,.022,.105),.16,.25),black=mat("gloss",(.012,.012,.014),.22),matt=mat("matt",(.017,.017,.018),.7),void=mat("void",(.008,.008,.008),.95),grey=mat("diffuser",(.03,.03,.032),.45),
- glass=mat("glass",(.02,.026,.03),.04,0,.42),lampglass=mat("lampglass",(.5,.55,.58),.04,0,.12),smoke=mat("glass_tail",(.05,.012,.012),.05,0,.35),lamp=mat("headlight",(.86,.88,.9),.12),tail=mat("taillight",(.42,.012,.01),.18),ind=mat("indicator",(.8,.36,.05),.2),back=mat("reverse",(.8,.8,.8),.2),
+ glass=mat("glass",(.02,.026,.03),.04,0,.42),lampglass=mat("lampglass",(.5,.55,.58),.04,0,.12),smoke=mat("glass_tail",(.05,.012,.012),.05,0,.35),lamp=mat("headlight",(.86,.88,.9),.12),tail=mat("taillight",(.42,.012,.01),.18),ind=mat("indicator",(.38,.13,.02),.15),back=mat("reverse",(.8,.8,.8),.2),
  mirror=mat("mirror",(.8,.82,.85),.04,1),bowl=mat("lampbowl",(.03,.03,.033),.25,.4),pipe=mat("pipe",(.45,.45,.46),.25,1),steel=mat("steel",(.6,.6,.61),.3,1),gold=mat("badge",(.62,.42,.12),.3,.9),red=mat("hook_red",(.55,.015,.012),.4),
- rim=mat("rim",(.017,.017,.018),.5,.3),bolt=mat("bolt",(.68,.68,.69),.3,1),tread=mat("tread",(.018,.018,.018),.88),disc=mat("disc",(.33,.32,.31),.38,.9),rack=mat("rack",(.018,.018,.019),.55,.2),winch=mat("winch",(.07,.07,.074),.38,.6),case=mat("case",(.028,.029,.031),.62),can=mat("can",(.075,.09,.115),.6),sack=mat("sack",(.022,.022,.024),.72),
+ rim=mat("rim",(.05,.05,.053),.42,.45),grille=mat("grille",(.03,.03,.03),.55),tyre=mat("tyre",(.017,.017,.017),.9,R),board=mat("board",(.085,.072,.062),.8),spade=mat("spade",(.008,.05,.028),.5),bolt=mat("bolt",(.68,.68,.69),.3,1),tread=mat("tread",(.018,.018,.018),.88),disc=mat("disc",(.33,.32,.31),.38,.9),rack=mat("rack",(.018,.018,.019),.55,.2),winch=mat("winch",(.07,.07,.074),.38,.6),case=mat("case",(.03,.032,.035),.5),can=mat("can",(.075,.09,.115),.6),sack=mat("sack",(.022,.022,.024),.72),
  inner=mat("interior",(.022,.021,.021),.8),leather=mat("seat_leather",(.06,.045,.04),.5),stitch=mat("seat_accent",(.05,.035,.14),.5))
 S=3.003/192.95;xf(src,Matrix.Translation((0,0,LIFT))@Matrix.Rotation(math.pi,4,"Z")@Matrix.Scale(S,4)@Matrix.Translation((0,32.575,-4.5)))
 # ---- every loose piece of the model gets its material by the colour of its picture and its place
@@ -17,9 +17,9 @@ def tint(o):
     import numpy as np
     n=o.data.materials[0].node_tree;s=n.nodes["Principled BSDF"].inputs["Base Color"]
     while s.links[0].from_node.type!="TEX_IMAGE": s=[i for i in s.links[0].from_node.inputs if i.links][0]
-    im=s.links[0].from_node.image;w,h=im.size;a=np.empty(w*h*4,"f");im.pixels.foreach_get(a);a=a.reshape(h,w,4);uv=o.data.uv_layers[0].data
+    im=s.links[0].from_node.image;w,h=im.size;a=np.empty(w*h*4,"f");im.pixels.foreach_get(a);a=a.reshape(h,w,4);uv=np.empty(len(o.data.loops)*2,"f");o.data.uv_layers[0].data.foreach_get("uv",uv);uv=uv.reshape(-1,2)
     def f(p):
-        u=sum((uv[l].uv for l in p.loop_indices),Vector((0,0)))/len(p.loop_indices);return a[int((u.y%1)*h)%h,int((u.x%1)*w)%w]
+        u=uv[p.loop_start:p.loop_start+p.loop_total].mean(0);return a[int((u[1]%1)*h)%h,int((u[0]%1)*w)%w]
     return [f(p) for p in o.data.polygons]
 def lies(o):
     """corners of the panels as they came: middle of each face, its corners, their normals"""
@@ -109,6 +109,9 @@ def dull(o):
 print("dull",sum(dull(o) for o in body if o["laid"]))
 for o in body:
     if o["k"]=="matt" and 60<ntri(o)<200: setm(o,M["tread"])   # what lies under the gaps
+    lo,hi=bb(o)
+    if hi.y<-1.95 and .55<lo.z and hi.z<.76 and hi.x-lo.x<.5 and ntri(o)>400: setm(o,M["black"]);print("slat",ntri(o))
+    elif lo.y<-2.1 and ntri(o)<200: print("net",ntri(o),face_mat(o,lambda c,n,q:c.y<-1.9 and n.y<-.6 and o.data.materials[q.material_index]==M["tread"],M["grille"]))   # a fine net behind the openings
 hub=(min(hubs),max(hubs));print("hubs",hub)
 heavy=[o for o in body if o["k"]=="matt" and 1.9<bb(o)[0].y and bb(o)[1].x<.6 and ntri(o)>800]
 for o in heavy: deci(o,int(ntri(o)*.45))
@@ -118,9 +121,9 @@ for o in body:
     if not o["laid"]: smooth(o,34)
 print("body",sum(map(ntri,body)))
 # ---- wheels: black, eight round holes, a ring of small bolts, chunky tyres
-def tyre(n=36):
-    w=TW;p=[(RIM-.012,-.40*w),(RIM+.004,-.455*w),(RIM+.03,-.49*w),(RIM+.075,-.5*w),(R-.045,-.485*w),(R-.016,-.44*w),(R-.012,-.36*w),(R-.011,0)]
-    t=lathe("t",p+[(r,-x) for r,x in p[-2::-1]],M["tread"],n,"X",(0,0,0),50)
+def tyre(n=64):
+    w=TW;p=[(RIM-.006,-.44*w),(RIM+.010,-.468*w),(RIM+.032,-.492*w),(RIM+.055,-.5*w),(R-.030,-.488*w),(R-.012,-.45*w),(R-.009,-.36*w),(R-.0085,0)]
+    t=lathe("t",p+[(r,-x) for r,x in p[-2::-1]],M["tyre"],n,"X",(0,0,0),50)
     V=[];F=[]
     def at(a,r,x): return (x,r*math.sin(a),r*math.cos(a))
     def block(pts,r0,r1):
@@ -130,17 +133,17 @@ def tyre(n=36):
         for a,x in pts: V.append(at(ca+(a-ca)*.88,r1,cx+(x-cx)*.9))
         F.append([b+k+i for i in range(k)])
         for i in range(k): F.append([b+i,b+(i+1)%k,b+k+(i+1)%k,b+k+i])
-    N=32;s=2*math.pi/N
+    N=46;s=2*math.pi/N   # small blocks in three rows, short ones on the shoulder: made for road and track
     for i in range(N):
         a=i*s
-        for x,ph in((-.085*w/.3,0),(0,.5),(.085*w/.3,0)):
-            h=.040*w/.3;q=[(-.43,-.6),(-.30,.8),(.05,1),(.43,.6),(.30,-.8),(-.05,-1)]
-            block([(a+(ph+u)*s,x+v*h) for u,v in q],R-.014,R)
+        for x,ph in((-.21*w,0),(0,.5),(.21*w,0)):
+            q=[(-.42,-.7),(-.12,-.45),(-.05,-1),(.42,-.7),(.42,.7),(.12,.45),(.05,1),(-.42,.7)]
+            block([(a+(ph+u)*s,x+v*.085*w) for u,v in q],R-.011,R)
         for e in(1,-1):
-            o_=(.25 if e>0 else .75);c=[(a+(o_+u)*s,e*v*w) for u,v in((-.36,.425),(-.30,.47),(.36,.47),(.30,.425))]
-            block(c if e<0 else c[::-1],R-.02,R-.002)
-            b=len(V);A=[a+(o_+u)*s for u in(-.30,.30)]   # the block runs down the side
-            for q in A: V.extend([at(q,R-.012,e*.478*w),at(q,R-.05,e*.503*w),at(q,R-.075,e*.494*w)])
+            o_=(.25 if e>0 else .75);c=[(a+(o_+u)*s,e*v*w) for u,v in((-.40,.345),(-.34,.462),(.38,.462),(.32,.345))]
+            block(c if e<0 else c[::-1],R-.014,R-.002)
+            b=len(V);A=[a+(o_+u)*s for u in((-.30,.30) if i%2 else (-.38,.10))]   # the block runs a little down the side
+            for q in A: V.extend([at(q,R-.008,e*.470*w),at(q,R-.024,e*.494*w),at(q,R-.036,e*.496*w)])
             for j in(0,1): F.append([b+j,b+j+1,b+j+4,b+j+3])
     g=new("lug",V,F,M["tread"]);bm=bmesh.new();bm.from_mesh(g.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(g.data);bm.free();smooth(g,20)
     return [t,g]
@@ -153,14 +156,15 @@ def plate(r,hole,ro,n,depth,m):
     o=bpy.data.objects.new("p",cu);bpy.context.scene.collection.objects.link(o);sel([o]);bpy.ops.object.convert(target="MESH");o=bpy.context.object;setm(o,m)
     xf([o],Matrix.Rotation(math.pi/2,4,"Y"));return o
 def rim(back=True):
-    w=TW;f=.5*w-.052;L=[lathe("b",[(RIM-.03,-.46*w),(RIM,-.455*w),(RIM-.004,-.40*w),(RIM-.034,-.30*w),(RIM-.034,.30*w),(RIM-.012,.42*w),(RIM+.006,.45*w),(RIM+.006,.475*w),(RIM-.022,.485*w),(RIM-.028,.44*w),(RIM-.034,f/w*w)],M["rim"],40,"X",(0,0,0),35),
-     plate(RIM-.030,.036,.166,8,.012,M["rim"]),lathe("h",[(.115,f+.004),(.10,f-.012),(.088,f-.014),(.088,f-.004),(.040,f+.002),(.036,f+.024),(.028,f+.028),(0,f+.028)],M["rim"],24,"X",(0,0,0),35)]
+    w=TW;f=.5*w-.050;L=[lathe("b",[(RIM+.004,.44*w),(RIM+.006,.470*w),(RIM-.004,.482*w),(RIM-.026,.478*w),(RIM-.030,.455*w),(RIM-.030,f-.004),(RIM-.034,.30*w),(RIM-.034,-.30*w),(RIM-.004,-.40*w),(RIM,-.455*w),(RIM-.034,-.46*w)],M["rim"],64,"X",(0,0,0),35),
+     plate(RIM-.031,.051,.182,8,.014,M["rim"]),lathe("h",[(.118,f+.006),(.108,f+.012),(.098,f+.010),(.090,f+.002),(.052,f+.002),(.050,f+.016),(.046,f+.020),(0,f+.022)],M["rim"],40,"X",(0,0,0),35)]
     xf([L[1]],Matrix.Translation((f,0,0)))
-    for i in range(24):
-        t=2*math.pi*(i+.5)/24;c=(RIM-.0085);L.append(cyl("bo",(.478*w,c*math.sin(t),c*math.cos(t)),(.478*w+.006,c*math.sin(t),c*math.cos(t)),.0052,M["bolt"],6))
+    for i in range(16):
+        t=2*math.pi*(i+.5)/16;c=(RIM-.015);L.append(lathe("bo",[(.0058,.480*w),(.0052,.480*w+.003),(.003,.480*w+.005),(0,.480*w+.0055)],M["bolt"],10,"X",(0,c*math.sin(t),c*math.cos(t))))
     for i in range(5):
-        t=2*math.pi*i/5;L.append(cyl("nu",(f-.012,.062*math.sin(t),.062*math.cos(t)),(f+.014,.062*math.sin(t),.062*math.cos(t)),.010,M["bolt"],6))
-    if back: L+=[cyl("d",(.0,0,0),(.022,0,0),.19,M["disc"],28),cyl("d2",(-.05,0,0),(f-.02,0,0),.075,M["matt"],12)]
+        t=2*math.pi*i/5;L.append(cyl("nu",(f-.004,.071*math.sin(t),.071*math.cos(t)),(f+.0035,.071*math.sin(t),.071*math.cos(t)),.0115,M["tread"],14))
+    L.append(cyl("cap",(f+.016,0,0),(f+.0235,0,0),.036,M["tread"],24))
+    if back: L+=[cyl("d",(.0,0,0),(.022,0,0),.205,M["disc"],40),cyl("d2",(-.05,0,0),(f-.02,0,0),.085,M["matt"],20)]
     for o in L[3:]: smooth(o,40)
     return L
 one=join(tyre()+rim(),"wheel_fl");print("wheel",ntri(one));V=[one]
@@ -169,10 +173,10 @@ for n,s,y in(("fr",-1,hub[0]),("rl",1,hub[1]),("rr",-1,hub[1])):
     if s<0: xf([o],Matrix.Rotation(math.pi,4,"Z"))
     o.location=(s*TR,y,R);V.append(o)
 one.location=(TR,hub[0],R)
-z=LIFT;I=[]
+z=LIFT;I=[box("cal",(s*(TR+.012),y+e*.13,R+.09),(.085,.13,.20),M["paint"],.02,3,(e*.62,0,0)) for s in(1,-1) for y,e in((hub[0],1),(hub[1],-1))]
 # ---- winch in the front bumper: plate, drum with rope, housing, hook
-Y=-2.535
-I+=[box("wp",(0,Y+.02,.478+z),(1.06,.05,.112),M["paint"],.008,2),box("wh",(0,Y-.035,.485+z),(.50,.085,.105),M["winch"],.018,3),cyl("dr",(-.115,Y-.062,.485+z),(.115,Y-.062,.485+z),.038,M["steel"],18),
+Y=-2.455
+I+=[box("wp",(0,Y+.02,.478+z),(.98,.05,.112),M["matt"],.008,2),box("wh",(0,Y-.035,.485+z),(.50,.085,.105),M["winch"],.018,3),cyl("dr",(-.115,Y-.062,.485+z),(.115,Y-.062,.485+z),.038,M["steel"],18),
  cyl("e1",(-.255,Y-.045,.485+z),(-.118,Y-.045,.485+z),.060,M["winch"],20),cyl("e2",(.118,Y-.045,.485+z),(.255,Y-.045,.485+z),.060,M["winch"],20),box("fl",(0,Y-.095,.452+z),(.15,.014,.05),M["steel"],.005,2)]
 for i in range(9): I.append(cyl("ro",(-.10+i*.025-.012,Y-.062,.485+z),(-.10+i*.025+.012,Y-.062,.485+z),.0455,M["matt"],14))
 I+=[tube("hk",[(0,Y-.10,.455+z),(0,Y-.115,.42+z),(.022,Y-.118,.385+z),(.012,Y-.118,.355+z),(-.018,Y-.118,.355+z),(-.026,Y-.118,.378+z)],.0095,M["steel"],8,res=4),box("rd",(.325,Y-.02,.485+z),(.022,.05,.085),M["red"],.006,2)]
@@ -196,13 +200,33 @@ def case(x,y,w,d,h,m):
     for i in(-1,0,1): L.append(box("cr",(x+i*w*.3,y,zt+h*.38),(.026,d+.018,h*.62),m,.005,1))
     for i in(-1,1): L+=[box("ct",(x+i*w*.22,y-d/2-.014,zt+h*.80),(.05,.014,.07),M["matt"],.004,1),box("hd",(x+i*(w/2+.014),y,zt+h*.62),(.02,.13,.03),M["matt"],.006,2)]
     return L
-I+=case(-.33,.64,.50,.36,.26,M["case"])+case(-.33,1.05,.50,.38,.26,M["case"])
-for y in(.56,.75):   # cans standing on their long side
-    I+=[box("cn",(.22,y,zt+.205),(.36,.155,.40),M["can"],.035,3),box("cx",(.22,y-.074,zt+.20),(.26,.016,.28),M["can"],.006,2),tube("ch",[(.12,y,zt+.40),(.12,y,zt+.435),(.30,y,zt+.435),(.30,y,zt+.40)],.011,M["can"],8),cyl("cc",(.37,y,zt+.39),(.375,y,zt+.435),.030,M["matt"],14)]
-I+=[box("bag",(.22,1.06,zt+.10),(.42,.34,.20),M["sack"],.07,4)]
+I+=case(-.30,.60,.52,.30,.24,M["case"])+case(-.30,.93,.52,.30,.24,M["case"])
+for y in(.60,.93):
+    for x in(-.42,-.18): I.append(box("latch",(x,y-.162,zt+.20),(.045,.014,.075),M["steel"],.004,2))
+# the big box behind, with straps moulded over it
+I+=[box("bx",(.30,1.02,zt+.20),(.44,.40,.40),M["case"],.05,4),box("bx2",(.30,1.02,zt+.345),(.455,.415,.012),M["matt"],.004,1)]+[box("bs",(.30+i*.13,1.02,zt+.20),(.05,.42,.42),M["case"],.045,4) for i in(-1,1)]
+I+=[box("bag",(.30,.62,zt+.075),(.40,.30,.15),M["sack"],.055,4),tube("strap",[(.11,.62,zt+.02),(.13,.62,zt+.152),(.30,.62,zt+.158),(.47,.62,zt+.152),(.49,.62,zt+.02)],.011,M["matt"],6)]
+# two sand boards standing along his right side
+for k,x in enumerate((-.735,-.775)):
+    B=[box("sbd",(x,.02,zt+.135),(.022,1.02,.31),M["board"],.010,2)]
+    for r_ in range(4):
+        zz=zt+.035+r_*.066
+        for y in [-.40+i*.035 for i in range(25)]: B.append(cyl("stud",(x-.009,y,zz),(x-.022,y,zz),.0068,M["board"],6))
+        if r_<3: B.append(box("bar",(x-.012,.02,zz+.033),(.022,.80,.026),M["board"],.008,2))
+    for y in(-.30,-.10,.14,.34):
+        for e in(0,1): B.append(box("hole",(x-.0085,y,zt+(.004 if e else .266)),(.010,.085,.026),M["void"],.006,1))
+    I+=B if k else B[:1]
+    if not k: [bpy.data.objects.remove(q) for q in B[1:]]
+for y in(-.42,.46): I+=[cyl("pin",(-.68,y,zt+.135),(-.812,y,zt+.135),.012,M["steel"],10),lathe("knob",[(.030,0),(.032,.008),(.024,.020),(0,.022)],M["matt"],14,"X",(-.822,y,zt+.135)),box("arm_",(-.70,y,zt+.05),(.03,.035,.24),K,.005,1)]
+# a spade behind them
+sy=.70;I+=[tube("shaft",[(-.735,sy,zt+.05),(-.735,sy+.62,zt+.05)],.0145,M["spade"],12),tube("grip",[(-.735,sy+.62,zt+.05),(-.735,sy+.66,zt+.085),(-.735,sy+.72,zt+.085),(-.735,sy+.72,zt+.015),(-.735,sy+.66,zt+.015),(-.735,sy+.62,zt+.05)],.0105,M["matt"],8)]
+g=[[(-.745-.03*(1-((j-2)/2)**2)+.02*(i/5),sy+.03-.27*i/5,zt+.05+(j-2)*.052*(1 if i<4 else .93 if i<5 else .70)) for j in range(5)] for i in range(6)]
+V_=[p for q in g for p in q];F_=[[i*5+j,i*5+j+1,i*5+j+6,i*5+j+5] for i in range(5) for j in range(4)];n_=len(V_);V_+=[(x+.004,y,zz) for x,y,zz in V_];F_+=[[n_+a for a in reversed(f)] for f in F_];F_=[f[::-1] for f in F_]
+I.append(new("blade",V_,F_,M["spade"]))
+for y in(.80,1.12): I.append(box("clip",(-.725,y,zt+.045),(.045,.03,.06),M["matt"],.008,2))
 aw=[(.765,-.02+i*.1475,zt-.005+.004*math.sin(i*2.1)) for i in range(11)]
-I+=[tube("aw",aw,.083,M["sack"],20,res=2),box("aws",(.765,.72,zt+.078),(.055,1.45,.012),M["matt"],.004,1),box("awt",(.838,.10,zt+.01),(.012,.10,.05),M["red"],.003,1)]
-for y in(.25,.72,1.2): I+=[box("ab",(.70,y,zr+.004),(.10,.045,.012),K,.003,1),lathe("as",[(.088,-.014),(.0885,.014)],M["matt"],18,"Y",(.765,y,zt-.003))]
+I+=[tube("aw",aw,.072,M["sack"],24,res=2),box("aws",(.765,.72,zt+.078),(.055,1.45,.012),M["matt"],.004,1),box("awt",(.838,.10,zt+.01),(.012,.10,.05),M["red"],.003,1)]
+for y in(.25,.72,1.2): I+=[box("ab",(.70,y,zr+.004),(.10,.045,.012),K,.003,1),lathe("as",[(.077,-.014),(.0775,.014)],M["matt"],18,"Y",(.765,y,zt-.003))]
 # ---- inside
 fb,le,ac=M["inner"],M["leather"],M["stitch"]
 def bucket(x):
@@ -221,5 +245,5 @@ for o in I:
 print("made",sum(map(ntri,I)))
 b=join(body+lips+I,"body");print("body",ntri(b),bb(b));uvatlas(b)
 st=steering((.38,-.42,.985+z),.185,math.radians(-64),mat("steer",(.03,.03,.03),.6));st.data.transform(Matrix.Rotation(math.pi,4,"Z"))   # the third spoke points down
-if not os.environ.get("NOBAKE"): bake_wear(b,"urus",1024,.35,amount=.5)
+if not os.environ.get("NOBAKE"): bake_wear(b,"urus",1024,.35,amount=.5,ao_dist=.35,fine=3)
 export(OUT+"/urus.glb",[b,st]+V)

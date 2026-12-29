@@ -124,7 +124,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_METALNESSMAP
       metalnessFactor*=mix(1.,texture2D(metalnessMap,vMetalnessMapUv).b,vC.a);
     #endif
-    if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.12;
+    if(kept>.5&&vM.z>.5&&vM.z<1.5) metalnessFactor=.12; else if(kd==9.) metalnessFactor=0.;
     metalnessFactor*=1.-max(max(vDust,vB.w),max(vMud,vSnow));`,
     )
     .replace(
@@ -424,7 +424,7 @@ export class Models {
           G = a.aC.getY(i),
           B = a.aC.getZ(i),
           ro = a.aM.getX(i),
-          me = a.aM.getY(i);
+          me = kind === KINDS.tyre ? 0 : a.aM.getY(i);
         if (use) {
           const q = at(i);
           col.setRGB(tx[q] / 255, tx[q + 1] / 255, tx[q + 2] / 255, THREE.SRGBColorSpace);
