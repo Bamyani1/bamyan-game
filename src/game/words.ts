@@ -1,18 +1,17 @@
 import { standard } from '../core/keymap';
 import type { Game } from '../core/types';
-/** A car that comes when its word is typed: its look, and the name shown. */
-const car = (look: string, name: string) => (g: Game) =>
+/** Cars that come when their word is typed while playing: the look, and the name shown. */
+const WORDS: Record<string, [look: string, name: string]> = {
+  motarlux: ['bugatti', 'Bugatti'],
+  urus: ['urus', 'Lamborghini Urus'],
+  patrol: ['patrol', 'Nissan Patrol'],
+  utopia: ['utopia', 'Pagani Utopia'],
+};
+const come = (g: Game, [look, name]: [string, string]) =>
   void g.vehicles.bring(look).then((q) => {
     if (q === 'here') g.ui.toast([name], ['It stands close to you. Get in with {E}.'], false, true);
     else if (q === 'none') g.ui.toast(['No room for the ' + name], ['Go to a road or an open place and type it again.'], false, true);
   });
-/** Words that do something when they are typed while playing. */
-const WORDS: Record<string, (g: Game) => void> = {
-  motarlux: car('bugatti', 'Bugatti'),
-  urus: car('urus', 'Lamborghini Urus'),
-  patrol: car('patrol', 'Nissan Patrol'),
-  utopia: car('utopia', 'Pagani Utopia'),
-};
 /** First letters that open something by themselves: the map and the photo camera. */
 const OPENS = ['KeyM', 'KeyP'];
 /** Milliseconds between two letters, and how long the map or the camera waits to see whether its key begins a word. */
@@ -78,8 +77,8 @@ export function words(g: Game) {
         at = now;
         if (had === word) {
           had = '';
-          WORDS[word](g);
-        }
+          come(g, WORDS[word]);
+        } else g.vehicles.soon(WORDS[word][0]);
         return;
       }
       release();
