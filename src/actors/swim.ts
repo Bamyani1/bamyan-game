@@ -12,8 +12,8 @@ const PARTS = ['swim_idle', 'swim_go'],
   /** metres of water over his soles: from here on he swims, he stands again, and so deep he hangs in it */ IN = 1.36,
   OUT = 1.2,
   HANGS = 1.46,
-  /** the clip lies this far over his soles; so much higher he is drawn then */ LIFT = 0.4,
-  /** his head is higher than his feet, radians */ LEAN = 0.15,
+  /** the clip lies this far over his soles; so much higher he is drawn then */ LIFT = 0.34,
+  /** his head is higher than his feet, radians */ LEAN = 0.12,
   /** m/s */ EASY = 1.15,
   FAST = 1.85,
   /** seconds from upright to lying */ LIE = 0.6,
@@ -36,6 +36,7 @@ export class Swim {
   /** metres of water over his soles */ deep = 0;
   /** the last place where he stood on the shore: whoever is with him waits there */ readonly ashore = new THREE.Vector3();
   /** 0 upright, 1 lying */ private k = 0;
+  private high = 0;
   private level = 0;
   private v = 0;
   private vy = 0;
@@ -58,6 +59,9 @@ export class Swim {
   }
   get lift() {
     return LIFT * smooth(this.k);
+  }
+  /** The view looks down on a swimmer, metres higher than on a man who stands. */ get above() {
+    return this.high;
   }
   get lean() {
     return -LEAN * smooth(this.k) * (this.fast ? 0.6 : 1);
@@ -204,6 +208,7 @@ export class Swim {
         void r.play(go ? 'swim_go' : 'swim_idle', { loop: true, fade: LIE, from: go ? 0.95 : 0 });
     }
     this.k = clamp(this.k + (go ? dt : -dt) / LIE);
+    this.high += ((this.on ? 0.85 : 0) - this.high) * (1 - Math.exp(-2.5 * dt));
     this.soaked = Math.max(this.soaked - dt / DRY, this.on ? 1 : clamp(this.deep / 1.3));
     SOAKED.value = this.soaked;
     if (W && this.sunk?.rig !== r) this.sunk = new Sunk(r);

@@ -69,7 +69,7 @@ export class Wash {
           '#include <map_fragment>',
           /* glsl */ `float r=length(vR.xy), gone=(1.-vR.z)*(1.-vR.z)*smoothstep(0.,.08,vR.z);
           if(vK.x>.5){ vec2 q=vR.xy*vK.z+vK.y*37.; q+=.05*vec2(wn(q*9.+uT*.7),wn(q*9.+5.-uT*.6)); float n=wn(q*7.)*.5+wn(q*19.)*.3+wn(q*47.)*.2, cell=abs(wn(q*26.)-.5)*2.; /* bubbles that hold together in threads and tear apart */
-            diffuseColor.a=smoothstep(.50+.22*vR.z,.80,n+.30*(1.-r))*(1.-.75*smoothstep(.15,.6,cell)*vR.z)*smoothstep(1.,.45,r)*gone*vR.w*.6; }
+            diffuseColor.a=smoothstep(.50+.22*vR.z,.80,n+.30*(1.-r))*(1.-.75*smoothstep(.15,.6,cell)*vR.z)*smoothstep(1.,.45,r)*gone*vR.w*.38; }
           else { /* three waves run out behind each other; only the sides turned to the eye or away from it mirror something else than the flat water does */
             float d=(.86-r)*vK.z, l=.07+.03*vK.z, w=6.283*d/l, h=cos(w)*smoothstep(-.3*l,.1*l,d)*exp(-max(d,0.)/(l*1.1))*smoothstep(1.,.95,r); vec2 to=normalize(cameraPosition.xz-vG.xz); float side=dot(normalize(vec2(vR.x,-vR.y)+1e-4),to); h*=side*(.45+1.1*wn(vG.xz*3.+vK.y*9.));
             diffuseColor.rgb=mix(vec3(.0,.05,.09),vec3(.62,.76,.86),step(0.,h)); diffuseColor.a=min(.5,abs(h)*(h>0.?.38:.5))*gone*vR.w; }`,

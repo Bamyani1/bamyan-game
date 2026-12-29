@@ -2003,6 +2003,7 @@ export class Hero implements PlayerApi {
     sb.yaw = v ? v.yaw : this.yaw;
     sb.speed = v ? v.speed : this.real;
     sb.crouch = this.low + 1.15 * ease(this.skid.low);
+    sb.up = this.swim.above;
     sb.aim += ((this.strafe && this.lock ? 1 : 0) - sb.aim) * (1 - Math.exp(-4 * dt));
     sb.vehicle = !!v;
     sb.bike = v?.kind === 'motorbike' || v?.kind === 'zarang';
