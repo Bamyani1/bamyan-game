@@ -160,7 +160,7 @@ export class Hud implements UiApi {
   private flash = el('div', 'b-flash', this.top);
   private fadeEl = el('div', 'b-fade', this.top);
   private big = el('div', 'b-count', this.stage);
-  private pts = el('div', 'b-score', this.hudEl);
+  private pts = el('div', 'b-drift', this.hudEl);
   private ptsW = el('span', '', this.pts);
   private ptsN = el('b', '', this.pts);
   private ptsX = el('i', '', this.pts);
