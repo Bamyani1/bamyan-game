@@ -9,7 +9,7 @@ from shapely.geometry import Polygon,LineString,Point,box as rect
 from shapely.ops import unary_union
 from shapely import affinity
 reset()
-M=dict(paint=mat("paint",(.62,.05,.02),.16,.25),carbon=mat("carbon",(.014,.014,.016),.22,.3),black=mat("black",(.012,.012,.013),.4),void=mat("void",(.006,.006,.006),.95),mesh=mat("mesh",(.045,.045,.048),.4,.6),
+M=dict(paint=mat("paint",(.62,.05,.02),.16,.25),paintline=mat("paintline",(.62,.05,.02),.16,.25),carbon=mat("carbon",(.014,.014,.016),.22,.3),black=mat("black",(.012,.012,.013),.4),void=mat("void",(.006,.006,.006),.95),mesh=mat("mesh",(.045,.045,.048),.4,.6),
  glass=mat("glass",(.02,.025,.028),.04,0,.42),lampglass=mat("lampglass",(.55,.58,.6),.04,0,.1),lamp=mat("headlight",(.85,.87,.9),.12),tail=mat("taillight",(.5,.02,.01),.18),ind=mat("indicator",(.55,.20,.04),.2),
  silver=mat("silver",(.74,.74,.75),.2,1),mirror=mat("mirror",(.8,.82,.85),.04,1),engine=mat("enginecover",(.55,.55,.56),.28,.9),gold=mat("gold",(.75,.52,.24),.3,1),pipe=mat("pipe",(.18,.22,.36),.25,1),caliper=mat("caliper",(.45,.012,.015),.3),
  rim=mat("rim",(.016,.016,.018),.24,.5),alloy=mat("alloy",(.78,.78,.79),.22,1),tread=mat("tread",(.016,.016,.016),.85),disc=mat("disc",(.12,.12,.125),.45,.6),inner=mat("interior",(.022,.021,.021),.8),leather=mat("seat_leather",(.30,.018,.022),.5),strap=mat("strap",(.22,.03,.02),.55),tag=mat("reflector",(.45,.01,.012),.2))
@@ -136,12 +136,16 @@ for p in (rnd([(.255,-.52),(.475,-.50),(.415,.085),(.215,.115)],.045),rnd([(-.4,
     S.cut(p,TOP,"rubber",cab);S.cut(p.buffer(-.014),TOP,"glass",cab)
 # lamps, vents, seams
 heart=Polygon(spl(tv((213,284),(211,262),(222,235),(245,217),(275,212),(299,221),(304,236),(293,251),(301,268),(293,288),(265,299),(235,298)),6)).buffer(0)
-S.cut(heart.buffer(.014),TOP,"seam",up);S.cut(heart.buffer(.010),TOP,"paint",up,only=("seam",));S.cut(heart,TOP,"lampglass",up)
+# lines between the panels: a strip of paint WIDE to each side with a fine dark line on its own piece of the picture. A real gap would be thinner than a pixel and break up into dots.
+WIDE=.008;LINES=[]
+def line(q,ax,ok):
+    LINES.append((np.array(q),ax));S.cut(LineString(q).buffer(WIDE,cap_style="flat",join_style="mitre"),ax,f"line{len(LINES)-1}",ok,only=("paint",))
+S.cut(heart,TOP,"lampglass",up);line(heart.buffer(.011).exterior.coords,TOP,up)
 fv=rnd(tv((430,206),(503,205),(501,232),(441,250)),.02);S.cut(fv,TOP,"vent",up)
 cv=Polygon(spl(tv((327,415),(346,419),(361,412),(372,388),(398,350),(436,316),(486,290),(436,298),(390,326),(350,366),(331,398),k=.00378),5)).buffer(0);S.cut(cv,TOP,"vent",up)
 hole=Polygon(spl(sv((506,533),(530,528),(588,530),(603,538),(604,560),(591,582),(568,590),(542,587),(515,576),(505,556)),6));S.cut(hole,SIDE,"vent",side)
 for p in (sv((450,521),(470,497),(498,474),(530,471),(560,469)),sv((484,625),(600,616),(750,606),(838,597),(857,582),(870,540),(877,492),(869,455),(866,437)),sv((860,574),(1000,563),(1152,551)),sv((1392,530),(1440,517),(1520,495)),sv((60,634),(118,632),(236,628))):
-    S.cut(LineString(spl(p,6,False)).buffer(.0028,cap_style="flat"),SIDE,"seam",side)
+    line(spl(p,6,False),SIDE,side)
 PARTS=[]
 def fromskin(name,V,N,F,m):
     if not len(F): return None
@@ -156,10 +160,13 @@ def push(tag,d,m,wall=None):
     for a,b in B: k=len(Q);Q+=[V[a],V[b],L[b],L[a]];W.append([k,k+3,k+2,k+1])
     if W: o=new(tag+"_w",[tuple(p) for p in Q],W,wall or m);PARTS.append(o)
 V,N_,F=S.take("paint");fromskin("skin",V,N_,F,M["paint"])
-V,N_,F=S.take("paint","rubber");mid_=lambda f:sum(V[i] for i in f)/3
+V,N_,F=S.take("paint","rubber",*(f"line{i}" for i in range(len(LINES))));mid_=lambda f:sum(V[i] for i in f)/3
 F=[f[::-1] for f in F for c in (mid_(f),) if (-1.0<c[1]<.60) or (-1.55<c[1]<-.9 and c[2]>.72 and c[0]<.72)];fromskin("lining",V-N_*.006,-N_,F,M["inner"])   # what he sees from inside
 for t,m in (("glass","glass"),("rubber","black"),("lampglass","lampglass")): fromskin(t,*S.take(t),M[m])
-push("seam",.006,M["void"]);push("vent",.045,M["void"],M["paint"])
+for i,(q,ax) in enumerate(LINES):
+    V,N_,F=S.take(f"line{i}");P=V[:,ax];a,d=q[:-1],np.diff(q,axis=0);d=np.where(np.abs(d).sum(1)[:,None]<1e-9,1e-9,d);w=P[:,None]-a;t=np.clip((w*d).sum(2)/(d*d).sum(1),0,1);g=w-t[...,None]*d;h=np.hypot(g[...,0],g[...,1]);k=h.argmin(1);j=np.arange(len(P))
+    o=fromskin("line",V,N_,F,M["paintline"]);o.data.attributes.new("ln","FLOAT","POINT").data.foreach_set("value",(np.sign(d[k,0]*w[j,k,1]-d[k,1]*w[j,k,0])*h[j,k]/WIDE).astype("f"))
+push("vent",.045,M["void"],M["paint"])
 V,N_,F=S.take("lampglass");L=shift(V,N_,.075);fromskin("bowl",L,N_,F,M["carbon"])
 E=set()
 for f in F: E|={(a,b) for a,b in zip(f,f[1:]+f[:1])}
@@ -388,7 +395,16 @@ for s in (1,-1):
 if C:
     c=join(C,"cal");a=c.data.attributes.new("nn","FLOAT_VECTOR","CORNER");a.data.foreach_set("vector",np.array([tuple(q.vector) for q in c.data.corner_normals],"f").ravel())
     q=np.array([tuple(k.vector) for k in b.data.corner_normals],"f");a=b.data.attributes.new("nn","FLOAT_VECTOR","CORNER");a.data.foreach_set("vector",q.ravel());b=join([b,c],"body");normals(b)
-uvatlas(b);st=steering((.37,-.52,.665+LIFT),.165,math.radians(-68),mat("steer",(.03,.03,.03),.6))
+uvatlas(b);RES=1024;L0=RES-26   # the last columns of the picture hold the panel line: across it, 1 pixel is half a millimetre
+me=b.data;u=np.empty(len(me.loops)*2,"f");me.uv_layers[0].uv.foreach_get("vector",u);u=u.reshape(-1,2);u[:,0]*=(L0-26)/RES
+z=np.empty(len(me.vertices),"f");me.attributes["ln"].data.foreach_get("value",z);v=np.empty(len(me.loops),"i");me.loops.foreach_get("vertex_index",v)
+for q in me.polygons:
+    if me.materials[q.material_index].name=="paintline":
+        for i in q.loop_indices: u[i]=((L0+np.clip(z[v[i]],-1,1)*15)/RES,.5)
+me.uv_layers[0].uv.foreach_set("vector",u.ravel());st=steering((.37,-.52,.665+LIFT),.165,math.radians(-68),mat("steer",(.03,.03,.03),.6))
 if os.environ.get("BLEND"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["BLEND"])
 if not os.environ.get("PEEK"):
-    bake_wear(b,"utopia",1024,.35,amount=.5);export(OUT+"/utopia.glb",[b,st]+V)
+    bake_wear(b,"utopia",RES,.35,amount=.5);x=np.abs(np.arange(RES)+.5-L0);k=np.clip((x-3.2)/2.4,0,1);g=(.02+.98*k)*(1-.12*np.clip(1-(x-3)/9,0,1))
+    for n,c in (("col",np.stack([g]*3,1)),("arm",np.stack([.35+.65*k,.8-.62*k,.25*k],1))):
+        im=bpy.data.images.load(f"{OUT}/utopia_{n}.png");a=np.empty(RES*RES*4,"f");im.pixels.foreach_get(a);a=a.reshape(RES,RES,4);a[:,L0-24:,:3]=c[L0-24:];im.pixels.foreach_set(a.ravel());im.save()
+    export(OUT+"/utopia.glb",[b,st]+V)
