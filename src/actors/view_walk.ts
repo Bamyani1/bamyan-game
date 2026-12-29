@@ -230,7 +230,7 @@ export class Behind {
           if (l > 0.02) go.setLength(Math.max(0, c.sweep(this.neck, _q.copy(go).multiplyScalar(1 / l), l, c.feeler) - 0.05));
           back = Math.min(back, this.rail(side, yaw + clamp(this.spin * ahead, -0.7, 0.7), pitch, c.want, go));
         }
-      const T = back < this.back ? 0.12 : 0.3;
+      const T = back < this.back ? 0.12 : this.back < 1 ? 0.18 : 0.3;
       if (soft) this.back = spring(this.back, this.backV, back, T, dt);
       else {
         /* from where it stands now, not farther than it has to */ this.back = dt > 0 ? Math.max(back, d) : back;
@@ -257,7 +257,7 @@ export class Behind {
     for (const low of [0, 0.35]) {
       const d = _p.copy(this.neck).setY(this.neck.y + 0.1 - low).sub(this.pos),
         l = d.length();
-      if ((!low && l < (this.gone ? 0.6 : 0.5)) || (l < m1 && d.dot(_q.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp)) > l * (this.gone ? 0.8 : 0.86))) hides = true;
+      if ((!low && l < (this.gone ? 0.53 : 0.46)) || (l < m1 && d.dot(_q.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp)) > l * (this.gone ? 0.9 : 0.93))) hides = true;
     }
     this.gone = hides;
   }
@@ -321,7 +321,7 @@ export class Behind {
       soon = yaw + clamp(this.spin * 0.25, -0.6, 0.6);
     /* the side on which he can be seen from farther away */ if (tight) {
       const side = this.hand * this.wide;
-      if (this.rail(-side, soon, pitch, want) > this.rail(side, soon, pitch, want) + (near < 0.9 ? 0.12 : 0.4)) {
+      if (this.rail(-side, soon, pitch, want) > this.rail(side, soon, pitch, want) * 1.2 + (near < 0.9 ? 0.02 : 0.3)) {
         this.hand = -this.hand;
         this.handT = 0.3;
       }
