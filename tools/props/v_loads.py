@@ -24,7 +24,7 @@ def rope(o,y=None,x=None,m=ROPE,r=.011):
     if len(q)<8: return []
     a=0 if k else 1;P=q[:,[a,2]];H=P[geometry.convex_hull_2d([Vector(p) for p in P])];C=H.mean(0);H=C+(H-C)*(1+.008/np.linalg.norm(H-C,axis=1,keepdims=True))
     return [tube("rope",[((h[0],y,h[1]) if k else (x,h[0],h[1])) for h in H],r,m,6,True)]
-def bundle(boxes,m,ys=(),xs=(),vox=.02,seed=0,soft=10,fold=.011,pinch=.022,ropes=ROPE):
+def bundle(boxes,m,ys=(),xs=(),vox=.014,seed=0,soft=8,fold=.011,pinch=.022,ropes=ROPE,crease=.015):
     """a tarpaulin or sheet pulled over boxes ((x,y,z),(w,l,h)) and roped at ys and xs: folds run to the ropes"""
     o=join([box("b",c,s,m,min(s)*.12,2,rot=(0,0,random.uniform(-.06,.06))) for c,s in boxes],"bundle")
     for t,k in (("REMESH",dict(mode="VOXEL",voxel_size=vox)),("SMOOTH",dict(factor=.5,iterations=soft))):
@@ -37,7 +37,9 @@ def bundle(boxes,m,ys=(),xs=(),vox=.02,seed=0,soft=10,fold=.011,pinch=.022,ropes
         p=v.co;near=max([math.exp(-((p.y-y)/.055)**2) for y in ys]+[math.exp(-((p.x-x)/.055)**2) for x in xs]+[0]);wide=max([math.exp(-((p.y-y)/.22)**2) for y in ys]+[0])
         ac=p.x*1.3 if abs(n.z)>.6 else p.z*1.3+p.x*.4
         f=1-2*abs(noise.noise(Vector((ac*13,p.y*2.4,0))+S));g=noise.noise(p*4+S);h=1-2*abs(noise.noise(Vector((p.x*6,p.y*9,p.z*8))+S))
-        d=g*.020+fold*(f*(.35+.9*wide)+h*.55)-pinch*near;v.co=p+n*d;v.co.z=max(v.co.z,.002)
+        c=0
+        for q,w in ((5.5,1),(12,.7),(25,.4)): u=p*q+S+Vector((g,g*2,-g));c+=w*max(0,1-7*abs(noise.noise(u)))**1.5*max(0,.35+noise.noise(u*.31+S)*1.8)  # sharp creases, here and there
+        d=crease*c+g*.020+fold*(f*(.35+.9*wide)+h*.55)-pinch*near;v.co=p+n*d;v.co.z=max(v.co.z,.002)
     smooth(o,180);r=[]
     for y in ys: r+=rope(o,y=y,m=ropes)
     for x in xs: r+=rope(o,x=x,m=ropes)
@@ -67,7 +69,7 @@ HI["wagon3"]=prop("tyre",(-.05,.30,0),(1.5708,0,0),1.02)+carton((.18,.92,.16),(.
 def shift(L,d):
     for o in L: xf([o],Matrix.Translation(d))
     return L
-HI["hiace0"]=shift(bundle([((0,1.45,.20),(1.20,2.75,.38)),((.08,1.7,.48),(.95,1.9,.34)),((-.1,.75,.42),(.8,.7,.2))],GREY,(.45,1.0,1.55,2.1,2.6),(-.25,.28),vox=.026,seed=6,fold=.016,ropes=BLUEROPE),(0,-1.15,0))
+HI["hiace0"]=shift(bundle([((0,1.45,.20),(1.20,2.75,.38)),((.08,1.7,.48),(.95,1.9,.34)),((-.1,.75,.42),(.8,.7,.2))],GREY,(.45,1.0,1.55,2.1,2.6),(-.25,.28),vox=.018,seed=6,fold=.016,ropes=BLUEROPE),(0,-1.15,0))
 HI["hiace1"]=shift(bundle([((0,.70,.16),(1.15,1.05,.30)),((.1,.75,.36),(.8,.8,.2))],GREEN,(.40,.95),(0,),seed=7,fold=.014)+bundle([((-.30,1.62,.20),(.58,.62,.38))],PINK,(1.62,),(-.30,),seed=8,ropes=BLUEROPE,soft=16)+bundle([((.32,1.60,.17),(.58,.60,.33))],WINE,(1.60,),(.32,),seed=9,soft=16)+prop("sack",(-.35,2.25,0),(1.5708,0,1.5))+prop("sack",(.12,2.28,0),(1.5708,0,1.65))+prop("sack",(-.10,2.26,.36),(1.5708,0,1.6))+prop("jerrycan",(.52,2.12,0),(0,0,1.4),1,YEL)+prop("jerrycan",(.52,2.36,0),(0,0,1.7),1,YEL)+prop("carpet_rolled",(0,2.80,0),(0,0,-.05)),(0,-1.2,0))
 HI["hiace2"]=shift(prop("tyre",(-.32,.42,0),(1.5708,0,0),1.05)+prop("tyre",(-.30,.44,.17),(1.5708,0,0),1.05)+case((.32,.35,.14),(.58,.40,.26),(.02,.035,.075),.1)+case((.34,.37,.38),(.52,.36,.20),(.14,.02,.02),-.15)+bundle([((0,1.55,.22),(1.15,1.35,.40)),((-.1,1.5,.46),(.8,.9,.2))],ORANGE,(1.1,1.55,2.0),(-.2,.25),seed=10,fold=.014)+bundle([((0,2.62,.08),(1.10,.62,.14))],TURQ,seed=11,fold=.007)+bundle([((0,2.62,.23),(1.04,.58,.15))],RED,(),(-.25,.25),seed=12,fold=.007,ropes=BLUEROPE),(0,-1.15,0))
 # ---- light truck: potatoes to the top, or a tarpaulin over the hoops
@@ -101,6 +103,8 @@ def run(t,**k):
     bpy.ops.object.bake(type=t,use_selected_to_active=True,cage_extrusion=.03,max_ray_distance=.07,margin=5,use_clear=True,**k);a=np.empty(R*R*4,"f");g.pixels.foreach_get(a);return a.reshape(R,R,4)[...,:3]
 S.cycles.samples=1;col=run("DIFFUSE",pass_filter={"COLOR"});nor=run("NORMAL");S.cycles.samples=16;ao=run("AO")[...,:1]
 S.cycles.samples=1;g=run("NORMAL",normal_space="OBJECT")[...,2:3]*2-1
+t=nor*2-1;st=np.clip(np.hypot(t[...,0],t[...,1]),0,1)[...,None];lit=np.clip(t[...,1:2]*.55+t[...,0:1]*.25,-.4,.4)  # creases drawn into the colour too: most loads are seen from their shaded side
+col=col*(1.08-.55*st)*(1+lit);t[...,:2]*=1.5;t[...,2]=np.sqrt(np.clip(1-(t[...,:2]**2).sum(-1),.04,1));nor=t/np.linalg.norm(t,axis=-1,keepdims=True)*.5+.5
 rng=np.random.default_rng(1);d=np.clip(.20+.30*np.clip(g,0,1)+(1-ao)*.25,0,.6);col=(col*(1-d)+np.array((.42,.33,.23))*d)*(.45+.55*ao)*(1+rng.normal(0,.035,(R,R,1)))
 def save(a,n,srgb):
     a=np.clip(a,0,1);a=np.where(a<=.0031308,a*12.92,1.055*np.power(np.maximum(a,1e-6),1/2.4)-.055) if srgb else a
