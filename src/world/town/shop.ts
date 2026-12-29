@@ -327,7 +327,6 @@ function lite(m: MB, u: Unit, r: Rnd, oh: number, ac: RGB) {
     const a = m.here();
     trade(m, u, r, w, -D, true);
     hung(m, u, a, oh);
-    if (u.no !== undefined) goodsCover(m, u, a, 0.9, u.no);
   }
   const open = m.here();
   if ((u.s * 133) % 1 < 0.3) {

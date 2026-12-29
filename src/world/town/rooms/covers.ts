@@ -115,13 +115,13 @@ export function goodsCover(m: MB, u: Unit, a: number[], to = 0.9, shop = -1) {
             q = j / n,
             r = 1 - s - q,
             y = A[1] * r + B[1] * s + C[1] * q;
-          if (y < 1.2) continue;
+          if (y < 1.2 || y > 2.05) continue;
           const c = Math.floor((A[0] * r + B[0] * s + C[0] * q) / S),
             d = Math.floor((A[2] * r + B[2] * s + C[2] * q - Z) / S);
           if (c < 0 || c >= nx || d < 0 || d >= nz) continue;
           const o = d * nx + c;
           lo[o] = Math.min(lo[o], y);
-          /* goods that hang from a rod higher up */ hi[o] = Math.max(hi[o], Math.min(y, 2.05));
+          hi[o] = Math.max(hi[o], y);
         }
     }
   const full = (o: number) => hi[o] - lo[o] > 0.25;
