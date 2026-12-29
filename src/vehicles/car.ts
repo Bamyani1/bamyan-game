@@ -82,7 +82,7 @@ export class Car implements Vehicle {
   steer = 0;
   gear = 1;
   lights = false;
-  dust = 0.15 + Math.random() * 0.35;
+  dust = 0.25 + Math.random() * 0.3;
   /** housekeeping flags used by traffic */ traffic = false;
   checked = false;
   parked = false;
@@ -1395,7 +1395,7 @@ export class Car implements Vehicle {
     }
     this.trailer?.frame(alpha, D);
     const tail = (this.lights ? 0.22 : 0) + (this.brakeOn && !asleep ? 1 : 0) + (this.driver === 'ai' && this.brain && V < 0.3 && this.brain.waiting ? 1 : 0);
-    this.dust = clamp(this.dust + (this.surface === 'water' ? -0.25 : GRIP[this.surface][2] * V * 0.00035) * dt, 0, 1);
+    this.dust = clamp(this.dust + (this.surface === 'water' ? -0.25 : GRIP[this.surface][2] * V * 0.00035 * Math.max(0, 1 - this.dust / 0.62)) * dt, 0, 1); /* the wind takes some off again: its colour always shows */
     if (this.dead && !this.story) this.dust = Math.min(this.dust, 0.3);
     this.soil(dt, V);
     this.swing(dt);

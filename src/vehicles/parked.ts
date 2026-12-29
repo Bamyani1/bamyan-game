@@ -234,7 +234,7 @@ export class ParkedRows {
       if (e) {
         e.hex = SURF_BLUE;
         e.color.setHex(SURF_BLUE);
-        e.dust = 0.06;
+        e.dust = 0.24;
       }
       this.seed = 37;
       const o = this.put(...HOME_BUGGY, 'hilux', 0, 0.5, 'buggy');
@@ -482,7 +482,7 @@ export class ParkedRows {
         look,
         hex,
         color: new THREE.Color(hex),
-        dust: 0.15 + rnd() * 0.35,
+        dust: 0.25 + rnd() * 0.3,
         m: new THREE.Matrix4(),
         car: null,
         ok: 0,
