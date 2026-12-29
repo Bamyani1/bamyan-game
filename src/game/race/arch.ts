@@ -67,10 +67,12 @@ const tower = once(() => {
       }
   const g = lay(mergeGeometries(all)!),
     q = g.attributes.position,
-    a = new Float32Array(q.count * 3).fill(1);
-  /* lime on the head, thin in places */ for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    if (y > -1.45 && y < 0.25) a.set([1.8, 2.25, 2.9].map((c) => c * (0.92 + hash(i, 3) * 0.16)), i * 3);
+    a = new Float32Array(q.count * 3);
+  for (let i = 0; i < q.count; i++) {
+    const y = q.getY(i),
+      /* lime on the head, thin in places */ lime = i < p.count && y > -1.45 && y < 0.25,
+      k = 0.92 + hash(i, 3) * 0.16;
+    a.set((lime ? [2.1, 3.05, 4.9] : [1, 0.96, 1.15]).map((c) => c * k), i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return g;
@@ -125,7 +127,7 @@ const threads = once(() =>
       }
     }),
   ),
-  wall = once(() => std(0xf0cbaa, 1, { vertexColors: true })),
+  wall = once(() => std(0xffffff, 1, { vertexColors: true })),
   rock = once(() => std(0xc9c0b4, 0.96)),
   pole = once(() => std(0xffffff, 0.9, { map: bark() })),
   wool = once(() => sways(std(0xffffff, 1, { map: threads(), vertexColors: true, side: THREE.DoubleSide }))),

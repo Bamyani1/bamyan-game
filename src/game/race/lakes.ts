@@ -30,7 +30,8 @@ const PTS: [number, number][] = [
   [3008, 19160], [3022, 19174], [3049, 19213], [3063, 19225], [3122, 19248], [3182, 19270], [3287, 19328], [3391, 19371], [3446, 19398],
 ];
 /** So far the way runs on before the start, where they line up, and after the finish, where they come to a stop. */
-const RUN_UP = 70;
+const RUN_UP = 70,
+  /** the start on the round: a little before it meets the gravel road, so that no tower stands on that */ START = -42;
 /** The points as one smooth round, a little longer at both ends. */
 function round() {
   const c = new THREE.CatmullRomCurve3(
@@ -41,7 +42,7 @@ function round() {
     one = new Line(c.getPoints(PTS.length * 8).map((v) => [v.x, v.z])),
     n = one.len,
     p: [number, number][] = [];
-  for (let s = -RUN_UP; s <= n + RUN_UP; s += 5) {
+  for (let s = START - RUN_UP; s <= n + START + RUN_UP; s += 5) {
     const q = one.at((s + n) % n);
     p.push([q.x, q.z]);
   }
