@@ -505,7 +505,7 @@ export class Engine {
     });
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
     const vig = new VignetteEffect({ darkness: 0.24, offset: 0.32 });
-    c.addPass((c.shown = new EffectPass(this.camera, new Beams(this, q.ao > 1), this.bloom, this.tone, this.grade, vig)));
+    c.addPass((c.shown = new EffectPass(this.camera, ...(q.ao ? [new Beams(this, q.ao > 1)] : []), this.bloom, this.tone, this.grade, vig)));
     c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
     c.addPass((this.up = new Upscale()));
   }
