@@ -7,6 +7,8 @@ import type { GroundMaps, Terrain } from '../terrain';
 import { surfaces } from '../ground';
 import { through } from './through';
 import { edgeOf, middleOf, N, PAD, sample, STEP, TILE } from './format';
+import { ROW } from '../amir/data';
+import { relief } from '../amir/ground';
 import { WOOD, type TileMsg } from './ground.worker';
 /** Pieces of 256 m close by, of 512 m further out, as in terrain.ts. */
 const CH = 256,
@@ -294,7 +296,9 @@ export class Tile {
       this.look = looks.pop() ?? new Look(this.terrain);
       this.look.warm = true;
       since = 0;
-      (this.look.mat.userData.maps as { uAt: { value: THREE.Vector4 } }).uAt.value.set(this.x0 - PAD, this.z0 - PAD, 1152, N);
+      const u = this.look.mat.userData.maps as { uAt: { value: THREE.Vector4 }; tG: { value: THREE.Texture } };
+      u.uAt.value.set(this.x0 - PAD, this.z0 - PAD, 1152, N);
+      u.tG.value = d.k >= ROW ? relief : this.look.out.texture;
       return false;
     }
     const L = this.look!,
@@ -308,6 +312,8 @@ export class Tile {
     else if (s === 3) fill(L.maps.tE, d.E);
     else if (s === 4) fill(L.maps.tP, d.P);
     else if (s === 5) fill(L.maps.tM, d.mac);
+    else if (s === 6 && d.k >= ROW)
+      this.step = 11; /* no gullies at the lakes */
     else if (s === 6) {
       fill(L.wood, d.wood, WOOD);
       E.start({ normals: L.maps.tN, wood: L.wood, size: 1152, cell: 14, layers: 3, blur: 2, at: [this.x0 - PAD + 2048, this.z0 - PAD + 2048], out: L.out });

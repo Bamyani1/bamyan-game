@@ -13,7 +13,7 @@ import { NS, corners, noise } from '../core/noise';
 import { here } from '../city';
 import { level } from '../core/plain';
 import { NORTH, ROW } from './amir/data';
-import { LAKE_GROUND, LAKE_HEAD, LAKE_ROCK } from './amir/ground';
+import { LAKE_GROUND } from './amir/ground';
 /** Ground layers: [texture set, tile metres, fallback colour]. */
 const LAYERS: [string, number, number][] = [
   ['dry_dirt', 3.2, 0xa98a64],
@@ -342,12 +342,11 @@ export class Terrain {
     if (tiled) m.defines = { ...m.defines, LAKES: '' };
     m.userData.snow = m.userData.tracks = true;
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, u, tiled && LAKE_ROCK);
+      Object.assign(s.uniforms, u);
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
           /* glsl */ `#include <common>
-        ${LAKE_HEAD}
         #define L ${LAYERS.length}
         vec3 vWp; /* place in the world */ uniform sampler2D tN,tA,tP,tG,tM,tE; uniform vec4 uAt; uniform float uTiled,uFine; uniform mediump sampler2DArray tCol,tNor; uniform vec3 uAvg[L]; uniform float uTile[L]; uniform vec4 gSeason; uniform vec2 gCrop; uniform float gTime; vec3 gN; float gR, gAO, gRk=0., gJu=0., gFilm=0., gCrust=0., gWet=0.; /* lakes: water a finger deep over lime, and how much a slope is loose debris */
         /* rock on a slope, one projection: gradients come from outside, so blending leaves no seam; close by the same rock again, 2 m wide */
@@ -381,7 +380,7 @@ export class Terrain {
         #else
         const float lk=0.;
         #endif
-        float rock=smoothstep(.13+.09*lk,.3+.01*lk,slope+(n1-.5)*.1); float fld=smoothstep(.35,.62,A.r+(n3-.5)*.12)*(1.-rock); float road=smoothstep(.3,.75,A.g+(n3-.5)*.4); float wet=gWet=A.b; float urb=texture2D(tE,uvt).b; vec4 gu=texture2D(tG,mix(uvt,uvw,uTiled)); float wood=gu.a;
+        float rock=smoothstep(.13+.09*lk,.3+.01*lk,slope+(n1-.5)*.1); float fld=smoothstep(.35,.62,A.r+(n3-.5)*.12)*(1.-rock); float road=smoothstep(.3,.75,A.g+(n3-.5)*.4); float wet=gWet=A.b; float urb=texture2D(tE,uvt).b; vec4 gu=lk>.5?vec4(.5,.5,.6,0.):texture2D(tG,mix(uvt,uvw,uTiled)); /* at the lakes tG is the scanned rock */ float wood=gu.a;
         float peb=smoothstep(.06,.4,wet+(n1-.5)*.45*step(.01,wet)+(n3-.5)*.1)*(1.-lk*.85); gFilm=lk*smoothstep(.22,.7,wet+(n3-.5)*.3+(n1-.5)*.15); rock*=1.-peb; fld*=1.-peb*.8; float base=(1.-rock)*(1.-fld)*(1.-road)*(1.-peb); float grv=smoothstep(.42,.72,n2*.6+n1*.4+slope*1.6)*(1.-urb*.7); vec4 c=vec4(0.),nn=vec4(0.); float tw=0.;
         lay(0,vWp.xz,far,base*(1.-grv),c,nn,tw); lay(1,vWp.xz,far,base*grv,c,nn,tw); lay(8,vWp.xz,far,road*(1.-rock),c,nn,tw); lay(7,vWp.xz,far,peb*(1.-rock)*(1.-road),c,nn,tw);
         vec3 wx=dFdx(vWp), wy=dFdy(vWp);

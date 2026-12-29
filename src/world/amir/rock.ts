@@ -1,7 +1,7 @@
 /** The scanned rock that all walls at the lakes are made of (tools/geo/amir_rock.py): its depth shapes the meshes, its colour and fine relief are read by their shaders. It repeats sideways and is mirrored upwards. */
 import * as THREE from 'three';
 import { get } from '../../core/get';
-import { LAKE_ROCK } from './ground';
+import { relief as n } from './ground';
 /** Metres one picture is wide and high in the scan. */
 export const SPAN = 32.75,
   RISE = 6.61;
@@ -15,9 +15,9 @@ export interface Rock {
 export async function rock(): Promise<Rock> {
   const base = `${import.meta.env.BASE_URL}data/amir/rock_`,
     L = new THREE.TextureLoader(),
-    [c, n, h] = await Promise.all([
+    [c, slope, h] = await Promise.all([
       L.loadAsync(base + 'c.webp'),
-      L.loadAsync(base + 'n.webp'),
+      new THREE.ImageLoader().loadAsync(base + 'n.webp'),
       get(base + 'h.png').then(async (r) => {
         if (!r.ok) throw new Error('rock_h.png ' + r.status);
         const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
@@ -27,13 +27,12 @@ export async function rock(): Promise<Rock> {
         return Float32Array.from({ length: W * H }, (_, i) => (d[i * 4] / 255) * 6 - 3);
       }),
     ]);
-  for (const t of [c, n]) {
-    t.wrapS = THREE.RepeatWrapping;
-    t.wrapT = THREE.MirroredRepeatWrapping;
-    t.anisotropy = 8;
-    t.needsUpdate = true;
-  }
-  LAKE_ROCK.tRock.value = n;
+  c.wrapS = n.wrapS;
+  c.wrapT = n.wrapT;
+  c.anisotropy = 8;
+  n.dispose();
+  n.image = slope;
+  c.needsUpdate = n.needsUpdate = true;
   c.colorSpace = THREE.SRGBColorSpace;
   return {
     c,
