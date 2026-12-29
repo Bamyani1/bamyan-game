@@ -46,7 +46,8 @@ let busy = false;
   r: Road;
   len: Float64Array;
   box: [number, number, number, number];
-}[] = [];
+}[] = [],
+  tracks: typeof roads = [];
 const post = (d: GroundOut, t: Transferable[] = []) => (self as unknown as Worker).postMessage(d, t);
 
 function normals(h: Float32Array) {
@@ -71,10 +72,10 @@ function normals(h: Float32Array) {
   return o4;
 }
 /** The pieces of the roads that touch the tile, with room for their neighbours, counted from its middle. */
-function roadsIn(cx: number, cz: number) {
+function roadsIn(cx: number, cz: number, from = roads) {
   const R = HALF - 4,
     out: (Road & { from: number })[] = [];
-  for (const { r, len, box } of roads) {
+  for (const { r, len, box } of from) {
     if (box[0] > cx + R || box[1] < cx - R || box[2] > cz + R || box[3] < cz - R) continue;
     const n = r.p.length / 3,
       inside = (i: number) => Math.abs(r.p[i * 3] - cx) < R && Math.abs(r.p[i * 3 + 2] - cz) < R;
@@ -188,7 +189,7 @@ async function load(i: number, k: number) {
   w.half = HALF;
   w.cell = STEP;
   w.h = d.h;
-  const mine = roadsIn(cx, cz);
+  const mine = [...roadsIn(cx, cz), ...roadsIn(cx, cz, tracks)];
   w.setRoads(mine);
   pave(d.A, N, STEP, -HALF, -HALF, mine);
   const own = (x: number, z: number) => x >= -TILE / 2 && x < TILE / 2 && z >= -TILE / 2 && z < TILE / 2;
@@ -266,7 +267,7 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
     city = d.city;
     if (city) bare();
     joined = joinRivers(J.rivers);
-    roads = J.roads.map((r) => {
+    [roads, tracks] = [J.roads, J.tracks ?? []].map((l) => l.map((r) => {
       const n = r.p.length / 3,
         len = new Float64Array(n),
         box: [number, number, number, number] = [1e9, -1e9, 1e9, -1e9];
@@ -280,7 +281,7 @@ self.onmessage = (e: MessageEvent<GroundIn>) => {
         box[3] = Math.max(box[3], z);
       }
       return { r, len, box };
-    });
+    }));
   } else if (d.t === 'load') {
     queue.push([d.i, d.k]);
     void run();
