@@ -272,7 +272,8 @@ function stone(seed: number, detail = 2) {
 const PLANT = 0,
   STRAW = 1,
   STONE = 2,
-  /** a plant with wild flowers among it in spring */ MEADOW = 0.25;
+  /** a plant with wild flowers among it in spring */ MEADOW = 0.25,
+  /** ripe corn: young and green in spring */ CORN = 0.3;
 const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: number }) => (s: THREE.WebGLProgramParametersWithUniforms) => {
   Object.assign(s.uniforms, { uRk: { value: map }, uWhat: { value: what }, uR: reach });
   WIND(amp, false)(s);
@@ -294,7 +295,7 @@ const FIELD = (map: THREE.Texture, amp: number, what: number, reach: { value: nu
   );
   cut('fragmentShader', 'float faceDirection = 1.0;', 'float faceDirection = uWhat==1. && !gl_FrontFacing ? -1. : 1.;');
   cut('fragmentShader', '{ /* green dries', 'if(uWhat<.5) { /* green dries');
-  /* wild tulips, mustard, vetch and daisies come up in drifts in spring */ cut('fragmentShader', 'gSnowK.w=.62; }', 'gSnowK.w=.62; if(uWhat==.25&&vNs.w<gSeason.z*.7*smoothstep(.5,.85,vNs.x)) diffuseColor.rgb=mix(diffuseColor.rgb,vNs.y<.42?vec3(.58,.035,.02):vNs.y<.68?vec3(.74,.50,.05):vNs.y<.86?vec3(.34,.2,.58):vec3(.8,.78,.72),smoothstep(.19,.25,vAt.y)); }');
+  /* wild tulips, mustard, vetch and daisies come up in drifts in spring */ cut('fragmentShader', 'gSnowK.w=.62; }', 'gSnowK.w=.62; if(uWhat>.26) diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(.5,1.3,.2),gSeason.z*.9); if(uWhat==.25&&vNs.w<gSeason.z*.7*smoothstep(.5,.85,vNs.x)) diffuseColor.rgb=mix(diffuseColor.rgb,vNs.y<.42?vec3(.58,.035,.02):vNs.y<.68?vec3(.74,.50,.05):vNs.y<.86?vec3(.34,.2,.58):vec3(.8,.78,.72),smoothstep(.19,.25,vAt.y)); }');
   cut('fragmentShader', 'material.specularColor*=.45; material.specularF90=.2;', 'if(uWhat<.5){ material.specularColor*=.45; material.specularF90=.2; }');
   cut('fragmentShader', '{ vec3 vd=normalize(', 'if(uWhat<.5) { vec3 vd=normalize(');
   cut(
@@ -1265,7 +1266,7 @@ export function create(g: Game): System {
       const N = 9000 * LEVEL.ultra.grow;
       rock = (await g.assets.texture('textures/cliff_rock_col.' + (await g.assets.ext('cliff_rock')), true)) ?? rock;
       const gm = fieldMat(MEADOW, 0.5),
-        wm = fieldMat(PLANT, 0.32),
+        wm = fieldMat(CORN, 0.32),
         pm = fieldMat(PLANT, 0.12, { roughness: 0.7 }),
         sm = fieldMat(PLANT, 0.25),
         st = fieldMat(STONE, 0, { color: 0x93877a, roughness: 0.95, envMapIntensity: 1, shadowSide: THREE.BackSide });

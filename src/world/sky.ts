@@ -559,7 +559,7 @@ export class Sky implements Weather {
             float where_=smoothstep(.40,.60,fbm(p*.13+vec2(5.3,1.7))), puff=fbm(cp*vec2(.7,1.1)+7.); vec2 hp=cp+w1*vec2(.5,.2); float hair=fbm(hp*vec2(.5,3.1)), fine=fbm(hp*vec2(1.3,10.)+2.), silk=fbm(hp*vec2(3.1,27.)+5.); /* combed out by the wind up there: long hairs, finer ones in them */
             float ci=smoothstep(.36,.84,puff*.5+hair*.5+(fine-.5)*.42+(silk-.5)*.3)*where_; ci=min(ci*1.2,.92)*cirrus*smoothstep(.02,.22,r.y); float cm=max(dot(r,lit),0.); c=mix(c,lc*(.50+.7*cm*cm*cm*cm)+am*.42,ci*(1.-.75*night)); }
           vec4 k=clouds(r,lit,lc,am); c+=stars*max(0.,1.-k.a*6.);
-          ${env ? '' : 'float sm=max(dot(r,sun),0.); float th=sqrt(max(0.,2.-2.*sm)); c+=sunCol*(60.*smoothstep(.0052,.0042,th)+7./(1.+th*th*5000.)+.5/(1.+th*th*160.)+.12*pow(sm,30.))*(1.-k.a); if(frost>.01){ /* ice in the cold air: a ring 22 degrees round the sun and a mock sun on each side */ float ha=th-.384, hy=(r.y-sun.y)*24.; c+=sunCol*frost*(1.-k.a)*(vec3(1.,.93,.86)*exp(-ha*ha*(ha<0.?9e3:1.2e3))*(.045+.2*exp(-hy*hy))); } /* half a degree wide, lost in its glare */ float md=dot(r,moon); c+=vec3(.92,.94,1.)*(smoothstep(.0066,.0054,sqrt(max(0.,2.-2.*md)))*(1.6+4.*fbm(r.xy*160.))+.05/(1.+(1.-md)*2600.)+.011/(1.+(1.-md)*110.))*(1.-moonless)*smoothstep(-.04,.12,night)*(1.-k.a)*(1.-storm);'}
+          ${env ? '' : 'float sm=max(dot(r,sun),0.); float th=sqrt(max(0.,2.-2.*sm)); c+=sunCol*(60.*smoothstep(.0052,.0042,th)+7./(1.+th*th*5000.)+.5/(1.+th*th*160.)+.12*pow(sm,30.))*(1.-k.a); if(frost>.01){ /* ice in the cold air: a ring 22 degrees round the sun and a mock sun on each side */ float ha=th-.384, hy=(r.y-sun.y)*24.; c+=sunCol*frost*(1.-k.a)*(vec3(1.,.93,.86)*exp(-ha*ha*(ha<0.?9e3:1.2e3))*(.12+.45*exp(-hy*hy))); } /* half a degree wide, lost in its glare */ float md=dot(r,moon); c+=vec3(.92,.94,1.)*(smoothstep(.0066,.0054,sqrt(max(0.,2.-2.*md)))*(1.6+4.*fbm(r.xy*160.))+.05/(1.+(1.-md)*2600.)+.011/(1.+(1.-md)*110.))*(1.-moonless)*smoothstep(-.04,.12,night)*(1.-k.a)*(1.-storm);'}
           c=mix(c,k.rgb,k.a); if(storm>.01){ vec2 q=r.xz/(r.y+.14)*.9+time*.004; float n0=fbm(q*.45+9.), n=fbm(q*.8+n0*1.6)*.5+fbm(q*2.1+n0+3.)*.32+fbm(q*5.7+n0*2.)*.18, t=smoothstep(.34,.66,n); /* a closed lid of torn cloud: dark bellies, paler between them, a light band far off where the rain ends */ vec3 dk=dot(am,vec3(.3,.59,.11))*(mix(vec3(.125,.142,.172),vec3(.40,.418,.44),t)*mix(1.,.8,smoothstep(.1,.6,r.y))+vec3(.30,.315,.33)*exp(-max(r.y,0.)*13.))+lc*.012*t; c=mix(c,dk,storm*(.96+.04*t)*smoothstep(-.02,.05,r.y)); }
         } ${env ? 'c*=mix(vec3(.99,1.03,.85),vec3(.91,.98,1.14),dim*(1.-night)); if(r.y<=0.) c=mix(c,ground,smoothstep(0.,-.06,r.y)); c=mix(c,dot(c,vec3(.2126,.7152,.0722))*vec3(1.13,.98,.86),.38*(1.-.6*night)*(1.-.7*glow)); c*=gain;' : ''}
         if(dusty>.01){ vec3 dc=dot(tab(a,.05),vec3(.3,.59,.11))*vec3(1.1,.99,.86); c=mix(c,dc,min(1.,dusty*1.25)*exp(-max(r.y,0.)*3.)); }
@@ -751,11 +751,11 @@ export class Sky implements Weather {
         cold = Math.min(1, l.snow * 2.3),
         early = this.time < this.noon ? S(el, -0.14, 0) * (1 - S(el, 0.2, 0.52)) : 0.3 * S(0.2 - el, 0, 0.22) * (1 - 0.4 * night),
         calm = (1 - st) * (1 - S(a.wind, 0.3, 0.7)) * (1 - a.dust);
-      (U.gMist.value as THREE.Vector3).set(this.floor, 1 / 20, 0.0024 * calm * Math.min(1.3, early * (0.4 + 0.6 * Math.max(fall, 0.7 * l.fresh, 0.8 * cold)) + 0.7 * this.air.after * (1 - S(el, 0.3, 0.6))));
+      (U.gMist.value as THREE.Vector3).set(this.floor, 1 / 20, 0.004 * calm * Math.min(1.3, early * (0.4 + 0.6 * Math.max(fall, 0.7 * l.fresh, 0.8 * cold)) + 0.7 * this.air.after * (1 - S(el, 0.3, 0.6))));
       const lo = E.grade.uniforms.get('lo')?.value as THREE.Vector3 | undefined,
         hue = E.grade.uniforms.get('hi')?.value as THREE.Vector3 | undefined;
       lo?.set(0.99 + 0.012 * fall - 0.03 * cold, 0.99 + 0.006 * l.fresh - 0.008 * fall - 0.012 * gold, 1.015 + 0.035 * cold + 0.035 * gold);
-      hue?.set(1.035 + 0.006 * l.fresh + 0.03 * fall - 0.02 * cold + 0.03 * gold, 1 - 0.01 * l.fresh - 0.004 * gold, 0.955 + 0.02 * l.fresh - 0.035 * fall + 0.04 * cold - 0.02 * gold);
+      hue?.set(1.035 + 0.006 * l.fresh + 0.03 * fall - 0.02 * cold + 0.03 * gold, 1 - 0.01 * l.fresh - 0.004 * gold, 0.955 + 0.02 * l.fresh - 0.035 * fall + 0.06 * cold - 0.02 * gold);
       this.frost.value = cold * calm * S(el, 0.02, 0.12) * (1 - S(el, 0.55, 0.8));
       const m = this.met.value;
       if (m.w > 0) m.w = m.w + dt * 1.1 < 1 ? m.w + dt * 1.1 : 0;
