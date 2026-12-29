@@ -248,8 +248,8 @@ class Grade extends Effect {
       {
         blendFunction: BlendFunction.NORMAL,
         uniforms: new Map<string, THREE.Uniform>([
-          ['sat', new THREE.Uniform(1.2)],
-          ['con', new THREE.Uniform(0.52)],
+          ['sat', new THREE.Uniform(1.42)],
+          ['con', new THREE.Uniform(0.74)],
           ['hurt', new THREE.Uniform(0)],
           ['grain', new THREE.Uniform(0.018)],
           ['desat', new THREE.Uniform(0)],
@@ -493,7 +493,7 @@ export class Engine {
       resolutionScale: 0.5,
     });
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
-    const vig = new VignetteEffect({ darkness: 0.36, offset: 0.32 });
+    const vig = new VignetteEffect({ darkness: 0.24, offset: 0.32 });
     c.addPass((c.shown = new EffectPass(this.camera, this.bloom, this.tone, this.grade, vig)));
     c.addPass(new EffectPass(this.camera, new SMAAEffect({ preset: SMAAPreset.MEDIUM })));
     c.addPass((this.up = new Upscale()));
