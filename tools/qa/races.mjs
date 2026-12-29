@@ -2,10 +2,12 @@
 // BLIND=1 FAST=4 DARK=1 node tools/qa/races.mjs <outdir> [race cliff ...] [--parts win,again,leave] [--pace 17]     with SHOTS=1 (no DARK) also pictures
 import { mkdirSync } from 'fs';
 import { launch } from './browser.mjs';
+import { pilot } from './pilot.mjs';
 const opt = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv.splice(i, 2)[1]; };
 const parts = opt('--parts', 'win,again,leave').split(','), pace = +opt('--pace', 0), [, , dir = 'out', ...only] = process.argv, base = process.env.URL_BASE ?? 'http://localhost:5199';
 mkdirSync(dir, { recursive: true });
 const b = await launch(), p = await b.newPage({ viewport: { width: 1600, height: 900 } }), errs = new Set();
+await p.addInitScript(pilot);
 let bad = 0;
 const ok = (n, v, d = '') => { if (!v) bad++; console.log(v ? 'PASS' : 'FAIL', n, d); };
 p.on('pageerror', (e) => errs.add(e.message.slice(0, 300)));
@@ -41,6 +43,7 @@ const robot = (top) => {
     if (Math.abs(s) < 0.6) { B.stuck ||= T; if (T - B.stuck > 2) { B.stuck = 0; B.jam++; B.where.push('jam ' + [at.x, at.z].map(Math.round)); if (v && ++B.tries % 3 === 0) { B.resets++; tap('KeyR'); } else B.rev = T + 1.5; } } else B.stuck = 0;
     if (!v) { P.camera.yaw = T < B.rev ? to + 1.2 : to; hold('KeyW', ...(A.lap.missed ? [] : ['ShiftLeft'])); return; }
     if (T < B.rev) return hold('KeyS', e > 0 ? 'KeyD' : 'KeyA');
+    if (top > 30) return hold(...__pilot(L, on, v, top, off));
     let want = top;
     for (let d = 6; d < 50; d += 6) { const h = Math.abs(wrap(L.at(Math.min(L.len, on + d + 6)).yaw - L.at(Math.max(0, on + d - 6)).yaw)) / 12, vc = Math.sqrt(3.4 / Math.max(h, 1e-3)); want = Math.min(want, Math.sqrt(vc * vc + 2 * 3.6 * d)); }
     if (Math.abs(e) > 0.7) want = Math.min(want, 6);
@@ -52,8 +55,9 @@ const look = () => ev(() => { const g = __game, A = g.missions.life.cur, P = g.p
 const down = async () => { if (await ev(() => { const g = __game; if (!g.player.vehicle) return true; g.vehicles.exit(); return false; })) { await press('KeyE'); await until(() => __horses.state === 'none', 6); } await nap(1.5); };
 const go = async (id) => {
   /* the lakes are another land: there by the road trip */ if (await ev((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id); return !g.world.atLakes && (a.spot ?? a.find()).z > 12000; }, id)) { await ev(() => void __amir.trip.go(true)); await nap(1); await until(() => !__amir.trip.busy, 200); await nap(1); }
-  await ev((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id), s = a.spot ?? a.find(); if (g.player.vehicle) g.vehicles.exit(); g.player.teleport(s.x, s.z, s.yaw); g.player.camera.yaw = s.yaw + 0.35; g.player.camera.pitch = -0.1; g.sky.set(10); }, id);
+  await ev((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id); if (a.track) a.track.seen = true; const s = a.spot ?? a.find(); if (g.player.vehicle) g.vehicles.exit(); g.player.teleport(s.x, s.z, s.yaw); g.player.camera.yaw = s.yaw + 0.35; g.player.camera.pitch = -0.1; g.sky.set(10); }, id);
   /* outside the town the place is found again once its ground is there */ await until((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id), s = a.spot; if (!a.root || !a.people.length) return false; if (Math.hypot(g.player.position.x - s.x, g.player.position.z - s.z) > 1) g.player.teleport(s.x, s.z, s.yaw); return true; }, 30, id);
+  /* the hidden track: he has found it, and came in a fast car */ if (id === 'ring') await ev(async () => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === 'ring'), p = a.way.at(a.start - 30, -9), l = g.missions.life; let v = g.vehicles.list.find((q) => q.look === 'bugatti' && !q.story); if (!v) { await g.vehicles.soon('bugatti'); v = g.vehicles.spawn('corolla', { look: 'bugatti', x: p.x, z: p.z, yaw: p.yaw }); } g.vehicles.enter(v); await new Promise((f) => setTimeout(f, 600)); g.vehicles.exit(); await new Promise((f) => setTimeout(f, 1500)); g.player.teleport(a.spot.x, a.spot.z, a.spot.yaw); });
   await until((id) => { const a = __game.missions.life.acts.find((q) => q.info.id === id); return a.root && a.people.length && __game.interact.current?.id === 'life-' + id; }, 30, id);
   await nap(1);
   return ev(() => __game.interact.current?.id);
@@ -78,7 +82,7 @@ try {
       await nap(1); await shot(id + '-1-start');
       if (!(await until(() => __game.missions.life.cur?.moving, 30))) { ok(`${id}: it begins`, false, JSON.stringify(await look())); continue; }
       const kind = await ev(() => __game.missions.life.cur.mount.look);
-      await ev(robot, pace || (kind === 'motorbike' ? 18.5 : 16.5));
+      await ev(robot, pace || (id === 'ring' ? 74 : kind === 'motorbike' ? 18.5 : 16.5));
       const C = await ev(() => { const c = __game.missions.life.cur.course; return { len: Math.round(c.line.len), gates: c.gates.map((k) => Math.round(k.s)), at: c.gates.map((k) => [k.x, k.z, k.half].map(Math.round).join(' ')) }; });
       console.log(id, JSON.stringify(C));
       let n = -1, end = null, rivals = '', astray = 0; const seen = new Set();

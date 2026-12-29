@@ -1,5 +1,5 @@
 // How the game feels, in numbers: every frame of a played scene, with the slowest ones and what caused them.
-// node tools/qa/feel.mjs [load walk dusk drive area fight | practice night thursday foladi kakrak zohak amir climb fields autumn snow lakes] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; amir: after the road trip, from the minivans at the lakes up the road; fields, autumn: past the fields to Sayedabad in summer and in autumn; snow: through the bazaar on a winter day while it snows; buggy: the drive through the bazaar in it; low, high: 38 m over the bazaar and 420 m over the valley in the small plane; occupied: the walk in the occupied town; latif, roof: across the bazaar at night and the fight in Latif's Roof, played by the bot of sangar.mjs; wolf, nowolf: Gorgak a metre before the lens and the same view without him, only in a build that shows window.__wolf)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
+// node tools/qa/feel.mjs [load walk dusk drive area fight | practice night thursday foladi kakrak zohak amir climb fields autumn snow lakes ring] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; amir: after the road trip, from the minivans at the lakes up the road; fields, autumn: past the fields to Sayedabad in summer and in autumn; snow: through the bazaar on a winter day while it snows; buggy: the drive through the bazaar in it; low, high: 38 m over the bazaar and 420 m over the valley in the small plane; occupied: the walk in the occupied town; latif, roof: across the bazaar at night and the fight in Latif's Roof, played by the bot of sangar.mjs; wolf, nowolf: Gorgak a metre before the lens and the same view without him, only in a build that shows window.__wolf)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
 //   battle            can the computer hold a big gun fight? 100 people below Shahr-e Gholghola, alone and with 10, 20 and 30 men who shoot (four scenes, about 4 minutes); people100, battle10, battle20, battle30: one of them; bazaar20: 20 men and 100 people in the bazaar
 //   race/race         45 seconds of one step of a chapter two mission (mission/step), played by its bot from chapter2.mjs
 //   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
@@ -25,6 +25,7 @@ import os from 'os';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { build, preview } from 'vite';
+import { pilot } from './pilot.mjs';
 import { execFile, execFileSync } from 'child_process';
 process.env.QUIET_OK = '1';
 process.env.LONG ??= process.argv.some((a) => /^s\d\d_/.test(a)) ? '40' : '15';
@@ -51,6 +52,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
     fields: [[480, 260], [1200, 1200], 20, 36],
     /* two races as they are ridden, with all rivals */ climb: [[-514, 2374], [-1080, 4262], 17, 75],
     lakes: [[3500, 19430], [3500, 19430], 20, 215],
+    /* one round of the hidden track in the Bugatti, with all rivals: --secs 185 */ ring: [[15040, -752], [15040, -752], 80, 185],
     autumn: [[480, 260], [1200, 1200], 20, 36],
     snow: [[-30, -201], [1274, -123], 20, 30],
   },
@@ -465,6 +467,15 @@ function players() {
           }
         } else stuck = 0;
         hold(duty(Math.min(1, Math.abs(e) * 2.6)) ? (e > 0 ? 'KeyA' : 'KeyD') : '', s < want ? 'KeyW' : s > want + 2 ? 'KeyS' : '');
+      });
+    },
+    /** the race he is in, as fast as its bends allow */
+    lap(top, secs) {
+      const A = g.missions.life.cur;
+      return each((t) => {
+        const v = g.player.vehicle;
+        if (!v || t > secs || !A.moving) return false;
+        hold(...__pilot(A.course.line, A.lap.at, v, top));
       });
     },
     /** gets into the small plane and sits in it high above `a`, on the way to `b` */
@@ -1253,6 +1264,7 @@ try {
       continue;
     }
     const step = s.includes('/') ? s.split('/') : null;
+    await p.evaluate(pilot);
     await p.evaluate(players);
     if (s === 'amir' || s === 'lakes') {
       await p.evaluate(() => void __amir.trip.go(true));
@@ -1325,7 +1337,7 @@ try {
         async ([s, far, foot, hour, hill, cost]) => {
           const P = __play;
           const life = __game.missions.life,
-            race = (s === 'climb' || s === 'lakes') && life.acts.find((a) => a.info.id === s),
+            race = ['climb', 'lakes', 'ring'].includes(s) && life.acts.find((a) => a.info.id === s),
             up = race && race.way;
           window.__pts = up
             ? up.x.map((x, i) => [x, up.z[i]]).filter((_, i) => up.s[i] > race.start && up.s[i] < race.start + (cost ? 3000 : 4700) && i % 3 === 0)
@@ -1360,6 +1372,7 @@ try {
             const till = async (f) => {
               for (let i = 0; i < 240 && !f(); i++) await new Promise((r) => setTimeout(r, 250));
             };
+            if (race.track) [race.track.seen, race.loan] = [true, 'bugatti'];
             await till(() => __game.world.known(race.spot.x, race.spot.z) && race.root && race.people.length);
             P.at(race.spot.x, race.spot.z, yaw);
             life.start(race);
@@ -1372,7 +1385,7 @@ try {
       await p.evaluate(async ([n]) => {
         window.__fight = await __battle(n, 100);
       }, BATTLE[s]);
-    if (plain && s !== 'climb' && s !== 'lakes') await p.waitForTimeout(4000);
+    if (plain && !['climb', 'lakes', 'ring'].includes(s)) await p.waitForTimeout(4000);
     if (cdp) {
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
@@ -1409,6 +1422,8 @@ try {
                     ? __play.walk(__pts, Math.min(m, 24))
                     : s === 'drive' || s === 'buggy'
                       ? __play.drive(__pts, 22, Math.min(m, 28))
+                      : s === 'ring'
+                        ? __play.lap(far[2], Math.min(m, far[3]))
                       : far
                         ? __play.drive(__pts, far[2], Math.min(m, far[3]))
                         : s === 'area'
