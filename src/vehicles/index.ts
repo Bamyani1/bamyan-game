@@ -108,7 +108,10 @@ export function create(g: Game): System {
   let exitWait = false,
     lock = 0,
     bridgeT = 0,
-    jam = 0;
+    jam = 0,
+    /** neither door has room: until when he waits for it, and when he was told */ tight = 0,
+    told = -9,
+    /** black for a moment, he gets out at an end of the car */ dark = false;
   const decks = new Set<object>(),
     hitAt = new WeakMap<object, number>();
   function blast(c: Car) {
@@ -214,8 +217,8 @@ export function create(g: Game): System {
       return null;
     return p;
   }
-  /** A standing place next to the car: driver's door first, then the other side, behind, in front, on the roof. */
-  function door(c: Car) {
+  /** A standing place next to the car: driver's door first, then the other side, behind, in front. */
+  function spot(c: Car) {
     const s = c.spec.seat,
       M = c.model,
       sd = s[0] >= -0.05 ? 1 : -1,
@@ -234,8 +237,10 @@ export function create(g: Game): System {
       const p = stand(c, l, z);
       if (p) return p;
     }
-    return c.position.clone().add(new THREE.Vector3(0, M.box.max.y + 0.1, 0));
+    return null;
   }
+  /** The same, or its roof. */
+  const door = (c: Car) => spot(c) ?? c.position.clone().add(new THREE.Vector3(0, c.model.box.max.y + 0.1, 0));
   /** The player's own way into a vehicle or out of it: to the door, open it, sit down, shut it. Missions put him in and out at once. */
   let way: {
     c: Car;
@@ -258,7 +263,7 @@ export function create(g: Game): System {
   };
   const noRoom = () => {
     lock = g.time + 0.3;
-    g.ui.toast(['No room at the doors']);
+    g.ui.toast(['No room at the doors'], undefined, false, true);
   };
   const ROUND = 0.5;
   /** The door he can get to, the nearer one first, round the end of the car where there is room, and how far that is. */
@@ -312,13 +317,29 @@ export function create(g: Game): System {
     way = { c, out: false, side: go?.side ?? side, t: 0, step: 'walk', end: go?.end, most: go ? 1.6 + go.far / 1.5 : undefined };
   }
   function getOut(c: Car) {
+    if (dark) return;
     const [bx, bz] = beside(c),
       sd = c.spec.seat[0] >= -0.05 ? 1 : -1,
       side = stand(c, sd * bx, bz) ? sd : stand(c, -sd * bx, bz) ? -sd : 0;
     if (!side) {
-      if (next.on && !c.dead && c.burn < 0 && c.fuel > 0 && c.up.y >= 0.6) {
+      const whole = next.on && !c.dead && c.burn < 0 && c.fuel > 0 && c.up.y >= 0.6;
+      /* told once, he gets out at an end of the car */ if (whole && (g.time > told + 5 || !spot(c))) {
+        /* whoever drives past is gone in a moment */ if (g.time < (tight ||= g.time + 1.2)) return;
         exitWait = false;
+        tight = 0;
+        told = g.time;
         return noRoom();
+      }
+      told = -9;
+      if (whole && !g.ui.black) {
+        dark = true;
+        void g.ui.fade(1, 0.18).then(() => {
+          dark = false;
+          exitWait = false;
+          if (x.player === c && spot(c)) api.exit();
+          void g.ui.fade(0, 0.3);
+        });
+        return;
       }
       drop();
       H0(c);
@@ -914,8 +935,14 @@ export function create(g: Game): System {
         }
         if (radio && I.pressed('KeyZ')) g.audio.radio('song');
         if (I.pressed('KeyR') && (c.flipped || Math.abs(c.speed) < 2)) c.free();
-        if ((I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box)) /* there it is the next gear */ && (g.time > lock || (B && !B.out && B.t > 1)) /* pressed while he still sits down: right after it */)
-          exitWait = !exitWait;
+        if (
+          (I.pressed('KeyF') || (I.pressed('KeyE') && !g.interact.current && !c.box)) /* there it is the next gear */ &&
+          (g.time > lock || (B && !B.out && B.t > 1)) /* pressed while he still sits down: right after it */
+        )
+          if (!dark && (!exitWait || !tight)) {
+            exitWait = !exitWait;
+            tight = 0;
+          }
         if (exitWait && g.time > lock && Math.abs(c.speed) < 2.2 && !way) getOut(c);
       } else if (!c && !blocked && I.pressed('KeyF') && g.time > lock && !way && g.player.state === 'foot') {
         const n = free(me(), 1.9);
