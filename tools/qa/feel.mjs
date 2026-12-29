@@ -52,7 +52,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
     fields: [[480, 260], [1200, 1200], 20, 36],
     /* two races as they are ridden, with all rivals */ climb: [[-514, 2374], [-1080, 4262], 17, 75],
     lakes: [[3500, 19430], [3500, 19430], 20, 215],
-    ghulaman: [[-588, 18942], [-588, 18942], 20, 200],
+    ghulaman: [[-588, 18942], [-588, 18942], 20, 125],
     haibat: [[2769, 15108], [872, 18230], 20, 230],
     /* one round of the hidden track in the Bugatti, with all rivals: --secs 185 */ ring: [[15040, -752], [15040, -752], 80, 185],
     /* the slow kilometre and a half of it without the race */ crest: [[5036, 18600], [4401, 17624], 20, 75],
@@ -1345,7 +1345,7 @@ try {
             up = race ? race.way : s === 'crest' && life.acts.find((a) => a.info.id === 'lakes').way,
             from = race ? race.start : 2070;
           window.__pts = up
-            ? up.x.map((x, i) => [x, up.z[i]]).filter((_, i) => up.s[i] > from && up.s[i] < from + (!race ? 1500 : cost ? 3000 : 4700) && i % 3 === 0)
+            ? up.x.map((x, i) => [x, up.z[i]]).filter((_, i) => up.s[i] > from && up.s[i] < from + (!race ? 1500 : cost ? 3000 : Math.min(4700, race.loop * 0.97)) && i % 3 === 0)
             : far
             ? P.route(...far)
             : foot
@@ -1378,7 +1378,7 @@ try {
             const till = async (f) => {
               for (let i = 0; i < 240 && !f(); i++) await new Promise((r) => setTimeout(r, 250));
             };
-            if (race.track) [race.track.seen, race.loan] = [true, 'bugatti'];
+            if (s === 'ring') [race.track.seen, race.loan] = [true, 'bugatti'];
             await till(() => __game.world.known(race.spot.x, race.spot.z) && race.root && race.people.length);
             P.at(race.spot.x, race.spot.z, yaw);
             life.start(race);
