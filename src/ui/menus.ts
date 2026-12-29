@@ -73,7 +73,7 @@ const KEYS: [string, [string[], string][]][] = [
       [['J'], 'Journal: things to do'],
       [['G'], 'Guide book of real places'],
       [['T'], 'Taxi work, in a car'],
-      [['N'], 'On foot: Gorgak and Sohrab wait here or come back'],
+      [['N'], 'On foot, with Gorgak or Sohrab: wait here or come back'],
     ],
   ],
   [
@@ -174,7 +174,7 @@ const PADS: typeof KEYS = [
       [['View'], 'Map'],
       [['Menu'], 'Pause'],
       [['D-pad up'], 'Journal, bag and guide book'],
-      [['LB', 'RB'], 'On foot, together: Gorgak and Sohrab wait here or come back'],
+      [['LB', 'RB'], 'On foot, together: Gorgak or Sohrab waits here or comes back'],
     ],
   ],
   [
@@ -1446,6 +1446,10 @@ export class Menus {
       eat: (id) => {
         this.close();
         lifeOf(g)?.eat(id);
+      },
+      ring: () => {
+        this.close();
+        lifeOf(g)?.pack.pal.ring();
       },
     });
   }

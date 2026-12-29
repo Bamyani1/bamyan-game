@@ -1,5 +1,6 @@
 import { Loads } from './loads';
 import * as THREE from 'three';
+import { DIRT, mark } from './dirt';
 import { PAINT } from './paint';
 import { KINDS, SURFACE } from './surface';
 import type { Game, VehicleKind } from '../core/types';
@@ -55,13 +56,14 @@ export interface Model {
 /** 1 while the player looks out of a closed car: dust, mud and snow of its outside then stay off the dashboard, and clouds of dust out of the cab */ export const SEAT = { value: 0 };
 const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) => {
   s.uniforms.uSeat = SEAT;
+  s.uniforms.uDirt = DIRT.picture;
   s.vertexShader = s.vertexShader
     .replace(
       '#include <common>',
-      '#include <common>\nattribute vec4 aC; attribute vec4 aM; attribute vec4 iA; attribute vec4 iB; varying vec4 vC; varying vec4 vM; flat varying vec4 vA; flat varying vec4 vB; varying vec3 vL;',
+      '#include <common>\nattribute vec4 aC; attribute vec4 aM; attribute vec4 iA; attribute vec4 iB; varying vec4 vC; varying vec4 vM; flat varying vec4 vA; flat varying vec4 vB; varying vec3 vL; ' + DIRT.vertex,
     )
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + TURN_NORMAL)
-    .replace('#include <begin_vertex>', '#include <begin_vertex>' + TURN_PLACE + '\nvC=aC; vM=aM; vM.z=dk; vA=iA; vB=iB; vL=position;');
+    .replace('#include <begin_vertex>', '#include <begin_vertex>' + TURN_PLACE + '\nvC=aC; vM=aM; vM.z=dk; vA=iA; vB=iB; vL=position;' + DIRT.pass);
   let f = s.fragmentShader
     .replace(
       '#include <common>',
@@ -69,7 +71,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     uniform float uSeat;
     varying vec4 vC; varying vec4 vM; flat varying vec4 vA; flat varying vec4 vB; varying vec3 vL; float vDust; float lampOn(float n){ return mod(floor(floor(vB.y+.5)/n),2.); } /* 1 head lamps, 2 and 4 the two sides of the indicators, 8 reverse */
     float vh(vec3 p){ p=fract(p*.3183099+vec3(.1,.17,.13)); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-    float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }${glass ? '' : SURFACE.pars}`,
+    float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z); }${DIRT.pars}${glass ? '' : SURFACE.pars}`,
     )
     .replace(
       '#include <map_fragment>',
@@ -85,8 +87,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     else if(kd==3.){ vec2 q=abs(fract(vL.xy*130.)-.5); bc*=mix(1.,.55+.8*smoothstep(.48,.1,max(q.x,q.y)),fine); }
     else if(kd==4.||kd==6.) bc*=.92+.2*fine*sin(vL.y*800.);
     float nz=vn(vL*3.1)*.6+vn(vL*11.)*.4; vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float upk=clamp(dot(normalize(vNormal),upv),0.,1.);
-    float run=vn(vL*vec3(31.,1.6,31.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
-    vDust=clamp(dst*((.12+.5*upk+.13*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.38; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.35;
+    ${DIRT.set}${glass ? DIRT.wiped : ''}
     float vMud=0., vSnow=0.; if(mudk>.01){ float sp=vn(vL*vec3(7.,5.,7.)+3.)*.55+vn(vL*vec3(23.,17.,23.))*.45; float fly=smoothstep(.66,.74,vn(vL*vec3(44.,34.,44.))+.22*(mudk-vL.y)); vMud=max(smoothstep(.0,.22,mudk*.95-smoothstep(.15,1.05,vL.y)*1.15+(sp-.5)*.8-.2*upk),fly*step(vL.y,.35+mudk*.95)*step(.12,mudk)*.85*(1.-smoothstep(.25,.7,upk)*step(.05,.62-vn(vL*vec3(9.,9.,9.)+5.))))*(kd==5.||kd==7.?.15:1.)*(kd>1.5&&kd<6.5?.6:1.); }
     if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);
     ${glass ? '' : 'if(uSeat>.5&&kd!=1.){ float cab=step(abs(vL.x),.85)*smoothstep(2.1,1.6,length(vViewPosition)); vDust*=1.-(kept>.5?.9:.4)*cab; vMud*=1.-cab; vSnow*=1.-cab; }'}`,
@@ -95,7 +96,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     f = f.replace(
       '#include <color_fragment>',
       `
-    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.36,.28,.2),vDust*.6); if(vM.z<.5&&vM.w<.2){ diffuseColor.rgb*=.1; diffuseColor.a*=.3; } else if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*.42*(1.-vB.w)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.06,.037),vMud*.8); diffuseColor.a=max(diffuseColor.a,vMud*.8*(1.-vB.w)); float sg=clamp(uGSnow.x*smoothstep(.72,1.,lay)*(.35+1.6*smoothstep(.1,.45,upk))*1.6-.8*nz,0.,1.)*(1.-vB.w); vSnow=sg; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.85,.9),sg); diffuseColor.a=max(diffuseColor.a,sg*.96);
+    diffuseColor.a*=vM.w*(1.-vB.w); diffuseColor.rgb=mix(bc,vec3(.42,.335,.235),vDust*.85); if(vM.z<.5&&vM.w<.2){ diffuseColor.rgb*=.1; diffuseColor.a*=.3; } else if(vM.z<.5){ float fr=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.5); diffuseColor.a=max(diffuseColor.a,(.2+.62*fr)*(1.-vB.w)); } diffuseColor.a=max(diffuseColor.a,vDust*(gl_FrontFacing?.72:.3)*(1.-vB.w)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.06,.037),vMud*.8); diffuseColor.a=max(diffuseColor.a,vMud*.8*(1.-vB.w)); float sg=clamp(uGSnow.x*smoothstep(.72,1.,lay)*(.35+1.6*smoothstep(.1,.45,upk))*1.6-.8*nz,0.,1.)*(1.-vB.w); vSnow=sg; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.85,.9),sg); diffuseColor.a=max(diffuseColor.a,sg*.96);
     float ck=smoothstep(.3,.8,vB.x); if(ck>0.){ vec3 cp=vL-vec3(.25*sign(vL.x),1.1,vL.z>0.?vL.z:vL.z); float an=atan(cp.y,cp.x+vL.z*.6)*6.; float rr=length(vec2(cp.x+vL.z*.35,cp.y))*9.; float w=vn(vL*14.); float c1=abs(fract(an+w*1.3)-.5), c2=abs(fract(rr+w*2.)-.5); float ln=max(smoothstep(.05,.0,c1),smoothstep(.06,.0,c2)*step(.45,vn(vL*5.))); ln*=ck; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75),ln); diffuseColor.a=max(diffuseColor.a,ln*.75*(1.-vB.w)); }`,
     );
   else
@@ -112,7 +113,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     #ifdef USE_ROUGHNESSMAP
       cav=mix(1.,texture2D(roughnessMap,vRoughnessMapUv).r,vC.a);
     #endif
-    bc=mix(bc,vec3(.40,.305,.21)*(.75+.5*nz)*cav,vDust); bc=mix(bc,vec3(.1,.066,.04)*(.6+.8*nz),vMud); bc=mix(bc,vec3(.83,.86,.91),vSnow); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`,
+    bc=mix(bc,vec3(dot(bc,vec3(.3,.59,.11)))*.8,min(1.,vDust*1.5)); bc=mix(bc,mix(vec3(.45,.36,.25),vec3(.33,.245,.16),spat)*(.8+.3*nz)*mix(1.,cav,.5),vDust); bc=mix(bc,vec3(.1,.066,.04)*(.6+.8*nz),vMud); bc=mix(bc,vec3(.83,.86,.91),vSnow); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`,
     );
   f = f
     .replace(
@@ -195,6 +196,14 @@ export class Models {
         return q;
       },
       () => null,
+    );
+    DIRT.picture.value = await picture(import.meta.env.BASE_URL + 'assets/vehicles/dirt.webp', false).then(
+      (q) => {
+        q.wrapS = q.wrapT = THREE.RepeatWrapping;
+        q.anisotropy = 4;
+        return q;
+      },
+      () => blank(),
     );
     await Promise.all([...new Set(Object.values(SPECS).flatMap((s) => (s.late ? [] : [s.file])))].map((f) => this.load(f)));
     await roof;
@@ -725,6 +734,7 @@ export class Models {
         p.geo[0] = geo;
         for (const l of p.geo) for (const k of Object.keys(geo.attributes)) l.setAttribute(k, geo.attributes[k]);
       }
+    mark([...body.flatMap((p) => p.geo), ...far.body], body.find((p) => p.glass)?.geo[0], wheels);
     return { far, spec, box, hw, hl: (box.max.z - box.min.z) / 2, body, wheels, wheelParts, fork, wheel, links, moves, heads, tails, tris };
   }
 }

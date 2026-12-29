@@ -12,25 +12,34 @@ interface KindSound {
   bike?: boolean;
   /** no cabin around the driver */ open?: boolean;
   /** how quickly it gains speed when it runs free, 1 = a car */ quick?: number;
-  /** sounds of its own beside the motor: files `<wild>_start, _pop, _bang, _blow, _turbo, _gate` */ wild?: string;
+  /** how much of the recording an octave down lies under it on the gas: the growl */ deep?: number;
+  /** what it does beside running */ wild?: Temper;
+}
+/** How loud and at which pitch it whistles, blows off, shoots in the pipe and starts, from the recordings made for the Utopia. `gate`: a bare lever. */
+interface Temper {
+  start?: number;
+  pop?: [number, number];
+  blow?: [number, number];
+  turbo?: [number, number];
+  gate?: boolean;
 }
 const KIND: Record<VehicleKind, KindSound> = {
-  corolla: { e: 'petrol', lo: 880, hi: 4500, vol: 0.62, horn: 'horn_car' },
-  taxi: { e: 'petrol', lo: 840, hi: 4300, vol: 0.62, horn: 'horn_car' },
-  van: { e: 'petrol', lo: 820, hi: 4000, vol: 0.7, horn: 'horn_car' },
-  hilux: { e: 'diesel', lo: 780, hi: 3500, vol: 0.8, horn: 'horn_car', quick: 0.8 },
-  police: { e: 'diesel', lo: 800, hi: 3700, vol: 0.8, horn: 'horn_car', quick: 0.8 },
-  truck: { e: 'lorry', lo: 620, hi: 2200, vol: 1, horn: 'horn_truck', quick: 0.5 },
-  motorbike: { e: 'single', lo: 1400, hi: 6800, vol: 0.7, horn: 'horn_moto', bike: true, quick: 1.6 },
+  corolla: { e: 'petrol', lo: 880, hi: 4500, vol: 0.72, horn: 'horn_car' },
+  taxi: { e: 'petrol', lo: 840, hi: 4300, vol: 0.72, horn: 'horn_car' },
+  van: { e: 'petrol', lo: 820, hi: 4000, vol: 0.78, horn: 'horn_car' },
+  hilux: { e: 'diesel', lo: 780, hi: 3500, vol: 0.88, horn: 'horn_car', quick: 0.8, deep: 0.8, wild: { turbo: [0.3, 0.8] } },
+  police: { e: 'diesel', lo: 800, hi: 3700, vol: 0.88, horn: 'horn_car', quick: 0.8, deep: 0.8, wild: { turbo: [0.3, 0.8] } },
+  truck: { e: 'lorry', lo: 620, hi: 2200, vol: 1.1, horn: 'horn_truck', quick: 0.5, deep: 0.8, wild: { turbo: [0.4, 0.62] } },
+  motorbike: { e: 'single', lo: 1400, hi: 6800, vol: 0.7, horn: 'horn_moto', bike: true, quick: 1.6, deep: 0.5 },
   zarang: { e: 'three', lo: 1750, hi: 4800, vol: 0.75, horn: 'horn_moto', bike: true, quick: 1.4 },
 };
 /** Bodies with an engine of their own. */
 const OWN: Record<string, KindSound> = {
-  buggy: { e: 'buggy', lo: 1000, hi: 4700, vol: 0.9, horn: 'horn_car', open: true, quick: 1.4 },
-  bugatti: { e: 'bugatti', lo: 850, hi: 5200, vol: 0.95, horn: 'horn_car', quick: 2 },
-  /* a V8 too, slower and deeper */ urus: { e: 'bugatti', lo: 780, hi: 4700, vol: 0.95, horn: 'horn_car', quick: 1.6 },
-  utopia: { e: 'utopia', lo: 860, hi: 6700, vol: 1.5, horn: 'horn_car', quick: 2.6, wild: 'utopia' },
-  patrol: { e: 'diesel', lo: 700, hi: 3900, vol: 0.95, horn: 'horn_car', quick: 1.1 },
+  buggy: { e: 'buggy', lo: 1000, hi: 4700, vol: 1, horn: 'horn_car', open: true, quick: 1.4, deep: 0.9, wild: { pop: [0.5, 1.15] } },
+  bugatti: { e: 'bugatti', lo: 850, hi: 5200, vol: 1.02, horn: 'horn_car', quick: 2, deep: 1.3, wild: { start: 0.84, pop: [0.75, 0.82], blow: [1, 0.85], turbo: [1, 0.82] } },
+  /* a V8 too, slower and deeper */ urus: { e: 'bugatti', lo: 780, hi: 4700, vol: 1, horn: 'horn_car', quick: 1.6, deep: 1.5, wild: { start: 0.78, pop: [0.95, 0.74], blow: [0.5, 1], turbo: [0.5, 0.95] } },
+  utopia: { e: 'utopia', lo: 860, hi: 6700, vol: 1.15, horn: 'horn_car', quick: 2.6, deep: 0.7, wild: { start: 1, pop: [1, 1], blow: [1, 1], turbo: [1, 1], gate: true } },
+  patrol: { e: 'diesel', lo: 700, hi: 3900, vol: 1.1, horn: 'horn_car', quick: 1.1, deep: 1.1, wild: { blow: [0.7, 0.9], turbo: [0.8, 0.7] } },
   minibus: { e: 'diesel', lo: 720, hi: 3000, vol: 0.9, horn: 'horn_car', quick: 0.6 },
   hiace: { e: 'diesel', lo: 760, hi: 3900, vol: 0.85, horn: 'horn_car', quick: 0.85 },
   canter: { e: 'diesel', lo: 640, hi: 2900, vol: 0.95, horn: 'horn_truck', quick: 0.55 },
@@ -39,7 +48,8 @@ const OWN: Record<string, KindSound> = {
 /** Recordings of each motor, from idle up: with and without load, idle without. */
 const LAYERS: Record<Eng, number> = { petrol: 5, diesel: 4, lorry: 4, single: 4, three: 4, buggy: 4, bugatti: 4, utopia: 7 };
 const files = (e: Eng) => Array.from({ length: LAYERS[e] }, (_, i) => (i ? [`eng_${e}_${i}off`, `eng_${e}_${i}on`] : [`eng_${e}_0off`])).flat();
-const extra = (k: KindSound) => (k.wild ? ['start', 'pop', 'bang', 'blow', 'turbo', 'gate'].map((n) => `${k.wild}_${n}`) : []);
+const extra = ({ wild: w }: KindSound) =>
+  w ? [w.start && 'start', w.pop && 'pop', w.pop && 'bang', w.blow && 'blow', w.turbo && 'turbo', w.gate && 'gate'].filter((n) => n).map((n) => `utopia_${n}`) : [];
 const sound = (v?: Vehicle | null) => OWN[v?.look ?? ''] ?? KIND[v?.kind ?? 'corolla'] ?? KIND.corolla;
 const hash = (s: string) => {
   let h = 7;
@@ -98,7 +108,7 @@ class Revs {
     }
     const changed = this.gear !== was;
     if (changed) this.wait = this.gear > was ? (car.spec?.change ?? 0.26) + 0.1 : 0.2;
-    if (k.wild) {
+    if (k.wild?.pop) {
       if (changed && this.gear < was && V > 4) this.blip = 0.2;
       this.blip -= dt;
     }
@@ -108,17 +118,17 @@ class Revs {
     this.load += ((shut ? 0 : gas) - this.load) * Math.min(1, dt * (shut ? 25 : 9));
     let q = at(this.gear);
     /* the clutch slips as he moves off */ if (this.gear === 1) q += (0.06 + 0.24 * this.load) * Math.max(0, 1 - V / (0.5 * G[0])) * (this.load > 0.05 ? 1 : 0);
-    /* he stands on the brake and plays with the gas: 4000 a minute, no more */ if (k.wild && V < 1.5) q = Math.max(q, 0.55 * gas);
+    /* he stands on the brake and plays with the gas: 4000 a minute, no more */ if (k.wild?.pop && V < 1.5) q = Math.max(q, 0.55 * gas);
     if (blip) q += 0.1;
     if (own) q += 0.2 * v.skid * this.load;
     if (own && (car.onGround ?? 1) < 0.3 && gas > 0.3) q = Math.max(q, 0.9 * gas);
     this.t += dt;
     const breath = (Math.sin(this.t * 2.1) + Math.sin(this.t * 3.7 + 1)) * 0.006 * (1 - Math.min(1, q * 4)),
       want = (k.lo + span * Math.min(1.12, q)) * (1 + breath),
-      most = span * (k.quick ?? 1) * dt * (want > this.r ? 1.5 : k.wild && V < 1.5 ? 0.6 : 1.3),
+      most = span * (k.quick ?? 1) * dt * (want > this.r ? 1.5 : k.wild?.pop && V < 1.5 ? 0.6 : 1.3),
       d = (want - this.r) * Math.min(1, dt * 14);
     this.r += Math.max(-most, Math.min(most, d));
-    this.cut = !!k.wild && this.load > 0.5 && (V < 1.5 ? q > 0.52 && this.r > want * 0.985 : q > 1.03) && this.t % 0.085 < 0.045;
+    this.cut = !!k.wild?.pop && this.load > 0.5 && (V < 1.5 ? q > 0.52 && this.r > want * 0.985 : q > 1.03) && this.t % 0.085 < 0.045;
     return changed && was > 0;
   }
 }
@@ -134,15 +144,21 @@ class Wild {
   private set = { vol: 0, rate: 1 };
   constructor(
     private m: Mixer,
-    private name: string,
+    private is: Temper,
   ) {
-    this.whistle = m.loop(name + '_turbo', { vol: 0 });
+    if (is.turbo) this.whistle = m.loop('utopia_turbo', { vol: 0 });
   }
   private shot(n: string, vol: number, rate: number, p: Vehicle['position']) {
-    this.m.shot(`${this.name}_${n}`, vol, rate, true, p.x, p.y + 0.5, p.z);
+    this.m.shot(`utopia_${n}`, vol, rate, true, p.x, p.y + 0.5, p.z);
+  }
+  private blow(v: Vehicle, vol: number, rate: number) {
+    const b = this.is.blow;
+    if (b) this.shot('blow', vol * b[0], rate * b[1], v.position);
   }
   private pop(v: Vehicle, vol: number, rate: number, n = 'pop') {
-    this.shot(n, vol, rate, v.position);
+    const q = this.is.pop;
+    if (!q) return;
+    this.shot(n, vol * q[0], rate * q[1], v.position);
     (v as { spit?(k: number): void }).spit?.(n === 'bang' ? 1 : vol);
   }
   /** x: how high it turns, 0..1; change: gears up or down. */
@@ -153,16 +169,16 @@ class Wild {
       h = (this.high = Math.max(x, this.high - 0.8 * dt));
     this.boost += (up - b) * Math.min(1, dt * (up > b ? 1.9 : 6));
     this.heat = Math.max(0, Math.min(1, this.heat + dt * (load > 0.6 ? 0.8 * (0.4 + x) : -0.5)));
-    if (change) this.shot('gate', 0.9, 1, v.position);
+    if (change && this.is.gate) this.shot('gate', 0.9, 1, v.position);
     if (change > 0 && this.heat > 0.12 && x > 0.35) {
       this.pop(v, 0.55 + 0.45 * x, 0.95 + 0.1 * r(), 'bang');
-      if (b > 0.5) this.shot('blow', 0.5 * b, 1.25, v.position);
+      if (b > 0.5) this.blow(v, 0.5 * b, 1.25);
       this.boost *= 0.7;
     } else if (change < 0 && x > 0.3) this.pop(v, 0.5, 0.9);
     if (load > 0.55) this.pulled = true;
     if (load < 0.2 && this.pulled && Math.abs(v.throttle) < 0.2) {
       /* the foot comes off */ this.pulled = false;
-      if (b > 0.25) this.shot('blow', 0.35 + 0.65 * b, 1.12 - 0.2 * b, v.position);
+      if (b > 0.25) this.blow(v, 0.35 + 0.65 * b, 1.12 - 0.2 * b);
       this.left = h > 0.3 ? Math.max(2, Math.round((2 + 9 * r()) * (0.35 + 0.65 * this.heat) * (0.5 + h))) : 0;
       this.next = 0.09 + 0.1 * r();
     }
@@ -172,8 +188,9 @@ class Wild {
       this.next = r() < 0.65 ? 0.045 + 0.06 * r() : 0.18 + 0.3 * r();
       this.pop(v, (0.45 + 0.55 * r()) * (0.55 + 0.45 * h), 0.82 + 0.3 * r());
     }
-    this.set.vol = 0.65 * Math.pow(this.boost, 1.6);
-    this.set.rate = 0.5 + 0.8 * this.boost;
+    const [loud, high] = this.is.turbo ?? [0, 1];
+    this.set.vol = 0.65 * loud * Math.pow(this.boost, 1.6);
+    this.set.rate = (0.5 + 0.8 * this.boost) * high;
     this.whistle?.set(this.set);
   }
   stop() {
@@ -181,6 +198,12 @@ class Wild {
     this.whistle = null;
   }
 }
+/** A motor that works hard: its peaks are pressed flat, one side more than the other, and that fills the sound with a rasp. */
+const RASP = (() => {
+  const c = new Float32Array(2049);
+  for (let i = 0; i < c.length; i++) c[i] = Math.tanh((i / 1024 - 1) * 4 + 0.3) - Math.tanh(0.3);
+  return c;
+})();
 /** One vehicle's running sounds. The recordings of a motor with and without load start together, so they stay in phase while they crossfade. */
 class Voice {
   v: Vehicle | null = null;
@@ -192,6 +215,16 @@ class Voice {
   private load: number[] = [];
   private bus: GainNode;
   private busK: Knob;
+  /** all recordings together, before they are pressed; `deep` are those an octave down */ private all: GainNode;
+  private allK: Knob;
+  private under: BiquadFilterNode;
+  private deep: AudioBufferSourceNode[] = [];
+  private deepG: GainNode[] = [];
+  private deepK: Knob[] = [];
+  private deepR: Knob[] = [];
+  /** which recording each of them belongs to */ private deepOf: number[] = [];
+  private bite: BiquadFilterNode;
+  private biteK: Knob;
   private lp: BiquadFilterNode;
   private lpK: Knob;
   private pan: PannerNode;
@@ -239,14 +272,40 @@ class Voice {
     this.tone.Q.value = 0.3;
     this.bus.connect(this.tone);
     this.tone.connect(this.lp);
+    this.all = c.createGain();
+    this.allK = new Knob(c, this.all.gain, 1);
+    const press = c.createWaveShaper(),
+      still = c.createBiquadFilter();
+    press.curve = RASP;
+    if (own) press.oversample = '2x';
+    still.type = 'highpass';
+    still.frequency.value = 28;
+    this.bite = c.createBiquadFilter();
+    this.bite.type = 'peaking';
+    this.bite.frequency.value = 2300;
+    this.bite.Q.value = 0.7;
+    this.bite.gain.value = 0;
+    this.biteK = new Knob(c, this.bite.gain, 0);
+    this.all.connect(press).connect(still).connect(this.bite).connect(this.bus);
+    this.under = c.createBiquadFilter();
+    this.under.type = 'lowpass';
+    this.under.frequency.value = 330;
+    this.under.connect(this.all);
     this.toneK = new Knob(c, this.tone.frequency, 6000);
     this.busK = new Knob(c, this.bus.gain, 0);
     for (let i = 0; i < 2 * Math.max(...Object.values(LAYERS)); i++) {
       const g = c.createGain();
       g.gain.value = 0;
-      g.connect(this.bus);
+      g.connect(this.all);
       this.g.push(g);
       this.gk.push(new Knob(c, g.gain, 0));
+    }
+    for (let i = 0; own && i < Math.max(...Object.values(LAYERS)); i++) {
+      const g = c.createGain();
+      g.gain.value = 0;
+      g.connect(this.under);
+      this.deepG.push(g);
+      this.deepK.push(new Knob(c, g.gain, 0));
     }
     for (let i = 0; i < 2; i++) {
       const g = c.createGain();
@@ -259,6 +318,9 @@ class Voice {
   /** A wall or a hill between this car and the ear. */ wall = false;
   get rate() {
     return this.revs.r;
+  }
+  /** seconds until the starter is through */ get wait() {
+    return Math.max(0, this.live - this.m.ctx.currentTime);
   }
   /** Clips that were not decoded yet when the voice was attached. */ private need: string[] = [];
   /** True once they have arrived, so that attaching again will give the car its sound. */
@@ -305,6 +367,14 @@ class Voice {
       this.src.push(s);
       this.rpm.push(c.meta.rpm ?? 2000);
       this.load.push(name.endsWith('_0off') || !this.own ? -1 : name.endsWith('on') ? 1 : 0);
+      if (!this.own || !name.endsWith('on') || !sound(v).deep) return;
+      const o = this.m.source(c, true, 0.5),
+        q = this.deep.length;
+      this.deepR[q] = new Knob(this.m.ctx, o.playbackRate, 0.5);
+      o.connect(this.deepG[q]);
+      o.start(now, c.from);
+      this.deep.push(o);
+      this.deepOf[q] = n;
     };
     if (v.mute) {
       /* a bicycle: only its tyres */
@@ -332,11 +402,13 @@ class Voice {
   detach() {
     const t = this.m.ctx.currentTime;
     for (const s of this.src) s.stop(t + 0.35);
+    for (const s of this.deep) s.stop(t + 0.35);
     for (const s of this.roll) s?.stop(t + 0.35);
     for (const n of this.files) this.m.lend(n, -1);
-    this.files.length = this.src.length = 0;
+    this.files.length = this.src.length = this.deep.length = 0;
     this.roll[0] = this.roll[1] = null;
     for (const k of this.gk) k.to(0, 0.06);
+    for (const k of this.deepK) k.to(0, 0.06);
     for (const k of this.rollK) k.to(0, 0.06);
     this.busK.to(0, 0.06);
     this.need.length = 0;
@@ -369,8 +441,9 @@ class Voice {
     const R = this.revs,
       g0 = R.gear,
       changed = R.step(dt, v, k, this.own),
-      wild = !!this.wild;
-    if (changed && this.own && !k.bike && !wild) m.shot('shift', 0.7, k.e === 'petrol' ? 1 : 0.92, true, p.x, p.y, p.z);
+      wild = !!this.wild,
+      gate = !!k.wild?.gate;
+    if (changed && this.own && !k.bike && !gate) m.shot('shift', 0.7, k.e === 'petrol' ? 1 : 0.92, true, p.x, p.y, p.z);
     const f = R.r * (0.97 + 0.06 * hash(v.id)),
       t = R.load,
       x = Math.max(0, Math.min(1, (R.r - k.lo) / (k.hi - k.lo))),
@@ -387,14 +460,24 @@ class Voice {
       if (this.load[i] >= 0) w *= Math.sqrt(this.load[i] ? t : 1 - t);
       this.gk[i].to(w, 0.03);
       this.rk[i].to(Math.max(0.3, Math.min(3, (f / a) * this.dop)), 0.03);
+      const q = this.deepOf.indexOf(i);
+      if (q >= 0 && q < this.deep.length) {
+        this.deepK[q].to(w * (k.deep ?? 0), 0.03);
+        this.deepR[q].to(Math.max(0.15, Math.min(1.5, (f / a) * 0.5)), 0.03);
+      }
     }
     if (this.wild) {
       if (now > this.live) this.wild.step(dt, v, x, t, changed ? R.gear - g0 : 0);
       else if (Math.abs(v.speed) > 2 && now > this.woke + 0.9) this.live = now;
     }
     const slow = R.cut ? 0.008 : !wild ? 0.07 : now < this.live + 0.5 ? 0.2 : 0.03;
-    this.busK.to(on && now > this.live ? k.vol * (0.4 + 0.27 * x + 0.4 * t) * (this.own ? 0.76 : 0.8) * (R.cut ? 0.25 : 1) : 0, slow);
-    this.toneK.to((1400 + 2600 * x + 6000 * t) * (wild ? 1.6 : 1), 0.06);
+    /* the harder it works the more it is pressed; `even` takes back what that alone makes it louder */
+    const press = this.own ? 0.8 + 1.9 * t * (0.5 + 0.5 * x) : 1,
+      even = 0.25 * (Math.sqrt(1 + 0.25 * press * press) / press);
+    this.allK.to(press, 0.05);
+    this.biteK.to(this.own ? 1 + 4 * t : 1.5, 0.08);
+    this.busK.to(on && now > this.live ? even * k.vol * (this.own ? 0.4 + 0.2 * x + 0.6 * t : 0.37 + 0.25 * x + 0.37 * t) * (R.cut ? 0.25 : 1) * (this.own && m.talks ? 0.68 : 1) : 0, slow);
+    this.toneK.to((1700 + 3000 * x + 7500 * t) * (gate ? 1.5 : 1), 0.06);
     this.lpK.to(this.wall ? 600 : Math.max(700, 11000 * Math.exp(-d / 95)), 0.12);
     const sp = Math.abs(v.speed),
       ground = loose(v.surface),
@@ -492,9 +575,9 @@ export class VehicleSounds {
         b = s.bike;
       for (const o of this.others) if (o.v === v) o.detach();
       if (v.mute) m.shot('gear', 1, 1, true, p.x, p.y, p.z);
-      else if (!v.dead && s.wild) m.shot(s.wild + '_start', 1, 1, true, p.x, p.y, p.z, undefined, 0.3);
+      else if (!v.dead && s.wild?.start) m.shot('utopia_start', 1, s.wild.start, true, p.x, p.y, p.z, undefined, 0.3);
       else if (!v.dead) m.shot(b ? 'kick' : 'starter', 1, v.kind === 'truck' ? 0.8 : 1, true, p.x, p.y, p.z, undefined, b ? 0.1 : 0.4);
-      this.own.attach(v, b ? 0.45 : s.wild ? 2.1 : 1.05);
+      this.own.attach(v, b ? 0.45 : s.wild?.start ? 2.1 / s.wild.start : 1.05);
     });
     g.on('vehicle:exit', ({ v }) => {
       const p = v.position;
@@ -638,7 +721,7 @@ export class VehicleSounds {
         if (!has && free) free.attach(v);
       }
       // a car that came before its clips were decoded is attached again
-      for (const o of [this.own, ...this.others]) if (o.v && o.late) o.attach(o.v);
+      for (const o of [this.own, ...this.others]) if (o.v && o.late) o.attach(o.v, o.wait);
       for (const o of this.others)
         if (o.v) {
           const p = o.v.position;

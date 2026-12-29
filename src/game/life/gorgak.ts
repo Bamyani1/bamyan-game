@@ -9,7 +9,7 @@ import { Gorgak } from '../team/wolf';
 import { Act, type Info } from './act';
 import { Pal } from './friend';
 import type { Life } from './index';
-/** Who goes along in free play: Gorgak, and Sohrab (friend.ts). Gorgak walks with Jan Mohsen, waits when he is told to, keeps out of the way while there is work to do, and can be left at home. He has nobody to warn of and nobody to go for. */
+/** Who may go along in free play: Gorgak, and Sohrab (friend.ts). Gorgak lives in the yard. Only when he is fetched there he walks with Jan Mohsen, waits when he is told to and keeps out of the way while there is work to do. He has nobody to warn of and nobody to go for. */
 
 /** Work he would spoil by running along: he waits near by until it is done. */
 const APART = ['herd', 'football', 'tour', 'kite'];
@@ -34,29 +34,17 @@ export class Along {
     this.house = new Kennel(L, this);
     this.pal = new Pal(L);
   }
-  /** He goes with Jan Mohsen; false: he is at home. */
-  get on() {
-    return !this.L.save.wolfHome;
-  }
+  /** He goes with Jan Mohsen; false: he is at home. */ on = false;
   /** What he does now, for tests. */ get state() {
     return !this.on ? 'home' : this.aside ? 'aside' : this.waits ? 'waits' : 'heel';
   }
   enter() {
     this.asked++;
     this.waits = false;
-    this.pal.enter();
-    if (!this.on) return;
-    const P = this.L.g.player,
-      p = P.position;
-    void this.come(p.x + Math.cos(P.yaw) * 1.5, p.z - Math.sin(P.yaw) * 1.5, P.yaw);
-    const shown = (this.L.save.shown ??= []);
-    if (shown.includes('gorgak')) return;
-    shown.push('gorgak');
-    this.L.store();
-    this.L.g.ui.later(['Gorgak comes along'], ['Press N and he waits here. Press N again and he comes back to you.']);
   }
   leave() {
     this.asked++;
+    this.on = false;
     this.aside = null;
     this.drop();
     this.pal.leave();
@@ -81,16 +69,22 @@ export class Along {
     this.aside = null;
   }
   take() {
-    delete this.L.save.wolfHome;
+    this.on = true;
     this.waits = false;
+    const P = this.L.g.player,
+      p = P.position;
+    if (this.wolf) this.wolf.heel();
+    else void this.come(p.x + Math.cos(P.yaw) * 1.5, p.z - Math.sin(P.yaw) * 1.5, P.yaw);
+    const shown = (this.L.save.shown ??= []);
+    if (shown.includes('gorgak')) return;
+    shown.push('gorgak');
     this.L.store();
-    this.wolf?.heel();
+    this.L.g.ui.later(['Gorgak comes along'], ['Press N and he waits here. Press N again and he comes back to you.']);
   }
   /** Back to his place by the door. */
   send(to: Spot) {
-    this.L.save.wolfHome = true;
+    this.on = false;
     this.waits = false;
-    this.L.store();
     if (this.wolf && flat(this.wolf.position, to) < 40) void this.wolf.stay(to.x, to.z, to.yaw, 'lie');
     else void this.come(to.x, to.z, to.yaw).then((w) => w?.stay(to.x, to.z, to.yaw, 'lie'));
   }
@@ -260,7 +254,7 @@ class Kennel extends Act {
     id: 'gorgak',
     title: 'Gorgak',
     icon: 'bed',
-    note: ['Gorgak, the grey wolf, has his place here by the door. Take him along, or leave him at home.'],
+    note: ['Gorgak, the grey wolf, lives here in your yard. Visit him, or take him along for a walk.'],
   };
   locks = false;
   r = 2.6;
