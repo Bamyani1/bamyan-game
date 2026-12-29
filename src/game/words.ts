@@ -10,6 +10,7 @@ const car = (look: string, name: string) => (g: Game) =>
 const WORDS: Record<string, (g: Game) => void> = {
   motarlux: car('bugatti', 'Bugatti'),
   urus: car('urus', 'Lamborghini Urus'),
+  utopia: car('utopia', 'Pagani Utopia'),
 };
 /** Milliseconds between two letters, and how long the map waits to see whether an M begins a word. */
 const NEXT = 1500,
