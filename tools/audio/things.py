@@ -494,6 +494,9 @@ def load_up():
     x = lambda k, a, b, f=.05, e=.3: fade(gate(flt(load(get(k), 1, max(0, a - 1.2), b + 1), 'high', 70), .9, .06)[n(min(a, 1.2)):][:n(b - a)], f, e)
     y = x; x = lambda *a: y(*a) + .8 * flt(y(*a), 'low', 500, 1); put('load_up', [x('bag', 9.98, 10.75), x('bag', 15.4, 16.1), x('bag', 22.6, 23.7), x('bag', 31.15, 32.0), x('bag', 36.8, 37.9), x('bag', 37.75, 38.75), x('sandbag', .08, .95)], -16.9, [], ceil=-2, kbps=80)
 
+def winch():
+    """The rope winch of the Patrol, wound in under load: the whine of its gears, with some weight below."""
+    x = even(flt(load(get('winch'), 1, 16.5, 24.5), 'high', 90)[:, None], .5, .7)[:, 0]; y = x + 1.3 * flt(x, 'low', 420, 1); save('winch', level(round_(y[:, None], 6.4, .8)[:, 0], -22, -3), loop=True, kbps=80)
 def handcart():
     """A wooden cart on two wheels rattles over a rough road, half a minute of it."""
     save('handcart', level(round_(even(flt(load(get('oxcart'), 1, 5, 46), 'high', 80)[:, None], .16, .55), 32, 2)[:, 0], -26.5, -3), loop=True, kbps=80)
@@ -568,6 +571,7 @@ USED = {'eng_petrol': ('p404',), 'eng_diesel': ('tdi',), 'eng_buggy': ('beetle',
         'load_down': ('bag', 'sandbag'),
         'load_up': ('bag', 'sandbag'),
         'handcart': ('oxcart',),
+        'winch': ('winch',),
         'knock': ('knuckles',)}
 HOW = {'sets/radio_small': 'its colour and its hiss laid on our own dambura (tools/audio/dambura.py), looped, loudness matched'}
 

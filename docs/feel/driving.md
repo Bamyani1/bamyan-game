@@ -23,6 +23,8 @@
 
   Its solid axles, springs and shocks are drawn by `vehicles/links.ts`, where one form can reach from the left wheel to the right one.
 - Utopia: 1450 kg, only the rear wheels driven, short lag, seven gears. 0 to 100 in 3.0 s, 331 km/h, turning circle 12 m. Space and W while standing revs the engine.
+- What only these four can do is in `Spec.skills` and `vehicles/special.ts`: ways of driving on Q, launch or burnout with both pedals, wing and flaps, winch (`vehicles/winch.ts`) and roof lamps. Shift holds a drift, which earns points (`Spec.drift`, `score()` in `vehicles/index.ts`). Parts that move are nodes `move_*` of the model (`vehicles/moves.ts`). Bugatti from a stand to 100: 2.8 s, with launch 2.35 s; Urus 3.75 s and 3.1 s. The winch pulls the Patrol 12 m up a slope of 38 degrees in 8 s. `node tools/qa/drive.mjs skill halt` measures it without graphics, `tools/qa/skills.mjs` tries it in the whole game with real keys.
+- Their gauges are painted by `vehicles/gauges.ts` on panels that the model names in its steering wheel node; steering wheels, dashboards and vents come from `tools/props/cockpit.py`.
 - The buggy felt sleepy and was woken up in December 2026. Only this vehicle changed:
 
 | Buggy | Before | Now |

@@ -41,6 +41,19 @@ def join(os_,name):
         for i,l in enumerate(o.data.uv_layers): l.name="UVMap" if i==0 else f"uv{i}"
     if len(os_)>1: bpy.ops.object.join()
     o=bpy.context.view_layer.objects.active; o.name=name; o.data.name=name; return o
+def moving(l,k):
+    """these pieces move by themselves in the game: number k until apart() takes them out again, after the baking"""
+    for o in l: o.data.attributes.new("mv","INT","FACE").data.foreach_set("value",[k]*len(o.data.polygons))
+    return l
+def apart(b,kinds):
+    """kinds: name -> (k, hinge, axis, degrees when wide open, way it is lifted, channel, and 1 or -1 for one side only), as vehicles/moves.ts reads them"""
+    out=[];g=lambda v:[float(v[0]),float(v[2]),-float(v[1])]
+    for name,(k,at,axis,deg,up,ch,*side) in kinds.items():
+        sel([b]);bpy.ops.object.mode_set(mode="EDIT");bpy.ops.mesh.select_mode(type="FACE");bpy.ops.mesh.select_all(action="DESELECT");bpy.ops.object.mode_set(mode="OBJECT")
+        for p in b.data.polygons: p.select=b.data.attributes["mv"].data[p.index].value==k and (not side or p.center.x*side[0]>0)
+        bpy.ops.object.mode_set(mode="EDIT");bpy.ops.mesh.separate(type="SELECTED");bpy.ops.object.mode_set(mode="OBJECT")
+        o=[q for q in bpy.context.selected_objects if q!=b][0];o.name=o.data.name="move_"+name;o["use"]=g(at)+g(axis)+[math.radians(deg)]+g(up)+[float(ch)];out.append(o);print("move",name,ntri(o))
+    return out
 def weld(o,d=1e-4,recalc=False):
     bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=d)
     bmesh.ops.dissolve_degenerate(bm,edges=bm.edges,dist=d*.1)
@@ -202,7 +215,7 @@ def ground_center(os_,L=None,z=True):
     if L: M=Matrix.Scale(L/(hi.y-lo.y),4)@M
     xf(os_,M)
 def export(path,os_,anim=False):
-    sel(os_);bpy.ops.export_scene.gltf(filepath=path,use_selection=True,export_format="GLB",export_yup=True,export_apply=not anim,export_animations=anim,export_materials="EXPORT",export_image_format="AUTO",export_normals=True,export_tangents=False)
+    sel(os_);bpy.ops.export_scene.gltf(filepath=path,use_selection=True,export_format="GLB",export_yup=True,export_apply=not anim,export_animations=anim,export_materials="EXPORT",export_image_format="AUTO",export_normals=True,export_tangents=False,export_extras=True)
     print("EXPORT",path,"tri",sum(ntri(o) for o in os_ if o.type=="MESH"),{o.name:tuple(round(x,3) for x in o.location) for o in os_})
 def img_mask(path):
     import numpy as np
