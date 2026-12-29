@@ -358,7 +358,7 @@ export class Engine {
   /** seconds from picture to picture and of script in each, over the last second or so */ private mean = [0.0167, 0.01];
   /** seconds since the resolution last went up, and how long it must run well before that */ private calm = 99;
   private hold = 10;
-  /** the size that was too much last, and for how many seconds it is not tried again */ private roof = 2;
+  /** the largest size for now, and for how many seconds */ private roof = 1;
   private shy = 0;
   /** how long the chip takes for a picture, from when on pictures come late, and for how many pictures it has been so */ readonly chip: Chip;
   private limit = 43;
@@ -752,30 +752,25 @@ export class Engine {
     this.full = chip > this.limit ? this.full + 1 : 0;
     this.limit = Math.min(43, this.limit + dt * 0.05);
     this.shy -= dt;
+    if (this.shy < 0 && this.roof < 1) {
+      this.roof = Math.min(1, this.roof + 0.06);
+      this.shy = 60;
+    }
     const bad = this.fps < 46,
-      up = Math.min(1, this.scale + 0.06),
-      then = chip * (up / this.scale) ** 2,
+      up = Math.min(this.roof, this.scale + 0.06),
       least = bad || chip > this.limit * (this.late > 2.5 ? 1 : 1.2) ? 0.6 : 0.78; /* only a slow computer or a chip that is much too full goes further down */
     if ((this.late > 2.5 || this.full > 5) && this.scale > least) {
-      if (this.hold - this.shy > 3) this.roof = this.scale; /* not the second step down of the same fall */
       if (this.calm < 12) this.hold = Math.min(180, this.hold * 2); /* going up did not last: wait longer next time */
       else if (this.calm > 60) this.hold = Math.max(10, this.hold / 2);
-      const to = Math.min(this.scale - (bad ? 0.12 : 0.06), chip ? Math.max(this.scale - 0.18, this.scale * Math.sqrt((0.85 * this.limit) / chip)) : 1);
+      const to = Math.min(this.scale - (bad ? 0.12 : 0.06), chip ? Math.max(this.scale - 0.18, this.scale * Math.sqrt((0.85 * this.limit) / chip)) : 1),
+        hot = bad && chip > this.limit;
       if (chip && this.late > 2.5) this.limit = Math.min(this.limit, Math.max(this.limit * 0.85, chip * 0.95)); /* other chips are full earlier */
-      this.shy = this.hold;
-      if (chip > this.limit && bad) {
-        /* a warm Mac slows its chip down for a second when it draws much for long: from then on it gets less to do for a while, which such halts hardly ever interrupt */
-        this.roof = Math.min(this.roof, 0.73);
-        this.shy = Math.max(this.shy, 300);
-      }
+      /* A warm Mac halves the clock of its chip for a second, again and again, when it draws much for long: from the first time on it gets less to do for minutes. Its time per picture does not tell how much room there is, for it slows down by itself when it has little to do. */
+      this.roof = Math.min(this.roof, hot ? 0.72 : Math.max(0.72, this.scale - 0.06));
+      this.shy = Math.max(this.shy, hot ? 300 : this.hold);
       this.size(Math.max(least, to));
       this.calm = 30;
-    } else if (
-      this.scale < 1 &&
-      (chip
-        ? then < this.limit * 0.75 && this.good > 4 && (up < this.roof - 0.01 || this.shy < 0 || (this.roof > 0.73 && then < this.limit * 0.45))
-        : this.good > this.hold)
-    ) {
+    } else if (up > this.scale + 0.01 && (chip ? chip * (up / this.scale) ** 2 < this.limit * 0.75 && this.good > 4 : this.good > this.hold)) {
       this.size(up);
       this.calm = 0;
     }
