@@ -66,7 +66,9 @@ export class Tyres {
             ? 0.55 +
               0.2 * clamp((Math.abs(c.speed) - 6) / 8, 0, 1) /* all four pull it out of a hole; at speed on a dry track most of the pull is at the back */
             : 0.55
-          : S.rear;
+          : S.rear,
+      D = c.drift.on,
+      back = rear + (1 - rear) * D;
     J.set(0, 0, 0);
     M.set(0, 0, 0);
     let skid = 0;
@@ -79,8 +81,8 @@ export class Tyres {
       /* a patient foot finds a little more on a climb */ climb = 1 + clamp(c.fwd.y * Math.sign(drive), 0, 0.25) * (tyre[0] > 0.22 ? 3.5 : 1.6),
       /* on dry loose ground the player may hang the tail out a little further before the foot comes off */ hang =
         loose && tyre[0] < 0.22 && c.driver === 'player' && !S.calm && (S.awd || S.loose || S.bike) ? (S.wild ? 0.2 : 0.15) : 0.08,
-      ease = clamp(full - Math.max(0, Math.abs(c.slip) - hang) * (tyre[0] > 0.22 ? 6 : hang > 0.1 ? 3 : 3.5), 0.12, full),
-      tail = S.bike ? 1.12 : 1.05 /* the rear holds a little more than the front: forgiving */,
+      ease = Math.max(0.95 * D, clamp(full - Math.max(0, Math.abs(c.slip) - hang) * (tyre[0] > 0.22 ? 6 : hang > 0.1 ? 3 : 3.5), 0.12, full)),
+      tail = (S.bike ? 1.12 : 1.05) * (1 - 0.34 * D) /* the rear holds a little more than the front: forgiving */,
       cs = Math.cos(c.steer),
       sn = Math.sin(c.steer),
       squat = S.squat ?? 0.3;
@@ -124,7 +126,7 @@ export class Tyres {
         this.lock[i] = 1;
         if (sp > 2) skid = Math.max(skid, Math.min(1, sp / 8));
       } else {
-        const even = q.front ? (1 - rear) / this.nF : rear / this.nR,
+        const even = q.front ? (1 - back) / this.nF : back / this.nR,
           part = all ? even + (N / all - even) * c.low : even; /* locked axles: the pull goes where the weight is */
         let want = drive * part * dt;
         const most = hold * ease * climb;
@@ -160,6 +162,10 @@ export class Tyres {
     }
     B.applyImpulse(J, true);
     B.applyTorqueImpulse(M, true);
+    if (D > 0.3 && Math.abs(c.slip) > 0.12) {
+      /* the rear wheels smoke */ this.hubs.forEach((q, i) => (this.spin[i] ||= !q.front && c.throttle > 0.3));
+      skid = Math.max(skid, D * clamp(Math.abs(c.slip) * 1.6 + 0.3 * c.throttle, 0, 1));
+    }
     this.skid = skid;
   }
 }

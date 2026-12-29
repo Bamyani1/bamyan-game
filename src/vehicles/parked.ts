@@ -24,6 +24,7 @@ interface Spot {
   hide: boolean;
   /** times moved along the row to find room */ tries: number;
   /** tile of the valleys it stands in */ tile?: number;
+  /** what is tied on its roof (loads.ts), none: -1 */ load?: number;
 }
 interface List {
   mesh: THREE.InstancedMesh;
@@ -79,6 +80,11 @@ export class ParkedRows {
   private grid = new Map<number, Spot[]>();
   private lists = new Map<string, { near: List; mid: List; far: List; glass: List[]; shade: List }>();
   private sign!: List;
+  private loads: List[] = [];
+  /** Half of those with a rack are loaded while they wait, always the same ones. */
+  private loadOf(s: Spot) {
+    return (s.load ??= this.x.models.loads.pick(SPECS[s.look].file, Math.abs(Math.sin(s.x * 12.9898 + s.z * 78.233) * 43758.5) % 1, 0.5));
+  }
   private late!: (file: string) => { near: List; mid: List; far: List; glass: List[]; shade: List };
   private f = new THREE.Frustum();
   private pv = new THREE.Matrix4();
@@ -265,7 +271,7 @@ export class ParkedRows {
             'van',
             0,
             0.5,
-            rnd() < 0.6 && this.x.models.has('minibus') ? 'minibus' : 'van',
+            rnd() < 0.35 && this.x.models.has('minibus') ? 'minibus' : 'hiace',
           );
       else if (m.k === 'parking')
         for (let i = 0; i < 5; i++)
@@ -586,6 +592,10 @@ export class ParkedRows {
     for (const [file, n] of count) make(file, n);
     /* a tile can bring a kind of car that stood nowhere at the start */ this.late = (file) => make(file, 120);
     this.sign = list(SIGN.g, own(SIGN.mat()), 80);
+    if (M.loads.mat) {
+      const m = own(M.loads.mat);
+      this.loads = M.loads.all.map((l) => list(l.g, m, 24));
+    }
   }
   /** Same test as for a real car: does a wall, stall or prop stand here? */
   private blocked(s: Spot) {
@@ -674,6 +684,7 @@ export class ParkedRows {
         c.trailer?.remove();
         c.trailer = null;
         c.dust = s.dust;
+        c.vis.carry(x.models.loads.mesh(this.loadOf(s)));
         s.car = c;
       }
     }
@@ -684,7 +695,7 @@ export class ParkedRows {
       c = cam.position;
     cam.updateMatrixWorld();
     this.f.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const all: List[] = [this.sign];
+    const all: List[] = [this.sign, ...this.loads];
     for (const l of this.lists.values()) all.push(l.near, l.mid, l.far, l.shade, ...l.glass);
     for (const l of all) l.n = 0;
     const add = (l: List, s: Spot, m: THREE.Matrix4, sign = false) => {
@@ -702,7 +713,7 @@ export class ParkedRows {
         a[o] = s.color.r;
         a[o + 1] = s.color.g;
         a[o + 2] = s.color.b;
-        a[o + 3] = s.dust + (s.kind === 'taxi' ? 2 : s.look === 'surf' ? 4 : 0);
+        a[o + 3] = s.dust + (s.kind === 'taxi' ? (s.look === 'wagon' ? 6 : 2) : s.look === 'surf' ? 4 : 0);
       }
       l.n++;
     };
@@ -718,6 +729,8 @@ export class ParkedRows {
       if (!this.f.intersectsSphere(this.ball)) continue;
       add(d < L1 ? l.near : d < L2 ? l.mid : l.far, s, s.m);
       if (d < 160) for (const g of l.glass) add(g, s, s.m);
+      const load = d < 200 ? this.loadOf(s) : -1;
+      if (load >= 0) add(this.loads[load], s, s.m, true);
       if (s.kind === 'taxi' && d < 130) add(this.sign, s, _m.copy(s.m).multiply(_m2.makeTranslation(...this.top(s.look))), true);
     }
     for (const l of all) {

@@ -21,6 +21,7 @@ export interface Cabin {
   /** where he stands beside it before he gets in, if not half a metre from its side */ stand?: number;
   /** room enough to sit up straight */ tall?: boolean;
   /** how he sits there: at the wheel unless said */ clip?: string;
+  /** where his ankles belong, if not as in that clip: half the distance between them, height and z */ feet?: [number, number, number];
   /** how far the door on that side stands open, 0 to 1 */ open(side: number): number;
   /** opens or shuts it */ move(side: number, open: boolean): void;
 }
@@ -325,10 +326,11 @@ export class Board {
         low = c.tall ? 0 : Math.max(0, r.local('Head', V()).y - p.y - 0.5);
       hip.set(c.seat[0], c.seat[1] + 0.1 - low, c.seat[2]);
       (['L_Foot', 'R_Foot'] as const).forEach((k, i) => {
+        if (c.feet) return feet[i].set(c.seat[0] + (i ? -1 : 1) * c.feet[0], c.feet[1], c.feet[2]);
         r.local(k, feet[i]).sub(p).add(hip);
         feet[i].y = Math.max(feet[i].y, c.floor + r.lib.ankle * r.bs);
       });
-    });
+    }, true);
   }
   /** Moments at which a hand first and last holds this. */ private when(g: Grip) {
     return this.W.holds.find((x) => x[1] === g);
