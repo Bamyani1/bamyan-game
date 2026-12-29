@@ -77,7 +77,7 @@ export class RingRace extends Offroad {
   protected fits(v: Vehicle) {
     return FAST.includes(v.look as Look);
   }
-  protected fetch() {
+  protected bring() {
     return Promise.all(FAST.map((k) => this.g.vehicles.soon(k)));
   }
   protected rivals(run: Run, c: Course) {

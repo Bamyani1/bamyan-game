@@ -44,7 +44,7 @@ export abstract class Trial extends Act {
   protected help: Help = {};
   protected how: Pair = ['Ride through every gate. Press T to start again.'];
   protected abstract lay(run: Run): Course;
-  /** What has to be loaded before anybody lines up. */ protected fetch(): Promise<unknown> | null {
+  /** What has to be loaded before anybody lines up. */ protected bring(): Promise<unknown> | null {
     return null;
   }
   /** Puts him in the saddle at the start. */ protected abstract saddle(run: Run, c: Course): Promise<Mount> | Mount;
@@ -169,7 +169,7 @@ export abstract class Trial extends Act {
     g.vehicles.setTraffic(0);
     g.npcs.setAmbient(this.walkers);
     P.heal(100);
-    const wait = this.fetch();
+    const wait = this.bring();
     if (wait) await run.guard(wait);
     const c = (this.course = this.lay(run));
     this.foes = this.rivals(run, c);
