@@ -21,7 +21,7 @@ export interface ValleyJson extends Pick<WorldJson, 'nodes' | 'roads' | 'rivers'
   /** i, k, metres under all heights, lowest and highest metre */ tiles: [number, number, number, number, number][];
   points: NonNullable<WorldJson['points']>;
   walls: NonNullable<WorldJson['walls']>;
-  /** race tracks off the net of roads: nobody drives, walks or finds a way there by himself, and the map keeps quiet about them */ tracks?: WorldJson['roads'];
+  /** race tracks off the net of roads: nobody drives, walks or finds a way there by himself, and the map keeps quiet about them */ tracks?: (WorldJson['roads'][number] & { /** the way there from the highway: x and z every 2 m */ way: number[] })[];
   /** src: where the name comes from */ places: (WorldJson['places'][0] & { src: string })[];
 }
 /** One unpacked tile. Pictures have four bytes for each sample, ready for the graphics card. */

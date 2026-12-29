@@ -53,6 +53,21 @@ def light(f: Path, Q: dict, felled: dict, was: dict, base: dict) -> None:
     j = json.dumps(head, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4); f.write_bytes(zlib.compress(b"".join([struct.pack("<I", len(j)), j, *body]), 9))
 
 
+WAY = [(768, 767), (767, 825), (825, 828), (828, 829)]    # the roads from Bamyan to the track, by their ends
+
+
+def way_in(V: dict, x: np.ndarray, z: np.ndarray) -> list:
+    """where the cars go that come here: 40 m along the highway, the dirt road, 60 m along the track; x and z every 2 m"""
+    out = []
+    for a, b in WAY:
+        r = next(r for r in V["roads"] if {r["a"], r["b"]} == {a, b}); p = np.array(r["p"]).reshape(-1, 3)[:, ::2]; p = p if r["a"] == a else p[::-1]
+        if not out: p = p[np.cumsum(np.r_[0, np.hypot(*np.diff(p[::-1], axis=0).T)])[::-1] < 40]
+        out += p.tolist()
+    p = np.array(out); d = np.array([np.hypot(x - a, z - b) for a, b in p]); i = int(np.argmax(d.min(1) < 5)); j = int(d[i].argmin()) + 5; p = np.vstack([p[:i], np.c_[x, z][j:j + 15]])
+    p = p[np.r_[True, np.hypot(*np.diff(p, axis=0).T) > .5]]; s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; q = np.arange(0, s[-1], 2.); p = np.c_[np.interp(q, s, p[:, 0]), np.interp(q, s, p[:, 1])]
+    return nd.gaussian_filter1d(p, 2, axis=0, mode="nearest").round(2).ravel().tolist()
+
+
 def main() -> None:
     D = Path(sys.argv[1]) / "valley"; dry = "--dry" in sys.argv; V = json.loads((D / "valley.json").read_text())
     if V.get("tracks") and not dry: sys.exit("the track is there already")
@@ -89,7 +104,7 @@ def main() -> None:
     for r in V["roads"]:                                 # roads and paths that cross it lie on the new ground
         p = np.array(r["p"]).reshape(-1, 3); i = (p[:, 0] > X0 + 9) & (p[:, 2] > Z0 + 9) & (p[:, 0] < X0 + 2 * H.shape[1] - 11) & (p[:, 2] < Z0 + 2 * H.shape[0] - 11)
         if i.any() and (e := i.nonzero()[0][nd.map_coordinates(moved.astype(float), [(p[i, 2] - Z0) / 2, (p[i, 0] - X0) / 2], order=0) > 0]).size: p[e, 1] = ground(p[e, 0], p[e, 2]).round(2); r["p"] = p.ravel().tolist()
-    q = np.c_[x, ground(x, z), z].round(2); V["tracks"] = [dict(cls="raceway", w=WIDE, paved=True, oneway=False, name="", s="new", a=-1, b=-1, p=np.vstack([q, q[:1]]).ravel().tolist())]
+    q = np.c_[x, ground(x, z), z].round(2); V["tracks"] = [dict(cls="raceway", w=WIDE, paved=True, oneway=False, name="", s="new", a=-1, b=-1, p=np.vstack([q, q[:1]]).ravel().tolist(), way=way_in(V, x, z))]
     light(D / "light.bin", Q, felled, hold, {k: v[2] for k, v in heads.items()}); (D / "valley.json").write_text(json.dumps(V, ensure_ascii=False, separators=(",", ":")))
     print("tiles", sorted(felled), "trees felled", sum(int((~v).sum()) for v in felled.values()))
 

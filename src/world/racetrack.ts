@@ -6,7 +6,9 @@ export class Track {
   readonly n: number;
   /** he has been here: from then on the map shows it */ seen = false;
   private cells = new Map<number, number[]>();
-  constructor(readonly road: Road) {
+  /** the way there from the highway, x and z every 2 m */ readonly way: number[];
+  constructor(readonly road: Road & { way?: number[] }) {
+    this.way = road.way ?? [];
     const p = road.p;
     this.n = p.length / 3 - 1; /* the last point is the first again */
     this.s = new Float64Array(this.n + 1);

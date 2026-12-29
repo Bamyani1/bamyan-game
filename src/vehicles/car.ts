@@ -815,11 +815,12 @@ export class Car implements Vehicle {
     this.bikeLean(dt);
     this.brakeOn = brake > 0.1 && this.driver ? 1 : C.hand ? 1 : 0;
     const E = this.x.g.world.end;
-    if (E && this.driver === 'player') {
+    if (E && this.driver === 'player' && !this.x.g.world.tracks.some((q) => q.has(t.x, t.z))) {
       const l = B.linvel();
       a.set(l.x, 0, l.z);
       if (E.hold(this.x.g, t.x, t.z, a, 4)) {
-        B.setLinvel({ x: a.x, y: l.y, z: a.z }, true);
+        /* whoever flies off the race track here is much too fast: he is braked hard, not stopped dead */ const k = Math.min(1, (30 * dt) / Math.hypot(a.x - l.x, a.z - l.z));
+        B.setLinvel({ x: l.x + (a.x - l.x) * k, y: l.y, z: l.z + (a.z - l.z) * k }, true);
         this.brakeOn = 1;
       }
     }
