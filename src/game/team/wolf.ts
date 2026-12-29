@@ -375,7 +375,7 @@ export class Gorgak {
   /** Where the hero goes, how fast, and his footsteps. */
   private hero(dt: number) {
     const P = this.g.player,
-      p = P.position,
+      p = (P as unknown as Hero).swim.stays,
       v = hypot(P.velocity.x, P.velocity.z);
     this.hv += (v - this.hv) * (1 - exp(-6 * dt));
     if (v > 0.6) this.hyaw = turn(this.hyaw + turn(atan2(P.velocity.x, P.velocity.z) - this.hyaw) * (1 - exp(-4 * dt)));
@@ -453,7 +453,7 @@ export class Gorgak {
       B = this.body,
       P = g.player,
       p = B.position,
-      h = P.position,
+      h = (P as unknown as Hero).swim.stays,
       d = flat(p, h);
     if (this.pat) return;
     this.crowd = P.vehicle ? [] : this.bodies();

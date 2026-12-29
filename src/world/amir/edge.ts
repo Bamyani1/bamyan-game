@@ -1,6 +1,7 @@
-/** Where the lakes hold a man and where not: an unseen wall in open water, a floor of ice in deep winter, and the way out for somebody who still got into the deep. */
+/** Where the lakes hold a man and where not: an unseen wall in open water that opens for a swimmer (actors/swim.ts), a floor of ice in deep winter, and the way out for somebody who still got into the deep. */
 import * as THREE from 'three';
 import type { Game, Vehicle } from '../../core/types';
+import type { Hero } from '../../actors/player';
 import type { AmirJson, Lake } from './data';
 import { wanders } from './trip';
 import { ice, shores } from './water';
@@ -9,6 +10,7 @@ type Car = Vehicle & { place(x: number, z: number, yaw: number): void };
 const CHEST = 1.4,
   SOON = 0.45;
 const WALL = 'lake-edge';
+/** Colder than this and nobody goes in. */ const COLD = 0.45;
 export class Edge {
   /** the lakes carry a man and a car */ solid = false;
   private floor: ReturnType<Game['physics']['trimesh']>[] = [];
@@ -18,6 +20,9 @@ export class Edge {
   private busy = false;
   private dry: { x: number; z: number; yaw: number } | null = null;
   private box: number[][];
+  private wall: ReturnType<typeof shores>;
+  /** the wall is away: he may swim */ private open = false;
+  private told = 0;
   constructor(
     private g: Game,
     private J: AmirJson,
@@ -36,7 +41,7 @@ export class Edge {
       }
       return [a, b, c, d];
     });
-    shores(g, J, WALL);
+    this.wall = shores(g, J, WALL);
     g.world.lakeLevel = (x, z) => this.at(x, z)?.y ?? null;
   }
   /** The lake over or around this point. */
@@ -60,7 +65,9 @@ export class Edge {
     if (!on) {
       for (const c of this.floor) g.physics.world.removeCollider(c, false);
       this.floor = [];
-      return shores(g, this.J, WALL);
+      this.wall = shores(g, this.J, WALL);
+      this.open = false;
+      return;
     }
     g.physics.unstream(WALL);
     for (const m of this.water.children) this.floor.push(g.physics.trimesh(m as THREE.Mesh));
@@ -68,11 +75,29 @@ export class Edge {
       L = this.at(P.position.x, P.position.z);
     if (L && !P.vehicle && !P.aboard /* boats.ts brings him ashore */ && P.position.y < L.y + 0.02) P.teleport(P.position.x, P.position.z, P.yaw, L.y + 0.05);
   }
+  /** In free play and not in the cold months he may go in; whoever is in may always swim on. */
+  private lets(P: Hero) {
+    const g = this.g,
+      S = P.swim,
+      foot = !this.solid && P.state === 'foot' && !P.vehicle && !P.mount && !P.aboard && !P.roped && wanders(g) && !g.missions.active,
+      cold = g.sky.look.cold > COLD,
+      on = S.on || (foot && (!cold || (this.open && S.deep > 0.7)));
+    S.may = on;
+    if (on !== this.open) {
+      this.open = on;
+      for (const s of this.wall) g.physics.away(s, on);
+    }
+    if (!foot || S.on || S.deep < 0.6 || this.told & (cold ? 2 : 1)) return;
+    this.told |= cold ? 2 : 1;
+    if (cold) g.ui.toast(['Too cold to swim'], ['The lake is icy in these months. Come back when it is warmer.']);
+    else g.ui.toast(['Swimming'], ['Walk on into the deep and you swim. Shift: faster. Space: climb out over an edge.']);
+  }
   update(dt: number) {
     if (this.solid ? ice.value < 0.35 : ice.value > 0.6) this.freeze(!this.solid);
-    const P = this.g.player as Game['player'] & { aboard?: unknown },
+    const P = this.g.player as unknown as Hero,
       v = P.vehicle as Car | null;
-    if (this.busy || P.aboard || (P.state !== 'foot' && P.state !== 'vehicle')) {
+    this.lets(P);
+    if (this.busy || P.swim.on || P.aboard || (P.state !== 'foot' && P.state !== 'vehicle')) {
       this.t = 0;
       return;
     }
