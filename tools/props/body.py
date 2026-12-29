@@ -58,7 +58,7 @@ def tyre_of(R,width=1.):
         if o is not k: bpy.data.objects.remove(o)
     lo,hi=bb(k);xf([k],Matrix.Diagonal((width,R/.292,R/.292,1))@Matrix.Translation(-(lo+hi)/2));k.location=(0,0,0);T,D=[],[];sel([k]);bpy.ops.object.mode_set(mode="EDIT");bpy.ops.mesh.select_all(action="SELECT");bpy.ops.mesh.separate(type="MATERIAL");bpy.ops.object.mode_set(mode="OBJECT")
     for q in list(bpy.context.selected_objects):
-        m=q.data.materials[q.data.polygons[0].material_index].name;q.data.materials.clear();q.data.materials.append(mat("tyre_",(.05,.05,.05),.9) if "tyre" in m else mat("void") if "void" in m else mat("disc",(.34,.335,.32),.44,.5));(T if "tyre" in m else D).append(q)
+        m=q.data.materials[q.data.polygons[0].material_index].name;q.data.materials.clear();q.data.materials.append(mat("tyre_",(.05,.05,.05),.9) if "tyre" in m else mat("void") if "void" in m else mat("disc"));(T if "tyre" in m else D).append(q)
         for f in q.data.polygons: f.material_index=0
     return T,D
 def wheels(parts,TR,YF,YR,z):
