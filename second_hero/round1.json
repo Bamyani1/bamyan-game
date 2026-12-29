@@ -1,0 +1,82 @@
+{
+ "model": "Tongyi-MAI/Z-Image-Turbo",
+ "seeds": [
+  1,
+  2
+ ],
+ "save_as": "<name>_<seed>.jpg",
+ "pictures": [
+  {
+   "name": "F1",
+   "width": 1024,
+   "height": 1024,
+   "prompt": "Photorealistic portrait photograph of an invented 22 year old woman from the mountains of Afghanistan. Broad face with wide high cheekbones, narrow almond-shaped dark brown eyes with a soft fold, small nose with a slightly wide tip, full lower lip, round chin, straight soft black eyebrows, warm tan skin with red wind burn on both cheeks. No make-up, natural skin texture, calm and determined look, mouth closed. Black hair pulled back into a low loose knot, a few strands free at the temples, ears visible. She wears a charcoal T-shirt under an open olive-brown wool work jacket. Head and shoulders, straight front view, looking into the camera. Soft overcast daylight, plain light grey background, sharp focus, natural colours, 85 mm lens."
+  },
+  {
+   "name": "F2",
+   "width": 1024,
+   "height": 1024,
+   "prompt": "Photorealistic portrait photograph of an invented 22 year old woman from the mountains of Afghanistan. Long narrow face, high forehead, strong straight nose with a small bump on the bridge, deep-set hazel eyes, thick low straight eyebrows, thin firm lips, light olive skin with faint shadows under the eyes. No make-up, natural skin texture, calm and determined look, mouth closed. Black hair pulled back into a low loose knot, a few strands free at the temples, ears visible. She wears a charcoal T-shirt under an open olive-brown wool work jacket. Head and shoulders, straight front view, looking into the camera. Soft overcast daylight, plain light grey background, sharp focus, natural colours, 85 mm lens."
+  },
+  {
+   "name": "F3",
+   "width": 1024,
+   "height": 1024,
+   "prompt": "Photorealistic portrait photograph of an invented 22 year old woman from the mountains of Afghanistan. Square face with a strong jaw, slightly crooked nose that was once broken, brown eyes, thick dark eyebrows, the left one split by an old scar, wide mouth, deep brown sun-worn skin with visible pores. No make-up, natural skin texture, calm and determined look, mouth closed. Black hair pulled back into a low loose knot, a few strands free at the temples, ears visible. She wears a charcoal T-shirt under an open olive-brown wool work jacket. Head and shoulders, straight front view, looking into the camera. Soft overcast daylight, plain light grey background, sharp focus, natural colours, 85 mm lens."
+  },
+  {
+   "name": "F4",
+   "width": 1024,
+   "height": 1024,
+   "prompt": "Photorealistic portrait photograph of an invented 22 year old woman from the mountains of Afghanistan. Small heart-shaped face with a pointed chin, large wide-open amber eyes, fine short nose, curved bow-shaped lips, softly arched eyebrows, golden brown skin, a small mole beside the mouth. No make-up, natural skin texture, calm and determined look, mouth closed. Black hair pulled back into a low loose knot, a few strands free at the temples, ears visible. She wears a charcoal T-shirt under an open olive-brown wool work jacket. Head and shoulders, straight front view, looking into the camera. Soft overcast daylight, plain light grey background, sharp focus, natural colours, 85 mm lens."
+  },
+  {
+   "name": "F5",
+   "width": 1024,
+   "height": 1024,
+   "prompt": "Photorealistic portrait photograph of an invented 22 year old woman from the mountains of Afghanistan. Smooth oval face, heavy-lidded calm black eyes set slightly apart, long slim nose, full lips, long flat eyebrows, pale brown skin, one small mole under the right eye. No make-up, natural skin texture, calm and determined look, mouth closed. Black hair pulled back into a low loose knot, a few strands free at the temples, ears visible. She wears a charcoal T-shirt under an open olive-brown wool work jacket. Head and shoulders, straight front view, looking into the camera. Soft overcast daylight, plain light grey background, sharp focus, natural colours, 85 mm lens."
+  },
+  {
+   "name": "F6",
+   "width": 1024,
+   "height": 1024,
+   "prompt": "Photorealistic portrait photograph of an invented 22 year old woman from the mountains of Afghanistan. Lean angular face with hollow cheeks and sharp cheekbones, wide-set grey-brown eyes, hooked narrow nose, wide thin mouth, short thick eyebrows, weathered tan skin with chapped lips and fine lines at the eyes. No make-up, natural skin texture, calm and determined look, mouth closed. Black hair pulled back into a low loose knot, a few strands free at the temples, ears visible. She wears a charcoal T-shirt under an open olive-brown wool work jacket. Head and shoulders, straight front view, looking into the camera. Soft overcast daylight, plain light grey background, sharp focus, natural colours, 85 mm lens."
+  },
+  {
+   "name": "B1",
+   "width": 832,
+   "height": 1472,
+   "prompt": "Photorealistic full-body photograph of an invented 22 year old woman from the mountains of Afghanistan, broad face with high cheekbones, dark brown eyes, warm tan skin, no make-up, black hair pulled back into a low loose knot. She is lean and strong, about 1.70 m tall, calm and determined. She wears a worn olive-brown wool work jacket with two buttoned chest pockets, open over a charcoal T-shirt, loose washed grey cargo trousers gathered at the ankles, brown leather lace-up boots. The clothes are practical, dusty from travel and cover her fully. No scarf, no jewellery, no writing, no logos, no weapons. Standing upright, seen from the front, whole body from head to boots in the picture, arms hanging a little away from the body, feet apart. Soft overcast daylight, plain light grey background, sharp focus, natural colours."
+  },
+  {
+   "name": "B2",
+   "width": 832,
+   "height": 1472,
+   "prompt": "Photorealistic full-body photograph of an invented 22 year old woman from the mountains of Afghanistan, broad face with high cheekbones, dark brown eyes, warm tan skin, no make-up, black hair pulled back into a low loose knot. She is lean and strong, about 1.70 m tall, calm and determined. She wears a short dark blue quilted padded jacket, scuffed at the elbows, half zipped over a grey knitted sweater, dark brown canvas trousers with reinforced knees, brown leather lace-up boots. The clothes are practical, dusty from travel and cover her fully. No scarf, no jewellery, no writing, no logos, no weapons. Standing upright, seen from the front, whole body from head to boots in the picture, arms hanging a little away from the body, feet apart. Soft overcast daylight, plain light grey background, sharp focus, natural colours."
+  },
+  {
+   "name": "B3",
+   "width": 832,
+   "height": 1472,
+   "prompt": "Photorealistic full-body photograph of an invented 22 year old woman from the mountains of Afghanistan, broad face with high cheekbones, dark brown eyes, warm tan skin, no make-up, black hair pulled back into a low loose knot. She is lean and strong, about 1.70 m tall, calm and determined. She wears a long-sleeved checked flannel shirt in rust red and dark grey with the sleeves rolled to the elbows over a grey undershirt, faded dark jeans with a leather belt, brown leather lace-up boots, leather work gloves tucked in the belt. The clothes are practical, dusty from travel and cover her fully. No scarf, no jewellery, no writing, no logos, no weapons. Standing upright, seen from the front, whole body from head to boots in the picture, arms hanging a little away from the body, feet apart. Soft overcast daylight, plain light grey background, sharp focus, natural colours."
+  },
+  {
+   "name": "B4",
+   "width": 832,
+   "height": 1472,
+   "prompt": "Photorealistic full-body photograph of an invented 22 year old woman from the mountains of Afghanistan, broad face with high cheekbones, dark brown eyes, warm tan skin, no make-up, black hair pulled back into a low loose knot. She is lean and strong, about 1.70 m tall, calm and determined. She wears a brown sheepskin-lined leather vest over a thick cream wool sweater, dark grey cargo trousers, wool socks folded over the top of heavy brown boots. The clothes are practical, dusty from travel and cover her fully. No scarf, no jewellery, no writing, no logos, no weapons. Standing upright, seen from the front, whole body from head to boots in the picture, arms hanging a little away from the body, feet apart. Soft overcast daylight, plain light grey background, sharp focus, natural colours."
+  },
+  {
+   "name": "B5",
+   "width": 832,
+   "height": 1472,
+   "prompt": "Photorealistic full-body photograph of an invented 22 year old woman from the mountains of Afghanistan, broad face with high cheekbones, dark brown eyes, warm tan skin, no make-up, black hair pulled back into a low loose knot. She is lean and strong, about 1.70 m tall, calm and determined. She wears a dark green waxed canvas mountain parka with a hood down on the back, open over a black sweater, sturdy grey climbing trousers, short canvas gaiters over brown boots. The clothes are practical, dusty from travel and cover her fully. No scarf, no jewellery, no writing, no logos, no weapons. Standing upright, seen from the front, whole body from head to boots in the picture, arms hanging a little away from the body, feet apart. Soft overcast daylight, plain light grey background, sharp focus, natural colours."
+  },
+  {
+   "name": "B6",
+   "width": 832,
+   "height": 1472,
+   "prompt": "Photorealistic full-body photograph of an invented 22 year old woman from the mountains of Afghanistan, broad face with high cheekbones, dark brown eyes, warm tan skin, no make-up, black hair pulled back into a low loose knot. She is lean and strong, about 1.70 m tall, calm and determined. She wears a faded black denim jacket with a wool collar over a dark green hooded sweater, sand-coloured cargo trousers with a patched knee, brown leather lace-up boots, a coil of climbing rope across the chest. The clothes are practical, dusty from travel and cover her fully. No scarf, no jewellery, no writing, no logos, no weapons. Standing upright, seen from the front, whole body from head to boots in the picture, arms hanging a little away from the body, feet apart. Soft overcast daylight, plain light grey background, sharp focus, natural colours."
+  }
+ ]
+}
