@@ -1387,7 +1387,7 @@ export class Car implements Vehicle {
     else if (boy && this.vis.driver.visible) this.boy();
     else if (this.vis.driver.visible) this.crew(dt, V);
     if (!S.bike && this.kind !== 'zarang' && (this.driver === 'player' || (this.vis.driver.visible && D < 40))) {
-      this.sway.update(dt, this.speed, this.yawRate);
+      this.sway.update(dt, this.speed, this.yawRate, this.spec.snug);
       this.vis.lean(this.sway);
     }
     this.trailer?.frame(alpha, D);

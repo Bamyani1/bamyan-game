@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Ids, Row } from '../core/bare';
 import { pause, type Steps } from '../core/steps';
 /** A front door seen from the side, vehicle space: rear edge and hinge below the window; sill, window line and top; rear edge of the window at its foot and its top; front edge of the same. Read from side views of the models. */
 export interface Door {
@@ -70,27 +71,26 @@ export function* cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, th
     at = names.map((n) => g.attributes[n] as THREE.BufferAttribute),
     P = at[names.indexOf('position')],
     ix = g.index!,
-    out: number[][] = names.map(() => []),
-    mark: number[] = [],
-    I: number[] = [],
+    /* what is new stands behind what was there; finer than the chip's numbers, else slivers stay along the cuts */ out = at.map((a) => new Row(new Float64Array(Math.ceil(a.array.length * 1.15)), a.array.length)),
+    mark = new Row(new Uint8Array(Math.ceil(P.count * 1.15)), P.count),
+    I = new Row(new Uint32Array(Math.ceil(ix.count * 1.1)), 0),
     seen = new Map<number, number>();
-  for (let i = 0; i < P.count; i++) mark.push(0);
-  for (const [k, { array: a }] of at.entries())
-    for (let i = 0; i < a.length; i++) {
-      if (pause(i >> 2)) yield;
-      out[k].push(a[i]);
-    }
+  for (const [k, a] of at.entries()) {
+    out[k].a.set(a.array);
+    yield;
+  }
   const size = at.map((a) => a.itemSize),
-    px = (i: number) => out[names.indexOf('position')][i * 3],
-    py = (i: number) => out[names.indexOf('position')][i * 3 + 1],
-    pz = (i: number) => out[names.indexOf('position')][i * 3 + 2];
+    place = out[names.indexOf('position')],
+    px = (i: number) => place.a[i * 3],
+    py = (i: number) => place.a[i * 3 + 1],
+    pz = (i: number) => place.a[i * 3 + 2];
   /** the same corner once more, for the door */ const twin = (i: number, side: number) => {
     const k = i * 10 + side;
     let t = seen.get(k);
     if (t === undefined) {
-      t = mark.length;
+      t = mark.n;
       names.forEach((_, n) => {
-        for (let q = 0; q < size[n]; q++) out[n].push(out[n][i * size[n] + q] * (side > 6 && names[n] === 'normal' ? -1 : 1));
+        for (let q = 0; q < size[n]; q++) out[n].push(out[n].a[i * size[n] + q] * (side > 6 && names[n] === 'normal' ? -1 : 1));
       });
       mark.push(side);
       seen.set(k, t);
@@ -98,11 +98,11 @@ export function* cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, th
     return t;
   };
   const between = (a: number, b: number, t: number) => {
-    const i = mark.length;
+    const i = mark.n;
     names.forEach((_, n) => {
       for (let q = 0; q < size[n]; q++) {
-        const u = out[n][a * size[n] + q];
-        out[n].push(names[n] === 'aM' && q === 2 ? u : u + (out[n][b * size[n] + q] - u) * t);
+        const u = out[n].a[a * size[n] + q];
+        out[n].push(names[n] === 'aM' && q === 2 ? u : u + (out[n].a[b * size[n] + q] - u) * t);
       }
     });
     mark.push(0);
@@ -174,7 +174,18 @@ export function* cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, th
   });
   for (let t = 0; t < ix.count; t += 3) {
     if (pause(t / 3)) yield;
-    const tri = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)],
+    const A = ix.getX(t),
+      B = ix.getX(t + 1),
+      C = ix.getX(t + 2),
+      z0 = Math.min(pz(A), pz(B), pz(C)),
+      z1 = Math.max(pz(A), pz(B), pz(C));
+    if (!thin && cuts.every((c) => z1 <= c.z0 || z0 >= c.z1)) {
+      /* most of the car is nowhere near a door */ I.push(A);
+      I.push(B);
+      I.push(C);
+      continue;
+    }
+    const tri = [A, B, C],
       xs = tri.map(px),
       ys = tri.map(py),
       zs = tri.map(pz),
@@ -208,14 +219,15 @@ export function* cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, th
   const n = new THREE.BufferGeometry();
   for (const [i, k] of names.entries()) {
     yield;
-    n.setAttribute(k, new THREE.BufferAttribute(new Float32Array(out[i]), size[i]));
+    n.setAttribute(k, new THREE.BufferAttribute(new Float32Array(out[i].a.subarray(0, out[i].n)), size[i]));
   }
   yield;
-  n.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
+  n.setIndex(new THREE.BufferAttribute(I.done(), 1));
   yield;
   n.computeBoundingSphere();
   n.computeBoundingBox();
-  return { geo: n, mark: mark.some((m) => m) ? new Uint8Array(mark) : null };
+  const all = mark.done();
+  return { geo: n, mark: all.some((m) => m) ? all : null };
 }
 /** Writes side and hinge of each door corner next to the kind of its surface (aM.z), where the shader finds them. */
 export function hinge(g: THREE.BufferGeometry, mark: Uint8Array, doors: Door[], hw: number) {

@@ -82,14 +82,14 @@ export class Sway {
   private vz = 0;
   private v0 = 0;
   private az = 0;
-  update(dt: number, speed: number, yawRate: number) {
+  update(dt: number, speed: number, yawRate: number, snug = 1) {
     if (dt <= 0) return;
     dt = Math.min(dt, 0.05);
     const acc = clamp((speed - this.v0) / dt, -14, 14);
     this.v0 = speed;
     this.az += (acc - this.az) * Math.min(1, dt * 12);
-    const tx = clamp(-speed * yawRate, -9, 9) * 0.017,
-      tz = clamp(-this.az, -5, 9) * 0.016;
+    const tx = clamp(-speed * yawRate, -9, 9) * 0.017 * snug,
+      tz = clamp(-this.az, -5, 9) * 0.016 * snug;
     this.vx += ((tx - this.x) * 60 - this.vx * 9) * dt;
     this.vz += ((tz - this.z) * 60 - this.vz * 9) * dt;
     this.x = clamp(this.x + this.vx * dt, -0.2, 0.2);

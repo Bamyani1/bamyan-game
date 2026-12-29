@@ -55,6 +55,7 @@ export interface Spec {
     pace: number;
     spot?: number;
   };
+  /** narrow bucket seats: so much of the sway in bends and under the brakes is left */ snug?: number;
   /** its file is fetched only when somebody asks for the car */ late?: boolean;
   /** clean and glossy, without rust or scratches */ kept?: boolean;
   /** grid of the distant versions, finer for thin tubes */ cells?: [number, number];
@@ -620,6 +621,7 @@ SPECS.utopia = {
   cargo: [0, 0.68, 1.55],
   cabin: [-0.5, 1.2],
   belt: 0.83,
+  /* the roof is a finger's breadth above his hair */ snug: 0.15,
   pipe: [0.692, -2.32],
   /* none of the Bugatti's paints */ colors: [0xb4ff00, 0xff2d00, 0x5a0fff, 0x00e6a8, 0xff00a0, 0x00a2ff, 0xffb000, 0x7dff5a, 0x9c0030, 0xff6f91, 0x0a1fd6, 0xe8ff3c],
 };
