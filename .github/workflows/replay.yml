@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { path: tool, sparse-checkout: tools/qa }
       - uses: actions/checkout@v4
-        with: { ref: '${{ env.BRANCH }}', path: game }
+        with: { ref: '${{ env.BRANCH }}', path: game, sparse-checkout: "src\ntools\npublic/assets/sangar" } # without the big files, which the list does not need
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: npm ci --no-audit --no-fund
@@ -34,8 +34,17 @@ jobs:
           read -ra NAMES <<< "$MISSIONS"; [ "$MISSIONS" = all ] && NAMES=()
           LIST='[]'; [ -n "$MISSIONS" ] && LIST=$(node tools/qa/list.mjs --list "${NAMES[@]}"); rm tools/qa/list.mjs tools/qa/reach.mjs; echo "$LIST"
           echo "jobs=$LIST" >> "$GITHUB_OUTPUT"; echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  # beside the missions, which need not wait for it; if it fails, the whole run counts as failed
+  check:
+    needs: plan
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.plan.outputs.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund
       - run: npm run typecheck && npm run build
-        working-directory: game
   play:
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.jobs && needs.plan.outputs.jobs != '[]' }}
