@@ -40,6 +40,11 @@ export interface Spec {
   bike?: boolean;
   /** wheels that stand free of the body: half the width of the body between them; size[0] is then the width over the wheels */ open?: number;
   /** hold of knobbly tyres on loose ground */ loose?: number;
+  /** how much more its tyres hold while it brakes */ bite?: number;
+  /** Space is no handbrake here but stops it at once, against all physics: m/s2, and at speed as many more as it drives m/s */ halt?: number;
+  /** it helps its driver on loose ground: all four wheels pull alike, and the gas eases off as soon as the tail comes out */ calm?: boolean;
+  /** its file is fetched only when somebody asks for the car */ late?: boolean;
+  /** clean and glossy, without rust or scratches */ kept?: boolean;
   /** grid of the distant versions, finer for thin tubes */ cells?: [number, number];
   colors: number[];
 }
@@ -102,7 +107,7 @@ const hilux: Spec = {
 /** Blue-violet of the Surf; its lower half is silver in every colour. */
 export const SURF_BLUE = 0x1a1f63;
 /** Bodies that share the base type (and with it the sound) of another vehicle. */
-export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy';
+export type Look = VehicleKind | 'wagon' | 'jeep' | 'surf' | 'minibus' | 'jingle' | 'tanker' | 'cargo' | 'tractor' | 'bicycle' | 'trailer' | 'roller' | 'buggy' | 'bugatti' | 'urus';
 export const BASE: Record<Look, VehicleKind> = {
   corolla: 'corolla',
   taxi: 'taxi',
@@ -124,6 +129,8 @@ export const BASE: Record<Look, VehicleKind> = {
   trailer: 'truck',
   roller: 'truck',
   buggy: 'hilux',
+  bugatti: 'corolla',
+  urus: 'hilux',
 };
 export const SPECS: Record<Look, Spec> = {
   corolla,
@@ -409,6 +416,79 @@ SPECS.buggy = {
   cabin: [-0.5, 0.5],
   belt: 0.75,
   colors: [0xc8b48a, 0x2f6f78, 0x9c3a1e, 0xd6d0c0, 0x4d5a3c],
+};
+/** Bugatti Chiron. Real: 1995 kg, 1103 kW, all four wheels driven, 0 to 100 in 2.4 s. Its springs are softer and stand higher than the real ones, for the tracks here, and it stops gaining at 320 km/h. It brakes harder than any real car, because the roads here are short. */
+SPECS.bugatti = {
+  file: 'bugatti',
+  late: true,
+  kept: true,
+  calm: true,
+  mass: 1995,
+  comY: 0.4,
+  comZ: -0.08,
+  force: 23000,
+  power: 900e3,
+  top: 89,
+  brake: 25,
+  bite: 2.4,
+  halt: 50,
+  rear: 0.6,
+  awd: true,
+  change: 0.06,
+  lag: 0.12,
+  squat: 0.55,
+  steer: 0.58,
+  grip: 1.3,
+  k: 24,
+  rest: 0.27,
+  travel: 0.17,
+  roll: 0.8,
+  hp: 160,
+  clear: 0.19,
+  gears: [24, 37, 50, 64, 79, 94],
+  size: [2.04, 1.25, 4.54, 0.358, 0.872, 1.329, -1.387],
+  seat: [0.37, 0.225, -0.02],
+  cargo: [0, 0.75, 1.5],
+  cabin: [-0.55, 1.3],
+  belt: 0.92,
+  /* the word brings the next one each time */ colors: [0xff5a00, 0x7a1fe0, 0x35e010, 0xff1f8a, 0x00d5d0, 0xffd800, 0x1238ff, 0xe00808, 0xc6ff00, 0xd99a1c],
+};
+/** Lamborghini Urus made ready for rough ground, 10 cm higher, on knobbly tyres and with a loaded roof. Real: 2200 kg, 478 kW, all four wheels driven, 0 to 100 in 3.6 s, 305 km/h; these tyres and the roof cost it some of that. */
+SPECS.urus = {
+  file: 'urus',
+  late: true,
+  kept: true,
+  calm: true,
+  mass: 2380,
+  comY: 0.62,
+  comZ: 0.04,
+  force: 21500,
+  power: 450e3,
+  top: 70,
+  brake: 16,
+  bite: 1.7,
+  halt: 50,
+  rear: 0.6,
+  awd: true,
+  change: 0.09,
+  lag: 0.13,
+  squat: 0.55,
+  steer: 0.64,
+  grip: 1.1,
+  loose: 1.22,
+  k: 22,
+  rest: 0.32,
+  travel: 0.25,
+  roll: 0.82,
+  hp: 200,
+  clear: 0.32,
+  gears: [15, 24, 34, 45, 58, 74],
+  size: [1.98, 2.28, 5.1, 0.42, 0.868, 1.502, -1.501],
+  seat: [0.38, 0.7, 0],
+  cargo: [0, 0.95, -1.75],
+  cabin: [-1.7, 1.1],
+  belt: 1.2,
+  /* first the blue-violet of the picture, then a wilder one each time */ colors: [0x30205a, 0x6be000, 0xff5a00, 0xff1f9c, 0x00cfc4, 0xffc800, 0x9a14ff, 0xe0061c, 0x0a50ff, 0xc8ff1a],
 };
 SPECS.bicycle = {
   ...SPECS.motorbike,

@@ -534,14 +534,16 @@ export class Riding {
 let made: Riding | null = null;
 /** For missions: horses can be added, mounted and given back here. */ export const riding = () => made;
 /** Where horses stand in free play. */
-const HOMES: { x: number; z: number; yaw: number; coat: Coat }[] = [
+const HOMES: { x: number; z: number; yaw: number; coat: Coat; nature?: keyof typeof NATURE; /** his own: it comes when he whistles, also before the first ride */ own?: boolean }[] = [
   { x: -668, z: -528, yaw: 2.2, coat: 'bay' },
   { x: -676, z: -521, yaw: -0.9, coat: 'grey' },
   { x: 44, z: -110, yaw: 0.6, coat: 'dark' },
   { x: 53, z: -106, yaw: -1.9, coat: 'bay' },
+  { x: -634, z: -586.6, yaw: 2.4, coat: 'dark', nature: 'fast', own: true },
 ];
 const POSTS: [number, number, number][] = [
   [-673, -525, 0.6],
+  [-631.5, -584.6, 0.1],
   [48.5, -109, -0.4],
 ];
 export function create(g: Game): System {
@@ -554,7 +556,12 @@ export function create(g: Game): System {
       for (const [x, z, y] of POSTS) post(g, x, z, y);
       void later(async () => {
         ready = await R.load();
-        if (ready) for (const h of HOMES) g.engine.gate.soon(R.add(h)!.body.root);
+        if (ready) 
+          for (const h of HOMES) {
+            const s = R.add(h)!;
+            g.engine.gate.soon(s.body.root);
+            if (h.own) R.mine ??= s;
+          }
       });
     },
     update(dt) {
