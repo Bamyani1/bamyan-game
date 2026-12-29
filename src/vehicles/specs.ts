@@ -14,6 +14,7 @@ export interface Spec {
   lag?: number;
   /** share of the usual time his arm needs to turn the wheel */ quick?: number;
   /** how much of the push the axle arms carry, so that the nose moves less: 0.3 */ squat?: number;
+  /** below 1 the body rocks on longer before it is calm */ damp?: number;
   /** a light open car, felt more: the view answers more to speed, pull and landings, and it throws more dust */ wild?: boolean;
   steer: number;
   grip: number;
@@ -503,13 +504,14 @@ SPECS.bugatti = {
   awd: true,
   change: 0.06,
   lag: 0.12,
-  squat: 0.55,
+  squat: 0.2,
+  damp: 0.7,
   steer: 0.58,
   grip: 1.3,
   k: 24,
   rest: 0.27,
   travel: 0.17,
-  roll: 0.8,
+  roll: 1.05,
   hp: 160,
   clear: 0.19,
   gears: [24, 37, 50, 64, 79, 94],
@@ -549,14 +551,15 @@ SPECS.urus = {
   awd: true,
   change: 0.09,
   lag: 0.13,
-  squat: 0.55,
+  squat: 0.1,
+  damp: 0.65,
   steer: 0.64,
   grip: 1.1,
   loose: 1.22,
   k: 22,
   rest: 0.32,
   travel: 0.25,
-  roll: 0.82,
+  roll: 1.0,
   hp: 200,
   clear: 0.32,
   gears: [15, 24, 34, 45, 58, 74],
@@ -611,7 +614,8 @@ SPECS.patrol = {
   brake: 8.7,
   change: 0.24,
   lag: 0.12,
-  squat: 0.5,
+  squat: 0,
+  damp: 0.65,
   steer: 0.66,
   grip: 0.93,
   loose: 1.36,
@@ -619,7 +623,7 @@ SPECS.patrol = {
   k: 19,
   rest: 0.42,
   travel: 0.34,
-  roll: 0.86,
+  roll: 0.96,
   hp: 230,
   clear: 0.46,
   gears: [7.5, 14, 23, 33, 48],

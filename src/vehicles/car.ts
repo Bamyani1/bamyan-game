@@ -37,6 +37,7 @@ export interface Ctx {
 const UP = new THREE.Vector3(0, 1, 0),
   ZERO = { x: 0, y: 0, z: 0 },
   ID = { x: 0, y: 0, z: 0, w: 1 };
+/** how hard the instant stop throws the body forward, m/s2 */ const HEAVE = 11.5;
 const a = new THREE.Vector3(),
   b = new THREE.Vector3(),
   c = new THREE.Vector3(),
@@ -256,7 +257,7 @@ export class Car implements Vehicle {
         x0 = (9.81 * share) / S.k;
       this.st[i] = S.rest - x0;
       this.vc.addWheel({ x: q.x, y: q.r + S.rest - x0, z: q.z }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, S.rest, q.r);
-      const cr = 2 * Math.sqrt(S.k / this.nw) * 0.5;
+      const cr = Math.sqrt(S.k / this.nw) * (S.damp ?? 1);
       this.vc.setWheelSuspensionStiffness(i, S.k);
       this.vc.setWheelSuspensionCompression(i, cr * 0.75);
       this.vc.setWheelSuspensionRelaxation(i, cr * 1.15);
@@ -699,9 +700,18 @@ export class Car implements Vehicle {
     if (S.halt && C.hand && !left) {
       const l = B.linvel(),
         w = B.angvel(),
-        k = Math.max(0, 1 - ((S.halt + sp) * Math.min(1, (this.halting += dt) / 0.08) * dt) / Math.max(sp, 0.01));
-      /* in the air it still falls */ B.setLinvel({ x: l.x * k, y: g > 0 ? l.y * k : l.y, z: l.z * k }, true);
-      B.setAngvel({ x: w.x * 0.85, y: w.y * 0.8, z: w.z * 0.85 }, true);
+        k = Math.max(0, 1 - ((S.halt + sp) * Math.min(1, (this.halting += dt) / 0.08) * dt) / Math.max(sp, 0.01)),
+        U = this.up;
+      if (g > 0) {
+        /* only the way along the ground ends at once: the springs stay free, so the nose dives and comes back */
+        const n = l.x * U.x + l.y * U.y + l.z * U.z,
+          y = (w.x * U.x + w.y * U.y + w.z * U.z) * 0.2;
+        a.set(l.x - U.x * n, l.y - U.y * n, l.z - U.z * n);
+        B.setLinvel({ x: a.x * k + U.x * n, y: a.y * k + U.y * n, z: a.z * k + U.z * n }, true);
+        B.setAngvel({ x: w.x - U.x * y, y: w.y - U.y * y, z: w.z - U.z * y }, true);
+        const go = a.length();
+        if (go > 0.5) B.applyTorqueImpulse(b.crossVectors(U, a).multiplyScalar((S.mass * S.comY * HEAVE * Math.min(1, go / 6) * dt) / go), true);
+      } else B.setLinvel({ x: l.x * k, y: l.y, z: l.z * k }, true);
       if (sp > 4 && g > 0) T.skid = Math.max(T.skid, 0.8);
     } else this.halting = 0;
     // Wheels down: past about 12 degrees of roll against the slope of the ground, ease the body back. Hard hits can still tip it.
@@ -1183,7 +1193,7 @@ export class Car implements Vehicle {
       ID,
       true,
     );
-    const cr = 2 * Math.sqrt(k / this.nw) * 0.5;
+    const cr = Math.sqrt(k / this.nw) * (S.damp ?? 1);
     for (let i = 0; i < this.nw; i++) {
       this.vc.setWheelSuspensionStiffness(i, k);
       this.vc.setWheelSuspensionCompression(i, cr * 0.75);
