@@ -17,7 +17,7 @@ if(kept>.5&&kd>4.5&&kd!=6.&&kd!=7.){ float px=gPx();
   else if(kd==10.){ float r=length(vL.yz), a=atan(vL.y,vL.z), see=smoothstep(.004,.0012,px); float n=floor(r/.0135), o=fract(a*4.774648+n*.37)-.5; float d=length(vec2(o*r/4.774648,(fract(r/.0135)-.5)*.0135)); float hole=smoothstep(.0031,.0024,d)*see*step(.09,r); bc=mix(bc*(.82+.18*sin(r*2600.)*smoothstep(.0014,.0005,px)),vec3(.004),hole); gH=-.0008*hole; }
   else if(kd==11.){ float h=abs(gLN().x)>.75?vL.z:vL.x; vec2 q=vec2(h+vL.y*.62,h-vL.y*.62)*95.; vec2 w=abs(fract(q)-.5); float see=smoothstep(.011,.004,px), wire=smoothstep(.36,.42,max(w.x,w.y)); bc=mix(vec3(.012),mix(vec3(.0015),vec3(.03),wire),see); gH=.0005*wire*see; }
   else if(kd==12.){ float see=smoothstep(.004,.001,px), rib=sin(vL.x*900.); bc*=mix(.82,.7+.3*rib,see)*(.75+.25*smoothstep(-.6,.6,gLN().y)); gH=.0004*rib*see; } /* the bright bowl behind a ribbed glass */
-  else if(kd==5.){ float see=smoothstep(.0016,.0004,px); gH=see*.00035*vn(vL*420.); bc*=mix(1.,.86+.28*vn(vL*420.),see); }
+  else if(kd==5.){ float see=smoothstep(.0011,.0003,px); gH=see*.00016*vn(vL*820.); bc*=mix(1.,.9+.2*vn(vL*820.),see); }
 }`,
   normal: /* glsl */ `
 if(gH!=0.) normal=relief(normal,gH);`,
