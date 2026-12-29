@@ -1,5 +1,5 @@
 // How the game feels, in numbers: every frame of a played scene, with the slowest ones and what caused them.
-// node tools/qa/feel.mjs [load walk dusk drive area fight | practice night thursday foladi kakrak zohak amir fields autumn snow] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; amir: after the road trip, from the minivans at the lakes up the road; fields, autumn: past the fields to Sayedabad in summer and in autumn; snow: through the bazaar on a winter day while it snows; buggy: the drive through the bazaar in it; low, high: 38 m over the bazaar and 420 m over the valley in the small plane; occupied: the walk in the occupied town; latif, roof: across the bazaar at night and the fight in Latif's Roof, played by the bot of sangar.mjs; wolf, nowolf: Gorgak a metre before the lens and the same view without him, only in a build that shows window.__wolf)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
+// node tools/qa/feel.mjs [load walk dusk drive area fight | practice night thursday foladi kakrak zohak amir climb fields autumn snow] (dusk: the walk again, while the shops close; night: under the lamps; thursday: at 16:00, when the bazaar is fullest; amir: after the road trip, from the minivans at the lakes up the road; fields, autumn: past the fields to Sayedabad in summer and in autumn; snow: through the bazaar on a winter day while it snows; buggy: the drive through the bazaar in it; low, high: 38 m over the bazaar and 420 m over the valley in the small plane; occupied: the walk in the occupied town; latif, roof: across the bazaar at night and the fight in Latif's Roof, played by the bot of sangar.mjs; wolf, nowolf: Gorgak a metre before the lens and the same view without him, only in a build that shows window.__wolf)   nothing = the first five, about 3 minutes, one scene about 45 seconds; needs a graphics chip and a computer that does nothing else
 //   battle            can the computer hold a big gun fight? 100 people below Shahr-e Gholghola, alone and with 10, 20 and 30 men who shoot (four scenes, about 4 minutes); people100, battle10, battle20, battle30: one of them; bazaar20: 20 men and 100 people in the bazaar
 //   race/race         45 seconds of one step of a chapter two mission (mission/step), played by its bot from chapter2.mjs
 //   s01_night         a whole mission of Sangar as he plays it: from the title, scenes and all, by its own robot (bot.mjs in its folder), one line a step.   s01_night/gate: one step alone
@@ -49,6 +49,7 @@ const ALL = ['load', 'walk', 'dusk', 'drive', 'area', 'fight'],
     zohak: [[2150, 400], [9000, 900], 20, 70],
     amir: [[180, 18770], [5960, 20090], 16, 60],
     fields: [[480, 260], [1200, 1200], 20, 36],
+    /* the line of the mountain climb, in the Patrol */ climb: [[-514, 2374], [-1080, 4262], 17, 75],
     autumn: [[480, 260], [1200, 1200], 20, 36],
     snow: [[-30, -201], [1274, -123], 20, 30],
   },
@@ -399,7 +400,7 @@ function players() {
       return g.vehicles.route({ x: a[0], y: 0, z: a[1] }, { x: b[0], y: 0, z: b[1] });
     },
     car(look, x, z, yaw) {
-      const v = g.vehicles.spawn(look === 'buggy' ? 'hilux' : 'corolla', { x, z, yaw, look, id: 'feel' });
+      const v = g.vehicles.spawn(look === 'corolla' ? look : 'hilux', { x, z, yaw, look, id: 'feel' });
       g.vehicles.enter(v);
       g.player.camera.yaw = yaw;
     },
@@ -1317,7 +1318,10 @@ try {
       await p.evaluate(
         ([s, far, foot, hour, hill]) => {
           const P = __play;
-          window.__pts = far
+          const up = s === 'climb' && __game.missions.life.acts.find((a) => a.info.id === s).way;
+          window.__pts = up
+            ? up.x.map((x, i) => [x, up.z[i]]).filter((_, i) => i % 3 === 0)
+            : far
             ? P.route(...far)
             : foot
               ? P.route([60, -232], [700, -262])
@@ -1342,7 +1346,7 @@ try {
           else if (foot || s === 'fight') P.at(a[0], a[1], yaw);
           else {
             P.at(a[0], a[1] + 4, yaw);
-            P.car(s === 'buggy' ? s : 'corolla', a[0], a[1], yaw);
+            P.car(s === 'buggy' ? s : up ? 'patrol' : 'corolla', a[0], a[1], yaw);
           }
         },
         [s, MORE[s], onFoot(s), HOURS[s], BATTLE[s]],
