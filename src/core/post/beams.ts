@@ -43,7 +43,7 @@ export class Beams extends Effect {
       /* glsl */ `uniform sampler2D tBeam; uniform highp sampler2D tDepth; uniform vec2 lens; uniform vec3 sunC, airC; uniform float on;
     void mainImage(const in vec4 i, const in vec2 uv, out vec4 o){ o = i; if (on > 0.){ float z = lens.x / max(lens.y - textureLod(tDepth, uv, 0.).r, 1e-9); ivec2 m = textureSize(tBeam, 0); vec2 c = uv * vec2(m) - .5, f = fract(c); ivec2 b = ivec2(floor(c)); vec4 s = vec4(0.);
       for (int n = 0; n < 4; n++){ ivec2 a = ivec2(n & 1, n >> 1); vec4 q = texelFetch(tBeam, clamp(b + a, ivec2(0), m - 1), 0); s += vec4(q.rga, 1.) * (a.x > 0 ? f.x : 1. - f.x) * (a.y > 0 ? f.y : 1. - f.y) / (.01 + min(abs(1. / q.b - 1. / z) * z, 60.)); }
-      s /= max(s.w, 1e-6); float veil = 1. - exp(-s.y); /* the haze of the world (fog) knows no shade: here it gets some */ o.rgb = mix(i.rgb, airC, .25 * veil) * (1. - .5 * veil * (1. - s.z)) + sunC * s.x * 2.1 / (1. + 9. * s.x); /* near the sun it is bright enough already */ } }`,
+      s /= max(s.w, 1e-6); float veil = 1. - exp(-s.y); /* the haze of the world (fog) knows no shade: here it gets some */ o.rgb = mix(i.rgb, airC, .25 * veil) * (1. - .5 * veil * (1. - s.z)) + sunC * s.x * (2.1 - .9 * s.z) / (1. + 9. * s.x); /* near the sun and out in the open it is bright enough already */ } }`,
       {
         blendFunction: BlendFunction.NORMAL,
         uniforms: new Map<string, THREE.Uniform>([
