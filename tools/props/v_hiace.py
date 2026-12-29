@@ -160,8 +160,8 @@ for k in range(6): z=.86+k*.165;both(tube("ldr",[(-.62,float(np.interp(z,[.72,1.
 # ---- inside
 both(box("floor",(0,.12,.50),(1.55,4.1,.05),M["void"]),box("under",(0,.1,.40),(1.1,4.0,.16),M["void"],.05,1),box("eng",(0,-1.05,.70),(.46,.80,.34),M["inner"],.06,2),box("dash",(0,-1.90,1.12),(1.42,.34,.26),M["inner"],.07,3),box("dash2",(0,-1.93,.92),(1.36,.26,.24),M["inner"],.05,2),box("cl",(.38,-1.79,1.235),(.36,.18,.08),M["black"],.03,2))
 both(*seat((.40,-1.22,.86),.52,M["seat"],.60,.48),*seat((-.40,-1.22,.86),.52,M["seat"],.60,.48))
-for y in (-.30,.52,1.36): both(*seat((0,y,.80),1.34,M["seat"],.56,.44))
-for y in (-.30,.52,1.36):
+for y in (-.22,.63,1.46): both(*seat((0,y,.80),1.34,M["seat"],.56,.44))
+for y in (-.22,.63,1.46):
     for x in (-.45,.45): both(box("hr2",(x,y+.31,1.40),(.28,.09,.17),M["seat"],.035,2,rot=(-.2,0,0)))
 both(box("mirr",(0,-1.76,1.72),(.24,.03,.07),M["black"],.012,2))
 # fringe of coloured balls along the top of the windscreen

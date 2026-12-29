@@ -169,7 +169,7 @@ export class Riders {
     this.px.set(t, d);
     return d;
   }
-  /** One crew: driver plus passengers (bits: 1 beside him, 2 and 4 behind). */
+  /** One crew: driver plus passengers (bits: 1 beside him, 2 and 4 behind, 8 and 16 in the next row of a van). */
   crew(look: Look, seat: [number, number, number], who: number, pose: Pose, step = 0, pass = 0, wheel: Wheel | null = null): THREE.BufferGeometry | null {
     if (!this.ready) return null;
     const w = who < 0 ? POLICE : who >= WHO.length ? who : who % POLICE,
@@ -178,10 +178,15 @@ export class Riders {
     if (g) return g;
     const parts: Bag[] = [this.bake(look, w, pose, seat, step, GRIPS[look], wheel)];
     if (pass) {
+      const van = BASE[look] === 'van',
+        x = van ? 0.4 : 0.28,
+        z = van ? -1 : -0.86;
       const at: [number, number, number][] = [
         [-2 * seat[0], 0, 0],
-        [0.28 - seat[0], -0.02, -0.86],
-        [-0.28 - seat[0], -0.02, -0.86],
+        [x - seat[0], -0.02, z],
+        [-x - seat[0], -0.02, z],
+        [x - seat[0], -0.02, z - 0.85],
+        [-x - seat[0], -0.02, z - 0.85],
       ];
       at.forEach((o, i) => {
         if (pass & (1 << i)) {

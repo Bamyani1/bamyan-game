@@ -492,11 +492,11 @@ export class Car implements Vehicle {
     }
     if (pose === 'drive' && this.model.wheel && this.camD < 18) {
       /* close by, his hands go along with the wheel */ const w = (this.steer * TURNS) / WIND,
-        now = this.pose1 >= 8 && this.pose1 < 8e3 ? (this.pose1 >> 3) - 50 : 0;
+        now = this.pose1 >= 32 && this.pose1 < 8e3 ? (this.pose1 >> 5) - 50 : 0;
       st = Math.abs(w - now) > 0.7 ? clamp(Math.round(w), -4, 4) : now;
       k = 50 + st;
     }
-    k = k * 8 + this.pass;
+    k = k * 32 + this.pass;
     if (k === this.pose1) return;
     const g = R.crew(this.look, S.seat, this.kind === 'police' ? -1 : this.who, pose, st, pose === 'drive' ? this.pass : 0, this.model.wheel);
     if (g) {

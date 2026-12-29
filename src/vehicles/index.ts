@@ -617,6 +617,8 @@ export function create(g: Game): System {
       [1, 1],
       [2, l ? 2 : 3],
       [4, l ? 3 : 2],
+      [8, l ? 4 : 5],
+      [16, l ? 5 : 4],
     ])
       if (c.pass & bit && c.way(k) !== null) seats.push(k);
     made = {

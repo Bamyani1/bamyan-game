@@ -185,7 +185,7 @@ export class Traffic {
                 ? Math.random() < 0.6
                   ? 1
                   : 0
-                : (Math.random() < 0.6 ? 1 : 0) | (Math.random() < 0.4 ? 2 : 0) | (Math.random() < 0.45 ? 4 : 0);
+                : (Math.random() < 0.6 ? 1 : 0) | (Math.random() < 0.4 ? 2 : 0) | (Math.random() < 0.45 ? 4 : 0) | (kind === 'van' ? (Math.random() * 4) << 3 : 0);
         c.brain = new Brain(c, null, this.x, { i: q.i, fwd });
         c.brain.v = open > 0.5 ? 12 : 6;
         return c;
