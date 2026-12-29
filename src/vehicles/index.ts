@@ -474,6 +474,9 @@ export function create(g: Game): System {
   /** the horn while H is held */ let toot: LoopHandle | null = null,
     tootT = 0;
   const api: VehiclesApi = {
+    get fx() {
+      return x.fx;
+    },
     list,
     spawn: (kind: VehicleKind, o: VehicleSpawn) => {
       if (o.id) api.get(o.id)?.remove();

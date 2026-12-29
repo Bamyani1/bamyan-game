@@ -47,6 +47,7 @@ export function join(town: WorldJson, v: ValleyJson | null, a: AmirJson): Valley
     nodes: [...v.nodes, ...a.nodes],
     roads: [...v.roads, ...roads],
     tracks: v.tracks,
+    runs: v.runs,
     rivers: [...v.rivers, ...a.rivers],
     bridges: [...v.bridges, ...a.bridges],
     points: [...v.points, ...a.points],

@@ -235,6 +235,7 @@ export class Slope extends Act {
     if (s > OFF) this.t += dt;
     if (s < all) return g.ui.meter([`${clock(this.t)}   ${Math.round(S.glide.speed * 3.6)} km/h`], Math.max(0, s), all);
     this.state = 'home';
+    S.halt = true;
     this.done(S.top, S.falls);
     this.panel();
   }

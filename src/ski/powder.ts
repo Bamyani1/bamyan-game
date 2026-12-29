@@ -1,7 +1,6 @@
 /** What his skis do to the snow, seen and heard: lines behind them, spray out of a turn, a cloud when he stops or falls, and the sound of it. */
 import * as THREE from 'three';
 import type { Game, LoopHandle } from '../core/types';
-import type { Fx } from '../vehicles/fx';
 import { press } from '../world/tracks';
 import { wrap, type Glide } from './glide';
 import type { Stance } from './stance';
@@ -24,7 +23,7 @@ export class Powder {
   private beat = 0;
   constructor(private g: Game) {}
   private get fx() {
-    return (this.g.vehicles as unknown as { fx: Fx }).fx;
+    return this.g.vehicles.fx;
   }
   /** One picture, after he has been posed. */
   step(dt: number, G: Glide, S: Stance, root: THREE.Object3D) {

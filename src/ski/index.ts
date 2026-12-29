@@ -42,6 +42,7 @@ export class Ski {
   private back = 0;
   /** fastest so far, m/s; how often he fell */ top = 0;
   falls = 0;
+  /** behind the finish: he stops by himself, unless W is held */ halt = false;
   private bodies: Bodies | null = null;
   private bag = new RAPIER.Capsule(0.4, 0.26);
   constructor(private h: Hero) {
@@ -69,7 +70,7 @@ export class Ski {
     h.teleport(x, z, yaw, h.g.world.heightAt(x, z));
     this.off();
     this.on = true;
-    this.lay = false;
+    this.lay = this.halt = false;
     this.rest = this.hop = this.top = this.falls = 0;
     this.idle = 9;
     h.crouching = false;
@@ -107,7 +108,7 @@ export class Ski {
       w = this.want;
     w.turn = free ? clamp(-I.move.x, -1, 1) : 0;
     w.go = free && I.move.y > 0.4;
-    w.brake = !free || I.move.y < -0.4;
+    w.brake = !free || I.move.y < -0.4 || (this.halt && !w.go);
     this.hop = free && I.pressed('Space') ? 0.16 : this.hop - dt;
   }
   /** One step of the body; true while he is on skis. */
