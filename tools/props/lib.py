@@ -148,11 +148,11 @@ def cycles(samples):
         for d in p.devices: d.use=True
         s.cycles.device="GPU"
     except Exception as e: print("cpu",e)
-def bake_wear(o,name,res=1024,dust_h=.75,dust=(.42,.33,.23),amount=.95,ao_dist=.6,extra=0):
+def bake_wear(o,name,res=1024,dust_h=.75,dust=(.42,.33,.23),amount=.95,ao_dist=.6,extra=0,seams=None,fine=0):
     """bakes <name>_col (dust multiplier) and <name>_arm (AO, roughness, metal) for all materials of o"""
     from array import array
     import numpy as np
-    cycles(48);s=bpy.context.scene;w=s.world or bpy.data.worlds.new("w");s.world=w;w.light_settings.distance=ao_dist
+    cycles(160 if fine else 48);s=bpy.context.scene;w=s.world or bpy.data.worlds.new("w");s.world=w;w.light_settings.distance=ao_dist
     keep=[(m,m.node_tree.nodes["Principled BSDF"]) for m in o.data.materials];res_={}
     for m,b in keep:
         nt=m.node_tree;im=nt.nodes.new("ShaderNodeTexImage");nt.nodes.active=im;m["_i"]=im.name
@@ -163,7 +163,9 @@ def bake_wear(o,name,res=1024,dust_h=.75,dust=(.42,.33,.23),amount=.95,ao_dist=.
         for m,b in keep: m.node_tree.nodes[m["_i"]].image=img
         sel([o]);bpy.ops.object.bake(type=typ,margin=6,use_clear=True)
         a=np.empty(res*res*4,"f");img.pixels.foreach_get(a);return a.reshape(res,res,4)
-    ao=run("ao","AO",0)[...,0]
+    bpy.ops.mesh.primitive_plane_add(size=14,location=(0,0,0));gp=bpy.context.object  # the ground takes light from below
+    ao=run("ao","AO",0)[...,0];bpy.data.objects.remove(gp)
+    for _ in range(fine): ao=(ao*2+np.roll(ao,1,0)+np.roll(ao,-1,0)+np.roll(ao,1,1)+np.roll(ao,-1,1))/6  # a mirror finish shows every grain
     for m,b in keep:  # roughness / metal / dust mask as emission
         nt=m.node_tree;e=nt.nodes["E"];out=nt.nodes[m["_o"]]
         g=nt.nodes.new("ShaderNodeNewGeometry");sx=nt.nodes.new("ShaderNodeSeparateXYZ");nt.links.new(g.outputs["Position"],sx.inputs[0])
@@ -175,10 +177,19 @@ def bake_wear(o,name,res=1024,dust_h=.75,dust=(.42,.33,.23),amount=.95,ao_dist=.
         mu=nt.nodes.new("ShaderNodeMath");mu.operation="MULTIPLY";mu.use_clamp=True;nt.links.new(up.outputs[0],mu.inputs[0]);nt.links.new(n2.outputs[0],mu.inputs[1])
         c=nt.nodes.new("ShaderNodeCombineXYZ");nt.links.new(mu.outputs[0],c.inputs[0]);c.inputs[1].default_value=b.inputs["Roughness"].default_value;c.inputs[2].default_value=b.inputs["Metallic"].default_value
         nt.links.new(c.outputs[0],e.inputs[0]);nt.links.new(e.outputs[0],out.inputs[0])
-    s.cycles.samples=4;d=run("d","EMIT",1)
+    s.cycles.samples=4;d=run("d","EMIT",1);cut=1
+    if seams:  # dark lines between panels, painted where the surface comes near these points
+        from mathutils.kdtree import KDTree
+        k=KDTree(len(seams));[k.insert(p,i) for i,p in enumerate(seams)];k.balance()
+        for m,b in keep:
+            nt=m.node_tree;e=nt.nodes["E"];nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"],e.inputs[0])
+        s.cycles.samples=1;q=run("p","EMIT",1)[...,:3];cut=np.ones((res,res),"f");co=np.array([p[:] for p in seams]);lo_,hi_=co.min(0)-.02,co.max(0)+.02
+        near=((q>lo_)&(q<hi_)).all(-1)&(np.abs(q[...,0])>.3)
+        for y,x in zip(*np.nonzero(near)): cut[y,x]=k.find(q[y,x])[2]
+        cut=np.where(near,.2+.8*np.clip((cut-.001)/.0045,0,1)**.8,1)
     du=np.clip(d[...,0]*amount,0,1)[...,None];cav=np.clip((1-ao)*.5,0,.5)[...,None]
-    col=(1-du)*1+du*np.array(dust);col=col*(1-cav*.9)
-    rough=np.clip(d[...,1]*(1-du[...,0])+.92*du[...,0],0.04,1);arm=np.stack([ao,rough,d[...,2]*(1-du[...,0]*.7)],-1)
+    col=(1-du)*1+du*np.array(dust);col=col*(1-cav*.9)*(cut if isinstance(cut,int) else cut[...,None])
+    rough=np.clip(d[...,1]*(1-du[...,0])+.92*du[...,0],0.04,1);arm=np.stack([ao*cut,rough,d[...,2]*(1-du[...,0]*.7)],-1)
     def save(a,n,srgb):
         a=np.clip(a,0,1)
         if srgb: a=np.where(a<=.0031308,a*12.92,1.055*np.power(np.maximum(a,1e-6),1/2.4)-.055)
