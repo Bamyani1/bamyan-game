@@ -702,7 +702,7 @@ export class ParkedRows {
         a[o] = s.color.r;
         a[o + 1] = s.color.g;
         a[o + 2] = s.color.b;
-        a[o + 3] = s.dust + (s.kind === 'taxi' ? 2 : s.look === 'surf' ? 4 : 0);
+        a[o + 3] = s.dust + (s.kind === 'taxi' ? (s.look === 'wagon' ? 6 : 2) : s.look === 'surf' ? 4 : 0);
       }
       l.n++;
     };

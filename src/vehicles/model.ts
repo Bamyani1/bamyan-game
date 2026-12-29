@@ -64,19 +64,19 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
     .replace(
       '#include <map_fragment>',
       `
-    float pk=floor(vA.a/8.+.0005), fa=max(vA.a-8.*pk,0.), mudk=floor(pk/16.)/15., lay=1.-mod(pk,16.)/15.; /* +8 per step of snow brushed off, +128 per step of mud */ float kept=step(3.5,fa); vec3 bc=vM.z>.5&&vM.z<1.5?(fa>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=max(0.,fa-2.*floor(fa*.5+.005)); /* a hair more: 4 comes in as 3.9999 on some points, and a spotless car would be all dust there */ /* taxi: +2, white wings; well-kept car: +4, no rust, glossy */
+    float pk=floor(vA.a/8.+.0005), fa=max(vA.a-8.*pk,0.), mudk=floor(pk/16.)/15., lay=1.-mod(pk,16.)/15.; /* +8 per step of snow brushed off, +128 per step of mud */ float kept=step(3.5,fa)*step(fa,5.5); vec3 bc=vM.z>.5&&vM.z<1.5?((fa>5.5?vL.y<.655||(vL.y>.955&&vL.z>1.33*vL.y-3.25):fa>1.5&&kept<.5&&abs(vL.z)>.86&&vL.y<.93)?vec3(.72,.7,.64):vA.rgb):vC.rgb; float dst=max(0.,fa-2.*floor(fa*.5+.005)); /* a hair more: 4 comes in as 3.9999 on some points, and a spotless car would be all dust there */ /* taxi: +2, white wings; +6, a yellow band and tailgate on white; well-kept car: +4, no rust, glossy */
     #ifdef USE_MAP
       vec4 tx=texture2D(map,vMapUv); if(vM.z<6.5) tx.rgb=mix(tx.rgb,vec3(1.),kept*.85*step(.1,abs(vM.w-1.25))); /* 1.25: a line between panels */ bc*=mix(vec3(1.),tx.rgb,vC.a); diffuseColor.a*=mix(1.,tx.a,vC.a);
       if(vM.w>1.5&&vM.z>.5&&vM.z<1.5) bc*=mix(vec3(1.),vC.rgb,vC.a*(1.-.85*kept)); /* distant versions: paint shading baked into the corners */
     #endif
     float kd=floor(vM.z+.5);
-    if(kd==2.&&vC.a<.5){ float fl=.5+.5*sin(vL.x*330.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.16,.18,.2),vec3(.93,.95,.95),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
-    else if(kd==2.){ float fl=.5+.5*sin(vL.x*330.); bc*=.62+.42*fl; }
-    else if(kd==3.){ vec2 q=abs(fract(vL.xy*46.)-.5); bc*=.55+.75*smoothstep(.48,.1,max(q.x,q.y)); }
-    else if(kd==4.||kd==6.) bc*=.72+.4*(.5+.5*sin(vL.y*300.));
+    float fine=smoothstep(2.6,.9,fwidth(vL.x+vL.y)*800.); /* ribs of the lamp glass, 8 mm, gone before they flicker */ if(kd==2.&&vC.a<.5){ float fl=.5+.5*fine*sin(vL.x*800.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.16,.18,.2),vec3(.93,.95,.95),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
+    else if(kd==2.) bc*=.86+.2*fine*sin(vL.x*800.);
+    else if(kd==3.){ vec2 q=abs(fract(vL.xy*130.)-.5); bc*=mix(1.,.55+.8*smoothstep(.48,.1,max(q.x,q.y)),fine); }
+    else if(kd==4.||kd==6.) bc*=.92+.2*fine*sin(vL.y*800.);
     float nz=vn(vL*3.1)*.6+vn(vL*11.)*.4; vec3 upv=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; float upk=clamp(dot(normalize(vNormal),upv),0.,1.);
     float run=vn(vL*vec3(13.,1.1,13.)), lowk=smoothstep(1.0,.2,vL.y); /* thick low down, runs on the sides */
-    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.5; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.55;
+    vDust=clamp(dst*((.12+.5*upk+.3*(1.-upk)*smoothstep(.5,.8,run))*mix(1.,smoothstep(.1,.4,dst),kept)+1.05*lowk*lowk)*(.45+1.1*nz),0.,.8); if(max(vC.r,max(vC.g,vC.b))<.06) vDust*=.38; /* rubber sheds it */ if(kd==5.) vDust*=.22; else if(kd==7.) vDust*=.5; else if(kd>1.5&&kd<6.5) vDust*=.55;
     float vMud=0., vSnow=0.; if(mudk>.01){ float sp=vn(vL*vec3(7.,5.,7.)+3.)*.55+vn(vL*vec3(23.,17.,23.))*.45; float fly=smoothstep(.66,.74,vn(vL*vec3(44.,34.,44.))+.22*(mudk-vL.y)); vMud=max(smoothstep(.0,.22,mudk*.95-smoothstep(.15,1.05,vL.y)*1.15+(sp-.5)*.8-.2*upk),fly*step(vL.y,.35+mudk*.95)*step(.12,mudk)*.85*(1.-smoothstep(.25,.7,upk)*step(.05,.62-vn(vL*vec3(9.,9.,9.)+5.))))*(kd==5.||kd==7.?.15:1.)*(kd>1.5&&kd<6.5?.6:1.); }
     if(uGSnow.x*lay>.02&&kd!=5.&&gl_FrontFacing) vSnow=clamp((uGSnow.x*lay*1.7-.5*nz-1.5*(1.-smoothstep(.3,.8,upk)))*3.5,0.,1.)*step(.06,max(vC.r,max(vC.g,vC.b))+vC.a);`,
     );
@@ -93,7 +93,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       `
     if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz;
       float hl=vn(vL*vec3(5.,150.,2.2)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.62,.6,.56),smoothstep(.62,.72,hl)*.5*(1.-kept)); /* hairline scratches */
-      float cp=vn(vL*42.)*vn(vL*6.+11.); bc=mix(bc,vec3(.16,.09,.05),smoothstep(.62,.68,cp+.1*lowk)*.85*(1.-kept)); /* stone chips */ }
+      float cp=vn(vL*150.)*vn(vL*31.+5.), hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp+.16*hitk)*.8*(1.-kept)); /* stone chips: a few millimetres, on the nose and along the sills */ }
     if(!gl_FrontFacing&&kd!=7.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
     bc=mix(bc,vec3(.40,.305,.21)*(.75+.5*nz),vDust); bc=mix(bc,vec3(.1,.066,.04)*(.6+.8*nz),vMud); bc=mix(bc,vec3(.83,.86,.91),vSnow); bc=mix(bc,mix(vec3(.018),vec3(.13,.06,.03),smoothstep(.5,.75,nz)),vB.w); diffuseColor.rgb=bc;`,
     );
@@ -1023,7 +1023,7 @@ export class Visual {
   state(dust: number, damage: number, head: number, tail: number, burnt: number, mud = 0, bare = 0) {
     dust = Math.max(0.02, dust);
     head += ajar(this.open);
-    if (this.taxi) dust += 2;
+    if (this.taxi) dust += this.model.spec.file === 'wagon' ? 6 : 2;
     else if (this.model.spec.file === 'surf' || this.model.spec.kept) dust += 4;
     dust += 8 * Math.round(bare * 15) + 128 * Math.round(mud * 15);
     const a = this.a.array,
