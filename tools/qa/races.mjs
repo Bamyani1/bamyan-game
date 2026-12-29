@@ -52,6 +52,7 @@ const look = () => ev(() => { const g = __game, A = g.missions.life.cur, P = g.p
 const down = async () => { if (await ev(() => { const g = __game; if (!g.player.vehicle) return true; g.vehicles.exit(); return false; })) { await press('KeyE'); await until(() => __horses.state === 'none', 6); } await nap(1.5); };
 const go = async (id) => {
   await ev((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id), s = a.spot ?? a.find(); if (g.player.vehicle) g.vehicles.exit(); g.player.teleport(s.x, s.z, s.yaw); g.player.camera.yaw = s.yaw + 0.35; g.player.camera.pitch = -0.1; g.sky.set(10); }, id);
+  /* outside the town the place is found again once its ground is there */ await until((id) => { const g = __game, a = g.missions.life.acts.find((q) => q.info.id === id), s = a.spot; if (!a.root || !a.people.length) return false; if (Math.hypot(g.player.position.x - s.x, g.player.position.z - s.z) > 1) g.player.teleport(s.x, s.z, s.yaw); return true; }, 30, id);
   await until((id) => { const a = __game.missions.life.acts.find((q) => q.info.id === id); return a.root && a.people.length && __game.interact.current?.id === 'life-' + id; }, 30, id);
   await nap(1);
   return ev(() => __game.interact.current?.id);
@@ -62,6 +63,7 @@ try {
   await p.waitForFunction('window.__ready', null, { timeout: 400000 });
   await ev(() => { __game.missions.explore(); });
   await ev(() => { const u = __game.ui, f = u.toast.bind(u); window.__said = []; u.toast = (...a) => { __said.push(a.slice(0, 2).flat().join(': ')); return f(...a); }; });
+  if (process.env.BLIND) await ev(() => { /* ground outside the town waits until it was drawn once, and nothing is drawn here */ const k = setInterval(() => { const t = [...(window.__valley?.spots.values() ?? [])].find((s) => s.tile)?.tile; if (t) { Object.getPrototypeOf(t).through = () => true; clearInterval(k); } }, 200); });
   await nap(3);
   const all = await ev(() => __game.missions.life.acts.filter((a) => a.races).map((a) => a.info.id));
   console.log('races:', all.join(' '));

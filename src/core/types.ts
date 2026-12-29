@@ -214,7 +214,7 @@ export interface VehiclesApi {
   keepClear(x: number, z: number, r: number): void;
   /** A free place to stand beside a car, metres to its left and to its front of its middle, or null. */
   stand(v: Vehicle, left: number, front: number): V3 | null;
-  /** Somebody may want a car of this look in a moment: it is made ready beside the game. */ soon(look: string): void;
+  /** Somebody may want a car of this look in a moment: it is made ready beside the game. */ soon(look: string): Promise<void>;
   /** A new car of this look stands on a free place near the player, in the next colour of its list, and the one before it is gone. 'in': he sits in one, and it only changes colour. 'none': no room anywhere near. */ bring(look: string): Promise<'here' | 'in' | 'none'>;
   /** Fire and a loud bang at a place; hurts who stands near. With a vehicle: that one burns out. */ burst?(p: V3, v?: Vehicle): void;
   /** Shortest road route between two points as x,z waypoints. */
