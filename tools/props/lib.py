@@ -163,7 +163,8 @@ def bake_wear(o,name,res=1024,dust_h=.75,dust=(.42,.33,.23),amount=.95,ao_dist=.
         for m,b in keep: m.node_tree.nodes[m["_i"]].image=img
         sel([o]);bpy.ops.object.bake(type=typ,margin=6,use_clear=True)
         a=np.empty(res*res*4,"f");img.pixels.foreach_get(a);return a.reshape(res,res,4)
-    ao=run("ao","AO",0)[...,0]
+    bpy.ops.mesh.primitive_plane_add(size=14,location=(0,0,0));gp=bpy.context.object  # the ground takes light from below
+    ao=run("ao","AO",0)[...,0];bpy.data.objects.remove(gp)
     for m,b in keep:  # roughness / metal / dust mask as emission
         nt=m.node_tree;e=nt.nodes["E"];out=nt.nodes[m["_o"]]
         g=nt.nodes.new("ShaderNodeNewGeometry");sx=nt.nodes.new("ShaderNodeSeparateXYZ");nt.links.new(g.outputs["Position"],sx.inputs[0])

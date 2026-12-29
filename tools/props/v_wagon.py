@@ -4,7 +4,7 @@ import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 PEEK=os.environ.get("PEEK");S=.0508;LIFT=.045;R=.305
 reset();src=imp(W+"/raw/6e29dc0e.glb")
-pt=mat("paint",(.78,.77,.73),.34);gl=mat("glass",(.03,.04,.04),.06,0,.42);rb=mat("rubber",(.018,.018,.018),.7);pl=mat("plastic",(.035,.035,.035),.6);vd=mat("void",(.012,.012,.012),.95)
+pt=mat("paint",(.78,.77,.73),.30);gl=mat("glass",(.03,.04,.04),.06,0,.42);rb=mat("rubber",(.018,.018,.018),.7);pl=mat("plastic",(.035,.035,.035),.6);vd=mat("void",(.012,.012,.012),.95)
 hl=mat("headlight",(.62,.64,.65),.14,.4);ln=mat("lens",(.55,.58,.58),.05,0,.22);tl=mat("taillight",(.42,.012,.01),.2);ind=mat("indicator",(.8,.25,.02),.22);ch=mat("chrome",(.62,.62,.61),.25,1);inr=mat("interior",(.15,.135,.12),.9);steel=mat("steel",(.16,.15,.14),.55,.6)
 seen={};body=[];st=[]
 KIND={"BLANCO":pt,"NEGRO":rb,"auto_4":gl,"auto_19":gl,"GIADORES":ind,"auto_22":tl,"auto_3":rb,"auto_20":ln,"auto_13":hl,"auto":pl,"auto_7":pl,"BackColor":pl}
@@ -64,7 +64,7 @@ for s_ in (1,-1):
         x=skin(y,z,s_);I+=[box("hand",(s_*(x+.006),y+.018,z-.006),(.03,.155,.036),pl,.011,2)]
     for y in (Y(-24.51),Y(23.22)):
         A_=[math.radians(a) for a in range(-14,195,13)];q=[(s_*x,y+AR*math.cos(a),R+.01+AR*math.sin(a)) for x in (.50,.765) for a in A_];k=len(A_)
-        I+=[new("arch",q+[(s_*.50,y,R)],[((i,i+1,k+i+1,k+i) if s_>0 else (i+1,i,k+i,k+i+1)) for i in range(k-1)]+[((i+1,i,2*k) if s_>0 else (i,i+1,2*k)) for i in range(k-1)],vd)]
+        I+=[new("arch",q+[(s_*.50,y,R)],[((i,i+1,k+i+1,k+i) if s_<0 else (i+1,i,k+i,k+i+1)) for i in range(k-1)]+[((i+1,i,2*k) if s_<0 else (i,i+1,2*k)) for i in range(k-1)],vd)]
 I+=[box("strip",(0,2.112,.888),(.60,.045,.042),pl,.012,2),cyl("pipe",(-.49,1.80,.29),(-.49,2.12,.275),.021,steel,12)]
 # low roof rack of the country cars
 RZ=Z(27.75)+.030;Q=[(.50,-.28),(.50,1.42),(-.50,1.42),(-.50,-.28)]

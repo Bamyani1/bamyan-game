@@ -46,6 +46,12 @@ export interface Spec {
   /** where flames come out behind: height and z */ pipe?: [number, number];
   /** Space is no handbrake here but stops it at once, against all physics: m/s2, and at speed as many more as it drives m/s */ halt?: number;
   /** it helps its driver on loose ground: all four wheels pull alike, and the gas eases off as soon as the tail comes out */ calm?: boolean;
+  /** Shift lets the tail hang out: how far on tar and on loose ground, rad; the pace it settles at in a tight bend, m/s; and how fast it spins on the spot, rad/s */ drift?: {
+    tar: number;
+    loose: number;
+    pace: number;
+    spot?: number;
+  };
   /** its file is fetched only when somebody asks for the car */ late?: boolean;
   /** clean and glossy, without rust or scratches */ kept?: boolean;
   /** grid of the distant versions, finer for thin tubes */ cells?: [number, number];
@@ -425,6 +431,7 @@ SPECS.buggy = {
 /** Bugatti Chiron. Real: 1995 kg, 1103 kW, all four wheels driven, 0 to 100 in 2.4 s. Its springs are softer and stand higher than the real ones, for the tracks here, and it stops gaining at 320 km/h. It brakes harder than any real car, because the roads here are short. */
 SPECS.bugatti = {
   file: 'bugatti',
+  drift: { tar: 0.6, loose: 0.7, pace: 19 },
   late: true,
   kept: true,
   calm: true,
@@ -470,6 +477,7 @@ SPECS.bugatti = {
 /** Lamborghini Urus made ready for rough ground, 10 cm higher, on knobbly tyres and with a loaded roof. Real: 2200 kg, 478 kW, all four wheels driven, 0 to 100 in 3.6 s, 305 km/h; these tyres and the roof cost it some of that. */
 SPECS.urus = {
   file: 'urus',
+  drift: { tar: 0.52, loose: 0.72, pace: 16 },
   late: true,
   kept: true,
   calm: true,
@@ -508,6 +516,7 @@ SPECS.urus = {
 SPECS.utopia = {
   ...SPECS.bugatti,
   file: 'utopia',
+  drift: { tar: 0.8, loose: 0.85, pace: 17, spot: 2.5 },
   mass: 1450,
   comY: 0.38,
   comZ: -0.14,
@@ -534,6 +543,7 @@ SPECS.utopia = {
 SPECS.patrol = {
   ...hilux,
   file: 'patrol',
+  drift: { tar: 0.4, loose: 0.7, pace: 14 },
   late: true,
   kept: true,
   calm: true,

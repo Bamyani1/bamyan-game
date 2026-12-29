@@ -1,34 +1,38 @@
 """Bugatti Chiron from the CC0 model by Seatla Morake (docs/credits/v3_vehicles.json), $PROPS_W/raw/chiron.blend. The model has no inside; floor, dash, seats and steering wheel are made here.
-Then: finish.mjs build/bugatti.glb bugatti.glb '{"tex":{"*":{"col":"bugatti_col.png","arm":"bugatti_arm.png"}},"skip":["glass","rim","tread","disc","alloy","steer"]}'"""
+Then: finish.mjs build/bugatti.glb bugatti.glb '{"tex":{"*":{"col":"bugatti_col.png","arm":"bugatti_arm.png"}},"skip":["glass","lampglass","rim","tread","disc","alloy","steer"]}'"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
 bpy.ops.wm.open_mainfile(filepath=W+"/raw/chiron.blend",use_scripts=False)
 M=dict(
  paint=mat("paint",(.05,.22,.52),.16,.2),carbon=mat("carbon",(.012,.012,.014),.2,.25),silver=mat("silver",(.72,.73,.74),.2,1),black=mat("black",(.012,.012,.013),.45),mesh=mat("mesh",(.05,.05,.052),.4,.6),
- void=mat("void",(.008,.008,.008),.95),glass=mat("glass",(.02,.025,.028),.04,0,.5),lampglass=mat("lampglass",(.5,.55,.58),.04,0,.12),lamp=mat("headlight",(.85,.87,.9),.12),tail=mat("taillight",(.42,.012,.01),.18),
+ grille=mat("grille",(.03,.03,.03),.35,.5),void=mat("void",(.008,.008,.008),.95),glass=mat("glass",(.02,.025,.028),.04,0,.5),lampglass=mat("lampglass",(.5,.55,.58),.04,0,.12),lamp=mat("headlight",(.85,.87,.9),.12),tail=mat("taillight",(.42,.012,.01),.18),
  mirror=mat("mirror",(.8,.82,.85),.04,1),engine=mat("enginecover",(.42,.43,.45),.32,.85),pipe=mat("pipe",(.16,.16,.17),.3,1),red=mat("badge",(.5,.01,.02),.25),caliper=mat("caliper",(.012,.012,.014),.35),
- rim=mat("rim",(.022,.022,.024),.28,.6),alloy=mat("alloy",(.75,.75,.76),.25,1),tread=mat("tread",(.016,.016,.016),.85),disc=mat("disc",(.33,.32,.31),.38,.9),inner=mat("interior",(.022,.021,.021),.8),leather=mat("seat_leather",(.33,.135,.055),.55),ind=mat("indicator",(.8,.8,.8),.2))
+ rim=mat("rim",(.022,.022,.024),.28,.6),alloy=mat("alloy",(.75,.75,.76),.25,1),tyre=mat("tyre",(.03,.03,.031),.8),tread=mat("tread",(.016,.016,.016),.85),disc=mat("disc",(.33,.32,.31),.38,.9),inner=mat("interior",(.022,.021,.021),.8),leather=mat("seat_leather",(.33,.135,.055),.55),ind=mat("indicator",(.8,.8,.8),.2))
 def kind(n):
-    if n.split(".")[0]=="Carbon fiber": return M["paint"] # the flanks behind the doors
-    for k,v in (("Bugatti emblem red","red"),("Emblem front","red"),("second body color","paint"),("strip","silver"),("Window Glass","glass"),("Headlights glass","lampglass"),("window part","black"),("back bottom","carbon"),("engine top","paint"),("fiber wing","paint"),("fiber back","paint"),("Carbon","carbon"),("1st Body","paint"),("2nd Body","black"),
+    if n.split(".")[0]=="Carbon fiber": return M["carbon"] # everything behind the arch of the door, as most of them leave the works
+    for k,v in (("Bugatti emblem red","red"),("Emblem front","red"),("second body color","paint"),("strip","silver"),("Window Glass","glass"),("Headlights glass","lampglass"),("window part","black"),("back bottom","carbon"),("engine top","carbon"),("fiber wing","carbon"),("fiber back","carbon"),("Carbon","carbon"),("1st Body","paint"),("2nd Body","black"),
       ("Day time","lamp"),("Headligts","lamp"),("Material.002","tail"),("Material.007","silver"),("Material.008","silver"),("Material.001","black"),("mirror glass","mirror"),("Engine","engine"),("Exhausts","pipe"),("calippers","silver"),("UnderBody","void"),("Mesh","mesh")):
         if k in n: return M[v]
     return M["black"]
 # plates, the finest meshes behind the coarse ones, and the writing stay out
 DROP={"Plane.002","Plane.007","Plane.042","Plane.022","Plane.001"}
-FLAT={"Plane.042","Plane.041","Plane.023","Plane.029","Plane.006","Plane.037","Plane.039"}
+SHEET={"Plane.023":(0,-1,0),"Plane.029":(0,-1,0),"Plane.041":(0,1,0),"Plane.006":(1,0,0)}  # nets of wire: here plain sheets, on which the game draws a fine net
+BACK={**{k:"grille" for k in SHEET},"Plane.005":"silver"}
+FLAT={*SHEET,"Plane.037","Plane.039"}
 src=[o for o in bpy.data.objects if o.type=="MESH" and o.name not in DROP];dep=[]
 for o in src:
     o.hide_set(False);o.hide_viewport=False
     for m in o.modifiers:
         if m.type=="SUBSURF": m.levels=0 if o.name in FLAT or "mycar" in o.name else 1
-        if m.type=="WIREFRAME": m.thickness*=1.35
-    if o.name in ("Plane.029","Plane.006"):
-        d=o.modifiers.new("c","DECIMATE");d.decimate_type="UNSUBDIV";d.iterations=3 if o.name=="Plane.029" else 2;o.modifiers.move(len(o.modifiers)-1,0)
+    if o.name in SHEET:
+        for m in [m for m in o.modifiers if m.type=="WIREFRAME"]: o.modifiers.remove(m)
 bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();out=[]
 for o in src:
     me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(o.matrix_world)
     if o.matrix_world.determinant()<0: me.flip_normals()
+    if o.name in SHEET:
+        a=Vector(SHEET[o.name]);me.update()
+        if sum((p.normal.dot(a) if a.x==0 else p.normal.x*p.center.x)*p.area for p in me.polygons)<0: me.flip_normals()
     q=bpy.data.objects.new("s_"+o.name,me);q["src"]=o.name;out.append(q)
 for o in [o for o in bpy.data.objects if o not in out]: bpy.data.objects.remove(o)
 for q in out: bpy.context.scene.collection.objects.link(q)
@@ -41,15 +45,15 @@ def remap(o,f):
 LIFT=.05;SH=.105;xf(out,Matrix.Translation((0,SH,0)))
 wheels=[o for o in out if "mycar-wheel." in o["src"]];cal=[o for o in out if "wheelbrake" in o["src"]];body=[o for o in out if o not in wheels+cal]
 for o in body:
-    remap(o,kind);o.data.transform(Matrix.Translation((0,0,LIFT)));weld(o,1e-4)
+    remap(o,(lambda n,m=BACK[o["src"]]:M[m]) if o["src"] in BACK else (lambda n:M["paint"]) if o["src"]=="Plane.003" else kind);o.data.transform(Matrix.Translation((0,0,LIFT)));weld(o,1e-4)
     print(o["src"],ntri(o))
 wire=[o for o in body if o.data.materials[0]==M["mesh"]];fixed=[o for o in body if o["src"] in("Plane.066","Plane.021","Plane.035")]
 print("wire",sum(map(ntri,wire)),"glass",sum(map(ntri,fixed)))
-budget(fixed,2200,.5);whole=[o for o in body if o["src"] in("Plane.003","Plane.015")]   # thin lines in another colour, thinning bends them
-budget([o for o in body if o not in wire+fixed+whole],22500,.55)
+budget(fixed,5200,.5);whole=[o for o in body if o["src"] in("Plane.003","Plane.015")]   # thin lines in another colour, thinning bends them
+budget([o for o in body if o not in wire+fixed+whole],72000,.55)
 for o in body: smooth(o,38)
 # ---- wheels: the rim of the model, a plain low tyre
-def tyre(R,w,rr,m,n=44):
+def tyre(R,w,rr,m,n=72):
     p=[(rr-.012,-.40*w),(rr+.006,-.47*w),(rr+.03,-.5*w),(R-.022,-.488*w),(R-.004,-.43*w),(R,-.36*w)]
     for c in (-.2,0,.2): p+=[(R,(c-.028)*w),(R-.007,(c-.02)*w),(R-.007,(c+.02)*w),(R,(c+.028)*w)]
     p+=[(r,-x) for r,x in p[5::-1]];o=lathe("t",p,m,n,"X",(0,0,0),45);return o
@@ -62,13 +66,13 @@ for o in wheels:
     c=Vector((s*.872,c.y,c.z));xf([o],Matrix.Translation(-c));remap(o,wm);weld(o,2e-4)
     parts=split(o);tiny=[p for p in parts if max(bb(p)[1]-bb(p)[0])<.012]
     for p in tiny: parts.remove(p);bpy.data.objects.remove(p)
-    r=join(parts,"r");print("rim",ntri(r));deci(r,2900);smooth(r,40)
-    t=tyre(R,.29,R-.073,M["tread"]);w=join([r,t],"wheel_"+("f" if f else "r")+("l" if s>0 else "r"));w.location=c;V.append(w);print(w.name,ntri(w),tuple(c),R)
+    r=join(parts,"r");print("rim",ntri(r));deci(r,8200);smooth(r,40)
+    t=tyre(R,.29,R-.073,M["tyre"]);w=join([r,t],"wheel_"+("f" if f else "r")+("l" if s>0 else "r"));w.location=c;V.append(w);print(w.name,ntri(w),tuple(c),R)
 hub={o.name:o.location.copy() for o in V}
 # ---- callipers stand on the body; the front ones sit on top of the disc, on the steering axis, so that a turned wheel does not cut them
 for o in cal:
     lo,hi=bb(o);c=(lo+hi)/2;h=min(hub.values(),key=lambda q:(q-c).length);f=c.y<0
-    remap(o,lambda n:M["silver"] if "Logo" in n else M["caliper"]);weld(o,3e-4);deci(o,320);smooth(o,40)
+    remap(o,lambda n:M["silver"] if "Logo" in n else M["paint"]);weld(o,3e-4);deci(o,1500);smooth(o,40)
     if f:
         a=math.pi/2*(-1 if c.y>h.y else 1);xf([o],Matrix.Translation(h)@Matrix.Rotation(-a,4,"X")@Matrix.Scale(.82,4)@Matrix.Translation(-h))
         d=bb(o);print("front calliper",d)

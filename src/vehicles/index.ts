@@ -728,6 +728,7 @@ export function create(g: Game): System {
         ? -Math.sign(I.move.x) * clamp((Math.abs(I.move.x) - 0.16) / 0.7, 0, 1) ** 1.5
         : -clamp(I.move.x * (Math.abs(I.move.y) > 0.1 && Math.abs(I.move.x) > 0.1 ? 1.4142 : 1), -1, 1);
     C.hand = I.down('Space');
+    C.drift = !!c.spec.drift && I.down('ShiftLeft');
     const g1 = gas > 0.05 ? Math.min(1, gas * (I.usingPad ? 1 : 1.42)) : 0,
       b1 = br > 0.05 ? Math.min(1, br * (I.usingPad ? 1 : 1.42)) : 0;
     if (v > 0.8) {
