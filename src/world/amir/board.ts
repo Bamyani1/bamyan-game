@@ -7,7 +7,7 @@ const W = 1024,
   H = 896,
   WIDE = 3.5,
   HIGH = (WIDE * H) / W,
-  FOOT = 1.15;
+  FOOT = 1.75;
 function draw(x: CanvasRenderingContext2D) {
   x.fillStyle = '#1b4f9b';
   x.fillRect(0, 0, W, H);
@@ -29,7 +29,7 @@ function draw(x: CanvasRenderingContext2D) {
   RIDES.forEach((r, i) => {
     const y = 156 + step * (i + 0.5);
     put(r.en, 54, y, 60, 'left');
-    if (r.fa) put(r.fa, 800, y, 46, 'right', FA);
+    if (r.fa) put(r.fa, 800, y, r.fa.length > 16 ? 36 : 46, 'right', FA);
     put(`${r.km} km`, W - 54, y, 60, 'right');
   });
   const d = x.createLinearGradient(0, 0, 0, H);

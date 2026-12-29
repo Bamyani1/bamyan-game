@@ -706,6 +706,7 @@ export const LOOSE: [string, number, number, number, (number | string)?][] = [
   ['benchout', 6, 187, 0],
   ['genset', 312, 200, 2.87],
   ['nameplate', -149.4, -176.4, 0, 'BUS STATION'],
+  ['busshelter', -143.9, -186.6, 0.682],
   ['nameplate', -295, 172, 0.55, 'CULTURAL CENTRE'],
 ];
 /** Trodden ways from the yard gate to the door: place, gate. */
@@ -726,6 +727,7 @@ export const KEEP = [
   [676, -676, 16, 44],
   [-789, -371, 20, 16],
   [1384, -98, 40, 40],
+  [-143.9, -186.6, 9, 9],
 ];
 /** Cemetery below the cliff, and the grass triangles of the square. */
 export const CEMETERY = [

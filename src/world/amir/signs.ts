@@ -53,9 +53,9 @@ export function signs(g: Game, where: 'town' | 'west' | 'lakes' | Ride = 'lakes'
         : where !== 'lakes'
           ? [{ ...by(where.stop(g.world)), en: home(where)[0], fa: home(where)[1], km: where.km, both: true }]
           : [
-                { ...beside(g, 5880, 20040, 1300, 18980, 6), en: 'Band-e Amir National Park', fa: 'پارک ملی بند امیر' },
-                { ...beside(g, 5930, 20080, 6141, 20253, 6), en: 'Bamyan', fa: 'بامیان', km: 75 },
-              ];
+              { ...beside(g, 5880, 20040, 1300, 18980, 6), en: 'Band-e Amir National Park', fa: 'پارک ملی بند امیر' },
+              { ...beside(g, 5930, 20080, 6141, 20253, 6), en: 'Bamyan', fa: 'بامیان', km: 75 },
+            ];
   const root = new THREE.Group();
   root.name = 'trip_signs';
   const post = new THREE.MeshStandardMaterial({ color: 0x8d8a82, roughness: 0.6, metalness: 0.4, name: 'sign_post' });

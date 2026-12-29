@@ -5,7 +5,7 @@ import type { Game, Vehicle } from '../../core/types';
 import type { Back } from '../../core/lost';
 import { atLakes } from './data';
 import { Choice } from './choice';
-import { AMIR, home, NEARBY, RED, type Ride } from './rides';
+import { AMIR, called, home, NEARBY, RED, type Ride } from './rides';
 import { busStop, lakeStop, lane, REDCITY, townStop, westStop } from './stops';
 type Spot = { x: number; z: number; yaw: number };
 type Car = Vehicle & { place(x: number, z: number, yaw: number): void };
@@ -84,8 +84,8 @@ export class Trip {
             : q.list
               ? ['Choose a ride']
               : g.player.vehicle
-                ? [`Drive to ${to}, ${R.km} km`, `با موتر به ${be} برو، ${R.kmFa} کیلومتر`]
-                : [`Ride to ${to} in a minivan`, `با مینی‌بس به ${be} برو`];
+                ? [`Drive to ${called(to)}, ${R.km} km`, `با موتر به ${be} برو، ${R.kmFa} کیلومتر`]
+                : [`Ride to ${called(to)} in a minivan`, `با مینی‌بس به ${be} برو`];
         },
         /* these stops lie where missions play: not a word of it there */ enabled: () =>
           !this.busy &&
@@ -225,9 +225,12 @@ export class Trip {
       const told = !out || at || this.seen.has(ride.id);
       if (!told) this.seen.add(ride.id);
       if (!told && !lakes)
-        g.ui.toast([ride.en, ride.fa], [
-          `${ride === RED ? 'The old path up to the fortress starts a little way back along this road.' : ride.tip} ${car ? 'Come back here to drive home.' : 'The minivan will wait here to take you home.'}`,
-        ]);
+        g.ui.toast(
+          [ride.en, ride.fa],
+          [
+            `${ride === RED ? 'The old path up to the fortress starts a little way back along this road.' : ride.tip} ${car ? 'Come back here to drive home.' : 'The minivan will wait here to take you home.'}`,
+          ],
+        );
       if (!told && lakes)
         g.ui.toast(
           ['Band-e Amir', 'بند امیر'],

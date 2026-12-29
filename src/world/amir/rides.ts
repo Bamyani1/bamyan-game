@@ -48,7 +48,7 @@ export const RIDES: Ride[] = !REDCITY
         hours: 0.25,
         card: '7 km up the river to Khawal',
         tip: 'Snow, a lift and skis to borrow, from 6:30 to 17:00.',
-        /* the west verge, clear of the run-out and of the yard of the hut */ stop: (w) => near(w, 1428, 5046, 1424, 5200, 0, -1.2),
+        /* the dry part of the west verge, clear of the run-out and of the yard of the hut */ stop: (w) => near(w, 1433, 5028, 1424, 5200, 0, -0.75),
       },
       AMIR,
       RED,
@@ -94,7 +94,7 @@ export const RIDES: Ride[] = !REDCITY
         hours: 0.08,
         card: '2 km to the high ground south of the town',
         tip: 'The runway on the high ground above the town.',
-        stop: (w) => near(w, -179, 1052, -175, 1080, 0),
+        /* the wall of the plot lies on the west side */ stop: (w) => near(w, -179, 1056, -185, 1020, Math.PI, 1.6),
       },
       {
         id: 'gholghola',
@@ -112,3 +112,11 @@ export const RIDES: Ride[] = !REDCITY
 export const NEARBY = RIDES.filter((r) => r !== AMIR);
 /** What the ride home is called: inside the town only the station is a place to go to. */
 export const home = (r: Ride): [string, string] => (r.km > 3 ? ['Bamyan', 'بامیان'] : ['Bus station', 'ترمینل']);
+const THE: Record<string, string> = {
+  'Ski hill': 'the ski hill',
+  'Kakrak caves': 'the Kakrak caves',
+  'Foladi Valley': 'the Foladi Valley',
+  'Bus station': 'the bus station',
+};
+/** The name as it stands in a sentence. */
+export const called = (en: string) => THE[en] ?? en;

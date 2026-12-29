@@ -2,7 +2,7 @@
 import type { Pair } from '../../core/read';
 import type { Game } from '../../core/types';
 import type { Panel } from '../../ui/panel';
-import { RIDES, type Ride } from './rides';
+import { called, RIDES, type Ride } from './rides';
 export class Choice {
   open = false;
   sel = 0;
@@ -72,7 +72,7 @@ export class Choice {
       note: [R.tip],
       rows: RIDES.map((r) => ({ t: r.en, fa: this.g.settings.dari ? r.fa || undefined : undefined, r: `${r.km} km` })),
       sel: this.sel,
-      main: ['E', [car ? `Drive to ${R.en} in your car` : `Ride to ${R.en} in a minivan`]],
+      main: ['E', [car ? `Drive to ${called(R.en)} in your car` : `Ride to ${called(R.en)} in a minivan`]],
       keys,
     });
   }
