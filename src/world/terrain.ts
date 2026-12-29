@@ -380,7 +380,7 @@ export class Terrain {
         #else
         const float lk=0.;
         #endif
-        float rock=smoothstep(.13+.09*lk,.3+.01*lk,slope+(n1-.5)*.1); float fld=smoothstep(.35,.62,A.r+(n3-.5)*.12)*(1.-rock); float road=smoothstep(.3,.75,A.g+(n3-.5)*.4); float wet=gWet=A.b; float urb=texture2D(tE,uvt).b; vec4 gu=texture2D(tG,mix(uvt,uvw,uTiled)); float wood=gu.a;
+        float rock=smoothstep(.13+.09*lk,.3+.01*lk,slope+(n1-.5)*.1); float fld=smoothstep(.35,.62,A.r+(n3-.5)*.12)*(1.-rock); float road=smoothstep(.3,.75,A.g+(n3-.5)*.4); float wet=gWet=A.b; float urb=texture2D(tE,uvt).b; vec4 gu=lk>.5?vec4(.5,.5,.6,0.):texture2D(tG,mix(uvt,uvw,uTiled)); /* at the lakes tG is the scanned rock */ float wood=gu.a;
         float peb=smoothstep(.06,.4,wet+(n1-.5)*.45*step(.01,wet)+(n3-.5)*.1)*(1.-lk*.85); gFilm=lk*smoothstep(.22,.7,wet+(n3-.5)*.3+(n1-.5)*.15); rock*=1.-peb; fld*=1.-peb*.8; float base=(1.-rock)*(1.-fld)*(1.-road)*(1.-peb); float grv=smoothstep(.42,.72,n2*.6+n1*.4+slope*1.6)*(1.-urb*.7); vec4 c=vec4(0.),nn=vec4(0.); float tw=0.;
         lay(0,vWp.xz,far,base*(1.-grv),c,nn,tw); lay(1,vWp.xz,far,base*grv,c,nn,tw); lay(8,vWp.xz,far,road*(1.-rock),c,nn,tw); lay(7,vWp.xz,far,peb*(1.-rock)*(1.-road),c,nn,tw);
         vec3 wx=dFdx(vWp), wy=dFdy(vWp);
@@ -433,7 +433,7 @@ export class Terrain {
         { float low=(1.-smoothstep(.08,.35,gSunDir.y))*smoothstep(-.12,.02,gSunDir.y); al*=1.+low*mix(.35,.8,f1); /* and light shines through standing leaves */ float lf=low*f1*smoothstep(1.15,1.6,al.g/max(al.r,1e-3)); al*=1.+vec3(1.25,1.,.35)*lf; } /* a low sun lights upright plants, not flat ground: rough earth still catches some, so the two stay close */
         #endif
         gJu*=1.-smoothstep(.13*jw,.21*jw+.001,jd); al=mix(al,vec3(.028,.034,.024),gJu*.92); diffuseColor.rgb*=al; gR=mix(mix(c.a,.35,smoothstep(.85,1.,wet)*.7),.1,gJu); gAO=nn.a;
-        vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(.95,.5,far)*(1.-.92*gJu)*(1.-.85*gFilm); dd*=(1.-gJu)*(1.-.9*gFilm); if(gFilm>.02&&dist<120.) dd.xy+=(vec2(ns(vWp.xz*5.+gTime*vec2(-1.1,.4)),ns(vWp.xz*5.+vec2(9.,gTime*.9)))-.5)*.16*gFilm*(1.-dist/120.); vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,0.,dd.y));`,
+        vec3 dn=nn.xyz*2.-1.; dn.xy*=mix(.95,.5,far)*(1.-.92*gJu)*(1.-.85*gFilm); dd*=(1.-gJu)*(1.-.9*gFilm); if(gFilm>.02&&dist<120.) dd.xy+=(vec2(ns(vWp.xz*5.+gTime*vec2(-1.1,.4)),ns(vWp.xz*5.+vec2(9.,gTime*.9)))-.5)*.16*gFilm*(1.-dist/120.); vec3 T=normalize(vec3(1.,0.,0.)-tn*tn.x); vec3 Bt=cross(T,tn); gN=normalize(tn*max(dn.z,.2)+T*dn.x-Bt*dn.y+vec3(dd.x,dd.z,dd.y));`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
