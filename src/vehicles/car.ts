@@ -1356,7 +1356,7 @@ export class Car implements Vehicle {
     const asleep = !this.kin && this.rest;
     this.root.visible = D < 900;
     if (D < 900) {
-      this.vis.setLod(D < (this.driver === 'player' ? 45 : 24) ? 0 : D < 75 ? 1 : 2, D);
+      this.vis.setLod(D < (this.driver === 'player' || this.spec.kept ? 45 : 24) ? 0 : D < 75 ? 1 : 2, D);
       if (!asleep || this.steer) {
         const W = this.model.wheels;
         for (let i = 0; i < this.nw; i++) {
