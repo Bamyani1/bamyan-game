@@ -592,6 +592,7 @@ export class Terrain {
     return g;
   }
   private lod(all: boolean) {
+    if (!this.mat) return; // a city of tiles alone has no ground of its own
     const c = this.g.camera.position,
       K = FINE[this.g.engine.level];
     let budget = all ? 1e9 : 2;
