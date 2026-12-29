@@ -257,12 +257,12 @@ export const SPECS: Record<Look, Spec> = {
   wagon: {
     ...corolla,
     file: 'wagon',
-    mass: 1220,
-    size: [1.65, 1.45, 4.2, 0.292, 0.7, 1.3, -1.13],
-    seat: [0.35, 0.46, -0.05],
+    mass: 1130,
+    size: [1.68, 1.42, 4.39, 0.292, 0.695, 1.332, -1.093],
+    seat: [0.36, 0.44, 0.02],
     cargo: [0, 0.75, -1.5],
-    cabin: [-1.95, 0.95],
-    belt: 0.87,
+    cabin: [-1.95, 1.0],
+    belt: 0.95,
   },
   jeep: {
     ...hilux,

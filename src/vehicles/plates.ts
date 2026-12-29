@@ -3,7 +3,7 @@ import * as THREE from 'three';
 /** Where the plates sit: height, distance from the middle and shift to the side, at the front and at the back; s is the size against a car's plate. */
 const AT: Record<string, { f?: [number, number, number?]; r?: [number, number, number?]; s?: number }> = {
   corolla: { f: [0.47, 2.102], r: [0.72, 2.021] },
-  wagon: { f: [0.45, 2.201], r: [0.65, 2.09] },
+  wagon: { f: [0.43, 2.15], r: [0.79, 2.1] },
   hilux: { f: [0.52, 2.406], r: [0.78, 2.338] },
   jeep: { f: [0.6, 2.496], r: [0.6, 2.51] },
   surf: { f: [0.64, 2.277], r: [0.64, 2.264, -0.53] },
