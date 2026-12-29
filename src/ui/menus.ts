@@ -11,7 +11,7 @@ import { arrow, badge, glyph, line, TINT, type Layers, type View } from './mapdr
 import { AREA, TESTERS } from '../core/testers';
 import { thanks } from './thanks';
 import { away, everywhere, farTo, km, PLACES, TRIP, wayTo, QUARTERS, STREETS, type Place } from './places';
-import { HOW, board, drawBoard, tripSigns, type Board } from './tripsign';
+import { HOW, allBoards, drawBoard, tripSigns, type Board } from './tripsign';
 import { landOf } from './valleymap';
 import { at, calm, el, looks, type Hud } from './index';
 import { creditLines } from './credits';
@@ -253,6 +253,7 @@ const WORDS: Record<string, string> = {
   bowl: 'restaurant food',
   house: 'village',
   bus: 'bus minivan trip',
+  ski: 'ski skiing snow lift race',
   office: 'office',
   fuel: 'fuel petrol',
 };
@@ -1564,7 +1565,7 @@ export class Menus {
     }
     mk(this.g.player.position.x, this.g.player.position.z, 12 * D);
     const marks = [...boxes];
-    this.boards = tripSigns(this.g.world, this.g.player.position).map((q) => board(x, q, X(q.x), Y(q.z), [L0, 0, v.w - 4.6 * R, v.h - 10 * R], R, marks));
+    this.boards = allBoards(x, tripSigns(this.g.world, this.g.player.position), (q) => [X(q.x), Y(q.z)], [L0, 0, v.w - 4.6 * R, v.h - 10 * R], R, marks);
     boxes.push(...this.boards.map((b) => b.box));
     if (N) {
       const ps = everywhere()
@@ -1573,7 +1574,7 @@ export class Menus {
             b = Y(p.z);
           return (
             seen(a, b) &&
-            (!this.boards.length || p.id !== 'toamir') &&
+            (!this.boards.length || (p.id !== 'toamir' && p.k !== 'ski')) &&
             (p === this.picked || p.imp >= (z < 0.12 ? 3 : z < 0.3 ? (Math.abs(p.x) < 2048 && Math.abs(p.z) < 2048 ? 3 : 2) : z < 0.52 ? 2 : z < 1.05 ? 1 : 0))
           );
         })

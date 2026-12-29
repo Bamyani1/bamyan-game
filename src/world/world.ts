@@ -332,7 +332,7 @@ export class World {
     this.valley = v;
     this.end = v && new End(v.tiles);
     for (const r of v?.tracks ?? []) this.tracks.push(new Track(r));
-    /* nothing grows and no stone lies on a ski run */ for (const r of v?.runs ?? []) for (let i = 0; i < r.p.length; i += 6) this.clear.push([r.p[i], r.p[i + 2], r.w / 2 - 0.5]);
+    /* nothing grows and no stone lies on a ski run and under its lift */ for (const r of v?.runs ?? []) for (let i = 0; i < r.p.length; i += 6) this.clear.push([r.p[i], r.p[i + 2], r.w / 2 + 2.5]);
     const both = <K extends 'roads' | 'nodes' | 'rivers' | 'bridges' | 'places'>(k: K) => (v ? [...this.j[k], ...v[k]] : this.j[k]) as WorldJson[K];
     this.nodes = both('nodes');
     this.rivers = both('rivers');

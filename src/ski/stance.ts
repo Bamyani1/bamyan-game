@@ -12,7 +12,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   q = new THREE.Quaternion(),
   m = new THREE.Matrix4(),
   e = new THREE.Euler(),
-  DOWN = V(0, -1, 0);
+  DOWN = V(0, -1, 0),
+  HANG = V(0, -1, -0.22);
 const clamp = (x: number, lo = 0, hi = 1) => (x < lo ? lo : x > hi ? hi : x),
   smooth = (x: number) => {
     x = clamp(x);
@@ -31,6 +32,7 @@ const arm = (x: number, y: number, z: number, dx: number, dy: number, dz: number
   FORE = arm(0.3, 0.32, 0.58, 0.04, -0.97, -0.22),
   LAST = arm(0.32, -0.12, -0.3, 0.1, -0.36, -0.93),
   STAB = arm(0.36, 0.2, 0.6, 0.12, -0.96, 0.26),
+  /** at the rope: it runs on his right, his left hand comes across to it */ ROPE = [arm(-0.3, 0.03, 0.24, 0.2, -0.75, -0.62), arm(0.37, 0.07, 0.52, 0, -0.75, -0.65)],
   FLY = arm(0.46, 0.24, 0.36, 0.3, -0.55, -0.78);
 
 export class Stance {
@@ -52,6 +54,7 @@ export class Stance {
   private lift = [0, 0];
   private step = [0, 0];
   private toes = 0;
+  /** 0..1 both hands on the rope of the lift */ private rope = 0;
   private skiAt = [new THREE.Matrix4(), new THREE.Matrix4()];
   private poleAt = [new THREE.Matrix4(), new THREE.Matrix4()];
   private offs: THREE.Matrix4[] | null = null;
@@ -60,7 +63,7 @@ export class Stance {
     return 0.05 + 0.34 * this.sink;
   }
   start() {
-    this.give = this.giveV = this.along = this.pitch = this.roll = this.speed = this.fly = this.toes = 0;
+    this.give = this.giveV = this.along = this.pitch = this.roll = this.speed = this.fly = this.toes = this.rope = 0;
     this.sink = 0.1;
     this.bend = 0.3;
     this.stab = [9, 9];
@@ -89,7 +92,7 @@ export class Stance {
     r.sink = r.bend = r.twist = r.elbows = r.tilt = 0;
   }
   /** Before the bones are placed. */
-  pose(r: Rig, g: Glide, dt: number) {
+  pose(r: Rig, g: Glide, dt: number, roped = false) {
     this.offs = null;
     const k = (n: number) => 1 - Math.exp(-n * dt),
       v = g.speed,
@@ -98,6 +101,7 @@ export class Stance {
     if (dt > 0) this.along += (clamp((v - this.speed) / dt, -9, 6) - this.along) * k(5);
     this.speed = v;
     this.fly += ((air ? 1 : 0) - this.fly) * k(air ? 7 : 12);
+    this.rope += ((roped ? 1 : 0) - this.rope) * k(7);
     // a landing goes into his knees and comes back out of them
     if (g.hit > 0.6) this.giveV += Math.min(3.2, g.hit * 0.36);
     for (let left = dt; left > 1e-5; ) {
@@ -135,7 +139,7 @@ export class Stance {
     r.sink = sink;
     r.bend = Math.min(1.25, this.bend + this.give * 1.1);
     /* legs lean more than the chest, which looks down the hill */ r.tilt = 0.34 * R;
-    r.twist = clamp(wrap(g.way - h) * 0.75 - g.rate * 0.16, -0.95, 0.95);
+    r.twist = clamp(wrap(g.way - h) * 0.75 - g.rate * 0.16 - 0.3 * this.rope, -0.95, 0.95);
     r.lookPitch = Math.min(0.75, r.lookPitch + r.bend * 0.62);
     r.lookYaw = clamp(r.lookYaw + clamp(wrap(g.way - h), -0.6, 0.6) * 0.6 + g.rate * 0.12, -1.1, 1.1);
     r.elbows = 0.75;
@@ -212,6 +216,10 @@ export class Stance {
       D.lerp(a.copy(STAB.d).setZ(STAB.d.z - 1.1 * smooth((t - 0.16) / 0.36)), w);
       quick = 26;
     }
+    if (this.rope > 0.01) {
+      P.lerp(a.copy(ROPE[i].p).setY(ROPE[i].p.y + hip), this.rope);
+      D.lerp(ROPE[i].d, this.rope);
+    }
     P.x *= s;
     D.x *= s;
     H.p.lerp(P, o.k(quick));
@@ -248,7 +256,7 @@ export class Stance {
         S.matrix.copy(this.skiAt[i]);
         r.palm(i, a);
         a.addScaledVector(r.palms[i].n, 0.012);
-        q.setFromUnitVectors(DOWN, this.stick[i]);
+        /* at the rope the poles hang from his wrists */ q.setFromUnitVectors(DOWN, c.copy(this.stick[i]).lerp(HANG, 0.9 * this.rope).normalize());
         P.matrix.copy(this.poleAt[i].compose(a, q, b.set(1, 1, 1)));
       }
       S.matrixWorldNeedsUpdate = P.matrixWorldNeedsUpdate = true;

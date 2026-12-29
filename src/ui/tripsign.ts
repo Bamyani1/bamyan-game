@@ -1,9 +1,9 @@
-/** The road signs on the drawn map: to Band-e Amir and to Shahr-e Zuhak from the town, back to Bamyan from there. Each stands where the minivan waits. When that spot is outside the picture, it stays at its edge and points there. */
+/** The road signs on the drawn map: to Band-e Amir, to Shahr-e Zuhak and to the ski hill from the town, back to Bamyan from there. Those of the trips stand where the minivan waits. When that spot is outside the picture, it stays at its edge and points there. */
 import type { World } from '../world/world';
 import { busStop, lakeStop, REDCITY, redStop, townStop, westStop } from '../world/amir/stops';
 import { badge } from './mapdraw';
 import { TESTERS } from '../core/testers';
-import type { Place } from './places';
+import { PLACES, type Place } from './places';
 const INK = '#f2efe2',
   BLUE = '#1b4f9b';
 /** How to get there, in both languages. The key itself stands beside the minivan. */
@@ -14,7 +14,10 @@ export const HOW: [string, string] = [
 let made: Place[] | null = null;
 /** The signs of the land the player is in, each at the start that is nearer to him. None when the lakes are not there. */
 export function tripSigns(w: World, me: { x: number; z: number }): Place[] {
-  if (!w.amir || TESTERS) return [];
+  const hill = w.valley?.runs?.length && !w.atLakes && PLACES.find((p) => p.k === 'ski'),
+    d = hill ? Math.hypot(hill.x - me.x, hill.z - me.z) / 1000 : 0,
+    ski = hill ? [{ ...hill, km: d > 0.95 ? Math.round(d) : Math.max(0.1, Math.round(d * 10) / 10) }] : [];
+  if (!w.amir || TESTERS) return ski;
   made ??= [townStop(w).van, westStop(w).van, lakeStop(w).van, ...(REDCITY ? [busStop(w).van, redStop(w).van] : [])].map((p, i): Place => ({
     id: 'trip',
     en: i < 2 ? 'Band-e Amir' : i === 3 ? 'Shahr-e Zuhak' : 'Bamyan',
@@ -28,7 +31,7 @@ export function tripSigns(w: World, me: { x: number; z: number }): Place[] {
   }));
   const far = (p: Place) => Math.hypot(p.x - me.x, p.z - me.z),
     near = (l: Place[]) => l.sort((a, b) => far(a) - far(b)).slice(0, 1);
-  return w.atLakes ? [made[2]] : [...near(made.slice(0, 2)), ...near(made.slice(3))];
+  return w.atLakes ? [made[2]] : [...near(made.slice(0, 2)), ...near(made.slice(3)), ...ski];
 }
 export type Box = [number, number, number, number];
 export interface Board {
@@ -38,7 +41,7 @@ export interface Board {
   /** the way to the spot, seen from the board */ turn: number;
 }
 /** Finds room for the sign: x,y is its spot in the picture, room the part of the picture nothing else covers, R the size of a letter. busy: marks it should not cover if there is another way. */
-export function board(x: CanvasRenderingContext2D, p: Place, X: number, Y: number, room: Box, R: number, busy: Box[] = []): Board {
+function board(x: CanvasRenderingContext2D, p: Place, X: number, Y: number, room: Box, R: number, busy: Box[] = []): Board {
   x.save();
   x.font = `600 ${1.12 * R}px Kufi`;
   const w = Math.max(x.measureText(p.en).width + 5.2 * R, 11 * R),
@@ -55,6 +58,24 @@ export function board(x: CanvasRenderingContext2D, p: Place, X: number, Y: numbe
     cy = high(!seen ? Y : under ? down : up);
   return { p, box: [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], foot: seen ? [X, Y] : null, turn: Math.atan2(Y - cy, X - cx) };
 }
+/** All signs of the picture. Two at the same edge stand side by side. */
+export function allBoards(x: CanvasRenderingContext2D, l: Place[], at: (p: Place) => [number, number], room: Box, R: number, busy: Box[]) {
+  const out: Board[] = [];
+  for (const p of l) {
+    const [X, Y] = at(p),
+      b = board(x, p, X, Y, room, R, busy);
+    for (const { box: o } of b.foot ? [] : out) {
+      const q = b.box,
+        w = q[2] - q[0];
+      if (q[2] < o[0] || q[0] > o[2] || q[3] < o[1] || q[1] > o[3]) continue;
+      q[0] = o[2] + w + 2 * R < room[2] ? o[2] + R : o[0] - w - R;
+      q[2] = q[0] + w;
+      b.turn = Math.atan2(Y - (q[1] + q[3]) / 2, X - (q[0] + q[2]) / 2);
+    }
+    out.push(b);
+  }
+  return out;
+}
 export function drawBoard(x: CanvasRenderingContext2D, b: Board, R: number, dari: boolean) {
   const [x0, y0, x1, y1] = b.box,
     cx = (x0 + x1) / 2,
@@ -70,7 +91,7 @@ export function drawBoard(x: CanvasRenderingContext2D, b: Board, R: number, dari
     x.stroke();
     x.save();
     x.translate(b.foot[0], b.foot[1]);
-    badge(x, 'bus', 0.8 * R, false, BLUE);
+    badge(x, b.p.k, 0.8 * R, false, BLUE);
     x.restore();
   } else {
     /* an arrow on the edge of the board, towards the spot */ const c = Math.cos(b.turn),
