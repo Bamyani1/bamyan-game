@@ -1323,7 +1323,7 @@ try {
             race = (s === 'climb' || s === 'lakes') && life.acts.find((a) => a.info.id === s),
             up = race && race.way;
           window.__pts = up
-            ? up.x.map((x, i) => [x, up.z[i]]).filter((_, i) => up.s[i] > race.start && i % 3 === 0)
+            ? up.x.map((x, i) => [x, up.z[i]]).filter((_, i) => up.s[i] > race.start && up.s[i] < race.start + 4700 && i % 3 === 0)
             : far
             ? P.route(...far)
             : foot
