@@ -11,6 +11,7 @@
 - Buggy: 720 kg, engine behind the seats, rear-wheel drive, 30 cm of soft spring travel and knobbly tyres that hold 14 percent better on loose ground (`Spec.loose`). It is quicker than every other vehicle on dirt and its tail slides out about 11 degrees in a fast bend there. No source gives figures for such a home-built car: its ranges in `drive-real.mjs` are estimates from weight and power. Its arms and springs are drawn by `vehicles/links.ts` from numbers in the model file. The wheels stand free, so its solid shape is a narrow body with a bar over each axle (`Spec.open`).
 - Bugatti: 1995 kg, 1103 kW in the real one, all four wheels driven, 0 to 100 in 2.7 s, 320 km/h. S brakes harder than any real car (`Spec.bite`): from 130 km/h 25 m on tar, 31 m on dirt. Space is not a handbrake but stops it at once (`Spec.halt`): 8 m from 130 km/h, 28 m from 280, always straight, also in the air. `Spec.calm` keeps its tail in on loose ground.
 - Urus for rough ground: 2380 kg, all four wheels driven, big tyres. 0 to 100 in 3.8 s, 252 km/h, climbs 32 degrees. `Spec.loose` gives it more hold on dirt and grass than other cars.
+- Utopia: 1450 kg, only the rear wheels driven, short lag, seven gears. 0 to 100 in 3.0 s, 331 km/h, turning circle 12 m. Space and W while standing revs the engine.
 - The buggy felt sleepy and was woken up in December 2026. Only this vehicle changed:
 
 | Buggy | Before | Now |
