@@ -544,9 +544,8 @@ export class Village {
     s.state = 2;
     s.parked = d.parked;
     if (d.faces) {
-      /* its stalls stay, its shops have the numbers of this tile */ const l = d.faces.at,
-        n = s.t.base ?? 0;
-      for (let q = 3; q < l.length; q += 6) l[q] = l[q] < GOODS || n < 0 ? 0 : l[q] + n;
+      /* its stalls stay, its shops have the numbers of this tile */ const n = s.t.base ?? 0;
+      for (const l of [d.faces.at, d.faces.tops?.at ?? []]) for (let q = 3; q < l.length; q += 6) l[q] = l[q] < GOODS || n < 0 ? 0 : l[q] + n;
       this.g.world.faces.add(`village ${s.x0},${s.z0}`, d.faces, middleOf(s.t.i), middleOf(s.t.k));
     }
     if (c) {

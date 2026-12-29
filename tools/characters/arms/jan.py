@@ -137,7 +137,7 @@ def pieces(D, suit):
         shift = 0 if sign > 0 else 0.492
         inside = {i for f, t in zip(wool.faces, wool.uv) if ((t >= [BOX[0] + shift, BOX[1]]) & (t <= [BOX[2] + shift, BOX[3]])).all() for i in f}
         sleeve = part(wool, layer & np.isin(i, list(inside)) & ((wool.points - a) @ up < HIGH))
-        sleeve = fewer(sleeve, 0.36)
+        sleeve = fewer(sleeve, 0.12)
         longer(sleeve, up, a, shift)
         cuff = next(x for x in D['jacket']['leather'] if x.name == f'cuff{S}')
         for x in (sleeve, cuff):

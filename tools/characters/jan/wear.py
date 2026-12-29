@@ -6,6 +6,7 @@ A piece carries: points, faces, uv per face corner, joint weights per point.
 
 import bmesh
 import bpy
+import cv2
 import numpy as np
 
 
@@ -96,6 +97,15 @@ class Piece:
         bpy.data.objects.remove(o)
         return p
 
+    def split(self, levels=1):
+        """Every face in four, `levels` times, without bending anything."""
+        o = self.object()
+        m = o.modifiers.new("s", "SUBSURF")
+        m.subdivision_type, m.levels = "SIMPLE", levels
+        p = Piece.take(o, self.names, self.name)
+        bpy.data.objects.remove(o)
+        return p
+
     def _back(self, b, o):
         b.to_mesh(o.data)
         b.free()
@@ -182,6 +192,16 @@ class Surface:
             f = self.tri[near[i][k]]
             out_p[i], out_n[i], out_w[i] = w @ self.p.points[f], w @ self.n[f], w @ self.p.weights[f]
         return out_p, out_n / np.maximum(np.linalg.norm(out_n, axis=1, keepdims=True), 1e-9), out_w
+
+
+def lifted(p, picture, tall):
+    """Height of every point in a grey picture on its flat places, in metres; tall: from black to white."""
+    h = (cv2.imread(picture, cv2.IMREAD_UNCHANGED).astype(np.float32) - 32768) / 65535 * tall
+    i, t = np.concatenate(p.faces), np.concatenate(p.uv)
+    x, y = (np.clip(t[:, k] * h.shape[1 - k] - 0.5, 0, h.shape[1 - k] - 1).astype(np.float32) for k in (0, 1))
+    n = -len(x) % 1024
+    v = cv2.remap(h, *(np.pad(a, (0, n)).reshape(-1, 1024) for a in (x, y)), cv2.INTER_LINEAR).ravel()[: len(x)]
+    return np.bincount(i, v, len(p.points)) / np.maximum(np.bincount(i, minlength=len(p.points)), 1)
 
 
 def grid(nu, nv):

@@ -515,6 +515,7 @@ export class Hero implements PlayerApi {
   private token = {};
   /** what he sits on now, and the time until he goes on from the squat between standing and sitting */ sitting: 'sit_ground' | 'sit_chair' | null = null;
   private sinkT = 0;
+  /** metres that he comes down for his trousers to touch the ground */ private seat = 0;
   /** his seat is behind the place where he stands */ private behind = false;
   private get back() {
     return -0.4 * this.rig!.tall;
@@ -1939,6 +1940,11 @@ export class Hero implements PlayerApi {
       }
     }
   }
+  /** A road is drawn this much above the ground that carries him. */
+  private paved(p: { x: number; y: number; z: number }) {
+    const w = this.g.world;
+    return p.y < w.heightAt(p.x, p.z) + 0.1 ? 0.018 * Math.min(1, w.roadAt(p.x, p.z) * 1.5) : 0;
+  }
   private lap = false;
   private teleportSoft(w: THREE.Vector3, yaw: number) {
     const y = this.g.physics.groundY(w.x, w.y + 1, w.z, 4) ?? this.g.world.floorAt(w.x, w.z, w.y);
@@ -1965,6 +1971,10 @@ export class Hero implements PlayerApi {
       if (this.root.parent !== g.scene) g.scene.add(this.root);
       this.root.position.copy(this.position);
       this.root.position.y -= 0.02;
+      this.root.position.y += this.paved(this.position);
+      if (this.rig) this.rig.laps += ((this.sitting && this.sinkT <= 0 ? 1 : 0) - this.rig.laps) * (1 - Math.exp(-5 * dt));
+      this.seat += ((this.sitting === 'sit_ground' ? 0.035 : 0) - this.seat) * (1 - Math.exp(-4 * dt));
+      this.root.position.y -= this.seat;
       if (this.trail.lengthSq() > 1e-6) {
         this.root.position.add(this.trail);
         this.trail.multiplyScalar(Math.exp(-7 * dt));
@@ -2214,7 +2224,7 @@ export class Hero implements PlayerApi {
           _v.z += inn.z;
           const h = g.physics.raycast(_v, DOWN, 1.25, SOLID);
           if (h && h.normal.y > 0.5) {
-            let y = h.point.y;
+            let y = h.point.y + this.paved(h.point);
             r.footN[i].set(h.normal.x * c - h.normal.z * s, h.normal.y, h.normal.x * s + h.normal.z * c);
             if (fv > 0.8 && fv < 12) {
               /* a foot on its way sees the stair it is about to reach */ const k = Math.min(0.09, 0.3 / fv);

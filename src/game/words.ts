@@ -3,8 +3,8 @@ import type { Game } from '../core/types';
 /** A car that comes when its word is typed: its look, and the name shown. */
 const car = (look: string, name: string) => (g: Game) =>
   void g.vehicles.bring(look).then((q) => {
-    if (q === 'here') g.ui.toast([name], ['It stands close to you. Get in with {E}.']);
-    else if (q === 'none') g.ui.toast(['No room for the ' + name], ['Go to a road or an open place and type it again.']);
+    if (q === 'here') g.ui.toast([name], ['It stands close to you. Get in with {E}.'], false, true);
+    else if (q === 'none') g.ui.toast(['No room for the ' + name], ['Go to a road or an open place and type it again.'], false, true);
   });
 /** Words that do something when they are typed while playing. */
 const WORDS: Record<string, (g: Game) => void> = {

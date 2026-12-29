@@ -37,6 +37,7 @@ export interface Spec {
   cargo: [number, number, number];
   cabin: [number, number] /** z range of the cabin */;
   belt: number;
+  /** what is above the belt, for knocks, when it is no box: distance forward, height, half the width */ roof?: [number, number, number][];
   bike?: boolean;
   /** wheels that stand free of the body: half the width of the body between them; size[0] is then the width over the wheels */ open?: number;
   /** hold of knobbly tyres on loose ground */ loose?: number;
@@ -453,6 +454,15 @@ SPECS.bugatti = {
   cargo: [0, 0.75, 1.5],
   cabin: [-0.55, 1.3],
   belt: 0.92,
+  roof: [
+    [-1.9, 0.94, 0.7],
+    [-1.5, 1.04, 0.67],
+    [-0.9, 1.17, 0.68],
+    [-0.4, 1.24, 0.64],
+    [0.2, 1.24, 0.62],
+    [0.6, 1.17, 0.55],
+    [1.1, 0.98, 0.5],
+  ],
   /* the word brings the next one each time */ colors: [0xff5a00, 0x7a1fe0, 0x35e010, 0xff1f8a, 0x00d5d0, 0xffd800, 0x1238ff, 0xe00808, 0xc6ff00, 0xd99a1c],
 };
 /** Lamborghini Urus made ready for rough ground, 10 cm higher, on knobbly tyres and with a loaded roof. Real: 2200 kg, 478 kW, all four wheels driven, 0 to 100 in 3.6 s, 305 km/h; these tyres and the roof cost it some of that. */

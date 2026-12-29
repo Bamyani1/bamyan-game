@@ -255,7 +255,8 @@ export class Mixer {
 
   constructor(base: string) {
     this.base = base;
-    const c = (this.ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 44100 }));
+    /* On Windows the smallest buffer, 10 ms, runs dry while the game draws: heard as crackling. 60 ms are still too short to hear a shot come late. */ const calm = /Windows/.test(navigator.userAgent),
+      c = (this.ctx = new AudioContext({ latencyHint: calm ? 0.06 : 'interactive', sampleRate: 44100 }));
     const G = (to: AudioNode, v = 1) => {
       const n = c.createGain();
       n.gain.value = v;
