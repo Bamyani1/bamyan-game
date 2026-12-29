@@ -140,7 +140,7 @@ export function create(g: Game): System {
       {
         const S = THREE.MathUtils.smoothstep,
           t = g.sky.time;
-        calm.value = Math.max(1 - S(t, 8, 10.5), S(t, 16.4, 18.4)) * (1 - S(g.sky.wind, 0.3, 0.6));
+        calm.value = Math.max(1 - S(t, 8, 10.5), S(t, 16.4, 18.4), 0.4) * (1 - S(g.sky.wind, 0.3, 0.6));
       }
       edge?.update(dt);
       w.wash?.update();
