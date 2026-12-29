@@ -95,7 +95,7 @@ def twin(o):
 def outward(o):
     """Pieces that are only seen from behind are turned round: the game draws a back as lining."""
     from mathutils.bvhtree import BVHTree
-    me=o.data;clear=[i for i,m in enumerate(me.materials) if "glass" in m.name];co=[v.co for v in me.vertices];solid=[tuple(p.vertices) for p in me.polygons if p.material_index not in clear];T=BVHTree.FromPolygons(co,solid);g=np.random.default_rng(3);D=g.normal(size=(64,3));D/=np.linalg.norm(D,axis=1)[:,None];D=[Vector(d) for d in D];turn=[]
+    me=o.data;clear=[i for i,m in enumerate(me.materials) if any(w in m.name for w in ("glass","lens","film"))];co=[v.co for v in me.vertices];solid=[tuple(p.vertices) for p in me.polygons if p.material_index not in clear];T=BVHTree.FromPolygons(co,solid);g=np.random.default_rng(3);D=g.normal(size=(64,3));D/=np.linalg.norm(D,axis=1)[:,None];D=[Vector(d) for d in D];turn=[]
     up=list(range(len(me.vertices)))
     def root(i):
         while up[i]!=i: up[i]=up[up[i]];i=up[i]

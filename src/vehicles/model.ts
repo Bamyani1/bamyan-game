@@ -1,3 +1,4 @@
+import { Loads } from './loads';
 import * as THREE from 'three';
 import { PAINT } from './paint';
 import { KINDS, SURFACE } from './surface';
@@ -72,7 +73,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       if(vM.w>1.5&&vM.z>.5&&vM.z<1.5) bc*=mix(vec3(1.),vC.rgb,vC.a*(1.-.85*kept)); /* distant versions: paint shading baked into the corners */
     #endif
     float kd=floor(vM.z+.5); if(kd==8.&&vM.w<.9) kd=9.+floor(4.5-4.*vM.w); /* 10 to 13 */
-    float fine=smoothstep(2.6,.9,fwidth(vL.x+vL.y)*800.); /* ribs of the lamp glass, 8 mm, gone before they flicker */ if(kd==2.&&kept>.5); else if(kd==2.&&vC.a<.5){ float fl=.5+.5*fine*sin(vL.x*800.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.16,.18,.2),vec3(.93,.95,.95),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
+    float fine=smoothstep(2.6,.9,fwidth(vL.x+vL.y)*800.); /* ribs of the lamp glass, 8 mm, gone before they flicker */ if(kd==2.&&kept>.5); else if(kd==2.&&vC.a<.5){ float fl=.5+.5*fine*sin(vL.x*800.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.3,.32,.34),vec3(.95,.97,.97),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
     else if(kd==2.) bc*=.86+.2*fine*sin(vL.x*800.);
     else if(kd==3.){ vec2 q=abs(fract(vL.xy*130.)-.5); bc*=mix(1.,.55+.8*smoothstep(.48,.1,max(q.x,q.y)),fine); }
     else if(kd==4.||kd==6.) bc*=.92+.2*fine*sin(vL.y*800.);
@@ -94,7 +95,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       '#include <color_fragment>',
       `
     if(vM.z>.5&&vM.z<1.5){ float sc=smoothstep(.86-.42*vB.x,.95-.3*vB.x,vn(vL*vec3(2.6,4.,2.1)+vec3(vn(vL*5.),vn(vL*6.+3.),vn(vL*5.5+7.))*1.6)*.55+vn(vL*13.)*.28+vn(vL*37.)*.17); bc=mix(bc,vec3(.09,.075,.06),sc*smoothstep(.05,.7,vB.x)); bc*=1.-.32*vB.x*nz; ${PAINT.coat}
-      float hl=vn(vL*vec3(5.,150.,2.2)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.62,.6,.56),smoothstep(.62,.72,hl)*.5*(1.-kept)); /* hairline scratches */
+      float hl=vn(vec3(vL.x*7.,vL.y*260.+vL.z*22.,vL.z*3.)+7.)*vn(vL*vec3(2.,9.,1.7)+3.); bc=mix(bc,vec3(.5,.49,.46),smoothstep(.62,.74,hl)*.26*(1.-kept)); /* hairline scratches */
       float cp=vn(vL*150.)*vn(vL*31.+5.), hitk=max(smoothstep(.5,.24,vL.y),smoothstep(1.75,2.1,vL.z)*smoothstep(.9,.6,vL.y)); bc=mix(bc,vec3(.13,.085,.055),smoothstep(.70,.76,cp+.16*hitk)*.8*(1.-kept)); /* stone chips: a few millimetres, on the nose and along the sills */ }
     ${SURFACE.colour}
     if(!gl_FrontFacing&&kd!=7.&&kd!=11.){ bc=vL.y>.38?vec3(.30,.27,.23)*(.8+.3*nz):vec3(.03); vDust*=.2; } /* the back of a panel seen from inside: lining */
@@ -165,12 +166,14 @@ export class Models {
   map = new Map<string, Model>();
   /** files that really loaded */ ok = new Set<string>();
   private mats = new Map<string, THREE.MeshStandardMaterial>();
+  loads = new Loads();
   driver!: THREE.BufferGeometry;
   plain!: THREE.MeshStandardMaterial;
   /** picture sheet shared by all: rugs, painted boards, sacks */ private kit: THREE.Texture | null = null;
   constructor(private g: Game) {}
   async init() {
     this.riders = new Riders(this.g);
+    const roof = this.loads.init(this.g);
     void this.riders.init();
     this.plain = this.material(null, null, null, false, false);
     this.driver = figure();
@@ -183,6 +186,7 @@ export class Models {
       () => null,
     );
     await Promise.all([...new Set(Object.values(SPECS).flatMap((s) => (s.late ? [] : [s.file])))].map((f) => this.load(f)));
+    await roof;
   }
   /** Fetches and builds one file. */
   async load(f: string) {
@@ -1007,14 +1011,22 @@ export class Visual {
     D.matrixWorldNeedsUpdate = true;
   }
   taxi = false;
+  private roof: THREE.Mesh | null = null;
+  /** Ties a load on the roof (loads.ts), or takes it off. */
+  carry(m: THREE.Mesh | null) {
+    if (this.roof) this.root.remove(this.roof);
+    this.roof = m;
+    if (m) this.root.add(m);
+  }
   private extra: THREE.Mesh | null = null;
   private plate: THREE.Mesh | null = null;
   top = new THREE.Vector3();
   /** Number plates, a roof sign for taxis, a light bar for the police. */
   dress(kind: VehicleKind) {
     this.taxi = kind === 'taxi';
+    this.carry(null);
     if (this.plate) this.root.remove(this.plate);
-    this.plate = plates(this.model.spec.file, this.taxi);
+    this.plate = plates(this.model.spec.file, this.taxi || this.model.spec.file === 'hiace'); /* those that carry people for money: yellow */
     if (this.plate) {
       this.plate.visible = this.lod <= 0;
       this.root.add(this.plate);
@@ -1097,6 +1109,7 @@ export class Visual {
       this.far.boundingSphere = this.far.geometry.boundingSphere;
     }
     this.driver.castShadow = sh === 2;
+    if (this.roof) this.roof.castShadow = sh > 0;
     if (this.plate) this.plate.visible = near;
     if (this.extra) {
       this.extra.visible = l < 2;

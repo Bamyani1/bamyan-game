@@ -6,20 +6,20 @@ import { Car, type Ctx } from './car';
 import { ParkedRows } from './parked';
 import { SPECS, clamp } from './specs';
 const MIX: [VehicleKind, number][] = [
-  ['taxi', 0.26],
-  ['corolla', 0.27],
-  ['van', 0.12],
-  ['motorbike', 0.15],
+  ['corolla', 0.3],
+  ['taxi', 0.22],
+  ['motorbike', 0.16],
+  ['van', 0.13],
   ['zarang', 0.1],
-  ['hilux', 0.06],
+  ['hilux', 0.05],
   ['truck', 0.04],
 ];
 /** Out on the country roads: more lorries, vans and pickups, few taxis. */ const COUNTRY: [VehicleKind, number][] = [
-  ['corolla', 0.22],
-  ['van', 0.23],
-  ['truck', 0.17],
-  ['hilux', 0.14],
-  ['motorbike', 0.15],
+  ['van', 0.24],
+  ['corolla', 0.23],
+  ['truck', 0.18],
+  ['motorbike', 0.14],
+  ['hilux', 0.12],
   ['taxi', 0.06],
   ['zarang', 0.03],
 ];
@@ -177,6 +177,7 @@ export class Traffic {
           z = q.z + (dx / l) * k * off;
         const c = new Car(this.x, kind, { x, z, yaw: Math.atan2(dx * k, dz * k), look: this.x.models.vary(kind) });
         c.driver = 'ai';
+        c.vis.carry(this.x.models.loads.mesh(this.x.models.loads.pick(c.spec.file, Math.random())));
         if (!c.spec.bike && kind !== 'zarang' && c.look !== 'tractor')
           c.pass =
             kind === 'police'
@@ -185,7 +186,7 @@ export class Traffic {
                 ? Math.random() < 0.6
                   ? 1
                   : 0
-                : (Math.random() < 0.6 ? 1 : 0) | (Math.random() < 0.4 ? 2 : 0) | (Math.random() < 0.45 ? 4 : 0);
+                : (Math.random() < 0.6 ? 1 : 0) | (Math.random() < 0.4 ? 2 : 0) | (Math.random() < 0.45 ? 4 : 0) | (kind === 'van' ? (Math.random() * 4) << 3 : 0);
         c.brain = new Brain(c, null, this.x, { i: q.i, fwd });
         c.brain.v = open > 0.5 ? 12 : 6;
         return c;

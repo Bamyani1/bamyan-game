@@ -184,7 +184,7 @@ def bake_wear(o,name,res=1024,dust_h=.75,dust=(.42,.33,.23),amount=.95,ao_dist=.
         for m,b in keep:
             nt=m.node_tree;e=nt.nodes["E"];nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"],e.inputs[0])
         s.cycles.samples=1;q=run("p","EMIT",1)[...,:3];cut=np.ones((res,res),"f");co=np.array([p[:] for p in seams]);lo_,hi_=co.min(0)-.02,co.max(0)+.02
-        near=((q>lo_)&(q<hi_)).all(-1)&(np.abs(q[...,0])>.3)
+        near=((q>lo_)&(q<hi_)).all(-1)&(np.abs(q[...,0])>min(.3,np.abs(co[:,0]).min()-.01))
         for y,x in zip(*np.nonzero(near)): cut[y,x]=k.find(q[y,x])[2]
         cut=np.where(near,.2+.8*np.clip((cut-.001)/.0045,0,1)**.8,1)
     du=np.clip(d[...,0]*amount,0,1)[...,None];cav=np.clip((1-ao)*.5,0,.5)[...,None]
