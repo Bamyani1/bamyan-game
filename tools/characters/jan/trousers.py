@@ -3,17 +3,17 @@
 import os
 
 import bpy  # noqa: F401  (must come before wear, it brings bmesh)
-import cv2
 import numpy as np
 
 from fall import fall, soft_noise
-from wear import Piece, Surface, button, flap, patch, ribbon, solid
+from wear import Piece, Surface, button, flap, lifted, patch, ribbon, solid
 
 WAIST, BAND, TOP, HEM = 0.962, 0.040, 0.800, 0.200
 ARC, INNER = 48, 16  # steps from the middle of the front round the outside to the middle of the back, and along the inside
 HIPS, LEG = 26, 92  # rows
 LOW, HIGH = 0.190, 0.970  # heights at the two ends of the drawn cloth
 RELIEF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "trousers_relief.png")  # heights of the creases, read off the pictures by cloth.py
+TALL = 0.044  # metres that this picture reaches from black to white
 # half widths and middle over height
 HIP = np.array([[0.8, 0.18, 0.128, 0.097], [0.84, 0.172, 0.133, 0.101], [0.88, 0.16, 0.134, 0.099], [0.92, 0.149, 0.133, 0.092], [0.97, 0.142, 0.13, 0.084]])
 LIMB = np.array(
@@ -143,9 +143,13 @@ def make(suit, bodies=None):
     inner = (p.points - n * np.interp(z, [0.3, 0.6, 0.8], [0.009, 0.005, 0.002])[:, None], n)
     p.points = fall(p.points, p.faces, hold, *inner, longer, weight=0.30, bend=3e-5, stay=0.8, worn=0.03, seconds=1.2, thick=0.0, side=np.where(z < TOP - 0.03, side, 0), seed=3)
     p.soften(1, 0.4)
-    p.plain = p.points.copy()  # the pictures are laid on the plain cut
-    crease(p)
+    cut = (p.points.copy(), p.faces, p.uv)  # the pictures are laid on the plain cut
     p.soften_weights(14)
+    p = p.split()
+    p.plain, p.cut = p.points.copy(), cut
+    if os.path.exists(RELIEF):
+        p.points = p.points + p.normals() * lifted(p, RELIEF, TALL)[:, None]
+    outside(p, tree)
     follow(p)
     return p.soften_weights(4)
 
@@ -162,17 +166,14 @@ def follow(p):
             p.weights[:, hips] += give
 
 
-def crease(p):
-    """Lifts the cloth by the picture of its creases."""
-    if not os.path.exists(RELIEF):
-        return
-    h = (cv2.imread(RELIEF, cv2.IMREAD_UNCHANGED).astype(np.float32) - 32768) / 65535 * 0.024
-    n, total, count = p.normals(), np.zeros(len(p.points)), np.zeros(len(p.points))
-    for f, t in zip(p.faces, p.uv):
-        x, y = np.clip(t[:, 0] * h.shape[1] - 0.5, 0, h.shape[1] - 1), np.clip(t[:, 1] * h.shape[0] - 0.5, 0, h.shape[0] - 1)
-        total[f] += cv2.remap(h, x.astype(np.float32)[None], y.astype(np.float32)[None], cv2.INTER_LINEAR)[0]
-        count[f] += 1
-    p.points = p.points + n * (total / np.maximum(count, 1))[:, None]
+def outside(p, tree, gap=0.004):
+    """No fold goes through the leg."""
+    n = p.normals()
+    for i, q in enumerate(p.points):
+        hit, way, _, _ = tree.find_nearest(q.tolist())
+        deep = gap - (q - np.array(hit)) @ np.array(way)
+        if 0 < deep < 0.03:
+            p.points[i] += n[i] * deep
 
 
 def finish(p):
