@@ -118,7 +118,13 @@ export class Behind {
     const vy = yaw,
       vp = Math.max(-1.2, pitch - this.lift),
       cp = Math.cos(vp);
-    const side = (this.past || this.wide) * this.hand + c.beside;
+    {
+      /* where his head is beside and before the point the picture turns about: he may sit there turned away and lean out of the picture */ const x = s.head.x - c.pivot.x,
+        z = s.head.z - c.pivot.z;
+      this.leans = z * sy - x * cy;
+      this.half = tan(this.fov) * Math.min(1.78, c.aspect) * (Math.min(want0, cut ? want0 : this.dist) + x * sy + z * cy);
+    }
+    const side = (this.past ? this.beyond(this.hand) : this.wide) * this.hand + c.beside;
     this.side = cut ? side : spring(this.side, this.sideV, side, this.past ? 0.5 : this.dist < 0.8 ? 0.16 : 0.3, dt);
     _f.set(Math.sin(vy) * cp, Math.sin(vp), Math.cos(vy) * cp);
     // from his neck to the view: a low wall behind him is no wall between them
@@ -201,6 +207,12 @@ export class Behind {
     this.gone = hides;
   }
   /** metres to the side while he crouches behind something and the view looks past it, 0: as always */ private past = 0;
+  /** his head, m to the right, and half the picture at his place, m */ private leans = 0;
+  private half = 2.6;
+  /** How far the view may go to that side to look past something: his head and shoulder stay in the picture, clear of the map. */
+  private beyond(hand: number) {
+    return clamp(0.34 * this.half + this.leans * hand, 0.4, VIEW.peek);
+  }
   /** How many of seven looks into the picture go far, from a place `side` metres beside him; -1: something stands there. */
   private open(yaw: number, pitch: number, want: number, side: number) {
     const c = this.c;
@@ -228,7 +240,7 @@ export class Behind {
     let most = this.open(yaw, pitch, want, VIEW.side * this.hand) + 0.5,
       best = 0;
     for (const s of [this.hand, -this.hand]) {
-      const n = this.open(yaw, pitch, want, VIEW.peek * s);
+      const n = this.open(yaw, pitch, want, this.beyond(s) * s);
       if (n > most) {
         most = n;
         best = s;
