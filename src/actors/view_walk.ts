@@ -53,6 +53,9 @@ export class Behind {
   private dv = { v: 0 };
   private yaw = 0;
   private spin = 0;
+  /** from his neck to the lens, and how fast that changes */ private lens = 1;
+  private lensV = 0;
+  private freeT = 0;
   constructor(private c: Camera) {}
   /** `cut`: at once where it belongs, after a jump in place or when nobody has seen this view for a while. */
   step(dt: number, b: Body, s: Subject, yaw: number, pitch: number, cut: boolean) {
@@ -290,11 +293,18 @@ export class Behind {
     /* how much of the middle of the picture his head and back take */ let hides = false;
     const m1 = this.gone ? 1.05 : 0.85;
     for (const low of [0, 0.35]) {
-      const d = _p.copy(this.neck).setY(this.neck.y + 0.1 - low).sub(this.pos),
-        l = d.length();
+      const d = _p.copy(this.neck).setY(this.neck.y + 0.1 - low).sub(this.pos);
+      let l = d.length();
+      if (!low) {
+        /* he needs a moment to give way, so he begins before the view is there */ const v = dt > 0 ? (l - this.lens) / dt : 0;
+        this.lens = l;
+        this.lensV = damp(this.lensV, v, 25, dt);
+        if (l < 0.95) l += clamp(this.lensV, -4, 0) * 0.1 * clamp(Math.abs(this.spin) / 2);
+      }
       if ((!low && l < (this.gone ? 0.62 : 0.54)) || (l < m1 && d.dot(_q.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp)) > l * (this.gone ? 0.9 : 0.93))) hides = true;
     }
-    this.gone = hides;
+    /* and comes back only when the view stays away */ this.freeT = hides || dt <= 0 ? 0 : this.freeT + dt;
+    this.gone = hides || (this.gone && dt > 0 && this.freeT < 0.06);
   }
   /** 0..1 the view stands over what is behind him, and how far back there, m */ private over = 0;
   private overV = { v: 0 };
