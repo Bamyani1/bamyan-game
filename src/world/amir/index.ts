@@ -12,6 +12,7 @@ import { signs } from './signs';
 import { Boats } from './boats';
 import { camp } from './camp';
 import { shrine, SHRINE } from './shrine';
+import { rock } from './rock';
 import { lakeSound } from './sound';
 export function create(g: Game): System {
   const w = g.world,
@@ -38,16 +39,16 @@ export function create(g: Game): System {
   /** Hills, water and walls. Only the first trip has to wait for them. */
   const load = () =>
     (loading ??= (async () => {
-      const [far, deep, look, rock] = await Promise.all([farHills(g), depths(J!), shoreLook(), g.assets.pbr('cliff_rock').catch(() => null)]);
+      const [far, deep, look, stone] = await Promise.all([farHills(g), depths(J!), shoreLook(), rock()]);
       w.lakeDepth = deep.at;
-      own.push(...far.own, deep.tex, look.h, look.c);
+      own.push(...far.own, deep.tex, look.h, look.c, stone.c, stone.n);
       w.lakeSound ??= lakeSound(J!.lakes);
       const V = (window as unknown as { __valley?: { ground: Set<number>; houses: Set<number> } }).__valley!;
       for (const m of far.meshes) add(m);
       add(lightMeshes(g, partOf(w.light!, true), far.mat, V.ground, V.houses)).name = 'light';
       const water = lakes(g, J!, deep.tex, look);
       add(water);
-      const W = walls(g, J!, rock?.map ?? null);
+      const W = walls(g, J!, stone);
       add(W.mesh);
       flows = W.flows;
       edge = new Edge(g, J!, water);

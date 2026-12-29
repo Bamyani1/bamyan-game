@@ -5,6 +5,7 @@ import { divide } from '../../core/parts';
 import { G, RAPIER, groups } from '../../core/physics';
 import { ice } from './water';
 import type { AmirJson, Dam } from './data';
+import { ROCK, type Rock } from './rock';
 const hash = (n: number) => {
     const s = Math.sin(n * 127.1 + 11.7) * 43758.5453;
     return s - Math.floor(s);
@@ -88,7 +89,9 @@ const ROWS = 26,
     [138, 3],
     [208, 5],
   ].map(([at, w]) => ({ dam: 2, at, w }));
-/** How far the curtain stands out at a height (1 lip, 0 foot): buttresses and hanging curtains with hollows between and behind them, a lip that hangs over, and a skirt of flowstone below. */
+/** Pictures of the scan along one metre of wall; upwards it is seen once from foot to crest. */ const ALONG = 1 / 38;
+/** Set by walls() before anything asks how far a wall stands out. */ let scan: Rock['at'] = () => 0;
+/** How far the wall stands out at a height (1 lip, 0 foot): the scanned rock on broad noses with hollows between them, a lip that hangs over where water runs, and a skirt of flowstone below. */
 function reach(r: Rim, v: number, h: number, seed: number, s = r.s) {
   const lv = Math.max(0, Math.min(3.999, v * 5 - 0.5)),
     li = Math.floor(lv),
@@ -96,30 +99,26 @@ function reach(r: Rim, v: number, h: number, seed: number, s = r.s) {
   const tall = Math.min(1, h / 6),
     up = v * h,
     sway = 1.6 * n2(s * 0.12 + seed * 3, up * 0.22),
-    big = smooth(0.3, 0.72, n1(s / 7.5 + seed * 31 + 0.25 * sway)) /* buttresses 5 to 20 m apart */,
-    cone = smooth(0.55, 0.85, n1(s / 6.2 + seed * 13)) * (1 - v) ** 3 * Math.min(4.2, 0.5 * h),
-    curtain = 1 - Math.abs(2 * n1(s / 2.7 + seed * 17 + 0.5 * sway) - 1),
-    flute = 1 - Math.abs(Math.sin(s * 2.1 + 3 * n1(s * 0.5 + seed) + sway * 1.5));
-  const hollow = smooth(0.5, 0.82, n2(s / 5.2 + seed * 5, up / 3.6 + 9)) * smooth(0.02, 0.2, v) * smooth(1, 0.8, v),
-    drip = 0.35 + 0.65 * smooth(0.12, 0.5, v),
-    skirt = (1 - v) * (1 - v) * (1.3 + 0.06 * h) + (1 - v) * 1.1,
-    lip = 0.5 * smooth(0.7, 0.92, v) * (1 - 0.6 * smooth(0.95, 1, v)),
-    knob =
-      (Math.pow(n2(s / 1.5 + seed * 7, up / 1.25 + 3), 2) * 1.3 + Math.pow(n2(s / 3.4 + seed, up / 2.3), 3) * 1.5 - 0.55) *
-      smooth(0, 0.12, v) *
-      (1 - 0.5 * smooth(0.93, 1, v)),
-    rough = (n2(s * 1.9 + seed * 9, up * 1.1) - 0.5) * 0.5 + (n2(s * 0.7 + 4, up * 0.5 + seed) - 0.5) * 0.7;
+    nose = smooth(0.25, 0.75, n1(s / 9.5 + seed * 31 + 0.2 * sway)) /* 8 to 25 m apart */,
+    cone = smooth(0.6, 0.85, n1(s / 6.2 + seed * 13)) * (1 - v) ** 2.4 * Math.min(4.6, 0.5 * h),
+    cave = smooth(0.62, 0.86, n2(s / 7.5 + seed * 5, up / 4.2 + 9)) * smooth(0.02, 0.16, v) * smooth(0.95, 0.7, v),
+    skirt = (1 - v) * (1 - v) * (1.4 + 0.07 * h) + (1 - v) * 0.7,
+    lip = 0.55 * smooth(0.62, 0.9, v) * (1 - 0.8 * smooth(0.94, 1, v)),
+    rough = (n2(s * 1.9 + seed * 9, up * 1.1) - 0.5) * 0.35,
+    stone = scan(s * ALONG + seed * 0.37, v * 0.97 + 0.015) * 1.35 * (1 - 0.45 * smooth(0.93, 1, v)) + 0.9;
   /* never less than the ground behind */ return Math.max(
-    back + 0.2 + 0.4 * n1(s / 1.7 + seed),
-    0.3 + (1 - v) * 1.5,
-    0.5 + skirt + cone + lip + (big * (2.2 + 0.09 * Math.min(15, h)) + curtain * 0.7 * drip + flute * 0.2 * drip - hollow * 2.3 + knob) * tall + rough * tall,
+    back + 0.15 + 0.3 * n1(s / 1.7 + seed),
+    0.25 + (1 - v) * 1.2,
+    0.6 + skirt + cone + lip + (nose * (2.4 + 0.1 * Math.min(15, h)) + stone - cave * 2.6) * tall + rough,
   );
 }
-export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
+export function walls(g: Game, J: AmirJson, rock: Rock) {
+  scan = rock.at;
   const p: number[] = [],
     uv: number[] = [],
     tg: number[] = [],
     a: number[] = [],
+    pic: number[] = [],
     ix: number[] = [],
     key: number[] = [];
   let part = 0;
@@ -146,6 +145,7 @@ export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
         p.push(r.x + r.ox * e, y, r.z + r.oz * e);
         uv.push(r.s, v * h);
         a.push(v, w, fade);
+        pic.push(r.s * ALONG + (n + 1) * 0.37, v * 0.97 + 0.015 + (k < 0 ? (k * -0.12 * 0.9) : 0));
         tg.push(R[Math.min(R.length - 1, i + 1)].x - R[Math.max(0, i - 1)].x, R[Math.min(R.length - 1, i + 1)].z - R[Math.max(0, i - 1)].z);
       }
       if (i) {
@@ -213,6 +213,7 @@ export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
     geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('aP', new THREE.Float32BufferAttribute(pic, 2));
   geo.setAttribute('aD', new THREE.Float32BufferAttribute(a, 3));
   geo.setAttribute('aT', new THREE.Float32BufferAttribute(tg, 2));
   /* the way along the wall */ geo.setIndex(ix);
@@ -223,43 +224,41 @@ export function walls(g: Game, J: AmirJson, map: THREE.Texture | null) {
     geo.userData.parts = r.parts;
   }
   geo.computeBoundingSphere();
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.95, map });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   m.name = 'travertine';
   m.userData.snow = true;
   m.onBeforeCompile = (s) => {
-    s.uniforms.uIce = ice;
+    Object.assign(s.uniforms, { uIce: ice, tRc: { value: rock.c }, tRn: { value: rock.n } });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aD; attribute vec2 aT; varying vec3 vD; varying vec2 vS,vT;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvD=aD; vS=uv; vT=aT;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 aD; attribute vec2 aT,aP; varying vec3 vD; varying vec2 vS,vT,vP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvD=aD; vS=uv; vT=aT; vP=aP;');
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
         /* glsl */ `#include <common>
-      varying vec3 vD; varying vec2 vS,vT; uniform float uIce,gTime; float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }
-      /* relief finer than the mesh: hanging curtains, tubes and crust */
-      float wall(vec2 p){ float w=.7*tn(p*vec2(.5,.3)); float a=1.-abs(2.*tn(vec2((p.x+w)*1.7,p.y*.16))-1.), b=1.-abs(2.*tn(vec2((p.x+w*.6)*4.6,p.y*.4+5.))-1.); vec2 q=vec2(.8*p.x+.6*p.y,.8*p.y-.6*p.x); return a*.26+b*.17+tn(q*1.5+7.)*.26+tn(q*3.7)*.2+tn(vec2(q.y,-q.x)*7.9+3.)*.11; }
-      /* crust seen from a few steps away: pores and crumbs */ float crumb(vec2 p){ return tn(p*17.)*.5+tn(p*vec2(41.,33.)+5.)*.3+tn(p*83.)*.2; }`,
+      varying vec3 vD; varying vec2 vS,vT,vP; uniform float uIce,gTime; ${ROCK} float th(vec2 p){ p=fract(p*vec2(.3183099,.3678794)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+1.),f.x),f.y); }`,
       )
       .replace(
         '#include <map_fragment>',
         /* glsl */ `
-      float grit=.5;
-      #ifdef USE_MAP
-      { float av=max(dot(textureLod(map,vec2(.5),12.).rgb,vec3(.33)),.02); grit=clamp((dot(texture2D(map,vS/2.3).rgb,vec3(.33))*.5+dot(texture2D(map,vS.yx/.83+.3).rgb,vec3(.33))*.5)/av*.5,0.,1.); }
-      #endif
-      float near_=1.-smoothstep(5.,26.,length(vViewPosition)), cb=near_>.01?crumb(vS):.5; float hgt=wall(vS)+(cb-.5)*.34*near_, run=.34*tn(vec2((vS.x+.9*tn(vS*.6))*2.6,vS.y*.3))+.16*tn(vec2(vS.x*8.5,vS.y*.8))+.32*tn(vS*vec2(1.3,1.1)+9.)+.18*tn(vS*4.3)+(cb-.5)*.45*near_, pit=1.-smoothstep(.18,.5,hgt); /* everything on this wall runs downwards; pit: the hollows between the curtains */
-      float seep=smoothstep(.46,.70,tn(vec2(vS.x*.23,3.+vS.y*.05))*.65+run*.45), damp=clamp(max(vD.y,seep*.8)*1.1+(run-.5)*1.3,0.,1.)*smoothstep(-.05,.2,vD.x);
-      vec3 dry=mix(vec3(.235,.170,.105),vec3(.50,.385,.245),hgt*.6+run*.4), soak=mix(vec3(.026,.021,.014),vec3(.185,.115,.045),hgt*.5+run*.5), tc=mix(dry,soak,damp);
-      float lime=smoothstep(.55,.76,run*.75+hgt*.35)*(.25+.75*(1.-vD.x)*(.4+.6*max(vD.y,seep))); tc=mix(tc,vec3(.62,.56,.45),lime*.8); /* fresh lime */
-      float moss=smoothstep(.40,.68,tn(vec2(vS.x*.8,vS.y*.4+7.))*.6+run*.4)*(smoothstep(.6,1.,vD.x)*.9+.3*vD.y)*(.25+.75*max(vD.y,smoothstep(.5,.75,tn(vec2(vS.x*.17,3.))))); tc=mix(tc,mix(vec3(.050,.050,.010),vec3(.215,.200,.040),run),clamp(moss,0.,1.)*.88); float gold=smoothstep(.5,.72,tn(vec2(vS.x*.42+60.,vS.y*.07))+.35*(run-.5))*smoothstep(.45,.8,vD.y)*smoothstep(.12,.35,vD.x); tc=mix(tc,mix(vec3(.110,.095,.012),vec3(.36,.30,.050),run),gold*.9); /* algae under the running water */ float rust=smoothstep(.62,.8,tn(vec2(vS.x*.55+30.,vS.y*.12)))*vD.y*(1.-pit); tc=mix(tc,vec3(.33,.165,.050),rust*(.3+.5*run));
-      float foot=smoothstep(.2,.0,vD.x+.08*run); tc=mix(tc,vec3(.55,.52,.44),foot*(.35+.5*max(vD.y,seep)));
-      tc*=(.55+.9*smoothstep(.18,.78,grit))*(1.-.55*pit); tc=mix(tc,vec3(.62,.71,.78)*(.8+.3*run),clamp(damp*uIce*1.3*smoothstep(.35,.6,run+.25*vD.x),0.,1.)); diffuseColor.rgb=tc;`,
+      float near_=1.-smoothstep(8.,45.,length(vViewPosition)); vec3 sl=rockSlope(vP), tint=rockTint(vP); if(near_>.01){ /* close by the same rock again, a fifth as wide */ vec3 q=rockSlope(vP*4.7+.31); sl.xy+=q.xy*.55*near_; sl.z*=mix(1.,.45+q.z,near_); tint*=mix(vec3(1.),rockTint(vP*4.7+.31),.55*near_); }
+      float lit=dot(tint,vec3(.36)), run=.34*tn(vec2((vS.x+.9*tn(vS*.6))*2.6,vS.y*.3))+.16*tn(vec2(vS.x*8.5,vS.y*.8))+.32*tn(vS*vec2(1.3,1.1)+9.)+.18*clamp(lit*.6,0.,1.); /* water and what it leaves run downwards */
+      float seep=smoothstep(.50,.74,tn(vec2(vS.x*.16,3.+vS.y*.05))*.65+run*.45), damp=clamp(max(vD.y,seep*.75)*1.1+(run-.5)*1.3,0.,1.)*smoothstep(-.05,.2,vD.x);
+      vec3 dry=mix(vec3(.300,.205,.130),vec3(.430,.325,.215),smoothstep(.3,.7,tn(vS*vec2(.10,.22)+2.))); dry=mix(dry,vec3(.52,.455,.35),smoothstep(.62,.85,tn(vS*vec2(.21,.13)+30.))*.6); dry*=mix(1.,.45,smoothstep(.55,.78,tn(vec2(vS.x*.55+8.,vS.y*.09))*.7+run*.4)*smoothstep(.15,.5,vD.x)); /* dark tongues of old seeps from the crest */
+      vec3 soak=mix(vec3(.050,.036,.022),vec3(.200,.120,.048),run*1.1-.1), tc=mix(dry,soak,damp*.92);
+      float lime=smoothstep(.55,.76,run*.75+.17*lit)*(.15+.75*(1.-vD.x)*(.3+.7*max(vD.y,seep))); tc=mix(tc,vec3(.60,.54,.43),lime*.7); /* fresh lime */
+      float wide=max(vD.y,smoothstep(.5,.75,tn(vec2(vS.x*.17,3.)))), moss=smoothstep(.40,.68,tn(vec2(vS.x*.8,vS.y*.4+7.))*.6+run*.4)*(smoothstep(.55,1.,vD.x)*.9+.35*vD.y)*(.12+.88*wide); tc=mix(tc,mix(vec3(.060,.056,.012),vec3(.235,.205,.045),run),clamp(moss,0.,1.)*.88);
+      float gold=smoothstep(.45,.70,tn(vec2(vS.x*.42+60.,vS.y*.07))+.35*(run-.5))*smoothstep(.45,.8,vD.y)*smoothstep(.10,.35,vD.x); tc=mix(tc,mix(vec3(.130,.105,.014),vec3(.40,.31,.055),run),gold*.9); /* algae under the running water */
+      float rust=smoothstep(.58,.8,tn(vec2(vS.x*.55+30.,vS.y*.12)))*max(vD.y,seep*.8); tc=mix(tc,vec3(.36,.175,.055),rust*(.3+.5*run));
+      float foot=smoothstep(.2,.0,vD.x+.08*run); tc=mix(tc,vec3(.55,.50,.41),foot*(.25+.55*max(vD.y,seep)));
+      tc*=mix(vec3(1.),tint,.8)*(.30+.95*smoothstep(.05,.72,sl.z)); tc=mix(tc,vec3(.62,.71,.78)*(.8+.3*run),clamp(damp*uIce*1.3*smoothstep(.35,.6,run+.25*vD.x),0.,1.)); diffuseColor.rgb=tc;`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.95,.42,damp*(.4+.6*run)*(1.-uIce*.4));')
       .replace(
         '#include <normal_fragment_maps>',
-        `{ float wd=length(vViewPosition), k=.5*(1.-smoothstep(40.,160.,wd)); if(k>.004){ float e=.05+wd*.0015; float h0=wall(vS), hx=(wall(vS+vec2(e,0.))-h0)/e, hy=(wall(vS+vec2(0.,e))-h0)/e; if(near_>.01){ float d=.012; hx+=(crumb(vS+vec2(d,0.))-cb)/d*.045*near_; hy+=(crumb(vS+vec2(0.,d))-cb)/d*.045*near_; } vec3 T=normalize((viewMatrix*vec4(vT.x,0.,vT.y,0.)).xyz), B=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; T=normalize(T-normal*dot(T,normal)); B=normalize(B-normal*dot(B,normal)+1e-4); normal=normalize(normal-k*(hx*T+hy*B)); } }`,
-      );
+        '{ vec3 T=normalize((viewMatrix*vec4(vT.x,0.,vT.y,0.)).xyz), B=(viewMatrix*vec4(0.,1.,0.,0.)).xyz; T=normalize(T-normal*dot(T,normal)); B=normalize(B-normal*dot(B,normal)+1e-4); normal=normalize(normal-.8*(sl.x*T+sl.y*B)); }',
+      )
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=.35+.65*smoothstep(.05,.7,sl.z);');
   };
   const me = new THREE.Mesh(geo, m);
   me.name = 'travertine';
