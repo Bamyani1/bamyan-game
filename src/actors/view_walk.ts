@@ -275,7 +275,12 @@ export class Behind {
       this.pos.lerp(this.spot(yaw, pitch, this.back, this.edge(this.back, this.out), _q), this.by);
       const to = _q.copy(this.pos).sub(this.neck),
         l = to.length();
-      if (l > 0.02) this.pos.copy(this.neck).addScaledVector(to.multiplyScalar(1 / l), c.sweep(this.neck, to, l, c.feeler, this.soft ? SOLID | G.SHELF : undefined));
+      if (l > 0.02) {
+        to.multiplyScalar(1 / l);
+        let free = c.sweep(this.neck, to, l, c.feeler, this.soft ? SOLID | G.SHELF : undefined);
+        /* it may stand among goods, and leaves them step by step */ if (this.soft && free < l) free = Math.min(c.sweep(this.neck, to, l, c.feeler, SOLID), mix(l, free, clamp(this.by)));
+        this.pos.copy(this.neck).addScaledVector(to, free);
+      }
       place();
       /* no room at either side: over him */ const shut = k * clamp(1.15 - Math.abs(this.out / this.edge(Math.max(0.3, this.back), side)));
       this.shut = soft ? damp(this.shut, shut, 12, dt) : shut;
