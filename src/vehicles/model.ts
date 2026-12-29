@@ -72,7 +72,7 @@ const HOOK = (glass: boolean) => (s: THREE.WebGLProgramParametersWithUniforms) =
       if(vM.w>1.5&&vM.z>.5&&vM.z<1.5) bc*=mix(vec3(1.),vC.rgb,vC.a*(1.-.85*kept)); /* distant versions: paint shading baked into the corners */
     #endif
     float kd=floor(vM.z+.5); if(kd==8.&&vM.w<.9) kd=9.+floor(4.5-4.*vM.w);
-    float fine=smoothstep(2.6,.9,fwidth(vL.x+vL.y)*800.); /* ribs of the lamp glass, 8 mm, gone before they flicker */ if(kd==2.&&kept>.5) bc=mix(bc,vec3(.9),.5); else if(kd==2.&&vC.a<.5){ float fl=.5+.5*fine*sin(vL.x*800.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.16,.18,.2),vec3(.93,.95,.95),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
+    float fine=smoothstep(2.6,.9,fwidth(vL.x+vL.y)*800.); /* ribs of the lamp glass, 8 mm, gone before they flicker */ if(kd==2.&&kept>.5) bc=mix(bc,vec3(.9),.5); else if(kd==2.&&vC.a<.5){ float fl=.5+.5*fine*sin(vL.x*800.), cl=.5+.5*sin(vL.y*95.); bc=mix(vec3(.3,.32,.34),vec3(.95,.97,.97),.25+.6*fl*(.55+.45*cl)); } /* fluted lens over a bowl */
     else if(kd==2.) bc*=.86+.2*fine*sin(vL.x*800.);
     else if(kd==3.){ vec2 q=abs(fract(vL.xy*130.)-.5); bc*=mix(1.,.55+.8*smoothstep(.48,.1,max(q.x,q.y)),fine); }
     else if(kd==4.||kd==6.) bc*=.92+.2*fine*sin(vL.y*800.);

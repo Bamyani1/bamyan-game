@@ -117,14 +117,14 @@ add(bumper(True,FS,M["low"],-1.915),bumper(True,[(.045,.690),(.066,.692),(.070,.
 add(bumper(False,[(-.03,.360),(.030,.355),(.060,.39),(.066,.52),(.062,.62),(.040,.655),(-.03,.660)],M["low"],1.60),bumper(False,[(.02,.640),(.050,.648),(.052,.670),(-.02,.676)],M["black"],1.60))
 bpy.context.view_layer.update();BB=BVHTree_.FromPolygons([tuple(v.co) for v in HALF[0].data.vertices],[tuple(f.vertices) for f in HALF[0].data.polygons])
 def fb(x): h=BB.ray_cast(Vector((abs(x),-4,.60)),Vector((0,1,0)))[0];return h.y if h else fy(x,.60)-.060
-def fr(name,x0,x1,z0,z1,m,d=.006,r=.008): return slab(name,rnd([(x0,z0),(x0,z1),(x1,z1),(x1,z0)],r),lambda x:fb(x)+.002,d,m)
+def fr(name,x0,x1,z0,z1,m,d=.006,r=.008): return slab(name,rnd([(x0,z0),(x0,z1),(x1,z1),(x1,z0)],r),lambda x:fb(x)+.002-d,-d,m)
 both(*fr("intake",-.46,.46,.405,.480,M["void"],.004),*fr("intake",-.42,.42,.565,.655,M["void"],.004))
 for z in (.432,.456,.590,.613,.636): both(loft("sl",[[(x,fb(x)-.004+a,z+b) for a,b in ((.004,-.005),(-.006,-.005),(-.006,.005),(.004,.005))] for x in np.linspace(-.43,.43,9)],M["black"],True,True))
 add(*fr("fog",.50,.665,.560,.650,M["ind"],.010),*fr("fogl",.50,.62,.415,.485,M["lens"],.010));both(*fr("plb",-.27,.27,.44,.575,M["black"],.010))
 # chrome grille with a mesh, headlamp frame
 g=lambda x:fy(x,.89)
 def frame(x0,x1,z0,z1,w,m,d=.010,r=.012,cx=None):
-    a=rnd([(x0,z0),(x0,z1),(x1,z1),(x1,z0)],r);return slab("frame",a.buffer(w).difference(a.buffer(-.004)),lambda x:g(x)+.004,d,m)
+    a=rnd([(x0,z0),(x0,z1),(x1,z1),(x1,z0)],r);return slab("frame",a.buffer(w).difference(a.buffer(-.004)),lambda x:g(x)+.004-d,-d,m)
 both(*frame(-.350,.350,.838,.948,.017,M["chrome"],.018))
 for k in range(5): both(loft("bar",[[(x,g(x)+.018+a,.850+k*.022+b) for a,b in ((.006,-.004),(-.006,-.003),(-.006,.003),(.006,.004))] for x in np.linspace(-.35,.35,9)],M["chrome"],True,True))
 for k in range(-12,13): x=k*.028;both(box("bv",(x,g(x)+.022,.893),(.006,.008,.108),M["chrome"]))
