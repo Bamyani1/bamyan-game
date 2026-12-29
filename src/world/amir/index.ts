@@ -12,6 +12,8 @@ import { signs } from './signs';
 import { Boats } from './boats';
 import { camp } from './camp';
 import { shrine, SHRINE } from './shrine';
+import { rock, type Rock } from './rock';
+import { cascade, isCascade } from './cascade';
 import { lakeSound } from './sound';
 import { Wash } from './wash';
 export function create(g: Game): System {
@@ -24,6 +26,7 @@ export function create(g: Game): System {
   let loading: Promise<void> | null = null,
     marked = false,
     flows: Flow[] | null = null,
+    stone: Rock | null = null,
     trip: Trip | null = null,
     swans: Boats | null = null,
     edge: Edge | null = null,
@@ -39,16 +42,17 @@ export function create(g: Game): System {
   /** Hills, water and walls. Only the first trip has to wait for them. */
   const load = () =>
     (loading ??= (async () => {
-      const [far, deep, look, rock] = await Promise.all([farHills(g), depths(J!), shoreLook(), g.assets.pbr('cliff_rock').catch(() => null)]);
+      const [far, deep, look, rocks] = await Promise.all([farHills(g), depths(J!), shoreLook(), rock()]);
+      stone = rocks;
       w.lakeDepth = deep.at;
-      own.push(...far.own, deep.tex, look.h, look.c);
+      own.push(...far.own, deep.tex, look.h, look.c, rocks.c, rocks.n);
       w.lakeSound ??= lakeSound(J!.lakes);
       const V = (window as unknown as { __valley?: { ground: Set<number>; houses: Set<number> } }).__valley!;
       for (const m of far.meshes) add(m);
       add(lightMeshes(g, partOf(w.light!, true), far.mat, V.ground, V.houses)).name = 'light';
       const water = lakes(g, J!, deep.tex, look);
       add(water);
-      const W = walls(g, J!, rock?.map ?? null);
+      const W = walls(g, J!, rocks);
       add(W.mesh);
       flows = W.flows;
       edge = new Edge(g, J!, water);
@@ -169,6 +173,7 @@ export function create(g: Game): System {
     void p;
     flows = flows!.filter((f) => !now.includes(f));
     if (!flows.length) flows = null;
+    for (const f of now) if (isCascade(f)) add(cascade(g, f, stone!));
     const F = falls(g, now);
     add(F.mesh);
     add(mist(now));
