@@ -178,23 +178,23 @@ export function* cutDoors(g: THREE.BufferGeometry, doors: Door[], hw: number, th
       B = ix.getX(t + 1),
       C = ix.getX(t + 2),
       z0 = Math.min(pz(A), pz(B), pz(C)),
-      z1 = Math.max(pz(A), pz(B), pz(C));
-    if (!thin && cuts.every((c) => z1 <= c.z0 || z0 >= c.z1)) {
+      z1 = Math.max(pz(A), pz(B), pz(C)),
+      y0 = Math.min(py(A), py(B), py(C)),
+      y1 = Math.max(py(A), py(B), py(C)),
+      s = Math.sign(px(A) + px(B) + px(C)),
+      x0 = Math.min(px(A) * s, px(B) * s, px(C) * s);
+    let hit = false;
+    for (const c of cuts) hit ||= z1 > c.z0 && z0 < c.z1 && y1 > c.low && y0 < c.top && x0 >= (y1 < c.belt + 0.02 ? c.skin[0] : c.skin[1]);
+    if (!hit && !thin) {
       /* most of the car is nowhere near a door */ I.push(A);
       I.push(B);
       I.push(C);
       continue;
     }
-    const tri = [A, B, C],
-      xs = tri.map(px),
-      ys = tri.map(py),
-      zs = tri.map(pz),
-      s = Math.sign(xs[0] + xs[1] + xs[2]);
+    const tri = [A, B, C];
     let rest: Corner[] = [tri];
-    for (const { low, belt, top, skin, z0, z1, shape, mark } of cuts) {
-      if (Math.max(...zs) <= z0 || Math.min(...zs) >= z1 || Math.max(...ys) <= low || Math.min(...ys) >= top) continue;
-      const least = Math.max(...ys) < belt + 0.02 ? skin[0] : skin[1];
-      if (xs.some((x) => x * s < least)) continue;
+    for (const { low, belt, top, skin, z0: from, z1: to, shape, mark } of cuts) {
+      if (z1 <= from || z0 >= to || y1 <= low || y0 >= top || x0 < (y1 < belt + 0.02 ? skin[0] : skin[1])) continue;
       for (const q of shape) {
         const next: Corner[] = [];
         for (const o of rest) {
