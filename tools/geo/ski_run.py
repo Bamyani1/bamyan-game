@@ -36,7 +36,7 @@ def hut(D: Path, V: dict, x: float, z: float, size: list, h: float, yard: list) 
     i, k = int((x - T0) // T), int((z - T0) // T); t = Tile(D / f"{i}_{k}.bin"); a, c = size[0] / 2, size[1] / 2; p = [x - a, z - c, x - a, z + c, x + a, z + c, x + a, z - c]
     if any(b["p"] == p for b in t.j["own"]): return
     y = nd.map_coordinates(t.cm / 100., [(np.array(p[1::2]) - t.z0) / 2, (np.array(p[::2]) - t.x0) / 2], order=1)
-    t.j["own"].append(dict(k="mud", h=h, y=round(float(y.max()), 2), lo=round(float(y.min()), 2), p=p, s=.4, n="", c="shed"))
+    t.j["own"].append(dict(k="mud", h=h, y=round(float(y.max()), 2), lo=round(float(y.min()), 2), p=p, s=.4, n="", c="shed", open=True))
     zz, xx = np.mgrid[0:M, 0:M]; xx, zz = t.x0 + 2. * xx, t.z0 + 2. * zz; q = np.array(yard, float); m = t.p[0] > 0
     for (ax, az), (bx, bz) in zip(q, np.roll(q, -1, axis=0)): m &= (bx - ax) * (zz - az) - (bz - az) * (xx - ax) >= 0
     t.p[0][m] = 0; t.p[3][m] = 0; t.p[4][m] = 255; t.p[6][m] = 0; print("yard", int(m.sum()) * 4, "m2 of field"); head = t.write(); V["tiles"] = [head if q[:2] == head[:2] else q for q in V["tiles"]]; print("hut", p, y.round(2))

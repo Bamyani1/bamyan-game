@@ -212,7 +212,7 @@ export class Ski {
       e = (k: number) => 1 - Math.exp(-k * dt),
       fast = smooth((G.speed - 5) / 20);
     this.wide += (9 * fast - this.wide) * e(2.5);
-    this.back += (0.7 + 1.5 * fast - this.back) * e(2);
+    this.back += (0.4 + 0.9 * fast - this.back) * e(2);
     C.frame.fov = this.wide;
     this.idle = C.held ? 0 : this.idle + dt;
     if (this.idle < 0.9 || this.lies || C.mode !== 'follow' || (G.speed < 0.8 && !this.want.turn)) return;

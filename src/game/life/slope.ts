@@ -36,6 +36,7 @@ export class Slope extends Act {
   private goal: Gate | null = null;
   private sticks: THREE.InstancedMesh | null = null;
   private shown = '';
+  /** seconds the keys stay on the screen: longer the first time, then only while he stands */ private hint = 0;
   private told = false;
   find() {
     const w = this.g.world,
@@ -69,13 +70,13 @@ export class Slope extends Act {
   }
   build(root: THREE.Group) {
     const o = rack();
-    /* against the front of the hut, beside its door */ o.position.set(1.25, 0, 2.78);
+    /* against the front of the hut, beside its door */ o.position.set(-0.85, 0, 2.78);
     o.rotation.y = Math.PI;
     root.add(o);
-    this.solid(1.25, 0.6, 2.5, 1.3, 0.6, 0.35);
+    this.solid(-0.85, 0.6, 2.5, 0.95, 0.6, 0.35);
     this.goal ??= gate(this.g, this.spotAt(this.along[this.along.length - 1] - HOME), 6.5, 4.6);
     this.g.engine.adopt(this.goal.root);
-    const p = this.person('man_c', 'The ski man', -1.1, 1.3);
+    const p = this.person('man_c', 'The ski man', 1.25, 1.5);
     p.brain = () => {
       p.ts = 0;
     };
@@ -133,6 +134,7 @@ export class Slope extends Act {
   }
   begin() {
     this.told = false;
+    this.hint = 9;
     void this.up();
   }
   private async curtain(to: 0 | 1, me: number) {
@@ -224,6 +226,10 @@ export class Slope extends Act {
     if (this.state !== 'run' && this.state !== 'home') return;
     /* something has put him somewhere else */ if (!S.on) return this.L.stop();
     this.goal?.wave(g.time);
+    const v = S.glide.speed;
+    this.hint = v > 1.5 ? this.hint - dt : Math.max(this.hint, v < 0.4 && this.told ? 1 : 0);
+    if (this.hint < 0) this.told = true;
+    this.panel();
     if (g.input.pressed('KeyT') && !g.ui.blocking) return void this.up();
     const far = (i: number) => Math.hypot(this.line[i].x - p.x, this.line[i].z - p.z);
     for (let k = 0; k < 6 && this.i < this.line.length - 1 && far(this.i + 1) < far(this.i); k++) this.i++;
@@ -233,7 +239,7 @@ export class Slope extends Act {
       s = this.along[this.i - 1] + (p.x - a.x) * Math.sin(yaw) + (p.z - a.z) * Math.cos(yaw);
     if (this.state === 'home') return;
     if (s > OFF) this.t += dt;
-    if (s < all) return g.ui.meter([`${clock(this.t)}   ${Math.round(S.glide.speed * 3.6)} km/h`], Math.max(0, s), all);
+    if (s < all) return g.ui.meter([`${clock(this.t)}   ${Math.round(v * 3.6)} km/h`], Math.max(0, s), all);
     this.state = 'home';
     S.halt = true;
     this.done(S.top, S.falls);
@@ -255,23 +261,21 @@ export class Slope extends Act {
     );
   }
   private panel() {
-    const s = this.state;
-    if (s === this.shown) return;
-    this.shown = s;
+    const s = this.state,
+      as = s === 'home' || (s === 'run' && this.hint > 0) ? s + this.told : '';
+    if (as === this.shown) return;
+    this.shown = as;
     const again: [string, Pair][] = [
       ['T', [s === 'home' ? 'Up again' : 'Start again at the top']],
       ['X', ['Give back the skis']],
     ];
-    if (s === 'home') this.told = true;
     this.L.ui.panel(
-      s !== 'run' && s !== 'home'
-        ? null
-        : {
+      as
+        ? {
             title: [this.info.title],
-            keys: this.told
-              ? again
-              : [['A D', ['Turn']], ['W', ['Push off, crouch for speed']], ['S', ['Brake']], ['Space', ['Jump']], ...again],
-          },
+            keys: this.told || s === 'home' ? again : [['A D', ['Turn']], ['W', ['Push off, crouch for speed']], ['S', ['Brake']], ['Space', ['Jump']], ...again],
+          }
+        : null,
     );
   }
 }

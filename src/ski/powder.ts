@@ -41,12 +41,12 @@ export class Powder {
       const was = this.last[i],
         at = S.touch(root, i, 0, a),
         d = Math.hypot(at.x - was.x, at.z - was.z);
-      if (this.drawn && on && d < 3 && d > 0.03 && at.y - this.g.world.heightAt(at.x, at.z) < 0.09) press(was.x, was.z, at.x, at.z, 0.13 + 1.25 * beside, clamp(0.55 + 0.35 * edge + 0.3 * beside));
+      if (this.drawn && on && d < 3 && d > 0.03 && at.y - this.g.world.heightAt(at.x, at.z) < 0.09) press(was.x, was.z, at.x, at.z, 0.02 + 1.2 * beside, 0.3 + 0.2 * Math.max(edge, beside));
       if (d > 0.03 || !on) was.copy(at);
     }
     this.drawn = on;
     if (S.poled === 0 || (G.push && this.beat > G.beat + 0.4) || (G.push === 'climb' && this.beat < 0.5 && G.beat >= 0.5)) {
-      for (let i = 0; i < 2; i++) if (S.tip(root, i, a).y - this.g.world.heightAt(a.x, a.z) < 0.12) press(a.x, a.z, a.x + 0.04, a.z, 0.14, 0.9);
+      for (let i = 0; i < 2; i++) if (S.tip(root, i, a).y - this.g.world.heightAt(a.x, a.z) < 0.12) press(a.x, a.z, a.x + 0.04, a.z, 0.06, 0.6);
       this.g.audio.play('ski_push', { pos: G.p, vol: S.poled === 0 ? 0.35 : G.push === 'climb' ? 0.5 : 0.8 });
     }
     this.beat = G.push ? G.beat : 0;
@@ -70,7 +70,7 @@ export class Powder {
       z = G.v.z * on - Math.sin(w) * side + rnd(0.8),
       up = 0.35 + hard * (0.8 + flat * 0.13) * (0.4 + Math.random());
     if (Math.random() < 0.3) this.fx.puff('crumb', p.x, p.y + 0.03, p.z, x, up * 1.4, z, 0.025 + Math.random() * 0.03, 1, this.sun, p.y);
-    else this.fx.puff('snow', p.x, p.y + 0.04, p.z, x, up, z, 0.1 + 0.24 * hard, 0.35 + 0.6 * hard, this.sun, p.y);
+    else this.fx.puff('snow', p.x, p.y + 0.04, p.z, x, up, z, 0.1 + 0.2 * hard, 0.3 + 0.45 * hard, this.sun, p.y);
   }
   /** Snow thrown up by a landing or a fall. */
   burst(at: THREE.Vector3, v: THREE.Vector3, k: number, n: number) {
